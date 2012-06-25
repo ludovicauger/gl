@@ -155,6 +155,7 @@ SUBROUTINE CPG_DYN( &
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !   E. Bazile  19-01-2011 : Modified CP_FORCING input.
 !   K. Yessad (Nov 2011): various contributions, call CP_FORCING moved in CPG_GP.
+!   F. Vana    19-03-2012 : supression of storing not available values
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -341,7 +342,6 @@ IF (LTRAJSAVE .AND. LTRAJSLAG .AND. NTRSLTYPE==2) THEN
     & PB1(1,MSLB1C9+1-NFLSA),&
     & PB1(1,MSLB1U0+1-NFLSA),PB1(1,MSLB1V0+1-NFLSA),PB1(1,MSLB1T0+1-NFLSA),&
     & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),&
-    & PGMVT1(1,1,YT1%MT),PGFLT1(1,1,YQ%MP1),&
     & PB1(1,MSLB1UR0+1-NFLSA),PB1(1,MSLB1VR0+1-NFLSA),&
     & PB1(1,MSLB1WR0+1-NFLSA),&
     & PB2(1,MSLB2URL),PB2(1,MSLB2VRL),PB2(1,MSLB2WRL),PB2(1,MSLB2KAPPA),&

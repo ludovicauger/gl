@@ -1,5 +1,5 @@
 !     #########
-SUBROUTINE PREP_TEB_GARDEN(HPROGRAM,HATMFILE,HATMFILETYPE,OCANOPY)
+SUBROUTINE PREP_TEB_GARDEN(HPROGRAM,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,OCANOPY)
 !     #################################################################################
 !
 !!****  *PREP_TEB_GARDEN* - Prepares ISBA fields
@@ -41,7 +41,7 @@ USE MODD_TEB_GARDEN_n,   ONLY : TSNOW, XRESA, XLAI, CPHOTO, CRESPSL,          &
                                   XAN, XANFM, XANDAY, XLE,                      &
                                   NNBIOMASS, NNLITTER, NNLITTLEVS, NNSOILCARB,  &
                                   XBSLAI, XBSLAI_NITRO, XBIOMASS, XRESP_BIOMASS,&
-                                  XLITTER, XSOILCARB, XLIGNIN_STRUC,                                            &
+                                  XLITTER, XSOILCARB, XLIGNIN_STRUC,            &
                                   NPATCH, XWSAT, XWG, XWGI, CISBA, XTG, LCANOPY,&
                                   XPATCH, XVEGTYPE_PATCH  
 !
@@ -68,6 +68,8 @@ IMPLICIT NONE
 CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
 CHARACTER(LEN=28),  INTENT(IN)  :: HATMFILE    ! name of the Atmospheric file
 CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
+CHARACTER(LEN=28),  INTENT(IN)  :: HPGDFILE    ! name of the Atmospheric file
+CHARACTER(LEN=6),   INTENT(IN)  :: HPGDFILETYPE! type of the Atmospheric file
 LOGICAL,            INTENT(IN)  :: OCANOPY     ! option canopy
 !
 !
@@ -91,28 +93,27 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*      2.1    Soil Water reservoirs
 !
 IF (LHOOK) CALL DR_HOOK('PREP_TEB_GARDEN',0,ZHOOK_HANDLE)
-CALL PREP_HOR_TEB_GARDEN_FIELD(HPROGRAM,'WG     ',HATMFILE,HATMFILETYPE)
+CALL PREP_HOR_TEB_GARDEN_FIELD(HPROGRAM,'WG     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
 !
 !*      2.2    Soil ice reservoirs
 !
-CALL PREP_HOR_TEB_GARDEN_FIELD(HPROGRAM,'WGI    ',HATMFILE,HATMFILETYPE)
+CALL PREP_HOR_TEB_GARDEN_FIELD(HPROGRAM,'WGI    ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
 !
 !*      2.3    Leaves interception water reservoir
 !
-CALL PREP_HOR_TEB_GARDEN_FIELD(HPROGRAM,'WR     ',HATMFILE,HATMFILETYPE)
+CALL PREP_HOR_TEB_GARDEN_FIELD(HPROGRAM,'WR     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
 !
 !*      2.4    Temperature profile
 !
-CALL PREP_HOR_TEB_GARDEN_FIELD(HPROGRAM,'TG     ',HATMFILE,HATMFILETYPE)
+CALL PREP_HOR_TEB_GARDEN_FIELD(HPROGRAM,'TG     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
 !
 !*      2.5    Snow variables
 !
-CALL PREP_HOR_TEB_GARDEN_FIELD(HPROGRAM,'SN_VEG ',HATMFILE,HATMFILETYPE)
-
+CALL PREP_HOR_TEB_GARDEN_FIELD(HPROGRAM,'SN_VEG ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
 !
 !*      2.6    LAI
 !
-CALL PREP_HOR_TEB_GARDEN_FIELD(HPROGRAM,'LAI    ',HATMFILE,HATMFILETYPE)
+CALL PREP_HOR_TEB_GARDEN_FIELD(HPROGRAM,'LAI    ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
 !
 !-------------------------------------------------------------------------------------
 !

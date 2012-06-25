@@ -99,6 +99,7 @@ INTERFACE PrintSelect
   MODULE PROCEDURE Print_Satsurf
 END INTERFACE PrintSelect
 
+! -- structures for TempOMM bufr files
 TYPE Header
   INTEGER(KIND=jpim) :: TypeMessage
   INTEGER(KIND=jpim) :: Ammendement
@@ -130,6 +131,7 @@ TYPE TempOmm
   TYPE(Header)                      :: Head
   TYPE(Body), DIMENSION(:), POINTER :: Bodies => NULL()
 END TYPE TempOmm
+! -- end of structures for TempOmm
 
 #include "sortscatidx.intfb.h"
 
@@ -6559,9 +6561,9 @@ SUBROUTINE bathy(kobs,kw,kel,kfic,tconfig,iterr)
 
 ! --- recuperation et controle de Tmer
     Tmer = rabso
-    IF (values(j*kel+tconfig%iindice(007062)) /= rabsi .AND. &
-        & NINT(values(j*kel+tconfig%iindice(007062))) == 0) THEN
-      IF (values(j*kel+tconfig%iindice(022043)) /= rabsi) THEN
+    IF (values(j*kel+tconfig%iindice(007062)) /= rabsi) THEN 
+      IF (NINT(values(j*kel+tconfig%iindice(007062))) == 0 .AND. &
+        & values(j*kel+tconfig%iindice(022043)) /= rabsi) THEN
         Tmer = values(j*kel+tconfig%iindice(022043))
         kw = kw + 1
         zwagon(kw,1) = 11
@@ -6693,9 +6695,9 @@ SUBROUTINE tesac(kobs,kw,kel,kfic,tconfig,iterr)
 
 ! --- recuperation et controle de Tmer
     Tmer = rabso
-    IF (values(j*kel+tconfig%iindice(007062)) /= rabsi .AND. &
-        & NINT(values(j*kel+tconfig%iindice(007062))) == 0) THEN
-      IF (values(j*kel+tconfig%iindice(022043)) /= rabsi) THEN
+    IF (values(j*kel+tconfig%iindice(007062)) /= rabsi ) THEN
+      IF (NINT(values(j*kel+tconfig%iindice(007062))) == 0 .AND. &
+        & values(j*kel+tconfig%iindice(022043)) /= rabsi) THEN
         Tmer = values(j*kel+tconfig%iindice(022043))
         kw = kw + 1
         zwagon(kw,1) = 11
@@ -6976,14 +6978,16 @@ SUBROUTINE profiler(kobs,kw,kel,kfic,tconfig,iterr)
     DO i=0,tconfig%icheck(1)
       jump = i * tconfig%ioffset(1)
       IF (values(j*kel+tconfig%iindice(011003)+jump) /= rabsi .AND. values(j*kel+tconfig%iindice(011003)+jump) /= 400._jprb .AND.&
-        & values(j*kel+tconfig%iindice(011004)+jump) /= rabsi .AND. NINT(values(j*kel+tconfig%iindice(025034)+jump)) == 0 .AND.&
+        & values(j*kel+tconfig%iindice(011004)+jump) /= rabsi .AND. values(j*kel+tconfig%iindice(025034)+jump) /= rabsi .AND.&
         & values(j*kel+tconfig%iindice(007006)+jump) /= rabsi) THEN
-        kw = kw + 1
-        zwagon(kw,1) = 4
-        zwagon(kw,2) = values(j*kel+tconfig%iindice(007006) + jump)
-        zwagon(kw,3) = values(j*kel+tconfig%iindice(011004) + jump)
-        zwagon(kw,4) = values(j*kel+tconfig%iindice(011003) + jump)
-        zwagon(kw,5) = iflag
+        IF (NINT(values(j*kel+tconfig%iindice(025034)+jump)) == 0) THEN
+          kw = kw + 1
+          zwagon(kw,1) = 4
+          zwagon(kw,2) = values(j*kel+tconfig%iindice(007006) + jump)
+          zwagon(kw,3) = values(j*kel+tconfig%iindice(011004) + jump)
+          zwagon(kw,4) = values(j*kel+tconfig%iindice(011003) + jump)
+          zwagon(kw,5) = iflag
+        ENDIF
       ENDIF
     ENDDO
 
@@ -7007,7 +7011,7 @@ END SUBROUTINE profiler
 !--------------------------------------------------------------------------------------------------
 ! Description : Buoy data Bufr to bator converter
 !--------------------------------------------------------------------------------------------------
-! History : revoir le problème des indicatifs !!!!!!! (5 ou 7 char + cas particuliers)
+! History : 
 !**************************************************************************************************
 SUBROUTINE BuoyOmm(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -7044,7 +7048,7 @@ SUBROUTINE BuoyOmm(kobs,kw,kel,kfic,tconfig,iterr)
       i_WmoRegion = MOD(NINT(values(j*kel+tconfig%iindice(001003))),10)
     ENDIF
     IF (values(j*kel+tconfig%iindice(001020)) /= rabsi) i_WmoSubArea = MOD(NINT(values(j*kel+tconfig%iindice(001020))),10)
-    IF (values(j*kel+tconfig%iindice(001005)) /= rabsi) i_BuoyIdent = MOD(NINT(values(j*kel+tconfig%iindice(001005))),1000)
+    IF (values(j*kel+tconfig%iindice(001005)) /= rabsi) i_BuoyIdent = MOD(NINT(values(j*kel+tconfig%iindice(001005))),10000)
 ! --- recuperation du type de station
     i_TypeSta = 3
     IF (values(j*kel+tconfig%iindice(002001)) /= rabsi) THEN
@@ -7078,7 +7082,7 @@ SUBROUTINE BuoyOmm(kobs,kw,kel,kfic,tconfig,iterr)
     zent(kobs,NCIOTP) = 4
     zent(kobs,NCIRFL) = 11111
     zent(kobs,NCIOCH) = 165
-    WRITE(clsid(kobs),'(3x,i5.5)') (10000 * i_WmoRegion + 1000 * i_WmoSubArea + i_BuoyIdent) ! identifiant bouee
+    WRITE(clsid(kobs),'(1x,i7.7)') (1000000 * i_WmoRegion + 100000 * i_WmoSubArea + i_BuoyIdent) ! identifiant bouee
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
     zent(kobs,NCILAT) = vlat
@@ -7111,9 +7115,9 @@ SUBROUTINE BuoyOmm(kobs,kw,kel,kfic,tconfig,iterr)
 ! --- recuperation et controle de Tmer
     Tmer = rabso
     DO i=1, I_Nb1
-      IF (values(j*kel+tconfig%iindice(007062)+(i-1)*tconfig%ioffset(1)) /= rabsi .AND. &
-          & NINT(values(j*kel+tconfig%iindice(007062)+(i-1)*tconfig%ioffset(1))) == 0) THEN
-        IF (values(j*kel+tconfig%iindice(022043)+(i-1)*tconfig%ioffset(1)) /= rabsi) THEN
+      IF (values(j*kel+tconfig%iindice(007062)+(i-1)*tconfig%ioffset(1)) /= rabsi) THEN
+        IF (NINT(values(j*kel+tconfig%iindice(007062)+(i-1)*tconfig%ioffset(1))) == 0 .AND. &
+          & values(j*kel+tconfig%iindice(022043)+(i-1)*tconfig%ioffset(1)) /= rabsi) THEN
           Tmer = values(j*kel+tconfig%iindice(022043)+(i-1)*tconfig%ioffset(1))
           kw = kw + 1
           zwagon(kw,1) = 11
@@ -7368,7 +7372,7 @@ SUBROUTINE temp(kobs,kw,kel,kfic,tconfig,iterr)
   DO j=0, ksup(6)-1
 
 ! --- recuperation du nombre de niveaux
-    IF (values(j*kel+tconfig%iindice(031002)) /= rabsi .AND. NINT(values(j*kel+tconfig%iindice(031002))) > 0) THEN
+    IF (values(j*kel+tconfig%iindice(031002)) /= rabsi .AND. values(j*kel+tconfig%iindice(031002)) > 0._jprb) THEN
       Message%Head%NbLevels = NINT(values(j*kel+tconfig%iindice(031002)))
       NbNiv = Message%Head%NbLevels
       ALLOCATE(Message%Bodies(Message%Head%NbLevels),STAT=iretalloc)
@@ -7547,8 +7551,8 @@ END SUBROUTINE temp
 ! Creation Date       | 15/02/2012
 !--------------------------------------------------------------------------------------------------
 ! Description : post-processing for Temp(Omm) data : driven by namelist variable 'TempSondOrTraj'
-!               0 -> vertical sounding
-!               1 -> trajectory (independant observation for each level)
+!               .TRUE.  -> vertical sounding
+!               .FALSE. -> trajectory (independant observation for each level) not yet implemented
 !--------------------------------------------------------------------------------------------------
 ! History : 
 !**************************************************************************************************
@@ -7667,7 +7671,7 @@ SUBROUTINE Post_Temp(kobs,kw,Message,NbNiv,iterr)
       kobs = kobs - 1
     ENDIF
   ELSE                       ! version trajectoire (non implementee)
-    print *, "WARNING -- version trajectoire des TEMP non implementee)"
+    print *, "WARNING -- version trajectoire des TEMP non implementee"
   ENDIF
   
   IF (lhook) CALL Dr_Hook('POST_TEMP',1,zhook_handle)

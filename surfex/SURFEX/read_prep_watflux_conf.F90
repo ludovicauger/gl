@@ -1,5 +1,6 @@
 !     #########
-      SUBROUTINE READ_PREP_WATFLUX_CONF(HPROGRAM,HVAR,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,OUNIF)
+      SUBROUTINE READ_PREP_WATFLUX_CONF(HPROGRAM,HVAR,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,&
+                                        HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,KLUOUT,OUNIF)
 !     #######################################################
 !
 !!****  *READ_PREP_WATFLUX_CONF* - routine to read the configuration for
@@ -38,7 +39,7 @@
 USE MODI_READ_PREP_SURF_ATM_CONF
 !
 USE MODN_PREP_WATFLUX
-USE MODD_PREP_WATFLUX, ONLY : CFILE_WATFLX, CTYPE, XTS_WATER_UNIF
+USE MODD_PREP_WATFLUX, ONLY : CFILE_WATFLX, CTYPE, CFILEPGD_WATFLX, CTYPEPGD, XTS_WATER_UNIF
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
@@ -57,8 +58,12 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
 CHARACTER(LEN=7),  INTENT(IN)  :: HVAR     ! variable treated
 CHARACTER(LEN=28), INTENT(OUT) :: HFILE    ! file name
 CHARACTER(LEN=6),  INTENT(OUT) :: HFILETYPE! file type
+CHARACTER(LEN=28), INTENT(OUT) :: HFILEPGD    ! file name
+CHARACTER(LEN=6),  INTENT(OUT) :: HFILEPGDTYPE! file type
 CHARACTER(LEN=28), INTENT(IN)  :: HATMFILE    ! atmospheric file name
 CHARACTER(LEN=6),  INTENT(IN)  :: HATMFILETYPE! atmospheric file type
+CHARACTER(LEN=28), INTENT(IN)  :: HPGDFILE    ! atmospheric file name
+CHARACTER(LEN=6),  INTENT(IN)  :: HPGDFILETYPE! atmospheric file type
 INTEGER,           INTENT(IN)  :: KLUOUT   ! logical unit of output listing
 LOGICAL,           INTENT(OUT) :: OUNIF    ! flag for prescribed uniform field
 
@@ -81,6 +86,9 @@ IF (LHOOK) CALL DR_HOOK('READ_PREP_WATFLUX_CONF',0,ZHOOK_HANDLE)
 HFILE = '                         '
 HFILETYPE = '      '
 !
+HFILEPGD = '                         '
+HFILEPGDTYPE = '      '
+!
 OUNIF     = .FALSE.
 !
 !-------------------------------------------------------------------------------
@@ -93,12 +101,18 @@ IF (LEN_TRIM(HFILE)==0 .AND. LEN_TRIM(CFILE_WATFLX)>0 .AND. LEN_TRIM(CTYPE)>0) T
   HFILETYPE = CTYPE
 END IF
 !
+IF (LEN_TRIM(HFILEPGD)==0 .AND. LEN_TRIM(CFILEPGD_WATFLX)>0 .AND. LEN_TRIM(CTYPEPGD)>0) THEN
+  HFILEPGD     = CFILEPGD_WATFLX
+  HFILEPGDTYPE = CTYPEPGD
+END IF
+!
 !! If no file name in the scheme namelist,
 !! try to find a name in NAM_SURF_ATM
 !
 IF (LEN_TRIM(HFILE)==0) THEN
 !
-CALL READ_PREP_SURF_ATM_CONF(HPROGRAM,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT)
+CALL READ_PREP_SURF_ATM_CONF(HPROGRAM,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,&
+                             HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,KLUOUT)
 !
 END IF
 !-------------------------------------------------------------------------------

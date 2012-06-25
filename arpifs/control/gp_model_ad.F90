@@ -51,6 +51,7 @@ SUBROUTINE GP_MODEL_AD(CDCONF)
 !   Jan 2011 G. Mozdzynski : OOPS cleaning, use of derived type SL_STRUCT
 !   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
+!   F. Vana     19-03-2012 : bug fix for LSPRT
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -307,7 +308,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
     CALL CPGLAGAD(CDCONF(4:4),ICEND,&
      & ZSLBUF2(1,1,IBL),YRGSGEOM(IBL),&
      & GMV(:,:,:,IBL),GMVS(:,:,IBL),GFL(:,:,:,IBL),&
-     & GMVT1(:,:,:,IBL),GMVT1S(:,:,IBL))  
+     & GMVT1(:,:,:,IBL),GMVT1S(:,:,IBL),GFLT1(:,:,:,IBL))  
   ELSE
     CALL CPG2LAGAD(ICEND,YRGSGEOM(IBL),GMV(:,:,:,IBL),GMVS(:,:,IBL),&
      & GMVT1(:,:,YT1%MU,IBL),GMVT1(:,:,YT1%MV,IBL))  

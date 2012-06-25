@@ -1,5 +1,6 @@
 !     #########
-SUBROUTINE PREP_SNOW_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,PFIELD,OSNOW_IDEAL,KLAYER)
+SUBROUTINE PREP_SNOW_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,&
+                            KLUOUT,PFIELD,OSNOW_IDEAL,KLAYER)
 !     #################################################################################
 !
 !
@@ -34,6 +35,8 @@ CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
 CHARACTER(LEN=10),  INTENT(IN)  :: HSURF     ! type of field
 CHARACTER(LEN=28),  INTENT(IN)  :: HFILE     ! name of file
 CHARACTER(LEN=6),   INTENT(IN)  :: HFILETYPE ! type of file
+CHARACTER(LEN=28),  INTENT(IN)  :: HFILEPGD     ! name of file
+CHARACTER(LEN=6),   INTENT(IN)  :: HFILEPGDTYPE ! type of file
 INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
 REAL,DIMENSION(:,:,:), POINTER  :: PFIELD    ! field to interpolate horizontally
 LOGICAL,            INTENT(IN)  :: OSNOW_IDEAL
@@ -50,7 +53,8 @@ REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZWLIQ        ! liquid water snow pack con
 REAL, DIMENSION(:,:),   ALLOCATABLE :: ZD           ! total snow depth
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZDEPTH       ! thickness of each layer (m)
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZGRID        ! normalized input grid
-
+!
+LOGICAL                           :: GTOWN          ! town variables written in the file
 CHARACTER(LEN=16)                 :: YRECFM         ! record name
 INTEGER                           :: IRESP          ! error return code
 INTEGER                           :: IVEGTYPE       ! actual number of vegtypes
@@ -89,11 +93,11 @@ END IF
 !  These points will not be used during the horizontal interpolation step.
 !  Their value must be defined as XUNDEF.
 !
-CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,YMASK)
+CALL OPEN_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE,YMASK)
 !
 IF (YAREA=='VEG ') THEN
   YRECFM = 'PATCH_NUMBER'
-  CALL READ_SURF(HFILETYPE,YRECFM,IPATCH,IRESP)
+  CALL READ_SURF(HFILEPGDTYPE,YRECFM,IPATCH,IRESP)
 END IF
 !
 !-------------------------------------------------------------------------------------
@@ -101,18 +105,35 @@ END IF
 !*      2.     Reading of grid
 !              ---------------
 !
-CALL PREP_GRID_EXTERN(HFILETYPE,KLUOUT,CINGRID_TYPE,CINTERP_TYPE,INI)
+CALL PREP_GRID_EXTERN(HFILEPGDTYPE,KLUOUT,CINGRID_TYPE,CINTERP_TYPE,INI)
 !
 !-------------------------------------------------------------------------------------
 !
 !*      4.     Reading of snow data
 !              ---------------------
 !
-CALL READ_GR_SNOW(HFILETYPE,TRIM(YAREA),INI,IPATCH,TZSNOW,HDIR='A')
+IF (YAREA(1:2)=='RO' .OR. YAREA(1:2)=='GA') THEN
+  CALL TOWN_PRESENCE(HFILEPGDTYPE,GTOWN)
+  CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
+  IF (.NOT. GTOWN) THEN
+    TZSNOW%SCHEME='1-L'
+    CALL ALLOCATE_GR_SNOW(TZSNOW,INI,IPATCH)
+  ELSE
+    CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,YMASK)
+    CALL READ_GR_SNOW(HFILETYPE,TRIM(YAREA),INI,IPATCH,TZSNOW,HDIR='A')
+    CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
+  ENDIF
+ELSE
+  CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
+  CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,YMASK)
+  CALL READ_GR_SNOW(HFILETYPE,TRIM(YAREA),INI,IPATCH,TZSNOW,HDIR='A')
+  CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
+ENDIF
 !
 IF (TZSNOW%NLAYER.LT.KLAYER) THEN
   CALL ABOR1_SFX("PREP_SNOW_EXTERN: SNOW NLAYER IN EXTERN FILE MUST BE GROWER THAN CURRENT NLAYER")
 ENDIF
+!
 !
 !-------------------------------------------------------------------------------------
 !
@@ -284,7 +305,6 @@ END SELECT
 !*      9.     End of IO
 !              ---------
 !
-CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
 IF (LHOOK) CALL DR_HOOK('PREP_SNOW_EXTERN',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------

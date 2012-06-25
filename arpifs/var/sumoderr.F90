@@ -15,6 +15,7 @@ SUBROUTINE SUMODERR
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        Y.Tremolet    18-Mar-2004 Complete rewrite
 !        Y.Tremolet    26-Jul-2004 Rewrite again
+!      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 ! ---------------------------------------------------------------------
 
 USE PARKIND1,ONLY: JPRB, JPIM
@@ -45,6 +46,7 @@ USE YOMMODEL_ERROR, ONLY: NSERR, NVE3D, NVE2D, NVE3SP, NVE2SP, NVE3GP, NVE2GP, &
                      & SPGPMODERR, SPCTLMODERR, NPRTMODERR, &
                      & LOVERLAPPING4D, &
                      & ALPHAQ_Q,ALPHAQ_O
+USE YOMJQ , ONLY : LSTATMERR
 USE INDEXFIND_MOD, ONLY: INDXFIND
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), ALLOCATE_SPEC
 
@@ -62,7 +64,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUMODERR',0,ZHOOK_HANDLE)
 
-IF (LMODERR) THEN
+NVE3SP=0
+NVE2SP=0
+NVE3GP=0
+NVE2GP=0
+NVE3D=0
+NVE2D=0
+
+IF (LMODERR.OR.LSTATMERR) THEN
 
   IF (NTYPE_MODERR==2) THEN
     NVE3SP=3

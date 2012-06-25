@@ -1,7 +1,8 @@
 !     #########
 SUBROUTINE PREP_HOR_SNOW_FIELD( HPROGRAM,                       &
-                                HFILE,HFILETYPE,KLUOUT,OUNIF,   &
-                                HSNSURF,KPATCH,                 &
+                                HFILE,HFILETYPE,                &
+                                HFILEPGD,HFILEPGDTYPE,          &
+                                KLUOUT,OUNIF,HSNSURF,KPATCH,    &
                                 KL,TPSNOW, TPTIME,              &
                                 PUNIF_WSNOW, PUNIF_RSNOW,       &
                                 PUNIF_TSNOW, PUNIF_ASNOW,       &
@@ -63,6 +64,8 @@ IMPLICIT NONE
 CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
 CHARACTER(LEN=28),  INTENT(IN)  :: HFILE     ! file name
 CHARACTER(LEN=6),   INTENT(IN)  :: HFILETYPE ! file type
+CHARACTER(LEN=28),  INTENT(IN)  :: HFILEPGD     ! file name
+CHARACTER(LEN=6),   INTENT(IN)  :: HFILEPGDTYPE ! file type
 INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
 LOGICAL,            INTENT(IN)  :: OUNIF     ! flag for prescribed uniform field
 CHARACTER(LEN=10)               :: HSNSURF   ! type of field
@@ -126,7 +129,8 @@ ELSE IF (HFILETYPE=='GRIB  ') THEN
   CALL PREP_SNOW_GRIB(HPROGRAM,HSNSURF,HFILE,KLUOUT,ZFIELDIN)
 ELSE IF (HFILETYPE=='MESONH' .OR. HFILETYPE=='ASCII ' .OR. HFILETYPE=='LFI   ') THEN
   GSNOW_IDEAL = OSNOW_IDEAL
-  CALL PREP_SNOW_EXTERN(HPROGRAM,HSNSURF,HFILE,HFILETYPE,KLUOUT,ZFIELDIN,GSNOW_IDEAL,TPSNOW%NLAYER)
+  CALL PREP_SNOW_EXTERN(HPROGRAM,HSNSURF,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,&
+                        KLUOUT,ZFIELDIN,GSNOW_IDEAL,TPSNOW%NLAYER)
 ELSE IF (HFILETYPE=='BUFFER') THEN
   CALL PREP_SNOW_BUFFER(HPROGRAM,HSNSURF,KLUOUT,ZFIELDIN)
 ELSE

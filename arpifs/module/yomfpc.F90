@@ -172,18 +172,6 @@ SAVE
 !
 ! Options for Boyd biperiodization (daand, 02/2012)
 !     LFPBOYD    : periodization with Boyd's windowing method
-!     NFPBWX     : width of Boyd extension zone in x direction
-!     NFPBLX     : first point of Boyd domain in x dir.
-!     NFPBUX     : last point of Boyd domain in x dir.
-!     NFPBEX     : width of technical extension zone in x dir.
-!     NFPBMSMAX  : spectral truncation for Boyd in x direction
-!     NFPBWY     : width of Boyd extension zone in y direction
-!     NFPBLY     : first point of Boyd domain in y dir.
-!     NFPBUY     : last point of Boyd domain in y dir.
-!     NFPBEY     : width of technical extension zone in y dir.
-!     NFPBSMAX   : spectral truncation for Boyd in y direction
-!     RFPBSCAL   : scalar parameter for Boyd periodization ("L" in Boyd's paper)
-!
 
 CHARACTER (LEN = JPOSDIR) ::  CFPDIR
 CHARACTER (LEN = 5) ::  CFPFMT
@@ -294,7 +282,6 @@ LOGICAL :: LCRITSNOWTEMP
 REAL(KIND=JPRB) :: RFPCR_STD(2)
 REAL(KIND=JPRB) :: RFPCR_LAN(2)
 REAL(KIND=JPRB) :: RFPCR_SEA(2)
-REAL(KIND=JPRB) :: RFPBSCAL
 INTEGER(KIND=JPIM) :: NFPLAKE
 INTEGER(KIND=JPIM) :: NFPXLEV
 INTEGER(KIND=JPIM) :: NFPDPHY
@@ -302,16 +289,6 @@ INTEGER(KIND=JPIM) :: NFPSURFEX
 INTEGER(KIND=JPIM) :: NFPMASK
 INTEGER(KIND=JPIM) :: NFPCHKDAT
 INTEGER(KIND=JPIM) :: NITERPV
-INTEGER(KIND=JPIM) :: NFPBWX
-INTEGER(KIND=JPIM) :: NFPBWY
-INTEGER(KIND=JPIM) :: NFPBLX
-INTEGER(KIND=JPIM) :: NFPBEX
-INTEGER(KIND=JPIM) :: NFPBLY
-INTEGER(KIND=JPIM) :: NFPBUX
-INTEGER(KIND=JPIM) :: NFPBUY
-INTEGER(KIND=JPIM) :: NFPBEY
-INTEGER(KIND=JPIM) :: NFPBMSMAX
-INTEGER(KIND=JPIM) :: NFPBSMAX
 
 !     ------------------------------------------------------------------
 END MODULE YOMFPC

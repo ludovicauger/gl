@@ -1420,6 +1420,8 @@ USE MODD_TYPE_DATE_SURF
 USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
 USE MODD_DATA_COVER_PAR, ONLY : NVT_TREE, NVT_CONI, NVT_EVER, NVEGTYPE, XCDREF
 !
+USE MODI_VEGTYPE_TO_PATCH
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -1446,9 +1448,10 @@ INTEGER :: JCOVER  ! loop on cover classes
 INTEGER :: JVEGTYPE! loop on vegtype
 !
 INTEGER, DIMENSION(SIZE(PCOVER,2),NVEGTYPE)      :: IDATA_DOY
-INTEGER, DIMENSION(SIZE(PCOVER,1),NVEGTYPE)      :: IDOY
-INTEGER, DIMENSION(365)                          :: ICOUNT
+INTEGER, DIMENSION(SIZE(PCOVER,1))               :: IDOY
+REAL,    DIMENSION(365)                          :: ZCOUNT
 INTEGER                                          :: JP, IMONTH, IDAY
+INTEGER                                          :: IPATCH, JPATCH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
@@ -1465,6 +1468,7 @@ IF (SIZE(TFIELD)==0) RETURN
 !            ---------------
 !
 ICOVER=SIZE(PCOVER,2)
+IPATCH=SIZE(TFIELD,2)
 !
 TFIELD(:,:)%TDATE%YEAR  = NUNDEF
 TFIELD(:,:)%TDATE%MONTH = NUNDEF
@@ -1475,28 +1479,38 @@ CALL DATE2DOY(TDATA,IDATA_DOY)
 !-------------------------------------------------------------------------------
 DO JP = 1, SIZE(PCOVER,1)
 
-   DO JVEGTYPE=1,NVEGTYPE
-
-      ICOUNT(:) = 0
-      DO JCOVER=1,ICOVER
-
-         IF (IDATA_DOY(JCOVER,JVEGTYPE) /= NUNDEF) THEN
-
-            ICOUNT(IDATA_DOY(JCOVER,JVEGTYPE)) = ICOUNT(IDATA_DOY(JCOVER,JVEGTYPE)) + 1
-
-         END IF
-
-      END DO
-
-      IDOY(JP,JVEGTYPE) = MAXLOC(ICOUNT,1)
-      CALL DOY2DATE(IDOY(JP,JVEGTYPE),IMONTH,IDAY)
-      TFIELD(JP,JVEGTYPE)%TDATE%MONTH = IMONTH
-      TFIELD(JP,JVEGTYPE)%TDATE%DAY   = IDAY
-
-   END DO
-
+  DO JPATCH=1,IPATCH
+    !
+    ZCOUNT(:) = 0.
+    !
+    DO JVEGTYPE=1,NVEGTYPE
+      ! 
+      IF(JPATCH==VEGTYPE_TO_PATCH(JVEGTYPE,IPATCH)) THEN
+        !
+        DO JCOVER=1,ICOVER
+          !
+          IF (IDATA_DOY(JCOVER,JVEGTYPE) /= NUNDEF) THEN
+            !
+            ZCOUNT(IDATA_DOY(JCOVER,JVEGTYPE)) = ZCOUNT(IDATA_DOY(JCOVER,JVEGTYPE)) + PCOVER(JP,JCOVER)
+            !
+          END IF
+          !
+        END DO
+        !
+      ENDIF
+      !
+      IDOY(JP) = MAXLOC(ZCOUNT,1)
+      CALL DOY2DATE(IDOY(JP),IMONTH,IDAY)
+      !
+      TFIELD(JP,JPATCH)%TDATE%MONTH = IMONTH
+      TFIELD(JP,JPATCH)%TDATE%DAY   = IDAY
+      !
+    END DO
+    !
+  END DO
+  !
 END DO
-
+!
 !-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:MAJOR_PATCH_PGD_1D',1,ZHOOK_HANDLE)

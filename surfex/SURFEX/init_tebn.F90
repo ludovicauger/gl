@@ -47,8 +47,7 @@ USE MODD_READ_NAMELIST, ONLY : LNAM_READ
 USE MODD_TEB_n,           ONLY: XTSTEP, XOUT_TSTEP, TTIME, XCOVER,                       &
                                   XH_TRAFFIC, XLE_TRAFFIC, XH_INDUSTRY, XLE_INDUSTRY,      &
                                   XZ0_TOWN, XBLD, XGARDEN, XVEG_ROOF,                      &
-                                  XROAD, XBLD_HEIGHT, XWALL_O_HOR,                         &
-                                  XCAN_HW_RATIO,                                           &
+                                  XROAD, XBLD_HEIGHT, XWALL_O_HOR, XCAN_HW_RATIO,          &
                                   XALB_ROOF, XEMIS_ROOF, XHC_ROOF,XTC_ROOF, XD_ROOF,       &
                                   XALB_ROAD, XEMIS_ROAD, XHC_ROAD,XTC_ROAD, XD_ROAD,       &
                                   XALB_WALL, XEMIS_WALL, XHC_WALL,XTC_WALL, XD_WALL,       &
@@ -67,8 +66,8 @@ USE MODD_CH_TEB_n,        ONLY: XDEP, CCH_DRY_DEP, CSV, CCH_NAMES,              
                                   NSV_DSTBEG, NSV_DSTEND, NDSTEQ, CDSTNAMES,               &
                                   NSV_SLTBEG, NSV_SLTEND, NSLTEQ, CSLTNAMES  
 USE MODD_CHS_AEROSOL,     ONLY: LVARSIGI, LVARSIGJ
-USE MODD_DST_SURF,        ONLY: LVARSIG, CDSTYN, NDSTMDE, NDST_MDEBEG, LRGFIX_DST 
-USE MODD_SLT_SURF,        ONLY: LVARSIG_SLT, CSLTYN, NSLTMDE, NSLT_MDEBEG, LRGFIX_SLT
+USE MODD_DST_SURF,        ONLY: LVARSIG_DST, NDSTMDE, NDST_MDEBEG, LRGFIX_DST 
+USE MODD_SLT_SURF,        ONLY: LVARSIG_SLT, NSLTMDE, NSLT_MDEBEG, LRGFIX_SLT
 USE MODD_DIAG_TEB_n,      ONLY: N2M, LSURF_BUDGET, LRAD_BUDGET, XDIAG_TSTEP,             &
                                   LPGD, LPGD_FIX, L2M_MIN_ZS, LCOEF, LSURF_VARS  
 USE MODD_DIAG_MISC_TEB_n, ONLY: LSURF_MISC_BUDGET, LSURF_BUDGETC, LRESET_BUDGETC,        &
@@ -95,27 +94,20 @@ USE MODI_GET_LUOUT
 USE MODI_READ_SURF
 USE MODI_READ_PREP_TEB_SNOW
 USE MODI_READ_TEB_DATE
-USE MODI_READ_TEB_CANOPY_n
 USE MODI_READ_NAM_PREP_TEB_n
-USE MODI_CH_INIT_NAMES
-USE MODI_DST_INIT_NAMES
-USE MODI_DST_INIT_MODES
-USE MODI_SLT_INIT_NAMES
-USE MODI_SLT_INIT_MODES
+USE MODI_INIT_CHEMICAL_n
 USE MODI_GARDEN_PROPERTIES
-!
+USE MODI_READ_TEB_CANOPY_n
 USE MODI_INIT_TEB_GARDEN_n
+USE MODI_ABOR1_SFX
+USE MODI_READ_COVER_GARDEN
+USE MODI_WRITE_COVER_TEX_TEB
 !
 USE MODI_SET_SURFEX_FILEIN
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
-USE MODI_ABOR1_SFX
-!
-USE MODI_READ_COVER_GARDEN
-!
-USE MODI_WRITE_COVER_TEX_TEB
 !
 IMPLICIT NONE
 !
@@ -478,81 +470,11 @@ DEALLOCATE(ZSCA_ALB)
 !*      10.     Chemistry /dust
 !               ---------------
 !
-IF (KSV /= 0) THEN
-  ALLOCATE(CSV(KSV))
-  CALL CH_INIT_NAMES(ILUOUT,HSV,NBEQ,NAEREQ,CSV,&
-                       NSV_CHSBEG,NSV_CHSEND, &
-                       NSV_AERBEG, NSV_AEREND,&
-                       LVARSIGI, LVARSIGJ)  
-
-  IF (NBEQ > 0 ) THEN
-    ALLOCATE(CCH_NAMES(NBEQ))
-    CCH_NAMES(:) = CSV(NSV_CHSBEG:NSV_CHSEND)
-  ELSE
-    ALLOCATE(CCH_NAMES(0))
-  END IF
-
-  IF (NAEREQ > 0 ) THEN
-    ALLOCATE(CAER_NAMES(NAEREQ))
-    CAER_NAMES(:) = CSV(NSV_AERBEG:NSV_AEREND)
-  ELSE
-    ALLOCATE(CAER_NAMES(0))
-  END IF
-
-   CALL DST_INIT_NAMES(         &
-          ILUOUT,                   &!I [idx] index of writing unit
-          HSV,                     &!I [char] list of scalar variables
-          NDSTEQ,                  &!O [nbr] number of dust related tracers
-          NSV_DSTBEG,              &!O [idx] first dust related scalar variable
-          NSV_DSTEND,              &!O [idx] last dust related scalar variable
-          LVARSIG,                 &!O type of standard deviation (fixed or variable)
-          LRGFIX_DST,              &!O type of mean radius (fixed or variable)
-          CDSTYN                  &!O [char] Y/N, are dust related scalars present?
-          )  
-
-    IF (NDSTEQ >=1) THEN
-   CALL DST_INIT_MODES(         &
-          NDSTEQ,                   &!I [nbr] number of dust related variables in scalar list
-          NSV_DSTBEG,              &!I [idx] index of first dust related variable in scalar list
-          NSV_DSTEND,              &!I [idx] index of last dust related variable in scalar list
-          LVARSIG,                 &!I type of standard deviation (fixed or variable)
-          LRGFIX_DST,              &!I type of mean radius (fixed or variable)
-          NDST_MDEBEG,             &!O [idx] index of mass for first mode in scalar list
-          NDSTMDE                 &!O [nbr] number of modes to be transported
-          )  
-     IF(.NOT. ASSOCIATED(CDSTNAMES)) ALLOCATE (CDSTNAMES(NDSTEQ))
-     CDSTNAMES(:) = HSV(NSV_DSTBEG:NSV_DSTEND)
-    END IF
-
-
-   CALL SLT_INIT_NAMES(         &
-          ILUOUT,                   &!I [idx] index of writing unit
-          HSV,                     &!I [char] list of scalar variables
-          NSLTEQ,                  &!O [nbr] number of sea salt related tracers
-          NSV_SLTBEG,              &!O [idx] first sea salt related scalar variable
-          NSV_SLTEND,              &!O [idx] last sea salt related scalar variable
-          LVARSIG_SLT,             &!O type of standard deviation (fixed or variable)
-          LRGFIX_SLT,              &!O type of mean radius (fixed or variable)
-          CSLTYN                  &!O [char] Y/N, are sea salt related scalars present?
-          )  
-
-    IF (NSLTEQ >=1) THEN
-   CALL SLT_INIT_MODES(         &
-          NSLTEQ,                   &!I [nbr] number of sea salt related variables in scalar list
-          NSV_SLTBEG,              &!I [idx] index of first sea salt related variable in scalar list
-          NSV_SLTEND,              &!I [idx] index of last sea salt related variable in scalar list
-          LVARSIG_SLT,             &!I type of standard deviation (fixed or variable)
-          LRGFIX_SLT,              &!I type of mean radius (fixed or variable)
-          NSLT_MDEBEG,             &!O [idx] index of mass for first mode in scalar list
-          NSLTMDE                 &!O [nbr] number of modes to be transported
-          )  
-     IF(.NOT. ASSOCIATED(CSLTNAMES)) ALLOCATE (CSLTNAMES(NSLTEQ))
-     CSLTNAMES(:) = HSV(NSV_SLTBEG:NSV_SLTEND)
-    END IF
-
-ELSE
-  ALLOCATE(CSV      (0))
-ENDIF
+CALL INIT_CHEMICAL_n(ILUOUT, KSV, HSV, NBEQ, CSV, NAEREQ,            &
+                     NSV_CHSBEG, NSV_CHSEND, NSV_AERBEG, NSV_AEREND, &
+                     CCH_NAMES, CAER_NAMES, NDSTEQ, NSV_DSTBEG,      &
+                     NSV_DSTEND, NSLTEQ, NSV_SLTBEG, NSV_SLTEND,     &
+                     HDSTNAMES=CDSTNAMES, HSLTNAMES=CSLTNAMES        )
 !
 !* Initialization of dry deposition scheme (chemistry)
 !
@@ -561,7 +483,6 @@ IF (NBEQ>0 .AND. CCH_DRY_DEP=='WES89') THEN
 ELSE
   ALLOCATE(XDEP(0,0))
 END IF
-
 !
 !-------------------------------------------------------------------------------
 !

@@ -107,7 +107,8 @@ CASE ('CON') ! flux given in molecules/cm2/s, conversion to molec/m2/s
   XCONVERSION(:) =  1E4
 CASE ('MOL') ! flux given in microMol/m2/day, conversion to molec/m2/s  
 ! where 1 microMol/m2/day = (22.414/86.400)*1E-12 ppp*m/s
-  XCONVERSION(:) = (22.414/86.400)*1E-12 * XAVOGADRO * PRHODREF(:) / XMD
+  !XCONVERSION(:) = (22.414/86.400)*1E-12 * XAVOGADRO * PRHODREF(:) / XMD
+  XCONVERSION(:) = 1E-6 * XAVOGADRO / 86400.
 
 CASE DEFAULT
   CALL ABOR1_SFX('CH_BUILDEMISSN: UNKNOWN CONVERSION FACTOR')
@@ -147,6 +148,9 @@ DO JSPEC=1,SIZE(TPEMISS) ! loop on offline emission species
 ! Correction : Replace 999. with 0. value in the Emission FLUX
 ! and apply conversion
     WHERE(TPEMISS(JSPEC)%XEMISDATA(:,:) == 999.)
+      TPEMISS(JSPEC)%XEMISDATA(:,:) = 0. 
+    END WHERE
+    WHERE(TPEMISS(JSPEC)%XEMISDATA(:,:) == 1.E20)
       TPEMISS(JSPEC)%XEMISDATA(:,:) = 0. 
     END WHERE
       DO ITIME=1,INBTS

@@ -31,6 +31,7 @@ SAVE
 ! Q Lu      (Mar 2009) Add FY3A
 ! N Bormann (Mar 2011) Add ntoplevels to satrgrp structure
 ! N Bormann (Mar 2011) Add ATMS
+!      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 
 !   COMMENTS:
 !   --------
@@ -243,7 +244,7 @@ INTEGER(KIND=JPIM),POINTER :: varbc_ix(:)              ! Bias parameter table in
 INTEGER(KIND=JPIM)         :: ntoplevels               ! Number of RTTOV levels above IFS model top
 END TYPE satgrp_t
 TYPE(satgrp_t), ALLOCATABLE :: SATGRP_TABLE(:)         ! Sat data group admin table
-INTEGER(KIND=JPIM) :: NSATGRP                          ! Size of SATGRP_TABLE
+INTEGER(KIND=JPIM) :: NSATGRP = 0                      ! Size of SATGRP_TABLE
 
 ! Define table for administration of SATOB sat-ID, codetype...
 TYPE satobgrp_t

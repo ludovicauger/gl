@@ -153,7 +153,11 @@ DO JJ = 1, SIZE(PAN)
   !
   ! f from specific humidity deficit ds (g kg-1)
   !
-  ZDRAP(JJ)=MIN(1.0,PDS(JJ)/PDMAX(JJ))
+  IF (PDMAX(JJ).NE.0.) THEN
+    ZDRAP(JJ)=MIN(1.0,PDS(JJ)/PDMAX(JJ))
+  ELSE
+    ZDRAP(JJ)=1.
+  ENDIF
   ZF(JJ)  = PFZERO(JJ)*(1.0-ZDRAP(JJ)) + ZFMIN(JJ)*ZDRAP(JJ)
   !
   ZCSP(JJ)  = MAX(PCSP(JJ),PGAMMT(JJ)+1.e-6)

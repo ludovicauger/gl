@@ -51,6 +51,7 @@ SUBROUTINE GP_MODEL_TL(CDCONF)
 !   21-Sep-2010 A. Geer    : Streamline the all-sky code
 !   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!   F. Vana     19-03-2012 : bug fix for LSPRT
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -376,7 +377,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
     CALL CPGLAGTL(ICEND, &
      & ZSLBUF2(1,1,IBL),YRGSGEOM(IBL),&
      & GMV(:,:,:,IBL),GMVS(:,:,IBL),GFL(:,:,:,IBL),&
-     & GMVT1(:,:,:,IBL),GMVT1S(:,:,IBL))  
+     & GMVT1(:,:,:,IBL),GMVT1S(:,:,IBL),GFLT1(:,:,:,IBL))  
   ELSE
     CALL CPG2LAGTL(ICEND,YRSL,YRGSGEOM(IBL),YRCSGEOM(IBL),&
      & ZSLBUF1,ZSLBUF2(1,1,IBL),GMV(:,:,:,IBL),GMVS(:,:,IBL),&

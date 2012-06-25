@@ -1,5 +1,5 @@
 !     #########
-SUBROUTINE PREP_TEB_GARDEN_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,PFIELD)
+SUBROUTINE PREP_TEB_GARDEN_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,KLUOUT,PFIELD)
 !     #################################################################################
 !
 !!****  *PREP_TEB_GARDEN_EXTERN* - initializes ISBA fields from operational GRIB
@@ -53,6 +53,8 @@ CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
 CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
 CHARACTER(LEN=28),  INTENT(IN)  :: HFILE     ! name of file
 CHARACTER(LEN=6),   INTENT(IN)  :: HFILETYPE ! type of input file
+CHARACTER(LEN=28),  INTENT(IN)  :: HFILEPGD     ! name of file
+CHARACTER(LEN=6),   INTENT(IN)  :: HFILEPGDTYPE ! type of input file
 INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
 REAL,DIMENSION(:,:,:), POINTER  :: PFIELD    ! field to interpolate horizontally (on final soil grid)
 !
@@ -83,15 +85,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !  Their value must be defined as XUNDEF.
 !
 IF (LHOOK) CALL DR_HOOK('PREP_TEB_GARDEN_EXTERN',0,ZHOOK_HANDLE)
-CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'TOWN  ')
 !
 !------------------------------------------------------------------------------
 !
 !*      2.     Reading of grid
 !              ---------------
 !
-CALL PREP_GRID_EXTERN(HFILETYPE,KLUOUT,CINGRID_TYPE,CINTERP_TYPE,INI)
+CALL OPEN_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE,'TOWN  ')
 !
+CALL PREP_GRID_EXTERN(HFILEPGDTYPE,KLUOUT,CINGRID_TYPE,CINTERP_TYPE,INI)
 !
 !---------------------------------------------------------------------------------------
 !
@@ -106,7 +108,8 @@ SELECT CASE(HSURF)
   CASE('ZS     ')
     ALLOCATE(PFIELD(INI,1,1))
     YRECFM='ZS'
-    CALL READ_SURF(HPROGRAM,YRECFM,PFIELD(:,1,1),IRESP,HDIR='A')
+    CALL READ_SURF(HFILEPGDTYPE,YRECFM,PFIELD(:,1,1),IRESP,HDIR='A')
+    CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
 !
 !--------------------------------------------------------------------------
 !
@@ -115,16 +118,15 @@ SELECT CASE(HSURF)
 !
   CASE('TG    ','WG    ','WGI   ')
 !* choice if one reads garden fields (if present) or ISBA fields
-    CALL READ_SURF(HPROGRAM,'GARDEN',GGARDEN,IRESP)
+    CALL READ_SURF(HFILEPGDTYPE,'GARDEN',GGARDEN,IRESP)
+    CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
      IF (GGARDEN) THEN
        YSURF = 'TWN_'//HSURF(1:3)
      ELSE
-       CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
-       CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'NATURE')
        YSURF = HSURF
      END IF
 !* reading of the profile and its depth definition
-     CALL READ_EXTERN_ISBA(HPROGRAM,KLUOUT,INI,YSURF,ZFIELD,ZD)
+     CALL READ_EXTERN_ISBA(HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,KLUOUT,INI,YSURF,ZFIELD,ZD)
 ! 
      ALLOCATE(ZFIELD1(SIZE(ZFIELD,1),SIZE(ZFIELD,2)))
      ALLOCATE(ZD1(SIZE(ZFIELD,1),SIZE(ZFIELD,2)))
@@ -149,24 +151,30 @@ SELECT CASE(HSURF)
 !
   CASE('WR     ')
      ALLOCATE(PFIELD(INI,1,NVEGTYPE))
-     !* choice if one reads garden fields (if present) or ISBA fields
-     CALL READ_SURF(HPROGRAM,'GARDEN',GGARDEN,IRESP)
+     !* choice if one reads garden fields (if present) or ISBA fields    
+     CALL READ_SURF(HFILEPGDTYPE,'GARDEN',GGARDEN,IRESP)
+     CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
      IF (GGARDEN) THEN
        IPATCH = 1             
        YRECFM = 'TWN_WR'
-     ELSE
-       CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
-       CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'NATURE')             
+       CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'TOWN  ')
+     ELSE            
        YRECFM = 'PATCH_NUMBER'
-       CALL READ_SURF(HFILETYPE,YRECFM,IPATCH,IRESP)
+       CALL OPEN_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE,'NATURE')
+       CALL READ_SURF(HFILEPGDTYPE,YRECFM,IPATCH,IRESP)
+       CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
+       CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'NATURE')
        YRECFM = 'WR'
      END IF
+     
      ALLOCATE(ZFIELD(INI,1,IPATCH))
-     CALL READ_SURF(HPROGRAM,YRECFM,ZFIELD(:,1,:),IRESP,HDIR='A')
+          CALL READ_SURF(HFILETYPE,YRECFM,ZFIELD(:,1,:),IRESP,HDIR='A')
+     CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
      CALL PUT_ON_ALL_VEGTYPES(INI,1,1,NVEGTYPE,ZFIELD,PFIELD)
      DEALLOCATE(ZFIELD)
 !
   CASE('LAI    ')
+     CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
      ALLOCATE(PFIELD(INI,1,NVEGTYPE))
      PFIELD(:,:,:) = XUNDEF
 !
@@ -178,7 +186,6 @@ END SELECT
 !*      6.     End of IO
 !              ---------
 !
-CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
 IF (LHOOK) CALL DR_HOOK('PREP_TEB_GARDEN_EXTERN',1,ZHOOK_HANDLE)
 !
 !---------------------------------------------------------------------------

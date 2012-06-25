@@ -98,15 +98,13 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY   , ONLY : LNEIGE     
-USE YOMCST   , ONLY : RG       ,RV       ,RCPV     ,RETV     ,&
+USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,&
             &RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
             &RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
             &RGAMS    ,RALPD    ,RBETD    ,RGAMD    ,RDT
-USE YOMPHY0  , ONLY : QSNEBC   ,QSNEBS   ,QSSUSC   ,QSSUSS, &
- & QSSC     ,QSUSXC  ,QSUSXS   ,QSSUSV   ,RPHI0    , RPHIR    ,&
- & RDTFAC   ,RQLCV   ,&
- & QXRAL   ,QXRHX    ,QXRTGH   ,QXRR     , QXRDEL
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY0  , ONLY : QSSUSS, &
+ & QSSC     ,QSUSXS   ,QSSUSV   ,RPHI0    , RPHIR    ,RDTFAC   ,&
+ & QXRAL   ,QXRTGH   ,QXRR     , QXRDEL
 
 !-----------------------------------------------------------------------
 

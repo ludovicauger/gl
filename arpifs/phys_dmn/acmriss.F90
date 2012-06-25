@@ -80,13 +80,10 @@ USE YOMCST   , ONLY : RG       ,RD       ,RKAPPA   ,&
  & RV       ,RCPD     ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
- & RALPD    ,RBETD    ,RGAMD, RATM, RPI
+ & RALPD    ,RBETD    ,RGAMD, RATM
 USE YOMPHY0  , ONLY : GCCSV    ,GRCVPP ,VKARMN , ENT_LAMBDA,&
 & ALMAV,GCISMIN,ETKE_RIFC_MAF
 USE YOMPHY2  , ONLY : TSPHY    
-USE YOM_YGFL , ONLY : YTKE_NL
-USE YOMCT2   , ONLY : NSTAR2
-USE YOMCT3   , ONLY : NSTEP
 
 !     ------------------------------------------------------------------
 

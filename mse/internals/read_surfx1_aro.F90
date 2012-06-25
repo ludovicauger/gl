@@ -56,6 +56,8 @@ USE MODD_IO_SURF_ARO, ONLY : COUT, CFILE , NLUOUT,  NMASK,            &
                           &  LFMREAD
 !
 USE MODI_PACK_1D_1D
+USE MODI_ABOR1_SFX
+
 USE MODE_READ_SURF_FA
 
 !

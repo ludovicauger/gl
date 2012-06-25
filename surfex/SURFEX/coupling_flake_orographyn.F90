@@ -120,6 +120,13 @@ REAL, DIMENSION(SIZE(PTA))  :: ZPA    ! Pressure    at forcing height above surf
 REAL, DIMENSION(SIZE(PTA))  :: ZPS    ! Pressure    at surface orography
 REAL, DIMENSION(SIZE(PTA))  :: ZQA    ! Humidity    at forcing height above surface orography
 REAL, DIMENSION(SIZE(PTA))  :: ZRHOA  ! Density     at forcing height above surface orography
+!
+REAL, DIMENSION(SIZE(PTA))  :: ZWIND10M
+REAL, DIMENSION(SIZE(PTA))  :: ZWIND10M_MAX
+REAL, DIMENSION(SIZE(PTA))  :: ZT2M_MIN
+REAL, DIMENSION(SIZE(PTA))  :: ZT2M_MAX
+REAL, DIMENSION(SIZE(PTA))  :: ZHU2M_MIN
+REAL, DIMENSION(SIZE(PTA))  :: ZHU2M_MAX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 ! Preliminaries:
@@ -143,7 +150,7 @@ ELSE
 !
 ENDIF
 !
-CALL COUPLING_SEAWAT_SBL_n(HPROGRAM, HCOUPLING, 'F',                                      &
+CALL COUPLING_SEAWAT_SBL_n(HPROGRAM, HCOUPLING, 'F',                                       &
                PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                         &
                KI, KSV, KSW,                                                               &
                PTSUN, PZENITH, PZENITH, PAZIM,                                             &
@@ -151,7 +158,8 @@ CALL COUPLING_SEAWAT_SBL_n(HPROGRAM, HCOUPLING, 'F',                            
                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, ZPS, ZPA,                   &
                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV, LSBL, XTS, XZ0,                    &
                XZ, XU, NLVL, XTKE, XT, XQ, XLMO, XZF, XDZ, XDZF, XP,                       &
-               N2M, XT2M, XQ2M, XHU2M, XZON10M, XMER10M,                                   &
+               N2M, XT2M, XQ2M, XHU2M, XZON10M, XMER10M, ZWIND10M, ZWIND10M_MAX,           &
+               ZT2M_MIN, ZT2M_MAX, ZHU2M_MIN, ZHU2M_MAX,                                   &
                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
                PPEW_A_COEF, PPEW_B_COEF,                                                   &
                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &

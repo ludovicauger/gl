@@ -45,9 +45,12 @@ USE MODD_TEB_n,          ONLY : NROOF_LAYER, XT_ROOF, XWS_ROOF, &
 !
 USE MODI_READ_SURF
 !
+USE MODI_INIT_IO_SURF_n
+USE MODI_SET_SURFEX_FILEIN
+USE MODI_END_IO_SURF_n
+USE MODI_TOWN_PRESENCE
+USE MODI_ALLOCATE_GR_SNOW
 USE MODI_READ_GR_SNOW
-!
-!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -63,15 +66,12 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
 !
 !
 !*       0.2   Declarations of local variables
-!              -------------------------------
+!     -------------------------------
 !
-INTEGER           :: ILU          ! 1D physical dimension
-!
+LOGICAL           :: GTOWN          ! town variables written in the file
+INTEGER           :: ILU            ! 1D physical dimension
 INTEGER           :: IRESP          ! Error code after redding
-!
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
-!
-!
 INTEGER :: JLAYER  ! loop counter on layers
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -143,10 +143,26 @@ CALL READ_SURF(HPROGRAM,YRECFM,XTI_ROAD(:),IRESP)
 !
 !
 !* snow mantel
+!  
+CALL END_IO_SURF_n(HPROGRAM)
+CALL SET_SURFEX_FILEIN(HPROGRAM,'PGD ')
+CALL INIT_IO_SURF_n(HPROGRAM,'TOWN  ','TEB   ','READ ')
 !
-CALL READ_GR_SNOW(HPROGRAM,'ROAD',ILU,1,TSNOW_ROAD  )
+CALL TOWN_PRESENCE(HPROGRAM,GTOWN)
 !
-CALL READ_GR_SNOW(HPROGRAM,'ROOF',ILU,1,TSNOW_ROOF  )
+CALL END_IO_SURF_n(HPROGRAM)
+CALL SET_SURFEX_FILEIN(HPROGRAM,'PREP')
+CALL INIT_IO_SURF_n(HPROGRAM,'TOWN  ','TEB   ','READ ')
+!
+IF (.NOT. GTOWN) THEN
+  TSNOW_ROAD%SCHEME='1-L'
+  CALL ALLOCATE_GR_SNOW(TSNOW_ROAD,ILU,1)
+  TSNOW_ROOF%SCHEME='1-L'
+  CALL ALLOCATE_GR_SNOW(TSNOW_ROOF,ILU,1)  
+ELSE
+  CALL READ_GR_SNOW(HPROGRAM,'ROAD',ILU,1,TSNOW_ROAD  )
+  CALL READ_GR_SNOW(HPROGRAM,'ROOF',ILU,1,TSNOW_ROOF  )
+END IF
 !
 !-------------------------------------------------------------------------------
 !

@@ -1,5 +1,5 @@
 !     #########
-SUBROUTINE PREP_TEB_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,PFIELD)
+SUBROUTINE PREP_TEB_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,KLUOUT,PFIELD)
 !     #################################################################################
 !
 USE MODD_TYPE_DATE_SURF
@@ -29,6 +29,8 @@ CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
 CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
 CHARACTER(LEN=28),  INTENT(IN)  :: HFILE     ! name of file
 CHARACTER(LEN=6),   INTENT(IN)  :: HFILETYPE ! type of input file
+CHARACTER(LEN=28),  INTENT(IN)  :: HFILEPGD     ! name of file
+CHARACTER(LEN=6),   INTENT(IN)  :: HFILEPGDTYPE ! type of input file
 INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
 REAL,DIMENSION(:,:), POINTER    :: PFIELD    ! field to interpolate horizontally
 !
@@ -62,7 +64,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !  Their value must be defined as XUNDEF.
 !
 IF (LHOOK) CALL DR_HOOK('PREP_TEB_EXTERN',0,ZHOOK_HANDLE)
-CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'TOWN  ')
 !
 !-------------------------------------------------------------------------------------
 !
@@ -70,11 +71,12 @@ CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'TOWN  ')
 !              ---------------
 !
 !* reads the grid
-CALL PREP_GRID_EXTERN(HFILETYPE,KLUOUT,CINGRID_TYPE,CINTERP_TYPE,INI)
+CALL OPEN_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE,'TOWN  ')
+CALL PREP_GRID_EXTERN(HFILEPGDTYPE,KLUOUT,CINGRID_TYPE,CINTERP_TYPE,INI)
 !
 !
 !* reads if TEB fields exist in the input file
-CALL TOWN_PRESENCE(HFILETYPE,GTEB)
+CALL TOWN_PRESENCE(HFILEPGDTYPE,GTEB)
 !
 !---------------------------------------------------------------------------------------
 !
@@ -84,7 +86,8 @@ CALL TOWN_PRESENCE(HFILETYPE,GTEB)
 IF (HSURF=='ZS     ') THEN
   ALLOCATE(PFIELD(INI,1))
   YRECFM='ZS'
-  CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1),IRESP,HDIR='A')
+  CALL READ_SURF(HFILEPGDTYPE,YRECFM,PFIELD(:,1),IRESP,HDIR='A')
+  CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)  
 !
 !---------------------------------------------------------------------------------------
 ELSE
@@ -102,26 +105,31 @@ ELSE
 !             ------------------------------------------------
 !
   CASE('T_ROAD','T_ROOF','T_WALL')
+    !
     !* reading of number of layers
     IF (HSURF=='T_ROAD') YRECFM='ROAD_LAYER'
     IF (HSURF=='T_ROOF') YRECFM='ROOF_LAYER'
     IF (HSURF=='T_WALL') YRECFM='WALL_LAYER'
-    CALL READ_SURF(HFILETYPE,YRECFM,ILAYER,IRESP)
+    CALL READ_SURF(HFILEPGDTYPE,YRECFM,ILAYER,IRESP)
+    !
+    !* reading of the cover to obtain the thickness of layers
+    CALL OLD_NAME(HFILEPGDTYPE,'COVER_LIST      ',YRECFM)
+    CALL READ_SURF(HFILEPGDTYPE,YRECFM,GCOVER(:),IRESP,HDIR='-')
+    !
+    ALLOCATE(ZCOVER(INI,JPCOVER))
+    YRECFM='COVER'
+    CALL READ_SURF(HFILEPGDTYPE,YRECFM,ZCOVER(:,:),GCOVER,IRESP,HDIR='A')
+    !
+    CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
     !
     !* reading of the profile
     ALLOCATE(ZFIELD(INI,ILAYER))
+    CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'TOWN  ')
     DO JLAYER=1,ILAYER
       WRITE(YRECFM,'(A6,I1.1,A9)') HSURF,JLAYER,'         '
       CALL READ_SURF(HFILETYPE,YRECFM,ZFIELD(:,JLAYER),IRESP,HDIR='A')
     END DO
-    !
-    !* reading of the cover to obtain the thickness of layers
-    CALL OLD_NAME(HFILETYPE,'COVER_LIST      ',YRECFM)
-    CALL READ_SURF(HFILETYPE,YRECFM,GCOVER(:),IRESP,HDIR='-')
-    !
-    ALLOCATE(ZCOVER(INI,JPCOVER))
-    YRECFM='COVER'
-    CALL READ_SURF(HFILETYPE,YRECFM,ZCOVER(:,:),GCOVER,IRESP,HDIR='A')
+    CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
     !
     ALLOCATE(ZD(INI,ILAYER))
     IF (HSURF=='T_ROAD') CALL CONVERT_COVER_TEB(ZCOVER,PD_ROAD=ZD)
@@ -176,7 +184,10 @@ ELSE
     YRECFM=HSURF
     IF (HSURF=='T_CAN  ') YRECFM='T_CANYON'
     IF (HSURF=='Q_CAN  ') YRECFM='Q_CANYON'
+    CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
+    CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'TOWN  ')    
     CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1),IRESP,HDIR='A')
+    CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)    
 !
 !---------------------------------------------------------------------------------------
   END SELECT
@@ -187,14 +198,20 @@ ELSE
 !
  ELSE
 
+  CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
+
   SELECT CASE(HSURF)
 
    !* temperature profiles
    CASE('T_ROAD','T_ROOF','T_WALL')
     !* reading of the soil surface temperature
-    CALL READ_SURF(HFILETYPE,'PATCH_NUMBER',IPATCH,IRESP)
+    CALL OPEN_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE,'NATURE')    
+    CALL READ_SURF(HFILEPGDTYPE,'PATCH_NUMBER',IPATCH,IRESP)
+    CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
     ALLOCATE(ZFIELD(INI,IPATCH))
+    CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'NATURE')
     CALL READ_SURF(HFILETYPE,'TG1',ZFIELD(:,:),IRESP,HDIR='A')
+    CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
     !* fills the whole temperature profile by this soil temperature
     IF (HSURF=='T_ROAD') ILAYER=SIZE(XGRID_ROAD)
     IF (HSURF=='T_ROOF') ILAYER=SIZE(XGRID_ROOF)
@@ -214,9 +231,13 @@ ELSE
    !* canyon or deep road temperature
    CASE('T_CAN','TI_ROAD')
     !* reading of the deep soil surface temperature
-    CALL READ_SURF(HFILETYPE,'PATCH_NUMBER',IPATCH,IRESP)
+    CALL OPEN_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE,'NATURE')
+    CALL READ_SURF(HFILEPGDTYPE,'PATCH_NUMBER',IPATCH,IRESP)
+    CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
     ALLOCATE(ZFIELD(INI,IPATCH))
+    CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'NATURE')
     CALL READ_SURF(HFILETYPE,'TG2',ZFIELD(:,:),IRESP,HDIR='A')
+    CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
     !* sets the temperature equal to this deep soil temperature
     ALLOCATE(PFIELD(INI,1))
     PFIELD(:,1) = ZFIELD(:,1)
@@ -241,7 +262,6 @@ END IF
 !*      6.     End of IO
 !              ---------
 !
-CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
 IF (LHOOK) CALL DR_HOOK('PREP_TEB_EXTERN',1,ZHOOK_HANDLE)
 !
 !---------------------------------------------------------------------------------------

@@ -48,6 +48,7 @@ SUBROUTINE SCAN2MAD(CDCONF)
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !      J.Hague Mar 2011: Replace part with COBSALLAD for Observation Interpolation
+!      F. vana 19-03-2012 : all time-steps treated consistently in terms Tv -> T conversion
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -113,7 +114,8 @@ LLMODEL =       (CDCONF(2:2)=='A') &
 !*       2.   TRAJECTORY HANDLING
 !    -------------------------------------------------------------------
 
-IF(CDCONF(4:4) /= '0'.OR. CDCONF(6:6) == 'G' .OR. CDCONF(6:6) == 'X' ) THEN
+IF((CDCONF(4:4) /= '0'.OR. CDCONF(6:6) == 'G' .OR. CDCONF(6:6) == 'X' ) &
+ & .OR. LSPRT ) THEN
   IF( LTRAJGP )THEN
     ! retrieve grid-point trajectory
     IF (.NOT.ASSOCIATED(GMV5))  ALLOCATE(GMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))

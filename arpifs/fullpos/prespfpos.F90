@@ -65,6 +65,7 @@ SUBROUTINE PRESPFPOS(CDCONF,LDVPP,LDHFP,LDRESP)
 !     R. El Khatib  25-Apr-2005 SPA* not saved if 1st part 927 (Only 1 scan)
 !        M.Hamrud      01-Jul-2006  Revised surface fields
 !      R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
+!      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -73,6 +74,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,NFPOS    ,NSTOP
 USE YOMSP    , ONLY : SPA2     ,SPA3
 USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   ,NS2D     ,NS3D
+USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 USE SURFACE_FIELDS_MIX  , ONLY : SURF_STORE, SURF_RESTORE, YSP_RRD  ,SP_RR
 USE YOMFPC   , ONLY : NFPINCR
 USE YOMFPCT0 , ONLY : NFPCT0
@@ -155,12 +157,14 @@ IF (NFPOS /= 0 .OR. LDVPP) THEN
           ENDDO
         ENDDO
       ENDDO
-      DO JF=1,NS2D
-        IFLD=IFLD+1
-        DO JS=1,NSPEC2
-          ZSPEC(JS,IFLD)=SPA2(JS,JF)
+      IF (MYSETV==NBSETSP) THEN
+        DO JF=1,NS2D
+          IFLD=IFLD+1
+          DO JS=1,NSPEC2
+            ZSPEC(JS,IFLD)=SPA2(JS,JF)
+          ENDDO
         ENDDO
-      ENDDO
+      ENDIF
       IF (LARPEGEF) THEN
         CALL PKSPECA(ZSPEC,IFLD)
       ENDIF
@@ -176,12 +180,14 @@ IF (NFPOS /= 0 .OR. LDVPP) THEN
 !           Here below : orography is packed as the others. This is not safe, 
 !           but it is correct since orography is not used in spectral space
 !           in the post-processing and SUOROG is not called.
-      DO JF=1,NS2D
-        IFLD=IFLD+1
-        DO JS=1,NSPEC2
-          SPA2(JS,JF)=ZSPEC(JS,IFLD)
+      IF (MYSETV==NBSETSP) THEN
+        DO JF=1,NS2D
+          IFLD=IFLD+1
+          DO JS=1,NSPEC2
+            SPA2(JS,JF)=ZSPEC(JS,IFLD)
+          ENDDO
         ENDDO
-      ENDDO
+      ENDIF
 !           Reset model fields
       CALL SPACONVERT(.FALSE.)
       IF (YSP_RRD%NUMFLDS > 0) THEN

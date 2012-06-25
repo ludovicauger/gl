@@ -29,8 +29,7 @@
 !*       0.   DECLARATIONS
 !             ------------
 !
-USE MODD_PREP_SEAFLUX, ONLY : CFILE_SEAFLX, CTYPE, XSST_UNIF
-
+USE MODD_PREP_SEAFLUX, ONLY : CFILE_SEAFLX, CTYPE, CFILEPGD_SEAFLX, CTYPEPGD, XSST_UNIF
 !
 IMPLICIT NONE
 !
@@ -44,7 +43,7 @@ LOGICAL           :: LOCEAN_MERCATOR  ! oceanic variables initialized from
 LOGICAL           :: LOCEAN_CURRENT   ! initial ocean state with current 
                                       !   (if false ucur=0, vcur=0)
 !
-NAMELIST/NAM_PREP_SEAFLUX/CFILE_SEAFLX, CTYPE, XSST_UNIF,       &
+NAMELIST/NAM_PREP_SEAFLUX/CFILE_SEAFLX, CTYPE, CFILEPGD_SEAFLX, CTYPEPGD, XSST_UNIF,  &
                             NYEAR, NMONTH, NDAY, XTIME, LSEA_SBL, &
                             LOCEAN_MERCATOR, LOCEAN_CURRENT  
 !

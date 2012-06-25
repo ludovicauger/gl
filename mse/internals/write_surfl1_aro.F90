@@ -38,6 +38,7 @@
 !             ------------
 !
 USE MODI_FMWRIT
+USE MODI_ABOR1_SFX
 !
 USE MODD_IO_SURF_ARO,        ONLY : COUT, COUTFILE, NLUOUT, CMASK, CSTORAGE_TYPE, MYPROC, &
                                   & LWRITE, CFILETYPE, SURFEX_FIELD_BUF_EXIST,            &

@@ -17,6 +17,7 @@ SUBROUTINE SUGOMS(YDGOM)
 !        N. Bormann      08-Dec-2005     Settings for limb data
 !        E. Wattrelot 10-Aug-2006 Add hydrometeors fields
 !        J.Hague     21-Mar-2011 YGOM Derived Type added
+!      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -204,6 +205,7 @@ DO JGFL=1,YGFL%NUMFLDS
   YDGOM%YGOMGFL(JGFL)%CSLINT='STANDARD  '
 ENDDO
 YDGOM%NGOMGFL=0
+YDGOM%MGOMGFL(:)=0
 
 IF(ANY(LGOMUA(:,YDGOM%YGOMV%MQ))) THEN
   YDGOM%NGOMGFL = YDGOM%NGOMGFL+1

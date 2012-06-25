@@ -148,12 +148,11 @@ SUBROUTINE ACDIFV3 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
-USE YOMCST   , ONLY :  RG       ,RD       ,&
+USE YOMCST   , ONLY :  RG       ,&
  & RV       ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
- & RALPD    ,RBETD    ,RGAMD    ,RDT      ,RCPD     ,&
- & RATM     ,RKAPPA
+ & RALPD    ,RBETD    ,RGAMD    ,RDT
 USE YOMPHY   , ONLY :  LDIFCONS 
 USE YOMPHY0  , ONLY :  RDTFAC   ,ENT_LAMBDA
 USE YOMPHY2  , ONLY :  TSPHY

@@ -72,6 +72,7 @@ SUBROUTINE VPOS(KST,KEND,KSTGLO,KGFL,KGMV,KGMVS,CDCONF,YDIN_GFL,YDGFL,YDIN_GMV, 
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TOROG
 !      H. Hersbach  : 01-04-2011 auxiliary diagnostic radiation fields
 !      K. Yessad (Dec 2011): various contributions.
+!      R. El Khatib : 23-Mar-2012 Fix bounds checking issues
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -140,6 +141,7 @@ REAL(KIND=JPRB) :: ZAUX(NPROMA,NFPAUXB)   !
 REAL(KIND=JPRB) :: ZOROG(NPROMA),ZOROGL(NPROMA),ZOROGM(NPROMA)
 REAL(KIND=JPRB) :: ZGEMU(NPROMA),ZGELAM(NPROMA)
 REAL(KIND=JPRB) :: ZRCORI(NPROMA),ZGM(NPROMA),ZGRHL(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZMCUF(NPROMA,NCUFNR)
 REAL(KIND=JPRB) :: ZEW
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZIPH(:,:), ZIPF(:,:), ZTSEA(:)
@@ -227,6 +229,14 @@ IF (NFDXFU > 0) THEN
   CALL SC2RDG(XFUBUF,KSTGLO,KST,KEND,ZXFU(1:NPROMA,1:NFDXFU))
 ENDIF
 
+IF (NCUFNR > 0) THEN
+  DO JLEV=1,NCUFNR
+    DO JROF=KST,KEND
+      ZMCUF(JROF,JLEV)=RMCUFGP(KSTGLO+JROF-1,JLEV)
+    ENDDO
+  ENDDO
+ENDIF
+
 !*       2.    PERFORM VERTICAL POST-PROCESSING
 !              --------------------------------
 
@@ -241,8 +251,8 @@ CALL POS(NPROMA,NPROMVC,NPROMDLR,KST,KEND,&
  & PGMV(1,1,YDIN_GMV%MSPD),PGMV(1,1,YDIN_GMV%MSPDL),PGMV(1,1,YDIN_GMV%MSPDM),&
  & PGMV(1,1,YDIN_GMV%MSVD),PGMV(1,1,YDIN_GMV%MNHX),&
  & PGMVS(1,YDIN_GMV%MSP),PGMVS(1,YDIN_GMV%MSPL),PGMVS(1,YDIN_GMV%MSPM),PGFL,&
- & SD_XA(:,:,:,IBL),SD_XR(:,:,:,IBL),RMCUFGP(KSTGLO:KSTGLO+NPROMA-1,1:NCUFNR),&
- & GPP(1,1,IBL),ZAUX)
+ & SD_XA(:,:,:,IBL),SD_XR(:,:,:,IBL),ZMCUF(:,:),&
+ & GPP(:,:,IBL),ZAUX)
 
 !*       3.    PERFORM PHYSICO-DYNAMIC POST-PROCESSING OVER THE MODEL SURFACE
 !              --------------------------------------------------------------
@@ -265,7 +275,7 @@ CALL PHYMFPOS(NPROMA,NPROMDLR,KST,KEND,NFPAUXB,NFPGT1,KGFL,YDIN_GFL,YDGFL,&
  & PGMV(1,1,YDIN_GMV%MT),PGMV(1,1,YDIN_GMV%MSPD),ZGRHL,PGFL,PGMVS(1,YDIN_GMV%MSP),&
  & SP_RR(:,:,IBL),SP_SG(:,:,IBL),SD_VF(:,:,IBL),SD_VV(:,:,IBL),& 
  & ZXFU(1,MXTCLS),ZXFU(1,MXRHCLS),ZXFU(1,MXQCLS),&
- & ZXFU(1,MXUCLS),ZXFU(1,MXVCLS),ZAUX,GPP(1,1,IBL))  
+ & ZXFU(1,MXUCLS),ZXFU(1,MXVCLS),ZAUX,GPP(:,:,IBL))  
 
 ! Copy CLS fields T and Q into last model level, used for varpack when
 ! the last model level correspond approximatively to 2m height.

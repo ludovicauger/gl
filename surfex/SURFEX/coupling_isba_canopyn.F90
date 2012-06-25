@@ -40,7 +40,9 @@ USE MODD_ISBA_n,        ONLY : LCANOPY, LCANOPY_DRAG, CROUGH, XZ0, XLAI, XPATCH,
                                XWR, XWRMAX_CF, XRESA, XRGL, XWSAT, XWG, XWGI, XW33
 USE MODD_ISBA_CANOPY_n, ONLY : XZ, XU, NLVL, XTKE, XT, XQ, XLMO, XZF, XDZ, XDZF, XP
 USE MODD_DIAG_ISBA_n,   ONLY : N2M, XAVG_T2M, XAVG_Q2M, XAVG_HU2M,               &
-                               XAVG_ZON10M, XAVG_MER10M,                         &
+                               XAVG_ZON10M, XAVG_MER10M, XAVG_WIND10M,           &
+                               XAVG_WIND10M_MAX, XAVG_T2M_MIN, XAVG_T2M_MAX,     &
+                               XAVG_HU2M_MIN, XAVG_HU2M_MAX,                     &
                                LSURF_BUDGET, XAVG_FMU, XAVG_FMV
 USE MODD_SURF_PAR,      ONLY : XUNDEF
 USE MODD_CANOPY_TURB,   ONLY : XALPSBL
@@ -437,7 +439,9 @@ END IF
 !
 IF (N2M>=1) CALL INIT_2M_10M( XP(:,2), XT(:,2), XQ(:,2),  XU, XZ, &
                               PU, PV, ZWIND, PRHOA,               &
-                              XAVG_T2M, XAVG_Q2M, XAVG_HU2M, XAVG_ZON10M, XAVG_MER10M )
+                              XAVG_T2M, XAVG_Q2M, XAVG_HU2M, XAVG_ZON10M, XAVG_MER10M, &
+                              XAVG_WIND10M, XAVG_WIND10M_MAX, XAVG_T2M_MIN,            &
+                              XAVG_T2M_MAX, XAVG_HU2M_MIN, XAVG_HU2M_MAX )
 !
 IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_CANOPY_N',1,ZHOOK_HANDLE)
 !

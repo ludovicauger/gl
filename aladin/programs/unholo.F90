@@ -1,7 +1,5 @@
 PROGRAM UNHOLO
 
-
-
 ! Purpose :
 ! -------
 !   *UNHOLO*  - program for compressing coupling files
@@ -31,36 +29,34 @@ PROGRAM UNHOLO
 ! -------------
 !-----------------------------------------------------------------------------
 
+USE YOMCST     , ONLY : RDAY     ,RPI      ,RA
+USE TPM_DISTR, ONLY : D
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK  
+USE YOMLUN   , ONLY :  NULOUT
+USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,NPRTRW  ,NPRINTLEV,LMPOFF, &
+     & N_REGIONS_NS ,N_REGIONS_EW  ,LOUTPUT
+USE YOMDIM   , ONLY : NSMAX    ,NDGLG    ,NTMAX   ,NMSMAX   ,NDGUXG,NSEFRE,NSPECG,NSPEC2G
+USE YOMGEM   , ONLY : NLOENG
+USE YOMMP    , ONLY : LSPLIT   ,NCOMBFLEN,LEQ_REGIONS, LSYNC_TRANS
+USE YOMTRANS , ONLY : NPROMATR ,NEPROMATR, RDISTR_E
+USE YOEPHY   , ONLY : LERADI
+USE YEMGEO   , ONLY : EXWN,EYWN 
+USE YEMDYN   , ONLY : TCDIS
+USE FOURIER_IN_MOD
+USE TPM_TRANS, ONLY :NPROMA,NGPBLKS
+USE YEMDIM , ONLY : NISNAX,NISMAX
+USE YEMLAP   , ONLY : NCPL2M   ,NCPL4M   ,NCPLM  
 
-  USE YOMCST     , ONLY : RDAY     ,RPI      ,RA
-  USE TPM_DISTR, ONLY : D
-  USE PARKIND1  ,ONLY : JPIM     ,JPRB
-  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK  
-  USE YOMLUN   , ONLY :  NULOUT
-  USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,NPRTRW  ,NPRINTLEV,LMPOFF, &
-       & N_REGIONS_NS ,N_REGIONS_EW  ,LOUTPUT
-  USE YOMDIM   , ONLY : NSMAX    ,NDGLG    ,NTMAX   ,NMSMAX   ,NDGUXG,NSEFRE,NSPECG,NSPEC2G
-  USE YOMGEM   , ONLY : NLOENG
-  USE YOMMP    , ONLY : LSPLIT   ,NCOMBFLEN,&
-       & LEQ_REGIONS, LSYNC_TRANS
-  USE YOMTRANS , ONLY : NPROMATR ,NEPROMATR, RDISTR_E
-  USE YOEPHY   , ONLY : LERADI
-  USE YEMGEO   , ONLY : EXWN,EYWN 
-  USE YEMDYN   , ONLY : TCDIS
-  USE FOURIER_IN_MOD
-  USE TPM_TRANS, ONLY :NPROMA,NGPBLKS
-  USE YEMDIM , ONLY : NISNAX,NISMAX
-  USE YEMLAP   , ONLY : NCPL2M   ,NCPL4M   ,NCPLM  
+!-----------------------------------------------------------------------------
 
 IMPLICIT NONE
-
 
 INTEGER(KIND=JPIM), PARAMETER :: JPFILES=1      ! Number of FA files to read
 INTEGER(KIND=JPIM), PARAMETER :: JPLENFNAME=14  ! Max.length of a FA filename
 INTEGER(KIND=JPIM), PARAMETER :: JPLENFRAME=16  ! length of a FA file frame
 INTEGER(KIND=JPIM), PARAMETER :: JPULOUT=6      ! Output logical unit number
 INTEGER(KIND=JPIM), PARAMETER :: JPXGEO=18      ! FA software parameters
-INTEGER(KIND=JPIM), PARAMETER :: JPXIND=1       ! FA software parameters
 INTEGER(KIND=JPIM), PARAMETER :: JPXPAH=8       ! FA software parameters 
 INTEGER(KIND=JPIM), PARAMETER :: JPLENDATE=11   ! FA software parameters
 
@@ -90,8 +86,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSPEC1(:),ZSPEC2(:),ZLOCSPEC(:,:)
 CHARACTER(LEN=JPLENFRAME) :: CLFRAME
 CHARACTER(LEN=JPLENFNAME) :: CLFNAME, CLF
 
-CHARACTER*(16),ALLOCATABLE :: CL_CNAME_ARTICLE(:)
-CHARACTER*(16) :: CLFIELD
+CHARACTER(LEN=16),ALLOCATABLE :: CL_CNAME_ARTICLE(:)
+CHARACTER(LEN=16) :: CLFIELD
 LOGICAL :: LLMAP
 REAL(KIND=JPRB), ALLOCATABLE :: ZGP_PACK(:)
 
@@ -105,7 +101,9 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZREALG(:)
 REAL(KIND=8) :: ZCHMID(4),Z1,Z2,Z3,Z4
 REAL(KIND=4),ALLOCATABLE :: ZVALCO_COMPACT(:)
 INTEGER(KIND=8),ALLOCATABLE :: IVALCO_COMPACT(:)
-CHARACTER(len=32) :: arg
+CHARACTER(len=32) :: clarg
+
+!-----------------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "suetrans.intfb.h"
@@ -121,24 +119,23 @@ INTERFACE
 END INTERFACE
 
 !-----------------------------------------------------------------------------
-
-IF (LHOOK) CALL DR_HOOK('BLEND',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('UNHOLO',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------------
 
 !        0.  Defaults and namelist initialization
 !            ------------------------------------
 
-  
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-CALL GETARG(1,arg)
-IF (arg /= '') THEN
-READ(arg,'(I4)') ICPLSIZE
+CALL GETARG(1,clarg)
+IF (clarg /= '') THEN
+READ(clarg,'(I4)') ICPLSIZE
 ELSE
 ICPLSIZE=20
 ENDIF
-CALL GETARG(2,arg)
-IF (arg /= '') THEN
-READ(arg,'(I4)') IBITCOMP
+CALL GETARG(2,clarg)
+IF (clarg /= '') THEN
+READ(clarg,'(I4)') IBITCOMP
 ELSE
 IBITCOMP=14
 ENDIF
@@ -160,11 +157,7 @@ IRDAY=ISHOUR*24
 RDAY=REAL(IRDAY) !needed for fcttim :-(
 
 
-
-
-
 ! reading namelist (file names and nsign to have adding or subtracting)
-
 
 !-----------------------------------------------------------------------------
 
@@ -175,30 +168,21 @@ CLFNAME='FILECMP' !Better change the namelist variable
 INIVER=IMAXLEV
 ALLOCATE(ZVALH(0:IMAXLEV),ZVBH(0:IMAXLEV))
 
-
-
-
 !Open file
 IMAX=1
 CALL FAITOU(IREP,IUL,.TRUE.,CLFNAME,'OLD',.FALSE.,.FALSE.,0,IMAX,IMAX,CLFRAME)
 IF (IREP/=0) THEN
    CLF=CLFNAME
    WRITE(JPULOUT,*) 'PROBLEM WITH OPENING ',CLF,' ERROR CODE:',IREP
-   CALL ABOR1('BLEND : PROBLEM OPENING A FILE')
+   CALL ABOR1('UNHOLO : PROBLEM OPENING A FILE')
 ENDIF
 
 !Tagging output unit as a coupling file
 CALL LFILEC (IREP,IUL,'CADRE-FRANKSCHMI',ZCHMID,4)
 IF (ZCHMID(2)==-2.0_JPRB) THEN
 CALL FAITOU(IREP,IOF,.TRUE.,'FILEOUT','NEW',.FALSE.,.FALSE.,0,IMAX,IMAX,CLFRAME)
-
-
-
-
-
 CALL FADIES(IREP,IUL,IDATEFILE(1,1))
 CALL FANDAR(IREP,IOF,IDATEFILE(1,1))
-
 
 ! Check framework
 IINF=1
@@ -208,10 +192,6 @@ CALL ECHIEN(CLFRAME,ITYPTR,LLMAP,ITRONC,INLATI,INXLON,INLOPA,&
 DEALLOCATE(ZVALH,ZVBH)
 
 !retrieve articles number
-
-
-
-
 
 !set-up some spectral array variables used for initializing transform (suetrans)
 
@@ -224,29 +204,18 @@ DO J=0,IMSMAX
    ISPEC2G=ISPEC2G+4*(IISNAX(J)+1)
 ENDDO
 
-
-
 DEALLOCATE(IISMAX,IISNAX)
-
-
-
 
 ALLOCATE(ZSPEC1(ISPEC2G),ZSPEC2(ISPEC2G))
 ZSPEC1(:)=0._JPRB
 ZSPEC2(:)=0._JPRB
 
-
 IGPTOTG=INLATI*INXLON
 ALLOCATE(ZGP1(IGPTOTG),ZGP_PACK(IGPTOTG))
 
-
-  DO J=1,IGPTOTG
-    ZGP1(J)=0._JPRB
-   ENDDO
-
-
-
-
+DO J=1,IGPTOTG
+  ZGP1(J)=0._JPRB
+ENDDO
 
 !Geometry initialization for suetrans use, 
 !because a lots of geometry intialiazation
@@ -330,27 +299,20 @@ IVSETSC2=1
 ZLOCPGP=0.
 ZLOCSPEC=0.
 
-
-
 ALLOCATE(ZVALCO_COMPACT(IGPTOTG)) 
 ALLOCATE(IVALCO_COMPACT(IGPTOTG)) 
 
 !coupling zone size
 
-
 CALL FAVEUR ( IREP, IUL,  INGRIB, INBPDG, INBCSP, ISTRON, IPUILA, IDMOPL )
 !CALL FAGIOT( 2,16,18,20,1,5)
 !CALL FAGOTE(IREP,IOF,0,16,18,20,1,5)
-
 
 CALL LFINARTICLES(IARTICLES)
 
 !retrieve article names
 ALLOCATE(CL_CNAME_ARTICLE(IARTICLES))
 CALL LFIARTICLES(CL_CNAME_ARTICLE,IARTICLES)
-
-
-
 
 !Loop over each article of file
 DO IART=1,IARTICLES
@@ -369,7 +331,6 @@ DO IART=1,IARTICLES
    IF ((CLFIELD(1:16)=="SPECSURFGEOPOTEN").OR.(CLFIELD(1:16)=="SURFPRESSION")) THEN
       CALL FAGOTE(IREP,17,0 , 16,  18 , 20 , 1 , 5)
       CALL LFILEC (IREP,11,CLFIELD,IVALCO,ILONGA)
-   
 
 !you have to activate one of the following writing option :
 
@@ -383,11 +344,11 @@ DO IART=1,IARTICLES
 !      CALL FAISAN(IREP,17,CLFIELD,ZVALCO,ILONGD)
 
    ELSE
-      
+
       ! the problem is to know the size of LFILEC, rightly coded that data should be 
       ! an output of the reading routine, if not what is the point of giving a specific name
       ! and call a specific complicated routine ?
-      
+
       IPACK=0
       DO IJ=1,NDGLG
          DO II=1,INXLON
@@ -400,11 +361,11 @@ DO IART=1,IARTICLES
       !  ILONGA=INT((IPACK+1)/2)
       IF (ALLOCATED(IVALCO_COMPACT)) DEALLOCATE(IVALCO_COMPACT)
       ALLOCATE(IVALCO_COMPACT(IPACK))
-      
+
       CALL LFILEC (IREP,11,CLFIELD,IVALCO_COMPACT(1:ILONGA),ILONGA)
       !CALL UNCOMPACT(ZGP_PACK(1:IPACK),IPACK,6,15,IVALCO_COMPACT(1:IPACK)) 
       CALL UNCOMPACT(ZGP_PACK(1:IPACK),IPACK,8,IBITCOMP,IVALCO_COMPACT(1:IPACK))    
-IITEST=0
+      IITEST=0
       IF (CLFIELD(1:15)=='PROFTEMPERATURE') THEN
 !        DO IJ=1,NDGLG
 !           DO II=1,INXLON
@@ -416,7 +377,6 @@ IITEST=0
       ZLOCPGP=0.0
       IPACK=0
 
-      
       DO IJ=1,NDGLG
          DO II=1,INXLON
             IF ((IJ<=ICPLSIZE).OR.(IJ>=IDGUX-ICPLSIZE).OR.(II<=ICPLSIZE).OR.&
@@ -426,7 +386,7 @@ IITEST=0
             ENDIF
          ENDDO
       ENDDO
-      
+
        !Before going to spectral space, you need to interpolate fields outside the coupling zone to
       !prevent gibbs effects
       DO IJ=1,NDGLG
@@ -457,25 +417,22 @@ IITEST=0
             !              ENDIF
          ENDDO
       ENDDO
-      
-      
+
       ! if the reading hapenned well
       IF (IFANREP==0) THEN
-         
+
          ! we want to write thoses fields into spectral space
          IF ((((CLFIELD(1:1)=='S').AND.(ICHAR(CLFIELD(2:2))>=48).AND.(ICHAR(CLFIELD(2:2))<=57))).OR.&
               &(CLFIELD(1:12)=='SURFPRESSION').OR.(CLFIELD(1:4)=='SPEC')) THEN 
             !spectral case, we need to transform the field into grid-point space 
-            
+
             CALL EDIR_TRANS(PSPSC2=ZLOCSPEC,PGP2=ZLOCPGP,KPROMA=NPROMA,KVSETSC2=IVSETSC2)
-            
+
             ZSPEC2=0.
             ZSPEC1=0.
             ZSPEC2(1:ISPEC2G)=ZLOCSPEC(1,1:ISPEC2G)
             CALL  ESPAREORD(1,ZSPEC1,ZSPEC2,.FALSE.)
-            
-            
-            
+
             IF (CLFIELD(1:16)=="SPECSURFGEOPOTEN") THEN
                CALL FAGOTE(IREP,17,0 , 16,  18 , 20 , 1 , 5)
             ELSE
@@ -491,12 +448,8 @@ IITEST=0
             CALL FAISAN(IREP,17,CLFIELD,ZVALCO,ILONGD) 
             !IF (CLFIELD(1:8)=='SURFTEMP') THEN
             !CALL FACILE(IREP,17,CLFIELD(1:4),1,CLFIELD(5:),ZREALG,.FALSE.)
-		
-            
+            !ENDIF 
 
-	    !ENDIF 
-            
-            
          ENDIF
       ENDIF
    ENDIF
@@ -507,8 +460,9 @@ ELSE
 WRITE(NULOUT,*) 'Not a compressed file, nothing to be done' 
 STOP 2 
 
-
 ENDIF
 CALL FAIRME(IREP,11,'KEEP')
-END PROGRAM UNHOLO
 
+!-----------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('UNHOLO',1,ZHOOK_HANDLE)
+END PROGRAM UNHOLO

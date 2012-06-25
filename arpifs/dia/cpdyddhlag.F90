@@ -7,15 +7,14 @@ SUBROUTINE CPDYDDHLAG( &
  ! --- INOUT ----------------------------------------------------------
  & PGMVTNDSL,PGFLTNDSL)
 
-!**** *LARCINB    -  semi-LAgrangian scheme:(Interpolation)
+!**** *CPDYDDHLAG    -  DDH calculations for some adiabatic terms: lagged part.
 
 !     Purpose.
 !     --------
-!       Does the interpolations necessary in the semi-Lagrangian scheme.
 
 !**   Interface.
 !     ----------
-!        *CALL* *LARCINB(......)
+!        *CALL* *CPDYDDHLAG(......)
 
 !        Explicit arguments :
 !        --------------------
@@ -39,28 +38,24 @@ SUBROUTINE CPDYDDHLAG( &
 !     Externals.
 !     ----------
 
-!        Called by CALL_SL.
-
 !     Reference.
 !     ----------
 
 !     Author.
 !     -------
 !      F. VOITUS,
+!     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLUN    ,ONLY : NULOUT
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFTHER
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC
+USE YOM_YGFL , ONLY : YGFL
 USE YOMLDDH  , ONLY : LFLEXDIA
-USE YOMPHY   , ONLY : LMPHYS
-USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
-USE YOMMDDH  , ONLY : MSLDDH_U,MSLDDH_V,MSLDDH_T,MSLDDH_VD,MSLDDH_PD,MSLDDH_NHX,&
+USE YOMMDDH  , ONLY : MSLDDH_U,MSLDDH_V,MSLDDH_T,MSLDDH_VD,MSLDDH_PD,&
  & NDDHI   ,HDSF
 USE DDH_MIX , ONLY : ADD_FIELD_3D ,NTOTFIELD ,RDDH_FIELD ,&
- & RDDHSURF_FIELD ,NTOTSURF ,NTOTFSL, RDDH_DESCR
+ & RDDHSURF_FIELD ,NTOTFSL, RDDH_DESCR
 
 !     ------------------------------------------------------------------
 
@@ -73,9 +68,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVTNDSL(NPROMA,NFLEVG,2+NFTHER)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLTNDSL(NPROMA,NFLEVG,YGFL%NUMFLDS)
 
 !     ------------------------------------------------------------------
-LOGICAL :: LLDYN, LLPHY
 
-INTEGER(KIND=JPIM) :: IPLST, IPLEND, IFLD, JROF
+INTEGER(KIND=JPIM) :: IPLEND, IFLD, JROF
 INTEGER(KIND=JPIM) :: IDDHI(NPROMA)
 REAL(KIND=JPRB) :: ZDHSF(NPROMA)
 REAL(KIND=JPRB) :: ZTMPAF(NPROMA,NFLEVG),ZTMPFF(NPROMA,NFLEVG+1)
@@ -86,8 +80,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cpcuddh.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('CPDYDDHLAG',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 DO JROF=KST,KEND
   IDDHI(JROF)=NDDHI(JROF+KSTGLO-1)

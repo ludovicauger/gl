@@ -2,6 +2,8 @@
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
+USE MODI_ABOR1_SFX
+
       IMPLICIT NONE
       REAL,          INTENT (IN)  :: PFIELD (:)
       REAL,          INTENT (OUT) :: PV (:)

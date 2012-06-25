@@ -94,6 +94,7 @@ INTEGER                              :: ILIST      ! number of points to interpo
 LOGICAL, DIMENSION(:), ALLOCATABLE   :: GLIST      ! list   of points to interpolate
 INTEGER                          :: JLIST          ! loop counter on points to interpolate
 INTEGER                          :: ICOUNT         ! counter
+INTEGER                          :: INPTS
 INTEGER                          :: ISCAN          ! number of points to scan
 INTEGER, DIMENSION(:), ALLOCATABLE :: IINDEX       ! list of index to scan
 INTEGER                          :: ISCAN_ALL      ! number of data points
@@ -150,14 +151,16 @@ DO JL=1,IL
     END IF
   END DO
   !
-  IF (ICOUNT>=3) THEN
+  IF (ICOUNT>=1) THEN
     ISCAN = ICOUNT
+    INPTS = MIN(ICOUNT,KNPTS)
   ELSE
     IF (NDIM_FULL/=NSIZE_FULL) THEN
       ! point can not be interpolated further than halo in multiprocessor run
       KCODE(JL) = -4
       CYCLE
-    END IF          
+    END IF
+    INPTS = KNPTS
     ISCAN  = ISCAN_ALL
     IINDEX = IINDEX_ALL
   END IF
@@ -169,14 +172,14 @@ DO JL=1,IL
     !
     ZDIST=  ( ( PX(JD)-PX(JL) ) ** 2 ) + ( ( PY(JD)-PY(JL) ) ** 2 )
     !
-    IF ( ZDIST>ZNDIST(KNPTS) ) CYCLE
+    IF ( ZDIST>ZNDIST(INPTS) ) CYCLE
     !
-    DO JP = KNPTS,1,-1
+    DO JP = INPTS,1,-1
       !
       IF ( ZDIST>ZNDIST(JP-1) ) THEN
         !
-        IF ( JP<KNPTS ) THEN
-          DO JPP = KNPTS,JP+1,-1
+        IF ( JP<INPTS ) THEN
+          DO JPP = INPTS,JP+1,-1
             ZNDIST(JPP)  = ZNDIST(JPP-1)
             ZNVAL(JPP,:) = ZNVAL(JPP-1,:)
           ENDDO
@@ -197,7 +200,7 @@ DO JL=1,IL
   !
   PFIELD(JL,:) = 0.
   ZSUM(:) = 0.
-  DO JP = 1, KNPTS
+  DO JP = 1, INPTS
     PFIELD(JL,:) = PFIELD(JL,:) + ZNVAL(JP,:)/ZNDIST(JP)
     ZSUM(:) = ZSUM(:) + 1./ZNDIST(JP)
   ENDDO

@@ -73,6 +73,10 @@ INTEGER,           INTENT(IN)  :: KLUOUT      ! logical unit of output listing
 !
 CHARACTER(LEN=28)              :: YFILE       ! file name
 CHARACTER(LEN=6)               :: YFILETYPE   ! file type
+CHARACTER(LEN=28)              :: YFILEPGD       ! file name
+CHARACTER(LEN=6)               :: YFILEPGDTYPE   ! file type
+CHARACTER(LEN=28)              :: YFILEPGDIN       ! file name
+CHARACTER(LEN=6)               :: YFILEPGDINTYPE   ! file type
 !
 LOGICAL                        :: GUNIF       ! flag for prescribed uniform field
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -82,6 +86,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_FLAKE_DATE',0,ZHOOK_HANDLE)
 YFILE     = '                         '
 YFILETYPE = '      '
+!
+YFILEPGDIN     = '                         '
+YFILEPGDINTYPE = '      '
 !
 !-------------------------------------------------------------------------------
 !
@@ -101,7 +108,8 @@ END IF
 IF (TPTIME%TDATE%YEAR==NUNDEF.OR.TPTIME%TDATE%MONTH==NUNDEF &
       .OR.TPTIME%TDATE%DAY==NUNDEF.OR.TPTIME%TIME==XUNDEF) THEN  
   !
-  CALL READ_PREP_FLAKE_CONF(HPROGRAM,'DATE   ',YFILE,YFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,GUNIF)
+  CALL READ_PREP_FLAKE_CONF(HPROGRAM,'DATE   ',YFILE,YFILETYPE,YFILEPGD,YFILEPGDTYPE,&
+                            HATMFILE,HATMFILETYPE,YFILEPGDIN,YFILEPGDINTYPE,KLUOUT,GUNIF)
   !
   IF (LEN_TRIM(YFILETYPE)/=0) &
     CALL READ_PREP_FILE_DATE(HPROGRAM,YFILE,YFILETYPE,TPTIME,KLUOUT)  

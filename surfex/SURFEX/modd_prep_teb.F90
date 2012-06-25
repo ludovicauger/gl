@@ -33,6 +33,8 @@ IMPLICIT NONE
 !
 CHARACTER(LEN=28) :: CFILE_TEB      ! input file name
 CHARACTER(LEN=6)  :: CTYPE          ! input file type
+CHARACTER(LEN=28) :: CFILEPGD_TEB   ! input file name
+CHARACTER(LEN=6)  :: CTYPEPGD       ! input file type
 CHARACTER(LEN=28) :: CFILE_SNOW     ! input file name for Snow
 CHARACTER(LEN=6)  :: CTYPE_SNOW     ! input file type for Snow
 CHARACTER(LEN=28) :: CFILE_WS       ! input file name for Ws

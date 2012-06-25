@@ -1,7 +1,7 @@
 #ifdef RS6K
 @PROCESS NOCHECK
 #endif
-SUBROUTINE CPGLAG(CDCONF,KNUMB,KNUMG,&
+SUBROUTINE CPGLAG(CDCONF,KNUMB,KNUMG,KBL,&
  & YDGSGEOM,YDOROG,&
  & PGMV,PGMVS,&
  & PB2,PGFLT1,PGMVT1,PGMVT1S,PGFL,&
@@ -67,6 +67,7 @@ SUBROUTINE CPGLAG(CDCONF,KNUMB,KNUMG,&
 !   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TOROG
 !   F. Voitus (Feb 2012): introduce ddh diagnostic for semi-lagrangian advection
 !   K. Yessad (Oct 2011): in-line GPENDTR
+!   F. Vana   19-03-2012: storing t+dt trajectories of T and q
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -85,6 +86,9 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ, YL, YI, YR, YS, YG
 USE YOMGC    , ONLY : TGSGEOM  ,TOROG
 USE YOMCST   , ONLY : RD
 USE YOMLDDH  , ONLY : LRSLDDH
+USE YOMTRSL  , ONLY : NTRSLTYPE
+USE YOMTRAJ  , ONLY : LTRAJSAVE, LTRAJSLAG
+USE TRAJ_SEMILAG_MOD, ONLY : ADD_TRAJ_SLAG
 
 !     ------------------------------------------------------------------
 
@@ -93,6 +97,7 @@ IMPLICIT NONE
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMG
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBL
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
 TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
@@ -222,6 +227,11 @@ ENDIF
 
 !*       5.   FINISH
 !             ------
+!*       5.0  Store trajectory of T and Q at t+dt 
+
+IF (LSPRT .AND. LTRAJSAVE .AND. LTRAJSLAG .AND. NTRSLTYPE==2) THEN
+  CALL ADD_TRAJ_SLAG(PGMVT1(1,1,YT1%MT),PGFLT1(1,1,YQ%MP1),NSTEP,KBL,IST,IEND)
+ENDIF
 
 !*       5.1  TRANSFER FROM BUFFER TO T+DT ARRAYS
 

@@ -29,7 +29,8 @@ MODULE MODN_PREP_FLAKE
 !*       0.   DECLARATIONS
 !             ------------
 !
-USE MODD_PREP_FLAKE, ONLY : CFILE_FLAKE, CTYPE, XTS_UNIF, &
+USE MODD_PREP_FLAKE, ONLY : CFILE_FLAKE, CTYPE, CFILEPGD_FLAKE, CTYPEPGD, &
+                              XTS_UNIF, &
                               XUNIF_T_SNOW, &
                               XUNIF_T_ICE, &
                               XUNIF_T_WML, &
@@ -50,7 +51,7 @@ INTEGER           :: NDAY         ! DAY for surface
 REAL              :: XTIME        ! TIME for surface
 LOGICAL           :: LWAT_SBL     ! flag to use air layers inside the Surface Boundary Layer
 !
-NAMELIST/NAM_PREP_FLAKE/CFILE_FLAKE, CTYPE, XTS_UNIF,   &
+NAMELIST/NAM_PREP_FLAKE/CFILE_FLAKE, CTYPE, CFILEPGD_FLAKE, CTYPEPGD, XTS_UNIF,   &
                          XUNIF_T_SNOW, XUNIF_T_ICE, &
                          XUNIF_T_WML, &                         
                          XUNIF_T_BOT, XUNIF_T_B1,   &

@@ -1,7 +1,8 @@
 !     #########
 SUBROUTINE PREP_HOR_SNOW_FIELDS(HPROGRAM,HSURF,              &
-                                HFILE,HFILETYPE,KLUOUT,OUNIF,&
-                                KPATCH,                      &
+                                HFILE,HFILETYPE,             &
+                                HFILEPGD,HFILEPGDTYPE,       &
+                                KLUOUT,OUNIF,KPATCH,         &
                                 KL,TPSNOW, TPTIME,           &
                                 PUNIF_WSNOW, PUNIF_RSNOW,    &
                                 PUNIF_TSNOW, PUNIF_ASNOW,    &
@@ -53,6 +54,8 @@ CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
 CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
 CHARACTER(LEN=28),  INTENT(IN)  :: HFILE     ! file name
 CHARACTER(LEN=6),   INTENT(IN)  :: HFILETYPE ! file type
+CHARACTER(LEN=28),  INTENT(IN)  :: HFILEPGD     ! file name
+CHARACTER(LEN=6),   INTENT(IN)  :: HFILEPGDTYPE ! file type
 INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
 LOGICAL,            INTENT(IN)  :: OUNIF     ! flag for prescribed uniform field
 INTEGER,            INTENT(IN)  :: KPATCH    ! patch number for output scheme
@@ -113,8 +116,8 @@ CALL ALLOCATE_GR_SNOW(TPSNOW,KL,KPATCH)
 ALLOCATE(ZW(KL,TPSNOW%NLAYER,KPATCH))
 !
 YSNSURF='WWW'//HSURF
-CALL PREP_HOR_SNOW_FIELD(HPROGRAM, HFILE, HFILETYPE, KLUOUT, OUNIF,          &
-                         YSNSURF, KPATCH, KL, TPSNOW, TPTIME,                &
+CALL PREP_HOR_SNOW_FIELD(HPROGRAM, HFILE, HFILETYPE, HFILEPGD, HFILEPGDTYPE, &
+                         KLUOUT, OUNIF, YSNSURF, KPATCH, KL, TPSNOW, TPTIME, &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_ASNOW, &
                          OSNOW_IDEAL, PUNIF_SG1SNOW,                         &
                          PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,        &                      
@@ -127,8 +130,8 @@ CALL PREP_HOR_SNOW_FIELD(HPROGRAM, HFILE, HFILETYPE, KLUOUT, OUNIF,          &
 ALLOCATE(ZD(KL,TPSNOW%NLAYER,KPATCH))
 !
 YSNSURF='DEP'//HSURF
-CALL PREP_HOR_SNOW_FIELD(HPROGRAM, HFILE, HFILETYPE, KLUOUT, OUNIF,          &
-                         YSNSURF, KPATCH, KL, TPSNOW, TPTIME,                &
+CALL PREP_HOR_SNOW_FIELD(HPROGRAM, HFILE, HFILETYPE, HFILEPGD, HFILEPGDTYPE, &
+                         KLUOUT, OUNIF, YSNSURF, KPATCH, KL, TPSNOW, TPTIME, &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_ASNOW, &
                          OSNOW_IDEAL, PUNIF_SG1SNOW,                         &
                          PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,        &
@@ -159,8 +162,8 @@ ENDIF
 !
 !* density profile
 YSNSURF='RHO'//HSURF
-CALL PREP_HOR_SNOW_FIELD(HPROGRAM,HFILE,HFILETYPE,KLUOUT,OUNIF,              &
-                         YSNSURF, KPATCH, KL, TPSNOW, TPTIME,                &
+CALL PREP_HOR_SNOW_FIELD(HPROGRAM,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,     &
+                         KLUOUT,OUNIF,YSNSURF, KPATCH, KL, TPSNOW, TPTIME,   &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_ASNOW, &
                          OSNOW_IDEAL, PUNIF_SG1SNOW,                         &
                          PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,        &
@@ -224,8 +227,8 @@ ENDIF
 !
 !* albedo
 YSNSURF='ALB'//HSURF
-CALL PREP_HOR_SNOW_FIELD(HPROGRAM,HFILE,HFILETYPE,KLUOUT,OUNIF,              &
-                         YSNSURF, KPATCH, KL, TPSNOW, TPTIME,                &
+CALL PREP_HOR_SNOW_FIELD(HPROGRAM,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,     &
+                         KLUOUT,OUNIF,YSNSURF, KPATCH, KL, TPSNOW, TPTIME,   &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_ASNOW, &
                          OSNOW_IDEAL, PUNIF_SG1SNOW,                         &
                          PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,        &
@@ -233,8 +236,8 @@ CALL PREP_HOR_SNOW_FIELD(HPROGRAM,HFILE,HFILETYPE,KLUOUT,OUNIF,              &
 !
 !* heat in snowpack profile
 YSNSURF='HEA'//HSURF
-CALL PREP_HOR_SNOW_FIELD(HPROGRAM,HFILE,HFILETYPE,KLUOUT,OUNIF,              &
-                         YSNSURF, KPATCH, KL, TPSNOW, TPTIME,                &
+CALL PREP_HOR_SNOW_FIELD(HPROGRAM,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,     &
+                         KLUOUT,OUNIF,YSNSURF, KPATCH, KL, TPSNOW, TPTIME,   &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_ASNOW, &
                          OSNOW_IDEAL, PUNIF_SG1SNOW,                         &
                          PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,        &
@@ -248,32 +251,32 @@ CALL PREP_HOR_SNOW_FIELD(HPROGRAM,HFILE,HFILETYPE,KLUOUT,OUNIF,              &
 IF (TPSNOW%SCHEME=='CRO') THEN
   !
   YSNSURF='SG1'//HSURF
-  CALL PREP_HOR_SNOW_FIELD(HPROGRAM,HFILE,HFILETYPE,KLUOUT,OUNIF,            &
-                         YSNSURF, KPATCH, KL, TPSNOW, TPTIME,                &
+  CALL PREP_HOR_SNOW_FIELD(HPROGRAM,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,   &
+                         KLUOUT,OUNIF,YSNSURF, KPATCH, KL, TPSNOW, TPTIME,   &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_ASNOW, &
                          OSNOW_IDEAL, PUNIF_SG1SNOW,                         &
                          PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,        &
                          PDEPTH=ZDEPTH,PVEGTYPE_PATCH=ZVEGTYPE_PATCH,PPATCH=ZPATCH)   
   !
   YSNSURF='SG2'//HSURF
-  CALL PREP_HOR_SNOW_FIELD(HPROGRAM,HFILE,HFILETYPE,KLUOUT,OUNIF,            &
-                         YSNSURF, KPATCH, KL, TPSNOW, TPTIME,                &
+  CALL PREP_HOR_SNOW_FIELD(HPROGRAM,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,   &
+                         KLUOUT,OUNIF,YSNSURF, KPATCH, KL, TPSNOW, TPTIME,   &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_ASNOW, &
                          OSNOW_IDEAL, PUNIF_SG1SNOW,                         &
                          PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,        &
                          PDEPTH=ZDEPTH,PVEGTYPE_PATCH=ZVEGTYPE_PATCH,PPATCH=ZPATCH)   
   !
   YSNSURF='HIS'//HSURF
-  CALL PREP_HOR_SNOW_FIELD(HPROGRAM,HFILE,HFILETYPE,KLUOUT,OUNIF,            &
-                         YSNSURF, KPATCH, KL, TPSNOW, TPTIME,                &
+  CALL PREP_HOR_SNOW_FIELD(HPROGRAM,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,   &
+                         KLUOUT,OUNIF,YSNSURF, KPATCH, KL, TPSNOW, TPTIME,   &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_ASNOW, &
                          OSNOW_IDEAL, PUNIF_SG1SNOW,                         &
                          PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,        &
                          PDEPTH=ZDEPTH,PVEGTYPE_PATCH=ZVEGTYPE_PATCH,PPATCH=ZPATCH)   
   !
   YSNSURF='AGE'//HSURF
-  CALL PREP_HOR_SNOW_FIELD(HPROGRAM,HFILE,HFILETYPE,KLUOUT,OUNIF,            &
-                         YSNSURF, KPATCH, KL, TPSNOW, TPTIME,                &
+  CALL PREP_HOR_SNOW_FIELD(HPROGRAM,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,   &
+                         KLUOUT,OUNIF,YSNSURF, KPATCH, KL, TPSNOW, TPTIME,   &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_ASNOW, &
                          OSNOW_IDEAL, PUNIF_SG1SNOW,                         &
                          PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,        &

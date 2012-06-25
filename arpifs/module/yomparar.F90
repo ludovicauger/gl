@@ -85,7 +85,7 @@ LOGICAL :: LAROBU_ENABLE
 LOGICAL :: LMNHLEV  ! T (default) if arrays pass to MNH physics are in MNH side
                     ! F if thay are in ARPEGE side (1=top)
 !* for turbulence scheme
-REAL :: XLINI ! minimum bl89 mixing length
+REAL(KIND=JPRB) :: XLINI ! minimum bl89 mixing length
 
 !     ------------------------------------------------------------------
 END MODULE YOMPARAR

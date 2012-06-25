@@ -38,14 +38,15 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_TEB_GARDEN_n, ONLY :   NGROUND_LAYER, CPHOTO, CRESPSL,              &
+USE MODD_TEB_GARDEN_n, ONLY :   NGROUND_LAYER, CISBA, CPHOTO, CRESPSL,       &
                                 NNBIOMASS, NNLITTER, NNSOILCARB, NNLITTLEVS, &
                                 XTG, XWG, XWGI, XWR, XLAI, TSNOW,            &
                                 XRESA, XAN, XANFM, XLE, XANDAY,              &
-                                XRESP_BIOMASS, XBIOMASS,                     &
+                                XRESP_BIOMASS, XBIOMASS, NWG_LAYER,          &
                                 XLITTER, XSOILCARB, XLIGNIN_STRUC                                
 !
 USE MODD_ASSIM_GARDEN, ONLY : LASSIM, CASSIM
+USE MODD_SURF_PAR, ONLY : NUNDEF
 !
 USE MODI_WRITE_SURF
 USE MODI_WRITESURF_GR_SNOW
@@ -105,7 +106,13 @@ END DO
 !
 !* soil liquid water content
 !
-DO JLAYER=1,NGROUND_LAYER
+IF(CISBA=='DIF')THEN
+  IWORK=MAXVAL(NWG_LAYER(:,:),NWG_LAYER(:,:)/=NUNDEF)
+ELSE
+  IWORK=NGROUND_LAYER
+ENDIF
+!
+DO JLAYER=1,IWORK
   WRITE(YLVL,'(I4)') JLAYER
   YRECFM='TWN_WG'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
   YFORM='(A11,I1.1,A8)'
@@ -118,7 +125,7 @@ END DO
 !
 !* soil ice water content
 !
-DO JLAYER=1,NGROUND_LAYER
+DO JLAYER=1,IWORK
   WRITE(YLVL,'(I4)') JLAYER
   YRECFM='TWN_WGI'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
   YFORM='(A12,I1.1,A8)'

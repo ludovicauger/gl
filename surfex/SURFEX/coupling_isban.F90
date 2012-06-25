@@ -83,12 +83,11 @@ USE MODD_ISBA_n,       ONLY : NSIZE_NATURE_P, NR_NATURE_P, CROUGH, NPATCH, LGLAC
 !
 USE MODD_SURF_ATM, ONLY : LNOSOF
 !
-USE MODD_DST_n,       ONLY: XSFDST,XSFDSTM,XEMISRADIUS,XEMISSIG
-USE MODD_DST_SURF,    ONLY: CDSTYN, NDSTMDE, NDST_MDEBEG
-USE MODE_DST_SURF
-USE MODD_SLT_n,       ONLY: XSFSLT,XEMISRADIUS_SLT,XEMISSIG_SLT
-USE MODD_SLT_SURF,    ONLY: CSLTYN, NSLTMDE, NSLT_MDEBEG
-USE MODE_SLT_SURF
+USE MODD_DST_n,       ONLY: XSFDST, XSFDSTM, XEMISRADIUS_DST, XEMISSIG_DST
+USE MODD_SLT_n,       ONLY: XSFSLT, XEMISRADIUS_SLT, XEMISSIG_SLT
+USE MODD_DST_SURF
+USE MODD_SLT_SURF
+USE MODE_DSLT_SURF
 !
 USE MODD_PACK_ISBA,   ONLY : XP_SSO_SLOPE, XP_Z0, XP_Z0REL, XP_Z0EFFIP,        &
                              XP_Z0EFFIM, XP_Z0EFFJP, XP_Z0EFFJM, XP_Z0FLOOD,   &
@@ -180,9 +179,14 @@ USE MODI_ALBEDO
 USE MODI_DIAG_INLINE_ISBA_n
 USE MODI_DIAG_EVAP_ISBA_n
 USE MODI_DIAG_MISC_ISBA_n
-USE MODI_CH_BVOCEM_n
-USE MODI_CH_DEP_ISBA
 !
+USE MODI_UPDATE_RAD_ISBA_n
+USE MODI_DEEPSOIL_UPDATE
+USE MODI_ISBA_SGH_UPDATE
+USE MODI_ISBA_FLOOD_PROPERTIES
+USE MODI_DIAG_CPL_ESM_ISBA
+USE MODI_HYDRO_GLACIER
+USE MODI_ISBA_ALBEDO
 USE MODI_PACK_ISBA_PATCH_n    
 USE MODI_PACK_ISBA_PATCH_GET_SIZE_n
 USE MODI_PACK_CH_ISBA_PATCH_n     
@@ -192,29 +196,16 @@ USE MODI_UNPACK_ISBA_PATCH_n
 USE MODI_UNPACK_CH_ISBA_PATCH_n     
 USE MODI_UNPACK_DIAG_PATCH_n     
 USE MODI_CH_AER_DEP
-USE MODI_DST_DEP
-USE MODI_SLT_DEP
-!
-USE MODI_UPDATE_RAD_ISBA_n
-USE MODI_DEEPSOIL_UPDATE
-USE MODI_ISBA_SGH_UPDATE
-USE MODI_ISBA_FLOOD_PROPERTIES
-USE MODI_DIAG_CPL_ESM_ISBA
-USE MODI_HYDRO_GLACIER
-!
-USE MODI_ISBA_ALBEDO
-!
+USE MODI_ABOR1_SFX
+USE MODI_AVERAGE_DIAG_EVAP_ISBA_n
+USE MODI_AVERAGE_DIAG_MISC_ISBA_n
+USE MODI_CH_BVOCEM_n
+USE MODI_CH_DEP_ISBA
+USE MODI_DSLT_DEP
+USE MODI_COUPLING_DST_n
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
-!
-USE MODI_ABOR1_SFX
-!
-USE MODI_AVERAGE_DIAG_EVAP_ISBA_n
-!
-USE MODI_AVERAGE_DIAG_MISC_ISBA_n
-!
-USE MODI_COUPLING_DST_n
 !
 IMPLICIT NONE
 !
@@ -319,13 +310,17 @@ REAL, DIMENSION(SIZE(PTA), NPATCH) :: ZCPL_ICEFLUX
 !
 REAL, DIMENSION(SIZE(PTA), NPATCH) :: ZSW_FORBIO
 !
+REAL                       :: ZCONVERTFACM0_SLT, ZCONVERTFACM0_DST
+REAL                       :: ZCONVERTFACM3_SLT, ZCONVERTFACM3_DST
+REAL                       :: ZCONVERTFACM6_SLT, ZCONVERTFACM6_DST
+!
 ! dimensions and loop counters
 !
 INTEGER :: INI_FLOOD
 INTEGER :: ISWB   ! number of spectral shortwave bands
 INTEGER :: JSWB   ! loop on number of spectral shortwave bands
 INTEGER :: JPATCH ! loop on patches
-INTEGER :: JSV, IDST, ISLT, IMOMENT
+INTEGER :: JSV, IDST, IMOMENT
 !
 ! logical units
 !
@@ -964,7 +959,7 @@ ENDIF
 ! Dust deposition and emission:
 ! --------------------------------------------------------------------------------------
 !
-IF(CDSTYN=='Y')THEN
+IF(NDSTEQ>0)THEN
   IDST = NSV_DSTEND - NSV_DSTBEG + 1
 
   CALL COUPLING_DST_n(           &
@@ -978,7 +973,6 @@ IF(CDSTYN=='Y')THEN
             XP_RESA,                     &!I [s/m] atmospheric resistance
             ZP_RHOA,                     &!I [kg/m3] atmospheric density
             XP_SAND(:,1),                &!I [frc] mass fraction of sand in first soil layer
-            ZP_SFTS(:,NSV_DSTBEG:NSV_DSTEND),      &!O [kg/m2/sec] flux of dust
             ZP_SFTH,                     &!I [W/m2] surface heat flux
             ZP_SFTQ,                     &!I [kg/m2/s] surface vapor flux
             ZP_TA,                       &!I [K] Atmospheric temperature
@@ -991,21 +985,28 @@ IF(CDSTYN=='Y')THEN
             ZP_ZREF,                     &!I [m] reference height of wind
             XP_CD,                       &
             XP_RI,                       &
-            XP_Z0H_WITH_SNOW             &!I [frc] Z0 (heat) with snow
+            XP_Z0H_WITH_SNOW,            &!I [frc] Z0 (heat) with snow
+            ZP_SFTS(:,NSV_DSTBEG:NSV_DSTEND)  &!O [kg/m2/sec] flux of dust            
             )  
 
 !Modify fluxes due to dry deposition, we introduce a negative flux where dust is lost
-  CALL DST_DEP(ZP_SV(:,NSV_DSTBEG:NSV_DSTEND),&
-             ZP_SFTS(:,NSV_DSTBEG:NSV_DSTEND),&
-            ZP_USTAR, XP_RESA,ZP_TA,ZP_RHOA)  
+  CALL DSLT_DEP(PSV(:,NSV_DSTBEG:NSV_DSTEND), PSFTS(:,NSV_DSTBEG:NSV_DSTEND),   &
+                ZP_USTAR, XP_RESA, PTA, PRHOA, XEMISSIG_DST, XEMISRADIUS_DST,   &
+                JPMODE_DST, XDENSITY_DST, XMOLARWEIGHT_DST, ZCONVERTFACM0_DST,  &
+                ZCONVERTFACM6_DST, ZCONVERTFACM3_DST, LVARSIG_DST, LRGFIX_DST,  &
+                CVERMOD  )
 
  !Transfer these fluxes to fluxes understandable by all moments
-  CALL MASSFLUX2MOMENTFLUX(                  &
-     ZP_SFTS(:,NSV_DSTBEG:NSV_DSTEND),       &!I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
-      ZP_RHOA,                               &!I [kg/m3] air density
-      XEMISRADIUS,                           &!I [um] emitted radius for the modes (max 3)
-       XEMISSIG                              &!I [-] emitted sigma for the different modes (max 3)
-            )  
+  CALL MASSFLUX2MOMENTFLUX(         &
+    PSFTS(:,NSV_DSTBEG:NSV_DSTEND), & !I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
+    PRHOA,                          & !I [kg/m3] air density
+    XEMISRADIUS_DST,                &!I [um] emitted radius for the modes (max 3)
+    XEMISSIG_DST,                   &!I [-] emitted sigma for the different modes (max 3)
+    NDSTMDE,                        &
+    ZCONVERTFACM0_DST,              &
+    ZCONVERTFACM6_DST,              &
+    ZCONVERTFACM3_DST,              &
+    LVARSIG_DST, LRGFIX_DST         )   
 
 ENDIF !Check on CDSTYN
 !
@@ -1013,20 +1014,23 @@ ENDIF !Check on CDSTYN
 ! Sea Salt deposition
 ! --------------------------------------------------------------------------------------
 !
-IF(CSLTYN=='Y')THEN
-  ISLT = NSV_SLTEND - NSV_SLTBEG + 1
-  !Modify fluxes due to dry deposition, we introduce a negative flux where sea salt is lost
-  CALL SLT_DEP(ZP_SV(:,NSV_SLTBEG:NSV_SLTEND),&
-             ZP_SFTS(:,NSV_SLTBEG:NSV_SLTEND),&
-             ZP_USTAR, XP_RESA,ZP_TA,ZP_RHOA)  
+IF (NSLTEQ>0) THEN
+  CALL DSLT_DEP(PSV(:,NSV_SLTBEG:NSV_SLTEND), PSFTS(:,NSV_SLTBEG:NSV_SLTEND),   &
+                ZP_USTAR, XP_RESA, PTA, PRHOA, XEMISSIG_SLT, XEMISRADIUS_SLT,   &
+                JPMODE_SLT, XDENSITY_SLT, XMOLARWEIGHT_SLT, ZCONVERTFACM0_SLT,  &
+                ZCONVERTFACM6_SLT, ZCONVERTFACM3_SLT, LVARSIG_SLT, LRGFIX_SLT,  &
+                CVERMOD  )  
 
-  CALL MASSFLUX2MOMENTFLUX_SLT(        &
-     ZP_SFTS(:,NSV_SLTBEG:NSV_SLTEND), &!I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
-      ZP_RHOA,                         &!I [kg/m3] air density
-      XEMISRADIUS_SLT,                 &!I [um] emitted radius for the modes (max 3)
-       XEMISSIG_SLT                    &!I [-] emitted sigma for the different modes (max 3)
-         )  
-
+  CALL MASSFLUX2MOMENTFLUX(         &
+    PSFTS(:,NSV_SLTBEG:NSV_SLTEND), & !I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
+    PRHOA,                          & !I [kg/m3] air density
+    XEMISRADIUS_SLT,                &!I [um] emitted radius for the modes (max 3)
+    XEMISSIG_SLT,                   &!I [-] emitted sigma for the different modes (max 3)
+    NSLTMDE,                        &
+    ZCONVERTFACM0_SLT,              &
+    ZCONVERTFACM6_SLT,              &
+    ZCONVERTFACM3_SLT,              &
+    LVARSIG_SLT, LRGFIX_SLT         ) 
 ENDIF !Check on CSLTYN
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -1136,7 +1140,7 @@ ENDIF
 !
 ! Get output dust flux if we are calculating dust
 IF (NDSTMDE .GE. 1) IMOMENT = INT(IDST / NDSTMDE)
-IF(CDSTYN=='Y')THEN
+IF (NBEQ>0) THEN
   DO JSV = 1,NDSTMDE
     IF (IMOMENT == 1) THEN
       XSFDST(:,JSV,JPATCH)=ZSFTS_TILE(:,NDST_MDEBEG+JSV-1,JPATCH)

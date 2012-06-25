@@ -1168,7 +1168,6 @@ REAL(KIND=JPRB) :: ZTAU_TKE(KLON,0:KLEV)!DISSIPATION TIME SCALE TAU  -FOR TOM's 
 REAL(KIND=JPRB) :: ZTH_FUN(KLON,0:KLEV)  !FUNCTION FOR COMPUTAION OF Jh flux - -FOR TOM's CALCULATION
 REAL(KIND=JPRB) :: ZAH_FUN(KLON,0:KLEV)  !FUNCTION FOR COMPUTAION OF Jh flux - -FOR TOM's CALCULATION
 REAL(KIND=JPRB) :: ZF_EPS(KLON,0:KLEV)   !  Correction for computation of tau_epsilon for diffusion in ACPTKE and ACDIFV3
-REAL(KIND=JPRB) :: ZSTAB_ZKERV(KLON,0:KLEV)   !  Correction for computation of COEFFICIENT FOR DIFFUSION in ACPTKE
 REAL(KIND=JPRB) :: ZKTROV(KLON,0:KLEV),ZKUROV(KLON,0:KLEV),ZNBVNO(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZKNROV(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZT_INS0(KLON,KLEV),ZT_INSS(KLON,KLEV) !TERMS FOR TOM's CALCULATION
@@ -1179,9 +1178,7 @@ REAL(KIND=JPRB) :: ZFHORM(KLON,0:KLEV),ZFHORH(KLON,0:KLEV) ! arrays for 3D turb
 REAL(KIND=JPRB) :: ZATSLC(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZNEBS(KLON,KLEV),ZQLIS(KLON,KLEV)
 REAL(KIND=JPRB) :: ZNEBS0(KLON,KLEV),ZQLIS0(KLON,KLEV)
-REAL(KIND=JPRB) :: ZNEBSD    !RK scheme cloud cover difference
 REAL(KIND=JPRB) :: ZNEBSH(KLON,KLEV)   !RK scheme perturbed cloud cover
-REAL(KIND=JPRB) :: ZNEBTMP(KLON,KLEV)  !-"-
 REAL(KIND=JPRB) :: ZNEBC0(KLON,KLEV)   !Nebulosite convective radiative
 REAL(KIND=JPRB) :: ZNEBDIFF(KLON,KLEV) !Nebulosite: calcul de la diffusion
 REAL(KIND=JPRB) :: ZNEBCH(KLON,KLEV)   !Nebulosite convective condensation
@@ -1577,7 +1574,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "acnebc.intfb.h"
 #include "acnebn.intfb.h"
 #include "acnebr.intfb.h"
-#include "acnebsm.intfb.h"
 #include "acozone.intfb.h"
 #include "acpblh.intfb.h"
 #include "acpblhtm.intfb.h"

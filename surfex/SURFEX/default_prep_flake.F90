@@ -33,9 +33,9 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_PREP_FLAKE,   ONLY : CFILE_FLAKE, CTYPE, XTS_UNIF, &
-                                XUNIF_T_SNOW, XUNIF_T_ICE, XUNIF_T_MNW, XUNIF_T_WML, &
-                                XUNIF_T_BOT, XUNIF_T_B1, XUNIF_CT, XUNIF_H_SNOW,            &
+USE MODD_PREP_FLAKE,   ONLY : CFILE_FLAKE, CTYPE, CFILEPGD_FLAKE, CTYPEPGD, XTS_UNIF, &
+                                XUNIF_T_SNOW, XUNIF_T_ICE, XUNIF_T_MNW, XUNIF_T_WML,  &
+                                XUNIF_T_BOT, XUNIF_T_B1, XUNIF_CT, XUNIF_H_SNOW,      &
                                 XUNIF_H_ICE, XUNIF_H_ML, XUNIF_H_B1 !, &  
 !                              XUNIF_T_SNOW_DEF, &
 !                              XUNIF_T_ICE_DEF,  &
@@ -75,6 +75,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DEFAULT_PREP_FLAKE',0,ZHOOK_HANDLE)
 CFILE_FLAKE  = '                          '
 CTYPE        = '      '
+!
+CFILEPGD_FLAKE = '                          '
+CTYPEPGD       = '      '
 !
 XTS_UNIF = XUNDEF
 XUNIF_T_SNOW   = XUNDEF

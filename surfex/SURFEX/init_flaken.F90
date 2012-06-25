@@ -71,9 +71,9 @@ USE MODD_CH_WATFLUX_n,   ONLY : XDEP, CCH_DRY_DEP, CSV, CCH_NAMES, &
                                   NSV_DSTBEG, NSV_DSTEND, NDSTEQ, CDSTNAMES, &
                                   NSV_SLTBEG, NSV_SLTEND, NSLTEQ, CSLTNAMES  
 USE MODD_CHS_AEROSOL,    ONLY: LVARSIGI, LVARSIGJ
-USE MODD_DST_SURF,       ONLY: LVARSIG, CDSTYN, NDSTMDE, NDST_MDEBEG, LRGFIX_DST
-USE MODD_SLT_SURF,       ONLY: LVARSIG_SLT, CSLTYN, NSLTMDE, NSLT_MDEBEG, LRGFIX_SLT
-
+USE MODD_DST_SURF,       ONLY: LVARSIG_DST, NDSTMDE, NDST_MDEBEG, LRGFIX_DST
+USE MODD_SLT_SURF,       ONLY: LVARSIG_SLT, NSLTMDE, NSLT_MDEBEG, LRGFIX_SLT
+!
 USE MODD_READ_NAMELIST,  ONLY : LNAM_READ
 USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
 !
@@ -91,11 +91,7 @@ USE MODI_GET_LUOUT
 USE MODI_READ_SURF
 USE MODI_READ_FLAKE_DATE
 USE MODI_READ_NAM_PREP_FLAKE_n
-USE MODI_CH_INIT_NAMES
-USE MODI_DST_INIT_NAMES
-USE MODI_DST_INIT_MODES
-USE MODI_SLT_INIT_NAMES
-USE MODI_SLT_INIT_MODES
+USE MODI_INIT_CHEMICAL_n
 USE MODI_PREP_CTRL_FLAKE
 USE MODI_UPDATE_RAD_FLAKE
 USE MODI_READ_FLAKE_SBL_n
@@ -305,7 +301,7 @@ XSCA_ALB = 0.0
 XEMIS    = 0.0
 !
 CALL UPDATE_RAD_FLAKE(CFLK_ALB,XTS,PZENITH,XTT,XEMIS,XDIR_ALB   ,&
-                         XSCA_ALB,PDIR_ALB,PSCA_ALB,PEMIS,PTSRAD   )
+                      XSCA_ALB,PDIR_ALB,PSCA_ALB,PEMIS,PTSRAD   )
 !
 !-------------------------------------------------------------------------------
 !
@@ -319,82 +315,13 @@ CALL READ_FLAKE_SBL_n(HPROGRAM)
 !*       6.     Chemistry / dust
 !               ----------------
 !
-IF (KSV /= 0) THEN
-  ALLOCATE(CSV(KSV))
-  CALL CH_INIT_NAMES(ILUOUT,HSV,NBEQ,NAEREQ,CSV,&
-                       NSV_CHSBEG,NSV_CHSEND, &
-                       NSV_AERBEG, NSV_AEREND,&
-                       LVARSIGI, LVARSIGJ)  
-
-  IF (NBEQ > 0 ) THEN
-    ALLOCATE(CCH_NAMES(NBEQ))
-    CCH_NAMES(:) = CSV(NSV_CHSBEG:NSV_CHSEND)
-  ELSE
-    ALLOCATE(CCH_NAMES(0))
-  END IF
-
-  IF (NAEREQ > 0 ) THEN
-    ALLOCATE(CAER_NAMES(NAEREQ))
-    CAER_NAMES(:) = CSV(NSV_AERBEG:NSV_AEREND)
-  ELSE
-    ALLOCATE(CAER_NAMES(0))
-  END IF
-
-   CALL DST_INIT_NAMES(         &
-          ILUOUT,                   &!I [idx] index of writing unit
-          HSV,                     &!I [char] list of scalar variables
-          NDSTEQ,                  &!O [nbr] number of dust related tracers
-          NSV_DSTBEG,              &!O [idx] first dust related scalar variable
-          NSV_DSTEND,              &!O [idx] last dust related scalar variable
-          LVARSIG,                 &!O type of standard deviation (fixed or variable)
-          LRGFIX_DST,              &!O type of mean radius (fixed or variable)
-          CDSTYN                  &!O [char] Y/N, are dust related scalars present?
-          )  
-
-    IF (NDSTEQ >=1) THEN
-   CALL DST_INIT_MODES(         &
-          NDSTEQ,                   &!I [nbr] number of dust related variables in scalar list
-          NSV_DSTBEG,              &!I [idx] index of first dust related variable in scalar list
-          NSV_DSTEND,              &!I [idx] index of last dust related variable in scalar list
-          LVARSIG,                 &!I type of standard deviation (fixed or variable)
-          LRGFIX_DST,              &!I type of mean radius (fixed or variable)
-          NDST_MDEBEG,             &!O [idx] index of mass for first mode in scalar list
-          NDSTMDE                 &!O [nbr] number of modes to be transported
-          )  
-     IF(.NOT. ASSOCIATED(CDSTNAMES)) ALLOCATE (CDSTNAMES(NDSTEQ))
-     CDSTNAMES(:) = HSV(NSV_DSTBEG:NSV_DSTEND)
-    END IF
-
-
-   CALL SLT_INIT_NAMES(         &
-          ILUOUT,                   &!I [idx] index of writing unit
-          HSV,                     &!I [char] list of scalar variables
-          NSLTEQ,                  &!O [nbr] number of sea salt related tracers
-          NSV_SLTBEG,              &!O [idx] first sea salt related scalar variable
-          NSV_SLTEND,              &!O [idx] last sea salt related scalar variable
-          LVARSIG_SLT,             &!O type of standard deviation (fixed or variable)
-          LRGFIX_SLT,              &!O type of mean radius (fixed or variable)
-          CSLTYN                  &!O [char] Y/N, are sea salt related scalars present?
-          )  
-
-    IF (NSLTEQ >=1) THEN
-   CALL SLT_INIT_MODES(         &
-          NSLTEQ,                   &!I [nbr] number of sea salt related variables in scalar list
-          NSV_SLTBEG,              &!I [idx] index of first sea salt related variable in scalar list
-          NSV_SLTEND,              &!I [idx] index of last sea salt related variable in scalar list
-          LVARSIG_SLT,             &!I type of standard deviation (fixed or variable)
-          LRGFIX_SLT,              &!I type of mean radius (fixed or variable)
-          NSLT_MDEBEG,             &!O [idx] index of mass for first mode in scalar list
-          NSLTMDE                 &!O [nbr] number of modes to be transported
-          )  
-     IF(.NOT. ASSOCIATED(CSLTNAMES)) ALLOCATE (CSLTNAMES(NSLTEQ))
-     CSLTNAMES(:) = HSV(NSV_SLTBEG:NSV_SLTEND)
-    END IF
-
-ELSE
-  ALLOCATE(CSV      (0))
-ENDIF
-
+!
+CALL INIT_CHEMICAL_n(ILUOUT, KSV, HSV, NBEQ, CSV, NAEREQ,            &
+                     NSV_CHSBEG, NSV_CHSEND, NSV_AERBEG, NSV_AEREND, &
+                     CCH_NAMES, CAER_NAMES, NDSTEQ, NSV_DSTBEG,      &
+                     NSV_DSTEND, NSLTEQ, NSV_SLTBEG, NSV_SLTEND,     &
+                     HDSTNAMES=CDSTNAMES, HSLTNAMES=CSLTNAMES        )
+!
 !* depositiion scheme
 !
 IF (NBEQ>0 .AND. CCH_DRY_DEP=='WES89') THEN
@@ -402,7 +329,6 @@ IF (NBEQ>0 .AND. CCH_DRY_DEP=='WES89') THEN
 ELSE
   ALLOCATE(XDEP(0,0))
 END IF
-
 !
 !-------------------------------------------------------------------------------
 !

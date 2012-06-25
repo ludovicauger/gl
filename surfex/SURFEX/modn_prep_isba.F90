@@ -28,7 +28,8 @@
 !*       0.   DECLARATIONS
 !             ------------
 !
-USE MODD_PREP_ISBA,  ONLY : CFILE_ISBA, CTYPE, CFILE_HUG, CTYPE_HUG,        &
+USE MODD_PREP_ISBA,  ONLY : CFILE_ISBA, CTYPE, CFILEPGD_ISBA, CTYPEPGD,       &
+                              CFILE_HUG, CTYPE_HUG,                           &
                               CFILE_HUG_SURF, CFILE_HUG_ROOT, CFILE_HUG_DEEP, &
                               XHUG_SURF, XHUG_ROOT, XHUG_DEEP,                 &
                               XHUGI_SURF, XHUGI_ROOT, XHUGI_DEEP,              &
@@ -44,7 +45,8 @@ INTEGER           :: NDAY         ! DAY for surface
 REAL              :: XTIME        ! TIME for surface
 LOGICAL           :: LISBA_CANOPY !flag to use air layers inside the canopy
 !
-NAMELIST/NAM_PREP_ISBA/CFILE_ISBA, CTYPE, CFILE_HUG, CTYPE_HUG,        &
+NAMELIST/NAM_PREP_ISBA/CFILE_ISBA, CTYPE, CFILEPGD_ISBA, CTYPEPGD,       &
+                         CFILE_HUG, CTYPE_HUG,                           &
                          CFILE_HUG_SURF, CFILE_HUG_ROOT, CFILE_HUG_DEEP, &
                          XHUG_SURF, XHUG_ROOT, XHUG_DEEP,                &
                          XHUGI_SURF, XHUGI_ROOT, XHUGI_DEEP,             &

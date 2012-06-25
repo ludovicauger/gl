@@ -88,7 +88,7 @@ REAL,    DIMENSION(:), INTENT(INOUT) :: PM
 REAL, DIMENSION(SIZE(PM)) :: ZD_TOP, ZWSAT_AVG, ZWWILT_AVG
 !                            ZD_TOP  = Topmodel active layer
 !
-REAL                  :: ZXI, ZPHI, ZNU, ZTI_MEAN, ZTI_MIN, ZTI_MAX
+REAL                  :: ZXI, ZPHI, ZNU, ZTI_MEAN, ZTI_MIN, ZTI_MAX, ZTI_STD
 !                        ZTI_MEAN= ti mean after regression
 !                        ZXI     = ti pdf parameter
 !                        ZPHI    = ti pdf parameter
@@ -233,14 +233,17 @@ DO I=1,INI
        IF (HISBA=='DIF'.OR.(PTI_MAX(I)-PTI_MIN(I))<0.2) THEN                                   
           ZTI_MIN =XREGP*PTI_MIN (I)-XREGA
           ZTI_MAX =XREGP*PTI_MAX (I)-XREGA
+          ZTI_STD =SQRT((XREGP**2)*(PTI_STD(I)**2))
        ELSE
           ZTI_MIN =PTI_MIN (I)
-          ZTI_MAX =PTI_MAX (I)               
+          ZTI_MAX =PTI_MAX (I)
+          ZTI_STD =PTI_STD (I)
        ENDIF
      ELSE
        ZTI_MEAN=PTI_MEAN(I)
        ZTI_MIN =PTI_MIN (I)
        ZTI_MAX =PTI_MAX (I)
+       ZTI_STD =PTI_STD (I)
      ENDIF
 !
 !    Calculate topographic index pdf parameters 
@@ -253,13 +256,13 @@ DO I=1,INI
 !
        ZAR  = ZAR +1.0
 !     
-       ZXI  = 0.2*PTI_STD(I)/X2 
-       ZPHI = (PTI_STD(I)/ZXI)**X2
+       ZXI  = 0.2*ZTI_STD/X2 
+       ZPHI = (ZTI_STD/ZXI)**X2
 !
      ELSE
 !
-       ZXI  = PTI_SKEW(I)*PTI_STD(I)/X2 
-       ZPHI = (PTI_STD(I)/ZXI)**X2
+       ZXI  = PTI_SKEW(I)*ZTI_STD/X2 
+       ZPHI = (ZTI_STD/ZXI)**X2
 !
      ENDIF
 !

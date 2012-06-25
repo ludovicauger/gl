@@ -60,6 +60,7 @@ subroutine sumpini
 !   R. El Khatib 10-Aug-2011 LIOLEVG management
 !   D. Degrauwe  (Feb 2012): LARPEGEF_WRGP_HIST added
 !      R. El Khatib : 01-Mar-2012 (LFPOS,LFPSPEC) => NFPOS
+!      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -191,6 +192,7 @@ mp_type=JP_BLOCKING_STANDARD
 mbx_size=0
 nconf=1
 LCOUPLO4  =.false.
+LSCMEC=.FALSE.
 nprintlev=0
 call posnam(nulnam,'NAMPAR0')
 read(nulnam,nampar0)

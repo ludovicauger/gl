@@ -1,5 +1,5 @@
 !     #########
-SUBROUTINE PREP_HOR_TEB_FIELD(HPROGRAM,HSURF,HATMFILE,HATMFILETYPE)
+SUBROUTINE PREP_HOR_TEB_FIELD(HPROGRAM,HSURF,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
 !     #################################################################################
 !
 !
@@ -59,12 +59,15 @@ CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
 CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
 CHARACTER(LEN=28),  INTENT(IN)  :: HATMFILE    ! name of the Atmospheric file
 CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
-!
+CHARACTER(LEN=28),  INTENT(IN)  :: HPGDFILE    ! name of the Atmospheric file
+CHARACTER(LEN=6),   INTENT(IN)  :: HPGDFILETYPE! type of the Atmospheric file
 !
 !*      0.2    declarations of local variables
 !
 CHARACTER(LEN=6)              :: YFILETYPE ! type of input file
 CHARACTER(LEN=28)             :: YFILE     ! name of file
+CHARACTER(LEN=6)              :: YFILEPGDTYPE ! type of input file
+CHARACTER(LEN=28)             :: YFILEPGD     ! name of file
 REAL, DIMENSION(:), ALLOCATABLE :: ZSG1SNOW, ZSG2SNOW, ZHISTSNOW, ZAGESNOW
 REAL, POINTER, DIMENSION(:,:) :: ZFIELDIN  ! field to interpolate horizontally
 REAL, ALLOCATABLE, DIMENSION(:,:) :: ZFIELDOUT ! field interpolated   horizontally
@@ -80,7 +83,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PREP_HOR_TEB_FIELD',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
-CALL READ_PREP_TEB_CONF(HPROGRAM,HSURF,YFILE,YFILETYPE,HATMFILE,HATMFILETYPE,ILUOUT,GUNIF)
+CALL READ_PREP_TEB_CONF(HPROGRAM,HSURF,YFILE,YFILETYPE,YFILEPGD,YFILEPGDTYPE,&
+                        HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,ILUOUT,GUNIF)
 !
 CMASK = 'TOWN'
 !
@@ -98,8 +102,9 @@ IF (HSURF=='SN_ROOF') THEN
   ALLOCATE(ZHISTSNOW(SIZE(XWSNOW_ROOF)))
   ALLOCATE(ZAGESNOW(SIZE(XWSNOW_ROOF)))                                 
   CALL PREP_HOR_SNOW_FIELDS(HPROGRAM,HSURF,              &
-                            YFILE,YFILETYPE,ILUOUT,GUNIF,&
-                            1,                           &
+                            YFILE,YFILETYPE,             &
+                            YFILEPGD, YFILEPGDTYPE,      &
+                            ILUOUT,GUNIF,1,              &
                             SIZE(XLAT),TSNOW_ROOF, TTIME,&
                             XWSNOW_ROOF, XRSNOW_ROOF,    &
                             XTSNOW_ROOF, XASNOW_ROOF,    &
@@ -124,8 +129,9 @@ ELSE IF (HSURF=='SN_ROAD') THEN
   ALLOCATE(ZHISTSNOW(SIZE(XWSNOW_ROAD)))
   ALLOCATE(ZAGESNOW(SIZE(XWSNOW_ROAD)))                                   
   CALL PREP_HOR_SNOW_FIELDS(HPROGRAM,HSURF,              &
-                            YFILE,YFILETYPE,ILUOUT,GUNIF,&
-                            1,                           &
+                            YFILE,YFILETYPE,             &
+                            YFILEPGD, YFILEPGDTYPE,      &                            
+                            ILUOUT,GUNIF,1,              &
                             SIZE(XLAT),TSNOW_ROAD, TTIME,&
                             XWSNOW_ROAD, XRSNOW_ROAD,    &
                             XTSNOW_ROAD, XASNOW_ROAD,    &
@@ -150,7 +156,7 @@ IF (GUNIF) THEN
 ELSE IF (YFILETYPE=='GRIB  ') THEN
   CALL PREP_TEB_GRIB(HPROGRAM,HSURF,YFILE,ILUOUT,ZFIELDIN)
  ELSE IF (YFILETYPE=='MESONH' .OR. YFILETYPE=='ASCII ' .OR. YFILETYPE=='LFI   ') THEN
-  CALL PREP_TEB_EXTERN(HPROGRAM,HSURF,YFILE,YFILETYPE,ILUOUT,ZFIELDIN)
+  CALL PREP_TEB_EXTERN(HPROGRAM,HSURF,YFILE,YFILETYPE,YFILEPGD,YFILEPGDTYPE,ILUOUT,ZFIELDIN)
  ELSE IF (YFILETYPE=='BUFFER') THEN
   CALL PREP_TEB_BUFFER(HPROGRAM,HSURF,ILUOUT,ZFIELDIN)
  ELSE

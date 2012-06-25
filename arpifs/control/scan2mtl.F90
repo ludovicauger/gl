@@ -47,6 +47,7 @@ SUBROUTINE SCAN2MTL(CDCONF)
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TOROG
 !      J.Hague Mar 2011: Replace part with COBSALLTL for Observation Interpolation
 !      J.Hague Jun 2011: Add Call to COBSALL for YGOM5
+!      F. vana 19-03-2012 : all time-steps treated consistently in terms Tv -> T conversion
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -126,7 +127,7 @@ LLMODEL =       (CDCONF(2:2)=='A') &
 !*       2.   TRAJECTORY HANDLING
 !    -------------------------------------------------------------------
 
-IF(CDCONF(5:5) /= 'L') THEN
+IF((CDCONF(5:5) /= 'L').OR. LSPRT) THEN
   IF( LTRAJGP )THEN
 !             retrieve grid-point trajectory
     IF (.NOT.ASSOCIATED(GMV5))  ALLOCATE (GMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))

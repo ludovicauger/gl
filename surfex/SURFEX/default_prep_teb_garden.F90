@@ -34,7 +34,8 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_PREP_TEB_GARDEN, ONLY : CFILE_ISBA, CTYPE, CFILE_HUG, CTYPE_HUG,          &
+USE MODD_PREP_TEB_GARDEN, ONLY : CFILE_ISBA, CTYPE, CFILEPGD_ISBA, CTYPEPGD,       &
+                                   CFILE_HUG, CTYPE_HUG,                           &
                                    CFILE_HUG_SURF, CFILE_HUG_ROOT, CFILE_HUG_DEEP, &
                                    XHUG_SURF, XHUG_ROOT, XHUG_DEEP,                &
                                    XHUGI_SURF,XHUGI_ROOT, XHUGI_DEEP,              &
@@ -69,6 +70,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DEFAULT_PREP_TEB_GARDEN',0,ZHOOK_HANDLE)
 CFILE_ISBA = '                          '
 CTYPE      = 'GRIB  '
+CFILEPGD_ISBA = '                          '
+CTYPEPGD      = '      '
 CFILE_HUG  = '                          '
 CTYPE_HUG  = '      '
 CFILE_TG   = '                          '

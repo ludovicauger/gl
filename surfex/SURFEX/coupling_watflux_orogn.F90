@@ -35,7 +35,8 @@ SUBROUTINE COUPLING_WATFLUX_OROG_n(HPROGRAM, HCOUPLING,                         
 !
 USE MODD_WATFLUX_n,        ONLY : LSBL, XTS, XZ0, XZS
 USE MODD_WATFLUX_SBL_n,    ONLY : XZ, XU, NLVL, XTKE, XT, XQ, XLMO, XZF, XDZ, XDZF, XP
-USE MODD_DIAG_WATFLUX_n,   ONLY : N2M, XT2M, XQ2M, XHU2M, XZON10M, XMER10M
+USE MODD_DIAG_WATFLUX_n,   ONLY : N2M, XT2M, XQ2M, XHU2M, XZON10M, XMER10M, XWIND10M, &
+                                  XWIND10M_MAX, XT2M_MIN, XT2M_MAX, XHU2M_MIN, XHU2M_MAX
 !
 USE MODD_SURF_ATM, ONLY : LVERTSHIFT
 !
@@ -151,7 +152,8 @@ CALL COUPLING_SEAWAT_SBL_n(HPROGRAM, HCOUPLING, 'W',                            
                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, ZPS, ZPA,                   &
                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV, LSBL, XTS, XZ0,                    &
                XZ, XU, NLVL, XTKE, XT, XQ, XLMO, XZF, XDZ, XDZF, XP,                       &
-               N2M, XT2M, XQ2M, XHU2M, XZON10M, XMER10M,                                   &
+               N2M, XT2M, XQ2M, XHU2M, XZON10M, XMER10M, XWIND10M, XWIND10M_MAX,           &
+               XT2M_MIN, XT2M_MAX, XHU2M_MIN, XHU2M_MAX,                                   &
                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
                PPEW_A_COEF, PPEW_B_COEF,                                                   &
                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &

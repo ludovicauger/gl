@@ -39,7 +39,7 @@
 !              ------------
 !
 USE MODD_IO_SURF_ARO,  ONLY : COUT, NLUOUT,                                    &
-                            & CFILE, COUTFILE,                                 &
+                            & CFILE, CFILE_SAVE, COUTFILE,                     &
                             & CMODE, NKPROMA,                                  &
                             & LGAUSS, NGPTOTG,                                 &
                             & NIU, NJU, NIB, NJB, NIE, NJE, NI, NJ,            &
@@ -62,6 +62,10 @@ USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 USE MODI_READ_ALL_NAMELISTS
 USE MODI_READ_BUFFER
+USE MODI_ABOR1_SFX
+USE MODI_ALLOC_SURFEX
+USE MODI_GOTO_SURFEX
+USE MODI_INIT_PGD_SURF_ATM
 !
 IMPLICIT NONE
 !
@@ -149,6 +153,8 @@ CALL READ_ALL_NAMELISTS(CLHOST,'PRE',.TRUE.)
 !    Ouverture fichier PGD
 !
 CFILE=HPGDFILE
+CFILE_SAVE=CFILE
+
 !
 IF (LFMREAD) THEN
   CALL FMOPEN(CFILE,'OLD',COUT,0,2,1,ININAR,IRESP)

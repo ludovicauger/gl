@@ -60,6 +60,7 @@ PUBLIC :: TYPE_JB_STRUCT, TYPE_JB_CONFIG, TYPE_JB_CONFIG2, &
 !     LJB_OMEGA_BALANCE_RELAX : .T. => Apply optional scale-dependent relaxation of omega balance
 !     LJB_NONLINEAR_BALANCE: .T. => use the linearized nonlinear balance eqn.
 !     LJB_NONLINEAR_BALANCE_RELAX : .T. => Apply optional scale-dependent relaxation of non linear balance
+!     LJB_NONLINEAR_BALANCE_THR : .T. => Apply optional threshold on the background vorticity used to linearize non linear balance
 !     LJB_NONLINEAR_CVHUM: .T. => use the nonlinearly normalized relative
 !                                 humidity control variable
 !                                 (linearized in the inner loops)
@@ -72,6 +73,7 @@ PUBLIC :: TYPE_JB_STRUCT, TYPE_JB_CONFIG, TYPE_JB_CONFIG2, &
 !     TMEANUVER: Vertical profiles of std dev for Aladin mean wind components (U,V)
 !     ELC is a length-scale at which the omega and non-linear balances
 !     are (optionally) relaxed to a zero value
+!     THRVORTNL is the threshold value applied (optionnaly) on the background vorticity of non linear balance
 !     LJB_TLBALSTAT: .T. => Use TL instead of full balance operators when 
 !                           generating BG statistics
 !     RJB_CSLEN: Compact support length scale when generating BG statistics
@@ -185,6 +187,7 @@ TYPE TYPE_JB_CONFIG   ! Namelist variables
   LOGICAL :: LJB_OMEGA_BALANCE_RELAX
   LOGICAL :: LJB_NONLINEAR_BALANCE
   LOGICAL :: LJB_NONLINEAR_BALANCE_RELAX
+  LOGICAL :: LJB_NONLINEAR_BALANCE_THR
   LOGICAL :: LJB_NONLINEAR_CVHUM
   LOGICAL :: LJB_NONLINEAR_CVO3
   LOGICAL :: LJB_SUPSAT
@@ -218,6 +221,7 @@ TYPE TYPE_JB_CONFIG   ! Namelist variables
   REAL(KIND=JPRB) :: RSCENER
   REAL(KIND=JPRB) :: RJB_CSLEN
   REAL(KIND=JPRB) :: ELC
+  REAL(KIND=JPRB) :: THRVORTNL
   REAL(KIND=JPRB) :: COEQTERMJB
 END TYPE TYPE_JB_CONFIG
 

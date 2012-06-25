@@ -28,8 +28,9 @@
 !*       0.   DECLARATIONS
 !             ------------
 !
-USE MODD_PREP_TEB, ONLY : CFILE_TEB, CTYPE, CFILE_WS, CTYPE_WS, CFILE_TS, CTYPE_TS, &
-                            XWS_ROOF, XWS_ROAD,                                       &
+USE MODD_PREP_TEB, ONLY : CFILE_TEB, CTYPE, CFILEPGD_TEB, CTYPEPGD,          &
+                            CFILE_WS, CTYPE_WS, CFILE_TS, CTYPE_TS,          &
+                            XWS_ROOF, XWS_ROAD,                              &
                             XTS_ROOF, XTS_ROAD, XTS_WALL, XTI_BLD, XTI_ROAD  
 
 !
@@ -41,9 +42,10 @@ INTEGER           :: NDAY         ! DAY for surface
 REAL              :: XTIME        ! TIME for surface
 LOGICAL           :: LTEB_CANOPY  ! flag to use air layers inside the canopy
 !
-NAMELIST/NAM_PREP_TEB/CFILE_TEB, CTYPE, CFILE_WS, CTYPE_WS, XWS_ROOF, XWS_ROAD, &
-                                          CFILE_TS, CTYPE_TS, XTS_ROOF, XTS_ROAD, &
-                                          XTS_WALL, XTI_BLD, XTI_ROAD,            &
-                                          NYEAR, NMONTH, NDAY, XTIME, LTEB_CANOPY  
+NAMELIST/NAM_PREP_TEB/CFILE_TEB, CTYPE, CFILEPGD_TEB, CTYPEPGD,  &
+                      CFILE_WS, CTYPE_WS, XWS_ROOF, XWS_ROAD,    &
+                      CFILE_TS, CTYPE_TS, XTS_ROOF, XTS_ROAD,    &
+                      XTS_WALL, XTI_BLD, XTI_ROAD,               &
+                      NYEAR, NMONTH, NDAY, XTIME, LTEB_CANOPY  
 !
 END MODULE MODN_PREP_TEB

@@ -123,7 +123,12 @@ END IF
 !
 SELECT CASE (ICENTER)
 
-  CASE (82,96)
+  CASE (96)
+    WRITE (KLUOUT,'(A)') ' | Grib file from HARMONY'  
+    HINMODEL='ALADIN'
+    HGRIDTYPE='AROME     '
+
+  CASE (82)
     WRITE (KLUOUT,'(A)') ' | Grib file from HIRLAM'  
     HINMODEL='HIRLAM'
     HGRIDTYPE='ROTLATLON '
@@ -246,7 +251,7 @@ SELECT CASE (HGRIDTYPE)
      ! 4.1 Lambert conformal projection (ALADIN files)
      !
        CALL GRIB_GET(IGRIB,'xDirectionGridLength',ILENX)
-       CALL GRIB_GET(IGRIB,'yDirectionGridLength',ILENY)       
+       CALL GRIB_GET(IGRIB,'yDirectionGridLength',ILENY)  
        XY = (NY-1)*ILENY
        XX = (NX-1)*ILENX
 

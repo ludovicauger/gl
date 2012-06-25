@@ -76,7 +76,6 @@ CHARACTER(LEN=16)   :: YRECFM              ! Name of the article to be read
 CHARACTER (LEN=100) :: YFMT                ! format for writing
 INTEGER             :: ISURFTYPE_LEN       ! 
 LOGICAL             :: GSNOW               ! snow written in the file
-LOGICAL             :: GTOWN               ! town variables written in the file
 INTEGER             :: JLAYER              ! loop counter
 REAL, DIMENSION(:,:),ALLOCATABLE  :: ZWORK ! 2D array to write data in file
 CHARACTER(LEN=1)    :: YDIR                ! type of reading
@@ -93,19 +92,6 @@ IF (PRESENT(HDIR)) YDIR = HDIR
 CALL READ_SURF(HPROGRAM,'VERSION',IVERSION,IRESP)
 CALL READ_SURF(HPROGRAM,'BUG',IBUGFIX,IRESP)
 !-------------------------------------------------------------------------------
-!
-!*      0.  Tests for urban snow if urban scheme exists
-!           -------------------------------------------
-!
-IF (HSURFTYPE(1:2)=='RO' .OR. HSURFTYPE(1:2)=='GA') THEN
-  CALL TOWN_PRESENCE(HPROGRAM,GTOWN)
-  IF (.NOT. GTOWN) THEN
-    TPSNOW%SCHEME='1-L'
-    CALL ALLOCATE_GR_SNOW(TPSNOW,KLU,KPATCH)
-    IF (LHOOK) CALL DR_HOOK('READ_GR_SNOW',1,ZHOOK_HANDLE)
-    RETURN
-  END IF
-END IF
 !
 !*       1.    Type of snow scheme
 !              -------------------

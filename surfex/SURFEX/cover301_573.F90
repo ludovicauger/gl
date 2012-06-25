@@ -20,8 +20,7 @@ USE MODD_DATA_COVER,     ONLY : XDATA_TOWN, XDATA_NATURE, XDATA_SEA, XDATA_WATER
 
 USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW, NVT_PARK,   &
                                   NVT_TREE, NVT_CONI, NVT_EVER, NVT_C3, &
-                                  NVT_C4, NVT_IRR, NVT_GRAS, NVT_TROG,  &
-                                  JPCOVER  
+                                  NVT_C4, NVT_IRR, NVT_GRAS, NVT_TROG  
 !
 USE MODD_SURF_PAR, ONLY : XUNDEF, NUNDEF
 !
@@ -100,13 +99,10 @@ IMPLICIT NONE
 !* local variables
 !  ---------------
 !
-INTEGER :: ICOVER
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !------------------------------------------------------------------------------
 !
-
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
 IF (LHOOK) CALL DR_HOOK('COVER301_573',0,ZHOOK_HANDLE)
 LDATA_IRRIG = .FALSE.
 !
@@ -179,18 +175,6 @@ ELSE
   CALL DEFAULT_LAI_ECO2_Y2006_11
   CALL DEFAULT_LAI_ECO2_Y2006_12
 ENDIF
-  !
-!-------------------------------------------------------------------------------
-!-------------------------------------------------------------------------------
-!
-!*    4.     Ice Depth
-!            ---------
-!
-DO ICOVER=301,JPCOVER
-!
-  XDATA_DICE (ICOVER,:) = 0.8*XDATA_ROOT_DEPTH (ICOVER,:)
-!
-END DO
 !
 IF (LHOOK) CALL DR_HOOK('COVER301_573',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------

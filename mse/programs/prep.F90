@@ -87,6 +87,8 @@ LOGICAL            :: GFOUND
 REAL, DIMENSION(0) :: ZZS
 CHARACTER(LEN=28)  :: YATMFILE  ='                            '  ! name of the Atmospheric file
 CHARACTER(LEN=6)   :: YATMFILETYPE ='      '                     ! type of the Atmospheric file
+CHARACTER(LEN=28)  :: YPGDFILE  ='                            '  ! name of the pgd file
+CHARACTER(LEN=6)   :: YPGDFILETYPE ='      '                     ! type of the pgd file
 CHARACTER(LEN=28)  :: YLUOUT    ='LISTING_PREP                '  ! name of listing
 !
 INTEGER, DIMENSION(11)  :: IDATEF
@@ -157,7 +159,7 @@ CALL INIT_PGD_SURF_ATM(CSURF_FILETYPE,'PRE',YATMFILE,YATMFILETYPE, &
                          IYEAR, IMONTH, IDAY, ZTIME            )  
 !
 CALL IO_BUFF_CLEAN_n
-CALL PREP_SURF_ATM(CSURF_FILETYPE,YATMFILE,YATMFILETYPE)
+CALL PREP_SURF_ATM(CSURF_FILETYPE,YATMFILE,YATMFILETYPE,YPGDFILE,YPGDFILETYPE)
 !
 CALL PREP_SURF_TRIP(CSURF_FILETYPE)
 !

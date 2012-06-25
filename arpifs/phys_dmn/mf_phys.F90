@@ -369,7 +369,7 @@ USE YOMLDDH  , ONLY : LSDDH
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC,  YQ      , YL      , YI      ,&
  & YS        ,YR      ,YG      ,YTKE     , YO3     ,YCPF     ,&
  & YSPF      ,YEXT    ,NGFL_EXT, YCVV    ,YEZDIAG  ,NGFL_EZDIAG ,&
- & YQVA      ,YA      ,YH      ,YCVGQ    , &
+ & YA      ,YH      ,YCVGQ    , &
  & YDAL      ,YDOM    , YUAL   , YUOM    ,YUNEBH   ,YUEN     ,&
  & YRKTH     ,YRKTQV  ,YRKTQC  ,YLRAD    ,YIRAD    ,YSRC     ,&
  & YLCONV, YICONV, YRCONV, YSCONV
@@ -612,8 +612,6 @@ INTEGER(KIND=JPIM) :: ICLPH(NPROMA)          ! cf. KCLPH in APLPAR.
 !     --- UPPER AIR PHYSICAL TENDENCIES.
 REAL(KIND=JPRB) :: ZTENDH(NPROMM,NFLEVG)     ! Enthalpy tendency.
 REAL(KIND=JPRB) :: ZTENDQ(NPROMM,NFLEVG)     ! Moisture tendency.
-REAL(KIND=JPRB) :: ZTENDQI(NPROMM,NFLEVG)    ! Cloud Ice tendency.
-REAL(KIND=JPRB) :: ZTENDQL(NPROMM,NFLEVG)    ! Cloud Liquid water tendency.
 REAL(KIND=JPRB) :: ZTENDPTKE(NPROMM,NFLEVG)  ! Pseudo progn. TKE
 
 REAL(KIND=JPRB) :: ZTENDGFLR(NPROMM,NFLEVG,YGFL%NUMFLDS)  ! GFL tendencies for APL_AROME (assumes YGFL%NUMFLDS>=NRR)
@@ -626,7 +624,6 @@ REAL(KIND=JPRB) :: ZUNEBH(NPROMA,NFLEVG),ZENTCH(NPROMA,NFLEVG)
 !     --- UPPER AIR PHYSICAL TENDENCIES FOR AROME.
 !       (the previous one are not used in AROME)
 REAL(KIND=JPRB) :: ZTENDT (NPROMA,NFLEVG)        ! temperature tendency
-REAL(KIND=JPRB) :: ZTENDTKE (NPROMA,NFLEVG)      ! TKE tendency
 REAL(KIND=JPRB) :: ZTENDW (NPROMA,NFLEVG)        ! W  tendency
 REAL(KIND=JPRB) :: ZTENDD (NPROMA,NFLEVG)        ! d  tendency
 REAL(KIND=JPRB) :: ZTENDEXT(NPROMA,NFLEVG,NGFL_EXT)      ! GFL EXTRA tendency
@@ -647,8 +644,6 @@ REAL(KIND=JPRB) :: ZTDRHONS(NPROMA)          ! Snow density tendency.
 
 !     --- FLUXES FROM PARAMETERISATIONS AND TENDENCIES COMP.
 REAL(KIND=JPRB) :: ZFP(NPROMM,0:NFLEVG)      ! Total rainfall flux.
-REAL(KIND=JPRB) :: ZFEPFP(NPROMM,0:NFLEVG)   ! Entalpy pseudo-flux rainfall
-                                             ! energy.
 REAL(KIND=JPRB) :: ZFPLCH(NPROMM,0:NFLEVG)   ! convective precipitation flux,
                                              ! local
 REAL(KIND=JPRB) :: ZFPLSH(NPROMM,0:NFLEVG)   ! stratiform precipitation flux,
@@ -777,21 +772,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "acajucv.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('MF_PHYS',0,ZHOOK_HANDLE)
-
-IF (LMUSCLFA) CALL OPEN_OUTPUT_LFA
-
 !     ------------------------------------------------------------------
-
-!        0.    SL buffers for physics
-!              ----------------------
-
-IF (LSLAG) CALL CP_PTRSLB1(ISLB1U9,ISLB1V9,ISLB1T9,ISLB1VD9,ISLB1GFL9)
 
 !        1.    Preliminary calculations necessary
 !              for all types of physics.
 !              ------------------------------------
+
+IF (LMUSCLFA) CALL OPEN_OUTPUT_LFA
+
+IF (LSLAG) CALL CP_PTRSLB1(ISLB1U9,ISLB1V9,ISLB1T9,ISLB1VD9,ISLB1GFL9)
 
 IBLK=(KSTGLO-1)/NPROMA+1
 LL_CALL_CPPFTTCDIR=LDWRTCFOU0
@@ -2112,10 +2102,8 @@ IF(LGSCM.OR.LMUSCLFA) THEN
        & PSD_VH(1,YSD_VH%YTCCH%MP),  PSD_VH(1,YSD_VH%YSCCH%MP), PSD_VH(1,YSD_VH%YBCCH%MP), PSD_VH(1,YSD_VH%YPBLH%MP) )
 ENDIF
 
-!     ------------------------------------------------------------------
-
 IF (LMUSCLFA) CALL LFAFER(IMUSCLFA)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MF_PHYS',1,ZHOOK_HANDLE)
-
 END SUBROUTINE MF_PHYS

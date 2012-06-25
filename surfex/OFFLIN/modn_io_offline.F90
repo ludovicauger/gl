@@ -96,10 +96,11 @@ LOGICAL          :: LSET_FORC_ZS =.FALSE.  ! .T. : the orography of the
 !
 LOGICAL          :: LLIMIT_QAIR = .FALSE. ! .T. : Qair always <= Qsat(Tair)
                                           ! .F. : No limitation
-
 ! * For offline driver with openMP
 INTEGER         :: NPROMA                 ! Size of openMP packets
 INTEGER         :: NI,NJ                  ! Domain size
+!
+
 !
 !-------------------------------------------------------------------------------
 !

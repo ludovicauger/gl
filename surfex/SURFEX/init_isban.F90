@@ -53,16 +53,13 @@ SUBROUTINE INIT_ISBA_n    (HPROGRAM,HINIT,OLAND_USE,                    &
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_TYPE_DATE_SURF
-USE MODD_TYPE_SNOW
-!
-USE MODD_ISBA_n,   ONLY : CROUGH,CISBA,CPHOTO,CRUNOFF,CALBEDO,CSCOND,           &
-                            CC1DRY, CSOILFRZ, CDIFSFCOND, CSNOWRES, CRESPSL,    &
-                            NNLITTER, NNLITTLEVS, NNSOILCARB, NPATCH,           &
-                            TSNOW, TTIME, XTSTEP, XOUT_TSTEP,                   &
-                            LTRIP, LFLOOD, LGLACIER, LVEGUPD, LCANOPY_DRAG,     &
-                            CCPSURF, CHORT, XCGMAX, XCDRAG, CKSAT,              &
-                            CSOM, CTOPREG, CRAIN
+USE MODD_ISBA_n,   ONLY : CROUGH ,CISBA, CPHOTO, CRUNOFF, CALBEDO, CSCOND,    &
+                          CC1DRY, CSOILFRZ, CDIFSFCOND, CSNOWRES, CRESPSL,    &
+                          NNLITTER, NNLITTLEVS, NNSOILCARB, NPATCH,           &
+                          TSNOW, TTIME, XTSTEP, XOUT_TSTEP,                   &
+                          LTRIP, LFLOOD, LGLACIER, LVEGUPD, LCANOPY_DRAG,     &
+                          CCPSURF, CHORT, XCGMAX, XCDRAG, CKSAT,              &
+                          CSOM, CTOPREG, CRAIN
 !
 USE MODD_CH_ISBA_n,      ONLY : LCH_BIO_FLUX, CCH_DRY_DEP  
 
@@ -160,13 +157,13 @@ END IF
 !
 !               Other little things
 !
-!*       0.     Defaults
-!               --------
-!
 LSURF_DIAG_ALBEDO = .FALSE.
 !
 IF (LNAM_READ) THEN
  !
+ !*       0.     Defaults
+!               --------
+
  !        0.1. Hard defaults
  !      
  CALL DEFAULT_ISBA(XTSTEP, XOUT_TSTEP,                           &

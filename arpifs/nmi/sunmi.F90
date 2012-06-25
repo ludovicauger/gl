@@ -39,6 +39,7 @@ SUBROUTINE SUNMI
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M. Drusch   : 07-02-01 introduce nconf 302
 !      K. Yessad (Feb 2012): use LRSHW, LR3D.
+!      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -83,6 +84,8 @@ IF (LHOOK) CALL DR_HOOK('SUNMI',0,ZHOOK_HANDLE)
 
 !        1.    Initialize YOMNMIA - Default values
 !              ------------------------------------
+
+NFILTM=0
 
 ! First, Meteo-France defaults
 IF (.NOT.LECMWF) THEN

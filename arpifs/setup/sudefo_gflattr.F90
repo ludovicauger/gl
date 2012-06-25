@@ -50,6 +50,7 @@ SUBROUTINE SUDEFO_GFLATTR
 !      F. Vana  22-Feb-2011  : defaults for LPHYLIN, LHORTURB
 !      ECMWF  spring 2011  : defaults for LPHY, LINTLIN
 !      J.M. Piriou and E. Bazile (Sep 2011): new GFL variables (LCONV, ICONV, RCONV, SCONV)
+!      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -1263,6 +1264,9 @@ YUNEBH_NL%IGRBCODE=79
 YRKTH_NL%IGRBCODE=87
 YRKTQV_NL%IGRBCODE=88
 YRKTQC_NL%IGRBCODE=89
+
+YCPF_NL%IGRBCODE=0
+
 
 ! * Default for attribute NCOUPLING
 IF ((.NOT.LECMWF).AND. LMPA) THEN

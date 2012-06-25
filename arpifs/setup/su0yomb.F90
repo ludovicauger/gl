@@ -81,13 +81,14 @@ SUBROUTINE SU0YOMB
 !        K. Yessad (jul 2011): reorder calculations in order to use new structures in LAM models.
 !        K. Yessad (dec 2011): various contributions.
 !        R. El Khatib 09-Mar-2012 : Unconditional call to sualdyn_ddh
+!        R. El Khatib 23-Mar-2012 : Fix bounds checking issue
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG     ,NDGNH    ,NSMAX    ,&
- & NCMAX    ,NTMAX    ,NUNDEFLD,NDLSUR   ,NDGSAG   ,NDGENG  ,&
+ & NCMAX    ,NTMAX    ,NDLSUR   ,NDGSAG   ,NDGENG  ,&
  &NPROMA,  NFLEVG, NGPBLKS
 USE YOMLEG   , ONLY : YRCSGLEG
 USE YOMLUN   , ONLY : NULOUT
@@ -379,7 +380,7 @@ ELSE
 ENDIF
 
 !     Allocate Fourier arrays containing transmission coefficients.
-IF (LRETCFOU.OR.LWRTCFOU.OR.(NUNDEFLD > 0)) THEN
+IF (LRETCFOU.OR.LWRTCFOU) THEN
   WRITE(NULOUT,*) '-- Set up Fourier arrays allocation-',CLINE
   CALL SUALFOUTC
 ENDIF
@@ -426,7 +427,7 @@ IF(ICONF == 7) THEN
 ENDIF
 
 !*    Initialize basis of Fourier coefficients for 'TC' coefficients.
-IF (LRETCFOU.OR.LWRTCFOU.OR.NUNDEFLD >= 1) THEN
+IF (LRETCFOU.OR.LWRTCFOU) THEN
   WRITE(NULOUT,*) '---- Set up basis of Fourier for TC -',CLINE
   CALL SURCOFTC
 ENDIF

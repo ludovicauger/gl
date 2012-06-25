@@ -63,16 +63,16 @@ INTEGER,           INTENT(IN)  :: KDAY      ! current day (UTC)
 REAL,              INTENT(IN)  :: PTIME     ! current time since midnight (UTC, s)
 TYPE (DATE_TIME),  INTENT(OUT) ::TPTIME    ! time and date
 INTEGER,           INTENT(IN)  :: KLUOUT      ! logical unit of output listing
-
-
-
-!
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 CHARACTER(LEN=28)              :: YFILE       ! file name
 CHARACTER(LEN=6)               :: YFILETYPE   ! file type
+CHARACTER(LEN=28)              :: YFILEPGD       ! file name
+CHARACTER(LEN=6)               :: YFILEPGDTYPE   ! file type
+CHARACTER(LEN=28)              :: YFILEPGDIN       ! file name
+CHARACTER(LEN=6)               :: YFILEPGDINTYPE   ! file type
 !
 LOGICAL                        :: GUNIF       ! flag for prescribed uniform field
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -82,6 +82,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_WATFLUX_DATE',0,ZHOOK_HANDLE)
 YFILE     = '                         '
 YFILETYPE = '      '
+!
+YFILEPGDIN     = '                         '
+YFILEPGDINTYPE = '      '
 !
 !-------------------------------------------------------------------------------
 !
@@ -101,7 +104,8 @@ END IF
 IF (TPTIME%TDATE%YEAR==NUNDEF.OR.TPTIME%TDATE%MONTH==NUNDEF &
       .OR.TPTIME%TDATE%DAY==NUNDEF.OR.TPTIME%TIME==XUNDEF) THEN  
   !
-  CALL READ_PREP_WATFLUX_CONF(HPROGRAM,'DATE   ',YFILE,YFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,GUNIF)
+  CALL READ_PREP_WATFLUX_CONF(HPROGRAM,'DATE   ',YFILE,YFILETYPE,YFILEPGD,YFILEPGDTYPE,&
+                              HATMFILE,HATMFILETYPE,YFILEPGDIN,YFILEPGDINTYPE,KLUOUT,GUNIF)
   !
   IF (LEN_TRIM(YFILETYPE)/=0) &
     CALL READ_PREP_FILE_DATE(HPROGRAM,YFILE,YFILETYPE,TPTIME,KLUOUT)  

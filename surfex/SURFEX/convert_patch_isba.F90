@@ -733,7 +733,8 @@ IF (HISBA=='DIF' .OR. .NOT.LDATA_DG) THEN
       DO JPATCH=1,KPATCH
         DO JJ=1,KNI
           DO JL=1,KGROUND
-            IF( PDG(JJ,JL,JPATCH) <= ZDTOT(JJ,JPATCH) ) IWG_LAYER(JJ,JPATCH) = JL
+            IF( PDG(JJ,JL,JPATCH) <= ZDTOT(JJ,JPATCH) .AND. ZDTOT(JJ,JPATCH) < XUNDEF ) &
+                IWG_LAYER(JJ,JPATCH) = JL
           ENDDO
         ENDDO
       ENDDO                
@@ -781,7 +782,7 @@ IF (HISBA=='DIF') THEN
           IF( ZROOTFRAC(JJ,JL,JPATCH)>=1.0 )THEN
             ZDG2  (JJ,JPATCH) = PDG(JJ,JL,JPATCH)
             PDROOT(JJ,JPATCH) = PDG(JJ,JL,JPATCH)
-          ELSEIF ( JL<KGROUND ) THEN
+          ELSEIF (JL<KGROUND.AND.ZROOTFRAC(JJ,JL,JPATCH)>0.0) THEN
             IF (IWG_LAYER(JJ,JPATCH)<=JL) IWG_LAYER(JJ,JPATCH) = JL+1
             EXIT
           ENDIF

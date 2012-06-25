@@ -37,6 +37,8 @@ SUBROUTINE DEALLMSE
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE MODI_DEALLOC_SURFEX
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

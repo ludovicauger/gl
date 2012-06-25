@@ -31,34 +31,34 @@
 !!      modified    11/2003 by P. LeMoigne: surface cumulated energy budget
 !!      modified    10/2004 by P. LeMoigne: surface miscellaneous fields
 !!      B. Decharme    2008    New diag for water budget and allow to reset
-!                               cumulatives variables at the beginning of a run
+!               cumulatives variables at the beginning of a run
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
 USE MODD_SURF_PAR,          ONLY : XUNDEF
-USE MODD_TEB_GARDEN_n,      ONLY : NGROUND_LAYER, CHORT, CPHOTO
+USE MODD_TEB_GARDEN_n,      ONLY : NGROUND_LAYER, CHORT, CPHOTO, TSNOW, XABC
 USE MODD_TYPE_DATE_SURF
 USE MODD_AGRI_GARDEN,       ONLY : LAGRIP
 USE MODD_DIAG_SURF_ATM_n,   ONLY : LREAD_BUDGETC
 USE MODD_DIAG_TEB_n,        ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS
-USE MODD_DIAG_MISC_TEB_n,   ONLY : LSURF_EVAP_BUDGET, LSURF_BUDGETC,                &
-                                     LRESET_BUDGETC, LSURF_MISC_BUDGET  
+USE MODD_DIAG_MISC_TEB_n,   ONLY : LSURF_EVAP_BUDGET, LSURF_BUDGETC,&
+   LRESET_BUDGETC, LSURF_MISC_BUDGET  
 USE MODD_DIAG_TEB_GARDEN_n, ONLY : XRN, XH, XGFLUX, XLEI, XRI, XCD, XCDN, XCH, XCE, &
-                                     XTS, XTSRAD,                                     &
-                                     XZ0_WITH_SNOW, XZ0H_WITH_SNOW, XZ0EFF, XQS,      &
-                                     XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, XFMU, XFMV,&
-                                     XLEG, XLEGI, XLEV, XLES, XLER, XLETR, XEVAP,     &
-                                     XDRAIN, XRUNOFF, XHORT, XDRIP, XMELT,            &
-                                     XRRVEG, XHV,  XSWI, XTSWI, XTWSNOW,              &
-                                     XTDSNOW, XSEUIL, XGPP, XRESP_AUTO, XRESP_ECO,    &
-                                     XALBT, XEMIST, XSNOWFREE_ALB,                    &
-                                     XSNOWFREE_ALB_VEG, XSNOWFREE_ALB_SOIL, XALBT,    &
-                                     XCG, XC1, XC2, XWGEQ, XCT, XRS, XHU, XHUG,       &
-                                     XRESTORE, XUSTAR,                                &
-                                     XSNOWTEMP, XSNOWLIQ, XSNOWDZ, XSNOWHMASS,        &
-                                     XMELTADV, XIACAN  
+   XTS, XTSRAD, XFAPAR, XFAPIR, XFAPAR_BS, XFAPIR_BS, XDFAPARC, XDFAPIRC,    &
+   XZ0_WITH_SNOW, XZ0H_WITH_SNOW, XZ0EFF, XQS,      &
+   XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, XFMU, XFMV,&
+   XLEG, XLEGI, XLEV, XLES, XLER, XLETR, XEVAP,     &
+   XDRAIN, XRUNOFF, XHORT, XDRIP, XMELT,            &
+   XRRVEG, XHV,  XSWI, XTSWI, XTWSNOW,              &
+   XTDSNOW, XSEUIL, XGPP, XRESP_AUTO, XRESP_ECO,    &
+   XALBT, XEMIST, XSNOWFREE_ALB,    &
+   XSNOWFREE_ALB_VEG, XSNOWFREE_ALB_SOIL, XALBT,    &
+   XCG, XC1, XC2, XWGEQ, XCT, XRS, XHU, XHUG,       &
+   XRESTORE, XUSTAR, XDLAI_EFFC, XIACAN, &
+   XSNOWTEMP, XSNOWLIQ, XSNOWDZ, XSNOWHMASS,        &
+   XMELTADV, XIACAN  
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -82,33 +82,40 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('DIAG_TEB_GARDEN_INIT_N',0,ZHOOK_HANDLE)
-XCG         = XUNDEF
-XC1         = XUNDEF
-XC2         = XUNDEF
-XWGEQ       = XUNDEF
-XCT         = XUNDEF
-XRS         = XUNDEF
-XHU         = XUNDEF
-XHUG        = XUNDEF
-XHV         = XUNDEF
-XRESTORE    = XUNDEF
+!
+ALLOCATE(XRI     (KLU)) 
+!
 XRI         = XUNDEF
-XUSTAR      = XUNDEF
+!
+ALLOCATE(XCD     (KLU)) 
+ALLOCATE(XCH     (KLU)) 
+ALLOCATE(XRN     (KLU)) 
+ALLOCATE(XH      (KLU)) 
+ALLOCATE(XGFLUX  (KLU)) 
+ALLOCATE(XQS     (KLU)) 
+!
+XCD         = XUNDEF
+XCH         = XUNDEF
 XRN         = XUNDEF
 XH          = XUNDEF
 XGFLUX      = XUNDEF
-XSNOWTEMP   = XUNDEF
-XSNOWLIQ    = XUNDEF
-XSNOWDZ     = XUNDEF
-XSNOWHMASS  = XUNDEF
-XMELTADV    = XUNDEF
-IF (CPHOTO/='NON') THEN
-  XIACAN    = XUNDEF
-END IF
-XCD         = XUNDEF
-XCDN        = XUNDEF
-XCH         = XUNDEF
 XQS         = XUNDEF
+!
+ALLOCATE(XLEI    (KLU)) 
+ALLOCATE(XLEG    (KLU)) 
+ALLOCATE(XLEGI   (KLU)) 
+ALLOCATE(XLEV    (KLU)) 
+ALLOCATE(XLES    (KLU)) 
+ALLOCATE(XLER    (KLU)) 
+ALLOCATE(XLETR   (KLU)) 
+ALLOCATE(XEVAP   (KLU)) 
+ALLOCATE(XDRAIN  (KLU)) 
+ALLOCATE(XRUNOFF (KLU)) 
+ALLOCATE(XHORT   (KLU)) 
+ALLOCATE(XDRIP   (KLU)) 
+ALLOCATE(XRRVEG  (KLU)) 
+ALLOCATE(XMELT   (KLU)) 
+!
 XLEI        = XUNDEF
 XLEG        = XUNDEF
 XLEGI       = XUNDEF
@@ -123,11 +130,78 @@ XHORT       = XUNDEF
 XDRIP       = XUNDEF
 XRRVEG      = XUNDEF
 XMELT       = XUNDEF
+!
+ALLOCATE(XCG     (KLU)) 
+ALLOCATE(XC1     (KLU)) 
+ALLOCATE(XC2     (KLU)) 
+ALLOCATE(XWGEQ   (KLU)) 
+ALLOCATE(XCT     (KLU)) 
+ALLOCATE(XRS     (KLU)) 
+ALLOCATE(XCDN    (KLU)) 
+ALLOCATE(XHU     (KLU)) 
+ALLOCATE(XHUG    (KLU)) 
+ALLOCATE(XRESTORE(KLU)) 
+ALLOCATE(XUSTAR  (KLU)) 
+IF (CPHOTO/='NON') THEN
+  ALLOCATE(XIACAN  (KLU,SIZE(XABC)          ))
+END IF
+!
+XCG         = XUNDEF
+XC1         = XUNDEF
+XC2         = XUNDEF
+XWGEQ       = XUNDEF
+XCT         = XUNDEF
+XRS         = XUNDEF
+XCDN        = XUNDEF
+XHU         = XUNDEF
+XHUG        = XUNDEF
+XRESTORE    = XUNDEF
+XUSTAR      = XUNDEF
+IF (CPHOTO/='NON') THEN
+  XIACAN    = XUNDEF
+END IF
+!
+ALLOCATE(XSNOWTEMP(KLU,TSNOW%NLAYER        )) 
+ALLOCATE(XSNOWLIQ (KLU,TSNOW%NLAYER        )) 
+ALLOCATE(XSNOWDZ  (KLU,TSNOW%NLAYER        )) 
+ALLOCATE(XSNOWHMASS(KLU)) 
+ALLOCATE(XMELTADV  (KLU)) 
+!
+XSNOWTEMP   = XUNDEF
+XSNOWLIQ    = XUNDEF
+XSNOWDZ     = XUNDEF
+XSNOWHMASS  = XUNDEF
+XMELTADV    = XUNDEF
+!
+ALLOCATE(XHV     (KLU))
+ALLOCATE(XALBT   (KLU)) 
+ALLOCATE(XEMIST  (KLU)) 
+ALLOCATE(XSNOWFREE_ALB           (KLU)) 
+ALLOCATE(XSNOWFREE_ALB_VEG       (KLU)) 
+ALLOCATE(XSNOWFREE_ALB_SOIL      (KLU))
+!
+XHV               = XUNDEF
+XALBT             = XUNDEF
+XEMIST            = XUNDEF
 XSNOWFREE_ALB     = XUNDEF
 XSNOWFREE_ALB_VEG = XUNDEF
 XSNOWFREE_ALB_SOIL= XUNDEF
-XALBT             = XUNDEF
-XEMIST            = XUNDEF
+!
+ALLOCATE(XFAPAR    (KLU))
+ALLOCATE(XFAPIR    (KLU))
+ALLOCATE(XFAPAR_BS (KLU))
+ALLOCATE(XFAPIR_BS (KLU))
+ALLOCATE(XDFAPARC  (KLU))
+ALLOCATE(XDFAPIRC  (KLU))
+ALLOCATE(XDLAI_EFFC(KLU))
+!
+XFAPAR     = XUNDEF
+XFAPIR     = XUNDEF
+XFAPAR_BS  = XUNDEF
+XFAPIR_BS  = XUNDEF
+XDFAPARC   = XUNDEF
+XDFAPIRC   = XUNDEF
+XDLAI_EFFC = XUNDEF
 !
 !* surface energy budget
 !
@@ -163,7 +237,6 @@ XTSRAD  = XUNDEF
 !* miscellaneous surface fields
 !
 IF (LSURF_MISC_BUDGET) THEN
-  !
   ALLOCATE(XSWI    (KLU,NGROUND_LAYER))
   ALLOCATE(XTSWI   (KLU,NGROUND_LAYER))
   ALLOCATE(XTWSNOW (KLU))
@@ -173,18 +246,17 @@ IF (LSURF_MISC_BUDGET) THEN
   XTWSNOW  = XUNDEF
   XTDSNOW  = XUNDEF
 ENDIF
-
-
-  ALLOCATE(XALBT   (KLU))
-  ALLOCATE(XGPP    (KLU))
-  ALLOCATE(XRESP_AUTO  (KLU))
-  ALLOCATE(XRESP_ECO   (KLU))
-  !
-  XALBT    = XUNDEF
-  XGPP     = XUNDEF
-  XRESP_AUTO   = XUNDEF
-  XRESP_ECO    = XUNDEF  
-  !
+!
+ALLOCATE(XALBT   (KLU))
+ALLOCATE(XGPP    (KLU))
+ALLOCATE(XRESP_AUTO  (KLU))
+ALLOCATE(XRESP_ECO   (KLU))
+!
+XALBT    = XUNDEF
+XGPP     = XUNDEF
+XRESP_AUTO   = XUNDEF
+XRESP_ECO    = XUNDEF  
+!
 !END IF
 !
 !* transfer coefficients

@@ -5,7 +5,8 @@ SUBROUTINE COUPLING_SEAWAT_SBL_n(HPROGRAM, HCOUPLING, HSURF,                    
                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV, OSBL, PSST, PZ0,                   &
                PZ, PXU, KLVL, PTKE, PT, PQ, PLMO, PZF, PDZ, PDZF, PP,                      &
-               K2M, PT2M, PQ2M, PHU2M, PZON10M, PMER10M,                                   &
+               K2M, PT2M, PQ2M, PHU2M, PZON10M, PMER10M, PWIND10M, PWIND10M_MAX,           &
+               PT2M_MIN, PT2M_MAX, PHU2M_MIN, PHU2M_MAX,                                   &
                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
                PPEW_A_COEF, PPEW_B_COEF,                                                   &
                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
@@ -129,6 +130,12 @@ REAL, DIMENSION(:), INTENT(INOUT) :: PQ2M
 REAL, DIMENSION(:), INTENT(INOUT) :: PHU2M
 REAL, DIMENSION(:), INTENT(INOUT) :: PZON10M
 REAL, DIMENSION(:), INTENT(INOUT) :: PMER10M
+REAL, DIMENSION(:), INTENT(INOUT) :: PWIND10M
+REAL, DIMENSION(:), INTENT(INOUT) :: PWIND10M_MAX
+REAL, DIMENSION(:), INTENT(INOUT) :: PT2M_MIN
+REAL, DIMENSION(:), INTENT(INOUT) :: PT2M_MAX
+REAL, DIMENSION(:), INTENT(INOUT) :: PHU2M_MIN
+REAL, DIMENSION(:), INTENT(INOUT) :: PHU2M_MAX
 !
 REAL, DIMENSION(KI), INTENT(OUT) :: PTRAD     ! radiative temperature                 (K)
 REAL, DIMENSION(KI,KSW),INTENT(OUT):: PDIR_ALB! direct albedo for each spectral band  (-)
@@ -378,7 +385,9 @@ PLMO(:) = ZLMO(:,KLVL)
 !
 IF (OSBL .AND. K2M>=1) CALL INIT_2M_10M( PP(:,2), PT(:,2), PQ(:,2), PXU, PZ, &
                                          PU, PV, ZWIND, PRHOA,               &
-                                         PT2M, PQ2M, PHU2M, PZON10M, PMER10M )
+                                         PT2M, PQ2M, PHU2M, PZON10M, PMER10M,&
+                                         PWIND10M, PWIND10M_MAX, PT2M_MIN,   &
+                                         PT2M_MAX, PHU2M_MIN, PHU2M_MAX      )
 !
 IF (LHOOK) CALL DR_HOOK('COUPLING_SEAWAT_SBL_N',1,ZHOOK_HANDLE)
 !

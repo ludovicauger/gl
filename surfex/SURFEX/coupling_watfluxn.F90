@@ -53,16 +53,15 @@ USE MODI_ADD_FORECAST_TO_DATE_SURF
 USE MODI_DIAG_INLINE_WATFLUX_n
 USE MODI_CH_AER_DEP
 USE MODI_CH_DEP_WATER
-USE MODI_DST_DEP
-USE MODI_SLT_DEP
+USE MODI_DSLT_DEP
 USE MODI_UPDATE_RAD_SEAWAT
 USE MODI_INTERPOL_TS_WATER_MTH
 !
-USE MODE_DST_SURF
-USE MODE_SLT_SURF
-USE MODD_SLT_n,     ONLY: XEMISRADIUS_SLT,XEMISSIG_SLT
-USE MODD_DST_n,     ONLY: XEMISRADIUS,XEMISSIG
-! 
+USE MODE_DSLT_SURF
+USE MODD_SLT_n,     ONLY: XEMISRADIUS_SLT, XEMISSIG_SLT
+USE MODD_DST_n,     ONLY: XEMISRADIUS_DST, XEMISSIG_DST
+USE MODD_DST_SURF
+USE MODD_SLT_SURF
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -160,6 +159,10 @@ REAL, DIMENSION(KI)  :: ZSFTQ_ICE  ! Sea ice flux of ice sublimation
 !
 REAL, DIMENSION(KI,KSW) :: ZDIR_ALB   ! Direct albedo at time t
 REAL, DIMENSION(KI,KSW) :: ZSCA_ALB   ! Diffuse albedo at time t
+!
+REAL                       :: ZCONVERTFACM0_SLT, ZCONVERTFACM0_DST
+REAL                       :: ZCONVERTFACM3_SLT, ZCONVERTFACM3_DST
+REAL                       :: ZCONVERTFACM6_SLT, ZCONVERTFACM6_DST
 !
 INTEGER                          :: ISWB       ! number of shortwave spectral bands
 INTEGER                          :: JSWB       ! loop counter on shortwave spectral bands       
@@ -265,8 +268,8 @@ ZTRAD  = XTS
 !-------------------------------------------------------------------------------------
 !
 IF(LCPL_ESM)THEN   
-  CALL COUPLING_ICEFLUX_n(KI, PTA, ZEXNA, PRHOA, XTICE, ZEXNS, &
-                            ZQA, PRAIN, PSNOW, ZWIND, PZREF, PUREF,    &
+  CALL COUPLING_ICEFLUX_n(KI, PTA, ZEXNA, PRHOA, XTICE, ZEXNS,      &
+                            ZQA, PRAIN, PSNOW, ZWIND, PZREF, PUREF, &
                             PPS, XTS, XTTS, ZSFTH_ICE, ZSFTQ_ICE      )  
 ENDIF
 !
@@ -295,32 +298,43 @@ IF (NBEQ>0) THEN
     IF(NSV_AERBEG.LT.NSV_AEREND) PSFTS(:,NSV_AERBEG:NSV_AEREND) =0.
   ENDIF
 ENDIF
-
+!
 IF (NDSTEQ>0) THEN
-     CALL DST_DEP(PSV(:,NSV_DSTBEG:NSV_DSTEND),&
-                    PSFTS(:,NSV_DSTBEG:NSV_DSTEND),&
-                    ZUSTAR,ZRESA_WATER,PTA,PRHOA)     
-     CALL MASSFLUX2MOMENTFLUX(          &
-            PSFTS(:,NSV_DSTBEG:NSV_DSTEND), &!I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
-            PRHOA,                         &!I [kg/m3] air density
-            XEMISRADIUS,                   &!I [um] emitted radius for the modes (max 3)
-            XEMISSIG                      &!I [-] emitted sigma for the different modes (max 3)
-            )  
+  CALL DSLT_DEP(PSV(:,NSV_DSTBEG:NSV_DSTEND), PSFTS(:,NSV_DSTBEG:NSV_DSTEND),   &
+                ZUSTAR, ZRESA_WATER, PTA, PRHOA, XEMISSIG_DST, XEMISRADIUS_DST, &
+                JPMODE_DST, XDENSITY_DST, XMOLARWEIGHT_DST, ZCONVERTFACM0_DST,  &
+                ZCONVERTFACM6_DST, ZCONVERTFACM3_DST, LVARSIG_DST, LRGFIX_DST,  &
+                CVERMOD  )  
 
+  CALL MASSFLUX2MOMENTFLUX(         &
+    PSFTS(:,NSV_DSTBEG:NSV_DSTEND), & !I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
+    PRHOA,                          & !I [kg/m3] air density
+    XEMISRADIUS_DST,                &!I [um] emitted radius for the modes (max 3)
+    XEMISSIG_DST,                   &!I [-] emitted sigma for the different modes (max 3)
+    NDSTMDE,                        &
+    ZCONVERTFACM0_DST,              &
+    ZCONVERTFACM6_DST,              &
+    ZCONVERTFACM3_DST,              &
+    LVARSIG_DST, LRGFIX_DST         )  
 ENDIF
-
-
+!
 IF (NSLTEQ>0) THEN
-     CALL SLT_DEP(PSV(:,NSV_SLTBEG:NSV_SLTEND),&
-                    PSFTS(:,NSV_SLTBEG:NSV_SLTEND),&
-                    ZUSTAR,ZRESA_WATER,PTA,PRHOA)     
-     CALL MASSFLUX2MOMENTFLUX_SLT(      &
-            PSFTS(:,NSV_SLTBEG:NSV_SLTEND), &!I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
-            PRHOA,                         &!I [kg/m3] air density
-            XEMISRADIUS_SLT,                &!I [um] emitted radius for the modes (max 3)
-            XEMISSIG_SLT                   &!I [-] emitted sigma for the different modes (max 3)
-            )  
+  CALL DSLT_DEP(PSV(:,NSV_SLTBEG:NSV_SLTEND), PSFTS(:,NSV_SLTBEG:NSV_SLTEND),   &
+                ZUSTAR, ZRESA_WATER, PTA, PRHOA, XEMISSIG_SLT, XEMISRADIUS_SLT, &
+                JPMODE_SLT, XDENSITY_SLT, XMOLARWEIGHT_SLT, ZCONVERTFACM0_SLT,  &
+                ZCONVERTFACM6_SLT, ZCONVERTFACM3_SLT, LVARSIG_SLT, LRGFIX_SLT,  &
+                CVERMOD  )  
 
+  CALL MASSFLUX2MOMENTFLUX(         &
+    PSFTS(:,NSV_SLTBEG:NSV_SLTEND), & !I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
+    PRHOA,                          & !I [kg/m3] air density
+    XEMISRADIUS_SLT,                &!I [um] emitted radius for the modes (max 3)
+    XEMISSIG_SLT,                   &!I [-] emitted sigma for the different modes (max 3)
+    NSLTMDE,                        &
+    ZCONVERTFACM0_SLT,              &
+    ZCONVERTFACM6_SLT,              &
+    ZCONVERTFACM3_SLT,              &
+    LVARSIG_SLT, LRGFIX_SLT         ) 
 ENDIF
 !
 !-------------------------------------------------------------------------------------

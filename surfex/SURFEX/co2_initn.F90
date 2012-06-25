@@ -1,5 +1,10 @@
 !     #########
-      SUBROUTINE CO2_INIT_n(PCO2)
+      SUBROUTINE CO2_INIT_n(KSIZE_NATURE_P, KR_NATURE_P, PVEGTYPE_PATCH, &
+                            PCO2, PGMES, PGC, PDMAX, PABC, PPOI, PANMAX, &
+                            PFZERO, PEPSO, PGAMM, PQDGAMM, PQDGMES,      &
+                            PT1GMES, PT2GMES, PAMAX, PQDAMAX,            &
+                            PT1AMAX, PT2AMAX, PAH, PBH,                  &
+                            PTAU_WOOD, PINCREASE, PTURNOVER              )
 !     #####################
 !
 !!****  *CO2_INIT_n* - routine to initialize ISBA-AGS variables
@@ -43,17 +48,9 @@
 !              ------------
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_ISBA_n,         ONLY : XVEGTYPE, XVEGTYPE_PATCH, NNBIOMASS,  &
-                                  NPATCH, NSIZE_NATURE_P, NR_NATURE_P,  &
-                                  XGMES, XGC, XDMAX, XABC, XPOI, XANMAX,&
-                                  XFZERO, XEPSO, XGAMM, XQDGAMM,        &
-                                  XQDGMES, XT1GMES, XT2GMES, XAMAX,     &
-                                  XQDAMAX, XT1AMAX, XT2AMAX, XAH, XBH,  &
-                                  XTAU_WOOD, XINCREASE, XTURNOVER  
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
 !
 USE MODI_COTWOINIT_n
-!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -63,15 +60,35 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
+INTEGER, DIMENSION(:), INTENT(IN) :: KSIZE_NATURE_P
+INTEGER, DIMENSION(:,:), INTENT(IN) :: KR_NATURE_P
+REAL, DIMENSION(:,:,:), INTENT(IN) :: PVEGTYPE_PATCH
 REAL, DIMENSION(:), INTENT(IN) :: PCO2 ! air CO2 concentration (kg/kg)
-!
-!
+REAL, DIMENSION(:,:), INTENT(IN) :: PGMES
+REAL, DIMENSION(:,:), INTENT(IN) :: PGC
+REAL, DIMENSION(:,:), INTENT(IN) :: PDMAX
+REAL, DIMENSION(:), INTENT(OUT) :: PABC
+REAL, DIMENSION(:), INTENT(OUT) :: PPOI
+REAL, DIMENSION(:,:), INTENT(OUT) :: PANMAX
+REAL, DIMENSION(:,:), INTENT(OUT) :: PFZERO
+REAL, DIMENSION(:,:), INTENT(OUT) :: PEPSO
+REAL, DIMENSION(:,:), INTENT(OUT) :: PGAMM
+REAL, DIMENSION(:,:), INTENT(OUT) :: PQDGAMM
+REAL, DIMENSION(:,:), INTENT(OUT) :: PQDGMES
+REAL, DIMENSION(:,:), INTENT(OUT) :: PT1GMES
+REAL, DIMENSION(:,:), INTENT(OUT) :: PT2GMES
+REAL, DIMENSION(:,:), INTENT(OUT) :: PAMAX
+REAL, DIMENSION(:,:), INTENT(OUT) :: PQDAMAX
+REAL, DIMENSION(:,:), INTENT(OUT) :: PT1AMAX
+REAL, DIMENSION(:,:), INTENT(OUT) :: PT2AMAX
+REAL, DIMENSION(:,:), INTENT(OUT) :: PAH
+REAL, DIMENSION(:,:), INTENT(OUT) :: PBH
+REAL, DIMENSION(:,:), INTENT(OUT) :: PTAU_WOOD
+REAL, DIMENSION(:,:,:), INTENT(OUT) :: PINCREASE
+REAL, DIMENSION(:,:,:), INTENT(OUT) :: PTURNOVER
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
-!
-INTEGER :: ILU   ! size of arrays
-INTEGER :: JP    ! loop on tiles
 !
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZP_VEGTYPE_PATCH  ! vegtypes present for each tile
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_GMES           ! 
@@ -97,34 +114,24 @@ REAL, DIMENSION(:,:), ALLOCATABLE :: ZP_INCREASE       !
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZP_TURNOVER       !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_ABC            !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_POI            !
+!
+INTEGER :: ILU   ! size of arrays
+INTEGER :: IPATCH
+INTEGER :: INBIOMASS
+INTEGER :: JP    ! loop on tiles
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
-!
 IF (LHOOK) CALL DR_HOOK('CO2_INIT_N',0,ZHOOK_HANDLE)
-ILU = SIZE(XVEGTYPE,1)
 !
-ALLOCATE(XANMAX        (ILU,NPATCH))
-ALLOCATE(XFZERO        (ILU,NPATCH))
-ALLOCATE(XEPSO         (ILU,NPATCH))
-ALLOCATE(XGAMM         (ILU,NPATCH))
-ALLOCATE(XQDGAMM       (ILU,NPATCH))
-ALLOCATE(XQDGMES       (ILU,NPATCH))
-ALLOCATE(XT1GMES       (ILU,NPATCH))
-ALLOCATE(XT2GMES       (ILU,NPATCH))
-ALLOCATE(XAMAX         (ILU,NPATCH))
-ALLOCATE(XQDAMAX       (ILU,NPATCH))
-ALLOCATE(XT1AMAX       (ILU,NPATCH))
-ALLOCATE(XT2AMAX       (ILU,NPATCH))
-ALLOCATE(XAH           (ILU,NPATCH))
-ALLOCATE(XBH           (ILU,NPATCH))
-ALLOCATE(XTAU_WOOD     (ILU,NPATCH))
-ALLOCATE(XINCREASE     (ILU,NNBIOMASS,NPATCH))
-ALLOCATE(XTURNOVER     (ILU,NNBIOMASS,NPATCH))
+ILU    = SIZE(PVEGTYPE_PATCH,1)
+IPATCH = SIZE(PVEGTYPE_PATCH,3)
+INBIOMASS = SIZE(PINCREASE,2)
 !
-DO JP=1,NPATCH
-  IF (NSIZE_NATURE_P(JP) == 0 ) CYCLE
+DO JP=1,IPATCH
 !
-     CALL PACK_CO2_INIT(NR_NATURE_P(:,JP),NSIZE_NATURE_P(JP),JP)
+  IF (KSIZE_NATURE_P(JP) == 0 ) CYCLE
+!
+     CALL PACK_CO2_INIT(KR_NATURE_P(:,JP),KSIZE_NATURE_P(JP),JP)
 !
      CALL COTWOINIT_n(ZP_VEGTYPE_PATCH,ZP_GMES,ZP_CO2,ZP_GC,    &
             ZP_DMAX,ZP_ABC,ZP_POI,ZP_ANMAX,ZP_FZERO,            &
@@ -135,7 +142,7 @@ DO JP=1,NPATCH
      ZP_INCREASE = 0.
      ZP_TURNOVER = 0.
 !
-     CALL UNPACK_CO2_INIT(NR_NATURE_P(:,JP),NSIZE_NATURE_P(JP),JP)
+     CALL UNPACK_CO2_INIT(KR_NATURE_P(:,JP),KSIZE_NATURE_P(JP),JP)
 ENDDO
 !
 !-------------------------------------------------------------------------------
@@ -171,22 +178,22 @@ ALLOCATE(ZP_T2AMAX       (KSIZE))
 ALLOCATE(ZP_AH           (KSIZE))
 ALLOCATE(ZP_BH           (KSIZE))
 ALLOCATE(ZP_TAU_WOOD     (KSIZE))
-ALLOCATE(ZP_INCREASE     (KSIZE,NNBIOMASS))
-ALLOCATE(ZP_TURNOVER     (KSIZE,NNBIOMASS))
+ALLOCATE(ZP_INCREASE     (KSIZE,INBIOMASS))
+ALLOCATE(ZP_TURNOVER     (KSIZE,INBIOMASS))
 !
 ! initialisation needed for TORI
-ALLOCATE(ZP_ABC(SIZE(XABC)))
-ALLOCATE(ZP_POI(SIZE(XPOI)))
+ALLOCATE(ZP_ABC(SIZE(PABC)))
+ALLOCATE(ZP_POI(SIZE(PPOI)))
 ZP_ABC(:)=0.
 ZP_POI(:)=0.
 !
 DO JJ=1,KSIZE
   JI                     =    KMASK(JJ)
-  ZP_VEGTYPE_PATCH(JJ,:) =    XVEGTYPE_PATCH(JI,:,KPATCH)
-  ZP_GMES         (JJ)   =    XGMES         (JI,KPATCH)
+  ZP_VEGTYPE_PATCH(JJ,:) =    PVEGTYPE_PATCH(JI,:,KPATCH)
+  ZP_GMES         (JJ)   =    PGMES         (JI,KPATCH)
   ZP_CO2          (JJ)   =    PCO2          (JI)
-  ZP_GC           (JJ)   =    XGC           (JI,KPATCH)
-  ZP_DMAX         (JJ)   =    XDMAX         (JI,KPATCH)
+  ZP_GC           (JJ)   =    PGC           (JI,KPATCH)
+  ZP_DMAX         (JJ)   =    PDMAX         (JI,KPATCH)
 END DO
 IF (LHOOK) CALL DR_HOOK('PACK_CO2_INIT',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
@@ -201,48 +208,48 @@ INTEGER JJ, JI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('UNPACK_CO2_INIT',0,ZHOOK_HANDLE)
-XANMAX     (:,KPATCH) = XUNDEF
-XFZERO     (:,KPATCH) = XUNDEF
-XEPSO      (:,KPATCH) = XUNDEF
-XGAMM      (:,KPATCH) = XUNDEF
-XQDGAMM    (:,KPATCH) = XUNDEF
-XQDGMES    (:,KPATCH) = XUNDEF
-XT1GMES    (:,KPATCH) = XUNDEF
-XT2GMES    (:,KPATCH) = XUNDEF
-XAMAX      (:,KPATCH) = XUNDEF
-XQDAMAX    (:,KPATCH) = XUNDEF
-XT1AMAX    (:,KPATCH) = XUNDEF
-XT2AMAX    (:,KPATCH) = XUNDEF
-XAH        (:,KPATCH) = XUNDEF
-XBH        (:,KPATCH) = XUNDEF
-XTAU_WOOD  (:,KPATCH) = XUNDEF
-XINCREASE  (:,:,KPATCH) = XUNDEF
-XTURNOVER  (:,:,KPATCH) = XUNDEF
+PANMAX     (:,KPATCH) = XUNDEF
+PFZERO     (:,KPATCH) = XUNDEF
+PEPSO      (:,KPATCH) = XUNDEF
+PGAMM      (:,KPATCH) = XUNDEF
+PQDGAMM    (:,KPATCH) = XUNDEF
+PQDGMES    (:,KPATCH) = XUNDEF
+PT1GMES    (:,KPATCH) = XUNDEF
+PT2GMES    (:,KPATCH) = XUNDEF
+PAMAX      (:,KPATCH) = XUNDEF
+PQDAMAX    (:,KPATCH) = XUNDEF
+PT1AMAX    (:,KPATCH) = XUNDEF
+PT2AMAX    (:,KPATCH) = XUNDEF
+PAH        (:,KPATCH) = XUNDEF
+PBH        (:,KPATCH) = XUNDEF
+PTAU_WOOD  (:,KPATCH) = XUNDEF
+PINCREASE  (:,:,KPATCH) = XUNDEF
+PTURNOVER  (:,:,KPATCH) = XUNDEF
 !
 DO JJ=1,KSIZE
    JI                              = KMASK         (JJ)
-   XANMAX          (JI, KPATCH)    = ZP_ANMAX      (JJ)
-   XFZERO          (JI, KPATCH)    = ZP_FZERO      (JJ)
-   XEPSO           (JI, KPATCH)    = ZP_EPSO       (JJ)
-   XGAMM           (JI, KPATCH)    = ZP_GAMM       (JJ)
-   XQDGAMM         (JI, KPATCH)    = ZP_QDGAMM     (JJ)
-   XQDGMES         (JI, KPATCH)    = ZP_QDGMES     (JJ)
-   XT1GMES         (JI, KPATCH)    = ZP_T1GMES     (JJ)
-   XT2GMES         (JI, KPATCH)    = ZP_T2GMES     (JJ)
-   XAMAX           (JI, KPATCH)    = ZP_AMAX       (JJ)
-   XQDAMAX         (JI, KPATCH)    = ZP_QDAMAX     (JJ)
-   XT1AMAX         (JI, KPATCH)    = ZP_T1AMAX     (JJ)
-   XT2AMAX         (JI, KPATCH)    = ZP_T2AMAX     (JJ)
-   XAH             (JI, KPATCH)    = ZP_AH         (JJ)
-   XBH             (JI, KPATCH)    = ZP_BH         (JJ)
-   XTAU_WOOD       (JI, KPATCH)    = ZP_TAU_WOOD   (JJ)
-   XINCREASE       (JI, :, KPATCH) = ZP_INCREASE   (JJ, :)
-   XTURNOVER       (JI, :, KPATCH) = ZP_TURNOVER   (JJ, :)
+   PANMAX          (JI, KPATCH)    = ZP_ANMAX      (JJ)
+   PFZERO          (JI, KPATCH)    = ZP_FZERO      (JJ)
+   PEPSO           (JI, KPATCH)    = ZP_EPSO       (JJ)
+   PGAMM           (JI, KPATCH)    = ZP_GAMM       (JJ)
+   PQDGAMM         (JI, KPATCH)    = ZP_QDGAMM     (JJ)
+   PQDGMES         (JI, KPATCH)    = ZP_QDGMES     (JJ)
+   PT1GMES         (JI, KPATCH)    = ZP_T1GMES     (JJ)
+   PT2GMES         (JI, KPATCH)    = ZP_T2GMES     (JJ)
+   PAMAX           (JI, KPATCH)    = ZP_AMAX       (JJ)
+   PQDAMAX         (JI, KPATCH)    = ZP_QDAMAX     (JJ)
+   PT1AMAX         (JI, KPATCH)    = ZP_T1AMAX     (JJ)
+   PT2AMAX         (JI, KPATCH)    = ZP_T2AMAX     (JJ)
+   PAH             (JI, KPATCH)    = ZP_AH         (JJ)
+   PBH             (JI, KPATCH)    = ZP_BH         (JJ)
+   PTAU_WOOD       (JI, KPATCH)    = ZP_TAU_WOOD   (JJ)
+   PINCREASE       (JI, :, KPATCH) = ZP_INCREASE   (JJ, :)
+   PTURNOVER       (JI, :, KPATCH) = ZP_TURNOVER   (JJ, :)
 END DO
 ! 
-DO JJ=1,SIZE(XABC)
-   XABC(JJ)=ZP_ABC(JJ)
-   XPOI(JJ)=ZP_POI(JJ)
+DO JJ=1,SIZE(PABC)
+   PABC(JJ)=ZP_ABC(JJ)
+   PPOI(JJ)=ZP_POI(JJ)
 END DO 
 
 DEALLOCATE(ZP_VEGTYPE_PATCH)

@@ -65,6 +65,7 @@ SUBROUTINE SUNDDH
 !     18-dec-08: O.Riviere Possibility of having new data flow in Arpege/Aladin also
 !     K. Yessad (Jan 2010): remove useless variables.
 !     JJMorcrette 20100212 PP of CBASE, ODEGL and VISIH
+!      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -269,7 +270,7 @@ READ (NULNAM,NAMDDH)
 !       POSDDH ET AUTRES SS-PRGM DE SORTIES (PPFIDH, PPEDDH)
 
 
-
+LHDQLN=.FALSE.
 IF(LHDHKS) THEN
   SELECT CASE (NPHY)
   CASE(JPHYARO)

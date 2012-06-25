@@ -1,5 +1,6 @@
 !     #########
-      SUBROUTINE READ_PREP_TEB_GARDEN_CONF(HPROGRAM,HVAR,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,OUNIF)
+      SUBROUTINE READ_PREP_TEB_GARDEN_CONF(HPROGRAM,HVAR,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,&
+                                           HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,KLUOUT,OUNIF)
 !     #######################################################
 !
 !!****  *READ_PREP_TEB_GARDEN_CONF* - routine to read the configuration for ISBA
@@ -37,7 +38,8 @@
 USE MODI_READ_PREP_SURF_ATM_CONF
 !
 USE MODN_PREP_TEB_GARDEN
-USE MODD_PREP_TEB_GARDEN, ONLY : CFILE_ISBA, CTYPE, CFILE_HUG, CTYPE_HUG,         &
+USE MODD_PREP_TEB_GARDEN, ONLY : CFILE_ISBA, CTYPE, CFILEPGD_ISBA, CTYPEPGD,      &
+                                 CFILE_HUG, CTYPE_HUG,                            &
                                  CFILE_HUG_SURF, CFILE_HUG_ROOT, CFILE_HUG_DEEP,  &
                                  XHUG_SURF, XHUG_ROOT, XHUG_DEEP,                 &
                                  XHUGI_SURF, XHUGI_ROOT, XHUGI_DEEP,              &
@@ -62,8 +64,12 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM    ! program calling
 CHARACTER(LEN=7),  INTENT(IN)  :: HVAR        ! variable treated
 CHARACTER(LEN=28), INTENT(OUT) :: HFILE       ! file name
 CHARACTER(LEN=6),  INTENT(OUT) :: HFILETYPE   ! file type
+CHARACTER(LEN=28), INTENT(OUT) :: HFILEPGD    ! file name
+CHARACTER(LEN=6),  INTENT(OUT) :: HFILEPGDTYPE! file type
 CHARACTER(LEN=28), INTENT(IN)  :: HATMFILE    ! atmospheric file name
 CHARACTER(LEN=6),  INTENT(IN)  :: HATMFILETYPE! atmospheric file type
+CHARACTER(LEN=28), INTENT(IN)  :: HPGDFILE    ! atmospheric file name
+CHARACTER(LEN=6),  INTENT(IN)  :: HPGDFILETYPE! atmospheric file type
 INTEGER,           INTENT(IN)  :: KLUOUT      ! logical unit of output listing
 LOGICAL,           INTENT(OUT) :: OUNIF       ! flag for prescribed uniform field
 
@@ -85,6 +91,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_PREP_TEB_GARDEN_CONF',0,ZHOOK_HANDLE)
 HFILE    = '                         '
 HFILETYPE    = '      '
+!
+HFILEPGD = '                         '
+HFILEPGDTYPE = '      '
 !
 OUNIF    = .FALSE.
 !
@@ -111,12 +120,18 @@ IF (LEN_TRIM(HFILE)==0 .AND. LEN_TRIM(CFILE_ISBA)>0 .AND. LEN_TRIM(CTYPE)>0) THE
   HFILETYPE = CTYPE
 END IF
 !
+IF (LEN_TRIM(HFILEPGD)==0 .AND. LEN_TRIM(CFILEPGD_ISBA)>0 .AND. LEN_TRIM(CTYPEPGD)>0) THEN
+  HFILEPGD     = CFILEPGD_ISBA
+  HFILEPGDTYPE = CTYPEPGD
+END IF
+!
 !! If no file name in the scheme namelist,
 !! try to find a name in NAM_SURF_ATM
 !
 IF (LEN_TRIM(HFILE)==0) THEN
 !
-CALL READ_PREP_SURF_ATM_CONF(HPROGRAM,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT)
+CALL READ_PREP_SURF_ATM_CONF(HPROGRAM,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,&
+                             HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,KLUOUT)
 !
 END IF
 !

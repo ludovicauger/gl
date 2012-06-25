@@ -57,6 +57,13 @@ USE MODD_CH_WATFLUX_n, ONLY : CSV, CCH_DRY_DEP, XDEP, NBEQ, NSV_CHSBEG, NSV_CHSE
                                 NSV_DSTBEG, NSV_DSTEND, NAEREQ, NDSTEQ, NSLTEQ, &
                                 NSV_AERBEG, NSV_AEREND, NSV_SLTBEG, NSV_SLTEND  
 !
+USE MODD_SLT_SURF
+USE MODD_DST_SURF
+USE MODD_SLT_n,       ONLY: XEMISRADIUS_SLT,XEMISSIG_SLT
+USE MODD_DST_n,       ONLY: XEMISRADIUS_DST,XEMISSIG_DST
+!
+USE MODE_DSLT_SURF
+USE MODE_THERMOS
 ! 
 USE MODI_WATER_FLUX
 USE MODI_ADD_FORECAST_TO_DATE_SURF
@@ -64,25 +71,16 @@ USE MODI_DIAG_INLINE_FLAKE_n
 USE MODI_DIAG_MISC_FLAKE_n
 USE MODI_CH_AER_DEP
 USE MODI_CH_DEP_WATER
-USE MODI_DST_DEP
-USE MODI_SLT_DEP
-USE MODE_DST_SURF
-USE MODE_SLT_SURF
-USE MODD_SLT_n,       ONLY: XEMISRADIUS_SLT,XEMISSIG_SLT
-USE MODD_DST_n,       ONLY: XEMISRADIUS,XEMISSIG
-
+USE MODI_DSLT_DEP
 USE MODI_WIND_THRESHOLD
 USE MODI_FLAKE_ALBEDO
 USE MODI_UPDATE_RAD_FLAKE
-!
-USE MODE_THERMOS
+USE MODI_ABOR1_SFX
+USE MODI_FLAKE_INTERFACE
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
-USE MODI_ABOR1_SFX
-!
-USE MODI_FLAKE_INTERFACE
 !
 IMPLICIT NONE
 !
@@ -179,9 +177,12 @@ REAL, DIMENSION(SIZE(PTA))  :: ZZ0    ! roughness length
 REAL, DIMENSION(SIZE(PTA))  :: ZZ0H   ! heat roughness length
 REAL, DIMENSION(SIZE(PTA))  :: ZQSAT  ! humidity at saturation
 REAL, DIMENSION(SIZE(PTA))  :: ZTSTEP ! time-step
-
+REAL                       :: ZCONVERTFACM0_SLT, ZCONVERTFACM0_DST
+REAL                       :: ZCONVERTFACM3_SLT, ZCONVERTFACM3_DST
+REAL                       :: ZCONVERTFACM6_SLT, ZCONVERTFACM6_DST
+!
 INTEGER                     :: ILUOUT ! output logical unit
-
+!
 REAL, DIMENSION(KI,KSW) :: ZDIR_ALB   ! Direct albedo at time t , 
 REAL, DIMENSION(KI,KSW) :: ZSCA_ALB   ! Diffuse albedo at time t
 REAL, DIMENSION(KI)     :: ZEMIS      ! Emissivity at time t
@@ -292,7 +293,7 @@ CALL FLAKE_INTERFACE( KI, &
 ! Surface heat and momentum fluxes
                        PSFTH, PSFTQ, ZSFM, ZZ0, ZZ0H, ZRI, XUSTAR, ZCD,     &
 ! Flags              
-                       LSEDIMENTS, CFLK_FLUX, PPEW_A_COEF, PPEW_B_COEF, PRHOA )   
+                       LSEDIMENTS, CFLK_FLUX, PPEW_A_COEF, PPEW_B_COEF, PRHOA )
 !
 IF (CFLK_FLUX=='FLK') then 
     XZ0 = ZZ0
@@ -364,29 +365,42 @@ IF (NBEQ>0) THEN
 ENDIF
 
 IF (NDSTEQ>0) THEN
-     CALL DST_DEP(PSV(:,NSV_DSTBEG:NSV_DSTEND),&
-                    PSFTS(:,NSV_DSTBEG:NSV_DSTEND),&
-                    ZUSTAR,ZRESA_WATER,PTA,PRHOA)     
-     CALL MASSFLUX2MOMENTFLUX(          &
-            PSFTS(:,NSV_DSTBEG:NSV_DSTEND), &!I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
-            PRHOA,                         &!I [kg/m3] air density
-            XEMISRADIUS,                   &!I [um] emitted radius for the modes (max 3)
-            XEMISSIG                      &!I [-] emitted sigma for the different modes (max 3)
-            )  
+  CALL DSLT_DEP(PSV(:,NSV_DSTBEG:NSV_DSTEND), PSFTS(:,NSV_DSTBEG:NSV_DSTEND),   &
+                ZUSTAR, ZRESA_WATER, PTA, PRHOA, XEMISSIG_DST, XEMISRADIUS_DST, &
+                JPMODE_DST, XDENSITY_DST, XMOLARWEIGHT_DST, ZCONVERTFACM0_DST,  &
+                ZCONVERTFACM6_DST, ZCONVERTFACM3_DST, LVARSIG_DST, LRGFIX_DST,  &
+                CVERMOD  )  
+
+  CALL MASSFLUX2MOMENTFLUX(         &
+    PSFTS(:,NSV_DSTBEG:NSV_DSTEND), & !I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
+    PRHOA,                          & !I [kg/m3] air density
+    XEMISRADIUS_DST,                &!I [um] emitted radius for the modes (max 3)
+    XEMISSIG_DST,                   &!I [-] emitted sigma for the different modes (max 3)
+    NDSTMDE,                        &
+    ZCONVERTFACM0_DST,              &
+    ZCONVERTFACM6_DST,              &
+    ZCONVERTFACM3_DST,              &
+    LVARSIG_DST, LRGFIX_DST         )  
 ENDIF
 
 
 IF (NSLTEQ>0) THEN
-     CALL SLT_DEP(PSV(:,NSV_SLTBEG:NSV_SLTEND),&
-                    PSFTS(:,NSV_SLTBEG:NSV_SLTEND),&
-                    ZUSTAR,ZRESA_WATER,PTA,PRHOA)     
-     CALL MASSFLUX2MOMENTFLUX_SLT(      &
-            PSFTS(:,NSV_SLTBEG:NSV_SLTEND), &!I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
-            PRHOA,                         &!I [kg/m3] air density
-            XEMISRADIUS_SLT,                &!I [um] emitted radius for the modes (max 3)
-            XEMISSIG_SLT                   &!I [-] emitted sigma for the different modes (max 3)
-            )  
+  CALL DSLT_DEP(PSV(:,NSV_SLTBEG:NSV_SLTEND), PSFTS(:,NSV_SLTBEG:NSV_SLTEND),   &
+                ZUSTAR, ZRESA_WATER, PTA, PRHOA, XEMISSIG_SLT, XEMISRADIUS_SLT, &
+                JPMODE_SLT, XDENSITY_SLT, XMOLARWEIGHT_SLT, ZCONVERTFACM0_SLT,  &
+                ZCONVERTFACM6_SLT, ZCONVERTFACM3_SLT, LVARSIG_SLT, LRGFIX_SLT,  &
+                CVERMOD  )  
 
+  CALL MASSFLUX2MOMENTFLUX(         &
+    PSFTS(:,NSV_SLTBEG:NSV_SLTEND), & !I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
+    PRHOA,                          & !I [kg/m3] air density
+    XEMISRADIUS_SLT,                &!I [um] emitted radius for the modes (max 3)
+    XEMISSIG_SLT,                   &!I [-] emitted sigma for the different modes (max 3)
+    NSLTMDE,                        &
+    ZCONVERTFACM0_SLT,              &
+    ZCONVERTFACM6_SLT,              &
+    ZCONVERTFACM3_SLT,              &
+    LVARSIG_SLT, LRGFIX_SLT         ) 
 ENDIF
 
 !
@@ -408,19 +422,16 @@ IF (CFLK_FLUX=='FLK') THEN  !compute some variables not present in FLake code
 ENDIF
 !
 CALL DIAG_INLINE_FLAKE_n(PTA, XTS, ZQA, PPA, PPS, PRHOA, PU, PV, PZREF, PUREF,  &
-                             ZCD, ZCDN, ZCH, ZRI, ZHU,                           &
-                             XZ0, ZZ0H, &
-                             ZQSAT,            &
-                             PSFTH, PSFTQ, PSFU, PSFV,                              &
-                             PDIR_SW, PSCA_SW, PLW,                                 &
-                             ZDIR_ALB, ZSCA_ALB, ZEMIS, ZTRAD                       )  
+                         ZCD, ZCDN, ZCH, ZRI, ZHU, XZ0, ZZ0H, ZQSAT,            &
+                         PSFTH, PSFTQ, PSFU, PSFV, PDIR_SW, PSCA_SW, PLW,       &
+                         ZDIR_ALB, ZSCA_ALB, ZEMIS, ZTRAD                       )  
 !
 !-------------------------------------------------------------------------------------
 !
 CALL DIAG_MISC_FLAKE_n(XT_WML,XT_BOT,XH_ML,XCT,XWATER_DEPTH)
 !
 CALL UPDATE_RAD_FLAKE(CFLK_ALB,XTS,PZENITH2,XTT,XEMIS,XDIR_ALB, &
-                         XSCA_ALB,PDIR_ALB,PSCA_ALB,PEMIS,PTRAD    )
+                      XSCA_ALB,PDIR_ALB,PSCA_ALB,PEMIS,PTRAD    )
 !                         
 IF (LHOOK) CALL DR_HOOK('COUPLING_FLAKE_N',1,ZHOOK_HANDLE)
 !

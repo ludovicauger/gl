@@ -52,6 +52,7 @@ SUBROUTINE SUCTRL_GFLATTR
 !      15-Oct-2009 Y. Bouteloup : add radiative cloud water and ice (YIRAD and YLRAD)
 !      F.Vana  22-Feb-2011 : check for LPHYLIN and LHORTURB attributes
 !      J.M. Piriou and E. Bazile (Sep 2011): new GFL variables (LCONV, ICONV, RCONV, SCONV)
+!      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -103,6 +104,16 @@ IF (LHOOK) CALL DR_HOOK('SUCTRL_GFLATTR',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
+!*       0.   Check semi-Lagrangian diagnostics fields.
+!             -----------------------------------------
+
+IF(NSLDIA > JPSLDIA) THEN
+  WRITE(NULERR,*)' Too many semi-Lagrangian diagnostics fields have been asked for!',&
+   &' Increase parameter JPSLDIA in yom_ygfl.F90',&
+   &' and JPOSSLDIA in parfpos.F90 to at least NSLDIA.'
+  CALL ABOR1('SUCTRL_GFLATTR 0.')
+ENDIF
+
 !*       1.     Some consistency checks for GFL attributes.
 !               -------------------------------------------
 
@@ -137,7 +148,7 @@ IF (YQ_NL%LVSPLIP &
  & .OR. ANY(YNOGW_NL(:)%LVSPLIP) &
  & .OR. ANY(YUVP_NL(:)%LVSPLIP) &
  & .OR. ANY(YAEROUT_NL(:)%LVSPLIP) &
- & .OR. ANY(YSLDIA_NL(:)%LVSPLIP) &
+ & .OR. ANY(YSLDIA_NL(1:NSLDIA)%LVSPLIP) &
  & .OR. ANY(YFORC_NL(:)%LVSPLIP) &
  & .OR. ANY(YEZDIAG_NL(:)%LVSPLIP) &
  & .OR. ANY(YEXT_NL(:)%LVSPLIP) &
@@ -221,7 +232,7 @@ DO JGFL=1,JPAEROUT
   LVSPLIP = LVSPLIP.OR.(YAEROUT_NL(JGFL)%LVSPLIP)
 ENDDO
 
-DO JGFL=1,JPSLDIA
+DO JGFL=1,NSLDIA
   LVSPLIP = LVSPLIP.OR.(YSLDIA_NL(JGFL)%LVSPLIP)
 ENDDO
 
@@ -264,7 +275,7 @@ IF (YQ_NL%LHV .OR. YA_NL%LHV .OR. YI_NL%LHV .OR. YL_NL%LHV &
  & .OR. ANY(YNOGW_NL(:)%LHV) &
  & .OR. ANY(YUVP_NL(:)%LHV) &
  & .OR. ANY(YAEROUT_NL(:)%LHV) &
- & .OR. ANY(YSLDIA_NL(:)%LHV) &
+ & .OR. ANY(YSLDIA_NL(1:NSLDIA)%LHV) &
  & .OR. ANY(YFORC_NL(:)%LHV) &
  & .OR. ANY(YEZDIAG_NL(:)%LHV) &
  & .OR. ANY(YEXT_NL(:)%LHV) &
@@ -357,7 +368,7 @@ DO JGFL=1,JPAEROUT
   LSLHD = LSLHD.OR.(YAEROUT_NL(JGFL)%LSLHD)
 ENDDO
 
-DO JGFL=1,JPSLDIA
+DO JGFL=1,NSLDIA
   LSLHD = LSLHD.OR.(YSLDIA_NL(JGFL)%LSLHD)
 ENDDO
 
@@ -849,7 +860,7 @@ DO JGFL=1,JPAEROUT
   ENDIF
 ENDDO
 
-DO JGFL=1,JPSLDIA
+DO JGFL=1,NSLDIA
   IF(YSLDIA_NL(JGFL)%LGP.AND.YSLDIA_NL(JGFL)%LSP) THEN
     WRITE(NULERR,'(A,I3)') ' For SLDIA field number',JGFL
     WRITE(NULERR,'(''BOTH YSLDIA_NL%LGP AND YSLDIA_NL%LSP TRUE'')')
@@ -1567,15 +1578,6 @@ IF(NAEROUT > JPAEROUT) THEN
    &' Increase parameter JPAEROUT in yom_ygfl.F90',&
    &' and JPOSAEROUT in parfpos.F90 to at least NAEROUT.'
   CALL ABOR1('SUCTRL_GFLATTR 5.10')
-ENDIF
-
-!*       5.11   Check semi-Lagrangian diagnostics fields.
-
-IF(NSLDIA > JPSLDIA) THEN
-  WRITE(NULERR,*)' Too many semi-Lagrangian diagnostics fields have been asked for!',&
-   &' Increase parameter JPSLDIA in yom_ygfl.F90',&
-   &' and JPOSSLDIA in parfpos.F90 to at least NSLDIA.'
-  CALL ABOR1('SUCTRL_GFLATTR 5.11')
 ENDIF
 
 !     ------------------------------------------------------------------

@@ -48,6 +48,7 @@ SUBROUTINE SUARG
 !      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !        M. Mile  : 20-Okt-2010 GRIB_API for setup args from grib
 !      P. Moll      26-Jui-2011 BF for CALL INI_IOSTREAM
+!      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -154,6 +155,7 @@ ILENR2=10+2*(JPMXLE+1)
 ILEN4=1
 ILEVMN=0
 ILEVMX=JPMXLE
+NSTEPINI=0
 
 !*       2.    GET THE ARGUMENTS IN COMMAND LINE
 !              ---------------------------------

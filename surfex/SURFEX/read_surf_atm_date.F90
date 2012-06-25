@@ -63,9 +63,6 @@ INTEGER,           INTENT(IN)  :: KYEAR       ! current year (UTC)
 INTEGER,           INTENT(IN)  :: KMONTH      ! current month (UTC)
 INTEGER,           INTENT(IN)  :: KDAY        ! current day (UTC)
 REAL,              INTENT(IN)  :: PTIME       ! current time since midnight (UTC, s)
-
-
-
 !
 !
 !*       0.2   Declarations of local variables
@@ -73,6 +70,10 @@ REAL,              INTENT(IN)  :: PTIME       ! current time since midnight (UTC
 !
 CHARACTER(LEN=28)              :: YFILE       ! file name
 CHARACTER(LEN=6)               :: YFILETYPE   ! file type
+CHARACTER(LEN=28)              :: YFILEPGD       ! file name
+CHARACTER(LEN=6)               :: YFILEPGDTYPE   ! file type
+CHARACTER(LEN=28)              :: YFILEPGDIN       ! file name
+CHARACTER(LEN=6)               :: YFILEPGDINTYPE   ! file type
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
@@ -80,6 +81,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_SURF_ATM_DATE',0,ZHOOK_HANDLE)
 YFILE     = '                         '
 YFILETYPE = '      '
+!
+YFILEPGDIN     = '                         '
+YFILEPGDINTYPE = '      '
 !
 !-------------------------------------------------------------------------------
 !
@@ -94,7 +98,8 @@ CALL READ_PRE_SURFA_DAT_CONF(HPROGRAM,KLUOUT,TPTIME)
 IF (TPTIME%TDATE%YEAR==XUNDEF.OR.TPTIME%TDATE%MONTH==XUNDEF &
       .OR.TPTIME%TDATE%DAY==XUNDEF.OR.TPTIME%TIME==XUNDEF) THEN  
 !
-  CALL READ_PREP_SURF_ATM_CONF(HPROGRAM,YFILE,YFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT)
+  CALL READ_PREP_SURF_ATM_CONF(HPROGRAM,YFILE,YFILETYPE,YFILEPGD,YFILEPGDTYPE,&
+                               HATMFILE,HATMFILETYPE,YFILEPGDIN,YFILEPGDINTYPE,KLUOUT)
 !
   IF (LEN_TRIM(YFILETYPE)/=0) &
     CALL READ_PREP_FILE_DATE(HPROGRAM,YFILE,YFILETYPE,TPTIME,KLUOUT)  

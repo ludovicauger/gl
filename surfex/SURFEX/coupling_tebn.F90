@@ -54,12 +54,16 @@ USE MODD_TEB_n,        ONLY : TTIME,LCANOPY,CZ0H,                               
 USE MODD_CH_TEB_n,     ONLY : CSV, CCH_DRY_DEP, XDEP, NBEQ, NSV_CHSBEG, NSV_CHSEND,    &
                               NSV_DSTBEG, NSV_DSTEND, NAEREQ, NDSTEQ, NSLTEQ,          &
                               NSV_AERBEG, NSV_AEREND, NSV_SLTBEG, NSV_SLTEND
-USE MODD_TEB_CANOPY_n, ONLY : XZ, XU, NLVL, XTKE, XT, XQ, XLMO, XLM,XLEPS,XZF, XDZ, XDZF, XP
+USE MODD_TEB_CANOPY_n, ONLY : XZ, XU, NLVL, XTKE, XT, XQ, XLMO, XLM, XLEPS, XZF, XDZ, XDZF, XP
 USE MODD_DIAG_TEB_n,   ONLY : N2M, XT2M, XQ2M, XHU2M, XZON10M, XMER10M
+USE MODD_DST_n,        ONLY : XEMISRADIUS_DST, XEMISSIG_DST
+USE MODD_SLT_n,        ONLY : XEMISRADIUS_SLT, XEMISSIG_SLT
+USE MODD_DST_SURF
+USE MODD_SLT_SURF
+!
+USE MODE_DSLT_SURF
 USE MODE_THERMOS
 USE MODE_SBLS
-USE MODE_DST_SURF
-!
 USE MODE_COUPLING_CANOPY
 !
 USE MODI_SM10
@@ -68,15 +72,10 @@ USE MODI_DIAG_INLINE_TEB_n
 USE MODI_DIAG_MISC_TEB_n
 USE MODI_CH_AER_DEP
 USE MODI_CH_DEP_TOWN
-USE MODI_DST_DEP
-USE MODI_SLT_DEP
+USE MODI_DSLT_DEP
 USE MODI_TEB_GARDEN
 USE MODI_TEB_CANOPY
 USE MODI_INTERPOL_SBL
-USE MODE_DST_SURF
-USE MODE_SLT_SURF
-USE MODD_DST_n,        ONLY : XEMISRADIUS,XEMISSIG
-USE MODD_SLT_n,        ONLY : XEMISRADIUS_SLT,XEMISSIG_SLT
 ! 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -309,6 +308,17 @@ REAL, DIMENSION(SIZE(PTA)) :: ZABS_LW_ROAD
 REAL, DIMENSION(SIZE(PTA)) :: ZABS_LW_WALL
 REAL, DIMENSION(SIZE(PTA)) :: ZABS_LW_ROOF
 REAL, DIMENSION(SIZE(PTA)) :: ZABS_LW_GARDEN
+!
+REAL, DIMENSION(SIZE(PTA))  :: ZWIND10M
+REAL, DIMENSION(SIZE(PTA))  :: ZWIND10M_MAX
+REAL, DIMENSION(SIZE(PTA))  :: ZT2M_MIN
+REAL, DIMENSION(SIZE(PTA))  :: ZT2M_MAX
+REAL, DIMENSION(SIZE(PTA))  :: ZHU2M_MIN
+REAL, DIMENSION(SIZE(PTA))  :: ZHU2M_MAX
+!
+REAL                       :: ZCONVERTFACM0_SLT, ZCONVERTFACM0_DST
+REAL                       :: ZCONVERTFACM3_SLT, ZCONVERTFACM3_DST
+REAL                       :: ZCONVERTFACM6_SLT, ZCONVERTFACM6_DST
 !
 INTEGER                           :: JI
 INTEGER                           :: JJ
@@ -734,30 +744,40 @@ IF (NBEQ>0) THEN
 ENDIF
 
 IF (NDSTEQ>0) THEN
+  CALL DSLT_DEP(PSV(:,NSV_DSTBEG:NSV_DSTEND), PSFTS(:,NSV_DSTBEG:NSV_DSTEND),   &
+                ZUSTAR, ZRESA_TOWN, PTA, PRHOA, XEMISSIG_DST, XEMISRADIUS_DST,  &
+                JPMODE_DST, XDENSITY_DST, XMOLARWEIGHT_DST, ZCONVERTFACM0_DST,  &
+                ZCONVERTFACM6_DST, ZCONVERTFACM3_DST, LVARSIG_DST, LRGFIX_DST,  &
+                CVERMOD  )  
 
-     CALL DST_DEP(PSV(:,NSV_DSTBEG:NSV_DSTEND),&
-                  PSFTS(:,NSV_DSTBEG:NSV_DSTEND),&
-                  ZUSTAR,ZRESA_TOWN,PTA,PRHOA)   
-
-     CALL MASSFLUX2MOMENTFLUX(          &
-          PSFTS(:,NSV_DSTBEG:NSV_DSTEND), &!I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
-          PRHOA,                         &!I [kg/m3] air density
-          XEMISRADIUS,                   &!I [um] emitted radius for the modes (max 3)
-          XEMISSIG                      &!I [-] emitted sigma for the different modes (max 3)
-          )
-
+  CALL MASSFLUX2MOMENTFLUX(         &
+    PSFTS(:,NSV_DSTBEG:NSV_DSTEND), & !I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
+    PRHOA,                          & !I [kg/m3] air density
+    XEMISRADIUS_DST,                &!I [um] emitted radius for the modes (max 3)
+    XEMISSIG_DST,                   &!I [-] emitted sigma for the different modes (max 3)
+    NDSTMDE,                        &
+    ZCONVERTFACM0_DST,              &
+    ZCONVERTFACM6_DST,              &
+    ZCONVERTFACM3_DST,              &
+    LVARSIG_DST, LRGFIX_DST         )  
 ENDIF
 IF (NSLTEQ>0) THEN
-     CALL SLT_DEP(PSV(:,NSV_SLTBEG:NSV_SLTEND),&
-                  PSFTS(:,NSV_SLTBEG:NSV_SLTEND),&
-                  ZUSTAR,ZRESA_TOWN,PTA,PRHOA)   
+  CALL DSLT_DEP(PSV(:,NSV_SLTBEG:NSV_SLTEND), PSFTS(:,NSV_SLTBEG:NSV_SLTEND),   &
+                ZUSTAR, ZRESA_TOWN, PTA, PRHOA, XEMISSIG_SLT, XEMISRADIUS_SLT,  &
+                JPMODE_SLT, XDENSITY_SLT, XMOLARWEIGHT_SLT, ZCONVERTFACM0_SLT,  &
+                ZCONVERTFACM6_SLT, ZCONVERTFACM3_SLT, LVARSIG_SLT, LRGFIX_SLT,  &
+                CVERMOD  )  
 
-     CALL MASSFLUX2MOMENTFLUX_SLT(      &
-          PSFTS(:,NSV_SLTBEG:NSV_SLTEND), &!I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
-          PRHOA,                         &!I [kg/m3] air density
-          XEMISRADIUS_SLT,                &!I [um] emitted radius for the modes (max 3)
-          XEMISSIG_SLT                   &!I [-] emitted sigma for the different modes (max 3)
-          )
+  CALL MASSFLUX2MOMENTFLUX(         &
+    PSFTS(:,NSV_SLTBEG:NSV_SLTEND), & !I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
+    PRHOA,                          & !I [kg/m3] air density
+    XEMISRADIUS_SLT,                &!I [um] emitted radius for the modes (max 3)
+    XEMISSIG_SLT,                   &!I [-] emitted sigma for the different modes (max 3)
+    NSLTMDE,                        &
+    ZCONVERTFACM0_SLT,              &
+    ZCONVERTFACM6_SLT,              &
+    ZCONVERTFACM3_SLT,              &
+    LVARSIG_SLT, LRGFIX_SLT         ) 
 ENDIF
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -793,7 +813,9 @@ CALL DIAG_MISC_TEB_n(PTSTEP, ZDQS_TOWN, ZQF_BLD, ZQF_BLDWFR, ZQF_TOWN,         &
 IF (LCANOPY) THEN
   IF (N2M>0) CALL INIT_2M_10M( XP(:,2), XT(:,2), XQ(:,2),  XU, XZ, &
                                PU, PV, ZWIND, PRHOA,               &
-                               XT2M, XQ2M, XHU2M, XZON10M, XMER10M )
+                               XT2M, XQ2M, XHU2M, XZON10M, XMER10M,&
+                               ZWIND10M, ZWIND10M_MAX, ZT2M_MIN,   &
+                               ZT2M_MAX, ZHU2M_MIN, ZHU2M_MAX )
 ENDIF
 !
 IF (LHOOK) CALL DR_HOOK('COUPLING_TEB_N',1,ZHOOK_HANDLE)

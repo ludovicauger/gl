@@ -110,7 +110,6 @@ USE YOMCST    , ONLY : RD   , RV   , RTT  , RDT  ,&
 USE YOMGEM   , ONLY : TEQH
 USE YOMPHY0  , ONLY : RHCRIT1, RHCRIT2, GRHCMOD, RETAMIN, RFACNSM, RQCRNS,&
  & RDTFAC
-USE YOMPHY2  , ONLY : TSPHY
 
 IMPLICIT NONE
 
@@ -135,8 +134,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRHCRI(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PICE  (KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQSATS(KLON,KLEV) 
 
-REAL(KIND=JPRB) :: ZQLI(KLON,KLEV), ZQICE(KLON,KLEV)
-REAL(KIND=JPRB) :: ZAUTOL(KLON,KLEV), ZAUTOI(KLON,KLEV)
 REAL(KIND=JPRB) :: ZVETAF(KLEV)
 REAL(KIND=JPRB) :: ZRHCRI1(KLON), ZA(KLON), ZB(KLON), ZC(KLON) 
 REAL(KIND=JPRB) :: ZSURF(KLEV)
@@ -152,11 +149,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fctdoi.h"
                                                                                 
 !     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
 IF (LHOOK) CALL DR_HOOK('ACNEBSM',0,ZHOOK_HANDLE)
-
 !     ------------------------------------------------------------------
 
 !     I - CRITICAL RELATIVE HUMIDITY PROFILE DEPENDENT ON THE LOCAL RESOLUTION.

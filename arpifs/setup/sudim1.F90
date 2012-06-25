@@ -117,6 +117,7 @@ SUBROUTINE SUDIM1
 !      R. El Khatib 10-Aug-2011 NIOLEVG management
 !      K. YESSAD (Nov 2011): move GFL set-up in SUGFL1.
 !      K. YESSAD (Nov 2011): move (NFLSUL,NFLSA,NFLEN) calc. from SUDIM2 to SUDIM1.
+!      R. El Khatib 22-Mar-2012 Fix uninitialized variables + bounds checking issue
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -412,11 +413,8 @@ NPROMA=IABS(NPROMA)
 CALL POSNAM(NULNAM,'NAMDPHY')
 READ(NULNAM,NAMDPHY)
 
-IF(NUNDEFLD==1)THEN
-  IF(NVEXTRDYN==0) NVEXTRDYN=1
-  NVEXTR = NVEXTR + NVEXTRDYN
-ENDIF
-
+LCURR=.FALSE.
+LGELATO=.FALSE.
 CALL POSNAM(NULNAM,'NAMMCC')
 READ(NULNAM,NAMMCC)
 
@@ -561,6 +559,8 @@ ELSE
 ENDIF
 IF (INS_ZON == 0) NTCMAX=0
 
+LUVDER=.FALSE.
+
 WRITE(UNIT=NULOUT,FMT='('' SUDIM1 PRINTOUTS'',//)')
 IF(LR3D .OR. ANY(SPREAD(NCONF,1,2) == (/701,901/))) THEN  
   NFC2D =1
@@ -617,6 +617,9 @@ ELSEIF (ANY(SPREAD(NCONF,1,3) == (/923,931,932/))) THEN
   NVCLIS=0
   NTILES=0
   NCOM=0
+  NFLEVG=1
+  NIOLEVG=1
+  NRLEVX=1
   LVOR=.FALSE.
   LADER=.FALSE.
   LUVDER=.FALSE.

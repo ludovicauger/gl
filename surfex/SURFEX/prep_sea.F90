@@ -1,5 +1,5 @@
 !     #########
-SUBROUTINE PREP_SEA(HPROGRAM,HATMFILE,HATMFILETYPE)
+SUBROUTINE PREP_SEA(HPROGRAM,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
 !     #################################################################################
 !
 !!****  *PREP_SEA* - chooses scheme var. to prepare for sea
@@ -41,6 +41,8 @@ IMPLICIT NONE
 CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
 CHARACTER(LEN=28),  INTENT(IN)  :: HATMFILE    ! name of the Atmospheric file
 CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
+CHARACTER(LEN=28),  INTENT(IN)  :: HPGDFILE    ! name of the Atmospheric file
+CHARACTER(LEN=6),   INTENT(IN)  :: HPGDFILETYPE! type of the Atmospheric file
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
@@ -50,7 +52,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('PREP_SEA',0,ZHOOK_HANDLE)
 IF (CSEA=='SEAFLX') THEN
-  CALL PREP_SEAFLUX(HPROGRAM,HATMFILE,HATMFILETYPE)
+  CALL PREP_SEAFLUX(HPROGRAM,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
 END IF
 IF (LHOOK) CALL DR_HOOK('PREP_SEA',1,ZHOOK_HANDLE)
 !

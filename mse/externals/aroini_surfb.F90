@@ -57,7 +57,7 @@
 USE MODD_SURF_PAR,   ONLY   : XUNDEF
 !
 USE MODD_IO_SURF_ARO, ONLY : COUT, NLUOUT,                        &
-                           & CFILE, CFILETYPE, COUTFILE,          &
+                           & CFILE, CFILEPGD, CFILETYPE, COUTFILE,&
                            & LGAUSS, NGPTOTG,                     &
                            & NIU, NJU, NIB, NJB, NIE, NJE, NI, NJ,&
                            & NEXTI, NEXTJ, NGPTOT, NPROMA,        &
@@ -85,6 +85,8 @@ USE MODI_FMWRIT
 !
 USE MODI_INI_SUN
 USE MODI_INI_SW_SETUP
+
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -146,6 +148,7 @@ ENDIF
 IF(.NOT.LLFA) THEN
   IF (MYPROC == 1) THEN
     IF (LFMREAD) CALL FMOPEN(CFILE,'OLD',COUT,0,2,1,ININAR,IRESP)
+    IF (LFMREAD) CALL FMOPEN(CFILEPGD,'OLD',COUT,0,2,1,ININAR,IRESP)
   ENDIF
 ELSE
   CDNOMC='INITSURF'

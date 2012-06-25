@@ -38,8 +38,8 @@ IMPLICIT NONE
 CHARACTER(LEN=3),SAVE :: CFILETYPE='LFI' ! type of input or output file
 CHARACTER(LEN=28),SAVE :: COUTFILE    ! Name of the output FM-file
 CHARACTER(LEN=28),SAVE :: COUT        ! Name of output_listing file
-CHARACTER(LEN=28),SAVE :: CFILE         ='PREP'    ! Name of the input
-CHARACTER(LEN=28),SAVE :: CFILE_SAVE    ='PREP'    ! Name of the input
+CHARACTER(LEN=28),SAVE :: CFILE       ! Name of the input
+CHARACTER(LEN=28),SAVE :: CFILE_SAVE  ! Name of the input
 CHARACTER(LEN=28),SAVE :: CFILEOUT_ARO  ='AROMOUT' ! Name of the output
 CHARACTER(LEN=28),SAVE :: CFILEPGD      ='PGD'     ! Name of the pgd file
 INTEGER                :: NLUOUT      ! output listing logical unit

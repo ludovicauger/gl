@@ -1,3 +1,4 @@
+!OPTION! -O nochg -O nodarg -O nodiv -O noiodo -O nomove -O overlap -O noshapeprop -Nfusion -i errchk
 SUBROUTINE SURAND2(KSTEP)
 
 !**** *SURAND2*  - Initialize stochastic physic parameters - part 2
@@ -45,6 +46,7 @@ SUBROUTINE SURAND2(KSTEP)
 !        M. Steinheimer 09-10-27 spectral backscatter update (changes to RVP,
 !                          changes related to option LSTOPH_SPBS_FAST)
 !        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

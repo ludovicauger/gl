@@ -81,7 +81,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* default value
 !
-  GMASK=(XSEA/=1.)
+  GMASK=(XSEA/=1..AND. XZ0REL/=0.)
   ZZ0EFF(:) = XUNDEF
 !
 !*      2.     Constant orographic roughness length

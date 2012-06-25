@@ -1,5 +1,5 @@
 !     #################################################################################
-SUBROUTINE PREP_SURF_ATM(HPROGRAM,HATMFILE,HATMFILETYPE)
+SUBROUTINE PREP_SURF_ATM(HPROGRAM,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
 !     #################################################################################
 !
 !!****  *PREP_SURF_ATM* - driver for surface fields preparation
@@ -44,14 +44,17 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM    ! program calling surf. schemes
-CHARACTER(LEN=28), INTENT(IN) :: HATMFILE    ! name of the Atmospheric file
-CHARACTER(LEN=6),  INTENT(IN) :: HATMFILETYPE! type of the Atmospheric file
-!
+CHARACTER(LEN=*),  INTENT(IN) :: HPROGRAM    ! program calling surf. schemes
+CHARACTER(LEN=*),  INTENT(IN) :: HATMFILE    ! name of the Atmospheric file
+CHARACTER(LEN=*),  INTENT(IN) :: HATMFILETYPE! type of the Atmospheric file
+CHARACTER(LEN=*),  INTENT(IN) :: HPGDFILE    ! name of the Atmospheric file
+CHARACTER(LEN=*),  INTENT(IN) :: HPGDFILETYPE! type of the Atmospheric file
 !
 !*      0.2    declarations of local variables
 CHARACTER(LEN=28)               :: YATMFILE    ! name of the Atmospheric file
 CHARACTER(LEN=6)                :: YATMFILETYPE! type of the Atmospheric file
+CHARACTER(LEN=28)               :: YPGDFILE    ! name of the Atmospheric file
+CHARACTER(LEN=6)                :: YPGDFILETYPE! type of the Atmospheric file
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !
@@ -66,35 +69,47 @@ ELSE
   YATMFILE='                            '
 ENDIF
 !
+IF ( LEN_TRIM(HPGDFILE)>0 ) THEN
+  YPGDFILE=HPGDFILE
+ELSE
+  YPGDFILE='                            '
+ENDIF
+!
 IF (  LEN_TRIM(HATMFILETYPE)>0 ) THEN
   YATMFILETYPE=HATMFILETYPE
 ELSE
   YATMFILETYPE='      '
 ENDIF
 !
+IF (  LEN_TRIM(HPGDFILETYPE)>0 ) THEN
+  YPGDFILETYPE=HPGDFILETYPE
+ELSE
+  YPGDFILETYPE='      '
+ENDIF
+!
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 ! SEA Tile calculations:
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
-IF(NDIM_SEA>0) CALL PREP_SEA(HPROGRAM,YATMFILE,YATMFILETYPE)
+IF(NDIM_SEA>0) CALL PREP_SEA(HPROGRAM,YATMFILE,YATMFILETYPE,YPGDFILE,YPGDFILETYPE)
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 ! INLAND WATER Tile calculations:
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
-IF(NDIM_WATER>0) CALL PREP_INLAND_WATER(HPROGRAM,YATMFILE,YATMFILETYPE)
+IF(NDIM_WATER>0) CALL PREP_INLAND_WATER(HPROGRAM,YATMFILE,YATMFILETYPE,YPGDFILE,YPGDFILETYPE)
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 ! NATURAL SURFACE Tile calculations:
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
-IF(NDIM_NATURE>0) CALL PREP_NATURE(HPROGRAM,YATMFILE,YATMFILETYPE)
+IF(NDIM_NATURE>0) CALL PREP_NATURE(HPROGRAM,YATMFILE,YATMFILETYPE,YPGDFILE,YPGDFILETYPE)
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 ! URBAN Tile calculations:
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
-IF(NDIM_TOWN>0) CALL PREP_TOWN(HPROGRAM,YATMFILE,YATMFILETYPE)
+IF(NDIM_TOWN>0) CALL PREP_TOWN(HPROGRAM,YATMFILE,YATMFILETYPE,YPGDFILE,YPGDFILETYPE)
 !
 CALL CLEAR_GRIB_INDEX
 !

@@ -33,7 +33,8 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_PREP_TEB,   ONLY : CFILE_TEB, CTYPE, CFILE_WS, CTYPE_WS, XWS_ROOF, XWS_ROAD, &
+USE MODD_PREP_TEB,   ONLY : CFILE_TEB, CTYPE, CFILEPGD_TEB, CTYPEPGD,                   &
+                              CFILE_WS, CTYPE_WS, XWS_ROOF, XWS_ROAD,                   &
                               CFILE_TS, CTYPE_TS, XTS_ROOF, XTS_ROAD, XTS_WALL,         &
                               XTI_BLD, XTI_ROAD,                                        &
                               XWS_ROAD_DEF, XWS_ROOF_DEF, XTI_BLD_DEF  
@@ -66,6 +67,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DEFAULT_PREP_TEB',0,ZHOOK_HANDLE)
 CFILE_TEB= '                          '
 CTYPE    = 'GRIB  '
+CFILEPGD_TEB = '                          '
+CTYPEPGD      = '      '
 CFILE_WS = '                          '
 CTYPE_WS = '      '
 CFILE_TS = '                          '

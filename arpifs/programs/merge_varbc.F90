@@ -24,12 +24,12 @@ PROGRAM MERGE_VARBC
 !   Original    2008/03/10
 !   V. Guidard  2010/02/03  Adaptation to new VarBC structure (cy36)
 !   R. El Khatib 17-Apr-2010 Allocatable arrays
-
+!      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPRB, JPIM
 USE yomhook , ONLY : LHOOK, DR_HOOK
-USE yomct0  , ONLY : LSCREEN, NPROC, CNMEXP
+USE yomct0  , ONLY : LSCREEN, NPROC, CNMEXP, LSCMEC
 USE yomana  , ONLY : NANDAT, NANTIM
 USE YOMCST  , ONLY : RPI
 USE YOMMP   , ONLY : MYPROC
@@ -54,6 +54,8 @@ TYPE(type_varbc), ALLOCATABLE :: YLVARBC2(:)
 #include "sulun.intfb.h"
 
 IF (lhook) CALL dr_hook('MERGE_VARBC',0,zhook_handle)
+
+LSCMEC=.FALSE.
 
 CALL SULUN
 
