@@ -303,6 +303,8 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  $test_defs{'AROME_BD_ARO'}{'SURFEX_PREP'}= 'yes' ;
  $test_defs{'AROME_BD_ARO'}{'BDINT'}      = '3' ;
  $test_defs{'AROME_BD_ARO'}{'BDSTRATEGY'} = 'same_forecast' ;
+ $test_defs{'AROME_BD_ARO'}{'ANAATMO'}    = 'none' ;
+ $test_defs{'AROME_BD_ARO'}{'ANASURF'}    = 'none' ;
  $test_defs{'AROME_BD_ARO'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_1WAY ;
  $test_defs{'AROME_BD_ARO'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_AROME/@YYYY@/@MM@/@DD@/@HH@/';
 
