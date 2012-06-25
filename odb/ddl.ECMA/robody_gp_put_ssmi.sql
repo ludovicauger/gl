@@ -1,1 +1,0 @@
-../ddl/robody_gp_put_ssmi.sql

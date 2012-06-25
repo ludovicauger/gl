@@ -1,1 +1,0 @@
-../ddl/smon_mwimg.sql
