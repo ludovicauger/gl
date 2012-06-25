@@ -23,6 +23,8 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
 
  ! ---------------------------------------------------
 
+ lmisval = ( ANY(ABS(fld(:,:)-rmisval)<1.e-6_jprb))
+
  ! Diagnostics
  IF (lmakemean) THEN
     key%fmin = MINVAL(fld)

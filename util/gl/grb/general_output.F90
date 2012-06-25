@@ -29,10 +29,10 @@ SUBROUTINE general_output(ounit,okey,ofld,otype)
 
     IF ( okey%ppp /= 0 .AND. okey%lwrite ) THEN
        
-       IF ( .NOT. lmisval ) THEN
-          ! Turn on bitmap if necessary
-          lmisval = ( ANY(ABS(ofld-rmisval)<1.e-6_jprb))
-       ENDIF
+!       IF ( .NOT. lmisval ) THEN
+!          ! Turn on bitmap if necessary
+!          lmisval = ( ANY(ABS(ofld-rmisval)<1.e-6_jprb))
+!       ENDIF
        CALL gwrite(ounit,ohead%geo,okey,ofld)
 
     ENDIF

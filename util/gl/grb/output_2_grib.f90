@@ -57,13 +57,13 @@ SUBROUTINE output_2_grib(inkey,         &
  ! Check if we have any missing data
  !
 
- DO j=1,nreadkey
-    IF ( ANY(ABS(allfld(:,:,j)-rmisval)<1.e-6_jprb)) THEN
-       lbitmap = .TRUE.
-       WRITE(6,*)'Bitmap is on and missing data set to',rmisval
-       EXIT
-    ENDIF
- ENDDO
+!DO j=1,nreadkey
+!   IF ( ANY(ABS(allfld(:,:,j)-rmisval)<1.e-6_jprb)) THEN
+!      lbitmap = .TRUE.
+!      WRITE(6,*)'Bitmap is on and missing data set to',rmisval
+!      EXIT
+!   ENDIF
+!ENDDO
 
  DO j=1,nreadkey
 
@@ -78,11 +78,11 @@ SUBROUTINE output_2_grib(inkey,         &
     inkey%tri  = readkey(j)%tri
     inkey%nobits  = readkey(j)%nobits
 
-    IF ( do_set_ksec ) THEN
-       CALL set_ksec(inkey,outgeo,lffmin,ffmin,lbitmap,imisval,rmisval)
-       CALL set_zsec2(outgeo)
+!    IF ( do_set_ksec ) THEN
+!      CALL set_ksec(inkey,outgeo,lffmin,ffmin,lbitmap,imisval,rmisval)
+!      CALL set_zsec2(outgeo)
 !       do_set_ksec = .FALSE.
-    ENDIF
+!   ENDIF
 
     CALL gwrite(ounit,outgeo,inkey,allfld(:,:,j))
 
