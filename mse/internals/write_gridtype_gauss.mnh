@@ -1,6 +1,6 @@
 !     ######spl
-      SUBROUTINE WRITE_GRIDTYPE_GAUSS(HPROGRAM,KLU,KGRID_PAR,PGRID_PAR,KRESP)
-!     #################################################################
+SUBROUTINE WRITE_GRIDTYPE_GAUSS(HPROGRAM,KLU,KGRID_PAR,PGRID_PAR,KRESP)
+!#################################################################
 !
 !!****  *WRITE_GRIDTYPE_GAUSS* - routine to write the horizontal grid
 !!
@@ -59,6 +59,9 @@ INTEGER, DIMENSION(:), ALLOCATABLE :: INLOPA ! number of pseudo-longitudes on ea
                                              ! pseudo-latitude circle
 REAL,    DIMENSION(KLU) :: ZLAT ! latitudes
 REAL,    DIMENSION(KLU) :: ZLON ! longitudes
+REAL,    DIMENSION(KLU) :: ZLAT_XY
+REAL,    DIMENSION(KLU) :: ZLON_XY
+REAL,    DIMENSION(KLU) :: ZMESH_SIZE
 
 INTEGER                            :: IL    ! total number of points
 !
@@ -68,12 +71,11 @@ CHARACTER(LEN=100)                :: YCOMMENT ! comment written in the file
 !*       1.    Projection and 2D grid parameters
 !              ---------------------------------
 !
-
-!
 CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,INLATI)
 !
 ALLOCATE(INLOPA(INLATI))
-CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,INLATI,ZLAPO,ZLOPO,ZCODIL,INLOPA(:),IL,ZLAT,ZLON)
+CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,INLATI,ZLAPO,ZLOPO,ZCODIL,INLOPA(:),IL,&
+                        ZLAT,ZLON,ZLAT_XY,ZLON_XY,ZMESH_SIZE)
 !
 !---------------------------------------------------------------------------
 !
@@ -88,6 +90,9 @@ CALL WRITE_SURF(HPROGRAM,'CODIL',ZCODIL,KRESP,YCOMMENT)
 CALL WRITE_SURF(HPROGRAM,'NLOPA',INLOPA(:),KRESP,YCOMMENT,HDIR='-')
 CALL WRITE_SURF(HPROGRAM,'LATGAUSS',ZLAT(:),KRESP,YCOMMENT)
 CALL WRITE_SURF(HPROGRAM,'LONGAUSS',ZLON(:),KRESP,YCOMMENT)
+CALL WRITE_SURF(HPROGRAM,'LAT_G_XY',ZLAT_XY(:),KRESP,YCOMMENT)
+CALL WRITE_SURF(HPROGRAM,'LON_G_XY',ZLON_XY(:),KRESP,YCOMMENT)
+CALL WRITE_SURF(HPROGRAM,'MESHGAUSS',ZMESH_SIZE(:),KRESP,YCOMMENT)
 !
 !---------------------------------------------------------------------------
 DEALLOCATE(INLOPA)

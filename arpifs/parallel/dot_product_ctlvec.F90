@@ -21,6 +21,7 @@ SUBROUTINE DOT_PRODUCT_CTLVEC(ydcv1,ydcv2,prod1,prod2,prod3,prod4,prod5, &
 !        M.Fisher      17-Mar-2004 Wavelet Jb
 !        Y.Tremolet    23-Mar-2004 Made initial condition optional
 !        Y.Tremolet    29-Sep-2004 Model error
+!        A.Deckmyn     01-Oct-2008 LAM wavelet Jb
 ! ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -151,7 +152,10 @@ ENDIF
 !cf this is needed to save place for the U**2+V**2(jlev) from pack_loc_lam
 ! (computed - hopefully - the same way on every processor)
 IF (ydcv1%lam1d) THEN
-  IF (ydcv1%lwaveletjb) CALL ABOR1 ('dot_product_ctlvec probably does not work for LELAM.AND.LJBWAVELET')
+!ad: with wavelet Jb, ylic isn't allocated yet, so first call inq_spec
+  IF  (ydcv1%lwaveletjb) THEN
+    CALL inq_spec(ylic,ydcv1%nsmax,ydcv1%nmsmax,ydcv1%ns3d,ydcv1%ns2d,ydcv1%ns1d)
+  ENDIF
   ilevl=ilevl+ylic%nflevl
   ilevg=ilevg+ylic%nflevg
   inumlev(:)=inumlev(:)+ylic%numll(:)
@@ -232,7 +236,6 @@ ENDIF
 
 IF (ALLOCATED(zallms)) DEALLOCATE(zallms)
 IF (ydcv1%lam1d) THEN
-  IF (ydcv1%lwaveletjb) CALL ABOR1 ('dot_product_ctlvec probably does not work for LELAM.AND.LJBWAVELET')
 ! Nothing until now because this stuff is already on all procs
   CALL pack_loc_lam(ylic,ydcv1%lamcv(:),ydcv2%lamcv(:), &
    & zloclevs(ioff+1:ioff+ylic%nflevl))  
@@ -254,7 +257,7 @@ DO jb=2,NPRTRV
   jdisp(jb)=jdisp(jb-1)+inumlev(jb-1)
 ENDDO
 
-IF (ydcv1%lwaveletjb) THEN
+IF (ydcv1%lwaveletjb .AND. .NOT. lelam) THEN
   IF( LREPRO4DVAR )THEN
     ALLOCATE (zprodarr(N_WAVELET_SCALES+1))
     ALLOCATE (ZLOCGP(SUM(GRID_DEFINITION(1:N_WAVELET_SCALES+1)%NGPTOT)))
@@ -413,7 +416,14 @@ IF (ydcv1%lwaveletjb) THEN
     CALL GSTATS(1960,1)
 
   ENDIF
-
+ELSEIF (ydcv1%lwaveletjb .AND. lelam) THEN
+  ZZLOCGP=0.0_JPRB
+  DO II=1,SIZE(ydcv1%initcv)
+    ZZLOCGP=ZZLOCGP + ydcv1%initcv(II)*ydcv2%initcv(II)
+  ENDDO
+  CALL MPL_ALLREDUCE(PSENDBUF=ZZLOCGP,CDOPER='SUM',LDREPROD=.TRUE.,&
+     & CDSTRING='DOT_PRODUCT_CTLVEC:wavlam')
+  prod1=ZZLOCGP
 ELSE
   IF (ydcv1%linitcv) THEN
     CALL sum_all_levs(ylic,zalllevs,jdisp,prod1)

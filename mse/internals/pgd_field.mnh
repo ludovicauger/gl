@@ -114,7 +114,7 @@ ELSEIF (LEN_TRIM(HFILE)==0) THEN
   WRITE(ILUOUT,*) '* There is no prescribed value and no input file          *'
   WRITE(ILUOUT,*) '***********************************************************'
   WRITE(ILUOUT,*) ' '
-  STOP
+  CALL ABOR1_SFX('PGD_FIELD: NO PRESCRIBED VALUE NOR INPUT FILE FOR '//HFIELD)
 !
 !-------------------------------------------------------------------------------
 ELSE
@@ -141,7 +141,7 @@ ELSE
 !
   SELECT CASE (HAREA)
     CASE ('LAN')
-      WHERE (XTOWN(:)+XNATURE(:)==0. .AND. NSIZE(:)==0 ) NSIZE(:) = -1
+      WHERE ((XTOWN(:)+XNATURE(:))==0. .AND. NSIZE(:)==0 ) NSIZE(:) = -1
     CASE ('TWN')
       WHERE (XTOWN  (:)==0. .AND. NSIZE(:)==0 ) NSIZE(:) = -1
     CASE ('NAT')
@@ -170,6 +170,8 @@ END IF
 !             ------------------
 !
 SELECT CASE (HAREA)
+  CASE ('LAN')
+          YMASK = 'LAND  '
   CASE ('TWN')
           YMASK = 'TOWN  '
   CASE ('NAT')
@@ -186,7 +188,7 @@ END SELECT
 CALL GET_TYPE_DIM_n(YMASK,IDIM)
 IF (IDIM/=SIZE(PFIELD)) THEN
    WRITE(ILUOUT,*)'Wrong dimension of MASK: ',IDIM,SIZE(PFIELD)
-   STOP
+   CALL ABOR1_SFX('PGD_FIELD: WRONG DIMENSION OF MASK')
 ENDIF
 
 ALLOCATE(IMASK(IDIM))

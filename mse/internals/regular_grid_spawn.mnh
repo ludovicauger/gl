@@ -99,13 +99,13 @@ IF ( KXOR+KXSIZE-1 > KIMAX1 ) THEN
   WRITE(KLUOUT,*) 'spawned domain is not contained in the input domain'
   WRITE(KLUOUT,*) 'IXOR = ', KXOR, ' IXSIZE = ', KXSIZE,&
                   ' with NIMAX(file) = ', KIMAX1
-  STOP
+  CALL ABOR1_SFX('REGULAR_GRID_SPAWN: (1) SPAWNED DOMAIN NOT CONTAINED IN INPUT DOMAIN')
 END IF
 IF ( KYOR+KYSIZE-1 > KJMAX1 ) THEN
   WRITE(KLUOUT,*) 'spawned domain is not contained in the input domain'
   WRITE(KLUOUT,*) 'IYOR = ', KYOR, ' IYSIZE = ', KYSIZE,&
                   ' with NJMAX(file) = ', KJMAX1
-  STOP
+  CALL ABOR1_SFX('REGULAR_GRID_SPAWN: (2) SPAWNED DOMAIN NOT CONTAINED IN INPUT DOMAIN')
 END IF
 !
 !------------------------------------------------------------------------------

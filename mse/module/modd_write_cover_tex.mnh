@@ -30,7 +30,7 @@
 IMPLICIT NONE
 !
 INTEGER           :: NTEX       ! logical unit of file 'class.tex'
-INTEGER, PARAMETER:: NPAGES = 5 ! number of pages for array
+INTEGER, PARAMETER:: NPAGES = 12 ! number of pages for array
 INTEGER, PARAMETER:: NLINES = 50! number of lines per page
 !
 CHARACTER(LEN=2)                               :: CLANG = 'EN' ! language used

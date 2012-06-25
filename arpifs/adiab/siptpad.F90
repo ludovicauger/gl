@@ -22,12 +22,11 @@ SUBROUTINE SIPTPAD(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 !           TYPICAL VALUES ARE  NDLSUR,1  FOR GRID POINT ARRAY
 !                               1,NFLSUR  FOR SPECTRAL ARRAY
 
-!        PDH   : HORIZONTAL DIVERGENCE  - input
-!        PDV   : VERTICAL   DIVERGENCE  - input
-!        PRNH  : NONHYDROSTATIC PRESSURE DEPARTURE DEVIDED BY
-!                REFERENCE PRESSURE     - output
-!        PT    : TEMPERATURE            - output
-!        PSP   : SURFACE PRESSURE       - output
+!        PDH   : HORIZONTAL DIVERGENCE                       - input
+!        PDV   : VERTICAL DIVERGENCE VARIABLE                - input
+!        PRNH  : NONHYDROSTATIC PRESSURE DEPARTURE VARIABLE  - output
+!        PT    : TEMPERATURE                                 - output
+!        PSP   : LOG(SURFACE PRESSURE)                       - output
 !        KNLON : NUMBER OF VERTICAL COLUMNS TREATED
 
 !        Implicit arguments :
@@ -52,6 +51,7 @@ SUBROUTINE SIPTPAD(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 !     --------------
 !        Original : November 1998
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,6 +60,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD
 USE YOMDYN   , ONLY : SITR
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -71,16 +73,27 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDV(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRNH(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP(KNLON) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IAD, ILEV, ILON, INLON, JLEV, JLON
 
 REAL(KIND=JPRB) :: Z3DIVC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "sitnuad.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SIPTPAD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
+! ky: caution: this piece of code may not be properly updated
+!     for NPDVAR=2 and NVDVAR=3 or 4.
+
 ILEV = KLEV
 ILON = KLON
 INLON= KNLON

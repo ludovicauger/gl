@@ -36,6 +36,7 @@
 USE MODD_SEAFLUX_n,      ONLY : XSST, XZ0, TTIME
 !
 USE MODI_WRITE_SURF
+USE MODI_WRITESURF_OCEAN_N
 !
 IMPLICIT NONE
 !
@@ -54,6 +55,8 @@ CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 !
 !-------------------------------------------------------------------------------
 !
+!
+CALL WRITESURF_OCEAN_n(HPROGRAM)
 !
 !*       3.     Prognostic fields:
 !               -----------------

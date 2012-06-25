@@ -5,7 +5,8 @@ SUBROUTINE GPRTAD(LDSPRT,KPROMA,KSTART,KEND,KLEV,PRD,PRV,&
 !*    *GPRTAD* 
 
 !     Purpose
-!     -------  To calculate RT and its derivates 
+!     -------  To calculate RT and its derivates (adjoint code)
+
 !     Interface
 !     ---------
 
@@ -50,6 +51,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDYN    ,ONLY : LDRY_ECMWF
 
+!----------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
@@ -75,16 +78,24 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRT(KPROMA,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRTL(KPROMA,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRTM(KPROMA,KLEV) 
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
+
+!----------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV, JLH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!----------------------------------------------------------
+
 #include "abor1.intfb.h"
 
-!     ------------------------------------------------------------------
+!----------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('GPRTAD',0,ZHOOK_HANDLE)
+
+!----------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('GPRTAD',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GPRTAD') CALL ABOR1('GPRTAD: BAD NUMBER OF ARGUMENTS!')
 
 !---------------------------------------------------------------
@@ -127,6 +138,7 @@ DO JLEV=1,KLEV
   ENDDO
 ENDDO
 
+!----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPRTAD',1,ZHOOK_HANDLE)
 END SUBROUTINE GPRTAD
 

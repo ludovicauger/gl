@@ -1,14 +1,13 @@
 MODULE CONEO_MOD
   !
-  !Version 2005.1118 by JD GRIL
+  !Version 2008.0911 by JD GRIL
   !
 #include "mykind.h"
   !
   USE PARKIND1, ONLY : JPIM, JPRB
-  USE CONSTANTES_STANDART
-  USE NEW_TYPES
-  USE EGGX_TOOLS
-  USE CADRE_FA
+  USE CONSTANTES_STANDART, ONLY : C1RNO, FPI, LENNF, LENCH, CFORM
+  USE EGGX_TOOLS, ONLY : EGGXVAR, VALOUTEGGX, DELTA, FACAD, FILL_EGGVAR, OUTEGGX
+  USE CADRE_FA, ONLY : FRMFA, CREATE_FA_CAD, DATA_FA_CAD
   USE EGGPACK, ONLY : NBPTS
   USE EGGANGLES, ONLY : LOLA, ANGLE_DOMAIN, LOLAR, LOLAD
   USE STRING_CONVERT, ONLY : NAME_FILE
@@ -24,7 +23,7 @@ CONTAINS
     INTEGER(KIND=JPIM), INTENT(IN)                                          :: NARG
 
     INTEGER(KIND=JPIM)                                         :: NDEB, IN, IR, IRF, IREP, IRC, I, &
-         NROTEQ, KGIVO, KSOTRP, NDLUN, NDLUX, NDGUN, NDGUX
+         NROTEQ, KGIVO, KSOTRP, NDLUN, NDLUX, NDGUN, NDGUX, NMSMAX_Q, NSMAX_Q, NMSMAX_L, NSMAX_L
     REAL(KIND=JPRB)                                            :: ERPK
     TYPE(FACAD)                                                :: ICAD
     TYPE(EGGXVAR)                                              :: VAREGGI, VAREGGO
@@ -41,8 +40,9 @@ CONTAINS
     !
     _EXTERN1_(IARGC, GETARG)
 
-    NAMELIST /NAML/ NROTEQ, REF, CENTER, SW, NE, ERPK, PDL, KGIVO, KSOTRP, NDLUN, NDLUX, NDGUN, NDGUX
-
+    NAMELIST /NAML/ NROTEQ, REF, CENTER, SW, NE, ERPK, PDL, KGIVO, KSOTRP, NDLUN, NDLUX, NDGUN, NDGUX, NMSMAX_Q, NSMAX_Q, &
+                  & NMSMAX_L, NSMAX_L
+    ! Les troncatures ne sont presentes que pour etre en accord avec le format de sortie d OUT_NAM
     IRROR= 0_JPIM
     FLGF = .FALSE.
     IN   = 10_JPIM
@@ -464,3 +464,4 @@ CONTAINS
     PRINTDIFF = IR   
   END FUNCTION PRINTDIFF
 END MODULE CONEO_MOD
+

@@ -48,6 +48,9 @@ SUBROUTINE SUPHY3(KULOUT)
 !        Modified 2000-12-12 by E. Bazile: CYCORA's default value.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R.Brozkova    24-Sep-2006 ALARO-0 (new cloud model)
+!        03-Oct-2008 J. Masek      parameters for NER statistical model
+!        22-Oct-2008 T. Kral       parameters for new gaseous transmission
+!                                  functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -55,7 +58,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMPHY   , ONLY : LCLSATUR
+USE YOMPHY   , ONLY : LCLSATUR ,LRPROX
 USE YOMPHY3  , ONLY : GCA      ,GCB      ,GCC      ,VDP      ,&
  & VNP      ,BSFSA    ,BSFSI    ,BSFSN    ,BSFTA    ,&
  & BSFTI    ,BSFTN    ,EARRT    ,EOASA    ,EOASI    ,&
@@ -68,7 +71,9 @@ USE YOMPHY3  , ONLY : GCA      ,GCB      ,GCC      ,VDP      ,&
  & FCM_DEL_A,FCM_DEL_D,FCM_MU_A ,FCM_MU_D ,FCM_N_I  ,&
  & FCM_N_L  ,FCM_P_AI ,FCM_P_AL ,FCM_P_DI ,FCM_P_DL ,&
  & FCM_P_GI ,FCM_P_GL ,FCM_Q_AI ,FCM_Q_AL ,FCM_Q_DI ,&
- & FCM_Q_DL ,FCM_Q_GI ,FCM_Q_GL ,N_SPBAND ,REXP_NEB
+ & FCM_Q_DL ,FCM_Q_GI ,FCM_Q_GL ,N_SPBAND ,REXP_NEB ,&
+ & FSM_CC   ,FSM_DD   ,FSM_EE   ,FSM_FF   ,FSM_GG   ,&
+ & FSM_HH   ,FSM_II   ,GOLCA    ,GOLCB    ,GOLCC
 
 IMPLICIT NONE
 
@@ -199,6 +204,27 @@ VNP(2,6)=.16334E+01_JPRB
 VNP(3,6)=.48164E+00_JPRB
 VNP(4,6)=.56140E-02_JPRB
 VNP(5,6)=.67790E-04_JPRB
+GOLCA(1)=0._JPRB
+GOLCB(1)=0._JPRB
+GOLCC(1)=0._JPRB
+GOLCA(2)=0._JPRB
+GOLCB(2)=0._JPRB
+GOLCC(2)=0._JPRB
+GOLCA(3)=0._JPRB
+GOLCB(3)=0._JPRB
+GOLCC(3)=0._JPRB
+GOLCA(4)=0._JPRB
+!GOLCA(4)=9.04151e-02_JPRB  ! to be activated later
+GOLCB(4)=1.66625e+03_JPRB
+GOLCC(4)=5.02361e+09_JPRB
+GOLCA(5)=0._JPRB
+!GOLCA(5)=8.25057e-02_JPRB  ! to be activated later
+GOLCB(5)=9.54721e+03_JPRB
+GOLCC(5)=6.34968e+13_JPRB
+GOLCA(6)=0._JPRB
+!GOLCA(6)=1.16030e-02_JPRB  ! to be activated later
+GOLCB(6)=1.48917e+10_JPRB
+GOLCC(6)=7.38043e+13_JPRB
 
 ! Default values for cloud model - first index denotes spectral band:
 !   1 - solar
@@ -299,6 +325,43 @@ FCM_Q_GL(2,2) =  2.78446e+00_JPRB
 FCM_Q_GL(2,3) =  0.00000e+00_JPRB
 REXP_NEB      = 8.0_JPRB
 
+! default values for NER statistical model
+IF (LRPROX) THEN
+  FSM_CC=0.14_JPRB
+  FSM_DD=3.5_JPRB
+  FSM_EE=0.07_JPRB
+  FSM_FF=1.5_JPRB
+  FSM_GG=0.14_JPRB
+  FSM_HH=20._JPRB
+  FSM_II=0._JPRB
+
+  ! to be activated later
+  !FSM_CC=0.1948_JPRB
+  !FSM_DD=4.6103_JPRB
+  !FSM_EE=0.1331_JPRB
+  !FSM_FF=2.5_JPRB
+  !FSM_GG=0.1055_JPRB
+  !FSM_HH=17._JPRB
+  !FSM_II=-0.04352_JPRB
+ELSE
+  FSM_CC=0.29_JPRB
+  FSM_DD=2.0_JPRB
+  FSM_EE=0.07_JPRB
+  FSM_FF=1.5_JPRB
+  FSM_GG=0.14_JPRB
+  FSM_HH=20._JPRB
+  FSM_II=0._JPRB
+
+  ! to be activated later
+  !FSM_CC=0.4824_JPRB
+  !FSM_DD=1.7166_JPRB
+  !FSM_EE=0.1641_JPRB
+  !FSM_FF=2.5_JPRB
+  !FSM_GG=0.2678_JPRB
+  !FSM_HH=20._JPRB
+  !FSM_II=-0.09668_JPRB
+ENDIF
+
 !        1.2 Modify default values according to LECMWF
 
 IF (LECMWF) THEN
@@ -337,12 +400,15 @@ WRITE(UNIT=KULOUT,FMT='('' BSFSA = '',E10.4,'' BSFSI = '',E10.4 &
  & ,'' VNP(5,6) = '',5E12.5,/,5(12X,5E12.5,/)&
  & ,'' QLIMI = '',E10.4 &
  & ,'' GIREC1 = '',E10.4,'' GIREC2 = '',E10.4,'' GIREC3 = '',E10.4 &
- & ,'' GIREC4 = '',E10.4 &
+ & ,'' GIREC4 = '',E10.4,/ &
+ & ,'' GOLCA = '',6(1X,E10.4),/ &
+ & ,'' GOLCB = '',6(1X,E10.4),/ &
+ & ,'' GOLCC = '',6(1X,E10.4) &
  & )')&
  & BSFSA,BSFSI,BSFSN,BSFTA,BSFTI,BSFTN,EARRT,EOASA,EOASI,EOASN,&
  & EOATA,EOATI,EOATN,EODSA,EODSI,EODSN,EODTA,EODTI,EODTN,EORAY,&
  & GCA,GCB,GCC,GCD4,GCE4,QCO2,QLIP0,USAA,USAI,USAN,USBA,USBI,USBN,&
- & VDP,VNP,QLIMI,GIREC1,GIREC2,GIREC3,GIREC4  
+ & VDP,VNP,QLIMI,GIREC1,GIREC2,GIREC3,GIREC4,GOLCA,GOLCB,GOLCC  
 
 IF (LCLSATUR) THEN
   WRITE(KULOUT,'('' N_SPBAND = '',I2,'' REXP_NEB = '',F5.2)') &
@@ -396,6 +462,14 @@ IF (LCLSATUR) THEN
   WRITE(KULOUT,'('' FCM_Q_GL (:,2) ='',2(1X,ES12.5))') FCM_Q_GL (:,2)
   WRITE(KULOUT,'('' FCM_Q_GL (:,3) ='',2(1X,ES12.5))') FCM_Q_GL (:,3)
 ENDIF
+
+WRITE(KULOUT,'('' FSM_CC ='',ES12.5)') FSM_CC
+WRITE(KULOUT,'('' FSM_DD ='',ES12.5)') FSM_DD
+WRITE(KULOUT,'('' FSM_EE ='',ES12.5)') FSM_EE
+WRITE(KULOUT,'('' FSM_FF ='',ES12.5)') FSM_FF
+WRITE(KULOUT,'('' FSM_GG ='',ES12.5)') FSM_GG
+WRITE(KULOUT,'('' FSM_HH ='',ES12.5)') FSM_HH
+WRITE(KULOUT,'('' FSM_II ='',ES12.5)') FSM_II
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUPHY3',1,ZHOOK_HANDLE)

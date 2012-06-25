@@ -89,7 +89,7 @@ DO JSV=1, size(HSV)
    IF (TRIM(HSV(JSV)) == "BCJ") I_CH_BCj=JSV-KSV_CHSBEG+1
 END DO
 
-ZMI(:) = 12.
+ZMI(:) = 250.
 ZMI(JP_AER_SO4)  = 98.
 ZMI(JP_AER_NO3)  = 63.
 ZMI(JP_AER_NH3)  = 17.

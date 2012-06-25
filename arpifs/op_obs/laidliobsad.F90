@@ -1,22 +1,18 @@
-SUBROUTINE LAIDLIOBSAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
- & KFLDN,KFLDX,&
- & PDLAT,PDLO,KL0,&
- & PXSL,PXF)  
+SUBROUTINE LAIDLIOBSAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
+ & PDLAT,PDLO,KL0,PXSL,PXF)  
 
-#ifdef DOC
-!**** *LAIDLIAD-  semi-LAgrangian scheme:
-!                 Bilinear horizontal interpolations for one variable.
+!**** *LAIDLIOBSAD-  Observation interpolator:
+!                    AD of Bilinear horizontal interpolations for one variable.
 
 !     Purpose.
 !     --------
-!       Performs bilinear horizontal interpolations for one variable.
+!       Performs AD of bilinear horizontal interpolations for one variable.
+!       The position of the interpolation point and the weights
+!        are considered as constants (they are not differentiated).
 
 !**   Interface.
 !     ----------
-!        *CALL* *LAIDLIAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                        ,KFLDN,KFLDX
-!                        ,PDLAT,PDLO,KL0
-!                        ,PXSL,PXF)
+!        *CALL* *LAIDLIOBSAD(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -37,7 +33,7 @@ SUBROUTINE LAIDLIOBSAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !                    on a same longitude.
 !          KL0     - indices of the four western points
 !                    of the 16 points interpolation grid.
-!          PXSL    - semi-lagrangian variable.
+!          PXSL    - quantity to be interpolated.
 
 !        OUTPUT:
 !          PXF     - interpolated variable.
@@ -53,7 +49,7 @@ SUBROUTINE LAIDLIOBSAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !     ----------
 
 !        No external.
-!        Called by LARCIN.
+!        Called by SLINTAD.
 
 !     Reference.
 !     ----------
@@ -68,14 +64,15 @@ SUBROUTINE LAIDLIOBSAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !     --------------
 !        Original : FEBRUARY 1992.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (Sept 2008): correct false comments + cleanings.
 !     ------------------------------------------------------------------
-#endif
-!     INPUT:
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPLDSW , ONLY : LOPT_SCALAR
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -91,7 +88,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KPROMB,1:2)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMB,2,2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXSL(KPROMA*(KFLDX-KFLDN+1)) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXF(:,:) 
-!     OUTPUT:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IP11, IP12, IP21, IP22, JLEV, JROF
 
 REAL(KIND=JPRB) :: ZDLAT, ZDLO1, ZDLO2, ZVALL01, ZVALL02
@@ -99,10 +98,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LAIDLIOBSAD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    INTERPOLATIONS.
 !              ---------------
 
-IF (LHOOK) CALL DR_HOOK('LAIDLIOBSAD',0,ZHOOK_HANDLE)
 IF(LOPT_SCALAR)THEN
   CALL GSTATS(1085,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC,1)&
@@ -171,5 +173,6 @@ ELSE
   ENDDO
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LAIDLIOBSAD',1,ZHOOK_HANDLE)
 END SUBROUTINE LAIDLIOBSAD

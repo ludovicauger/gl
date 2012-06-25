@@ -5,7 +5,7 @@ INTERFACE
       SUBROUTINE READ_NAM_PGD_ISBA(HPROGRAM,KPATCH, KGROUND_LAYER, HISBA, HPHOTO, &
                                    HCLAY, HCLAYFILETYPE, PUNIF_CLAY,              &
                                    HSAND, HSANDFILETYPE, PUNIF_SAND,              &
-                                   PUNIF_RUNOFFB                                  )
+                                   PUNIF_RUNOFFB, PUNIF_WDRAIN                    )
 CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM      ! Type of program
 INTEGER,             INTENT(OUT)   :: KPATCH        ! number of patches
 INTEGER,             INTENT(OUT)   :: KGROUND_LAYER ! number of soil layers
@@ -18,6 +18,7 @@ CHARACTER(LEN=6),    INTENT(OUT)   :: HCLAYFILETYPE ! clay data file type
 REAL,                INTENT(OUT)   :: PUNIF_SAND    ! uniform value of sand fraction
 REAL,                INTENT(OUT)   :: PUNIF_CLAY    ! uniform value of clay fraction
 REAL,                INTENT(OUT)   :: PUNIF_RUNOFFB ! uniform value of subgrid runoff coefficient
+REAL,                INTENT(OUT)   :: PUNIF_WDRAIN  ! uniform value of subgrid drainage coefficient
 !
 !
 !

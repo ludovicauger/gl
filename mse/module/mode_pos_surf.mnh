@@ -186,8 +186,7 @@ RETURN
 ! end of file: keyword not found
 100  CONTINUE
 IF (.NOT.PRESENT(HKEYWD2)) THEN
-  WRITE(KLUOUT,FMT=*)  '-- keyword ',HKEYWD1,' not found: program stop'
-  STOP
+  CALL ABOR1_SFX('MODE_POS_SURF: KEYWORD NOT FOUND: '//HKEYWD1)
 ELSE
 !
 !*       2.    SECOND KEYWORD: POSITION FILE
@@ -209,8 +208,7 @@ ELSE
 END IF
 ! end of file: scd keyword not found
 101  CONTINUE
-WRITE(KLUOUT,FMT=*)  '-- keyword ',HKEYWD2,' not found: program stop'
-STOP
+CALL ABOR1_SFX('MODE_POS_SURF: KEYWORD NOT FOUND: '//HKEYWD2)
 !------------------------------------------------------------------
 END SUBROUTINE POSKEY
 !

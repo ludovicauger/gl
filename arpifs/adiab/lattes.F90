@@ -1,17 +1,7 @@
-SUBROUTINE LATTES(LDVERCOR,&
- & KPROMA,KPROMVC,KPROMDLR,KSTART,KPROF,KFLEV,KFLSA,KFLEN,&
- & KVLAG,PDTS2,PBDT,PXI,&
- & PCMSLP0,PTSUR,PRD,&
- & KSTEP,LDTWOTL,&
- & LDSETTLS,&
- & PESGP,PESGM,&
- & PVCRSSA0F,PVCASRS0F,PVCASRS0H,PRDLR0,&
- & PVDELB,POROG,POROGL,POROGM,&
- & PSDIV0,PSDIV9,PSDVBC,PRES0,&
- & PUT0,PVT0,PSPT0,PSPT0L,PSPT0M,PSPT9,&
- & PSPNLT9,PSPNLT9_SI,PCSPNLT9,PCSPNLT99,PCL9,PCL9_SI,PX9,&
- & PSPT1,PB2VCVWEI,PSPSI,PMOY1SP,&
- & CDLOCK)  
+SUBROUTINE LATTES(KST,KPROF,PDTS2,PBDT,PESGP,PESGM,&
+ & PVCRSSA0F,PVCASRS0F,PVCASRS0H,PRDLR0,POROG,POROGL,POROGM,&
+ & PSDIV0,PSDIV9,PSDVBC,PRES0,PGMVS,&
+ & PGMV,PGMVT1S,PB1,PB2)
 
 !**** *LATTES*   Semi-Lagrangian scheme.
 !                Computation of the t and t-dt useful quantities
@@ -50,16 +40,8 @@ SUBROUTINE LATTES(LDVERCOR,&
 !        --------------------
 
 !        INPUT:
-!          LDVERCOR    - .T./.F.: thin layer hypothesis relaxed/applied.
-!          KPROMA      - horizontal dimension.
-!          KPROMVC     - horizontal dim. for arrays used only if "lvercor=T".
-!          KPROMDLR    - horizontal dim. for arrays used only if "lrwsdlr=T".
-!          KSTART      - first element of work.
+!          KST         - first element of work.
 !          KPROF       - depth of work.
-!          KFLEV       - number of layers.
-!          KFLSA       - lower number of layer for arrays with extra-layers.
-!          KFLEN       - upper number of layer for arrays with extra-layers.
-!          KVLAG       - type of SL discretisation for continuity equation.
 !          PDTS2       - 0.5*"pdt", where "pdt" =
 !                        time step for the first time-integration step of
 !                        a leap-frog scheme or all time-integration steps of
@@ -70,20 +52,12 @@ SUBROUTINE LATTES(LDVERCOR,&
 !                        scheme with reduced divergence, where zbt
 !                        is equal to PDTS2*BETADT (BETADT is in YOMDYN) or zero
 !                        according to the value of CDCONF.
-!          PXI         - coeff. for "alternative averaging" in 2TL scheme
-!          PCMSLP0     - Coefficient for Tanguay/Ritchie modification.
-!          PTSUR       - Standard surface temperature.
-!          PRD         - Dry air constant.
-!          KSTEP       - Number of the current time-step.
-!          LDTWOTL     - .T./.F.: Two-time level/Three-time level SL scheme.
-!          LDSETTLS    - .T./.F.: Stable/Conventional extrapolations for SL2TL.
 !          PESGP       - (1 + uncentering factor).
 !          PESGM       - (1 - uncentering factor).
-!          PVCRSSA0F   - "rs/a" on layers at t.
-!          PVCASRS0F   - "a/rs" on layers at t.
-!          PVCASRS0H   - "a/rs" on interlayers at t.
+!          PVCRSSA0F   - "rs/a" at full levels at t.
+!          PVCASRS0F   - "a/rs" at full levels at t.
+!          PVCASRS0H   - "a/rs" at half levels at t.
 !          PRDLR0      - array containing "r/a", "a/r", "grad(r/a)" at t.
-!          PVDELB      - (Delta B) on layers (prehyd = A+B*prehyds).
 !          POROG       - surface orography.
 !          POROGL      - zonal component of "rssavnabla(surf orography)"
 !          POROGM      - meridian component of "rssavnabla(surf orography)"
@@ -92,38 +66,14 @@ SUBROUTINE LATTES(LDVERCOR,&
 !          PSDVBC      - vertical integral of divergence computed in "gpcty",
 !                        including the "lrubc" and "delta m=1" contributions
 !                        of (etadot d prehyd/d eta).
-!          PRES0       - hydrostatic pressure on an interlayer at t.
-!          PUT0        - U-component of the wind at t.
-!          PVT0        - V-component of the wind at t.
-!          PSPT0       - ln(prehyds) at t.
-!          PSPT0L      - zonal component of "rssavnabla ln(prehyds)".
-!          PSPT0M      - meridian component of "rssavnabla ln(prehyds)".
-!          PSPT9       - ln(prehyds) at t-dt.
+!          PRES0       - hydrostatic pressure at half levels at t.
+!          PGMVS       - GMVS variables at t-dt and t.
 
 !        INPUT/OUTPUT:
-!          PSPNLT9     - nonlinear term in continuity-eun at t-dt. (predictor)
-!          PSPNLT9_SI  - nonlinear term in continuity-eun at t-dt. (predictor)
-!                        SI part.
-!          PCSPNLT9    - nonlinear term in continuity-eun at t     (corrector)
-!          PCSPNLT99   - nonlinear term in continuity-eun at t+dt/2 (corrector)
-!          PCL9        - 3D SL quantity to be interpolated at O
-!                        for the continuity equation.
-!          PCL9_SI     - cf. PCL9 for SI terms. 
-!          PX9         - 2D SL quantity to be interpolated at O
-!                        for the continuity equation.
-!          PSPT1       - t+dt term and other final point terms
-!                        for the continuity equation.
-!          PB2VCVWEI   - weight for vertical integrals, at "t", on layers.
-
-!        OUTPUT:
-!          PSPSI       - Part of the t semi-implicit term evaluated at the
-!                        final point in the continuity equation, match with
-!                        the notation [ - beta (Delta t/2) "cursive B" ] of the
-!                        documentation.
-
-!        INPUT-TEST:
-!          CDLOCK      - contains the name of the current subroutine;
-!                        is used to check the number of dummy arguments.
+!          PGMV        - GMV variables at t-dt and t.
+!          PGMVT1S     - GMVS variables at t+dt.
+!          PB1         - "SLBUF1" buffer for interpolations.
+!          PB2         - "SLBUF2" buffer.
 
 !        Implicit arguments :
 !        --------------------
@@ -163,7 +113,7 @@ SUBROUTINE LATTES(LDVERCOR,&
 !    - merge of VESLA and VESL into VESL
 !    - clearer writing of options LSETTLS=T/F
 !    - clearer writing of options XIDT>0/VESL>0
-!    - add uncentering in the stable extrapolation (under LDSETTLS)
+!    - add uncentering in the stable extrapolation (under LSETTLS)
 !      when VESL>0 to avoid instability in the momentum equation.
 !    - PVIDT0 renamed into PDIVT0.
 !    - rewrite code in a more vectorisable way.
@@ -188,91 +138,76 @@ SUBROUTINE LATTES(LDVERCOR,&
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
 !   23-Oct-2007 K. Yessad  Cleanings + (hidden) bugs corrections.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Aug 2008): simplify XIDT treatment with PC + cleanings
+!   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCT0   , ONLY : LPC_NESC ,LPC_FULL ,LPC_CHEAP
-USE YOMCVER  , ONLY : LVERTFE
-USE YOMGEM   , ONLY : VRDETAH
-USE YOMDYNA  , ONLY : LRWSDLR
-USE YOMDYN   , ONLY : LSLINLC1 ,NCURRENT_ITER
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+
+USE YOMCST   , ONLY : RD
+USE YOMCT0   , ONLY : LVERCOR  ,LTWOTL   ,LPC_NESC ,LPC_FULL ,LPC_CHEAP
+USE YOMCT3   , ONLY : NSTEP
+USE YOMCVER  , ONLY : LVERTFE
+USE YOMDIM   , ONLY : NPROMA   ,NPROMVC  ,NPROMDLR ,NFLEVG   ,NFLSA
+USE YOMGEM   , ONLY : VFE_RDETAH,VDELB
+USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT0      ,YT1      ,YT9
+USE YOMDYNA  , ONLY : LRWSDLR
+USE YOMDYN   , ONLY : NVLAG    ,XIDT     ,RCMSLP0  ,LSETTLS  ,LSLINLC1 , &
+ & NCURRENT_ITER
+USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
+USE YOMSTA   , ONLY : RTSUR
+USE PTRSLB1  , ONLY : MSLB1SP9 ,MSLB1C9  ,MSLB1C9_SI
+USE PTRSLB2  , ONLY : MSLB2SPSI,MSLB2VCVWEI
 USE PAR_RDLR , ONLY : JP_ASRF  ,JP_DIMR0
 
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMVC 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMDLR
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEN 
-LOGICAL           ,INTENT(IN)    :: LDVERCOR 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KVLAG 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS2 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PBDT(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXI 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCMSLP0 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSUR 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRD 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
-LOGICAL           ,INTENT(IN)    :: LDTWOTL 
-LOGICAL           ,INTENT(IN)    :: LDSETTLS 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBDT(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGM 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRSSA0F(KPROMVC,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCASRS0F(KPROMVC,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCASRS0H(KPROMVC,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDLR0(KPROMDLR,0:KFLEV,JP_DIMR0)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVDELB(KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDIV0(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDIV9(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDVBC(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES0(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0L(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0M(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT9(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPNLT9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPNLT9_SI(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSPNLT9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSPNLT99(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCL9(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCL9_SI(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PX9(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT1(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2VCVWEI(KPROMVC,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSI(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMOY1SP(KPROMA,KFLEV) 
-CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRSSA0F(NPROMVC,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCASRS0F(NPROMVC,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCASRS0H(NPROMVC,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDLR0(NPROMDLR,0:NFLEVG,JP_DIMR0)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDIV0(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDIV9(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDVBC(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES0(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVS(NPROMA,NDIMGMVS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(NPROMA,YT1%NDIMS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NPROMA,NFLDSLB1)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2)
 
 !------------------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZMOYSPNL(KPROMA),ZMOYSPNL_SI(KPROMA)
-REAL(KIND=JPRB) :: ZSPNLT0(KPROMA),ZSPNLT0_SI(KPROMA)
-REAL(KIND=JPRB) :: ZSPNLT0FE(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZSPTB(KPROMA)
-REAL(KIND=JPRB) :: ZSPT1(KPROMA,KFLEV+1)
-REAL(KIND=JPRB) :: ZVWEI(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZVWEIM(KPROMA)
-REAL(KIND=JPRB) :: ZIN(KPROMA,KFLEV),ZOU(KPROMA,KFLEV+1)
+REAL(KIND=JPRB) :: ZMOY1SP(NPROMA,NFLEVG) 
+REAL(KIND=JPRB) :: ZMOYSPNL(NPROMA),ZMOYSPNL_SI(NPROMA)
+REAL(KIND=JPRB) :: ZSPNLT0(NPROMA),ZSPNLT0_SI(NPROMA)
+REAL(KIND=JPRB) :: ZSPNLT1(NPROMA),ZSPNLT1_SI(NPROMA)
+REAL(KIND=JPRB) :: ZSPNLT_FE(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZSPTB(NPROMA)
+REAL(KIND=JPRB) :: ZSPT1(NPROMA,NFLEVG+1)
+REAL(KIND=JPRB) :: ZVWEI(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZVWEIM(NPROMA)
+REAL(KIND=JPRB) :: ZIN(NPROMA,NFLEVG),ZOU(NPROMA,NFLEVG+1)
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
-REAL(KIND=JPRB) :: ZCMSLP, ZXIGM, ZXIGP
+REAL(KIND=JPRB) :: ZCMSLP, ZXIGP
 REAL(KIND=JPRB) :: ZXIDT0, ZXIDT9
 
-LOGICAL :: LLXIDT, LLCT, LLCTC
+LOGICAL :: LLCT, LLCTC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
@@ -286,58 +221,30 @@ IF (LHOOK) CALL DR_HOOK('LATTES',0,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'LATTES') CALL ABOR1('LATTES: BAD NUMBER OF ARGUMENTS!')
-
-!------------------------------------------------------------------------------
-
 !############################################
 ! 1. AUXILIARITIES
 !############################################
-
-LLXIDT = PXI > 0.0_JPRB
 
 LLCT = LPC_FULL .AND. NCURRENT_ITER > 0 ! corrector for LPC_FULL
 LLCTC = LPC_CHEAP .AND. NCURRENT_ITER > 0
 
 ! basic checking for compatibility of coding
 
-IF(KVLAG == 2.AND.LVERTFE) THEN
-  CALL ABOR1(' LATTES: KVLAG=2 and LVERTFE are incompatible')
+IF(NVLAG == 2.AND.LVERTFE) THEN
+  CALL ABOR1(' LATTES: NVLAG=2 and LVERTFE are incompatible')
 ENDIF
-IF((KVLAG == 3.AND.LVERTFE).AND.LLXIDT) THEN
+IF((NVLAG == 3.AND.LVERTFE).AND. XIDT > 0.0_JPRB ) THEN
   CALL ABOR1 &
-   & (' LATTES: LVERTFE not implemented for XIDT > 0.0_JPRB and KVLAG = 3')
+   & (' LATTES: LVERTFE not implemented for XIDT > 0.0_JPRB and NVLAG = 3')
 ENDIF
-IF( LPC_NESC.AND.LVERTFE.AND.LLXIDT )THEN
+IF( LPC_NESC.AND.LVERTFE.AND. XIDT > 0.0_JPRB )THEN
   CALL ABOR1 &
    & ('LATTES: LPC_NESC.AND.LVERTFE AND SECOND ORDER DECENTERING NOT CODED')
 ENDIF
 
-! factor for nonlinear residual at time 0 ( residual = A - ZXIDT0 B)
-
-IF( LLXIDT.AND.KSTEP>0.AND..NOT.LPC_NESC )THEN
-  ZXIDT0 = 1.0_JPRB+PXI
-ELSE
-  ZXIDT0 = 1.0_JPRB 
-ENDIF
-
-! factor for nonlinear residual at time 9 ( residual = A - ZXIDT9 B)
-
-IF( LLXIDT )THEN
-  ZXIDT9 = 1.0_JPRB+PXI
-ELSE
-  ZXIDT9 = 1.0_JPRB
-ENDIF
-
-IF (KSTEP <= 0) THEN
-  ZXIGM=(1.0_JPRB-PXI)
-  ZXIGP=(1.0_JPRB+PXI)
-ELSE
-  ZXIGM=(1.0_JPRB+PXI)
-  ZXIGP=(1.0_JPRB+PXI)
-ENDIF
+ZXIDT0=1.0_JPRB+XIDT
+ZXIDT9=1.0_JPRB+XIDT
+ZXIGP=1.0_JPRB+XIDT
 
 !------------------------------------------------------------------------------
 
@@ -345,101 +252,98 @@ ENDIF
 ! 2. NONLINEAR MODEL
 !############################################
 
-ZCMSLP=PCMSLP0/(PRD*PTSUR)
-DO JROF=KSTART,KPROF
-  ZSPTB(JROF)=PSDVBC(JROF,KFLEV)/PRES0(JROF,KFLEV)
+ZCMSLP=RCMSLP0/(RD*RTSUR)
+DO JROF=KST,KPROF
+  ZSPTB(JROF)=PSDVBC(JROF,NFLEVG)/PRES0(JROF,NFLEVG)
 ENDDO
-IF (LDVERCOR) THEN
+IF (LVERCOR) THEN
   ! * the vertical integral of divergence
   !   has to be multiplied by "a**2/rs[surf]**2"
-  DO JROF=KSTART,KPROF
-    ZSPTB(JROF)=ZSPTB(JROF)*PVCASRS0H(JROF,KFLEV)*PVCASRS0H(JROF,KFLEV)
+  DO JROF=KST,KPROF
+    ZSPTB(JROF)=ZSPTB(JROF)*PVCASRS0H(JROF,NFLEVG)*PVCASRS0H(JROF,NFLEVG)
   ENDDO
 ENDIF
 
-IF (LDVERCOR) THEN
+IF (LVERCOR) THEN
 ! * [vertical weight]_l =
 !   {[delta B]_l (rs**2/a**2)_l} / {sum_k=1_to_k=L [delta B]_k (rs**2/a**2)_k}
   IF (LVERTFE) THEN
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        ZVWEI(JROF,JLEV)=PVDELB(JLEV)*PVCRSSA0F(JROF,JLEV)*PVCRSSA0F(JROF,JLEV)
+    DO JLEV=1,NFLEVG
+      DO JROF=KST,KPROF
+        ZVWEI(JROF,JLEV)=VDELB(JLEV)*PVCRSSA0F(JROF,JLEV)*PVCRSSA0F(JROF,JLEV)
       ENDDO
     ENDDO
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        ZIN(JROF,JLEV)=ZVWEI(JROF,JLEV)*VRDETAH(JLEV)
+    DO JLEV=1,NFLEVG
+      DO JROF=KST,KPROF
+        ZIN(JROF,JLEV)=ZVWEI(JROF,JLEV)*VFE_RDETAH(JLEV)
       ENDDO
     ENDDO
-    CALL VERINT(KPROMA,KSTART,KPROF,KFLEV,ZIN,ZOU,0)
-    ZVWEIM(KSTART:KPROF)=ZOU(KSTART:KPROF,KFLEV+1)
-  ELSE 
-    DO JROF=KSTART,KPROF
-      ZVWEIM(JROF)=0.0_JPRB
-    ENDDO
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        ZVWEI(JROF,JLEV)=PVDELB(JLEV)*PVCRSSA0F(JROF,JLEV)*PVCRSSA0F(JROF,JLEV)
+    CALL VERINT(NPROMA,KST,KPROF,NFLEVG,ZIN,ZOU,0)
+    ZVWEIM(KST:KPROF)=ZOU(KST:KPROF,NFLEVG+1)
+  ELSE
+    ZVWEIM(KST:KPROF)=0.0_JPRB
+    DO JLEV=1,NFLEVG
+      DO JROF=KST,KPROF
+        ZVWEI(JROF,JLEV)=VDELB(JLEV)*PVCRSSA0F(JROF,JLEV)*PVCRSSA0F(JROF,JLEV)
         ZVWEIM(JROF)=ZVWEIM(JROF)+ZVWEI(JROF,JLEV)
       ENDDO
     ENDDO
   ENDIF
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
       ZVWEI(JROF,JLEV)=ZVWEI(JROF,JLEV)/ZVWEIM(JROF)
     ENDDO
   ENDDO
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
-      PB2VCVWEI(JROF,JLEV)=PB2VCVWEI(JROF,JLEV)+ZVWEI(JROF,JLEV)
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
+      PB2(JROF,MSLB2VCVWEI+JLEV-1)=PB2(JROF,MSLB2VCVWEI+JLEV-1)+ZVWEI(JROF,JLEV)
     ENDDO
   ENDDO
 ELSE
 ! * [vertical weight]_l = [delta B]_l
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
-      ZVWEI(JROF,JLEV)=PVDELB(JLEV)
-    ENDDO
+  DO JLEV=1,NFLEVG
+    ZVWEI(KST:KPROF,JLEV)=VDELB(JLEV)
   ENDDO
 ENDIF
 
 ! linear model at time t
 
-DO JROF=KSTART,KPROF
-  PSPSI(JROF)=PBDT(JROF)*PSDIV0(JROF)
+DO JROF=KST,KPROF
+  PB2(JROF,MSLB2SPSI)=PBDT(JROF)*PSDIV0(JROF)
   ZSPTB(JROF)=-PDTS2*ZSPTB(JROF)
 ENDDO
 
 ! nonlinear model at time t
 
-DO JLEV=1,KFLEV
-  DO JROF=KSTART,KPROF
-    PMOY1SP(JROF,JLEV)=PDTS2*&
-     & (PUT0(JROF,JLEV)*(PSPT0L(JROF)+ZCMSLP*POROGL(JROF))&
-     & +PVT0(JROF,JLEV)*(PSPT0M(JROF)+ZCMSLP*POROGM(JROF)))
+DO JLEV=1,NFLEVG
+  DO JROF=KST,KPROF
+    ZMOY1SP(JROF,JLEV)=PDTS2*&
+     & (PGMV(JROF,JLEV,YT0%MU)*(PGMVS(JROF,YT0%MSPL)+ZCMSLP*POROGL(JROF))&
+     & +PGMV(JROF,JLEV,YT0%MV)*(PGMVS(JROF,YT0%MSPM)+ZCMSLP*POROGM(JROF)))
   ENDDO
-  IF (LDVERCOR) THEN
+  IF (LVERCOR) THEN
     ! * multiply the semi-reduced derivatives by "a/rs".
-    DO JROF=KSTART,KPROF
-      PMOY1SP(JROF,JLEV)=PMOY1SP(JROF,JLEV)*PVCASRS0F(JROF,JLEV)
+    DO JROF=KST,KPROF
+      ZMOY1SP(JROF,JLEV)=ZMOY1SP(JROF,JLEV)*PVCASRS0F(JROF,JLEV)
     ENDDO
   ENDIF
   IF (LRWSDLR) THEN
     ! * multiply the semi-reduced derivatives by "a/r".
-    DO JROF=KSTART,KPROF
-      PMOY1SP(JROF,JLEV)=PMOY1SP(JROF,JLEV)*PRDLR0(JROF,JLEV,JP_ASRF)
+    DO JROF=KST,KPROF
+      ZMOY1SP(JROF,JLEV)=ZMOY1SP(JROF,JLEV)*PRDLR0(JROF,JLEV,JP_ASRF)
     ENDDO
   ENDIF
-  DO JROF=KSTART,KPROF
-    PMOY1SP(JROF,JLEV)=PMOY1SP(JROF,JLEV)+ZSPTB(JROF)
+  DO JROF=KST,KPROF
+    ZMOY1SP(JROF,JLEV)=ZMOY1SP(JROF,JLEV)+ZSPTB(JROF)
   ENDDO
 ENDDO
 
 !*       *   Continuity equation.
 
-IF (LDTWOTL) THEN
+IF (LTWOTL) THEN
 
   IF(.NOT.LLCT)THEN
+
     !############################################
     ! Predictor for LPC_FULL
     ! or predictor for LPC_OLD
@@ -457,211 +361,143 @@ IF (LDTWOTL) THEN
     !---------------------------------------------------------------
     ! 3D buffers 
     !---------------------------------------------------------------
-    DO JLEV=1,KFLEV
+    DO JLEV=1,NFLEVG
 
       ! nonlinear residual time t
       IF (LSLINLC1) THEN
-        DO JROF=KSTART,KPROF
-          ZSPNLT0(JROF)=PMOY1SP(JROF,JLEV)
-          ZSPNLT0_SI(JROF)=ZXIDT0*PSPSI(JROF)
+        DO JROF=KST,KPROF
+          ZSPNLT0(JROF)=ZMOY1SP(JROF,JLEV)
+          ZSPNLT0_SI(JROF)=ZXIDT0*PB2(JROF,MSLB2SPSI)
         ENDDO
       ELSE
-        DO JROF=KSTART,KPROF
-          ZSPNLT0(JROF)=PMOY1SP(JROF,JLEV)+ZXIDT0*PSPSI(JROF)
+        DO JROF=KST,KPROF
+          ZSPNLT0(JROF)=ZMOY1SP(JROF,JLEV)+ZXIDT0*PB2(JROF,MSLB2SPSI)
         ENDDO
       ENDIF
             
-      ! nonlinear residual at time t+dt/2
-      IF( KSTEP <= 0 )THEN
-        ZMOYSPNL(KSTART:KPROF)=ZSPNLT0(KSTART:KPROF)
-        IF (LSLINLC1) ZMOYSPNL_SI(KSTART:KPROF)=ZSPNLT0_SI(KSTART:KPROF)
-      ELSE
-        IF( LDSETTLS )THEN
-          IF (LLXIDT) THEN
-            DO JROF=KSTART,KPROF
-              ZMOYSPNL(JROF)=2.0_JPRB*ZSPNLT0(JROF)-PSPNLT9(JROF,JLEV)
-            ENDDO
-          ELSE
-            DO JROF=KSTART,KPROF
-              ZMOYSPNL(JROF)=(1.0_JPRB+PESGM)*ZSPNLT0(JROF)-PSPNLT9(JROF,JLEV)
+      ! Fill PB1(.,MSLB1C9),PGMVT1S(.,YT1%MSP),ZSPNLT_FE:
+      IF (NVLAG == 2 .OR. NVLAG == 3) THEN
+
+        IF ( NSTEP <= 0 .OR. (LPC_FULL.AND.LPC_NESC) ) THEN
+
+          DO JROF=KST,KPROF
+            PB1(JROF,MSLB1C9+JLEV-NFLSA)=PB1(JROF,MSLB1C9+JLEV-NFLSA) &
+             & +PESGM*ZMOY1SP(JROF,JLEV)
+          ENDDO
+          IF (LVERTFE) THEN
+            DO JROF=KST,KPROF
+              ZSPNLT_FE(JROF,JLEV)=ZSPNLT0(JROF) &
+               & *ZVWEI(JROF,JLEV)*VFE_RDETAH(JLEV)*PESGP
             ENDDO
             IF (LSLINLC1) THEN
-              DO JROF=KSTART,KPROF
-                ZMOYSPNL_SI(JROF)= &
-                 & (1.0_JPRB+PESGM)*ZSPNLT0_SI(JROF)-PSPNLT9_SI(JROF,JLEV)
+              DO JROF=KST,KPROF
+                PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
+                 & +PESGP*ZVWEI(JROF,JLEV)*ZSPNLT0_SI(JROF)
               ENDDO
             ENDIF
-          ENDIF
-        ELSEIF( .NOT.LDSETTLS .AND. LPC_FULL .AND. LPC_NESC )THEN
-          IF(LLXIDT)THEN
-            DO JROF=KSTART,KPROF
-              ZMOYSPNL(JROF)=ZSPNLT0(JROF)&
-               & +PXI*( 1.5_JPRB*PSPSI(JROF)-0.5_JPRB*PSPNLT9(JROF,JLEV) )
-            ENDDO
           ELSE
-            ZMOYSPNL(KSTART:KPROF)=ZSPNLT0(KSTART:KPROF)
-            IF (LSLINLC1) ZMOYSPNL_SI(KSTART:KPROF)=ZSPNLT0_SI(KSTART:KPROF)
+            DO JROF=KST,KPROF
+              PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
+               & +PESGP*ZVWEI(JROF,JLEV)*ZSPNLT0(JROF)
+            ENDDO
           ENDIF
-        ELSE
-          DO JROF=KSTART,KPROF
-            ZMOYSPNL(JROF)=1.5_JPRB*ZSPNLT0(JROF)-0.5_JPRB*PSPNLT9(JROF,JLEV)
-          ENDDO
+ 
+        ELSEIF (LSETTLS) THEN
+
           IF (LSLINLC1) THEN
-            DO JROF=KSTART,KPROF
-              ZMOYSPNL_SI(JROF)= &
-               & 1.5_JPRB*ZSPNLT0_SI(JROF)-0.5_JPRB*PSPNLT9_SI(JROF,JLEV)
-            ENDDO
-          ENDIF
-        ENDIF
-      ENDIF
-  
-      IF( LPC_FULL )THEN
-  
-        ! save quantity for pseudo-second order decentering valid
-        ! at time t+dt/2
-        IF( LLXIDT )THEN
-          IF( KSTEP <= 0 )THEN
-            DO JROF=KSTART,KPROF
-              PCSPNLT99(JROF,JLEV)=0.0_JPRB
+            DO JROF=KST,KPROF
+              PB1(JROF,MSLB1C9+JLEV-NFLSA)=PB1(JROF,MSLB1C9+JLEV-NFLSA) &
+               & +PESGM*ZMOY1SP(JROF,JLEV) &
+               & +(ZSPNLT0(JROF)-PGMV(JROF,JLEV,YT9%MSPNL))
+              PB1(JROF,MSLB1C9_SI+JLEV-NFLSA)=PB1(JROF,MSLB1C9_SI+JLEV-NFLSA) &
+               & +(ZSPNLT0_SI(JROF)-PGMV(JROF,JLEV,YT9%MSPNL_SI))
             ENDDO
           ELSE
-            DO JROF=KSTART,KPROF
-              PCSPNLT99(JROF,JLEV)=PXI*(1.5_JPRB*PMOY1SP(JROF,JLEV)&
-               & -0.5_JPRB*PCSPNLT9(JROF,JLEV))
+            DO JROF=KST,KPROF
+              PB1(JROF,MSLB1C9+JLEV-NFLSA)=PB1(JROF,MSLB1C9+JLEV-NFLSA) &
+               & +PESGM*ZMOY1SP(JROF,JLEV) &
+               & +(ZSPNLT0(JROF)-PGMV(JROF,JLEV,YT9%MSPNL))
             ENDDO
           ENDIF
+          IF( LVERTFE )THEN
+            DO JROF=KST,KPROF
+              ZSPNLT_FE(JROF,JLEV)=&
+               & ZSPNLT0(JROF)*PESGP*ZVWEI(JROF,JLEV)*VFE_RDETAH(JLEV)
+            ENDDO
+            IF (LSLINLC1) THEN
+              DO JROF=KST,KPROF
+                PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
+                 & +PESGP*ZVWEI(JROF,JLEV)*ZSPNLT0_SI(JROF)
+              ENDDO
+            ENDIF
+          ELSE
+            DO JROF=KST,KPROF
+              PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
+               & +PESGP*ZVWEI(JROF,JLEV)*ZSPNLT0(JROF)
+            ENDDO
+          ENDIF
+
+        ELSE
+
+          ! remaining case: ldsettls=false, lpc_nesc=false.
+          IF (LSLINLC1) THEN
+            DO JROF=KST,KPROF
+              PB1(JROF,MSLB1C9+JLEV-NFLSA)=PB1(JROF,MSLB1C9+JLEV-NFLSA) &
+               & +PESGM*ZMOY1SP(JROF,JLEV) &
+               & +0.5_JPRB*PESGM*(ZSPNLT0(JROF)-PGMV(JROF,JLEV,YT9%MSPNL))
+              PB1(JROF,MSLB1C9_SI+JLEV-NFLSA)=PB1(JROF,MSLB1C9_SI+JLEV-NFLSA) &
+               & +0.5_JPRB*PESGM*(ZSPNLT0_SI(JROF)-PGMV(JROF,JLEV,YT9%MSPNL_SI))
+            ENDDO 
+          ELSE
+            DO JROF=KST,KPROF
+              PB1(JROF,MSLB1C9+JLEV-NFLSA)=PB1(JROF,MSLB1C9+JLEV-NFLSA) &
+               & +PESGM*ZMOY1SP(JROF,JLEV) &
+               & +0.5_JPRB*PESGM*(ZSPNLT0(JROF)-PGMV(JROF,JLEV,YT9%MSPNL))
+            ENDDO 
+          ENDIF
+          IF (LVERTFE) THEN
+            DO JROF=KST,KPROF
+              ZSPNLT_FE(JROF,JLEV)= &
+               & (1.5_JPRB*ZSPNLT0(JROF)-0.5_JPRB*PGMV(JROF,JLEV,YT9%MSPNL)) &
+               & *ZVWEI(JROF,JLEV)*VFE_RDETAH(JLEV)*PESGP
+            ENDDO
+            IF (LSLINLC1) THEN
+              DO JROF=KST,KPROF
+                PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
+                 & +PESGP*ZVWEI(JROF,JLEV)*(1.5_JPRB*ZSPNLT0_SI(JROF) &
+                 & -0.5_JPRB*PGMV(JROF,JLEV,YT9%MSPNL_SI))
+              ENDDO
+            ENDIF
+          ELSE
+            DO JROF=KST,KPROF
+              PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
+               & +PESGP*ZVWEI(JROF,JLEV) &
+               & *(1.5_JPRB*ZSPNLT0(JROF)-0.5_JPRB*PGMV(JROF,JLEV,YT9%MSPNL))
+            ENDDO
+          ENDIF
+
         ENDIF
-  
-        ! save nonlinear model at time t
-        DO JROF=KSTART,KPROF
-          PCSPNLT9(JROF,JLEV)=PMOY1SP(JROF,JLEV)
-        ENDDO
-    
+
       ENDIF
-  
-      IF( LPC_FULL.AND.LPC_NESC )THEN
 
-        ! save linear model t to be used as t-dt next time step
-        IF( LLXIDT )THEN
-          DO JROF=KSTART,KPROF
-            PSPNLT9(JROF,JLEV)=PSPSI(JROF)
-          ENDDO
-        ENDIF
-      ELSE
+      ! Save quantities for corrector step
+      IF( LPC_FULL )THEN
+        ! save nonlinear model at time t
+        PGMV(KST:KPROF,JLEV,YT9%MCSPNL)=ZMOY1SP(KST:KPROF,JLEV)
+      ENDIF
 
+      IF( .NOT.(LPC_FULL.AND.LPC_NESC) )THEN
         ! save of nonlinear residual at time t
         ! to be used as nonlinear residual at time t-dt next time step
         IF (LSLINLC1) THEN
-          PSPNLT9(KSTART:KPROF,JLEV)=PMOY1SP(KSTART:KPROF,JLEV)
-          PSPNLT9_SI(KSTART:KPROF,JLEV)=ZXIDT9*PSPSI(KSTART:KPROF)
+          PGMV(KST:KPROF,JLEV,YT9%MSPNL)=ZMOY1SP(KST:KPROF,JLEV)
+          PGMV(KST:KPROF,JLEV,YT9%MSPNL_SI)=ZXIDT9*PB2(KST:KPROF,MSLB2SPSI)
         ELSE
-          DO JROF=KSTART,KPROF
-            PSPNLT9(JROF,JLEV)=PMOY1SP(JROF,JLEV)+ZXIDT9*PSPSI(JROF)
+          DO JROF=KST,KPROF
+            PGMV(JROF,JLEV,YT9%MSPNL)=ZMOY1SP(JROF,JLEV) &
+             & +ZXIDT9*PB2(JROF,MSLB2SPSI)
           ENDDO
         ENDIF
-      ENDIF
-  
-
-      ! buffers filling according chosen interpolations
-      IF (KVLAG == 2) THEN
- 
-        IF (LLXIDT) THEN
-          ! Valid for FD, VFE not coded.
-          DO JROF=KSTART,KPROF
-            PCL9(JROF,JLEV)=PCL9(JROF,JLEV)+ZMOYSPNL(JROF)
-            PSPT1(JROF)=PSPT1(JROF)+ZVWEI(JROF,JLEV)*ZMOYSPNL(JROF)
-          ENDDO
-        ELSE
-          DO JROF=KSTART,KPROF
-            PCL9(JROF,JLEV)=PCL9(JROF,JLEV)+PESGM*ZMOYSPNL(JROF)
-          ENDDO
-          IF (LVERTFE) THEN
-            DO JROF=KSTART,KPROF
-              ZSPNLT0FE(JROF,JLEV)=ZMOYSPNL(JROF) &
-               & *ZVWEI(JROF,JLEV)*VRDETAH(JLEV)*PESGP
-            ENDDO
-          ELSE
-            DO JROF=KSTART,KPROF
-              PSPT1(JROF)=PSPT1(JROF)+PESGP*ZVWEI(JROF,JLEV)*ZMOYSPNL(JROF)
-            ENDDO
-          ENDIF
-        ENDIF
- 
-      ELSEIF (KVLAG == 3) THEN
- 
-        IF (LLXIDT) THEN
-          ! Valid for FD, VFE not coded.
-          IF (LDSETTLS) THEN
-            DO JROF=KSTART,KPROF
-              PCL9(JROF,JLEV)=PCL9(JROF,JLEV)+ZMOYSPNL(JROF)-ZXIGM*PSPSI(JROF)
-              PSPT1(JROF)=PSPT1(JROF)+ZVWEI(JROF,JLEV)*ZSPNLT0(JROF)
-            ENDDO
-          ELSE
-            DO JROF=KSTART,KPROF
-              PCL9(JROF,JLEV)=PCL9(JROF,JLEV)+ZMOYSPNL(JROF)-ZXIGM*PSPSI(JROF)
-              PSPT1(JROF)=PSPT1(JROF)+ZVWEI(JROF,JLEV)*ZMOYSPNL(JROF)
-            ENDDO
-          ENDIF
-        ELSE
-          IF (LDSETTLS) THEN
-            IF (LSLINLC1) THEN
-              DO JROF=KSTART,KPROF
-                PCL9(JROF,JLEV)=PCL9(JROF,JLEV)+ZMOYSPNL(JROF)
-                PCL9_SI(JROF,JLEV)= &
-                 & PCL9_SI(JROF,JLEV)+ZMOYSPNL_SI(JROF)-PESGM*PSPSI(JROF)
-              ENDDO
-            ELSE
-              DO JROF=KSTART,KPROF
-                PCL9(JROF,JLEV)=PCL9(JROF,JLEV)+ZMOYSPNL(JROF)-PESGM*PSPSI(JROF)
-              ENDDO
-            ENDIF
-            IF( LVERTFE )THEN
-              DO JROF=KSTART,KPROF
-                ZSPNLT0FE(JROF,JLEV)=&
-                 & ZSPNLT0(JROF)*PESGP*ZVWEI(JROF,JLEV)*VRDETAH(JLEV)
-              ENDDO
-              IF (LSLINLC1) THEN
-                DO JROF=KSTART,KPROF
-                  PSPT1(JROF)=PSPT1(JROF)+PESGP*ZVWEI(JROF,JLEV)*ZSPNLT0_SI(JROF)
-                ENDDO
-              ENDIF
-            ELSE
-              DO JROF=KSTART,KPROF
-                PSPT1(JROF)=PSPT1(JROF)+PESGP*ZVWEI(JROF,JLEV)*ZSPNLT0(JROF)
-              ENDDO
-            ENDIF
-          ELSE
-            IF (LSLINLC1) THEN
-              DO JROF=KSTART,KPROF
-                PCL9(JROF,JLEV)=PCL9(JROF,JLEV)+PESGM*ZMOYSPNL(JROF)
-                PCL9_SI(JROF,JLEV)=PCL9_SI(JROF,JLEV)&
-                 & +PESGM*ZMOYSPNL_SI(JROF)-PESGM*PSPSI(JROF)
-              ENDDO 
-            ELSE
-              DO JROF=KSTART,KPROF
-                PCL9(JROF,JLEV)=PCL9(JROF,JLEV)&
-                 & +PESGM*ZMOYSPNL(JROF)-PESGM*PSPSI(JROF)
-              ENDDO 
-            ENDIF
-            IF (LVERTFE) THEN
-              DO JROF=KSTART,KPROF
-                ZSPNLT0FE(JROF,JLEV)=ZMOYSPNL(JROF) &
-                 & *ZVWEI(JROF,JLEV)*VRDETAH(JLEV)*PESGP
-              ENDDO
-              IF (LSLINLC1) THEN
-                DO JROF=KSTART,KPROF
-                  PSPT1(JROF)=PSPT1(JROF) &
-                   & +PESGP*ZVWEI(JROF,JLEV)*ZMOYSPNL_SI(JROF)
-                ENDDO
-              ENDIF
-            ELSE
-              DO JROF=KSTART,KPROF
-                PSPT1(JROF)=PSPT1(JROF)+PESGP*ZVWEI(JROF,JLEV)*ZMOYSPNL(JROF)
-              ENDDO
-            ENDIF
-          ENDIF
-        ENDIF
-
       ENDIF
 
     ENDDO
@@ -670,10 +506,10 @@ IF (LDTWOTL) THEN
     ! 3D additional actions
     !------------------------------------------------------------------------
     IF (LVERTFE) THEN
-      IF( KVLAG == 3 .OR. KVLAG == 2 )THEN
-        CALL VERINT(KPROMA,KSTART,KPROF,KFLEV,ZSPNLT0FE,ZSPT1,0)
-        DO JROF=KSTART,KPROF
-          PSPT1(JROF)=PSPT1(JROF)+ZSPT1(JROF,KFLEV+1)
+      IF(NVLAG == 2 .OR. NVLAG == 3)THEN
+        CALL VERINT(NPROMA,KST,KPROF,NFLEVG,ZSPNLT_FE,ZSPT1,0)
+        DO JROF=KST,KPROF
+          PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP)+ZSPT1(JROF,NFLEVG+1)
         ENDDO
       ENDIF
     ENDIF
@@ -681,83 +517,57 @@ IF (LDTWOTL) THEN
     !------------------------------------------------------------------------
     ! 2D buffers
     !------------------------------------------------------------------------
-    IF( KVLAG == 2 )THEN
-
-      IF (LLXIDT) THEN
-        DO JROF=KSTART,KPROF
-          PX9(JROF)=PX9(JROF)+PSPT0(JROF)+ZCMSLP*POROG(JROF)-ZXIGM*PSPSI(JROF)
-          PSPT1(JROF)=PSPT1(JROF)-ZCMSLP*POROG(JROF)
-        ENDDO
-      ELSE
-        DO JROF=KSTART,KPROF
-          PX9(JROF)=PX9(JROF)+PSPT0(JROF)+ZCMSLP*POROG(JROF)-PESGM*PSPSI(JROF)
-          PSPT1(JROF)=PSPT1(JROF)-ZCMSLP*POROG(JROF)
-        ENDDO
-      ENDIF
-
-    ELSEIF( KVLAG == 3 )THEN
-          
-      DO JROF=KSTART,KPROF
-        PX9(JROF)=PX9(JROF)+PSPT0(JROF)+ZCMSLP*POROG(JROF)
-        PSPT1(JROF)=PSPT1(JROF)-ZCMSLP*POROG(JROF)
+    IF(NVLAG == 2 .OR. NVLAG == 3)THEN
+      DO JROF=KST,KPROF
+        PB1(JROF,MSLB1SP9)=PB1(JROF,MSLB1SP9)+PGMVS(JROF,YT0%MSP) &
+         & +ZCMSLP*POROG(JROF)
+        PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP)-ZCMSLP*POROG(JROF)
       ENDDO
-
     ENDIF
 
   ELSE
+
     !############################################
     ! Corrector for LPC_FULL
     !############################################
     !---------------------------------------------------------------
     ! 3D buffers 
     !---------------------------------------------------------------
-    DO JLEV=1,KFLEV
+    DO JLEV=1,NFLEVG
 
-      !
       ! nonlinear residual time t
-      !
+
       IF (LSLINLC1) THEN
-        ZMOYSPNL(KSTART:KPROF)=PMOY1SP(KSTART:KPROF,JLEV)
-        ZMOYSPNL_SI(KSTART:KPROF)=PSPSI(KSTART:KPROF)
+        ZSPNLT1(KST:KPROF)=ZMOY1SP(KST:KPROF,JLEV)
+        ZSPNLT1_SI(KST:KPROF)=ZXIDT9*PB2(KST:KPROF,MSLB2SPSI)
       ELSE
-        DO JROF=KSTART,KPROF
-          ZMOYSPNL(JROF)=PMOY1SP(JROF,JLEV)+PSPSI(JROF)
+        DO JROF=KST,KPROF
+          ZSPNLT1(JROF)=ZMOY1SP(JROF,JLEV)+ZXIDT9*PB2(JROF,MSLB2SPSI)
         ENDDO
       ENDIF
 
-      IF (LLXIDT) THEN
-        ! Valid for FD, VFE not coded.
-        IF (.NOT.LLCTC) THEN
-          DO JROF=KSTART,KPROF
-            PCL9(JROF,JLEV)=PCL9(JROF,JLEV)&
-             & +ZXIGM*PCSPNLT9(JROF,JLEV)-PCSPNLT99(JROF,JLEV)
-          ENDDO
-        ENDIF
-        DO JROF=KSTART,KPROF
-          PSPT1(JROF)=PSPT1(JROF)&
-           & +ZVWEI(JROF,JLEV)*(ZXIGP*ZMOYSPNL(JROF)-PCSPNLT99(JROF,JLEV) )
+      IF (.NOT.LLCTC) THEN
+        DO JROF=KST,KPROF
+          PB1(JROF,MSLB1C9+JLEV-NFLSA)=PB1(JROF,MSLB1C9+JLEV-NFLSA) &
+           & +PESGM*PGMV(JROF,JLEV,YT9%MCSPNL)
         ENDDO
+      ENDIF
+      IF (LVERTFE) THEN
+        DO JROF=KST,KPROF
+          ZSPNLT_FE(JROF,JLEV)=ZSPNLT1(JROF) &
+           & *ZVWEI(JROF,JLEV)*VFE_RDETAH(JLEV)*PESGP
+        ENDDO
+        IF (LSLINLC1) THEN
+          DO JROF=KST,KPROF
+            PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
+             & +ZVWEI(JROF,JLEV)*ZSPNLT1_SI(JROF)*PESGP
+          ENDDO
+        ENDIF
       ELSE
-        IF (.NOT.LLCTC) THEN
-          DO JROF=KSTART,KPROF
-            PCL9(JROF,JLEV)=PCL9(JROF,JLEV)+PESGM*PCSPNLT9(JROF,JLEV)
-          ENDDO
-        ENDIF
-        IF (LVERTFE) THEN
-          DO JROF=KSTART,KPROF
-            ZSPNLT0FE(JROF,JLEV)=ZMOYSPNL(JROF) &
-             & *ZVWEI(JROF,JLEV)*VRDETAH(JLEV)*PESGP
-          ENDDO
-          IF (LSLINLC1) THEN
-            DO JROF=KSTART,KPROF
-              PSPT1(JROF)=PSPT1(JROF)+ZVWEI(JROF,JLEV)*ZMOYSPNL_SI(JROF)*PESGP
-            ENDDO
-          ENDIF
-        ELSE
-          DO JROF=KSTART,KPROF
-            PSPT1(JROF)=PSPT1(JROF)+ZVWEI(JROF,JLEV)*ZMOYSPNL(JROF)*PESGP
-          ENDDO
-        ENDIF
+        DO JROF=KST,KPROF
+          PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
+           & +ZVWEI(JROF,JLEV)*ZSPNLT1(JROF)*PESGP
+        ENDDO
       ENDIF
 
     ENDDO
@@ -766,9 +576,9 @@ IF (LDTWOTL) THEN
     ! 3D additional actions
     !------------------------------------------------------------------------
     IF (LVERTFE) THEN
-      CALL VERINT(KPROMA,KSTART,KPROF,KFLEV,ZSPNLT0FE,ZSPT1,0)
-      DO JROF=KSTART,KPROF
-        PSPT1(JROF)=PSPT1(JROF)+ZSPT1(JROF,KFLEV+1)
+      CALL VERINT(NPROMA,KST,KPROF,NFLEVG,ZSPNLT_FE,ZSPT1,0)
+      DO JROF=KST,KPROF
+        PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP)+ZSPT1(JROF,NFLEVG+1)
       ENDDO
     ENDIF
 
@@ -776,92 +586,80 @@ IF (LDTWOTL) THEN
     ! 2D buffers
     !------------------------------------------------------------------------
     IF (.NOT.LLCTC) THEN
-      DO JROF=KSTART,KPROF
-        PX9(JROF)=PX9(JROF)+PSPT9(JROF)+ZCMSLP*POROG(JROF)
+      DO JROF=KST,KPROF
+        PB1(JROF,MSLB1SP9)=PB1(JROF,MSLB1SP9)+PGMVS(JROF,YT9%MSP) &
+         & +ZCMSLP*POROG(JROF)
       ENDDO
     ENDIF
-    DO JROF=KSTART,KPROF
-      PSPT1(JROF)=PSPT1(JROF)-ZCMSLP*POROG(JROF)
+    DO JROF=KST,KPROF
+      PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP)-ZCMSLP*POROG(JROF)
     ENDDO
 
   ENDIF
 
   ! add preliminary quantity for LAPGHY physics
 
-  IF( LLXIDT )THEN
-    DO JROF=KSTART,KPROF
-      PSPT1(JROF)=PSPT1(JROF)-ZXIGP*PSPSI(JROF)
-      PSPSI(JROF)=ZXIGP*PSPSI(JROF)
+  IF( XIDT > 0.0_JPRB )THEN
+    DO JROF=KST,KPROF
+      PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP)-ZXIGP*PB2(JROF,MSLB2SPSI)
+      PB2(JROF,MSLB2SPSI)=ZXIGP*PB2(JROF,MSLB2SPSI)
     ENDDO
   ELSE
-    DO JROF=KSTART,KPROF
-      PSPT1(JROF)=PSPT1(JROF)-PESGP*PSPSI(JROF)
-      PSPSI(JROF)=PESGP*PSPSI(JROF)
+    DO JROF=KST,KPROF
+      PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP)-PESGP*PB2(JROF,MSLB2SPSI)
+      PB2(JROF,MSLB2SPSI)=PESGP*PB2(JROF,MSLB2SPSI)
     ENDDO
   ENDIF
 
 ELSE
 
-  IF (KVLAG == 2) THEN
-
-    ! About calculation of PSPT1: valid for FD, VFE not coded.
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        ZMOYSPNL(JROF)=PMOY1SP(JROF,JLEV)+PSPSI(JROF)
-        PCL9(JROF,JLEV)=PCL9(JROF,JLEV)+PESGM*ZMOYSPNL(JROF)
-        PSPT1(JROF)=PSPT1(JROF)+PESGP*ZVWEI(JROF,JLEV)*ZMOYSPNL(JROF)
-      ENDDO
-    ENDDO
-
-    DO JROF=KSTART,KPROF
-      PX9(JROF)=PX9(JROF)+PSPT9(JROF)+ZCMSLP*POROG(JROF)&
-       & -PESGM*PBDT(JROF)*PSDIV9(JROF)
-      PSPT1(JROF)=PSPT1(JROF)-ZCMSLP*POROG(JROF)-PESGP*PSPSI(JROF)
-      PSPSI(JROF)=PESGP*PSPSI(JROF)
-    ENDDO
-
-  ELSEIF (KVLAG == 3) THEN
+  IF(NVLAG == 2 .OR. NVLAG == 3)THEN
 
     IF(LVERTFE) THEN
-      DO JLEV=1,KFLEV
+      DO JLEV=1,NFLEVG
         IF (LSLINLC1) THEN
-          DO JROF=KSTART,KPROF
-            ZMOYSPNL(JROF)=PMOY1SP(JROF,JLEV)
-            ZMOYSPNL_SI(JROF)=PSPSI(JROF)
-            PCL9(JROF,JLEV)=PCL9(JROF,JLEV)&
+          DO JROF=KST,KPROF
+            ZMOYSPNL(JROF)=ZMOY1SP(JROF,JLEV)
+            ZMOYSPNL_SI(JROF)=PB2(JROF,MSLB2SPSI)
+            PB1(JROF,MSLB1C9+JLEV-NFLSA)=PB1(JROF,MSLB1C9+JLEV-NFLSA)&
              & +PESGM*ZMOYSPNL(JROF)-PESGM*PBDT(JROF)*PSDIV9(JROF)
-            PCL9_SI(JROF,JLEV)=PCL9_SI(JROF,JLEV)+PESGM*ZMOYSPNL_SI(JROF)
-            ZSPNLT0FE(JROF,JLEV)=PESGP*ZVWEI(JROF,JLEV)*ZMOYSPNL(JROF)
-            PSPT1(JROF)=PSPT1(JROF)+PESGP*ZVWEI(JROF,JLEV)*ZMOYSPNL_SI(JROF)
+            PB1(JROF,MSLB1C9_SI+JLEV-NFLSA)=PB1(JROF,MSLB1C9_SI+JLEV-NFLSA) &
+             & +PESGM*ZMOYSPNL_SI(JROF)
+            ZSPNLT_FE(JROF,JLEV)=PESGP*ZVWEI(JROF,JLEV)*ZMOYSPNL(JROF)
+            PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
+             & +PESGP*ZVWEI(JROF,JLEV)*ZMOYSPNL_SI(JROF)
           ENDDO
         ELSE
-          DO JROF=KSTART,KPROF
-            ZMOYSPNL(JROF)=PMOY1SP(JROF,JLEV)+PSPSI(JROF)
-            PCL9(JROF,JLEV)=PCL9(JROF,JLEV)&
+          DO JROF=KST,KPROF
+            ZMOYSPNL(JROF)=ZMOY1SP(JROF,JLEV)+PB2(JROF,MSLB2SPSI)
+            PB1(JROF,MSLB1C9+JLEV-NFLSA)=PB1(JROF,MSLB1C9+JLEV-NFLSA)&
              & +PESGM*ZMOYSPNL(JROF)-PESGM*PBDT(JROF)*PSDIV9(JROF)
-            ZSPNLT0FE(JROF,JLEV)=PESGP*ZVWEI(JROF,JLEV)*ZMOYSPNL(JROF)
+            ZSPNLT_FE(JROF,JLEV)=PESGP*ZVWEI(JROF,JLEV)*ZMOYSPNL(JROF)
           ENDDO
         ENDIF
       ENDDO
-      CALL VERINT(KPROMA,KSTART,KPROF,KFLEV,ZSPNLT0FE,ZSPT1,0)
-      DO JROF=KSTART,KPROF
-        PSPT1(JROF)=PSPT1(JROF)+ZSPT1(JROF,KFLEV+1)
+      CALL VERINT(NPROMA,KST,KPROF,NFLEVG,ZSPNLT_FE,ZSPT1,0)
+      DO JROF=KST,KPROF
+        PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP)+ZSPT1(JROF,NFLEVG+1)
       ENDDO
     ELSE
-      DO JLEV=1,KFLEV
-        DO JROF=KSTART,KPROF
-          ZMOYSPNL(JROF)=PMOY1SP(JROF,JLEV)+PSPSI(JROF)
-          PCL9(JROF,JLEV)=PCL9(JROF,JLEV)&
+      DO JLEV=1,NFLEVG
+        DO JROF=KST,KPROF
+          ZMOYSPNL(JROF)=ZMOY1SP(JROF,JLEV)+PB2(JROF,MSLB2SPSI)
+          PB1(JROF,MSLB1C9+JLEV-NFLSA)=PB1(JROF,MSLB1C9+JLEV-NFLSA)&
            & +PESGM*ZMOYSPNL(JROF)-PESGM*PBDT(JROF)*PSDIV9(JROF)
-          PSPT1(JROF)=PSPT1(JROF)+PESGP*ZVWEI(JROF,JLEV)*ZMOYSPNL(JROF)
+          PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
+           & +PESGP*ZVWEI(JROF,JLEV)*ZMOYSPNL(JROF)
         ENDDO
       ENDDO
     ENDIF
 
-    DO JROF=KSTART,KPROF
-      PX9(JROF)=PX9(JROF)+PSPT9(JROF)+ZCMSLP*POROG(JROF)
-      PSPT1(JROF)=PSPT1(JROF)-ZCMSLP*POROG(JROF)-PESGP*PSPSI(JROF)
-      PSPSI(JROF)=PESGP*PSPSI(JROF)
+    DO JROF=KST,KPROF
+      PB1(JROF,MSLB1SP9)=PB1(JROF,MSLB1SP9)+PGMVS(JROF,YT9%MSP) &
+       & +ZCMSLP*POROG(JROF)
+      PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP)-ZCMSLP*POROG(JROF) &
+       & -PESGP*PB2(JROF,MSLB2SPSI)
+      PB2(JROF,MSLB2SPSI)=PESGP*PB2(JROF,MSLB2SPSI)
     ENDDO
 
   ENDIF

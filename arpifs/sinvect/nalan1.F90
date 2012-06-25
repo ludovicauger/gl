@@ -8,7 +8,7 @@ USE YOMCVA   , ONLY : YRSCALPSQRT,YVAZX, YVAZG
 USE YOMLCZ   , ONLY : NLANTYPE ,LANCZOS  ,LNEWNORMT0,LEVOLC, &
                     & L_USE_CONGRAD, L_UNPREDICTABLE_COMPONENTS, &
                     & YV_SUBSPACE, L_SUBSPACE_SVS, N_DIM_SUBSPACE, &
-                    & LSPTRLC0,NRITZREAD, NRITZNUMB, NRITZGBH1, NRITZGBH2 , RITZVALS
+                    & LSPTRLC0,NRITZREAD,NRITZNUMB,NRITZGBH1,NRITZGBH2,RITZVALS
 USE YOMMP    , ONLY : MYPROC
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT0   , ONLY : LELAM    ,NCNTVAR
@@ -21,8 +21,6 @@ USE CONTROL_VECTORS_COMM_MOD
 USE CONTROL_VECTORS
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM,TYPE_IOSTREAM,CLOSE_IOSTREAM
 USE RANDOM_NUMBERS_MIX
-
-#ifdef DOC
 
 !**** *NALAN1* - Level 1 control for unstable modes computation
 
@@ -67,8 +65,8 @@ USE RANDOM_NUMBERS_MIX
 !        C. Fischer     : 03-04-02 echormtl -> echnorm (avec ctl_vec...)
 !        M. Leutbecher  : 04-05-07 apply OPK to initial random vector
 !        M.Hamrud      01-May-2006 Generalized IO scheme
+!        K. Yessad (Sept 2008): adapt to interface of LANDR + cleanings.
 !     -----------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -79,7 +77,10 @@ INTEGER(KIND=JPIM)               :: KITER ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KWEIG ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PKAPA ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PVATRA(KMTRA) ! UNDETERMINED INTENT
+
 !     -----------------------------------------------------------------
+
+LOGICAL :: LLOBSC
 TYPE(control_vector) :: YL_ZVEIG, YL_ZWRK, YL_ZLANCZOS
 TYPE(randomNumberStream) :: YL_RANDOM_STREAM
 TYPE(TYPE_IOSTREAM)  ::  YL_IOSTR_SVIFS
@@ -94,6 +95,8 @@ INTEGER(KIND=JPIM) :: IBND, IEIG, IEIGOK, IERR, IEV, IINSV, ILANSTEP,&
 REAL(KIND=JPRB) ::  ZCONDM, ZENDL, ZENDR, ZNORM, ZPREC, ZPS01, ZPS03, &
  & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG,ZGOLUBL_LOG, ZEPS, ZRNORM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     -----------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "cain.intfb.h"
@@ -118,12 +121,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrtsv.intfb.h"
 
 !     -----------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('NALAN1',0,ZHOOK_HANDLE)
+
 !     -----------------------------------------------------------------
 
 !*    1. Memory check
 !     ---------------
 
-IF (LHOOK) CALL DR_HOOK('NALAN1',0,ZHOOK_HANDLE)
 IF(KMTRA<KWRKDIM+2*KITER) CALL ABOR1('NALAN1:ABOR1 CALLED')
 !     -----------------------------------------------------------------
 
@@ -229,7 +234,8 @@ IF (L_USE_CONGRAD) THEN
   ZRITZ(1:IRITZREAD) = RCGLEV(1:IRITZREAD)
 ELSE
   IPROC=1
-  CALL LANDR(KDIM,KITER,KWEIG,ZCONDM,ZENDL,ZENDR,IEV,PKAPA,&
+  LLOBSC=(NLANTYPE>=99)
+  CALL LANDR(KDIM,LLOBSC,KITER,KWEIG,ZCONDM,ZENDL,ZENDR,IEV,PKAPA,&
    & ILANSTEP,IEIGOK,PVATRA(IRITZ),PVATRA(IBND),PVATRA(1),&
    & KWRKDIM,IERR,IMSGLVL,IPROC)  
 
@@ -537,6 +543,7 @@ ENDIF
 
 IF (ALLOCATED(ZVECT)) DEALLOCATE(ZVECT)
 
+!     -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('NALAN1',1,ZHOOK_HANDLE)
 END SUBROUTINE NALAN1
 !     -----------------------------------------------------------------

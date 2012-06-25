@@ -10,17 +10,16 @@ subroutine hltend2flx ( khor,    klev,   kstart,    &
 !     of variable 'pvar(jl,jk)' to fluxes (1:nlev) 
 !     remembering that 'pvar' is defined from 0:nlev 
 !     and that the flux at the too ('0-level') is zero.
-
+!     -------
 !     METHOD: 
 !     ------------------------------------------------------
 !     Use basic relation to convert from tendency to flux:
 !     "Flux" = "tendency" * -pdpf(jl,jk)/gravit 
 !     ------------------------------------------------------
 !     AUTHOR: Bent H. Sass, DMI.
-! 
+!     ------------- 
 !     MODIFICATIONS: 
 !     Original version 2005-03-26.
-
 !     ======================================================
 !     1. DECLARATIONS.
  

@@ -3,15 +3,15 @@
 !     #############################
 INTERFACE
       SUBROUTINE DEFAULT_FLAKE(PTSTEP,POUT_TSTEP,OSEDIMENTS,HFLAKE_SNOW, &
-      HFLAKE_FLUX)
+      OWATFLX )
 !
 !
 REAL,              INTENT(OUT) :: PTSTEP     ! time step for run
 REAL,              INTENT(OUT) :: POUT_TSTEP ! time step for writing
 !
 LOGICAL,          INTENT(OUT) :: OSEDIMENTS 
+LOGICAL,          INTENT(OUT) :: OWATFLX 
 CHARACTER(LEN=6), INTENT(OUT) :: HFLAKE_SNOW 
-CHARACTER(LEN=6), INTENT(OUT) :: HFLAKE_FLUX
 !
 !
 END SUBROUTINE DEFAULT_FLAKE

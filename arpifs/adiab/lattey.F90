@@ -4,7 +4,6 @@ SUBROUTINE LATTEY(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KYLAG,&
  & PD3Y0,PD3Y9,PYNLT9,PYL9,PYT1,&
  & CDLOCK)  
 
-#ifdef DOC
 !**** *LATTEY*   Semi-Lagrangian scheme.
 !                Computation of the t and t-dt useful quantities
 !                 at grid-points. Equations for tri-dimensional
@@ -39,6 +38,8 @@ SUBROUTINE LATTEY(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KYLAG,&
 !          the name of which starts by "PYL") will be necessary in routine
 !          GNHSIM to achieve the iterative part of the semi-implicit scheme
 !          concerning the non-linear part of the 3D divergence.
+
+!          Called if LPC_OLD=T only.
 
 !**   Interface.
 !     ----------
@@ -124,15 +125,16 @@ SUBROUTINE LATTEY(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KYLAG,&
 !         - rewrite code in a more vectorisable way.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSA 
@@ -153,9 +155,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PYNLT9(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PYL9(KPROMA,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PYT1(KPROMA,KFLEV) 
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT/OUTPUT:
-! * OUTPUT:
-! * INPUT-TEST:
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZYSI(KPROMA)
 REAL(KIND=JPRB) :: ZMOYYNL(KPROMA)
 REAL(KIND=JPRB) :: ZYNLT0(KPROMA)
@@ -165,13 +167,18 @@ INTEGER(KIND=JPIM) :: JLEV
 REAL(KIND=JPRB) :: ZXIGM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('LATTEY',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LATTEY',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LATTEY') CALL ABOR1('LATTEY: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------

@@ -56,6 +56,8 @@ ELSEIF (HPROGRAM=='AROME ') THEN
   CALL AROEND_IO_SURF_n(HPROGRAM)
 ELSEIF (HPROGRAM=='FA    ') THEN
   CALL END_IO_SURF_FA_n(HPROGRAM)
+ELSEIF (HPROGRAM=='LFI   ') THEN
+  CALL END_IO_SURF_LFI_n(HPROGRAM)
 END IF
 !
 !-------------------------------------------------------------------------------

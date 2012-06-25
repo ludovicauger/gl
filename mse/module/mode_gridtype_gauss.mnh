@@ -1,6 +1,6 @@
 !     ######spl
-      MODULE MODE_GRIDTYPE_GAUSS
-!     ##########################
+MODULE MODE_GRIDTYPE_GAUSS
+!##########################
 !
 !############################################################################
 !############################################################################
@@ -12,7 +12,7 @@ CONTAINS
 !############################################################################
 !     ####################################################################
       SUBROUTINE PUT_GRIDTYPE_GAUSS(PGRID_PAR,KNLATI, PLAPO,PLOPO,PCODIL,KNLOPA, &
-                                    KL,PLAT,PLON,PLAT_XY,PLON_XY                 )
+                                    KL,PLAT,PLON,PLAT_XY,PLON_XY,PMESH_SIZE      )
 !     ####################################################################
 !
 !!****  *PUT_GRIDTYPE_GAUSS* - routine to store in PGRID_PAR the horizontal grid
@@ -23,7 +23,8 @@ CONTAINS
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    01/2004 
+!!      Original    01/2004
+!!      (B. Decharme) 2008 multiples changes
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -48,9 +49,10 @@ REAL,   DIMENSION(:),       INTENT(IN) :: PLAT   ! latitudes of points
 REAL,   DIMENSION(:),       INTENT(IN) :: PLON   ! longitudes of points
 REAL,   DIMENSION(:),       INTENT(IN) :: PLAT_XY! pseudo-latitudes of points
 REAL,   DIMENSION(:),       INTENT(IN) :: PLON_XY! pseudo-longitudes of points
-
+REAL,   DIMENSION(:),       INTENT(IN) :: PMESH_SIZE ! Mesh size
 !
 REAL, DIMENSION(:), POINTER :: PGRID_PAR         ! parameters defining this grid
+!
 !
 !
 !*       0.2   Declarations of local variables
@@ -58,7 +60,7 @@ REAL, DIMENSION(:), POINTER :: PGRID_PAR         ! parameters defining this grid
 !
 !-------------------------------------------------------------------------------
 !
-ALLOCATE(PGRID_PAR(5+KNLATI+4*KL))
+ALLOCATE(PGRID_PAR(5+KNLATI+5*KL))
 PGRID_PAR(1) = KNLATI
 PGRID_PAR(2) = PLAPO
 PGRID_PAR(3) = PLOPO
@@ -69,6 +71,7 @@ PGRID_PAR(6+KNLATI:5+KNLATI+KL) = PLAT(:)
 PGRID_PAR(6+KNLATI+KL:5+KNLATI+2*KL) = PLON(:)
 PGRID_PAR(6+KNLATI+2*KL:5+KNLATI+3*KL) = PLAT_XY(:)
 PGRID_PAR(6+KNLATI+3*KL:5+KNLATI+4*KL) = PLON_XY(:)
+PGRID_PAR(6+KNLATI+4*KL:5+KNLATI+5*KL) = PMESH_SIZE(:)
 !
 !-------------------------------------------------------------------------------
 END SUBROUTINE PUT_GRIDTYPE_GAUSS
@@ -76,9 +79,9 @@ END SUBROUTINE PUT_GRIDTYPE_GAUSS
 !############################################################################
 !############################################################################
 !     ####################################################################
-      SUBROUTINE GET_GRIDTYPE_GAUSS(PGRID_PAR,KNLATI,              &
-                                    PLAPO,PLOPO,PCODIL,KNLOPA,KL,  &
-                                    PLAT,PLON,PLAT_XY,PLON_XY      )
+      SUBROUTINE GET_GRIDTYPE_GAUSS(PGRID_PAR,KNLATI,                  &
+                                    PLAPO,PLOPO,PCODIL,KNLOPA,KL,      &
+                                    PLAT,PLON,PLAT_XY,PLON_XY,PMESH_SIZE)
 !     ####################################################################
 !
 !!****  *GET_GRIDTYPE_GAUSS* - routine to get from PGRID_PAR the horizontal grid
@@ -115,6 +118,7 @@ REAL, DIMENSION(:), OPTIONAL, INTENT(OUT) :: PLAT    ! latitude
 REAL, DIMENSION(:), OPTIONAL, INTENT(OUT) :: PLON    ! longitude
 REAL, DIMENSION(:), OPTIONAL, INTENT(OUT) :: PLAT_XY ! pseudo-latitude
 REAL, DIMENSION(:), OPTIONAL, INTENT(OUT) :: PLON_XY ! pseudo-longitude
+REAL, DIMENSION(:), OPTIONAL, INTENT(OUT) :: PMESH_SIZE ! Mesh size
 !
 !
 !*       0.2   Declarations of local variables
@@ -142,41 +146,49 @@ END IF
 !
 IF (PRESENT(PLAT)) THEN
   IF (SIZE(PLAT)/=IL) THEN
-    STOP
+    CALL ABOR1_SFX('MODE_GRIDTYPE_GAUSS: WRONG SIZE FOR PLAT') 
   END IF
  PLAT(:) = PGRID_PAR(6+INLATI:5+INLATI+IL)
 END IF
 !
 IF (PRESENT(PLON)) THEN
   IF (SIZE(PLON)/=IL) THEN
-    STOP
+    CALL ABOR1_SFX('MODE_GRIDTYPE_GAUSS: WRONG SIZE FOR PLON') 
   END IF
  PLON(:) = PGRID_PAR(6+INLATI+IL:5+INLATI+2*IL)
 END IF
 !
 IF (PRESENT(PLAT_XY)) THEN
   IF (SIZE(PLAT_XY)/=IL) THEN
-    STOP
+    CALL ABOR1_SFX('MODE_GRIDTYPE_GAUSS: WRONG SIZE FOR PLAT_XY') 
   END IF
  PLAT_XY(:) = PGRID_PAR(6+INLATI+2*IL:5+INLATI+3*IL)
 END IF
 !
 IF (PRESENT(PLON_XY)) THEN
   IF (SIZE(PLON_XY)/=IL) THEN
-    STOP
+    CALL ABOR1_SFX('MODE_GRIDTYPE_GAUSS: WRONG SIZE FOR PLON_XY') 
   END IF
  PLON_XY(:) = PGRID_PAR(6+INLATI+3*IL:5+INLATI+4*IL)
 END IF
+!
+IF (PRESENT(PMESH_SIZE)) THEN
+  IF (SIZE(PMESH_SIZE)/=IL) THEN
+    CALL ABOR1_SFX('MODE_GRIDTYPE_GAUSS: WRONG SIZE FOR PMESH_SIZE') 
+  END IF
+ PMESH_SIZE(:) = PGRID_PAR(6+INLATI+4*IL:5+INLATI+5*IL)
+END IF
+!
 !-------------------------------------------------------------------------------
 END SUBROUTINE GET_GRIDTYPE_GAUSS
 !############################################################################
 !############################################################################
 !############################################################################
 !     ####################################################################
-      SUBROUTINE NEW_LATLON_REAL(PLON_XY,PLAT_XY,KL,PLOPO,PLAPO,PCODIL,PLON,PLAT)
+      SUBROUTINE LATLON_GAUSS(PLON_XY,PLAT_XY,KL,PLOPO,PLAPO,PCODIL,PLON,PLAT)
 !     ####################################################################
 !
-!!****  *NEW_LATLON_REAL* - computes the coordinates on the real sphere
+!!****  *LATLON_GAUSS* - computes the coordinates on the real sphere
 !!
 !!    AUTHOR
 !!    ------
@@ -278,7 +290,7 @@ END DO
 
 !
 !-------------------------------------------------------------------------------
-END SUBROUTINE NEW_LATLON_REAL
+END SUBROUTINE LATLON_GAUSS
 !############################################################################
 !############################################################################
 !############################################################################
@@ -360,7 +372,7 @@ END DO
 IF (JL/=KL) THEN
   WRITE(0,*) ' PB in the total number of points of the gaussian grid '
   WRITE(0,*) '   check your namelist and rerun !'
-  STOP
+  CALL ABOR1_SFX('MODE_GRIDTYPE_GAUSS: PB IN THE TOTAL NUMBER OF POINTS')
 ENDIF
 !
 !-------------------------------------------------------------------------------
@@ -455,107 +467,6 @@ END DO
 !-------------------------------------------------------------------------------
 END SUBROUTINE GAUSS_GRID_LIMITS
 !############################################################################
-!############################################################################
-!############################################################################
-  !        ####################################################################
-  SUBROUTINE LATLON_GAUSS(PLAPO,PLOPO,PCODIL, &
-                            PLAT_XY,PLON_XY,PLAT,PLON)
-    !      ####################################################################
-    !
-    !!****  *LATLON_GAUSS * - Routine to compute geographical coordinates from  
-    !!                        coordinates on a transform sphere
-    !!
-    !!     PURPOSE
-    !!     -------
-    !        This routine computes the latitude and longitude of
-    !      an array given in arpege model coordinates (rotated stretched) on real
-    !      coordinates
-    !
-    !
-    !!**   METHOD
-    !!     ------
-    !!       use of rotations routines (eggmrt) and streching conformal formulae 
-    !!       to pass from transform sphere (PLAT_XY, PLON_XY) to real sphere (PLAT,PLON)
-    !!
-    !!     EXTERNAL
-    !!     --------
-    !!       None
-    !!
-    !!     REFERENCE
-    !!     ---------
-    !!         Arpege DOC "Sphere Transphormee" Chapitre 7 version du 4/6/1991
-    !!         J-D Gril for GEO_GAUSS 2005
-    !!         J-D Gril Doc for EGGANGLES routines (new EGGX) 2005          
-    !!       
-    !!     AUTHOR
-    !!     ------
-    !!      J-D Gril
-    !!
-    !!     MODIFICATION
-    !!     ------------
-    !!       Original  10/2005
-    !
-    !-------------------------------------------------------------------------------
-    !
-    !*     0.     DECLARATIONS
-    !             ------------
-    !
-    USE MODE_GEO_GAUSS,ONLY : GAUSS_RT
-    USE MODE_EGGANGLES,ONLY : LOLA, ANGLE_DOMAIN
-    !
-    IMPLICIT NONE
-    !
-    !*     0.1    Declarations of arguments and results
-    !
-    REAL,                 INTENT(IN) :: PLOPO
-    REAL,                 INTENT(IN) :: PLAPO
-    REAL,                 INTENT(IN) :: PCODIL
-    REAL, DIMENSION(:),   INTENT(IN) :: PLAT_XY,PLON_XY
-
-    REAL, DIMENSION(:),   INTENT(OUT):: PLAT,PLON    
-    !
-    !*     0.2    Declarations of local variables
-    ! 
-    TYPE(LOLA)                          :: TZPOLE
-    TYPE(LOLA), DIMENSION(SIZE(PLAT))   :: TZPTCI,TZPTCO
-    !
-    REAL :: ZPI
-    REAL :: ZDR
-    !--------------------------------------------------------------------------------
-    !
-    !*     1.     Preliminary calculations
-    !             ------------------------
-    !
-    ZPI = 4.*ATAN(1.)
-    ZDR = ZPI / 180.
-    !
-    TZPTCI(:)%LON = ANGLE_DOMAIN(PLON_XY(:),DOM='0+',UNIT='D') * ZDR
-    TZPTCI(:)%LAT = PLAT_XY(:) * ZDR
-    TZPOLE%LON    = ANGLE_DOMAIN(PLOPO,DOM='0+',UNIT='D') * ZDR
-    TZPOLE%LAT    = PLAPO * ZDR
-    !
-    !-------------------------------------------------------------------------------
-    !
-    !*     2.    Calcul
-    !            ------
-    !
-    !
-    TZPTCO(:) = ANGLE_DOMAIN(GAUSS_RT(TZPTCI(:),TZPOLE,PCODIL),DOM='0+',UNIT='R')
-    !TZPTCO(:) = GAUSS_RT(TZPTCI(:),TZPOLE,PCODIL)
-    !     
-    !---------------------------------------------------------------------------------
-    !
-    !*     3.      EXIT
-    !              ----
-    !
-    !
-    PLAT(:) = TZPTCO(:)%LAT / ZDR
-    PLON(:) = TZPTCO(:)%LON / ZDR
-    WHERE (ABS(PLON(:)-360.)<1.E-4) PLON(:) = 0.
-    RETURN
-    !---------------------------------------------------------------------------------
-  END SUBROUTINE LATLON_GAUSS
-  !---------------------------------------------------------------------------------
   !############################################################################
   !        ####################################################################
   SUBROUTINE XY_GAUSS(PLAPO,PLOPO,PCODIL, &
@@ -600,7 +511,7 @@ END SUBROUTINE GAUSS_GRID_LIMITS
     !*     0.     DECLARATIONS
     !             ------------
     !
-    USE MODE_GEO_GAUSS,ONLY : GAUSS_TR
+    USE MODE_GEO_GAUSS,ONLY : GAUSS_TR, GAUSS_RT
     USE MODE_EGGANGLES,ONLY : LOLA, ANGLE_DOMAIN
     !
     IMPLICIT NONE
@@ -619,6 +530,7 @@ END SUBROUTINE GAUSS_GRID_LIMITS
     TYPE(LOLA)                          :: TZPOLE
     TYPE(LOLA), DIMENSION(SIZE(PLAT))   :: TZPTCI,TZPTCO
     !
+    REAL, DIMENSION(SIZE(PLAT)) :: ztoto
     REAL :: ZPI
     REAL :: ZDR
     !--------------------------------------------------------------------------------
@@ -634,24 +546,21 @@ END SUBROUTINE GAUSS_GRID_LIMITS
     TZPOLE%LON    = ANGLE_DOMAIN(PLOPO,DOM='0+',UNIT='D') * ZDR
     TZPOLE%LAT    = PLAPO * ZDR
     !
-    !
     !-------------------------------------------------------------------------------
     !
     !*     2.    Calcul
     !            ------
     !
-    !
-    TZPTCO(:) = ANGLE_DOMAIN(GAUSS_TR(TZPTCI(:),TZPOLE,PCODIL),DOM='0+',UNIT='R')
+    TZPTCO(:) = ANGLE_DOMAIN(GAUSS_TR(TZPTCI(:),TZPOLE,PCODIL),DOM='-+',UNIT='R')
     !     
     !---------------------------------------------------------------------------------
     !
     !*     3.      EXIT
     !              ----
     !
-    !
     PLAT_XY(:) = TZPTCO(:)%LAT / ZDR
-    PLON_XY(:) = TZPTCO(:)%LON / ZDR
-
+    PLON_XY(:) = (TZPTCO(:)%LON  + ZPI) / ZDR
+    !
     WHERE (ABS(PLON_XY(:)-360.)<1.E-4) PLON_XY(:) = 0.
     RETURN
     !---------------------------------------------------------------------------------
@@ -799,7 +708,7 @@ END SUBROUTINE GAUSS_GRID_LIMITS
   ENDDO
 
   IF(NN == N/2) GO TO 13
-  STOP
+  CALL ABOR1_SFX('MODE_GRIDTYPE_GAUSS: LATITUDES_GAUSS')
  13 CONTINUE
   DO J=1,NN
    19 CONTINUE
@@ -872,6 +781,120 @@ END SUBROUTINE GAUSS_GRID_LIMITS
   RETURN
   !-------------------------------------------------------------------------------
   END SUBROUTINE PDN
+
+  !############################################################################
+  !##################################
+  SUBROUTINE MESH_SIZE_GAUSS(KL,KNLATI,KNLOPA,PLAPO,PLOPO,PCODIL,&
+                             PLAT_XY,PLAT,PLON,PMESH_SIZE)
+  !##################################
+  !
+  !!****  *MESH_SIZE_GAUSS* - routine to compute the global mesh size
+  !!
+  !!    PURPOSE
+  !!    -------
+  !!
+  !!**  METHOD
+  !!    ------
+  !!
+  !!    AUTHOR
+  !!    ------
+  !!              *Meteo France*
+  !!
+  !!    MODIFICATIONS
+  !!    -------------
+  !!      Original    06/2008
+  !-------------------------------------------------------------------------------
+  !
+  USE MODD_CSTS, ONLY : XRADIUS, XPI
+  !
+  IMPLICIT NONE
+  !
+  INTEGER,                    INTENT(IN) :: KL        ! number of point
+  INTEGER,                    INTENT(IN) :: KNLATI    ! number of pseudo-latitudes
+  INTEGER, DIMENSION(KNLATI), INTENT(IN) :: KNLOPA ! number of pseudo-longitudes on each
+  REAL,                       INTENT(IN) :: PLAPO     ! latitude  of the rotated pole (deg)
+  REAL,                       INTENT(IN) :: PLOPO     ! longitude of the rotated pole (deg)
+  REAL,                       INTENT(IN) :: PCODIL    ! stretching factor (must be greater than or equal to 1)
+  REAL,    DIMENSION(KL),     INTENT(IN) :: PLAT_XY  ! pseudo latitudes
+  REAL,    DIMENSION(KL),     INTENT(IN) :: PLAT       ! latitude  (degrees)
+  REAL,    DIMENSION(KL),     INTENT(IN) :: PLON       ! longitude (degrees)
+  REAL,    DIMENSION(KL),     INTENT(OUT):: PMESH_SIZE ! global mesh size
+  !
+  INTEGER, DIMENSION(:), ALLOCATABLE :: IXX      ! number of points in the latitude circle of each grid point
+  INTEGER, DIMENSION(:), ALLOCATABLE :: IYY      ! latitude circle of each grid point
+  REAL,    DIMENSION(:), ALLOCATABLE :: ZDLAT  ! 
+  REAL,    DIMENSION(:), ALLOCATABLE :: PLAT_XY_C  !  pseudo-latitude for each circle
+  REAL,    DIMENSION(:), ALLOCATABLE :: ZXX   ! X-length of each mesh in the gaussian grid
+  REAL,    DIMENSION(:), ALLOCATABLE :: ZYY   ! Y-length of each mesh in the gaussian grid
+  REAL,    DIMENSION(:), ALLOCATABLE :: ZMAP  ! map factor
+  INTEGER :: IL
+  INTEGER :: JL       ! loop counter on number of points
+  INTEGER :: JLTOT    ! loop counter on total number of points
+  !
+  !-------------------------------------------------------------------------------
+  !
+  ALLOCATE(IXX(KL))
+  ALLOCATE(IYY(KL))
+  ALLOCATE(ZXX(KL))
+  ALLOCATE(PLAT_XY_C(KNLATI))
+  ALLOCATE(ZDLAT(KNLATI))
+  ALLOCATE(ZYY(KL))
+  ALLOCATE(ZMAP(KL))
+  !
+  !        1.0   Length according to the X axis (longitudes)
+  !              ------------------------------
+  !
+  IL=1
+  DO JL = 1,KNLATI
+    DO JLTOT = 1,KNLOPA(JL)
+       IXX(IL)=KNLOPA(JL)
+       IYY(IL)=JL
+       IL=IL+1
+    ENDDO
+  ENDDO
+  !
+  !
+  DO JL = 1,KL
+     ZXX(JL) = 2.*XPI*XRADIUS*COS(PLAT_XY(JL)*XPI/180.)/FLOAT(IXX(JL))
+  ENDDO
+  !
+  !        2.0   Length according to the Y axis (latitudes)
+  !              ------------------------------
+  !
+  IL=1
+  DO JL = 1,KNLATI
+     PLAT_XY_C(JL)=PLAT_XY(IL)
+     IL=IL+KNLOPA(JL)
+  ENDDO
+  !
+  ZDLAT(1)=90.-PLAT_XY_C(1)+((PLAT_XY_C(1)-PLAT_XY_C(2))/2.)
+  DO JL = 2,KNLATI-1
+     ZDLAT(JL)=((PLAT_XY_C(JL-1)-PLAT_XY_C(JL))/2.)+((PLAT_XY_C(JL)-PLAT_XY_C(JL+1))/2.)
+  ENDDO
+  ZDLAT(KNLATI)=((PLAT_XY_C(KNLATI-1)-PLAT_XY_C(KNLATI))/2.)+PLAT_XY_C(KNLATI)+90.
+  ZDLAT(:)=ZDLAT(:)*XPI*XRADIUS/180.
+  !
+  DO JL = 1,KL
+     ZYY(JL)=ZDLAT(IYY(JL))
+  ENDDO
+  !
+  !        3.0   grid mesh
+  !              ---------
+  !
+  CALL MAP_FACTOR_GAUSS(PLAPO,PLOPO,PCODIL,PLAT,PLON,ZMAP)
+  !
+  PMESH_SIZE(:) = ZXX(:) * ZYY(:) * ZMAP(:)**2
+  !
+  DEALLOCATE(ZXX )
+  DEALLOCATE(ZYY )
+  DEALLOCATE(ZMAP)
+  DEALLOCATE(PLAT_XY_C)
+  DEALLOCATE(ZDLAT)
+  DEALLOCATE(IXX  )
+  DEALLOCATE(IYY  )
+  !
+  !-------------------------------------------------------------------------------
+  END SUBROUTINE MESH_SIZE_GAUSS
 
   !############################################################################
   !############################################################################

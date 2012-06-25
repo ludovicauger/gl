@@ -10,7 +10,6 @@ SUBROUTINE LARCHETL(KPROMA,KSTART,KPROF,KFLEV,&
  & KROT,PLON,PLAT,PO,PQ,&
  & PLON5,PLAT5,PO5,PQ5)  
 
-#ifdef DOC
 !**** *LARCHETL - semi-LAgrangian scheme:   (tangent-linear version)
 !                 Research of the Coordinates (of the medium or origin
 !                 point).
@@ -98,7 +97,6 @@ SUBROUTINE LARCHETL(KPROMA,KSTART,KPROF,KFLEV,&
 !     ----------
 
 !        No external.
-!        Called by LARCINATL.
 
 !     Reference.
 !     ----------
@@ -117,10 +115,10 @@ SUBROUTINE LARCHETL(KPROMA,KSTART,KPROF,KFLEV,&
 !                            compiler on VPP5000: it's ugly but it works!
 !      Modified 00-11-10 by C. Temperton: bugfix (compatibility with AD)
 !      Modified 00-11-29 by C. Temperton: original loop structure restored.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad: Aug 2005 : code AD+TL for variable mesh.
+!      K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

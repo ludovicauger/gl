@@ -232,7 +232,7 @@ INTEGER, SAVE :: I1IC,J1JC,K1KC,I2IC,J2JC,K2KC
 
 !----------------------------------------------------------------------------
 ! aerosol lognormal parameterization
-CHARACTER(LEN=4)  :: CRGUNIT   = 'MASS'    ! type of log-normal geometric mean radius
+CHARACTER(LEN=4)  :: CRGUNIT   = 'NUMB'    ! type of log-normal geometric mean radius
 !                                     !given in namelist (mass on number)
 
 LOGICAL      :: LVARSIGI  = .FALSE.   ! switch to active pronostic dispersion for I mode
@@ -240,16 +240,14 @@ LOGICAL      :: LVARSIGJ  = .FALSE.   ! switch to active pronostic dispersion fo
 LOGICAL      :: LVARSIGK  = .FALSE.   ! switch to active pronostic dispersion for J mode
 LOGICAL      :: LHETEROSO4 = .FALSE.   ! switch to active sulfates heteronegeous
                                        ! production
-LOGICAL      :: LRGFIX    = .FALSE.    ! switch to active aerosol sedimentation
+LOGICAL      :: LRGFIX     = .FALSE.    ! switch to active aerosol sedimentation
 LOGICAL      :: LSEDIMAERO = .FALSE.   ! switch to active aerosol sedimentation
-LOGICAL      :: LTHERMIJ   = .FALSE.   ! switch to active thermodynamics
-                                       !mineral equilibrium for each mode
 REAL         :: XN0IMIN    = 10.       ! minimum particule number value for I mode
 REAL         :: XN0JMIN    = 1.        ! minimum particule number value for J mode
-REAL         :: XINIRADIUSI= 0.01      ! mean radius initialization for I mode (um)
-REAL         :: XINIRADIUSJ= 0.5       ! mean radius initialization for J mode (um)
-REAL         :: XINISIGI   = 1.60      ! dispersion initialization for I mode 
-REAL         :: XINISIGJ   = 1.60      ! dispersion initialization for J mode
+REAL         :: XINIRADIUSI= 0.05      ! mean radius initialization for I mode (um)
+REAL         :: XINIRADIUSJ= 0.2       ! mean radius initialization for J mode (um)
+REAL         :: XINISIGI   = 1.80      ! dispersion initialization for I mode 
+REAL         :: XINISIGJ   = 2.00      ! dispersion initialization for J mode
 REAL         :: XSIGIMIN   = 1.20      ! minimum dispersion value for I mode
 REAL         :: XSIGJMIN   = 1.20      ! minimum dispersion value for J mode
 REAL         :: XSIGIMAX   = 3.60      ! maximum dispersion value for I mode

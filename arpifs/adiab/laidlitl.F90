@@ -3,7 +3,6 @@ SUBROUTINE LAIDLITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
  & PDLAT,PDLO,PDLAT5,PDLO5,KL0,&
  & PXSL,PXSL5,PXF,PXF5)  
 
-#ifdef DOC
 !**** *LAIDLITL - semi-LAgrangian scheme:   (tangent-linear version)
 !                 Bilinear horizontal interpolations for one variable.
 
@@ -37,13 +36,13 @@ SUBROUTINE LAIDLITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !                    on a same longitude.
 !          KL0     - indices of the four western points
 !                    of the 16 points interpolation grid.
-!          PXSL    - semi-lagrangian variable.
+!          PXSL    - quantity to be interpolated.
 ! ----------------------- trajectory variables ---------------------------
 !          PDLAT5  - weight (distance) for horizontal linear interpolation
 !                    on a same latitude.
 !          PDLO5   - weights (distances) for horizontal linear interpolation
 !                    on a same longitude.
-!          PXSL5   - semi-lagrangian variable.
+!          PXSL5   - quantity to be interpolated.
 ! ------------------------------------------------------------------------
 
 !        OUTPUT:
@@ -61,7 +60,6 @@ SUBROUTINE LAIDLITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !     ----------
 
 !        No external.
-!        Called by LARCINTL.
 
 !     Reference.
 !     ----------
@@ -74,16 +72,16 @@ SUBROUTINE LAIDLITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !     --------------
 !        Original : 98/06/12.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
-#endif
-!     INPUT:
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -100,7 +98,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSL(KPROMA*(KFLDX-KFLDN+1))
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSL5(KPROMA*(KFLDX-KFLDN+1)) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXF(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXF5(KPROMB,KFLEV) 
-! * OUTPUT:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
@@ -111,10 +109,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LAIDLITL',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    INTERPOLATIONS.
 !              ---------------
 
-IF (LHOOK) CALL DR_HOOK('LAIDLITL',0,ZHOOK_HANDLE)
 DO JLEV=1,KFLEV
   DO JROF=KSTART,KPROF
 
@@ -149,6 +150,7 @@ DO JLEV=1,KFLEV
   ENDDO
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LAIDLITL',1,ZHOOK_HANDLE)
 END SUBROUTINE LAIDLITL
 

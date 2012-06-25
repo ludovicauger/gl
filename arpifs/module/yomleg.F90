@@ -22,6 +22,10 @@ SAVE
 ! RIPI0       : bi-cubic interpolation coefficients
 ! RIPI1       : bi-cubic interpolation coefficients
 ! RIPI2       : bi-cubic interpolation coefficients
+! RSLD1       : auxiliary quantity for SLHD interpolation weights
+! RSLD2       : auxiliary quantity for SLHD interpolation weights
+! RSLD3       : auxiliary quantity for SLHD interpolation weights
+! RSLDW       : weights for SLHD Laplacian smoother in latitude
 
 REAL(KIND=JPRB),ALLOCATABLE:: RW(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RMU(:)
@@ -36,5 +40,9 @@ REAL(KIND=JPRB),ALLOCATABLE:: RLATI(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RIPI0(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RIPI1(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RIPI2(:)
+REAL(KIND=JPRB),ALLOCATABLE:: RSLD1(:)
+REAL(KIND=JPRB),ALLOCATABLE:: RSLD2(:)
+REAL(KIND=JPRB),ALLOCATABLE:: RSLD3(:)
+REAL(KIND=JPRB),ALLOCATABLE:: RSLDW(:,:,:)
 
 END MODULE YOMLEG

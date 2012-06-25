@@ -23,8 +23,6 @@ USE PTRSLB2  , ONLY : MSLBUF2  ,&
  & MSLB2WRL ,MSLB2URL5,MSLB2VRL5,&
  & MSLB2USI5,MSLB2VSI5,MSLB2U15 ,MSLB2V15  
 
-#ifdef DOC
-
 !**** *SUSLB2  - Setup relative pointers of PTRSLB1 and PTRSLB2 for 2D model.
 
 !     Purpose.
@@ -71,8 +69,6 @@ USE PTRSLB2  , ONLY : MSLBUF2  ,&
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-
-#endif
 
 IMPLICIT NONE
 
@@ -235,7 +231,7 @@ IF(LSLAG) THEN
   MSLB1VR0 = IPTX
   IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1VR0    = ',IPTX,1
   IPTX     = IPTX + 1
-  IF(NWLAG == 3 .OR. NWLAG == 4) THEN
+  IF(NWLAG == 3) THEN
     MSLB1U0  = IPTX
     IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1U0     = ',IPTX,1
     IPTX     = IPTX + 1
@@ -243,7 +239,7 @@ IF(LSLAG) THEN
     IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1V0     = ',IPTX,1
     IPTX     = IPTX + 1
   ENDIF
-  IF (NVLAG == 3 .OR. NVLAG == 4) THEN
+  IF (NVLAG == 3) THEN
     MSLB1SP0 = IPTX
     IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1SP0    = ',IPTX,1
     IPTX     = IPTX + 1
@@ -274,7 +270,7 @@ IF(LSLAG) THEN
     MSLB1VR05= IPTX
     IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1VR05   = ',IPTX,1
     IPTX     = IPTX + 1
-    IF(NWLAG == 3 .OR. NWLAG == 4) THEN
+    IF(NWLAG == 3) THEN
       MSLB1U05 = IPTX
       IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1U05    = ',IPTX,1
       IPTX     = IPTX + 1
@@ -282,7 +278,7 @@ IF(LSLAG) THEN
       IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1V05    = ',IPTX,1
       IPTX     = IPTX + 1
     ENDIF
-    IF (NVLAG == 3 .OR. NVLAG == 4) THEN
+    IF (NVLAG == 3) THEN
       MSLB1SP05= IPTX
       IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1SP05   = ',IPTX,1
       IPTX     = IPTX + 1
@@ -320,11 +316,11 @@ IF (LSLAG) THEN
   RPARSL1(MSLB1SP9)=+1.0_JPRB
   RPARSL1(MSLB1UR0)=-1.0_JPRB
   RPARSL1(MSLB1VR0)=-1.0_JPRB
-  IF(NWLAG == 3 .OR. NWLAG == 4) THEN
+  IF(NWLAG == 3) THEN
     RPARSL1(MSLB1U0)=-1.0_JPRB
     RPARSL1(MSLB1V0)=-1.0_JPRB
   ENDIF
-  IF (NVLAG == 3 .OR. NVLAG == 4) THEN
+  IF (NVLAG == 3) THEN
     RPARSL1(MSLB1SP0)=+1.0_JPRB
   ENDIF
   IF (NCONF == 421.OR.NCONF == 521) THEN
@@ -333,11 +329,11 @@ IF (LSLAG) THEN
     RPARSL15(MSLB1SP95)=+1.0_JPRB
     RPARSL15(MSLB1UR05)=-1.0_JPRB
     RPARSL15(MSLB1VR05)=-1.0_JPRB
-    IF(NWLAG == 3 .OR. NWLAG == 4) THEN
+    IF(NWLAG == 3) THEN
       RPARSL15(MSLB1U05)=-1.0_JPRB
       RPARSL15(MSLB1V05)=-1.0_JPRB
     ENDIF
-    IF (NVLAG == 3 .OR. NVLAG == 4) THEN
+    IF (NVLAG == 3) THEN
       RPARSL15(MSLB1SP05)=+1.0_JPRB
     ENDIF
   ENDIF

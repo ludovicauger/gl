@@ -68,6 +68,8 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYNCORE, ONLY: LDYNCORE, LAQUA
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
@@ -82,6 +84,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PES(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRH(KPROMA,KFLEV) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JL, JLEV
 
 REAL(KIND=JPRB) :: ZDELTA, ZRH
@@ -89,16 +94,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-!*       0.    FUNCTIONS.
-!              ----------
 #include "fcttre.h"
 #include "fcttrm.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GPRH',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES ES AND RH.
 !              -------------------
 
-IF (LHOOK) CALL DR_HOOK('GPRH',0,ZHOOK_HANDLE)
 DO JLEV=1,KFLEV
   IF(LECMWF) THEN
     IF(LDWMORH) THEN

@@ -54,6 +54,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RATM
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
@@ -64,19 +66,21 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTETA(KPROMA,KFLEV) 
-!     INPUT:
-!     OUTPUT
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
 REAL(KIND=JPRB) :: ZUSRATM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GPTET',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    COMPUTES POTENTIAL TEMPERATURE.
 !              -------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPTET',0,ZHOOK_HANDLE)
 ZUSRATM=1.0_JPRB/RATM
 DO JLEV=1,KFLEV
   DO JROF=KSTART,KPROF

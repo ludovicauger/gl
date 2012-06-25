@@ -1,12 +1,12 @@
-      SUBROUTINE PURGE(N,LL,J,R,Q,RA,QA,WRK,ETA,OLDETA,MSGLVL)
+      SUBROUTINE PURGE(N,LDOBSC,LL,J,R,Q,RA,QA,WRK,ETA,OLDETA,MSGLVL)
 
       USE control_vectors
-      USE YOMLCZ, ONLY : NLANTYPE
 C
 C     .... This routine examines ETA to decide whether
 C     .... re-orthogonalization should be performed.
 C
 C     .... N      dimension of the eigenproblem
+C     .... LDOBSC .T. if use (OPK_OBSCOR,OPM_OBSCOR) inst. of (OPK,OPM)
 C     .... LL     no. of initial Lanczos vectors in local orthog.
 C     .... J      current Lanczos step
 C     .... R      the residual vector to become the next Lanczos vector
@@ -30,6 +30,7 @@ C     .. Parameters ..
       PARAMETER        (LMTPRS=250)
 C     .. Scalar Arguments ..
       INTEGER          J, LL, MSGLVL, N
+      LOGICAL          LDOBSC
 C     .. Array Arguments ..
       REAL ETA(J), OLDETA(J), Q(N), QA(N), R(N), RA(N),
      *                 WRK(N)
@@ -95,7 +96,7 @@ C
                   TR = TR + ABS(T)
                   CALL DAXPY(N,T,WRK,1,R,1)
    20          CONTINUE
-               IF (NLANTYPE < 99) THEN
+               IF (.NOT.LDOBSC) THEN
                  CALL ALLOCATE_CTLVEC(ZVAZY)
                  CALL ALLOCATE_CTLVEC(ZVAZH)
  
@@ -112,7 +113,7 @@ C
                TR = TR + ABS(T)
                CALL DAXPY(N,T,Q,1,R,1)
 C
-               IF (NLANTYPE < 99) THEN
+               IF (.NOT.LDOBSC) THEN
                  ZVAZY = R(:)
                  CALL OPM(ZVAZY,ZVAZH)
                  CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, RA(:))

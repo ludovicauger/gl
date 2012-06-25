@@ -19,8 +19,6 @@ USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15 ,MSLB2T15 ,MSLB2Q15 ,&
  & MSLB2URL5,MSLB2VRL5,MSLB2WRL5  
 USE TRAJ_SEMILAG_MOD, ONLY : GET_TRAJ_SLAG
 
-#ifdef DOC
-
 !**** *CPG5* - Grid point calculations - 3-D model.
 
 !     Purpose.
@@ -77,7 +75,6 @@ USE TRAJ_SEMILAG_MOD, ONLY : GET_TRAJ_SLAG
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.YESSAD (Jan 2004): adapt code to any value of NFLSA.
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

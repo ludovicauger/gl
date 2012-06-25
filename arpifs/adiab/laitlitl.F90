@@ -3,7 +3,6 @@ SUBROUTINE LAITLITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
  & PDLAT,PDLO,KL0,PDVER,PDLAT5,PDLO5,PDVER5,&
  & PXSL,PXSL5,PXF,PXF5)  
 
-#ifdef DOC
 !**** *LAITLITL - semi-LAgrangian scheme: (tangent-linear version)
 !                 Trilinear interpolations for one variable.
 
@@ -78,16 +77,16 @@ SUBROUTINE LAITLITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !     --------------
 !        Original : 99/07/06
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        F. Vana       26-Aug-2008 optimization for NEC
 !     ------------------------------------------------------------------
-#endif
-!     INPUT:
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -106,7 +105,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSL(KPROMA*(KFLDX-KFLDN+1))
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSL5(KPROMA*(KFLDX-KFLDN+1)) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXF(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXF5(KPROMB,KFLEV) 
-! * OUTPUT:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IV1L1, IV1L2, IV2L1, IV2L2, JLEV, JROF
@@ -119,15 +118,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LAITLITL',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    INTERPOLATIONS.
 !              ---------------
 
-IF (LHOOK) CALL DR_HOOK('LAITLITL',0,ZHOOK_HANDLE)
 IV1L1=1+KPROMA
 IV1L2=2+KPROMA
 IV2L1=IV1L1+KPROMA
 IV2L2=IV1L2+KPROMA
 
+!CDIR OUTERUNROLL=8
 DO JLEV=1,KFLEV
   DO JROF=KSTART,KPROF
 
@@ -183,6 +186,8 @@ DO JLEV=1,KFLEV
 
   ENDDO
 ENDDO
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LAITLITL',1,ZHOOK_HANDLE)
 END SUBROUTINE LAITLITL

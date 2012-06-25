@@ -34,11 +34,13 @@
 !!    -------------
 !!      Original    13/03/95 
 !!      (A.Boone)    11/26/98 Option for PDELTA: forested vs default surface
+!!      B. Decharme    2008  Add optional maximum value for the fraction of the foliage covered by intercepted water
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
 !               ------------
 !
+USE MODD_SURF_ATM, ONLY : XDELTA_MAX
 !
 IMPLICIT NONE
 !
@@ -131,6 +133,8 @@ WHERE (PVEG(:)>0. .AND. PWRMAX>0.)
   PDELTA(:) = (1.-ZCOEF(:)) * ZDELTA_LOW(:) + ZCOEF(:) * ZDELTA_HIGH(:)
 !
 END WHERE
+!
+PDELTA(:) = MIN(XDELTA_MAX,PDELTA(:)) 
 !
 !-------------------------------------------------------------------------------
 !

@@ -165,7 +165,6 @@ SUBROUTINE CPTENDSMTL( KPROMA, KSTART, KPROF, KFLEV,&
 !     --------------
 !        01-03, mesospheric drag - F. Bouyssel
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 !------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -174,6 +173,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RG       ,RCPD     ,RCPV     ,RCW      ,&
  & RCS      ,RLVZER   ,RLSZER  
 USE YOMPHY   , ONLY : NDPSFI
+
+!------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -250,9 +251,12 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDU(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDV(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDH(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDQ(KPROMA,KFLEV) 
+
+!------------------------------------------------------------------------
+
 !     ZH : ENTHALPIE = CpT + Phi + Ec
 REAL(KIND=JPRB) :: ZH(KPROMA,KFLEV),ZGSDP(KPROMA,KFLEV),ZCP(KPROMA,KFLEV)
-!C
+
 REAL(KIND=JPRB) :: ZFHSCL(KPROMA,0:KFLEV),ZFHSCN(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZFHSSL(KPROMA,0:KFLEV),ZFHSSN(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZFHPCL(KPROMA,0:KFLEV),ZFHPCN(KPROMA,0:KFLEV)
@@ -264,7 +268,7 @@ REAL(KIND=JPRB) :: ZCPS (KPROMA)
 
 !     ZH : ENTHALPIE = CpT + Phi + Ec
 REAL(KIND=JPRB) :: ZH5(KPROMA,KFLEV),ZGSDP5(KPROMA,KFLEV),ZCP5(KPROMA,KFLEV)
-!C
+
 REAL(KIND=JPRB) :: ZFHSCL5(KPROMA,0:KFLEV),ZFHSCN5(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZFHSSL5(KPROMA,0:KFLEV),ZFHSSN5(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZFHPCL5(KPROMA,0:KFLEV),ZFHPCN5(KPROMA,0:KFLEV)
@@ -278,14 +282,18 @@ REAL(KIND=JPRB) :: ZCPI, ZCPI5, ZCVMCD, ZCVMCS, ZCVMCW, ZDPSFI,&
  & ZFPDP, ZFPDP5, ZTI, ZTI5  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ---------------------------------------------------
+!------------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CPTENDSMTL',0,ZHOOK_HANDLE)
+!------------------------------------------------------------------------
 
 !*
 !     ---------------------------------------------------
 !     I - AUXILIARY CONSTANTS
 
-IF (LHOOK) CALL DR_HOOK('CPTENDSMTL',0,ZHOOK_HANDLE)
 ZDPSFI = REAL( NDPSFI ,JPRB)
 ZCVMCD = RCPV - RCPD
 ZCVMCW = RCPV - RCW
@@ -787,6 +795,7 @@ IF ( NDPSFI == 1 ) THEN
 
 ENDIF
 
+!------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPTENDSMTL',1,ZHOOK_HANDLE)
 END SUBROUTINE CPTENDSMTL
 

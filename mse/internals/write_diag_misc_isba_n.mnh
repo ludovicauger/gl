@@ -22,6 +22,8 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    10/2004
+!!      B. Decharme   2008  Total Albedo and Total SWI
+!!                          Floodplains
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -31,16 +33,23 @@ USE MODI_WRITE_SURF
 USE MODI_END_IO_SURF_n
 USE MODD_ISBA_n,          ONLY : NGROUND_LAYER,       &
                                  CRUNOFF, CRAIN,      &
-                                 XFSAT, XMUF, XFWET, CPHOTO
+                                 XFSAT, XMUF, XFWET,  &
+                                 CPHOTO, LFLOOD,      &
+                                 XHFLOOD, XFFLOOD,    &
+                                 XIPFLOOD, XWATERTABLED
+
+                                 
 USE MODD_AGRI,            ONLY : LAGRIP
 USE MODD_DIAG_MISC_ISBA_n,ONLY : LSURF_MISC_BUDGET,   &
                                  XHV  , XAVG_HV   ,   &
                                  XSWI , XAVG_SWI  ,   &
+                                 XTSWI , XAVG_TSWI  , &
                                  XPSNG, XAVG_PSNG ,   &
                                  XPSNV, XAVG_PSNV ,   &
                                  XPSN , XAVG_PSN  ,   &
-                                 XSEUIL, XWATERTABLED,&
-                                 XGPPD, XRDKD
+                                 XSEUIL,              &
+                                 XGPPD, XRDKD,        &
+                                 XALBT, XAVG_ALBT
 !
 IMPLICIT NONE
 !
@@ -79,7 +88,7 @@ IF (LSURF_MISC_BUDGET) THEN
 !               --------------------
 !
 YRECFM='HV_ISBA'
-YCOMMENT='X_Y_'//YRECFM
+YCOMMENT='Halstead coefficient averaged over tile nature'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_HV(:),IRESP,HCOMMENT=YCOMMENT)
 !
@@ -87,49 +96,66 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_HV(:),IRESP,HCOMMENT=YCOMMENT)
 !               --------------
 !
 YRECFM='PSNG_ISBA'
-YCOMMENT='X_Y_'//YRECFM
+YCOMMENT='snow fraction over ground averaged over tile nature'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_PSNG(:),IRESP,HCOMMENT=YCOMMENT)
 !
 YRECFM='PSNV_ISBA'
-YCOMMENT='X_Y_'//YRECFM
+YCOMMENT='snow fraction over vegetation averaged over tile nature'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_PSNV(:),IRESP,HCOMMENT=YCOMMENT)
 !
 YRECFM='PSN_ISBA'
-YCOMMENT='X_Y_'//YRECFM
+YCOMMENT='total snow fraction averaged over tile nature'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_PSN(:),IRESP,HCOMMENT=YCOMMENT)
 !
-!        2.3    Soil Wetness Index
+!        2.3    Total Albedo
+!               --------------
+!
+YRECFM='TALB_ISBA'
+YCOMMENT='total albedo over tile nature'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_ALBT(:),IRESP,HCOMMENT=YCOMMENT)
+!
+!        2.4    Soil Wetness Index
 !               ------------------
 !
 DO JLAYER=1,NGROUND_LAYER
+!
   WRITE(YLVL,'(I2)') JLAYER
+!
   YRECFM='SWI_ISBA'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
-  YFORM='(A12,I1.1,A4)'
-  IF (JLAYER >= 10)  YFORM='(A12,I2.2,A4)'
-  WRITE(YCOMMENT,FMT=YFORM) 'X_Y_SWI',JLAYER,' (-)'
+  YFORM='(A29,I1.1,A4)'
+  IF (JLAYER >= 10)  YFORM='(A29,I2.2,A4)'
+  WRITE(YCOMMENT,FMT=YFORM) 'soil wetness index for layer ',JLAYER,' (-)'
   CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_SWI(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
+!
+  YRECFM='TSWI_ISBA'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+  YFORM='(A29,I1.1,A4)'
+  IF (JLAYER >= 10)  YFORM='(A29,I2.2,A4)'
+  WRITE(YCOMMENT,FMT=YFORM) 'total swi (liquid+solid) for layer ',JLAYER,' (-)'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_TSWI(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
+!
 END DO
 !
-!        2.4    SGH scheme
+!        2.5    SGH scheme
 !               ----------
 !
 IF(CRUNOFF=='SGH ')THEN
 !        
   YRECFM='FSAT_ISBA'
-  YCOMMENT='X_Y_'//YRECFM
+  YCOMMENT='topmodel saturation fraction'
 !
   CALL WRITE_SURF(HPROGRAM,YRECFM,XFSAT(:)*100.,IRESP,HCOMMENT=YCOMMENT)
 !
   YRECFM='FWET_ISBA'
-  YCOMMENT='X_Y_'//YRECFM
+  YCOMMENT='diagnostic wetland fraction'
 !
   CALL WRITE_SURF(HPROGRAM,YRECFM,XFWET(:)*100.,IRESP,HCOMMENT=YCOMMENT)
 !
   YRECFM='WATERTABLED'
-  YCOMMENT='X_Y_'//YRECFM
+  YCOMMENT='watertable depth'
 !
   CALL WRITE_SURF(HPROGRAM,YRECFM,XWATERTABLED(:),IRESP,HCOMMENT=YCOMMENT)
 !
@@ -138,10 +164,32 @@ ENDIF
 IF(CRAIN=='SGH ')THEN
 !
   YRECFM='MUF_ISBA'
-  YCOMMENT='X_Y_'//YRECFM
+  YCOMMENT='fraction of the grid cell reached by the rainfall'
 !
   CALL WRITE_SURF(HPROGRAM,YRECFM,XMUF(:)*100.,IRESP,HCOMMENT=YCOMMENT)
 !  
+ENDIF
+!
+!        2.5    Flooding scheme
+!               ---------------
+!
+IF(LFLOOD)THEN
+!
+  YRECFM='FF_ISBA'
+  YCOMMENT='Grdi-cell flood fraction'
+!
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XFFLOOD(:)*100.,IRESP,HCOMMENT=YCOMMENT)
+!
+  YRECFM='HF_ISBA'
+  YCOMMENT='Floodplains height'
+!
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XHFLOOD(:),IRESP,HCOMMENT=YCOMMENT)
+!
+  YRECFM='IPF_ISBA'
+  YCOMMENT='Floodplains potential infiltration'
+!
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XIPFLOOD(:),IRESP,HCOMMENT=YCOMMENT)
+!
 ENDIF
 !
 !*       3.     Miscellaneous fields for each patch :
@@ -151,41 +199,59 @@ ENDIF
 !               --------------
 !
 YRECFM='PSNG'
-YCOMMENT='X_Y_'//YRECFM
+YCOMMENT='snow fraction per patch over ground '
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XPSNG(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
 YRECFM='PSNV'
-YCOMMENT='X_Y_'//YRECFM
+YCOMMENT='snow fraction per patch over vegetation'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XPSNV(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
 YRECFM='PSN'
-YCOMMENT='X_Y_'//YRECFM
+YCOMMENT='total snow fraction per patch'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XPSN(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
-!        3.3    Halstead coefficient
+!        3.3    Total Albedo
+!               ------------
+!
+YRECFM='TALB'
+YCOMMENT='total albedo per patch'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XALBT(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+!        3.4    Halstead coefficient
 !               --------------------
 !
 YRECFM='HV'
-YCOMMENT='X_Y_'//YRECFM
+YCOMMENT='Halstead coefficient per patch'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XHV(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
-!        3.2    Soil Wetness Index
+!        3.5    Soil Wetness Index
 !               ------------------
 !
 ALLOCATE(ZWORK(SIZE(XSWI,1),SIZE(XSWI,3)))
 !
 DO JLAYER=1,NGROUND_LAYER
+!
   WRITE(YLVL,'(I2)') JLAYER
+!
   YRECFM='SWI'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
-  YFORM='(A7,I1.1,A4)'
-  IF (JLAYER >= 10)  YFORM='(A7,I2.2,A4)'
-  WRITE(YCOMMENT,FMT=YFORM) 'X_Y_SWI',JLAYER,' (-)'
+  YFORM='(A39,I1.1,A4)'
+  IF (JLAYER >= 10)  YFORM='(A39,I2.2,A4)'
+  WRITE(YCOMMENT,FMT=YFORM) 'soil wetness index per patch for layer ',JLAYER,' (-)'
   ZWORK=XSWI(:,JLAYER,:)
   CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK,IRESP,HCOMMENT=YCOMMENT)
+!
+  YRECFM='TSWI'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+  YFORM='(A39,I1.1,A4)'
+  IF (JLAYER >= 10)  YFORM='(A39,I2.2,A4)'
+  WRITE(YCOMMENT,FMT=YFORM) 'total swi (liquid+solid) per patch for layer ',JLAYER,' (-)'
+  ZWORK=XTSWI(:,JLAYER,:)
+  CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK,IRESP,HCOMMENT=YCOMMENT)
+!
 END DO
 !
 DEALLOCATE(ZWORK)
@@ -193,19 +259,19 @@ DEALLOCATE(ZWORK)
 !
   IF (CPHOTO/='NON') THEN
 !
-!        3.3    Gross Primary Production
+!        3.6    Gross Primary Production
 !               ------------------------
 !
   YRECFM='GPP'
-  YCOMMENT='X_Y_'//YRECFM
+  YCOMMENT='gross primary production per patch'
 !
   CALL WRITE_SURF(HPROGRAM,YRECFM,XGPPD(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
-!        3.4    Dark Respiration
+!        3.7    Dark Respiration
 !               ----------------
 !
   YRECFM='RDK'
-  YCOMMENT='X_Y_'//YRECFM
+  YCOMMENT='dark respiration per patch'
 !
   CALL WRITE_SURF(HPROGRAM,YRECFM,XRDKD(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
@@ -215,11 +281,11 @@ END IF
 !
 IF (LAGRIP) THEN
 !
-!        3.5    Irrigation threshold
+!        3.8    Irrigation threshold
 !               --------------------
 !
 YRECFM='IRRISEUIL'
-YCOMMENT='X_Y_'//YRECFM
+YCOMMENT='irrigation threshold per patch'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XSEUIL(:,:),IRESP,HCOMMENT=YCOMMENT)
 !

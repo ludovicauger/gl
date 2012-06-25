@@ -71,6 +71,7 @@ SUBROUTINE SUECRAD (KULOUT, KLEV, PETAH )
 !        060726 JJMorcrette McICA default operational configuration
 !        JJMorcrette 20080318 O.Boucher sulphate obs: 1920-1990, A1B: 2000-2100
 !        080423 JJMorcrette 3D climatologies for CO2, CH4, N2O
+!        081002 Y.Bouteloup : Two read of namelist NAERAD (usefull when LSRTM=FALSE)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -483,6 +484,11 @@ IF (.NOT.LSRTM) THEN
   RLWINHF= 0.7_JPRB
   RSWINHF= 0.7_JPRB
 ENDIF
+
+! New read of namelist to modify default values when LSRTM=.FALSE. 
+! (Meteo-France operational model)
+CALL POSNAM(NULNAM,'NAERAD')
+READ (NULNAM,NAERAD)
 
 !- for McICA computations, make sure these parameters are as follows ...
 IF (NMCICA /= 0) THEN

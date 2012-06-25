@@ -37,7 +37,6 @@ USE MODD_ISBA_n,     ONLY : XTSTEP, TSNOW
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_CSTS,       ONLY : XP00, XRD, XCPD
 !
-USE MODI_GET_LUOUT
 ! 
 IMPLICIT NONE
 !
@@ -133,7 +132,6 @@ REAL, DIMENSION(SIZE(PPS))      :: ZEXNS
 !
 REAL, DIMENSION(SIZE(PTRAD))    :: ZWORK_LW  ! work array for mean upward longwave surface flux
 !
-INTEGER :: ILUOUT    ! output listing logical unit
 !
 !-------------------------------------------------------------------------------------
 !
@@ -162,11 +160,8 @@ ENDIF
 !*      2.     initialization of implicit coefficients
 !              ---------------------------------------
 !
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
-!
 IF (HCOUPLING=='I' .AND. TSNOW%SCHEME /= 'D95' .AND. TSNOW%SCHEME /= 'EBA') THEN
-   WRITE(ILUOUT,*)' Implicit coupling allowed only with D95 or EBA option '
-   STOP
+   CALL ABOR1_SFX('COUPLING_ISBA_SVATN: IMPLICIT COUPLING ALLOWD ONLY WITH D95 OR EBA OPTION')
 ENDIF
 !
 ZEXNS(:) = (PPS(:)/XP00)**(XRD/XCPD)

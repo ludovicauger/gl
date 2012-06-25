@@ -411,7 +411,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('POSTPHY',0,ZHOOK_HANDLE)
-
 !     ------------------------------------------------------------------
 
 !*       1.    UPDATE T+1 VARIABLES.
@@ -846,7 +845,7 @@ IF (LSDDH.AND..NOT.LINITER) THEN
 
 !*    4.3   STORE/ACCUM. IN HORIZONTAL MEAN ARRAYS
 
-  CALL CPCUDDH (KPROMA,KST,KEND,IDDHI,ZDHSF,ZDHCV,ZDHCS,LLDYN,LLPHY)
+  CALL CPCUDDH (KPROMA,KST,KEND,IDDHI,ZDHSF,ZDHCV,ZDHCS,LLDYN,LLPHY,NDHCVSUL)
 ENDIF
 
 !* CHANGE GHG TOTAL COLUMN UNIT (kg/m2-->ppm for CO2 and ppb for CH4) (integral --> average)

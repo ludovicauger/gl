@@ -3,10 +3,11 @@ SUBROUTINE LAPINEA5(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX,&
  & PGNORDL,PGNORDM,PINDX,PINDY,&
  & PURL05,PVRL05,PWRL05,&
  & PURL5,PVRL5,PWRL5,&
+ & PKAPPA5,&
  & PLON5,PLAT5,PR5,PS5,&
  & PUF5,PVF5,PWF5,&
- & KL0,KLH0,PDLO5,&
- & PDLAT5,PCLA5,PDVER5,PVINTW5,&
+ & KL0,KLH0,PDLO5,PCLO5,PCLOSLD5,&
+ & PDLAT5,PCLA5,PCLASLD5,PDVER5,PVINTW5,PVINTWSLD5,&
  & PCOSCO5,PSINCO5,PCOPHI5,PSINLA5,&
  & PLEV5,POUT5,KDEP,&
  & LD_AD,&
@@ -57,6 +58,9 @@ SUBROUTINE LAPINEA5(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX,&
 !          PURL5   - U-component of the wind for research of medium point.
 !          PVRL5   - V-component of the wind for research of medium point.
 !          PWRL5   - "etadot" for research of medium point.
+!          PKAPPA5 - kappa function ("coefficient of SLHD") based on the
+!                    rescaled horizontal deformation of the flow evaluated
+!                    at instant "t" for the final point F
 ! -----------------------------------------------------------------------
 
 !        INPUT AND OUTPUT:
@@ -65,15 +69,18 @@ SUBROUTINE LAPINEA5(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX,&
 !          KLH0    - second value of index of the four western points
 !                    of the 16 points interpolation grid if needed.
 ! ----------------------- trajectory variables --------------------------
-!          PDLO5   - weights (distances) for horizontal interpolation
-!                    on a same longitude.
-!          PDLAT5  - weight (distance) for horizontal interpolation
-!                    on a same latitude.
-!          PCLA5   - weights (distances) for horizontal cubic interpolation
-!                    on a same latitude.
-!          PDVER5  - weights (distances) for vertical linear interpolation
-!                    on a same vertical.
-!          PVINTW5 - Vertical cubic interpolation weights.
+!          PDLO5   - distances for horizontal interpolation in longitude
+!                    (latitude rows 0, 1, 2, 3)
+!          PCLO5   - weights for horizontal interpolation in longitude
+!                    (latitude rows 1, 2)
+!          PCLOSLD5  - idem for SLHD
+!          PDLAT5  - distance for horizontal interpolation in latitude
+!          PCLA5   - weights for horizontal cubic interpolation
+!                    in latitude
+!          PCLASLD5  - idem for SLHD
+!          PDVER5  - distance for vertical linear interpolation
+!          PVINTW5 - weights for vertical cubic interpolation
+!          PVINTWSLD5 - idem for SLHD
 !          PCOSCO5 - cos(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
@@ -144,6 +151,8 @@ SUBROUTINE LAPINEA5(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX,&
 !        F. Vana       08-Jan-2007  fix + vectorization in LAM adjoint 
 !        F. Vana       Nov-2004  one less dummy to LARCINA
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!        30-Jun-2008 J. Masek New arg PCLO5, updated arguments of LARCINA.
+!        F. Vana       14-Aug-2008 Weights driven interpolation + KDEP optim.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -158,9 +167,11 @@ USE YOMCT0   , ONLY :    LRPLANE
 USE YOMCST   , ONLY : RPI
 USE YOMDYN   , ONLY : NITMP    ,VETAON   ,&
  & VETAOX   ,LSETTLST ,LELTRA   ,LADVF 
-USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
+USE YOMDYNA  , ONLY : LSLHD    ,LSLHDQUAD
+USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2   ,&
+ & RSLD1   ,RSLD2   ,RSLD3   ,RSLDW
 USE YOMGEM   , ONLY : NLOENG   ,VETAH    ,VETAF    ,&
- & VCUICO   ,NVAUTF   ,&
+ & VCUICO   ,NVAUTF   ,VSLD     ,VSLDW    ,&
  & NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,&
  & RC2P1    ,RC2M1    ,VRLEVX  
 USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
@@ -196,6 +207,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRL05(KASLB1,KFLDN:KFLDX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL5(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL5(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRL5(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA5(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON5(KPROMA,NFLEVG,NITMP) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT5(KPROMA,NFLEVG,NITMP) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PR5(KPROMA,NFLEVG,NITMP) 
@@ -206,17 +218,21 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWF5(KPROMA,NFLEVG,NITMP-1)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(KPROMA,NFLEVG,0:3,NITMP) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLH0(KPROMA,NFLEVG,0:3) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLO5(KPROMA,NFLEVG,0:3,NITMP) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLO5(KPROMA,NFLEVG,3,2)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLOSLD5(KPROMA,NFLEVG,3,2)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLAT5(KPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLA5(KPROMA,NFLEVG,2:4) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLA5(KPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLASLD5(KPROMA,NFLEVG,3) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVER5(KPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTW5(KPROMA,NFLEVG,2:4) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTW5(KPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWSLD5(KPROMA,NFLEVG,3) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOSCO5(KPROMA,NFLEVG,NITMP) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINCO5(KPROMA,NFLEVG,NITMP) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOPHI5(KPROMA,NFLEVG,NITMP) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINLA5(KPROMA,NFLEVG,NITMP) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLEV5(KPROMA,NFLEVG,NITMP) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT5(KPROMA,NFLEVG,NITMP)
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KDEP(KPROMA,NFLEVG,NITMP)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KDEP(KPROMA,NFLEVG)
 LOGICAL           ,INTENT(IN)    :: LD_AD
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
 
@@ -233,15 +249,15 @@ INTEGER(KIND=JPIM) :: IGLGLO, IHVIO, IVSEPC, IVSEPL, JGL
 INTEGER(KIND=JPIM) :: IROT
 INTEGER(KIND=JPIM) :: ITIP
 LOGICAL :: LLSETTLST, LLVSEP
-LOGICAL :: LLINTV
+LOGICAL :: LLINTV, LLSLHD, LLSLHDQUAD
 
 REAL(KIND=JPRB) :: ZUF0(1), ZURL0(1), ZVF0(1)
 REAL(KIND=JPRB) :: ZVRL0(1), ZWF0(1), ZWFSM(1), ZWRL0(1)
 
 REAL(KIND=JPRB) :: ZDEPI, ZDSTRET
 
-REAL(KIND=JPRB), ALLOCATABLE :: ZUSELESS1(:,:,:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZUSELESS2(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZUN_VDERW(:,:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZUN_HVW(:,:,:)
 REAL(KIND=JPRB) :: ZVINTWS5(KPROMA,NFLEVG,1:4)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -289,12 +305,17 @@ ENDDO
 !              FIRST RERUN TRAJECTORY CALCULATIONS
 !              -----------------------------------
 
+! deactivate computation of SLHD weights
+LLSLHD     =.FALSE.
+LLSLHDQUAD =.FALSE.
+
 LLSETTLST=LSETTLST.AND.(.NOT.LELTRA)
 
 IF(LRPLANE) THEN
   CALL ELARMES5(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH,&
    & KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
    & NULOUT,ISTALAT,NITMP,&
+   & LLSLHD,LLSLHDQUAD,&
    & LRPLANE,LLSETTLST,LELTRA,&
    & PURL05,PVRL05,PWRL05,PURL5,PVRL5,PWRL5,&
    & PINDX,PINDY,ZGMDTX,ZGMDTY,&
@@ -309,7 +330,7 @@ IF(LRPLANE) THEN
    & PR5,PS5,&
    & PUF5,PVF5,&
    & KL0,KLH0,PDLO5,&
-   & PDLAT5,ILEV,PDVER5,POUT5,KDEP,&
+   & PDLAT5,ILEV,PDVER5,POUT5,&
    & 'ELARMES5')  
 
 ELSE
@@ -317,6 +338,7 @@ ELSE
   CALL LARMES5(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH,&
    & KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
    & NULOUT,ISTALAT,NITMP,&
+   & LLSLHD,LLSLHDQUAD,&
    & LRPLANE,LLSETTLST,LELTRA,&
    & PURL05,PVRL05,PWRL05,PURL5,PVRL5,PWRL5,&
    & VETAF,VETAH,VETAON,VETAOX,NVAUTF,VCUICO,NRLEVX,VRLEVX,&
@@ -339,8 +361,8 @@ IHVIO=0
 LLVSEP=.FALSE.
 
 IF(LD_AD)THEN
-  ALLOCATE(ZUSELESS1(KPROMA,NFLEVG,2*IHVIO,2*IHVIO))
-  ALLOCATE(ZUSELESS2(KPROMA,NFLEVG,4*IHVIO))
+  ALLOCATE(ZUN_VDERW(KPROMA,NFLEVG,2*IHVIO,2*IHVIO))
+  ALLOCATE(ZUN_HVW(KPROMA,NFLEVG,4*IHVIO))
 
   IF (LRPLANE.AND.LADVF) THEN
   !*Use PSINLA and PCOPHI to transfer origin point coordinates to LAPINEAAD
@@ -359,27 +381,30 @@ IF(LD_AD)THEN
 
   CALL LARCINA(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,&
    & NDGSAH,NDGENH,KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
-   & IHVIO,ISTALAT,LLVSEP,LLINTV,&
+   & IHVIO,ISTALAT,LLVSEP,LSLHD,LSLHDQUAD,LLINTV,&
    & ITIP,IROT,LRPLANE,&
    & NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,&
    & RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH),&
    & RIPI1(NDGSAH),RIPI2(NDGSAH),&
+   & RSLD1(NDGSAH),RSLD2(NDGSAH),RSLD3(NDGSAH),&
+   & RSLDW(1,1,NDGSAH),&
    & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
    & PCOSCO5(1,1,NITMP),PSINCO5(1,1,NITMP),&
    & PSINLA5(1,1,NITMP),PCOPHI5(1,1,NITMP),PLEV5(1,1,NITMP),&
-   & VETAF,VETAH,NRLEVX,NVAUTF,VCUICO,VRLEVX,&
-   & ZURL0,ZVRL0,ZWRL0,&
+   & VETAF,VETAH,NRLEVX,NVAUTF,VCUICO,VSLD,VSLDW,&
+   & VRLEVX,PKAPPA5,ZURL0,ZVRL0,ZWRL0,&
    & IVSEPC,IVSEPL,&
    & PLON5(1,1,NITMP),PLAT5(1,1,NITMP),PR5(1,1,NITMP),PS5(1,1,NITMP),&
    & ZUF0,ZVF0,ZWF0,ZWFSM,&
    & KL0(1,1,0,NITMP),KLH0(1,1,0),PDLO5(1,1,0,NITMP),&
-   & PDLAT5(1,1,NITMP),PCLA5,ILEV,&
-   & PDVER5(1,1,NITMP),PVINTW5,ZVINTWS5,&
-   & ZUSELESS1,ZUSELESS2,KDEP(1,1,NITMP),&
+   & PCLO5,PCLOSLD5,&
+   & PDLAT5(1,1,NITMP),PCLA5,PCLASLD5,ILEV,&
+   & PDVER5(1,1,NITMP),PVINTW5,PVINTWSLD5,ZVINTWS5,&
+   & ZUN_VDERW,ZUN_HVW,KDEP,&
    & 'LARCINA')
 
-  DEALLOCATE(ZUSELESS1)
-  DEALLOCATE(ZUSELESS2)
+  DEALLOCATE(ZUN_VDERW)
+  DEALLOCATE(ZUN_HVW)
 ENDIF
 
 !     ------------------------------------------------------------------

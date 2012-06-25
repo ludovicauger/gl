@@ -2,7 +2,7 @@
       SUBROUTINE READ_NAM_PGD_ISBA(HPROGRAM,KPATCH, KGROUND_LAYER, HISBA, HPHOTO, &
                                    HCLAY, HCLAYFILETYPE, PUNIF_CLAY,              &
                                    HSAND, HSANDFILETYPE, PUNIF_SAND,              &
-                                   PUNIF_RUNOFFB                                  )
+                                   PUNIF_RUNOFFB, PUNIF_WDRAIN                    )
 !     ##############################################################
 !
 !!**** *READ_NAM_PGD_ISBA* reads namelist for ISBA
@@ -32,7 +32,7 @@
 !!    ------------
 !!
 !!    Original    01/2005
-!!
+!!    B. Decharme   2008   uniform value of subgrid drainage coefficient
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -64,6 +64,7 @@ CHARACTER(LEN=6),    INTENT(OUT)   :: HCLAYFILETYPE ! clay data file type
 REAL,                INTENT(OUT)   :: PUNIF_SAND    ! uniform value of sand fraction
 REAL,                INTENT(OUT)   :: PUNIF_CLAY    ! uniform value of clay fraction
 REAL,                INTENT(OUT)   :: PUNIF_RUNOFFB ! uniform value of subgrid runoff coefficient
+REAL,                INTENT(OUT)   :: PUNIF_WDRAIN  ! uniform value of subgrid drainage coefficient
 !
 !
 !*    0.2    Declaration of local variables
@@ -87,11 +88,12 @@ CHARACTER(LEN=6)         :: YCLAYFILETYPE ! clay data file type
 REAL                     :: XUNIF_SAND    ! uniform value of sand fraction
 REAL                     :: XUNIF_CLAY    ! uniform value of clay fraction
 REAL                     :: XUNIF_RUNOFFB ! uniform value of subgrid runoff coefficient
+REAL                     :: XUNIF_WDRAIN  ! uniform value of subgrid drainage coefficient
 !
 NAMELIST/NAM_ISBA/ NPATCH, NGROUND_LAYER, CISBA, CPHOTO, &
                    YCLAY, YCLAYFILETYPE, XUNIF_CLAY,     &
                    YSAND, YSANDFILETYPE, XUNIF_SAND,     &
-                   XUNIF_RUNOFFB
+                   XUNIF_RUNOFFB, XUNIF_WDRAIN 
 !
 !-------------------------------------------------------------------------------
 !
@@ -113,6 +115,7 @@ YCLAYFILETYPE  = '      '
 YSANDFILETYPE  = '      '
 !
 XUNIF_RUNOFFB  = 0.5
+XUNIF_WDRAIN   = 0.0
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
@@ -141,6 +144,7 @@ HCLAYFILETYPE = YCLAYFILETYPE ! clay data file type
 PUNIF_SAND    = XUNIF_SAND    ! uniform value of sand fraction
 PUNIF_CLAY    = XUNIF_CLAY    ! uniform value of clay fraction
 PUNIF_RUNOFFB = XUNIF_RUNOFFB ! uniform value of subgrid runoff coefficient
+PUNIF_WDRAIN  = XUNIF_WDRAIN  ! uniform value of subgrid drainage coefficient
 !
 !-------------------------------------------------------------------------------
 !

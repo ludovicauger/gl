@@ -170,6 +170,7 @@ END SUBROUTINE GET_GRIDTYPE_IGN
 !!     MODIFICATION
 !!     ------------
 !!       Original  10/2007        
+!       S.Lafont remplace exposant reel 2.0 par exposant entier 2
 !-------------------------------------------------------------------------------
 !
 !*     0.     DECLARATIONS
@@ -203,7 +204,7 @@ INTEGER                         :: J
 !*       1.     PRELIMINARY
 !               -----------
 !
-      ZR(:)    =SQRT( (PX(:)-XXS(KLAMBERT))**2. + (PY(:)-XYS(KLAMBERT))**2. ) 
+      ZR(:)    =SQRT( (PX(:)-XXS(KLAMBERT))**2 + (PY(:)-XYS(KLAMBERT))**2 ) 
       ZGAMMA(:)= ATAN ( (PX(:)-XXS(KLAMBERT)) / (XYS(KLAMBERT)-PY(:)) )
 !
 !*       2.     LONGITUDE
@@ -359,6 +360,7 @@ END SUBROUTINE XY_IGN
 !!     MODIFICATION
 !!     ------------
 !!       Original  10/2007 
+!       S.Lafont remplace exposant reel 2.0 par exposant entier 2
 !!
 !-------------------------------------------------------------------------------
 !
@@ -394,7 +396,7 @@ INTEGER                         :: J
 !*       1.     PRELIMINARY
 !               -----------
 !
-      ZR(:)    =SQRT( (PX(:)-XXS(KLAMBERT))**2. + (PY(:)-XYS(KLAMBERT))**2. ) 
+      ZR(:)    =SQRT( (PX(:)-XXS(KLAMBERT))**2 + (PY(:)-XYS(KLAMBERT))**2 ) 
       ZLATISO(:)=-1./XN(KLAMBERT) * ALOG(ABS(ZR(:)/XC(KLAMBERT)))
       ZLAT0(:)  =2. * ATAN (EXP(ZLATISO(:))) - XPI/2.
 !      
@@ -411,7 +413,7 @@ INTEGER                         :: J
 !*       2.     MAP FACTOR
 !               ----------
 !
-      ZGRANDN = XA / SQRT(1-(XECC*SIN(ZLAT(:)))**2.)
+      ZGRANDN = XA / SQRT(1-(XECC*SIN(ZLAT(:)))**2)
       PMAP(:)=XN(KLAMBERT)* ZR(:) / ( ZGRANDN(:)*COS(ZLAT(:)) )
 !
 !-------------------------------------------------------------------------------

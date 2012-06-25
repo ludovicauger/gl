@@ -127,9 +127,7 @@ SELECT CASE (YGRID)
 !             -----------
 !
       CASE DEFAULT
-        WRITE(KLUOUT,*) 'Error in GET_GRID_COORD'
-        WRITE(KLUOUT,*) 'Grid type not supported, CGRID=', YGRID
-        STOP
+        CALL ABOR1_SFX('GET_GRID_COORD: GRID TYPE '//YGRID//' NOT SUPPORTED')
 
 END SELECT
 !

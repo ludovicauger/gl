@@ -115,7 +115,7 @@ DO
   IF (.NOT. GFOUND) THEN
     WRITE(KLUOUT,*) 'BUILD_PRONOSLIST ERROR : ',TRIM(YPRO_NAME),&
          & ' not found in pronostic variables list !'
-    STOP
+    CALL ABOR1_SFX('CH_BUILDPRONOSN: VARIABLE NOT FOUND')
   END IF
 !
 ! If YPRO_NAME variable already encountered : append the new equation (coeffs)
@@ -150,8 +150,7 @@ DO
       WRITE(KLUOUT,*) 'FATAL ERROR : Number of aggregation coefficients for ',&
            &TRIM(YPRO_NAME),' exceeds constant JPNBCOEFFMAX = ',JPNBCOEFFMAX
       WRITE(KLUOUT,*) '=> You should increase the JPNBCOEFFMAX value in modd_type_efutil.f90'
-           
-      STOP      
+      CALL ABOR1_SFX('CH_BUILDPRONOSN: NUMBER OF AGGREGATION COEFFICIENTS TOO BIG')
     END IF
     READ(YINPLINE(1:INDX-1),*) CURRENT%XCOEFF(INBCOEFF)
 !
@@ -172,7 +171,7 @@ DO
     IF (.NOT. GFOUND) THEN
       WRITE(KLUOUT,*) 'ERROR : ',TRIM(YEMIS_NAME),&
            & ' not found in emission variables list !'
-      STOP
+      CALL ABOR1_SFX('CH_BUILDPRONOSN: UNKNOWN EMISSION VARIABLE')
     END IF
   END DO
   CURRENT%NBCOEFF = INBCOEFF

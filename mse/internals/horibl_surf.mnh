@@ -463,9 +463,7 @@ DO JLOOP1 = 1, KOLEN
 !
   IF ((IOSS<1).OR.(IONN>IINLA).OR. &
      (IOSS<1).OR.(IONN>IINLA)) THEN
-    WRITE (KLUOUT,'(A)') &
-      ' -> [HORIBL_SURF.F90] Input domain is smaller than output one - latitude. Abort'
-    STOP
+    CALL ABOR1_SFX('HORIBLE_SURF: INPUT DOMAIN SMALLER THAN OUTPUT ONE - LATITUDE')
   END IF
 !
       ! 3.1.2. northern
@@ -510,20 +508,14 @@ DO JLOOP1 = 1, KOLEN
         (IP3 <-2) .OR. (IP6 >IINLO(ION )+1) .OR. &
         (IP7 <-2) .OR. (IP10>IINLO(IOS )+1) .OR. &
       (IP11<-2) .OR. (IP12>IINLO(IOSS)+1)) THEN
-      WRITE (KLUOUT,'(A,A)')                                         &
-         ' -> [HORIBL_SURF.F90] Input domain is smaller than output one ', &
-         '- longitude global, abort'
-      STOP
+      CALL ABOR1_SFX('HORIBLE_SURF: INPUT DOMAIN SMALLER THAN OUTPUT ONE - LONGITUDE GLOBAL')
     END IF
   ELSE
     IF ((IP1 <0) .OR. (IP2 >IINLO(IONN)-1) .OR. &
         (IP3 <0) .OR. (IP6 >IINLO(ION )-1) .OR. &
         (IP7 <0) .OR. (IP10>IINLO(IOS )-1) .OR. &
         (IP11<0) .OR. (IP12>IINLO(IOSS)-1)) THEN
-      WRITE (KLUOUT,'(A,A)')                                        &
-        ' -> [HORIBL_SURF.F90] Input domain is smaller than output one ', &
-        '- longitude local, abort'
-      STOP
+      CALL ABOR1_SFX('HORIBLE_SURF: INPUT DOMAIN SMALLER THAN OUTPUT ONE - LONGITUDE LOCAL')
     END IF
   END IF
 !

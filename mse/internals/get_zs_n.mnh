@@ -60,7 +60,7 @@ IF ( SIZE(PZS) /= SIZE(XZS) ) THEN
   WRITE(ILUOUT,*) 'try to get ZS field from atmospheric model, but size is not correct'
   WRITE(ILUOUT,*) 'size of field expected by the atmospheric model (PZS) :', SIZE(PZS)
   WRITE(ILUOUT,*) 'size of field inthe surface                     (XZS) :', SIZE(XZS)
-  STOP
+  CALL ABOR1_SFX('GET_ZSN: ZS SIZE NOT CORRECT')
 ELSE
   PZS = XZS
 END IF

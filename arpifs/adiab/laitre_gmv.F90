@@ -1,100 +1,84 @@
-SUBROUTINE LAITRE_GMV(&
+SUBROUTINE LAITRE_GMV( &
  ! --- INPUT ---------------------------------------------------------
- & KASLB1,KPROMA,&
- & KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
- & LDSLHD, LDQM, LDQMH,&
- & KL0,PDLO,&
- & PDLAT,PCLA,PDVER,PVINTW,&
- & PKAPPA,PXSL,&
+ & KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX, &
+ & LDSLHD,LDQM,LDQMH, &
+ & KL0,PDLO,PCLO,PCLOSLD, &
+ & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+ & PXSL, &
  ! --- OUTPUT --------------------------------------------------------
- & POUT,&
+ & POUT, &
  ! --- INPUT-TEST ----------------------------------------------------
- & CDLOCK)  
+ & CDLOCK)
 
-#ifdef DOC
-!**** *LAITRE_GMV    -  semi-LAgrangian scheme:
-!                       Origin point interpolations for GMV
-!                       and some miscellaneous variables.
+! Purpose :
+! -------
+!   LAITRE_GMV - semi-Lagrangian scheme: origin point interpolations 
+!   for GMV and some miscellaneous variables.
 
-!     Purpose.
-!     --------
-!       Does the interpolations necessary in the semi-Lagrangian scheme.
+! Interface :
+! ---------
+!   INPUT:
+!     KASLB1     - horizontal dimension of SLBUF1
+!     KPROMA     - horizontal dimension
+!     KSTART     - first element of arrays where computations are performed
+!     KPROF      - depth of work
+!     KFLEV      - vertical dimension
+!     KFLDN      - number of the first field
+!     KFLDX      - number of the last field
+!     LDSLHD     - switch: .T. = diffusive interpolation (SLHD)
+!                          .F. = normal interpolation
+!     LDQM       - use three-dimensional quasi-monotone interpolation
+!     LDQMH      - use quasi-monotone interpolation in the horizontal
+!     KL0        - indices of the four western points of the 16 point 
+!                  interpolation grid
+!     PDLO       - distances for horizontal linear interpolations
+!                  in longitude (latitude rows 0, 1, 2, 3)
+!     PCLO       - weights for horizontal cubic interpolations in longitude
+!                  (latitude rows 1, 2)
+!     PCLOSLD    - weights for horizontal cubic interpolations in longitude,
+!                  SLHD case (latitude rows 1, 2)
+!     PDLAT      - distance for horizontal linear interpolations in latitude
+!     PCLA       - weights for horizontal cubic interpolations in latitude
+!     PCLASLD    - weights for horizontal cubic interpolations in latitude,
+!                  SLHD case
+!     PVINTW     - weights for cubic vertical interpolation
+!     PVINTWSLD  - weights for cubic vertical interpolation, SLHD case
+!     PXSL       - quantity to interpolate at O
+!   OUTPUT:
+!     POUT       - interpolated quantity at O
+!   INPUT-TEST:
+!     CDLOCK     - contains the name of the current subroutine, it is
+!                  used to check the number of dummy arguments
 
-!**   Interface.
-!     ----------
-!        *CALL* *LAITRE_GMV(......)
+! Externals :
+! ---------
+!   ABOR1
+!   LAITQM
+!   LAITQMH
+!   LAITRI
 
-!        Explicit arguments :
-!        --------------------
+! Method :
+! ------
+!   See documentation.
 
-!        INPUT:
-!          KASLB1      - horizontal dimension of SLBUF1.
-!          KPROMA      - horizontal dimension.
-!          KSTART      - first element of arrays where
-!                        computations are performed.
-!          KPROF       - depth of work.
-!          KFLEV       - vertical dimension.
-!          KFLDN       - number of the first field.
-!          KFLDX       - number of the last field.
-!          LDSLHD      - switch: .T. = diffusive interpolation;
-!                                .F. = normal interpolation.
-!          LDQM        - use three-dimensional quasi-monotone interpolation
-!          LDQMH       - use quasi-monotone interpolation in the horizontal
-!          KL0         - index of the four western points
-!                        of the 16 points interpolation grid.
-!          PDLO        - weights (distances) for horizontal interpolation
-!                        on a same longitude.
-!          PDLAT       - weight (distance) for horizontal interpolation
-!                        on a same latitude.
-!          PCLA        - weights (distances) for horizontal cubic interpolation
-!                        on a same latitude.
-!          PDVER       - weights (distances) for vertical linear interpolation
-!                        on a same vertical.
-!          PVINTW      - Vertical cubic interpolation weights.
-!          PKAPPA      - kappa function controlling mergence in the SLHD scheme
-!          PXSL        - Quantity to interpolate at O.
+! Reference :
+! ---------
 
-!        OUTPUT:
-!          POUT        - Interpolated quantity at O.
+! Author :
+! ------
+!   ??-Nov-2004 F. Vana (CHMI) and K. Yessad (Meteo-France)
 
-!        INPUT-TEST:
-!          CDLOCK      - contains the name of the current subroutine;
-!                        is used to check the number of dummy arguments.
-
-!        Implicit arguments :
-!        --------------------
-
-!     Method.
-!     -------
-!        See documentation
-
-!     Externals.
-!     ----------
-
-!        Called by LARCINB
-!        Calls LAITRI, LAITQMH, LAITQM,
-!              LAITSLD, LAITSLDQMH, LAITSLDQM,
-
-!     Reference.
-!     ----------
-
-!     Author.
-!     -------
-!        F. VANA and K. Yessad
-!        Meteo-France
-
-! Modifications
+! Modifications :
 ! -------------
-!   Original : NOVEMBER 2004
-!   Modifications:
 !    28-Aug-2007  F. Vana  cleaning out the 4-points splines
-!------------------------------------------------------------------------------
-#endif
+!    30-06-2008 J. Masek   Dataflow for new SLHD interpolators.
+! End Modifications
+!    ----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  , ONLY : JPIM     ,JPRB
+USE YOMHOOK   , ONLY : LHOOK    ,DR_HOOK
 
-!     ------------------------------------------------------------------
+!    ----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -108,103 +92,79 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
 LOGICAL           ,INTENT(IN)    :: LDSLHD
 LOGICAL           ,INTENT(IN)    :: LDQM
 LOGICAL           ,INTENT(IN)    :: LDQMH
-INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMA,KFLEV,0:3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KPROMA,KFLEV,0:3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(KPROMA,KFLEV,2:4) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(KPROMA,KFLEV,2:4) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA(KPROMA,KFLEV) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMA,KFLEV,0:3)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KPROMA,KFLEV,0:3)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO(KPROMA,KFLEV,3,2)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOSLD(KPROMA,KFLEV,3,2)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(KPROMA,KFLEV,3)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLASLD(KPROMA,KFLEV,3)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(KPROMA,KFLEV,3)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD(KPROMA,KFLEV,3)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSL(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT(KPROMA,KFLEV) 
 CHARACTER(LEN=10) ,INTENT(IN)    :: CDLOCK 
 
-!     ------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
+!    ----------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "laitsldqm.intfb.h"
-#include "laitsldqmh.intfb.h"
-#include "laitsld.intfb.h"
 #include "laitqm.intfb.h"
 #include "laitqmh.intfb.h"
 #include "laitri.intfb.h"
 
-!     ------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LAITRE_GMV',0,ZHOOK_HANDLE)
 
-!     ------------------------------------------------------------------
+!    ----------------------------------------------------------------------
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+! check reliability of input arguments
+IF (CDLOCK /= 'LAITRE_GMV') CALL ABOR1('LAITRE_GMV: BAD NUMBER OF ARGUMENTS!')
 
-IF(CDLOCK /= 'LAITRE_GMV') CALL ABOR1('LAITRE_GMV: BAD NUMBER OF ARGUMENTS!')
+!    ----------------------------------------------------------------------
 
-!     ------------------------------------------------------------------
+! 1. Origin point interpolations for GMV and some miscellaneous variables
+!    --------------------------------------------------------------------
 
-!*       1.    ORIGIN POINT INTERPOLATIONS FOR GMV AND SOME
-!              MISCELLANEOUS VARIABLES.
-!              ----------------------------------------------
-
-! * The interpolations are tri-dimensional ones.
-!   Remark: the available "high order" interpolators are
-!        LAITSLDQM,LAITSLDQMH and LAITSLD if SLHD diffusion,
-!        or LAITQM,LAITQMH and LAITRI when SLHD is not requested;
-!   the trilinear interpolator is LAITLI.
-!   For each quantity which has to be interpolated by a
-!   "high order" interpolation, the code is generally written as follows:
-!     IF (LDSLHD) THEN
-!       IF(LDQM) THEN
-!         CALL LAITSLDQM
-!       ELSEIF(LDQMH) THEN
-!         CALL LAITSLDQMH
-!       ELSE
-!         CALL LAITSLD
-!       ENDIF
-!     ELSE
-!       IF(LDQM) THEN
-!         CALL LAITQM
-!       ELSEIF(LDQMH) THEN
-!         CALL LAITQMH
-!       ELSE
-!         CALL LAITRI
-!       ENDIF
-!     ENDIF
-
-IF(LDSLHD) THEN
-  IF(LDQM) THEN
-    CALL LAITSLDQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-     & KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW,&
-     & PKAPPA,PXSL,POUT)  
-  ELSEIF(LDQMH) THEN
-    CALL LAITSLDQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-     & KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW,&
-     & PKAPPA,PXSL,POUT)  
+IF (LDSLHD) THEN
+  IF (LDQM) THEN
+    CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
+     & KFLDN,KFLDX, &
+     & PDLAT,PCLASLD,PDLO,PCLOSLD,KL0(1,1,0),PVINTWSLD, &
+     & PXSL,POUT)
+  ELSEIF (LDQMH) THEN
+    CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
+     & KFLDN,KFLDX, &
+     & PDLAT,PCLASLD,PDLO,PCLOSLD,KL0(1,1,0),PVINTWSLD, &
+     & PXSL,POUT)
   ELSE
-    CALL LAITSLD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-     & KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW,&
-     & PKAPPA,PXSL,POUT)  
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
+     & KFLDN,KFLDX, &
+     & PDLAT,PCLASLD,PDLO,PCLOSLD,KL0(1,1,0),PVINTWSLD, &
+     & PXSL,POUT)  
   ENDIF
 ELSE
-  IF(LDQM) THEN
-    CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-     & KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW,&
-     & PXSL,POUT)  
-  ELSEIF(LDQMH) THEN
-    CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-     & KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW,&
-     & PXSL,POUT)  
+  IF (LDQM) THEN
+    CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
+     & KFLDN,KFLDX, &
+     & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVINTW, &
+     & PXSL,POUT)
+  ELSEIF (LDQMH) THEN
+    CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
+     & KFLDN,KFLDX, &
+     & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVINTW, &
+     & PXSL,POUT)
   ELSE
-    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-     & KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW,&
-     & PXSL,POUT)  
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
+     & KFLDN,KFLDX, &
+     & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVINTW, &
+     & PXSL,POUT)
   ENDIF
 ENDIF
 
-!     ------------------------------------------------------------------
+!    ----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LAITRE_GMV',1,ZHOOK_HANDLE)
 END SUBROUTINE LAITRE_GMV

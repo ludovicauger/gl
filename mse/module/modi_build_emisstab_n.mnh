@@ -23,7 +23,7 @@ INTERFACE
   INTEGER,                         INTENT(IN) :: KLUOUT  ! output listing channel
   REAL, DIMENSION(:),              INTENT(IN) :: PRHODREF ! dry density for ref. state
   
-  INTEGER                                     :: KVERB
+  INTEGER,                         INTENT(IN) :: KVERB
 !
   END SUBROUTINE BUILD_EMISSTAB_n
 !

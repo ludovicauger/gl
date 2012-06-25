@@ -40,7 +40,8 @@
 !
 !*       0.     DECLARATIONS
 !               ------------
-
+!
+USE MODD_SURF_PAR,ONLY : XUNDEF
 USE MODD_SGH_PAR, ONLY : X2                                
 USE MODD_CSTS,    ONLY : XDAY
 !
@@ -107,6 +108,8 @@ ALLOCATE(ZD_G_TOT(INI))
 ZD_G_TOT(:) = PD_G(:,2)
 IF(HISBA=='3-L')ZD_G_TOT(:) = PD_G(:,3)
 !
+WHERE(ZD_G_TOT(:)/=XUNDEF)
+!
 !compacted depth
 !
 ZC_DEPTH(:) = PD_G(:,2)
@@ -138,9 +141,11 @@ PC2REF(:)=PC2REF(:)+( PCONDSAT(:,2)-PCONDSAT(:,3) ) * XDAY/PD_G(:,2)
 !
 PC3(:,1)=PC3(:,1)*( EXP(PF(:)*ZC_DEPTH(:))-EXP(PF(:)*(ZC_DEPTH(:)-PD_G(:,2))) ) / (PF(:)*PD_G(:,2))
 !
+ENDWHERE
+!
 IF(HISBA=='3-L')THEN
 ! 
-   WHERE(PD_G(:,2) < ZD_G_TOT(:))
+   WHERE(PD_G(:,2)< ZD_G_TOT(:).AND.PD_G(:,2)/=XUNDEF)
 !           
 !  C3 coef with exponential decay in deep soil layer 
 !

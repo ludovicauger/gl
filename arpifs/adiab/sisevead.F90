@@ -47,6 +47,7 @@ SUBROUTINE SISEVEAD(KLEV,KLON,PV1,PV2,KNLON)
 !     --------------
 !        Original : November 1998
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -55,6 +56,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMDYN   , ONLY : SILNPR   ,SIDELP
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
@@ -62,6 +65,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNLON 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PV1(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PV2(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZA (NFLEVG), ZC(NFLEVG)
 REAL(KIND=JPRB) :: ZPRF(NFLEVG)
 
@@ -72,10 +78,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SISEVEAD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    INITIATE COEFFICIENTS OF OPERATOR L
 !              -----------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SISEVEAD',0,ZHOOK_HANDLE)
+! ky: caution: this piece of code is maybe not properly coded for
+!     NPDVAR=2, NVDVAR=3 or 4, and not properly updated relatively
+!     to the last version of SISEVE.
+
 DO JLEV = 1, NFLEVG
   ZPRF(JLEV) = SIDELP(JLEV)/SILNPR(JLEV)
 ENDDO
@@ -88,8 +101,6 @@ DO JLEV = 2, NFLEVG-1
   ZA(JLEV) = ZPRF(JLEV-1)/(SILNPR(JLEV)*(ZPRF(JLEV)-ZPRF(JLEV-1)))
   ZC(JLEV) = ZPRF(JLEV+1)/(SILNPR(JLEV)*(ZPRF(JLEV+1)-ZPRF(JLEV)))
 ENDDO
-
-!     ------------------------------------------------------------------
 
 DO JLEV = NFLEVG-1 , 2 , -1
   DO JLON = KNLON , 1 , -1

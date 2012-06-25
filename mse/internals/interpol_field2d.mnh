@@ -94,7 +94,7 @@ ELSEIF ( COUNT(KCODE(:)>0)==0 ) THEN
     WRITE(KLUOUT,'(A51)') '* Check the domain of your input data file   *'
     WRITE(KLUOUT,'(A51)') '***************************************************'
     WRITE(KLUOUT,*) ' '
-    STOP
+    CALL ABOR1_SFX('INTERPOL_FIELD: PGD DOES NOT FIND ENOUGH DATA FOR '//HFIELD)
   END IF
 END IF
 !

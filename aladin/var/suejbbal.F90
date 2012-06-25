@@ -3,13 +3,14 @@ SUBROUTINE SUEJBBAL(CDJBTYPE,KPRT)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NUMP     ,NSPEC2G
-USE YOMCT0   , ONLY : NPROC
-USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM     ,BFACT    ,LJBBALBETA
-USE YOMLUN   , ONLY : NULOUT   ,NULTMP
-USE YOMLAP   , ONLY : MYMS
-USE YOMMP    , ONLY : MYPROC
-USE YEMLAP   , ONLY : NESM0    ,NESM0G   ,NCPL4M
+USE YOMDIM   ,ONLY : NFLEVG   ,NSMAX  ,NMSMAX ,NUMP   ,NSPEC2G
+USE YOMCT0   ,ONLY : NPROC
+USE YOMJG    ,ONLY : STPS     ,SDIV     ,SHUM     ,BFACT    ,&
+                     & LJBBALBETA, NSMAX_JB, NMSMAX_JB
+USE YOMLUN   ,ONLY : NULOUT   ,NULTMP
+USE YOMLAP   ,ONLY : MYMS
+USE YOMMP    ,ONLY : MYPROC
+USE YEMLAP   ,ONLY : NESM0    ,NESM0G   ,NCPL4M
 
 #ifdef DOC
 !**** *SUEJBBAL* - Prepare balance specifications for background constraint Jb
@@ -46,6 +47,8 @@ USE YEMLAP   , ONLY : NESM0    ,NESM0G   ,NCPL4M
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R.El Ouaraini 18-Feb-2004 Beta-plane balance for Aladin
 !        C.Soci        07-Oct-2004 CY29 cleaning 
+!        B.Chapnik     20-aug-2008 truncate statistics for minim 
+!                                  in reduced space.
 !     ------------------------------------------------------------------
 #endif
 
@@ -55,7 +58,7 @@ IMPLICIT NONE
 CHARACTER(LEN=10) ,INTENT(IN)    :: CDJBTYPE 
 INTEGER(KIND=JPIM)               :: KPRT ! Argument NOT used
 REAL(KIND=JPRB),ALLOCATABLE :: ZSTPS(:,:,:),ZSDIV(:,:,:),ZSHUM(:,:,:)
-REAL(KIND=JPRB),ALLOCATABLE :: ZBFACT(:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZBFACT(:),ZIBFACT(:)
 !        GSA file-specific data
 CHARACTER :: CLID*10,CLCOM*70
 
@@ -66,6 +69,8 @@ INTEGER(KIND=JPIM) :: ICHKWD, IDATE, IDIM1, IDIM2, IFLEV, ILENDEF, &
  & ITYPMAT, IWEIGHT, JJ, JK, JN, IDGL, IDGUX, &
  & IDLON, IDLUX, IFLEVG, IMSMAX, IISMAX, &
  & IOMASTER, INMLOC, INMG, JMLOC, IM  
+INTEGER(KIND=JPIM) :: ICONT1,ICONT2,ISTOP1,ISTOP2,III
+INTEGER(KIND=JPIM),ALLOCATABLE :: ISIDOR1(:),ISIDOR2(:),ISOREL1(:),ISOREL2(:) 
 
 REAL(KIND=JPRB) :: ZLAT0, ZLAT1, ZLAT2, ZLON0, ZLON1, ZLON2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -93,29 +98,16 @@ ENDIF
 IOMASTER = 1
 WRITE(NULOUT,*) 'Read data for statistical balance operator'
 
-!   1.1 Allocate input arrays
 
-ITRUNC=NSMAX
-IFLEV=NFLEVG
-WRITE(NULOUT,*) '   assumed file geometry : ',&
- & ' nsmax=',itrunc,' nflev=',iflev  
-ISPEC2=NSPEC2G
-ALLOCATE(ZSDIV(IFLEV,IFLEV,0:ITRUNC),&
- & ZSTPS(IFLEV+1,2*IFLEV,0:ITRUNC),&
- & ZSHUM(IFLEV,3*IFLEV+1,0:ITRUNC),ZBFACT(ISPEC2)  )  
+!!NO MORE ASSUMED FILE GEOMETRY
+!!EVERYTHING IS READ FROM THE STABAL FILE
+!!SO LET4S FIRST HAVE A LOOK AT ITS HEADER
+!! This is now slightly =/= from what is done in arpege sujbbal
+!   1.1 Read STABAL file
 
-WRITE(NULOUT,9990) 'ZSTPS   ',SIZE(ZSTPS),SHAPE(ZSTPS)
-WRITE(NULOUT,9990) 'ZSDIV   ',SIZE(ZSDIV),SHAPE(ZSDIV)
-WRITE(NULOUT,9990) 'ZSHUM   ',SIZE(ZSHUM),SHAPE(ZSHUM)
-WRITE(NULOUT,9990) 'ZBFACT  ',SIZE(ZBFACT),SHAPE(ZBFACT)
-9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-!    1.2.1 Read STABAL file, binary style
 
-IF (MYPROC==IOMASTER) THEN
-  CALL GSTATS(1706,0)
-
-!    1.2.2 Read STABAL file, GSA style
+!    1.1.1 Read STABAL file, GSA style
 
 !  GSA file header
 
@@ -150,8 +142,53 @@ IF (MYPROC==IOMASTER) THEN
 !  check model geometry description
 !  (LELAM case, adapted for some files only, check your festat prog. !)
 
+!!optional last argument set to false so that we won't abort if stabal
+!! truncature ~= guess truncature
   CALL EDOG(ZLON0,ZLAT0,ZLON1,ZLAT1,ZLON2,ZLAT2,&
-   & IDGL,IDLON,IDGUX,IDLUX,IISMAX,IMSMAX,IFLEVG)  
+   & IDGL,IDLON,IDGUX,IDLUX,IISMAX,IMSMAX,IFLEVG,.FALSE.)  
+   
+!! lets us initialize some variables and allocate a few arrays
+NSMAX_JB=IISMAX
+NMSMAX_JB=IMSMAX   
+ITRUNC=IISMAX
+IFLEV=IFLEVG
+!!number of coefficients in the elipse for
+!!IISMAX,IMSMAX. We also get info. about the elipse (NSMAX, NMSMAX)
+!!since it will be needed later (to truncate ZBFACT).
+ALLOCATE(ISOREL1(0:NSMAX))
+ALLOCATE(ISIDOR1(0:NMSMAX))
+ALLOCATE(ISOREL2(0:NSMAX_JB))
+ALLOCATE(ISIDOR2(0:NMSMAX_JB))
+ISOREL1(:)=0
+ISOREL2(:)=0
+ISIDOR1(:)=0
+ISIDOR2(:)=0
+CALL ELLIPS(NSMAX,NMSMAX,ISOREL1,ISIDOR1) !!petite trunc
+CALL ELLIPS(NSMAX_JB,NMSMAX_JB,ISOREL2,ISIDOR2) !!grosse trunc
+ISPEC2=0
+DO III=0,NMSMAX_JB
+ISPEC2=ISPEC2+4*(ISOREL2(III)+1)
+ENDDO 
+
+
+WRITE(NULOUT,*) 'file geometry : ',&
+ & ' nsmax(file)=',ITRUNC,' nflev(file)=',iflev,' NSPECG2(file)=',ISPEC2 
+
+ALLOCATE(ZSDIV(IFLEV,IFLEV,0:ITRUNC),&
+ & ZSTPS(IFLEV+1,2*IFLEV,0:ITRUNC),&
+ & ZSHUM(IFLEV,3*IFLEV+1,0:ITRUNC),ZBFACT(ISPEC2)  )  
+
+ALLOCATE(ZIBFACT(NSPEC2G)) !!BC
+
+
+WRITE(NULOUT,9990) 'ZSTPS   ',SIZE(ZSTPS),SHAPE(ZSTPS)
+WRITE(NULOUT,9990) 'ZSDIV   ',SIZE(ZSDIV),SHAPE(ZSDIV)
+WRITE(NULOUT,9990) 'ZSHUM   ',SIZE(ZSHUM),SHAPE(ZSHUM)
+WRITE(NULOUT,9990) 'ZBFACT  ',SIZE(ZBFACT),SHAPE(ZBFACT)
+9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
+IF (MYPROC==IOMASTER) THEN
+  CALL GSTATS(1706,0)
 
 !  GSA set 1 : header and (fact) coefficients
 
@@ -262,7 +299,9 @@ IF (MYPROC==IOMASTER) THEN
   CLOSE(NULTMP)
   CALL GSTATS(1706,1)
 ENDIF
+IF (MYPROC/=IOMASTER) CLOSE(NULTMP)
 
+  
 !  2.1 Distribute to other processors
 
 IF (NPROC>1) THEN
@@ -281,12 +320,31 @@ SHUM(:,:,:)=ZSHUM(:,:,0:NSMAX)
 !  distribute zbfact among procs in state vector-type
 !  because bfact is of size nspec2
 
+!! first fill zibfact with zbfact coeficients truncated
+
+
+ICONT1=1
+ICONT2=1
+!!now copying components of ZBFACT vector (with dim NSPEC2 corresponding to the large trunc NSMAX_JB) into
+!!ZIBFACT (smaller array with dim nspec2 correspondin to nsmax<=nsmax_jb) 
+DO III=0,NMSMAX
+ISTOP1=4*(ISOREL1(III)+1)
+ISTOP2=4*(ISOREL2(III)+1)
+IF (KPRT>1)THEN
+write(nulout,*)'merid nB0 ', III, 'Rank of coef. in trunc. array', ICONT1,':',ICONT1+ISTOP1-1,&
+ &'Rang of coef. in full array ',ICONT2,':',ICONT2+ISTOP1-1
+END IF
+ZIBFACT(ICONT1:ICONT1+ISTOP1-1)=ZBFACT(ICONT2:ICONT2+ISTOP1-1)
+ICONT1=ICONT1+ISTOP1
+ICONT2=ICONT2+ISTOP2
+ENDDO
+
 DO JMLOC = 1, NUMP
   IM=MYMS(JMLOC)
   DO JN = 0, NCPL4M(IM)-1
     INMLOC = NESM0(IM)+JN
     INMG = NESM0G(IM)+JN
-    BFACT(INMLOC) = ZBFACT(INMG)
+    BFACT(INMLOC) = ZIBFACT(INMG)
   ENDDO
 ENDDO
 
@@ -298,6 +356,6 @@ IF (ALLOCATED(ZSTPS)) DEALLOCATE(ZSTPS)
 IF (ALLOCATED(ZSDIV)) DEALLOCATE(ZSDIV)
 IF (ALLOCATED(ZSHUM)) DEALLOCATE(ZSHUM)
 IF (ALLOCATED(ZBFACT)) DEALLOCATE(ZBFACT)
-
+IF (ALLOCATED(ZIBFACT)) DEALLOCATE(ZIBFACT)
 IF (LHOOK) CALL DR_HOOK('SUEJBBAL',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBBAL

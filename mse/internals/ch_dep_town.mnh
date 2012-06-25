@@ -1,6 +1,6 @@
 !     ######spl
      SUBROUTINE CH_DEP_TOWN ( PRESA_TOWN,  PUSTAR_TOWN,PTA, PTRAD, PWALL_O_HOR, &
-                              PSV, HSV, PSFTS, PDEP)
+                              PSV, HSV,  PDEP)
   !###########################################################
   !
   !!                   
@@ -38,7 +38,6 @@
        REAL, DIMENSION(:),     INTENT(IN)  :: PTA          ! air temperature forcing (K)
        REAL, DIMENSION(:),     INTENT(IN)  :: PTRAD        ! radiative temperature  (K)
        REAL, DIMENSION(:),     INTENT(IN)  :: PWALL_O_HOR  ! normalized wall surface
-       REAL, DIMENSION(:,:),   INTENT(INOUT)  :: PSFTS
        REAL, DIMENSION(:,:),   INTENT(OUT)    :: PDEP      ! deposition dry velocity (m/s)
        REAL, DIMENSION(:,:),   INTENT(IN)     :: PSV
        CHARACTER(LEN=6), DIMENSION(:),INTENT(IN) :: HSV
@@ -144,9 +143,7 @@
         DO JSV=1,SIZE(HSV,1) 
           PDEP(:,JSV) = ZTOWN_MAX(:) / ZRESTOWN(:,JSV)
         ENDDO
-        DO JSV=1,SIZE(HSV,1) 
-          PSFTS(:,JSV) = - PSV(:,JSV) * PDEP(:,JSV)
-        ENDDO
+
    
   !
 END SUBROUTINE CH_DEP_TOWN

@@ -5,14 +5,14 @@ SUBROUTINE ACTURB  ( KIDIA,  KFDIA,  KLON,   KTDIAT, KTDIAN, KLEV,&
  & PU, PV, PECT,   PQV,    PLSCPE,&
  & PLMECT, PPHI3,&
  ! - INPUT  1D .
- & PCD,    PCH,    PGZ0,   PRS,    PTS,    PQS,   PSTAB,&
+ & PCD,    PCH,    PGZ0,   PTS,    PQS, &
  ! - INPUT/OUTPUT  2D .
  & PQICE,  PQLI,&
  ! - OUTPUT 2D .
  & PKTROV, PKUROV, PNBVNO,&
  & PPRODTH,PNEBS,  PQCS,   PL3F2,&
  ! - OUTPUT 1D .
- & PGKCLS, PECTCLS,&
+ & PGKCLS, PECTCLS, PBLH, KCLPH, &
  ! - LOCK ARGUMENTS .
  & CDLOCK)
 
@@ -86,10 +86,8 @@ SUBROUTINE ACTURB  ( KIDIA,  KFDIA,  KLON,   KTDIAT, KTDIAN, KLEV,&
 ! PCD        : COEFFICIENT D'ECHANGE EN SURFACE POUR U ET V
 ! PCH        : COEFFICIENT D'ECHANGE EN SURFACE POUR T ET Q
 ! PGZ0       : G FOIS LA LONGUEUR DE RUGOSITE COURANTE.
-! PRS        : CONSTANTE DES GAZ PARFAITS EN SURFACE.
 ! PTS        : TEMPERATURE DE SURFACE
 ! PQS        : HUMIDITE SPECIFIQUE DE SURFACE.
-! PSTAB      : INDICE DE STABILITE A LA SURFACE (1 SI STABLE, 0 SINON).
 
 !-----------------------------------------------------------------------
 
@@ -162,10 +160,19 @@ SUBROUTINE ACTURB  ( KIDIA,  KFDIA,  KLON,   KTDIAT, KTDIAN, KLEV,&
 !                  the ideas tested in ACCOFGY (H. Grenier, F. Gueremy)
 !      2005-02-18, P. Marquet : ZECTBLK in limited by PECTCLS.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      2007-05-09, E. Bazile : ZEPSIG and no cloud with PSTAB=0 at the surface.
+!      2007-05-09, E. Bazile : ZEPSIG and no cloud with ZSTAB=0 at the surface.
 !      2007-05-09, Y. Bouteloup : AGRE2 for LPBLE.
-!      2008-02-21, Y. Bouteloup : New AGRE2 + LECTREP + LECTQ1
-
+!      2008-02-18, P. Marquet : set ILEVT to ILEVBI(JLON)
+!                               and no more  ILEVBI(JLON)-1
+!      2008-02-21, Y. Bouteloup : LECTREP + LECTQ1
+!      2008-03-19, P. Marquet : change the definition of ZTHETAVL 
+!                  (see page 360 and the appendix-B in Grenier 
+!                   and Bretherton, MWR 2001)
+!      2008-04-25, E. Bazile and P. Marquet : Correction for the AGRE2 term
+!                  with  A1*[1+A2*L*qc/(cp*d(theta_vl))] instead of
+!                   A1*[1+A2/d(theta_vl)], with "L*qc/cp" missing...)
+!      2008-10-06, E. Bazile : Computation of a 'unified' PBL height for 
+!                  the TKEcls, the top-entrainment and the diagnostic
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -175,7 +182,7 @@ USE YOMCST   , ONLY :  RG       ,RV       ,RCPV     ,&
  & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
  & RTT      ,RDT      ,RALPW    ,RBETW    ,RGAMW    ,&
  & RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
- & RGAMD    ,RKAPPA   ,RATM  
+ & RGAMD    ,RKAPPA   ,RATM     ,RD
 USE YOMPHY0  , ONLY :  ALMAV    ,USURIC   ,VKARMN   ,&
  & EDC      ,EDB      ,EDD      ,GALP     ,TURB     ,&
  & AECLS3   ,AECLS4   ,AKN      ,ALPHAT   ,ECTMIN   ,&
@@ -183,7 +190,7 @@ USE YOMPHY0  , ONLY :  ALMAV    ,USURIC   ,VKARMN   ,&
  & UPRETMAX ,ARSC1    ,ARSB2    ,RICRET   ,AGRE1    ,&
  & AGRERICR ,AJBUMIN  ,RCOFLM   ,AGRE2    ,AGREF
 
-USE YOMPHY   , ONLY : LNEIGE    ,LPBLE   ,LECTQ1   ,LECTREP
+USE YOMPHY   , ONLY : LNEIGE    ,LPBLE   ,LECTQ1   ,LECTREP, LNEBECT
 
 IMPLICIT NONE
 
@@ -209,10 +216,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PPHI3(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCD(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCH(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGZ0(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTAB(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQICE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQLI(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKTROV(KLON,0:KLEV) 
@@ -224,13 +229,16 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQCS(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PL3F2(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGKCLS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PECTCLS(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBLH(KLON) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KCLPH(KLON)
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK
 
+REAL(KIND=JPRB) :: ZSTAB (KLON), ZRS(KLON)
 REAL(KIND=JPRB) :: ZTESTH0 (KLON,KLEV),ZRTV   (KLON,KLEV)
 REAL(KIND=JPRB) :: ZGDZF   (KLON,KLEV),ZZ     (KLON,KLEV)
 REAL(KIND=JPRB) :: ZTHETA  (KLON,KLEV)
 REAL(KIND=JPRB) :: ZTHETALF(KLON,KLEV),ZLOCPEXF(KLON,KLEV)
-REAL(KIND=JPRB) :: ZTHETAVL(KLON,KLEV),ZLAMBDA(KLON,KLEV)
+REAL(KIND=JPRB) :: ZTHETAVL(KLON,KLEV)
 
 REAL(KIND=JPRB) :: ZLMECTF(KLON,KLEV),ZECTF  (KLON,KLEV)
 REAL(KIND=JPRB) :: ZGKTF  (KLON,KLEV)
@@ -243,11 +251,12 @@ INTEGER(KIND=JPIM) :: IHCLMIN(KLON), IHCLMAX(KLON)
 ! For the Top-PBL Entrainment :
 !- - - - - - - - - - - - - - - -
 REAL(KIND=JPRB) :: ZECTINT(KLON)     ! ect moyenne de la cla (sans surf)
+REAL(KIND=JPRB) :: ZQCINT (KLON)     ! qc_cloud moyen de la cla (sans surf)
 INTEGER(KIND=JPIM) :: ICM(KLON,KLEV)    ! indice de couche melangee
 INTEGER(KIND=JPIM) :: ILEVBI(KLON)      ! niveau de la base de l'inversion
-REAL(KIND=JPRB) :: ZBI, ZDEN, ZECTBLK, ZNUM, ZLINV
+REAL(KIND=JPRB) :: ZBI, ZDEN, ZECTBLK, ZNUM, ZLINV, ZQCBLK
 REAL(KIND=JPRB) :: ZGKENT, ZZRI, ZDVENT
-INTEGER(KIND=JPIM) :: ICLA, ILEVBIL, ILEVM1, ILEVT
+INTEGER(KIND=JPIM) :: ICLA, ILEVM1, ILEVT
 
 ! Tableaux pour les fonctions de "condens.f90" de Meso-NH
 REAL(KIND=JPRB) :: ZN1D(-22:11), ZRC1D(-22:11), ZSRC1D(-22:11)
@@ -257,16 +266,16 @@ INTEGER(KIND=JPIM) :: IHCLPMAX, IHCLPMIN, IJLEVM1, IJLEVP1,&
 
 LOGICAL :: LLIMQ1
 
-REAL(KIND=JPRB) ::  Z2B, Z3B, Z3BCF, ZA, ZE, ZAA, ZC, ZCE1, ZCIS, ZCK, ZCTO, &
+REAL(KIND=JPRB) ::  Z2B, Z3B, Z3BCF, ZA, ZAA, ZC, ZCE1, ZCIS, ZCK, ZCTO, &
  & ZDD, ZDECT, ZDELTQF, ZDELTQF1, ZDELTQF2, ZDELTQH, &
  & ZDI, ZDIFFC, ZDIFFH, ZDLEWF, ZDLEWF1, ZDLEWF2, &
  & ZDPHI, ZDPHI0, ZDQLST, ZDQW, ZDS, &
  & ZDSTA, ZDT, ZDTETA, ZDTL, ZDU2, &
- & ZECTH, ZEPDELT, ZEPNEBS, &
+ & ZECTH, ZEPDELT, ZEPNEBS, ZECTBLH,&
  & ZEPS, ZEPS1, ZEPSQ, ZEPSQ1, ZEPSV, &
  & ZEW, ZEW1, ZEW2, ZFACT, ZGALP2, &
  & ZGLMT2, ZGLMU2, ZGLT, ZGLTZ, ZGLU, ZGLUZ, &
- & ZGZ, ZH, ZH1, ZH2, ZHCLP, ZIGMAS, ZIGMAS2, &
+ & ZGZ, ZH, ZH1, ZH2, ZIGMAS, ZIGMAS2, &
  & ZINC, ZIS, ZLCPM1, ZLCPP1, ZLMECT, ZLOI, ZLOS, &
  & ZLSCPEF, ZLSCPEF1, ZLSCPEF2, ZLSCPEH, ZMAXQ1, &
  & ZMODU, ZNEBLOW, ZPHI3MIN, &
@@ -281,7 +290,8 @@ REAL(KIND=JPRB) ::  Z2B, Z3B, Z3BCF, ZA, ZE, ZAA, ZC, ZCE1, ZCIS, ZCK, ZCTO, &
  & ZTLF, ZTLF1, ZTLF2, ZU, ZUSTAR2, &
  & ZWDIFF, ZWQW, ZWTL, ZZETF, ZZF0, ZZF1, &
  & ZZH0, ZZKTH, ZZLMF, ZZN1D, &
- & ZZQC, ZZRT, ZZT, ZZTST0, ZL3F2, ZILIMQ1, ZEPSIG 
+ & ZZQC, ZZRT, ZZT, ZZTST0, ZL3F2, ZILIMQ1, ZEPSIG, & 
+ & ZHTOP, ZHBOT
 REAL(KIND=JPRB) ::  ZPLS, ZDELTA, ZGAUSS,ZQV
 REAL(KIND=JPRB) :: ZGKUH(KLON,KLEV)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -290,7 +300,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     FUNCTIONS THERMODYNAMIQUES DE BASE
 #include "fcttrm.h"
-
 #include "abor1.intfb.h"
 
 DATA ZN1D /&
@@ -359,6 +368,24 @@ ZEPS1    = USHEARM
 PKTROV(:,:)=0.0_JPRB
 PKUROV(:,:)=0.0_JPRB
 
+! ZSTAB      : INDICE DE STABILITE A LA SURFACE (1 SI STABLE, 0 SINON).
+! ZRS        : CONSTANTE DES GAZ PARFAITS EN SURFACE.
+!- - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+! Compute the value for ZRS, ZSTAB (from ACHMT usually...
+! but not available if LMSE and no call to ACHMT)
+!- - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+DO JLON=KIDIA,KFDIA
+  ZRS  (JLON) = RD + (RV-RD)*PQS(JLON)
+  ZDPHI0      = PAPHIF(JLON,KLEV)-PAPHI(JLON,KLEV)
+  ZRTI        = 2.0_JPRB/(PR(JLON,KLEV)*PT(JLON,KLEV) &
+             &            +RKAPPA*ZDPHI0 &
+             &            +ZRS(JLON)*PTS(JLON))  
+  ZSTA        = ZDPHI0*( PR(JLON,KLEV)*PT(JLON,KLEV) &
+             &          +RKAPPA*ZDPHI0 &
+             &          -ZRS(JLON)*PTS(JLON) )*ZRTI
+  ZSTAB(JLON) = MAX(0.0_JPRB,SIGN(1.0_JPRB,ZSTA))
+ENDDO
+
 !   CONSTANTES DE SECURITE ET DE PARAMETRISATION. (Schema stat.)
 !   SECURITY AND PARAMETRIZATION CONSTANTS.       (Stat. Scheme)
 
@@ -366,7 +393,7 @@ ZEPSQ   = 1.E-10_JPRB
 ZEPNEBS = 1.E-12_JPRB
 ZEPDELT = 1.E-12_JPRB
 ZEPSV   = 1.E-10_JPRB
-ZEPSIG  = 1.E-12_JPRB
+ZEPSIG  = 1.E-10_JPRB
 
 ZMAXQ1  = 20._JPRB
 ZEPSQ1  = 1.E-6_JPRB
@@ -491,65 +518,61 @@ ENDDO
 
 !     FIN DE ACCOEFK SIMPLIFIE
 
+!
+!     CALCUL DE LA HAUTEUR DE COUCHE LIMITE:
+!          PREMIER NIVEAU EN PARTANT DE LA SURFACE OU LA TKE <0.01
+!
+!- - - - - - - - - - - - - - - - - - - - - - - - - -
+! Compute the INDEX array ILEVBI from the lowest
+! half level (KLEV-1) to the "Top-PBL" half level :
+!- - - - - - - - - - - - - - - - - - - - - - - - - -
+! ILEVBI(JLON) = 1 from KLEV-1 to the "Top-PBL"
+! ILEVBI(JLON) = 0 above the "Top-PBL" half level 
+!- - - - - - - - - - - - - - - - - - - - - - - - - -
+! the case "MAX(JLEV, ILEVBI(JLON))" avoid the
+! detection of the other "PBL" located above
+! the first one close to the ground.
+!- - - - - - - - - - - - - - - - - - - - - - - - - -
+DO JLON=KIDIA,KFDIA
+   ILEVBI(JLON)=0
+ENDDO
+ICM(:,:)=0
+ZECTBLH=0.01_JPRB
+DO JLEV=KTDIAN,KLEV
+   DO JLON=KIDIA,KFDIA
+     ICM(JLON,JLEV) = INT(MAX(0.0_JPRB,SIGN(1.0_JPRB, PECT(JLON,JLEV)-ZECTBLH)))
+   ENDDO
+ENDDO
+DO JLEV=KLEV,KTDIAN,-1
+   DO JLON=KIDIA,KFDIA
+     ILEVM1=MAX(KTDIAN, JLEV-1)
+     IF ( (ICM(JLON, JLEV ) == 1).AND.(ICM(JLON,ILEVM1) == 0) ) THEN
+        ILEVBI(JLON) = MAX(JLEV, ILEVBI(JLON))
+     ENDIF
+   ENDDO
+ENDDO 
+DO JLON=KIDIA,KFDIA
+   IF ((ICM(JLON, KLEV ) == 0).AND.(ILEVBI(JLON) == 0) ) ILEVBI(JLON)=KLEV
+ENDDO
+DO JLON=KIDIA,KFDIA
+   KCLPH(JLON)=ILEVBI(JLON)
+ENDDO
+DO JLON=KIDIA,KFDIA
+   IF ((ILEVBI(JLON) > 1).AND.(ILEVBI(JLON) < KLEV)) THEN
+      ZHBOT=(PAPHI(JLON,ILEVBI(JLON))-PAPHI(JLON,KLEV))/RG
+      ZHTOP=(PAPHI(JLON,ILEVBI(JLON)-1)-PAPHI(JLON,KLEV))/RG
+      PBLH(JLON)=ZHBOT+(ZHTOP - ZHBOT)/ &
+     & (PECT(JLON,ILEVBI(JLON)-1) - PECT(JLON,ILEVBI(JLON)))* &
+     & (ZECTBLH - PECT(JLON,ILEVBI(JLON)))
+   ELSEIF (ILEVBI(JLON) == KLEV) THEN
+      PBLH(JLON)=(PAPHIF(JLON,KLEV)-PAPHI(JLON,KLEV))/RG
+   ELSE
+      PBLH(JLON)=(PAPHI(JLON,ILEVBI(JLON))-PAPHI(JLON,KLEV))/RG
+   ENDIF
+ENDDO
+
+
 IF (.NOT. LECTREP) THEN
-!*
-!     ------------------------------------------------------------------
-!     II - CALCUL DE LA HAUTEUR DE LA COUCHE LIMITE EN REGIME
-!          CONVECTIF. CETTE HAUTEUR EST DETERMINEE COMME LE NIVEAU
-!          LE PLUS BAS OU L'ENERGIE CINETIQUE TURBULENTE CHUTE
-!          BRUTALEMENT (SOIT DIVISEE PAR UN FACTEUR ZCE1).
-!          LA CONNAISSACE DE HCLP EST UTILE POUR LE CALCUL
-!          DE PECTCLS QUI DEPEND DE LA VITESSE CONVECTIVE ZWSTAR.
-!          ON SE LIMITE POUR HCLP A UN MAXIMUM DONNE PAR LE NIVEAU
-!          OU LA PRESSION EST JUSTE INFERIEURE A ZPHMIN.
-!          INUTILE DANS LE CAS STABLE, HCLP SERA PRIS EGAL A
-!          L'ALTITUDE PAR RAPPORT AU SOL DU PREMIER NIVEAU (MINIMUN 
-!          DE HCLP).
-!            IHCLPMAX : INDICE SOMMET  DE LA C.L.P (> KTDIAN)
-!            IHCLPMIN : INDICE BASE    DE LA C.L.P (< KLEV-2)
-!            ZTESTH0  : =1. DANS LA CLP ;  =0. DANS L'ATM. LIBRE
-!     ------------------------------------------------------------------
-
-   IHCLPMAX=KTDIAN
-   IHCLPMIN=KTDIAN
-   DO JLON=KIDIA,KFDIA
-     IHCLMAX(JLON)   = KTDIAN
-     IHCLMIN(JLON)   = KTDIAN
-   ENDDO
-   DO JLEV=KTDIAN,KLEV
-     DO JLON=KIDIA,KFDIA
-       ITESTMAX      = INT(MAX(0.0_JPRB,SIGN(1.0_JPRB,ZPHMAX-PAPRS(JLON,JLEV))))
-       ITESTMIN      = INT(MAX(0.0_JPRB,SIGN(1.0_JPRB,ZPHMIN-PAPRS(JLON,JLEV))))
-       IHCLMAX(JLON) = MAX(JLEV*ITESTMAX,IHCLMAX(JLON))
-       IHCLMIN(JLON) = MAX(JLEV*ITESTMIN,IHCLMIN(JLON))
-       IHCLMIN(JLON) = MIN(IHCLMIN(JLON),KLEV-2)
-       IHCLPMAX      = MAX(IHCLPMAX,IHCLMAX(JLON))
-       IHCLPMIN      = MAX(IHCLPMIN,IHCLMIN(JLON))
-     ENDDO
-   ENDDO
-
-   DO JLEV=KTDIAN,KLEV
-     DO JLON=KIDIA,KFDIA
-       ZZTST0        = MAX(0.0_JPRB,SIGN(1.0_JPRB,REAL(JLEV-IHCLMIN(JLON),JPRB)))
-       ZTESTH0(JLON,JLEV) = ZZTST0
-     ENDDO
-   ENDDO
-
-   DO JLON=KIDIA,KFDIA
-     ZTH0(JLON) = 1.0_JPRB
-     ZH0(JLON)  = ZZ(JLON,IHCLPMIN)
-   ENDDO ! JLON
-
-   DO JLEV=KLEV-1,IHCLPMAX+1,-1
-     DO JLON=KIDIA,KFDIA
-       ZDECT      = ZCE1*PECT(JLON,JLEV-1)-PECT(JLON,JLEV)
-       ZC         = SIGN(1.0_JPRB,ZDECT)
-       ZTH0(JLON) = MAX(0.0_JPRB,ZC)*ZTH0(JLON)
-       ZTESTH0(JLON,JLEV-1) = MAX(ZTH0(JLON),ZTESTH0(JLON,JLEV-1))
-       ZZH0       = (ZZ(JLON,JLEV)+ZZ(JLON,JLEV+1))/2.0_JPRB
-       ZH0(JLON)  = ZTESTH0(JLON,JLEV)*ZZH0+(1.0_JPRB-ZTESTH0(JLON,JLEV))*ZH0(JLON)
-     ENDDO ! JLON
-   ENDDO   ! JLEV
 
 !*
 !     ------------------------------------------------------------------
@@ -562,15 +585,12 @@ IF (.NOT. LECTREP) THEN
      ZMODU          = SQRT( PU(JLON,KLEV)**2+ PV(JLON,KLEV)**2 )
      ZUSTAR2        = PCD(JLON)*ZMODU*ZMODU
      ZUSTAR(JLON)   = SQRT(ZUSTAR2)
-     ZHCLP          = ZZ(JLON,IHCLPMIN)*PSTAB(JLON)&
-      & +ZH0(JLON)* (1.0_JPRB-PSTAB(JLON))  
-  
-     ZTETA          = ZRTV(JLON,KLEV)+RKAPPA*ZZ(JLON,KLEV)-PRS(JLON)*PTS(JLON)
+     ZTETA          = ZRTV(JLON,KLEV)+RKAPPA*ZZ(JLON,KLEV)-ZRS(JLON)*PTS(JLON)
      ZRQZERO        = MAX(ZEPS,-PCH(JLON)*ZTETA*ZMODU)
-     ZWSTAR(JLON)   = (ZHCLP*ZRQZERO/ZRTV(JLON,KLEV))**UCWSTAR
+     ZWSTAR(JLON)   = (RG*PBLH(JLON)*ZRQZERO/ZRTV(JLON,KLEV))**UCWSTAR
      PECTCLS(JLON)  = MAX( ECTMIN, AECLS3*ZUSTAR(JLON)**2 &
       & +AECLS4*ZWSTAR(JLON)**2 &
-      & *(1.0_JPRB-PSTAB(JLON)) )  
+      & *(1.0_JPRB-ZSTAB(JLON)) )  
 
    ENDDO ! JLON
 
@@ -578,7 +598,7 @@ ELSE
    DO JLON=KIDIA,KFDIA
       PECTCLS(JLON)  = PECT(JLON,KLEV-1)
    ENDDO   
-ENDIF
+ENDIF ! LECREP
 !*
 !     ------------------------------------------------------------------
 !     IV - DEFINITION DE TABLEAUX DE TRAVAIL POUR LES CALCULS A SUIVRE.
@@ -599,6 +619,8 @@ ENDDO
 ! CALCUL DE (THETA)l = THETA * [1-Lv*(Ql+Qi)/(Cp*T)]
 !           (THETA)l = THETA - ZLOCPEXF*(Ql+Qi)
 ! AVEC      ZLOCPEXF = (Lv/Cp)*(THETA/T)
+! ET DONC   ZLOCPEXF =  Lv/Cp/(T/THETA)
+! LA FONCTION D'EXNER ETANT : PI=T/THETA
 ! CALCUL DE  ZCOEFJF = [Lv(Tl)*qsat(Tl)]/[Rv*Tl*(Theta)l]
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 DO JLEV=KTDIAN,KLEV
@@ -608,28 +630,20 @@ DO JLEV=KTDIAN,KLEV
     ZTHETAOT            = ZTHETA(JLON,JLEV)/ZZT
     ZLOCPEXF(JLON,JLEV) = PLSCPE(JLON,JLEV)*ZTHETAOT
     ZTHETALF(JLON,JLEV) = ZTHETA(JLON,JLEV)-ZQC*ZLOCPEXF(JLON,JLEV)
-    ZLAMBDA(JLON,JLEV)  = PLSCPE(JLON,JLEV)/ZTHETAOT
-!    ZTEMPLF (JLON,JLEV) = ZTHETALF(JLON,JLEV)/ZTHETAOT
-!    ZPREF               = PAPRSF (JLON,JLEV)
-!    ZZTL                = ZTEMPLF(JLON,JLEV)
-!    ZZH                 = MAX(_ZERO_,SIGN(_ONE_,RTT-ZZTL))
-!    ZZLV                = FOLH(ZZTL,ZZH)
-!    ZZESAT              = FOEW(ZZTL,ZZH)
-!    ZZQSAT              = FOQS(ZZESAT/ZPREF)
-!    ZQSATLF(JLON,JLEV)  = ZZQSAT
-!    ZCOEFJF(JLON,JLEV)  = ZZLV*ZZQSAT/RV/ZZTL/ZTHETALF(JLON,JLEV)
   ENDDO
 ENDDO
 !!
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-! CALCUL DE (THETA)vl = THETA * ( 1 + RETV*Qv - (Ql+Qi) )
+!      si : (THETA)l  =  THETA * [ 1 - L*(Ql+Qi)/(Cp*T) ]
+! CALCUL DE (THETA)vl = (THETA)l * [ 1 + RETV*(Ql+Qi) ]
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 DO JLEV=KTDIAN,KLEV
   DO JLON=KIDIA,KFDIA
     ZQV               =   PQV (JLON,JLEV)
     ZQC               =   PQLI(JLON,JLEV)+PQICE(JLON,JLEV)
+    ! ZTHETAVL(JLON,JLEV) = ZTHETALF(JLON,JLEV)*(1.0_JPRB+RETV*ZQC)
+    ! ancien calcul
     ZTHETAVL(JLON,JLEV) = ZTHETA(JLON,JLEV)*(1.0_JPRB+RETV*ZQV-ZQC)
-    ZLAMBDA(JLON,JLEV)= ZLAMBDA(JLON,JLEV)*ZQC        
   ENDDO
 ENDDO
 
@@ -858,7 +872,7 @@ DO JLEV=KTDIAN,KLEV-1
       ZIGMAS = ZAA*ZDELTQH/(2.0_JPRB*ZQ11)
       ZIGMAS = MAX(ZEPSIG,ZIGMAS)
 
-    ENDIF   
+    ENDIF   ! LECTQ1
 
 !         - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !         VIII.9 - CALCUL DE ZPRODH, ZPRODC, PUIS DE LA PRODUCTION
@@ -896,123 +910,75 @@ ENDDO   !  JLEV=KTDIAN,KLEV-1
 !----------------
  IF (LPBLE) THEN
 !----------------
-  !- - - - - - - - - - - - - - - - - - -
-  ! Set to 0.0 the index array ILEVBI :
-  !- - - - - - - - - - - - - - - - - - -
-  !
-  DO JLON=KIDIA,KFDIA
-    ILEVBI(JLON)=0.0_JPRB
-  ENDDO
-  !
+
   !- - - - - - - - - - - - -
-  ! ICM(KLEV)=1 if PSTAB=0 :
+  ! ICM(KLEV)=1 if ZSTAB=0 (instable):
+  ! Entrainement si instable en surface
   !- - - - - - - - - - - - -
-  !
+
   DO JLON=KIDIA,KFDIA
-    ICM(JLON,KLEV)=INT(1.0_JPRB-PSTAB(JLON))
+    ICM(JLON,KLEV)=INT(1.0_JPRB-ZSTAB(JLON))
+    ILEVBI(JLON)=ILEVBI(JLON)*ICM(JLON,KLEV)
   ENDDO
-  !
-  !- - - - - - - - - - - - - - - - - - -
-  ! Compute ZRI from the square of the
-  ! "moist" Brunt-Vaisalla frequency :
-  ! N**2=ZBI=(g/THETA)*d(THETA_vl)/d(z)
-  !      ZBI=-g*(PROD_THER)/(g*KT)
-  !- - - - - - - - - - - - - - - - - - -
-  ! Ri=(g/THETA)*d(THETA_vl)*d(z)/d(U)**2
-  ! Ri=ZBI*d(z)**2/d(U)**2
-  ! Ri=ZBI*d(PHI)**2/d(U)**2/g**2
-  !- - - - - - - - - - - - - - - - - - -
-  ! Then compute the INDEX array :
-  ! ICM(JLEV)=1 if ZRI(JLEV) < AGRERICR
-  !- - - - - - - - - - - - - - - - - - -
-  !
-  DO JLEV=KTDIAN,KLEV-1
-    DO JLON=KIDIA,KFDIA
-      ICM(JLON,JLEV) = 0.0_JPRB
-      ZDPHI  = PAPHIF(JLON,JLEV)-PAPHIF(JLON,JLEV+1)
-      ZDVENT = (PU(JLON,JLEV)-PU(JLON,JLEV+1))**2 &
-            & +(PV(JLON,JLEV)-PV(JLON,JLEV+1))**2
-      ZDVENT =  MAX(ZDVENT, ZEPSV)
-      ZBI    = -RG*PPRODTH(JLON,JLEV)/ZGKTH(JLON,JLEV)
-      ZZRI   = ZBI *(ZDPHI)**2/ZDVENT/RG/RG
-   !  ICM(JLON,JLEV) = INT(MAX(0.0_JPRB,SIGN(1.0_JPRB, AGRERICR-ZZRI)))
-   !  ICM(JLON,JLEV) = INT(MAX(0.0_JPRB,SIGN(1.0_JPRB, PECT(JLON,JLEV)-10.0_JPRB*ECTMIN)))
-      ICM(JLON,JLEV) = INT(MAX(0.0_JPRB,SIGN(1.0_JPRB, PECT(JLON,JLEV)-0.01_JPRB)))
-    ENDDO
-  ENDDO
-  !
+
   !- - - - - - - - - - - -
-  ! Set to 0.0 ZECTINT the integral of TKE :
+  ! Set to 0.0 the PBL integral 
+  ! of the TKE (ZECTINT) and of the
+  ! cloud water content (ZQCINT) :
   !- - - - - - - - - - - -
-  !
+
   DO JLON=KIDIA,KFDIA
     ZECTINT(JLON)=0.0_JPRB
+    ZQCINT (JLON)=0.0_JPRB
   ENDDO
-  !
+
+
+  !- - - - - - - - - - - - - - - - - - - - - - - - - -
+  ! Compute the integral from the half-level
+  ! KLEV-1 to the "top-PBL" for the TKE, from
+  ! the full level KLEV to the "top-PBL" for
+  ! the Cloud Water Content.
+  !- - - - - - - - - - - - - - - - - - - - - - - - - -
+  ! ICLA=1 in the layer from KLEV to ILEVBI,
+  ! with ICLA=0 above)
+  !- - - - - - - - - - - - - - - - - - - - - - - - - -
   DO JLEV=KLEV-1,KTDIAN,-1
-    !
-    !- - - - - - - - - - - - - - - - - - - - - -
-    ! Compute the INDEX array ILEVBI from
-    ! KLEV-1 to the highest instable half level
-    !- - - - - - - - - - - - - - - - - - - - - -
-    !
     DO JLON=KIDIA,KFDIA
-      ILEVM1=MAX(KTDIAN, JLEV-1)
-      IF ( (ICM(JLON, KLEV ) == 1).AND. &
-      &    (ICM(JLON, JLEV ) == 1).AND. &
-      &    (ICM(JLON,ILEVM1) == 0) ) THEN
-        ILEVBI(JLON) = MAX(JLEV, ILEVBI(JLON))
-      ENDIF
+      ICLA=MAX(0,ISIGN(1, JLEV-ILEVBI(JLON)))
+      ZECTINT(JLON) = ZECTINT(JLON) + &
+         &   ICLA*PECT(JLON,JLEV) &
+         & *(PAPHIF(JLON,JLEV)-PAPHIF(JLON,JLEV+1))
+      ZQCINT(JLON)  = ZQCINT (JLON) + &
+         &   ICLA*(PQLI(JLON,JLEV+1)+PQICE(JLON,JLEV+1)) &
+         & *(PAPHI(JLON,JLEV)-PAPHI(JLON,JLEV+1))
     ENDDO
-    !
-    !- - - - - - - - - - - - - - - - - - - - - - - - - -
-    ! Compute the integral of TKE from the half-level
-    ! KLEV-1 to the highest instable half-level, where
-    ! ICLA=1 (unstable layer from KLEV to ILEVBIL) :
-    !- - - - - - - - - - - - - - - - - - - - - - - - - -
-    !
-    DO JLON=KIDIA,KFDIA
-      ILEVBIL = ILEVBI(JLON)
-      IF ((ILEVBIL == 0).AND.(JLEV <= ILEVBI(JLON))) ILEVBIL=KLEV
-      ICLA=MAX(0,ISIGN(1, JLEV-ILEVBIL))
-      ZECTINT(JLON) = ZECTINT(JLON) + PECT(JLON,JLEV)*ICLA &
-                  & *(PAPHIF(JLON,JLEV)-PAPHIF(JLON,JLEV+1))
-    ENDDO
-    !
-  ENDDO
-  !
-  !- - - - - - - - - - - - - - - - - - - - - -
-  ! Compute the INDEX array ILEVBI for KLEV :
-  !- - - - - - - - - - - - - - - - - - - - - -
-  !
-  DO JLON=KIDIA,KFDIA
-    !
-    ILEVM1=MAX(KTDIAN, KLEV-1)
-    !
-    IF ( (ICM(JLON, KLEV ) == 1).AND. &
-    &    (ICM(JLON,ILEVM1) == 0) ) THEN
-      ILEVBI(JLON)=KLEV
-    ENDIF
-    !
-  ENDDO
+  ENDDO ! JLEV=KLEV-1,KTDIAN,-1
+
   DO JLON=KIDIA,KFDIA
     IF (ILEVBI(JLON) > 0) THEN
-      !
+
       !- - - - - - - - - - - - - - - - - -
       ! Set the entrainment level ILEVT :
       !- - - - - - - - - - - - - - - - - -
-      !
-      ILEVT=ILEVBI(JLON)-1
-      !
-      !- - - - - - - - - - - - - - - - - -
-      ! Compute the (bulk) average of TKE :
-      !- - - - - - - - - - - - - - - - - -
-      !
-      ZNUM=ZECTINT(JLON)+ PECTCLS(JLON)* &
-       &  (PAPHIF(JLON,KLEV)-PAPHI(JLON,KLEV))
-      ZDEN=PAPHI(JLON,ILEVT)-PAPHI(JLON,KLEV)
-      ZECTBLK=MIN(PECTCLS(JLON), ZNUM/ZDEN)
-      !
+      ILEVT=MIN(ILEVBI(JLON), KLEV-1)
+      !- - - - - - - - - - - - - - - - - - - - -
+      ! Compute the (bulk) average of TKE
+      ! (Grenier 2002 EUROCS meeting Utrecht) :
+      !- - - - - - - - - - - - - - - - - - - - -
+
+      ZNUM    = ZECTINT(JLON) + PECTCLS(JLON)* &
+       &        (PAPHIF(JLON,KLEV)-PAPHI(JLON,KLEV))
+      ZDEN    = PAPHIF(JLON,ILEVT)-PAPHI(JLON,KLEV)
+      ZECTBLK = MIN(PECTCLS(JLON), ZNUM/ZDEN)
+
+      !- - - - - - - - - - - - - - - - - - - - -
+      ! Compute the (bulk) average of Q_cloud 
+      ! (E. Bazile, 2008) :
+      !- - - - - - - - - - - - - - - - - - - - -
+
+      ZDEN    = PAPHI(JLON,ILEVT)-PAPHI(JLON,KLEV)
+      ZQCBLK  = ZQCINT(JLON)/ZDEN
+
       !- - - - - - - - - - - - - - - - - -
       ! Compute the square of the "moist"
       ! Brunt-Vaisalla frequency :
@@ -1020,53 +986,71 @@ ENDDO   !  JLEV=KTDIAN,KLEV-1
       !      ZBI=-g*(PROD_THER)/(g*KT)
       !   AJBUMIN=min_value[d(Theta)/Theta]
       !- - - - - - - - - - - - - - - - - -
-      !
+
       ZDPHI = PAPHIF(JLON,ILEVT)-PAPHIF(JLON,ILEVT+1)
       ZBI   = -RG*PPRODTH(JLON,ILEVT)/ZGKTH(JLON,ILEVT)
       ZBI   = MAX( ZBI, RG*RG*AJBUMIN/ZDPHI )
-      !
+
       !- - - - - - - - - - - - - - - - - - - - - -
       ! Compute the "Entrainment Master Length" :
       !- - - - - - - - - - - - - - - - - - - - - -
+      ! A "master" value (Grenier 2002 EUROCS meeting Utrecht) :
+      ! RCOFLM = 0.085 in (Grenier 2002)
       !
 !     ZLINV=PLMECT(JLON,ILEVT)/RG   ! just above the inversion
 !     ZLINV=PLMECT(JLON,ILEVT+1)/RG ! just below the inversion
       ZGZ=PAPHI(JLON,ILEVT)-PAPHI(JLON,KLEV)+PGZ0(JLON)
-      ZLINV=RCOFLM*ZGZ/RG           ! A "master" value (Grenier)
-      !
-      !- - - - - - - - - - - - - - - - - - -
-      ! Compute the exchange coefficient
-      ! at the inversion level :
+      ZLINV=RCOFLM*ZGZ/RG           
+
+      !- - - - - - - - - - - - - - - - - - - - -
+      ! Compute the entrainement coefficient
+      ! at the inversion level / see Grenier 
+      ! and Bretherton, MWR, 2001 = GB01 and
+      ! Grenier 2002 (EUROCS meeting Utrecht)
+      !- - - - - - - - - - - - - - - - - - - - -
+      ! A = A1*[1+A2*Af*L*qc/(cp*d(theta_vl))]
+      ! in GB01 :  A1=0.16 ; A2=15. ; Af=0.8
+      !- - - - - - - - - - - - - - - - - - - - -
+      ! !    AJBUMIN=min_value[d(Theta)/Theta]
+      ! ! => Theta*AJBUMIN=min_value[d(Theta)]
+      !- - - - - - - - - - - - - - - - - - - - -
+
+      ZA = AGRE1*( 1._JPRB +  &
+           &  AGRE2*AGREF*PLSCPE(JLON,ILEVT)*ZQCBLK &
+           &  /MAX(ZTHETAVL(JLON,ILEVT)-ZTHETAVL(JLON,ILEVT+1) &
+           &      ,AJBUMIN*ZTHETA(JLON,ILEVT)) &
+           &      )
+
+      !- - - - - - - - - - - - - - - - - - - -
+      ! L'action sur le coefficient d'echange
       ! g*Kinv = A *(e)**3/2 *g/(L_inv*ZBI)
-      !- - - - - - - - - - - - - - - - - - -
-      !
-      ZE = PQLI(JLON,ILEVT)*PLSCPE(JLON,ILEVT)/(ZTHETAVL(JLON,ILEVT)-ZTHETAVL(JLON,ILEVT+1))
-      ZA = AGRE1*(1._JPRB + AGRE2*AGREF*ZE)
+      !- - - - - - - - - - - - - - - - - - - -
+      ! N**2=ZBI=(g/THETA)*d(THETA_vl)/d(z)
+      !      ZBI=-g*(PROD_THER)/(g*KT)
+      !- - - - - - - - - - - - - - - - - - - -
 
       ZGKENT = MAX( ZA*ZECTBLK*SQRT(ZECTBLK)*RG/ZLINV/ZBI , &
      &              ZGKTH(JLON,ILEVT))
-      !
-      !
-      !
+
       !- - - - - - - - - - - - - - -
       ! "g*Ku" is equal to "g*KT" :
       !- - - - - - - - - - - - - - -
-      !
+
       ZGKTH(JLON,ILEVT) = ZGKENT
       ZGKUH(JLON,ILEVT) = ZGKENT
-      !
+
       ZDPHI    = PAPHIF(JLON,ILEVT)-PAPHIF(JLON,ILEVT+1)
       ZZRT     = 0.5_JPRB*(ZRTV(JLON,ILEVT)+ZRTV(JLON,ILEVT+1))
       ZROSDPHI = PAPRS(JLON,ILEVT)/(ZDPHI*ZZRT)
-      !
+
       PKTROV(JLON,ILEVT)=ZGKTH(JLON,ILEVT)*ZROSDPHI
       PKUROV(JLON,ILEVT)=ZGKUH(JLON,ILEVT)*ZROSDPHI
-      !
+
     ENDIF
-   !
+
   ENDDO
 !------
- ENDIF
+ ENDIF ! LPBLE
 !------
 !*
 !     ------------------------------------------------------------------
@@ -1074,6 +1058,7 @@ ENDDO   !  JLEV=KTDIAN,KLEV-1
 !        > POUR CALCULS DE "PQCS" ET "PNEBS" (SUR LES "FULL-LEVELS" =
 !        > SUR LES NIVEAUX DU MODELE).
 !     ------------------------------------------------------------------
+IF (LNEBECT) THEN
 
 !     - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !     ** DEBUT DES BOUCLES VERTICALES ET HORIZONTALES   **
@@ -1197,7 +1182,7 @@ DO JLEV=KLEV,KTDIAN,-1
 
       ZSIGMAS   = MAX(ZEPNEBS, ZAA*ZDELTQF/(2.0_JPRB*ZQ11) )
       
-    ENDIF  
+    ENDIF  ! LECTQ1
 
 !         - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !         * CALCUL DU NOMBRE DE RIDCHARDSON : RI = (RI)h + F2*L3*(RI)c
@@ -1285,15 +1270,20 @@ DO JLEV=KLEV,KTDIAN,-1
 ENDDO
 
 !         - - - - - - - - - - - - - - - - - - - - -
-!          Annulation de PQCS et PNEBS si PSTAB=0 (instable en surface)
+!          Annulation de PQCS et PNEBS si ZSTAB=0 (instable en surface)
 !           pour le dernier niveau (le plus bas)
 !         - - - - - - - - - - - - - - - - - - - - -
 
 DO JLON=KIDIA,KFDIA
-   PQCS (JLON,KLEV) = PQCS (JLON,KLEV)*PSTAB(JLON)
-   PNEBS(JLON,KLEV) = PNEBS(JLON,KLEV)*PSTAB(JLON) 
+   PQCS (JLON,KLEV) = PQCS (JLON,KLEV)*ZSTAB(JLON)
+   PNEBS(JLON,KLEV) = PNEBS(JLON,KLEV)*ZSTAB(JLON) 
    PNEBS(JLON,KLEV) = MAX( ZEPNEBS ,MIN(PNEBS(JLON,KLEV), 1.0_JPRB-ZEPNEBS) )
 ENDDO
+
+ELSE 
+   PNEBS(:,:) = ZEPNEBS
+   PQCS(:,:)  = 0.0_JPRB
+ENDIF ! KEY LNEBECT
 
 !         - - - - - - - - - - - - - - - - - - - -
 !         * VARIABLES AUXILIAIRES ET DE TRAVAIL.

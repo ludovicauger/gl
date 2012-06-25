@@ -3,7 +3,7 @@ SUBROUTINE CH_ORILAM(PAERO, PCHEM, PM, PSIG0, PRG0, PN0, PCTOTG, PCTOTA,&
                            PCCTOT, PDTACT, PSEDA,&
                            PMU, PLAMBDA, PRHOP0, POM, PSO4RAT,  &
                            PRV, PDENAIR, PPRESSURE, PTEMP, PRC, PFRAC, PMI,&
-                           PTIME, GSCHEME)
+                           PTIME, GSCHEME, PSOLORG)
 !! #####################################################################################
 !!
 !!    PURPOSE
@@ -65,6 +65,7 @@ REAL,                 DIMENSION(:,:),   INTENT(INOUT) :: PMI
 REAL,                 DIMENSION(:,:),   INTENT(INOUT) :: PSIG0, PRG0, PN0
 REAL,                 DIMENSION(:,:),   INTENT(INOUT) :: PCTOTG
 REAL,                 DIMENSION(:,:,:), INTENT(INOUT) :: PCTOTA, PCCTOT
+REAL,                 DIMENSION(:,:),   INTENT(INOUT) :: PSOLORG
 REAL,                 DIMENSION(:),     INTENT(IN)    :: PRV, PDENAIR, PPRESSURE, PTEMP, PRC
 CHARACTER(LEN=10),                      INTENT(IN)    :: GSCHEME
 
@@ -76,10 +77,10 @@ CALL CH_AER_TRANS(0, PM, PSIG0, PRG0, PN0, PRHOP0,PAERO, PCHEM, PCTOTG, PCTOTA, 
                          PFRAC, PMI, ZMASK,GSCHEME)
 
 ! integrate aerosol variables
-CALL CH_AER_DRIVER(PM,PSIG0, PRG0, PN0,  PCTOTG, PCTOTA, PCCTOT, &
-                      PDTACT, PSEDA, &
-                      PMU, PLAMBDA, PRHOP0, POM, PSO4RAT, &
-                      PRV, PDENAIR, PPRESSURE, PTEMP, PRC, ZMASK, PTIME)
+CALL CH_AER_DRIVER(PM,PSIG0, PRG0, PN0,  PCTOTG, PCTOTA, PCCTOT,         &
+                      PDTACT, PSEDA, PMU, PLAMBDA, PRHOP0, POM, PSO4RAT, &
+                      PRV, PDENAIR, PPRESSURE, PTEMP, PRC, ZMASK, PTIME, &
+                      PSOLORG)
 !
 ! transfer aerosol variables back into gas phase variables
  CALL CH_AER_TRANS(1, PM, PSIG0, PRG0, PN0, PRHOP0, PAERO, PCHEM, PCTOTG, PCTOTA, PCCTOT,&

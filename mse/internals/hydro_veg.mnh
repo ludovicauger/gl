@@ -1,6 +1,6 @@
 !     ######spl
       SUBROUTINE HYDRO_VEG(HRAIN, PTSTEP, PMUF, PRR, PLEV, PLETR,    &
-                            PVEG, PPSNV, PWR, PWRMAX, PPG            )
+                            PVEG, PPSNV, PWR, PWRMAX, PPG, PDRIP     )
 !     #####################################################################
 !
 !!****  *HYDRO_VEG*  
@@ -49,6 +49,7 @@
 !!                  31/08/98 (V. Masson and A. Boone) add the third soil-water
 !!                           reservoir (WG3,D3)
 !!                  31/05/04 (B. Decharme) add the rainfall spatial distribution
+!!                      2008 (B. Decharme) add the dripping rate as new diag
 
 !-------------------------------------------------------------------------------
 !
@@ -88,21 +89,28 @@ REAL, DIMENSION(:), INTENT(INOUT) ::  PPG, PWR
 !                                             of the vegetation at time 't+dt'
 !                                      PPG = total water reaching the ground
 !
+REAL, DIMENSION(:), INTENT(OUT)  ::  PDRIP
+!                                    PDRIP = Dripping from the vegetation
+!
 !
 !*      0.2    declarations of local variables
 !
 REAL, DIMENSION(SIZE(PVEG)) :: ZER
-!                                             ZER = evaporation rate from the canopy
+!                                  ZER = evaporation rate from the canopy
 !
-REAL, DIMENSION(SIZE(PVEG)) :: ZRUIR,ZRUIR2   ! runoff from the vegetation
+REAL, DIMENSION(SIZE(PVEG)) :: ZRRVEG
+!                                  ZRRVEG = intercepted rainfall rate
 !
-REAL, DIMENSION(SIZE(PVEG)) :: ZRRVEG, ZTEMP
+REAL, DIMENSION(SIZE(PVEG)) :: ZWR ! for time stability scheme
 !
+REAL, DIMENSION(SIZE(PVEG)) :: ZRUIR, ZRUIR2 ! dripping from the vegetation
 !
 !-------------------------------------------------------------------------------
 !
-ZRUIR(:)  = 0.
+ZRUIR (:) = 0.
 ZRUIR2(:) = 0.
+PDRIP (:) = 0.
+ZWR   (:) = 0.
 !
 !*       1.     EVOLUTION OF THE EQUIVALENT WATER CONTENT Wr
 !               --------------------------------------------
@@ -138,22 +146,50 @@ IF(HRAIN=='SGH')THEN
 !*       2.     SPATIALLY EXPONENTIAL DISTRIBUTION OF PRECIPITATION
 !               ---------------------------------------------------
 !
-!  Subgrid runoff from Wr
+!  Subgrid dripping from Wr
 !
    WHERE(ZRRVEG(:)/=0.0.AND.PWR(:)>0.0)
         ZRUIR(:) = ZRRVEG(:)*EXP(PMUF(:)*(PWR(:)-PWRMAX(:))/(ZRRVEG(:)*PTSTEP))
-        ZRUIR(:) = MIN(ZRUIR(:),ZRRVEG(:)+PWRMAX(:)/PTSTEP) 
+        ZRUIR(:) = MIN(ZRUIR(:),PWR(:)/PTSTEP) 
    ENDWHERE
 !
-   PWR(:) = PWR(:)-PTSTEP*ZRUIR(:)
+   IF(PTSTEP>300.)THEN
 !
-!  As previously Wr must be positive
+!    if the isba time step is coarser than 5min, the "prediction/correction" method is applied
+!    to Wr using the predicted Wr* at the end of the time step for time numerical stability
+!
+     ZWR(:)   = PWR(:)-PTSTEP*ZRUIR(:)
+     ZRUIR(:) = 0.0
+!
+!    if the dripping is too big, the "prediction/correction" method is applied to Wr using
+!    the predicted Wr* at the midle of the time step for time numerical stability 
+!    (<=> Runge-Kutta order 1 rang 1)
+!
+     WHERE(ZRRVEG(:)/=0.0.AND.ZWR(:)<=0.0)
+           ZRUIR(:) = ZRRVEG(:)*EXP(PMUF(:)*(PWR(:)-PWRMAX(:))/(ZRRVEG(:)*PTSTEP/2.))
+           ZRUIR(:) = MIN(ZRUIR(:),PWR(:)/(PTSTEP/2.))
+           ZWR  (:) = PWR(:)-PTSTEP*ZRUIR(:)/2.
+           ZRUIR(:) = 0.0
+     ENDWHERE
+!
+!    Calculate the corrected dripping from the predicted Wr*
+!
+     WHERE(ZRRVEG(:)/=0.0.AND.ZWR(:)>0.0)
+          ZRUIR(:) = ZRRVEG(:)*EXP(PMUF(:)*(ZWR(:)-PWRMAX(:))/(ZRRVEG(:)*PTSTEP))
+          ZRUIR(:) = MIN(ZRUIR(:),PWR(:)/PTSTEP) 
+     ENDWHERE
+!
+   ENDIF
+!
+   PWR(:)   = PWR(:)-PTSTEP*ZRUIR(:)  
+!
+!  As previously Wr must be positive (numerical artefact)
 !
    ZRUIR2(:) = ZRUIR2(:) + MIN(0.,PWR(:)/PTSTEP)
    PWR(:)    = MAX( 0., PWR(:) )
 !
 !  Wr must be smaller then Wrmax
-!  Then if Wr > Wrmax, there is runoff
+!  Then if Wr remain > Wrmax, there is runoff
 !
    ZRUIR(:) = ZRUIR(:) + MAX(0., (PWR(:) - PWRMAX(:)) / PTSTEP )
 !   
@@ -178,6 +214,8 @@ PWR(:)   = MIN(PWR(:), PWRMAX(:))
 !negative runoff).
 !
 PPG(:) = PPG(:) + (1.-PVEG(:)*(1-PPSNV(:))) * PRR(:) + ZRUIR(:) + ZRUIR2(:)
+!
+PDRIP(:) = ZRUIR(:) + ZRUIR2(:)
 !
 !-------------------------------------------------------------------------------
 !

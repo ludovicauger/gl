@@ -15,7 +15,7 @@ USE YOMMP    , ONLY : NSLSTA   ,NSLONL   ,NSLOFF   ,NSLEXT   ,&
 USE YOMDIM   , ONLY : NDGLL    ,NPROMA   ,NDGLG    ,NDGSAL   ,NFLEVG   ,&
  & NDGSUR   ,NDGENL   ,NDLON    ,NDGENG   ,NDGSAG   ,&
  & NGPBLKS  ,NDGSAH   ,NDGENH   ,NXMAX    ,NCPEC    ,NCPEC2   ,&
- & NDGUXL   ,NDGUXG   ,NDSUR1   ,NDLSUR   ,NFGPPC   ,NUNDEFLD
+ & NDGUXL   ,NDGUXG   ,NDSUR1   ,NDLSUR   ,NFGPPC
 USE YOM_YGFL , ONLY : YGFL     ,YO3, NGHG, NGRG, YGHG, YGRG
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMDPHY  , ONLY : NTILES   ,LDIRCLSMOD
@@ -27,9 +27,10 @@ USE YOMGEM   , ONLY : NLOEN    ,RSTRET   ,NGPTOT   ,NGPTOTG  ,&
  & NMEN     ,NLOENG   ,NMENG    ,NGPTOT_CAP   
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMLEG   , ONLY : RLATIG   ,RLATI    ,RIPI0    ,RIPI1    ,RIPI2 ,&
- & RMU      ,RSQM2  
+ & RMU      ,RSQM2   ,RSLD1    ,RSLD2    ,RSLD3    ,RSLDW
 USE YOMDYN   , ONLY : TSTEP    ,VMAX1    ,VMAX2    ,NSITER   ,&
  & LADVF    ,L2TLFF  
+USE YOMDYNA  , ONLY : LSLHD    ,LSLHDQUAD,SLHDEPSH
 USE YOMIOS   , ONLY : NPCKFCF  ,NPCKFXF  ,NPCKFGN  
 USE YOMNMIA  , ONLY : NVMODM   ,&
  & LRPIMP   ,LNOINI  
@@ -48,7 +49,6 @@ USE YOMXFUB  , ONLY : XFUBUF
 USE YOMSPHB  , ONLY : NLENSPHB ,SPHBUF   ,NSTASPHB
 USE YOMHOUB  , ONLY : NLENHOUB ,HOUBUF   ,NSTAHOUB
 USE YOMPINB  , ONLY : RPINBUF  ,NSTAPINB
-USE YOMVX    , ONLY : NVXTSK   ,VMAX     ,VCFL  ,VMAXBELOW
 USE YOMPHY   , ONLY : LSOLV
 USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMANEB  , ONLY : ANEBUF    ,NANEBU   ,NANEBV   ,NANEBZ   ,NANEBR  ,&
@@ -249,6 +249,9 @@ USE YOMLDDH  , ONLY : LSDDH
 !        G. Desroziers 16-Mar-06 Reduced number of channels for sigmab random. if LECMWF=.F.
 !        G. Desroziers 02-June-06 Add SSMI channels for sigmab random. if LECMWF=.F.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!        30-Jun-2008 J. Masek    Auxiliary quantities for SLHD interpolators.
+!        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein), rm lpc_xidt.
+!        13-Oct-2008 J. Masek    Fix for NUNDEFLD=1 case.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -620,12 +623,46 @@ IF(LLINTERPSL)THEN
   IF (LLP) WRITE(IU,9) 'RIPI2    ',SIZE(RIPI2),SHAPE(RIPI2)
   ALLOCATE(RLATI (ILBRLATI:IUBRLATI))
   IF (LLP) WRITE(IU,9) 'RLATI    ',SIZE(RLATI),SHAPE(RLATI)
+  IF (LSLHDQUAD) THEN
+    ALLOCATE(RSLD1(ILBRLATI:IUBRLATI))
+    IF (LLP) WRITE(IU,9) 'RSLD1    ',SIZE(RSLD1),SHAPE(RSLD1)
+    ALLOCATE(RSLD2(ILBRLATI:IUBRLATI))
+    IF (LLP) WRITE(IU,9) 'RSLD2    ',SIZE(RSLD2),SHAPE(RSLD2)
+    ALLOCATE(RSLD3(ILBRLATI:IUBRLATI))
+    IF (LLP) WRITE(IU,9) 'RSLD3    ',SIZE(RSLD3),SHAPE(RSLD3)
+  ENDIF
+  IF (LSLHD) THEN
+    ALLOCATE(RSLDW(3,3,ILBRLATI:IUBRLATI))
+    IF (LLP) WRITE(IU,9) 'RSLDW    ',SIZE(RSLDW),SHAPE(RSLDW)
+  ENDIF
   DO JGL= ILBRLATI,IUBRLATI
     IGLGLO=JGL+NFRSTLOFF
     IF(LELAM) THEN
       RIPI0(JGL)=-1.0_JPRB
       RIPI1(JGL)= 1.0_JPRB
       RIPI2(JGL)=-1.0_JPRB
+      IF (LSLHDQUAD) THEN
+        ! These arrays are not used in ELASCAW, where corresponding
+        ! weights are hardcoded for higher efficiency. Still they
+        ! are correctly initialized here even for LELAM case.
+        RSLD1(JGL)=-1.0_JPRB
+        RSLD2(JGL)=-1.0_JPRB
+        RSLD3(JGL)=-0.25_JPRB
+      ENDIF
+      IF (LSLHD) THEN
+        ! this array is not used in ELASCAW, where corresponding
+        ! weights are hardcoded for higher efficiency. Still they
+        ! are correctly initialized here even for LELAM case.
+        RSLDW(1,1,JGL)=1.0_JPRB-2.0_JPRB*SLHDEPSH
+        RSLDW(1,2,JGL)=SLHDEPSH
+        RSLDW(1,3,JGL)=0.0_JPRB
+        RSLDW(2,1,JGL)=SLHDEPSH
+        RSLDW(2,2,JGL)=1.0_JPRB-2.0_JPRB*SLHDEPSH
+        RSLDW(2,3,JGL)=0.0_JPRB
+        RSLDW(3,1,JGL)=0.0_JPRB
+        RSLDW(3,2,JGL)=SLHDEPSH
+        RSLDW(3,3,JGL)=1.0_JPRB
+      ENDIF
     ELSE
       IF(IGLGLO >= 0.AND.IGLGLO <= NDGLG) THEN
         ZD1=RLATIG(IGLGLO-1)-RLATIG(IGLGLO)
@@ -638,6 +675,23 @@ IF(LLINTERPSL)THEN
         RIPI0(JGL)=-1.0_JPRB/(ZD1*ZD4*ZD5)
         RIPI1(JGL)= 1.0_JPRB/(ZD2*ZD4*ZD6)
         RIPI2(JGL)=-1.0_JPRB/(ZD3*ZD5*ZD6)
+
+        IF (LSLHDQUAD) THEN
+          RSLD1(JGL)=(ZD6-ZD2)/ZD4
+          RSLD2(JGL)=(ZD1-ZD5)/ZD4
+          RSLD3(JGL)=-ZD4*ZD4/(ZD1*ZD2+ZD5*ZD6)
+        ENDIF
+        IF (LSLHD) THEN
+          RSLDW(1,1,JGL)=1.0_JPRB-2.0_JPRB*SLHDEPSH*ZD4/ZD1
+          RSLDW(1,2,JGL)=2.0_JPRB*SLHDEPSH*ZD4/ZD5
+          RSLDW(1,3,JGL)=0.0_JPRB
+          RSLDW(2,1,JGL)=2.0_JPRB*SLHDEPSH*ZD4/ZD2
+          RSLDW(2,2,JGL)=1.0_JPRB-2.0_JPRB*SLHDEPSH*ZD4/ZD6
+          RSLDW(2,3,JGL)=0.0_JPRB
+          RSLDW(3,1,JGL)=0.0_JPRB
+          RSLDW(3,2,JGL)=2.0_JPRB*SLHDEPSH*(ZD4*ZD4)/(ZD5*ZD6)
+          RSLDW(3,3,JGL)=1.0_JPRB
+        ENDIF
       ENDIF
     ENDIF
     RLATI(JGL)=RLATIG(IGLGLO)
@@ -866,21 +920,9 @@ IF (LXFU) THEN
   CALL ALLOCATE_GRIDPOINT_BUFFER ('XFUBUF',XFUBUF,NFDXFU,NPCKFXF)
 ENDIF
 
-!*        3.5   ENHANCED DIFFUSION WORK ARRAYS
-
-ALLOCATE(VMAX(NFLEVG))
-IF (LLP) WRITE(IU,9) 'VMAX     ',SIZE(VMAX),SHAPE(VMAX)
-ALLOCATE(VMAXBELOW(NFLEVG))
-IF (LLP) WRITE(IU,9) 'VMAXBELOW',SIZE(VMAXBELOW),SHAPE(VMAXBELOW)
-ALLOCATE(VCFL(NFLEVG))
-IF(LLP)WRITE(IU,9) 'VCFL     ',SIZE(VCFL     ),SHAPE(VCFL     )
-NVXTSK = 0
-
 !*        3.6   MODELS WITH PC scheme (GPPCBUF)
 
 ! * Compute NFGPPC and the pointers of PTRGPPC.
-!   (this cannot be done in SUDIM2 any longer because we need LPC_XIDT
-!   which is now computed in SUDYN, after XIDT).
 
 NFGPPC=0
 
@@ -1026,8 +1068,6 @@ IF (YGFL%NDIMPC > 0) THEN
   IF(LFPART2) DEALLOCATE(GFLPC)
   ALLOCATE(GFLPC(NPROMA,NFLEVG,YGFL%NDIMPC,NGPBLKS))
   IF (LLP) WRITE(IU,9) 'GFLPC    ',SIZE(GFLPC),SHAPE(GFLPC)
-ELSEIF(NUNDEFLD == 1) THEN
-  ALLOCATE(GFLPC(1,1,1,NGPBLKS))
 ENDIF
 
 !*        4.3   GRIDPOINT WORKFILE FOR ANALYSIS/FORECAST ERRORS

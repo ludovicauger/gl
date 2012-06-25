@@ -170,7 +170,7 @@ IF (XUNIF_SEA/=XUNDEF .AND. XUNIF_WATER/=XUNDEF .AND. XUNIF_NATURE/=XUNDEF .AND.
     WRITE(ILUOUT,*) '* The sum of all 4 fractions must be equal to 1 exactly *'
     WRITE(ILUOUT,*) '*********************************************************'
     WRITE(ILUOUT,*) ' '
-    STOP
+    CALL ABOR1_SFX('PGD_FRAC: SUM OF ALL FRACTIONS MUST BE 1.')
 !
 !*    4.2     Use of the presribed cover fractions
 !             ------------------------------------

@@ -33,12 +33,13 @@ SUBROUTINE COBSLAG(KASLB1,LDMVO5,PB1)
 !     97-11-17 : E.Andersson Introduce CIW
 !     99-09-01 : P.Viterbo   Surface tiles
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   30-Jun-2008 J. Masek     Removed array IBUFP1 in call to OBSHOR.
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGSAG   ,NDGENG   ,NFLEVG
+USE YOMDIM   , ONLY : NFLEVG
 USE YOMCT0   , ONLY : LCANARI  ,LCASIG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMSC2   , ONLY : NFLDOBB1
@@ -47,15 +48,16 @@ USE YOMECTAB , ONLY :  NTSLTOB  ,NTSLOTNO ,NTSLOTNOS,&
  & NTSLOTNOE  
 USE YOMGLOBS , ONLY : MAPSENDOBS
 USE YOMLUN   , ONLY : NULOUT
-USE GOMS_MIX     , ONLY : NGOMGFL
+USE GOMS_MIX , ONLY : NGOMGFL
 USE YOMDPHY  ,ONLY  : LDIRCLSMOD
+
+!    -------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 LOGICAL           ,INTENT(IN)    :: LDMVO5 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(KASLB1,NFLDOBB1) 
-INTEGER(KIND=JPIM) :: IBUFP1(NDGSAG:NDGENG)
 
 INTEGER(KIND=JPIM) :: IENOSQN, IOBB1AL, IOBB1ARG, &
  & IOBB1CO, IOBB1DL, &
@@ -70,14 +72,20 @@ INTEGER(KIND=JPIM) :: IENOSQN, IOBB1AL, IOBB1ARG, &
  & IPROMB, IPROMBMP, ISTOSQN ,JTSLOT,IOBB1TCLS, IOBB1HUCLS  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!    -------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "obshor.intfb.h"
 
 !    -------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('COBSLAG',0,ZHOOK_HANDLE)
+
+!    -------------------------------------------------------------------
+
 !*       1.    Interface to global arrays.
 !              --------------------------
 
-IF (LHOOK) CALL DR_HOOK('COBSLAG',0,ZHOOK_HANDLE)
 IOBB1U=1
 IOBB1V=1
 IOBB1T=1
@@ -222,7 +230,7 @@ DO JTSLOT = NTSLOTNOS,NTSLOTNOE
 !       Note: OR,CO,AL,EM,LS,VG,PRW,PRS,ARG,SAB,HV,Z0H are constants,
 !             thus neither included in TL nor AD code.
   CALL OBSHOR(&
-   & LDMVO5,IBUFP1,ISTOSQN,IENOSQN,KASLB1,&
+   & LDMVO5,ISTOSQN,IENOSQN,KASLB1,&
    & IPROMB,IPROMBMP,&
    & PB1(1,IOBB1U)  ,PB1(1,IOBB1V)  ,PB1(1,IOBB1T)  ,&
    & PB1(1,IOBB1GFL)  ,&

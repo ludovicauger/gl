@@ -288,10 +288,7 @@ END SELECT
 !*       3.3  STORE THE BUDGET TERMS 
 !            ----------------------
 !
-IF (LBUDGET_RV) CALL BUDGET (PRS(:,:,:,1) * PRHODJ(:,:,:), 6,'NEGA1_BU_RRV')
-IF (LBUDGET_RC) CALL BUDGET (PRS(:,:,:,2) * PRHODJ(:,:,:), 7,'NEGA1_BU_RRC')
-IF (LBUDGET_RI) CALL BUDGET (PRS(:,:,:,4) * PRHODJ(:,:,:) ,9,'NEGA1_BU_RRI')
-IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)  * PRHODJ(:,:,:), 4,'NEGA1_BU_RTH')
+
 
 !
 !-------------------------------------------------------------------------------

@@ -1,79 +1,81 @@
 MODULE EGGANGLES
-!
-! Version 2007.0112 by JD GRIL
-!
+  !
+  ! Version 2008.0704 by JD GRIL
+  !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! DOC !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!  All these functions make a package tool for angle.
-!  In functions where appears DOM and UNIT indicate the domain of validity :
-!         DOM     UNIT           Longitudes           Latitudes
-!         "-+"    "D"          [-180.0,180.0[       [-90.0,90.0]
-!         "0+"    "D"             [0.0,360.0[       [-90.0,90.0]
-!         "-+"    "R"             [-pi,pi[        [-pi/2.0,pi/2.0] 
-!         "0+"    "R"              [0,pi[         [-pi/2.0,pi/2.0]
-!  (defaults values are DOM = "-+" and UNIT = "D").
+  !  All these functions make a package tool for angle.
+  !  In functions where appears DOM and UNIT indicate the domain of validity :
+  !         DOM     UNIT           Longitudes           Latitudes
+  !         "-+"    "D"          [-180.0,180.0[       [-90.0,90.0]
+  !         "0+"    "D"             [0.0,360.0[       [-90.0,90.0]
+  !         "-+"    "R"             [-pi,pi[        [-pi/2.0,pi/2.0] 
+  !         "0+"    "R"              [0,pi[         [-pi/2.0,pi/2.0]
+  !  (defaults values are DOM = "-+" and UNIT = "D").
 
-!  All functions work for scalar or one dimensional array in input.
+  !  All functions work for scalar or one dimensional array in input.
 
-!  -1- ANGLE_DOMAIN function
+  !  -1- ANGLE_DOMAIN function
 
-!->function ANGLE_DOMAIN(ALPHA,PI,DOM,UNIT)
+  !->function ANGLE_DOMAIN(ALPHA,PI,DOM,UNIT)
 
-!     Converts longitudes in UNIT values under choisen DOMain.
-!     The input (ALPHA) is a longitude (REAL) or a LOLA type structure ( or
-!     array of them). The output has the same type than the input.       
+  !     Converts longitudes in UNIT values under choisen DOMain.
+  !     The input (ALPHA) is a longitude (REAL) or a LOLA type structure ( or
+  !     array of them). The output has the same type than the input.       
 
-!  -2- VAL_ functions
+  !  -2- VAL_ functions
 
-!->integer function VAL_LAT(LAT,NUM_ERR,PI,UNIT)
+  !->integer function VAL_LAT(LAT,NUM_ERR,PI,UNIT)
 
-!     Test validity of LAT [-90.0,90.0] 
-!     Return -1 or NUM_ERR if it's present in error case, 1 if it's ok.
+  !     Test validity of LAT [-90.0,90.0] 
+  !     Return -1 or NUM_ERR if it's present in error case, 1 if it's ok.
 
-!->integer function VAL_LON(LON,NUM_ERR,PI,DOM,UNIT)
+  !->integer function VAL_LON(LON,NUM_ERR,PI,DOM,UNIT)
 
-!     Test validity of LON [-180.0,180.0[ or [0.0,360.0[ 
-!     Return -1 or NUM_ERR if it's present in error case, 1 if it's ok.
+  !     Test validity of LON [-180.0,180.0[ or [0.0,360.0[ 
+  !     Return -1 or NUM_ERR if it's present in error case, 1 if it's ok.
 
-!->integer function VAL_COORD(PT_COORD,NUM_ERR,PI,DOM,UNIT) 
+  !->integer function VAL_COORD(PT_COORD,NUM_ERR,PI,DOM,UNIT) 
 
-!     Test validity of LAT [-90.0,90.0] and LON [-180.0,180.0[ or [0.0,360.0[
-!     (depends the value of DOM) of a PT_COORD structure of type LOLA (in UNIT).
-!     Return -1 or NUM_ERR if it's present in error case, 1 if it's ok.
+  !     Test validity of LAT [-90.0,90.0] and LON [-180.0,180.0[ or [0.0,360.0[
+  !     (depends the value of DOM) of a PT_COORD structure of type LOLA (in UNIT).
+  !     Return -1 or NUM_ERR if it's present in error case, 1 if it's ok.
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-! Author : Jean-Daniel GRIL , CNRM/GMAP/COOPE , Februry 08 2000
+  ! Author : Jean-Daniel GRIL , CNRM/GMAP/COOPE , Februry 08 2000
 
-! Modified:
-! In April 2001 by M. Janousek (A few modifs to port the deck to the model code)
-! In November 2004 by JD Gril : more routines to manage angles
-!                             : debug VAL_COORD_x
-! 2005 by JD Gril : more functions for Mercator RT
-! In June 2006 by JD Gril     : line too long (L607 > 132 col.)
+  ! Modified:
+  ! In April 2001 by M. Janousek (A few modifs to port the deck to the model code)
+  ! In November 2004 by JD Gril : more routines to manage angles
+  !                             : debug VAL_COORD_x
+  ! 2005 by JD Gril : more functions for Mercator RT
+  ! In June 2006 by JD Gril     : line too long (L607 > 132 col.)
+  ! July 2008 by JD Gril        : add 2 new functions to compute distance or size
+  !                             : on longitude : DIST_2REF and SIZE_W2E
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!
-!
-! ******************* Definition of parameters **********************************
-!
-! Include Kinds
-! -------------
-!
-!* kindef: define default KIND macros
-! --------------------------------------
-USE PARKIND1  ,ONLY : JPIM,    JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-! --------------------------------------
-!
+  !
+  !
+  ! ******************* Definition of parameters **********************************
+  !
+  ! Include Kinds
+  ! -------------
+  !
+  !* kindef: define default KIND macros
+  ! --------------------------------------
+  USE PARKIND1  ,ONLY : JPIM,    JPRB
+  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+  ! --------------------------------------
+  !
   IMPLICIT NONE
-!
-! ******************* Definition of type ****************************************
-!
+  !
+  ! ******************* Definition of type ****************************************
+  !
   TYPE LOLA
      SEQUENCE
      REAL(KIND=JPRB) :: LON, LAT
   END TYPE LOLA
-!
-! ******************* Definition of Interface ***********************************
-!
+  !
+  ! ******************* Definition of Interface ***********************************
+  !
   INTERFACE ANGLE_DOMAIN
      MODULE PROCEDURE ANGLE_DOMAIN_RS, ANGLE_DOMAIN_LOLAS, ANGLE_DOMAIN_RV, ANGLE_DOMAIN_LOLAV
   END INTERFACE
@@ -86,14 +88,19 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   INTERFACE VAL_COORD
      MODULE PROCEDURE VAL_COORD_S, VAL_COORD_V
   END INTERFACE
-
+  INTERFACE DIST_2REF
+     MODULE PROCEDURE DIST_2REF_S, DIST_2REF_V, DIST_2REF_L
+  END INTERFACE
+  INTERFACE SIZE_W2E
+     MODULE PROCEDURE SIZE_W2E_S, SIZE_W2E_L
+  END INTERFACE
 CONTAINS
 
-! =================== FUNCTIONS =================================================
+  ! =================== FUNCTIONS =================================================
 
-! ******************* Independants functions ************************************
-!
-! -------------------------------------------------------------------------------
+  ! ******************* Independants functions ************************************
+  !
+  ! -------------------------------------------------------------------------------
   FUNCTION ANGLE_DOMAIN_RS(ALPHA,PI,DOM,UNIT) RESULT (BETA)
     REAL(KIND=JPRB), INTENT(IN)                           :: ALPHA
     CHARACTER (LEN=2), INTENT(IN), OPTIONAL               :: DOM
@@ -146,8 +153,8 @@ CONTAINS
     ENDIF
     IF (LHOOK) CALL DR_HOOK('EGGANGLES:ANGLE_DOMAIN_RS',1,ZHOOK_HANDLE)
   END FUNCTION ANGLE_DOMAIN_RS
-! -------------------------------------------------------------------------------
-   FUNCTION ANGLE_DOMAIN_LOLAS(ALPHA,PI,DOM,UNIT) RESULT (BETA)
+  ! -------------------------------------------------------------------------------
+  FUNCTION ANGLE_DOMAIN_LOLAS(ALPHA,PI,DOM,UNIT) RESULT (BETA)
     TYPE (LOLA), INTENT(IN)                                :: ALPHA
     CHARACTER (LEN=2), INTENT(IN), OPTIONAL                :: DOM
     CHARACTER (LEN=1), INTENT(IN), OPTIONAL                :: UNIT
@@ -188,7 +195,7 @@ CONTAINS
     BETA%LAT = ALPHA%LAT
     IF (LHOOK) CALL DR_HOOK('EGGANGLES:ANGLE_DOMAIN_LOLAS',1,ZHOOK_HANDLE)
   END FUNCTION ANGLE_DOMAIN_LOLAS
-! -------------------------------------------------------------------------------
+  ! -------------------------------------------------------------------------------
   FUNCTION ANGLE_DOMAIN_RV(ALPHA,PI,DOM,UNIT) RESULT (BETA)
     REAL(KIND=JPRB), DIMENSION(:), INTENT(IN)             :: ALPHA
     CHARACTER (LEN=2), INTENT(IN), OPTIONAL               :: DOM
@@ -242,7 +249,7 @@ CONTAINS
     ENDIF
     IF (LHOOK) CALL DR_HOOK('EGGANGLES:ANGLE_DOMAIN_RV',1,ZHOOK_HANDLE)
   END FUNCTION ANGLE_DOMAIN_RV
-! -------------------------------------------------------------------------------
+  ! -------------------------------------------------------------------------------
   FUNCTION ANGLE_DOMAIN_LOLAV(YL_ALPHA,PI,DOM,UNIT) RESULT (YD_BETA)
     TYPE (LOLA), DIMENSION(:), INTENT(IN)               :: YL_ALPHA
     CHARACTER (LEN=2), INTENT(IN), OPTIONAL             :: DOM
@@ -284,7 +291,7 @@ CONTAINS
     YD_BETA(:)%LAT = YL_ALPHA(:)%LAT
     IF (LHOOK) CALL DR_HOOK('EGGANGLES:ANGLE_DOMAIN_LOLAV',1,ZHOOK_HANDLE)
   END FUNCTION ANGLE_DOMAIN_LOLAV
-! -------------------------------------------------------------------------------
+  ! -------------------------------------------------------------------------------
   FUNCTION VAL_LAT_S(LAT,NUM_ERR,PI,UNIT) RESULT(ETAT)
     REAL(KIND=JPRB), INTENT(IN)                          :: LAT
     CHARACTER (LEN=1), INTENT(IN), OPTIONAL              :: UNIT
@@ -331,7 +338,7 @@ CONTAINS
     ENDIF
     IF (LHOOK) CALL DR_HOOK('EGGANGLES:VAL_LAT_S',1,ZHOOK_HANDLE)
   END FUNCTION VAL_LAT_S
-! -------------------------------------------------------------------------------
+  ! -------------------------------------------------------------------------------
   FUNCTION VAL_LAT_V(P_LAT,NUM_ERR,PI,UNIT) RESULT(ETAT)
     REAL(KIND=JPRB), DIMENSION(:), INTENT(IN)                 :: P_LAT
     CHARACTER (LEN=1), INTENT(IN), OPTIONAL                   :: UNIT
@@ -378,7 +385,7 @@ CONTAINS
     ENDIF
     IF (LHOOK) CALL DR_HOOK('EGGANGLES:VAL_LAT_V',1,ZHOOK_HANDLE)
   END FUNCTION VAL_LAT_V
-! -------------------------------------------------------------------------------
+  ! -------------------------------------------------------------------------------
   FUNCTION VAL_LON_S(LON,NUM_ERR,PI,DOM,UNIT) RESULT(ETAT)
     REAL(KIND=JPRB), INTENT(IN)                                :: LON
     CHARACTER (LEN=2), INTENT(IN), OPTIONAL                    :: DOM
@@ -443,7 +450,7 @@ CONTAINS
     ENDIF
     IF (LHOOK) CALL DR_HOOK('EGGANGLES:VAL_LON_S',1,ZHOOK_HANDLE)
   END FUNCTION VAL_LON_S
-! -------------------------------------------------------------------------------
+  ! -------------------------------------------------------------------------------
   FUNCTION VAL_LON_V(LON,NUM_ERR,PI,DOM,UNIT) RESULT(ETAT)
     REAL(KIND=JPRB), DIMENSION(:), INTENT(IN)                       :: LON
     CHARACTER (LEN=2), INTENT(IN), OPTIONAL                         :: DOM
@@ -451,7 +458,7 @@ CONTAINS
     REAL(KIND=JPRB), INTENT(IN), OPTIONAL                           :: PI
     INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL                        :: NUM_ERR
     INTEGER(KIND=JPIM)                                              :: ETAT
- 
+
     INTEGER(KIND=JPIM) :: TNE
     REAL(KIND=JPRB)    :: TPI, Z_CVT, Z_S, Z_LONMIN, Z_LONMAX
     CHARACTER (LEN=2)  :: TDOM
@@ -508,7 +515,7 @@ CONTAINS
     ENDIF
     IF (LHOOK) CALL DR_HOOK('EGGANGLES:VAL_LON_V',1,ZHOOK_HANDLE)
   END FUNCTION VAL_LON_V
-! -------------------------------------------------------------------------------
+  ! -------------------------------------------------------------------------------
   FUNCTION VAL_COORD_S(PT_COORD,NUM_ERR,PI,DOM,UNIT) RESULT(ETAT)
     TYPE (LOLA), INTENT(IN)                               :: PT_COORD
     CHARACTER (LEN=2), INTENT(IN), OPTIONAL               :: DOM
@@ -560,7 +567,7 @@ CONTAINS
     ENDIF
     IF (LHOOK) CALL DR_HOOK('EGGANGLES:VAL_COORD_S',1,ZHOOK_HANDLE)
   END FUNCTION VAL_COORD_S
-! -------------------------------------------------------------------------------
+  ! -------------------------------------------------------------------------------
   FUNCTION VAL_COORD_V(YD_PT_COORD,K_NUM_ERR,PI,CD_DOM,CD_UNIT) RESULT(ETAT)
     TYPE (LOLA), DIMENSION(:), INTENT(IN)                   :: YD_PT_COORD
     CHARACTER (LEN=2), INTENT(IN), OPTIONAL                 :: CD_DOM
@@ -568,7 +575,7 @@ CONTAINS
     REAL(KIND=JPRB), INTENT(IN), OPTIONAL                   :: PI
     INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL                :: K_NUM_ERR
     INTEGER(KIND=JPIM)                                      :: ETAT
- 
+
     INTEGER(KIND=JPIM) :: I_TNE
     CHARACTER (LEN=2)  :: CL_TDOM
     REAL(KIND=JPRB)    :: Z_TPI
@@ -606,14 +613,14 @@ CONTAINS
     ENDIF
 
     IF ((VAL_LON(YD_PT_COORD(:)%LON,I_TNE,Z_TPI,CL_TDOM,CL_TUNIT) == 1_JPIM).AND. &
-        (VAL_LAT(YD_PT_COORD(:)%LAT,I_TNE,Z_TPI,CL_TUNIT) == 1_JPIM)) THEN
+         (VAL_LAT(YD_PT_COORD(:)%LAT,I_TNE,Z_TPI,CL_TUNIT) == 1_JPIM)) THEN
        ETAT = 1_JPIM
     ELSE
        ETAT = I_TNE
     ENDIF
     IF (LHOOK) CALL DR_HOOK('EGGANGLES:VAL_COORD_V',1,ZHOOK_HANDLE)
   END FUNCTION VAL_COORD_V
-! -------------------------------------------------------------------------------
+  ! -------------------------------------------------------------------------------
 
   FUNCTION LOLAR (COORD_DEG) RESULT (COORD_RAD)
     TYPE(LOLA), INTENT(IN)                      :: COORD_DEG
@@ -630,7 +637,7 @@ CONTAINS
     IF (LHOOK) CALL DR_HOOK('EGGANGLES:LOLAR',1,ZHOOK_HANDLE)
   END FUNCTION LOLAR
 
-! -------------------------------------------------------------------------------
+  ! -------------------------------------------------------------------------------
   FUNCTION LOLAD (COORD_RAD) RESULT (COORD_DEG)
     TYPE(LOLA), INTENT(IN)                      :: COORD_RAD
     TYPE(LOLA)                                  :: COORD_DEG
@@ -651,7 +658,7 @@ CONTAINS
   FUNCTION COSIN_TO_ANGLE(COSINUS,SINUS) RESULT (ANGLE)
     REAL(KIND=JPRB), INTENT(IN)                  :: COSINUS,SINUS
     REAL(KIND=JPRB)                              :: ANGLE
- 
+
     REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
     IF (LHOOK) CALL DR_HOOK('EGGANGLES:COSIN_TO_ANGLE',0,ZHOOK_HANDLE)
@@ -700,12 +707,181 @@ CONTAINS
 
     IF (LHOOK) CALL DR_HOOK('EGGANGLES:MINIMAX',0,ZHOOK_HANDLE)
     IF (PRESENT(LIM)) THEN
-        TLIM = LIM
+       TLIM = LIM
     ELSE
-        TLIM = 1.0_JPRB
+       TLIM = 1.0_JPRB
     ENDIF
     VALO = MIN(TLIM,MAX(-1.0_JPRB*TLIM,VAL))
     IF (LHOOK) CALL DR_HOOK('EGGANGLES:MINIMAX',1,ZHOOK_HANDLE)
   END FUNCTION MINIMAX
   ! -------------------------------------------------------------------------------
+  ! -------------------------------------------------------------------------------
+  ! Functions Longitude size/distance
+  ! -------------------------------------------------------------------------------
+  FUNCTION DIST_2REF_L(COORD_LON,REF_LON,PI) RESULT(DIST)
+    ! COORD_LON, REF_LON in -+Radians
+    ! DIST in -+Radians
+    !
+    ! Calcule la distance orientee DIST (abscisse dans l'intervale [-pi,pi[ et d'origine le meridien de
+    ! reference REF_LON) de COORD_LON a REF_LON (coordonnees en radians dans l'intervale
+    ! [-pi,pi[ et avec comme origine le meridien de GreenWiTch). Les valeurs negatives sont vers l'Ouest
+    ! des origines.
+    !
+    ! Computes oriented distance DIST (as an absciss in [-pi,pi[ with origin at REF_LON meridian)
+    ! from COORD_LON to REF_LON (coordinates in rad [-pi,pi[ with origin at GreenWiTch meridian)
+    ! Negatives values are on West of origins.
+    !
+    REAL(KIND=JPRB), INTENT(IN)                   :: COORD_LON, REF_LON
+    REAL(KIND=JPRB), INTENT(IN), OPTIONAL         :: PI 
+    REAL(KIND=JPRB)                               :: DIST
+
+    REAL(KIND=JPRB)                            :: Z  
+    REAL(KIND=JPRB)                            :: TPI
+    REAL(KIND=JPRB)                            :: ZHOOK_HANDLE
+
+    IF (LHOOK) CALL DR_HOOK('EGGANGLES:DIST2REF_L',0,ZHOOK_HANDLE)    
+
+    IF (PRESENT(PI)) THEN
+       TPI = PI
+    ELSE
+       TPI = ASIN(1.0_JPRB)*2.0_JPRB
+    ENDIF
+    Z = (COORD_LON-REF_LON)
+    Z = Z-SIGN(TPI,Z)*(1.0_JPRB+SIGN(1.0_JPRB,ABS(Z)-TPI))
+    DIST = -Z*SIGN(1.0_JPRB,Z-TPI) ! because [-pi,pi[ : if pi then -pi 
+
+    IF (LHOOK) CALL DR_HOOK('EGGANGLES:DIST2REF_L',1,ZHOOK_HANDLE)
+  END FUNCTION DIST_2REF_L
+  ! -------------------------------------------------------------------------------
+  FUNCTION DIST_2REF_S(PT_COORD,REF_COORD,PI) RESULT(DIST)
+    ! PT_COORD, REF_COORD in -+Radians
+    ! DIST in -+Radians
+    !
+    ! Calcule la distance orientee DIST (abscisse dans l'intervale [-pi,pi[ et d'origine le meridien de
+    ! reference REF_COORD%LON) de PT_COORD%LON a REF_COORD%LON (coordonnees en radians dans l'intervale
+    ! [-pi,pi[ et avec comme origine le meridien de GreenWiTch). Les valeurs negatives sont vers l'Ouest
+    ! des origines.
+    !
+    ! Computes oriented distance DIST (as an absciss in [-pi,pi[ with origin at REF_COORD%LON meridian)
+    ! from PT_COORD%LON to REF_COORD%LON (coordinates in rad [-pi,pi[ with origin at GreenWiTch meridian)
+    ! Negatives values are on West of origins.
+    !
+    TYPE (LOLA), INTENT(IN)                       :: PT_COORD, REF_COORD
+    REAL(KIND=JPRB), INTENT(IN), OPTIONAL         :: PI 
+    REAL(KIND=JPRB)                               :: DIST
+
+    REAL(KIND=JPRB)                            :: TPI
+    REAL(KIND=JPRB)                            :: ZHOOK_HANDLE
+
+    IF (LHOOK) CALL DR_HOOK('EGGANGLES:DIST2REF_S',0,ZHOOK_HANDLE)    
+
+    IF (PRESENT(PI)) THEN
+       TPI = PI
+    ELSE
+       TPI = ASIN(1.0_JPRB)*2.0_JPRB
+    ENDIF
+    DIST = DIST_2REF(PT_COORD%LON,REF_COORD%LON,TPI)
+
+    IF (LHOOK) CALL DR_HOOK('EGGANGLES:DIST2REF_S',1,ZHOOK_HANDLE)
+  END FUNCTION DIST_2REF_S
+  ! -------------------------------------------------------------------------------
+  FUNCTION DIST_2REF_V(PT_COORD,REF_COORD,PI) RESULT(DIST)
+    ! PT_COORD, REF_COORD in -+Radians
+    ! DIST in -+Radians
+    !
+    ! Calcule la distance orientee DIST (abscisse dans l'intervale [-pi,pi[ et d'origine le meridien de
+    ! reference REF_COORD%LON) de PT_COORD%LON a REF_COORD%LON (coordonnees en radians dans l'intervale
+    ! [-pi,pi[ et avec comme origine le meridien de GreenWiTch). Les valeurs negatives sont vers l'Ouest
+    ! des origines.
+    !
+    ! Computes oriented distance DIST (as an absciss in [-pi,pi[ with origin at REF_COORD%LON meridian)
+    ! from PT_COORD%LON to REF_COORD%LON (coordinates in rad [-pi,pi[ with origin at GreenWiTch meridian)
+    ! Negatives values are on West of origins.
+    !
+    TYPE (LOLA), DIMENSION(:), INTENT(IN)         :: PT_COORD
+    TYPE (LOLA), INTENT(IN)                       :: REF_COORD
+    REAL(KIND=JPRB), INTENT(IN), OPTIONAL         :: PI 
+    REAL(KIND=JPRB), DIMENSION(SIZE(PT_COORD))    :: DIST
+
+    REAL(KIND=JPRB), DIMENSION(SIZE(PT_COORD)) :: Z
+    REAL(KIND=JPRB)                            :: TPI
+    REAL(KIND=JPRB)                            :: ZHOOK_HANDLE
+
+    IF (LHOOK) CALL DR_HOOK('EGGANGLES:DIST2REF_V',0,ZHOOK_HANDLE)    
+
+    IF (PRESENT(PI)) THEN
+       TPI = PI
+    ELSE
+       TPI = ASIN(1.0_JPRB)*2.0_JPRB
+    ENDIF
+    Z(:) = PT_COORD(:)%LON-REF_COORD%LON
+    Z(:) = Z(:)-SIGN(TPI,Z(:))*(1.0_JPRB+SIGN(1.0_JPRB,ABS(Z(:))-TPI))
+    DIST(:) = -Z(:)*SIGN(1.0_JPRB,Z(:)-TPI) ! because [-pi,pi[ : if pi then -pi 
+
+    IF (LHOOK) CALL DR_HOOK('EGGANGLES:DIST2REF_V',1,ZHOOK_HANDLE)
+  END FUNCTION DIST_2REF_V
+  ! -------------------------------------------------------------------------------
+  FUNCTION SIZE_W2E_L(WEST_LON,EAST_LON,PI) RESULT(TAILLE)
+    ! WEST_LON, EAST_LON in -+Radians
+    ! SIZE in 0+Radians 
+    !
+    ! Calcule la distance ou taille (norme entre ]0,2pi]) entre WEST_LON et EAST_LON
+    ! dans le sens des aiguilles d'une montre en regardant du Pole Sud vers le Pole Nord ( ceci
+    ! pour ne pas calculer le complementaire a 2pi ).
+    ! 
+    ! Computes distance or length (norm in ]0,2pi]) between WEST_LON and EAST_LON in
+    ! clockwise seeing from South Pole to North Pole.
+    !
+    REAL(KIND=JPRB), INTENT(IN)                   :: WEST_LON, EAST_LON
+    REAL(KIND=JPRB), INTENT(IN), OPTIONAL         :: PI 
+    REAL(KIND=JPRB)                               :: TAILLE
+
+    REAL(KIND=JPRB)                            :: Z  
+    REAL(KIND=JPRB)                            :: TPI
+    REAL(KIND=JPRB)                            :: ZHOOK_HANDLE
+
+    IF (LHOOK) CALL DR_HOOK('EGGANGLES:SIZE_W2E_L',0,ZHOOK_HANDLE)    
+
+    IF (PRESENT(PI)) THEN
+       TPI = PI
+    ELSE
+       TPI = ASIN(1.0_JPRB)*2.0_JPRB
+    ENDIF
+    Z =  DIST_2REF(WEST_LON,EAST_LON,TPI)
+    TAILLE = TPI*(1.0_JPRB+SIGN(1.0_JPRB,Z))-Z
+
+    IF (LHOOK) CALL DR_HOOK('EGGANGLES:SIZE_W2E_L',1,ZHOOK_HANDLE)
+  END FUNCTION SIZE_W2E_L
+  ! -------------------------------------------------------------------------------
+  FUNCTION SIZE_W2E_S(WEST_COORD,EAST_COORD,PI) RESULT(TAILLE)
+    ! WEST_COORD, EAST_COORD in -+Radians
+    ! SIZE in 0+Radians 
+    !
+    ! Calcule la distance ou taille (norme entre ]0,2pi]) entre WEST_COORD%LON et EAST_COORD%LON
+    ! dans le sens des aiguilles d'une montre en regardant du Pole Sud vers le Pole Nord ( ceci
+    ! pour ne pas calculer le complementaire a 2pi ).
+    ! 
+    ! Computes distance or length (norm in ]0,2pi]) between WEST_COORD%LON and EAST_COORD%LON in
+    ! clockwise seeing from South Pole to North Pole.
+    !
+    TYPE (LOLA), INTENT(IN)                       :: WEST_COORD, EAST_COORD
+    REAL(KIND=JPRB), INTENT(IN), OPTIONAL         :: PI 
+    REAL(KIND=JPRB)                               :: TAILLE
+
+    REAL(KIND=JPRB)                            :: TPI
+    REAL(KIND=JPRB)                            :: ZHOOK_HANDLE
+
+    IF (LHOOK) CALL DR_HOOK('EGGANGLES:SIZE_W2E_S',0,ZHOOK_HANDLE)    
+
+    IF (PRESENT(PI)) THEN
+       TPI = PI
+    ELSE
+       TPI = ASIN(1.0_JPRB)*2.0_JPRB
+    ENDIF
+    TAILLE = SIZE_W2E(WEST_COORD%LON,EAST_COORD%LON,TPI)
+
+    IF (LHOOK) CALL DR_HOOK('EGGANGLES:SIZE_W2E_S',1,ZHOOK_HANDLE)
+  END FUNCTION SIZE_W2E_S
+  ! -------------------------------------------------------------------------------
 END MODULE EGGANGLES
+

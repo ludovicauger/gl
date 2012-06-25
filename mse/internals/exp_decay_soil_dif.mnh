@@ -1,5 +1,5 @@
 !     ######spl
-SUBROUTINE EXP_DECAY_SOIL_DIF (PF, PD_G, PCONDSAT)
+SUBROUTINE EXP_DECAY_SOIL_DIF (PF, PD_G, PROOTFRAC, PCONDSAT)
 !     ##########################################################################
 !
 !!****  *EXP_DECAY_SOIL_DIF*  
@@ -35,19 +35,22 @@ SUBROUTINE EXP_DECAY_SOIL_DIF (PF, PD_G, PCONDSAT)
 !!      Original    17/11/03 
 !-------------------------------------------------------------------------------
 !
-USE MODD_SGH_PAR, ONLY : X2                                
+USE MODD_SGH_PAR, ONLY : X2  
+USE MODD_SURF_PAR,ONLY : XUNDEF
 !
 !*      0.1    declarations of arguments
 !
+IMPLICIT NONE
+!
 REAL, DIMENSION(:), INTENT(IN)    :: PF
-REAL, DIMENSION(:,:), INTENT(IN)  :: PD_G 
+REAL, DIMENSION(:,:), INTENT(IN)  :: PD_G, PROOTFRAC 
 REAL, DIMENSION(:,:),INTENT(INOUT):: PCONDSAT
 !
 !*      0.2    declarations of local variables
 !
 REAL, DIMENSION(:), ALLOCATABLE :: ZD_G_MID, ZC_DEPTH
 !
-INTEGER                       :: INLVLD, IDEPTH, INI
+INTEGER                       :: I, INLVLD, IDEPTH, INI
 !
 !-------------------------------------------------------------------------------
 !
@@ -57,24 +60,42 @@ INI=SIZE(PF)
 ALLOCATE(ZC_DEPTH(INI))
 ALLOCATE(ZD_G_MID(INI))
 !
+ZC_DEPTH=0.0
+!
 !depth where the vertical satured hydraulic conductivities reach
 !the compacted value given in Clapp and Hornberger (root depth)
 !
-ZC_DEPTH(:) = PD_G(:,INLVLD-1)   
+! We will use this when PROOTFRAC will be well defined
+!DO I=1,INI
+!   IF(PD_G(I,1)/=XUNDEF)THEN
+!     DO IDEPTH=INLVLD,1,-1
+!        IF(PROOTFRAC(I,IDEPTH)/=0.0)THEN
+!          ZC_DEPTH(I)= PD_G(I,IDEPTH)
+!          EXIT
+!        ENDIF
+!     ENDDO
+!   ENDIF
+!ENDDO
+!
+WHERE(ZC_DEPTH(:)==0.0.AND.PD_G(:,1)/=XUNDEF) ZC_DEPTH(:) = PD_G(:,INLVLD-1)   
 !   
 !first layer
 !
-PCONDSAT (:,1) = PCONDSAT (:,1) * EXP(-((PD_G(:,1)/X2)-ZC_DEPTH(:))*X2)
+WHERE(PD_G(:,1)/=XUNDEF) PCONDSAT (:,1) = PCONDSAT (:,1) * EXP(-((PD_G(:,1)/X2)-ZC_DEPTH(:))*PF(:))
 !
 !other layers
 !
 DO IDEPTH=2,INLVLD
 !
+   WHERE(PD_G(:,IDEPTH)/=XUNDEF)   
+!           
 !  here, ZD_G_MID is the depth to the mid-point layer 
 !
-   ZD_G_MID (:) = PD_G(:,IDEPTH-1) + PD_G(:,IDEPTH)/X2
+   ZD_G_MID (:) = PD_G(:,IDEPTH-1) + (PD_G(:,IDEPTH)-PD_G(:,IDEPTH-1))/X2
 !
-   PCONDSAT (:,IDEPTH) = PCONDSAT (:,IDEPTH) * EXP(-(ZD_G_MID(:)-ZC_DEPTH(:))*X2)
+   PCONDSAT (:,IDEPTH) = PCONDSAT (:,IDEPTH) * EXP(-(ZD_G_MID(:)-ZC_DEPTH(:))*PF(:))
+!   
+   ENDWHERE
 !
 ENDDO
 !

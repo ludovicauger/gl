@@ -69,6 +69,11 @@ IF (HFILETYPE=='FA    ' ) THEN
   CALL OPEN_AUX_IO_SURF_FA(HFILE,HFILETYPE,HMASK)
 ENDIF
 !
+IF (HFILETYPE=='LFI   ' ) THEN
+  CALL OPEN_AUX_IO_SURF_LFI(HFILE,HFILETYPE,HMASK)
+ENDIF
+!
+!
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE OPEN_AUX_IO_SURF

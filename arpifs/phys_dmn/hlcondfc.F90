@@ -3,7 +3,7 @@
 !option xopt(noeval)
 subroutine hlcondfc (                                           &
 !     integers
-     &                  knhor,        knlev,         kstart,    &
+     &                  khor,         klev,          kstart,    &
      &                  kstop,        kstep,                    &
 !     Prognostic variables
      &                  pt,           pq,                       &
@@ -19,7 +19,7 @@ subroutine hlcondfc (                                           &
 !     PURPOSE:
 !     Compute forcing to condensation processes 
 !     due to dynamical advection and turbulence 
-
+!     -------
 !     METHOD: 
 !     -----------------------------------------------------------
 !     Fluxes of enthalpy and humidities are converted
@@ -27,13 +27,11 @@ subroutine hlcondfc (                                           &
 !     cloud water and cloud ice due to dynamics plus 
 !     turbulence. This is done via local variable computations
 !     in order not to modify turbulence fluxes needed later.  
-
 !     -----------------------------------------------------------
 !     AUTHOR: Bent H. Sass, DMI.
-! 
+
 !     MODIFICATIONS: 
 !     Original version 2005-03-22.
-
 !     ===========================================================
 !     1. DECLARATIONS.
  
@@ -48,32 +46,32 @@ use yhloption, only : lhlorig
      
 implicit none
 
-integer(kind=jpim),intent(in)    ::  knhor
-integer(kind=jpim),intent(in)    ::  knlev
+integer(kind=jpim),intent(in)    ::  khor
+integer(kind=jpim),intent(in)    ::  klev
 integer(kind=jpim),intent(in)    ::  kstart
 integer(kind=jpim),intent(in)    ::  kstop
 integer(kind=jpim),intent(in)    ::  kstep
 
-real(kind=jprb),   intent(in)    ::  pt(knhor,knlev)
-real(kind=jprb),   intent(in)    ::  pq(knhor,knlev)
-real(kind=jprb),   intent(inout) ::  pdtdtin(knhor,knlev)
-real(kind=jprb),   intent(inout) ::  pdqdtin(knhor,knlev)
-real(kind=jprb),   intent(inout) ::  pdcwdin(knhor,knlev)
-real(kind=jprb),   intent(inout) ::  pdicedin(knhor,knlev)
-real(kind=jprb),   intent(in)    ::  pdiftql(knhor,0:knlev)
-real(kind=jprb),   intent(in)    ::  pdiftqn(knhor,0:knlev)
-real(kind=jprb),   intent(in)    ::  pdiftq(knhor,0:knlev)
-real(kind=jprb),   intent(in)    ::  pdifts(knhor,0:knlev)
-real(kind=jprb),   intent(in)    ::  pdpf(knhor,knlev)
+real(kind=jprb),   intent(in)    ::  pt(khor,klev)
+real(kind=jprb),   intent(in)    ::  pq(khor,klev)
+real(kind=jprb),   intent(inout) ::  pdtdtin(khor,klev)
+real(kind=jprb),   intent(inout) ::  pdqdtin(khor,klev)
+real(kind=jprb),   intent(inout) ::  pdcwdin(khor,klev)
+real(kind=jprb),   intent(inout) ::  pdicedin(khor,klev)
+real(kind=jprb),   intent(in)    ::  pdiftql(khor,0:klev)
+real(kind=jprb),   intent(in)    ::  pdiftqn(khor,0:klev)
+real(kind=jprb),   intent(in)    ::  pdiftq(khor,0:klev)
+real(kind=jprb),   intent(in)    ::  pdifts(khor,0:klev)
+real(kind=jprb),   intent(in)    ::  pdpf(khor,klev)
 
 
 !     1.3 Other declarations 
 
 real(kind=jprb)      :: zhook_handle
-real(kind=jprb)      :: zdiftql(knhor,knlev)
-real(kind=jprb)      :: zdiftqn(knhor,knlev)
-real(kind=jprb)      :: zdifts(knhor,knlev)
-real(kind=jprb)      :: zrk1(knhor),zrk2(knhor)
+real(kind=jprb)      :: zdiftql(khor,klev)
+real(kind=jprb)      :: zdiftqn(khor,klev)
+real(kind=jprb)      :: zdifts(khor,klev)
+real(kind=jprb)      :: zrk1(khor),zrk2(khor)
 real(kind=jprb)      :: zdqcr
 real(kind=jprb)      :: zindica
 integer(kind=jpim)   :: jl,jk
@@ -82,7 +80,7 @@ integer(kind=jpim)   :: jl,jk
 
 !     2.  Do the needed transformation related to the forcing of
 !         condensation processes due to dynamics and turbulence. 
-! 
+
 !     Fluxes to tendencies using input variables 
 !     ( pdiftql, pdiftqn, pdifts, pdiftq ). For "pdifts" 
 !     the output tendency is a temperature tendency.
@@ -104,7 +102,7 @@ integer(kind=jpim)   :: jl,jk
      &  (pdpf(jl,1)*(cpair*(1. + ccpq*pq(jl,1))))
       enddo 
 
-      do jk=2,knlev
+      do jk=2,klev
         do jl=kstart,kstop
           zrk2(jl)=(pdifts(jl,jk-1) -cpair*ccpq*pt(jl,jk-1)* &
      &    pdiftq(jl,jk-1))/  &
@@ -127,7 +125,7 @@ integer(kind=jpim)   :: jl,jk
 !     Tendencies of specific humidity and cloud water
 !     due to turbulence.
 
-      do jk=1,knlev
+      do jk=1,klev
         do jl=kstart,kstop
           zdiftql(jl,jk)=(-pdiftql(jl,jk) +pdiftql(jl,jk-1))*  &
      &                  gravit/pdpf(jl,jk)
@@ -139,7 +137,6 @@ integer(kind=jpim)   :: jl,jk
 !     ===========================================================
 !     Moisture budget considerations:
 !     ----------------------------------------------------------- 
-
 !     The input tendency "pdqdtin(jk)" already contains the 
 !     sum of humidity tendencies from dynamics and turbulence.
 !     The convection scheme has some closure assumptions implying 
@@ -175,7 +172,7 @@ integer(kind=jpim)   :: jl,jk
       zdqcr   = 1.0E-5_jprb
       zindica = 0.0_jprb
 
-      do jk=1,knlev
+      do jk=1,klev
         do jl=kstart,kstop 
           pdqdtin (jl,jk)  =  max( min( pdqdtin(jl,jk),zdqcr ),-zdqcr)
           if ( .not. lhlorig ) then 

@@ -1,6 +1,6 @@
 !     ######spl
       SUBROUTINE SOILDIF( HSCOND, HDIFSFCOND,                                  &
-                       PVEG, PCV,                                              &
+                       PVEG, PCV, PFFLOOD, PFFV, PFF,                          &
                        PCG, PCGMAX, PCT, PFROZEN1,                             &
                        PWG, PWGI,                                              &
                        PHCAPSOILZ, PCONDDRYZ, PCONDSLDZ,                       &
@@ -51,6 +51,7 @@
 !!                  25/03/99      (Boone)   Added Johansen (1975)/Peters-Lidard 
 !!                                          option to explicitly compute CG
 !!                  08/25/02      (Boone)   DIF option code only
+!!                  25/05/08     (Decharme) Add Flood properties
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -111,6 +112,11 @@ REAL, DIMENSION(:,:), INTENT(OUT) :: PSOILCONDZ, PSOILHCAPZ
 !                                    PSOILCOND = soil thermal conductivity (W m-1 K-1)
 !
 !
+REAL, DIMENSION(:), INTENT(IN)   :: PFFV, PFF, PFFLOOD
+!                                   PFFV = Floodplain fraction over vegetation
+!                                   PFF  = Floodplain fraction at the surface
+!                                   PFFLOOD  = Efective floodplain fraction
+!
 !
 !*      0.2    declarations of local variables
 !
@@ -122,6 +128,9 @@ REAL, PARAMETER              :: ZVEGMULCH  = 0.10 ! reduction factor for the sur
 !                                                 ! thermal condictivity due to the presence
 !                                                 ! of mulch/organic material (ISBA-DF)
 !                                                 ! Set to 1 to remove this effect. 
+!
+REAL, DIMENSION(SIZE(PVEG)) :: ZCF !heat capacity of the flood
+!
 !-------------------------------------------------------------------------------
 !
 !*       0.     Initialization:
@@ -133,6 +142,8 @@ ZUNFROZEN2DF(:,:) = XUNDEF
 ZCONDSATDF(:,:)   = XUNDEF
 ZSATDEGDF(:,:)    = XUNDEF
 ZKERSTENDF(:,:)   = XUNDEF
+!
+ZCF = XUNDEF
 !
 !-------------------------------------------------------------------------------
 !
@@ -200,7 +211,7 @@ ENDIF
 ! If the option is not in force ( HDIFSFCOND /= 'MLCH') then use only soil
 ! properties (no mulch effect). 
 !
-IF(HDIFSFCOND == 'MLCH') PSOILCONDZ(:,1) = (1.0 - PVEG(:)*(1.0 - ZVEGMULCH))* PSOILCONDZ(:,1) 
+IF(HDIFSFCOND == 'MLCH') PSOILCONDZ(:,1) = (1.0 - PVEG(:)*(1.-PFFV(:))*(1.0 - ZVEGMULCH))* PSOILCONDZ(:,1) 
 !
 ! Soil Heat capacity [J/(m3 K)]
 !
@@ -213,16 +224,26 @@ PSOILHCAPZ(:,:) = (1.0-PWSAT(:,:) )*PHCAPSOILZ(:,:)     +         &
 PCG(:) = 2.*SQRT(XPI/(PSOILCONDZ(:,1)*PSOILHCAPZ(:,1)*XDAY))
 PCG(:) = MIN( PCG(:), PCGMAX )
 !
+!-------------------------------------------------------------------------------
+!
+!*       2.     THE HEAT CAPACITY OF Flood
+!               --------------------------------
+!
+WHERE (PFF > 0.)                                                 
+       ZCF(:) = 2.0 * SQRT( XPI/(XCONDWTR*XRHOLW*XCL*XDAY) )
+END WHERE                 
 !
 !-------------------------------------------------------------------------------
 !
-!*      2.      GRID-AVERAGED HEAT CAPACITY
+!*      3.      GRID-AVERAGED HEAT CAPACITY
 !               ---------------------------
 !
-! With contribution from the ground and vegetation for explicit
+! With contribution from the ground, flood and vegetation for explicit
 ! (ISBA-ES) snow scheme option (i.e. no snow effects included here):
 !
-PCT(:) = 1. / ( ((1.-PVEG(:))/ PCG(:)) +  (PVEG(:) / PCV(:)) )
+PCT(:) = 1. / ( (1.-PVEG(:))*(1.-PFFLOOD(:))/ PCG(:)     &
+                 +  PVEG(:) *(1.-PFFV(:))   / PCV(:)     &
+                 +  PFF (:)                 / ZCF(:)     )
 !
 !-------------------------------------------------------------------------------
 !

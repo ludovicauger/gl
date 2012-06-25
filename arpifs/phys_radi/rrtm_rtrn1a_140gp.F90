@@ -11,6 +11,7 @@ SUBROUTINE RRTM_RTRN1A_140GP (KIDIA,KFDIA,KLEV,K_ISTART,K_IEND,K_ICLDLYR,P_CLDFR
 !     Speed-up by D. Salmond, ECMWF, 000515
 !        NEC           25-Oct-2007 Optimisations
 !        D. Salmond    11-Dec-2007 Optimizations
+!        O. Riviere    15-Sep-2008 Deallocate Z_BBU1, Z_BBUTOT1, Z_ATOT1
 
 !-* This program calculates the upward fluxes, downward fluxes,
 !   and heating rates for an arbitrary atmosphere.  The input to
@@ -975,6 +976,10 @@ ENDDO
   !      END DO
   !      CLHTR(KLEV) = 0.0
   !      HTR(KLEV)   = 0.0
+
+DEALLOCATE(Z_BBU1)
+DEALLOCATE(Z_BBUTOT1)
+DEALLOCATE(Z_ATOT1)
 
 IF (LHOOK) CALL DR_HOOK('RRTM_RTRN1A_140GP',1,ZHOOK_HANDLE)
 END SUBROUTINE RRTM_RTRN1A_140GP

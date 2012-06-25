@@ -3,15 +3,11 @@ SUBROUTINE STEPOTL(CDCONF)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YEMDIM   , ONLY : LECOBI
 USE YEMCT0   , ONLY : NECRIPL  ,NECOTL
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOPDIS   ,LELAM    , &
- &                    LNHDYN   ,LRUBC    ,LPC_OLD
+USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOPDIS   ,LELAM    ,LRUBC
 USE YOMCT3   , ONLY : NSTEP    ,LSPC_FROM_DI
-USE YOMDYN   , ONLY : NSITER   ,NCURRENT_ITER
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-
-#ifdef DOC
 
 !**** *STEPOTL*  - Controls tangent linear integration at lowest level
 
@@ -79,7 +75,6 @@ USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 !   01-Jul-2008 :B. Chapnik LL_CPL consistent between stepotl and ad
 !  EndModifications
 !------------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -101,8 +96,6 @@ INTERFACE
 END INTERFACE
 
 #include "ecoupl1.intfb.h"
-#include "espawr.intfb.h"
-#include "espay.intfb.h"
 #include "espch.intfb.h"
 #include "etransdirh.intfb.h"
 #include "etransinvh.intfb.h"
@@ -221,19 +214,6 @@ IF(CDCONF(9:9) /= '0')THEN
   IF(.NOT.LELAM) THEN
     CALL SPCH(CDCONF(9:9))
   ELSE
-!*      iteration of S.-I. solver if required
-!*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!* !!!! This condition could be potential problem for RUBC !!!
-!* !!!! so RUBC need to be run with LPC_OLD=.TRUE.         !!!
-!*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-    IF (NSITER > 0.AND.LNHDYN.AND.LPC_OLD) THEN
-      IF (NCURRENT_ITER == 0) THEN
-        CALL ESPAWR
-      ELSEIF (NCURRENT_ITER /= 0) THEN
-        CALL ESPAY(CDCONF(9:9))
-      ENDIF
-    ENDIF
-!*      standard spectral computations
     CALL ESPCH(CDCONF(9:9))
   ENDIF
 

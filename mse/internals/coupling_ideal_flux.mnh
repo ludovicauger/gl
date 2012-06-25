@@ -146,9 +146,7 @@ INTEGER                     :: ILUOUT  ! output listing logical unit
 !
 !-------------------------------------------------------------------------------------
 IF (HTEST/='OK') THEN
-  CALL GET_LUOUT(HPROGRAM,ILUOUT)
-  WRITE(ILUOUT,*) 'There is a fatal problem during the dummy argument transfer to COUPLING_IDEAL_FLUX'
-  STOP
+  CALL ABOR1_SFX('COUPLING_IDEAL_FLUX: FATAL ERROR DURING ARGUMENT TRANSFER')
 END IF
 !----------------------------------------------------------------------------------
 !

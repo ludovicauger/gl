@@ -34,6 +34,7 @@
 !*    0.     DECLARATION
 !            -----------
 !
+USE MODD_SURF_CONF,       ONLY : CPROGNAME
 USE MODD_PGD_GRID,        ONLY : LLATLONMASK
 USE MODD_SURF_ATM_GRID_n, ONLY : CGRID, XGRID_PAR, NGRID_PAR
 USE MODD_SURF_ATM_n,      ONLY : CNATURE, CSEA, CWATER, CTOWN,   &
@@ -74,6 +75,7 @@ LOGICAL,              INTENT(IN)  :: OZS      ! .true. if orography is imposed b
 !            ------------------------------
 !
 !------------------------------------------------------------------------------
+CPROGNAME=HPROGRAM
 !
 !*    1.      Set default constant values 
 !             ---------------------------
@@ -82,7 +84,7 @@ CALL SURF_VERSION
 !
 CALL INI_CSTS
 !
-CALL INI_DATA_COVER
+CALL INI_DATA_COVER(HPROGRAM)
 !
 CALL WRITE_COVER_TEX_START(HPROGRAM)
 CALL WRITE_COVER_TEX_COVER
@@ -138,7 +140,7 @@ CALL PGD_TOWN(HPROGRAM,LECOCLIMAP)
 !             ------------------------------------------
 !
 IF (NDIM_WATER>0) &                                
-CALL PGD_INLAND_WATER(HPROGRAM)
+CALL PGD_INLAND_WATER(HPROGRAM) 
 !_______________________________________________________________________________
 !
 !*    8.      Additionnal fields for sea scheme

@@ -1,5 +1,5 @@
 !     ######spl
-     SUBROUTINE CH_AER_MPMPO(PTOT, PTOTG, PTEMP, PRH, PLWC, PPROTON, PTOTNEW,PTOTGNEW)
+     SUBROUTINE CH_AER_MPMPO(PTOT, PTOTG, PTEMP, PRH, PLWC, PPROTON, PTOTNEW,PTOTGNEW,PSOLORG)
 !###########################################################################################
 !!
 !!   PURPOSE
@@ -31,10 +31,14 @@ IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
 !
-REAL, DIMENSION(:,:),   INTENT(IN)    :: PTOT, PTOTG
-REAL, DIMENSION(:),     INTENT(IN)    :: PTEMP, PRH
-REAL, DIMENSION(:),     INTENT(INOUT) :: PLWC, PPROTON
-REAL, DIMENSION(:,:),   INTENT(OUT)   :: PTOTNEW, PTOTGNEW
+REAL, DIMENSION(:,:),   INTENT(IN)    :: PTOT  ![ug/m3] aerosol conc
+REAL, DIMENSION(:,:),   INTENT(IN)    :: PTOTG ![ug/m3] gas concentration
+REAL, DIMENSION(:),     INTENT(IN)    :: PTEMP, PRH ![K/-] temp and RH
+REAL, DIMENSION(:),     INTENT(IN)    :: PLWC  ![ug/m3] liquid water
+REAL, DIMENSION(:),     INTENT(IN)    :: PPROTON ![mole/g_{water]] H+
+REAL, DIMENSION(:,:),   INTENT(INOUT) :: PTOTNEW ![ug/m3] new aerosol conc
+REAL, DIMENSION(:,:),   INTENT(INOUT) :: PTOTGNEW ![ug/m3] new gas conc
+REAL, DIMENSION(:,:),   INTENT(INOUT) :: PSOLORG ! [%] Solubility of SOA (fraction)
 !
 !*       0.2   Declarations of local variables
 !
@@ -70,19 +74,21 @@ ENDDO
 ZHCONC(:) = 1E3 * PPROTON(:) ! conversion in mol H+ / kg solvent
 !
 !Calling the mpmpo model
-CALL MPMPO(    &
-     PTEMP        &  !I [K] temperature
-     ,PRH         &  !I [0-1] Relative humidity
+
+CALL MPMPO(        &
+     PTEMP         &  !I [K] temperature
+     ,PRH          &  !I [0-1] Relative humidity
      ,ZCPART       &  !I [ug/m3] total aerosol (aq+org+gas)
      ,ZCPT         &  !I [ug/m3] primary organic aerosol
      ,ZGASORG      &  !O [ug/m3] gas phase concentration
      ,ZAERO_ORG    &  !O [ug/m3] aerosol phase concentration of organic phase
      ,ZAERO_AQ     &  !O [ug/m3] aerosol phase concentrations of aquous phase
      ,ZPARTORG     &  !O [ug/m3] New total aerosol phase concentrations
-     ,PLWC        &  !I [ug/m3] liquid water content already in the aerosols
-     ,ZHCONC      &  !I [mole/kg_{water}] proton concentration
-     ,ZDELLWC     &  !I [ug/m3] additional liquid water content because of organics
-     ,ZORGANION   &  !O [mole/m3] negative charge from organic anions
+     ,PLWC         &  !I [ug/m3] liquid water content already in the aerosols
+     ,ZHCONC       &  !I [mole/kg_{water}] proton concentration
+     ,ZDELLWC      &  !I [ug/m3] additional liquid water content because of organics
+     ,ZORGANION    &  !O [mole/m3] negative charge from organic anions
+     ,PSOLORG      & !IO [%] Solubility of SOA (fraction)
      )
 !
 ! New SOA

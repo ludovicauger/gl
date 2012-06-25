@@ -6,7 +6,6 @@ SUBROUTINE GNHY( &
  & PNHY &
  & )
 
-#ifdef DOC
 ! GNHY - Diagnose Y-term of the option LPC_OLD.
 
 ! Purpose
@@ -48,7 +47,6 @@ SUBROUTINE GNHY( &
 ! -------------
 ! End Modifications
 !---------------------------------------------------------------------
-#endif
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCST   , ONLY : RD

@@ -43,9 +43,6 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9,YT5,YT1
 USE YOMPHY   , ONLY : LMPHYS
 USE YOEPHY   , ONLY : LEPHYS
 USE PTRSLB1  , ONLY : MSLB1SP9 ,MSLB1C0 
-USE PTRGPPC  , ONLY : &
- & MGPPCO_Y  ,MGPPCO_GL ,MGPPCO_GM ,MGPPCO_RR ,&
- & MGPPCO_Y5 ,MGPPCO_GL5,MGPPCO_GM5,MGPPCO_RR5
 USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD, YSD_VF
 
 !**** *CPG_DYN_AD* - Adjoint grid point calculations: non lagged dynamics.
@@ -85,20 +82,20 @@ USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD, YSD_VF
 !        POROG     : surface orography.
 !        POROGL    : zonal component of "rssavnabla(surf orography)"
 !        POROGM    : meridian component of "rssavnabla(surf orography)"
-!        PRE0      : hydrostatic pressure "prehyd" on interlayers at time t.
+!        PRE0      : hydrostatic pressure "prehyd" at half levels at time t.
 !        PDELP0    : hydrostatic pressure depth of layers at t.
 !        PRDELP0   : 1/(hydrostatic pressure depth of layers) at t.
-!        PLNPR0    : "delta" on layers at time t.
-!        PLHU0     : zonal wind time t on interlayers.
-!        PLHV0     : meridian wind time t on interlayers.
-!        PHI0      : geopotential height "gz" at t on interlayers.
-!        PHIF0     : geopotential height "gz" at t on layers.
+!        PLNPR0    : "delta" at full levels at time t.
+!        PLHU0     : zonal wind time t at half levels.
+!        PLHV0     : meridian wind time t at half levels.
+!        PHI0      : geopotential height "gz" at t at half levels.
+!        PHIF0     : geopotential height "gz" at t at full levels.
 !        PCP0      : "cp" at t.
 !        PR0       : air constant "R" at t.
 !        PKAP0     : "kappa = R/cp" at t.
 !        PEVEL0    : "etadot d prehyd / d eta" at t.
-!                    On interlayers (resp. layers) if LVERTFE=F (resp. T).
-!        PVVEL0    : "omega/prehyd" on layers at t.
+!                    At half (resp. full) levels if LVERTFE=F (resp. T).
+!        PVVEL0    : "omega/prehyd" at full levels at t.
 !        PSDVBC0   : vertical integral of divergence computed in "gpcty",
 !                    including the "lrubc" and "delta m=1" contributions
 !                    of "etadot d prehyd / d eta".
@@ -240,7 +237,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "cpeuldynad.intfb.h"
-#include "gnhsimad.intfb.h"
 #include "lacdynad.intfb.h"
 #include "vdiflczad.intfb.h"
 
@@ -260,23 +256,7 @@ IF(CDLOCK /= 'CPG_DYN_AD') CALL ABOR1('CPG_DYN_AD: BAD NUMBER OF ARGUMENTS!')
 !              -------------------------------------------
 
 IF (NCURRENT_ITER > 0 .AND. LPC_OLD) THEN
-
-  ! k.y.: GNHSIMAD has not been yet properly updated according to GNHSIM.
-
-  CALL GNHSIMAD(KST,KEND,&
-   & POROGL,POROGM,&
-   & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),&
-   & PGMV(1,1,YT0%MSVD),&
-   & PLHU0,PLHV0,PLNPR0,&
-   & PGPPC(1,MGPPCO_Y),PGPPC(1,MGPPCO_RR),&
-   & PGPPC(1,MGPPCO_GL),PGPPC(1,MGPPCO_GM),&
-   & PGMVT1(1,1,YT1%MSPD),&
-   & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGMV5(1,1,YT5%MT),&
-   & PGMV5(1,1,YT5%MSVD),&
-   & PLHU5,PLHV5,PLNPR5,&
-   & PGPPC5(1,MGPPCO_Y5),PGPPC5(1,MGPPCO_RR5),PGPPC5(1,MGPPCO_GL5),&
-   & PGPPC5(1,MGPPCO_GM5))  
-
+  CALL ABOR1('CPG_DYN_AD 1: LPC_OLD not coded')
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -332,8 +312,7 @@ IF(LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
    & PGM,PRCORI,PGOMVRL,PGOMVRM,&
    & POROG,POROGL,POROGM,&
    & PGMV(1,1,1),PGMVS(1,1),PB1(1,1),PB2(1,1),PGMVT1(1,1,1),PGMVT1S(1,1),&
-   & PGMV5(1,1,1),PGMV5S(1,1),&
-   & 'LACDYNAD')  
+   & PGMV5(1,1,1),PGMV5S(1,1))  
 
 ENDIF
 

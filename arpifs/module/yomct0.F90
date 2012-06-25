@@ -61,7 +61,6 @@ SAVE
 !                  940 : corrects the dry surface pressure in an ARPEGE file
 !                        to keep total mass constant compared to a reference
 !                        ARPEGE file (CORMASS)
-!                  951 : difference between 2 model states (CPREP2)
 
 ! ----- ???:
 ! NTASKS     : ??? (no comment provided, currently used in CANARI only).
@@ -138,6 +137,7 @@ SAVE
 !                  consistent with "alpha" in geopotential formula.
 ! LREGETA   : .T.: for the interlayer L, ETA(L)=L/NFLEVG
 !             .F.: for the interlayer L, ETA(L)=A(L)/P0+B(L)
+! LVFE_REGETA: cf. LREGETA for "eta" used in VFE operators.
 ! LRUBC     : .T.: if radiational upper boundary condition
 
 ! ----- numbering of timesteps:
@@ -381,6 +381,7 @@ LOGICAL :: LRFRIC
 LOGICAL :: LVERCOR
 LOGICAL :: LAPRXPK
 LOGICAL :: LREGETA
+LOGICAL :: LVFE_REGETA
 LOGICAL :: LRUBC
 INTEGER(KIND=JPIM) :: NSTART
 INTEGER(KIND=JPIM) :: NSTOP

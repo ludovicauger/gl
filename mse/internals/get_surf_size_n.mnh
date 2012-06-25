@@ -75,7 +75,12 @@ SELECT CASE (HTYPE)
    KL = COUNT(ZTOWN(:) > 0.)
    !
   CASE ('WATER')
+   !       
    KL = COUNT(ZWATER(:) > 0.)
+   !
+  CASE ('LAND')
+   !
+   KL = COUNT(ZNATURE(:) + ZTOWN(:) > 0.)
    !
 END SELECT
 !-------------------------------------------------------------------------------

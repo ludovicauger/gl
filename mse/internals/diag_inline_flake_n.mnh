@@ -113,12 +113,14 @@ IF (.NOT. LSBL) THEN
   !
 ELSE
   !
-  XT2M    = XUNDEF
-  XQ2M    = XUNDEF
-  XHU2M   = XUNDEF
-  XZON10M = XUNDEF
-  XMER10M = XUNDEF
-  XRI     = PRI        
+  IF (N2M>=1) THEN
+    XT2M    = XUNDEF
+    XQ2M    = XUNDEF
+    XHU2M   = XUNDEF
+    XZON10M = XUNDEF
+    XMER10M = XUNDEF
+    XRI     = PRI        
+  ENDIF
   !
 ENDIF        
 !

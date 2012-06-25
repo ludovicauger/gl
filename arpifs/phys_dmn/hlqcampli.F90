@@ -2,9 +2,8 @@
 
 !options xopt(noeval)
  subroutine hlqcampli(                                 &
-
 ! scalars and logicals 
- &                     knhor,     knlev,    kstart,    &
+ &                     khor,      klev,     kstart,    &
  &                     kstop,     kcall,    pdtime,    &
  &                     pdtheta,                        &
 ! prognostic variables  
@@ -16,14 +15,12 @@
  &                     pzqp,      pzcwp,    pzcicep,   &
  &                     pzrhuc                          )
 !     ---------------------------------------------------------
-
 !     PURPOSE
 !     --------
-
 ! (*) Compute amplitude 'pqampli' of relative variation of total 
 !     specific humidity in the absence of moist convection 
 !     penetrating the grid cell.
-
+!     ----------
 !     INTERFACE:
 !     -----------
 !     subroutine 'hlqcampli' is called from subroutine 'hlconds'.
@@ -36,13 +33,12 @@
 !     The second call to the present routine (`kcall=2') should
 !     be done after the tendency of cloud water due to precipitation 
 !     release effects is known.
-
+!     -----------
 !     INPUT     :
 !     -----------
 !     (from argument list or modules)
-
-!       knhor        number of horizontal grid points 
-!       knlev        number of vertical levels 
+!       khor         number of horizontal grid points 
+!       klev         number of vertical levels 
 !       kstart       start point of horizontal loop
 !       kstop        end point of horizontal loop
 !       kcall        call number identifier for this routine 
@@ -57,26 +53,23 @@
 !       pzqp         provisional value of specific humidity
 !       pzcwp        provisional value of specific cloud water
 !       pzcicep      provisional value of specific ice 
-
+!     ------------
 !     OUTPUT     :  
 !     ------------
 !     'pqampli'      aplitude of fractional total specific humidity 
 !                    variation (3D-time dependent field)
-!                    
-!                                    
+!     --------------------
 !     EXTERNAL SUBROUTINES:  none
-!     ---------------------     
 
 !     LITTERATURE:
 !     ------------
-
 !     DMI Tech. Rep. 02-10.
 
 !     AUTHOR:
 !     -------
 !     Bent H. Sass,(DMI)
 !     based on the research during the HIRLAM I-IV projects.
-
+!     --------------
 !     MODIFICATIONS:
 !     --------------
 !     Original version for ALADIN/ARPEGE: 2005-12-27
@@ -95,23 +88,23 @@ use yhlconst  ,only : pi,  rearth
      
 implicit none
 
-integer(kind=jpim),intent(in)     ::  knhor
-integer(kind=jpim),intent(in)     ::  knlev  
+integer(kind=jpim),intent(in)     ::  khor
+integer(kind=jpim),intent(in)     ::  klev  
 integer(kind=jpim),intent(in)     ::  kstart
 integer(kind=jpim),intent(in)     ::  kstop
 integer(kind=jpim),intent(in)     ::  kcall 
 real(kind=jprb)   ,intent(in)     ::  pdtime
 real(kind=jprb)   ,intent(in)     ::  pdtheta 
-real(kind=jprb)   ,intent(in)     ::  pps(knhor) 
-real(kind=jprb)   ,intent(in)     ::  pq(knhor,knlev) 
-real(kind=jprb)   ,intent(in)     ::  pcw(knhor,knlev)
-real(kind=jprb)   ,intent(in)     ::  pcice(knhor,knlev)
-real(kind=jprb)   ,intent(inout)  ::  pqampli(knhor,knlev) 
-real(kind=jprb)   ,intent(in)     ::  ppf(knhor,knlev) 
-real(kind=jprb)   ,intent(in)     ::  pzqp(knhor,knlev) 
-real(kind=jprb)   ,intent(in)     ::  pzcwp(knhor,knlev)
-real(kind=jprb)   ,intent(in)     ::  pzcicep(knhor,knlev)
-real(kind=jprb)   ,intent(inout)  ::  pzrhuc(knhor,knlev)
+real(kind=jprb)   ,intent(in)     ::  pps(khor) 
+real(kind=jprb)   ,intent(in)     ::  pq(khor,klev) 
+real(kind=jprb)   ,intent(in)     ::  pcw(khor,klev)
+real(kind=jprb)   ,intent(in)     ::  pcice(khor,klev)
+real(kind=jprb)   ,intent(inout)  ::  pqampli(khor,klev) 
+real(kind=jprb)   ,intent(in)     ::  ppf(khor,klev) 
+real(kind=jprb)   ,intent(in)     ::  pzqp(khor,klev) 
+real(kind=jprb)   ,intent(in)     ::  pzcwp(khor,klev)
+real(kind=jprb)   ,intent(in)     ::  pzcicep(khor,klev)
+real(kind=jprb)   ,intent(inout)  ::  pzrhuc(khor,klev)
 
 real(kind=jprb)   ::  ztenw,  zcofqt,  zcofcw,  ztoten1,  ztoten2, &
  &                    ztenq,  zcoflim, zwrhf,   zqctot,   zqmina
@@ -137,13 +130,10 @@ real(kind=jprb)       ::  zhook_handle
 
 !     'zcwlim'  minimum 'cutoff' cloud condensate for clouds 
 !               to exist. 
-!    
 !     'zqmina'  minimum humidity fraction amlitude used for 
 !               variation of cloud condensate in clouds.
-
 !     'zcofqt'  coefficient used to describe the time evolution 
 !               of the humidity fraction amplitude.  
-
 !     'zcofcw'  coefficient used to describe the time evolution 
 !               of the humidity fraction amplitude.
 
@@ -174,7 +164,7 @@ real(kind=jprb)       ::  zhook_handle
 !     ==============================================================
 
       if( kcall == 1 ) then 
-         do jk=1,knlev
+         do jk=1,klev
             do jl=kstart,kstop
 
 !             Maximum amplitude 'wrhuc' during disturbed conditions 
@@ -200,7 +190,7 @@ real(kind=jprb)       ::  zhook_handle
 !     ============================================================
 
       if( kcall == 2 ) then  
-         do jk=1,knlev
+         do jk=1,klev
             do jl=kstart,kstop
 
 !              4.1) Establish tendencies of humidity and cloud condensate
@@ -237,7 +227,7 @@ real(kind=jprb)       ::  zhook_handle
 !              absolute magnitude of the local relative tendency
 !              of total specific humidity (precipitation release not 
 !              considered). 
-! 
+
 !              b) forcing towards a minimum amplitude 'zqmina' as a 
 !              result of precipitation release. The forcing coefficient 
 !              again depends on the tendency or cloud condensate relative 

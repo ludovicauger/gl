@@ -1,6 +1,6 @@
 !     ######spl
-      MODULE MODD_SURF_PAR
-!     ####################
+MODULE MODD_SURF_PAR
+!####################
 !
 !!****  *MODD_SURF_PAR - declaration of surface parameters
 !!

@@ -70,7 +70,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMGEM   , ONLY : VBF,  VRDETAH
+USE YOMGEM   , ONLY : VBF,  VFE_RDETAH
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -107,8 +109,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPL5(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPM5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDIV5(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPREF5(KPROMA,KFLEV) 
-!     ------------------------------------------------------------------
-!     ------------------------------------------------------------------
+
 !     ------------------------------------------------------------------
 !          ZVP(KPROMA,KFLEV)     : V.GRAD(PS)
 REAL(KIND=JPRB) :: ZVP(KPROMA,KFLEV)
@@ -119,15 +120,20 @@ REAL(KIND=JPRB) :: ZPSDIV(KPROMA,KFLEV+1)
 INTEGER(KIND=JPIM) :: JLEV, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "verintad.intfb.h"
 
 !     ------------------------------------------------------------------
 
-!*      51.    COMPUTES V.GRAD(PS).TRAJECTORY
+IF (LHOOK) CALL DR_HOOK('GPCTYAD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
+!*      5.     COMPUTES V.GRAD(PS).TRAJECTORY
 !              AND INITIALIZES LOCAL ARRAYS
 !              ------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPCTYAD',0,ZHOOK_HANDLE)
 DO JLEV=1,KFLEV
   DO JROF=KSTART,KPROF
     ZVP (JROF,JLEV)= 0.0_JPRB
@@ -217,7 +223,7 @@ IF(LVERTFE) THEN
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
       PDIVDP(JROF,JLEV)=PDIVDP(JROF,JLEV)&
-       & +ZSDIV(JROF,JLEV)*VRDETAH(JLEV)  
+       & +ZSDIV(JROF,JLEV)*VFE_RDETAH(JLEV)  
     ENDDO
   ENDDO
 ELSE

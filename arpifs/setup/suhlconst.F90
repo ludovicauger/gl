@@ -1,10 +1,9 @@
-! Library:phys $Id: suhlconst.F90 5126 2007-05-11 16:21:54Z towil $
+! Library:phys $Id: suhlconst.F90 5127 2007-05-13 20:31:14Z towil $
 
 !options xopt(noeval)
-subroutine suhlconst(kulout,kype)
+subroutine suhlconst(kulout,kmype)
 
 !**** *suhlconst*   - Initialize yhlconst
-!                
 
 !     Purpose.
 !     --------
@@ -43,6 +42,7 @@ subroutine suhlconst(kulout,kype)
 !     HIRLAM version : September 2006 
 !     A.Bogatchev : 26-Oct-2007 removing of severe breaks of coding rools
 
+
 use parkind1  ,only : jpim    ,jprb
 
 use yomhook   ,only : lhook,   dr_hook
@@ -63,7 +63,7 @@ use yhloption   , only : hlprt
 implicit none
 
 integer(kind=jpim),intent(in)    :: kulout
-integer(kind=jpim),intent(in)    :: kype
+integer(kind=jpim),intent(in)    :: kmype
 
 real(kind=jprb) :: zhook_handle
 
@@ -93,15 +93,13 @@ real(kind=jprb) :: zhook_handle
   omega    = romega
 
 !     ------------------------------------------------------------------
-
 !*       2.    Modify default values.
 !              ----------------------
 !        (name list reading not yet active) 
-
 !     ------------------------------------------------------------------
 !*       3.    Print final values.
 !              -------------------
-if( hlprt > 1 .and. kype == 0 ) then 
+if( hlprt > 1 .and. kmype == 0 ) then 
   write(unit=kulout,fmt='('' MODULE yhlconst initialized '')')
   write(unit=kulout,fmt='('' PI= '',E10.4,'' LATVAP = '',E10.4 &
  & ,'' RAIR = '',E10.4,'' CPAIR = '',E10.4,'' CCPQ = '',E10.4 &

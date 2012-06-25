@@ -51,7 +51,7 @@ USE YOMCT0   , ONLY : LVERCOR, LAROME, NSTOP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM   ,NPROMVC  ,NPROMDLW ,&
  & NPROMDLR ,NPROMNH
-USE YOMLDDH  , ONLY : LSDDH, LONLYVAR
+USE YOMLDDH  , ONLY : LSDDH, LONLYVAR, LFLEXDIA
 USE YOMINI   , ONLY : LINITER
 USE YOMMDDH  , ONLY : NDHCSSU  ,NDHCVSUN
 USE YOMPHY   , ONLY : LMPHYS   ,LCONDWT  ,LPROCLD, L3MT, LSTRAPRO
@@ -62,14 +62,13 @@ USE YOMPPC   , ONLY : LMOVPH
 USE YOMDPHY  , ONLY : NTSSG
 USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD
 USE YOMXFU   , ONLY : LXFU
-USE YOMARAR  , ONLY : NGPAR, MVQS, MVTS, LAROBU_ENABLE
+USE YOMARAR  , ONLY : NGPAR, MVQS, MVTS
 USE YOMARPHY , ONLY : LMPA, LMICRO, LKFBCONV  
-USE YOMPHFT  , ONLY : APFT, NQR0,    NQI0,   NQS0,   NQG0, &
-                      &     NQLCONV, NQNCONV
 USE YOMMCC   , ONLY : NFRCPL
 USE YOMLUN   , ONLY : NULOUT
 USE OML_MOD   , ONLY : OML_MY_THREAD
 USE PAR_RDLR , ONLY : JP_ASRF  ,JP_DIMR
+USE DDH_MIX, ONLY: NTOTFIELD, RDDH_FIELD,SUDDHFLEX,RESET_DDHFLEX
 
 !**** *CPG_DIA* - Grid point calculations: diagnostics.
 
@@ -334,6 +333,7 @@ USE PAR_RDLR , ONLY : JP_ASRF  ,JP_DIMR
 !   04-Dec-2007 F. Bouyssel Bug correction on PQICE,PQLI to have full (stra+conv)
 !                           3D radiative clouds in XFU and CFU diagnostics
 !   04-Mar-2008 Y. Seity  Cleaning MTS pictures (IR and WV) replaced by Fullpos
+!   01-Oct-2008 O.riviere Introduction of new data flow for DDH
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -578,7 +578,7 @@ INTEGER (KIND=JPIM) :: IPOS
 #include "cumcpl.intfb.h"
 #include "gprh.intfb.h"
 #include "wmcum.intfb.h"
-#include "aro_cpphddh.intfb.h"
+
 
 !     ------------------------------------------------------------------
 
@@ -596,27 +596,10 @@ IPOS=1
 !*       1.    DDH:
 !              ----
 
+
 IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')) THEN 
 
   IF (LMPA) THEN
-    ITHREAD=OML_MY_THREAD()
-    IF(LKFBCONV.AND..NOT.LONLYVAR)THEN
-      ZFPLCL(1:NPROMA,0:NFLEVG) = APFT(1:NPROMA,0:NFLEVG,NQLCONV,ITHREAD)
-      ZFPLCN(1:NPROMA,0:NFLEVG) = APFT(1:NPROMA,0:NFLEVG,NQNCONV,ITHREAD)
-    ELSE
-      ZFPLCL(1:NPROMA,0:NFLEVG) = 0.0_JPRB
-      ZFPLCN(1:NPROMA,0:NFLEVG) = 0.0_JPRB
-    ENDIF
-    IF(LMICRO.AND..NOT.LONLYVAR)THEN 
-      ZFPLSL(1:NPROMA,0:NFLEVG) = APFT(1:NPROMA,0:NFLEVG,NQR0,ITHREAD)
-      ZFPLSN(1:NPROMA,0:NFLEVG) = APFT(1:NPROMA,0:NFLEVG,NQI0,ITHREAD) 
-      ZFPLSN(1:NPROMA,0:NFLEVG) = ZFPLSN(1:NPROMA,0:NFLEVG) +&
-      &  APFT(1:NPROMA,0:NFLEVG,NQS0,ITHREAD)+ &
-      &  APFT(1:NPROMA,0:NFLEVG,NQG0,ITHREAD)
-    ELSE
-      ZFPLSL(1:NPROMA,0:NFLEVG) = 0.0_JPRB
-      ZFPLSN(1:NPROMA,0:NFLEVG) = 0.0_JPRB
-    ENDIF
     ZQICE(1:NPROMA,1:NFLEVG) = PGFL(1:NPROMA,1:NFLEVG,YI%MP)
     ZQLI(1:NPROMA,1:NFLEVG) = PGFL(1:NPROMA,1:NFLEVG,YL%MP)
   ELSE
@@ -777,15 +760,7 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')) THEN
         ENDDO
       ENDIF
 
-      IF (.NOT.LONLYVAR.AND.LAROBU_ENABLE) THEN
-        CALL ARO_CPPHDDH(&
-        & NPROMA, KST, KEND, NFLEVG,.TRUE., &
-        & PGNORDL, PGNORDM,&
-        & PGELAM, &
-        & PFRTH, PFRSO, &
-        & PDHCV, ZDHCS, &
-        & 'ARO_CPPHDDH')
-      ENDIF
+
 
     ENDIF
 
@@ -795,7 +770,12 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')) THEN
   ! * STORE/ACCUM. IN HORIZONTAL MEAN ARRAYS
   
   LLDYN=.TRUE.
-  CALL CPCUDDH (NPROMA,KST,KEND,KDDHI,PDHSF,PDHCV,ZDHCS,LLDYN,LLPHY)
+
+  IF (LFLEXDIA) THEN
+    CALL CPCUDDH (NPROMA,KST,KEND,KDDHI,PDHSF,RDDH_FIELD,ZDHCS,LLDYN,LLPHY,NTOTFIELD) 
+  ELSE 
+    CALL CPCUDDH (NPROMA,KST,KEND,KDDHI,PDHSF,PDHCV,ZDHCS,LLDYN,LLPHY,NDHCVSUN) 
+  ENDIF 
   
 ENDIF
 
@@ -919,7 +899,12 @@ IF (LLCALL_CPXFU) THEN
    & PCLPH,  ZUGST,  ZVGST,  PFEVV,    PFTR,PRUISL)
 ENDIF
 
-!     ------------------------------------------------------------------
+!------------------------------------------------------------------
+! resets ddh flexible structures if call only to phys
+
+IF( (CDCONF=='X') .AND. LFLEXDIA) CALL RESET_DDHFLEX
+
+
 
 IF (LHOOK) CALL DR_HOOK('CPG_DIA',1,ZHOOK_HANDLE)
 END SUBROUTINE CPG_DIA

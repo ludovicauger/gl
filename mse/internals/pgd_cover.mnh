@@ -29,6 +29,7 @@
 !!    ------------
 !!
 !!    Original    10/12/97
+!!    B. Decharme     2008  limit of coast coverage under which the coast is replaced by sea or inland water
 !!
 !----------------------------------------------------------------------------
 !
@@ -38,9 +39,9 @@
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_PGD_GRID,       ONLY : NL
 USE MODD_PGDWORK,        ONLY : XSUMCOVER, NSIZE
-USE MODD_DATA_COVER_PAR, ONLY : JPCOVER, NROCK
-USE MODD_DATA_COVER,     ONLY : XDATA_TOWN
-USE MODD_SURF_ATM_n,      ONLY : CNATURE, CSEA, CTOWN, CWATER,           &
+USE MODD_DATA_COVER_PAR, ONLY : JPCOVER, NROCK, NSEA, NWATER
+USE MODD_DATA_COVER,     ONLY : XDATA_TOWN, XDATA_SEA
+USE MODD_SURF_ATM_n,      ONLY : CNATURE, CSEA, CTOWN, CWATER,          &
                                 XNATURE, XSEA, XTOWN, XWATER,           &
                                 XCOVER, LCOVER,                         &
                                 NSIZE_NATURE, NSIZE_SEA,                &
@@ -87,6 +88,13 @@ REAL                     :: XRM_COVER   ! limit of coverage under which the
                                         ! cover is removed. Default is 1.E-6
 LOGICAL                  :: LRM_TOWN    ! flag to remove all town cover
                                         ! default is .FALSE.
+REAL                     :: XRM_COAST   ! limit of coast coverage under which
+                                        ! the coast is replaced by sea or
+                                        ! inland water. Default is 1.
+!                                        
+LOGICAL                  :: GEUNEW   ! flag to use new version of map on
+                                        !Europe                                        
+
 NAMELIST/NAM_COVER/ YCOVER, YFILETYPE, XUNIF_COVER, XRM_COVER, LRM_TOWN
 !-------------------------------------------------------------------------------
 !
@@ -98,6 +106,7 @@ YCOVER         = '                          '
 YFILETYPE      = '      '
 XRM_COVER      = 1.E-6
 LRM_TOWN       = .FALSE.
+XRM_COAST      = 1.0
 !
 ALLOCATE(XCOVER (NL,JPCOVER))
 !
@@ -134,7 +143,7 @@ IF (ANY(XUNIF_COVER/=0.)) THEN
     WRITE(ILUOUT,*) '* The sum of all cover must be equal to 1 exactly *'
     WRITE(ILUOUT,*) '***************************************************'
     WRITE(ILUOUT,*) ' '
-    STOP
+    CALL ABOR1_SFX('PGD_COVER: SUM OF ALL COVER FRACTIONS MUST BE 1.')
 !
 !*    3.2     Use of the presribed cover fractions
 !             ------------------------------------
@@ -157,7 +166,7 @@ ELSEIF (LEN_TRIM(YCOVER)==0) THEN
   WRITE(ILUOUT,*) '* There is no prescribed cover fraction and no input file *'
   WRITE(ILUOUT,*) '***********************************************************'
   WRITE(ILUOUT,*) ' '
-  STOP
+  CALL ABOR1_SFX('PGD_COVER: NO PRESCRIBED COVER NOR INPUT FILE')
 !
 !-------------------------------------------------------------------------------
 ELSE
@@ -166,23 +175,23 @@ ELSE
 !*    3.      Averages the field
 !             ------------------
 !
+
   ALLOCATE(NSIZE     (NL)        )
   ALLOCATE(XSUMCOVER (NL,JPCOVER))
-  !
+!
   NSIZE    (:)   = 0.
   XSUMCOVER(:,:) = 0.
-  !
   CALL TREAT_FIELD(HPROGRAM,'SURF  ',YFILETYPE,'A_COVR',YCOVER,  &
                    'COVER               '                        )
+
 !
-!-------------------------------------------------------------------------------
-!
-!*    4.      Interpolation if some points are not initialized (no data for these points)
-!             ------------------------------------------------
+!*    4.      Interpolation if some points are not initialized (no data for these points) (same time)
+!             ---------------------------------------------------------------------------------------
 !
   DO JCOVER=1,JPCOVER
     CALL INTERPOL_FIELD(ILUOUT,NSIZE,XCOVER(:,JCOVER),'cover type')
-  END DO
+  ENDDO
+!
 !
 !-------------------------------------------------------------------------------
 !
@@ -194,6 +203,7 @@ ELSE
   !
   DEALLOCATE(NSIZE    )
   DEALLOCATE(XSUMCOVER)
+!
 !-------------------------------------------------------------------------------
 !
 !*    6.      Special treatments asked by user
@@ -219,6 +229,18 @@ ELSE
     END DO
   END IF
   !
+  !* removes cover; replace by sea or inland water if sea or inland water > XRM_COAST
+   DO JCOVER=1,JPCOVER
+     WHERE(XCOVER(:,NSEA)>XRM_COAST)
+       XCOVER(:,JCOVER) = 0.
+       XCOVER(:,NSEA) = 1.
+     END WHERE     
+     WHERE(XCOVER(:,NWATER)>XRM_COAST)
+       XCOVER(:,JCOVER) = 0.
+       XCOVER(:,NWATER) = 1.
+     END WHERE
+   ENDDO
+  !
 !-------------------------------------------------------------------------------
 !
 !*    7.      Coherence check
@@ -241,6 +263,13 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
+!*    9.      Checks if ecoclimap 2 is used
+!             -----------------------------
+!
+IF (ANY(XCOVER(:,300:)>0.)) CALL PGD_ECOCLIMAP2_DATA(HPROGRAM)
+!
+!-------------------------------------------------------------------------------
+!
 !*    9.      Land - sea fractions
 !             --------------------
 !
@@ -250,7 +279,6 @@ ALLOCATE(XNATURE(NL))
 ALLOCATE(XTOWN  (NL))
 CALL CONVERT_COVER_FRAC(XCOVER,XSEA,XNATURE,XTOWN,XWATER)
 !
-! 
 ! When the model runs in multiproc, NSIZE* represents the number of points
 ! on a proc, and NDIM* the total number of points on all procs.
 ! The following definition of NDIM* won't be correct any more when the PGD

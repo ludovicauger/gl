@@ -82,6 +82,8 @@ INTEGER               :: JTIME     ! loop counter on time
 INTEGER               :: JPATCH    ! loop counter on patch
 INTEGER               :: JVEGTYPE  ! loop counter on vegtypes
 !
+REAL, DIMENSION(12)   :: XSTRESS   ! 1. if defensive /0. if offensive
+!
 !*    0.3    Declaration of namelists
 !            ------------------------
 !
@@ -230,6 +232,7 @@ NAMELIST/NAM_DATA_ISBA/NTIME, XUNIF_VEGTYPE, XUNIF_DG, XUNIF_ROOTFRAC,          
                        CFTYP_DMAX,CFTYP_F2I, CFTYP_H_TREE,CFTYP_RE25,                             &
                        CFTYP_CE_NITRO,CFTYP_CF_NITRO,CFTYP_CNA_NITRO
 
+DATA XSTRESS /1.,1.,1.,0.,1.,0.,1.,0.,1.,0.,0.,0./
 !-------------------------------------------------------------------------------
 !
 !*    1.      Initializations
@@ -262,7 +265,7 @@ XUNIF_SEFOLD          = XUNDEF ! Sefold
 XUNIF_GC              = XUNDEF ! Gc
 XUNIF_DMAX            = XUNDEF ! Dmax
 XUNIF_F2I             = XUNDEF ! F2I
-LUNIF_STRESS          = .FALSE.! stress type
+LUNIF_STRESS          = .TRUE.! stress type
 XUNIF_H_TREE          = XUNDEF ! height of trees
 XUNIF_RE25            = XUNDEF ! soil respiration parameter
 XUNIF_CE_NITRO        = XUNDEF ! CE for nitrogen
@@ -396,7 +399,7 @@ IF (NVEGTYPE_MAX < NVEGTYPE) THEN
   WRITE(ILUOUT,*) 'in the declaration of the namelist variables '
   WRITE(ILUOUT,*) 'must be increased to : ', NVEGTYPE
   WRITE(ILUOUT,*) '------------------------------------'
-  STOP
+  CALL ABOR1_SFX('PGD_ISBA_PAR: MAXIMUM NUMBER OF VEGTYPE AND PATCH MUST BE INCREASED IN NAMELIST DECLARATION')
 END IF
 !-------------------------------------------------------------------------------
 IF (NGROUND_MAX < NGROUND_LAYER) THEN
@@ -406,7 +409,7 @@ IF (NGROUND_MAX < NGROUND_LAYER) THEN
   WRITE(ILUOUT,*) 'in the declaration of the namelist variables '
   WRITE(ILUOUT,*) 'must be increased to : ', NGROUND_LAYER
   WRITE(ILUOUT,*) '------------------------------------'
-  STOP
+  CALL ABOR1_SFX('PGD_ISBA_PAR: MAXIMUM NUMBER OF SOIL LAYERS MUST BE INCREASED IN NAMELIST DECLARATION')
 END IF
 !-------------------------------------------------------------------------------
 !
@@ -429,7 +432,7 @@ IF ( ABS(MAXVAL(SUM(XDATA_VEGTYPE,2))-1.)>1.E-6) THEN
   WRITE(ILUOUT,*) '* MAXLOC of SUM(XDATA_VEGTYPE,2) =', MAXLOC(SUM(XDATA_VEGTYPE,2))
   WRITE(ILUOUT,*) '******************************************************************************'
   WRITE(ILUOUT,*) ' '
-  STOP
+  CALL ABOR1_SFX('PGD_ISBA_PAR: SUM OF ALL XDATA_VEGTYPE MUST BE 1.')
 ENDIF
 !
 DO JPATCH=1,NPATCH
@@ -507,6 +510,12 @@ DO JPATCH=1,NPATCH
                  CFTYP_CNA_NITRO(JPATCH),XUNIF_CNA_NITRO(JPATCH),XDATA_CNA_NITRO(:,JPATCH))
   LDATA_STRESS(:,JPATCH) = LUNIF_STRESS(JPATCH)
 END DO
+!
+DO JPATCH=1,NPATCH
+   IF (XSTRESS(JPATCH)<1.) THEN
+      LDATA_STRESS(:,JPATCH) = .FALSE.
+   ENDIF
+ENDDO
 !
 !-------------------------------------------------------------------------------
 !

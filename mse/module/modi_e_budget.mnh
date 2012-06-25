@@ -22,7 +22,8 @@ INTERFACE
                           PALBT, PEMIST, PQSAT, PDQSAT,                        &
                           PFROZEN1, PTDEEP, PGAMMAT,                           &
                           PTA_IC, PQA_IC, PVMOD_IC,                            &
-                          PSNOWFREE_ALB_VEG, PPSNV_A,PSNOWFREE_ALB_SOIL)
+                          PSNOWFREE_ALB_VEG, PPSNV_A,PSNOWFREE_ALB_SOIL,       &
+                          PFFLOOD, PFFV, PFF, PHUF, PFALB                      )
 !
 !
 !*      0.1    declarations of arguments
@@ -140,6 +141,12 @@ REAL, DIMENSION(:), INTENT(OUT)  :: PALBT, PEMIST, PDQSAT
 REAL, DIMENSION(:), INTENT(IN)   :: PQSAT
 !                                     PQSAT  = saturation vapor humidity
 !
+REAL, DIMENSION(:), INTENT(IN)   :: PFFV, PFF, PFFLOOD, PHUF, PFALB
+!                                   PFFV = Floodplain fraction over vegetation
+!                                   PFF  = Floodplain fraction at the surface
+!                                   PFFLOOD = Efective floodplain fraction
+!                                   PHUF = humidity over small floodplains area
+!                                   PFALB = Floodplain albedo
 !
 END SUBROUTINE E_BUDGET
 !

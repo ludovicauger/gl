@@ -142,7 +142,7 @@ DO JCOVER=1,ICOVER
                                          + XDATA_VEGTYPE(JCOVER,NVT_CONI) )
 
        CASE DEFAULT
-         STOP
+         CALL ABOR1_SFX('AV_PGD_1D: WEIGHTING FUNCTION NOT ALLOWED')
   END SELECT
 !
 !-------------------------------------------------------------------------------
@@ -195,7 +195,7 @@ DO JCOVER=1,ICOVER
 !-------------------------------------------------------------------------------
 !
   CASE DEFAULT
-    STOP
+    CALL ABOR1_SFX('AV_PGD_1D: (1) AVERAGING TYPE NOT ALLOWED')
 !
   END SELECT
 !
@@ -248,7 +248,7 @@ END DO
 !-------------------------------------------------------------------------------
 !
   CASE DEFAULT
-    STOP
+    CALL ABOR1_SFX('AV_PGD_1D: (2) AVERAGING TYPE NOT ALLOWED')
 !
 END SELECT
 ! 

@@ -134,7 +134,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       allocate( blob % rtlp( ncldtyp, nlevels, nprof ), stat = alloc_status(4) )
     EndIf
 
-
+#ifdef NECSX
+!cdir NOVECTOR
+#endif
     Do j = 1, nprof
       profiles(j) % nlevels = nlevels
       profiles(j) % p   => blob % rlvp( :, 1, j )

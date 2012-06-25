@@ -1,5 +1,52 @@
 SUBROUTINE GPINOZST(KSTART,KPROF,KSTGLO,PKOZO)
 
+!**** *GPINOZST* - Ozone physico-chemical properties
+!                  and subgrid surface temperature.
+
+!     Purpose. 
+!     -------- 
+
+!**   Interface.
+!     ----------
+!        *CALL* *GPINOZST(...)
+
+!        Explicit arguments :
+!        --------------------    
+
+!        INPUT:
+!         KSTART       : start of work
+!         KPROF        : depth of work
+!         KSTGLO       : global offset
+
+!        OUTPUT:
+!         PKOZO        : fields for photochemistery of ozone
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.  None. 
+!     ----------
+!      Called by CPG_GP.
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        ????
+
+! Modifications.
+! --------------
+!   Original : ????
+!   K. Yessad (Sep 2008): add missing comments, cleanings.
+! End Modifications
+!------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 

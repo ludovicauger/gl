@@ -46,6 +46,7 @@ SUBROUTINE ESPCHOR(CDCONF,KSTA,KEND,LDONEM,&
 !     --------------
 !        Modified : 07-10-03 R. Radu optional spectral nudging 
 !        Modified : 07-12-18 M. Deque isotropic spectral nudging
+!        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -54,16 +55,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF  
 USE YOMDIM   , ONLY : NFLEVG   ,LSPT     ,NS3D     ,NFD2D    ,NFLEVL   ,&
  & NDGLG    ,NDLON
-USE YOMCST   , ONLY : RPI
 USE YOMCT0   , ONLY : LNHDYN
-USE YOMDYN   , ONLY : RCORDIT  ,TSTEP    ,TDT      ,FLCCRI   ,RFREIN   ,LFREIN  
+USE YOMDYN   , ONLY : RCORDIT  ,TSTEP    ,TDT
 USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD,LNHX
-USE YOMVX    , ONLY : VMAXBELOW
 USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    ,&
  & RDIGFLE  ,RDIPDE   ,RDIVDE   ,RDISPE   ,RDSVORE   ,RDSDIVE ,RDSVDE
 USE YOMLAP   , ONLY : NVALUE   
 USE YEMLAP   , ONLY : NPME     ,MVALUE
-USE YEMGEO   , ONLY : ELX      ,ELY
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ       ,YQ_NL
 USE YOMCT3   , ONLY : LSPC_FROM_DI ,NSTEP
 USE YEMCT0   , ONLY : LESPCPL
@@ -90,10 +88,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSNHXG(NFLEVG,KSTA:KEND)
 
 !     ------------------------------------------------------------------
 
-!     ZCFL   : CFL CRITERION
-REAL(KIND=JPRB) :: ZCFL
-REAL(KIND=JPRB) :: ZVMAX
-
 INTEGER(KIND=JPIM) :: IM, IN, IOFF, ISP, JLEV, JSP, JGFL
 INTEGER(KIND=JPIM) :: I3SIZE, ISTART,  ISWAP1, ISWAP2, IGT3
 INTEGER(KIND=JPIM) :: IFIELDS 
@@ -104,10 +98,8 @@ REAL(KIND=JPRB) ::  ZSPT(NFLEVL,KEND)
 REAL(KIND=JPRB) ::  ZSPQ(NFLEVL,KEND)
 REAL(KIND=JPRB) ::  ZSPSP(KEND)
 
-INTEGER(KIND=JPIM) :: ILEVG
-
 REAL(KIND=JPRB) :: ZINC, ZWB1, ZWB2, ZAL, ZD, ZALN
-REAL(KIND=JPRB) :: ZDT, ZFACFR
+REAL(KIND=JPRB) :: ZDT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -128,84 +120,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*           1.  Spectral "enhanced diffusion"
-!                -----------------------------
-
-IF (CDCONF == 'A' .OR. CDCONF == 'I') THEN
-
-  IF (LFREIN) THEN
-    DO JLEV=1,NFLEVG
-      ILEVG=JLEV
-      ZVMAX=VMAXBELOW(ILEVG)
-      ! * VOR,DIV:
-!OCL NOVREC
-      DO JSP=KSTA,KEND
-        IM=MVALUE(JSP+IOFF)
-        IN=NVALUE(JSP+IOFF)
-        ZCFL=ABS(TDT*0.5_JPRB)*2.0_JPRB*RPI*&
-         & SQRT((REAL(IN+2,JPRB)/(ELY))**2+(REAL(IM+2,JPRB)/(ELX))**2)*ZVMAX
-        ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL-FLCCRI))
-        PSPVORG(JLEV,JSP)=PSPVORG(JLEV,JSP)*ZFACFR
-        PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP)*ZFACFR
-      ENDDO
-      ! * Temperature:
-      IF (LSPT) THEN
-!OCL NOVREC
-        DO JSP=KSTA,KEND
-          IM=MVALUE(JSP+IOFF)
-          IN=NVALUE(JSP+IOFF)
-          ZCFL=ABS(TDT*0.5_JPRB)*2.0_JPRB*RPI*&
-           & SQRT((REAL(IN+2,JPRB)/(ELY))**2+(REAL(IM+2,JPRB)/(ELX))**2)*ZVMAX
-          ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL-FLCCRI))
-          PSPTG(JLEV,JSP)=(PSPTG(JLEV,JSP)+RCORDIT(ILEVG)*&
-           & PSPSPG(JSP)*RFREIN*MAX(0.0_JPRB,ZCFL-FLCCRI))*ZFACFR
-        ENDDO
-      ENDIF
-      ! * NH variables:
-      IF (LNHDYN) THEN
-!OCL NOVREC
-        DO JSP=KSTA,KEND
-          IM=MVALUE(JSP+IOFF)
-          IN=NVALUE(JSP+IOFF)
-          ZCFL=ABS(TDT*0.5_JPRB)*2.0_JPRB*RPI*&
-           & SQRT((REAL(IN+2,JPRB)/(ELY))**2+(REAL(IM+2,JPRB)/(ELX))**2)*ZVMAX
-          ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL-FLCCRI))
-          PSPSPDG(JLEV,JSP)=PSPSPDG(JLEV,JSP)*ZFACFR
-          PSPSVDG(JLEV,JSP)=PSPSVDG(JLEV,JSP)*ZFACFR
-        ENDDO
-        IF (LNHX) THEN
-!OCL NOVREC
-          DO JSP=KSTA,KEND
-            IM=MVALUE(JSP+IOFF)
-            IN=NVALUE(JSP+IOFF)
-            ZCFL=ABS(TDT*0.5_JPRB)*2.0_JPRB*RPI*&
-             &SQRT((REAL(IN+2,JPRB)/(ELY))**2+(REAL(IM+2,JPRB)/(ELX))**2)*ZVMAX
-            ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL-FLCCRI))
-            PSPSNHXG(JLEV,JSP)=PSPSNHXG(JLEV,JSP)*ZFACFR
-          ENDDO
-        ENDIF
-      ENDIF
-      ! * GFL variables:
-      DO JGFL=1,YGFL%NUMFLDS
-        IF(YGFLC(JGFL)%LSP) THEN
-!OCL NOVREC
-          DO JSP=KSTA,KEND
-            IM=MVALUE(JSP+IOFF)
-            IN=NVALUE(JSP+IOFF)
-            ZCFL=ABS(TDT*0.5_JPRB)*2.0_JPRB*RPI*&
-             &SQRT((REAL(IN+2,JPRB)/(ELY))**2+(REAL(IM+2,JPRB)/(ELX))**2)*ZVMAX
-            ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL-FLCCRI))
-            PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = &
-             & PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP)*ZFACFR
-          ENDDO
-        ENDIF
-      ENDDO
-    ENDDO
-  ENDIF
-
-ENDIF
-
-!*       1.1   Spectral Coupling
+!*       1.    Spectral Coupling
 !              --------------------
 
 !IF (CDCONF == 'A' .AND. LESPCPL.AND.(MOD(NSTEP,NEFRSPCPL) == 0)) THEN

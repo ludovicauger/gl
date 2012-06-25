@@ -48,6 +48,7 @@ SUBROUTINE SUEOPH
 !        JD. Gril     : 10-02-2005 add LMRT (mercator rotated/tilted flag)
 !        JD. Gril     : 03-feb-2006 : default NCADFORM=1
 !        A.Bogatchev  : 06-10-18 : replace NGP with NSURFL
+!        B.Chapnik    : 09-sep-2008 : introduces 'FGIN', 'ANIN' and SURF case for traj in 4D-var
 !     ------------------------------------------------------------------
  
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -65,6 +66,7 @@ USE YOMOP    , ONLY : CFNSH    ,CFNTLSH  ,CFNGG    ,CFNISH   ,&
  & CFNGR    ,CFNFUN   ,CFNSNC   ,CFNIT0   ,CFNPT0   ,&
  & CFNHWF   ,CFNOPA   ,CFNDEP   ,CFNGSH   ,CFNGGG   ,&
  & CFNDDH   ,CFPATH   ,CFNBS    ,LINC     ,NLPATH   ,&
+ & CFNANI   ,CFNFGI   ,CFANS  ,&
  & MAXFIELD ,LTIMEP0  ,NCADFORM  
 USE YEMOP    , ONLY : CEFLS    ,CEFNLSH
 USE YOMGEM   , ONLY : VALH     ,VBH      ,VP00
@@ -143,6 +145,10 @@ CFNDDH='DHFTT'//CNMEXP(1:4)//'IMIN'//'   '
 !ms
 CFNBS ='ICMSH'//CNMEXP(1:4)//'BIAS'//'   '
 !ms
+CFNFGI ='ICMSH'//CNMEXP(1:4)//'FGIN'//'   ' !low res guess
+CFNANI ='ICMSH'//CNMEXP(1:4)//'ANIN'//'   ' !low res analysis
+CFANS = 'ICMSH'//CNMEXP(1:4)//'SURF'//'   ' !output of 'traj'
+
 !       2.2  Lateral Boundary coupling data units
 
 CEFLS='ELSCF'//CNMEXP(1:4)//'COMP'//'    '

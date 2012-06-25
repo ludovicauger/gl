@@ -36,7 +36,7 @@ GEN_TYPE, intent(out)  :: to(:,0:)
 GEN_TYPE, intent(in)   :: from(:,0:)
 logical , intent(in)   :: takethis(0:)
 
-INTEGER(KIND=JPIM) :: ldimto, ldimfrom
+INTEGER(KIND=JPIM) :: ldimto, ldimfrom, locnrows
 INTEGER(KIND=JPIM) :: i, ii, j, jcol, jroc
 INTEGER(KIND=JPIM) :: icols, icolumn(ncols+1)
 INTEGER(KIND=JPIM) :: istat_from, ilen_from
@@ -104,7 +104,8 @@ if (icols > 1 .and. ilen_to < imax) then
   write(CLtmp,'(a,i12,a,i12)') GEN_XCHANGE2_NAME &
      //' via single allgatherv : recv-size ',ilen_to,' < limit ',imax
 #endif
-  allocate(tmp_from(ilen_from), stat=istat_from)
+!WRITE(6,*) 'ilen_from',ilen_from
+allocate(tmp_from(ilen_from), stat=istat_from)
   if (istat_from /= 0) then
     write(0,*)'***Error: Unable to allocate memory (',ilen_from,' words) for "tmp_from" in '// &
                GEN_XCHANGE2_NAME
@@ -152,7 +153,7 @@ else
 #endif
   do j=0,ncols
     if (j > 0 .and. .not. takethis(j)) cycle ! Always take col#0, however!
-    CALL MPL_ALLGATHERV(from(1:nrows(ODBMP_myproc),j), &
+CALL MPL_ALLGATHERV(from(1:nrows(ODBMP_myproc),j), &
                        & to(1:nlastrow,j), nrows, &
                        & cdstring= GEN_XCHANGE2_NAME )
   enddo

@@ -68,9 +68,7 @@ ELSE
 END IF
 !
 RETURN
-100 CALL GET_LUOUT('ASCII ',ILUOUT)
-WRITE(ILUOUT,*) 'Error when opening file ',HFILE
-STOP
+100 CALL ABOR1_SFX('OPEN_FILE_ASC: ERROR WHEN OPENING FILE '//HFILE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE OPEN_FILE_ASC

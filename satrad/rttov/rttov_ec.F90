@@ -539,7 +539,7 @@ SUBROUTINE RTTOV_EC( &
     Do j = 1,nprofiles
       inearestlev_surf(j:j) = Maxloc(profiles(j) % p, &
        &                        profiles(j) % p < profiles(j) % s2m % p) + 1
-   If (inearestlev_surf(j) > nlevels) inearestlev_surf(j) = nlevels
+      If (inearestlev_surf(j) > nlevels) inearestlev_surf(j) = nlevels
     End Do
 
     tbcosmic = tcosmic

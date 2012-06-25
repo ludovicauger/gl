@@ -210,9 +210,7 @@ IF (LEN_TRIM(HFILETYPE)==0 .AND. .NOT. OUNIF) THEN
      CASE ('DATE   ')
        RETURN
      CASE('TS     ') ! an input file or a uniform value must be given for TS
-          WRITE(KLUOUT,*) 'Error in PREParation of TEB fields'
-          WRITE(KLUOUT,*) 'An input file or a prescribed uniform value must be given for:', HVAR
-      STOP
+       CALL ABOR1_SFX('READ_PREP_FLAKE_CONF: AN INPUT FILE OR A UNIFORM PRESCRIBED TS REQUIRED')
    END SELECT
 END IF
 !

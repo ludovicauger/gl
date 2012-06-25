@@ -37,8 +37,8 @@ c Calcul de la matrice U des vecteurs propres de R'*K*R
       if(imprim.eq.1) write(6,*) ' *** splu *** : fin de eisrs1 '
 
 c Test du signe des valeurs propres de R'KR
-      imin=ismin(nm,DB,1)
-      if(imprim.eq.1) write(6,*) ' *** splu *** : fin de ismin '
+      imin=is_min(nm,DB,1)
+      if(imprim.eq.1) write(6,*) ' *** splu *** : fin de is_min '
       if(DB(imin).le.0.)then
          write(6,1000)
       endif

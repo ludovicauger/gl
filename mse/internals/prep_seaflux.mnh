@@ -35,6 +35,7 @@ USE MODI_CLOSE_NAMELIST
 !
 USE MODN_PREP_SEAFLUX
 USE MODD_SEAFLUX_n,      ONLY : XZ0, XSST, LSBL
+USE MODD_OCEAN_n,        ONLY : LMERCATOR, LCURRENT
 USE MODD_SEAFLUX_GRID_n, ONLY : CGRID, XGRID_PAR, XLAT, XLON
 !
 USE MODE_POS_SURF
@@ -56,7 +57,7 @@ INTEGER :: ILUNAM         ! logical unit of namelist file
 
 !-------------------------------------------------------------------------------------
 !
-!*      1.     Default of configuration
+!*      0.     Default of configuration
 !
 CALL DEFAULT_PREP_SEAFLUX
 !
@@ -64,6 +65,22 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 CALL PREP_OUTPUT_GRID(ILUOUT,CGRID,XGRID_PAR,XLAT,XLON)
 !
+!-------------------------------------------------------------------------------------
+!
+!*      1.     Read namelist
+!
+LSEA_SBL = .FALSE.
+LOCEAN_MERCATOR = .FALSE.
+LOCEAN_CURRENT  = .FALSE.
+!
+CALL OPEN_NAMELIST(HPROGRAM,'SEAFLX',ILUNAM)
+CALL POSNAM(ILUNAM,'NAM_PREP_SEAFLUX',GFOUND,ILUOUT)
+IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_SEAFLUX)
+CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
+!
+LSBL = LSEA_SBL
+LMERCATOR = LOCEAN_MERCATOR
+LCURRENT  = LOCEAN_CURRENT
 !-------------------------------------------------------------------------------------
 !
 !*      2.     Reading and horizontal interpolations
@@ -95,13 +112,6 @@ CALL PREP_VER_SEAFLUX
 !*      4.     Preparation of SBL air variables
 !
 !
-LSEA_SBL = .FALSE.
-CALL OPEN_NAMELIST(HPROGRAM,'SEAFLX',ILUNAM)
-CALL POSNAM(ILUNAM,'NAM_PREP_SEAFLUX',GFOUND,ILUOUT)
-IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_SEAFLUX)
-CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
-!
-LSBL = LSEA_SBL
 IF (LSBL) CALL PREP_SEAFLUX_SBL(XSST(:))
 !
 !-------------------------------------------------------------------------------------

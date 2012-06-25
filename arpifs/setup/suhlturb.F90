@@ -4,7 +4,6 @@
 subroutine  suhlturb(kulout)
 
 !**** *suhlturb*   - Initialize yhlturb
-!                
 
 !     Purpose.
 !     --------
@@ -37,7 +36,7 @@ subroutine  suhlturb(kulout)
 !     Author.
 !     -------
 !     B.H. Sass, (Danish Meteorological Institute).
-! 
+
 !     Modifications.
 !     --------------
 !     Original : 2005-07-20
@@ -54,7 +53,6 @@ integer(kind=jpim),intent(in)    :: kulout
 real(kind=jprb) :: zhook_handle
 
 !     ----------------------------------------------------------
-
 !*       1.    Set default values.
 !              -------------------
 

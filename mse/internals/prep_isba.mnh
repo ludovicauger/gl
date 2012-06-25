@@ -22,6 +22,7 @@ SUBROUTINE PREP_ISBA(HPROGRAM,HATMFILE,HATMFILETYPE)
 !!    -------------
 !!      Original    01/2004
 !!      Modified by P. Le Moigne (11/2004): AGS fields
+!!      B. Decharme   2008  : Floodplains
 !!------------------------------------------------------------------
 !
 !
@@ -34,14 +35,17 @@ USE MODI_PREP_ISBA_CANOPY
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 !
-USE MODD_ISBA_n,      ONLY : TSNOW, XRESA, XLAI, CPHOTO,    &
+USE MODD_ISBA_n,      ONLY : TSNOW, XRESA, XLAI, CPHOTO,   &
                             XAN, XANFM, XANDAY, XLE,       &
                             XRESPBSTR, XRESPBSTR2,         &
                             XBIOMASSTR2_LAST,XBIOMASSTR2,  &
                             XBIOMASS_LAST,XBIOMASSTR_LAST, &
                             XBSL_INIT_NITRO,NPATCH, XWSAT, &
-                            XWG, XWGI, CISBA, XTG, LCANOPY
-
+                            XWG, XWGI, CISBA, XTG, LCANOPY,&
+                            LFLOOD, XZ0_FLOOD
+!
+USE MODD_SNOW_PAR,    ONLY : XZ0SN
+!
 USE MODD_ISBA_GRID_n, ONLY : CGRID, XGRID_PAR, XLAT, XLON
 USE MODD_CO2V_PAR,   ONLY : XANFMINIT
 USE MODD_SURF_PAR,   ONLY : XUNDEF
@@ -65,7 +69,7 @@ INTEGER :: ILUOUT
 INTEGER :: JP
 LOGICAL :: GFOUND         ! Return code when searching namelist
 INTEGER :: ILUNAM         ! logical unit of namelist file
-
+!
 !-------------------------------------------------------------------------------------
 !
 !*      1.     Default of configuration
@@ -188,9 +192,19 @@ IF (CPHOTO == 'NIT') THEN
    XBIOMASSTR_LAST(:,:) = 0.
 !
 ENDIF
+!
 !-------------------------------------------------------------------------------------
 !
-!*      4.     Preparation of canopy air variables
+!*      6.     Floodplains scheme
+!
+IF(LFLOOD)THEN
+  ALLOCATE(XZ0_FLOOD(SIZE(XLAI,1),SIZE(XLAI,2)))
+  XZ0_FLOOD(:,:) = XZ0SN
+ENDIF
+!
+!-------------------------------------------------------------------------------------
+!
+!*      7.     Preparation of canopy air variables
 !
 !
 LISBA_CANOPY = .FALSE.

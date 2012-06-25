@@ -11,8 +11,7 @@ USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NFTHER   ,LSPT     ,NUMP     , &
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,RDISP    , &
  &                    RDIPD    ,RDIVD    , &
  &                    RCORDIT  ,RDHI     ,TDT      ,LSTRHD   , &
- &                    RDSVOR   ,RDSDIV   ,RDSVD    ,RDHS     , &
- &                    FLCCRI   ,RFREIN   ,LFREIN 
+ &                    RDSVOR   ,RDSDIV   ,RDSVD    ,RDHS
 USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD,LNHX
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMJG    , ONLY : LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE
@@ -27,7 +26,6 @@ USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG   ,LNUDG    ,LNUDDI   ,LNUDLP   , &
  &                    XNUDSH   ,XNUDTE   ,XNUDVO   ,NSPNU1   ,NSPNU2
 USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,TNUDVO   , &
  &                    TNUDLP   ,XWNUDG
-USE YOMVX    , ONLY : VMAXBELOW
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 
 !     ------------------------------------------------------------------
@@ -115,6 +113,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 !        M. Deque : Nudging with vert-variable coefficients
 !   K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !   A. Alias 05-11-20  M. Deque : Nudging with wave-variable coefficients
+!   K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -143,7 +142,7 @@ REAL(KIND=JPRB) :: ZREF(KSTA:KEND)
 INTEGER(KIND=JPIM) :: IJSE, ILEV, ILEV0, ILEVG, IL, ILL, IM, IN, INUM_GFL0, &
  & INUM_THE0, IS0, IVTHS, JLEV, JMLOC, JN, JSP, JSTEP, JGFL  
 
-REAL(KIND=JPRB) :: ZCFL, ZDT, ZFACFR, ZLAPDI, ZLAPIN, ZVMAX
+REAL(KIND=JPRB) :: ZDT, ZLAPDI, ZLAPIN
 REAL(KIND=JPRB) :: ZCON1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -192,66 +191,6 @@ IF (NCONF == 1 &
    & .OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801)THEN  
 
   IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
-
-!*        1.    SPECIAL ENHANCED HORIZONTAL DIFFUSION.
-!              --------------------------------------
-
-    IF (LFREIN) THEN
-
-      DO JLEV=NFLEVL,1,-1
-        ILEVG=ILEV0+JLEV
-        ZVMAX=VMAXBELOW(ILEVG)
-        ! * VOR,DIV:
-!OCL NOVREC
-        DO JSP=KSTA,KEND
-          ZCFL=ABS(TDT*0.5_JPRB)*SQRT(ABS(RLAPDI(NVALUE(JSP))))*ZVMAX  
-          ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL-FLCCRI))
-          PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)*ZFACFR
-          PSPDIV(JLEV,JSP)=PSPDIV(JLEV,JSP)*ZFACFR
-        ENDDO
-        ! * Temperature:
-        IF (LSPT) THEN
-!OCL NOVREC
-          DO JSP=KSTA,KEND
-            ZCFL=ABS(TDT*0.5_JPRB)*SQRT(ABS(RLAPDI(NVALUE(JSP))))*ZVMAX  
-            ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL-FLCCRI))
-            PSPT  (JLEV,JSP)=(PSPT (JLEV,JSP)+RCORDIT(ILEVG)*&
-             & PSPSP(JSP)*RFREIN*MAX(0.0_JPRB,ZCFL-FLCCRI))*ZFACFR  
-          ENDDO
-        ENDIF
-        ! * NH variables:
-        IF (LNHDYN) THEN
-!OCL NOVREC
-          DO JSP=KSTA,KEND
-            ZCFL=ABS(TDT*0.5_JPRB)*SQRT(ABS(RLAPDI(NVALUE(JSP))))*ZVMAX  
-            ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL-FLCCRI))
-            PSPSPD(JLEV,JSP)=PSPSPD(JLEV,JSP)*ZFACFR
-            PSPSVD(JLEV,JSP)=PSPSVD(JLEV,JSP)*ZFACFR
-          ENDDO
-        ENDIF
-        IF (LNHX) THEN
-!OCL NOVREC
-          DO JSP=KSTA,KEND
-            ZCFL=ABS(TDT*0.5_JPRB)*SQRT(ABS(RLAPDI(NVALUE(JSP))))*ZVMAX  
-            ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL-FLCCRI))
-            PSPSNHX(JLEV,JSP)=PSPSNHX(JLEV,JSP)*ZFACFR
-          ENDDO
-        ENDIF
-        ! * GFL variables:
-        DO JGFL=1,YGFL%NUMFLDS
-          IF(YGFLC(JGFL)%LSP) THEN
-!OCL NOVREC
-            DO JSP=KSTA,KEND
-              ZCFL=ABS(TDT*0.5_JPRB)*SQRT(ABS(RLAPDI(NVALUE(JSP))))*ZVMAX  
-              ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL-FLCCRI))
-              PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = &
-               & PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP)*ZFACFR  
-            ENDDO
-          ENDIF
-        ENDDO
-      ENDDO
-
-    ENDIF
 
 !     ------------------------------------------------------------------
 

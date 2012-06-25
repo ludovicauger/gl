@@ -6,14 +6,15 @@
 INTERFACE
 !
 !
-    SUBROUTINE DRAG(HISBA, HSNOW_ISBA, HCPSURF,                       &
-                    PTG, PWG, PWGI,                                   &
-                    PEXNS, PEXNA, PTA, PVMOD, PQA,                    &
-                    PPS, PRS, PVEG, PZ0, PZ0EFF, PZ0H,                &
-                    PWFC, PWSAT, PPSNG, PPSNV, PZREF, PUREF,          &
-                    PDIRCOSZW, PDELTA, PRA,                           &
-                    PCH, PCD, PCDN, PRI, PHUG, PHUGI,                 &
-                    PHV, PHU, PCPS, PQS  )
+    SUBROUTINE DRAG(HISBA, HSNOW_ISBA, HCPSURF,                        &
+                    PTG, PWG, PWGI,                                    &
+                    PEXNS, PEXNA, PTA, PVMOD, PQA,                     &
+                    PPS, PRS, PVEG, PZ0, PZ0EFF, PZ0H,                 &
+                    PWFC, PWSAT, PPSNG, PPSNV, PZREF, PUREF,           &
+                    PDIRCOSZW, PDELTA, PRA,                            &
+                    PCH, PCD, PCDN, PRI, PHUG, PHUGI,                  &
+                    PHV, PHU, PCPS, PQS, PFFLOOD, PFFV, PFF,           &
+                    PHFLOOD, PHUF                                      )
 !
 !
 !*      0.1    declarations of arguments 
@@ -82,15 +83,20 @@ REAL, DIMENSION(:), INTENT(OUT)  :: PCH, PCD, PCDN, PRI
 !                                     PCDN= neutral drag coefficient for momentum
 !                                     PRI = Richardson number
 !
-REAL, DIMENSION(:), INTENT(OUT)  :: PHUG, PHUGI, PHV, PHU, PQS
+REAL, DIMENSION(:), INTENT(OUT)  :: PHUG, PHUGI, PHV, PHU, PQS, PHUF
 !                                     PHUG  = ground relative humidity
 !                                     PHUGI = ground (ice) relative humidity
 !                                     PHV = Halstead coefficient
 !                                     PHU = relative humidity at the surface
 !                                     PQS = humidity at surface
+!                                     PHUF=floodplains relative humidity if
+!                                          Hflood is very small
 !
-!
-!
+REAL, DIMENSION(:), INTENT(IN)   :: PFFV, PFF, PFFLOOD, PHFLOOD
+!                                   PFFV = Floodplain fraction over vegetation
+!                                   PFF  = Floodplain fraction at the surface
+!                                   PFFLOOD = Efective floodplain fraction
+!                                   PHFLOOD = Flood depth
 !
 !
 END SUBROUTINE DRAG

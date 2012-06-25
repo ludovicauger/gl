@@ -1,22 +1,23 @@
 SUBROUTINE LAIDDITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
  & KFLDN,KFLDX,&
- & PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,PFUN5,KL0,&
+ & PCLA,PDLO,PCLO,PCLA5,PDLO5,PCLO5,KL0,&
  & PXSL,PXSL5,PXF,PXF5)  
 
-#ifdef DOC
 !**** *LAIDDITL - semi-LAgrangian scheme:    (tangent-linear version)
 !                 BI-dimensional 12 points interpolations.
 
 !     Purpose.
 !     --------
-!       Performs bi-dimensional 12 points interpolations.
+!       Performs bi-dimensional 12 points interpolations (in horizontal).
+!       High order interpolator fully controlled by weights, low order
+!       interpolator always linear.
 
 !**   Interface.
 !     ----------
 !        *CALL* *LAIDDITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV
 !                      ,KFLDN,KFLDX
-!                      ,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,PFUN5,KL0
-!                      ,PXSL,PXSL5,PXF,PXF5)
+!                      ,PCLA,PDLO,PCLO,PCLA5,PDLO5,PCLO5,KL0
+!                      ,PXSL,PXSL5,PXF,PXF5)  
 
 !        Explicit arguments :
 !        --------------------
@@ -31,18 +32,17 @@ SUBROUTINE LAIDDITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !          KFLEV   - vertical dimension.
 !          KFLDN   - number of the first field.
 !          KFLDX   - number of the last field.
-!          PDLAT   - latitudinal distance
-!          PCLA    - weights (distances) for horizontal cubic interpolation
-!                    on a same latitude.
-!          PDLO    - weights (distances) for horizontal cubic interpolation
-!                    on a same longitude.
+!          PCLA    - weights for horizontal cubic interpolation in latitude
+!          PDLO    - distances for horizontal linear interpolations 
+!                    in longitude (latitude rows 0, 3)
+!          PCLO    - weights for horizontal cubic interpolations in longitude
+!                    (latitude rows 1, 2)
 ! ----------------------- trajectory variables ----------------------------
-!          PDLAT5  - latitudinal distance
-!          PCLA5   - weights (distances) for horizontal cubic interpolation
-!                    on a same latitude.
-!          PDLO5   - weights (distances) for horizontal cubic interpolation
-!                    on a same longitude.
-!          PFUN5   - precomputed functions of PDLO5.
+!          PCLA5   - weights for horizontal cubic interpolation in latitude
+!          PDLO5   - distances for horizontal linear interpolations 
+!                    in longitude (latitude rows 0, 3)
+!          PCLO5   - weights for horizontal cubic interpolations in longitude
+!                    (latitude rows 1, 2)
 ! -------------------------------------------------------------------------
 !          KL0     - indices of the four western points
 !                    of the 16 points interpolation grid.
@@ -78,16 +78,17 @@ SUBROUTINE LAIDDITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !        Original : 98/06/13.
 !        Modified 00-03-01 by C. Temperton: precompute functions (PFUN5).
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        F. Vana  08-Jun-20: Weight driven high order interpolation
 
 !     ------------------------------------------------------------------
-#endif
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM    ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK   ,DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -95,155 +96,111 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(KPROMB,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(KPROMB,KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(KPROMB,KFLEV,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KPROMB,KFLEV,0:3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT5(KPROMB,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA5(KPROMB,KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO(KPROMB,KFLEV,3,2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA5(KPROMB,KFLEV,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO5(KPROMB,KFLEV,0:3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PFUN5(KPROMB,KFLEV,12) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO5(KPROMB,KFLEV,3,2) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMB,KFLEV,0:3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSL(KPROMA*(KFLDX-KFLDN+1)) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSL5(KPROMA*(KFLDX-KFLDN+1)) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXF(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXF5(KPROMB,KFLEV) 
-! * OUTPUT:
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
-REAL(KIND=JPRB) :: Z11, Z115, Z12, Z125, Z21, Z215, Z22,&
- & Z225, ZCLA2, ZCLA25, ZCLA3, ZCLA35, ZCLA4, &
- & ZCLA45, ZDLAT, ZDLAT5, ZDLO, ZDLO1, ZDLO15, &
- & ZDLO2, ZDLO25, ZDLO3, ZDLO35, ZDLO5, ZVALLO, &
- & ZVALLO1, ZVALLO15, ZVALLO2, ZVALLO25, ZVALLO3, &
- & ZVALLO35, ZVALLO5, &
- & ZFCLO215,ZFCLO315,ZFCLO415,ZFCLO225,ZFCLO325,ZFCLO425, &
- & ZFDCLO215,ZFDCLO315,ZFDCLO415,ZFDCLO225,ZFDCLO325,ZFDCLO425  
+REAL(KIND=JPRB) :: ZF11, ZF115, ZF12, ZF125, ZF21, ZF215, ZF22,&
+ & ZF225, Z0, Z1, Z2, Z3, Z05, Z15, Z25, Z35
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('LAIDDITL',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       1.    INTERPOLATIONS.
 !              ---------------
 
-IF (LHOOK) CALL DR_HOOK('LAIDDITL',0,ZHOOK_HANDLE)
+!CDIR OUTERUNROLL=8
 DO JLEV=1,KFLEV
 
   DO JROF=KSTART,KPROF
 
-    ZDLAT5 =PDLAT5(JROF,JLEV)
-    ZCLA25 =PCLA5(JROF,JLEV,2)
-    ZCLA35 =PCLA5(JROF,JLEV,3)
-    ZCLA45 =PCLA5(JROF,JLEV,4)
+    ZF115=PXSL5(KL0(JROF,JLEV,1)+1)
+    ZF215=PXSL5(KL0(JROF,JLEV,1)+2)
+    ZF125=PXSL5(KL0(JROF,JLEV,2)+1)
+    ZF225=PXSL5(KL0(JROF,JLEV,2)+2)
 
-    ZDLAT =PDLAT(JROF,JLEV)
-    ZCLA2 =PCLA(JROF,JLEV,2)
-    ZCLA3 =PCLA(JROF,JLEV,3)
-    ZCLA4 =PCLA(JROF,JLEV,4)
+    ZF11=PXSL(KL0(JROF,JLEV,1)+1)
+    ZF21=PXSL(KL0(JROF,JLEV,1)+2)
+    ZF12=PXSL(KL0(JROF,JLEV,2)+1)
+    ZF22=PXSL(KL0(JROF,JLEV,2)+2)
 
-    ZDLO5  =PDLO5(JROF,JLEV,0)
-    ZDLO15 =PDLO5(JROF,JLEV,1)
-    ZDLO25 =PDLO5(JROF,JLEV,2)
-    ZDLO35 =PDLO5(JROF,JLEV,3)
+    ! longitudial interpolation.
+    Z05=PXSL5(KL0(JROF,JLEV,0)+1)+PDLO5(JROF,JLEV,0) &
+     & *(PXSL5(KL0(JROF,JLEV,0)+2)-PXSL5(KL0(JROF,JLEV,0)+1))
+    Z0=PXSL(KL0(JROF,JLEV,0)+1)+PDLO(JROF,JLEV,0) &
+     & *(PXSL5(KL0(JROF,JLEV,0)+2)-PXSL5(KL0(JROF,JLEV,0)+1)) &
+     & +PDLO5(JROF,JLEV,0) &
+     & *(PXSL(KL0(JROF,JLEV,0)+2)-PXSL(KL0(JROF,JLEV,0)+1))
 
-    ZFCLO215=PFUN5(JROF,JLEV,1)          ! FCLO2(ZDLO15)
-    ZFCLO315=PFUN5(JROF,JLEV,2)          ! FCLO3(ZDLO15)
-    ZFCLO415=PFUN5(JROF,JLEV,3)          ! FCLO4(ZDLO15)
-    ZFCLO225=PFUN5(JROF,JLEV,4)          ! FCLO2(ZDLO25)
-    ZFCLO325=PFUN5(JROF,JLEV,5)          ! FCLO3(ZDLO25)
-    ZFCLO425=PFUN5(JROF,JLEV,6)          ! FCLO4(ZDLO25)
-    ZFDCLO215=PFUN5(JROF,JLEV,7)         ! FDCLO2(ZDLO15)
-    ZFDCLO315=PFUN5(JROF,JLEV,8)         ! FDCLO3(ZDLO15)
-    ZFDCLO415=PFUN5(JROF,JLEV,9)         ! FDCLO4(ZDLO15)
-    ZFDCLO225=PFUN5(JROF,JLEV,10)        ! FDCLO2(ZDLO25)
-    ZFDCLO325=PFUN5(JROF,JLEV,11)        ! FDCLO3(ZDLO25)
-    ZFDCLO425=PFUN5(JROF,JLEV,12)        ! FDCLO4(ZDLO25)
+    Z15=PXSL5(KL0(JROF,JLEV,1)) &
+     & +PCLO5(JROF,JLEV,1,1)*(ZF115-PXSL5(KL0(JROF,JLEV,1))) &
+     & +PCLO5(JROF,JLEV,2,1)*(ZF215-PXSL5(KL0(JROF,JLEV,1))) &
+     & +PCLO5(JROF,JLEV,3,1)*(PXSL5(KL0(JROF,JLEV,1)+3)-PXSL5(KL0(JROF,JLEV,1)))
+    Z1=PXSL(KL0(JROF,JLEV,1)) &
+     & +PCLO(JROF,JLEV,1,1)*(ZF115-PXSL5(KL0(JROF,JLEV,1))) &
+     & +PCLO(JROF,JLEV,2,1)*(ZF215-PXSL5(KL0(JROF,JLEV,1))) &
+     & +PCLO(JROF,JLEV,3,1) &
+     & *  (PXSL5(KL0(JROF,JLEV,1)+3)-PXSL5(KL0(JROF,JLEV,1))) &
+     & +PCLO5(JROF,JLEV,1,1)*(ZF11-PXSL(KL0(JROF,JLEV,1))) &
+     & +PCLO5(JROF,JLEV,2,1)*(ZF21-PXSL(KL0(JROF,JLEV,1))) &
+     & +PCLO5(JROF,JLEV,3,1) &
+     & *  (PXSL(KL0(JROF,JLEV,1)+3)-PXSL(KL0(JROF,JLEV,1)))
 
-    ZDLO  =PDLO(JROF,JLEV,0)
-    ZDLO1 =PDLO(JROF,JLEV,1)
-    ZDLO2 =PDLO(JROF,JLEV,2)
-    ZDLO3 =PDLO(JROF,JLEV,3)
+     Z25=PXSL5(KL0(JROF,JLEV,2)) &  
+     & +PCLO5(JROF,JLEV,1,2)*(ZF125-PXSL5(KL0(JROF,JLEV,2))) &
+     & +PCLO5(JROF,JLEV,2,2)*(ZF225-PXSL5(KL0(JROF,JLEV,2))) &
+     & +PCLO5(JROF,JLEV,3,2)*(PXSL5(KL0(JROF,JLEV,2)+3)-PXSL5(KL0(JROF,JLEV,2)))
+     Z2=PXSL(KL0(JROF,JLEV,2)) &  
+     & +PCLO(JROF,JLEV,1,2)*(ZF125-PXSL5(KL0(JROF,JLEV,2))) &
+     & +PCLO(JROF,JLEV,2,2)*(ZF225-PXSL5(KL0(JROF,JLEV,2))) &
+     & +PCLO(JROF,JLEV,3,2) &
+     & *  (PXSL5(KL0(JROF,JLEV,2)+3)-PXSL5(KL0(JROF,JLEV,2))) &
+     & +PCLO5(JROF,JLEV,1,2)*(ZF12-PXSL(KL0(JROF,JLEV,2))) &
+     & +PCLO5(JROF,JLEV,2,2)*(ZF22-PXSL(KL0(JROF,JLEV,2))) &
+     & +PCLO5(JROF,JLEV,3,2) &
+     & *  (PXSL(KL0(JROF,JLEV,2)+3)-PXSL(KL0(JROF,JLEV,2)))
 
-    Z115=PXSL5(KL0(JROF,JLEV,1)+1)
-    Z215=PXSL5(KL0(JROF,JLEV,1)+2)
-    Z125=PXSL5(KL0(JROF,JLEV,2)+1)
-    Z225=PXSL5(KL0(JROF,JLEV,2)+2)
+     Z35=PXSL5(KL0(JROF,JLEV,3)+1)+PDLO5(JROF,JLEV,3) &
+     & *(PXSL5(KL0(JROF,JLEV,3)+2)-PXSL5(KL0(JROF,JLEV,3)+1))
+     Z3=PXSL(KL0(JROF,JLEV,3)+1)+PDLO(JROF,JLEV,3) &
+     & *(PXSL5(KL0(JROF,JLEV,3)+2)-PXSL5(KL0(JROF,JLEV,3)+1)) &
+     & +PDLO5(JROF,JLEV,3) &
+     & *(PXSL(KL0(JROF,JLEV,3)+2)-PXSL(KL0(JROF,JLEV,3)+1))
 
-    Z11=PXSL(KL0(JROF,JLEV,1)+1)
-    Z21=PXSL(KL0(JROF,JLEV,1)+2)
-    Z12=PXSL(KL0(JROF,JLEV,2)+1)
-    Z22=PXSL(KL0(JROF,JLEV,2)+2)
-
-!        interpolation.
-
-    ZVALLO5 =PXSL5(KL0(JROF,JLEV,0)+1) + ZDLO5 *&
-     & ( PXSL5(KL0(JROF,JLEV,0)+2)-PXSL5(KL0(JROF,JLEV,0)+1) )  
-    ZVALLO =PXSL(KL0(JROF,JLEV,0)+1) + ZDLO5 *&
-     & ( PXSL(KL0(JROF,JLEV,0)+2)-PXSL(KL0(JROF,JLEV,0)+1) )&
-     & + ZDLO *&
-     & ( PXSL5(KL0(JROF,JLEV,0)+2)-PXSL5(KL0(JROF,JLEV,0)+1) )  
-    ZVALLO15=PXSL5(KL0(JROF,JLEV,1)  )&
-     & +ZFCLO215*&
-     & ( Z115-PXSL5(KL0(JROF,JLEV,1)  ) )&
-     & +ZFCLO315*&
-     & ( Z215-PXSL5(KL0(JROF,JLEV,1)  ) )&
-     & +ZFCLO415*&
-     & ( PXSL5(KL0(JROF,JLEV,1)+3)-PXSL5(KL0(JROF,JLEV,1)  ) )  
-    ZVALLO1=PXSL(KL0(JROF,JLEV,1)  )&
-     & +ZFCLO215*&
-     & ( Z11-PXSL(KL0(JROF,JLEV,1)  ) )&
-     & +ZFCLO315*&
-     & ( Z21-PXSL(KL0(JROF,JLEV,1)  ) )&
-     & +ZFCLO415*&
-     & ( PXSL(KL0(JROF,JLEV,1)+3)-PXSL(KL0(JROF,JLEV,1)  ) )&
-     & +ZFDCLO215*ZDLO1*&
-     & ( Z115-PXSL5(KL0(JROF,JLEV,1)  ) )&
-     & +ZFDCLO315*ZDLO1*&
-     & ( Z215-PXSL5(KL0(JROF,JLEV,1)  ) )&
-     & +ZFDCLO415*ZDLO1*&
-     & ( PXSL5(KL0(JROF,JLEV,1)+3)-PXSL5(KL0(JROF,JLEV,1)  ) )  
-    ZVALLO25=PXSL5(KL0(JROF,JLEV,2)  )&
-     & +ZFCLO225*&
-     & ( Z125-PXSL5(KL0(JROF,JLEV,2)  ) )&
-     & +ZFCLO325*&
-     & ( Z225-PXSL5(KL0(JROF,JLEV,2)  ) )&
-     & +ZFCLO425*&
-     & ( PXSL5(KL0(JROF,JLEV,2)+3)-PXSL5(KL0(JROF,JLEV,2)  ) )  
-    ZVALLO2=PXSL(KL0(JROF,JLEV,2)  )&
-     & +ZFCLO225*&
-     & ( Z12-PXSL(KL0(JROF,JLEV,2)  ) )&
-     & +ZFCLO325*&
-     & ( Z22-PXSL(KL0(JROF,JLEV,2)  ) )&
-     & +ZFCLO425*&
-     & ( PXSL(KL0(JROF,JLEV,2)+3)-PXSL(KL0(JROF,JLEV,2)  ) )&
-     & +ZFDCLO225*ZDLO2*&
-     & ( Z125-PXSL5(KL0(JROF,JLEV,2)  ) )&
-     & +ZFDCLO325*ZDLO2*&
-     & ( Z225-PXSL5(KL0(JROF,JLEV,2)  ) )&
-     & +ZFDCLO425*ZDLO2*&
-     & ( PXSL5(KL0(JROF,JLEV,2)+3)-PXSL5(KL0(JROF,JLEV,2)  ) )  
-    ZVALLO35=PXSL5(KL0(JROF,JLEV,3)+1) + ZDLO35*&
-     & ( PXSL5(KL0(JROF,JLEV,3)+2)-PXSL5(KL0(JROF,JLEV,3)+1) )  
-    ZVALLO3=PXSL(KL0(JROF,JLEV,3)+1) + ZDLO35*&
-     & ( PXSL(KL0(JROF,JLEV,3)+2)-PXSL(KL0(JROF,JLEV,3)+1) )&
-     & + ZDLO3 *&
-     & ( PXSL5(KL0(JROF,JLEV,3)+2)-PXSL5(KL0(JROF,JLEV,3)+1) )  
-
-    PXF5(JROF,JLEV)= ZVALLO5  + ZCLA25 * (ZVALLO15-ZVALLO5 )&
-     & + ZCLA35 * (ZVALLO25-ZVALLO5 )&
-     & + ZCLA45 * (ZVALLO35-ZVALLO5 )  
-    PXF(JROF,JLEV)= ZVALLO  + ZCLA25 * (ZVALLO1-ZVALLO )&
-     & + ZCLA35 * (ZVALLO2-ZVALLO )&
-     & + ZCLA45 * (ZVALLO3-ZVALLO )&
-     & + ZCLA2 * (ZVALLO15-ZVALLO5 )&
-     & + ZCLA3 * (ZVALLO25-ZVALLO5 )&
-     & + ZCLA4 * (ZVALLO35-ZVALLO5 )  
+    ! final interpolation in latitude
+    PXF5(JROF,JLEV)= Z05 &
+     & +PCLA5(JROF,JLEV,1)*(Z15-Z05) &
+     & +PCLA5(JROF,JLEV,2)*(Z25-Z05) &
+     & +PCLA5(JROF,JLEV,3)*(Z35-Z05)
+    PXF(JROF,JLEV)= Z0 &
+     & +PCLA(JROF,JLEV,1)*(Z15-Z05) &
+     & +PCLA(JROF,JLEV,2)*(Z25-Z05) &
+     & +PCLA(JROF,JLEV,3)*(Z35-Z05) &
+     & +PCLA5(JROF,JLEV,1)*(Z1-Z0) &
+     & +PCLA5(JROF,JLEV,2)*(Z2-Z0) &
+     & +PCLA5(JROF,JLEV,3)*(Z3-Z0)
 
   ENDDO
 
 ENDDO
 
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('LAIDDITL',1,ZHOOK_HANDLE)
 END SUBROUTINE LAIDDITL
-

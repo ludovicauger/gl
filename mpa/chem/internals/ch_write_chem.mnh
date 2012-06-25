@@ -77,7 +77,7 @@ IF (LORILAM) THEN
 !Conversion  ppp to microgram/m3
 ZMD    = 28.9644E-3
 ! Constants initialization
-ZMI(:) = 12.
+ZMI(:) = 250.
 ZMI(JP_AER_SO4)  = 98.
 ZMI(JP_AER_NO3)  = 63.
 ZMI(JP_AER_NH3)  = 17.

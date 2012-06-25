@@ -60,25 +60,36 @@ INTEGER                           :: INBOFF  ! Number of offline emissions
 INTEGER                           :: IVERB   ! verbose level
 CHARACTER(LEN=3)                  :: YSURF   ! surface type
 !
+INTEGER           :: IVERSION       ! version of surfex file being read
 !-------------------------------------------------------------------------------
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 WRITE(ILUOUT,*) '------ Beginning of CH_INIT_EMISSION ------'
+!
+!* ascendant compatibility
+YRECFM='VERSION'
+CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
 !
 !*      2.     Chemical Emission fields
 !              ------------------------
 !
 ! Read the total number of emission files 
-CALL READ_SURF(HPROGRAM,'EMISFILE_GR_NBR',NEMIS_NBR,IRESP)
+IF (IVERSION>=4) THEN
+  CALL READ_SURF(HPROGRAM,'EMISFILE_NBR',NEMIS_NBR,IRESP)
+ELSE
+  CALL READ_SURF(HPROGRAM,'EMISFILE_GR_NBR',NEMIS_NBR,IRESP)
+END IF
 IF (IRESP/=0) THEN
-  WRITE(ILUOUT,*) '-> STOP in CH_INIT_EMISSION: problem when reading the number of 2D chemical emission fields.'
-  STOP
+  CALL ABOR1_SFX('CH_INIT_EMISSIONN: PROBLEM WHEN READING NB OF 2D CHEMICAL EMISSION FIELDS')
 END IF
 !
 ! Read the number of emission species
-CALL READ_SURF(HPROGRAM,'EMISPEC_GR_NBR',NEMISPEC_NBR,IRESP)
+IF (IVERSION>=4) THEN
+  CALL READ_SURF(HPROGRAM,'EMISPEC_NBR',NEMISPEC_NBR,IRESP)
+ELSE
+  CALL READ_SURF(HPROGRAM,'EMISPEC_GR_NBR',NEMISPEC_NBR,IRESP)
+END IF
 IF (IRESP/=0) THEN
-  WRITE(ILUOUT,*) '-> STOP in CH_INIT_EMISSION: problem when reading the number of emitted chemical species.'
-  STOP
+  CALL ABOR1_SFX('CH_INIT_EMISSIONN: PROBLEM WHEN READING NB OF EMITTED CHEMICAL SPECIES')
 END IF
 !
 !
@@ -109,8 +120,7 @@ DO JSPEC = 1,NEMISPEC_NBR ! Loop on the number of species
   WRITE(YRECFM,'("EMISNAME",I3.3)') JSPEC
   CALL READ_SURF(HPROGRAM,YRECFM,YSPEC_NAME,IRESP,YCOMMENT)
   IF (IRESP/=0) THEN
-    WRITE(ILUOUT,*) '-> STOP in CH_INIT_EMISSION: problem when reading the name of emitted chemical species',YRECFM
-    STOP
+    CALL ABOR1_SFX('CH_INIT_EMISSIONN: PROBLEM WHEN READING NAME OF EMITTED CHEMICAL SPECIES')
   END IF
   READ(YCOMMENT,'(A3,24x,I5)') YSURF, INBTS
   WRITE(ILUOUT,*) ' Emission ',JSPEC,' : ',TRIM(YSPEC_NAME),'(',INBTS,' instants )'
@@ -119,8 +129,7 @@ DO JSPEC = 1,NEMISPEC_NBR ! Loop on the number of species
   WRITE(YRECFM,'("EMISTIMES",I3.3)') JSPEC
   CALL READ_SURF(HPROGRAM,YRECFM,ITIMES(1:INBTS),IRESP,YCOMMENT,'-')
   IF (IRESP/=0) THEN
-    WRITE(ILUOUT,*) '-> STOP in CH_INIT_EMISSION: problem when reading the emission times : ',YRECFM
-    STOP
+    CALL ABOR1_SFX('CH_INIT_EMISSIONN: PROBLEM WHEN READING EMISSION TIMES')
   END IF
   IF (INBTS == 1) WRITE(ILUOUT,*) ' -> ',ITIMES(1)
 !

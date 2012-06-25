@@ -1,22 +1,18 @@
-SUBROUTINE LAIDDIOBSAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
- & KFLDN,KFLDX,&
- & PCLA,PDLO,KL0,&
- & PXSL,PXF)  
+SUBROUTINE LAIDDIOBSAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
+ & PCLA,PDLO,PCLO,KL0,PXSL,PXF)  
 
-#ifdef DOC
-!**** *LAIDDIAD-  semi-LAgrangian scheme:
-!                 BI-dimensional 12 points interpolations (adjoint)
+!**** *LAIDDIOBSAD-  Observation interpolator:
+!                    BI-dimensional 12 points interpolations (adjoint)
 
 !     Purpose.
 !     --------
-!       Performs bi-dimensional 12 points interpolations.
+!       Performs AD of bi-dimensional 12 points interpolations.
+!       The position of the interpolation point and the weights
+!        are considered as constants (they are not differentiated).
 
 !**   Interface.
 !     ----------
-!        *CALL* *LAIDDIAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                        ,KFLDN,KFLDX
-!                        ,PCLA,PDLO,KL0
-!                        ,PXSL,PXF)
+!        *CALL* *LAIDDIOBSAD(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -33,11 +29,13 @@ SUBROUTINE LAIDDIOBSAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !          KFLDX   - number of the last field.
 !          PCLA    - weights (distances) for horizontal cubic interpolation
 !                    on a same latitude.
-!          PDLO    - weights (distances) for horizontal cubic interpolation
-!                    on a same longitude.
+!          PDLO    - distances for horizontal linear interpolations 
+!                    in longitude (latitude rows 0, 3)
+!          PCLO    - weights for horizontal cubic interpolations in longitude
+!                    (latitude rows 1, 2)
 !          KL0     - indices of the four western points
 !                    of the 16 points interpolation grid.
-!          PXSL    - semi-lagrangian variable.
+!          PXSL    - quantity to be interpolated.
 
 !        OUTPUT:
 !          PXF     - interpolated variable.
@@ -66,13 +64,15 @@ SUBROUTINE LAIDDIOBSAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !     --------------
 !        Original : 20/05/92
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        F. Vana    20-Aug-2008 adapted to weights driven interp. dataflow
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPLDSW , ONLY : LOPT_SCALAR
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -83,38 +83,31 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(KPROMB,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(KPROMB,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KPROMB,0:3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO(KPROMB,3,2)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMB,0:3,0:3) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXSL(KPROMA*(KFLDX-KFLDN+1)) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXF(KPROMB,KFLEV) 
-!     INPUT:
-!     OUTPUT:
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXF(:,:) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IP01, IP02, IP10, IP11, IP12, IP13, IP20,&
  & IP21, IP22, IP23, IP31, IP32, JLEV, JROF  
 
-REAL(KIND=JPRB) :: PD, ZCLA2, ZCLA3, ZCLA4, ZDLO, ZDLO1, ZDLO2,&
- & ZDLO3, ZVALLO, ZVALLO1, ZVALLO2, ZVALLO3  
+REAL(KIND=JPRB) :: Z0, Z1, Z2, Z3
 
-REAL(KIND=JPRB) :: FCLO1
-REAL(KIND=JPRB) :: FCLO2
-REAL(KIND=JPRB) :: FCLO3
-REAL(KIND=JPRB) :: FCLO4
-
-REAL(KIND=JPRB),PARAMETER :: Z6_R=1.0_JPRB/6._JPRB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!     FUNCTIONS:
-FCLO1(PD)=-PD*(PD-1.0_JPRB)*(PD-2.0_JPRB)*Z6_R
-FCLO2(PD)= 0.5_JPRB*(PD+1.0_JPRB)*(PD-2.0_JPRB)*(PD-1.0_JPRB)
-FCLO3(PD)=-0.5_JPRB*(PD+1.0_JPRB)*(PD-2.0_JPRB)* PD
-FCLO4(PD)=PD*(PD-1.0_JPRB)*(PD+1.0_JPRB)*Z6_R
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('LAIDDIOBSAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       1.    INTERPOLATIONS.
 !              ---------------
 
-IF (LHOOK) CALL DR_HOOK('LAIDDIOBSAD',0,ZHOOK_HANDLE)
 IF(LOPT_SCALAR)THEN
 
   DO JLEV=1,KFLEV
@@ -122,21 +115,10 @@ IF(LOPT_SCALAR)THEN
 !OCL NOVREC
     DO JROF=KSTART,KPROF
 
-      ZCLA2 =PCLA(JROF,2)
-      ZCLA3 =PCLA(JROF,3)
-      ZCLA4 =PCLA(JROF,4)
-
-      ZDLO  =PDLO(JROF,0)
-      ZDLO1 =PDLO(JROF,1)
-      ZDLO2 =PDLO(JROF,2)
-      ZDLO3 =PDLO(JROF,3)
-
-!     interpolation.
-
-      ZVALLO  = PXF(JROF,JLEV)*(1-ZCLA2-ZCLA3-ZCLA4)
-      ZVALLO1 = PXF(JROF,JLEV)*ZCLA2
-      ZVALLO2 = PXF(JROF,JLEV)*ZCLA3
-      ZVALLO3 = PXF(JROF,JLEV)*ZCLA4
+      Z0 = PXF(JLEV,JROF)*(1.0_JPRB-PCLA(JROF,1)-PCLA(JROF,2)-PCLA(JROF,3))
+      Z1 = PXF(JLEV,JROF)*PCLA(JROF,1)
+      Z2 = PXF(JLEV,JROF)*PCLA(JROF,2)
+      Z3 = PXF(JLEV,JROF)*PCLA(JROF,3)
 
       IP31 = KL0(JROF,3,1)+(JLEV-1)*KPROMA
       IP32 = KL0(JROF,3,2)+(JLEV-1)*KPROMA
@@ -151,28 +133,24 @@ IF(LOPT_SCALAR)THEN
       IP01 = KL0(JROF,0,1)+(JLEV-1)*KPROMA
       IP02 = KL0(JROF,0,2)+(JLEV-1)*KPROMA
 
-      PXSL(IP31) = PXSL(IP31) + ZVALLO3*(1-ZDLO3)
-      PXSL(IP32) = PXSL(IP32) + ZVALLO3*ZDLO3
+      PXSL(IP31) = PXSL(IP31) + Z3*(1.0_JPRB-PDLO(JROF,3))
+      PXSL(IP32) = PXSL(IP32) + Z3*PDLO(JROF,3)
 
-      PXSL(IP20) = PXSL(IP20) +&
-       & ZVALLO2*(1-FCLO2(ZDLO2)&
-       & -FCLO3(ZDLO2)&
-       & -FCLO4(ZDLO2))  
-      PXSL(IP21) = PXSL(IP21) + ZVALLO2*FCLO2(ZDLO2)
-      PXSL(IP22) = PXSL(IP22) + ZVALLO2*FCLO3(ZDLO2)
-      PXSL(IP23) = PXSL(IP23) + ZVALLO2*FCLO4(ZDLO2)
-  
-      PXSL(IP10) = PXSL(IP10) +&
-       & ZVALLO1*(1-FCLO2(ZDLO1)&
-       & -FCLO3(ZDLO1)&
-       & -FCLO4(ZDLO1))  
-      PXSL(IP11) = PXSL(IP11) + ZVALLO1*FCLO2(ZDLO1)
-      PXSL(IP12) = PXSL(IP12) + ZVALLO1*FCLO3(ZDLO1)
-      PXSL(IP13) = PXSL(IP13) + ZVALLO1*FCLO4(ZDLO1)
-  
-      PXSL(IP01) = PXSL(IP01) + ZVALLO*(1-ZDLO)
-      PXSL(IP02) = PXSL(IP02) + ZVALLO*ZDLO
+      PXSL(IP20) = PXSL(IP20) + Z2*(1.0_JPRB &
+       & -PCLO(JROF,1,2)-PCLO(JROF,2,2)-PCLO(JROF,3,2))
+      PXSL(IP21) = PXSL(IP21) + Z2*PCLO(JROF,1,2)
+      PXSL(IP22) = PXSL(IP22) + Z2*PCLO(JROF,2,2)
+      PXSL(IP23) = PXSL(IP23) + Z2*PCLO(JROF,3,2)
+     
+      PXSL(IP10) = PXSL(IP10) + Z1*(1.0_JPRB &
+       & -PCLO(JROF,1,1)-PCLO(JROF,2,1)-PCLO(JROF,3,1))
+      PXSL(IP11) = PXSL(IP11) + Z1*PCLO(JROF,1,1)
+      PXSL(IP12) = PXSL(IP12) + Z1*PCLO(JROF,2,1)
+      PXSL(IP13) = PXSL(IP13) + Z1*PCLO(JROF,3,1)
 
+      PXSL(IP01) = PXSL(IP01) + Z0*(1.0_JPRB-PDLO(JROF,0))
+      PXSL(IP02) = PXSL(IP02) + Z0*PDLO(JROF,0)
+     
     ENDDO
   ENDDO
 ELSE
@@ -181,21 +159,10 @@ ELSE
 !OCL NOVREC
     DO JLEV=1,KFLEV
 
-      ZCLA2 =PCLA(JROF,2)
-      ZCLA3 =PCLA(JROF,3)
-      ZCLA4 =PCLA(JROF,4)
-
-      ZDLO  =PDLO(JROF,0)
-      ZDLO1 =PDLO(JROF,1)
-      ZDLO2 =PDLO(JROF,2)
-      ZDLO3 =PDLO(JROF,3)
-
-!     interpolation.
-
-      ZVALLO  = PXF(JROF,JLEV)*(1-ZCLA2-ZCLA3-ZCLA4)
-      ZVALLO1 = PXF(JROF,JLEV)*ZCLA2
-      ZVALLO2 = PXF(JROF,JLEV)*ZCLA3
-      ZVALLO3 = PXF(JROF,JLEV)*ZCLA4
+      Z0 = PXF(JLEV,JROF)*(1.0_JPRB-PCLA(JROF,1)-PCLA(JROF,2)-PCLA(JROF,3))
+      Z1 = PXF(JLEV,JROF)*PCLA(JROF,1)
+      Z2 = PXF(JLEV,JROF)*PCLA(JROF,2)
+      Z3 = PXF(JLEV,JROF)*PCLA(JROF,3)
 
       IP31 = KL0(JROF,3,1)+(JLEV-1)*KPROMA
       IP32 = KL0(JROF,3,2)+(JLEV-1)*KPROMA
@@ -210,31 +177,29 @@ ELSE
       IP01 = KL0(JROF,0,1)+(JLEV-1)*KPROMA
       IP02 = KL0(JROF,0,2)+(JLEV-1)*KPROMA
 
-      PXSL(IP31) = PXSL(IP31) + ZVALLO3*(1-ZDLO3)
-      PXSL(IP32) = PXSL(IP32) + ZVALLO3*ZDLO3
+      PXSL(IP31) = PXSL(IP31) + Z3*(1.0_JPRB-PDLO(JROF,3))
+      PXSL(IP32) = PXSL(IP32) + Z3*PDLO(JROF,3)
 
-      PXSL(IP20) = PXSL(IP20) +&
-       & ZVALLO2*(1-FCLO2(ZDLO2)&
-       & -FCLO3(ZDLO2)&
-       & -FCLO4(ZDLO2))  
-      PXSL(IP21) = PXSL(IP21) + ZVALLO2*FCLO2(ZDLO2)
-      PXSL(IP22) = PXSL(IP22) + ZVALLO2*FCLO3(ZDLO2)
-      PXSL(IP23) = PXSL(IP23) + ZVALLO2*FCLO4(ZDLO2)
-  
-      PXSL(IP10) = PXSL(IP10) +&
-       & ZVALLO1*(1-FCLO2(ZDLO1)&
-       & -FCLO3(ZDLO1)&
-       & -FCLO4(ZDLO1))  
-      PXSL(IP11) = PXSL(IP11) + ZVALLO1*FCLO2(ZDLO1)
-      PXSL(IP12) = PXSL(IP12) + ZVALLO1*FCLO3(ZDLO1)
-      PXSL(IP13) = PXSL(IP13) + ZVALLO1*FCLO4(ZDLO1)
-  
-      PXSL(IP01) = PXSL(IP01) + ZVALLO*(1-ZDLO)
-      PXSL(IP02) = PXSL(IP02) + ZVALLO*ZDLO
+      PXSL(IP20) = PXSL(IP20) + Z2*(1.0_JPRB &
+       & -PCLO(JROF,1,2)-PCLO(JROF,2,2)-PCLO(JROF,3,2))
+      PXSL(IP21) = PXSL(IP21) + Z2*PCLO(JROF,1,2)
+      PXSL(IP22) = PXSL(IP22) + Z2*PCLO(JROF,2,2)
+      PXSL(IP23) = PXSL(IP23) + Z2*PCLO(JROF,3,2)
+     
+      PXSL(IP10) = PXSL(IP10) + Z1*(1.0_JPRB &
+       & -PCLO(JROF,1,1)-PCLO(JROF,2,1)-PCLO(JROF,3,1))
+      PXSL(IP11) = PXSL(IP11) + Z1*PCLO(JROF,1,1)
+      PXSL(IP12) = PXSL(IP12) + Z1*PCLO(JROF,2,1)
+      PXSL(IP13) = PXSL(IP13) + Z1*PCLO(JROF,3,1)
+
+      PXSL(IP01) = PXSL(IP01) + Z0*(1.0_JPRB-PDLO(JROF,0))
+      PXSL(IP02) = PXSL(IP02) + Z0*PDLO(JROF,0)
 
     ENDDO
   ENDDO
 ENDIF
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LAIDDIOBSAD',1,ZHOOK_HANDLE)
 END SUBROUTINE LAIDDIOBSAD

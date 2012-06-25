@@ -1,4 +1,4 @@
-! Library:phys $Id: yhlconst.F90 4917 2007-02-07 13:05:42Z towil $
+! Library:phys $Id: yhlconst.F90 5170 2007-05-31 09:22:45Z towil $
 
 module yhlconst
 
@@ -34,9 +34,8 @@ save
 !               : 
 !       latice  : Specific heat of melting of ice.
 !               : 
-!       rhos    : (surface basic density)
-!               : 
 !       rhowater: Density of water.   
+!               :
 !       solar   : solar flux constant 
 !               : 
 !       stebol  : Stefan Boltzmann's constant 
@@ -58,7 +57,6 @@ real(kind=jprb) :: epsilo
 real(kind=jprb) :: gravit
 real(kind=jprb) :: tmelt
 real(kind=jprb) :: latice
-real(kind=jprb) :: rhos
 real(kind=jprb) :: rhowater
 real(kind=jprb) :: solar
 real(kind=jprb) :: stebol
@@ -66,5 +64,6 @@ real(kind=jprb) :: carman
 real(kind=jprb) :: rearth
 real(kind=jprb) :: omega
 real(kind=jprb) :: cpv
+
 
 end module yhlconst

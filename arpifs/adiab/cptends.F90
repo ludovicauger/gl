@@ -110,6 +110,7 @@ SUBROUTINE CPTENDS ( KPROMA, KSTART, KPROF, KFLEV, KCSS, PDT,&
 !              R. El Khatib : 01-08-07 Pruning options
 !          02-09 Schema de neige LVGSN. - E. Bazile.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -119,6 +120,8 @@ USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL    ,LVGSN
 USE YOMPHY1  , ONLY : SODELX   ,ALBMIN   ,RHOMAX   ,RHOMIN   ,&
  & RTINER   ,TOEXP    ,TOLIN    ,WNEW  
 USE YOMPHY0  , ONLY : USUPRC
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -168,15 +171,21 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTDWL(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTDSNS(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTDALBNS(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTDRHONS(KPROMA) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JCSS, JROF
 
 REAL(KIND=JPRB) :: ZBFLO, ZCI, ZEPSN, ZFGEL, ZITS, ZPRECN, ZTO3, ZVEG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CPTENDS',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+!     ------------------------------------------------------------------
 !     1.- CALCUL DES TENDANCES PHYSIQUES
 
-IF (LHOOK) CALL DR_HOOK('CPTENDS',0,ZHOOK_HANDLE)
 ZEPSN=1.E-3_JPRB
 IF (LSOLV) THEN
 
@@ -316,5 +325,6 @@ ENDIF
 !      CE CALCUL DEPEND DES VARIABLES PHYSIQUES AU SOL
 !     ------------------------------------------------------------------
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPTENDS',1,ZHOOK_HANDLE)
 END SUBROUTINE CPTENDS

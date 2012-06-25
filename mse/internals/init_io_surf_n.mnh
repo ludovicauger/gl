@@ -2,6 +2,7 @@
       SUBROUTINE INIT_IO_SURF_n(HPROGRAM,HMASK,HSCHEME,HACTION)
 !     #######################################################
 !
+!
 !!****  *INIT_IO_SURF_n* - chooses the routine to initialize IO
 !!
 !!    PURPOSE
@@ -55,7 +56,7 @@ IF (HPROGRAM=='MESONH') THEN
 END IF
 !
 IF (HPROGRAM=='OFFLIN' ) THEN
-  CALL INIT_IO_SURF_OL_n(HMASK,HSCHEME)
+  CALL INIT_IO_SURF_OL_n(HPROGRAM,HMASK,HSCHEME,HACTION)
 ENDIF
 !
 IF (HPROGRAM=='ASCII ' ) THEN
@@ -66,12 +67,20 @@ IF (HPROGRAM=='TEXTE ' ) THEN
   CALL INIT_IO_SURF_TXT_n(HMASK,HACTION)
 ENDIF
 !
+IF (HPROGRAM=='BINARY' ) THEN
+  CALL INIT_IO_SURF_BIN_n(HMASK,HACTION)
+ENDIF
+!
 IF (HPROGRAM=='AROME ' ) THEN
   CALL AROINIT_IO_SURF_n(HPROGRAM,HMASK,HACTION)
 ENDIF
 !
 IF (HPROGRAM=='FA    ' ) THEN
   CALL INIT_IO_SURF_FA_n(HMASK,HACTION)
+ENDIF
+!
+IF (HPROGRAM=='LFI   ' ) THEN
+  CALL INIT_IO_SURF_LFI_n(HMASK,HACTION)
 ENDIF
 !
 !-------------------------------------------------------------------------------

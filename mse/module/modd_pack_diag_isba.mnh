@@ -1,6 +1,6 @@
 !     ######spl
-      MODULE MODD_PACK_DIAG_ISBA
-!     ######################
+MODULE MODD_PACK_DIAG_ISBA
+!######################
 !
 !!****  *MODD_PACK_DIAG_ISBA - declaration of packed diagnostics for ISBA scheme
 !!
@@ -86,6 +86,9 @@ REAL, ALLOCATABLE, DIMENSION(:) :: XP_PSNG      ! fraction of the the bare groun
 !                                               ! snow                                          (-)
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_PSNV      ! fraction of the the vegetation covered by snow(-)
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_PSNV_A    ! fraction of the the vegetation covered by snow for EBA scheme(-)
+!
+REAL, ALLOCATABLE, DIMENSION(:) :: XP_ALBT      ! Total Albedo                                  (-)
+!
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_RN        ! net radiation at surface                      (W/m2)
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_H         ! sensible heat flux                            (W/m2)
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_LEG       ! baresoil evaporation                          (W/m2)
@@ -129,6 +132,7 @@ REAL, ALLOCATABLE, DIMENSION(:) :: XP_MER10M    ! meridian Wind at 10 meters    
 !
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_QS        ! humidity at surface                            (Kg/kg)
 REAL, ALLOCATABLE, DIMENSION(:,:) :: XP_SWI     ! soil wetness index profile                     (-)
+REAL, ALLOCATABLE, DIMENSION(:,:) :: XP_TSWI    ! total soil wetness index profile               (-)
 !
 !------------------------------------------------------------------------------
 !
@@ -143,7 +147,11 @@ REAL, ALLOCATABLE, DIMENSION(:) :: XP_FMV       ! horizontal momentum flux merid
 !
 !------------------------------------------------------------------------------
 !
-REAL, ALLOCATABLE, DIMENSION(:) :: XP_HORT      ! ! sub-grid Horton runoff from the SGH scheme   (kg/m2/s)
+REAL, ALLOCATABLE, DIMENSION(:) :: XP_HORT      ! sub-grid Horton runoff from the SGH scheme   (kg/m2/s)
+REAL, ALLOCATABLE, DIMENSION(:) :: XP_DRIP      ! dripping from the vegetation reservoir       (kg/m2/s)
+REAL, ALLOCATABLE, DIMENSION(:) :: XP_IFLOOD    ! flood infiltration                           (kg/m2/s)
+REAL, ALLOCATABLE, DIMENSION(:) :: XP_PFLOOD    ! precipitation intercepted by the floodplains (kg/m2/s)
+REAL, ALLOCATABLE, DIMENSION(:) :: XP_LE_FLOOD  ! flood evaporation                            (W/m2)
 !
 !------------------------------------------------------------------------------
 !

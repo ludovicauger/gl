@@ -128,6 +128,7 @@ PEMIS(:) =   PBLD(:)     *ZDF_ROOF(:)*PEMIS_ROOF(:)                     &
            + (1.-PBLD(:))*ZDF_ROAD(:)                    *ZLW_S_TO_R(:) &
            + (1.-PBLD(:))*ZDN_ROAD(:)                    *ZLW_S_TO_N(:) &
            + PWALL_O_HOR(:)                              *ZLW_S_TO_W(:)
+
 !
 !* town radiative surface temperature
 !  ----------------------------------

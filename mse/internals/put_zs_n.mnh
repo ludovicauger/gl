@@ -33,7 +33,8 @@
 !-------------------------------------------------------------------------------
 !      
 USE MODD_SURF_ATM_n, ONLY : NSIZE_WATER, NSIZE_TOWN, NSIZE_NATURE, &
-                            NR_WATER,    NR_TOWN,    NR_NATURE      
+                            NR_WATER,    NR_TOWN,    NR_NATURE, &
+                            CWATER
 !
 !*       0.    DECLARATIONS
 !              ------------
@@ -69,7 +70,7 @@ IF (NSIZE_WATER > 0) THEN
 !
    CALL PACK_ZS(NSIZE_WATER,NR_WATER)
 !
-   CALL PUT_ZS_INLAND_WATER_n(HPROGRAM,NSIZE_WATER,ZP_ZS)
+   CALL PUT_ZS_INLAND_WATER_n(HPROGRAM,NSIZE_WATER,ZP_ZS,CWATER)
 !
    DEALLOCATE(ZP_ZS)
 !

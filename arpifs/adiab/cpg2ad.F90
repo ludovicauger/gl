@@ -29,8 +29,6 @@ USE PTRSLB2  , ONLY : MSLB2USI ,&
  & MSLB2VSI ,MSLB2URL ,MSLB2VRL ,MSLB2URL5,MSLB2VRL5  
 USE YOMGMV  , ONLY : NDIMGMV,NDIMGMVS
 
-#ifdef DOC
-
 !**** *CPG2AD* - Grid point calculations, 2-D model - adjoint.
 
 !     Purpose.
@@ -141,13 +139,9 @@ USE YOMGMV  , ONLY : NDIMGMV,NDIMGMVS
 !        Modified 02-09-30 by P. Smolikova (iterface to SC2...9 for d4 in NH)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-!     ------------------------------------------------------------------
-
-! * DUMMY:
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 INTEGER(KIND=JPIM)               :: KSTGLO ! Argument NOT used
@@ -219,7 +213,6 @@ IF (LHOOK) CALL DR_HOOK('CPG2AD',0,ZHOOK_HANDLE)
 !*       1.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
 
-IF (LHOOK) CALL DR_HOOK('CPG2AD',0,ZHOOK_HANDLE)
 IF    (CDCONF == 'A')THEN
   ZDT=TDT
   ZTE=1.0_JPRB

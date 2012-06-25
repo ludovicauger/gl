@@ -61,9 +61,9 @@ IF ( SIZE(PCOVER) /= SIZE(XCOVER) ) THEN
   WRITE(ILUOUT,*) 'try to get COVER field from atmospheric model, but size is not correct'
   WRITE(ILUOUT,*) 'size of field expected by the atmospheric model (PCOVER) :', SIZE(PCOVER)
   WRITE(ILUOUT,*) 'size of field inthe surface                     (XCOVER) :', SIZE(XCOVER)
-  STOP
+  CALL ABOR1_SFX('GET_COVERN: (1) COVER SIZE NOT CORRECT')
 ELSE
-  PCOVER = XCOVER
+  PCOVER=XCOVER
 END IF
 !
 !==============================================================================

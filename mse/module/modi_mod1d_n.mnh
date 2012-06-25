@@ -1,0 +1,21 @@
+!     ######spl
+MODULE MODI_MOD1D_n
+  INTERFACE 
+    SUBROUTINE MOD1D_n(PTIME,PLW,PSCA_SW,PDIR_SW,&
+         &PSFTH,PSFTQ,PSFU,PSFV,PRAIN,PSST)
+!
+REAL                ,INTENT(IN)       :: PTIME   ! current time since midnight in second
+REAL, DIMENSION(:)  ,INTENT(IN)       :: PLW     ! longwave radiation on horizontal surface (W/m2)
+REAL, DIMENSION(:,:),INTENT(IN)       :: PSCA_SW ! diffuse solar radiation on horizontal surface (W/m2)
+REAL, DIMENSION(:,:),INTENT(IN)       :: PDIR_SW ! direct solar radiation on horizontal surface (W/m2)
+REAL, DIMENSION(:)  ,INTENT(IN)       :: PSFTH   ! flux of heat (W/m2)
+REAL, DIMENSION(:)  ,INTENT(IN)       :: PSFTQ   ! flux of water vapor (kg/m2/s)
+REAL, DIMENSION(:)  ,INTENT(IN)       :: PSFU    ! zonal stress (Pa)
+REAL, DIMENSION(:)  ,INTENT(IN)       :: PSFV    ! meridian stress (Pa)
+REAL, DIMENSION(:)  ,INTENT(IN)       :: PRAIN   ! liquid precipitation (kg/s/m2)
+!
+REAL, DIMENSION(:)  ,INTENT(INOUT)    :: PSST    ! sea surface temperature (K)
+!
+    END SUBROUTINE MOD1D_n
+  END INTERFACE 
+END MODULE MODI_MOD1D_n

@@ -76,9 +76,10 @@ SUBROUTINE CPFHPFS( KPROMA, KSTART, KPROF, KFLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST   , ONLY : RCPD     ,RCW      ,RCS      ,&
- & RLVZER   ,RLSZER    
+USE YOMCST   , ONLY : RCPD     ,RCW      ,RCS      ,RLVZER   ,RLSZER    
 USE YOMPHY   , ONLY : LPHSPSH
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -112,19 +113,18 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFHP(KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFP(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFEPFP(KPROMA,0:KFLEV) 
 
-INTEGER(KIND=JPIM) :: JLEV, JLON
+!-----------------------------------------------------------------------
 
+INTEGER(KIND=JPIM) :: JLEV, JLON
 REAL(KIND=JPRB) :: ZCPI, ZTI, ZTS
 
-!     LOCAL : CHARACTER
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!*
-!------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+!-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPFHPFS',0,ZHOOK_HANDLE)
+
+!-----------------------------------------------------------------------
 
 !*
 !-----------------------------------------------------------------------
@@ -224,5 +224,6 @@ DO JLON=KSTART,KPROF
    & PFEPFP(JLON,KFLEV)  
 ENDDO
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPFHPFS',1,ZHOOK_HANDLE)
 END SUBROUTINE CPFHPFS

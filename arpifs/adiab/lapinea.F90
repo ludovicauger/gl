@@ -2,19 +2,27 @@ SUBROUTINE LAPINEA( &
  ! --- INPUT ------------------------------------------------------------------
  & KSTART,KPROF,KASLB1,&
  & KPROMA,KFLDN,KFLDX,&
- & PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,PGESLO,&
+ & PCOLON,PSILON,PGM,PGEMU,&
+ & PGSQM2,PGECLO,PGESLO,&
  & PGNORDL,PGNORDM,PINDX,PINDY,&
- & PURL0,PVRL0,PWRL0,PWRLA,PURL,PVRL,PWRL,&
+ & PURL0,PVRL0,PWRL0,PWRLA,&
+ & PURL,PVRL,PWRL,&
+ & PKAPPA,&
  ! --- INPUT/OUTPUT -----------------------------------------------------------
  & KVSEPC,KVSEPL,&
  ! --- OUTPUT -----------------------------------------------------------------
  & PLON,PLAT,&
  & PQX,PQY,PR,PS,&
  & PUF,PVF,&
- & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
- & KL0H,PDLOH,&
- & PDLATH,PCLAH,PDVERH,PVINTWH,&
+ & KL0,KLH0,&
+ & PDLO,PCLO,PCLOSLD,&
+ & PDLAT,PCLA,PCLASLD,&
+ & KLEV,PDVER,&
+ & PVINTW,PVINTWSLD,PVINTWS,&
+ & KL0H,&
+ & PDLOH,PCLOH,PCLOHSLD,&
+ & PDLATH,PCLAH,PCLAHSLD,&
+ & PDVERH,PVINTWH,PVINTWHSLD,&
  & PCOSCO,PSINCO,PCOPHI,PSINLA,&
  & PVDERW,PHVW,POUT,PEXTRA,&
  ! --- INPUT-TEST -------------------------------------------------------------
@@ -58,6 +66,9 @@ SUBROUTINE LAPINEA( &
 !                    true North pole.
 !          PINDX   - x coordinate on the plane.
 !          PINDY   - y coordinate on the plane.
+!          PKAPPA  - kappa function ("coefficient of SLHD") based on the
+!                    rescaled horizontal deformation of the flow evaluated
+!                    at instant "t" for the final point F
 !          PURL0   - U-component of "(a/rs)*wind", to be interpolated.
 !          PVRL0   - V-component of "(a/rs)*wind", to be interpolated.
 !          PWRL0   - "etadot", to be interpolated.
@@ -71,54 +82,67 @@ SUBROUTINE LAPINEA( &
 !          KVSEPL  - vertical separation (used in S/L adjoint, linear interp.)
 
 !        OUTPUT:
-!          PLON    - computational sphere longitude of interpolation point.
-!          PLAT    - computational sphere latitude of interpolation point.
-!          PQX     - first element of the wind displacement matrix for O.
-!          PQY     - second element of the wind displacement matrix for O.
-!          PR      - first element of the wind displacement matrix for M.
-!          PS      - second element of the wind displacement matrix for M.
-!          PUF     - U-comp of "(a/rs)*wind" at the medium point necessary to
-!                    find the positions of the medium and origin points,
-!                    in a local repere linked to computational sphere.
-!          PVF     - V-comp of "(a/rs)*wind" at the medium point necessary to
-!                    find the positions of the medium and origin points,
-!                    in a local repere linked to computational sphere.
-!          KL0     - index of the four western points
-!                    of the 16 points interpolation grid.
-!          KLH0    - second value of index of the four western points
-!                    of the 16 points interpolation grid if needed.
-!          PDLO    - weights (distances) for horizontal interpolation
-!                    on a same longitude.
-!          PDLAT   - weight (distance) for horizontal interpolation
-!                    on a same latitude.
-!          PCLA    - weights (distances) for horizontal cubic interpolation
-!                    on a same latitude.
-!          KLEV    - lower level of the vertical interpolation
-!                    grid needed for vertical interpolations.
-!          PDVER   - weights (distances) for vertical linear interpolation
-!                    on a same vertical.
-!          PVINTW  - Vertical cubic interpolation weights.
-!          PVINTWS - Vertical spline interpolation weights.
-!          KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH:
-!                  - The same as KL0,PDLO,PDLAT,PCLA,PDVER,PVINTW
-!                    but for interpolation of upper-air half-levels data.
-!          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographical longitude
-!                    and latitude).
-!                    ! if LDPLANE: x - coordinate (fractional system).
-!          PSINCO  - sin(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographical longitude
-!                    and latitude).
-!                    ! if LDPLANE: y - coordinate (fractional system).
-!          PSINLA  - sine of the interpolation point geographical latitude.
-!          PCOPHI  - cosine of the geographical angle between the
-!                    interpolation point and the grid-point.
-!          PVDERW  - weights to compute vertical derivatives necessary for
-!                    Hermite cubic vertical interpolation.
-!          PHVW    - Hermite vertical cubic interpolation weights.
-!          POUT    - in ARPEGE, always zero.
-!                    in ALADIN, =1 if O is out of the C+I zone, zero elsewhere.
-!          PEXTRA  -
+!          PLON      - computational sphere longitude of interpolation point.
+!          PLAT      - computational sphere latitude of interpolation point.
+!          PQX       - first element of the wind displacement matrix for O.
+!          PQY       - second element of the wind displacement matrix for O.
+!          PR        - first element of the wind displacement matrix for M.
+!          PS        - second element of the wind displacement matrix for M.
+!          PUF       - U-comp of "(a/rs)*wind" at the medium point necessary to
+!                      find the positions of the medium and origin points,
+!                      in a local repere linked to computational sphere.
+!          PVF       - V-comp of "(a/rs)*wind" at the medium point necessary to
+!                      find the positions of the medium and origin points,
+!                      in a local repere linked to computational sphere.
+!          KL0       - index of the four western points
+!                      of the 16 points interpolation grid.
+!          KLH0      - second value of index of the four western points
+!                      of the 16 points interpolation grid if needed.
+!          PDLO      - distances for horizontal linear interpolations
+!                      in longitude (latitude rows 0, 1, 2, 3)
+!          PCLO      - weights for horizontal cubic interpolations in
+!                      longitude (latitude rows 1, 2)
+!          PCLOSLD   - weights for horizontal cubic interpolations in
+!                      longitude, SLHD case (latitude rows 1, 2)
+!          PDLAT     - distance for horizontal linear interpolations
+!                      in latitude
+!          PCLA      - weights for horizontal cubic interpolations
+!                      in latitude
+!          PCLASLD   - weights for horizontal cubic interpolations
+!                      in latitude, SLHD case
+!          KLEV      - lower level of the vertical interpolation
+!                      grid needed for vertical interpolations.
+!          PDVER     - distance for vertical linear interpolation
+!          PVINTW    - vertical cubic interpolation weights
+!          PVINTWSLD - vertical cubic interpolation weights, SLHD case
+!          PVINTWS   - Vertical spline interpolation weights.
+!          KL0H      - half-level KL0
+!          PDLOH     - half-level PDLO
+!          PCLOH     - half-level PCLO
+!          PCLOHSLD  - half-level PCLOSLD
+!          PDLATH    - half-level PDLAT
+!          PCLAH     - half-level PCLA
+!          PCLAHSLD  - half-level PCLASLD
+!          PDVERH    - half-level PDVER
+!          PVINTWH   - half-level PVINTW
+!          PVINTWHSLD- half-level PVINTWSLD
+!          PCOSCO    - cos(Longitude-Longitude(grid-point))*cos(Latitude)
+!                      of the interpolation point (geographical longitude
+!                      and latitude).
+!                      ! if LDPLANE: x - coordinate (fractional system).
+!          PSINCO    - sin(Longitude-Longitude(grid-point))*cos(Latitude)
+!                      of the interpolation point (geographical longitude
+!                      and latitude).
+!                      ! if LDPLANE: y - coordinate (fractional system).
+!          PSINLA    - sine of the interpolation point geographical latitude.
+!          PCOPHI    - cosine of the geographical angle between the
+!                      interpolation point and the grid-point.
+!          PVDERW    - weights to compute vertical derivatives necessary for
+!                      Hermite cubic vertical interpolation.
+!          PHVW      - Hermite vertical cubic interpolation weights.
+!          POUT      - in ARPEGE, always zero.
+!                      in ALADIN, 1 if O is out of the C+I zone, 0 elsewhere.
+!          PEXTRA    -
 
 !        INPUT-TEST:
 !          CDLOCK  - contains the name of the current subroutine;
@@ -246,36 +270,38 @@ SUBROUTINE LAPINEA( &
 !        Modified 05-01-11 by C. Temperton: streamlining.
 !        Modified 05-01-14 by C. Temperton: transfer computations from
 !                                start of LAIDEP to end of LARMES.
-!        F. Vana     November 2004 3D spline interpolation
-!        K. Yessad and J. Vivoda 22-Mar-2005: adapt LGWADV for spherical geom.
-!        O. Spaniel  05-2005: phasing al30
-!        K. Yessad     07-Sep-2005 Now calls directly LARCINA and LARCINHA.
+!   ??-Nov-2004 F. Vana     3D spline interpolation
+!   22-Mar-2005 K. Yessad and J. Vivoda  adapt LGWADV for spherical geom.
+!   ??-May-2005 O. Spaniel  phasing al30
+!   07-Sep-2005 K. Yessad   Now calls directly LARCINA and LARCINHA.
 !        F.Vana  09-Jan-2007 new argument to LARCINA
 !        K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
 !        F. Vana   28-Aug-2007: removing 3D spline interpolation
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!     End Modifications
-!     ------------------------------------------------------------------
+!   30-Jun-2008 J. Masek    New dataflow for SLHD scheme.
+! End Modifications
+!-------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,&
- & NDGENG   ,NDGENL   ,NDGUNG   ,NDGUXG   ,NDLUNG   ,&
- & NDLUXG   ,NFLEVG   ,NDGSAH   ,NDGENH   ,&
- & NRLEVX  
+USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,NDGUNG   ,&
+ &                    NDGUXG   ,NDLUNG   ,NDLUXG   ,NFLEVG   ,NDGSAH   ,&
+ &                    NDGENH   ,NRLEVX
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LRPLANE  ,LVERCOR  ,LNHDYN
-USE YOMDYNA  , ONLY : LGWADV   ,LNH_PDVD
-USE YOMDYN   , ONLY : NITMP    ,VMAX1    ,VMAX2    ,VETAON   ,&
- & VETAOX   ,LSETTLST ,LELTRA   ,LADVF  
-USE YOMCVER  , ONLY : LVFE_GW 
+USE YOMDYNA  , ONLY : LGWADV   ,LSLHD    ,LSLHDQUAD,LNH_PDVD
+USE YOMDYN   , ONLY : NITMP    ,VMAX1    ,VMAX2    ,VETAON   ,VETAOX   ,&
+ &                    LSETTLST ,LELTRA   ,LADVF  
+USE YOMCVER  , ONLY : LVFE_GW
 USE YOMDPHY  , ONLY : NVEXTRDYN
-USE YOMCST   , ONLY : RPI      
-USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
-USE YOMGEM   , ONLY : NLOENG   ,VETAH    ,VETAF    ,VCUICO   ,VCUICOH  ,&
- & NVAUTF   ,NVAUTH   ,NSTTYP   ,RMUCEN   ,RLOCEN   ,&
- & RSTRET   ,R4JP     ,RC2P1    ,RC2M1    ,VRLEVX  
+USE YOMCST   , ONLY : RPI
+USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2    ,RSLD1    ,&
+ &                    RSLD2    ,RSLD3    ,RSLDW
+USE YOMGEM   , ONLY : NLOENG   ,VETAH    ,VETAF    ,VCUICO   ,VSLD     ,&
+ &                    VSLDW    ,VCUICOH  ,VSLDH    ,VSLDWH   ,NVAUTF   ,&
+ &                    NVAUTH   ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,&
+ &                    R4JP     ,RC2P1    ,RC2M1    ,VRLEVX
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
 USE YOMSC2   , ONLY : NSLWIDE
@@ -304,6 +330,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDL(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDM(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDX(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDY(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL0(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL0(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRL0(KASLB1,KFLDN:KFLDX) 
@@ -324,18 +351,26 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF(KPROMA,NFLEVG)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(KPROMA,NFLEVG,0:3) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLH0(KPROMA,NFLEVG,0:3) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLO(KPROMA,NFLEVG,0:3) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLO(KPROMA,NFLEVG,3,2) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLOSLD(KPROMA,NFLEVG,3,2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLAT(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLA(KPROMA,NFLEVG,2:4) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLA(KPROMA,NFLEVG,3)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLASLD(KPROMA,NFLEVG,3)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLEV(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVER(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTW(KPROMA,NFLEVG,2:4) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTW(KPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWSLD(KPROMA,NFLEVG,3) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWS(KPROMA,NFLEVG,1:4) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0H(KPROMA,0:NFLEVG-1,0:3) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLOH(KPROMA,0:NFLEVG-1,0:3) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLOH(KPROMA,0:NFLEVG-1,3,2)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLOHSLD(KPROMA,0:NFLEVG-1,3,2)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLATH(KPROMA,0:NFLEVG-1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLAH(KPROMA,0:NFLEVG-1,2:4) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLAH(KPROMA,0:NFLEVG-1,3)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLAHSLD(KPROMA,0:NFLEVG-1,3)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVERH(KPROMA,0:NFLEVG-1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWH(KPROMA,0:NFLEVG-1,2:4) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWH(KPROMA,0:NFLEVG-1,3)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWHSLD(KPROMA,0:NFLEVG-1,3)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOSCO(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINCO(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOPHI(KPROMA,NFLEVG) 
@@ -359,6 +394,7 @@ INTEGER(KIND=JPIM) :: IDEP(KPROMA,NFLEVG)
 
 LOGICAL :: LLSETTLST
 LOGICAL :: LLINTV
+LOGICAL :: LLSLHD, LLSLHDQUAD
 
 REAL(KIND=JPRB) :: ZUF0(1), ZURL0(1), ZVF0(1)
 REAL(KIND=JPRB) :: ZVRL0(1), ZWF0(1), ZWFSM(1), ZWRL0(1)
@@ -431,6 +467,10 @@ ENDDO
 !*       2.    COMPUTATION OF THE MEDIUM POINT.
 !              --------------------------------
 
+! deactivate computation of SLHD weights
+LLSLHD     =.FALSE.
+LLSLHDQUAD =.FALSE.
+
 LLSETTLST=LSETTLST.AND.(.NOT.LELTRA)
 POUT(KSTART:KPROF,1:NFLEVG)=0.0_JPRB
 
@@ -438,8 +478,8 @@ IF (LRPLANE) THEN
 
   CALL ELARMES(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,&
    & NDGENH,KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
-   & LVERCOR,LFINDVSEP,&
-   & NULOUT,ISTALAT,&
+   & LVERCOR,LFINDVSEP,LLSLHD,LLSLHDQUAD,&
+   & ISTALAT,&
    & NITMP,VMAX1,VMAX2,&
    & LRPLANE,LLSETTLST,LELTRA,&
    & PURL0,PVRL0,PWRL0,PWRLA,PURL,PVRL,PWRL,&
@@ -455,7 +495,7 @@ IF (LRPLANE) THEN
    & PCOSCO,PSINCO,PSINLA,PCOPHI,ZLEV,&
    & PR,PS,&
    & PUF,PVF,&
-   & KL0,KLH0,PDLO,&
+   & KL0,KLH0,PDLO,PCLO,&
    & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,POUT,&
    & 'ELARMES')  
 
@@ -464,7 +504,7 @@ ELSE
   CALL LARMES(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,&
    & NDGENH,KFLDN,KFLDX,&
    & NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
-   & LVERCOR,LFINDVSEP,&
+   & LVERCOR,LFINDVSEP,LLSLHD,LLSLHDQUAD,&
    & NULOUT,ISTALAT,&
    & NITMP,VMAX1,VMAX2,&
    & LRPLANE,LLSETTLST,LELTRA,PINDX,PINDY,&
@@ -481,11 +521,13 @@ ELSE
    & PCOSCO,PSINCO,PSINLA,PCOPHI,ZLEV,&
    & PR,PS,&
    & PUF,PVF,&
-   & KL0,KLH0,PDLO,&
+   & KL0,KLH0,PDLO,PCLO,&
    & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PEXTRA,&
    & 'LARMES')  
 
 ENDIF
+
+! from here the SLHD weights are driven by module variables
 
 !     ------------------------------------------------------------------
 
@@ -504,22 +546,25 @@ LLINTV=.FALSE.
 !  Warning: ZURL0,ZVRL0,ZWRL0,ZUF0,ZVF0,ZWF0,ZWFSM are not
 !           used in this call to LARCINA.
 
-CALL LARCINA(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,&
- & NDGSAH,NDGENH,KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
- & IHVIO,ISTALAT,LFINDVSEP,LLINTV,&
+CALL LARCINA(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH,&
+ & KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
+ & IHVIO,ISTALAT,LFINDVSEP,LSLHD,LSLHDQUAD,LLINTV,&
  & ITIP,IROT,LRPLANE,&
  & NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,&
- & RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH),&
- & RIPI1(NDGSAH),RIPI2(NDGSAH),&
+ & RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),&
+ & RIPI0(NDGSAH),RIPI1(NDGSAH),RIPI2(NDGSAH),&
+ & RSLD1(NDGSAH),RSLD2(NDGSAH),RSLD3(NDGSAH),&
+ & RSLDW(1,1,NDGSAH),&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,ZLEV,&
- & VETAF,VETAH,NRLEVX,NVAUTF,VCUICO,VRLEVX,&
- & ZURL0,ZVRL0,ZWRL0,&
+ & VETAF,VETAH,NRLEVX,NVAUTF,VCUICO,VSLD,VSLDW,&
+ & VRLEVX,PKAPPA,ZURL0,ZVRL0,ZWRL0,&
  & KVSEPC,KVSEPL,&
  & PLON,PLAT,PQX,PQY,&
  & ZUF0,ZVF0,ZWF0,ZWFSM,&
- & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
+ & KL0,KLH0,PDLO,PCLO,PCLOSLD,&
+ & PDLAT,PCLA,PCLASLD,&
+ & KLEV,PDVER,PVINTW,PVINTWSLD,PVINTWS,&
  & PVDERW,PHVW,IDEP,&
  & 'LARCINA')
 
@@ -540,18 +585,21 @@ IF (LNHDYN.AND.LNH_PDVD.AND.LGWADV.AND.(.NOT.LVFE_GW)) THEN
   IROT=0
   ITIP=2
 
-  CALL LARCINHA(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,&
-   & NDGSAH,NDGENH,KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
-   & IHVIO,ISTALAT,&
+  CALL LARCINHA(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH,&
+   & KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
+   & IHVIO,ISTALAT,LSLHD,LSLHDQUAD,&
    & ITIP,IROT,LRPLANE,&
    & NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2,&
-   & RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH),&
-   & RIPI1(NDGSAH),RIPI2(NDGSAH),&
+   & RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),&
+   & RIPI0(NDGSAH),RIPI1(NDGSAH),RIPI2(NDGSAH),&
+   & RSLD1(NDGSAH),RSLD2(NDGSAH),RSLD3(NDGSAH),&
+   & RSLDW(1,1,NDGSAH),&
    & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
    & PCOSCO,PSINCO,PSINLA,PCOPHI,ZLEV,&
-   & VETAF,VETAH,NRLEVX,NVAUTH,VCUICOH,VRLEVX,&
-   & KL0H,PDLOH,&
-   & PDLATH,PCLAH,PDVERH,PVINTWH,&
+   & VETAF,VETAH,NRLEVX,NVAUTH,VCUICOH,VSLDH,VSLDWH,&
+   & VRLEVX,PKAPPA,&
+   & KL0H,PDLOH,PCLOH,PCLOHSLD,&
+   & PDLATH,PCLAH,PCLAHSLD,PDVERH,PVINTWH,PVINTWHSLD,&
    & 'LARCINHA')
 
 ENDIF

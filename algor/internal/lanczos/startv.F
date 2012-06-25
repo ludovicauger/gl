@@ -1,14 +1,14 @@
-      REAL FUNCTION STARTV(N,J,R,WRK,NQ,EPS,MSGLVL)
+      REAL FUNCTION STARTV(N,LDOBSC,J,R,WRK,NQ,EPS,MSGLVL)
 #ifndef SGI
 
       USE control_vectors
-      USE YOMLCZ, ONLY: NLANTYPE
 C
 C     .... This routine delivers a starting vector in R and returns |R|;
 C     .... it returns ZERO if range is spanned or if no starting vector
 C     .... within range of operator can be found.
 C
 C     .... N      dimension of the eigenproblem
+C     .... LDOBSC .T. if use (OPK_OBSCOR,OPM_OBSCOR) inst. of (OPK,OPM)
 C     .... J      starting index for a Lanczos run
 C   .... R      an array containing [r(j),q(j),q(j-1),p(j),p(j-1)/Mr(j)]
 C     .... NQ(4)  location pointers for the array R
@@ -26,6 +26,7 @@ C     .. Scalar Arguments ..
       REAL EPS
       REAL HARVEST
       INTEGER                          J, MSGLVL, N
+      LOGICAL                          LDOBSC
 C     .. Array Arguments ..
       REAL R(5*N), WRK(N)
       TYPE (control_vector) :: ZVAZY,ZVAZH
@@ -59,7 +60,7 @@ C
                R(I) = HARVEST - 0.5
    20       CONTINUE
          END IF
-         IF (NLANTYPE < 99) THEN
+         IF (.NOT.LDOBSC) THEN
            CALL ALLOCATE_CTLVEC(ZVAZY)
            CALL ALLOCATE_CTLVEC(ZVAZH)
 
@@ -96,7 +97,7 @@ C
                   T = -DDOT(N,R(NQ(3)),1,WRK,1)
                   CALL DAXPY(N,T,WRK,1,R,1)
    40          CONTINUE
-               IF (NLANTYPE < 99) THEN
+               IF (.NOT.LDOBSC) THEN
                  CALL ALLOCATE_CTLVEC(ZVAZY)
                  CALL ALLOCATE_CTLVEC(ZVAZH)
 

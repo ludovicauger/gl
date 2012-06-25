@@ -71,6 +71,8 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOMCT0B  , ONLY : LECMWF
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
@@ -89,6 +91,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PES5(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT5(KPROMA,KFLEV) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JL, JLEV
 
 REAL(KIND=JPRB) :: ZALFAAD, ZDAL, ZDELTA, ZRH, ZRH5
@@ -96,18 +101,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-!*       0.    FUNCTIONS.
-!              ----------
 #include "fcttrm.h"
 #include "fcttrmad.h"
 #include "fcttre.h"
 #include "fcttread.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GPRHAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES ES AND RH.
 !              -------------------
 
-IF (LHOOK) CALL DR_HOOK('GPRHAD',0,ZHOOK_HANDLE)
 DO JLEV=1,KFLEV
   DO JL=KSTART,KPROF
     ZRH5=(PRESF5(JL,JLEV)*PQ5(JL,JLEV)*(RETV+1.0_JPRB))&

@@ -683,6 +683,8 @@ SUBROUTINE HL_APLPAR ( KIDIA , KFDIA  , KLON ,&
 !    4-Mar-2008 Y. Seity : Cleaning IR and WV similated sat radiances 
 !                            (replaced by Fullpos Calculations)
 !     2007-10-11 A. Alias   : New Call to ACHMT/ACPBLH (P. Marquet/JF. Gueremy)
+!     2007-04-06, J.F. Gueremy : Flux MEMO sur mer (ACFLUSO/LFLUSO) +
+!            and  P. Marquet   : ZCEROV as new argument in ACDIFUS
 
 !     End Modifications
 
@@ -940,10 +942,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDERNSHF(KLON)
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
-
 !        ATTENTION SI KVCLIG < 7 LES CHAMPS SUIVANTS NE SONT
 !        PAS REELLEMENT ALLOUES EN MEMOIRE.
-!*
 !     ------------------------------------------------------------------
 
 !     DECLARATION DES TABLEAUX LOCAUX-GLOBAUX DES PARAMETRISATIONS
@@ -1138,6 +1138,10 @@ REAL(KIND=JPRB) :: ZNEBC(KLON,KLEV),ZQLIC(KLON,KLEV)
 REAL(KIND=JPRB) :: ZFHEVPPC(KLON,0:KLEV),ZFHMLTSC(KLON,0:KLEV)&
  & ,ZFPEVPPC(KLON,0:KLEV)
 INTEGER(KIND=JPIM) :: ICIS(KLON,KLEV)
+
+!     LOCAL ARRAYS FOR FLUSO (ECUME)
+
+REAL(KIND=JPRB) :: ZCEROV(KLON)
 
 !           SURFEX local VARIABLES
 !           ----------------------------
@@ -1633,6 +1637,9 @@ IF(LMPHYS) THEN
        & PGZ0, PGZ0H, ZHQ, ZHU, PNEIJ, PQCLS, PQS, PQSATS, PRHCLS,&
        & PRS, ZRTI, ZSTAB, PTCLS, PUCLS, PVCLS, ZPCLS, PVEG,&
        & ZXDROV, ZXHROV,PUGST,PVGST,'ACHMT  ')  
+      DO JLON=KIDIA,KFDIA
+        ZCEROV(JLON) = ZCHROV(JLON)
+      ENDDO
     ENDIF
     IF((TRIM(CGMIXLEN) == 'Z').OR. &
       &(TRIM(CGMIXLEN) == 'AY').OR.(TRIM(CGMIXLEN) == 'AYC')) THEN
@@ -1934,7 +1941,7 @@ IF(LMPHYS) THEN
        & PAPHI, PAPHIF, PCP, PDELP, PFRSO, ZKTROV, ZKUROV, ZKNROV,&
        & ZQV, PRDELP, PT, PU, PV, ZXTROV, ZXUROV, ZXPTKEROV, PALPH,&
        & PAPRSF, PAPRS, PR, ZQL, ZQI, ZNEBDIFF, PTKE, ZLMU, PLNPR,&
-       & PCD, PCDN, ZCDROV, ZCHROV, PCPS, PCT,ZDQSTS,&
+       & PCD, PCDN, ZCDROV, ZCHROV, ZCEROV, PCPS, PCT,ZDQSTS,&
        & PEMIS, PFHPS, ZHQ, ZHTR, ZHU, PHV,&
        & PITM, PIVEG, PNEIJ, PQS, PQSATS, PTP, PTS, PVEG,&
        & ZXDROV, ZXHROV, PWS, PWSI,&

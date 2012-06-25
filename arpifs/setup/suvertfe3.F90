@@ -8,10 +8,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT   
-USE YOMGEM   , ONLY : VETAH    ,VETAF
+USE YOMGEM   , ONLY : VFE_ETAH ,VFE_ETAF
 USE YOMCVER  , ONLY : RINTE
 USE YOMMP    , ONLY : MYPROC
-#ifdef DOC
 
 !**** *SUVERTFE3*  - Setup VERTical Finite Element scheme based on
 !                    cubic (3) elements
@@ -56,9 +55,8 @@ USE YOMMP    , ONLY : MYPROC
 !     --------------
 !        Original : 2000-09
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!        K. Yessad (Sep 2008): use VFE_ETAH and VFE_ETAF
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -113,9 +111,10 @@ FGG(XX,XA,XB,XC,XD,YA,YB,YC,YD)= &
  & + XX*( (XC*YD/4._JPRB+XD*YC/3._JPRB)/7._JPRB &
  & + XD*YD/4._JPRB/8._JPRB*XX))))) )  
 
-!------------------------------------------------
-
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUVERTFE3',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 LLPRINT=.FALSE.
 
 IDIM=NFLEVG+3
@@ -123,14 +122,14 @@ ZEPS=100.0_JPRB*TINY(1.0_JPRB)
 
 ! compute distance between nodes (full eta levels)
 
-ZDELTA( 0)=2._JPRB*(VETAF(1)-VETAH(0))
+ZDELTA( 0)=2._JPRB*(VFE_ETAF(1)-VFE_ETAH(0))
 ZDELTA(-3)=ZDELTA( 0)
 ZDELTA(-2)=ZDELTA( 0)
 ZDELTA(-1)=ZDELTA( 0)
 DO JK=1,NFLEVG-1
-  ZDELTA(JK)=VETAF(JK+1)-VETAF(JK)
+  ZDELTA(JK)=VFE_ETAF(JK+1)-VFE_ETAF(JK)
 ENDDO
-ZDELTA(NFLEVG  )=2._JPRB*(VETAH(NFLEVG) -VETAF(NFLEVG))
+ZDELTA(NFLEVG  )=2._JPRB*(VFE_ETAH(NFLEVG) -VFE_ETAF(NFLEVG))
 ZDELTA(NFLEVG+1)=ZDELTA(NFLEVG  )
 ZDELTA(NFLEVG+2)=ZDELTA(NFLEVG  )
 ZDELTA(NFLEVG+3)=ZDELTA(NFLEVG  )
@@ -797,5 +796,6 @@ IF(MYPROC == 1.AND.LLPRINT) THEN
   ENDDO
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUVERTFE3',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVERTFE3

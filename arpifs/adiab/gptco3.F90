@@ -44,13 +44,14 @@ SUBROUTINE GPTCO3(KPROMA,KSTART,KPROF,KFLEV,PDELP,PO3,PDTCO3)
 !        Original : 96-05-22
 !        00-09-26 E. Holm : Change to SI-units kg/m**2
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -61,17 +62,21 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP(KPROMA,0:KFLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PO3(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCO3(KPROMA) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JL, JLEV
 
 REAL(KIND=JPRB) ::  ZRGI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GPTCO3',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    INTEGRATES THE OZONE MIXING RATIO IN THE VERTICAL (kg/m**2)
 !              -----------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPTCO3',0,ZHOOK_HANDLE)
 ZRGI=1.0_JPRB/RG
 DO JL=KSTART,KPROF
   PDTCO3(JL)=0.0_JPRB

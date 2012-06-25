@@ -63,7 +63,7 @@ IF ( SIZE(PSEA) /= SIZE(XSEA) ) THEN
   WRITE(ILUOUT,*) 'try to get SEA field from atmospheric model, but size is not correct'
   WRITE(ILUOUT,*) 'size of field expected by the atmospheric model (PSEA) :', SIZE(PSEA)
   WRITE(ILUOUT,*) 'size of field inthe surface                     (XSEA) :', SIZE(XSEA)
-  STOP
+  CALL ABOR1_SFX('GET_FRACN: SEA SIZE NOT CORRECT')
 ELSE
   PSEA    = XSEA
   PNATURE = XNATURE

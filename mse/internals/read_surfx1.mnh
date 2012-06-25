@@ -93,6 +93,10 @@ ENDIF
 IF (HPROGRAM=='FA    ') THEN
   CALL READ_SURFX1_FA(YREC,IL,PFIELD,KRESP,YCOMMENT,YDIR)
 ENDIF
+!
+IF (HPROGRAM=='LFI   ') THEN
+  CALL READ_SURFX1_LFI(YREC,IL,PFIELD,KRESP,YCOMMENT,YDIR)
+ENDIF
 !-------------------------------------------------------------------------------
 IF (PRESENT(HCOMMENT)) HCOMMENT = YCOMMENT
 !-------------------------------------------------------------------------------

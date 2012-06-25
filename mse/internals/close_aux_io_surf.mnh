@@ -64,6 +64,10 @@ IF (HFILETYPE=='AROME ' ) THEN
   CALL AROCLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
 ENDIF
 !
+IF (HFILETYPE=='LFI   ' ) THEN
+  CALL CLOSE_AUX_IO_SURF_LFI(HFILE,HFILETYPE)
+ENDIF
+!
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE CLOSE_AUX_IO_SURF

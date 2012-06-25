@@ -1,4 +1,4 @@
-! Library:phys $Id: suhlrad.F90 5126 2007-05-11 16:21:54Z towil $
+! Library:phys $Id: suhlrad.F90 5513 2007-11-08 13:48:59Z xiaohua $
 
 !options xopt(noeval)
 subroutine suhlrad
@@ -14,10 +14,6 @@ subroutine suhlrad
 !     ----------
 !     call suhlrad
 
-!     Explicit arguments :
-!     --------------------
-!     None.
- 
 !     Implicit arguments :
 !     --------------------
 !     YHLRAD
@@ -87,9 +83,6 @@ INTEGER(KIND=JPIM), PARAMETER :: jptabm = 5000
 INTEGER(KIND=JPIM) :: j
 
 
-!sn NAMELIST NOT YET IMPLEMENTED!
-
-
       if (lhook) call dr_hook('suhlrad',0,zhook_handle)
 
 !     Constants used in longwave radiation.
@@ -105,7 +98,7 @@ INTEGER(KIND=JPIM) :: j
 !     path in cm of precipitable water.
 !     -------------------------------------------------------
       zgravi=gravit
-      zpref=101300._JPRB
+      zpref=101325._JPRB
       cpat=1._JPRB/( zgravi*zpref*10._JPRB )
 
 !     -------------------------------------------------------
@@ -121,7 +114,9 @@ INTEGER(KIND=JPIM) :: j
 !     radiative flux in the atmosphere.
 !     "csur2" not use anymore.
 !     -------------------------------------------------------
-      csur1 = 8._JPRB
+
+      csur1 = 15._JPRB
+
       csur3=1.00_JPRB
 
 !     -------------------------------------------------------

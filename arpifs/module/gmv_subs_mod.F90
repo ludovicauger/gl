@@ -11,6 +11,7 @@ MODULE GMV_SUBS_MOD
 !   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
 !   N. Wedi and K. Yessad (Nov 2007): NHX allocated also if (LGWADV+ND4SYS=2).
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Sep 2008): remove lpc_xidt.
 ! End Modifications
 !-------------------------------------------------------------------------
 
@@ -22,7 +23,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS  ,NFTHER   ,LADER    , &
  &                    LUVDER   ,LVOR     ,NUNDEFLD
 USE YOMDYNA  , ONLY : LGWADV   ,NVDVAR   ,LRDBBC   ,LNHX     ,LNHXDER  , &
  & LRWSDLR
-USE YOMDYN   , ONLY : LPC_XIDT ,LSLINLC1 ,LSLINLC2 ,LSLINL
+USE YOMDYN   , ONLY : LSLINLC1 ,LSLINLC2 ,LSLINL
 USE YOMGMV   , ONLY : YT0      ,YT9      ,YT1      ,YT5      ,YPH9     , &
  &                    GMV      ,GMVS     ,GMV5     ,GMV5S    , &
  &                    NDIMGMV  ,NDIMGMVS
@@ -262,8 +263,6 @@ YT9%MCUPT = NUNDEFLD
 YT9%MCVPT = NUNDEFLD
 YT9%MCTPT = NUNDEFLD
 YT9%MDPHI = NUNDEFLD
-YT9%MCDBBC = NUNDEFLD
-YT9%MCDPHI = NUNDEFLD
 
 YT9%MCURHS = NUNDEFLD
 YT9%MCVRHS = NUNDEFLD
@@ -306,7 +305,7 @@ IF (LTWOTL) THEN
       IPT   = IPT+1
       YT9%MRDLASR=IPT
     ENDIF
-    IF( (LPC_NESC.AND.LPC_XIDT).OR..NOT.LPC_NESC )THEN
+    IF( .NOT.LPC_NESC )THEN
       IPT = IPT+1
       YT9%MUNL = IPT
       IPT = IPT+1
@@ -384,7 +383,7 @@ IF (LTWOTL) THEN
       YT9%MCTPT = IPT
     ENDIF
     IF(LNHDYN) THEN
-      IF( (LPC_NESC.AND.LPC_XIDT).OR..NOT.LPC_NESC )THEN
+      IF( .NOT.LPC_NESC )THEN
         IPT = IPT+1
         YT9%MVWVNL=IPT
         IPT = IPT+1
@@ -408,12 +407,6 @@ IF (LTWOTL) THEN
     IF(LNHDYN.AND.LRDBBC) THEN
       IPT = IPT+1
       YT9%MDPHI = IPT
-      IF(LPC_FULL.AND.LPC_XIDT) THEN
-        IPT = IPT+1
-        YT9%MCDBBC = IPT
-        IPT = IPT+1
-        YT9%MCDPHI = IPT
-      ENDIF
     ENDIF
   ENDIF
 
@@ -576,7 +569,7 @@ WRITE(NULOUT,*)' MCVWVNL=',YT9%MCVWVNL
 WRITE(NULOUT,*)' MCSPDNL=',YT9%MCSPDNL
 WRITE(NULOUT,*)' MSP=',YT9%MSP,' MSPL=',YT9%MSPL,' MSPM=',YT9%MSPM,&
  & ' MCSPPT=',YT9%MCSPPT
-WRITE(NULOUT,*)' MDPHI=',YT9%MDPHI,' MCDBBC=',YT9%MCDBBC,' MCDPHI=',YT9%MCDPHI
+WRITE(NULOUT,*)' MDPHI=',YT9%MDPHI
 WRITE(NULOUT,*)' MDBBC=',YT9%MDBBC,' MGWS=',YT9%MGWS
 
 WRITE(NULOUT,*)' MNHXNL=',YT9%MNHXNL,' MCNHXNL=',YT9%MCNHXNL

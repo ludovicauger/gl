@@ -22,6 +22,7 @@ SUBROUTINE PACK_ISBA_PATCH_n(KMASK,KSIZE,KPATCH)
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
+!!      B. Decharme    2008 floodplains
 !!------------------------------------------------------------------
 !
 USE MODD_DATA_COVER_PAR,  ONLY : NVEGTYPE
@@ -52,7 +53,9 @@ USE MODD_ISBA_n,      ONLY : NGROUND_LAYER, CISBA, CPHOTO, CSCOND,              
                              XCE_NITRO,XCF_NITRO,XCNA_NITRO,XBSL_INIT_NITRO,      &
                              XWATSUP,XIRRIG,TSEED,TREAP,                          &
                              CRUNOFF, CRAIN, CHORT, XMUF, XFSAT, XKSAT_ICE,       &
-                             XD_ICE, XGPP,XRDK
+                             XD_ICE, XGPP, XRDK, LFLOOD, XHFLOOD, XFFLOOD,        &
+                             XIPFLOOD, XZ0_FLOOD
+                             
 
 USE MODD_AGRI,        ONLY : LAGRIP
 USE MODD_AGRI_n,      ONLY : LIRRIDAY, XTHRESHOLDSPT, LIRRIGATE
@@ -87,7 +90,7 @@ USE MODD_PACK_ISBA,  ONLY :  XP_Z0_O_Z0H, XP_EMIS, XP_Z0, XP_WRMAX_CF, XP_GAMMA,
                              XP_BSL_INIT_NITRO,XP_BIOMASSTR_LAST,                              &
                              TP_SEED,TP_REAP,XP_IRRIG,XP_WATSUP,XP_LIRRIDAY,XP_THRESHOLD,      &
                              XP_LIRRIGATE, XP_MUF, XP_FSAT, XP_KSAT_ICE, XP_D_ICE,             &
-                             XP_GPP, XP_RDK
+                             XP_GPP, XP_RDK, XP_IPFLOOD, XP_FFLOOD, XP_Z0FLOOD, XP_HFLOOD
 !
 IMPLICIT NONE
 !
@@ -205,12 +208,11 @@ ELSE
 END IF
 
 ALLOCATE(XP_CONDSAT    (KSIZE, NGROUND_LAYER))
+ALLOCATE(XP_MPOTSAT    (KSIZE, NGROUND_LAYER))
 IF (CISBA=='DIF') THEN
   ALLOCATE(XP_ROOTFRAC   (KSIZE, NGROUND_LAYER))
-  ALLOCATE(XP_MPOTSAT    (KSIZE, NGROUND_LAYER))
 ELSE
   ALLOCATE(XP_ROOTFRAC   (0,1))
-  ALLOCATE(XP_MPOTSAT    (0,1))
 END IF
 !
 IF (CPHOTO=='NON') THEN
@@ -353,13 +355,13 @@ ELSE
   ALLOCATE(XP_MUF(0))
 ENDIF
 !
-IF(CHORT=='SGH')THEN
-  ALLOCATE(XP_KSAT_ICE(KSIZE))
-  ALLOCATE(XP_D_ICE(KSIZE))
-ELSE
-  ALLOCATE(XP_KSAT_ICE(0))
-  ALLOCATE(XP_D_ICE(0))
-ENDIF
+ALLOCATE(XP_KSAT_ICE(KSIZE))
+ALLOCATE(XP_D_ICE(KSIZE))
+!
+ALLOCATE(XP_IPFLOOD(KSIZE))
+ALLOCATE(XP_FFLOOD(KSIZE))
+ALLOCATE(XP_Z0FLOOD(KSIZE))
+ALLOCATE(XP_HFLOOD(KSIZE))
 !
 !------------------------------------------------------------------------
 !
@@ -427,6 +429,7 @@ IF (NPATCH==1) THEN
   XP_SNOWALB      (:)    =    TSNOW%ALB     (:, 1) 
   XP_LE           (:)    =    XLE           (:, 1) 
   XP_CONDSAT      (:, :) =    XCONDSAT      (:, :,1)
+  XP_MPOTSAT      (:, :) =    XMPOTSAT      (:, :)  
 !
   IF (TSNOW%SCHEME=='3-L') THEN
      XP_SNOWHEAT   (:, :) =    TSNOW%HEAT   (:, :, 1)
@@ -435,7 +438,7 @@ IF (NPATCH==1) THEN
   IF (CSCOND=='PL98'.OR.CISBA=='DIF') THEN
     XP_HCAPSOIL   (:, :) =    XHCAPSOIL    (:, :)
   END IF
-
+  
   IF (CSCOND=='PL98') THEN
     XP_CONDDRY    (:, :) =    XCONDDRY     (:, :)
     XP_CONDSLD    (:, :) =    XCONDSLD     (:, :)
@@ -454,7 +457,6 @@ IF (NPATCH==1) THEN
 !
   IF (CISBA=='DIF') THEN
     XP_ROOTFRAC   (:, :) =    XROOTFRAC   (:, :, 1)
-    XP_MPOTSAT      (:, :) =    XMPOTSAT      (:, :)  
   END IF
 !
   IF (CPHOTO=='NON') THEN
@@ -529,9 +531,18 @@ IF (NPATCH==1) THEN
 !
   IF(CRAIN=='SGH')XP_MUF(:)=XMUF(:)
 !
-  IF(CHORT=='SGH')THEN
-    XP_KSAT_ICE(:)=XKSAT_ICE(:,1)
-    XP_D_ICE   (:)=XD_ICE   (:,1)
+  XP_KSAT_ICE(:)=XKSAT_ICE(:,1)
+  XP_D_ICE   (:)=XD_ICE   (:,1)
+!
+  IF(LFLOOD)THEN
+    XP_IPFLOOD (:)=XIPFLOOD (:)
+    XP_FFLOOD  (:)=XFFLOOD  (:)
+    XP_Z0FLOOD (:)=XZ0_FLOOD(:,1)
+    XP_HFLOOD  (:)=XHFLOOD  (:)
+  ELSE
+    XP_IPFLOOD (:)= 0.0
+    XP_FFLOOD  (:)= 0.0
+    XP_HFLOOD  (:)= 0.0
   ENDIF
 !
 !------------------------------------------------------------------------
@@ -588,7 +599,6 @@ ELSE
     XP_TDEEP        (JJ)    =    XTDEEP        (JI) 
     XP_SNOWALB      (JJ)    =    TSNOW%ALB     (JI, KPATCH) 
     XP_LE           (JJ)    =    XLE           (JI, KPATCH) 
-    XP_CONDSAT      (JJ, :) =    XCONDSAT      (JI, :, KPATCH)
   ENDDO
   !
   DO JJ=1,KSIZE
@@ -607,6 +617,7 @@ ELSE
     XP_SNOWSWE      (JJ,:)  =    TSNOW%WSNOW   (JI, :, KPATCH)
     XP_SNOWRHO      (JJ,:)  =    TSNOW%RHO     (JI, :, KPATCH)
     XP_CONDSAT      (JJ,:)  =    XCONDSAT      (JI, :, KPATCH)
+    XP_MPOTSAT      (JJ, :) =    XMPOTSAT      (JI, :)    
   ENDDO  
   !
   IF (TSNOW%SCHEME=='3-L') THEN
@@ -618,12 +629,14 @@ ELSE
 
   IF (CSCOND=='PL98'.OR.CISBA=='DIF') THEN
     DO JJ=1,KSIZE
+      JI                    =    KMASK(JJ)
       XP_HCAPSOIL   (JJ, :) =    XHCAPSOIL    (JI, :)
     ENDDO
   END IF
   
   IF (CSCOND=='PL98') THEN
     DO JJ=1,KSIZE
+      JI                    =    KMASK(JJ)
       XP_CONDDRY    (JJ, :) =    XCONDDRY     (JI, :)
       XP_CONDSLD    (JJ, :) =    XCONDSLD     (JI, :)
     ENDDO
@@ -651,7 +664,6 @@ ELSE
     DO JJ=1,KSIZE
       JI                    =    KMASK(JJ)
       XP_ROOTFRAC   (JJ, :) =    XROOTFRAC   (JI, :, KPATCH)
-      XP_MPOTSAT    (JJ, :) =    XMPOTSAT    (JI, :)    
     ENDDO
   END IF
   !
@@ -751,13 +763,25 @@ ELSE
     END DO
   ENDIF
 !
-  IF(CHORT=='SGH')THEN
+  DO JJ=1,KSIZE
+     JI             = KMASK(JJ)
+     XP_KSAT_ICE(JJ) = XKSAT_ICE(JI,KPATCH)
+     XP_D_ICE   (JJ) = XD_ICE   (JI,KPATCH)
+  END DO
+!
+  IF(LFLOOD)THEN
     DO JJ=1,KSIZE
        JI             = KMASK(JJ)
-       XP_KSAT_ICE(JJ) = XKSAT_ICE(JI,KPATCH)
-       XP_D_ICE   (JJ) = XD_ICE   (JI,KPATCH)
+       XP_IPFLOOD (JJ)=XIPFLOOD (JI)
+       XP_FFLOOD  (JJ)=XFFLOOD  (JI)
+       XP_Z0FLOOD (JJ)=XZ0_FLOOD(JI,KPATCH)
+       XP_HFLOOD  (JJ)=XHFLOOD  (JI)
     END DO
-  ENDIF  
+  ELSE
+       XP_IPFLOOD (:) = 0.0
+       XP_FFLOOD  (:) = 0.0
+       XP_HFLOOD  (:) = 0.0
+  ENDIF
 !
 !------------------------------------------------------------------------
 END IF

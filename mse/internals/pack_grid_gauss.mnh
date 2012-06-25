@@ -1,6 +1,6 @@
 !     ######spl
-      SUBROUTINE PACK_GRID_GAUSS(KMASK_SIZE,KMASK,KGRID_PAR1,PGRID_PAR1,KGRID_PAR2,OPACK,PGRID_PAR2)
-!     ##############################################################
+SUBROUTINE PACK_GRID_GAUSS(KMASK_SIZE,KMASK,KGRID_PAR1,PGRID_PAR1,KGRID_PAR2,OPACK,PGRID_PAR2)
+!##############################################################
 !
 !!**** *PACK_GRID_GAUSS* packs the grid definition vector
 !!
@@ -22,7 +22,7 @@
 !!    ------------
 !!
 !!    Original    03/2004
-!!
+!!    (B. Decharme)  2008 pack mesh area  
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -61,6 +61,8 @@ REAL, DIMENSION(:), ALLOCATABLE    :: ZLAT_XY1  ! pseudo-latitude of all grid po
 REAL, DIMENSION(:), ALLOCATABLE    :: ZLON_XY1  ! pseudo-longitude of all grid points
 REAL, DIMENSION(:), ALLOCATABLE    :: ZLAT_XY2  ! pseudo-latitude of subset of grid points
 REAL, DIMENSION(:), ALLOCATABLE    :: ZLON_XY2  ! pseudo-longitude of subset of grid points
+REAL, DIMENSION(:), ALLOCATABLE    :: ZMESH_SIZE1! 
+REAL, DIMENSION(:), ALLOCATABLE    :: ZMESH_SIZE2! 
 INTEGER                            :: IL        ! total number of points
 
 REAL, DIMENSION(:), POINTER       :: ZGRID_PAR2 ! parameters of output grid
@@ -76,9 +78,10 @@ ALLOCATE(ZLAT_XY1(IL))
 ALLOCATE(ZLON_XY1(IL))
 ALLOCATE(ZLAT1(IL))
 ALLOCATE(ZLON1(IL))
+ALLOCATE(ZMESH_SIZE1(IL))
 !
 CALL GET_GRIDTYPE_GAUSS(PGRID_PAR1,INLATI,ZLAPO,ZLOPO,ZCODIL,INLOPA(:), &
-                        IL,ZLAT1,ZLON1,ZLAT_XY1,ZLON_XY1)
+                        IL,ZLAT1,ZLON1,ZLAT_XY1,ZLON_XY1,ZMESH_SIZE1)
 !
 !----------------------------------------------------------------------------
 !
@@ -90,16 +93,19 @@ ALLOCATE(ZLAT_XY2(KMASK_SIZE))
 ALLOCATE(ZLON_XY2(KMASK_SIZE))
 ALLOCATE(ZLAT2(KMASK_SIZE))
 ALLOCATE(ZLON2(KMASK_SIZE))
+ALLOCATE(ZMESH_SIZE2(KMASK_SIZE))
 !
 CALL PACK_SAME_RANK(KMASK,ZLAT_XY1,ZLAT_XY2)
 CALL PACK_SAME_RANK(KMASK,ZLON_XY1,ZLON_XY2)
 CALL PACK_SAME_RANK(KMASK,ZLAT1,ZLAT2)
 CALL PACK_SAME_RANK(KMASK,ZLON1,ZLON2)
+CALL PACK_SAME_RANK(KMASK,ZMESH_SIZE1,ZMESH_SIZE2)
 !
 DEALLOCATE(ZLAT_XY1)
 DEALLOCATE(ZLON_XY1)
 DEALLOCATE(ZLAT1)
 DEALLOCATE(ZLON1)
+DEALLOCATE(ZMESH_SIZE1)
 !
 !----------------------------------------------------------------------------
 !
@@ -107,12 +113,13 @@ DEALLOCATE(ZLON1)
 !            ------------------------------
 !
 CALL PUT_GRIDTYPE_GAUSS(ZGRID_PAR2,INLATI,ZLAPO,ZLOPO,ZCODIL,INLOPA(:), &
-                        KMASK_SIZE,ZLAT2,ZLON2,ZLAT_XY2,ZLON_XY2        )
+                        KMASK_SIZE,ZLAT2,ZLON2,ZLAT_XY2,ZLON_XY2,ZMESH_SIZE2)
 !
 DEALLOCATE(ZLAT_XY2)
 DEALLOCATE(ZLON_XY2)
 DEALLOCATE(ZLAT2)
 DEALLOCATE(ZLON2)
+DEALLOCATE(ZMESH_SIZE2)
 !----------------------------------------------------------------------------
 ! 
 IF (OPACK) THEN

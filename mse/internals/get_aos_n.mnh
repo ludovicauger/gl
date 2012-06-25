@@ -69,7 +69,7 @@ IF ( SIZE(PAOSIP) /= SIZE(XAOSIP) ) THEN
   WRITE(ILUOUT,*) 'try to get A/S fields from atmospheric model, but size is not correct'
   WRITE(ILUOUT,*) 'size of field expected by the atmospheric model (PAOSIP) :', SIZE(PAOSIP)
   WRITE(ILUOUT,*) 'size of field inthe surface                     (XAOSIP) :', SIZE(XAOSIP)
-  STOP
+  CALL ABOR1_SFX('GET_AOSN: A/S SIZE NOT CORRECT')
 ELSE
   PAOSIP = XAOSIP
   PAOSIM = XAOSIM

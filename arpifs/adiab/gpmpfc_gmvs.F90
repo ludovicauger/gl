@@ -12,7 +12,6 @@ USE YOMDIM   , ONLY : NPROMA
 USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-#ifdef DOC
 !------------------------------------------------------------------------------
 !**** *GPMPFC_GMVS* - Apply map factor to convert 
 !                     reduced variables -> geographical variables if kflag=0
@@ -65,7 +64,6 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
 ! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -91,10 +89,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GPMPFC_GMVS',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('GPMPFC_GMVS',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GPMPFC_GMVS') CALL ABOR1('GPMPFC_GMVS: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------

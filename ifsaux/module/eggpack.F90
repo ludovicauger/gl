@@ -1,6 +1,6 @@
 MODULE EGGPACK
   !
-  ! Version 2007.0112 by JD GRIL
+  ! Version 2008.0704 by JD GRIL
   !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! DOC !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
   !
@@ -230,7 +230,9 @@ MODULE EGGPACK
   !  Modified 11-07-2006 : JD Gril : use of LOLAD & LOLAR functions vs /DTR & *DTR
   !  Modified 16-10-2006 : JD Gril : replace pack/unpack by reshape intrinsic func.
   !  Modified 12-01-2007 : JD Gril : cleaning
-  !
+  !  Modified 04-07-2008 : JD Gril : latlon_to_xy and stpl_latlon_to_rteta edge
+  !                                : effect for huge domain : pb diff longitudes.
+  !                                : replace reshape by do loop
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! 
   !
   ! ******************* Definition of parameters **********************************
@@ -252,8 +254,8 @@ MODULE EGGPACK
   !
   ! ******************* Loading module ********************************************
   !
-  USE EGGANGLES
-  USE EGGMRT
+  USE EGGANGLES  ,ONLY : LOLA, VAL_COORD, LOLAR, LOLAD, ANGLE_DOMAIN, DIST_2REF
+  USE EGGMRT  ,ONLY : MEROTIL, METILROT 
   !
   IMPLICIT NONE
   !
@@ -550,7 +552,7 @@ CONTAINS
        TPI = ASIN(1.0_JPRB)*2.0_JPRB
     ENDIF
     PT_RTETA%R = P_PJ%R_EQUATEUR*((TAN((TPI/4.0_JPRB)-((P_PJ%POLE*PT_COORD%LAT)/2.0_JPRB)))**(P_PJ%KL))
-    PT_RTETA%TETA = P_PJ%KL*(PT_COORD%LON-P_PJ%REF_PT%LON)
+    PT_RTETA%TETA = P_PJ%KL*DIST_2REF(PT_COORD,P_PJ%REF_PT,TPI)
     IF (LHOOK) CALL DR_HOOK('EGGPACK:STPL_LATLON_TO_RTETA_S',1,ZHOOK_HANDLE)
   END FUNCTION STPL_LATLON_TO_RTETA_S
   ! -------------------------------------------------------------------------------
@@ -641,7 +643,7 @@ CONTAINS
        TPI = ASIN(1.0_JPRB)*2.0_JPRB
     ENDIF
     PT_RTETA(:)%R = P_PJ%R_EQUATEUR*((TAN((TPI/4.0_JPRB)-((P_PJ%POLE*PT_COORD(:)%LAT)/2.0_JPRB)))**(P_PJ%KL))
-    PT_RTETA(:)%TETA = P_PJ%KL*(PT_COORD(:)%LON-P_PJ%REF_PT%LON)
+    PT_RTETA(:)%TETA = P_PJ%KL*DIST_2REF(PT_COORD(:),P_PJ%REF_PT,TPI)
     IF (LHOOK) CALL DR_HOOK('EGGPACK:STPL_LATLON_TO_RTETA_V',1,ZHOOK_HANDLE)
   END FUNCTION STPL_LATLON_TO_RTETA_V
   ! -------------------------------------------------------------------------------
@@ -740,12 +742,12 @@ CONTAINS
        RT = R_EARTH
     ENDIF
     ! P_P%REF in -+Radians
-    P_P%REF_PT = LOLAR(REF_COORD)
+    P_P%REF_PT = LOLAR(ANGLE_DOMAIN(REF_COORD)) ! expect REF_COORD in Dg & put it in -+
     IF (PRESENT(LRT)) THEN ! flag rot-tilt present
        IF ((LRT).AND.(P_P%REF_PT%LAT==0.0_JPRB)) THEN ! flag rot-tilt true and mercator
           P_P%TYPE_PJ = "W"
           IF (PRESENT(TOZERO_COORD)) THEN ! value of TOZERO_COORD
-             P_P%TZO_PT = LOLAR(TOZERO_COORD)
+             P_P%TZO_PT = LOLAR(ANGLE_DOMAIN(TOZERO_COORD)) ! expect TOZERO_COORD in Dg & put it in -+
           ELSE ! default TOZERO_COORD value is (0,0)
              P_P%TZO_PT%LAT = 0.0_JPRB
              P_P%TZO_PT%LON = 0.0_JPRB
@@ -763,6 +765,7 @@ CONTAINS
     P_P%POLE = POLE_IS(REF_COORD)
     P_P%KL = P_P%POLE*SIN(P_P%REF_PT%LAT)
     IF (P_P%KL /= 0.0_JPRB) THEN
+       ! Rho of projection of equator on polar plane (Rho-Theta)
        P_P%R_EQUATEUR = RT*((COS(P_P%REF_PT%LAT))**(1.0_JPRB -P_P%KL))*(((1.0_JPRB +P_P%KL)**P_P%KL)/P_P%KL)
     ELSE
        P_P%R_EQUATEUR = RT
@@ -893,7 +896,7 @@ CONTAINS
           PT_COORD2 = METILROT(P_PJ%REF_PT,P_PJ%TZO_PT,PT_COORD)
           PT_XY%X = PT_COORD2%LON*P_PJ%R_EQUATEUR
        ELSE
-          PT_XY%X = (PT_COORD%LON-P_PJ%REF_PT%LON)*P_PJ%R_EQUATEUR
+          PT_XY%X = P_PJ%R_EQUATEUR*DIST_2REF(PT_COORD,P_PJ%REF_PT,TPI)
        ENDIF
        PT_XY%Y = -P_PJ%R_EQUATEUR*LOG(TAN((TPI/4.0_JPRB)-(PT_COORD2%LAT/2.0_JPRB)))
     ENDIF
@@ -956,7 +959,7 @@ CONTAINS
           PT_COORD2(:) = METILROT(P_PJ%REF_PT,P_PJ%TZO_PT,PT_COORD(:))
           PT_XY(:)%X = PT_COORD2(:)%LON*P_PJ%R_EQUATEUR
        ELSE
-          PT_XY(:)%X = (PT_COORD(:)%LON-P_PJ%REF_PT%LON)*P_PJ%R_EQUATEUR
+          PT_XY(:)%X = P_PJ%R_EQUATEUR*DIST_2REF(PT_COORD(:),P_PJ%REF_PT,TPI)
        ENDIF
        PT_XY(:)%Y = -P_PJ%R_EQUATEUR*LOG(TAN((TPI/4.0_JPRB)-(PT_COORD2(:)%LAT/2.0_JPRB)))
     ENDIF
@@ -1213,8 +1216,10 @@ CONTAINS
     ENDDO
     IF (YL_P_P%TYPE_PJ/='W') THEN
        ! Change XY coordinates in CENTER Origin in STD Origin
-       YL_GRID_XY_P = RESHAPE(XY_NEW_TO_STD_ORIGIN(YD_GRID_INFO%CT_COORD,&
-            RESHAPE(YL_GRID_XY_C,(/YD_NB_PTS%ONX*YD_NB_PTS%ONY/)),YL_P_P,Z_TPI),(/YD_NB_PTS%ONX,YD_NB_PTS%ONY/))
+        DO j=1_JPIM,YD_NB_PTS%ONY
+           YL_GRID_XY_P(1:YD_NB_PTS%ONX,j) = &
+                     &  XY_NEW_TO_STD_ORIGIN(YD_GRID_INFO%CT_COORD,YL_GRID_XY_C(1:YD_NB_PTS%ONX,j),YL_P_P,Z_TPI)
+        ENDDO
     ELSE
        YL_GRID_XY_P = YL_GRID_XY_C
     ENDIF
@@ -1262,14 +1267,12 @@ CONTAINS
        ENDIF TEST_8
     END SELECT
     ! Compute ouputs datas depending projection type
-    YD_GRID_COORD = RESHAPE(XY_TO_LATLON(RESHAPE(YL_GRID_XY_P,(/YD_NB_PTS%ONX*YD_NB_PTS%ONY/)),YL_P_P,Z_TPI),&
-         (/YD_NB_PTS%ONX,YD_NB_PTS%ONY/))
-    P_GRID_MF     = RESHAPE(MAP_FACTOR(RESHAPE(YD_GRID_COORD,(/YD_NB_PTS%ONX*YD_NB_PTS%ONY/)),YL_P_P,Z_TPI,Z_RT),&
-         (/YD_NB_PTS%ONX,YD_NB_PTS%ONY/))
-    YD_GRID_PGN   = RESHAPE(GN(RESHAPE(YD_GRID_COORD,(/YD_NB_PTS%ONX*YD_NB_PTS%ONY/)),YL_P_P),&
-         (/YD_NB_PTS%ONX,YD_NB_PTS%ONY/))
-    YD_GRID_COORD = RESHAPE(ANGLE_DOMAIN(RESHAPE(YD_GRID_COORD,(/YD_NB_PTS%ONX*YD_NB_PTS%ONY/)),Z_TPI,'0+','R'),&
-         (/YD_NB_PTS%ONX,YD_NB_PTS%ONY/))
+       DO j=1_JPIM,YD_NB_PTS%ONY
+          YD_GRID_COORD(1:YD_NB_PTS%ONX,j) = XY_TO_LATLON(YL_GRID_XY_P(1:YD_NB_PTS%ONX,j),YL_P_P,Z_TPI)
+          P_GRID_MF(1:YD_NB_PTS%ONX,j)     = MAP_FACTOR(YD_GRID_COORD(1:YD_NB_PTS%ONX,j),YL_P_P,Z_TPI,Z_RT)
+          YD_GRID_PGN(1:YD_NB_PTS%ONX,j)   = GN(YD_GRID_COORD(1:YD_NB_PTS%ONX,j),YL_P_P)
+          YD_GRID_COORD(1:YD_NB_PTS%ONX,j) = ANGLE_DOMAIN(YD_GRID_COORD(1:YD_NB_PTS%ONX,j),Z_TPI,'0+','R')
+       ENDDO
     ! Fill info structure
     YD_GRID_INFO%G_SIZE   = YD_NB_PTS
     YD_GRID_INFO%SW_COORD = LOLAD(YD_GRID_COORD(1,1))
@@ -1295,3 +1298,4 @@ CONTAINS
   END SUBROUTINE MAKDO
   ! -------------------------------------------------------------------------------
 END MODULE EGGPACK
+

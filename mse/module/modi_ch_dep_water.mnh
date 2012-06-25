@@ -5,7 +5,7 @@ MODULE MODI_CH_DEP_WATER
   INTERFACE
      !
      !#############################################################
-     SUBROUTINE CH_DEP_WATER(PRESA,PUSTAR,PTA,PTRAD,PSV, HSV, PSFTS,PDEP)
+     SUBROUTINE CH_DEP_WATER(PRESA,PUSTAR,PTA,PTRAD,PSV, HSV, PDEP)
        !#############################################################
        !
        !
@@ -13,10 +13,9 @@ MODULE MODI_CH_DEP_WATER
        REAL, DIMENSION(:),     INTENT(IN)  :: PUSTAR       ! frition velocities
        REAL, DIMENSION(:),     INTENT(IN)  :: PTA          ! air temperature forcing (K)
        REAL, DIMENSION(:),     INTENT(IN)  :: PTRAD        ! radiative temperature   (K)
-       REAL, DIMENSION(:,:),   INTENT(INOUT)  :: PSFTS
-       REAL, DIMENSION(:,:),   INTENT(OUT)    :: PDEP      ! deposition dry velocity (m/s)
-       REAL, DIMENSION(:,:),   INTENT(IN)     :: PSV
+       REAL, DIMENSION(:,:),   INTENT(IN)  :: PSV
        CHARACTER(LEN=6), DIMENSION(:),INTENT(IN) :: HSV
+       REAL, DIMENSION(:,:),   INTENT(INOUT):: PDEP      ! deposition dry velocity (m/s)
        !
        !
      END SUBROUTINE CH_DEP_WATER

@@ -31,6 +31,7 @@
 !!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
 !!      P Le Moigne 09/2005 CSNOWRES option
 !!      Modified by P. Le Moigne (06/2006): seeding and irrigation
+!!      Modified by P. Le Moigne (05/2008): deep soil characteristics
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -46,6 +47,7 @@ USE MODI_CLOSE_NAMELIST
 USE MODN_ISBA_n
 USE MODN_ASSIM
 USE MODN_AGRI
+USE MODN_DEEPSOIL
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
@@ -100,6 +102,8 @@ CALL POSNAM(INAM,'NAM_ASSIM',GFOUND,ILUOUT)
 IF (GFOUND) READ(UNIT=INAM,NML=NAM_ASSIM)
 CALL POSNAM(INAM,'NAM_AGRI',GFOUND,ILUOUT)
 IF (GFOUND) READ(UNIT=INAM,NML=NAM_AGRI)
+CALL POSNAM(INAM,'NAM_DEEPSOIL',GFOUND,ILUOUT)
+IF (GFOUND) READ(UNIT=INAM,NML=NAM_DEEPSOIL)
 !
 CALL TEST_NAM_VAR_SURF(ILUOUT,'CROUGH',CROUGH,'Z01D','Z04D')
 CALL TEST_NAM_VAR_SURF(ILUOUT,'CASSIM',CASSIM,'PLUS ','2DVAR','AVERA')

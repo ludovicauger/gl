@@ -38,6 +38,8 @@ LOGICAL    :: LALDTHRES! activate aladin threshold for wind
 LOGICAL    :: LDRAG_COEF_ARP ! activate aladin formulation for Cd and Ch
 LOGICAL    :: LALDZ0H
 !
+LOGICAL    :: LNOSOF   ! No parameterization of Subgrid Orography effects on atmospheric Forcing  
+!
 REAL       :: XEDB
 REAL       :: XEDC
 REAL       :: XEDD
@@ -48,6 +50,7 @@ REAL       :: XUSURICL
 REAL       :: XVCHRNK
 REAL       :: XVZ0CM
 REAL       :: XRIMAX
+REAL       :: XDELTA_MAX ! Maximum fraction of the foliage covered by intercepted water for high vegetation
 !-----------------------------------------------------------------------------------------------------
 !
 END MODULE MODD_SURF_ATM

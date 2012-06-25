@@ -1,4 +1,4 @@
-SUBROUTINE SUGEM1A
+SUBROUTINE SUGEM1A(P_DLMU,PW)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -30,7 +30,8 @@ USE YOMFPG   , ONLY : FPNLGINC
 
 !        Explicit arguments :
 !        --------------------
-!        None
+!         P_DLMU:   Gaussian latitudes (out)
+!         PW    :   Gaussian weights   (out)
 
 !        Implicit arguments :
 !        --------------------
@@ -92,11 +93,19 @@ USE YOMFPG   , ONLY : FPNLGINC
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib 05-02-25 Bugfix after the dimension of NUMEN
 !        F. Bouyssel 05-03-01 REFLRHC
+!        K. Yessad (Sept 2008): Gaussian lat and weights => dummy arg
+!        K. Yessad (Sept 2008): Prune conf 951.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+REAL(KIND=JPRH),   INTENT(OUT) :: P_DLMU(NDGLG)
+REAL(KIND=JPRB),   INTENT(OUT) :: PW(NDGLG)
+
+!     ------------------------------------------------------------------
+
 #include "namgem.h"
+
 !     ------------------------------------------------------------------
 !     IFFTP0(J) : 0 ===> possible to use J for the FFT 's
 !                 1 ===> not possible
@@ -111,6 +120,8 @@ INTEGER(KIND=JPIM) ::  J, JGL, JGLSUR, JM,IDNLGINC
 LOGICAL :: LLGRID
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "sugaw.intfb.h"
@@ -118,12 +129,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "surgri.intfb.h"
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUGEM1A',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
 !*       1.    Initialize YOMGEM.
 !              ------------------
 
 !*    1.1   SET DEFAULT VALUES.
 
-IF (LHOOK) CALL DR_HOOK('SUGEM1A',0,ZHOOK_HANDLE)
 REFLKUO=17558._JPRB
 REFLCAPE=89558._JPRB
 REFLRHC=150000._JPRB
@@ -160,7 +174,6 @@ IF (LECMWF) THEN
   ENDIF
 ELSE
   IF ((NCONF == 911).OR.(NCONF == 912)) NHTYP=0
-  IF (NCONF == 951) NHTYP=0
 ENDIF
 
 !*    1.2 MODIFY VALUES
@@ -184,7 +197,7 @@ IF (NARGS /= 0.OR.LFPART2) THEN
     RLOCEN=ULOCEN
     WRITE(NULERR,*) 'RLOCEN  OVERWRITTEN BY COMAND LINE'
   ENDIF
-  IF ((NCONF /= 911).AND.(NCONF /= 912).AND.(NCONF /= 951)) THEN
+  IF ((NCONF /= 911).AND.(NCONF /= 912)) THEN
     IF (NHTYP /= NUHTYP) THEN
       NHTYP=NUHTYP
       WRITE(NULERR,*) 'NHTYP  OVERWRITTEN BY COMAND LINE'
@@ -252,6 +265,9 @@ ENDIF
 !*    3.1   Preparations
 
 CALL SUGAW(-999,NDGLG,ZSQM2(1),Z_DLMU,ZW)
+P_DLMU(1:NDGLG)=Z_DLMU(1:NDGLG)
+PW(1:NDGLG)=ZW(1:NDGLG)
+
 DO JGL = 1, NDGLG
   ZSQM2(JGL)=REAL(SQRT(1.0_JPRB-Z_DLMU(JGL)*Z_DLMU(JGL)),JPKS)
 ENDDO

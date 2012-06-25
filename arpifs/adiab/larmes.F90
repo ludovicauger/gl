@@ -1,6 +1,6 @@
 SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,&
  & KFLEV,KGLN,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
- & LDVERCOR,LDFINDVSEP,&
+ & LDVERCOR,LDFINDVSEP,LDSLHD,LDSLHDQUAD,&
  & KULOUT,KSTABUF,&
  & KITER,PVMAX1,PVMAX2,&
  & LDPLANE,LDSETTLS,LDELTRA,PINDX,PINDY,&
@@ -16,7 +16,7 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
  & PR,PS,&
  & PUF,PVF,&
- & KL0,KLH0,PDLO,&
+ & KL0,KLH0,PDLO,PCLO,&
  & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PEXTRA,&
  & CDLOCK)  
 
@@ -55,6 +55,8 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,&
 !          KDGUX   - last  row    on the cartesian plane grid.
 !          LDVERCOR- .T./.F.: thin layer hypothesis relaxed/applied.
 !          LDFINDVSEP - compute KVSEPC, KVSEPL if .TRUE.
+!          LDSLHD  - key activating SLHD weights precomputation
+!          LDSLHDQUAD - key activating quadratic weights precomputation
 !          KULOUT  - output logical unit.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
@@ -149,16 +151,17 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,&
 !                    of the 16 points interpolation grid.
 !          KLH0    - second value of index of the four western points
 !                    of the 16 points interpolation grid if needed.
-!          PDLO    - weights (distances) for horizontal interpolation
-!                    on a same longitude.
-!          PDLAT   - weight (distance) for horizontal interpolation
-!                    on a same latitude.
-!          PCLA    - weights (distances) for horizontal cubic interpolation
-!                    on a same latitude.
+!          PDLO    - distances for horizontal linear interpolations
+!                    in longitude (latitude rows 0, 1, 2, 3)
+!          PCLO    - weights for horizontal cubic interpolations in
+!                    longitude (latitude rows 1, 2)
+!          PDLAT   - distance for horizontal linear interpolations
+!                    in latitude
+!          PCLA    - weights for horizontal cubic interpolations
+!                    in latitude
 !          KLEV    - lower level of the vertical interpolation
 !                    grid needed for vertical interpolations.
-!          PDVER   - weights (distances) for vertical linear interpolation
-!                    on a same vertical.
+!          PDVER   - distance for vertical linear interpolation
 !          PVINTW  - Vertical cubic interpolation weights.
 !          PVINTWS - Vertical spline interpolation weights.
 
@@ -283,6 +286,7 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,&
 !        F.Vana   09-Jan-2007 New argument to LARCINA
 !        F. Vana  28-Aug-2007: One less dummy array to LARCINA
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!        30-Jun-2008 J. Masek    Dataflow for new SLHD interpolators.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM     ,JPRB
@@ -291,10 +295,11 @@ USE YOMDPHY   , ONLY : NVEXTRDYN
 USE YOMGEM    , ONLY : VBH
 USE YOMCT0    , ONLY : NCONF    ,LPC_NESCT
 USE YOMCVER   , ONLY : LSVTSM
-USE YOMDYNA   , ONLY : LRWSDLR 
+USE YOMDYNA   , ONLY : LRWSDLR
 USE YOMDYN    , ONLY : NCURRENT_ITER
 USE YOMLUN    , ONLY : NULERR
 USE YOMCST    , ONLY : RPI
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -315,6 +320,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX 
 LOGICAL           ,INTENT(IN)    :: LDVERCOR 
 LOGICAL           ,INTENT(IN)    :: LDFINDVSEP 
+LOGICAL           ,INTENT(IN)    :: LDSLHD
+LOGICAL           ,INTENT(IN)    :: LDSLHDQUAD
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KITER 
@@ -379,11 +386,12 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVF(KPROMA,KFLEV)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KL0(KPROMA,KFLEV,0:3) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KLH0(KPROMA,KFLEV,0:3) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO(KPROMA,KFLEV,0:3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLO(KPROMA,KFLEV,3,2)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLAT(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA(KPROMA,KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA(KPROMA,KFLEV,3)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KLEV(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(KPROMA,KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(KPROMA,KFLEV,3)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWS(KPROMA,KFLEV,1:4) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEXTRA(KPROMA,KFLEV,NVEXTRDYN)
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
@@ -415,18 +423,37 @@ REAL(KIND=JPRB) :: ZLEVB, ZLEVO, ZLEVT
 REAL(KIND=JPRB) :: ZNOR, ZNOR2, ZNORX
 REAL(KIND=JPRB) :: ZPU, ZPV
 REAL(KIND=JPRB) :: ZSPHSV
-REAL(KIND=JPRB) ::   ZUSELESS1(1), ZUSELESS2(1)
 REAL(KIND=JPRB) :: ZVMAX1, ZVMAX2
 REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZVETAON, ZVETAOX
 
-REAL(KIND=JPRB) :: ZWF(KPROMA,KFLEV), ZWFSM(KPROMA,KFLEV), ZWFASM(KPROMA,KFLEV)
-REAL(KIND=JPRB)  :: ZSINLA(KPROMA,KFLEV)
-REAL(KIND=JPRB)  :: ZCOSCO(KPROMA,KFLEV)
-REAL(KIND=JPRB)  :: ZSINCO(KPROMA,KFLEV)
-REAL(KIND=JPRB)  :: ZCOPHI(KPROMA,KFLEV)
-REAL(KIND=JPRB)  :: ZPLEV(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZWF(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZWFSM(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZWFASM(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZSINLA(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZCOSCO(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZSINCO(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZCOPHI(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZPLEV(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+! unused arguments in call to LARCINA:
+! a) input arrays - will not be used since LSLHD was set to .FALSE.
+!    in LAPINEA before call to LARMES/ELARMES => dimensions can be
+!    contracted
+REAL(KIND=JPRB) :: ZUN_SLD1(1)
+REAL(KIND=JPRB) :: ZUN_SLD2(1)
+REAL(KIND=JPRB) :: ZUN_SLD3(1)
+REAL(KIND=JPRB) :: ZUN_SLDW(1)
+REAL(KIND=JPRB) :: ZUN_VSLD(1)
+REAL(KIND=JPRB) :: ZUN_VSLDW(1)
+REAL(KIND=JPRB) :: ZUN_KAPPA(1)
+! b) output arrays - dimensions kept for safety
+REAL(KIND=JPRB) :: ZUN_CLOSLD(KPROMA,KFLEV,3,2)
+REAL(KIND=JPRB) :: ZUN_CLASLD(KPROMA,KFLEV,3)
+REAL(KIND=JPRB) :: ZUN_VINTWSLD(KPROMA,KFLEV,3)
+REAL(KIND=JPRB) :: ZUN_VDERW(KPROMA,KFLEV,0,0)  ! case KHVI=0
+REAL(KIND=JPRB) :: ZUN_HVW(KPROMA,KFLEV,0)      ! case KHVI=0
 
 !     ------------------------------------------------------------------
 
@@ -475,7 +502,7 @@ IF (ZEW > ZVMAX1) THEN
   IF (LDVERCOR) THEN
     WRITE(NULERR,*) ' MAX (a/rs)*U WIND=',SQRT(ZEW)
   ELSEIF (LRWSDLR) THEN
-    WRITE(NULERR,*) ' MAX (a/r)*U WIND=',SQRT(ZNOR)
+    WRITE(NULERR,*) ' MAX (a/r)*U WIND=',SQRT(ZEW)
   ELSE
     WRITE(NULERR,*) ' MAX U WIND=',SQRT(ZEW)
   ENDIF
@@ -573,20 +600,22 @@ IF(LSVTSM) THEN
   LLINTV=.FALSE.
   CALL LARCINA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,&
    & KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
-   & IHVI,KSTABUF,LDFINDVSEP,LLINTV,&
+   & IHVI,KSTABUF,LDFINDVSEP,LDSLHD,LDSLHDQUAD,LLINTV,&
    & ITIP,IROT,LDPLANE,&
    & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,&
    & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
+   & ZUN_SLD1,ZUN_SLD2,ZUN_SLD3,ZUN_SLDW,&
    & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
    & ZCOSCO,ZSINCO,ZSINLA,ZCOPHI,ZPLEV,&
-   & PVETAF,PVETAH,KRLEVX,KVAUTF,PVCUICO,PVRLEVX,&
-   & PURL0,PVRL0,PWRLA,&
+   & PVETAF,PVETAH,KRLEVX,KVAUTF,PVCUICO,ZUN_VSLD,ZUN_VSLDW,&
+   & PVRLEVX,ZUN_KAPPA,PURL0,PVRL0,PWRLA,&
    & KVSEPC,KVSEPL,&
    & PLON,PLAT,PR,PS,&
    & PUF,PVF,ZWF,ZWFASM,&
-   & IL0A,KLH0,PDLO,&
-   & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
-   & ZUSELESS1,ZUSELESS2,IDEP,&
+   & IL0A,KLH0,PDLO,PCLO,ZUN_CLOSLD,&
+   & PDLAT,PCLA,ZUN_CLASLD,&
+   & KLEV,PDVER,PVINTW,ZUN_VINTWSLD,PVINTWS,&
+   & ZUN_VDERW,ZUN_HVW,IDEP,&
    & 'LARCINA')  
   CALL LAISMOA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
    & KFLDX,PDLO,IL0A,PDVER,PWRLA,ZWFASM)  
@@ -723,7 +752,6 @@ DO JITER=1,KITER
       ENDIF
     ENDDO
   ENDIF
-  
   IF( ANY( ISTESB /= ISTEST0 ) .AND. JITER == KITER) THEN
     WRITE(NULERR,'(A,I6,A)') ' MAX SMILAG TRAJECTORY UNDERGROUND ',&
      & MAXVAL(ISTESB),' TIMES.'
@@ -753,21 +781,24 @@ DO JITER=1,KITER
 
     CALL LARCINA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,&
      & KGLN,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
-     & IHVI,KSTABUF,LDFINDVSEP,LLINTV,&
+     & IHVI,KSTABUF,LDFINDVSEP,LDSLHD,LDSLHDQUAD,LLINTV,&
      & ITIP,IROT,LDPLANE,&
      & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,&
-     & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
+     & PLOCEN,PMUCEN,PLSDEPI,PLATI,&
+     & PIPI0,PIPI1,PIPI2,ZUN_SLD1,ZUN_SLD2,ZUN_SLD3,&
+     & ZUN_SLDW,&
      & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
      & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
-     & PVETAF,PVETAH,KRLEVX,KVAUTF,PVCUICO,PVRLEVX,&
-     & PURL0,PVRL0,PWRL0,&
+     & PVETAF,PVETAH,KRLEVX,KVAUTF,PVCUICO,ZUN_VSLD,ZUN_VSLDW,&
+     & PVRLEVX,ZUN_KAPPA,PURL0,PVRL0,PWRL0,&
      & KVSEPC,KVSEPL,&
      & PLON,PLAT,&
      & PR,PS,&
      & PUF,PVF,ZWF,ZWFSM,&
-     & KL0,KLH0,PDLO,&
-     & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
-     & ZUSELESS1,ZUSELESS2,IDEP,&
+     & KL0,KLH0,PDLO,PCLO,ZUN_CLOSLD,&
+     & PDLAT,PCLA,ZUN_CLASLD,&
+     & KLEV,PDVER,PVINTW,ZUN_VINTWSLD,PVINTWS,&
+     & ZUN_VDERW,ZUN_HVW,IDEP,&
      & 'LARCINA')  
 
   ELSE

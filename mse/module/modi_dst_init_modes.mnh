@@ -4,7 +4,7 @@
 !!
 INTERFACE
 !!
-SUBROUTINE DST_INIT_MODES (KDSTEQ,KSV_DSTBEG,KSV_DSTEND,OVARSIG, KDST_MDEBEG,KDSTMDE)
+SUBROUTINE DST_INIT_MODES (KDSTEQ,KSV_DSTBEG,KSV_DSTEND,OVARSIG,ORGFIX, KDST_MDEBEG,KDSTMDE)
 
 IMPLICIT NONE
 !!
@@ -13,6 +13,7 @@ INTEGER,                         INTENT(IN) :: KDSTEQ       ! number of dust var
 INTEGER,                         INTENT(IN) :: KSV_DSTBEG   ! First number of dust tracer
 INTEGER,                         INTENT(IN) :: KSV_DSTEND   ! Last number of dust tracer
 LOGICAL,                         INTENT(IN) :: OVARSIG      ! type of standard deviation (fixed or variable)
+LOGICAL,                         INTENT(IN) :: ORGFIX       !type of mean radius
 
 INTEGER,                         INTENT(OUT) :: KDST_MDEBEG  ! Place in scalar list of dustmass in first mode
 INTEGER,                         INTENT(OUT) :: KDSTMDE     ! Number of dust modes

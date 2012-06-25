@@ -274,6 +274,7 @@ Subroutine rttov_direct( &
   IF (LHOOK) CALL DR_HOOK('RTTOV_DIRECT',0_jpim,ZHOOK_HANDLE)
   errorstatus(:)  = errorstatus_success
   alloc_status(:) = 0
+  Nullify(temp0)
 
   !-----------------------------------------------------------------------
   !1. interpolator first call - input profiles from USER levs to COEF levs

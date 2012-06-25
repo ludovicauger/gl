@@ -43,6 +43,7 @@ USE MODD_ISBA_n,     ONLY : NPATCH, CPHOTO,          &
                             XPATCH, XWATSUP, TSEED, TREAP, XIRRIG
 USE MODD_AGRI,       ONLY : LAGRIP
 !
+USE MODD_DIAG_ISBA_n, ONLY : LPGD_FIX
 USE MODD_DIAG_MISC_ISBA_n,ONLY : LSURF_DIAG_ALBEDO
 !
 USE MODD_CH_ISBA_n,  ONLY : XSOILRC_SO2, XSOILRC_O3, CCH_DRY_DEP, NBEQ
@@ -78,7 +79,7 @@ CALL INIT_IO_SURF_n(HPROGRAM,'NATURE','ISBA  ','WRITE')
 IF (CPHOTO=='NON' .OR. CPHOTO=='AGS' .OR. CPHOTO=='AST') THEN
   !
   YRECFM='LAI'
-  YCOMMENT='LAI (-)'
+  YCOMMENT='leaf area index (-)'
   !
   CALL WRITE_SURF(HPROGRAM,YRECFM,XLAI(:,:),IRESP,HCOMMENT=YCOMMENT)
   !
@@ -89,16 +90,35 @@ ENDIF
 !* Vegetation fraction
 !
 YRECFM='VEG'
-YCOMMENT='VEG (-)'
+YCOMMENT='vegetation fraction (-)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XVEG(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+!* Surface roughness length (without snow)
+!
+YRECFM='Z0VEG'
+YCOMMENT='surface roughness length (without snow) (M)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XZ0(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
 !* Fraction for each patch
 !
 YRECFM='PATCH'
-YCOMMENT='PATCH (-)'
+YCOMMENT='fraction for each patch (-)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XPATCH(:,:),IRESP,HCOMMENT=YCOMMENT)
+!-------------------------------------------------------------------------------
+!
+IF(LPGD_FIX)THEN
+!
+!-------------------------------------------------------------------------------
+!
+YRECFM='Z0REL'
+YCOMMENT='orography roughness length (M)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XZ0REL(:),IRESP,HCOMMENT=YCOMMENT)
+!
+!-------------------------------------------------------------------------------
 !
 !* Fraction of each vegetation type for each patch
 !
@@ -107,7 +127,7 @@ DO JL=1,SIZE(XVEGTYPE_PATCH,2)
   WRITE(YPAS,'(I2)') JL 
   YLVLV=ADJUSTL(YPAS(:LEN_TRIM(YPAS)))
   WRITE(YRECFM,FMT='(A11)') 'VEGTYPE_P'//YLVLV
-  YCOMMENT=YRECFM(1:3)//' (-)'
+  YCOMMENT='fraction of each vegetation type for each patch'//' (-)'
   DO JP=1,SIZE(XVEGTYPE_PATCH,3)
     ZWORK(:,JP) = XVEGTYPE_PATCH(:,JL,JP)
   END DO
@@ -116,50 +136,36 @@ END DO
 DEALLOCATE(ZWORK)
 !-------------------------------------------------------------------------------
 !
-!* Surface roughness length (without snow)
-!
-YRECFM='Z0VEG'
-YCOMMENT='Z0VEG (M)'
-!
-CALL WRITE_SURF(HPROGRAM,YRECFM,XZ0(:,:),IRESP,HCOMMENT=YCOMMENT)
-!
-YRECFM='Z0REL'
-YCOMMENT='Z0REL (M)'
-!
-CALL WRITE_SURF(HPROGRAM,YRECFM,XZ0REL(:),IRESP,HCOMMENT=YCOMMENT)
-!
-!-------------------------------------------------------------------------------
-!
 !* other surface parameters
 !
 YRECFM='RSMIN'
-YCOMMENT='RSMIN (SM-1)'
+YCOMMENT='minimum stomatal resistance (SM-1)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XRSMIN(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
 YRECFM='GAMMA'
-YCOMMENT='GAMMA (-)'
+YCOMMENT='coefficient for RSMIN calculation (-)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XGAMMA(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
 YRECFM='CV'
-YCOMMENT='CV (-)'
+YCOMMENT='vegetation thermal inertia coefficient (-)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XCV(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
 YRECFM='RGL'
-YCOMMENT='RGL (-)'
+YCOMMENT='maximum solar radiation usable in photosynthesis (-)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XRGL(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
 YRECFM='EMIS_ISBA'
-YCOMMENT='EMIS_ISBA (-)'
+YCOMMENT='surface emissivity (-)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XEMIS(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
 YRECFM='WRMAX_CF'
-YCOMMENT='WRMAX_CF (-)'
+YCOMMENT='coefficient for maximum water interception (-)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XWRMAX_CF(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
 ALLOCATE(ZWORK(SIZE(XDG,1),SIZE(XDG,3)))
 DO JL=1,SIZE(XDG,2)
   WRITE(YRECFM,FMT='(A2,I1)') 'DG',JL
-  YCOMMENT=YRECFM(1:3)//' (M)'
+  YCOMMENT='soil depth'//' (M)'
   DO JP=1,SIZE(XDG,3)
     ZWORK(:,JP) = XDG(:,JL,JP)
   END DO
@@ -175,19 +181,19 @@ IF (LSURF_DIAG_ALBEDO) THEN
 !
 !
    YRECFM='ALBNIR_SOIL'
-   YCOMMENT='ALBNIR_SOIL (-)'
+   YCOMMENT='soil near-infra-red albedo (-)'
    CALL WRITE_SURF(HPROGRAM,YRECFM,XALBNIR_SOIL(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
 !-------------------------------------------------------------------------------
 !
    YRECFM='ALBVIS_SOIL'
-   YCOMMENT='ALBVIS_SOIL (-)'
+   YCOMMENT='soil visible albedo (-)'
    CALL WRITE_SURF(HPROGRAM,YRECFM,XALBVIS_SOIL(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
 !-------------------------------------------------------------------------------
 !
    YRECFM='ALBUV_SOIL'
-   YCOMMENT='ALBUV_SOIL (-)'
+   YCOMMENT='soil UV albedo (-)'
    CALL WRITE_SURF(HPROGRAM,YRECFM,XALBUV_SOIL(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
 !-------------------------------------------------------------------------------
@@ -195,22 +201,26 @@ IF (LSURF_DIAG_ALBEDO) THEN
 !* albedos
 !
    YRECFM='ALBNIR_ISBA'
-   YCOMMENT='ALBNIR_ISBA (-)'
+   YCOMMENT='total near-infra-red albedo (-)'
    CALL WRITE_SURF(HPROGRAM,YRECFM,XALBNIR(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
 !-------------------------------------------------------------------------------
 !
    YRECFM='ALBVIS_ISBA'
-   YCOMMENT='ALBVIS_ISBA (-)'
+   YCOMMENT='total visible albedo (-)'
    CALL WRITE_SURF(HPROGRAM,YRECFM,XALBVIS(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
 !-------------------------------------------------------------------------------
 !
    YRECFM='ALBUV_ISBA'
-   YCOMMENT='ALBUV_ISBA (-)'
+   YCOMMENT='total UV albedo (-)'
    CALL WRITE_SURF(HPROGRAM,YRECFM,XALBUV(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
 END IF
+!
+!-------------------------------------------------------------------------------
+!
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !
@@ -218,11 +228,11 @@ END IF
 !
 IF (CCH_DRY_DEP=='WES89' .AND. NBEQ>0) THEN
   YRECFM='SOILRC_SO2'
-  YCOMMENT='SOILRC_SO2 (?)'
+  YCOMMENT='bare soil resistance for SO2 (?)'
   CALL WRITE_SURF(HPROGRAM,YRECFM,XSOILRC_SO2(:,:),IRESP,HCOMMENT=YCOMMENT)
   !
   YRECFM='SOILRC_O3'
-  YCOMMENT='SOILRC_O3 (?)'
+  YCOMMENT='bare soil resistance for O3 (?)'
   CALL WRITE_SURF(HPROGRAM,YRECFM,XSOILRC_O3(:,:),IRESP,HCOMMENT=YCOMMENT)
 END IF
 !
@@ -234,12 +244,12 @@ IF(LAGRIP .AND. (CPHOTO=='NIT' .OR. CPHOTO=='LAI' .OR. CPHOTO=='LST') ) THEN
 !
 !
   YRECFM='TSEED'
-  YCOMMENT='(-)'
+  YCOMMENT='date of seeding (-)'
 !
   CALL WRITE_SURF(HPROGRAM,YRECFM,TSEED(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
   YRECFM='TREAP'
-  YCOMMENT='(-)'
+  YCOMMENT='date of reaping (-)'
 !
   CALL WRITE_SURF(HPROGRAM,YRECFM,TREAP(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
@@ -248,7 +258,7 @@ IF(LAGRIP .AND. (CPHOTO=='NIT' .OR. CPHOTO=='LAI' .OR. CPHOTO=='LST') ) THEN
 !* irrigated fraction
 !
   YRECFM='IRRIG'
-  YCOMMENT='(-)'
+  YCOMMENT='flag for irrigation (irrigation if >0.) (-)'
 !
   CALL WRITE_SURF(HPROGRAM,YRECFM,XIRRIG(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
@@ -257,7 +267,7 @@ IF(LAGRIP .AND. (CPHOTO=='NIT' .OR. CPHOTO=='LAI' .OR. CPHOTO=='LST') ) THEN
 !* water supply for irrigation
 !
   YRECFM='WATSUP'
-  YCOMMENT='(-)'
+  YCOMMENT='water supply during irrigation process (mm)'
 !
   CALL WRITE_SURF(HPROGRAM,YRECFM,XWATSUP(:,:),IRESP,HCOMMENT=YCOMMENT)
 !

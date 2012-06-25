@@ -15,8 +15,7 @@ USE YOMMASK  , ONLY : MASK_SL1,MASK_SL2, NFIXSFLD, LSLONDEM
 USE YOMGMV   , ONLY : GMVT1,GMVT1S,YT1
 USE YOM_YGFL , ONLY : YGFL
 
-#ifdef DOC
-!**** *PRE_SLADREP* ???
+!**** *PRE_SLADREP*
 
 !     Purpose.
 !     --------
@@ -65,11 +64,9 @@ USE YOM_YGFL , ONLY : YGFL
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   04-Jun-2007 M. Jidane  : Fix NSLCORE bug
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSLB2 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLBUF2(NPROMA,NFLDSLB2,NGPBLKS) 
@@ -77,7 +74,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVT1X(NPROMA,NFLEVG,YT1%NDIM,KSLB2)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVT1SX(NPROMA,YT1%NDIMS,KSLB2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLT1X(NPROMA,NFLEVG,YGFL%NDIM1,KSLB2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSLBUF2X(NPROMA,NFLDSLB2,KSLB2) 
-! * OUTPUT:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IBL,JKGLO, JROF, JLEV,JFLD,IFP,IFLDSLBTEMP,IDUMARR(2)
@@ -86,9 +83,13 @@ LOGICAL :: LLINC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: IGPCOMP
 
+!     ------------------------------------------------------------------
+
 #include "slcomm.intfb.h"
 #include "slcomm2.intfb.h"
 
+!    -------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PRE_SLADREP',0,ZHOOK_HANDLE)
 !    -------------------------------------------------------------------
 
 !       Build PSLBUF2X from PSLBUF2 contained on neighbouring processors
@@ -96,7 +97,6 @@ INTEGER(KIND=JPIM) :: IGPCOMP
 
 !    -------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('PRE_SLADREP',0,ZHOOK_HANDLE)
 IFLDSLBTEMP=NFLDSLB2+NFLEVG*YT1%NDIM+YT1%NDIMS+NFLEVG*YGFL%NDIM1
 ALLOCATE (ZSLBUFTEMP(NASLB1,IFLDSLBTEMP))
 CALL GSTATS(1014,0)
@@ -219,6 +219,7 @@ ENDDO
 !$OMP END PARALLEL DO
 CALL GSTATS(1015,1)
 DEALLOCATE(ZSLBUFTEMP)
-IF (LHOOK) CALL DR_HOOK('PRE_SLADREP',1,ZHOOK_HANDLE)
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PRE_SLADREP',1,ZHOOK_HANDLE)
 END SUBROUTINE PRE_SLADREP

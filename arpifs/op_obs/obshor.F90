@@ -1,5 +1,5 @@
 SUBROUTINE OBSHOR(&
- & LDMVO5,KIBUFP1,KSTOSQN,KENOSQN,KASLB1,KPROMB,KPROMBMP,&
+ & LDMVO5,KSTOSQN,KENOSQN,KASLB1,KPROMB,KPROMBMP,&
  & POBB1U5  , POBB1V5  , POBB1T5 , POBB1GFL5 ,&
  & POBB1EZ5 , POBB1EH5,&
  & POBB1SP5 , POBB1EST5,&
@@ -26,7 +26,6 @@ SUBROUTINE OBSHOR(&
 
 !     Explicit arguments.
 !     ------------------
-!            KIBUFP1  = S/L BUFFERS TABLE
 !            LDMVO5   = LOAD GOMU5 ETC. ARRAYS IN YOMMVO WITH TRAJECTORY VALUES
 !            POBB1U5  = PART OF S/L BUFFER FOR U
 !            POBB1V5  = PART OF S/L BUFFER FOR V
@@ -95,6 +94,7 @@ SUBROUTINE OBSHOR(&
 !     00-06-29 M.Zitouni   : Land/sea mask for CANARI
 !     02-06-19 S.Saarinen  : CALL GETDB to get ABNOB, MAPOMM & OBSTYPE
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     30-Jun-2008 J. Masek : Removed argument KIBUFP1.
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -117,11 +117,12 @@ USE GOMS_MIX
 USE YOMDB
 USE OBSHOR_CACHE_MIX
 
+!    -------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 LOGICAL           ,INTENT(IN)    :: LDMVO5 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KIBUFP1(NDGSAG:NDGENG) 
 INTEGER(KIND=JPIM)               :: KSTOSQN ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KENOSQN ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
@@ -169,6 +170,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: POBB1EH2(KASLB1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POBB1EV1(KASLB1) 
 REAL(KIND=JPRB)   ,INTENT(IN),OPTIONAL    :: POBB1TCLS5(KASLB1)
 REAL(KIND=JPRB)   ,INTENT(IN),OPTIONAL    :: POBB1HUCLS5(KASLB1)
+
+!    -------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZSLU    (KPROMB,NFLEVG)
 REAL(KIND=JPRB) :: ZSLV    (KPROMB,NFLEVG)
 REAL(KIND=JPRB) :: ZSLT    (KPROMB,NFLEVG)
@@ -223,6 +227,8 @@ INTEGER(KIND=JPIM) :: IRET, INFO(0)
 REAL(KIND=JPRB) :: ZDL2, ZDM2, ZEPS, ZRAY, ZINFO(0)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!    -------------------------------------------------------------------
+
 #include "fcobs.h"
 #include "qabitu.h"
 
@@ -238,11 +244,14 @@ END INTERFACE
 
 #include "openmp_obs.h"
 
+!    -------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('OBSHOR',0,ZHOOK_HANDLE)
+
 !    --------------------------------------------------------------------
 !*       1. PRESET.
 !           ------
 
-IF (LHOOK) CALL DR_HOOK('OBSHOR',0,ZHOOK_HANDLE)
 CALL GSTATS(43,0)
 ITS = NTSLOTNO
 
@@ -340,7 +349,7 @@ ENDIF
 !           ----------------
 
 CALL SLINT(&
- & KPROMB,KIBUFP1,KASLB1, &
+ & KPROMB   ,KASLB1, &
  & ZLAT     ,ZLON, &
  & POBB1U5  ,POBB1V5  ,POBB1T5 ,POBB1GFL5  , &
  & POBB1EZ5 ,POBB1EH5, &

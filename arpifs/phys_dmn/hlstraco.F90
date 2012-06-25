@@ -1,7 +1,7 @@
 !options xopt(noeval)
 subroutine hlstraco(                             &
 !     scalars and logicals 
-     &              kcall,    knhor,   knlev,    &
+     &              kcall,    khor,    klev,     &
      &              kstart,   kstop,   kstep,    &
      &              pdtime,   ldstat,            &
 !     prognostic arrays
@@ -83,8 +83,8 @@ use yhloption ,only : lhltend
 ! Scalars 
 
 integer(kind=jpim),intent(in)    ::  kcall    ! mode of call 
-integer(kind=jpim),intent(in)    ::  knhor    ! hor. loop dimension
-integer(kind=jpim),intent(in)    ::  knlev    ! number of vert. lev.
+integer(kind=jpim),intent(in)    ::  khor     ! hor. loop dimension
+integer(kind=jpim),intent(in)    ::  klev     ! number of vert. lev.
 integer(kind=jpim),intent(in)    ::  kstart   ! start index of loops
 integer(kind=jpim),intent(in)    ::  kstop    ! end index of loops 
 integer(kind=jpim),intent(in)    ::  kstep    ! step no. in forecast
@@ -93,125 +93,125 @@ logical,           intent(in)    ::  ldstat   ! statistics switch
 
 ! Prognostic variables
 
-real(kind=jprb),   intent(in)    ::  pu(knhor,knlev)    
+real(kind=jprb),   intent(in)    ::  pu(khor,klev)    
 !                                    first horiz. wind component  (m/s) 
-real(kind=jprb),   intent(in)    ::  pv(knhor,knlev)
+real(kind=jprb),   intent(in)    ::  pv(khor,klev)
 !                                    second horiz. wind component (m/s)  
-real(kind=jprb),   intent(in)    ::  pt(knhor,knlev)
+real(kind=jprb),   intent(in)    ::  pt(khor,klev)
 !                                    temperature (K)
-real(kind=jprb),   intent(in)    ::  pq(knhor,knlev)
+real(kind=jprb),   intent(in)    ::  pq(khor,klev)
 !                                    specific humidity    (kg/kg)
-real(kind=jprb),   intent(inout) ::  pcw(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  pcw(khor,klev)
 !                                    specific cloud water (kg/kg) 
-real(kind=jprb),   intent(inout) ::  pcice(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  pcice(khor,klev)
 !                                    specific cloud ice   (kg/kg)
-real(kind=jprb),   intent(inout) ::  pqampli(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  pqampli(khor,klev)
 !                                    amplitude of hum. fluctuations
-real(kind=jprb),   intent(inout) ::  ptke(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  ptke(khor,klev)
 !                                    TKE
 
 ! Diagnostic variables 
 
-real(kind=jprb),   intent(inout) ::  ptotcov(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  ptotcov(khor,klev)
 !                                    fractional cloud cover
-real(kind=jprb),   intent(in)    ::  pomf(knhor,knlev)
+real(kind=jprb),   intent(in)    ::  pomf(khor,klev)
 !                                    vertical velocity (Pa/s)
-real(kind=jprb),   intent(in)    ::  pfrland(knhor)
+real(kind=jprb),   intent(in)    ::  pfrland(khor)
 !                                    fraction of land
-real(kind=jprb),   intent(inout) ::  pdqdtin(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  pdqdtin(khor,klev)
 !                                    specific humidity tendency (1/s) 
-real(kind=jprb),   intent(inout) ::  pdcwdin(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  pdcwdin(khor,klev)
 !                                    specific cloud water tendency (1/s)  
-real(kind=jprb),   intent(inout) ::  pdicedin(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  pdicedin(khor,klev)
 !                                    specific cloud ice tendency (1/s) 
-real(kind=jprb),   intent(inout) ::  pdtdtin(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  pdtdtin(khor,klev)
 !                                    temperature tendency (K/s) 
-real(kind=jprb),   intent(in)    ::  pf(knhor,knlev)
+real(kind=jprb),   intent(in)    ::  pf(khor,klev)
 !                                    full level pressure (Pa) 
-real(kind=jprb),   intent(in)    ::  phalf(knhor,0:knlev)
+real(kind=jprb),   intent(in)    ::  phalf(khor,0:klev)
 !                                    half level pressure (Pa)
-real(kind=jprb),   intent(inout) ::  ptendt(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  ptendt(khor,klev)
 !                                    accumulated temperature ph-tendency
-real(kind=jprb),   intent(inout) ::  ptendq(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  ptendq(khor,klev)
 !                                    accumulated spec. hum. ph-tendency 
-real(kind=jprb),   intent(inout) ::  ptendql(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  ptendql(khor,klev)
 !                                    accumulated spec. cloud water ph-tendency
-real(kind=jprb),   intent(inout) ::  ptendqi(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  ptendqi(khor,klev)
 !                                    accumulated spec. cloud ice ph-tendency  
 
 ! Fluxes 
 
-real(kind=jprb),   intent(inout) ::  pdiftq(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pdiftq(khor,0:klev)
 !                                    turbulence flux of spec. hum.
-real(kind=jprb),   intent(inout) ::  pdiftql(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pdiftql(khor,0:klev)
 !                                    turbulence liquid water flux 
-real(kind=jprb),   intent(inout) ::  pdiftqn(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pdiftqn(khor,0:klev)
 !                                    turbulence snow/ice flux     
-real(kind=jprb),   intent(inout) ::  pdifts(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pdifts(khor,0:klev)
 !                                    turbulence flux of enthalpy
-real(kind=jprb),   intent(inout) ::  pdifcq(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pdifcq(khor,0:klev)
 !                                    convective flux of spec. hum.  
-real(kind=jprb),   intent(inout) ::  pdifcql(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pdifcql(khor,0:klev)
 !                                    convective flux of liquid water
-real(kind=jprb),   intent(inout) ::  pdifcqn(knhor,0:knlev) 
+real(kind=jprb),   intent(inout) ::  pdifcqn(khor,0:klev) 
 !                                    convective flux of ice
-real(kind=jprb),   intent(inout) ::  pdifcs(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pdifcs(khor,0:klev)
 !                                    convective flux of enthalpy
-real(kind=jprb),   intent(inout) ::  pfccql(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pfccql(khor,0:klev)
 !                                    convective liquid condensation flux
-real(kind=jprb),   intent(inout) ::  pfccqn(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pfccqn(khor,0:klev)
 !                                    convective ice condensation flux
-real(kind=jprb),   intent(inout) ::  pfcsql(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pfcsql(khor,0:klev)
 !                                    stratiform liquid condensation flux
-real(kind=jprb),   intent(inout) ::  pfcsqn(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pfcsqn(khor,0:klev)
 !                                    stratiform ice condensation flux
-real(kind=jprb),   intent(inout) ::  pfplcl(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pfplcl(khor,0:klev)
 !                                    convective liquid precipitation flux
-real(kind=jprb),   intent(inout) ::  pfplcn(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pfplcn(khor,0:klev)
 !                                    convective ice condensation flux
-real(kind=jprb),   intent(inout) ::  pfplsl(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pfplsl(khor,0:klev)
 !                                    stratiform liquid precipitation flux
-real(kind=jprb),   intent(inout) ::  pfplsn(knhor,0:knlev)  
+real(kind=jprb),   intent(inout) ::  pfplsn(khor,0:klev)  
 !                                    stratiform ice precipitation flux 
 
 character(len=8)  ,intent(in)    ::  cdlock
-! 
+
 !========================================================================
 !     Other declarations  
 
 logical              ::   llpupd
 
-real(kind=jprb)      ::   zahyb(knhor,knlev+1),zbhyb(knhor,knlev+1)
-real(kind=jprb)      ::   zdtdt(knhor,knlev),zdcwdt(knhor,knlev)
-real(kind=jprb)      ::   zdicedt(knhor,knlev)
-real(kind=jprb)      ::   zdqdt(knhor,knlev)
-real(kind=jprb)      ::   zps(knhor), zdpsdin(knhor)
-real(kind=jprb)      ::   zdpf(knhor,knlev),zpf(knhor,knlev)
+real(kind=jprb)      ::   zahyb(khor,klev+1),zbhyb(khor,klev+1)
+real(kind=jprb)      ::   zdtdt(khor,klev),zdcwdt(khor,klev)
+real(kind=jprb)      ::   zdicedt(khor,klev)
+real(kind=jprb)      ::   zdqdt(khor,klev)
+real(kind=jprb)      ::   zps(khor), zdpsdin(khor)
+real(kind=jprb)      ::   zdpf(khor,klev),zpf(khor,klev)
 real(kind=jprb)      ::   zconacc
 real(kind=jprb)      ::   zdtheta
 real(kind=jprb)      ::   zhook_handle
 
 !  Old HIRLAM diagnostic parameters to be computed   
 
-real(kind=jprb)  ::   zcov2d  (knhor)
-real(kind=jprb)  ::   zcwpath (knhor)
-real(kind=jprb)  ::   zdraindt(knhor)
-real(kind=jprb)  ::   zdsnowdt(knhor)
-real(kind=jprb)  ::   zpreta   (knhor,knlev)
-real(kind=jprb)  ::   zprcpst  (knhor) 
-real(kind=jprb)  ::   zprcpcu  (knhor)
-real(kind=jprb)  ::   zstsnow (knhor)
-real(kind=jprb)  ::   zcusnow (knhor)
-real(kind=jprb)  ::   zstcon  (knlev)
-real(kind=jprb)  ::   zstdcon (knlev)
-real(kind=jprb)  ::   zstcov  (knlev)
-real(kind=jprb)  ::   zstdcov (knlev)
-real(kind=jprb)  ::   zstccov (knlev)
-real(kind=jprb)  ::   zstscov (knlev) 
-real(kind=jprb)  ::   zstcw   (knlev)
-real(kind=jprb)  ::   zstcpnt (knlev)
-real(kind=jprb)  ::   zsttpnt (knlev)
-real(kind=jprb)  ::   zstscal (knlev)
+real(kind=jprb)  ::   zcov2d  (khor)
+real(kind=jprb)  ::   zcwpath (khor)
+real(kind=jprb)  ::   zdraindt(khor)
+real(kind=jprb)  ::   zdsnowdt(khor)
+real(kind=jprb)  ::   zpreta   (khor,klev)
+real(kind=jprb)  ::   zprcpst  (khor) 
+real(kind=jprb)  ::   zprcpcu  (khor)
+real(kind=jprb)  ::   zstsnow (khor)
+real(kind=jprb)  ::   zcusnow (khor)
+real(kind=jprb)  ::   zstcon  (klev)
+real(kind=jprb)  ::   zstdcon (klev)
+real(kind=jprb)  ::   zstcov  (klev)
+real(kind=jprb)  ::   zstdcov (klev)
+real(kind=jprb)  ::   zstccov (klev)
+real(kind=jprb)  ::   zstscov (klev) 
+real(kind=jprb)  ::   zstcw   (klev)
+real(kind=jprb)  ::   zstcpnt (klev)
+real(kind=jprb)  ::   zsttpnt (klev)
+real(kind=jprb)  ::   zstscal (klev)
 
 integer(kind=jpim)   ::   jl,  jk
 
@@ -223,7 +223,7 @@ if (lhook) call dr_hook('hlstraco',0,zhook_handle)
 !  ======================================================================
 !     1) Make precautions for input fields to be within realistic bounds
 
-      do jk=1,knlev
+      do jk=1,klev
         do jl=kstart,kstop  
           if( kstep <= 1 ) pqampli(jl,jk)=0.05_JPRB 
           pqampli(jl,jk)=max(min( pqampli(jl,jk),0.5_JPRB ), 0.005_JPRB )
@@ -264,7 +264,7 @@ if (lhook) call dr_hook('hlstraco',0,zhook_handle)
 !     ( zero tendency is an approximation )
 
       do jl=kstart,kstop
-        zps(jl)=phalf(jl,knlev) 
+        zps(jl)=phalf(jl,klev) 
         zdpsdin(jl)=0._JPRB
       enddo      
 
@@ -272,16 +272,16 @@ if (lhook) call dr_hook('hlstraco',0,zhook_handle)
 !     ( note that ahyb,bhyb are defined from 1:nlev,
 !     but phalf is defined from 0:nlev.
 
-      do jk=1,knlev+1
+      do jk=1,klev+1
         do jl=kstart,kstop
           zahyb(jl,jk)=0._JPRB
-          zbhyb(jl,jk)=phalf(jl,jk-1)/phalf(jl,knlev)
+          zbhyb(jl,jk)=phalf(jl,jk-1)/phalf(jl,klev)
         enddo 
       enddo 
 
 !     Initialize local arrays. 
 
-      do jk=1,knlev
+      do jk=1,klev
         do jl=kstart,kstop
           zdtdt(jl,jk)  =0.0_jprb
           zdqdt(jl,jk)  =0.0_jprb
@@ -305,7 +305,7 @@ if (lhook) call dr_hook('hlstraco',0,zhook_handle)
          zcusnow(jl)=0.0_jprb
       enddo
 
-      do jk=1,knlev
+      do jk=1,klev
          zstcon(jk)=0.0_jprb
          zstdcon(jk)=0.0_jprb
          zstcov(jk)=0.0_jprb
@@ -327,7 +327,7 @@ if (lhook) call dr_hook('hlstraco',0,zhook_handle)
 !     -------------------------------------------------------
       call hlcondfc (                                      &
 !     integers    
-     &             knhor,        knlev,         kstart,    &
+     &             khor,         klev,          kstart,    &
      &             kstop,        kstep,                    &
 !     Prognostic variables   
      &             pt,           pq,                       &
@@ -358,8 +358,8 @@ if (lhook) call dr_hook('hlstraco',0,zhook_handle)
 !     -------------------------------------------------------------
       call hlconds (                                       & 
 !     integers and logicals
-     &             kcall,        knhor,         knlev,     &
-     &             kstart,       kstop,         kstep,     &                      
+     &             kcall,        khor,          klev,      &
+     &             kstart,       kstop,         kstep,     &
      &             pdtime,       zconacc,       zdtheta,   &
      &             ldstat,       llpupd,                   &
 !     prognostic variables 
@@ -373,7 +373,6 @@ if (lhook) call dr_hook('hlstraco',0,zhook_handle)
      &             pdicedin,     zdicedt,                  &
      &             zpf,          zdpf,          zps,       &
      &             zdpsdin,      zahyb,         zbhyb,     &
-
      &             zcov2d,       zcwpath,       zdraindt,  &
      &             zdsnowdt,     zpreta,        zprcpst,   &
      &             zprcpcu,      zstsnow,       zcusnow,   &
@@ -392,9 +391,9 @@ if (lhook) call dr_hook('hlstraco',0,zhook_handle)
 !        processes by adding them to the accumulated physics 
 !        tendencies.
 !     ===========================================================
-!     
+
       if( lhltend ) then     
-        do jk=1,knlev
+        do jk=1,klev
           do jl=kstart,kstop
             ptendt(jl,jk)  = ptendt(jl,jk)  + zdtdt(jl,jk)
             ptendq(jl,jk)  = ptendq(jl,jk)  + zdqdt(jl,jk)
@@ -410,7 +409,7 @@ if (lhook) call dr_hook('hlstraco',0,zhook_handle)
 !        tendency ("enthalpy") = T*cpair*ccpq* dq/dt + cp*dT/dt
 !     =========================================================
 
-      do jk=1,knlev
+      do jk=1,klev
         do jl=kstart,kstop
           pdifcs(jl,jk)=                              &
      &    pdifcs(jl,jk)*cpair*(1. +ccpq*pq(jl,jk)) +  &
@@ -424,28 +423,28 @@ if (lhook) call dr_hook('hlstraco',0,zhook_handle)
 !        conversion routine 'hltend2flx':
 !     ---------------------------------------------------------
 
-      call hltend2flx ( knhor,    knlev,   kstart,    &
+      call hltend2flx ( khor,     klev,    kstart,    &
      &                  kstop,    zdpf,    pdifcs     )
 
-      call hltend2flx ( knhor,    knlev,   kstart,    &
+      call hltend2flx ( khor,     klev,    kstart,    &
      &                  kstop,    zdpf,    pdifcq     )
 
-      call hltend2flx ( knhor,    knlev,   kstart,    &
+      call hltend2flx ( khor,     klev,    kstart,    &
      &                  kstop,    zdpf,    pdifcql    )
 
-      call hltend2flx ( knhor,    knlev,   kstart,    &
+      call hltend2flx ( khor,     klev,    kstart,    &
      &                  kstop,    zdpf,    pdifcqn    )
 
-      call hltend2flx ( knhor,    knlev,   kstart,    &
+      call hltend2flx ( khor,     klev,    kstart,    &
      &                  kstop,    zdpf,    pfccql     )
 
-      call hltend2flx ( knhor,    knlev,   kstart,    &
+      call hltend2flx ( khor,     klev,    kstart,    &
      &                  kstop,    zdpf,    pfccqn     )
-!   
-      call hltend2flx ( knhor,    knlev,   kstart,    &
+
+      call hltend2flx ( khor,     klev,    kstart,    &
      &                  kstop,    zdpf,    pfcsql     )
 
-      call hltend2flx ( knhor,    knlev,   kstart,    &
+      call hltend2flx ( khor,     klev,    kstart,    &
      &                  kstop,    zdpf,    pfcsqn     )
 
 !    =========================================================

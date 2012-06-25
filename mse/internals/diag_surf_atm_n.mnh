@@ -26,6 +26,7 @@ SUBROUTINE DIAG_SURF_ATM_n(HPROGRAM)
 !
 
 !
+USE MODD_SURF_CONF,      ONLY : CPROGNAME
 USE MODD_SURF_ATM_n,     ONLY : XSEA, XTOWN, XNATURE, XWATER, TTIME,              &
                                 NSIZE_SEA, NSIZE_TOWN, NSIZE_NATURE, NSIZE_WATER, &
                                 NDIM_SEA,  NDIM_TOWN,  NDIM_NATURE,  NDIM_WATER,  &
@@ -109,6 +110,9 @@ REAL, DIMENSION(:,:), ALLOCATABLE :: ZFRAC_TILE! fraction of each tile
 !-------------------------------------------------------------------------------------
 ! Preliminaries: Tile related operations
 !-------------------------------------------------------------------------------------
+!
+CPROGNAME = HPROGRAM
+!
 ! FLAGS for the various surfaces:
 !
 GSEA      = NDIM_SEA    >0

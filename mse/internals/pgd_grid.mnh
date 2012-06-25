@@ -136,10 +136,7 @@ IF (LEN_TRIM(YFILETYPE)>0 .AND. LEN_TRIM(YINIFILE)>0 ) THEN
   IF (YFILETYPE=='MESONH') THEN
     CALL GRID_FROM_FILE(HPROGRAM,YINIFILE,YFILETYPE,OGRID,CGRID,NGRID_PAR,XGRID_PAR,NL)
   ELSE
-    WRITE(ILUOUT,*) 'Error in PGD_SURF_ATM'
-    WRITE(ILUOUT,*) 'It is not yet possible to initialized the grid from the file:'
-    WRITE(ILUOUT,*) 'HFILE=', HFILE,'HFILETYPE=', HFILETYPE
-    STOP
+    CALL ABOR1_SFX('PGD_GRID: FILE TYPE NOT SUPPORTED '//HFILETYPE//' FOR FILE '//HFILE)
   END IF
 !
 ELSE
@@ -148,9 +145,7 @@ ELSE
 !             --------------------
 !
   IF (CGRID=='NONE      ' .OR. CGRID=='          ') THEN
-    WRITE(ILUOUT,*) 'Error in PGD_SURF_ATM'
-    WRITE(ILUOUT,*) 'Grid type is not initialized, CGRID=', CGRID
-    STOP
+    CALL ABOR1_SFX('PGD_GRID: GRID TYPE NOT INITIALIZED, CGRID='//CGRID)
 
 !
 !*    5.3     Grid initialized

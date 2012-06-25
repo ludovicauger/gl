@@ -1,11 +1,11 @@
 INTERFACE
-      SUBROUTINE ARO_MNHC(PRSVS, PRHODREF, PTSTEP, &
-                          PTHT, PABST,             &
-                          PRHODJ, PRT, PLAT, PLON,             &
-                          PALB_UV, PZS, PZENITH, PZZ,          &
-                          KYEAR, KMONTH, KDAY, PTIME,          &
-                          KLON,KLEV,NSV, KRR,                  &
-                          KTCOUNT, KLUOUT )
+      SUBROUTINE ARO_MNHC(PRSVS, PRHODREF, PTSTEP,    &
+                          PTHT, PABST,                &
+                          PRT, PLAT, PLON,            &
+                          PALB_UV, PZS, PZENITH, PZZ, &
+                          KYEAR, KMONTH, KDAY, PTIME, &
+                          KLON,KLEV,NSV, KRR,         &
+                          KTCOUNT, KLUOUT,NDIAG,PPEZDIAG)
 !!
 !!*** *ARO_MNHC*  monitor of the chemical module of MesoNH-C
 !!
@@ -77,10 +77,9 @@ INTEGER(KIND=JPIM),   INTENT(IN)   :: KLEV     !Number of vertical levels
 INTEGER(KIND=JPIM),   INTENT(IN)   :: NSV     ! Number of passive scalar
 INTEGER(KIND=JPIM),   INTENT(IN)   :: KRR      ! Number of moist variables
 REAL(KIND=JPRB), DIMENSION(KLON,1,KLEV+2,NSV),  INTENT(INOUT) :: PRSVS       ! source of scalar variable
-REAL(KIND=JPRB), DIMENSION(KLON,1,KLEV+2),    INTENT(IN)    :: PRHODREF    ! iteration count
+REAL(KIND=JPRB), DIMENSION(KLON,1,KLEV+2),      INTENT(IN)    :: PRHODREF    ! iteration count
 REAL(KIND=JPRB),    INTENT(IN)    :: PTSTEP      ! time step of MesoNH
-REAL(KIND=JPRB), DIMENSION(KLON,1,KLEV+2),    INTENT(IN)    :: PTHT, PABST ! theta and pressure at t
-REAL(KIND=JPRB), DIMENSION(KLON,1,KLEV+2),    INTENT(IN)    :: PRHODJ      ! ( rhod J ) = dry density
+REAL(KIND=JPRB), DIMENSION(KLON,1,KLEV+2),      INTENT(IN)    :: PTHT, PABST ! theta and pressure at t
 REAL(KIND=JPRB), DIMENSION(KLON,1,KLEV+2,KRR),  INTENT(IN)    :: PRT         ! moist variables at t
 REAL(KIND=JPRB), DIMENSION(KLON,1),   INTENT(IN)    :: PLAT, PLON  ! lat, lon of each points
 REAL(KIND=JPRB), DIMENSION(KLON,1),   INTENT(IN)    :: PALB_UV, PZS, PZENITH
@@ -91,6 +90,9 @@ INTEGER(KIND=JPIM), INTENT(IN)    :: KDAY        ! Current Day
 REAL(KIND=JPRB),    INTENT(IN)    :: PTIME       ! Current time in second
 INTEGER(KIND=JPIM), INTENT(IN)    :: KTCOUNT     ! iteration count
 INTEGER(KIND=JPIM), INTENT(IN)    :: KLUOUT      ! unit for output listing count
+INTEGER(KIND=JPIM),   INTENT(IN)   :: NDIAG   ! nb of diagnostics
+REAL(KIND=JPRB), DIMENSION(KLON,KLEV,NDIAG),INTENT(INOUT)  :: PPEZDIAG
+
 !
 !
 END SUBROUTINE ARO_MNHC

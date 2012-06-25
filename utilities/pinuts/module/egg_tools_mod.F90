@@ -1,6 +1,6 @@
 MODULE EGGX_TOOLS
   !
-  ! Version 2007.0920 by JD GRIL
+  ! Version 2008.0820 by JD GRIL
   !
   !
 #include "mykind.h"
@@ -267,71 +267,83 @@ CONTAINS
     DAOUEG_PG%VAREGG%INDICES%NDGUX  = NDGUX 
     DAOUEG_PG%VAREGG%INDICES%NBZONL = NBZONL
     DAOUEG_PG%VAREGG%INDICES%NBZONG = NBZONG
-    IF (DAOUEG_PG%VAREGG%PARAP%ERPK <  0.0_JPRB) THEN 
-       ! lat-lon case
-       ! Input Coords in 0+Radians, Output in 0+Radians
-       IF ( DAOUEG_PG%VAREGG%PARAP%NROTEQ >= 0_JPIM ) THEN
-          DAOUEG_PG%VAREGG%PARAG%CEN%LON=(DAOUEG_PG%VAREGG%PARAG%SW%LON+DAOUEG_PG%VAREGG%PARAG%NE%LON)/2.0_JPRB
-          ! If old cadre and lat-lon case make
-          ! modif june 03 if SW%LON > NE%LON then do CENTER%LON=CENTER%LON+TPI
-          IF (DAOUEG_PG%VAREGG%PARAG%SW%LON > DAOUEG_PG%VAREGG%PARAG%NE%LON) &
-               DAOUEG_PG%VAREGG%PARAG%CEN%LON=DAOUEG_PG%VAREGG%PARAG%CEN%LON+TPI
-          ! centre in middle of SW & NE
-          DAOUEG_PG%VAREGG%PARAG%CEN%LAT=(DAOUEG_PG%VAREGG%PARAG%SW%LAT+DAOUEG_PG%VAREGG%PARAG%NE%LAT)/2.0_JPRB 
-          DAOUEG_PG%VAREGG%PARAG%CEN=ANGLE_DOMAIN(DAOUEG_PG%VAREGG%PARAG%CEN,TPI,'0+','R')
-       END IF
+    IF (DAOUEG_PG%VAREGG%PARAP%ZCODIL >= 0.0) THEN
+       ! Non Academic case lmap=.TRUE. see SUEGEO1)
+       IF (DAOUEG_PG%VAREGG%PARAP%ERPK <  0.0_JPRB) THEN 
+          ! lat-lon case
+          ! Input Coords in 0+Radians, Output in 0+Radians
+          IF ( DAOUEG_PG%VAREGG%PARAP%NROTEQ >= 0_JPIM ) THEN
+             DAOUEG_PG%VAREGG%PARAG%CEN%LON=(DAOUEG_PG%VAREGG%PARAG%SW%LON+DAOUEG_PG%VAREGG%PARAG%NE%LON)/2.0_JPRB
+             ! If old cadre and lat-lon case make
+             ! modif june 03 if SW%LON > NE%LON then do CENTER%LON=CENTER%LON+TPI
+             IF (DAOUEG_PG%VAREGG%PARAG%SW%LON > DAOUEG_PG%VAREGG%PARAG%NE%LON) &
+                  DAOUEG_PG%VAREGG%PARAG%CEN%LON=DAOUEG_PG%VAREGG%PARAG%CEN%LON+TPI
+             ! centre in middle of SW & NE
+             DAOUEG_PG%VAREGG%PARAG%CEN%LAT=(DAOUEG_PG%VAREGG%PARAG%SW%LAT+DAOUEG_PG%VAREGG%PARAG%NE%LAT)/2.0_JPRB 
+             DAOUEG_PG%VAREGG%PARAG%CEN=ANGLE_DOMAIN(DAOUEG_PG%VAREGG%PARAG%CEN,TPI,'0+','R')
+          END IF
+          DO IY=NDGSA,NDGEN
+             DO IX=NDLSA,NDLSUR
+                DAOUEG_PG%PGE(IX,IY)%LON=ANGLE_DOMAIN(DAOUEG_PG%VAREGG%PARAG%CEN%LON+(REAL(IX,KIND=JPRB)- &
+                     (REAL(NDLUX+NDLUN,KIND=JPRB)/2.0_JPRB))*PDL%ONX,TPI,'0+','R')
+                DAOUEG_PG%PGE(IX,IY)%LAT=DAOUEG_PG%VAREGG%PARAG%CEN%LAT+(REAL(IY,KIND=JPRB)- &
+                     (REAL(NDGUX+NDGUN,KIND=JPRB)/2.0_JPRB))*PDL%ONY
+             END DO
+          END DO
+          DAOUEG_PG%PGM(:,:)     = 1.0_JPRB
+          DAOUEG_PG%PGN(:,:)%LON = 0.0_JPRB
+          DAOUEG_PG%PGN(:,:)%LAT = 1.0_JPRB
+       ELSE
+          ! Input Coords in 0+Radians, Output in 0+Radians in EGGX_N  
+          CALL EGGX_N(TPI                                   , &
+               RA                                            , &
+               DAOUEG_PG%VAREGG%PARAP%NROTEQ                 , &
+               DAOUEG_PG%VAREGG%PARAG%ROT%LON                , &
+               DAOUEG_PG%VAREGG%PARAG%ROT%LAT                , &
+               DAOUEG_PG%VAREGG%PARAP%EBETA                  , &
+               DAOUEG_PG%VAREGG%PARAG%SW%LON                 , &
+               DAOUEG_PG%VAREGG%PARAG%SW%LAT                 , &
+               DAOUEG_PG%VAREGG%PARAG%NE%LON                 , &
+               DAOUEG_PG%VAREGG%PARAG%NE%LAT                 , &
+               DAOUEG_PG%VAREGG%PARAG%REF%LON                , &
+               DAOUEG_PG%VAREGG%PARAG%REF%LAT                , &
+               DAOUEG_PG%VAREGG%PARAP%ERPK                   , &
+               KULOUT                                        , &
+               DAOUEG_PG%VAREGG%PARAP%NSOTRP                 , &
+               DAOUEG_PG%VAREGG%PARAP%NGIVO                  , &
+               DAOUEG_PG%PGE(:,:)%LON                        , &
+               DAOUEG_PG%PGE(:,:)%LAT                        , &
+               DAOUEG_PG%PGM(:,:)                            , &
+               DAOUEG_PG%PGN(:,:)%LON                        , & 
+               DAOUEG_PG%PGN(:,:)%LAT                        , &
+               NDLSA                                         , &
+               NDLSUR                                        , &
+               NDGSA                                         , &
+               NDGEN                                         , &
+               DAOUEG_PG%VAREGG%INDICES%NDLUN                , &
+               DAOUEG_PG%VAREGG%INDICES%NDLUX                , &
+               DAOUEG_PG%VAREGG%INDICES%NDGUN                , &
+               DAOUEG_PG%VAREGG%INDICES%NDGUX                , &
+               DAOUEG_PG%VAREGG%PARAG%EDEL%ONX               , &
+               DAOUEG_PG%VAREGG%PARAG%EDEL%ONY               , &
+               DAOUEG_PG%VAREGG%PARAG%CEN%LON                , &
+               DAOUEG_PG%VAREGG%PARAG%CEN%LAT)
+       ENDIF
+       DAOUEG_PG%PGE(NDLUN:NDLUX,NDGUN:NDGUX) = RESHAPE(ANGLE_DOMAIN(&
+            RESHAPE(DAOUEG_PG%PGE(NDLUN:NDLUX,NDGUN:NDGUX),(/(NDLUX-NDLUN+1_JPIM)*(NDGUX-NDGUN+1_JPIM)/)),TPI,'-+','R'), &
+            (/(NDLUX-NDLUN+1_JPIM),(NDGUX-NDGUN+1_JPIM)/))
+    ELSE
+       ! Academic case LMAP=.FALSE. see SUEGEO1
        DO IY=NDGSA,NDGEN
           DO IX=NDLSA,NDLSUR
-             DAOUEG_PG%PGE(IX,IY)%LON=ANGLE_DOMAIN(DAOUEG_PG%VAREGG%PARAG%CEN%LON+(REAL(IX,KIND=JPRB)- &
-                                                   (REAL(NDLUX+NDLUN,KIND=JPRB)/2.0_JPRB))*PDL%ONX,TPI,'0+','R')
-             DAOUEG_PG%PGE(IX,IY)%LAT=DAOUEG_PG%VAREGG%PARAG%CEN%LAT+(REAL(IY,KIND=JPRB)- &
-                                                   (REAL(NDGUX+NDGUN,KIND=JPRB)/2.0_JPRB))*PDL%ONY
+             DAOUEG_PG%PGE(IX,IY)%LON=REAL(IX)
+             DAOUEG_PG%PGE(IX,IY)%LAT=REAL(IY)
           END DO
        END DO
        DAOUEG_PG%PGM(:,:)     = 1.0_JPRB
        DAOUEG_PG%PGN(:,:)%LON = 0.0_JPRB
        DAOUEG_PG%PGN(:,:)%LAT = 1.0_JPRB
-    ELSE
-       ! Input Coords in 0+Radians, Output in 0+Radians in EGGX_N  
-       CALL EGGX_N(TPI                                   , &
-            RA                                            , &
-            DAOUEG_PG%VAREGG%PARAP%NROTEQ                 , &
-            DAOUEG_PG%VAREGG%PARAG%ROT%LON                , &
-            DAOUEG_PG%VAREGG%PARAG%ROT%LAT                , &
-            DAOUEG_PG%VAREGG%PARAP%EBETA                  , &
-            DAOUEG_PG%VAREGG%PARAG%SW%LON                 , &
-            DAOUEG_PG%VAREGG%PARAG%SW%LAT                 , &
-            DAOUEG_PG%VAREGG%PARAG%NE%LON                 , &
-            DAOUEG_PG%VAREGG%PARAG%NE%LAT                 , &
-            DAOUEG_PG%VAREGG%PARAG%REF%LON                , &
-            DAOUEG_PG%VAREGG%PARAG%REF%LAT                , &
-            DAOUEG_PG%VAREGG%PARAP%ERPK                   , &
-            KULOUT                                        , &
-            DAOUEG_PG%VAREGG%PARAP%NSOTRP                 , &
-            DAOUEG_PG%VAREGG%PARAP%NGIVO                  , &
-            DAOUEG_PG%PGE(:,:)%LON                        , &
-            DAOUEG_PG%PGE(:,:)%LAT                        , &
-            DAOUEG_PG%PGM(:,:)                            , &
-            DAOUEG_PG%PGN(:,:)%LON                        , & 
-            DAOUEG_PG%PGN(:,:)%LAT                        , &
-            NDLSA                                         , &
-            NDLSUR                                        , &
-            NDGSA                                         , &
-            NDGEN                                         , &
-            DAOUEG_PG%VAREGG%INDICES%NDLUN                , &
-            DAOUEG_PG%VAREGG%INDICES%NDLUX                , &
-            DAOUEG_PG%VAREGG%INDICES%NDGUN                , &
-            DAOUEG_PG%VAREGG%INDICES%NDGUX                , &
-            DAOUEG_PG%VAREGG%PARAG%EDEL%ONX               , &
-            DAOUEG_PG%VAREGG%PARAG%EDEL%ONY               , &
-            DAOUEG_PG%VAREGG%PARAG%CEN%LON                , &
-            DAOUEG_PG%VAREGG%PARAG%CEN%LAT)
     ENDIF
-
-    DAOUEG_PG%PGE(NDLUN:NDLUX,NDGUN:NDGUX) = RESHAPE(ANGLE_DOMAIN(&
-         RESHAPE(DAOUEG_PG%PGE(NDLUN:NDLUX,NDGUN:NDGUX),(/(NDLUX-NDLUN+1_JPIM)*(NDGUX-NDGUN+1_JPIM)/)),TPI,'-+','R'),&
-         (/(NDLUX-NDLUN+1_JPIM),(NDGUX-NDGUN+1_JPIM)/))
-
     DAOUEG_PG%RMAX%LON = MAXVAL(DAOUEG_PG%PGE(NDLUN:NDLUX,NDGUN:NDGUX)%LON)
     DAOUEG_PG%RMAX%LAT = MAXVAL(DAOUEG_PG%PGE(NDLUN:NDLUX,NDGUN:NDGUX)%LAT)
     DAOUEG_PG%RMIN%LON = MINVAL(DAOUEG_PG%PGE(NDLUN:NDLUX,NDGUN:NDGUX)%LON)
@@ -532,3 +544,4 @@ CONTAINS
   END FUNCTION TRUNCA
 
 END MODULE EGGX_TOOLS
+

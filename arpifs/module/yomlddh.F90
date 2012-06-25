@@ -66,6 +66,7 @@ LOGICAL :: LHDFIL
 LOGICAL :: LONLYVAR
 LOGICAL :: LHDORIGP
 LOGICAL :: LHDCDPI
+LOGICAL :: LFLEXDIA
 
 !     ------------------------------------------------------------------
 END MODULE YOMLDDH

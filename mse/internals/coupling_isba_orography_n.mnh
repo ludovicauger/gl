@@ -32,10 +32,13 @@ SUBROUTINE COUPLING_ISBA_OROGRAPHY_n(HPROGRAM, HCOUPLING,                       
 !!      Original    01/2004
 !!      modified    05/2004 by P. LeMoigne: vertical shift of implicit
 !!                          coefficients
+!!      B. Decharme   2008   reset the subgrid topographic effect on the forcing
 !----------------------------------------------------------------
 !
 USE MODD_CSTS,   ONLY : XSTEFAN
 USE MODD_ISBA_n, ONLY : XSSO_SLOPE, XEMIS_NAT, XTSRAD_NAT, XZS
+!
+USE MODD_SURF_ATM, ONLY : LNOSOF
 !
 USE MODI_FORCING_VERT_SHIFT
 ! 
@@ -139,12 +142,29 @@ INTEGER                         :: JSV     ! loop on scalar variables
 !
 !-------------------------------------------------------------------------------------
 !
+! 
+!*      0.     No parameterization of subgrid orography effects on fields
+!              ----------------------------------------------------------
+!
+IF(LNOSOF)THEN
+!
+  ZTA     = PTA
+  ZQA     = PQA
+  ZPS     = PPS
+  ZPA     = PPS
+  ZRHOA   = PRHOA
+!
+!-------------------------------------------------------------------------------------
+ELSE
+!        
 !*      1.     Goes from atmospheric orography to surface orography
 !              ----------------------------------------------------
 !
-CALL FORCING_VERT_SHIFT(PZS,XZS,PTA,PQA,PPA,PRHOA,ZTA,ZQA,ZPA,ZRHOA)
+  CALL FORCING_VERT_SHIFT(PZS,XZS,PTA,PQA,PPA,PRHOA,ZTA,ZQA,ZPA,ZRHOA)
 !
-ZPS = ZPA + (PPS - PPA)
+  ZPS = ZPA + (PPS - PPA)
+!
+ENDIF
 !
 ! vertical shift of implicit coefficients contained in the explicit part
 !
@@ -174,8 +194,12 @@ ZPET_B_COEF = PPET_B_COEF + ZTA - PTA
 !
 ! The subgrid slope comes from the XSSO_SLOPE field.
 !
+IF(LNOSOF)THEN
+   Z3D_TOT_SURF(:) = 1.
+ELSE
+   Z3D_TOT_SURF(:) = SQRT(1.+XSSO_SLOPE(:)**2)
+ENDIF
 !
-Z3D_TOT_SURF(:) = SQRT(1.+XSSO_SLOPE(:)**2)
 !
 !-------------------------------------------------------------------------------------
 !

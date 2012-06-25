@@ -1,9 +1,9 @@
-! Library:phys $Id: hlconds.F90 5126 2007-05-11 16:21:54Z towil $
+! Library:phys $Id: hlconds.F90 5391 2007-09-25 09:22:24Z xiaohua $
 
 !options xopt(noeval)
   subroutine hlconds(                                          &   
 !    integers and logicals
-     &                 kcall,        knhor,         knlev,     &
+     &                 kcall,        khor,          klev,      &
      &                 kstart,       kstop,         kstep,     &
      &                 pdtime,       pconacc,       pdtheta,   & 
      &                 ldstat,       ldupd,                    &
@@ -18,7 +18,6 @@
      &                 pdicedin,     pdicedt,                  &
      &                 ppf,          pdpf,          pps,       &
      &                 pdpsdin,      pahyb,         pbhyb,     &
-
      &                 pcov2d,       pcwpath,       pdraindt,  &
      &                 pdsnowdt,     preta,         prcpst,    &
      &                 prcpcu,       pstsnow,       pcusnow,   &
@@ -54,7 +53,6 @@
 !     'hlcondcv'     ( computes heating and moistening due to
 !                      convection )
 !     'hlcloudcv'    ( computes cloud cover in all model layers )
-
 !     'hlcondst'     ( computes heating and moistening due to
 !                      stratiform condensation )
 !     'hlprevap'     ( computes precipitation release and evaporation
@@ -68,7 +66,7 @@
 !     -------
 !     Bent H. Sass, (DMI), based on the research during the
 !                    the HIRLAM I-V projects.
-!                  
+
 !     MODIFICATIONS:
 !     ------------- 
 !     Original version for ALADIN/ARPEGE: 2005-12-27
@@ -93,8 +91,8 @@ implicit none
 ! Scalars and logicals 
 
 integer(kind=jpim),intent(in)    ::  kcall    ! mode of call 
-integer(kind=jpim),intent(in)    ::  knhor    ! hor. loop dimension
-integer(kind=jpim),intent(in)    ::  knlev    ! number of vert. lev.
+integer(kind=jpim),intent(in)    ::  khor     ! hor. loop dimension
+integer(kind=jpim),intent(in)    ::  klev     ! number of vert. lev.
 integer(kind=jpim),intent(in)    ::  kstart   ! start index of loops
 integer(kind=jpim),intent(in)    ::  kstop    ! end index of loops 
 integer(kind=jpim),intent(in)    ::  kstep    ! step no. in forecast
@@ -107,104 +105,104 @@ logical,           intent(in)    ::  ldupd    ! stratiform cond. on preliminary
                                               ! forecast values or on old values
 ! Prognostic variables
 
-real(kind=jprb),   intent(in)    ::  pu(knhor,knlev)    
+real(kind=jprb),   intent(in)    ::  pu(khor,klev)    
 !                                    first horiz. wind component  (m/s) 
-real(kind=jprb),   intent(in)    ::  pv(knhor,knlev)
+real(kind=jprb),   intent(in)    ::  pv(khor,klev)
 !                                    second horiz. wind component (m/s)  
-real(kind=jprb),   intent(in)    ::  pt(knhor,knlev)
+real(kind=jprb),   intent(in)    ::  pt(khor,klev)
 !                                    temperature (K)
-real(kind=jprb),   intent(in)    ::  pq(knhor,knlev)
+real(kind=jprb),   intent(in)    ::  pq(khor,klev)
 !                                    specific humidity    (kg/kg)
-real(kind=jprb),   intent(inout) ::  pcw(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  pcw(khor,klev)
 !                                    specific cloud water (kg/kg) 
-real(kind=jprb),   intent(inout) ::  pcice(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  pcice(khor,klev)
 !                                    specific cloud ice   (kg/kg)
-real(kind=jprb),   intent(inout) ::  pqampli(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  pqampli(khor,klev)
 !                                    amplitude of hum. fluctuations
-real(kind=jprb),   intent(inout) ::  ptke(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  ptke(khor,klev)
 
 ! Diagnostic variables 
 
-real(kind=jprb),   intent(in)    ::  pomf(knhor,knlev)
+real(kind=jprb),   intent(in)    ::  pomf(khor,klev)
 !                                    vertical velocity (Pa/s)
-real(kind=jprb),   intent(inout) ::  ptotcov(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  ptotcov(khor,klev)
 !                                    fractional cloud cover
-real(kind=jprb),   intent(in)    ::  pfrland(knhor)
+real(kind=jprb),   intent(in)    ::  pfrland(khor)
 !                                    fraction of land
-real(kind=jprb),   intent(inout) ::  pdqdtin(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  pdqdtin(khor,klev)
 !                                    input specific humidity tendency (1/s) 
-real(kind=jprb),   intent(inout) ::  pdqdt(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  pdqdt(khor,klev)
 !                                    specific humidity tendency (1/s)
-real(kind=jprb),   intent(inout) ::  pdcwdin(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  pdcwdin(khor,klev)
 !                                    input specific cloud water tendency (1/s)  
-real(kind=jprb),   intent(inout) ::  pdcwdt(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  pdcwdt(khor,klev)
 !                                    specific cloud water tendency (1/s)
-real(kind=jprb),   intent(inout) ::  pdicedin(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  pdicedin(khor,klev)
 !                                    input specific cloud ice tendency (1/s) 
-real(kind=jprb),   intent(inout) ::  pdicedt(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  pdicedt(khor,klev)
 !                                    specific cloud ice tendency (1/s)
-real(kind=jprb),   intent(inout) ::  pdtdtin(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  pdtdtin(khor,klev)
 !                                    input temperature tendency (K/s) 
-real(kind=jprb),   intent(inout) ::  pdtdt(knhor,knlev)
+real(kind=jprb),   intent(inout) ::  pdtdt(khor,klev)
 !                                    temperature tendency (K/s)
-real(kind=jprb),   intent(in)    ::  ppf(knhor,knlev)
+real(kind=jprb),   intent(in)    ::  ppf(khor,klev)
 !                                    full level pressure (Pa) 
-real(kind=jprb),   intent(in)    ::  pdpf(knhor,knlev)
+real(kind=jprb),   intent(in)    ::  pdpf(khor,klev)
 !                                    pressure thickness (half level diff. in Pa)
-real(kind=jprb),   intent(in)    ::  pps(knhor)
+real(kind=jprb),   intent(in)    ::  pps(khor)
 !                                    surface pressure (Pa) 
-real(kind=jprb),   intent(in)    ::  pdpsdin(knhor)
+real(kind=jprb),   intent(in)    ::  pdpsdin(khor)
 !                                    input surface pressure tendency (Pa/s)
-real(kind=jprb),   intent(in)    ::  pahyb(knhor,knlev+1)
+real(kind=jprb),   intent(in)    ::  pahyb(khor,klev+1)
 !                                    hybrid (A) type of parameter (Pa)
-real(kind=jprb),   intent(in)    ::  pbhyb(knhor,knlev+1)
+real(kind=jprb),   intent(in)    ::  pbhyb(khor,klev+1)
 !                                    hybrid (B) type of parameter 
  
-real(kind=jprb),   intent(inout) ::  pcov2d(knhor)
-real(kind=jprb),   intent(inout) ::  pcwpath(knhor)
-real(kind=jprb),   intent(inout) ::  pdraindt(knhor)
-real(kind=jprb),   intent(inout) ::  pdsnowdt(knhor)
-real(kind=jprb),   intent(inout) ::  preta(knhor,knlev)
-real(kind=jprb),   intent(inout) ::  prcpst(knhor)
-real(kind=jprb),   intent(inout) ::  prcpcu(knhor)
-real(kind=jprb),   intent(inout) ::  pstsnow(knhor)
-real(kind=jprb),   intent(inout) ::  pcusnow(knhor)
-real(kind=jprb),   intent(inout) ::  pstcon(knlev)
-real(kind=jprb),   intent(inout) ::  pstdcon(knlev)
-real(kind=jprb),   intent(inout) ::  pstcov(knlev)
-real(kind=jprb),   intent(inout) ::  pstdcov(knlev)
-real(kind=jprb),   intent(inout) ::  pstccov(knlev)
-real(kind=jprb),   intent(inout) ::  pstscov(knlev)
-real(kind=jprb),   intent(inout) ::  pstcw(knlev)
-real(kind=jprb),   intent(inout) ::  pstcpnt(knlev)
-real(kind=jprb),   intent(inout) ::  psttpnt(knlev)
-real(kind=jprb),   intent(inout) ::  pstscal(knlev)
+real(kind=jprb),   intent(inout) ::  pcov2d(khor)
+real(kind=jprb),   intent(inout) ::  pcwpath(khor)
+real(kind=jprb),   intent(inout) ::  pdraindt(khor)
+real(kind=jprb),   intent(inout) ::  pdsnowdt(khor)
+real(kind=jprb),   intent(inout) ::  preta(khor,klev)
+real(kind=jprb),   intent(inout) ::  prcpst(khor)
+real(kind=jprb),   intent(inout) ::  prcpcu(khor)
+real(kind=jprb),   intent(inout) ::  pstsnow(khor)
+real(kind=jprb),   intent(inout) ::  pcusnow(khor)
+real(kind=jprb),   intent(inout) ::  pstcon(klev)
+real(kind=jprb),   intent(inout) ::  pstdcon(klev)
+real(kind=jprb),   intent(inout) ::  pstcov(klev)
+real(kind=jprb),   intent(inout) ::  pstdcov(klev)
+real(kind=jprb),   intent(inout) ::  pstccov(klev)
+real(kind=jprb),   intent(inout) ::  pstscov(klev)
+real(kind=jprb),   intent(inout) ::  pstcw(klev)
+real(kind=jprb),   intent(inout) ::  pstcpnt(klev)
+real(kind=jprb),   intent(inout) ::  psttpnt(klev)
+real(kind=jprb),   intent(inout) ::  pstscal(klev)
 
 ! Fluxes 
 
-real(kind=jprb),   intent(inout) ::  pdifcq(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pdifcq(khor,0:klev)
 !                                    convective flux of spec. hum.  
-real(kind=jprb),   intent(inout) ::  pdifcql(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pdifcql(khor,0:klev)
 !                                    convective flux of liquid water
-real(kind=jprb),   intent(inout) ::  pdifcqn(knhor,0:knlev) 
+real(kind=jprb),   intent(inout) ::  pdifcqn(khor,0:klev) 
 !                                    convective flux of ice
-real(kind=jprb),   intent(inout) ::  pdifcs(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pdifcs(khor,0:klev)
 !                                    convective flux of enthalpy
-real(kind=jprb),   intent(inout) ::  pfccql(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pfccql(khor,0:klev)
 !                                    convective liquid condensation flux
-real(kind=jprb),   intent(inout) ::  pfccqn(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pfccqn(khor,0:klev)
 !                                    convective ice condensation flux
-real(kind=jprb),   intent(inout) ::  pfcsql(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pfcsql(khor,0:klev)
 !                                    stratiform liquid condensation flux
-real(kind=jprb),   intent(inout) ::  pfcsqn(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pfcsqn(khor,0:klev)
 !                                    stratiform ice condensation flux
-real(kind=jprb),   intent(inout) ::  pfplcl(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pfplcl(khor,0:klev)
 !                                    convective liquid precipitation flux
-real(kind=jprb),   intent(inout) ::  pfplcn(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pfplcn(khor,0:klev)
 !                                    convective ice condensation flux
-real(kind=jprb),   intent(inout) ::  pfplsl(knhor,0:knlev)
+real(kind=jprb),   intent(inout) ::  pfplsl(khor,0:klev)
 !                                    stratiform liquid precipitation flux
-real(kind=jprb),   intent(inout) ::  pfplsn(knhor,0:knlev)  
+real(kind=jprb),   intent(inout) ::  pfplsn(khor,0:klev)  
 !                                    stratiform ice precipitation flux 
 
 ! -----------------------------------------------------------------------
@@ -213,77 +211,80 @@ real(kind=jprb),   intent(inout) ::  pfplsn(knhor,0:knlev)
 
 ! First indicator arrays which are integer arrays.
 
-integer(kind=jpim)      ::  jlabcv(knhor,knlev)
-integer(kind=jpim)      ::  jlabc(knhor,knlev)
-integer(kind=jpim)      ::  jlab(knhor,knlev)
-integer(kind=jpim)      ::  jindic(knhor)
+integer(kind=jpim)      ::  jlabcv(khor,klev)
+integer(kind=jpim)      ::  jlabc(khor,klev)
+integer(kind=jpim)      ::  jlab(khor,klev)
+integer(kind=jpim)      ::  jindic(khor)
 
 ! Other work arrays 
 
-real(kind=jprb)         ::  zrhuc(knhor,knlev)
-real(kind=jprb)         ::  zdcusn(knhor)
-real(kind=jprb)         ::  zdstsn(knhor)
-real(kind=jprb)         ::  zmr(knhor)
-real(kind=jprb)         ::  zpcoef(knhor)
-real(kind=jprb)         ::  zpsp(knhor)
-real(kind=jprb)         ::  zrk1(knhor)
-real(kind=jprb)         ::  zrk2(knhor)
-real(kind=jprb)         ::  zldcp(knhor,knlev)
-real(kind=jprb)         ::  zdqsdt(knhor)
-real(kind=jprb)         ::  zdqsdp(knhor)
-real(kind=jprb)         ::  zqmax(knhor)
-real(kind=jprb)         ::  zqsatc(knhor)
-real(kind=jprb)         ::  zqsat(knhor,knlev)
-real(kind=jprb)         ::  zqp(knhor,knlev)
-real(kind=jprb)         ::  ztp(knhor,knlev)
-real(kind=jprb)         ::  zcwp(knhor,knlev)
-real(kind=jprb)         ::  zcicep(knhor,knlev)
-real(kind=jprb)         ::  ztc(knhor,knlev)
-real(kind=jprb)         ::  zqc(knhor,knlev)
-real(kind=jprb)         ::  zrhu(knhor,knlev)
-real(kind=jprb)         ::  zqliq(knhor,knlev)
-real(kind=jprb)         ::  ztcdif(knhor,knlev)
-real(kind=jprb)         ::  zqcdif(knhor,knlev)
-real(kind=jprb)         ::  zqac(knhor,knlev)
-real(kind=jprb)         ::  zdptot(knhor,knlev)
-real(kind=jprb)         ::  zdpcld(knhor,knlev)
-real(kind=jprb)         ::  zbfrac(knhor,knlev)
-real(kind=jprb)         ::  zdift(knhor,knlev)
-real(kind=jprb)         ::  zdifq(knhor,knlev) 
-real(kind=jprb)         ::  zbu(knhor,knlev)
-real(kind=jprb)         ::  zbuca(knhor,knlev)
-real(kind=jprb)         ::  zgpot(knhor,knlev)
-real(kind=jprb)         ::  zscdif(knhor,knlev)
-real(kind=jprb)         ::  zdifs(knhor,knlev)
-real(kind=jprb)         ::  zdptop(knhor,knlev)
-real(kind=jprb)         ::  zcptop(knhor,knlev)
-real(kind=jprb)         ::  zcpcld(knhor,knlev)
-real(kind=jprb)         ::  zten(knhor,knlev)
-real(kind=jprb)         ::  ztentop(knhor,knlev)
-real(kind=jprb)         ::  ztencld(knhor,knlev)
-real(kind=jprb)         ::  zqentop(knhor,knlev)
-real(kind=jprb)         ::  zqencld(knhor,knlev)
-real(kind=jprb)         ::  zqen(knhor,knlev)
-real(kind=jprb)         ::  zqcen(knhor,knlev)
-real(kind=jprb)         ::  zqcetop(knhor,knlev)
-real(kind=jprb)         ::  zqcecld(knhor,knlev)
-real(kind=jprb)         ::  zimfac(knhor,knlev)
-real(kind=jprb)         ::  ztet(knhor,knlev)
-real(kind=jprb)         ::  zcoefh(knhor,knlev)
-real(kind=jprb)         ::  zedep(knhor)
-real(kind=jprb)         ::  zwq(knhor,knlev)
-real(kind=jprb)         ::  zwql(knhor,knlev)
-real(kind=jprb)         ::  zwqi(knhor,knlev)
-real(kind=jprb)         ::  zwt(knhor,knlev)
+real(kind=jprb)         ::  zrhuc(khor,klev)
+real(kind=jprb)         ::  zdcusn(khor)
+real(kind=jprb)         ::  zdstsn(khor)
+real(kind=jprb)         ::  zmr(khor)
+real(kind=jprb)         ::  zpcoef(khor)
+real(kind=jprb)         ::  zpsp(khor)
+real(kind=jprb)         ::  zrk1(khor)
+real(kind=jprb)         ::  zrk2(khor)
+real(kind=jprb)         ::  zldcp(khor,klev)
+real(kind=jprb)         ::  zdqsdt(khor)
+real(kind=jprb)         ::  zdqsdp(khor)
+real(kind=jprb)         ::  zqmax(khor)
+real(kind=jprb)         ::  zqsatc(khor)
+real(kind=jprb)         ::  zqsat(khor,klev)
+real(kind=jprb)         ::  zqp(khor,klev)
+real(kind=jprb)         ::  ztp(khor,klev)
+real(kind=jprb)         ::  zcwp(khor,klev)
+real(kind=jprb)         ::  zcicep(khor,klev)
+real(kind=jprb)         ::  ztc(khor,klev)
+real(kind=jprb)         ::  zqc(khor,klev)
+real(kind=jprb)         ::  zrhu(khor,klev)
+real(kind=jprb)         ::  zqliq(khor,klev)
+real(kind=jprb)         ::  ztcdif(khor,klev)
+real(kind=jprb)         ::  zqcdif(khor,klev)
+real(kind=jprb)         ::  zqac(khor,klev)
+real(kind=jprb)         ::  zdptot(khor,klev)
+real(kind=jprb)         ::  zdpcld(khor,klev)
+real(kind=jprb)         ::  zbfrac(khor,klev)
+real(kind=jprb)         ::  zdift(khor,klev)
+real(kind=jprb)         ::  zdifq(khor,klev) 
+real(kind=jprb)         ::  zbu(khor,klev)
+real(kind=jprb)         ::  zbuca(khor,klev)
+real(kind=jprb)         ::  zgpot(khor,klev)
+real(kind=jprb)         ::  zscdif(khor,klev)
+real(kind=jprb)         ::  zdifs(khor,klev)
+real(kind=jprb)         ::  zdptop(khor,klev)
+real(kind=jprb)         ::  zcptop(khor,klev)
+real(kind=jprb)         ::  zcpcld(khor,klev)
+real(kind=jprb)         ::  zten(khor,klev)
+real(kind=jprb)         ::  ztentop(khor,klev)
+real(kind=jprb)         ::  ztencld(khor,klev)
+real(kind=jprb)         ::  zqentop(khor,klev)
+real(kind=jprb)         ::  zqencld(khor,klev)
+real(kind=jprb)         ::  zqen(khor,klev)
+real(kind=jprb)         ::  zqcen(khor,klev)
+real(kind=jprb)         ::  zqcetop(khor,klev)
+real(kind=jprb)         ::  zqcecld(khor,klev)
+real(kind=jprb)         ::  zimfac(khor,klev)
+real(kind=jprb)         ::  ztet(khor,klev)
+real(kind=jprb)         ::  zcoefh(khor,klev)
+real(kind=jprb)         ::  zedep(khor)
+real(kind=jprb)         ::  zwq(khor,klev)
+real(kind=jprb)         ::  zwql(khor,klev)
+real(kind=jprb)         ::  zwqi(khor,klev)
+real(kind=jprb)         ::  zwt(khor,klev)
+!    treatment of additional near surface loss of cloud condensate.
 
+real(kind=jprb)         ::  zpresur(klev)
+ 
 !    -----------------------------------------------------------
-!    1.5 Other local variables 
+!    1.5 Other local variables
 !    -----------------------------------------------------------
-
+real(kind=jprb)      ::   zsigint,zaddpr
 real(kind=jprb)      ::   zwrk1, zwrk2, zwrk3, zwrk4, &
  &                        zwrk5, zwrk6, zwrk7, zwrk8
-real(kind=jprb)      ::   zhook_handle 
-integer(kind=jpim)   ::   jl, jk   
+real(kind=jprb)      ::   zhook_handle
+integer(kind=jpim)   ::   jl, jk
 
 !    -----------------------------------------------------------------------      
 !    1.6 Nomenclature for labels describing convective structure  
@@ -307,35 +308,26 @@ integer(kind=jpim)   ::   jl, jk
 !                    (disregarding precipitation and condensation processes)
 !       pdifcqn      convective tendency of ice associated with
 !                    transport processes
-
 !       pfccql       convective tendency for specific humidity 
 !                    (normally negative)
 !                    associated with the convective liquid water 
 !                    condensation (disregarding precipitation)
-
 !       pfccqn       convective tendency for specific humidity
 !                    (normally negative)
 !                    associated with the convective ice condensation
 !                    (disregarding precipitation)
-
 !       pfplcl      flux profile of convective rain  
-
 !       pfplcn      flux profile of convective snow  
-
 !       pfplsl      flux profile of stratiform rain  
-
 !       pfplsn      flux profile of stratiform snow
-! 
 !       pfcsql      tendency of specific humidity associated with
 !                   condensation of cloud water
 !                   involving latent heat release but not
 !                   precipitation.
-
 !       pfcsqn      tendency of specific humidity associated with
 !                   condensation of cloud ice
 !                   involving latent heat release but not
 !                   precipitation.
-
 !     ==============================================================
 !     1.8  Special include files (interface files):
 
@@ -353,7 +345,7 @@ integer(kind=jpim)   ::   jl, jk
 !        dynamics, vertical diffusion and radiation 
 !     ==============================================================
 
-      do jk=1,knlev
+      do jk=1,klev
         do jl=kstart,kstop
           ztp(jl,jk)   =pt(jl,jk)      + pdtime*pdtdtin(jl,jk)
           zqp(jl,jk)   =pq(jl,jk)      + pdtime*pdqdtin(jl,jk)
@@ -391,7 +383,7 @@ integer(kind=jpim)   ::   jl, jk
 
       call hlqcampli(                                     &
 !    scalars and logicals 
-     &                     knhor,     knlev,    kstart,   &
+     &                     khor,      klev,     kstart,   &
      &                     kstop,     1,        pdtime,   &
      &                     pdtheta,                       &
 !    prognostic variables  
@@ -414,7 +406,7 @@ integer(kind=jpim)   ::   jl, jk
 
         call hlnocondcv(                                  &
 !    integers and logicals  
-     &                     kcall,     knhor,    knlev,    &
+     &                     kcall,     khor,     klev,     &
      &                     kstart,    kstop,              &
 !    work arrays   
      &                     jlabcv,    jlabc,    jlab      )
@@ -424,7 +416,7 @@ integer(kind=jpim)   ::   jl, jk
 !     --------------------------------------------------------- 
           call hlcondst(                               & 
 !    scalars and logicals 
-     &                  1,         knhor,    knlev,    &
+     &                  1,         khor,     klev,     &
      &                  kstep,     kstart,   kstop,    &
      &                  pdtime,                        &
 !    prognostic variables 
@@ -444,7 +436,7 @@ integer(kind=jpim)   ::   jl, jk
         else
 !    ---------------------------------------------------------
 
-           do jk=1,knlev
+           do jk=1,klev
               do jl=kstart,kstop
                  zwq(jl,jk)  =pq(jl,jk)
                  zwql(jl,jk) =pcw(jl,jk)
@@ -455,7 +447,7 @@ integer(kind=jpim)   ::   jl, jk
        
            call hlcondst(                              & 
 !    scalars and logicals 
-     &                  1,         knhor,    knlev,    &
+     &                  1,         khor,     klev,     &
      &                  kstep,     kstart,   kstop,    &
      &                  pdtime,                        &
 !    prognostic variables 
@@ -484,14 +476,13 @@ integer(kind=jpim)   ::   jl, jk
         if( hloption(2) /= 5 ) then
           call hlcondcv(                                  &
 !    scalars and logicals 
-     &                     kcall,     knhor,    knlev,    &
+     &                     kcall,     khor,     klev,     &
      &                     kstart,    kstop,    kstep,    &
      &                     pdtime,    pconacc,  pdtheta,  &
 !    prognostic variables 
      &                     pu,        pv,       pt,       &
      &                     pq,        pcw,      pcice,    &  
      &                     pqampli,   ptke,               &
-
 !    diagnostic fields
      &                     ptotcov,   pahyb,    pbhyb,    & 
      &                     ppf,       pdpf,     pdqdtin,  &
@@ -526,7 +517,7 @@ integer(kind=jpim)   ::   jl, jk
 
         call hlcloudcv(                                   &
 !    scalars and logicals 
-     &                     knhor,     knlev,    kstart,   &
+     &                     khor,      klev,     kstart,   &
      &                     kstop,     kstep,    pdtime,   &
      &                     pconacc,                       &
 !    prognostic variables 
@@ -547,10 +538,22 @@ integer(kind=jpim)   ::   jl, jk
 !        updated due to condensation processes during the
 !        current time step. 
 !     =========================================================
+!     Compute array factor 'zpresur' modifying precipitation release
+
+      zsigint=0.02_jprb
+      zaddpr =60.0_jprb
+
+      do jk=1,klev
+        zpresur(jk)=1.0_jprb
+        if( pbhyb(kstart,jk) > 1.0_jprb -zsigint ) &
+        & zpresur(jk)=1.0_jprb +  &
+        & zaddpr*(zsigint -1.0_jprb +pbhyb(kstart,jk))/zsigint
+        zpresur(jk)=max( zpresur(jk), 1.0_jprb )
+      enddo
 
         call hlprevap (                                 & 
 !    scalars and logicals 
-     &                 knhor,     knlev,    kstep,      &
+     &                 khor,      klev,     kstep,      &
      &                 kstart,    kstop,    pdtime,     &
 !    diagnostic variables 
      &                 ptotcov,   pomf,     pdpf,       &
@@ -565,6 +568,7 @@ integer(kind=jpim)   ::   jl, jk
      &                 zpsp,      zldcp,    zbuca,      &
      &                 zqp,       ztp,      zcwp,       &
      &                 zcicep,    zqsat,    zdqsdt,     &
+     &                 zpresur,                         &
 !    fluxes/tendencies 
      &                 pfplcl,    pfplcn,               &
      &                 pfplsl,    pfplsn,   pfccql,     &
@@ -575,7 +579,7 @@ integer(kind=jpim)   ::   jl, jk
 !        due to condensation, of relevant variables. 
 !     ===========================================================
 
-        do jk=1,knlev
+        do jk=1,klev
         do jl=kstart,kstop
           pdtdt(jl,jk)=(ztp(jl,jk) -pt(jl,jk))/pdtime        -  &
      &    pdtdtin(jl,jk) 
@@ -597,7 +601,7 @@ integer(kind=jpim)   ::   jl, jk
 
         call hlqcampli(                                   &
 !    scalars and logicals 
-     &                     knhor,     knlev,    kstart,   &
+     &                     khor,      klev,     kstart,   &
      &                     kstop,     2,        pdtime,   &
      &                     pdtheta,                       &
 !    prognostic variables  
@@ -632,7 +636,7 @@ integer(kind=jpim)   ::   jl, jk
 !     10.2 compute total horizontal cloud cover in two steps
 !         compute  vertically integrated cloud water.
 !     ---------------------------------------------------------
-        do jk=1,knlev
+        do jk=1,klev
           do jl=kstart,kstop
             if(jk > 1) then
                pcov2d(jl) = pcov2d(jl)*                   &
@@ -657,7 +661,7 @@ integer(kind=jpim)   ::   jl, jk
 
         if (ldstat) then
            zwrk1=0._JPRB
-           do jk = 1,knlev
+           do jk = 1,klev
               zwrk2=0._JPRB
               zwrk3=0._JPRB
               zwrk4=0._JPRB
@@ -677,7 +681,7 @@ integer(kind=jpim)   ::   jl, jk
                  zrk2(jl) = max(zrk2(jl), pqampli(jl,jk))
 
                  if( (pqampli(jl,jk) > 0._JPRB) .and. &
-     &               (zrk1(jl) == 0._JPRB) ) then
+      &              (zrk1(jl) == 0._JPRB) ) then
                     zrk1(jl) = 1._JPRB
                     zwrk1=zwrk1 +1._JPRB
                  endif

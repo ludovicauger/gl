@@ -1,8 +1,9 @@
 !     ######spl
-      SUBROUTINE HYDRO_SGH (HISBA,HRUNOFF,HRAIN,HHORT,                &
+      SUBROUTINE HYDRO_SGH (HISBA,HRUNOFF,HRAIN,HHORT,                 &
                              PD_G,PTHICK,PWSAT,PWFC,PWG,PWGI,PPG,      &
                              PPG_MELT,PMUF,PKSAT,PBCOEF,PMPOTSAT,      &
-                             PKSAT_ICE, PD_ICE,PFSAT,PHORTON, PDUNNE   )
+                             PKSAT_ICE, PD_ICE,PFSAT,PHORTON, PDUNNE,  &
+                             PFFLOOD,PIFLOOD,PIPFLOOD                  )
 !
 !     #####################################################################
 !
@@ -83,32 +84,28 @@ REAL, DIMENSION(:), INTENT(OUT)  :: PDUNNE, PHORTON
 !                                   PDUNNE  = Dunne runoff
 !                                   PHORTON = Horton runoff
 !
+REAL, DIMENSION(:), INTENT(IN   ) :: PFFLOOD, PIPFLOOD
+REAL, DIMENSION(:), INTENT(INOUT) :: PIFLOOD
+!                                    PIFLOOD = Floodplain infiltration     [kg/m²/s]
 !
 !*      0.2    declarations of local variables
 !
 !
 REAL, DIMENSION(SIZE(PPG))                        :: ZPG_INI
 !
+REAL, DIMENSION(SIZE(PPG))                        :: ZFSAT
 !
-REAL, DIMENSION(SIZE(PFSAT))                        :: ZFRZ, ZFROZEN, ZWSAT, ZIMAX, ZIMAX_ICE, &
-                                                       ZHORT_R, ZHORT_M, ZS, ZD_H, ZIF_MAX
-!                                                      ZFRZ     = diffusion impedance factor
-!                                                      ZFROZEN  = frozen soil fraction
-!                                                      ZIMAX     = maximum infiltration rate for unfrozen soil
-!                                                      ZIMAX_ICE    = maximum infiltration rate for frozen soil
-!
-!
-!
-INTEGER                                             :: INI, IND 
-!                                                      INI      = nombre de mailles        
-!                                                      IND      = Indice de boucle        
+REAL, DIMENSION(SIZE(PPG))                        :: ZFRZ, ZFROZEN, ZWSAT, ZIMAX, ZIMAX_ICE, &
+                                                     ZHORT_R, ZHORT_M, ZS, ZD_H, ZIF_MAX
+!                                                    ZFRZ     = diffusion impedance factor
+!                                                    ZFROZEN  = frozen soil fraction
+!                                                    ZIMAX     = maximum infiltration rate for unfrozen soil
+!                                                    ZIMAX_ICE    = maximum infiltration rate for frozen soil
 !
 !-------------------------------------------------------------------------------
 !
 !
 !initialize
-!
-INI=SIZE(PFSAT)
 !
 ZIMAX_ICE(:)   = 0.0
 ZIMAX    (:)   = 0.0
@@ -118,6 +115,16 @@ ZHORT_R(:) = 0.0
 ZHORT_M(:) = 0.0
 ZIF_MAX(:) = 0.0
 !
+ZFRZ (:) = 0.
+ZWSAT(:) = 0.
+ZD_H (:) = 0.
+ZIF_MAX(:) = 0.0
+!
+ZFSAT  (:) = 0.0
+IF(HRUNOFF=='SGH ')THEN
+    ZFSAT(:) = PFSAT(:)
+ENDIF
+!
 !to limit numerical artifacts
 !
 ZPG_INI(:) = PPG(:) + PPG_MELT(:)
@@ -125,33 +132,34 @@ ZPG_INI(:) = PPG(:) + PPG_MELT(:)
 !*           2. Horton runoff
 !            ----------------
 !
-IF(HHORT=='SGH'.AND.HISBA/='DIF')THEN
 !
-! Modify soil porosity as ice assumed to become part
-! of solid soil matrix (with respect to liquid flow):
+!Modify soil porosity as ice assumed to become part
+!of solid soil matrix (with respect to liquid flow):
 !
-  ZWSAT(:) = MAX(XWGMIN, PWSAT(:)-PWGI(:,2))        
+ZWSAT(:) = MAX(XWGMIN, PWSAT(:)-PWGI(:,2)) 
+!
+!calculate the frozen soil fraction of the grid cells
+!we see the first soil centimeters !
+!
+ZFROZEN (:) = PD_G(:,2)*PWGI(:,2)/(PD_ICE(:)*PWSAT(:))
+ZFROZEN (:) = MIN(ZFROZEN(:),1.)
+!
+!Impedance Factor from (Johnsson and Lundin 1991).
+!
+ZFRZ(:) = 10.**( -6. * (PWGI(:,2)/(PWGI(:,2)+PWG(:,2))))
+!
+IF(HHORT=='SGH')THEN
 !
 ! Soil moisture function
 !
   ZS   (:) = MIN(1.,PWG(:,2)/ZWSAT(:))
-!
-! Impedance Factor from (Johnsson and Lundin 1991).
-!
-  ZFRZ(:) = 10.**( -7. * (PWGI(:,2)/(PWGI(:,2)+PWG(:,2))))
-!
-! calculate the frozen soil fraction of the grid cells
-! we see the first soil centimeters !
-!
-  ZFROZEN (:) = PD_G(:,2)*PWGI(:,2)/(PD_ICE(:)*PWSAT(:))
-  ZFROZEN (:) = MIN(ZFROZEN(:),1.)
 !        
 ! calculate infiltration MAX on frozen soil
 !
   ZIMAX_ICE(:)=ZFRZ(:)*PKSAT_ICE(:)*(ZS(:)**(2*PBCOEF(:)+3.))
 !
 ! calculate infiltration MAX on unfrozen soil
-!        
+!    
   ZD_H(:)=MIN(0.10,PD_G(:,2))
   ZIMAX(:)=PKSAT(:)*(PBCOEF(:)*PMPOTSAT(:)*(ZS(:)-1.0)/ZD_H(:)+1.0)
 !
@@ -177,9 +185,19 @@ IF(HHORT=='SGH'.AND.HISBA/='DIF')THEN
   ZHORT_M(:) = (1.- ZFROZEN(:))* MAX(0.,PPG_MELT(:)-ZIMAX    (:)*XRHOLW)          & !unfrozen soil
              +      ZFROZEN(:) * MAX(0.,PPG_MELT(:)-ZIMAX_ICE(:)*XRHOLW)            !frozen soil
 !
-! calculate the  total Horton runoff
+! calculate the  total Horton runoff (if the flooding scheme is activated, the
+! horton runoff is explicitly calculated over the (1-Fflood) region because
+! the flood interception are already calculated in flood_intercept.f90.
 !
-  PHORTON(:) = (1.- PFSAT(:)) * (ZHORT_R(:)+ZHORT_M(:))
+  IF(HRUNOFF=='SGH ')THEN
+     WHERE(PFFLOOD(:)<ZFSAT(:))
+           PHORTON(:) = (1. - ZFSAT(:)) * (ZHORT_R(:)+ZHORT_M(:))
+     ELSEWHERE
+           PHORTON(:) = ZHORT_R(:) + ZHORT_M(:)
+     ENDWHERE
+  ELSE
+     PHORTON(:) = ZHORT_R(:) + ZHORT_M(:)
+  ENDIF          
 !
 ! calculate all water reaching the ground
 !
@@ -188,6 +206,9 @@ IF(HHORT=='SGH'.AND.HISBA/='DIF')THEN
 ELSE
 !
   PHORTON(:) = 0.0
+!
+  ZIMAX    (:)=PKSAT(:)
+  ZIMAX_ICE(:)=ZFRZ(:)*PKSAT_ICE(:)
 !
 ! calculate all water reaching the ground
 !
@@ -202,7 +223,7 @@ IF(HRUNOFF=='SGH ')THEN
 !        
 ! calculate the Dunne runoff 
 !
-  PDUNNE(:) = MAX(PPG(:),0.0) * PFSAT(:)
+  PDUNNE(:) = MAX(PPG(:),0.0) * MAX(ZFSAT(:)-PFFLOOD(:),0.0)
 !
 ELSE
 ! 
@@ -212,6 +233,13 @@ ENDIF
 !
 !*           4. infiltration rate
 !            --------------------
+!
+! calculate the maximum flood infiltration
+!
+ZIF_MAX(:) = (1.- ZFROZEN(:))* MIN(PIPFLOOD(:),ZIMAX    (:)*XRHOLW)          & !unfrozen soil
+           +      ZFROZEN(:) * MIN(PIPFLOOD(:),ZIMAX_ICE(:)*XRHOLW)            !frozen soil
+!
+PIFLOOD(:)=MAX(0.0,PFFLOOD(:)-ZFSAT(:))*ZIF_MAX(:)
 !
 !calculate the infiltration rate after runoff
 !
@@ -224,5 +252,9 @@ WHERE (PPG(:)<0.0)
       PHORTON(:) = 0.0
       PDUNNE (:) = 0.0
 ENDWHERE
+!
+!calculate the infiltration rate from floodplains
+!
+PPG  (:) = PPG(:) + PIFLOOD(:)
 !
 END SUBROUTINE HYDRO_SGH

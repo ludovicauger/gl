@@ -78,6 +78,10 @@ INTEGER,DIMENSION(JPMODELMAX)::NSV_SLTEND_A = 0 ! NSV_SLTBEG_A...NSV_SLTEND_A
 INTEGER,DIMENSION(JPMODELMAX)::NSV_AER_A = 0    ! number of aerosol scalar
 INTEGER,DIMENSION(JPMODELMAX)::NSV_AERBEG_A = 0 ! with indices in the range :
 INTEGER,DIMENSION(JPMODELMAX)::NSV_AEREND_A = 0 ! NSV_AERBEG_A...NSV_AEREND_A
+INTEGER,DIMENSION(JPMODELMAX)::NSV_DSTDEP_A    = 0    ! number of aqueous aerosol scalar
+INTEGER,DIMENSION(JPMODELMAX)::NSV_DSTDEPBEG_A = 0 ! with indices in the range :
+INTEGER,DIMENSION(JPMODELMAX)::NSV_DSTDEPEND_A = 0 ! NSV_AERBEG_A...NSV_AEREND_A
+
 
 ! Specific declaration for AROME / CO2 runs.....
 ! to be keep, and next to be introduced in MesoNH
@@ -128,6 +132,10 @@ INTEGER :: NSV_SLTEND  = 0 ! NSV_SLTBEG...NSV_SLTEND
 INTEGER :: NSV_AER     = 0 ! number of aerosol scalar variables
 INTEGER :: NSV_AERBEG  = 0 ! with indices in the range :
 INTEGER :: NSV_AEREND  = 0 ! NSV_AERBEG...NSV_AEREND
+
+INTEGER :: NSV_DSTDEP  = 0 ! number of aqueous aerosol scalar variables
+INTEGER :: NSV_DSTDEPBEG  = 0 ! with indices in the range :
+INTEGER :: NSV_DSTDEPEND  = 0 ! NSV_AERBEG...NSV_AEREND
 
 ! Specific declaration for AROME / CO2 runs.....
 ! to be keep, and next to be introduced in MesoNH

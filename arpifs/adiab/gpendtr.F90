@@ -17,11 +17,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA  
-USE YOMCT0   , ONLY :     LSPRT    ,LNHDYN 
+USE YOMCT0   , ONLY : LSPRT    ,LNHDYN 
 USE YOMCST   , ONLY : RD
 USE YOM_YGFL , ONLY : YGFL     ,YQ, YL, YI, YR, YS, YG
 
-#ifdef DOC
 !**** *GPENDTR - Final memory transfers in CPGLAG
 
 !     Purpose.
@@ -64,12 +63,9 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ, YL, YI, YR, YS, YG
 !      Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !       semi-lag advection of vertical divergence in the NH model.
 !      Modified 10-2002 K. YESSAD: cleanings for better vectorization.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified 04-02-06: Y. Seity : new arguments to GPRCP for AROME
-
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified 04-02-06: Y. Seity : new arguments to GPRCP for AROME
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

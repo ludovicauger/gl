@@ -6,8 +6,10 @@ SUBROUTINE LAPINEBAD(KST,KPROF,KSTGLO,&
  & PLON,PLAT,PQX,PQY,&
  & PLON5,PLAT5,PQX5,PQY5,&
  ! -----------------------------------------------------------------------
- & KL0,KLH0,PDLO,PDLAT,PCLA,PDVER,PVINTW,&
- & PDLO5,PDLAT5,PCLA5,PDVER5,PVINTW5,&
+ & KL0,KLH0,PDLO,PCLO,PCLOSLD,&
+ & PDLAT,PCLA,PCLASLD,PDVER,PVINTW,PVINTWSLD,&
+ ! -----------------------------------------------------------------------
+ & PDLO5,PCLO5,PCLOSLD5,PDLAT5,PCLA5,PCLASLD5,PDVER5,PVINTW5,PVINTWSLD5,&
  ! -----------------------------------------------------------------------
  & PCOSCO,PSINCO,PCOPHI,PSINLA,&
  & PLEV,&
@@ -23,11 +25,12 @@ USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NPROMA   ,&
  & NFLEVG   ,NDGSAH   ,NDGENH   ,NFLSA    ,NFLEN    ,&
  & NRLEVX   ,NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL
 USE YOMCT0   , ONLY : LRPLANE
+USE YOMDYNA  , ONLY : LSLHD
 USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NTLAG    ,LADVF    ,L2TLFF   
 USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
 USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
 USE YOMGEM   , ONLY : VDELB    ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,&
- & RC2P1    ,RC2M1    ,VRDETAH  ,VCUICO   ,NVAUTF   ,R4JP     ,VRLEVX   ,&
+ & RC2P1    ,RC2M1    ,VFE_RDETAH  ,VCUICO   ,NVAUTF   ,R4JP     ,VRLEVX   ,&
  & NLOENG   ,VETAH    ,VETAF
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMRIP   , ONLY : RTDT
@@ -101,17 +104,23 @@ USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15
 !                    of the 16 points interpolation grid.
 !          KLH0    - second value of index of the four western points
 !                    of the 16 points interpolation grid if needed.
-!          PDLO    - weights (distances) for horizontal interpolation
-!                    on a same longitude.
-!          PDLAT   - weight (distance) for horizontal interpolation
-!                    on a same latitude.
-!          PCLA    - weights (distances) for horizontal cubic interpolation
-!                    on a same latitude.
-!          PDVER   - weights (distances) for vertical linear interpolation
-!                    on a same vertical.
-!          PVINTW  - Vertical cubic interpolation weights.
-!          PDLO5,PDLAT5,PCLA5,PDVER5,PVINTW5:
-!                    cf. PDLO,PDLAT,PCLA,PDVER,PVINTW for trajectory.
+!          PDLO    - distances for horizontal linear interpolations
+!                    in longitude (latitude rows 0, 1, 2, 3)
+!          PCLO    - weights for horizontal cubic interpolations in
+!                    longitude (latitude rows 1, 2)
+!          PCLOSLD - weights for horizontal cubic interpolations in
+!                    longitude, SLHD case (latitude rows 1, 2)
+!          PDLAT   - distance for horizontal linear interpolations
+!                    in latitude
+!          PCLA    - weights for horizontal cubic interpolations
+!                    in latitude
+!          PCLASLD - weights for horizontal cubic interpolations
+!                    in latitude, SLHD case
+!          PDVER   - distance for vertical linear interpolation
+!          PVINTW  - vertical cubic interpolation weights
+!          PVINTWSLD-vertical cubic interpolation weights, SLHD case
+!          PDLO5,PCLO5,PCLOSLD5,PDLAT5,PCLA5,PCLASLD5,PDVER5,PVINTW5,PVINTWSLD5:
+!                    cf. PDLO,PCLO,PCLOSLD,PDLAT,..... for trajectory.
 ! -----------------------------------------------------------------------
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographical longitude
@@ -161,6 +170,8 @@ USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15
 !   F. Vana :  26/09/06 LRPLANE=.T.
 !   F. Vana :  08-Jan-2007 KDEP array for LAM
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   30-Jun-2008 J. Masek   Argument PCLO5 transferred to LARCINB5.
+!   F. Vana :  13-Aug-2008 Weights driven interpolation
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -196,15 +207,23 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQY5(NPROMA,NFLEVG)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(NPROMA,NFLEVG,0:3) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLH0(NPROMA,NFLEVG,0:3) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO(NPROMA,NFLEVG,0:3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLO(NPROMA,NFLEVG,3,2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLOSLD(NPROMA,NFLEVG,3,2)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLAT(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA(NPROMA,NFLEVG,2:4) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA(NPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLASLD(NPROMA,NFLEVG,3) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(NPROMA,NFLEVG,2:4) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(NPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWSLD(NPROMA,NFLEVG,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO5(NPROMA,NFLEVG,0:3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO5(NPROMA,NFLEVG,3,2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOSLD5(NPROMA,NFLEVG,3,2)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA5(NPROMA,NFLEVG,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA5(NPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLASLD5(NPROMA,NFLEVG,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW5(NPROMA,NFLEVG,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW5(NPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD5(NPROMA,NFLEVG,3) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOSCO(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINCO(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOPHI(NPROMA,NFLEVG) 
@@ -355,36 +374,70 @@ ENDDO
 !*       1.2   settings to zero:
 
 ! Zero local trig arrays:
+!CDIR COLLAPSE
 PLON(:,:)=0.0_JPRB
+!CDIR COLLAPSE
 PLAT(:,:)=0.0_JPRB
 
 ! Zero input arrays used as work space:
+!CDIR COLLAPSE
 PSINCO(:,:)=0.0_JPRB
+!CDIR COLLAPSE
 PCOSCO(:,:)=0.0_JPRB
+!CDIR COLLAPSE
 PSINLA(:,:)=0.0_JPRB
+!CDIR COLLAPSE
 PCOPHI(:,:)=0.0_JPRB
+!CDIR COLLAPSE
 PLEV(:,:)=0.0_JPRB
+!CDIR COLLAPSE
 PQX(:,:)=0.0_JPRB
+!CDIR COLLAPSE
 PQY(:,:)=0.0_JPRB
 
 ! Zero interpolated quantities:
+!CDIR COLLAPSE
 ZDP9(:,:)=0.0_JPRB
+!CDIR COLLAPSE
 ZU9(:,:)=0.0_JPRB
+!CDIR COLLAPSE
 ZV9(:,:)=0.0_JPRB
+!CDIR COLLAPSE
 ZT9(:,:)=0.0_JPRB
+!CDIR COLLAPSE
 ZGFL9(:,:,:)=0.0_JPRB
+!CDIR COLLAPSE
 ZC9(:,:)=0.0_JPRB
 
+!CDIR COLLAPSE
 ZZUZ9(:,:)=0.0_JPRB
+!CDIR COLLAPSE
 ZZVZ9(:,:)=0.0_JPRB
 
 ! Zero interpolation coefficients:
+!CDIR COLLAPSE
 PDLO(:,:,:)=0.0_JPRB
+!CDIR COLLAPSE
+PCLO(:,:,:,:)=0.0_JPRB
+!CDIR COLLAPSE
 PDLAT(:,:)=0.0_JPRB
+!CDIR COLLAPSE
 PCLA(:,:,:)=0.0_JPRB
+!CDIR COLLAPSE
 PDVER(:,:)=0.0_JPRB
+!CDIR COLLAPSE
 PVINTW(:,:,:)=0.0_JPRB
 
+IF (LSLHD) THEN
+!CDIR COLLAPSE
+  PCLOSLD(:,:,:,:)=0.0_JPRB
+!CDIR COLLAPSE
+  PCLASLD(:,:,:)=0.0_JPRB
+!CDIR COLLAPSE
+  PVINTWSLD(:,:,:)=0.0_JPRB
+ENDIF
+
+!CDIR COLLAPSE
 IOUT(:,:)=0
 
 !*       1.3   AD-trajectory:
@@ -395,8 +448,8 @@ CALL LARCINB5(NASLB1,NPROMA,&
  & NSTTYP,ZDSTRET,RC2M1,RC2P1,&
  & RLOCEN,RMUCEN,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
- & KL0,KLH0,PDLO5,&
- & PDLAT5,PCLA5,PDVER5,PVINTW5,&
+ & KL0,KLH0,PDLO5,PCLO5,PCLOSLD5,&
+ & PDLAT5,PCLA5,PCLASLD5,PDVER5,PVINTW5,PVINTWSLD5,&
  & PB15(1,MSLB1U95),PB15(1,MSLB1V95),PB15(1,MSLB1U05),PB15(1,MSLB1V05),&
  & PLON5,PLAT5,&
  & ZU95,ZV95,ZZUZ95,ZZVZ95,&
@@ -825,9 +878,9 @@ ELSEIF (NVLAG == 3) THEN
     DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
         ZC9(JROF,JLEV)=ZC9(JROF,JLEV)&
-         & +VDELB(JLEV)*VRDETAH(JLEV)*ZSPT1(JROF,JLEV)  
+         & +VDELB(JLEV)*VFE_RDETAH(JLEV)*ZSPT1(JROF,JLEV)  
         ZDP9(JROF,JLEV)=ZDP9(JROF,JLEV)&
-         & +VDELB(JLEV)*VRDETAH(JLEV)*ZSPT1(JROF,JLEV)  
+         & +VDELB(JLEV)*VFE_RDETAH(JLEV)*ZSPT1(JROF,JLEV)  
       ENDDO
     ENDDO
   ELSE
@@ -891,9 +944,10 @@ CALL LARCINBAD(NASLB1,NPROMA,KSTGLO,&
  & PB15(1,MSLB1U95),PB15(1,MSLB1V95),PB15(1,MSLB1U05),PB15(1,MSLB1V05),&
  & PB15(1,MSLB1T95),PB15(1,MSLB1T05),PB15(1,MSLB1GFL95),&
  & PB15(1,MSLB1C95),PB15(1,MSLB1C05),&
- & KL0,KLH0,PDLO5,&
- & PDLAT5,PCLA5,PDVER5,PVINTW5,KDEP,&
- & PDLO,PDLAT,PCLA,PDVER,PVINTW,&
+ & KL0,KLH0,&
+ & PDLO5,PCLO5,PCLOSLD5,PDLAT5,PCLA5,PCLASLD5,PDVER5,PVINTW5,PVINTWSLD5,&
+ & KDEP,&
+ & PDLO,PCLO,PCLOSLD,PDLAT,PCLA,PCLASLD,PDVER,PVINTW,PVINTWSLD,&
  & PLON,PLAT,&
  & PQX,PQY,&
  & ZDP9,&

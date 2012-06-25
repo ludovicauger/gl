@@ -1,17 +1,5 @@
-SUBROUTINE LATTEX_DNT(&
- ! INPUT
- & KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KSTEP,&
- & LDSETTLS,&
- & KXLAG ,PESGP , PESGM ,PXI  ,PXIGP ,PXIGM,&
- & PXT0  , PXT9,&
- & PMOY1X,&
- ! INPUT/OUTPUT
- & PXSI, PXNLT9, PXT1  ,PXL0   ,PXL9,&
- ! INPUT/OUTPUT (for PC scheme)
- & PCXNLT9, PCXNLT99, &
- ! INPUT OPTIONAL
- & LDPC_NESC &
- & )  
+SUBROUTINE LATTEX_DNT(KST,KPROF,LDSETTLS,KXLAG,PESGP,PESGM,PXT0,PXT9,PMOY1X,&
+ & PXSI,PXNLT9,PXT1,PXL0,PXL9,PCXNLT9,LDPC_NESC)  
 
 !------------------------------------------------------------------------------
 ! LATTEX_DNT - Semi-Lagrangian scheme.
@@ -30,20 +18,12 @@ SUBROUTINE LATTEX_DNT(&
 ! --------------------
 
 ! * INPUT:
-!          KPROMA  - horizontal dimension.
-!          KSTART  - first element of work.
+!          KST     - first element of work.
 !          KPROF   - depth of work.
-!          KFLEV   - number of layers.
-!          KFLSA   - lower number of layer for arrays with extra-layers.
-!          KFLEN   - upper number of layer for arrays with extra-layers.
-!          KSTEP   - Number of the current time-step.
 !          LDSETTLS- .T./.F.: Stable/Conventional extrapolations for SL2TL.
 !          KXLAG   - type of SL discretisation 
 !          PESGP   - (1 + uncentering factor).
 !          PESGM   - (1 - uncentering factor).
-!          PXI     - second o. dec. factor
-!          PXIGP   - second o. dec. - first times step:  1+xidt  other:  1+xidt
-!          PXIGM   - second o. dec. - first times step:  1-xidt  other:  1+xidt
 !          PXT0    - prognostic variable time t (predictor or SI),
 !                    preliminary t+dt (corrector)
 !          PXT9    - prognostic variable time t (corrector),
@@ -59,8 +39,6 @@ SUBROUTINE LATTEX_DNT(&
 !                    if KXLAG=3
 !          PXL9    - SL quantity to be interpolated at O 
 !          PCXNLT9 - buffer used during corrector
-!          PCXNLT99- buffer used during corrector in the case of
-!                    pseudo-second order decentering
 
 ! Externals
 ! ---------
@@ -85,61 +63,50 @@ SUBROUTINE LATTEX_DNT(&
 !   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LDFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Aug 2008): simplify XIDT treatment with PC + cleanings
+!   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCT0   , ONLY : LPC_NESC ,LPC_FULL ,LPC_CHEAP
-USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+
+USE YOMCT0   , ONLY : LPC_NESC ,LPC_FULL ,LPC_CHEAP
+USE YOMCT3   , ONLY : NSTEP
+USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFLSA    ,NFLEN
+USE YOMDYN   , ONLY : XIDT     ,NCURRENT_ITER
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 LOGICAL           ,INTENT(IN)    :: LDSETTLS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KXLAG 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGM 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXI 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXIGP 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXIGM 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXT9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PMOY1X(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXSI(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXNLT9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXT1(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXL0(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXL9(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCXNLT9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCXNLT99(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXT0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXT9(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMOY1X(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXSI(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXNLT9(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXT1(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXL0(NPROMA,NFLSA:NFLEN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXL9(NPROMA,NFLSA:NFLEN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCXNLT9(NPROMA,NFLEVG) 
 LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDPC_NESC
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLEV,JROF
 
-!     * ZMOY[X]NL (used only for 2TL SL scheme) is the non linear term
-!       - extrapolated at t+dt/2 if lsettls=false
-!       - a combination of the t and t-dt contributions for interpolation
-!         at the origin point if lsettls=true
-!     * Z[X]NLT0 (used only for 2TL SL scheme with lsettls=true) is the non
-!       linear term at t.
-REAL(KIND=JPRB) :: ZMOYXNL(KPROMA)
-REAL(KIND=JPRB) :: ZXNLT0(KPROMA)
-REAL(KIND=JPRB) :: ZXIDT0,ZXIDT9
+!     * ZXNLT0 (resp. ZXNLT1) the non linear term at t (resp. t+dt).
+REAL(KIND=JPRB) :: ZXNLT1(NPROMA)
+REAL(KIND=JPRB) :: ZXNLT0(NPROMA)
+REAL(KIND=JPRB) :: ZXIDT0,ZXIDT9,ZXIGP
 
-LOGICAL :: LLSI_XIDT
-LOGICAL :: LLCT
-LOGICAL :: LLPC_NESC
+LOGICAL :: LLCT,LLPC_NESC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -162,26 +129,11 @@ ELSE
   LLPC_NESC=LPC_NESC
 ENDIF
 
-! true if second order decentering is applied
-LLSI_XIDT = PXI > 0.0_JPRB
-
 LLCT = (LPC_FULL .AND. NCURRENT_ITER > 0)
 
-! factor for nonlinear residual at time 0 ( residual = A - ZXIDT0 B)
-
-IF( LLSI_XIDT.AND.KSTEP>0.AND..NOT.LLPC_NESC )THEN
-  ZXIDT0 = 1.0_JPRB+PXI
-ELSE
-  ZXIDT0 = 1.0_JPRB
-ENDIF
-
-! factor for nonlinear residual at time 9 ( residual = A - ZXIDT9 B)
-
-IF( LLSI_XIDT )THEN
-  ZXIDT9 = 1.0_JPRB+PXI
-ELSE
-  ZXIDT9 = 1.0_JPRB
-ENDIF
+ZXIDT0=1.0_JPRB+XIDT
+ZXIDT9=1.0_JPRB+XIDT
+ZXIGP=1.0_JPRB+XIDT
 
 !     ------------------------------------------------------------------
 
@@ -204,147 +156,74 @@ IF( .NOT.LLCT )THEN
     CALL ABOR1('LATTEX_DNT: If LPC_CHEAP=T, LPC_NESC should be T')
   ENDIF
 
-  DO JLEV=1,KFLEV
+  DO JLEV=1,NFLEVG
 
     ! nonlinear residual time t
-    DO JROF=KSTART,KPROF
+    DO JROF=KST,KPROF
       ZXNLT0(JROF)=PMOY1X(JROF,JLEV)+ZXIDT0*PXSI(JROF,JLEV)
     ENDDO
   
-    ! nonlinear residual time t+dt/2
-    IF (KSTEP <= 0) THEN
-      DO JROF=KSTART,KPROF
-        ZMOYXNL(JROF)=ZXNLT0(JROF)
-      ENDDO
-    ELSE
-      IF (LDSETTLS) THEN
-        IF (LLSI_XIDT) THEN
-          DO JROF=KSTART,KPROF
-            ZMOYXNL(JROF)=2.0_JPRB*ZXNLT0(JROF)-PXNLT9(JROF,JLEV)
-          ENDDO
-        ELSE
-          DO JROF=KSTART,KPROF
-            ZMOYXNL(JROF)=(1.0_JPRB+PESGM)*ZXNLT0(JROF)-PXNLT9(JROF,JLEV)
-          ENDDO
-        ENDIF
-      ELSEIF((.NOT.LDSETTLS).AND.LPC_FULL.AND.LLPC_NESC)THEN
-        IF(LLSI_XIDT)THEN
-          DO JROF=KSTART,KPROF
-            ZMOYXNL(JROF)=ZXNLT0(JROF)&
-             & +PXI*( 1.5_JPRB*PXSI(JROF,JLEV)-0.5_JPRB*PXNLT9(JROF,JLEV) )
-          ENDDO
-        ELSE
-          DO JROF=KSTART,KPROF
-            ZMOYXNL(JROF)=ZXNLT0(JROF)
-          ENDDO
-        ENDIF
+    ! Fill PXL9,PXL0,PXT1.
+    IF (KXLAG == 2) THEN
+      IF (NSTEP <= 0 .OR. (LPC_FULL.AND.LLPC_NESC)) THEN
+        DO JROF=KST,KPROF
+          PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT0(JROF,JLEV) &
+           & +PESGM*PMOY1X(JROF,JLEV)
+          PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZXNLT0(JROF)
+        ENDDO
+      ELSEIF (LDSETTLS) THEN
+        DO JROF=KST,KPROF
+          PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT0(JROF,JLEV) &
+           & +PESGM*PMOY1X(JROF,JLEV)+(ZXNLT0(JROF)-PXNLT9(JROF,JLEV))
+          PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZXNLT0(JROF)
+        ENDDO
       ELSE
         ! * remaining case: ldsettls=false, lpc_nesc=false.
-        DO JROF=KSTART,KPROF
-          ZMOYXNL(JROF)=1.5_JPRB*ZXNLT0(JROF)-0.5_JPRB*PXNLT9(JROF,JLEV)
+        DO JROF=KST,KPROF
+          PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT0(JROF,JLEV) &
+           & +PESGM*PMOY1X(JROF,JLEV) &
+           & +0.5_JPRB*PESGM*(ZXNLT0(JROF)-PXNLT9(JROF,JLEV))
+          PXT1(JROF,JLEV)=PXT1(JROF,JLEV) &
+           & +PESGP*(1.5_JPRB*ZXNLT0(JROF)-0.5_JPRB*PXNLT9(JROF,JLEV))
         ENDDO
-      ENDIF
-    ENDIF
-  
-    ! save quantities for corrector step
-    IF( LPC_FULL )THEN
-  
-      ! save quantity for pseudo-second order decentering valid at time t+dt/2
-      IF( LLSI_XIDT )THEN
-        IF( KSTEP <= 0 )THEN
-          DO JROF=KSTART,KPROF
-            PCXNLT99(JROF,JLEV)=0.0_JPRB
-          ENDDO
-        ELSE
-          DO JROF=KSTART,KPROF
-            PCXNLT99(JROF,JLEV)=PXI*(1.5_JPRB*PMOY1X(JROF,JLEV)&
-             & -0.5_JPRB*PCXNLT9(JROF,JLEV))
-          ENDDO
-        ENDIF
-      ENDIF
-  
-      ! save nonlinear model at time t
-      DO JROF=KSTART,KPROF
-        PCXNLT9(JROF,JLEV)=PMOY1X(JROF,JLEV)
-      ENDDO
-  
-    ENDIF
-  
-    IF( LPC_FULL.AND.LLPC_NESC )THEN
-
-      ! save linear model t to be used as t-dt next time step
-      IF(LLSI_XIDT)THEN
-        DO JROF=KSTART,KPROF
-          PXNLT9(JROF,JLEV)=PXSI(JROF,JLEV)
-        ENDDO
-      ENDIF
-    ELSE
-        
-      ! save of nonlinear residual at time t
-      ! to be used as nonlinear residual at time t-dt next time step
-      DO JROF=KSTART,KPROF
-        PXNLT9(JROF,JLEV)=PMOY1X(JROF,JLEV)+ZXIDT9*PXSI(JROF,JLEV)
-      ENDDO
-    ENDIF
-
-    IF (KXLAG == 2) THEN
-      ! * Remark: case ldsettls=true is not coded for kxlag=2.
-      IF (LLSI_XIDT) THEN
-        DO JROF=KSTART,KPROF
-          PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT0(JROF,JLEV)+ZMOYXNL(JROF)&
-           & -PXIGM*PXSI(JROF,JLEV)
-          PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+ZMOYXNL(JROF)
-        ENDDO
-      ELSE
-        IF(LPC_FULL.AND.LLPC_NESC)THEN
-          DO JROF=KSTART,KPROF
-            PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZMOYXNL(JROF)
-            PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT0(JROF,JLEV)&
-             & +PESGM*PMOY1X(JROF,JLEV)
-          ENDDO
-        ELSE
-          DO JROF=KSTART,KPROF
-            PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZMOYXNL(JROF)
-            PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT0(JROF,JLEV)&
-             & +PESGM*ZMOYXNL(JROF)-PESGM*PXSI(JROF,JLEV)
-          ENDDO
-        ENDIF
       ENDIF
     ELSEIF (KXLAG == 3) THEN
-      IF (LLSI_XIDT) THEN
-        IF (LDSETTLS) THEN
-          DO JROF=KSTART,KPROF
-            PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+ZMOYXNL(JROF)-PXIGM*PXSI(JROF,JLEV)
-            PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+ZXNLT0(JROF)
-          ENDDO
-        ELSE
-          DO JROF=KSTART,KPROF
-            PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+ZMOYXNL(JROF)-PXIGM*PXSI(JROF,JLEV)
-            PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+ZMOYXNL(JROF)
-          ENDDO
-        ENDIF
+      IF (NSTEP <= 0 .OR. (LPC_FULL.AND.LLPC_NESC)) THEN
+        DO JROF=KST,KPROF
+          PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+PESGM*PMOY1X(JROF,JLEV)
+          PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZXNLT0(JROF)
+        ENDDO
+      ELSEIF (LDSETTLS) THEN
+        DO JROF=KST,KPROF
+          PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+PESGM*PMOY1X(JROF,JLEV) &
+           & +(ZXNLT0(JROF)-PXNLT9(JROF,JLEV))
+          PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZXNLT0(JROF)
+        ENDDO
       ELSE
-        IF (LDSETTLS) THEN
-          DO JROF=KSTART,KPROF
-            PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+ZMOYXNL(JROF)-PESGM*PXSI(JROF,JLEV)
-            PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZXNLT0(JROF)
-          ENDDO
-        ELSEIF((.NOT.LDSETTLS).AND.LPC_FULL.AND.LLPC_NESC)THEN
-          DO JROF=KSTART,KPROF
-            PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+PESGM*PMOY1X(JROF,JLEV)
-            PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZMOYXNL(JROF)
-          ENDDO
-        ELSE
-          ! * remaining case: ldsettls=false, lpc_nesc=false.
-          DO JROF=KSTART,KPROF
-            PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+PESGM*ZMOYXNL(JROF)&
-             & -PESGM*PXSI(JROF,JLEV)
-            PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZMOYXNL(JROF)
-          ENDDO
-        ENDIF
+        ! * remaining case: ldsettls=false, lpc_nesc=false.
+        DO JROF=KST,KPROF
+          PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+PESGM*PMOY1X(JROF,JLEV) &
+           & +0.5_JPRB*PESGM*(ZXNLT0(JROF)-PXNLT9(JROF,JLEV))
+          PXT1(JROF,JLEV)=PXT1(JROF,JLEV) &
+           & +PESGP*(1.5_JPRB*ZXNLT0(JROF)-0.5_JPRB*PXNLT9(JROF,JLEV))
+        ENDDO
       ENDIF
-      DO JROF=KSTART,KPROF
+      DO JROF=KST,KPROF
         PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT0(JROF,JLEV)
+      ENDDO
+    ENDIF
+
+    ! save quantities for corrector step
+    IF( LPC_FULL )THEN
+      ! save nonlinear model at time t
+      PCXNLT9(KST:KPROF,JLEV)=PMOY1X(KST:KPROF,JLEV)
+    ENDIF
+  
+    IF( .NOT.(LPC_FULL.AND.LLPC_NESC) )THEN
+      ! save of nonlinear residual at time t
+      ! to be used as nonlinear residual at time t-dt next time step
+      DO JROF=KST,KPROF
+        PXNLT9(JROF,JLEV)=PMOY1X(JROF,JLEV)+ZXIDT9*PXSI(JROF,JLEV)
       ENDDO
     ENDIF
 
@@ -356,64 +235,34 @@ ELSE
   ! 2.2 Corrector for LPC_FULL
   !############################################
 
-  DO JLEV=1,KFLEV
+  DO JLEV=1,NFLEVG
 
     ! nonlinear residual time t+dt (preliminary state from predictor)
 
-    DO JROF=KSTART,KPROF
-      ZMOYXNL(JROF)=PMOY1X(JROF,JLEV)+PXSI(JROF,JLEV)
+    DO JROF=KST,KPROF
+      ZXNLT1(JROF)=PMOY1X(JROF,JLEV)+ZXIDT9*PXSI(JROF,JLEV)
     ENDDO
 
     IF (KXLAG == 2) THEN
-      IF (LLSI_XIDT) THEN
-        IF (.NOT. LPC_CHEAP) THEN
-          DO JROF=KSTART,KPROF
-            PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT9(JROF,JLEV)&
-             & +PXIGM*PCXNLT9 (JROF,JLEV)-PCXNLT99(JROF,JLEV)
-          ENDDO
-        ENDIF
-        DO JROF=KSTART,KPROF
-          PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PXIGP*ZMOYXNL(JROF)&
-           & -PCXNLT99(JROF,JLEV)
-        ENDDO
-      ELSE
-        IF (.NOT. LPC_CHEAP) THEN
-          DO JROF=KSTART,KPROF
-            PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT9(JROF,JLEV)&
-             & +PESGM*PCXNLT9(JROF,JLEV)
-          ENDDO
-        ENDIF
-        DO JROF=KSTART,KPROF
-          PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZMOYXNL(JROF)
-        ENDDO
-      ENDIF
-    ELSEIF (KXLAG == 3) THEN
-      IF (LLSI_XIDT) THEN
-        IF (.NOT. LPC_CHEAP) THEN
-          DO JROF=KSTART,KPROF
-            PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+PXIGM*PCXNLT9(JROF,JLEV)&
-             & -PCXNLT99(JROF,JLEV)
-          ENDDO
-        ENDIF
-        DO JROF=KSTART,KPROF
-          PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PXIGP*ZMOYXNL(JROF)&
-           & -PCXNLT99(JROF,JLEV)
-        ENDDO
-      ELSE
-        IF (.NOT. LPC_CHEAP) THEN
-          DO JROF=KSTART,KPROF
-            PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+PESGM*PCXNLT9(JROF,JLEV)
-          ENDDO
-        ENDIF
-        DO JROF=KSTART,KPROF
-          PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZMOYXNL(JROF)
-        ENDDO
-      ENDIF
       IF (.NOT. LPC_CHEAP) THEN
-        DO JROF=KSTART,KPROF
+        DO JROF=KST,KPROF
+          PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT9(JROF,JLEV) &
+           & +PESGM*PCXNLT9(JROF,JLEV)
+        ENDDO
+      ENDIF
+      DO JROF=KST,KPROF
+        PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZXNLT1(JROF)
+      ENDDO
+    ELSEIF (KXLAG == 3) THEN
+      IF (.NOT. LPC_CHEAP) THEN
+        DO JROF=KST,KPROF
+          PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+PESGM*PCXNLT9(JROF,JLEV)
           PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT9(JROF,JLEV)
         ENDDO
       ENDIF
+      DO JROF=KST,KPROF
+        PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZXNLT1(JROF)
+      ENDDO
     ENDIF
 
   ENDDO
@@ -424,14 +273,14 @@ ENDIF
 ! 2.3 Addition of preliminary quantity for LAGPHY physics
 !########################################################
 
-DO JLEV=1,KFLEV
-  IF(LLSI_XIDT)THEN
-    DO JROF=KSTART,KPROF
-      PXT1(JROF,JLEV)=PXT1(JROF,JLEV)-PXIGP*PXSI(JROF,JLEV)
-      PXSI(JROF,JLEV)=PXIGP*PXSI(JROF,JLEV)
+DO JLEV=1,NFLEVG
+  IF(XIDT > 0.0_JPRB)THEN
+    DO JROF=KST,KPROF
+      PXT1(JROF,JLEV)=PXT1(JROF,JLEV)-ZXIGP*PXSI(JROF,JLEV)
+      PXSI(JROF,JLEV)=ZXIGP*PXSI(JROF,JLEV)
     ENDDO
   ELSE
-    DO JROF=KSTART,KPROF
+    DO JROF=KST,KPROF
       PXT1(JROF,JLEV)=PXT1(JROF,JLEV)-PESGP*PXSI(JROF,JLEV)
       PXSI(JROF,JLEV)=PESGP*PXSI(JROF,JLEV)
     ENDDO

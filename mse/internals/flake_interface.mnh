@@ -14,7 +14,7 @@ SUBROUTINE flake_interface (KI, &
 ! Surface heat and momentum fluxes                       
                              Q_sensible, Q_latent ,Q_momentum, z0, z0t, Ri,                     &
 ! Switches to configure FLake runs
-                             lflk_botsed )
+                             lflk_botsed, LWATFLX )
 !------------------------------------------------------------------------------
 !
 ! Description:
@@ -167,6 +167,8 @@ REAL (KIND = ireals), DIMENSION(KI), INTENT(IN) ::   &
   del_time                              ! The model time step [s]
 !
 LOGICAL ::  lflk_botsed ! Switch, .TRUE. -> use the bottom-sediment scheme 
+LOGICAL ::  LWATFLX     ! Switch, .TRUE. -> compute the surface fluxes with water_flux
+
 !
 !  Input/Output (procedure arguments)
 
@@ -196,7 +198,7 @@ REAL (KIND = ireals), DIMENSION(KI), INTENT(INOUT)  :: &
 
 !  Output (procedure arguments)
 
-REAL (KIND = ireals), DIMENSION(KI), INTENT(OUT)  ::    &
+REAL (KIND = ireals), DIMENSION(KI), INTENT(INOUT)  ::    &
   Q_sensible             , & ! Sensible heat flux [W m^{-2}]
   Q_latent               , & ! Latent heat flux [W m^{-2}]
   Q_momentum             , & ! Momentum flux [N m^{-2}]
@@ -221,18 +223,8 @@ TYPE (opticpar_medium), DIMENSION(KI) :: &
   opticpar_ice                         , & ! Optical characteristics of ice
   opticpar_snow                            ! Optical characteristics of snow 
 !
-!--------------------------------------------
-!print *,"interface beg: XT_MNW, XT_WML, XT_BOT, XT_B1, XCT, XH_ML, T_ICE:",T_mnw, T_wML, T_bot, T_B1, C_T, h_ML, T_ice
-!print *,KI, &
-!                             dMsnowdt_in, I_atm_in, Q_atm_lw_in, height_u_in, height_tq_in,     &
-!                             U_a_in, T_a_in, q_a_in, P_a_in,                                    &
-!                             depth_w, fetch, depth_bs, T_bs, par_Coriolis, del_time,            &
-!                             albedo_water,   albedo_ice,   albedo_snow,                         &
-!                             extincoef_water, extincoef_ice, extincoef_snow,                    & 
-!                             T_snow, T_ice, T_mnw, T_wML, T_bot, T_B1, C_T, h_snow, h_ice,      &
-!                             h_ML, H_B1, T_sfc,                                                 &
-!                             Q_sensible, Q_latent ,Q_momentum  
-
+!print *,albedo_water,   albedo_ice,   albedo_snow,   &
+!                             extincoef_water, extincoef_ice, extincoef_snow 
 !==============================================================================
 !  Start calculations
 !------------------------------------------------------------------------------
@@ -307,14 +299,16 @@ H_POINT_LOOP: DO JL = 1,KI ! begin of loop on horizontal points
 !  Compute the surface friction velocity and fluxes of sensible and latent heat 
 !------------------------------------------------------------------------------
    
-   CALL SfcFlx_momsenlat ( height_u_in(JL), height_tq_in(JL), fetch(JL),  &
+   IF (.NOT. LWATFLX) THEN
+      CALL SfcFlx_momsenlat ( height_u_in(JL), height_tq_in(JL), fetch(JL),  &
                            U_a_in(JL), T_a_in(JL), q_a_in(JL), T_sfc(JL), &
                            P_a_in(JL), h_ice_p_flk, Q_momentum(JL),       &
                            Q_sensible(JL), Q_latent(JL), Q_watvap(JL),    &
                            Ri(JL) )
+      z0(JL)= z0u_sf
+      z0t(JL)=z0t_sf
+   END IF
    u_star_w_flk = SQRT(-Q_momentum(JL)/tpl_rho_w_r)
-   z0(JL)= z0u_sf
-   z0t(JL)=z0t_sf 
    
 !------------------------------------------------------------------------------
 !  Compute heat fluxes Q_snow_flk, Q_ice_flk, Q_w_flk
@@ -366,5 +360,4 @@ ENDDO H_POINT_LOOP
 !  End calculations
 !==============================================================================
 
-!print *,"interface end: XT_MNW, XT_WML, XT_BOT, XT_B1, XCT, XH_ML, T_ICE:",T_mnw, T_wML, T_bot, T_B1, C_T, h_ML, T_ice
 END SUBROUTINE flake_interface

@@ -1,12 +1,12 @@
-      SUBROUTINE STPONE(N,R,WRK,ALF,NQ,IERR,MSGLVL)
+      SUBROUTINE STPONE(N,LDOBSC,R,WRK,ALF,NQ,IERR,MSGLVL)
 
       USE control_vectors
-      USE YOMLCZ, ONLY : NLANTYPE
 C
 C    .... This routine performs the first step of the Lanczos algorithm.
 C     .... It performs a step of extended local re-orthogonalization.
 C
 C     .... N      dimension of the eigenproblem
+C     .... LDOBSC .T. if use (OPK_OBSCOR,OPM_OBSCOR) inst. of (OPK,OPM)
 C   .... R      an array containing [r(j),q(j),q(j-1),p(j),p(j-1)/Mr(j)]
 C     .... ALF    diagonal elements of T
 C     .... NQ(4)  location pointers for the array R
@@ -19,6 +19,7 @@ C
 C
 C     .. Scalar Arguments ..
       INTEGER           IERR, MSGLVL, N
+      LOGICAL           LDOBSC
 C     .. Array Arguments ..
       REAL ALF(1), R(5*N), WRK(N)
       TYPE (control_vector) :: ZVAZY,ZVAZH
@@ -45,7 +46,7 @@ C     .. Executable Statements ..
 C
 C     .... get initial vector, default is random
 C
-      RNM = STARTV(N,1,R,WRK,NQ,EPS,MSGLVL)
+      RNM = STARTV(N,LDOBSC,1,R,WRK,NQ,EPS,MSGLVL)
       IF (RNM.EQ.ZERO) RETURN
 C
 C     .... normalize starting vector
@@ -56,7 +57,7 @@ C
 C
 C     .... take the first step
 C
-      IF (NLANTYPE < 99) THEN
+      IF (.NOT.LDOBSC) THEN
         CALL ALLOCATE_CTLVEC(ZVAZY)
         CALL ALLOCATE_CTLVEC(ZVAZH)
 
@@ -75,7 +76,7 @@ C
       T = DDOT(N,R,1,R(NQ(3)),1)
       CALL DAXPY(N,-T,R(NQ(1)),1,R,1)
       ALF(1) = ALF(1) + T
-      IF (NLANTYPE < 99) THEN
+      IF (.NOT.LDOBSC) THEN
         ZVAZY = R(1:N)
         CALL OPM(ZVAZY,ZVAZH)
         NQN=NQ(4)+N-1

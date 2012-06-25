@@ -38,7 +38,7 @@ USE YOMRCOEF , ONLY : LRCOEF   ,NG3SR    ,NGMTR    ,&
 USE YOMGRB   , ONLY : NGRBQ, NGRBO3, NGRBCLWC, NGRBCIWC, NGRBCC, &
                     & NGRBGP2, NGRBGP3
 USE YOMCVER  , ONLY : LVSPLIP
-USE YOM_YGFL , ONLY : YGFL,YQ,YO3,YL,YI,YA
+USE YOM_YGFL , ONLY : YGFL,YQ,YO3,YL,YI,YR,YS,YA
 USE YOMDYNA  , ONLY : LNHX     ,LRWSDLW  ,LRWSDLR  ,LRWSDLR2 ,LRWSDLG
 
 !**** *SUDIM2* - Setting up of the dimensioning of the model
@@ -245,6 +245,7 @@ USE YOMDYNA  , ONLY : LNHX     ,LRWSDLW  ,LRWSDLR  ,LRWSDLR2 ,LRWSDLG
 !        M. Drusch     22-Jan-2007 introduce nconf 302
 !   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Sep 2008): prune conf 951.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -282,8 +283,8 @@ ENDIF
 !     KEEP TRACK OF THE NAMELIST WILL "NPROMA=NPROMB" BEFORE ADAPTING NPROMA
 LLAEQB=(NPROMA == NPROMB)
 
-IF(ANY(SPREAD(NCONF,1,15) == (/1,131,201,302,401,421,&
-   & 501,521,601,701,801,901,903,940,951/))) THEN  
+IF(ANY(SPREAD(NCONF,1,14) == (/1,131,201,302,401,421,&
+   & 501,521,601,701,801,901,903,940/))) THEN  
   IFD2DD=1
   IF(LRUBC) THEN
     IFD2DU=1
@@ -455,6 +456,8 @@ IF (YQ%LGP)  ii=ii+1
 IF (YO3%LGP) ii=ii+1
 IF (YL%LGP)  ii=ii+1
 IF (YI%LGP)  ii=ii+1
+IF (YR%LGP)  ii=ii+1
+IF (YS%LGP)  ii=ii+1
 IF (YA%LGP)  ii=ii+1
 IF (.NOT.ALLOCATED(NGRBGP3)) ALLOCATE(NGRBGP3(ii))
 ii=0
@@ -471,6 +474,14 @@ IF (YL%LGP)  THEN
   NGRBGP3(ii)=NGRBCLWC
 ENDIF
 IF (YI%LGP)  THEN
+  ii=ii+1
+  NGRBGP3(ii)=NGRBCIWC
+ENDIF
+IF (YR%LGP)  THEN
+  ii=ii+1
+  NGRBGP3(ii)=NGRBCIWC
+ENDIF
+IF (YS%LGP)  THEN
   ii=ii+1
   NGRBGP3(ii)=NGRBCIWC
 ENDIF

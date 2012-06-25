@@ -23,12 +23,17 @@ SAVE
 !    LKFBS   : Control key to KFB shallow convection 
 !    LMFSHAL : Control key for Shallow Convection Mass Flux scheme (Pergaud et al, 2008?)
 !    LUSECHEM: Contol key for calling the Gas Chemistry scheme
+!    LINITCHEM: Contol key to initialise  Gas Chemistry concentration
 !    LORILAM : Contol key for calling the Aerosol Chemistry scheme
+!    LINITORILAM: Contol key to initialise  Aerosol Chemistry concentration
 !    LRDUST   : Contol key for calling the desertic aerosols
+!    LINITDUST: Contol key to initialise  Desertic aerosol concentration
+!    LRDEPOS  : Contol key for calling aerosol scavenging
 !    LRCO2    : Contol key for calling the CO2 gas concentration
 !    LBUFLUX  : If TRUE fluxes are calculated in AROEND_BUDGET,
 !               if FALSE, tendencies remain 
 !   CCOUPLING : Type of SURFEX coupling. E - explicit, I - implicit 
+
 
 LOGICAL :: LMPA
 LOGICAL :: LMICRO
@@ -41,6 +46,10 @@ LOGICAL :: LUSECHEM
 LOGICAL :: LORILAM
 LOGICAL :: LRDUST
 LOGICAL :: LRCO2
+LOGICAL :: LINITCHEM
+LOGICAL :: LINITORILAM
+LOGICAL :: LINITDUST
+LOGICAL :: LRDEPOS
 LOGICAL :: LBUFLUX
 CHARACTER(LEN=1) :: CCOUPLING
 !    -------------------------------------------------------------------

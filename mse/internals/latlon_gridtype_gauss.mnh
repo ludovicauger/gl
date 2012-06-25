@@ -1,8 +1,8 @@
 !     ######spl
-      SUBROUTINE LATLON_GRIDTYPE_GAUSS(KGRID_PAR,KL,PGRID_PAR,PLAT,PLON,PMESH_SIZE,PDIR)
-!     #########################################################################
+SUBROUTINE LATLON_GRIDTYPE_GAUSS(KGRID_PAR,KL,PGRID_PAR,PLAT,PLON,PMESH_SIZE,PDIR)
+!#########################################################################
 !
-!!****  *LATLON_GRIDTYPE_GAUSS* - routine to compute the horizontal geographic fields
+!!****  *LATLON_GRIDTYPE_GAUSS* - routine to get the horizontal geographic fields
 !!
 !!    PURPOSE
 !!    -------
@@ -53,103 +53,16 @@ REAL, DIMENSION(KL),        INTENT(OUT) :: PDIR ! direction of main grid Y axis 
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-INTEGER :: INLATI    ! number of pseudo-latitudes
-REAL    :: ZLAPO     ! latitude  of the rotated pole (deg)
-REAL    :: ZLOPO     ! longitude of the rotated pole (deg)
-REAL    :: ZCODIL    ! stretching factor (must be greater than or equal to 1)
-INTEGER, DIMENSION(KL) :: IXX      ! number of points in the latitude circle of each grid point
-INTEGER, DIMENSION(KL) :: IYY      ! latitude circle of each grid point
-REAL,    DIMENSION(KL) :: ZLAT_XY  ! pseudo latitudes
-INTEGER, DIMENSION(:), ALLOCATABLE :: INLOPA ! number of pseudo-longitudes on each
-                                             ! pseudo-latitude circle
-REAL,    DIMENSION(:), ALLOCATABLE :: ZDLAT  ! 
-REAL,    DIMENSION(:), ALLOCATABLE :: ZLAT_XY_C  !  pseudo-latitude for each circle
-INTEGER :: IL
-INTEGER :: JL       ! loop counter on number of points
-INTEGER :: JLTOT    ! loop counter on total number of points
-!
-REAL,  DIMENSION(:),  ALLOCATABLE :: ZXX   ! X-length of each mesh in the gaussian grid
-REAL,  DIMENSION(:),  ALLOCATABLE :: ZYY   ! Y-length of each mesh in the gaussian grid
-REAL,  DIMENSION(:),  ALLOCATABLE :: ZMAP  ! map factor
-!
 !---------------------------------------------------------------------------
 !
-!*       1.    Projection and 2D grid parameters
-!              ---------------------------------
+!*       1.    get grid component
+!              ------------------
 !
-CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,INLATI)
-!
-ALLOCATE(INLOPA(INLATI))
-!
-CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,INLATI,ZLAPO,ZLOPO,ZCODIL,INLOPA(:),IL,PLAT,PLON,ZLAT_XY)
+CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,PLAT=PLAT,PLON=PLON,PMESH_SIZE=PMESH_SIZE)
 !
 !-----------------------------------------------------------------------------
 !
-!*       2.    Compute grid size (square meters)
-!              -----------------
-!
-!        2.1   Length according to the X axis (longitudes)
-!              ------------------------------
-!
-IL=1
-DO JL = 1,INLATI
-  DO JLTOT = 1,INLOPA(JL)
-    IXX(IL)=INLOPA(JL)
-    IYY(IL)=JL
-    IL=IL+1
-  ENDDO
-ENDDO
-!
-ALLOCATE(ZXX(KL))
-!
-DO JL = 1,KL
-  ZXX(JL) = 2.*XPI*XRADIUS*COS(ZLAT_XY(JL)*XPI/180.)/FLOAT(IXX(JL))
-ENDDO
-!
-!        2.2   Length according to the Y axis (latitudes)
-!              ------------------------------
-!
-ALLOCATE(ZLAT_XY_C(INLATI))
-IL=1
-DO JL = 1,INLATI
-  ZLAT_XY_C(JL)=ZLAT_XY(IL)
-  IL=IL+INLOPA(JL)
-ENDDO
-!
-ALLOCATE(ZDLAT(INLATI))
-ZDLAT(1)=90.-ZLAT_XY_C(1)+((ZLAT_XY_C(1)-ZLAT_XY_C(2))/2.)
-DO JL = 2,INLATI-1
-  ZDLAT(JL)=((ZLAT_XY_C(JL-1)-ZLAT_XY_C(JL))/2.)+((ZLAT_XY_C(JL)-ZLAT_XY_C(JL+1))/2.)
-ENDDO
-ZDLAT(INLATI)=((ZLAT_XY_C(INLATI-1)-ZLAT_XY_C(INLATI))/2.)+ZLAT_XY_C(INLATI)+90.
-!
-DEALLOCATE(ZLAT_XY_C)
-!
-ZDLAT(:)=ZDLAT(:)*XPI*XRADIUS/180.
-!
-ALLOCATE(ZYY(KL))
-!
-DO JL = 1,KL
-  ZYY(JL)=ZDLAT(IYY(JL))
-ENDDO
-!
-DEALLOCATE(ZDLAT)
-!
-!        2.3   grid mesh
-!              ---------
-!
-ALLOCATE(ZMAP(KL))
-CALL MAP_FACTOR_GAUSS(ZLAPO,ZLOPO,ZCODIL,PLAT,PLON,ZMAP)
-!
-PMESH_SIZE(:) = ZXX(:) * ZYY(:) * ZMAP(:)**2
-!
-DEALLOCATE(ZXX)
-DEALLOCATE(ZYY)
-DEALLOCATE(ZMAP )
-!
-!-----------------------------------------------------------------------------
-!
-!*       4.    Direction of Y axis (from North) for each grid point (degrees)
+!*       2.    Direction of Y axis (from North) for each grid point (degrees)
 !              ----------------------------------------------------
 !
 !* the following formulae is given for clockwise angles.
@@ -161,8 +74,6 @@ PDIR(:) = 0.
 !WHERE (PDIR(:) <0.)    PDIR = PDIR + 360.
 !WHERE (PDIR(:) >=360.) PDIR = PDIR - 360.
 !
-!---------------------------------------------------------------------------
-DEALLOCATE(INLOPA)
 !---------------------------------------------------------------------------
 !
 END SUBROUTINE LATLON_GRIDTYPE_GAUSS

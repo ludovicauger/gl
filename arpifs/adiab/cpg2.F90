@@ -21,7 +21,6 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE YOMTRSL  , ONLY : NTRSLTYPE
 
-#ifdef DOC
 !**** *CPG2* - Grid point calculations - 2-D model.
 
 !     Purpose.
@@ -161,11 +160,8 @@ USE YOMTRSL  , ONLY : NTRSLTYPE
 !   09-Jun-2004 J. Masek   NH cleaning (LLFULLIMP)
 ! End Modifications
 !------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
-
-!     ------------------------------------------------------------------
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 

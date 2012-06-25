@@ -4,7 +4,6 @@
 subroutine suhlcond(kulout)
 
 !**** *suhlcond*   - Initialize yhlcond 
-!                
 
 !     Purpose.
 !     --------
@@ -48,8 +47,18 @@ use parkind1  ,only : jpim,    jprb
 use yomhook   ,only : lhook,   dr_hook
 use yhloption ,only : hlprt
 use yhlconst  ,only : latvap,    rair,     cpair,    epsilo,   & 
-     &                gravit,    tmelt,    latice 
-use yhlcond 
+     &                gravit,    latice 
+use yhlcond   ,only : hdl,       ht273,    he273,    tvirtc,   &
+     &                stpevp,    u00max,   hu00,     aecon,    &
+     &                conae,     cfreez,   coales,   hccu,     &
+     &                hcunrm,    hmrcu,    hmrst,    htaucu,   &
+     &                hp0,       cbfeff,   hvterm,   hvsnow,   &
+     &                hkmelt,    tanvil,   hcst,     pmoist,   &
+     &                prbice,    bfeff,    hdewi,    hmroft,   &
+     &                dttabl,    hkevap,   tcir,     hkap,     &
+     &                hdldcp,    hecdr,    hldcp,    coalcu,   &
+     &                coalst,    sqvsno,   heldr,    elotci,   &
+     &                asnow,     bsnow,    snoref
 
 implicit none
 
@@ -60,8 +69,8 @@ implicit none
 !     Declaration of local variables.
 
  integer(kind=jpim) :: i10,it,i  
- real(kind=jprb)    :: hedldr,tci,topeq0,todpmx,tscale,demax,apri,test, &
- &                     tphalf,podpmx,fxt,xti,x,x232,bfmax,xpt1mp
+ real(kind=jprb)    :: zhedldr,ztci,ztopeq0,ztodpmx,ztscale,zdemax,zapri,ztest, &
+ &                     ztphalf,zpodpmx,zfxt,zxti,zx,zx232,zbfmax,zxpt1mp
 
 !  Namelist not implemented for the time being   
 !   (include "posnam.intfb.h")
@@ -82,17 +91,17 @@ implicit none
 
       hdl    = 0.334e6_JPRB
       heldr  = epsilo*latvap/rair
-      hedldr = epsilo*hdl/rair
+      zhedldr = epsilo*hdl/rair
 
       hp0    = 1.e5_JPRB
       ht273  = 273._JPRB
       he273  = 611._JPRB
       tvirtc = 0.61_JPRB
 
-      tci    = 232._JPRB
-      topeq0 = 273._JPRB
-      todpmx = 299._JPRB
-      tscale = (todpmx - tci)*sqrt(2._JPRB)
+      ztci    = 232._JPRB
+      ztopeq0 = 273._JPRB
+      ztodpmx = 299._JPRB
+      ztscale = (ztodpmx - ztci)*sqrt(2._JPRB)
 
 !     The table look up is done by finding the integer
 !     it = 1 + int((t- h273)/dttabl)
@@ -107,89 +116,82 @@ implicit none
 !     Calculate a temperature function, hmroft,
 !     to multiply hmrcu and hmrst.
 
-      demax = 0._JPRB
-      apri = 1._JPRB/(1._JPRB -exp(-((topeq0-tci)/tscale)**2))
-      test = 2._JPRB *apri/(2.*apri-1._JPRB )
-      if(test <= 0._JPRB ) &  
-     &  write(KULOUT,*)  'warning: test is < 0 !!!!'
-      tphalf = log(2._JPRB *apri/(2._JPRB *apri-1._JPRB ))
-      tphalf = tci + tscale*sqrt(tphalf)
-      if(tphalf < 0.) &
-     &  write(KULOUT,*) 'before do 25,  tphalf=',tphalf
-      podpmx = apri*(exp(-0.5_JPRB)-1._JPRB ) +1._JPRB
+      zdemax = 0._JPRB
+      zapri = 1._JPRB/(1._JPRB -exp(-((ztopeq0-ztci)/ztscale)**2))
+      ztest = 2._JPRB *zapri/(2.*zapri-1._JPRB )
+      if(ztest <= 0._JPRB ) &  
+     &  write(KULOUT,*)  'warning: ztest is < 0 !!!!'
+      ztphalf = log(2._JPRB *zapri/(2._JPRB *zapri-1._JPRB ))
+      ztphalf = ztci + ztscale*sqrt(ztphalf)
+      if(ztphalf < 0.) &
+     &  write(KULOUT,*) 'before do 25,  ztphalf=',ztphalf
+      zpodpmx = zapri*(exp(-0.5_JPRB)-1._JPRB ) +1._JPRB
 
-!     do 25 i = 1,1750
       do i = 1,1750
-      fxt = ht273 - (i-1._JPRB) * dttabl
+      zfxt = ht273 - (i-1._JPRB) * dttabl
 
-      xti = 1._JPRB /ht273 - 1._JPRB /fxt
-      hdewi(i)  = he273/fxt * exp(heldr*xti) * &
-     &            (1._JPRB - exp(hedldr*xti))
-      demax = max(demax,hdewi(i))
+      zxti = 1._JPRB /ht273 - 1._JPRB /zfxt
+      hdewi(i)  = he273/zfxt * exp(heldr*zxti) * &
+     &            (1._JPRB - exp(zhedldr*zxti))
+      zdemax = max(zdemax,hdewi(i))
 
-      prbice(i) = apri * (exp(-(((fxt - tci)/tscale)**2)) - &
+      prbice(i) = zapri * (exp(-(((zfxt - ztci)/ztscale)**2)) - &
      &            1._JPRB ) + 1._JPRB
       prbice(i) = max( prbice(i) , 0._JPRB)
-      if(fxt < tci)  prbice(i) = 1._JPRB
+      if(zfxt < ztci)  prbice(i) = 1._JPRB
       prbice(i) = min(prbice(i) , 1._JPRB)
-      if(fxt > 250._JPRB) &
-     & hmroft(i) = 1.33_JPRB *exp(-((fxt-ht273)*0.066_JPRB )**2)
+      if(zfxt > 250._JPRB) &
+     & hmroft(i) = 1.33_JPRB *exp(-((zfxt-ht273)*0.066_JPRB )**2)
 
-      if(fxt <= 250._JPRB) then
-      x = abs (fxt - 232._JPRB) / 18._JPRB
+      if(zfxt <= 250._JPRB) then
+      zx = abs (zfxt - 232._JPRB) / 18._JPRB
 
-      x = x * (1._JPRB + x * (1._JPRB + 1.333_JPRB * x))
-      x232 = 1._JPRB
-      if (fxt < 232._JPRB) x232 = -1._JPRB
+      zx = zx * (1._JPRB + zx * (1._JPRB + 1.333_JPRB * zx))
+      zx232 = 1._JPRB
+      if (zfxt < 232._JPRB) zx232 = -1._JPRB
 
-      x = x / (1._JPRB + x) * x232
+      zx = zx / (1._JPRB + zx) * zx232
 
-      hmroft(i) = 0.5_JPRB*0.15_JPRB*(1.07_JPRB +x)
+      hmroft(i) = 0.5_JPRB*0.15_JPRB*(1.07_JPRB +zx)
       endif
 
       hmroft(i) = min( hmroft(i) , 1._JPRB)
       hmroft(i) = (1._JPRB -prbice(i))**2 + prbice(i) * hmroft(i)
       hmroft(i)   = max( hmroft(i) , 3.e-2_JPRB )
-!  25 continue
       enddo
 
       prbice(1) = 0._JPRB
       hmroft(1) = 1._JPRB
 
-!     Normalize with max difference, demax
+!     Normalize with max difference, zdemax
 !     calculate the product of dewi and prbice, called bfeff
 
-      bfmax = 0._JPRB
+      zbfmax = 0._JPRB
 
-!     do 30 i = 1,1750
       do i = 1,1750
 
-      hdewi(i)  = hdewi(i)/demax
+      hdewi(i)  = hdewi(i)/zdemax
       bfeff( i) = prbice(i) * (1._JPRB -prbice(i)) * hdewi(i)
-      bfmax = max(bfmax,bfeff(i))
-!  30 continue
+      zbfmax = max(zbfmax,bfeff(i))
       enddo
-!     do 32 i = 1,1750
+
       do i = 1,1750
-      bfeff( i) = bfeff( i) / bfmax
-!  32 continue
+      bfeff( i) = bfeff( i) / zbfmax
       enddo
 
 !     ----------------------------------------------------------------
 !     Do print-out
 
 !       write(KULOUT,600)
-!       write(KULOUT,605) topeq0,tphalf,podpmx,todpmx
+!       write(KULOUT,605) ztopeq0,ztphalf,zpodpmx,ztodpmx
 !       write(KULOUT,615)
 
-!       do 60 i10 = 1,47,3
         do i10 = 1,47,3
           it = 1 - i10
           i = 1 + (i10-1) * 10
-          xpt1mp = prbice(i)*(1._JPRB -prbice(i))
+          zxpt1mp = prbice(i)*(1._JPRB -prbice(i))
 !      write(KULOUT,617) it, hdewi(i),prbice(i),bfeff(i), &
-!    &    hmroft(i),xpt1mp
-!  60   continue
+!    &    hmroft(i),zxpt1mp
         enddo
 
 ! 600 format(//,' FROM SUHLCOND (condensation initialization) ',/)
@@ -216,10 +218,10 @@ implicit none
 
       cfreez = 0.12_JPRB
       coales = 100._JPRB
-      hccu   = 2.5e-4_JPRB
-      hcst   = 1.0e-4_JPRB
+      hccu   = 5.0e-5_JPRB
+      hcst   = 5.0e-5_JPRB
       hcunrm = 3.e4_JPRB
-      hmrcu  = 3.0e-3_JPRB 
+      hmrcu  = 3.25e-3_JPRB
       hmrst  = 5.0e-4_JPRB
       htaucu = 3600._JPRB
       tanvil = 253._JPRB

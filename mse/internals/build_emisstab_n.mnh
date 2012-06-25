@@ -50,7 +50,7 @@ INTEGER, DIMENSION(:),           INTENT(IN) :: KOFFNDX ! index of offline specie
 TYPE(EMISSVAR_T),DIMENSION(:),   INTENT(OUT):: TPEMISS ! emission struct array to fill
 INTEGER,                         INTENT(IN) :: KSIZE   ! size X*Y (1D) of physical domain
 INTEGER,                         INTENT(IN) :: KLUOUT  ! output listing channel
-INTEGER                                     :: KVERB   ! verbose level
+INTEGER,                         INTENT(IN) :: KVERB   ! verbose level
 REAL, DIMENSION(:),              INTENT(IN) :: PRHODREF ! dry density for ref. state
 !
 !
@@ -102,8 +102,7 @@ CASE ('MOL') ! flux given in microMol/m2/day, conversion to molec/m2/s
   XCONVERSION(:) = (22.414/86.400)*1E-12 * XAVOGADRO * PRHODREF(:) / XMD
 
 CASE DEFAULT
-  WRITE(KLUOUT,*) 'BUILD_EMISSTAB_n: unknow conversion factor: ', YUNIT
-  STOP 'BUILD_EMISSTAB_n: unknow conversion factor' 
+  CALL ABOR1_SFX('CH_BUILDEMISSN: UNKNOWN CONVERSION FACTOR')
 END SELECT
 !
 ! Read Window size default value >= 2

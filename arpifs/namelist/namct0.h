@@ -23,7 +23,7 @@ NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,NINTERPINCRORDER, NINTERPINCRLIMIT &
               &,LSPRT,LRFRIC,LNHDYN,LRUBC &
               &,LELAM ,LRPLANE,LALLOPR &
-              &,LREGETA &
+              &,LREGETA,LVFE_REGETA &
               &,LREFOUT &
               &,LOLDPP ,LOPT_SCALAR,LOPT_RS6K &
               &,LREFGEN,LSLPHY &

@@ -10,9 +10,8 @@ USE YOMMASS  , ONLY : GMASSINC, GMASSI, GMASS0
 USE YOMSP    , ONLY : SPSP
 USE YOMLAP   , ONLY : NASM0
 
-#ifdef DOC
-
 !**** *SPCMASCOR* - MASS CORRECTION IN SPECTRAL SPACE.
+!                   "MASCOR" cheap formulation of mass corrector.
 
 !     Purpose.
 !     --------
@@ -25,10 +24,6 @@ USE YOMLAP   , ONLY : NASM0
 !        -------------------- 
 !        * INPUT
 !          CDCONF  - configuration (see doc.)
-!          KM      - Zonal wavenumber 
-!          LDONEM  - T if only one m if processed
-!        * INPUT/OUTPUT:
-!          PSPSPG  - Surface Pressure
 
 !     Method.
 !     -------
@@ -48,8 +43,8 @@ USE YOMLAP   , ONLY : NASM0
 !     --------------
 !        Original : 09-Dec-2004
 !        simplify : Nils Wedi + Mats Hamrud 2008-02-08
+!        K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

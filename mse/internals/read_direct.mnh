@@ -2,7 +2,7 @@
       SUBROUTINE READ_DIRECT(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME)
 !     #########################################################
 !
-!!**** *READ_DIRECT* reads a latlon file and call treatment subroutine
+!!**** *READ_DIRECT1* reads a latlon file and call treatment subroutine
 !!
 !!    PURPOSE
 !!    -------
@@ -106,7 +106,7 @@ REAL    :: ZLATMIN                    ! minimum latitude of mask mesh
 REAL    :: ZLATMAX                    ! maximum latitude of mask mesh
 REAL    :: ZSHIFT                     ! shift on longitudes
 !
-CHARACTER       , DIMENSION(:), ALLOCATABLE :: IVALUE8  ! value of a data point
+CHARACTER,        DIMENSION(:), ALLOCATABLE :: IVALUE8 ! value of a data point
 CHARACTER(LEN=2), DIMENSION(:), ALLOCATABLE :: IVALUE16 ! value of a data point
 INTEGER (KIND=4), DIMENSION(:), ALLOCATABLE :: IVALUE32 ! value of a data point
 INTEGER (KIND=8), DIMENSION(:), ALLOCATABLE :: IVALUE64 ! value of a data point
@@ -115,10 +115,11 @@ CHARACTER(LEN=8), DIMENSION(:), ALLOCATABLE :: ZVALUE64 ! value of a data point
 !
 REAL, DIMENSION(:), ALLOCATABLE   :: ZVALUE             ! value of a record of data points
 !
-REAL, DIMENSION(:), ALLOCATABLE   :: ZVALUE_WORK        ! value of a valid data points 
+REAL, DIMENSION(:), ALLOCATABLE :: ZVALUE_WORK        ! value of a valid data points 
 REAL, DIMENSION(:), ALLOCATABLE   :: ZLAT_WORK          ! latitude  of a valid data points 
 REAL, DIMENSION(:), ALLOCATABLE   :: ZLON_WORK          ! longitude of a valid data points 
 INTEGER                           :: IWORK              ! index of these data
+LOGICAL                           :: GSWAP              ! T: swap has been done
 !
 !
 INTEGER          :: IRECLENGTH        ! record length
@@ -181,7 +182,8 @@ IF (IINDEX/=0) IBITS=64
 !
 CALL READHEAD(IGLBHDR,ZGLBLATMIN,ZGLBLATMAX,ZGLBLONMIN,ZGLBLONMAX, &
               INBLINE,INBCOL,ZNODATA,ZDLAT,ZDLON,ZLAT,ZLON,IERR)
-IF (IERR/=0) STOP
+IF (IERR/=0) CALL ABOR1_SFX('READ_DIRECT1: PB IN FILE HEADER')
+
 !
 !*    2.2    Closing of header
 !            -----------------
@@ -230,6 +232,8 @@ CALL OPEN_FILE(HPROGRAM,IGLB,YFILENAME,'UNFORMATTED',           &
 !*    4.     loop on mask meshes (lat)
 !            -------------------
 !
+GSWAP = .FALSE.
+!
 DO JLAT=1,360
 
   IF ( .NOT. ANY(LLATLONMASK(:,JLAT)) ) CYCLE
@@ -250,7 +254,9 @@ DO JLAT=1,360
 !*    8.     Loop on lines
 !            -------------
 !
-  DO JLINE=ILINE1,ILINE2
+  JLINE = ILINE1
+
+  DO
 !
 !----------------------------------------------------------------------------
 !
@@ -261,8 +267,7 @@ DO JLAT=1,360
 !            -------------
 !
     IREC=JLINE
-!   print*, 'IREC=', IREC, '/',INBLINE
-!
+! 
 !*   10.2    Reading the correct data type and conversion into real
 !            ------------------------------------------------------
 !
@@ -275,6 +280,19 @@ DO JLAT=1,360
     ELSE IF (YTYPE=='INTEGER' .AND. IBITS==16) THEN
       READ(IGLB,REC=IREC) IVALUE16(:)
       ZVALUE(:)=IVALUE16(:)
+      IF (      ANY(ABS(ZVALUE)>15000)   ) THEN
+        IF (GSWAP) CALL ABOR1_SFX('READ_DIRECT: SWAP ALREADY DONE, CANNOT BE REDONE')
+        LITTLE_ENDIAN_ARCH = .NOT. LITTLE_ENDIAN_ARCH
+        GSWAP = .TRUE.
+        WRITE(ILUOUT,*) '*******************************************************************'
+        WRITE(ILUOUT,*) 'Architecture of the machine needs to swap LITTLE_ENDIAN_ARCH to ', &
+                         LITTLE_ENDIAN_ARCH
+        WRITE(ILUOUT,*) '*******************************************************************'
+        JLINE = ILINE1
+        CALL REFRESH_PGDWORK
+        CYCLE   ! rereads the file
+      END IF
+
     ELSE IF (YTYPE=='INTEGER' .AND. IBITS==32) THEN
       READ(IGLB,REC=IREC) IVALUE32(:)
       ZVALUE(:)=IVALUE32(:)
@@ -289,16 +307,19 @@ DO JLAT=1,360
       ZVALUE(:)=ZVALUE64(:)
       IF (      ANY(ABS(ZVALUE)>0. .AND. ABS(ZVALUE)<1.E-50) &
            .OR. ANY(ABS(ZVALUE)>1.E20)                       ) THEN
+        IF (GSWAP) CALL ABOR1_SFX('READ_DIRECT: SWAP ALREADY DONE, CANNOT BE REDONE')
         LITTLE_ENDIAN_ARCH = .NOT. LITTLE_ENDIAN_ARCH
+        GSWAP = .TRUE.
         WRITE(ILUOUT,*) '*******************************************************************'
         WRITE(ILUOUT,*) 'Architecture of the machine needs to swap LITTLE_ENDIAN_ARCH to ', &
                          LITTLE_ENDIAN_ARCH
         WRITE(ILUOUT,*) '*******************************************************************'
-        READ(IGLB,REC=IREC) ZVALUE64(:)
-        ZVALUE(:)=ZVALUE64(:)
+        JLINE = ILINE1
+        CALL REFRESH_PGDWORK
+        CYCLE
       END IF
     ELSE
-      STOP
+      CALL ABOR1_SFX('READ_DIRECT1: DATA TYPE NOT SUPPORTED')
     END IF
 !
 !----------------------------------------------------------------------------
@@ -326,6 +347,7 @@ DO JLAT=1,360
 !
       ZGLBLONMIN = ZGLBLONMIN + ZSHIFT
       ZGLBLONMAX = ZGLBLONMAX + ZSHIFT
+
 !
       ZLON(:)    = ZLON(:)    + ZSHIFT
 
@@ -367,6 +389,7 @@ DO JLAT=1,360
 !            --------------------
 !
           ICOLINDEX = JCOL+ICOL1(JLOOP)-1
+
 !
 !*   11.2    Test with respect to the 'no data' value
 !            ----------------------------------------
@@ -381,7 +404,8 @@ DO JLAT=1,360
           ZLAT_WORK  (IWORK) = ZLAT  (JLINE)
           ZLON_WORK  (IWORK) = ZLON  (ICOLINDEX)
           ZVALUE_WORK(IWORK) = ZVALUE(ICOLINDEX)
-!
+
+! 
         END DO
 !
 !-------------------------------------------------------------------------------
@@ -399,10 +423,15 @@ DO JLAT=1,360
 !-------------------------------------------------------------------------------
     END DO
 !-------------------------------------------------------------------------------
+    JLINE = JLINE + 1
+    IF (JLINE==ILINE2+1) EXIT
   END DO
+!-------------------------------------------------------------------------------
 END DO
+!
 !-------------------------------------------------------------------------------
 !
+
 DEALLOCATE(ZLAT)
 DEALLOCATE(ZLON)
 !

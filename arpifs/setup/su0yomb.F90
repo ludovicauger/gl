@@ -1,6 +1,7 @@
 SUBROUTINE SU0YOMB
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND2  ,ONLY : JPRH
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG     ,NDGNH    ,NSMAX    ,NSMIN    ,&
@@ -75,7 +76,6 @@ USE YOMCOAPHY  , ONLY  : NPHYINT
 !      SUSIMPR- INITIALIZE COMPUTATION OF THE WEIGHTS AS FOR DDH
 !      SUGRIB - INITIALIZE GRIB CODING PARAMETERS
 !      SUOPH  - INITIALISE INPUT/OUTPUT HANDLING
-!      SUDIF  - INITIALISE INPUT/OUTPUT HANDLING
 !      SUDYN  - INITIALISE DYNAMICS
 !      SULSFORC  - INITIALISE LARGE SCALE FORCINGS
 !      SUMCC  - INITIALIZE SPECIAL KEYS FOR THE CLIMATE VERSION
@@ -197,6 +197,9 @@ USE YOMCOAPHY  , ONLY  : NPHYINT
 !        R. El Khatib  : 31-Aug-2007 Initialise uninitialised variable
 !        B. Strajnar   : 06-02-08 Allow call to SUINFCE for LSPFCE=.F.
 !        B. Chapnik    : 15-06-08 Add setup of Jk modulation wrt/ level and parameter
+!        K. Yessad     : 09-09-08 No recalc of Gaussian lat and weights in SUDIL
+!        K. Yessad     : 15-09-08 Prune conf 951.
+!        A. Deckmyn    : 01-10-08 LAM wavelets
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -206,6 +209,8 @@ REAL(KIND=JPRB) :: ZGNORX(0:NDLSUR,NDGSAG:NDGENG)
 REAL(KIND=JPRB) :: ZGNORY(0:NDLSUR,NDGSAG:NDGENG)
 REAL(KIND=JPRB) :: ZGELAM(0:NDLSUR,NDGSAG:NDGENG)
 REAL(KIND=JPRB) :: ZGELAT(0:NDLSUR,NDGSAG:NDGENG)
+REAL(KIND=JPRH) :: Z_DLMU(NDGLG)
+REAL(KIND=JPRB) :: ZW(NDGLG)
 
 CHARACTER (LEN = 35) ::  CLINE
 
@@ -218,7 +223,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "inifger.intfb.h"
 #include "sualcan.intfb.h"
 #include "sualcos.intfb.h"
@@ -234,7 +238,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sualtdh.intfb.h"
 #include "subfpos.intfb.h"
 #include "sucfu.intfb.h"
-#include "sudif.intfb.h"
 #include "sudil.intfb.h"
 #include "sudyn.intfb.h"
 #include "suebicu.intfb.h"
@@ -301,7 +304,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "su_subspace.intfb.h"
 #include "sumcuf.intfb.h"
 #include "sucoaphy.intfb.h"
-
+#include "suejbwavelet.intfb.h"
+#include "suejbwavelet_bmatrix.intfb.h"
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SU0YOMB',0,ZHOOK_HANDLE)
@@ -328,7 +332,7 @@ CALL SUIOS
 !*    Initialize geometry (very first part)
 IF (.NOT.LELAM) THEN
   WRITE(NULOUT,*) '---- Set up geometry, part 1a -------',CLINE
-  CALL SUGEM1A
+  CALL SUGEM1A(Z_DLMU,ZW)
 ENDIF
 
 !*    Initialize LFI files parameters
@@ -344,7 +348,7 @@ IF (.NOT.LELAM) THEN
   IF (NCONF == 911) THEN
     WRITE(NULOUT,*) '---- Set up dilatation matrix -----',CLINE
     CALL SUDIL(NSMAX,NSMIN,NDGLG,NDGNH,NULDILA,NULCONT,NULOUT,RSTRET,LLIMST,&
-     & INIMES,IFACTD)  
+     & INIMES,IFACTD,Z_DLMU,ZW)  
     STOP
   ENDIF
   IF (NCONF == 912) THEN
@@ -401,10 +405,17 @@ CALL SUALCOS
 
 !     Setup dimensioning for wavelet Jb
 IF (LJBWAVELET) THEN
-  WRITE(NULOUT,*) '-- Setup spectral filters for wavelet Jb'
-  CALL SUJBWAVELET0
-  WRITE(NULOUT,*) '-- Define multiple-resolution transforms for wavelet Jb'
-  CALL SUJBWAVTRANS
+  IF (LELAM) THEN
+    WRITE(NULOUT,*) '-- Setup Aladin wavelet Jb: preliminaries'
+    WRITE(NULOUT,*) '(I have to do this before getting to the Control Vector setup!)'
+    CALL SUEJBWAVELET
+    N_WAVELET_SCALES=0 ! We don't use it, so for safety, set it to 0
+  ELSE
+    WRITE(NULOUT,*) '-- Setup spectral filters for wavelet Jb'
+    CALL SUJBWAVELET0
+    WRITE(NULOUT,*) '-- Define multiple-resolution transforms for wavelet Jb'
+    CALL SUJBWAVTRANS
+  ENDIF
 ELSE
   N_WAVELET_SCALES=0
 ENDIF
@@ -461,12 +472,10 @@ IF (LRETCFOU.OR.LWRTCFOU.OR.NUNDEFLD >= 1) THEN
 ENDIF
 
 !*    Initialize buffers for gridpoint scanning, part1
-IF (NCONF /= 951) THEN
-  WRITE(NULOUT,*) '---- Set up gridpoint scanning, part A ----',CLINE
-  CALL SUSC2A
+WRITE(NULOUT,*) '---- Set up gridpoint scanning, part A ----',CLINE
+CALL SUSC2A
 ! no call to susc2b at this place because of Aladin mismatch
 ! for LAM duplicatum the call to susc2b is moved down
-ENDIF
 
 !*    Initialize biper. and spectral fit of yomgc in Aladin
 IF (LELAM) THEN
@@ -536,20 +545,15 @@ IF (LELAM) THEN
 ELSE
   CALL SUOPH
 ENDIF
-!*    Initialize FA (Arpege files) field names
-WRITE(NULOUT,*) '---- Set up files : FA field names --',CLINE
-CALL SUDIF
 
 !*    Initialise restart mechanism
 WRITE(NULOUT,*) '---- Set up restart mechanism ------',CLINE
 CALL SURES(NULOUT)
 
 !*    Initialize buffers for gridpoint scanning, part2
-IF (NCONF /= 951) THEN
-  WRITE(NULOUT,*) '---- Set up gridpoint scanning, part B ----',CLINE
-  IF (NCONF /= 901) CALL SUSC2B
-  IF (LELAM) CALL SUESC2
-ENDIF
+WRITE(NULOUT,*) '---- Set up gridpoint scanning, part B ----',CLINE
+IF (NCONF /= 901) CALL SUSC2B
+IF (LELAM) CALL SUESC2
 
 !*    Initialize domains and masks for DDH
 
@@ -642,7 +646,8 @@ IF (LBACKG) THEN
   WRITE(NULOUT,*) '---- Set up Jb error covariances --',CLINE
   IF(LELAM) THEN
     IF (LJBWAVELET) THEN
-      CALL ABOR1('SU0YOMB: No wavelet Jb in Aladin')
+      WRITE(NULOUT,*) 'Wavelet Jb in Aladin: good luck!'
+      CALL SUEJBWAVELET_BMATRIX
     ELSE
       CALL SUEJBCOV
     ENDIF

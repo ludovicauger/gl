@@ -143,16 +143,11 @@ REAL(KIND=JPRB) :: HDTIME_STRHD
 !              without the model resolution correction)
 ! SLHDB   :    Exponent of the deformation in f(d) function
 ! SLHDD0  :    Treshold for deformation tensor enhancement
-! ALPHINT :    Limit for the interval of enhancing linear
-!              S-L interpolation by smoother (should be
-!              within the interval <0,0.5>)
-! GAMMAX  :    Maximum value for the Gamma function (the weight
-!              of the smoother for the diffusive S-L interpolator),
-!              including the timestep correction.
-! GAMMAX0 :    Namelist variable allowing to compute GAMMAX
-!              (maximum value for the Gamma function,
-!              without the timestep correction).
-! SLHDKMAX:    Maximum value for the Kappa function
+! SLHDDIV :    Weight for including horizontal divergence into deformation
+! SLHDRATDDIV: Nondimensional enhancer of divergence based diffusion
+! SLHDHOR :    Switch for computing flow deformation:
+!                0 - along eta levels (sloped)
+!                1 - along pressure levels (quasi horizontal)
 
 ! * THE "HDS" CHARACTERISTIC TIMES (obsolete):
 ! HDSRVOR : for diffusion of vorticity.
@@ -186,10 +181,9 @@ REAL(KIND=JPRB),ALLOCATABLE :: SLHDA(:)
 REAL(KIND=JPRB) :: SLHDA0
 REAL(KIND=JPRB) :: SLHDB
 REAL(KIND=JPRB),ALLOCATABLE :: SLHDD0(:)
-REAL(KIND=JPRB) :: ALPHINT
-REAL(KIND=JPRB) :: GAMMAX
-REAL(KIND=JPRB) :: GAMMAX0
-REAL(KIND=JPRB) :: SLHDKMAX
+REAL(KIND=JPRB) :: SLHDDIV
+REAL(KIND=JPRB) :: SLHDRATDDIV
+REAL(KIND=JPRB) :: SLHDHOR
 REAL(KIND=JPRB) :: HDSRVOR
 REAL(KIND=JPRB) :: HDSRDIV
 REAL(KIND=JPRB) :: HDSRVD
@@ -208,20 +202,6 @@ REAL(KIND=JPRB),ALLOCATABLE:: RDSVOR(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDSDIV(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDSVD(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDHS(:,:,:)
-
-!================== SPECTRAL ENHANCED DIFFUSION ===============================
-
-! LFREIN  : switch to use spectral "enhanced diffusion" (.TRUE. if active)
-! LFREINF : same as LFREIN but computed only at STEPO 0 of non-linear run
-! LCHDIF  : change diffusion coefficients if LFREINF
-! FLCCRI  : critical value of CFL criterion
-! RFREIN  : constant for spectral "enhanced diffusion".
-
-LOGICAL :: LFREIN
-LOGICAL :: LFREINF
-LOGICAL :: LCHDIF
-REAL(KIND=JPRB) :: FLCCRI
-REAL(KIND=JPRB) :: RFREIN
 
 !======  QUANTITIES TO CHANGE THE VARIABLE IN THE T-EQN =======================
 
@@ -474,9 +454,6 @@ LOGICAL :: LSLINL
 ! XIDT    : pseudo-second order uncentering factor applied to linear terms,
 !           when an alternative second-order averaging is required in the 
 !           2TL SL scheme.
-! LPC_XIDT: pseudo second order decentering in LPC_FULL PC scheme
-!           key used to allocate special buffer for needed quantities
-!           to transfer informations from predictor to corrector.
 
 ! * Switches for use of quasi-monotone interpolations:
 ! LQMW    :  Use quasi-monotone three-dimensional interpolations for wind
@@ -502,12 +479,6 @@ LOGICAL :: LSLINL
 ! * Change variable with an Eulerian treatment of orography:
 ! RCMSLP0 : Real for tuning of the Tanguay/Ritchie correction in SL continuity
 !           and temperature equations for 3D model.
-
-! * Treatment of MF simplified physics in the semi-Lagrangian TL and AD codes.
-
-! LSL_UNLPHY_F : if TRUE diabatic terms are evaluated at the final point F.
-!                if FALSE diabatic terms are evaluated at the orig point O.
-!                Remark: this variable is involved only in MF physics.
 
 ! * Switch for computation of Moisture Convergence for French deep convection scheme
 
@@ -542,7 +513,6 @@ LOGICAL :: LELTRA
 REAL(KIND=JPRB) :: RW2TLFF
 REAL(KIND=JPRB) :: VESL
 REAL(KIND=JPRB) :: XIDT
-LOGICAL ::  LPC_XIDT
 LOGICAL :: LQMW
 LOGICAL :: LQMHW
 LOGICAL :: LQMT
@@ -557,7 +527,6 @@ LOGICAL :: LADVF
 LOGICAL :: LIMPF
 LOGICAL :: L2TLFF
 REAL(KIND=JPRB) :: RCMSLP0
-LOGICAL :: LSL_UNLPHY_F
 INTEGER(KIND=JPIM) :: NCOMP_CVGQ
 
 !=========== RELAXATION OF THIN LAYER HYPOTHESIS ==============================

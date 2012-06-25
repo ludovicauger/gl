@@ -2,8 +2,7 @@ SUBROUTINE LAISMOO(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
  & KFLDN,KFLDX,PDLAT,PDLO,KL0,PDVER,&
  & PXSL,PXF)  
 
-#ifdef DOC
-!**** *LAITRI  -  semi-LAgrangian scheme:
+!**** *LAISMOO  -  semi-LAgrangian scheme:
 !                 Smoothing interpolation by linear least-square fit
 
 !     Purpose.
@@ -12,9 +11,7 @@ SUBROUTINE LAISMOO(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 
 !**   Interface.
 !     ----------
-!        *CALL* *LAITRI(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                      ,KFLDN,KFLDX,PDLAT,PDLO,KL0,PDVER
-!                      ,PXSL,PXF)
+!        *CALL* *LAISMOO(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -34,7 +31,7 @@ SUBROUTINE LAISMOO(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
 !          PDVER   - weights for linear vertical interpolation
-!          PXSL    - semi-lagrangian variable.
+!          PXSL    - quantity to be interpolated.
 
 !        OUTPUT:
 !          PXF     - interpolated variable.
@@ -50,7 +47,6 @@ SUBROUTINE LAISMOO(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !     ----------
 
 !        No external.
-!        Called by LARCIN.
 
 !     Reference.
 !     ----------
@@ -62,12 +58,13 @@ SUBROUTINE LAISMOO(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !     Modifications.
 !     --------------
 !       Original : Dec 2003
+!       K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
-#endif
-!     INPUT:
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIA
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -84,7 +81,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMB,KFLEV,0:3)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSL(KPROMA*(KFLDX-KFLDN+1)) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXF(KPROMB,KFLEV) 
-!     OUTPUT:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIA) :: IV1L0, IV1L1, IV1L2, IV1L3,&
  & IV2L0, IV2L1, IV2L2, IV2L3  
 INTEGER(KIND=JPIM) :: JLEV, JROF
@@ -102,7 +101,9 @@ REAL(KIND=JPRB) :: FSLO4
 
 REAL(KIND=JPRB),PARAMETER :: Z10_R=1.0_JPRB/10._JPRB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!     FUNCTIONS:
+
+!     ------------------------------------------------------------------
+
 FSLO1(PD)=(4._JPRB-3._JPRB*PD)*Z10_R
 FSLO2(PD)=(3._JPRB-PD)*Z10_R
 FSLO3(PD)=(2.0_JPRB+PD)*Z10_R
@@ -110,10 +111,13 @@ FSLO4(PD)=(1.0_JPRB+3._JPRB*PD)*Z10_R
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LAISMOO',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    INTERPOLATIONS.
 !              ---------------
 
-IF (LHOOK) CALL DR_HOOK('LAISMOO',0,ZHOOK_HANDLE)
 IV1L0=  KPROMA
 IV1L1=1+KPROMA
 IV1L2=2+KPROMA
@@ -187,6 +191,7 @@ DO JLEV=1,KFLEV
   ENDDO
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LAISMOO',1,ZHOOK_HANDLE)
 END SUBROUTINE LAISMOO
 

@@ -75,7 +75,6 @@ INTEGER           :: ILUNAM         ! Logical unit of namelist file
 CHARACTER(LEN=28) :: YNAMELIST      ! namelist file
 !
 LOGICAL           :: GFOUND         ! Return code when searching namelist
-LOGICAL           :: GERROR         ! code in uniform values specifications
 !-------------------------------------------------------------------------------
 !
 !
@@ -164,49 +163,33 @@ END SELECT
 SELECT CASE (HVAR)
   CASE ('WG     ','WGI    ')
     OUNIF = (XHUG_SURF/=XUNDEF) .OR. (XHUG_ROOT/=XUNDEF) .OR. (XHUG_DEEP/=XUNDEF)
-    GERROR = .FALSE.
     IF (OUNIF .AND. (XHUG_SURF==XUNDEF)) THEN
-        WRITE(KLUOUT,*) 'Error in PREParation of ISBA fields'
-        WRITE(KLUOUT,*) &
-        'XHUG_SURF must be specified if any of XHUG_SURF, XHUG_ROOT or XHUG_DEEP is given'
-        GERROR = .TRUE.
+       WRITE(KLUOUT,*)'ONE OF XHUG_SURF, XHUG_ROOT OR XHUG_DEEP IS GIVEN'
+       CALL ABOR1_SFX('READ_PREP_ISBA_CONF: XHUG_SURF MUST BE SET')
     END IF
     IF (OUNIF .AND. (XHUG_ROOT==XUNDEF)) THEN
-        WRITE(KLUOUT,*) 'Error in PREParation of ISBA fields'
-        WRITE(KLUOUT,*) &
-        'XHUG_ROOT must be specified if any of XHUG_SURF, XHUG_ROOT or XHUG_DEEP is given'
-        GERROR = .TRUE.
+       WRITE(KLUOUT,*)'ONE OF XHUG_SURF, XHUG_ROOT OR XHUG_DEEP IS GIVEN'
+       CALL ABOR1_SFX('READ_PREP_ISBA_CONF: XHUG_ROOT MUST BE SET')
     END IF
     IF (OUNIF .AND. (XHUG_DEEP==XUNDEF)) THEN
-        WRITE(KLUOUT,*) 'Error in PREParation of ISBA fields'
-        WRITE(KLUOUT,*) &
-        'XHUG_DEEP must be specified if any of XHUG_SURF, XHUG_ROOT or XHUG_DEEP is given'
-        GERROR = .TRUE.
+       WRITE(KLUOUT,*)'ONE OF XHUG_SURF, XHUG_ROOT OR XHUG_DEEP IS GIVEN'
+       CALL ABOR1_SFX('READ_PREP_ISBA_CONF: XHUG_DEEP MUST BE SET')
     END IF
-    IF (GERROR) STOP
     !
   CASE ('TG     ')
     OUNIF = (XTG_SURF/=XUNDEF)  .OR. (XTG_ROOT/=XUNDEF)  .OR. (XTG_DEEP/=XUNDEF)
-    GERROR = .FALSE.
     IF (OUNIF .AND. (XTG_SURF==XUNDEF)) THEN
-        WRITE(KLUOUT,*) 'Error in PREParation of ISBA fields'
-        WRITE(KLUOUT,*) &
-        'XTG_SURF must be specified if any of XTG_SURF, XTG_ROOT or XTG_DEEP is given'
-        GERROR = .TRUE.
+       WRITE(KLUOUT,*)'ONE OF XTG_SURF, XTG_ROOT OR XTG_DEEP IS GIVEN'
+       CALL ABOR1_SFX('READ_PREP_ISBA_CONF: XTG_SURF MUST BE SET')
     END IF
     IF (OUNIF .AND. (XTG_ROOT==XUNDEF)) THEN
-        WRITE(KLUOUT,*) 'Error in PREParation of ISBA fields'
-        WRITE(KLUOUT,*) &
-        'XTG_ROOT must be specified if any of XTG_SURF, XTG_ROOT or XTG_DEEP is given'
-        GERROR = .TRUE.
+       WRITE(KLUOUT,*)'ONE OF XTG_SURF, XTG_ROOT OR XTG_DEEP IS GIVEN'
+       CALL ABOR1_SFX('READ_PREP_ISBA_CONF: XTG_ROOT MUST BE SET')
     END IF
     IF (OUNIF .AND. (XTG_DEEP==XUNDEF)) THEN
-        WRITE(KLUOUT,*) 'Error in PREParation of ISBA fields'
-        WRITE(KLUOUT,*) &
-        'XTG_DEEP must be specified if any of XTG_SURF, XTG_ROOT or XTG_DEEP is given'
-        GERROR = .TRUE.
+       WRITE(KLUOUT,*)'ONE OF XTG_SURF, XTG_ROOT OR XTG_DEEP IS GIVEN'
+       CALL ABOR1_SFX('READ_PREP_ISBA_CONF: XTG_DEEP MUST BE SET')
     END IF
-    IF (GERROR) STOP
     !
 
 END SELECT

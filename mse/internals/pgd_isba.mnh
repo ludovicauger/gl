@@ -32,6 +32,7 @@
 !!    P. Le Moigne  12/2004 : add type of photosynthesis and correct computation
 !!                            of ground layers number in diffusion case
 !!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
+!!     B. Decharme   2008   XWDRAIN
 !!
 !----------------------------------------------------------------------------
 !
@@ -45,7 +46,7 @@ USE MODD_ISBA_n,         ONLY : NPATCH, NGROUND_LAYER, CISBA, &
                                 XCOVER, LCOVER, XZS,          &
                                 XZ0EFFJPDIR, CPHOTO,          &
                                 XCLAY, XSAND, XRUNOFFB,       &
-                                LECOCLIMAP
+                                XWDRAIN, LECOCLIMAP
 USE MODD_ISBA_GRID_n,    ONLY : CGRID, XGRID_PAR, XLAT, XLON, XMESH_SIZE
 !
 USE MODI_GET_LUOUT
@@ -106,6 +107,7 @@ CHARACTER(LEN=6)         :: YCLAYFILETYPE ! clay data file type
 REAL                     :: XUNIF_SAND    ! uniform value of sand fraction
 REAL                     :: XUNIF_CLAY    ! uniform value of clay fraction
 REAL                     :: XUNIF_RUNOFFB ! uniform value of subgrid runoff coefficient
+REAL                     :: XUNIF_WDRAIN  ! uniform subgrid drainage parameter
 !
 !-------------------------------------------------------------------------------
 !
@@ -119,7 +121,7 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 CALL READ_NAM_PGD_ISBA(HPROGRAM,IPATCH, IGROUND_LAYER, YISBA, YPHOTO, &
                        YCLAY, YCLAYFILETYPE, XUNIF_CLAY,              &
                        YSAND, YSANDFILETYPE, XUNIF_SAND,              &
-                       XUNIF_RUNOFFB                                  )
+                       XUNIF_RUNOFFB,XUNIF_WDRAIN                     )
 !
 NPATCH        = IPATCH
 NGROUND_LAYER = IGROUND_LAYER
@@ -160,7 +162,7 @@ IF (NPATCH<1 .OR. NPATCH>NVEGTYPE) THEN
   WRITE(ILUOUT,*) '* Number of patch must be between 1 and ', NVEGTYPE
   WRITE(ILUOUT,*) '* You have chosen NPATCH = ', NPATCH
   WRITE(ILUOUT,*) '*****************************************'
-  STOP
+  CALL ABOR1_SFX('PGD_ISBA: NPATCH MUST BE BETWEEN 1 AND NVEGTYPE')
 END IF
 !
 IF ( CPHOTO/='NON' .AND. NPATCH/=12 ) THEN
@@ -169,7 +171,7 @@ IF ( CPHOTO/='NON' .AND. NPATCH/=12 ) THEN
   WRITE(ILUOUT,*) '* Number of patch must be equal to 12 '
   WRITE(ILUOUT,*) '* But you have chosen NPATCH = ', NPATCH
   WRITE(ILUOUT,*) '*****************************************'
-  STOP
+  CALL ABOR1_SFX('PGD_ISBA: CPHOTO='//CPHOTO//' REQUIRES NPATCH=12')
 END IF
 !-------------------------------------------------------------------------------
 !
@@ -230,12 +232,14 @@ DO JLAYER=1,NGROUND_LAYER
 END DO
 !-------------------------------------------------------------------------------
 !
-!*    8.      Subgrid runoff coefficient
+!*    8.      Subgrid runoff and drainage coefficient
 !             --------------------------
 !
 ALLOCATE(XRUNOFFB(ILU))
+ALLOCATE(XWDRAIN(ILU))
 !
 XRUNOFFB(:) = XUNIF_RUNOFFB
+XWDRAIN (:) = XUNIF_WDRAIN
 !
 !-------------------------------------------------------------------------------
 !
@@ -254,6 +258,7 @@ IF (OECOCLIMAP) THEN
   CALL WRITE_COVER_TEX_ISBA    (NPATCH,NGROUND_LAYER,CISBA)
   CALL WRITE_COVER_TEX_ISBA_PAR(NPATCH,NGROUND_LAYER,CISBA,CPHOTO)
 END IF
+
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE PGD_ISBA

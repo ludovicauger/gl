@@ -5,7 +5,7 @@ MODULE MODI_ISBA_SNOW_AGR
 INTERFACE 
 !
 !
-      SUBROUTINE ISBA_SNOW_AGR( HSNOW_ISBA,                                        &
+      SUBROUTINE ISBA_SNOW_AGR( HSNOW_ISBA,                                    &
                        PEMIS, PALB,                                            &
                        PPSN, PPSNG, PPSNV,                                     &
                        PRN, PH, PLE, PLEG, PLEGI, PLEV, PLES, PLER, PLETR,     &
@@ -22,7 +22,7 @@ INTERFACE
                        PLETR_ISBA, PUSTAR_ISBA, PLER_ISBA, PLE_ISBA,           &
                        PGFLUX_ISBA, PMELTADV,                                  &
                        PTG,                                                    &
-                       PEMIST, PALBT                                           )
+                       PEMIST, PALBT, PLE_FLOOD                                )
 
 !
 !*      0.1    declarations of arguments
@@ -127,7 +127,9 @@ REAL, DIMENSION(:), INTENT(OUT) :: PUSTAR_ISBA! friction velocity
 REAL, DIMENSION(:), INTENT(OUT) :: PLER_ISBA  ! latent heat of evaporation (plant interception)
 REAL, DIMENSION(:), INTENT(OUT) :: PLE_ISBA   ! latent heat flux 
 REAL, DIMENSION(:), INTENT(OUT) :: PGFLUX_ISBA! flux through the ground
-
+!
+REAL, DIMENSION(:), INTENT(INOUT) :: PLE_FLOOD ! Flood evaporation
+!
 END SUBROUTINE ISBA_SNOW_AGR
 !
 !

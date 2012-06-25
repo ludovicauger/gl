@@ -1,11 +1,11 @@
-      SUBROUTINE LANSO(N,LANMAX,MAXPRS,ENDL,ENDR,J,NEIG,RITZ,BND,R,WRK,
-     *                 ALF,BET,ETA,OLDETA,NQ,IERR,MSGLVL)
+      SUBROUTINE LANSO(N,LDOBSC,LANMAX,MAXPRS,ENDL,ENDR,J,NEIG,RITZ,
+     *                 BND,R,WRK,ALF,BET,ETA,OLDETA,NQ,IERR,MSGLVL)
 
       USE control_vectors
-      USE YOMLCZ, ONLY : NLANTYPE
 C
 C     .... inputs
 C     .... N      dimension of the eigenproblem
+C     .... LDOBSC .T. if use (OPK_OBSCOR,OPM_OBSCOR) inst. of (OPK,OPM)
 C     .... LANMAX upper limit to the number of Lanczos steps
 C     .... MAXPRS upper limit to the number of wanted eigenpairs
 C .... ENDL   left end of the interval containing the wanted eigenvalues
@@ -43,6 +43,7 @@ C     .. Parameters ..
 C     .. Scalar Arguments ..
       REAL ENDL, ENDR
       INTEGER          IERR, J, LANMAX, MAXPRS, MSGLVL, N, NEIG
+      LOGICAL          LDOBSC
 C     .. Array Arguments ..
       REAL ALF(LANMAX), BET(LANMAX+1), BND(LANMAX),
      *                 ETA(LANMAX), OLDETA(LANMAX), R(5*N),
@@ -73,7 +74,7 @@ C     .. Data statements ..
       DATA             ONE, ZERO/1.0E0, 0.0E0/
 C     .. Executable Statements ..
 C
-      CALL STPONE(N,R,WRK,ALF,NQ,IERR,MSGLVL)
+      CALL STPONE(N,LDOBSC,R,WRK,ALF,NQ,IERR,MSGLVL)
       J = 1
       IF (N.EQ.1) THEN
          NEIG = 1
@@ -90,8 +91,8 @@ C
       LL = 0
 C     %bgn%
       IF (MSGLVL.GE.1) THEN
-         CALL PURGE(N,LL,1,R,R(NQ(1)),R(NQ(4)),R(NQ(3)),WRK,ETA,OLDETA,
-     *              MSGLVL)
+         CALL PURGE(N,LDOBSC,LL,1,R,R(NQ(1)),R(NQ(4)),R(NQ(3)),
+     *    WRK,ETA,OLDETA,MSGLVL)
       END IF
 C     %end%
       FIRST = 2
@@ -117,7 +118,7 @@ C
 C           ...        Restart if invariant subspace is found
 C
             IF (BET(J).EQ.ZERO) THEN
-               RNM = STARTV(N,J,R,WRK,NQ,EPS,MSGLVL)
+               RNM = STARTV(N,LDOBSC,J,R,WRK,NQ,EPS,MSGLVL)
                ENOUGH = RNM .EQ. ZERO
                IF (ENOUGH) GO TO 60
             END IF
@@ -128,7 +129,7 @@ C
             CALL DATX(N,T,R,1,R(NQ(1)),1)
             CALL DSCAL(N,T,R(NQ(3)),1)
 C
-            IF (NLANTYPE < 99) THEN
+            IF (.NOT.LDOBSC) THEN
               CALL ALLOCATE_CTLVEC(ZVAZY)
               CALL ALLOCATE_CTLVEC(ZVAZH)
 
@@ -174,7 +175,7 @@ C
             T = DDOT(N,R,1,R(NQ(3)),1)
             CALL DAXPY(N,-T,R(NQ(1)),1,R,1)
             ALF(J) = ALF(J) + T
-            IF (NLANTYPE < 99) THEN
+            IF (.NOT.LDOBSC) THEN
               ZVAZY = R(1:N)
               CALL OPM(ZVAZY,ZVAZH)
               NQN=NQ(4)+N-1
@@ -195,8 +196,8 @@ C
 C           ....       restore the orthogonality state when needed
 C
 C           CALL PURGE(...,ETA,OLDETA,MSGLVL)
-            CALL PURGE(N,LL,J,R,R(NQ(1)),R(NQ(4)),R(NQ(3)),WRK,ETA,
-     *                 OLDETA,MSGLVL)
+            CALL PURGE(N,LDOBSC,LL,J,R,R(NQ(1)),R(NQ(4)),R(NQ(3)),
+     *                 WRK,ETA,OLDETA,MSGLVL)
             IF (RNM.LE.TOL) RNM = ZERO
    40    CONTINUE
          J = LAST

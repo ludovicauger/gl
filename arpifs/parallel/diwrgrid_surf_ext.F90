@@ -7,8 +7,10 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : MYPROC   ,NSTA     ,NONL     ,&
  & NPTRFRSTLAT,NFRSTLAT ,NLSTLAT  ,NPRCIDS ,NGPSET2PE
 USE YOMTAG   , ONLY : MTAGDISTGP
-USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG  ,NGPTOTMX
-USE YOMCT0   , ONLY : N_REGIONS ,N_REGIONS_NS ,NPRINTLEV
+USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG  ,NGPTOTMX, NGPTOTL
+USE YOMCT0   , ONLY : N_REGIONS ,N_REGIONS_NS ,NPRINTLEV,NPROC
+USE YOMDIM   , ONLY : NDGLG,NDGUXG,NDLON
+USE YOMTRANS , ONLY : RDISTR_E
 USE MPL_MODULE
 
 #ifdef DOC
@@ -50,6 +52,7 @@ USE MPL_MODULE
 !          - removal of dummy argument LDWRMO.
 !        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Y.Seity       17-Nov-2008 bf for procs dealing with E-zone only
 !     ------------------------------------------------------------------
 #endif
 
@@ -67,7 +70,7 @@ REAL(KIND=JPRB) :: ZREALTOT(NGPTOTG)
 REAL(KIND=JPRB) :: ZFLD(NGPTOTMX)
 
 INTEGER(KIND=JPIM) ::  IGL1, IGL2, IGLOFF, ILAST, ILEN, ILENB, ILOFF, IOFF, IRCV, ISENDER, ITAG, &
- & ITAGR, J, JA, JB, JGL, JLON  
+ & ITAGR, J, JA, JB, JGL, JLON, IPROCNS,IE,IPTE  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -102,7 +105,20 @@ IF (KIND == 1) THEN
 
 !     KIOPROC receives gridpoint field
 
-  DO JA=1,N_REGIONS_NS
+! Compute number of processors dealing only with E-Zone exclusively (not surfex)
+  IPROCNS=N_REGIONS_NS
+  IF ( N_REGIONS_NS == NPROC ) THEN
+    IPTE=0
+    IE=INT(RDISTR_E*(NDGLG-NDGUXG))*NDLON
+    DO JA = NPROC,1,-1
+      IPTE=IPTE+NGPTOTL(JA,1)  
+      IF (IPTE <= IE) THEN
+        IPROCNS=IPROCNS-1
+      ENDIF
+    ENDDO
+  ENDIF
+
+  DO JA=1,IPROCNS
     DO JB=1,N_REGIONS(JA)
       IRCV=NGPSET2PE(JA,JB)
       ITAG=MTAGDISTGP+KNUM

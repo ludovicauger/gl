@@ -1,6 +1,6 @@
 !     ######spl
       SUBROUTINE PREP_CTRL_FLAKE(K2M,OSURF_BUDGET,O2M_MIN_ZS,ORAD_BUDGET,OCOEF,OSURF_VARS,&
-                                KLUOUT)
+                                KLUOUT, OWATER_PROFILE)
 !     #################################################################################################################
 !
 !!****  *PREP_CTRL_FLAKE* - routine to check that diagnostics are switched off
@@ -49,6 +49,7 @@ LOGICAL,  INTENT(INOUT) :: ORAD_BUDGET        ! flag for radiative budget
 LOGICAL,  INTENT(INOUT) :: OCOEF              ! flag for turbulent coefficients
 LOGICAL,  INTENT(INOUT) :: OSURF_VARS         ! flag for other surface variables
 INTEGER,  INTENT(IN)    :: KLUOUT             ! unit number
+LOGICAL,  INTENT(INOUT) :: OWATER_PROFILE        !
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -62,6 +63,7 @@ O2M_MIN_ZS    = .FALSE.
 ORAD_BUDGET   = .FALSE.
 OCOEF         = .FALSE.
 OSURF_VARS    = .FALSE.
+OWATER_PROFILE = .FALSE.
 !
 WRITE(KLUOUT,*)'FLAKE DIAGNOSTICS DESACTIVATED'
 !-------------------------------------------------------------------------------

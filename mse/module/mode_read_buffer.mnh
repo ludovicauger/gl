@@ -27,8 +27,7 @@ ALLOCATE (ZFIELD(NNI))
     CALL READ_BUFFER('LSM   ',ZFIELD,IRET)
 END SELECT
 IF (IRET /= 0) THEN
-  WRITE (KLUOUT,'(A)') ' -> Land mask is missing - abort'
-  STOP
+  CALL ABOR1_SFX('MODE_READ_BUFFER: LAND SEA MASK MISSING')
 END IF
 !
 ALLOCATE (PMASK(NNI))
@@ -68,8 +67,7 @@ CASE ('ALADIN')
 END SELECT
 !
 IF (IRET /= 0) THEN
-  WRITE (KLUOUT,'(A)') ' -> Orography field is missing - abort'
-  STOP
+  CALL ABOR1_SFX('MODE_READ_BUFFER: LAND OROGRAPHY MISSING')
 END IF
 !
 ! Datas given in archives are multiplied by the gravity acceleration
@@ -105,8 +103,7 @@ CASE ('ALADIN')
 END SELECT
 !
 IF (IRET /= 0) THEN
-  WRITE (KLUOUT,'(A)') ' -> Sea orography field is missing in buffer - abort'
-  STOP
+  CALL ABOR1_SFX('MODE_READ_BUFFER: SEA OROGRAPHY MISSING')
 END IF
 !
 ! Datas given in archives are multiplied by the gravity acceleration
@@ -143,8 +140,7 @@ CASE ('ALADIN')
 END SELECT
 !
 IF (IRET /= 0) THEN
-  WRITE (KLUOUT,'(A)') ' -> Orography field is missing - abort'
-  STOP
+  CALL ABOR1_SFX('MODE_READ_BUFFER: OROGRAPHY MISSING')
 END IF
 !
 ! Datas given in archives are multiplied by the gravity acceleration
@@ -178,8 +174,7 @@ CASE ('ALADIN')
    CALL READ_BUFFER('TG1   ',PFIELD,IRET)
 END SELECT
 IF (IRET /= 0) THEN
-  WRITE (KLUOUT,'(A)') ' -> Surface temperature field is missing - abort'
-  STOP
+  CALL ABOR1_SFX('MODE_READ_BUFFER: SURFACE TEMPERATURE MISSING')
 END IF
 !
 END SUBROUTINE READ_BUFFER_TS
@@ -213,8 +208,7 @@ CASE ('ALADIN')
 END SELECT
 !
 IF (IRET /= 0) THEN
-  WRITE (KLUOUT,'(A)') ' -> Surface temperature field is missing - abort'
-  STOP
+  CALL ABOR1_SFX('MODE_READ_BUFFER: SEA SURFACE TEMPERATURE MISSING')
 END IF
 !
 END SUBROUTINE READ_BUFFER_SST
@@ -248,8 +242,7 @@ CASE ('ALADIN')
 END SELECT
 !
 IF (IRET /= 0) THEN
-  WRITE (KLUOUT,'(A)') ' -> Deep soil temperature field is missing - abort'
-  STOP
+  CALL ABOR1_SFX('MODE_READ_BUFFER: DEEP SOIL TEMPERATURE MISSING')
 END IF
 !
 !
@@ -342,8 +335,7 @@ CALL READ_BUFFER('SAND  ',ZFIELD,IRET)
 ! if not available, the model is not ISBA (IWMODE=1)
 IF (GISBA) THEN
   IF (IRET /= 0) THEN
-    WRITE (KLUOUT,'(A)') ' -> Sand fraction is missing - abort'
-    STOP
+    CALL ABOR1_SFX('MODE_READ_BUFFER: (WG) SAND FRACTION MISSING')
   ELSE
     ALLOCATE (ZSAND(NNI))
     ZSAND(:) = ZFIELD(:) / 100. ! this field is given in percent
@@ -359,8 +351,7 @@ END IF
 ALLOCATE (ZFIELD(NNI))
 CALL READ_BUFFER('WG1   ',ZFIELD,IRET)
 IF (IRET /= 0) THEN
-  WRITE (KLUOUT,'(A)') ' -> Soil moisture level 1 is missing - abort'
-  STOP
+  CALL ABOR1_SFX('MODE_READ_BUFFER: SOIL MOISTURE LEVEL 1 MISSING')
 END IF
 !
 ALLOCATE(ZWG(NNI,2))
@@ -375,8 +366,7 @@ DEALLOCATE(ZFIELD)
 ALLOCATE (ZFIELD(NNI))
 CALL READ_BUFFER('WG2   ',ZFIELD,IRET)
 IF (IRET /= 0) THEN
-  WRITE (KLUOUT,'(A)') ' -> Soil moisture level 2 is missing - abort'
-  STOP
+  CALL ABOR1_SFX('MODE_READ_BUFFER: SOIL MOISTURE LEVEL 2 MISSING')
 END IF
 !
 ZWG(:,2) = ZFIELD(:)
@@ -394,8 +384,7 @@ IF (GISBA) THEN
   ALLOCATE (ZFIELD(NNI))
   CALL READ_BUFFER('D2    ',ZFIELD,IRET)
   IF (IRET /= 0) THEN
-    WRITE (KLUOUT,'(A)') ' -> Soil moisture level 2 depth is missing - abort'
-    STOP
+    CALL ABOR1_SFX('MODE_READ_BUFFER: LEVEL 2 DEPTH MISSING')
   END IF
   PD(:,1) = 0.
   PD(:,2) = 0.20
@@ -544,8 +533,7 @@ CALL READ_BUFFER('SAND  ',ZFIELD,IRET)
 ! if not available, the model is not ISBA (IWMODE=1)
 IF (GISBA) THEN
   IF (IRET /= 0) THEN
-    WRITE (KLUOUT,'(A)') ' -> Sand fraction is missing - abort'
-    STOP
+    CALL ABOR1_SFX('MODE_READ_BUFFER: (WGI) SAND FRACTION MISSING')
   ELSE
     ALLOCATE (ZSAND(NNI))
     ZSAND(:) = ZFIELD(:) / 100. ! this field is given in percent
@@ -603,8 +591,7 @@ IF (GISBA) THEN
    ALLOCATE (ZFIELD(NNI))
    CALL READ_BUFFER('D2    ',ZFIELD,IRET)
   IF (IRET /= 0) THEN
-    WRITE (KLUOUT,'(A)') ' -> Soil ice level 2 depth is missing - abort'
-    STOP
+    CALL ABOR1_SFX('MODE_READ_BUFFER: LEVEL 2 DEPTH FOR ICE MISSING')
   END IF
   PD(:,1) = 0.
   PD(:,2) = ZFIELD(:)

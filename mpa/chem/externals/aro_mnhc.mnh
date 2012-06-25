@@ -1,11 +1,11 @@
-!!    ################################################### 
+!    ################################################### 
       SUBROUTINE ARO_MNHC(PRSVS, PRHODREF, PTSTEP,      &
                           PTHT, PABST,                  &
-                          PRHODJ, PRT, PLAT, PLON,      &
+                          PRT, PLAT, PLON,              &
                           PALB_UV, PZS, PZENITH, PZZ,   &
                           KYEAR, KMONTH, KDAY, PTIME,   &
                           KLON,KLEV,NSV, KRR,           &
-                          KTCOUNT, KLUOUT )
+                          KTCOUNT, KLUOUT,NDIAG,PPEZDIAG )
 !!    ###################################################
 !!
 !!*** *ARO_MNHC*  monitor of the chemical module of MesoNH-C
@@ -81,7 +81,7 @@ USE MODI_CH_UPDATE_JVALUES_n
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
 !!
-USE MODD_CH_M9_SCHEME, ONLY: JP_CO, JP_O3, JP_NO, JP_NO2
+USE MODD_CH_M9_SCHEME, ONLY: JP_CO, JP_O3, JP_NO, JP_NO2, JP_SO2, JP_CH4
 USE MODD_CH_M9,     ONLY: NEQ,            &! number of prognostic chem. species
                           NMETEOVARS,     &! number of meteorological variables
                           CNAMES,         &! names of the chem. species
@@ -89,11 +89,7 @@ USE MODD_CH_M9,     ONLY: NEQ,            &! number of prognostic chem. species
 !!
 USE MODD_CH_INIT_JVALUES, ONLY: JPJVMAX    ! number of photolysis reactions in TUVMAIN
 USE MODD_CH_MNHC_n, ONLY: NCH_SUBSTEPS
-                  ! number of chemical timesteps to be taken during one
-                  ! double timestep of MesoNH (MesoNH integrates with timesteps
-                  ! of lenght 2*PTSTEP using leapfrog), the timestep of the
-                  ! solver will be calculated as
-                  ! ZDTSOLVER = 2*PTSTEP/NCH_SUBSTEPS
+                  ! ZDTSOLVER = PTSTEP/NCH_SUBSTEPS
 USE MODD_CH_MNHC_n, ONLY: LCH_INIT_FIELD
 USE MODD_CH_MNHC_n, ONLY: CCH_VEC_METHOD
 USE MODD_CH_SOLVER_n
@@ -113,7 +109,6 @@ USE MODD_CST,       ONLY: XAVOGADRO, &! Avogadro number
 USE MODD_NSV,       ONLY: NSV_CHEMBEG, NSV_CHEMEND, NSV_CHEM, &
                           NSV_AERBEG, NSV_AEREND, NSV_AER
 USE MODD_GRID_AROME,ONLY: XLAT0, XLON0
-USE MODD_PARAMETERS,ONLY: JPVEXT
 USE MODD_CH_AEROSOL
 !
 !-------------------------------------------------------------------------------
@@ -127,32 +122,32 @@ INTEGER,   INTENT(IN)   :: KLON     !NPROMA under CPG
 INTEGER,   INTENT(IN)   :: KLEV     !Number of vertical levels
 INTEGER,   INTENT(IN)   :: NSV     ! Number of passive scalar
 INTEGER,   INTENT(IN)   :: KRR      ! Number of moist variables
-REAL, DIMENSION(KLON,1,KLEV+2,NSV),  INTENT(INOUT) :: PRSVS       ! source of scalar variable
+REAL, DIMENSION(KLON,1,KLEV+2,NSV),INTENT(INOUT) :: PRSVS       ! source of scalar variable
 REAL, DIMENSION(KLON,1,KLEV+2),    INTENT(IN)    :: PRHODREF    ! iteration count
 REAL,    INTENT(IN)    :: PTSTEP      ! time step of MesoNH
 REAL, DIMENSION(KLON,1,KLEV+2),    INTENT(IN)    :: PTHT, PABST ! theta and pressure at t
-REAL, DIMENSION(KLON,1,KLEV+2),    INTENT(IN)    :: PRHODJ      ! ( rhod J ) = dry density
-REAL, DIMENSION(KLON,1,KLEV+2,KRR),  INTENT(IN)    :: PRT         ! moist variables at t
-REAL, DIMENSION(KLON,1),   INTENT(IN)    :: PLAT, PLON  ! lat, lon of each points
-REAL, DIMENSION(KLON,1),   INTENT(IN)    :: PALB_UV, PZS, PZENITH 
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)    :: PZZ
+REAL, DIMENSION(KLON,1,KLEV+2,KRR),INTENT(IN)    :: PRT         ! moist variables at t
+REAL, DIMENSION(KLON,1),           INTENT(IN)    :: PLAT, PLON  ! lat, lon of each points
+REAL, DIMENSION(KLON,1),           INTENT(IN)    :: PALB_UV, PZS, PZENITH 
+REAL, DIMENSION(KLON,1,KLEV+2),    INTENT(IN)    :: PZZ
 INTEGER, INTENT(IN)    :: KYEAR       ! Current Year
 INTEGER, INTENT(IN)    :: KMONTH      ! Current Month
 INTEGER, INTENT(IN)    :: KDAY        ! Current Day
 REAL,    INTENT(IN)    :: PTIME       ! Current time in second
 INTEGER, INTENT(IN)    :: KTCOUNT     ! iteration count
 INTEGER, INTENT(IN)    :: KLUOUT      ! unit for output listing count
+INTEGER, INTENT(IN)   :: NDIAG   ! nb of diagnostics
+REAL, DIMENSION(KLON,KLEV,NDIAG),INTENT(INOUT)   :: PPEZDIAG !O [-] Diagnostics table
 
 !
 !
 !*      0.2    declarations of local variables
 !
-INTEGER :: JM,JI,JK,JL      ! loop counters
-REAL    :: ZDTMONITOR       ! timestep of the monitor
+INTEGER :: JM,JI,JK,JL,JK1  ! loop counters
 REAL    :: ZDTSOLVER        ! timestep for the solver
 !
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZCHEM, ZOLDCHEM, ZNEWCHEM 
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZAERO, ZOLDAERO, ZNEWAERO
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZAERO
         ! arrays for parameter passage to solver
 !
 REAL    :: ZDEN2MOL
@@ -163,7 +158,7 @@ REAL    :: ZDEN2MOL
 TYPE(METEOTRANSTYPE), DIMENSION(:), ALLOCATABLE  :: TZM 
         ! meteo variables to be transferred into CCS
 !
-INTEGER                :: JSV,JN            ! loop index for SV
+INTEGER                :: JN ! loop index for SV
 INTEGER                :: ILAT
 !
 !-------------------------------------------------------------------------------
@@ -203,7 +198,7 @@ INTEGER, DIMENSION(0:11) :: IBIS, INOBIS ! Cumulative number of days per month
                                          ! for bissextile and regular years
 !-------------------------------------------------------------------------------
 ! variables for the aerosol module
-REAL, ALLOCATABLE, DIMENSION(:,:)   :: ZM, ZSIG0, ZN0, &
+REAL, ALLOCATABLE, DIMENSION(:,:)   :: ZM, ZSIG0, ZN0, ZSOLORG, &
                                        ZRG0, ZCTOTG, ZSEDA, ZFRAC, ZMI  ! work array for aerosols
 REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZCTOTA, ZCCTOT
                                          ! first dimension is vectorization,
@@ -215,6 +210,7 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZLAMBDA, ZMU, ZSO4RAT
 REAL,DIMENSION(KLON,1,KLEV+2,NSV)  :: ZSVT
 REAL,DIMENSION(KLON,1,KLEV+2,JPIN) :: ZXSEDA
 REAL,DIMENSION(KLON,1,JPIN)        :: ZVDEPAERO
+REAL,DIMENSION(KLON,KLEV+2,NDIAG)  :: ZPEZDIAG 
 !
 !-------------------------------------------------------------------------------
 !
@@ -223,9 +219,7 @@ REAL,DIMENSION(KLON,1,JPIN)        :: ZVDEPAERO
 !              ---------------
 !     Arome is vectorized upon horizontal (I,1,K)
 !     I = horizontal vector (not necessary equal to west/east nb of points)
-!     K = nb of points in vertical
-
-WRITE(20,*) 'ENTREE CHIMIE TIME =',PTIME
+!     K = nb of points in vertical and physical domain upon vertical is 2=>KLEV+1
 
 ZJVALUES(:,:,:,:) = 0.
 ZVDEPAERO(:,:,:)  = 0.
@@ -243,40 +237,33 @@ IDAY   = KDAY
 IMONTH = KMONTH
 IYEAR  = KYEAR
 
-
-!WRITE(20,*) 'ISVECNPT =',ISVECNPT
-!WRITE(20,*) 'SIZE(PRSVS,1) =',SIZE(PRSVS,1)
-
-IIU = SIZE(PRSVS,1)
+IIU = KLON
 IJU = 1
-IKU = SIZE(PRSVS,3)
+IKU = KLEV+2
 IIB=1
 IJB=1
-IKB=1+JPVEXT
+IKB=2
 IIE = IIU
 IJE = 1
-IKE = IKU - JPVEXT
+IKE = IKU - 1
 
-IF (ISVECNPT /= SIZE(PRSVS,1)) THEN
-  IIU = SIZE(PRSVS,1)
-  IJU = 1
-  IKU = SIZE(PRSVS,3)
-  IIB=1
-  IJB=1
-  IKB=1+JPVEXT
-  IIE = IIU
-  IJE = 1
-  IKE = IKU - JPVEXT
+IDTI=(IIE-IIB+1)
+IDTJ=(IJE-IJB+1)
+IDTK=(IKE-IKB+1)
 
-  IDTI=(IIE-IIB+1)
-  IDTJ=(IJE-IJB+1)
-  IDTK=(IKE-IKB+1)
-!
-  ISVECNMASK= IDTK
-  IDT1= IDTI
-  IDT2= IDTJ
-  IDT3= 1
-  ISVECNPT=IDTI*IDTJ
+ISVECNPT=IDTI*IDTJ*IDTK
+ISVECNMASK=1
+IDT1=IDTI
+IDT2=IDTJ
+IDT3=IDTK
+
+! Possible to change the vector size only on NPROMA
+! to do it uses:
+!     ISVECNPT=IDTI*IDTJ
+!     ISVECNMASK=IDTK
+!     IDT1=IDTI
+!     IDT2=IDTJ
+!     IDT3=1 
 
 IF (.NOT. ALLOCATED(ISVECMASK)) ALLOCATE(ISVECMASK(6,ISVECNMASK))
 
@@ -311,54 +298,79 @@ IF (.NOT. ALLOCATED(ISVECMASK)) ALLOCATE(ISVECMASK(6,ISVECNMASK))
   END DO
 
  END IF
-END IF
 
 !*       1.1   calculate timestep variables
 !
-ZDTMONITOR = PTSTEP 
-ZDTSOLVER = ZDTMONITOR / NCH_SUBSTEPS
+ZDTSOLVER = PTSTEP / NCH_SUBSTEPS
 !
-!IF ((CCONF == 'START').AND.(KTCOUNT == 1).AND.(LCH_INIT_FIELD)) THEN
-PRSVS(:,:,:,NSV_CHEMBEG:NSV_CHEMEND) = MAX(PRSVS(:,:,:,NSV_CHEMBEG:NSV_CHEMEND), 1.E-60) 
-IF ((KTCOUNT == 1).AND.(LCH_INIT_FIELD)) THEN
-! Pour instant initialisation tres grossiere
-   PRSVS(:,:,:,:) = 1E-20 / ZDTMONITOR
-   PRSVS(:,:,:,JP_CO)  = 30E-9 / ZDTMONITOR  ! CO initialize to 30 ppb (low value)
-   PRSVS(:,:,:,JP_O3)  = 10E-9 / ZDTMONITOR  ! O3 initialize to 10 ppb (low value)
-   PRSVS(:,:,:,JP_NO)  = 10E-12 / ZDTMONITOR  ! NO initialize to 1E-3 ppb (low value)
-   PRSVS(:,:,:,JP_NO2) = 10E-12 / ZDTMONITOR  ! NO2 initialize to 1E-3 ppb (low value)
-END IF
-IF (LORILAM) THEN
-PRSVS(:,:,:,NSV_AERBEG:NSV_AEREND) = MAX(PRSVS(:,:,:,NSV_AERBEG:NSV_AEREND), 1.E-60)
-ZSVT(:,:,:,:) = PRSVS(:,:,:,:) * ZDTMONITOR
-IF (KTCOUNT == 1) THEN
- CALL CH_AER_INIT(ZSVT(:,:,:,NSV_CHEMBEG:NSV_CHEMEND),&
-                                   ZSVT(:,:,:,NSV_AERBEG:NSV_AEREND),&
-                                   PRHODREF )
-ENDIF
+PRSVS(:,:,:,NSV_CHEMBEG:NSV_CHEMEND) = MAX(PRSVS(:,:,:,NSV_CHEMBEG:NSV_CHEMEND), 1.E-80) 
 
-PRSVS(:,:,:,:) = ZSVT(:,:,:,:) / ZDTMONITOR
-ZXSEDA(:,:,:,:)=0.
-ENDIF
+IF ((KTCOUNT == 1).AND.(LCH_INIT_FIELD)) THEN
+! Bulk initialization; to be improve 
+   PRSVS(:,:,:,:) = MAX(PRSVS(:,:,:,:),1E-20 / PTSTEP)
+   PRSVS(:,:,:,JP_CO)  = 50E-9 / PTSTEP  ! CO initialize to 50 ppb (low value)
+   PRSVS(:,:,:,JP_O3)  = 30E-9 / PTSTEP  ! O3 initialize to 30 ppb (low value)
+   PRSVS(:,:,:,JP_NO)  = 1E-11 / PTSTEP  ! NO initialize to 1E-3 ppb (low value)
+   PRSVS(:,:,:,JP_NO2) = 1E-11 / PTSTEP  ! NO2 initialize to 1E-3 ppb (low value)
+   PRSVS(:,:,:,JP_SO2) = 1E-11 / PTSTEP  ! SO2 initialize to 1E-3 ppb (low value)
+   PRSVS(:,:,:,JP_CH4) = 1700E-9 / PTSTEP ! CH4 mean value
+! increase ozone over tropopause
+PRSVS(:,:,IKE-11,JP_O3) = 5.*PRSVS(:,:,11,JP_O3)
+PRSVS(:,:,IKE-10:IKE-9,JP_O3) = 15.*PRSVS(:,:,IKE-10:IKE-9,JP_O3)
+PRSVS(:,:,IKE-9:,JP_O3) = 40.*PRSVS(:,:,IKE-9:,JP_O3)
+! increase primary species in the BLM
+PRSVS(:,:,IKB:IKB+8,JP_NO) = 10.*PRSVS(:,:,IKB:IKB+8,JP_NO)
+PRSVS(:,:,IKB:IKB+8,JP_NO2) = 10.*PRSVS(:,:,IKB:IKB+8,JP_NO2)
+PRSVS(:,:,IKB:IKB+8,JP_SO2) = 10.*PRSVS(:,:,IKB:IKB+8,JP_SO2)
+END IF
+
+IF (LORILAM) THEN
+ IF (.NOT.ALLOCATED(XRHOI))  ALLOCATE(XRHOI(NSP+NCARB+NSOA))
+ IF (.NOT.ALLOCATED(XFAC))  ALLOCATE(XFAC(NSP+NCARB+NSOA))
+ ! Density: all to black carbon except water
+ XRHOI(:) = 1.8e3
+ XRHOI(JP_AER_H2O) = 1.0e3   ! water
+ ! Moments index
+ NM0(1) = 1
+ NM3(1) = 2
+ NM6(1) = 3 
+ NM0(2) = 4 
+ NM3(2) = 5 
+ NM6(2) = 6
+
+ DO JN=1,NSP+NCARB+NSOA
+  XFAC(JN)=(4./3.)*3.14292654*XRHOI(JN)*1.e-9
+ ENDDO
+
+ZSVT(:,:,:,:) = PRSVS(:,:,:,:) * PTSTEP
+ZSVT(:,:,:,NSV_AERBEG:NSV_AEREND) = MAX(ZSVT(:,:,:,NSV_AERBEG:NSV_AEREND), 1.E-80)
+ IF ((KTCOUNT == 1).AND.(LAERINIT)) THEN
+ CALL CH_AER_INIT(ZSVT(:,:,:,NSV_CHEMBEG:NSV_CHEMEND),&
+                  ZSVT(:,:,:,NSV_AERBEG:NSV_AEREND),  &
+                  PRHODREF )
+ ENDIF
+
 !
 !*       2.5   sedimentation of aerosols tendency (ZXSEDA) 
 !
-IF ((LSEDIMAERO).AND.(KTCOUNT .GT. 1)) THEN
- CALL CH_AER_SEDIM_n(ZDTMONITOR, ZSVT(IIB:IIE,IJB:IJE,IKB:IKE,NSV_AERBEG:NSV_AEREND),&
-                    PTHT(IIB:IIE,IJB:IJE,IKB:IKE), PRHODREF(IIB:IIE,IJB:IJE,IKB:IKE), &
-                    PABST(IIB:IIE,IJB:IJE,IKB:IKE), ZVDEPAERO(IIB:IIE,IJB:IJE,:),&
+ ZXSEDA(:,:,:,:)=0.
+ IF ((LSEDIMAERO).AND.(KTCOUNT .GT. 1)) THEN
+ CALL CH_AER_SEDIM_n(PTSTEP, ZSVT(IIB:IIE,IJB:IJE,IKB:IKE,NSV_AERBEG:NSV_AEREND),&
+                    PTHT(IIB:IIE,IJB:IJE,IKB:IKE), PRHODREF(IIB:IIE,IJB:IJE,IKB:IKE),&
+                    PABST(IIB:IIE,IJB:IJE,IKB:IKE), ZVDEPAERO(IIB:IIE,IJB:IJE,:),    &
                     PZZ(IIB:IIE,IJB:IJE,IKB:IKE), ZXSEDA(IIB:IIE,IJB:IJE,IKB:IKE,:)) 
-END IF
+ END IF
 
+PRSVS(:,:,:,:) = ZSVT(:,:,:,:) / PTSTEP
+
+ENDIF
 !
-IF (.NOT.ALLOCATED(TZM))       ALLOCATE(TZM(ISVECNPT))
-IF (.NOT.ALLOCATED(ZCHEM))     ALLOCATE(ZCHEM(ISVECNPT,NEQ))
-IF (.NOT.ALLOCATED(ZOLDCHEM))     ALLOCATE(ZOLDCHEM(ISVECNPT,NEQ))
-IF (.NOT.ALLOCATED(ZNEWCHEM))  ALLOCATE(ZNEWCHEM(ISVECNPT,NEQ))
+ALLOCATE(TZM(ISVECNPT))
+ALLOCATE(ZCHEM(ISVECNPT,NEQ))
+ALLOCATE(ZOLDCHEM(ISVECNPT,NEQ))
+ALLOCATE(ZNEWCHEM(ISVECNPT,NEQ))
 IF (LORILAM) THEN
 ALLOCATE(ZAERO(ISVECNPT,NSV_AER))
-ALLOCATE(ZNEWAERO(ISVECNPT,NSV_AER))
-ALLOCATE(ZOLDAERO(ISVECNPT,NSV_AER))
 ALLOCATE(ZM(ISVECNPT,JPIN))
 ALLOCATE(ZSEDA(ISVECNPT,JPIN))
 ALLOCATE(ZRHOP0(ISVECNPT,JPMODE))
@@ -379,9 +391,11 @@ ALLOCATE(ZTEMP(ISVECNPT))
 ALLOCATE(ZDENAIR(ISVECNPT))
 ALLOCATE(ZFRAC(ISVECNPT,NEQ))
 ALLOCATE(ZMI(ISVECNPT,NSP+NCARB+NSOA))
+ALLOCATE(ZSOLORG(ISVECNPT,NSP+NCARB+NSOA))
 ZSEDA(:,:)=0.
+ZSOLORG(:,:) = 0.
 ! initialisation of aerosol molecular weight
-ZMI(:,:) = 12.
+ZMI(:,:) = 250.
 ZMI(:,JP_AER_SO4)  = 98.
 ZMI(:,JP_AER_NO3)  = 63.
 ZMI(:,JP_AER_NH3)  = 17.
@@ -407,7 +421,8 @@ END IF
 ZLAT(:,:) = PLAT(:,:)*(XPI/180.)
 ZLON(:,:) = PLON(:,:)*(XPI/180.)
 !
-ZTIMERAD     = ZTIME + 0.5*XCH_TUV_TUPDATE
+ZTIMERAD     = ZTIME + 0.5* PTSTEP
+
 ZUT       = MOD( 24.0+MOD(ZTIMERAD/3600.,24.0),24.0 )
 
 INOBIS(:) = (/0,31,59,90,120,151,181,212,243,273,304,334/)
@@ -439,29 +454,14 @@ ZCOSZEN(:,:) = SIN(ZLAT(:,:))*ZSINDEL +                 &! Cosine of the zenitha
 ZZENITH(:,:) = ACOS(ZCOSZEN(:,:))
 !
 ILAT = 1
-write(20,*) 'ZZENITH =',MINVAL(ZZENITH(:,:)), MAXVAL(ZZENITH(:,:))
-write(20,*) 'ZRT =',MINVAL(ZRT), MAXVAL(ZRT)
-write(20,*) 'ZALB_UV =',MINVAL(ZALB_UV), MAXVAL(ZALB_UV)
-write(20,*) 'ZZS =',MINVAL(ZZS), MAXVAL(ZZS)
-write(20,*) 'ZZZ =',MINVAL(ZZZ), MAXVAL(ZZZ)
-write(20,*) 'XLAT0, XLON0, KLON, ILAT, KLEV, KRR =',&
-XLAT0, XLON0, KLON, ILAT, KLEV, KRR
-write(20,*) 'IDAY, IMONTH, IYEAR, ZTIME, LCH_TUV_ONLINE, CCH_TUV_CLOUDS =',&
-IDAY, IMONTH, IYEAR, ZTIME, LCH_TUV_ONLINE, CCH_TUV_CLOUDS
-write(20,*) 'XCH_TUV_ALBNEW =',XCH_TUV_ALBNEW
-write(20,*) 'XCH_TUV_DOBNEW  =',XCH_TUV_DOBNEW
-write(20,*) 'ZRHODREF =',MINVAL(ZRHODREF), MAXVAL(ZRHODREF)
-write(20,*) 'IIB,IIE,IJB,IJE,IIU,IJU =',IIB,IIE,IJB,IJE,IIU,IJU
 
   CALL CH_UPDATE_JVALUES_n(KLUOUT, ZZENITH, ZRT,  &
     &   ZALB_UV, ZZS, ZZZ, XLAT0, XLON0,          &
-    &   KLON, ILAT, KLEV, KRR,                    &
+    &   KLON, ILAT, KLEV+2, KRR,                  &
     &   IDAY, IMONTH, IYEAR, ZTIME,               &
     &   LCH_TUV_ONLINE, CCH_TUV_CLOUDS,           &
     &   XCH_TUV_ALBNEW, XCH_TUV_DOBNEW, ZRHODREF, ZJVALUES,&
     &   IIB,IIE,IJB,IJE,IIU,IJU,10)
-write(20,*) 'ZJVALUES =',MINVAL(ZJVALUES), MAXVAL(ZJVALUES)
-
 
 !
 !*       3.    INTEGRATE OVER ALL GRID POINTS
@@ -480,18 +480,16 @@ DO JL=1,ISVECNMASK
 ZDEN2MOL = 1E-6 * XAVOGADRO / XMD
 
 
-DO JN = NSV_CHEMBEG,NSV_CHEMEND
+DO JN = 1, NSV_CHEM
 !Vectorization:
 !ocl novrec
 !cdir nodep
   DO JM=0,ISVECNPT-1
     JI=JM-IDTI*(JM/IDTI)+ISVECMASK(1,JL)
-    ! for Arome second dimension must be equal to 1 (particular case of MESONH)
     JK=JM/(IDTI*IDTJ)-IDTK*(JM/(IDTI*IDTJ*IDTK))+ISVECMASK(5,JL)
-    ZCHEM(JM+1,JN-NSV_CHEMBEG+1) = PRSVS(JI,1,JK,JN) * ZDTMONITOR * ZDEN2MOL * ZRHODREF(JI,1,JK) 
+    ZCHEM(JM+1,JN) = PRSVS(JI,1,JK,NSV_CHEMBEG+JN-1) * PTSTEP * &
+                                   ZDEN2MOL * ZRHODREF(JI,1,JK) 
   END DO
-  WRITE(20,*) 'Debut ', CNAMES(JN-NSV_CHEMBEG+1),' =',MINVAL(ZCHEM(:,JN)),&
-                                                   MAXVAL(ZCHEM(:,JN))
 END DO
 
 
@@ -519,21 +517,17 @@ DO JM=0,ISVECNPT-1
     ZRC(JM+1)  = PRT(JI,1,JK,2)
 !  END DO
 !
-  DO JN = NSV_AERBEG,NSV_AEREND
-!!Vectorization:
-!!ocl novrec
-!!cdir nodep
-!  DO JM=0,ISVECNPT-1
-!    JI=JM-IDTI*(JM/IDTI)+ISVECMASK(1,JL)
-!    JK=JM/(IDTI*IDTJ)-IDTK*(JM/(IDTI*IDTJ*IDTK))+ISVECMASK(5,JL)
-    ZAERO(JM+1,JN-NSV_AERBEG+1) = PRSVS(JI,1,JK,JN) * ZDTMONITOR * ZDEN2MOL * ZRHODREF(JI,1,JK)
-!
+END DO
+DO JN = 1, NSV_AER
+!Vectorization:
+!ocl novrec
+  DO JM=0,ISVECNPT-1
+    JI=JM-IDTI*(JM/IDTI)+ISVECMASK(1,JL)
+    JK=JM/(IDTI*IDTJ)-IDTK*(JM/(IDTI*IDTJ*IDTK))+ISVECMASK(5,JL)
+    ZAERO(JM+1,JN) = PRSVS(JI,1,JK,NSV_AERBEG+JN-1) * PTSTEP * &
+                                  ZDEN2MOL * ZRHODREF(JI,1,JK)
   END DO
 END DO
-
-!* initialize  aerosol surface and aerosol diameter
- ALLOCATE (XSURF(ISVECNPT,JPMODE))
- ALLOCATE (XDP(ISVECNPT,JPMODE))
 
  IF (KTCOUNT == 1) THEN
 !*       3.4 initialize aerosol parameters and moments of 0th,
@@ -548,8 +542,6 @@ ZCHEM(:,JP_CH_H2SO4) =  ZAERO(:,JP_CH_SO4i) + ZAERO(:,JP_CH_SO4j)
 END IF
 
 
-!ZCHEM(:,:) = MAX(ZCHEM(:,:), 1E-60)
-ZCHEM(:,:) = MAX(ZCHEM(:,:), 0.)
 !
 !*       3.2   transfer meteo data into chemical core system
 !
@@ -560,6 +552,7 @@ ZCHEM(:,:) = MAX(ZCHEM(:,:), 0.)
 
 !*       3.3   calculate reaction and photolysis rates
 !
+  ZCHEM(:,:) = MAX(ZCHEM(:,:), 1E-40)
   CALL CH_SET_RATES (ZTIME, ZCHEM, TZM, 1, KLUOUT, NVERB, ISVECNPT, NEQ)
 
   CALL CH_SET_PHOTO_RATES &
@@ -568,50 +561,61 @@ ZCHEM(:,:) = MAX(ZCHEM(:,:), 0.)
 !
 !*       3.4   solve chemical system for the timestep of the monitor
 !
-DO JN = NSV_CHEMBEG,NSV_CHEMEND
-  WRITE(20,*) 'Avant ', CNAMES(JN-NSV_CHEMBEG+1),' =',MINVAL(ZCHEM(:,JN)),&
-                                                   MAXVAL(ZCHEM(:,JN))
-END DO
   ZNEWCHEM(:,:) = 0.
+  ZOLDCHEM(:,:) =  ZCHEM(:,:)
+
   DO JM = 1, NCH_SUBSTEPS
     CALL CH_SOLVER_n &
           (ZTIME, ZDTSOLVER, ZCHEM, ZNEWCHEM, NEQ, ISVECNPT, 1)
-    ZCHEM(:,:) = ZNEWCHEM(:,:)
+    ZCHEM(:,:) = MAX(ZNEWCHEM(:,:), 1E-40)
   END DO
-DO JN = NSV_CHEMBEG,NSV_CHEMEND
-WRITE(20,*) 'Sortie ', CNAMES(JN-NSV_CHEMBEG+1),' =',MINVAL(ZCHEM(:,JN)),&
-                                                   MAXVAL(ZCHEM(:,JN))
-END DO
 
 IF (LORILAM) THEN
-   DEALLOCATE (XDP)
-   DEALLOCATE (XSURF)
 !
-  ZSO4RAT(:) = (ZNEWCHEM(:,JP_CH_H2SO4) - ZOLDCHEM(:,JP_CH_H2SO4) ) / ZDTMONITOR
+  ZSO4RAT(:) = (ZNEWCHEM(:,JP_CH_H2SO4) - ZOLDCHEM(:,JP_CH_H2SO4) ) / PTSTEP
 !
 !*       3.6   solve aerosol system 
-  ZOLDAERO(:,:) = ZAERO(:,:)
   CALL CH_ORILAM(ZAERO,ZCHEM, ZM, ZSIG0, ZRG0, ZN0,  ZCTOTG, ZCTOTA, ZCCTOT, &
-                 ZDTMONITOR, ZSEDA, ZMU, ZLAMBDA, ZRHOP0, ZOM, ZSO4RAT,      &
+                 PTSTEP, ZSEDA, ZMU, ZLAMBDA, ZRHOP0, ZOM, ZSO4RAT,      &
                  ZRV, ZDENAIR,ZPRESSURE, ZTEMP, ZRC, ZFRAC, ZMI, ZTIME,      &
-                 CCH_SCHEME )
-  ZNEWAERO(:,:) =  ZAERO(:,:)
+                 CCH_SCHEME,ZSOLORG)
 !
 !*       3.7   return result to MesoNH scalar variables
 !
- DO JN = 1, NSV_AER
+DO JN = 1, NSV_AER
 !Vectorization:
 !ocl novrec
 !cdir nodep
   DO JM=0,ISVECNPT-1
       JI=JM-IDTI*(JM/IDTI)+ISVECMASK(1,JL)
       JK=JM/(IDTI*IDTJ)-IDTK*(JM/(IDTI*IDTJ*IDTK))+ISVECMASK(5,JL)
-      PRSVS(JI,1,JK,NSV_AERBEG+JN-1) = ZNEWAERO(JM+1,JN) / (ZDTMONITOR * ZDEN2MOL * ZRHODREF(JI,1,JK))
+      PRSVS(JI,1,JK,NSV_AERBEG+JN-1) = ZAERO(JM+1,JN) / &
+                          (PTSTEP * ZDEN2MOL * ZRHODREF(JI,1,JK))
    END DO
  END DO
+ZPEZDIAG(:,:,:) = 0.
+DO JN = 1, JPMODE
+!Vectorization:
+!ocl novrec
+!cdir nodep
+  DO JM=0,ISVECNPT-1
+    JI=JM-IDTI*(JM/IDTI)+ISVECMASK(1,JL)
+    JK=JM/(IDTI*IDTJ)-IDTK*(JM/(IDTI*IDTJ*IDTK))+ISVECMASK(5,JL)
+    ZPEZDIAG(JI,JK,JN) = ZN0(JM+1,JN) 
+    ZPEZDIAG(JI,JK,JPMODE+JN) = ZRG0(JM+1,JN) 
+  END DO
+END DO
+PPEZDIAG(:,:,:) = 0.
+DO JN = 1, NDIAG
+  DO JK=1,KLEV
+    JK1=KLEV+2-JK
+    PPEZDIAG(:,JK,JN) = ZPEZDIAG(:,JK1,JN)
+  ENDDO
+ENDDO
 !
 END IF
 !
+
 !*       3.5   return result to Arome scalar variables
 !
 DO JN = 1, NSV_CHEM
@@ -620,9 +624,9 @@ DO JN = 1, NSV_CHEM
 !cdir nodep
   DO JM=0,ISVECNPT-1
     JI=JM-IDTI*(JM/IDTI)+ISVECMASK(1,JL)
-    ! for Arome second dimension must be equal to 1 (particular case of MESONH)
     JK=JM/(IDTI*IDTJ)-IDTK*(JM/(IDTI*IDTJ*IDTK))+ISVECMASK(5,JL)
-    PRSVS(JI,1,JK,NSV_CHEMBEG+JN-1) = ZCHEM(JM+1,JN) / (ZDTMONITOR * ZDEN2MOL * ZRHODREF(JI,1,JK))
+    PRSVS(JI,1,JK,NSV_CHEMBEG+JN-1) = ZCHEM(JM+1,JN) / &
+                          (PTSTEP * ZDEN2MOL * ZRHODREF(JI,1,JK))
   END DO
 END DO
 
@@ -632,11 +636,9 @@ END DO
 !*       4.     REMOVE NEGATIVE VALUES
 !               ----------------------
 !
-DO JSV = NSV_CHEMBEG, NSV_CHEMEND
 !   no mass correction (mnh surcouche not included in arome)
-    PRSVS(:,:,:,:) = MAX(0., PRSVS(:,:,:,:))
-!
-END DO
+PRSVS(:,:,:,NSV_CHEMBEG:NSV_CHEMEND) = MAX(0., PRSVS(:,:,:,NSV_CHEMBEG:NSV_CHEMEND))
+PRSVS(:,:,:,NSV_AERBEG:NSV_AEREND) = MAX(0., PRSVS(:,:,:,NSV_AERBEG:NSV_AEREND))
 !
 !----------------------------------------------------------------------
 !
@@ -646,32 +648,30 @@ DEALLOCATE(ZCHEM)
 DEALLOCATE(ZNEWCHEM)
 DEALLOCATE(ZOLDCHEM)
 IF (LORILAM) THEN
-DEALLOCATE(ZAERO)
-DEALLOCATE(ZNEWAERO)
-DEALLOCATE(ZOLDAERO)
-DEALLOCATE(ZM)
-DEALLOCATE(ZSEDA)
-DEALLOCATE(ZN0)
-DEALLOCATE(ZRG0)
-DEALLOCATE(ZSIG0)
-DEALLOCATE(ZRHOP0)
-DEALLOCATE(ZCTOTA)
-DEALLOCATE(ZCCTOT)
-DEALLOCATE(ZCTOTG)
-DEALLOCATE(ZMU)
-DEALLOCATE(ZLAMBDA)
-DEALLOCATE(ZOM)
-DEALLOCATE(ZSO4RAT)
-DEALLOCATE(ZRV)
-DEALLOCATE(ZRC)
-DEALLOCATE(ZPRESSURE)
-DEALLOCATE(ZTEMP)
-DEALLOCATE(ZDENAIR)
-DEALLOCATE(ZFRAC)
-DEALLOCATE(ZMI)
+  DEALLOCATE(ZAERO)
+  DEALLOCATE(ZM)
+  DEALLOCATE(ZSEDA)
+  DEALLOCATE(ZN0)
+  DEALLOCATE(ZRG0)
+  DEALLOCATE(ZSIG0)
+  DEALLOCATE(ZRHOP0)
+  DEALLOCATE(ZCTOTA)
+  DEALLOCATE(ZCCTOT)
+  DEALLOCATE(ZCTOTG)
+  DEALLOCATE(ZMU)
+  DEALLOCATE(ZLAMBDA)
+  DEALLOCATE(ZOM)
+  DEALLOCATE(ZSO4RAT)
+  DEALLOCATE(ZRV)
+  DEALLOCATE(ZRC)
+  DEALLOCATE(ZPRESSURE)
+  DEALLOCATE(ZTEMP)
+  DEALLOCATE(ZDENAIR)
+  DEALLOCATE(ZFRAC)
+  DEALLOCATE(ZMI)
+  DEALLOCATE(ZSOLORG)
 END IF
 
-!WRITE(20,*) 'SORTIE CHIMIE TIME =',PTIME
 !
 !-------------------------------------------------------------------------------
 !

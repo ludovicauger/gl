@@ -42,6 +42,8 @@
 !!
 !!    Original    01/2004
 !!     A. Bogatchev 09/2005 EBA snow option
+!!     B. Decharme  2008    The fraction of vegetation covered by snow must be
+!                            <= to ZSNG
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -150,7 +152,7 @@ DO JPATCH=1,SIZE(PALBVIS_VEG,2)
     ZSNG(:) = SNOW_FRAC_GROUND(TPSNOW%WSNOW(:,1,JPATCH))
 !
 ! fraction of vegetation covered by snow, per patch
-    ZSNV(:) = SNOW_FRAC_VEG(TPSNOW%WSNOW(:,1,JPATCH),PZ0(:,JPATCH),TPSNOW%RHO(:,1,JPATCH))
+    ZSNV(:) = SNOW_FRAC_VEG(ZSNG(:),TPSNOW%WSNOW(:,1,JPATCH),PZ0(:,JPATCH),TPSNOW%RHO(:,1,JPATCH))
 !
 ! fraction of the PATCH covered by snow
     ZSN(:)  =  (1. - PVEG(:,JPATCH))*ZSNG(:) &

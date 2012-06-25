@@ -18,7 +18,6 @@ USE YOMGEM   , ONLY : NSTAGP   ,NMENTC   ,NTSTAGP  ,NLOENG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : MYSETB   ,NONL     ,MYLATS   ,NPTRFLOFF
 
-#ifdef DOC
 !**** *CPPFTTCINV - Inverse slow Fourier transforms for transmission
 !                   coefficients.
 
@@ -116,7 +115,6 @@ USE YOMMP    , ONLY : MYSETB   ,NONL     ,MYLATS   ,NPTRFLOFF
 !         (resp. -1 and 0) for positive (resp. negative) coefficients.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

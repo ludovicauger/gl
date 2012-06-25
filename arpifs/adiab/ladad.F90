@@ -20,8 +20,8 @@ USE PTRSLB15  , ONLY : MSLB1UR05,&
  & MSLB1V95 ,MSLB1SP95  
 USE YOMGMV    , ONLY : YT1
 
-#ifdef DOC
 !**** *LADAD* - call ladinead
+!               AD code of 2D shallow-water model.
 
 !     Purpose.
 !     --------
@@ -78,7 +78,6 @@ USE YOMGMV    , ONLY : YT1
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -99,15 +98,24 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRINDX(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRINDY(NPROMA) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IBUFP1(NDGSAG:NDGENG)
 
 INTEGER(KIND=JPIM) :: IST, IEND, IFLDX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "ladinead.intfb.h"
 
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LADAD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 IST   = 1
 IEND  = KNUMB
 
@@ -130,6 +138,7 @@ CALL LADINEAD(IST,IEND,KASLB1,NPROMA,1,IFLDX,IBUFP1,&
  & PGMVT1S(1,YT1%MSP),&
  & PB2(1,MSLB2U15),PB2(1,MSLB2V15))  
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LADAD',1,ZHOOK_HANDLE)
 END SUBROUTINE LADAD
 

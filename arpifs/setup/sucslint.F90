@@ -1,7 +1,6 @@
 SUBROUTINE SUCSLINT(LDSLHD,LDVSPLIP,LDHV,LDQM,LDQMH,&
   & CDSLINT)
 
-#ifdef DOC
 !**** *SUCSLINT*   - Set kind of semi-Lagrangian interpolation
 !                    of GFL fields.
 
@@ -54,8 +53,8 @@ SUBROUTINE SUCSLINT(LDSLHD,LDVSPLIP,LDHV,LDQM,LDQMH,&
 ! -------------
 !   Original : NOVEMBER 2004
 !   28-Aug-2007 F. Vana: removing LRSPLINE attribute
+!   30-Jun-2008 J. Masek   New SLHD interpolators.
 !------------------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -89,11 +88,11 @@ IF(LDSLHD) THEN
 !* SLHD interpolations
 
   IF(LDQM) THEN
-    CDSLINT='LAITSLDQM   '
+    CDSLINT='LAITQM(SLD) '
   ELSEIF(LDQMH) THEN
-    CDSLINT='LAITSLDQMH  '
+    CDSLINT='LAITQMH(SLD)'
   ELSE
-    CDSLINT='LAITSLD     '
+    CDSLINT='LAITRI(SLD) '
   ENDIF
 
 ELSE

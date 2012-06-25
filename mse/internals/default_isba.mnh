@@ -2,8 +2,8 @@
       SUBROUTINE DEFAULT_ISBA(PTSTEP,POUT_TSTEP,                      &
                               HROUGH,HPHOTO,HRUNOFF,HALBEDO,HSCOND,   &
                               HC1DRY, HSOILFRZ, HDIFSFCOND, HSNOWRES, &
-                              HRESPSL, HCPSURF, PCGMAX,               &
-                              HKSAT,HTOPREG, HRAIN, HHORT             )
+                              HRESPSL, HCPSURF, PCGMAX, HKSAT,        &
+                              HTOPREG, HRAIN, HHORT, OFLOOD, OTRIP    )
 !     ########################################################################
 !
 !!****  *DEFAULT_ISBA* - routine to set default values for the configuration for ISBA
@@ -119,6 +119,12 @@ CHARACTER(LEN=3), INTENT(OUT) :: HRAIN     ! Rainfall spatial distribution
 CHARACTER(LEN=3), INTENT(OUT) :: HHORT     ! Horton runoff
                                            ! 'DEF' = no Horton runoff
                                            ! 'SGH' = Horton runoff
+!                                           
+LOGICAL, INTENT(OUT)          :: OTRIP     ! True  = ISBA-TRIP coupling
+                                           ! False = No ISBA-TRIP coupling
+!                                          
+LOGICAL, INTENT(OUT)          :: OFLOOD    ! True  = Flooding scheme
+                                           ! False = No flooding scheme
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -145,6 +151,9 @@ HTOPREG    = 'DEF'
 HKSAT      = 'DEF'
 HRAIN      = 'DEF'
 HHORT      = 'DEF'
+!
+OTRIP = .FALSE.
+OFLOOD = .FALSE.
 !
 PCGMAX   = 2.0E-5
 !-------------------------------------------------------------------------------

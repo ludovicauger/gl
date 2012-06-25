@@ -32,6 +32,7 @@ SUBROUTINE COUPLING_SURF_ATM_n(HPROGRAM, HCOUPLING,                             
 !!      Original    01/2004
 !!-------------------------------------------------------------
 !
+USE MODD_SURF_CONF,      ONLY : CPROGNAME
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_SURF_ATM_n,     ONLY : NSIZE_SEA, NSIZE_WATER, NSIZE_TOWN, NSIZE_NATURE, &
                                 NR_SEA,    NR_WATER,    NR_TOWN,    NR_NATURE,    &
@@ -122,7 +123,6 @@ CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
 !
 !*      0.2    declarations of local variables
 !
-INTEGER :: ILUOUT                       ! output logical unit
 INTEGER :: JTILE                        ! loop on type of surface
 LOGICAL :: GNATURE, GTOWN, GWATER, GSEA ! .T. if the corresponding surface is represented
 INTEGER :: ISWB                         ! number of shortwave spectral bands
@@ -191,10 +191,10 @@ REAL, DIMENSION(:), ALLOCATABLE:: ZP_PEQ_B_COEF
 INTEGER :: IINDEXEND
 !
 !-------------------------------------------------------------------------------------
+CPROGNAME=HPROGRAM
+!
 IF (HTEST/='OK') THEN
-  CALL GET_LUOUT(HPROGRAM,ILUOUT)
-  WRITE(ILUOUT,*) 'There is a fatal problem during the dummy argument transfer to COUPLING_SURF_ATM'
-  STOP
+  CALL ABOR1_SFX('COUPLING_SURF_ATMN: FATAL ERROR DURING ARGUMENT TRANSFER')
 END IF
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -381,7 +381,7 @@ IF ((NBEQ > 0).AND.(LCH_SURF_EMIS)) THEN
   ELSE
    IINDEXEND = NSV_AEREND ! case aerosol + gas chemistry
   ENDIF
-  CALL CH_EMISSION_FLUX_n(HPROGRAM,PTIME,PSFTS(:,NSV_CHSBEG:IINDEXEND),PRHOA)
+  CALL CH_EMISSION_FLUX_n(HPROGRAM,PTIME,PSFTS(:,NSV_CHSBEG:IINDEXEND),PRHOA,PTSTEP)
 END IF
 !
 !

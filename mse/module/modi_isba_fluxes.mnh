@@ -22,8 +22,8 @@ INTERFACE
                           PUSTAR,                                              &
                           PDWGI1, PDWGI2,                                      &
                           PSOILCONDZ, PSOILHCAPZ, PWSATZ, PMPOTSATZ,           &
-                          PBCOEFZ, PD_G, PTG, PWGI, PWG, PSNOW, PPSNV_A        ) 
-!
+                          PBCOEFZ, PD_G, PTG, PWGI, PWG, PSNOW, PPSNV_A,       &
+                          PFFLOOD, PFFV, PFF, PHUF, PLE_FLOOD                  )
 !
 !*      0.1    declarations of arguments
 !
@@ -154,6 +154,12 @@ REAL, DIMENSION(:,:), INTENT(INOUT):: PWG, PWGI, PTG
 !                                     PWGI   = soil frozen volumetric water content (m3/m3)
 !                                     PWG    = soil liquid volumetric water content (m3/m3)
 !                                     PTG    = soil temperature profile (K)
+!
+REAL, DIMENSION(:), INTENT(IN)   :: PFFV      !Floodplain fraction over vegetation
+REAL, DIMENSION(:), INTENT(IN)   :: PFF       !Floodplain fraction at the surface
+REAL, DIMENSION(:), INTENT(IN)   :: PFFLOOD   !Efective floodplain fraction
+REAL, DIMENSION(:), INTENT(IN)   :: PHUF      !Humidity of small floodplains area
+REAL, DIMENSION(:), INTENT(OUT)  :: PLE_FLOOD !Floodplains latent heat flux           [W/m²]
 !
 END SUBROUTINE ISBA_FLUXES
 !

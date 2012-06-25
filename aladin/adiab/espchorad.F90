@@ -43,7 +43,7 @@ SUBROUTINE ESPCHORAD(CDCONF,KSTA,KEND,LDONEM,&
 
 !     Modifications.
 !     --------------
-
+!   K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -51,15 +51,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF  
 USE YOMDIM   , ONLY : NFLEVG   ,LSPT
-USE YOMCST   , ONLY : RPI
 USE YOMCT0   , ONLY : LNHDYN
-USE YOMDYN   , ONLY : RCORDIT  ,TDT      ,FLCCRI   ,RFREIN   ,LFREIN  
-USE YOMVX    , ONLY : VMAX
+USE YOMDYN   , ONLY : RCORDIT  ,TDT
 USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    ,&
  & RDIGFLE ,RDIPDE   ,RDIVDE   ,RDISPE
 USE YOMLAP   , ONLY : NVALUE   
 USE YEMLAP   , ONLY : NPME     ,MVALUE
-USE YEMGEO   , ONLY : ELX      ,ELY
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 
 !     ------------------------------------------------------------------
@@ -80,13 +77,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSVDG(NFLEVG,KSTA:KEND)
 
 !     ------------------------------------------------------------------
 
-!     ZCFL   : CFL CRITERION
-!     ZCFLSV : CFL CRITERION DEVIDED BY (MAX WIND*MAP FACTOR)
-REAL(KIND=JPRB) :: ZCFL(NFLEVG)
-
 INTEGER(KIND=JPIM) :: IM, IN, IOFF, ISP, JLEV, JSP, JGFL
 
-REAL(KIND=JPRB) :: ZCFLSV, ZDT, ZFACFR
+REAL(KIND=JPRB) :: ZDT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -179,58 +172,6 @@ IF (CDCONF == 'A') THEN
 !$OMP END PARALLEL
 
   CALL GSTATS(1035,1)
-
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*           1.  Spectral "enhanced diffusion"
-
-!                ----------------
-
-!     BE CAREFUL WITH LFREIN BECAUSE VMAX MIGHT NOT BE WELL DEFINED
-!     IN CPGAD, CPGTL, SCAN2HAD, SCAN2HTL
-
-IF (CDCONF == 'A' .OR. CDCONF == 'I') THEN
-
-  IF (LFREIN) THEN
-    DO JSP=KSTA,KEND
-      IM=MVALUE(JSP+IOFF)
-      IN=NVALUE(JSP+IOFF)
-      ZCFLSV=ABS(TDT*0.5_JPRB)*2.0_JPRB*RPI*&
-       & SQRT((REAL(IN+2,JPRB)/(ELY))**2+(REAL(IM+2,JPRB)/(ELX))**2)  
-      ! * VOR,DIV:
-      DO JLEV=1,NFLEVG
-        ZCFL(JLEV)=ZCFLSV*VMAX(JLEV)
-        ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL(JLEV)-FLCCRI))
-        PSPVORG(JLEV,JSP)=PSPVORG(JLEV,JSP)*ZFACFR
-        PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP)*ZFACFR
-      ENDDO
-      ! * Temperature:
-      IF (LSPT) THEN
-        DO JLEV=1,NFLEVG
-          ZCFL(JLEV)=ZCFLSV*VMAX(JLEV)
-          ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL(JLEV)-FLCCRI))
-          PSPSPG(JSP)=PSPSPG(JSP) +&
-           & RCORDIT(JLEV)*PSPTG(JLEV,JSP)*&
-           & RFREIN*MAX(0.0_JPRB,ZCFL(JLEV)-FLCCRI)&
-           & *ZFACFR  
-          PSPTG  (JLEV,JSP)=PSPTG  (JLEV,JSP)*ZFACFR
-        ENDDO
-      ENDIF
-      ! * GFL variables:
-      DO JGFL=1,YGFL%NUMFLDS
-        IF(YGFLC(JGFL)%LSP) THEN
-          DO JLEV=1,NFLEVG
-            ZCFL(JLEV)=ZCFLSV*VMAX(JLEV)
-            ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL(JLEV)-FLCCRI))
-            PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = &
-             & PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP)*ZFACFR   
-          ENDDO
-        ENDIF
-      ENDDO
-    ENDDO
-  ENDIF
 
 ENDIF
 

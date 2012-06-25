@@ -58,8 +58,8 @@ USE MODD_CH_TEB_n,   ONLY : XDEP, CCH_DRY_DEP, CSV, CCH_NAMES, &
                                 NSV_DSTBEG, NSV_DSTEND, NDSTEQ, CDSTNAMES, &
                                 NSV_SLTBEG, NSV_SLTEND, NSLTEQ, CSLTNAMES
 USE MODD_CHS_AEROSOL,    ONLY: LVARSIGI, LVARSIGJ
-USE MODD_DST_SURF,       ONLY: LVARSIG, CDSTYN, NDSTMDE, NDST_MDEBEG
-USE MODD_SLT_SURF,       ONLY: LVARSIG_SLT, CSLTYN, NSLTMDE, NSLT_MDEBEG
+USE MODD_DST_SURF,       ONLY: LVARSIG, CDSTYN, NDSTMDE, NDST_MDEBEG, LRGFIX_DST 
+USE MODD_SLT_SURF,       ONLY: LVARSIG_SLT, CSLTYN, NSLTMDE, NSLT_MDEBEG, LRGFIX_SLT
                            
 USE MODD_DIAG_TEB_n, ONLY : N2M, LSURF_BUDGET, LRAD_BUDGET, XDIAG_TSTEP, &
                             L2M_MIN_ZS, LCOEF, LSURF_VARS
@@ -69,6 +69,7 @@ USE MODD_SURF_PAR,   ONLY : XUNDEF, NUNDEF
 
 !
 USE MODI_INIT_IO_SURF_n
+USE MODI_DEFAULT_CH_DEP
 USE MODI_DEFAULT_TEB
 USE MODI_DEFAULT_DIAG_TEB
 USE MODI_READ_DEFAULT_TEB_n
@@ -143,9 +144,7 @@ REAL, DIMENSION(:), ALLOCATABLE :: ZSCA_ALB ! diffuse town albedo
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 IF (HTEST/='OK') THEN
-  WRITE(ILUOUT,*) &
-  'There is a fatal problem during the dummy argument transfer to INIT_TEB'
-  STOP
+  CALL ABOR1_SFX('INIT_TEBN: FATAL ERROR DURING ARGUMENT TRANSFER')
 END IF
 !
 !         Other littel things
@@ -157,7 +156,7 @@ PEMIS    = XUNDEF
 PTSRAD   = XUNDEF
 !
 CALL INI_CSTS
-CALL INI_DATA_COVER
+CALL INI_DATA_COVER(HPROGRAM)
 !
 !
 !*       0.     Defaults
@@ -394,6 +393,7 @@ IF (KSV /= 0) THEN
         ,NSV_DSTBEG             & !O [idx] first dust related scalar variable
         ,NSV_DSTEND             & !O [idx] last dust related scalar variable
         ,LVARSIG                & !O type of standard deviation (fixed or variable)
+        ,LRGFIX_DST             & !O type of mean radius (fixed or variable)
         ,CDSTYN                 & !O [char] Y/N, are dust related scalars present?
         )
 
@@ -403,6 +403,7 @@ IF (KSV /= 0) THEN
         ,NSV_DSTBEG             & !I [idx] index of first dust related variable in scalar list
         ,NSV_DSTEND             & !I [idx] index of last dust related variable in scalar list
         ,LVARSIG                & !I type of standard deviation (fixed or variable)
+        ,LRGFIX_DST             & !I type of mean radius (fixed or variable)
         ,NDST_MDEBEG            & !O [idx] index of mass for first mode in scalar list
         ,NDSTMDE                & !O [nbr] number of modes to be transported
         )
@@ -418,6 +419,7 @@ IF (KSV /= 0) THEN
         ,NSV_SLTBEG             & !O [idx] first sea salt related scalar variable
         ,NSV_SLTEND             & !O [idx] last sea salt related scalar variable
         ,LVARSIG_SLT            & !O type of standard deviation (fixed or variable)
+        ,LRGFIX_SLT             & !O type of mean radius (fixed or variable)
         ,CSLTYN                 & !O [char] Y/N, are sea salt related scalars present?
         )
 
@@ -427,6 +429,7 @@ IF (KSV /= 0) THEN
         ,NSV_SLTBEG             & !I [idx] index of first sea salt related variable in scalar list
         ,NSV_SLTEND             & !I [idx] index of last sea salt related variable in scalar list
         ,LVARSIG_SLT            & !I type of standard deviation (fixed or variable)
+        ,LRGFIX_SLT             & !I type of mean radius (fixed or variable)
         ,NSLT_MDEBEG            & !O [idx] index of mass for first mode in scalar list
         ,NSLTMDE                & !O [nbr] number of modes to be transported
         )

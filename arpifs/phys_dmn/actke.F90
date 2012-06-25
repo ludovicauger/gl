@@ -1,10 +1,11 @@
 SUBROUTINE ACTKE ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
             & PAPHI, PAPHIF, PAPRS, PAPRSF, PR, PT,&
             & PU, PV, PQ, PLSCPE, &
-            & PCD, PCH, PGZ0, PRS, PTS, PQS, PSTAB,&
-            & PQICE, PQLI, PECT,&
+            & PCD, PCH, PGZ0, PTS, PQS, &
+            & PQICE, PQLI, PECT, PPRODTH, PNLAB, PNLABCVP ,&
             & PKTROV, PKUROV, PXTROV, PXUROV, PNBVNO,&
-            & PNEBS, PQCS, PNEBS0, PQCS0, PCOEFN , PFECT, CDLOCK)
+            & PNEBS, PQCS, PNEBS0, PQCS0, PCOEFN , PFECT, &
+            & PBLH, KCLPH, CDLOCK)
 
 !**** *ACTKE * - SCHEMA DE TURBULENCE TKE
 
@@ -28,6 +29,7 @@ SUBROUTINE ACTKE ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
 !      2006-05-04 E. Bazile : Possibilite de passer l'ECT sur Full-level 
 !                             (LECTFL) pour l'advection.
 !      2007-05-10 E. Bazile : PXTXX en sortie, PQC0, PNEBS0 pour rayt.
+!      2008-04-28 E. Bazile : Introduction of PPROTH and removal PRS, PSTAB
 !-----------------------------------------------------------------------
 
 
@@ -49,6 +51,7 @@ SUBROUTINE ACTKE ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
 
 ! PAPHI      : GEOPOTENTIEL AUX DEMI-NIVEAUX.
 ! PAPRS      : PRESSION AUX DEMI-NIVEAUX.
+! PPRODTH    : PRODUCTION THERMIQUE DU A AU SCHEMA SHALLOW.
 
 ! - 2D (1:KLEV) .
 
@@ -67,10 +70,8 @@ SUBROUTINE ACTKE ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
 ! PCD        : COEFFICIENT D'ECHANGE EN SURFACE POUR U ET V
 ! PCH        : COEFFICIENT D'ECHANGE EN SURFACE POUR T ET Q
 ! PGZ0       : G FOIS LA LONGUEUR DE RUGOSITE COURANTE.
-! PRS        : CONSTANTE DES GAZ PARFAITS EN SURFACE.
 ! PTS        : TEMPERATURE DE SURFACE
 ! PQS        : HUMIDITE SPECIFIQUE DE SURFACE.
-! PSTAB      : INDICE DE STABILITE A LA SURFACE (1 SI STABLE, 0 SINON).
 
 !-----------------------------------------------------------------------
 
@@ -81,6 +82,9 @@ SUBROUTINE ACTKE ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
 
 ! PQICE      : HUMIDITE SPECIFIQUE  SOLIDE "PRONOSTIQUE".
 ! PQLI       : HUMIDITE SPECIFIQUE LIQUIDE "PRONOSTIQUE".
+! PNLAB      : Si 1 Presence d'un nuage Shallow (used in ACBL89)
+! PNLABCVP   : Si 1 Presence d'un nuage Deep    (used in ACBL89)
+
 
 !-----------------------------------------------------------------------
 
@@ -116,8 +120,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
 USE YOMPHY   , ONLY : LECTFL, LNSMLIS
-USE YOMPHY0  , ONLY : ECTMIN
-USE YOMPHY2  , ONLY : TSPHY, XMULAF
+USE YOMPHY0  , ONLY : ECTMIN, RPRTH
+USE YOMPHY2  , ONLY : TSPHY
 
 IMPLICIT NONE
 
@@ -140,13 +144,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSCPE(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCD(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCH(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGZ0(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTAB(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQICE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQLI(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PECT(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRODTH(KLON,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNLAB(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNLABCVP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKTROV(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKUROV(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXTROV(KLON,0:KLEV) 
@@ -158,6 +163,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNEBS0(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQCS0(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOEFN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFECT(KLON,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBLH(KLON) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KCLPH(KLON)
 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK
 INTEGER(KIND=JPIM) :: JLEV, JLON
@@ -234,16 +241,16 @@ DO JLEV=KTDIAT,KLEV
 ENDDO
 
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-! 1.1   Calculs : des longueurs de mélange (ZLMECT, ZUSLE)
+! 1.1   Calculs : des longueurs de melange (ZLMECT, ZUSLE)
 !       de l'ect en surface (ZECTCLS)
 !       de la production thermique (ZPRODTH)
-!       des coefficients d'échange (PKTROV,PKUROV, ZKCLS)
+!       des coefficients d'echange (PKTROV,PKUROV, ZKCLS)
 !       de la frequence de Brunt-Vaisala (PNBVNO)
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - -
      
 CALL ACBL89   ( KIDIA, KFDIA, KLON, KTDIAN, KLEV,&
               & PAPHI, PAPHIF, PAPRS, PAPRSF, PT,&
-              & ZECT, PQ, PQICE, PQLI,&
+              & ZECT, PQ, PQICE, PQLI, PNLAB, PNLABCVP,&
               & PGZ0, PTS,&
               & ZUSLE, ZLMECT, ZPHI3, 'ACBL89 ' )
 
@@ -251,11 +258,11 @@ CALL ACTURB   ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
               & PAPHI, PAPHIF, PAPRS, PAPRSF, PR, PT,&
               & PU, PV, ZECT, PQ, PLSCPE,&
               & ZLMECT, ZPHI3,&
-              & PCD, PCH, PGZ0, PRS, PTS, PQS, PSTAB,&
+              & PCD, PCH, PGZ0, PTS, PQS, &
               & PQICE, PQLI,&
               & PKTROV, PKUROV, PNBVNO,&
               & ZPRODTH, PNEBS, PQCS, PCOEFN,&
-              & ZKCLS, ZECTCLS , 'ACTURB ' )
+              & ZKCLS, ZECTCLS , PBLH, KCLPH, 'ACTURB ' )
 
 PNEBS0(:,:)=PNEBS(:,:)
 PQCS0(:,:)=PQCS(:,:)
@@ -276,12 +283,19 @@ IF (LNSMLIS) THEN
 ENDIF
 
 
-PXTROV(:,:)=XMULAF
-PXUROV(:,:)=XMULAF
+PXTROV(:,:)=1.0_JPRB
+PXUROV(:,:)=1.0_JPRB
 
 !- - - - - - - - - - - - - - - - - - - - - - - - - -
 ! 1.2 Calcul du flux d'evolution de l'ECT
 !- - - - - - - - - - - - - - - - - - - - - - - - - -
+
+DO JLEV = KTDIAT, KLEV-1
+   DO JLON = KIDIA,KFDIA
+      ZPRODTH(JLON,JLEV)=ZPRODTH(JLON,JLEV)+ &
+          &              RPRTH*MAX(0._JPRB,PPRODTH(JLON,JLEV))
+   ENDDO
+ENDDO
 
 CALL ACEVOLET ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV, &
               & PAPHI, PAPHIF, PAPRS, PAPRSF, ZECT, &

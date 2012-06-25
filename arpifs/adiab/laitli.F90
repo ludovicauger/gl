@@ -3,7 +3,6 @@ SUBROUTINE LAITLI(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
  & PDLAT,PDLO,KL0,PDVER,&
  & PXSL,PXF)  
 
-#ifdef DOC
 !**** *LAITLI  -  semi-LAgrangian scheme:
 !                 Trilinear interpolations for one variable.
 
@@ -70,16 +69,16 @@ SUBROUTINE LAITLI(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !     --------------
 !        Original : FEBRUARY 1992.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        F. Vana       26-Aug-2008 optimization for NEC
 !     ------------------------------------------------------------------
-#endif
-!     INPUT:
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIA
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -93,7 +92,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMB,KFLEV,1:2)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSL(KPROMA*(KFLDX-KFLDN+1)) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXF(KPROMB,KFLEV) 
-! * OUTPUT:
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIA) :: IV1L1, IV1L2, IV2L1, IV2L2
@@ -105,15 +103,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LAITLI',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    INTERPOLATIONS.
 !              ---------------
 
-IF (LHOOK) CALL DR_HOOK('LAITLI',0,ZHOOK_HANDLE)
 IV1L1=1+KPROMA
 IV1L2=2+KPROMA
 IV2L1=IV1L1+KPROMA
 IV2L2=IV1L2+KPROMA
 
+!CDIR OUTERUNROLL=8
 DO JLEV=1,KFLEV
   DO JROF=KSTART,KPROF
 
@@ -144,6 +146,8 @@ DO JLEV=1,KFLEV
 
   ENDDO
 ENDDO
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LAITLI',1,ZHOOK_HANDLE)
 END SUBROUTINE LAITLI

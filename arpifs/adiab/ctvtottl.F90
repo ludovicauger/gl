@@ -49,6 +49,8 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCST   , ONLY : RD       ,RV
 USE YOMDYN   , ONLY : LDRY_ECMWF
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -57,16 +59,21 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ5(NPROMA,NFLEVG) 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZR   ,ZR5
 
 INTEGER(KIND=JPIM) :: IEND, IST, JLEV, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CTVTOTTL',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !*       1.    COMPUTES T FROM 'TV'
 !              --------------------
 
-IF (LHOOK) CALL DR_HOOK('CTVTOTTL',0,ZHOOK_HANDLE)
 IST =KSTART
 IEND=KPROF
 
@@ -81,6 +88,7 @@ DO JLEV = 1, NFLEVG
     ENDIF
   ENDDO
 ENDDO
+
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CTVTOTTL',1,ZHOOK_HANDLE)
 END SUBROUTINE CTVTOTTL

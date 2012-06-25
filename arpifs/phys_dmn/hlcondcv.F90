@@ -1,17 +1,15 @@
-! Library:phys $Id: hlcondcv.F90 5126 2007-05-11 16:21:54Z towil $
+! Library:phys $Id: hlcondcv.F90 5391 2007-09-25 09:22:24Z xiaohua $
 
 !options xopt(noeval)
  subroutine  hlcondcv (                               &
-
 ! scalars and logicals 
- &                     kcall,     knhor,    knlev,    &
+ &                     kcall,     khor,     klev,     &
  &                     kstart,    kstop,    kstep,    &
  &                     pdtime,    pconacc,  pdtheta,  &
 ! prognostic variables 
  &                     pu,        pv,       pt,       &
  &                     pq,        pcw,      pcice,    &  
  &                     pqampli,   ptke,               &
-
 ! diagnostic fields
  &                     ptotcov,   pahyb,    pbhyb,    & 
  &                     ppf,       pdpf,     pdqdtin,  &
@@ -37,7 +35,6 @@
  &                     pdifcq,    pdifcql,  pdifcqn,  &
  &                     pdifcs,    pfccql,   pfccqn    )
 !     ------------------------------------------------------------------
-!     
 !     PURPOSE    Compute changes of temperature, specific humidity,
 !     --------   specific cloud water and ice due to convective 
 !                condensation processes. The closure is based on
@@ -47,7 +44,6 @@
 !     ------------------------------------------------------------------
 !     INTERFACE  : subroutine 'condcv' is called from subroutine 'conds'
 !     ------------
-
 !     INPUT      :  (from argument list)
 !     ------------
 !       pdqdtin   input forcing specific humidity tendency from dynamics 
@@ -86,62 +82,45 @@
 !                 convection scheme
 !       pzbu      averarage buoyancy '(tc -t)/t)' in the
 !                 convective 'entity'
-
 !       pzdptop   pressure thickness (Pa) of the top detrainment 
 !                 zone of a convective entity where convective 
 !                 buoyancy force is negative. 
-
 !       pzcptop   vertical mean of the specific heat capacity 
 !                 in the top detrainment zone (J/(kg K)).
-
 !       pzcpcld   vertical mean of the specific heat capacity  
 !                 in the convective cloud layers with a positive 
 !                 buoyancy (J/(Kg K)). 
-
 !       pzten     parameterized heat flux (W/m2) at the cloud
 !                 top down to the cloud, as a result of mixing 
 !                 warm dry air into the cloud. 
-
 !       pztentop  Heating rate (K/s) in the top detrainment zone
 !                 due to inflow of cloudy air from below.
-
 !       pztencld  Heating rate (K/s) in the convective cloud layers
 !                 due to the entrainment process of dry air above cloud. 
-
 !       pzqen     parameterized flux of specific humidity 
 !                 ( Kg w)/( m2 * s), at the convective cloud top  
 !                 as a result of moisture exchange between the           
 !                 active convective cloud and the detrainment zone.
-
 !       pzqentop  Moistening rate (Kg water)/( Kg a * s) 
 !                 in the detrainment zone due to the flux `wqen'.
-
 !       pzqencld  Moistening rate (Kg water)/( Kg a * s) 
 !                 in the convective cloud due to the flux `wqen'.
-
 !       pzqcen    parameterized flux of specific cloud condensate 
 !                 ( Kg w)/( m2 * s), at the convective cloud top
 !                 as a result of moisture exchange between the
 !                 active convective cloud and the detrainment zone.
-
 !       pzqcetop  cloud condensate moistening rate
 !                 (Kg water)/( Kg a * s)
 !                 in the detrainment zone due to the flux `wqcen'.
-
 !       pzqcecld  cloud condensate moistening rate 
 !                 (Kg water)/( Kg a * s)
 !                 in the convective cloud due to the flux `wqcen'.
-
 !       pzimfac   factor designed for semi-implicit treatment
 !                 of shallow convection effects.
-
-
 !       pztet     potential temperature.
-
 !       pzcoefh   coefficient for heat transport used in the 
 !                 context of shallow convection. 
-!                    
-
+!     ------------
 !     OUTPUT     :  ( new output or modified input) 
 !     ------------
 !       pzldcp(jl,jk)  (1/cp)*"latent heat" as a function of
@@ -155,12 +134,9 @@
 !       pztp           provisional value of temperature
 !       pzcwp          provisional value of specific cloud water
 !       pzcicep        provisional value of specific ice
-
 !       pzwt           total cloud condensate value
-! 
 !       pztc           cloud parcel temperature
 !       pzqc           cloud parcel specific humidity
-
 !       pdifcs        convective temperature tendency associated with 
 !                     transport processes
 !                     (disregarding precipitation and condensation processes) 
@@ -179,7 +155,7 @@
 !       pfccqn        convective tendency for specific humidity (normally negative)
 !                     associated with the convective ice condensation
 !                     (disregarding precipitation)
-
+!     ---------------------
 !     EXTERNAL SUBROUTINES:  none
 !     ---------------------     
 
@@ -210,86 +186,86 @@ use yhlcond   ,only : hdl,     tvirtc,      prbice,       &
 implicit none
 
 integer(kind=jpim),  intent(in)    ::  kcall     
-integer(kind=jpim),  intent(in)    ::  knhor
-integer(kind=jpim),  intent(in)    ::  knlev
+integer(kind=jpim),  intent(in)    ::  khor
+integer(kind=jpim),  intent(in)    ::  klev
 integer(kind=jpim),  intent(in)    ::  kstart
 integer(kind=jpim),  intent(in)    ::  kstop
 integer(kind=jpim),  intent(in)    ::  kstep 
 real(kind=jprb)   ,  intent(in)    ::  pdtime
 real(kind=jprb)   ,  intent(in)    ::  pconacc
 real(kind=jprb)   ,  intent(in)    ::  pdtheta
-real(kind=jprb)   ,  intent(in)    ::  pahyb(knhor,knlev+1)
-real(kind=jprb)   ,  intent(in)    ::  pbhyb(knhor,knlev+1)
-real(kind=jprb)   ,  intent(in)    ::  pt(knhor,knlev) 
-real(kind=jprb)   ,  intent(in)    ::  pq(knhor,knlev) 
-real(kind=jprb)   ,  intent(in)    ::  pdqdtin(knhor,knlev)
-real(kind=jprb)   ,  intent(in)    ::  pcw(knhor,knlev)
-real(kind=jprb)   ,  intent(in)    ::  pcice(knhor,knlev)
-real(kind=jprb)   ,  intent(in)    ::  ppf(knhor,knlev)
-real(kind=jprb)   ,  intent(in)    ::  pdpf(knhor,knlev) 
-real(kind=jprb)   ,  intent(in)    ::  pu(knhor,knlev)
-real(kind=jprb)   ,  intent(in)    ::  pv(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pqampli(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  ptke(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  ptotcov(knhor,knlev)
+real(kind=jprb)   ,  intent(in)    ::  pahyb(khor,klev+1)
+real(kind=jprb)   ,  intent(in)    ::  pbhyb(khor,klev+1)
+real(kind=jprb)   ,  intent(in)    ::  pt(khor,klev) 
+real(kind=jprb)   ,  intent(in)    ::  pq(khor,klev) 
+real(kind=jprb)   ,  intent(in)    ::  pdqdtin(khor,klev)
+real(kind=jprb)   ,  intent(in)    ::  pcw(khor,klev)
+real(kind=jprb)   ,  intent(in)    ::  pcice(khor,klev)
+real(kind=jprb)   ,  intent(in)    ::  ppf(khor,klev)
+real(kind=jprb)   ,  intent(in)    ::  pdpf(khor,klev) 
+real(kind=jprb)   ,  intent(in)    ::  pu(khor,klev)
+real(kind=jprb)   ,  intent(in)    ::  pv(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pqampli(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  ptke(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  ptotcov(khor,klev)
 
-integer(kind=jpim),  intent(inout) ::  klabcv(knhor,knlev) 
-integer(kind=jpim),  intent(inout) ::  klabc(knhor,knlev)
-integer(kind=jpim),  intent(inout) ::  klab(knhor,knlev)
-integer(kind=jpim),  intent(inout) ::  kindic(knhor)
+integer(kind=jpim),  intent(inout) ::  klabcv(khor,klev) 
+integer(kind=jpim),  intent(inout) ::  klabc(khor,klev)
+integer(kind=jpim),  intent(inout) ::  klab(khor,klev)
+integer(kind=jpim),  intent(inout) ::  kindic(khor)
 
-real(kind=jprb)   ,  intent(in)    ::  pzpsp(knhor) 
-real(kind=jprb)   ,  intent(inout) ::  pzldcp(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pztc(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pztcdif(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzqc(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzqcdif(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzqp(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pztp(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzcwp(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzcicep(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzwt(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzqsat(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pzqsatc(knhor)
-real(kind=jprb)   ,  intent(inout) ::  pzdqsdt(knhor)  
-real(kind=jprb)   ,  intent(inout) ::  pzrhu(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pzqmax(knhor)
-real(kind=jprb)   ,  intent(inout) ::  pzqliq(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pzqac(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzbfrac(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzdift(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzdifq(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzscdif(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzdifs(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzbu(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzbuca(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzdpcld(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzdptot(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzgpot(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzdptop(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pzcptop(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzcpcld(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzten(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pztentop(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pztencld(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pzqen(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pzqentop(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzqencld(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pzqcen(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pzqcetop(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzqcecld(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzimfac(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pztet(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzcoefh(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzedep(knhor)
-real(kind=jprb)   ,  intent(inout) ::  pdifcs(knhor, 0:knlev)
-real(kind=jprb)   ,  intent(inout) ::  pdifcq(knhor, 0:knlev)
-real(kind=jprb)   ,  intent(inout) ::  pdifcql(knhor,0:knlev)
-real(kind=jprb)   ,  intent(inout) ::  pdifcqn(knhor,0:knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pfccql(knhor, 0:knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pfccqn(knhor, 0:knlev) 
+real(kind=jprb)   ,  intent(in)    ::  pzpsp(khor) 
+real(kind=jprb)   ,  intent(inout) ::  pzldcp(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pztc(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pztcdif(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzqc(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzqcdif(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzqp(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pztp(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzcwp(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzcicep(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzwt(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzqsat(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pzqsatc(khor)
+real(kind=jprb)   ,  intent(inout) ::  pzdqsdt(khor)  
+real(kind=jprb)   ,  intent(inout) ::  pzrhu(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pzqmax(khor)
+real(kind=jprb)   ,  intent(inout) ::  pzqliq(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pzqac(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzbfrac(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzdift(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzdifq(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzscdif(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzdifs(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzbu(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzbuca(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzdpcld(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzdptot(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzgpot(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzdptop(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pzcptop(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzcpcld(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzten(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pztentop(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pztencld(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pzqen(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pzqentop(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzqencld(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pzqcen(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pzqcetop(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzqcecld(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzimfac(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pztet(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzcoefh(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzedep(khor)
+real(kind=jprb)   ,  intent(inout) ::  pdifcs(khor, 0:klev)
+real(kind=jprb)   ,  intent(inout) ::  pdifcq(khor, 0:klev)
+real(kind=jprb)   ,  intent(inout) ::  pdifcql(khor,0:klev)
+real(kind=jprb)   ,  intent(inout) ::  pdifcqn(khor,0:klev) 
+real(kind=jprb)   ,  intent(inout) ::  pfccql(khor, 0:klev) 
+real(kind=jprb)   ,  intent(inout) ::  pfccqn(khor, 0:klev) 
 
-integer(kind=jpim)   ::  inlevm,  inlevp,            &
+integer(kind=jpim)   ::  ilevm,  ilevp,              &
      &                   jk,      jl,      jkm1,     & 
      &                   jkp1,    jkp2,              &
      &                   iklab,   ikla,    jintt
@@ -315,7 +291,8 @@ real(kind=jprb)      :: zpf, zpfp1, zsec, zpcr,      &
      &     zspar, zqcmax, zent, zepa,                &
      &     zrgrav,zidtime,zupdt,zupd,zupdq,zupdcw,   &
      &     zupdci,zdif
-      real(kind=jprb)  ::   zdepfrac
+
+real(kind=jprb)      :: zdepfrac
 real(kind=jprb)      :: zbetreso, zbethumi, zbetbuoy
 real(kind=jprb)      :: ztem1, ztem2, ztem3
 real(kind=jprb)      :: ztke
@@ -323,6 +300,7 @@ real(kind=jprb)      :: zed
 real(kind=jprb)  ::   zhook_handle
 
 
+real(kind=jprb)      :: zcevb, zcevc, zcevd
 !     =============================================================
 !     2. Initialize various constants and arrays including labels
 !     =============================================================
@@ -372,8 +350,8 @@ real(kind=jprb)  ::   zhook_handle
       if (lhook) call dr_hook('hlcondcv',0,zhook_handle)
 
 !     Initialize constants 
-
-      zceva=0.18_JPRB
+      zceva=0.35_JPRB
+      zcevd=1.0_JPRB/(tmelt*tmelt)
       zpardt=1.0_JPRB
       ztunc=0.50_JPRB
       zbucr=0.0030_JPRB
@@ -398,12 +376,12 @@ real(kind=jprb)  ::   zhook_handle
       zinvers=1._JPRB/zdist
       zpa1=0.8859_JPRB
       zpa2=5.0_JPRB
-       ztparc=0.90_JPRB/( zpa1 +zpa2*sqrt(zinvers) )
-      zqparc=0.0288_JPRB*sqrt(sqrt(zdist/zdistfac))
+      ztparc=0.75_JPRB/( zpa1 +zpa2*sqrt(zinvers) )
+      zqparc=0.024_JPRB*sqrt(sqrt(zdist/zdistfac))
       zbetreso=sqrt( zdistcv/zdist )
       zbethumi=15.0E-3_JPRB
       zbetbuoy=0.00_JPRB 
-      zcoef=0.10_JPRB
+      zcoef=0.15_JPRB
       zcomax=0.10_JPRB
       zcflxh=1.0_JPRB
       zcflxq=1.0_JPRB
@@ -414,10 +392,10 @@ real(kind=jprb)  ::   zhook_handle
 !     Coefficients used to describe local dilution of convective
 !     buoyant cloud parcel from lateral mixing.    
 
-      zcenfac0=2.50E-4_JPRB
+      zcenfac0=5.00E-4_JPRB
       zcenfac1=0.75E-3_JPRB
       zcenfac2=1.0E-4_JPRB
-      zcenfac3=14000._JPRB
+      zcenfac3=22500._JPRB
       zdepfrac=0.15_JPRB
       zlimten=300._JPRB
       zlimqen=1.2E-3_JPRB
@@ -437,12 +415,12 @@ real(kind=jprb)  ::   zhook_handle
       zcpi=1._JPRB/cpair
       zmepsi=1._JPRB -epsilo
 
-      inlevm=knlev-1
-      inlevp=knlev+1
+      ilevm=klev-1
+      ilevp=klev+1
 
 !     2.2 arrays 
 
-      do jk=1,knlev
+      do jk=1,klev
         do jl=kstart,kstop
           klabcv(jl,jk)   =0
           klabc(jl,jk)    =0
@@ -502,17 +480,15 @@ real(kind=jprb)  ::   zhook_handle
         kindic(jl)  =0
       enddo
 
-      do jk=1,knlev
+      do jk=1,klev
         do jl=kstart,kstop
           pzqsat(jl,jk)=0._JPRB
         enddo 
       enddo 
 
 !     =================================================================
-
 !     3.  First step towards determining labels and arrays used in the
 !         convective parameterization. This involves air parcel lifting.
-
 !     'klab(jl,jk)'   identifies all model layers participating  
 !                     in convection, including the top 'detraining' 
 !                     layers where the convective cloud is negatively
@@ -521,7 +497,6 @@ real(kind=jprb)  ::   zhook_handle
 !                     convective `entity' must have the same value 
 !                     of this label `klab' counting the convective 
 !                     entity . 
-
 !     'klabcv(jl,jk)' is a convective label. Convective cloud layers 
 !                     are first assigned a value of klabcv(jl,jk)=2,
 !                     and possibly a final value of 3. Convective
@@ -530,43 +505,41 @@ real(kind=jprb)  ::   zhook_handle
 !                     value of 4. Finally the detraining cloud
 !                     level(s) at top where the cloud is dissipating 
 !                     has 'klabcv'=-1.
-
 !     'klabc(jl,jk)'  is a label assigned a value of 1 in all convec-
 !                     tive layers of the convective entities except
 !                     the detraining top layers (with 'klabcv'=-1).
 !                     A value of 0 for `klabc' is assigned for all
 !                     layers that have not an assigned value of 1. 
-
 !     ================================================================= 
 
       do jl=kstart,kstop
-        ztke=0.5_jprb*( ptke(jl,knlev) +ptke(jl,knlev-1) )
+        ztke=0.5_jprb*( ptke(jl,klev) +ptke(jl,klev-1) )
         ztke=min( ztke, 5.0_jprb )
-        pztc(jl,knlev)=pztp(jl,knlev) +ztparc*ztke
+        pztc(jl,klev)=pztp(jl,klev) +ztparc*ztke
 
-        zpf=0.5_jprb*( pahyb(jl,knlev) +pahyb(jl,inlevp) +  &
-     &  (pbhyb(jl,knlev) +pbhyb(jl,inlevp))*pzpsp(jl) )
-        zresat=1._jprb /pecor(zpf,pztc(jl,knlev))
-        zqsat=epsilo*esat(pztc(jl,knlev))*zresat
-        pzqc(jl,knlev)=pzqp(jl,knlev)*(1._JPRB +zqparc*ztke)
-        pzqc(jl,knlev)=min( pzqc(jl,knlev), zqsat )
-        pzqmax(jl)=pzqp(jl,knlev)
-        pzqliq(jl,knlev)=0._jprb 
-        zdifp=pzpsp(jl)*(1._jprb -pbhyb(jl,knlev))  -pahyb(jl,knlev)
-        ztvir=pztp(jl,knlev)*  &
-     &  (1._jprb +tvirtc*pzqp(jl,knlev) -pzcwp(jl,knlev) -   &
-     &  0.9_jprb*pzcicep(jl,knlev))
-        pzgpot(jl,knlev)=log(pzpsp(jl)/(zpf +zsec))
-        pzgpot(jl,knlev)=rair*ztvir*pzgpot(jl,knlev)
+        zpf=0.5_jprb*( pahyb(jl,klev) +pahyb(jl,ilevp) +  &
+     &  (pbhyb(jl,klev) +pbhyb(jl,ilevp))*pzpsp(jl) )
+        zresat=1._jprb /pecor(zpf,pztc(jl,klev))
+        zqsat=epsilo*esat(pztc(jl,klev))*zresat
+        pzqc(jl,klev)=pzqp(jl,klev)*(1._JPRB +zqparc*ztke)
+        pzqc(jl,klev)=min( pzqc(jl,klev), zqsat )
+        pzqmax(jl)=pzqp(jl,klev)
+        pzqliq(jl,klev)=0._jprb 
+        zdifp=pzpsp(jl)*(1._jprb -pbhyb(jl,klev))  -pahyb(jl,klev)
+        ztvir=pztp(jl,klev)*  &
+     &  (1._jprb +tvirtc*pzqp(jl,klev) -pzcwp(jl,klev) -   &
+     &  0.9_jprb*pzcicep(jl,klev))
+        pzgpot(jl,klev)=log(pzpsp(jl)/(zpf +zsec))
+        pzgpot(jl,klev)=rair*ztvir*pzgpot(jl,klev)
 
-        klabcv(jl,knlev)=4
-        klab(jl,knlev)=1
+        klabcv(jl,klev)=4
+        klab(jl,klev)=1
 
         pzdptot(jl,1)=2._jprb*(pzpsp(jl) -zpf)
-        pzqac(jl,1)=zdifp*pzqp(jl,knlev) -pdpf(jl,knlev)*pq(jl,knlev)
+        pzqac(jl,1)=zdifp*pzqp(jl,klev) -pdpf(jl,klev)*pq(jl,klev)
       enddo
 
-      do jk=inlevm,2,-1
+      do jk=ilevm,2,-1
         jkp1=jk+1
         jkp2=jk+2
 
@@ -921,24 +894,20 @@ real(kind=jprb)  ::   zhook_handle
         enddo
       enddo
 !     ===================================================================
-
 !     4.  Last steps towards determining labels and arrays used in the
 !         convective parameterization. The model layers are investigated 
 !         `from top to bottom'
-
 !         (*) Some re-arrangement of the label values of 'klabcv' is  
 !             enabled in order to make the vertical structure of 
 !             convective clouds coherent (the value of klabcv is in
 !             some cases changed from 1 to 2). 
-
 !         (*) Then a value `klabcv=3' can be assigned to the top cloud  
 !             layer of a convective entity provided that
 
 !            i) 'klabcv' has already been assigned a value of 2 
-!         
 !           ii) the vertical integral of moisture accession over 
 !               the entire convective entity is positive 
-!          
+
 !         If the top cloud layer convective label 'klabcv' is set to 3 
 !         the convective indicator 'klabc' is set to 1, which means 
 !         that the convective entity is finally classified as being active.
@@ -946,18 +915,14 @@ real(kind=jprb)  ::   zhook_handle
 !     (*) Secondly, the label 'klabcv' is adjusted to a value of 3 in other
 !         layers below the cloud top provided that the appropriate
 !         conditions are met as mentioned above for the top layer.
-
-! 
 !     (*) Thirdly it is assured that all layers below the detrainment
 !          zone of the convective entity have a value `klabc'=1. 
-
 !     ====================================================================
-
 !        The label 'klabcv' above a level with a value of 
 !        2 should also be 2 and not +1 which may happen 
 !        in rare circumstances. 
 
-      do jk=1,inlevm-1
+      do jk=1,ilevm-1
         jkp1=jk+1
         do jl=kstart,kstop
           if( (klabcv(jl,jk) == 1).and.   &
@@ -983,7 +948,7 @@ real(kind=jprb)  ::   zhook_handle
 !        clouds will be formed, that is, above the threshold 
 !        relative humidity for stratiform condensation
 
-      do jk=2,inlevm 
+      do jk=2,ilevm 
         jkm1=jk-1
         jkp1=jk+1
         do jl=kstart,kstop
@@ -1006,7 +971,7 @@ real(kind=jprb)  ::   zhook_handle
         enddo 
       enddo
 
-      do jk=2,knlev
+      do jk=2,klev
         jkm1=jk-1
         do jl=kstart,kstop
 !       -------------------------------------------
@@ -1046,7 +1011,7 @@ real(kind=jprb)  ::   zhook_handle
         enddo
       enddo
 
-      do jk=2,knlev
+      do jk=2,klev
         jkm1=jk-1
         do jl=kstart,kstop
 
@@ -1056,12 +1021,10 @@ real(kind=jprb)  ::   zhook_handle
 !           do final computation of convective work arrays
 !           for traditional convection based on a moisture
 !           budget closure.
-
 !           i) buoyancy 'pzbu' is averaged over all layers 
 !              including convective sub-cloud layers)
 !           ii) other parameters are to be averaged  
 !               over the total convective cloud depth. 
-
 !           Computation of moistening parameter 'wbfrac'
 !           ('beta'-parameter in KUO-type of schemes). 
 !           It is noted that this parameter is difficult 
@@ -1104,7 +1067,7 @@ real(kind=jprb)  ::   zhook_handle
 
       if( kcall == 1 ) then 
 !     =====================
-      do jk=1,knlev
+      do jk=1,klev
         jkp1=jk+1
         do jl=kstart,kstop
 !       ------------------
@@ -1198,7 +1161,9 @@ real(kind=jprb)  ::   zhook_handle
             zc4=zdelta*pzqac(jl,iklab)*pzbfrac(jl,iklab)* &
      &          pzdifq(jl,jk)/(pzqcdif(jl,iklab) +zsec)
             zcev=ztunc/(pdtime*max( pzqsat(jl,jk) -pq(jl,jk), zsec) )
-            zcev=min( zceva, zcev )
+            zcevb= pt(jl,jk)*pt(jl,jk)*zcevd
+            zcevc=zceva*min( zcevb, 1.0_jprb )
+            zcev=min( zcevc, zcev )            
             zc5=pzldcp(jl,jk)*zdelta*pzqac(jl,iklab)* &
      &          (1._jprb -pzbfrac(jl,iklab))* &
      &          pzdift(jl,jk)/(pztcdif(jl,iklab) +zsec)
@@ -1258,7 +1223,7 @@ real(kind=jprb)  ::   zhook_handle
 !     the detrainment mixing. Updates due to the detrainment
 !     mixing above clouds are included. 
 
-      do jk=2,knlev
+      do jk=2,klev
         jkm1=jk-1
 
         do jl=kstart,kstop
@@ -1361,7 +1326,7 @@ real(kind=jprb)  ::   zhook_handle
         enddo
       enddo 
 
-      do jk=1,knlev
+      do jk=1,klev
         do jl=kstart,kstop
 
 !         -------------------------------------------------------

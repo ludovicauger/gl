@@ -11,7 +11,6 @@ SUBROUTINE LARCHE5(KPROMA,KSTART,KPROF,KFLEV,KLEV,&
  & PFACT5,PZSINLA5,PZCOSLA5,PZSILON5,&
  & PZY5,PZX5,PDI5,PZZ5,PZP5,P1STT5,PRP5,PRQ5,PCA5,PSA5)  
 
-#ifdef DOC
 !**** *LARCHE5 -  semi-LAgrangian scheme:
 !                 Research of the Coordinates (of the medium or origin
 !                 point).
@@ -138,17 +137,17 @@ SUBROUTINE LARCHE5(KPROMA,KSTART,KPROF,KFLEV,KLEV,&
 !        Original : FEBRUARY 1992.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad: Aug 2005 : code AD+TL for variable mesh.
+!        K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMJFH, ONLY : N_VMASS
 
-IMPLICIT NONE
-
 !     ------------------------------------------------------------------
+
+IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 

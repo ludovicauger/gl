@@ -29,6 +29,7 @@
 !!    -------------
 !!      Original    01/2003 
 !!      P. Le Moigne  12/2004 : add type of photosynthesis
+!!      B. Decharme      2008 : add XWDRAIN
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -41,7 +42,7 @@ USE MODD_ISBA_n, ONLY : NPATCH, TTIME, XCOVER, XZS, CISBA,      &
                         CPHOTO, XCLAY, XSAND, NGROUND_LAYER,    &
                         XAOSIP, XAOSIM, XAOSJP, XAOSJM,         &
                         XHO2IP, XHO2IM, XHO2JP, XHO2JM,         &
-                        XSSO_SLOPE, XRUNOFFB,                   &
+                        XSSO_SLOPE, XRUNOFFB, XWDRAIN,          &
                         XZ0EFFJPDIR, LCOVER, LECOCLIMAP
 USE MODD_ISBA_GRID_n, ONLY : XLAT, XLON, XMESH_SIZE, CGRID, XGRID_PAR, NDIM
 USE MODD_GR_BIOG_n,   ONLY : XISOPOT, XMONOPOT
@@ -49,6 +50,7 @@ USE MODD_CH_ISBA_n,   ONLY : LCH_BIO_FLUX
 !
 USE MODI_READ_SURF
 USE MODI_READ_GRID
+USE MODI_READ_LCOVER
 USE MODI_READ_PGD_ISBA_PAR_n
 USE MODD_SURF_PAR,   ONLY:XUNDEF
 !
@@ -71,6 +73,7 @@ CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !
 INTEGER :: JCOVER  ! loop counter on cover types
 INTEGER :: JLAYER  ! loop counter on layers
+INTEGER :: IVERSION   ! surface version
 !
 !-------------------------------------------------------------------------------
 !
@@ -113,8 +116,7 @@ CALL READ_SURF(HPROGRAM,YRECFM,NPATCH,IRESP)
 !               -------------
 !
 ALLOCATE(LCOVER(JPCOVER))
-YRECFM='COVER'
-CALL READ_SURF(HPROGRAM,YRECFM,LCOVER(:),IRESP,HDIR='-')
+CALL READ_LCOVER(HPROGRAM,LCOVER)
 !
 ALLOCATE(XCOVER(NDIM,JPCOVER))
 !
@@ -209,6 +211,20 @@ CALL READ_SURF(HPROGRAM,YRECFM,XSSO_SLOPE,IRESP)
 ALLOCATE(XRUNOFFB(NDIM))
 YRECFM='RUNOFFB'
 CALL READ_SURF(HPROGRAM,YRECFM,XRUNOFFB,IRESP)
+!
+!* subgrid drainage coefficient
+!
+
+YRECFM='VERSION'
+CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
+
+ALLOCATE(XWDRAIN(NDIM))
+IF (IVERSION<=3) THEN
+  XWDRAIN = 0.
+ELSE
+  YRECFM='WDRAIN'
+  CALL READ_SURF(HPROGRAM,YRECFM,XWDRAIN,IRESP)
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !

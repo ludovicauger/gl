@@ -16,7 +16,6 @@ USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMSIMPHL, ONLY : LSIMPH
 
-#ifdef DOC
 !------------------------------------------------------------------------------
 !**** *GP_SPVTL* - 
 
@@ -72,7 +71,6 @@ USE YOMSIMPHL, ONLY : LSIMPH
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
 ! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -104,10 +102,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GP_SPVTL',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('GP_SPVTL',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GP_SPVTL') CALL ABOR1('GP_SPVTL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------

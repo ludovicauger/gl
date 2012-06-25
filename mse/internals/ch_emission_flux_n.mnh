@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE CH_EMISSION_FLUX_n(HPROGRAM,PSIMTIME,PSFSV, PRHOA)
+      SUBROUTINE CH_EMISSION_FLUX_n(HPROGRAM,PSIMTIME,PSFSV, PRHOA, PTSTEP)
 !     ######################################################################
 !!
 !!***  *CH_EMISSION_FLUX_n* - 
@@ -32,7 +32,7 @@
 USE MODD_SV_n,             ONLY: CSV,NSV_CHSBEG,NSV_CHSEND, NSV_AERBEG,  NSV_AEREND
 USE MODD_TYPE_EFUTIL,      ONLY: EMISSVAR_T, PRONOSVAR_T
 USE MODD_CSTS,             ONLY: NDAYSEC
-USE MODD_CH_EMIS_FIELD_n,  ONLY: TSEMISS, TSPRONOSLIST
+USE MODD_CH_EMIS_FIELD_n,  ONLY: TSEMISS, TSPRONOSLIST, XTIME_SIMUL
 USE MODD_CH_SURF_n,        ONLY: XCONVERSION
 !
 USE MODI_READ_SURF
@@ -52,11 +52,14 @@ IMPLICIT NONE
 !
 !*       0.1  declaration of arguments
 !
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-REAL,                   INTENT(IN)  :: PSIMTIME   ! time of simulation in sec UTC
-                                                  ! (counting from midnight)
-REAL,DIMENSION(:,:),  INTENT(INOUT) :: PSFSV      ! emission flux in ppp*m/s
-REAL, DIMENSION(:), INTENT(IN)  :: PRHOA     ! air density (kg/m3)
+CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM    ! program calling surf. schemes
+REAL,               INTENT(IN)  :: PSIMTIME    ! time of simulation in sec UTC
+                                               ! (counting from midnight of
+                                               ! the current day)
+REAL,DIMENSION(:,:),  INTENT(INOUT) :: PSFSV   ! emission flux in ppp*m/s
+REAL, DIMENSION(:),   INTENT(IN)    :: PRHOA     ! air density (kg/m3)
+REAL,                 INTENT(IN)    :: PTSTEP    ! atmospheric time-step                 (s)
+
 !
 !*       0.2  declaration of local variables
 !
@@ -100,16 +103,24 @@ KSIZE1D = SIZE(PSFSV,1)
 INEQ    = SIZE(PSFSV,2)
 ALLOCATE(ZEMIS(KSIZE1D,INEQ))
 ALLOCATE(ZWORK(0,0))
+
+
 !
 !------------------------------------------------------------------------------
 !
 !*    3.  INTERPOLATE SURFACE FLUXES IN TIME IF NEEDED
 !     ------------------------------------------------
 !
+IF (XTIME_SIMUL == 0.) THEN
+   XTIME_SIMUL = PSIMTIME
+ELSE
+   XTIME_SIMUL = XTIME_SIMUL + PTSTEP
+END IF
+
 IF (IVERB >= 5) WRITE(ILUOUT,*) '******** CH_EMISSION_FLUX  ********'
 DO JI=1,SIZE(TSEMISS)
 ! Simulation time (counting from midnight) is saved
-  ISIMTIME = PSIMTIME
+  ISIMTIME = XTIME_SIMUL
 !
   INBTS = SIZE(TSEMISS(JI)%NETIMES) ! 
   IWS   = TSEMISS(JI)%NWS           ! Window Size for I/O
@@ -377,9 +388,9 @@ END IF
 CURPRONOS=>TSPRONOSLIST
 DO WHILE(ASSOCIATED(CURPRONOS))
   IF (CURPRONOS%NAMINDEX > INEQ) THEN
-    WRITE(ILUOUT,*) 'STOP: FATAL ERROR in CH_EMISSION_FLUXN : SIZE(ZEMIS,2) =',&
+    WRITE(ILUOUT,*) 'FATAL ERROR in CH_EMISSION_FLUXN : SIZE(ZEMIS,2) =',&
          &INEQ,', INDEX bugge =',CURPRONOS%NAMINDEX
-    STOP
+    CALL ABOR1_SFX('CH_EMISSION_FLUXN: FATAL ERROR')
   END IF
   
   ZEMIS(:,CURPRONOS%NAMINDEX) = 0.

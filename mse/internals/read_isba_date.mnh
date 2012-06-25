@@ -122,8 +122,7 @@ IF (LEN_TRIM(YFILE)==0 .AND. (TPTIME%TDATE%YEAR==XUNDEF.OR.TPTIME%TDATE%MONTH==X
 !* If no file, no date in the namelist and no atmospheric date : stop
 !-----------------------------------------------------------------------
 !
-    WRITE(UNIT=KLUOUT, FMT=*) 'STOP in READ_ISBA_DATE'
-    STOP
+    CALL ABOR1_SFX('READ_ISBA_DATE: DATE NOT SET')
   END IF
 ENDIF
 !

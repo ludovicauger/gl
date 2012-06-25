@@ -7,7 +7,7 @@ SUBROUTINE SUPTRGPPC(KGPPC,KGPPCO_Y,KGPPCO_RR,KGPPCO_GL,KGPPCO_GM,KGPPCO_WW,&
 ! SUPTRGPPC - Pointers of PTRGPPC.
 !             See PTRGPPC for comments of dummy arguments.
 !             KGPPCO_.. are used for LPC_OLD;
-!             KGPPCF_.. are used for LPC_FULL.
+!             KGPPCF_.. are used for LPC_CHEAP.
 !             KFGPPC is the number of 2D fields contained in GPPCBUF.
 !             (matches with NFGPPC of YOMDIM).
 
@@ -43,13 +43,14 @@ SUBROUTINE SUPTRGPPC(KGPPC,KGPPCO_Y,KGPPCO_RR,KGPPCO_GL,KGPPCO_GM,KGPPCO_WW,&
 !   06-Jul-2004 K. Yessad  Becomes an ARP/ALD setup routine
 !                          (old name was ESTR_POINTERS).
 !   08-Jan-2008 N. Wedi and K. Yessad: different dev for NH model and PC scheme
+!   23-Sep-2008 K. Yessad: remove lpc_xidt
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCT0   , ONLY : LNHDYN   ,LPC_OLD  ,LPC_FULL ,LPC_CHEAP
+USE YOMCT0   , ONLY : LNHDYN   ,LPC_OLD  ,LPC_CHEAP
 USE YOMSLPHY , ONLY : LSLPHY
-USE YOMDYN   , ONLY : LPC_XIDT ,LSLINLC1
+USE YOMDYN   , ONLY : LSLINLC1
 USE YOMDYNA  , ONLY : LRDBBC   ,LNHX
 USE YOMDIM   , ONLY : NFLEVG   ,NUNDEFLD
 USE YOM_YGFL , ONLY : YGFL
@@ -132,25 +133,7 @@ IF( LPC_OLD.AND.LNHDYN )THEN
   KGPPCO_WW = KGPPCO_GM+NFLEVG
   KFGPPC = KFGPPC+5*NFLEVG
 
-ELSEIF( (LPC_FULL.AND..NOT.LPC_CHEAP).AND.LPC_XIDT ) THEN
-
-  ! ky: this has to be checked
-  !     (especially in the NH model with LRDBBC or LGWADV);
-  !     maybe additional pointers are required for some options.
-
-  KGPPCF_U = ITMP;    ITMP = ITMP + NFLEVG
-  KGPPCF_V = ITMP;    ITMP = ITMP + NFLEVG
-  KGPPCF_T = ITMP;    ITMP = ITMP + NFLEVG
-  KGPPCF_SP= ITMP;    ITMP = ITMP + NFLEVG
-  KFGPPC = KFGPPC+4*NFLEVG
-
-  IF( LNHDYN )THEN
-    KGPPCF_PD = ITMP; ITMP = ITMP + NFLEVG
-    KGPPCF_VD = ITMP; ITMP = ITMP + NFLEVG
-    KFGPPC = KFGPPC+2*NFLEVG
-  ENDIF
-
-ELSEIF( LPC_CHEAP.AND..NOT.LPC_XIDT ) THEN
+ELSEIF( LPC_CHEAP ) THEN
 
   KGPPCF_U = ITMP;    ITMP = ITMP + NFLEVG
   KGPPCF_V = ITMP;    ITMP = ITMP + NFLEVG

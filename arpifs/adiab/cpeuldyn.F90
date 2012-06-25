@@ -115,6 +115,7 @@ SUBROUTINE CPEULDYN( &
 !   June -2005 R. Brozkova - cleaning  NH variable d4 computations
 !   K. Yessad (Oct 2007) - VFE vertical advections for NH variables
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Sep 2008): LREGETA -> LREGETA+LVFE_REGETA.
 !------------------------------------------------------------------
 ! End Modifications
 !------------------------------------------------------------------
@@ -131,13 +132,12 @@ USE YOMCT0   , ONLY : LSPRT    ,LPC_OLD  ,LPC_FULL ,LNHDYN   ,LRFRIC   ,&
  & LVERCOR
 USE YOMDYN   , ONLY : BETADT   ,SITR     ,SITRA    ,NCURRENT_ITER,&
  & LIMPF   ,LSIDG    ,RKRF     ,RC_PD1   ,RCORPDF
-USE YOMGEM   , ONLY : RSTRET   ,VETAH    ,VBH      ,VBF      ,VDELB
+USE YOMGEM   , ONLY : RSTRET   ,VFE_RDETAH         ,VBH      ,VBF      ,VDELB
 USE YOMCVER  , ONLY : LVERTFE  ,LVFE_DBCS,LVFE_DBCT,LVFE_DERIB
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 USE YOMDYNA  , ONLY : NPDVAR   ,NVDVAR   ,LNH_PDVD ,LNH_GEOGW,LRWSDLW  ,&
  & LRWSDLR
-USE YOMVX    , ONLY : VCFL
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 USE YOMCT3   , ONLY : NSTEP
 USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2PDSI,MSLB2VDSI,&
@@ -327,25 +327,6 @@ ZUSA=1.0_JPRB/RA
 !     A(t) is computed during predictor (SI step) and
 !     than stored in GMV structure (PXRHS arrays in this routine)
 
-IF(LVERTFE) THEN
-  ! * VCFL is computed at full levels.
-  DO JLEV=1,NFLEVG
-    DO JROF=KST,KPROF
-      ZED=PDT*0.5_JPRB*PEVEL(JROF,JLEV)
-      VCFL(JLEV)=MAX(VCFL(JLEV),ABS(ZED*PRDELP(JROF,JLEV)))
-    ENDDO
-  ENDDO
-ELSE
-  ! * VCFL seems to be computed at half levels (other than the top and the
-  !   surface). This code has to be checked.
-  DO JLEV=1,NFLEVG-1
-    DO JROF=KST,KPROF
-      ZED=PDT*0.5_JPRB*PEVEL(JROF,JLEV)
-      VCFL(JLEV)=MAX(VCFL(JLEV),ABS(ZED*PRDELP(JROF,JLEV)))
-    ENDDO
-  ENDDO
-ENDIF
-
 IF( NCURRENT_ITER == 0 )THEN
 
   ! * GMV variables:
@@ -412,7 +393,7 @@ IF( NCURRENT_ITER == 0 )THEN
         ELSE
           ZEVEL=PEVEL(JROF,JLEV)
         ENDIF
-        ZED=PDT*ZEVEL*(VETAH(JLEV)-VETAH(JLEV-1))*PRDELP(JROF,JLEV)
+        ZED=PDT*ZEVEL*PRDELP(JROF,JLEV)/VFE_RDETAH(JLEV)
         ZUADV(JROF,JLEV)=ZUADV(JROF,JLEV)-ZED*ZDUDE(JROF,JLEV)
         ZVADV(JROF,JLEV)=ZVADV(JROF,JLEV)-ZED*ZDVDE(JROF,JLEV)
         ZTADV(JROF,JLEV)=ZTADV(JROF,JLEV)-ZED*ZDTDE(JROF,JLEV)
@@ -559,7 +540,7 @@ IF( NCURRENT_ITER == 0 )THEN
         ELSE
           ZEVEL=PEVEL(JROF,JLEV)
         ENDIF
-        ZED=PDT*ZEVEL*(VETAH(JLEV)-VETAH(JLEV-1))*PRDELP(JROF,JLEV)
+        ZED=PDT*ZEVEL*PRDELP(JROF,JLEV)/VFE_RDETAH(JLEV)
         DO JGFL=1,YGFL%NUMFLDS
           IF(YGFLC(JGFL)%LADV) THEN
             PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)=&

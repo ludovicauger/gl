@@ -37,11 +37,12 @@ SUBROUTINE GPRT(LDSPRT,KPROMA,KSTART,KEND,KLEV,PRD,PRV,PR,&
 !           Original: 97/06/06
 !        C. Fischer 02-06-27 : cdlock
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 !----------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!----------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -62,16 +63,22 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRT(KPROMA,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRTL(KPROMA,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRTM(KPROMA,KLEV) 
 CHARACTER(LEN=4)  ,INTENT(IN)    :: CDLOCK 
+
+!----------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV, JLH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!----------------------------------------------------------
+
 #include "abor1.intfb.h"
 
-!     ------------------------------------------------------------------
+!----------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GPRT',0,ZHOOK_HANDLE)
+!----------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('GPRT',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GPRT') CALL ABOR1('GPRT: BAD NUMBER OF ARGUMENTS!')
 
 !---------------------------------------------------------------
@@ -92,5 +99,6 @@ DO JLEV=1,KLEV
   ENDDO
 ENDDO
 
+!----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPRT',1,ZHOOK_HANDLE)
 END SUBROUTINE GPRT

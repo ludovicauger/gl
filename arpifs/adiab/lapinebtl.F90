@@ -6,12 +6,16 @@ SUBROUTINE LAPINEBTL(KST,KPROF,&
  & PLON,PLAT,PQX,PQY,&
  & PLON5,PLAT5,PQX5,PQY5,&
  ! -----------------------------------------------------------------------
- & KL0,KLH0,PDLO,PDLAT,PCLA,PDVER,PVINTW,&
- & PDLO5,PDLAT5,PCLA5,PDVER5,PVINTW5,&
+ & KL0,KLH0,PDLO,PCLO,PCLOSLD,&
+ & PDLAT,PCLA,PCLASLD,PDVER,PVINTW,PVINTWSLD,&
+ & PDLO5,PCLO5,PCLOSLD5,&
+ & PDLAT5,PCLA5,PCLASLD5,PDVER5,PVINTW5,PVINTWSLD5,&
  ! -----------------------------------------------------------------------
  & PCOSCO,PSINCO,PCOPHI,PSINLA,&
  & PCOSCO5,PSINCO5,PCOPHI5,PSINLA5,&
  & CDLOCK)  
+
+! -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -22,7 +26,7 @@ USE YOMCT0   , ONLY : LRPLANE
 USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NTLAG    ,LADVF    ,L2TLFF  
 USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
 USE YOMGEM   , ONLY : VDELB    ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,&
- & RC2P1    ,RC2M1    ,VRDETAH  
+ & RC2P1    ,RC2M1    ,VFE_RDETAH  
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMRIP   , ONLY : RTDT
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
@@ -37,6 +41,8 @@ USE PTRSLB1  , ONLY : MSLB1UR9 ,MSLB1VR9 ,MSLB1SP9 ,MSLB1U9  ,MSLB1V9  ,&
 USE PTRSLB15 , ONLY : MSLB1UR95,MSLB1VR95,MSLB1SP95,MSLB1U95 ,MSLB1V95 ,&
  & MSLB1T95 ,MSLB1GFL95,MSLB1C95 ,MSLB1U05 ,MSLB1V05 ,MSLB1T05
 USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15
+
+! -----------------------------------------------------------------------
 
 !**** *LAPINEBTL* - semi-LAgrangian scheme(Interpolation):
 !                                          (tangent-linear version)
@@ -99,25 +105,37 @@ USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15
 !                    of the 16 points interpolation grid.
 !          KLH0    - second value of index of the four western points
 !                    of the 16 points interpolation grid if needed.
-!          PDLO    - weights (distances) for horizontal interpolation
-!                    on a same longitude.
-!          PDLAT   - weight (distance) for horizontal interpolation
-!                    on a same latitude.
-!          PCLA    - weights (distances) for horizontal cubic interpolation
-!                    on a same latitude.
-!          PDVER   - weights (distances) for vertical linear interpolation
-!                    on a same vertical.
-!          PVINTW  - Vertical cubic interpolation weights.
+!          PDLO    - distances for horizontal linear interpolations
+!                    in longitude (latitude rows 0, 1, 2, 3)
+!          PCLO    - weights for horizontal cubic interpolations in
+!                    longitude (latitude rows 1, 2)
+!          PCLOSLD - weights for horizontal cubic interpolations in
+!                    longitude, SLHD case (latitude rows 1, 2)
+!          PDLAT   - distance for horizontal linear interpolations
+!                    in latitude
+!          PCLA    - weights for horizontal cubic interpolations
+!                    in latitude
+!          PCLASLD - weights for horizontal cubic interpolations
+!                    in latitude, SLHD case
+!          PDVER   - distance for vertical linear interpolation
+!          PVINTW  - vertical cubic interpolation weights
+!          PVINTWSLD-vertical cubic interpolation weights, SLHD case
 ! ----------------------- trajectory variables --------------------------
-!          PDLO5   - weights (distances) for horizontal interpolation
-!                    on a same longitude.
-!          PDLAT5  - weight (distance) for horizontal interpolation
-!                    on a same latitude.
-!          PCLA5   - weights (distances) for horizontal cubic interpolation
-!                    on a same latitude.
-!          PDVER5  - weights (distances) for vertical linear interpolation
-!                    on a same vertical.
-!          PVINTW5 - Vertical cubic interpolation weights.
+!          PDLO5   - distances for horizontal linear interpolations
+!                    in longitude (latitude rows 0, 1, 2, 3)
+!          PCLO5   - weights for horizontal cubic interpolations in
+!                    longitude (latitude rows 1, 2)
+!          PCLOSLD5- weights for horizontal cubic interpolations in
+!                    longitude, SLHD case (latitude rows 1, 2)
+!          PDLAT5  - distance for horizontal linear interpolations
+!                    in latitude
+!          PCLA5   - weights for horizontal cubic interpolations
+!                    in latitude
+!          PCLASLD5- weights for horizontal cubic interpolations
+!                    in latitude, SLHD case
+!          PDVER5  - distance for vertical linear interpolation
+!          PVINTW5 - vertical cubic interpolation weights
+!          PVINTWSLD5-vertical cubic interpolation weights, SLHD case
 ! -----------------------------------------------------------------------
 
 !        ADDITIONAL INPUT/OUTPUT (other ones),
@@ -185,6 +203,7 @@ USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15
 !   Modified 05-01-19 by C. Temperton: cleaning.
 !   F.Vana        01-Jun-2006 LRPLANE=.T.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   F. Vana       30-Jun-2008 Weights driven interpolation
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -219,15 +238,23 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQY5(NPROMA,NFLEVG)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(NPROMA,NFLEVG,0:3) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLH0(NPROMA,NFLEVG,0:3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(NPROMA,NFLEVG,0:3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO(NPROMA,NFLEVG,3,2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOSLD(NPROMA,NFLEVG,3,2)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(NPROMA,NFLEVG,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(NPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLASLD(NPROMA,NFLEVG,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(NPROMA,NFLEVG,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(NPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD(NPROMA,NFLEVG,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO5(NPROMA,NFLEVG,0:3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO5(NPROMA,NFLEVG,3,2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOSLD5(NPROMA,NFLEVG,3,2)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA5(NPROMA,NFLEVG,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA5(NPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLASLD5(NPROMA,NFLEVG,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW5(NPROMA,NFLEVG,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW5(NPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD5(NPROMA,NFLEVG,3) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOSCO(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINCO(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOPHI(NPROMA,NFLEVG) 
@@ -356,8 +383,8 @@ CALL LARCINBTL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
  & PLON5,PLAT5,PQX5,PQY5,&
  & ZU95,ZV95,ZUZ95,ZVZ95,&
  & KL0,KLH0,&
- & PDLO,PDLAT,PCLA,PDVER,PVINTW,&
- & PDLO5,PDLAT5,PCLA5,PDVER5,PVINTW5,&
+ & PDLO,PCLO,PCLOSLD,PDLAT,PCLA,PCLASLD,PDVER,PVINTW,PVINTWSLD,&
+ & PDLO5,PCLO5,PCLOSLD5,PDLAT5,PCLA5,PCLASLD5,PDVER5,PVINTW5,PVINTWSLD5,&
  & 'LARCINBTL')  
 
 !     ------------------------------------------------------------------
@@ -370,7 +397,7 @@ IF (NVLAG == 2.OR.NVLAG == 3) THEN
 
   IF(LVERTFE) THEN
     DO JLEV=1,NFLEVG
-      ZSPT1(KST:KPROF,JLEV)=VDELB(JLEV)*VRDETAH(JLEV)&
+      ZSPT1(KST:KPROF,JLEV)=VDELB(JLEV)*VFE_RDETAH(JLEV)&
        & *(ZDP9(KST:KPROF,JLEV)+ZC9(KST:KPROF,JLEV))  
     ENDDO
     CALL VERINT(NPROMA,KST,KPROF,NFLEVG,ZSPT1,ZSPTO,0)

@@ -16,7 +16,7 @@
                        PDRAIN, PRUNOFF,                                   &
                        PIRRIG, PWATSUP, PTHRESHOLD, LIRRIDAY, LIRRIGATE,  &
                        HKSAT, HRAIN, HHORT, PMUF, PFSAT, PKSAT_ICE,       &
-                       PD_ICE, PHORT                                      )                       
+                       PD_ICE, PHORT, PDRIP, PFFLOOD, PIPFLOOD, PIFLOOD   )                       
 !     #####################################################################
 !
 !!****  *HYDRO*  
@@ -66,6 +66,7 @@
 !!                           reservoir (WG3,D3)
 !!                  19/07/05 (P. LeMoigne) bug in runoff computation if isba-2L
 !!                  10/10/05 (P. LeMoigne) bug in hydro-soil calling sequence
+!!                  25/05/08 (B. Decharme) Add floodplains
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -212,6 +213,12 @@ REAL, DIMENSION(:),  INTENT(IN)   :: PFSAT    !Topmodel saturated fraction
 !
 REAL, DIMENSION(:),  INTENT(OUT)  :: PHORT    !Horton runoff (kg/m2/s)
 !
+REAL, DIMENSION(:),  INTENT(OUT)   :: PDRIP    !Dripping from the vegetation (kg/m2/s)
+!
+REAL, DIMENSION(:),  INTENT(IN)    :: PIPFLOOD !Floodplain potential infiltration
+REAL, DIMENSION(:),  INTENT(IN)    :: PFFLOOD  !Floodplain fraction
+!
+REAL, DIMENSION(:), INTENT(INOUT)  :: PIFLOOD  !Floodplain real infiltration     [kg/m²/s]
 !
 !*      0.2    declarations of local variables
 !
@@ -346,7 +353,7 @@ ENDIF
 !
 CALL HYDRO_VEG(HRAIN, PTSTEP, PMUF,                              &
                ZRR, ZLEV, ZLETR, PVEG, ZPSNV,                    &
-               PWR, PWRMAX, ZPG                                  )
+               PWR, PWRMAX, ZPG, PDRIP                           )
 !
 !-------------------------------------------------------------------------------
 !
@@ -373,7 +380,8 @@ CALL HYDRO_SGH(HISBA,HRUNOFF,HRAIN,HHORT,       &
                PWG, PWGI, ZPG, ZPG_MELT, PMUF,  &
                PCONDSAT(:,1),PBCOEF(:,1),       &
                PMPOTSAT(:,1),PKSAT_ICE, PD_ICE, &
-               PFSAT, PHORT, ZDUNNE             )
+               PFSAT, PHORT, ZDUNNE, PFFLOOD,   &
+               PIFLOOD,PIPFLOOD                 )
 !                
 !
 !-------------------------------------------------------------------------------

@@ -1,28 +1,9 @@
-SUBROUTINE LATTEXTL(KPROMA,KSTART,KPROF,KFLEV,KFLSA,&
- & KFLEN,KWLAG,KTLAG,&
- & PDTS2,PBT,PBDT,PXI,&
- & KSTEP,KTRSLTYPE,LDTWOTL,LDSETTLS,&
- & LDADVF,LD2TLFF,&
- & PESGP,PESGM,&
- & PGAGT0L,PGAGT0M,PTOD0,&
- & PSGRTL,PSGRTM,PRCORI,POMVRL,POMVRM,PCMSLP0,&
- & POROG,POROGL,POROGM,PTSUR,PRD,PCORDIH,PCORDIF,&
- & PKAP,PVVEL,PRDELP,PEVEL,&
- & PUT0,PVT0,PTT0,PGFL,&
- & PGAGT5L,PGAGT5M,PTOD5,&
- & PSGRT5L,PSGRT5M,&
- & PKAP5,PVVEL5,PRDELP5,PEVEL5,&
- & PUT5,PVT5,PTT5,PGFLT5,&
- & PUNLT9,PVNLT9,PTNLT9,&
- & PUL0,PVL0,PTL0,&
- & PUL9,PVL9,PTL9,PGFLL9,&
- & PUT1,PVT1,PTT1,&
- & PUSI,PVSI,PTSI,&
- & PUNLT95,PVNLT95,PTNLT95,&
- & PUL05,PVL05,PTL05,&
- & PUL95,PVL95,PTL95,PGFLL95,&
- & PUT15,PVT15,&
- & CDLOCK)  
+SUBROUTINE LATTEXTL(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
+ & PRCORI,POMVRL,POMVRM,POROG,POROGL,POROGM,&
+ & PGAGT0L,PGAGT0M,PTOD0,PSGRTL,PSGRTM,PKAP,PVVEL,PRDELP,PEVEL,&
+ & PGFL,PGMV,PGMVT1,PB1,PB2,&
+ & PGAGT5L,PGAGT5M,PTOD5,PSGRT5L,PSGRT5M,PKAP5,PVVEL5,PRDELP5,PEVEL5,&
+ & PGMV5,PGFL5,PUNLT95,PVNLT95,PTNLT95,PB15)
 
 !**** *LATTEXTL* Semi-Lagrangian scheme.  (tangent-linear version)
 !                Computation of the t and t-dt useful quantities
@@ -45,14 +26,8 @@ SUBROUTINE LATTEXTL(KPROMA,KSTART,KPROF,KFLEV,KFLSA,&
 !        --------------------
 
 !        INPUT:
-!          KPROMA  - horizontal dimension.
-!          KSTART  - first element of work.
+!          KST     - first element of work.
 !          KPROF   - depth of work.
-!          KFLEV   - number of layers.
-!          KFLSA   - lower number of layer for arrays with extra-layers.
-!          KFLEN   - upper number of layer for arrays with extra-layers.
-!          KWLAG   - type of SL discretisation for momentum equation.
-!          KTLAG   - type of SL discretisation for temperature equation.
 !          PDTS2   - 0.5*time step for the first time-integration step of
 !                    a leap-frog scheme or all time-integration steps of
 !                    a two-time level scheme; time step for the following
@@ -62,111 +37,50 @@ SUBROUTINE LATTEXTL(KPROMA,KSTART,KPROF,KFLEV,KFLSA,&
 !          PBDT    - PBT if semi-implicit scheme with unreduced
 !                    divergence, PBT*(c**2/GM**2) if semi-implicit
 !                    scheme with reduced divergence.
-!          PXI     - coeff. for "alternative averaging" in 2TL scheme.
-!          KSTEP   - Number of the current time-step.
-!          KTRSLTYPE - Storage mode for semi-Lag. trajectory (1 or 2)
-!          LDTWOTL - .T./.F.: Two-time level/Three-time level SL scheme.
-!          LDSETTLS- .T./.F.: Stable/Conventional extrapolations for SL2TL.
-!          LDADVF  - .T./.F.: (Rochas implicit)/(No Rochas implicit)
-!                    formulation for Coriolis term.
-!          LD2TLFF - Recalculation of origin point for term 2 Omega wedge r.
 !          PESGP   - (1 + uncentering factor).
 !          PESGM   - (1 - uncentering factor).
+!          PRCORI  - Coriolis parameter "f = 2 Omega sin(theta)".
+!          POMVRL  - zonal component of "2 Omega vec a k".
+!          POMVRM  - meridian component of "2 Omega vec a k".
+!          POROG   - surface orography.
+!          POROGL  - zonal component of the surface orography gradient.
+!          POROGM  - meridian component of the surface orography gradient.
 !          PGAGT0L - semi-implicit term at time t for U-wind equation.
 !          PGAGT0M - semi-implicit term at time t for V-wind equation.
 !          PTOD0   - semi-implicit term at time t for temperature equation.
 !          PSGRTL  - zonal component of the pressure force term
 !                    (grad(phi)+RT grad(p)).
 !          PSGRTM  - meridian component of the pressure force term.
-!          PRCORI  - Coriolis parameter "f = 2 Omega sin(theta)".
-!          POMVRL  - zonal component of "2 Omega vec a k".
-!          POMVRM  - meridian component of "2 Omega vec a k".
-!          PCMSLP0 - coefficient for Tanguay/Ritchie modification.
-!          POROG   - surface orography.
-!          POROGL  - zonal component of the surface orography gradient.
-!          POROGM  - meridian component of the surface orography gradient.
-!          PTSUR   - Reference surface temperature (standard atmosphere).
-!          PRD     - Dry air constant.
-!          PCORDIH - Values for the new thermodynamic eq. at half levels
-!          PCORDIF - Values for the new thermodynamic eq. at full levels
-!          PKAP    - "R/cp" on layers at t.
-!          PVVEL   - "omega/prehyd" on layers a t.
+!          PKAP    - "R/cp" at full levels at t.
+!          PVVEL   - "omega/prehyd" at full levels a t.
 !          PRDELP  - "1/(pressure depth of layers)" at t.
-!          PEVEL   - "etadot (d prehyd/d eta)" on interlayers at t.
-!          PUT0    - U-component of the wind on layers at t.
-!          PVT0    - V-component of the wind on layers at t.
-!          PTT0    - temperature on layers at t.
-!          PGFL    - GFL on layers at t.
-! ---------------------- trajectory variables -------------------------
+!          PEVEL   - "etadot (d prehyd/d eta)" at half levels at t.
+!          PGFL    - GFL at full levels at t.
+
+!        INPUT/OUTPUT:
+!          PGMV    - GMV variables at t-dt and t.
+!          PGMVT1  - GMV variables at t+dt.
+!          PB1     - "SLBUF1" buffer for interpolations.
+!          PB2     - "SLBUF2" buffer.
+
+!        TRAJECTORY INPUT:
 !          PGAGT5L - semi-implicit term at time t for U-wind equation.
 !          PGAGT5M - semi-implicit term at time t for V-wind equation.
 !          PTOD5   - semi-implicit term at time t for temperature equation.
 !          PSGRT5L - zonal component of the pressure force term.
 !          PSGRT5M - meridian component of the pressure force term.
-!          PKAP5   - "R/cp" on layers at t.
-!          PVVEL5  - "omega/prehyd" on layers a t.
+!          PKAP5   - "R/cp" at full levels at t.
+!          PVVEL5  - "omega/prehyd" at full levels a t.
 !          PRDELP5 - "1/(pressure depth of layers)" at t.
-!          PEVEL5  - "etadot (d prehyd/d eta)" on interlayers at t.
-!          PUT5    - U-component of the wind on layers at t.
-!          PVT5    - V-component of the wind on layers at t.
-!          PTT5    - temperature on layers at t.
-!          PGFLT5  - GFL on layers at t.
-! ---------------------------------------------------------------------
+!          PEVEL5  - "etadot (d prehyd/d eta)" at half levels at t.
+!          PGMV5   - trajectory for PGMV.
+!          PGFL5   - GFL at full levels at t.
 
-!        INPUT/OUTPUT:
-!          PUNLT9  - nonlinear term in U-equn at t-dt.
-!          PVNLT9  - nonlinear term in V-equn at t-dt.
-!          PTNLT9  - nonlinear term in T-equn at t-dt.
-!          PUL0    - second SL quantity to be
-!                    interpolated (linearly) at O if KWLAG=3,
-!                    for the U-wind equation.
-!          PVL0    - second SL quantity to be
-!                    interpolated (linearly) at O if KWLAG=3,
-!                    for the V-wind equation.
-!          PTL0    - second SL quantity to be
-!                    interpolated (linearly) at O if KTLAG=3,
-!                    for the temperature equation.
-!          PUL9    - SL quantity to be interpolated at O for U-wind eqn.
-!          PVL9    - SL quantity to be interpolated at O for V-wind eqn.
-!          PTL9    - SL quantity to be interpolated at O for "T" equation.
-!          PGFLL9  - SL quantity to be interpolated at O 
-!          PUT1    - t+dt term and other final point terms for U-wind eqn.
-!          PVT1    - t+dt term and other final point terms for V-wind eqn.
-!          PTT1    - t+dt term and other final point terms for "T" eqn.
-! ---------------------- trajectory variables -------------------------
+!        TRAJECTORY INPUT/OUTPUT:
 !          PUNLT95 - nonlinear term in U-equn at t-dt.
 !          PVNLT95 - nonlinear term in V-equn at t-dt.
 !          PTNLT95 - nonlinear term in T-equn at t-dt.
-!          PUL05   - second SL quantity to be
-!                    interpolated (linearly) at O if KWLAG=3,
-!                    for the U-wind equation.
-!          PVL05   - second SL quantity to be
-!                    interpolated (linearly) at O if KWLAG=3,
-!                    for the V-wind equation.
-!          PTL05   - second SL quantity to be
-!                    interpolated (linearly) at O if KTLAG=3,
-!                    for the temperature equation.
-!          PUL95   - SL quantity to be interpolated at O for U-wind eqn.
-!          PVL95   - SL quantity to be interpolated at O for V-wind eqn.
-!          PTL95   - SL quantity to be interpolated at O for "T" equation.
-!          PGFLL95 - SL quantity to be interpolated at O 
-!          PUT15   - t+dt term and other final point terms for U-wind eqn.
-!          PVT15   - t+dt term and other final point terms for V-wind eqn.
-! ---------------------------------------------------------------------
-
-!        OUTPUT:
-!          P[X]SI  - Variables P[X]SI (where [X] is U,V,T,SPD,SVD): 
-!                    Part of the t semi-implicit term evaluated at the final 
-!                    point in the equation for variable [X], match with
-!                    the notation [ - beta (Delta t/2) "cursive B" ] of the
-!                    documentation.
-!                    * PUSI for U-wind equation.
-!                    * PVSI for V-wind equation.
-!                    * PTSI for temperature equation.
-
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
+!          PB15    - trajectory for PB1.
 
 !        Implicit arguments :
 !        --------------------
@@ -197,127 +111,96 @@ SUBROUTINE LATTEXTL(KPROMA,KSTART,KPROF,KFLEV,KFLSA,&
 !        A.Untch  June-2005: TL of Rayleigh friction
 !        K.Yessad  Mar-2006: minor reorganisation to match better with LATTEX.
 !        K.Yessad  Mar-2007: make the code more modular, cf. the direct code.
+!        K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMCST   , ONLY : RD
+USE YOMCT0   , ONLY : LRFRIC  ,LTWOTL
+USE YOMCT3   , ONLY : NSTEP
 USE YOMCVER  , ONLY : LVERTFE
-USE YOM_YGFL , ONLY : YGFL    ,YGFLC
-USE YOMCT0   , ONLY : LRFRIC
-USE YOMDYN   , ONLY : RKRF
+USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFLSA    ,NFLEN
+USE YOMDYN   , ONLY : NWLAG    ,NTLAG    ,RKRF     ,XIDT     ,LSETTLS  , &
+ & LADVF    ,L2TLFF   ,RCMSLP0  ,RCORDIH  ,RCORDIF
+USE YOMGMV   , ONLY : NDIMGMV  ,YT0      ,YT1      ,YT9      ,YT5
+USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB15,NFLDSLB2
+USE YOMSTA   , ONLY : RTSUR
+USE YOMTRSL  , ONLY : NTRSLTYPE
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC
+USE PTRSLB1  , ONLY : MSLB1U0  ,MSLB1V0  ,MSLB1T0  ,MSLB1U9  ,MSLB1V9  , &
+ & MSLB1T9  ,MSLB1GFL9
+USE PTRSLB15 , ONLY : MSLB1U05 ,MSLB1V05 ,MSLB1T05 ,MSLB1U95 ,MSLB1V95 , &
+ & MSLB1T95 ,MSLB1GFL95
+USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2U15 ,MSLB2V15
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KWLAG 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTLAG 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS2 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBT 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PBDT(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXI 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTRSLTYPE 
-LOGICAL           ,INTENT(IN)    :: LDTWOTL 
-LOGICAL           ,INTENT(IN)    :: LDSETTLS 
-LOGICAL           ,INTENT(IN)    :: LDADVF 
-LOGICAL           ,INTENT(IN)    :: LD2TLFF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBDT(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGM 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAGT0L(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAGT0M(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTOD0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POMVRL(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POMVRM(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCMSLP0 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSUR 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRD 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCORDIH(0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCORDIF(KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(KPROMA,KFLEV,YGFL%NDIM) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAGT5L(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAGT5M(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTOD5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRT5L(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRT5M(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL5(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLT5(KPROMA,KFLEV,YGFL%NDIM5) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUNLT9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVNLT9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTNLT9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL0(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL0(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTL0(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL9(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL9(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTL9(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLL9(KPROMA,KFLSA:KFLEN,YGFL%NUMFLDS_SL1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT1(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUSI(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVSI(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSI(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUNLT95(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVNLT95(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTNLT95(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL05(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL05(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTL05(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL95(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL95(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTL95(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLL95(KPROMA,KFLSA:KFLEN,YGFL%NUMFLDS_SL1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT15(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT15(KPROMA,KFLEV) 
-CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POMVRL(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POMVRM(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAGT0L(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAGT0M(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTOD0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTL(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NPROMA,NFLDSLB1)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAGT5L(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAGT5M(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTOD5(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRT5L(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRT5M(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP5(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL5(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL5(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV5(NPROMA,NFLEVG,YT5%NDIM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUNLT95(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVNLT95(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTNLT95(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB15(NPROMA,NFLDSLB15)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZMOY1U(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZMOY1V(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZMOY1T(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZWT0(KPROMA)
-REAL(KIND=JPRB) :: ZWT5(KPROMA)
-REAL(KIND=JPRB) :: ZXT9_DUM(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZCXNLT9_DUM(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZCXNLT99_DUM(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZMOY1U(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZMOY1V(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZMOY1T(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZWT0(NPROMA)
+REAL(KIND=JPRB) :: ZWT5(NPROMA)
+REAL(KIND=JPRB) :: ZXT9_DUM(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZCXNLT9_DUM(NPROMA,NFLEVG)
 
+INTEGER(KIND=JPIM) :: IPX
 INTEGER(KIND=JPIM) :: JLEV,JGFL,JROF
 LOGICAL :: LLSETTLSW
 
-REAL(KIND=JPRB) :: ZCMSLP, ZXIGM, ZXIGP
+REAL(KIND=JPRB) :: ZCMSLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "lattex5.intfb.h"
 #include "lattex_dnt.intfb.h"
 
@@ -327,29 +210,16 @@ IF (LHOOK) CALL DR_HOOK('LATTEXTL',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'LATTEXTL') CALL ABOR1('LATTEXTL: BAD NUMBER OF ARGUMENTS!')
-
-!     ------------------------------------------------------------------
-
 !*      1.  PRELIMINARY INITIALISATIONS AND TRAJECTORY.
 !       -----------------------------------------------
 
 !       1.1 Preliminary initialisations.
 
-ZCMSLP=PCMSLP0/(PRD*PTSUR)
-IF (KSTEP <= 0) THEN
-  ZXIGM=(1.0_JPRB-PXI)
-  ZXIGP=(1.0_JPRB+PXI)
-ELSE
-  ZXIGM=(1.0_JPRB+PXI)
-  ZXIGP=(1.0_JPRB+PXI)
-ENDIF
+ZCMSLP=RCMSLP0/(RD*RTSUR)
 
 !       1.2 Trajectory.
 
-IF (KTRSLTYPE == 1) THEN
+IF (NTRSLTYPE == 1) THEN
   ! k.y.: I have put all the NTRSLTYPE=1 code in LATTEX5
   !       but this option has never worked nor been validated
   !       (missing code and aborts in some other routines).
@@ -357,18 +227,18 @@ IF (KTRSLTYPE == 1) THEN
   !        is probably a good candidate for pruning.
   CALL LATTEX5(&
    ! --- INPUT --------------------------------------
-   & KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KWLAG,KTLAG,&
-   & PDTS2,PBT,PBDT,PXI,KSTEP,LDTWOTL,LDSETTLS,LDADVF,LD2TLFF,&
-   & PESGP,PESGM,PRCORI,POMVRL,POMVRM,PCMSLP0,&
-   & POROG,POROGL,POROGM,PTSUR,PRD,PCORDIH,PCORDIF,&
+   & NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,NWLAG,NTLAG,&
+   & PDTS2,PBT,PBDT,XIDT,NSTEP,LTWOTL,LSETTLS,LADVF,L2TLFF,&
+   & PESGP,PESGM,PRCORI,POMVRL,POMVRM,RCMSLP0,&
+   & POROG,POROGL,POROGM,RTSUR,RD,RCORDIH,RCORDIF,&
    & PGAGT5L,PGAGT5M,PTOD5,PSGRT5L,PSGRT5M,&
    & PKAP5,PVVEL5,PRDELP5,PEVEL5,&
-   & PUT5,PVT5,PTT5,PGFLT5,&
+   & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGMV5(1,1,YT5%MT),PGFL5,&
    ! --- INPUT-OUTPUT AND OUTPUT --------------------
    & PUNLT95,PVNLT95,PTNLT95,&
-   & PUL05,PVL05,PTL05,&
-   & PUL95,PVL95,PTL95,PGFLL95,&
-   & PUT15,PVT15,&
+   & PB15(1,MSLB1U05),PB15(1,MSLB1V05),PB15(1,MSLB1T05),&
+   & PB15(1,MSLB1U95),PB15(1,MSLB1V95),PB15(1,MSLB1T95),PB15(1,MSLB1GFL95),&
+   & PB2(1,MSLB2U15),PB2(1,MSLB2V15),&
    ! --- INPUT-TEST ---------------------------------
    & 'LATTEX5')
 ENDIF
@@ -380,56 +250,61 @@ ENDIF
 
 !*       2.1   Momentum equation.
 
-! * LDSETTLS is replaced by LLSETTLSW=.FALSE. for wind-eqn if VESL>0 because
+! * LSETTLS is replaced by LLSETTLSW=.FALSE. for wind-eqn if VESL>0 because
 !   stable extrapolation deteriorates scores without improving stability.
-LLSETTLSW=LDSETTLS.AND.(.NOT.(PESGP > PESGM))
+LLSETTLSW=LSETTLS.AND.(.NOT.(PESGP > PESGM))
 
-DO JLEV=1,KFLEV
+DO JLEV=1,NFLEVG
 
   ! * U
-  DO JROF=KSTART,KPROF
-    PUSI(JROF,JLEV)=PBT*PGAGT0L(JROF,JLEV)
+  DO JROF=KST,KPROF
+    PB2(JROF,MSLB2USI+JLEV-1)=PBT*PGAGT0L(JROF,JLEV)
   ENDDO
-  IF (LDADVF) THEN
-    DO JROF=KSTART,KPROF
+  IF (LADVF) THEN
+    DO JROF=KST,KPROF
       ZMOY1U(JROF,JLEV) = -PDTS2*PSGRTL(JROF,JLEV)
     ENDDO
   ELSE
-    DO JROF=KSTART,KPROF
-      ZMOY1U(JROF,JLEV)=PDTS2*(PRCORI(JROF)*PVT0(JROF,JLEV)-PSGRTL(JROF,JLEV))
+    DO JROF=KST,KPROF
+      ZMOY1U(JROF,JLEV)=PDTS2* &
+       & (PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MV)-PSGRTL(JROF,JLEV))
     ENDDO
   ENDIF
   IF (LRFRIC) THEN
-    DO JROF=KSTART,KPROF
-      ZMOY1U(JROF,JLEV)=ZMOY1U(JROF,JLEV)-PDTS2*RKRF(JLEV)*PUT0(JROF,JLEV)
+    DO JROF=KST,KPROF
+      ZMOY1U(JROF,JLEV)=ZMOY1U(JROF,JLEV) &
+       & -PDTS2*RKRF(JLEV)*PGMV(JROF,JLEV,YT0%MU)
     ENDDO
   ENDIF
 
   ! * V
-  DO JROF=KSTART,KPROF
-    PVSI(JROF,JLEV)=PBT*PGAGT0M(JROF,JLEV)
+  DO JROF=KST,KPROF
+    PB2(JROF,MSLB2VSI+JLEV-1)=PBT*PGAGT0M(JROF,JLEV)
   ENDDO
-  IF (LDADVF) THEN
-    DO JROF=KSTART,KPROF
+  IF (LADVF) THEN
+    DO JROF=KST,KPROF
       ZMOY1V(JROF,JLEV) = -PDTS2*PSGRTM(JROF,JLEV)
     ENDDO
   ELSE
-    DO JROF=KSTART,KPROF
-      ZMOY1V(JROF,JLEV)=-PDTS2*(PRCORI(JROF)*PUT0(JROF,JLEV)+PSGRTM(JROF,JLEV))
+    DO JROF=KST,KPROF
+      ZMOY1V(JROF,JLEV)=-PDTS2* &
+       & (PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MU)+PSGRTM(JROF,JLEV))
     ENDDO
   ENDIF
 
 ENDDO
 
-IF (LDTWOTL) THEN
+IF (LTWOTL) THEN
 
-  CALL LATTEX_DNT(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KSTEP,LLSETTLSW,&
-   & KWLAG,PESGP,PESGM,PXI,ZXIGP,ZXIGM,PUT0,ZXT9_DUM,ZMOY1U,&
-   & PUSI,PUNLT9,PUT1,PUL0,PUL9,ZCXNLT9_DUM,ZCXNLT99_DUM)
+  CALL LATTEX_DNT(KST,KPROF,LLSETTLSW,NWLAG,PESGP,PESGM,&
+   & PGMV(1,1,YT0%MU),ZXT9_DUM,ZMOY1U,&
+   & PB2(1,MSLB2USI),PGMV(1,1,YT9%MUNL),PGMVT1(1,1,YT1%MU),&
+   & PB1(1,MSLB1U0),PB1(1,MSLB1U9),ZCXNLT9_DUM)
 
-  CALL LATTEX_DNT(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KSTEP,LLSETTLSW,&
-   & KWLAG,PESGP,PESGM,PXI,ZXIGP,ZXIGM,PVT0,ZXT9_DUM,ZMOY1V,&
-   & PVSI,PVNLT9,PVT1,PVL0,PVL9,ZCXNLT9_DUM,ZCXNLT99_DUM)
+  CALL LATTEX_DNT(KST,KPROF,LLSETTLSW,NWLAG,PESGP,PESGM,&
+   & PGMV(1,1,YT0%MV),ZXT9_DUM,ZMOY1V,&
+   & PB2(1,MSLB2VSI),PGMV(1,1,YT9%MVNL),PGMVT1(1,1,YT1%MV),&
+   & PB1(1,MSLB1V0),PB1(1,MSLB1V9),ZCXNLT9_DUM)
 
 ELSE         !!! T/L OF THREE-TIME-LEVEL SCHEME NOT DONE !!!
 
@@ -439,39 +314,40 @@ ENDIF
 
 !*       2.2   Temperature equation.
 
-DO JLEV=1,KFLEV
-  DO JROF=KSTART,KPROF
-    PTSI(JROF,JLEV)=PBDT(JROF)*PTOD0(JROF,JLEV)
+DO JLEV=1,NFLEVG
+  DO JROF=KST,KPROF
+    PB2(JROF,MSLB2TSI+JLEV-1)=PBDT(JROF)*PTOD0(JROF,JLEV)
   ENDDO
   IF(LVERTFE) THEN
-    DO JROF=KSTART,KPROF
+    DO JROF=KST,KPROF
       ZWT5(JROF)=PEVEL5(JROF,JLEV)
       ZWT0(JROF)=PEVEL(JROF,JLEV)
     ENDDO
   ELSE
-    DO JROF=KSTART,KPROF
+    DO JROF=KST,KPROF
       ZWT5(JROF)=0.5_JPRB*(PEVEL5(JROF,JLEV)+PEVEL5(JROF,JLEV-1))  
       ZWT0(JROF)=0.5_JPRB*(PEVEL(JROF,JLEV)+PEVEL(JROF,JLEV-1))  
     ENDDO
   ENDIF
-  DO JROF=KSTART,KPROF
+  DO JROF=KST,KPROF
     ZMOY1T(JROF,JLEV)=&
-     & PDTS2*(PKAP(JROF,JLEV)*PTT5(JROF,JLEV)*PVVEL5(JROF,JLEV)&
-     & +PKAP5(JROF,JLEV)*PTT0(JROF,JLEV)*PVVEL5(JROF,JLEV)&
-     & +PKAP5(JROF,JLEV)*PTT5(JROF,JLEV)*PVVEL(JROF,JLEV))&
-     & +PDTS2*ZCMSLP*PCORDIF(JLEV)*PUT0(JROF,JLEV)*POROGL(JROF)&
-     & +PDTS2*ZCMSLP*PCORDIF(JLEV)*PVT0(JROF,JLEV)*POROGM(JROF)    &
-     & +PDTS2*ZCMSLP*(PCORDIH(JLEV)-PCORDIH(JLEV-1))&
+     & PDTS2*(PKAP(JROF,JLEV)*PGMV5(JROF,JLEV,YT5%MT)*PVVEL5(JROF,JLEV)&
+     & +PKAP5(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MT)*PVVEL5(JROF,JLEV)&
+     & +PKAP5(JROF,JLEV)*PGMV5(JROF,JLEV,YT5%MT)*PVVEL(JROF,JLEV))&
+     & +PDTS2*ZCMSLP*RCORDIF(JLEV)*PGMV(JROF,JLEV,YT0%MU)*POROGL(JROF)&
+     & +PDTS2*ZCMSLP*RCORDIF(JLEV)*PGMV(JROF,JLEV,YT0%MV)*POROGM(JROF)&
+     & +PDTS2*ZCMSLP*(RCORDIH(JLEV)-RCORDIH(JLEV-1))&
      & *( ZWT0(JROF)*PRDELP5(JROF,JLEV)+ZWT5(JROF)*PRDELP (JROF,JLEV) )&
      & *POROG(JROF)  
   ENDDO
 ENDDO
 
-IF (LDTWOTL) THEN
+IF (LTWOTL) THEN
 
-  CALL LATTEX_DNT(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KSTEP,LDSETTLS,&
-   & KTLAG,PESGP,PESGM,PXI,ZXIGP,ZXIGM,PTT0,ZXT9_DUM,ZMOY1T,&
-   & PTSI,PTNLT9,PTT1,PTL0,PTL9,ZCXNLT9_DUM,ZCXNLT99_DUM)
+  CALL LATTEX_DNT(KST,KPROF,LSETTLS,NTLAG,PESGP,PESGM,&
+   & PGMV(1,1,YT0%MT),ZXT9_DUM,ZMOY1T,&
+   & PB2(1,MSLB2TSI),PGMV(1,1,YT9%MTNL),PGMVT1(1,1,YT1%MT),&
+   & PB1(1,MSLB1T0),PB1(1,MSLB1T9),ZCXNLT9_DUM)
 
 ELSE         !!! T/L OF THREE-TIME-LEVEL SCHEME NOT DONE !!!
 
@@ -481,19 +357,19 @@ ENDIF
 
 !*       2.3   Anhydrostatic variables equations: "pressure departure".
 
-!NYC-NH IF (LDNHDYN) THEN
+!NYC-NH IF (LNHDYN) THEN
 !NYC-NH   TL not yet coded.
 !NYC-NH ENDIF
 
 !*       2.4a  Anhydrostatic variables equations: "vertical divergence".
 
-!NYC-NH IF (LDNHDYN.AND.(.NOT.LGWADV)) THEN
+!NYC-NH IF (LNHDYN.AND.(.NOT.LGWADV)) THEN
 !NYC-NH   TL not yet coded.
 !NYC-NH ENDIF
 
 !*       2.4b  Anhydrostatic variables equations: "gw".
 
-!NYC-NH IF (LDNHDYN.AND.LGWADV) THEN
+!NYC-NH IF (LNHDYN.AND.LGWADV) THEN
 !NYC-NH   TL not yet coded.
 !NYC-NH ENDIF
 
@@ -502,13 +378,18 @@ ENDIF
 !*      3.  TREATMENT OF GFL VARIABLES.
 !       --------------------------------
 
-IF (LDTWOTL) THEN
+IF (LTWOTL) THEN
 
   DO JGFL=1,YGFL%NUMFLDS
     IF(YGFLC(JGFL)%LADV) THEN
-      PGFLL9(KSTART:KPROF,1:KFLEV,YGFLC(JGFL)%MP_SL1) = &
-       & PGFLL9(KSTART:KPROF,1:KFLEV,YGFLC(JGFL)%MP_SL1)&
-       & +PGFL(KSTART:KPROF,1:KFLEV,YGFLC(JGFL)%MP)  
+      IPX=(YGFLC(JGFL)%MP_SL1-1)*(NFLEN-NFLSA+1)
+      DO JLEV=1,NFLEVG
+        DO JROF=KST,KPROF
+          PB1(JROF,MSLB1GFL9+IPX+JLEV-NFLSA) = &
+           & PB1(JROF,MSLB1GFL9+IPX+JLEV-NFLSA)&
+           & +PGFL(JROF,JLEV,YGFLC(JGFL)%MP)
+        ENDDO
+      ENDDO
     ENDIF
   ENDDO
 

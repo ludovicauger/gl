@@ -1,8 +1,8 @@
 !     ######spl
-      SUBROUTINE INIT_TOP (HISBA, HTOPREG, PPATCH, PDG, PWWILT, &
-                           PWSAT,PTI_MIN, PTI_MAX, PTI_MOY,     &
-                           PTI_STD, PTI_SKEW, PTAB_FSAT,        &
-                           PTAB_WTOP, PTAB_FWET, PM             )
+      SUBROUTINE INIT_TOP (HISBA, HTOPREG, KLUOUT, PPATCH, PDG, &
+                           PWWILT, PWSAT,PTI_MIN, PTI_MAX,      &
+                           PTI_MOY, PTI_STD, PTI_SKEW,          &
+                           PTAB_FSAT, PTAB_WTOP, PTAB_FWET, PM  )
 !
 !     #####################################################################
 !
@@ -42,6 +42,8 @@ CHARACTER(LEN=*), INTENT(IN)         :: HISBA   ! type of ISBA version:
 CHARACTER(LEN=*), INTENT(IN)         :: HTOPREG ! Wolock and McCabe (2000) linear regression for Topmodel
                                                 ! 'DEF' = Reg
                                                 ! 'NON'
+!
+INTEGER, INTENT(IN)                  :: KLUOUT
 !
 REAL,    DIMENSION(:,:), INTENT(IN)  :: PPATCH
 !
@@ -117,21 +119,14 @@ INTEGER               :: IFLG, IFLGST
 !                        IFLGST = incomplete gamma function error flag (GAMSTAR result)
 !                                 (see gamma_inc.f for more detail)
 !
+REAL                  :: ZNO, ZAR, ZTOT
+!
 INTEGER               :: INI, I, IND, JSI_MIN, JSI_MAX, IPAS, IL
 !
 !-------------------------------------------------------------------------------
 !
 !       1 TOPMODEL SURFACE RUNOFF SCHEME
 !       ================================
-!
-IF(HTOPREG/="DEF")THEN
-!
-  PRINT*,'!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!'
-  PRINT*,'  YOU USE TOPMODEL WITHOUT THE REGRESSION    ' 
-  PRINT*,' OF WOLOCK AND MCCABE (2000) (OPTION TOPREG) '
-  PRINT*,'!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!'
-!
-ENDIF
 !
 !  1.1     initialisation of local variable
 !  ----------------------------------------
@@ -153,16 +148,23 @@ ZG  = 0.0
 !
 !grid cells loops 
 !
+ZAR = 0.0
+ZTOT= 0.0
+ZNO = 0.0
+!
 DO I=1,INI
 !
 !  1.2.0 Case where the Topographics index are not defined.
 !  --------------------------------------------------------
 !   
-   IF(PTI_MOY(I)==XUNDEF)THEN
+   IF(PTI_MOY(I)>=XUNDEF)THEN
+     ZNO=ZNO+1.0
      PTAB_FSAT(I,:)=0.0     
      PTAB_FWET(I,:)=0.0     
      PTAB_WTOP(I,:)=XUNDEF  
-   ELSE   
+   ELSE 
+!
+   ZTOT = ZTOT + 1.0
 !
 !  1.2.0 first initialisation
 !  --------------------------
@@ -179,27 +181,32 @@ DO I=1,INI
 !
 !  Calculate topographic index pdf parameters 
 !
-   ZXI  = PTI_SKEW(I)*PTI_STD(I)/X2 
-   ZPHI = (PTI_STD(I)/ZXI)**X2
-!
-   IF(PTI_SKEW(I)<0.0.OR.GAMMAS(ZPHI)>HUGE(1.0))THEN
+   IF(PTI_SKEW(I)<=0.2)THEN
 !           
-     PRINT*,'TI_SKEW is to low or negatif (=',PTI_SKEW(I),'), then PHI is to big for the grid-cell',I
-     PRINT*,'So,GAMMA(PHI) -> +inf. The applied solution is to put TI_SKEW = 0.2'
+     WRITE(KLUOUT,*)'TI_SKEW is too low or negatif (=',PTI_SKEW(I),'),' 
+     WRITE(KLUOUT,*)'then PHI is too big for the grid-cell',I,'So,GAMMA(PHI) -> +inf.'
+     WRITE(KLUOUT,*)'The applied solution is to put TI_SKEW = 0.2'
 !
+     ZAR  = ZAR +1.0
+!     
      ZXI  = 0.2*PTI_STD(I)/X2 
      ZPHI = (PTI_STD(I)/ZXI)**X2
-!     
+!
+   ELSE
+!
+     ZXI  = PTI_SKEW(I)*PTI_STD(I)/X2 
+     ZPHI = (PTI_STD(I)/ZXI)**X2
+!
    ENDIF
 !
    ZNU  = ZTI_MOY-ZPHI*ZXI
 !   
-!  Ative TOPMODEL-soil depth (m)
+!  Active TOPMODEL-soil depth (m)
 !
    ZD_TOP_PATCH (:) = PDG  (I,2,:)
    IF(HISBA=='DIF')ZD_TOP_PATCH (:) = PDG(I,NGROUND_LAYER-1,:)
 !
-   ZD_TOP=SUM((ZD_TOP_PATCH(1:NPATCH)*PPATCH(I,1:NPATCH)))
+   ZD_TOP=SUM((ZD_TOP_PATCH(1:NPATCH)*PPATCH(I,1:NPATCH)),ZD_TOP_PATCH(1:NPATCH)/=XUNDEF)
 !
 !  Exponential decay factor of the local deficit
 !
@@ -251,9 +258,8 @@ DO I=1,INI
 !  if the incomplete gamma function don't work, print why
 !
    IF (IFLGST/=0)THEN
-      PRINT*,'MAILLE =',I,'FLGST= ',IFLGST,'PHI= ',ZPHI,'YMIN= ',ZYMIN 
-      PRINT*,'The run crash in init_top.f90 due to the DGAM function'
-      STOP 0001
+      WRITE(KLUOUT,*)'GRID-CELL =',I,'FLGST= ',IFLGST,'PHI= ',ZPHI,'YMIN= ',ZYMIN 
+      CALL ABOR1_SFX('INIT_TOP: (1) PROBLEM WITH DGAM FUNCTION')
    ENDIF      
 !
 !  Computation of F(0 --> ymax)
@@ -263,9 +269,8 @@ DO I=1,INI
 !  if the incomplete gamma function don't work, print why
 !
    IF (IFLGST/=0)THEN
-      PRINT*,'MAILLE =',I,'FLGST= ',IFLGST,'PHI= ',ZPHI,'YMAX= ',ZYMAX
-      PRINT*,'The run crash in init_top.f90 due to the DGAM function'
-      STOP 0002 
+      WRITE(KLUOUT,*)'GRID-CELL =',I,'FLGST= ',IFLGST,'PHI= ',ZPHI,'YMAX= ',ZYMAX
+      CALL ABOR1_SFX('INIT_TOP: (2) PROBLEM WITH DGAM FUNCTION')
    ENDIF      
 !
 !  FTOT = F(0 --> ymax) - F(0 --> ymin)
@@ -326,9 +331,8 @@ DO I=1,INI
 !     if the incomplete gamma function don't works, print why
 !
       IF (IFLGST/=0)THEN
-         PRINT*,'MAILLE= ',I,'FLGST= ',IFLGST,'PHI= ',ZPHI,'YSAT= ',ZYSAT
-         PRINT*,'The run crash in init_top.f90 due to the DGAM function'
-         STOP 0003 
+         WRITE(KLUOUT,*)'GRID-CELL= ',I,'FLGST= ',IFLGST,'PHI= ',ZPHI,'YSAT= ',ZYSAT
+         CALL ABOR1_SFX('INIT_TOP: (3) PROBLEM WITH DGAM FUNCTION')
       ENDIF 
 !
 !     call incomplete gamma function for xsat
@@ -338,13 +342,13 @@ DO I=1,INI
 !     if the incomplete gamma function don't works, print why
 !
       IF (IFLGST/=0)THEN
-         PRINT*,'MAILLE= ',I,'FLGST= ',IFLGST,'PHI= ',ZPHI,'Y0= ',ZY0
-         PRINT*,'The run crash in init_top.f90 due to the DGAM function'
-         STOP 0004 
+         WRITE(KLUOUT,*)'GRID-CELL= ',I,'FLGST= ',IFLGST,'PHI= ',ZPHI,'Y0= ',ZY0
+         CALL ABOR1_SFX('INIT_TOP: (4) PROBLEM WITH DGAM FUNCTION')
       ENDIF 
 !
 !     compute satured fraction as FSAT = F(0 --> ymax) - F(0 --> ysat)
 !
+!          
       PTAB_FSAT(I,IND)=(ZGYMAX-ZGYSAT)/ZFTOT
 !
 !     Calculate FMED =  F(0 --> ysat) - F(0 --> y0)
@@ -402,6 +406,11 @@ DO I=1,INI
     ENDIF
 !
 ENDDO
+!
+WRITE(KLUOUT,*)'-------------------TOPMODEL SUM-UP-------------------------'
+WRITE(KLUOUT,*)'Percentage of non TOPMODEL grid-cells',(100.*ZNO/FLOAT(INI))
+WRITE(KLUOUT,*)'Percentage of arranged (TI-SKE=0.2) grid-cells',(100.*ZAR/ZTOT)
+WRITE(KLUOUT,*)'-----------------------------------------------------------'
 !
 DEALLOCATE(ILIM)
 DEALLOCATE(ZD_TOP_PATCH)

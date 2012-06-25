@@ -1,0 +1,23 @@
+!     ######spl
+MODULE MODI_READ_NAM_GRID_TRIP
+!################
+!
+!
+INTERFACE
+!
+!
+      SUBROUTINE READ_NAM_GRID_TRIP (HPROGRAM,PGRID_TRIP)
+!
+!
+!*      0.1    declarations of arguments
+!
+CHARACTER(LEN=6),   INTENT(IN)    :: HPROGRAM   ! calling program
+REAL, DIMENSION(:), INTENT(OUT)   :: PGRID_TRIP ! parameters defining the grid
+!
+END SUBROUTINE READ_NAM_GRID_TRIP
+!
+!
+END INTERFACE
+!
+!
+END MODULE MODI_READ_NAM_GRID_TRIP

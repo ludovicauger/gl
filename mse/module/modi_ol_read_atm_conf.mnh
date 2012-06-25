@@ -1,2 +1,20 @@
-SUBROUTINE modi_ol_read_atm_conf
-END SUBROUTINE modi_ol_read_atm_conf
+!     ######spl
+MODULE MODI_OL_READ_ATM_CONF
+INTERFACE
+SUBROUTINE OL_READ_ATM_CONF(HSURF_FILETYPE, HFORCING_FILETYPE,  &
+                            PDURATION,                          &
+                            PTSTEP_FORC, KNI, KYEAR,KMONTH,     &
+                            KDAY, PTIME, PLAT, PLON,            &
+                            PZS, PZREF, PUREF                   )
+CHARACTER(LEN=6), INTENT(IN)  :: HSURF_FILETYPE
+CHARACTER(LEN=6), INTENT(IN)  :: HFORCING_FILETYPE
+INTEGER,          INTENT(OUT) :: KNI
+INTEGER,          INTENT(OUT) :: KYEAR, KMONTH, KDAY
+REAL,             INTENT(OUT) :: PDURATION,PTSTEP_FORC
+REAL,             INTENT(OUT) :: PTIME
+REAL, DIMENSION(:),  POINTER  :: PLAT, PLON
+REAL, DIMENSION(:),  POINTER  :: PZS
+REAL, DIMENSION(:),  POINTER  :: PZREF, PUREF
+END SUBROUTINE OL_READ_ATM_CONF
+END INTERFACE
+END MODULE MODI_OL_READ_ATM_CONF

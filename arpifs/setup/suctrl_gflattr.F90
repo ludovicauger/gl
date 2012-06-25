@@ -46,6 +46,7 @@ SUBROUTINE SUCTRL_GFLATTR
 !      22-Mar-2007 S.Serrar  : defaults for ERA40 GFL fields
 !      27-Jun-2007 E.Holm    : default option for GFL SL TL/AD LADV5 attribute
 !      12-Dec-2007 Y.Seity   : add GFL Hail
+!      30-Jun-2008 J. Masek  : Setup of SLHD and LSHDQUAD
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,7 +61,7 @@ USE YOMPHY   , ONLY : LMPHYS   ,LNEBN    ,LNEBR    ,LRRGUST  ,LCVRA    ,&
 USE YOMARPHY , ONLY : LMPA
 USE YOEPHY   , ONLY : LEPHYS   ,LEPCLD
 USE YOMINI   , ONLY : NEINI
-USE YOMDYNA  , ONLY : LSLHD
+USE YOMDYNA  , ONLY : LSLHD    ,LSLHDQUAD,LSLHD_OLD,SLHDKMIN ,SLHDKMAX
 USE YOMCVER  , ONLY : LVSPLIP
 USE YOM_YGFL , ONLY : YQ_NL    ,YI_NL    ,YL_NL    ,YS_NL    ,YR_NL    , &
  & YG_NL    ,YH_NL  ,YTKE_NL   ,YA_NL    ,YO3_NL   ,YEXT_NL  ,YCPF_NL  , &
@@ -295,6 +296,13 @@ ENDDO
 DO JGFL=1,SIZE(YEXT_NL)
   LSLHD = LSLHD.OR.(YEXT_NL(JGFL)%LSLHD)
 ENDDO
+
+! * Set internal key LSLHDQUAD (indicates necessity to compute quadratic
+!   interpolation weights)
+
+LSLHDQUAD=(SLHDKMIN /= 0.0_JPRB) .OR. &
+ & (LSLHD.AND.(.NOT.LSLHD_OLD).AND.(SLHDKMAX /= 0.0_JPRB))
+
 
 !        1.4    Attribute LGP:
 

@@ -3,21 +3,18 @@ SUBROUTINE LAIDLICAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
  & PDLAT,PDLO,KL0,&
  & PXSL,PXF)  
 
-#ifdef DOC
-!**** *LAIDLICAD  -  semi-LAgrangian scheme:
+!**** *LAIDLICAD  -  Observation interpolator:
 !                 Bilinear horizontal interpolations for one variable.
 !                 Adjoint code of LAIDLIC.
 
 !     Purpose.
 !     --------
-!       Performs bilinear horizontal interpolations for one variable.
+!       Performs bilinear horizontal interpolations for one variable:
+!        simply takes the value of the nearest grid point.
 
 !**   Interface.
 !     ----------
-!        *CALL* *LAIDLICAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                       ,KFLDN,KFLDX
-!                       ,PDLAT,PDLO,KL0
-!                       ,PXSL,PXF)
+!        *CALL* *LAIDLICAD(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -40,7 +37,7 @@ SUBROUTINE LAIDLICAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !                    of the 16 points interpolation grid.
 
 !        INPUT/OUTPUT:
-!          PXSL    - semi-lagrangian variable.
+!          PXSL    - quantity to be interpolated.
 
 !        INPUT:
 !          PXF     - interpolated variable.
@@ -56,7 +53,7 @@ SUBROUTINE LAIDLICAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !     ----------
 
 !        No external.
-!        Called by LARCIN.
+!        Called by SLINTAD.
 
 !     Reference.
 !     ----------
@@ -71,17 +68,17 @@ SUBROUTINE LAIDLICAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !     --------------
 !        Original : FEBRUARY 1992.
 !     E.Andersson 96-07-08 : Fujitsu vectorisation
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
-#endif
-!     INPUT:
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -94,6 +91,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KPROMB,KFLEV,1:2)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMB,KFLEV,1:2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXSL(KPROMA*(KFLDX-KFLDN+1)) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXF(KPROMB,KFLEV) 
+
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZW   (KPROMB,2,2)
@@ -106,13 +104,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LAIDLICAD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    INTERPOLATIONS.
 !              ---------------
 
 !        1.1   Computation of coordinates and distances.
 !              Lat and Lon are not allowed to vary with jlev!
 
-IF (LHOOK) CALL DR_HOOK('LAIDLICAD',0,ZHOOK_HANDLE)
 ILEV=1
 DO JROF=KSTART,KPROF
   ZDLAT =PDLAT(JROF,ILEV)
@@ -151,6 +152,7 @@ DO JROF=KSTART,KPROF
   ENDDO
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LAIDLICAD',1,ZHOOK_HANDLE)
 END SUBROUTINE LAIDLICAD
 

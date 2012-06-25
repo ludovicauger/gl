@@ -241,6 +241,9 @@ SUBROUTINE RTTOV_EC_TL( &
   IF (LHOOK) CALL DR_HOOK('RTTOV_EC_TL',0,ZHOOK_HANDLE)
 
   errorstatus(:)  = 0
+  Nullify(coef_pt)
+  Nullify(coef_scatt_ir_pt)
+  Nullify(optp_pt)
 
   !  The terms "constant" and "variable" are employed here in the sense used 
   !  in variational analysis, i.e. an input variable is a parameter with

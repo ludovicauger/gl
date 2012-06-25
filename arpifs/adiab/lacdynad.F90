@@ -6,32 +6,7 @@ SUBROUTINE LACDYNAD(CDCONF,KST,KPROF,PDT,&
  & PGM,PRCORI,PGOMVRL,PGOMVRM,&
  & POROG,POROGL,POROGM,&
  & PGMV,PGMVS,PB1,PB2,PGMVT1,PGMVT1S, &
- & PGMV5,PGMV5S, &
- & CDLOCK)  
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFLSA    ,NFLEN
-USE YOMSC2   , ONLY : NFLDSLB2 ,NFLDSLB1
-USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9,YT5,YT1
-USE YOMCT0   , ONLY : LTWOTL   ,LSPRT
-USE YOMCT3   , ONLY : NSTEP
-USE YOMCST   , ONLY : RD       ,RV  
-USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,LSIDG    ,&
- & NVLAG    ,NWLAG    ,NTLAG    ,BETADT   ,VESL     ,XIDT     ,&
- & LADVF    ,LIMPF    ,L2TLFF   ,LSETTLST ,LSETTLS  ,LELTRA   ,RCMSLP0
-USE YOMSTA   , ONLY : RTSUR
-USE YOMGEM   , ONLY : VETAH    ,VDELB    ,RSTRET
-USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
-USE YOMPHY   , ONLY : LMPHYS
-USE YOMTRSL  , ONLY : NTRSLTYPE
-USE YOM_YGFL , ONLY : YGFL, YQ
-USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,MSLB1GFL9 ,MSLB1C9  ,&
- & MSLB1U0  ,MSLB1V0  ,MSLB1T0  ,MSLB1SP9 ,&
- & MSLB1UR0 ,MSLB1VR0 ,MSLB1WR0 ,MSLB1UR9 ,MSLB1VR9
-USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2SPSI,&
- & MSLB2URL ,MSLB2VRL ,MSLB2WRL
+ & PGMV5,PGMV5S)  
 
 !**** *LACDYNAD* Semi-Lagrangian scheme.  (adjoint version)
 !                Computation of the t and t-dt useful quantities
@@ -48,11 +23,6 @@ USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2SPSI,&
 !          - notation "prehyds" is for hydrostatic surface pressure.
 !          - for input and output upper air variables, values are at full levels
 !            if no other information is provided.
-!          - NH variables: "P-hat" is the reduced pressure departure;
-!            "d-hat" is the reduced pseudo-vertical divergence.
-!          - some options coded in the TL are not yet coded
-!            in the AD, but the corresponding dummy
-!            arguments have been kept even if they are currently useless.
 
 !          This subroutine fills the semi-Lagrangian buffers to be
 !          interpolated.
@@ -101,10 +71,6 @@ USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2SPSI,&
 !          PEDOTT95 to PSPNLT95: trajectory variables.
 !          PGMV5,PGMV5S: trajectory for PGMV,PGMVS.
 
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -136,6 +102,17 @@ USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2SPSI,&
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   K.Yessad      19-Aug-2004 Correct some intent attributes (PDT,PGFL).
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
+!  ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
+USE YOMSC2   , ONLY : NFLDSLB2 ,NFLDSLB1
+USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT5      ,YT1
+USE YOM_YGFL , ONLY : YGFL
+
 !  ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -175,7 +152,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(NPROMA,YT1%NDIMS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV5(NPROMA,NFLEVG,YT5%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV5S(NPROMA,YT5%NDIMS)
-CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -189,14 +165,13 @@ REAL(KIND=JPRB) :: ZBDT(NPROMA)
 REAL(KIND=JPRB) :: ZSDIV0(NPROMA)
 REAL(KIND=JPRB) :: ZSDIV5(NPROMA)
 
-LOGICAL :: LL2TLFF1,LLSETTLST
+LOGICAL :: LL2TLFF1
 
 REAL(KIND=JPRB) :: ZBETA, ZBT, ZDTS2, ZESGM, ZESGP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !  ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "lassiead.intfb.h"
 #include "lasure.intfb.h"
 #include "lattesad.intfb.h"
@@ -205,29 +180,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
 IF (LHOOK) CALL DR_HOOK('LACDYNAD',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'LACDYNAD') CALL ABOR1('LACDYNAD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
 !*       1.    PRELIMINARY INITIALISATIONS:
 !              ----------------------------
 
-! Remark: T/L of LASURE is not needed - results depend on 
-! control variable only in the case of the vertically
-! non-interpolating scheme [not allowed]
+! Remark: T/L of LASURE is not needed
 
-CALL LASURE(CDCONF,BETADT,LSIDG,&
- & NPROMA,KST,KPROF,RSTRET,PDT,VESL,&
- & LEPHYS,LMPHYS,LAGPHY,L2TLFF,&
- & PGM,&
- & ZDTS2,ZBETA,ZBT,&
- & LL2TLFF1,&
- & ZBDT,ZREDIV,ZESGP,ZESGM &
- & )  
-! In semi-Lagrangian, ozone is always advected if present:
+CALL LASURE(CDCONF,KST,KPROF,PDT,PGM,&
+ & ZDTS2,ZBETA,ZBT,LL2TLFF1,ZBDT,ZREDIV,ZESGP,ZESGM)  
 
 ZTOD0(:,:)=0.0_JPRB
 ZGAGT0L(:,:)=0.0_JPRB
@@ -241,74 +204,37 @@ ZSDIV5(:)=0.0_JPRB
 !*       5.    COMPUTATION OF THE 2D-EQUATIONS RIGHT-HAND SIDE TERMS.
 !              ------------------------------------------------------
 
-CALL LATTESAD(NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
- & NVLAG,ZDTS2,ZBDT,XIDT,&
- & RCMSLP0,RTSUR,RD,&
- & NSTEP,NTRSLTYPE,LTWOTL,LSETTLS,&
- & ZESGP,ZESGM,&
- & VDELB,POROG,POROGL,POROGM,&
- & ZSDIV0,PEVEL0,PDELP0,PRE0,&
- & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MDIV),PGMVS(1,YT0%MSP),&
- & PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),PGMV(1,1,YT9%MSPNL),&
- & PB1(1,MSLB1C9),PB1(1,MSLB1SP9),PGMVT1S(1,YT1%MSP),PB2(1,MSLB2SPSI),&
- & PEVEL5,PDELP5,PRE5,&
- & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGMV5(1,1,YT5%MDIV),PGMV5S(1,YT5%MSP),&
- & PGMV5S(1,YT5%MSPL),PGMV5S(1,YT5%MSPM),&
- & 'LATTESAD')  
+CALL LATTESAD(KST,KPROF,ZDTS2,ZBDT,ZESGP,ZESGM,&
+ & POROGL,POROGM,ZSDIV0,PEVEL0,PDELP0,PRE0,PGMVS,&
+ & PGMV,PGMVT1S,PB1,PB2,&
+ & PEVEL5,PDELP5,PRE5,PGMV5,PGMV5S)
 
 !     ------------------------------------------------------------------
 
 !*       4.    COMPUTATION OF THE 3D-EQUATIONS RIGHT-HAND SIDE TERMS.
 !              ------------------------------------------------------
 
-CALL LATTEXAD(NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
- & NWLAG,NTLAG,&
- & ZDTS2,ZBT,ZBDT,XIDT,&
- & NSTEP,NTRSLTYPE,LTWOTL,LSETTLS,LADVF,L2TLFF,&
- & ZESGP,ZESGM,&
- & ZGAGT0L,ZGAGT0M,ZTOD0,&
- & PSGRTL,PSGRTM,PRCORI,PGOMVRL,PGOMVRM,RCMSLP0,&
- & POROG,POROGL,POROGM,RTSUR,RD,RCORDIH,RCORDIF,&
- & PKAP0,PVVEL0,PRDELP0,PEVEL0,&
- & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),PGFL,&
- & PKAP5,PVVEL5,PRDELP5,PEVEL5,PGMV5(1,1,YT5%MT),&
- & PGMV(1,1,YT9%MUNL),PGMV(1,1,YT9%MVNL),PGMV(1,1,YT9%MTNL),&
- & PB1(1,MSLB1U0),PB1(1,MSLB1V0),PB1(1,MSLB1T0),&
- & PB1(1,MSLB1U9),PB1(1,MSLB1V9),PB1(1,MSLB1T9),PB1(1,MSLB1GFL9),&
- & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT),&
- & PB2(1,MSLB2USI),PB2(1,MSLB2VSI),PB2(1,MSLB2TSI),&
- & 'LATTEXAD')  
+CALL LATTEXAD(KST,KPROF,ZDTS2,ZBT,ZBDT,ZESGP,ZESGM,&
+ & PRCORI,POROG,POROGL,POROGM,&
+ & ZGAGT0L,ZGAGT0M,ZTOD0,PSGRTL,PSGRTM,PKAP0,PVVEL0,PRDELP0,PEVEL0,&
+ & PGFL,PGMV,PGMVT1,PB1,PB2,&
+ & PKAP5,PVVEL5,PRDELP5,PEVEL5,PGMV5)
 
 !     ------------------------------------------------------------------
 
 !*       3.    COMPUTATION OF THE WIND COMPONENTS NECESSARY FOR SL TRAJECTORY.
 !              ---------------------------------------------------------------
 
-LLSETTLST=LSETTLST.AND.(.NOT.LELTRA)
-CALL LAVENTAD(NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
- & NSTEP,NTRSLTYPE,LTWOTL,LL2TLFF1,LLSETTLST,LELTRA,&
- & PSGRTL,PSGRTM,ZDTS2,PRCORI,&
- & VETAH,PRDELP0,PEVEL0,&
- & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),&
- & PB1(1,MSLB1U9),PB1(1,MSLB1V9),&
- & PRDELP5,PEVEL5,&
- & PGMV(1,1,YT9%MEDOT),&
- & PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),PB1(1,MSLB1WR0),&
- & PB1(1,MSLB1UR9),PB1(1,MSLB1VR9),&
- & PB2(1,MSLB2URL),PB2(1,MSLB2VRL),PB2(1,MSLB2WRL) )  
+CALL LAVENTAD(KST,KPROF,LL2TLFF1,PSGRTL,PSGRTM,ZDTS2,PRCORI,&
+ & PRDELP0,PEVEL0,PGMV,PB1,PB2,PRDELP5,PEVEL5)
 
 !     ------------------------------------------------------------------
 
 !*       2.    COMPUTATION OF THE LINEAR TERMS FOR SEMI-IMPLICIT SCHEME.
 !              ---------------------------------------------------------
 
-CALL LASSIEAD(NPROMA,KST,KPROF,NFLEVG,&
- & LTWOTL,LSPRT,LIMPF,RD,RV,&
- & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MDIV),PGFL(1,1,YQ%MP),&
- & PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
- & PGMV5(1,1,YT5%MDIV),PGFL5(1,1,YQ%MP5),PRCORI,&
- & ZSDIV0,ZTOD0,ZGAGT0L,ZGAGT0M,&
- & ZSDIV5,ZTOD5 )  
+CALL LASSIEAD(KST,KPROF,PRCORI,PGMV,PGMVS,PGFL,&
+ & ZSDIV0,ZTOD0,ZGAGT0L,ZGAGT0M,PGMV5,PGFL5,ZSDIV5,ZTOD5)
 
 !     ------------------------------------------------------------------
 

@@ -711,6 +711,12 @@ if (OBSTYP = limb) and (CODTYP = pgpsro) then
        fail(CONSTANT);
    endif;
 
+   ! monitor data from new satellites
+   if STATID in ("     004","     723","     042","     820") then
+                 !    METOP,   GRACE-B,TERRASAR-X,     SAC-C
+       fail(EXPERIMENTAL);
+   endif;
+
 endif;  ! GPSRO
 
 !------------------ IASI  selection ------------------------------------------

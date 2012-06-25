@@ -4,7 +4,7 @@
 !!
 INTERFACE
 !!
-SUBROUTINE SLT_INIT_MODES (KSLTEQ,KSV_SLTBEG,KSV_SLTEND,OVARSIG, KSLT_MDEBEG,KSLTMDE)
+SUBROUTINE SLT_INIT_MODES (KSLTEQ,KSV_SLTBEG,KSV_SLTEND,OVARSIG,ORGFIX, KSLT_MDEBEG,KSLTMDE)
 
 IMPLICIT NONE
 !!
@@ -13,6 +13,7 @@ INTEGER,                         INTENT(IN) :: KSLTEQ       ! number of sea salt
 INTEGER,                         INTENT(IN) :: KSV_SLTBEG   ! First number of sea salt tracer
 INTEGER,                         INTENT(IN) :: KSV_SLTEND   ! Last number of sea salt tracer
 LOGICAL,                         INTENT(IN) :: OVARSIG      ! type of standard deviation (fixed or variable)
+LOGICAL,                         INTENT(IN) :: ORGFIX       !type of mean radius
 
 INTEGER,                         INTENT(OUT) :: KSLT_MDEBEG  ! Place in scalar list of sea saltmass in first mode
 INTEGER,                         INTENT(OUT) :: KSLTMDE     ! Number of sea salt modes

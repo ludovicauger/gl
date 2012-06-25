@@ -1,0 +1,33 @@
+!     ######spl
+      MODULE MODI_ADAPT_HORIBL_SURF
+!     ##################
+!
+INTERFACE
+    SUBROUTINE ADAPT_HORIBL_SURF(PILATARRAY,PILA1,PILO1,PILA2,PILO2,KINLA,KINLO,&
+                                 KILEN,PARIN,KOLEN,PXOUT,PYOUT,PAROUT,ODVECT,& 
+                                 KLUOUT,OINTERP,KLSMIN,KLSMOUT                  )
+!
+REAL,                      INTENT(IN)  :: PILA1   ! Lat. (y) of first input point
+REAL,                      INTENT(IN)  :: PILO1   ! Lon. (x) of first input point
+REAL,                      INTENT(IN)  :: PILA2   ! Lat. (y) of last input point
+REAL,                      INTENT(IN)  :: PILO2   ! Lon. (x) of last input point
+INTEGER,                   INTENT(IN)  :: KINLA   ! Number of parallels
+INTEGER, DIMENSION(KINLA), INTENT(IN)  :: KINLO   ! Nb. of points on each parallel
+INTEGER,                   INTENT(IN)  :: KILEN   ! size of input arrays
+REAL,    DIMENSION(KINLA), INTENT(IN)  :: PILATARRAY! latitudes array
+REAL,    DIMENSION(KILEN), INTENT(IN)  :: PARIN   ! input array
+INTEGER,                   INTENT(IN)  :: KOLEN   ! size of output array
+REAL,    DIMENSION(KOLEN), INTENT(IN)  :: PXOUT   ! X (lon.) of output points
+REAL,    DIMENSION(KOLEN), INTENT(IN)  :: PYOUT   ! Y (lat.) of output points
+REAL,    DIMENSION(KOLEN), INTENT(OUT) :: PAROUT  ! output array
+LOGICAL, DIMENSION(KOLEN), INTENT(IN) :: OINTERP  ! .true. where physical value is needed
+LOGICAL,                   INTENT(IN)  :: ODVECT  ! data is vectorial (True/False)
+INTEGER,                   INTENT(IN)  :: KLUOUT  ! output listing logical unit
+INTEGER, DIMENSION(KILEN), INTENT(IN), OPTIONAL  :: KLSMIN  ! input land/sea mask
+INTEGER, DIMENSION(KOLEN), INTENT(IN), OPTIONAL  :: KLSMOUT ! output land/sea mask
+!
+END SUBROUTINE ADAPT_HORIBL_SURF
+!
+END INTERFACE
+!
+END MODULE MODI_ADAPT_HORIBL_SURF

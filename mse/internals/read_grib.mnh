@@ -113,9 +113,7 @@ INTEGER                            :: JLOOP1    ! Dummy counter
 !
 CALL PBOPEN(IUNIT,HGRIB,'R',IRET)
 IF (IRET /= 0) THEN
-  WRITE (KLUOUT,'(3A,I10)') ' -> Error opening the grib file ',HGRIB, &
-                             ', error code ', IRET
-  STOP
+  CALL ABOR1_SFX('READ_GRIB: ERROR WHEN OPENING THE GRIB FILE '//HGRIB)
 END IF
 !
 ! 1.2 Browse the entire file for the wanted field
@@ -140,9 +138,7 @@ DO WHILE (IFOUND < 4)
     IFOUND = 100
  ELSE
     IF (IRET /= 0) THEN
-      WRITE (KLUOUT,'(A,I3,A)') ' -> Error in reading the GRIB file - error code :', &
-                                 IRET,' - abort'
-      STOP
+      CALL ABOR1_SFX('READ_GRIB: ERROR WHEN READING THE GRIB FILE '//HGRIB)
    END IF
     ! GRIBEX library function - decode grib header
     CALL GRIBEX(ISEC0,ISEC1,ISEC2,ZSEC2,ISEC3,ZSEC3,ISEC4, &

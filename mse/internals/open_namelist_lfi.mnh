@@ -1,0 +1,2 @@
+SUBROUTINE open_namelist_lfi
+END SUBROUTINE open_namelist_lfi

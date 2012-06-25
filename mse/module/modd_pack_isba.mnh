@@ -1,6 +1,6 @@
 !     ######spl
-      MODULE MODD_PACK_ISBA
-!     ######################
+MODULE MODD_PACK_ISBA
+!######################
 !
 !!****  *MODD_PACK_ISBA - declaration of packed surface parameters for ISBA scheme
 !!
@@ -273,7 +273,6 @@ REAL, ALLOCATABLE, DIMENSION(:)     :: XP_BIOMASS_LAST    ! dry above-ground act
 !                                                         ! previous day                         (kg/m2)
 REAL, ALLOCATABLE, DIMENSION(:)     :: XP_BIOMASSTR_LAST  ! total dry above-ground active biomass of 
 !                                                         ! previous day                         (kg/m2)
-!
 ! - Irrigation
 !
 LOGICAL, ALLOCATABLE, DIMENSION(:)     :: XP_LIRRIGATE    ! high level switch for irrigation
@@ -283,6 +282,8 @@ REAL, ALLOCATABLE, DIMENSION(:)        :: XP_WATSUP       ! water supply
 REAL, ALLOCATABLE, DIMENSION(:)        :: XP_IRRIG        ! fraction of irrigated vegetation
 TYPE(DATE_TIME), DIMENSION(:), POINTER :: TP_SEED         ! seeding date
 TYPE(DATE_TIME), DIMENSION(:), POINTER :: TP_REAP         ! reaping date
+!                                                         ! previous day                         (kg/m2)
+! - SGH scheme
 !
 REAL, ALLOCATABLE, DIMENSION(:)        :: XP_D_ICE     !depth of the soil column for the calculation
 !                                                       of the frozen soil fraction (m)
@@ -290,8 +291,13 @@ REAL, ALLOCATABLE, DIMENSION(:)        :: XP_KSAT_ICE  !hydraulic conductivity a
 !                                                       over frozen area (m s-1)
 REAL, ALLOCATABLE, DIMENSION(:)        :: XP_FSAT      !Topmodel saturated fraction
 REAL, ALLOCATABLE, DIMENSION(:)        :: XP_MUF       !Rainfall surface fraction 
+!                                                         ! previous day                         (kg/m2)
+! - Flood scheme
 !
-
+REAL, ALLOCATABLE, DIMENSION(:)        :: XP_FFLOOD  ! Grdi-cell flood fraction           (-)
+REAL, ALLOCATABLE, DIMENSION(:)        :: XP_HFLOOD  ! Floodplains height                 (m)
+REAL, ALLOCATABLE, DIMENSION(:)        :: XP_IPFLOOD ! Floodplains potential infiltration (kg/m2/s)
+REAL, ALLOCATABLE, DIMENSION(:)        :: XP_Z0FLOOD ! Floodplains roughness length
 !
 !
 END MODULE MODD_PACK_ISBA

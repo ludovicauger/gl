@@ -48,7 +48,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YEMDIM   , ONLY : LECOBI
-USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP
+USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP  ,LOBSC1   ,LSCREEN
 USE YEMCT3   , ONLY : LESWLS
 USE YOMLUN   , ONLY : NULOUT   ,NEFLS    ,NEFLSS
 USE YOMINI   , ONLY : NEINI    ,LBIAS
@@ -66,7 +66,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "elswa3.intfb.h"
 #include "sp3to7.intfb.h"
 #include "sp7to3.intfb.h"
-
+#include "upspec.intfb.h"
 !----------------------------------------------------------------------
 
 !*    1. Save coupling values needed for classical temporal loop
@@ -163,6 +163,8 @@ IF (LLREAD_INITIAL_DATA) THEN
   CALL ELSIRF(1,LLFIRST)
   IF (NCONF == 501) LEREADINI=.FALSE.
 ENDIF
+IF (.NOT.LFPART2 .AND. LOBSC1 .AND. .NOT. LSCREEN) CALL UPSPEC
+
 
 !*         4.1 Initialisation of initial conditions:
 !              -------------------------------------

@@ -44,8 +44,8 @@ USE MODD_FLAKE_n,  ONLY : XTS, TTIME    , &
                           XH_SNOW       , &
                           XH_ICE        , &
                           XH_ML         , &
-                          XH_B1         
- 
+                          XH_B1         , &
+                          XZ0
 !
 USE MODI_WRITE_SURF
 !
@@ -119,9 +119,9 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XH_B1(:),IRESP,HCOMMENT=YCOMMENT)
 !
 !* roughness length
 !
-!YRECFM='Z0WATER'
-!YCOMMENT='Z0WATER (m)'
-!CALL WRITE_SURF(HPROGRAM,YRECFM,XZ0(:),IRESP,HCOMMENT=YCOMMENT)
+YRECFM='Z0WATER'
+YCOMMENT='Z0WATER (m)'
+CALL WRITE_SURF(HPROGRAM,YRECFM,XZ0(:),IRESP,HCOMMENT=YCOMMENT)
 !
 !
 !-------------------------------------------------------------------------------

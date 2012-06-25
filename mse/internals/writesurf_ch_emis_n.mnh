@@ -36,7 +36,7 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
 INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears 
                                     ! at the open of the file in LFI  routines 
 !
-CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be written
+CHARACTER(LEN=12) :: YRECFM         ! Name of the article to be written
 CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 CHARACTER(LEN=80) :: YNAME          ! emitted species name
 !
@@ -57,7 +57,7 @@ REAL,DIMENSION(:,:),   ALLOCATABLE :: ZWORK2D
 !*       1.     Chemical Emission fields :
 !               --------------------------
 !
-YRECFM='EMISFILE_GR_NBR'
+YRECFM='EMISFILE_NBR'
 YCOMMENT='Total number of 2D emission files.'
 CALL WRITE_SURF(HPROGRAM,YRECFM,NEMIS_NBR,IRESP,HCOMMENT=YCOMMENT)
 !
@@ -92,7 +92,7 @@ DO JI=1,NEMIS_NBR
   END IF
 END DO
 !
-YRECFM='EMISPEC_GR_NBR'
+YRECFM='EMISPEC_NBR '
 YCOMMENT='Number of emitted chemical species.'
 CALL WRITE_SURF(HPROGRAM,YRECFM,IEMISPEC_NBR,IRESP,HCOMMENT=YCOMMENT)
 !
@@ -117,8 +117,7 @@ DO JSPEC = 1,IEMISPEC_NBR
     JI = INEXT(JI)
   END DO
   IF (JT /= INBTIMES(JSPEC)) THEN
-    PRINT *,"Abnormal error in WRITESURF_CH_EMIS_n routine"
-    STOP
+    CALL ABOR1_SFX('WRITESURF_CH_EMISN: ABNORMAL ERROR')
   END IF
   ! sort indices according to ITIME values
   LOK = .TRUE.

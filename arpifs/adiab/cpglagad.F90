@@ -19,7 +19,6 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMSC2   , ONLY : NFLDSLB2
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 
-#ifdef DOC
 !**** *CPGLAGAD* - Grid point calculations lagged part.adjoint.
 
 !     Purpose.
@@ -88,7 +87,6 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 !   09-Apr-2006 M. Jidane  R dep. on q variables under key
 ! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

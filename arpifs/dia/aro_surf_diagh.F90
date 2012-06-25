@@ -32,6 +32,7 @@ SUBROUTINE ARO_SURF_DIAGH
 !!    -------------
 !!      creation 16-Feb-2006
 !       Sep 2006 L.Kraljevic : Check for LMPA to distinguish between ALADIN/AROME
+!       Nov 2008 Y.Seity : Test if proc deals only with E zone before calling diag
 !-------------------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -40,17 +41,18 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !               ------------
 
 USE YOMARAR    ,ONLY : NGPAR, MINPRR, MINPRS, MINPRG, &
-                &     MACPRR,MACPRS, MACPRG, &
+                &     MACPRR,MACPRS, MACPRG,          &
                 &     MRAIN, MSNOW
 USE YOMARPHY   ,ONLY : LMPA
 
 
 USE YOMGPPB, ONLY : GPARBUF
-USE YOMDIM   , ONLY : NPROMA
-USE YOMGEM, ONLY : NGPTOT, NGPTOT_CAP
-USE YOMCT0   , ONLY : LELAM
+USE YOMDIM   , ONLY : NPROMA,NDGLG,NDGUXG,NDLON
+USE YOMGEM, ONLY : NGPTOT, NGPTOT_CAP, NGPTOTL
+USE YOMCT0   , ONLY : N_REGIONS ,N_REGIONS_NS ,NPRINTLEV,NPROC,LELAM
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMP    , ONLY : MYPROC
+USE YOMTRANS , ONLY : RDISTR_E
 USE YOMOP    , ONLY : LINC
 USE YOMDYN   , ONLY : TSTEP
 
@@ -67,7 +69,7 @@ REAL(KIND=JPRB), DIMENSION (NGPTOT,1) :: ZINPRR,ZINPRS,ZINPRG,ZACPRR,ZACPRG,ZACP
 
 !integer
 !-------
-INTEGER(KIND=JPIM) :: INC,IGPCOMP,JLON,JF,IENDC,JKGLO
+INTEGER(KIND=JPIM) :: INC,IGPCOMP,JLON,JF,IENDC,JKGLO,IE,IPTE,JA,IPROCNS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "sc2rdg.intfb.h"
@@ -81,7 +83,23 @@ ZINPRG=0.0_JPRB
 ZACPRR=0.0_JPRB
 ZACPRS=0.0_JPRB
 ZACPRG=0.0_JPRB
+
+! Compute number of processors dealing only with E-Zone exclusively (not surfex)
+! for them aro_surfdiagh is not called
+IPROCNS=N_REGIONS_NS
+IF ( N_REGIONS_NS == NPROC ) THEN
+  IPTE=0
+  IE=INT(RDISTR_E*(NDGLG-NDGUXG))*NDLON
+  DO JA = NPROC,1,-1
+    IPTE=IPTE+NGPTOTL(JA,1)
+    IF (IPTE <= IE) THEN
+      IPROCNS=IPROCNS-1
+    ENDIF
+  ENDDO
+ENDIF
+
     
+IF (MYPROC <= IPROCNS) THEN
  ! allocation du buffer
 IF (NGPAR /= 0) THEN
   ALLOCATE (ZGPAR(NGPTOT,NGPAR))
@@ -139,6 +157,7 @@ IF (ALLOCATED(ZGPAR)) THEN
 ENDIF
 IF (ALLOCATED(ZGPAR2)) THEN
   DEALLOCATE(ZGPAR2)
+ENDIF
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('ARO_SURF_DIAGH',1,ZHOOK_HANDLE)

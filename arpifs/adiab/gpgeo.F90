@@ -82,11 +82,14 @@ SUBROUTINE GPGEO(KPROMA,KSTART,KPROF,KFLEV,PHI,PHIF,PT,PR,PLNPR,PALPH)
 !           by "geopotential height").
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMGEM   , ONLY :   VRDETAH
+USE YOMGEM   , ONLY : VFE_RDETAH
 USE YOMCVER  , ONLY : LVERTFE
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -100,20 +103,28 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PR(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZOROG(KPROMA), ZPHI(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZOUT(KPROMA,0:KFLEV)
 
 INTEGER(KIND=JPIM) :: JLEV, JLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "verint.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('GPGEO',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES HALF AND FULL LEVEL GEOPOTENTIAL HEIGHT.
 !              -------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPGEO',0,ZHOOK_HANDLE)
 IF(LVERTFE) THEN
   DO JLON=KSTART,KPROF
     ZOROG(JLON)=PHI(JLON,KFLEV)
@@ -121,20 +132,15 @@ IF(LVERTFE) THEN
   DO JLEV=1,KFLEV
     DO JLON=KSTART,KPROF
       ZPHI(JLON,JLEV)=-PR(JLON,JLEV)*PT(JLON,JLEV)*&
-       & PLNPR(JLON,JLEV)*VRDETAH(JLEV)  
+       & PLNPR(JLON,JLEV)*VFE_RDETAH(JLEV)  
     ENDDO
   ENDDO
   CALL VERINT(KPROMA,KSTART,KPROF,KFLEV,ZPHI,ZOUT,1)
   DO JLEV=1,KFLEV
     DO JLON=KSTART,KPROF
       PHIF(JLON,JLEV) =ZOUT(JLON,JLEV-1)+ZOROG(JLON)
-!!      IF(JLEV < KFLEV) PHI(JLON,JLEV)=PHIF(JLON,JLEV)+&
-!!       &ZPHI(JLON,JLEV)*(VETAH(JLEV)-VETAF(JLEV))         
     ENDDO
   ENDDO
-!!  DO JLON=KSTART,KPROF
-!!    PHI(JLON,0)=_TWO_*PHIF(JLON,1)-PHI(JLON,1)
-!!  ENDDO
   DO JLEV=KFLEV,1,-1
     DO JLON=KSTART,KPROF
       PHI(JLON,JLEV-1)=PHI(JLON,JLEV)&

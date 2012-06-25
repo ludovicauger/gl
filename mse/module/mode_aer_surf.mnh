@@ -80,6 +80,7 @@ CONTAINS
     REAL,DIMENSION(SIZE(PSVT,1)) :: ZSIGMA   ! [-] standard deviation
     REAL,DIMENSION(SIZE(PSVT,1),NSP+NCARB+NSOA,JPMODE):: ZCTOTA
     REAL,DIMENSION(SIZE(PSVT,1),JPMODE*3) :: ZM
+    REAL,DIMENSION(JPMODE*3) :: ZMMIN
 
     REAL,DIMENSION(NSP+NCARB+NSOA)       :: ZFAC                ! M3 / mass conversion factor
     REAL,DIMENSION(NSP+NCARB+NSOA)       :: ZRHOI               ! aerosol density
@@ -106,7 +107,7 @@ ZRHOI(JP_AER_H2O) = 1.0e3   ! water
 ! Cf Ackermann (all to black carbon except water)
 
     !Set molecular weightn g/mol 
-    ZMI(:) = 12.
+    ZMI(:) = 250.
     ZMI(JP_AER_SO4)  = 98.
     ZMI(JP_AER_NO3)  = 63.
     ZMI(JP_AER_NH3)  = 17.
@@ -129,6 +130,7 @@ ZDEN2MOL = 1E-6 * 6.0221367E+23  / 28.9644E-3
 
 DO JJ=1, SIZE(PSVT,2)
 ZSV(:,JJ) =  PSVT(:,JJ) * ZDEN2MOL * PRHODREF(:)
+ZSV(:,JJ) = MAX(ZSV(:,JJ),1E-40 * ZDEN2MOL * PRHODREF(:))
 ENDDO
 !
 ZPI = 2.*ASIN(1.)
@@ -202,6 +204,34 @@ ZCTOTA(:,:,:) = 0.
 !
    ZM(:,1)=   MAX(ZSV(:,JP_CH_M0i) * 1E+6, 1.E-10) ! molec_{aer}/m3_{air}
    ZM(:,4)=   MAX(ZSV(:,JP_CH_M0j) * 1E+6, 1.E-10) ! molec_{aer}/m3_{air}
+WHERE ((ZM(:,1) .LT. ZMMIN(1)).OR.&
+       (ZM(:,2) .LT. ZMMIN(2)))
+   ZM(:,1)= ZMMIN(1)
+   ZM(:,2)= ZMMIN(2)
+
+   ZCTOTA(:,JP_AER_H2O,1) = 0.
+   ZCTOTA(:,JP_AER_NH3,1) = 0.
+   ZCTOTA(:,JP_AER_SO4,1) = 0.
+   ZCTOTA(:,JP_AER_NO3,1) = 0.
+   ZCTOTA(:,JP_AER_BC,1) = 0.5 * ZM(:,2) * ZFAC(JP_AER_BC)
+   ZCTOTA(:,JP_AER_OC,1) = 0.5 * ZM(:,2) * ZFAC(JP_AER_OC)
+
+END WHERE
+!
+WHERE ((ZM(:,4) .LT. ZMMIN(4)).OR.&
+       (ZM(:,5) .LT. ZMMIN(5)))
+   ZM(:,4)= ZMMIN(4)
+   ZM(:,5)= ZMMIN(5)
+
+   ZCTOTA(:,JP_AER_H2O,2) = 0.
+   ZCTOTA(:,JP_AER_NH3,2) = 0.
+   ZCTOTA(:,JP_AER_SO4,2) = 0.
+   ZCTOTA(:,JP_AER_NO3,2) = 0.
+   ZCTOTA(:,JP_AER_BC,2) = 0.5 * ZM(:,5) * ZFAC(JP_AER_BC)
+   ZCTOTA(:,JP_AER_OC,2) = 0.5 * ZM(:,5) * ZFAC(JP_AER_OC)
+END WHERE
+
+
 !
 !*       5    set moment 6  ==> um6_{aer}/m3_{air}
 !
@@ -352,7 +382,7 @@ ZRHOI(JP_AER_H2O) = 1.0e3   ! water
 ! Cf Ackermann (all to black carbon except water)
 
     !Set molecular weightn g/mol 
-    ZMI(:) = 12.
+    ZMI(:) = 250.
     ZMI(JP_AER_SO4)  = 98.
     ZMI(JP_AER_NO3)  = 63.
     ZMI(JP_AER_NH3)  = 17.

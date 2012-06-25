@@ -66,11 +66,22 @@ SAVE
 
 !          SLHD (= horizontal diffusion using damping properties of some
 !          semi-Lagrangian interpolatores) keys
-! LSLHD : Internal model switch for semi-Lagrangian diffusion computation
+! LSLHD     : internal model switch for semi-Lagrangian diffusion computation
 ! LSLHD_W   : switch for SLHD of horizontal flow.
 ! LSLHD_T   : switch for SLHD of temperature.
 ! LSLHD_SPD : switch for SLHD of (NH) pressure departure vs geopotential var.
 ! LSLHD_SVD : switch for SLHD of (NH) vertical divergence vs 'gw' var.
+! LSLHD_OLD : use old SLHD interpolator (cubic Lagrange mixed with linear)
+! LSLHD_STATIC : do not diagnose kappa from horizontal flow deformation,
+!                use static value instead:
+!                  SLHDKMIN for undiffused fields
+!                  SLHDKMAX for diffused fields
+! LSLHDQUAD : internal model switch indicating need to precompute quadratic
+!             weights
+! SLHDKMIN  : minimum value for the kappa function
+! SLHDKMAX  : maximum value for the kappa function
+! SLHDEPSH  : dimensionless strength of horizontal Laplacian smoothing
+! SLHDEPSV  : dimensionless strength of vertical Laplacian smoothing
 
 ! ------ Deep-layer equations: Wood and Staniforth formulation ---------
 
@@ -103,6 +114,13 @@ LOGICAL :: LSLHD_W
 LOGICAL :: LSLHD_T
 LOGICAL :: LSLHD_SPD
 LOGICAL :: LSLHD_SVD
+LOGICAL :: LSLHD_OLD
+LOGICAL :: LSLHD_STATIC
+LOGICAL :: LSLHDQUAD
+REAL(KIND=JPRB) :: SLHDKMIN
+REAL(KIND=JPRB) :: SLHDKMAX
+REAL(KIND=JPRB) :: SLHDEPSH
+REAL(KIND=JPRB) :: SLHDEPSV
 LOGICAL :: LRWSDLW
 LOGICAL :: LRWSDLR
 LOGICAL :: LRWSDLR2

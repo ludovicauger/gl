@@ -1,25 +1,16 @@
-SUBROUTINE LAVENTAD(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,&
- & KSTEP,KTRSLTYPE,LDTWOTL,LD2TLFF1,LDSETTLS,LDELTRA,&
- & PSGRTL,PSGRTM,PDTS2,PRCORI,&
- & PVETAH,PRDELP,PEVEL,&
- & PUT0,PVT0,PUT9,PVT9,&
- & PUL9,PVL9,&
- & PRDELP5,PEVEL5,PEDOTT9,&
- & PURL0,PVRL0,PWRL0,PURL9,PVRL9,&
- & PURL,PVRL,PWRL )  
+SUBROUTINE LAVENTAD(KST,KPROF,LD2TLFF1,PSGRTL,PSGRTM,PDTS2,PRCORI,&
+ & PRDELP,PEVEL,PGMV,PB1,PB2,PRDELP5,PEVEL5)
 
-#ifdef DOC
 !**** *LAVENTAD* Semi-Lagrangian scheme.  (adjoint version)
 !                Computation of wind components necessary 
 !                to find the SL trajectory.
 
 !     Purpose.
 !     --------
-!          This subroutine computes the wind components at t
-!          at each grid-point of the colocation grid (Gauss
-!          grid and poles at all levels). These quantities will
-!          be used in routine LARMES to find the semi-Lagrangian
-!          trajectory.
+!          AD code of LAVENT; see comments in LAVENT.
+!          The AD code does not match exactly the structure of routine LAVENT
+!           because some direct code options have not been yet implemented
+!           in the AD code.
 
 !**   Interface.
 !     ----------
@@ -29,22 +20,11 @@ SUBROUTINE LAVENTAD(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,&
 !        --------------------
 
 !        INPUT:
-!          KPROMA  - horizontal dimension.
-!          KSTART  - first element of work.
+!          KST     - first element of work.
 !          KPROF   - depth of work.
-!          KFLEV   - number of model layers.
-!          KFLSA   - lower number of layer for arrays with extra-layers.
-!          KFLEN   - upper number of layer for arrays with extra-layers.
-!          KSTEP   - Number of the current time-step.
-!          KTRSLTYPE - Storage mode for semi-Lag. trajectory (1 or 2)
-!          LDTWOTL - .T./.F.: Two-time level/Three-time level SL scheme.
 !          LD2TLFF1- .T./.F.: Refined treatement of (2*Omega Vec r) at
 !                    the origin point when there is t-dt (or t in SL2TL)
 !                    physics / Other cases.
-!          LDSETTLS- .T./.F.: stable (spatio-temporal) / conventional (spatial)
-!                    extrapolations for t+dt/2 quantities in the SL2TL scheme.
-!          LDELTRA - .T./.F.: "Elegant"/Conventional algorithm of trajectory
-!                    research in the 2TLSL scheme.
 !          PSGRTL  - zonal component of the pressure force
 !                    (grad(phi)+RT grad(p)).
 !          PSGRTM  - meridian component of the pressure force.
@@ -52,46 +32,21 @@ SUBROUTINE LAVENTAD(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,&
 !                    a leap-frog scheme or all time-integration steps of
 !                    a two-time level scheme; time step for the following
 !                    time-integration steps of a leap-frog scheme.
-!          PRCORI  - Coriolis parameter 2.OMEGA .
-!          PVETAH  - hybrid vertical coordinate eta on half layers.
-! --------------  trajectory variables -----------------------
-!          PRDELP5 - 1/(delta p) on full layers.
-!          PEVEL5  - ETADOT dP/dETA at t.
-! -----------------------------------------------------------
-!          PURL9   - U-component of the wind to be interpolated at the
-!                    origin point (if LD2TLFF1=.T. only).
-!          PVRL9   - V-component of the wind to be interpolated at the
-!                    origin point (if LD2TLFF1=.T. only).
-!          PURL    - U-component of the wind used for the
-!                    research of the medium and origin points.
-!                    (to be used at the arrival point)
-!          PVRL    - V-component of the wind used for the
-!                    research of the medium and origin points.
-!                    (to be used at the arrival point)
-!          PWRL    - W-component of the wind used for the
-!                    research of the medium and origin points.
-!                    (to be used at the arrival point)
+!          PRCORI  - Coriolis parameter.
 
 !        INPUT/OUTPUT:
-!          PEDOTT9 - etadot at t-dt.
-!          PUT0    - U-component of the wind at t.
-!          PVT0    - V-component of the wind at t.
-!          PUT9    - U-component of the wind at t-dt.
-!          PVT9    - V-component of the wind at t-dt.
-!          PUL9    - contains the not lagged physics for U-wind eqn.
-!          PVL9    - contains the not lagged physics for V-wind eqn.
-!          PURL0   - U-component of the wind used for the
-!                    research of the medium and origin points.
-!                    (to be interpolated)
-!          PVRL0   - V-component of the wind used for the
-!                    research of the medium and origin points.
-!                    (to be interpolated)
-!          PWRL0   - W-component of the wind used for the
-!                    research of the medium and origin points.
-!                    (to be interpolated)
-!          PRDELP  - 1/(delta p) on full layers.
-!          PEVEL   - ETADOT dP/dETA at t.
-! -----------------------------------------------------------
+!          PRDELP  - 1/(delta prehyd) at full levels.
+!          PEVEL   - "etadot (d prehyd/d eta)" at t.
+!          PGMV    - GMV variables at t-dt and t.
+!          PB1     - "SLBUF1" buffer for interpolations.
+
+!        INPUT:
+!          PB2     - "SLBUF2" buffer.
+
+!        TRAJECTORY INPUT:
+!          PRDELP5 - trajectory version of PRDELP.
+!          PEVEL5  - trajectory version of PEVEL.
+
 
 !        Implicit arguments :
 !        --------------------
@@ -119,60 +74,50 @@ SUBROUTINE LAVENTAD(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,&
 !        Modified 2000-12 by A. Untch: vertical finite element scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad (Jan 2004): unlagged physics for leltra=true.
+!        K. Yessad Aug 2008: rationalisation of dummy argument interfaces
+!          + loop optimisation and other cleanings.
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMCT0   , ONLY : LTWOTL
+USE YOMCT3   , ONLY : NSTEP
 USE YOMCVER  , ONLY : LVERTFE
+USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFLSA
+USE YOMDYN   , ONLY : LELTRA   ,LSETTLST
+USE YOMGEM   , ONLY : VETAH
+USE YOMGMV   , ONLY : NDIMGMV  ,YT0      ,YT9
+USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
+USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1UR0 ,MSLB1VR0 ,MSLB1WR0 ,&
+ & MSLB1UR9 ,MSLB1VR9
+USE PTRSLB2  , ONLY : MSLB2URL ,MSLB2VRL ,MSLB2WRL
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
-INTEGER(KIND=JPIM)               :: KTRSLTYPE ! Argument NOT used
-LOGICAL           ,INTENT(IN)    :: LDTWOTL 
 LOGICAL           ,INTENT(IN)    :: LD2TLFF1 
-LOGICAL           ,INTENT(IN)    :: LDSETTLS 
-LOGICAL           ,INTENT(IN)    :: LDELTRA 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGRTL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGRTM(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGRTL(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGRTM(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS2 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAH(0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRDELP(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEVEL(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL9(KPROMA,KFLSA:KFLEN)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL9(KPROMA,KFLSA:KFLEN)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL5(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEDOTT9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PURL0(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVRL0(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWRL0(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL9(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL9(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRL(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRDELP(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEVEL(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NPROMA,NFLDSLB1)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2(NPROMA,NFLDSLB2)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL5(NPROMA,0:NFLEVG)
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
+LOGICAL :: LLSETTLST
 
-REAL(KIND=JPRB) :: ZWRL0
+REAL(KIND=JPRB) :: ZWRL0(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -185,105 +130,145 @@ IF (LHOOK) CALL DR_HOOK('LAVENTAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-!     * Computation of wind components necessary to find the SL trajectory.
-
-IF (.NOT.LDTWOTL) THEN
+IF (.NOT.LTWOTL) THEN
   CALL ABOR1(' LAVENTAD CALLED WITH LTWOTL=.F.')
 ENDIF
 
+LLSETTLST=LSETTLST.AND.(.NOT.LELTRA)
+
+! * AD code of increments calculation.
+
 IF (LD2TLFF1) THEN
-  PUT0(KSTART:KPROF,1:KFLEV)=PUT0(KSTART:KPROF,1:KFLEV)&
-   & +PURL9(KSTART:KPROF,1:KFLEV)  
-  PVT0(KSTART:KPROF,1:KFLEV)=PVT0(KSTART:KPROF,1:KFLEV)&
-   & +PVRL9(KSTART:KPROF,1:KFLEV)  
+  DO JLEV=1,NFLEVG
+    PGMV(KST:KPROF,JLEV,YT0%MU)=PGMV(KST:KPROF,JLEV,YT0%MU)&
+     & +PB1(KST:KPROF,MSLB1UR9+JLEV-NFLSA)  
+    PGMV(KST:KPROF,JLEV,YT0%MV)=PGMV(KST:KPROF,JLEV,YT0%MV)&
+     & +PB1(KST:KPROF,MSLB1VR9+JLEV-NFLSA)  
+  ENDDO
 ENDIF
 
-IF (LDELTRA) THEN
+IF (LELTRA) THEN
 
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
-      PURL0(JROF,JLEV)=PURL0(JROF,JLEV)+PURL(JROF,JLEV)
-      PVRL0(JROF,JLEV)=PVRL0(JROF,JLEV)+PVRL(JROF,JLEV)
-      PWRL0(JROF,JLEV)=PWRL0(JROF,JLEV)+PWRL(JROF,JLEV)
-      ZWRL0=PWRL0(JROF,JLEV)
-      PUT0(JROF,JLEV)=PUT0(JROF,JLEV)+PURL0(JROF,JLEV)&
-       & -PDTS2*PRCORI(JROF)*PVRL0(JROF,JLEV)  
-      PVT0(JROF,JLEV)=PVT0(JROF,JLEV)+PVRL0(JROF,JLEV)&
-       & +PDTS2*PRCORI(JROF)*PVRL0(JROF,JLEV)  
-      PSGRTL(JROF,JLEV)=PSGRTL(JROF,JLEV)-PDTS2*PURL0(JROF,JLEV)
-      PSGRTM(JROF,JLEV)=PSGRTM(JROF,JLEV)-PDTS2*PVRL0(JROF,JLEV)
-      PUL9(JROF,JLEV)=PUL9(JROF,JLEV)+0.5_JPRB*PURL0(JROF,JLEV)
-      PVL9(JROF,JLEV)=PVL9(JROF,JLEV)+0.5_JPRB*PVRL0(JROF,JLEV)
-      IF(LVERTFE) THEN
-        PEVEL(JROF,JLEV)=PEVEL(JROF,JLEV)&
-         & +(PVETAH(JLEV)-PVETAH(JLEV-1))*PRDELP5(JROF,JLEV)*ZWRL0  
-        PRDELP(JROF,JLEV)=PRDELP(JROF,JLEV)&
-         & +(PVETAH(JLEV)-PVETAH(JLEV-1))*PEVEL5(JROF,JLEV)*ZWRL0  
-      ELSE
-        PEVEL(JROF,JLEV)=PEVEL(JROF,JLEV)+PRDELP5(JROF,JLEV)*&
-         & 0.5_JPRB*(PVETAH(JLEV)-PVETAH(JLEV-1))*ZWRL0  
-        PEVEL(JROF,JLEV-1)=PEVEL(JROF,JLEV-1)+PRDELP5(JROF,JLEV)*&
-         & 0.5_JPRB*(PVETAH(JLEV)-PVETAH(JLEV-1))*ZWRL0  
-        PRDELP(JROF,JLEV)=PRDELP(JROF,JLEV)+&
-         & 0.5_JPRB*(PVETAH(JLEV)-PVETAH(JLEV-1))*&
-         & (PEVEL5(JROF,JLEV)+PEVEL5(JROF,JLEV-1))*ZWRL0  
-      ENDIF
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
+      PB1(JROF,MSLB1UR0+JLEV-NFLSA)=PB1(JROF,MSLB1UR0+JLEV-NFLSA) &
+       & +PB2(JROF,MSLB2URL+JLEV-1)
+      PB1(JROF,MSLB1VR0+JLEV-NFLSA)=PB1(JROF,MSLB1VR0+JLEV-NFLSA) &
+       & +PB2(JROF,MSLB2VRL+JLEV-1)
+      PB1(JROF,MSLB1WR0+JLEV-NFLSA)=PB1(JROF,MSLB1WR0+JLEV-NFLSA) &
+       & +PB2(JROF,MSLB2WRL+JLEV-1)
+      ZWRL0(JROF,JLEV)=PB1(JROF,MSLB1WR0+JLEV-NFLSA)
+      PGMV(JROF,JLEV,YT0%MU)=PGMV(JROF,JLEV,YT0%MU) &
+       & +PB1(JROF,MSLB1UR0+JLEV-NFLSA)&
+       & -PDTS2*PRCORI(JROF)*PB1(JROF,MSLB1VR0+JLEV-NFLSA)  
+      PGMV(JROF,JLEV,YT0%MV)=PGMV(JROF,JLEV,YT0%MV) &
+       & +PB1(JROF,MSLB1VR0+JLEV-NFLSA)&
+       & +PDTS2*PRCORI(JROF)*PB1(JROF,MSLB1VR0+JLEV-NFLSA)  
+      PSGRTL(JROF,JLEV)=PSGRTL(JROF,JLEV)-PDTS2*PB1(JROF,MSLB1UR0+JLEV-NFLSA)
+      PSGRTM(JROF,JLEV)=PSGRTM(JROF,JLEV)-PDTS2*PB1(JROF,MSLB1VR0+JLEV-NFLSA)
+      PB1(JROF,MSLB1U9+JLEV-NFLSA)=PB1(JROF,MSLB1U9+JLEV-NFLSA) &
+       & +0.5_JPRB*PB1(JROF,MSLB1UR0+JLEV-NFLSA)
+      PB1(JROF,MSLB1V9+JLEV-NFLSA)=PB1(JROF,MSLB1V9+JLEV-NFLSA) &
+       & +0.5_JPRB*PB1(JROF,MSLB1VR0+JLEV-NFLSA)
     ENDDO
   ENDDO
 
 ELSE
 
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
-      ZWRL0=PEDOTT9(JROF,JLEV)
-      PEDOTT9(JROF,JLEV)=0.0_JPRB
-      IF (KSTEP <= 0) THEN
-        PURL0(JROF,JLEV)=PURL0(JROF,JLEV)+PURL(JROF,JLEV)
-        PVRL0(JROF,JLEV)=PVRL0(JROF,JLEV)+PVRL(JROF,JLEV)
-        PWRL0(JROF,JLEV)=PWRL0(JROF,JLEV)+PWRL(JROF,JLEV)
-        PUT0(JROF,JLEV)=PUT0(JROF,JLEV)+PURL0(JROF,JLEV)
-        PVT0(JROF,JLEV)=PVT0(JROF,JLEV)+PVRL0(JROF,JLEV)
-        ZWRL0=ZWRL0+PWRL0(JROF,JLEV)
-      ELSE
-        IF(LDSETTLS) THEN
-          PUT0(JROF,JLEV)=PUT0(JROF,JLEV)+PURL(JROF,JLEV)
-          PVT0(JROF,JLEV)=PVT0(JROF,JLEV)+PVRL(JROF,JLEV)
-          ZWRL0=ZWRL0+PWRL(JROF,JLEV)
-          PUT0(JROF,JLEV)=PUT0(JROF,JLEV)+2.0_JPRB*PURL0(JROF,JLEV)
-          PVT0(JROF,JLEV)=PVT0(JROF,JLEV)+2.0_JPRB*PVRL0(JROF,JLEV)
-          PUT9(JROF,JLEV)=PUT9(JROF,JLEV)-PURL0(JROF,JLEV)
-          PVT9(JROF,JLEV)=PVT9(JROF,JLEV)-PVRL0(JROF,JLEV)
-          ZWRL0=ZWRL0+2.0_JPRB*PWRL0(JROF,JLEV)
-          PEDOTT9(JROF,JLEV)=PEDOTT9(JROF,JLEV)-PWRL0(JROF,JLEV)
-        ELSE
-          PURL0(JROF,JLEV)=PURL0(JROF,JLEV)+PURL(JROF,JLEV)
-          PVRL0(JROF,JLEV)=PVRL0(JROF,JLEV)+PVRL(JROF,JLEV)
-          PWRL0(JROF,JLEV)=PWRL0(JROF,JLEV)+PWRL(JROF,JLEV)
-          PUT0(JROF,JLEV)=PUT0(JROF,JLEV)+1.5_JPRB*PURL0(JROF,JLEV)
-          PVT0(JROF,JLEV)=PVT0(JROF,JLEV)+1.5_JPRB*PVRL0(JROF,JLEV)
-          PUT9(JROF,JLEV)=PUT9(JROF,JLEV)-0.5_JPRB*PURL0(JROF,JLEV)
-          PVT9(JROF,JLEV)=PVT9(JROF,JLEV)-0.5_JPRB*PVRL0(JROF,JLEV)
-          ZWRL0=ZWRL0+1.5_JPRB*PWRL0(JROF,JLEV)
-          PEDOTT9(JROF,JLEV)=PEDOTT9(JROF,JLEV)-0.5_JPRB*PWRL0(JROF,JLEV)
-        ENDIF
-      ENDIF
-      IF(LVERTFE) THEN
-        PEVEL(JROF,JLEV)=PEVEL(JROF,JLEV)&
-         & +(PVETAH(JLEV)-PVETAH(JLEV-1))*PRDELP5(JROF,JLEV)*ZWRL0  
-        PRDELP(JROF,JLEV)=PRDELP(JROF,JLEV)&
-         & +(PVETAH(JLEV)-PVETAH(JLEV-1))*PEVEL5(JROF,JLEV)*ZWRL0  
-      ELSE
-        PEVEL(JROF,JLEV)=PEVEL(JROF,JLEV)+PRDELP5(JROF,JLEV)*&
-         & 0.5_JPRB*(PVETAH(JLEV)-PVETAH(JLEV-1))*ZWRL0  
-        PEVEL(JROF,JLEV-1)=PEVEL(JROF,JLEV-1)+PRDELP5(JROF,JLEV)*&
-         & 0.5_JPRB*(PVETAH(JLEV)-PVETAH(JLEV-1))*ZWRL0  
-        PRDELP(JROF,JLEV)=PRDELP(JROF,JLEV)+&
-         & 0.5_JPRB*(PVETAH(JLEV)-PVETAH(JLEV-1))*&
-         & (PEVEL5(JROF,JLEV)+PEVEL5(JROF,JLEV-1))*ZWRL0  
-      ENDIF
+  ZWRL0(KST:KPROF,1:NFLEVG)=PGMV(KST:KPROF,1:NFLEVG,YT9%MEDOT)
+  PGMV(KST:KPROF,1:NFLEVG,YT9%MEDOT)=0.0_JPRB
+  IF (NSTEP <= 0) THEN
+    DO JLEV=1,NFLEVG
+      DO JROF=KST,KPROF
+        PB1(JROF,MSLB1UR0+JLEV-NFLSA)=PB1(JROF,MSLB1UR0+JLEV-NFLSA) &
+         & +PB2(JROF,MSLB2URL+JLEV-1)
+        PB1(JROF,MSLB1VR0+JLEV-NFLSA)=PB1(JROF,MSLB1VR0+JLEV-NFLSA) &
+         & +PB2(JROF,MSLB2VRL+JLEV-1)
+        PB1(JROF,MSLB1WR0+JLEV-NFLSA)=PB1(JROF,MSLB1WR0+JLEV-NFLSA) &
+         & +PB2(JROF,MSLB2WRL+JLEV-1)
+        PGMV(JROF,JLEV,YT0%MU)=PGMV(JROF,JLEV,YT0%MU) &
+         & +PB1(JROF,MSLB1UR0+JLEV-NFLSA)
+        PGMV(JROF,JLEV,YT0%MV)=PGMV(JROF,JLEV,YT0%MV) &
+         & +PB1(JROF,MSLB1VR0+JLEV-NFLSA)
+        ZWRL0(JROF,JLEV)=ZWRL0(JROF,JLEV)+PB1(JROF,MSLB1WR0+JLEV-NFLSA)
+      ENDDO
+    ENDDO
+  ELSE
+    IF(LLSETTLST) THEN
+      DO JLEV=1,NFLEVG
+        DO JROF=KST,KPROF
+          PGMV(JROF,JLEV,YT0%MU)=PGMV(JROF,JLEV,YT0%MU) &
+           & +PB2(JROF,MSLB2URL+JLEV-1)
+          PGMV(JROF,JLEV,YT0%MV)=PGMV(JROF,JLEV,YT0%MV) &
+           & +PB2(JROF,MSLB2VRL+JLEV-1)
+          ZWRL0(JROF,JLEV)=ZWRL0(JROF,JLEV)+PB2(JROF,MSLB2WRL+JLEV-1)
+          PGMV(JROF,JLEV,YT0%MU)=PGMV(JROF,JLEV,YT0%MU) &
+           & +2.0_JPRB*PB1(JROF,MSLB1UR0+JLEV-NFLSA)
+          PGMV(JROF,JLEV,YT0%MV)=PGMV(JROF,JLEV,YT0%MV) &
+           & +2.0_JPRB*PB1(JROF,MSLB1VR0+JLEV-NFLSA)
+          PGMV(JROF,JLEV,YT9%MU)=PGMV(JROF,JLEV,YT9%MU) &
+           & -PB1(JROF,MSLB1UR0+JLEV-NFLSA)
+          PGMV(JROF,JLEV,YT9%MV)=PGMV(JROF,JLEV,YT9%MV) &
+           & -PB1(JROF,MSLB1VR0+JLEV-NFLSA)
+          ZWRL0(JROF,JLEV)=ZWRL0(JROF,JLEV) &
+           & +2.0_JPRB*PB1(JROF,MSLB1WR0+JLEV-NFLSA)
+          PGMV(JROF,JLEV,YT9%MEDOT)=PGMV(JROF,JLEV,YT9%MEDOT) &
+           & -PB1(JROF,MSLB1WR0+JLEV-NFLSA)
+        ENDDO
+      ENDDO
+    ELSE
+      DO JLEV=1,NFLEVG
+        DO JROF=KST,KPROF
+          PB1(JROF,MSLB1UR0+JLEV-NFLSA)=PB1(JROF,MSLB1UR0+JLEV-NFLSA) &
+           & +PB2(JROF,MSLB2URL+JLEV-1)
+          PB1(JROF,MSLB1VR0+JLEV-NFLSA)=PB1(JROF,MSLB1VR0+JLEV-NFLSA) &
+           & +PB2(JROF,MSLB2VRL+JLEV-1)
+          PB1(JROF,MSLB1WR0+JLEV-NFLSA)=PB1(JROF,MSLB1WR0+JLEV-NFLSA) &
+           & +PB2(JROF,MSLB2WRL+JLEV-1)
+          PGMV(JROF,JLEV,YT0%MU)=PGMV(JROF,JLEV,YT0%MU) &
+           & +1.5_JPRB*PB1(JROF,MSLB1UR0+JLEV-NFLSA)
+          PGMV(JROF,JLEV,YT0%MV)=PGMV(JROF,JLEV,YT0%MV) &
+           & +1.5_JPRB*PB1(JROF,MSLB1VR0+JLEV-NFLSA)
+          PGMV(JROF,JLEV,YT9%MU)=PGMV(JROF,JLEV,YT9%MU) &
+           & -0.5_JPRB*PB1(JROF,MSLB1UR0+JLEV-NFLSA)
+          PGMV(JROF,JLEV,YT9%MV)=PGMV(JROF,JLEV,YT9%MV) &
+           & -0.5_JPRB*PB1(JROF,MSLB1VR0+JLEV-NFLSA)
+          ZWRL0(JROF,JLEV)=ZWRL0(JROF,JLEV) &
+           & +1.5_JPRB*PB1(JROF,MSLB1WR0+JLEV-NFLSA)
+          PGMV(JROF,JLEV,YT9%MEDOT)=PGMV(JROF,JLEV,YT9%MEDOT) &
+           & -0.5_JPRB*PB1(JROF,MSLB1WR0+JLEV-NFLSA)
+        ENDDO
+      ENDDO
+    ENDIF
+  ENDIF
+
+ENDIF
+
+! * AD code of calculation of ZWRL0 at full levels.
+
+IF(LVERTFE) THEN
+  ! PEVEL5 and PEVEL are at full levels.
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
+      PEVEL(JROF,JLEV)=PEVEL(JROF,JLEV)&
+       & +(VETAH(JLEV)-VETAH(JLEV-1))*PRDELP5(JROF,JLEV)*ZWRL0(JROF,JLEV)
+      PRDELP(JROF,JLEV)=PRDELP(JROF,JLEV)&
+       & +(VETAH(JLEV)-VETAH(JLEV-1))*PEVEL5(JROF,JLEV)*ZWRL0(JROF,JLEV)
     ENDDO
   ENDDO
-
+ELSE
+  ! PEVEL5 and PEVEL are at half levels.
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
+      PEVEL(JROF,JLEV)=PEVEL(JROF,JLEV)+PRDELP5(JROF,JLEV)*&
+       & 0.5_JPRB*(VETAH(JLEV)-VETAH(JLEV-1))*ZWRL0(JROF,JLEV)
+      PEVEL(JROF,JLEV-1)=PEVEL(JROF,JLEV-1)+PRDELP5(JROF,JLEV)*&
+       & 0.5_JPRB*(VETAH(JLEV)-VETAH(JLEV-1))*ZWRL0(JROF,JLEV)
+      PRDELP(JROF,JLEV)=PRDELP(JROF,JLEV)+&
+       & 0.5_JPRB*(VETAH(JLEV)-VETAH(JLEV-1))*&
+       & (PEVEL5(JROF,JLEV)+PEVEL5(JROF,JLEV-1))*ZWRL0(JROF,JLEV)
+    ENDDO
+  ENDDO
 ENDIF
 
 !     ------------------------------------------------------------------

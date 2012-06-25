@@ -41,11 +41,14 @@ SUBROUTINE CPUTQYS ( KPROMA, KSTART, KPROF, KFLEV, PDT,&
 !      07/03/95 Modification par E.Bazile (Optimisation des calculs)
 !      04/12/95 M.Janiskova - simplification for simplified phys.par 
 !                             (exclusion QI, QL)
+!  ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RCPD     ,RCPV
+
+!  ----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -68,16 +71,22 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT1(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQT1(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(KPROMA,KFLEV) 
+
+!  ----------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
 REAL(KIND=JPRB) :: ZCPF, ZDEC, ZFLAG, ZH9, ZRDT, ZRRG, ZTDCP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!  ----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CPUTQYS',0,ZHOOK_HANDLE)
+!  ----------------------------------------------------------------------
+
 !  ------------------------------------------------------------
 !   1. CALCUL DE L'EVOLUTION DU VENT , DE Q ET DE LA TEMPERATURE
 !  ------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CPUTQYS',0,ZHOOK_HANDLE)
 IF (PDT <= 0.0_JPRB) THEN
   ZFLAG=0.0_JPRB
   ZRDT= 0.0_JPRB
@@ -111,5 +120,6 @@ DO JLEV = 1, KFLEV
   ENDDO
 ENDDO
 
+!  ----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPUTQYS',1,ZHOOK_HANDLE)
 END SUBROUTINE CPUTQYS

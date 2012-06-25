@@ -1,14 +1,13 @@
 MODULE MAKDO_MOD
   !
-  !Version 2008.0414 JD Gril
+  !Version 2008.0911 JD Gril
   !
 #include "mykind.h"
   !
   USE PARKIND1, ONLY : JPIM, JPRB
-  USE CONSTANTES_STANDART
-  USE NEW_TYPES
+  USE CONSTANTES_STANDART, ONLY: C1RNO, RA, LENNF, CDEGR ,FPI
+  USE NEW_TYPES, ONLY: EGGXVAR, VALOUTEGGX, DELTA, TRUNC 
   USE EGGX_TOOLS, ONLY: FILL_EGGVAR, OUTEGGX, MAX_INDEXES, TRUNCA
-  USE CADRE_FA
   USE EGGPACK, ONLY : NBPTS, PARAM_PROJ, XY, REF_DATAS, LATLON_TO_XY, XY_TO_LATLON
   USE EGGANGLES, ONLY : LOLA, ANGLE_DOMAIN, LOLAR, LOLAD
   USE STRING_CONVERT, ONLY : NAME_FILE
@@ -32,17 +31,16 @@ CONTAINS
          NROTEQ, KGIVO, KSOTRP, NDLUN, NDLUX, NDGUN, NDGUX
     REAL(KIND=JPRB)                                            :: ERPK  
     CHARACTER(LEN=LENNF)                                       :: CI
-    CHARACTER(LEN=1)                                           :: CTYT
     LOGICAL                                                    :: LMRT
 
 
-    NAMELIST /NAML/ LMRT, REF, CENTER, SW, NE, PDL, NDLUN, NDLUX, NDGUN, NDGUX, CTYT
+    NAMELIST /NAML/ LMRT, REF, CENTER, SW, NE, PDL, NDLUN, NDLUX, NDGUN, NDGUX
     
     NROTEQ = -1_JPIM
     KGIVO  =  0_JPIM
     KSOTRP =  0_JPIM
     IN    = FREE_FILEID(10_JPIM)
-    IRROR = INIT_NAM(LMRT,REF,CENTER,SW,NE,PDL,NDLUN,NDLUX,NDGUN,NDGUX,CTYT)
+    IRROR = INIT_NAM(LMRT,REF,CENTER,SW,NE,PDL,NDLUN,NDLUX,NDGUN,NDGUX)
     IF (IRROR < 0_JPIM) RETURN
 
     SELECT CASE (NARG)
@@ -101,22 +99,21 @@ CONTAINS
        !****** INTERACTIVE MODE ******
        !******************************
        CI      = 'INTERACTIVE_MODE'
-       VAREGGI = USER_FILL(IRROR,CTYT)
+       VAREGGI = USER_FILL(IRROR)
        IF (IRROR < 0_JPIM) THEN
           WRITE (*,*) '==> ABORTED by USER'
           RETURN
        END IF
     END SELECT
     DAOUEG = OUTEGGX(VAREGGI)
-    IRROR  = OUT_NAM(CI, DAOUEG, CTYT)    
+    IRROR  = OUT_NAM(CI, DAOUEG)    
   END FUNCTION MAKDOM
 
-  FUNCTION USER_FILL (ERR_CODE,CTYPTR) RESULT (VAREGG)
+  FUNCTION USER_FILL (ERR_CODE) RESULT (VAREGG)
     TYPE(EGGXVAR)                                            :: VAREGG
     INTEGER(KIND=JPIM), INTENT(INOUT)                        :: ERR_CODE
-    CHARACTER(LEN=1), INTENT(OUT)                            :: CTYPTR
  
-    TYPE(TRUNC)                                    :: TRC
+    TYPE(TRUNC)                                    :: TRCQ, TRCL
     TYPE(NBPTS)                                    :: NBP_CIE
     TYPE(LOLA)                                     :: REF, CEN, SW, NE, CPRIM  
     TYPE (PARAM_PROJ)                              :: PARAPRJ
@@ -279,20 +276,17 @@ CONTAINS
                 WRITE (*,*) '                                   b) MERIDIEN :'
                 READ  (*,*) NBP%ONY
              END IF
-             TRUNCAT : DO
-             WRITE (*,*) '--5-- Enter TRUNCATION TYPE -Quadratic / Linear- (Q/L) :'
-                READ  (*,*) CTYPTR
-                IF ((CTYPTR.EQ.'Q').OR.(CTYPTR.EQ.'q').OR.(CTYPTR.EQ.'L').OR.(CTYPTR.EQ.'l')) EXIT TRUNCAT
-             END DO TRUNCAT
              NBP_CIE = MAX_INDEXES(NBP,.TRUE.)
-             TRC     = TRUNCA(NBP_CIE,CTYPTR)
-             WRITE(*,"('--5-----> ==============================================================')")
-             WRITE(*,"('--5-----> Valeurs NDLON,NDGL,ND.UN,ND.UX,NMSMAX,NSMAX,PDELX,PDELY      :')")
-             WRITE(*,"('--5-----> ==============================================================')")
-             WRITE(*,"('--5-----> NDLUN =      1  NDLUX = ',I6,'  NDLON = ',I6,' NMSMAX = ',I6)") NBP%ONX, NBP_CIE%ONX, TRC%NMSMAX
-             WRITE(*,"('--5-----> NDGUN =      1  NDGUX = ',I6,'  NDGL  = ',I6,' NSMAX  = ',I6)") NBP%ONY, NBP_CIE%ONY, TRC%NSMAX
-             WRITE(*,"('--5-----> PDELX = ',F8.1,'                PDELY = ',F8.1)") PDL%ONX, PDL%ONY
-             WRITE(*,"('--5-----> ==============================================================')")
+             TRCQ    = TRUNCA(NBP_CIE,'q')
+             TRCL    = TRUNCA(NBP_CIE,'l')
+             WRITE(*,"('--5-----> =================================================================')")
+             WRITE(*,"('--5-----> Valeurs NDLON,NDGL,ND.UN,ND.UX,NMSMAX q&l,NSMAX q&l,PDELX,PDELY :')")
+             WRITE(*,"('--5-----> =================================================================')")
+             WRITE(*,"('--5-----> NDLUN    =   1  NDLUX = ',I6,'  NDLON = ',I6,' PDELX = ',F8.1)") NBP%ONX, NBP_CIE%ONX, PDL%ONX
+             WRITE(*,"('--5-----> NDGUN    =   1  NDGUX = ',I6,'  NDGL  = ',I6,' PDELY = ',F8.1)") NBP%ONY, NBP_CIE%ONY, PDL%ONY
+             WRITE(*,"('--5-----> NMSMAX_Q = ',I6,'            NSMAX_Q  = ',I6)") TRCQ%NMSMAX,TRCQ%NSMAX
+             WRITE(*,"('--5-----> NMSMAX_L = ',I6,'            NSMAX_L  = ',I6)") TRCL%NMSMAX,TRCL%NSMAX
+             WRITE(*,"('--5-----> =================================================================')")
              WRITE (*,*) 'Retry resolution-number of points - part 5 (O/N) ? :'
              READ (*,*) RETY              
              IF (RETY == C1RNO) EXIT XYBN              
@@ -316,12 +310,11 @@ CONTAINS
     VAREGG = FILL_EGGVAR(NROTEQ,REF,CEN,SW,NE,0._JPRB,PDL,0_JPIM,0_JPIM,NDLUN,NDLUX,NDGUN,NDGUX)    
   END FUNCTION USER_FILL
 
-  FUNCTION INIT_NAM(LMRT,REF,CENTER,SW,NE,PDL,NDLUN,NDLUX,NDGUN,NDGUX,CTYT) RESULT (IRE)
+  FUNCTION INIT_NAM(LMRT,REF,CENTER,SW,NE,PDL,NDLUN,NDLUX,NDGUN,NDGUX) RESULT (IRE)
     INTEGER(KIND=JPIM)                                       :: IRE
     INTEGER(KIND=JPIM),INTENT(INOUT)                         :: NDLUN, NDLUX, NDGUN, NDGUX
     TYPE(DELTA),INTENT(INOUT)                                :: PDL
     TYPE(LOLA),INTENT(INOUT)                                 :: REF, CENTER, SW, NE
-    CHARACTER(LEN=1),INTENT(INOUT)                           :: CTYT
     LOGICAL,INTENT(INOUT)                                    :: LMRT
 
     LMRT       = .FALSE.
@@ -339,7 +332,6 @@ CONTAINS
     NDGUN      = 9999999_JPIM
     NDLUX      = 9999999_JPIM
     NDGUX      = 9999999_JPIM
-    CTYT       ='Q'
 
     IRE        = 0_JPIM
   END FUNCTION INIT_NAM

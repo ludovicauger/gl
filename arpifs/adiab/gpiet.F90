@@ -9,8 +9,6 @@ USE YOMCST   , ONLY :  RD       ,RV       ,RCPD     ,RCPV     ,RETV     ,&
  & RGAMS    ,RALPD    ,RBETD    ,RGAMD  
 USE YOMPHY   , ONLY : LNEIGE
 
-#ifdef DOC
-
 !**** *GPIET*    Compute the isobaric equivalent temperature on model levels
 
 !      PURPOSE.
@@ -46,7 +44,6 @@ USE YOMPHY   , ONLY : LNEIGE
 !        ORIGINAL : 02-03-19
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     -----------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -59,6 +56,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCP(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPRESF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTETAE(KPROMA,KFLEV) 
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
@@ -67,14 +65,19 @@ REAL(KIND=JPRB) :: ZDELTA, ZLH
 REAL(KIND=JPRB) :: ZUSRATM, ZEXP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "fcttrm.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('GPIET',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       1.COMPUTE ISOBARIC EQUIVALENT POT TEMPERATURE ON MODEL LEVELS
 !          -----------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPIET',0,ZHOOK_HANDLE)
 ZUSRATM=1.0_JPRB/RATM
 ZEXP=-RD/RCPD
 

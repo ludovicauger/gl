@@ -7,6 +7,7 @@ NAMELIST/NAMPHY3/&
   &,FCM_DEL_A,FCM_DEL_D,FCM_MU_A,FCM_MU_D,FCM_N_I,FCM_N_L &
   &,FCM_P_AI,FCM_P_AL,FCM_P_DI,FCM_P_DL,FCM_P_GI,FCM_P_GL &
   &,FCM_Q_AI,FCM_Q_AL,FCM_Q_DI,FCM_Q_DL,FCM_Q_GI,FCM_Q_GL &
-  &,REXP_NEB
+  &,REXP_NEB,FSM_CC,FSM_DD,FSM_EE,FSM_FF,FSM_GG,FSM_HH,FSM_II &
+  &,GOLCA,GOLCB,GOLCC
 !     ------------------------------------------------------------------
 

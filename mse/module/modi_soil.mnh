@@ -10,7 +10,7 @@ INTERFACE
                        PSNOWRHOM, PVEG,                                        &
                        PCGSAT, PCGMAX,                                         &
                        PC1SAT, PC2REF, PACOEF, PPCOEF, PCV,                    &
-                       PPSN, PPSNG, PPSNV,                                     &
+                       PPSN, PPSNG, PPSNV, PFFLOOD, PFFV, PFF,                 &
                        PCG, PC1, PC2, PWGEQ, PCT, PCS, PFROZEN1,               &
                        PTG, PWG, PWGI,                                         &
                        PHCAPSOILZ, PCONDDRYZ, PCONDSLDZ,                       &
@@ -101,6 +101,11 @@ REAL, DIMENSION(:,:), INTENT(IN)  :: PCONDSAT   ! hydraulic conductivity at satu
                                                 ! use in the force restore scheme for
                                                 ! calculate the exponential decay factor coefficients
 !
+!
+REAL, DIMENSION(:), INTENT(IN)   :: PFFV, PFF, PFFLOOD
+!                                   PFFV = Floodplain fraction over vegetation
+!                                   PFF  = Floodplain fraction at the surface
+!                                   PFFLOOD  = Efective floodplain fraction
 !
 END SUBROUTINE SOIL
 !

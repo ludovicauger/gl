@@ -15,9 +15,10 @@ SUBROUTINE LARCINBAD(KASLB1,KPROMA,KSTGLO,&
  & PURL05,PVRL05,&
  & PUSL5,PVSL5,PUSL25,PVSL25,PTSL5,PTSL25,PGFLSL5,&
  & PCSL5,PCSL25,&
- & KL0,KLH0,PDLO5,PDLAT5,&
- & PCLA5,PDVER5,PVINTW5,KDEP,&
- & PDLO,PDLAT,PCLA,PDVER,PVINTW,&
+ & KL0,KLH0,&
+ & PDLO5,PCLO5,PCLOSLD5,PDLAT5,PCLA5,PCLASLD5,PDVER5,PVINTW5,PVINTWSLD5,&
+ & KDEP,&
+ & PDLO,PCLO,PCLOSLD,PDLAT,PCLA,PCLASLD,PDVER,PVINTW,PVINTWSLD,&
  & PLON,PLAT,PO,PQ,&
  & PDP,&
  & PUF,PVF,PTF,PGFLF,&
@@ -99,8 +100,6 @@ SUBROUTINE LARCINBAD(KASLB1,KPROMA,KSTGLO,&
 !          PCOPHI  - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV    - vertical coordinate of the interpolation point.
-!          KDEP    - indication of the interpolation stencil latitudial
-!                    dependences (used for LVECADIN=.T. option in ALADIN)
 ! ----------------------------------------------------------------------------
 !          PVETAF  - Values of ETA at full levels
 !          PVETAH  - Values of ETA at half levels
@@ -148,6 +147,44 @@ SUBROUTINE LARCINBAD(KASLB1,KPROMA,KSTGLO,&
 !          PCSL5   - 3D quantity to interpolate at O in the continuity equation.
 !          PCSL25  - Second quantity to interpolate at O
 !                    in the continuity equation.
+! ----------------------------------------------------------------------------
+!          KL0     - index of the four western points
+!                    of the 16 points interpolation grid.
+!          KLH0    - second value of index of the four western points
+!                    of the 16 points interpolation grid if needed.
+!          PDLO5   - distances for horizontal linear interpolations
+!                    in longitude (latitude rows 0, 1, 2, 3)
+!          PCLO5   - weights for horizontal cubic interpolations in
+!                    longitude (latitude rows 1, 2)
+!          PCLOSLD5- weights for horizontal cubic interpolations in
+!                    longitude, SLHD case (latitude rows 1, 2)
+!          PDLAT5  - distance for horizontal linear interpolations
+!                    in latitude
+!          PCLA5   - weights for horizontal cubic interpolations
+!                    in latitude
+!          PCLASLD5- weights for horizontal cubic interpolations
+!                    in latitude, SLHD case
+!          PDVER5  - distance for vertical linear interpolation
+!          PVINTW5 - vertical cubic interpolation weights
+!          PVINTWSLD5-vertical cubic interpolation weights, SLHD case
+!          KDEP    - indication of the interpolation stencil latitudial
+!                    dependences (used for LVECADIN=.T. option in ALADIN)
+! ----------------------------------------------------------------------------
+!          PDLO    - distances for horizontal linear interpolations
+!                    in longitude (latitude rows 0, 1, 2, 3)
+!          PCLO    - weights for horizontal cubic interpolations in
+!                    longitude (latitude rows 1, 2)
+!          PCLOSLD - weights for horizontal cubic interpolations in
+!                    longitude, SLHD case (latitude rows 1, 2)
+!          PDLAT   - distance for horizontal linear interpolations
+!                    in latitude
+!          PCLA    - weights for horizontal cubic interpolations
+!                    in latitude
+!          PCLASLD - weights for horizontal cubic interpolations
+!                    in latitude, SLHD case
+!          PDVER   - distance for vertical linear interpolation
+!          PVINTW  - vertical cubic interpolation weights
+!          PVINTWSLD-vertical cubic interpolation weights, SLHD case
 ! ----------------------------------------------------------------------------
 !          PLON    - computational sphere longitude of interpolation point.
 !          PLAT    - computational sphere latitude of interpolation point.
@@ -202,8 +239,10 @@ SUBROUTINE LARCINBAD(KASLB1,KPROMA,KSTGLO,&
 !      Modified 19-Mar-2007 K. Yessad: reorder according to LARCINB.
 !      F. Vana 17-Jul-2007 - cleaning
 !      E.Holm      07/06/27: Option to advect without wind increments (LADV5)
-!      G.Mozdzynski 21-Feb-2008: Use of locks made dynamic for performance
 !      NEC      11-Dec-2007 Optimizations
+!      G.Mozdzynski 21-Feb-2008: Use of locks made dynamic for performance
+!      F. Vana 13-Aug-2008 - weights driven interpolation, unification
+!                            of LAM and spherical interpolation for vect.
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPIM     ,JPRB
@@ -218,6 +257,7 @@ USE YOMLUN  , ONLY : NULERR, NULOUT
 USE YOMCT0  , ONLY : NPROC
 USE YOMMASK , ONLY : MASK_SL1, LSLONDEM
 USE YOM_YGFL, ONLY : YGFL     ,YGFLC
+USE YOMDYNA , ONLY : LSLHD_W  ,LSLHD_T
 USE OML_MOD  
 
 !     ------------------------------------------------------------------
@@ -299,17 +339,25 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCSL25(KASLB1,KFLDN:KFLDX)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMA,KFLEV,0:3)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLH0(KPROMA,KFLEV,0:3)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO5(KPROMA,KFLEV,0:3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO5(KPROMA,KFLEV,3,2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOSLD5(KPROMA,KFLEV,3,2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA5(KPROMA,KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA5(KPROMA,KFLEV,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLASLD5(KPROMA,KFLEV,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW5(KPROMA,KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW5(KPROMA,KFLEV,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD5(KPROMA,KFLEV,3)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDEP(KPROMA,KFLEV)
 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO(KPROMA,KFLEV,0:3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLO(KPROMA,KFLEV,3,2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLOSLD(KPROMA,KFLEV,3,2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLAT(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA(KPROMA,KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA(KPROMA,KFLEV,3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLASLD(KPROMA,KFLEV,3) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(KPROMA,KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(KPROMA,KFLEV,3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWSLD(KPROMA,KFLEV,3)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PO(KPROMA,KFLEV) 
@@ -336,7 +384,6 @@ CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK
 !REAL(KIND=JPRB) :: ZDLAT(KPROMA,KFLEV)
 !REAL(KIND=JPRB) :: ZCLA (KPROMA,KFLEV,2:4)
 !REAL(KIND=JPRB) :: ZDLO (KPROMA,KFLEV,0:3)
-REAL(KIND=JPRB) :: ZFUN5 (KPROMA,KFLEV,12)
 !REAL(KIND=JPRB) :: ZDVER   (KPROMA,KFLEV)
 !REAL(KIND=JPRB) :: ZVINTW  (KPROMA,KFLEV,2:4)
 !REAL(KIND=JPRB) :: ZUF     (KPROMA,KFLEV)
@@ -348,11 +395,9 @@ INTEGER(KIND=JPIM) :: ISIGN(KFLDSLB1)
 INTEGER(KIND=JPIM) :: IENOUGH, IHOR, ISEP, &
  & ITLAG, IVLAG, IWIS, IWLAG, JLEV, &
  & JROF, INCA, JINC, JFLD, JGFL,&
- & ILEVELS,ISTART,ISTOP,IOFF, JSTAR, IPOI, IPROF, ILOCK
+ & ILEVELS,ISTART,ISTOP,IOFF, JSTAR, IPOI, ILOCK
 
-LOGICAL         :: LLADV5
-
-REAL(KIND=JPRB) :: ZD1,ZD2,Z6_R
+LOGICAL         :: LLADV5, LLSLHD_P, LLSLHD_GFL
 
 REAL(KIND=JPRB),ALLOCATABLE    :: ZINC(:,:)
 INTEGER(KIND=JPIM),ALLOCATABLE :: INC(:,:)
@@ -368,15 +413,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZDEPI, ZPIS2
 INTEGER(KIND=JPIM) :: IERR
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "laiddi_init.intfb.h"
 #include "laidditlad.intfb.h"
-#include "elaidditlad.intfb.h"
 #include "laitli_init.intfb.h"
 #include "laitlitlad.intfb.h"
 #include "laitri_init.intfb.h"
-#include "laitritlad.intfb.h"
-#include "elaitritlad.intfb.h"
+#include "laitre_gmv_ad.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -392,30 +437,6 @@ IF(CDLOCK /= 'LARCINBAD') CALL ABOR1('LARCINBAD: BAD NUMBER OF ARGUMENTS!')
 
 !*       1.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
-
-!*        1.1 Precompute functions for cubic interpolation:
-
-Z6_R=1.0_JPRB/6._JPRB
-DO JLEV=1,KFLEV
-  DO JROF=KSTART,KPROF
-    ZD1=PDLO5(JROF,JLEV,1)
-    ZD2=PDLO5(JROF,JLEV,2)
-    ZFUN5(JROF,JLEV,1)=0.5_JPRB*(ZD1+1.0_JPRB)*(ZD1-2.0_JPRB)*(ZD1-1.0_JPRB)
-    ZFUN5(JROF,JLEV,2)=-0.5_JPRB*(ZD1+1.0_JPRB)*(ZD1-2.0_JPRB)*ZD1
-    ZFUN5(JROF,JLEV,3)=ZD1*(ZD1-1.0_JPRB)*(ZD1+1.0_JPRB)*Z6_R
-    ZFUN5(JROF,JLEV,4)=0.5_JPRB*(ZD2+1.0_JPRB)*(ZD2-2.0_JPRB)*(ZD2-1.0_JPRB)
-    ZFUN5(JROF,JLEV,5)=-0.5_JPRB*(ZD2+1.0_JPRB)*(ZD2-2.0_JPRB)*ZD2
-    ZFUN5(JROF,JLEV,6)=ZD2*(ZD2-1.0_JPRB)*(ZD2+1.0_JPRB)*Z6_R
-    ZFUN5(JROF,JLEV,7)=0.5_JPRB*(3._JPRB*ZD1*ZD1-4._JPRB*ZD1-1.0_JPRB)
-    ZFUN5(JROF,JLEV,8)=-0.5_JPRB*(3._JPRB*ZD1*ZD1-2.0_JPRB*ZD1-2.0_JPRB)
-    ZFUN5(JROF,JLEV,9)=(3._JPRB*ZD1*ZD1-1.0_JPRB)*Z6_R
-    ZFUN5(JROF,JLEV,10)=0.5_JPRB*(3._JPRB*ZD2*ZD2-4._JPRB*ZD2-1.0_JPRB)
-    ZFUN5(JROF,JLEV,11)=-0.5_JPRB*(3._JPRB*ZD2*ZD2-2.0_JPRB*ZD2-2.0_JPRB)
-    ZFUN5(JROF,JLEV,12)=(3._JPRB*ZD2*ZD2-1.0_JPRB)*Z6_R
-  ENDDO
-ENDDO
-
-!*        1.2 Miscellaneous:
 
 IF (LVECADIN) THEN
   ALLOCATE(ZINC(KDIM*KFLEV+1,KPROMA))
@@ -487,248 +508,145 @@ ENDIF
 INCA=1
 ILOCK=0
 
-IF (LDPLANE .AND. LVECADIN) THEN  !* LAM geometry on vector platforms
+! * U-Momentum equation:
 
-  ! * U-Momentum equation:
+IF(IWLAG == 3) THEN
 
-  IF(IWLAG == 3) THEN
-
-    ! --- part of the RHS requiring a trilinear interpolation:
-    ! ZUF(KSTART:KPROF,1:KFLEV)=PUF(KSTART:KPROF,1:KFLEV)
-    CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-     & MSLB1U0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1U0)),&
-     & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-     & PDLAT5,PDLO5(1,1,1),PDVER5,&
-     & INC(INCA,1),ZINC(INCA,1),KDIM,PUSL2,PUSL25,PUF)
-    INCA=INCA+8
-
-    ! --- save U in some cases:
-    IF (LD2TLFF1) THEN
-      ! Interpolate U at the origin point and use PUFZ
-      ! to store the interpolated quantities.
-      CALL ELAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,MSLB1UR0,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1UR0)),&
-       & KDEP,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,&
-       & ZFUN5,KL0(1,1,0),PVINTW,PVINTW5,&
-       & INC(INCA,1),ZINC(INCA,1),KDIM,PURL05,PUFZ)  
-      INCA=INCA+32
-    ELSE
-      ! Save PUF in case of refined treatment of
-      ! Coriolis term and lagged physics in 2TL scheme:
-      PUF(KSTART:KPROF,1:KFLEV)=&
-       & PUF(KSTART:KPROF,1:KFLEV)+PUFZ(KSTART:KPROF,1:KFLEV)  
-    ENDIF
-
-  ENDIF
-
-  ! --- part of the RHS requiring a "high order" interpolation:
-  !     (ELAITRE_GMV_AD = ELAITRITLAD for the time being)
-  CALL ELAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-   & KFLDX,MSLB1U9,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1U9)),&
-   & KDEP,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,&
-   & ZFUN5,KL0(1,1,0),PVINTW,PVINTW5,&
-   & INC(INCA,1),ZINC(INCA,1),KDIM,PUSL5,PUF)  
-  INCA=INCA+32
-
-  ! * V-Momentum equation:
-
-  IF(IWLAG == 3) THEN
-
-    ! --- part of the RHS requiring a trilinear interpolation:
-    ! ZVF(KSTART:KPROF,1:KFLEV)=PVF(KSTART:KPROF,1:KFLEV)
-    CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-     & MSLB1V0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1V0)),&
-     & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-     & PDLAT5,PDLO5(1,1,1),PDVER5,&
-     & INC(INCA,1),ZINC(INCA,1),KDIM,PVSL2,PVSL25,PVF)
-    INCA=INCA+8
-
-    ! --- save V in some cases:
-    IF (LD2TLFF1) THEN
-      ! Interpolate V at the origin point and use PVFZ
-      ! to store the interpolated quantities.
-      CALL ELAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,MSLB1VR0,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1VR0)),&
-       & KDEP,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,&
-       & ZFUN5,KL0(1,1,0),PVINTW,PVINTW5,&
-       & INC(INCA,1),ZINC(INCA,1),KDIM,PVRL05,PVFZ)  
-      INCA=INCA+32
-    ELSE
-      ! Save PVF in case of refined treatment of
-      ! Coriolis term and lagged physics in 2TL scheme:
-      PVF(KSTART:KPROF,1:KFLEV)=&
-       & PVF(KSTART:KPROF,1:KFLEV)+PVFZ(KSTART:KPROF,1:KFLEV)  
-    ENDIF
-
-  ENDIF
-
-  ! --- part of the RHS requiring a "high order" interpolation:
-  !     (ELAITRE_GMV_AD = ELAITRITLAD for the time being)
-  CALL ELAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-   & KFLDX,MSLB1V9,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1V9)),&
-   & KDEP,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,&
-   & ZFUN5,KL0(1,1,0),PVINTW,PVINTW5,&
-   & INC(INCA,1),ZINC(INCA,1),KDIM,PVSL5,PVF)  
-  INCA=INCA+32
-
-  ! * Temperature equation:
-
-  IF(ITLAG == 3) THEN
-    ! --- part of the RHS requiring a trilinear interpolation:
-    ! ZTF(KSTART:KPROF,1:KFLEV)=PTF(KSTART:KPROF,1:KFLEV)
-    CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-     & MSLB1T0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1T0)),&
-     & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-     & PDLAT5,PDLO5(1,1,1),PDVER5,&
-     & INC(INCA,1),ZINC(INCA,1),KDIM,PTSL2,PTSL25,PTF)
-    INCA=INCA+8
-  ENDIF
-
-  ! --- part of the RHS requiring a "high order" interpolation:
-  !     (ELAITRE_GMV_AD = ELAITRITLAD for the time being)
-  CALL ELAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-   & KFLDX,MSLB1T9,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1T9)),&
-   & KDEP,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,&
-   & ZFUN5,KL0(1,1,0),PVINTW,PVINTW5,&
-   & INC(INCA,1),ZINC(INCA,1),KDIM,PTSL5,PTF) 
-  INCA=INCA+32
-
-ELSE      !* global model or LAM on scalars
-
-  ! * U-Momentum equation:
-
-  IF(IWLAG == 3) THEN
-
-    ! --- part of the RHS requiring a trilinear interpolation:
-    ! ZUF(KSTART:KPROF,1:KFLEV)=PUF(KSTART:KPROF,1:KFLEV)
-    ILOCK=ILOCK+1
-    IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
-    CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-     & MSLB1U0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1U0)),&
-     & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-     & PDLAT5,PDLO5(1,1,1),PDVER5,&
-     & INC(INCA,1),ZINC(INCA,1),KDIM,PUSL2,PUSL25,PUF)  
-    INCA=INCA+8
-    IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(ILOCK))
-
-    ! --- save U in some cases:
-    IF (LD2TLFF1) THEN
-      ! Interpolate U at the origin point and use PUFZ
-      ! to store the interpolated quantities.
-      LLADV5=.FALSE.
-      ILOCK=ILOCK+1
-      IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
-      CALL LAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,MSLB1UR0,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1UR0)),&
-       & LVECADIN,LLADV5,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,&
-       & ZFUN5,KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
-       & INC(INCA,1),ZINC(INCA,1),KDIM,PURL0,PURL05,PUFZ)  
-      INCA=INCA+32
-      IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(ILOCK))
-    ELSE
-      ! Save PUF in case of refined treatment of
-      ! Coriolis term and lagged physics in 2TL scheme:
-      PUF(KSTART:KPROF,1:KFLEV)=&
-       & PUF(KSTART:KPROF,1:KFLEV)+PUFZ(KSTART:KPROF,1:KFLEV)  
-    ENDIF
-
-  ENDIF
-
-  ! --- part of the RHS requiring a "high order" interpolation:
-  !     (LAITRE_GMV_AD = LAITRITLAD for the time being)
-  LLADV5=.FALSE.
+  ! --- part of the RHS requiring a trilinear interpolation:
+  ! ZUF(KSTART:KPROF,1:KFLEV)=PUF(KSTART:KPROF,1:KFLEV)
   ILOCK=ILOCK+1
   IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
-  CALL LAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-   & KFLDX,MSLB1U9,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1U9)),&
-   & LVECADIN,LLADV5,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,&
-   & ZFUN5,KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
-   & INC(INCA,1),ZINC(INCA,1),KDIM,PUSL,PUSL5,PUF)  
-  INCA=INCA+32
+  CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
+   & MSLB1U0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1U0)),&
+   & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+   & PDLAT5,PDLO5(1,1,1),PDVER5,&
+   & INC(INCA,1),ZINC(INCA,1),KDIM,PUSL2,PUSL25,PUF)  
+  INCA=INCA+8
   IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(ILOCK))
 
-  ! * V-Momentum equation:
-
-  IF(IWLAG == 3) THEN
-
-    ! --- part of the RHS requiring a trilinear interpolation:
-    ! ZVF(KSTART:KPROF,1:KFLEV)=PVF(KSTART:KPROF,1:KFLEV)
+  ! --- save U in some cases:
+  IF (LD2TLFF1) THEN
+    ! Interpolate U at the origin point and use PUFZ
+    ! to store the interpolated quantities.
     ILOCK=ILOCK+1
     IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
-    CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-     & MSLB1V0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1V0)),&
-     & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-     & PDLAT5,PDLO5(1,1,1),PDVER5,&
-     & INC(INCA,1),ZINC(INCA,1),KDIM,PVSL2,PVSL25,PVF)  
-    INCA=INCA+8
+    LLADV5=.FALSE.
+    CALL LAITRE_GMV_AD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+     & KFLDX,MSLB1UR0,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1UR0)),&
+     & KDEP,LVECADIN,LDPLANE,LSLHD_W,LLADV5,&
+     & PDLAT,PCLA,PCLASLD,PDLO,PCLO,PCLOSLD,&
+     & PDLAT5,PCLA5,PCLASLD5,PDLO5,PCLO5,PCLOSLD5,&
+     & KL0(1,1,0),PVINTW,PVINTWSLD,PVINTW5,PVINTWSLD5,&
+     & INC(INCA,1),ZINC(INCA,1),KDIM,PURL0,PURL05,PUFZ)  
+    INCA=INCA+32
     IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(ILOCK))
-
-    ! --- save V in some cases:
-    IF (LD2TLFF1) THEN
-      ! Interpolate V at the origin point and use PVFZ
-      ! to store the interpolated quantities.
-      LLADV5=.FALSE.
-      ILOCK=ILOCK+1
-      IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
-      CALL LAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,MSLB1VR0,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1VR0)),&
-       & LVECADIN,LLADV5,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,&
-       & ZFUN5,KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
-       & INC(INCA,1),ZINC(INCA,1),KDIM,PVRL0,PVRL05,PVFZ)  
-      INCA=INCA+32
-      IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(ILOCK))
-    ELSE
-      ! Save PVF in case of refined treatment of
-      ! Coriolis term and lagged physics in 2TL scheme:
-      PVF(KSTART:KPROF,1:KFLEV)=&
-       & PVF(KSTART:KPROF,1:KFLEV)+PVFZ(KSTART:KPROF,1:KFLEV)  
-    ENDIF
-
+  ELSE
+    ! Save PUF in case of refined treatment of
+    ! Coriolis term and lagged physics in 2TL scheme:
+    PUF(KSTART:KPROF,1:KFLEV)=&
+     & PUF(KSTART:KPROF,1:KFLEV)+PUFZ(KSTART:KPROF,1:KFLEV)  
   ENDIF
 
-  ! --- part of the RHS requiring a "high order" interpolation:
-  !     (LAITRE_GMV_AD = LAITRITLAD for the time being)
-  LLADV5=.FALSE.
+ENDIF
+
+! --- part of the RHS requiring a "high order" interpolation:
+ILOCK=ILOCK+1
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
+LLADV5=.FALSE.
+CALL LAITRE_GMV_AD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+ & KFLDX,MSLB1U9,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1U9)),&
+ & KDEP,LVECADIN,LDPLANE,LSLHD_W,LLADV5,&
+ & PDLAT,PCLA,PCLASLD,PDLO,PCLO,PCLOSLD,&
+ & PDLAT5,PCLA5,PCLASLD5,PDLO5,PCLO5,PCLOSLD5,&
+ & KL0(1,1,0),PVINTW,PVINTWSLD,PVINTW5,PVINTWSLD5,&
+ & INC(INCA,1),ZINC(INCA,1),KDIM,PUSL,PUSL5,PUF)  
+INCA=INCA+32
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(ILOCK))
+
+! * V-Momentum equation:
+
+IF(IWLAG == 3) THEN
+
+  ! --- part of the RHS requiring a trilinear interpolation:
+  ! ZVF(KSTART:KPROF,1:KFLEV)=PVF(KSTART:KPROF,1:KFLEV)
   ILOCK=ILOCK+1
   IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
-  CALL LAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-   & KFLDX,MSLB1V9,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1V9)),&
-   & LVECADIN,LLADV5,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,&
-   & ZFUN5,KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
-   & INC(INCA,1),ZINC(INCA,1),KDIM,PVSL,PVSL5,PVF)  
-  INCA=INCA+32
+  CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
+   & MSLB1V0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1V0)),&
+   & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+   & PDLAT5,PDLO5(1,1,1),PDVER5,&
+   & INC(INCA,1),ZINC(INCA,1),KDIM,PVSL2,PVSL25,PVF)  
+  INCA=INCA+8
   IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(ILOCK))
 
-  ! * Temperature equation:
-
-  IF(ITLAG == 3) THEN
-    ! --- part of the RHS requiring a trilinear interpolation:
-    ! ZTF(KSTART:KPROF,1:KFLEV)=PTF(KSTART:KPROF,1:KFLEV)
+  ! --- save V in some cases:
+  IF (LD2TLFF1) THEN
+    ! Interpolate V at the origin point and use PVFZ
+    ! to store the interpolated quantities.
     ILOCK=ILOCK+1
     IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
-    CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-     & MSLB1T0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1T0)),&
-     & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-     & PDLAT5,PDLO5(1,1,1),PDVER5,&
-     & INC(INCA,1),ZINC(INCA,1),KDIM,PTSL2,PTSL25,PTF)  
-    INCA=INCA+8
+    LLADV5=.FALSE.
+    CALL LAITRE_GMV_AD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+     & KFLDX,MSLB1VR0,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1VR0)),&
+     & KDEP,LVECADIN,LDPLANE,LSLHD_W,LLADV5,&
+     & PDLAT,PCLA,PCLASLD,PDLO,PCLO,PCLOSLD,&
+     & PDLAT5,PCLA5,PCLASLD5,PDLO5,PCLO5,PCLOSLD5,&
+     & KL0(1,1,0),PVINTW,PVINTWSLD,PVINTW5,PVINTWSLD5,&
+     & INC(INCA,1),ZINC(INCA,1),KDIM,PVRL0,PVRL05,PVFZ)  
+    INCA=INCA+32
     IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(ILOCK))
+  ELSE
+    ! Save PVF in case of refined treatment of
+    ! Coriolis term and lagged physics in 2TL scheme:
+    PVF(KSTART:KPROF,1:KFLEV)=&
+     & PVF(KSTART:KPROF,1:KFLEV)+PVFZ(KSTART:KPROF,1:KFLEV)  
   ENDIF
 
-  ! --- part of the RHS requiring a "high order" interpolation:
-  !     (LAITRE_GMV_AD = LAITRITLAD for the time being)
-  LLADV5=.FALSE.
+ENDIF
+
+! --- part of the RHS requiring a "high order" interpolation:
+ILOCK=ILOCK+1
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
+LLADV5=.FALSE.
+CALL LAITRE_GMV_AD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+ & KFLDX,MSLB1V9,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1V9)),&
+ & KDEP,LVECADIN,LDPLANE,LSLHD_W,LLADV5,&
+ & PDLAT,PCLA,PCLASLD,PDLO,PCLO,PCLOSLD,&
+ & PDLAT5,PCLA5,PCLASLD5,PDLO5,PCLO5,PCLOSLD5,&
+ & KL0(1,1,0),PVINTW,PVINTWSLD,PVINTW5,PVINTWSLD5,&
+ & INC(INCA,1),ZINC(INCA,1),KDIM,PVSL,PVSL5,PVF)  
+INCA=INCA+32
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(ILOCK))
+
+! * Temperature equation:
+
+IF(ITLAG == 3) THEN
+  ! --- part of the RHS requiring a trilinear interpolation:
+  ! ZTF(KSTART:KPROF,1:KFLEV)=PTF(KSTART:KPROF,1:KFLEV)
   ILOCK=ILOCK+1
   IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
-  CALL LAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-   & KFLDX,MSLB1T9,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1T9)),&
-   & LVECADIN,LLADV5,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,&
-   & ZFUN5,KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
-   & INC(INCA,1),ZINC(INCA,1),KDIM,PTSL,PTSL5,PTF) 
-  INCA=INCA+32
+  CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
+   & MSLB1T0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1T0)),&
+   & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+   & PDLAT5,PDLO5(1,1,1),PDVER5,&
+   & INC(INCA,1),ZINC(INCA,1),KDIM,PTSL2,PTSL25,PTF)  
+  INCA=INCA+8
   IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(ILOCK))
+ENDIF
 
-ENDIF        !* End of LAM/GM model splitting
+! --- part of the RHS requiring a "high order" interpolation:
+ILOCK=ILOCK+1
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
+LLADV5=.FALSE.
+CALL LAITRE_GMV_AD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+ & KFLDX,MSLB1T9,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1T9)),&
+ & KDEP,LVECADIN,LDPLANE,LSLHD_T,LLADV5,&
+ & PDLAT,PCLA,PCLASLD,PDLO,PCLO,PCLOSLD,&
+ & PDLAT5,PCLA5,PCLASLD5,PDLO5,PCLO5,PCLOSLD5,&
+ & KL0(1,1,0),PVINTW,PVINTWSLD,PVINTW5,PVINTWSLD5,&
+ & INC(INCA,1),ZINC(INCA,1),KDIM,PTSL,PTSL5,PTF) 
+INCA=INCA+32
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(ILOCK))
 
 !     ------------------------------------------------------------------
 
@@ -737,50 +655,29 @@ ENDIF        !* End of LAM/GM model splitting
 
 ! * The interpolations are tri-dimensional ones.
 
-IF (LDPLANE .AND. LVECADIN) THEN  !* LAM geometry on vector platforms
-
-  DO JGFL=1,YGFL%NUMFLDS
-    IF(YGFLC(JGFL)%LADV) THEN
-      ! --- part of the RHS requiring a "high order" interpolation:
-      !     (ELAITRE_GFL_AD = ELAITRITLAD for the time being)
-      IPOI=(YGFLC(JGFL)%MP_SL1-1)*(KFLEV+2)
-      CALL ELAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,MSLB1GFL9+IPOI,ISEP,IMAP32,&
-       & ZSIGN32(1,1,1,ISIGN(MSLB1GFL9+IPOI)),&
-       & KDEP,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,&
-       & ZFUN5,KL0(1,1,0),PVINTW,PVINTW5,&
-       & INC(INCA,1),ZINC(INCA,1),KDIM,&
-       & PGFLSL5(1,KFLDN,YGFLC(JGFL)%MP_SL1),&
-       & PGFLF(1,1,JGFL))  
-      INCA=INCA+32
-    ENDIF
-  ENDDO
-
-ELSE      !* global model or LAM on scalars
-
-
-  DO JGFL=1,YGFL%NUMFLDS
-    IF(YGFLC(JGFL)%LADV) THEN
-      ! --- part of the RHS requiring a "high order" interpolation:
-      !     (LAITRE_GFL_AD = LAITRITLAD for the time being)
-      IPOI=(YGFLC(JGFL)%MP_SL1-1)*(KFLEV+2)
-      LLADV5=YGFLC(JGFL)%LADV5
-      ILOCK=ILOCK+1
-      IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
-      CALL LAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,MSLB1GFL9+IPOI,ISEP,IMAP32,&
-       & ZSIGN32(1,1,1,ISIGN(MSLB1GFL9+IPOI)),&
-       & LVECADIN,LLADV5,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,&
-       & ZFUN5,KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
-       & INC(INCA,1),ZINC(INCA,1),KDIM,&
-       & PGFLSL(1,KFLDN,YGFLC(JGFL)%MP_SL1),PGFLSL5(1,KFLDN,YGFLC(JGFL)%MP_SL1),&
-       & PGFLF(1,1,JGFL))  
-      INCA=INCA+32
-      IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(ILOCK))
-    ENDIF
-  ENDDO
-
-ENDIF        !* End of LAM/GM model splitting
+DO JGFL=1,YGFL%NUMFLDS
+  IF(YGFLC(JGFL)%LADV) THEN
+    ! --- part of the RHS requiring a "high order" interpolation:
+    !     (LAITRE_GFL_AD = LAITRE_GMV_AD for the time being)
+    IPOI=(YGFLC(JGFL)%MP_SL1-1)*(KFLEV+2)
+    LLADV5=YGFLC(JGFL)%LADV5
+    LLSLHD_GFL=( YGFLC(JGFL)%CSLINT == 'LAITRI(SLD) ' )
+    ILOCK=ILOCK+1
+    IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
+    CALL LAITRE_GMV_AD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+     & KFLDX,MSLB1GFL9+IPOI,ISEP,IMAP32,&
+     & ZSIGN32(1,1,1,ISIGN(MSLB1GFL9+IPOI)),&
+     & KDEP,LVECADIN,LDPLANE,LLSLHD_GFL,LLADV5,&
+     & PDLAT,PCLA,PCLASLD,PDLO,PCLO,PCLOSLD,&
+     & PDLAT5,PCLA5,PCLASLD5,PDLO5,PCLO5,PCLOSLD5,&
+     & KL0(1,1,0),PVINTW,PVINTWSLD,PVINTW5,PVINTWSLD5,&
+     & INC(INCA,1),ZINC(INCA,1),KDIM,&
+     & PGFLSL(1,KFLDN,YGFLC(JGFL)%MP_SL1),PGFLSL5(1,KFLDN,YGFLC(JGFL)%MP_SL1),&
+     & PGFLF(1,1,JGFL))  
+    INCA=INCA+32
+    IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(ILOCK))
+  ENDIF
+ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -791,77 +688,45 @@ ENDIF        !* End of LAM/GM model splitting
 
 ! * Continuity equation:
 
-IF (LDPLANE .AND. LVECADIN) THEN  !* LAM geometry on vector platforms
+! --- 3D part of the RHS requiring a "high order" interpolation:
 
-  ! --- 3D part of the RHS requiring a "high order" interpolation:
-  !     (ELAITRE_GMV_AD = ELAITRITLAD for the time being)
-  IF(IVLAG == 2) THEN
-    CALL ELAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-     & KFLDX,MSLB1C9,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1C9)),&
-     & KDEP,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,&
-     & ZFUN5,KL0(1,1,0),PVINTW,PVINTW5,&
-     & INC(INCA,1),ZINC(INCA,1),KDIM,PCSL5,PCF)  
-    INCA=INCA+32
-  ENDIF
+ILOCK=ILOCK+1
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
 
-  ! --- 3D part of the RHS requiring a trilinear interpolation:
-  IF(IVLAG == 3) THEN
-    CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-     & MSLB1C9,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1C9)),&
-     & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-     & PDLAT5,PDLO5(1,1,1),PDVER5,&
-     & INC(INCA,1),ZINC(INCA,1),KDIM,PCSL,PCSL5,PCF)
-    INCA=INCA+8
-  ENDIF
+IF(IVLAG == 2) THEN
+  LLADV5=.FALSE.
+  LLSLHD_P=.FALSE. ! SLHD should not be applied to cont. equation
+  CALL LAITRE_GMV_AD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+   & KFLDX,MSLB1C9,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1C9)),&
+   & KDEP,LVECADIN,LDPLANE,LLSLHD_P,LLADV5,&
+   & PDLAT,PCLA,PCLASLD,PDLO,PCLO,PCLOSLD,&
+   & PDLAT5,PCLA5,PCLASLD5,PDLO5,PCLO5,PCLOSLD5,&
+   & KL0(1,1,0),PVINTW,PVINTWSLD,PVINTW5,PVINTWSLD5,&
+   & INC(INCA,1),ZINC(INCA,1),KDIM,PCSL,PCSL5,PCF)  
+  INCA=INCA+32
+ENDIF
 
-  ! --- 2D part of the RHS requiring a "high order" interpolation:
-  CALL ELAIDDITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-   & MSLB1C0,ISEP,IMAP12,ZSIGN12(1,1,1,ISIGN(MSLB1C0)),&
-   & KDEP,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
-   & KLH0(1,1,0),INC(INCA,1),ZINC(INCA,1),KDIM,PCSL25,PDP)  
-  INCA=INCA+12
+! --- 3D part of the RHS requiring a trilinear interpolation:
+IF(IVLAG == 3) THEN
+  CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
+   & MSLB1C9,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1C9)),&
+   & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+   & PDLAT5,PDLO5(1,1,1),PDVER5,&
+   & INC(INCA,1),ZINC(INCA,1),KDIM,PCSL,PCSL5,PCF)  
+  INCA=INCA+8
+ENDIF
 
-ELSE      !* global model or LAM on scalars
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(ILOCK))
 
-  ! --- 3D part of the RHS requiring a "high order" interpolation:
-  !     (LAITRE_GMV_AD = LAITRITLAD for the time being)
-
-  ILOCK=ILOCK+1
-  IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
-
-  IF(IVLAG == 2) THEN
-    LLADV5=.FALSE.
-    CALL LAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-     & KFLDX,MSLB1C9,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1C9)),&
-     & LVECADIN,LLADV5,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,&
-     & ZFUN5,KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
-     & INC(INCA,1),ZINC(INCA,1),KDIM,PCSL,PCSL5,PCF)  
-    INCA=INCA+32
-  ENDIF
-
-  ! --- 3D part of the RHS requiring a trilinear interpolation:
-  IF(IVLAG == 3) THEN
-    CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-     & MSLB1C9,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1C9)),&
-     & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-     & PDLAT5,PDLO5(1,1,1),PDVER5,&
-     & INC(INCA,1),ZINC(INCA,1),KDIM,PCSL,PCSL5,PCF)  
-    INCA=INCA+8
-  ENDIF
-
-  IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(ILOCK))
-
-  ! --- 2D part of the RHS requiring a "high order" interpolation:
-  ILOCK=ILOCK+1
-  IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
-  CALL LAIDDITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-   & MSLB1C0,ISEP,IMAP12,ZSIGN12(1,1,1,ISIGN(MSLB1C0)),&
-   & LVECADIN,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
-   & KLH0(1,1,0),INC(INCA,1),ZINC(INCA,1),KDIM,PCSL2,PCSL25,PDP)  
-  INCA=INCA+12
-  IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(ILOCK))
-
-ENDIF        !* End of LAM/GM model splitting
+! --- 2D part of the RHS requiring a "high order" interpolation:
+ILOCK=ILOCK+1
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
+CALL LAIDDITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
+ & MSLB1C0,ISEP,IMAP12,ZSIGN12(1,1,1,ISIGN(MSLB1C0)),&
+ & KDEP,LVECADIN,LDPLANE,PCLA,PDLO,PCLO,PCLA5,PDLO5,PCLO5,&
+ & KLH0(1,1,0),INC(INCA,1),ZINC(INCA,1),KDIM,PCSL2,PCSL25,PDP)  
+INCA=INCA+12
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(ILOCK))
 
 !     ------------------------------------------------------------------
 
@@ -874,10 +739,9 @@ IF( ILOCK > SIZE(KLOCK) )THEN
   CALL ABOR1('LARCINBAD: PLEASE INCREASE JP_LOCKS IN CALL_SL_AD')
 ENDIF
 
-
 IF (LVECADIN) THEN
 
-  IF (OML_OMP()) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(1))  
+  IF (OML_OMP()) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(1))
 
   ! Finally, do all the updates together (if in vector mode):
 
@@ -885,14 +749,6 @@ IF (LVECADIN) THEN
   !!! (loop on JINC must be innermost for vectorization;
   !!! the chopping is done to guarantee safety of the vectorization;
   !!! outer loop must be on JROF for reproducibility)
-
-  !!! NOTE2 (for LAM): The contribution of the points outside
-  !!! C+I domain is always zero. Hence the computation of ZINC
-  !!! and INC is skipped there as we don't care those points.
-  !!! However this can be a source of problem for some platforms
-  !!! or strict options as it is realized by setting the INC=0
-  !!! (which is out of the SL buffer bounds) there. 
-
 
   INCA=INCA-1
 
@@ -926,10 +782,9 @@ IF (LVECADIN) THEN
     ENDDO
   ENDDO
 
-  IF (OML_OMP()) CALL OML_INCR_EVENT(KPROF,KLOCK(1))  
+  IF (OML_OMP()) CALL OML_INCR_EVENT(KPROF,KLOCK(1))
 
 ENDIF
-
 
 IF( .NOT.LSLADREP .AND. NSIM4D == 0 .AND. LSLONDEM .AND. NPROC > 1)THEN
   
@@ -979,6 +834,7 @@ IF( LSLADREP .AND. NSIM4D == 0 .AND. NPROC > 1  )THEN
     ENDDO
   ENDDO
 ENDIF
+
 
 !PDLAT(:,:)=PDLAT(:,:)+ZDLAT(:,:)
 !PCLA(:,:,:)=PCLA(:,:,:)+ZCLA(:,:,:)

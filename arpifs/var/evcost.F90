@@ -54,7 +54,7 @@ SUBROUTINE EVCOST(PZF)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        V. Guidard    01-Apr-2004 bugfix on FUVB + Add jk event
-
+!        B. Chapnik    22-sep-2008 ad 1D contribution to Jc (lelam case)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -75,7 +75,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NSIM4DL  ,NITER4D  ,LJC     ,GCVJO    ,LJCDFI   ,LCONGRAD ,LAVCGL ,&
  & LUSEJCDFI, LUSEJCNMI, LMODERR , LAVARC  ,LREPRO4DVAR
 USE YOMCVA   , ONLY :   NVAPARAM
-USE YOMJCDFI  , ONLY: RSUMJCDFI
+USE YOMJCDFI  , ONLY: RSUMJCDFI   ,RSUMJCDFI1D
 USE YEMJK    , ONLY : LEJK
 USE YOMJQ    , ONLY : FJQCOST
 USE YOMVARBC , ONLY : AFJPCOST
@@ -182,7 +182,10 @@ ENDIF
 
 ZJCDFI = 0.0_JPRB
 IF (LJCDFI) THEN
-  ZJCDFI = 0.5_JPRB*SUM(RSUMJCDFI(:))
+  !ZJCDFI = 0.5_JPRB*SUM(RSUMJCDFI(:))
+   ZJCDFI = SUM(RSUMJCDFI(:)) ! bc 0.5 factor already in evjcdfi
+    !Add the mean wind components				      <
+  ZJCDFI=ZJCDFI+RSUMJCDFI1D
   WRITE(NULOUT,*)'Jc-DFI cost function = ',ZJCDFI,'--   NSIM4D = ',NSIM4D
   IF (LUSEJCDFI) PZF = PZF + ZJCDFI
 ENDIF

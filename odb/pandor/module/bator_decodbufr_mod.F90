@@ -1228,7 +1228,7 @@ iret=0
 
 ! rejet si producteur non prevu
     if (iprod /= 254 .and. iprod /= 160 .and. &
-      & iprod /= 34) then
+      & iprod /= 34 .and. iprod /= 173) then
       iterr(2) = iterr(2)+1
       cycle subset
     endif
@@ -1717,6 +1717,7 @@ END SUBROUTINE bator_lbufr_qscat
 ! Poli. Modified on 18/04/2007. Remove bending angle observations equal to 0.
 ! Poli. Modified on 18/04/2007. Removed print * instructions
 ! Poli. Modified on 11/12/2007. Throw out profiles with confidence < 100%
+! Poli. Modified on 05/06/2008. Adaptations for METOP GRAS
 !========================================================================
 
 SUBROUTINE bator_lbufr_gpsro(nomfic,kobs,kw)
@@ -1728,13 +1729,14 @@ INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 CHARACTER(len=13), INTENT(IN) :: nomfic
 INTEGER(KIND=JPIM) :: iret, iword, kel, j, jc, jg, jf, jd, je, &
                     & nblevels, nblevels_bending, nblevels_refrac, nbfreqs, &
-                    & nblevels_temperature
+                    & nblevels_temperature, satid, satid_METOP=4
 INTEGER(KIND=JPIM), PARAMETER :: nmxlevels=300 ! nb max de niveaux par obs
-INTEGER(KIND=JPIM) :: j0, j1, jinc, iobs0, iobs00, iterr(27), &
+INTEGER(KIND=JPIM) :: j0, j1, jinc, iobs0, iobs00, iterr(29), &
                     & isoundingid, j2, nulbufr
 INTEGER(KIND=JPIB) :: iw0, iw00, jw, jw0, nw0
 INTEGER(KIND=JPIM), DIMENSION(:), ALLOCATABLE:: jc_pointer_obs,jc_pointer_wagon
-REAL(KIND=JPRB) :: vlat_prof, vlon_prof, vlat, vlon, fmean
+REAL(KIND=JPRB) :: vlat_prof, vlon_prof, vlat, vlon, fmean, &
+                    & zprofile_qc, zprofile_confidence
 LOGICAL         :: llignore_tpd,ll_applyqc1,ll_applyqc2,ll_applyqc3
 LOGICAL         :: ll_bad_confidence, ll_bad_product, ll_bad_exph_proc, &
                  & ll_bad_bend_proc, ll_bkg_product
@@ -1797,23 +1799,29 @@ iret=0
 
   subset : do j=1,ksup(6)
 
+    ! get satid and profile QC
+    satid=int(values((j-1)*kel+1))
+    zprofile_qc=values((j-1)*kel+13)
+    zprofile_confidence=values((j-1)*kel+14)
+
     ! QC: remove the following:
     ! - profiles with per cent confidence < 100%
     ! - profiles marked as bad (either at top level, or during 
     !   bending angle processing, or during excess phase processing)
     ! - profiles which are in fact "background"
-    ll_bad_confidence=values((j-1)*kel+14) <= 99.9
-    ll_bad_product   =ibits(int(values((j-1)*kel+13)),15,1) == 1
-    ll_bad_exph_proc =ibits(int(values((j-1)*kel+13)),12,1) == 1
-    ll_bad_bend_proc =ibits(int(values((j-1)*kel+13)),11,1) == 1
-    ll_bkg_product   =ibits(int(values((j-1)*kel+13)), 1,1) == 1
+    ll_bad_confidence=zprofile_confidence <= 99.9
+    ll_bad_product   =ibits(int(zprofile_qc),15,1) == 1
+    ll_bad_exph_proc =ibits(int(zprofile_qc),12,1) == 1
+    ll_bad_bend_proc =ibits(int(zprofile_qc),11,1) == 1
+    ll_bkg_product   =ibits(int(zprofile_qc), 1,1) == 1
     IF (ll_bad_confidence) iterr(23)=iterr(23)+1
     IF (ll_bad_product   ) iterr(24)=iterr(24)+1
     IF (ll_bad_exph_proc ) iterr(25)=iterr(25)+1
     IF (ll_bad_bend_proc ) iterr(26)=iterr(26)+1
     IF (ll_bkg_product   ) iterr(27)=iterr(27)+1
-    IF (ll_bad_confidence .or. ll_bad_product .or. ll_bad_exph_proc .or. &
-      & ll_bad_bend_proc  .or. ll_bkg_product) THEN
+    IF ((ll_bad_confidence .or. ll_bad_product .or. ll_bad_exph_proc .or. &
+      &  ll_bad_bend_proc  .or. ll_bkg_product) .and. &
+      & (satid/=satid_METOP)) THEN
        cycle subset
     ENDIF
 
@@ -1866,7 +1874,7 @@ iret=0
     levels : do jc=1,nblevels_bending
 
       nbfreqs=INT(values((j-1)*kel+j0+42))
-      jinc=nbfreqs*7+4
+      jinc=nbfreqs*6+5
 
       if (jc > nblevels) then
          j0=j0+jinc
@@ -1880,13 +1888,13 @@ iret=0
 
       ! save isoundingid and quality flag
       ZENTSUP(kobs,3)=real(isoundingid,JPRB)
-      ZENTSUP(kobs,4)=values((j-1)*kel+13)
+      ZENTSUP(kobs,4)=zprofile_qc
 
       ! save satid, date, time
       ZENT(kobs,NCIOTP)=10
       ZENT(kobs,NCIRFL)=11111
       ZENT(kobs,NCIOCH)=250
-      write(CLSID(kobs),'(5x,i3.3)') int(values((j-1)*kel+1)) ! ident
+      write(CLSID(kobs),'(5x,i3.3)') satid ! ident
       ZENT(kobs,NCIDAT)= &
     & values((j-1)*kel+7)*10000+values((j-1)*kel+8)*100+values((j-1)*kel+9)
       ZENT(kobs,NCIETM)= &
@@ -1987,12 +1995,27 @@ iret=0
 
        ! get and QC nblevels_refrac
        nblevels_refrac=INT(values((j-1)*kel+j1+1))
-       if (nblevels_refrac < 1) then
-          iterr(12)=iterr(12)+1
-          cycle subset
-       endif
-       if (nblevels_refrac /= nblevels_bending) then
-          iterr(13)=iterr(13)+1
+       if (nblevels_refrac < 1 .or. nblevels_refrac /= nblevels_bending) then
+          if (nblevels_refrac < 1) iterr(12)=iterr(12)+1
+          if (nblevels_refrac /= nblevels_bending) iterr(13)=iterr(13)+1
+          ! If refractivity is missing, Force fail qc2 and qc3
+          loop_failqc : do jw = iw00+1,kw
+             jg=iobs00+(jw-iw00)
+             ! apply qc2
+             if (ll_applyqc2) then
+                IQC2=INT(ZENTSUP(jg,4),JPIM)
+                IQC2=IBSET(IQC2,17)
+                ZENTSUP(jg,4) = REAL(IQC2,JPRB)
+                iterr(28)=iterr(28)+1
+             endif
+             ! apply qc3
+             if (ll_applyqc3) then
+                IQC3=INT(ZENTSUP(jg,4),JPIM)
+                IQC3=IBSET(IQC3,18)
+                ZENTSUP(jg,4) = REAL(IQC3,JPRB)
+                iterr(29)=iterr(29)+1
+             endif
+          enddo loop_failqc
           cycle subset
        endif
 
@@ -2211,15 +2234,19 @@ if (iterr(21)>0) write(BATOUT,805) &
 if (iterr(22)>0) write(BATOUT,805) &
  & 'Level with missing geopot hgt: ', iterr(22)
 if (iterr(23)>0) write(BATOUT,805) &
- & 'Profiles with confidence<=99.9%', iterr(23)
+ & 'Profiles with confiden<=99.9%: ', iterr(23)
 if (iterr(24)>0) write(BATOUT,805) &
- & 'Profiles marked as bad product ', iterr(24)
+ & 'Profiles marked as bad produc: ', iterr(24)
 if (iterr(25)>0) write(BATOUT,805) &
- & 'Profiles with bad excess. proc.', iterr(25)
+ & 'Profiles with bad excess proc: ', iterr(25)
 if (iterr(26)>0) write(BATOUT,805) &
- & 'Profiles with bad bend ang proc', iterr(26)
+ & 'Profiles with bad bend a proc: ', iterr(26)
 if (iterr(27)>0) write(BATOUT,805) &
- & 'Profiles which are bkg product ', iterr(27)
+ & 'Profiles are bkground product: ', iterr(27)
+if (iterr(28)>0) write(BATOUT,805) &
+ & 'Levels failed QC2 b/c miss N : ', iterr(28)
+if (iterr(29)>0) write(BATOUT,805) &
+ & 'Levels failed QC3 b/c miss N : ', iterr(29)
 call pbclose(nulbufr, iret)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_GPSRO',1,ZHOOK_HANDLE)

@@ -58,6 +58,7 @@ SUBROUTINE CGR1
 !        Modified : 02-08-08 by Y.Tremolet (use control_vectors)
 !        Modified : 03-09-30 by C. Fischer remove calls to suellt, suellt7
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !     --------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -82,7 +83,6 @@ USE YOEPHY   , ONLY : LEPHYS   ,LECOND   ,LECUMF   ,&
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
  & LHMTO    ,LNEBCO   ,LNEBN    ,LRAY     ,&
  & LSFHYD   ,LSTRA    ,LTHERMO  ,LVDIF  
-USE YOMDYN   , ONLY : LFREIN
 USE YOPHNC   , ONLY : LETRAJP
 USE CONTROL_VECTORS
 USE GFL_SUBS_MOD ,ONLY  : DEACT_CLOUD_GFL
@@ -187,7 +187,6 @@ IF(L801TL) THEN
     LNEBN=.FALSE.
     LNEIGE=.FALSE.
     LHMTO=.FALSE.
-    LFREIN=.FALSE.
   ENDIF
   CALL SUSLB   !! (recompute semi-Lagrangian buffer pointers for TL/AD)
 ENDIF

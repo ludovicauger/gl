@@ -64,12 +64,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLSA    ,NFLEN    ,NFLEVG   ,NFLSUL   ,NPROMA   ,&
  & NPROMM   ,NPROMVC
-USE YOMCT0   , ONLY :    LSLAG    ,LTWOTL   ,LVERCOR  ,&
- & NCONF    ,NSTOP, LNHDYN  
+USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LVERCOR  ,NSTOP    ,LNHDYN  
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVER  , ONLY : LVERTFE  ,LVFE_GWMPA
 USE YOMDYNA  , ONLY : LGWADV   ,LNH_PDVD ,LNH_GEOGW
-USE YOMDYN   , ONLY : LSL_UNLPHY_F
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2 
 USE YOMNUD   , ONLY : NFNUDG   ,LNUDG    ,LNDRIV
 USE YOMSNU   , ONLY : XPNUDG
@@ -93,7 +91,7 @@ USE YOM_YGFL , ONLY : YGFL     , YQ      , YL      , YI      ,&
  & YS        ,YR      ,YG      ,YTKE     , YO3     ,YCPF     ,&
  & YSPF      ,YEXT    ,NGFL_EXT, YCVV    ,NGFL_EZDIAG ,&
  & YQVA      ,YA      ,YH      , &
- & YDAL      ,YDOM    , YUAL   , YUOM    ,YUNEBH
+ & YDAL      ,YDOM    , YUAL   , YUOM    ,YUNEBH   ,YUEN
 USE YOMFFTTC , ONLY : RBASCOTC ,RBASSITC
 USE YOMFOUTC , ONLY : RFORAB3C ,RFORAB4C ,RFORAB6C ,RFORAB3N ,&
  & RFORAB4N ,RFORAB6N ,RFORAT1C ,RFORAT2C ,RFORAT3C ,&
@@ -456,6 +454,7 @@ USE YHLOPTION, ONLY : LHL
 !       2007-12-18 Y.Seity : Add Hail for AROME (YH)  
 !    4-Mar-2008 Y. Seity : Cleaning IR and WV similated sat pictures
 !                            (replaced by Fullpos Calculations)
+!   22-Oct-2008 R. Brozkova: Protection of arrays PUNEBH, PENTCH
 !     -------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -754,6 +753,7 @@ REAL(KIND=JPRB) :: ZTENDPTKE(NPROMM,NFLEVG)  ! Pseudo progn. TKE
 
 REAL(KIND=JPRB) :: ZUDOM(NPROMA,NFLEVG),ZUDAL(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZDDOM(NPROMA,NFLEVG),ZDDAL(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZUNEBH(NPROMA,NFLEVG),ZENTCH(NPROMA,NFLEVG)
 
 !     --- UPPER AIR PHYSICAL TENDENCIES FOR AROME.
 !       (the previous one are not used in AROME)
@@ -1029,6 +1029,8 @@ IF (LL_SAVE_PHSURF) THEN
       ZDDOM(:,:)=PDDOM(:,:)
     ENDIF
   ENDIF
+  IF(YUNEBH%LACTIVE) ZUNEBH(:,:)=PUNEBH(:,:)
+  IF(YUEN%LACTIVE)   ZENTCH(:,:)=PENTCH(:,:)
 ENDIF
 
 CALL INITAPLPAR ( KST, KEND, NPROMA, NFLEVG, NTSSG, YSP_SBD%NLEVS,&
@@ -1208,9 +1210,9 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LMPA)) THEN
        & PSD_VA(1,YSD_VA%YSOO%MP ) , PSD_VA(1,YSD_VA%YDES%MP ) , PSD_VA(1,YSD_VA%YSUL%MP ) ,&
        & PSD_VA(1,YSD_VA%YVOL%MP ), PRCORI          ,&
        & PUT9   , PVT9   , PTT9   , PQT9   , PIT9   , PLT9   ,&
-       & PST0   , PRT0   , PTKET0 ,PSDSAT0, PCVVT0 ,&
+       & PST9   , PRT9   , PTKET9 ,PSDSAT9, PCVVT9 ,&
        & PO3T9  ,&
-       & PVORT0 ,&
+       & PVORT9 ,&
        & PCP9   , ZCVGQ  , PR9    , PKOZO  , ZFPLCH, ZFPLSH  ,&
        & PDDAL  , PDDOM  ,PENTCH , PUDAL  , PUDOM  , PUNEBH, PEVEL0, &
        & PSD_VH(1,YSD_VH%YTCCH%MP  ) ,  PSD_VH(1,YSD_VH%YSCCH%MP  ) , PSD_VH(1,YSD_VH%YBCCH%MP  ) ,&
@@ -2281,46 +2283,7 @@ ENDIF
 
 IF (LSIMPH.AND.(.NOT.LDLADNMI)) THEN
 
-  IF (LSLAG.AND.(NCONF == 501)) THEN
-   IF (LSL_UNLPHY_F) THEN
-!   Remark: the approximation currently (and provisionally) made is that the
-!   non-lagged physics is evaluated at the final point of the SL-trajectory in
-!   the semi-Lagrangian scheme, for the TL and AD of the simplified physics.
-!   So one needs for this configuration (test that the TL code is actually the
-!   TL code of the direct code) to evaluate the physics at the
-!   final point of the SL-trajectory also in the direct code.
-!   So tendencies are put in PB2.
-    IF (LTWOTL) THEN
-      CALL CPUTQYS (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
-       & ZTENDH,ZTENDQ,PTENDU,PTENDV,&
-       & PCP0,PDELP0(1,1),PTT0,PUT0,PVT0,&
-       & PFDIS,PGMVT1(1,1,YT1%MT),PGFLT1(1,1,YQ%MP1),&
-       & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV))  
-    ELSE
-      CALL CPUTQYS (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
-       & ZTENDH,ZTENDQ,PTENDU,PTENDV,&
-       & PCP9,PDELP9(1,1),PTT9,PUT9,PVT9,&
-       & PFDIS,PGMVT1(1,1,YT1%MT),PGFLT1(1,1,YQ%MP1),&
-       & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV))  
-    ENDIF
-   ELSE
-    ! * Cf. case (LSLAG.AND.(NCONF /= 501)), 
-    !   planned in the future for operational.
-    IF (LTWOTL) THEN
-      CALL CPUTQYS (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
-       & ZTENDH,ZTENDQ,PTENDU,PTENDV,&
-       & PCP0,PDELP0(1,1),PTT0,PUT0,PVT0,&
-       & PFDIS,PB1(1,MSLB1T9+1-NFLSA),PB1(1,MSLB1GFL9+IPQ+1-NFLSA),&
-       & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA))  
-    ELSE
-      CALL CPUTQYS (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
-       & ZTENDH,ZTENDQ,PTENDU,PTENDV,&
-       & PCP9,PDELP9(1,1),PTT9,PUT9,PVT9,&
-       & PFDIS,PB1(1,MSLB1T9+1-NFLSA),PB1(1,MSLB1GFL9+IPQ+1-NFLSA),&
-       & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA))  
-    ENDIF
-   ENDIF
-  ELSEIF (LSLAG.AND.(NCONF /= 501)) THEN
+  IF (LSLAG) THEN
     IF (LTWOTL) THEN
       CALL CPUTQYS (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
        & ZTENDH,ZTENDQ,PTENDU,PTENDV,&
@@ -2568,6 +2531,8 @@ IF (LL_SAVE_PHSURF) THEN
       PDDOM(:,:)=ZDDOM(:,:)
     ENDIF
   ENDIF
+  IF(YUNEBH%LACTIVE) PUNEBH(:,:)=ZUNEBH(:,:)
+  IF(YUEN%LACTIVE)   PENTCH(:,:)=ZENTCH(:,:)
 ENDIF
 
 !     ------------------------------------------------------------------

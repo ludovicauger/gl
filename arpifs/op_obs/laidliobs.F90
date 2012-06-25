@@ -1,22 +1,21 @@
-SUBROUTINE LAIDLIOBS(KPROMA,KPROMB,KSTART,KPROF,KLEV,KFLEV,&
- & KFLDN,KFLDX,&
- & PDLAT,PDLO,KL0,&
- & PXSL,PXF)  
+SUBROUTINE LAIDLIOBS(KPROMA,KPROMB,KSTART,KPROF,KLEV,KFLEV,KFLDN,KFLDX,&
+ & PDLAT,PDLO,KL0,PXSL,PXF)  
 
-#ifdef DOC
-!**** *LAIDLIOBS  -  semi-LAgrangian scheme:
+!**** *LAIDLIOBS- Observation interpolator: 
 !                 Bilinear horizontal interpolations for one variable.
 
 !     Purpose.
 !     --------
 !       Performs bilinear horizontal interpolations for one variable.
+!       Version designed for observation interpolator.
+!       Differences with LAIDLI are the following ones:
+!        - one level treated only.
+!        - the position of the interpolation point and the weights
+!          are considered as constants.
 
 !**   Interface.
 !     ----------
-!        *CALL* *LAIDLIOBS(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                      ,KFLDN,KFLDX
-!                      ,PDLAT,PDLO,KL0
-!                      ,PXSL,PXF)
+!        *CALL* *LAIDLIOBS(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -37,7 +36,7 @@ SUBROUTINE LAIDLIOBS(KPROMA,KPROMB,KSTART,KPROF,KLEV,KFLEV,&
 !                    on a same longitude.
 !          KL0     - indices of the four western points
 !                    of the 16 points interpolation grid.
-!          PXSL    - semi-lagrangian variable.
+!          PXSL    - quantity to be interpolated.
 
 !        OUTPUT:
 !          PXF     - interpolated variable.
@@ -53,7 +52,7 @@ SUBROUTINE LAIDLIOBS(KPROMA,KPROMB,KSTART,KPROF,KLEV,KFLEV,&
 !     ----------
 
 !        No external.
-!        Called by LARCIN.
+!        Called by SLINT.
 
 !     Reference.
 !     ----------
@@ -68,12 +67,13 @@ SUBROUTINE LAIDLIOBS(KPROMA,KPROMB,KSTART,KPROF,KLEV,KFLEV,&
 !     --------------
 !        Original : FEBRUARY 1992.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (Sept 2008): correct false comments + cleanings.
 !     ------------------------------------------------------------------
-#endif
-!     INPUT:
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -90,7 +90,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KPROMB,1:2)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMB,2,2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSL(KPROMA*(KFLDX-KFLDN+1)) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXF(KPROMB,KFLEV) 
-!     OUTPUT:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IP11, IP12, IP21, IP22, JROF
 
 REAL(KIND=JPRB) :: ZDLAT, ZDLO1, ZDLO2, ZVALLO1, ZVALLO2
@@ -98,10 +100,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LAIDLIOBS',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    INTERPOLATIONS.
 !              ---------------
 
-IF (LHOOK) CALL DR_HOOK('LAIDLIOBS',0,ZHOOK_HANDLE)
 DO JROF=KSTART,KPROF
 
 !     Computation of coordinates and distances.
@@ -124,5 +129,6 @@ DO JROF=KSTART,KPROF
 
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LAIDLIOBS',1,ZHOOK_HANDLE)
 END SUBROUTINE LAIDLIOBS

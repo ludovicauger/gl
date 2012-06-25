@@ -1,16 +1,5 @@
-SUBROUTINE LANHSI( &
- ! --- INPUT ------------------------------------------------------------------
- & KPROMA,KST,KPROF,KFLEV,&
- & LDGWADV,&
- & PGFL,&
- & PUT0,PVT0,PDIVT0,PSVDT0,PSPDT0,&
- & PUT9,PVT9,PDIVT9,PSVDT9,PSPDT9,& 
- & PTT0L,PTT0M,PSPT0L,PSPT0M,PSPDT0L,PSPDT0M,&
- & PTT9L,PTT9M,PSPT9L,PSPT9M,PSPDT9L,PSPDT9M,&
- & PRCORI,PREDIV,&
- ! --- OUTPUT -----------------------------------------------------------------
- & PSDIV0,PSDIV9,PTOD0,PTOD9,&
- & PGAGT0L,PGAGT0M,PGAGT9L,PGAGT9M,&
+SUBROUTINE LANHSI(KST,KPROF,LDGWADV,PRCORI,PREDIV,PGMV,PGMVS,PGFL,&
+ & PSDIV0,PSDIV9,PTOD0,PTOD9,PGAGT0L,PGAGT0M,PGAGT9L,PGAGT9M,&
  & PSPDS0,PSPDS9,PLPD0,PLPD9,PDPD0,PDPD9)  
 
 !**** *LANHSI*   Semi-Lagrangian scheme.
@@ -32,36 +21,14 @@ SUBROUTINE LANHSI( &
 !        --------------------
 
 !        INPUT:
-!          KPROMA   - horizontal dimension.
 !          KST      - first element of work.
 !          KPROF    - depth of work.
-!          KFLEV    - number of model layers.
 !          LDGWADV  - T/F: SVD var is 'gw' or vertical divergence
-!          PGFL     - unified_treatment grid-point fields.
-!          PUT0     - U-component of the wind at t.
-!          PVT0     - V-component of the wind at t.
-!          PDIVT0   - horizontal divergence at t.
-!          PSVDT0   - NH SVD-variable at time t.
-!          PSPDT0   - NH SPD-variable at time t.
-!          PUT9     - U-component of the wind at t-dt.
-!          PVT9     - V-component of the wind at t-dt.
-!          PDIVT9   - horizontal divergence at t-dt.
-!          PSVDT9   - NH SVD-variable at time t-dt.
-!          PSPDT9   - NH SPD-variable at time t-dt.
-!          PTT0L    - zonal derivative of the t temperature.
-!          PTT0M    - meridian derivative of the t temperature.
-!          PSPT0L   - zonal derivative of log(prehyds) at t.
-!          PSPT0M   - meridian derivative of log(prehyds) at t.
-!          PSPDT0L  - zonal derivative of NH SPD-variable at time t.
-!          PSPDT0M  - meridian derivative of NH SPD-variable at time t.
-!          PTT9L    - zonal derivative of the t-dt temperature.
-!          PTT9M    - meridian derivative of the t-dt temperature.
-!          PSPT9L   - zonal derivative of log(prehyds) at t-dt.
-!          PSPT9M   - meridian derivative of log(prehyds) at t-dt.
-!          PSPDT9L  - zonal derivative of NH SPD-variable at time t-dt.
-!          PSPDT9M  - meridian derivative of NH SPD-variable at time t-dt.
-!          PRCORI   - Coriolis parameter 2.OMEGA .
+!          PRCORI   - Coriolis parameter.
 !          PREDIV   - (c**2)/(M**2).
+!          PGMV     - GMV variables at t-dt and t.
+!          PGMVS    - GMVS variables at t-dt and t.
+!          PGFL     - unified_treatment grid-point fields.
 
 !        OUTPUT:
 !          PSDIV0   - semi-implicit term at time t for continuity equation.
@@ -114,6 +81,7 @@ SUBROUTINE LANHSI( &
 !   M.Hamrud  15-Jan-2006  Revised GPRCP
 !   K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !  End Modifications
 !     ------------------------------------------------------------------
 
@@ -122,62 +90,42 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOM_YGFL  ,ONLY : YGFL
 USE YOMCST    ,ONLY : RD       ,RG
 USE YOMCT0    ,ONLY : LSPRT    ,LTWOTL
+USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
 USE YOMDYN    ,ONLY : LIMPF    ,SITRA
+USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT0      ,YT9
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 LOGICAL           ,INTENT(IN)    :: LDGWADV 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(KPROMA,KFLEV,YGFL%NDIM) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDT9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDT9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0L(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0M(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0L(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0M(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDT0L(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDT0M(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT9L(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT9M(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT9L(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT9M(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDT9L(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDT9M(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PREDIV(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDIV0(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDIV9(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTOD0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTOD9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT0L(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT0M(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT9L(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT9M(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDS0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDS9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLPD0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLPD9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDPD0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDPD9(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PREDIV(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV(NPROMA,NFLEVG,NDIMGMV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVS(NPROMA,NDIMGMVS)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDIV0(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDIV9(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTOD0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTOD9(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT0L(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT0M(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT9L(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT9M(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDS0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDS9(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLPD0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLPD9(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDPD0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDPD9(NPROMA,NFLEVG) 
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZR9  (KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZSVDT(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZDUM(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZR9  (NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZSVDT(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZDUM(NPROMA,NFLEVG)
 
 INTEGER(KIND=JPIM) :: IPROFS, JLEV, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -203,7 +151,7 @@ IPROFS=KPROF-KST+1
 
 IF (LDGWADV) THEN
 
-  DO JLEV=1,KFLEV
+  DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
       PGAGT0L(JROF,JLEV)=0.0_JPRB
       PGAGT0M(JROF,JLEV)=0.0_JPRB
@@ -218,21 +166,21 @@ IF (LDGWADV) THEN
 ELSEIF (.NOT.LDGWADV) THEN
 
   ! - Computation of SI terms for continuity, T and Pcha equations.
-  DO JLEV=1,KFLEV
+  DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
-      ZSVDT(JROF,JLEV)=PSVDT0(JROF,JLEV)/PREDIV(JROF)
+      ZSVDT(JROF,JLEV)=PGMV(JROF,JLEV,YT0%MSVD)/PREDIV(JROF)
     ENDDO
   ENDDO
-  CALL SIPTP(KPROMA,1,PDIVT0(KST,1),ZSVDT(KST,1),&
+  CALL SIPTP(NPROMA,1,PGMV(KST,1,YT0%MDIV),ZSVDT(KST,1),&
    & PSPDS0(KST,1),PTOD0(KST,1),PSDIV0(KST),IPROFS)  
   ! - Computation of SI terms for momentum equation.
-  CALL SIDD(KPROMA,1,PGAGT0L(KST,1),ZDUM(KST,1),&
-   & PSPDT0L(KST,1),PTT0L(KST,1),PSPT0L(KST),IPROFS)  
-  CALL SIDD(KPROMA,1,PGAGT0M(KST,1),ZDUM(KST,1),&
-   & PSPDT0M(KST,1),PTT0M(KST,1),PSPT0M(KST),IPROFS)  
+  CALL SIDD(NPROMA,1,PGAGT0L(KST,1),ZDUM(KST,1),&
+   & PGMV(KST,1,YT0%MSPDL),PGMV(KST,1,YT0%MTL),PGMVS(KST,YT0%MSPL),IPROFS)  
+  CALL SIDD(NPROMA,1,PGAGT0M(KST,1),ZDUM(KST,1),&
+   & PGMV(KST,1,YT0%MSPDM),PGMV(KST,1,YT0%MTM),PGMVS(KST,YT0%MSPM),IPROFS)  
   ! - Computation of SI terms for rescaled "pseudo" vertical divergence eqn.
-  CALL SISEVE(KPROMA,1,PSPDT0(KST,1),PLPD0(KST,1),IPROFS)
-  DO JLEV=1,KFLEV
+  CALL SISEVE(NPROMA,1,PGMV(KST,1,YT0%MSPD),PLPD0(KST,1),IPROFS)
+  DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
       PLPD0(JROF,JLEV)=(RG*RG/(RD*SITRA))*PLPD0(JROF,JLEV)
     ENDDO
@@ -248,7 +196,7 @@ IF (.NOT.LTWOTL) THEN
 
   IF (LDGWADV) THEN
 
-    DO JLEV=1,KFLEV
+    DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
         PGAGT9L(JROF,JLEV)=0.0_JPRB
         PGAGT9M(JROF,JLEV)=0.0_JPRB
@@ -263,21 +211,21 @@ IF (.NOT.LTWOTL) THEN
   ELSEIF (.NOT.LDGWADV) THEN
 
     ! - Computation of SI terms for continuity, T and Pcha equations.
-    DO JLEV=1,KFLEV
+    DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
-        ZSVDT(JROF,JLEV)=PSVDT9(JROF,JLEV)/PREDIV(JROF)
+        ZSVDT(JROF,JLEV)=PGMV(JROF,JLEV,YT9%MSVD)/PREDIV(JROF)
       ENDDO
     ENDDO
-    CALL SIPTP(KPROMA,1,PDIVT9(KST,1),ZSVDT(KST,1),&
+    CALL SIPTP(NPROMA,1,PGMV(KST,1,YT9%MDIV),ZSVDT(KST,1),&
      & PSPDS9(KST,1),PTOD9(KST,1),PSDIV9(KST),IPROFS)  
     ! - Computation of SI terms for momentum equation.
-    CALL SIDD(KPROMA,1,PGAGT9L(KST,1),ZDUM(KST,1),&
-     & PSPDT9L(KST,1),PTT9L(KST,1),PSPT9L(KST),IPROFS)  
-    CALL SIDD(KPROMA,1,PGAGT9M(KST,1),ZDUM(KST,1),&
-     & PSPDT9M(KST,1),PTT9M(KST,1),PSPT9M(KST),IPROFS)  
+    CALL SIDD(NPROMA,1,PGAGT9L(KST,1),ZDUM(KST,1),&
+     & PGMV(KST,1,YT9%MSPDL),PGMV(KST,1,YT9%MTL),PGMVS(KST,YT9%MSPL),IPROFS)  
+    CALL SIDD(NPROMA,1,PGAGT9M(KST,1),ZDUM(KST,1),&
+     & PGMV(KST,1,YT9%MSPDM),PGMV(KST,1,YT9%MTM),PGMVS(KST,YT9%MSPM),IPROFS)  
     ! - Computation of SI terms for rescaled "pseudo" vertical divergence eqn.
-    CALL SISEVE(KPROMA,1,PSPDT9(KST,1),PLPD9(KST,1),IPROFS)
-    DO JLEV=1,KFLEV
+    CALL SISEVE(NPROMA,1,PGMV(KST,1,YT9%MSPD),PLPD9(KST,1),IPROFS)
+    DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
         PLPD9(JROF,JLEV)=(RG*RG/(RD*SITRA))*PLPD9(JROF,JLEV)
       ENDDO
@@ -298,15 +246,15 @@ IF (LSPRT) THEN
     !  predictor: treatment of "t" data.
     !  corrector: treatment of provisional "t+dt" data.
     ! So in this case this is always the Y[X]%MP data which are used.
-    CALL GPRCP(KPROMA,KST,KPROF,KFLEV,PGFL=PGFL,PR=ZR9)
-    DO JLEV=1,KFLEV
+    CALL GPRCP(NPROMA,KST,KPROF,NFLEVG,PGFL=PGFL,PR=ZR9)
+    DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
         PTOD0(JROF,JLEV)=RD*PTOD0(JROF,JLEV)/ZR9(JROF,JLEV)
       ENDDO
     ENDDO
   ELSE
-    CALL GPRCP(KPROMA,KST,KPROF,KFLEV,PGFL=PGFL,KGFLTYP=9,PR=ZR9)
-    DO JLEV=1,KFLEV
+    CALL GPRCP(NPROMA,KST,KPROF,NFLEVG,PGFL=PGFL,KGFLTYP=9,PR=ZR9)
+    DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
         PTOD0(JROF,JLEV)=RD*PTOD0(JROF,JLEV)/ZR9(JROF,JLEV)
         PTOD9(JROF,JLEV)=RD*PTOD9(JROF,JLEV)/ZR9(JROF,JLEV)
@@ -319,17 +267,19 @@ ENDIF
 !   if required (LIMPF=.T.).
 
 IF (LIMPF) THEN
-  DO JLEV=1,KFLEV
+  DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
-      PGAGT0L(JROF,JLEV)=PGAGT0L(JROF,JLEV)-PRCORI(JROF)*PVT0(JROF,JLEV)
-      PGAGT0M(JROF,JLEV)=PGAGT0M(JROF,JLEV)+PRCORI(JROF)*PUT0(JROF,JLEV)
+      PGAGT0L(JROF,JLEV)=PGAGT0L(JROF,JLEV)-PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MV)
+      PGAGT0M(JROF,JLEV)=PGAGT0M(JROF,JLEV)+PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MU)
     ENDDO
   ENDDO
   IF (.NOT.LTWOTL) THEN
-    DO JLEV=1,KFLEV
+    DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
-        PGAGT9L(JROF,JLEV)=PGAGT9L(JROF,JLEV)-PRCORI(JROF)*PVT9(JROF,JLEV)
-        PGAGT9M(JROF,JLEV)=PGAGT9M(JROF,JLEV)+PRCORI(JROF)*PUT9(JROF,JLEV)
+        PGAGT9L(JROF,JLEV)=PGAGT9L(JROF,JLEV) &
+         & -PRCORI(JROF)*PGMV(JROF,JLEV,YT9%MV)
+        PGAGT9M(JROF,JLEV)=PGAGT9M(JROF,JLEV) &
+         & +PRCORI(JROF)*PGMV(JROF,JLEV,YT9%MU)
       ENDDO
     ENDDO
   ENDIF

@@ -12,7 +12,6 @@ USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9
 
-#ifdef DOC
 !**** *CPG2LAGAD* - Grid point calculations 2D lagged part .(ADJ.)
 
 !     Purpose.
@@ -76,11 +75,9 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9
 !      Modified 00-07-06 by G.Mozdzynski:take out ladinead for reproducibility
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-! * ASSOCIATED WITH INPUT or INPUT-OUTPUT IN CPG2LAG:
 CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 INTEGER(KIND=JPIM)               :: KSTGLO ! Argument NOT used
@@ -91,7 +88,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(NPROMA) 
 REAL(KIND=JPRB)                  :: PSPT1(NPROMA) ! Argument NOT used
-! * ASSOCIATED WITH OUTPUT IN CPG2LAG:
+
 !------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IST, IEND, JROF
@@ -99,14 +96,17 @@ LOGICAL ::  LLLSTEP
 REAL(KIND=JPRB) :: ZDUMARR(1,1,1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!------------------------------------------------------------------
+
 #include "gptf1ad.intfb.h"
 
+!------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CPG2LAGAD',0,ZHOOK_HANDLE)
 !------------------------------------------------------------------
 
 !*       1.    PRELIMINARY COMPUTATIONS.
 !              -------------------------
 
-IF (LHOOK) CALL DR_HOOK('CPG2LAGAD',0,ZHOOK_HANDLE)
 IST   = 1
 IEND  = KNUMB
 IF(NSTEP < NSTOP2-1) THEN
@@ -141,6 +141,7 @@ ELSE
    & 'GPTF1AD')  
 ENDIF
 
+!------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPG2LAGAD',1,ZHOOK_HANDLE)
 END SUBROUTINE CPG2LAGAD
 

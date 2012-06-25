@@ -1,12 +1,6 @@
-SUBROUTINE LASSIEAD(KPROMA,KSTART,KPROF,KFLEV,&
- & LDTWOTL,LDSPRT,LDIMPF,PRD,PRV,&
- & PUT0,PVT0,PDIVT0,PQT0,&
- & PTT0L,PTT0M,PSPT0L,PSPT0M,&
- & PDIVT5,PQT5,PRCORI,&
- & PSDIV0,PTOD0,PGAGT0L,PGAGT0M,&
- & PSDIV5,PTOD5 )  
+SUBROUTINE LASSIEAD(KST,KPROF,PRCORI,PGMV,PGMVS,PGFL,&
+ & PSDIV0,PTOD0,PGAGT0L,PGAGT0M,PGMV5,PGFL5,PSDIV5,PTOD5)  
 
-#ifdef DOC
 !**** *LASSIEAD* Semi-Lagrangian scheme.  (adjoint version)
 !                Computation of linear terms used in the semi-implicit scheme. 
 
@@ -23,16 +17,14 @@ SUBROUTINE LASSIEAD(KPROMA,KSTART,KPROF,KFLEV,&
 !        --------------------
 
 !        INPUT:
-!          KPROMA   - horizontal dimension.
-!          KSTART   - first element of work.
+!          KST      - first element of work.
 !          KPROF    - depth of work.
-!          KFLEV    - number of model layers.
-!          LDTWOTL  - .T./.F.: two-time/three-time level semi-lag. scheme.
-!              *** N.B. ADJOINT ONLY CODED FOR TWO-TIME-LEVEL SCHEME ***
-!          LDSPRT   - .T./.F.: RT / T in spectral space.
-!          LDIMPF   - .T./.F.: Coriolis term/no Coriolis term in the SI scheme.
-!          PDIVT5   - divergence at t.   (trajectory)
-!          PQT5     - humidity at t.     (trajectory)
+!          PRCORI   - Coriolis parameter.
+
+!        INPUT/OUTPUT (INPUT IN TL):
+!          PGMV     - GMV variables at t-dt and t.
+!          PGMVS    - GMVS variables at t-dt and t.
+!          PGFL     - unified_treatment grid-point (GFL) fields.
 !          PSDIV0   - semi-implicit term at time t for continuity equation
 !                     (Nu*D).
 !          PTOD0    - semi-implicit term at time t for temperature equation
@@ -41,25 +33,16 @@ SUBROUTINE LASSIEAD(KPROMA,KSTART,KPROF,KFLEV,&
 !                     (zonal component of Nabla(Gamma*T+Mu*Pi)).
 !          PGAGT0M  - semi-implicit term at time t for V-wind equation
 !                     (meridian component of Nabla(Gamma*T+Mu*Pi)).
-!          PRCORI   - Coriolis parameter 2.OMEGA .
 
-!        OUTPUT:
+!        TRAJECTORY INPUT:
+!          PGMV5    - trajectory for PGMV.
+!          PGFL5    - trajectory for PGFL.
+
+!        TRAJECTORY OUTPUT:
 !          PSDIV5   - semi-implicit term at time t for continuity equation
 !                     (Nu*D).  (trajectory)
 !          PTOD5    - semi-implicit term at time t for temperature equation
 !                     (Tau*D). (trajectory)
-
-!        INPUT/OUTPUT:
-!          PUT0     - U-component of the wind at t.
-!          PVT0     - V-component of the wind at t.
-!          PDIVT0   - divergence at t.
-!          PQT0     - humidity at t.
-!          PTT0L    - zonal derivative of the t temperature.
-!          PTT0M    - meridian derivative of the t temperature.
-!          PSPT0L   - zonal derivative of the pressure
-!                     prognostic variable at t (ps or ln(ps)).
-!          PSPT0M   - meridian derivative of the pressure
-!                     prognostic variable at t (ps or ln(ps)).
 
 !        Implicit arguments :
 !        --------------------
@@ -70,7 +53,6 @@ SUBROUTINE LASSIEAD(KPROMA,KSTART,KPROF,KFLEV,&
 
 !     Externals.
 !     ----------
-!           Calls SITNU, SIGAM
 !           Called by LACDYNAD.
 
 !     Reference.
@@ -83,102 +65,116 @@ SUBROUTINE LASSIEAD(KPROMA,KSTART,KPROF,KFLEV,&
 
 !     Modifications.
 !     --------------
-!      Original : 99/10/04
-!      Modified 01-01-23 by C. Temperton: case LSPRT=.T. corrected.
+!     Original : 99/10/04
+!     Modified 01-01-23 by C. Temperton: case LSPRT=.T. corrected.
 !     Modified by A. Untch 2000-12 : Vertical finite element scheme
 !     Modified 02-01-22 by C. Temperton: case LSPRT=.T. 
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     M.Jidane 09-04-2006 : Compute R with q variables under key
+!     K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDYN    ,ONLY : LDRY_ECMWF
+
+USE YOMCST   , ONLY : RD       ,RV
+USE YOMCT0   , ONLY : LTWOTL   ,LSPRT
+USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
+USE YOMDYN   , ONLY : LIMPF    ,LDRY_ECMWF
+USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT0      ,YT5
+USE YOM_YGFL , ONLY : YGFL     ,YQ
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-LOGICAL           ,INTENT(IN)    :: LDTWOTL 
-LOGICAL           ,INTENT(IN)    :: LDSPRT 
-LOGICAL           ,INTENT(IN)    :: LDIMPF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRD 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRV 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIVT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT0L(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT0M(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT0L(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT0M(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSDIV0(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTOD0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT0L(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT0M(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDIV5(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTOD5(KPROMA,KFLEV) 
-!     INPUT:
-!     OUTPUT:
-!     INPUT/OUTPUT:
-REAL(KIND=JPRB) :: ZR0  (KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZR5  (KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSDIV0(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTOD0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT0L(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT0M(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV5(NPROMA,NFLEVG,YT5%NDIM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDIV5(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTOD5(NPROMA,NFLEVG) 
+
+!     ------------------------------------------------------------------
+
+REAL(KIND=JPRB) :: ZR0  (NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZR5  (NPROMA,NFLEVG)
 INTEGER(KIND=JPIM) :: IPROFS, JLEV, JROF
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "sigamad.intfb.h"
 #include "sitnu.intfb.h"
 #include "sitnuad.intfb.h"
 
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('LASSIEAD',0,ZHOOK_HANDLE)
-IF (.NOT.LDTWOTL) THEN
+
+!     ------------------------------------------------------------------
+
+IF (.NOT.LTWOTL) THEN
   CALL ABOR1(' LASSIEAD: CALLED WITH LTWOTL=.F.')
 ENDIF
 
-IPROFS=KPROF-KSTART+1
+IPROFS=KPROF-KST+1
 
 !     * Add semi-implicit Coriolis terms to Nabla(Gamma*T+Mu*Pi)
-!       if required (LDIMPF=.T.).
+!       if required (LIMPF=.T.).
 
-IF (LDIMPF) THEN
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
-      PUT0(JROF,JLEV)=PUT0(JROF,JLEV)+PRCORI(JROF)*PGAGT0M(JROF,JLEV)
-      PVT0(JROF,JLEV)=PVT0(JROF,JLEV)-PRCORI(JROF)*PGAGT0L(JROF,JLEV)
+IF (LIMPF) THEN
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
+      PGMV(JROF,JLEV,YT0%MU)=PGMV(JROF,JLEV,YT0%MU) &
+       & +PRCORI(JROF)*PGAGT0M(JROF,JLEV)
+      PGMV(JROF,JLEV,YT0%MV)=PGMV(JROF,JLEV,YT0%MV) &
+       & -PRCORI(JROF)*PGAGT0L(JROF,JLEV)
     ENDDO
   ENDDO
 ENDIF
 
-!     * Modify (Tau*D) if (LDSPRT=.T.) in temperature equation to compensate
+!     * Modify (Tau*D) if (LSPRT=.T.) in temperature equation to compensate
 !       for later multiplication by R/Rd:
 
-IF (LDSPRT) THEN
-  CALL SITNU(KPROMA,1,PDIVT5(KSTART,1),PTOD5(KSTART,1),PSDIV5(KSTART),IPROFS)
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
-      ZR5(JROF,JLEV)=PRD+(PRV-PRD)*PQT5(JROF,JLEV)
-      IF (.NOT. LDRY_ECMWF) ZR0(JROF,JLEV)=-PRD*PTOD5(JROF,JLEV)*PTOD0(JROF,JLEV)&
+IF (LSPRT) THEN
+  CALL SITNU(NPROMA,1,PGMV5(KST,1,YT5%MDIV),PTOD5(KST,1),PSDIV5(KST),IPROFS)
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
+      ZR5(JROF,JLEV)=RD+(RV-RD)*PGFL5(JROF,JLEV,YQ%MP5)
+    ENDDO
+    IF (.NOT. LDRY_ECMWF) THEN
+      DO JROF=KST,KPROF
+        ZR0(JROF,JLEV)=-RD*PTOD5(JROF,JLEV)*PTOD0(JROF,JLEV)&
          & /(ZR5(JROF,JLEV)**2)  
-      PTOD0(JROF,JLEV)=PRD*PTOD0(JROF,JLEV)/ZR5(JROF,JLEV)
-      IF (.NOT. LDRY_ECMWF) PQT0(JROF,JLEV)=PQT0(JROF,JLEV)+(PRV-PRD)*ZR0(JROF,JLEV)
+        PGFL(JROF,JLEV,YQ%MP)=PGFL(JROF,JLEV,YQ%MP)+(RV-RD)*ZR0(JROF,JLEV)
+      ENDDO
+    ENDIF
+    DO JROF=KST,KPROF
+      PTOD0(JROF,JLEV)=RD*PTOD0(JROF,JLEV)/ZR5(JROF,JLEV)
     ENDDO
   ENDDO
 ENDIF
 
 ! * Perturbation
 !   - Computation of Nabla(Gamma*T+Mu*Pi) (SI term for momentum equation).
-CALL SIGAMAD(KPROMA,1,PGAGT0L(KSTART,1),PTT0L(KSTART,1),PSPT0L(KSTART),IPROFS)
-CALL SIGAMAD(KPROMA,1,PGAGT0M(KSTART,1),PTT0M(KSTART,1),PSPT0M(KSTART),IPROFS)
+CALL SIGAMAD(NPROMA,1,PGAGT0L(KST,1),PGMV(KST,1,YT0%MTL),PGMVS(KST,YT0%MSPL),&
+ & IPROFS)
+CALL SIGAMAD(NPROMA,1,PGAGT0M(KST,1),PGMV(KST,1,YT0%MTM),PGMVS(KST,YT0%MSPM),&
+ & IPROFS)
 !  - Computation of Nu*D (SI term for continuity equation)
 !     and Tau*D (SI term for temperature equation).
-CALL SITNUAD(KPROMA,1,PDIVT0(KSTART,1),PTOD0(KSTART,1),PSDIV0(KSTART),IPROFS)
+CALL SITNUAD(NPROMA,1,PGMV(KST,1,YT0%MDIV),PTOD0(KST,1),PSDIV0(KST),IPROFS)
 
 !     ------------------------------------------------------------------
 

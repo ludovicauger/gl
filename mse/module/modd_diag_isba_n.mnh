@@ -1,6 +1,6 @@
 !     ######spl
-      MODULE MODD_DIAG_ISBA_n
-!     ######################
+MODULE MODD_DIAG_ISBA_n
+!######################
 !
 !!****  *MODD_DIAG_ISBA - declaration of diagnostics for ISBA scheme
 !!
@@ -45,6 +45,8 @@ TYPE DIAG_ISBA_t
   LOGICAL :: LSURF_VARS   ! flag for surface variables
 !
   LOGICAL :: LPGD         ! flag for writing of PGD files
+  LOGICAL :: LPGD_FIX     ! flag for writing of PGD files for time
+!                           invariant field
 !
 !* variables for each patch
 !
@@ -124,6 +126,7 @@ LOGICAL, POINTER :: LRAD_BUDGET=>NULL()
 LOGICAL, POINTER :: LCOEF=>NULL()
 LOGICAL, POINTER :: LSURF_VARS=>NULL()
 LOGICAL, POINTER :: LPGD=>NULL()
+LOGICAL, POINTER :: LPGD_FIX=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XRI=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XCD=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XCH=>NULL()
@@ -241,6 +244,7 @@ LRAD_BUDGET=>DIAG_ISBA_MODEL(KTO)%LRAD_BUDGET
 LCOEF=>DIAG_ISBA_MODEL(KTO)%LCOEF
 LSURF_VARS=>DIAG_ISBA_MODEL(KTO)%LSURF_VARS
 LPGD=>DIAG_ISBA_MODEL(KTO)%LPGD
+LPGD_FIX=>DIAG_ISBA_MODEL(KTO)%LPGD_FIX
 XRI=>DIAG_ISBA_MODEL(KTO)%XRI
 XCD=>DIAG_ISBA_MODEL(KTO)%XCD
 XCH=>DIAG_ISBA_MODEL(KTO)%XCH

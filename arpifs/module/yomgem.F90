@@ -127,13 +127,19 @@ REAL(KIND=JPRB) :: TEQC
 !     VALH  : (0:NFLEVG)
 !     VBH   : (0:NFLEVG) : B of the vertical coordinate
 !     VETAH : (0:NFLEVG) ; VERTICAL COORDINATE = VALH+VBH
+!     VFE_ETAH : version of VETAH used for VFE operators.
 !     VETAF : (0:NFLEVG+1) ; VERTICAL COORDINATE ON LAYERS.
+!     VFE_ETAF : version of VETAF used for VFE operators.
 !     VCUICO: is used to compute denominators of weights
 !             for semi-Lagrangian vertical interpolations
 !             applied to full-level variables.
 !     VCUICOH:is used to compute denominators of weights 
 !             for semi-Lagrangian vertical interpolations
 !             applied to half-level variables.
+!     VSLD  : auxiliary quantity for SLHD interpolation weights on full levels
+!     VSLDH : auxiliary quantity for SLHD interpolation weights on half levels
+!     VSLDW : weights for SLHD vertical Laplacian smoother on full levels
+!     VSLDWH: weights for SLHD vertical Laplacian smoother on half levels
 !     VRLEVX: REAL(NRLEVX)
 !     NVAUTF: NVAUTF(VRLEVX*eta) is the number of the layer (full level)
 !             immediately above "eta", and is bounded by 1 and nflevg-1.
@@ -145,7 +151,7 @@ REAL(KIND=JPRB) :: TEQC
 !     VDELA : (NFLEVG)   ;  =VAH(J)-VAH(J-1)
 !     VAF   : like VAH but at full levels.
 !     VBF   : like VBH but at full levels.
-!     VRDETAH: 1/[Delta eta]
+!     VFE_RDETAH: VFE_RDETAH(jlev)=1/(VFE_ETAH(jlev)-VFE_ETAH(jlev-1))
 !     TOPPRES: REFERENCE "EVANESCENT" PRESSURE
 !              TOPPRES allows to solve some calculations of singularities
 !              when the top pressure of the model is zero (for ex. in
@@ -160,9 +166,15 @@ REAL(KIND=JPRB) :: VP00
 REAL(KIND=JPRB),ALLOCATABLE:: VALH(:)
 REAL(KIND=JPRB),ALLOCATABLE:: VBH(:)
 REAL(KIND=JPRB),ALLOCATABLE:: VETAH(:)
+REAL(KIND=JPRB),ALLOCATABLE:: VFE_ETAH(:)
 REAL(KIND=JPRB),ALLOCATABLE:: VETAF(:)
+REAL(KIND=JPRB),ALLOCATABLE:: VFE_ETAF(:)
 REAL(KIND=JPRB),ALLOCATABLE:: VCUICO(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: VCUICOH(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: VSLD(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: VSLDH(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: VSLDW(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: VSLDWH(:,:,:)
 REAL(KIND=JPRB) :: VRLEVX
 INTEGER(KIND=JPIM),ALLOCATABLE:: NVAUTF(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NVAUTH(:)
@@ -172,7 +184,7 @@ REAL(KIND=JPRB),ALLOCATABLE:: VDELB(:)
 REAL(KIND=JPRB),ALLOCATABLE:: VDELA(:)
 REAL(KIND=JPRB),ALLOCATABLE:: VAF(:)
 REAL(KIND=JPRB),ALLOCATABLE:: VBF(:)
-REAL(KIND=JPRB),ALLOCATABLE:: VRDETAH(:)
+REAL(KIND=JPRB),ALLOCATABLE:: VFE_RDETAH(:)
 REAL(KIND=JPRB) :: TOPPRES
 
 !     ------------------------------------------------------------------

@@ -11,7 +11,6 @@ SUBROUTINE CPG_GPB_NHGEOGW( &
  & PGFL,PGMV, &
  !---------------------------------------------------------------------
  ! - OUTPUT .
- & PVMX, &
  & PRE0,PRE0L,PRE0M,PRE0F,PNHPRE0F,PNHPRE0H,PDELP0,PRDELP0,PLNPR0,PALPH0, &
  & PHI0,PHIF0,PHI0FL,PHI0FM,PCP0,PR0,PRTGR0,PKAP0,PRRED0, &
  & PEVEL0,PVVEL0,PGWFT0,PSDVBC0,PKENE0, &
@@ -25,7 +24,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NPROMVC
-USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSPRT    ,LRUBC    ,LPC_FULL ,LRPLANE
+USE YOMCT0   , ONLY : LTWOTL   ,LSPRT    ,LRUBC    ,LPC_FULL ,LRPLANE
 USE YOMCST   , ONLY : RD       ,RV
 USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMDYNA  , ONLY : NPDVAR   ,NVDVAR   ,LGWOPT1
@@ -80,7 +79,6 @@ USE YOMGMV   , ONLY : YT0      ,YT9      ,NDIMGMV
 
 !     OUTPUT:
 !     -------
-!        PVMX      : max of | |horizontal wind|/rs |.
 !        PRE0      : hydrostatic pressure "prehyd" at half levels at time t.
 !        PRE0L     : zonal component of "grad prehyds" at t.
 !        PRE0M     : meridian component of "grad prehyds" at t.
@@ -167,6 +165,7 @@ USE YOMGMV   , ONLY : YT0      ,YT9      ,NDIMGMV
 ! Modifications
 ! -------------
 ! Original : April 2008
+! K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -189,7 +188,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGMM(NPROMNH)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGLM(NPROMNH)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVMX(NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE0L(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE0M(NPROMA) 
@@ -510,17 +508,6 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
   LLDER=.FALSE.
   CALL GPUVS(NFLEVG,NPROMA,KST,KEND,LLDER, &
    & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),ZUS0,ZVS0)
-
-!*     3.1.11 COMPUTES MAX["(real wind)*(map factor)*(a/rs)"].
-
-  IF (.NOT.LSLAG) THEN
-    PVMX(1:NFLEVG)=-999999.9_JPRB
-    DO JLEV=1,NFLEVG
-      DO JROF=KST,KEND
-        PVMX(JLEV)=MAX(PVMX(JLEV),PKENE0(JROF,JLEV)*PGM(JROF)*PGM(JROF))
-      ENDDO
-    ENDDO
-  ENDIF
 
 !*     3.1.12 COMPUTES THE PRESSURE FORCE FOR THE RHS OF MOMENTUM EQN.
 

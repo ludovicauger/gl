@@ -4,8 +4,6 @@ SUBROUTINE LACONEAD(KPROMA,KSTART,KPROF,KFLEV,KSTTYP,&
  & PLON5,PLAT5,POMVR9L5,POMVR9M5,&
  & PLON,PLAT,POMVR9L,POMVR9M)  
 
-#ifdef DOC
-
 !**** *LACONEAD*  - Analytic computation of 2.Omega.Vec.r 
 
 !     Purpose.
@@ -78,7 +76,6 @@ SUBROUTINE LACONEAD(KPROMA,KSTART,KPROF,KFLEV,KSTTYP,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad: Aug 2005 : code AD+TL for variable mesh.
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

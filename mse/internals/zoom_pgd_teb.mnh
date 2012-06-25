@@ -60,7 +60,7 @@ IF (.NOT. OECOCLIMAP) THEN
   WRITE(ILUOUT,*) 'Ecoclimap is not used'
   WRITE(ILUOUT,*) 'Routine zoom_pgd_teb.f90 must be updated'
   WRITE(ILUOUT,*) 'to interpolate all TEB physiographic fields'
-  STOP
+  CALL ABOR1_SFX('ZOOM_PGD_TEB: ECOCLIMAP NOT USED, ROUTINE MUST BE UPDATED')
 END IF
 !
 CALL PGD_TEB(HPROGRAM,OECOCLIMAP)

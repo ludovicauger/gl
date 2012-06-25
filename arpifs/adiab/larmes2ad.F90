@@ -20,9 +20,9 @@ SUBROUTINE LARMES2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#ifdef DOC
 !**** *LARMES2AD - semi-LAgrangian scheme:  (adjoint version)
 !                Research of the MEdium point on the Sphere (2-d model)
+!                2D shallow-water model.
 
 !     Purpose.
 !     --------
@@ -182,14 +182,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     Modified 00-03-06 by C.Temperton: Repairs following optimization
 !                                       of 3-D semi-Lagrangian adjoint
 !     Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     R. El Khatib : 01-08-07 Pruning options
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
@@ -267,10 +266,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PS5(KPROMA,KITER)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUF5(KPROMA,KITER) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVF5(KPROMA,KITER) 
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT, INPUT/OUTPUT or OUTPUT corresponding to INPUT/OUTPUT
-!   in the TL code:
-! * INPUT/OUTPUT:
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZUF(KPROMA)
@@ -290,14 +286,19 @@ REAL(KIND=JPRB) :: ZC0(1), ZC05(1), ZCL0(1), ZCL05(1), ZDTS22, ZDTS62,&
  & ZVL05(1), ZZUZ0(1), ZZVZ0(1)  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "larcin2ad.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LARMES2AD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LARMES2AD',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LARMES2AD') CALL ABOR1('LARMES2AD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -469,5 +470,6 @@ DO JITER=KITER,1,-1
 
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LARMES2AD',1,ZHOOK_HANDLE)
 END SUBROUTINE LARMES2AD

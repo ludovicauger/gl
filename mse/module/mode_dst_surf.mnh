@@ -5,6 +5,7 @@ MODULE MODE_DST_SURF
 
   USE MODD_DST_SURF
   USE MODD_CSTS
+  USE MODD_DST_n
 
   IMPLICIT NONE
   PUBLIC
@@ -108,6 +109,8 @@ DO JMODE=1,NDSTMDE
    !Make index which is 0 for first mode, 3 for second, 6 for third etc
    IF (LVARSIG) THEN
        JSV_IDX = (JMODE-1)*3
+   ELSE IF (LRGFIX_DST) THEN
+       JSV_IDX = JMODE-2
    ELSE
        JSV_IDX = (JMODE-1)*2
    END IF
@@ -128,8 +131,10 @@ DO JMODE=1,NDSTMDE
         *EXP(18. *(LOG(PEMISSIG(JMODE)))**2)     !Take into account size distribution
 
    !Get flux of Moment 0 in transport units
+   IF (.NOT.(LRGFIX_DST)) THEN
    PFLUX(:,JSV_IDX+1) = ZFM(:,1)   &         !particles/m^2/sec
         *ZCONVERTFACM0                       !==> particles/m2/sec * kg_dst/m3_{air}
+   END IF
    
    ! Flux moment 6
    IF (LVARSIG) THEN
@@ -287,15 +292,20 @@ SUBROUTINE DUSTMOMENT2SIZE(       &
         !Finally get the real sigma the negative sign is because of 
         !The way the equation is written (M3^2/(M0*M6)) instead of (M0*M6)/M3^3
         ZSIGMA(:)= EXP(1./3.*SQRT(-ZSIGMA(:)))
-        !Limit the value to reasonable ones
         
-        !Put back M6 so that it fits the sigma which is possibly modified above
-        !The following makes M6 consistent with N, R, SIGMA
-        ZM(:,NM6(JN)) = ZM(:,NM0(JN)) &
-             * ( (ZM(:,NM3(JN))/ZM(:,NM0(JN)))**(1./3.) &
-             * exp(-(3./2.)*log(ZSIGMA(:))**2))**6 &
-             * exp(18.*log(ZSIGMA(:))**2)
-        
+     ELSE IF (LRGFIX_DST) THEN ! compute M6 from M3, Rg and SIGMA
+        !calculate moment 3 from total aerosol mass in kg/m3 ==> um3/m3
+        ZM(:,NM3(JN)) =                        &
+             ZSV(:,JN)                         & !kg_{aer}/m3_{air}
+             /(XPI*4./3.*XDENSITY_DST)         & !==> m3_{dst}/m3_{air}
+             *1.d18                              !==> um3_{dst}/m3_{air} (volume ==> 3rd moment)
+        !Get the emitted sigma for this mode
+        ZSIGMA(:) = XEMISSIG(JN)
+
+        ZM(:,NM0(JN))= ZM(:,NM3(JN)) /&
+       ((XEMISRADIUS(JN)**3)*EXP(4.5 * LOG(ZSIGMA(:))**2))
+
+
      ELSE ! compute M6 from M0, M3 and SIGMA
        
         !Get number concentration (#/molec_{air}==>#/m3)
@@ -311,7 +321,8 @@ SUBROUTINE DUSTMOMENT2SIZE(       &
 
 
         !Get the emitted sigma for this mode
-        ZSIGMA(:) = XEMISSIG_INI(JORDER(JN))
+        ZSIGMA(:) = XEMISSIG(JN)
+     END IF
 
         !Calculate moment 6 from this emitted sigma
         ZM(:,NM6(JN)) = ZM(:,NM0(JN)) &
@@ -319,7 +330,6 @@ SUBROUTINE DUSTMOMENT2SIZE(       &
              * exp(-(3./2.)*log(ZSIGMA(:))**2))**6 &
              * exp(18.*log(ZSIGMA(:))**2)
 
-     END IF
      
      
      !Get number median radius (eqn. 7 in Orilam manuscript)

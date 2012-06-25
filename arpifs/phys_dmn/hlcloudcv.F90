@@ -1,10 +1,9 @@
-! Library:phys $Id: hlcloudcv.F90 5126 2007-05-11 16:21:54Z towil $
+! Library:phys $Id: hlcloudcv.F90 5664 2008-01-12 09:13:28Z moene $
 
 !options xopt(noeval)
   subroutine hlcloudcv (                               &
-
 ! scalars and logicals 
- &                     knhor,     knlev,    kstart,    &
+ &                     khor,      klev,     kstart,    &
  &                     kstop,     kstep,    pdtime,    &
  &                     pconacc,                        &
 ! prognostic variables 
@@ -18,13 +17,12 @@
  &                     pzqp,      pzcwp,     pzcicep,  & 
  &                     pzqsat,    pzqsatc,   pzqac     )  
 !     ------------------------------------------------------------
-
 !     PURPOSE:
 !     --------
 
 ! (*) Compute cloud cover in every model layer taking into account 
 !     both stratiform and convective condensation processes.
-!                    
+
 ! (*) For 'stratiform' type of clouds the cloud cover
 !     (fractional volumetric) is determined from a statistical  
 !     distribution of 'total specific humidity', together
@@ -51,17 +49,16 @@
 !     ------------
 !     The condensation and convection scheme is described in
 !     the DMI Technical Report no. 02-10, 24 pp.
-!      
+!     -----------      
 !     INTERFACE:
 !     -----------
 !     subroutine 'hlcloudcv' is called from subroutine 'hlconds'
-!     
-!     
+!     ------     
 !     INPUT:
 !     * Arguments - unmodified input *
 !     ------------------------------------------------------------
-!       knhor       number of grid points in horizontal loops  
-!       knlev       number of vertical levels
+!       khor        number of grid points in horizontal loops  
+!       klev        number of vertical levels
 !       kstart      start index of horizontal loops. 
 !       kstop       end index of horizontal loops.
 !       kstep       time step number 
@@ -79,7 +76,7 @@
 !       pzqp        provisional value of specific humidity
 !       pzcwp       provisional value of specific cloud water
 !       pzcicep     provisional value of specific cloud ice 
-
+!     ------
 !     OUTPUT 
 !     * Arguments - modified input or output *
 !     --------------------------------------------------------------
@@ -89,7 +86,6 @@
 !       pzqac       vertically integrated moisture convergence
 !       pqampli     dimensionless amplitude of humidity fluctuations   
 !       ptotcov     total cloud cover (3-D) field 
-!                                    
 !     --------------------------------------------------------------
 !     EXTERNAL SUBROUTINES: none
 !     --------------------------     
@@ -119,34 +115,34 @@ use yhlcond   ,only : prbice,  dttabl
 
 implicit none
 
-integer(kind=jpim),intent(in)    :: knhor
-integer(kind=jpim),intent(in)    :: knlev 
+integer(kind=jpim),intent(in)    :: khor
+integer(kind=jpim),intent(in)    :: klev 
 integer(kind=jpim),intent(in)    :: kstart
 integer(kind=jpim),intent(in)    :: kstop
 integer(kind=jpim),intent(in)    :: kstep 
 real(kind=jprb)   ,intent(in)    :: pdtime
 real(kind=jprb)   ,intent(in)    :: pconacc
-real(kind=jprb)   ,intent(in)    :: pt(knhor,knlev)
-real(kind=jprb)   ,intent(in)    :: pq(knhor,knlev)
-real(kind=jprb)   ,intent(in)    :: pcw(knhor,knlev)
-real(kind=jprb)   ,intent(in)    :: pcice(knhor,knlev)
-real(kind=jprb)   ,intent(in)    :: ppf(knhor,knlev)
+real(kind=jprb)   ,intent(in)    :: pt(khor,klev)
+real(kind=jprb)   ,intent(in)    :: pq(khor,klev)
+real(kind=jprb)   ,intent(in)    :: pcw(khor,klev)
+real(kind=jprb)   ,intent(in)    :: pcice(khor,klev)
+real(kind=jprb)   ,intent(in)    :: ppf(khor,klev)
 
-integer(kind=jpim),intent(in)    :: klab(knhor,knlev)
-integer(kind=jpim),intent(in)    :: klabcv(knhor,knlev)
+integer(kind=jpim),intent(in)    :: klab(khor,klev)
+integer(kind=jpim),intent(in)    :: klabcv(khor,klev)
 
-real(kind=jprb)   ,intent(in)    :: pzrhuc(knhor,knlev)    
-real(kind=jprb)   ,intent(in)    :: pzgpot(knhor,knlev) 
-real(kind=jprb)   ,intent(in)    :: pztc(knhor,knlev) 
-real(kind=jprb)   ,intent(in)    :: pzqp(knhor,knlev)  
-real(kind=jprb)   ,intent(in)    :: pzcwp(knhor,knlev)
-real(kind=jprb)   ,intent(in)    :: pzcicep(knhor,knlev) 
-real(kind=jprb)   ,intent(inout) :: pzqsat(knhor,knlev)
-real(kind=jprb)   ,intent(inout) :: pzqsatc(knhor)
-real(kind=jprb)   ,intent(in)    :: pzqac(knhor,knlev)
+real(kind=jprb)   ,intent(in)    :: pzrhuc(khor,klev)    
+real(kind=jprb)   ,intent(in)    :: pzgpot(khor,klev) 
+real(kind=jprb)   ,intent(in)    :: pztc(khor,klev) 
+real(kind=jprb)   ,intent(in)    :: pzqp(khor,klev)  
+real(kind=jprb)   ,intent(in)    :: pzcwp(khor,klev)
+real(kind=jprb)   ,intent(in)    :: pzcicep(khor,klev) 
+real(kind=jprb)   ,intent(inout) :: pzqsat(khor,klev)
+real(kind=jprb)   ,intent(inout) :: pzqsatc(khor)
+real(kind=jprb)   ,intent(in)    :: pzqac(khor,klev)
 
-real(kind=jprb)   ,intent(inout) :: pqampli(knhor,knlev)
-real(kind=jprb)   ,intent(inout) :: ptotcov(knhor,knlev)
+real(kind=jprb)   ,intent(inout) :: pqampli(khor,klev)
+real(kind=jprb)   ,intent(inout) :: ptotcov(khor,klev)
 
 integer(kind=jpim):: jk, jl, jkm1, jintt, jklab
 
@@ -160,7 +156,8 @@ real(kind=jprb)   :: ztmp0,                         &
  &                   zadc,      zcwlim,    zpf,     & 
  &                   zqctot,    zqmax,     zqmin,   &
  &                   zrhu,      zeqcov,    zeqcos,  &
- &                   zeqcot,    zresat,    zcwi
+ &                   zeqcot,    zresat,    zcwi,    &
+ &                   zqlimit,   zqlimfr
  
 real(kind=jprb) ::  zhook_handle
 
@@ -175,11 +172,9 @@ real(kind=jprb) ::  zhook_handle
 
 !     2.1 local constants or adjustable scalars.   
 !     --------------------------------------------------------
-
 !     'zlifec'   is a relaxation time (s) for adjusting
 !                cloud cover towards current  
 !                'equilibrium conditions'.
-
 !     'ztceff'  effective convective cloud parcel temperature
 
 !     --------------------------------------------------------
@@ -199,6 +194,7 @@ real(kind=jprb) ::  zhook_handle
       zfaca=0.018_jprb
       zfacb=6.00_jprb
       zfacc=3.0E-8_jprb
+      zqlimfr = 0.9990_jprb
 !     --------------------------------------------------------
 !     specific cloud water threshold 'zcwlim'.
 !     --------------------------------------------------------
@@ -212,7 +208,6 @@ real(kind=jprb) ::  zhook_handle
 !     --------------------------------------------------------
       zlimhu=0.005_jprb
 !     ========================================================
-
 !     3.  Determine fractional cloud cover in both the 
 !         convective and stratiform case. 
 
@@ -225,7 +220,7 @@ real(kind=jprb) ::  zhook_handle
 !         layers where no convective clouds have been identified 
 !         in the convection scheme. Hence, the equilibrium cloud  
 !         cover in this situation is zero cloud cover. 
-!         
+
 !    (*)  Stratiform type of cloud is assigned in association 
 !         with labels 'klabcv=4' (new lifting level).
 !         At transitions between stratiform and convective regimes, 
@@ -241,7 +236,7 @@ real(kind=jprb) ::  zhook_handle
 !     ---------------------------------------------------------
 !     3.3 Check bounds for amplitude `qampli'
 !     ---------------------------------------------------------
-      do jk=1,knlev
+      do jk=1,klev
         do jl=kstart,kstop
           jintt = max(1, 1 + int((tmelt - pt(jl,jk))/dttabl))
           jintt = min(jintt, 1750)
@@ -266,7 +261,7 @@ real(kind=jprb) ::  zhook_handle
 !     3.4 Big loop where both stratiform and convective cloud
 !         cover are computed.        
 !     -----------------------------------------------------------
-      do jk=2,knlev
+      do jk=2,klev
         jkm1=jk-1
         do jl=kstart,kstop
 
@@ -325,6 +320,7 @@ real(kind=jprb) ::  zhook_handle
      &                 (1._jprb -zfb)*esatw(ztceff)
             zresat=1._jprb/pecor(zpf,ztceff)
             pzqsatc(jl)=epsilo*zese*zresat
+            zqlimit = min( pq(jl,jk),  zqlimfr*pzqsatc(jl) )
 
             zqamplic=zcwi/pzqsatc(jl)
             jklab=klab(jl,jk)
@@ -332,15 +328,15 @@ real(kind=jprb) ::  zhook_handle
             zc2=min( zc1, 1.0_jprb )
             zqmin=pq(jl,jk)*(1._jprb -zfaca*zc2)/  &
      &                      (1.0_jprb +zfacb*zqamplic)
-            zqmin=min( max( zqmin, zcwlim ), pq(jl,jk) )
+            zqmin=min( max( zqmin, zcwlim ), zqlimit )
 
 !           -----------------------------------------------------------
 !           Now follows the "equilibrium cloud cover of a
 !           convective cloud based on a simple 3-BOX humidity
 !           probability distribution function.
 !           -----------------------------------------------------------
-            zeqcov=1.0_jprb -( 2.0_jprb*(pzqsatc(jl) -pq(jl,jk)) )/ &
-     &             (2.0_jprb*pzqsatc(jl) -pq(jl,jk) -zqmin )
+            zeqcov=1.0_jprb - 2.0_jprb*(pzqsatc(jl) - zqlimit )/ &
+     &             (2.0_jprb*pzqsatc(jl) - zqlimit - zqmin )
          endif
 
 !        Do stratiform cloud cover 
@@ -411,7 +407,7 @@ real(kind=jprb) ::  zhook_handle
 !     cloud condensate to enable zero-values.
 !     ===========================================================
 
-      do jk=1,knlev
+      do jk=1,klev
         do jl=kstart,kstop
           ztmp=pzqsat(jl,jk)*(1._jprb -pqampli(jl,jk))
 
