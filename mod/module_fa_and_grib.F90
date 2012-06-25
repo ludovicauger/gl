@@ -102,7 +102,7 @@ MODULE fa_and_grib
     DO i=k+1,numtrans
        IF ( TRIM(user_trans(j)%full_name) ==  &
             TRIM( trans_tab(i)%full_name) ) THEN
-          trans_tab(i)=  trans('','','',0,0,0,0,0,0,'Unknown')
+          trans_tab(i)=  trans('','','',0,0,0,0,0,0,'Unknown','Unknown')
           WRITE(6,*)'REMOVE',i,j,TRIM(user_trans(j)%full_name)
        ENDIF
     ENDDO
@@ -142,7 +142,7 @@ MODULE fa_and_grib
   IF (set_trans_tab) CALL init_trans
   
   ! Set defaults
-  t = trans('#','#','#',0,-1,-1,-1,-1,-1,'#')
+  t = trans('#','#','#',0,-1,-1,-1,-1,-1,'#','#')
 
   ! Search
   trans_i_loc = -1
@@ -212,7 +212,7 @@ MODULE fa_and_grib
      DO WHILE ( j>8 .OR. full_name(j:j) == ' ' )
         j = j - 1
      ENDDO
-     t = trans(TRIM(full_name),full_name(1:j-1),full_name(j:i),0,0,00,00,000,0,'Unknown')
+     t = trans(TRIM(full_name),full_name(1:j-1),full_name(j:i),0,0,00,00,000,0,'Unknown','Unknown')
 
   ENDIF
 
