@@ -3,6 +3,9 @@ subroutine plotusage(js,js2,xdim,ydim,ctypar,cpif,lpublish,ldairs,ldiasi,ldplotb
    ! Generate a usage chart plot for stat no.js
    ! In a Magics page of size (xdim,ydim)
 
+   ! Modifications history
+   ! 201101   M. DAHOUI        Upgrade to Magics++
+
 use globvar
 use general
 use obsdata
@@ -20,7 +23,7 @@ logical, intent(in) :: ldairs   ! airs data
 logical, intent(in) :: ldiasi   ! iasi data
 logical, intent(in) :: ldplotbias ! plot bias curves
 
-real, parameter :: yamtit=0.14      ! amount of y space used for title
+real, parameter :: yamtit=0.13      ! amount of y space used for title
 real, parameter :: yamsub=0.08      ! amount of y space used for subtitles
 real, parameter :: yamhis=0.3       ! amount of y space used for histograms
 real, parameter :: xgap=0.12     ! amount of x space used as margin for axes
@@ -66,11 +69,17 @@ call psetr('TEXT_BOX_Y_LENGTH',(ydim*yamtit)-0.01 )
 call pseti('TEXT_LINE_COUNT',2)
 call psetc('TEXT_LINE_1',trim(ctitle) )
 call psetc('TEXT_LINE_2',ctypar(1:min(30,len_trim(ctypar)))//' '//cpif)
+if (loverlay) then
+  call psetr('Text_font_size',xdim*xgap/3.5)
+else
+  call psetr('Text_font_size',xdim*xgap/2.5)
+endif
 call ptext
 
 !       2. Subtitles : one for pop of item1 (only), one for each item.
 
 jitm=1
+CALL PSETR('text_font_size',0.3)
 call psetc('TEXT_BORDER','ON')
 call psetc('TEXT_BORDER_COLOUR','GREEN')
 call psetc('TEXT_MODE','POSITIONAL')
@@ -83,6 +92,7 @@ call pseti('TEXT_LINE_COUNT',1)
 call psetc('TEXT_LINE_1','DATA USAGE')                     ! subtitle 1
 call ptext
 idxitm=sta(js)%itm(1)
+CALL PSETR('text_font_size',xdim*xgap/4.4)
 call psetr('TEXT_BOX_X_POSITION',xdim/3.+0.01 )
 call psetc('TEXT_LINE_1',trim(cobit(idxitm)))  !subtitle 2
 call ptext
@@ -95,12 +105,13 @@ endif
 
         ! 3. plot bar-chart of data usage numbers for 1st item only
 
-call pnew('SUBPAGE')
+
+!call pnew('SUBPAGE')
 call psetc('SUBPAGE_FRAME','OFF')
 call psetc('SUBPAGE_FRAME_COLOUR','BLACK')
 zwid=xdim/3.-xgap*xdim-0.01
 call psetr('SUBPAGE_X_LENGTH',zwid )
-call psetr('SUBPAGE_X_POSITION',xgap*xdim+0.01 )
+call psetr('SUBPAGE_X_POSITION',xgap*xdim+0.25 )
 call psetr('SUBPAGE_Y_LENGTH',ydim*yamhis)
 call psetr('SUBPAGE_Y_POSITION',ydim*(1.-yamtit-yamsub-yamhis))
 call psetc('SUBPAGE_MAP_PROJECTION','NONE')
@@ -144,8 +155,7 @@ call psetr('AXIS_TICK_INTERVAL',1.)
 call psetr('AXIS_TICK_SIZE',0.05 )
 call psetr('AXIS_MIN_VALUE',0.5)
 call psetr('AXIS_MAX_VALUE',6.5)
-call psetr('AXIS_TICK_INTERVAL',1.)
-call psetr('AXIS_TICK_LABEL_HEIGHT',0.15)
+call psetr('AXIS_TICK_LABEL_HEIGHT',0.2)
 call psetc('AXIS_TICK_LABEL_COLOUR','BLACK')
 call psetc('AXIS_TICK_LABEL_ORIENTATION','VERTICAL')
 call psetc('AXIS_TICK_LABEL_TYPE','LABEL_LIST')
@@ -167,14 +177,14 @@ call psetr('AXIS_TICK_INTERVAL',zint )
 call psetr('AXIS_TICK_SIZE',0.05 )
 call psetc('AXIS_TICK_LABEL_ORIENTATION','HORIZONTAL')
 call psetc('AXIS_TICK_LABEL_TYPE','NUMBER')
-call psetr('AXIS_TICK_LABEL_HEIGHT',0.10 )
+call psetr('AXIS_TICK_LABEL_HEIGHT',0.15 )
 call paxis
 !
 ! plot overlayed Bar-graph
 if (loverlay) then
   call psetc('GRAPH_TYPE','BAR')
   call psetc('GRAPH_SHADE','ON')
-  call psetr('GRAPH_BAR_WIDTH',zwid/6.)
+  call psetr('GRAPH_BAR_WIDTH',1.)
   call psetc('GRAPH_BAR_COLOUR',cplcolour(size(cplcolour)) )
   call psetc('GRAPH_SHADE_COLOUR',cplcolour(size(cplcolour)) )
   call psetc('GRAPH_BAR_LINE_STYLE','SOLID')
@@ -194,7 +204,7 @@ endif
 ! plot Bar-graph
 call psetc('GRAPH_TYPE','BAR')
 call psetc('GRAPH_SHADE','OFF')
-call psetr('GRAPH_BAR_WIDTH',zwid/6.)
+call psetr('GRAPH_BAR_WIDTH',1.)
 call psetc('GRAPH_BAR_COLOUR',cplcolour(1))
 call psetc('GRAPH_BAR_LINE_STYLE','SOLID')
 call pset1r('GRAPH_BAR_X_VALUES',(/1.,2.,3.,4.,5.,6./)           ,6)
@@ -268,23 +278,6 @@ loopitems : do jitm=1,min(2,sta(js)%nbitm)
     write(clab(5),'(g10.2,''USEDSTD--------'')') zstdu
     write(clab(6),'(g10.2,''USEDBIAS--------'')') zbiau
   endif
-  call psetc('AXIS_ORIENTATION','HORIZONTAL')
-  call psetc('AXIS_POSITION','BOTTOM')
-  call psetc('AXIS_TITLE','OFF')
-  call psetc('AXIS_LINE', 'ON')
-  call psetc('AXIS_TICK', 'ON')
-  call psetc('AXIS_TICK_LABEL','ON')
-  call psetr('AXIS_TICK_INTERVAL',1.)
-  call psetr('AXIS_TICK_SIZE',0.05 )
-  call psetr('AXIS_MIN_VALUE',0.5)
-  call psetr('AXIS_MAX_VALUE',6.5)
-  call psetr('AXIS_TICK_INTERVAL',1.)
-  call psetr('AXIS_TICK_LABEL_HEIGHT',0.15)
-  call psetc('AXIS_TICK_LABEL_COLOUR','BLACK')
-  call psetc('AXIS_TICK_LABEL_ORIENTATION','VERTICAL')
-  call psetc('AXIS_TICK_LABEL_TYPE','LABEL_LIST')
-  call pset1c('AXIS_TICK_LABEL_LIST',clab,6)
-  call paxis
   !
   ! vertical axis
   zmin=min(min(0.,zbia),zbiau)
@@ -301,19 +294,38 @@ loopitems : do jitm=1,min(2,sta(js)%nbitm)
   call psetc('AXIS_POSITION','LEFT')
   call psetc('AXIS_TICK_LABEL_ORIENTATION','HORIZONTAL')
   call psetc('AXIS_TICK_LABEL_TYPE','NUMBER')
-  call psetr('AXIS_TICK_LABEL_HEIGHT',0.1 )
+  call psetr('AXIS_TICK_LABEL_HEIGHT',0.15 )
+  call paxis
+
+  call psetc('AXIS_TYPE','REGULAR')
+  call psetc('AXIS_ORIENTATION','HORIZONTAL')
+  call psetc('AXIS_POSITION','BOTTOM')
+  call psetc('AXIS_TITLE','OFF')
+  call psetc('AXIS_LINE', 'ON')
+  call psetc('AXIS_TICK', 'ON')
+  call psetc('AXIS_TICK_LABEL','ON')
+  call psetr('AXIS_TICK_INTERVAL',1. )
+  call psetr('AXIS_TICK_SIZE',0.05 )
+  call psetr('AXIS_MIN_VALUE',0.5)
+  call psetr('AXIS_MAX_VALUE',6.5)
+  call psetr('AXIS_TICK_LABEL_HEIGHT',0.2)
+  call psetc('AXIS_TICK_LABEL_COLOUR','BLACK')
+  call psetc('AXIS_TICK_LABEL_ORIENTATION','VERTICAL')
+  call psetc('AXIS_TICK_LABEL_TYPE','LABEL_LIST')
+  call pset1c('AXIS_TICK_LABEL_LIST',clab,6)
   call paxis
   !
   ! plot overlayed Bar-graph
   if (loverlay) then
     call psetc('GRAPH_TYPE','BAR')
     call psetc('GRAPH_SHADE','ON')
-    call psetr('GRAPH_BAR_WIDTH',zwid/6.)
+    call psetr('GRAPH_BAR_WIDTH',1.)
     call psetc('GRAPH_BAR_COLOUR',cplcolour(max(1,size(cplcolour)-jitm+1 )))
     call psetc('GRAPH_SHADE_COLOUR',cplcolour(max(1,size(cplcolour)-jitm+1 )))
     call pseti('GRAPH_LINE_THICKNESS',2)
     call psetc('GRAPH_BAR_LINE_STYLE','SOLID')
-    call pset1r('GRAPH_BAR_X_VALUES',(/1.,2.,3.,4.,5.,6./)           ,6)
+    
+    call pset1r('GRAPH_BAR_X_VALUES',(/1.,2.,3.,4.,5.,6./) ,6)
     call pset1r('GRAPH_BAR_Y_LOWER_VALUES',(/0.,0.,0.,0.,0.,0./)     ,6)
     call pset1r('GRAPH_BAR_Y_UPPER_VALUES', &
            (/ zrms2,zstd2,zbia2,zrmsu2,zstdu2,zbiau2 /)  ,6)
@@ -323,7 +335,7 @@ loopitems : do jitm=1,min(2,sta(js)%nbitm)
   ! plot Bar-graph
   call psetc('GRAPH_TYPE','BAR')
   call psetc('GRAPH_SHADE','OFF')
-  call psetr('GRAPH_BAR_WIDTH',zwid/6.)
+  call psetr('GRAPH_BAR_WIDTH',1.)
   call psetc('GRAPH_BAR_COLOUR',cplcolour(min(jitm,size(cplcolour))) )
   call pseti('GRAPH_LINE_THICKNESS',2)
   call psetc('GRAPH_BAR_LINE_STYLE','SOLID')

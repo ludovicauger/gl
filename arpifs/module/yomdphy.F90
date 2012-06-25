@@ -20,6 +20,7 @@ SAVE
 !     NTILES: number of surface tiles
 
 !     NVEXTR : number of variables in the generic VEXTRA (extra-fields)
+!     NVEXTRRAD : number of variables in the radiation VEXTRA (extra-fields)
 !     NVEXTRDYN : number of extra-fields comming from the dynamics
 !     NVXTR2 : number of variables in the generic VEXTR2
 
@@ -42,6 +43,7 @@ INTEGER(KIND=JPIM) :: NCOM
 INTEGER(KIND=JPIM) :: NCSNEC
 INTEGER(KIND=JPIM) :: NTILES
 INTEGER(KIND=JPIM) :: NVEXTR
+INTEGER(KIND=JPIM) :: NVEXTRRAD
 INTEGER(KIND=JPIM) :: NVEXTRDYN
 INTEGER(KIND=JPIM) :: NVXTR2
 INTEGER(KIND=JPIM) :: NCEXTR

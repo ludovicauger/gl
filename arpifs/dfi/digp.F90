@@ -1,13 +1,5 @@
 SUBROUTINE DIGP(KDIR,KGPP,PGFLGP)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMGEM   , ONLY : NGPTOT
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC  ,YQ
-USE YOMGFL   , ONLY : GFL
-
-
 !**** *DIGP*  - Save upper air grid point field
 
 !     Purpose.
@@ -45,9 +37,16 @@ USE YOMGFL   , ONLY : GFL
 !     Modifications.
 !     --------------
 !        Original : 01-April-2006 Y. Bouteloup
-
 !------------------------------------------------------------------------------
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+USE YOMGEM   , ONLY : NGPTOT
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC  ,YQ
+USE YOMGFL   , ONLY : GFL
+
+!------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -55,7 +54,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KGPP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIR
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLGP(NGPTOT,KGPP)
 
-#include "abor1.intfb.h"
+!------------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JGFL, IGFL, JLEV, IOFF, JKGLO, IBL, IST, IEND, JROF
 
@@ -63,10 +62,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
 
+#include "abor1.intfb.h"
+
+!------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DIGP',0,ZHOOK_HANDLE)
+!------------------------------------------------------------------------------
+
 !        1.    Save GFL to buffer
 !              ------------------------
-
-IF (LHOOK) CALL DR_HOOK('DIGP',0,ZHOOK_HANDLE)
 
 IF (KDIR == 1) THEN
    DO JKGLO=1,NGPTOT,NPROMA
@@ -77,7 +80,7 @@ IF (KDIR == 1) THEN
      DO JGFL=1,YGFL%NUMFLDS
        SELECT CASE (YGFLC(JGFL)%LGP)
        CASE(.TRUE.)
-         IF (YGFLC(JGFL)%MP .NE. YQ%MP) THEN
+         IF (YGFLC(JGFL)%MP /= YQ%MP) THEN
          IGFL=IGFL+1
          IOFF=(IGFL-1)*NFLEVG
          DO JLEV=1,NFLEVG
@@ -85,7 +88,7 @@ IF (KDIR == 1) THEN
              PGFLGP(JROF+JKGLO-1,IOFF+JLEV)=GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)
            ENDDO
          ENDDO
-        END IF
+        ENDIF
        END SELECT
      ENDDO
    ENDDO
@@ -98,7 +101,7 @@ ELSEIF (KDIR == -1) THEN
      DO JGFL=1,YGFL%NUMFLDS
        SELECT CASE (YGFLC(JGFL)%LGP)
        CASE(.TRUE.)
-        IF (YGFLC(JGFL)%MP .NE. YQ%MP) THEN
+        IF (YGFLC(JGFL)%MP /= YQ%MP) THEN
          IGFL=IGFL+1
          IOFF=(IGFL-1)*NFLEVG
          DO JLEV=1,NFLEVG
@@ -106,7 +109,7 @@ ELSEIF (KDIR == -1) THEN
              GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=PGFLGP(JROF+JKGLO-1,IOFF+JLEV)
            ENDDO
          ENDDO
-        END IF
+        ENDIF
        END SELECT
      ENDDO
    ENDDO
@@ -114,8 +117,7 @@ ELSE
    CALL ABOR1(' DIGP : Value not expected for kdir')
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK('DIGP',1,ZHOOK_HANDLE)
-
 !------------------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('DIGP',1,ZHOOK_HANDLE)
 END SUBROUTINE DIGP

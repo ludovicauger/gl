@@ -1,4 +1,4 @@
-SUBROUTINE WRMLPPG(CDCONF)
+SUBROUTINE WRMLPPG
 
 !**** *WRMLPPG*  - writes out the model level fields in GRIB
 
@@ -8,10 +8,7 @@ SUBROUTINE WRMLPPG(CDCONF)
 
 !**   Interface.
 !     ----------
-!        *CALL* *WRMLPPG(...)
-
-!        Explicit arguments :     CDCONF - configuration of call
-!        --------------------
+!        *CALL* *WRMLPPG
 
 !        Implicit arguments :      The state variables of the model
 !        --------------------
@@ -37,6 +34,7 @@ SUBROUTINE WRMLPPG(CDCONF)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      P. Viterbo  : 24-05-2004   Change surface units
+!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TOROG
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,7 +46,7 @@ USE YOMCT0   , ONLY : LSPRT    ,LOBSC1
 USE YOMDIM   , ONLY : NFLEVG   ,NFLEVL  ,&
  & NPROMA   ,NSPEC2   ,&
  & NS3D     ,NS2D  
-USE YOMGC    , ONLY : OROG
+USE YOMGC    , ONLY : YROROG
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,&
  & SPO3     ,SPSP     ,SPOR  
 USE YOMPHY   , ONLY : LMPHYS
@@ -69,7 +67,7 @@ USE YOMPPC   , ONLY : M2DGGP   ,M3DSPM   ,M3DGGM   ,NO2DGG   ,&
  & NO3DSPM  ,NO3DGGM  ,LRSUP  
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    
-USE YOMSKF   , ONLY : LTWSKFY  ,LTWSKFZ
+USE YOMJG    , ONLY : JB_STRUCT ! SKFDATA%LTWSKFY  ,SKFDATA%LTWSKFZ
 USE YOECLDP  , ONLY : RLMIN    ,RAMIN
 USE YOETHF   , ONLY : RHOH2O
 
@@ -81,7 +79,6 @@ IMPLICIT NONE
 #include "wroutgpgb.intfb.h"
 #include "wroutspgb.intfb.h"
 
-CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 
 CHARACTER (LEN = 1) ::  CLMODE
@@ -95,7 +92,7 @@ INTEGER(KIND=JPIM) :: IGRIBIOSH(4,NS3D*NFLEVG+NS2D)
 
 INTEGER(KIND=JPIM) :: IBSET, IEND, IF, IFIELDST, IFOUND, IGGMAX, &
  & IGRIBCD, IJUMP, ILEVEL, ILOCLV, IPT, ISHMAX, &
- & IST, IZZ, J, JCODE, JF, JGFL, JLEV, JROF, JSTGLO, IBL, IFLD, IFF, IBLK
+ & IST, IZZ, J, JCODE, JF, JGFL, JLEV, JSTGLO, IBL, IFLD, IFF
 
 LOGICAL :: LLWRSURF
 
@@ -279,7 +276,8 @@ ENDIF
 
 !      -----------------------------------------------------------
 
-LLWRSURF = .NOT.(LTWBGV.OR.LTWCGL.OR.LTWSKFY.OR.LTWSKFZ) &
+LLWRSURF = .NOT.(LTWBGV.OR.LTWCGL.OR.JB_STRUCT%SKFDATA%LTWSKFY.OR. &
+               & JB_STRUCT%SKFDATA%LTWSKFZ) &
          & .AND.(LRSUP.AND.(LMPHYS.OR.LEPHYS).OR.LOBSC1)
 
 !*       4.0   WRITE OUT SURFACE GRID POINT FIELDS
@@ -302,8 +300,8 @@ IF ( LLWRSURF ) THEN
       DO JSTGLO=1,NGPTOT,NPROMA
         IST=1
         IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-        IBLK=(JSTGLO-1)/NPROMA+1
-        CALL GPOPER('GETFIELD',KBL=IBLK,YDCOM=YLCOM,PFIELD=ZFIELD)
+        IBL=(JSTGLO-1)/NPROMA+1
+        CALL GPOPER('GETFIELD',KBL=IBL,YDCOM=YLCOM,PFIELD=ZFIELD)
         DO J=JSTGLO,JSTGLO+IEND-IST
           ZREAL(J,IGGMAX)=ZFIELD(J-JSTGLO+1,1)
         ENDDO
@@ -320,8 +318,13 @@ IF ( LLWRSURF ) THEN
   IF(IFOUND <= NO2DGG) THEN
     IGGMAX = IGGMAX+1
     IGRIBIOGG(1,IGGMAX) = IGRIBCD
-    DO JROF=1,NGPTOT
-      ZREAL(JROF,IGGMAX) = OROG(JROF)
+    DO JSTGLO=1,NGPTOT,NPROMA
+      IST=1
+      IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+      IBL=(JSTGLO-1)/NPROMA+1
+      DO J=JSTGLO,JSTGLO+IEND-IST
+        ZREAL(J,IGGMAX) = YROROG(IBL)%OROG(J-JSTGLO+1)
+      ENDDO
     ENDDO
   ENDIF
   IGRIBIOGG(2,:) = 0

@@ -34,7 +34,9 @@ SUBROUTINE CPQTUV ( KPROMA, KSTART, KPROF, KFLEV, PDT,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOM_YGFL , ONLY : YGFL   ,YGFLC
+USE YOM_YGFL , ONLY : YGFL   ,YGFLC, YL, YI, YR, YS, YA
+
+USE YOECLDP  , ONLY : RAMIN,RLMIN
 
 !  ------------------------------------------------------------
 
@@ -57,6 +59,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLT1(KPROMA,KFLEV,YGFL%NDIM1)
 !  ------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLEV, JROF, JGFL
+REAL(KIND=JPRB) :: ZLITOT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !  ------------------------------------------------------------
@@ -90,6 +93,53 @@ DO JGFL=1,YGFL%NUMFLDS
     ENDDO
   ENDIF
 ENDDO
+
+!---------------------------------------------------------------------------
+! Checking and Correction of negative values for the cloud variables
+! Corrections have been moved from SLTEND to CPQTUV
+! The current correction are non conservative in term of total water content
+!---------------------------------------------------------------------------
+! The LNEG attribute could be used to have a more general loop for all GFL.
+! But we would need one more attribute to fix the value of RMIN
+!---------------------------------------------------------------------------
+
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART, KPROF
+      IF (YL%LT1) THEN
+        IF (PGFLT1(JROF,JLEV,YL%MP1)<RLMIN) THEN
+          PGFLT1(JROF,JLEV,YL%MP1)=0.0_JPRB
+        ENDIF
+      ENDIF
+      IF (YI%LT1) THEN
+        IF (PGFLT1(JROF,JLEV,YI%MP1)<RLMIN) THEN
+          PGFLT1(JROF,JLEV,YI%MP1)=0.0_JPRB
+        ENDIF
+      ENDIF
+      IF (YR%LT1) THEN
+        IF (PGFLT1(JROF,JLEV,YR%MP1)<RLMIN) THEN
+          PGFLT1(JROF,JLEV,YR%MP1)=0.0_JPRB
+        ENDIF
+      ENDIF
+      IF (YS%LT1) THEN
+        IF (PGFLT1(JROF,JLEV,YS%MP1)<RLMIN) THEN
+          PGFLT1(JROF,JLEV,YS%MP1)=0.0_JPRB
+        ENDIF
+      ENDIF
+      IF (YL%LT1.AND.YI%LT1.AND.YA%LT1) THEN
+        ZLITOT= PGFLT1(JROF,JLEV,YL%MP1)+PGFLT1(JROF,JLEV,YI%MP1)
+       IF (PGFLT1(JROF,JLEV,YA%MP1)<RAMIN.OR.ZLITOT<RLMIN) THEN 
+          PGFLT1(JROF,JLEV,YA%MP1)=0.0_JPRB
+          PGFLT1(JROF,JLEV,YL%MP1)=0.0_JPRB
+          PGFLT1(JROF,JLEV,YI%MP1)=0.0_JPRB
+        ENDIF
+      ENDIF
+      IF (YA%LT1) THEN
+        IF( PGFLT1(JROF,JLEV,YA%MP1) > 1.0_JPRB ) THEN
+          PGFLT1(JROF,JLEV,YA%MP1)=1.0_JPRB
+        ENDIF
+      ENDIF
+    ENDDO
+  ENDDO
 
 !  ------------------------------------------------------------
 

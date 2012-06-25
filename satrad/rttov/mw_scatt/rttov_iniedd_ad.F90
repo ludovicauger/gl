@@ -5,7 +5,6 @@ Subroutine rttov_iniedd_ad (&
      & nprofilesad ,  &! in
      & lprofiles ,    &! in
      & angles ,       &! in
-     & coef_scatt,    &! in
      & scatt_aux,     &! inout
      & scatt_aux_ad)   ! inout 
 
@@ -65,7 +64,6 @@ Subroutine rttov_iniedd_ad (&
   Use rttov_types, Only :    &
        & geometry_Type        ,&
        & profile_cloud_Type   ,&
-       & rttov_scatt_coef     ,&
        & profile_scatt_aux 
 
   Use rttov_const, Only: adk_adjoint, adk_k, min_ssa, ccthres
@@ -82,11 +80,10 @@ Subroutine rttov_iniedd_ad (&
   Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels) ! Profile indices
 
   Type (geometry_Type),     Intent (in)    :: angles (nprofiles) ! Zenith angles
-  Type (rttov_scatt_coef),  Intent (in)    :: coef_scatt         ! RTTOV_SCATT Coefficients
   Type (profile_scatt_aux), Intent (inout) :: scatt_aux          ! Auxiliary profile variables
   Type (profile_scatt_aux), Intent (inout) :: scatt_aux_ad       ! Auxiliary profile variables
 
-!INTF
+!INTF_END
 
 !* Local variables
   Real    (Kind=jprb), dimension (nchannels,nlevels)   :: ext_in, ssa_in, asm_in
@@ -98,7 +95,7 @@ Subroutine rttov_iniedd_ad (&
 
   !- End of header --------------------------------------------------------
 
-  if (lhook) call dr_hook('RTTOV_INIEDD_AD',0_jpim,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_INIEDD_AD',0,zhook_handle)
 
   if (nprofilesad == nprofiles) then 
     adk = adk_adjoint   ! Adjoint mode
@@ -185,8 +182,7 @@ Subroutine rttov_iniedd_ad (&
                                   & * (1.0_JPRB - scatt_aux % ssa (ichan,ilayer) * scatt_aux % asm (ichan,ilayer))) 
 
           scatt_aux % h      (ichan,ilayer) = 1.5_JPRB * scatt_aux % ext (ichan,ilayer) &
-                                  & * (1.0_JPRB - scatt_aux % ssa (ichan,ilayer) &
-                                  & * scatt_aux % asm (ichan,ilayer)) 
+                                  & * (1.0_JPRB - scatt_aux % ssa (ichan,ilayer) * scatt_aux % asm (ichan,ilayer)) 
 
           if (scatt_aux    % h (ichan,ilayer) < 0.00001_JPRB) then
               scatt_aux    % h (ichan,ilayer) = 0.00001_JPRB
@@ -286,6 +282,6 @@ Subroutine rttov_iniedd_ad (&
     end do
   end do
 
-  if (lhook) call dr_hook('RTTOV_INIEDD_AD',1_jpim,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_INIEDD_AD',1,zhook_handle)
 
 End subroutine rttov_iniedd_ad

@@ -62,6 +62,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 
 #include "cmoctmap.intfb.h"
+#include "cmoctmap_inv.intfb.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SU_EVENTS',0,ZHOOK_HANDLE)
@@ -308,7 +309,7 @@ NOREV2(IOTSQN)  =  0
 
 !*          3.0.1   MAX. NO. OF EVENTS IN PART 1
 
-NMXDEV1  = 30
+NMXDEV1  = 31
 
 !*          3.0.2   SET ALL OF THEM TO MISSING OR EMPTY
 
@@ -319,7 +320,7 @@ ENDDO
 
 !*          3.0.3   NO. OF DEFINED EVENTS
 
-NODEV1  = 30
+NODEV1  = 31
 
 !*          3.1     MISSING VERTICAL COORDINATE
 
@@ -470,6 +471,12 @@ CH1EVENT(29) = '29=CLOUD CONTAMINATION'
 
 ND1EVENT(30) =  30
 CH1EVENT(30) = '30=RAIN CONTAMINATION'
+
+!*          3.31 AEROSOL CONTAMINATION
+
+ND1EVENT(31) =  31
+CH1EVENT(31) = '31=AEROSOL CONTAMINATION'
+
 !*
 !-----------------------------------------------------------------------
 
@@ -747,7 +754,7 @@ ITYP=1
 DO WHILE(ITYP<=NMXOTP)
   ICDSQN=1
   ITYPNEW=ITYP
-  CALL CMOCTMAP('SQTOCODE',KOUT,IOBTYP,ICDTYP,ITYPNEW,ICDSQN)
+  CALL CMOCTMAP_INV('SQTOCODE',KOUT,IOBTYP,ICDTYP,ITYPNEW,ICDSQN)
   WRITE(KOUT,'('' '')')
   WRITE(KOUT,'(''   OBSERVATION TYPE: '',I5)') IOBTYP
   WRITE(KOUT,'('' '')')
@@ -775,7 +782,7 @@ ITYP=1
 DO WHILE(ITYP<=NMXOTP)
   ICDSQN=1
   ITYPNEW=ITYP
-  CALL CMOCTMAP('SQTOCODE',KOUT,IOBTYP,ICDTYP,ITYPNEW,ICDSQN)
+  CALL CMOCTMAP_INV('SQTOCODE',KOUT,IOBTYP,ICDTYP,ITYPNEW,ICDSQN)
   WRITE(KOUT,'('' '')')
   WRITE(KOUT,'(''   OBSERVATION TYPE: '',I5)') IOBTYP
   WRITE(KOUT,'('' '')')

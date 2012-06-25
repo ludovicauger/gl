@@ -118,7 +118,7 @@ if (trim(ctovsornot)=='not_tovs') then
   isqltype=0
 elseif (trim(ctovsornot)=='tovs') then
   isqltype=1
-elseif (trim(ctovsornot)=='reo3') then
+elseif (trim(ctovsornot)=='resat' .or. trim(ctovsornot)=='reo3') then
   isqltype=2
 elseif (trim(ctovsornot)=='gpsro') then
   isqltype=3
@@ -134,6 +134,8 @@ elseif (trim(ctovsornot)=='radrefl') then
   isqltype=8
 elseif (trim(ctovsornot)=='radhure') then
   isqltype=9  
+elseif (trim(ctovsornot)=='conv') then
+  isqltype=10  
 elseif (lera40) then
   clodbview='obstat_era40'
   isqltype=99
@@ -213,25 +215,25 @@ lsatinst=.false.
 do jj=1,nc
 
   select case(trim(colname(jj)))
-    case('sonde_type@hdr')
+    case('sonde_type@hdr','sonde_type@conv')
       llsonde_type=.true.
       isondesql=jj
-    case('radcurv@hdr')
+    case('radcurv@hdr','radcurv@gnssro')
       llradcurv=.true.
       iradcurvsql=jj
-    case('retrtype@hdr')
+    case('retrtype@hdr','retrtype@gnssro')
       llretrtype=.true.
       iretrtypesql=jj
-    case('scanline@atovs')
+    case('scanline@radiance','scanline@atovs')
       llscanline=.true.
       iscanlinesql=jj
-    case('cldcover@atovs')
+    case('cldcover@radiance')
       llcloudcover=.true.
       icloudcoversql=jj
-    case('product_type@reo3')
+    case('product_type@reo3','product_type@resat')
       llreo3prodtype=.true.
       ireo3prodtypesql=jj
-    case('satinst@hdr')
+    case('satinst@hdr','satellite_instrument@hdr')
       lsatinst=.true.
       isatinstsql=jj
   end select
@@ -355,7 +357,7 @@ pool_loop: do jpool=1,ntotchunk
       iprod_type = 0
     endif
     ! Sonde type only available for conv and still optional
-    if (isqltype==0 .and. llsonde_type) then
+    if ((isqltype==10 .or. isqltype==0) .and. llsonde_type) then
       isonde_type =nint(odbdata(jj,isondesql))
     else
       isonde_type = 0
@@ -400,86 +402,94 @@ pool_loop: do jpool=1,ntotchunk
   
   
     ! station ID string
-    chstid(jj)=transfer(odbdata(jj,istid),chstid(jj)(1:8))  !string:statid@hdr
-
-  
+    if (istid /= nindef) then
+      chstid(jj)=transfer(odbdata(jj,istid),chstid(jj)(1:8))  !string:statid@hdr
     ! convert satellite ID from string to integer
-    isatid=-1        ! security, part I
-    read(chstid(jj),fmt='(i8)',err=995) isatid
+      isatid=-1        ! security, part I
+      read(chstid(jj),fmt='(i8)',err=995) isatid
   995 continue
-
-    !generate the composite intrument code
-  
-    if (iobscodetype==212.or.iobscodetype==210..or.iobscodetype==52.or. &
-     &  iobscodetype==122.or.iobscodetype==300.or.iobscodetype==301.or. &
-     &  iobscodetype==139.or.iobscodetype==215.or.iobscodetype==200.or. &
-     &  iobscodetype==88 .or. iobscodetype==89 .or. iobscodetype==90  ) then
-      if (isatid<0) then
-        isatid=0
-        !! call abor1('error: non-numeric satellite ID')
-      endif
+    elseif (istid == nindef .and. ireporttype /= nindef) then
+      isatid=-1
+    else
+      call abor1('error: The Satellite ID is not defined')
     endif
-  
-    iinst=99999  ! means 'no instrument'
-    isens=int(odbdata(jj,irins))   ! sensor@hdr  (or satinst@hdr for gpsro)
-!    if (abs(isens) == nindef) isens=0
-    if (abs(isens) == nindef) isens=99999
 
-    iinst_tempo(jj)=int(odbdata(jj,irins))
-  
-    jlayer=0
+    if (istid /= nindef) then
+    !generate the composite intrument code (if report type not defined)
 
-    if (iobscodetype==212) then  ! for TOVS/RTOVS
-      zcloud=0.
-      iinst=100*isatid
-    elseif (iobscodetype==210) then   ! TOVS1C: sat ID, cloudiness (0=unknown 1=clear 2=part 3=cloudy)
-      if ( any(isatid==(/50,51,52,54,55,56,171,172,252,253,254,255,256,257/)) ) then
-        iinst=isatid
-      else
-        iinst=100*isatid+isens
-        if (.not.ldatastream) then
-          if (zscanline.ge.8000. .and. zscanline.lt.0.99*abs(rindef)) then
-            iinst=iinst+100000   ! Graeme: EARS data is detected by scanline>8000
-          endif
+      if (iobscodetype==212.or.iobscodetype==210..or.iobscodetype==52.or. &
+       &  iobscodetype==122.or.iobscodetype==300.or.iobscodetype==301.or. &
+       &  iobscodetype==139.or.iobscodetype==215.or.iobscodetype==200.or. &
+       &  iobscodetype==88 .or. iobscodetype==89 .or. iobscodetype==90.or.&
+       &  iobscodetype==302 ) then
+        if (isatid<0) then
+          isatid=0
+          !! call abor1('error: non-numeric satellite ID')
         endif
       endif
-    elseif (iobscodetype==215) then   ! All sky microwave imagers
-      iinst=1000*isatid+isens
-    elseif ( any(iobscodetype==(/122,139,300,301,200/)) ) then
-      iinst=isatid    ! for scat, ssm/i and satem.
-    elseif (iobscodetype==88 .or. iobscodetype==89 .or. iobscodetype==90) then
-      if(isens.ge.100) then
-        !for MSG the computational Method is expanded by indicating the  channel_number
-        !(=100*channel_number + computational Method)
-        iinst=isatid*1000+isens
+
+      iinst=99999  ! means 'no instrument'
+      isens=int(odbdata(jj,irins))   ! sensor@hdr  (or satinst@hdr for gpsro)
+!      if (abs(isens) == nindef) isens=0
+      if (abs(isens) == nindef) isens=99999
+
+      iinst_tempo(jj)=int(odbdata(jj,irins))
+
+      jlayer=0
+
+      if (iobscodetype==212) then  ! for TOVS/RTOVS
+        zcloud=0.
+        iinst=100*isatid
+      elseif (iobscodetype==210) then   ! TOVS1C: sat ID, cloudiness (0=unknown 1=clear 2=part 3=cloudy)
+        if ( any(isatid==(/50,51,52,54,55,56,171,172,252,253,254,255,256,257/)) ) then
+          iinst=isatid
+        else
+          iinst=100*isatid+isens
+            if (.not.ldatastream) then
+              if (zscanline.ge.8000. .and. zscanline.lt.0.99*abs(rindef)) then
+                iinst=iinst+100000   ! Graeme: EARS data is detected by scanline>8000
+            endif
+          endif
+        endif
+      elseif (iobscodetype==215) then   ! All sky microwave imagers
+        iinst=1000*isatid+isens
+      elseif ( any(iobscodetype==(/122,139,300,301,200,302/)) ) then
+        iinst=isatid    ! for scat, ssm/i and satem.
+      elseif (iobscodetype==88 .or. iobscodetype==89 .or. iobscodetype==90) then
+        if(isens.ge.100) then
+          !for MSG the computational Method is expanded by indicating the  channel_number
+          !(=100*channel_number + computational Method)
+          iinst=isatid*1000+isens
+        else
+          !same treatement as before
+          iinst=isatid*10+isens
+        endif
+      elseif (iobscodetype==206) then   ! Ozone
+        iinst= isatid * 1000000 + isens *1000 + iprod_type
+      elseif (iobscodetype==187) then
+!        iinst= 99 * 1000 + isens  ! for DWL
+        iinst= 99 * 1000 + isonde_type  ! for DWL
+      elseif (iobscodetype==250) then
+        if (lsatinst) isens=nint(odbdata(jj,isatinstsql))
+        iinst= isatid * 10000 + isens*10 + ioccult ! for gpsro
+      elseif ( any(iobscodetype==(/35,36,37/)) ) then    ! for TEMP store sondetype
+        iinst=isonde_type
+        if (abs(iinst) == nindef) iinst=99999
+        if (abs(iinst) == 0) iinst=99999
+      elseif (iobscodetype==2) then
+        iinst=isens
+      elseif (iobscodetype==400) then
+        iinst=1000*isatid+isens
+      elseif (iobscodetype==214) then
+        iinst=1000*isatid+isens
       else
-        !same treatement as before
-        iinst=isatid*10+isens
+        iinst=99999  ! Default value means 'no instrument'.
       endif
-    elseif (iobscodetype==206) then   ! Ozone
-      iinst= isatid * 1000000 + isens *1000 + iprod_type
-    elseif (iobscodetype==187) then
-!      iinst= 99 * 1000 + isens  ! for DWL
-      iinst= 99 * 1000 + isonde_type  ! for DWL
-    elseif (iobscodetype==250) then
-      if (lsatinst) isens=nint(odbdata(jj,isatinstsql))
-      iinst= isatid * 10000 + isens*10 + ioccult ! for gpsro
-    elseif ( any(iobscodetype==(/35,36,37/)) ) then    ! for TEMP store sondetype
-      iinst=isonde_type
-      if (abs(iinst) == nindef) iinst=99999
-      if (abs(iinst) == 0) iinst=99999
-    elseif (iobscodetype==2) then
-      iinst=isens
-    elseif (iobscodetype==400) then
-      iinst=1000*isatid+isens
-    elseif (iobscodetype==214) then
-      iinst=1000*isatid+isens
-    else
-      iinst=99999  ! Default value means 'no instrument'.
+    elseif ( ireporttype /= nindef ) then
+      iinst=odbdata(jj,ireporttype)
     endif
-  
+
     odbdata(jj,irins)=iinst
-!    if (trim(chstid(jj)) == '   13515') write(*,*)  "TEST2=", trim(chstid(jj))
 
     if ( iobscodetype==211 .or. iobscodetype==86) then 
       ! Compute the current datum index (used for SATEM indexing) based on lat/lon
@@ -514,10 +524,12 @@ pool_loop: do jpool=1,ntotchunk
     ! To avoid problems with station ids that does not fit in 32 bit words
     ! Obstat only uses station ids in odbread and for print out diagnostics
 
-    odbdata(jj,istid)=0.
-    if (odbdata(jj,istid).gt.huge(rfbk(1,1))) then
-      odbdata(jj,istid)=rindef
-    endif
+    if (istid /= nindef) then
+      odbdata(jj,istid)=0.
+      if (odbdata(jj,istid).gt.huge(rfbk(1,1))) then
+        odbdata(jj,istid)=rindef
+      endif
+     endif
 
     do js=1, insdef
       if (sta(js)%orbitstat == 'y' .and. sta(js)%instrum(1)==iinst) then
@@ -545,8 +557,9 @@ pool_loop: do jpool=1,ntotchunk
 
   call odbscatamb(odbdata,nfbkdim,ncols,inbdata,rindef)
 
-
-  call odbscaling(odbdata,nfbkdim,ncols,indata,rindef)
+  if (lscaling) then
+    call odbscaling(odbdata,nfbkdim,ncols,indata,rindef)
+  endif
 
   ! load mfbk and rfbk
 
@@ -554,13 +567,16 @@ pool_loop: do jpool=1,ntotchunk
   mfbk(1:indata,nbfbk_real+1:nbfbk_real+nbfbk_int)= &
    & int(odbdata(1:indata,nbfbk_real+1:nbfbk_real+nbfbk_int))
 
-  do jj=1, indata
+  if ( lcoverage ) then
+    do jj=1, indata
 
-    if ( lcoverage ) then
-!      call outcoverage(jj,iinst_tempo(jj),chstid(jj),odbdata(jj,isondesql))
+      isonde_type=0
+      if (isqltype==0 .and. llsonde_type) then
+        if (nint(odbdata(jj,isondesql)) /= -1*nindef) isonde_type=nint(odbdata(jj,isondesql))
+      endif
       call outcoverage(jj,iinst_tempo(jj),chstid(jj),isonde_type)
-    endif
-  enddo
+    enddo
+  endif
 
   ! update counters
 
@@ -569,7 +585,7 @@ pool_loop: do jpool=1,ntotchunk
   ictdata=ictdata+inbdata ! total number of decoded data
   nbdata=inbdata
   if (lprthard) call updhard
-  call updsoft
+  if (lupdsoft) call updsoft
 
   if (ibody_chunk > 0) goto 100
 

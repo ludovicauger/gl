@@ -1,4 +1,5 @@
 subroutine addstat(jd,ityp,ipar,iins)
+
 !
 !    DESCRIPTION
 !    -----------
@@ -20,7 +21,6 @@ subroutine addstat(jd,ityp,ipar,iins)
 !    ------------
 !
 !     M. DAHOUI           ECMWF          2009/10        *Original*
-
 use globvar
 use obsdata
 use statsoft
@@ -30,13 +30,15 @@ use general
 implicit none
 
 integer, intent(inout) :: jd,ityp,ipar,iins
-integer :: jj, js, jl, istream, ik, jsdef
+integer :: jj, js, jl, istream, ik, jk, idx, jsdef, nbr_statbl_from_templ
+integer :: statbl_from_templ(10)     ! Max of 10
 integer, allocatable :: flags(:), items(:), surfs(:)
-logical ltypok,lparok,linstok,lstreamok,linclude,laddstat,ldef
+logical ltypok,lparok,linstok,lstreamok,linclude,laddstat,ldef,lreport
 
 laddstat=.true.
 
 ldef=.false.
+nbr_statbl_from_templ=0
 loopstat: do js=1, insdef
 
   linclude=.false.
@@ -49,48 +51,64 @@ loopstat: do js=1, insdef
   if (sta(js)%instrum(1) == 77777) then
     ldef=.true. 
     jsdef=js
+    nbr_statbl_from_templ=nbr_statbl_from_templ+1
+    statbl_from_templ(nbr_statbl_from_templ)=js
   endif
+
+
 
   if (.not.ltypok) then
     if (sta(js)%typ(1)==999.) then
-     ltypok=.true.
+      ltypok=.true.
     else
-     type_loop1:do jj=1,sta(js)%nbtyp
-      if (ityp==sta(js)%typ(jj)) then
-        ltypok=.true.
-        exit type_loop1
-      endif
-     enddo type_loop1
+      type_loop1:do jj=1,sta(js)%nbtyp
+        if (ityp==sta(js)%typ(jj)) then
+          ltypok=.true.
+          exit type_loop1
+        endif
+      enddo type_loop1
     endif
   endif
 
   if (.not.lparok) then
     if (sta(js)%par(1)==999.) then
-     lparok=.true.
+      lparok=.true.
     else
-     param_loop1:do jj=1,sta(js)%nbpar
-      if (ipar==sta(js)%par(jj)) then
-        lparok=.true.
-        exit param_loop1
-      endif
-     enddo param_loop1
+      param_loop1:do jj=1,sta(js)%nbpar
+        if (ipar==sta(js)%par(jj)) then
+          lparok=.true.
+          exit param_loop1
+        endif
+      enddo param_loop1
     endif
   endif
   do jl=1,size(iparcode,dim=1)
-   if ((ipar .eq. iparcode(jl,2)) .and. (iparcode(jl,1) .gt. 0)) linclude=.true.
+    if ((ipar .eq. iparcode(jl,2)) .and. (iparcode(jl,1) .gt. 0)) linclude=.true.
   enddo
 
   if (.not.linstok) then
-   if (sta(js)%instrum(1)==999) then
-    linstok=.true.
-   else
-    instr_loop1:do jj=1,sta(js)%nbins
-     if (iins==sta(js)%instrum(jj)) then
-       linstok=.true.
-       exit instr_loop1
-     endif
-    enddo instr_loop1
-   endif
+    if ( ireporttype == nindef ) then
+      if (sta(js)%instrum(1)==999) then
+        linstok=.true.
+      else
+        instr_loop1:do jj=1,sta(js)%nbins
+          if (iins==sta(js)%instrum(jj)) then
+             linstok=.true.
+             exit instr_loop1
+          endif
+        enddo instr_loop1
+      endif
+    else
+      instr_loop2:do jj=1,sta(js)%nbins
+        if (iins==sta(js)%reportype(jj)) then
+           linstok=.true.
+           exit instr_loop2
+        endif
+      enddo instr_loop2
+      if ((.not.linstok .and. .not.any(iireporttype==iins)) .or. iins == nindef) then
+         linclude=.false. !skip this report if the reporttype is not defined
+      endif
+    endif
   endif
 
   if (.not.lstreamok) then
@@ -109,8 +127,8 @@ loopstat: do js=1, insdef
   endif
 
    if (lparok .and. ltypok .and. linstok .and. lstreamok) then
-    laddstat=.false.
-    exit loopstat
+      laddstat=.false.
+      exit loopstat
    endif
 
 enddo loopstat
@@ -123,11 +141,34 @@ if (cobsformat=='ODB' .and. iins == 99999) linclude=.false.
 
 if (linclude .and. laddstat) then
 
+ do idx=1, nbr_statbl_from_templ
+ jsdef=statbl_from_templ(idx)
+
    insdef=insdef+1
 
    sta(insdef)%scatwrite='n'  ! secure default
    print *, "New stat block being defined:", insdef,ipar,ityp,iins
    write(sta(insdef)%comment,'(A,I6.6)')  'New stat block',iins
+
+   allocate(sta(insdef)%instrum(1))
+   sta(insdef)%instrum(1)=iins
+   sta(insdef)%satellite=999
+   sta(insdef)%sensor=999
+   if ( allocated(iireporttype) ) then
+     allocate(sta(insdef)%reportype(1))
+     loopreport:do jk=1, size(iireporttype)
+        if (iins==iireporttype(jk)) then
+           sta(insdef)%reportype(1)=iireporttype(jk)
+           sta(insdef)%sensor=reporttype_sensor(jk)
+           sta(insdef)%satellite=reporttype_satid(jk)
+           exit loopreport
+        endif
+     enddo loopreport
+   else
+     sta(insdef)%satellite=sta(insdef)%instrum(1)
+     sta(insdef)%sensor=sta(insdef)%instrum(1)
+     call defsensor(insdef,sta(insdef)%satellite,sta(insdef)%sensor,sta(insdef)%typ(1))
+   endif
 
    if (ldef) then   ! use defaults as specified by the user
      sta(insdef)%kind=sta(jsdef)%kind
@@ -322,6 +363,7 @@ if (linclude .and. laddstat) then
    endif
    sta(insdef)%areanumber=0
 
+
    sta(insdef)%llpress=.false.
    sta(insdef)%odswrite='n'
 
@@ -338,7 +380,8 @@ if (linclude .and. laddstat) then
      sta(insdef)%ispeed=.true.
      sta(insdef)%idirec=.false.
      sta(insdef)%isvect=.false.
-   elseif ((cobsformat=='ODB' .and. any(ityp==(/122,139,301/))).or.(cobsformat=='BUFR' .and. any(ityp==(/122,139,137/)))) then
+   elseif ((cobsformat=='ODB' .and. any(ityp==(/122,139,301,302/)))&
+      .or.(cobsformat=='BUFR' .and. any(ityp==(/122,139,137,302/)))) then
      sta(insdef)%nbpar=2
      allocate(sta(insdef)%par(2))
      sta(insdef)%par(1)=125
@@ -346,7 +389,8 @@ if (linclude .and. laddstat) then
      sta(insdef)%ispeed=.true.
      sta(insdef)%idirec=.false.
      sta(insdef)%isvect=.false.
-   elseif ((cobsformat=='ODB' .and. any(ityp==(/11,14,21,22,24,23,15,140,35,36,135,39,40,37/))) .or.&
+   elseif ((cobsformat=='ODB' .and. &
+       any(ityp==(/11,14,21,22,24,23,15,140,35,36,135,39,40,37/))) .or.&
       (cobsformat=='BUFR' .and. any(ityp==(/1,3,11,9,13,19,140,101,102,103,104,105,106/)))) then
      sta(insdef)%nbpar=1
      allocate(sta(insdef)%par(1))
@@ -382,15 +426,8 @@ if (linclude .and. laddstat) then
 
    sta(insdef)%nbbin=1
    sta(insdef)%nbins=1
-   allocate(sta(insdef)%instrum(1))
-   sta(insdef)%instrum(1)=iins
    sta(insdef)%nbstreams=0
-   sta(insdef)%satellite=999
-   sta(insdef)%sensor=999
    if ( sta(insdef)%instrum(1) /= 99999 ) then
-     sta(insdef)%satellite=sta(insdef)%instrum(1)
-     sta(insdef)%sensor=sta(insdef)%instrum(1)
-     call defsensor(insdef,sta(insdef)%satellite,sta(insdef)%sensor,sta(insdef)%typ(1))
      if ((cobsformat=='ODB' .and. any(ityp==(/88,89,88,90/))) .or. &
         (cobsformat=='BUFR' .and. any(ityp==(/82,83,84,85,86,87/)))) then
          sta(insdef)%nbbin=3
@@ -408,7 +445,23 @@ if (linclude .and. laddstat) then
          sta(insdef)%nbbin=0
      elseif  ((cobsformat=='ODB' .and. any(ityp==(/206/))) .or.&
            (cobsformat=='BUFR' .and. any(ityp==(/206/)))) then
-         sta(insdef)%nbbin=1
+        sta(insdef)%nbbin=1
+        select case (sta(insdef)%sensor)
+         case(624)
+           sta(insdef)%nbbin=6
+         case(090)
+           sta(insdef)%nbbin=7
+         case(220)
+           sta(insdef)%nbbin=1
+         case(394)
+           sta(insdef)%nbbin=6
+         case(387)
+           sta(insdef)%nbbin=17
+         case(170)
+           sta(insdef)%nbbin=16
+         case(172,161)
+           sta(insdef)%nbbin=16
+        end select
      else
 !    nbbin defined for known instruments to optimise the computation time
        select case (sta(insdef)%sensor)
@@ -421,15 +474,27 @@ if (linclude .and. laddstat) then
          case(11)
            sta(insdef)%nbbin=327
          case(16)
-           sta(insdef)%nbbin=366
+           sta(insdef)%nbbin=373
          case(102,202)
            sta(insdef)%nbbin=50
          case(6)
            sta(insdef)%nbbin=7
+         case(9)
+           sta(insdef)%nbbin=9
          case(17)
            sta(insdef)%nbbin=12
          case(10)
            sta(insdef)%nbbin=24
+         case(41)
+           sta(insdef)%nbbin=5
+         case(40)
+           sta(insdef)%nbbin=4
+         case(30)
+           sta(insdef)%nbbin=16
+         case(56,55,211)
+           sta(insdef)%nbbin=8
+         case(171,172,256,257,54,24,20,22)
+           sta(insdef)%nbbin=4
        end select
      endif
    elseif  ((cobsformat=='ODB' .and. any(ityp==(/187,32,33,34,35,36,135,39,40,37,134,131,132,141,144,145,41/))).or.&
@@ -470,6 +535,7 @@ if (linclude .and. laddstat) then
    sta(insdef)%pclear(2)=100.
 
    sta(insdef)%verifyrs='n'
+
    
    if (sta(insdef)%kind .ne. 8) then
        call allocsoft(insdef,'sta')
@@ -479,6 +545,7 @@ if (linclude .and. laddstat) then
        sta(insdef)%stat(:,:,:,:,idxrms)=0.
        sta(insdef)%pop(:,:,:,:)=0
    endif
+ enddo
 endif
 
 end subroutine addstat

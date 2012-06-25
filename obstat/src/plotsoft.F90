@@ -5,6 +5,8 @@ subroutine plotsoft
    ! Modifications
    !  20080215 P. Poli         Add support for IASI
    !  20080425 P. Poli         Add support for RADAR
+   !  201101   M. DAHOUI       Upgrade to Magics++
+   !  201101   D. Puech        Add some security initialisations and checks
 
 use globvar
 use obsdata
@@ -32,8 +34,8 @@ character (len=9), allocatable :: cbinupper(:) ! pressure or bin name string
                            ! work strings:type,area,param,inst,flagsel names
 logical lpublish             ! to activate EPS publishing options
                              ! i.e. no frames, no title, one plot per A4 page
-integer js,jk,ityp,ipar,iins,ipoptot,is2,ji,iprinst
-integer ibufrtyp,ibufrpar,jj,isb,istream
+integer js,jk,ityp,ipar,iins,ipoptot,is2,ji,iprinst,ii,jhsris,ihsris,nhsrispanels,jhsris_step
+integer ibufrtyp,ibufrpar,jj,isb,istream,nbtot
 logical lloverlay_save, llfirstplot
 logical llairs, lliasi, llplotbias, llqi1found, llpreslayer, llbufr
 real zbin
@@ -58,10 +60,10 @@ call psetc('LAYOUT','POSITIONAL')
 select case(clayout)
   case('A3')
 
-    call psetc('WORKSTATION_1','PS_COL_A3') ! MF a3 driver
+    call psetc('ps_device','ps_a3') ! MF a3 driver
     lpublish=.false.
-    xpage=41.
-    ypage=28.
+    xpage=41.9
+    ypage=29.6
     xgap=0.4
     ygap=0.4        !superpage size & margins
     xpan=(xpage-2.*xgap)/3.
@@ -69,19 +71,19 @@ select case(clayout)
     call psetc('SUPER_PAGE_FRAME','ON')
   case('A4')
 
-    call psetc('WORKSTATION_1','PS_COL')    ! MF a4 driver
+    call psetc('ps_device','ps_a4')    ! MF a4 driver
     lpublish=.false.
-    xpage=19.4
-    ypage=28.
+    xpage=20.9 
+    ypage=29.6
     xgap=0.6
-    ygap=0.4      !superpage size & margins
+    ygap=0.6      !superpage size & margins
     xpan=xpage-2.*xgap
     ypan=(ypage-2.*ygap)/3.      !1 column, 3 lines
     call psetc('SUPER_PAGE_FRAME','ON')
-    call psetc('WORKSTATION_1','PS_COL')
+    call psetc('ps_device','ps_a4')
   case('EPS')
 
-    call psetc('WORKSTATION_1','PS_COL')   ! MF a4 driver
+    call psetc('ps_device','ps_a4')   ! MF a4 driver
     lpublish=.true.
     xpage=21.
     ypage=29.
@@ -90,7 +92,7 @@ select case(clayout)
     xpan=xpage-2.*xgap
     ypan=ypage-2.*ygap          !1 panel per page
     call psetc('SUPER_PAGE_FRAME','OFF')
-    call psetc('WORKSTATION_1','PS_COL')
+    call psetc('ps_device','ps_a4')
   case default
 
     call abor1('plotsoft: unknown plot layout')
@@ -98,7 +100,7 @@ select case(clayout)
     ! add your own layout here and reset clayout to A4, A3 or EPS.
 end select
 
-call psetc('PS_FILE_NAME','PS')
+call psetc('PS_FILE_NAME','ps')
 call psetr('SUPER_PAGE_X_LENGTH',xpage)
 call psetr('SUPER_PAGE_Y_LENGTH',ypage)
 
@@ -116,11 +118,34 @@ call psetc('PAGE_ID_LINE','OFF')
 
 
 llfirstplot=.true.
+nbtot=0
+
+if (lplotairsbias .or. lplotiasibias) then
+  jhsris_step=4
+else
+  jhsris_step=1
+endif
+nhsrispanels=4
 
 
 loopstat : do js=1,insdef
+  iins=sta(js)%instrum(1)
+  if (iins==78411 .or. iins==416) then
+    nhsrispanels=4
+    if (lplotairsbias .or. lplotiasibias) jhsris_step=4
+  else
+    nhsrispanels=1
+    jhsris_step=1
+  endif
+loophsris1 : do ihsris=1,nhsrispanels    ! 4 bands
+loophsris2 : do ii=1,2                   ! separate bias correction for AIRS/IASI
+
+  jhsris=ihsris+(ii-1)*jhsris_step
+
 
   ipoptot=sum(sta(js)%pop(:,:,:,:))
+  if (nbtot .lt. 0) nbtot=1
+  nbtot=nbtot+ipoptot
   if(loverlay) then
     is2=ipointer_set2(js)
     if (is2.gt.0) ipoptot=max(ipoptot,sum(sta2(is2)%pop(:,:,:,:)))
@@ -141,13 +166,20 @@ loopstat : do js=1,insdef
   !then convert into (type,area comment) unless comment is user-provided
   !and param, intrum, flagsel string
 
+  if (.not.lodbstat) then
+    ndatabase=1 ! format def bufr cstatinFname
+  else
+    ndatabase=2 ! format def odb
+  endif
   ityp=sta(js)%typ(1)
+  ibufrtyp=sta(js)%bufrtyp(1)
   ctyp='??type?? '
   do jk=1,size(isubtypcode,dim=1)
     if (isubtypcode(jk,ndatabase)==ityp) ctyp=csubtypname(jk)
   enddo
   if (sta(js)%nbtyp>1) ctyp=trim(ctyp)//'...'
   ipar=sta(js)%par(1)
+  ibufrpar=sta(js)%bufrpar(1)
   cpar='??param??? ' 
   if (sta(js)%irhum) then
     cpar='rh (based on T and q measurements)'
@@ -213,14 +245,6 @@ loopstat : do js=1,insdef
         endif
       endif
     else
-
-      if (lwrbufrtypes.and..not.llbufr) then
-        ibufrtyp=iodb2bufrtyp(ityp)
-        ibufrpar=sta(js)%bufrpar(1)
-      else
-        ibufrtyp=ityp
-        ibufrpar=ipar
-      endif
 
       llpreslayer=.false.
       if (ibufrtyp==206) then
@@ -309,6 +333,8 @@ loopstat : do js=1,insdef
       cflagsel='good data'
     case(13,33)
       cflagsel='fg rejected but not bl'
+    case(14)
+      cflagsel='not blacklisted'
     case default
       cflagsel='(unknown flag filter)'
   end select
@@ -424,12 +450,28 @@ loopstat : do js=1,insdef
 
   llairs=(iins==78411)
   lliasi=(iins==416)
+  if (lliasi .and. (.not.any(sta(js)%itm==18) .and. .not.any(sta(js)%itm==28)) .and. jhsris >1) then
+    loverlay=lloverlay_save
+    cycle
+  elseif (.not. lliasi .and. .not.llairs .and. jhsris >1) then
+    loverlay=lloverlay_save
+    cycle
+  elseif (llairs .and. (.not.any(sta(js)%itm==18) .and. .not.any(sta(js)%itm==28)) .and. jhsris >1) then
+    loverlay=lloverlay_save
+    cycle
+  elseif (llairs .and. .not.lplotairsbias .and. jhsris>4) then
+    loverlay=lloverlay_save
+    cycle
+  elseif (lliasi .and. .not.lplotiasibias .and. jhsris>4) then
+    loverlay=lloverlay_save
+    cycle
+  endif
   llplotbias= (lplotbias .and. .not.(llairs.or.lliasi)) .or. &
             & (lplotairsbias .and. llairs) .or. (lplotiasibias .and. lliasi)
   select case (sta(js)%kind)
     case(1)
       if (iverb>2) print*, 'plotsoft: generate rms plot for soft stat no.',js
-      call plotrms(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,llplotbias)
+      call plotrms(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,llplotbias,jhsris)
       call pnew('PAGE')
     case(2)
       if (iverb>2) print*, 'plotsoft: generate histogram plot for soft stat no.',js
@@ -486,10 +528,13 @@ loopstat : do js=1,insdef
     call pnew('SUPER_PAGE')
   endif
 
+
+enddo loophsris2
+enddo loophsris1
 enddo loopstat
 
 !meteofr! call penqi('USER_PAGE_CONTROL',lastsegment)
-call pclose
+if( nbtot.gt.0) call pclose
 
 end
 

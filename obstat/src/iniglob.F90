@@ -24,15 +24,16 @@ namelist/namobstat/ctitle,cexpver,cclass,cstream, &
          cfbFname,cuserFname,cstatoutFname,cstatinFname,cgenecfgFname,&
          cbufrcfgFname,ccodecfgFname,cstat2Fname,cuserFbInterface, &
          lrecycle,lupdstat,lprthard,lplot,lfixaxes,lfloatxaxis,lwarning, &
-         lmerge,lwritestat,lgeowrite,lfrequencyaxis, &
+         lmerge,lfilter,lwritestat,lgeowrite,lfrequencyaxis, &
          loldrms,loverlay,lstdev,lwhiskers,lasciidump,lbindump,lsavemem, &
          lplotisol,lplotempty,clayout,minpop,iverb,imaxread,idatecycle, &
-	 cobsformat,odbfiletype,humminlev,lodbstat,lwrbufrtypes, &
-	 odsnorth,odssouth,odseast,odswest,odsflagfilter,ctovsornot, &
+         cobsformat,odbfiletype,humminlev,lodbstat,lwrbufrtypes, &
+         odsnorth,odssouth,odseast,odswest,odsflagfilter,ctovsornot, &
          lplotbias,lplotobs,lplotairsbias,lodswrite,lscatterwrite,lhovwrite, &
          lwmobufr,laddglobal,lplotglobal,lrunningmean,nstar,lplothistbias, &
          lslimsql,lplotiasibias, loghistogram,ldatastream,lcoverage,lalldata,&
-         lgeogrib_norm,lgenopt,lalarm
+         lgeogrib_norm,lgenopt,lalarm,lupdsoft,lscaling,hsris_plot,lnanqcheck,&
+         cstatfilter
 
 ztiny=sqrt(tiny(zzz))  ! globvar constant initialization (smallest real)
 zhuge=sqrt(huge(zzz))  ! globvar constant initialization (big real)
@@ -70,10 +71,17 @@ cuserFbInterface='data_interface'
 ctovsornot='not_tovs'
 lrecycle=.false.
 lmerge=.false.
+lfilter=.false.
+cstatfilter='none'
 lwritestat=.true.
 lgeowrite=.false.
-if (nproc > 1) lmerge=.false.
+if (nproc > 1) then
+  lmerge=.false.
+  lfilter=.false.
+endif
 lupdstat=.true.
+lupdsoft=.true.
+lscaling=.true.
 lprthard=.true.
 lplot=.true.
 if (nproc > 1) lplot=.false.
@@ -127,6 +135,8 @@ odssouth=-999.
 odseast=-999.
 odswest=-999.
 odsflagfilter=-999
+hsris_plot=3
+lnanqcheck=.false.
 
 iunit=67
 iunitairs=68
@@ -165,9 +175,9 @@ if (myproc==1) then
   print*,'    lodbstat=',lodbstat,'     lplotbias=',lplotbias,'  lplotobs=',lplotobs,'    lplotairsbias=',lplotairsbias
   print*,'    lplotiasibias=',lplotiasibias,'lodswrite=',lodswrite,'  lscatterwrite=',lscatterwrite,'lwmobufr=',lwmobufr
   print*,'    lrunningmean=',lrunningmean,' lplothistbias=',lplothistbias,' laddglobal=',laddglobal,' clayout=',clayout
-  print*,'    loghistogram=',loghistogram,' ldatastream=',ldatastream
+  print*,'    loghistogram=',loghistogram,' ldatastream=',ldatastream, '  lfilter=',lfilter
   print*,'    minpop=',minpop,'    iverb=',iverb
-  print*,'    imaxread=',imaxread,'    idatecycle=',idatecycle
+  print*,'    imaxread=',imaxread,'    idatecycle=',idatecycle, 'hsris_plot=',hsris_plot
   if (odsnorth>-998. .or. odssouth>-998.) &
     & print*,'    odsnorth=',odsnorth,'    odssouth=',odssouth
   if (odseast>-998. .or. odswest>-998. .or. odsflagfilter>-998.) &
@@ -191,6 +201,11 @@ endif
 if (nproc > 1 .and. lmerge) then
   if (myproc == 1) print*,'iniglob:Merge-option not supported in parallel mode => turned OFF'
   lmerge=.false.
+endif
+
+if (nproc > 1 .and. lfilter) then
+  if (myproc == 1) print*,'iniglob:filter-option not supported in parallel mode => turned OFF'
+  lfilter=.false.
 endif
 
 if (minpop<1) call abor1('iniglob: minpop must be at least 1')
@@ -221,7 +236,6 @@ endif
 
 call iniitemloc
 
-
 ! Preinitialize obsdata array dimensions to reasonable values.
 nfbkdim=10000   ! for mfbk/rfbk
 if (iverb>0) print*,'iniglob:presetting fbk max data number per set=',nfbkdim
@@ -248,7 +262,7 @@ if (lbindump) then
   open(iundumpb,file=trim(CL_filename))
 endif
 
-if (iverb>=0 .and. .not.(lplot.or.lmerge)) then
+if (iverb>=0 .and. .not.(lplot.or.lmerge.or.lfilter)) then
   if (myproc==1) print*,'iniglob:      sql location    item      content '
   do jj=1,nbfbk_real+nbfbk_int
     isql=isqlloc(jj)

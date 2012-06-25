@@ -47,6 +47,8 @@ SUBROUTINE GETSATID(KLEN,KBUFID,KBUFTYP)
 ! William Bell (Feb 2009) Add Coriolis-Windsat.
 ! Qifeng Lu     (Mar 2009)  add FY3A
 ! Qifeng Lu     (May 2010)  add FY3B
+! Alan Geer (Sep 2010) Remove Aqua AMSU-A satid hack; allow all-sky AMSU-A 
+! Niels Bormann  (Mar 2011) Add ATMS
 ! ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,7 +63,7 @@ USE YOMTVRAD , ONLY : MSATDIM   ,MSUBDIM   ,&
  & MSERIES_NOAA,MSERIES_DMSP,MSERIES_EOS,MSERIES_METOP,   &
  & MSERIES_METEOSAT,MSERIES_MTSAT, MSERIES_FY2,MSERIES_TRMM,&
  & MSERIES_GOES,MSERIES_GMS, MSERIES_FY3, MSERIES_CORIOLIS, &
- & MXSERIES, CHSERIES
+ & MSERIES_JPSS,MXSERIES, CHSERIES
 USE YOMCOCTP , ONLY : NGTHR1    ,NGTHR2    ,NGTHRB    ,NSSMI
 USE SATS_MIX , ONLY : SATID_TABLE_T, SUBT_TABLE_T, JPMXSATIDS, JPMXSUBTS, &
  & YLSATID_TABLE, YLSUBT_TABLE, SUSATS
@@ -190,11 +192,11 @@ DO JS = 1, MXSERIES
        ISATIDS(17,1:2) = (/ 208,17 /)
        ISATIDS(18,1:2) = (/ 209,18 /)
        ISATIDS(19,1:2) = (/ 223,19 /)
-       ISATIDS(20,1:2) = (/ 222,20 /) 
 
        ISUBTS(1,1:2) = (/ NGTHR2,1 /)
        ISUBTS(2,1:2) = (/ NGTHR1,2 /)
        ISUBTS(3,1:2) = (/ NGTHRB,3 /)
+       ISUBTS(4,1:2) = (/ NSSMI,4 /)
       
        ISERIES = MSERIES_NOAA
 
@@ -297,6 +299,7 @@ DO JS = 1, MXSERIES
        ISATIDS( 3,1:2) = (/  5, 3 /)  !!  METOP-C
 
        ISUBTS(1,1:2) = (/ NGTHRB,3 /) ! Consistent with NOAA
+       ISUBTS(2,1:2) = (/ NSSMI,4  /) ! Consistent with NOAA
 
        ISERIES = MSERIES_METOP
   
@@ -323,7 +326,15 @@ DO JS = 1, MXSERIES
        
        ISERIES = MSERIES_CORIOLIS
     
-    CASE ('NPOESS  ')
+    CASE ('JPSS    ')
+
+       ISATIDS( 1,1:2) = (/ 224, 0 /)  !! NPP  
+
+       ISUBTS(1,1:2) = (/ NGTHRB,3 /) ! Consistent with NOAA
+       ISUBTS(2,1:2) = (/ NSSMI,4  /) ! Consistent with NOAA
+
+       ISERIES = MSERIES_JPSS
+
     CASE ('GIFTS   ')
     CASE ('AURA    ')
 

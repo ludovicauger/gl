@@ -123,7 +123,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "pilotbe.intfb.h"
 #include "ppvafl.intfb.h"
 #include "prlmchk.intfb.h"
-#include "finoerr.intfb.h"
+#include "finoerev.intfb.h"
 
 !-----------------------------------------------------------------------
 
@@ -159,10 +159,6 @@ CALL OBINSTP(ZLAT,ZLON,ISTID,&
  & KOBTYP,KCDTYP,&
  & INSTYP)  
 
-! Trial REMOVE of Sec 2.2 for CY30R1
-!! Overwrite INSTYP with satinst@hdr
-!INSTYP=MOBHDR(KPILP,MDB_SATINST_AT_HDR)
-
 !!*          2.2         SET INSTRUMENT TYPE INTO OBSERVATION
 !!                       CHARACTERISTICS
 
@@ -184,8 +180,8 @@ IF(KCDTYP == NSHPCD) then
   ZANMOMH  = RSANMOMH
   ZBAROMH  = RSBAROMH
 ENDIF
-ROBHDR(KPILP,MDBHOANP) = ZANMOMH
-ROBHDR(KPILP,MDBHOBAP) = ZBAROMH
+ROBHDR(KPILP,MDB_ANEMOHT_AT_CONV) = ZANMOMH
+ROBHDR(KPILP,MDB_BAROHT_AT_CONV) = ZBAROMH
 
 !*
 !-----------------------------------------------------------------------
@@ -258,7 +254,7 @@ ALL_DATA_LOOP1: DO JALL = MLNKH2B(KPILP),MLNKH2B(KPILP+1)-1,INOEPLE
       ! Note: no conversion of height (m) to geopotential (m2/s2) - yet.
       ZAUPRES = ROBODY(IAUX,MDBPPP)
       IAUVERCO= ROBODY(IAUX,MDBVCO)
-      IAULEVID= ROBODY(IAUX,MDBPILID)
+      IAULEVID= ROBODY(IAUX,MDB_LEVEL_AT_CONV_BODY)
 
 !*          3.2.1.2     VARIABLE
 
@@ -389,7 +385,7 @@ HLS_DATA_LOOP: DO JWIND   = MLNKH2B(KPILP) , MLNKH2B(KPILP+1)-1 , INOEPLE
 
   ZHLSPRES = ROBODY(IHLS,MDBPPP  )
   IHLSVERCO= ROBODY(IHLS,MDBVCO  )
-  IHLSLEVID= ROBODY(IHLS,MDBPILID)
+  IHLSLEVID= ROBODY(IHLS,MDB_LEVEL_AT_CONV_BODY)
   IHLSSURF = IBITS(IHLSLEVID,NPSURBP,NPSUROC)
   IF(ZHLSPRES == RMDI) THEN
     ZZZ = ROBODY(IZ ,MDBVAR)
@@ -425,7 +421,7 @@ HLS_DATA_LOOP: DO JWIND   = MLNKH2B(KPILP) , MLNKH2B(KPILP+1)-1 , INOEPLE
 !*          4.2.3c       FINAL OBSERVATION ERROR
 
   ZHLSFERR = RMDI
-  CALL FINOERR(ZHLSPERR,ZHLSOERR,ZHLSFERR)
+  CALL FINOEREV(ZHLSPERR,ZHLSOERR,RMDI,ZHLSFERR)
 
 !*          4.2.4       STATUS, EVENTS, FLAGS
 

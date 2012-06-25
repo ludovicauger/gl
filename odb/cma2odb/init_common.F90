@@ -316,7 +316,7 @@ else if (CLNAME == 'OBSPROC') then
 
   call SETCOMCM(log_io)                 ! From OBSPROC
 
-  call SUCMOCTP(log_io)                 ! From OBSPROC
+! call SUCMOCTP(log_io)                 ! From OBSPROC
 
   call SUCMAF(NMDI) ! From OBSPROC
 

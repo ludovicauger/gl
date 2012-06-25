@@ -12,7 +12,7 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMGEM   , ONLY : RSTRET
 USE YOM_YGFL , ONLY : YGFL
-USE YOMGMV
+USE YOMGMV   , ONLY : YT0, YT9, NDIMGMVS, NDIMGMV
 
 !**** *CPG_END_TL* - Grid point calculations: end of non lagged part, TL code.
 

@@ -34,12 +34,13 @@ EQUIVALENCE (KAC(1,1,1,1),ABSA(1,1)), (KBC(1,1,13,1),ABSB(1,1))
 
 !  NAME     TYPE     PURPOSE
 !  ----   : ----   : ---------------------------------------------------
-! KA      : REAL 
-! KB      : REAL    
-! SFLUXREF: REAL 
-! RAYL    : REAL    
-! STRRAT  : REAL
-! LAYREFFR: INTEGER
+! KA      : REAL     absorption coefficient of major absorber
+! KB      : REAL     absorption coefficient of secondary absorber
+! SFLUXREF: REAL     Incident solar radiation in the spectral interval
+! RAYL    : REAL     Rayleigh scattering parameter
+! STRRAT  : REAL     weighting factor for the transition between tropospheric 
+!                    and stratospheric computations
+! LAYREFFR: INTEGER  reference level for the transition
 ! KAC     : REAL     Reduced g-point array for KA
 ! KBC     : REAL     Reduced g-point array for KB
 !SFLUXREFC: REAL     Reduced g-point array for SFLUXREF

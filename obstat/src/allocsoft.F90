@@ -10,6 +10,7 @@ subroutine allocsoft(idx,cselect)
 
 use globvar, only : iverb
 use statsoft
+use bufrcodes
 implicit none
 character (len=*), intent(in) :: cselect    ! name of variable to allocate
 integer, intent(in) :: idx             ! index in structure sta (see statsoft)
@@ -60,6 +61,9 @@ if (trim(cselect)=='sta') then
     print*,'inisoft: shape(sta%pop  =)',shape(sta(idx)%pop)
   endif
 
+  ! in case of reportype, allocate the reportype
+  if (allocated(iireporttype)) allocate(sta(idx)%reportype(sta(idx)%nbins))
+
 elseif (cselect=='sta2') then
 
   iseconddim=max(1,sta2(idx)%nbbin2)
@@ -103,6 +107,9 @@ elseif (cselect=='sta2') then
     print*,'inisoft: shape(sta2%pop  =)',shape(sta2(idx)%pop)
   endif
 
+  ! in case of reportype, allocate the reportype
+  if (allocated(iireporttype)) allocate(sta2(idx)%reportype(sta2(idx)%nbins))
+
 elseif (cselect=='stax') then
 
   iseconddim=max(1,stax(idx)%nbbin2)
@@ -142,9 +149,12 @@ elseif (cselect=='stax') then
 
   endif
   if (iverb>2) then
-    print*,'inisoft: shape(stax%stat =)',shape(stax(idx)%stat)
-    print*,'inisoft: shape(stax%pop  =)',shape(stax(idx)%pop)
+    print*,'allocsoft: shape(stax%stat =)',shape(stax(idx)%stat)
+    print*,'allocsoft: shape(stax%pop  =)',shape(stax(idx)%pop)
   endif
+
+  ! in case of reportype, allocate the reportype
+  if (allocated(iireporttype)) allocate(stax(idx)%reportype(stax(idx)%nbins))
 
 else
   print*,'allocsoft: ERROR, cselect=',cselect

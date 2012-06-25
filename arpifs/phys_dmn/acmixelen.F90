@@ -12,7 +12,7 @@ SUBROUTINE ACMIXELEN ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KMLTYPE,&
  ! - OUTPUT
  & PLML,&
  ! - SWITCH
- & LLCOEFK_RIPP)
+ & LDCOEFK_RIPP)
 
 !**** *ACMIXELEN * - COMPUTATION OF MIXING LENGTHS FOR TKE SCHEMES.
 
@@ -116,6 +116,7 @@ SUBROUTINE ACMIXELEN ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KMLTYPE,&
 !        F. Vana 03-Jun-2010: All computations rewritten to 'moist'
 !                               Brunt-Vaissala freq.
 !        F. Vana + I. Bastak Duran 15-Mar-2011: Phasing to CY37T1
+!        2011-06: M. Jerczynski - some cleaning to meet norms
 
 !-----------------------------------------------------------------------
 
@@ -129,7 +130,7 @@ USE YOMPHY0  , ONLY : VKARMN   ,NUPTKE   ,TKEMULT, &
 USE YOMQNSE  , ONLY : CHI3QNSE_S1,CHI3QNSE_S2,CHI3QNSE_S3, &
  & CHI3QNSE_S4,CHI3QNSE_S5,CHI3QNSE_S6,CHI3QNSE_U1,CHI3QNSE_U2, &
  & CHI3QNSE_U3,CHI3QNSE_U4,CHI3QNSE_U5,CHI3QNSE_U6
-USE YOM_YGFL , ONLY : YTKE_NL
+USE YOM_YGFL , ONLY : YTKE
 USE YOMCT2   , ONLY : NSTAR2
 USE YOMCT3   , ONLY : NSTEP
 
@@ -162,7 +163,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLMU(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLMT(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLML(KLON,0:KLEV) 
-LOGICAL :: LLCOEFK_RIPP
+LOGICAL ,INTENT(IN) :: LDCOEFK_RIPP
 
 INTEGER(KIND=JPIM) :: JLEV, JLON, JJLEV
 
@@ -267,7 +268,7 @@ DO JLEV=KTDIA,KLEV-1
     ZCIS=(PU(JLON,JLEV)-PU(JLON,JLEV+1))**2 &
      & + (PV(JLON,JLEV)-PV(JLON,JLEV+1))**2 &
      & +(GCISMIN*ZDZZ(JLON,JLEV)/(1.0_JPRB+ZZ/ZGLU))**2
-    IF(.NOT.LLCOEFK_RIPP) THEN !'Dry' case
+    IF(.NOT.LDCOEFK_RIPP) THEN !'Dry' case
       ! COMPUTATION OF 'DRY' Richardson number (Ri_d) and N^2
       ! Here at least the moist is threated through the temperature,
       ! so it is not really the dry case either (unless the ZMOIST=1).
@@ -368,7 +369,7 @@ ENDIF
 !  1. mixing length computation
 
 
-IF ((NSTEP <= NSTAR2).AND.(YTKE_NL%NREQIN == 0)) THEN
+IF ((NSTEP <= NSTAR2).AND.(YTKE%NREQIN == 0)) THEN
 
   ! special treatment for the first timestep
   DO JLEV=KTDIA,KLEV-1

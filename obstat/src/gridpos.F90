@@ -1,4 +1,4 @@
-subroutine gridpos(idx,zlat,zlon,nbgrlat, nbgrlon,ilat,ilon,nbhrlat, nbhrlon, jlat, jlon)
+subroutine gridpos(idx,zlat,zlon,nbgrlat, nbgrlon,ilat,ilon,nbhrlat, nbhrlon, jlat, jlon,nblocrlat,nblocrlon,klat,klon)
 !
 !    DESCRIPTION
 !    -----------
@@ -18,6 +18,10 @@ subroutine gridpos(idx,zlat,zlon,nbgrlat, nbgrlon,ilat,ilon,nbhrlat, nbhrlon, jl
 !           nbhrlon   =   number of longitudes for low res grids
 !           jlat      =   latitude index within the low res grid
 !           jlon      =   longitude index within the low res grid
+!           nblocrlat =   number of latitudes for targeted sites grid
+!           nblocrlon =   number of longitudes for targeted sites grid
+!           jlat      =   latitude index within the targeted sites grid
+!           jlon      =   longitude index within the targeted sites grid
 !
 !      GRIDPOS is called from obstat/updsoft.F90
 !
@@ -39,7 +43,8 @@ use general
 implicit none
 
 real, intent(in) :: zlat, zlon
-integer, intent(inout) :: idx, nbgrlat, nbgrlon, nbhrlat, nbhrlon, ilat, ilon, jlat, jlon
+integer, intent(inout) :: idx, nbgrlat, nbgrlon, nbhrlat, nbhrlon, ilat, ilon, jlat, jlon,&
+                          nblocrlat, nblocrlon,klat,klon
 
 integer :: ndgl, ii, ij
 real :: zgglat, zgglon
@@ -85,7 +90,6 @@ if (sta(idx)%gridtyp=='REGULAR') then
         zgglon=zresol
         gaussgrid(idx)%zlonedge(1,ii)=(ii-1)*zgglon
       enddo
-
    endif
 
    if (sta(idx)%highresgrib == 'y') then
@@ -93,6 +97,9 @@ if (sta(idx)%gridtyp=='REGULAR') then
      ilon=CEILING((zlon-gaussgrid(idx)%zlonedge(1,1))/zresol)
      if (ilat .eq. 0 ) ilat=1
      if (ilon .eq. 0 ) ilon=2*ndgl
+   else
+     ilat=1
+     ilon=1
    endif
 
    
@@ -101,6 +108,23 @@ if (sta(idx)%gridtyp=='REGULAR') then
        jlon=CEILING((zlon-zgrwest)/sta(idx)%zhlon)
        if (jlat .eq. 0 ) jlat=1
        if (jlon .eq. 0 ) jlon=1
+   else
+       jlat=1
+       jlon=1
+   endif
+
+   if (sta(idx)%locgrib == 'y') then
+       klat=CEILING((zgrnorth-zlat)/sta(idx)%zloclat)
+       klon=CEILING((zlon-zgrwest)/sta(idx)%zloclon)
+       if (klat .eq. 0 ) klat=1
+       if (klon .eq. 0 ) klon=1
+       nblocrlon=int(360/sta(idx)%zloclon)
+       nblocrlat=int(180/sta(idx)%zloclat)
+   else
+       klat=1
+       klon=1
+       nblocrlon=1
+       nblocrlat=1
    endif
 
    nbgrlat=ndgl
@@ -165,13 +189,33 @@ else
           endif
        enddo lonloop2
      endif
+   else
+     ilon=1
+     ilat=1
    endif
 
    if (sta(idx)%lowresgrib == 'y' .or. sta(idx)%fovgrib == 'y') then
-       jlat=CEILING((zlat-zgrsouth)/sta(idx)%zhlat)
+       jlat=CEILING((zgrnorth-zlat)/sta(idx)%zhlat)
        jlon=CEILING((zlon-zgrwest)/sta(idx)%zhlon)
        if (jlat .eq. 0 ) jlat=1
        if (jlon .eq. 0 ) jlon=1
+   else
+       jlat=1
+       jlon=1
+   endif
+
+   if (sta(idx)%locgrib == 'y') then
+       klat=CEILING((zgrnorth-zlat)/sta(idx)%zloclat)
+       klon=CEILING((zlon-zgrwest)/sta(idx)%zloclon)
+       if (klat .eq. 0 ) klat=1
+       if (klon .eq. 0 ) klon=1
+       nblocrlon=int(360/sta(idx)%zloclon)
+       nblocrlat=int(180/sta(idx)%zloclat)
+   else
+       klat=1
+       klon=1
+       nblocrlon=1
+       nblocrlat=1
    endif
 
    nbgrlat=int(sta(idx)%resol)+1
@@ -179,6 +223,7 @@ else
 
    nbhrlon=int(360/sta(idx)%zhlon)
    nbhrlat=int(180/sta(idx)%zhlat)
+
 
 endif
 

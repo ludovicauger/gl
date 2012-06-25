@@ -38,9 +38,6 @@ USE YOMRIP    ,ONLY : RHGMT
 USE YOEPHY    ,ONLY : LVDFTRAC, LE4ALB
 USE YOEAERATM ,ONLY : LAERCLIST
 USE YOEAERMAP ,ONLY : RDDUAER
-!USE YOEAERSRC ,ONLY : NTYPAER ,NAERWND, RGEMUV ,RDGMUV , &
-! & RCLONV, RSLONV, RDCLONV, RDSLONV, NDDUST, NSSALT, &
-! & RBCPHIL, RBCPHOB, ROMPHIL, ROMPHOB, RSSLIM, RFCTSS, RFCTDU  
 USE YOEAERSRC ,ONLY : NTYPAER ,NAERWND, NAERDUT, &
  & NDDUST, NSSALT, &
  & RBCPHIL, RBCPHOB, ROMPHIL, ROMPHOB, RFCTSS, RFCTDU, RAERDUB
@@ -158,6 +155,7 @@ LLPRINT=.FALSE.
 !    LLPRINT=.TRUE.
 !  ENDIF
 !ENDDO
+LLPRINT=.FALSE.
 
 IF (LLPRINT) WRITE(NULOUT,9001)
 9001 format(1x,'just entering AER_SRC')
@@ -361,19 +359,19 @@ DO JL=KIDIA,KFDIA
 !    iff=13
 !-- Northern Sahara (West)
   if ( ( zlat <= 36._JPRB .and. zlat >= 21._JPRB) &
-    & .and. ( zlon >= 330._JPRB .or. zlon < 4._JPRB) ) then
+    & .and. ( zlon >= 330._JPRB .or. zlon < 2._JPRB) ) then
     iff=36
 !-- Northern Sahara (East)
   elseif ( ( zlat <= 36._JPRB .and. zlat >= 21._JPRB) &
-    & .and. ( zlon >= 4._JPRB .or. zlon <= zbnda) ) then
+    & .and. ( zlon >= 2._JPRB .or. zlon <= zbnda) ) then
     iff=37
 !-- Southern Sahara (West)
   elseif ( ( zlat < 21._JPRB .and. zlat >= 12._JPRB) &
-    & .and. ( zlon >= 330._JPRB .or. zlon < 15._JPRB) ) then
+    & .and. ( zlon >= 330._JPRB .or. zlon < 8._JPRB) ) then
     iff=34
 !-- Southern Sahara (East)
   elseif ( ( zlat < 21._JPRB .and. zlat >= 12._JPRB) &
-    & .and. ( zlon >= 15._JPRB .and. zlon <= zbnda) ) then
+    & .and. ( zlon >= 8._JPRB .and. zlon <= zbnda) ) then
     iff=35
 !-- Central Africa
   elseif ( ( zlat < 12._JPRB .and. zlat >= -12._JPRB) &

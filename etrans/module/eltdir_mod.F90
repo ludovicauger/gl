@@ -19,7 +19,6 @@ USE ELEDIR_MOD
 USE ELDSPC2_MOD
 USE EUPDSP_MOD  
  
-#ifdef DOC
 
 !**** *ELTDIR* - Control of Direct Legendre transform step
 
@@ -79,7 +78,6 @@ USE EUPDSP_MOD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        F. Vana + NEC 28-Apr-2009 MPI-OpenMP fix
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

@@ -39,7 +39,7 @@
 #
 -1index=hdr
 -1hdr=sat
--1sat=(reo3,atovs,ssmi,scatt,satob,satem,radar_station,radar)
+-1sat=(resat,atovs,ssmi,scatt,satob,satem,radar_station,radar)
 #
 #-----------------------------------
 #
@@ -60,7 +60,7 @@
 # -Amaster_table=(slave_1,slave_2,...,slave_N)
 #
 #-Abody=(update,errstat,rtovs_body,scatt_body,ssmi_body)
--Abody=(update,errstat,allsky_body,scatt_body,ssmi_body,radar_body,reo3_body,update_1,update_2,update_3,update_4)
+-Abody=(update,errstat,allsky_body,scatt_body,ssmi_body,radar_body, resat_averaging_kernel,update_1,update_2,update_3,update_4)
 -Aatovs=atovs_pred
 #
 #-----------------------------------

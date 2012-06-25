@@ -33,6 +33,12 @@ do jj=1,kindata
 
     if (podb(jj,ifgdp)>= -zindef) podb(jj,ifgdp)=-podb(jj,ifgdp)  ! Temporary fix for GPS
     if (podb(jj,iandp)>= -zindef) podb(jj,iandp)=-podb(jj,iandp)  ! Temporary fix for GPS
+    if (ifcdp1 /= nindef)  then
+       if (podb(jj,ifcdp1)>= -zindef) podb(jj,ifcdp1)=-podb(jj,ifcdp1) 
+    endif
+    if (ifcdp2 /= nindef) then
+       if (podb(jj,ifcdp2) >= -zindef) podb(jj,ifcdp2)=-podb(jj,ifcdp2) 
+    endif
   endif
 
   if (itype==1.or.itype==57) then
@@ -56,6 +62,9 @@ do jj=1,kindata
   elseif (itype==184) then
     ! HCHO (Formaldehyde) measurements multiplied by 2004008. (1015 molec/cm2)
     zmult=2004008.
+  elseif (itype==193) then
+    ! Back scatter aerosol measurements multiplied by 1,000,000.0
+    zmult=10000000.
   elseif (itype==186) then
     ! CO2  measurements multiplied by 1,000,000
     zmult=1000000.
@@ -69,7 +78,7 @@ do jj=1,kindata
 
 
 
-  if (any(itype==(/1,29,57,58,181,182,183,184,185,186,188,206/)) .or. podb(jj,irtyp)==250) then
+  if (any(itype==(/1,29,57,58,181,182,183,184,185,186,188,206,193/)) .or. podb(jj,irtyp)==250) then
     if (podb(jj,ifgdp)>=zindef) podb(jj,ifgdp)=podb(jj,ifgdp)*zmult
     if (podb(jj,iandp)>=zindef) podb(jj,iandp)=podb(jj,iandp)*zmult
     if (podb(jj,idval)>=zindef) podb(jj,idval)=podb(jj,idval)*zmult
@@ -81,9 +90,16 @@ do jj=1,kindata
       if (podb(jj,il2dp)>=zindef) podb(jj,il2dp)=podb(jj,il2dp)*zmult
     endif
     if (podb(jj,ibcor)>=zindef) podb(jj,ibcor)=podb(jj,ibcor)*zmult
+    if (ibcctrl/=nindef) then
+     if (podb(jj,ibcctrl)>=zindef) podb(jj,ibcctrl)=podb(jj,ibcctrl)*zmult
+    endif
+    if (ifcdp1 /= nindef) then
+      if (podb(jj,ifcdp1)>=zindef) podb(jj,ifcdp1)=podb(jj,ifcdp1)*zmult
+    endif
+    if (ifcdp2 /= nindef) then
+      if (podb(jj,ifcdp2)>=zindef) podb(jj,ifcdp2)=podb(jj,ifcdp2)*zmult
+    endif
   endif
-
-
 enddo
 
 end

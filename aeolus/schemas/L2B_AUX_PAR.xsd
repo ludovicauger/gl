@@ -14,6 +14,7 @@
                               MainProductHeader.xsd
       J. de Kloe  26-Jan-2010 adapted to recent AuxPar modifications
       J. de Kloe  24-Mar-2010 adapted to recent AuxPar modifications
+      J. de Kloe  20-Jul-2010 adapted to recent AuxPar modifications
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
@@ -206,10 +207,11 @@
 <xs:element name="Optical_Properties_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="ScatRatio_Method"  type="l2bauxpar:ScatRatio_type"  />  
-      <xs:element name="ScatRatio_Method2" type="l2bauxpar:ScatRatio_type"  />  
-      <xs:element name="PartExt_Method"    type="l2bauxpar:PartExt_type"  />  
-      <xs:element name="MolExt_Method"     type="l2bauxpar:MolExt_type"  />  
+      <xs:element name="ScatRatio_Method"                    type="l2bauxpar:ScatRatio_type"  />  
+      <xs:element name="ScatRatio_Method2"                   type="l2bauxpar:ScatRatio_type"  />  
+      <xs:element name="PartExt_Method"                      type="l2bauxpar:PartExt_type"  />  
+      <xs:element name="MolExt_Method"                       type="l2bauxpar:MolExt_type"  />  
+      <xs:element name="Minimum_Altitude_for_Assuming_Rho_1" type="l2bauxpar:FAdoxy_km"  />  
     </xs:sequence>
   </xs:complexType>
 </xs:element>
@@ -308,14 +310,15 @@
 <xs:element name="Mie_Algorithm_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="Mie_Height_Assignment_Method"      type="l2bauxpar:mieheightassignment_type"/>
-      <xs:element name="Mie_Height_Weight_Upper"           type="l2bauxpar:FAdoxy"/>
-      <xs:element name="Skip_Mie_Non_Linearity_Correction" type="l2bauxpar:Boolean"/>
-      <xs:element name="Extrapolate_Mie_Calibration_Data"  type="l2bauxpar:Boolean"/>
-      <xs:element name="Use_Ref_Pulse_Zero_Freq"           type="l2bauxpar:Boolean"/>
-      <xs:element name="Use_Meas_Zero_Freq"                type="l2bauxpar:Boolean"/>
-      <xs:element name="Offset_Subtraction_Col20_Weight"   type="l2bauxpar:FAdoxy"/>
-      <xs:element name="List_of_SNR_Thresholds"            type="l2bauxpar:SNR_ThresholdListType"/>
+      <xs:element name="Copy_L1B_Mie_Core_Algorithm_Params" type="l2bauxpar:Boolean"/>
+      <xs:element name="Mie_Height_Assignment_Method"       type="l2bauxpar:mieheightassignment_type"/>
+      <xs:element name="Mie_Height_Weight_Upper"            type="l2bauxpar:FAdoxy"/>
+      <xs:element name="Skip_Mie_Non_Linearity_Correction"  type="l2bauxpar:Boolean"/>
+      <xs:element name="Extrapolate_Mie_Calibration_Data"   type="l2bauxpar:Boolean"/>
+      <xs:element name="Use_Ref_Pulse_Zero_Freq"            type="l2bauxpar:Boolean"/>
+      <xs:element name="Use_Meas_Zero_Freq"                 type="l2bauxpar:Boolean"/>
+      <xs:element name="Offset_Subtraction_Col20_Weight"    type="l2bauxpar:FAdoxy"/>
+      <xs:element name="List_of_SNR_Thresholds"             type="l2bauxpar:SNR_ThresholdListType"/>
     </xs:sequence>
   </xs:complexType>
 </xs:element>

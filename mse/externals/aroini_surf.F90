@@ -11,7 +11,7 @@
                           PMU0,&
                           PDIR_ALB,PSCA_ALB,PEMIS,PTSRAD,PSW_BANDS,OMCC03,PITM,KGPGLO,&
                           PLOCEN,PSTRET )
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPRB, JPIM
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
@@ -54,6 +54,7 @@
 !!     A.Voldoire   12/2010 - test on PLOCEN fixed and CALL FLUSH added
 !!     A.Alias      12/2010 - Modification to deal with FA file for ALADIN
 !!     B.Decharme   12/2010 - Put Earth System Model key into SURFEX
+!!     A.Alias      06/2011 - Bugfix : no open of file .des when LLFA
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -108,65 +109,65 @@ IMPLICIT NONE
 !              -------------------------
 !
 CHARACTER(LEN=*), INTENT(IN) :: CDSURFEX_FNAME ! Surfex file name (radical)
-INTEGER,  INTENT(IN)    :: KULOUT     ! Logical unit for the output
-INTEGER,  INTENT(IN)    :: KPRINTLEV  ! Verbosity level
-INTEGER,  INTENT(IN)    :: KDIM       ! DIM of array
-INTEGER,  INTENT(IN)    :: KGPTOT_CAP ! DIM of array excepted upper E aladin zone
-INTEGER,  INTENT(IN)    :: KPROMA     ! NPROMA
-INTEGER,  INTENT(IN)    :: KSWB       ! number of SW bands
-INTEGER,  INTENT(IN)    :: K_REGIONS_NS  ! number of NS slicing
-INTEGER,  INTENT(IN)    :: K_REGIONS_EW  ! number of EW slicing
-INTEGER,  INTENT(IN)    :: KDIMREGIONS   ! Size(K_REGIONS)
-INTEGER,  INTENT(IN)    :: K_REGIONS(KDIMREGIONS) !Number of partitions in each region
-INTEGER,  INTENT(IN)    :: KDGSAG ! NDGSAG in yomdim
-INTEGER,  INTENT(IN)    :: KDGENG ! NDGENG in yomdim
-INTEGER,  INTENT(IN)    :: KPROC  ! number of mpi tasks
-INTEGER,  INTENT(IN)    :: K_BARRINC_DIWRGRID !for use by diwrgrid*.F90 
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KULOUT     ! Logical unit for the output
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KPRINTLEV  ! Verbosity level
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KDIM       ! DIM of array
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KGPTOT_CAP ! DIM of array excepted upper E aladin zone
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KPROMA     ! NPROMA
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KSV        ! number of passiv scalars 
+                                                 !for chemical scheme
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KSWB       ! number of SW bands
+INTEGER(KIND=JPIM),  INTENT(IN)    :: K_REGIONS_NS  ! number of NS slicing
+INTEGER(KIND=JPIM),  INTENT(IN)    :: K_REGIONS_EW  ! number of EW slicing
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KDIMREGIONS   ! Size(K_REGIONS)
+INTEGER(KIND=JPIM),  INTENT(IN)    :: K_REGIONS(KDIMREGIONS) !Number of partitions in each region
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KDGSAG ! NDGSAG in yomdim
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KDGENG ! NDGENG in yomdim
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KPROC  ! number of mpi tasks
+INTEGER(KIND=JPIM),  INTENT(IN)    :: K_BARRINC_DIWRGRID !for use by diwrgrid*.F90 
 !routine(s) : Override this via nampar1.h
-INTEGER,  INTENT(IN)    :: KTAGDISTGP ! tag for communications done in
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KTAGDISTGP ! tag for communications done in
 ! DISGRID DIWRGRID
-INTEGER,  INTENT(IN)    :: KSTA(KDGSAG:KDGENG+K_REGIONS_NS-1,K_REGIONS_EW) 
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KSTA(KDGSAG:KDGENG+K_REGIONS_NS-1,K_REGIONS_EW) 
 ! Position of first grid column for the latitudes on a processor.
-INTEGER,  INTENT(IN)    :: KONL(KDGSAG:KDGENG+K_REGIONS_NS-1,K_REGIONS_EW)
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KONL(KDGSAG:KDGENG+K_REGIONS_NS-1,K_REGIONS_EW)
 ! number of grid columns for the latitudes on a processor.
 
-INTEGER,  INTENT(IN)    :: KPTRFRSTLAT(K_REGIONS_NS) !pointer to the last latitude of each
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KPTRFRSTLAT(K_REGIONS_NS) !pointer to the last latitude of each
 !             a-set in NSTA and NONL arrays
-INTEGER,  INTENT(IN)    :: KFRSTLAT(K_REGIONS_NS) ! first lat of each a-set 
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KFRSTLAT(K_REGIONS_NS) ! first lat of each a-set 
 !in grid-point space
-INTEGER,  INTENT(IN)    :: KLSTLAT(K_REGIONS_NS) !  last lat of each a-set
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KLSTLAT(K_REGIONS_NS) !  last lat of each a-set
 ! in grid-point space
-INTEGER,  INTENT(IN)    :: KPRCIDS(KPROC) !array containing the process ids  
-INTEGER,  INTENT(IN)    :: KGPSET2PE(K_REGIONS_NS,K_REGIONS_EW) 
-INTEGER,  INTENT(IN)    :: KLOENG(KDGLG) !array containing the process ids  
-INTEGER,  INTENT(IN)    :: KGPTOTL(K_REGIONS_NS,K_REGIONS_EW) !number of points per region
-LOGICAL, INTENT(IN)     :: LD_GATHERV_WRGP
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KPRCIDS(KPROC) !array containing the process ids  
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KGPSET2PE(K_REGIONS_NS,K_REGIONS_EW) 
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KLOENG(KDGSAG:KDGENG) 
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KGPTOTL(K_REGIONS_NS,K_REGIONS_EW) !number of points per region
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KDGLG      ! number of rows of latitudes
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KDGUXG     ! last  row of the area of interest in LAM
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KDLON      ! length of a row of latitude
+REAL(KIND=JPRB),     INTENT(IN)    :: PDISTR_E   ! fraction of E-zone distributed
+LOGICAL, INTENT(IN)                :: LD_GATHERV_WRGP
 
-INTEGER,  INTENT(IN)    :: KSV        ! number of passiv scalars 
-                                      !for chemical scheme
-INTEGER,  INTENT(IN)    :: KDAY       ! Current Day 
-INTEGER,  INTENT(IN)    :: KMONTH     ! Current Month
-INTEGER,  INTENT(IN)    :: KYEAR      ! Current Year
-INTEGER,  INTENT(IN)    :: KSSSSS     ! Number of seconds since 0 TU
-INTEGER,  INTENT(IN)    :: KEXTI      ! DIM of E zone along LONG axis
-INTEGER,  INTENT(IN)    :: KEXTJ      ! DIM of E zone along LAT  axis
-INTEGER,  INTENT(IN)    :: KYPROC     ! Proc number
-INTEGER,  INTENT(IN)    :: KDGLG      ! number of rows of latitudes
-INTEGER,  INTENT(IN)    :: KDGUXG     ! last  row of the area of interest in LAM
-INTEGER,  INTENT(IN)    :: KDLON      ! length of a row of latitude
-REAL,     INTENT(IN)    :: PDISTR_E   ! fraction of E-zone distributed
-REAL,     INTENT(IN)    :: PCO2       ! CO2 concentration (kg/kg)
-REAL,             DIMENSION(KDIM),     INTENT(IN)  :: PMU0      ! cos of zenithal angle at t  +dt
-REAL,             DIMENSION(KDIM,KSWB),INTENT(OUT) :: PDIR_ALB  ! direct albedo for each band
-REAL,             DIMENSION(KDIM,KSWB),INTENT(OUT) :: PSCA_ALB  ! diffuse albedo for each band
-REAL,             DIMENSION(KDIM),  INTENT(OUT) :: PEMIS     ! emissivity
-REAL,             DIMENSION(KDIM),  INTENT(OUT) :: PTSRAD    ! radiative temperature
-REAL,             DIMENSION(KSWB),  INTENT(IN)  :: PSW_BANDS ! centers of spectral bands
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KYEAR      ! Current Year
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KMONTH     ! Current Month
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KDAY       ! Current Day 
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KSSSSS     ! Number of seconds since 0 TU
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KEXTI      ! DIM of E zone along LONG axis
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KEXTJ      ! DIM of E zone along LAT  axis
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KYPROC     ! Proc number
+REAL(KIND=JPRB),     INTENT(IN)    :: PCO2       ! CO2 concentration (kg/kg)
+REAL(KIND=JPRB),             DIMENSION(KDIM),     INTENT(IN)  :: PMU0      ! cos of zenithal angle at t  +dt
+REAL(KIND=JPRB),             DIMENSION(KDIM,KSWB),INTENT(OUT) :: PDIR_ALB  ! direct albedo for each band
+REAL(KIND=JPRB),             DIMENSION(KDIM,KSWB),INTENT(OUT) :: PSCA_ALB  ! diffuse albedo for each band
+REAL(KIND=JPRB),             DIMENSION(KDIM),  INTENT(OUT) :: PEMIS     ! emissivity
+REAL(KIND=JPRB),             DIMENSION(KDIM),  INTENT(OUT) :: PTSRAD    ! radiative temperature
+REAL(KIND=JPRB),             DIMENSION(KSWB),  INTENT(IN)  :: PSW_BANDS ! centers of spectral bands
 LOGICAL,                          INTENT(IN)    :: OMCC03    ! Oceanic variables are given by the coupler
-REAL, DIMENSION(KDIM),              INTENT(OUT) :: PITM      ! land-sea mask
-INTEGER,  OPTIONAL, INTENT(IN)                  :: KGPGLO    ! DIM of array excepted for Gaussian grid
-REAL,     OPTIONAL, INTENT(IN)                  :: PLOCEN    ! Longitude of the pole of stretching
-REAL,     OPTIONAL, INTENT(IN)                  :: PSTRET    ! Stretching factor
+REAL(KIND=JPRB), DIMENSION(KDIM),              INTENT(OUT) :: PITM      ! land-sea mask
+INTEGER(KIND=JPIM),  OPTIONAL, INTENT(IN)                  :: KGPGLO    ! DIM of array excepted for Gaussian grid
+REAL(KIND=JPRB),     OPTIONAL, INTENT(IN)                  :: PLOCEN    ! Longitude of the pole of stretching
+REAL(KIND=JPRB),     OPTIONAL, INTENT(IN)                  :: PSTRET    ! Stretching factor
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -217,7 +218,7 @@ ALLOCATE(NFRSTLAT(K_REGIONS_NS))
 ALLOCATE(NLSTLAT(K_REGIONS_NS))
 ALLOCATE(NPRCIDS(KPROC))
 ALLOCATE(NGPSET2PE(K_REGIONS_NS,K_REGIONS_EW))
-ALLOCATE(NLOENG(KDGLG))
+ALLOCATE(NLOENG(KDGSAG:KDGENG))
 ALLOCATE(NGPTOTL(K_REGIONS_NS,K_REGIONS_EW))
 ALLOCATE(N_REGIONS(KDIMREGIONS))
 !init
@@ -402,6 +403,11 @@ ELSE
     WRITE(KULOUT,*) 'AROINI_SURF : Missing RSTRET in call to AROINI_SURF'
     CALL  ABOR1_SFX('AROINI_SURF : Missing RSTRET in call to AROINI_SURF')
   ENDIF
+  ! Initialiser les variables pour ARPEGE
+  NI=0
+  NJ=0
+  NEXTI=0
+  NEXTJ=0
  ELSE
   ! ALADIN
   NI=KNXLON
@@ -468,7 +474,7 @@ COUTFILE='SORTIE'
 !
 !    Unité logique fichier .des entree
 !
-IF(.NOT.LGAUSS) THEN
+IF(.NOT.LLFA) THEN
   YDESFM=ADJUSTL(ADJUSTR(CFILE)//'.des')
   CALL FMLOOK(YDESFM, COUT,NDESINFM, IRESP)
 ENDIF

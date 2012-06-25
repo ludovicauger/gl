@@ -5,8 +5,8 @@ MODULE mod_obstat_plot
 
 IMPLICIT NONE
 
-  INTEGER, PARAMETER  :: airs_chan_num = 324       ! set to number of AIRS channels in ODB => 324 (IR only)
-  INTEGER, PARAMETER  :: iasi_chan_num = 366       ! set to number of IASI channels in ODB
+  INTEGER, PARAMETER  :: airs_chan_num = 327       ! set to number of AIRS channels in ODB => 324 (IR only)
+  INTEGER, PARAMETER  :: iasi_chan_num = 373       ! set to number of IASI channels in ODB
   CHARACTER(LEN=13), PARAMETER :: airs_ch='airs_channels'
   CHARACTER(LEN=13), PARAMETER :: iasi_ch='iasi_channels'
 
@@ -42,22 +42,23 @@ IMPLICIT NONE
   REAL,    INTENT(INOUT)  :: hsris_wavelengths(:)       !    "    wavelengths (microns)
 
 ! internal variables
-  REAL :: x2
-  INTEGER                 :: chanall, chan_count,  x1,& ! loop counter
+  INTEGER                 :: chanall, chan_count,  & ! loop counter
                              number324,               & ! leading index out of 324 (not required)
                              io_err
+
+  INTEGER                 :: x1,x2
+  REAL                    :: x3,x4,x5
 
 ! Begin Subroutine set_hsris_channels
 !-------------------------------------------------------------------------------
 
-    PRINT *, 'Opening channel data file : unit=', chan_io_unit, '##', ch_file, '##'
+!    PRINT *, 'Opening channel data file : unit=', chan_io_unit, '##', ch_file, '##'
     OPEN( chan_io_unit, file=ch_file, form='formatted', iostat=io_err )
 
-    write(0,*) 'hsris_chan_num ',hsris_chan_num
     DO chan_count=1,hsris_chan_num
-      READ( chan_io_unit, *) x1, x2
-      hsris_channels(chan_count) =  x1
-      hsris_wavelengths(chan_count) =  x2
+      READ( chan_io_unit, *) x1,x2,x3,x4,x5
+      hsris_channels(chan_count) =  x2
+      hsris_wavelengths(chan_count) =  x4
     END DO
     CLOSE( chan_io_unit )
     IF (io_err /= 0) THEN
@@ -67,7 +68,7 @@ IMPLICIT NONE
       END FORALL
       PRINT *, 'I/O error for HSRIS channel data in', ch_file, ' and unit ', chan_io_unit
     ELSE
-      PRINT *, 'HSRIS channel data read in and closed unit ', chan_io_unit
+!      PRINT *, 'HSRIS channel data read in and closed unit ', chan_io_unit
     END IF
   RETURN
 !-------------------------------------------------------------------------------

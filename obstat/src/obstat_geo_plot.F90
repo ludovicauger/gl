@@ -24,8 +24,8 @@ PROGRAM obstat_geo_plot
   implicit none
 
   integer, parameter  :: &
-    maxfields=12        ,&! maximum number of fileds to plot
-    maxflag=5           ,&! maximum number of flags to plot
+    maxfields=15        ,&! maximum number of fileds to plot
+    maxflag=15          ,&! maximum number of flags to plot
     maxfov=1            ,&! maximum number of FOVs to plot
     maxchan=366           ! maximum channels to plot
 
@@ -35,6 +35,8 @@ PROGRAM obstat_geo_plot
     nfile               ,&! number of input files (max=2)
     nsat                ,&! number of satellites to merge
     ncol                ,&! number of input colours
+    nuser_items         ,&! number of user defined items
+    nuser_flags         ,&! number of user defined flags
     isel_flag(maxflag)=0,&! list of flags to plot
     nselect             ,&! number of channels/levels to treat
     date_start          ,&! first date to plot
@@ -46,7 +48,7 @@ PROGRAM obstat_geo_plot
     isel_chan(maxchan)=0,&! list of channels/levels to treat
     isel_fov(maxfov)=-1   ! list of FOVs to treat
 
-  integer :: orbitmode=0  ! descending/Ascending plotting
+  integer :: orbitmode=0  ! descending/Ascending (setting/rising RO) plotting
 
   real    :: fovsize      ! size of the viewing angle intervals
 
@@ -56,51 +58,54 @@ PROGRAM obstat_geo_plot
     stream              ,&! data stream
     sensor                ! instrument to treat
 
-  integer             :: &
-    yy,mm,dd,hh         ,&! start date
-    yy1,mm1,dd1,hh1     ,&! start date
-    yy2,mm2,dd2,hh2     ,&! end date
-    dtime,ndates,delt_gr,&
-    iyymmddhh,iyymmddhh_e
+  integer             ::  &
+    yy,mm,dd,hh          ,&! start date
+    yy1,mm1,dd1,hh1      ,&! start date
+    yy2,mm2,dd2,hh2      ,&! end date
+    dtime,ndates,delt_gr ,&
+    iyymmddhh,iyymmddhh_s,&
+    iyymmddhh_e
 
+! local variables
   integer             :: nrlat, nrlon, nbrpts, ilat, ilon
   integer             :: ilat1, ilat2, ilon1, ilon2
-  integer             :: i,j,ierr,ik,ii,jj,if,f,ich,ifov,iphase
+  integer             :: i,ii,jj,flag,ich,ifov,ip
   integer             :: ifile,igrib,it,ict,ig,iret,ivar
-  integer             :: iflag_gr, ichan_gr, ichan2_gr, iscan
-  integer             :: iphase_gr
-  integer             :: ichan,iflag,jf,jff,level
-  integer             :: itime, ihour, idate,ip, count_t(2)
-  integer             :: hsris_chan_num
-  integer             :: nsats, isat
-  integer             :: nchannels, ichan1
-  integer             :: ncolours
-  integer             :: idx_nbr, idx_bcor, idx_fgdep, idx_andep, idx_fgdep_bcor, idx_andep_bcor
+  integer             :: iflag_gr, ichan_gr, ichan2_gr,ichan
+  integer             :: iphase_gr, iphase, iscan
+  integer             :: iflag,jf,f,jff,level
+  integer             :: itime, ihour, idate, count_t(2)
+  integer             :: nsats, isat, ichan1
+  integer             :: nchannels, ncolours
+  integer             :: idx_nbr, idx_bcor, idx_fgdep, idx_andep ,&! fields indexes
+                         idx_fg, idx_an, idx_obs,idx_fgdep_bcor  ,&!
+                         idx_andep_bcor
   integer,allocatable :: fields_idx(:)
+  integer, allocatable:: times_in(:,:), isats(:)
 
-  real                :: pres_t(maxchan), pres_b(maxchan)
+  real                :: pres_t(maxchan), pres_b(maxchan)          ! top and bottom pressure (from the namelist)
+  real                :: pres_bb, pres_tt                          ! top and bottom pressure
   real                :: dotsize=1.
-  real                :: &
+  real                :: &                                         ! area limits
     zglat, zglon        ,&
     zgrnorth,zgrsouth   ,&
     zgrwest, zgreast    ,& 
     zzz
-  real                :: &
-    zmin,zmax,zmean     ,&     
+  real                :: &                           ! values max, min and mean
+    zmin,zmax,zmean     ,&                           ! used for the plotting 
     zmin2,zmax2,zmean2      
-  real                :: pres_bb, pres_tt
-  real                :: miss_val=9999.
+  real                :: miss_val=9999.              ! grib missing value
   real, allocatable   :: array_data(:,:,:,:,:,:,:)   ! Array holding the statistics      
   real, allocatable   :: array2_data(:,:,:,:,:,:,:)  ! Additional array holding the statistics (used to merge stats)     
+  real, allocatable   :: landsea_mask(:)             ! Land sea mask
   real, allocatable   ::      &    
     ndata(:,:)               ,&! number of data per grid box (needed for calculating means)
     array(:,:)               ,&! all data fields as (lat,lon)
-    array2(:,:)              ,&! all data fields as (lat,lon)
+    array2(:,:)              ,&! second data holder as (lat,lon), used in case of orbit merging
     ndata_plot(:,:)          ,&! all data fields as (lat,lon)
     array_plot(:,:)          ,&! all data fields as (lat,lon)
     array_plot_s(:,:)          ! all data fields
   real, allocatable   :: zrms(:)
-  integer, allocatable:: times_in(:,:), isats(:)
 
   real                ::      &
     cint_1(maxchan)=-99.     ,&! contour interval (for field 1)
@@ -137,55 +142,65 @@ PROGRAM obstat_geo_plot
     mode_title   ,&! data type mode
     file_gr(2)=""   ,&! input GRIB file 
     cfieldname(maxfields)=" "  ,&! selected fields
+    cuser_items(maxfields)=" " ,&! selected user defined items
+    cuser_flags(maxflag)=" "   ,&! selected user defined flags
     projection , &
     hemisphere
 
-  character (LEN=80):: ctitle="",ctitle1="", ctitle2="", ctitle3="",ctitle4="",&
-      ctext=" ",ctext_h=" ",ctext_fov=" ",cpres=""
-  character (LEN=13):: cdate_start=" ", cdate_end=" "
-  character (LEN=7) :: ctop=" ",cbot=" "
-  character (LEN=10):: ctem
-  character (LEN=3) :: cgroupstat
+! string variables used to build titles
+  character (LEN=80) :: ctitle="",ctitle1="", ctitle2="",&!
+                        ctitle3="",ctitle4="",ctext=" " ,&!
+                        ctext_h=" ",ctext_fov=" ",cpres=""
+  character (LEN=13) :: cdate_start=" ", cdate_end=" "
+  character (LEN=7)  :: ctop=" ",cbot=" ", chan_suffix
+  character (LEN=10) :: ctem
+  character (LEN=3)  :: cgroupstat
   character (LEN=240):: chour="HOUR= ALL"
-  character (LEN=4) :: clev=" "
-  character (LEN=40):: cflag(maxflag)=" "
-  character (LEN=50):: cdummy=" ", cvar
+  character (LEN=4)  :: clev=" "
+  character (LEN=40) :: cflag(maxflag)=" "
+  character (LEN=50) :: cdummy=" ", cdummy2=" ", cvar
+  character (LEN=80) :: ctitle_part1="", ctitle_part2="", ctitle_part3="", ctitle_part4="", ctitle_part5=""
+  character (len=40) :: csens(2)="", csat(2)="", cexpver(2)="", cstreams(2)=""
+  character (len=40) :: cselect
+  character (LEN=80) :: y_tit=" "
+  character (LEN=80) :: unit=" "
+  character(LEN=20)  :: colours1(22),colours2(22),colours(22)
 
-  character (LEN=80):: ctitle_part1="", ctitle_part2="", ctitle_part3="", ctitle_part4="", ctitle_part5=""
+  logical            :: lonegrib=.false.      ! swich to indicate if only one grib is to be handled
+  logical            :: lct, ltstart, ltend   ! useful for parsing grib dates
+  logical            :: plot_land=.true.      ! plot/hide land statistics
+  logical            :: plot_only_land        ! plot/hide land statistics
+  logical            :: plot_only_sea         ! plot/hide sea statistics
+  logical            :: llpress=.false.       ! vertical coordinate as pressure
+  logical            :: lsubstract=.false.    ! comparison of two datasets
+  logical            :: autoscale=.false.     ! enable/disable autoscaling
+  logical            :: plot_geo_sum=.false.  ! .T. plot not normalized values
+  logical            :: lplot_outl=.true.     ! .T. show in the scale the real minimum and maximum
+  logical            :: plot_title=.true.     ! .T. plot titles
+  logical            :: ldata(2), lhour
+  logical            :: lmerge_orbit=.false.  ! .T. merge statistics to produce global statistics 
+  logical,allocatable:: mask_lonlat(:,:)
+  logical            :: lplot_fields(maxfields) ! internal switch to plot only what was requested through the namelist
+  logical            :: l_smooth=.true.         ! Smoothing of statistics
+  logical            :: lgridshading=.false.    ! Magics++ grid shading
+  logical            :: lnorm=.false. ! normalised statistics
+  logical            :: lplot_normalized=.true.
 
-  character (len=40):: csens(2)="", csat(2)="", cexpver(2)="", cstreams(2)=""
-  character (len=40):: cselect
+  logical            :: l_bias, l_stdv(maxfields)=.false., l_rms(maxfields)=.false.
 
-  character (LEN=80):: y_tit=" "
-  character (LEN=80):: unit=" "
-  character(LEN=20) :: colours1(22),colours2(22),colours(22)
 
-  logical           :: lonegrib=.false.
-  logical           :: lct, ltstart, ltend
-  logical           :: plot_land = .true.
-  logical           :: llpress=.false.
-  logical           :: lsubstract=.false.
-  logical           :: autoscale=.false.
-  logical           :: plot_geo_sum=.false.
-  logical           :: lplot_outl=.true.
-  logical           :: plot_title=.true.
-  logical           :: ldata(2), lhour
-  logical           :: lmerge_orbit=.false.
-  logical,allocatable :: mask_lonlat(:,:)
-
-  logical              :: l_bias, l_stdv(maxfields)=.false., l_rms(maxfields)=.false.
-
-  logical :: l_smooth=.true.         ! Smoothing of statistics
-  logical :: lgridshading=.false.    ! Magics++ grid shading
-
+! NAMELIST
   namelist /input/mode,sensor,file_gr,ctitle1,ctitle2,ctitle3,ctitle4,nsat,cgroupstat
-  namelist /selection/nselect,isel_chan,nflag,isel_flag,nfields,cfieldname,pres_t,pres_b,isel_fov,fovsize,orbitmode,plot_geo_sum
+  namelist /selection/nselect,isel_chan,nflag,isel_flag,nfields,cfieldname,nuser_items,cuser_items,&
+            nuser_flags,cuser_flags,pres_t,pres_b,isel_fov,fovsize,orbitmode,plot_geo_sum
   namelist /dates/date_start,date_end,delt,nhours,hours
   namelist /plot/anwlon,aselon,anwlat,aselat,cint_1,cmin_1,&
             cint_2, cmin_2,cint_3,cmin_3,cint_4,cmin_4,cint_5,cmin_5,cint_6,cmin_6,&
             cint_7,cmin_7,cint_8,cmin_8,cint_9,cmin_9,ncol,colours,fac,offset,dotsize,&
-            projection,hemisphere,y_tit,l_smooth,autoscale,plot_title,lgridshading,lplot_outl
+            projection,hemisphere,y_tit,l_smooth,autoscale,plot_title,lgridshading,lplot_outl,&
+            plot_only_land,plot_only_sea
   
+! Default colours
   data colours2 /"RGB(0.45,0.64,1.)","RGB(0.47,0.80,1.)","RGB(0.49,0.95,1.)",&
                  "RGB(0.51,1.,0.92)","RGB(0.53,1.,0.8)","RGB(0.55,1.,0.68)",&
                  "RGB(0.57,1.,0.58)","RGB(0.69,1.,0.59)","RGB(0.82,1.,0.61)",&
@@ -215,11 +230,14 @@ PROGRAM obstat_geo_plot
   read(*,plot,end=14)
 14 continue
 
+  fac(maxfields)=1.  ! temporary
+
   mode=strlowcase(mode)
-  if (sensor == 999 .or. index(mode,'gpsro') .gt.1)  lgridshading=.true.
+  if (sensor == 999 .or. index(mode,'gpsro') .ge. 1)  lgridshading=.true.  ! Apply gridshading for gpsro as data are sparse
 
   isel_fov(1)=int(isel_fov(1)*fovsize)
 
+! renaming of field names
   do jf=1, nfields
    if (cfieldname(jf) == 'fg_dep') cfieldname(jf)='fgdep'
    if (cfieldname(jf) == 'an_dep') cfieldname(jf)='andep'
@@ -239,42 +257,48 @@ PROGRAM obstat_geo_plot
   idx_andep=-1
   idx_fgdep_bcor=-1
   idx_andep_bcor=-1
+  idx_fg=-1
+  idx_an=-1
+  idx_obs=-1
+  lplot_fields(:)=.false.  
   do jf=1, nfields
-    if (index(cfieldname(jf),'stdv') .gt. 1) then
-      cdummy=cfieldname(jf)(1:len(trim(cfieldname(jf)))-5)
-      l_stdv(jf)=.true.
-      l_bias=.false.
-      do jff=1, nfields
-         if (cfieldname(jff) == cdummy) then
-           l_bias=.true.
-           fields_idx(jf)=jff
-         endif
-      enddo
-      if (.not.l_bias) then
-         nfields=nfields+1
-         cfieldname(nfields)=cdummy
-         fields_idx(jf)=nfields
-      endif
-    elseif (index(cfieldname(jf),'rms') .gt. 1) then
-      cdummy=cfieldname(jf)(1:len(trim(cfieldname(jf)))-4)
-      l_rms(jf)=.true.
-      l_bias=.false.
-      do jff=1, nfields
-         if (cfieldname(jff) == cdummy) then
-           l_bias=.true.
-           fields_idx(jf)=jff
-         endif
-      enddo
-      if (.not.l_bias) then
-         nfields=nfields+1
-         cfieldname(nfields)=cdummy
-         fields_idx(jf)=nfields
-      endif
-    endif
+   lplot_fields(jf)=.true.
+   if (index(cfieldname(jf),'stdv') .gt. 1) then
+     cdummy=cfieldname(jf)(1:len(trim(cfieldname(jf)))-5)
+     l_stdv(jf)=.true.
+     l_bias=.false.
+     do jff=1, nfields
+        if (cfieldname(jff) == cdummy) then
+          l_bias=.true.
+          fields_idx(jf)=jff
+        endif
+     enddo
+     if (.not.l_bias) then
+        nfields=nfields+1
+        cfieldname(nfields)=cdummy
+        fields_idx(jf)=nfields
+     endif
+   elseif (index(cfieldname(jf),'rms') .gt. 1) then
+     cdummy=cfieldname(jf)(1:len(trim(cfieldname(jf)))-4)
+     l_rms(jf)=.true.
+     l_bias=.false.
+     do jff=1, nfields
+        if (cfieldname(jff) == cdummy) then
+          l_bias=.true.
+          fields_idx(jf)=jff
+        endif
+     enddo
+     if (.not.l_bias) then
+        nfields=nfields+1
+        cfieldname(nfields)=cdummy
+        fields_idx(jf)=nfields
+     endif
+   endif
   enddo
   if (.not.any(cfieldname=='number')) then
     nfields=nfields+1
     cfieldname(nfields)='number'
+    if (nfields .gt. 2) lplot_fields(nfields)=.true.
   endif
   do jf=1, nfields
     if (cfieldname(jf) == 'number' ) idx_nbr=jf
@@ -283,6 +307,9 @@ PROGRAM obstat_geo_plot
     if (cfieldname(jf) == 'andep' ) idx_andep=jf
     if (cfieldname(jf) == 'fgdep_bcor' ) idx_fgdep_bcor=jf
     if (cfieldname(jf) == 'andep_bcor' ) idx_andep_bcor=jf
+    if (cfieldname(jf) == 'fg' ) idx_fg=jf
+    if (cfieldname(jf) == 'an' ) idx_an=jf
+    if (cfieldname(jf) == 'obs' ) idx_obs=jf
   enddo
   if (idx_fgdep_bcor .ne. -1 .and. idx_fgdep == -1 ) then
      nfields=nfields+1
@@ -298,6 +325,21 @@ PROGRAM obstat_geo_plot
      nfields=nfields+1
      cfieldname(nfields)='bcor'
      idx_bcor=nfields
+  endif
+  if ((idx_fg .ne. -1 .or. idx_an .ne. -1) .and. idx_obs == -1 ) then
+     nfields=nfields+1
+     cfieldname(nfields)='obs'
+     idx_obs=nfields
+  endif
+  if ((idx_fg .ne. -1) .and. idx_fgdep == -1 ) then
+     nfields=nfields+1
+     cfieldname(nfields)='fgdep'
+     idx_fgdep=nfields
+  endif
+  if ((idx_an .ne. -1) .and. idx_andep == -1 ) then
+     nfields=nfields+1
+     cfieldname(nfields)='andep'
+     idx_andep=nfields
   endif
 
   nfile=1
@@ -325,8 +367,8 @@ PROGRAM obstat_geo_plot
   mm2=(date_end - yy2*1000000)/10000
   dd2=(date_end - yy2*1000000 - mm2*10000)/100
   hh2=date_end - yy2*1000000 - mm2*10000 - dd2*100
-  CALL HOURDIFF(yy2,mm2,dd2,hh2,yy1,mm1,dd1,hh1,dtime,ierr)
-  IF (ierr /= 0) THEN
+  CALL HOURDIFF(yy2,mm2,dd2,hh2,yy1,mm1,dd1,hh1,dtime,iret)
+  IF (iret /= 0) THEN
      PRINT *,'SAT_GEO_PLOT: ERROR in HOURDIFF, date1/2 :',yy1,mm1,dd1,hh1,yy2,mm2,dd2,hh2
      CALL EXIT(1)
   ENDIF
@@ -342,8 +384,10 @@ PROGRAM obstat_geo_plot
   allocate(isats(nsat))
   ldata(:)=.false.
 
-  do ig=1, nfile
 
+  loopfile:do ig=1, nfile   ! loop through input grib files
+
+!   First check if data are normalized or not
     call grib_open_file(ifile,file_gr(ig),'r')
     call grib_new_from_file(ifile,igrib, iret)
     LOOP1: DO WHILE (iret /= GRIB_END_OF_FILE)
@@ -357,7 +401,9 @@ PROGRAM obstat_geo_plot
      call grib_new_from_file(ifile,igrib, iret)
     end do LOOP1
     call grib_close_file(ifile)
+    ndates=ndates+1
 
+!   Open the grib file for data reading
     call grib_open_file(ifile,file_gr(ig),'r')
     call grib_new_from_file(ifile,igrib, iret)
 
@@ -366,7 +412,7 @@ PROGRAM obstat_geo_plot
     lct=.false.
     isats(:)=-1
     nsats=1
-    LOOP2: DO WHILE (iret /= GRIB_END_OF_FILE)
+    loopidx: DO WHILE (iret /= GRIB_END_OF_FILE)
       lhour=.false.
       call grib_get(igrib,'dataDate',idate)
       call grib_get(igrib,'dataTime',itime)
@@ -377,11 +423,12 @@ PROGRAM obstat_geo_plot
       call grib_get(igrib,'hourOfEndOfOverallTimeInterval',hh)
 
       iyymmddhh=(idate*100)+itime/100
+      iyymmddhh_s=iyymmddhh
       iyymmddhh_e=(yy*1000000)+(mm*10000)+(dd*100)+hh
       if (nhours == 0 ) lhour=.true.
       if (nhours .gt. 0 .and. any(hours == itime/100)) lhour=.true. 
 
-      if ( (iyymmddhh_e .ge. date_start .and. iyymmddhh .le. date_end .and. lhour) .or. (lonegrib .and. lhour) ) then
+      if ( (iyymmddhh_s .ge. date_start .and. iyymmddhh .le. date_end .and. lhour) .or. (lonegrib .and. lhour) ) then
         call grib_get(igrib,'yearOfEndOfOverallTimeInterval',yy)
         call grib_get(igrib,'monthOfEndOfOverallTimeInterval',mm)
         call grib_get(igrib,'dayOfEndOfOverallTimeInterval',dd)
@@ -394,9 +441,9 @@ PROGRAM obstat_geo_plot
           date_start=iyymmddhh
         else
           lct=.false.
-          looptime1: do i=1, count_t(ig)
-            if ( iyymmddhh == times_in(ig,i) ) then
-               ict=i
+          looptime1: do it=1, count_t(ig)
+            if ( iyymmddhh == times_in(ig,it) ) then
+               ict=it
                lct=.true.
                exit looptime1
             endif
@@ -417,7 +464,13 @@ PROGRAM obstat_geo_plot
         call grib_get(igrib,'scanPosition',iscan)
         call grib_get(igrib,'phase',iphase_gr)
 
-        if ( ichan2_gr /= -1) llpress=.true.
+        if (lplot_normalized .and. index(MODE,'gpsro') .ge. 1 .and.  (ivar == 2 .or. ivar == 3)) then
+          call grib_release(igrib)
+          call grib_new_from_file(ifile,igrib, iret)
+          cycle loopidx 
+        endif
+
+        if ( ichan2_gr /= -1) llpress=.true.   !The vertical coordinate is a pressure
 
         cselect=""
         call grib_get_string(igrib,'dataSelection',cselect)
@@ -427,19 +480,33 @@ PROGRAM obstat_geo_plot
           call grib_get(igrib,'dataStream',stream)
           cstreams(ig)='('//trim(cstreams(ig))//')'
           if (stream == 0) cstreams(ig)='(GLOBAL)'
+          if ( trim(mode)== 'windspeed' .and. stream == 1) cstreams(ig)='(DB)'
           if (stream == 255) cstreams(ig)=''
         endif
-
 
         if (trim(csat(ig)) == '')  call grib_get_string(igrib,'platform',csat(ig))
         if (trim(csens(ig)) == '' .or. nsat .gt. 1)  then
           call grib_get_string(igrib,'instrument',csens(ig))
           call grib_get(igrib,'instrument',sensor)
           call grib_get(igrib,'platform',satellite)
-          if (sensor == 2002) csens(ig)="SCAT"
-          if (sensor == 2004) csens(ig)="ASCAT"
-          if (sensor == 2281) csens(ig)=""
-          if (sensor == 18) csens(ig)=""
+          if (sensor == 2002) csens(ig)="SCAT"        !temporary solution till the update of obstat GRIB definitions
+          if (sensor == 2004) csens(ig)="ASCAT"       !temporary solution till the update of obstat GRIB definitions
+          if (sensor == 2281) csens(ig)=""            !temporary solution till the update of obstat GRIB definitions
+          if (sensor == 18) csens(ig)=""              !temporary solution till the update of obstat GRIB definitions
+          if (sensor == 40) csens(ig)="MWTS"          !temporary solution till the update of obstat GRIB definitions
+          if (sensor == 41) csens(ig)="MWHS"          !temporary solution till the update of obstat GRIB definitions
+          if (sensor == 30) csens(ig)="WINDSAT"       !temporary solution till the update of obstat GRIB definitions
+          if (satellite == 520) csat(ig)="FY-3A"      !temporary solution till the update of obstat GRIB definitions
+          if (satellite == 514) csat(ig)="FY-2D"      !temporary solution till the update of obstat GRIB definitions
+          if (satellite == 515) csat(ig)="FY-2E"      !temporary solution till the update of obstat GRIB definitions
+          if (satellite == 722) csat(ig)="GRACE-A"    !temporary solution till the update of obstat GRIB definitions
+          if (satellite == 786) csat(ig)="C-NOFS"    !temporary solution till the update of obstat GRIB definitions
+          if (satellite == 820) csat(ig)="SAC-C"    !temporary solution till the update of obstat GRIB definitions
+          if (satellite == 283) csat(ig)="CORIOLIS"   !temporary solution till the update of obstat GRIB definitions
+          if (satellite == 42) csat(ig)="TERRA-SAR-X"   !temporary solution till the update of obstat GRIB definitions
+          if (sensor == 103) csens(ig)=""       !temporary solution till the update of obstat GRIB definitions
+          if (satellite == sensor) csens(ig)=""
+          if ( trim(mode)== 'windspeed' .and. sensor == 2002 .and. satellite .gt. 2 ) csens(ig)="VIS"
 
           isat=-1
           if ( nsats == 1) then
@@ -457,8 +524,11 @@ PROGRAM obstat_geo_plot
             endif
           endif
         endif
+
+
         if (trim(cexpver(ig)) == '') call grib_get_string(igrib,'experimentVersionNumber', cexpver(ig))
 
+        ! Allocate arrays holding data
         if (.not.allocated(array_data)) then
           call grib_get(igrib,'latitudeOfFirstGridPointInDegrees',zgrnorth)
           call grib_get(igrib,'longitudeOfFirstGridPointInDegrees',zgrwest)
@@ -473,17 +543,28 @@ PROGRAM obstat_geo_plot
           call grib_get(igrib,'phase',iphase_gr)
 
           if (orbitmode == 0 .and. iphase_gr /= 0 ) lmerge_orbit=.true.
+          if (index(MODE,'gpsro') .ge. 1) lmerge_orbit=.false.
 
           allocate(array_data(nfile,nsat,nfields,nselect,nflag,nbrpts,ndates))
           if (lmerge_orbit) allocate(array2_data(nfile,nsat,nfields,nselect,nflag,nbrpts,ndates))
+          allocate(landsea_mask(nbrpts))
+          landsea_mask=-1.
 
           array_data=0.
           if (lmerge_orbit) array2_data=0.
+
+          ! Set the data unit if not specified by the user
+          if (trim(y_tit) == '[ ]') then
+            call grib_get_string(igrib,'parameterUnits',y_tit)
+            y_tit='['//trim(y_tit)//']'
+            if ( index(MODE,'gpsro') .ge. 1 ) y_tit=''
+            if ( index(MODE,'speed') .ge. 1 ) y_tit='[m/s]'
+          endif
         endif
   
-        if=9999
+        flag=9999
         do iflag=1, nflag
-          if (iflag_gr == isel_flag(iflag)) if=iflag
+          if (iflag_gr == isel_flag(iflag)) flag=iflag
         enddo
         ich=9999
         do ichan=1, nselect
@@ -512,11 +593,26 @@ PROGRAM obstat_geo_plot
           iphase=iphase_gr
         endif
 
-        if ( if /= 9999 .and. ich /= 9999 .and. ifov /= 9999 .and. iphase /= 9999 ) then
-         cflag(if)=trim(cselect)
+        if ( flag /= 9999 .and. ich /= 9999 .and. ifov /= 9999 .and. iphase /= 9999 ) then
+         if (iflag_gr .ge. 200) then
+           cflag(flag)=cuser_flags(flag)
+         else
+           cflag(flag)=trim(cselect)
+         endif
          ldata(ig)=.true.
+         if (delt_gr == 999) ldata(ig)=.false.    ! in case the input is a dummy grib file
+
+
+!        read land sea mask if available (the grib code of land sea mask is 84)
+         if (trim(cvar) == "84" .and. landsea_mask(1) == -1) then
+              call grib_get(igrib,'values',landsea_mask(:))
+              if (minval(landsea_mask)==miss_val) landsea_mask=-1
+         endif
+
+
          do jf=1, nfields
-           cdummy='norm_'//cfieldname(jf)
+           cdummy='norm_'//cfieldname(jf)      ! To check if statistics are normalised e.g. for GPSRO
+           if (trim(cvar) == trim(cdummy) .and. .not.lnorm) lnorm=.true.
            if ( (cfieldname(jf) == 'number') .and. (ivar == 199 .or. ivar == 198 .or. ivar == 197)) then
              if (ivar == 197) lonegrib=.true.
              if (ivar == 198) then
@@ -524,15 +620,28 @@ PROGRAM obstat_geo_plot
               STOP
              endif
              if (lmerge_orbit .and. iphase == 2) then
-               call grib_get(igrib,'values',array2_data(ig,isat,idx_nbr,ich,if,:,ict))
+               call grib_get(igrib,'values',array2_data(ig,isat,idx_nbr,ich,flag,:,ict))
              else
-               call grib_get(igrib,'values',array_data(ig,isat,idx_nbr,ich,if,:,ict))
+               call grib_get(igrib,'values',array_data(ig,isat,idx_nbr,ich,flag,:,ict))
              endif
            elseif (trim(cvar) ==  cfieldname(jf) .or. trim(cvar) == trim(cdummy)) then
              if (lmerge_orbit .and. iphase == 2) then
-               call grib_get(igrib,'values',array2_data(ig,isat,jf,ich,if,:,ict))
+               call grib_get(igrib,'values',array2_data(ig,isat,jf,ich,flag,:,ict))
              else
-               call grib_get(igrib,'values',array_data(ig,isat,jf,ich,if,:,ict))
+               call grib_get(igrib,'values',array_data(ig,isat,jf,ich,flag,:,ict))
+             endif
+             write(cdummy,'(I3)') ivar
+!          treat the case of user defined diagnostics. The field name is simply the user assigned code
+           elseif ((l_stdv(jf) .or. l_rms(jf)) .and. mod(ivar,2) == 1 ) then
+             write(cdummy,'(I3)') ivar
+             write(cdummy2,'(I3)') ivar-1
+             cdummy2=trim(cdummy2)//"_stdv"
+             if (trim(ADJUSTL(cdummy)) == trim(cvar) .and. trim(ADJUSTL(cdummy2)) == cfieldname(jf)) then
+              if (lmerge_orbit .and. iphase == 2) then
+                call grib_get(igrib,'values',array2_data(ig,isat,jf,ich,flag,:,ict))
+              else
+                call grib_get(igrib,'values',array_data(ig,isat,jf,ich,flag,:,ict))
+              endif
              endif
            endif
          enddo
@@ -541,18 +650,35 @@ PROGRAM obstat_geo_plot
 
        call grib_release(igrib)
        call grib_new_from_file(ifile,igrib, iret)
-    end do LOOP2
+    end do loopidx
 
     call grib_close_file(ifile)
     count_t(ig)=count_t(ig)-1
     nsats=nsats-1
-  enddo
+  enddo loopfile
 
   if (.not.ldata(1)) then
-    STOP 'No data found in your input grib files'
+    write (*,*)  "There is no data for the requested period in file ", ig
+    write (*,*)  "Blank plot is being generated"
+    zgrnorth=90.0
+    zgrsouth=-90.0
+    zgrwest=-180.
+    zgreast=180.
+    anwlon=-180.
+    aselon=180.
+    anwlat=90.
+    aselat=-90.
+    zglon=15.0
+    zglat=15.0
+    nrlon=24
+    nrlat=12
+    nbrpts=288
+    array_data=miss_val
+    cflag="No Data"
+    autoscale=.false.
+  else
+    date_end=date_ed
   endif
-
-  date_end=date_ed
 
   allocate (array(nfile,nbrpts) )
   allocate (array_plot(nrlon,nrlat) )
@@ -561,8 +687,7 @@ PROGRAM obstat_geo_plot
   allocate (array2(nfile,nbrpts) )
   allocate (ndata(nfile,nbrpts) )
 
-
-
+  ! set local variables associated with the selected geographical area
   ilat1=CEILING((zgrnorth-anwlat)/zglat)
   ilat2=CEILING((zgrnorth-aselat)/zglat)
   zzz=anwlon
@@ -577,16 +702,16 @@ PROGRAM obstat_geo_plot
 !-------------------------------------------------------------------------------
   allocate(mask_lonlat(nrlon,nrlat))
   IF(projection=='POLAR_STEREOGRAPHIC')THEN
-      mask_lonlat=.false.
-      IF(hemisphere.eq.'NORTH')THEN
-         mask_lonlat(1:nrlon,1:nrlat/2)=.true.
-      ELSEIF(hemisphere.eq.'SOUTH')THEN
-         mask_lonlat(1:nrlon,nrlat/2+1:nrlat)=.true.
-      ELSE
-         STOP 'Error sat_geo_plot: no Hemisphere defined for polar-stereographic plot '
-      ENDIF
+   mask_lonlat=.false.
+   IF(hemisphere.eq.'NORTH')THEN
+     mask_lonlat(1:nrlon,1:nrlat/2)=.true.
+   ELSEIF(hemisphere.eq.'SOUTH')THEN
+     mask_lonlat(1:nrlon,nrlat/2+1:nrlat)=.true.
+   ELSE
+     STOP 'Error sat_geo_plot: no Hemisphere defined for polar-stereographic plot '
+   ENDIF
   ELSE
-     mask_lonlat=.true.
+   mask_lonlat=.true.
   ENDIF
 
 !-------------------------------------------------------------------------------
@@ -597,138 +722,179 @@ PROGRAM obstat_geo_plot
   write (ctem,'(i10)') date_end
   cdate_end  =ctem(1:4)//'-'//ctem(5:6)//'-'//ctem(7:8)//' '//ctem(9:10)//':00:00'
 
+! Define bias corrected fields
   if (idx_fgdep_bcor .ne. -1 ) then
-    array_data(:,:,idx_fgdep_bcor,:,:,:,:)=array_data(:,:,idx_fgdep,:,:,:,:)
-    where (array_data(:,:,idx_fgdep,:,:,:,:) /= miss_val .and. &
-      array_data(:,:,idx_bcor,:,:,:,:) /=miss_val) &
-      array_data(:,:,idx_fgdep,:,:,:,:)=array_data(:,:,idx_fgdep,:,:,:,:)+array_data(:,:,idx_bcor,:,:,:,:)
-    if (lmerge_orbit) then
-      array2_data(:,:,idx_fgdep_bcor,:,:,:,:)=array2_data(:,:,idx_fgdep,:,:,:,:)
-      where (array2_data(:,:,idx_fgdep,:,:,:,:) /= miss_val .and. &
-        array2_data(:,:,idx_bcor,:,:,:,:) /=miss_val) &
-        array2_data(:,:,idx_fgdep,:,:,:,:)=array2_data(:,:,idx_fgdep,:,:,:,:)+array2_data(:,:,idx_bcor,:,:,:,:)
-    endif
+   array_data(:,:,idx_fgdep_bcor,:,:,:,:)=array_data(:,:,idx_fgdep,:,:,:,:)
+   where (array_data(:,:,idx_fgdep,:,:,:,:) /= miss_val .and. &
+     array_data(:,:,idx_bcor,:,:,:,:) /=miss_val) &
+     array_data(:,:,idx_fgdep,:,:,:,:)=array_data(:,:,idx_fgdep,:,:,:,:)+array_data(:,:,idx_bcor,:,:,:,:)
+   if (lmerge_orbit) then
+     array2_data(:,:,idx_fgdep_bcor,:,:,:,:)=array2_data(:,:,idx_fgdep,:,:,:,:)
+     where (array2_data(:,:,idx_fgdep,:,:,:,:) /= miss_val .and. &
+       array2_data(:,:,idx_bcor,:,:,:,:) /=miss_val) &
+       array2_data(:,:,idx_fgdep,:,:,:,:)=array2_data(:,:,idx_fgdep,:,:,:,:)+array2_data(:,:,idx_bcor,:,:,:,:)
+   endif
   endif
+  
   if (idx_andep_bcor .ne. -1 ) then
-    array_data(:,:,idx_andep_bcor,:,:,:,:)=array_data(:,:,idx_andep,:,:,:,:)
-    where (array_data(:,:,idx_andep,:,:,:,:) /= miss_val .and. &
-      array_data(:,:,idx_bcor,:,:,:,:) /=miss_val) &
-      array_data(:,:,idx_andep,:,:,:,:)=array_data(:,:,idx_andep,:,:,:,:)+array_data(:,:,idx_bcor,:,:,:,:)
-    if (lmerge_orbit) then
-      array2_data(:,:,idx_andep_bcor,:,:,:,:)=array2_data(:,:,idx_andep,:,:,:,:)
-      where (array2_data(:,:,idx_andep,:,:,:,:) /= miss_val .and. &
-        array2_data(:,:,idx_bcor,:,:,:,:) /=miss_val) &
-        array2_data(:,:,idx_andep,:,:,:,:)=array2_data(:,:,idx_andep,:,:,:,:)+array2_data(:,:,idx_bcor,:,:,:,:)
-    endif
+   array_data(:,:,idx_andep_bcor,:,:,:,:)=array_data(:,:,idx_andep,:,:,:,:)
+   where (array_data(:,:,idx_andep,:,:,:,:) /= miss_val .and. &
+     array_data(:,:,idx_bcor,:,:,:,:) /= miss_val) &
+     array_data(:,:,idx_andep,:,:,:,:)=array_data(:,:,idx_andep,:,:,:,:)+array_data(:,:,idx_bcor,:,:,:,:)
+   if (lmerge_orbit) then
+     array2_data(:,:,idx_andep_bcor,:,:,:,:)=array2_data(:,:,idx_andep,:,:,:,:)
+     where (array2_data(:,:,idx_andep,:,:,:,:) /= miss_val .and. &
+       array2_data(:,:,idx_bcor,:,:,:,:) /=miss_val) &
+       array2_data(:,:,idx_andep,:,:,:,:)=array2_data(:,:,idx_andep,:,:,:,:)+array2_data(:,:,idx_bcor,:,:,:,:)
+   endif
   endif
 
+! define FG and AN fields from OBS and FG/AN departures
+  if (idx_fg .ne. -1 ) then
+    where ( array_data(:,:,idx_obs,:,:,:,:) /= miss_val .and. &
+      array_data(:,:,idx_fgdep,:,:,:,:) /= miss_val ) &
+    array_data(:,:,idx_fg,:,:,:,:)=array_data(:,:,idx_obs,:,:,:,:)-array_data(:,:,idx_fgdep,:,:,:,:)
+  endif
+  if (idx_an .ne. -1 ) then
+    where ( array_data(:,:,idx_obs,:,:,:,:) /= miss_val .and. &
+      array_data(:,:,idx_andep,:,:,:,:) /= miss_val ) &
+    array_data(:,:,idx_an,:,:,:,:)=array_data(:,:,idx_obs,:,:,:,:)-array_data(:,:,idx_andep,:,:,:,:)
+  endif
+
+
+  ! for statistics grouping
   if (trim(cgroupstat) == 'yes' .and. nselect .gt. 1) then
-     nchannels=1
+    nchannels=1
   else
-     nchannels=nselect
+    nchannels=nselect
   endif
 
   call popen
 
+  if (plot_only_sea .and. plot_land) plot_land=.false.
+
+  ! factoring
   do jf=1,nfields
+   where ( array_data(:,:,jf,:,:,:,:) /= miss_val ) &
+     array_data(:,:,jf,:,:,:,:)=array_data(:,:,jf,:,:,:,:)*fac(jf)
+   if (lmerge_orbit) then
+     where ( array2_data(:,:,jf,:,:,:,:) /= miss_val ) &
+      array2_data(:,:,jf,:,:,:,:)=array2_data(:,:,jf,:,:,:,:)*fac(jf)
+   endif
+  enddo
+
+  loopplotfields: do jf=1,nfields
+    if (.not.lplot_fields(jf)) cycle loopplotfields
     cfieldname(jf)=strlowcase(cfieldname(jf))
     do i=1,nchannels
       do iflag=1,nflag
-        array=0
-        array2=0
-        ndata=0
-        do ig=1, nfile
-         do ip=1, nbrpts
-          do isat=1, nsat
+       array=0
+       array2=0
+       ndata=0
+       do ig=1, nfile
+        looppoints: do ip=1, nbrpts
+         if (landsea_mask(ip) /= -1 .and. plot_only_land .and. landsea_mask(ip) == miss_val) then
+            array(ig,ip)=miss_val
+            ndata(ig,ip)=0.
+            cycle looppoints 
+         endif
+         if (landsea_mask(ip) /= -1 .and. plot_only_sea .and. landsea_mask(ip) /= miss_val) then
+            array(ig,ip)=miss_val
+            ndata(ig,ip)=0.
+            cycle looppoints 
+         endif
+         do isat=1, nsat
           do it=1, ndates
-            do ichan=1, nselect-nchannels+1
-              if ( nchannels == nselect ) then
-                ichan1=i
-              else
-                ichan1=ichan
-              endif
-              if (array_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)/=miss_val) then
-                if (jf == idx_nbr) then
-                  ndata(ig,ip)=ndata(ig,ip)+array_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)
-                  if (lmerge_orbit .and. array2_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)/=miss_val) &
-                     ndata(ig,ip)=ndata(ig,ip)+array2_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)
-                  array(ig,ip)=ndata(ig,ip)
-                elseif (l_stdv(jf) .or. l_rms(jf)) then
-                  if ( abs(array_data(ig,isat,jf,ichan1,iflag,ip,it)) /= miss_val .and. &
-                        abs(array_data(ig,isat,fields_idx(jf),ichan1,iflag,ip,it)) /= miss_val ) then
-                    ndata(ig,ip)=ndata(ig,ip)+array_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)
-                    array(ig,ip)=array(ig,ip)+array_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)*&
-                     (array_data(ig,isat,jf,ichan1,iflag,ip,it)**2+array_data(ig,isat,fields_idx(jf),ichan1,iflag,ip,it)**2)  
-                    array2(ig,ip)=array2(ig,ip)+array_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)&
-                     *array_data(ig,isat,fields_idx(jf),ichan1,iflag,ip,it)
-                  endif
-                  if (lmerge_orbit .and. abs(array2_data(ig,isat,jf,ichan1,iflag,ip,it)) /= miss_val .and. &
-                      abs(array2_data(ig,isat,fields_idx(jf),ichan1,iflag,ip,it)) /= miss_val ) then
+           do ichan=1, nselect-nchannels+1
+             if ( nchannels == nselect ) then
+               ichan1=i
+             else
+               ichan1=ichan
+             endif
+             if (array_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)/=miss_val) then
+               ! re-calculate the data count for the selcted data
+               if (jf == idx_nbr) then
+                 ndata(ig,ip)=ndata(ig,ip)+array_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)
+                 ! Case of orbits merging
+                 if (lmerge_orbit .and. array2_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)/=miss_val) &
                     ndata(ig,ip)=ndata(ig,ip)+array2_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)
-                    array(ig,ip)=array(ig,ip)+array2_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)*&
-                     (array2_data(ig,isat,jf,ichan1,iflag,ip,it)**2+array2_data(ig,isat,fields_idx(jf),ichan1,iflag,ip,it)**2)  
-                     array2(ig,ip)=array2(ig,ip)+array2_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)&
-                      *array2_data(ig,isat,fields_idx(jf),ichan1,iflag,ip,it)
-                  endif
-                else
-                  if ( abs(array_data(ig,isat,jf,ichan1,iflag,ip,it)) /= miss_val) then
-                    if (array_data(ig,isat,idx_nbr,ichan1,iflag,ip,it) /= 0.) then
-                      ndata(ig,ip)=ndata(ig,ip)+array_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)
-                      array(ig,ip)=array(ig,ip)+array_data(ig,isat,jf,ichan1,iflag,ip,it)&
-                        *array_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)   
-                    else
-                      ndata(ig,ip)=ndata(ig,ip)+array_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)
-                      array(ig,ip)=array(ig,ip)+array_data(ig,isat,jf,ichan1,iflag,ip,it)             
-                    endif
-                  endif
-                  if ( lmerge_orbit .and. abs(array2_data(ig,isat,jf,ichan1,iflag,ip,it)) /= miss_val) then
-                    if (array2_data(ig,isat,idx_nbr,ichan1,iflag,ip,it) /= 0.) then
-                      ndata(ig,ip)=ndata(ig,ip)+array2_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)
-                      array(ig,ip)=array(ig,ip)+array2_data(ig,isat,jf,ichan1,iflag,ip,it)&
-                        *array2_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)   
-                    else
-                      ndata(ig,ip)=ndata(ig,ip)+array2_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)
-                      array(ig,ip)=array(ig,ip)+array2_data(ig,isat,jf,ichan1,iflag,ip,it)             
-                    endif
-                  endif
-                endif            
-              endif
-            enddo
+                 array(ig,ip)=ndata(ig,ip)
+               ! re-calculate stdv/rms fileds for the selected area
+               elseif (l_stdv(jf) .or. l_rms(jf)) then
+                 if ( abs(array_data(ig,isat,jf,ichan1,iflag,ip,it)) /= miss_val .and. &
+                       abs(array_data(ig,isat,fields_idx(jf),ichan1,iflag,ip,it)) /= miss_val ) then
+                   ndata(ig,ip)=ndata(ig,ip)+array_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)
+                   array(ig,ip)=array(ig,ip)+array_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)*&
+                    (array_data(ig,isat,jf,ichan1,iflag,ip,it)**2+&
+                    array_data(ig,isat,fields_idx(jf),ichan1,iflag,ip,it)**2)  
+                   array2(ig,ip)=array2(ig,ip)+array_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)&
+                    *array_data(ig,isat,fields_idx(jf),ichan1,iflag,ip,it)
+                 endif
+                 ! Case of orbits merging
+                 if (lmerge_orbit .and. abs(array2_data(ig,isat,jf,ichan1,iflag,ip,it)) /= miss_val .and. &
+                     abs(array2_data(ig,isat,fields_idx(jf),ichan1,iflag,ip,it)) /= miss_val ) then
+                   ndata(ig,ip)=ndata(ig,ip)+array2_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)
+                   array(ig,ip)=array(ig,ip)+array2_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)*&
+                    (array2_data(ig,isat,jf,ichan1,iflag,ip,it)**2+&
+                     array2_data(ig,isat,fields_idx(jf),ichan1,iflag,ip,it)**2)  
+                    array2(ig,ip)=array2(ig,ip)+array2_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)&
+                     *array2_data(ig,isat,fields_idx(jf),ichan1,iflag,ip,it)
+                 endif
+               ! re-calculate the average fields for the selected data
+               else
+                 if ( abs(array_data(ig,isat,jf,ichan1,iflag,ip,it)) /= miss_val) then
+                   if (array_data(ig,isat,idx_nbr,ichan1,iflag,ip,it) /= 0.) then
+                     ndata(ig,ip)=ndata(ig,ip)+array_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)
+                     array(ig,ip)=array(ig,ip)+array_data(ig,isat,jf,ichan1,iflag,ip,it)&
+                       *array_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)   
+                   endif
+                 endif
+                 ! Case of orbits merging
+                 if ( lmerge_orbit .and. abs(array2_data(ig,isat,jf,ichan1,iflag,ip,it)) /= miss_val) then
+                   if (array2_data(ig,isat,idx_nbr,ichan1,iflag,ip,it) /= 0.) then
+                     ndata(ig,ip)=ndata(ig,ip)+array2_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)
+                     array(ig,ip)=array(ig,ip)+array2_data(ig,isat,jf,ichan1,iflag,ip,it)&
+                       *array2_data(ig,isat,idx_nbr,ichan1,iflag,ip,it)   
+                   endif
+                 endif
+               endif            
+             endif
+           enddo
           enddo
-          enddo
-          if (jf == idx_nbr) then
-            array(ig,ip)=ndata(ig,ip)
-          elseif (l_stdv(jf)) then
-            if (ndata(ig,ip) /= 0 ) then
-              array2(ig,ip)=array2(ig,ip)/real(ndata(ig,ip))
-              array(ig,ip)=array(ig,ip)/real(ndata(ig,ip))
-              array(ig,ip)=sqrt(max(0.,array(ig,ip)-array2(ig,ip)**2))
-            else
+         enddo
+         ! normalise statistics for the selected data
+         if (jf == idx_nbr) then
+           array(ig,ip)=ndata(ig,ip)
+         elseif (l_stdv(jf)) then
+           if (ndata(ig,ip) /= 0 ) then
+             array2(ig,ip)=array2(ig,ip)/real(ndata(ig,ip))
+             array(ig,ip)=array(ig,ip)/real(ndata(ig,ip))
+             array(ig,ip)=sqrt(max(0.,array(ig,ip)-array2(ig,ip)**2))
+           else
+             array(ig,ip)=miss_val
+             array2(ig,ip)=miss_val
+           endif
+         elseif (l_rms(jf)) then
+           if (ndata(ig,ip) /= 0 ) then
+              array(ig,ip)=array(ig,ip)/real(ndata(ig,ilon))
+              array(ig,ip)=sqrt(max(0.,array(ig,ip)))
+           else
               array(ig,ip)=miss_val
               array2(ig,ip)=miss_val
-            endif
-            if ( array(ig,ip) == 0.) array(ig,ip)=miss_val
-          elseif (l_rms(jf)) then
-            if (ndata(ig,ip) /= 0 ) then
-               array(ig,ip)=array(ig,ip)/real(ndata(ig,ilon))
-               array(ig,ip)=sqrt(max(0.,array(ig,ip)))
-            else
-               array(ig,ip)=miss_val
-               array2(ig,ip)=miss_val
-            endif
-            if ( array(ig,ip) == 0.) array(ig,ip)=miss_val
-          else
-            if (ndata(ig,ip) /= 0 ) then
-              if (.not. plot_geo_sum) array(ig,ip)=array(ig,ip)/real(ndata(ig,ip))
-            elseif ( array(ig,ip) /= 0. ) then
-               array(ig,ip)=array(ig,ip)
-            else
-               array(ig,ip)=miss_val
-            endif
-          endif
-         enddo
-        enddo
+           endif
+         else
+           if (ndata(ig,ip) /= 0 ) then
+             if (.not. plot_geo_sum) array(ig,ip)=array(ig,ip)/real(ndata(ig,ip))
+           elseif ( array(ig,ip) /= 0. ) then
+              array(ig,ip)=array(ig,ip)
+           else
+              array(ig,ip)=miss_val
+           endif
+         endif
+        enddo looppoints
+       enddo
 
+!       Substract fields
         if (lsubstract) then
          array_plot=miss_val
          do ilat=1, nrlat
@@ -750,6 +916,8 @@ PROGRAM obstat_geo_plot
          enddo
         endif
 
+!       smoothing of statistics
+!       the smooting factor is 0.8. The users will have the possibility to change this value
         if (l_smooth .and. jf /= idx_nbr) then
          array_plot_s=array_plot
          do ilat=2,nrlat-1
@@ -804,6 +972,14 @@ PROGRAM obstat_geo_plot
          cmin = cmin_2(i)
          cint = cint_2(i)
          ctitle2="MEAN OBSERVATION"
+       ELSEIF (cfieldname(jf) == 'fg') THEN
+         cmin = cmin_2(i)
+         cint = cint_2(i)
+         ctitle2="MEAN FIRST GUESS"
+       ELSEIF (cfieldname(jf) == 'an') THEN
+         cmin = cmin_2(i)
+         cint = cint_2(i)
+         ctitle2="MEAN ANALYSIS"
        ELSEIF (cfieldname(jf) == 'fso') THEN
          cmin = -1.
          cint = 0.1
@@ -880,7 +1056,18 @@ PROGRAM obstat_geo_plot
          cmin = cmin_9(i)
          cint = cint_9(i)
          ctitle2="RMS OF BIAS CORRECTION"
+       ELSE
+         cmin = cmin_9(i)
+         cint = cint_9(i)
+         autoscale=.true.
+         ctitle2=cuser_items(jf)
        ENDIF
+
+       if (.not.ldata(1)) then
+         cmin = -1
+         cint = 0.2
+       endif
+
        IF (cfieldname(jf) == 'fso' .or. cfieldname(jf) == 'anso' &
            .or. cfieldname(jf) == 'fso_stdv' .or. cfieldname(jf) == 'anso_stdv' ) then
          ctitle2=TRIM(ctitle2)//' []'
@@ -888,7 +1075,10 @@ PROGRAM obstat_geo_plot
          ctitle2=TRIM(ctitle2)//' '//TRIM(y_tit)
        ENDIF 
        ctitle2=trim(ctitle2)//' ('//trim(cflag(iflag))//')'
+       if (plot_only_land) ctitle2=trim(ctitle2)//' - over land'
+       if (plot_only_sea) ctitle2=trim(ctitle2)//' - over sea'
 
+!      set titles if not specified by the user
        IF (LEN_TRIM(ctext) == 0) THEN
           if (trim(ctitle3) == '') ctitle3='Data Period = '//cdate_start//' - '//cdate_end 
        ELSE
@@ -913,7 +1103,6 @@ PROGRAM obstat_geo_plot
          ctitle_part3=''
          ctitle_part4=''
          MODE_TITLE=MODE
-         MODE=strlowcase(MODE)
          if ( trim(MODE) == 'tb' ) MODE_TITLE="RADIANCES"
          if ( trim(MODE) == 'o3' ) MODE_TITLE="OZONE"
          if ( trim(MODE) == 'co' ) MODE_TITLE="CO"
@@ -921,6 +1110,10 @@ PROGRAM obstat_geo_plot
          if ( trim(MODE) == 'go3' ) MODE_TITLE="GEMS ozone"
          if ( trim(MODE) == 'no2' ) MODE_TITLE="Nitrogen dioxide"
          if ( trim(MODE) == 'co2' ) MODE_TITLE="Carbone dioxide"
+         if ( trim(MODE) == 'gpsros' ) MODE_TITLE="Setting RO"
+         if ( trim(MODE) == 'gpsror' ) MODE_TITLE="Rising RO"
+         if ( trim(MODE) == 'pwc' )   MODE_TITLE='Total Column Water Vapor'
+         if ( trim(MODE) == 'slm' )   MODE_TITLE='Soil moisture'
 
          ctitle_part1="Statistics for "//' '// trim(mode_title)//'  from ' 
          ctitle_part2=trim(csat(1))//'/'//trim(csens(1))//''//trim(cstreams(1))
@@ -934,10 +1127,52 @@ PROGRAM obstat_geo_plot
          ctitle=trim(ctitle1)
        endif
 
-       if (orbitmode == 1) ctitle=trim(ctitle)//" (Ascending)"
-       if (orbitmode == 2) ctitle=trim(ctitle)//" (Descending)"
+       if (orbitmode == 1 .and. index(mode,'gpsro') .ge. 1) then
+          ctitle=trim(ctitle)//" (Setting)"
+       elseif ( orbitmode == 1 ) then
+          ctitle=trim(ctitle)//" (Ascending)"
+       endif
+       if (orbitmode == 2 .and. index(mode,'gpsro') .ge. 1) then
+          ctitle=trim(ctitle)//" (Rising)"
+       elseif ( orbitmode == 2 ) then
+          ctitle=trim(ctitle)//" (Descending)"
+       endif
 
        if (trim(ctitle4) == '') then
+
+         write (chan_suffix,'(I4)') isel_chan(i)
+         if ( trim(MODE) == 'tb' ) then
+          if (satellite == 54) then ! MET-7
+            if ( isel_chan(i) == 1 ) WRITE(chan_suffix,'(a)') 'WV'
+            if ( isel_chan(i) == 2 ) WRITE(chan_suffix,'(a)') 'IR'
+          elseif (satellite >= 55 .and. satellite < 59) then  ! MET-8 and MET-9
+            if (isel_chan(i) == 1) write(chan_suffix,'(a)') 'IR3.9'
+            if (isel_chan(i) == 2) write(chan_suffix,'(a)') 'WV6.2'
+            if (isel_chan(i) == 3) write(chan_suffix,'(a)') 'WV7.3'
+            if (isel_chan(i) == 4) write(chan_suffix,'(a)') 'IR8.7'
+            if (isel_chan(i) == 5) write(chan_suffix,'(a)') 'IR9.7'
+            if (isel_chan(i) == 6) write(chan_suffix,'(a)') 'IR10.8'
+            if (isel_chan(i) == 7) write(chan_suffix,'(a)') 'IR12.1'
+            if (isel_chan(i) == 8) write(chan_suffix,'(a)') 'IR13.4'
+          elseif ( satellite ==171 .or. satellite ==172) then ! MTSAT 1 and 2
+            if (isel_chan(i) == 1) write(chan_suffix,'(a)') 'IR10.8'
+            if (isel_chan(i) == 2) write(chan_suffix,'(a)') 'IR12.0'
+            if (isel_chan(i) == 3) write(chan_suffix,'(a)') 'WV6.8'
+            if (isel_chan(i) == 4) write(chan_suffix,'(a)') 'IR3.8'
+          elseif ( satellite >=250 .and. satellite <= 255) then  ! GOES-11
+            if (isel_chan(i) == 1) write(chan_suffix,'(a)') 'IR3.9'
+            if (isel_chan(i) == 2) write(chan_suffix,'(a)') 'WV6.7'
+            if (isel_chan(i) == 3) write(chan_suffix,'(a)') 'IR10.7'
+            if (isel_chan(i) == 4) write(chan_suffix,'(a)') 'IR12.0'
+          elseif ( satellite >=256 .and. satellite < 260 ) then ! GOES-12 and GOES-13
+            if (isel_chan(i) == 1) write(chan_suffix,'(a)') 'IR3.9'
+            if (isel_chan(i) == 2) write(chan_suffix,'(a)') 'WV6.7'
+            if (isel_chan(i) == 3) write(chan_suffix,'(a)') 'IR10.7'
+            if (isel_chan(i) == 4) write(chan_suffix,'(a)') 'IR13.3'
+          endif
+         endif
+
+
          ctitle_part1=''
          ctitle_part2=''
          ctitle_part3=''
@@ -956,17 +1191,21 @@ PROGRAM obstat_geo_plot
            WRITE(ctop,'(F7.2)') pres_tt
            WRITE(cbot,'(F7.2)') pres_bb
            ctitle_part3=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' hPa'
-         elseif (index(mode,'gpsro') .gt. 1) then
+         elseif (index(mode,'gpsro') .ge. 1) then
            ctitle_part2='Impact height = '
            if (nselect .gt. 1) ctitle_part2='Impact heights = '
            write(ctop,'(I4)') isel_chan(1)
-           ctitle_part3=TRIM(ADJUSTL(ctop))
+           ctitle_part3=TRIM(ADJUSTL(ctop))//' Km'
            if (nselect .gt. 1) write(cbot,'(I4)') isel_chan(nselect)
            if (nselect .gt. 1) ctitle_part3=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' Km'
+         elseif (index(mode,'10mwindspeed') .ge. 1) then
+           ctitle_part2='Best ambiguous wind'
+           ctitle_part3=''
          else
            ctitle_part2='Channel = '
            if (nselect .gt. 1) ctitle_part2='Channels = '
-           write(ctop,'(I4)') isel_chan(1)
+!           write(ctop,'(I4)') isel_chan(1)
+           write(ctop,'(a)') chan_suffix
            ctitle_part3=TRIM(ADJUSTL(ctop))
            if (nselect .gt. 1) write(cbot,'(I4)') isel_chan(nselect)
            if (nselect .gt. 1) ctitle_part3=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))
@@ -992,11 +1231,11 @@ PROGRAM obstat_geo_plot
                plot_land,anwlon,aselon,anwlat,aselat  ,&
                projection,hemisphere                 ,&
                TRIM(ctitle),TRIM(ctitle2),TRIM(ctitle3),TRIM(ctext_h),&
-               cfieldname(jf),lsubstract,autoscale,plot_title,lplot_outl)
+               cfieldname(jf),lsubstract,autoscale,plot_title,lplot_outl,isel_flag(iflag))
 
       enddo    ! loop flags
     enddo      ! loop channels
-  enddo        ! loop fields
+  enddo loopplotfields  ! loop fields
                  
 
 !-------------------------------------------------------------------------------
@@ -1005,21 +1244,28 @@ PROGRAM obstat_geo_plot
 
   CALL PCLOSE
   if (allocated(array_data)) deallocate(array_data)
-  deallocate (array,array_plot,ndata_plot,array2,ndata)
+  if (allocated(array)) deallocate(array)
+  if (allocated(array2)) deallocate(array2)
+  if (allocated(array_plot)) deallocate(array_plot)
+  if (allocated(ndata_plot)) deallocate(ndata_plot)
+  if (allocated(ndata)) deallocate(ndata)
   if (allocated(array_plot_s)) deallocate(array_plot_s)
 
 CONTAINS
-  SUBROUTINE MAGPLT(mode,array,ndata,mask_lonlat                  ,&
+  SUBROUTINE MAGPLT(mode,array,ndata,mask_lonlat           ,&
                  cmin,cint,dotsize,defo                    ,&
                  plot_land,anwlon,aselon,anwlat,aselat     ,& 
                  projection,hemisphere                     ,&   
-                 ctitle1,ctitle2,ctitle3,ctext,cfield_name,lsubstract,lautoscale,lplot_title,lplot_outl)
+                 ctitle1,ctitle2,ctitle3,ctext,cfield_name ,&
+                 lsubstract,autoscale,lplot_title,lplot_outl,flag_in)
 !---------------------------------------------------------------------------------
     implicit none
 
 
 ! 1. in/output variables
 !----------------------------------
+
+    integer, intent(in)    :: flag_in
     real   , INTENT(INOUT) ::  &
       array(nrlon,nrlat)   ,&!
       ndata(nrlon,nrlat)   ,&!
@@ -1031,7 +1277,7 @@ CONTAINS
 
     logical,  INTENT(in) :: mask_lonlat(nrlon,nrlat)
 
-    logical,  INTENT(IN) :: plot_land,lsubstract,lplot_title,lautoscale, lplot_outl  
+    logical,  INTENT(IN) :: plot_land,lsubstract,lplot_title,autoscale, lplot_outl  
 
     CHARACTER (LEN=240), INTENT(IN) :: cfield_name
 
@@ -1040,6 +1286,8 @@ CONTAINS
     CHARACTER (LEN=240), INTENT(IN) :: mode
 
     CHARACTER (LEN=80)  :: clist(15)
+
+    character (len=20)  :: colours(ncolours)
 
 ! 2. specifications for plot layout
 !-----------------------------------
@@ -1051,6 +1299,7 @@ CONTAINS
     integer            :: IK, ii
     integer            :: plt, i,j,num_valid
     integer            :: pos1(2),pos2(2)
+    integer            :: level0
 
     real, parameter    :: px = 29.7
     real, parameter    :: py = 21.0
@@ -1061,21 +1310,28 @@ CONTAINS
     real               :: HMAR(30)
     real               :: ZMIN1, ZMAX1, ZCINT,ZK
     real               :: zmin2, zmax2, zpr
+    real               :: levels0
 
 ! 4. others
 !------------
     real               :: zmin,zmax,zmean,data(nrlon,nrlat),dummy
     logical            :: mask(nrlon,nrlat)
-    logical            :: lpdf
+    logical            :: lpdf, lautoscale
 
     data IMAR/30*18/
     data HMAR/30*0.1/
   
 !-----------------------------------------------------------------------
 
+  Lautoscale=autoscale
+! Enable Autoscaling for "All" data (except for gpsro as GRAS contains few but very noisy obs)
+! if ( flag_in == 2 .and. index(mode,'gpsro') .lt. 1  ) lautoscale=.true.
+
   nplot=nplot+1
   PRINT *,'MAGPLT field ctitle1   : ',TRIM(ctitle1)
   PRINT *,'MAGPLT field ctitle2   : ',TRIM(ctitle2)
+
+  colours(:)=colours1(:)
 
 ! get minmax and mean of field (straight mean of the plot-array, not used currently)
    mask=.true.
@@ -1084,11 +1340,18 @@ CONTAINS
    zmax=MAXVAL(array,MASK=mask)
    data=1.
    num_valid=SUM(ndata,MASK=mask)
-   zmean=SUM(array*ndata,MASK=mask)
+   if (lsubstract) then
+     num_valid=SUM(data,MASK=mask)
+     zmean=SUM(array*data,MASK=mask)
+   else
+     num_valid=SUM(ndata,MASK=mask)
+     zmean=SUM(array*ndata,MASK=mask)
+   endif
+   if (num_valid == 1) num_valid=0
    if (num_valid /= 0) then
       zmean=zmean/num_valid
-      ZMAX1=CEILING(ZMAX)
-      ZMIN1=FLOOR(ZMIN)
+      ZMAX1=ZMAX
+      ZMIN1=ZMIN
    elseif ( num_valid == 0 .and. abs(zmax) .lt. 10000. ) then
       zmean=0
       ZMAX1=CEILING(ZMAX)
@@ -1099,7 +1362,8 @@ CONTAINS
       ZMIN1=-1
    endif
 
-   if (lautoscale .and. num_valid /= 0) then
+!  if autoscaling, tune the scale based on statistics pdf
+   if (lautoscale .and. num_valid .ge. 10) then
      lpdf=.false.
      cint=-99.
      cmin=-99.
@@ -1109,7 +1373,7 @@ CONTAINS
        pos2=maxloc(array,MASK=mask) 
        mask(pos1(1),pos1(2))=.false. 
        mask(pos2(1),pos2(2))=.false. 
-       if (SUM(ndata,MASK=mask)*100/num_valid .lt. 95.) then
+       if (SUM(ndata,MASK=mask)*100/num_valid .lt. 99.) then
          lpdf=.true.
          zmin2=minval(array,MASK=mask)
          zmax2=maxval(array,MASK=mask)
@@ -1135,19 +1399,22 @@ CONTAINS
    else
      zmin2=zmin1
      zmax2=zmax1
+     if (zmin2 .lt. 0. .and. zmax2 .gt. 0 ) then
+       if (abs(zmax2) .lt. abs(zmin2)) then
+          zmax2=abs(zmin2)
+       else
+          zmin2=-1.*zmax2
+       endif
+     endif
    endif
 
-  PRINT *,'MAGPLT min/max/mean of field: ',zmin,zmax,zmean,zmin2,zmax2, zmin1,zmax1
+  PRINT *,'MAGPLT min/max/mean of field: ',zmin,zmax,zmean
 
 ! setup plotting area for POLAR_STEREOGRAPHIC plot
     IF(projection=='POLAR_STEREOGRAPHIC')THEN
-       IF(hemisphere=='NORTH')aselat=anwlat
-       IF(hemisphere=='SOUTH')THEN
-          anwlat=aselat
-       ENDIF
-
+       IF(hemisphere=='NORTH') aselat=anwlat
+       IF(hemisphere=='SOUTH') anwlat=aselat
     ENDIF
-    where(array==miss_val) array=0.
 
 !Initialise the MAGICS plot package
 !-----------------------------------
@@ -1174,6 +1441,7 @@ CONTAINS
       CALL PSETR('PAGE_Y_LENGTH',py)
 
       call psetc('LEGEND_BOX_MODE','POSITIONAL')
+      CALL PSETR('LEGEND_TEXT_HEIGHT',0.4)
       if ( TRIM(projection) == 'POLAR_STEREOGRAPHIC') then
          CALL PSETR('SUBPAGE_Y_POSITION',1.0)
          CALL PSETR('SUBPAGE_X_POSITION',6.0)
@@ -1212,7 +1480,6 @@ CONTAINS
          CALL PSETR ('TEXT_BOX_X_LENGTH',13.0)
          CALL PSETR ('TEXT_BOX_Y_LENGTH',4.5)
       else
-
          CALL PSETR('SUBPAGE_Y_POSITION',2.0)
          CALL PSETR('SUBPAGE_X_POSITION',2.0)
          CALL PSETR('SUBPAGE_Y_LENGTH',13.0)
@@ -1221,7 +1488,7 @@ CONTAINS
 
          CALL PSETC('LEGEND','ON')
          call psetc('LEGEND_BOX_MODE','POSITIONAL')
-         call psetr('LEGEND_BOX_X_POSITION',25.85)
+         call psetr('LEGEND_BOX_X_POSITION',25.25)
          call psetr('LEGEND_BOX_Y_POSITION',1.5)
          call psetr('LEGEND_BOX_X_LENGTH',4.5)
          call psetr('LEGEND_BOX_Y_LENGTH',12.)
@@ -1236,8 +1503,7 @@ CONTAINS
       endif
       CALL PSETC('legend_entry_plot_direction','column')
       CALL PSETC('LEGEND_DISPLAY_TYPE','CONTINOUS')
-      CALL PSETC('LEGEND_TEXT_FORMAT','(F6.1)')
-      CALL PSETR('LEGEND_TEXT_HEIGHT',0.3)
+      CALL PSETC('LEGEND_TEXT_FORMAT','(F6.2)')
    ENDIF
 
 ! select geographical area to plot
@@ -1247,7 +1513,7 @@ CONTAINS
       CALL PSETR('SUBPAGE_LOWER_LEFT_LONGITUDE',anwlon)               
       CALL PSETR('SUBPAGE_UPPER_RIGHT_LATITUDE',anwlat)
       CALL PSETR('SUBPAGE_UPPER_RIGHT_LONGITUDE',aselon)
-  
+
 ! Define the projection, grid and get topography if requested
 !--------------------------------------------------
       CALL PSETC('MAP_GRID','ON')
@@ -1276,7 +1542,7 @@ CONTAINS
       CALL PSETC('CONTOUR_HILO','OFF')
       CALL PSETC('CONTOUR_SHADE','ON')
 
-      IF ( TRIM(mode) == 'gpsro' .or. TRIM(mode) == 'rh2m' ) THEN 
+      IF ( index(mode,'gpsro') .ge. 1 .or. TRIM(mode) == 'rh2m' ) THEN 
         CALL PSETR('CONTOUR_SHADE_DOT_SIZE',0.15)
         CALL PSETC('CONTOUR_SHADE_TECHNIQUE','CELL_SHADING')
         if (lgridshading) CALL PSETC('CONTOUR_SHADE_TECHNIQUE','GRID_SHADING')
@@ -1294,11 +1560,11 @@ CONTAINS
 
       CALL PSETC('CONTOUR_LABEL_QUALITY','HIGH')
       CALL PSETC('INPUT_FIELD_ORGANIZATION','REGULAR')
-      CALL PSETR('INPUT_FIELD_INITIAL_LONGITUDE',0.0)
+      CALL PSETR('INPUT_FIELD_INITIAL_LONGITUDE',zgrwest)
       CALL PSETR('INPUT_FIELD_INITIAL_LATITUDE',zgrnorth)
       CALL PSETR('INPUT_FIELD_LONGITUDE_STEP',zglon)
       CALL PSETR('INPUT_FIELD_LATITUDE_STEP',-1*zglat)
-  
+
 ! Create the title text lines
 !-----------------------------
       CALL PSETR('TEXT_REAL_1',zmin)
@@ -1311,20 +1577,20 @@ CONTAINS
       CALL PSETC('TEXT_CHARACTER_4',TRIM(ctext))
 
       CALL PSETI('TEXT_LINE_COUNT',5)
-      CALL PSETC('TEXT_LINE_1','<@TEXT_CHARACTER_1@')
-      CALL PSETC('TEXT_LINE_2','<@TEXT_CHARACTER_2@')
-      CALL PSETC('TEXT_LINE_3','<@TEXT_CHARACTER_3@')
-      CALL PSETC('TEXT_LINE_4','<@TEXT_CHARACTER_4@')
+      CALL PSETC('TEXT_LINE_1','@TEXT_CHARACTER_1@')
+      CALL PSETC('TEXT_LINE_2','@TEXT_CHARACTER_2@')
+      CALL PSETC('TEXT_LINE_3','@TEXT_CHARACTER_3@')
+      CALL PSETC('TEXT_LINE_4','@TEXT_CHARACTER_4@')
       IF (zmean /= miss_val ) THEN
-         CALL PSETC('TEXT_LINE_5', '<M>in:   @TEXT_REAL_1@ '//&
+         CALL PSETC('TEXT_LINE_5', 'Min:   @TEXT_REAL_1@ '//&
                                 '         '              //&
-                                '<M>ax:   @TEXT_REAL_2@ '//&
+                                'Max:   @TEXT_REAL_2@ '//&
                                 '         '              //&
-                                '<M>ean:   @TEXT_REAL_3@')
+                                'Mean:   @TEXT_REAL_3@')
       ELSE
-         CALL PSETC('TEXT_LINE_5', '<M>in:   @TEXT_REAL_1@ '//&
+         CALL PSETC('TEXT_LINE_5', 'Min:   @TEXT_REAL_1@ '//&
                                 '         '              //&
-                                '<M>ax:   @TEXT_REAL_2@ ')
+                                'Max:   @TEXT_REAL_2@ ')
       ENDIF
       if (lplot_title) CALL PTEXT
 
@@ -1332,7 +1598,6 @@ CONTAINS
 !-----------------------------
       if ((zmax1 == miss_val .and. zmin1 == miss_val)  .or. (zmax1 == 0. .and. zmin1 == 0.)) ARRAY=miss_val
       CALL PSET2R('INPUT_FIELD',ARRAY,nrlon,nrlat)
-
 
 ! set contour intervals
 ! check if field with +/- values
@@ -1344,51 +1609,44 @@ CONTAINS
             levels(level)=zmin1+cint*level
          enddo
       endif
-      IF (cmin == -88) then
-        cint=-1*zmin1/(floor(ncolours/2.)+1)
-        DO level=1,1+floor(ncolours/2.)
-           levels(level)=zmin1+cint*(level-1)
-        ENDDO
-        cint=zmax1/floor(ncolours/2.)
-        DO level=2+floor(ncolours/2.),ncolours
-          levels(level)=cint*(level-1-floor(ncolours/2.))
-        ENDDO
-        levels(1)=zmin1
-        levels(ncolours)=zmax1
-        levels(1+floor(ncolours/2.))=-0.00001
-        levels(2+floor(ncolours/2.))=0.00001
-        colours1(1+floor(ncolours/2.))='white'
-        CALL PSET1R('CONTOUR_LEVEL_LIST', levels, ncolours)
-        CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD','LIST')
-        CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST',colours1,ncolours)
-        CALL PSETC('LEGEND_TEXT_FORMAT','(f9.3)')
-      ELSEIF (lsubstract .or. (cmin == -99. .and. cint == -99.)) THEN
+      IF (zmin1 == zmax1) then
+        zmax1=2*zmax1
+        zmin1=zmin1-zmin1
+        zmax2=zmax1
+        zmin2=zmin1
+      ENDIF  
+
+      IF ((cmin == -99. .and. cint == -99.) .or. cmin == -88) THEN
          if ( zmax2 .gt. 0. .and. zmin2 .lt. 0.) then
-            cint=-1*zmin2/(floor(ncolours/2.)+1.)
-            DO level=1,1+floor(ncolours/2.)
-              levels(level)=zmin2+cint*(level-1)
+           cint=-1*zmin2/(floor(ncolours/2.)+1.)
+            DO level=floor(ncolours/2.)-1,1,-1
+              levels(level)=-cint*(floor(ncolours/2.)-level)
             ENDDO
-            levels(1+floor(ncolours/2.))=0.
-            cint=zmax2/real(floor(ncolours/2.))
             DO level=2+floor(ncolours/2.),ncolours
               levels(level)=cint*(level-1-floor(ncolours/2.))
             ENDDO
-            levels(1)=zmin1
-            levels(ncolours)=zmax1
-            levels(1+floor(ncolours/2.))=-0.00001
-            levels(2+floor(ncolours/2.))=0.00001
-            colours1(1+floor(ncolours/2.))='white'
+            levels(1)=min(zmin1,levels(1))
+            levels(ncolours)=max(zmax1,levels(ncolours))
+            levels(floor(ncolours/2.))=-0.0001
+            levels(floor(ncolours/2.)+1)=0.0001
+            colours(floor(ncolours/2.))='white'
             CALL PSET1R('CONTOUR_LEVEL_LIST', levels, ncolours)
             CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD','LIST')
-            CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST',colours1,ncolours)
-            CALL PSETC('LEGEND_TEXT_FORMAT','(f9.5)')
-            if (cint .lt. 0.01) CALL PSETC('LEGEND_TEXT_FORMAT','(f9.5)')
+            CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST',colours,ncolours)
+            CALL PSETC('LEGEND_TEXT_FORMAT','(f7.2)')
+            if (cint .lt. 0.01) CALL PSETC('LEGEND_TEXT_FORMAT','(f9.4)')
+            if (cint .gt. 1000) CALL PSETC('LEGEND_TEXT_FORMAT','(I6)')
             CALL PSETR('contour_reference_level',0.05)
          else
             cint=(zmax2-zmin2)/real(ncolours)
             if (cfield_name == "number") then
-               cint=int(cint)+1
+        !       cint=int(cint)+1
             endif
+            if (cint==0.) then
+              cint=0.01
+            endif
+            if ( zmax2 .gt. 0 .and. zmax1 .lt. 0. ) zmax2=zmax1
+            if ( zmin2 .lt. 0 .and. zmin1 .gt. 0. ) zmin2=zmin1
             DO level=1,ncolours
                levels(level)=zmin2+cint*(level-1)
             ENDDO
@@ -1398,11 +1656,11 @@ CONTAINS
             if (levels(1)==0.) levels(1)=0.01
             CALL PSET1R('CONTOUR_LEVEL_LIST', levels, ncolours)
             CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD','LIST')
-            CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST',colours1,ncolours)
-            CALL PSETC('LEGEND_TEXT_FORMAT','(f9.2)')
-            if (cint .lt. 0.01) CALL PSETC('LEGEND_TEXT_FORMAT','(f9.5)')
+            CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST',colours,ncolours)
+            CALL PSETC('LEGEND_TEXT_FORMAT','(f7.2)')
+            if (cint .lt. 0.01) CALL PSETC('LEGEND_TEXT_FORMAT','(f9.4)')
+            if (cint .gt. 1000) CALL PSETC('LEGEND_TEXT_FORMAT','(I6)')
          endif
-         CALL PCONT
       ELSEIF (cmin == -99.) THEN
          if (cfield_name == "number") then
             cint=int(cint)+1
@@ -1414,21 +1672,13 @@ CONTAINS
          ENDDO
          levels(1)=min(zmin1,levels(1))
          levels(ncolours)=max(zmax1,levels(ncolours))
-         if ( levels(1) .lt. 0. .and. levels(ncolours) .gt. 0. ) then
-           do level=2, ncolours
-              if (levels(level) .gt. 0. .and. levels(level-1) .le. 0.) then
-                  levels(level-1)=-0.00001
-                  levels(level)=0.00001
-                  colours1(level-1)='white'
-              endif
-           enddo
-         endif
-         CALL PSETC('LEGEND_TEXT_FORMAT','(f9.5)')
          CALL PSET1R('CONTOUR_LEVEL_LIST', levels, ncolours)
-         CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST',colours1,ncolours)
+         CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST',colours,ncolours)
          CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD','LIST')
          CALL PSETC ('LEGEND_DISPLAY_TYPE','CONTINUOUS')
-         CALL PCONT
+         CALL PSETC('LEGEND_TEXT_FORMAT','(f7.2)')
+         if (cint .lt. 0.01) CALL PSETC('LEGEND_TEXT_FORMAT','(f9.4)')
+         if (cint .gt. 1000) CALL PSETC('LEGEND_TEXT_FORMAT','(I6)')
       ELSE
          if (cfield_name == "number") cint=int(cint)+1
          DO level=1,ncolours
@@ -1438,22 +1688,15 @@ CONTAINS
           levels(1)=min(zmin1,levels(1))
           levels(ncolours)=max(zmax1,levels(ncolours))
          endif
-         if ( levels(1) .lt. 0. .and. levels(ncolours) .gt. 0. ) then
-           do level=2, ncolours
-              if (levels(level) .gt. 0. .and. levels(level-1) .le. 0.) then
-                  levels(level-1)=-0.001
-                  levels(level)=0.001
-                  colours1(level-1)='white'
-              endif
-           enddo
-         endif
-         CALL PSETC('LEGEND_TEXT_FORMAT','(f9.3)')
          CALL PSET1R('CONTOUR_LEVEL_LIST', levels, ncolours)
-         CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST', colours1, ncolours)
+         CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST', colours, ncolours)
          CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD', 'LIST')
          CALL PSETC ('LEGEND_DISPLAY_TYPE','CONTINUOUS')
-         CALL PCONT
+         CALL PSETC('LEGEND_TEXT_FORMAT','(f7.2)')
+         if (cint .lt. 0.01) CALL PSETC('LEGEND_TEXT_FORMAT','(f9.4)')
+         if (cint .gt. 1000) CALL PSETC('LEGEND_TEXT_FORMAT','(I6)')
       ENDIF
+      CALL PCONT
 ! plot coastline
       if(.not. plot_land) CALL PCOAST
       CALL PSETC('MAP_COASTLINE_LAND_SHADE','OFF')

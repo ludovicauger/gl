@@ -39,6 +39,7 @@ SUBROUTINE CSEAICE
 !        S. Petitcol : 2003-09-15 seaice.F90 renamed in cseaice.F90
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,10 +49,9 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULCL1   ,NULCL2   , &
  & NINISH  
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NSMAX    , &
  & NFLEVG   ,NDGSAG   ,NDGENG  
-USE YOMGEM   , ONLY :    NGPTOTG  ,NLOENG   ,NMENG    , &
- & VALH     ,VBH      ,NSTTYP   ,NHTYP    ,RMUCEN   , &
- & RLOCEN   ,RSTRET   ,VP00  
-USE YOMGC    , ONLY : GELAT
+USE YOMGEM   , ONLY : YRVAB    ,NGPTOTG  ,NLOENG   ,NMENG    , &
+ & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET
+USE YOMGC    , ONLY : YRGSGEOM_NB
 USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM    
 USE YOMCST   , ONLY : RPI
 USE YOMRIP   , ONLY : NINDAT
@@ -214,7 +214,7 @@ DO JGL = 1,NGPTOTG
     ENDIF
     IF (ZCQ(JGL) >= ZLIMS) THEN
       IABER(JGL)=1
-    ELSEIF (ZCQ(JGL) <= ZLIMI .AND. GELAT(JGL) < 0.0_JPRB) THEN
+    ELSEIF (ZCQ(JGL) <= ZLIMI .AND. YRGSGEOM_NB%GELAT(JGL) < 0.0_JPRB) THEN
       IABER(JGL)=2
     ENDIF
   ENDIF
@@ -242,7 +242,7 @@ ELSE
   IF (.NOT.LELAM) THEN
     CALL CHIEN('CADRE REFERENCE ',NSTTYP,RMUCEN,RLOCEN,RSTRET, &
      & NSMAX,NDGLG,NDLON,NLOENG,NMENG,ZGAUSS,NHTYP,NFLEVG, &
-     & VP00,VALH,VBH,NQUAD,0,NDGSAG,NDGENG, &
+     & YRVAB%VP00,YRVAB%VALH,YRVAB%VBH,NQUAD,0,NDGSAG,NDGENG, &
      & 1.0E-7_JPRB,LLF,NULOUT)  
   ELSE
     IINF=-1

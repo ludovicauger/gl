@@ -2,33 +2,12 @@ Interface
 
 SUBROUTINE RTTOV_EC_ALLOC( &
      & errorstatus, ksat, nchannels, nprofiles, nlevels,  &
-     & lcloud, linterp, &
+     & lcloud, linterp,ltracer, &
      & asw)
-
-  Use rttov_const, only :   &
-     & errorstatus_fatal,&
-     & errorstatus_success
-
-  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-  Use rttov_types, only : &
-    & rttov_coef     ,&
-    & rttov_coef_scatt_ir,&
-    & rttov_optpar_ir
-
-  USE MOD_CPARAM, ONLY : &
-    & coef     ,   &
-    & coef_scatt_ir,&
-    & optp     
-
-  Use rttov_ec_temp, only : &
-    & temp
 
   Use parkind1, Only : jpim     ,jprb
 
   IMPLICIT NONE
-
-#include "rttov_alloc_temp.h"
 
  ! Subroutine arguments
   ! Scalar arguments with intent(in):
@@ -40,6 +19,7 @@ SUBROUTINE RTTOV_EC_ALLOC( &
 
   LOGICAL, INTENT(in) :: lcloud      ! switch for cloud computations
   LOGICAL, INTENT(in) :: linterp     ! switch for internal RTTOV interpolation
+  LOGICAL, DIMENSION(4), INTENT(in) :: ltracer   ! switch for tracers
 
   ! Array  arguments with intent(out):
   Integer(Kind=jpim) , INTENT(out):: errorstatus  !  return flag 

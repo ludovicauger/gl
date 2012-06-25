@@ -1,11 +1,10 @@
-SUBROUTINE LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
- & KFLDN,KFLDX,&
+SUBROUTINE LARCIN2AD(YDSL,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
  & KSTABUF,&
  & KWISA,KXLAG,KROT,LDPLANE,&
  & KDIM,KFLDSLB1,PSLBUF1,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,&
- & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
+ & YDGSGEOM,YDCSGEOM,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,&
  & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
  & PURL0,PVRL0,&
@@ -37,8 +36,8 @@ SUBROUTINE LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !       from the interpolation point to the grid point.
 !       At last determines the interpolation grid:
 !       - computation of the latitude and the longitude of the
-!         point situated at the upper left corner of the 16 points
-!         square, and of the interpolation point.
+!         point situated at the upper left corner of the 16 points square,
+!         and of the interpolation point.
 !       - interpolations.
 
 !**   Interface.
@@ -49,7 +48,7 @@ SUBROUTINE LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !        --------------------
 
 !        INPUT or INPUT/OUTPUT matching with INPUT in the TL code:
-!          KASLB1  - horizontal dimension of SLBUF1
+!          YDSL    - SL_STRUCT definition
 !          KPROMA  - horizontal dimension.
 !          KSTART  - first element of arrays where
 !                    computations are performed.
@@ -62,13 +61,8 @@ SUBROUTINE LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
 !          KWISA   - switch :
-!                    KWISA=1: medium point interpolations for wind
-!                                to find trajectory.
+!                    KWISA=1: interpolations for wind to find trajectory.
 !                    KWISA=3: origin point interp.
-!                    KWISA=2: 2D model.
-!                    KWISA=0 (resp. 1): linear (resp. cubic) interpolations
-!                                          to find trajectory [N.B. KWISA=1
-!                                          only valid for 2D model]
 !          KXLAG   - array containing switches concerning discretisations
 !                    of equations (NVLAG,NTLAG,NWLAG,NSVDLAG,NSPDLAG).
 !          KROT    - KROT=1: computation of the elements po and pq
@@ -87,18 +81,11 @@ SUBROUTINE LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !          PDEPI   - 2 * PI
 !          PIS2    - PI / 2
 !          PLOCEN  - geographical longitude of the stretching pole.
-!          PMUCEN  - sine of the geographical latitude of the stretching
-!                    pole.
+!          PMUCEN  - sine of the geographical latitude of the stretching pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
 !          PLATI   - latitude on the computational sphere.
-!          PCOLON  - cosine of the grid-point longitude on the
-!                    computational sphere.
-!          PSILON  - sine of the grid-point longitude on the
-!                    computational sphere.
-!          PGEMU   - sine of the grid-point geographical latitude.
-!          PGSQM2  - cosine of the grid-point geographical latitude.
-!          PGECLO  - cosine of the grid-point geographical longitude.
-!          PGESLO  - sine of the grid-point geographical longitude.
+!          YDGSGEOM- grid point geometry.
+!          YDCSGEOM- computational sphere geometry.
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
@@ -170,9 +157,9 @@ SUBROUTINE LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !          PVF5    - Interpolated quantity at O in the V-wind equation.
 !          PCF5    - Interpolated quantity at O in the continuity equation.
 ! -------------------------------------------------------------------------
-!          PUFZ    - Interpolated quantity at 0 in the U-wind equation
+!          PUFZ    - Interpolated quantity at O in the U-wind equation
 !                    in the SL2TL scheme for case L2TLFF=.T.
-!          PVFZ    - Interpolated quantity at 0 in the V-wind equation
+!          PVFZ    - Interpolated quantity at O in the V-wind equation
 !                    in the SL2TL scheme for case L2TLFF=.T.
 
 !        Implicit arguments :
@@ -204,6 +191,8 @@ SUBROUTINE LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !   K. Yessad (Nov 2009): routine renaming (LAI..TLAD -> LAI..AD).
 !   K. Yessad (Jan 2011): LARCHE2.. instead of LARCHE...
 !   F. Vana 21-Feb-2011: update of arguments for LASCAW
+!   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -213,12 +202,16 @@ USE PTRSLB1, ONLY: MSLB1UR0, MSLB1VR0, MSLB1U0, MSLB1V0, MSLB1SP0,  &
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMSLREP, ONLY : LSLADREP, LVECADIN
 USE YOMLEG   , ONLY : RIPI
+USE YOMDYNA  , ONLY : LSLHD_OLD
+USE EINT_MOD , ONLY : SL_STRUCT
+USE YOMGC    , ONLY : TGSGEOM
+USE YOMGEM   , ONLY : TCSGEOM
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
+TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLX 
@@ -233,7 +226,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KXLAG(6)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KROT 
 LOGICAL           ,INTENT(IN)    :: LDPLANE 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSLBUF1(KASLB1*KFLDSLB1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSLBUF1(YDSL%NASLB1*KFLDSLB1) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTTYP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSTRET
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2M1 
@@ -246,12 +239,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATI(KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA)
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOSCO(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINCO(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA(KPROMA) 
@@ -260,22 +249,22 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOSCO5(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINCO5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINLA5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOPHI5(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PURL0(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVRL0(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUSL(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVSL(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSL(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUSL2(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVSL2(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSL2(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL05(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL05(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSL5(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSL5(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCSL5(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSL25(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSL25(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCSL25(KASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PURL0(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVRL0(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUSL(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVSL(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSL(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUSL2(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVSL2(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSL2(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL05(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL05(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSL5(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSL5(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCSL5(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSL25(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSL25(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCSL25(YDSL%NASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON(KPROMA,1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT(KPROMA,1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PO(KPROMA,1) 
@@ -331,7 +320,7 @@ INTEGER(KIND=JPIM) :: IHOR, INCA, ISEP, IVLAG, IWIS, IWLAG, &
 REAL(KIND=JPRB) :: ZLEV(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-! unused arguments in call to LASCAW/ELASCAW
+! unused arguments in call to LASCAW
 ! a) input - array dimensions omitted
 INTEGER(KIND=JPIM) :: IUN_VAUTF(1)
 REAL(KIND=JPRB) :: ZUN_SLD(1,3)
@@ -445,14 +434,13 @@ ELSE
 
   CALL LARCHE2(KPROMA,KSTART,KPROF,&
    & KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI,&
-   & PLOCEN,PMUCEN,PCOLON,PSILON,&
-   & PGEMU,PGSQM2,PGECLO,PGESLO,&
+   & PLOCEN,PMUCEN,YDGSGEOM,YDCSGEOM,&
    & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
    & KROT,PLON5,PLAT5,PO5,PQ5)  
 
-  CALL LASCAW(KASLB1,KPROMA,IDIMK,KSTART,KPROF,1,1,KGLN,KGLX,&
+  CALL LASCAW(YDSL,KPROMA,IDIMK,KSTART,KPROF,1,1,KGLN,KGLX,&
    & KFLDN,KSTABUF,IWIS,IHOR,0,&
-   & LLSLHD,LLSLHDQUAD,LL3DTURB,ISPLTHOI,&
+   & LLSLHD,LLSLHDQUAD,LSLHD_OLD,LL3DTURB,ISPLTHOI,&
    & P4JP,PIS2,PLSDEPI,PLATI,&
    & RIPI(KGLN:KGLX,1:3),ZUN_SLD,ZUN_SLDW,ZUN_3DTW,&
    & PLON5,PLAT5,ZUN_LEV,&
@@ -468,10 +456,10 @@ ENDIF
 
 IF( LSLADREP )THEN
   IF( IWIS == 201 )THEN
-    CALL LAIDLI_INIT(KASLB1,KPROMA,KSTART,KPROF,1,IL0(1,1,1),IMAP4,ZSIGN4)
+    CALL LAIDLI_INIT(YDSL%NASLB1,KPROMA,KSTART,KPROF,1,IL0(1,1,1),IMAP4,ZSIGN4)
   ELSEIF( IWIS == 203 )THEN
-    CALL LAIDLI_INIT(KASLB1,KPROMA,KSTART,KPROF,1,IL0(1,1,1),IMAP4,ZSIGN4)
-    CALL LAIDDI_INIT(KASLB1,KPROMA,KSTART,KPROF,1,IL0(1,1,0),IMAP12,ZSIGN12)
+    CALL LAIDLI_INIT(YDSL%NASLB1,KPROMA,KSTART,KPROF,1,IL0(1,1,1),IMAP4,ZSIGN4)
+    CALL LAIDDI_INIT(YDSL%NASLB1,KPROMA,KSTART,KPROF,1,IL0(1,1,0),IMAP12,ZSIGN12)
   ELSE
     CALL ABOR1('LARCIN2AD: INVALID IWIS')
   ENDIF
@@ -486,13 +474,13 @@ ENDIF
 IF (KWISA == 1) THEN
 
   INCA=1
-  CALL LAIDLIAD(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
+  CALL LAIDLIAD(YDSL%NASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
    & KFLDX,MSLB1UR0,ISEP,IMAP4,ZSIGN4(1,1,1,ISIGN(MSLB1UR0)),&
    & LVECADIN,&
    & ZDLAT,ZDLO(1,1,1),ZDLAT5,ZDLO5(1,1,1),&
    & IL0(1,1,1),INC(INCA,1),ZINC(INCA,1),KDIM,PURL0,PURL05,PUF0,PUF05)  
   INCA=INCA+4
-  CALL LAIDLIAD(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
+  CALL LAIDLIAD(YDSL%NASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
    & KFLDX,MSLB1VR0,ISEP,IMAP4,ZSIGN4(1,1,1,ISIGN(MSLB1VR0)),&
    & LVECADIN,&
    & ZDLAT,ZDLO(1,1,1),ZDLAT5,ZDLO5(1,1,1),&
@@ -515,13 +503,13 @@ IF (KWISA == 3) THEN
       ZUF(JROF)=PUF(JROF)
       ZVF(JROF)=PVF(JROF)
     ENDDO
-    CALL LAIDLIAD(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
+    CALL LAIDLIAD(YDSL%NASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
      & KFLDX,MSLB1U0,ISEP,IMAP4,ZSIGN4(1,1,1,ISIGN(MSLB1U0)),&
      & LVECADIN,&
      & ZDLAT,ZDLO(1,1,1),ZDLAT5,ZDLO5(1,1,1),&
      & IL0(1,1,1),INC(INCA,1),ZINC(INCA,1),KDIM,PUSL2,PUSL25,ZUF,ZUF5)  
     INCA=INCA+4
-    CALL LAIDLIAD(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
+    CALL LAIDLIAD(YDSL%NASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
      & KFLDX,MSLB1V0,ISEP,IMAP4,ZSIGN4(1,1,1,ISIGN(MSLB1V0)),&
      & LVECADIN,&
      & ZDLAT,ZDLO(1,1,1),ZDLAT5,ZDLO5(1,1,1),&
@@ -539,7 +527,7 @@ IF (KWISA == 3) THEN
     DO JROF=KSTART,KPROF
       ZTF(JROF)=PCF(JROF)
     ENDDO
-    CALL LAIDLIAD(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
+    CALL LAIDLIAD(YDSL%NASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
      & KFLDX,MSLB1SP0,ISEP,IMAP4,ZSIGN4(1,1,1,ISIGN(MSLB1SP0)),&
      & LVECADIN,&
      & ZDLAT,ZDLO(1,1,1),ZDLAT5,ZDLO5(1,1,1),&
@@ -547,21 +535,21 @@ IF (KWISA == 3) THEN
     INCA=INCA+4
   ENDIF
 
-  CALL LAIDDIAD(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
+  CALL LAIDDIAD(YDSL%NASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
    & KFLDX,MSLB1U9,ISEP,IMAP12,ZSIGN12(1,1,1,ISIGN(MSLB1U9)),&
    & IDEP,LVECADIN,LDPLANE,&
    & ZCLA,ZDLO,ZCLO,&
    & ZCLA5,ZDLO5,ZCLO5,IL0(1,1,0),&
    & INC(INCA,1),ZINC(INCA,1),KDIM,PUSL,PUSL5,PUF)  
   INCA=INCA+12
-  CALL LAIDDIAD(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
+  CALL LAIDDIAD(YDSL%NASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
    & KFLDX,MSLB1V9,ISEP,IMAP12,ZSIGN12(1,1,1,ISIGN(MSLB1V9)),&
    & IDEP,LVECADIN,LDPLANE,&
    & ZCLA,ZDLO,ZCLO,&
    & ZCLA5,ZDLO5,ZCLO5,IL0(1,1,0),&
    & INC(INCA,1),ZINC(INCA,1),KDIM,PVSL,PVSL5,PVF)  
   INCA=INCA+12
-  CALL LAIDDIAD(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
+  CALL LAIDDIAD(YDSL%NASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
    & KFLDX,MSLB1SP9,ISEP,IMAP12,ZSIGN12(1,1,1,ISIGN(MSLB1SP9)),&
    & IDEP,LVECADIN,LDPLANE,&
    & ZCLA,ZDLO,ZCLO,&
@@ -627,7 +615,7 @@ ELSE
 
   CALL LASCAWAD(KPROMA,KSTART,KPROF,1,KGLN,KGLX,&
    & KFLDN,IWIS,IHOR,&
-   & LLSLHD,LLSLHDQUAD,&
+   & LLSLHD,LLSLHDQUAD,LSLHD_OLD,&
    & P4JP,PIS2,PLSDEPI,PLATI,&
    & RIPI(KGLN:KGLX,1:3),ZUN_SLD,ZUN_SLDW,&
    & PLON,PLAT,ZLEV,ZUN_KAPPA,PLON5,PLAT5,&
@@ -638,8 +626,7 @@ ELSE
 
   CALL LARCHE2AD(KPROMA,KSTART,KPROF,&
    & KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI,&
-   & PLOCEN,PMUCEN,PCOLON,PSILON,&
-   & PGEMU,PGSQM2,PGECLO,PGESLO,&
+   & PLOCEN,PMUCEN,YDGSGEOM,YDCSGEOM,&
    & PCOSCO,PSINCO,PSINLA,PCOPHI,&
    & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
    & KROT,PLON,PLAT,PO,PQ)

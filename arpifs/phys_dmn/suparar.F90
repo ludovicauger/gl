@@ -44,13 +44,13 @@ SUBROUTINE SUPARAR(KULOUT)
 !     11-Jan-2008 Y.Seity: delete NDIAGFR for Surfex output replaced by nshists
 !     07-Aug-2009 A.Alias: replace NSHISTS by NSFXHISTS
 !     Dec-2010 A.Alias: MLSM added when LMSE is used
+!     2011-06: M. Jerczynski - some cleaning to meet norms
 ! End Modifications
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 USE YOM_YGFL  ,ONLY : YH 
-USE YOMCT0    ,ONLY : NSFXHISTS
 USE YOMPARAR   ,ONLY : NRR      ,NRRL     ,NRRI     ,NSWB_MNH ,NGPAR    , &
  &          MINPRR   ,MACPRR   ,MINPRS   ,MACPRS   ,MINPRG   ,MACPRG   , &
  &          MALBDIR  ,MALBSCA  ,MVTS     ,MVEMIS   ,MSWDIR   ,MSWDIF   , &

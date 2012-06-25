@@ -87,7 +87,7 @@ Subroutine rttov_integratesource (&
   Real (Kind=jprb), Intent (inout) :: j_do(nchannels,nlevels) ! Downward source terms 
   Real (Kind=jprb), Intent (inout) :: j_up(nchannels,nlevels) ! Upward source terms
 
-!INTF
+!INTF_END
 
 !* Local variables
   Real    (Kind=jprb) :: ja, jb, jc, jd, aa, bb, cp, cm, ztmp
@@ -97,7 +97,7 @@ Subroutine rttov_integratesource (&
 
   !- End of header --------------------------------------------------------
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE',0_jpim,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE',0,ZHOOK_HANDLE)
   
 !* Channels * Profiles      
 do ilayer=1,nlevels
@@ -106,7 +106,7 @@ do ilayer=1,nlevels
 
 !* Reset      
      if (ilayer >= scatt_aux % mclayer(ichan) .and. & 
-       & scatt_aux % cfrac (iprof)        > ccthres ) then 
+       & scatt_aux % cfrac (iprof) > ccthres ) then 
 
      ja  = 0.0_JPRB
      jb  = 0.0_JPRB
@@ -166,6 +166,6 @@ do ilayer=1,nlevels
   end do 
  end do 
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE',1_jpim,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE',1,ZHOOK_HANDLE)
 
 End subroutine rttov_integratesource

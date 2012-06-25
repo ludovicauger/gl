@@ -18,6 +18,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: I
 LOGICAL :: LLHOOK_SAVE
 
+INTEGER(KIND=JPIB) :: irtc
+
 #include "cnt0.intfb.h"
 #include "couplo4_inimpi.intfb.h"
 #include "couplo4_endmpi.intfb.h"
@@ -46,7 +48,7 @@ CALL INIOASIS3
 #endif
 
 ! Initialize async I/O scheme before any DR_HOOK, too
-CALL SAMIO_INIT(LLHOOK_SAVE)
+! CALL SAMIO_INIT(LLHOOK_SAVE)
 
 LHOOK = LLHOOK_SAVE
 
@@ -63,6 +65,10 @@ ELSE
   
 #ifdef IBM_HPM
   CALL HPM_BEGT(99)
+#endif
+
+#ifdef RS6K
+write(0,'(A,I20)') "JIO1 SYNC time=",irtc()
 #endif
 
   CALL CNT0

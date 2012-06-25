@@ -41,20 +41,25 @@ SUBROUTINE HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,&
 
 !**   MODIFICATIONS
 !     -------------
-!     S. Healy        27/10/04 : Introduce GPSRO to JO tables
-!     Niels Bormann   23/12/04 : LIMBGRP-based JO table entries for LIMB obs
-!     S.Saarinen      18/08/06 : More vectorization by use of MBODYJOBS
-!     Gabor Radnoti   03/03/06 : Correlated obs errors
-!     H.Hersbach      22/11/07 : Flag non-closest ambiguities for scatterometer wind
-!     C.Payan         27/04/07 : 0.25_jprb replaced by WSCAT5_FAC in NSCAT5 case
-!     K. Scipal       10/04/08 : assured that combination of Jo's under point 1.4 is only carried out if
-!                                scat information is wind and not soil moisture
-!     Y.Tremolet    22-Feb-2008 Obs space adjoint test
-!     Y.Tremolet    29-May-2008 Print Jo table by bins
-!     C.Payan         12/06/06 : bf for scat (LLFIN definition and Jo calculation)
-!     R. El Kathib    28/08/09 : Optimizations - Inlining of NFLGDSE (keyword = VARQC)
-!     A. Fouilloux   31/03/10: use new codetype for MERIS data 
-!     C.Payan MF      02/04/10 : 36t2 NRESUPD no longer used
+!       27-Oct-2004  S. Healy      : Introduce GPSRO to JO tables
+!       23-Dec-2004  Niels Bormann : LIMBGRP-based JO table entries for LIMB obs
+!       18-Aug-2006  S.Saarinen    : More vectorization by use of MBODYJOBS
+!       03-Mar-2006  Gabor Radnoti : Correlated obs errors
+!       22-Nov-2007  H.Hersbach    : Flag non-closest ambiguities for scatterometer wind
+!       27-Avr-2007  C.Payan       : 0.25_jprb replaced by WSCAT5_FAC in NSCAT5 case
+!       10-Avr-2008  K. Scipal     : assured that combination of Jo's under point 1.4 is
+!                                    only carried out if scat information is wind and   
+!                                    not soil moisture
+!       22-Feb-2008  Y.Tremolet    : Obs space adjoint test
+!       29-May-2008  Y.Tremolet    : Print Jo table by bins
+!       12-Jun-2006  C.Payan       : bf for scat (LLFIN definition and Jo calculation)
+!       28-Aug-2009  R. El Kathib  : Optimizations - Inlining of NFLGDSE (keyword = VARQC)
+!       31-Mar-2010  A. Fouilloux  : use new codetype for MERIS data 
+!       02-Avr-2010  C.Payan MF    : 36t2 NRESUPD no longer used
+!       23-Aug-2011  C.Payan MF    : LLFIN support for 3DVAR (flag for SCATT data)
+!     C.Payan MF      04/10/11 : if NUPTRA=0, scat wind solution flagged fg2big if rank>nscawsolmax(codetype)
+!                               + fg2big for ambiguous components bodies only, base 37t1_bf.02/37t1_r3b.05
+!     End Modifications
 !  -----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -69,7 +74,7 @@ USE YOMCOSJO , ONLY : LQSCATT  ,LVARQCG  ,LVARQC   ,NITERQC  ,&
  & LTC      ,RAQC     ,RLQC     ,FJOS     ,FJOADJ, &
  & NTCOBS_L ,NTCONM_L ,RTCNDP   ,RTCNDPHR ,NTCIXG_L ,&
  & LVARQC_RAD1C ,RAQC_RAD1C ,RLQC_RAD1C   ,&
- & JOT      ,NVAR_Z,NVAR_PS,NVAR_U,NVAR_RAD,&
+ & JOT      ,NVAR_Z,NVAR_PS,NVAR_U,NVAR_RAD, &
  & LQVARQC  ,LOBSCOR,  OBSCOR_SCALPR,  NBCORBLK,  OBSCOR_EIGVAL,  OBSCOR_TRUN, &
  & NRITZ_OBSCOR, WSCAT5_FAC ,WSCAT6_FAC, LHUBERMINQC, RHUBERLEFT, RHUBERRIGHT, NPRTBINS, OBSCOR_AUX
 USE YOMVAR   , ONLY : NITER    ,NSIM4D   ,NITER4D  ,NUPTRA   ,&
@@ -77,13 +82,13 @@ USE YOMVAR   , ONLY : NITER    ,NSIM4D   ,NITER4D  ,NUPTRA   ,&
 USE YOMOBSET , ONLY : MLNSET   ,MMXBDY   ,MTYPOB
 USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMVNMB  , ONLY : NVNUMB
-USE YOMSCC   , ONLY : LTARGDROP
+USE YOMSCC   , ONLY : LTARGDROP ,NSCAWSOLMAX
 USE YOMCMBDY , ONLY : NCMDACBP ,NCMDACOC, NCMAVFOC, NCMAVFBP
 USE YOMDB
 USE TESTVAR_MIX, ONLY: LTESTADJH
 USE YOMSCREE , ONLY : NDFLMX, NDFLMN
-USE OML_MOD  , ONLY :OML_SET_LOCK, OML_UNSET_LOCK
 USE RANDOM_NUMBERS_MIX
+!$ USE OML_MOD  , ONLY :OML_SET_LOCK, OML_UNSET_LOCK
 
 IMPLICIT NONE
 
@@ -105,8 +110,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZRANDOM(:)
 INTEGER(KIND=JPIM) :: JOBS,JBODY, IOBSCOR_COUNT(NBCORBLK)
 INTEGER(KIND=JPIM) :: ILEN,IBODY,IIVAR,IIVNM,IADD,IMXBDY,ICMONM,IGRP&
  & ,IFL,IFLAG,IABNOB,IP,ICHAN,IX(1),IXG,ICTPSQ,ICDT,IOBT,ILEVTYPE &
- & ,IOBSTYPE,ICDTYP  ,IMASK,JEV, ICMFLG 
-INTEGER(KIND=JPIM), DIMENSION(KDOBS) :: ICLOSEST
+ & ,IOBSTYPE,ICDTYP,IMASK,JEV,ICMFLG
+INTEGER(KIND=JPIM), DIMENSION(KDOBS) :: ICLOSEST,INBSCAWSOL
 REAL(KIND=JPRB) :: ZJ1P,ZJ2P&
  & ,ZA,ZL,ZPNGE,ZPGE,ZNORM,ZAOB,ZEMJON&
  & ,ZJO_OFFSET,ZDEPHR,ZFJON,ZFJOQC,ZCLOSEST,ZPRES,ZHUBERRIGHT,ZHUBERLEFT &
@@ -270,11 +275,13 @@ ENDDO
 
 !MUPTRA is the max of update of the trajectory for a current analysis and
 ! can be tuned by namelist (MUPTRA<=NRESUPD and =2 currently at MF)
-LLFIN=(NUPTRA==MUPTRA)
-IF(KOBSTYPE==NSCATT .AND. LOBSC1 .AND. (NUPTRA==0 .OR. LLFIN) .AND. KSCAN==1 ) THEN
+!MUPTRA must be equal to 0 for 3DVAR else LLFIN occurs never
+LLFIN=NUPTRA==MUPTRA.AND.(MUPTRA>0_JPIM.OR.(.NOT.LOBSC1.AND.NSIM4D==NSIM4DL))
+IF(KOBSTYPE==NSCATT .AND. (NUPTRA==0 .OR. LLFIN) ) THEN ! screening or last minim(3DVar)/traj(4DVar)
   IFLAG=10                     ! departure from first-guess
   IF(LLFIN)IFLAG=11            ! departure from analysis
 
+  INBSCAWSOL(:)=0
   ICLOSEST(:)=NMDI
   DO IBODY=1,MLNKH2B(ILEN+1)-1
     JOBS  = MBODYJOBS(IBODY)
@@ -283,8 +290,11 @@ IF(KOBSTYPE==NSCATT .AND. LOBSC1 .AND. (NUPTRA==0 .OR. LLFIN) .AND. KSCAN==1 ) T
       
     LLACT=IBITS(INT(ROBODY(IBODY,MDBDSTA)),NCMDACBP,NCMDACOC) == 1
     IF(KVNMRQ(JOBS,JBODY)/=NVNUMB(62)  ) CYCLE    ! ambiguous winds only
+    INBSCAWSOL(JOBS)=INBSCAWSOL(JOBS)+1    ! wind solutions counting, based on Uambig-bodies
+    ! in traj=0, only wind solutions, which may be active, are sorted, fg2big flag is set systematically for the others
+    IF(NUPTRA==0.AND.INBSCAWSOL(JOBS)>NSCAWSOLMAX(MSQBYCTP(KCDTYP(JOBS)))) CYCLE
     IF(ZFJOS (JOBS,JBODY)==RMDI        ) CYCLE
-    IF(LLFIN.AND. .NOT. LLACT) CYCLE    ! active    winds only
+    IF(LLFIN.AND. .NOT. LLACT) CYCLE    ! active winds only
 
     IF(ZCLOSEST>ZFJOS(JOBS,JBODY)) THEN
        ZCLOSEST=ZFJOS(JOBS,JBODY)
@@ -295,6 +305,7 @@ IF(KOBSTYPE==NSCATT .AND. LOBSC1 .AND. (NUPTRA==0 .OR. LLFIN) .AND. KSCAN==1 ) T
   DO IBODY=1,MLNKH2B(ILEN+1)-1
     JOBS  = MBODYJOBS(IBODY)
     JBODY = IBODY + 1 - MLNKH2B(JOBS)
+    IF(.NOT.ANY(KVNMRQ(JOBS,JBODY)==(/NVNUMB(62),NVNUMB(61)/))) CYCLE ! ambiguous wind-components only
     IF(.NOT.(JBODY==ICLOSEST(JOBS) .OR. JBODY==ICLOSEST(JOBS)+1)) THEN
       ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT(IFLAG))
       IF(LLFIN) &
@@ -469,9 +480,9 @@ IF(LLITERQC) THEN
     CALL ABOR1('HJO:INCONSISTENCY 1')
   ENDIF
 ENDIF
-!
+
 ! Incorporate obs error correlation in effective departue Zeff=W^0.5 R^-1 W^0.5 Z
-!
+
 IF (LOBSCOR) THEN
   IF (NBCORBLK > 0) IOBSCOR_COUNT(1:NBCORBLK)=0
   DO IBODY=1,MLNKH2B(ILEN+1)-1
@@ -567,13 +578,13 @@ IF(.NOT.LOBSC1) THEN
     IF (LTESTADJH) THEN
       IF (PHOFX(JOBS,JBODY)/=RMDI .AND. ROBODY(IBODY,MDBFOE)/=RMDI) THEN
         ZOBSTEST = 2.0_JPRB * ZRANDOM(IBODY) - 1.0_JPRB
-        ROBODY(IBODY,MDBIOM0(NUPTRA+1)) = -ZOBSTEST
+        ROBODY(IBODY,MDB_ACTUAL_DEPAR) = -ZOBSTEST
         ZFJOAD(JOBS,JBODY) = PHOFX(JOBS,JBODY) * ZOBSTEST
       ELSE
-        ROBODY(IBODY,MDBIOM0(NUPTRA+1)) = RMDI
+        ROBODY(IBODY,MDB_ACTUAL_DEPAR) = RMDI
       ENDIF
     ELSE
-      ROBODY(IBODY,MDBIOM0(NUPTRA+1))=ZOM1DEP(JOBS,JBODY)
+      ROBODY(IBODY,MDB_ACTUAL_DEPAR)=ZOM1DEP(JOBS,JBODY)
     ENDIF
   ENDDO
 ENDIF

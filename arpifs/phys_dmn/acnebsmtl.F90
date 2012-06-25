@@ -16,8 +16,8 @@ SUBROUTINE ACNEBSMTL ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 !                 FROM SMITH (QJRMS, 1990).
 ! WARNING: THIS IS NOT THE EXACT TL OF ACNEBSM, SOME PERTURBATIONS
 ! ARE NEGLECTED AND ARE MENTIONED IN THE CODE
-!
-!
+
+
 !**   Interface.
 !     ----------
 !        *CALL* *ACNEBSM*
@@ -91,6 +91,10 @@ SUBROUTINE ACNEBSMTL ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 !     Auteur.
 !     -------
 !     January 2008, O.Riviere GMAP (after version of acnebsm for cy33T1)
+
+!     Modifications.
+!     --------------
+!     2011-06: M. Jerczynski - some cleaning to meet norms
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

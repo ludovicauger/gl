@@ -850,31 +850,26 @@ contains
           val_FAdoxy_max = L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%&
                            L1B_Scattering_Ratio_Max
 
-! REMARK: we should only set the rho_ok flag here when we actually use the 
-!         scattering_ratio from the L1B Mie processing !!!
-!         when we use a scattering_ratio that we calculated ourselves
-!         then another number must be tested. 
-! TODO:   Therefore we should
-!         add a separate rho_L1B_Mie_ok element to the working datastructure
-!         which only gets copied to the rho_ok flag if we really use
-!         this scattering_ratio. This rho_L1B_Mie_ok should then be copied
-!         to the rho_ok flag in the Copy_Mie_BackscRatio_from_L1B() 
-!         routine defined in opticalproperties.F90.
+          ! NOTE: the rho_L1B_Mie_ok flag will be copied to the rho_ok flag in the 
+          ! Copy_Mie_BackscRatio_from_L1B() routine defined in opticalproperties.F90,
+          ! but only if the L1B rho value is actually used.
+          ! Therefore don't fill WorkingData%MieMeas(m)%RangeGate(r)%rho_ok here!
           string_param  = "Scattering_Ratio_Mie, (meas,bin)=("//&
                           trim(meas_string)//","//trim(bin_string)//")"
           CheckResult=ThresholdCheck_FAdoxy(val_FAdoxy,string_param,screening_type,&
                                       upper_thr=val_FAdoxy_max,lower_thr=val_FAdoxy_min,&
                                       AllowMissing=.true.)
           if (CheckResult%error_flag .ne. no_error) return
+
           if (.not. CheckResult%CheckOK) then
-             WorkingData%MieMeas(m)%RangeGate(r)%rho_ok = .FALSE.
+             WorkingData%MieMeas(m)%RangeGate(r)%rho_L1B_Mie_ok = .false.
              ! only set the L2B PCD flag if it was not already set
              ! by a problem with higher priority
              IF ( L1B_Screening%Mie_Meas(m)%Bin_Screening(r)%Bin_QC .eq.L1B_Mie_Bin_OK) &
                   L1B_Screening%Mie_Meas(m)%Bin_Screening(r)%Bin_QC = &
                      L1B_Mie_Scattering_Ratio
           else
-             WorkingData%MieMeas(m)%RangeGate(r)%rho_ok = .TRUE.
+             WorkingData%MieMeas(m)%RangeGate(r)%rho_L1B_Mie_ok = .true.
           endif
           !  #]
           !  #[ screen: Mie_snr

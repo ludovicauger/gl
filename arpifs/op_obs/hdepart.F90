@@ -42,6 +42,8 @@ SUBROUTINE HDEPART(KDOBS,KLEN,KDBDY,KMXBDY,KTYPE,&
 !     Y.Tremolet    22-Feb-2008 Obs space adjoint test
 !     A. Inness     19-Aug-2009 Add Varbc for GRG
 !     A.Geer        18-Aug-2009 Rationalise use of UPDATE table (hires, lores etc.)
+!     P. Lopez      07-Oct-2010 Added case of ground-based radar precipitation obs
+!     P. Poli       03-Mar-2011 VarBC for surface observations
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -53,10 +55,12 @@ USE YOMANCS  , ONLY : RMDI
 USE YOMVRTL  , ONLY : LOBSTL
 USE YOMVNMB  , ONLY : NVNUMB
 USE varbc_airep, ONLY: LBC_AIREP
+USE VARBC_SFCOBS, ONLY : LBC_PS, LBC_APD
 USE YOMCOCTP , ONLY : NRADAR, NAIREP
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMDB
 USE QALBAR   , ONLY : NRESECR
-USE YOMLUN   , ONLY : NULERR, NULOUT
+USE YOMLUN   , ONLY : NULERR
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMCOSJO , ONLY : LADJOBS, MOBSENS
 USE TESTVAR_MIX, ONLY: LTWINTRUTH, TWINDEPART, LTESTADJH, LTESTADJB
@@ -77,7 +81,6 @@ INTEGER(KIND=JPIM) ,DIMENSION(KDOBS) :: ICDTYP
 REAL(KIND=JPRB) :: ZOBSV,ZOBSE,ZBIAS,ZDEP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
 #include "openmp_obs.h"
 
 !     ------------------------------------------------------------------
@@ -100,8 +103,10 @@ ENDIF
 !*       1.       Departures (obs-model)
 !                 ----------------------
 
+
 !*          1.1   Loop the data
 !*                THIS LOOP VECTORIZES (on Fujitsu)
+
 
 DO IBODY=1,MLNKH2B(KLEN+1)-1
 
@@ -111,6 +116,7 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
 
     IIVNM=KVNM(JOBS,JBODY)
     IF(IIVNM == 0) CYCLE
+    IF(IIVNM == NVNUMB(97)) CYCLE      ! SMOS brightness temp
 
 !*          1.2.1 Pick up observed value, bias and obs error
 !                 As well as VarQC parameters
@@ -147,6 +153,12 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
       ENDIF
     ELSEIF(IIVNM == NVNUMB(78)) THEN   ! aerosol optical depth (AOD)
        ZBIAS=ROBODY(IBODY,MDBTORB)
+    ELSEIF(IIVNM == NVNUMB(100)) THEN   ! ln(RR+eps) observations
+      ZBIAS=ROBODY(IBODY,MDBTORB)
+    ELSEIF(IIVNM == NVNUMB(47) .AND. LBC_PS) THEN   ! surface pressure observations
+      ZBIAS=ROBODY(IBODY,MDBTORB)
+    ELSEIF(IIVNM == NVNUMB(75) .AND. LBC_APD) THEN   ! GPS APD (or ZTD)
+      ZBIAS=ROBODY(IBODY,MDBTORB)
     ELSE
       ZBIAS=0.0_JPRB
     ENDIF
@@ -173,25 +185,15 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
 !*          1.2.3 For the incremental case, set ZDEP to
 !                 (y-H(xb)-Hs(xs)+Hs(xsb))
 
-      IF(NCONF == 131 .AND. .NOT.LOBSREF.AND.ZDEP /= RMDI) THEN
-        IF(LOBSTL) THEN
+      IF(NCONF == 131 .AND. .NOT.LOBSREF.AND.ZDEP /= RMDI .AND. LOBSTL) THEN
 
-! set the departure to ZERO for GPSRO when hi-res dep. missing
-
-          IF (IIVNM == NVNUMB(76) .AND. ROBODY(IBODY,MDBIFC1(NUPTRA+1)) == RMDI) THEN 
-             ZDEP = 0.0_JPRB
-          ELSE
-             ZDEP = ZDEP-ZOBSV+ROBODY(IBODY,MDBIFC1(NUPTRA+1))
-          ENDIF 
-    
+        ! set the departure to ZERO for GPSRO when hi-res dep. missing
+        IF (IIVNM == NVNUMB(76) .AND. ROBODY(IBODY,MDBIFC1(NUPTRA+1)) == RMDI) THEN 
+           ZDEP = 0.0_JPRB
         ELSE
-!         Various changes to the use of the UPDATE table in ODB mean that
-!         this will no longer work but it should be irrelevant anyway. It 
-!         can be removed from the code in cycle 37.
-          CALL ABOR1('This code should never be called. Contact A. Geer for more info.')
-!          ZDEP = ZDEP-ROBODY(IBODY,MDBIFC2(NUPTRA+1))&
-!           & + ROBODY(IBODY,MDBIFC1(NUPTRA+1))  
-        ENDIF
+           ZDEP = ZDEP-ZOBSV+ROBODY(IBODY,MDBIFC1(NUPTRA+1))
+        ENDIF 
+    
       ENDIF
     ENDIF
 
@@ -199,12 +201,10 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
 
     ROBODY(IBODY,IRESECR)=ZDEP
 ! add zdep in mdb_q2_at_radar_body for screening
-    IF (LSCREEN) THEN
+    IF (LSCREEN.AND..NOT.LECMWF) THEN
       ICDTYP(JOBS) = ROBHDR(JOBS, MDBOTP)
       IF (IIVNM == NVNUMB(5) .AND. ICDTYP(JOBS) == NRADAR) THEN
         SATBODY(IBODY-1, MDB_Q2_AT_RADAR_BODY)=ZDEP
-!        WRITE(NULOUT,*)"Q2_AT_RADAR_BODY vaut", SATBODY(IBODY-1,MDB_Q2_AT_RADAR_BODY),&
-!&     "ibody-1=",IBODY-1,"jbody",JBODY,"mdbvnm",KVNM(JOBS,JBODY-1)
       ENDIF
     ENDIF
 
@@ -235,22 +235,6 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
         PHOFX(JOBS,JBODY)=ZDEP/ZOBSE
       ENDIF
     ENDIF
-
-!   IF(IIVNM == NVNUMB(80) ) THEN   ! reo3 NOX
-!     IF(IEEE_IS_NAN(PHOFX(JOBS,JBODY))) THEN
-!       WRITE(NULERR,*)'antje HDEPART: Obs value=',ZOBSV,' Departure=',ZDEP,&
-!          & ' Obs err=',ZOBSE,' H(x)=',PHOFX(JOBS,JBODY),' bias=',ZBIAS
-!       CALL ABOR1('HDEPART: PROBLEM WITH NOX OPERATOR. Departure=NAN ')
-!     ENDIF
-!   endif
-
-!   IF(IIVNM == NVNUMB(82) ) THEN   ! reo3 CO
-!     IF(IEEE_IS_NAN(PHOFX(JOBS,JBODY))) THEN
-!       WRITE(NULERR,*)'antje HDEPART: Obs value=',ZOBSV,' Departure=',ZDEP,&
-!          & ' Obs err=',ZOBSE,' H(x)=',PHOFX(JOBS,JBODY),' bias=',ZBIAS
-!       CALL ABOR1('HDEPART: PROBLEM WITH CO OPERATOR. Departure=NAN ')
-!     ENDIF
-!   endif
 
 !*          Print current departure and obs value if very few obs.
     IF (NOBTOTG<=20.AND.ZDEP/=RMDI) THEN

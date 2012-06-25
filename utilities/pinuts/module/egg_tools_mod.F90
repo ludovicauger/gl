@@ -1,6 +1,6 @@
 MODULE EGGX_TOOLS
 
-! Version 2010.0309 by JD GRIL
+! Version 2011.1108 by JD GRIL
 
 #include "mykind.h"
 
@@ -425,14 +425,16 @@ WRITE(*,"(' =======================================================')")
 END FUNCTION NBPTS_DOM_PRINT
 
 FUNCTION NBPTS_SPECT(TAB,PIV,LWR,DE) RESULT (RET)
-INTEGER(KIND=JPIM),PARAMETER                           :: IM=13, JM=7, KM=5   
+! Calcule la valeur optimale de NDLON ou NDGL connaissant NDLUX ou NDGUX
+! Les valeurs ayant servies de test sont : 1, 2, 20, 205, 216, 228, 230, 244, 245, 246 312, 1000
+INTEGER(KIND=JPIM),PARAMETER                           :: IM=13, JM=7, KM=5, LIM=10000_JPIM ! valeurs limites 
 
-INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL                            :: PIV,DE
-LOGICAL, INTENT(IN), OPTIONAL                                       :: LWR
-INTEGER(KIND=JPIM), INTENT(OUT), DIMENSION(:,:)                     :: TAB
-INTEGER(KIND=JPIM)                                                  :: RET
+INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL                            :: PIV,DE ! NDLUX ou NDGUX, extension E
+LOGICAL, INTENT(IN), OPTIONAL                                       :: LWR ! affichage 
+INTEGER(KIND=JPIM), INTENT(OUT), DIMENSION(:,:)                     :: TAB ! tableau des puissances triC)es
+INTEGER(KIND=JPIM)                                                  :: RET ! valeur de NDLON ou NDGL
 
-INTEGER(KIND=JPIM)                                     :: I, J, K, U, V, TPIV, IX, R, LIM, TDE, IXX
+INTEGER(KIND=JPIM)                                     :: I, J, K, U, V, TPIV, IX, TDE, IXX
 LOGICAL                                                :: TLWR
 
 IF (PRESENT(LWR)) THEN
@@ -450,42 +452,45 @@ IF (PRESENT(DE)) THEN
 ELSE
   TDE = 11_JPIM
 END IF
-
-U  = 0_JPIM ! taille de TAB au fur e a mesure de sa creation
-LIM = 10000_JPIM
-IX = 0_JPIM
-IXX = IX
-TAB = 0_JPIM
+U   = 0_JPIM ! taille de TAB au fur et a mesure de sa creation
+IXX = 0_JPIM ! Index si valeur parfaite TPIV+TDE
+IX  = 1_JPIM ! au debut la bonne valeur est la premiere
+TAB = 0_JPIM 
 ! Generation des puissances de 2,3,5
 DO I=1_JPIM,IM     ! must be even
   DO J=0_JPIM,JM
     DO K=0_JPIM,KM
-      R = 1
       RET = (2_JPIM**I)*(3_JPIM**J)*(5_JPIM**K) ! Valeur possible
       IF ((RET-TDE > 0_JPIM).AND.(RET <= LIM)) THEN ! restons dans les limites
         ! tri du tableau
-        TRI:  DO V=U,1_JPIM,-1_JPIM ! trions RET dans TAB en partant du haut
+        TRI:  DO V=U,1_JPIM,-1_JPIM ! trions RET dans TAB en partant du haut (valeurs les plus fortes)
           IF (TAB(V,1) < RET) EXIT TRI ! place trouvee
           TAB(V+1,:) = TAB(V,:) ! Les elements superieurs sont decales vers le haut au fur et a mesure
-          !R = 1 ! On a intercale une valeur (pas la valeur du haut de TAB) 
         END DO TRI
+        !!!! print *, "================================="
+        !!!! print *, "==> ret  = ", RET," v+1 = ",V+1
         TAB(V+1,1) = RET ! inserons la valeur a son endroit trie de TAB
         TAB(V+1,2) = I
         TAB(V+1,3) = J
         TAB(V+1,4) = K
         U = U + 1_JPIM ! index libre suivant , taille du tableau TAB : U
         ! Reperage de l'index verifant la contrainte exactement ou immediatement superieur a la valeur testee 
-        IF (TPIV+TDE == RET) IXX = V+1 ! valeur exacte trouvee
-        IF (TPIV > RET) THEN  ! si valeur intercalee (R=1) sous TPIV ajouter R (sauf en tete, pas intercalee, R=0)
-          IX = MAX(V+1,IX) + R ! valeur la plus proche inferieure
-          IF (IXX > 0) IXX = IXX + R ! si on a deja eu une egalité, elle doit suivre les insertions
+        !!!! print *,"==> TPIV = ", TPIV, "TDE = ", TDE
+        IF (TPIV+TDE == RET) THEN ! valeur exacte trouvee 
+          IXX = V+1 ! On pourrait faire un exit des 'DO' mais on n'afficherait pas tout le tableau
+        !!!! print *,"--------1)  IXX = ",IXX," IX = ",IX
+        ELSE
+          IF (TPIV+TDE > RET) THEN  ! si valeur intercalee sous TPIV+TDE alors ajouter 1 aux index
+            IX = IX + 1 ! valeur la plus proche inferieure
+            IF (IXX > 0) IXX = IXX + 1 ! si on a deja eu une egalitC), elle doit suivre les insertions
+          ENDIF
         END IF
+        !!!! print *,"--------2)  IXX = ",IXX," IX = ",IX
       END IF
     END DO
   END DO
 END DO
-! Maj des cas particuliers
-IF (IX == 0) IX = 1 ! TPIV < TDE+1, la valeur la plus faible est la bonne
+! Maj du cas particulier
 IF (IXX > 0) IX = IXX ! c'est mieux si la valeur exacte existe
 ! Affichage si demande
 IF (TLWR) THEN
@@ -527,12 +532,14 @@ RET = IX
 END FUNCTION NBPTS_SPECT
 
 FUNCTION MAX_INDEXES(NBP,LWR) RESULT (NBP_CIE)
-TYPE(NBPTS), INTENT(IN)                           :: NBP
-LOGICAL, INTENT(IN), OPTIONAL                     :: LWR
-TYPE(NBPTS)                                       :: NBP_CIE
+! compute NDLON, NDGL with 11 points extension zone E
+! NDLUX,NDGUX given
+TYPE(NBPTS), INTENT(IN)                           :: NBP ! NDLUX,NDGUX 
+LOGICAL, INTENT(IN), OPTIONAL                     :: LWR ! verbose or not
+TYPE(NBPTS)                                       :: NBP_CIE ! NDLON, NDGL
 INTEGER(KIND=JPIM)                             :: RET 
 INTEGER(KIND=JPIM), DIMENSION(1:200,1:4)       :: TAB 
-LOGICAL                                                :: TLWR
+LOGICAL                                        :: TLWR
 
 IF (PRESENT(LWR)) THEN
   TLWR = LWR
@@ -547,9 +554,10 @@ NBP_CIE%ONY = TAB(RET,1)
 END FUNCTION MAX_INDEXES
 
 FUNCTION TRUNCA(NBP_CIE,CTT) RESULT (TRC)
-TYPE(NBPTS),INTENT(IN)                           :: NBP_CIE
-CHARACTER(LEN=1),INTENT(IN)                      :: CTT
-TYPE(TRUNC)                                      :: TRC
+! Truncations depending NDLON, NDGL
+TYPE(NBPTS),INTENT(IN)                           :: NBP_CIE ! NDLON, NDGL
+CHARACTER(LEN=1),INTENT(IN)                      :: CTT ! quadratic or linear
+TYPE(TRUNC)                                      :: TRC ! Truncations
 INTEGER(KIND=JPIM)                             :: TRONC
 
 SELECT CASE (CTT)

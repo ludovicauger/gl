@@ -43,45 +43,29 @@ SUBROUTINE SUVAZX
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFD2D, NFLEVG, NPROMA
+USE YOMDIM   , ONLY : NFD2D
 USE YOMSP    , ONLY : SPA3     ,SPA2 ,SPA1
 USE YOMCT0   , ONLY : NCONF    ,LSIMOB   ,LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMVAR   , ONLY : NUPTRA   ,LTOVSCV  ,LMODERR  ,LTSCV
-USE YOMCVA   , ONLY : NVAPARAM, YVAZX, YVAZ0, NVA2D, NVA3D
-USE YOMJG    , ONLY : LCTLFG
-USE YOMGEM   , ONLY : NGPTOT
+USE YOMCVA   , ONLY : NVAPARAM, YVAZX, YVAZ0
+USE YOMJG    , ONLY : JB_STRUCT ! LCTLFG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : NPSP
 USE YOMIOMI  , ONLY : LREADSP
 USE YOMTVRAD , ONLY : TOVSCVX
-USE YOMMODEL_ERROR, ONLY: NDIM_MODERR, SPCTLMODERR, SPFGMODERR, GPFGMODERR, &
-                     & SPGPMODERR, LFGMODERR, NTYPE_MODERR, LBGMODERR
-USE YOMJQ    , ONLY : LQEQB, LJQBAL
-USE SPECTRAL_FIELDS_MOD
-USE GRIDPOINT_FIELDS_MIX
-USE CONTROL_VECTORS
 USE YOMTS    , ONLY : TSCVX
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-TYPE(control_vector) :: YLCV
-REAL(KIND=JPRB), ALLOCATABLE :: ZGP3(:,:,:), ZGP2(:,:,:)
-LOGICAL :: llbal
-INTEGER(KIND=JPIM) :: il,jj,ii,INGPBLKS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "chavar.intfb.h"
 #include "chavarin.intfb.h"
 #include "getmini.intfb.h"
-#include "grid2spec.intfb.h"
-#include "spec2grid.intfb.h"
-#include "cvar3.intfb.h"
-#include "cvar3in.intfb.h"
 #include "suinif.intfb.h"
-#include "spec_concat.intfb.h"
-#include "spec_split.intfb.h"
 
 !      ----------------------------------------------------------------
 
@@ -121,75 +105,12 @@ IF (NCONF /= 131) THEN
 
 !      ----------------------------------------------------------------
 
-!*       3.    Setup of cold minimization jobs.
-
 ELSE
   IF (LSIMOB) CALL ABOR1('SUVAZX: LSIMOB no longer supported in conf 131.')
 
-  IF (NUPTRA==0) THEN
-    IF (LMODERR .AND. NTYPE_MODERR /= 1) THEN
-      IF (LFGMODERR.AND..NOT.LBGMODERR) THEN
-        IF (LJQBAL) write(NULOUT,*)'SUVAZX: Ignoring Jq balance operators'
-        llbal=.false.
-        INGPBLKS = (NGPTOT+NPROMA-1)/NPROMA
-        IF (LQEQB) THEN
-          ii=0
-          il=SPCTLMODERR%nspsizel
-          CALL ALLOCATE_CTLVEC(YLCV,LDINIT=.true.,KMERR=0)
-          IF (SIZE(YLCV%INITCV)/=il) CALL ABOR1('SUVAZX: Error LQEQB 1')
-          ALLOCATE(ZGP3(NPROMA,NFLEVG*NVA3D,INGPBLKS))
-          ALLOCATE(ZGP2(NPROMA,NVA2D,INGPBLKS))
-        ELSE
-          ALLOCATE (ZGP3(NPROMA,NFLEVG*NVA3D,INGPBLKS))
-          ALLOCATE (ZGP2(NPROMA,NVA2D,INGPBLKS))
-          ZGP3(:,:,:)=0.0_JPRB
-          ZGP2(:,:,:)=0.0_JPRB 
-        ENDIF
-
-!       Set model error first guess from control vector.
-!       To get zero perturbation in first TL run, need to convert 
-!       control vector back to model error and over-write model error
-!       first guess to avoid rounding error from cvar3+cvar3in. YT
-        DO jj=1,NDIM_MODERR
-          CALL GRID2SPEC(GPFGMODERR(jj),SPGPMODERR)
-          CALL SPEC_CONCAT(SPFGMODERR(jj),SPGPMODERR,SPCTLMODERR)
-
-          IF (LQEQB) THEN
-            CALL CVAR3(SPCTLMODERR,YLCV,ZGP3,ZGP2,0,llbal)
-            YVAZX%MODERR(ii+1:ii+il)=YLCV%INITCV(:)
-            ii=ii+il
-            SPCTLMODERR=0.0_JPRB
-            CALL CVAR3IN(YVAZX,SPCTLMODERR,ZGP3,ZGP2,0,llbal)
-          ELSE
-            CALL CVAR3(SPCTLMODERR,YVAZX,ZGP3,ZGP2,jj,llbal)
-            SPCTLMODERR=0.0_JPRB
-            CALL CVAR3IN(YVAZX,SPCTLMODERR,ZGP3,ZGP2,jj,llbal)
-          ENDIF
-
-          WRITE(NULOUT,*)'SUVAZX: Set MODERR part of CTLVEC from FGMODERR'
-          CALL SPECTRAL_NORM(SPCTLMODERR,'SUVAZX FGMODERR')
-          CALL SPEC_SPLIT(SPCTLMODERR,SPFGMODERR(jj),SPGPMODERR)
-          CALL SPEC2GRID(SPGPMODERR,GPFGMODERR(jj))
-        ENDDO
-
-        IF (LQEQB) THEN
-          IF (SIZE(YVAZX%MODERR)/=ii) CALL ABOR1('SUVAZX: Error LQEQB 2')
-          CALL DEALLOCATE_CTLVEC(YLCV)
-        ENDIF
-        DEALLOCATE(ZGP3)
-        DEALLOCATE(ZGP2)
-      ELSE
-        WRITE(NULOUT,*)'SUVAZX: Set MODERR part of CTLVEC to ZERO'
-      ENDIF
-    ENDIF
-    CALL FLUSH(NULOUT)
-
-!      ----------------------------------------------------------------
-
 !*       4.    Setup of warm minimization jobs.
 
-  ELSE
-
+  IF (NUPTRA>0) THEN
     WRITE(NULOUT,*) 'SUVAZX: set up YVAZX from binary files'
     CALL GETMINI(YVAZX)
     IF (.NOT.LREADSP) THEN
@@ -208,8 +129,8 @@ ELSE
   ENDIF
 
   YVAZ0=YVAZX
-  IF (LCTLFG) YVAZX=0.0_JPRB 
-  IF (LMODERR) YVAZX%moderr(:)=0.0_JPRB 
+  IF (JB_STRUCT%CONFIG%LCTLFG) YVAZX=0.0_JPRB 
+  IF (LMODERR) YVAZX%MODERR(:)=0.0_JPRB 
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SUVAZX',1,ZHOOK_HANDLE)

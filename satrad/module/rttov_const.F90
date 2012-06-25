@@ -47,21 +47,26 @@ Module rttov_const
   !  1.22  04/03/2008  Made min hard limit > zero (R Saunders)
   !  1.23  14/04/2008  Added SSM/T2 (R Saunders)
   !  1.24  02/06/2008  Changed mixing ratio for CO (R Saunders)
+  !  1.25  12/08/2008  Added SSMISZ for SSMIS chan19-22 - Zeeman (P. Rayer)
   !  1.26  29/01/2009  Add Kalpana and FY-3 (R Saunders)
-  !        15/04/2009 extent for consitency with yomtvrad.F90 (Qifeng Lu)
+  !  1.27  26/05/2009  Add more platforms and sensors (R Saunders)
+  !  1.28  02/12/2009  Add principal component capability (Marco matricardi)
+  !  1.29  15/01/2010  Add rttov9 intervals constants (P Marguinaud)
+  !  1.30  05/07/2010  Add maximum solar zenith angle constant (J Hocking)
+  !
+  ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
   !
   !1.1 general
   !-----------
   ! Version number of the current code
   Use parkind1, Only : jpim     ,jprb
   Implicit None
-  Integer(Kind=jpim), Parameter :: version = 9
-  Integer(Kind=jpim), Parameter :: release = 2
+  Integer(Kind=jpim), Parameter :: version = 10
+  Integer(Kind=jpim), Parameter :: release = 1
   Integer(Kind=jpim), Parameter :: minor_version = 0
 
-  Integer(Kind=jpim), Parameter :: version_compatible_min = 7 ! minimum version number
-!  Integer(Kind=jpim), Parameter :: version_compatible_max = 8 ! maximum version number
-  Integer(Kind=jpim), Parameter :: version_compatible_max = 9 ! maximum version number
+  Integer(Kind=jpim), Parameter :: version_compatible_min = 10 ! minimum version number
+  Integer(Kind=jpim), Parameter :: version_compatible_max = 10 ! maximum version number
           ! compatible for coefficients.
           ! coef files with "id_comp_lvl" outside range will be rejected
 
@@ -70,12 +75,6 @@ Module rttov_const
 
   Integer(Kind=jpim), Parameter :: default_err_unit = 0  ! standard error unit number
                               ! standard error unit number is 7 for HPUX
-  Logical , Parameter :: use_q2m = .false.    ! set to true to activate use of surface humidity
-  Logical , Parameter :: rt8_mode = .false. ! set true to make RTTOV_9 compute RTTOV-8 (non-linear tau etc) way
-  Logical , Parameter :: apply_reg_limits = .true. ! set to true makes rttov_checkinput reset the profiles
-                                                   ! variables to the regression limits if outside
-  Logical , Parameter :: lgradp = .true.  ! Allow TL/AD of user pressure levels
-                                           ! if the internal interpolation is used
 
   !1.2 physical constants
   !----------------------
@@ -139,7 +138,7 @@ Module rttov_const
   !----------------------------------------
 
   !platform id codes
-  Integer(Kind=jpim), Parameter :: nplatforms = 23
+  Integer(Kind=jpim), Parameter :: nplatforms = 27
   Integer(Kind=jpim), Parameter :: &
        & platform_id_noaa     = 1, &
        & platform_id_dmsp     = 2, &
@@ -157,69 +156,44 @@ Module rttov_const
        & platform_id_adeos    = 14, &
        & platform_id_mtsat    = 15, &
        & platform_id_coriolis = 16, &
-       & platform_id_npoess   = 17, &
+       & platform_id_jpss     = 17, &
        & platform_id_gifts    = 18, &
        & platform_id_xxxxx    = 19, &
        & platform_id_meghatr  = 20, &
        & platform_id_kalpana  = 21, &
        & platform_id_insat_3d = 22, &
-       & platform_id_fy3      = 23
+       & platform_id_fy3      = 23, &
+       & platform_id_coms     = 24, &
+       & platform_id_meteorm  = 25, &
+       & platform_id_gosat    = 26, &
+       & platform_id_calipso  = 27
 
   !platform names
   Character (len=8), Parameter :: platform_name(nplatforms) = &
        & (/ 'noaa    ', 'dmsp    ', 'meteosat', 'goes    ', 'gms     ', &
           & 'fy2     ', 'trmm    ', 'ers     ', 'eos     ', 'metop   ', &
           & 'envisat ', 'msg     ', 'fy1     ', 'adeos   ', 'mtsat   ', &
-          & 'coriolis', 'npoess  ', 'gifts   ', 'xxxxxxxx', 'meghatr ', &
-          & 'kalpana ', 'insat_3d', 'fy3     '/)
+          & 'coriolis', 'jpss    ', 'gifts   ', 'xxxxxxxx', 'meghatr ', &
+          & 'kalpana ', 'insat_3d', 'fy3     ', 'coms    ', 'meteor-m', &
+          & 'gosat   ', 'calipso '/) 
 
   !instrument id codes
   Integer(Kind=jpim), Parameter :: &
-       & inst_id_hirs   =  0, &
-       & inst_id_msu    =  1, &
-       & inst_id_ssu    =  2, &
-       & inst_id_amsua  =  3, &
-       & inst_id_amsub  =  4, &
-       & inst_id_avhrr  =  5, &
-       & inst_id_ssmi   =  6, &
-       & inst_id_vtpr1  =  7, &
-       & inst_id_vtpr2  =  8, &
-       & inst_id_tmi    =  9, &
-       & inst_id_ssmis  = 10, &
-       & inst_id_airs   = 11, &
-       & inst_id_hsb    = 12, &
-       & inst_id_modis  = 13, &
-       & inst_id_atsr   = 14, &
-       & inst_id_mhs    = 15, &
-       & inst_id_iasi   = 16, &
-       & inst_id_amsr   = 17, &
-       & inst_id_mtsatim= 18, &
-       & inst_id_atms   = 19, &
-       & inst_id_mviri  = 20, &
-       & inst_id_seviri = 21, &
-       & inst_id_goesim = 22, &
-       & inst_id_goessd = 23, &
-       & inst_id_gmsim  = 24, &
-       & inst_id_vissr  = 25, &
-       & inst_id_mvisr  = 26, &
-       & inst_id_cris   = 27, &
-       & inst_id_cmis   = 28, &
-       & inst_id_viirs  = 29, &
-       & inst_id_windsat= 30, &
-       & inst_id_gifts  = 31, &
-       & inst_id_ssmt1  = 32, &
-       & inst_id_ssmt2  = 33, &
-       & inst_id_saphir = 34, &
-       & inst_id_madras = 35, &
-       & inst_id_kavhrr = 37, &
-       & inst_id_iimager= 38, &
-       & inst_id_isoundr= 39, &
-       & inst_id_mwts   = 40, &
-       & inst_id_mwhs   = 41, &
-       & inst_id_iras   = 42, &
-       & inst_id_mwri   = 43
+       & inst_id_hirs   =  0, inst_id_msu    =  1, inst_id_ssu    =  2, inst_id_amsua  =  3, &
+       & inst_id_amsub  =  4, inst_id_avhrr  =  5, inst_id_ssmi   =  6, inst_id_vtpr1  =  7, &
+       & inst_id_vtpr2  =  8, inst_id_tmi    =  9, inst_id_ssmis  = 10, inst_id_airs   = 11, &
+       & inst_id_hsb    = 12, inst_id_modis  = 13, inst_id_atsr   = 14, inst_id_mhs    = 15, &
+       & inst_id_iasi   = 16, inst_id_amsr   = 17, inst_id_mtsatim= 18, inst_id_atms   = 19, &
+       & inst_id_mviri  = 20, inst_id_seviri = 21, inst_id_goesim = 22, inst_id_goessd = 23, &
+       & inst_id_gmsim  = 24, inst_id_vissr  = 25, inst_id_mvisr  = 26, inst_id_cris   = 27, &
+       & inst_id_cmis   = 28, inst_id_viirs  = 29, inst_id_windsat= 30, inst_id_gifts  = 31, &
+       & inst_id_ssmt1  = 32, inst_id_ssmt2  = 33, inst_id_saphir = 34, inst_id_madras = 35, &
+       & inst_id_ssmisz = 36, inst_id_kavhrr = 37, inst_id_iimager= 38, inst_id_isoundr= 39, &
+       & inst_id_mwts   = 40, inst_id_mwhs   = 41, inst_id_iras   = 42, inst_id_mwri   = 43, &
+       & inst_id_abi    = 44, inst_id_mi     = 45, inst_id_msumr  = 46, inst_id_tansofts= 47,&
+       & inst_id_iir    = 48, inst_id_mwr    = 49
 
-  Integer(Kind=jpim), Parameter :: ninst = 44
+  Integer(Kind=jpim), Parameter :: ninst = 50
   ! List of instruments  !!!! HIRS is number 0
   Character (len=8), Dimension(0:ninst-1),parameter :: inst_name =       &
         & (/ 'hirs    ', 'msu     ', 'ssu     ', 'amsua   ', 'amsub   ',  &
@@ -229,31 +203,35 @@ Module rttov_const
            & 'mviri   ', 'seviri  ', 'imager  ', 'sounder ', 'imager  ',  &
            & 'vissr   ', 'mvisr   ', 'cris    ', 'cmis    ', 'viirs   ',  &
            & 'windsat ', 'gifts   ', 'ssmt1   ', 'ssmt2   ', 'saphir  ',  &
-           & 'madras  ', '        ', 'kavhrr  ', 'iimager ', 'isoundr ',  &
-           & 'mwts    ', 'mwhs    ', 'iras    ', 'mwri    ' /)
+           & 'madras  ', 'ssmisz  ', 'kavhrr  ', 'iimager ', 'isoundr ',  &
+           & 'mwts    ', 'mwhs    ', 'iras    ', 'mwri    ', 'abi     ',  &
+           & 'mi      ', 'msumr   ', 'tansofts', 'iir     ', 'mwr     '/)
 
 
   !1.4 Coefficient file Section names
   !----------------------------------
-  Integer(Kind=jpim), Parameter :: nsections = 31
-  Integer(Kind=jpim), Parameter :: lensection = 22
+  Integer(Kind=jpim), Parameter :: nsections = 38
+  Integer(Kind=jpim), Parameter :: lensection = 23
   Character(len=lensection), Parameter :: section_types(nsections) = &
-    & (/ 'IDENTIFICATION        ', 'LINE-BY-LINE          ', &
-       & 'FAST_MODEL_VARIABLES  ', 'FILTER_FUNCTIONS      ', &
-       & 'FUNDAMENTAL_CONSTANTS ', 'SSIREM                ', &
-       & 'FASTEM                ', 'REFERENCE_PROFILE     ', &
-       & 'PROFILE_LIMITS        ', 'FAST_COEFFICIENTS     ', &
-       & 'COEF_SUB_FILES        ', 'GAZ_UNITS             ', &
-       & 'DIMENSIONS            ', 'FREQUENCIES           ', &
-       & 'HYDROMETEOR           ', 'CONVERSIONS           ', &
-       & 'EXTINCTION            ', 'ALBEDO                ', &
-       & 'ASYMMETRY             ', 'GAS_SPECTRAL_INTERVAL ', &
-       & 'TRANSMITTANCE_TRESHOLD', 'SOLAR_SPECTRUM        ', &
-       & 'WATER_OPTICAL_CONSTANT', 'WAVE_SPECTRUM         ', &
-       & 'AEROSOLS_PARAMETERS   ', 'AEROSOLS_COMPONENTS   ', &
-       & 'WATERCLOUD_TYPES      ', 'WATERCLOUD_PARAMETERS ', &
-       & 'ICECLOUD_TYPES        ', 'HEXAGONAL_PARAMETERS  ', &
-       & 'AGGREGATE_PARAMETERS  '/) 
+    & (/ 'IDENTIFICATION         ', 'LINE-BY-LINE           ', &
+       & 'FAST_MODEL_VARIABLES   ', 'FILTER_FUNCTIONS       ', &
+       & 'FUNDAMENTAL_CONSTANTS  ', 'SSIREM                 ', &
+       & 'FASTEM                 ', 'REFERENCE_PROFILE      ', &
+       & 'PROFILE_LIMITS         ', 'FAST_COEFFICIENTS      ', &
+       & 'COEF_SUB_FILES         ', 'GAZ_UNITS              ', &
+       & 'DIMENSIONS             ', 'FREQUENCIES            ', &
+       & 'HYDROMETEOR            ', 'CONVERSIONS            ', &
+       & 'EXTINCTION             ', 'ALBEDO                 ', &
+       & 'ASYMMETRY              ', 'GAS_SPECTRAL_INTERVAL  ', &
+       & 'TRANSMITTANCE_TRESHOLD ', 'SOLAR_SPECTRUM         ', &
+       & 'WATER_OPTICAL_CONSTANT ', 'WAVE_SPECTRUM          ', &
+       & 'AEROSOLS_PARAMETERS    ', 'AEROSOLS_COMPONENTS    ', &
+       & 'WATERCLOUD_TYPES       ', 'WATERCLOUD_PARAMETERS  ', &
+       & 'ICECLOUD_TYPES         ', 'HEXAGONAL_PARAMETERS   ', &
+       & 'AGGREGATE_PARAMETERS   ', 'PRINCOMP_PREDICTORS    ', &
+       & 'PRINCOMP_EIGENVECTORS  ', 'PRINCOMP_COEFFICIENTS  ', &
+       & 'EMISSIVITY_COEFFICIENTS', 'PC_REFERENCE_PROFILE   ', &
+       & 'PC_PROFILE_LIMITS      ', 'INSTRUMENT_NOISE       '/)
 
   !sensors id codes
   Integer(Kind=jpim), Parameter :: nsensors = 4
@@ -266,6 +244,20 @@ Module rttov_const
   !sensors names
   Character (len=2), Parameter :: sensor_name(nsensors) = &
        & (/ 'ir', 'mw', 'hi', 'po' /) 
+
+  ! these codes are for the instrument from the inst_name array
+  Integer(Kind=jpim), Parameter :: sensor_id(0:ninst-1) = (/ &
+    sensor_id_ir, sensor_id_mw, sensor_id_ir, sensor_id_mw, sensor_id_mw,  &
+    sensor_id_ir, sensor_id_mw, sensor_id_ir, sensor_id_ir, sensor_id_mw,  &
+    sensor_id_mw, sensor_id_hi, sensor_id_mw, sensor_id_ir, sensor_id_ir,  &
+    sensor_id_mw, sensor_id_hi, sensor_id_mw, sensor_id_ir, sensor_id_mw,  &
+    sensor_id_ir, sensor_id_ir, sensor_id_ir, sensor_id_ir, sensor_id_ir,  &
+    sensor_id_ir, sensor_id_ir, sensor_id_hi, sensor_id_mw, sensor_id_ir,  &
+    sensor_id_mw, sensor_id_hi, sensor_id_mw, sensor_id_mw, sensor_id_mw,  &
+    sensor_id_mw, sensor_id_mw, sensor_id_ir, sensor_id_ir, sensor_id_ir,  &
+    sensor_id_mw, sensor_id_mw, sensor_id_ir, sensor_id_mw, sensor_id_ir,  &
+    sensor_id_ir, sensor_id_ir, sensor_id_hi, sensor_id_ir, sensor_id_mw   &
+  /)
 
   !gas id codes
   Integer(Kind=jpim), Parameter :: ngases_max = 8
@@ -371,6 +363,9 @@ Module rttov_const
   ! Cloud Top Pressure
   Real(Kind=jprb), Parameter :: ctpmax = 1100.0_JPRB      ! (hPa)
   Real(Kind=jprb), Parameter :: ctpmin =   50.0_JPRB      ! (hPa)
+  ! Magnetic field strength
+  Real(Kind=jprb), Parameter :: bemax = 0.7_JPRB          ! (Gauss)
+  Real(Kind=jprb), Parameter :: bemin = 0.2_JPRB          ! (Guass)
 
 
   !1.10  Maximum Optical Depth
@@ -380,10 +375,15 @@ Module rttov_const
   ! e(-50) -> 10**-22
   Real(Kind=jprb), Parameter  :: max_optical_depth = 50._JPRB
 
+  !1.11  Maximum solar zenith angle for which to apply solar calculation
+  !---------------------------------------------------------------------
+  Real(Kind=jprb), Parameter  :: max_sol_zen = 84._JPRB
+  
+  
   !2 RTTOV7 aux parameters
   !-------------------------
   Integer(Kind=jpim), Parameter :: fastem_sp = 5  ! max. number of fastem surface parameters
-  Integer(Kind=jpim), Parameter :: mwcldtp = 322.0_JPRB  ! Upper pressure level (HPa) for lwp calcs
+  Real(Kind=jprb), Parameter    :: mwcldtp = 322.0_JPRB  ! Upper pressure level (HPa) for lwp calcs
   Real(Kind=jprb), Parameter    :: pressure_top = 0.004985_JPRB ! Pressure of top level for
                                                 ! Line/Line calculations (hPa)
   Real(Kind=jprb) , Dimension(8), Parameter :: dcoeff =        &! Debye coefs
@@ -392,29 +392,47 @@ Module rttov_const
 
   !2.1 Polarisation definitions
   !----------------------------
-  ! 1 = 0.5 (V+H)
-  ! 2 = QV
-  ! 3 = QH
-  ! 4 = V
-  ! 5 = H
-  ! 6 = V , H
-  ! 7 = Stokes (i.e. V , H , U, RHC)
+  ! == pol_id +1
+  !   1 average of vertical and horizontal
+  !   2 nominal vertical at nadir, rotating
+  !      with view angle
+  !   3 nominal horizontal at nadir, rotating
+  !      with view angle
+  !   4 vertical
+  !   5 horizontal
+  !   6 + 45 minus -45 (3rd stokes vector)
+  !   7 left circular - right circular (4th stokes vector)
   Integer(Kind=jpim), Dimension(7), Parameter :: npolar_compute = &
    & (/ 2, 2, 2, 1, 1, 2, 4/) 
   Integer(Kind=jpim), Dimension(7), Parameter :: npolar_return = &
    & (/ 1, 1, 1, 1, 1, 2, 4/) 
-  Real(Kind=jprb), Parameter :: pol_v(3,5) = Reshape( &
+
+  ! pol_v and pol_h give proportion of v and h pol to use in emissivity calculation
+  ! pol_s3 adds the 3rd/4th stokes vectors
+  Real(Kind=jprb), Parameter :: pol_v(3,7) = Reshape( &
     & (/ 0.5_JPRB, 0.0_JPRB, 0.0_JPRB, &
        & 0.0_JPRB, 0.0_JPRB, 1.0_JPRB, &
        & 0.0_JPRB, 1.0_JPRB, 0.0_JPRB, &
        & 1.0_JPRB, 0.0_JPRB, 0.0_JPRB, &
-       & 0.0_JPRB, 0.0_JPRB, 0.0_JPRB  /), (/3,5/) ) 
-  Real(Kind=jprb), Parameter :: pol_h(3,5) = Reshape( &
+       & 0.0_JPRB, 0.0_JPRB, 0.0_JPRB, &
+       & 0.0_JPRB, 0.0_JPRB, 0.0_JPRB, &
+       & 0.0_JPRB, 0.0_JPRB, 0.0_JPRB  /), (/3,7/) )
+  Real(Kind=jprb), Parameter :: pol_h(3,7) = Reshape( &
     & (/ 0.5_JPRB, 0.0_JPRB, 0.0_JPRB, &
        & 0.0_JPRB, 1.0_JPRB, 0.0_JPRB, &
        & 0.0_JPRB, 0.0_JPRB, 1.0_JPRB, &
        & 0.0_JPRB, 0.0_JPRB, 0.0_JPRB, &
-       & 1.0_JPRB, 0.0_JPRB, 0.0_JPRB  /), (/3,5/) ) 
+       & 1.0_JPRB, 0.0_JPRB, 0.0_JPRB, &
+       & 0.0_JPRB, 0.0_JPRB, 0.0_JPRB, &
+       & 0.0_JPRB, 0.0_JPRB, 0.0_JPRB  /), (/3,7/) )
+  Real(Kind=jprb), Parameter :: pol_s3(0:1,7) = Reshape( &
+    & (/ 0.0_JPRB, 0.0_JPRB, &
+       & 0.0_JPRB, 0.0_JPRB, &
+       & 0.0_JPRB, 0.0_JPRB, &
+       & 0.0_JPRB, 0.0_JPRB, &
+       & 0.0_JPRB, 0.0_JPRB, &
+       & 1.0_JPRB, 0.0_JPRB, &
+       & 0.0_JPRB, 1.0_JPRB  /), (/2,7/) )
 
   !3 RTTOVSCATT aux parameters
   !---------------------------
@@ -422,9 +440,9 @@ Module rttov_const
   Real(Kind=jprb), Parameter :: ccthres = 0.05_JPRB 
   ! Minimum single scattering albedo processed by rttov_scatt
   Real(Kind=jprb), Parameter :: min_ssa = 1.0E-03_JPRB
-  ! Rain density (g.m-3)
+  ! Rain density (g.cm-3)
   Real(Kind=jprb), Parameter :: rho_rain = 1.0_JPRB
-  ! Snow density (g.m-3)
+  ! Snow density (g.cm-3)
   Real(Kind=jprb), Parameter :: rho_snow = 0.1_JPRB
 
   ! Flags to identify function in shared K/Adjoint routines
@@ -500,8 +518,6 @@ Module rttov_const
            & 'cucp', &
            & 'cuma' /) 
 
-  Real(Kind=jprb), Parameter :: cldstr_threshold=0.05_JPRB
-
   Integer(Kind=jpim), Parameter:: ncldtyp=6
 
   Integer(Kind=jpim), Parameter:: jpazn=11
@@ -513,6 +529,23 @@ Module rttov_const
   Real(Kind=jprb), Parameter :: min_tau = 1.0e-8_JPRB
   Real(Kind=jprb), Parameter :: min_od  = 1.0e-5_JPRB
 
-  Real(Kind=jprb), Parameter :: lbltop  = 0.005_JPRB ! hPa
+!
+! These are the RTTOV9 wavenumbers that make intervals
+!
+  Real(Kind=jprb), Parameter :: rttov9_wv0690_50 =  690.50_JPRB, &
+                                rttov9_wv1050_00 = 1050.00_JPRB, &
+                                rttov9_wv1095_25 = 1095.25_JPRB, &
+                                rttov9_wv1100_25 = 1100.25_JPRB, &
+                                rttov9_wv1350_25 = 1350.25_JPRB, &
+                                rttov9_wv1750_25 = 1750.25_JPRB, &
+                                rttov9_wv1900_25 = 1900.25_JPRB, &
+                                rttov9_wv1995_00 = 1995.00_JPRB, &
+                                rttov9_wv2000_00 = 2000.00_JPRB, &
+                                rttov9_wv2250_00 = 2250.00_JPRB, &
+                                rttov9_wv2295_25 = 2295.25_JPRB, &
+                                rttov9_wv2360_00 = 2360.00_JPRB, &
+                                rttov9_wv2380_25 = 2380.25_JPRB, &
+                                rttov9_wv2660_25 = 2660.25_JPRB, &
+                                rttov9_wv2760_25 = 2760.25_JPRB
 
 End Module rttov_const

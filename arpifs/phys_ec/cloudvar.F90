@@ -135,7 +135,8 @@ DO JK=KTOP,KBOT
 
   DO JL=KIDIA,KFDIA
     LLITER(JL)=.FALSE.
-    IF (ZL(JL)<=0.0_JPRB) THEN ! clear sky points
+!   IF (ZL(JL)<=0.0_JPRB) THEN ! clear sky points
+    IF (ZL(JL)<=1.E-35_JPRB) THEN ! or so
       IIIDX(JL)=0
     ELSEIF (PQ(JL,JK)>=PSAT(JL,JK)) THEN ! overcast points
       IIIDX(JL)=1

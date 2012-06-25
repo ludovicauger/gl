@@ -1,12 +1,11 @@
-SUBROUTINE SLEXTPOLAD(KSLWIDE,&
- & KASLB1,KDGSAG,KDGENG,KDGSAL,KDGENL,KFLDSLB,KSLSTA,KSLONL,KSLOFF,&
+SUBROUTINE SLEXTPOLAD(YDSL,KDGSAG,KDGENG,KDGSAL,KDGENL,KFLDSLB,&
  & KDGLG,KLOENG,KFRSTLOFF,KYFRSTACTLAT,KYLSTACTLAT,&
  & PARSLB,PB1A,KMASK1)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMMASK  , ONLY : LSLONDEM
+USE EINT_MOD  ,ONLY : SL_STRUCT
 
 !****-------------------------------------------------------------------
 !**** *SLEXTPOLAD* - Communication for horizontal interpolations: 
@@ -26,18 +25,12 @@ USE YOMMASK  , ONLY : LSLONDEM
 
 !        Explicit arguments :
 !        --------------------
-!        - KSLWIDE    : number of rows the model lagged part runs behind.
-!        - KASLB1     : local inner dimension of interpolation buffer.
+!        - YDSL       : SL_STRUCT definition
 !        - KDGSAG     : Global version of KDGSA
 !        - KDGENG     : Global version of KDGEN
 !        - KDGSAL     : Local version of KDGSA , always 1
 !        - KDGENL     : No. of latitude rows for which this process has grid points
 !        - KFLDSLB    : number of fields.
-!        - KSLSTA     : interpolation buffer start position of grid columns
-!                       on latitudes.
-!        - KSLONL     : interpolation buffer number of grid column on latitudes.
-!        - KSLOFF     : interpolation buffer offset to start of each row in
-!                       the interpolation buffer.
 !        - KDGLG      : number of latitude rows
 !        - KLOENG     : Number of grid points per latitude
 !        - KFRSTLOFF  : offset for first lat of own a-set in grid-point space,
@@ -48,7 +41,7 @@ USE YOMMASK  , ONLY : LSLONDEM
 !                        it is klstlat(my_region_ns)
 !        - PARSLB     : parity for extra-polar calculations.
 !        - PB1A       : fields to be computed at the extra-polar latitudes.
-!        - KMASK1     : Mask1 for on demand-comms (updated)
+!        - KMASK1     : Optional - Mask1 for on demand-comms (updated)
 
 !        Implicit arguments :
 !        --------------------
@@ -75,35 +68,32 @@ USE YOMMASK  , ONLY : LSLONDEM
 !      02-10-01  G.Mozdzynski     support for radiation on-demand comms
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K.Yessad (Dec 2008) Cleanings
+!      G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSLWIDE 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
+TYPE(SL_STRUCT),   INTENT(IN)    :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGSAG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGENG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGSAL 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGENL 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSLB 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSLSTA(KDGSAL-KSLWIDE:KDGENL+KSLWIDE) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSLONL(KDGSAL-KSLWIDE:KDGENL+KSLWIDE) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSLOFF(KDGSAL-KSLWIDE:KDGENL+KSLWIDE) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGLG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLOENG(KDGSAG:KDGENG) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFRSTLOFF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KYFRSTACTLAT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KYLSTACTLAT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PARSLB(KFLDSLB) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1A(KASLB1,KFLDSLB,1) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KMASK1(KASLB1+4) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1A(YDSL%NASLB1,KFLDSLB,1) 
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(OUT)   :: KMASK1(YDSL%NASLB1+4) 
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IEND, IGLGLO, IGLLOC, IGLSGLO, IGLSLOC, ILFB,&
  & ILPT, ILSB, IPT, IPTF, IST, JFLD, JGLLOC, JLP  
 
-LOGICAL :: LLNOR, LLSUD
+LOGICAL :: LLNOR, LLSUD, LLMASK1
 INTEGER(KIND=JPIM) :: ILEN, JOFF
 INTEGER(KIND=JPIM),ALLOCATABLE :: IPTA(:), IPTFA(:), I_LPTA(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -112,12 +102,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SLEXTPOLAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
+LLMASK1=.FALSE.
+IF( PRESENT(KMASK1) .AND. YDSL%LSLONDEM ) LLMASK1=.TRUE.
+
 ILEN=1
 
 !     ** Search through all latitudes within halo region.
 
-ILSB=MAX(KDGSAG,KYFRSTACTLAT-KSLWIDE)-KFRSTLOFF
-ILFB=MIN(KDGENG,KYLSTACTLAT +KSLWIDE)-KFRSTLOFF
+ILSB=MAX(KDGSAG,KYFRSTACTLAT-YDSL%NSLWIDE)-KFRSTLOFF
+ILFB=MIN(KDGENG,KYLSTACTLAT +YDSL%NSLWIDE)-KFRSTLOFF
 
 !     ** If complete latitude present we correct for additional points
 !        required at start/finish for interpolation star.
@@ -127,9 +120,9 @@ CALL GSTATS(1815,0)
 !$OMP& PRIVATE(JGLLOC,IST,IEND,JFLD)
 DO JFLD=1,KFLDSLB
   DO JGLLOC=ILSB,ILFB
-    IF (KLOENG(JGLLOC+KFRSTLOFF) == KSLONL(JGLLOC)) THEN
-      IST =KSLOFF(JGLLOC)-1
-      IEND=KSLOFF(JGLLOC)+KLOENG(JGLLOC+KFRSTLOFF)
+    IF (KLOENG(JGLLOC+KFRSTLOFF) == YDSL%NSLONL(JGLLOC)) THEN
+      IST =YDSL%NSLOFF(JGLLOC)-1
+      IEND=YDSL%NSLOFF(JGLLOC)+KLOENG(JGLLOC+KFRSTLOFF)
       PB1A(IST+3,JFLD,1)=PB1A(IST+3,JFLD,1)+PB1A(IEND+2,JFLD,1)
       PB1A(IST+2,JFLD,1)=PB1A(IST+2,JFLD,1)+PB1A(IEND+1,JFLD,1)
       PB1A(IEND ,JFLD,1)=PB1A(IEND ,JFLD,1)+PB1A(IST +1,JFLD,1)
@@ -139,10 +132,10 @@ ENDDO
 !$OMP END PARALLEL DO
 
 DO JGLLOC=ILSB,ILFB
-  IF (KLOENG(JGLLOC+KFRSTLOFF) == KSLONL(JGLLOC)) THEN
-    IST =KSLOFF(JGLLOC)-1
-    IEND=KSLOFF(JGLLOC)+KLOENG(JGLLOC+KFRSTLOFF)
-    IF(LSLONDEM)THEN
+  IF (KLOENG(JGLLOC+KFRSTLOFF) == YDSL%NSLONL(JGLLOC)) THEN
+    IST =YDSL%NSLOFF(JGLLOC)-1
+    IEND=YDSL%NSLOFF(JGLLOC)+KLOENG(JGLLOC+KFRSTLOFF)
+    IF(LLMASK1)THEN
       KMASK1(IST+3)=1
       KMASK1(IST+2)=1
       KMASK1(IEND)=1
@@ -153,7 +146,7 @@ DO JGLLOC=ILSB,ILFB
   LLSUD=(IGLGLO >= KDGLG+1).AND.(IGLGLO <= KDGENG)
   IF (LLNOR.OR.LLSUD) THEN
     IGLLOC=IGLGLO-KFRSTLOFF
-    ILEN=MAX(ILEN,KSLONL(IGLLOC))
+    ILEN=MAX(ILEN,YDSL%NSLONL(IGLLOC))
   ENDIF
 ENDDO
 
@@ -189,25 +182,25 @@ DO JGLLOC=ILSB,ILFB
 !           The mirrored latitudes close to the poles require correction for
 !           symmetric and antisymmetric properties (PARSLB).
 
-    DO JLP=KSLSTA(IGLLOC),KSLONL(IGLLOC)+KSLSTA(IGLLOC)-1
+    DO JLP=YDSL%NSLSTA(IGLLOC),YDSL%NSLONL(IGLLOC)+YDSL%NSLSTA(IGLLOC)-1
 
       ILPT=MOD(JLP-1+KLOENG(IGLGLO),KLOENG(IGLGLO))+1
-      IPT =KSLOFF(IGLLOC)+&
-       & MOD(ILPT-KSLSTA(IGLLOC)+KLOENG(IGLGLO),KLOENG(IGLGLO))  
-      IPTF=KSLOFF(IGLSLOC)+&
-       & MOD(ILPT-KSLSTA(IGLSLOC)+KLOENG(IGLSGLO),KLOENG(IGLSGLO))  
-      JOFF=JLP-KSLSTA(IGLLOC)+1
+      IPT =YDSL%NSLOFF(IGLLOC)+&
+       & MOD(ILPT-YDSL%NSLSTA(IGLLOC)+KLOENG(IGLGLO),KLOENG(IGLGLO))  
+      IPTF=YDSL%NSLOFF(IGLSLOC)+&
+       & MOD(ILPT-YDSL%NSLSTA(IGLSLOC)+KLOENG(IGLSGLO),KLOENG(IGLSGLO))  
+      JOFF=JLP-YDSL%NSLSTA(IGLLOC)+1
       IPTA (JOFF)=IPT
       IPTFA(JOFF)=IPTF
       I_LPTA(JOFF)=0
-      IF(LSLONDEM) KMASK1(IPT+1)=1
+      IF(LLMASK1) KMASK1(IPT+1)=1
 
 !           update only if the polar mimic points are required on this processor
 
-      IF ( (KSLOFF(IGLSLOC) <= IPTF).AND.&
-         & (IPTF <= KSLOFF(IGLSLOC)+KSLONL(IGLSLOC)-1) ) THEN  
+      IF ( (YDSL%NSLOFF(IGLSLOC) <= IPTF).AND.&
+         & (IPTF <= YDSL%NSLOFF(IGLSLOC)+YDSL%NSLONL(IGLSLOC)-1) ) THEN  
         I_LPTA(JOFF)=1
-        IF(LSLONDEM)THEN
+        IF(LLMASK1)THEN
           KMASK1(IPTF+1)=1
           KMASK1(IPT+1)=1
         ENDIF
@@ -217,11 +210,11 @@ DO JGLLOC=ILSB,ILFB
 
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JFLD,JLP,IPT,IPTF)
     DO JFLD=1,KFLDSLB
-      DO JLP=1,KSLONL(IGLLOC)
+      DO JLP=1,YDSL%NSLONL(IGLLOC)
         IPT=IPTA(JLP)
         PB1A(IPT+1,JFLD,1)=PARSLB(JFLD)*PB1A(IPT+1,JFLD,1)
       ENDDO
-      DO JLP=1,KSLONL(IGLLOC)
+      DO JLP=1,YDSL%NSLONL(IGLLOC)
         IPT =IPTA(JLP)
         IPTF=IPTFA(JLP)
         IF(I_LPTA(JLP) == 1) THEN

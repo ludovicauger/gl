@@ -40,7 +40,7 @@ USE YOEAERSNK ,ONLY : RFRAER
 USE YOEAERSRC ,ONLY : NINDAER
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOEDBUG   ,ONLY : KSTPDBG, NSTPDBG
+!USE YOEDBUG   ,ONLY : KSTPDBG, NSTPDBG
 
 IMPLICIT NONE
 
@@ -116,11 +116,10 @@ ENDIF
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-
 !-- initialisation
 
-    ZAERI(JL,JK) = PAERO(JL,JK)
-
+    ZAERI(JL,JK) = PAERO(JL,JK) + PTSPHY * PTAERI(JL,JK)
+     
     ZRHO=PRHO(JL,JK)                          ! in kg m-3
     ZDZ =PDZ(JL,JK)                           ! in m
     ZDP =PDP(JL,JK)                           ! in Pa (kg m-1 s-2) 

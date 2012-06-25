@@ -10,29 +10,32 @@ SET $kset = 0;
 
 CREATE VIEW robhdr_screen AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
-#ifdef ECMA
-	 sonde_type,                   // r/o for Aeolus processing, MUST BE SECOND
-	 sat.offset,                   // r/o for Aeolus processing
-	 timeslot,                        // r/o for Aeolus processing
-#endif //* ECMA *//
+         retrtype UPDATED,             // possibly updated, MUST BE SECOND for Aeolus
+         sat.offset,                   // r/o for Aeolus processing
+         timeslot,                        // r/o for Aeolus processing
          body.len,                     // r/o
-         abnob, mapomm,                       // r/o
+         abnob, mapomm,                // r/o
          obstype,                      // r/o
          date, time,                   // r/o
          sensor,                       // r/o
-         codetype UPDATED,            // possibly updated
+         codetype UPDATED,             // possibly updated
          instrument_type UPDATED,      // possibly updated
-         retrtype UPDATED,       // possibly updated
-         areatype UPDATED,            // possibly updated
-         report_event1  UPDATED,              // possibly updated
-         report_status  UPDATED,              // possibly updated
+         areatype UPDATED,             // possibly updated
+         report_event1  UPDATED,       // possibly updated
+         report_status  UPDATED,       // possibly updated
          stalt  UPDATED,               // possibly updated
          statid,                       // r/o
          lat,lon,                      // r/o
          zenith,
-         anemoht,                      // r/o
-         orography,                       // r/o
-	 radcurv,                      // r/o
+         lsm           UPDATED,                   
+         seaice        UPDATED,                
+         orography     UPDATED,                
+         tsfc          UPDATED,            
+         albedo        UPDATED,            
+         windspeed10m  UPDATED,        
+         u10m          UPDATED,        
+         v10m          UPDATED,        
+         snow_depth    UPDATED,            
   FROM   index, hdr, sat, modsurf
   WHERE	 kset = $kset
 ;

@@ -4,7 +4,7 @@
            & PQS, PGZ0, PGZ0H, PT2M, PQ2M, PRH2M, PU10M, PV10M, PFCLL, PFCLN, &
            & PFEVL, PFEVN, PSSO_STDEV, PTWSNOW , PBUDLW, PBUDSW, PLE)
 
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPRB, JPIM
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !!****  *AC_GROUND_PARAM*  
@@ -61,43 +61,43 @@ IMPLICIT NONE
 !*      0.1    declarations of arguments
 
  
-INTEGER,                 INTENT(IN)  :: KBL       ! NPROMA-packat number
-INTEGER,                 INTENT(IN)  :: KGPCOMP
-INTEGER,                 INTENT(IN)  :: KLON      ! horizontal dimension
-INTEGER,                 INTENT(IN)  :: KST       ! start of physical values
-INTEGER,                 INTENT(IN)  :: KEND      ! end of physical values
-INTEGER,                 INTENT(IN)  :: KLEV      ! number of vertcal levels given
-INTEGER,                 INTENT(IN)  :: KORDER    ! 1 when levels are from
+INTEGER(KIND=JPIM),                 INTENT(IN)  :: KBL       ! NPROMA-packat number
+INTEGER(KIND=JPIM),                 INTENT(IN)  :: KGPCOMP
+INTEGER(KIND=JPIM),                 INTENT(IN)  :: KLON      ! horizontal dimension
+INTEGER(KIND=JPIM),                 INTENT(IN)  :: KST       ! start of physical values
+INTEGER(KIND=JPIM),                 INTENT(IN)  :: KEND      ! end of physical values
+INTEGER(KIND=JPIM),                 INTENT(IN)  :: KLEV      ! number of vertcal levels given
+INTEGER(KIND=JPIM),                 INTENT(IN)  :: KORDER    ! 1 when levels are from
                                                   ! bottom to top, -1 otherwise
-INTEGER,                 INTENT(IN)  :: KDGUNG, KDGUXG,KDLUNG, KDLUXG !dim param
+INTEGER(KIND=JPIM),                 INTENT(IN)  :: KDGUNG, KDGUXG,KDLUNG, KDLUXG !dim param
                                                   ! to fill E-Zone
 LOGICAL,                 INTENT(IN)  :: OSURFEX_KFROM  ! for communications
-REAL, DIMENSION(KLON),   INTENT(IN)  :: PINDX     ! x coordinate on the plane
-REAL, DIMENSION(KLON),   INTENT(IN)  :: PINDY     ! y coordinate on the plane
-REAL, DIMENSION(KLON),   INTENT(IN)  :: PZS       ! orography (of atmospheric model) 
-REAL, DIMENSION(KLON),   INTENT(IN)  :: PFEV      ! surface flux of water vapor (m/s*kg/kg)
-REAL, DIMENSION(KLON,KLEV),   INTENT(IN)  :: PUN  ! zonal wind at lowest model level
-REAL, DIMENSION(KLON,KLEV),   INTENT(IN)  :: PVN  ! meridional wind at lowest model level
-REAL, DIMENSION(KLON,KLEV),   INTENT(IN)  :: PHEIGHT ! height of U and V levels
-REAL, DIMENSION(KLON),        INTENT(IN)  :: PLWNET  ! atmospheric net thermic flux
-REAL, DIMENSION(KLON),        INTENT(IN)  :: PSWNET  ! atmospheric net shortwave flux
-REAL, DIMENSION(KLON),   INTENT(OUT) :: PQS       ! surface humidity
-REAL, DIMENSION(KLON),   INTENT(OUT) :: PGZ0      ! rougness lenght for momentum
-REAL, DIMENSION(KLON),   INTENT(OUT) :: PGZ0H     ! rouhness length for heat 
-REAL, DIMENSION(KLON),   INTENT(OUT) :: PT2M      ! temperature at 2m 
-REAL, DIMENSION(KLON),   INTENT(OUT) :: PQ2M      ! specific humidity at 2m 
-REAL, DIMENSION(KLON),   INTENT(OUT) :: PRH2M     ! relative humidity at 2m 
-REAL, DIMENSION(KLON),   INTENT(OUT) :: PU10M     ! zonal wind at 10m
-REAL, DIMENSION(KLON),   INTENT(OUT) :: PV10M     ! meridional wind at 10m
-REAL, DIMENSION(KLON),   INTENT(OUT) :: PFCLL     ! flux de chaleur latente (liquide)
-REAL, DIMENSION(KLON),   INTENT(OUT) :: PFCLN     ! flux de chaleur latente (solide)
-REAL, DIMENSION(KLON),   INTENT(OUT) :: PFEVL     ! flux de vapeur d'eau sur eau liq.
-REAL, DIMENSION(KLON),   INTENT(OUT) :: PFEVN     ! flux de vapeur d'eau sur neige
-REAL, DIMENSION(KLON),   INTENT(OUT) :: PSSO_STDEV! S.S.O. standard deviation (m)
-REAL, DIMENSION(KLON),   INTENT(OUT) :: PTWSNOW   ! Snow total reservoir
-REAL, DIMENSION(KLON),   INTENT(OUT) :: PBUDLW    ! Longwave budget betwwen ARP and SURFEX
-REAL, DIMENSION(KLON),   INTENT(OUT) :: PBUDSW    ! Shortwave budget betwwen ARP and SURFEX
-REAL, DIMENSION(KLON),   INTENT(OUT) :: PLE       ! Surface latent heat flux
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(IN)  :: PZS       ! orography (of atmospheric model) 
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(IN)  :: PFEV      ! surface flux of water vapor (m/s*kg/kg)
+REAL(KIND=JPRB), DIMENSION(KLON,KLEV),   INTENT(IN)  :: PUN  ! zonal wind at lowest model level
+REAL(KIND=JPRB), DIMENSION(KLON,KLEV),   INTENT(IN)  :: PVN  ! meridional wind at lowest model level
+REAL(KIND=JPRB), DIMENSION(KLON,KLEV),   INTENT(IN)  :: PHEIGHT ! height of U and V levels
+REAL(KIND=JPRB), DIMENSION(KLON),        INTENT(IN)  :: PLWNET  ! atmospheric net thermic flux
+REAL(KIND=JPRB), DIMENSION(KLON),        INTENT(IN)  :: PSWNET  ! atmospheric net shortwave flux
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(IN)  :: PINDX     ! x coordinate on the plane
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(IN)  :: PINDY     ! y coordinate on the plane
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PQS       ! surface humidity
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PGZ0      ! rougness lenght for momentum
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PGZ0H     ! rouhness length for heat 
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PT2M      ! temperature at 2m 
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PQ2M      ! specific humidity at 2m 
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PRH2M     ! relative humidity at 2m 
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PU10M     ! zonal wind at 10m
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PV10M     ! meridional wind at 10m
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PFCLL     ! flux de chaleur latente (liquide)
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PFCLN     ! flux de chaleur latente (solide)
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PFEVL     ! flux de vapeur d'eau sur eau liq.
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PFEVN     ! flux de vapeur d'eau sur neige
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PSSO_STDEV! S.S.O. standard deviation (m)
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PTWSNOW   ! Snow total reservoir
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PBUDLW    ! Longwave budget betwwen ARP and SURFEX
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PBUDSW    ! Shortwave budget betwwen ARP and SURFEX
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PLE       ! Surface latent heat flux
 
 !-------------------------------------------------------------------------------
 

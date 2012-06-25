@@ -51,9 +51,9 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMCVA   , ONLY : YRSCALPSQRT
 USE YOMVAR   , ONLY : NBGVECS  ,MBGVEC   ,NOANEF    ,LTWBGV   ,LWRIBVEC ,&
  & LBGTRUNC ,LBGM     ,NSSBGV_COUNT, LANOBS  , LMODERR
-USE YOMJG    , ONLY : LSUBBG, LCTLFG, NOFCEF, N_SPJB_VARS, SPJB_VARS_INFO
+USE YOMJG    , ONLY : JB_STRUCT ! LSUBBG, LCTLFG, NOFCEF, N_SPJB_VARS,
+                                ! SPJB_VARS_INFO, FCEBUF
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMFCEB  , ONLY : FCEBUF
 USE YOMANEB  , ONLY : NANEBQ   ,NANEBVO  ,ANEBUF
 USE YOMMP    , ONLY : NOUTTYPE ,NPSP
 USE YOMIO    , ONLY : LPPTSF
@@ -65,15 +65,18 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMGRB   , ONLY : NGRBVO, NGRBQ
 USE TRAJECTORY_MOD, ONLY: ltrajgp, get_traj_spec
 USE YOMRANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_SCAN2MTL
-USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, MSTEPERR, SPMODERR, GPMODERR
+USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, MSTEPERR
 USE RANDOM_NUMBERS_MIX
 USE CONTROL_VECTORS
-USE SPECTRAL_FIELDS_MOD
+USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=)
+! USE SPECTRAL_FIELDS_MOD
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZDUM(1,1)
-REAL(KIND=JPRB) :: zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
+REAL(KIND=JPRB) :: zane(NPROMA,NOANEF),zfce(NPROMA,JB_STRUCT%JB_DATA%NOFCEF)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:),ZSPA2(:,:), zgfl(:,:,:,:)
 
 type(control_vector) :: YL_ZCHI_DV
@@ -85,6 +88,8 @@ LOGICAL :: LL131TL, llfdbop, LLOBS, LLPPTSF
 
 REAL(KIND=JPRB) :: zrnbg
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!-----------------------------------------------------------------------
 
 #include "chavarin.intfb.h"
 #include "cnt3tl.intfb.h"
@@ -105,16 +110,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "dealldfi.intfb.h"
 #include "abor1.intfb.h"
 #include "weak_constraint_tl.intfb.h"
-#include "add_moderr_tl.intfb.h"
 
-!     ------------------------------------------------------------------
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('BGVECS',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 
 !              1. Randomization Estimate
 !              -------------------------
 
 ! Preset anebuf to 0
 
-IF (LHOOK) CALL DR_HOOK('BGVECS',0,ZHOOK_HANDLE)
 CALL GSTATS(1444,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jkglo,istc,iendc)
 do jkglo=1,NGPTOT,NPROMA
@@ -180,18 +185,15 @@ IF (NBGVECS > 0) THEN
 
 !--- transform to model variable space
 
-    LSUBBG = .false.
+    JB_STRUCT%JB_DATA%LSUBBG = .false.
     call CHAVARIN (YL_ZCHI_DV)
-    LSUBBG = .NOT.LCTLFG
+    JB_STRUCT%JB_DATA%LSUBBG = .NOT.JB_STRUCT%CONFIG%LCTLFG
 
     IF (LMODERR) THEN
       iweak=MSTEPERR(0)
       IF (NTYPE_MODERR==1.AND.iweak>0) THEN
         CALL ABOR1('BGVECS: not ready for weak constraint')
         CALL WEAK_CONSTRAINT_TL
-      ENDIF
-      IF (NTYPE_MODERR==4) THEN
-        CALL ADD_MODERR_TL(SPMODERR,GPMODERR,0)
       ENDIF
     ENDIF
 
@@ -289,15 +291,15 @@ ENDIF
 
 IF(NBGVECS == 0) THEN
 
-  DO JFIELD=1,N_SPJB_VARS
-    IF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE_FCE==NGRBVO) THEN
-      ioff=SPJB_VARS_INFO(JFIELD)%IPTFCE-1
+  DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
+    IF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE_FCE==NGRBVO) THEN
+      ioff=JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTFCE-1
       CALL GSTATS(1444,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jkglo,istc,iendc,jk,jlev)
       do jkglo=1,NGPTOT,NPROMA
         istc=1
         iendc=min(NPROMA,NGPTOT-jkglo+1)
-        call SC2RDG (FCEBUF,jkglo,istc,iendc,zfce)
+        call SC2RDG (JB_STRUCT%JB_DATA%FCEBUF,jkglo,istc,iendc,zfce)
 
         zane(istc:iendc,:) = 0.0_JPRB
 
@@ -311,14 +313,14 @@ IF(NBGVECS == 0) THEN
       enddo
 !$OMP END PARALLEL DO
       CALL GSTATS(1444,1)
-    ELSEIF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE_FCE==NGRBQ) THEN
-      ioff=SPJB_VARS_INFO(JFIELD)%IPTFCE-1
+    ELSEIF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE_FCE==NGRBQ) THEN
+      ioff=JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTFCE-1
       CALL GSTATS(1444,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jkglo,istc,iendc,jk,jlev)
       do jkglo=1,NGPTOT,NPROMA
         istc=1
         iendc=min(NPROMA,NGPTOT-jkglo+1)
-        call SC2RDG (FCEBUF,jkglo,istc,iendc,zfce)
+        call SC2RDG (JB_STRUCT%JB_DATA%FCEBUF,jkglo,istc,iendc,zfce)
 
         zane(istc:iendc,:) = 0.0_JPRB
 
@@ -344,5 +346,6 @@ ENDIF
 
 if (LBGTRUNC) call FLTBGERR
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('BGVECS',1,ZHOOK_HANDLE)
 end subroutine bgvecs

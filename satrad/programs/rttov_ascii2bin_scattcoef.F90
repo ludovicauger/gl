@@ -46,8 +46,9 @@ PROGRAM rttov_ascii2bin_scattcoef
   Use parkind1, Only : jpim     ,jprb
   Implicit None
 
-#include "rttov_opencoeff.h"
-#include "rttov_readscattcoeffs.h"
+#include "rttov_opencoeff.intfb.h"
+#include "rttov_read_scattcoeffs.intfb.h"
+#include "rttov_errorreport.intfb.h"
 
   ! Local variables
   !-------------------
@@ -82,7 +83,7 @@ PROGRAM rttov_ascii2bin_scattcoef
   coeffname = 'mietable_'//Trim(identifier)//'.dat'
   Write(*,*) 'ASCII coefficient file ',coeffname
   Call rttov_opencoeff (errorstatus, coeffname, file_id)
-  Call rttov_readscattcoeffs(errorstatus, coef_rttov, coef_scatt, file_id=file_id)
+  Call rttov_read_scattcoeffs(errorstatus, coef_rttov, coef_scatt, file_id=file_id)
   Close ( unit = file_id )
 
   coef_scatt%conv_rain(:) = 1._JPRB/coef_scatt%conv_rain(:)

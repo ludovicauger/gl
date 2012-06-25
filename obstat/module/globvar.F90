@@ -15,11 +15,16 @@ character*100 cgenecfgFname ! [general.cfg] config file with general definitions
 character*100 ccodecfgFname ! [bufrcodes.cfg] config file defining fbk encoding
 character*100 cuserFbInterface ! [data_interface] interface between obstat and user input feedback 
 character*20 ctovsornot     ! [not_tovs] to cater for studid Graeme fix
+character*20 cstatfilter    ! [none] used to perform statblocks filtering when a transition
+                            ! is needed from a statdef version to another (apply when the differences are significant)
 logical lrecycle            ! [.f.] .t.->recycle old stats from input file
 logical lmerge              ! [.f.] .t.->merge secondary stats into main stats
+logical lfilter             ! [.f.] .t.->select stat blocks to plot
 logical lwritestat
 logical lupdstat            ! [.t.] .t.->actually update the stats
+logical lupdsoft            ! [.t.] .t.->actually produce soft stats
 logical lprthard            ! [.t.] .t.->activate printout of hard stats
+logical lscaling            ! [.t.] .t.->activate scaling of values
 logical lplot               ! [.t.] .t.->do plotting
 logical lfixaxes            ! [.f.] .t.->keep axes scales constant
 logical lfloatxaxis         ! [.f.] .t.->keep x-axes for bias from min to max for most cases
@@ -62,6 +67,7 @@ integer iverb               ! [1] verbosity level in printouts
                                  ! 4=debugging of the gory details
 integer imaxread              ! [999999999] max number of reports processed
 integer idatecycle            ! yyyymmddhh of treated cycle
+integer hsris_plot            ! HSRIS (AIRS/IASI) plot type
 character(len=10) :: cobsformat      ! [unknown] obs format in bufr,cma,odb
 character(len=6) :: odbfiletype   ! ECMA/CCMA/ODBCMP selector for ODB
 real odsnorth            !  Area for ODS input file
@@ -78,6 +84,10 @@ logical lcoverage             ! produce input ascii files for data coverage maps
 
 logical lgeogrib_norm         ! if .T. high resolution gribs are not normalized (to be done by obstat script at the
                               ! end of the period)
+
+logical lnanqcheck                 ! with this option unrealistic values will be filtered
+                              ! this option is slow but can solve the problem when a real overflow happens (SIGFPE)
+                              ! such overflow might happen when odb column are not well initialazed
 
 logical lwmobufr              ! Use WMO BUFR definitions and identify this as version 3
 logical laddglobal            ! If .T. also calculate global (called GLOBE) statistics when Nh.Tr.Sh is specified
@@ -104,8 +114,9 @@ integer :: iundumpa=41      ! fortran unit for ascii dump
 integer :: iundumpb=42      ! fortran unit for binary dump
 integer :: iretable=340     ! fortran unit for reduced gaussian grid containing the nbre of longitudes
 integer :: iuscat=640       ! fortran unit for scatter data
-integer :: iualarm=642      ! fortran unit for alarm ascii stat file
+integer :: iualarm=642      ! fortran unit for alarm stat file
 integer :: iunitparams=650  ! fortran unit for additional obstat parameters
+integer :: iunitflags=651   ! fortran unit for additional obstat flags
 integer :: iunituserinterface=652  ! fortran unit for user fb data interface 
 integer, allocatable :: loffset(:)   ! offset wrt 1st channel/layer/level for the geoplots case 
 real    :: ztiny            ! smallest real allowed as denominator

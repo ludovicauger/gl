@@ -91,7 +91,7 @@ Subroutine rttov_eddington_tl ( &
   Real (Kind=jprb),           Intent (out)   :: cld_bt       (nchannels) ! Radiances
   Real (Kind=jprb),           Intent (out)   :: cld_bt_tl    (nchannels) ! Radiances
 
-!INTF
+!INTF_END
  
 !* Local variables
   Real (Kind=jprb), Dimension (nchannels,nlevels) :: dp       ! D+ for boundary conditions
@@ -123,10 +123,10 @@ Subroutine rttov_eddington_tl ( &
 
   !- End of header --------------------------------------------------------
 
-#include "rttov_boundaryconditions_tl.h"
-#include "rttov_integratesource_tl.h"
+#include "rttov_boundaryconditions_tl.intfb.h"
+#include "rttov_integratesource_tl.intfb.h"
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON_TL',0_jpim,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON_TL',0,ZHOOK_HANDLE)
 
   j_up    (:,:) = 0.0_JPRB
   j_up_tl (:,:) = 0.0_JPRB
@@ -279,6 +279,6 @@ Subroutine rttov_eddington_tl ( &
                                & + (scatt_aux    % ref_cld (:) * irad_do    (:)) * tau_t_tl (:)
   cld_bt    (:) = irad_up    (:) +  scatt_aux    % ref_cld (:) * irad_do    (:)  * tau_t    (:)
   
-  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON_TL',1_jpim,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON_TL',1,ZHOOK_HANDLE)
 
 End Subroutine rttov_eddington_tl

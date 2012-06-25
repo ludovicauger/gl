@@ -54,7 +54,7 @@ END TYPE type_varbc
 
 TYPE(type_varbc), ALLOCATABLE :: YVARBC(:)
 
-INTEGER(KIND=JPIM), PARAMETER :: JPMXNGROUP = 10000 ! maximum number of bias groups
+INTEGER(KIND=JPIM), PARAMETER :: JPMXNGROUP = 30000 ! maximum number of bias groups
 INTEGER(KIND=JPIM), PARAMETER :: NBINS = 200  ! maximum number of bins for histograms
 REAL(KIND=JPRB)   , PARAMETER :: AOMF  = 10.  ! maximum absolute value for FG departure 
 REAL(KIND=JPRB)               :: ZBIN  = 2*AOMF / NBINS

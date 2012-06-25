@@ -33,16 +33,16 @@ SUBROUTINE ESPECRT(KDIR,LDINCR,LDBCKGR,PSP7Q,PSP7I,PSP7L, &
 !     Author.
 !     -------
 !       M. Szczech CNRM/GMAP stage (based on SPECRT)
+!       Original : 01-03-20
 
 !     Modifications.
 !     --------------
-!        Original : 01-03-20
 !    R. El Khatib : 01-12-06 Cleaning sm variables
 !    O.Spaniel    : 03-04-15 cleaning-a same named entity from modules
 !    C. Fischer   : 03-03-01 Corrected call to ereespe
 !    R. Ajjaji    : 03-05-19 correct OpenMP directives for IBM
 !    A. Bogatchev : 03-09-22 Phasing to _CY26_r4, introducing the GFL structure
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    Y. Seity     : 04-02-06 new arguments to GPRCP (rain,snow,graupel)
 !    A. Bogatchev : 04-10-08 Phasing to CY29
 !    A. Bogatchev : 06-02-20 Phasing to CY30R2, revised GPRCP
@@ -123,14 +123,14 @@ ENDIF
 IF (LLINCR) THEN
   IF( LTRAJGP )THEN
 
-!   Retrieve grid-point trajectory. We only need humidity
+    !   Retrieve grid-point trajectory. We only need humidity
 
-    IF (.NOT.ALLOCATED(GMV5)) ALLOCATE (GMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))
-    IF (.NOT.ALLOCATED(GMV5S)) ALLOCATE (GMV5S(NPROMA,YT5%NDIMS,NGPBLKS))
-    IF (.NOT.ALLOCATED(GFL5)) ALLOCATE (GFL5(NPROMA,NFLEVG,YGFL%NDIM5,NGPBLKS))
+    IF (.NOT.ASSOCIATED(GMV5))  ALLOCATE (GMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))
+    IF (.NOT.ASSOCIATED(GMV5S)) ALLOCATE (GMV5S(NPROMA,YT5%NDIMS,NGPBLKS))
+    IF (.NOT.ASSOCIATED(GFL5))  ALLOCATE (GFL5(NPROMA,NFLEVG,YGFL%NDIM5,NGPBLKS))
     CALL GET_TRAJ_GRID(GMV5,GMV5S,GFL5,KSTEP=NSTEP)
   ELSE
-    IF(.NOT.ALLOCATED(GMV5)) CALL ABOR1('SCAN2MTL:GMV5 NOT ALLOCATED')
+    IF(.NOT.ASSOCIATED(GMV5)) CALL ABOR1('ESPECRT:GMV5 NOT ALLOCATED')
   ENDIF
 ENDIF
 CALL GSTATS(25,0)
@@ -159,9 +159,9 @@ IF (.NOT. LLBCKGR) THEN
     IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     IBL=(JKGLO-1)/NPROMA+1
     IF (.NOT.LLINCR) THEN
-      CALL GPRCP(NPROMA,IST,IEND,NFLEVG,PGFL=GFL(1,1,1,IBL),PR=ZR)
+      CALL GPRCP(NPROMA,IST,IEND,NFLEVG,PGFL=GFL(:,:,:,IBL),PR=ZR)
     ELSE
-      CALL GPRCP(NPROMA,IST,IEND,NFLEVG,PQ=GFL(1,1,YQ%MP5,IBL),PR=ZR)
+      CALL GPRCP(NPROMA,IST,IEND,NFLEVG,PQ=GFL(:,:,YQ%MP5,IBL),PR=ZR)
     ENDIF
 
     IF (KDIR == 0) THEN

@@ -1,17 +1,24 @@
 !     Compute sea surface emissivity for radiative transfer calculations
-      subroutine rttov_fresnel(                                                &
-      & nchannels,                                                               &
-      & channels,                                                                &
-      & nprofiles,                                                               &
-      & lprofiles,                                                               &
-      & profiles,                                                                &
-      & coef,                                                                    &
-      & sunglint,                                                             &
-      & fresnrefl) 
-
+SUBROUTINE rttov_fresnel( &
+            & chanprof,  &
+            & profiles,  &
+            & coef,      &
+            & sunglint,  &
+            & fresnrefl)
 !     Description:
 !     Set up surface emissivities for all channels and all
 !     profiles.
+!
+! Copyright:
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
+!    the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!    Copyright 2010, EUMETSAT, All Rights Reserved.
 !
 !     Method:
 !     See K.MASUDA,T.TAKASHIMA,Y.TAKAYAMA.
@@ -20,7 +27,7 @@
 !     Remote Sensing of Environment 24:313-329 (1988)
 !
 !     Owner:
-!     EUMETSAT         
+!     EUMETSAT
 !
 !     History:
 !     Version      Date        Comment
@@ -31,6 +38,9 @@
 !                              Rewritten to include the computation of the
 !                              Fresnel reflectivity for a flat water surface
 !     4            29/01/2007  Removed polarisation R Saunders
+!     5            05/07/2010  Remove addsolar flag from profiles structure J Hocking
+!
+! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
 !
 !     Code description:
 !       Language:              Fortran 90.
@@ -38,99 +48,71 @@
 !                              Exchangeable Fortran 90 code".
 !
 !     Module used:
-
-  Use rttov_const, Only : &
-        & pi           , &
-        & surftype_land, &
-        & surftype_seaice,&
-        & surftype_sea,   &
-        & watertype_fresh_water, &
-        & watertype_ocean_water 
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-      Use rttov_types, Only :   &
-!     Imported Type Definitions:
-      & profile_Type         ,   &
-      & rttov_coef           ,   &
-      & sunglint_type 
-
-      Use parkind1   , Only :   &
-!     Imported parameters:
-     & jpim,jprb 
-
-      implicit none
-
+  USE rttov_types, ONLY :  &
+       & rttov_chanprof, &
+       & profile_Type,   &
+       & rttov_coef,     &
+       & sunglint_type
+  USE parkind1, ONLY : jprb
+!INTF_OFF
+  USE rttov_const, ONLY :       &
+       & surftype_sea,          &
+       & watertype_fresh_water, &
+       & watertype_ocean_water, &
+       & max_sol_zen
+  USE yomhook, ONLY : LHOOK, DR_HOOK
+  USE parkind1, ONLY : jpim
+!INTF_ON
+  IMPLICIT NONE
 !     Subroutine arguments:
-
-!       Scalar arguments with intent in:
-       integer(Kind=jpim), intent(in):: nchannels
-       integer(Kind=jpim), intent(in):: channels(nchannels)
-       integer(Kind=jpim), intent(in):: nprofiles
-       integer(Kind=jpim), intent(in):: lprofiles(nchannels)
-       
-!       Array arguments with intent in: 
-
-      type(profile_type)    ,intent(in)   :: profiles(nprofiles)
-      type(sunglint_type)   ,intent(inout):: sunglint(nprofiles)
-      type(rttov_coef)      ,intent(in)   :: coef
-
-!       Array arguments with intent out
-
-      Real   (Kind=jprb), intent(out):: fresnrefl(nchannels) 
-
-!INTF
-
+  TYPE(rttov_chanprof), INTENT(IN)    :: chanprof(:)
+  TYPE(profile_type  ), INTENT(IN)    :: profiles(:)
+  TYPE(rttov_coef    ), INTENT(IN)    :: coef
+  TYPE(sunglint_type ), INTENT(INOUT) :: sunglint
+  REAL(KIND=jprb)     , INTENT(OUT)   :: fresnrefl(size(chanprof))
+!INTF_END
 !     End of subroutine arguments
-
 !       Local parameters:
-
 !       Local scalars:
-      integer(Kind=jpim)  :: i,j,chan,prof
-      real (Kind=jprb)    :: sincsi
-      real (Kind=jprb)    :: coscsi
-      complex (Kind=jprb) :: crefpar
-      complex (Kind=jprb) :: crefparj
-      complex (Kind=jprb) :: crefperp
-      complex (Kind=jprb) :: crefperpj
-      complex (Kind=jprb) :: sincsi1
-      complex (Kind=jprb) :: coscsi1      
-
+  INTEGER(KIND=jpim) :: i, chan, prof
+  REAL   (KIND=jprb) :: sincsi
+  REAL   (KIND=jprb) :: coscsi
+  COMPLEX(KIND=jprb) :: crefpar
+  COMPLEX(KIND=jprb) :: crefparj
+  COMPLEX(KIND=jprb) :: crefperp
+  COMPLEX(KIND=jprb) :: crefperpj
+  COMPLEX(KIND=jprb) :: sincsi1
+  COMPLEX(KIND=jprb) :: coscsi1
+  INTEGER(KIND=jpim) :: nchannels            ! Number of radiances computed (channels used * profiles)
 !       Local arrays
-      complex (Kind=jprb) :: waopc(nchannels)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-
+  COMPLEX(KIND=jprb) :: waopc(size(chanprof))
+  REAL   (KIND=JPRB) :: ZHOOK_HANDLE
 !-----End of header-------------------------------------------------------------
-
-
-IF (LHOOK) CALL DR_HOOK('RTTOV_FRESNEL',0_jpim,ZHOOK_HANDLE)
-      do i=1,nchannels                         !Loop over channels.
-        chan=channels(i)
-        prof=lprofiles(i)
-        if(profiles(prof)%addsolar)then
-          if(profiles(prof)%skin%surftype==surftype_sea)then  !Water surface type
-            if(profiles(prof)%skin%watertype==watertype_fresh_water)then
-              waopc(i)=coef%woc_waopc_fw(chan)
-            else if (profiles(prof)%skin%watertype==watertype_ocean_water)then
-              waopc(i)=coef%woc_waopc_ow(chan)
-            endif 
-
+  IF (LHOOK) CALL DR_HOOK('RTTOV_FRESNEL', 0_jpim, ZHOOK_HANDLE)
+  nchannels = size(chanprof)
+  DO i = 1, nchannels!Loop over channels.
+    chan = chanprof(i)%chan
+    prof = chanprof(i)%prof
+    IF (profiles(prof)%sunzenangle >= 0.0 .AND. &
+        profiles(prof)%sunzenangle < max_sol_zen) THEN
+      IF (profiles(prof)%skin%surftype == surftype_sea) THEN!Water surface type
+        IF (profiles(prof)%skin%watertype == watertype_fresh_water) THEN
+          waopc(i) = coef%woc_waopc_fw(chan)
+        ELSE IF (profiles(prof)%skin%watertype == watertype_ocean_water) THEN
+          waopc(i) = coef%woc_waopc_ow(chan)
+        ENDIF
 !-------Compute Fresnel  sunglint for a flat water surface-------------------
-
-            coscsi=cos(sunglint(prof)%omega)
-            sincsi=sin(sunglint(prof)%omega)
-            sincsi1=(1/waopc(i)*sincsi)
-            coscsi1=sqrt(1-sincsi1**2)
-            crefpar=-(waopc(i)*coscsi-coscsi1)/                      &
-            & (waopc(i)*coscsi+coscsi1)            
-            crefparj=conjg(crefpar)
-            crefperp=(coscsi-waopc(i)*coscsi1)/                      &
-            & (coscsi+waopc(i)*coscsi1) 
-            crefperpj=conjg(crefperp)
-            fresnrefl(i)=0.5*(crefpar*crefparj+crefperp*crefperpj)
-          endif
-        endif
-      enddo                           
-
-IF (LHOOK) CALL DR_HOOK('RTTOV_FRESNEL',1_jpim,ZHOOK_HANDLE)
-End subroutine rttov_fresnel 
+        coscsi       = cos(sunglint%s(prof)%omega)
+        sincsi       = sin(sunglint%s(prof)%omega)
+        sincsi1      = (1 / waopc(i) * sincsi)
+        coscsi1      = sqrt(1 - sincsi1 ** 2)
+        crefpar      =  - (waopc(i) * coscsi - coscsi1) / (waopc(i) * coscsi + coscsi1)
+        crefparj     = conjg(crefpar)
+        crefperp     = (coscsi - waopc(i) * coscsi1) / (coscsi + waopc(i) * coscsi1)
+        crefperpj    = conjg(crefperp)
+        fresnrefl(i) = REAL (0.5_jprb * (crefpar * crefparj + crefperp * crefperpj), jprb)
+      ENDIF
+    ENDIF
+  ENDDO
+  IF (LHOOK) CALL DR_HOOK('RTTOV_FRESNEL', 1_jpim, ZHOOK_HANDLE)
+END SUBROUTINE rttov_fresnel

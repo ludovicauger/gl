@@ -22,7 +22,10 @@ MODULE LunManager
   !                          gave inpredictable results for ifort
   ! 27-Jul-2009 J. de Kloe   adapted inspect_luns to print a uniform message
   !                          for the names of the stderr/stdin units
-  !
+  ! 29-Jun-2010 J. de Kloe   add optional exception fileunit to the
+  !                          inspect_luns_at_program_end subroutine
+  ! 26-Nov-2010 J. de Kloe   modify get_filename() to also report 
+  !                          STDOUT/STDIN/STDERR when needed
   !---------------------------------------------------
 
   !  #]
@@ -149,15 +152,17 @@ CONTAINS ! routines to handle the data in this module
   !--------------------------------
 
   !  #]
-  subroutine inspect_luns_at_program_end(open_fileunit_found,message,hide_path)
+  subroutine inspect_luns_at_program_end(open_fileunit_found,message,&
+                                         hide_path,disregard_unit)
     !  #[
     ! loop over all possible lun's and see if any have been left open
     logical,            intent(out) :: open_fileunit_found
     character(len=256), intent(out) :: message
     logical, optional,  intent(in)  :: hide_path
+    integer, optional,  intent(in)  :: disregard_unit
 
     ! local variables
-    integer :: this_lun
+    integer :: this_lun, unit_to_disregard
     logical :: exists, is_open, nmd, do_hide_path
     character(len=256) :: nam, acc, fmt, act, properties
     character(len=256) :: filename, pathname
@@ -166,6 +171,9 @@ CONTAINS ! routines to handle the data in this module
     ! init
     do_hide_path = .false.
     if (present(hide_path)) do_hide_path = hide_path
+
+    unit_to_disregard = -999
+    if (present(disregard_unit)) unit_to_disregard = disregard_unit
 
     open_fileunit_found = .false.
     message(:) = ' '
@@ -178,6 +186,11 @@ CONTAINS ! routines to handle the data in this module
     ! new feature, but I found nothing about this in the documentation. 
     ! JK, 03-Oct-2008)
     lun_loop: DO this_lun = 0,99
+       ! disregard the optional unit_to_disregard
+       ! (typically used for a logfile that should remain open untill
+       ! the absolute end of the program)
+       if (this_lun .eq. unit_to_disregard) cycle lun_loop
+
        inquire(unit=this_lun,exist=exists,opened=is_open,named=nmd,&
                name=nam,access=acc, formatted=fmt, action=act)
        IF (exists) THEN
@@ -444,7 +457,22 @@ CONTAINS ! routines to handle the data in this module
     filename = "[unknown]"
     inquire(unit=fileunit,named=nmd,name=nam)
     IF (nmd) filename = nam
-    
+
+    if (fileunit .eq.fileunit_stderr) then
+       filename = "<STDERR>"
+       return
+    end if
+
+    if (fileunit .eq.fileunit_stdin) then
+       filename = "<STDIN>"
+       return
+    end if
+
+    if (fileunit .eq.fileunit_stdout) then
+       filename = "<STDOUT>"
+       return
+    end if
+
   end function get_filename
   !  #]
   !--------------------------------

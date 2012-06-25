@@ -9,7 +9,6 @@ USE TPM_DIM
 
 USE EUVTVD_MOD
 
-#ifdef DOC
 
 !**** *ELDSPC2* - Spectral computations in direct Legendre transform
 
@@ -57,7 +56,6 @@ USE EUVTVD_MOD
 !        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

@@ -75,6 +75,8 @@ do ii=1, ndgl
   read(iretable, *) nlatpts(ii)
 enddo
 
+close(unit=iretable)
+
 
 deallocate(zlmu,zw)
 

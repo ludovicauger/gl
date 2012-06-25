@@ -44,11 +44,11 @@ Comment	(#.*[\n]?)|(!.*[\n]?)
 
 %{
 	if (first_time) {
-	  /*
+        /*
 	  fprintf(stderr,"NORMAL=%d, CONDBLK=%d, THENBLK=%d, ELSEBLK=%d\n",
 		  NORMAL, CONDBLK, THENBLK, ELSEBLK);
 	  DEBUG_PRINT("Very begin");
-	  */
+         */
 	  *p_state = NORMAL;
 	  /* DEBUG_PRINT("First assignment"); */
 	  BEGIN NORMAL;
@@ -86,12 +86,13 @@ Comment	(#.*[\n]?)|(!.*[\n]?)
 
 <NORMAL,THENBLK,ELSEBLK>[iI][fF]  { 
   *++p_state = CONDBLK;
-  /* DEBUG_PRINT("After CONDBLK"); */
+  /*DEBUG_PRINT("IF nested: After CONDBLK"); */
   BEGIN CONDBLK; 
   BL_nested_ifs++;
   if (BL_nested_ifs + 1 > BL_max_if_nesting) BL_max_if_nesting = BL_nested_ifs + 1;
   return BL_IF; 
 }
+
 
 <CONDBLK>[tT][hH][eE][nN] { 
   *p_state = THENBLK;
@@ -100,9 +101,16 @@ Comment	(#.*[\n]?)|(!.*[\n]?)
   return BL_THEN; 
 }
 
+<THENBLK>[eE][lL][iI][fF]  { 
+  *++p_state = CONDBLK;
+  /* DEBUG_PRINT("IF NOT nested: After CONDBLK"); */ 
+  BEGIN CONDBLK; 
+  return BL_ELIF; 
+}
+
 <THENBLK>[eE][lL][sS][eE]	{
   *p_state = ELSEBLK;
-  /* DEBUG_PRINT("After ELSEBLK"); */
+  /* DEBUG_PRINT("After ELSEBLK"); */ 
   BEGIN ELSEBLK;
   return BL_ELSE;
 }
@@ -111,12 +119,12 @@ Comment	(#.*[\n]?)|(!.*[\n]?)
   if (--BL_nested_ifs == -1) {
     p_state = state;
     *p_state = NORMAL;
-    /* DEBUG_PRINT("Back to normal"); */
+    /* DEBUG_PRINT("ENDIF Back to normal"); */
     BEGIN NORMAL;
   }
   else {
     p_state--;
-    /* DEBUG_PRINT("In the nested"); */
+    /*DEBUG_PRINT("In the nested"); */
     BEGIN *p_state;
   }
   return BL_ENDIF; 
@@ -151,6 +159,7 @@ Comment	(#.*[\n]?)|(!.*[\n]?)
 [iI][sS][ \t]+[sS][pP][eE][cC][iI][aA][lL] |
 [tT][hH][eE][nN] |
 [eE][lL][sS][eE] |
+[eE][lL][iI][fF] |
 [eE][nN][dD][ \t]*[iI][fF] | 
 [iI][nN] { 
    char error_msg[MAXLINE];

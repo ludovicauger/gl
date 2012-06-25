@@ -43,6 +43,7 @@ SAVE
 !      ALPHA_SHAL_CONV : Entrainment cloud fraction for shallow and mid-level convection
 !      LEXTRAFIELDS    : .T. to write extrafields
 !      LSPBSNORM       ; .T. to calculate and print out energy input
+!      LSPBSDISS       ; .T. to calculate and print out global mean dissipationrate
 !      SPDP(:)         : average level thickness in Pa (used for energy input calculation)
 
 !      Variables for stochastic physics: option SPBS
@@ -69,6 +70,8 @@ SAVE
 !      LSTOPH_VARALPHA : .T. to use scale-dependent decorrelation time in SPBS
 !      LSTOPH_GAUSS    : .T. to use gaussian for dissipation smoothing
 !      RSMOOTHSCALE    : "decorrelation" scale for smoothing
+!      RSIGMA2_EPS     : variance of complex random numbers (cancels out for gaussian distributed random numbers in the AR1 process
+!                        needs to be 2/12 when uniform distributed random numbers are used)
 !      NIMRAN          : address in a spectral array of (m, n=m) for m in increasing order
 !                        ([m=0,n=0], [0,1], [0,2],...,[1,1], [1,2],...,[2,2], [2,3],..,[NSMAX,NSMAX])
 !      NSMAXSPBS       : maximum wavenumber forced by SPBS
@@ -148,6 +151,7 @@ REAL(KIND=JPRB) :: VC_CON
 REAL(KIND=JPRB) :: RFLUX_DET_CLIP
 REAL(KIND=JPRB) :: BIHARM
 REAL(KIND=JPRB) :: RSMOOTHSCALE
+REAL(KIND=JPRB) :: RSIGMA2_EPS
 
 INTEGER(KIND=JPIM) :: INCUT
 
@@ -167,6 +171,7 @@ LOGICAL :: LFORCENL
 LOGICAL :: LSTOPH_VARALPHA
 LOGICAL :: LSTOPH_GAUSS
 LOGICAL :: LSPBSNORM
+LOGICAL :: LSPBSDISS
 REAL(KIND=JPRB),ALLOCATABLE::   SPDP(:)
 
 INTEGER(KIND=JPIM),ALLOCATABLE:: NIMRAN(:)
@@ -811,5 +816,213 @@ ENDDO
 IF (LHOOK) CALL DR_HOOK('STOPH_MIX:SPNORMEI',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SPNORMEI
+
+
+SUBROUTINE GMTOTDISS(PDISS,LDETAIL)
+
+!**** *GMTOTDISSS* - Compute global mean dissipation rate from dissipation field in spectral space
+
+!     Purpose.
+!     --------
+!        Compute global mean dissipation rate from dissipation field in spectral space
+!        Based on GATHERSPA
+
+!**   Interface.
+!     ----------
+!        *CALL* *GMTOTDISS(PDISS,LDETAIL)
+
+!        Explicit arguments :
+!        --------------------
+
+!        PDISS    : Input array dissipation
+!        LDETAIL  : .T. to get detailed output
+
+!        Implicit arguments :  none.
+!        --------------------
+
+!     Method.
+!     -------
+
+!     Externals.
+!     ----------
+!      Called by SPCHOR.
+!      MPL_SEND, MPL_RECV  -  communication interface
+
+!     Reference.
+!     ----------
+!        none
+
+!     Author.
+!     -------
+!        Martin Steinheimer  *ECMWF*
+
+!     Modifications.
+!     --------------
+!        Original : 02-09-2010
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+
+USE YOMCST   , ONLY : RG
+USE YOMDYN   , ONLY : TDT
+USE YOMDIM   , ONLY : NFLEVL, NFLEVG, NFLEVLMX ,NSMAX    ,&
+ & NSPEC2, NSPEC2G, NSPEC2MX ,NUMP  
+USE YOMCT0   , ONLY : NPROC
+USE YOMCT3   , ONLY : NSTEP
+USE YOMLAP   , ONLY : NASM0    ,NASM0G   ,MYMS
+USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NUMPP    ,&
+ & NPTRMS   ,NALLMS   ,NUMLL    ,NPTRLL   ,MYLEVS
+USE YOMTAG   , ONLY : MTAGCAIN
+USE YOMLUN   , ONLY : NULERR, NULOUT
+USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_WAIT, JP_NON_BLOCKING_STANDARD
+IMPLICIT NONE
+REAL(KIND=JPRB)   ,INTENT(IN) :: PDISS(:,:)
+LOGICAL,INTENT(IN)            :: LDETAIL
+
+REAL(KIND=JPRB),ALLOCATABLE :: ZSPAS(:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZSPAR(:)
+
+REAL(KIND=JPRB) :: ZDISSG(NFLEVG,NSPEC2G), ZTOTDISSGLOBAL
+
+INTEGER(KIND=JPIM) :: ISPINDX(NSPEC2MX),ISENDREQ(NPROC)
+
+INTEGER(KIND=JPIM) :: ILEN,IBUFLEN,I,IM,ISP,ITAG,IRECV,ILREC &
+ & ,IRECVID,IRECVSETA,IRECVSETB,IRECVLEV,IRECVNUMP,ISPEC2RCV &
+ & ,ILEV,ISPG,ISEND,IA,IB,JMLOC,JIR,JLEV,JROC,JN,JMN
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "pe2set.intfb.h"
+
+IF (LHOOK) CALL DR_HOOK('STOPH_MIX:GMTOTDISS',0,ZHOOK_HANDLE)
+
+ILEN=NFLEVL*NSPEC2
+IBUFLEN=NFLEVLMX*NSPEC2MX
+ALLOCATE(ZSPAS(ILEN))
+ALLOCATE(ZSPAR(IBUFLEN))
+
+
+!     1.    Store local SPA3 and SPA2 in a communication buffer
+!           ---------------------------------------------------
+
+I=0
+DO JMLOC=1,NUMP
+  IM=MYMS(JMLOC)
+  DO JIR=0,1
+    DO JN=IM,NSMAX
+      ISP=NASM0(IM)+(JN-IM)*2+JIR
+      DO JLEV=1,NFLEVL
+        I=I+1
+        ZSPAS(I)=PDISS(JLEV,ISP)
+      ENDDO
+    ENDDO
+  ENDDO
+ENDDO
+
+
+IF (I /= ILEN) CALL ABOR1(' STOPH_MIX:GMTOTDISS : ERROR IN ILEN')
+!     ------------------------------------------------------------------
+
+!     2.    Send local spectral arrays to all PEs
+!           --------------------------------------------------------
+ITAG=MTAGCAIN
+DO JROC=1,NPROC-1
+  ISEND=MOD(MYPROC+JROC-1,NPROC)+1
+  CALL MPL_SEND(ZSPAS(1:ILEN),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
+   &KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ(JROC),&
+   & CDSTRING='STOPH_MIX:GMTOTDISS')  
+ENDDO
+
+!     2.1   Receive local arrays and store in global array
+
+DO JROC=1,NPROC-1
+  IRECV=MOD(-JROC-1+MYPROC+NPROC,NPROC)+1
+  CALL MPL_RECV(ZSPAR(1:IBUFLEN),KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
+   & KOUNT=ILREC,KFROM=IRECVID,CDSTRING='STOPH_MIX:GMTOTDISS')  
+
+  CALL PE2SET(IRECVID,IA,IB,IRECVSETA,IRECVSETB)
+  IRECVLEV=NUMLL(IRECVSETB)
+  IRECVNUMP=NUMPP(IRECVSETA)
+
+  ISPEC2RCV=0
+  DO JMLOC=1,IRECVNUMP
+    IM=NALLMS(NPTRMS(IRECVSETA)-1+JMLOC)
+    DO JIR=0,1
+      DO JN=IM,NSMAX
+        ISPEC2RCV=ISPEC2RCV+1
+        ISPINDX(ISPEC2RCV)=NASM0G(IM)+(JN-IM)*2+JIR
+      ENDDO
+    ENDDO
+  ENDDO
+  IF (ILREC /= IRECVLEV*ISPEC2RCV) THEN
+    WRITE(NULERR,*) ' Lengths: ',ILREC &
+     & ,IRECVLEV*ISPEC2RCV, IRECV
+    CALL ABOR1(' STOPH_MIX:GMTOTDISS : RECEIVED MESSAGE WRONG LENGTH')
+  ENDIF
+
+  I=0
+  DO JMN=1,ISPEC2RCV
+    DO JLEV=1,IRECVLEV
+      ILEV=NPTRLL(IRECVSETB)-1+JLEV
+      I=I+1
+      ZDISSG(ILEV,ISPINDX(JMN))=ZSPAR(I)
+    ENDDO
+  ENDDO
+ENDDO
+
+!    2.2    Wait for all the message passing to complete
+DO JROC=1,NPROC-1
+  CALL MPL_WAIT(ZSPAS,KREQUEST=ISENDREQ(JROC),CDSTRING='STOPH_MIX:GMTOTDISS:: WAIT')
+ENDDO
+
+!     ------------------------------------------------------------------
+
+!     3.    Store this PEs spectral arrays in global version
+!           ------------------------------------------------
+
+
+DO JLEV=1,NFLEVL
+  ILEV=MYLEVS(JLEV)
+  DO JMLOC=1,NUMP
+    IM=MYMS(JMLOC)
+    DO JIR=0,1
+      DO JN=IM,NSMAX
+        ISPG=NASM0G(IM)+(JN-IM)*2+JIR
+        ISP =NASM0 (IM)+(JN-IM)*2+JIR
+        ZDISSG(ILEV,ISPG)=PDISS(JLEV,ISP)
+      ENDDO
+    ENDDO
+  ENDDO
+ENDDO
+
+
+
+IF(ALLOCATED(ZSPAS))DEALLOCATE(ZSPAS)
+IF(ALLOCATED(ZSPAR))DEALLOCATE(ZSPAR)
+
+!     ------------------------------------------------------------------
+
+!     4.    calculate global mean dissipation
+!           ------------------------------------------------
+ZTOTDISSGLOBAL=0._JPRB
+IM=0
+JN=0
+ISPG=NASM0G(IM)+(JN-IM)*2
+DO JLEV=1,NFLEVG
+  ZTOTDISSGLOBAL=ZTOTDISSGLOBAL+ZDISSG(JLEV,ISPG)*SPDP(JLEV)
+ENDDO
+WRITE(NULOUT,'('' SPBS global mean dissipation '')')
+WRITE(NULOUT,'('' SPBSdiss: NSTEP= '',I6,'' Dissipation[W/m2]= '',E12.5)') NSTEP,ZTOTDISSGLOBAL/TDT/RG
+IF (LDETAIL) THEN
+  DO JLEV=1,NFLEVG
+    WRITE(NULOUT,'('' SPBSdetail DISS: LEV= '',I4,'' Dissipation[W/kg]= '',E12.5)') JLEV,ZDISSG(JLEV,ISPG)/TDT
+  ENDDO
+ENDIF
+
+IF (LHOOK) CALL DR_HOOK('STOPH_MIX:GMTOTDISS',1,ZHOOK_HANDLE)
+
+END SUBROUTINE GMTOTDISS
 
 END MODULE STOPH_MIX

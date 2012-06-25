@@ -268,6 +268,44 @@ PRIVATE double eval(BL_Tree *pnode)
       }
       break;
 
+    case BL_ELIF:
+      {
+       
+	double cond;
+    fprintf(stderr,"*** ELIF \n");
+
+	if (BL_check_if_flagging) {
+	  in_if_cond = 1; 
+	}
+	else
+	  in_if_cond = 0;
+
+	cond = eval(pnode->argv[0]); /* evaluation of the condition */
+	in_if_cond = 0;
+	mask_oper = 0;
+
+	if (cond) {
+	  BL_Cmd_List *start_cmd = pnode->argv[1]; /* THEN-branch */
+	  BL_Cmd_List *stop_cmd  = 
+	    pnode->argv[2] ? pnode->argv[2] : pnode->argv[3]; /* end of THEN-branch */
+	  BL_execute_cmd(start_cmd, stop_cmd);
+	}
+	else if (pnode->argv[2]) {
+	  BL_Cmd_List *start_cmd = pnode->argv[2]; /* ELSE-branch */
+	  BL_Cmd_List *stop_cmd  = pnode->argv[3]; /* end of ELSE-branch */
+	  BL_execute_cmd(start_cmd, stop_cmd);
+	}
+
+	{
+	  /* Important!!! Set resume point after ENDIF */
+	  BL_Cmd_List *at_endif = pnode->argv[3];
+	  push_cmd(at_endif->next);
+	}
+
+	rc = cond;
+      }
+      break;
+
     case BL_ELSE:
     case BL_ENDIF:
 

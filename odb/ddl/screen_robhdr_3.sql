@@ -13,6 +13,8 @@ CREATE VIEW screen_robhdr_3 AS
          abnob, mapomm,                // r/o
          body.len,                     // r/o
          obstype,                      // r/o
+         codetype,                      // r/o
+         kset, 
          report_status,                       // r/o
          report_event1,                       // r/o
   FROM   timeslot_index, index, hdr

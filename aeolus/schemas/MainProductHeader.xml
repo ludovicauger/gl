@@ -7,6 +7,7 @@
     Modifications:
       J. de Kloe  27-Apr-2007 initial version
       J. de Kloe  23-Jan-2008 added xmlns attribute in root tag
+      J. de Kloe  15-Dec-2010 added unit attributes
 
 ==========================================================================-->
 
@@ -29,28 +30,28 @@
   <Rel_Orbit>4</Rel_Orbit>
   <Abs_Orbit>4</Abs_Orbit>
   <State_Vector_Time>UTC=2007-10-02T00:00:02.020202</State_Vector_Time>
-  <Delta_UT1>.000000</Delta_UT1>
-  <X_Position>521896.933</X_Position>
-  <Y_Position>-5302882.387</Y_Position>
-  <Z_Position>-4189712.366</Z_Position>
-  <X_Velocity>-1113.638011</X_Velocity>
-  <Y_Velocity>-4808.317966</Y_Velocity>
-  <Z_Velocity>5953.893012</Z_Velocity>
+  <Delta_UT1 unit="s">.000000</Delta_UT1>
+  <X_Position unit="m">521896.933</X_Position>
+  <Y_Position unit="m">-5302882.387</Y_Position>
+  <Z_Position unit="m">-4189712.366</Z_Position>
+  <X_Velocity unit="m/s">-1113.638011</X_Velocity>
+  <Y_Velocity unit="m/s">-4808.317966</Y_Velocity>
+  <Z_Velocity unit="m/s">5953.893012</Z_Velocity>
   <Vector_Source>GP</Vector_Source>
   <Spare_4>   </Spare_4>
   <Utc_Sbt_Time>UTC=1970-01-01T12:00:00.000000</Utc_Sbt_Time>
   <Sat_Binary_Time>0</Sat_Binary_Time>
-  <Clock_Step>0</Clock_Step>
+  <Clock_Step unit="ps">0</Clock_Step>
   <Spare_5>   </Spare_5>
   <Leap_Utc>UTC=2004-10-22T00:00:00.000000</Leap_Utc>
   <Leap_Sign>1</Leap_Sign>
   <Leap_Err>false</Leap_Err>
   <Spare_6>   </Spare_6>
   <Product_Err>false</Product_Err>
-  <Tot_Size>124818</Tot_Size>
-  <Sph_Size>4297</Sph_Size>
+  <Tot_Size unit="bytes">124818</Tot_Size>
+  <Sph_Size unit="bytes">4297</Sph_Size>
   <Num_Dsd>10</Num_Dsd>
-  <Dsd_Size>288</Dsd_Size>
+  <Dsd_Size unit="bytes">288</Dsd_Size>
   <Num_Data_Sets>4</Num_Data_Sets>
   <Spare_7>    </Spare_7>
 </Main_Product_Header>

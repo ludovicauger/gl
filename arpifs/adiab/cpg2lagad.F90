@@ -1,13 +1,4 @@
-SUBROUTINE CPG2LAGAD(KNUMB,PGMV,PGMVS,PGM,PUT1,PVT1)  
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : LTWOTL
-USE YOMDIM   , ONLY : NPROMA
-USE YOMCT2   , ONLY : NSTOP2
-USE YOMCT3   , ONLY : NSTEP
-USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9
+SUBROUTINE CPG2LAGAD(KNUMB,YDGSGEOM,PGMV,PGMVS,PUT1,PVT1)  
 
 !**** *CPG2LAGAD* - Grid point calculations 2D lagged part .(ADJ.)
 
@@ -25,9 +16,9 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9
 !        ASSOCIATED WITH INPUT or INPUT-OUTPUT IN CPG2LAG:
 !         KNUMB     : number of elements of arrays for which computations (I)
 !                     are performed (used in message passing version).
+!         YDGSGEOM  : grid point geometry.                                (I)
 !         PGMV      : "t-dt" and "t" upper air GMV variables.             (IO)
 !         PGMVS     : "t-dt" and "t" surface GMV variables.               (IO)
-!         PGM       : mapping factor.                                     (I)
 
 !        ASSOCIATED WITH OUTPUT IN CPG2LAG:
 !         PUT1      : t+dt U-wind.                                        (IO)
@@ -42,7 +33,6 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9
 
 !     Externals.
 !     ----------
-!      Is called by SCAN2MAD.
 
 !     Reference.
 !     ----------
@@ -57,14 +47,27 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Dec 2008): remove useless dummy arguments.
+!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!     ------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+
+USE YOMDIM   , ONLY : NPROMA
+USE YOMCT0   , ONLY : LTWOTL
+USE YOMCT2   , ONLY : NSTOP2
+USE YOMCT3   , ONLY : NSTEP
+USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9
+USE YOMGC    , ONLY : TGSGEOM
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,1,NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(NPROMA) 
 
@@ -86,21 +89,23 @@ IF (LHOOK) CALL DR_HOOK('CPG2LAGAD',0,ZHOOK_HANDLE)
 !*       1.    PRELIMINARY COMPUTATIONS.
 !              -------------------------
 
-IST   = 1
-IEND  = KNUMB
+IST =1
+IEND=KNUMB
 IF(NSTEP < NSTOP2-1) THEN
   LLLSTEP=.FALSE.
 ELSE
   LLLSTEP=.TRUE.
 ENDIF
 
+!     ------------------------------------------------------------------
+
 !*       2.   LAGGED PART OF GRIDPOINT COMPUTATIONS
 !             -------------------------------------
- !*       2.4  DIVIDE BY MAP FACTOR
 
+! divide by map factor
 DO JROF=IST,IEND
-  PUT1(JROF)=PUT1(JROF)/PGM(JROF)
-  PVT1(JROF)=PVT1(JROF)/PGM(JROF)
+  PUT1(JROF)=PUT1(JROF)/YDGSGEOM%GM(JROF)
+  PVT1(JROF)=PVT1(JROF)/YDGSGEOM%GM(JROF)
 ENDDO
 
 IF(LTWOTL) THEN

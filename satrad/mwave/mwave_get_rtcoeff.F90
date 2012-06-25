@@ -1,5 +1,5 @@
 subroutine mwave_get_rtcoeff (knproc, kmyproc, kerror, kfile_id, &
- & knsat, kmaxchan, sat_series, sat_id, sat_sensor, i19v, i19h, i37v, i37h, ff_cwn)      
+ & knsat, kmaxchan, sat_series, sat_id, sat_sensor, i37v, i37h, ff_cwn)      
       
 !**** Read scattering coefficients required for RTTOVSCATT
 !     4D-Var in clouds/precipitation for microwave radiances 
@@ -16,19 +16,23 @@ subroutine mwave_get_rtcoeff (knproc, kmyproc, kerror, kfile_id, &
 !     Alan Geer      14-Apr-2008    Extension to multiple sensors
 !     Alan Geer      10-Jun-2009    Locate 19 and 37 GHz channels
 !     WB / AJG       10-Nov-2009    Pass back channel central wavenumber
+!     T.Wilhelmsson  11-Jan-2011    Distributed file IO 
+!     Alan Geer      11-Aug-2010    No longer need 19 GHz 
+!     Niels Bormann  08-Mar-2011    RTTOV-10
 !
+#include "throw.h"
 !* MODULES
 use parkind1   , only: jpim, jprb 
 use yomhook    , only: lhook,   dr_hook
       
 use yomlun     , only: nulout, nulerr
-use mwave_const, only: coef_rttov, coef_scatt, cwn_19, cwn_37, cwn_range
+use mwave_const, only: coef_rttov, coef_scatt, cwn_37, cwn_range
       
 use rttov_const, only: errorstatus_fatal    ,&
                            & errorstatus_success  ,&
                            & default_err_unit
-use rttov_types, only: rttov_coef_scatt_ir  ,&
-                           & rttov_optpar_ir    
+use rttov_types, only: rttov_options   
+use rttov_distribute_mod, ONLY: rttov_distribute
                        
 implicit none                       
       
@@ -42,44 +46,41 @@ integer (kind=jpim), intent ( in) :: kmaxchan  ! max number of channels expected
 integer (kind=jpim), intent ( in), dimension (knsat) :: sat_series  ! array of RTTOV satellite series numbers (NOAA=1, DMSP=2,...)
 integer (kind=jpim), intent ( in), dimension (knsat) :: sat_id      ! array of RTTOV satellite id numbers (F-8, F-10, F-11, etc)
 integer (kind=jpim), intent ( in), dimension (knsat) :: sat_sensor  ! array of RTTOV sensor id numbers (SSMI=6, SSMIS=10, ...) 
-integer (kind=jpim), intent (out), dimension (knsat) :: i19v  ! 19v channel index
-integer (kind=jpim), intent (out), dimension (knsat) :: i19h  ! 19h channel index
 integer (kind=jpim), intent (out), dimension (knsat) :: i37v  ! 37v channel index
 integer (kind=jpim), intent (out), dimension (knsat) :: i37h  ! 37h channel index
 real    (kind=jprb), intent (out), dimension (knsat,kmaxchan) :: ff_cwn  ! Central wavenumber (cm-1) of channel 
 integer (kind=jpim) :: Err_Unit                                             ! Logical error unit (<0 for default)
 integer (kind=jpim) :: verbosity_level                                      ! (< 0 for default)            
-integer (kind=jpim) :: i_coef, errorstatus, ioproc, isat
+integer (kind=jpim) :: i_coef, errorstatus, ioproc, isat, err
                    
 real (kind=jprb) :: zhook_handle
 Integer(Kind=jpim) :: instrument(3)  ! (platform, sat_id, inst) numbers
 Integer(Kind=jpim) :: i_chan
+type(rttov_options) :: opts
 
-logical :: aerosol, cloudy_ir
 
-type( rttov_coef_scatt_ir)  :: coef_scatt_ir  ! Not required here but needed for rttov_readcoefs 
-type( rttov_optpar_ir)      :: optp
-      
 !* INTERFACES
-#include "rttov_errorhandling.h"
-#include "rttov_readcoeffs.h"
-#include "rttov_initcoeffs.h"
-#include "rttov_readscattcoeffs.h"
+#include "rttov_errorhandling.intfb.h"
+#include "rttov_nullify_coefs.intfb.h"
+#include "rttov_read_coefs.intfb.h"
+#include "rttov_distribute_coefs.intfb.h"
+#include "rttov_init_coefs.intfb.h"
+#include "rttov_nullify_scattcoeffs.intfb.h"
+#include "rttov_read_scattcoeffs.intfb.h"
+#include "rttov_distribute_scattcoeffs.intfb.h"
+      
+TRY
 
 if (lhook) call dr_hook('MWAVE_GET_RTCOEFF',0,zhook_handle)
 
-aerosol = .false.
-cloudy_ir = .false.
 
 !* Initialiase output indices
-i19v(:) = -1
-i19h(:) = -1
 i37v(:) = -1
 i37h(:) = -1
 
 !* Initialise RTTOV error management with default value for the error unit number and fatal error message output
-Err_unit        = -1
-verbosity_level =  1
+Err_unit        =  nulerr
+verbosity_level =  -1
 kerror          =  0
 errorstatus     = errorstatus_success
    
@@ -94,61 +95,70 @@ ff_cwn(:,:) = -1_jpim
 !* Read RTTOV coef file for gaseous absorption
 do isat = 1,knsat
 
+  call rttov_nullify_coefs(coef_rttov(isat))
+
   instrument(1) = sat_series (isat)
   instrument(2) = sat_id     (isat) 
   instrument(3) = sat_sensor (isat)
 
+  opts % addaerosl = .false.
+  opts % addclouds = .false.
+
       ioproc=1
-      call rttov_readcoeffs (errorstatus, aerosol, cloudy_ir, &
-    & coef_rttov(isat), coef_scatt_ir, optp, instrument, &
-        & kmyproc, ioproc, file_id = kfile_id)
 
-  call rttov_initcoeffs (errorstatus, aerosol, cloudy_ir, coef_rttov(isat), &
-        & coef_scatt_ir, optp, knproc, kmyproc, ioproc)
+  if(kmyproc == ioproc) Then
+    call rttov_read_coefs (errorstatus,       &
+      &                    coef_rttov(isat),  &
+      &                    opts,              &
+      &                    instrument = instrument)
+  endif
 
-      if (errorstatus /= errorstatus_success ) then
-          kerror = errorstatus
-          write (nulout,*) 'rttov_readcoeffs fatal error'
-	  if (lhook) call dr_hook('MWAVE_GET_RTCOEFF',1,zhook_handle)
-          return
-      endif
+  if (knproc > 0) call rttov_distribute(ioproc, errorstatus)
+
+  THROWM(errorstatus /= errorstatus_success,'rttov_read_coeffs fatal error')
+
+  if( knproc > 0) call rttov_distribute_coefs(ioproc, coef_rttov(isat))
+
+  call rttov_init_coefs (errorstatus,opts,coef_rttov(isat))
+
+  THROW(errorstatus /= errorstatus_success)
 
       write (nulout,*) 'MWAVE_GET_RTCOEFF: Read absorption coefficients'
 
-
-  do i_chan = 1, coef_rttov(isat) % fmv_chn
+  do i_chan = 1, coef_rttov(isat) % coef % fmv_chn
   
   !* Determine locations of useful channels 
-    if ( abs(coef_rttov(isat) % ff_cwn(i_chan) - cwn_19) < cwn_range .and. &
-      &  coef_rttov(isat) % fastem_polar (i_chan) == 3 ) i19v(isat) = i_chan 
-    if ( abs(coef_rttov(isat) % ff_cwn(i_chan) - cwn_19) < cwn_range .and. &
-      &  coef_rttov(isat) % fastem_polar (i_chan) == 4 ) i19h(isat) = i_chan 
-    if ( abs(coef_rttov(isat) % ff_cwn(i_chan) - cwn_37) < cwn_range .and. &
-      &  coef_rttov(isat) % fastem_polar (i_chan) == 3 ) i37v(isat) = i_chan 
-    if ( abs(coef_rttov(isat) % ff_cwn(i_chan) - cwn_37) < cwn_range .and. &
-      &  coef_rttov(isat) % fastem_polar (i_chan) == 4 ) i37h(isat) = i_chan 
+    if ( abs(coef_rttov(isat) % coef % ff_cwn(i_chan) - cwn_37) < cwn_range .and. &
+      &  coef_rttov(isat) % coef % fastem_polar (i_chan) == 3 ) i37v(isat) = i_chan 
+    if ( abs(coef_rttov(isat) % coef % ff_cwn(i_chan) - cwn_37) < cwn_range .and. &
+      &  coef_rttov(isat) % coef % fastem_polar (i_chan) == 4 ) i37h(isat) = i_chan 
      
     !* Store channel wavenumber for use in IFS  
-    if (i_chan <= kmaxchan) ff_cwn(isat,i_chan) = coef_rttov(isat) % ff_cwn(i_chan)
+    if (i_chan <= kmaxchan) ff_cwn(isat,i_chan) = coef_rttov(isat) % coef % ff_cwn(i_chan)
     
   enddo
 
   !* Read RTTOV coef file for cloud/rain absorption/scattering
-      ioproc=1
-  call rttov_readscattcoeffs (errorstatus, coef_rttov (isat), coef_scatt (isat), &
-   & kmyproc, knproc, ioproc)
 
-      if (errorstatus /= errorstatus_success ) then
-          kerror = errorstatus
-          write (nulout,*) 'rttov_readscattcoeffs fatal error'
-	  if (lhook) call dr_hook('MWAVE_GET_RTCOEFF',1,zhook_handle)
-          return
-      endif
+  call rttov_nullify_scattcoeffs(coef_scatt(isat))
+
+      ioproc=1
+  if (kmyproc == ioproc) then
+    call rttov_read_scattcoeffs(errorstatus, coef_rttov (isat) % coef, coef_scatt (isat))
+  endif
+
+  if (knproc > 0) call rttov_distribute(ioproc, errorstatus)
+
+  THROWM(errorstatus /= errorstatus_success,'rttov_readscattcoeffs fatal error')
+
+  if( knproc > 0) call rttov_distribute_scattcoeffs(ioproc, coef_scatt (isat))
       
       write (nulout,*) 'MWAVE_GET_RTCOEFF: Read scattering coefficients'
       
 enddo
 
+if (lhook) call dr_hook('MWAVE_GET_RTCOEFF',1,zhook_handle)
+CATCH
 if (lhook) call dr_hook('MWAVE_GET_RTCOEFF',1,zhook_handle)
 
 end subroutine mwave_get_rtcoeff

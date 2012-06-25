@@ -39,6 +39,9 @@ MODULE AeolusConstants
   !    25-Jan-2010 D. Tan      L2B/C IODD 01.50, Software_version remains 01.41
   !    23-Mar-2010 J. de Kloe  added signal_unused_file string parameter
   !    12-Apr-2010 D. Tan      Software_version 01.50
+  !    08-Jul-2010 J. de Kloe  changed value of signal_unused_file
+  !    16-Nov-2010 J. de Kloe  updated to Dorits L1B product versions 5.05/6
+  !    04-Jan-2011 J. de Kloe  updated to Dorits L1B product version 5.07
   !
   !---------------------------------------------------
   !  #]
@@ -85,12 +88,15 @@ MODULE AeolusConstants
   character(len=*), parameter :: iodd_version_L1B_N_5_02 = "03.07" ! 20090120
   character(len=*), parameter :: iodd_version_L1B_N_5_03 = "03.07" ! 20090120
   character(len=*), parameter :: iodd_version_L1B_N_5_04 = "03.09" ! 20090619
+  character(len=*), parameter :: iodd_version_L1B_N_5_05 = "03.09" ! 20090619
+  character(len=*), parameter :: iodd_version_L1B_N_5_06 = "03.11" ! 20101015
+  character(len=*), parameter :: iodd_version_L1B_N_5_07 = "03.12" ! 20101220
 
   ! define IODD version numbers used by the current software version;
   ! these are used to identify the fileformat of input files (L1B especially)
   ! and are used to construct the namespace strings, which we
   ! have to use in the root-tag of our xml output files         ! issue date
-  character(len=*), parameter :: iodd_version_L1B_N   = iodd_version_L1B_N_5_04
+  character(len=*), parameter :: iodd_version_L1B_N   = iodd_version_L1B_N_5_07
   character(len=*), parameter :: iodd_version_L2B_N   = "01.50" ! TODO 2010mmdd
   character(len=*), parameter :: iodd_version_L2C_N   = iodd_version_L2B_N
   character(len=*), parameter :: iodd_version_AuxMet  = iodd_version_L2B_N
@@ -113,7 +119,9 @@ MODULE AeolusConstants
   ! a string to be copied into the filename field of the reference 
   ! DataSetDescriptors, in case the referred file was not actually
   ! used by any of the L2BP processing algorithms
-  character(len=*), parameter :: signal_unused_file = "[not used]"
+  ! As agreed with C. Caspar, see his email of 27-May-2010
+  ! titled: "AI18.1 from L2B PM #18"
+  character(len=*), parameter :: signal_unused_file = "NOT USED"
 
   ! define maximum values for number of range gates, measurements
   ! and observations to be used to setup the L2B datastructures

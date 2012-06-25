@@ -16,9 +16,9 @@ SELECT
 //   1     2    3     4      5
   obsvalue, fg_depar, an_depar, obs_error, fg_error,
 //   6        7          8          9         10
-  final@update_1, hires@update_2, final@update_2,
+  hires@update_2, 
 //   11              12               13
-  qc_pge, qc_l, biascorr, statid, biasctrl, vertco_reference_2,
+  qc_pge, qc_l, biascorr, statid, biascorr_fg, vertco_reference_2,
 //   14          15         16        17      18        19
 // --------- Integer part of sql request -------------
   codetype, obstype, subtype, sensor, time, date,

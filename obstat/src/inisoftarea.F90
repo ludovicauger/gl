@@ -59,13 +59,14 @@ do js=1,insdef
   endif
 
   ! make copie(s) of stax(ix), reallocate and copy all arrays
-  do jx=ix1,ix2
+  loopstat1:do jx=ix1,ix2
     if (ix2>ix1) then
       iareax(jx)=jx-ix1+1    ! index of new area
     else
       iareax(jx)=0          ! no expansion for this one
     endif
     stax(jx)=sta(js)
+    if (sta(js)%kind==7) cycle loopstat1
     ! Pointer security (in case some association has been copied from sta)
     nullify(stax(jx)%typ,stax(jx)%par,stax(jx)%itm,stax(jx)%stat,stax(jx)%pop)
     allocate(stax(jx)%typ(stax(jx)%nbtyp))
@@ -79,14 +80,15 @@ do js=1,insdef
     stax(jx)%stat(:,:,:,:,:)=sta(js)%stat(:,:,:,:,:)
     stax(jx)%pop(:,:,:,:)=sta(js)%pop(:,:,:,:)
     if (iverb>3) print*,'inisoftarea: transferred stat arrays to index ',jx
-  enddo
+  enddo loopstat1
 enddo
 if (ix/=insdefx) call abor1('inisoftarea error: loop index mismatch.')
 
 ! deallocate sta, releasing all space allocated with it.
-do js=1,insdef
+loopstat2:do js=1,insdef
+  if (sta(js)%kind==7) cycle loopstat2
   deallocate(sta(js)%typ,sta(js)%par,sta(js)%itm,sta(js)%stat,sta(js)%pop)
-enddo
+enddo loopstat2
 deallocate(sta)
 
 ! reallocate sta and copy stax into it
@@ -96,8 +98,9 @@ if (lalldata) then
 else
   allocate(sta(insdef))
 endif
-do jx=1,insdef
+loopstat3:do jx=1,insdef
   sta(jx)=stax(jx)  ! this copies everything, but not pointer arrays (f90 bug?)
+  if (sta(jx)%kind==7) cycle loopstat3
   ! Security
   nullify(sta(jx)%typ,sta(jx)%par,sta(jx)%itm,sta(jx)%stat,sta(jx)%pop)
   allocate(sta(jx)%typ(sta(jx)%nbtyp))
@@ -111,10 +114,11 @@ do jx=1,insdef
   sta(jx)%stat(:,:,:,:,:)=stax(jx)%stat(:,:,:,:,:)
   sta(jx)%pop(:,:,:,:)=stax(jx)%pop(:,:,:,:)
   if (iverb>3) print*,'inisoftarea: transferred stat arrays back to index ',jx
-enddo
+enddo loopstat3
 
 ! correct area limits & names, and reset stats
-do js=1,insdef
+loopstat4:do js=1,insdef
+  if (sta(js)%kind==7) cycle loopstat4
   if (iareax(js)==1) then
     call matcharea('N.Hemis', &
         sta(js)%north,sta(js)%south,sta(js)%east,sta(js)%west,lfound)
@@ -136,12 +140,13 @@ do js=1,insdef
     sta(js)%areatag='GLOBE'
     if (.not.lfound) call abor1('inisoftarea error: unknown area name 4.')
   endif
-enddo
+enddo loopstat4
 
 ! Release space allocated for stax
-do js=1,insdef
+loopstat5:do js=1,insdef
+  if (sta(js)%kind==7) cycle loopstat5
   deallocate(stax(js)%typ,stax(js)%par,stax(js)%itm,stax(js)%stat,stax(js)%pop)
-enddo
+enddo loopstat5
 deallocate(stax)
 
 return

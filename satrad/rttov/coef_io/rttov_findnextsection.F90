@@ -35,13 +35,18 @@ Subroutine rttov_findnextsection( fileunit,readstatus,section )
   ! Modules used:
   ! Imported Parameters:
   Use rttov_const, Only :   &
-        & nsections           ,&
-        & lensection ,&
-        & section_types 
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+        & lensection
 
-  Use parkind1, Only : jpim     ,jprb
-USE PARKIND1  ,ONLY : JPRB
+  Use parkind1, Only : jpim
+
+!INTF_OFF
+Use rttov_const, Only : &
+    & nsections,&
+    & section_types
+Use parkind1, Only : jplm
+!INTF_ON
+
+
   Implicit None
 
   !subroutine arguments:
@@ -49,17 +54,15 @@ USE PARKIND1  ,ONLY : JPRB
   Integer(Kind=jpim),           Intent(out) :: readstatus
   Character(len=lensection),    Intent(out) :: section
 
-!INTF
+!INTF_END
 
   !local variables:
   Integer(Kind=jpim) :: i
-  Logical :: sectionfound
+  Logical(Kind=jplm) :: sectionfound
   Character(len=80) :: line
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !- End of header --------------------------------------------------------
 
 
-IF (LHOOK) CALL DR_HOOK('RTTOV_FINDNEXTSECTION',0_jpim,ZHOOK_HANDLE)
   section = ''
   sectionfound = .False.
 
@@ -87,7 +90,6 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_FINDNEXTSECTION',0_jpim,ZHOOK_HANDLE)
      End If
 
   End Do readfile
-IF (LHOOK) CALL DR_HOOK('RTTOV_FINDNEXTSECTION',1_jpim,ZHOOK_HANDLE)
 
 
 

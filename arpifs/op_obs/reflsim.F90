@@ -48,22 +48,22 @@ INTEGER(KIND=JPIM) :: IMIN,IMAX,IBODY ! min and max levels for vertical
 REAL(KIND=JPRB),PARAMETER :: XRHOLW=1000._JPRB ! density of liquid water (kg/m^3)
 REAL(KIND=JPRB) :: ZCXR=-1.0_JPRB
 REAL(KIND=JPRB) :: ZFRAC_WATER
-REAL(KIND=JPRB) :: XAR,XBR,XCCR,     XALPHAR,XNUR,XLBEXR,XLBR,XRTMINCLW
-REAL(KIND=JPRB) :: XAI,XBI,          XALPHAI,XNUI,XLBEXI,XLBI,XRTMINCIW
-REAL(KIND=JPRB) :: XAS,XBS,XCCS,XCXS,XALPHAS,XNUS,XLBEXS,XLBS,XRTMINCSW
-REAL(KIND=JPRB) :: XAG,XBG,XCCG,XCXG,XALPHAG,XNUG,XLBEXG,XLBG,XRTMINCGW
+REAL(KIND=JPRB) :: Z_XAR,Z_XBR,Z_XCCR,     Z_XALPHAR,Z_XNUR,Z_XLBEXR,Z_XLBR,Z_XRTMINCLW
+REAL(KIND=JPRB) :: Z_XAI,Z_XBI,          Z_XALPHAI,Z_XNUI,Z_XLBEXI,Z_XLBI,Z_XRTMINCIW
+REAL(KIND=JPRB) :: Z_XAS,Z_XBS,Z_XCCS,Z_XCXS,Z_XALPHAS,Z_XNUS,Z_XLBEXS,Z_XLBS,Z_XRTMINCSW
+REAL(KIND=JPRB) :: Z_XAG,Z_XBG,Z_XCCG,Z_XCXG,Z_XALPHAG,Z_XNUG,Z_XLBEXG,Z_XLBG,Z_XRTMINCGW
 REAL(KIND=JPRB) :: ZEQICE=0.224_JPRB,ZDMELT_FACT,ZEXP
 
-REAL(KIND=JPRB) :: RAE ! Earth's effective radius (4a/3)
+REAL(KIND=JPRB) :: Z_RAE ! Earth's effective radius (4a/3)
 REAL(KIND=JPRB),PARAMETER :: ZCOEF=1. ! width for vertical interpolation
 
 !!!! REMPLISSAGE DES VARIABLES (TEMPORAIRE)
 !REAL(KIND=JPRB),PARAMETER :: STALT=150._JPRB
 !REAL(KIND=JPRB),PARAMETER :: ANTENHT=29._JPRB
-REAL(KIND=JPRB), DIMENSION(KDLEN) :: STALT,ANTENHT ! radar station altitude 
+REAL(KIND=JPRB), DIMENSION(KDLEN) :: Z_STALT,Z_ANTENHT ! radar station altitude 
 !and antena height
 !REAL(KIND=JPRB),PARAMETER :: DISTANCE=30000._JPRB
-REAL(KIND=JPRB), DIMENSION(KDLEN,KDCOUNT) :: DISTANCE,ELEVATION ! elevation 
+REAL(KIND=JPRB), DIMENSION(KDLEN,KDCOUNT) :: Z_DISTANCE,Z_ELEVATION ! elevation 
 !en degres 
 ! a convertir
 !REAL(KIND=JPRB),PARAMETER :: ELEVATION=1.2_JPRB
@@ -76,7 +76,7 @@ IF (LHOOK) CALL DR_HOOK('REFLSIM',0,ZHOOK_HANDLE)
 !*********************************************************
 ! 0. Initialization of constants (should be done outside)*
 !*********************************************************
-RAE=4._JPRB/3._JPRB*RA
+Z_RAE=4._JPRB/3._JPRB*RA
 
 ZREFL(:,:)=0._JPRB
 PXPP(:,:,:)=RMDI
@@ -89,37 +89,37 @@ ZTHETA(:) = RPI/2._JPRB
 
 !*       0.1.1    Raindrops characteristics
 
-XAR = (RPI/6.0_JPRB)*XRHOLW
-XBR = 3.0_JPRB
+Z_XAR = (RPI/6.0_JPRB)*XRHOLW
+Z_XBR = 3.0_JPRB
 
-XCCR = 1.E7_JPRB    ! N0_r with XCXR = -1, implicitly
+Z_XCCR = 1.E7_JPRB    ! N0_r with XCXR = -1, implicitly
 
 
 !*       0.1.2    Ice crystal characteristics
 
 
-XAI = 0.82_JPRB      ! Plates
-XBI = 2.5_JPRB       ! Plates 
+Z_XAI = 0.82_JPRB      ! Plates
+Z_XBI = 2.5_JPRB       ! Plates 
 
 !  Note that XCCI=N_i (a locally predicted value) and XCXI=0.0, implicitly
 
 !*       0.1.3    Snowflakes/aggregates characteristics
 
 
-XAS = 0.02_JPRB
-XBS = 1.9_JPRB
+Z_XAS = 0.02_JPRB
+Z_XBS = 1.9_JPRB
 
-XCCS = 5.0_JPRB
-XCXS = 1.0_JPRB
+Z_XCCS = 5.0_JPRB
+Z_XCXS = 1.0_JPRB
 
 !*       0.1.4    Heavily rimed crystals characteristics
 
 
-XAG = 19.6_JPRB  ! Lump graupel case
-XBG = 2.8_JPRB   ! Lump graupel case
+Z_XAG = 19.6_JPRB  ! Lump graupel case
+Z_XBG = 2.8_JPRB   ! Lump graupel case
 
-XCCG = 5.E5_JPRB
-XCXG = -0.5_JPRB
+Z_XCCG = 5.E5_JPRB
+Z_XCXG = -0.5_JPRB
 ! XCCG = 4.E4 ! Test of Ziegler (1988)
 ! XCXG = -1.0 ! Test of Ziegler (1988)
 
@@ -128,33 +128,33 @@ XCXG = -0.5_JPRB
 
 !*       0.2.1    Raindrops distribution
 
-XALPHAR = 1.0_JPRB  ! Exponential law
-XNUR    = 1.0_JPRB  ! Exponential law
+Z_XALPHAR = 1.0_JPRB  ! Exponential law
+Z_XNUR    = 1.0_JPRB  ! Exponential law
 
 !*       0.2.2    Ice crystal distribution
 
-XALPHAI = 3.0_JPRB  ! Gamma law for the ice crystal volume
-XNUI    = 3.0_JPRB  ! Gamma law with little dispersion
+Z_XALPHAI = 3.0_JPRB  ! Gamma law for the ice crystal volume
+Z_XNUI    = 3.0_JPRB  ! Gamma law with little dispersion
 
-XALPHAS = 1.0_JPRB  ! Exponential law
-XNUS    = 1.0_JPRB  ! Exponential law
+Z_XALPHAS = 1.0_JPRB  ! Exponential law
+Z_XNUS    = 1.0_JPRB  ! Exponential law
 
-XALPHAG = 1.0_JPRB  ! Exponential law
-XNUG    = 1.0_JPRB  ! Exponential law
+Z_XALPHAG = 1.0_JPRB  ! Exponential law
+Z_XNUG    = 1.0_JPRB  ! Exponential law
 
 !*       0.2.3    Constants for shape parameter
 
-XLBEXR = 1.0_JPRB/(-1.0_JPRB-XBR)
-XLBR   = ( XAR*XCCR*MOMG(XALPHAR,XNUR,XBR) )**(-XLBEXR)
+Z_XLBEXR = 1.0_JPRB/(-1.0_JPRB-Z_XBR)
+Z_XLBR   = ( Z_XAR*Z_XCCR*MOMG(Z_XALPHAR,Z_XNUR,Z_XBR) )**(-Z_XLBEXR)
 
-XLBEXI = 1.0_JPRB/(-XBI)
-XLBI   = ( XAI*MOMG(XALPHAI,XNUI,XBI) )**(-XLBEXI)
+Z_XLBEXI = 1.0_JPRB/(-Z_XBI)
+Z_XLBI   = ( Z_XAI*MOMG(Z_XALPHAI,Z_XNUI,Z_XBI) )**(-Z_XLBEXI)
 
-XLBEXS = 1.0_JPRB/(XCXS-XBS)
-XLBS   = ( XAS*XCCS*MOMG(XALPHAS,XNUS,XBS) )**(-XLBEXS)
+Z_XLBEXS = 1.0_JPRB/(Z_XCXS-Z_XBS)
+Z_XLBS   = ( Z_XAS*Z_XCCS*MOMG(Z_XALPHAS,Z_XNUS,Z_XBS) )**(-Z_XLBEXS)
 
-XLBEXG = 1.0_JPRB/(XCXG-XBG)
-XLBG   = ( XAG*XCCG*MOMG(XALPHAG,XNUG,XBG))**(-XLBEXG)
+Z_XLBEXG = 1.0_JPRB/(Z_XCXG-Z_XBG)
+Z_XLBG   = ( Z_XAG*Z_XCCG*MOMG(Z_XALPHAG,Z_XNUG,Z_XBG))**(-Z_XLBEXG)
 
 !*       0.2.4    Minimal values allowed for the mixing ratios
 
@@ -162,10 +162,10 @@ XLBG   = ( XAG*XCCG*MOMG(XALPHAG,XNUG,XBG))**(-XLBEXG)
 
 !XRTMIN(1) = 1.0E-20
 !XRTMIN(2) = 1.0E-20
-XRTMINCLW = 1.0E-10_JPRB
-XRTMINCIW = 1.0E-10_JPRB
-XRTMINCSW = 1.0E-10_JPRB
-XRTMINCGW = 1.0E-10_JPRB
+Z_XRTMINCLW = 1.0E-10_JPRB
+Z_XRTMINCIW = 1.0E-10_JPRB
+Z_XRTMINCSW = 1.0E-10_JPRB
+Z_XRTMINCGW = 1.0E-10_JPRB
 
 !**********************************************************************
 ! 1. Compute reflectivities on each model vertical level (0D operator)*
@@ -182,22 +182,22 @@ DO JLEN=1,KLEN
 ENDDO
 DO JLEN=1,KLEN
   DO JLEV=1,NFLEVG
-    IF (PCRWF5(JLEN,JLEV) > XRTMINCLW) THEN
-      ZLBDA(JLEN,JLEV) = XLBR*( PCRWF5(JLEN,JLEV) )**XLBEXR
+    IF (PCRWF5(JLEN,JLEV) > Z_XRTMINCLW) THEN
+      ZLBDA(JLEN,JLEV) = Z_XLBR*( PCRWF5(JLEN,JLEV) )**Z_XLBEXR
       IF (ZLBDA(JLEN,JLEV) < 1.0E120_JPRB) THEN
-     ZREFL(JLEN,JLEV) = XCCR*(ZLBDA(JLEN,JLEV)**(ZCXR-6.0_JPRB))*MOMG(XALPHAR &
-    &  ,XNUR,6.0_JPRB)
+     ZREFL(JLEN,JLEV) = Z_XCCR*(ZLBDA(JLEN,JLEV)**(ZCXR-6.0_JPRB))*MOMG(Z_XALPHAR &
+    &  ,Z_XNUR,6.0_JPRB)
       ENDIF
     ENDIF
   ENDDO
 ENDDO
 ! 1.2. Pristine ice (problematic because of PCIT)
-!!$WHERE(PCIWF5(:,:) > XRTMINCIW)
-!!$   ZDMELT_FACT = ( XBI/3.0 )*( (6.0*XAI)/(RPI*XRHOLW) )**(7.0/3.0)
-!!$   ZEXP = 7.0*XBI/3.0-1.0
-!!$   ZLBDA(:,:) = XLBI*( PCLWF5(:,:)/PCIT(:,:) )**XLBEXI
+!!$WHERE(PCIWF5(:,:) > Z_XRTMINCIW)
+!!$   ZDMELT_FACT = ( Z_XBI/3.0 )*( (6.0*Z_XAI)/(RPI*XRHOLW) )**(7.0/3.0)
+!!$   ZEXP = 7.0*Z_XBI/3.0-1.0
+!!$   ZLBDA(:,:) = Z_XLBI*( PCLWF5(:,:)/PCIT(:,:) )**Z_XLBEXI
 !!$   ZREFL(:,:) = ZREFL(:,:)+ZEQICE*ZDMELT_FACT                 &
-!!$      &  *PCIT(:,:)*(ZLBDA(:,:)**(-ZEXP))*MOMG(XALPHAI,XNUI,ZEXP)
+!!$      &  *PCIT(:,:)*(ZLBDA(:,:)**(-ZEXP))*MOMG(Z_XALPHAI,Z_XNUI,ZEXP)
 !!$END WHERE
 
 ! 1.3. Snow ! ajout eric wattrelot pour rapports de melange
@@ -209,17 +209,17 @@ DO JLEN=1,KLEN
    ENDIF
   ENDDO
 ENDDO
-ZDMELT_FACT = ( XBS/3.0_JPRB )*( (6.0_JPRB*XAS)/(RPI*XRHOLW) )**&
+ZDMELT_FACT = ( Z_XBS/3.0_JPRB )*( (6.0_JPRB*Z_XAS)/(RPI*XRHOLW) )**&
 &(7.0_JPRB/3.0_JPRB)
-ZEXP = 7.0_JPRB*XBS/3.0_JPRB-1.0_JPRB
+ZEXP = 7.0_JPRB*Z_XBS/3.0_JPRB-1.0_JPRB
 
 DO JLEN=1,KLEN
   DO JLEV=1,NFLEVG
-    IF (PCSWF5(JLEN,JLEV) > XRTMINCSW) THEN
-       ZLBDA(JLEN,JLEV) = XLBS*( PCSWF5(JLEN,JLEV) )**XLBEXS
+    IF (PCSWF5(JLEN,JLEV) > Z_XRTMINCSW) THEN
+       ZLBDA(JLEN,JLEV) = Z_XLBS*( PCSWF5(JLEN,JLEV) )**Z_XLBEXS
        IF (ZLBDA(JLEN,JLEV) < 1.0E120_JPRB) THEN
           ZREFL(JLEN,JLEV) = ZREFL(JLEN,JLEV)+ZEQICE*ZDMELT_FACT      &
-        &    *XCCS*(ZLBDA(JLEN,JLEV)**(XCXS-ZEXP))*MOMG(XALPHAS,XNUS,ZEXP)
+        &    *Z_XCCS*(ZLBDA(JLEN,JLEV)**(Z_XCXS-ZEXP))*MOMG(Z_XALPHAS,Z_XNUS,ZEXP)
        ENDIF
     ENDIF
   ENDDO
@@ -236,7 +236,7 @@ DO JLEN=1,KLEN
 ENDDO
 
 ZFRAC_WATER = 0.14
-ZDMELT_FACT = ( XBG/3.0_JPRB )*( (6.0_JPRB*XAG)/(RPI*XRHOLW) )**(7.0_JPRB/3.0_JPRB)
+ZDMELT_FACT = ( Z_XBG/3.0_JPRB )*( (6.0_JPRB*Z_XAG)/(RPI*XRHOLW) )**(7.0_JPRB/3.0_JPRB)
 
  DO JLEN=1,KLEN
       DO JLEV=1,NFLEVG
@@ -248,19 +248,19 @@ ZDMELT_FACT = ( XBG/3.0_JPRB )*( (6.0_JPRB*XAG)/(RPI*XRHOLW) )**(7.0_JPRB/3.0_JP
        ENDDO
  ENDDO
 
-ZEXP = 7.0_JPRB*XBG/3.0_JPRB-1.0_JPRB
-!WHERE(PCGWF5(:,:) > XRTMINCGW)
-!   ZLBDA(:,:) = XLBG*( PCGWF5(:,:) )**XLBEXG
+ZEXP = 7.0_JPRB*Z_XBG/3.0_JPRB-1.0_JPRB
+!WHERE(PCGWF5(:,:) > Z_XRTMINCGW)
+!   ZLBDA(:,:) = Z_XLBG*( PCGWF5(:,:) )**Z_XLBEXG
 !   ZREFL(:,:) = ZREFL(:,:)+ZREFL_MELT_CONV(:,:) &
-!   &     *XCCG*(ZLBDA(:,:)**(XCXG-ZEXP))*MOMG(XALPHAG,XNUG,ZEXP)
+!   &     *Z_XCCG*(ZLBDA(:,:)**(Z_XCXG-ZEXP))*MOMG(Z_XALPHAG,Z_XNUG,ZEXP)
 !ENDWHERE
 DO JLEN=1,KLEN
   DO JLEV=1,NFLEVG
-    IF (PCGWF5(JLEN,JLEV) > XRTMINCGW) THEN 
-     ZLBDA(JLEN,JLEV) = XLBG*( PCGWF5(JLEN,JLEV) )**XLBEXG
+    IF (PCGWF5(JLEN,JLEV) > Z_XRTMINCGW) THEN 
+     ZLBDA(JLEN,JLEV) = Z_XLBG*( PCGWF5(JLEN,JLEV) )**Z_XLBEXG
       IF (ZLBDA(JLEN,JLEV) < 1.0E120_JPRB) THEN
           ZREFL(JLEN,JLEV) = ZREFL(JLEN,JLEV)+ZREFL_MELT_CONV(JLEN,JLEV) &
-        &     *XCCG*(ZLBDA(JLEN,JLEV)**(XCXG-ZEXP))*MOMG(XALPHAG,XNUG,ZEXP)
+        &     *Z_XCCG*(ZLBDA(JLEN,JLEV)**(Z_XCXG-ZEXP))*MOMG(Z_XALPHAG,Z_XNUG,ZEXP)
       ELSE 
       ENDIF
     ENDIF 
@@ -277,11 +277,11 @@ ENDDO
 !2.1 
 DO JLEN=1,KLEN ! loop over model columns of observations
    DO JCOUNT=1,KCOUNT(JLEN) ! loop over each observation data
-      STALT(JLEN)=SATHDR(JLEN,MDB_STALT_AT_RADAR_STATION)
-      ANTENHT(JLEN)=SATHDR(JLEN,MDB_ANTENHT_AT_RADAR_STATION)
+      Z_STALT(JLEN)=SATHDR(JLEN,MDB_STALT_AT_RADAR_STATION)
+      Z_ANTENHT(JLEN)=SATHDR(JLEN,MDB_ANTENHT_AT_RADAR_STATION)
       IBODY = MLNKH2B(JLEN) + KPNLV(JLEN,JCOUNT)-1
-      DISTANCE(JLEN, JCOUNT)=SATBODY(IBODY,MDB_DISTANCE_AT_RADAR_BODY) 
-      ELEVATION(JLEN,JCOUNT)=SATBODY(IBODY,MDB_ELEVATION_AT_RADAR_BODY)
+      Z_DISTANCE(JLEN, JCOUNT)=SATBODY(IBODY,MDB_DISTANCE_AT_RADAR_BODY) 
+      Z_ELEVATION(JLEN,JCOUNT)=SATBODY(IBODY,MDB_ELEVATION_AT_RADAR_BODY)
       IMIN=1
       IMAX=1
       ZDTHETA=0.8_JPRB ! en degres a convertir directly from ODB (BEAMWIDTH)
@@ -290,16 +290,16 @@ DO JLEN=1,KLEN ! loop over model columns of observations
 !         IF (ZREFL(JLEN,JLEV) > 0) THEN 
 !            ZREFL(JLEN,JLEV)=&
 !           &10.0*LOG10( 1.E18_JPRB*ZREFL(JLEN,JLEV) ) ! Z_e in dBZ
-      IF (DISTANCE(JLEN,JCOUNT) > 0.) THEN
+      IF (Z_DISTANCE(JLEN,JCOUNT) > 0.) THEN
 
-         IF ((((PGEOPF5(JLEN,JLEV)/RG-STALT(JLEN)-ANTENHT(JLEN)+RAE)**2&
-     &-DISTANCE(JLEN,JCOUNT)**2-RAE**2)/2._JPRB/DISTANCE(JLEN,JCOUNT)/RAE)&
+         IF ((((PGEOPF5(JLEN,JLEV)/RG-Z_STALT(JLEN)-Z_ANTENHT(JLEN)+Z_RAE)**2&
+     &-Z_DISTANCE(JLEN,JCOUNT)**2-Z_RAE**2)/2._JPRB/Z_DISTANCE(JLEN,JCOUNT)/Z_RAE)&
 &              < 1._JPRB) THEN
 
            ZTHETA(JLEV)=&
-&          ASIN(((PGEOPF5(JLEN,JLEV)/RG-STALT(JLEN)-ANTENHT(JLEN)+RAE)**2&
-           &-DISTANCE(JLEN,JCOUNT)**2-RAE**2)/2._JPRB/DISTANCE(JLEN,JCOUNT)/RAE) &
-             & -ELEVATION(JLEN,JCOUNT)/RDEGREES ! directly from ODB
+&          ASIN(((PGEOPF5(JLEN,JLEV)/RG-Z_STALT(JLEN)-Z_ANTENHT(JLEN)+Z_RAE)**2&
+           &-Z_DISTANCE(JLEN,JCOUNT)**2-Z_RAE**2)/2._JPRB/Z_DISTANCE(JLEN,JCOUNT)/Z_RAE) &
+             & -Z_ELEVATION(JLEN,JCOUNT)/RDEGREES ! directly from ODB
          ELSE
 ! Level outside the beamwidth for reflectivities simulation. Angle > 1. ---> CYCLE        
 !               WRITE(NULOUT,*)"--------Level outside the beamwidth for&
@@ -350,7 +350,10 @@ DO JLEN=1,KLEN ! loop over model columns of observations
 !      ENDIF
 !      CALL DTRAP(ZWKGEOPF5(:)/RG,                       &
 !        &   EXP(-8._JPRB*LOG(2._JPRB)*(ZWKTHETA(:)/ZDTHETA*RDEGREES)**2),&
-!        &   IMAX-IMIN+1,ZINTEXP            ,ICON) ! there are more efficient methods to integrate this, but we want to keep consistency
+!        &   IMAX-IMIN+1,ZINTEXP            ,ICON) 
+! there are more efficient methods to integrate this, but we want to keep 
+! consistency
+
 !      IF(ICON/=0) PRINT*,"ERROR IN TRAP (MODULE REFLSIM.F90) 2"
 !************
 ! use new function from module YOMINTGT

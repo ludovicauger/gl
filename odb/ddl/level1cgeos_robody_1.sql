@@ -11,13 +11,11 @@ CREATE VIEW level1cgeos_robody_1 AS
          entryno,                      // possibly updated
          vertco_type,                  // possibly updated
          varno,                        // possibly updated
-         level,                        // possibly updated
          datum_event1@body,                  // possibly updated
          datum_event2@body,                  // possibly updated
          datum_status@body,                  // possibly updated
          datum_anflag@body,                  // possibly updated
          datum_rdbflag@body,                 // possibly updated
-         ppcode@body,                  // r/o
          obsvalue,                     // possibly updated
          vertco_reference_1,           // possibly updated
          vertco_reference_2,           // possibly updated

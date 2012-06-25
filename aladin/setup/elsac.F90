@@ -70,7 +70,7 @@ IF (LHOOK) CALL DR_HOOK('ELSAC',0,ZHOOK_HANDLE)
 
 IF (LECOBI) THEN
   IEFLS=NEFLSS
-  NEFLSS=NEFLS
+! NEFLSS=NEFLS
 ENDIF
 
 LLCOPY_3_TO_7=.FALSE.
@@ -122,7 +122,7 @@ WRITE(UNIT=NULOUT,FMT='(''D.F. on INITIAL FIELDS : '',L3)')LLEDF
 !    ------------------------------------------------
 
 LLFIRST=.FALSE.
-NEFLSS=IEFLS
+!NEFLSS=IEFLS
 NDD01=0
 !ms
 DO JFIC=1,IFIC,ISTEP
@@ -146,7 +146,7 @@ DO JFIC=1,IFIC,ISTEP
 
 ENDDO
 
-NEFLSS=NEFLS
+!NEFLSS=NEFLS
 !----------------------------------------------------------------------
 !*    4. Initial state :
 !    -------------------
@@ -172,9 +172,9 @@ ENDIF
 !*    5. Restore coupling values needed for classical temporal loop
 !    -----------------------------------------------------------
 
-IF(LECOBI) THEN
-  NEFLSS=IEFLS
-ENDIF
+!IF(LECOBI) THEN
+!  NEFLSS=IEFLS
+!ENDIF
 
 IF ((NCONF == 501).AND.LLCOPY_3_TO_7) THEN
   CALL SP7TO3

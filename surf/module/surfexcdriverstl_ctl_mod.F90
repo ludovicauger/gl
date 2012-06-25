@@ -61,7 +61,6 @@ USE VSURFSTL_MOD
 USE VEXCSSTL_MOD
 USE VEVAPSTL_MOD
 
-#ifdef DOC
 !------------------------------------------------------------------------
 
 !  PURPOSE:
@@ -201,7 +200,6 @@ USE VEVAPSTL_MOD
 !    See Physics Volume of IFS documentation
 
 !------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

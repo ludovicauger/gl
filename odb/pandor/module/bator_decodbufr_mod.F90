@@ -2839,13 +2839,14 @@ END SUBROUTINE Ascat
 !           01/05/2007 D. PUECH (CNRM/GMAP/OBS) : reecriture à la norme Bator
 !           01/07/2007 F. Guillaume : correctif
 !           01/10/2007 F. Guillaume : prise en compte des nouvelles tables BUFR de la DSO
-!           01/02/2008 C. FACCANI : ajout de l'azimuth dans ztwag
+!           01/02/2008 C. FACCANI   : ajout de l'azimuth dans ztwag
 !           01/06/2008 F. Guillaume : prise en compte du nouveau format BUFR (subset)
 !           20/08/2009 F. Guillaume : preparation à la remise en forme de la subroutine
 !           25/05/2010 E. WATTRELOT : correctif sensibilite des radars
 !           18/06/2010 F. Guillaume : call to ABOR1() instead using STOP
-!   18/01/2011 R. EL KHATIB : Radar sampling controlled by namelist
-!                             + proper label "bator_lbufr_radar" for DrHook
+!           18/01/2011 R. EL KHATIB : Radar sampling controlled by namelist
+!                                     proper label "bator_lbufr_radar" for DrHook
+!           05/07/2011 F. Guillaume : bugfix concernant les vents Doppler
 !**************************************************************************************************
 !SUBROUTINE Radarv(nomfic,kobs,kw,kel,kfic,tconfig,iterr)
 SUBROUTINE  bator_lbufr_radar(nomfic,kobs,kw,kfic)
@@ -3160,14 +3161,19 @@ zazim(:)=RABSO
 ! Vitesse Doppler
     vt=values(ioff+3+(jlev-1)*3) 
     iw = 3 * ((i_elev-1) + nb_elev * (iobs-1)) + 3
-    IF (nint(zdoppler) == 1 .and. ((vt >= 14.) .and. (vt <= 185.)) .and. &
-     & ((vf < 1) .or. (vf > 6)) .and. (sqrt(zdist(iobs))<150000.)) THEN
-      IF (ksup(6) == 1) THEN
-        ztwag(iw,4) = vt * 0.7 - 69.65  ! 1 subset
-      ELSE
-        ztwag(iw,4) = vt * 0.5 - 59.75   ! 512 subsets
-      ENDIF
-      inlv=inlv+1
+    IF (nint(zdoppler) == 1 .and. ((vf < 1) .or. (vf > 6)) .and. (sqrt(zdist(iobs))<150000.)) THEN
+      SELECT CASE (ksup(6))
+      CASE(1)
+        IF (vt >= 14. .and. vt <= 185.) THEN 
+          ztwag(iw,4) = vt * 0.7 - 69.65  ! 1 subset
+          inlv = inlv + 1
+        ENDIF
+      CASE(512)
+        IF (vt >= 0. .and. vt <= 240.) THEN
+          ztwag(iw,4) = vt * 0.5 - 59.75   ! 512 subsets
+          inlv = inlv + 1
+        ENDIF
+      END SELECT
     ENDIF
     ztwag(iw,8) = vf
     ztwag(iw,1) = 195

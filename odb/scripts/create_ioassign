@@ -144,18 +144,19 @@ iodef="-r $iobuf -w $iobuf -p $iobuf -e $iobuf"
 if [[ -s $ddfile ]] ; then
   tables=$(egrep "^@" $ddfile | awk '{print $1}' | perl -pe 's#\@# #g;')
 else
-#-- Known tables in alphabetical order
+#-- Known tables 
 
   tables="aeolus_1b aeolus_2b aeolus_auxmet aeolus_hdr aeolus_hdr_cal"
   tables="$tables atovs atovs_pred atovs_body body bufr bufr_tables bufr_tables_desc"
-  tables="$tables ddrs desc errstat hdr index poolmask reo3"
+  tables="$tables ddrs desc errstat hdr index poolmask resat"
   tables="$tables rtovs rtovs_body rtovs_mlev rtovs_pred rtovs_slev"
   tables="$tables sat satem satob scatt scatt_body smos"
   tables="$tables ssmi ssmi_body ssmi_mlev ssmi_slev"
-  tables="$tables timeslot_index update limb reo3_body"
+  tables="$tables timeslot_index update limb resat_averaging_kernel"
   tables="$tables radar radar_body radar_station"
-  tables="$tables modsurf radiance allsky co2_sink cloud_sink iasi surfemiss"
-  tables="$tables auxiliary auxiliary_body surfemiss_body allsky_body"
+  tables="$tables modsurf radiance allsky co2_sink cloud_sink collocated_imager_information"
+  tables="$tables auxiliary auxiliary_body radiance_body allsky_body gnssro gnssro_body gbrad gbrad_body"
+  tables="$tables conv conv_body"
 
   #-- Include only minimal amount of update tables
   #   Note: can't use MXUP_TRAJ, since $NMXUPD in data layout may have a larger value

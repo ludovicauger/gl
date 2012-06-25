@@ -7,6 +7,7 @@
       REAL   , PARAMETER :: XMLE_SCALE=-0.1 ! Should be -1, but then
 c                                             values are outside BUFR range
 
+
       TYPE OWIND
            INTEGER :: NSOL,ISEL,IWVC_QCFLAG
            REAL    :: WSPEED(NAMB)
@@ -28,7 +29,8 @@ C   - ---------------------------------------------------------------
       IMPLICIT NONE
 
       INTEGER :: KSOL,KWVC
-
+       
+           
       IF (KSOL>=NSOLMIN) THEN
          NWINDSTAT(KWVC,2)= NWINDSTAT(KWVC,2)+1 
          NWINDSTAT(KWVC,3)= NWINDSTAT(KWVC,3)+KSOL

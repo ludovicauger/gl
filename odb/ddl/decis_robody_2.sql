@@ -15,10 +15,8 @@ CREATE VIEW decis_robody_2 AS
          datum_event1@body  UPDATED,         // possibly updated (in ECMA)
          datum_status@body  UPDATED,         // possibly updated (in ECMA)
          datum_anflag  UPDATED,              // possibly updated (in ECMA)
-         level,                        // r/o
          vertco_type,                  // r/o
          varno,                        // r/o
-         ppcode,                       // r/o
          datum_rdbflag@body,           // r/o
          vertco_reference_1  UPDATED,  // possibly updated (in ECMA)
          vertco_reference_2,           // r/o

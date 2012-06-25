@@ -27,6 +27,7 @@ SUBROUTINE GRID_NEAREST( LDtransform)
 !                               nearest point, so search second nearest too.
 !     27-May-2009  Alan Geer    New algorithm for finding latitude band
 !     14-Jul-2009  Anne Fouilloux Move this routine to ODB and generalize its usage
+!     01-Feb-2011  G.Mozdzynski OOPS cleaning, use of derived type TCSGLEG
 !     ------------------------------------------------------------------
 
   USE PARKIND1  ,ONLY  : JPIM     ,JPRB
@@ -37,7 +38,7 @@ SUBROUTINE GRID_NEAREST( LDtransform)
   USE YOMGEM   , ONLY  : NLOENG, NGPTOT
   USE YOMCT0   , ONLY  : NPROC, &
        & N_REGIONS_NS, N_REGIONS
-  USE YOMLEG   , ONLY  : RLATIG
+  USE YOMLEG   , ONLY  : YRCSGLEG
   USE YOMCST   , ONLY  : RPI, RA
   USE YOMNUMC   , ONLY  : RDEGREE, RADIANS
   USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_BARRIER, MPL_BROADCAST
@@ -67,7 +68,7 @@ SUBROUTINE GRID_NEAREST( LDtransform)
   INTEGER(KIND=JPIM)              :: IGPTOT(NPROC)
   INTEGER(KIND=JPIM)              :: OB_COUNT(NPROC)
   REAL(KIND=JPRB)                 :: ZDLON, ZDLAT, ZA, ZC
-  REAL(KIND=JPRB)                 :: ZLAT_DIST(SIZE(RLATIG))
+  REAL(KIND=JPRB)                 :: ZLAT_DIST(SIZE(YRCSGLEG%RLATIG))
   REAL(KIND=JPRB), ALLOCATABLE    :: ZOB_DIST(:,:)
   INTEGER(KIND=JPIM), ALLOCATABLE :: IOB_TO(:,:),IOB_JROF(:,:)
   INTEGER(KIND=JPIM), ALLOCATABLE :: IOB_SEQ(:,:)
@@ -182,19 +183,19 @@ SUBROUTINE GRID_NEAREST( LDtransform)
         DO JA=1,N_REGIONS_NS
            
            ! Locate the latitude band(s) in which this obs may fall
-           ! AJGDB note that RLATIG array is guaranteed to extend to -1 and nlats+2
+           ! The RLATIG array is guaranteed to extend to -1 and nlats+2
            
            !*AFwrite(0,*) "NFRSTLAT(JA)= ", NFRSTLAT(JA), ' NLSTLAT(JA) = ', NLSTLAT(JA)
-           !*AFwrite(0,*) "PLATOBS(JOBS) = ", PLATOBS(JOBS), " RLATIG(NFRSTLAT(JA)-1) ", &
-           !*AFRLATIG(NFRSTLAT(JA)-1), " PLATOBS(JOBS) = ", PLATOBS(JOBS) , &
-           !*AF" RLATIG(NLSTLAT(JA)+1)) = ", RLATIG(NLSTLAT(JA)+1)
-           IF(PLATOBS(JOBS) < RLATIG(NFRSTLAT(JA)-1) .AND. &
-                & PLATOBS(JOBS) > RLATIG(NLSTLAT(JA)+1)) THEN
+           !*AFwrite(0,*) "PLATOBS(JOBS) = ", PLATOBS(JOBS), " YRCSGLEG%RLATIG(NFRSTLAT(JA)-1) ", &
+           !*AFYRCSGLEG%RLATIG(NFRSTLAT(JA)-1), " PLATOBS(JOBS) = ", PLATOBS(JOBS) , &
+           !*AF" YRCSGLEG%RLATIG(NLSTLAT(JA)+1)) = ", YRCSGLEG%RLATIG(NLSTLAT(JA)+1)
+           IF(PLATOBS(JOBS) < YRCSGLEG%RLATIG(NFRSTLAT(JA)-1) .AND. &
+                & PLATOBS(JOBS) > YRCSGLEG%RLATIG(NLSTLAT(JA)+1)) THEN
               IGLOFF=NPTRFRSTLAT(JA)-1 
               
               DO JB=1,N_REGIONS(JA)
                  NLATS = NLSTLAT(JA)-NFRSTLAT(JA)+1
-                 ZLAT_DIST(1:NLATS) = PLATOBS(JOBS) - RLATIG(NFRSTLAT(JA):NLSTLAT(JA))        
+                 ZLAT_DIST(1:NLATS) = PLATOBS(JOBS) - YRCSGLEG%RLATIG(NFRSTLAT(JA):NLSTLAT(JA))        
                  
                  ! Find closest and second closest latitude (where the gaussian
                  ! grid is staggered in longitude, the closest point may not be the
@@ -204,7 +205,7 @@ SUBROUTINE GRID_NEAREST( LDtransform)
                     ZLAT_DIST(JLATL) = ZMAX_DIST  ! Eliminate closest latitude for next iteration
                     
                     JLAT  = JLATL+NFRSTLAT(JA)-1
-                    ZLAT = RLATIG(JLAT)
+                    ZLAT = YRCSGLEG%RLATIG(JLAT)
                     !*AFwrite(0,*) 'JLAT = ', JLAT, ' NLOENG(JLAT) = ', NLOENG(JLAT)
                     ZDPISNL = 2.0_JPRB*RPI/REAL(NLOENG(JLAT),JPRB)
                     

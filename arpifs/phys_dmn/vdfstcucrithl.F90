@@ -8,11 +8,6 @@ SUBROUTINE VDFSTCUCRITHL (KIDIA   , KFDIA   , KLON    , KLEV    , KDRAFT  , &
 
 !**   *VDFSTCUCRITHL* - CRITERIA FOR STRATOCUMULUS OCCURRENCE
 
-!     based on original HL_VDFHGHTN.F90 (CY29R1 and earlier) by
-!             A.P. SIEBESMA    30/06/1999  
-!             M. Ko"hler        3/12/2004 
-!     put into separate file by   
-!             Roel Neggers     12/04/2005 
 
 
 !     PURPOSE
@@ -76,6 +71,13 @@ SUBROUTINE VDFSTCUCRITHL (KIDIA   , KFDIA   , KLON    , KLEV    , KDRAFT  , &
 
 !     SEE DOCUMENTATION
 
+!     based on original HL_VDFHGHTN.F90 (CY29R1 and earlier) by
+!             A.P. SIEBESMA    30/06/1999  
+!             M. Ko"hler        3/12/2004 
+!     put into separate file by   
+!             Roel Neggers     12/04/2005 
+!     2011-06: M. Jerczynski - some cleaning to meet norms
+
 !     ------------------------------------------------------------------
 
 !#include "tsmbkind.h"
@@ -124,7 +126,7 @@ REAL(KIND=JPRB) ::    ZQS(KLON,0:KLEV)  , ZALFAW  , ZFACW   , ZFACI   , ZFAC    
                     & ZESDP   , ZCOR    , ZDQSDTEMP(KLON)   , ZBETA   , ZDSL(KLEV)  , &
                     & ZDQT(KLEV)
      
-INTEGER(KIND=JPIM) :: IS, JK, JL, JD
+INTEGER(KIND=JPIM) :: IS, JK, JL
 
 INTEGER(KIND=JPIM) :: I700(KLON)
 

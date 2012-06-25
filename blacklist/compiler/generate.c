@@ -517,7 +517,7 @@ PUBLIC void BL_generate_C_code()
               if_cmd[BL_nested_ifs] = pcmd;
               if (deactivate_statement(pnode)) pcmd->active = 0;
               break;
-              
+
             case BL_ENDIF:
               {
                 BL_Cmd_List *sub_pcmd = if_cmd[BL_nested_ifs];
@@ -678,6 +678,16 @@ PRIVATE void dump_c(BL_Tree *pnode)
       newline_required = 0;
       break;
 
+    case BL_ELIF:
+      fprintf(cfp,"} else if (");
+      in_if_cond = 1;
+      dump_c(pnode->argv[0]);
+      fprintf(cfp,") {\n");
+      TABS;
+      in_if_cond = 0;
+      newline_required = 0;
+      break;
+ 
     case BL_ELSE:
       fprintf(cfp,"} else {\n");
       TABS;

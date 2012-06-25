@@ -47,10 +47,16 @@ sta1_loop: do js=1,insdef
 
   if ((sta(js)%kind==4).or.(sta(js)%kind==7)) cycle sta1_loop
 
+  if (cstatfilter /= 'none' .and. &
+      index(sta(js)%comment,trim(cstatfilter)) .ge. 1) cycle sta1_loop
+
   sta2_loop: do js2=1,insdef2
     if (linboth(js2)) cycle
      !!if (ipointer_set2(js)/=-999) cycle sta2_loop
     if ((sta2(js2)%kind==4).or.(sta2(js2)%kind==7)) cycle sta2_loop
+    if (cstatfilter /= 'none' .and. &
+      index(sta2(js)%comment,trim(cstatfilter)) .ge. 1) cycle sta2_loop
+
     if (sta(js)%kind/=sta2(js2)%kind) cycle sta2_loop         ! stat kind diff
     if (sta(js)%north/=sta2(js2)%north) cycle sta2_loop ! north lim diff
     if (sta(js)%south/=sta2(js2)%south) cycle sta2_loop ! south lim diff
@@ -127,14 +133,21 @@ if (loverlay) then
   enddo
 endif
 
-if (.not.ldmerge) return   ! do not actually merge if only checking is needed
+if (.not.ldmerge .and. .not.lfilter) return   ! do not actually merge if only checking is needed
                            ! (useful before attempting plot superimposition)
 
        ! 2. Merge soft stats
 
 do js=1,insdef
   is2=ipointer_set2(js)
-  if (is2 /= -999) then
+  if ( cstatfilter /= 'none' .and. index(sta(js)%comment,trim(cstatfilter)) .ge. 1 ) then
+      ! Reset auxiliary soft stats (for security)
+      sta(js)%pop(:,:,:,:)=0
+      sta(js)%stat(:,:,:,:,idxmin)=zhuge
+      sta(js)%stat(:,:,:,:,idxmax)=-zhuge
+      sta(js)%stat(:,:,:,:,idxavg)=0.
+      sta(js)%stat(:,:,:,:,idxrms)=0.
+  elseif (is2 /= -999) then
     if ((sta(js)%kind==1).or.(sta(js)%kind==2).or.(sta(js)%kind==3).or. &
         (sta(js)%kind==5).or.(sta(js)%kind==6)) then
       sta(js)%stat(:,:,:,:,idxmin)=min(sta(js)%stat(:,:,:,:,idxmin), &
@@ -171,8 +184,12 @@ do js=1,insdef
       sta2(is2)%stat(:,:,:,:,idxavg)=0.
       sta2(is2)%stat(:,:,:,:,idxrms)=0.
     else
-      print*,'mergesoft: merge not applicable to statdef no.',js
+       print*,'mergesoft: Warning! No match found for statdef no.',js
     endif
+  elseif (lfilter) then
+      ! Reset auxiliary soft stats (for security)
+      sta(js)%pop(:,:,:,:)=0
+      sta(js)%stat(:,:,:,:,:)=0.
   else
     print*,'mergesoft: Warning! No match found for statdef no.',js
   endif

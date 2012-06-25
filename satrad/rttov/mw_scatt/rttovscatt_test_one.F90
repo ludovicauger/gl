@@ -1,19 +1,31 @@
+subroutine rttovscatt_test_one ( nchannels, coef_rttov, coef_scatt, &
+                        & chanprof, &
+                        & frequencies,  &
+                        & emissivity, &
+                        & use_totalice, &
+                        & use_newcld, &
+                        & use_cfrac)        
+! Copyright:
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
+!    the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!    Copyright 2010, EUMETSAT, All Rights Reserved.
+
 !
 ! Main part of the RTTOV-SCATT test routines
 !
-!       2005   Peter Bauer    First version
-! 13/12/2007   Alan Geer      RTTOV9 version; streamlined
+!       2005   Peter Bauer        First version
+! 13/12/2007   Alan Geer          RTTOV9 version; streamlined
 !
 !-------------------------------------------------------
 
-subroutine rttovscatt_test_one ( nchannels, coef_rttov, coef_scatt, &
-                        & lprofiles                      ,  &
-                        & channels                       ,  &
-                        & frequencies                    ,  &
-                        & emissivity, &
-                        & use_totalice)        
+Use mod_rttovscatt_test, only: kflevg, kproma, fastem_land_coeff, ioin, zenangle, ioout, ioout2
 
-Use mod_rttovscatt_test
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 Use rttov_const, only :   &
@@ -25,8 +37,10 @@ Use rttov_const, only :   &
 
 Use rttov_types, only :   &
   & geometry_type        ,&
-  & rttov_coef           ,&
+  & rttov_coefs          ,&
   & rttov_scatt_coef     ,&
+  & rttov_chanprof       ,&
+  & rttov_options        ,&
   & profile_type         ,&
   & profile_cloud_type   ,&
   & transmission_type    ,&
@@ -34,30 +48,31 @@ Use rttov_types, only :   &
   & radiance_type   
 
 
-Use parkind1, only: jpim  ,jprb
+Use parkind1, only: jpim, jprb, jplm
 
-USE PARKIND1  ,ONLY : JPRB
     IMPLICIT NONE
   
 
-integer (kind=jpim), intent (in) :: nchannels
-real    (kind=jprb), intent (in)   , dimension (nchannels) :: emissivity 
-integer (kind=jpim), intent (in)   , dimension (nchannels) :: channels    
-integer (kind=jpim), intent (in)   , dimension (nchannels) :: frequencies      
-integer (kind=jpim), intent (in)   , dimension (nchannels) :: lprofiles    
-logical            , intent (in) :: use_totalice 
+integer (kind=jpim),  intent (in) :: nchannels
+real    (kind=jprb),  intent (in) , dimension (nchannels) :: emissivity    
+integer (kind=jpim),  intent (in) , dimension (nchannels) :: frequencies
+Type(rttov_chanprof), Intent (in) , dimension (nchannels) :: chanprof 
+logical (kind=jplm), intent (in) :: use_totalice 
+logical (kind=jplm), intent (in) :: use_newcld
+logical (kind=jplm), intent (in) :: use_cfrac
 
-
-type (rttov_coef      ), intent (inout) :: coef_rttov        
+type (rttov_coefs     ), intent (inout) :: coef_rttov        
 type (rttov_scatt_coef), intent (inout) :: coef_scatt  
 
-!INTF
+!INTF_END
 
-#include "rttov_intex.h"
-#include "rttov_setpressure.h"
-#include "rttov_scatt.h"
-#include "rttov_scatt_tl.h"
-#include "rttov_scatt_ad.h"
+#include "rttov_setpressure.intfb.h"
+#include "rttov_scatt.intfb.h"
+#include "rttov_scatt_tl.intfb.h"
+#include "rttov_scatt_ad.intfb.h"
+#include "rttov_alloc_rad.intfb.h"
+#include "rttov_alloc_prof.intfb.h"
+#include "rttov_alloc_scatt_prof.intfb.h"   
 
 !* FORWARD   
 type (profile_type)         :: profiles_d1     (kproma)
@@ -103,18 +118,17 @@ type (radiance_type)       :: radiance_k
 real (kind=jprb), dimension (nchannels) :: emissivity_k
 
 !* OTHER                      
-logical :: calcemiss (nchannels)
+logical (kind=jplm) :: calcemiss (nchannels)
 
-integer (kind=jpim) :: nchan_act
-integer (kind=jpim) :: errorstatus (kproma), erroralloc
-integer (kind=jpim) :: i_lev, i_proma, i_chan, ibtout, i_btout, i_lambda, i_fast 
+integer (kind=jpim) :: errorstatus, erroralloc
+integer (kind=jpim) :: i_lev, i_proma, i_chan, i_btout, i_lambda, i_fast 
 
-real    (kind=jprb) :: t_2m, q_2m, td_2m, u_10m, v_10m, ls, p_sfc, t_sfc, rlat, rlon
-real    (kind=jprb) :: lambda, zeps, zdelta1, zdelta2, zdelta3, threshold, z
-real    (kind=jprb), dimension (kflevg) :: q_ppmv_d1, q_ppmv_d2, q_ppmv_tl
+real    (kind=jprb) :: t_2m, q_2m, u_10m, v_10m, ls, p_sfc, t_sfc, rlat, rlon
+real    (kind=jprb) :: lambda, zeps, zdelta1, zdelta2, threshold, z
 Real    (Kind=jprb)       :: ratio(2)
 Real(Kind=jprb),    Allocatable :: radiance_total_ref (:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+real    (kind=jprb), parameter :: imposed_cfrac    = 0.74_JPRB  
 real    (kind=jprb), dimension (kproma) :: cfrac  
 real    (kind=jprb), dimension (kflevg) :: snow  
 
@@ -132,11 +146,11 @@ emissivity_d1 (1:nchannels) = emissivity    (1:nchannels)
 calcemiss     (1:nchannels) = emissivity_d1 (1:nchannels) < 0.01_JPRB
 
 call allocate_profs( kflevg, kproma, profiles_d1, cld_profiles_d1, use_totalice, iallocate)
-call rttov_alloc_rad ( erroralloc, nchannels, radiance_d1, kflevg, iallocate)   
+call rttov_alloc_rad ( erroralloc, nchannels, radiance_d1, kflevg-1_jpim, iallocate)   
 Allocate ( radiance_total_ref  ( nchannels ) )
 
 !* Read profiles
-open (ioin,  file = '../data/profiles2_fmt', status = 'old')
+open (ioin,  file = 'profiles2_fmt', status = 'old')
   
 do i_proma = 1, kproma
 
@@ -151,41 +165,103 @@ do i_proma = 1, kproma
     & q_2m,            &! 2-meter specific humidity (kg/kg)
     & u_10m,           &! 10-meter wind u (m/s)
     & v_10m             ! 10-meter wind u (m/s) 
-  
-  !* Profile    
-  read (ioin,'(10e16.6)') profiles_d1 (i_proma) % t    (1:kflevg)     ! temperature (K)
-  read (ioin,'(10e16.6)') profiles_d1 (i_proma) % q    (1:kflevg)     ! specific humidity (kg/kg)
-  read (ioin,'(10e16.6)') cld_profiles_d1 (i_proma) % cc   (1:kflevg) ! cloud cover
-  read (ioin,'(10e16.6)') cld_profiles_d1 (i_proma) % clw  (1:kflevg) ! liquid water (kg/kg)
 
-  ! Cloud ice water (kg/kg)
-  if (use_totalice) then 
-    ! Simple test of the total ice functionality - assume cloud ice water only and ignore snow.
-    read (ioin,'(10e16.6)') cld_profiles_d1 (i_proma) % totalice  (1:kflevg) 
-  else
-    read (ioin,'(10e16.6)') cld_profiles_d1 (i_proma) % ciw  (1:kflevg) 
-  endif
+  if (kflevg > 60) then  
+
+    ! Use a 61 level profile for comparing RTTOV10 results to RTTOV9. This
+    ! takes the 60 level profile and extrapolates at constant value to TOA 
   
-  read (ioin,'(10e16.6)') cld_profiles_d1 (i_proma) % rain (1:kflevg) ! rain (kg/m2/s)
+    !* Profile    
+    read (ioin,'(10e16.6)') profiles_d1 (i_proma) % t    (2:kflevg)     ! temperature (K)
+    read (ioin,'(10e16.6)') profiles_d1 (i_proma) % q    (2:kflevg)     ! specific humidity (kg/kg)
+    read (ioin,'(10e16.6)') cld_profiles_d1 (i_proma) % cc   (2:kflevg) ! cloud cover
+    read (ioin,'(10e16.6)') cld_profiles_d1 (i_proma) % clw  (2:kflevg) ! liquid water (kg/kg)
+
+    ! Cloud ice water (kg/kg)
+    if (use_totalice) then 
+      ! Simple test of the total ice functionality - assume cloud ice water only and ignore snow.
+      read (ioin,'(10e16.6)') cld_profiles_d1 (i_proma) % totalice  (2:kflevg) 
+    else
+      read (ioin,'(10e16.6)') cld_profiles_d1 (i_proma) % ciw  (2:kflevg) 
+    endif
+
+    read (ioin,'(10e16.6)') cld_profiles_d1 (i_proma) % rain (2:kflevg) ! rain (kg/m2/s)
+
+    ! solid precipitation (kg/m2/s) 
+    if (use_totalice) then 
+      ! Ignore for total ice - it's in the wrong units!
+      read (ioin,'(10e16.6)') snow (2:kflevg)
+    else
+      read (ioin,'(10e16.6)') cld_profiles_d1 (i_proma) % sp   (2:kflevg) 
+    endif  
+
+    !* Convert kg/kg to ppmv
+    profiles_d1 (i_proma) % q (2:kflevg) = profiles_d1 (i_proma) % q (2:kflevg) * q_mixratio_to_ppmv
+
+    !* Populate full and half pressure arrays
+    call rttov_setpressure (p_sfc, profiles_d1 (i_proma) % p(2:kflevg), & 
+      & cld_profiles_d1 (i_proma) % ph(2:kflevg+1))                       
+    profiles_d1     (i_proma) % p  (2:kflevg)   = profiles_d1     (i_proma) % p  (2:kflevg) * 0.01_JPRB
+    cld_profiles_d1 (i_proma) % ph (2:kflevg+1) = cld_profiles_d1 (i_proma) % ph (2:kflevg+1) * 0.01_JPRB
+
+    !* Add an explicit top level to replicate RTTOV-9 behaviour for our tests. 
+    profiles_d1 (i_proma) % p (1) = 0.00498_jprb ! hPa
+
+    !* Replicate RTTOV-9: T and q are extrapolated at constant value.
+    profiles_d1 (i_proma) % q (1) = profiles_d1 (i_proma) % q (2) * 0.5 ! Avoid coef limit exceeded warnings JAH
+    profiles_d1 (i_proma) % t (1) = profiles_d1 (i_proma) % t (2) 
+
+    !* This also requires a new top level for SCATT use which didn't exist before
+    !* and changes to top 2 half level pressures but should not have any major effects.
+    cld_profiles_d1 (i_proma) % ph  (1) = 0.0_jprb 
+    cld_profiles_d1 (i_proma) % ph  (2) = 0.01_jprb 
+    cld_profiles_d1 (i_proma) % cc  (1) = 0.0_jprb
+    cld_profiles_d1 (i_proma) % clw (1) = 0.0_jprb
+    cld_profiles_d1 (i_proma) % rain(1) = 0.0_jprb 
+    if (use_totalice) then 
+      cld_profiles_d1 (i_proma) % totalice(1) = 0.0_jprb  
+    else
+      cld_profiles_d1 (i_proma) % ciw(1) = 0.0_jprb  
+      cld_profiles_d1 (i_proma) % sp (1) = 0.0_jprb
+    endif
  
-  ! solid precipitation (kg/m2/s) 
-  if (use_totalice) then 
-    ! Ignore for total ice - it's in the wrong units!
-    read (ioin,'(10e16.6)') snow 
   else
-    read (ioin,'(10e16.6)') cld_profiles_d1 (i_proma) % sp   (1:kflevg) 
-  endif
-  
-  !* Convert kg/kg to ppmv
-  profiles_d1 (i_proma) % q (1:kflevg) = profiles_d1 (i_proma) % q (1:kflevg) * q_mixratio_to_ppmv
 
-  !* Populate full and half pressure arrays
-  call rttov_setpressure (p_sfc, profiles_d1 (i_proma) % p, cld_profiles_d1 (i_proma) % ph)
-  profiles_d1     (i_proma) % p  (:) = profiles_d1     (i_proma) % p  (:) * 0.01_JPRB
-  cld_profiles_d1 (i_proma) % ph (:) = cld_profiles_d1 (i_proma) % ph (:) * 0.01_JPRB
+    read (ioin,'(10e16.6)') profiles_d1 (i_proma) % t    (1:kflevg)     ! temperature (K)
+    read (ioin,'(10e16.6)') profiles_d1 (i_proma) % q    (1:kflevg)     ! specific humidity (kg/kg)
+    read (ioin,'(10e16.6)') cld_profiles_d1 (i_proma) % cc   (1:kflevg) ! cloud cover
+    read (ioin,'(10e16.6)') cld_profiles_d1 (i_proma) % clw  (1:kflevg) ! liquid water (kg/kg)
+
+    ! Cloud ice water (kg/kg)
+    if (use_totalice) then 
+      ! Simple test of the total ice functionality - assume cloud ice water only and ignore snow.
+      read (ioin,'(10e16.6)') cld_profiles_d1 (i_proma) % totalice  (1:kflevg) 
+    else
+      read (ioin,'(10e16.6)') cld_profiles_d1 (i_proma) % ciw  (1:kflevg) 
+    endif
+
+    read (ioin,'(10e16.6)') cld_profiles_d1 (i_proma) % rain (1:kflevg) ! rain (kg/m2/s)
+
+    ! solid precipitation (kg/m2/s) 
+    if (use_totalice) then 
+      ! Ignore for total ice - it's in the wrong units!
+      read (ioin,'(10e16.6)') snow 
+    else
+      read (ioin,'(10e16.6)') cld_profiles_d1 (i_proma) % sp   (1:kflevg) 
+    endif
+
+    !* Convert kg/kg to ppmv
+    profiles_d1 (i_proma) % q (1:kflevg) = profiles_d1 (i_proma) % q (1:kflevg) * q_mixratio_to_ppmv
+
+    !* Populate full and half pressure arrays
+    call rttov_setpressure (p_sfc, profiles_d1 (i_proma) % p, cld_profiles_d1 (i_proma) % ph)
+    profiles_d1     (i_proma) % p  (:) = profiles_d1     (i_proma) % p  (:) * 0.01_JPRB
+    cld_profiles_d1 (i_proma) % ph (:) = cld_profiles_d1 (i_proma) % ph (:) * 0.01_JPRB
+
+  endif
 
   q_2m = q_2m / (1.0_JPRB - q_2m)       
-  profiles_d1 (i_proma) % s2m % p = p_sfc / 100.0_JPRB
+  profiles_d1 (i_proma) % s2m % p = cld_profiles_d1 (i_proma) % ph(kflevg+1)
   profiles_d1 (i_proma) % s2m % q = q_2m * q_mixratio_to_ppmv
   profiles_d1 (i_proma) % s2m % o = 0.0_JPRB
   profiles_d1 (i_proma) % s2m % t = t_2m  
@@ -203,7 +279,15 @@ do i_proma = 1, kproma
   profiles_d1 (i_proma) % ctp        = 500.0_JPRB ! default value
   profiles_d1 (i_proma) % cfraction  = 0.0_JPRB   ! default value
   profiles_d1 (i_proma) % elevation  = 0.0_JPRB   ! default value
-    
+  profiles_d1 (i_proma) % sunzenangle  = 0.0_JPRB   ! default value
+  profiles_d1 (i_proma) % sunazangle   = 0.0_JPRB   ! default value
+  profiles_d1 (i_proma) % latitude     = 0.0_JPRB   ! default value
+  profiles_d1 (i_proma) % longitude    = 0.0_JPRB   ! default value
+  profiles_d1 (i_proma) % Be           = 0.0_JPRB   ! default value
+  profiles_d1 (i_proma) % cosbk        = 0.0_JPRB   ! default value
+ 
+  if(use_cfrac) cld_profiles_d1 (i_proma) % cfrac = imposed_cfrac
+   
 end do  
 close (ioin)  
 
@@ -211,11 +295,8 @@ close (ioin)
 call rttov_scatt ( &
   & errorstatus,         &! out 
   & kflevg,              &! in
-  & nchannels,           &! in
-  & kproma,              &! in
-  & channels,            &! in
+  & chanprof,            &! in
   & frequencies,         &! in
-  & lprofiles,           &! in
   & profiles_d1,         &! inout  
   & cld_profiles_d1,     &! in
   & coef_rttov,          &! in
@@ -223,12 +304,14 @@ call rttov_scatt ( &
   & calcemiss,           &! in
   & emissivity_d1,       &! inout
   & radiance_d1,         &! inout
-  & cfrac )               ! out, diagnostic only  
+  & cfrac,               &! out, diagnostic only  
+  & lnewcld = use_newcld, lusercfrac = use_cfrac)
 
 ! main output:
 ! radiance_d1%tb        = cloud-affected Tbs
 ! radiance_d1%tb_clear  = clear-sky Tbs
   
+! Full output
 write(ioout,'(A10,i4)') 'nchan ', nchannels
 
 write(ioout,*) '--------------------------------------------------------------------------'
@@ -240,6 +323,12 @@ if (use_totalice) then
 else
   write(ioout,*) 'Separate snow flux and ice content hydrometeor types used (ECMWF style).'
 endif
+if (use_newcld) then
+  write(ioout,*) 'New average cloud fraction approach being used.'
+  if (use_cfrac) write(ioout,*) 'User imposing average cloud fraction'
+else
+  write(ioout,*) 'Original maximum cloud fraction approach being used.'
+endif
 write(ioout,*)
 write(ioout,*) 'Call to RTTOV_SCATT'
 write(ioout,*) '-------------------'
@@ -249,19 +338,57 @@ write(ioout,*) 'Channel  cloudy Tb '
 do i_chan = 1, nchannels
   write (ioout,'(i4,3x,30f24.16)') i_chan, radiance_d1 % bt (i_chan)
 enddo
-  
-!* TANGENT-LINEAR TEST ***********************************************************************************
 
 write(ioout,*)
-write(ioout,*) 'Test TL'
-write(ioout,*) '-------'
-write(ioout,*)
+write(ioout,*) 'Channel  clear Tb '
+
+do i_chan = 1, nchannels
+  write (ioout,'(i4,3x,30f24.16)') i_chan, radiance_d1 % bt_clear (i_chan)
+enddo
+  
+! Partial output for comparison to reference output
+write(ioout2,'(A10,i4)') 'nchan ', nchannels
+
+write(ioout2,*) '--------------------------------------------------------------------------'
+write(ioout2,*) '--------------------------------------------------------------------------'
+write(ioout2,*) 'This dataset is made of ',kproma,' ECMWF model profiles'
+write(ioout2,*)
+if (use_totalice) then
+  write(ioout2,*) 'Single "total ice" content hydrometeor type used (Met Office style).'
+else
+  write(ioout2,*) 'Separate snow flux and ice content hydrometeor types used (ECMWF style).'
+endif
+if (use_newcld) then
+  write(ioout2,*) 'New average cloud fraction approach being used.'
+  if (use_cfrac) write(ioout2,*) 'User imposing average cloud fraction'
+else
+  write(ioout2,*) 'Original maximum cloud fraction approach being used.'
+endif
+write(ioout2,*)
+write(ioout2,*) 'Call to RTTOV_SCATT'
+write(ioout2,*) '-------------------'
+write(ioout2,*)
+write(ioout2,*) 'Channel  cloudy Tb '
+
+do i_chan = 1, nchannels
+  write (ioout2,'(i4,3x,30f14.6)') i_chan, radiance_d1 % bt (i_chan)
+enddo
+
+write(ioout2,*)
+write(ioout2,*) 'Channel  clear Tb '
+
+do i_chan = 1, nchannels
+  write (ioout2,'(i4,3x,30f14.6)') i_chan, radiance_d1 % bt_clear (i_chan)
+enddo
+
+
+!* TANGENT-LINEAR TEST ***********************************************************************************
 
 zeps = 0.01_JPRB
 
 call allocate_profs( kflevg, kproma, profiles_tl, cld_profiles_tl, use_totalice, iallocate)
-call rttov_alloc_rad ( erroralloc, nchannels, radiance_d3, kflevg, iallocate)   
-call rttov_alloc_rad ( erroralloc, nchannels, radiance_tl, kflevg, iallocate)  
+call rttov_alloc_rad ( erroralloc, nchannels, radiance_d3, kflevg-1_jpim, iallocate)   
+call rttov_alloc_rad ( erroralloc, nchannels, radiance_tl, kflevg-1_jpim, iallocate)  
 
 call set_perturbation ( kproma, profiles_tl, cld_profiles_tl, profiles_d1, cld_profiles_d1, zeps, use_totalice)
 
@@ -271,11 +398,8 @@ calcemiss     (1:nchannels) = emissivity_d1 (1:nchannels) < 0.01_JPRB
 call rttov_scatt_tl ( &
   & errorstatus,        &! out
   & kflevg,             &! in
-  & nchannels,          &! in
-  & kproma,             &! in
-  & channels,           &! in
+  & chanprof,           &! in
   & frequencies,        &! in
-  & lprofiles,          &! in
   & profiles_d1,        &! inout  
   & cld_profiles_d1,    &! in
   & coef_rttov,         &! in
@@ -286,12 +410,55 @@ call rttov_scatt_tl ( &
   & cld_profiles_tl,    &! in
   & emissivity_tl,      &! inout
   & radiance_d3,        &! inout
-  & radiance_tl )        ! inout  
-		      
+  & radiance_tl,        &! inout  
+  & lnewcld = use_newcld, lusercfrac = use_cfrac)
+      
 ! Save radiance as a reference for the trajectory
 ! TL is used instead of rttov_scatt because
 ! calcemis = F and reflectivities have not been saved
 radiance_total_ref(:) = radiance_d1%bt(:)
+
+! Full output
+write(ioout,*)
+write(ioout,*) 'Call to RTTOV_SCATT_TL'
+write(ioout,*) '----------------------'
+write(ioout,*)
+write(ioout,*) 'Channel  cloudy Tb TL '
+
+do i_chan = 1, nchannels
+  write (ioout,'(i4,3x,30f24.16)') i_chan, radiance_tl % bt (i_chan)
+enddo
+
+write(ioout,*)
+write(ioout,*) 'Channel  clear Tb TL '
+
+do i_chan = 1, nchannels
+  write (ioout,'(i4,3x,30f24.16)') i_chan, radiance_tl % bt_clear (i_chan)
+enddo
+
+! Partial output for comparison to reference output!
+write(ioout2,*)
+write(ioout2,*) 'Call to RTTOV_SCATT_TL'
+write(ioout2,*) '----------------------'
+write(ioout2,*)
+write(ioout2,*) 'Channel  cloudy Tb TL '
+
+do i_chan = 1, nchannels
+  write (ioout2,'(i4,3x,30f14.6)') i_chan, radiance_tl % bt (i_chan)
+enddo
+
+write(ioout2,*)
+write(ioout2,*) 'Channel  clear Tb TL '
+
+do i_chan = 1, nchannels
+  write (ioout2,'(i4,3x,30f14.6)') i_chan, radiance_tl % bt_clear (i_chan)
+enddo
+
+
+write(ioout,*)
+write(ioout,*) 'Test TL'
+write(ioout,*) '-------'
+write(ioout,*)
 
 !---------------------------
 ! second run of TL
@@ -299,7 +466,7 @@ radiance_total_ref(:) = radiance_d1%bt(:)
 lambda = 0.5_JPRB
   
 call allocate_profs( kflevg, kproma, profiles_tl2, cld_profiles_tl2, use_totalice, iallocate)
-call rttov_alloc_rad ( erroralloc, nchannels, radiance_tl2, kflevg, iallocate)  
+call rttov_alloc_rad ( erroralloc, nchannels, radiance_tl2, kflevg-1_jpim, iallocate)  
 
 call set_perturbation ( kproma, profiles_tl2, cld_profiles_tl2, profiles_tl, cld_profiles_tl, lambda, use_totalice)
   
@@ -309,11 +476,8 @@ calcemiss     (1:nchannels) = emissivity_tl (1:nchannels) < 0.01_JPRB
 call rttov_scatt_tl ( &
   & errorstatus,        &! out
   & kflevg,             &! in
-  & nchannels,          &! in
-  & kproma,             &! in
-  & channels,           &! in
+  & chanprof,           &! in
   & frequencies,        &! in
-  & lprofiles,          &! in
   & profiles_d1,        &! inout  
   & cld_profiles_d1,    &! in
   & coef_rttov,         &! in
@@ -324,7 +488,8 @@ call rttov_scatt_tl ( &
   & cld_profiles_tl2,   &! in
   & emissivity_tl2,     &! inout
   & radiance_d1,        &! inout
-  & radiance_tl2 )        ! inout 
+  & radiance_tl2,       &! inout 
+  & lnewcld = use_newcld, lusercfrac = use_cfrac)
   
 !---------------------------
 
@@ -340,7 +505,7 @@ end do
 !-------------------------
 
 call allocate_profs( kflevg, kproma, profiles_d2, cld_profiles_d2, use_totalice, iallocate)
-call rttov_alloc_rad ( erroralloc, nchannels, radiance_d2, kflevg, iallocate)  
+call rttov_alloc_rad ( erroralloc, nchannels, radiance_d2, kflevg-1_jpim, iallocate)  
 
 write(ioout,*) '  Until the RTTOV internal interpolation has TL/adjoint sensitivity '
 write(ioout,*) ' to pressure changes, the following test will show very non-linear  '
@@ -361,6 +526,7 @@ do i_lambda = 10, 1, -1
     profiles_d2 (i_proma) % t (:) = profiles_d1 (i_proma) % t (:) + profiles_tl (i_proma) % t (:) * lambda 
     profiles_d2 (i_proma) % q (:) = profiles_d1 (i_proma) % q (:) + profiles_tl (i_proma) % q (:) * lambda 
 
+    cld_profiles_d2 (i_proma) % cfrac   = cld_profiles_d1 (i_proma) % cfrac   + cld_profiles_tl (i_proma) % cfrac   * lambda
     cld_profiles_d2 (i_proma) % ph  (:) = cld_profiles_d1 (i_proma) % ph  (:) + cld_profiles_tl (i_proma) % ph  (:) * lambda
     cld_profiles_d2 (i_proma) % cc  (:) = cld_profiles_d1 (i_proma) % cc  (:) + cld_profiles_tl (i_proma) % cc  (:) * lambda 
     cld_profiles_d2 (i_proma) % clw (:) = cld_profiles_d1 (i_proma) % clw (:) + cld_profiles_tl (i_proma) % clw (:) * lambda 
@@ -391,6 +557,13 @@ do i_lambda = 10, 1, -1
     profiles_d2 (i_proma) % azangle    = 0.0_JPRB    ! default value
     profiles_d2 (i_proma) % ctp        = 500.0_JPRB  ! default value
     profiles_d2 (i_proma) % cfraction  =   0.0_JPRB  ! default value
+    profiles_d2 (i_proma) % elevation  = 0.0_JPRB   ! default value
+    profiles_d2 (i_proma) % sunzenangle  = 0.0_JPRB   ! default value
+    profiles_d2 (i_proma) % sunazangle   = 0.0_JPRB   ! default value
+    profiles_d2 (i_proma) % latitude     = 0.0_JPRB   ! default value
+    profiles_d2 (i_proma) % longitude    = 0.0_JPRB   ! default value
+    profiles_d2 (i_proma) % Be           = 0.0_JPRB   ! default value
+    profiles_d2 (i_proma) % cosbk        = 0.0_JPRB   ! default value
 
   end do    
 
@@ -398,11 +571,8 @@ do i_lambda = 10, 1, -1
   call rttov_scatt ( &
     & errorstatus,         &! out 
     & kflevg,              &! in
-    & nchannels,           &! in
-    & kproma,              &! in
-    & channels,            &! in
+    & chanprof,            &! in
     & frequencies,         &! in
-    & lprofiles,           &! in
     & profiles_d2,         &! inout  
     & cld_profiles_d2,     &! in
     & coef_rttov,          &! in
@@ -410,8 +580,9 @@ do i_lambda = 10, 1, -1
     & calcemiss,           &! in
     & emissivity_d2,       &! inout
     & radiance_d2,         &! inout  
-    & cfrac)                ! out, diagnostic only           
-	       
+    & cfrac,               &! out, diagnostic only           
+    & lnewcld = use_newcld, lusercfrac = use_cfrac)
+     
   write(ioout,*)
   write(ioout,*) 'Chan      Lambda         Cloudy  [h(x*)-h(x)]/H(x*-x)  Clear '
 
@@ -432,8 +603,16 @@ write(ioout,*)
 write(ioout,*) '1 - Test Linearity'
 write(ioout,*)
 
+write(ioout2,*)
+write(ioout2,*) 'Test AD'
+write(ioout2,*) '-------'
+write(ioout2,*)
+
+write(ioout2,*) '1 - Test Linearity'
+write(ioout2,*)
+
 call allocate_profs( kflevg, kproma, profiles_ad, cld_profiles_ad, use_totalice, iallocate)
-call rttov_alloc_rad ( erroralloc, nchannels, radiance_ad, kflevg, iallocate)  
+call rttov_alloc_rad ( erroralloc, nchannels, radiance_ad, kflevg-1_jpim, iallocate)  
 
 call zero_profs( kproma, profiles_ad, cld_profiles_ad, use_totalice) 
 
@@ -457,12 +636,8 @@ radiance_ad % surf      (:,:) = 0.0_JPRB
 call rttov_scatt_ad ( &
   & errorstatus,        &! out
   & kflevg,             &! in
-  & nchannels,          &! in
-  & kproma,             &! in
-  & kproma,             &! in (set adjoint behaviour)
-  & channels,           &! in
+  & chanprof,           &! in
   & frequencies,        &! in
-  & lprofiles,          &! in
   & profiles_d1,        &! inout  
   & cld_profiles_d1,    &! in
   & coef_rttov,         &! in
@@ -473,18 +648,16 @@ call rttov_scatt_ad ( &
   & cld_profiles_ad,    &! in
   & emissivity_ad,      &! inout
   & radiance_d2,        &! inout
-  & radiance_ad )        ! inout  
+  & radiance_ad,        &! inout  
+  & lnewcld = use_newcld, lusercfrac = use_cfrac)
    
-If ( any( errorstatus(:) == errorstatus_fatal ) ) Then
-  do i_proma = 1, kproma
-    If ( errorstatus(i_proma) == errorstatus_fatal ) Then
-      write ( ioout, '(A30,i4)' ) 'rttov_scatt_ad error for profile',i_proma     
-    End If
-  End Do
+If ( errorstatus == errorstatus_fatal ) Then
+  write ( ioout, '(A30,i4)' ) 'rttov_scatt_ad error'
+  write ( ioout2, '(A30,i4)' ) 'rttov_scatt_ad error'
   Stop
 End If
-  
-If ( Any( abs(radiance_total_ref(:) - radiance_d2%bt(:)) > threshold * radiance_total_ref(:)  ))  Then
+
+If ( Any( abs(radiance_total_ref(:) - radiance_d2%bt(:)) > threshold * radiance_total_ref(:)  ))  Then 
   write(default_err_unit,*) 'wrong forward model in AD'
   write(default_err_unit,*) radiance_total_ref(:)
   write(default_err_unit,*) abs(radiance_total_ref(:)-radiance_d2%bt(:)) / (threshold * radiance_total_ref(:))
@@ -495,7 +668,7 @@ Endif
 ! Second run of AD
 
 call allocate_profs( kflevg, kproma, profiles_ad2, cld_profiles_ad2, use_totalice, iallocate)
-call rttov_alloc_rad ( erroralloc, nchannels, radiance_ad2, kflevg, iallocate)  
+call rttov_alloc_rad ( erroralloc, nchannels, radiance_ad2, kflevg-1_jpim, iallocate)  
 
 call zero_profs( kproma, profiles_ad2, cld_profiles_ad2, use_totalice) 
    
@@ -519,12 +692,8 @@ radiance_ad2 % surf      (:,:) = 0.0_JPRB
 call rttov_scatt_ad ( &
   & errorstatus,        &! out
   & kflevg,             &! in
-  & nchannels,          &! in
-  & kproma,             &! in
-  & kproma,             &! in (set adjoint behaviour)
-  & channels,           &! in
+  & chanprof,           &! in
   & frequencies,        &! in
-  & lprofiles,          &! in
   & profiles_d1,        &! inout  
   & cld_profiles_d1,    &! in
   & coef_rttov,         &! in
@@ -535,15 +704,12 @@ call rttov_scatt_ad ( &
   & cld_profiles_ad2,   &! in
   & emissivity_ad2,     &! inout
   & radiance_d2,        &! inout
-  & radiance_ad2 )       ! inout  
+  & radiance_ad2,       &! inout  
+  & lnewcld = use_newcld, lusercfrac = use_cfrac)
 
-
-If ( any( errorstatus(:) == errorstatus_fatal ) ) Then
-  do i_proma = 1, kproma
-    If ( errorstatus(i_proma) == errorstatus_fatal ) Then
-      write ( ioout, * ) 'rttov_scatt_ad error for profile',i_proma
-    End If
-  End Do
+If ( errorstatus == errorstatus_fatal ) Then
+  write ( ioout, * ) 'rttov_scatt_ad error'
+  write ( ioout2, * ) 'rttov_scatt_ad error'
   Stop
 End If
 
@@ -560,7 +726,9 @@ enddo
 
 
 do i_proma = 1, kproma
-  do i_lev = 1, cld_profiles_ad (i_proma) % nlevels	
+  if ( use_cfrac .and. ((abs(lambda * cld_profiles_ad (i_proma) % cfrac - cld_profiles_ad2 (i_proma) % cfrac)) > threshold)) &
+    call error_stop( 'test AD 3b fails', i_lev )
+  do i_lev = 1, cld_profiles_ad (i_proma) % nlevels
     if ( abs(lambda * cld_profiles_ad (i_proma) % ph (i_lev) - cld_profiles_ad2 (i_proma) % ph (i_lev)) > threshold ) &
       call error_stop( 'test AD 4 fails', i_lev )
     if ( abs(lambda * cld_profiles_ad (i_proma) % cc (i_lev) - cld_profiles_ad2 (i_proma) % cc (i_lev)) > threshold ) &
@@ -604,6 +772,9 @@ enddo
 write(ioout,*) '2 - Test Equality of Norms'
 write(ioout,*)
 
+write(ioout2,*) '2 - Test Equality of Norms'
+write(ioout2,*)
+
 call set_perturbation ( kproma, profiles_tl, cld_profiles_tl, profiles_d1, cld_profiles_d1, zeps, use_totalice) 
 call zero_profs( kproma, profiles_ad, cld_profiles_ad, use_totalice) 
      
@@ -619,11 +790,8 @@ radiance_tl % bt(:)       = 0._JPRB
 call rttov_scatt_tl ( &
   & errorstatus,        &! out
   & kflevg,             &! in
-  & nchannels,          &! in
-  & kproma,             &! in
-  & channels,           &! in
+  & chanprof,           &! in
   & frequencies,        &! in
-  & lprofiles,          &! in
   & profiles_d1,        &! inout  
   & cld_profiles_d1,    &! in
   & coef_rttov,         &! in
@@ -634,14 +802,12 @@ call rttov_scatt_tl ( &
   & cld_profiles_tl,    &! in
   & emissivity_tl,      &! inout
   & radiance_d3,        &! inout
-  & radiance_tl )        ! inout  
+  & radiance_tl,        &! inout  
+  & lnewcld = use_newcld, lusercfrac = use_cfrac)
 
-If ( any( errorstatus(:) == errorstatus_fatal ) ) Then
-  Do i_proma = 1, kproma
-    If ( errorstatus(i_proma) == errorstatus_fatal ) Then
-      write (ioout, * ) 'rttov_scatt_tl error for profile',i_proma
-    End If
-  End Do
+If ( errorstatus == errorstatus_fatal ) Then
+  write (ioout, * ) 'rttov_scatt_tl error'
+  write (ioout2, * ) 'rttov_scatt_tl error'
   Stop
 End If
 
@@ -651,12 +817,12 @@ zdelta1 = 0.0_JPRB
 
 do i_chan = 1, nchannels
   zdelta1 = zdelta1 + (radiance_tl % bt(i_chan)) ** 2.0_JPRB 
-  zdelta1 = zdelta1 + (radiance_tl % bt_clear(i_chan)) ** 2.0_JPRB 
+  zdelta1 = zdelta1 + (radiance_tl % bt_clear(i_chan)) ** 2.0_JPRB  
 enddo
    
 !* Initialize     
-radiance_ad % bt_clear(:) = radiance_tl % bt_clear (:)
-radiance_ad % bt(:)       = radiance_tl % bt (:)
+radiance_ad % bt_clear(:) = radiance_tl % bt_clear (:) 
+radiance_ad % bt(:)       = radiance_tl % bt (:) 
 radiance_ad % clear     (:)   = 0.0_JPRB
 radiance_ad % cloudy    (:)   = 0.0_JPRB
 radiance_ad % total     (:)   = 0.0_JPRB
@@ -688,12 +854,8 @@ radiance_d1 % surf      (:,:) = 0.0_JPRB
 call rttov_scatt_ad ( &
   & errorstatus,        &! out
   & kflevg,             &! in
-  & nchannels,          &! in
-  & kproma,             &! in
-  & kproma,             &! in (set adjoint behaviour)
-  & channels,           &! in
+  & chanprof,           &! in
   & frequencies,        &! in
-  & lprofiles,          &! in
   & profiles_d1,        &! inout  
   & cld_profiles_d1,    &! in
   & coef_rttov,         &! in
@@ -704,14 +866,12 @@ call rttov_scatt_ad ( &
   & cld_profiles_ad,    &! in
   & emissivity_ad,      &! inout
   & radiance_d2,        &! inout
-  & radiance_ad )        ! inout  
-   
-If ( any( errorstatus(:) == errorstatus_fatal ) ) Then
-  Do i_proma = 1, kproma
-    If ( errorstatus(i_proma) == errorstatus_fatal ) Then
-       write ( ioout, * ) 'rttov_scatt_ad error for profile',i_proma
-    End If
-  End Do
+  & radiance_ad,        &! inout  
+  & lnewcld = use_newcld, lusercfrac = use_cfrac)
+
+If ( errorstatus == errorstatus_fatal ) Then
+  write ( ioout, * ) 'rttov_scatt_ad error'
+  write ( ioout2, * ) 'rttov_scatt_ad error'
   Stop
 End If
 
@@ -720,6 +880,10 @@ End If
 zdelta2 = 0.0_JPRB
 
 do i_proma = 1, kproma
+
+  if(use_cfrac) zdelta2 = zdelta2 &
+    & + cld_profiles_tl (i_proma) % cfrac * cld_profiles_ad (i_proma) % cfrac 
+
   do i_lev = 1, kflevg
     zdelta2 = zdelta2 &
       & + cld_profiles_tl (i_proma) % cc   (i_lev) * cld_profiles_ad (i_proma) % cc   (i_lev) &
@@ -740,7 +904,7 @@ do i_proma = 1, kproma
       & + cld_profiles_tl (i_proma) % ph   (i_lev) * cld_profiles_ad (i_proma) % ph   (i_lev) 
   enddo
 
-  do i_lev = 1, kflevg 
+  do i_lev = 1, kflevg  
     zdelta2 = zdelta2  &
       & + profiles_tl (i_proma) % p   (i_lev) * profiles_ad (i_proma) % p   (i_lev) &
       & + profiles_tl (i_proma) % t   (i_lev) * profiles_ad (i_proma) % t   (i_lev) &
@@ -760,7 +924,7 @@ do i_proma = 1, kproma
     zdelta2 = zdelta2 + profiles_tl (i_proma) % skin % fastem(i_fast)*profiles_ad(i_proma)%skin%fastem(i_fast)
   enddo         
 
-  do i_chan = 1, nchannels
+  do i_chan = 1, nchannels 
     zdelta2 = zdelta2 + emissivity_tl (i_chan) * emissivity_ad (i_chan)
   enddo
 enddo 
@@ -775,10 +939,15 @@ write (ioout,'(A10,f23.16)') 'delta1 = ', zdelta1
 write (ioout,'(A10,f23.16)') 'delta2 = ', zdelta2
 
 write (ioout,fmt= &
-  & '('' The difference is '',f9.3, '' times the zero of the machine '')') &
-  & abs(zdelta2-zdelta1)/epsilon(z)/z 
+  & '('' The difference is '',f22.1, '' times the zero of the machine '')') &
+  & abs((zdelta2-zdelta1)/epsilon(z)/z) 
 
-if( abs(zdelta2-zdelta1)/epsilon(z)/z < 50) write (ioout,*) 'AD is OK'
+if( abs((zdelta2-zdelta1)/epsilon(z)/z) < 50) then
+  write (ioout,*) 'AD is OK'
+  write (ioout2,*) 'AD is OK'
+else
+  call error_stop( 'Adjoint test fails', 0_jpim)
+endif
 
 !* K-TEST ***********************************************************************************
 
@@ -786,10 +955,14 @@ write(ioout,*)
 write(ioout,*) 'Test K'
 write(ioout,*) '------'
 write(ioout,*)
+write(ioout2,*)
+write(ioout2,*) 'Test K'
+write(ioout2,*) '------'
+write(ioout2,*)
 
 call allocate_profs( kflevg, nchannels, profiles_k, cld_profiles_k, use_totalice, iallocate)
 call zero_profs( nchannels, profiles_k, cld_profiles_k, use_totalice) 
-call rttov_alloc_rad ( erroralloc, nchannels, radiance_k, kflevg, iallocate)  
+call rttov_alloc_rad ( erroralloc, nchannels, radiance_k, kflevg-1_jpim, iallocate)  
 
 emissivity_d1 (1:nchannels) = 0.0_JPRB 
 calcemiss     (1:nchannels) = emissivity_d1 (1:nchannels) < 0.01_JPRB      
@@ -811,29 +984,30 @@ radiance_k % surf      (:,:) = 0.0_JPRB
 call rttov_scatt_ad ( &
   & errorstatus,        &! out
   & kflevg,             &! in
-  & nchannels,          &! in
-  & kproma,             &! in
-  & nchannels,          &! in (ACTIVATES K behaviour in adjoint code)
-  & channels,           &! in
+  & chanprof,           &! in
   & frequencies,        &! in
-  & lprofiles,          &! in
   & profiles_d1,        &! inout  
   & cld_profiles_d1,    &! in
   & coef_rttov,         &! in
   & coef_scatt,         &! in
   & calcemiss,          &! in
   & emissivity_d1,      &! inout
-  & profiles_k,         &! in
+  & profiles_k,         &! in (ACTIVATES K behaviour in adjoint code: note dimension)
   & cld_profiles_k,     &! in
   & emissivity_k,       &! inout
   & radiance_d1,        &! inout
-  & radiance_k)          ! inout 
+  & radiance_k,         &! inout 
+  & lnewcld = use_newcld, lusercfrac = use_cfrac)
 
 If ( Any( abs(radiance_total_ref(:) - radiance_d1 % bt(:)) > threshold * radiance_total_ref(:) ))  Then
   write(ioout,*) 'wrong forward model in K'
   write(ioout,*) radiance_total_ref(:)
   write(ioout,*) radiance_d1 % bt(:)
   write(ioout,*) abs(radiance_total_ref(:)-radiance_d1 %bt(:)) / ( threshold * radiance_total_ref(:))
+  write(ioout2,*) 'wrong forward model in K'
+  write(ioout2,*) radiance_total_ref(:)
+  write(ioout2,*) radiance_d1 % bt(:)
+  write(ioout2,*) abs(radiance_total_ref(:)-radiance_d1 %bt(:)) / ( threshold * radiance_total_ref(:))
   Stop
 Endif
 
@@ -864,12 +1038,8 @@ do i_btout = 1, nchannels
   call rttov_scatt_ad ( &
     & errorstatus,    &! out
     & kflevg,             &! in
-    & nchannels,          &! in
-    & kproma,             &! in
-    & kproma,             &! in
-    & channels,           &! in
+    & chanprof,           &! in
     & frequencies,        &! in
-    & lprofiles,          &! in
     & profiles_d1,        &! inout  
     & cld_profiles_d1,    &! in
     & coef_rttov,         &! in
@@ -880,9 +1050,10 @@ do i_btout = 1, nchannels
     & cld_profiles_ad,    &! in
     & emissivity_ad,      &! inout
     & radiance_d2,        &! inout
-    & radiance_ad )        ! inout  
-  
-  i_proma = lprofiles (i_btout)
+    & radiance_ad,        &! inout  
+    & lnewcld = use_newcld, lusercfrac = use_cfrac)
+
+  i_proma = chanprof(i_btout)%prof
                            
   do i_lev = 1, profiles_ad(i_proma) % nlevels
     if ( abs (profiles_ad (i_proma) % p   (i_lev) - profiles_k (i_btout) % p   (i_lev)) > threshold ) &
@@ -892,6 +1063,9 @@ do i_btout = 1, nchannels
     if ( abs (profiles_ad (i_proma) % q   (i_lev) - profiles_k (i_btout) % q  (i_lev)) > threshold ) &
       call error_stop( 'test K 3 fails',i_lev)    
   End Do
+
+  if( use_cfrac .and. (abs (cld_profiles_ad (i_proma) % cfrac - cld_profiles_k (i_btout) % cfrac) > threshold))&
+     call error_stop( 'test K 4 fails',i_lev)  
 
   do i_lev = 1, cld_profiles_ad(i_proma) % nlevels
     if ( abs (cld_profiles_ad (i_proma) % ph   (i_lev) - cld_profiles_k (i_btout) % ph   (i_lev)) > threshold)&
@@ -937,6 +1111,11 @@ write(ioout,*)
 write(ioout,*) 'End of RTTOVSCATT tests'
 write(ioout,*)
 
+write(ioout2,*) 'K is ok'
+write(ioout2,*)
+write(ioout2,*) 'End of RTTOVSCATT tests'
+write(ioout2,*)
+
 call allocate_profs( kflevg, kproma, profiles_d1, cld_profiles_d1, use_totalice, ideallocate)
 call allocate_profs( kflevg, kproma, profiles_tl, cld_profiles_tl, use_totalice, ideallocate)
 call allocate_profs( kflevg, kproma, profiles_tl2, cld_profiles_tl2, use_totalice, ideallocate)
@@ -945,14 +1124,14 @@ call allocate_profs( kflevg, kproma, profiles_d2, cld_profiles_d2, use_totalice,
 call allocate_profs( kflevg, kproma, profiles_ad2, cld_profiles_ad2, use_totalice, ideallocate)
 call allocate_profs( kflevg, nchannels, profiles_k, cld_profiles_k, use_totalice, ideallocate)
 
-call rttov_alloc_rad ( erroralloc, nchannels, radiance_d1, kflevg, ideallocate)   
-call rttov_alloc_rad ( erroralloc, nchannels, radiance_d3, kflevg, ideallocate)   
-call rttov_alloc_rad ( erroralloc, nchannels, radiance_tl, kflevg, ideallocate)  
-call rttov_alloc_rad ( erroralloc, nchannels, radiance_tl2, kflevg, ideallocate)  
-call rttov_alloc_rad ( erroralloc, nchannels, radiance_d2, kflevg, ideallocate)  
-call rttov_alloc_rad ( erroralloc, nchannels, radiance_ad, kflevg, ideallocate)  
-call rttov_alloc_rad ( erroralloc, nchannels, radiance_ad2, kflevg, ideallocate)  
-call rttov_alloc_rad ( erroralloc, nchannels, radiance_k, kflevg, ideallocate)  
+call rttov_alloc_rad ( erroralloc, nchannels, radiance_d1, kflevg-1_jpim, ideallocate)   
+call rttov_alloc_rad ( erroralloc, nchannels, radiance_d3, kflevg-1_jpim, ideallocate)   
+call rttov_alloc_rad ( erroralloc, nchannels, radiance_tl, kflevg-1_jpim, ideallocate)  
+call rttov_alloc_rad ( erroralloc, nchannels, radiance_tl2, kflevg-1_jpim, ideallocate)  
+call rttov_alloc_rad ( erroralloc, nchannels, radiance_d2, kflevg-1_jpim, ideallocate)  
+call rttov_alloc_rad ( erroralloc, nchannels, radiance_ad, kflevg-1_jpim, ideallocate)  
+call rttov_alloc_rad ( erroralloc, nchannels, radiance_ad2, kflevg-1_jpim, ideallocate)  
+call rttov_alloc_rad ( erroralloc, nchannels, radiance_k, kflevg-1_jpim, ideallocate)  
 
 IF (LHOOK) CALL DR_HOOK('RTTOV_SCATT_TEST',1_jpim,ZHOOK_HANDLE)
 
@@ -963,86 +1142,20 @@ contains
 !*******
 
 !* Allocate and prepare / deallocate profile structures
-!* for use with RTTOV-SCATT
 subroutine allocate_profs( kflevg, kproma, profiles, cld_profiles, use_totalice, asw)
 
 Integer(Kind=jpim), Intent(in) :: kflevg       ! number of levels
 Integer(Kind=jpim), Intent(in) :: kproma       ! number of profiles
 Integer(Kind=jpim), Intent(in) :: asw          ! 1=allocate, 0=deallocate
-Logical           , Intent(in) :: use_totalice ! Choose separate ciw and snow, or totalice
+Logical(Kind=jplm), Intent(in) :: use_totalice ! Choose separate ciw and snow, or totalice
 Type(profile_type), Intent (inout)       :: profiles (kproma) 
 Type(profile_cloud_type), Intent (inout) :: cld_profiles (kproma)
+
+Type(rttov_options) :: opts ! Defaults to everything switched off
+integer(kind=jpim)  :: err
    
-if( asw .eq. 1) then 
-  do i_proma = 1, kproma
-
-    profiles (i_proma) % nlevels = kflevg    
-    profiles (i_proma) % ozone_data = .false. 
-    profiles (i_proma) % co2_data   = .false.
-    profiles (i_proma) % n2o_data   = .false.
-    profiles (i_proma) % co_data    = .false.
-    profiles (i_proma) % ch4_data   = .false.
-    profiles (i_proma) % aer_data   = .false.
-    profiles (i_proma) % cld_data   = .false.
-    profiles (i_proma) % clw_data   = .false.
-    profiles (i_proma) % addsolar   = .false.
-    profiles (i_proma) % addrefrac  = .false.
-
-    allocate( profiles (i_proma) % p (kflevg) ) 
-    allocate( profiles (i_proma) % t (kflevg) ) 
-    allocate( profiles (i_proma) % q (kflevg) )
-    
-    ! Note that the following are only actually required on the intel compiler.
-    ! Really, they should not be necessary as in RTTOV-SCATT, these arrays remain
-    ! unused.    
-    allocate( profiles (i_proma) % o3 (kflevg) ) 
-    allocate( profiles (i_proma) % co2 (kflevg) ) 
-    allocate( profiles (i_proma) % co (kflevg) )
-    allocate( profiles (i_proma) % n2o (kflevg) ) 
-    allocate( profiles (i_proma) % ch4 (kflevg) ) 
-    allocate( profiles (i_proma) % clw (kflevg) )
-
-    cld_profiles (i_proma) % nlevels = kflevg 
-    cld_profiles (i_proma) % use_totalice = use_totalice
-        
-    allocate( cld_profiles (i_proma) % ph (kflevg+1) )
-    allocate( cld_profiles (i_proma) % cc (kflevg) )
-    allocate( cld_profiles (i_proma) % clw (kflevg) ) 
-    allocate( cld_profiles (i_proma) % rain (kflevg) )
-    if (use_totalice) then 
-      allocate( cld_profiles (i_proma) % totalice (kflevg) )
-    else
-      allocate( cld_profiles (i_proma) % sp (kflevg) )
-      allocate( cld_profiles (i_proma) % ciw (kflevg) )
-    endif
-
-  enddo
-else
-  do i_proma = 1, kproma
-
-    deallocate( profiles (i_proma) % p )  
-    deallocate( profiles (i_proma) % t ) 
-    deallocate( profiles (i_proma) % q )
-    deallocate( profiles (i_proma) % o3 )  
-    deallocate( profiles (i_proma) % co2 ) 
-    deallocate( profiles (i_proma) % co )
-    deallocate( profiles (i_proma) % ch4 )  
-    deallocate( profiles (i_proma) % n2o ) 
-    deallocate( profiles (i_proma) % clw )
-
-    deallocate( cld_profiles (i_proma) % ph )
-    deallocate( cld_profiles (i_proma) % cc )
-    deallocate( cld_profiles (i_proma) % clw )
-    deallocate( cld_profiles (i_proma) % rain )
-    if (use_totalice) then 
-      deallocate( cld_profiles (i_proma) % totalice )
-    else
-      deallocate( cld_profiles (i_proma) % ciw )
-      deallocate( cld_profiles (i_proma) % sp )
-    endif
-    
-  enddo  
-endif
+call rttov_alloc_prof( err, kproma, profiles, kflevg, opts, asw, init = .true._jplm)
+call rttov_alloc_scatt_prof ( kproma, cld_profiles, kflevg, use_totalice, asw, init = .true._jplm)
 
 end subroutine
 
@@ -1057,7 +1170,7 @@ Type(profile_cloud_type), Intent (inout) :: cld_profiles_tl (kproma)
 Type(profile_type),       Intent (in)    :: profiles_d   (kproma)
 Type(profile_cloud_type), Intent (in)    :: cld_profiles_d (kproma)
 Real(Kind=jprb),          Intent (in)    :: zeps
-Logical           , Intent(in) :: use_totalice ! Choose separate ciw and snow, or totalice 
+Logical(Kind=jplm), Intent(in) :: use_totalice ! Choose separate ciw and snow, or totalice 
 
 do i_proma = 1, kproma
 
@@ -1067,7 +1180,9 @@ do i_proma = 1, kproma
   profiles_tl (i_proma) % t (1:kflevg) = profiles_d (i_proma) % t (1:kflevg) * zeps
   profiles_tl (i_proma) % q (1:kflevg) = profiles_d (i_proma) % q (1:kflevg) * zeps
 
-  cld_profiles_tl (i_proma) % ph (:)          = cld_profiles_d (i_proma) % ph (:)  * zeps
+  cld_profiles_tl (i_proma) % cfrac           = cld_profiles_d (i_proma) % cfrac  * zeps
+
+  cld_profiles_tl (i_proma) % ph (:)          = cld_profiles_d (i_proma) % ph (:) * zeps
   cld_profiles_tl (i_proma) % cc   (1:kflevg) = cld_profiles_d (i_proma) % cc   (1:kflevg) * zeps
   cld_profiles_tl (i_proma) % clw  (1:kflevg) = cld_profiles_d (i_proma) % clw  (1:kflevg) * zeps
   cld_profiles_tl (i_proma) % rain (1:kflevg) = cld_profiles_d (i_proma) % rain (1:kflevg) * zeps
@@ -1076,22 +1191,38 @@ do i_proma = 1, kproma
   else
     cld_profiles_tl (i_proma) % ciw  (1:kflevg) = cld_profiles_d (i_proma) % ciw  (1:kflevg) * zeps
     cld_profiles_tl (i_proma) % sp   (1:kflevg) = cld_profiles_d (i_proma) % sp   (1:kflevg) * zeps
-  endif     
+  endif 
+
+    
   profiles_tl (i_proma) % s2m % p = profiles_d (i_proma) % s2m % p * zeps
   profiles_tl (i_proma) % s2m % q = profiles_d (i_proma) % s2m % q * zeps
   profiles_tl (i_proma) % s2m % o = profiles_d (i_proma) % s2m % o * zeps
   profiles_tl (i_proma) % s2m % t = profiles_d (i_proma) % s2m % t * zeps
   profiles_tl (i_proma) % s2m % u = profiles_d (i_proma) % s2m % u * zeps
   profiles_tl (i_proma) % s2m % v = profiles_d (i_proma) % s2m % v * zeps
+
+
   profiles_tl (i_proma) % s2m % wfetc = 0.0_JPRB ! Unused (solar computations only)
 
   profiles_tl (i_proma) % skin % surftype = -1 
-  profiles_tl (i_proma)  % skin % watertype = -1   
+  profiles_tl (i_proma) % skin % watertype = -1   
+
   profiles_tl (i_proma) % skin % t          = profiles_d (i_proma) % skin % t          * zeps
   profiles_tl (i_proma) % skin % fastem (:) = profiles_d (i_proma) % skin % fastem (:) * zeps
 
-  profiles_tl (i_proma) % zenangle   = -1
-  profiles_tl (i_proma) % azangle    = -1
+  profiles_tl (i_proma) % zenangle   = -1._jprb
+  profiles_tl (i_proma) % azangle    = -1._jprb
+  profiles_tl (i_proma) % ctp    = 0._jprb
+  profiles_tl (i_proma) % cfraction    = 0._jprb
+  profiles_tl (i_proma) % sunzenangle   = 0._jprb
+  profiles_tl (i_proma) % sunazangle    = 0._jprb
+  profiles_tl (i_proma) % latitude      = 0._jprb
+  profiles_tl (i_proma) % longitude     = 0._jprb
+  profiles_tl (i_proma) % elevation     = 0._jprb
+  profiles_tl (i_proma) % Be            = 0._jprb
+  profiles_tl (i_proma) % cosbk         = 0._jprb
+  profiles_tl (i_proma) % idg    = 0._jprb
+  profiles_tl (i_proma) % ish    = 0._jprb
 
 enddo 
 
@@ -1104,9 +1235,11 @@ subroutine zero_profs( kproma, profiles_ad, cld_profiles_ad, use_totalice)
 Integer(Kind=jpim), Intent(in) :: kproma       ! number of profiles (or channels in case of K/AD)
 Type(profile_type),       Intent (inout) :: profiles_ad (kproma) 
 Type(profile_cloud_type), Intent (inout) :: cld_profiles_ad (kproma)
-Logical           , Intent(in) :: use_totalice ! Choose separate ciw and snow, or totalice 
+Logical(Kind=jplm), Intent(in) :: use_totalice ! Choose separate ciw and snow, or totalice 
 
 do i_proma = 1, kproma
+
+  cld_profiles_ad (i_proma) % cfrac  = 0.0_JPRB  
 
   cld_profiles_ad (i_proma) % ph (:) = 0.0_JPRB  
   cld_profiles_ad (i_proma) % cc   (:) = 0.0_JPRB  
@@ -1141,6 +1274,15 @@ do i_proma = 1, kproma
   profiles_ad (i_proma) % azangle    = -1
   profiles_ad (i_proma) % ctp        = 0.0_JPRB 
   profiles_ad (i_proma) % cfraction  = 0.0_JPRB 
+  profiles_ad (i_proma) % sunzenangle   = 0._jprb
+  profiles_ad (i_proma) % sunazangle    = 0._jprb
+  profiles_ad (i_proma) % latitude      = 0._jprb
+  profiles_ad (i_proma) % longitude     = 0._jprb
+  profiles_ad (i_proma) % elevation     = 0._jprb
+  profiles_ad (i_proma) % Be            = 0._jprb
+  profiles_ad (i_proma) % cosbk         = 0._jprb
+  profiles_ad (i_proma) % idg    = 0._jprb
+  profiles_ad (i_proma) % ish    = 0._jprb
 
 enddo 
 
@@ -1155,7 +1297,7 @@ integer( kind=jpim), intent(in) :: inum
 write(default_err_unit,*) ' -------------------------------------------------- '
 write(default_err_unit,*) ' ------------------- TEST HAS FAILED -------------- '
 write(default_err_unit,*)
-write(default_err_unit,*) text, i_lev
+write(default_err_unit,*) text, inum
 write(default_err_unit,*)
 write(default_err_unit,*) ' -------------------------------------------------- '
 write(default_err_unit,*) ' -------------------------------------------------- '
@@ -1165,6 +1307,3 @@ stop
 end subroutine
        
 End subroutine rttovscatt_test_one
-
-!*******
- 

@@ -177,8 +177,8 @@ character (len=20) :: cgrid,cgrid_1
         STOP
      endif
 
-     if (igsensor==16) maxch=366
-     if (igsensor==11) maxch=366
+     if (igsensor==16) maxch=400
+     if (igsensor==11) maxch=400
 
 ! Checking the consistency of GRIB specifications 
      if (ict==1) then

@@ -36,7 +36,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDB
-USE YOMCOCTP , ONLY : NSATEM   ,NSTRO3
+USE YOMCOCTP , ONLY : NSATEM   ,NSTRESAT
 USE YOMLUN   , ONLY : NULOUT   
 
 !     ------------------------------------------------------------------
@@ -108,7 +108,7 @@ OBS_LOOP: DO JOBS = 1, ILEN
 
 !*          1.3.1 OZONE
 
-    IF(ICDTYPE == NSTRO3 )             THEN
+    IF(ICDTYPE == NSTRESAT )             THEN
       CALL REO3SIN(IOBS,&
        & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
        & LLMESAGE,LLTAKEN)  

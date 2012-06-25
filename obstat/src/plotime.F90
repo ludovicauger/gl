@@ -152,9 +152,9 @@ do jitm=1,min(2,sta(js)%nbitm)
       ! for overlay, red pop is the signed diff w.r.t. the ref dataset.
       inumbdiff=sta(js)%pop(jbin,1,1,jitm)-ipop
       if (inumbdiff > 0) then
-        write(cpop2(jbin),'(A,sp,i10)') '!CLBLACK!',inumbdiff
+        write(cpop2(jbin),'(A,1x,i10,1x,A)') "<font colour='black'>",inumbdiff,"</font>"
       elseif (inumbdiff < 0) then
-        write(cpop2(jbin),'(A,sp,i10)') '!CLRED!',inumbdiff 
+        write(cpop2(jbin),'(A,1x,i10,1x,A)') "<font colour='red'>",inumbdiff,"</font>"
       else
         cpop2(jbin)='  '
       endif
@@ -200,7 +200,7 @@ call psetc('AXIS_TITLE','OFF')
 call psetc('AXIS_LINE', 'ON')
 call psetc('AXIS_TICK', 'ON')
 call psetc('AXIS_TICK_LABEL','ON')
-call psetr('AXIS_MIN_VALUE',zvalx(1) )
+call psetr('AXIS_MIN_VALUE',zvalx(1)-.5)
 call psetr('AXIS_MAX_VALUE',zvalx(sta(js)%nbbin) )
 ! Reduce the number of time ticks to max 24.
 call psetr('AXIS_TICK_INTERVAL',sta(js)%sizebin)
@@ -224,6 +224,7 @@ if (sta(js)%nbbin>7) call psetc('AXIS_TICK_LABEL_ORIENTATION','VERTICAL')
 call pset1c('AXIS_TICK_LABEL_LIST',cpop,sta(js)%nbbin)
 call paxis
 if (loverlay) then
+  call psetc  ('TEXT_HTML',  'on')
   call psetc('AXIS_TICK_LABEL_COLOUR',cplcolour(max(1,size(cplcolour))))
   call psetc('AXIS_TICK_LABEL_TYPE','LABEL_LIST')
   call pset1c('AXIS_TICK_LABEL_LIST',cpop2,sta(js)%nbbin)
@@ -247,7 +248,7 @@ call paxis
 call psetc('GRAPH_TYPE','BAR')
 call psetc('GRAPH_SHADE','OFF')
 ! width is nbbin-1 because the edge bars have half-width only
-call psetr('GRAPH_BAR_WIDTH',xsubdim/abs(sta(js)%nbbin-1+ztiny) )
+!call psetr('GRAPH_BAR_WIDTH',xsubdim/abs(sta(js)%nbbin-1+ztiny) )
 call pset1r('GRAPH_BAR_X_VALUES',zvalx,sta(js)%nbbin)
 !                 overlayed bar-graph if applicable
 if (loverlay) then

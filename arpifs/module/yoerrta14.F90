@@ -29,11 +29,15 @@ EQUIVALENCE (KA(1,1,1),ABSA(1,1)), (KB(1,13,1),ABSB(1,1))
 
 !  NAME     TYPE     PURPOSE
 !  ----   : ----   : ---------------------------------------------------
-! FRACREFA: REAL    
-! FRACREFB: REAL    
-! KA      : REAL     
-! KB      : REAL     
-! SELFREF : REAL     
+! ABSA    : REAL     absorption coefficient of major absorber for M reference tropospheric 
+!                    pressures and N reference tropospheric temperatures 
+! ABSB    : REAL     absorption coefficient of secondary absorber for M reference stratospheric
+!                    pressures and N reference stratospheric temperatures 
+! FRACREFA: REAL     distance from r and T reference tabulated points (troposphere)
+! FRACREFB: REAL     distance from r and T reference tabulated points (stratosphere)
+! KA      : REAL     absorption coefficient of major absorber (equiv. to ABSA)   
+! KB      : REAL     absorption coefficient of secondary absorber (equiv. to ABSB)   
+! SELFREF : REAL     self broadening coefficient for water vapour
 !     -----------------------------------------------------------------
 END MODULE YOERRTA14
 

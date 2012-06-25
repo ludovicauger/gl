@@ -2,11 +2,8 @@
 Subroutine rttov_scatt_tl( &
      & errorstatus,        &! out
      & nlevels,            &! in
-     & nchannels,          &! in
-     & nprofiles,          &! in
-     & channels,           &! in
+     & chanprof,           &! in
      & frequencies,        &! in
-     & lprofiles,          &! in
      & profiles,           &! in  
      & cld_profiles,       &! in
      & coef_rttov,         &! in
@@ -51,6 +48,12 @@ Subroutine rttov_scatt_tl( &
   !     A. Mugnai, G. Panegrossi, 2002:
   !     Intercomparison of microwave radiative transfer models for precipitating clouds.
   !     IEEE Trans. Geosci. Remote Sens. 40, 541-549.
+  ! - Bauer, P., Moreau, E., Chevallier, F., O'Keeffe, U., 2006:
+  !     Multiple-scattering microwave radiative transfer for data assimilation applications
+  !     Quart. J. R. Meteorol. Soc. 132, 1259-1281
+  ! - Geer, A.J., Bauer, P. and O'Dell, C.W., 2009: 
+  !     A Revised Cloud Overlap Scheme for Fast Microwave Radiative Transfer in Rain and Cloud.
+  !     Journal of Applied Meteorology and Climatology. 48, 2257-2270
   !
   ! Current Code Owner: SAF NWP
   !
@@ -69,6 +72,11 @@ Subroutine rttov_scatt_tl( &
   !   1.8    07/2008      Clear sky speed-ups (A. Geer)
   !   1.9    10/2008      Revised cloud partitioning (A. Geer)
   !   1.10   11/2009      User may supply the average cloud fraction (A. Geer)
+  !   1.11   11/2009      Adapted for RTTOV10 (A. Geer)
+  !   1.12   04/2010      Tidied up after code cleaning (A. Geer)
+  !   1.13   02/2010      Revised cloud partitioning is now the default (A. Geer)
+  !   1.14   08/2010      Fix for polarimetric channels until they can be 
+  !                       hanled properly by RTTOV_SCATT (W. Bell)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -85,133 +93,130 @@ Subroutine rttov_scatt_tl( &
        & errorstatus_success ,&
        & errorstatus_fatal, &
        & sensor_id_mw     , &
-       & ccthres
+       & ccthres          ,&  
+       & sensor_id_po
 
   Use rttov_types, Only :    &
-       & rttov_coef           ,&
+       & rttov_coefs          ,&
        & rttov_scatt_coef     ,&
-       & rttov_coef_scatt_ir  ,&
-       & rttov_optpar_ir      ,&
        & geometry_Type        ,&
        & profile_Type         ,&
        & profile_cloud_Type   ,&
        & profile_scatt_aux    ,&
        & transmission_Type    ,&
-       & radiance_Type        
+       & radiance_Type        ,&
+       & rttov_chanprof       ,&
+       & rttov_options          
 
-  Use parkind1, Only : jpim     ,jprb
+  Use parkind1, Only : jpim, jprb, jplm
 
   Implicit None
 
 
 !* Subroutine arguments:
   Integer (Kind=jpim), Intent (in)  :: nlevels ! Number of levels
-  Integer (Kind=jpim), Intent (in)  :: nprofiles  ! Number of profiles
-  Integer (Kind=jpim), Intent (in)  :: nchannels  ! Number of channels*profiles=radiances
-  Integer (Kind=jpim), Intent (in)  :: channels    (nchannels) ! Channel indices
-  Integer (Kind=jpim), Intent (in)  :: frequencies (nchannels) ! Frequency indices
-  Integer (Kind=jpim), Intent (in)  :: lprofiles   (nchannels) ! Profile indices
-  Integer (Kind=jpim), Intent (out) :: errorstatus (nprofiles) ! Error return flag
+  Type(rttov_chanprof),Intent (in)  :: chanprof(:)             ! Indices
+  Type (profile_Type), Intent (in)  :: profiles(:)             ! Atmospheric profiles
+  Integer (Kind=jpim), Intent (in)  :: frequencies (size(chanprof)) ! Frequency indices
+  Integer (Kind=jpim), Intent (out) :: errorstatus                  ! Error return flag
 
-  Logical,             Intent (in)  :: calcemiss        (nchannels)         ! Switch for emmissivity calculation
-  Real    (Kind=jprb), Intent (in)  :: emissivity_in    (nchannels)         ! Surface emmissivity 
-  Real    (Kind=jprb), Intent (in)  :: emissivity_in_tl (nchannels)         ! Surface emmissivity 
+  Logical (Kind=jplm), Intent (in)  :: calcemiss        (size(chanprof))         ! Switch for emmissivity calculation
+  Real    (Kind=jprb), Intent (in)  :: emissivity_in    (size(chanprof))         ! Surface emmissivity 
+  Real    (Kind=jprb), Intent (in)  :: emissivity_in_tl (size(chanprof))         ! Surface emmissivity 
   
-  Type (profile_Type),        Intent (in)    :: profiles        (nprofiles) ! Atmospheric profiles
-  Type (profile_Type),        Intent (inout) :: profiles_tl     (nprofiles)    
-  Type (rttov_coef),          Intent (in)    :: coef_rttov                  ! RTTOV Coefficients
+  Type (profile_Type),        Intent (inout) :: profiles_tl     (size(profiles))    
+  Type (rttov_coefs),         Intent (in)    :: coef_rttov                  ! RTTOV Coefficients
   Type (rttov_scatt_coef),    Intent (in)    :: coef_scatt                  ! RTTOV_SCATT Coefficients
-  Type (profile_cloud_Type),  Intent (in)    :: cld_profiles    (nprofiles) ! Cloud profiles 
-  Type (profile_cloud_Type),  Intent (in)    :: cld_profiles_tl (nprofiles)   
+  Type (profile_cloud_Type),  Intent (in)    :: cld_profiles    (size(profiles)) ! Cloud profiles 
+  Type (profile_cloud_Type),  Intent (in)    :: cld_profiles_tl (size(profiles))   
   Type (radiance_Type),       Intent (inout) :: radiance                    ! Radiances
   Type (radiance_Type),       Intent (inout) :: radiance_tl          
 
-  Logical, optional, Intent(in)   :: lnewcld ! Switch on revised cloud/rain treatment
-  Logical, optional, Intent(in)   :: lusercfrac ! Take cloud fraction from supplied cfrac
+  Logical (Kind=jplm), optional, Intent(in)  :: lnewcld ! T = revised cloud/rain treatment; F = old treatment; Default T
+  Logical (Kind=jplm), optional, Intent(in)  :: lusercfrac ! T = take av. cloud fraction from that supplied; Default F
 
-!INTF
+!INTF_END
 
-#include "rttov_tl.h"
-#include "rttov_iniscatt_tl.h"
-#include "rttov_eddington_tl.h"
-#include "rttov_errorreport.h"
+#include "rttov_tl.intfb.h"
+#include "rttov_iniscatt_tl.intfb.h"
+#include "rttov_eddington_tl.intfb.h"
+#include "rttov_errorreport.intfb.h"
  
-  Integer (Kind=jpim), target :: sa__mclayer    (nchannels)
-  Integer (Kind=jpim), target :: sa_tl__mclayer (nchannels)
+  Integer (Kind=jpim), target :: sa__mclayer    (size(chanprof))
+  Integer (Kind=jpim), target :: sa_tl__mclayer (size(chanprof))
    
-  Real (Kind=jprb), target :: t__tau_total     (nchannels)
-  Real (Kind=jprb), target :: t__tau_layers    (nlevels,nchannels)
-  Real (Kind=jprb), target :: t_tl__tau_total  (nchannels)
-  Real (Kind=jprb), target :: t_tl__tau_layers (nlevels,nchannels)
+  Real (Kind=jprb), target :: t__tau_total     (size(chanprof))
+  Real (Kind=jprb), target :: t__tau_levels    (nlevels,size(chanprof))
+  Real (Kind=jprb), target :: t_tl__tau_total  (size(chanprof))
+  Real (Kind=jprb), target :: t_tl__tau_levels (nlevels,size(chanprof))
   
-  Real (Kind=jprb), target :: sa__cfrac   (nprofiles)  
-  Real (Kind=jprb), target :: sa__ems_bnd (nchannels)
-  Real (Kind=jprb), target :: sa__ref_bnd (nchannels)
-  Real (Kind=jprb), target :: sa__ems_cld (nchannels)
-  Real (Kind=jprb), target :: sa__ref_cld (nchannels)
+  Real (Kind=jprb), target :: sa__cfrac   (size(profiles))  
+  Real (Kind=jprb), target :: sa__ems_bnd (size(chanprof))
+  Real (Kind=jprb), target :: sa__ref_bnd (size(chanprof))
+  Real (Kind=jprb), target :: sa__ems_cld (size(chanprof))
+  Real (Kind=jprb), target :: sa__ref_cld (size(chanprof))
   
-  Real (Kind=jprb), target :: sa__tbd (nprofiles,nlevels+1)
+  Real (Kind=jprb), target :: sa__tbd (size(profiles),nlevels+1)
   
-  Real (Kind=jprb), target :: sa__delta  (nchannels,nlevels)
-  Real (Kind=jprb), target :: sa__tau    (nchannels,nlevels)
-  Real (Kind=jprb), target :: sa__ext    (nchannels,nlevels)
-  Real (Kind=jprb), target :: sa__ssa    (nchannels,nlevels)
-  Real (Kind=jprb), target :: sa__asm    (nchannels,nlevels)
-  Real (Kind=jprb), target :: sa__lambda (nchannels,nlevels)
-  Real (Kind=jprb), target :: sa__h      (nchannels,nlevels)
+  Real (Kind=jprb), target :: sa__delta  (size(chanprof),nlevels)
+  Real (Kind=jprb), target :: sa__tau    (size(chanprof),nlevels)
+  Real (Kind=jprb), target :: sa__ext    (size(chanprof),nlevels)
+  Real (Kind=jprb), target :: sa__ssa    (size(chanprof),nlevels)
+  Real (Kind=jprb), target :: sa__asm    (size(chanprof),nlevels)
+  Real (Kind=jprb), target :: sa__lambda (size(chanprof),nlevels)
+  Real (Kind=jprb), target :: sa__h      (size(chanprof),nlevels)
   
-  Real (Kind=jprb), target :: sa__b0     (nprofiles,nlevels)
-  Real (Kind=jprb), target :: sa__b1     (nprofiles,nlevels)
-  Real (Kind=jprb), target :: sa__bn     (nprofiles,nlevels)
-  Real (Kind=jprb), target :: sa__dz     (nprofiles,nlevels)
-  Real (Kind=jprb), target :: sa__clw    (nprofiles,nlevels)
-  Real (Kind=jprb), target :: sa__ciw    (nprofiles,nlevels)
-  Real (Kind=jprb), target :: sa__totalice (nprofiles,nlevels)
-  Real (Kind=jprb), target :: sa__rain   (nprofiles,nlevels)
-  Real (Kind=jprb), target :: sa__sp     (nprofiles,nlevels)
+  Real (Kind=jprb), target :: sa__b0     (size(profiles),nlevels)
+  Real (Kind=jprb), target :: sa__b1     (size(profiles),nlevels)
+  Real (Kind=jprb), target :: sa__bn     (size(profiles),nlevels)
+  Real (Kind=jprb), target :: sa__dz     (size(profiles),nlevels)
+  Real (Kind=jprb), target :: sa__clw    (size(profiles),nlevels)
+  Real (Kind=jprb), target :: sa__ciw    (size(profiles),nlevels)
+  Real (Kind=jprb), target :: sa__totalice (size(profiles),nlevels)
+  Real (Kind=jprb), target :: sa__rain   (size(profiles),nlevels)
+  Real (Kind=jprb), target :: sa__sp     (size(profiles),nlevels)
 
-  Real (Kind=jprb), target :: sa_tl__cfrac   (nprofiles)
-  Real (Kind=jprb), target :: sa_tl__ems_bnd (nchannels)
-  Real (Kind=jprb), target :: sa_tl__ref_bnd (nchannels)
-  Real (Kind=jprb), target :: sa_tl__ems_cld (nchannels)
-  Real (Kind=jprb), target :: sa_tl__ref_cld (nchannels)
+  Real (Kind=jprb), target :: sa_tl__cfrac   (size(profiles))
+  Real (Kind=jprb), target :: sa_tl__ems_bnd (size(chanprof))
+  Real (Kind=jprb), target :: sa_tl__ref_bnd (size(chanprof))
+  Real (Kind=jprb), target :: sa_tl__ems_cld (size(chanprof))
+  Real (Kind=jprb), target :: sa_tl__ref_cld (size(chanprof))
   
-  Real (Kind=jprb), target :: sa_tl__tbd (nprofiles,nlevels+1)
+  Real (Kind=jprb), target :: sa_tl__tbd (size(profiles),nlevels+1)
   
-  Real (Kind=jprb), target :: sa_tl__delta  (nchannels,nlevels)
-  Real (Kind=jprb), target :: sa_tl__tau    (nchannels,nlevels)
-  Real (Kind=jprb), target :: sa_tl__ext    (nchannels,nlevels)
-  Real (Kind=jprb), target :: sa_tl__ssa    (nchannels,nlevels)
-  Real (Kind=jprb), target :: sa_tl__asm    (nchannels,nlevels)
-  Real (Kind=jprb), target :: sa_tl__lambda (nchannels,nlevels)
-  Real (Kind=jprb), target :: sa_tl__h      (nchannels,nlevels)
+  Real (Kind=jprb), target :: sa_tl__delta  (size(chanprof),nlevels)
+  Real (Kind=jprb), target :: sa_tl__tau    (size(chanprof),nlevels)
+  Real (Kind=jprb), target :: sa_tl__ext    (size(chanprof),nlevels)
+  Real (Kind=jprb), target :: sa_tl__ssa    (size(chanprof),nlevels)
+  Real (Kind=jprb), target :: sa_tl__asm    (size(chanprof),nlevels)
+  Real (Kind=jprb), target :: sa_tl__lambda (size(chanprof),nlevels)
+  Real (Kind=jprb), target :: sa_tl__h      (size(chanprof),nlevels)
   
-  Real (Kind=jprb), target :: sa_tl__b0     (nprofiles,nlevels)
-  Real (Kind=jprb), target :: sa_tl__b1     (nprofiles,nlevels)
-  Real (Kind=jprb), target :: sa_tl__bn     (nprofiles,nlevels)
-  Real (Kind=jprb), target :: sa_tl__dz     (nprofiles,nlevels)
-  Real (Kind=jprb), target :: sa_tl__clw    (nprofiles,nlevels)
-  Real (Kind=jprb), target :: sa_tl__ciw    (nprofiles,nlevels)
-  Real (Kind=jprb), target :: sa_tl__totalice (nprofiles,nlevels)
-  Real (Kind=jprb), target :: sa_tl__rain   (nprofiles,nlevels)
-  Real (Kind=jprb), target :: sa_tl__sp     (nprofiles,nlevels)
+  Real (Kind=jprb), target :: sa_tl__b0     (size(profiles),nlevels)
+  Real (Kind=jprb), target :: sa_tl__b1     (size(profiles),nlevels)
+  Real (Kind=jprb), target :: sa_tl__bn     (size(profiles),nlevels)
+  Real (Kind=jprb), target :: sa_tl__dz     (size(profiles),nlevels)
+  Real (Kind=jprb), target :: sa_tl__clw    (size(profiles),nlevels)
+  Real (Kind=jprb), target :: sa_tl__ciw    (size(profiles),nlevels)
+  Real (Kind=jprb), target :: sa_tl__totalice (size(profiles),nlevels)
+  Real (Kind=jprb), target :: sa_tl__rain   (size(profiles),nlevels)
+  Real (Kind=jprb), target :: sa_tl__sp     (size(profiles),nlevels)
 
 !* Local variables:
-  Logical             :: addinterp, addcloud, addsun, addaerosol, switchrad
-  Logical             :: usenewcld, usercfrac
-  Integer (Kind=jpim) :: iprof, ichan     
-  Real    (Kind=jprb) :: cfrac_local   (nprofiles)
-  Real    (Kind=jprb) :: cfrac_local_tl(nprofiles)
-  Real    (Kind=jprb) :: emissivity    (nchannels)            
-  Real    (Kind=jprb) :: emissivity_tl (nchannels)  
-  Real    (Kind=jprb) :: cld_bt        (nchannels)            
-  Real    (Kind=jprb) :: cld_bt_tl     (nchannels)  
+  Integer (Kind=jpim) :: nprofiles, nchannels
+  Logical (Kind=jplm) :: usenewcld, usercfrac
+  Integer (Kind=jpim) :: iprof, ichan 
+  Integer (Kind=jpim) :: pol_id, chan
+  Real    (Kind=jprb) :: cld_bt        (size(chanprof))            
+  Real    (Kind=jprb) :: cld_bt_tl     (size(chanprof))  
     
   Type (transmission_Type) :: transmission, transmission_tl
-  Type (geometry_Type)     :: angles (nprofiles)
+  Type (geometry_Type)     :: angles (size(profiles))
   Type (profile_scatt_aux) :: scatt_aux, scatt_aux_tl
-  Type (rttov_optpar_ir)   :: optp   
-  Type (rttov_coef_scatt_ir) :: coef_scatt_ir                             
+
+  Type(rttov_options)  :: opts
+  Real    (Kind=jprb)  :: emissivity_out (size(chanprof))
+  Real    (Kind=jprb)  :: emissivity_out_tl (size(chanprof))
 
   Character (len=80) :: errMessage
   Character (len=15) :: NameOfRoutine = 'rttov_scatt_tl '
@@ -220,11 +225,14 @@ Subroutine rttov_scatt_tl( &
 
   !- End of header --------------------------------------------------------
   
-  if (lhook) call dr_hook('RTTOV_SCATT_TL',0,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_SCATT_TL',0_jpim,zhook_handle)
 
-  usenewcld = .false.
+  nprofiles = size(profiles)
+  nchannels = size(chanprof)
+  
+  usenewcld = .true.
   if(present(lnewcld)) then
-    if(lnewcld) usenewcld = .true.
+    usenewcld = lnewcld
   endif
 
   usercfrac      = .false.
@@ -232,20 +240,13 @@ Subroutine rttov_scatt_tl( &
     if(lusercfrac) usercfrac = .true.
   endif
   
-  errorstatus (:) = errorstatus_success
-
-  ! We do not make use of IR aerosols or scattering and in that case, the 
-  ! following coefficients are not used by RTTOV_DIRECT, except for initialising
-  ! an unused target variable. Ideally I would make optp and coef_scatt_ir
-  ! optional.
-  coef_scatt_ir % fmv_aer_comp = 1
-  coef_scatt_ir % fmv_wcl_comp = 1
+  errorstatus = errorstatus_success
 
   transmission % tau_total  => t__tau_total
-  transmission % tau_layers => t__tau_layers
+  transmission % tau_levels => t__tau_levels
 
   transmission_tl % tau_total  => t_tl__tau_total
-  transmission_tl % tau_layers => t_tl__tau_layers
+  transmission_tl % tau_levels => t_tl__tau_levels
 
   scatt_aux % cfrac    => sa__cfrac
   scatt_aux % ems_bnd  => sa__ems_bnd
@@ -298,52 +299,44 @@ Subroutine rttov_scatt_tl( &
   ! Check inputs
   ! ------------
   Do iprof = 1, nprofiles
-    If ( profiles(iprof) % s2m % p /= cld_profiles(iprof) % ph(nlevels+1) ) Then
-      errorstatus(:) = errorstatus_fatal
+    If (  profiles(iprof) % s2m % p /= cld_profiles(iprof) % ph(nlevels+1)  ) Then
+      errorstatus = errorstatus_fatal
       Write( errMessage, '( "Surface pressure and lowest half level should be identical")' )
       Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
-      IF (LHOOK) CALL DR_HOOK('RTTOV_SCATT',1_jpim,ZHOOK_HANDLE)
+      IF (LHOOK) CALL DR_HOOK('RTTOV_SCATT',1,ZHOOK_HANDLE)
       Return
     End If
   End Do
 
 !*         1.   Gas absorption
-  switchrad = .true.   ! input to RTTOV is BT  
 
   ! Profiles will be interpolated from model/RTTOV-SCATT levels to 
   ! RTTOV coefficient levels within RTTOV itself.
-  addinterp  = .true.  
-  addcloud   = .false.
-  addsun     = .false.
-  addaerosol = .false. 
+  opts%addinterp  = .true.  
+  opts%addclouds  = .false.
+  opts%addsolar   = .false.
+  opts%addaerosl  = .false.
+  opts%addpc      = .false.
+  opts%addradrec  = .false.
   
-  emissivity    (:) = emissivity_in    (:)
-  emissivity_tl (:) = emissivity_in_tl (:)
-
   Call rttov_tl(             &
      & errorstatus,          &! out
-     & nprofiles,            &! in
-     & nchannels,            &! in
-     & channels,             &! in
-     & lprofiles,            &! in
-     & addinterp,            &! in
+     & chanprof,             &! in
+     & opts,                 &! in
      & profiles,             &! in
      & profiles_tl,          &! in
      & coef_rttov,           &! in
-     & coef_scatt_ir,        &! in (not used here)
-     & optp,                 &! in (not used here)
-     & addsun,               &! in
-     & addaerosol,           &! in
-     & addcloud,             &! in
      & calcemiss,            &! in
-     & emissivity,           &! inout
-     & emissivity_tl,        &! inout
+     & emissivity_in,        &! in
+     & emissivity_in_tl,     &! in
+     & emissivity_out,       &! out
+     & emissivity_out_tl,    &! out
      & transmission,         &! inout
      & transmission_tl,      &! inout
      & radiance,             &! inout
      & radiance_tl     )      ! inout
-     
-  If ( any( errorstatus(:) == errorstatus_fatal ) ) Then
+
+  If ( errorstatus == errorstatus_fatal ) Then
      Write( errMessage, '( "error in rttov_tl")' )
      Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
      IF (LHOOK) CALL DR_HOOK('RTTOV_SCATT_TL',1,ZHOOK_HANDLE)
@@ -354,21 +347,20 @@ Subroutine rttov_scatt_tl( &
   scatt_aux    % ems_cld (:) = emissivity_in    (:)      
   scatt_aux_tl % ref_cld (:) = -1.0_JPRB * emissivity_in_tl (:)
   scatt_aux    % ref_cld (:) =  1.0_JPRB - emissivity_in    (:)      
-  
+
 !*  2.   Initialisations for Eddington
   Call rttov_iniscatt_tl(    &
         & errorstatus,       &! out
         & nlevels,           &! in
         & nchannels,         &! in
         & nprofiles,         &! in
-        & channels,          &! in
+        & chanprof,          &! in
         & frequencies,       &! in
-        & lprofiles,         &! in
         & profiles,          &! in 
         & profiles_tl,       &! in 
         & cld_profiles,      &! in
         & cld_profiles_tl,   &! in
-        & coef_rttov,        &! in  
+        & coef_rttov%coef,   &! in  
         & coef_scatt,        &! in  
         & transmission,      &! in
         & transmission_tl,   &! in
@@ -379,7 +371,7 @@ Subroutine rttov_scatt_tl( &
         & scatt_aux,         &! inout
         & scatt_aux_tl)       ! inout   
 
-  If ( any( errorstatus(:) == errorstatus_fatal ) ) Then
+  If ( errorstatus == errorstatus_fatal ) Then
      Write( errMessage, '( "error in rttov_iniscatt_tl")' )
      Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
      IF (LHOOK) CALL DR_HOOK('RTTOV_SCATT_TL',1,ZHOOK_HANDLE)
@@ -391,7 +383,7 @@ Subroutine rttov_scatt_tl( &
         & nlevels,        &! in
         & nchannels,         &! in
         & nprofiles,         &! in
-        & lprofiles,         &! in
+        & chanprof%prof,     &! in
         & angles,            &! in
         & profiles,          &! in  
         & profiles_tl,       &! in  
@@ -403,9 +395,9 @@ Subroutine rttov_scatt_tl( &
 !*  4.   Combine clear and cloudy parts
 
   Do ichan = 1, nchannels
-    iprof = lprofiles (ichan)
-    if (scatt_aux % cfrac (iprof) > ccthres ) then
-             
+    iprof = chanprof (ichan) % prof
+    if (scatt_aux % cfrac (iprof) > ccthres ) then      
+     
       radiance_tl % bt (ichan) = &
        &   scatt_aux % cfrac (iprof)                      * cld_bt_tl (ichan)  & 
        & + (cld_bt (ichan) - radiance % bt_clear (ichan)) * scatt_aux_tl % cfrac (iprof) &
@@ -420,8 +412,28 @@ Subroutine rttov_scatt_tl( &
       radiance    % bt (ichan) = radiance    % bt_clear (ichan) 
 
     endif
+
+! Use only clear sky part of RT calculation for polarimetric channels
+
+    chan=chanprof(ichan) % chan
+
+    If(coef_rttov % coef % id_sensor == sensor_id_po) Then
+
+      pol_id = coef_rttov % coef % fastem_polar(chan) + 1_jpim
+
+    Else
+
+      pol_id = 0_jpim
+
+    Endif
+
+    If (pol_id >= 6_jpim ) Then
+      radiance % bt (ichan)    = radiance % bt_clear (ichan)
+      radiance_tl % bt (ichan) = radiance_tl % bt_clear (ichan)
+    End If
+
   End Do
    
-  if (lhook) call dr_hook('RTTOV_SCATT_TL',1,zhook_handle) 
+  if (lhook) call dr_hook('RTTOV_SCATT_TL',1_jpim,zhook_handle) 
   
 End Subroutine rttov_scatt_tl

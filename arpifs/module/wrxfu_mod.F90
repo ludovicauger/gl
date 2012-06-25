@@ -1,5 +1,16 @@
 MODULE WRXFU_MOD
 
+!**** *WRXFU_MOD*  Module for instantaneous fluxes.
+
+! Author.
+! -------
+!  14/01/2011 : P.Marguinaud
+
+! Modifications
+! -------------
+! End Modifications
+! ---------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -32,7 +43,7 @@ USE YOMDIM   , ONLY : NPROMA
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMCT0   , ONLY : LRPLANE
 USE YOMXFUB  , ONLY : XFUBUF
-USE YOMGC    , ONLY : GM
+USE YOMGC    , ONLY : YRGSGEOM_NB
 
 !**** * WRXFU  * - ROUTINE TO EXTRAXCT AND WRITE INSTANTANEOUS FLUXES
 !       History :
@@ -101,7 +112,7 @@ ENDDO
 IF (LRPLANE) THEN
   DO JF=1,NFDXFU
     IF (IPAR(JF) == 1) THEN
-      ZREAL(1:NGPTOT,JF)=ZREAL(1:NGPTOT,JF)*GM(1:NGPTOT)
+      ZREAL(1:NGPTOT,JF)=ZREAL(1:NGPTOT,JF)*YRGSGEOM_NB%GM(1:NGPTOT)
     ENDIF
   ENDDO
 ENDIF

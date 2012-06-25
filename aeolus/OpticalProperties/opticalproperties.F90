@@ -75,6 +75,12 @@ module OpticalProperties
   !                          copying scattering_ratio from Mie to Rayl channel
   !                          and vice-versa and add a safety check.
   !   11-Jan-2010 J. de Kloe implement method Scat_Ratio_from_L1B_refined
+  !   30-Jun-2010 J. de Kloe add check in SetScatRatio_to_1_if_no_Mie
+  !                          to not assume rho=1 if the rangebin is 
+  !                          below 10 km (hardcoded for now)
+  !   20-Jul-2010 J. de Kloe pass the Min_Altitude_for_Assuming_Rho_1 value
+  !                          to the SetScatRatio_to_1_if_no_Mie subroutine
+  !
   !  #]
   !  #[ Modules used:
 
@@ -117,7 +123,7 @@ module OpticalProperties
   USE LUT_RayCalib_handling, only: copy_RBC_AB_data, Unload_RBC_AB_data
   USE LUT_RayCalib_handling, only: LUT_RBC_Intpol
   USE EE_CFI_Datatypes, only: IntAuc, IntAs, maxlen_FAdoxy_full, &
-                              SetFAdoFull_or_Missing
+                              SetFAdoFull_or_Missing, FAdoxy
   USE rbc_datastructure, only: RBC_DataType
 
   !  #]
@@ -4931,13 +4937,15 @@ contains
 ! a routine to determine backscatter ratio from Mie only
 !
   subroutine Calc_BackscatterRatio(L1B,WorkingData,error_flag,&
-                                   Method,FallbackMethod)
+                                   Method,FallbackMethod, &
+                                   Min_Altitude_for_Assuming_Rho_1)
     !  #[ generic routine to get backscatter
     TYPE(L1B_BRC_DataType),    intent(in):: L1B            ! input
     TYPE(WorkingDataType), intent(inout) :: WorkingData    ! input/output
     integer,               intent(out)   :: error_flag     ! output
     integer(IntAuc),       intent(in)    :: Method         ! input
-    integer(IntAuc),       intent(in)    :: FallbackMethod ! input
+    integer(IntAuc),       intent(in)    :: FallbackMethod ! 
+    real(FAdoxy), intent(in) :: Min_Altitude_for_Assuming_Rho_1 ! [km] input
 
     select case(Method)
     case(Scat_Ratio_Undefined)
@@ -5019,7 +5027,8 @@ contains
     case(Scat_Ratio_One_If_No_Mie) 
        ! assume 1 if we have no Mie rangebin for this Rayleigh rangebin
        ! This one is only allowed as backup method.
-       call SetScatRatio_to_1_if_no_Mie(WorkingData, error_flag)
+       call SetScatRatio_to_1_if_no_Mie(WorkingData, &
+                         Min_Altitude_for_Assuming_Rho_1, error_flag)
        if (error_flag .ne. no_error) return
     case(Scat_Ratio_Dont_Use)
        ! do nothing
@@ -5204,6 +5213,26 @@ contains
                      Meas_Alt_Bin_PCD(r)%refined_scattering_ratio
                 WorkingData%MieMeas(m)%RangeGate(r)%&
                      Applied_ScatRatio_Method = Scat_Ratio_from_L1B_refined
+                ! assume for now that this rho returned by running the MieCore
+                ! on measurement level data will be allways ok.
+                ! Maybe an inputscreening check should be implemented on this
+                ! rho as well in the screening_l1b_data.F90 file ?
+                !
+                ! Question:
+                ! Should we check L1B%PCD_ADS%Measurement_PCD(m)%&
+                ! Meas_Alt_Bin_PCD(r)%Mie%Core_Char%Error_flag as well
+                ! to see if the MieCore fit was successfull, or can we 
+                ! safely assume the refined_scattering_ratio will be set
+                ! to missing if this is the case?
+                !
+                ! Answer: no check is needed. According to the
+                ! IODD the refined_scattering_ratio field should be set to
+                ! -1 in case of Mie Core failure. This value is automatically
+                ! recognised in the reading routine Read_Meas_Alt_Bin_PCD 
+                ! in l1b_pcd_ads.F90 and converted to missing_indicator_FAdoxy
+                WorkingData%MieMeas(m)%RangeGate(r)%rho_ok = .true.
+             else
+                WorkingData%MieMeas(m)%RangeGate(r)%rho_ok = .false.
              end if
           end if
 
@@ -5219,17 +5248,12 @@ contains
                      Meas_Alt_Bin_PCD(r)%scattering_ratio
                 WorkingData%MieMeas(m)%RangeGate(r)%&
                      Applied_ScatRatio_Method = Scat_Ratio_from_L1B
+                WorkingData%MieMeas(m)%RangeGate(r)%rho_ok = &
+                     WorkingData%MieMeas(m)%RangeGate(r)%rho_L1B_Mie_ok
+             ELSE
+                WorkingData%MieMeas(m)%RangeGate(r)%rho_ok = .false.
              END IF
           END IF
-
-          ! TO DO: activate this when the rho_L1B_Mie_ok has been
-          !        added to the working datastructure
-          !        For the moment this item is set in screening_l1b_data.F90
-          !IF (.not. missing_real( WorkingData%MieMeas(m)%RangeGate(r)%&
-          !                        backscatter_ratio)) THEN
-          !   WorkingData%MieMeas(m)%RangeGate(r)%rho_ok = &
-          !        WorkingData%MieMeas(m)%RangeGate(r)%rho_L1B_Mie_ok
-          !END IF
           !  #]
        END DO Rangegateloop
     END DO measloop
@@ -5241,19 +5265,31 @@ contains
 
   end subroutine Copy_Mie_BackscRatio_from_L1B
     !  #]
-  subroutine SetScatRatio_to_1_if_no_Mie(WorkingData, error_flag)
+  subroutine SetScatRatio_to_1_if_no_Mie(WorkingData, &
+                         Min_Altitude_for_Assuming_Rho_1, error_flag)
     !  #[ assume 1 if we have no Mie rangebin for this Rayleigh rangebin
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
     integer,               intent(out)   :: error_flag  ! output
+    real(FAdoxy) :: Min_Altitude_for_Assuming_Rho_1 ! [km]
 
     ! local variables
-    integer :: nr_of_measurements, m, r, mrb1, mrb2
+    integer :: nr_of_measurements, m, r, mrb1, mrb2, m2
+    logical :: assume_backscatter_ratio_one, all_results_are_missing
+    real(FAdoxy) :: minimum_alt_for_assuming_rho_1 ! [m]
+
+    ! copy and convert [km] to [m]
+    minimum_alt_for_assuming_rho_1 = Min_Altitude_for_Assuming_Rho_1 * 1.e3
 
     error_flag = no_error
     nr_of_measurements = WorkingData%nr_of_measurements
     measloop: DO m=1, nr_of_measurements
        Rangegateloop: DO r=1, WorkingData%MieMeas(m)%nr_of_range_gates
           !  #[ 
+
+          ! assuming rho=1 only makes sense for regions in which not much
+          ! clouds and aerosols are expected, so check for that.
+          if ( WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end .lt. &
+               minimum_alt_for_assuming_rho_1) cycle Rangegateloop
 
           ! a value is present already, so don't fill with one
           ! to not overwrite any results if we are using a fallback method 
@@ -5263,22 +5299,61 @@ contains
           mrb1 = WorkingData%RayleighMeas(m)%RangeGate(r)%first_mie_rangebin
           mrb2 = WorkingData%RayleighMeas(m)%RangeGate(r)%last_mie_rangebin
 
+          assume_backscatter_ratio_one = .false.
           IF ( (mrb1 .eq. -1) .or. (mrb2 .eq. -1) ) THEN
              ! (Usually they are both -1 at the same time.)
              ! we don't have a Mie rangebin corresponding to this 
              ! Rayleigh rangebin, so assume a backscatter ratio of one:
+             assume_backscatter_ratio_one = .true.
+          ELSE
+             matching_rangebins1: IF (mrb1 .eq. mrb2) THEN 
+                if (missing_real(WorkingData%MieMeas(m)%RangeGate(mrb1)%backscatter_ratio)) then
+                   ! ok, there is a Mie bin that overlaps with this Rayleigh bin,
+                   ! but the Mie bin seems to contain no scattering ratio value
+                   ! (possibly because of too low signal level)
+                   assume_backscatter_ratio_one = .true.
+                end if
+             ELSE ! matching_rangebins1
+                all_results_are_missing = .true.
+                DO m2 = mrb1,mrb2
+                   IF (.not. missing_real(WorkingData%MieMeas(m)%RangeGate(m2)%&
+                                          backscatter_ratio)) THEN
+                      all_results_are_missing = .false.
+                   END IF
+                END DO
+                IF (all_results_are_missing) THEN
+                   ! multiple Mie bins overlap with this Rayleigh bin,
+                   ! and all seem to have missing scattering ratio
+                   assume_backscatter_ratio_one = .true.
+                END IF
+             END IF matching_rangebins1
+          END IF
+
+          IF (assume_backscatter_ratio_one) THEN
              WorkingData%RayleighMeas(m)%RangeGate(r)%&
                   backscatter_ratio = 1._r8_
              WorkingData%RayleighMeas(m)%RangeGate(r)%&
                   Applied_ScatRatio_Method = Scat_Ratio_One_If_No_Mie
+             WorkingData%RayleighMeas(m)%RangeGate(r)%&
+                  rho_ok = .true.
           END IF
+
+          ! print *,'TESTJOS1: m=',m,' r=',r,' mrb1=',mrb1,' mrb2=',mrb2
+          ! print *,'TESTJOS1: assume_backscatter_ratio_one=',assume_backscatter_ratio_one
+          ! print *,'TESTJOS1: WorkingData%RayleighMeas(',m,')%RangeGate(',r,')%backscatter_ratio = ',&
+          !                    WorkingData%RayleighMeas(m)%RangeGate(r)%backscatter_ratio
+          ! print *,'TESTJOS1: WorkingData%RayleighMeas(',m,')%RangeGate(',r,')%Applied_ScatRatio_Method = ',&
+          !                    WorkingData%RayleighMeas(m)%RangeGate(r)%Applied_ScatRatio_Method
+          ! if (mrb1.ne.-1) then
+          !    DO m2 = mrb1,mrb2
+          !       print *,'TESTJOS1: WorkingData%MieMeas(',m,')%RangeGate(',m2,')%backscatter_ratio = ',&
+          !                          WorkingData%MieMeas(m)%RangeGate(m2)%backscatter_ratio
+          !    END DO
+          ! end if
           !  #]
        END DO Rangegateloop
     END DO measloop
     
-    ! no copying from Rayleigh to Mie is needed here,
-    ! since we have by definition no overlapping Mie bins in this case
-
   end subroutine SetScatRatio_to_1_if_no_Mie
     !  #]
   subroutine Copy_BS_From_Iterative_Method(WorkingData, error_flag, fallback)

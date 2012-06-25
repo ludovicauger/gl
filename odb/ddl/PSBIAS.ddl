@@ -169,6 +169,7 @@ CREATE TYPE datum_event1_t AS (
   varQC_performed bit1,
   contam_cld_flag bit1,  // cloud contamination
   contam_rain_flag bit1, // rain contamination
+  contam_aerosol_flag bit1, // aerosol contamination
 );
 
 CREATE TYPE datum_event2_t = pk1int;
@@ -185,9 +186,9 @@ CREATE TYPE report_blacklist_t AS (
   stalt bit1,
   scanpos bit1,
   retrtype bit1,
-  QI_1 bit1,
-  QI_2 bit1,
-  QI_3 bit1,
+  QI_fc bit1,
+  RFF bit1,
+  QI_nofc bit1,
   modoro bit1,
   lsmask bit1,
   rlsmask bit1,

@@ -151,7 +151,7 @@ REAL(KIND=JPRB) :: ZAU, ZAUPRES, ZAUPRL, &
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
-#include "finoerr.intfb.h"
+#include "finoerev.intfb.h"
 #include "getsete.intfb.h"
 #include "ppvafl.intfb.h"
 #include "prlmchk.intfb.h"
@@ -540,7 +540,7 @@ WIND_SECTION_1: DO JWIND = MLNKH2B(KSCATP),MLNKH2B(KSCATP+1)-1
       ZFFPERR  = 1.0_JPRB ! Rough first estimate of persistence error
     ENDIF
     ZFFOERR  = 2.0_JPRB ! Rough first estimate of obs. error =2 m/s
-    CALL FINOERR(ZFFPERR,ZFFOERR,ZFFFERR)
+    CALL FINOEREV(ZFFPERR,ZFFOERR,RMDI,ZFFFERR)
 
 !*          4.1.2.4     STATUS, EVENTS, FLAGS
 
@@ -840,7 +840,7 @@ U_COMPONENTS: DO JU = MLNKH2B(KSCATP),MLNKH2B(KSCATP+1)-1
 !*          6.1.3       ERROR STATISTICS
 
     ZUUOERR = ZWE
-    CALL FINOERR(ZUUPERR,ZUUOERR,ZUUFERR)
+    CALL FINOEREV(ZUUPERR,ZUUOERR,RMDI,ZUUFERR)
 
 !*          6.1.4       STATUS, EVENTS, FLAGS
 
@@ -905,7 +905,7 @@ V_COMPONENTS: DO JV = MLNKH2B(KSCATP),MLNKH2B(KSCATP+1)-1
 !*          6.2.3       ERROR STATISTICS
 
     ZVVOERR = ZWE
-    CALL FINOERR(ZVVPERR,ZVVOERR,ZVVFERR)
+    CALL FINOEREV(ZVVPERR,ZVVOERR,RMDI,ZVVFERR)
 
 !*          6.2.4       STATUS, EVENTS, FLAGS
 

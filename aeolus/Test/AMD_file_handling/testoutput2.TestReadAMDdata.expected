@@ -44,19 +44,19 @@ additional remarks</Notes>
       <Rel_Orbit>32767</Rel_Orbit>
       <Abs_Orbit>65535</Abs_Orbit>
       <State_Vector_Time></State_Vector_Time>
-      <Delta_UT1>.999999</Delta_UT1>
-      <X_Position>9999999.999</X_Position>
-      <Y_Position>9999999.999</Y_Position>
-      <Z_Position>9999999.999</Z_Position>
-      <X_Velocity>9999.999999</X_Velocity>
-      <Y_Velocity>9999.999999</Y_Velocity>
-      <Z_Velocity>9999.999999</Z_Velocity>
+      <Delta_UT1 unit="s">.999999</Delta_UT1>
+      <X_Position unit="m">9999999.999</X_Position>
+      <Y_Position unit="m">9999999.999</Y_Position>
+      <Z_Position unit="m">9999999.999</Z_Position>
+      <X_Velocity unit="m/s">9999.999999</X_Velocity>
+      <Y_Velocity unit="m/s">9999.999999</Y_Velocity>
+      <Z_Velocity unit="m/s">9999.999999</Z_Velocity>
       <Vector_Source></Vector_Source>
       <Spare_4>
 </Spare_4>
       <Utc_Sbt_Time></Utc_Sbt_Time>
       <Sat_Binary_Time>4294967295</Sat_Binary_Time>
-      <Clock_Step>4294967295</Clock_Step>
+      <Clock_Step unit="ps">4294967295</Clock_Step>
       <Spare_5>
 </Spare_5>
       <Leap_Utc></Leap_Utc>
@@ -65,10 +65,10 @@ additional remarks</Notes>
       <Spare_6>
 </Spare_6>
       <Product_Err>False</Product_Err>
-      <Tot_Size>169650</Tot_Size>
-      <Sph_Size>4623</Sph_Size>
+      <Tot_Size unit="bytes">169650</Tot_Size>
+      <Sph_Size unit="bytes">4623</Sph_Size>
       <Num_Dsd>14</Num_Dsd>
-      <Dsd_Size>288</Dsd_Size>
+      <Dsd_Size unit="bytes">288</Dsd_Size>
       <Num_Data_Sets>4</Num_Data_Sets>
       <Spare_7>
 </Spare_7>
@@ -100,10 +100,10 @@ additional remarks</Notes>
           <Ds_Name>Geolocation_ADS1 off-nadir</Ds_Name>
           <Ds_Type>A</Ds_Type>
           <Filename></Filename>
-          <Ds_Offset>+00000000000000005870</Ds_Offset>
-          <Ds_Size>+0000000456</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000005870</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000456</Ds_Size>
           <Num_Dsr>+0000000019</Num_Dsr>
-          <Dsr_Size>+0000000024</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000000024</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -112,10 +112,10 @@ additional remarks</Notes>
           <Ds_Name>Geolocation_ADS2 nadir</Ds_Name>
           <Ds_Type>A</Ds_Type>
           <Filename></Filename>
-          <Ds_Offset>+00000000000000006326</Ds_Offset>
-          <Ds_Size>+0000000456</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000006326</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000456</Ds_Size>
           <Num_Dsr>+0000000019</Num_Dsr>
-          <Dsr_Size>+0000000024</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000000024</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -124,10 +124,10 @@ additional remarks</Notes>
           <Ds_Name>Meteorological DS1 off-nadir</Ds_Name>
           <Ds_Type>M</Ds_Type>
           <Filename></Filename>
-          <Ds_Offset>+00000000000000006782</Ds_Offset>
-          <Ds_Size>+0000081434</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000006782</Ds_Offset>
+          <Ds_Size unit="bytes">+0000081434</Ds_Size>
           <Num_Dsr>+0000000019</Num_Dsr>
-          <Dsr_Size>+0000004286</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000004286</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -136,10 +136,10 @@ additional remarks</Notes>
           <Ds_Name>Meteorological DS2 nadir</Ds_Name>
           <Ds_Type>M</Ds_Type>
           <Filename></Filename>
-          <Ds_Offset>+00000000000000088216</Ds_Offset>
-          <Ds_Size>+0000081434</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000088216</Ds_Offset>
+          <Ds_Size unit="bytes">+0000081434</Ds_Size>
           <Num_Dsr>+0000000019</Num_Dsr>
-          <Dsr_Size>+0000004286</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000004286</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -148,10 +148,10 @@ additional remarks</Notes>
           <Ds_Name>Input DS 01</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset>+00000000000000000000</Ds_Offset>
-          <Ds_Size>+0000000000</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size>+0000000000</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -160,10 +160,10 @@ additional remarks</Notes>
           <Ds_Name>Input DS 02</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset>+00000000000000000000</Ds_Offset>
-          <Ds_Size>+0000000000</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size>+0000000000</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -172,10 +172,10 @@ additional remarks</Notes>
           <Ds_Name>Input DS 03</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset>+00000000000000000000</Ds_Offset>
-          <Ds_Size>+0000000000</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size>+0000000000</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -184,10 +184,10 @@ additional remarks</Notes>
           <Ds_Name>Input DS 04</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset>+00000000000000000000</Ds_Offset>
-          <Ds_Size>+0000000000</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size>+0000000000</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -196,10 +196,10 @@ additional remarks</Notes>
           <Ds_Name>Input DS 05</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset>+00000000000000000000</Ds_Offset>
-          <Ds_Size>+0000000000</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size>+0000000000</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -208,10 +208,10 @@ additional remarks</Notes>
           <Ds_Name>Input DS 06</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset>+00000000000000000000</Ds_Offset>
-          <Ds_Size>+0000000000</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size>+0000000000</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -220,10 +220,10 @@ additional remarks</Notes>
           <Ds_Name>Input DS 07</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset>+00000000000000000000</Ds_Offset>
-          <Ds_Size>+0000000000</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size>+0000000000</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -232,10 +232,10 @@ additional remarks</Notes>
           <Ds_Name>Input DS 08</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset>+00000000000000000000</Ds_Offset>
-          <Ds_Size>+0000000000</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size>+0000000000</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -244,10 +244,10 @@ additional remarks</Notes>
           <Ds_Name>Input DS 09</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset>+00000000000000000000</Ds_Offset>
-          <Ds_Size>+0000000000</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size>+0000000000</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -256,10 +256,10 @@ additional remarks</Notes>
           <Ds_Name>Input DS 10</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset>+00000000000000000000</Ds_Offset>
-          <Ds_Size>+0000000000</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size>+0000000000</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -300,25 +300,25 @@ additional remarks
 ...%Rel_Orbit           = 32767
 ...%Abs_Orbit           = 65535
 ...%State_Vector_Time   = [missing]
-...%Delta_UT1           = .999999
-...%X_Position          = 9999999.999
-...%Y_Position          = 9999999.999
-...%Z_Position          = 9999999.999
-...%X_Velocity          = 9999.999999
-...%Y_Velocity          = 9999.999999
-...%Z_Velocity          = 9999.999999
-...%Vector_Source       = [empty]
+...%Delta_UT1           = .999999 [s]
+...%X_Position          = 9999999.999 [m]
+...%Y_Position          = 9999999.999 [m]
+...%Z_Position          = 9999999.999 [m]
+...%X_Velocity          = 9999.999999 [m/s]
+...%Y_Velocity          = 9999.999999 [m/s]
+...%Z_Velocity          = 9999.999999 [m/s]
+...%Vector_Source       = [empty] [m/s]
 ...%UTC_SBT_Time        = [missing]
 ...%Sat_Binary_Time     = 4294967295
-...%Clock_Step          = 4294967295
+...%Clock_Step          = 4294967295 [ps]
 ...%Leap_Utc            = [missing]
 ...%Leap_Sign           = 127
 ...%Leap_Err            = 0
 ...%Product_Err         = 0
-...%Tot_Size            = 169650
-...%Sph_Size            = 4623
+...%Tot_Size            = 169650 [bytes]
+...%Sph_Size            = 4623 [bytes]
 ...%Num_Dsd             = 14
-...%Dsd_Size            = 288
+...%Dsd_Size            = 288 [bytes]
 ...%Num_Data_Sets       = 4
  deallocating xml items
  done with reading AMD header file
@@ -363,25 +363,25 @@ AMD_Headers%MPH%Cycle               = +255
 AMD_Headers%MPH%Rel_Orbit           = +32767
 AMD_Headers%MPH%Abs_Orbit           = +65535
 AMD_Headers%MPH%State_Vector_Time   = [missing]
-AMD_Headers%MPH%Delta_UT1           = +.999999
-AMD_Headers%MPH%X_Position          = +9999999.999
-AMD_Headers%MPH%Y_Position          = +9999999.999
-AMD_Headers%MPH%Z_Position          = +9999999.999
-AMD_Headers%MPH%X_Velocity          = +9999.999999
-AMD_Headers%MPH%Y_Velocity          = +9999.999999
-AMD_Headers%MPH%Z_Velocity          = +9999.999999
-AMD_Headers%MPH%Vector_Source       = [empty]
+AMD_Headers%MPH%Delta_UT1           = +.999999 [s]
+AMD_Headers%MPH%X_Position          = +9999999.999 [m]
+AMD_Headers%MPH%Y_Position          = +9999999.999 [m]
+AMD_Headers%MPH%Z_Position          = +9999999.999 [m]
+AMD_Headers%MPH%X_Velocity          = +9999.999999 [m/s]
+AMD_Headers%MPH%Y_Velocity          = +9999.999999 [m/s]
+AMD_Headers%MPH%Z_Velocity          = +9999.999999 [m/s]
+AMD_Headers%MPH%Vector_Source       = [empty] [m/s]
 AMD_Headers%MPH%UTC_SBT_Time        = [missing]
 AMD_Headers%MPH%Sat_Binary_Time     = +4294967295
-AMD_Headers%MPH%Clock_Step          = +4294967295
+AMD_Headers%MPH%Clock_Step          = +4294967295 [ps]
 AMD_Headers%MPH%Leap_Utc            = [missing]
 AMD_Headers%MPH%Leap_Sign           = +127
 AMD_Headers%MPH%Leap_Err            = 0
 AMD_Headers%MPH%Product_Err         = 0
-AMD_Headers%MPH%Tot_Size            = +00000000000000169650
-AMD_Headers%MPH%Sph_Size            = +0000004623
+AMD_Headers%MPH%Tot_Size            = +00000000000000169650 [bytes]
+AMD_Headers%MPH%Sph_Size            = +0000004623 [bytes]
 AMD_Headers%MPH%Num_Dsd             = +0000000014
-AMD_Headers%MPH%Dsd_Size            = +0000000288
+AMD_Headers%MPH%Dsd_Size            = +0000000288 [bytes]
 AMD_Headers%MPH%Num_Data_Sets       = +0000000004
  ----------------------------------------------------------
  AMD_Headers%SPH%...
@@ -405,10 +405,10 @@ AMD_Headers%MPH%Num_Data_Sets       = +0000000004
 ...%DS_NAME                = Geolocation_ADS1 off-nadir
 ...%DS_TYPE                = A
 ...%FILENAME               = <THIS DSD HAS NO FILE>
-...%DS_OFFSET              = +00000000000000005870
-...%DS_SIZE                = +0000000456
+...%DS_OFFSET              = +00000000000000005870 [bytes]
+...%DS_SIZE                = +0000000456 [bytes]
 ...%NUM_DSR                = +0000000019
-...%DSR_SIZE               = +0000000024
+...%DSR_SIZE               = +0000000024 [bytes]
 ...%BYTE_ORDER             = 3210
 ...%start_of_ds            = +00000000000000005871
 ...%end_of_ds              = +00000000000000006326
@@ -419,10 +419,10 @@ AMD_Headers%MPH%Num_Data_Sets       = +0000000004
 ...%DS_NAME                = Geolocation_ADS2 nadir
 ...%DS_TYPE                = A
 ...%FILENAME               = <THIS DSD HAS NO FILE>
-...%DS_OFFSET              = +00000000000000006326
-...%DS_SIZE                = +0000000456
+...%DS_OFFSET              = +00000000000000006326 [bytes]
+...%DS_SIZE                = +0000000456 [bytes]
 ...%NUM_DSR                = +0000000019
-...%DSR_SIZE               = +0000000024
+...%DSR_SIZE               = +0000000024 [bytes]
 ...%BYTE_ORDER             = 3210
 ...%start_of_ds            = +00000000000000006327
 ...%end_of_ds              = +00000000000000006782
@@ -433,10 +433,10 @@ AMD_Headers%MPH%Num_Data_Sets       = +0000000004
 ...%DS_NAME                = Meteorological DS1 off-nadir
 ...%DS_TYPE                = M
 ...%FILENAME               = <THIS DSD HAS NO FILE>
-...%DS_OFFSET              = +00000000000000006782
-...%DS_SIZE                = +0000081434
+...%DS_OFFSET              = +00000000000000006782 [bytes]
+...%DS_SIZE                = +0000081434 [bytes]
 ...%NUM_DSR                = +0000000019
-...%DSR_SIZE               = +0000004286
+...%DSR_SIZE               = +0000004286 [bytes]
 ...%BYTE_ORDER             = 3210
 ...%start_of_ds            = +00000000000000006783
 ...%end_of_ds              = +00000000000000088216
@@ -447,10 +447,10 @@ AMD_Headers%MPH%Num_Data_Sets       = +0000000004
 ...%DS_NAME                = Meteorological DS2 nadir
 ...%DS_TYPE                = M
 ...%FILENAME               = <THIS DSD HAS NO FILE>
-...%DS_OFFSET              = +00000000000000088216
-...%DS_SIZE                = +0000081434
+...%DS_OFFSET              = +00000000000000088216 [bytes]
+...%DS_SIZE                = +0000081434 [bytes]
 ...%NUM_DSR                = +0000000019
-...%DSR_SIZE               = +0000004286
+...%DSR_SIZE               = +0000004286 [bytes]
 ...%BYTE_ORDER             = 3210
 ...%start_of_ds            = +00000000000000088217
 ...%end_of_ds              = +00000000000000169650
@@ -460,10 +460,10 @@ AMD_Headers%MPH%Num_Data_Sets       = +0000000004
 L2B_AMD_SPH%Input_DSD(01)%DS_NAME                = Input DS 01
 L2B_AMD_SPH%Input_DSD(01)%DS_TYPE                = R
 L2B_AMD_SPH%Input_DSD(01)%FILENAME               = [Undefined]
-L2B_AMD_SPH%Input_DSD(01)%DS_OFFSET              = +00000000000000000000
-L2B_AMD_SPH%Input_DSD(01)%DS_SIZE                = +0000000000
+L2B_AMD_SPH%Input_DSD(01)%DS_OFFSET              = +00000000000000000000 [bytes]
+L2B_AMD_SPH%Input_DSD(01)%DS_SIZE                = +0000000000 [bytes]
 L2B_AMD_SPH%Input_DSD(01)%NUM_DSR                = +0000000000
-L2B_AMD_SPH%Input_DSD(01)%DSR_SIZE               = +0000000000
+L2B_AMD_SPH%Input_DSD(01)%DSR_SIZE               = +0000000000 [bytes]
 L2B_AMD_SPH%Input_DSD(01)%BYTE_ORDER             = 3210
 L2B_AMD_SPH%Input_DSD(01)%start_of_ds            = +00000000000000000001
 L2B_AMD_SPH%Input_DSD(01)%end_of_ds              = +00000000000000000000
@@ -473,10 +473,10 @@ L2B_AMD_SPH%Input_DSD(01)%size_of_ds             = +0000000000
 L2B_AMD_SPH%Input_DSD(02)%DS_NAME                = Input DS 02
 L2B_AMD_SPH%Input_DSD(02)%DS_TYPE                = R
 L2B_AMD_SPH%Input_DSD(02)%FILENAME               = [Undefined]
-L2B_AMD_SPH%Input_DSD(02)%DS_OFFSET              = +00000000000000000000
-L2B_AMD_SPH%Input_DSD(02)%DS_SIZE                = +0000000000
+L2B_AMD_SPH%Input_DSD(02)%DS_OFFSET              = +00000000000000000000 [bytes]
+L2B_AMD_SPH%Input_DSD(02)%DS_SIZE                = +0000000000 [bytes]
 L2B_AMD_SPH%Input_DSD(02)%NUM_DSR                = +0000000000
-L2B_AMD_SPH%Input_DSD(02)%DSR_SIZE               = +0000000000
+L2B_AMD_SPH%Input_DSD(02)%DSR_SIZE               = +0000000000 [bytes]
 L2B_AMD_SPH%Input_DSD(02)%BYTE_ORDER             = 3210
 L2B_AMD_SPH%Input_DSD(02)%start_of_ds            = +00000000000000000001
 L2B_AMD_SPH%Input_DSD(02)%end_of_ds              = +00000000000000000000
@@ -486,10 +486,10 @@ L2B_AMD_SPH%Input_DSD(02)%size_of_ds             = +0000000000
 L2B_AMD_SPH%Input_DSD(03)%DS_NAME                = Input DS 03
 L2B_AMD_SPH%Input_DSD(03)%DS_TYPE                = R
 L2B_AMD_SPH%Input_DSD(03)%FILENAME               = [Undefined]
-L2B_AMD_SPH%Input_DSD(03)%DS_OFFSET              = +00000000000000000000
-L2B_AMD_SPH%Input_DSD(03)%DS_SIZE                = +0000000000
+L2B_AMD_SPH%Input_DSD(03)%DS_OFFSET              = +00000000000000000000 [bytes]
+L2B_AMD_SPH%Input_DSD(03)%DS_SIZE                = +0000000000 [bytes]
 L2B_AMD_SPH%Input_DSD(03)%NUM_DSR                = +0000000000
-L2B_AMD_SPH%Input_DSD(03)%DSR_SIZE               = +0000000000
+L2B_AMD_SPH%Input_DSD(03)%DSR_SIZE               = +0000000000 [bytes]
 L2B_AMD_SPH%Input_DSD(03)%BYTE_ORDER             = 3210
 L2B_AMD_SPH%Input_DSD(03)%start_of_ds            = +00000000000000000001
 L2B_AMD_SPH%Input_DSD(03)%end_of_ds              = +00000000000000000000
@@ -499,10 +499,10 @@ L2B_AMD_SPH%Input_DSD(03)%size_of_ds             = +0000000000
 L2B_AMD_SPH%Input_DSD(04)%DS_NAME                = Input DS 04
 L2B_AMD_SPH%Input_DSD(04)%DS_TYPE                = R
 L2B_AMD_SPH%Input_DSD(04)%FILENAME               = [Undefined]
-L2B_AMD_SPH%Input_DSD(04)%DS_OFFSET              = +00000000000000000000
-L2B_AMD_SPH%Input_DSD(04)%DS_SIZE                = +0000000000
+L2B_AMD_SPH%Input_DSD(04)%DS_OFFSET              = +00000000000000000000 [bytes]
+L2B_AMD_SPH%Input_DSD(04)%DS_SIZE                = +0000000000 [bytes]
 L2B_AMD_SPH%Input_DSD(04)%NUM_DSR                = +0000000000
-L2B_AMD_SPH%Input_DSD(04)%DSR_SIZE               = +0000000000
+L2B_AMD_SPH%Input_DSD(04)%DSR_SIZE               = +0000000000 [bytes]
 L2B_AMD_SPH%Input_DSD(04)%BYTE_ORDER             = 3210
 L2B_AMD_SPH%Input_DSD(04)%start_of_ds            = +00000000000000000001
 L2B_AMD_SPH%Input_DSD(04)%end_of_ds              = +00000000000000000000
@@ -512,10 +512,10 @@ L2B_AMD_SPH%Input_DSD(04)%size_of_ds             = +0000000000
 L2B_AMD_SPH%Input_DSD(05)%DS_NAME                = Input DS 05
 L2B_AMD_SPH%Input_DSD(05)%DS_TYPE                = R
 L2B_AMD_SPH%Input_DSD(05)%FILENAME               = [Undefined]
-L2B_AMD_SPH%Input_DSD(05)%DS_OFFSET              = +00000000000000000000
-L2B_AMD_SPH%Input_DSD(05)%DS_SIZE                = +0000000000
+L2B_AMD_SPH%Input_DSD(05)%DS_OFFSET              = +00000000000000000000 [bytes]
+L2B_AMD_SPH%Input_DSD(05)%DS_SIZE                = +0000000000 [bytes]
 L2B_AMD_SPH%Input_DSD(05)%NUM_DSR                = +0000000000
-L2B_AMD_SPH%Input_DSD(05)%DSR_SIZE               = +0000000000
+L2B_AMD_SPH%Input_DSD(05)%DSR_SIZE               = +0000000000 [bytes]
 L2B_AMD_SPH%Input_DSD(05)%BYTE_ORDER             = 3210
 L2B_AMD_SPH%Input_DSD(05)%start_of_ds            = +00000000000000000001
 L2B_AMD_SPH%Input_DSD(05)%end_of_ds              = +00000000000000000000
@@ -525,10 +525,10 @@ L2B_AMD_SPH%Input_DSD(05)%size_of_ds             = +0000000000
 L2B_AMD_SPH%Input_DSD(06)%DS_NAME                = Input DS 06
 L2B_AMD_SPH%Input_DSD(06)%DS_TYPE                = R
 L2B_AMD_SPH%Input_DSD(06)%FILENAME               = [Undefined]
-L2B_AMD_SPH%Input_DSD(06)%DS_OFFSET              = +00000000000000000000
-L2B_AMD_SPH%Input_DSD(06)%DS_SIZE                = +0000000000
+L2B_AMD_SPH%Input_DSD(06)%DS_OFFSET              = +00000000000000000000 [bytes]
+L2B_AMD_SPH%Input_DSD(06)%DS_SIZE                = +0000000000 [bytes]
 L2B_AMD_SPH%Input_DSD(06)%NUM_DSR                = +0000000000
-L2B_AMD_SPH%Input_DSD(06)%DSR_SIZE               = +0000000000
+L2B_AMD_SPH%Input_DSD(06)%DSR_SIZE               = +0000000000 [bytes]
 L2B_AMD_SPH%Input_DSD(06)%BYTE_ORDER             = 3210
 L2B_AMD_SPH%Input_DSD(06)%start_of_ds            = +00000000000000000001
 L2B_AMD_SPH%Input_DSD(06)%end_of_ds              = +00000000000000000000
@@ -538,10 +538,10 @@ L2B_AMD_SPH%Input_DSD(06)%size_of_ds             = +0000000000
 L2B_AMD_SPH%Input_DSD(07)%DS_NAME                = Input DS 07
 L2B_AMD_SPH%Input_DSD(07)%DS_TYPE                = R
 L2B_AMD_SPH%Input_DSD(07)%FILENAME               = [Undefined]
-L2B_AMD_SPH%Input_DSD(07)%DS_OFFSET              = +00000000000000000000
-L2B_AMD_SPH%Input_DSD(07)%DS_SIZE                = +0000000000
+L2B_AMD_SPH%Input_DSD(07)%DS_OFFSET              = +00000000000000000000 [bytes]
+L2B_AMD_SPH%Input_DSD(07)%DS_SIZE                = +0000000000 [bytes]
 L2B_AMD_SPH%Input_DSD(07)%NUM_DSR                = +0000000000
-L2B_AMD_SPH%Input_DSD(07)%DSR_SIZE               = +0000000000
+L2B_AMD_SPH%Input_DSD(07)%DSR_SIZE               = +0000000000 [bytes]
 L2B_AMD_SPH%Input_DSD(07)%BYTE_ORDER             = 3210
 L2B_AMD_SPH%Input_DSD(07)%start_of_ds            = +00000000000000000001
 L2B_AMD_SPH%Input_DSD(07)%end_of_ds              = +00000000000000000000
@@ -551,10 +551,10 @@ L2B_AMD_SPH%Input_DSD(07)%size_of_ds             = +0000000000
 L2B_AMD_SPH%Input_DSD(08)%DS_NAME                = Input DS 08
 L2B_AMD_SPH%Input_DSD(08)%DS_TYPE                = R
 L2B_AMD_SPH%Input_DSD(08)%FILENAME               = [Undefined]
-L2B_AMD_SPH%Input_DSD(08)%DS_OFFSET              = +00000000000000000000
-L2B_AMD_SPH%Input_DSD(08)%DS_SIZE                = +0000000000
+L2B_AMD_SPH%Input_DSD(08)%DS_OFFSET              = +00000000000000000000 [bytes]
+L2B_AMD_SPH%Input_DSD(08)%DS_SIZE                = +0000000000 [bytes]
 L2B_AMD_SPH%Input_DSD(08)%NUM_DSR                = +0000000000
-L2B_AMD_SPH%Input_DSD(08)%DSR_SIZE               = +0000000000
+L2B_AMD_SPH%Input_DSD(08)%DSR_SIZE               = +0000000000 [bytes]
 L2B_AMD_SPH%Input_DSD(08)%BYTE_ORDER             = 3210
 L2B_AMD_SPH%Input_DSD(08)%start_of_ds            = +00000000000000000001
 L2B_AMD_SPH%Input_DSD(08)%end_of_ds              = +00000000000000000000
@@ -564,10 +564,10 @@ L2B_AMD_SPH%Input_DSD(08)%size_of_ds             = +0000000000
 L2B_AMD_SPH%Input_DSD(09)%DS_NAME                = Input DS 09
 L2B_AMD_SPH%Input_DSD(09)%DS_TYPE                = R
 L2B_AMD_SPH%Input_DSD(09)%FILENAME               = [Undefined]
-L2B_AMD_SPH%Input_DSD(09)%DS_OFFSET              = +00000000000000000000
-L2B_AMD_SPH%Input_DSD(09)%DS_SIZE                = +0000000000
+L2B_AMD_SPH%Input_DSD(09)%DS_OFFSET              = +00000000000000000000 [bytes]
+L2B_AMD_SPH%Input_DSD(09)%DS_SIZE                = +0000000000 [bytes]
 L2B_AMD_SPH%Input_DSD(09)%NUM_DSR                = +0000000000
-L2B_AMD_SPH%Input_DSD(09)%DSR_SIZE               = +0000000000
+L2B_AMD_SPH%Input_DSD(09)%DSR_SIZE               = +0000000000 [bytes]
 L2B_AMD_SPH%Input_DSD(09)%BYTE_ORDER             = 3210
 L2B_AMD_SPH%Input_DSD(09)%start_of_ds            = +00000000000000000001
 L2B_AMD_SPH%Input_DSD(09)%end_of_ds              = +00000000000000000000
@@ -577,10 +577,10 @@ L2B_AMD_SPH%Input_DSD(09)%size_of_ds             = +0000000000
 L2B_AMD_SPH%Input_DSD(10)%DS_NAME                = Input DS 10
 L2B_AMD_SPH%Input_DSD(10)%DS_TYPE                = R
 L2B_AMD_SPH%Input_DSD(10)%FILENAME               = [Undefined]
-L2B_AMD_SPH%Input_DSD(10)%DS_OFFSET              = +00000000000000000000
-L2B_AMD_SPH%Input_DSD(10)%DS_SIZE                = +0000000000
+L2B_AMD_SPH%Input_DSD(10)%DS_OFFSET              = +00000000000000000000 [bytes]
+L2B_AMD_SPH%Input_DSD(10)%DS_SIZE                = +0000000000 [bytes]
 L2B_AMD_SPH%Input_DSD(10)%NUM_DSR                = +0000000000
-L2B_AMD_SPH%Input_DSD(10)%DSR_SIZE               = +0000000000
+L2B_AMD_SPH%Input_DSD(10)%DSR_SIZE               = +0000000000 [bytes]
 L2B_AMD_SPH%Input_DSD(10)%BYTE_ORDER             = 3210
 L2B_AMD_SPH%Input_DSD(10)%start_of_ds            = +00000000000000000001
 L2B_AMD_SPH%Input_DSD(10)%end_of_ds              = +00000000000000000000

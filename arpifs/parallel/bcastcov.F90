@@ -1,4 +1,4 @@
-SUBROUTINE BCASTCOV(klev,ksmax,pcovt,pcovv,pcovd,pcovq,pcovo,kproc)
+SUBROUTINE BCASTCOV(klev,ksmax,pcovt,pcovv,pcovd,k3d,pcov3,kproc)
 
 !     Purpose:
 !     --------
@@ -20,15 +20,14 @@ USE YOMTAG  , ONLY: MTAGFCE
 USE MPL_MODULE
 
 IMPLICIT NONE
-INTEGER(KIND=JPIM), INTENT(IN) :: klev,ksmax,kproc
+INTEGER(KIND=JPIM), INTENT(IN) :: klev,ksmax,k3d,kproc
 REAL(KIND=JPRB), INTENT(INOUT) :: pcovt(klev+1,klev+1,0:ksmax)
 REAL(KIND=JPRB), INTENT(INOUT) :: pcovv(klev,klev,0:ksmax)
 REAL(KIND=JPRB), INTENT(INOUT) :: pcovd(klev,klev,0:ksmax)
-REAL(KIND=JPRB), INTENT(INOUT) :: pcovq(klev,klev,0:ksmax)
-REAL(KIND=JPRB), INTENT(INOUT) :: pcovo(klev,klev,0:ksmax)
+REAL(KIND=JPRB), INTENT(INOUT) :: pcov3(klev,klev,0:ksmax,k3d)
 
 REAL(KIND=JPRB), ALLOCATABLE :: zbuf(:)
-INTEGER(KIND=JPIM) :: ii,ioff,ilen,itag
+INTEGER(KIND=JPIM) :: ii,ioff,ilen,itag,j3d
 INTEGER(KIND=JPIM) :: ish1(1),ish3(3)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -38,7 +37,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('BCASTCOV',0,ZHOOK_HANDLE)
 
-ilen=(4*klev*klev+(klev+1)*(klev+1))*(ksmax+1)
+ilen=((2+k3d)*klev*klev+(klev+1)*(klev+1))*(ksmax+1)
 ALLOCATE(zbuf(ilen))
 
 ! Pack data
@@ -57,10 +56,10 @@ IF (MYPROC==kproc) THEN
   ioff=ioff+ii
   zbuf(ioff+1:ioff+ii)=RESHAPE(pcovd(:,:,:),ish1)
   ioff=ioff+ii
-  zbuf(ioff+1:ioff+ii)=RESHAPE(pcovq(:,:,:),ish1)
-  ioff=ioff+ii
-  zbuf(ioff+1:ioff+ii)=RESHAPE(pcovo(:,:,:),ish1)
-  ioff=ioff+ii
+  DO j3d=1,k3d
+    zbuf(ioff+1:ioff+ii)=RESHAPE(pcov3(:,:,:,j3d),ish1)
+    ioff=ioff+ii
+  ENDDO
 
   IF (ioff/=ilen) CALL ABOR1('BCASTCOV: Error packing')
 ENDIF
@@ -95,10 +94,10 @@ IF (MYPROC/=kproc) THEN
   ioff=ioff+ii
   pcovd(:,:,:)=RESHAPE(zbuf(ioff+1:ioff+ii),ish3)
   ioff=ioff+ii
-  pcovq(:,:,:)=RESHAPE(zbuf(ioff+1:ioff+ii),ish3)
-  ioff=ioff+ii
-  pcovo(:,:,:)=RESHAPE(zbuf(ioff+1:ioff+ii),ish3)
-  ioff=ioff+ii
+  DO j3d=1,k3d
+    pcov3(:,:,:,j3d)=RESHAPE(zbuf(ioff+1:ioff+ii),ish3)
+    ioff=ioff+ii
+  ENDDO
 
   IF (ioff/=ilen) CALL ABOR1('BCASTCOV: Error unpacking')
 ENDIF

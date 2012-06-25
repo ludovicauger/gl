@@ -74,6 +74,7 @@ if (sta(idx)%nbstreams .gt. 0 ) istream=sta(idx)%streams(1)
 IGsat=sta(idx)%satellite
 IGsensor=sta(idx)%sensor
 
+mode=trim(sta(idx)%varnam(1))
 select case (trim(sta(idx)%varnam(1)))
   case ('U','U10m')
      if ( sta(idx)%nbpar .eq.2 .and. trim(sta(idx)%varnam(2)) .eq. 'V' ) then

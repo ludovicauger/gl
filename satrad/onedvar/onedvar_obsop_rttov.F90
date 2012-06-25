@@ -32,6 +32,7 @@
 !     A. Geer      12-Dec-2006   Remove unnecessary call to satur()
 !     C. O'Dell    30-Jan-2006   Zenith angle put into extra stuff vector
 !     A. Geer      11-Nov-2007   RTTOV9 compatible
+!     N. Bormann   08-Mar-2011   RTTOV-10
 
 !**** MODULES
     use yomlun       , only: nulout, nulerr      
@@ -48,12 +49,13 @@
     use rttov_const  , only: errorstatus_success , errorstatus_fatal, &
                            & npolar_return       , npolar_compute, &
                            & q_mixratio_to_ppmv
-    use rttov_types  , only: rttov_coef          , &
+    use rttov_types  , only: rttov_coefs         , &
                            & rttov_scatt_coef    , &
                            & profile_type        , &
                            & profile_cloud_type  , &
                            & radiance_type       , &
-                           & transmission_type
+                           & transmission_type   , &
+                           & rttov_chanprof
   
     implicit none
          
@@ -73,7 +75,7 @@
     type (profile_type)              :: profiles_d     (kproma)
     type (profile_cloud_type)        :: cld_profiles_d (kproma)
     type (radiance_type)             :: radiance_d             
-    type (rttov_coef      ), pointer :: coef_pointer         ! coefficients 
+    type (rttov_coefs     ), pointer :: coef_pointer         ! coefficients 
     type (rttov_scatt_coef), pointer :: scatt_coef_pointer   ! coefficients 
 
     real (Kind=jprb), target :: p__p (kflevg,kproma)
@@ -89,13 +91,12 @@
    
     real    (kind=jprb) :: emissivity_d  (nchannels)     
     integer (kind=jpim) :: frequencies   (nchannels) 
-    integer (kind=jpim) :: channels      (nchannels)
-    integer (kind=jpim) :: lprofiles     (nchannels)
+    type(rttov_chanprof):: chanprof      (nchannels)
     logical             :: calcemiss     (nchannels)
 
 !* OTHER        
     integer (kind=jpim), parameter :: iallocate = 1, ideallocate = 0              
-    integer (kind=jpim) :: errorstatus (kproma), erroralloc
+    integer (kind=jpim) :: errorstatus, erroralloc
     integer (kind=jpim) :: i_y, i_lev, i_proma, i_chan, i_polid, i_btout
     real    (kind=jprb) :: t_2m, q_2m, u_10m, v_10m, ls, p_sfc, t_sfc
     real    (kind=jprb) :: zenangle, latitude
@@ -104,15 +105,14 @@
     real (kind=jprb) :: zhook_handle
     
 !* INTERFACES
-#include "rttov_alloc_rad.h"
-#include "rttov_intex.h"
-#include "rttov_scatt.h"
-#include "rttov_scatt_setupindex.h"
+#include "rttov_alloc_rad.intfb.h"
+#include "rttov_scatt.intfb.h"
+#include "rttov_scatt_setupindex.intfb.h"
 
     if (lhook) call dr_hook ('ONEDVAR_OBSOP_RTTOV',0,zhook_handle)
 
 !* Set-up
-    errorstatus (:) = errorstatus_success
+    errorstatus     = errorstatus_success
     p1d_y     (:,:) = 0.0_JPRB    
     p1d_y_clear(:,:) = 0.0_JPRB    
 
@@ -125,10 +125,9 @@
 
     call rttov_scatt_setupindex ( kproma, &  ! in  
       & k1d_y,       & ! in 
-      & coef_pointer,& ! in
+      & coef_pointer % coef,& ! in
       & nchannels,   & ! in
-      & channels,    & ! out
-      & lprofiles,   & ! out
+      & chanprof,    & ! out
       & frequencies)   ! out
    
 !* Allocate RTTOV/RTTOVSCATT arrays
@@ -170,8 +169,8 @@
        
        profiles_d (i_proma) % p (1:kflevg) = phys_p_d (i_proma, 1:kflevg) / 100.0_JPRB
        profiles_d (i_proma) % t (1:kflevg) = p1d_x    (i_proma, 1:kflevg)  
-       profiles_d (i_proma) % q (1:kflevg) = p1d_x    (i_proma, kflevg+1:2*kflevg)  &
-       & * q_mixratio_to_ppmv 
+       profiles_d (i_proma) % q (1:kflevg) = p1d_x    (i_proma, kflevg+1:2*kflevg) &
+        & * q_mixratio_to_ppmv 
        profiles_d (i_proma) % s2m % p = p_sfc / 100.0_JPRB
        profiles_d (i_proma) % s2m % q = q_2m * q_mixratio_to_ppmv
        profiles_d (i_proma) % s2m % o = 0.0_JPRB     ! Unused
@@ -186,23 +185,11 @@
        profiles_d (i_proma) % ctp        = 500.0_JPRB  ! default value
        profiles_d (i_proma) % cfraction  =   0.0_JPRB  ! default value
 
-       profiles_d (i_proma) % ozone_data = .false. ! warning
-       profiles_d (i_proma) % co2_data   = .false.
-       profiles_d (i_proma) % n2o_data   = .false.
-       profiles_d (i_proma) % co_data    = .false.
-       profiles_d (i_proma) % ch4_data   = .false.
-       profiles_d (i_proma) % aer_data   = .false.
-       profiles_d (i_proma) % cld_data   = .false.
-       profiles_d (i_proma) % clw_data   = .false.
-
        profiles_d (i_proma) % zenangle   = zenangle
        profiles_d (i_proma) % azangle    = RMDI   ! calcemis_mw will run FASTEM-2
 
        profiles_d (i_proma) % latitude   = latitude
        profiles_d (i_proma) % elevation  = 0.0_JPRB ! over oceans
-
-       profiles_d (i_proma) % addsolar   = .false.
-       profiles_d (i_proma) % addrefrac  = .false.
 
 !* RTTOVSCATT specific arrays
        cld_profiles_d (i_proma) % ph   (1:kflevg+1) = phys_ph_d (i_proma,1:kflevg+1) / 100.0_JPRB
@@ -218,24 +205,22 @@
     call rttov_scatt ( &
       & errorstatus,          & ! out 
       & kflevg,               & ! in
-      & nchannels,            & ! in
-      & kproma,               & ! in
-      & channels,             & ! in
+      & chanprof,             & ! in
       & frequencies,          & ! in
-      & lprofiles,            & ! in
       & profiles_d,           & ! inout  (to invalid clw absorption)
       & cld_profiles_d,       & ! in
-      & coef_pointer      ,   & ! in
+      & coef_pointer,         & ! in
       & scatt_coef_pointer,   & ! in
       & calcemiss,            & ! in
       & emissivity_d,         & ! inout
       & radiance_d,           & ! inout
       & pcfrac )                ! out (forward model diagnostic only)
 
+    if (errorstatus == errorstatus_fatal) then
+       write (nulerr,*) 'ONEDVAR_OBSOP_RTTOV: rttov_scatt error '
+    endif
+
     do i_proma = 1, kproma
-       if (errorstatus (i_proma) == errorstatus_fatal) then
-           write (nulerr,*) 'ONEDVAR_OBSOP_RTTOV: rttov_scatt error for profile', i_proma
-       endif
 
        p1d_y (i_proma,1:k1d_y) = radiance_d % bt (1:k1d_y)       
        p1d_y_clear (i_proma,1:k1d_y) = radiance_d % bt_clear (1:k1d_y)  

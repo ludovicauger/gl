@@ -27,6 +27,7 @@ ln -s ../../`cat install_binary_datapack | grep "datapackname=" | cut -d'=' -f2`
 
 ./Scripts/Set_Systemsettings
 ./install_binary_datapack
+./Set_Makeoptions
 make
 make test
 

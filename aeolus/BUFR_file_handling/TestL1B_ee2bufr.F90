@@ -105,7 +105,6 @@ program TestL1B_ee2bufr
   end if
   !  #]
   !  #[ 3.0 read requested message
-
   do i=1,imessage
     call pbbufr(iunit_bufr, kbufr, JBYTE, kbufr_size_byte, bufr_error_flag)
     if(bufr_error_flag.lt.0) then
@@ -125,7 +124,6 @@ program TestL1B_ee2bufr
   end if
 
   ! 4.2 message
-
   call bufrex(kbufr_size_word,kbufr,ksup,ksec0,ksec1,ksec2,ksec3,ksec4, &
               kelem,cnames,cunits,kvals,values,cvals, & 
               bufr_error_flag)

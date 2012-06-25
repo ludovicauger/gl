@@ -42,7 +42,7 @@ USE parkind1, ONLY : JPIM, JPRB
 USE yomct0  , ONLY : nproc
 USE yomhook , ONLY : lhook, dr_hook
 USE yomvarbc, ONLY : TYPE_VARBC, MPREDXCNT, APREDMEAN, APREDXCOV, NBINS
-USE yomlun  , ONLY : nulout, nultmp
+USE yomlun  , ONLY : nulout, reserve_lun, free_lun
 USE mpl_module  , ONLY : MPL_BARRIER
 
 IMPLICIT NONE
@@ -56,6 +56,7 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: kmpredxhst(kmxngroup,NBINS)
 
 INTEGER(KIND=JPIM) :: ios, jg, inpred, idate, itime,iversion
 INTEGER(KIND=JPIM) :: IPRED
+INTEGER(KIND=JPIM) :: iultmp
 CHARACTER(LEN=4)   :: clexpid
 CHARACTER(LEN=80)  :: clheader
 LOGICAL            :: llexist
@@ -78,13 +79,14 @@ IF (.NOT. llexist) THEN
 
 ELSE ! Read on all processors
 
-  OPEN(nultmp,file=trim(cdfname),form='formatted',status='old',iostat=ios)
+  iultmp = reserve_lun()
+  OPEN(iultmp,file=trim(cdfname),form='formatted',status='old',iostat=ios)
   IF (ios/=0) CALL ABOR1('RDVARBC: Cannot open file '//trim(cdfname))
 
-  READ(nultmp,'(A)') clheader
+  READ(iultmp,'(A)') clheader
   IF(clheader(1:11) == 'VARBC_cycle') THEN
     READ(clheader,'(19x,i3)') iversion
-    READ(nultmp,*) clexpid, idate, itime
+    READ(iultmp,*) clexpid, idate, itime
   ELSE
     iversion = 0
     READ(clheader,*) clexpid, idate, itime
@@ -95,18 +97,18 @@ ELSE ! Read on all processors
  &          ' time = ', itime,&
  &          ' file version ',iversion
  
-  READ(nultmp,*) kngroup, knparam
+  READ(iultmp,*) kngroup, knparam
   IF (kngroup>kmxngroup) CALL ABOR1('RDVARBC: Insufficient allocation')
   DO jg = 1, kngroup
     IF(iversion == 0) then
-      READ(nultmp,*) YDVARBC(jg)%NBUFRID, &
+      READ(iultmp,*) YDVARBC(jg)%NBUFRID, &
        &   YDVARBC(jg)%NSENSOR, &
        &   YDVARBC(jg)%NCHANNL, &
        &   YDVARBC(jg)%NPARAM, &
        &   YDVARBC(jg)%NCOUNT  
       YDVARBC(jg)%NCODETYPE = 210
     ELSE
-      READ(nultmp,*) YDVARBC(jg)%NBUFRID, &
+      READ(iultmp,*) YDVARBC(jg)%NBUFRID, &
        &   YDVARBC(jg)%NSENSOR, &
        &   YDVARBC(jg)%NCODETYPE, &
        &   YDVARBC(jg)%NCHANNL, &
@@ -118,7 +120,7 @@ ELSE ! Read on all processors
     ALLOCATE(YDVARBC(jg)%APARAMS(inpred))
     ALLOCATE(YDVARBC(jg)%APARAM0(inpred))
     ALLOCATE(YDVARBC(jg)%APARAM5(inpred))
-    READ(nultmp,*) YDVARBC(jg)%NPREDCS, &
+    READ(iultmp,*) YDVARBC(jg)%NPREDCS, &
                &   YDVARBC(jg)%APARAMS, &
                &   YDVARBC(jg)%APARAM0, &
                &   YDVARBC(jg)%APARAM5
@@ -131,32 +133,33 @@ IF (iversion==0) THEN
 ELSEIF (iversion==1) THEN
   IPRED = 11
 ELSEIF (iversion==2) THEN  
-  READ(nultmp,*) IPRED
+  READ(iultmp,*) IPRED
 ENDIF
-READ(nultmp,*) MPREDXCNT(0:IPRED,0:IPRED), APREDMEAN(0:IPRED), APREDXCOV(0:IPRED,0:IPRED)
+READ(iultmp,*) MPREDXCNT(0:IPRED,0:IPRED), APREDMEAN(0:IPRED), APREDXCOV(0:IPRED,0:IPRED)
 
 ! FG departures histograms
 
   DO jg = 1, kngroup
     IF(iversion == 0) then
-      READ(nultmp,*) ydvarbc(jg)%nbufrid, &
+      READ(iultmp,*) ydvarbc(jg)%nbufrid, &
                   & ydvarbc(jg)%nsensor, &
                   & ydvarbc(jg)%nchannl, &
                   & ydvarbc(jg)%nparam, &
                   & ydvarbc(jg)%ncount  
       YDVARBC(jg)%NCODETYPE = 210
     ELSE
-      READ(nultmp,*) ydvarbc(jg)%nbufrid, &
+      READ(iultmp,*) ydvarbc(jg)%nbufrid, &
                   & ydvarbc(jg)%nsensor, &
                   & ydvarbc(jg)%ncodetype, &
                   & ydvarbc(jg)%nchannl, &
                   & ydvarbc(jg)%nparam, &
                   & ydvarbc(jg)%ncount  
     ENDIF
-    READ(nultmp,*) kmpredxhst(jg,:)
+    READ(iultmp,*) kmpredxhst(jg,:)
   ENDDO
 
-  CLOSE(nultmp)
+  CLOSE(iultmp)
+  call free_lun(iultmp)
 
   IF (nproc>1) CALL MPL_BARRIER(CDSTRING='RDVARBC')
 

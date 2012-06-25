@@ -5,9 +5,8 @@ Subroutine rttov_iniscatt_ad (&
       & nchannels,         &! in
       & nprofiles,         &! in
       & nprofilesad,       &! in
-      & channels,          &! in
+      & chanprof,          &! in
       & frequencies,       &! in
-      & lprofiles,         &! in
       & profiles,          &! in  
       & profiles_ad,       &! inout
       & cld_profiles,      &! in 
@@ -60,6 +59,7 @@ Subroutine rttov_iniscatt_ad (&
   !   1.8    11/2007      RTTOV9 / cleanup (A. Geer)   
   !   1.9    03/2008      Revised cloud partitioning (A. Geer)  
   !   1.10   03/2009      Safety check on cloud fraction (A. Geer) 
+  !   1.11   11/2009      RTTOV transmittances / optical depths come on levels (A Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -76,10 +76,13 @@ Subroutine rttov_iniscatt_ad (&
        & rttov_coef           ,&
        & rttov_scatt_coef     ,&
        & transmission_type    ,&
+       & transmission_type_aux,&
        & geometry_Type        ,&
        & profile_scatt_aux    ,&
        & profile_Type         ,&
-       & profile_cloud_Type   
+       & profile_cloud_Type   ,&
+       & rttov_chanprof      ,&
+       & rttov_options  
 
   Use rttov_const, Only:    &
        & errorstatus_success, &
@@ -94,7 +97,7 @@ Subroutine rttov_iniscatt_ad (&
        & adk_adjoint,         &
        & adk_k
 
-  Use parkind1, Only : jpim     ,jprb
+  Use parkind1, Only : jpim, jprb, jplm
   
   Implicit None
 
@@ -103,13 +106,12 @@ Subroutine rttov_iniscatt_ad (&
   Integer (Kind=jpim), Intent (in) :: nprofiles  ! Number of profiles
   Integer (Kind=jpim), Intent (in) :: nprofilesad  ! Number of profiles in adjoint
   Integer (Kind=jpim), Intent (in) :: nchannels  ! Number of channels*profiles=radiances
-  Integer (Kind=jpim), Intent(out) :: errorstatus (nprofiles) ! Error return code
-  Integer (Kind=jpim), Intent (in) :: channels    (nchannels) ! Channel indices
+  Integer (Kind=jpim), Intent(out) :: errorstatus             ! Error return code
+  Type(rttov_chanprof), Intent(in) :: chanprof    (nchannels) ! Channel and profile indices
   Integer (Kind=jpim), Intent (in) :: frequencies (nchannels) ! Frequency indices
-  Integer (Kind=jpim), Intent (in) :: lprofiles   (nchannels) ! Profile indices
-  Logical            , Intent (in) :: calcemiss   (nchannels) ! Emissivity flags
-  Logical            , Intent (in) :: usenewcld               ! New or old cloud partition
-  Logical            , Intent (in) :: usercfrac               ! User has supplied cloud fraction
+  Logical (Kind=jplm), Intent (in) :: calcemiss   (nchannels) ! Emissivity flags
+  Logical (Kind=jplm), Intent (in) :: usenewcld               ! New or old cloud partition
+  Logical (Kind=jplm), Intent (in) :: usercfrac               ! User has supplied cloud fraction
 
   Type (profile_Type),        Intent (in)    :: profiles        (nprofiles)   ! Atmospheric profiles
   Type (profile_Type),        Intent (inout) :: profiles_ad     (nprofilesad) ! Atmospheric profiles
@@ -122,11 +124,13 @@ Subroutine rttov_iniscatt_ad (&
   Type (geometry_Type),       Intent (out)   :: angles          (nprofiles)   ! Zenith angles
   Type (profile_scatt_aux),   Intent (inout) :: scatt_aux                     ! Auxiliary profile variables
   Type (profile_scatt_aux),   Intent (inout) :: scatt_aux_ad                  ! Auxiliary profile variables
+
+!INTF_END
  
 !* Local variables
   Integer (Kind=jpim) :: ilayer, iprof, ichan, iccmax(nprofiles)
   Integer (Kind=jpim) :: iprofad, adk
-  Real    (Kind=jprb) :: p1, p2, pm, p1_ad, p2_ad, pm_ad, dp2dz, de2mr, zccmax, zccmax_ad
+  Real    (Kind=jprb) :: p1, p2, pm, p1_ad, p2_ad, pm_ad, dp2dz, de2mr, zccmax
 
   Real    (Kind=jprb), Dimension (nprofiles,nlevels)   :: presf   ! Pressure levels [hPa]
   Real    (Kind=jprb), Dimension (nprofiles,nlevels+1) :: presfh  ! Half-level pressure levels [hPa]
@@ -137,8 +141,6 @@ Subroutine rttov_iniscatt_ad (&
   Real    (Kind=jprb), Dimension (nchannels,nlevels+1) :: od_rttov ! Single layer optical depths on RTTOV levels
 
   Real    (Kind=jprb), Dimension (nchannels)           :: zod_up_cld   ! Optical depth from top of the atmosphere 
-  Real    (Kind=jprb), Dimension (nchannels)           :: emissivity   ! Surface emissivity
-  Real    (Kind=jprb), Dimension (nchannels)           :: reflectivity ! Surface reflectivity
   Real    (Kind=jprb), Dimension (nprofilesad,nlevels)   :: presf_ad     ! Pressure levels [hPa]
   Real    (Kind=jprb), Dimension (nprofilesad,nlevels+1) :: presfh_ad    ! Half-level pressure levels [hPa]
   Real    (Kind=jprb), Dimension (nchannels,nlevels)   :: od_ad
@@ -147,8 +149,6 @@ Subroutine rttov_iniscatt_ad (&
   Real    (Kind=jprb), Dimension (2:nlevels)           :: dzr_ad    
   Real    (Kind=jprb), Dimension (nchannels,nlevels+1) :: od_rttov_ad 
   Real    (Kind=jprb), Dimension (nchannels)           :: zod_up_cld_ad    ! Optical depth from top of the atmosphere 
-  Real    (Kind=jprb), Dimension (nchannels)           :: emissivity_ad    ! Surface emissivity
-  Real    (Kind=jprb), Dimension (nchannels)           :: reflectivity_ad  ! Surface reflectivity
    
   Real    (Kind=jprb), Dimension (nchannels,nlevels)   :: ext_0
   Real    (Kind=jprb), Dimension (nchannels,nlevels)   :: ext_1, ssa_1, asm_1
@@ -163,27 +163,28 @@ Subroutine rttov_iniscatt_ad (&
   Real    (Kind=jprb) :: cfrac(nprofiles)
   Real    (Kind=jprb) :: hydro_weights_ad(nlevels), hydro_column_ad        
 
-  Type (transmission_Type) :: transmissioncld     ! Clear+cloud transmittances with cloud
-  Type (transmission_Type) :: transmissioncld_ad  ! Clear+cloud transmittances with cloud
+  Type (transmission_Type_aux) :: transmissioncld     ! Clear+cloud transmittances with cloud
+  Type (transmission_Type_aux) :: transmissioncld_ad  ! Clear+cloud transmittances with cloud
+  Type(rttov_options)  :: opts
 
   Character (len=80) :: errMessage
   Character (len=18) :: NameOfRoutine = 'rttov_iniscatt_ad '
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "rttov_mieproc.h"
-#include "rttov_iniedd.h"
-#include "rttov_calcemis_mw.h"
-#include "rttov_mieproc_ad.h"
-#include "rttov_iniedd_ad.h"
-#include "rttov_calcemis_mw_ad.h"
-#include "rttov_setgeometry.h"
-#include "rttov_errorreport.h"
-#include "rttov_calcemis_mw_k.h"
+#include "rttov_mieproc.intfb.h"
+#include "rttov_iniedd.intfb.h"
+#include "rttov_calcemis_mw.intfb.h"
+#include "rttov_mieproc_ad.intfb.h"
+#include "rttov_iniedd_ad.intfb.h"
+#include "rttov_calcemis_mw_ad.intfb.h"
+#include "rttov_setgeometry.intfb.h"
+#include "rttov_errorreport.intfb.h"
+#include "rttov_calcemis_mw_k.intfb.h"
 
   !- End of header --------------------------------------------------------
 
-  if (lhook) call dr_hook('RTTOV_INISCATT_AD',0,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_INISCATT_AD',0_jpim,zhook_handle)
 
   if (nprofilesad == nprofiles) then 
     adk = adk_adjoint   ! Adjoint mode
@@ -191,10 +192,12 @@ Subroutine rttov_iniscatt_ad (&
     adk = adk_k         ! K mode
   endif 
 
-  errorstatus(:) = errorstatus_success
-
-  allocate (transmissioncld    % tau_surf (0:0,nchannels))
+  ! NB this only truly needed if using FASTEM 3 
+  allocate (transmissioncld % tau_surf (0:0,nchannels))
   allocate (transmissioncld_ad % tau_surf (0:0,nchannels))
+
+  errorstatus = errorstatus_success
+
 
   de2mr =  1.0E+05_JPRB * rm / rgp
   dp2dz = -1.0E-03_JPRB * rgp / gravity / rm 
@@ -223,7 +226,7 @@ Subroutine rttov_iniscatt_ad (&
 
 !* Set up geometric variables
   Call rttov_setgeometry ( &
-    & nprofiles,       & ! in
+    & opts,       & ! in
     & profiles,        & ! in
     & coef=coef_rttov, & ! in
     & angles=angles)     ! out
@@ -312,10 +315,10 @@ Subroutine rttov_iniscatt_ad (&
         pm = presf  (iprof,ilayer  )
 
         If (p1 <= p2) then
-           errorstatus (:) = errorstatus_fatal
+           errorstatus = errorstatus_fatal
            Write( errMessage, '( "iniscatt : problem with user-defined pressure layering")' )
-           Call Rttov_ErrorReport (errorstatus(iprof), errMessage, NameOfRoutine)
-           if (lhook) call dr_hook('RTTOV_INISCATT_AD',1,zhook_handle)
+           Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
+           if (lhook) call dr_hook('RTTOV_INISCATT',1_jpim,zhook_handle)
            Return
         End If
 
@@ -329,16 +332,16 @@ Subroutine rttov_iniscatt_ad (&
 
 !* Get single-layer optical depths (at nadir and in hPa-1) and put onto model half levels
   Do ichan = 1, nchannels
-     iprof = lprofiles (ichan)
+     iprof = chanprof(ichan) % prof
 
 ! Top RTTOV level to space    
-     od_rttov (ichan,1)         = -1.0_jprb * log( transmission % tau_layers (1,ichan) )     
+     od_rttov (ichan,1)         = -1.0_jprb * log( transmission % tau_levels (1,ichan) )     
      Do ilayer = 2, nlevels 
-        od_rttov (ichan,ilayer) = log( transmission % tau_layers (ilayer-1,ichan) ) &
-                              & - log( transmission % tau_layers (ilayer,ichan) )
+        od_rttov (ichan,ilayer) = log( transmission % tau_levels (ilayer-1,ichan) ) &
+                              & - log( transmission % tau_levels (ilayer,ichan) )
      Enddo
 ! Surface to bottom RTTOV (full pressure) level
-     od_rttov (ichan,nlevels+1) = log( transmission % tau_layers (nlevels,ichan) ) &
+     od_rttov (ichan,nlevels+1) = log( transmission % tau_levels (nlevels,ichan) ) &
                               & - log( transmission % tau_total (ichan) )
 
 ! RTTOV layer thickness
@@ -363,7 +366,7 @@ Subroutine rttov_iniscatt_ad (&
 
 !* Optical depths in km-1 and at nadir
      Do ichan = 1, nchannels
-        iprof = lprofiles (ichan)
+        iprof = chanprof(ichan) % prof
      
         scatt_aux % ext (ichan,ilayer) = od (ichan,ilayer) &
           & / scatt_aux % dz (iprof,ilayer) * angles (iprof) % coszen 
@@ -423,24 +426,24 @@ Subroutine rttov_iniscatt_ad (&
 
       else
 
-      !* Partial column of hydrometeors in g/m^2
-      hydro_weights(iprof,:) = &
-        & ( scatt_aux % rain (iprof,:) + scatt_aux % sp (iprof,:) &
-        &   + scatt_aux % ciw (iprof,:)  + scatt_aux % clw (iprof,:)  &
-        &   + scatt_aux % totalice (iprof,:) ) &
-        & * scatt_aux % dz (iprof,:)
-      hydro_column(iprof) = sum( hydro_weights(iprof,:) )
+        !* Partial column of hydrometeors in g/m^2
+        hydro_weights(iprof,:) = &
+          & ( scatt_aux % rain (iprof,:) + scatt_aux % sp (iprof,:) &
+          &   + scatt_aux % ciw (iprof,:)  + scatt_aux % clw (iprof,:)  &
+          &   + scatt_aux % totalice (iprof,:) ) &
+          & * scatt_aux % dz (iprof,:)
+        hydro_column(iprof) = sum( hydro_weights(iprof,:) )
 
-      !* Weighted mean cloud fraction
-      if (hydro_column(iprof) > 1e-10_JPRB) then
-        scatt_aux % cfrac (iprof) = &
-          & sum(hydro_weights(iprof,:) * cld_profiles (iprof) % cc (:)) / hydro_column(iprof)
-        cfrac(iprof) = scatt_aux % cfrac (iprof) ! Store for adjoint use
-        if ( cfrac(iprof) < 0.0_JPRB ) scatt_aux % cfrac (iprof) = 0.0_JPRB
-        if ( cfrac(iprof) > 1.0_JPRB ) scatt_aux % cfrac (iprof) = 1.0_JPRB
-      else
-        scatt_aux % cfrac (iprof) = 0.0_JPRB
-      endif
+        !* Weighted mean cloud fraction
+        if (hydro_column(iprof) > 1e-10_JPRB) then
+          scatt_aux % cfrac (iprof) = &
+            & sum(hydro_weights(iprof,:) * cld_profiles (iprof) % cc (:)) / hydro_column(iprof)
+          cfrac(iprof) = scatt_aux % cfrac (iprof) ! Store for adjoint use
+          if ( cfrac(iprof) < 0.0_JPRB ) scatt_aux % cfrac (iprof) = 0.0_JPRB
+          if ( cfrac(iprof) > 1.0_JPRB ) scatt_aux % cfrac (iprof) = 1.0_JPRB
+        else
+          scatt_aux % cfrac (iprof) = 0.0_JPRB
+        endif
 
       endif
 
@@ -467,9 +470,8 @@ Subroutine rttov_iniscatt_ad (&
        & nchannels,         &! in
        & nprofiles,         &! in
        & frequencies,       &! in
-       & lprofiles,         &! in
+       & chanprof%prof,     &! in
        & profiles,          &! in
-       & coef_rttov,        &! in
        & coef_scatt,        &! in
        & scatt_aux)          ! inout 
        
@@ -483,9 +485,8 @@ Subroutine rttov_iniscatt_ad (&
        & nlevels,           &! in
        & nchannels ,        &! in
        & nprofiles ,        &! in
-       & lprofiles ,        &! in
+       & chanprof%prof,     &! in
        & angles    ,        &! in
-       & coef_scatt,        &! in
        & scatt_aux)          ! inout 
 
 !* Store delta-scaled clear+cloud+rain absorption/scattering parameters
@@ -497,7 +498,7 @@ Subroutine rttov_iniscatt_ad (&
   zod_up_cld (:) = 0.0_JPRB
   
   Do ichan = 1, nchannels
-     iprof = lprofiles (ichan)
+     iprof = chanprof(ichan) % prof
      
      Do ilayer = 1, nlevels     
         zod_up_cld (ichan) = zod_up_cld (ichan) + scatt_aux % ext (ichan,ilayer) * scatt_aux % dz (iprof,ilayer) 
@@ -510,10 +511,7 @@ Subroutine rttov_iniscatt_ad (&
        & profiles,             &! in
        & angles,               &! in
        & coef_rttov,           &! in
-       & nchannels,            &! in
-       & nprofiles,            &! in
-       & channels,             &! in
-       & lprofiles,            &! in
+       & chanprof,            &! in
        & transmissioncld,      &! in
        & calcemiss,            &! in
        & scatt_aux % ems_cld,  &! inout
@@ -540,10 +538,7 @@ Subroutine rttov_iniscatt_ad (&
             & profiles_ad,               &! inout
             & angles,                    &! in
             & coef_rttov,                &! in
-            & nchannels,                 &! in
-            & nprofiles,                 &! in
-            & channels,                  &! in
-            & lprofiles,                 &! in
+            & chanprof,                 &! in
             & transmissioncld    ,       &! in
             & transmissioncld_ad,        &! in
             & calcemiss,                 &! in
@@ -555,10 +550,7 @@ Subroutine rttov_iniscatt_ad (&
             & profiles_ad,               &! inout
             & angles,                    &! in
             & coef_rttov,                &! in
-            & nchannels,                 &! in
-            & nprofiles,                 &! in
-            & channels,                  &! in
-            & lprofiles,                 &! in
+            & chanprof,                 &! in
             & transmissioncld    ,       &! in
             & transmissioncld_ad,        &! in
             & calcemiss,                 &! in
@@ -569,7 +561,7 @@ Subroutine rttov_iniscatt_ad (&
   zod_up_cld_ad (:) = 0.0_JPRB
   
   Do ichan = 1, nchannels
-     iprof = lprofiles (ichan)
+     iprof = chanprof(ichan) % prof
      
      zod_up_cld_ad (ichan) = zod_up_cld_ad (ichan) - transmissioncld_ad % tau_surf (0,ichan) &
                          & * transmissioncld % tau_surf (0,ichan) / angles (iprof) % coszen
@@ -578,7 +570,7 @@ Subroutine rttov_iniscatt_ad (&
      if (zod_up_cld (ichan) == 30.0_JPRB) zod_up_cld_ad (ichan) = 0.0_JPRB
 
      Do ilayer = 1, nlevels
-        iprof = lprofiles (ichan)
+        iprof = chanprof(ichan) % prof
         if (adk == adk_adjoint) then
           iprofad = iprof  
         else if (adk == adk_k) then
@@ -603,9 +595,8 @@ Subroutine rttov_iniscatt_ad (&
        & nchannels ,        &! in
        & nprofiles ,        &! in
        & nprofilesad,       &! in
-       & lprofiles ,        &! in
+       & chanprof%prof,     &! in
        & angles    ,        &! in
-       & coef_scatt,        &! in
        & scatt_aux ,        &! inout
        & scatt_aux_ad)       ! inout 
        
@@ -620,9 +611,8 @@ Subroutine rttov_iniscatt_ad (&
        & nprofiles,         &! in
        & nprofilesad,       &! in
        & frequencies,       &! in
-       & lprofiles,         &! in
+       & chanprof%prof,     &! in
        & profiles,          &! in
-       & coef_rttov,        &! in
        & coef_scatt,        &! in
        & scatt_aux,         &! inout
        & scatt_aux_ad)       ! inout 
@@ -635,7 +625,7 @@ Subroutine rttov_iniscatt_ad (&
       if (adk == adk_adjoint) then
         iprof = iprofad
       else if (adk == adk_k) then
-        iprof = lprofiles (iprofad)
+        iprof = chanprof(iprofad) % prof
       endif
 
       !* Partition all cloud and rain into the cloudy column
@@ -671,50 +661,50 @@ Subroutine rttov_iniscatt_ad (&
 
       else
 
-      !* Weighted mean cloud fraction
-      if (hydro_column(iprof) > 1e-10_JPRB) then
+        !* Weighted mean cloud fraction
+        if (hydro_column(iprof) > 1e-10_JPRB) then
 
-        if ( cfrac(iprof) < 0.0_JPRB ) scatt_aux_ad % cfrac (iprofad) = 0.0_JPRB
-        if ( cfrac(iprof) > 1.0_JPRB ) scatt_aux_ad % cfrac (iprofad) = 0.0_JPRB
+          if ( cfrac(iprof) < 0.0_JPRB ) scatt_aux_ad % cfrac (iprofad) = 0.0_JPRB
+          if ( cfrac(iprof) > 1.0_JPRB ) scatt_aux_ad % cfrac (iprofad) = 0.0_JPRB
 
-        cld_profiles_ad (iprofad) % cc (:) = cld_profiles_ad (iprofad) % cc (:) &
-          & + scatt_aux_ad % cfrac (iprofad) * hydro_weights(iprof,:) / hydro_column(iprof)
+          cld_profiles_ad (iprofad) % cc (:) = cld_profiles_ad (iprofad) % cc (:) &
+            & + scatt_aux_ad % cfrac (iprofad) * hydro_weights(iprof,:) / hydro_column(iprof)
 
-        hydro_weights_ad(:) = scatt_aux_ad % cfrac (iprofad) * cld_profiles (iprof) % cc (:) &
-          & / hydro_column(iprof)
+          hydro_weights_ad(:) = scatt_aux_ad % cfrac (iprofad) * cld_profiles (iprof) % cc (:) &
+            & / hydro_column(iprof)
 
-        hydro_column_ad = -1.0_JPRB * scatt_aux_ad % cfrac (iprofad) &
-          & * sum(hydro_weights(iprof,:) * cld_profiles (iprof) % cc (:)) &
-          & / ( hydro_column(iprof) ** 2 )
+          hydro_column_ad = -1.0_JPRB * scatt_aux_ad % cfrac (iprofad) &
+            & * sum(hydro_weights(iprof,:) * cld_profiles (iprof) % cc (:)) &
+            & / ( hydro_column(iprof) ** 2 )
 
-      else
+        else
+          hydro_weights_ad(:) = 0.0_JPRB
+          hydro_column_ad     = 0.0_JPRB
+        endif
+
+        scatt_aux_ad % cfrac (iprofad) = 0.0_JPRB
+
+        !* Partial column of hydrometeors in g/m^2
+
+        hydro_weights_ad(:) = hydro_weights_ad(:) + hydro_column_ad
+        hydro_column_ad = 0.0_JPRB
+
+        scatt_aux_ad % rain (iprofad,:) = scatt_aux_ad % rain (iprofad,:) &
+                 & + hydro_weights_ad(:) * scatt_aux % dz (iprof,:)
+        scatt_aux_ad % sp (iprofad,:)   = scatt_aux_ad % sp (iprofad,:)   &
+                 & + hydro_weights_ad(:) * scatt_aux % dz (iprof,:)
+        scatt_aux_ad % ciw (iprofad,:)  = scatt_aux_ad % ciw (iprofad,:)  &
+                 & + hydro_weights_ad(:) * scatt_aux % dz (iprof,:)
+        scatt_aux_ad % totalice (iprofad,:)  = scatt_aux_ad % totalice (iprofad,:)  &
+                 & + hydro_weights_ad(:) * scatt_aux % dz (iprof,:)
+        scatt_aux_ad % clw (iprofad,:)  = scatt_aux_ad % clw (iprofad,:)  &
+                 & + hydro_weights_ad(:) * scatt_aux % dz (iprof,:)
+
+        scatt_aux_ad % dz (iprofad,:) = scatt_aux_ad % dz (iprofad,:) &
+          & + hydro_weights_ad(:) * ( clw_precf (iprof,:) + ciw_precf (iprof,:) &
+          & + rain_precf (iprof,:) + sp_precf (iprof,:) + totalice_precf (iprof,:))
+
         hydro_weights_ad(:) = 0.0_JPRB
-        hydro_column_ad     = 0.0_JPRB
-      endif
-
-      scatt_aux_ad % cfrac (iprofad) = 0.0_JPRB
-
-      !* Partial column of hydrometeors in g/m^2
-
-      hydro_weights_ad(:) = hydro_weights_ad(:) + hydro_column_ad
-      hydro_column_ad = 0.0_JPRB
-
-      scatt_aux_ad % rain (iprofad,:) = scatt_aux_ad % rain (iprofad,:) &
-               & + hydro_weights_ad(:) * scatt_aux % dz (iprof,:)
-      scatt_aux_ad % sp (iprofad,:)   = scatt_aux_ad % sp (iprofad,:)   &
-               & + hydro_weights_ad(:) * scatt_aux % dz (iprof,:)
-      scatt_aux_ad % ciw (iprofad,:)  = scatt_aux_ad % ciw (iprofad,:)  &
-               & + hydro_weights_ad(:) * scatt_aux % dz (iprof,:)
-      scatt_aux_ad % totalice (iprofad,:)  = scatt_aux_ad % totalice (iprofad,:)  &
-               & + hydro_weights_ad(:) * scatt_aux % dz (iprof,:)
-      scatt_aux_ad % clw (iprofad,:)  = scatt_aux_ad % clw (iprofad,:)  &
-               & + hydro_weights_ad(:) * scatt_aux % dz (iprof,:)
-
-      scatt_aux_ad % dz (iprofad,:) = scatt_aux_ad % dz (iprofad,:) &
-        & + hydro_weights_ad(:) * ( clw_precf (iprof,:) + ciw_precf (iprof,:) &
-        & + rain_precf (iprof,:) + sp_precf (iprof,:) + totalice_precf (iprof,:))
-
-      hydro_weights_ad(:) = 0.0_JPRB
 
       endif
 
@@ -732,7 +722,7 @@ Subroutine rttov_iniscatt_ad (&
         if (adk == adk_adjoint) then
           iprof = iprofad  
         else if (adk == adk_k) then
-          iprof = lprofiles (iprofad)  
+          iprof = chanprof(iprofad) % prof  
         endif
 
 !* Rates from kg/m^2/s to g/m^3
@@ -791,7 +781,7 @@ Subroutine rttov_iniscatt_ad (&
 
 !* Optical depths in km-1 and at nadir
      Do ichan = 1, nchannels
-        iprof = lprofiles (ichan)
+        iprof = chanprof(ichan) % prof
         if (adk == adk_adjoint) then
           iprofad = iprof  
         else if (adk == adk_k) then
@@ -816,7 +806,7 @@ Subroutine rttov_iniscatt_ad (&
 
   Do ichan = 1, nchannels
 
-     iprof = lprofiles (ichan)
+     iprof = chanprof(ichan) % prof
      if (adk == adk_adjoint) then
         iprofad = iprof  
      else if (adk == adk_k) then
@@ -873,9 +863,9 @@ Subroutine rttov_iniscatt_ad (&
        dzr_ad(ilayer)           = 0.0_JPRB
      Enddo
 
-     transmission_ad % tau_layers (nlevels,ichan) =     &
-          & + transmission_ad % tau_layers (nlevels,ichan) &
-          & + od_rttov_ad(ichan,nlevels+1) / transmission % tau_layers (nlevels,ichan) 
+     transmission_ad % tau_levels (nlevels,ichan) =     &
+          & + transmission_ad % tau_levels (nlevels,ichan) &
+          & + od_rttov_ad(ichan,nlevels+1) / transmission % tau_levels (nlevels,ichan) 
 
      transmission_ad % tau_total (ichan) =     &
           & + transmission_ad % tau_total (ichan) &
@@ -883,18 +873,18 @@ Subroutine rttov_iniscatt_ad (&
      
      Do ilayer = nlevels, 2, -1
 
-        transmission_ad % tau_layers (ilayer-1,ichan) =     &
-          & + transmission_ad % tau_layers (ilayer-1,ichan) &
-          & + od_rttov_ad(ichan,ilayer) / transmission % tau_layers (ilayer-1,ichan) 
+        transmission_ad % tau_levels (ilayer-1,ichan) =     &
+          & + transmission_ad % tau_levels (ilayer-1,ichan) &
+          & + od_rttov_ad(ichan,ilayer) / transmission % tau_levels (ilayer-1,ichan) 
 
-        transmission_ad % tau_layers (ilayer,ichan) =     &
-          & + transmission_ad % tau_layers (ilayer,ichan) &
-          & - od_rttov_ad(ichan,ilayer) / transmission % tau_layers (ilayer,ichan) 
+        transmission_ad % tau_levels (ilayer,ichan) =     &
+          & + transmission_ad % tau_levels (ilayer,ichan) &
+          & - od_rttov_ad(ichan,ilayer) / transmission % tau_levels (ilayer,ichan) 
        
      Enddo
 
-     transmission_ad % tau_layers (1,ichan) = transmission_ad % tau_layers (1,ichan) &
-                   & - od_rttov_ad (ichan,1) / transmission % tau_layers (1,ichan)
+     transmission_ad % tau_levels (1,ichan) = transmission_ad % tau_levels (1,ichan) &
+                   & - od_rttov_ad (ichan,1) / transmission % tau_levels (1,ichan)
 
   Enddo
 
@@ -907,7 +897,7 @@ Subroutine rttov_iniscatt_ad (&
         if (adk == adk_adjoint) then
           iprof = iprofad  
         else if (adk == adk_k) then
-          iprof = lprofiles (iprofad)  
+          iprof = chanprof(iprofad) % prof  
         endif
 
         p1 = presfh (iprof,ilayer+1)
@@ -951,7 +941,7 @@ Subroutine rttov_iniscatt_ad (&
         if (adk == adk_adjoint) then
           iprof = iprofad  
         else if (adk == adk_k) then
-          iprof = lprofiles (iprofad)  
+          iprof = chanprof(iprofad) % prof  
         endif
 
         cld_profiles_ad (iprofad) % clw  (ilayer) = cld_profiles_ad (iprofad) % clw  (ilayer) & 
@@ -979,7 +969,7 @@ Subroutine rttov_iniscatt_ad (&
         if (adk == adk_adjoint) then
           iprof = iprofad  
         else if (adk == adk_k) then
-          iprof = lprofiles (iprofad)  
+          iprof = chanprof(iprofad) % prof  
         endif
 
         If (scatt_aux % cfrac (iprof) > ccthres) Then
@@ -1049,7 +1039,7 @@ Subroutine rttov_iniscatt_ad (&
         if (adk == adk_adjoint) then
            iprof = iprofad  
         else if (adk == adk_k) then
-           iprof = lprofiles (iprofad)  
+           iprof = chanprof(iprofad) % prof  
         endif
 
         p1 = presf  (iprof,ilayer+1)
@@ -1091,7 +1081,7 @@ Subroutine rttov_iniscatt_ad (&
      if (adk == adk_adjoint) then
         iprof = iprofad  
      else if (adk == adk_k) then
-        iprof = lprofiles (iprofad)  
+        iprof = chanprof(iprofad) % prof 
      endif
 
      Do ilayer = 1, nlevels
@@ -1114,6 +1104,6 @@ Subroutine rttov_iniscatt_ad (&
   deallocate (transmissioncld    % tau_surf)
   deallocate (transmissioncld_ad % tau_surf)
 
-  if (lhook) call dr_hook('RTTOV_INISCATT_AD',1,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_INISCATT_AD',1_jpim,zhook_handle)
  
 End Subroutine rttov_iniscatt_ad

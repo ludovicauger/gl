@@ -279,7 +279,15 @@ elseif (sta(idx)%kind==8) then
   if (sta(idx)%nbbin/=0) then
     iexpect1=sta(idx)%nbbin
   else
-    call abor1('inisoftstat:the number of bins needs to be specified')
+    iexpect1=inpress
+    sta(idx)%nbbin=inpress
+    if (.not.associated(sta(idx)%pres_t)) then
+     allocate(sta(idx)%pres_t(inpress))
+     allocate(sta(idx)%pres_b(inpress))
+     sta(idx)%pres_t(:)=zrmstop(:)*100.
+     sta(idx)%pres_b(:)=zrmsbot(:)*100.
+     sta(idx)%llpress=.true.
+    endif
   endif
 
   call countlist(cscitm,inb)

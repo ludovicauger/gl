@@ -19,14 +19,15 @@ SUBROUTINE EVJCDFI(KULOUT,LDPRT)
 !     -------
 !        P. Gauthier   *CNRM/GMAP*
 
-!     Modifications.
+!     Modifications:
 !     --------------
-!        Original : 98-10-21
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        B.Chapnik:    22-sep-2008 adaptation for lelam case
-!        Y.Tremolet    21-Nov-2008 Jc-DFI diagnostics
-!        N.Gustafsson  07-Mar-2011 Bug-fixing for the lelam case
+!       21-Oct-1998   Original    :
+!       01-Oct-2003   M.Hamrud    :   CY28 Cleaning
+!       10-Jan-2004   M.Hamrud    :   CY28R1 Cleaning
+!       22-sep-2008   B.Chapnik   :   adaptation for lelam case
+!       21-Nov-2008   Y.Tremolet  :   Jc-DFI diagnostics
+!       07-Mar-2011   N.Gustafsson:   Bug-fixing for the lelam case
+!     End Modifications
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -41,10 +42,8 @@ USE YOMDYN   , ONLY : SIDELP,SITR,SIRPRG,SIRPRN
 USE YOMCST   , ONLY : RCPD, RLVTT
 USE YOMLCZ   , ONLY : COEQTERM
 USE YOMJCDFI , ONLY : RACCSPA3, RACCSPA2, RACCSPA1, NSUBDFI, DFICHECK, &
-                    & QNORM3, QNORM2, QNORM1, RSUMJCDFI, LDIVONLY,RSUMJCDFI1D
-USE YOMLUN   , ONLY : NULERR
+                    & QNORM3, QNORM2, RSUMJCDFI, LDIVONLY,RSUMJCDFI1D
 USE YEMLAP   , ONLY : NCPL4M, NESM0, NPNE, RLEPINN
-USE YEMDIM   , ONLY : NISMAX
 
 
 
@@ -57,7 +56,7 @@ REAL(KIND=JPRB) :: ZJCDFI3(NFLEVL,NS3D,NUMP), ZJCDFI2(NFD2D,NUMP)
 REAL(KIND=JPRB) :: ZJCDFI3G(NFLEVG,NS3D,0:NVARMAX), ZJCDFI2G(NFD2D,0:NVARMAX), ZJCDFI1G(NFLEVL,2)
 REAL(KIND=JPRB) :: ZJC3(NFLEVG,NS3D), ZJC2(NFD2D)
 REAL(KIND=JPRB) :: ZSPA3(NFLSUR,NSPEC2,NS3D),ZSPA2(NSPEC2,NFD2D),ZSPA1(NFLEVL,2)
-INTEGER(KIND=JPIM) :: JF, JK, JMLOC, IM, JN, INM, JIR, JM, JSTOP, JSUB, ILEV
+INTEGER(KIND=JPIM) :: JF, JK, JMLOC, IM, JN, INM, JIR, JM, JSUB, ILEV
 REAL(KIND=JPRB) :: ZFM, ZTOTALJCDFI
 REAL(KIND=JPRB) :: ZINVLAP,ZQNORM3VOR,ZQNORM3DIV,ZQNORM3TEM,ZQNORM3HUM
 REAL(KIND=JPRB) :: ZQNORM2,ZQNORM1

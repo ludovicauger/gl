@@ -24,12 +24,8 @@ SUBROUTINE FLAKEENE                                                      &
 !  and other FLake variables one time step.
 !  At the moment, the Euler explicit scheme is used.
 !
-!  Lines embraced/marked with "!_dev" may be replaced
-!  as improved parameterizations are developed and tested.
 !  Lines embraced/marked with "!_dm" are DM's comments
 !  that may be helpful to a user.
-!  Lines embraced/marked with "!_dbg" are used 
-!  for debugging purposes only.
 !
 !
 ! Current Code Owner: DWD, Dmitrii Mironov
@@ -44,6 +40,11 @@ SUBROUTINE FLAKEENE                                                      &
 !  Initial release
 ! 1.01T      10.03.2008     V. M. Stepanenko
 !  The code and variables, relevant to snow and bottom sediments are omitted
+! 1.02       11.06.2010     R. Salgado and G. Balsamo 
+!  Set lake shape factor to constant 0.65 value for safety (instability issues)
+! 1.03       11.11.2010     G. Balsamo 
+!  Fixes for coupled atmospheric runs
+
 !
 ! Code Description:
 ! Language: Fortran 90.
@@ -204,6 +205,11 @@ REAL (KIND = JPRB):: ZW_STAR_SFC_FLK ! Convective velocity scale,
 
 REAL (KIND = JPRB):: ZFLAKE_BUOYPAR  ! Buoyancy parameter
 REAL (KIND = JPRB):: ZT_WATER        ! Temperature of water
+REAL (KIND = JPRB):: ZDEPTH_W(KLON)  ! Depth really used in the calculation
+REAL (KIND = JPRB):: ZDEPTH_W_MAX    ! Maximum lake depth allowed
+REAL (KIND = JPRB):: ZDEPTH_W_MIN    ! Minimum lake depth allowed
+REAL (KIND = JPRB):: ZC_T_CON        ! Mean lake shape factor
+REAL (KIND = JPRB):: ZD_C_T_DT_MAX   ! Maximum abs lake shape factor tendency
 
 ! Declaration of FLAKE_BOUYPAR function (calculates bouyancy parameter)
 ZFLAKE_BUOYPAR(ZT_WATER) = RTPL_GRAV*RTPL_A_T*(ZT_WATER-RTPL_T_R)
@@ -211,6 +217,11 @@ ZFLAKE_BUOYPAR(ZT_WATER) = RTPL_GRAV*RTPL_A_T*(ZT_WATER-RTPL_T_R)
 !==============================================================================
 !  Start calculations
 !------------------------------------------------------------------------------
+
+ZDEPTH_W_MAX = 50.0_JPRB              ! Maximum lake depth simulated by FLAKE
+ZDEPTH_W_MIN =  2.0_JPRB              ! Minimum lake depth simulated by FLAKE
+ZC_T_CON=(RC_T_MAX+RC_T_MIN)/2._JPRB  ! Average lake shape factor
+ZD_C_T_DT_MAX=(RC_T_MAX-RC_T_MIN)/(86400._JPRB*30._JPRB) ! Maximum abs C_T tendency
 
 !_dm 
 ! Security. Set time-rate-of-change of prognostic variables to zero.
@@ -232,6 +243,17 @@ MAIN_LOOP: DO JL = KIDIA, KFDIA
 
 LAKEPOINT: IF (LDLAKEPOINT(JL)) THEN ! Prognostic variables are updated only
                                      ! for points, that are indicated as lakes
+
+! Limit lake depth to MAX MIN values (note: FLAKE is a shallow-lake model)
+ZDEPTH_W(JL)=MIN(ZDEPTH_W_MAX ,MAX(ZDEPTH_W_MIN,PDEPTH_W(JL)))
+! Security for thickness (prevents ICs imbalance)
+PH_ML_N_FLK(JL)=MIN(PH_ML_N_FLK(JL),ZDEPTH_W(JL))
+PH_ICE_N_FLK(JL)=MIN(PH_ICE_N_FLK(JL),ZDEPTH_W(JL))
+! Security for temperature (prevents ICs imbalance)
+PT_WML_N_FLK(JL) = MAX(PT_WML_N_FLK(JL),RTPL_T_F)  
+PT_MNW_N_FLK(JL) = MAX(PT_MNW_N_FLK(JL),RTPL_T_F)  
+PT_BOT_N_FLK(JL) = MAX(PT_BOT_N_FLK(JL),RTPL_T_F)  
+PT_ICE_N_FLK(JL) = MIN(PT_ICE_N_FLK(JL),RTPL_T_F) 
 
 ZD_T_MNW_DT   = 0._JPRB 
 ZD_T_ICE_DT   = 0._JPRB 
@@ -258,7 +280,7 @@ ZD_C_T_DT     = 0._JPRB
 IF(PH_ICE_P_FLK(JL).GE.RH_ICE_MIN_FLK) THEN    ! Ice exists 
   IF(PH_ML_P_FLK(JL).LE.RH_ML_MIN_FLK) THEN    ! Mixed-layer depth is zero, compute flux 
     PQ_W_FLK(JL) = -RTPL_KAPPA_W*(PT_BOT_P_FLK(JL)-PT_WML_P_FLK(JL))/ &
-   & PDEPTH_W(JL)                             ! Flux with linear T(z) 
+   & ZDEPTH_W(JL)                             ! Flux with linear T(z) 
     ZPHI_T_PR0_FLK = RPHI_T_PR0_1*PC_T_P_FLK(JL)-RPHI_T_PR0_2         ! d\Phi(0)/d\zeta (thermocline)
     PQ_W_FLK(JL)   = PQ_W_FLK(JL)*MAX(ZPHI_T_PR0_FLK, 1._JPRB)      ! Account for an increased d\Phi(0)/d\zeta 
   ELSE                    
@@ -394,7 +416,7 @@ END IF
 
 IF(LL_ICE_CREATE) PQ_W_FLK(JL) = 0._JPRB     ! Ice has just been created, set Q_w to zero
 ZD_T_MNW_DT = (PQ_W_FLK(JL) - ZQ_BOT_FLK + PI_W_FLK(JL) - PI_BOT_FLK(JL))/ &
-& RTPL_RHO_W_R/RTPL_C_W/PDEPTH_W(JL)
+& RTPL_RHO_W_R/RTPL_C_W/ZDEPTH_W(JL)
 PT_MNW_N_FLK(JL) = PT_MNW_P_FLK(JL) + ZD_T_MNW_DT*PDEL_TIME   ! Advance T_mnw
 PT_MNW_N_FLK(JL) = MAX(PT_MNW_N_FLK(JL), RTPL_T_F)             ! Limit T_mnw by the freezing point 
 
@@ -412,7 +434,7 @@ HTC_WATER: IF(PH_ICE_N_FLK(JL).GE.RH_ICE_MIN_FLK) THEN    ! Ice exists
   PT_WML_N_FLK(JL) = RTPL_T_F                        ! The mixed-layer temperature is equal to the freezing point 
 
   IF(LL_ICE_CREATE) THEN                       ! Ice has just been created 
-    IF(PH_ML_P_FLK(JL).GE.PDEPTH_W(JL)-RH_ML_MIN_FLK) THEN    ! h_ML=D when ice is created 
+    IF(PH_ML_P_FLK(JL).GE.ZDEPTH_W(JL)-RH_ML_MIN_FLK) THEN    ! h_ML=D when ice is created 
       PH_ML_N_FLK(JL) = 0._JPRB                ! Set h_ML to zero 
       PC_T_N_FLK(JL)  = RC_T_MIN               ! Set C_T to its minimum value 
     ELSE                                       ! h_ML<D when ice is created 
@@ -421,20 +443,20 @@ HTC_WATER: IF(PH_ICE_N_FLK(JL).GE.RH_ICE_MIN_FLK) THEN    ! Ice exists
     END IF 
     PT_BOT_N_FLK(JL) = PT_WML_N_FLK(JL) - &
    & (PT_WML_N_FLK(JL)-PT_MNW_N_FLK(JL))/PC_T_N_FLK(JL)/ &
-   & (1._JPRB-PH_ML_N_FLK(JL)/PDEPTH_W(JL))    ! Update the bottom temperature 
+   & (1._JPRB-PH_ML_N_FLK(JL)/ZDEPTH_W(JL))    ! Update the bottom temperature 
 
   ELSE IF(PT_BOT_P_FLK(JL).LT.RTPL_T_R) THEN   ! Ice exists and T_bot < T_r, molecular heat transfer 
     PH_ML_N_FLK(JL) = PH_ML_P_FLK(JL)          ! h_ML remains unchanged 
     PC_T_N_FLK(JL) = PC_T_P_FLK(JL)            ! C_T (thermocline) remains unchanged 
     PT_BOT_N_FLK(JL) = PT_WML_N_FLK(JL) - &
    & (PT_WML_N_FLK(JL)-PT_MNW_N_FLK(JL))/PC_T_N_FLK(JL)/ &
-   & (1._JPRB-PH_ML_N_FLK(JL)/PDEPTH_W(JL))    ! Update the bottom temperature 
+   & (1._JPRB-PH_ML_N_FLK(JL)/ZDEPTH_W(JL))    ! Update the bottom temperature 
 
   ELSE                                         ! Ice exists and T_bot = T_r, convection due to bottom heating 
     PT_BOT_N_FLK(JL) = RTPL_T_R                ! T_bot is equal to the temperature of maximum density 
     IF(PH_ML_P_FLK(JL).GE.RC_SMALL_FLK) THEN   ! h_ML > 0 
       PC_T_N_FLK(JL) = PC_T_P_FLK(JL)          ! C_T (thermocline) remains unchanged 
-      PH_ML_N_FLK(JL) = PDEPTH_W(JL)*(1._JPRB-(PT_WML_N_FLK(JL)-PT_MNW_N_FLK(JL))/ &
+      PH_ML_N_FLK(JL) = ZDEPTH_W(JL)*(1._JPRB-(PT_WML_N_FLK(JL)-PT_MNW_N_FLK(JL))/ &
 	 & (PT_WML_N_FLK(JL)-PT_BOT_N_FLK(JL))/PC_T_N_FLK(JL))
       PH_ML_N_FLK(JL) = MAX(PH_ML_N_FLK(JL), 0._JPRB) ! Update the mixed-layer depth  
     ELSE                                       ! h_ML = 0 
@@ -443,6 +465,11 @@ HTC_WATER: IF(PH_ICE_N_FLK(JL).GE.RH_ICE_MIN_FLK) THEN    ! Ice exists
 	 & (PT_WML_N_FLK(JL)-PT_BOT_N_FLK(JL)) 
       PC_T_N_FLK(JL)  = MIN(RC_T_MAX, MAX(PC_T_N_FLK(JL), RC_T_MIN)) ! Update the shape factor (thermocline)  
     END IF 
+! Limit lake shape factor tendency to avoid instabilities
+    ZD_C_T_DT=(PC_T_N_FLK(JL)-PC_T_P_FLK(JL))/PDEL_TIME
+    IF ( DABS (ZD_C_T_DT) .GT. ZD_C_T_DT_MAX ) THEN
+      PC_T_N_FLK(JL)=PC_T_P_FLK(JL)+DSIGN(ZD_C_T_DT_MAX,ZD_C_T_DT)*PDEL_TIME
+    END IF
   END IF 
 
   PT_BOT_N_FLK(JL) = MIN(PT_BOT_N_FLK(JL), RTPL_T_R) ! Security, limit the bottom temperature by T_r 
@@ -469,7 +496,7 @@ ELSE HTC_WATER                                      ! Open water
     .AND. PT_WML_P_FLK(JL).GT.RTPL_T_R) THEN       ! The equilibrium CBL depth scale is only used above T_r
     ZCONV_EQUIL_H_SCALE = SQRT(6._JPRB*ZCONV_EQUIL_H_SCALE)                 &
                        + 2._JPRB*ZCONV_EQUIL_H_SCALE/(1._JPRB-ZCONV_EQUIL_H_SCALE)
-    ZCONV_EQUIL_H_SCALE = MIN(PDEPTH_W(JL), ZCONV_EQUIL_H_SCALE/PEXTINCOEF_WATER_TYP)
+    ZCONV_EQUIL_H_SCALE = MIN(ZDEPTH_W(JL), ZCONV_EQUIL_H_SCALE/PEXTINCOEF_WATER_TYP)
   ELSE
     ZCONV_EQUIL_H_SCALE = 0._JPRB       ! Set the equilibrium CBL depth to zero
   END IF
@@ -477,15 +504,15 @@ ELSE HTC_WATER                                      ! Open water
 ! Mean buoyancy frequency in the thermocline
   ZN_T_MEAN = ZFLAKE_BUOYPAR(0.5_JPRB*(PT_WML_P_FLK(JL)+PT_BOT_P_FLK(JL)))* &
  & (PT_WML_P_FLK(JL)-PT_BOT_P_FLK(JL))
-  IF(PH_ML_P_FLK(JL).LE.PDEPTH_W(JL)-RH_ML_MIN_FLK) THEN
-    ZN_T_MEAN = SQRT(ZN_T_MEAN/(PDEPTH_W(JL)-PH_ML_P_FLK(JL)))  ! Compute N
+  IF(PH_ML_P_FLK(JL).LE.ZDEPTH_W(JL)-RH_ML_MIN_FLK) THEN
+    ZN_T_MEAN = SQRT(MAX(ZN_T_MEAN/(ZDEPTH_W(JL)-PH_ML_P_FLK(JL)),0._JPRB))  ! Compute N
   ELSE 
     ZN_T_MEAN = 0._JPRB                            ! h_ML=D, set N to zero
   END IF 
 
 ! The rate of change of C_T
   ZD_C_T_DT = MAX(ZW_STAR_SFC_FLK, PU_STAR_W_FLK(JL), RU_STAR_MIN_FLK)**2_JPIM
-  ZD_C_T_DT = ZN_T_MEAN*(PDEPTH_W(JL)-PH_ML_P_FLK(JL))**2_JPIM       &
+  ZD_C_T_DT = ZN_T_MEAN*(ZDEPTH_W(JL)-PH_ML_P_FLK(JL))**2_JPIM       &
            /RC_RELAX_C/ZD_C_T_DT                                 ! Relaxation time scale for C_T
   ZD_C_T_DT = (RC_T_MAX-RC_T_MIN)/MAX(ZD_C_T_DT, RC_SMALL_FLK)     ! Rate-of-change of C_T 
 
@@ -496,23 +523,24 @@ ELSE HTC_WATER                                      ! Open water
   ZC_Q_FLK = 2._JPRB*ZC_TT_FLK/PC_T_P_FLK(JL)      ! C_Q using C_T at the previous time step
 
   MIXING_REGIME: IF(ZFLK_STR_1.LT.0._JPRB) THEN    ! Convective mixing 
-
+  
+    IF ( DABS (ZD_C_T_DT) .GT. ZD_C_T_DT_MAX ) ZD_C_T_DT=DSIGN(ZD_C_T_DT_MAX,ZD_C_T_DT)
     PC_T_N_FLK(JL) = PC_T_P_FLK(JL) + ZD_C_T_DT*PDEL_TIME                ! Update C_T, assuming dh_ML/dt>0
     PC_T_N_FLK(JL) = MIN(RC_T_MAX, MAX(PC_T_N_FLK(JL), RC_T_MIN))        ! Limit C_T 
     ZD_C_T_DT = (PC_T_N_FLK(JL)-PC_T_P_FLK(JL))/PDEL_TIME                ! Re-compute dC_T/dt
 
 
-    IF(PH_ML_P_FLK(JL).LE.PDEPTH_W(JL)-RH_ML_MIN_FLK) THEN       ! Compute dh_ML/dt
+    IF(PH_ML_P_FLK(JL).LE.ZDEPTH_W(JL)-RH_ML_MIN_FLK) THEN       ! Compute dh_ML/dt
       IF(PH_ML_P_FLK(JL).LE.RH_ML_MIN_FLK) THEN                  ! Use a reduced entrainment equation (spin-up)
         ZD_H_ML_DT = RC_CBL_1/RC_CBL_2*MAX(ZW_STAR_SFC_FLK, RC_SMALL_FLK)
       ELSE                                   ! Use a complete entrainment equation 
-        ZR_H_ICESNOW     = PDEPTH_W(JL)/PH_ML_P_FLK(JL)
+        ZR_H_ICESNOW     = ZDEPTH_W(JL)/PH_ML_P_FLK(JL)
         ZR_RHO_C_ICESNOW = ZR_H_ICESNOW-1._JPRB
         ZR_TI_ICESNOW    = PC_T_P_FLK(JL)/ZC_TT_FLK
         ZR_TSTAR_ICESNOW = (ZR_TI_ICESNOW/2._JPRB-1._JPRB)*ZR_RHO_C_ICESNOW + 1._JPRB
         ZD_H_ML_DT = -ZQ_STAR_FLK*(ZR_TSTAR_ICESNOW*(1._JPRB+RC_CBL_1)-1._JPRB) - ZQ_BOT_FLK
         ZD_H_ML_DT = ZD_H_ML_DT/RTPL_RHO_W_R/RTPL_C_W           ! Q_* and Q_b flux terms
-        ZFLK_STR_2 = (PDEPTH_W(JL)-PH_ML_P_FLK(JL))*(PT_WML_P_FLK(JL)-PT_BOT_P_FLK(JL))* &
+        ZFLK_STR_2 = (ZDEPTH_W(JL)-PH_ML_P_FLK(JL))*(PT_WML_P_FLK(JL)-PT_BOT_P_FLK(JL))* &
 	   & RC_TT_2/ZC_TT_FLK*ZD_C_T_DT 
         ZD_H_ML_DT = ZD_H_ML_DT + ZFLK_STR_2                    ! Add dC_T/dt term
         ZFLK_STR_2 = PI_BOT_FLK(JL) + (ZR_TI_ICESNOW-1._JPRB)*PI_H_FLK(JL) - &
@@ -548,9 +576,9 @@ ELSE HTC_WATER                                      ! Open water
 
       ZD_H_ML_DT = MAX(ZD_H_ML_DT, RC_SMALL_FLK)    
       PH_ML_N_FLK(JL) = PH_ML_P_FLK(JL) + ZD_H_ML_DT*PDEL_TIME     ! Update h_ML 
-      PH_ML_N_FLK(JL) = MAX(RH_ML_MIN_FLK, MIN(PH_ML_N_FLK(JL), PDEPTH_W(JL)))  ! Security, limit h_ML
+      PH_ML_N_FLK(JL) = MAX(RH_ML_MIN_FLK, MIN(PH_ML_N_FLK(JL), ZDEPTH_W(JL)))  ! Security, limit h_ML
     ELSE                                              ! Mixing down to the lake bottom
-      PH_ML_N_FLK(JL) = PDEPTH_W(JL)
+      PH_ML_N_FLK(JL) = ZDEPTH_W(JL)
     END IF
 
   ELSE MIXING_REGIME                                  ! Wind mixing
@@ -575,24 +603,15 @@ ELSE HTC_WATER                                      ! Open water
     ZD_H_ML_DT = RC_RELAX_H*ZD_H_ML_DT/ZM_H_SCALE*PDEL_TIME
     PH_ML_N_FLK(JL) = ZM_h_scale - (ZM_h_scale-PH_ML_P_FLK(JL))* &
    & EXP(-ZD_H_ML_DT)    ! Update h_ML 
-    PH_ML_N_FLK(JL) = MAX(RH_ML_MIN_FLK, MIN(PH_ML_N_FLK(JL), PDEPTH_W(JL)))  ! Limit h_ML 
+    PH_ML_N_FLK(JL) = MAX(RH_ML_MIN_FLK, MIN(PH_ML_N_FLK(JL), ZDEPTH_W(JL)))  ! Limit h_ML 
     ZD_H_ML_DT = (PH_ML_N_FLK(JL)-PH_ML_P_FLK(JL))/PDEL_TIME                  ! Re-compute dh_ML/dt
 
     IF(PH_ML_N_FLK(JL).LE.PH_ML_P_FLK(JL))           &
       ZD_C_T_DT = -ZD_C_T_DT            ! Mixed-layer retreat or stationary state, dC_T/dt<0
-
+    IF ( DABS (ZD_C_T_DT) .GT. ZD_C_T_DT_MAX ) ZD_C_T_DT=DSIGN(ZD_C_T_DT_MAX,ZD_C_T_DT)
     PC_T_N_FLK(JL) = PC_T_P_FLK(JL) + ZD_C_T_DT*PDEL_TIME          ! Update C_T
     PC_T_N_FLK(JL) = MIN(RC_T_MAX, MAX(PC_T_N_FLK(JL), RC_T_MIN))  ! Limit C_T 
     ZD_C_T_DT = (PC_T_N_FLK(JL)-PC_T_P_FLK(JL))/PDEL_TIME          ! Re-compute dC_T/dt
-
-!_dbg
-! WRITE*, 'FLake: wind mixing: ZD_H_ML_DT*PDEL_TIME = ', ZD_H_ML_DT*PDEL_TIME
-! WRITE*, '              h_CBL_eqi = ', ZCONV_EQUIL_H_SCALE
-! WRITE*, '              ZM scale  = ', ZM_h_scale
-! WRITE*, '              w_*       = ', ZW_STAR_SFC_FLK
-! WRITE*, '              u_*       = ', PU_STAR_W_FLK
-! WRITE*, '             PH_ML_P_FLK = ', PH_ML_P_FLK
-!_dbg
 
   END IF MIXING_REGIME
 
@@ -600,10 +619,10 @@ ELSE HTC_WATER                                      ! Open water
 ! depending on the sign of dh_ML/dt 
 ! Update the bottom temperature and the mixed-layer temperature
 
-  IF(PH_ML_N_FLK(JL).LE.PDEPTH_W(JL)-RH_ML_MIN_FLK) THEN  ! Mixing did not reach the bottom 
+  IF(PH_ML_N_FLK(JL).LE.ZDEPTH_W(JL)-RH_ML_MIN_FLK) THEN  ! Mixing did not reach the bottom 
 
     IF(PH_ML_N_FLK(JL).GT.PH_ML_P_FLK(JL)) THEN   ! Mixed-layer deepening 
-      ZR_H_ICESNOW     = PH_ML_P_FLK(JL)/PDEPTH_W(JL)
+      ZR_H_ICESNOW     = PH_ML_P_FLK(JL)/ZDEPTH_W(JL)
       ZR_RHO_C_ICESNOW = 1._JPRB-ZR_H_ICESNOW 
       ZR_TI_ICESNOW    = 0.5_JPRB*PC_T_P_FLK(JL)*ZR_RHO_C_ICESNOW+ZC_TT_FLK* &
 	 & (2._JPRB*ZR_H_ICESNOW-1._JPRB)
@@ -614,11 +633,11 @@ ELSE HTC_WATER                                      ! Open water
 	 & RTPL_RHO_W_R/RTPL_C_W
       ZD_T_BOT_DT = ZD_T_BOT_DT - PC_T_P_FLK(JL)*(PT_WML_P_FLK(JL)-PT_BOT_P_FLK(JL))* &
 	 & ZD_H_ML_DT
-      ZD_T_BOT_DT = ZD_T_BOT_DT*ZR_TSTAR_ICESNOW/PDEPTH_W(JL) ! Q+I fluxes and dh_ML/dt term
+      ZD_T_BOT_DT = ZD_T_BOT_DT*ZR_TSTAR_ICESNOW/ZDEPTH_W(JL) ! Q+I fluxes and dh_ML/dt term
 
       ZFLK_STR_2 = PI_INTM_H_D_FLK(JL) - (1._JPRB-ZC_Q_FLK)*PI_H_FLK(JL) - &
 	 & ZC_Q_FLK*PI_BOT_FLK(JL)
-      ZFLK_STR_2 = ZFLK_STR_2*ZR_TI_ICESNOW/(PDEPTH_W(JL)-PH_ML_P_FLK(JL))/ &
+      ZFLK_STR_2 = ZFLK_STR_2*ZR_TI_ICESNOW/(ZDEPTH_W(JL)-PH_ML_P_FLK(JL))/ &
 	 & RTPL_RHO_W_R/RTPL_C_W
       ZD_T_BOT_DT = ZD_T_BOT_DT + ZFLK_STR_2       ! Add radiation-flux term
 
@@ -634,18 +653,17 @@ ELSE HTC_WATER                                      ! Open water
     PT_BOT_N_FLK(JL) = MAX(PT_BOT_N_FLK(JL), RTPL_T_F)           ! Security, limit T_bot by the freezing point
     ZFLK_STR_2 = (PT_BOT_N_FLK(JL)-RTPL_T_R)*ZFLAKE_BUOYPAR(PT_MNW_N_FLK(JL))
     IF(ZFLK_STR_2.LT.0._JPRB) PT_BOT_N_FLK(JL) = RTPL_T_R        ! Security, avoid T_r crossover 
-    PT_WML_N_FLK(JL) = PC_T_N_FLK(JL)*(1._JPRB-PH_ML_N_FLK(JL)/PDEPTH_W(JL))
+    PT_WML_N_FLK(JL) = PC_T_N_FLK(JL)*(1._JPRB-PH_ML_N_FLK(JL)/ZDEPTH_W(JL))
     PT_WML_N_FLK(JL) = (PT_MNW_N_FLK(JL)-PT_BOT_N_FLK(JL)*PT_WML_N_FLK(JL))/ &
    & (1._JPRB-PT_WML_N_FLK(JL))
     PT_WML_N_FLK(JL) = MAX(PT_WML_N_FLK(JL), RTPL_T_F)           ! Security, limit T_wML by the freezing point
 
   ELSE                                                           ! Mixing down to the lake bottom 
 
-    PH_ML_N_FLK(JL)  = PDEPTH_W(JL)
+    PH_ML_N_FLK(JL)  = ZDEPTH_W(JL)
     PT_WML_N_FLK(JL) = PT_MNW_N_FLK(JL)
     PT_BOT_N_FLK(JL) = PT_MNW_N_FLK(JL)
-    PC_T_N_FLK(JL)   = RC_T_MIN
-
+    PC_T_N_FLK(JL)   = ZC_T_CON
   END IF
 
 END IF HTC_WATER
@@ -658,10 +676,10 @@ END IF HTC_WATER
 ! In case of unstable stratification, force mixing down to the bottom
 ZFLK_STR_2 = (PT_WML_N_FLK(JL)-PT_BOT_N_FLK(JL))*ZFLAKE_BUOYPAR(PT_MNW_N_FLK(JL))
 IF(ZFLK_STR_2.LT.0._JPRB) THEN 
-  PH_ML_N_FLK(JL)  = PDEPTH_W(JL)
+  PH_ML_N_FLK(JL)  = ZDEPTH_W(JL)
   PT_WML_N_FLK(JL) = PT_MNW_N_FLK(JL)
   PT_BOT_N_FLK(JL) = PT_MNW_N_FLK(JL)
-  PC_T_N_FLK(JL)   = RC_T_MIN
+  PC_T_N_FLK(JL)   = ZC_T_CON
 END IF
 
 !------------------------------------------------------------------------------

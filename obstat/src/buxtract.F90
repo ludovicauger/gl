@@ -220,11 +220,11 @@ elseif (any(ireptyp==(/54,55,57,59/))) then  ! for 1C radiances (ATOVS/AIRS)
   endif
 elseif (ireptyp==89 .or. ireptyp==189) then                     ! cy21r2 geostat radiances
   iinst=nint(zsatid)
-elseif (ireptyp==206) then                     ! reo3 type o3, q, T retrievals
+elseif (ireptyp==206) then                     ! resat type o3, q, T retrievals
   iinst=1000000*nint(zsatid)+1000*nint(zsensor)+nint(zmethod)
 elseif (ireptyp==250) then
   iinst= 1000.*nint(zsatid) + nint(zsensor)  ! for gpsro
-elseif (any(ireptyp==(/122,127,136,137,139,65/))) then ! scat,ssm/i,satem
+elseif (any(ireptyp==(/122,127,136,137,139,302,65/))) then ! scat,ssm/i,satem
   iinst=nint(zsatid) ! for scat, ssm/i and satem.
 elseif (any(ireptyp==(/82,83,85,86,87/))) then ! old-style satobs
   if (zsatid==rindef) zsatid=0.   ! security
@@ -483,7 +483,7 @@ if (.not.llbufr) call abor1( &
  & 'buextract: This routine should only be called if cobsformat==BUFR')
 
 if (nbmess>=4) then               ! expect U1,V1,U2,V2
-  if (any(mfbmess(1,irtyp)==(/122,136,137,139/))) then    ! with type=SCAT
+  if (any(mfbmess(1,irtyp)==(/122,136,137,139,302/))) then    ! with type=SCAT
     if ( (int(rfbmess(1,idtyp))==11192).and.(int(rfbmess(2,idtyp))==11193).and.  &
          (int(rfbmess(3,idtyp))==11192).and.(int(rfbmess(4,idtyp))==11193) ) then
       zu1=rfbmess(1,iandp)

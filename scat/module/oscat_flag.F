@@ -1,9 +1,21 @@
       MODULE OSCAT_FLAG
-
+C
+C**** *OSCAT_FLAG*
+C
+C     AUTHOR.
+C     -------
+C          H. HERSBACH      *ECMWF*       05/05/10
+C
+C     MODIFICATIONS.
+C     --------------
+C         G. DE CHIARA      *ECMWF*       19/04/11
+C            Cheks based on the KNMI Quality flags
+C 
+C 
       IMPLICIT NONE
 
-      INTEGER, PARAMETER :: NBFLAG = 25
-      INTEGER            :: ISFLAG(0:NBFLAG,3)=0
+      INTEGER, PARAMETER :: NBFLAG = 15
+      INTEGER            :: ISFLAG(0:NBFLAG,3)=0, COUNTLAND
       CHARACTER*60       :: AAFLAG(0:NBFLAG)
 
       DATA AAFLAG/
@@ -14,65 +26,121 @@
      + "04: Inner antenna beam- - - - - - - - - - - - - - - - - - >",
      + "05: Sigma-0 cell forward of spacecraft                     ",
      + "06: Sigma-0 cell aft of spacecraft- - - - - - - - - - - - >",
-     + "07: Land                                                   ",
-     + "08: Sea - - - - - - - - - - - - - - - - - - - - - - - - - >",
-     + "09: Sigma-0 is poor                                        ",
-     + "10: Sigma-0 is OK - - - - - - - - - - - - - - - - - - - - >",
-     + "11: Kp is poor                                             ",
-     + "12: Kp is OK- - - - - - - - - - - - - - - - - - - - - - - >",
-     + "13: Invalid footprint                                      ",
-     + "14: Valid footprint - - - - - - - - - - - - - - - - - - - >",
-     + "15: Footprint contains saturated slice                     ",
-     + "16: Footprint does not contain saturated slice- - - - - - >",
-     + "17: No ice                                                 ",
-     + "18: Ice as per climatology and ocean as per sigma-0 data- >",
-     + "19: Ice as per climatology and sigma-0 data                ",
-     + "20: No sigma-0 data and ice flag reproduced from clim. data",
-     + "21: Bit No. 21 (reserved)                                  ",
-     + "22: Bit No. 22 (reserved) - - - - - - - - - - - - - - - - >",
-     + "23: Bit No. 23 (reserved)                                  ",
-     + "24: Bit No. 24 (reserved) - - - - - - - - - - - - - - - - >",
-     + "25: Bit No. 25 (reserved)                                  "/
-
+     + "07: Sigma-0 is negative                                    ",
+     + "08  Sigma-0 is positive - - - - - - - - - - - - - - - - - >",
+     + "09: KNMI Ice                                               ",                ",
+     + "10: KNMI Land - - - - - - - - - - - - - - - - - - - - - - >",
+     + "11: Monitoring Flag                                        ",
+     + "12: Monitoring Value- - - - - - - - - - - - - - - - - - - >",
+     + "13: Variational QC is set                                  ",
+     + "14: Wind Vector Cell Quality Flag is set - Wind not OK- - >",
+     + "15: Wind Vector Cell Quality Flag is not set - Wind OK     "/
+          
+     
       END MODULE OSCAT_FLAG
 
 C -------------------------------------------------------------------
 
-      SUBROUTINE DECODE_OSCAT_FLAG(IFLAG,LOK,
-     +                             LASC,LDESC,
-     +                             LOUTER,LINNER,
-     +                             LFORE,LAFT)
+      SUBROUTINE DECODE_OSCAT_FLAG(IFLAG ,IFLS, IWVQF, IDISAT,
+     +				   LOK,LASC,LDESC,IBEAM,NBEAM)
 
-      USE OSCAT_FLAG
+      USE OSCAT_FLAG  
       IMPLICIT NONE
 
       LOGICAL :: LASC,LDESC,LOUTER,LINNER,LFORE,LAFT,LOK
-      INTEGER :: IFLAG,I
-
-C   - Antenna identification
-      LASC  =BTEST(IFLAG,0)
-      LDESC =BTEST(IFLAG,1)
-      LOUTER=BTEST(IFLAG,2)
-      LINNER=BTEST(IFLAG,3)
-      LFORE =BTEST(IFLAG,4)
-      LAFT  =BTEST(IFLAG,5)
-
-C   - Some QC
+      INTEGER :: IFLAG,IDISAT,I,IFLS,IWVQF,NBEAM,KK
+      INTEGER,DIMENSION(4)	:: IBEAM
+      LOGICAL :: LOCFLAG(NBFLAG)
+      
+      LOCFLAG(1:NBFLAG)=.FALSE. 
       LOK=.TRUE.
-      IF(LASC   .EQV. LDESC )  LOK=.FALSE. ! Inconsistency
-      IF(LOUTER .EQV. LINNER)  LOK=.FALSE. ! Inconsistency
-      IF(LFORE  .EQV. LAFT  )  LOK=.FALSE. ! Inconsistency
-      IF(     BTEST(IFLAG, 7-1)) LOK=.FALSE. ! Land
-      IF(.NOT.BTEST(IFLAG, 8-1)) LOK=.FALSE. ! Not sea
-      IF(     BTEST(IFLAG, 9-1)) LOK=.FALSE. ! Sigma-0 is poor
-      IF(.NOT.BTEST(IFLAG,10-1)) LOK=.FALSE. ! Sigma-0 is not OK
-      IF(     BTEST(IFLAG,11-1)) LOK=.FALSE. ! Kp      is poor
-      IF(.NOT.BTEST(IFLAG,12-1)) LOK=.FALSE. ! Kp      is not OK
-      IF(     BTEST(IFLAG,13-1)) LOK=.FALSE. ! Invalid footprint
-      IF(.NOT.BTEST(IFLAG,14-1)) LOK=.FALSE. ! Not valid footprint
-      IF(     BTEST(IFLAG,15-1)) LOK=.FALSE. ! Footprint contains saturated slice
-      IF(.NOT.BTEST(IFLAG,16-1)) LOK=.FALSE. ! Footprint does contain saturated slice
-
+      COUNTLAND=0
+      
+                           
+C   -  Pass identification
+      IF (IDISAT > 270) LOCFLAG(1)=.TRUE. 
+      IF (IDISAT <= 270) LOCFLAG(2)=.TRUE. 
+      
+C   - Antenna identification   
+        	 
+         IF (NBEAM==1) THEN
+	 	LOCFLAG(4)=.TRUE. ; LOCFLAG(5)=.TRUE. 
+	 ENDIF
+	 IF (NBEAM==2) THEN
+	 	LOCFLAG(3)=.TRUE. ; LOCFLAG(5)=.TRUE. 
+	 ENDIF
+	 IF (NBEAM==3) THEN
+	 	LOCFLAG(4)=.TRUE. ; LOCFLAG(6)=.TRUE. 
+	 ENDIF
+	 IF (NBEAM==4) THEN 
+	 	LOCFLAG(3)=.TRUE. ; LOCFLAG(6)=.TRUE. 
+	 ENDIF
+       	 
+    
+     
+C   - Sigma nought sign   
+                 
+      IF(     BTEST(IFLAG, 11-1)) THEN 
+      	LOCFLAG(7)=.TRUE. ! Sigma nought is negative
+      ELSE      
+        LOCFLAG(8)=.TRUE. ! Sigma nought is positive 
+      ENDIF
+            
+  
+C   - Check Wind Vector Cell Quality Flag   	    
+      !WRITE(*,*) 'WVQF ', IWVQF
+      
+      IF(     BTEST(IWVQF, 7)) THEN 
+      	LOCFLAG(9)=.TRUE. ! KNMI Ice Flag Set
+      ENDIF
+      
+      IF(     BTEST(IWVQF, 8)) THEN 
+      	LOCFLAG(10)=.TRUE. ! KNMI Land Flag Set
+        !WRITE(*,*) 'KNMI LAND FLAG'
+	LOK=.FALSE.
+      ENDIF
+     
+      IF(     BTEST(IWVQF, 12)) THEN 
+      	LOCFLAG(11)=.TRUE. ! KNMI Monitoring Flag
+	!WRITE(*,*) 'KNMI Mon flag set'
+	LOK=.FALSE.
+      ENDIF
+      	      
+      IF(     BTEST(IWVQF, 11)) THEN 
+      	LOCFLAG(12)=.TRUE. ! KNMI Monitoring Value
+        !WRITE(*,*) 'KNMI Mon Value set'
+	LOK=.FALSE.
+      ENDIF
+     
+      IF(     BTEST(IWVQF, 9)) THEN 
+      	LOCFLAG(13)=.TRUE. ! KNMI Monitoring Flag
+	!WRITE(*,*) 'KNMI Variational QC set'
+	LOK=.FALSE.
+      ENDIF
+           
+      IF(     BTEST(IWVQF, 10)) THEN 
+      	LOCFLAG(14)=.TRUE. ! Wind Vector Cell QF set
+	LOK=.FALSE.; 
+	!WRITE(*,*) ' WIND VECTOR NOT OK ' 
+      ELSE      
+        LOCFLAG(15)=.TRUE. ! Wind Vector Cell QF not set 
+      ENDIF    
+                	    
+      
+C   - Some other QC
+      IF (LOCFLAG(1) .EQV. LOCFLAG(2)) THEN
+      	 LOK=.FALSE. ; WRITE(*,*) ' Inconsistency 1' 
+      ENDIF
+            
+      IF(LOCFLAG(3) .EQV. LOCFLAG(4)) THEN
+      	 LOK=.FALSE. ; WRITE(*,*) ' Inconsistency 1' 
+      ENDIF
+      
+      IF(LOCFLAG(5) .EQV. LOCFLAG(6)) THEN
+      	 LOK=.FALSE. ; WRITE(*,*) ' Inconsistency 1' 
+      ENDIF 
+      
+   
 C   - Update general statistics
 
                    ISFLAG(0,1)=ISFLAG(0,1)+1
@@ -80,7 +148,7 @@ C   - Update general statistics
       IF(.NOT.LOK) ISFLAG(0,3)=ISFLAG(0,3)+1
 
       DO I=1,NBFLAG
-         IF (BTEST(IFLAG,I-1)) THEN
+         IF (LOCFLAG(I)) THEN
                          ISFLAG(I,1)=ISFLAG(I,1)+1
             IF(     LOK) ISFLAG(I,2)=ISFLAG(I,2)+1
             IF(.NOT.LOK) ISFLAG(I,3)=ISFLAG(I,3)+1
@@ -88,6 +156,8 @@ C   - Update general statistics
       ENDDO
 
       END
+	
+
 
 C -------------------------------------------------------------------
 
@@ -105,5 +175,4 @@ C -------------------------------------------------------------------
          WRITE(*,'(A60,A2,3I8)')AAFLAG(I),": ",ISFLAG(I,1:3)
       ENDDO
       WRITE(*,'(86A1)')("-",I=1,86)
-
       END

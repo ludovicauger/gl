@@ -49,6 +49,9 @@ SUBROUTINE CLOUD_DETECT( &
 !        A.Collard     04-May-2006 Allow cross-band cloud detection
 !        A.Collard     15-Jan-2007 Initialise with automatic cross-band for 
 !                                  all channels from band 1 for IASI.
+!        R.Eresmaa     23-Sep-2010 Modify the cross-band option to be based
+!                                  on the lowest clear channel rather than on
+!                                  the highest cloud-contaminated one.
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -97,7 +100,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: Z__DBT(:),Z__LEVEL(:)
 !* 0.4 Local variables - digital filter parameters
 INTEGER(KIND=JPIM) :: I__CHAN_HIGH  ! First high channel cloud-free a-priori
 INTEGER(KIND=JPIM) :: I__CHAN_LOW   ! Lowest channel considered
-INTEGER(KIND=JPIM) :: I__FirstCloudyChannel ! Lowest cloud affected channel
+INTEGER(KIND=JPIM) :: I__FirstCloudyChannel ! Highest cloud affected channel
+INTEGER(KIND=JPIM) :: I__LastClearChannel ! Lowest clear channel
 INTEGER(KIND=JPIM) :: I__METHOD     ! Cloud detection method
 INTEGER(KIND=JPIM), POINTER :: I__Window_Width(:)
 
@@ -234,7 +238,8 @@ BAND_LOOP: DO JBAND = 1, I__Num_Bands         ! Loop over bands
 &        I__Window_Chans,            &
 &        I__Window_Width(JBAND),     &
 &        I__Cloud_Flag,              &
-&        I__FirstCloudyChannel)  
+&        I__FirstCloudyChannel,      &
+&        I__LastClearChannel)  
     K__CLOUD_FLAG(IDCHAN(1:I__NumFoundChans)) = &
 &                          I__Cloud_Flag(1:I__NumFoundChans)
 
@@ -242,7 +247,7 @@ BAND_LOOP: DO JBAND = 1, I__Num_Bands         ! Loop over bands
     IF (I__FirstCloudyChannel == 0) THEN   ! FOV is completely clear
        Z__Cloud_Level = 1.e20   ! Large value
     ELSE 
-       Z__Cloud_Level = P__Chan_Level(IDCHAN(I__FirstCloudyChannel))
+       Z__Cloud_Level = P__Chan_Level(IDCHAN(I__LastClearChannel))
     ENDIF
 
     ! Automatically do cross band cloud detection for all channels

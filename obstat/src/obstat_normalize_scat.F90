@@ -18,6 +18,8 @@ PROGRAM obstat_normalize_scat
 !  M. DAHOUI         ECMWF        200906         *Original*
 !
 
+
+
 IMPLICIT NONE
 
  
@@ -44,7 +46,7 @@ IMPLICIT NONE
 ! 3. Arrays for column selection and data
 !----------------------------------------
   LOGICAL :: l_hour
-  logical :: ldata, ldata_found,lswap_axis
+  logical :: ldata, ldata_found,lswap_axis,ltime_include
   INTEGER ::  &
     date                   ,& ! date of each data recoed (yyyymmddhh) 
     date_start,date_end    ,& ! date of each data recoed (yyyymmddhh) 
@@ -53,8 +55,6 @@ IMPLICIT NONE
     ntot=0                  ! total number of read data
 
   integer :: nvalx, nvaly, nfacx, nfacy 
-
-  integer :: iret
 
   real, allocatable :: data_in(:)
 
@@ -191,6 +191,8 @@ end type strucscat
 
 type(strucscat) :: statscat
 
+ NAMELIST /input/file_in,date_start,date_end
+
 ! 6. Namelist input
 !--------------------
 
@@ -198,17 +200,25 @@ type(strucscat) :: statscat
 ! Begin program sat_scat_plot
 !-------------------------------------------------------------------------------
  PRINT*,'BEGIN of normalize_scat'
+
+ date_start=-1     !Default, cover all the period
+ date_end=-1       !Default, cover all the period
+
+
+ read(*,input)
+
+ if (TRIM(file_in) == "" ) then
+   PRINT*, "No scat file to normalize. Abort"
+   STOP
+ endif
+
  
 !-------------------------------------------------------------------------------
 ! Section 0: set up defaults
 !-------------------------------------------------------------------------------
-  file_in='dummy'
-
   nlevels=2
   level(1)=1.
   level(2)=100.
-
-  READ(5,'(a)') file_in
 
   allocate (times_in(maxsteps))
 
@@ -221,7 +231,7 @@ type(strucscat) :: statscat
   lct=.false.
   read_loop: DO
 
-
+   ltime_include=.false.
    read(unit_in,'(a15)',END=100) ckey
    if (ckey(1:15) /= "#obstat scatter") backspace(unit_in)
 
@@ -232,12 +242,18 @@ type(strucscat) :: statscat
 
    iyymmddhh=(idate*100)+itime/100
    iyymmddhh_e=(idate2_t*100)+itime2_t/100
-   if ( count_t == 1 ) then
+
+
+   if ( (date_start .eq. -1 .and. date_end .eq. -1) .OR. (iyymmddhh .ge. date_start .and. iyymmddhh_e .le. date_end)) then 
+     ltime_include=.true.
+   endif
+   if (ltime_include) then
+    if ( count_t == 1 ) then
       times_in(count_t)=iyymmddhh
       count_t=count_t+1
       iyymmddhh1=iyymmddhh
       iyymmddhh2=iyymmddhh_e
-   else
+    else
       lct=.false.
       looptime1: do i=1, count_t
         if ( iyymmddhh == times_in(i) ) then
@@ -251,44 +267,46 @@ type(strucscat) :: statscat
          ict=count_t
          count_t=count_t+1
       endif
-   endif
-   if ( iyymmddhh1 .gt. iyymmddhh ) then
+    endif
+    if ( iyymmddhh1 .gt. iyymmddhh ) then
         iyymmddhh1=iyymmddhh
-   endif
-   if ( iyymmddhh2 .lt. iyymmddhh_e ) then
+    endif
+    if ( iyymmddhh2 .lt. iyymmddhh_e ) then
         iyymmddhh2=iyymmddhh_e
+    endif
    endif
 
-   if (.not.allocated(scatitemx)) ALLOCATE(scatitemx(nbscateritems))
-   if (.not.allocated(scatitemy)) ALLOCATE(scatitemy(nbscateritems))
-   if (.not.allocated(flagsel)) ALLOCATE(flagsel(nbflag))
-   if (.not.allocated(areas)) ALLOCATE(areas(nbareas))
-   read(unit_in,'(a6,1x,a)') ckey, cpress
+    if (.not.allocated(scatitemx)) ALLOCATE(scatitemx(nbscateritems))
+    if (.not.allocated(scatitemy)) ALLOCATE(scatitemy(nbscateritems))
+    if (.not.allocated(flagsel)) ALLOCATE(flagsel(nbflag))
+    if (.not.allocated(areas)) ALLOCATE(areas(nbareas))
+    read(unit_in,'(a6,1x,a)') ckey, cpress
 
-   if (trim(cpress) == 'yes') then
+    if (trim(cpress) == 'yes') then
      allocate(pres_t(nblev))
      allocate(pres_b(nblev))
      read(unit_in,fmt='(a240)') cline
      read(cline,fmt=*) ckey,(pres_t(il),il=1,nblev)
      read(unit_in,fmt='(a240)') cline
      read(cline,fmt=*) ckey,(pres_b(il),il=1,nblev)
-   endif
+    endif
 
-   read(unit_in,*) scatitemx(:)
-   read(unit_in,*) scatitemy(:)
-   read(unit_in,*) flagsel(:)
-   read(unit_in,*) areas(:)
+    read(unit_in,*) scatitemx(:)
+    read(unit_in,*) scatitemy(:)
+    read(unit_in,*) flagsel(:)
+    read(unit_in,*) areas(:)
 
-   if (.not. allocated(scatitemx_names)) allocate(scatitemx_names(nbscateritems))
-   if (.not. allocated(scatitemy_names)) allocate(scatitemy_names(nbscateritems))
 
-   do ia=1, nbscateritems
+    if (.not. allocated(scatitemx_names)) allocate(scatitemx_names(nbscateritems))
+    if (.not. allocated(scatitemy_names)) allocate(scatitemy_names(nbscateritems))
+
+    do ia=1, nbscateritems
      read(unit_in,'(a)') scatitemx_names(ia)
      read(unit_in,'(a)') scatitemy_names(ia)
-   enddo 
+    enddo 
 
 
-   if (.not.associated(statscat%ScatG)) then
+    if (.not.associated(statscat%ScatG)) then
       allocate(statscat%ScatG(nbareas,nblev,nbscateritems))
       do ia=1, nbareas
        do il=1, nblev
@@ -297,77 +315,79 @@ type(strucscat) :: statscat
         enddo
        enddo
       enddo
-   endif
+    endif
 
 
-   ldata=.false.
-   ldata_found=.false.
-   lswap_axis=.false.
-   do ia=1, nbareas
-   do il=1, nblev
-    do iy=1, nbscateritems
-      do if=1, nbflag
-        read(unit_in,'(a15,1x,5(i3.3,1x),4(f8.2,1x),2(i3.3,1x))') ckey,iaa,ill,iff,isctx,iscty,&
-          & zbinx0,zbiny0,zincxt,zincyt,nxscatt,nyscatt
-        read(unit_in,fmt='(a13,11(E15.8,1x))')  ckey,zmaxxt,zminxt,zmaxyt,zminyt,zsumxt,zsumyt,&
-           &  zsumxxt,zsumyyt,zsumxyt,zsumxy2t,nsumt
 
-        allocate(nsumxyt(nxscatt,nyscatt))
-        if (.not.associated(statscat%ScatG(ia,il,iy)%scat4D)) then
-          allocate(statscat%ScatG(ia,il,iy)%scat4D(nbflag,nxscatt,nyscatt))
-          allocate(statscat%ScatG(ia,il,iy)%zmaxx(nbflag))
-          allocate(statscat%ScatG(ia,il,iy)%zmaxy(nbflag))
-          allocate(statscat%ScatG(ia,il,iy)%zminx(nbflag))
-          allocate(statscat%ScatG(ia,il,iy)%zminy(nbflag))
-          allocate(statscat%ScatG(ia,il,iy)%zsumx(nbflag))
-          allocate(statscat%ScatG(ia,il,iy)%zsumy(nbflag))
-          allocate(statscat%ScatG(ia,il,iy)%zsumxx(nbflag))
-          allocate(statscat%ScatG(ia,il,iy)%zsumyy(nbflag))
-          allocate(statscat%ScatG(ia,il,iy)%zsumxy(nbflag))
-          allocate(statscat%ScatG(ia,il,iy)%zsumxy2(nbflag))
-          allocate(statscat%ScatG(ia,il,iy)%nsum(nbflag))
-          statscat%ScatG(ia,il,iy)%scat4D(:,:,:)=0.
-          statscat%ScatG(ia,il,iy)%zmaxx(:)=0
-          statscat%ScatG(ia,il,iy)%zmaxy(:)=0
-          statscat%ScatG(ia,il,iy)%zminx(:)=0
-          statscat%ScatG(ia,il,iy)%zminy(:)=0
-          statscat%ScatG(ia,il,iy)%zsumx(:)=0
-          statscat%ScatG(ia,il,iy)%zsumy(:)=0
-          statscat%ScatG(ia,il,iy)%zsumxx(:)=0
-          statscat%ScatG(ia,il,iy)%zsumyy(:)=0
-          statscat%ScatG(ia,il,iy)%zsumxy(:)=0
-          statscat%ScatG(ia,il,iy)%zsumxy2(:)=0
-        endif
+    ldata=.false.
+    ldata_found=.false.
+    lswap_axis=.false.
+    do ia=1, nbareas
+    do il=1, nblev
+     do iy=1, nbscateritems
+       do if=1, nbflag
+         read(unit_in,'(a15,1x,5(i3.3,1x),4(f8.2,1x),2(i3.3,1x))') ckey,iaa,ill,iff,isctx,iscty,&
+           zbinx0,zbiny0,zincxt,zincyt,nxscatt,nyscatt
+          read(unit_in,'(a13,1x,a)') ckey,cline
+          read(cline,fmt=*)  zmaxxt,zminxt,zmaxyt,zminyt,zsumxt,zsumyt,&
+                 zsumxxt,zsumyyt,zsumxyt,zsumxy2t,nsumt
 
-        do ix=1,nxscatt
-           read(unit_in,*) nsumxyt(ix,:)
-        enddo
-        read(unit_in,'(a)') ckey 
-
-        statscat%ScatG(ia,il,iy)%zbinx00=zbinx0
-        statscat%ScatG(ia,il,iy)%zbiny00=zbiny0
-        statscat%ScatG(ia,il,iy)%zincx=zincxt
-        statscat%ScatG(ia,il,iy)%zincy=zincyt
-        statscat%ScatG(ia,il,iy)%nxscat=nxscatt
-        statscat%ScatG(ia,il,iy)%nyscat=nyscatt
-
-        statscat%ScatG(ia,il,iy)%scat4D(if,:,:)=statscat%ScatG(ia,il,iy)%scat4D(if,:,:)+nsumxyt(:,:)
-        statscat%ScatG(ia,il,iy)%zmaxx(if)=max(statscat%ScatG(ia,il,iy)%zmaxx(if),zmaxxt)
-        statscat%ScatG(ia,il,iy)%zminx(if)=min(statscat%ScatG(ia,il,iy)%zminx(if),zminxt)
-        statscat%ScatG(ia,il,iy)%zmaxy(if)=max(statscat%ScatG(ia,il,iy)%zmaxy(if),zmaxyt)
-        statscat%ScatG(ia,il,iy)%zminy(if)=min(statscat%ScatG(ia,il,iy)%zminy(if),zminyt)
-        statscat%ScatG(ia,il,iy)%zsumx(if)=statscat%ScatG(ia,il,iy)%zsumx(if)+zsumxt
-        statscat%ScatG(ia,il,iy)%zsumy(if)=statscat%ScatG(ia,il,iy)%zsumy(if)+zsumyt
-        statscat%ScatG(ia,il,iy)%zsumxx(if)=statscat%ScatG(ia,il,iy)%zsumxx(if)+zsumxxt
-        statscat%ScatG(ia,il,iy)%zsumyy(if)=statscat%ScatG(ia,il,iy)%zsumyy(if)+zsumyyt
-        statscat%ScatG(ia,il,iy)%zsumxy(if)=statscat%ScatG(ia,il,iy)%zsumxy(if)+zsumxyt
-        statscat%ScatG(ia,il,iy)%zsumxy2(if)=statscat%ScatG(ia,il,iy)%zsumxy2(if)+zsumxy2t
-        statscat%ScatG(ia,il,iy)%nsum(if)=sum(statscat%ScatG(ia,il,iy)%scat4D(if,:,:))
-
-        deallocate(nsumxyt)
+         allocate(nsumxyt(nxscatt,nyscatt))
+         if (.not.associated(statscat%ScatG(ia,il,iy)%scat4D)) then
+           allocate(statscat%ScatG(ia,il,iy)%scat4D(nbflag,nxscatt,nyscatt))
+           allocate(statscat%ScatG(ia,il,iy)%zmaxx(nbflag))
+           allocate(statscat%ScatG(ia,il,iy)%zmaxy(nbflag))
+           allocate(statscat%ScatG(ia,il,iy)%zminx(nbflag))
+           allocate(statscat%ScatG(ia,il,iy)%zminy(nbflag))
+           allocate(statscat%ScatG(ia,il,iy)%zsumx(nbflag))
+           allocate(statscat%ScatG(ia,il,iy)%zsumy(nbflag))
+           allocate(statscat%ScatG(ia,il,iy)%zsumxx(nbflag))
+           allocate(statscat%ScatG(ia,il,iy)%zsumyy(nbflag))
+           allocate(statscat%ScatG(ia,il,iy)%zsumxy(nbflag))
+           allocate(statscat%ScatG(ia,il,iy)%zsumxy2(nbflag))
+           allocate(statscat%ScatG(ia,il,iy)%nsum(nbflag))
+           statscat%ScatG(ia,il,iy)%scat4D(:,:,:)=0.
+           statscat%ScatG(ia,il,iy)%zmaxx(:)=0
+           statscat%ScatG(ia,il,iy)%zmaxy(:)=0
+           statscat%ScatG(ia,il,iy)%zminx(:)=0
+           statscat%ScatG(ia,il,iy)%zminy(:)=0
+           statscat%ScatG(ia,il,iy)%zsumx(:)=0
+           statscat%ScatG(ia,il,iy)%zsumy(:)=0
+           statscat%ScatG(ia,il,iy)%zsumxx(:)=0
+           statscat%ScatG(ia,il,iy)%zsumyy(:)=0
+           statscat%ScatG(ia,il,iy)%zsumxy(:)=0
+           statscat%ScatG(ia,il,iy)%zsumxy2(:)=0
+         endif
+ 
+         do ix=1,nxscatt
+            read(unit_in,*) nsumxyt(ix,:)
+         enddo
+         read(unit_in,'(a)') ckey 
+ 
+         if (ltime_include) then
+          statscat%ScatG(ia,il,iy)%zbinx00=zbinx0
+          statscat%ScatG(ia,il,iy)%zbiny00=zbiny0
+          statscat%ScatG(ia,il,iy)%zincx=zincxt
+          statscat%ScatG(ia,il,iy)%zincy=zincyt
+          statscat%ScatG(ia,il,iy)%nxscat=nxscatt
+          statscat%ScatG(ia,il,iy)%nyscat=nyscatt
+  
+          statscat%ScatG(ia,il,iy)%scat4D(if,:,:)=statscat%ScatG(ia,il,iy)%scat4D(if,:,:)+nsumxyt(:,:)
+          statscat%ScatG(ia,il,iy)%zmaxx(if)=max(statscat%ScatG(ia,il,iy)%zmaxx(if),zmaxxt)
+          statscat%ScatG(ia,il,iy)%zminx(if)=min(statscat%ScatG(ia,il,iy)%zminx(if),zminxt)
+          statscat%ScatG(ia,il,iy)%zmaxy(if)=max(statscat%ScatG(ia,il,iy)%zmaxy(if),zmaxyt)
+          statscat%ScatG(ia,il,iy)%zminy(if)=min(statscat%ScatG(ia,il,iy)%zminy(if),zminyt)
+          statscat%ScatG(ia,il,iy)%zsumx(if)=statscat%ScatG(ia,il,iy)%zsumx(if)+zsumxt
+          statscat%ScatG(ia,il,iy)%zsumy(if)=statscat%ScatG(ia,il,iy)%zsumy(if)+zsumyt
+          statscat%ScatG(ia,il,iy)%zsumxx(if)=statscat%ScatG(ia,il,iy)%zsumxx(if)+zsumxxt
+          statscat%ScatG(ia,il,iy)%zsumyy(if)=statscat%ScatG(ia,il,iy)%zsumyy(if)+zsumyyt
+          statscat%ScatG(ia,il,iy)%zsumxy(if)=statscat%ScatG(ia,il,iy)%zsumxy(if)+zsumxyt
+          statscat%ScatG(ia,il,iy)%zsumxy2(if)=statscat%ScatG(ia,il,iy)%zsumxy2(if)+zsumxy2t
+          statscat%ScatG(ia,il,iy)%nsum(if)=sum(statscat%ScatG(ia,il,iy)%scat4D(if,:,:))
+         endif
+       enddo
       enddo
-    enddo
-   enddo
+     enddo
    enddo
 
   enddo read_loop

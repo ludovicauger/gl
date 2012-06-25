@@ -12,7 +12,7 @@ implicit none
 
 integer jj,js,idx,idxitm
 integer ichan,inum,imaxchan
-real zzz,zfrequency
+real zzz,zfrequency,zwavenum, zpress
 
 
 character (len=*), intent(in) :: cFname  ! input file that contains soft stats
@@ -73,7 +73,7 @@ rewind(iunitairs)
 imaxchan=0
 inum=0
 do
-  read(iunitairs,*,end=998,err=994) ichan,zfrequency
+  read(iunitairs,*,end=998,err=994) ichan,ichan,zwavenum,zfrequency,zpress
   inum=inum+1
   imaxchan=max(imaxchan,ichan)
 enddo
@@ -84,6 +84,8 @@ if (inum.gt.0 .and. iverb>0) print*,' Airs arrays allocated. mairsindex(',imaxch
 if (.not.allocated(mairsindex)) allocate(mairsindex(imaxchan))
 if (.not.allocated(mairschannel)) allocate(mairschannel(inum))
 if (.not.allocated(airsfreq)) allocate(airsfreq(inum))
+if (.not.allocated(airswavenum)) allocate(airswavenum(inum))
+if (.not.allocated(airspress)) allocate(airspress(inum))
 
 mairsindex(:)=-99
 airsfreq(:)=-999.
@@ -92,11 +94,13 @@ rewind(iunitairs)
 
 inum=0
 do
-  read(iunitairs,*,end=999,err=994) ichan,zfrequency
+  read(iunitairs,*,end=999,err=994) ichan,ichan,zwavenum,zfrequency,zpress
   inum=inum+1
   mairsindex(ichan)=inum
   mairschannel(inum)=ichan
   airsfreq(inum)=zfrequency
+  airswavenum(inum)=zwavenum
+  airspress(inum)=zpress
 enddo
 999 continue
 
@@ -108,7 +112,7 @@ rewind(iunitiasi)
 imaxchan=0
 inum=0
 do
-  read(iunitiasi,*,end=910,err=911) ichan,zfrequency
+  read(iunitiasi,*,end=910,err=911) ichan,ichan,zwavenum,zfrequency,zpress
   inum=inum+1
   imaxchan=max(imaxchan,ichan)
 enddo
@@ -119,6 +123,8 @@ if (inum.gt.0 .and. iverb>0) print*,' IASI arrays allocated. miasiindex(',imaxch
 if (.not.allocated(miasiindex)) allocate(miasiindex(imaxchan))
 if (.not.allocated(miasichannel)) allocate(miasichannel(inum))
 if (.not.allocated(iasifreq)) allocate(iasifreq(inum))
+if (.not.allocated(iasiwavenum)) allocate(iasiwavenum(inum))
+if (.not.allocated(iasipress)) allocate(iasipress(inum))
 
 
 miasiindex(:)=-99
@@ -128,11 +134,13 @@ rewind(iunitiasi)
 
 inum=0
 do
-  read(iunitiasi,*,end=913,err=911) ichan,zfrequency
+  read(iunitiasi,*,end=913,err=911) ichan,ichan,zwavenum,zfrequency,zpress
   inum=inum+1
   miasiindex(ichan)=inum
   miasichannel(inum)=ichan
   iasifreq(inum)=zfrequency
+  iasiwavenum(inum)=zwavenum
+  iasipress(inum)=zpress
 enddo
 913 continue
 

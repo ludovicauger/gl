@@ -89,6 +89,7 @@ END INTERFACE
 #include "ecset_thsafe.intfb.h"
 #include "post_prsta.intfb.h"
 #include "pre_prsta.intfb.h"
+#include "pre_prsta_init.intfb.h"
 #include "prsta.intfb.h"
 #include "sufger.intfb.h"
 #include "sufglim.intfb.h"
@@ -157,7 +158,7 @@ DO JSLOT = 1,IACTIM
   ITS(JSLOT) = JSLOT
 ENDDO
 
-CALL PRE_PRSTA(.TRUE.,ILEN)
+CALL PRE_PRSTA_INIT
 
 INUMT = OML_MAX_THREADS()
 LL_OPENMP_SCREEN = &
@@ -288,7 +289,7 @@ TIMESLOT_LOOP: DO JSLOT = 1,IACTIM
 
 !*          2.8.2 PREPARE FOR PRINT STAT
    
-  CALL PRE_PRSTA(.FALSE.,ILEN)
+  CALL PRE_PRSTA(ILEN)
 
 !*          2.8.3 PUT THE DB AWAY
 

@@ -23,7 +23,6 @@ USE YOS_SW    , ONLY : RSUN,RALBICE_AR,RALBICE_AN,RWEIGHT
 USE YOS_RAD   , ONLY : LCCNL,LCCNO,RCCNSEA,RCCNLND,LE4ALB
 USE YOS_CST   , ONLY : RDAY,RTT
 
-#ifdef DOC
 !**** *SURFRAD  - COMPUTES RADIATIVE PROPERTIES OF SURFACE
 
 !     PURPOSE.
@@ -105,7 +104,6 @@ USE YOS_CST   , ONLY : RDAY,RTT
 !     E. Dutra/G. Balsamo   01-05-2008 Add lake tile
 !     E. Dutra              16-11-2009 snow 2099 cleaning / changes albedo of shaded snow 
 !-----------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

@@ -2,7 +2,7 @@ SUBROUTINE CUBASEN &
  & ( KIDIA,    KFDIA,    KLON,     KLEV,&
  & PTENH,    PQENH,    PGEOH,    PAPH,&
  & PQHFL,    PAHFS,&
- & PTEN,     PQEN,     PGEO,&
+ & PTEN,     PQEN,     PQSEN,    PGEO,&
  & PUEN,     PVEN,&
  & PTU,      PQU,      PLU,      PUU,      PVU ,  PWUBASE,&
  & KLAB,     LDCUM,    LDSC,     KCBOT,    KBOTSC,&
@@ -52,6 +52,7 @@ SUBROUTINE CUBASEN &
 !    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS             PA
 !    *PTEN*         PROVISIONAL ENVIRONMENT TEMPERATURE (T+1)       K
 !    *PQEN*         PROVISIONAL ENVIRONMENT SPEC. HUMIDITY (T+1)  KG/KG
+!    *PQSEN*        PROVISIONAL ENVIRONMENT SATU. HUMIDITY (T+1)  KG/KG
 !    *PGEO*         GEOPOTENTIAL                                  M2/S2
 !    *PUEN*         PROVISIONAL ENVIRONMENT U-VELOCITY (T+1)       M/S
 !    *PVEN*         PROVISIONAL ENVIRONMENT V-VELOCITY (T+1)       M/S
@@ -110,7 +111,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RCPD     ,RETV, RD, RG,&
  & RLVTT    ,RLSTT    ,RTT  
 USE YOEVDF   , ONLY : RKAP   
-USE YOECUMF  , ONLY : LMFDUDV, ENTRPEN, RDEPTHS, NJKT1, NJKT2
+USE YOECUMF  , ONLY : LMFDUDV, ENTRORG, RDEPTHS, NJKT1, NJKT2 !,ENTRPEN
 USE YOECLDP  , ONLY : RLMIN
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
@@ -131,6 +132,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQHFL(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFS(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTEN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQEN(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSEN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUEN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVEN(KLON,KLEV) 
@@ -214,13 +216,6 @@ DO JL=KIDIA,KFDIA
   LLFIRST(JL)=.TRUE.
   KDPL(JL)=KLEV
 ENDDO
-
-! Set last possible departure level and last updraft computation level
-! NOT Bit-reproducible
-!DO JK=KLEV+1,2,-1
-!  IF((PAPH(KIDIA,KLEV+1)-PAPH(KIDIA,JK)) < 350.E2_JPRB ) JKT1=JK
-!  IF(PAPH(KIDIA,JK) > 60.E2_JPRB ) JKT2=JK
-!END DO
 
 JKT1=NJKT1
 JKT2=NJKT2
@@ -381,35 +376,35 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
           ZSF = (ZSENH(JL,JK+1) + ZSENH(JL,JK))*0.5_JPRB
           ZTMP = 1.0_JPRB/(1.0_JPRB+ZMIX(JL))
           ZQU(JL,JK)= (ZQU(JL,JK+1)*(1.0_JPRB-ZMIX(JL))&
-           & +2.0_JPRB*ZMIX(jl)*ZQF) * ZTMP  
+         & +2.0_JPRB*ZMIX(JL)*ZQF) * ZTMP  
           ZSUH (JL,JK)= (ZSUH(JL,JK+1)*(1.0_JPRB-ZMIX(JL))&
-           & +2.0_JPRB*ZMIX(jl)*ZSF) * ZTMP  
+         & +2.0_JPRB*ZMIX(JL)*ZSF) * ZTMP  
           ZQOLD(JL)  = ZQU(JL,JK)
           ZTU (JL,JK) = (ZSUH(JL,JK)-PGEOH(JL,JK))*ZRCPD
           ZPH  (JL)    = PAPH(JL,JK)
         ENDIF
       ENDDO
-     
+
     ELSE
 
       DO JL=KIDIA,KFDIA
         IF (LLGO_ON(JL)) THEN
           IS         = IS+1
-          ZDZ(JL)        = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
+          ZDZ(JL)    = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
           ZQF = (PQENH(JL,JK+1) + PQENH(JL,JK))*0.5_JPRB
           ZSF = (ZSENH(JL,JK+1) + ZSENH(JL,JK))*0.5_JPRB
-         !ZMIX(JL)=ENTRPEN*ZDZ(JL)
-          ZMIX(JL)=2.0_JPRB*ENTRPEN*ZDZ(JL)*(PAPH(JL,JK)/PAPH(JL,KLEV+1))**3
+        ! ZMIX(JL)=2.0_JPRB*ENTRPEN*ZDZ(JL)*(PAPH(JL,JK)/PAPH(JL,KLEV+1))**3
+          ZMIX(JL)=0.4_JPRB*ENTRORG*ZDZ(JL)*MIN(1.0_JPRB,(PQSEN(JL,JK)/PQSEN(JL,KLEV))**3)
           ZQU(JL,JK)= ZQU(JL,JK+1)*(1.0_JPRB-ZMIX(JL))+ ZQF*ZMIX(JL)
           ZSUH(JL,JK)= ZSUH(JL,JK+1)*(1.0_JPRB-ZMIX(JL))+ ZSF*ZMIX(JL)
           ZQOLD(JL)  = ZQU(JL,JK)
-          ZTU (JL,JK) = (ZSUH(JL,JK)-PGEOH(JL,JK))*ZRCPD
-          ZPH  (JL)    = PAPH(JL,JK)
+          ZTU (JL,JK)= (ZSUH(JL,JK)-PGEOH(JL,JK))*ZRCPD
+          ZPH  (JL)  = PAPH(JL,JK)
         ENDIF
       ENDDO
-  
+
     ENDIF
-       
+
     IF (IS == 0) EXIT
      
     IK=JK
@@ -603,16 +598,6 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
         ENDIF
       ENDDO
     ENDDO
-  ! IF(LMFDUDV) THEN
-  !   DO JL=KIDIA,KFDIA
-  !     IF(LDCUM(JL)) THEN
-  !       IKB=KCBOT(JL)
-  !       ZZ=1.0_JPRB/(PAPH(JL,JKK+1)-PAPH(JL,IKB))
-  !       PUU(JL,JKK)=ZUU(JL,JKK)*ZZ
-  !       PVU(JL,JKK)=ZVU(JL,JKK)*ZZ
-  !     ENDIF
-  !   ENDDO
-  ! ENDIF
   ENDIF
    
   IF( JKK < KLEV ) THEN

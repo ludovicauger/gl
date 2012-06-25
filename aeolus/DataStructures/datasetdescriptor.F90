@@ -1,8 +1,3 @@
-! TODO: according to the Envisat product specification (which defines 
-!       missing values for not used items in the MPH/SPH/DSD)
-!       the FILENAME field in the DSD MAYBE SET to "NOT USED"
-!       so lets just do this as a clean-up action. JK, 2-mar-2007
-
 module DataSetDescriptor
   !  #[ Documentation
 
@@ -49,7 +44,9 @@ module DataSetDescriptor
   !    18-Jan-2008  J. de Kloe implement workaround to adapt to the changed 
   !                            DSD tagname in L1B v1.08 products
   !    11-Jun-2008  J. de Kloe made Read_DSD_from_KVT generic
-  !
+  !    25-Jun-2010  J. de Kloe added seek_dataset and verify_dataset_nbytes
+  !    12-Jul-2010  J. de Kloe added error handlers on some write statements
+  ! 
   !  #] 
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -60,18 +57,20 @@ module DataSetDescriptor
                         xml_node_get_string
   USE EE_CFI_Datatypes, only: maxlen_IntAl, maxlen_IntAd, &
                               SetIntAl, SetIntAd, GetIntAd, GetIntAl, &
-                              IntAl, IntAd
+                              IntAl, IntAd, add_xml_item, &
+                              Check_Unit_from_xml_tree
   USE KVT_module, only: write_kvt_string, write_spare_kvt_string, &
                         read_kvt_string, read_spare_kvt_string, &
                         Compare_XML_to_KVT_item_Repl
   USE Buffering, only: BufferedFile_type
   USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type, GetFilePointer, &
-                            Init_DirectBinaryIO_fileunit
+                            Init_DirectBinaryIO_fileunit, SetFilePointer
 
   ! support modules
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE ErrorHandler, only: no_error, error_programming, &
-                          error_reading_file !, error_allocate
+                          error_reading_file, error_writing_file
+                          !error_allocate
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
   USE Numerics, only: i8_
@@ -233,22 +232,25 @@ contains
     error_flag = no_error
 
     IF (.not. associated(DSD)) THEN
-       write(fileunit,"(a)") trim(prefix)//" [seems not associated]"
+       write(fileunit,"(a)",err=999) trim(prefix)//" [seems not associated]"
        return
     END IF
 
     txt = DSD%DS_NAME
     IF (len_trim(txt).eq.0) txt = "[empty]"
 
-    write(fileunit,"(a)") trim(prefix)//"%DS_NAME                = "//trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%DS_NAME                = "//trim(txt)
 
     txt = DSD%DS_TYPE
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)") trim(prefix)//"%DS_TYPE                = "//trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%DS_TYPE                = "//trim(txt)
 
     txt = DSD%FILENAME
     IF (len_trim(txt).eq.0) txt = "<THIS DSD HAS NO FILE>" 
-    write(fileunit,"(a)") trim(prefix)//"%FILENAME               = "//trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%FILENAME               = "//trim(txt)
 
     txt = DSD%DS_OFFSET
     IF (len_trim(txt).eq.0) THEN ! this should never happen
@@ -260,7 +262,8 @@ contains
        txt = "[empty]"
     END IF
     IF (trim(txt) .eq. missing_indicator_bytes_IntAd) txt = "[missing]"
-    write(fileunit,"(a)") trim(prefix)//"%DS_OFFSET              = "//trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%DS_OFFSET              = "//trim(txt)//" [bytes]"
 
     txt = DSD%DS_SIZE
     IF (len_trim(txt).eq.0) THEN ! this should never happen
@@ -272,7 +275,8 @@ contains
        txt = "[empty]"
     END IF
     IF (trim(txt) .eq. missing_indicator_bytes_IntAl) txt = "[missing]"
-    write(fileunit,"(a)") trim(prefix)//"%DS_SIZE                = "//trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%DS_SIZE                = "//trim(txt)//" [bytes]"
 
     txt = DSD%NUM_DSR
     IF (len_trim(txt).eq.0) THEN ! this should never happen
@@ -284,7 +288,8 @@ contains
        txt = "[empty]"
     END IF
     IF (trim(txt) .eq. missing_indicator_bytes_IntAl) txt = "[missing]"
-    write(fileunit,"(a)") trim(prefix)//"%NUM_DSR                = "//trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%NUM_DSR                = "//trim(txt)
 
     txt = DSD%DSR_SIZE
     IF (len_trim(txt).eq.0) THEN ! this should never happen
@@ -296,13 +301,18 @@ contains
        txt = "[empty]"
     END IF
     IF (trim(txt) .eq. missing_indicator_bytes_IntAl) txt = "[missing]"
-    write(fileunit,"(a)") trim(prefix)//"%DSR_SIZE               = "//trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%DSR_SIZE               = "//trim(txt)//" [bytes]"
 
     txt = DSD%BYTE_ORDER
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)") trim(prefix)//"%BYTE_ORDER             = "//trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%BYTE_ORDER             = "//trim(txt)
 
     ! Spare_1
+
+    ! the next items are derived from the character strings above
+    ! for our own convenience, and are not part of the DSD datastructure
 
     IF (DSD%start_of_ds .eq. missing_indicator_bytes) THEN
        txt_IntAd = "[missing]"
@@ -310,7 +320,7 @@ contains
        call SetIntAd(DSD%start_of_ds,txt_IntAd,error_flag)
        IF (error_flag .ne. no_error) return
     END IF
-    write(fileunit,"(a)") &
+    write(fileunit,"(a)",err=999) &
          trim(prefix)//"%start_of_ds            = "//trim(txt_IntAd)
 
     IF (DSD%end_of_ds .eq. missing_indicator_bytes) THEN
@@ -319,7 +329,7 @@ contains
        call SetIntAd(DSD%end_of_ds,txt_IntAd,error_flag)
        IF (error_flag .ne. no_error) return
     END IF
-    write(fileunit,"(a)") &
+    write(fileunit,"(a)",err=999) &
          trim(prefix)//"%end_of_ds              = "//trim(txt_IntAd)
 
     IF (DSD%nr_of_dataset_records .eq. missing_indicator_bytes) THEN
@@ -328,7 +338,7 @@ contains
        call SetIntAl(DSD%nr_of_dataset_records,txt_IntAl,error_flag)
        IF (error_flag .ne. no_error) return
     END IF
-    write(fileunit,"(a)") &
+    write(fileunit,"(a)",err=999) &
          trim(prefix)//"%nr_of_dataset_records  = "//trim(txt_IntAl)
 
     IF (DSD%size_of_one_dsr .eq. missing_indicator_bytes) THEN
@@ -337,7 +347,7 @@ contains
        call SetIntAl(DSD%size_of_one_dsr,txt_IntAl,error_flag)
        IF (error_flag .ne. no_error) return
     END IF
-    write(fileunit,"(a)") &
+    write(fileunit,"(a)",err=999) &
          trim(prefix)//"%size_of_one_dsr        = "//trim(txt_IntAl)
 
     IF (DSD%size_of_ds .eq. missing_indicator_bytes) THEN
@@ -346,8 +356,14 @@ contains
        call SetIntAl(DSD%size_of_ds,txt_IntAl,error_flag)
        IF (error_flag .ne. no_error) return
     END IF
-    write(fileunit,"(a)") &
+    write(fileunit,"(a)",err=999) &
          trim(prefix)//"%size_of_ds             = "//trim(txt_IntAl)
+
+    return
+
+999 call logmsg(log_error,"error writing to ascii output file")
+    error_flag  = error_writing_file
+    return
 
   end subroutine AsciiWrite_DSD
     !  #]
@@ -386,102 +402,76 @@ contains
     item(:) = ' '
 
     item_name = "Ds_Name"
+    item(:) = ' '
     if (associated(DSD)) item = DSD%Ds_Name
     ! add this item
-    call xml_tree_add_child(xml_tree,path_dsd,item_name,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    path = trim(path_dsd)//"/"//trim(item_name)
-    call xml_tree_set_string_node_value(xml_tree,path,trim(adjustl(item)),&
-                                        error_flag)
+    call add_xml_item(xml_tree, path_dsd, item_name, item, error_flag )
     IF (error_flag .ne. no_error) return
 
     item_name = "Ds_Type"
+    item(:) = ' '
     if (associated(DSD)) item = DSD%Ds_Type
     ! add this item
-    call xml_tree_add_child(xml_tree,path_dsd,item_name,error_flag)
-    IF (error_flag .ne. no_error) return
-    path = trim(path_dsd)//"/"//trim(item_name)
-    call xml_tree_set_string_node_value(xml_tree,path,trim(adjustl(item)),&
-                                        error_flag)
+    call add_xml_item(xml_tree, path_dsd, item_name, item, error_flag )
     IF (error_flag .ne. no_error) return
 
     item_name = "Filename"
+    item(:) = ' '
     if (associated(DSD)) item = DSD%Filename
     ! add this item
-    call xml_tree_add_child(xml_tree,path_dsd,item_name,error_flag)
-    IF (error_flag .ne. no_error) return
-    path = trim(path_dsd)//"/"//trim(item_name)
-    call xml_tree_set_string_node_value(xml_tree,path,trim(adjustl(item)),&
-                                        error_flag)
+    call add_xml_item(xml_tree, path_dsd, item_name, item, error_flag )
     IF (error_flag .ne. no_error) return
 
     item_name = "Ds_Offset"
+    item(:) = ' '
     if (associated(DSD)) item = DSD%Ds_Offset
     ! add this item
-    call xml_tree_add_child(xml_tree,path_dsd,item_name,error_flag)
-    IF (error_flag .ne. no_error) return
-    path = trim(path_dsd)//"/"//trim(item_name)
-    call xml_tree_set_string_node_value(xml_tree,path,trim(adjustl(item)),&
-                                        error_flag)
+    call add_xml_item(xml_tree, path_dsd, item_name, item, error_flag, &
+                      phys_unit="bytes")
     IF (error_flag .ne. no_error) return
 
     item_name = "Ds_Size"
+    item(:) = ' '
     if (associated(DSD)) item = DSD%Ds_Size
     ! add this item
-    call xml_tree_add_child(xml_tree,path_dsd,item_name,error_flag)
-    IF (error_flag .ne. no_error) return
-    path = trim(path_dsd)//"/"//trim(item_name)
-    call xml_tree_set_string_node_value(xml_tree,path,trim(adjustl(item)),&
-                                        error_flag)
+    call add_xml_item(xml_tree, path_dsd, item_name, item, error_flag, &
+                      phys_unit="bytes")
     IF (error_flag .ne. no_error) return
 
     item_name = "Num_Dsr"
+    item(:) = ' '
     if (associated(DSD)) item = DSD%Num_Dsr
     ! add this item
-    call xml_tree_add_child(xml_tree,path_dsd,item_name,error_flag)
-    IF (error_flag .ne. no_error) return
-    path = trim(path_dsd)//"/"//trim(item_name)
-    call xml_tree_set_string_node_value(xml_tree,path,trim(adjustl(item)),&
-                                        error_flag)
+    call add_xml_item(xml_tree, path_dsd, item_name, item, error_flag )
     IF (error_flag .ne. no_error) return
 
     item_name = "Dsr_Size"
+    item(:) = ' '
     if (associated(DSD)) item = DSD%Dsr_Size
     ! add this item
-    call xml_tree_add_child(xml_tree,path_dsd,item_name,error_flag)
-    IF (error_flag .ne. no_error) return
-    path = trim(path_dsd)//"/"//trim(item_name)
-    call xml_tree_set_string_node_value(xml_tree,path,trim(adjustl(item)),&
-                                        error_flag)
+    call add_xml_item(xml_tree, path_dsd, item_name, item, error_flag, &
+                      phys_unit="bytes")
     IF (error_flag .ne. no_error) return
 
     item_name = "Byte_Order"
+    item(:) = ' '
     if (associated(DSD)) item = DSD%Byte_Order
     ! add this item
-    call xml_tree_add_child(xml_tree,path_dsd,item_name,error_flag)
-    IF (error_flag .ne. no_error) return
-    path = trim(path_dsd)//"/"//trim(item_name)
-    call xml_tree_set_string_node_value(xml_tree,path,trim(adjustl(item)),&
-                                        error_flag)
+    call add_xml_item(xml_tree, path_dsd, item_name, item, error_flag )
     IF (error_flag .ne. no_error) return
 
     ! Spare 1
     item_name = "Spare_1"
     item=newline
     ! add this item
-    call xml_tree_add_child(xml_tree,path_dsd,item_name,error_flag)
-    IF (error_flag .ne. no_error) return
-    path = trim(path_dsd)//"/"//trim(item_name)
-    call xml_tree_set_string_node_value(xml_tree,path,trim(adjustl(item)),&
-                                        error_flag)
+    call add_xml_item(xml_tree, path_dsd, item_name, item, error_flag )
     IF (error_flag .ne. no_error) return
     
   end subroutine Add_DSD_to_xml_SPH
     !  #]
   subroutine Get_DSD_from_xml_tree(xml_tree, path_in, &
                                    DSD, which_DSD, exp_ds_name, exp_ds_type,&
-                                   error_flag,workaround)
+                                   error_flag,workaround,workaround2)
     !  #[
     TYPE(xml_node_type), pointer     :: xml_tree    ! input
     character(len=*),    intent(in)  :: path_in     ! input
@@ -491,6 +481,7 @@ contains
     character(len=*),    intent(in)  :: exp_ds_type ! input
     integer,             intent(out) :: error_flag  ! output
     logical, optional,   intent(in)  :: workaround  ! optional input
+    logical, optional,   intent(in)  :: workaround2 ! optional input
 
     ! local variables                                                          
     integer                     :: ios
@@ -500,17 +491,27 @@ contains
     character(len=max_str_len)  :: attr_name
     character(len=max_str_len)  :: attr_value
     character(len=3)            :: which_DSD_string
+    character(len=10)           :: expected_unit
     integer                     :: DSD_count
     integer(IntAd)              :: value_IntAd
     integer(IntAl)              :: value_IntAl
     integer                     :: pos
     logical                     :: use_workaround
+    logical                     :: use_workaround2
 
     ! init
     error_flag = no_error
 
+    ! implemented workarounds:
+    ! -workaround: allows the tag List_of_Data_Set_Descriptors in stead
+    !              of the correct one List_of_Dsds
+    ! -workaround2: allows for the unit attributes to be missing in the xml
+
     use_workaround = .false.
     if (present(workaround)) use_workaround = workaround
+
+    use_workaround2 = .false.
+    if (present(workaround2)) use_workaround2 = workaround2
 
     IF (.not. associated(DSD)) THEN
        print *,"ERROR in Get_DSD_from_xml_tree():"
@@ -625,12 +626,26 @@ contains
          check_length_xml_item(text,path,maxlen_IntAd,& 
                                "Get_DSD_from_xml_tree")
 
+    ! check the unit
+    expected_unit = 'bytes'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag, &
+                                  warn_only=use_workaround2)
+    IF (error_flag .ne. no_error) return
+
     path = trim(dsd_path)//"/Ds_Size"
     call xml_node_get_string(xml_tree,path,text,error_flag) 
     IF (error_flag .ne. no_error) return
     DSD%DS_Size = & 
          check_length_xml_item(text,path,maxlen_IntAl,& 
                                "Get_DSD_from_xml_tree")
+
+    ! check the unit
+    expected_unit = 'bytes'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag, &
+                                  warn_only=use_workaround2)
+    IF (error_flag .ne. no_error) return
 
     path = trim(dsd_path)//"/Num_Dsr"
     call xml_node_get_string(xml_tree,path,text,error_flag) 
@@ -645,6 +660,13 @@ contains
     DSD%DSR_Size = & 
          check_length_xml_item(text,path,maxlen_IntAl,& 
                                "Get_DSD_from_xml_tree")
+
+    ! check the unit
+    expected_unit = 'bytes'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag, &
+                                  warn_only=use_workaround2)
+    IF (error_flag .ne. no_error) return
 
     path = trim(dsd_path)//"/Byte_Order"
     call xml_node_get_string(xml_tree,path,text,error_flag) 
@@ -1362,6 +1384,175 @@ contains
                                exp_ds_type, error_flag, Compare)
 
   end subroutine Read_DSD_from_KVT_buff
+    !  #]
+  !-------------------------
+  subroutine seek_dataset(DSD, DataSetRecord_to_read, fileunit, &
+                          file_type, dataset_name, error_flag)
+    !  #[
+    ! a small subroutine to aid in setting the file pointer to the
+    ! start of the choosen dataset
+    
+    ! interface
+    TYPE(DSD_type),   pointer     :: DSD                   ! input
+    integer,          intent(in)  :: DataSetRecord_to_read ! input
+    integer,          intent(in)  :: fileunit              ! input
+    character(len=*), intent(in)  :: file_type             ! input
+    character(len=*), intent(in)  :: dataset_name          ! input
+    integer,          intent(out) :: error_flag            ! output
+    
+    ! file_type should be a descriptive string like "L1B", "L2B" or "AMD"
+    ! dataset_name should be a descriptive string like "PCD" or "Geoloc"
+
+    ! local variables
+    character(len=25) :: dsr_txt
+    character(len=25) :: num_dsr_txt
+    integer(IntAd)    :: pos
+
+    IF (.not. associated(DSD)) THEN
+       call logmsg(log_error,"ERROR in reading "//trim(file_type)//&
+            " file; dataset: "//trim(dataset_name)//&
+            " Error in seek_dataset: current DSD seems not associated !"//&
+            " elements from it are needed for reading the actual dataset!")
+       error_flag = error_programming
+       return
+    END  IF
+
+    IF ( (DataSetRecord_to_read .lt. 1) .or. &
+         (DataSetRecord_to_read .gt. DSD%nr_of_dataset_records)) THEN
+       write(dsr_txt,    *,err=998) DataSetRecord_to_read
+       write(num_dsr_txt,*,err=999) DSD%nr_of_dataset_records
+       call logmsg(log_error,"ERROR in reading "//trim(file_type)//&
+            " file; dataset: "//trim(dataset_name)//&
+            " invalid DSR number:"//&
+            " DataSetRecord_to_read = "//trim(adjustl(dsr_txt))//&
+            " DSD%nr_of_dataset_records = "//trim(adjustl(num_dsr_txt)))
+       error_flag = error_reading_file
+       return
+    END IF
+    
+    ! set the file position to the start of the requested datablock
+    ! taking into account which BRC to handle
+    pos = DSD%start_of_ds + (DataSetRecord_to_read-1)*DSD%size_of_one_dsr
+    call SetFilePointer(fileunit,pos,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    return
+
+998 call logmsg(log_error,"Error in seek_dataset: could not convert "//&
+         "DataSetRecord_to_read integer into a string")
+    error_flag = error_programming
+    return
+
+999 call logmsg(log_error,"Error in seek_dataset: could not convert "//&
+         "nr_of_dataset_records integer into a string")
+    error_flag = error_programming
+    return
+
+  end subroutine seek_dataset
+    !  #]
+  subroutine verify_dataset_nbytes(DSD, pos_start, pos_end, nbytes_expected, &
+                                   file_type, dataset_name, error_flag)
+    !  #[
+    ! a small subroutine to aid in checking the file integrety:
+    ! It verifies the nr of bytes read from file, with the nr of bytes
+    ! expected (from the GetByteSize_* function), and with the
+    ! expected nv of bytes from the DSD
+    
+    ! interface
+    TYPE(DSD_type),   pointer     :: DSD             ! input
+    integer,          intent(in)  :: pos_start       ! input
+    integer,          intent(in)  :: pos_end         ! input
+    integer,          intent(in)  :: nbytes_expected ! input
+    character(len=*), intent(in)  :: file_type       ! input
+    character(len=*), intent(in)  :: dataset_name    ! input
+    integer,          intent(out) :: error_flag      ! output
+    
+    ! file_type should be a descriptive string like "L1B", "L2B" or "AMD"
+    ! dataset_name should be a descriptive string like "PCD" or "Geoloc"
+
+    ! local variables
+    integer :: nbytes_given_in_dsd, nbytes_read
+    character(len=25) :: nbytes_read_txt
+    character(len=25) :: nbytes_expected_txt
+    character(len=25) :: nbytes_given_in_dsd_txt
+    character(len=25) :: pos_start_txt
+    character(len=25) :: pos_end_txt
+
+    error_flag = no_error
+
+    nbytes_read         = pos_end - pos_start
+    nbytes_given_in_dsd = DSD%size_of_one_dsr
+    
+    IF (nbytes_read .ne. nbytes_expected) THEN
+       write(nbytes_read_txt,    *,err=995) nbytes_read
+       write(nbytes_expected_txt,*,err=996) nbytes_expected
+       write(pos_start_txt,      *,err=998) pos_start
+       write(pos_end_txt,        *,err=999) pos_end
+
+       call logmsg(log_error,"ERROR in reading "//trim(file_type)//&
+            " file; dataset: "//trim(dataset_name)//&
+            " pos_start = "//trim(adjustl(pos_start_txt))//&
+            " pos_end = "//trim(adjustl(pos_end_txt))//&
+            " nbytes_read = "//trim(adjustl(nbytes_read_txt))//&
+            " nbytes_expected = "//trim(adjustl(nbytes_expected_txt))//&
+            " something went wrong when reading this dataset "//&
+            " from the binary file, probably a programming error ...")
+       error_flag = error_programming
+       return
+    END IF
+    
+    IF (nbytes_read .ne. nbytes_given_in_dsd) THEN
+       write(nbytes_read_txt,        *,err=995) nbytes_read
+       write(nbytes_given_in_dsd_txt,*,err=997) nbytes_given_in_dsd
+       write(pos_start_txt,      *,err=998) pos_start
+       write(pos_end_txt,        *,err=999) pos_end
+
+       call logmsg(log_error,"ERROR in reading "//trim(file_type)//&
+            " file; dataset: "//trim(dataset_name)//&
+            " nbytes_expected = "//trim(adjustl(nbytes_expected_txt))//&
+            " nbytes_given_in_dsd = "//&
+            trim(adjustl(nbytes_given_in_dsd_txt))//&
+            " something went wrong when reading this dataset "//&
+            "from the binary file, the dataset size given in the DSD "//&
+            "differs from the allocated dataset size. "//&
+            "Maybe the file definition changed ?")
+       error_flag = error_reading_file
+       return
+    END IF
+    
+    return
+
+995 call logmsg(log_error,"ERROR in verify_dataset_nbytes: could not "//&
+         "convert nbytes_read to text. file_type = "//trim(file_type)//&
+         " dataset = "//trim(dataset_name))
+    error_flag = error_programming
+    return
+
+996 call logmsg(log_error,"ERROR in verify_dataset_nbytes: could not "//&
+         "convert nbytes_expected to text. file_type = "//trim(file_type)//&
+         " dataset = "//trim(dataset_name))
+    error_flag = error_programming
+    return
+
+997 call logmsg(log_error,"ERROR in verify_dataset_nbytes: could not "//&
+         "convert nbytes_given_in_dsd to text. file_type = "//&
+         trim(file_type)//" dataset = "//trim(dataset_name))
+    error_flag = error_programming
+    return
+
+998 call logmsg(log_error,"ERROR in verify_dataset_nbytes: could not "//&
+         "convert pos_start to text. file_type = "//trim(file_type)//&
+         " dataset = "//trim(dataset_name))
+    error_flag = error_programming
+    return
+
+999 call logmsg(log_error,"ERROR in verify_dataset_nbytes: could not "//&
+         "convert pos_end to text. file_type = "//trim(file_type)//&
+         " dataset = "//trim(dataset_name))
+    error_flag = error_programming
+    return
+
+  end subroutine verify_dataset_nbytes
     !  #]
   !-------------------------
 end module DataSetDescriptor

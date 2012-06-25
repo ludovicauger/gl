@@ -98,6 +98,7 @@ SUBROUTINE ACSOLW ( KIDIA,KFDIA,KLON,&
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!        2011-06: M. Jerczynski - some cleaning to meet norms
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -157,40 +158,41 @@ DO JLON=KIDIA,KFDIA
   ENDIF
 ENDDO
 
-IF (LDHMT .AND. LHOOK) CALL DR_HOOK('ACSOLW',1,ZHOOK_HANDLE)
-IF (LDHMT) RETURN
-
+IF ( .NOT. LDHMT ) THEN
+  
 !     ------------------------------------------------------------------
 !     II - CALCUL DES AUTRES CHAMPS
 !          ------------------------
 !          COMPUTING OTHER FIELDS
 !          ----------------------
-
-DO JLON=KIDIA,KFDIA
-
+  
+  DO JLON=KIDIA,KFDIA
+  
 ! ** CAS DE LA BANQUISE EN MODE CLIMAT - SEA-ICE - (CLIMAT) **
-
-  IF ( NINT(10._JPRB*PIVEG(JLON)) == (10*NTVGLA+1) ) THEN
-    PWWILT(JLON) = 0.0_JPRB
-    PWFC  (JLON) = 1.0_JPRB
-  ENDIF
-
+  
+    IF ( NINT(10._JPRB*PIVEG(JLON)) == (10*NTVGLA+1) ) THEN
+      PWWILT(JLON) = 0.0_JPRB
+      PWFC  (JLON) = 1.0_JPRB
+    ENDIF
+  
 ! ** WSAT **
-
-  IF ( PLSM(JLON) <= 0.5_JPRB .OR. NINT(PIVEG(JLON)) == NTVGLA ) THEN
-    PWSAT(JLON) = PWFC(JLON)
-  ELSE
-    ZSAB = MAX(ZEPS,PSAB(JLON))
-    PWSAT(JLON) = G1WSAT*ZSAB+G2WSAT
-  ENDIF
-
+  
+    IF ( PLSM(JLON) <= 0.5_JPRB .OR. NINT(PIVEG(JLON)) == NTVGLA ) THEN
+      PWSAT(JLON) = PWFC(JLON)
+    ELSE
+      ZSAB = MAX(ZEPS,PSAB(JLON))
+      PWSAT(JLON) = G1WSAT*ZSAB+G2WSAT
+    ENDIF
+  
 ! **  WSMX , WPMX **
+  
+    PWPMX(JLON) = PWSAT(JLON)*PD2(JLON)*GCONV
+    PWSMX(JLON) = PWSAT(JLON)*RD1*GCONV
+  
+  ENDDO
 
-  PWPMX(JLON) = PWSAT(JLON)*PD2(JLON)*GCONV
-  PWSMX(JLON) = PWSAT(JLON)*RD1*GCONV
-
-ENDDO
-
-!-----------------------------------------------------------------------
+ENDIF
+  
 IF (LHOOK) CALL DR_HOOK('ACSOLW',1,ZHOOK_HANDLE)
+
 END SUBROUTINE ACSOLW

@@ -32,6 +32,7 @@ PROGRAM PREP
 !!    Original     22/04/04
 !!    B. Decharme      2008 : FA type and TRIP prep coupling
 !!    P.Marguinaud     2010 : More parameters to goto_surfex
+!!    A.Alias          2011 : LNOCOMPRESS added
 !!
 !----------------------------------------------------------------------------
 !
@@ -83,8 +84,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PREP',0,ZHOOK_HANDLE)
 CALL ALLOC_SURFEX(1)
 !
-CALL GOTO_SURFEX(1,.TRUE.)
-CALL GOTO_TRIP(1,.TRUE.)
 !
 !     1.1     initializations
 !             ---------------
@@ -119,6 +118,8 @@ CFILEOUT_LFI= CPREPFILE
 CALL CLOSE_NAMELIST('ASCII ',ILUNAM)
 !
 CALL READ_ALL_NAMELISTS(CSURF_FILETYPE,'PRE')
+CALL GOTO_SURFEX(1,.TRUE.)
+CALL GOTO_TRIP(1,.TRUE.)
 !
 
 !*    2.      Preparation of surface physiographic fields
@@ -139,6 +140,7 @@ IF (LWRITE_COORD) CALL GET_LONLAT_n(CSURF_FILETYPE)
 !
 !* opens the file
 IF (CSURF_FILETYPE=='FA    ') THEN
+  LNOCOMPRESS=.TRUE.
   OPEN(UNIT=NUNIT_TXT,FILE=CFILEOUT_TXT,FORM='FORMATTED')
   CALL FAITOU(IRET,NUNIT_FA,.TRUE.,CFILEOUT_FA,'UNKNOWN',.TRUE.,.FALSE.,IVERBFA,0,INB,CDNOMC)
 END IF

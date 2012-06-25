@@ -485,5 +485,7 @@ LOGICAL :: LNEBECT
 LOGICAL :: LCVGQKF
 LOGICAL :: LACDIFUS
 LOGICAL :: L2MICRO
+LOGICAL :: LSMOOTHMELT
+
 !     ------------------------------------------------------------------
 END MODULE YOMPHY

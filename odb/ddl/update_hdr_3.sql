@@ -9,6 +9,7 @@ UPDATED;
 CREATE VIEW update_hdr_3 AS
   SELECT seqno READONLY, // Must become first
 	 checksum,
-	 stalt READONLY
+	 stalt READONLY,
+     window_offset,      // updated to its right value (ECMA only)
     FROM hdr
 ;

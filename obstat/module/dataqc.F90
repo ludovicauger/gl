@@ -75,7 +75,7 @@ else
 !-------------------------------------------------------------------------------
 ! get bias corrected departures
   do ich=1, nbchan
-    pbt_fg(ich) = rfbk(jd+ich,ifgdp) - rfbk(jd+ich,ibcor)
+    pbt_fg(ich) = rfbk(jd+ich,ifgdp)
   enddo
 
 ! set up used limits and scaling factors
@@ -221,7 +221,7 @@ else
 ! 1. Cloud detection (simple cloud check based on a window channel FG departure)
 !-------------------------------------------------------------------------------
 ! get bias corrected departures
-  pbt_fg = rfbk(jd-1+kch_window,ifgdp) - rfbk(jd-1+kch_window,ibcor)
+  pbt_fg = rfbk(jd-1+kch_window,ifgdp)
 
   if (abs(pbt_fg) .lt. zlimit) then
     do ich=1, nbchan
@@ -271,21 +271,21 @@ if (.not.lfov) then
     WRITE(*,*)  "this fov will not be considered in the data selection"
 else
     select case (sensor) 
-    case (253,254,255,256,257)
+    case (253,254,255,256,257)  !GOES
   ! check on channel two (WV), since all have same %clear
   ! (other channels may be not all present)
      if ( int(rfbk(jd+1,idpre)) .eq. 2 ) then
-        if ( rfbk(jd+1,ifbkloc(ipclear_item)) >= 40. ) then
+        if ( rfbk(jd+1,ifbkloc(idprl_item)) >= 40. ) then
           do ich=1, nbchan
              iobs_qi(ich,1)=1
           enddo
         endif
-        if ( rfbk(jd+1,ifbkloc(ipclear_item)) >= 70. ) then
+        if ( rfbk(jd+1,ifbkloc(idprl_item)) >= 70. ) then
           do ich=1, nbchan
              iobs_qi(ich,2)=1
           enddo
         endif
-        if ( rfbk(jd+1,ifbkloc(ipclear_item)) >= 100. ) then
+        if ( rfbk(jd+1,ifbkloc(idprl_item)) >= 100. ) then
           do ich=1, nbchan
              iobs_qi(ich,3)=1
           enddo
@@ -293,6 +293,93 @@ else
      else
         write (*,*) "channels numbers unconsistencies" 
      endif
+    case(171,172)  ! MTSAT
+  ! check on channel two (WV), since all have same %clear
+  ! (other channels may be not all present)
+     if ( int(rfbk(jd+2,idpre)) .eq. 3 ) then
+        if ( rfbk(jd+2,ifbkloc(idprl_item)) >= 40. ) then
+          do ich=1, nbchan
+             iobs_qi(ich,1)=1
+          enddo
+        endif
+        if ( rfbk(jd+2,ifbkloc(idprl_item)) >= 70. ) then
+          do ich=1, nbchan
+             iobs_qi(ich,2)=1
+          enddo
+        endif
+        if ( rfbk(jd+2,ifbkloc(idprl_item)) >= 100. ) then
+          do ich=1, nbchan
+             iobs_qi(ich,3)=1
+          enddo
+        endif
+     else
+        write (*,*) "channels numbers unconsistencies"
+     endif
+    case(50,51,52,53,54)  !MET-7
+      ! WV channel
+      if ( int(rfbk(jd,idpre)) .eq. 1 ) then
+        if ( rfbk(jd,ifbkloc(idprl_item)) < 70. ) then
+           iobs_qi(1,1)=1
+        endif
+        if ( rfbk(jd,ifbkloc(idprl_item)) >= 70. ) then
+           iobs_qi(1,2)=1
+        endif
+        if ( rfbk(jd,ifbkloc(idprl_item)) >= 100. ) then
+           iobs_qi(1,3)=1
+        endif
+      endif
+      if ( int(rfbk(jd+1,idpre)) .eq. 2 ) then
+       ! IR channel
+        if ( rfbk(jd+1,ifbkloc(idprl_item)) < 80. ) then
+           iobs_qi(2,1)=1
+        endif
+        if ( rfbk(jd,ifbkloc(idprl_item)) >= 80. ) then
+           iobs_qi(2,2)=1
+        endif
+        if ( rfbk(jd,ifbkloc(idprl_item)) >= 100. ) then
+           iobs_qi(2,3)=1
+        endif
+      endif
+    case(55,56)   ! MSG
+      ! WV channels
+      do ich=2, 3
+       if ( int(rfbk(jd+ich-1,idpre)) .eq. ich ) then
+         if ( rfbk(jd+ich-1,ifbkloc(idprl_item)) < 70. ) then
+           iobs_qi(ich,1)=1
+         endif
+         if ( rfbk(jd+ich-1,ifbkloc(idprl_item)) >= 70. ) then
+           iobs_qi(ich,2)=1
+         endif
+         if ( rfbk(jd+ich-1,ifbkloc(idprl_item)) >= 100. ) then
+           iobs_qi(ich,3)=1
+         endif
+       endif
+      enddo
+      ! IR channel
+      if ( int(rfbk(jd,idpre)) .eq. 1 ) then
+         if ( rfbk(jd+ich-1,ifbkloc(idprl_item)) < 80. ) then
+           iobs_qi(1,1)=1
+         endif
+         if ( rfbk(jd+ich-1,ifbkloc(idprl_item)) >= 80. ) then
+           iobs_qi(1,2)=1
+         endif
+         if ( rfbk(jd+ich-1,ifbkloc(idprl_item)) >= 100. ) then
+           iobs_qi(1,3)=1
+         endif
+      endif
+      do ich=4, 8
+       if ( int(rfbk(jd+ich-1,idpre)) .eq. ich ) then
+         if ( rfbk(jd+ich-1,ifbkloc(idprl_item)) < 80. ) then
+           iobs_qi(ich,1)=1
+         endif
+         if ( rfbk(jd+ich-1,ifbkloc(idprl_item)) >= 80. ) then
+           iobs_qi(ich,2)=1
+         endif
+         if ( rfbk(jd+ich-1,ifbkloc(idprl_item)) >= 100. ) then
+           iobs_qi(ich,3)=1
+         endif
+       endif
+      enddo
     end select
 endif
 

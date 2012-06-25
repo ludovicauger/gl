@@ -29,7 +29,7 @@ INTEGER(KIND=JPIM) :: j, jj, jjj, inpools, ihandle, idebug, iopenload
 INTEGER(KIND=JPIM), parameter :: jpdef_debug = 0 ! Default debugging : 0=OFF, 1=ON
 INTEGER(KIND=JPIM), parameter :: jpdef_openload = 0 ! Default for load WHOLE database upon OPENDB
 INTEGER(KIND=JPIM), external :: isopendb
-INTEGER(KIND=JPIM) :: imxupd, imxenkf
+INTEGER(KIND=JPIM) :: imxupd, imxenkf, imxfcdiag
 logical :: LLtranslator
 logical, save :: first_time = .TRUE.
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -102,6 +102,7 @@ L_debug = (idebug == -1 .or. idebug == ODBMP_myproc)
 
 imxupd = ODB_getval(ihandle, '$nmxupd')
 imxenkf = ODB_getval(ihandle, '$nmxenkf')
+imxfcdiag = ODB_getval(ihandle, '$nmxfcdiag')
 if (.not.ALLOCATED(o_)) then
   if (ODBMP_myproc==1) WRITE(0,*) it,': Allocating OpenMP-related o_(1:inumt)-structure with inumt =',inumt
   allocate(o_(inumt))
@@ -150,7 +151,7 @@ if (first_time) then
   CALL util_igetenv('ODB_CTX_DEBUG', 0, mctx_debug_proc)
   if (imxupd < 1) imxupd = JPMXUP
   imxupd = MIN(imxupd,JPMXUP)
-  CALL INITMDB(imxupd, imxenkf)
+  CALL INITMDB(imxupd, imxenkf, imxfcdiag)
   first_time = .FALSE.
 endif
 
@@ -164,7 +165,7 @@ IF (L_debug) THEN
   WRITE(0,*)'OPENDB("'//trim(cdname)//'") --> ',NACTIVEDB
 ENDIF
 
-CALL CTXINITDB(cdname, ' ', 0, imxupd, imxenkf)
+CALL CTXINITDB(cdname, ' ', 0, imxupd, imxenkf, imxfcdiag)
 
 if (L_debug) CALL codb_print_vars(1, 'OPENDB("'//trim(cdname)//'")')
 

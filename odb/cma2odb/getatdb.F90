@@ -5,8 +5,8 @@ USE oml_mod
 USE odb_module
 USE odbgetput, only : ODB_get
 USE yomdb
-USE YOMCOCTP, only : NGTHRB, NSCAT2, NSSMI, NSTRO3, NSATEM,&
-  & NSCATT, NSATOB, NRADAR, NLIMB, NDWLPCD
+USE YOMCOCTP, only : NGTHRB, NSCAT2, NSSMI, NSTRESAT, NSATEM,&
+  & NSCATT, NSATOB, NRADAR, NLIMB, NSMOS, NGPSRO, NDWLPCD
 USE YOMCOCTP, only : NSTOVS, NSTMCD
 USE odbmp, only : ODBMP_myproc
 USE odbshared, only : ODB_lda
@@ -73,16 +73,17 @@ if (len(cdretr) >= 4) then
     iobt = mod(itype, imult)
     icdt = itype/imult
     if (iobt == NSATEM) then
-      if (icdt == NGTHRB) then
-        cltable = '@atovs'
-      ELSEIF (icdt == NSSMI) then
+      IF (icdt == NSSMI) then
         cltable = '@ssmi'
-      else if (icdt == NSTRO3) then
-        cltable = '@reo3'
+      ELSEIF (icdt == NSMOS) then
+        cltable = '@smos'
+      else if (icdt == NSTRESAT) then
+        cltable = '@resat'
       endif
     else if (iobt == NSATOB) then
       cltable = '@satob'
-!    else if (iobt == NSCATT .and. icdt == NSCAT2) then
+    else if (iobt == NLIMB .and. icdt == NGPSRO) then
+      cltable = '@gnssro'
     else if (iobt == NSCATT) then
       cltable = '@scatt'
     else if (iobt == NRADAR) then
@@ -316,24 +317,24 @@ case ('@ERRSTAT')
   NROWS_ROBODY=inrow
   NCOLS_ROBODY=incol
 
-case ('@REO3_BODY')
-  cltable = '@reo3_body'
+case ('@RESAT_AVERAGING_KERNEL')
+  cltable = '@resat_averaging_kernel'
   iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
-  if (associated(ROBODY)) then
-    deallocate(ROBODY)
-    nullify(ROBODY)
+  if (associated(SATBODY)) then
+    deallocate(SATBODY)
+    nullify(SATBODY)
   endif
   if (llget) ildrow = inra
-  allocate(ROBODY(ildrow, 0:incol))
+  allocate(SATBODY(ildrow, 0:incol))
   if (llget) then
     inrow = inrow_dummy
-    iret = ODB_get(ihandle, cltable, ROBODY, inrow, poolno=ipool)
+    iret = ODB_get(ihandle, cltable, SATBODY, inrow, poolno=ipool)
     if (kinfolen >= 1) kinfo(1) = iret
   else
-    ROBODY(:,:) = 0
+    SATBODY(:,:) = 0
   endif
-  NROWS_ROBODY=inrow
-  NCOLS_ROBODY=incol
+  NROWS_SATBODY=inrow
+  NCOLS_SATBODY=incol
 
 case ('@UPDATE')
   CALL append_num(cltable, '@update_', kset)
@@ -430,8 +431,27 @@ case ('@MODSURF')
   NROWS_SATHDR=inrow
   NCOLS_SATHDR=incol
 
-case ('@CO2_SINK')
-  cltable='@co2_sink'
+case ('@GBRAD')
+  cltable='@gbrad'
+  iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
+  if (associated(SATHDR)) then
+    deallocate(SATHDR)
+    nullify(SATHDR)
+  endif
+  if (llget) ildrow = inra
+  allocate(SATHDR(ildrow, 0:incol))
+  if (llget) then
+    inrow = inrow_dummy
+    iret = ODB_get(ihandle, cltable, SATHDR, inrow, poolno=ipool)
+    if (kinfolen >= 1) kinfo(1) = iret
+  else
+    SATHDR(:,:) = -abs(MDIDB)
+  endif
+  NROWS_SATHDR=inrow
+  NCOLS_SATHDR=incol
+
+case ('@CONV')
+  cltable='@conv'
   iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
   if (associated(SATHDR)) then
     deallocate(SATHDR)
@@ -482,32 +502,13 @@ case ('@ALLSKY')
     iret = ODB_get(ihandle, cltable, SATHDR, inrow, poolno=ipool)
     if (kinfolen >= 1) kinfo(1) = iret
   else
-    SATHDR(:,:) = 0
+    SATHDR(:,:) = -abs(MDIDB)
   endif
   NROWS_SATHDR=inrow
   NCOLS_SATHDR=incol
 
-case ('@SURFEMISS')
-  cltable='@surfemiss'
-  iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
-  if (associated(SATHDR)) then
-    deallocate(SATHDR)
-    nullify(SATHDR)
-  endif
-  if (llget) ildrow = inra
-  allocate(SATHDR(ildrow, 0:incol))
-  if (llget) then
-    inrow = inrow_dummy
-    iret = ODB_get(ihandle, cltable, SATHDR, inrow, poolno=ipool)
-    if (kinfolen >= 1) kinfo(1) = iret
-  else
-    SATHDR(:,:) = 0
-  endif
-  NROWS_SATHDR=inrow
-  NCOLS_SATHDR=incol
-
-case ('@IASI')
-  cltable='@iasi'
+case ('@COLLOCATED_IMAGER_INFORMATION')
+  cltable='@collocated_imager_information'
   iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
   if (associated(SATHDR)) then
     deallocate(SATHDR)
@@ -544,6 +545,44 @@ case ('@SATBODY')
   NROWS_SATBODY=inrow
   NCOLS_SATBODY=incol
 
+case ('@GBRAD_BODY')
+  cltable = '@gbrad_body'
+  iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
+  if (associated(SATBODY)) then
+    deallocate(SATBODY)
+    nullify(SATBODY)
+  endif
+  if (llget) ildrow = inra
+  allocate(SATBODY(ildrow, 0:incol))
+  if (llget) then
+    inrow = inrow_dummy
+    iret = ODB_get(ihandle, cltable, SATBODY, inrow, poolno=ipool)
+    if (kinfolen >= 1) kinfo(1) = iret
+  else
+    SATBODY(:,1:incol) = -abs(MDIDB)
+  endif
+  NROWS_SATBODY=inrow
+  NCOLS_SATBODY=incol
+
+case ('@CONV_BODY')
+  cltable = '@conv_body'
+  iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
+  if (associated(SATBODY)) then
+    deallocate(SATBODY)
+    nullify(SATBODY)
+  endif
+  if (llget) ildrow = inra
+  allocate(SATBODY(ildrow, 0:incol))
+  if (llget) then
+    inrow = inrow_dummy
+    iret = ODB_get(ihandle, cltable, SATBODY, inrow, poolno=ipool)
+    if (kinfolen >= 1) kinfo(1) = iret
+  else
+    SATBODY(:,1:incol) = -abs(MDIDB)
+  endif
+  NROWS_SATBODY=inrow
+  NCOLS_SATBODY=incol
+
 case ('@ALLSKY_BODY')
   cltable = '@allsky_body'
   iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
@@ -552,38 +591,38 @@ case ('@ALLSKY_BODY')
     nullify(SATBODY)
   endif
   if (llget) ildrow = inra
-! write(0,*) 'getatdb @allsky_body nrows = ', ildrow, incol
   allocate(SATBODY(ildrow, 0:incol))
   if (llget) then
     inrow = inrow_dummy
     iret = ODB_get(ihandle, cltable, SATBODY, inrow, poolno=ipool)
     if (kinfolen >= 1) kinfo(1) = iret
   else
-    SATBODY(:,1:incol) = 0
+    SATBODY(:,1:incol) = -abs(MDIDB) 
   endif
   NROWS_SATBODY=inrow
   NCOLS_SATBODY=incol
 
-case ('@SURFEMISS_BODY')
-  cltable = '@surfemiss_body'
+case ('@RADIANCE_BODY')
+  cltable = '@radiance_body'
   iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
   if (associated(SATBODY)) then
     deallocate(SATBODY)
     nullify(SATBODY)
   endif
   if (llget) ildrow = inra
-! write(0,*) 'getatdb @surfemiss_body nrows =' , ildrow, incol
+! write(0,*) 'getatdb @radiance_body nrows =' , ildrow, incol
   allocate(SATBODY(ildrow, 0:incol))
   if (llget) then
     inrow = inrow_dummy
     iret = ODB_get(ihandle, cltable, SATBODY, inrow, poolno=ipool)
     if (kinfolen >= 1) kinfo(1) = iret
   else
-!write(0,*) 'Initialisation of SURFEMISS_BODY to NULL'
+!write(0,*) 'Initialisation of RADIANCE_BODY to NULL'
     SATBODY(:,1:incol) = -abs(MDIDB)
   endif
   NROWS_SATBODY=inrow
   NCOLS_SATBODY=incol
+
 
 case ('@SATPRED')
   cltable = trim(cltable)//'_pred'

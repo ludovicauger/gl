@@ -1,7 +1,7 @@
 subroutine vec2gp (cdconf,knumb,kstglo,&
  & pu ,pv ,pt ,pq ,pdiv, pvor ,po3 ,pgfl,psp,&
  & pu5,pv5,pt5,pq5,po35,pgfl5,psp5,&
- & porog,pgelat,ppertts)
+ & porog,pgelat,pgelam,ppertts,YDGOM,YDGOM5)
 
 !*** *VEC2GP*
 
@@ -32,6 +32,7 @@ subroutine vec2gp (cdconf,knumb,kstglo,&
 !                     porog    - gridpoint values of orography
 !                     ppertts  - gridpoint values of Ts perturpations
 !                     pgelat   - gridpoint values of latitude
+!                     pgelam   - gridpoint values of longitude
 !                     pxx5     - gridpoint trajectory values
 
 !   Implicit Arguments:
@@ -55,6 +56,7 @@ subroutine vec2gp (cdconf,knumb,kstglo,&
 !    G. Desroziers 16-Mar-2006 No computation for surface variables if LECMWF=.F.
 !    A. Dethof     17-Nov-2008 LOGNOX JB
 !    H.Varella : 2010-04-20 Divergence included
+!    N. Bormann    08-Mar-2011 RTTOV-10
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -73,8 +75,9 @@ USE SURFACE_FIELDS_MIX , ONLY :  &
  & YSP_RRD, YSP_RR, YSD_VFD, YSD_VF
 USE YOEVDF   , ONLY : NVTYPES
 USE YOMCT3   , ONLY : NSTEP
+USE GOMS_MIX , ONLY : TYPE_GOMALL
 USE TRAJECTORY_MOD, ONLY: GET_TRAJ_SFC
-USE YOMJG , ONLY : SPJB_VARS_INFO, NAEROCV, JPAEROCV
+USE YOMJG , ONLY : JB_STRUCT, JPAEROCV ! SPJB_VARS_INFO, NAEROCV,
 USE YOMGRB , ONLY : NGRBO3, NGRBGHG, NGRBGRG, NGRBAERLG, NGRBNOXLOG
 USE YOM_YGFL , ONLY : YGFL, JPGHG, NGHG, JPGRG, NGRG, YGHG, NAERO
 
@@ -103,14 +106,16 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP5(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAT(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PPERTTS(NPROMA) 
-
+TYPE(TYPE_GOMALL) ,INTENT(INOUT) :: YDGOM
+TYPE(TYPE_GOMALL) ,INTENT(INOUT) :: YDGOM5
 !-----------------------------------------------------------------------
 
 REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG)  ::ZUPP,ZVPP,ZTPP,ZRPP,ZQPP,ZZPP,ZO3PP
 REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG,MAX(1,NGHG))  ::ZGHGPP
 REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG,MAX(1,NGRG))  ::ZGRGPP
-REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG,MAX(1,NAEROCV)) ::ZAEROPP
+REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG,MAX(1,JB_STRUCT%JB_DATA%NAEROCV)) ::ZAEROPP
 REAL(KIND=JPRB), DIMENSION(NPROMA)         ::ZTCW,ZRH2M,ZU10M,ZV10M,ZT2M,ZTO3,ZCI,ZVEG
 REAL(KIND=JPRB), DIMENSION(NPROMA,NANERADS) :: ZRADM
 INTEGER(KIND=JPIM) :: ICH(NANERADS)
@@ -142,7 +147,7 @@ TYPE TYPE_ZANEGEMS
 END TYPE TYPE_ZANEGEMS
 TYPE(TYPE_ZANEGEMS) :: ylaneghg(nghg)
 TYPE(TYPE_ZANEGEMS) :: ylanegrg(ngrg)
-TYPE(TYPE_ZANEGEMS) :: ylaneaero(naerocv)
+TYPE(TYPE_ZANEGEMS) :: ylaneaero(JB_STRUCT%JB_DATA%naerocv)
 
 INTEGER(KIND=JPIM) :: ist,iend,istc,iendc,ILEN,ISOBT,INRCH &
  & ,jlev,jrof,jch,iblk  
@@ -165,7 +170,7 @@ END INTERFACE
 IF (LHOOK) CALL DR_HOOK('VEC2GP',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 
-LLO3JB=ANY(SPJB_VARS_INFO(:)%IGRIBCODE==NGRBO3)
+LLO3JB=ANY(JB_STRUCT%SPJB_VARS_INFO(:)%IGRIBCODE==NGRBO3)
 
 CALL SURF_INQ(PRTFREEZSICE=ZRTFREEZSICE,PRVCOV=ZRVCOV)
 
@@ -191,7 +196,7 @@ IF(LLO3JB.AND. LBGOBS)  zaneto3=> zane(:,NANEBTO3+1)
 IF(NGHG > 0) THEN
   IGHG=0
   DO JGHG=1,JPGHG
-    IF(ANY(SPJB_VARS_INFO(:)%IGRIBCODE==NGRBGHG(JGHG))) THEN
+    IF(ANY(JB_STRUCT%SPJB_VARS_INFO(:)%IGRIBCODE==NGRBGHG(JGHG))) THEN
       IGHG=IGHG+1
       ylaneghg(IGHG)%zane => zane(:,NANEBGHG(IGHG)+1 : NANEBGHG(IGHG)+NFLEVG)
     ENDIF
@@ -200,17 +205,17 @@ ENDIF
 IF(NGRG > 0) THEN
   IGRG=0
   DO JGRG=1,JPGRG
-    IF(ANY(SPJB_VARS_INFO(:)%IGRIBCODE==NGRBGRG(JGRG))) THEN
+    IF(ANY(JB_STRUCT%SPJB_VARS_INFO(:)%IGRIBCODE==NGRBGRG(JGRG))) THEN
       IGRG=IGRG+1
       ylanegrg(IGRG)%zane => zane(:,NANEBGRG(IGRG)+1 : NANEBGRG(IGRG)+NFLEVG)
     ENDIF
   ENDDO
 ENDIF
 
-IF(NAEROCV > 0) THEN
+IF(JB_STRUCT%JB_DATA%NAEROCV > 0) THEN
   IAERO=0
   DO JAERO=1,JPAEROCV
-    IF(ANY(SPJB_VARS_INFO(:)%IGRIBCODE== NGRBAERLG )) THEN
+    IF(ANY(JB_STRUCT%SPJB_VARS_INFO(:)%IGRIBCODE== NGRBAERLG )) THEN
       IAERO=IAERO+1
       ylaneaero(IAERO)%zane => zane(:,NANEBAERO(IAERO)+1 : NANEBAERO(IAERO)+NFLEVG)
     ENDIF
@@ -264,7 +269,7 @@ IF(LBGOBS) THEN
     ENDIF
   ENDDO
   ZRADM(:,:)=0.0_JPRB              ! BGOBS might not perform Radiance calc.
-  call BGOBS(cdconf,ILEN,ICH,INRCH,POROG,PGELAT,&
+  call BGOBS(cdconf,ILEN,ICH,INRCH,POROG,PGELAT,PGELAM,&
    & ZSD_VF5(ist,YSD_VF%YLSM%MP5),ZSP_RR5(ist,YSP_RR%YT%MP5),ZSP_SB5(ist,1,YSP_SB%YQ%MP5),&
    & ZSP_SG5(1,YSP_SG%YF%MP5),ZSD_VF5(ist,YSD_VF%YZ0F%MP5),ZVEG ,ZCI,&
    & PU(ist,1),PV(ist,1),PT(ist,1),&
@@ -274,10 +279,10 @@ IF(LBGOBS) THEN
    & ZUPP(ist,1),ZVPP(ist,1),ZTPP(ist,1),&
    & ZRPP(ist,1),ZQPP(ist,1),ZO3PP(ist,1),ZGHGPP(ist,1,1),ZGRGPP(ist,1,1),ZAEROPP(ist,1,1),&
    & ZRADM(ist,1),ZZPP(ist,1),ZTCW(ist),ZTO3(ist),&
-   & ZRH2M(ist),ZU10M(ist),ZV10M(ist),ZT2M(ist))  
+   & ZRH2M(ist),ZU10M(ist),ZV10M(ist),ZT2M(ist),YDGOM,YDGOM5)
 ELSE
 !--- calculate linearized geopotential
-  call SIGAM(NPROMA,1,ZZPP(ist,1),pt(ist,1),psp(ist),ILEN)
+  call SIGAM(NPROMA,1,ZZPP(ist,1),pt(ist,1),psp(ist),ILEN,NFLEVG)
   do jlev=1,NFLEVG
     do jrof=ist,iend
       ZUPP(jrof,jlev)=pu(jrof,jlev)
@@ -288,7 +293,7 @@ ELSE
       DO IGHG=1,NGHG
         ZGHGPP(jrof,jlev,IGHG)=0.0 !stj  NEEDS PROPER VALUES
       ENDDO
-      DO IAERO=1,NAEROCV
+      DO IAERO=1,JB_STRUCT%JB_DATA%NAEROCV
         ZAEROPP(jrof,jlev,IAERO)=0.0 !stj  NEEDS PROPER VALUES
       ENDDO
       DO IGRG=1,NGRG
@@ -322,7 +327,7 @@ do jlev=1,NFLEVG
         ylanegrg(igrg)%zane(jrof,jlev) = ylanegrg(igrg)%zane(jrof,jlev)+zsign*ZGRGPP(jrof,jlev,IGRG)**2
       ENDIF
     ENDDO
-    DO IAERO=1,NAEROCV
+    DO IAERO=1,JB_STRUCT%JB_DATA%NAEROCV
       ylaneaero(iaero)%zane(jrof,jlev) = ylaneaero(iaero)%zane(jrof,jlev)+zsign*ZAEROPP(jrof,jlev,IAERO)**2
     ENDDO
   enddo

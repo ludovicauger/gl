@@ -9,7 +9,8 @@ SUBROUTINE CF_DIGITAL( &
 &    K__Chan_Windows,   &
 &    K__Window_Width,   &
 &    K__Cloud_Flag,     &
-&    K__Cloud_Level)  
+&    K__Cloud_Level,    &
+&    K__Clear_Level)  
 
 !*** *CLOUD_DETECT* - CLOUD FLAGGING FOR AIRS USING DIGITAL FILTER
 !                     OR CHI-SQUARED METHODS
@@ -27,6 +28,7 @@ SUBROUTINE CF_DIGITAL( &
 !**  *CALL* * CF_DIGITAL( )* (FROM CLOUD_DETECT)
 !    WHERE K__SENSOR       : Satellite sensor (AIRS/IASI/CrIS)
 !          K__Band         : Band number
+!          K__NumChans     : Number of channels in the band
 !          P__DBT          : Input DBT signal
 !          K__INDEX        : Ranking index for DBT 
 !          K__Chan_High    : High channel considered for initial minimum search
@@ -34,6 +36,8 @@ SUBROUTINE CF_DIGITAL( &
 !          K__Chan_Windows : Two channels defining longwave window
 !          K__Window_Width : Window width for filter
 !          K__Cloud_Flag   : Cloud flag by channel; 0=clear, 1=cloudy
+!          K__Cloud_Level  : Index of the highest cloud-contaminated channel
+!          K__Clear_Level  : Index of the lowest clear channel
 
 !**  EXTERNALS
 !    ---------
@@ -57,6 +61,10 @@ SUBROUTINE CF_DIGITAL( &
 !        A.Collard     16-Jan-2009 Gradient check on quick exit 
 !                                  Start channel for cold start moved to highest
 !                                  channel where BT threshold exceeded
+!        R.Eresmaa     23-Sep-2010 Index of the lowest clear channel added to
+!                                  the output parameters.
+!        R.Eresmaa     02-Mar-2011 Don't allow change of start channel if
+!                                  gradient is larger than -threshold
  
 USE PARKIND1,  ONLY : JPIM     ,JPRB
 USE YOMHOOK,   ONLY : LHOOK,   DR_HOOK
@@ -85,7 +93,8 @@ INTEGER(KIND=JPIM),INTENT(IN) :: K__Chan_Low            ! Last channel clear
 INTEGER(KIND=JPIM),INTENT(IN) :: K__Chan_Windows(2)     ! Two channels defining
                                                         ! longwave window
 INTEGER(KIND=JPIM),INTENT(INOUT) :: K__Cloud_Flag(K__NumChans) ! cloud flags
-INTEGER(KIND=JPIM),INTENT(OUT)   :: K__Cloud_Level      ! Index of first cloudy channel
+INTEGER(KIND=JPIM),INTENT(OUT)   :: K__Cloud_Level      ! Index of highest cloudy channel
+INTEGER(KIND=JPIM),INTENT(OUT)   :: K__Clear_Level      ! Index of lowest clear channel
 
 
 ! Local variables
@@ -193,7 +202,8 @@ IF (ABS(Z__DBT_Smoothed(I__Start_Channel_Surf)) < Z__BT_Threshold .AND. &
 &    S__Cloud_Detect_Setup(K__SENSOR) % L__Do_Quick_Exit) THEN
    !Quick exit
    K__Cloud_Flag(K__INDEX(1:K__NumChans)) = 0
-   K__CLoud_Level = 0               ! Special Indicator of Clear FOV
+   K__Cloud_Level = 0               ! Special Indicator of Clear FOV
+   K__Clear_Level = 0
    IF (LHOOK) CALL DR_HOOK('CF_DIGITAL',1,ZHOOK_HANDLE)
    RETURN
 
@@ -227,13 +237,6 @@ IF (I__Start_Channel /= I__Start_Channel_Surf) THEN
 &       ABS(Z__DBT_Smoothed(JCH)) < Z__BT_Threshold)) THEN
            I__Start_Channel = I__Start_Channel_Surf
            LL__StartChannelChanged  = .TRUE.
-   ELSEIF ( ((Z__DBT_Smoothed(JCH-1)-Z__DBT_Smoothed(JCH+1)) > &
-&               -1.0_JPRB*Z__Grad_Threshold .AND. &
-&        (Z__DBT_Smoothed(JCH-I__GradChkInterval)-Z__DBT_Smoothed(JCH+1)) >  &
-&               -1.0_JPRB*Z__Grad_Threshold .AND. &
-&        ABS(Z__DBT_Smoothed(JCH)) < Z__BT_Threshold) ) THEN
-          I__Start_Channel = I__Start_Channel_Surf
-          LL__StartChannelChanged  = .TRUE.
    ENDIF
 
    IF (LL__StartChannelChanged) THEN
@@ -286,13 +289,15 @@ K__Cloud_Level = JCH
 ! check removed for PSCs and TSCs ...
 !          IF (K__Cloud_Level < K__Chan_High) K__Cloud_Level=K__Chan_High
 
-!3.3 Check departure at final position is not outside threshold
-IF (ABS(Z__DBT_Smoothed(JCH)) > Z__BT_Threshold) K__Cloud_Level=1 !K__Chan_High
-
 !   K__Cloud_Flag(K__INDEX(K__Cloud_Level:K__NumChans))=1
 IF (K__Cloud_Level /= 1) K__Cloud_Flag(K__INDEX(1:K__Cloud_Level-1))=0
 
-! Output channel number for first cloudy level
+! Output channel numbers for the highest cloud and lowest clear levels
+IF (K__Cloud_Level>1) THEN
+   K__Clear_Level=K__INDEX(K__Cloud_Level-1)
+ELSE
+   K__Clear_Level=K__INDEX(K__Cloud_Level)
+ENDIF
 K__Cloud_Level=K__INDEX(K__Cloud_Level)
 
 IF (LHOOK) CALL DR_HOOK('CF_DIGITAL',1,ZHOOK_HANDLE)

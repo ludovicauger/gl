@@ -4,9 +4,8 @@ Subroutine rttov_iniscatt (&
       & nlevels,           &! in
       & nchannels,         &! in
       & nprofiles,         &! in
-      & channels,          &! in
+      & chanprof,          &! in
       & frequencies,       &! in
-      & lprofiles,         &! in
       & profiles,          &! in  
       & cld_profiles,      &! in 
       & coef_rttov,        &! in
@@ -48,9 +47,10 @@ Subroutine rttov_iniscatt (&
   !   1.5    10/2005   Fixes for rttov8 indexing   (U. O'Keeffe)
   !   1.6    11/2005   Add errorstatus to arguments (J. Cameron)   
   !   1.7    11/2007   RTTOV9 / cleanup    (A. Geer)   
-  !   1.8    03/2008   Revised cloud partitioning (A. Geer) 
+  !   1.8    03/2008   Revised cloud partitioning (A. Geer)  
   !   1.9    03/2009   Safety check on cloud fraction (A. Geer) 
   !   1.10   11/2009   User may supply the average cloud fraction (A. Geer)
+  !   1.11   11/2009   RTTOV transmittances / optical depths come on levels (A Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -67,10 +67,13 @@ Subroutine rttov_iniscatt (&
        & rttov_coef          ,&
        & rttov_scatt_coef    ,&
        & transmission_type   ,&
+       & transmission_type_aux  ,&
        & geometry_Type       ,&
        & profile_scatt_aux   ,&
        & profile_Type        ,&
-       & profile_cloud_Type  
+       & profile_cloud_Type  ,&
+       & rttov_chanprof      ,&
+       & rttov_options
 
   Use rttov_const, Only:      &
        & errorstatus_success, &
@@ -83,7 +86,7 @@ Subroutine rttov_iniscatt (&
        & rho_snow,            &
        & ccthres 
 
-  Use parkind1, Only : jpim     ,jprb
+  Use parkind1, Only : jpim, jprb, jplm
 
   Implicit None
   
@@ -91,13 +94,12 @@ Subroutine rttov_iniscatt (&
   Integer (Kind=jpim), Intent (in) :: nlevels   ! Number of levels
   Integer (Kind=jpim), Intent (in) :: nprofiles ! Number of profiles
   Integer (Kind=jpim), Intent (in) :: nchannels ! Number of channels*profiles=radiances
-  Integer (Kind=jpim), Intent(out) :: errorstatus (nprofiles) ! Error return code
+  Integer (Kind=jpim), Intent(out) :: errorstatus             ! Error return code
   Integer (Kind=jpim), Intent (in) :: frequencies (nchannels) ! Frequency indices
-  Integer (Kind=jpim), Intent (in) :: channels    (nchannels) ! Channels indices
-  Integer (Kind=jpim), Intent (in) :: lprofiles   (nchannels) ! Profile indices
-  Logical            , Intent (in) :: calcemiss   (nchannels) ! Emissivity flags
-  Logical            , Intent (in) :: usenewcld               ! New or old cloud partition
-  Logical            , Intent (in) :: usercfrac               ! User has supplied cloud fraction
+  Type(rttov_chanprof), Intent(in) :: chanprof    (nchannels) ! Channel and profile indices
+  Logical (Kind=jplm), Intent (in) :: calcemiss   (nchannels) ! Emissivity flags
+  Logical (Kind=jplm), Intent (in) :: usenewcld               ! New or old cloud partition
+  Logical (Kind=jplm), Intent (in) :: usercfrac               ! User has supplied cloud fraction
 
   Type (profile_Type),        Intent (in)    :: profiles (nprofiles)     ! Atmospheric profiles
   Type (rttov_coef),          Intent (in)    :: coef_rttov               ! RTTOV Coefficients
@@ -106,6 +108,8 @@ Subroutine rttov_iniscatt (&
   Type (transmission_Type),   Intent (in)    :: transmission             ! Transmittances and optical depths
   Type (geometry_Type),       Intent (out)   :: angles (nprofiles)       ! Zenith angles
   Type (profile_scatt_aux),   Intent (inout) :: scatt_aux                ! Auxiliary profile variables
+
+!INTF_END
 
 !* Local variables
   Integer (Kind=jpim) :: ilayer, iprof, ichan, iccmax
@@ -119,33 +123,32 @@ Subroutine rttov_iniscatt (&
   Real (Kind=jprb), Dimension (nchannels,nlevels)   :: od     ! Single layer optical depths on our levels
   Real (Kind=jprb), Dimension (nlevels+1)           :: od_rttov ! Single layer optical depths on RTTOV levels
   Real (Kind=jprb), Dimension (nchannels)           :: zod_up_cld   ! Optical depth from top of the atmosphere 
-  Real (Kind=jprb), Dimension (nchannels)           :: emissivity   ! Surface emissivity
-  Real (Kind=jprb), Dimension (nchannels)           :: reflectivity ! Surface reflectivity
 
   Real    (Kind=jprb) :: hydro_weights(nlevels), hydro_column    ! Total hydrometeor amounts [g m^-2]
 
-  Type (transmission_Type) :: transmissioncld  ! Clear+cloud transmittances with cloud
+  Type (transmission_type_aux) :: transmissioncld  ! Clear+cloud transmittances with cloud
+  Type(rttov_options)  :: opts
 
   Character (len=80) :: errMessage
   Character (len=15) :: NameOfRoutine = 'rttov_iniscatt '
   
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
   
-#include "rttov_mieproc.h"
-#include "rttov_iniedd.h"
-#include "rttov_calcemis_mw.h"
-#include "rttov_setgeometry.h"
-#include "rttov_errorreport.h"
+#include "rttov_mieproc.intfb.h"
+#include "rttov_iniedd.intfb.h"
+#include "rttov_calcemis_mw.intfb.h"
+#include "rttov_setgeometry.intfb.h"
+#include "rttov_errorreport.intfb.h"
 
   !- End of header --------------------------------------------------------
 
   if (lhook) call dr_hook('RTTOV_INISCATT',0,zhook_handle)
 
-  errorstatus(:) = errorstatus_success
+  errorstatus = errorstatus_success
 
   ! NB this only truly needed if using FASTEM 3 
   allocate (transmissioncld % tau_surf (0:0,nchannels))
-  
+
   de2mr =  1.0E+05_JPRB * rm / rgp
   dp2dz = -1.0E-03_JPRB * rgp / gravity / rm 
 
@@ -173,7 +176,7 @@ Subroutine rttov_iniscatt (&
 
 !* Geometric variables
   Call rttov_setgeometry ( &
-    & nprofiles,       & ! in
+    & opts,       & ! in
     & profiles,        & ! in
     & coef=coef_rttov, & ! in
     & angles=angles)     ! out
@@ -261,9 +264,9 @@ Subroutine rttov_iniscatt (&
         pm = presf  (iprof,ilayer  )
 
         If (p1 <= p2) then
-           errorstatus (:) = errorstatus_fatal
+           errorstatus = errorstatus_fatal
            Write( errMessage, '( "iniscatt : problem with user-defined pressure layering")' )
-           Call Rttov_ErrorReport (errorstatus(iprof), errMessage, NameOfRoutine)
+           Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
            if (lhook) call dr_hook('RTTOV_INISCATT',1,zhook_handle)
            Return
         End If
@@ -278,16 +281,16 @@ Subroutine rttov_iniscatt (&
 
 !* Get single-layer optical depths (at nadir and in hPa-1) and put onto model half levels
   Do ichan = 1, nchannels
-     iprof = lprofiles (ichan)
+     iprof = chanprof(ichan) % prof
 
 ! Top RTTOV level to space    
-     od_rttov (1)         = -1.0_jprb * log( transmission % tau_layers (1,ichan) )     
+     od_rttov (1)         = -1.0_jprb * log( transmission % tau_levels (1,ichan) )     
      Do ilayer = 2, nlevels 
-        od_rttov (ilayer) = log( transmission % tau_layers (ilayer-1,ichan) ) &
-                        & - log( transmission % tau_layers (ilayer,ichan) )
+        od_rttov (ilayer) = log( transmission % tau_levels (ilayer-1,ichan) ) &
+                        & - log( transmission % tau_levels (ilayer,ichan) )
      Enddo
 ! Surface to bottom RTTOV (full pressure) level
-     od_rttov (nlevels+1) = log( transmission % tau_layers (nlevels,ichan) ) &
+     od_rttov (nlevels+1) = log( transmission % tau_levels (nlevels,ichan) ) &
                         & - log( transmission % tau_total (ichan) )
 
 ! RTTOV layer thickness
@@ -312,7 +315,7 @@ Subroutine rttov_iniscatt (&
 
 !* Optical depths in km-1 and at nadir
      Do ichan = 1, nchannels
-        iprof = lprofiles (ichan)
+        iprof = chanprof(ichan) % prof
      
         scatt_aux % ext (ichan,ilayer) = od (ichan,ilayer) &
           & / scatt_aux % dz (iprof,ilayer) * angles (iprof) % coszen 
@@ -360,23 +363,23 @@ Subroutine rttov_iniscatt (&
 
         !* Calculate a hydrometeor-weighted average cloudy sky fraction 
 
-      !* Partial column of hydrometeors in g/m^2
-      hydro_weights(:) = &
-        & ( scatt_aux % rain (iprof,:) + scatt_aux % sp (iprof,:) &
-        &   + scatt_aux % ciw (iprof,:)  + scatt_aux % clw (iprof,:)  &
-        &   + scatt_aux % totalice (iprof,:) ) &
-        & * scatt_aux % dz (iprof,:)
-      hydro_column = sum( hydro_weights(:) )
+        !* Partial column of hydrometeors in g/m^2
+        hydro_weights(:) = &
+          & ( scatt_aux % rain (iprof,:) + scatt_aux % sp (iprof,:) &
+          &   + scatt_aux % ciw (iprof,:)  + scatt_aux % clw (iprof,:)  &
+          &   + scatt_aux % totalice (iprof,:) ) &
+          & * scatt_aux % dz (iprof,:)
+        hydro_column = sum( hydro_weights(:) )
 
-      !* Weighted mean cloud fraction
-      if (hydro_column > 1e-10_JPRB) then
-        scatt_aux % cfrac (iprof) = &
-          & sum(hydro_weights(:) * cld_profiles (iprof) % cc (:)) / hydro_column
-        if ( scatt_aux % cfrac (iprof) < 0.0_JPRB ) scatt_aux % cfrac (iprof) = 0.0_JPRB
-        if ( scatt_aux % cfrac (iprof) > 1.0_JPRB ) scatt_aux % cfrac (iprof) = 1.0_JPRB
-      else
-        scatt_aux % cfrac (iprof) = 0.0_JPRB
-      endif
+        !* Weighted mean cloud fraction
+        if (hydro_column > 1e-10_JPRB) then
+          scatt_aux % cfrac (iprof) = &
+            & sum(hydro_weights(:) * cld_profiles (iprof) % cc (:)) / hydro_column
+          if ( scatt_aux % cfrac (iprof) < 0.0_JPRB ) scatt_aux % cfrac (iprof) = 0.0_JPRB
+          if ( scatt_aux % cfrac (iprof) > 1.0_JPRB ) scatt_aux % cfrac (iprof) = 1.0_JPRB
+        else
+          scatt_aux % cfrac (iprof) = 0.0_JPRB
+        endif
 
       endif
 
@@ -404,9 +407,8 @@ Subroutine rttov_iniscatt (&
        & nchannels,         &! in
        & nprofiles,         &! in
        & frequencies,       &! in
-       & lprofiles,         &! in
+       & chanprof%prof,     &! in
        & profiles,          &! in
-       & coef_rttov,        &! in
        & coef_scatt,        &! in
        & scatt_aux)          ! inout 
 
@@ -415,16 +417,15 @@ Subroutine rttov_iniscatt (&
        & nlevels,           &! in
        & nchannels ,        &! in
        & nprofiles ,        &! in
-       & lprofiles ,        &! in
+       & chanprof%prof,     &! in
        & angles    ,        &! in
-       & coef_scatt,        &! in
        & scatt_aux)          ! inout 
 
 !* Surface emissivities
   zod_up_cld (:) = 0.0_JPRB
   
   Do ichan = 1, nchannels
-     iprof = lprofiles (ichan)
+     iprof = chanprof(ichan) % prof
      
      Do ilayer = 1, nlevels
         zod_up_cld (ichan) = zod_up_cld (ichan) + scatt_aux % ext (ichan,ilayer) * scatt_aux % dz (iprof,ilayer)
@@ -438,10 +439,7 @@ Subroutine rttov_iniscatt (&
        & profiles,             &! in
        & angles,               &! in
        & coef_rttov,           &! in
-       & nchannels,            &! in
-       & nprofiles,            &! in
-       & channels,             &! in
-       & lprofiles,            &! in
+       & chanprof,             &! in
        & transmissioncld,      &! in
        & calcemiss,            &! in
        & scatt_aux % ems_cld,  &! inout
@@ -451,10 +449,10 @@ Subroutine rttov_iniscatt (&
 !* Hemispheric emissivity (= Fastem's effective emissivity)
   scatt_aux % ems_bnd (:) = scatt_aux % ems_cld (:)
   scatt_aux % ref_bnd (:) = scatt_aux % ref_cld (:)
-  
+
 !* Deallocate
   deallocate (transmissioncld % tau_surf)
-  
+
   if (lhook) call dr_hook('RTTOV_INISCATT',1,zhook_handle)
 
 End Subroutine rttov_iniscatt

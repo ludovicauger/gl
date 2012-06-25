@@ -1,6 +1,6 @@
 !     ######spl
       SUBROUTINE ARO_PUT_ZS(HPROGRAM,KI,PZS)
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPRB, JPIM
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################
 
@@ -42,8 +42,8 @@ IMPLICIT NONE
 !              -------------------------
 !
 CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM
-INTEGER,             INTENT(IN)  :: KI      ! horizontal dim. of cover
-REAL, DIMENSION(KI), INTENT(IN)  :: PZS     ! orography
+INTEGER(KIND=JPIM),  INTENT(IN)  :: KI      ! horizontal dim. of cover
+REAL(KIND=JPRB), DIMENSION(KI), INTENT(IN)  :: PZS     ! orography
 !
 !
 !-------------------------------------------------------------------------------

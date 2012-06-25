@@ -2,9 +2,14 @@
 // Table Definition: resat table
 // contains ozone, aerosols, CO2, etc.
 //
--- The following depends on reo3 data, so watch for it!
+// retrtype@hdr = 1 when it contains averaging kernel 
+// retrtype@hdr = 0 when it does not contain averaging kernel
+SET $resat_retrtype_ak = 1; 
+SET $resat_retrtype = 0;
+
+-- The following depends on resat data, so watch for it!
 SET $mx_ak = 50;                        // depends on jpmx_ak in module/parcma and bufr2odb_gch2.F90  and  varindex_module.F90!!
-CREATE TABLE reo3 AS (
+CREATE TABLE resat AS (
   instrument_type pk1int,               // SATELLITE INSTRUMENT
   product_type pk1int,                  // PRODUCT TYPE FOR RETRIEVED ATMOSPHERIC GASES
   lat_fovcorner[1:4] pk9real,           // LATITUDE FIELD OF VIEW CORNER 1-4
@@ -15,7 +20,7 @@ CREATE TABLE reo3 AS (
   cloud_top_press pk9real,              // PRESSURE AT TOP OF CLOUD
   quality_retrieval pk1int,             // QUALITY OF RETRIEVAL
   number_layers pk1int,                 // NUMBER OF RETRIEVED LAYERS
-  reo3_body @LINK,
+  resat_averaging_kernel @LINK,
   snow_ice_indicator pk1int,            // SNOW/ICE INDICATOR 
   surface_type_indicator pk1int,        // SURFACE TYPE 
   methane_correction pk9real,           // SCIAMACHY METHANE CORRECTION FACTOR
@@ -23,7 +28,7 @@ CREATE TABLE reo3 AS (
   retrsource pk1int,                    // SOURCE/ORIGINATOR OF RETRIEVED ATMOSPHERIC CONSTITUENT
 );
 
-CREATE TABLE reo3_body AS (
+CREATE TABLE resat_averaging_kernel AS (
   nak pk1int,                           // number of averaging kernel elements
   wak[$mx_ak] pk9real,                  // averaging kernel weights
   pak[$mx_ak] pk9real,                  // averaging kernel pressures

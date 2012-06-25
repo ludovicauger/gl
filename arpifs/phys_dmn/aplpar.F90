@@ -732,6 +732,7 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON      ,&
 !                             (treatment of the desert aerosols) 
 !     2011-02-24 Y. Bouteloup : EDKF + Surface forcing for MUSC
 !     2011-03-26 F. Bouyssel: Intro. of PSPSG (snow cover with surfex)
+!     2011-06: M. Jerczynski - some cleaning to meet norms
 !     End Modifications
 
 !-----------------------------------------------------------------------
@@ -754,7 +755,7 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON      ,&
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YOMGEM   , ONLY : VP00     ,TEQC     ,TEQK
+USE YOMGEM   , ONLY : YRVAB    ,TEQC     ,TEQK
 USE YOMPHY   , ONLY : LMPHYS   ,LCAPE    ,LCONDWT   ,&
  &          LCVRA    ,LGWD     ,LGWDC    ,LHMTO    ,LNEBCO   ,&
  &          LNEBN    ,LNEBR    ,NDIFFNEB ,LOZONE   ,LRAY     ,&
@@ -768,7 +769,7 @@ USE YOMPHY   , ONLY : LMPHYS   ,LCAPE    ,LCONDWT   ,&
  &          LAEROSEA ,LAEROLAN ,LAEROSOO ,LAERODES ,&
  &          LAEROSUL ,LAEROVOL ,LRSTAER  ,LRKCDEV  ,&
  &          L3MT     ,LCVPRO   ,LCDDPRO  ,LENTCH   ,&
- &          LCVPPKF  ,LNEBECT  ,LCVGQKF  ,LACDIFUS ,LFLUSO   ,&
+ &          LCVPPKF  ,LNEBECT  ,LACDIFUS ,LFLUSO   ,&
  &          LO3FL    ,LECSHAL  ,LECDEEP  ,LCOEFKTKE,&
  &          LEDKF    ,LCOEFK_TOMS ,LADJCLD, NCALLRAD
 USE YOERAD   , ONLY : NAER     ,NMODE    ,NRADFR   ,NSW      ,&
@@ -1379,7 +1380,7 @@ REAL(KIND=JPRB) :: ZZNEB(KLON,KLEV)
 
 INTEGER(KIND=JPIM) :: IFLUX, IJN, IMODE, IRAD, IMLTYPE, &
  & JCHA, JLEV, JLON, JSG, JGFL
-INTEGER(KIND=JPIM) :: ILONMNH, KRR, KSPLITR ! useful size of klon arrays for mesonh physics
+INTEGER(KIND=JPIM) :: ILONMNH, IKRR, ISPLITR ! useful size of klon arrays for mesonh physics
 LOGICAL :: LLCLS, LLHMT, LLZERO
 
 REAL(KIND=JPRB) :: ZAEN, ZAEO, ZALBV, ZCARDI, ZEPS, ZEPS0, ZEPSO3
@@ -1429,7 +1430,7 @@ REAL(KIND=JPRB)   :: ZFCLL  (KLON)
 REAL(KIND=JPRB), DIMENSION (KLON,KLEV) ::  ZQDM
 REAL(KIND=JPRB) :: ZCFASV(KLON,KLEV,1:NGFL_EXT),ZCFBSV(KLON,KLEV,1:NGFL_EXT) ! SCOND MEMBRE POUR LES SCALAIRES PASSIFS
 REAL(KIND=JPRB) :: ZINVDT, ZINVG, ZRSCP, ZINVATM
-!
+
 REAL(KIND=JPRB),  DIMENSION(KLON,1,KLEV+2,NGFL_EXT):: ZZI_SVM
 REAL(KIND=JPRB),  DIMENSION (KLON,KLEV,NGFL_EZDIAG):: ZZI_PEZDIAG
 REAL(KIND=JPRB), DIMENSION (:,:,:), ALLOCATABLE  :: ZSVM, ZPSV
@@ -1439,7 +1440,6 @@ REAL(KIND=JPRB) :: ZTM(KLON,KLEV)
 REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV+2) :: ZZZ, ZZI_PABSM, ZZI_THM, &
                 & ZZI_EXNREFM, ZZI_RHODREFM,ZEVAP,ZZDEP
 REAL(KIND=JPRB) :: ZZI_APHI(KLON,0:KLEV)
-REAL(KIND=JPRB) :: ZDIFSV(KLON,0:KLEV,1:NGFL_EXT)
 REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV+2,6) :: ZZI_RM
 !            3-D ARRAYS
 REAL(KIND=JPRB), DIMENSION(KLON,KLEV,NSW):: ZPIZA_DST !Single scattering
@@ -1559,7 +1559,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "actkecoefk.intfb.h"
 #include "actkehmt.intfb.h"
 #include "aro_mnhdust.h"
-#include "aro_wetdep.h"
+!#include "aro_wetdep.h"
 !     ------------------------------------------------------------------
 
 #include "fcttrm.h"
@@ -1571,13 +1571,8 @@ IF (LHOOK) CALL DR_HOOK('APLPAR',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 ZRVMD=RV-RD
 ! SURFEX  and passive scalar
-IF (LDXFUMSE) THEN
-  ZDTMSE=0.01_JPRB
-  ZRHGMT=REAL(RHGMT,JPRB)-0.01_JPRB
-ELSE
-  ZDTMSE=TSPHY
-  ZRHGMT=REAL(RHGMT,JPRB)
-ENDIF
+ZDTMSE=TSPHY
+ZRHGMT=REAL(RHGMT,JPRB)
 
 ALLOCATE(ZSVM   (KLON,KLEV,NGFL_EXT))
 ALLOCATE(ZSFSV  (KLON,NGFL_EXT))
@@ -1655,10 +1650,10 @@ IF (LMPHYS) THEN
   ! INITIALISATION DE LA COORDONNEE ETA.
   ! INITIALISATION DE LA COORDONNEE ETA.
 
-  ZVETAH(KTDIA-1)=STPREH(KTDIA-1)/VP00
+  ZVETAH(KTDIA-1)=STPREH(KTDIA-1)/YRVAB%VP00
   DO JLEV=KTDIA,KLEV
-    ZVETAH(JLEV)=STPREH(JLEV)/VP00
-    ZVETAF(JLEV)=STPRE (JLEV)/VP00
+    ZVETAH(JLEV)=STPREH(JLEV)/YRVAB%VP00
+    ZVETAF(JLEV)=STPRE (JLEV)/YRVAB%VP00
   ENDDO
 
 !     EPAISSEUR STD AEROSOLS
@@ -1763,7 +1758,7 @@ IF (LMPHYS) THEN
   ZZZ=0.0_JPRB
   ZAERD=0.0_JPRB
   PEZDIAG=0.0_JPRB
-!
+
 !Initialisation des scalaires passifs pour aro_ground_param
   DO JGFL=1,NGFL_EXT
     DO JLEV=KTDIA,KLEV
@@ -1772,7 +1767,7 @@ IF (LMPHYS) THEN
       ENDDO
     ENDDO
   ENDDO
-!
+
   DO JLEV = 2 , KLEV+2
     DO JLON = KIDIA,KFDIA
       ZZZ(JLON,1,JLEV)=ZZI_APHI(JLON,KLEV+2-JLEV)*ZINVG
@@ -1781,7 +1776,7 @@ IF (LMPHYS) THEN
   DO JLON = KIDIA,KFDIA
     ZZZ(JLON,1,1)=2*ZZZ(JLON,1,2)-ZZZ(JLON,1,3)
   ENDDO
-!
+
 !Initialisation de ZZI_RHODREFM 
   DO JLEV = 2 , KLEV+1
     DO JLON=KIDIA,KFDIA
@@ -1837,7 +1832,7 @@ IF (LMPHYS) THEN
       ZZI_SVM(JLON,1,KLEV+2,:)=ZZI_SVM(JLON,1,KLEV+1,:)
       ZZI_SVM(JLON,1,1,:)=ZZI_SVM(JLON,1,2,:)
     ENDDO
-!
+
   ENDIF  ! ENDIF  (LMDUST & NGFL_EXT)
 ENDIF  !LMPHYS
 !**
@@ -3193,7 +3188,7 @@ IF(LMPHYS) THEN
         CALL ARO_GROUND_PARAM( KBL, KGPCOMP, &
           & KFDIA-KIDIA+1, KIDIA, KFDIA, &
           & IRR, NSW, NGFL_EXT,NDGUNG, NDGUXG, NDLUNG, NDLUXG,LSURFEX_KFROM,&
-          & LMPA, CCOUPLING, &
+          & LMPA, CCOUPLING,LDXFUMSE, &
           & NINDAT, ZRHGMT, RSOVR, RCODEC, RSIDEC, &
           & PINDX(KIDIA:KFDIA), PINDY(KIDIA:KFDIA), &
           & PU(KIDIA:KFDIA,KLEV:KLEV),PV(KIDIA:KFDIA,KLEV:KLEV), &
@@ -3515,7 +3510,7 @@ IF(LMPHYS) THEN
         ENDDO
       ENDDO
     ENDIF  ! LMDUST
-!
+
     IF (LECT.AND.LRAFTKE) THEN
        CALL AROCLDIA(KIDIA,KFDIA, KLON, KLEV,&
         & PUCLS, PVCLS, ZTKE1, PAPHIF, POROG,&
@@ -3586,7 +3581,6 @@ IF(LMPHYS) THEN
      IF(.NOT. LGWDSPNL) THEN
        ZTRAJGWD(:,:)=0.0_JPRB
      ENDIF
-
 
      CALL WRPHTRAJTM (KSTEP,KIDIA,KFDIA,KSTGLO,IFIELDS,&
                 & ZDUM2,&
@@ -4210,12 +4204,12 @@ ENDIF !LMPHY
 !  CALCUL DE DEPOT HUMIDE POUR LES AEROSOLS DESERTIQUES
 !----------------------------------------------------
 IF (LMDUST.AND.(NGFL_EXT/=0).AND.LRDEPOS) THEN
-!
-KRR=6
-KSPLITR=1
+
+IKRR=6
+ISPLITR=1
 ZEVAP=0.0_JPRB
 ZZDEP=0.0_JPRB
-!
+
   DO JLEV = 2 , KLEV+2
     DO JLON = KIDIA,KFDIA
       ZZDEP(JLON,1,JLEV)=ZZI_APHI(JLON,KLEV+2-JLEV)*ZINVG
@@ -4225,14 +4219,14 @@ ZZDEP=0.0_JPRB
     ZZDEP(JLON,1,1)=2*ZZDEP(JLON,1,2)-ZZDEP(JLON,1,3)
   ENDDO
 
-!
+
   DO JLEV=1,KLEV
     DO JLON= KIDIA, KFDIA
       ZQDM(JLON,JLEV)=1._JPRB-ZQV(JLON,JLEV)-ZQL(JLON,JLEV)-ZQR(JLON,JLEV) &
        & -ZQI(JLON,JLEV)-ZQS(JLON,JLEV)   
     ENDDO
   ENDDO
-!
+
   DO JLEV = 2, KLEV+1
     DO JLON = KIDIA,KFDIA
       ZZI_RM(JLON,1,JLEV,2)=ZQL(JLON,KLEV+1+1-JLEV)&
@@ -4243,7 +4237,7 @@ ZZDEP=0.0_JPRB
     ZZI_RM(JLON,1,1,2)=0._JPRB
     ZZI_RM(JLON,1,KLEV+2,2)=0._JPRB
   ENDDO
-!   
+   
   DO JLEV = 2, KLEV+1
     DO JLON = KIDIA,KFDIA
       ZZI_RM(JLON,1,JLEV,3)=ZQR(JLON,KLEV+1+1-JLEV)&
@@ -4254,7 +4248,7 @@ ZZDEP=0.0_JPRB
     ZZI_RM(JLON,1,1,3)=0._JPRB
     ZZI_RM(JLON,1,KLEV+2,3)=0._JPRB
   ENDDO
-!
+
   DO JLEV = 2, KLEV+1
     DO JLON = KIDIA,KFDIA
       ZEVAP(JLON,1,JLEV)=PFPEVPSL(JLON,KLEV+1+1-JLEV)&
@@ -4276,8 +4270,8 @@ ZZDEP=0.0_JPRB
       ZZI_SVM(JLON,1,KLEV+2,:)=ZZI_SVM(JLON,1,KLEV+1,:)
       ZZI_SVM(JLON,1,1,:)=ZZI_SVM(JLON,1,2,:)
     ENDDO
-!
-    CALL ARO_WETDEP(ILONMNH,KLEV,NGFL_EXT,KRR, PDT,       &
+
+    CALL ARO_WETDEP(ILONMNH,KLEV,NGFL_EXT,IKRR, PDT,       &
         &          ZZI_SVM(KIDIA:KFDIA,:,:,1:NGFL_EXT),   &
         &          ZZDEP(KIDIA:KFDIA,:,:),                &
         &          ZZI_PABSM(KIDIA:KFDIA,:,:),            &
@@ -4286,7 +4280,7 @@ ZZDEP=0.0_JPRB
         &          KSTEP+1,                               &
         &          ZZI_RM(KIDIA:KFDIA,:,:,:),             &
         &          ZEVAP(KIDIA:KFDIA,:,:),                &
-        &          KSPLITR               )
+        &          ISPLITR               )
 ! return to tendency
    DO JGFL=1,NGFL_EXT
      DO JLON=1,KLON
@@ -4295,7 +4289,7 @@ ZZDEP=0.0_JPRB
        ENDDO
      ENDDO
    ENDDO
-!
+
       DO JGFL=1,NGFL_EXT
         DO JLON=1,KLON
           DO JLEV=1,KLEV
@@ -4303,7 +4297,7 @@ ZZDEP=0.0_JPRB
           ENDDO
         ENDDO
       ENDDO
-!
+
 ENDIF ! ENDIF  (LMDUST & NGFL_EXT & LRDEPOS)
 !     ------------------------------------------------------------------
 

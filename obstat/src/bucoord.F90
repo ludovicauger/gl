@@ -72,7 +72,7 @@ if ( any(ireptyp==(/1,3,9,11,13,19,21,140,164/)) ) then
 !      Otherwise to zero.
 
 ! SCAT data has no coordinate
-elseif (any(ireptyp==(/122,136,137,139/) )) then
+elseif (any(ireptyp==(/122,136,137,139,302/) )) then
   zverco(:)=0.
 
 ! SSM/I or TRMM or ATOVS or GEOS data : 

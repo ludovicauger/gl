@@ -1,24 +1,39 @@
-!     
-Subroutine rttov_intavg_chan_ad(  &
-      & nchannels,    &! in
-      & sun,          &! in
-      & inctop,       &! in
-      & kni,          &! in
-      & kno,          &! in 
-      & nprofiles,    &! in
-      & lprofiles,    &! in
-      & ProfIn,       &! in
-      & ProfOut,      &! in
-      & ProfOut_ad,   &! inout
-      & OpdepIn,      &! in
-      & OpdepIn_ad,   &! inout
-      & OpdepOut,     &! in
-      & OpdepOut_ad,  &! in
-      & errorstatus)   
+!
+SUBROUTINE rttov_intavg_chan_ad( &
+            & lgradp,      &
+            & sun,         &
+            & kni,         &
+            & kno,         &
+            & chanprof,    &
+            & ProfIn,      &
+            & ProfOut,     &
+            & ProfOut_ad,  &
+            & OpdepIn,     &
+            & OpdepIn_ad,  &
+            & OpdepOut,    &
+            & OpdepOut_ad)
+! Copyright:
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
+!    the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!    Copyright 2010, EUMETSAT, All Rights Reserved.
+!
+! Current Code Owner: SAF NWP
+!
+! Code Description:
+!   Language:           Fortran 90.
+!   Software Standards: "European Standards for Writing and
+!     Documenting Exchangeable Fortran 90 Code".
+!
 !-----------------------------------------------------------------------
 ! usage of arguments
 !              set of optical depths
-!              ---------------------------  
+!              ---------------------------
 ! nchannels,     number of channels this profile
 ! sun           solar switch by channel
 ! kni           number of source levs
@@ -48,239 +63,181 @@ Subroutine rttov_intavg_chan_ad(  &
 !     2         10/2007   Optimisation Deborah Salmond and Pascal Brunel
 !
 !     3         11/2007   Extrapolate optical depths near surface so as to
-!                         replicate behaviour of rttov_transmit.F90 when 
+!                         replicate behaviour of rttov_transmit.F90 when
 !                         RTTOV levels are used throughout. - Alan Geer
 !                         Niels Bormann
-!--------------------------------------------------------------------  
+!
+! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
+! 2011/08 Light optimization for NEC
+!
+!--------------------------------------------------------------------
 !
 ! imported type definitions:
-  Use rttov_const, Only :   &
-        & errorstatus_fatal, &
-        & lgradp,            &
-        & lbltop
-
-  Use rttov_types, Only :&
-       & profile_type   ,&
-       & opdp_path_type
-
-  Use parkind1, Only :jpim     ,jprb
-  Use yomhook   ,Only :lhook,   dr_hook
-
-      Implicit None
-
+  USE rttov_types, ONLY : rttov_chanprof, profile_type, opdp_path_type
+  USE parkind1, ONLY : jpim, jplm
+!INTF_OFF
+  USE yomhook, ONLY : LHOOK, DR_HOOK
+  USE parkind1, ONLY : jprb
+!INTF_ON
+  IMPLICIT NONE
 ! --- Subroutine arguments
-
-      Integer(Kind=jpim),    Intent(in)    :: nchannels        ! number of variables
-
-      Logical,               Intent(in)    :: sun(nchannels)   ! switch for solar beam
-
-      Logical,               Intent(in)    :: inctop
-      Integer(Kind=jpim),    Intent(in)    :: kni, kno    ! number of levels
-
-      Integer(Kind=jpim),    Intent(in)    :: nprofiles
-      Integer(Kind=jpim),    Intent(in)    :: lprofiles(nchannels)
-
-      Type(profile_type),    Intent(in)    :: ProfIn(nprofiles)      ! atmospheric profiles
-
-      Type(profile_type),    Intent(in)    :: ProfOut(nprofiles)     ! atmospheric profiles
-      Type(profile_type),    Intent(inout) :: ProfOut_ad(nprofiles)  ! atmospheric profiles
-      
-      Type(opdp_path_type),  Intent(in)    :: OpdepIn     ! optical depths
-      Type(opdp_path_type),  Intent(inout) :: OpdepIn_ad
-
-      Type(opdp_path_type),  Intent(in)    :: OpdepOut    ! optical depths
-      Type(opdp_path_type),  Intent(in)    :: OpdepOut_ad
-      Integer(Kind=jpim),    Intent(inout) :: errorstatus(nprofiles)  ! return code
-
-!INTF
-
-#include "rttov_layeravg.h"
-#include "rttov_layeravg_ad.h"
-
-
+  TYPE(rttov_chanprof), INTENT(IN)    :: chanprof(:)
+  LOGICAL(KIND=jplm)  , INTENT(IN)    :: lgradp
+  LOGICAL(KIND=jplm)  , INTENT(IN)    :: sun(size(chanprof))     ! switch for solar beam
+  INTEGER(KIND=jpim)  , INTENT(IN)    :: kni, kno                ! number of levels
+  TYPE(profile_type  ), INTENT(IN)    :: ProfIn    (:)           ! atmospheric profiles
+  TYPE(profile_type  ), INTENT(IN)    :: ProfOut   (size(profin))! atmospheric profiles
+  TYPE(profile_type  ), INTENT(INOUT) :: ProfOut_ad(size(profin))! atmospheric profiles
+  TYPE(opdp_path_type), INTENT(IN)    :: OpdepIn                 ! optical depths
+  TYPE(opdp_path_type), INTENT(INOUT) :: OpdepIn_ad
+  TYPE(opdp_path_type), INTENT(IN)    :: OpdepOut                ! optical depths
+  TYPE(opdp_path_type), INTENT(IN)    :: OpdepOut_ad
+!INTF_END
+#include "rttov_layeravg.intfb.h"
+#include "rttov_layeravg_ad.intfb.h"
 ! --- local scalars and arrays
 !
-      Character(len=10)               :: coord
-      Integer(Kind=jpim) :: ji, jo, jn, joji, kn, nvar, nchan, istart(kno,nprofiles), iend(kno,nprofiles)
-      Integer(Kind=jpim) :: kcoef      
-      Integer(Kind=jpim) :: prof      
-      Logical :: llevels_different
-
-      Real(Kind=jprb)    :: pvlev(kni)
-
-      Real(Kind=jprb)    :: zpvo(kno),zpvo_sun(kno)
-      Real(Kind=jprb)    :: zlnpi(kni),zpz(kni,kno,nprofiles)
-      Real(Kind=jprb)    :: zlnpo(kno)
-      Real(Kind=jprb)    :: zdp(kno)
-      Real(Kind=jprb)    :: ppo(kno), ppo_ad(kno)
-      Real(Kind=jprb)    :: zdp_ad(kno), zlnpo_ad(kno), zlnpi_ad(kni)
-      Real(Kind=jprb)    :: zpz_ad(kni,kno,nprofiles)
-
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-               
+  INTEGER(KIND=jpim) :: jj, jo, kn, istart  (kno, size(ProfIn)), iend(kno, size(ProfIn))
+  INTEGER(KIND=jpim) :: prof
+  INTEGER(KIND=jpim) :: nprofiles                                                                                    ! Number of profiles
+  INTEGER(KIND=jpim) :: nchannels                                                                                    ! Number of radiances computed (channels used * profiles)
+  LOGICAL(KIND=jplm) :: llevels_different
+  REAL(KIND=jprb)    :: pvlev (kni)
+  REAL(KIND=jprb)    :: zlnpi (kni)                   , zpz     (kni, kno, size(ProfIn))
+  REAL(KIND=jprb)    :: zlnpo (kno)
+  REAL(KIND=jprb)    :: zdp   (kno)
+  REAL(KIND=jprb)    :: ppo   (kno)                   , ppo_ad  (kno)
+  REAL(KIND=jprb)    :: zdp_ad(kno)                   , zlnpo_ad(kno)                   , zlnpi_ad(kni)
+  REAL(KIND=jprb)    :: zpz_ad(kni, kno, size(ProfIn))
+  REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
-  IF (LHOOK) CALL DR_HOOK('RTTOV_INTAVG_CHAN_AD',0_jpim,ZHOOK_HANDLE)
-
 !--------------------------------------------------------------------------
-! initialization                       
+! initialization
 !--------------------------------------------------------------------------
-
-llevels_different=.false.
-
-If( lgradp )Then
-  llevels_different=.true.
-Else
-  do prof=1,nprofiles-1
-    do jo=1,kno
-      if(ProfOut(prof) % p(jo) /= ProfOut(prof+1) % p(jo))then
-        llevels_different=.true.
-        exit
-      endif
-    enddo
-  enddo
-EndIf
-
-do prof=1,nprofiles
-
-   if(llevels_different.or.prof==1)then
+  IF (LHOOK) CALL DR_HOOK('RTTOV_INTAVG_CHAN_AD', 0_jpim, ZHOOK_HANDLE)
+  llevels_different = .FALSE.
+  nprofiles         = size(ProfIn)
+  nchannels         = size(chanprof)
+  IF (lgradp) THEN
+    llevels_different = .TRUE.
+  ELSE
+    DO prof = 1, nprofiles - 1
+      DO jo = 1, kno
+        IF (ProfOut(prof)%p(jo) /= ProfOut(prof + 1)%p(jo)) THEN
+          llevels_different = .TRUE.
+          EXIT
+        ENDIF
+      ENDDO
+    ENDDO
+  ENDIF
+  zpz(:,:,:) = 0.0_JPRB
+  DO prof = 1, nprofiles
+    IF (llevels_different .OR. prof == 1) THEN
 ! source levels
-      pvlev(1:kni) = ProfIn(prof) % p(1:kni)
+      pvlev(1:kni) = ProfIn(prof)%p(1:kni)
       zlnpi(1:kni) = log(pvlev(1:kni))
 ! target levels
-      ppo(1:kno)   = ProfOut(prof) % p(1:kno)
+      ppo(1:kno)   = ProfOut(prof)%p(1:kno)
       zlnpo(1:kno) = log(ppo(1:kno))
-
-
-! interpolation 
+! interpolation
 !--------------------
-
-      call rttov_layeravg(zlnpo,zlnpi,kno,kni, &
-          & zpz(1,1,prof),istart(1,prof),iend(1,prof),errorstatus(prof))
-      If( errorstatus(prof) == errorstatus_fatal) Then
-         IF (LHOOK) CALL DR_HOOK('RTTOV_INTAVG_CHAN_AD',1_jpim,ZHOOK_HANDLE)
-         Return
-      endif
-
+      CALL rttov_layeravg( &
+            & zlnpo,           &
+            & zlnpi,           &
+            & kno,             &
+            & kni,             &
+            & zpz(1, 1, prof), &
+            & istart(1, prof), &
+            & iend(1, prof))
 ! The layer averaging tends towards a constant value when target levels are
-! below the lowest RTTOV level. We need instead to extrapolate optical depths 
-! so as replicate behaviour of rttov_transmit.F90 when RTTOV levels are used 
-! throughout.   
-      where( ppo(:) > pvlev(kni) )
-        zdp(:) = (ppo(:) - pvlev(kni)) / (pvlev(kni) - pvlev(kni-1)) 
-        zpz(kni-1,:,prof) = -zdp(:)
-        zpz(kni  ,:,prof) =  zdp(:) + 1.0_jprb 
-        istart(:,prof)    =  kni-1
-        iend  (:,prof)    =  kni
-      end where 
-
-      if ( .not. inctop ) then
-        where( ppo(:) < pvlev(1) )
-          zdp(:) = (pvlev(1) - ppo(:)) / (pvlev(1) - lbltop) 
-          zpz(1,:,prof) = Max(0.0_jprb,1.0_jprb - zdp(:))
-          istart(:,prof)    =  1
-          iend  (:,prof)    =  1
-        end where 
-      endif
-   endif
-enddo
-
-If(lgradp)Then
-   zpz_ad = 0.0_JPRB
-   do kn=1,nchannels   ! loop over channels for profile passed in this time
-      prof=lprofiles(kn)
-
-      do jo=1,kno   ! o/p levels
-
-! for viewing path of radiation generated by atmosphere 
+! below the lowest RTTOV level. We need instead to extrapolate optical depths
+! so as replicate behaviour of rttov_transmit.F90 when RTTOV levels are used
+! throughout.
+      WHERE (ppo(:) > pvlev(kni))
+        zdp(:)                = (ppo(:) - pvlev(kni)) / (pvlev(kni) - pvlev(kni - 1))
+        zpz(kni - 1, :, prof) =  - zdp(:)
+        zpz(kni, :, prof)     = zdp(:) + 1.0_jprb
+        istart(:, prof)       = kni - 1
+        iend(:, prof)         = kni
+      ENDWHERE
+    ENDIF
+  ENDDO
+  IF (lgradp) THEN
+    zpz_ad = 0.0_JPRB
+    DO kn = 1, nchannels! loop over channels for profile passed in this time
+      prof = chanprof(kn)%prof
+      DO jo = 1, kno! o/p levels
+! for viewing path of radiation generated by atmosphere
 ! nb for solar beam
-! weights for any channel of sun_layer same as for any channel of atm_layer
-! nb there could be a problem with variable incidence angles from raytracing 
-
-         zpz_ad(istart(jo,prof):iend(jo,prof),jo,prof) = &
-          & zpz_ad(istart(jo,prof):iend(jo,prof),jo,prof) &
-          & + OpdepIn % atm_layer(istart(jo,prof):iend(jo,prof),kn) * &
-          &   OpdepOut_ad % atm_layer(jo,kn)
-
-         if(sun(kn)) &
-          & zpz_ad(istart(jo,prof):iend(jo,prof),jo,prof) = &
-          &   zpz_ad(istart(jo,prof):iend(jo,prof),jo,prof) &
-          &   + OpdepIn % sun_layer(istart(jo,prof):iend(jo,prof),kn) * &
-          &     OpdepOut_ad % sun_layer(jo,kn)
-
-      enddo          ! target levels
-   enddo        ! channels
-     
-Endif
-
-
-do kn=1,nchannels   ! loop over channels for profile passed in this time
-   if(llevels_different)then
-      prof=lprofiles(kn)
-   else
-      prof=1
-   endif
-
-   do jo=1,kno
-! for fwd model weights are given by zpz (ignore zps and zpzps)
-      OpdepIn_ad % atm_layer(istart(jo,prof):iend(jo,prof),kn) = &
-              &  OpdepIn_ad % atm_layer(istart(jo,prof):iend(jo,prof),kn)  &
-              &  + zpz(istart(jo,prof):iend(jo,prof),jo,prof)* &
-              &  OpdepOut_ad % atm_layer(jo,kn)
-      if(sun(kn)) OpdepIn_ad % sun_layer(istart(jo,prof):iend(jo,prof),kn) = &
-              &  OpdepIn_ad % sun_layer(istart(jo,prof):iend(jo,prof),kn) &
-              &  + zpz(istart(jo,prof):iend(jo,prof),jo,prof)* &
-              &  OpdepOut_ad % sun_layer(jo,kn)
-
-   enddo          ! target levels
-
-enddo        ! channels
-
-If ( lgradp ) Then
-  do prof=1,nprofiles
-
-! source levels
-     pvlev(1:kni) = ProfIn(prof) % p(1:kni)
-     zlnpi(1:kni) = log(pvlev(1:kni))
+! weights for any channel of sun_level same as for any channel of atm_level
+! nb there could be a problem with variable incidence angles from raytracing
+        zpz_ad(istart(jo, prof):iend(jo, prof), jo, prof) = zpz_ad(istart(jo, prof):iend(jo, prof), jo, prof) +      &
+          & OpdepIn%atm_level(istart(jo, prof):iend(jo, prof), kn) * OpdepOut_ad%atm_level(jo, kn)
+        IF (sun(kn)) zpz_ad(istart(jo, prof):iend(jo, prof), jo, prof) =      &
+   & zpz_ad(istart(jo, prof):iend(jo, prof), jo, prof) +              &
+   & OpdepIn%sun_level(istart(jo, prof):iend(jo, prof), kn) * OpdepOut_ad%sun_level(jo, kn)
+      ENDDO
 ! target levels
-     ppo(1:kno)   = ProfOut(prof) % p(1:kno)
-     zlnpo(1:kno) = log(ppo(1:kno))
-
-     ppo_ad(:) = 0.0_JPRB
-
-     where( ppo(:) > pvlev(kni) )
-       zdp_ad(:) = zpz_ad(kni  ,:,prof)
-       zpz_ad(kni  ,:,prof) = 0.0_JPRB
-       zdp_ad(:) = zdp_ad(:) - zpz_ad(kni-1,:,prof)
-       zpz_ad(kni-1,:,prof) = 0.0_JPRB
-       ppo_ad(:) = zdp_ad(:) / (pvlev(kni) - pvlev(kni-1))
-       zdp_ad(:) = 0.0_JPRB
-     end where 
-
-     if ( .not. inctop ) then
-       where( ppo(:) < pvlev(1) )
-          zdp_ad(:) = - zpz_ad(1,:,prof)
-          zpz_ad(1,:,prof) = 0.0_JPRB
-          ppo_ad(:) = ppo_ad(:) + zdp_ad(:) / ( lbltop - pvlev(1) ) 
-       end where 
-     endif
-
-     zlnpi_ad = 0.0_JPRB
-     zlnpo_ad = 0.0_JPRB
-     call rttov_layeravg_ad(zlnpo,zlnpo_ad,zlnpi,zlnpi_ad,kno,kni, &
-         & zpz(1,1,prof), zpz_ad(1,1,prof),istart(1,prof),iend(1,prof),&
-         & errorstatus(prof))
-     If( errorstatus(prof) == errorstatus_fatal) Then
-        IF (LHOOK) CALL DR_HOOK('RTTOV_INTAVG_CHAN_AD',1_jpim,ZHOOK_HANDLE)
-        Return
-     endif
-
-     ppo_ad(1:kno) = ppo_ad(1:kno) + 1._JPRB/ppo(1:kno) * zlnpo_ad(1:kno)
-     ProfOut_ad(prof) % p(1:kno) = ProfOut_ad(prof) % p(1:kno) + ppo_ad(1:kno)
-  enddo
-Endif
-
+    ENDDO
+! channels
+  ENDIF
+  DO kn = 1, nchannels! loop over channels for profile passed in this time
+    IF (llevels_different) THEN
+      prof = chanprof(kn)%prof
+    ELSE
+      prof = 1
+    ENDIF
+    DO jj = 1, kni
+      DO jo = 1, kno
+! for fwd model weights are given by zpz (ignore zps and zpzps)
+        OpdepIn_ad%atm_level(jj, kn) = OpdepIn_ad%atm_level(jj, kn) +&
+        & zpz(jj, jo, prof) * OpdepOut_ad%atm_level(jo, kn)
+      ENDDO
+    ENDDO
+    IF (sun(kn)) THEN
+      DO jj = 1, kni
+        DO jo = 1, kno
+          OpdepIn_ad%sun_level(jj, kn) = OpdepIn_ad%sun_level(jj, kn) +&
+          & zpz(jj, jo, prof) * OpdepOut_ad%sun_level(jo, kn)
+        ENDDO
+      ENDDO
+    ENDIF
+  ENDDO
+! channels
+  IF (lgradp) THEN
+    DO prof = 1, nprofiles
+! source levels
+      pvlev(1:kni) = ProfIn(prof)%p(1:kni)
+      zlnpi(1:kni) = log(pvlev(1:kni))
+! target levels
+      ppo(1:kno)   = ProfOut(prof)%p(1:kno)
+      zlnpo(1:kno) = log(ppo(1:kno))
+      ppo_ad(:)    = 0.0_JPRB
+      WHERE (ppo(:) > pvlev(kni))
+        zdp_ad(:)                = zpz_ad(kni, :, prof)
+        zpz_ad(kni, :, prof)     = 0.0_JPRB
+        zdp_ad(:)                = zdp_ad(:) - zpz_ad(kni - 1, :, prof)
+        zpz_ad(kni - 1, :, prof) = 0.0_JPRB
+        ppo_ad(:)                = zdp_ad(:) / (pvlev(kni) - pvlev(kni - 1))
+      ENDWHERE
+      zlnpi_ad = 0.0_JPRB
+      zlnpo_ad = 0.0_JPRB
+      CALL rttov_layeravg_ad( &
+            & zlnpo,              &
+            & zlnpo_ad,           &
+            & zlnpi,              &
+            & zlnpi_ad,           &
+            & kno,                &
+            & kni,                &
+            & zpz(1, 1, prof),    &
+            & zpz_ad(1, 1, prof), &
+            & istart(1, prof),    &
+            & iend(1, prof))
+      ppo_ad(1:kno)             = ppo_ad(1:kno) + 1._JPRB / ppo(1:kno) * zlnpo_ad(1:kno)
+      ProfOut_ad(prof)%p(1:kno) = ProfOut_ad(prof)%p(1:kno) + ppo_ad(1:kno)
+    ENDDO
+  ENDIF
 !
-IF (LHOOK) CALL DR_HOOK('RTTOV_INTAVG_CHAN_AD',1_jpim,ZHOOK_HANDLE)
-return
+  IF (LHOOK) CALL DR_HOOK('RTTOV_INTAVG_CHAN_AD', 1_jpim, ZHOOK_HANDLE)
 !
-End Subroutine rttov_intavg_chan_ad
+END SUBROUTINE rttov_intavg_chan_ad

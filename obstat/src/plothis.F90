@@ -3,6 +3,9 @@ subroutine plothis(js,js2,xdim,ydim,ctypar,cpif,lpublish,ldairs,ldiasi,ldplothis
    ! Generate a classic histogram plot for stat no.js
    ! In a Magics page of size (xdim,ydim)
 
+   ! Modifications history
+   ! 201101  M. DAHOUI       Upgrade to Magics++ 
+
 use globvar
 use general
 use obsdata
@@ -22,7 +25,7 @@ logical, intent(in) :: ldloghistogram   ! plot y-axis with log scaling
 
 real, allocatable :: zvalx(:),zvaly(:),zvalxx(:)
 
-real, parameter :: yamtit=0.2       ! amount of y space used for title
+real, parameter :: yamtit=0.19       ! amount of y space used for title
 real, parameter :: yamsub=0.2       ! amount of y space used for subtitles
 real, parameter :: zgap=0.08      ! amount of x & y space used as margin
                                   ! for axes
@@ -36,7 +39,8 @@ integer jitm,jbin,ibin,ityp,itm2loc,inumhist,iminloc,imaxloc,jj
 integer inumbin
 real zpop,zpop2,zlo,xsubdim,zzz,zylen
 real zavg,zstd,zavg2,zstd2
-real zx(14),zy(14),zx2(14),zy2(14),zxz(2),zyz(2)
+real zxz(2),zyz(2)
+real, allocatable :: zx(:),zy(:),zx2(:),zy2(:)
 real zmult
 
    ! A classic histogram plot contains 5 subpages/text boxes :
@@ -55,6 +59,7 @@ else
   llgps=.false.
 endif 
 
+
 !       1. Title
 
 
@@ -62,10 +67,10 @@ call psetc('SUBPAGE_FRAME','OFF')
 call psetc('TEXT_BORDER','ON')
 call psetc('TEXT_BORDER_COLOUR','WHITE')
 call psetc('TEXT_MODE','POSITIONAL')
-call psetr('TEXT_BOX_X_POSITION',0.01)
+call psetr('TEXT_BOX_X_POSITION',0.02)
 call psetr('TEXT_BOX_X_LENGTH',xdim-0.02)
 call psetr('TEXT_BOX_Y_POSITION',ydim-ydim*yamtit )
-call psetr('TEXT_BOX_Y_LENGTH',ydim*yamtit-0.02 )
+call psetr('TEXT_BOX_Y_LENGTH',ydim*yamtit-0.02)
 call psetc('TEXT_QUALITY','MEDIUM')
 call psetc('TEXT_COLOUR','BLACK')
 call psetc('TEXT_JUSTIFICATION','LEFT')
@@ -73,10 +78,13 @@ call pseti('TEXT_LINE_COUNT',3)
 call psetc('TEXT_LINE_1',trim(ctitle) )
 call psetc('TEXT_LINE_2',ctypar)
 call psetc('TEXT_LINE_3',cpif)
+call psetr('Text_font_size',xdim*zgap/3.3)
+call psetc('text_quality','medium')
 call ptext
 
       ! 2. Subtitles
 
+call psetr('Text_font_size',xdim*zgap/4.2)
 call psetc('TEXT_BORDER','ON')
 call psetc('TEXT_BORDER_COLOUR','GREEN')
 call psetc('TEXT_MODE','POSITIONAL')
@@ -155,6 +163,15 @@ do jitm=1,sta(js)%nbitm
 enddo
 
       ! 3. Allocate value arrays
+
+if (allocated(zx)) deallocate(zx)
+allocate(zx(sta(js)%nbbin))
+if (allocated(zx2)) deallocate(zx2)
+allocate(zx2(sta(js)%nbbin))
+if (allocated(zy)) deallocate(zy)
+allocate(zy(sta(js)%nbbin))
+if (allocated(zy2)) deallocate(zy2)
+allocate(zy2(sta(js)%nbbin))
 
 if (allocated(zvalx)) deallocate(zvalx)
 allocate(zvalx(sta(js)%nbbin))
@@ -279,7 +296,7 @@ elseif (inumbin <= 200) then
 else
   call psetr('AXIS_TICK_INTERVAL',sta(js)%sizebin*40 )
 endif
-call psetr('AXIS_TICK_LABEL_HEIGHT',ydim*zgap/4. )
+call psetr('AXIS_TICK_LABEL_HEIGHT',ydim*zgap/3. )
 call paxis
 
 ! vertical axis = population
@@ -319,9 +336,10 @@ call paxis
 
 call psetc('GRAPH_TYPE','BAR')
 call psetc('GRAPH_SHADE','OFF')
+call pseti('GRAPH_LINE_THICKNESS',1)
 ! width is nbbin-1 because the edge bars have half-width only
 !!!call psetr('GRAPH_BAR_WIDTH',xsubdim/abs(sta(js)%nbbin-1+ztiny) )
-call psetr('GRAPH_BAR_WIDTH',xsubdim/abs(inumbin-1+ztiny) )
+call psetr('GRAPH_BAR_WIDTH',sta(js)%sizebin )
 !!!!call pset1r('GRAPH_BAR_X_VALUES',zvalxx,sta(js)%nbbin)
 call pset1r('GRAPH_BAR_X_VALUES',zvalxx(iminloc:imaxloc),inumbin)
 itm2loc=sta(js)%itm2loc(jitm)
@@ -330,7 +348,7 @@ if (loverlay .and. itm2loc<=sta2(js2)%nbitm) then
   do jbin=1,sta2(js2)%nbbin
     zvaly(jbin)=sta2(js2)%pop(jbin,1,1,itm2loc)
   enddo
-  call psetc('GRAPH_BAR_COLOUR',cplcolour( max(1,size(cplcolour)-inumhist+1 )))
+  call psetc('GRAPH_BAR_LINE_COLOUR',cplcolour( max(1,size(cplcolour)-inumhist+1 )))
   call pset1r('GRAPH_BAR_Y_UPPER_VALUES',zvaly,sta2(js2)%nbbin)
   call pgraph
 endif
@@ -341,13 +359,13 @@ do jbin=1,sta(js)%nbbin
   zvaly(jbin)=sta(js)%pop(jbin,1,1,jitm)
   if (ldloghistogram) zvaly(jbin)=max(1.01,zvaly(jbin))
 enddo
-call psetc('GRAPH_BAR_COLOUR',cplcolour(min(inumhist,size(cplcolour))) )
+call psetc('GRAPH_BAR_LINE_COLOUR',cplcolour(min(inumhist,size(cplcolour))) )
 !!call pset1r('GRAPH_BAR_Y_UPPER_VALUES',zvaly,sta(js)%nbbin)
 call pset1r('GRAPH_BAR_Y_UPPER_VALUES',zvaly(iminloc:imaxloc),inumbin)
 call pgraph
 
-            ! Plot box-and-whiskers
 
+            ! Plot box-and-whiskers
 if(lwhiskers)then
   call psetc('GRAPH_TYPE','CURVE')
   call psetc('GRAPH_SYMBOL','OFF')
@@ -356,13 +374,17 @@ if(lwhiskers)then
   zavg=sta(js)%stat(1,1,1,jitm,idxavg)/zpop
   zstd=sqrt( max(0., sta(js)%stat(1,1,1,jitm,idxrms)/zpop - zavg**2  ))
 
-  zx(:)=(/max(sta(js)%stat(1,1,1,jitm,idxmin),zvalx(1)), &
+  zx(:)=min(sta(js)%stat(1,1,1,jitm,idxmax),zvalx(sta(js)%nbbin))
+  zx(1:14)=(/max(sta(js)%stat(1,1,1,jitm,idxmin),zvalx(1)), &
         zavg-zstd,zavg-zstd,zavg-zstd, &
         zavg,zavg,zavg-zstd,zavg+zstd,zavg,zavg, &
         zavg+zstd,zavg+zstd,zavg+zstd, &
         min(sta(js)%stat(1,1,1,jitm,idxmax),zvalx(sta(js)%nbbin)) /)
+  
   zx(:)=zx(:)*zmult
-  zy(:)=(/.97, &
+
+  zy(:)=1.*ymax
+  zy(1:14)=(/.97, &
         .97,.94,1., &
         1.,.94,.94,.94,.94,1., &
         1.,.94,.97, &
@@ -374,7 +396,8 @@ if(lwhiskers)then
     if (zpop2==0.) zpop2=ztiny      ! security
     zavg2=sta2(js2)%stat(1,1,1,itm2loc,idxavg)/zpop2
     zstd2=sqrt( max(0., sta2(js2)%stat(1,1,1,itm2loc,idxrms)/zpop2 - zavg2**2  ))
-    zx2(:)=(/max(sta2(js2)%stat(1,1,1,itm2loc,idxmin),zvalx(1)), &
+    zx2(:)=min(sta2(js2)%stat(1,1,1,itm2loc,idxmax),zvalx(sta2(js2)%nbbin))
+    zx2(1:14)=(/max(sta2(js2)%stat(1,1,1,itm2loc,idxmin),zvalx(1)), &
         zavg2-zstd2,zavg2-zstd2,zavg2-zstd2, &
         zavg2,zavg2,zavg2-zstd2,zavg2+zstd2,zavg2,zavg2, &
         zavg2+zstd2,zavg2+zstd2,zavg2+zstd2, &
@@ -382,18 +405,18 @@ if(lwhiskers)then
     call psetc('GRAPH_LINE_STYLE',cplstyle(    max(1,size(cplstyle)  )))
     call pseti('GRAPH_LINE_THICKNESS',iplthick(max(1,size(iplthick)  )))
     call psetc('GRAPH_LINE_COLOUR',cplcolour(  max(1,size(cplcolour) )))
-    call pset1r('GRAPH_CURVE_X_VALUES',zx2,14)
+    call pset1r('GRAPH_CURVE_X_VALUES',zx2,sta(js)%nbbin)
     zx2(:)=zx2(:)*zmult
     !!!!!!!!!!zy2(:)=zy(:)*.98
-    zy2(:)=zy(:)*.85
-    call pset1r('GRAPH_CURVE_Y_VALUES',zy2,14)
+    zy2(:)=zy(:)*0.85
+    call pset1r('GRAPH_CURVE_Y_VALUES',zy2,sta(js)%nbbin)
     call pgraph
   endif
   call psetc('GRAPH_LINE_STYLE',cplstyle(min(1,size(cplstyle))) )
   call pseti('GRAPH_LINE_THICKNESS',iplthick(min(1,size(iplthick))) )
   call psetc('GRAPH_LINE_COLOUR',cplcolour(min(1,size(cplcolour))) )
-  call pset1r('GRAPH_CURVE_X_VALUES',zx,14)
-  call pset1r('GRAPH_CURVE_Y_VALUES',zy,14)
+  call pset1r('GRAPH_CURVE_X_VALUES',zx,sta(js)%nbbin)
+  call pset1r('GRAPH_CURVE_Y_VALUES',zy,sta(js)%nbbin)
   call pgraph
 
   if (llgps) then

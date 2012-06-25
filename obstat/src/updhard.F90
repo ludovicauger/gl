@@ -76,8 +76,8 @@ loopdata : do jj=1,nbdata
 
   ! for scat select the correct ambiguity
 
-  if (llbufr.and.(ityp==122.or.ityp==139.or.ityp==136.or.ityp==137).or. &
-      .not.llbufr.and.(ityp==122.or.ityp==139.or.ityp==300.or.ityp==301)) then 
+  if (llbufr.and.(ityp==122.or.ityp==139.or.ityp==136.or.ityp==137.or.ityp==302).or. &
+      .not.llbufr.and.(ityp==122.or.ityp==139.or.ityp==300.or.ityp==301.or.ityp==302)) then 
 
     if (cobsformat=='USER') then
       lbestwind=(mfbk(jj,idflag_datredu)==1)

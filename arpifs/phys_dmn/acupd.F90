@@ -85,12 +85,13 @@ SUBROUTINE ACUPD( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        A.Bogatchev : 26-Oct-2007 removing of severe breaks of coding rools 
 !        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !        R. Brozkova (Nov 2010): precipitation flux correction
+!        2011-06: M. Jerczynski - some cleaning to meet norms
 ! ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY: JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMPHY   , ONLY : LCDDEVPRO
-USE YOMPHY0  , ONLY : GCVALMX, GDDEVF
+USE YOMPHY0  , ONLY : GDDEVF
 
 ! ----------------------------------------------------------------------
 

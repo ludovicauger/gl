@@ -10,6 +10,11 @@
 !
 !        Write one OCEANSAT-2 BUFR message.
 !
+!     MODIFICATION:
+!          G. DE CHIARA *ECMWF*  19/04/2011
+!  		Adaption to OSCAT L2B BUFR products
+!
+!
       TYPE (DSTAT) :: xdat(nwvc,nant,nvals)
       TYPE (OWIND) :: wind(nwvc)
 
@@ -50,21 +55,25 @@ c     Unit numbers for output file
       integer iub
       integer return_code,iwvc,ip,nsub
       logical :: lok
-      integer :: iant,ival,iyear,ioff,ipol,nsig,iwind
+      integer :: iant,ival,iyear,imonth,iday,ihour
+      integer :: imin,ioff,ipol,nsig,iwind
       real    :: xwvc
 
 !     3.1 Initialize values array
 
       nsub=0
+      
+       
       do iwvc=1,nwvc
 c        Only write out when there are a sufficient number of ambiguities
          if(wind(iwvc)%nsol<nsolmin) cycle
-
+	 	 
 c        Some QC on WVC
-         xwvc=1+xdat(iwvc,1,jcross)%xm
+         xwvc=xdat(iwvc,1,jcross)%xm
+	 
+	 	 
          if (nint(xwvc)<1 .or. nint(xwvc)>nwvc ) then
-            write(*,*)"OSCAT_WRITE_BUFR, IWVC out of range: ",xwvc
-            cycle
+             cycle
          endif
          nsub=nsub+1
 
@@ -76,8 +85,12 @@ c        Initialize
 c        Fill common part (stored at iant=1)
          iant=1
          values( 1,nsub)=xdat(iwvc,iant,jsatid)%xm
+	 !values( 1,nsub)=421   !!!! temporary code
+	 values( 2,nsub)=xdat(iwvc,iant,jdisat)%xm
 c        values( 3,nsub)=xdat(iwvc,iant,jinstr)%xm  ! current value outside BUFR range
-         values( 6,nsub)=xdat(iwvc,iant,jares )%xm
+         values( 4,nsub)=xdat(iwvc,iant,jgmf  )%xm
+         values( 5,nsub)=xdat(iwvc,iant,jswver)%xm
+	 values( 6,nsub)=xdat(iwvc,iant,jares )%xm
          values( 7,nsub)=xdat(iwvc,iant,jcres )%xm
          values( 8,nsub)=xdat(iwvc,iant,jorbit)%xm
          values( 9,nsub)=xdat(iwvc,iant,jyear )%xm
@@ -90,10 +103,16 @@ c        values( 3,nsub)=xdat(iwvc,iant,jinstr)%xm  ! current value outside BUFR
          values(16,nsub)=hmod(xdat(iwvc,iant,jlon)%xm,360.,0.5)
          values(17,nsub)=xdat(iwvc,iant,jalong)%xm
          values(18,nsub)=xwvc 
+ 
+         
 
 c        values(24,nsub)=xdat(iwvc,iant,jlat  )%nd
-         iyear=nint(xdat(iwvc,iant,jyear )%xm)
-
+         iyear=nint(xdat(iwvc,iant,jyear)%xm)
+	 imonth=nint(xdat(iwvc,iant,jmonth)%xm)
+	 iday=nint(xdat(iwvc,iant,jday)%xm)
+	 ihour=nint(xdat(iwvc,iant,jhour)%xm)
+	 imin=nint(xdat(iwvc,iant,jmin)%xm)
+	 	 
 c        Fill inverted wind part
          values(19,nsub)=wind(iwvc)%iwvc_qcflag
          values(22,nsub)=wind(iwvc)%nsol
@@ -117,9 +136,13 @@ c        Fill sigma0 part
             if(iant==2) ipol=1
             if(iant==4) ipol=1
 c           values(ioff+ 1,nsub)=nsig
-            values(ioff+ 2,nsub)=xdat(iwvc,   1,jlat)%xm
-            values(ioff+ 3,nsub)=hmod(xdat(iwvc,1,jlon)%xm,360.,0.5)
-            values(ioff+ 5,nsub)=xdat(iwvc,iant,jazi)%xm
+
+c           values(ioff+ 2,nsub)=xdat(iwvc,   1,jlat)%xm
+c           values(ioff+ 3,nsub)=hmod(xdat(iwvc,1,jlon)%xm,360.,0.5)
+            values(ioff+ 2,nsub)=xdat(iwvc,iant,jalat)%xm
+            values(ioff+ 3,nsub)=hmod(xdat(iwvc,iant,jalon)%xm,360.,0.5)
+           
+	    values(ioff+ 5,nsub)=xdat(iwvc,iant,jazi)%xm
             values(ioff+ 6,nsub)=xdat(iwvc,iant,jinc)%xm
             values(ioff+ 7,nsub)=ipol
             values(ioff+ 8,nsub)=xdat(iwvc,iant,jsig)%xm
@@ -127,8 +150,13 @@ c           values(ioff+ 1,nsub)=nsig
 c           values(ioff+10,nsub)=xdat(iwvc,iant,jkpb)%xm ! not used at the moment
 c           values(ioff+11,nsub)=xdat(iwvc,iant,jkpc)%xm ! not used at the moment
          enddo
-
+       
       end do
+      
+        
+        
+     
+      
       if (nsub==0) return   ! Complete row is missing
 
 c**   2. Set BUFR message data descriptor list
@@ -154,11 +182,11 @@ c     set section 1
       ksec1( 6)=12              ! Bufr message type (12 = Surface data (satellite))
       ksec1( 7)=135             ! Bufr message subtype (135 = local ECMWF value for Oceansat-2 data)
       ksec1( 8)=1               ! Version number of local table
-      ksec1( 9)=9
-      ksec1(10)=1
-      ksec1(11)=mod(iyear-1,100)! |date/time of this WVC row
-      ksec1(12)=1
-      ksec1(13)=1
+      ksec1( 9)=mod(iyear,100)! |date/time of this WVC row
+      ksec1(10)=imonth
+      ksec1(11)=iday              !!!!mod(iyear-1,100)! |date/time of this WVC row
+      ksec1(12)=ihour
+      ksec1(13)=imin
       ksec1(14)=0
       ksec1(15)=6               ! Version number of master table
       ksec1(16)=0
@@ -173,7 +201,9 @@ c*    3.7 Encode bufr message
 c         -------------------
 
       return_code=0
-
+      
+      
+      
       call bufren( ksec0,ksec1,ksec2,ksec3,ksec4,
      1             ktdlen,ktdlst,kdlen,kdata,np,
      2             np*nsub,values,cvals,kbufl,kbufr,return_code)
@@ -186,7 +216,8 @@ c         -------------------
 
 c*    3.8 Write bufr message to output file
 c         ---------------------------------
-
+     
+      
       ksize=kbufl*4
       call pbwrite(iub,kbufr,ksize,return_code)
       if(return_code.lt.0) then

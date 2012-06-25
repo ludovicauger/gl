@@ -25,8 +25,8 @@ subroutine user_data_read(kmaxread)
 ! ibcor is biascorr@body
 ! istid is statid@hdr (only usable if rfbk is 64-bit)
 ! ibcctrl is biasctrl@body
-! isoe is solar_elevation@reo3  ! Only available in the reo3 sql
-! ireo3qc is quality_retrieval@reo3  ! Only available in the reo3 sql
+! isoe is solar_elevation@resat  ! Only available in the resat sql
+! ireo3qc is quality_retrieval@resat  ! Only available in the resat sql
 ! ifov is fov@atovs             ! Only available in the tovs sql
 ! icldcover is cloudcover@atovs ! Only available in the tovs sql
 ! iqi1@satob                    ! Only available in the satob sql
@@ -112,7 +112,7 @@ if (trim(ctovsornot)=='not_tovs') then
   isqltype=0
 elseif (trim(ctovsornot)=='tovs') then
   isqltype=1
-elseif (trim(ctovsornot)=='reo3') then
+elseif (trim(ctovsornot)=='resat') then
   isqltype=2
 elseif (trim(ctovsornot)=='gpsro') then
   isqltype=3
@@ -175,7 +175,8 @@ do while (.not.lend)
     if (iobscodetype==212.or.iobscodetype==210..or.iobscodetype==52.or. &
      &  iobscodetype==122.or.iobscodetype==300.or.iobscodetype==301.or. &
      &  iobscodetype==139.or.iobscodetype==215.or.iobscodetype==200.or. &
-     &  iobscodetype==88 .or. iobscodetype==89 .or. iobscodetype==90  ) then
+     &  iobscodetype==88 .or. iobscodetype==89 .or. iobscodetype==90 &
+        .or. iobscodetype==302  ) then
       if (isatid<0) then
         isatid=0
         !! call abor1('error: non-numeric satellite ID')
@@ -208,7 +209,7 @@ do while (.not.lend)
       else
         iinst=1000*isatid+isens
       endif
-    elseif ( any(iobscodetype==(/122,139,300,301,200/)) ) then
+    elseif ( any(iobscodetype==(/122,139,300,301,200,302/)) ) then
       iinst=isatid    ! for scat, ssm/i and satem.
     elseif (iobscodetype==88 .or. iobscodetype==89 .or. iobscodetype==90) then
       if(isens.ge.100) then
@@ -275,7 +276,7 @@ do while (.not.lend)
 
     if ( ii == nfbkdim .or. lend ) then
       call odbscatamb(odbdata(1:ii,:),ii,ncols,ii,rindef)
-      call odbscaling(odbdata(1:ii,:),ii,ncols,ii,rindef)
+      if (lscaling) call odbscaling(odbdata(1:ii,:),ii,ncols,ii,rindef)
 
         ! load mfbk and rfbk
       rfbk(1:ii,1:nbfbk_real)=odbdata(1:ii,1:nbfbk_real)
@@ -285,7 +286,7 @@ do while (.not.lend)
       nbdata=ii
 
       if (lprthard) call updhard
-      call updsoft
+      if (lupdsoft) call updsoft
       ii=1
     else
       ii=ii+1

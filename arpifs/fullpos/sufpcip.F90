@@ -42,6 +42,7 @@ SUBROUTINE SUFPCIP(PLSMIN,PLSMOUT,KL0)
 ! Modifications :
 ! -------------
 !   K. Yessad: 28-Feb-2007: optimisation of distributed memory in FULL-POS.
+!   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 ! End Modifications
 !-----------------------------------------------------------------------
 
@@ -50,9 +51,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPROC    ,LALLOPR
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP    , ONLY : NAFPB1
 USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPL_DEP        ,LFPOSBUF ,LFPDISTRIB
-USE YOMWFPDS , ONLY : NFPWIDE
 USE YOMWFPB  , ONLY : MWIC     ,MWIC_DEP
 USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPBLOFF
 USE YOMRFPDS , ONLY : NRFPOS   ,MOFPTR
@@ -60,14 +59,15 @@ USE YOMRFPB  , ONLY : RFPBUF   ,NSTARFPB
 USE YOMAFN   , ONLY : GFP_IVEG
 USE YOMCLI   , ONLY : NTPLAC   ,NTPMER
 USE MPL_MODULE, ONLY : MPL_ALLREDUCE
+USE EINT_MOD , ONLY : YRFP
 
 !-----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(IN)  :: PLSMIN(NAFPB1)
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PLSMIN(YRFP%NASLB1)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: PLSMOUT(NFPRGPL_DEP)
-INTEGER(KIND=JPIM),INTENT(IN)  :: KL0(NFPRGPL_DEP,0:NFPWIDE)
+INTEGER(KIND=JPIM),INTENT(IN)  :: KL0(NFPRGPL_DEP,0:YRFP%NSLWIDE)
 
 !-----------------------------------------------------------------------------
 

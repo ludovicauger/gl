@@ -34,8 +34,11 @@ Subroutine rttov_DeleteComment (String)
   !   FORTRAN 90
   !
   ! Declarations
-  Use parkind1 , Only : jpim     ,jprb
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!INTF_OFF
+  use parkind1, Only : jpim
+!INTF_ON
+  
   Implicit None
   !
   ! Global variables:
@@ -44,18 +47,16 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   !   Scalar arguments with intent(in/out):
   Character (len=*) , Intent (inout) :: string    ! ..to check
 
-!INTF
+!INTF_END
 
   ! Local variables
   Character (len=1) :: comment = '!'  ! character for starting comment
   Integer(Kind=jpim) :: pos_mark      ! position of character '!' in current string
   Integer(Kind=jpim) :: lenght        ! lenght of string
   Integer(Kind=jpim) :: i             ! loop indice
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !- End of header
 
   ! find position of comment character in string
-IF (LHOOK) CALL DR_HOOK('RTTOV_DELETECOMMENT',0_jpim,ZHOOK_HANDLE)
   pos_mark = Scan(string,comment)
   lenght = Len(string)
 
@@ -68,7 +69,6 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_DELETECOMMENT',0_jpim,ZHOOK_HANDLE)
 
   ! Adjust left string
   string = Adjustl(string)
-IF (LHOOK) CALL DR_HOOK('RTTOV_DELETECOMMENT',1_jpim,ZHOOK_HANDLE)
 
 
 

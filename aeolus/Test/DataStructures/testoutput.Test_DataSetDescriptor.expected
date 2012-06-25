@@ -11,12 +11,12 @@ DSD%FILENAME               = <THIS DSD HAS NO FILE>
  Empty string for %DS_OFFSET is not allowed for KVT output!
  Allowing it for now, since we used this practice as missing
  value for the last year ...
-DSD%DS_OFFSET              = [empty]
+DSD%DS_OFFSET              = [empty] [bytes]
  WARNING in AsciiWrite_DSD():
  Empty string for %DS_SIZE is not allowed for KVT output!
  Allowing it for now, since we used this practice as missing
  value for the last year ...
-DSD%DS_SIZE                = [empty]
+DSD%DS_SIZE                = [empty] [bytes]
  WARNING in AsciiWrite_DSD():
  Empty string for %NUM_DSR is not allowed for KVT output!
  Allowing it for now, since we used this practice as missing
@@ -26,7 +26,7 @@ DSD%NUM_DSR                = [empty]
  Empty string for %DSR_SIZE is not allowed for KVT output!
  Allowing it for now, since we used this practice as missing
  value for the last year ...
-DSD%DSR_SIZE               = [empty]
+DSD%DSR_SIZE               = [empty] [bytes]
 DSD%BYTE_ORDER             = [empty]
 DSD%start_of_ds            = [missing]
 DSD%end_of_ds              = [missing]

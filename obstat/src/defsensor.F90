@@ -55,7 +55,7 @@ elseif (iobscodetype==215) then   ! All sky radiances
       IGsat=int(IGsat/1000)
       IGsensor=IGsensor-(IGsat*1000)
    endif
-elseif ( any(iobscodetype==(/122,139,300,301,200/)) ) then
+elseif ( any(iobscodetype==(/122,139,300,301,200,302/)) ) then
    IGsat=IGsat
 elseif (iobscodetype==88 .or. iobscodetype==89 .or. iobscodetype==90) then
    if ( int(IGsat/10000) .gt. 1 ) then

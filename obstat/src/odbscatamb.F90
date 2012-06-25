@@ -36,7 +36,7 @@ do jj=1,kindata
 
   ! Set an event to mark the best SCAT ambiguous wind as used, the other as rejected.
 
-  if (icodetype==122.or.icodetype==139.or.icodetype==300.or.icodetype==301) then    ! with type=SCAT
+  if (icodetype==122.or.icodetype==139.or.icodetype==300.or.icodetype==301.or.icodetype==302) then    ! with type=SCAT
     ! Data is stored 125 foolowed by 124 for scat data.
     ! We handle a set of u/v together
     if  (podb(jj  ,idtyp)==124) cycle 

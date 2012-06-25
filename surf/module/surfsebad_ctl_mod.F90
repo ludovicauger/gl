@@ -21,7 +21,6 @@ USE YOS_CST   , ONLY : RSIGMA   ,RCPD     ,RLVTT    ,RLSTT ,RTT
 USE YOS_THF   , ONLY : RVTMP2 
 USE YOS_VEG   , ONLY : RVLAMSK  ,RVLAMSKS ,RVTRSR
 
-#ifdef DOC
 !------------------------------------------------------------------------
 
 !  PURPOSE:
@@ -145,7 +144,6 @@ USE YOS_VEG   , ONLY : RVLAMSK  ,RVLAMSKS ,RVTRSR
 !     diffusion tridiagonal matrix). 
 
 !------------------------------------------------------------------------
-#endif
 
 
 

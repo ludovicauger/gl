@@ -847,7 +847,8 @@ IMPLICIT NONE
                 34*'-9'        ,34*'-9'     ,& ! 6-39
                 'OERSTED'      ,'OERSTED'   ,& ! 40      OERSTED
                 'CHAMP'        ,'CHAMP'     ,& ! 41      CHAMP
-                8*'-9'         ,8*'-9'      ,& ! 42-49
+                'terraSARX'    ,'terraSARX' ,& ! 42      terra-SAR-X
+                7*'-9'         ,7*'-9'      ,& ! 43-49
                 'MET-3'        ,'MET-3'     ,& ! 50      METEOSAT
                 'MET-4'        ,'MET-4'     ,& ! 51      METEOSAT
                 'MET-5'        ,'MET-5'     ,& ! 52      METEOSAT
@@ -1630,7 +1631,7 @@ IMPLICIT NONE
     cname_sat=csat_num(index,satellite)
     
     SELECT CASE (sensor)
-    CASE(102,202)
+    CASE(102,103,202)
       cname_instr='GPS Radio Occultation'
 
       n_sat_qc=7                    ! Currently defined QCs in subroutine satqc_gpsro
@@ -11498,7 +11499,6 @@ SUBROUTINE out_hov_nc(file_nc,satellite,sensor,codetype,expver       ,&
 
 IMPLICIT NONE
 
-INCLUDE 'netcdf.inc'
 
 !===============================================================================
 ! Local parameters, scalars, arrays:
@@ -12212,8 +12212,6 @@ SUBROUTINE out_hist_nc(file_nc,satellite,sensor,codetype,expver ,&
 !===============================================================================
 
 IMPLICIT NONE
-
-INCLUDE 'netcdf.inc'
 
 !===============================================================================
 ! Local parameters, scalars, arrays:
@@ -12958,7 +12956,6 @@ END SUBROUTINE out_hist_nc
 !-------------------------------------------------------------------------------
 SUBROUTINE check_err(iret)
   INTEGER iret
-  INCLUDE 'netcdf.inc'
   IF (iret /= NF_NOERR) THEN
     print *, 'CHECK_ERR: ',nf_strerror(iret)
     CALL EXIT(1)

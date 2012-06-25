@@ -13,7 +13,6 @@ USE YOS_SOIL  , ONLY : RRCSOIL, RWCAP, RGH2O, RTF1,&
  & RTF2, RTF3, RTF4, RRCSICE, RDAT, RWCAPM, RRCSOILM,&
  & LEVGEN
 
-#ifdef DOC
 !**** *SRFT* - COMPUTES SOIL VOLUMETRIC HEAT CAPACITY.
 !     PURPOSE.
 !     --------
@@ -64,7 +63,6 @@ USE YOS_SOIL  , ONLY : RRCSOIL, RWCAP, RGH2O, RTF1,&
 !     Modified    G. Balsamo   10/01/2006   Include Van Genuchten Hydro.
 !     Modified    G. Balsamo   03/07/2006   Add soil type
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

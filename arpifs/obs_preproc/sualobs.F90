@@ -30,7 +30,9 @@ USE YOMOBA   , ONLY : ROBDD1   ,ROBDD2   ,MOBDD1   ,&
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MMXBDY   ,MTSLSET
 USE YOMOBSET_THSAFE
 USE YOMCMDDR , ONLY : NLEND1I  ,NLEND1R  ,NLEND2I  ,NLEND2R
-USE OML_MOD, ONLY : OML_MAX_THREADS
+USE OML_MOD  , ONLY : OML_MAX_THREADS
+USE YOMVRTL  , ONLY : LOBSTL
+USE GOMS_MIX , ONLY : YGOM, YGOM5
 
 IMPLICIT NONE
 
@@ -65,7 +67,10 @@ ENDIF
 !    -------------------------------------------------------------------
 !*          2.  ARRAYS OF MODEL VAR AT OBS POINTS
 !               ---------------------------------
-CALL SUGOMS
+CALL SUGOMS(YGOM)
+IF(LOBSTL)THEN
+  CALL SUGOMS(YGOM5)
+ENDIF
 
 !    -------------------------------------------------------------------
 !*          3. ARRAYS FOR OBSERVATION SETS (YOMOBSET) [NON (TOVS/SCATT)]

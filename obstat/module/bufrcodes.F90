@@ -30,6 +30,12 @@ character (len=50), allocatable :: cdatastreamname(:)   ! their names
 
 integer, allocatable :: iodb2bufrtyp(:)                           ! index of bufrtypes for each odbtype
 
+! Definition associated to the reporttype
+integer,            allocatable :: iireporttype(:)       ! data report types
+integer,            allocatable :: reporttype_satid(:) ! their platforms
+integer,            allocatable :: reporttype_sensor(:)! their instruments
+character (len=50), allocatable :: reporttype_desc(:) ! their description 
+
 end module bufrcodes
 
 !-----------------------------------------------------------------------

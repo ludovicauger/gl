@@ -38,6 +38,7 @@ SUBROUTINE UPDNUD(KGP)
 !                             Use of NFRNUDG instead of NFRHIS
 !      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !      R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
+!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 ! ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -45,14 +46,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NQUAD    ,NPRTRW
 USE YOMCST   , ONLY : RDAY
-USE YOMDIM   , ONLY :      NDGLG    ,NDGSAG   ,NDLON    ,&
+USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDLON    ,&
  & NPROMA   ,NSMAX    ,NSPEC2G  ,NSPEC2   ,&
  & NFLEVG   ,NDGENG,  NGPBLKS    
 USE YOMDYN   , ONLY : TSTEP
-USE YOMGEM   , ONLY :     VALH     ,VBH      ,&
- & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,&
- & VP00     ,NGPTOT   ,NGPTOTG  ,NLOENG   ,NMENG  
-USE YOMLEG   , ONLY : RMU
+USE YOMGEM   , ONLY : YRVAB    ,NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,&
+ & NGPTOT   ,NGPTOTG  ,NLOENG   ,NMENG  
+USE YOMLEG   , ONLY : YRCSGLEG
 USE YOMLAP   , ONLY : NVALUE   ,RLAPDI
 USE YOMLUN   , ONLY : NULOUT
 USE YOMNUD   , ONLY : NFNUDG   ,NFRNUDG  ,LNUDDI   ,&
@@ -228,8 +228,8 @@ IIYEAR=MOD(IYEAR,100)
     IINF=0
 
     CALL CHIEN (CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,&
-     & NSMAX,NDGLG,NDLON,NLOENG,NMENG,RMU,NHTYP,NFLEVG,&
-     & VP00,VALH,VBH,NQUAD,IINF,NDGSAG,NDGENG,&
+     & NSMAX,NDGLG,NDLON,NLOENG,NMENG,YRCSGLEG%RMU,NHTYP,NFLEVG,&
+     & YRVAB%VP00,YRVAB%VALH,YRVAB%VBH,NQUAD,IINF,NDGSAG,NDGENG,&
      & ZEPS,LLFICP,NULOUT)
 
     CALL FADIES(IREP,INULCL,IDATEF)

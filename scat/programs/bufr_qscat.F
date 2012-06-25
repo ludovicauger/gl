@@ -223,6 +223,8 @@ C
          GO TO 300
       END IF
 C
+      !WRITE(*,*) ' -----KSEC1 --', KSEC1
+
       kel=kelem
 C
       CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4,

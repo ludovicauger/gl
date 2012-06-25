@@ -42,9 +42,12 @@ character(LEN=3), intent(in)   :: cpress
 
 character(LEN=80)              :: optfile
 character(LEN=2000)            :: cdummy
+character(LEN=3)               :: citm, ciitm
+character(LEN=20)              :: cuser_flags(5), ckey
 
 integer                        :: ii,ik,ij,il,nlevs,nparams, nscans
-integer                        :: isc, if, is, it
+integer                        :: isc, if, is, it, iitm, iflag
+integer                        :: iuser_flags(5)
 logical                        :: lldata
 
   allocate(levels(sta(idx)%nbbin))
@@ -84,8 +87,8 @@ logical                        :: lldata
        pres_top(ii)=sta(idx)%pres_t(ii)      
        pres_bot(ii)=sta(idx)%pres_b(ii)      
      else
-       pres_top(ii)=-1
-       pres_bot(ii)=-1
+       pres_top(ii)=99
+       pres_bot(ii)=99
      endif
     enddo
   else
@@ -216,11 +219,13 @@ logical                        :: lldata
 
     write(cdummy,*) nlevs
     write(30,*)   "NSELECT=",trim(ADJUSTL(cdummy))
-    write(cdummy,'(366(I4,1X))') (levels(il), il=1,nlevs)
-    write(30,'('' ISEL_CHAN='',3A))') "'",trim(ADJUSTL(cdummy)),"'"
+    write(cdummy,'(380(I4,1X))') (levels(il), il=1,nlevs)
+    write(30,'('' ISEL_CHAN='',3A)') "'",trim(ADJUSTL(cdummy)),"'"
     if (trim(cpress)=="yes") then
-       write(30,'('' set -A PRES_T '', 366(I6,1X))') (int(pres_top(il)),il=1,sta(idx)%nbbin)
-       write(30,'('' set -A PRES_B '', 366(I6,1X))') (int(pres_bot(il)),il=1,sta(idx)%nbbin)
+       write(30,'('' set -A PRES_T '', 400(I6,1X))')  &
+          &   (int(pres_top(il)),il=1,sta(idx)%nbbin)
+       write(30,'('' set -A PRES_B '', 400(I6,1X))')  &
+          &   (int(pres_bot(il)),il=1,sta(idx)%nbbin)
     endif
 
 
@@ -230,7 +235,7 @@ logical                        :: lldata
       write(cdummy,*) sta(idx)%sizebin2
       write(30,*)   "FOVSIZE=",trim(ADJUSTL(cdummy))
       write(cdummy,'(90(I4,1X))') (il, il=1,sta(idx)%nbbin2)
-      write(30,'('' ISEL_FOV='',3A))') "'",trim(ADJUSTL(cdummy)),"'"
+      write(30,'('' ISEL_FOV='',3A)') "'",trim(ADJUSTL(cdummy)),"'"
     endif
 
     if (sta(idx)%orbitstat == 'y') then
@@ -261,8 +266,9 @@ logical                        :: lldata
 
     if (sta(idx)%lowresgrib == 'y') write(30,*)   "L_HIST=",'true'
     if (sta(idx)%lowresgrib == 'y') write(30,*)   "L_HOV=",'true'
-    if (sta(idx)%highresgrib == 'y') write(30,*)   "L_GEO=",'true'
-    if (sta(idx)%scatwrite == 'y') write(30,*)   "L_SCAT=",'true'
+    if (sta(idx)%highresgrib == 'y') write(30,*)  "L_GEO=",'true'
+    if (sta(idx)%scatwrite == 'y') write(30,*)    "L_SCAT=",'true'
+    if (sta(idx)%locgrib == 'y' .and. sta(idx)%lloc) write(30,*)    "L_LOC=",'true'
 
     write(30,*)   ""
     write(30,*)   "#--------------------------------------------------------------------"
@@ -285,12 +291,31 @@ logical                        :: lldata
     write(30,*)   "#--------------------------------------------------------------------"
     write(30,*)   "#  areas (namelist history_area)"
     write(30,*)   "#--------------------------------------------------------------------"
-    write(30,*)   "NAREA=1"
-    write(30,*)   "LON_WEST='0.'"
-    write(30,*)   "LON_EAST='360.'"
-    write(30,*)   "LAT_NORTH='90.'"
-    write(30,*)   "LAT_SOUTH='-90.'"
-    write(30,*)   "ISEL_AREA='1'"
+    if (sta(idx)%locgrib == 'y' .and. sta(idx)%lloc) then
+      write(cdummy,*) sta(idx)%nbrlocareas+1
+      write(30,*)   "NAREA=",trim(ADJUSTL(cdummy))
+      write(cdummy,'(30('','',f6.1))') (sta(idx)%locareaswest(il),il=1,sta(idx)%nbrlocareas)
+      write(30,*)   "LON_WEST='0.",trim(ADJUSTL(cdummy)),"'"
+      write(cdummy,'(30('','',f6.1))') (sta(idx)%locareaseast(il),il=1,sta(idx)%nbrlocareas)
+      write(30,*)   "LON_EAST='360.",trim(ADJUSTL(cdummy)),"'"
+      write(cdummy,'(30('','',f6.1))') (sta(idx)%locareasnorth(il),il=1,sta(idx)%nbrlocareas)
+      write(30,*)   "LAT_NORTH='90.",trim(ADJUSTL(cdummy)),"'"
+      write(cdummy,'(30('','',f6.1))') (sta(idx)%locareassouth(il),il=1,sta(idx)%nbrlocareas)
+      write(30,*)   "LAT_SOUTH='-90.",trim(ADJUSTL(cdummy)),"'"
+      write(30,*)   "ISEL_AREA='1'"
+      write(cdummy,'(30('','',a9))') (sta(idx)%locareas(il),il=1,sta(idx)%nbrlocareas)
+      write(30,*)   "AREANAMES='GLOBE",trim(ADJUSTL(cdummy)),"'"
+      write(cdummy,'(30(1x,I2))') ((il+1),il=1,sta(idx)%nbrlocareas)
+      write(30,*)   "LOC_AREA='",trim(ADJUSTL(cdummy)),"'"
+      write(30,*)   "LOCAREAS='all_areas'"
+    else
+      write(30,*)   "NAREA=1"
+      write(30,*)   "LON_WEST='0.'"
+      write(30,*)   "LON_EAST='360.'"
+      write(30,*)   "LAT_NORTH='90.'"
+      write(30,*)   "LAT_SOUTH='-90.'"
+      write(30,*)   "ISEL_AREA='1'"
+    endif
 
     write(30,*)   ""
     write(30,*)   "#--------------------------------------------------------------------"
@@ -300,7 +325,7 @@ logical                        :: lldata
     write(cdummy,*) sta(idx)%nbsurf
     write(30,*)   "NSURF=",trim(ADJUSTL(cdummy))
     write(cdummy,'(4(I4,1X))') (sta(idx)%surfs(il),il=1,sta(idx)%nbsurf)
-    write(30,'('' ISEL_SURF='',3A))') "'",trim(ADJUSTL(cdummy)),"'"
+    write(30,'('' ISEL_SURF='',3A)') "'",trim(ADJUSTL(cdummy)),"'"
 
     write(30,*)   ""
     write(30,*)   "#--------------------------------------------------------------------"
@@ -310,27 +335,48 @@ logical                        :: lldata
     write(30,*)   "NFLAGHIST=",trim(ADJUSTL(cdummy))
 
     write(cdummy,'(10(I4,1X))') (sta(idx)%flagsel(il),il=1,sta(idx)%nbflag)
-    write(30,'('' ISEL_FLAGHIST='', 3A))') "'",trim(ADJUSTL(cdummy)),"'"
+    write(30,'('' ISEL_FLAGHIST='', 3A)') "'",trim(ADJUSTL(cdummy)),"'"
 
     write(30,*)   ""
     write(30,*)   "#--------------------------------------------------------------------"
     write(30,*)   "#  Define output for geo mean files"
     write(30,*)   "#--------------------------------------------------------------------"
-    if (any(sta(idx)%itm(:)==8)) write(30,*)   "LGEO_OBS=true"
-    if (any(sta(idx)%itm(:)==56)) write(30,*)   "LGEO_OBS=true"
-    if (any(sta(idx)%itm(:)==9)) write(30,*)   "LGEO_FG_DEP=true"
-    if (any(sta(idx)%itm(:)==35)) write(30,*)   "LGEO_FG_DEP=true"
-    if (any(sta(idx)%itm(:)==10)) write(30,*)   "LGEO_AN_DEP=true"
-    if (any(sta(idx)%itm(:)==32)) write(30,*)   "LGEO_AN_DEP=true"
-    if (any(sta(idx)%itm(:)==18)) write(30,*)   "LGEO_BCOR=true"
-    if (any(sta(idx)%itm(:)==8)) write(30,*)   "LGEO_OBS_RMS=true"
-    if (any(sta(idx)%itm(:)==9)) write(30,*)   "LGEO_FG_RMS=true"
-    if (any(sta(idx)%itm(:)==10)) write(30,*)   "LGEO_AN_RMS=true"
-    if (any(sta(idx)%itm(:)==18)) write(30,*)   "LGEO_BCOR_RMS=true"
-    if (any(sta(idx)%itm(:)==51)) write(30,*)   "LGEO_ANSO=true"
-    if (any(sta(idx)%itm(:)==51)) write(30,*)   "LGEO_ANSO_RMS=true"
-    if (any(sta(idx)%itm(:)==52)) write(30,*)   "LGEO_FSO=true"
-    if (any(sta(idx)%itm(:)==52)) write(30,*)   "LGEO_FSO_RMS=true"
+    ik=1
+    do iitm=1, sta(idx)%nbitm
+      if (sta(idx)%itm(iitm)==8) then
+          write(30,*)   "LGEO_OBS=true"
+          write(30,*)   "LGEO_OBS_RMS=true"
+      elseif (sta(idx)%itm(iitm)==56) then
+          write(30,*)   "LGEO_OBS=true"
+          write(30,*)   "LGEO_OBS_RMS=true"
+      elseif (sta(idx)%itm(iitm)==9) then
+          write(30,*)   "LGEO_FG_DEP=true"
+          write(30,*)   "LGEO_FG_RMS=true"
+      elseif (sta(idx)%itm(iitm)==35) then
+          write(30,*)   "LGEO_FG_DEP=true"
+          write(30,*)   "LGEO_FG_RMS=true"
+      elseif (sta(idx)%itm(iitm)==10) then
+          write(30,*)   "LGEO_AN_DEP=true"
+          write(30,*)   "LGEO_AN_RMS=true"
+      elseif (sta(idx)%itm(iitm)==32) then
+          write(30,*)   "LGEO_AN_DEP=true"
+          write(30,*)   "LGEO_AN_RMS=true"
+      elseif (sta(idx)%itm(iitm)==18) then
+          write(30,*)   "LGEO_BCOR=true"
+          write(30,*)   "LGEO_BCOR_RMS=true"
+      elseif (sta(idx)%itm(iitm)==51) then
+          write(30,*)   "LGEO_ANSO=true"
+          write(30,*)   "LGEO_ANSO_RMS=true"
+      elseif (sta(idx)%itm(iitm)==52) then
+          write(30,*)   "LGEO_FSO=true"
+          write(30,*)   "LGEO_FSO_RMS=true"
+      elseif ( sta(idx)%itm(iitm) .ge. 100 ) then
+          write(citm, '(I3)') ik
+          write(30,*)   "LGEO_USER["//trim(ADJUSTL(citm))//"]=true" 
+          write(30,*)   "LGEO_USER_RMS["//trim(ADJUSTL(citm))//"]=true" 
+          ik=ik+1
+      endif
+    enddo
 
     write(30,*)   "GEO_HOURS='all'"
     write(30,*)   "GEO_FIELDS='all_fields'"
@@ -338,34 +384,56 @@ logical                        :: lldata
     write(30,*)   "NFLAGGEO=",trim(ADJUSTL(cdummy))
 
     write(cdummy,'(10(I4,1X))') (sta(idx)%flagsel(il),il=1,sta(idx)%nbflag)
-    write(30,'('' ISEL_FLAGGEO='', 3A))') "'",trim(ADJUSTL(cdummy)),"'"
+    write(30,'('' ISEL_FLAGGEO='', 3A)') "'",trim(ADJUSTL(cdummy)),"'"
 
     write(30,*)   ""
     write(30,*)   "#--------------------------------------------------------------------"
     write(30,*)   "#  Define output for hovmoeller files"
     write(30,*)   "#--------------------------------------------------------------------"
 
-    if (any(sta(idx)%itm(:)==8)) write(30,*)   "LHOV_OBS=true"
-    if (any(sta(idx)%itm(:)==56)) write(30,*)   "LHOV_OBS=true"
-    if (any(sta(idx)%itm(:)==9)) write(30,*)   "LHOV_FG_DEP=true"
-    if (any(sta(idx)%itm(:)==35)) write(30,*)   "LHOV_FG_DEP=true"
-    if (any(sta(idx)%itm(:)==10)) write(30,*)   "LHOV_AN_DEP=true"
-    if (any(sta(idx)%itm(:)==32)) write(30,*)   "LHOV_AN_DEP=true"
-    if (any(sta(idx)%itm(:)==18)) write(30,*)   "LHOV_BCOR=true"
-    if (any(sta(idx)%itm(:)==8)) write(30,*)   "LHOV_OBS_RMS=true"
-    if (any(sta(idx)%itm(:)==9)) write(30,*)   "LHOV_FG_RMS=true"
-    if (any(sta(idx)%itm(:)==10)) write(30,*)   "LHOV_AN_RMS=true"
-    if (any(sta(idx)%itm(:)==18)) write(30,*)   "LHOV_BCOR_RMS=true"
-    if (any(sta(idx)%itm(:)==51)) write(30,*)   "LHOV_ANSO=true"
-    if (any(sta(idx)%itm(:)==51)) write(30,*)   "LHOV_ANSO_RMS=true"
-    if (any(sta(idx)%itm(:)==52)) write(30,*)   "LHOV_FSO=true"
-    if (any(sta(idx)%itm(:)==52)) write(30,*)   "LHOV_FSO_RMS=true"
+    ik=1
+    do iitm=1, sta(idx)%nbitm
+      if (sta(idx)%itm(iitm)==8) then
+          write(30,*)   "LHOV_OBS=true"
+          write(30,*)   "LHOV_OBS_RMS=true"
+      elseif (sta(idx)%itm(iitm)==56) then
+          write(30,*)   "LHOV_OBS=true"
+          write(30,*)   "LHOV_OBS_RMS=true"
+      elseif (sta(idx)%itm(iitm)==9) then
+          write(30,*)   "LHOV_FG_DEP=true"
+          write(30,*)   "LHOV_FG_RMS=true"
+      elseif (sta(idx)%itm(iitm)==35) then
+          write(30,*)   "LHOV_FG_DEP=true"
+          write(30,*)   "LHOV_FG_RMS=true"
+      elseif (sta(idx)%itm(iitm)==10) then
+          write(30,*)   "LHOV_AN_DEP=true"
+          write(30,*)   "LHOV_AN_RMS=true"
+      elseif (sta(idx)%itm(iitm)==32) then
+          write(30,*)   "LHOV_AN_DEP=true"
+          write(30,*)   "LHOV_AN_RMS=true"
+      elseif (sta(idx)%itm(iitm)==18) then
+          write(30,*)   "LHOV_BCOR=true"
+          write(30,*)   "LHOV_BCOR_RMS=true"
+      elseif (sta(idx)%itm(iitm)==51) then
+          write(30,*)   "LHOV_ANSO=true"
+          write(30,*)   "LHOV_ANSO_RMS=true"
+      elseif (sta(idx)%itm(iitm)==52) then
+          write(30,*)   "LHOV_FSO=true"
+          write(30,*)   "LHOV_FSO_RMS=true"
+      elseif ( sta(idx)%itm(iitm) .ge. 100 ) then
+          write(citm, '(I3)') ik
+          write(30,*)   "LHOV_USER["//trim(ADJUSTL(citm))//"]=true" 
+          write(30,*)   "LHOV_USER_RMS["//trim(ADJUSTL(citm))//"]=true"
+          ik=ik+1
+      endif
+    enddo
+
     write(30,*)   "HOV_FIELDS='all_fields'"
     write(cdummy,*)  sta(idx)%nbflag
     write(30,*)   "NFLAGHOV=",trim(ADJUSTL(cdummy))
 
     write(cdummy,'(10(I4,1X))') (sta(idx)%flagsel(il),il=1,sta(idx)%nbflag)
-    write(30,'('' ISEL_FLAGHOV='', 3A))') "'",trim(ADJUSTL(cdummy)),"'"
+    write(30,'('' ISEL_FLAGHOV='', 3A)') "'",trim(ADJUSTL(cdummy)),"'"
     write(30,*)   "HOVMODE=lat_time"
 
     if (sta(idx)%scatwrite == 'y') then
@@ -376,21 +444,21 @@ logical                        :: lldata
       write(cdummy,*)  sta(idx)%nbscateritems
       write(30,*)   "NSCATITEMS=",trim(ADJUSTL(cdummy))
       write(cdummy,'(20(I4,1X))') (sta(idx)%scatitemx(il),il=1,sta(idx)%nbscateritems)
-      write(30,'('' ISEL_SCATITEMS_X='', 3A))') "'",trim(ADJUSTL(cdummy)),"'"
+      write(30,'('' ISEL_SCATITEMS_X='', 3A)') "'",trim(ADJUSTL(cdummy)),"'"
       write(cdummy,'(20(I4,1X))') (sta(idx)%scatitemy(il),il=1,sta(idx)%nbscateritems)
-      write(30,'('' ISEL_SCATITEMS_Y='', 3A))') "'",trim(ADJUSTL(cdummy)),"'"
+      write(30,'('' ISEL_SCATITEMS_Y='', 3A)') "'",trim(ADJUSTL(cdummy)),"'"
 
       write(cdummy,*)  sta(idx)%nbflag
       write(30,*)   "NFLAGSCAT=",trim(ADJUSTL(cdummy))
 
       write(cdummy,'(10(I4,1X))') (sta(idx)%flagsel(il),il=1,sta(idx)%nbflag)
-      write(30,'('' ISEL_FLAGSCAT='', 3A))') "'",trim(ADJUSTL(cdummy)),"'"
+      write(30,'('' ISEL_FLAGSCAT='', 3A)') "'",trim(ADJUSTL(cdummy)),"'"
 
       write(cdummy,*)  sta(idx)%nbscatareas
       write(30,*)   "NSCATAREA=",trim(ADJUSTL(cdummy))
   
       write(cdummy,'(10(A,1X))') (sta(idx)%scatareas(il),il=1,sta(idx)%nbscatareas)
-      write(30,'('' ISEL_SCATAREA='', 3A))') "'",trim(ADJUSTL(cdummy)),"'"
+      write(30,'('' ISEL_SCATAREA='', 3A)') "'",trim(ADJUSTL(cdummy)),"'"
     endif
 
     write(30,*)   "AUTOSCALE=true"
@@ -400,6 +468,54 @@ logical                        :: lldata
       write(30,*)   "SMOOTH=true"
     else
       write(30,*)   "SMOOTH=false"
+    endif
+
+    write(30,*)   "# -----------------------------------------------------------------------"
+    write(30,*)   "# User defined parameters"
+    write(30,*)   "# -----------------------------------------------------------------------"
+    ik=1
+    do iitm=1, sta(idx)%nbitm
+      if ( sta(idx)%itm(iitm) .ge. 100 ) then
+       write(ciitm, '(I3)') statgribParams(sta(idx)%itm(iitm)) 
+       write(citm, '(I3)') ik
+       write(30,*)  "USER_ITEM["//trim(ADJUSTL(citm))//"]='"//trim(ciitm)//"'"
+       write(30,*)  "USER_ITEM_ATT["//trim(ADJUSTL(citm))//"]='"//trim(cobit(sta(idx)%itm(iitm)))//"'"
+       ik=ik+1
+      endif
+    enddo
+    if (ik .ge. 2) write(30,*)  "NUSER_ITEMS="//trim(ADJUSTL(citm))
+
+    write(30,*)   "# -----------------------------------------------------------------------"
+    write(30,*)   "# User defined flags"
+    write(30,*)   "# -----------------------------------------------------------------------"
+    ik=1
+    do iflag=1, sta(idx)%nbflag
+      if ( sta(idx)%flagsel(iflag) .ge. 200 ) then
+       if (ik==1) then
+         open(unit=iunitflags,FILE="flags",form='formatted')
+         ij=1
+         do while (ij < 6)
+           read(iunitflags,fmt=*,end=100) cuser_flags(ij), iuser_flags(ij), ckey
+100        continue
+           ij=ij+1
+         enddo
+         close(iunitflags)
+       endif
+       do ii=1, ij-1
+         if ( iuser_flags(ii) == sta(idx)%flagsel(iflag) ) then
+           write(ciitm, '(I3)') sta(idx)%flagsel(iflag)
+           write(citm, '(I3)') ik
+           write(30,*)  "USER_FLAG["//trim(ADJUSTL(citm))//"]='"//trim(ciitm)//"'"
+           write(30,*)  "USER_FLAG_ATT["//trim(ADJUSTL(citm))//"]='"//trim(ADJUSTL(cuser_flags(ii)))//"'"
+         endif
+       enddo
+       ik=ik+1
+      endif
+    enddo
+    if (ik .ge. 2) write(30,*)  "NUSER_FLAGS="//trim(ADJUSTL(citm))
+
+    if (any(sta(idx)%typ(1)==(/206,140,141,142,143,144,145,101,102,106,35,36,37,250/))) then
+      write(30,*)  "LGRIDSHADING=true"
     endif
 
     close(30)

@@ -537,7 +537,7 @@ cma_is_externally_compressed_(const char *filename,
 			      /* Hidden argument to Fortran-program */
 			      int len_filename,
 			      int len_mode)
-{ /* Called at least from lib/msgpass_obsdata.F90 */
+{ /* Called at least from lib/msgpass_loaddata.F90 and lib/msgpass_storedata.F90 */
   int rc = 0;
   char *sname = IOtruename(filename, &len_filename);
 

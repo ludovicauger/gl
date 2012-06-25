@@ -131,6 +131,7 @@ SUBROUTINE ACDIFV2 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        2008-10, Suppression correction humidite negative - F. Bouyssel
 !        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !        2011-02, Treatment of the desert aerosols and introduction of the key LMDUST - M. Mokhtari
+!        2011-06: M. Jerczynski - some cleaning to meet norms
 
 !-----------------------------------------------------------------------
 
@@ -404,10 +405,10 @@ IF (LMSE) THEN
       DO JLON=KIDIA,KFDIA
         PDIFSV(JLON,KTDIA-1,JGFL)=0.0_JPRB
       ENDDO
-!
+
     ENDDO  !  ENDDO NGFL_EXT
   ENDIF    !  ENDIF (LMDUST & NGFL_EXT)
-!
+
 ELSE
 
   IF ( (L3MT.OR.LSTRAPRO) .AND. LDIFCONS .AND. (.NOT. LCOEFK_TOMS) ) THEN

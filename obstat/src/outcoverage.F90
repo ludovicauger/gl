@@ -13,8 +13,7 @@ use general
 
 implicit none
 
-integer, intent(in) :: jd, IGsensor
-real(kind=8), intent(in) :: isonde_type
+integer, intent(in) :: jd, IGsensor, isonde_type
 character(LEN=10), intent(in) :: chst
 logical :: lactive,lpassive,lrejected,lbklisted,lundef
 
@@ -98,7 +97,8 @@ read(chst,fmt='(i8)',err=995) IGsat
          coverage_type="CONV"
          lcoverage_used=.true.
          coverage_obstype=mfbk(jd,iobtyp)
-  elseif ( mfbk(jd,irtyp) == 122 .or. mfbk(jd,irtyp) == 139 .or. mfbk(jd,irtyp) == 301  ) then
+  elseif ( mfbk(jd,irtyp) == 122 .or. mfbk(jd,irtyp) == 139 .or. mfbk(jd,irtyp) == 301 &
+         .or. mfbk(jd,irtyp) == 302  ) then
          coverage_type="SCATT"
          lcoverage_used=.true.
          coverage_obstype=9
@@ -107,7 +107,7 @@ read(chst,fmt='(i8)',err=995) IGsat
          lcoverage_used=.true.
          coverage_obstype=10
   elseif ( mfbk(jd,irtyp) == 206 ) then
-         coverage_type="REO3"
+         coverage_type="RESAT"
          lcoverage_used=.true.
          coverage_obstype=206
   elseif ( mfbk(jd,irtyp) == 210 .and. IGsensor == 0 ) then
@@ -195,13 +195,13 @@ read(chst,fmt='(i8)',err=995) IGsat
              rfbk(jd,idval),rfbk(jd,ibcor),rfbk(jd,iandp),rfbk(jd,ifgdp),iactive,ipassive,irejected,ibklisted,rfbk(jd,idpre)
            elseif (mfbk(jd,iobtyp) == 5 ) then
              coverage_type="RS"
-             WRITE(iunit_coverage_used, '(A,X,I8.8,X,I6.6,3(X,I3.3),X,2(X,F7.2),X,A1,A,A1,X,F9.2,X,5(X,F14.2),4(X,I1),X,F14.2)') &
+             WRITE(iunit_coverage_used, '(A,X,I8.8,X,I6.6,3(X,I3.3),X,2(X,F7.2),X,A1,A,A1,X,F9.2,X,5(X,F14.2),4(X,I1),X,I3.3)') &
              coverage_type,mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,mfbk(jd,irtyp),mfbk(jd,iobsubtyp),rfbk(jd,irlat),&
              rfbk(jd,irlon),"'",TRIM(chst),"'",rfbk(jd,idpre),rfbk(jd,idtyp),&
              rfbk(jd,idval),rfbk(jd,ibcor),rfbk(jd,iandp),rfbk(jd,ifgdp),iactive,ipassive,irejected,ibklisted, isonde_type
            elseif (mfbk(jd,iobtyp) == 6) then
              coverage_type="PILOT"
-             WRITE(iunit_coverage_used, '(A,X,I8.8,X,I6.6,3(X,I3.3),X,2(X,F7.2),X,A1,A,A1,X,F9.2,X,5(X,F14.2),4(X,I1),X,F14.2)') &
+             WRITE(iunit_coverage_used, '(A,X,I8.8,X,I6.6,3(X,I3.3),X,2(X,F7.2),X,A1,A,A1,X,F9.2,X,5(X,F14.2),4(X,I1),X,I3.3)') &
              coverage_type,mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,mfbk(jd,irtyp),mfbk(jd,iobsubtyp),rfbk(jd,irlat),&
              rfbk(jd,irlon),"'",TRIM(chst),"'",rfbk(jd,idpre),rfbk(jd,idtyp),&
              rfbk(jd,idval),rfbk(jd,ibcor),rfbk(jd,iandp),rfbk(jd,ifgdp),iactive,ipassive,irejected,ibklisted, isonde_type

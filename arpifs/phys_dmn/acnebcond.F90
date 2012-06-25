@@ -113,6 +113,7 @@ SUBROUTINE ACNEBCOND ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     --------------
 !        09-10, L. Bengtsson: Rasch Kristjansson scheme
 !        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!        2011-06: M. Jerczynski - some cleaning to meet norms
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -163,8 +164,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PBLH(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRHOUT(KLON,KLEV)
 
 REAL(KIND=JPRB) :: ZQTOT(KLON,KLEV),ZRHL(KLON,KLEV),ZS(KLON,KLEV), &
- & ZPRHIN(KLON,KLEV), ZSHALTEMP(KLON,KLEV),&
- & ZHCUTMP(KLON,KLEV), ZLSTMP(KLON,KLEV)
+ & ZSHALTEMP(KLON,KLEV), ZHCUTMP(KLON,KLEV), ZLSTMP(KLON,KLEV)
 
 REAL(KIND=JPRB) :: ZDC(KLON),ZAW(KLON),ZX0(KLON),ZSITER(KLON),ZNEB1(KLON),&
  & ZA(KLON),ZB(KLON),ZC(KLON),ZRMF(KLON),ZS1(KLON),ZS2(KLON)

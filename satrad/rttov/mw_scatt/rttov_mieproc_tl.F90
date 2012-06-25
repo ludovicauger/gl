@@ -6,8 +6,6 @@ Subroutine rttov_mieproc_tl (&
      & frequencies,       &! in
      & lprofiles,         &! in
      & profiles,          &! in
-     & profiles_tl,       &! in
-     & coef_rttov,        &! in
      & coef_scatt,        &! in
      & scatt_aux,         &! inout
      & scatt_aux_tl)       ! inout 
@@ -67,7 +65,6 @@ Subroutine rttov_mieproc_tl (&
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
   
   Use rttov_types, Only :      &
-       & rttov_coef           ,&
        & profile_scatt_aux    ,&
        & profile_Type   ,&
        & rttov_scatt_coef     
@@ -86,13 +83,11 @@ Subroutine rttov_mieproc_tl (&
   Integer (Kind=jpim), Intent (in) :: lprofiles   (nchannels) ! Profile indices
 
   Type (profile_Type),      Intent (in)    :: profiles    (nprofiles) ! profiles 
-  Type (profile_Type),      Intent (in)    :: profiles_tl (nprofiles) ! profiles 
-  Type (rttov_coef),        Intent (in)    :: coef_rttov              ! RTTOV Coefficients
   Type (rttov_scatt_coef),  Intent (in)    :: coef_scatt              ! RTTOV_SCATT Coefficients
   Type (profile_scatt_aux), Intent (inout) :: scatt_aux               ! Auxiliary profile variables
   Type (profile_scatt_aux), Intent (inout) :: scatt_aux_tl            ! Auxiliary profile variables
 
-!INTF
+!INTF_END
 
 !* Local variables:
   Integer (Kind=jpim) :: iwc(coef_scatt % nhydro), itemp(coef_scatt % nhydro), itype, ichan, ifreq, iprof, ilayer
@@ -106,7 +101,7 @@ Subroutine rttov_mieproc_tl (&
 
   !- End of header --------------------------------------------------------
   
-  if (lhook) call dr_hook('RTTOV_MIEPROC_TL',0_jpim,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_MIEPROC_TL',0,zhook_handle)
 
   zln10 = log (10.0_JPRB)
   cont_min = 10.0_JPRB ** ( (1.0_JPRB + coef_scatt % offset_water) / coef_scatt % scale_water )
@@ -209,7 +204,7 @@ Subroutine rttov_mieproc_tl (&
               ! For small water contents, interpolate linearly to zero 
               s_k   = coef_scatt % ext (ifreq,itype,itemp(itype),1) 
               s_a   = coef_scatt % ssa (ifreq,itype,itemp(itype),1) 
-              s_g   = coef_scatt % asp (ifreq,itype,itemp(itype),1) 	
+              s_g   = coef_scatt % asp (ifreq,itype,itemp(itype),1) 
 
               kp  = max( s_k * wc(itype), 1E-10_JPRB )              
               if (kp > 1E-10_JPRB) then
@@ -277,6 +272,6 @@ Subroutine rttov_mieproc_tl (&
   enddo
   enddo
 
-  if (lhook) call dr_hook('RTTOV_MIEPROC_TL',1_jpim,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_MIEPROC_TL',1,zhook_handle)
 
 End subroutine rttov_mieproc_tl

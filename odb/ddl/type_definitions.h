@@ -35,13 +35,12 @@ CREATE TYPE status_t AS (
   passive bit1,                         // PASSIVE FLAG
   rejected bit1,                        // REJECTED FLAG
   blacklisted bit1,                     // BLACKLISTED
-#ifdef ECMA
+  use_emiskf_only bit1,                 // to be used for emiskf only
   // BLACKLIST FAILCODE BITS
   monthly bit1,
   constant bit1,
   experimental bit1,
   whitelist bit1,
-#endif //* ECMA *//
 );
 
 CREATE TYPE datum_rdbflag_t AS (
@@ -80,7 +79,6 @@ CREATE TYPE datum_flag_t AS (
   usst bit1,                            // d'utilisation par analyse de temperature de surface de la mer
 );
 
-#ifdef ECMA
 CREATE TYPE level_t AS (
   //id bit9,                              // PILOT LEV. ID.
   maxwind bit1,                         // MAX WIND LEVEL
@@ -93,7 +91,6 @@ CREATE TYPE level_t AS (
   signwind bit1,                        // SIGNIFICANT WIND LEVEL
   signtemp bit1,                        // SIGNIFICANT TEMPR. LEVEL
 );
-#endif //* ECMA *//
 
 CREATE TYPE report_event1_t AS (
   no_data bit1,  
@@ -114,7 +111,6 @@ CREATE TYPE report_event1_t AS (
   QC_failed bit1,  
 );
 
-#ifdef ECMA
 CREATE TYPE report_event2_t = pk1int;
 
 CREATE TYPE report_blacklist_t AS (
@@ -129,10 +125,9 @@ CREATE TYPE report_blacklist_t AS (
   stalt bit1,
   scanpos bit1,  
   retrtype bit1,  
-  QI_1 bit1,  
-  QI_2 bit1,  
-  QI_3 bit1,  
-  sea_ice bit1,  
+  QI_fc bit1,  
+  RFF bit1,  
+  QI_nofc bit1,  
   modoro bit1,  
   lsmask bit1,  
   rlsmask bit1,  
@@ -145,8 +140,13 @@ CREATE TYPE report_blacklist_t AS (
   satza bit1,
   andate bit1,
   antime bit1,
+  solar_elevation bit1,
+  quality_retrieval bit1,
+  cloud_cover bit1,
+  cloud_top_pressure bit1,
+  product_type bit1,
+  sonde_type  bit1,
 );
-#endif //* ECMA *//
 
 CREATE TYPE datum_event1_t AS (
   vertco_missing bit1,  
@@ -179,9 +179,9 @@ CREATE TYPE datum_event1_t AS (
   obserror_increased bit1,
   contam_cld_flag bit1,
   contam_rain_flag bit1,
+  contam_aerosol_flag bit1,
 );
 
-#ifdef ECMA
 CREATE TYPE datum_event2_t = pk1int;
 
 CREATE TYPE datum_blacklist_t AS (
@@ -196,8 +196,11 @@ CREATE TYPE datum_blacklist_t AS (
   fg_error bit1,  
   winchan_dep bit1,
   obs_t bit1,
+  elevation bit1,
+  winchan_dep2 bit1,
+  tausfc bit1,
+  csr_pclear bit1,
 );
-#endif //* ECMA *//
 
 CREATE TYPE aeolus_hdrflag_t AS ( 
   nadir_location    bit1, //  bit#0 = 1 for location at nadir (calibration mode)

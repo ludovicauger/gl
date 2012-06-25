@@ -2,6 +2,8 @@ subroutine calcairspop(js,js2,itmpop,zbot,ztop,zbinsize,loverlay,inbin, &
                        inbinpop,cpop,cpop2,ldairs,ldiasi)
 
 ! Accumulate airs or GPS populaion statistics according to wavenumber bands or channel number band
+! Modifications history
+! 201101  M. DAHOUI     Upgrade to Magics++
 
 use statsoft
 
@@ -11,7 +13,7 @@ integer, intent(in) :: js,js2,itmpop
 real, intent(in) :: zbot,ztop,zbinsize
 logical, intent(in) :: loverlay
 integer, intent(in) :: inbin,inbinpop  
-character (len=20), intent(out) :: cpop(inbinpop),cpop2(inbinpop)
+character (len=40), intent(out) :: cpop(inbinpop),cpop2(inbinpop)
 logical, intent(in) :: ldairs,ldiasi
 
 ! Local variables
@@ -22,6 +24,9 @@ real zval
 
 ipopbin(:)=0
 ipopbin2(:)=0
+
+
+CALL PSETC  ('TEXT_HTML',  'on')
 
 do jp=1,inbin
   if (ldairs) then
@@ -49,9 +54,9 @@ do jbin=1,inbinpop
   if(loverlay) then
     inumbdiff=ipopbin(jbin)-ipopbin2(jbin)
     if (inumbdiff > 0) then
-      write(cpop2(jbin),'(A,sp,i10)') '!CLBLACK!',inumbdiff
+      write(cpop2(jbin),'(A,1x,i10,1x,A)') "<font colour='black'>",inumbdiff,"</font>"
     elseif (inumbdiff < 0) then
-      write(cpop2(jbin),'(A,sp,i10)') '!CLRED!',inumbdiff 
+      write(cpop2(jbin),'(A,1x,i10,1x,A)') "<font colour='red'>",inumbdiff,"</font>"
     else
       cpop2(jbin)='  '
     endif

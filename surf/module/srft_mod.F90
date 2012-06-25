@@ -19,7 +19,6 @@ USE YOS_FLAKE , ONLY : LEFLAKE
 
 USE SRFWDIF_MOD
 
-#ifdef DOC
 !**** *SRFT* - Computes temperature changes in soil.
 
 !     PURPOSE.
@@ -94,7 +93,6 @@ USE SRFWDIF_MOD
 !     G. Balsamo    08-01-2006      Include Van Genuchten Hydro.
 !     E. Dutra      21/11/2008      change ground heat flux ! account for new lake tile
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

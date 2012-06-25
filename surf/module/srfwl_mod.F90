@@ -13,7 +13,6 @@ USE YOS_THF   , ONLY : RHOH2O
 USE YOS_SOIL  , ONLY : RPSFR
 USE YOS_VEG   , ONLY : RVINTER
      
-#ifdef DOC
 !**** *SRFWL* - COMPUTES CHANGES IN THE SKIN RESERVOIR.
 !     PURPOSE.
 !     --------
@@ -95,7 +94,6 @@ USE YOS_VEG   , ONLY : RVINTER
 !     P. Viterbo    24-05-2004      Change surface units
 !     E. Dutra      07-07-2008      clean number of tiles dependence 
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

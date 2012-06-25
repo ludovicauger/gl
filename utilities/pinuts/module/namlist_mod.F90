@@ -1,6 +1,6 @@
 MODULE NAMLIST
 
-! Version 2008.0911 by JD GRIL
+! Version 2011.2408 by JD GRIL
 
 #include "mykind.h"
 
@@ -27,21 +27,26 @@ CHARACTER(LEN=LENCH), DIMENSION(:), POINTER              :: TAB
 INTEGER(KIND=JPIM)                             :: S, I  
 INTEGER(KIND=JPIM), DIMENSION(1_JPIM:SIZE(C))  :: MSK
 INTEGER(KIND=JPIM),DIMENSION(:),ALLOCATABLE    :: TMPMSK 
-
+! Creation d'un vecteur a partir des index des champs choisis en namelist (TABCH)
 MSK=(/ (I,I=1_JPIM,SIZE(C)) /)
+! Les elements vides du tableau de namelist TABCH ont leur index mis a -1
 WHERE (C(:) == CVIDE)
   MSK = -1_JPIM
 END WHERE
+! Nombre de champs decrits
 S=COUNT(MSK(:) /= -1_JPIM)
+! Creation du tableau TMPMSK des index de TABCH (namelist) utilises
 ALLOCATE(TMPMSK(1_JPIM:S))
 TMPMSK(1_JPIM:)=PACK(MSK(:),MSK(:) /= -1_JPIM)
 DO I=1_JPIM,S
+  ! Pour chaque champ C on traite la maj des niveaux decrits dans L
   CALL MAJTABLVL(C(TMPMSK(I)),PACK(L(:,TMPMSK(I)),L(:,TMPMSK(I)) /= -1_JPIM),TAB)
 END DO
 DEALLOCATE(TMPMSK)
 END SUBROUTINE CHLVREQ
 
 SUBROUTINE MAJTABLVL(C,TL,TAB)
+! Mise a jour des wildcards "*" (level)
 CHARACTER(LEN=LENCH), INTENT(IN)                         :: C
 INTEGER(KIND=JPIM), DIMENSION(:), INTENT(IN)             :: TL    
 CHARACTER(LEN=LENCH), DIMENSION(:), POINTER              :: TAB
@@ -50,35 +55,45 @@ INTEGER(KIND=JPIM)                              :: I, SI
 CHARACTER(LEN=LENCH), DIMENSION(:), ALLOCATABLE :: T, TMP
 TYPE(RANGE_SS)                                  :: RG
 
+!infos sur les index/taille des wildcards consecutifs "*" pour determiner les niveaux a "matcher" en accord avec TL
 RG = SUBNCHAR_RANGE(C,CSTAR)
+! nombre de niveaux decrits pour le champ C dans TL
 SI = SIZE(TL)
-IF ((RG%IS /= 0_JPIM).AND.(SI /= 0_JPIM)) THEN
-  ALLOCATE(T(1_JPIM:SI))
+IF ((RG%IS /= 0_JPIM).AND.(SI /= 0_JPIM)) THEN ! Wildcards et niveaux decrits dans TL
+  ALLOCATE(T(1_JPIM:SI)) ! Remplacement des wildcards par les SI niveaux pour former SI champs 
   DO I=1_JPIM,SI
-    T(I)=C(1_JPIM:RG%IS-1_JPIM) // I2STR((10_JPIM**RG%L)+TL(I),RG%L) // C(RG%IE+1_JPIM:LENCH)
+    ! valeur du niveau justifiee a droite dans la zone "wildcard" et completee a gauche par des 0
+    T(I)=C(1_JPIM:RG%IS-1_JPIM) // I2STR((10_JPIM**RG%L)+TL(I),RG%L) // C(RG%IE+1_JPIM:LENCH) 
   END DO
-ELSE
+ELSE 
+  ! 3 cas : 
+  ! pas de niveau pas de wildcard de niveau (*) : 1 champ (sans *)
+  ! pas de wilcard de niveau (*) et SI niveaux  : 1 champ (sans *) on ne tient pas compte des L decrits
+  ! wilcard de niveau (*) et pas de niveaux decrits : 1 champs (avec *) : tout les niveaux possibles
   ALLOCATE(T(1_JPIM))
   ! T(1_JPIM)=STR_REPCHAR(C,CSTAR,CINTR)
   T(1_JPIM)=C 
 END IF
-SI=SIZE(T)
-IF (.NOT.ASSOCIATED(TAB)) THEN
+SI=SIZE(T) ! mise a jours de la taille effective des elements a ajouter 
+IF (.NOT.ASSOCIATED(TAB)) THEN ! premiere fois ou on cree le tableau de champs final
   ALLOCATE(TAB(1_JPIM:SI))
-ELSE
-  ALLOCATE(TMP(1_JPIM:SIZE(TAB)))
+ELSE ! il existe deja
+  ALLOCATE(TMP(1_JPIM:SIZE(TAB))) 
   TMP = TAB
-  DEALLOCATE(TAB)
+  DEALLOCATE(TAB) ! on le detruit
   NULLIFY(TAB)
-  ALLOCATE(TAB(1_JPIM:SIZE(TMP)+SI))
-  TAB(1_JPIM:SIZE(TMP))=TMP(1_JPIM:) 
+  ALLOCATE(TAB(1_JPIM:SIZE(TMP)+SI)) ! et on le recree, on l'augmente de SI
+  TAB(1_JPIM:SIZE(TMP))=TMP(1_JPIM:) ! on y remet les valeurs qu'il pouvait avoir
   DEALLOCATE(TMP)     
 END IF
-TAB(SIZE(TAB)-SI+1_JPIM:)=T(1_JPIM:)
+TAB(SIZE(TAB)-SI+1_JPIM:)=T(1_JPIM:) ! on y ajoute les nouvelles
 DEALLOCATE(T)
 END SUBROUTINE MAJTABLVL
 
 SUBROUTINE SELECTED_FIELD(DISPO,ESPER,POSIB)
+! Creation du tableau POSIB (possibles) a partir du tableau des "desires" ESPER
+! et des disponibles DISPO dans le fichier en remplacant les wildcards texte (?) 
+! et niveaux qui peuvent  rester (*) (dans ce cas tous) par les champs disponibles
 CHARACTER(LEN=LENCH), DIMENSION(:), INTENT(IN)          :: DISPO, ESPER
 CHARACTER(LEN=LENCH), DIMENSION(:), POINTER             :: POSIB  
 
@@ -126,11 +141,13 @@ CHARACTER(LEN=LENCH), DIMENSION(:), POINTER              :: SELEC
 CHARACTER(LEN=LENCH), DIMENSION(:), POINTER     :: TABCH
 CHARACTER(LEN=LENCH), DIMENSION(:), ALLOCATABLE :: TAB   
 
+! On verifi bien que les pointeurs soient "disassocies et nullifies" 
 NULLIFY(TABCH)
 IF (ASSOCIATED(SELEC)) THEN
   DEALLOCATE(SELEC)
 ENDIF
 NULLIFY(SELEC)
+! Recuperation des champs a partir des niveaux L decrits
 CALL CHLVREQ(C,L,TABCH)
 IF (ASSOCIATED(TABCH)) THEN
   ALLOCATE(TAB(SIZE(TABCH)))
@@ -140,6 +157,8 @@ ELSE
   ALLOCATE(TAB(0_JPIM))
 ENDIF
 NULLIFY(TABCH)
+! Creation du tableau SELEC (selectionnes) a partir du tableau des "desires" TAB
+! et des disponibles DISPO dans le fichier. 
 CALL SELECTED_FIELD(DISPO,TAB,SELEC)
 DEALLOCATE(TAB)
 END SUBROUTINE FIELD_SELECTOR
@@ -237,7 +256,8 @@ ELSE
 END IF
 NBP%ONX = DOEG%VAREGG%INDICES%NDLUX-DOEG%VAREGG%INDICES%NDLUN+1_JPIM
 NBP%ONY = DOEG%VAREGG%INDICES%NDGUX-DOEG%VAREGG%INDICES%NDGUN+1_JPIM
-NBP_CIE = MAX_INDEXES(NBP)
+NBP_CIE = MAX_INDEXES(NBP) ! on recalcule NDLON, NDGL pour 11 points d'extention 
+! au cas ou ils ne soient pas dans DIOEG
 TRCQ     = TRUNCA(NBP_CIE,"q")
 TRCL     = TRUNCA(NBP_CIE,"l")
 DOEG%VAREGG%PARAG%REF = ANGLE_DOMAIN(LOLAD(DOEG%VAREGG%PARAG%REF),FPI(),'-+','D')

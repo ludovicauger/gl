@@ -1,24 +1,10 @@
 subroutine inisoftstream
-!
-!     DESCRIPTION
-!     -----------
+
 !     Check for statkind=8 if multiple datastreams are specified. If yes, reallocate the sta structure,
 !     expanding the datastreams into softdefs 
 !     and resetting the corresponding statistics.
 !
-!
-!     INTERFACE
-!     ---------
-!        call inisoftstream
-!
-!     EXTERNAL
-!     --------
-!        None
-!
-!     MODIFICATIONS
-!     -------------
-!
-!     M. DAHOUI          ECMWF           2010/01        *Original*
+!     Initial : 201001 Mohamed DAHOUI
 
 use globvar
 use general
@@ -46,7 +32,6 @@ enddo
 if (.not.lneedxpand) return
 if (iverb>0) print*,'inisoftarea: expanding ',insdef,' areas to ',insdefx
 
-
 ! Expand sta into stax.
 allocate(stax(insdefx))
 allocate(iststrm(insdefx))
@@ -65,10 +50,11 @@ do js=1,insdef
   endif
 
   ! make copie(s) of stax(ix), reallocate and copy all arrays
-  do jx=ix1,ix2
+  loopstat1:do jx=ix1,ix2
+    if (stax(jx)%kind==7) cycle loopstat1
     if (ix2>ix1) then
       iststrm(jx)=sta(js)%streams(jx-ix1+1)    ! index of new datastreams
-    elseif (sta(js)%nbstreams .gt. 0) then
+    elseif (sta(js)%nbstreams .gt. 0 ) then
       iststrm(jx)=sta(js)%streams(1) ! no expansion for this one
     elseif (sta(js)%nbstreams == 0) then
       iststrm(jx)=-1
@@ -133,15 +119,20 @@ do js=1,insdef
        stax(jx)%streams(1:stax(jx)%nbstreams)=sta(js)%streams(1:stax(js)%nbstreams)
     endif
     if (iverb>3) print*,'inisoftstream: transferred stat arrays to index ',jx
-  enddo
+  enddo loopstat1
 enddo
 if (ix/=insdefx) call abor1('inisoftstream error: loop index mismatch.')
 
 ! deallocate sta, releasing all space allocated with it.
-do js=1,insdef
-  deallocate(sta(js)%typ,sta(js)%par,sta(js)%itm,sta(js)%stat,sta(js)%pop)
-  deallocate(sta(js)%instrum,sta(js)%bufrtyp,sta(js)%bufrpar)
-  deallocate(sta(js)%flagsel)
+loopstat2:do js=1,insdef
+  if (sta(js)%kind==7) cycle loopstat2
+  deallocate(sta(js)%typ,sta(js)%par,sta(js)%itm)
+  if (associated (sta(js)%instrum)) nullify(sta(js)%instrum)
+  if (associated (sta(js)%bufrtyp)) nullify(sta(js)%bufrtyp)
+  if (associated (sta(js)%bufrpar)) nullify(sta(js)%bufrpar)
+  if (associated (sta(js)%flagsel)) nullify(sta(js)%flagsel)
+  if (associated (sta(js)%stat)) nullify(sta(js)%stat)
+  if (associated (sta(js)%pop)) nullify(sta(js)%pop)
   if (associated (sta(js)%pres_t)) nullify(sta(js)%pres_t)
   if (associated (sta(js)%pres_b)) nullify(sta(js)%pres_b)
   if (associated (sta(js)%scatitemx)) nullify(sta(js)%scatitemx)
@@ -151,8 +142,7 @@ do js=1,insdef
   if (associated (sta(js)%channel)) nullify(sta(js)%channel)
   if (associated (sta(js)%channels)) nullify(sta(js)%channels)
   if (associated (sta(js)%times)) nullify(sta(js)%times)
-
-enddo
+enddo loopstat2
 deallocate(sta)
 
 ! reallocate sta and copy stax into it
@@ -162,8 +152,9 @@ if (lalldata) then
 else
   allocate(sta(insdef))
 endif
-do jx=1,insdef
+loopstat3:do jx=1,insdef
   sta(jx)=stax(jx)  ! this copies everything, but not pointer arrays (f90 bug?)
+  if (sta(jx)%kind==7) cycle loopstat3
   if (stax(jx)%kind==8) then
      sta(jx)%nbstreams=1
      if (iststrm(jx) == -1) sta(jx)%nbstreams=0
@@ -222,12 +213,17 @@ do jx=1,insdef
   endif
   if (sta(jx)%nbstreams .gt. 0) sta(jx)%streams(1:sta(jx)%nbstreams)=stax(jx)%streams(1:stax(jx)%nbstreams)
   if (iverb>3) print*,'inisoftstream: transferred stat arrays back to index ',jx
-enddo
+enddo loopstat3
 
 ! Release space allocated for stax
-do js=1,insdef
-  deallocate(stax(js)%typ,stax(js)%par,stax(js)%itm,stax(js)%stat,stax(js)%pop)
-enddo
+loopstat4:do js=1,insdef
+  if (stax(js)%kind == 7) cycle loopstat4
+  if (associated (stax(js)%typ)) nullify(stax(js)%typ)
+  if (associated (stax(js)%par)) nullify(stax(js)%par)
+  if (associated (stax(js)%itm)) nullify(stax(js)%itm)
+  if (associated (stax(js)%stat)) nullify(stax(js)%stat)
+  if (associated (stax(js)%pop)) nullify(stax(js)%pop)
+enddo loopstat4
 deallocate(stax)
 
 return

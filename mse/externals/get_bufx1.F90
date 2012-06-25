@@ -4,7 +4,7 @@
 ! $Source: /home/malardel/BIB_AROME/LIB_47/SURFEX_MYMODIF/PREP_SURFEX/LIB_BUFFER/get_bufx1.f90,v $ $Revision: 1.1 $ $Date: 2005/03/31 13:53:43 $
 !-----------------------------------------------------------------
       SUBROUTINE GET_BUFX1(HNAME,KDIM,PFIELD,KRET)
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPRB, JPIM
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
@@ -48,9 +48,9 @@ IMPLICIT NONE
 !              -------------------------
 !
 CHARACTER(LEN=*),             INTENT(IN)   :: HNAME        ! name of field
-INTEGER,                      INTENT(IN)   :: KDIM      !  number of points
-REAL, DIMENSION(KDIM),        INTENT(OUT)  :: PFIELD ! array containing the data field
-INTEGER,                      INTENT(OUT)  :: KRET      !  error code
+INTEGER(KIND=JPIM),                      INTENT(IN)   :: KDIM      !  number of points
+REAL(KIND=JPRB), DIMENSION(KDIM),        INTENT(OUT)  :: PFIELD ! array containing the data field
+INTEGER(KIND=JPIM),                      INTENT(OUT)  :: KRET      !  error code
 !
 !
 !*       0.2   Declarations of local variables

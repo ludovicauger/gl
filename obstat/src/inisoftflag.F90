@@ -1,24 +1,11 @@
 subroutine inisoftflag
-!    
-!     Description
-!     -----------
+
 !     Check for statkind!=8 if multiple flags are specified. If yes, reallocate the sta structure,
 !     expanding the flags into softdefs 
 !     and resetting the corresponding statistics.
 !
-!     INTERFACE
-!     ---------
-!        call inisoftflag
-!
-!     EXTERNAL
-!     --------
-!        None
-!
-!     MODIFICATIONS
-!     -------------
-!
-!     M. DAHOUI          ECMWF           2010/01        *Original*
-!
+!     Initial : 201001 Mohamed DAHOUI
+
 use globvar
 use general
 use obsdata
@@ -64,13 +51,14 @@ do js=1,insdef
   endif
 
   ! make copie(s) of stax(ix), reallocate and copy all arrays
-  do jx=ix1,ix2
+  loopstat1:do jx=ix1,ix2
     if (ix2>ix1) then
       iflags(jx)=sta(js)%flagsel(jx-ix1+1)    ! index of new flag
     else
       iflags(jx)=sta(js)%flagsel(1)    ! no expansion for this one
     endif
     stax(jx)=sta(js)
+    if (sta(js)%kind == 7) cycle loopstat1
     if (sta(js)%kind .ne. 8) stax(jx)%nbflag=1
     ! Pointer security (in case some association has been copied from sta)
     nullify(stax(jx)%typ,stax(jx)%par,stax(jx)%itm,stax(jx)%stat,stax(jx)%pop)
@@ -103,7 +91,6 @@ do js=1,insdef
     stax(jx)%itm(:)=sta(js)%itm(:)
     stax(jx)%bufrtyp(:)=sta(js)%bufrtyp(:)
     stax(jx)%bufrpar(1:sta(js)%nbpar)=sta(js)%bufrpar(1:sta(js)%nbpar)
-    stax(jx)%flagsel(:)=sta(js)%flagsel(:)
     stax(jx)%channel(:)=sta(js)%channel(:)
     stax(jx)%channels(:)=sta(js)%channels(:)
     stax(jx)%instrum(:)=sta(js)%instrum(:)
@@ -129,13 +116,18 @@ do js=1,insdef
        stax(jx)%flagsel(1:stax(jx)%nbflag)=sta(js)%flagsel(1:stax(js)%nbflag)
     endif
     if (iverb>3) print*,'inisoftflag: transferred stat arrays to index ',jx
-  enddo
+  enddo loopstat1
 enddo
 if (ix/=insdefx) call abor1('inisoftflag error: loop index mismatch.')
 
 ! deallocate sta, releasing all space allocated with it.
-do js=1,insdef
-  deallocate(sta(js)%typ,sta(js)%par,sta(js)%itm,sta(js)%stat,sta(js)%pop)
+loopstat2:do js=1,insdef
+  if (sta(js)%kind==7) cycle loopstat2
+  if (associated (sta(js)%typ)) nullify(sta(js)%typ)
+  if (associated (sta(js)%par)) nullify(sta(js)%par)
+  if (associated (sta(js)%itm)) nullify(sta(js)%itm)
+  if (associated (sta(js)%stat)) nullify(sta(js)%stat)
+  if (associated (sta(js)%pop)) nullify(sta(js)%pop)
   if (associated (sta(js)%instrum)) nullify(sta(js)%instrum)
   if (associated (sta(js)%bufrtyp)) nullify(sta(js)%bufrtyp)
   if (associated (sta(js)%bufrpar)) nullify(sta(js)%bufrpar)
@@ -149,7 +141,7 @@ do js=1,insdef
   if (associated (sta(js)%channel)) nullify(sta(js)%channel)
   if (associated (sta(js)%channels)) nullify(sta(js)%channels)
   if (associated (sta(js)%times)) nullify(sta(js)%times)
-enddo
+enddo loopstat2
 deallocate(sta)
 
 ! reallocate sta and copy stax into it
@@ -159,8 +151,9 @@ if (lalldata) then
 else
   allocate(sta(insdef))
 endif
-do jx=1,insdef
+loopstat3:do jx=1,insdef
   sta(jx)=stax(jx)  ! this copies everything, but not pointer arrays (f90 bug?)
+  if (sta(jx)%kind==7) cycle loopstat3
   if (sta(jx)%kind .ne. 8) sta(jx)%nbflag=1
   ! Security
   nullify(sta(jx)%typ,sta(jx)%par,sta(jx)%itm,sta(jx)%stat,sta(jx)%pop)
@@ -214,16 +207,21 @@ do jx=1,insdef
     sta(jx)%pop(:,:,:,:)=stax(jx)%pop(:,:,:,:)
   endif
   if (iverb>3) print*,'inisoftflag: transferred stat arrays back to index ',jx
-enddo
+enddo loopstat3
 
 ! Release space allocated for stax
-do js=1,insdef
+loopstat4:do js=1,insdef
+  if (sta(js)%kind==7) cycle loopstat4
   sta(js)%satellite=sta(js)%instrum(1)
   sta(js)%sensor=sta(js)%instrum(1)
   call defsensor(js,sta(js)%satellite,sta(js)%sensor,sta(js)%typ(1))
   if (sta(js)%iswild .and. sta(js)%nbins .gt. 1) sta(js)%satellite=999
-  deallocate(stax(js)%typ,stax(js)%par,stax(js)%itm,stax(js)%stat,stax(js)%pop)
-enddo
+  if (associated (stax(js)%typ)) nullify(stax(js)%typ)
+  if (associated (stax(js)%itm)) nullify(stax(js)%itm)
+  if (associated (stax(js)%stat)) nullify(stax(js)%stat)
+  if (associated (stax(js)%pop)) nullify(stax(js)%pop)
+  if (associated (stax(js)%par)) nullify(stax(js)%par)
+enddo loopstat4
 deallocate(stax)
 
 return

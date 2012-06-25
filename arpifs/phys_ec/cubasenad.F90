@@ -2,7 +2,7 @@ SUBROUTINE CUBASENAD &
  & ( KIDIA,    KFDIA,    KLON,     KLEV,&
  & PTENH5,   PQENH5,   PGEOH5,   PAPH5,&
  & PQHFL5,   PAHFS5,&
- & PTEN5,    PQEN5,    PGEO5,&
+ & PTEN5,    PQEN5,    PQSEN5,   PGEO5,&
  & PUEN5,    PVEN5,&
  & PTU5,     PQU5,     PLU5,     PUU5,     PVU5 ,  pwubase5,&
  & KLAB,     LDCUM,    LDSC,     KCBOT,    KBOTSC,&
@@ -53,6 +53,7 @@ SUBROUTINE CUBASENAD &
 !    *PAPH5*        PROVISIONAL PRESSURE ON HALF LEVELS           (Trajectory)  PA
 !    *PTEN5*        PROVISIONAL ENVIRONMENT TEMPERATURE (T+1)     (Trajectory) K
 !    *PQEN5*        PROVISIONAL ENVIRONMENT SPEC. HUMIDITY (T+1)  (Trajectory) KG/KG
+!    *PQSEN5*       PROVISIONAL ENVIRONMENT SATU. HUMIDITY (T+1)  (Trajectory) KG/KG
 !    *PGEO5*        GEOPOTENTIAL                                  (Trajectory) M2/S2
 !    *PUEN5*        PROVISIONAL ENVIRONMENT U-VELOCITY (T+1)      (Trajectory) M/S
 !    *PVEN5*        PROVISIONAL ENVIRONMENT V-VELOCITY (T+1)      (Trajectory) M/S
@@ -110,7 +111,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RCPD     ,RETV, RD, RG,&
  & RLVTT    ,RLSTT    ,RTT  
 USE YOEVDF   , ONLY : RKAP   
-USE YOECUMF  , ONLY : LMFDUDV, ENTRPEN, RDEPTHS, NJKT1, NJKT2
+USE YOECUMF  , ONLY : LMFDUDV, ENTRORG, RDEPTHS, NJKT1, NJKT2 !,ENTRPEN
 USE YOECLDP  , ONLY : RLMIN
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
@@ -130,6 +131,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQHFL5(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFS5(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTEN5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQEN5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSEN5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUEN5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVEN5(KLON,KLEV) 
@@ -373,10 +375,10 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
         IF (LLGO_ON(JL)) THEN
           IS         = IS+1
           ZDZ5(JL)   = (PGEOH5(JL,JK) - PGEOH5(JL,JK+1))*ZRG5
-          ZEPS5      = ZC25/((PGEOH5(JL,JK)-PGEOH5(JL,KLEV+1))*ZRG5) + ZEPSADD5
-          ZMIX5(JL)       = 0.5_JPRB*ZDZ5(JL)*ZEPS5
           ZQF5 = (PQENH5(JL,JK+1) + PQENH5(JL,JK))*0.5_JPRB
           ZSF5 = (ZSENH5(JL,JK+1) + ZSENH5(JL,JK))*0.5_JPRB
+          ZEPS5      = ZC25/((PGEOH5(JL,JK)-PGEOH5(JL,KLEV+1))*ZRG5) + ZEPSADD5
+          ZMIX5(JL)  = 0.5_JPRB*ZDZ5(JL)*ZEPS5
           ZTMP5= 1.0_JPRB/(1.0_JPRB+ZMIX5(JL))
           ZQU5(JL,JK)= (ZQU5(JL,JK+1)*(1.0_JPRB-ZMIX5(JL))&
            & +2.0_JPRB*ZMIX5(jl)*ZQF5) * ZTMP5  
@@ -387,17 +389,17 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
           ZPH5  (JL)    = PAPH5(JL,JK)
         ENDIF
       ENDDO
-     
+
     else
 
       DO JL=KIDIA,KFDIA
         IF (LLGO_ON(JL)) THEN
           IS         = IS+1
-          ZDZ5(JL)        = (PGEOH5(JL,JK) - PGEOH5(JL,JK+1))*ZRG5
+          ZDZ5(JL)   = (PGEOH5(JL,JK) - PGEOH5(JL,JK+1))*ZRG5
           ZQF5 = (PQENH5(JL,JK+1) + PQENH5(JL,JK))*0.5_JPRB
           ZSF5 = (ZSENH5(JL,JK+1) + ZSENH5(JL,JK))*0.5_JPRB
-         !ZMIX5(JL)=ENTRPEN*ZDZ5(JL)
-          ZMIX5(JL)=2.0_JPRB*ENTRPEN*ZDZ5(Jl)*(PAPH5(JL,JK)/PAPH5(JL,KLEV+1))**3
+        ! ZMIX5(JL)=2.0_JPRB*ENTRPEN*ZDZ5(Jl)*(PAPH5(JL,JK)/PAPH5(JL,KLEV+1))**3
+          ZMIX5(JL)=0.4_JPRB*ENTRORG*ZDZ5(JL)*MIN(1.0_JPRB,(PQSEN5(JL,JK)/PQSEN5(JL,KLEV))**3)
           ZQU5(JL,JK)= ZQU5(JL,JK+1)*(1.0_JPRB-ZMIX5(JL))+ ZQF5*ZMIX5(JL)
           ZSUH5(JL,JK)= ZSUH5(JL,JK+1)*(1.0_JPRB-ZMIX5(JL))+ ZSF5*ZMIX5(JL)
           ZQOLD5(JL)  = ZQU5(JL,JK)
@@ -405,9 +407,9 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
           ZPH5  (JL)    = PAPH5(JL,JK)
         ENDIF
       ENDDO
-  
+
     endif
-       
+
     IF (IS == 0) EXIT
      
     IK=JK

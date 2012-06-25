@@ -1,0 +1,19 @@
+//
+// Table Definitions: conv (header table)
+//
+CREATE TABLE conv AS (
+  flight_phase           pk1int,             // BUFR aircraft flight phase
+  flight_dp_o_dt         pk9real,            // aircraft flight dp/dt
+// should be movde from hdr to here... statid                 string,             // STATION ID (CHARACTER*8)
+  anemoht                pk9real,            // HEIGHT OF ANEMOMETER
+  baroht                 pk9real,            // HEIGHT OF BAROMETRE
+  station_type           pk1int,             // SYNOP/SHIPs (needed to find out if DRIBU)
+  sonde_type             pk1int,             // In order to do bias corr. of TEMPs
+  conv_body              @LINK,             
+);
+
+CREATE TABLE conv_body AS (
+  ppcode                pk1int,              // PRESSURE CODE
+  level                 LEVEL_t,             // PILOT LEVEL ID.
+  datum_qcflag          pk9real,             // quality flag coming from BUFR for windprofiler
+);

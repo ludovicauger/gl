@@ -79,6 +79,7 @@ SUBROUTINE ACMRIPP( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     Modifications.
 !     --------------
 !       F. Vana ??-Nov-2010 : vectorization
+!       2011-06: M. Jerczynski - some cleaning to meet norms
 
 !-----------------------------------------------------------------------
 
@@ -93,19 +94,14 @@ USE YOMCST   , ONLY : RG       ,RD       ,RKAPPA   ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RGAMD, RATM, RPI
-USE YOMPHY0  , ONLY : ALMAV    ,BEDIFV   ,EDB      ,EDC      ,&
- & EDD      ,GCCSV    ,UHDIFV   ,USURIC   ,VKARMN   ,&
- & GRCVPP   ,USURICE  ,USURICL  ,USURID   ,USURIDE  ,&
- & UTILGUST ,RRGAMMA  ,RRSCALE  , GCISMIN , EDK     ,&
- & C_EPSILON,ETKE_RIFC    ,ETKE_R  , ETKE_RIFC_MAF,&
- & C3TKEFREE,NUPTKE, ENT_LAMBDA 
+USE YOMPHY0   , ONLY : ALMAV    ,GCCSV    ,VKARMN   ,&
+ & GRCVPP    ,UTILGUST ,RRGAMMA  ,RRSCALE  , GCISMIN ,&
+ & ETKE_RIFC ,ETKE_R  , ETKE_RIFC_MAF,&
+ & C3TKEFREE ,ENT_LAMBDA 
 USE YOMPHY2  , ONLY : TSPHY    ,XMUCVPP  ,XMULAF   ,XDAMP
 USE YOMQNSE  , ONLY : CHI3QNSE_S1,CHI3QNSE_S2,CHI3QNSE_S3, &
  & CHI3QNSE_S4,CHI3QNSE_S5,CHI3QNSE_S6,CHI3QNSE_U1,CHI3QNSE_U2, &
  & CHI3QNSE_U3,CHI3QNSE_U4,CHI3QNSE_U5,CHI3QNSE_U6
-USE YOM_YGFL , ONLY : YTKE_NL
-USE YOMCT2   , ONLY : NSTAR2
-USE YOMCT3   , ONLY : NSTEP
 
 !-----------------------------------------------------------------------
 
@@ -743,5 +739,5 @@ DO JLEV=KTDIA,KLEV-1
 ENDDO
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ACMRIP',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ACMRIPP',1,ZHOOK_HANDLE)
 END SUBROUTINE ACMRIPP

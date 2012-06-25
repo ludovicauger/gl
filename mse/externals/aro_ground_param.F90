@@ -1,6 +1,6 @@
       SUBROUTINE ARO_GROUND_PARAM( KBL, KGPCOMP, KLON, &
            KST, KEND, KRR, KSW, KSV, KDGUNG, KDGUXG, KDLUNG, KDLUXG,&
-           LD_SURFEX_KFROM, LD_MPA, CCOUPLING, &
+           LD_SURFEX_KFROM, LD_MPA, CCOUPLING, LDXFUMSE, &
            KINDAT, PRHGMT, PSOVR, PCOSDEL, PSINDEL, &
            PINDX, PINDY, PUM, PVM, PTM, &
            PQVM, PSVM, PCCO2, PRHODREF,  &
@@ -10,7 +10,8 @@
            PCFAQ, PCFATH, PCFAU, PCFBQ,PCFBTH, PCFBU, PCFBV, &
            PSFTH, PSFRV, PSFSV, PSFCO2, PSFU, PSFV, &
            PDIR_ALB, PSCA_ALB, PEMIS, PTSRAD )
-      USE PARKIND1, ONLY : JPRB
+
+      USE PARKIND1, ONLY : JPRB, JPIM
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !****  *AC_GROUND_PARAM*  
@@ -57,6 +58,7 @@
 !       F. Bouyssel 05/10 Bug correction and use of PINDX, PINDY
 !       B. Decharme 12/10 bugfix Qair <0.0 and PMU0N added
 !       F. Bouyssel 05/11 Initialization of ZCFAQ
+!       A. Alias    05/11 threshold added for computation of ZQA
 
 
 !-------------------------------------------------------------------------------
@@ -78,86 +80,93 @@ USE MODD_FROMMPA,      ONLY : LCARTESIAN_MSE, CPROGRAM_MSE,         &
                               LUSECHEM_MSE,              &
                               LCH_SURFACE_FLUX_MSE
 USE MODD_DST_SURF,     ONLY : XMOLARWEIGHT_DUST
-
+USE MODD_SURF_ATM_n,   ONLY : CWATER, CTOWN, CNATURE, CSEA
 USE MODI_GET_SURF_VAR_n
+USE MODI_CORRECT_TIME_FLAKE
+USE MODI_CORRECT_TIME_ISBA
+USE MODI_CORRECT_TIME_SEA
+USE MODI_CORRECT_TIME_SURF
+USE MODI_CORRECT_TIME_TEB
+USE MODI_CORRECT_TIME_WAT
 
-use MODD_ISBA_n
+USE MODD_ISBA_n
 
 IMPLICIT NONE
 
 !*      0.1    declarations of arguments
  
-INTEGER,          INTENT(IN):: KBL       ! NPROMA-packet number
-INTEGER,          INTENT(IN):: KGPCOMP
-INTEGER,          INTENT(IN):: KLON      ! horizontal dimension
-INTEGER,          INTENT(IN):: KST       ! start of physical values
-INTEGER,          INTENT(IN):: KEND      ! end of physical values
-INTEGER,          INTENT(IN):: KRR       ! number of hydrometeors
-INTEGER,          INTENT(IN):: KSW       ! number of solar spectral band
-INTEGER,          INTENT(IN):: KSV       ! number of passive scalar
-INTEGER,          INTENT(IN):: KDGUNG, KDGUXG, KDLUNG, KDLUXG ! dim param
+INTEGER(KIND=JPIM),          INTENT(IN):: KBL       ! NPROMA-packet number
+INTEGER(KIND=JPIM),          INTENT(IN):: KGPCOMP
+INTEGER(KIND=JPIM),          INTENT(IN):: KLON      ! horizontal dimension
+INTEGER(KIND=JPIM),          INTENT(IN):: KST       ! start of physical values
+INTEGER(KIND=JPIM),          INTENT(IN):: KEND      ! end of physical values
+INTEGER(KIND=JPIM),          INTENT(IN):: KRR       ! number of hydrometeors
+INTEGER(KIND=JPIM),          INTENT(IN):: KSW       ! number of solar spectral band
+INTEGER(KIND=JPIM),          INTENT(IN):: KSV       ! number of passive scalar
+INTEGER(KIND=JPIM),          INTENT(IN):: KDGUNG, KDGUXG, KDLUNG, KDLUXG ! dim param
                                          ! for E-zone
 LOGICAL,          INTENT(IN):: LD_SURFEX_KFROM  ! for communications
 LOGICAL,          INTENT(IN):: LD_MPA    ! LMPA from yomarphy
 CHARACTER (LEN=1),INTENT(IN):: CCOUPLING ! coupling mode 'E' or 'I' or 'V'
+LOGICAL,          INTENT(IN):: LDXFUMSE  ! T if CDCONF(1)=X (XFU 0 time step)
 
 !* date and angles
 
-INTEGER,          INTENT(IN):: KINDAT    ! date and time of model start in ALADIN form
-REAL,             INTENT(IN):: PRHGMT    ! time in seconds from 00TU
-REAL,             INTENT(IN):: PSOVR     ! true solar time, at longiture 0, in seconds
-REAL,             INTENT(IN):: PCOSDEL   ! cosine of the solar declination angle
-REAL,             INTENT(IN):: PSINDEL   ! sine of the solar declination angle
+INTEGER(KIND=JPIM),          INTENT(IN):: KINDAT    ! date and time of model start in ALADIN form
+REAL(KIND=JPRB),             INTENT(IN):: PRHGMT    ! time in seconds from 00TU
+REAL(KIND=JPRB),             INTENT(IN):: PSOVR     ! true solar time, at longiture 0, in seconds
+REAL(KIND=JPRB),             INTENT(IN):: PCOSDEL   ! cosine of the solar declination angle
+REAL(KIND=JPRB),             INTENT(IN):: PSINDEL   ! sine of the solar declination angle
 
 !* Input fields
 !  ------------
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PINDX     ! x coordinate on the plane
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PINDY     ! y coordinate on the plane
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PUM,PVM   ! wind components at the instant t-dt
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PTM       ! theta
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PQVM      ! water mixing ratio
-REAL, DIMENSION(KLON,KSV),INTENT(IN)   :: PSVM      ! passive scalar
-REAL,                     INTENT(IN)   :: PCCO2     ! CO2 concentration
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PRHODREF  ! dry air density
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PPABSM    ! pressure
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PSURF     ! surface pressure
-REAL,                     INTENT(IN)   :: PTSTEP    ! time-step of atmospheric model
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PZZ       ! height of model intercouches
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PZS       ! orography (of atmospheric model) 
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PMU0      ! cos of zenithal angle at t
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PMU0N     ! cos of zenithal angle at t+dt
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PLON      ! longitude in radian (!! in MesoNH, angle are usually in degre)
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PGEMU     ! sin of latitude
-REAL, DIMENSION(KSW),     INTENT(IN)   :: PSW_BANDS ! solar spectral bands 
-REAL, DIMENSION(KLON),    INTENT(INOUT):: PINPRR    ! liquid precipitation surface flux
-REAL, DIMENSION(KLON),    INTENT(INOUT):: PINPRS    ! snow precipitation surface flux
-REAL, DIMENSION(KLON),    INTENT(INOUT):: PINPRG    ! graupel precipitation surface flux
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PFRTHDS   ! flux thermique descendant à la surface
-REAL, DIMENSION(KLON,KSW),INTENT(IN)   :: PFRSOSCDS ! flux solaire diffus descendant à la surface for each spectral band
-REAL, DIMENSION(KLON,KSW),INTENT(IN)   :: PFRSODIDS ! flux solaire direct descendant à la surface for each spectral band
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PCFAQ
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PCFATH
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PCFAU
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PCFBQ
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PCFBTH
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PCFBU
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PCFBV
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PINDX     ! x coordinate on the plane
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PINDY     ! y coordinate on the plane
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PUM,PVM   ! wind components at the instant t-dt
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PTM       ! theta
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PQVM      ! water mixing ratio
+REAL(KIND=JPRB), DIMENSION(KLON,KSV),INTENT(IN)   :: PSVM      ! passive scalar
+REAL(KIND=JPRB),                     INTENT(IN)   :: PCCO2     ! CO2 concentration
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PRHODREF  ! dry air density
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PPABSM    ! pressure
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PSURF     ! surface pressure
+REAL(KIND=JPRB),                     INTENT(IN)   :: PTSTEP    ! time-step of atmospheric model
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PZZ       ! height of model intercouches
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PZS       ! orography (of atmospheric model) 
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PMU0      ! cos of zenithal angle at t
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PMU0N     ! cos of zenithal angle at t+dt
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PLON      ! longitude in radian (!! in MesoNH, angle are usually in degre)
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PGEMU     ! sin of latitude
+REAL(KIND=JPRB), DIMENSION(KSW),     INTENT(IN)   :: PSW_BANDS ! solar spectral bands 
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(INOUT):: PINPRR    ! liquid precipitation surface flux
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(INOUT):: PINPRS    ! snow precipitation surface flux
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(INOUT):: PINPRG    ! graupel precipitation surface flux
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PFRTHDS   ! flux thermique descendant à la surface
+REAL(KIND=JPRB), DIMENSION(KLON,KSW),INTENT(IN)   :: PFRSOSCDS ! flux solaire diffus descendant à la surface for each spectral band
+REAL(KIND=JPRB), DIMENSION(KLON,KSW),INTENT(IN)   :: PFRSODIDS ! flux solaire direct descendant à la surface for each spectral band
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PCFAQ
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PCFATH
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PCFAU
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PCFBQ
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PCFBTH
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PCFBU
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PCFBV
 
 !* Output fields
 !  -------------
 
-REAL, DIMENSION(KLON),     INTENT(OUT) :: PSFTH     ! surface flux of potential temperature (Km/s)
-REAL, DIMENSION(KLON),     INTENT(OUT) :: PSFRV     ! surface flux of water vapor           (m/s*kg/kg)
-REAL, DIMENSION(KLON,KSV), INTENT(OUT) :: PSFSV     ! surface flux of scalar                (m/s*kg/kg)
+REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(OUT) :: PSFTH     ! surface flux of potential temperature (Km/s)
+REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(OUT) :: PSFRV     ! surface flux of water vapor           (m/s*kg/kg)
+REAL(KIND=JPRB), DIMENSION(KLON,KSV), INTENT(OUT) :: PSFSV     ! surface flux of scalar                (m/s*kg/kg)
                                                       ! flux of chemical var.                 (ppp.m/s)
-REAL, DIMENSION(KLON),     INTENT(OUT) :: PSFCO2    ! surface flux of CO2                   (m/s*kg/kg)
-REAL, DIMENSION(KLON),     INTENT(OUT) :: PSFU      ! surface fluxes of horizontal   
-REAL, DIMENSION(KLON),     INTENT(OUT) :: PSFV      ! momentum in x and y directions        (m2/s2)
+REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(OUT) :: PSFCO2    ! surface flux of CO2                   (m/s*kg/kg)
+REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(OUT) :: PSFU      ! surface fluxes of horizontal   
+REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(OUT) :: PSFV      ! momentum in x and y directions        (m2/s2)
 
-REAL, DIMENSION(KLON,KSW), INTENT(OUT) :: PDIR_ALB  ! direct  albedo for each spectral band (-)
-REAL, DIMENSION(KLON,KSW), INTENT(OUT) :: PSCA_ALB  ! diffuse albedo for each spectral band (-)
-REAL, DIMENSION(KLON),     INTENT(INOUT) :: PEMIS     ! surface emissivity                    (-)
-REAL, DIMENSION(KLON),     INTENT(INOUT) :: PTSRAD    ! surface radiative temperature         (K)
+REAL(KIND=JPRB), DIMENSION(KLON,KSW), INTENT(OUT) :: PDIR_ALB  ! direct  albedo for each spectral band (-)
+REAL(KIND=JPRB), DIMENSION(KLON,KSW), INTENT(OUT) :: PSCA_ALB  ! diffuse albedo for each spectral band (-)
+REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(INOUT) :: PEMIS     ! surface emissivity                    (-)
+REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(INOUT) :: PTSRAD    ! surface radiative temperature         (K)
 
 !-------------------------------------------------------------------------------
 
@@ -330,7 +339,7 @@ ZPA(KST:KEND) = PPABSM(KST:KEND)
 !               ---------------------------------------
 
 IF (KRR>0) THEN
-  ZQA(KST:KEND) = PQVM(KST:KEND) * PRHODREF(KST:KEND)
+  ZQA(KST:KEND) = MAX(0.0,PQVM(KST:KEND) * PRHODREF(KST:KEND))
 ENDIF
 
 !        1.9    Air density
@@ -462,7 +471,7 @@ ENDIF
 
 ILEN=KEND-KST+1
 
-
+ 
 
 
   CALL COUPLING_SURF_ATM_n(CPROGRAM_MSE, CCOUPLING,&
@@ -628,6 +637,15 @@ ELSE
    PSFCO2(KST:KEND) = ZSFCO2(KST:KEND)
 ENDIF
 DEALLOCATE(YSV)
+
+IF (LDXFUMSE) THEN
+  IF (CWATER == 'FLAKE' ) CALL CORRECT_TIME_FLAKE(PTSTEP)
+  IF (CWATER == 'WATFLX') CALL CORRECT_TIME_WAT(PTSTEP)
+  IF (CNATURE == 'ISBA') CALL CORRECT_TIME_ISBA(PTSTEP)
+  IF (CSEA  == 'SEAFLX') CALL CORRECT_TIME_SEA(PTSTEP)
+  IF (CTOWN == 'TEB') CALL CORRECT_TIME_TEB(PTSTEP)
+  CALL CORRECT_TIME_SURF(PTSTEP)
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('ARO_GROUND_PARAM',1,ZHOOK_HANDLE)
 

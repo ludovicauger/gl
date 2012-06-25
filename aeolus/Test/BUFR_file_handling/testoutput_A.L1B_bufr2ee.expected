@@ -1,0 +1,8 @@
+ calling: RuntimeCheck_PBIO_interface
+ this BUFR file contains  1  messages
+ initialising L1B HDR datastructure ...
+ placeholder for: Fill_L1B_Header()
+ initialising L1B BRC datastructure ...
+ (allocating and initialising binary datasets as well)
+ placeholder for: L1B_bufr_decode()
+ placeholder for: WriteL1Bfile()

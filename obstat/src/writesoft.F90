@@ -410,18 +410,20 @@ loopstat : do js=1,insdef
 
   elseif (sta(js)%kind==8) then
 
+    if (sta(js)%nbbin==0)  sta(js)%nbbin=inpress
+
     if (sta(js)%alarm=='y' .and. sta(js)%lres) then
       call writealarm(js)
     endif
 
-    if ( sta(js)%lowresgrib == 'y' .or. sta(js)%highresgrib == 'y' .or. &
-       & sta(js)%solartimegrib == 'y' .or. sta(js)%fovgrib == 'y' ) then
+    if ( sta(js)%lowresgrib == 'y' .or. sta(js)%highresgrib == 'y' .or. sta(js)%solartimegrib == 'y' &
+     .or. sta(js)%fovgrib == 'y' .or. sta(js)%locgrib == 'y' ) then
       nparams=sta(js)%nbitm
       nscans=max(1,sta(js)%nbbin2)
       if (sta(js)%fovgrib == 'y') nscans=1
       if (sta(js)%orbitstat == 'y') nscans=2
       if (allocated(statgridH)) then
-        if (sta(js)%lhres .or. sta(js)%lres .or. sta(js)%lsol .or. sta(js)%lfov ) then
+        if (sta(js)%lhres .or. sta(js)%lres .or. sta(js)%lsol .or. sta(js)%lfov .or. sta(js)%lloc ) then
           call writegribs(js)
           do ii=1, sta(js)%nbr_tslot
             do jj=1, sta(js)%nbbin
@@ -433,6 +435,7 @@ loopstat : do js=1,insdef
                   if (sta(js)%lsol .and. jq .le. nscans) deallocate(statgridSOL(js)%StatH(ii,jj,jq,jt,jf,1)%stat2D)
                   do iss=1, sta(js)%nbsurf
                     if (sta(js)%lres .and. jq .le. nscans) deallocate(statgridH(js)%StatH(ii,jj,jq,jt,jf,iss)%stat2D)
+                    if (sta(js)%lloc .and. jq .le. nscans) deallocate(statgridloc(js)%StatH(ii,jj,jq,jt,jf,iss)%stat2D)
                   enddo
                  enddo
                enddo
@@ -443,6 +446,7 @@ loopstat : do js=1,insdef
           if (sta(js)%lsol) deallocate(statgridSOL(js)%StatH)
           if (sta(js)%lfov) deallocate(statgridFV(js)%StatFV)
           if (sta(js)%lres) deallocate(statgridH(js)%StatH)
+          if (sta(js)%lloc) deallocate(statgridloc(js)%StatH)
           if (associated(gaussgrid(js)%zlatedge)) deallocate(gaussgrid(js)%zlatedge)
           if (associated(gaussgrid(js)%zlonedge)) deallocate(gaussgrid(js)%zlonedge)
           if (associated(gaussgrid(js)%nlatpts)) deallocate(gaussgrid(js)%nlatpts)

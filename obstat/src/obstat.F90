@@ -72,6 +72,11 @@ if (lmerge) call mergesoft(.true.)
 
 if (loverlay) call mergesoft(.false.)
 
+!  select stat blocks to plot. the selected stat blocks are those provided in the 
+!  user stat.ref (in dobstat script)
+
+if (lfilter) call mergesoft(.false.)
+
 
 ! Open BUFR or CMA files if obstat is going to update statistics. 
 ! ODB database is opened in odbread.F90
@@ -95,7 +100,9 @@ if (lupdstat) then
 ! BUFR:    scan the file for data. Read and process one message per call.
 ! ODB/CMA: read and process one pool of CMA/ODB data per call.
 
-  if (cobsformat=='ODB') then
+  if (cobsformat=='ODB' .and. (odbfiletype=='MFB' .or. odbfiletype=='OFB')) then
+    call odb2read(imaxread)
+  elseif (cobsformat=='ODB') then
     call odbread(imaxread)
   elseif (cobsformat=='USER') then
     call user_data_read(imaxread)

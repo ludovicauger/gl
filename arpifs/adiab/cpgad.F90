@@ -4,7 +4,7 @@
 SUBROUTINE CPGAD(&
  !---------------------------------------------------------------------
  ! - INPUT .
- & CDCONF,KGPCOMP,&
+ & CDCONF,KGPCOMP,YDSL,&
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT IN TL.
  & PGMV,PGMVS,&
@@ -34,6 +34,7 @@ SUBROUTINE CPGAD(&
 !       KGPCOMP        : total number of grid points:
 !                        ndglg*ndlon in global / ndguxg*ndlon in LAM
 !                        used for model computations.
+!       YDSL           : SL_STRUCT definition
 
 !      INPUT/OUTPUT IN TL:
 !      -------------------
@@ -103,6 +104,8 @@ SUBROUTINE CPGAD(&
 !      K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP_AD.
 !      K. Yessad (Jan 2011): introduce INTDYN_MOD structures + cleanings.
 !      O.Riviere (Feb 2011): add QL/QI in TL/AD.
+!      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -113,10 +116,9 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM   ,NPROMNH  , &
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LNHDYN   ,LRETCFOU ,LPC_FULL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TDT      ,NCURRENT_ITER      ,SLHDA    ,SLHDD0
-USE YOMGC    , ONLY : RCORI    ,GEMU     ,GELAM    ,GM       ,NGPLAT   ,&
- & OROG     ,OROGL    ,OROGM    ,OROGLL   ,OROGMM   ,OROGLM
-USE YOMGEM   , ONLY : NGPTOT   ,RATATH   ,RATATX   ,RSTRET
-USE YOMMP    , ONLY : NASLB1   ,NSLCORE  ,NFRSTLOFF
+USE YOMGC    , ONLY : YRGSGEOM ,YROROG
+USE YOMGEM   , ONLY : YRCSGEOM ,NGPTOT   ,RSTRET
+USE YOMMP    , ONLY : NFRSTLOFF
 USE YOMSC2   , ONLY : NFLDSLB2 ,NFLDSLB1
 USE YOM_YGFL , ONLY : YGFL, YQ
 USE YOMGFL   , ONLY : GFL      ,GFL5
@@ -126,6 +128,7 @@ USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD
 USE INTDYN_MOD,ONLY : YYTTND   ,YYTHW0   ,YYTHW5   ,&
  & YYTCTY5  ,YYTCTY0  ,YYTXYBDER5,YYTRCP5  ,YYTRCP95 ,YYTRCP0  ,YYTRCP9  ,&
  & YYTXYB0  ,YYTXYB5  ,YYTXYB9  ,YYTXYB95 ,YYTGMVT95,YYTGFLT95
+USE EINT_MOD , ONLY : SL_STRUCT
 
 !     ------------------------------------------------------------------
 
@@ -133,9 +136,10 @@ IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPCOMP
+TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV,NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS,NGPBLKS)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NASLB1,NFLDSLB1)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(YDSL%NASLB1,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2,NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM,NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(NPROMA,YT1%NDIMS,NGPBLKS)
@@ -412,11 +416,11 @@ DO JKGLO=1,IGPCOMP,NPROMA
    !---------------------------------------------------------------------
    ! - INPUT .
    & IST,IEND,ISTGLO,LLADNMI, &
-   & GM(IOFF),OROG(IOFF), &
-   & OROGL(IOFF),OROGM(IOFF),OROGLL(IOFF),OROGMM(IOFF),OROGLM(IOFF), &
+   & YRGSGEOM(IBL)%GM,YROROG(IBL)%OROG, &
+   & YROROG(IBL)%OROGL,YROROG(IBL)%OROGM,YROROG(IBL)%OROGLL,YROROG(IBL)%OROGMM,YROROG(IBL)%OROGLM, &
    !---------------------------------------------------------------------
    ! - INPUT/OUTPUT .
-   & GFL5(1,1,1,IBL),PGMV5(1,1,1,IBL),PGMV5S(1,1,IBL), &
+   & GFL5(:,:,:,IBL),PGMV5(1,1,1,IBL),PGMV5S(1,1,IBL), &
    !---------------------------------------------------------------------
    ! - OUTPUT .
    & ZOROGL,ZOROGM, &
@@ -446,10 +450,10 @@ DO JKGLO=1,IGPCOMP,NPROMA
   CALL CPG_END_AD( &
    !---------------------------------------------------------------------
    ! - INPUT in TL code.
-   & IST,IEND,ISTC,IENDC,ISTGLO,GM(IOFF), &
+   & IST,IEND,ISTC,IENDC,ISTGLO,YRGSGEOM(IBL)%GM, &
    !---------------------------------------------------------------------
    ! - INPUT/OUTPUT in TL code.
-   & GFL(1,1,1,IBL),PGMV(1,1,1,IBL),PGMVS(1,1,IBL))
+   & GFL(:,:,:,IBL),PGMV(1,1,1,IBL),PGMVS(1,1,IBL))
 
 !     ------------------------------------------------------------------
 
@@ -469,7 +473,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
     DO JFLD=1,NFLDSLB1
       DO JROF=ISTGLO,MIN(ISTGLO-1+NPROMA,IGPCOMP)
         ZSLBUF1AU(JROF-ISTGLO+1,JFLD)= &
-         & ZSLBUF1AU(JROF-ISTGLO+1,JFLD)+PB1(NSLCORE(JROF),JFLD)
+         & ZSLBUF1AU(JROF-ISTGLO+1,JFLD)+PB1(YDSL%NSLCORE(JROF),JFLD)
       ENDDO
     ENDDO
   ENDIF
@@ -478,17 +482,17 @@ DO JKGLO=1,IGPCOMP,NPROMA
    ! --- INPUT IN TL ----------------------------------------------------
    & CDCONF,IST,IEND,LLADNMI,ZDT, &
    & SLHDA(IOFF),SLHDD0(IOFF), &
-   & GM(IOFF),RCORI(IOFF),RATATX(IOFF),RATATH(IOFF),&
-   & OROG(IOFF),ZOROGL,ZOROGM, &
+   & YRGSGEOM(IBL)%GM,YRGSGEOM(IBL)%RCORI,YRCSGEOM(IBL)%RATATX,YRCSGEOM(IBL)%RATATH, &
+   & YROROG(IBL)%OROG,ZOROGL,ZOROGM, &
    & ZPRE0,ZXYB0(1,1,YYTXYB0%M_RDELP),ZPHI0,ZPHIF0,ZCTY0,ZKENE0,ZSGRTL,ZSGRTM,ZATND, &
-   & GFL(1,1,1,IBL),&
+   & GFL(:,:,:,IBL),&
    ! --- INPUT/OUTPUT IN TL ---------------------------------------------
    & PGMV(1,1,1,IBL),PGMVS(1,1,IBL),&
    & ZSLBUF1AU,PB2(1,1,IBL),PGMVT1(1,1,1,IBL),PGMVT1S(1,1,IBL),PGFLT1(1,1,1,IBL), &
    ! --- TRAJECTORY-INPUT -----------------------------------------------
    & ZPRE5,ZXYB5(1,1,YYTXYB5%M_RDELP),ZPHI5,ZPHIF5,ZCTY5,ZSD_VF5,&
    ! --- TRAJECTORY-INOUT -----------------------------------------------
-   & PGMV5(1,1,1,IBL),PGMV5S(1,1,IBL),GFL5(1,1,1,IBL))
+   & PGMV5(1,1,1,IBL),PGMV5S(1,1,IBL),GFL5(:,:,:,IBL))
 
 !     ------------------------------------------------------------------
 
@@ -496,10 +500,10 @@ DO JKGLO=1,IGPCOMP,NPROMA
 !              -------------
 
   ! * IGL3: first DM-local lat index of the current NPROMA-packet.
-  IGL3=NGPLAT(IOFF)-NFRSTLOFF
+  IGL3=YRGSGEOM(IBL)%NGPLAT(1)-NFRSTLOFF
 
   ! * IGL4: last DM-local lat index of the current NPROMA-packet.
-  IGL4=NGPLAT(ICEND+JKGLO-1)-NFRSTLOFF
+  IGL4=YRGSGEOM(IBL)%NGPLAT(ICEND)-NFRSTLOFF
 
   ! * Unlagged ECMWF physics (CALL EC_PHYS_AD) or
   !   split ECMWF physics (CALL EC_PHYS_LSLPHY_AD) not yet coded.
@@ -511,14 +515,14 @@ DO JKGLO=1,IGPCOMP,NPROMA
 
     CALL MF_PHYSAD &
      & (IST,IEND,IGL3,IGL4,IOFF,ISTGLO,LRETCFOU,ZDTPHY, &
-     & GELAM(IOFF),GEMU(IOFF),GM(IOFF),OROG(IOFF), &
-     & PGMV(1,1,1,IBL),GFL(1,1,1,IBL), &
+     & YRGSGEOM(IBL)%GELAM,YRGSGEOM(IBL)%GEMU,YRGSGEOM(IBL)%GM,YROROG(IBL)%OROG, &
+     & PGMV(1,1,1,IBL),GFL(:,:,:,IBL), &
      & ZRCP0,ZXYB0,ZPHI0,ZPHIF0,ZPRE0,ZPRE0F,ZCTY0, &
      & ZRCP9,ZXYB9,ZPHI9,ZPHIF9,ZPRE9,ZPRE9F, &
      & ZQS,ZQS1,ZSNS,ZTS,ZTS1, &
      & ZSLBUF1AU,PGMVT1(1,1,1,IBL),PGFLT1(1,1,1,IBL), &
      & IFIELDS, &
-     & PGMV5(1,1,1,IBL),GFL5(1,1,1,IBL), &
+     & PGMV5(1,1,1,IBL),GFL5(:,:,:,IBL), &
      & ZRCP5,ZXYB5,ZPHI5,ZPHIF5,ZPRE5,ZPRE5F,ZCTY5, &
      & ZGMVT95,ZGFLT95,ZRCP95,ZXYB95,ZPHI95,ZPHIF95,ZPRE95,ZPRE95F,ZSD_VF5)  
 
@@ -530,7 +534,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
     DO JFLD=1,NFLDSLB1
       DO JROF=ISTGLO,MIN(ISTGLO-1+NPROMA,IGPCOMP)
         ZSLBUF1AU(JROF-ISTGLO+1,JFLD)=0.0_JPRB
-        PB1(NSLCORE(JROF),JFLD)=0.0_JPRB
+        PB1(YDSL%NSLCORE(JROF),JFLD)=0.0_JPRB
       ENDDO
     ENDDO
   ENDIF
@@ -544,10 +548,10 @@ DO JKGLO=1,IGPCOMP,NPROMA
   CALL CPG_GP_AD( &
    !---------------------------------------------------------------------
    ! - INPUT .
-   & IST,IEND,LLRSTEP,LLADNMI,ZTE,GM(IOFF), &
+   & IST,IEND,LLRSTEP,LLADNMI,ZTE,YRGSGEOM(IBL)%GM, &
    !---------------------------------------------------------------------
    ! - INPUT IN TL.
-   & GFL(1,1,1,IBL), &
+   & GFL(:,:,:,IBL), &
    !---------------------------------------------------------------------
    ! - INPUT/OUTPUT IN TL.
    & PGMV(1,1,1,IBL),PGMVS(1,1,IBL), &
@@ -562,7 +566,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
    & ZATND, &
    !---------------------------------------------------------------------
    ! - TRAJECTORY (INPUT) .
-   & GFL5(1,1,1,IBL),PGMV5(1,1,1,IBL),PGMV5S(1,1,IBL), &
+   & GFL5(:,:,:,IBL),PGMV5(1,1,1,IBL),PGMV5S(1,1,IBL), &
    & ZPRE5,ZPRE5L,ZPRE5M,ZPRE5F,ZXYB5,ZRCP5, &
    !NYC-NH & ZRRED5, &
    & ZCTY5,ZRT5,ZRT5L,ZRT5M, &
@@ -589,7 +593,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
 
     CALL GPMPFC(&
      ! --- INPUT ---------------------------------------------------------
-     & IST,IEND,IFLAG,GM(IOFF),&
+     & IST,IEND,IFLAG,YRGSGEOM(IBL)%GM,&
      ! --- INPUT/OUTPUT --------------------------------------------------
      & PGMV5(1,1,YT5%MU,IBL),PGMV5(1,1,YT5%MV,IBL),PGMV5(1,1,YT5%MDIV,IBL),&
      & PGMV5(1,1,YT5%MTL,IBL),PGMV5(1,1,YT5%MTM,IBL),&
@@ -599,11 +603,11 @@ DO JKGLO=1,IGPCOMP,NPROMA
      & ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,&
      & PGMV5(1,1,YT5%MUL,IBL),PGMV5(1,1,YT5%MVL,IBL),PGMV5(1,1,YT5%MVOR,IBL),&
      & ZDUM,ZDUM,ZDUM,&
-     & GFL5(1,1,1,IBL))
+     & GFL5(:,:,:,IBL))
 
     CALL GPMPFC_GMVS(&
      ! --- INPUT ---------------------------------------------------------
-     & IST,IEND,IFLAG,GM(IOFF),&
+     & IST,IEND,IFLAG,YRGSGEOM(IBL)%GM,&
      ! --- INPUT/OUTPUT --------------------------------------------------
      & PGMV5S(1,YT5%MSPL,IBL),PGMV5S(1,YT5%MSPM,IBL),&
      & ZDUMSPT,ZDUMSPT)

@@ -1,6 +1,4 @@
-SUBROUTINE SLCOMM(KASLB1,KSLPROCS,KSLRPT,&
- & KSLSPT,KSLSENDPOS,KSLRECVPOS,KSENDPTR,KRECVPTR,KSLCOMM,&
- & KFIXFLD,KFLDSLB,LDINC,KTYP,PB1A,LDSLCOMM)  
+SUBROUTINE SLCOMM(YDSL,KFIXFLD,KFLDSLB,LDINC,KTYP,PB1A,LDSLCOMM,LDSWITCH)  
 
 !****-------------------------------------------------------------------
 !**** *SLCOMM* - Interpolation buffer communication
@@ -19,22 +17,7 @@ SUBROUTINE SLCOMM(KASLB1,KSLPROCS,KSLRPT,&
 !        Explicit arguments :
 !        --------------------
 !        INPUT:
-!          KASLB1         - local inner dimension of interpolation buffer.
-!          KSLPROCS       - number of processors to communicate with.
-!          KSLRPT         - dimension for KSLRECVPOS.
-!          KSLSPT         - dimension for KSLSENDPOS.
-!          KSLSENDPOS     - the addresses within the interpolation buffer 
-!                           of point sent from this PE.
-!          KSLRECVPOS     - the addresses within the interpolation buffer 
-!                           of point received on this PE.
-!          KSENDPTR       - pointer to the first point for each of the PE's 
-!                           that has to receive interpolation halo-data from 
-!                           this. Used for addressing KSLSENDPOS().
-!          KRECVPTR       - pointer to the first point for each of the PE's 
-!                           that are sending interpolation halo-data to this PE.
-!                           Used for addressing KSLRECVPOS().
-!          KSLCOMM        - interpolation buffer communication: list of the
-!                           processors this processor has to communicate with.
+!          YDSL           - SL_STRUCT definition
 !          KFLDSLB        - number of fields in interpolation buffer.
 !          KFIXFLD        - description of 'fixed' fields.
 !                           These are always sent for all levels.
@@ -48,6 +31,7 @@ SUBROUTINE SLCOMM(KASLB1,KSLPROCS,KSLRPT,&
 !                           1 = cf. old CY35 version of SLCOMM1
 !          LDSLCOMM       - Optional: flag indicating whether this processor needs to
 !                           communicate with a specific processor.
+!          LDSWITCH       - Optional: flag switching send with recv, default=false
 !        INPUT/OUTPUT:
 !          PB1A           - interpolation buffer.
 
@@ -68,8 +52,8 @@ SUBROUTINE SLCOMM(KASLB1,KSLPROCS,KSLRPT,&
 !     waiting for any processor on a receive.
 
 !     FORMAT of message:
-!     (1)   first point number (index into KSLSENDPOS table)
-!     (2)   last  point number (index into KSLSENDPOS table)
+!     (1)   first point number (index into NSLSENDPOS table)
+!     (2)   last  point number (index into NSLSENDPOS table)
 !     (3)   first fixed field  (index into PB1A field dimension)
 !     (4)   last  fixed field  (index into PB1A field dimension)
 !     (5)   position of dynamic table (located after the field data)
@@ -101,6 +85,7 @@ SUBROUTINE SLCOMM(KASLB1,KSLPROCS,KSLRPT,&
 !      K. Yessad (Oct 2008) : unified SLCOMM (=merge SLCOMM+SLCOMM1) + clean.
 !      G.Mozdzynski  02-Jan-2009 use non-blocking recv and send
 !      G.Mozdzynski  27-Jul-2009 Optimise SL communications (LDSLCOMM)
+!      G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -113,40 +98,72 @@ USE YOMVAR   , ONLY : NSIM4D
 USE YOMSLREP , ONLY : LSLADREP
 USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_WAIT, MPL_BARRIER, &
  & JP_NON_BLOCKING_STANDARD
+USE EINT_MOD , ONLY : SL_STRUCT
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSLPROCS 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSLRPT 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSLSPT 
+TYPE(SL_STRUCT),   INTENT(IN)    :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSLB 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSLSENDPOS(KSLSPT) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSLRECVPOS(KSLRPT) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSENDPTR(KSLPROCS+1) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KRECVPTR(KSLPROCS+1) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSLCOMM(KSLPROCS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIXFLD(2)
 LOGICAL           ,INTENT(IN)    :: LDINC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYP
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1A(KASLB1,KFLDSLB) 
-LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDSLCOMM(KSLPROCS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1A(YDSL%NASLB1,KFLDSLB) 
+LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDSLCOMM(YDSL%NSLPROCS)
+LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDSWITCH
 
-!     ------------------------------------------------------------------
+LOGICAL :: LLSWITCH
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('SLCOMM',0,ZHOOK_HANDLE)
+
+LLSWITCH=.FALSE.
+IF(PRESENT(LDSWITCH)) LLSWITCH=LDSWITCH
+
+IF( .NOT.LLSWITCH )THEN
+  CALL SLCOMM_INT(YDSL,YDSL%NSLRPT,YDSL%NSLSPT,YDSL%NSLRECVPOS,YDSL%NSLSENDPOS,&
+                 & YDSL%NSLRECVPTR,YDSL%NSLSENDPTR,&
+                 & KFIXFLD,KFLDSLB,LDINC,KTYP,PB1A,LDSLCOMM)
+ELSE
+  CALL SLCOMM_INT(YDSL,YDSL%NSLSPT,YDSL%NSLRPT,YDSL%NSLSENDPOS,YDSL%NSLRECVPOS,&
+                 & YDSL%NSLSENDPTR,YDSL%NSLRECVPTR,&
+                 & KFIXFLD,KFLDSLB,LDINC,KTYP,PB1A,LDSLCOMM)
+ENDIF
+
+IF (LHOOK) CALL DR_HOOK('SLCOMM',1,ZHOOK_HANDLE)
+
+CONTAINS
+
+SUBROUTINE SLCOMM_INT(YDSL,KSLRPT,KSLSPT,KSLRECVPOS,KSLSENDPOS,&
+                     & KSLRECVPTR,KSLSENDPTR,&
+                     & KFIXFLD,KFLDSLB,LDINC,KTYP,PB1A,LDSLCOMM)
+
+TYPE(SL_STRUCT),   INTENT(IN)    :: YDSL
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSLRPT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSLSPT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSLRECVPOS(KSLRPT)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSLSENDPOS(KSLSPT)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSLRECVPTR(YDSL%NSLPROCS+1)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSLSENDPTR(YDSL%NSLPROCS+1)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSLB 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIXFLD(2)
+LOGICAL           ,INTENT(IN)    :: LDINC 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTYP
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1A(YDSL%NASLB1,KFLDSLB) 
+LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDSLCOMM(YDSL%NSLPROCS)
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZSENDBUF(:),ZRECVBUF(:)
 REAL(KIND=JPRB) :: ZDUM(2)
 
-INTEGER(KIND=JPIM) :: ISENDTOT (KSLPROCS)
-INTEGER(KIND=JPIM) :: IRECVTOT (KSLPROCS)
-INTEGER(KIND=JPIM) :: IREQ     (KSLPROCS*2)
-INTEGER(KIND=JPIM) :: IJPOS    (KSLPROCS)
-INTEGER(KIND=JPIM) :: ISEND    (KSLPROCS)
-INTEGER(KIND=JPIM) :: ISEND_POS(KSLPROCS)
-INTEGER(KIND=JPIM) :: IRECV_POS(KSLPROCS)
-LOGICAL            :: LLSLCOMM(KSLPROCS)
+INTEGER(KIND=JPIM) :: ISENDTOT (YDSL%NSLPROCS)
+INTEGER(KIND=JPIM) :: IRECVTOT (YDSL%NSLPROCS)
+INTEGER(KIND=JPIM) :: IREQ     (YDSL%NSLPROCS*2)
+INTEGER(KIND=JPIM) :: IJPOS    (YDSL%NSLPROCS)
+INTEGER(KIND=JPIM) :: ISEND    (YDSL%NSLPROCS)
+INTEGER(KIND=JPIM) :: ISEND_POS(YDSL%NSLPROCS)
+INTEGER(KIND=JPIM) :: IRECV_POS(YDSL%NSLPROCS)
+LOGICAL            :: LLSLCOMM(YDSL%NSLPROCS)
 INTEGER(KIND=JPIM) :: IFIXFLD(2)
 
 INTEGER(KIND=JPIM) :: IBEG, IEND, ILEN, &
@@ -155,12 +172,6 @@ INTEGER(KIND=JPIM) :: I_MSENDTOT, I_MRECVTOT
 INTEGER(KIND=JPIM) :: J, JJ, JFLD
 
 LOGICAL :: LLCOMMDBGL
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SLCOMM',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
-
 
 !     1/ Preliminary calculations.
 
@@ -180,9 +191,9 @@ IJS=0
 I_MSENDTOT=0
 I_MRECVTOT=0
 INUMFIELDS=IFIXFLD(2)-IFIXFLD(1)+1
-DO J=1,KSLPROCS
-  ISENDTOT(J)=KSENDPTR(J+1)-KSENDPTR(J)
-  IRECVTOT(J)=KRECVPTR(J+1)-KRECVPTR(J)
+DO J=1,YDSL%NSLPROCS
+  ISENDTOT(J)=KSLSENDPTR(J+1)-KSLSENDPTR(J)
+  IRECVTOT(J)=KSLRECVPTR(J+1)-KSLRECVPTR(J)
   IF(ISENDTOT(J) > 0 ) THEN
     IJS=IJS+1
     ISEND_POS(J)=I_MSENDTOT*INUMFIELDS
@@ -205,14 +216,14 @@ ITAG=MTAGSLAG
 LLCOMMDBGL=.FALSE.
 
 IF( LLCOMMDBGL )THEN
-  DO J=1,KSLPROCS
-    WRITE(NULOUT,'("SLCOMM: J,KSLCOMM(J),ISENDTOT(J),",&
-     & "IRECVTOT(J)=",4I6)')J,KSLCOMM(J),ISENDTOT(J),IRECVTOT(J)  
+  DO J=1,YDSL%NSLPROCS
+    WRITE(NULOUT,'("SLCOMM: J,YDSL%NSLCOMM(J),ISENDTOT(J),",&
+     & "IRECVTOT(J)=",4I6)')J,YDSL%NSLCOMM(J),ISENDTOT(J),IRECVTOT(J)  
     CALL FLUSH(NULOUT)
   ENDDO
 ENDIF
 
-DO J=1,KSLPROCS
+DO J=1,YDSL%NSLPROCS
   IF(PRESENT(LDSLCOMM))THEN
     IF(NSIM4D > 0)THEN
       LLSLCOMM(J)=LDSLCOMM(J)
@@ -233,11 +244,11 @@ ELSEIF (KTYP == 1) THEN
   CALL GSTATS(1119,0)
 ENDIF
 
-DO J=1,KSLPROCS
+DO J=1,YDSL%NSLPROCS
   IF( ISENDTOT(J) > 0 .AND. LLSLCOMM(J) )THEN
-    IRECVPROC=KSLCOMM(J)
-    IBEG=KSENDPTR(J)
-    IEND=KSENDPTR(J+1)-1
+    IRECVPROC=YDSL%NSLCOMM(J)
+    IBEG=KSLSENDPTR(J)
+    IEND=KSLSENDPTR(J+1)-1
     ILEN=IEND-IBEG+1
     IJPOS(J)=(IFIXFLD(2)-IFIXFLD(1)+1)*ILEN
     ISEND(J)=NPRCIDS(IRECVPROC)
@@ -251,10 +262,10 @@ DO J=1,KSLPROCS
 ENDDO
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JFLD,J,IBEG,IEND,ILEN,I_KPOS,JJ)
 DO JFLD=IFIXFLD(1),IFIXFLD(2)
-  DO J=1,KSLPROCS
+  DO J=1,YDSL%NSLPROCS
     IF( ISENDTOT(J) > 0 .AND. LLSLCOMM(J) )THEN
-      IBEG=KSENDPTR(J)
-      IEND=KSENDPTR(J+1)-1
+      IBEG=KSLSENDPTR(J)
+      IEND=KSLSENDPTR(J+1)-1
       ILEN=IEND-IBEG+1
       I_KPOS=ISEND_POS(J)+(JFLD-IFIXFLD(1))*ILEN
       DO JJ=IBEG,IEND
@@ -282,13 +293,13 @@ ENDIF
 CALL GSTATS(509,0)
 
 IF (LSYNC_SLCOM) THEN
-  CALL MPL_BARRIER(CDSTRING='SLCOMM')
+  CALL MPL_BARRIER(CDSTRING='SLCOMM:SLCOMM_INT')
 ENDIF
 
-DO J=1,KSLPROCS
+DO J=1,YDSL%NSLPROCS
   IF( IRECVTOT(J) > 0 .AND. LLSLCOMM(J) )THEN
     IR=IR+1
-    ISENDPROC=KSLCOMM(J)
+    ISENDPROC=YDSL%NSLCOMM(J)
     IF( LLCOMMDBGL )THEN
       WRITE(NULOUT,'("SLCOMM: RECEIVING FROM ",I6,&
        & " ITAG=",I9)')ISENDPROC,ITAG  
@@ -298,19 +309,19 @@ DO J=1,KSLPROCS
     CALL MPL_RECV(ZRECVBUF(IRECV_POS(J):IRECV_POS(J)+ILEN),&
      & KSOURCE=NPRCIDS(ISENDPROC), &
      & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQ(IR), &
-     & KTAG=ITAG,CDSTRING='SLCOMM: RECV' )  
+     & KTAG=ITAG,CDSTRING='SLCOMM:SLCOMM_INT RECV' )  
   ENDIF
 ENDDO
 
 !     6/ Send loop.
 
-DO J=1,KSLPROCS
+DO J=1,YDSL%NSLPROCS
   IF( ISENDTOT(J) > 0 .AND. LLSLCOMM(J) )THEN
     IR=IR+1
     CALL MPL_SEND(ZSENDBUF(ISEND_POS(J):ISEND_POS(J)+IJPOS(J)),&
      & KDEST=ISEND(J),&
      & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQ(IR), &
-     & KTAG=ITAG,CDSTRING='SLCOMM: SEND ' )
+     & KTAG=ITAG,CDSTRING='SLCOMM:SLCOMM_INT SEND' )
   ENDIF
 ENDDO
 
@@ -318,7 +329,7 @@ ENDDO
 
 IF(IR > 0) THEN
   CALL MPL_WAIT(ZDUM,KREQUEST=IREQ(1:IR), &
-   & CDSTRING='SLCOMM: WAIT FOR SENDS AND RECEIVES')  
+   & CDSTRING='SLCOMM:SLCOMM_INT WAIT FOR SENDS AND RECVS')  
 ENDIF
 CALL GSTATS(509,1)
 IF (KTYP == 0) THEN
@@ -341,10 +352,10 @@ ENDIF
 IF( LDINC )THEN
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JFLD,J,IBEG,IEND,ILEN,I_KPOS,JJ)
   DO JFLD=IFIXFLD(1),IFIXFLD(2)
-    DO J=1,KSLPROCS
+    DO J=1,YDSL%NSLPROCS
       IF( IRECVTOT(J) > 0 )THEN
-        IBEG=KRECVPTR(J)
-        IEND=KRECVPTR(J)+ZRECVBUF(IRECV_POS(J))-1
+        IBEG=KSLRECVPTR(J)
+        IEND=KSLRECVPTR(J)+ZRECVBUF(IRECV_POS(J))-1
         ILEN=IEND-IBEG+1
         I_KPOS=IRECV_POS(J)+(JFLD-IFIXFLD(1))*ILEN
         DO JJ=IBEG,IEND
@@ -358,10 +369,10 @@ IF( LDINC )THEN
 ELSE
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JFLD,J,IBEG,IEND,ILEN,I_KPOS,JJ)
   DO JFLD=IFIXFLD(1),IFIXFLD(2)
-    DO J=1,KSLPROCS
+    DO J=1,YDSL%NSLPROCS
       IF( IRECVTOT(J) > 0 .AND. LLSLCOMM(J) )THEN
-        IBEG=KRECVPTR(J)
-        IEND=KRECVPTR(J)+ZRECVBUF(IRECV_POS(J))-1
+        IBEG=KSLRECVPTR(J)
+        IEND=KSLRECVPTR(J)+ZRECVBUF(IRECV_POS(J))-1
         ILEN=IEND-IBEG+1
         I_KPOS=IRECV_POS(J)+(JFLD-IFIXFLD(1))*ILEN
         DO JJ=IBEG,IEND
@@ -382,6 +393,6 @@ ENDIF
 IF (ALLOCATED(ZSENDBUF)) DEALLOCATE (ZSENDBUF)
 IF (ALLOCATED(ZRECVBUF)) DEALLOCATE (ZRECVBUF)
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SLCOMM',1,ZHOOK_HANDLE)
+END SUBROUTINE SLCOMM_INT
+
 END SUBROUTINE SLCOMM

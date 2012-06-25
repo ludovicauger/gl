@@ -20,8 +20,8 @@ IMPLICIT NONE
 SAVE
 
 LOGICAL :: LENKF
-INTEGER :: NSIZE_ENSEMBLE
-INTEGER :: MYMEMBER
+INTEGER(KIND=JPIM) :: NSIZE_ENSEMBLE
+INTEGER(KIND=JPIM) :: MYMEMBER
 
 CONTAINS
 !========================================================================

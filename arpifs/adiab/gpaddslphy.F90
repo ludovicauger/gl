@@ -4,10 +4,9 @@ SUBROUTINE GPADDSLPHY(LDLFSTEP,KST,KEND,PTMST, &
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOEPHY   , ONLY : LEO3CH
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN
 USE YOMSLPHY , ONLY : NVTEND,MU_SAVTEND,MV_SAVTEND,MT_SAVTEND
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC ,YL ,YI ,YR ,YS ,YO3
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 
 !**** *GPADDSLPHY - add physics tendencies to RHS of semi-lagrangian buffers
 
@@ -85,28 +84,13 @@ IF(.NOT.LDLFSTEP) THEN
     !  even if useless).
     IGFL=JGFL
 
-    IF(LEO3CH .OR. YGFLC(JGFL)%MPSLP /= YO3%MPSLP)THEN
-      IF(YGFLC(JGFL)%LPHY .AND. YGFLC(JGFL)%LADV) THEN
-        ! PTENL and PTENI contain the total amount of liquid water and ice
-        IF (YGFLC(JGFL)%MPSLP == YL%MPSLP .OR. &
-          & YGFLC(JGFL)%MPSLP == YI%MPSLP .OR. &
-          & YGFLC(JGFL)%MPSLP == YR%MPSLP .OR. &
-          & YGFLC(JGFL)%MPSLP == YS%MPSLP ) THEN
-          DO JLEV=1,NFLEVG
-            DO JROF=KST,KEND
-              PSLB1GFL0(JROF,JLEV,IGFL)=PSLB1GFL0(JROF,JLEV,IGFL)+ &
-               & PGFLSLP(JROF,JLEV,YGFLC(JGFL)%MPSLP)  
-            ENDDO
-          ENDDO
-        ELSE
-          DO JLEV=1,NFLEVG
-            DO JROF=KST,KEND
-              PSLB1GFL0(JROF,JLEV,IGFL)=PSLB1GFL0(JROF,JLEV,IGFL)+ &
-               & PGFLSLP(JROF,JLEV,YGFLC(JGFL)%MPSLP)*PTMST  
-            ENDDO
-          ENDDO
-        ENDIF
-      ENDIF
+    IF(YGFLC(JGFL)%LPHY) THEN
+      DO JLEV=1,NFLEVG
+        DO JROF=KST,KEND
+          PSLB1GFL0(JROF,JLEV,IGFL)=PSLB1GFL0(JROF,JLEV,IGFL)+ &
+           & PGFLSLP(JROF,JLEV,YGFLC(JGFL)%MPSLP)*PTMST  
+        ENDDO
+      ENDDO
     ENDIF
 
   ENDDO

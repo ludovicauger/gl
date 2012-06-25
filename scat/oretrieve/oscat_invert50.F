@@ -153,7 +153,12 @@ c     Locals
 
 !.......Calculate direction of satellite for this WVC row
 
+      !WRITE(*,*) 'invert50 s0us', s0_usable(1,1,1:36)
+      !WRITE(*,*) 'invert50 s0  ', s0(1,1,1:36)
+      
+
       do jwvc = 1,nwvcr
+        !WRITE(*,*) 'jwvc , jwvc
 
 !       Checking sufficient sigma0's exist
 !       if a sigma0 measurement of one beam is missing, the WVC is still valid,
@@ -162,8 +167,12 @@ c     Locals
 !         50 if either inner beams missing
 !         99 if outer beams missing
 
+	!WRITE(*,*) 'obeam_check(s0(1,1,jwvc)) ', obeam_check(s0(1,1,jwvc))
+	
         iq_missingbeam(jwvc) = obeam_check(s0(1,1,jwvc))
       enddo
+      
+      WRITE(*,*) 'obeam check ', iq_missingbeam
 
       call medias(nwvcr,nsbea,nbeam,iq_missingbeam,s0_usable,s0,theta,
      &          azimuth,s0mean_beam,thetamean_beam,azmean_beam,n_beam)

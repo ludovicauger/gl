@@ -25,9 +25,9 @@ CREATE VIEW ozone_robhdr_1 AS
          statid,                       // r/o
          stalt,                        // r/o
          retrsource,                   // r/o
-  FROM   timeslot_index, index, hdr, reo3
+  FROM   timeslot_index, index, hdr, resat
   WHERE	 obstype = $satem
-    AND  (codetype = $reo3)
+    AND  (codetype = $resat)
     AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR
 (timeslot@timeslot_index == $tslot))
 ;

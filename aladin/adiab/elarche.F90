@@ -1,5 +1,4 @@
-SUBROUTINE ELARCHE(KPROMA,KSTART,KPROF,KFLEV, &
- & PGEMU,PGSQM2,PGECLO,PGESLO,PSCO,PCCO)  
+SUBROUTINE ELARCHE(KPROMA,KSTART,KPROF,KFLEV,YDGSGEOM,PSCO,PCCO)  
 
 !**** *ELARCHE  -  semi-Lagrangian scheme:
 !                  research of (lat,lon) coordinates of the origin point
@@ -26,10 +25,7 @@ SUBROUTINE ELARCHE(KPROMA,KSTART,KPROF,KFLEV, &
 !       KSTART      - start of work
 !       KPROF       - depth of work
 !       KFLEV       - vertical dimension
-!       PGEMU       - sinus   of the grid-point geographical latitude
-!       PGSQM2      - cosinus of the grid-point geographical latitude
-!       PGECLO      - cosinus of the grid-point geographical longitude
-!       PGESLO      - sinus   of the grid-point geographical longitude
+!       YDGSGEOM    - grid point geometry
 !       PSCO        - information about position of interpol. point in the
 !                     fractional system (not in metres!).
 
@@ -92,6 +88,7 @@ SUBROUTINE ELARCHE(KPROMA,KSTART,KPROF,KFLEV, &
 !    F. Vana   28-Apr-2009 small fix in Lambert/Stereo case
 !    K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !    K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!    G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !     -----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -107,6 +104,7 @@ USE YEMGSL   , ONLY : RIPORE   ,RJPORE   ,REGPK    ,RNOBILE  ,&
  & RLON0R   ,RHSUD    ,RMERCAT  ,RELONC   ,RELATC 
 USE YOMJFH   , ONLY : N_VMASS
 USE INTDYN_MOD,ONLY : YYTCCO   ,YYTSCO
+USE YOMGC    , ONLY : TGSGEOM
 
 !     -----------------------------------------------------------------
 
@@ -116,10 +114,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA) 
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCO(KPROMA,KFLEV,YYTSCO%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCCO(KPROMA,KFLEV,YYTCCO%NDIM)
 
@@ -208,13 +203,13 @@ IF (LMAP) THEN
         ZNORDY  = - RHSUD*ZYY/ZRR
 
         ! * calculation of the matrix (p,q) * the compas matrix
-        ZCOSCO  = PGSQM2(JROF) * ZCOSLAT
-        ZSINSI  = PGEMU (JROF) * ZSINLAT
-        ZCODLAM = PGECLO(JROF) * ZCOSLON   +PGESLO(JROF) * ZSINLON
-        ZSIDLAM = PGESLO(JROF) * ZCOSLON   -PGECLO(JROF) * ZSINLON
+        ZCOSCO  = YDGSGEOM%GSQM2(JROF) * ZCOSLAT
+        ZSINSI  = YDGSGEOM%GEMU (JROF) * ZSINLAT
+        ZCODLAM = YDGSGEOM%GECLO(JROF) * ZCOSLON   +YDGSGEOM%GESLO(JROF) * ZSINLON
+        ZSIDLAM = YDGSGEOM%GESLO(JROF) * ZCOSLON   -YDGSGEOM%GECLO(JROF) * ZSINLON
         ZCOPHI  = ZSINSI + ZCOSCO * ZCODLAM
         ZPP     = (ZCOSCO+(1.0_JPRB+ZSINSI)   *ZCODLAM)/(1.0_JPRB+ZCOPHI)
-        ZQQ     = ((PGEMU(JROF)+ZSINLAT)*ZSIDLAM)/(1.0_JPRB+ZCOPHI)
+        ZQQ     = ((YDGSGEOM%GEMU(JROF)+ZSINLAT)*ZSIDLAM)/(1.0_JPRB+ZCOPHI)
         PCCO(JROF,JLEV,YYTCCO%M_RQX) = ZPP * ZNORDY + ZQQ * ZNORDX
         PCCO(JROF,JLEV,YYTCCO%M_RQY) =-ZPP * ZNORDX + ZQQ * ZNORDY
 
@@ -298,13 +293,13 @@ IF (LMAP) THEN
         ZNORDY = ZBIN*(ZCC)+(1.0_JPRB - ZBIN)
 
         ! * calculation of the matrix (p,q) * the compas matrix
-        ZCOSCO  = PGSQM2(JROF) * ZCOSLAT
-        ZSINSI  = PGEMU (JROF) * ZSINLAT
-        ZCODLAM = PGECLO(JROF) * ZCOSLON + PGESLO(JROF) * ZSINLON
-        ZSIDLAM = PGESLO(JROF) * ZCOSLON - PGECLO(JROF) * ZSINLON
+        ZCOSCO  = YDGSGEOM%GSQM2(JROF) * ZCOSLAT
+        ZSINSI  = YDGSGEOM%GEMU (JROF) * ZSINLAT
+        ZCODLAM = YDGSGEOM%GECLO(JROF) * ZCOSLON + YDGSGEOM%GESLO(JROF) * ZSINLON
+        ZSIDLAM = YDGSGEOM%GESLO(JROF) * ZCOSLON - YDGSGEOM%GECLO(JROF) * ZSINLON
         ZCOPHI  = ZSINSI + ZCOSCO * ZCODLAM
         ZPP     = (ZCOSCO+(1.0_JPRB+ZSINSI) * ZCODLAM)/(1.0_JPRB+ZCOPHI)
-        ZQQ     = ((PGEMU(JROF)+ZSINLAT)*ZSIDLAM)/(1.0_JPRB+ZCOPHI)
+        ZQQ     = ((YDGSGEOM%GEMU(JROF)+ZSINLAT)*ZSIDLAM)/(1.0_JPRB+ZCOPHI)
         PCCO(JROF,JLEV,YYTCCO%M_RQX) = ZPP * ZNORDY + ZQQ * ZNORDX
         PCCO(JROF,JLEV,YYTCCO%M_RQY) =-ZPP * ZNORDX + ZQQ * ZNORDY
 
@@ -348,13 +343,13 @@ IF (LMAP) THEN
         ZCOSLON = COS(ZLON)
 
         ! * calculation of the matrix (p,q) * the compas matrix
-        ZCOSCO  = PGSQM2(JROF) * ZCOSLAT
-        ZSINSI  = PGEMU (JROF) * ZSINLAT
-        ZCODLAM = PGECLO(JROF) * ZCOSLON + PGESLO(JROF) * ZSINLON
-        ZSIDLAM = PGESLO(JROF) * ZCOSLON - PGECLO(JROF) * ZSINLON
+        ZCOSCO  = YDGSGEOM%GSQM2(JROF) * ZCOSLAT
+        ZSINSI  = YDGSGEOM%GEMU (JROF) * ZSINLAT
+        ZCODLAM = YDGSGEOM%GECLO(JROF) * ZCOSLON + YDGSGEOM%GESLO(JROF) * ZSINLON
+        ZSIDLAM = YDGSGEOM%GESLO(JROF) * ZCOSLON - YDGSGEOM%GECLO(JROF) * ZSINLON
         ZCOPHI  = ZSINSI + ZCOSCO * ZCODLAM
         ZPP     = (ZCOSCO+(1.0_JPRB+ZSINSI) * ZCODLAM)/(1.0_JPRB+ZCOPHI)
-        ZQQ     = ((PGEMU(JROF)+ZSINLAT)*ZSIDLAM)/(1.0_JPRB+ZCOPHI)
+        ZQQ     = ((YDGSGEOM%GEMU(JROF)+ZSINLAT)*ZSIDLAM)/(1.0_JPRB+ZCOPHI)
         PCCO(JROF,JLEV,YYTCCO%M_RQX) = ZPP
         PCCO(JROF,JLEV,YYTCCO%M_RQY) = ZQQ
 

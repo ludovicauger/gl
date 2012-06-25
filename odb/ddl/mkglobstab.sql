@@ -14,7 +14,7 @@ CREATE VIEW mkglobstab AS
          retrtype,
          areatype,
 	     abnob, mapomm,
-         lat, lon, trlat, trlon, limb_azimuth,
+         lat, lon, trlat, trlon,
     FROM index, hdr
  ORDERBY timeslot, seqno
 ;

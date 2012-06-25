@@ -86,10 +86,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
  
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCST   , ONLY : RG
+USE YOMPHY2  , ONLY : TSPHY
 USE YOM_YGFL , ONLY : NGFL_FORC
 USE YOMRIP   , ONLY : RSTATI
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMLUN   , ONLY : NULOUT
 
 USE YOMLSFORC , ONLY : LSW_FRC, NLSW_NUM, NLSW_DEB, NLSW_FREQ,  NLSW_TIME,&
  & LSOMEGA_FRC, NLSOMEGA_NUM, NLSOMEGA_DEB, NLSOMEGA_FREQ, NLSOMEGA_TIME
@@ -112,23 +112,20 @@ INTEGER(KIND=JPIM) :: JROF, JLEV, JT
 INTEGER(KIND=JPIM) :: IINDECH, IINDA, IINDB                                     
 REAL(KIND=JPRB)    :: ZEVEL(NPROMA,NFLEVG)
 REAL(KIND=JPRB)    :: ZFW(NPROMA,NFLEVG)
-REAL(KIND=JPRB)    :: ZA, ZB, ZINT
+REAL(KIND=JPRB)    :: ZA, ZB, ZINT, ZSTATI
 
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
-
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPCTY_FORC',0,ZHOOK_HANDLE)
-
+ZSTATI=RSTATI-TSPHY*0.5_JPRB
 ! Case of a vertical velocity prescribed in m/s
-WRITE(NULOUT,*) 'LSW_FRC = ',LSW_FRC
 IF(LSW_FRC) THEN
 !     ------------------------------------------------------------------
 
 !*          Computation of large scale w (m/s) for time t
 !              ---------------------------------------------
 
-WRITE(NULOUT,*) 'LSW_FRC = ',LSW_FRC
 IF(NLSW_NUM == 1) THEN
 
   ! Case of constant forcing
@@ -144,7 +141,7 @@ ELSEIF(NLSW_NUM > 1) THEN
   ! forcing are known with a constant time interval
   ! from the beginning to the end of the simulation   
   ! linear interpolation between two forcing times
-  IINDECH= INT(RSTATI / NLSW_FREQ)
+  IINDECH= INT(ZSTATI / NLSW_FREQ)
   IINDA = NLSW_DEB + IINDECH
   IINDB = NLSW_DEB + IINDECH+1
   DO JROF=KST,KEND
@@ -152,7 +149,7 @@ ELSEIF(NLSW_NUM > 1) THEN
       ZA= ( PFORC(JROF,JLEV,IINDB)-PFORC(JROF,JLEV,IINDA) ) &
        & / REAL(NLSW_FREQ,JPRB)
       ZB= PFORC(JROF,JLEV,IINDA)
-      ZFW(JROF,JLEV) = ZA*(RSTATI-REAL(IINDECH,JPRB)*REAL(NLSW_FREQ,JPRB))+ZB
+      ZFW(JROF,JLEV) = ZA*(ZSTATI-REAL(IINDECH,JPRB)*REAL(NLSW_FREQ,JPRB))+ZB
     ENDDO
   ENDDO
 
@@ -162,9 +159,9 @@ ELSEIF(NLSW_NUM > 1) THEN
       IINDA = 1
       IINDB = 1
     DO JT=2,NLSW_NUM
-!!! Compute tendency for RSTATI (current time) in between 
+!!! Compute tendency for ZSTATI (current time) in between 
 !!! NLSW_TIME(JT-1) and NLSW_TIME(JT)
-      IF (  NLSW_TIME(JT)>=INT(RSTATI)) THEN
+      IF (  NLSW_TIME(JT)>=INT(ZSTATI)) THEN
       IINDA = NLSW_DEB + JT-2
       IINDB = NLSW_DEB + JT-1
       ZINT=REAL(NLSW_TIME(JT),JPRB)-REAL(NLSW_TIME(JT-1),JPRB)
@@ -173,10 +170,10 @@ ELSEIF(NLSW_NUM > 1) THEN
           ZA = ( PFORC(JROF,JLEV,IINDB)-PFORC(JROF,JLEV,IINDA) ) &
            &   / ZINT
           ZB = PFORC(JROF,JLEV,IINDA)
-          ZFW(JROF,JLEV) = ZA*(RSTATI-REAL(NLSW_TIME(JT-1),JPRB))+ZB
+          ZFW(JROF,JLEV) = ZA*(ZSTATI-REAL(NLSW_TIME(JT-1),JPRB))+ZB
         ENDDO
       ENDDO
-      EXIT
+      GOTO 9998
       ENDIF
     ENDDO
 !!!
@@ -192,7 +189,7 @@ ELSEIF(NLSW_NUM > 1) THEN
 
 ! transformation of the w(m/s) given by the large scale forcing 
 ! into omega/p and m*eta_dot at full levels (simplified hydrostatic formulation)
-
+9998 CONTINUE
 DO JROF=KST,KEND
   DO JLEV=1,NFLEVG
     PVVEL(JROF,JLEV) = - ZFW(JROF,JLEV) * RG &
@@ -251,7 +248,7 @@ ELSEIF(NLSOMEGA_NUM > 1) THEN
   ! forcing are known with a constant time interval
   ! from the beginning to the end of the simulation   
   ! linear interpolation between two forcing times
-  IINDECH= INT(RSTATI / NLSOMEGA_FREQ)
+  IINDECH= INT(ZSTATI / NLSOMEGA_FREQ)
   IINDA = NLSOMEGA_DEB + IINDECH
   IINDB = NLSOMEGA_DEB + IINDECH+1
   DO JROF=KST,KEND
@@ -259,7 +256,7 @@ ELSEIF(NLSOMEGA_NUM > 1) THEN
       ZA= ( PFORC(JROF,JLEV,IINDB)-PFORC(JROF,JLEV,IINDA) ) &
        & / REAL(NLSOMEGA_FREQ,JPRB)
       ZB= PFORC(JROF,JLEV,IINDA)
-      ZFW(JROF,JLEV) = ZA*(RSTATI-REAL(IINDECH,JPRB)*REAL(NLSOMEGA_FREQ,JPRB))+ZB
+      ZFW(JROF,JLEV) = ZA*(ZSTATI-REAL(IINDECH,JPRB)*REAL(NLSOMEGA_FREQ,JPRB))+ZB
     ENDDO
   ENDDO
 
@@ -269,9 +266,9 @@ ELSEIF(NLSOMEGA_NUM > 1) THEN
       IINDA = 1
       IINDB = 1
     DO JT=2,NLSOMEGA_NUM
-!!! Compute tendency for RSTATI (current time) in between 
+!!! Compute tendency for ZSTATI (current time) in between 
 !!! NLSOMEGA_TIME(JT-1) and NLSOMEGA_TIME(JT)
-      IF (  NLSOMEGA_TIME(JT)>=INT(RSTATI)) THEN
+      IF (  NLSOMEGA_TIME(JT)>=INT(ZSTATI)) THEN
       IINDA = NLSOMEGA_DEB + JT-2
       IINDB = NLSOMEGA_DEB + JT-1
       ZINT=REAL(NLSOMEGA_TIME(JT),JPRB)-REAL(NLSOMEGA_TIME(JT-1),JPRB)
@@ -280,10 +277,10 @@ ELSEIF(NLSOMEGA_NUM > 1) THEN
           ZA = ( PFORC(JROF,JLEV,IINDB)-PFORC(JROF,JLEV,IINDA) ) &
            &   / ZINT
           ZB = PFORC(JROF,JLEV,IINDA)
-          ZFW(JROF,JLEV) = ZA*(RSTATI-REAL(NLSOMEGA_TIME(JT-1),JPRB))+ZB
+          ZFW(JROF,JLEV) = ZA*(ZSTATI-REAL(NLSOMEGA_TIME(JT-1),JPRB))+ZB
         ENDDO
       ENDDO
-      EXIT
+      GOTO 9999
       ENDIF
     ENDDO
 !!!
@@ -298,6 +295,8 @@ ENDIF
 !*           Computation of large scale omega/p and m*eta_dot
 
 ! computation of omega/p and m*eta_dot=omega at full levels (simplified hydrostatic formulation)
+
+9999 CONTINUE
 
 DO JROF=KST,KEND
   DO JLEV=1,NFLEVG

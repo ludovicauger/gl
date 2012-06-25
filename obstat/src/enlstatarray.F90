@@ -1,4 +1,4 @@
-subroutine enlstatarray(idx,ibin,nlevs,nparams,nbgrlat,nbgrlon,nbhrlat,nbhrlon)
+subroutine enlstatarray(idx,ibin,nlevs,nparams,nbgrlat,nbgrlon,nbhrlat,nbhrlon,nblocrlat,nblocrlon)
 !  Description
 !------------------------------------------------------------------------------------------
 !    Enlarge gridded stat arrays in case a level/channel is > specified level number
@@ -17,6 +17,8 @@ subroutine enlstatarray(idx,ibin,nlevs,nparams,nbgrlat,nbgrlon,nbhrlat,nbhrlon)
 !            nbgrlat = number of latitudes for high res gridded stats
 !            nbhrlat = number of latitudes for low res gridded stats
 !            nbhrlon = number of longitudes for low res gridded stats
+!            nblocrlat = number of latitudes for targeted sites gridded stats
+!            nblocrlon = number of longitudes for targeted sites gridded stats
 !
 !       enlstatarray is called from obstat/updsoft.F90
 !
@@ -47,12 +49,17 @@ use general
 
 implicit none
 
-integer, intent(in) :: idx,ibin,nparams,nbgrlat,nbgrlon,nbhrlat,nbhrlon
+integer, intent(in) :: idx,ibin,nparams,nbgrlat,nbgrlon,nbhrlat,nbhrlon,nblocrlat,nblocrlon
 
 integer :: ii, jj, ix, iy, ia, nlevs_p, nlevs, nsurf, nscans
-integer :: jq, jt, jf, iss
+integer :: id1, id2, id3, id4, id5, id6
 
 real, allocatable    :: bin_x(:,:,:), bin_y(:,:,:)
+
+type(strucstatgrid), dimension(:,:,:,:,:,:), pointer :: statH_T,statHS_T, statloc_T
+type(strucstatgrid), dimension(:,:,:,:,:), pointer :: StatG_T
+type(strucstatgrid), dimension(:,:,:,:,:), pointer :: StatFV_T
+
 
 logical, allocatable :: selchans (:), lscat(:,:)
 
@@ -83,15 +90,15 @@ endif
 
 ! Save the content of high res gridded stats
 if (sta(idx)%highresgrib == 'y') then
- allocate(statgridG_T%statG(sta(idx)%nbr_tslot,nlevs,nscans,3*nparams+1,sta(idx)%nbflag))
- do ii=1, sta(idx)%nbr_tslot
-  do jj=1, nlevs
-   do jq=1, nscans
-    do jf=1, sta(idx)%nbflag
-     do jt=1, 3*nparams+1
-      allocate(statgridG_T%StatG(ii,jj,jq,jt,jf)%stat2D(nbgrlat,nbgrlon))
-      statgridG_T%StatG(ii,jj,jq,jt,jf)%stat2D(:,:)=statgridG(idx)%StatG(ii,jj,jq,jt,jf)%stat2D(:,:)
-      deallocate(statgridG(idx)%StatG(ii,jj,jq,jt,jf)%stat2D)
+ allocate(statG_T(sta(idx)%nbr_tslot,nlevs,nscans,3*nparams+1,sta(idx)%nbflag))
+ do id5=1, sta(idx)%nbflag
+  do id4=1, 3*nparams+1
+   do id3=1, nscans
+    do id2=1, nlevs
+     do id1=1, sta(idx)%nbr_tslot
+      allocate(StatG_T(id1,id2,id3,id4,id5)%stat2D(nbgrlat,nbgrlon))
+      StatG_T(id1,id2,id3,id4,id5)%stat2D(:,:)=statgridG(idx)%StatG(id1,id2,id3,id4,id5)%stat2D(:,:)
+      deallocate(statgridG(idx)%StatG(id1,id2,id3,id4,id5)%stat2D)
      enddo
     enddo
    enddo
@@ -102,16 +109,16 @@ endif
 
 ! Save the content of low res gridded stats
 if (sta(idx)%lowresgrib == 'y') then
- allocate(statgridH_T%StatH(sta(idx)%nbr_tslot,nlevs,nscans,3*nparams+1,sta(idx)%nbflag,nsurf))
- do ii=1, sta(idx)%nbr_tslot
-  do jj=1, nlevs
-   do jq=1, nscans
-    do jf=1, sta(idx)%nbflag
-     do iss=1, nsurf
-      do jt=1, 3*nparams+1
-       allocate(statgridH_T%StatH(ii,jj,jq,jt,jf,iss)%stat2D(nbhrlat,nbhrlon))
-       statgridH_T%StatH(ii,jj,jq,jt,jf,iss)%stat2D(:,:)=statgridH(idx)%StatH(ii,jj,jq,jt,jf,iss)%stat2D(:,:)
-       deallocate(statgridH(idx)%StatH(ii,jj,jq,jt,jf,iss)%stat2D)
+ allocate(StatH_T(sta(idx)%nbr_tslot,nlevs,nscans,3*nparams+1,sta(idx)%nbflag,nsurf))
+ do id6=1, nsurf
+  do id5=1, sta(idx)%nbflag
+   do id4=1, 3*nparams+ 1
+    do id3=1, nscans
+     do id2=1, nlevs
+      do id1=1, sta(idx)%nbr_tslot
+       allocate(StatH_T(id1,id2,id3,id4,id5,id6)%stat2D(nbhrlat,nbhrlon))
+       StatH_T(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=statgridH(idx)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)
+       deallocate(statgridH(idx)%StatH(id1,id2,id3,id4,id5,id6)%stat2D)
       enddo
      enddo
     enddo
@@ -121,17 +128,18 @@ if (sta(idx)%lowresgrib == 'y') then
  deallocate(statgridH(idx)%StatH)
 endif
 
+
 ! Save the content of solar time stats
 if (sta(idx)%solartimegrib == 'y') then
- allocate(statgridSOL_T%StatH(24,nlevs,nscans,3*nparams+1,sta(idx)%nbflag,1))
- do ii=1, 24
-  do jj=1, nlevs
-   do jq=1, nscans
-    do jf=1, sta(idx)%nbflag
-     do jt=1, 3*nparams+1
-      allocate(statgridSOL_T%StatH(ii,jj,jq,jt,jf,1)%stat2D(1,1))
-      statgridSOL_T%StatH(ii,jj,jq,jt,jf,1)%stat2D(1,1)=statgridSOL(idx)%StatH(ii,jj,jq,jt,jf,1)%stat2D(1,1)
-      deallocate(statgridSOL(idx)%StatH(ii,jj,jq,jt,jf,1)%stat2D)
+ allocate(StatHS_T(24,nlevs,nscans,3*nparams+1,sta(idx)%nbflag,1))
+ do id5=1, sta(idx)%nbflag
+  do id4=1, 3*nparams+1
+   do id3=1, nscans
+    do id2=1, nlevs
+     do id1=1, 24
+      allocate(StatHS_T(id1,id2,id3,id4,id5,1)%stat2D(1,1))
+      StatHS_T(id1,id2,id3,id4,id5,1)%stat2D(1,1)=statgridSOL(idx)%StatH(id1,id2,id3,id4,id5,1)%stat2D(1,1)
+      deallocate(statgridSOL(idx)%StatH(id1,id2,id3,id4,id5,1)%stat2D)
      enddo
     enddo
    enddo
@@ -142,21 +150,42 @@ endif
 
 ! Save the content of scan dependent stats
 if (sta(idx)%fovgrib == 'y') then
- allocate(statgridFV_T%StatFV(sta(idx)%nbr_tslot,nlevs,3*nparams+1,sta(idx)%nbflag,sta(idx)%nbbin2))
- do ii=1, sta(idx)%nbr_tslot
-  do jj=1, nlevs
-   do jq=1, sta(idx)%nbbin2
-    do jf=1, sta(idx)%nbflag
-     do jt=1, 3*nparams+1
-      allocate(statgridFV_T%StatFV(ii,jj,jt,jf,jq)%stat2D(nbhrlat,nbhrlon))
-      statgridFV_T%StatFV(ii,jj,jt,jf,jq)%stat2D(:,:)=statgridFV(idx)%StatFV(ii,jj,jt,jf,jq)%stat2D(:,:)
-      deallocate(statgridFV(idx)%StatFV(ii,jj,jt,jf,jq)%stat2D)
+ allocate(StatFV_T(sta(idx)%nbr_tslot,nlevs,3*nparams+1,sta(idx)%nbflag,sta(idx)%nbbin2))
+ do id5=1, sta(idx)%nbbin2
+  do id4=1, sta(idx)%nbflag
+   do id3=1, 3*nparams+1
+    do id2=1, nlevs
+     do id1=1, sta(idx)%nbr_tslot
+      allocate(StatFV_T(id1,id2,id3,id4,id5)%stat2D(nbhrlat,nbhrlon))
+      StatFV_T(id1,id2,id3,id4,id5)%stat2D(:,:)=statgridFV(idx)%StatFV(id1,id2,id3,id4,id5)%stat2D(:,:)
+      deallocate(statgridFV(idx)%StatFV(id1,id2,id3,id4,id5)%stat2D)
      enddo
     enddo
    enddo
   enddo
  enddo
  deallocate(statgridFV(idx)%StatFV)
+endif
+
+! Save the content of targeted sites gridded stats
+if (sta(idx)%locgrib == 'y') then
+ allocate(Statloc_T(sta(idx)%nbr_tslot,nlevs,nscans,3*nparams+1,sta(idx)%nbflag,nsurf))
+ do id6=1, nsurf
+  do id5=1, sta(idx)%nbflag
+   do id4=1, 3*nparams+ 1
+    do id3=1, nscans
+     do id2=1, nlevs
+      do id1=1, sta(idx)%nbr_tslot
+       allocate(Statloc_T(id1,id2,id3,id4,id5,id6)%stat2D(nblocrlat,nblocrlon))
+       Statloc_T(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=statgridLOC(idx)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)
+       deallocate(statgridLOC(idx)%StatH(id1,id2,id3,id4,id5,id6)%stat2D)
+      enddo
+     enddo
+    enddo
+   enddo
+  enddo
+ enddo
+ deallocate(statgridH(idx)%StatH)
 endif
 
 ! Save the content of scat stats
@@ -233,40 +262,40 @@ endif
 ! Allocate and fill the working arrays
 if (sta(idx)%highresgrib == 'y') then
  allocate(statgridG(idx)%StatG(sta(idx)%nbr_tslot,nlevs,nscans,3*nparams+1,sta(idx)%nbflag))
- do ii=1, sta(idx)%nbr_tslot
-  do jj=1, nlevs
-   do jq=1, nscans
-    do jf=1, sta(idx)%nbflag
-     do jt=1, 3*nparams+1
-      allocate(statgridG(idx)%StatG(ii,jj,jq,jt,jf)%stat2D(nbgrlat,nbgrlon))
-      statgridG(idx)%StatG(ii,jj,jq,jt,jf)%stat2D(:,:)=badvalue
-      if (jt .ge. 2*nparams+1) statgridG(idx)%StatG(ii,jj,jq,jt,jf)%stat2D(:,:)=0.
-      if (jj .le. nlevs_p) then
-        statgridG(idx)%StatG(ii,jj,jq,jt,jf)%stat2D(:,:)=statgridG_T%StatG(ii,jj,jq,jt,jf)%stat2D(:,:)
-        deallocate(statgridG_T%StatG(ii,jj,jq,jt,jf)%stat2D)
+ do id5=1, sta(idx)%nbflag
+  do id4=1, 3*nparams+1
+   do id3=1, nscans
+    do id2=1, nlevs
+     do id1=1, sta(idx)%nbr_tslot
+      allocate(statgridG(idx)%StatG(id1,id2,id3,id4,id5)%stat2D(nbgrlat,nbgrlon))
+      statgridG(idx)%StatG(id1,id2,id3,id4,id5)%stat2D(:,:)=badvalue
+      if (id4 .ge. 2*nparams+1) statgridG(idx)%StatG(id1,id2,id3,id4,id5)%stat2D(:,:)=0.
+      if (id2 .le. nlevs_p) then
+        statgridG(idx)%StatG(id1,id2,id3,id4,id5)%stat2D(:,:)=StatG_T(id1,id2,id3,id4,id5)%stat2D(:,:)
+        deallocate(StatG_T(id1,id2,id3,id4,id5)%stat2D)
       endif
      enddo
     enddo
    enddo
   enddo
  enddo
- deallocate(statgridG_T%StatG)
+ deallocate(StatG_T)
 endif
 
 if (sta(idx)%lowresgrib == 'y') then
  allocate(statgridH(idx)%StatH(sta(idx)%nbr_tslot,nlevs,nscans,3*nparams+1,sta(idx)%nbflag,nsurf))
- do ii=1, sta(idx)%nbr_tslot
-  do jj=1, nlevs
-   do jq=1, nscans
-    do jf=1, sta(idx)%nbflag
-     do iss=1, nsurf
-      do jt=1, 3*nparams+1
-       allocate(statgridH(idx)%StatH(ii,jj,jq,jt,jf,iss)%stat2D(nbhrlat,nbhrlon))
-       statgridH(idx)%StatH(ii,jj,jq,jt,jf,iss)%stat2D(:,:)=badvalue
-       if (jt .ge. 2*nparams+1) statgridH(idx)%StatH(ii,jj,jq,jt,jf,iss)%stat2D(:,:)=0.
-       if ( jj .le. nlevs_p) then
-        statgridH(idx)%StatH(ii,jj,jq,jt,jf,iss)%stat2D(:,:)=statgridH_T%StatH(ii,jj,jq,jt,jf,iss)%stat2D(:,:)
-        deallocate(statgridH_T%StatH(ii,jj,jq,jt,jf,iss)%stat2D)
+ do id6=1, nsurf
+  do id5=1, sta(idx)%nbflag
+   do id4=1, 3*nparams+1
+    do id3=1, nscans
+     do id2=1, nlevs
+      do id1=1, sta(idx)%nbr_tslot
+       allocate(statgridH(idx)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(nbhrlat,nbhrlon))
+       statgridH(idx)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=badvalue
+       if (id4 .ge. 2*nparams+1) statgridH(idx)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=0.
+       if ( id2 .le. nlevs_p) then
+        statgridH(idx)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=StatH_T(id1,id2,id3,id4,id5,id6)%stat2D(:,:)
+        deallocate(StatH_T(id1,id2,id3,id4,id5,id6)%stat2D)
        endif
       enddo
      enddo
@@ -274,51 +303,75 @@ if (sta(idx)%lowresgrib == 'y') then
    enddo
   enddo
  enddo
- deallocate(statgridH_T%StatH)
+ deallocate(StatH_T)
 endif
 
 if (sta(idx)%solartimegrib == 'y') then
  allocate(statgridSOL(idx)%StatH(24,nlevs,nscans,3*nparams+1,sta(idx)%nbflag,1))
- do ii=1, 24
-  do jj=1, nlevs
-   do jq=1, nscans
-    do jf=1, sta(idx)%nbflag
-     do jt=1, 3*nparams+1
-      allocate(statgridSOL(idx)%StatH(ii,jj,jq,jt,jf,1)%stat2D(1,1))
-      statgridSOL(idx)%StatH(ii,jj,jq,jt,jf,1)%stat2D(1,1)=badvalue
-      if (jt .ge. 2*nparams+1) statgridSOL(idx)%StatH(ii,jj,jq,jt,jf,1)%stat2D(1,1)=0
-      if (jj .le. nlevs_p) then
-        statgridSOL(idx)%StatH(ii,jj,jq,jt,jf,1)%stat2D(1,1)=statgridSOL_T%StatH(ii,jj,jq,jt,jf,1)%stat2D(1,1)
-        deallocate(statgridSOL_T%StatH(ii,jj,jq,jt,jf,1)%stat2D)
+ do id5=1, sta(idx)%nbflag
+  do id4=1, 3*nparams+1
+   do id3=1, nscans
+    do id2=1, nlevs
+     do id1=1, 24
+      allocate(statgridSOL(idx)%StatH(id1,id2,id3,id4,id5,1)%stat2D(1,1))
+      statgridSOL(idx)%StatH(id1,id2,id3,id4,id5,1)%stat2D(1,1)=badvalue
+      if (id4 .ge. 2*nparams+1) statgridSOL(idx)%StatH(id1,id2,id3,id4,id5,1)%stat2D(1,1)=0
+      if (id2 .le. nlevs_p) then
+        statgridSOL(idx)%StatH(id1,id2,id3,id4,id5,1)%stat2D(1,1)=StatHS_T(id1,id2,id3,id4,id5,1)%stat2D(1,1)
+        deallocate(StatHS_T(id1,id2,id3,id4,id5,1)%stat2D)
       endif
      enddo
     enddo
    enddo
   enddo
  enddo
- deallocate(statgridSOL_T%StatH)
+ deallocate(StatHS_T)
 endif
 
 if (sta(idx)%fovgrib == 'y') then
  allocate(statgridFV(idx)%StatFV(sta(idx)%nbr_tslot,nlevs,3*nparams+1,sta(idx)%nbflag,sta(idx)%nbbin2))
- do ii=1, sta(idx)%nbr_tslot
-  do jj=1, nlevs
-   do jq=1, sta(idx)%nbbin2
-    do jf=1, sta(idx)%nbflag
-     do jt=1, 3*nparams+1
-      allocate(statgridFV(idx)%StatFV(ii,jj,jt,jf,jq)%stat2D(nbhrlat,nbhrlon))
-      statgridFV(idx)%StatFV(ii,jj,jt,jf,jq)%stat2D(:,:)=badvalue
-      if (jt .ge. 2*nparams+1) statgridFV(idx)%StatFV(ii,jj,jt,jf,jq)%stat2D(:,:)=0
-      if (jj .le. nlevs_p) then
-       statgridFV(idx)%StatFV(ii,jj,jt,jf,jq)%stat2D(:,:)=statgridFV_T%StatFV(ii,jj,jt,jf,jq)%stat2D(:,:)
-       deallocate(statgridFV_T%StatFV(ii,jj,jt,jf,jq)%stat2D)
+ do id5=1, sta(idx)%nbbin2
+  do id4=1, sta(idx)%nbflag
+   do id3=1, 3*nparams+1
+    do id2=1, nlevs
+     do id1=1, sta(idx)%nbr_tslot
+      allocate(statgridFV(idx)%StatFV(id1,id2,id3,id4,id5)%stat2D(nbhrlat,nbhrlon))
+      statgridFV(idx)%StatFV(id1,id2,id3,id4,id5)%stat2D(:,:)=badvalue
+      if (id4 .ge. 2*nparams+1) statgridFV(idx)%StatFV(id1,id2,id3,id4,id5)%stat2D(:,:)=0
+      if (id2 .le. nlevs_p) then
+       statgridFV(idx)%StatFV(id1,id2,id3,id4,id5)%stat2D(:,:)=StatFV_T(id1,id2,id3,id4,id5)%stat2D(:,:)
+       deallocate(StatFV_T(id1,id2,id3,id4,id5)%stat2D)
       endif
      enddo
     enddo
    enddo
   enddo
  enddo
- deallocate(statgridFV_T%StatFV)
+ deallocate(StatFV_T)
+endif
+
+if (sta(idx)%locgrib == 'y') then
+ allocate(statgridLOC(idx)%StatH(sta(idx)%nbr_tslot,nlevs,nscans,3*nparams+1,sta(idx)%nbflag,nsurf))
+ do id6=1, nsurf
+  do id5=1, sta(idx)%nbflag
+   do id4=1, 3*nparams+1
+    do id3=1, nscans
+     do id2=1, nlevs
+      do id1=1, sta(idx)%nbr_tslot
+       allocate(statgridLOC(idx)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(nblocrlat,nblocrlon))
+       statgridLOC(idx)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=badvalue
+       if (id4 .ge. 2*nparams+1) statgridLOC(idx)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=0.
+       if ( id2 .le. nlevs_p) then
+        statgridLOC(idx)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=Statloc_T(id1,id2,id3,id4,id5,id6)%stat2D(:,:)
+        deallocate(Statloc_T(id1,id2,id3,id4,id5,id6)%stat2D)
+       endif
+      enddo
+     enddo
+    enddo
+   enddo
+  enddo
+ enddo
+ deallocate(Statloc_T)
 endif
 
 if ( sta(idx)%scatwrite == 'y') then

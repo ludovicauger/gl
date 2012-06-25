@@ -24,6 +24,7 @@ type strucstatsoft
   character (len=11) :: gridtyp        ! type of the grid to be used to produce statistiques for GRIBs
   real :: resol                       ! Grid resolution (for REGULAR grid it must be expressed in degree)   
   real :: zhlat, zhlon                ! Grid resolution for low resolution gribs
+  real :: zloclat, zloclon            ! Grid resolution for target sites grid
   integer :: nhrlat, nhrlon           ! Grid resolution for low resolution gribs
   real :: vmin,vmax             ! min (included) and max (excluded) vert coords
   integer :: nbflag                   ! number of selected flags
@@ -40,6 +41,7 @@ type strucstatsoft
   integer, dimension(:), pointer :: par       ! selected parameters
   integer, dimension(:), pointer :: bufrpar   ! selected parameters as BUFR
   integer, dimension(:), pointer :: instrum   ! selected instruments
+  integer, dimension(:), pointer :: reportype ! selected report types
   integer, dimension(:), pointer :: streams   ! selected datastreams (optional)
   integer, dimension(:), pointer :: itm       ! selected items (index in rfbk)
   integer, dimension(:), pointer :: itm2loc   ! selected location of similar overlay item
@@ -110,9 +112,11 @@ type strucstatsoft
   character (len=1) :: solartimegrib             ! produce low resolution grib according to the solar time? ('y' or 'n')
   character (len=1) :: fovgrib                   ! produce low resolution grib time averaged scan dependent stats? ('y' or 'n')
   character (len=1) :: orbitstat                 ! produce orbit dependent stats? ('y' or 'n')
+  character (len=1) :: locgrib                   ! produce statistics for targeted areas
   character (len=1) :: alarm                     ! produce ascii file input for the alarm system? ('y' or 'n')
   integer :: nbscateritems                       ! number of items to be considered for scatter stat production
-  integer :: nbscatareas                       ! number of areas to be considered for scatter stat production
+  integer :: nbscatareas                         ! number of areas to be considered for scatter stat production
+  integer :: nbrlocareas                         ! number of targeted areas
   integer, dimension(:), pointer :: scatitemx    ! selected items for scatter stat 
   integer, dimension(:), pointer :: scatitemy    ! selected items for scatter stat 
   character(len=10), dimension(:), pointer :: scatareas    ! selected areas for scatter stat 
@@ -120,6 +124,11 @@ type strucstatsoft
   real, dimension(:), pointer :: scatsouth  ! south of scat areas 
   real, dimension(:), pointer :: scatwest  ! west of scat areas 
   real, dimension(:), pointer :: scateast  ! east of scat areas 
+  character(len=10), dimension(:), pointer :: locareas  ! selected targeted areas  
+  real, dimension(:), pointer :: locareasnorth  ! north of scat areas 
+  real, dimension(:), pointer :: locareassouth  ! south of scat areas 
+  real, dimension(:), pointer :: locareaswest  ! west of scat areas 
+  real, dimension(:), pointer :: locareaseast  ! east of scat areas 
   real, dimension(:,:,:), pointer :: scat_bin_x  ! binning definition for scatter stat 
   real, dimension(:,:,:), pointer :: scat_bin_y  ! binning definition for scatter stat 
   real, dimension(:), pointer :: pres_t  ! layer top pressure 
@@ -140,6 +149,7 @@ type strucstatsoft
   logical :: lsol=.false.
   logical :: lfov=.false.
   logical :: lscat=.false.
+  logical :: lloc=.false.
 end type strucstatsoft
 
 ! main softstat storage
@@ -182,9 +192,13 @@ integer, allocatable :: ipointer_set2(:)
 integer, allocatable :: mairsindex(:)   ! index to the available AIRS channels
 integer, allocatable :: mairschannel(:) ! channel number of the available AIRS channels
 real,    allocatable :: airsfreq(:)     ! Frequency of available AIRS channels
+real,    allocatable :: airswavenum(:)  ! Wavenumber of available AIRS channels
+real,    allocatable :: airspress(:)    ! Peak level of available AIRS channels
 integer, allocatable :: miasiindex(:)   ! index to the available IASI channels
 integer, allocatable :: miasichannel(:) ! channel number of the available IASI channels
 real,    allocatable :: iasifreq(:)     ! Frequency of available IASI channels
+real,    allocatable :: iasiwavenum(:)  ! Wavenumber of available IASI channels
+real,    allocatable :: iasipress(:)    ! Peak level of available IASI channels
 logical lrsmaskfile                     ! .T. if radio_sonde mask is available and read in
 logical lverifysondefile                ! .T. if list of verify radiosondes is available
 integer, allocatable :: nverifysonde(:) ! List of  verify radiosonde statids
@@ -237,11 +251,13 @@ type(strucstatgridg), allocatable :: statgridG(:)
 type(strucstatgridh), allocatable :: statgridH(:)
 type(strucstatgridfov), allocatable :: statgridFV(:)
 type(strucstatgridh), allocatable :: statgridSOL(:)
+type(strucstatgridh), allocatable :: statgridLOC(:)
 ! temporary arrays used for statistics array dimension increase
 type(strucstatgridg) :: statgridG_T
 type(strucstatgridh) :: statgridH_T
 type(strucstatgridfov) :: statgridFV_T
 type(strucstatgridh) :: statgridSOL_T
+type(strucstatgridh) :: statgridLOC_T
 
 ! Structure for scatter data
 type struct4D

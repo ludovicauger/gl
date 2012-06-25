@@ -55,12 +55,13 @@ SUBROUTINE LAITLI_INIT(KPROMA,KPROMB,KSTART,KPROF,KFLEV,KL0,&
 !      Original : 00/08/16
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Sep 2008): update comments + cleanings.
+!      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMSLREP , ONLY : NSLMAP, RSASIGN
+USE YOMSLREP , ONLY : NADMAP, RSASIGN
 
 !     ------------------------------------------------------------------
 
@@ -109,14 +110,14 @@ DO JLEV=1,KFLEV
     I7=KL0(JROF,JLEV,2)+IV2L1
     I8=KL0(JROF,JLEV,2)+IV2L2
 
-    KMAP(JROF,1,JLEV)=NSLMAP(I1)
-    KMAP(JROF,2,JLEV)=NSLMAP(I2)
-    KMAP(JROF,3,JLEV)=NSLMAP(I3)
-    KMAP(JROF,4,JLEV)=NSLMAP(I4)
-    KMAP(JROF,5,JLEV)=NSLMAP(I5)
-    KMAP(JROF,6,JLEV)=NSLMAP(I6)
-    KMAP(JROF,7,JLEV)=NSLMAP(I7)
-    KMAP(JROF,8,JLEV)=NSLMAP(I8)
+    KMAP(JROF,1,JLEV)=NADMAP(I1)
+    KMAP(JROF,2,JLEV)=NADMAP(I2)
+    KMAP(JROF,3,JLEV)=NADMAP(I3)
+    KMAP(JROF,4,JLEV)=NADMAP(I4)
+    KMAP(JROF,5,JLEV)=NADMAP(I5)
+    KMAP(JROF,6,JLEV)=NADMAP(I6)
+    KMAP(JROF,7,JLEV)=NADMAP(I7)
+    KMAP(JROF,8,JLEV)=NADMAP(I8)
 
     PSIGN(JROF,1,JLEV,1)=RSASIGN(MOD(I1-1,KPROMA)+1,1)
     PSIGN(JROF,1,JLEV,2)=RSASIGN(MOD(I1-1,KPROMA)+1,2)

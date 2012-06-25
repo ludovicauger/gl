@@ -45,13 +45,10 @@ INTEGER(KIND=JPIM),INTENT(IN) :: KTSLOT
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: INFO(1), IRET
-
-INTEGER(KIND=JPIM) :: ILEN
+INTEGER(KIND=JPIM) :: IRET
 
 LOGICAL :: LLGEFGER
 
-REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------

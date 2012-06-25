@@ -43,6 +43,7 @@ SUBROUTINE INIPZ(POCE,PSPCM,KPDG)
 ! Modified : 02-11-25 D. Giard  new formulation for extension zone
 ! Modified : 04-01-07 D. Giard  XPDS set to 0 by default
 ! Modified : 05-04-04 D. Giard  old ARPEGE cost function removed
+! Modified : Feb 2011 G.Mozdzynski OOPS cleaning, use of derived type TCSGLEG
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -50,7 +51,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUXG   ,NDLUXG
 USE PTRSPOR  , ONLY : XREV     ,XPDS     ,XEXT
-USE YOMLEG   , ONLY : RMU
+USE YOMLEG   , ONLY : YRCSGLEG
 USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NTSTAGP  ,RSTRET
 USE YOMCLA   , ONLY : QMAX     ,QMIN     ,HMIN     ,XINCOC   ,SCEXT    ,&
  & LNEWORO  ,LNEWORO2  
@@ -138,7 +139,7 @@ IF (LNEWORO) THEN
     IF (LELAM) THEN
       ZFAK= 1.0_JPRB
     ELSE
-      ZMU= (RMU(JL)-1.0_JPRB)/(ZC2P1+RMU(JL)*ZC2M1)
+      ZMU= (YRCSGLEG%RMU(JL)-1.0_JPRB)/(ZC2P1+YRCSGLEG%RMU(JL)*ZC2M1)
       ZFAK= 1.0_JPRB+ZC2*ZMU
     ENDIF
     DO JI=1,NLOENG(JL)
@@ -160,7 +161,7 @@ ELSEIF (LNEWORO2) THEN
     IF (LELAM) THEN
       ZFAK= 1.0_JPRB
     ELSE
-      ZFAK= 1.0_JPRB+ZC2*((RMU(JL)-1.0_JPRB)/2.0_JPRB)
+      ZFAK= 1.0_JPRB+ZC2*((YRCSGLEG%RMU(JL)-1.0_JPRB)/2.0_JPRB)
     ENDIF
     DO JI=1,NLOENG(JL)
       IADR= JI+IADL(JL)

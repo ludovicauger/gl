@@ -1,6 +1,5 @@
 !*
 !     ------------------------------------------------------------------
-#ifdef DOC
 !     ADJOINT OF LINEAR OF THERMODYNAMICAL FUNCTIONS .
 
 !     Pressure of water vapour at saturation
@@ -9,7 +8,6 @@
 !                PTARE5 = TRAJECTORY TEMPERATURE
 !                PALFAAD= ADJOINT OF ALFA OPERATOR
 !        OUTPUT:          EPS*GRADIENT WITH RESPECT TO TEMPERATURE
-#endif
 REAL(KIND=JPRB) :: FESW,FESI,FESIAD,FESWAD,FALFAAD,FOEEWMAD,FOEEWMOAD
 REAL(KIND=JPRB) :: FESICUAD,FESWCUAD
 REAL(KIND=JPRB) :: FOEALFAAD,FOEALFCUAD,FOELHMCUAD,FOEEWMCUAD,FOELHMAD

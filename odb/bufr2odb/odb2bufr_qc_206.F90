@@ -163,7 +163,8 @@ do jhdr=1,nrows_hdr
 
   novar=3
   no_layers=hdr(jhdr,i_numlev) 
-  satinst  =hdr(jhdr,i_satinst)
+!*AF  satinst  =hdr(jhdr,i_satinst)
+  satinst  =hdr(jhdr,i_sensor)
 
   no_var_206=1
   if(satinst == 161 .or. satinst == 172 .or. satinst == 386) then

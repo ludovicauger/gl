@@ -117,7 +117,7 @@ CALL FILFBDE(KPOINT  ,&
 !        2.             PILOT SPECIFIC BODY ENTRY UPDATE/CREATION 
 !                       -----------------------------------------
 
-ROBODY(KPOINT,MDBPILID) = KLEVID
+ROBODY(KPOINT,MDB_LEVEL_AT_CONV_BODY) = KLEVID
 
 !*
 !-----------------------------------------------------------------------

@@ -3,7 +3,7 @@ MODULE Compiler_Features
 
   !---------------------------------------------------
   ! a module to manage all the compiler-dependent problems
-  ! This one handles pgf90
+  ! This one handles g95 (which currently is our default during development)
   ! When executing the Set_MakeOptions, the file Compiler_Features creates
   ! a link to this module.
   !---------------------------------------------------
@@ -15,7 +15,7 @@ MODULE Compiler_Features
   !    12-May-2006 D. Tan     Null use of ParKind1 module
   !    16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !    29-Apr-2009 J. de Kloe added getenv_aeolus
-  !
+  !    14-Dec-2010 J. de Kloe added exit_aeolus
   !---------------------------------------------------
 
   !  #]
@@ -118,6 +118,56 @@ CONTAINS
     call getenv(name,value)
 
   end subroutine getenv_aeolus
+    !  #]
+  !--------------------------------
+  subroutine exit_aeolus(exitcode)
+    !  #[ 
+    integer, intent(in) :: exitcode
+
+    ! NOTE: we found that the action by the STOP command is not fully
+    ! compatible between the different Fortran90 compilers, and especially
+    ! the Portland pgf90 compiler seems not to set the status environment
+    ! variable when a STOP command is issued followrd by a non-zero integer.
+    ! See this discussion: http://www.pgroup.com/userforum/viewtopic.php?p=8870
+    ! It also seems this behaviour is not part of the Fortran90 standard,
+    ! so we have to handle the exception ourselves.
+    ! However, we have an ESA requirement to generate non-zero exit status
+    ! when our programs terminate with an error.
+    ! Therefore, for the pgf90 compiler, we use the suggested call to the
+    ! c function exit() as a temporary workaround.
+
+    select case(exitcode)
+    case(0)
+       stop 0
+    case(128)
+       stop 128
+    case(129)
+       stop 129
+    case(130)
+       stop 130
+    case(131)
+       stop 131
+    case(132)
+       stop 132
+    case(133)
+       stop 133
+    case(134)
+       stop 134
+    case(135)
+       stop 135
+    case(136)
+       stop 136
+    case(137)
+       stop 137
+    case(138)
+       stop 138
+    case(255)
+       stop 255
+    case default
+       print *,'ERROR: undefined exit code: ',exitcode
+       stop 255
+    end select
+  end subroutine exit_aeolus
     !  #]
   !--------------------------------
 END MODULE Compiler_Features

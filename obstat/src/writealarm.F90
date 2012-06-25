@@ -32,9 +32,11 @@ integer               :: dataDate, dataTime
 integer               :: nbparams, nbflags, nbhrlon, nbhrlat 
 integer               :: nscans, nlevels, nsteps
 integer               :: idim1, idim2, idim3, idim4, idim5, idim6
-integer               :: ilat, ilon, is, ik
+integer               :: ilat, ilon, is, ik, ij
 integer               :: ichan, ichan2
 integer               :: istream
+integer               :: ioccult(sta(idx)%nbins)
+integer               :: IGsensor, IGsat
 real, allocatable     :: zstat(:,:,:)
 real, allocatable     :: press_top(:), press_bot(:)
 
@@ -44,12 +46,16 @@ character(LEN=15)     :: mode
 
 character(LEN=3)      :: cpress
 
-character(LEN=50)     :: cform    
+character(LEN=80)     :: cform    
+
+logical               :: lmoccult
 
 logical, allocatable  :: mask_undef(:,:)
 
+
    if (myproc > 1) return
    if (insdef==0) return
+
 
 !  Get dimensions
    nbhrlon=int(360/sta(idx)%zhlon)
@@ -103,6 +109,22 @@ logical, allocatable  :: mask_undef(:,:)
    istream=255
    if (sta(idx)%nbstreams .gt. 0 ) istream=sta(idx)%streams(1)
 
+   ioccult=-1
+   lmoccult=.false.
+   if (sta(idx)%typ(1) == 250 ) then
+     do ij=1, sta(idx)%nbins
+       IGsat=sta(idx)%instrum(ij)
+       IGsensor=sta(idx)%instrum(ij)
+       call defsensor(idx,IGsat,IGsensor,sta(idx)%typ(1))
+       ioccult(ij)=sta(idx)%instrum(ij)-(IGsat*10000+IGsensor*10)+1
+       if (ij .gt. 1) then
+         if (.not. lmoccult .and. ioccult(ij) /= ioccult(ij-1)) lmoccult=.true.
+       endif
+     enddo
+     if (lmoccult) ioccult=3
+   endif
+
+
    mode=trim(sta(idx)%varnam(1))
    select case (trim(sta(idx)%varnam(1)))
    case ('U','U10m')
@@ -134,7 +156,13 @@ logical, allocatable  :: mask_undef(:,:)
    case ('PWC')
     mode="pwc"
    case ('Alpha')
-    mode="gpsro"
+    if (ioccult(1) == 1) then
+      mode="gpsroS"
+    elseif (ioccult(1) == 2) then
+      mode="gpsroR"
+    elseif (ioccult(1) == 3) then
+      mode="gpsro"
+    endif
    case ('T2m')
     mode="t2m"
    case ('GO3')
@@ -150,9 +178,9 @@ logical, allocatable  :: mask_undef(:,:)
    do idim1=1, nlevels
     do idim2=1, nbflags
      do idim3=1, 2*nbparams+1
-      mask_undef=.true.
       do idim4=1, nscans
        do idim5=1, nsteps
+         mask_undef=.true.
          where (statgridH(idx)%statH(idim5,idim1,idim4,idim3,idim2,is)%stat2D(:,:)==badvalue)&
            mask_undef=.false.
          zstat(idim1,idim2,idim3)=zstat(idim1,idim2,idim3)+&
@@ -199,7 +227,7 @@ logical, allocatable  :: mask_undef(:,:)
    write(iualarm,fmt=cform) '# sat ins code chan chan2  flag ', &
         (sta(idx)%itm(ik),' stdv(',sta(idx)%itm(ik),' )', ik=1, nbparams),'count'
 
-   write(cform,'(a35,i2,a10,a1)') '(I8.8,I4.4,1X,3(I3,1X),2(I6,1X),I2,',2*nbparams+1,'(F10.3,1X)',')'
+   write(cform,'(a35,i2,a10,a4)') '(I8.8,I4.4,1X,3(I3,1X),2(I6,1X),I2,',2*nbparams,'(F10.3,1X)',',I8)'
    do idim1=1, nlevels
     if (sta(idx)%sensor == 16) then      !IASI
      if (sta(idx)%nbchannels .gt. 0 ) then
@@ -234,7 +262,7 @@ logical, allocatable  :: mask_undef(:,:)
       write(iualarm,fmt=cform) dataDate, dataTime, &
         sta(idx)%satellite,sta(idx)%sensor,sta(idx)%typ(1),ichan,ichan2,sta(idx)%flagsel(idim2), &
           (zstat(idim1,idim2,ik),zstat(idim1,idim2,ik+nbparams), ik=1, nbparams), &
-          zstat(idim1,idim2,2*nbparams+1)
+          int(zstat(idim1,idim2,2*nbparams+1))
     enddo
    enddo
 

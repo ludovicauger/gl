@@ -48,6 +48,7 @@
 !!                08/03/01        add chemical emission treatment (D.Gazen)
 !!    Modification 15/10/01       allow namelists in different orders (I.Mallet)
 !!    Modification 10/08/10       More parameters to goto_surfex
+!!    Modification 10/05/11       LNOCOMPRESS added
 !!
 !!
 !!                   ################################
@@ -135,6 +136,7 @@ IF (LWRITE_COORD) CALL GET_LONLAT_n(CSURF_FILETYPE)
 !
 !* building of the header for the opening of the file in case of Arpege file
 IF (CSURF_FILETYPE=='FA    ') THEN
+  LNOCOMPRESS=.TRUE.
   CALL WRITE_HEADER_FA(CSURF_FILETYPE,'PGD') 
 END IF
 !

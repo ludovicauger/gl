@@ -33,6 +33,7 @@ SUBROUTINE EBALNONLINTL (PVOR,PVOR7,PZZP)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        G. Faure     25-sep-2008 optional scale-dependent relaxation of balance, 
 !        and removal of (small, but irrelevant for plane geometry) curvature terms 
+!        T. Montmerle (May 2011) : oopsimization
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -43,10 +44,10 @@ USE YEMGEO   , ONLY : ELY
 USE YOMDIM   , ONLY : NFLEVL, NSPEC2, NPROMA, NFLEVG, NUMP, NSMAX, NMSMAX
 USE YOMMP    , ONLY : NBSETLEV
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMGC    , ONLY : RCORI
+USE YOMGC    , ONLY : YRGSGEOM
 USE YOMCST   , ONLY : RPI
 USE YOMLAP   , ONLY : MYMS
-USE YOMJG    , ONLY : ELC, LJB_NONLINEAR_BALANCE_RELAX
+USE YOMJG    , ONLY : JB_STRUCT ! ELC, LJB_NONLINEAR_BALANCE_RELAX
 
 !     ------------------------------------------------------------------
 
@@ -132,31 +133,31 @@ DO JKGLO=1,NGPTOT,NPROMA
     ZGPNSU7(1:ICEND,JLEV,IBL) =  ZGP7(1:ICEND,JLEV+IOFF_EW_V,IBL) &
      & - ZGP7(1:ICEND,JLEV+IOFF_VOR,IBL)  
 !     & + ZGP7(1:ICEND,JLEV+IOFF_U,IBL)    &
-!     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
-!     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
+!     & *YRGSGEOM(IBL)%GEMU(1:ICEND)   &
+!     & /YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA  
 
     ZGPNSV7(1:ICEND,JLEV,IBL) =  ZGP7(1:ICEND,JLEV+IOFF_DIV,IBL)  &
      & - ZGP7(1:ICEND,JLEV+IOFF_EW_U,IBL) 
 !     & + ZGP7(1:ICEND,JLEV+IOFF_V,IBL)    &
-!     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
-!     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
+!     & *YRGSGEOM(IBL)%GEMU(1:ICEND)   &
+!     & /YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA  
 
     ZGPNSU (1:ICEND,JLEV,IBL) =  ZGP (1:ICEND,JLEV+IOFF_EW_V,IBL) &
      & - ZGP (1:ICEND,JLEV+IOFF_VOR,IBL)  
 !     & + ZGP (1:ICEND,JLEV+IOFF_U,IBL)    &
-!     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
-!     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
+!     & *YRGSGEOM(IBL)%GEMU(1:ICEND)   &
+!     & /YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA  
 
     ZGPNSV (1:ICEND,JLEV,IBL) =  ZGP (1:ICEND,JLEV+IOFF_DIV,IBL)  &
      & - ZGP (1:ICEND,JLEV+IOFF_EW_U,IBL) 
 !     & + ZGP (1:ICEND,JLEV+IOFF_V,IBL)    &
-!     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
-!     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
+!     & *YRGSGEOM(IBL)%GEMU(1:ICEND)   &
+!     & /YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA  
 
 !      3. Calculate : RHS = -(f k x v + v.grad(v)) = -((f+zeta) x v + grad(v.v)/2)
 
     ZGP2(1:ICEND,JLEV,IBL) = &
-     & (RCORI(JKGLO:JKGLO-1+ICEND)+ZGP7(1:ICEND,JLEV+IOFF_VOR,IBL))   &
+     & (YRGSGEOM(IBL)%RCORI(1:ICEND)+ZGP7(1:ICEND,JLEV+IOFF_VOR,IBL))   &
      & *ZGP (1:ICEND,JLEV+IOFF_V,IBL)                             &
      & +                            ZGP (1:ICEND,JLEV+IOFF_VOR,IBL)    &
      & *ZGP7(1:ICEND,JLEV+IOFF_V,IBL)                             &
@@ -166,7 +167,7 @@ DO JKGLO=1,NGPTOT,NPROMA
      & -ZGP7(1:ICEND,JLEV+IOFF_V,IBL)*ZGP (1:ICEND,JLEV+IOFF_EW_V,IBL)  
 
     ZGP2(1:ICEND,NFLEVG+JLEV,IBL) = &
-     & -(RCORI(JKGLO:JKGLO-1+ICEND)+ZGP7(1:ICEND,JLEV+IOFF_VOR,IBL))   &
+     & -(YRGSGEOM(IBL)%RCORI(1:ICEND)+ZGP7(1:ICEND,JLEV+IOFF_VOR,IBL))   &
      & *ZGP (1:ICEND,JLEV+IOFF_U,IBL)                             &
      & -                            ZGP (1:ICEND,JLEV+IOFF_VOR,IBL)    &
      & *ZGP7(1:ICEND,JLEV+IOFF_U,IBL)&
@@ -206,11 +207,11 @@ ENDDO
 
 !      6. Apply optional scale-dependent relaxation of non linear balance
 
-IF (LJB_NONLINEAR_BALANCE_RELAX) THEN
+IF (JB_STRUCT%CONFIG%LJB_NONLINEAR_BALANCE_RELAX) THEN
 
 ! Calculation of the associated total wave number,
 ! following the convention of the function FKSTAR
-IKSTAR_ELC=INT(ELY/ELC+0.49)
+IKSTAR_ELC=INT(ELY/JB_STRUCT%CONFIG%ELC+0.49)
 
 ! Note that the shape of the spectral relaxation function
 ! is inspired by the spectral filter used in fltbgerr.F90

@@ -39,23 +39,31 @@ C
 C     MODIFICATIONS.
 C     --------------
 C
+C          G. DE CHIARA    *ECMWF*       19/04/11
+C		Modifications due to the new L2B BUFR format. Wind inversion is not performed in-house. 
+C		KNMI winds are extracted from L2B products
+C
+C
       USE OSCAT_WIND
       USE OSCAT_BUFR
       USE DATSTAT
       IMPLICIT NONE
 C
-      REAL   ,PARAMETER :: RVIND=1.E38
-      INTEGER,PARAMETER :: NMAXOBS=20000000 ! A safeguard to prevent infinite looping
-      INTEGER           :: FIND_BUFRINDEX
+      REAL   ,PARAMETER :: RVIND=1E38
+      INTEGER,PARAMETER 	:: NMAXOBS=20000000 ! A safeguard to prevent infinite looping
+      INTEGER, DIMENSION(4):: FIND_BUFRINDEX
+      
 
       CHARACTER*256     :: CINPUT,COUTPUT,CBIAS
       INTEGER           :: IU_IN ,IU_OUT, IU_BIAS, IRET
       INTEGER           :: IORB,IROW,IWVC,JWVC,IFLAG,IPOL,IANT,JANT,IPAR
-      INTEGER           :: IORB_OLD,IROW_OLD
+      INTEGER		:: NBEAM,IINFO,IOUFO,IINAF,IDISAT,IOUAF
+      INTEGER           :: IORB_OLD,IROW_OLD,IFLS,COUNT,IWVQF
       INTEGER           :: IOBS,NROWS,IMAXOBS
+      INTEGER		:: IBEAM(1:4)
       LOGICAL           :: LASC,LDESC,LOUTER,LINNER,LFORE,LAFT,LFLUSH
-      LOGICAL           :: LEND,LOK
-
+      LOGICAL           :: LEND,LOK,LBUCK
+  
 C     STATS
       TYPE (DSTAT)      :: XDAT(NWVC,NANT,NVALS)
       TYPE(OWIND)       :: WIND(NWVC)
@@ -127,43 +135,58 @@ C*          3. START DECODING
 C              --------------
 C
       CALL INIT_OSCAT_BUFR
-
+      
 C   - Set periodic boundary conditions for statistics
       DO IWVC=1,NWVC ; DO IANT=1,NANT
          XDAT(IWVC,IANT,JLON)%XMOD=360.0
          XDAT(IWVC,IANT,JAZI)%XMOD=360.0
+	 XDAT(IWVC,IANT,JWIDI)%XMOD=360.0 
+	 XDAT(IWVC,IANT,JALON)%XMOD=360.0
       ENDDO          ; ENDDO
 
       IORB_OLD=-1 ; IROW_OLD=-1 ; LFLUSH=.TRUE. ; NROWS=0
+      COUNT=0
       DO IOBS=1,IMAXOBS
+          
+      !DO IOBS=1,2000
+      COUNT=COUNT+1
+	 
+	     
+       CALL OSCAT_READ_BUFR(IU_IN,LEND,LBUCK)  
+          IF(LEND) THEN 
+	     WRITE(*,*) 'END OF FILE - EXIT'
+	     EXIT
+	  ENDIF
+          IF(LBUCK) THEN 
+	     WRITE(*,*) 'WRONG BUFR FORMAT - EXIT'
+	     EXIT
+	  ENDIF
+        IINFO =NINT(BVALS(JINFO,1))
+	IOUFO =NINT(BVALS(JOUFO,1))
+	IINAF =NINT(BVALS(JINAF,1))
+	IOUAF =NINT(BVALS(JOUAF,1))
+        
+	IBEAM=(/IINFO,IOUFO,IINAF,IOUAF/)
+		
+	IORB=  NINT(BVALS(JORBIT,1))
+        IROW=  NINT(BVALS(JALONG,1))
+        IWVC=  NINT(BVALS(JCROSS,1))
+	
+			
+	!WRITE (*,*) '**MESSAGGE ',IOBS,IORB,NINT(BVALS(JDAY,1)) 
+	
+	IF (COUNT==1) THEN
+	   IORB_OLD=IORB
+	   IROW_OLD=IROW
+	ENDIF
+	
+	
 
-        CALL OSCAT_READ_BUFR(IU_IN,LEND)
-          IF(LEND) EXIT
-
-        IFLAG=NINT(BVALS(JOFLAG))
-        CALL DECODE_OSCAT_FLAG(IFLAG ,LOK,
-     +                         LASC  ,LDESC,
-     +                         LOUTER,LINNER,
-     +                         LFORE ,LAFT)
-
-        IORB=  NINT(BVALS(JORBIT))
-        IROW=1+NINT(BVALS(JALONG))
-        IWVC=1+NINT(BVALS(JCROSS))
-
-        IPOL=0
-        IF(LOUTER)IPOL=1
-        IF(LINNER)IPOL=2
-
-        IANT=0
-        IF(LINNER .AND. LFORE) IANT=1
-        IF(LOUTER .AND. LFORE) IANT=2
-        IF(LINNER .AND. LAFT ) IANT=3
-        IF(LOUTER .AND. LAFT ) IANT=4
-
-        IF(.NOT.LOK) CYCLE
 C   -   Manage statistics
-        IF (LFLUSH) THEN                 ! Flush if required
-           DO JWVC=1,NWVC 
+ 100   CONTINUE
+ 
+        IF (LFLUSH) THEN   ! Flush if required
+	   DO JWVC=1,NWVC 
               DO JANT=1,NANT 
                  DO IPAR=1,NVALS
                     CALL RESET_STAT(XDAT(JWVC,JANT,IPAR),RVIND)
@@ -172,32 +195,82 @@ C   -   Manage statistics
            ENDDO
            NROWS=NROWS+1
         ENDIF
-        LFLUSH=.FALSE.
-
-        DO IPAR=1,NVALS                  ! Update
-          JANT=1 ; IF(LLANT(IPAR)) JANT=IANT
-          CALL UPDATE_STAT(XDAT(IWVC,JANT,IPAR),BVALS(IPAR))
-        ENDDO
-
-        IF(IORB.NE.IORB_OLD)LFLUSH=.TRUE. ; IORB_OLD=IORB
-        IF(IROW.NE.IROW_OLD)LFLUSH=.TRUE. ; IROW_OLD=IROW
+        LFLUSH=.FALSE.	
+	
+	
+C   -   Check change of row or orbit to perform the inversion 		
+		
+	IF (IORB.NE.IORB_OLD) LFLUSH=.TRUE. ;  IORB_OLD=IORB
+	IF (IROW.NE.IROW_OLD) LFLUSH=.TRUE. ;  IROW_OLD=IROW
+	         	    	     	
 C   -   End statistics
 
+             
 C   -  Invert wind for given row and write to BUFR output file
         IF (LFLUSH) THEN
-           CALL INVERT_OWIND(XDAT,WIND)
-           CALL OSCAT_WRITE_BUFR(IU_OUT,XDAT,WIND)
-        ENDIF
-
+		   
+	CALL INVERT_OWIND(XDAT,WIND)
+	   	   
+	CALL OSCAT_WRITE_BUFR(IU_OUT,XDAT,WIND)
+	   GO TO 100
+        ENDIF	
+       
+C   -  Extract data from BUFR
+      
+           
+       DO NBEAM=1,NANT 
+		
+	IFLAG =NINT(BVALS(JOFLAG,NBEAM))
+	IFLS  =NINT(BVALS(JOFLS, NBEAM))
+	IWVQF =NINT(BVALS(JWVQF, NBEAM))
+	IDISAT=BVALS(JDISAT,NBEAM)
+	
+	CALL DECODE_OSCAT_FLAG(IFLAG,IFLS,IWVQF,IDISAT,
+     +                         LOK,LASC,LDESC,IBEAM,NBEAM)
+         
+	IPOL=0
+        IF(NBEAM==2 .OR. NBEAM==4)IPOL=1  !outer beam
+        IF(NBEAM==1 .OR. NBEAM==3)IPOL=2  !inner beam
+        !WRITE(*,*) 'LOK ', LOK  !CHECK on the flag check
+         IF(.NOT.LOK) THEN
+	   !WRITE (*,*) 'NOT OK'
+	   CYCLE
+	 ENDIF
+			
+C    - Update XDAT values	
+		
+	DO IPAR=1,NVALS
+         IF ((NVALS/=JINFO) .AND. (NVALS/=JOUFO) .AND. 	 
+     &      (NVALS/=JINAF) .AND. (NVALS/=JOUAF))  THEN
+     	      
+              IF(.NOT.LLANT(IPAR)) THEN
+	         JANT=1
+	         XDAT(IWVC,JANT,IPAR)%xm=BVALS(IPAR,JANT)
+	      ELSE
+	         JANT=NBEAM
+	         !IF(LOK) THEN
+	           XDAT(IWVC,JANT,IPAR)%xm=BVALS(IPAR,JANT)
+	         !ENDIF
+	      ENDIF
+          ENDIF	
+	ENDDO
+		
+	XDAT(IWVC,NBEAM,JSIG)%nd=BVALS((JINFO-1)+NBEAM,1)
+	XDAT(IWVC,NBEAM,JNSOL)%nd=BVALS(JNSOL,1)
+	!write(*,*) '********BVALS ', BVALS(JNSOL,1)
+	    
+	ENDDO
+     
       ENDDO
-
+              
+        
       IF (IOBS>IMAXOBS) THEN
          WRITE(*,*)'Maximum loop size NMAXOBS exceeded: ',IMAXOBS
          WRITE(*,*)'Increase NMAXOBS using option [ -n NMAXOBS ]'
          CALL ABORT()
       ELSE
-         WRITE(*,*)"Number of slices       : ",IOBS-1
-         WRITE(*,*)"Number Rows            : ",NROWS
+         WRITE(*,*)"Number of Wind Vector Cells : ",IOBS-1
+         WRITE(*,*)"Number Rows                 : ",NROWS
 
       ENDIF
 

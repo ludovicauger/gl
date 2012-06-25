@@ -1,4 +1,5 @@
-subroutine mwave_obsop_test (kstart, kend, kproma, klev, kmaxchannels, &       ! in: dimensions        
+subroutine mwave_obsop_test (kobs, klev, kmaxchannels, &       ! in: dimensions   
+  &  kuse, &                                           ! in: obs to be processed         
                           &  yd_mwave_phys_fw, yd_mwave_phys_tl, yd_mwave_rad) ! in: 2d/3d fields, FW/TL
 
 !**** Linearity and adjoint tests of observation operator for 
@@ -20,6 +21,7 @@ subroutine mwave_obsop_test (kstart, kend, kproma, klev, kmaxchannels, &       !
 !     07 May 2008     A. Geer   Multiple sensor version
 !     10 June 2009    A. Geer   Passive mode enabled; per-channel status flag
 !     16-Dec-2009     F. Karbou Surface emissivity estimation
+!     21-Sep-2010     A. Geer   All-sky AMSU-A
 
 !**** MODULES      
 
@@ -35,62 +37,65 @@ use yomcst,   only: rpi
 implicit none
          
 !* Common variables
-integer (kind=jpim), intent    (in) :: kstart, kend, kproma, klev, kmaxchannels
+integer (kind=jpim), intent    (in) :: kobs, klev, kmaxchannels
+integer (kind=jpim), intent    (in) :: kuse(kobs)
 
-type (mwave_phys_type), intent (in) :: yd_mwave_phys_fw (kproma), yd_mwave_phys_tl (kproma)
-type (mwave_rad_type) , intent (in) :: yd_mwave_rad     (kproma, n_satsens)
+type (mwave_phys_type), intent (in) :: yd_mwave_phys_fw (kobs), yd_mwave_phys_tl (kobs)
+type (mwave_rad_type) , intent (in) :: yd_mwave_rad     (:)
 
 !* Local variables
-real (kind=jprb), target :: zphys_p_fw    (kproma,klev)
-real (kind=jprb), target :: zphys_ph_fw   (kproma,klev+1)
-real (kind=jprb), target :: zphys_t_fw    (kproma,klev)
-real (kind=jprb), target :: zphys_q_fw    (kproma,klev)
-real (kind=jprb), target :: zphys_cc_fw   (kproma,klev)
-real (kind=jprb), target :: zphys_cwc_fw  (kproma,klev)
-real (kind=jprb), target :: zphys_cic_fw  (kproma,klev)
-real (kind=jprb), target :: zphys_rfl_fw  (kproma,klev)
-real (kind=jprb), target :: zphys_sfl_fw  (kproma,klev)
-real (kind=jprb), target :: zphys_crfl_fw (kproma,klev)
-real (kind=jprb), target :: zphys_csfl_fw (kproma,klev)
-real (kind=jprb), target :: zphys_pfrc_fw (kproma,klev)
+real (kind=jprb), target :: zphys_p_fw    (kobs,klev)
+real (kind=jprb), target :: zphys_ph_fw   (kobs,klev+1)
+real (kind=jprb), target :: zphys_t_fw    (kobs,klev)
+real (kind=jprb), target :: zphys_z_fw    (kobs,klev)
+real (kind=jprb), target :: zphys_q_fw    (kobs,klev)
+real (kind=jprb), target :: zphys_cc_fw   (kobs,klev)
+real (kind=jprb), target :: zphys_cwc_fw  (kobs,klev)
+real (kind=jprb), target :: zphys_cic_fw  (kobs,klev)
+real (kind=jprb), target :: zphys_rfl_fw  (kobs,klev)
+real (kind=jprb), target :: zphys_sfl_fw  (kobs,klev)
+real (kind=jprb), target :: zphys_crfl_fw (kobs,klev)
+real (kind=jprb), target :: zphys_csfl_fw (kobs,klev)
+real (kind=jprb), target :: zphys_pfrc_fw (kobs,klev)
     
-real (kind=jprb), target :: zphys_p_tl    (kproma,klev)
-real (kind=jprb), target :: zphys_ph_tl   (kproma,klev+1)
-real (kind=jprb), target :: zphys_t_tl    (kproma,klev)
-real (kind=jprb), target :: zphys_q_tl    (kproma,klev)
-real (kind=jprb), target :: zphys_cc_tl   (kproma,klev)
-real (kind=jprb), target :: zphys_cwc_tl  (kproma,klev)
-real (kind=jprb), target :: zphys_cic_tl  (kproma,klev)
-real (kind=jprb), target :: zphys_rfl_tl  (kproma,klev)
-real (kind=jprb), target :: zphys_sfl_tl  (kproma,klev)
-real (kind=jprb), target :: zphys_crfl_tl (kproma,klev)
-real (kind=jprb), target :: zphys_csfl_tl (kproma,klev)
-real (kind=jprb), target :: zphys_pfrc_tl (kproma,klev)
+real (kind=jprb), target :: zphys_p_tl    (kobs,klev)
+real (kind=jprb), target :: zphys_ph_tl   (kobs,klev+1)
+real (kind=jprb), target :: zphys_t_tl    (kobs,klev)
+real (kind=jprb), target :: zphys_z_tl    (kobs,klev)
+real (kind=jprb), target :: zphys_q_tl    (kobs,klev)
+real (kind=jprb), target :: zphys_cc_tl   (kobs,klev)
+real (kind=jprb), target :: zphys_cwc_tl  (kobs,klev)
+real (kind=jprb), target :: zphys_cic_tl  (kobs,klev)
+real (kind=jprb), target :: zphys_rfl_tl  (kobs,klev)
+real (kind=jprb), target :: zphys_sfl_tl  (kobs,klev)
+real (kind=jprb), target :: zphys_crfl_tl (kobs,klev)
+real (kind=jprb), target :: zphys_csfl_tl (kobs,klev)
+real (kind=jprb), target :: zphys_pfrc_tl (kobs,klev)
     
-real (kind=jprb), target :: zphys_p_ad    (kproma,klev)
-real (kind=jprb), target :: zphys_ph_ad   (kproma,klev+1)
-real (kind=jprb), target :: zphys_t_ad    (kproma,klev)
-real (kind=jprb), target :: zphys_q_ad    (kproma,klev)
-real (kind=jprb), target :: zphys_cc_ad   (kproma,klev)
-real (kind=jprb), target :: zphys_cwc_ad  (kproma,klev)
-real (kind=jprb), target :: zphys_cic_ad  (kproma,klev)
-real (kind=jprb), target :: zphys_rfl_ad  (kproma,klev)
-real (kind=jprb), target :: zphys_sfl_ad  (kproma,klev)
-real (kind=jprb), target :: zphys_crfl_ad (kproma,klev)
-real (kind=jprb), target :: zphys_csfl_ad (kproma,klev)
-real (kind=jprb), target :: zphys_pfrc_ad (kproma,klev)
+real (kind=jprb), target :: zphys_p_ad    (kobs,klev)
+real (kind=jprb), target :: zphys_ph_ad   (kobs,klev+1)
+real (kind=jprb), target :: zphys_t_ad    (kobs,klev)
+real (kind=jprb), target :: zphys_z_ad    (kobs,klev)
+real (kind=jprb), target :: zphys_q_ad    (kobs,klev)
+real (kind=jprb), target :: zphys_cc_ad   (kobs,klev)
+real (kind=jprb), target :: zphys_cwc_ad  (kobs,klev)
+real (kind=jprb), target :: zphys_cic_ad  (kobs,klev)
+real (kind=jprb), target :: zphys_rfl_ad  (kobs,klev)
+real (kind=jprb), target :: zphys_sfl_ad  (kobs,klev)
+real (kind=jprb), target :: zphys_crfl_ad (kobs,klev)
+real (kind=jprb), target :: zphys_csfl_ad (kobs,klev)
+real (kind=jprb), target :: zphys_pfrc_ad (kobs,klev)
               
-type (mwave_phys_type) :: yl_phys_fw (kproma), yl_phys_tl (kproma), yl_phys_ad (kproma)
-type (mwave_rad_type)  :: yl_zrad    (kproma, n_satsens)
+type (mwave_phys_type) :: yl_phys_fw (kobs), yl_phys_tl (kobs), yl_phys_ad (kobs)
+type (mwave_rad_type)  :: yl_zrad    (size(yd_mwave_rad))
 
-real (kind=jprb), dimension (kproma,kmaxchannels,n_satsens) :: ztb_fw, ztb_fd, ztb_tl, ztb_lin
-real (kind=jprb), dimension (kproma,kmaxchannels,n_satsens) :: zee_fw
+real (kind=jprb), dimension (kobs,kmaxchannels) :: ztb_fw, ztb_fd, ztb_tl, ztb_lin
+real (kind=jprb), dimension (kobs,kmaxchannels) :: zee_fw
 
 real    (kind=jprb) :: zip_tl, zip_ad, zz, zmp, zdtor
-integer (kind=jpim) :: i, ilev, ichannels, jsat, inchan
+integer (kind=jpim) :: i, ilev, ichannels, jsat, inchan, inallobs, j
 
 integer (kind=jpim), parameter :: jpks = kind (zz)
-
 
 ! adjustment variables
 real (kind=jprb) :: zhook_handle
@@ -102,15 +107,18 @@ real (kind=jprb) :: zhook_handle
 
 if (lhook) call dr_hook ('MWAVE_OBSOP_TEST',0,zhook_handle)
 
+inallobs = size(yd_mwave_rad)
+
 zdtor = rpi / 180.0_JPRB 
 
 !* Local allocation
-do i = kstart, kend
+do i = 1, kobs
   yl_phys_fw (i) % nlevels   = klev
 
   yl_phys_fw (i) % p   => zphys_p_fw   (i,:)
   yl_phys_fw (i) % ph  => zphys_ph_fw  (i,:)
   yl_phys_fw (i) % t   => zphys_t_fw   (i,:)
+  yl_phys_fw (i) % z   => zphys_z_fw   (i,:)
   yl_phys_fw (i) % q   => zphys_q_fw   (i,:)
   yl_phys_fw (i) % rfl => zphys_rfl_fw (i,:)
   yl_phys_fw (i) % sfl => zphys_sfl_fw (i,:)
@@ -126,6 +134,7 @@ do i = kstart, kend
   yl_phys_tl (i) % p   => zphys_p_tl   (i,:)
   yl_phys_tl (i) % ph  => zphys_ph_tl  (i,:)
   yl_phys_tl (i) % t   => zphys_t_tl   (i,:)
+  yl_phys_tl (i) % z   => zphys_z_tl   (i,:)
   yl_phys_tl (i) % q   => zphys_q_tl   (i,:)
   yl_phys_tl (i) % rfl => zphys_rfl_tl (i,:)
   yl_phys_tl (i) % sfl => zphys_sfl_tl (i,:)
@@ -141,6 +150,7 @@ do i = kstart, kend
   yl_phys_ad (i) % p   => zphys_p_ad   (i,:)
   yl_phys_ad (i) % ph  => zphys_ph_ad  (i,:)
   yl_phys_ad (i) % t   => zphys_t_ad   (i,:)
+  yl_phys_ad (i) % z   => zphys_z_ad   (i,:)
   yl_phys_ad (i) % q   => zphys_q_ad   (i,:)
   yl_phys_ad (i) % rfl => zphys_rfl_ad (i,:)
   yl_phys_ad (i) % sfl => zphys_sfl_ad (i,:)
@@ -153,19 +163,12 @@ do i = kstart, kend
 
 enddo
 
-do jsat = 1, n_satsens       
-  do ichannels = 1, kmaxchannels           
-    yl_zrad (kstart:kend,jsat) % screen(ichannels) = &
-      &  yd_mwave_rad (kstart:kend,jsat) % screen(ichannels)
-    yl_zrad (kstart:kend,jsat) % oerr(ichannels)   = &
-      &  yd_mwave_rad (kstart:kend,jsat) % oerr(ichannels)
-  enddo
+do i = 1, inallobs       
+  yl_zrad (i) = yd_mwave_rad (i)
 enddo
-yl_zrad (kstart:kend,:) % zenith = yd_mwave_rad (kstart:kend,:) % zenith
-yl_zrad (kstart:kend,:) % azimuth = yd_mwave_rad (kstart:kend,:) % azimuth
 
 !*** Linearity test
-do i = kstart, kend
+do i = 1, kobs
   yl_phys_fw (i) % p   (1:klev)   = yd_mwave_phys_fw (i) % p   (1:klev)  
   yl_phys_fw (i) % ph  (1:klev+1) = yd_mwave_phys_fw (i) % ph  (1:klev+1)
   yl_phys_fw (i) % t   (1:klev)   = yd_mwave_phys_fw (i) % t   (1:klev)  
@@ -222,15 +225,14 @@ do i = kstart, kend
    
 enddo
 
-call mwave_obsop_tl (kstart, kend, kproma, klev, kmaxchannels, yl_phys_fw, yl_phys_tl, yl_zrad)
+call mwave_obsop_tl (kobs, klev, kmaxchannels, kuse, yl_phys_fw, yl_phys_tl, yl_zrad, ldmwave_adtest = .true.)
                      
-do i = kstart, kend
-  do jsat = 1, n_satsens 
-    ztb_fw (i,1:kmaxchannels,jsat) = yl_zrad (i,jsat) % fw (1:kmaxchannels)
-    ztb_tl (i,1:kmaxchannels,jsat) = yl_zrad (i,jsat) % tl (1:kmaxchannels)
-    zee_fw (i,1:kmaxchannels,jsat) = yl_zrad (i,jsat) % pers1 (1:kmaxchannels)
+do i = 1, kobs
+  j = kuse(i)
 
-  enddo
+  ztb_fw (i,1:kmaxchannels) = yl_zrad (j) % fw (1:kmaxchannels)
+  ztb_tl (i,1:kmaxchannels) = yl_zrad (j) % tl (1:kmaxchannels)
+  zee_fw (i,1:kmaxchannels) = yl_zrad (j) % pers1 (1:kmaxchannels)
 
   yl_phys_fw (i) % p   (1:klev)   = yd_mwave_phys_fw (i) % p   (1:klev)   &
                                   & + yd_mwave_phys_tl (i) % p   (1:klev)   
@@ -265,34 +267,34 @@ do i = kstart, kend
   yl_phys_fw (i) % tsk = yd_mwave_phys_fw (i) % tsk + yd_mwave_phys_tl (i) % tsk            
 enddo
 
-call mwave_obsop (kstart, kend, kproma, klev, kmaxchannels, yl_phys_fw, yl_zrad)
+call mwave_obsop (kobs, klev, kmaxchannels, kuse, yl_phys_fw, yl_zrad)
 
-do jsat = 1, n_satsens 
+do i = 1, kobs 
+  j      = kuse(i)
+  jsat   = yl_zrad(j) % isat
   inchan = mwave_id(jsat) % nchannels                   
-  do i = kstart, kend 
 
     ! Sometimes adding FW to TL gives negative Q and a failure code, so ignore those
     ! by checking yl_zrad rather than yd_mwave_rad
-    if (mwave_ok_a1(yl_zrad (i,jsat) % screen(1:inchan))) then   
+  if (mwave_ok_a1(yl_zrad (j) % screen(1:inchan))) then   
 
-      ztb_fd  (i,1:inchan,jsat) = yl_zrad (i,jsat) % fw (1:inchan)
-      ztb_lin (i,1:inchan,jsat) = 999.9_jprb
+    ztb_fd  (i,1:inchan) = yl_zrad (j) % fw (1:inchan)
+    ztb_lin (i,1:inchan) = 999.9_jprb
 
-      where (ztb_tl (i,1:inchan,jsat) /= 0.0_jprb) ztb_lin (i,1:inchan,jsat) = &
-        & (ztb_fd (i,1:inchan,jsat) - ztb_fw  (i,1:inchan,jsat)) / ztb_tl (i,1:inchan,jsat)
+    where (ztb_tl (i,1:inchan) /= 0.0_jprb) ztb_lin (i,1:inchan) = &
+      & (ztb_fd (i,1:inchan) - ztb_fw  (i,1:inchan)) / ztb_tl (i,1:inchan)
 
       write (nulerr,"(a23,i5,1x,i5,1x,f10.5,1x,f10.5,30(1x,f10.5))") &
         & 'MWAVE_OBSOP_TEST TL: ', i, jsat, &
         & asin(yd_mwave_phys_fw (i) % slat)/zdtor, asin(yd_mwave_phys_fw (i) % slon)/zdtor, &
-        & ztb_lin (i,1:inchan,jsat)
+      & ztb_lin (i,1:inchan)
 
     endif
   enddo
-enddo
 
 !*** Adjoint test
 !* Produce RTTOVSCATT_AD input: TB's, tendencies and surface precip
-do i = kstart, kend 
+do i = 1, kobs
   yl_phys_fw (i) % p   (1:klev)   = yd_mwave_phys_fw (i) % p   (1:klev)  
   yl_phys_fw (i) % ph  (1:klev+1) = yd_mwave_phys_fw (i) % ph  (1:klev+1)
   yl_phys_fw (i) % t   (1:klev)   = yd_mwave_phys_fw (i) % t   (1:klev)  
@@ -348,43 +350,46 @@ do i = kstart, kend
   yl_phys_ad (i) % clon           = 0.0_JPRB  
   yl_phys_ad (i) % orog           = 0.0_JPRB 
 
-  do jsat = 1, n_satsens 
+  j      = kuse(i)
+  jsat   = yl_zrad(j) % isat
     inchan = mwave_id(jsat) % nchannels                                       
+                                    
     do ichannels = 1, inchan
-      if (mwave_ok(yd_mwave_rad (i,jsat) % screen(ichannels))) then
-        yl_zrad (i,jsat) % ad (ichannels) = ztb_tl (i,ichannels,jsat)
+    if (mwave_ok(yd_mwave_rad (j) % screen(ichannels))) then
+      yl_zrad (j) % ad (ichannels) = ztb_tl (i,ichannels)
       else
-        yl_zrad (i,jsat) % ad (ichannels) = 0.0_jprb
+      yl_zrad (j) % ad (ichannels) = 0.0_jprb
       endif
     enddo
-    yl_zrad (i,jsat) % pers1 (1:kmaxchannels) = zee_fw (i,1:kmaxchannels,jsat)
-    yl_zrad (i,jsat) % screen(:) = yd_mwave_rad (i,jsat) % screen(:)
-    yl_zrad (i,jsat) % oerr(:)   = yd_mwave_rad (i,jsat) % oerr(:)
-    yl_zrad (i,jsat) % zenith = yd_mwave_rad (i,jsat) % zenith
-    yl_zrad (i,jsat) % azimuth   = yd_mwave_rad (i,jsat) % azimuth
+
+  yl_zrad (j) % pers1 (1:kmaxchannels) = zee_fw (i,1:kmaxchannels)
+  yl_zrad (j) % screen(:) = yd_mwave_rad (j) % screen(:)
+  yl_zrad (j) % oerr(:)   = yd_mwave_rad (j) % oerr(:)
+  yl_zrad (j) % zenith    = yd_mwave_rad (j) % zenith
+  yl_zrad (j) % azimuth   = yd_mwave_rad (j) % azimuth
+
   enddo
-enddo
       
-call mwave_obsop_ad (kstart, kend, kproma, klev, kmaxchannels, yl_phys_fw, yl_phys_ad, yl_zrad)
+call mwave_obsop_ad (kobs, klev, kmaxchannels, kuse, 0, yl_phys_fw, yl_phys_ad, yl_zrad, ldmwave_adtest = .true.) 
 
 zip_tl = 0.0_jprb
 zip_ad = 0.0_jprb
 
 !* 1st scalar product: operator output   
-do jsat = 1, n_satsens 
+do i = 1, kobs 
+  j      = kuse(i)
+  jsat   = yl_zrad(j) % isat
   inchan = mwave_id(jsat) % nchannels                   
  
-  do i = kstart, kend                     
       do ichannels = 1, inchan
-      if (mwave_ok(yd_mwave_rad (i,jsat) % screen(ichannels))) then
-        zip_tl = zip_tl + ztb_tl (i,ichannels,jsat) * ztb_tl (i,ichannels,jsat)
+    if (mwave_ok(yd_mwave_rad (j) % screen(ichannels))) then
+      zip_tl = zip_tl + ztb_tl (i,ichannels) * ztb_tl (i,ichannels)
       endif
       enddo
   enddo
-enddo
          
 !* 2nd scalar product: operator input   
-do i = kstart, kend                     
+do i = 1, kobs                   
   do ilev = 1, klev
     zip_ad = zip_ad + yl_phys_ad (i) % p   (ilev) * yl_phys_tl (i) % p   (ilev) 
     zip_ad = zip_ad + yl_phys_ad (i) % ph  (ilev) * yl_phys_tl (i) % ph  (ilev) 
@@ -412,8 +417,7 @@ do i = kstart, kend
 enddo
 
 !* Evaluate vs. machine precision  
-if (mwave_ok_a3(kproma,yd_mwave_rad)) then 
-
+if (mwave_ok_a3(inallobs,kobs,kuse,yd_mwave_rad)) then  
   if (zip_tl == 0.0) then
       zz = 1.0_jprb
   else

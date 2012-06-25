@@ -1319,7 +1319,8 @@ IMPLICIT NONE
                 34*'-9'        ,34*'-9'     ,& ! 6-39
                 'OERSTED'      ,'OERSTED'   ,& ! 40      OERSTED
                 'CHAMP'        ,'CHAMP'     ,& ! 41      CHAMP
-                8*'-9'         ,8*'-9'      ,& ! 42-49
+                'terraSARX'    ,'terraSARX' ,& ! 42      terra-SAR-X
+                 7*'-9'         ,7*'-9'     ,& ! 43-49
                 'MET-3'        ,'MET-3'     ,& ! 50      METEOSAT
                 'MET-4'        ,'MET-4'     ,& ! 51      METEOSAT
                 'MET-5'        ,'MET-5'     ,& ! 52      METEOSAT
@@ -1342,8 +1343,8 @@ IMPLICIT NONE
                 'GMS-5'        ,'GMS-5'     ,& ! 152     GMS
                 18*'-9'        , 18*'-9'    ,& ! 153-170
                 'MTSAT-1R'     ,'MTSAT-1R'  ,& ! 171     MTSAT
-                'MTSAT-2'      ,'MTSAT-2 '  ,& ! 172     MTSAT
-                27*'-9'        , 27*'-9'    ,& ! 173-199     		
+                'MTSAT-2R'     ,'MTSAT-2R'  ,& ! 172     MTSAT
+                27*'-9'        , 27*'-9'    ,& ! 172-199     		
                 '-9'           ,'NOAA-8'    ,& ! 200     NOAA
                 'NOAA-11'      ,'NOAA-9'    ,& ! 201     NOAA
                 '-9'           ,'NOAA-10'   ,& ! 202     NOAA

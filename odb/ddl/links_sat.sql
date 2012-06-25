@@ -9,7 +9,7 @@ SET $codetype = -1;
 UPDATED;
 
 CREATE VIEW links_sat AS
-  SELECT sat
+  SELECT sat, body
     FROM hdr
   WHERE obstype=$satem 
     AND  (($codetype == -1) OR (codetype == $codetype))

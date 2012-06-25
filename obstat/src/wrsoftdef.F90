@@ -51,6 +51,7 @@ if (sta(idx)%kind==8) then
     write(iout,'(''fovgrib= '',a)') sta(idx)%fovgrib
     write(iout,'(''solartimegrib= '',a)') sta(idx)%solartimegrib
     write(iout,'(''orbitstat= '',a)') sta(idx)%orbitstat
+    write(iout,'(''locgrib= '',a)') sta(idx)%locgrib
 endif
 
 ! Write area name if available, else bounds.
@@ -77,7 +78,10 @@ else
 endif
 
 if (sta(idx)%kind==8) then
-   write(iout,'(''grid= '',a,f4.1)') sta(idx)%gridtyp, sta(idx)%resol
+   write(iout,'(''grid= '',a,1x,f5.1,2(1x,f6.1))') sta(idx)%gridtyp, sta(idx)%resol,sta(idx)%zhlon,sta(idx)%zhlat
+   if (sta(idx)%locgrib == 'y') then
+     write(iout,'(''locareas= '',30(a9,1x))') (sta(idx)%locareas(jk),jk=1,sta(idx)%nbrlocareas)
+   endif
    write(iout,'(''surfaces= '', 4(I1,1X))') (sta(idx)%surfs(jk),jk=1,sta(idx)%nbsurf)
    write(iout,'(''tslot= '',I2)') sta(idx)%tslot
 endif
@@ -185,7 +189,8 @@ if (lhuman) then
   if (sta(idx)%flagsel(1)==10) write(iout,*) 'flagfilter=10 (not rejected data)'
   if (sta(idx)%flagsel(1)==11) write(iout,*) 'flagfilter=11 (active and passive)'
   if (sta(idx)%flagsel(1)==12) write(iout,*) 'flagfilter=12 (good reo3 data)'
-  if (sta(idx)%flagsel(1)==12) write(iout,*) 'flagfilter=13 (fg rejected data)'
+  if (sta(idx)%flagsel(1)==13) write(iout,*) 'flagfilter=13 (fg rejected data)'
+  if (sta(idx)%flagsel(1)==14) write(iout,*) 'flagfilter=14 (not blacklisted data)'
 else
   if (sta(idx)%kind==8) then
     write(iout,'(''flagfilter= '',10(I3,1X))') (sta(idx)%flagsel(jk),jk=1,sta(idx)%nbflag)

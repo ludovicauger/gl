@@ -7,7 +7,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPMALD_DISTR
 
-#ifdef DOC
 
 !**** *EPRFI1BAD* - Prepare spectral fields for inverse Legendre transform
 
@@ -51,7 +50,6 @@ USE TPMALD_DISTR
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

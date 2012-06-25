@@ -35,7 +35,7 @@ c       99 if fore and aft outer beams missing
 
 
         if(ns02 < 1 .or. ns04 < 1) then
-!          WRITE(*,*) 'Not enought sigma0s for retrieval'
+        ! WRITE(*,*) 'Not enought sigma0s for retrieval'
           obeam_check = 99
           goto 80
         endif
