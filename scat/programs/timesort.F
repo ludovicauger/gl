@@ -51,6 +51,7 @@ C     Hans Hersbach  22/01/04  Redesign algorithm,
 C                              remove system calls
 C     Hans Hersbach  02/04/07  Allow for lat/lon out of range
 C                              Such observation are removed elsewhere
+C     F. Guillaume   12/11/09  check for memeory allocation
 C
 C
       PARAMETER(JPXMSG=400)
@@ -442,11 +443,12 @@ c			 of the sorted elements.
 c
       dimension itab1(*),itab2(*),index(*)
       integer,allocatable :: iwork1(:),iwork2(:)
+      integer :: iretalloc
 
 c     copy the input arrays into working arrays
 
-      allocate(iwork1(n))
-      allocate(iwork2(n))
+      allocate(iwork1(n),iwork2(n),STAT=iretalloc)
+      if (iretalloc /= 0) stop 'Cannot allocate memory for iwork1 & 2'
 
       do i=1,n
 	iwork1(i)=itab1(i)

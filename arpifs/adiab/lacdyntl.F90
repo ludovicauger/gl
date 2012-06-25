@@ -1,14 +1,12 @@
 SUBROUTINE LACDYNTL(CDCONF,KST,KPROF,PDT,&
  & PSLHDA,PSLHDD0,&
- & PUT95 ,PVT95,&
  & PGFL,&
- & PRE0,PKAP0,PDELP0,PRDELP0,PEVEL0,PVVEL0,PSGRTL,PSGRTM,&
+ & PRE0,PKAP0,PRDELP0,PEVEL0,PVVEL0,PSDVBC0,PSGRTL,PSGRTM,&
  & PGFL5,&
- & PRE5,PKAP5,PDELP5,PRDELP5,PEVEL5,PVVEL5,PSGRT5L,PSGRT5M,&
+ & PRE5,PKAP5,PRDELP5,PEVEL5,PVVEL5,PSDVBC5,PSGRT5L,PSGRT5M,&
  & PGM,PRCORI,PGOMVRL,PGOMVRM,&
  & POROG,POROGL,POROGM,&
  & PGMV,PGMVS,PB1,PB2,PGMVT1,PGMVT1S, &
- & PEDOTT95,PUNLT95,PVNLT95,PTNLT95,PSPNLT95,&
  & PGMV5,PGMV5S,PB15)  
 
 !**** *LACDYNTL* Semi-Lagrangian scheme.  (tangent-linear version)
@@ -49,10 +47,12 @@ SUBROUTINE LACDYNTL(CDCONF,KST,KPROF,PDT,&
 !          PGFL    - GFL variables at full levels.
 !          PRE0    - hydrostatic pressure "prehyd" at half levels at t.
 !          PKAP0   - "R/cp" at full levels at t.
-!          PDELP0  - pressure depth of layers at t.
-!          PRDELP0 - 1/PDELP0 at t.
+!          PRDELP0 - 1/(pressure depth of layers) at t.
 !          PEVEL0  - "(etadot d prehyd/d eta)" at half levels at t.
 !          PVVEL0  - "omega/prehyd" at full levels at t.
+!          PSDVBC0 - vertical integral of divergence computed in "gpcty",
+!                    including the "lrubc" and "delta m=1" contributions
+!                    of "etadot d prehyd / d eta".
 !          PSGRTL  - zonal component of the pressure force term
 !                    (grad(phi)+RT grad(p)).
 !          PSGRTM  - meridian component of the pressure force term.
@@ -71,7 +71,6 @@ SUBROUTINE LACDYNTL(CDCONF,KST,KPROF,PDT,&
 !          PB2     - "SLBUF2" buffer.
 !          PGMVT1  - GMV variables at t+dt.
 !          PGMVT1S - GMVS variables at t+dt.
-!          PEDOTT95 to PSPNLT95: trajectory variables. 
 !          PGMV5,PGMV5S,PB15: trajectory for PGMV,PGMVS,PB1.
 
 !        Implicit arguments :
@@ -105,6 +104,7 @@ SUBROUTINE LACDYNTL(CDCONF,KST,KPROF,PDT,&
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !   F. Vana  13-Jan-2009: Computation of KAPPA for SLHD
+!   K.Yessad (Aug 2009): remove NTRSLTYPE/=2 cases
 !  ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -126,24 +126,22 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDA(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDD0(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT95(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP0(NPROMA,0:NFLEVG+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDVBC0(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE5(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP5(NPROMA,0:NFLEVG+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL5(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL5(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDVBC5(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRT5L(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRT5M(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
@@ -159,11 +157,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NPROMA,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(NPROMA,YT1%NDIMS)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEDOTT95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUNLT95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVNLT95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTNLT95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPNLT95(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV5(NPROMA,NFLEVG,YT5%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV5S(NPROMA,YT5%NDIMS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB15(NPROMA,NFLDSLB15)
@@ -225,8 +218,7 @@ CALL LASSIETL(KST,KPROF,PRCORI,PGMV,PGMVS,PGFL, &
 !              ---------------------------------------------------------------
 
 CALL LAVENTTL(KST,KPROF,LL2TLFF1,PSGRTL,PSGRTM,ZDTS2,PRCORI,&
- & PRDELP0,PEVEL0,PGMV,PB1,PB2, &
- & PSGRT5L,PSGRT5M,PRDELP5,PEVEL5,PGMV5,PUT95,PVT95,PEDOTT95,PB15)
+ & PRDELP0,PEVEL0,PGMV,PB1,PB2,PRDELP5,PEVEL5)
 
 !     ------------------------------------------------------------------
 
@@ -238,7 +230,7 @@ CALL LATTEXTL(KST,KPROF,ZDTS2,ZBT,ZBDT,ZESGP,ZESGM,&
  & ZGAGT0L,ZGAGT0M,ZTOD0,PSGRTL,PSGRTM,PKAP0,PVVEL0,PRDELP0,PEVEL0,&
  & PGFL,PGMV,PGMVT1,PB1,PB2,&
  & ZGAGT5L,ZGAGT5M,ZTOD5,PSGRT5L,PSGRT5M,PKAP5,PVVEL5,PRDELP5,PEVEL5,&
- & PGMV5,PGFL5,PUNLT95,PVNLT95,PTNLT95,PB15)
+ & PGMV5,PGFL5)
 
 !     ------------------------------------------------------------------
 
@@ -246,9 +238,9 @@ CALL LATTEXTL(KST,KPROF,ZDTS2,ZBT,ZBDT,ZESGP,ZESGM,&
 !              ------------------------------------------------------
 
 CALL LATTESTL(KST,KPROF,ZDTS2,ZBDT,ZESGP,ZESGM,&
- & POROG,POROGL,POROGM,ZSDIV0,PEVEL0,PDELP0,PRE0,PGMVS,&
+ & POROG,POROGL,POROGM,ZSDIV0,PSDVBC0,PRE0,PGMVS,&
  & PGMV,PGMVT1S,PB1,PB2, &
- & ZSDIV5,PEVEL5,PDELP5,PRE5,PGMV5,PGMV5S,PSPNLT95,PB15)
+ & PSDVBC5,PRE5,PGMV5,PGMV5S)
 
 !     ------------------------------------------------------------------
 
@@ -264,6 +256,9 @@ ENDIF
 !*       7.    UPPER AND LOWER LATERAL BOUNDARIES CONDITIONS.
 !              ----------------------------------------------
 
+! ky: top and bottom values of PB15 are currently filled there, but
+! for ntrsltype=2 this is probably better to fill them in CPG_DYN_TL
+! just after the call to GET_TRAJ_SLAG.
 CALL LAVABOTL(KST,KPROF,LL2TLFF1,PB15,PB1)
 
 !     ------------------------------------------------------------------

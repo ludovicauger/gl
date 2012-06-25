@@ -1,0 +1,69 @@
+!     ##################################
+      SUBROUTINE OPEN_WRITE_COVER_TEX_LFI(KTEX)
+!     ##################################
+!
+!!****  *OPEN_WRITE_COVER_TEX_LFI* - opens cover listing file (in MESONH universe)
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2003 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODI_OPEN_FILE_LFI
+!
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+INTEGER, INTENT(OUT) :: KTEX ! logical unit of Tex file
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER           :: IRESP
+CHARACTER(LEN=28) :: YTEX           ! name of tex file
+CHARACTER(LEN=11) :: YFORM
+CHARACTER(LEN=9)  :: YACTION
+CHARACTER(LEN=6)  :: YACCESS
+CHARACTER(LEN=6)  :: YPOSITION
+!-------------------------------------------------------------------------------
+!
+!*       5.     Prints of cover parameters in a tex file
+!               ----------------------------------------
+!
+YTEX  = 'class_cover_data.tex'
+YFORM = 'FORMATTED'
+YACTION = 'READWRITE'
+YACCESS  = '   '
+YPOSITION  = 'ASIS'
+CALL OPEN_FILE_LFI(KTEX,YTEX,YFORM,YACTION,YACCESS,YPOSITION,IRESP)
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE OPEN_WRITE_COVER_TEX_LFI

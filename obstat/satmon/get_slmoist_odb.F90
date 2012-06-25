@@ -37,29 +37,33 @@ program get_slmoist_odb
   CHARACTER(LEN=30), PARAMETER   ::  view = 'smon_slmoist'            , &! ODB view
                                      view_info = 'odb_info'      ! view for date only 
                                          
-  INTEGER, PARAMETER    ::        &     ! Self-explanatory index pointers for ODB retrieval
-    iexp_ver       = 1              ,&  ! experiment version id  (read just once)  \
-    ian_date       = 2              ,&  ! analysis date          (  "    "    " )   > Order defined by view_info
-    ian_time       = 3              ,&  !    "     time          (  "    "    " )  /
-    idate          = 1              ,&  !\
-    itime          = 2              ,&  ! \
-    isatid         = 3              ,&  !  \
-    ilat           = 4              ,&  !   \
-    ilon           = 5              ,&  !    \
-    iobsval        = 6              ,&  !      \
-    ifgdep         = 7              ,&  !       \
-    iandep         = 8              ,&  !        \
-    iactive        = 9             ,&  !          /
-    ipassive       = 10             ,&  !         /
-    irejected      = 11             ,&  !        /
-    iblacklisted   = 12             ,&  !       /
-    irdb_rejected  = 13             ,&  !      /
-    idat_redundant = 14             ,&  !     /
-    ilev_redundant = 15             ,&  !    /
-    iduplicate     = 16             ,&  !   /
-    iredundant     = 17             ,&  !  /
-    ivarqc         = 18             ,&  ! /
-    ifg            = 19                 !/
+! Self-explanatory index pointers for ODB retrieval:
+! iexp_ver : experiment version id  (read just once)  \
+! ian_date : analysis date          (  "    "    " )   > Order defined by view_info
+! ian_time :    "     time          (  "    "    " )  /
+  INTEGER, PARAMETER    ::        &
+    iexp_ver       = 1              ,&
+    ian_date       = 2              ,&
+    ian_time       = 3              ,&
+    idate          = 1              ,&
+    itime          = 2              ,&
+    isatid         = 3              ,&
+    ilat           = 4              ,&
+    ilon           = 5              ,&
+    iobsval        = 6              ,&
+    ifgdep         = 7              ,&
+    iandep         = 8              ,&
+    iactive        = 9             ,&
+    ipassive       = 10             ,&
+    irejected      = 11             ,&
+    iblacklisted   = 12             ,&
+    irdb_rejected  = 13             ,&
+    idat_redundant = 14             ,&
+    ilev_redundant = 15             ,&
+    iduplicate     = 16             ,&
+    iredundant     = 17             ,&
+    ivarqc         = 18             ,&
+    ifg            = 19
   INTEGER, PARAMETER :: &
     nchans=1           ,& ! Number of channels per FOV is hardcoded to 1 for this routine
     iunit=60           ,&

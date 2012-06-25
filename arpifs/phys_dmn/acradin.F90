@@ -1,6 +1,6 @@
 !OPTIONS XOPT(NOEVAL)
 !-----------------------------------------------------------------------
-SUBROUTINE ACRADIN(KIDIA,KFDIA,KLON,KGL1,KGL2,KTDIA,KLEV,&
+SUBROUTINE ACRADIN(KIDIA,KFDIA,KLON,KLEV,&
  !-----------------------------------------------------------------------
  !        ENTREES
  & KMODE , KFLUX , KRAD,&
@@ -13,8 +13,7 @@ SUBROUTINE ACRADIN(KIDIA,KFDIA,KLON,KGL1,KGL2,KTDIA,KLEV,&
  & PFRTHC, PFRTH , PFRSOC, PFRSO,PSFSWDIR,PSFSWDIF,&
  & PFSDNN, PFSDNV, PCTRSO, PCEMTR, PTRSOD,&
  ! - LOCK ARGUMENTS .
- & PPIZA_DST,PCGA_DST,PTAUREL_DST,&
- & CDLOCK)
+ & PPIZA_DST,PCGA_DST,PTAUREL_DST)
 
 !**** *ACRADIN* - GESTION MEMOIRE POUR COMPATIBILITE AVEC FTN STANDARD.
 
@@ -81,14 +80,16 @@ SUBROUTINE ACRADIN(KIDIA,KFDIA,KLON,KGL1,KGL2,KTDIA,KLEV,&
 !        05-10, F. Bouyssel - 3 New arguments PCTRSO,PCEMTR,PTRSOD
 !      2005-10-10 Y. Seity : 3 optional arguments for dust optical properties 
 !      2005-12, A. ALias - Use 6 aerosols in call RFMR
+!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY   , ONLY : LRAYFM   ,LRAYFM15
-USE YOMPRAD  , ONLY : NRIMAX
 USE YOERAD   , ONLY : NSW
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -96,12 +97,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGL1 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGL2 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMODE 
-INTEGER(KIND=JPIM)               :: KFLUX ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KRAD ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLUX
+INTEGER(KIND=JPIM),INTENT(IN)    :: KRAD
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD(KLON,NSW) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP(KLON,NSW) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRS(KLON,KLEV+1) 
@@ -137,7 +135,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFSDNV(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCTRSO(KLON,2)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCEMTR(KLON,2)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRSOD(KLON)
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
+
+!-----------------------------------------------------------------------
 ! - 2D (0:KLEV) FLUXES .
 
 ! PFRSO      : SHORTWAVE RADIATIVE FLUX.
@@ -155,18 +154,19 @@ REAL(KIND=JPRB) :: ZTH (KLON,KLEV+1)
 ! Arrays containing PROGNOSTIC OZONE MIXING RATIO for RADINT (ECMWF)
 ! ZECPO3    : FULL LEVEL PROGNOSTIC OZONE MIXING RATIO 
 
-INTEGER(KIND=JPIM) :: ISPROMA, JGL, JLON, JLEV
+INTEGER(KIND=JPIM) :: JGL, JLON, JLEV
+INTEGER(KIND=JPIM) :: ITDIA_USELESS
 REAL(KIND=JPRB) :: ZAER(KLON,KLEV,6) 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
+!-----------------------------------------------------------------------
+
 #include "recmwf.intfb.h"
 #include "rfmr.intfb.h"
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACRADIN',0,ZHOOK_HANDLE)
-IF (CDLOCK /= 'ACRADIN') CALL ABOR1('ACRADIN:BAD NUMB OF ARGS!')
+!-----------------------------------------------------------------------
 
 !  AEROSOLS FOR LRAYFM15
 DO JGL=1,6
@@ -177,20 +177,22 @@ DO JGL=1,6
   ENDDO
 ENDDO
 
+! ITDIA_USELESS (=KTDIA) is actually not used in RECMWF and RFMR.
+ITDIA_USELESS=1
 IF (LRAYFM) THEN
-    CALL RECMWF (KIDIA  , KFDIA  , KLON , KTDIA, KLEV,&
-     & KMODE,&
-     & PALBD  , PALBP , PAPRS  , PAPRSF, PCCO2 , PNEB  ,&
-     & PQO3   , PAER  , PDELP  , PEMIS , PMU0  ,&
-     & PQ     , PQSAT , PQICE  , PQLI  , PLSM  , PT    , PTS,&
-     & PEMTD  , PEMTU , PTRSO  ,&
-     & ZTH    , PCTRSO, PCEMTR , PTRSOD,& 
-     & PFRTHC , PFRTH , PFRSOC, PFRSO, PSFSWDIR, PSFSWDIF,&
-     & PFSDNN, PFSDNV ,&
-     & PPIZA_DST,PCGA_DST,PTAUREL_DST)
+  CALL RECMWF (KIDIA  , KFDIA  , KLON , ITDIA_USELESS, KLEV,&
+   & KMODE,&
+   & PALBD  , PALBP , PAPRS  , PAPRSF, PCCO2 , PNEB  ,&
+   & PQO3   , PAER  , PDELP  , PEMIS , PMU0  ,&
+   & PQ     , PQSAT , PQICE  , PQLI  , PLSM  , PT    , PTS,&
+   & PEMTD  , PEMTU , PTRSO  ,&
+   & ZTH    , PCTRSO, PCEMTR , PTRSOD,& 
+   & PFRTHC , PFRTH , PFRSOC, PFRSO, PSFSWDIR, PSFSWDIF,&
+   & PFSDNN, PFSDNV ,&
+   & PPIZA_DST,PCGA_DST,PTAUREL_DST)
 ELSEIF (LRAYFM15) THEN
   CALL RFMR &
-   & ( KIDIA  , KFDIA  , KLON , KTDIA, KLEV,&
+   & ( KIDIA  , KFDIA  , KLON , ITDIA_USELESS, KLEV,&
    & KMODE  , KFLUX , KRAD,&
    & PALBD  , PALBP , PAPRS , PAPRSF, PCCO2, PNEB,&
    & PQO3   , ZAER,&
@@ -201,5 +203,6 @@ ELSEIF (LRAYFM15) THEN
    & PFRTHC , PFRTH , PFRSOC, PFRSO)  
 ENDIF
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACRADIN',1,ZHOOK_HANDLE)
 END SUBROUTINE ACRADIN

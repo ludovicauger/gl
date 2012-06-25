@@ -1,5 +1,5 @@
-SUBROUTINE ECHIEN(CDNAMC,KNUM,KTYPTR,LDMAP,&
- & KTRONC,KDGL,KNXLON,KNLOPA,KNOZPA,PSINLA,&
+SUBROUTINE ECHIEN(CDNAMC,KTYPTR,LDMAP,&
+ & KTRONC,KDGL,KNXLON,KNLOPA,PSINLA,&
  & KFLEV,PREF,PVALH,PVBH,KINF,&
  & PEPS,KULOUT)  
 
@@ -8,16 +8,13 @@ SUBROUTINE ECHIEN(CDNAMC,KNUM,KTYPTR,LDMAP,&
 !     Purpose.
 !     --------
 !           It controls coherence between defined geometry and ALADIN
-!       file. In the case of inconsistency it calls ABORT. This
+!       file. In the case of inconsistency it calls ABOR1. This
 !       routine could be also used in order to simply get full
 !       information from the cadre.
 
 !**   Interface.
 !     ----------
-!        *CALL* *ECHIEN(CDNAMC,KNUM,KTYPTR,LDMAP,
-!    S            KTRONC,KDGL,KNXLON,KNLOPA,KNOZPA,PSINLA,
-!    S            KFLEV,PREF,PVALH,PVBH,KINF,
-!    S            PEPS,KULOUT)
+!        *CALL* *ECHIEN(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -36,7 +33,6 @@ SUBROUTINE ECHIEN(CDNAMC,KNUM,KTYPTR,LDMAP,&
 !        KDGL          ...   Number of latitudes without poles
 !        KNXLON        ...   Max. number of longitudes at a parallel
 !        KNLOPA        ...   Limited Area characteristics
-!        KNOZPA        ...   Subtruncations ... not checked
 !        PSINLA        ...   Horizontal geometry characteristics
 !        KFLEV         ...   Number of vertical levels
 !        PREF          ...   Reference pressure
@@ -47,7 +43,6 @@ SUBROUTINE ECHIEN(CDNAMC,KNUM,KTYPTR,LDMAP,&
 !        Input :
 !        -------
 
-!        KNUM          ...   Number of logical unit to be assigned
 !        PEPS          ...   Precision of the tests on real variables
 !        KINF          ...   Key:
 !                            -1 ==> Checks for climate file
@@ -70,8 +65,7 @@ SUBROUTINE ECHIEN(CDNAMC,KNUM,KTYPTR,LDMAP,&
 
 !     Externals.
 !     ----------
-!        FACIES
-!        Called by SUSPEC SUGRIDF RDTRA SUSPECB UPDCLISM/DM NOEUD
+!        EGGX_N, some FA.. routines.
 
 !     Reference.
 !     ----------
@@ -117,28 +111,24 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI , RA
-USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG
 
 IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM), PARAMETER :: JPXGEO=18
-INTEGER(KIND=JPIM), PARAMETER :: JPXIND=1
 INTEGER(KIND=JPIM), PARAMETER :: JPXPAH=8
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KFLEV 
 CHARACTER(LEN=16),INTENT(IN)     :: CDNAMC
-INTEGER(KIND=JPIM)               :: KNUM ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KTYPTR 
 LOGICAL           ,INTENT(INOUT) :: LDMAP 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KTRONC 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KDGL 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KNXLON 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KNLOPA(JPXPAH) 
-INTEGER(KIND=JPIM)               :: KNOZPA(JPXIND) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA(JPXGEO) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREF 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVALH(0:KFLEV) 
@@ -200,7 +190,7 @@ CALL FACIES(CDNAMC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,&
 
 IF (KINF == 1) THEN
   IF (INIVER > KFLEV) THEN
-    CALL ABOR1('CHIEN : MAX. NUMBER OF LEVEL IN MODEL TOO SMALL !')
+    CALL ABOR1('ECHIEN : MAX. NUMBER OF LEVEL IN MODEL TOO SMALL !')
   ENDIF
 ENDIF
 
@@ -212,7 +202,7 @@ ENDIF
 IF(ITYPTR > 0) THEN
   WRITE(KULOUT,*) 'YOU ARE USING A FILE ARPEGE ',&
    & 'WHILE THE MODEL EXPECTS A FILE ALADIN'  
-  CALL ABOR1('ECHIEN: ABOR1 CALLED')
+  CALL ABOR1('ECHIEN: ABOR1 CALLED 2')
 ELSE
   ITYPTR = - ITYPTR
   LLMAP=ZCODIL >= 0.0_JPRB
@@ -245,7 +235,7 @@ IF(ZSINLA(1) >= 0.0_JPRB) THEN
   ZLATC=ZSINLA(3)
 
   IF (ZRPK < 0.0_JPRB) THEN
-!   latlon case :
+    ! latlon case :
     IF (ZLON1 <= ZLON2) THEN 
       ZLONC=MOD(0.5_JPRB*(ZLON1+ZLON2),Z2PI)
     ELSE
@@ -255,7 +245,7 @@ IF(ZSINLA(1) >= 0.0_JPRB) THEN
     ZDELX=ZSINLA(15)
     ZDELY=ZSINLA(16)
   ELSEIF(LLMAP) THEN
-!   projection
+    ! projection
     ALLOCATE(ZGELAM(INLOPA(3):INLOPA(4),INLOPA(5):INLOPA(6)))
     ALLOCATE(ZGELAT(INLOPA(3):INLOPA(4),INLOPA(5):INLOPA(6)))
     ALLOCATE(ZGM(INLOPA(3):INLOPA(4),INLOPA(5):INLOPA(6)))
@@ -398,9 +388,9 @@ IF((KINF == 0).OR.(KINF == -1).OR.(KINF == -2).OR.(KINF == -3)) THEN
 
     IF(INLOPA(2) == 0) THEN
       IF(KNLOPA(2) /= 0) THEN
-!             Abort when extension zone in argument is NOT null
+        ! Abort when extension zone in argument is NOT null
         IF ((KNLOPA(4)-KNLOPA(3)+1 /= KNXLON).OR.&
-           & (KNLOPA(6)-KNLOPA(5)+1 /= KDGL)) THEN  
+         & (KNLOPA(6)-KNLOPA(5)+1 /= KDGL)) THEN  
           IF(KINF == 0.OR.KINF == -1) THEN
             WRITE(KULOUT,*) 'HORIZONTAL DOMAIN INDICATOR (NDOM) ',&
              & 'MISMATCH : ',&
@@ -421,9 +411,9 @@ IF((KINF == 0).OR.(KINF == -1).OR.(KINF == -2).OR.(KINF == -3)) THEN
       ENDIF
     ELSE
       IF(KNLOPA(2) == 0) THEN
-!             Warning when extension zone in file is NOT null
+        ! Warning when extension zone in file is NOT null
         IF ((INLOPA(4)-INLOPA(3)+1 /= INXLON).OR.&
-           & (INLOPA(6)-INLOPA(5)+1 /= INLATI)) THEN  
+         & (INLOPA(6)-INLOPA(5)+1 /= INLATI)) THEN  
           IF(KINF == 0.OR.KINF == -1) THEN
             WRITE(KULOUT,*) 'HORIZONTAL DOMAIN INDICATOR (NDOM) ',&
              & 'MISMATCH : ',&
@@ -537,14 +527,14 @@ IF((KINF == 0).OR.(KINF == -1).OR.(KINF == -2).OR.(KINF == -3)) THEN
 
 !*      3.5  Packing characteristics (fatal ???)
 
-  IF(INLOPA(1) /= KNLOPA(1)) THEN
+  IF(INLOPA(1) /= KNLOPA(1) .AND. (LLMAP .OR. LDMAP) ) THEN
     WRITE(KULOUT,*) ' PACKING PARAMETER MISMATCH : '&
      & ,'FILE = ',INLOPA(1), ' ; ARGUMENT = ',KNLOPA(1)  
     IERR=1
   ENDIF
 
   IF(IERR /= 0) THEN
-    CALL ABOR1('ECHIEN: ABOR1 CALLED')
+    CALL ABOR1('ECHIEN: ABOR1 CALLED 3.5')
   ENDIF
 
 !     ------------------------------------------------------------------
@@ -596,7 +586,7 @@ ELSEIF(KINF == 1) THEN
 
 ELSE
   WRITE(KULOUT,*) 'INTERNAL ERROR : KINF = ',KINF
-  CALL ABOR1('ECHIEN: ABOR1 CALLED')
+  CALL ABOR1('ECHIEN: ABOR1 CALLED 4.2')
 ENDIF
 
 DEALLOCATE(INLOPA)

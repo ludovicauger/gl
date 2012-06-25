@@ -1,0 +1,70 @@
+!     #############################
+      MODULE MODI_DEFAULT_CH_BIO_FLUX
+!     #############################
+INTERFACE
+      SUBROUTINE DEFAULT_CH_BIO_FLUX(OCH_BIO_FLUX)
+!
+!
+LOGICAL,  INTENT(OUT) :: OCH_BIO_FLUX  ! flag for the calculation of biogenic fluxes
+!
+END SUBROUTINE DEFAULT_CH_BIO_FLUX
+!
+END INTERFACE
+END MODULE MODI_DEFAULT_CH_BIO_FLUX
+!
+!     ########################################################################
+      SUBROUTINE DEFAULT_CH_BIO_FLUX(OCH_BIO_FLUX)
+!     ########################################################################
+!
+!!****  *DEFAULT_CH_BIO_FLUX* - routine to set default values for the configuration for CH_BIO_FLUX scheme
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    08/2007 
+
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+LOGICAL,  INTENT(OUT) :: OCH_BIO_FLUX  ! flag for the calculation of biogenic fluxes
+
+!
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+!-------------------------------------------------------------------------------
+!
+OCH_BIO_FLUX= .FALSE.
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE DEFAULT_CH_BIO_FLUX

@@ -76,6 +76,8 @@
 !
 !     Modifications.
 !
+!          F. Guillaume  METEO FRANCE 12/11/09
+!               check for memory allocations
 !     -----------------------------------------------------------------
 
       USE QINVERT, ONLY : Sat_motion
@@ -193,6 +195,7 @@
       save :: first, iobs, iunit
       data first /.true./
 
+      integer :: iretalloc
 
 !     -----------------------------------------------------------------
 !*    0.  Initialize constants and variables.
@@ -269,7 +272,8 @@ c     work space into equal-sized pieces of length KEL.
 c     For QuikSCAT, there will usually be 76 subsets.
 
       nsubsets = KSUP(6)
-      allocate(values(np*nsubsets))
+      allocate(values(np*nsubsets),STAT=iretalloc)
+      if (iretalloc /= 0) stop 'Cannot allocate memory for values.'
       KEL=np
       CALL BUFREX(KBUFW,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2,
      1            KSEC3 ,KSEC4, KEL,CNAMES,CUNITS,KVALS,

@@ -35,7 +35,7 @@ SUBROUTINE CAN1
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NCONF    ,LELAM    ,NPROC
+USE YOMCT0   , ONLY : NCONF    ,LELAM    ,NPROC    ,LOBS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : NSTRIN   ,MYPROC   ,NPRCIDS
@@ -93,11 +93,11 @@ NSTEP = 0
 !  - 3 -  CHARGEMENT DES OBSERVATIONS
 !         ---------------------------
 
-CALL SUOBS
+IF (LOBS) CALL SUOBS
 
 !-----------------------------------------------------------------------
-!  - 4 -  LECTURE ET IMPRESSIONS DES NAMELIST NECESSAIRES A CANARI
-!         --------------------------------------------------------
+!  - 4 -  LECTURE ET IMPRESSIONS DES NAMELISTS NECESSAIRES A CANARI
+!         ---------------------------------------------------------
 
 CALL CANAMI
 CALL CANALI
@@ -147,7 +147,7 @@ ENDIF
 !  - 6 -  LANCEMENT DE L'ANALYSE
 !         ----------------------
 
-IF (LECFIO) CALL CANARI
+IF (LECFIO .OR. .NOT.LOBS) CALL CANARI
 
 CALL CAPRSURF
 CALL SPNORM(0)

@@ -1,7 +1,7 @@
 !     ######spl
     SUBROUTINE SHALLOW_CONVECTION( KLON, KLEV, KIDIA, KFDIA, KBDIA, KTDIA,        &
                                    PDTCONV, KICE, OSETTADJ, PTADJS,               &
-                                   PPABST, PZZ,                                   &
+                                   PPABST, PZZ, PTKECLS,                          &
                                    PTT, PRVT, PRCT, PRIT, PWT,                    &
                                    PTTEN, PRVTEN, PRCTEN, PRITEN,                 &
                                    KCLTOP, KCLBAS, PUMF,                          &
@@ -85,6 +85,7 @@
 !!         "        10/12/98 changes for ARPEGE
 !!         "        01/01/02 Apply conservation correction
 !!   F Bouyssel     05/11/08 Modifications for reproductibility
+!!   E. Bazile      20/07/09 Input of TKECLS.
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -126,6 +127,7 @@ REAL, DIMENSION(KLON,KLEV), INTENT(IN) :: PWT      ! grid scale vertical
                                                    ! velocity (m/s)
 REAL, DIMENSION(KLON,KLEV), INTENT(IN) :: PPABST   ! grid scale pressure at t
 REAL, DIMENSION(KLON,KLEV), INTENT(IN) :: PZZ      ! height of model layer (m) 
+REAL, DIMENSION(KLON),      INTENT(IN) :: PTKECLS  ! TKE in the CLS  (m2/s2) 
 !   
 REAL, DIMENSION(KLON,KLEV), INTENT(INOUT):: PTTEN  ! convective temperature 
                                                    ! tendency (K/s)
@@ -176,7 +178,7 @@ INTEGER, DIMENSION(:),ALLOCATABLE  :: ILFS    ! index for level of free sink
 INTEGER, DIMENSION(:), ALLOCATABLE :: ISDPL   ! index for parcel departure level
 INTEGER, DIMENSION(:),ALLOCATABLE  :: ISPBL   ! index for source layer top
 INTEGER, DIMENSION(:), ALLOCATABLE :: ISLCL   ! index for lifting condensation level 
-REAL, DIMENSION(:), ALLOCATABLE    :: ZSTHLCL ! updraft theta at LCL
+REAL, DIMENSION(:), ALLOCATABLE    :: ZSTHLCL ! updraft theta at LCL/L
 REAL, DIMENSION(:), ALLOCATABLE    :: ZSTLCL  ! updraft temp. at LCL
 REAL, DIMENSION(:), ALLOCATABLE    :: ZSRVLCL ! updraft rv at LCL
 REAL, DIMENSION(:), ALLOCATABLE    :: ZSWLCL  ! updraft w at LCL
@@ -400,7 +402,7 @@ ISPBL(:) = IKB
 !
 CALL CONVECT_TRIGGER_SHAL(  ITEST, KLEV,                              &
                             ZPRES, ZTH, ZTHV, ZTHEST,                 &
-                            ZRV, ZW, ZZ, ZSDXDY,                      &
+                            ZRV, ZW, ZZ, ZSDXDY, PTKECLS,             &
                             ZSTHLCL, ZSTLCL, ZSRVLCL, ZSWLCL, ZSZLCL, &
                             ZSTHVELCL, ISLCL, ISDPL, ISPBL, GTRIG1    )
 !
@@ -419,6 +421,7 @@ DEALLOCATE( ZW )
 !               we do calculus only in convective columns. This corresponds to
 !               a GATHER operation.
 !               --------------------------------------------------------------
+
 !
 ICONV = COUNT( GTRIG1(:) )
 IF ( ICONV == 0 )  THEN 
@@ -585,6 +588,7 @@ ZDXDY(:)  = XA25
 ZMFLCL(:) = XA25 * 1.E-3
 !
 !
+!
 CALL CONVECT_UPDRAFT_SHAL( ICONV, KLEV,                                     &
                            KICE, ZPRES, ZDPRES, ZZ, ZTHL, ZTHV, ZTHES, ZRW, &
                            ZTHLCL, ZTLCL, ZRVLCL, ZWLCL, ZZLCL, ZTHVELCL,   & 
@@ -597,6 +601,8 @@ CALL CONVECT_UPDRAFT_SHAL( ICONV, KLEV,                                     &
 !*           4.2    In routine UPDRAFT GTRIG1 has been set to false when cloud 
 !                   thickness is smaller than 3 km
 !                   -----------------------------------------------------------
+!
+!
 !
 !*       4.3    Allocate memory for downdraft variables
 !               ---------------------------------------
@@ -679,6 +685,7 @@ CALL CONVECT_UPDRAFT_SHAL( ICONV, KLEV,                                     &
           ! (+ - - tendencies for moisture )
 !
 !
+IF (LLSMOOTH) THEN
   DO JI = 1, ICONV
      JK = ICTL(JI)
      JKM= MAX(2,ICTL(JI)-1)
@@ -696,6 +703,7 @@ CALL CONVECT_UPDRAFT_SHAL( ICONV, KLEV,                                     &
      ZRIC(JI,JK)  = .2 * ZRIC(JI,JK)
      ZTHC(JI,JK)  = .2 * ZTHC(JI,JK)
   END DO
+ENDIF
 !
 !
           ! Compute vertical integrals - Fluxes

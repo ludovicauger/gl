@@ -4,6 +4,12 @@ SUBROUTINE MULTVDV(PVEC,PDIA,PROD)
 !     --------
 !       Compute A=VDV^t
 
+!        Explicit arguments :
+!        --------------------
+!         PVEC : matrix V           (in)
+!         PDIA : diagonal D         (in)
+!         PROD : matrix product A   (out)
+
 !     Author.
 !     -------
 !       Yannick Tremolet
@@ -16,20 +22,26 @@ SUBROUTINE MULTVDV(PVEC,PDIA,PROD)
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 
+! ------------------------------------------------------------------
+
 IMPLICIT NONE
 REAL(KIND=JPRB), INTENT(IN)  :: PVEC(:,:)
 REAL(KIND=JPRB), INTENT(IN)  :: PDIA(:)
 REAL(KIND=JPRB), INTENT(OUT) :: PROD(:,:)
 
+! ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: ilen,ji,jj,jk
 REAL(KIND=JPRB), ALLOCATABLE :: ZZ(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
 ! ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('MULTVDV',0,ZHOOK_HANDLE)
+! ------------------------------------------------------------------
 
 ilen=SIZE(PDIA)
 IF (SIZE(PVEC,1)/=ilen) CALL ABOR1('MULVDV: Error size PVEC 1')
@@ -66,5 +78,6 @@ ENDDO
 
 DEALLOCATE(ZZ)
 
+! ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MULTVDV',1,ZHOOK_HANDLE)
 END SUBROUTINE MULTVDV

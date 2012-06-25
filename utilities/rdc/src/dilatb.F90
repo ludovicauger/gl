@@ -1,7 +1,5 @@
 SUBROUTINE DILATB(KM,KNSMAX,KNSMIN,KULDILA,KULCONT,KULOUT,PALPHA,PBETA)  
 
-#ifdef DOC
-
 !**** *DILATB* - Writes dilatation matrix.
 
 !      Purpose.
@@ -52,9 +50,8 @@ SUBROUTINE DILATB(KM,KNSMAX,KNSMIN,KULDILA,KULCONT,KULOUT,PALPHA,PBETA)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad: Aug 2005 : A-level distribution of conf 911. 
 !                              Move code in DILATB.
-
+!        K. Yessad (June 2009): externalisation.
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -119,6 +116,18 @@ WRITE (CLDILA,'(A,I5.4)') 'WNUM',KM
 IREP=0
 CALL LFIECR(IREP,KULDILA,CLDILA,PBETA,(KNSMIN+1-KM)*(KNSMAX+1-KM))
 CALL LFIECR(IREP,KULCONT,CLDILA,PALPHA,(KNSMIN+1-KM)*(KNSMAX+1-KM))
+
+! * additional diagnostics:
+IF (KNSMAX <= 21) THEN
+  WRITE(KULOUT,'(A,I4,A)') ' ZONAL WAVE NUMBER ',KM,' PALPHA '
+  DO JN2=1,KNSMIN-KM+1
+    WRITE(KULOUT,'(22(1X,E10.3))') PALPHA(1:KNSMAX-KM+1,JN2)
+  ENDDO
+  WRITE(KULOUT,'(A,I4,A)') ' ZONAL WAVE NUMBER ',KM,' PBETA '
+  DO JN2=1,KNSMIN-KM+1
+    WRITE(KULOUT,'(22(1X,E10.3))') PBETA(1:KNSMAX-KM+1,JN2)
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 

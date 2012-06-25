@@ -1,0 +1,145 @@
+!     #######################
+      MODULE MODI_TREAT_FIELD
+!     #######################
+INTERFACE
+      SUBROUTINE TREAT_FIELD(HPROGRAM,HSCHEME,HFILETYPE,    &
+                            HSUBROUTINE,HFILENAME,HFIELD,   &
+                            PPGDARRAY,HSFTYPE               )
+      
+!
+CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM      ! Type of program
+CHARACTER(LEN=6),  INTENT(IN) :: HSCHEME       ! Scheme treated
+CHARACTER(LEN=6),  INTENT(IN) :: HFILETYPE     ! Type of the data file
+CHARACTER(LEN=6),  INTENT(IN) :: HSUBROUTINE   ! Name of the subroutine to call
+CHARACTER(LEN=28), INTENT(IN) :: HFILENAME     ! Name of the field file.
+CHARACTER(LEN=20), INTENT(IN) :: HFIELD        ! Name of the field.
+REAL, DIMENSION(:), INTENT(INOUT), OPTIONAL :: PPGDARRAY ! field on MESONH grid
+CHARACTER(LEN=3),   INTENT(IN),    OPTIONAL :: HSFTYPE
+!
+END SUBROUTINE TREAT_FIELD
+END INTERFACE
+END MODULE MODI_TREAT_FIELD
+!
+!
+!     ##############################################################
+      SUBROUTINE TREAT_FIELD(HPROGRAM,HSCHEME,HFILETYPE,    &
+                            HSUBROUTINE,HFILENAME,HFIELD,   &
+                            PPGDARRAY,HSFTYPE               )
+!     ##############################################################
+!
+!!**** *TREAT_FIELD* chooses which treatment subroutine to use
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!    METHOD
+!!    ------
+!!   
+!!    EXTERNAL
+!!    --------
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!    V. Masson        Meteo-France
+!!
+!!    MODIFICATION
+!!    ------------
+!!
+!!    Original    11/09/95
+!!
+!!    Modification
+!!    25/05/96    (V. Masson) remove useless case for HSUBROUTINE   
+!!    29/11/2002  (D. Gazen)  add HSFTYPE argument + call to read_binllvfast routine
+!!    03/2004     (V. MAsson) externalization
+!----------------------------------------------------------------------------
+!
+!*    0.     DECLARATION
+!            -----------
+!
+USE MODI_GET_LUOUT
+USE MODI_READ_DIRECT
+USE MODI_READ_LATLON
+USE MODI_READ_BINLLV
+USE MODI_READ_BINLLVFAST
+USE MODI_READ_ASCLLV
+USE MODI_AVERAGE2_MESH
+!
+IMPLICIT NONE
+!
+!*    0.1    Declaration of arguments
+!            ------------------------
+!
+CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM      ! Type of program
+CHARACTER(LEN=6),  INTENT(IN) :: HSCHEME       ! Scheme treated
+CHARACTER(LEN=6),  INTENT(IN) :: HFILETYPE     ! Type of the data file
+CHARACTER(LEN=6),  INTENT(IN) :: HSUBROUTINE   ! Name of the subroutine to call
+CHARACTER(LEN=28), INTENT(IN) :: HFILENAME     ! Name of the field file.
+CHARACTER(LEN=20), INTENT(IN) :: HFIELD        ! Name of the field.
+REAL, DIMENSION(:), INTENT(INOUT), OPTIONAL :: PPGDARRAY ! field on MESONH grid
+CHARACTER(LEN=3),   INTENT(IN),    OPTIONAL :: HSFTYPE
+!
+!*    0.2    Declaration of local variables
+!            ------------------------------
+!
+INTEGER :: ILUOUT
+!-------------------------------------------------------------------------------
+!
+CALL GET_LUOUT(HPROGRAM,ILUOUT)
+!
+!*    1.     Selection of type of reading (and point by point treatment)
+!            -----------------------------------------------------------
+!
+SELECT CASE (HFILETYPE)
+
+   CASE ('DIRECT')
+         CALL READ_DIRECT(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME)
+
+   CASE ('BINLLV')
+       CALL READ_BINLLV(HPROGRAM,HSUBROUTINE,HFILENAME)
+
+   CASE ('BINLLF')
+       CALL READ_BINLLVFAST(HPROGRAM,HSUBROUTINE,HFILENAME)
+
+   CASE ('ASCLLV')
+       CALL READ_ASCLLV(HPROGRAM,HSUBROUTINE,HFILENAME)
+
+   CASE ('LATLON')
+       CALL READ_LATLON(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME)
+
+   CASE DEFAULT
+     CALL ABOR1_SFX('TREAT_FIELD: FILE TYPE NOT SUPPORTED: '//HFILETYPE)
+
+END SELECT
+!
+!-------------------------------------------------------------------------------
+!
+!*    2.     Call to the adequate subroutine (global treatment)
+!            --------------------------------------------------
+!
+SELECT CASE (HSUBROUTINE)
+
+  CASE ('A_COVR')
+    CALL AVERAGE2_COVER
+
+  CASE ('A_OROG')
+    CALL AVERAGE2_OROGRAPHY
+
+  CASE ('A_MESH')
+    IF (.NOT. PRESENT(PPGDARRAY)) THEN
+      WRITE(ILUOUT,*) 'You asked to average a PGD field with A_MESH option,'
+      WRITE(ILUOUT,*) 'but you did not give the array to store this field'
+      CALL ABOR1_SFX('TREAT_FIELD: ARRAY IS MISSING')
+    END IF
+    CALL AVERAGE2_MESH(PPGDARRAY)
+
+END SELECT
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE TREAT_FIELD

@@ -34,7 +34,7 @@ USE YOMANCS  , ONLY : RDEGREES
 USE QALORI   , ONLY : RCALPH   ,RCAPRP   ,NCAMNS   ,NCAPLS   ,LCORRF
 USE QACTEX   , ONLY : LAEINC   ,LAEOMF   , &
  & LAEOMN   ,LAECHK   ,LAEPDS   ,LAEUVT   ,LAEHUM   ,&
- & LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,&
+ & LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,LECSST   ,&
  & LAEICS   ,LAECDS   ,LAESTU   ,LAESTA   ,LAEWIO   ,&
  & LAERFO   ,LVERAL   ,LAEUPFLG ,&
  & NAEINC   ,RCLIMCA  ,RCLISST  ,NSSTLIS  ,NSEAICE  ,&
@@ -113,6 +113,7 @@ LAEH2M  = .FALSE.
 LAEV1M  = .FALSE.
 LAESNM  = .FALSE.
 LAESST  = .FALSE.
+LECSST  = .FALSE.
 LAEICS  = .FALSE.
 LAECDS  = .FALSE.
 LAESTU  = .FALSE.
@@ -147,7 +148,7 @@ ENDIF
 WRITE (NULOUT,802) LAEINC , LAEOMF , LAEOMN , LAECHK , LAEPDS ,&
  & LAEUVT , LAEHUM , LAET2M , LAEH2M , LAEV1M ,&
  & LAESNM  
-WRITE (NULOUT,803) LAESST , LAEICS , LAECDS , LAESTU , LAESTA ,&
+WRITE (NULOUT,803) LAESST , LECSST , LAEICS , LAECDS , LAESTU , LAESTA ,&
  & LAEWIO , LAERFO , LVERAL , NAEINC , RCLIMCA,&
  & RCLISST, NSSTLIS, NSEAICE , RSNSA, RSNSB, RWPIA, RWPIB 
 
@@ -555,6 +556,7 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 
 803 FORMAT(&
  & ' LAESST  = analyse temperature surface mer        :   .',L1,'.',/,&
+ & ' LECSST  = use of ECMWF SST                       :   .',L1,'.',/,&
  & ' LAEICS  = initialisation champs de surface       :   .',L1,'.',/,&
  & ' LAECDS  = calcul champs diagnostics surface      :   .',L1,'.',/,&
  & ' LAESTU  = utilisation de stat. assimilees        :   .',L1,'.',/,&

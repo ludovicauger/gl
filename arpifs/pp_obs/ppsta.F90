@@ -69,12 +69,13 @@ USE YOMSTA   , ONLY : RZTROP   ,RZSTRA   ,RZSTR2   ,RZSTPO   ,&
  & VPSTPO   ,VPMESO   ,VPMES2   ,VPMEPO   ,VPABOV   ,&
  & VDTDZ1   ,VDTDZ2   ,VDTDZ3   ,VDTDZ4   ,VDTDZ5   ,&
  & VDTDZ6   ,VDTDZ7   ,VDTDZ8   ,VDTDZ9  
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVP 
-CHARACTER(LEN=*)                 :: CDATM ! Argument NOT used
+CHARACTER(LEN=*)  ,INTENT(IN)    :: CDATM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLOLEV 
@@ -82,7 +83,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPRES(KPROMA,KLEVP)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPRES(KPROMA,KLEVP) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTT(KPROMA,KLEVP) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTFI(KPROMA,KLEVP) 
+
 !     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IPRO(KPROMA,KLEVP)
 
 INTEGER(KIND=JPIM) :: JPPRO
@@ -99,6 +102,10 @@ LOGICAL :: LLPREF
 REAL(KIND=JPRB) :: ZROG, ZSTZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PPSTA',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !*       1.    Initialize
 !              ----------
 !      ZZ : Altitude du changement de gradient vertical de temperarure
@@ -108,7 +115,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*    1.0 INITIALISATION DE ZZ ET DE ZDTDZ
 
-IF (LHOOK) CALL DR_HOOK('PPSTA',0,ZHOOK_HANDLE)
 LLPREF=CDATM == 'PPREF'
 IF(.NOT.LLPREF) THEN
   ZZ(1)=0.0_JPRB

@@ -55,7 +55,7 @@ USE YOMTAG   , ONLY : MTAGGSUM
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMCST   , ONLY : RG       ,RDAY
 USE SURFACE_FIELDS_MIX, ONLY : SD_VX, YSD_VX, SP_CI, YSP_CI
-USE QACTEX   , ONLY : NSSTLIS  ,RCLISST  ,NSEAICE
+USE QACTEX   , ONLY : NSSTLIS  ,RCLISST  ,NSEAICE  ,LECSST
 USE QACLIM   , ONLY : LCLIM
 USE MPL_MODULE
 
@@ -70,10 +70,12 @@ CHARACTER (LEN = 16) ::  CLNOMF
 LOGICAL :: LLEX
 
 INTEGER(KIND=JPIM) :: IEND, IHIS, INDEX, IA2, IM2, IJ2, ILDAT, ITAG, &
- & IPROLEC, IREP, IST, JL, JSTGLO, IADAT, IFDAT, IA1, IM1, IJ1, IINF,IBLK
+ & IPROLEC, IREP, IST, JL, JSTGLO, IADAT, IFDAT, IA1, IM1, IJ1, IINF, IBLK, &
+ & NECSST
 
 REAL(KIND=JPRB) :: ZSL1, ZSL2, ZSL3, ZLICE, ZCAL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZFMIN, ZFMAX, ZFMEAN
 
 #include "fcttim.h"
 
@@ -322,7 +324,99 @@ ELSE
 ENDIF
 
 !**----------------------------------------------------------------------------
-!**   5.    Ecriture du champ dans le buffer.
+!**   5.    Read ECMWF SST and SIC and replace climatological SST field with 
+!**         ECMWF SST over open sea, NOT over lakes and sea ice
+!**         -------------------------------------------
+
+IF (LECSST) THEN
+  NECSST = 1
+ELSE
+  NECSST = 0
+ENDIF
+
+IF (NECSST == 1) THEN
+
+  WRITE(NULOUT,*)' Try to read ECMWF SST and SIC'
+  CLNOMF='ICMSHANALESST'
+  WRITE(NULOUT,*)'      CLNOMF:',CLNOMF
+  IPROLEC=1
+  INQUIRE(FILE=CLNOMF,EXIST=LLEX)
+  IF (.NOT.LLEX) THEN
+    WRITE(NULOUT,*)' No ECMWF SST and SIC'
+    LECSST = .FALSE.
+  ELSE
+    IHIS = 0
+    IF (MYPROC == IPROLEC) THEN
+      CALL FAITOU(IREP,NULCL1,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,&
+       & .FALSE.,1,1,IHIS,'CADRE SST')  
+      CALL FADIES(IREP,NULCL1,IDATEF)
+      IFDAT=IDATEF(1)*10000+IDATEF(2)*100+IDATEF(3)
+      IA1=NCCAA(NINDAT)
+      IM1=NMM(NINDAT)
+      IJ1=NDD(NINDAT)
+!**    CALL UPDCAL(IA1,IM1,IJ1,-NSSTLIS,IJ2,IM2,IA2,ILMO,99)
+!**    ILDAT=IA2*10000+IM2*100+IJ2
+      WRITE(NULOUT,'(''    date ANALYSE : '',I8,''    date SST ECMWF : '', &
+       & I8)') NINDAT,IFDAT  
+!**    IF ( IFDAT < ILDAT .OR. IFDAT > NINDAT ) THEN
+!**        WRITE(NULOUT,'(''  retard autorise : '',I2,'' jours donc '', &
+!**         & ''MAUVAISE DATE fichier'',/,''    --> application '', &
+!**         & ''rappel climatologique classique !'')') NSSTLIS  
+!**        NSSTLIS=0
+!**      ELSE
+!**        WRITE(NULOUT,'(''  retard autorise : '',I2,'' jours donc OK '')') NSSTLIS
+!**      ENDIF
+
+!**   Read ECMWF SST and SIC
+      WRITE(NULOUT,*) 'Read SEA.TEMPERA'
+      CALL FACILE(IREP,NULCL1,'SURF',0,'SEA.TEMPERA',ZHIS,.FALSE.)
+      ZSST(1:NGPTOT)=ZHIS(1:NGPTOT)
+      CALL DISGRID(1,0,NGPTOTG,ZHIS)
+
+      ZFMIN = MINVAL(ZSST)
+      ZFMAX = MAXVAL(ZSST)
+      ZFMEAN = SUM(ZSST)/FLOAT(NGPTOT)
+      WRITE(NULOUT,*)'  ZSST - MIN  =', ZFMIN 
+      WRITE(NULOUT,*)'  ZSST - MAX  =', ZFMAX 
+      WRITE(NULOUT,*)'  ZSST - MEAN =', ZFMEAN 
+
+      WRITE(NULOUT,*) 'Read SEA.ICECONC'
+      CALL FACILE(IREP,NULCL1,'SURF',0,'SEA.ICECONC',ZHIS,.FALSE.)
+      ZICE(1:NGPTOT)=ZHIS(1:NGPTOT)
+      CALL DISGRID(1,0,NGPTOTG,ZHIS)
+ 
+      ZFMIN = MINVAL(ZICE)
+      ZFMAX = MAXVAL(ZICE)
+      ZFMEAN = SUM(ZICE)/FLOAT(NGPTOT)
+      WRITE(NULOUT,*)'  ZICE - MIN  =', ZFMIN 
+      WRITE(NULOUT,*)'  ZICE - MAX  =', ZFMAX 
+      WRITE(NULOUT,*)'  ZICE - MEAN =', ZFMEAN 
+      CALL FAIRME(IREP,NULCL1,'UNKNOWN')
+    ENDIF
+  ENDIF
+
+  IF (NPROC > 1) THEN
+    ITAG=MTAGGSUM+146
+    CALL MPL_BROADCAST(NECSST,KROOT=IPROLEC,KTAG=ITAG,CDSTRING='CACLSST:')
+    IF (MYPROC /= IPROLEC .AND. NECSST>0) THEN
+      CALL DISGRID(1,1,NGPTOT,ZSST)
+      CALL DISGRID(1,1,NGPTOT,ZICE)
+    ENDIF
+  ENDIF
+
+!** Replace climatological SST with ECMWF SST,
+!** where this field NOT is missing (= -999.0)
+!** 
+  IF (LECSST) THEN     
+    DO JL = 1,NGPTOT
+      IF (ZSST(JL) > 270.0_JPRB) ZFIELD(JL)=ZSST(JL)
+    ENDDO
+  ENDIF
+
+ENDIF
+
+!**----------------------------------------------------------------------------
+!**   6.    Ecriture du champ dans le buffer.
 !**         --------------------------------
 
 ! position du champ de rappel SST dans le buffer

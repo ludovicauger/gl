@@ -76,7 +76,9 @@ SAVE
 !     MFP3DYN : max. number of 3D-dynamic fields neeeded for LFPART2
 !     MFP2DYN : max. number of 2D-dynamic fields neeeded for LFPART2
 !     NFPDPHY : maximum number of physical fields
-
+!     NFPCHKDAT: date control of an existing post-precessing file 
+!                =0 no abort if date differs
+!                =1 abort (default)
 !     The next keys force variables to be primitive for the post-processing :
 !     LFPNHPD : .TRUE. if pp of NH pressure departure
 !     LFPNHVD : .TRUE. if pp of NH vertical divergence
@@ -87,6 +89,8 @@ SAVE
 
 ! === SCIENTIFIC VARIABLES ===
 
+!     LFPSPEC: =.T. if pp. dyn. fields are written out as spectral coefficients
+!              =.F. if pp. dyn. fields are written out as grid point values.
 !     LFITP  : =1 if pp. fields on P levels should be fited ; =0 otherwise
 !     LFITT  : =1 if pp. fields on THETA levels should be fited ; =0 otherwise
 !     LFITV  : =1 if pp. fields on PV levels should be fited ; =0 otherwise
@@ -120,6 +124,8 @@ SAVE
 !              soil moisture in ISBA
 !     RFPVCAP: Minimum pressure of model level to provide an equatorial
 !              cap in the computation of variables on constant PV surfaces
+!     LFPISOPV : .T. => new diagnostic for computing an iso-PV level
+!     NITERPV : Nb of vertical iter (1, 2 or 3) used in iso-PV level computing
 !     NFPLNPR : 0 => conventional formulation of (delta P) : ln(P(l)/P(l-1))
 !               1 => formulation of (delta P) used in non hydrostatic model,
 !                    i.e. (P(l)-P(l-1))/SQRT(P(l)*P(l-1))
@@ -137,6 +143,7 @@ SAVE
 !               3 => from mto standart height (2 meters) as recomputed values
 !               4 => from mto standart height (2 meters) out of fluxes
 !                    (used for analysis)
+!     LFPCAPEX : if true XFU fields used for CAPE&CIN computation (with NFPCAPE)
 !     NFPSURFEX : Subcontract surface fields to SURFEX
 !               0 => no subcontract
 !               1 => transform native arp/ald surface fields to surfex fields
@@ -149,8 +156,7 @@ SAVE
 !     LMOCONVAR  : if true mocon is computed from N-1 level parameters (for varpack use)
 !     RENTRA     : entrainement coefficient, if 0, (default) no entrainement is performed,
 !                  allows to have an even more complicated choice of options for cape computation
-
-
+!     FPRHMIN,FPRHMAX: min and max allowed values for relative humidity in pp.
 
 CHARACTER (LEN = JPOSDIR) ::  CFPDIR
 CHARACTER (LEN = 5) ::  CFPFMT
@@ -226,6 +232,8 @@ REAL(KIND=JPRB) :: RFPCSAB
 REAL(KIND=JPRB) :: RFPCD2
 REAL(KIND=JPRB) :: RFPVCAP
 REAL(KIND=JPRB) :: RENTRA
+REAL(KIND=JPRB) :: FPRHMIN
+REAL(KIND=JPRB) :: FPRHMAX
 LOGICAL :: LFITP
 LOGICAL :: LFITT
 LOGICAL :: LFITV
@@ -241,10 +249,14 @@ LOGICAL :: LFPLOSP
 LOGICAL :: LFPRH100
 LOGICAL :: LMOCONVAR
 LOGICAL :: LPUTZS
+LOGICAL :: LFPISOPV
+LOGICAL :: LFPCAPEX
 INTEGER(KIND=JPIM) :: NFPLAKE
 INTEGER(KIND=JPIM) :: NFPXLEV
 INTEGER(KIND=JPIM) :: NFPDPHY
 INTEGER(KIND=JPIM) :: NFPSURFEX
 INTEGER(KIND=JPIM) :: NFPMASK
+INTEGER(KIND=JPIM) :: NFPCHKDAT
+INTEGER(KIND=JPIM) :: NITERPV
 !     ------------------------------------------------------------------
 END MODULE YOMFPC

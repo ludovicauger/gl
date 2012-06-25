@@ -14,8 +14,8 @@ USE YOMAFN   , ONLY : GFP_XTCC ,GFP_X10U ,GFP_X10V ,GFP_X2T  ,GFP_X2SH , &
  & GFP_XTSR ,GFP_XTTR ,GFP_XX2HU,GFP_XN2HU,TFP_ASMC ,TFP_TX   , &
  & GFP_XLSG ,GFP_XCSG , &
  & GFP_XLSH ,GFP_XCSH ,TFP_TN   ,TFP_CAPE ,TFP_HUN  ,TFP_HUX 
-USE YOMFPC   , ONLY : CFPXFU   ,NFPXFU   ,CFP2DF   ,NFP2DF   ,NFPCAPE ,&
- & LMOCONVAR
+USE YOMFPC   , ONLY : CFPXFU   ,NFPXFU   ,CFP2DF   ,NFP2DF   ,&
+ & LMOCONVAR,LFPCAPEX
 USE YOMXFU   , ONLY : LXFU     ,LREAXFU  ,LXTRD    ,LXTRC    ,LXTTCLS  ,&
  & LXTRT    ,LXPLC    ,LXPLCG  ,LXPLCH   ,LXPLS    ,LXPLSG   ,LXPLSH   ,&
  & LXR      ,LXQCLS   ,LXICV    ,&
@@ -66,6 +66,7 @@ USE YOMXFU   , ONLY : LXFU     ,LREAXFU  ,LXTRD    ,LXTRC    ,LXTTCLS  ,&
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    Y. Seity     : 07-01-23 Add graupel and hail 
+!    F. Bouyssel  : 09-07-15 LFPCAPEX
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -215,7 +216,7 @@ ENDIF
 
 ! Tcls,RHcls must be read if Cape is computed from PBL fields : 
 DO JFLD=1,NFP2DF
-  IF (CFP2DF(JFLD)==TFP_CAPE%CLNAME .AND. NFPCAPE==4) THEN
+  IF (CFP2DF(JFLD)==TFP_CAPE%CLNAME .AND. LFPCAPEX) THEN
     LXFU=.TRUE.
     LXCLS=.TRUE.
     EXIT

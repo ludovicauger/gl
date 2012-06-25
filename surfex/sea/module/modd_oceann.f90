@@ -1,0 +1,127 @@
+!     #################
+      MODULE MODD_OCEAN_n
+!     #################
+!
+!!****  *MODD_OCEAN_n - declaration of ocean varaiables 
+!!                          for 1D oceanic model
+!!
+!!    PURPOSE
+!!    -------
+!     Declaration of ocean varaiables
+!
+!!
+!!**  IMPLICIT ARGUMENTS
+!!    ------------------
+!!      None 
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!    AUTHOR
+!!    ------
+!!	C. Lebeaupin   *Meteo France*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original       04/2006
+!
+!*       0.   DECLARATIONS
+!             ------------
+!
+USE MODD_SURFMAX, ONLY: JPMODELMAX
+!
+IMPLICIT NONE
+!
+TYPE OCEAN_t
+!
+!
+!   Switche for interactive coupling with oceanic model
+LOGICAL:: LMERCATOR   !set to .true. to initialize oceanic var. from Mercator
+LOGICAL:: LCURRENT    !set to .true. to make initialize ocean state with current      
+LOGICAL:: LPROGSST    !set to .true. to make SST evolve with tendance
+INTEGER:: NTIME_COUPLING! coupling time frequency 
+INTEGER:: NOCTCOUNT   !oceanic model counter
+! General surface: 
+!
+REAL, POINTER, DIMENSION(:,:) :: XSEAT  ! oceanic temperature profiles 
+REAL, POINTER, DIMENSION(:,:) :: XSEAS  ! oceanic salinity profiles 
+REAL, POINTER, DIMENSION(:,:) :: XSEAU  ! oceanic zonal current profiles 
+REAL, POINTER, DIMENSION(:,:) :: XSEAV  ! oceanic meridian current profiles 
+REAL, POINTER, DIMENSION(:,:) :: XSEAE  ! oceanic kinetic turbulent energy profiles (^(1/2))
+REAL, POINTER, DIMENSION(:,:) :: XSEABATH !bathymetry indice
+                                          !=1 for free sea water
+                                          !=0 for sea-bed
+REAL, POINTER, DIMENSION(:) ::   XSEAHMO! oceanic mixing lengths
+!
+REAL, POINTER, DIMENSION(:,:) :: XLE,XLK! oceanic mixing lengths
+REAL, POINTER, DIMENSION(:,:) :: XKMEL,XKMELM  ! oceanic mixing coefficients
+!
+REAL, POINTER, DIMENSION(:) ::   XSEATEND! SST tendance
+REAL, POINTER, DIMENSION(:) ::   XHMOKMEL! mixing coef at the CMO base
+!
+END TYPE OCEAN_t
+!
+TYPE(OCEAN_t), DIMENSION(JPMODELMAX), TARGET, SAVE :: OCEAN_MODEL
+!
+LOGICAL, POINTER :: LMERCATOR=>NULL()
+LOGICAL, POINTER :: LCURRENT=>NULL()
+LOGICAL, POINTER :: LPROGSST=>NULL()
+INTEGER, POINTER :: NTIME_COUPLING=>NULL()
+INTEGER, POINTER :: NOCTCOUNT=>NULL()
+REAL, POINTER, DIMENSION(:,:) :: XSEAT=>NULL()
+REAL, POINTER, DIMENSION(:,:) :: XSEAS=>NULL()
+REAL, POINTER, DIMENSION(:,:) :: XSEAU=>NULL()
+REAL, POINTER, DIMENSION(:,:) :: XSEAV=>NULL()
+REAL, POINTER, DIMENSION(:,:) :: XSEAE=>NULL()
+REAL, POINTER, DIMENSION(:,:) :: XSEABATH=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XSEAHMO=>NULL()
+REAL, POINTER, DIMENSION(:,:) :: XLE=>NULL()
+REAL, POINTER, DIMENSION(:,:) :: XLK=>NULL()
+REAL, POINTER, DIMENSION(:,:) :: XKMEL=>NULL()
+REAL, POINTER, DIMENSION(:,:) :: XKMELM=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XSEATEND=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XHMOKMEL=>NULL()
+
+CONTAINS
+
+SUBROUTINE OCEAN_GOTO_MODEL(KFROM, KTO)
+INTEGER, INTENT(IN) :: KFROM, KTO
+!
+! Save current state for allocated arrays
+OCEAN_MODEL(KFROM)%XSEAT=>XSEAT
+OCEAN_MODEL(KFROM)%XSEAS=>XSEAS
+OCEAN_MODEL(KFROM)%XSEAU=>XSEAU
+OCEAN_MODEL(KFROM)%XSEAV=>XSEAV
+OCEAN_MODEL(KFROM)%XSEAE=>XSEAE
+OCEAN_MODEL(KFROM)%XSEABATH=>XSEABATH
+OCEAN_MODEL(KFROM)%XSEAHMO=>XSEAHMO
+OCEAN_MODEL(KFROM)%XLE=>XLE
+OCEAN_MODEL(KFROM)%XLK=>XLK
+OCEAN_MODEL(KFROM)%XKMEL=>XKMEL
+OCEAN_MODEL(KFROM)%XKMELM=>XKMELM
+OCEAN_MODEL(KFROM)%XSEATEND=>XSEATEND
+OCEAN_MODEL(KFROM)%XHMOKMEL=>XHMOKMEL
+!
+! Current model is set to model KTO
+LMERCATOR=>OCEAN_MODEL(KTO)%LMERCATOR
+LCURRENT=>OCEAN_MODEL(KTO)%LCURRENT
+LPROGSST=>OCEAN_MODEL(KTO)%LPROGSST
+NTIME_COUPLING=>OCEAN_MODEL(KTO)%NTIME_COUPLING
+NOCTCOUNT=>OCEAN_MODEL(KTO)%NOCTCOUNT
+XSEAT=>OCEAN_MODEL(KTO)%XSEAT
+XSEAS=>OCEAN_MODEL(KTO)%XSEAS
+XSEAU=>OCEAN_MODEL(KTO)%XSEAU
+XSEAV=>OCEAN_MODEL(KTO)%XSEAV
+XSEAE=>OCEAN_MODEL(KTO)%XSEAE
+XSEABATH=>OCEAN_MODEL(KTO)%XSEABATH
+XSEAHMO=>OCEAN_MODEL(KTO)%XSEAHMO
+XLE=>OCEAN_MODEL(KTO)%XLE
+XLK=>OCEAN_MODEL(KTO)%XLK
+XKMEL=>OCEAN_MODEL(KTO)%XKMEL
+XKMELM=>OCEAN_MODEL(KTO)%XKMELM
+XSEATEND=>OCEAN_MODEL(KTO)%XSEATEND
+XHMOKMEL=>OCEAN_MODEL(KTO)%XHMOKMEL
+
+END SUBROUTINE OCEAN_GOTO_MODEL
+
+END MODULE MODD_OCEAN_n

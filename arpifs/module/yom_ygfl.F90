@@ -27,8 +27,8 @@ SAVE
 ! JPSLDIA : Number of SL dynamics diagnostic fields
 !-------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM),PARAMETER :: JPGFL=237
-INTEGER(KIND=JPIM),PARAMETER :: JPNAMED_GFL=23
+INTEGER(KIND=JPIM),PARAMETER :: JPGFL=240
+INTEGER(KIND=JPIM),PARAMETER :: JPNAMED_GFL=26
 INTEGER(KIND=JPIM),PARAMETER :: JPGHG=3
 INTEGER(KIND=JPIM),PARAMETER :: JPTRAC=10
 INTEGER(KIND=JPIM),PARAMETER :: JPGRG=5       ! naj data assimilation code still assumes JPGRG=5 , to be replaced with JPGRGVAR
@@ -59,6 +59,8 @@ TYPE(TYPE_GFL_COMP),TARGET  :: YGFLC(JPGFL)  ! General descriptor of all compone
 TYPE(TYPE_GFL_COMP),POINTER  :: YQ            ! Specific humidity
 TYPE(TYPE_GFL_COMP),POINTER  :: YI            ! Ice water
 TYPE(TYPE_GFL_COMP),POINTER  :: YL            ! Liquid water
+TYPE(TYPE_GFL_COMP),POINTER  :: YIRAD         ! Radiative cloud Ice water
+TYPE(TYPE_GFL_COMP),POINTER  :: YLRAD         ! Radiative cloud Liquid water
 TYPE(TYPE_GFL_COMP),POINTER  :: YS            ! Snow
 TYPE(TYPE_GFL_COMP),POINTER  :: YR            ! Rain
 TYPE(TYPE_GFL_COMP),POINTER  :: YG            ! Graupel
@@ -91,6 +93,9 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YUVP(:)       ! UV-processor output
 TYPE(TYPE_GFL_COMP),POINTER  :: YSDSAT        ! Standard Deviation of the
                                               ! SATuration Depression (Sigma_s) 
 TYPE(TYPE_GFL_COMP),POINTER  :: YCVV          ! Convective Vertical Velocity 
+TYPE(TYPE_GFL_COMP),POINTER  :: YRKTH         ! Rasch-Kristjansson H tendency
+TYPE(TYPE_GFL_COMP),POINTER  :: YRKTQV        ! Rasch-Kristjansson Qv tendency
+TYPE(TYPE_GFL_COMP),POINTER  :: YRKTQC        ! Rasch-Kristjansson Qc tendency
 
 ! Prognostic convection variables: add 6 named components
 TYPE(TYPE_GFL_COMP),POINTER  :: YUOM          ! Updraught vert velocity
@@ -107,6 +112,8 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YEXT(:)       ! Extra fields
 TYPE(TYPE_GFL_NAML)  :: YQ_NL            ! Specific humidity
 TYPE(TYPE_GFL_NAML)  :: YI_NL            ! Ice water
 TYPE(TYPE_GFL_NAML)  :: YL_NL            ! Liquid water
+TYPE(TYPE_GFL_NAML)  :: YIRAD_NL         ! Radiative cloud Ice water
+TYPE(TYPE_GFL_NAML)  :: YLRAD_NL         ! Radiative cloud Liquid water
 TYPE(TYPE_GFL_NAML)  :: YS_NL            ! Snow
 TYPE(TYPE_GFL_NAML)  :: YR_NL            ! Rain
 TYPE(TYPE_GFL_NAML)  :: YG_NL            ! Graupels
@@ -134,6 +141,9 @@ TYPE(TYPE_GFL_NAML)  :: YLRCH4_NL           ! CH4 loss rate
 TYPE(TYPE_GFL_NAML)  :: YCH4S_NL            ! CH4 atmospheric sink
 TYPE(TYPE_GFL_NAML)  :: YAEROUT_NL(JPAEROUT)! Aerosol outputs
 TYPE(TYPE_GFL_NAML)  :: YUVP_NL(JPUVP)      ! UV-processor outputs
+TYPE(TYPE_GFL_NAML)  :: YRKTH_NL         ! Rasch-Kristjansson H tendency
+TYPE(TYPE_GFL_NAML)  :: YRKTQV_NL        ! Rasch-Kristjansson Qv tendency
+TYPE(TYPE_GFL_NAML)  :: YRKTQC_NL        ! Rasch-Kristjansson Qc tendency
 
 ! Extra fields 
 

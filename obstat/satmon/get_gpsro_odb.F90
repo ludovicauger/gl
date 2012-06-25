@@ -39,35 +39,38 @@ program get_gpsro_odb
   CHARACTER(LEN=30), PARAMETER   ::  view = 'gpsro_2'           , &! ODB view
                                      view_info = 'odb_info'      ! view for date only 
                                          
-  INTEGER, PARAMETER    ::        &     ! Self-explanatory index pointers for ODB retrieval
-    iexp_ver       = 1              ,&  ! experiment version id  (read just once)  \
-    ian_date       = 2              ,&  ! analysis date          (  "    "    " )   > Order defined by view_info
-    ian_time       = 3              ,&  !    "     time          (  "    "    " )  /
-    idate          = 1              ,&  !\
-    itime          = 2              ,&  ! \
-    isatid         = 3              ,&  !  \
-    ilat           = 4              ,&  !   \
-    ilon           = 5              ,&  !    \
-    iretrtype      = 6              ,&  !     \
-    iradcurv       = 7              ,&  !      \
-    iheight        = 8              ,&  !       \
-    iobsval        = 9              ,&  !        \
-    ifgdep         = 10             ,&  !         \
-    iandep         = 11             ,&  !          \
-    iobs_err       = 12             ,&  !           \
-    ibcor          = 13             ,&  !            > defined in view gpsro_2.sql
-    iactive        = 14             ,&  !           /
-    ipassive       = 15             ,&  !          /
-    irejected      = 16             ,&  !         /
-    iblacklisted   = 17             ,&  !        /
-    irdb_rejected  = 18             ,&  !       /
-    idat_redundant = 19             ,&  !      /
-    ilev_redundant = 20             ,&  !     /
-    iduplicate     = 21             ,&  !    /
-    iredundant     = 22             ,&  !   /
-    ivarqc         = 23             ,&  !  /
-    ifg            = 24             ,&  ! /
-    iseqno         = 25                 !/
+! Self-explanatory index pointers for ODB retrieval:
+! iexp_ver : experiment version id  (read just once)  \
+! ian_date : analysis date          (  "    "    " )   > Order defined by view_info
+! ian_time :    "     time          (  "    "    " )  /
+! then : defined in view gpsro_2.sql
+  INTEGER, PARAMETER    ::        &
+    iexp_ver       = 1              ,&
+    ian_date       = 2              ,&
+    ian_time       = 3              ,&
+    idate          = 1              ,&
+    itime          = 2              ,&
+    isatid         = 3              ,&
+    ilat           = 4              ,&
+    ilon           = 5              ,&
+    iretrtype      = 6              ,&
+    iradcurv       = 7              ,&
+    iheight        = 8              ,&
+    iobsval        = 9              ,&
+    ifgdep         = 10             ,&
+    iandep         = 11             ,&
+    iobs_err       = 12             ,&
+    ibcor          = 13             ,&
+    iactive        = 14             ,&
+    ipassive       = 15             ,&
+    irdb_rejected  = 18             ,&
+    idat_redundant = 19             ,&
+    ilev_redundant = 20             ,&
+    iduplicate     = 21             ,&
+    iredundant     = 22             ,&
+    ivarqc         = 23             ,&
+    ifg            = 24             ,&
+    iseqno         = 25
     
   INTEGER, PARAMETER :: &
     iunit=60           ,&

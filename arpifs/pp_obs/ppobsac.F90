@@ -38,6 +38,8 @@ SUBROUTINE PPOBSAC(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KSET,KOBSTYPE,KCOUNT,&
 !           PZ05    : ROUGHNESS LENGTH
 !           KDPP    : Number of fields, dimension of PXPP.
 !           PXPP    : POST-PROCESSED VALUES
+!           PTCLS5  :
+!           PHUCLS5 :
 
 !**   EXTERNALS : ACHMT  ACSOLW
 !     ---------
@@ -63,6 +65,7 @@ SUBROUTINE PPOBSAC(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KSET,KOBSTYPE,KCOUNT,&
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !     A. Alias   2007-10-11 : Change args in ACHMT, PRTI is introduced
 !     C. Payan   2008-11    : Neutral Wind
+!     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -84,11 +87,13 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSCATT
 USE YOMDB
 USE GOMS_MIX     , ONLY : YGOMEC, LGOMUA, YGOMV
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
-INTEGER(KIND=JPIM)               :: KDCOUNT ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDCOUNT
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPAR 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PINTH(KDLEN) 
 INTEGER(KIND=JPIM)               :: KSET ! Argument NOT used
@@ -108,16 +113,19 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVF5(KDLEN,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTF5(KDLEN,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQF5(KDLEN,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS5(KDLEN) 
-REAL(KIND=JPRB)   ,INTENT(IN),OPTIONAL    :: PTCLS5(KDLEN)
-REAL(KIND=JPRB)   ,INTENT(IN),OPTIONAL    :: PHUCLS5(KDLEN)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSST5(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWS5(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVEG5(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSN5(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLM5(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ05(KDLEN) 
-INTEGER(KIND=JPIM)               :: KDPP ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDPP
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXPP(KDLEN,KDCOUNT,KDPP) 
+REAL(KIND=JPRB)   ,INTENT(IN),OPTIONAL    :: PTCLS5(KDLEN)
+REAL(KIND=JPRB)   ,INTENT(IN),OPTIONAL    :: PHUCLS5(KDLEN)
+
+!-----------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZDPHIT(KDLEN),                ZDPHIV(KDLEN)
 REAL(KIND=JPRB) :: ZARG(KDLEN),                  ZHV(KDLEN)
 REAL(KIND=JPRB) :: ZZ0H(KDLEN),                  ZWFC(KDLEN)
@@ -146,16 +154,21 @@ INTEGER(KIND=JPIM) :: JROF,IPOSM,IMXCNT,JC,ILEN
 LOGICAL :: LLDCLS,LLDHMT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "achmt.intfb.h"
 
 #include "openmp_obs.h"
 
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PPOBSAC',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
+
 !**---------------------------------------------------------------------
 !**  1.  PREPARATION DU CALCUL DES PARAMETRES AUX HAUTEURS METEOS.
 !**      --------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('PPOBSAC',0,ZHOOK_HANDLE)
 ILEN=KLEN
 IMXCNT = MAXVAL(KCOUNT(1:ILEN))
 IF(IMXCNT == 0 .AND. LHOOK) CALL DR_HOOK('PPOBSAC',1,ZHOOK_HANDLE)
@@ -230,15 +243,14 @@ ENDIF
 !**  - 2 - Appel pour le calcul des parametres aux hauteurs meteo.
 !**        ------------------------------------------------------
 
-CALL ACHMT(1,ILEN,KDLEN,0,NFLEVG,YSD_VVD%NUMFLDS,&
+CALL ACHMT(1,ILEN,KDLEN,NFLEVG,YSD_VVD%NUMFLDS,&
  & PGEOPH5,PGEOPF5,PRESH5,PRESF5,PCP5,PQF5(1,1),PRF5,PTF5(1,1),&
  & PUF5(1,1),PVF5(1,1),ZFPLSH,ZFPLCH,ZDPHIT,ZDPHIV,PZ05,ZZ0H,ZGZ0R,&
  & ZHV,PSLM5,ZNEIJG,ZNEIJV,PSN5,PTS5,PVEG5,ZWFC,PWS5,ZWSI,&
  & LLDCLS,LLDHMT,&
  & ZNBVNO,ZCD,ZCDN,ZCDROV,ZCH,ZCHROV,ZCPS,ZDQSTS,ZGWDCS,&
  & ZGZ0,ZGZ0H,ZHQ,ZHU,ZNEIJ,ZQCLS,ZQS,ZQSATS,ZRHCLS,ZRS,ZRTI,&
- & ZSTAB,ZTCLS,ZUCLS,ZVCLS,ZUCLN,ZVCLN,ZPCLS,ZVEG,ZXDROV,ZXHROV,ZURAF,ZVRAF,&
- & 'ACHMT  ')  
+ & ZSTAB,ZTCLS,ZUCLS,ZVCLS,ZUCLN,ZVCLN,ZPCLS,ZVEG,ZXDROV,ZXHROV,ZURAF,ZVRAF)
 
 IF (LDIRCLSMOD) THEN
    ZTCLS(1:ILEN)=PTCLS5(1:ILEN)

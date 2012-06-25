@@ -15,6 +15,7 @@
 !  LAEV1M  : .T. analyse du vent a 10 metres
 !  LAESNM  : .T. analyse de neige (Cressman)
 !  LAESST  : .T. analyse de la temperature de surface de la mer (SST)
+!  LECSST  : .T. use ECMWF SST
 !  LAEICS  : .T. initialisation des champs de surface
 !  LAECDS  : .T. calcul des champs diagnostics de surface
 !  LAESTU  : .T. utilisation de statistiques assimilees
@@ -35,7 +36,7 @@
 NAMELIST / NACTEX / LAEINC  , LAEOMF  , &
                   & LAEOMN  , LAECHK  , LAEPDS  , LAEUVT  , &
                   & LAEHUM  , LAET2M  , LAEH2M  , LAEV1M  , &
-                  & LAESNM  , LAESST  , LAEICS  , LAECDS  , &
+                  & LAESNM  , LAESST  , LECSST  , LAEICS  , LAECDS  , &
                   & LAESTU  , LAESTA  , LAEWIO  , LAERFO  , &
                   & LAEUPFLG, LVERAL  , NAEINC  , &
                   & RCLIMCA , RCLISST , NSSTLIS , NSEAICE , &

@@ -493,20 +493,20 @@ PWTHV = MZM(PETHETA) * ZFLXZ
 PWTHV(:,:,IKB) = PETHETA(:,:,IKB) * ZFLXZ(:,:,IKB)
 !
 !*       2.3  Partial vertical divergence of the < Rc w > flux
-!
-IF ( KRRL >= 1 ) THEN
-  IF ( KRRI >= 1 ) THEN
-    PRRS(:,:,:,2) = PRRS(:,:,:,2) -                                        &
-                    DZF( MZM( PRHODJ*PATHETA*2.*PSRCM )*ZFLXZ/PDZZ )       &
-                    *(1.0-PFRAC_ICE(:,:,:))
-    PRRS(:,:,:,4) = PRRS(:,:,:,4) -                                        &
-                    DZF( MZM( PRHODJ*PATHETA*2.*PSRCM )*ZFLXZ/PDZZ )       &
-                    *PFRAC_ICE(:,:,:)
-  ELSE
-    PRRS(:,:,:,2) = PRRS(:,:,:,2) -                                        &
-                    DZF( MZM( PRHODJ*PATHETA*2.*PSRCM )*ZFLXZ/PDZZ ) 
-  END IF
-END IF
+! Correction for qc and qi negative in AROME 
+!IF ( KRRL >= 1 ) THEN
+!  IF ( KRRI >= 1 ) THEN
+!    PRRS(:,:,:,2) = PRRS(:,:,:,2) -                                        &
+!                    DZF( MZM( PRHODJ*PATHETA*2.*PSRCM )*ZFLXZ/PDZZ )       &
+!                    *(1.0-PFRAC_ICE(:,:,:))
+!    PRRS(:,:,:,4) = PRRS(:,:,:,4) -                                        &
+!                    DZF( MZM( PRHODJ*PATHETA*2.*PSRCM )*ZFLXZ/PDZZ )       &
+!                    *PFRAC_ICE(:,:,:)
+!  ELSE
+!    PRRS(:,:,:,2) = PRRS(:,:,:,2) -                                        &
+!                    DZF( MZM( PRHODJ*PATHETA*2.*PSRCM )*ZFLXZ/PDZZ ) 
+!  END IF
+!END IF
 !
 !*       2.4  Storage in LES configuration
 ! 
@@ -644,20 +644,20 @@ IF (KRR /= 0) THEN
   PWTHV(:,:,IKB) = PWTHV(:,:,IKB) + PEMOIST(:,:,IKB) * ZFLXZ(:,:,IKB)
 !
 !*       3.3  Complete vertical divergence of the < Rc w > flux
-!
-  IF ( KRRL >= 1 ) THEN
-    IF ( KRRI >= 1 ) THEN
-      PRRS(:,:,:,2) = PRRS(:,:,:,2) -                                        &
-                      DZF( MZM( PRHODJ*PAMOIST*2.*PSRCM )*ZFLXZ/PDZZ )       &
-                      *(1.0-PFRAC_ICE(:,:,:))
-      PRRS(:,:,:,4) = PRRS(:,:,:,4) -                                        &
-                      DZF( MZM( PRHODJ*PAMOIST*2.*PSRCM )*ZFLXZ/PDZZ )       &
-                      *PFRAC_ICE(:,:,:)
-    ELSE
-      PRRS(:,:,:,2) = PRRS(:,:,:,2) -                                        &
-                      DZF( MZM( PRHODJ*PAMOIST*2.*PSRCM )*ZFLXZ/PDZZ ) 
-    END IF
-  END IF
+! Correction of qc and qi negative for AROME
+!  IF ( KRRL >= 1 ) THEN
+!    IF ( KRRI >= 1 ) THEN
+!      PRRS(:,:,:,2) = PRRS(:,:,:,2) -                                        &
+!                      DZF( MZM( PRHODJ*PAMOIST*2.*PSRCM )*ZFLXZ/PDZZ )       &
+!                      *(1.0-PFRAC_ICE(:,:,:))
+!      PRRS(:,:,:,4) = PRRS(:,:,:,4) -                                        &
+!                      DZF( MZM( PRHODJ*PAMOIST*2.*PSRCM )*ZFLXZ/PDZZ )       &
+!                      *PFRAC_ICE(:,:,:)
+!    ELSE
+!      PRRS(:,:,:,2) = PRRS(:,:,:,2) -                                        &
+!                      DZF( MZM( PRHODJ*PAMOIST*2.*PSRCM )*ZFLXZ/PDZZ ) 
+!    END IF
+!  END IF
 !
 !*       3.4  Storage in LES configuration
 ! 

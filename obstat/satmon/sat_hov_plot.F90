@@ -603,7 +603,9 @@ USE  mod_sat_plot                           ! for autoranging plots
           ctitle2='Impact height = '//clev//' km'
           IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
           ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//' '//TRIM(cdummy2)
-        CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir','scatt_speed','scatt_vd','scatt_u','scatt_v','scatt_dir')
+        CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed',&
+         & 'dbamv_vd','dbamv_u','dbamv_v','dbamv_dir','scatt_speed','scatt_vd',&
+         & 'scatt_u','scatt_v','scatt_dir')
           cdummy2=""
           IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
           pres_tt=pres_t(i)/100.
@@ -749,8 +751,8 @@ USE  mod_sat_plot                           ! for autoranging plots
           DO j=1,ndates
 
             DO iarea=1, narea
-       	      DO i=nlat_area_start(iarea), nlat_area_end(iarea)
-	            IF (cfieldname(jf)(1:4) /= 'STDV') THEN
+              DO i=nlat_area_start(iarea), nlat_area_end(iarea)
+                IF (cfieldname(jf)(1:4) /= 'STDV') THEN
                   IF(array(i,ichan,f,j,jf) /= default) array_area(iarea,ichan,j) = array_area(iarea,ichan,j) + &
                            array(i,ichan,f,j,jf)
 ! if a latitude band has only missing data values or if there are no obs 
@@ -759,13 +761,17 @@ USE  mod_sat_plot                           ! for autoranging plots
                     array(i,ichan,f,j,jf) == default) THEN
                     nsum(iarea,j) = nsum(iarea,j) - 1
                   ENDIF
-		
                 ELSE
-		          IF(array(i,ichan,f,j,jf) /= default) THEN
-                    array_area(iarea,ichan,j) = array_area(iarea,ichan,j) + array(i,ichan,f,j,ind_number)*(array(i,ichan,f,j,ind_stdv)**2 + array(i,ichan,f,j,ind_mean)**2)
-                    array_area_numtot(iarea,ichan,j)  = array_area_numtot(iarea,ichan,j)  + array(i,ichan,f,j,ind_number)
-                    array_area_meantot(iarea,ichan,j) = array_area_meantot(iarea,ichan,j) + array(i,ichan,f,j,ind_number)*array(i,ichan,f,j,ind_mean)
-		          ENDIF
+                  IF(array(i,ichan,f,j,jf) /= default) THEN
+                    array_area(iarea,ichan,j) = &
+                   & array_area(iarea,ichan,j) &
+                   & + array(i,ichan,f,j,ind_number)*(array(i,ichan,f,j,ind_stdv)**2 &
+                   & + array(i,ichan,f,j,ind_mean)**2)
+                    array_area_numtot(iarea,ichan,j)  = &
+                   & array_area_numtot(iarea,ichan,j)  + array(i,ichan,f,j,ind_number)
+                    array_area_meantot(iarea,ichan,j) = &
+                   & array_area_meantot(iarea,ichan,j) + array(i,ichan,f,j,ind_number)*array(i,ichan,f,j,ind_mean)
+                  ENDIF
                 ENDIF
               ENDDO
             ENDDO
@@ -1811,7 +1817,9 @@ USE  mod_sat_common
       clist(13)='RED_ORANGE'
       clist(14)='RED'
       clist(15)='BRICK'
-        CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir','scatt_speed','scatt_vd','scatt_u','scatt_v','scatt_dir')
+        CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed',&
+         & 'dbamv_vd','dbamv_u','dbamv_v','dbamv_dir','scatt_speed','scatt_vd',&
+         & 'scatt_u','scatt_v','scatt_dir')
       clist(1)='NAVY'
       clist(2)='BLUE'
       clist(3)='GREENISH_BLUE'

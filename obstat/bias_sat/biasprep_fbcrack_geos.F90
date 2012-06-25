@@ -1,4 +1,4 @@
-  MODULE DECO_BUFR
+  MODULE DECO_BUFR_GEOS
 
   USE MOD_RAD_BIAS_1C
 
@@ -82,13 +82,13 @@
     RETURN
     END FUNCTION UNBUFR_BIAS
 
-  END MODULE DECO_BUFR
+  END MODULE DECO_BUFR_GEOS
 
 !--------------------------------------------------------------------------
 
   PROGRAM BIASPREP
 
-  USE DECO_BUFR
+  USE DECO_BUFR_GEOS
 
   IMPLICIT NONE
 
@@ -904,7 +904,7 @@ col4dvar:&
     enddo
 
 !  get additional bias section from fb
-    input_tovs%bias_section(1:max_bias_section)=vals(bias_off:bias_off+max_bias_section)
+    input_tovs%bias_section(1:max_bias_section)=vals(bias_off:bias_off+max_bias_section-1)
 
 ! set missing data and bad data to missing
     DO jx=1,obs_chan

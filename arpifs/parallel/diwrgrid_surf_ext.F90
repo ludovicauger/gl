@@ -13,8 +13,6 @@ USE YOMDIM   , ONLY : NDGLG,NDGUXG,NDLON
 USE YOMTRANS , ONLY : RDISTR_E
 USE MPL_MODULE
 
-#ifdef DOC
-
 !**** *DIWRGRID_SURF_EXT*  - SEND OR RECEIVE GRID-POINT DATA (OUTPUT) FOR
 !                            EXTERNALISED SURFACE
 
@@ -54,7 +52,6 @@ USE MPL_MODULE
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Seity       17-Nov-2008 bf for procs dealing with E-zone only
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -62,7 +59,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIOPROC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUM 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIND 
-REAL(KIND=JPRB)                  :: PREAL(KDIM) ! UNDETERMINED INTENT
+REAL(KIND=JPRB),INTENT(INOUT)    :: PREAL(KDIM)
 
 !     ------------------------------------------------------------------
 
@@ -72,9 +69,6 @@ REAL(KIND=JPRB) :: ZFLD(NGPTOTMX)
 INTEGER(KIND=JPIM) ::  IGL1, IGL2, IGLOFF, ILAST, ILEN, ILENB, ILOFF, IOFF, IRCV, ISENDER, ITAG, &
  & ITAGR, J, JA, JB, JGL, JLON, IPROCNS,IE,IPTE  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!     ------------------------------------------------------------------
-
 
 !     ------------------------------------------------------------------
 

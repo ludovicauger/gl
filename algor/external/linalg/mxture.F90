@@ -1,7 +1,5 @@
 SUBROUTINE MXTURE(KLX,KVX,KVXS,KIX,KT,LDMT,PA,PB,PC,PY,PX)
 
-#ifdef DOC
-
 !**** *MXTURE*   - Resolution of a set of triangular tridiagonal systems.
 
 !     Purpose.    Resolution of a set of triangular tridiagonal systems.
@@ -98,12 +96,12 @@ SUBROUTINE MXTURE(KLX,KVX,KVXS,KIX,KT,LDMT,PA,PB,PC,PY,PX)
 !     Modifications.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -118,19 +116,21 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PB(KVX,KLX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PC(KVX,KLX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PY(KVXS,KLX,KIX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PX(KVXS,KLX,KIX) 
-!     INPUT:
-!     OUTPUT:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IIX, IT, JI, JL, JV
 
 REAL(KIND=JPRB) :: ZBB, ZCC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!      ----------------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MXTURE',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
 
-IF (LHOOK) CALL DR_HOOK('MXTURE',0,ZHOOK_HANDLE)
 IIX=KIX-MOD(KIX,2)
 IT=MIN(3,MAX(-3,KT))
 IF (KT == 0.OR.KT == -1) IT=-2

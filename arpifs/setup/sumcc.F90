@@ -9,7 +9,7 @@ USE YOMMCC   , ONLY : N923     ,NCLIMTOT ,NCLIMR   ,NCLIGC   ,NCLIAER, &
  & NDIFC    ,NJDCR    ,NP1      ,NP2      ,CLIMR    ,&
  & NOACOMM  ,LMCC01   ,LMCC02   ,LMCC03   ,LMCC04   ,&
  & LMCCEC   ,LMCCIEC  ,LMCC12   ,LMCC19   ,LN923    ,LMCCICEIC,&
- & LMCC05   ,NFRCPL
+ & LMCC05   ,NFRCPL   ,LCURR    ,LGELATO
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NFRCO     ,NPRINTLEV,LALLOPR
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYN   , ONLY : TSTEP
@@ -71,6 +71,9 @@ USE YOM_YGFL , ONLY : NACTAERO
 !                                       coupled model in UPDCPL mode (LMCC05,NFRCPL)
 !        JJMorcrette, 20060605 MODIS albedo
 !        JJMorcrette, 20061026 DU, BC, OM, SU, VOL, SOA climatological fields
+!        A.Alias    ,20091014 new keys LCURR and LGELAT added
+!                             MPI1 + ocean currents (J-F. Gueremy)
+!                             Print of NOACOMM added (E.Maisonnave)
 
 !-----------------------------------------------------------------------
 
@@ -263,13 +266,15 @@ CALL SUCOM (KULOUT)
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMMCC '')')
 WRITE(UNIT=KULOUT,FMT='(&
+ & '' LCURR = '',L2,'' LGELATO = '',L2, &
  & '' LMCC01 = '',L2,'' LMCC02 = '',L2,'' LMCC03 = '',L2, &
  & '' LMCC04 = '',L2,'' LMCCEC = '',L2,'' LMCCIEC= '',L2/ &
  & '' LMCCICEIC= '',L2,'' LMCC12 = '',L2,'' LMCC19 = '',L2/ &
  & '' LN923 = '',L2,'' N923 ='',I2,'' LMCC05 = '',L2, &
- & '' NFRCPL = '',I6)')&
+ & '' NFRCPL = '',I6,'' NOACOMM ='',I1)')&
+ & LCURR,LGELATO, &
  & LMCC01,LMCC02,LMCC03,LMCC04,LMCCEC,LMCCIEC,LMCCICEIC, &
- & LMCC12,LMCC19,LN923,N923,LMCC05, NFRCPL 
+ & LMCC12,LMCC19,LN923,N923,LMCC05, NFRCPL , NOACOMM
 !      ----------------------------------------------------------------
 
 !*       4.    PREPARES SIGNAL FOR OCEAN COUPLER.
@@ -278,7 +283,7 @@ WRITE(UNIT=KULOUT,FMT='(&
 ! With OASIS, IOPROC must be 1. (see wrcodm.F)
 IOPROC=1
 
-IF((LMCC03).OR.(LMCC04))THEN
+IF((LMCC03.AND.NOACOMM /= 5).OR.(LMCC04))THEN
   ISTEP=INT(TSTEP)
   IF (LMCC03) THEN
     IF (MYPROC == IOPROC) CALL INICOU(NSTOP,NFRCPL,ISTEP)

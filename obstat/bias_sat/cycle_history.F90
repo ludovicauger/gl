@@ -22,7 +22,7 @@ PROGRAM CTREND
 
   REAL,    DIMENSION(max_data,max_chan) :: rad, mrad, csdv, dum, crad, obs
 
-  INTEGER :: inum(max_data,6),iobplot,sensor,isensor
+  INTEGER :: inum(max_data,6),iobplot,isensor
   INTEGER :: nsensor(7)  =(/0,1,2,3,4,5,6/)        
 
   REAL    :: xpos(max_data), ypos(max_data), fail

@@ -1,9 +1,5 @@
 SUBROUTINE SUADMI(KNMAXX,LDADMIS,KNMADMI)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-#ifdef DOC
 !**** *SUADMI* - Says if a truncation is admissible for a quadratic Gaussian
 !                grid or not, when stretching c>1.
 
@@ -54,23 +50,31 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     --------------
 !        Original : APRIL 1999
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
-#endif
+!        K. YESSAD (JUNE 2009): externalisation.
+! ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+! ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNMAXX 
 LOGICAL           ,INTENT(OUT)   :: LDADMIS(KNMAXX) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KNMADMI(KNMAXX,2) 
+
+! ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: INMAXN
 INTEGER(KIND=JPIM) :: INMAXX
 INTEGER(KIND=JPIM) :: JNMAX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUADMI',0,ZHOOK_HANDLE)
+! ------------------------------------------------------------------
+
 LDADMIS=.FALSE.
 
 LDADMIS(    1)=.TRUE.

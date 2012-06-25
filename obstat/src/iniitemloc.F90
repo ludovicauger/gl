@@ -573,7 +573,7 @@ ifbkloc(irsigaest_item)=iloc
 
 nvirtual=iloc-nbfbk_real-nbfbk_int
 
-write(6,'(3(A,I3)') 'iniitemloc:Calculated nbfbk_real=',nbfbk_real, &
+write(6,'(3(A,I3))') 'iniitemloc:Calculated nbfbk_real=',nbfbk_real, &
     & '   nbfbk_int= ',nbfbk_int,'   nvirtual=  ',nvirtual
 
 end

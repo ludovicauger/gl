@@ -101,11 +101,12 @@ USE YOM_YGFL , ONLY : YGFL
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   Y.Seity        11-Jan-2008 Add CDCONF(1:1)='S' for surfex ouput files
 !   R. El Khatib : 15-Sep-2008 I/O savings
+!   A.Alias      : 07-Aug-2009 Add CDCONF(1:1)='K' when surfex and hist. ouput files
 !     -------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)                 :: CDCONF ! UNDETERMINED INTENT
+CHARACTER(LEN=1),INTENT(IN) :: CDCONF
 
 !     ------------------------------------------------------------------
 
@@ -235,7 +236,7 @@ ENDIF
 !               -----------------------------------
 
 IF ((CDCONF == 'A').OR.(CDCONF == 'F').OR.(CDCONF == 'D').OR.&
-   & (CDCONF == 'J').OR.(CDCONF == 'S')) THEN  
+   & (CDCONF == 'J').OR.(CDCONF == 'K')) THEN  
   CALL WRSPECA(IUNTIN)
 ENDIF
 
@@ -263,7 +264,7 @@ ENDIF
 !              ---------------------------
 
 IF( (LRSUP.AND.LMPHYS.AND.(CDCONF == 'A'.OR.&
-   & CDCONF == 'F'.OR.CDCONF == 'P'.OR.CDCONF == 'X'.OR.CDCONF == 'S').OR.&
+   & CDCONF == 'F'.OR.CDCONF == 'P'.OR.CDCONF == 'X'.OR.CDCONF == 'K').OR.&
    & LOBSC1.OR.NCONF == 131).OR.&
    & (LELAM.AND.NCONF /= 601) ) THEN  
 
@@ -731,7 +732,7 @@ ENDIF
 !              --------------------------------
 
 IF (LXFU.AND.LFBDAP.AND.&
-   & (CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'X'.OR.CDCONF == 'S')) THEN  
+   & (CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'X'.OR.CDCONF == 'K')) THEN  
   CALL WRXFU(IUNTIN)
 ENDIF
 
@@ -740,7 +741,7 @@ ENDIF
 !              ----------------------------
 
 IF (LCUMFU.AND.LFBDAP.AND.&
-   & (((CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'S').AND.(NSTEP > 0)).OR.&
+   & (((CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'K').AND.(NSTEP > 0)).OR.&
    & (CDCONF == 'G'))) THEN  
   CALL WRFU(IUNTIN)
 ENDIF
@@ -756,7 +757,7 @@ IF (MYPROC <= NSTROUT) THEN
     ENDIF
     CALL FAIRME(IREP,IUNTIN,'KEEP')
     IF ((NSTEP >= 0).AND.(CDCONF == 'A'.OR.CDCONF == 'F'.OR.&
-       & CDCONF == 'P'.OR.CDCONF == 'X'.OR.CDCONF == 'S')) THEN  
+       & CDCONF == 'P'.OR.CDCONF == 'X'.OR.CDCONF == 'K')) THEN  
       OPEN (UNIT=NULHWF,FILE=CFNHWF,FORM='FORMATTED')
       REWIND(NULHWF)
       WRITE(NULHWF,'(A4)') CLINC

@@ -19,6 +19,8 @@ c     Sid-Ahmed Boukabara AER 2000.
 c     modified by M. Leidner 10 Feb 2000
 c       - now a subroutine which returns flags and
 c         attenuations in (wvc,row,orbit) arrays
+c     F. Guillaume METEO FRANCE 12/11/2009
+c        check for memory allocations
 c---------------------------------------------------
       USE QRAIN
       character*5 orbits(norbitsmax)
@@ -26,6 +28,7 @@ c---------------------------------------------------
       logical lexst 
       character rainfile*80
       real atten(1624,76),rainflg(1624,76)
+      integer :: iretalloc
 
 !*    Open and read orbit number file; must exist
 
@@ -58,7 +61,11 @@ c---------------------------------------------------
       iorbit_last  = maxval(norbits(1:iorbits))
 
       allocate(AER_Tb_rainflag(76,1624,iorbit_first:iorbit_last),
-     &         AER_Tb_atten   (76,1624,iorbit_first:iorbit_last))
+     &         AER_Tb_atten   (76,1624,iorbit_first:iorbit_last),
+     &         STAT=iretalloc)
+      if (iretalloc /= 0) then
+        stop 'Cannot allocate memory for AER_Tb_rainflag & AER_Tb_atten'
+      endif
 
       AER_Tb_rainflag(:,:,:) = -1
       do jorb=1,iorbits

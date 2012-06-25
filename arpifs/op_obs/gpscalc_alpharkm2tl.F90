@@ -2,21 +2,21 @@
 ! calculate the bending angle "alpha" for impact parameters a
 
 SUBROUTINE gpscalc_alphaRKm2tl(kobs,   & ! no.of observations
-                       klev,   & ! no. of vertical levels
-                       khoriz, & ! no. of horizontal layers  ODD
-                       ksplit, &
-                       pdsep,   & ! the angular spacing 
-                       pa,      & ! impact parameter values
-                       prefrac, & ! refractivity
-                       prefrac_prime, &
-                       pradius, & ! radius values
-                       pradius_prime, &
-                       pnr,     &
-                       pnr_prime, &
-                       proc, &
-                       pz_2d, &
-                       pa_path_prime, &
-                       palpha_prime)       ! partial path length along rays
+                     &  klev,   & ! no. of vertical levels
+                     &  khoriz, & ! no. of horizontal layers  ODD
+                     &  ksplit, &
+                     &  pdsep,   & ! the angular spacing 
+                     &  pa,      & ! impact parameter values
+                     &  prefrac, & ! refractivity
+                     &  prefrac_prime, &
+                     &  pradius, & ! radius values
+                     &  pradius_prime, &
+                     &  pnr,     &
+                     &  pnr_prime, &
+                     &  proc, &
+                     &  pz_2d, &
+                     &  pa_path_prime, &
+                     &  palpha_prime)       ! partial path length along rays
 
 
 !**** *gpscalc_alpharkm2* - part of the GPSRO observation operator.
@@ -50,9 +50,9 @@ SUBROUTINE gpscalc_alphaRKm2tl(kobs,   & ! no.of observations
 
 !**   METHOD
 !     ------
-!    
+    
 !     1) calculate the ray bending angle for each impact param - using Runge-Kutta 
-!    
+    
 
 !**   EXTERNALS
 !     ---------
@@ -99,7 +99,7 @@ REAL(KIND=JPRB),    INTENT(OUT) :: palpha_prime(kobs)   ! path length
 ! local variables
 
 
-INTEGER(KIND=JPIM) :: i,j,in,im,ibot,jbot,ikbot,iside,ik,ikp1,idum,in_2d
+INTEGER(KIND=JPIM) :: i,j,in,ibot,jbot,ikbot,iside,ik,ikp1,in_2d
 INTEGER(KIND=JPIM) :: ikcen
 REAL(KIND=JPRB), PARAMETER :: zhmax = 3.0E4_JPRB
 REAL(KIND=JPRB), PARAMETER :: zhmin = 1.0E2_JPRB
@@ -114,7 +114,7 @@ REAL(KIND=JPRB) :: zy(4),zyt(4)
 REAL(KIND=JPRB) :: zy_prime(4),zyt_prime(4)
 REAL(KIND=JPRB) :: zdydh(4),zdydht(4,4)
 REAL(KIND=JPRB) :: zdydh_prime(4),zdydht_prime(4,4)
-REAL(KIND=JPRB) :: ztheta,ztheta_tan,ztheta_min,ztheta_max
+REAL(KIND=JPRB) :: ztheta_tan,ztheta_min,ztheta_max
 REAL(KIND=JPRB) :: zdr_max,zdr_dtheta,zrtan,zdr
 REAL(KIND=JPRB) :: zdr_max_prime,zdr_dtheta_prime,zrtan_prime,zdr_prime
 REAL(KIND=JPRB) :: zalpha_half(2)
@@ -127,8 +127,8 @@ REAL(KIND=JPRB) :: zerf_up,zerf_low,zt,zdiff_erf,znr_low,zref_low,zaval
 REAL(KIND=JPRB) :: zerf_up_prime,zerf_low_prime,zt_prime,zdiff_erf_prime,znr_low_prime, &
       &  zref_low_prime,zaval_prime
 INTEGER(KIND=JPIM) :: ikdum
-LOGICAL :: lfirst_1d,LEAVING,lone_d_calc         
-REAL(KIND=JPRB) :: zalpha(kobs),za_path(kobs,2),zerf_dum
+LOGICAL :: ll_lfirst_1d,LL_LEAVING,ll_lone_d_calc         
+REAL(KIND=JPRB) :: zalpha(kobs),za_path(kobs,2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "gpspderivstl.intfb.h"
@@ -234,7 +234,7 @@ OBLOOP: DO in=1,kobs
 
 
 ! calculate the radius at tangent point   
-!   
+   
    zrad = 0.5_JPRB*(pradius(ibot,ikcen)+pradius(ibot+1,ikcen))   
    zrad_prime = 0.5_JPRB*(pradius_prime(ibot,ikcen)+pradius_prime(ibot+1,ikcen))
    
@@ -282,7 +282,7 @@ OBLOOP: DO in=1,kobs
 
 
 !  set bending angle value  
-!   
+   
 
    zalpha_half(:) = 0.0_JPRB   
    zalpha_half_prime(:) = 0.0_JPRB
@@ -292,8 +292,8 @@ OBLOOP: DO in=1,kobs
  
       za_path(in,iside) = pa(in)
       pa_path_prime(in,iside) = 0.0_JPRB
-      lfirst_1d = .TRUE.
-      lone_d_calc = .FALSE.        
+      ll_lfirst_1d = .TRUE.
+      ll_lone_d_calc = .FALSE.        
       zamult = 1.0_JPRB
       IF (iside == 2) zamult  = -1.0_JPRB
       
@@ -390,7 +390,7 @@ OBLOOP: DO in=1,kobs
 ! now calculate the path-length with a RUNGE-KUTTA
 
 
-           LEAVING=.FALSE.
+           LL_LEAVING=.FALSE.
          
            DO j = 1,ksplit          
             
@@ -452,7 +452,7 @@ OBLOOP: DO in=1,kobs
             
 
 ! check the radius - have we exited the level
-!            
+            
             
               ik = INT((zyt(2) + ztheta_tan)/pdsep)+1
               ik = MIN(MAX(1,ik),khoriz-1)
@@ -500,7 +500,7 @@ OBLOOP: DO in=1,kobs
               IF ( j == ksplit .OR. (zy(1)+zrtan - zrad) > 0.0_JPRB) THEN
             
             
-                 LEAVING = .TRUE. 
+                 LL_LEAVING = .TRUE. 
                   
                  zdr_dtheta = 0.0_JPRB
                  zdr_dtheta_prime = 0.0_JPRB 
@@ -558,7 +558,7 @@ OBLOOP: DO in=1,kobs
               zalpha_half(iside) = zy(4)
               zalpha_half_prime(iside) = zy_prime(4)
          
-              IF (LEAVING) EXIT
+              IF (LL_LEAVING) EXIT
                              
 ! try to maintain roughly the same radial increment by adjusting h
         
@@ -618,7 +618,7 @@ OBLOOP: DO in=1,kobs
 ! DO 1D calculation
 
 
-         IF (lfirst_1d) THEN
+         IF (ll_lfirst_1d) THEN
          
          
             ik = NINT((zy(2) + ztheta_tan)/pdsep)+1
@@ -640,7 +640,7 @@ OBLOOP: DO in=1,kobs
             
             
             
-            lfirst_1d = .FALSE.
+            ll_lfirst_1d = .FALSE.
             
           ENDIF     
 
@@ -651,7 +651,7 @@ OBLOOP: DO in=1,kobs
       
 ! we are doing a 1d calc for entire ray path
             
-            lone_d_calc = .TRUE.             
+            ll_lone_d_calc = .TRUE.             
             zref_low = prefrac(i,ik)*EXP(-zkval(i,ik)*(pa(in)-pnr(i,ik)))
             
             zref_low_prime = zref_low*               &
@@ -817,7 +817,7 @@ OBLOOP: DO in=1,kobs
 ! if we performed a 1d calculation don't evaluate iside = 2
 
      
-      IF (lone_d_calc) THEN
+      IF (ll_lone_d_calc) THEN
       
          zalpha_half(2) = zalpha_half(1)
 
@@ -847,7 +847,5 @@ ENDDO OBLOOP
 pa_path_prime = 0.0_JPRB
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_ALPHARKM2TL',1,ZHOOK_HANDLE)
-
-RETURN
 
 END SUBROUTINE gpscalc_alphaRKm2tl

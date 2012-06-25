@@ -22,24 +22,31 @@ USE YOMTAG   , ONLY : MTAGGSUM
 USE YOMCT0   , ONLY : NPROC
 USE MPL_MODULE
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
-INTEGER(KIND=JPIM)               :: KBUFR(KDIM) ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KBUFR(KDIM)
+
+!-----------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IFLG,IFLGF,ILREC,ITAG,JP,JO,JBIT
 
 INTEGER(KIND=JPIM) :: IBUFGL(KDIM,NPROC),IBUFL(KDIM),IBIT(NPROC)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!-----------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 
 #include "qabitu.h"
 
 !-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CAUPFLG',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 !  - 1 -  Recuperation de tous les flags par le processeur 1
 !         --------------------------------------------------
-
-IF (LHOOK) CALL DR_HOOK('CAUPFLG',0,ZHOOK_HANDLE)
 
 ITAG=MTAGGSUM+170
 IF (MYPROC == 1) THEN

@@ -58,10 +58,15 @@ USE YOMCOCTP , ONLY :       NSATOB   ,&
 USE YOMMKODB , ONLY : LSATOB
 USE YOMLUN   , ONLY : NULOUT   
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM)               :: KTSLOT ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM)               :: KPOOLNO ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN) :: KTSLOT
+INTEGER(KIND=JPIM),INTENT(IN) :: KPOOLNO
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: INFO(1), IRET
 
 INTEGER(KIND=JPIM) :: ILEN, IOBTYP, ICDTYPE, IOBS
@@ -74,6 +79,7 @@ REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+
 INTERFACE
 #include "getdb.h"
 #include "putdb.h"
@@ -86,12 +92,14 @@ END INTERFACE
 
 #include "openmp_obs.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SATOB_OB',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 !*       1.       CONVENTIONAL OBS
 !                 ----------------
 
 !*          1.1   INITIALIZE DB (LOCALL; ALL CONV REPs)
 
-IF (LHOOK) CALL DR_HOOK('SATOB_OB',0,ZHOOK_HANDLE)
 IRET = 0
 CALL GETDB('SATOB',1,IRET,INFO,0,ZINFO,0,&
  & -1, KTSLOT, KPOOLNO, -1, -1, -1)  
@@ -154,11 +162,6 @@ ENDDO OBS_LOOP
 
 CALL PUTDB('SATOB',1,IRET,INFO,0,ZINFO,0)
 
-!*
 !     ------------------------------------------------------------------
-
-!        2.       RETURN
-!                 ------
-
 IF (LHOOK) CALL DR_HOOK('SATOB_OB',1,ZHOOK_HANDLE)
 END SUBROUTINE SATOB_OB

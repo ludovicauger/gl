@@ -1,0 +1,113 @@
+!     #################################################################
+      SUBROUTINE WRITE_GRIDTYPE_CONF_PROJ(HPROGRAM,KLU,KGRID_PAR,PGRID_PAR,KRESP)
+!     #################################################################
+!
+!!****  *WRITE_GRIDTYPE_CONF_PROJ* - routine to write the horizontal grid
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2004 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODI_WRITE_SURF
+!
+USE MODE_GRIDTYPE_CONF_PROJ
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+CHARACTER(LEN=6),           INTENT(IN)  :: HPROGRAM   ! calling program
+INTEGER,                    INTENT(IN)  :: KLU        ! number of points
+INTEGER,                    INTENT(IN)  :: KGRID_PAR  ! size of PGRID_PAR
+REAL, DIMENSION(KGRID_PAR), INTENT(IN)  :: PGRID_PAR  ! parameters defining this grid
+INTEGER,                    INTENT(OUT) :: KRESP      ! error return code
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+REAL                              :: ZLAT0    ! reference latitude
+REAL                              :: ZLON0    ! reference longitude
+REAL                              :: ZRPK     ! projection parameter 
+!                                             !   K=1 : stereographic north pole
+!                                             ! 0<K<1 : Lambert, north hemisphere
+!                                             !   K=0 : Mercator
+!                                             !-1<K<0 : Lambert, south hemisphere
+!                                             !   K=-1: stereographic south pole
+REAL                              :: ZBETA    ! angle between grid and reference longitude
+REAL                              :: ZLATORI  ! latitude  of point of coordinates X=0, Y=0
+REAL                              :: ZLONORI  ! longitude of point of coordinates X=0, Y=0
+INTEGER                           :: IIMAX    ! number of points in I direction
+INTEGER                           :: IJMAX    ! number of points in J direction
+REAL, DIMENSION(:), ALLOCATABLE   :: ZX       ! X conformal coordinate of grid mesh (dim IIMAX)
+REAL, DIMENSION(:), ALLOCATABLE   :: ZY       ! Y conformal coordinate of grid mesh (dim IJMAX)
+REAL, DIMENSION(:), ALLOCATABLE   :: ZDX      ! X grid mesh size (dim IIMAX)
+REAL, DIMENSION(:), ALLOCATABLE   :: ZDY      ! Y grid mesh size (dim IJMAX)
+!
+CHARACTER(LEN=100)                :: YCOMMENT ! comment written in the file
+!---------------------------------------------------------------------------
+!
+!*       1.    Projection and 2D grid parameters
+!              ---------------------------------
+!
+ALLOCATE(ZX (KLU))
+ALLOCATE(ZY (KLU))
+ALLOCATE(ZDX(KLU))
+ALLOCATE(ZDY(KLU))
+!
+CALL GET_GRIDTYPE_CONF_PROJ(PGRID_PAR,ZLAT0,ZLON0,ZRPK,ZBETA,&
+                            ZLATORI,ZLONORI,IIMAX,IJMAX,     &
+                            ZX,ZY,ZDX,ZDY                    )
+!
+!---------------------------------------------------------------------------
+!
+!*       2.    Writing of the grid definition parameters
+!              -----------------------------------------
+!
+YCOMMENT=' '
+CALL WRITE_SURF(HPROGRAM,'LAT0',ZLAT0,KRESP,YCOMMENT)
+CALL WRITE_SURF(HPROGRAM,'LON0',ZLON0,KRESP,YCOMMENT)
+CALL WRITE_SURF(HPROGRAM,'RPK ',ZRPK, KRESP,YCOMMENT)
+CALL WRITE_SURF(HPROGRAM,'BETA',ZBETA,KRESP,YCOMMENT)
+CALL WRITE_SURF(HPROGRAM,'LATORI',ZLATORI,KRESP,YCOMMENT)
+CALL WRITE_SURF(HPROGRAM,'LONORI',ZLONORI,KRESP,YCOMMENT)
+CALL WRITE_SURF(HPROGRAM,'IMAX ',IIMAX, KRESP,YCOMMENT)
+CALL WRITE_SURF(HPROGRAM,'JMAX ',IJMAX, KRESP,YCOMMENT)
+CALL WRITE_SURF(HPROGRAM,'XX',ZX,KRESP,YCOMMENT)
+CALL WRITE_SURF(HPROGRAM,'YY',ZY,KRESP,YCOMMENT)
+CALL WRITE_SURF(HPROGRAM,'DX',ZDX,KRESP,YCOMMENT)
+CALL WRITE_SURF(HPROGRAM,'DY',ZDY,KRESP,YCOMMENT)
+!
+!---------------------------------------------------------------------------
+DEALLOCATE(ZX)
+DEALLOCATE(ZY)
+DEALLOCATE(ZDX)
+DEALLOCATE(ZDY)
+!---------------------------------------------------------------------------
+!
+END SUBROUTINE WRITE_GRIDTYPE_CONF_PROJ

@@ -6,11 +6,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NSCRTCH  ,NULOUT
 USE YOMDIM   , ONLY : NSPEC2   ,NSPEC2G  ,NSEFRE
 USE YOMOP    , ONLY : CNMCA
-USE YOMCT0   , ONLY : NPROC    ,LOUTPUT  ,NPRTRW
+USE YOMCT0   , ONLY : LOUTPUT  ,NPRTRW
 USE YOMMPG   , ONLY : NPOSSP
-USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NBSETSP, MYSETW, MYSETV
-
-#ifdef DOC
+USE YOMMP    , ONLY : MYPROC   ,MYSETW, MYSETV
 
 !**** *PKSPECA*  - PACK SPECTRAL DATA THROUGH ARPEGE FILE
 
@@ -67,8 +65,8 @@ USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NBSETSP, MYSETW, MYSETV
 !        R. El Khatib & O.Spaniel : B_level + fullpos inline, correction
 !        R. El Khatib, thanks to Alex Deckmin 12-Jan-2009 Bugfix for large
 !                      number of mpi tasks
+!        R. El Khatib 07-Aug-2009 Bugfix for GRIB 1 encoding
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -77,7 +75,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPEC(NSPEC2,KFIELDG)
 INTEGER(KIND=JPIM), PARAMETER :: JPFAOVRSZ=2
 
 INTEGER(KIND=JPIM) :: IASPIO(KFIELDG)
-REAL(KIND=JPRB) :: ZSPFILE(NSEFRE), ZVALCO(NSEFRE+JPFAOVRSZ)
+REAL(KIND=JPRB) :: ZSPFILE(NSEFRE), ZVALCO(NSPEC2G+JPFAOVRSZ)
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPECBUF(:)
 

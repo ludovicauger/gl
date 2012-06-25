@@ -1,0 +1,114 @@
+!     #############################
+      MODULE MODI_READ_WATFLUX_CONF_n
+!     #############################
+INTERFACE
+      SUBROUTINE READ_WATFLUX_CONF_n(HPROGRAM)
+!
+CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
+!
+END SUBROUTINE READ_WATFLUX_CONF_n
+!
+END INTERFACE
+END MODULE MODI_READ_WATFLUX_CONF_n
+!
+!     #############################################################
+      SUBROUTINE READ_WATFLUX_CONF_n(HPROGRAM)
+!     #############################################################
+!
+!!****  *READ_WATFLUX_CONF* - reads the configuration for WATFLUX
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2003 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+!
+USE MODE_POS_SURF
+!
+USE MODI_TEST_NAM_VAR_SURF
+USE MODI_GET_LUOUT
+USE MODI_OPEN_NAMELIST
+USE MODI_CLOSE_NAMELIST
+!
+USE MODN_WATFLUX_n
+!
+USE MODD_SURF_PAR,   ONLY : XUNDEF
+USE MODD_WATFLUX_n,  ONLY : XTSTEP
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
+
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+LOGICAL           :: GFOUND         ! Return code when searching namelist
+INTEGER           :: ILUOUT         ! logical unit of output file
+INTEGER           :: INAM           ! logical unit of namelist file
+!-------------------------------------------------------------------------------
+!
+!* get output listing file logical unit
+!
+CALL GET_LUOUT(HPROGRAM,ILUOUT)
+!
+!* open namelist file
+!
+CALL OPEN_NAMELIST(HPROGRAM,'WATFLX',INAM)
+!
+!* reading of namelist
+!  -------------------
+!
+CALL INIT_NAM_DIAG_SURFn
+CALL INIT_NAM_CH_WATFLUXn
+!
+CALL POSNAM(INAM,'NAM_DIAG_SURFN',GFOUND,ILUOUT)
+IF (GFOUND) READ(UNIT=INAM,NML=NAM_DIAG_SURFn)
+CALL POSNAM(INAM,'NAM_CH_WATFLUXN',GFOUND,ILUOUT)
+IF (GFOUND) READ(UNIT=INAM,NML=NAM_CH_WATFLUXn)
+!
+CALL TEST_NAM_VAR_SURF(ILUOUT,'CCH_DRY_DEP',CCH_DRY_DEP,'      ','WES89 ','NONE  ')
+!
+CALL UPDATE_NAM_DIAG_SURFn
+CALL UPDATE_NAM_CH_WATFLUXn
+!
+!* close namelist file
+!
+CALL CLOSE_NAMELIST(HPROGRAM,INAM)
+!
+!-------------------------------------------------------------------------------
+!
+!* surface time-step forced by the atmosphere
+!
+XTSTEP = XUNDEF
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE READ_WATFLUX_CONF_n

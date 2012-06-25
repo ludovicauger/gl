@@ -386,7 +386,6 @@ Subroutine rttov_tl(    &
     & temp_status,                             &
     & nprofiles,                               &
     & nchannels,                               &
-    & channels,                                &
     & addinterp,                               &
     & profiles(1)%nlevels,                     &
     & coef,                                    &
@@ -1979,7 +1978,6 @@ Subroutine rttov_tl(    &
     & temp_status,                             &
     & nprofiles,                               &
     & nchannels,                               &
-    & channels,                                &
     & addinterp,                               &
     & profiles(1)%nlevels,                     &
     & coef,                                    &

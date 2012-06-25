@@ -9,14 +9,11 @@ USE YOMGEM   , ONLY : RATATH   ,RATATX   ,NLOEN    ,NLOENG   ,&
  & NMEN     ,NMENTC   ,NMENG    ,NSTAGP   ,NGPTOT   ,RMUCEN   ,RSTRET   ,&
  & R4JP     ,RC2P1    ,RC2M1    ,RCOR0    ,RCOR1    ,&
  & RCOR2    ,REFLCAPE ,REFLKUO  ,REFLRHC  ,TEQC     ,TEQK     ,TEQH
-USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,&
- & LOUTPUT  ,LALLOPR  ,LRETCFOU ,LWRTCFOU   
+USE YOMCT0   , ONLY : NPRINTLEV,LOUTPUT  ,LALLOPR  ,LRETCFOU ,LWRTCFOU   
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : MY_REGION_EW   ,MYSETW   ,NPTRLS   ,NSTA     ,&
  & NONL     ,MYLATS   ,NPTRFLOFF  
 USE YOMLEG   , ONLY : RMU      ,RSQM2
-
-#ifdef DOC
 
 !**** *SUGEM1B*  - Initialize geometry parameters - first part - b
 
@@ -82,8 +79,8 @@ USE YOMLEG   , ONLY : RMU      ,RSQM2
 !         NTCMAX=NDLON/2.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified: 05-03-01 F. Bouyssel (REFLRHC, TEQH).
+!        K. Yessad (Aug 2009): prune conf 912; externalise conf 911.
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -98,14 +95,7 @@ REAL(KIND=JPRB) :: ZC, ZX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
-!*       1.    Return when init. of rotation and stretching matrices.
-!              ------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUGEM1B',0,ZHOOK_HANDLE)
-IF (NCONF == 911.OR.NCONF == 912 .AND. LHOOK) CALL DR_HOOK('SUGEM1B',1,ZHOOK_HANDLE)
-IF (NCONF == 911.OR.NCONF == 912) RETURN
-
 !     ------------------------------------------------------------------
 
 !*       2.    Initialize NLOEN, NMEN, NMENTC.

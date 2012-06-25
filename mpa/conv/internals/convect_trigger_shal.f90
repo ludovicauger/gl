@@ -1,7 +1,7 @@
 !     ######spl
       SUBROUTINE CONVECT_TRIGGER_SHAL(  KLON, KLEV,                           &
                                         PPRES, PTH, PTHV, PTHES,              &
-                                        PRV, PW, PZ, PDXDY,                   &
+                                        PRV, PW, PZ, PDXDY,PTKECLS,           &
                                         PTHLCL, PTLCL, PRVLCL, PWLCL, PZLCL,  &
                                         PTHVELCL, KLCL, KDPL, KPBL, OTRIG     )
 !     ########################################################################
@@ -48,6 +48,7 @@
 !!          XDTPERT            ! add small Temp peturbation
 !!          XNHGAM             ! coefficient for buoyancy term in w eq.
 !!                             ! accounting for nh-pressure
+!!          XAW, XBW, XATPERT, XBTPERT
 !!
 !!      Module MODD_CONVPAREXT
 !!          JCVEXB, JCVEXT     ! extra levels on the vertical boundaries
@@ -68,6 +69,9 @@
 !!   Last modified  20/03/97  Select first departure level
 !!                            that produces a cloud thicker than XCDEPTH
 !!   F. Bouyssel    05/11/08  Modifications for reproductibility
+!!   E. Bazile      05/05/09  Modifications for using really W and the tempe.
+!!                            perturbation function of the TKE.
+
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -85,6 +89,7 @@ IMPLICIT NONE
 INTEGER, INTENT(IN)                   :: KLON      ! horizontal loop index
 INTEGER, INTENT(IN)                   :: KLEV      ! vertical loop index
 REAL, DIMENSION(KLON),     INTENT(IN) :: PDXDY     ! grid area
+REAL, DIMENSION(KLON),     INTENT(IN) :: PTKECLS   ! TKE CLS
 REAL, DIMENSION(KLON,KLEV),INTENT(IN) :: PTH, PTHV ! theta, theta_v
 REAL, DIMENSION(KLON,KLEV),INTENT(IN) :: PTHES     ! envir. satur. theta_e
 REAL, DIMENSION(KLON,KLEV),INTENT(IN) :: PRV       ! vapor mixing ratio 
@@ -125,7 +130,7 @@ REAL, DIMENSION(KLON) :: ZCAP     ! pseudo fro CAPE
 REAL, DIMENSION(KLON) :: ZTHEUL   ! updraft equiv. pot. temperature (K)
 REAL, DIMENSION(KLON) :: ZLV, ZCPH! specific heats of vaporisation, dry air
 REAL, DIMENSION(KLON) :: ZDP      ! pressure between LCL and model layer
-REAL, DIMENSION(KLON) :: ZTOP     ! estimated cloud top (m)
+REAL, DIMENSION(KLON) :: ZTOP,ZTOPP     ! estimated cloud top (m)
 REAL, DIMENSION(KLON) :: ZWORK1, ZWORK2, ZWORK3    ! work arrays
 LOGICAL, DIMENSION(KLON) :: GTRIG, GTRIG2          ! local arrays for OTRIG
 LOGICAL, DIMENSION(KLON) :: GWORK1                 ! work array
@@ -169,6 +174,7 @@ GTRIG2(:)  = .TRUE.
 !              -------------------------------------------
 !
 JT = IKE - 2
+! FBy
 !DO JK = IKB + 1, IKE - 2
 !  IF ( PZ(1,JK) - PZ(1,IKB) < 5.E3 ) JT = JK 
 !END DO
@@ -177,6 +183,7 @@ JT = IKE - 2
 !*       2.     Enter loop for convection test
 !               ------------------------------
 !
+!print*,'XZLCL=',XZLCL,' XZPBL=',XZPBL, 'IKE=', IKE,' IKB=', IKB
 JKP = MINVAL( IDPL(:) ) + 1
 JKT = JT
 JKT = JKP ! do not allow for looping anymore, test only for surface mixed layer
@@ -217,7 +224,8 @@ DO JKK = JKP, JKT
      WHERE ( GWORK1(:) )
 !
         ZPRESMIX(:) = ZPRESMIX(:) / ZDPTHMIX(:)
-        ZTHLCL(:)   = ZTHLCL(:)   / ZDPTHMIX(:) + XDTPERT ! add small Temp Perturb.
+        ZTHLCL(:)   = ZTHLCL(:)   / ZDPTHMIX(:) + &
+      & (XATPERT * MAX(3.,PTKECLS(:))/XCPD +XBTPERT) * XDTPERT ! add small Temp Perturb.
         ZRVLCL(:)   = ZRVLCL(:)   / ZDPTHMIX(:)
         ZTHVLCL(:)  = ZTHLCL(:) * ( 1. + ZEPSA * ZRVLCL(:) )                 &
 				/ ( 1. + ZRVLCL(:) )
@@ -337,7 +345,7 @@ DO JKK = JKP, JKT
 !      GTRIG(:)  = ZTHVLCL(:) - ZTHVELCL(:) + ZWORK1(:) > 0. .AND.       &
 !                  ZWLCL(:) > 0. 
 !    END WHERE
-     ZWLCL(:) = 1.
+     ZWLCL(:) = XAW * MAX(0.,PW(:,1)) + XBW
 !
 !
 !*       6.3    Look for parcel that produces sufficient cloud depth.
@@ -353,6 +361,7 @@ DO JKK = JKP, JKT
      ZCAPE(:) = 0.
      ZCAP(:)  = 0.
      ZTOP(:)  = 0.
+     ZTOPP(:)  = 0.
      ZWORK3(:)= 0.
      JKM = MINVAL( ILCL(:) )
      DO JL = JKM, JT
@@ -371,8 +380,11 @@ DO JKK = JKP, JKT
                ! Nota, the factors ZWORK2 and ZWORK3 are only used to avoid
                ! if and goto statements, the difficulty is to extract only
                ! the level where the criterium is first fullfilled
+           ZTOPP(JI)=ZTOP(JI)
            ZTOP(JI)   = PZ(JI,JL) * .5 * ( 1. + ZWORK2(JI) ) * ( 1. + ZWORK3(JI) ) + &
                         ZTOP(JI) * .5 * ( 1. - ZWORK2(JI) )
+           ZTOP(JI)=MAX(ZTOP(JI),ZTOPP(JI))
+           ZTOPP(JI)=ZTOP(JI)
          END DO
      END DO
 !

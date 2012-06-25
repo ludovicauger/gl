@@ -21,11 +21,12 @@ USE YOMFPC   , ONLY : CFPDIR   ,CFPFMT   ,CFPIDEN  ,CFPDOM   ,&
  & NFP3PV   ,NFP3S    ,NFPGRIB  ,NFPCLI   ,NFPLNPR  ,&
  & MFP3DYN  ,MFP2DYN  ,FPBL     ,LFPLOSP  ,NFPMASK  ,&
  & RFPCORR  ,RFPVCAP  ,LFITP    ,&
- & LFITT    ,LFITV    ,LFPQ     ,LPUTZS   ,&
+ & LFITT    ,LFITV    ,LFPQ     ,LPUTZS   ,LFPCAPEX ,&
  & LFPNHPD  ,LFPNHVD  ,LFPNHVW  ,RFPCSAB  ,RFPCD2   ,&
- & LFPMOIS  ,LMOCONVAR ,RENTRA   ,&
+ & LFPMOIS  ,LMOCONVAR,RENTRA   ,FPRHMIN  ,FPRHMAX  ,&
  & NFPINCR  ,NFPCAPE  ,LTRACEFP ,LFPCNT   ,LASQ     ,&
- & NFPINDYN ,NFPINPHY ,LFPRH100 ,NFPLAKE  ,NFPSURFEX
+ & NFPINDYN ,NFPINPHY ,LFPRH100 ,NFPLAKE  ,NFPSURFEX,&
+ & LFPISOPV ,NITERPV  ,NFPCHKDAT
 USE YOMAFN   , ONLY : GFP_PHYDS ,TFP_FIS  ,GFP_GFIS ,GFP_ST   ,GFP_RDST   , &
  & GFP_STL1   ,GFP_SSW   ,GFP_SWL1 ,GFP_CLSS ,GFP_CCSF ,GFP_CTO3   , &
  & GFP_CLSG   ,GFP_CCSG  ,GFP_CLSH   ,GFP_CCSH  , &
@@ -137,15 +138,17 @@ USE YOMARPHY , ONLY : LMSE
 !    F. Bouyssel  : 08-02-15 LPUTZS
 !    P. Marquet   : 09-01-16 (RENTR->RENTRA by ??) ; allow NFPCAPE=5 ;
 !                            print the final value for RENTRA
+!    K.Maynard    : 09-07-01 LFPISOPV new diagnostic of iso-PV level
+!                            NITERPV nb of vertical iter for this diagnostic
+!    F. Bouyssel  : 09-07-15 LFPCAPEX
+!    K. Yessad (Aug 2009): add FPRHMAX et FPRHMIN.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * DUMMY:
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPATH 
 !     ------------------------------------------------------------------
 
-! * LOCAL EXTERNAL INTEGER FUNCTIONS:
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 
 CHARACTER :: CLSHELL*500, CLFNISH*50, CLLEC*16
@@ -158,6 +161,8 @@ INTEGER(KIND=JPIM) :: IBL, ICNARG, ICND2, ICNIVEG, ICNLAI,&
 LOGICAL :: LLEXIST, LLISBA, LLNH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "sufpdim.intfb.h"
@@ -165,11 +170,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 #include "namfpc.h"
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUFPC',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1. SET DEFAULT VALUES
 !           ------------------
 
-IF (LHOOK) CALL DR_HOOK('SUFPC',0,ZHOOK_HANDLE)
 CFPDIR='PF'
 CFPIDEN='FULLPOS'
 LTRACEFP=.NOT.LECMWF
@@ -260,6 +266,7 @@ DO J=1,JPOS3S
   NRFP3S(J)=-9
 ENDDO
 
+LFPISOPV=.TRUE.
 NFPCLI=0
 LFPQ=.FALSE.
 LFPRH100=LECMWF
@@ -275,6 +282,7 @@ RENTRA=0.0_JPRB
 LFITP=.TRUE.
 LFITT=.TRUE.
 LFITV=.TRUE.
+LFPCAPEX=.FALSE.
 LMOCONVAR=.FALSE.
 LPUTZS=.TRUE.
 
@@ -308,6 +316,16 @@ NFPMASK=1
 NFPLAKE=0
 NFPSURFEX=0
 NFPCAPE=2
+NFPCHKDAT=1
+
+NITERPV=3
+
+IF (LECMWF) THEN
+  FPRHMAX=2.0_JPRB
+ELSE
+  FPRHMAX=1.0_JPRB
+ENDIF
+FPRHMIN=0.0_JPRB
 
 !*       2. READ NAMELIST
 !           -------------
@@ -737,7 +755,7 @@ IF (NFPCLI /= 0 .AND. NFPCLI /= 1 .AND. NFPCLI /= 3) THEN
   IERR=IERR+1
   WRITE(NULOUT,*) 'ILLEGAL VALUE NFPCLI'
 ENDIF
-IF (NFPCAPE < 0.OR.NFPCAPE > 5) THEN
+IF (NFPCAPE < 0.OR.NFPCAPE > 5.OR.NFPCAPE==4) THEN
   IERR=IERR+1
   WRITE(NULOUT,*) 'ILLEGAL VALUE NFPCAPE'
 ENDIF
@@ -931,9 +949,13 @@ IF(LTRACEFP) THEN
    & LFPNHPD,LFPNHVD,LFPNHVW  
   WRITE(UNIT=NULOUT,FMT='('' LFPSPEC = '',L2,'' LFITP = '',L2,              &
    & '' LFITT = '',L2,'' LFITV = '',L2,'' NFPLAKE = '',I2,'' NFPCLI = '',I1,&
-   & '' NFPINCR = '',I3,'' NFPCAPE = '',I3,&
+   & '' NFPINCR = '',I3,&
    & '' NFPMASK = '',I3)') LFPSPEC,LFITP, LFITT, LFITV, NFPLAKE, NFPCLI,&
-   & NFPINCR, NFPCAPE, NFPMASK 
+   & NFPINCR, NFPMASK 
+  WRITE(UNIT=NULOUT,FMT='('' LFPCAPEX = '',L2,'' NFPCAPE = '',I3)')&
+   & LFPCAPEX, NFPCAPE
+  WRITE(UNIT=NULOUT,FMT='('' LFPISOPV = '',L2,'' NITERPV = '',I3)')&
+   & LFPISOPV, NITERPV
   WRITE(UNIT=NULOUT,FMT='('' LPUTZS = '',L2,'' NFPSURFEX = '',I3)')&
    & LPUTZS, NFPSURFEX
   WRITE(UNIT=NULOUT,FMT='('' LFPQ = '',L2,'' LFPLOSP = '',L2&
@@ -951,6 +973,8 @@ IF(LTRACEFP) THEN
    & NFPDPHY  
   WRITE(UNIT=NULOUT,FMT='('' RENTRA  = '',E13.6 )') &
    & RENTRA
+  WRITE(UNIT=NULOUT,FMT='('' FPRHMIN  = '',E13.6,'' FPRHMAX  = '',E13.6 )') &
+   & FPRHMIN,FPRHMAX
 
   IF (NFPDOM > 0) THEN
     WRITE(UNIT=NULOUT,FMT='('' (JDOM CFPDOM)'')')

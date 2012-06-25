@@ -83,7 +83,6 @@ USE MODD_BUDGET
 USE MODDB_BUDGET
 USE MODI_BUDGET
 !
-USE MODI_ICE_ADJUST
 USE MODI_RAIN_ICE
 !
 IMPLICIT NONE
@@ -161,6 +160,7 @@ REAL  :: ZMASSTOT                   ! total mass  for one water category
 REAL  :: ZMASSPOS                   ! total mass  for one water category
                                     ! after removing the negative values
 REAL  :: ZRATIO                     ! ZMASSTOT / ZMASSCOR
+CHARACTER(LEN=4)      :: HSUBG_AUCV! Kind of Subgrid autoconversion met
 !
 !  
 !------------------------------------------------------------------------------
@@ -179,6 +179,11 @@ KMI=1
 ZDUM1D=0.
 ZDUM3D=0.
 PINPRH=0.
+
+IF (OSUBG_COND) THEN
+  HSUBG_AUCV='SIGM'
+ENDIF
+
 
 !
 !*       2.     TRANSFORMATION INTO PHYSICAL TENDENCIES
@@ -217,7 +222,7 @@ ZCPH(:,:,:)=XCPD +XCPV*2.*PTSTEP*PRS(:,:,:,1)
 !*       3.1    Non local correction for precipitating species (Rood 87)
 !
 IF (HCLOUD == 'KESS' .OR. HCLOUD == 'ICE3' .OR. HCLOUD == 'ICE2' &
-    .OR.  HCLOUD == 'C2R2' .OR. HCLOUD == 'C3R5') THEN
+    .OR.  HCLOUD == 'C2R2' .OR. HCLOUD == 'C3R5'.OR. HCLOUD == 'ICE4' ) THEN
 
   DO JRR = 3,KRR
     SELECT CASE (JRR)
@@ -293,15 +298,16 @@ END SELECT
 !
 !*       3.3  STORE THE BUDGET TERMS
 !            ----------------------
-!
 IF (LBUDGET_RV) CALL BUDGET (PRS(:,:,:,1) * PRHODJ(:,:,:), 6,'NEGA_BU_RRV')
 IF (LBUDGET_RC) CALL BUDGET (PRS(:,:,:,2) * PRHODJ(:,:,:), 7,'NEGA_BU_RRC')
 IF (LBUDGET_RR) CALL BUDGET (PRS(:,:,:,3) * PRHODJ(:,:,:), 8,'NEGA_BU_RRR')
 IF (LBUDGET_RI) CALL BUDGET (PRS(:,:,:,4) * PRHODJ(:,:,:) ,9,'NEGA_BU_RRI')
 IF (LBUDGET_RS) CALL BUDGET (PRS(:,:,:,5) * PRHODJ(:,:,:),10,'NEGA_BU_RRS')
 IF (LBUDGET_RG) CALL BUDGET (PRS(:,:,:,6) * PRHODJ(:,:,:),11,'NEGA_BU_RRG')
-!IF (LBUDGET_RH) CALL BUDGET (PRS(:,:,:,7) * PRHODJ(:,:,:),12,'NEGA_BU_RRH')
+IF (LBUDGET_RH) CALL BUDGET (PRS(:,:,:,7) * PRHODJ(:,:,:),12,'NEGA_BU_RRH')
 IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)  * PRHODJ(:,:,:), 4,'NEGA_BU_RTH')
+
+!
 !
 !-------------------------------------------------------------------------------
 !
@@ -314,12 +320,11 @@ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)  * PRHODJ(:,:,:), 4,'NEGA_BU_RTH')
 !
 !
 IF (KRR==7) THEN
-    CALL RAIN_ICE( OSEDIC=OSEDIC, OSUBG_COND=OSUBG_COND,&
-                 &  OSUBG_AUCV=OSUBG_AUCV,&
+    CALL RAIN_ICE( OSEDIC=OSEDIC, HSUBG_AUCV=HSUBG_AUCV,&
                  &  OWARM=OWARM, KSPLITR=1, PTSTEP=2*PTSTEP, &
                  &  KMI=KMI, KRR=KRR,                              &
                  &  PZZ=PZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF, PEXNREF=PEXNREF,&
-                 &  PPABST=PPABSM, PCIT=PCIT,   &
+                 &  PPABST=PPABSM, PCIT=PCIT, PCLDFR=ZDUM3D,  &
                  &  PTHT=PTHT,PRVT= PRT(:,:,:,1),PRCT= PRT(:,:,:,2), &
                  &  PRCM=PRT(:,:,:,2),PRRT=PRT(:,:,:,3),PRRM=PRT(:,:,:,3), &
                  &  PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5),PRSM=PRT(:,:,:,5), &
@@ -332,12 +337,11 @@ IF (KRR==7) THEN
                  &  PSIGS=PSIGS  ,PRHT=PRT(:,:,:,7),PRHM=PRT(:,:,:,7),&
                  &  PRHS=PRS(:,:,:,7), PINPRH=PINPRH    )
 ELSE
-      CALL RAIN_ICE ( OSEDIC=OSEDIC, OSUBG_COND=OSUBG_COND, &
-                 &  OSUBG_AUCV=OSUBG_AUCV,&
+      CALL RAIN_ICE ( OSEDIC=OSEDIC, HSUBG_AUCV=HSUBG_AUCV, &
                  &  OWARM=OWARM, KSPLITR=1, PTSTEP=2*PTSTEP, &
                  &  KMI=KMI, KRR=KRR,                              &
                  &  PZZ=PZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF,PEXNREF=PEXNREF,&
-                 &  PPABST=PPABSM, PCIT=PCIT,   &
+                 &  PPABST=PPABSM, PCIT=PCIT, PCLDFR=ZDUM3D,  &
                  &  PTHT=PTHT,PRVT= PRT(:,:,:,1),PRCT= PRT(:,:,:,2), &
                  &  PRCM=PRT(:,:,:,2),PRRT=PRT(:,:,:,3),PRRM=PRT(:,:,:,3), &
                  &  PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5),PRSM=PRT(:,:,:,5), &

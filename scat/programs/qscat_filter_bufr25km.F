@@ -86,6 +86,8 @@
 !              Improved code efficiency by reading file only once
 !              (algorithm design by Ross Hoffman, AER)
 !
+!          F. GUILLAUME METEO FRANCE  11/2009
+!              check for memory allocations
 !
 !     -----------------------------------------------------------------
 
@@ -98,7 +100,7 @@
       character *2 :: switch
       character *6 :: carg
       character *256 :: infile, outfile
-      integer :: j, iargc, narg, nmess, nskip
+      integer :: j, iargc, narg, nmess, nskip, iretalloc
       logical :: okargs, lfirst, lrainybufr, lrainybufr_first
 
 !     QSCAT MGDR Data Storage Arrays (25km)
@@ -195,7 +197,8 @@
       lfirst=.true.
       nmess=max_bufr_msg
       morbits=ceiling(real(max_bufr_msg)/real(max_rows))
-      allocate(Rev_Numbers(morbits))
+      allocate(Rev_Numbers(morbits),STAT=iretalloc)
+      if (iretalloc /= 0) stop 'Cannot allocate memory for Rev_Numbers'
       old_Rev_Number=-1
       leof=.false.      ! local flag indicating if End Of File has been reached or not
       ldebug=.false.    ! flag to unleash a torrent of debugging prints to fort.444
@@ -364,7 +367,8 @@
          end where
 
 
-         allocate(messages(istore)%kbufr(ksize))
+         allocate(messages(istore)%kbufr(ksize),STAT=iretalloc)
+         if (iretalloc /= 0) stop 'cannot allocate memory for messages'
          messages(istore)%kbufr(:)       = KBUFR(1:ksize)
          messages(istore)%kbufl          = KBUFL
          messages(istore)%orbit          = Rev_Number

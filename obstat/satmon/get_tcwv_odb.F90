@@ -36,33 +36,36 @@ program get_tcwv_odb
   CHARACTER(LEN=30), PARAMETER   ::  view = 'tcwv'            , &! ODB view
                                      view_info = 'odb_info'      ! view for date only 
                                          
-  INTEGER, PARAMETER    ::        &     ! Self-explanatory index pointers for ODB retrieval
-    iexp_ver       = 1              ,&  ! experiment version id  (read just once)  \
-    ian_date       = 2              ,&  ! analysis date          (  "    "    " )   > Order defined by view_info
-    ian_time       = 3              ,&  !    "     time          (  "    "    " )  /
-    idate          = 1              ,&  !\
-    itime          = 2              ,&  ! \
-    isatid         = 3              ,&  !  \
-    ilat           = 4              ,&  !   \
-    ilon           = 5              ,&  !    \
-    isurface       = 6              ,&  !     \
-    iobsval        = 7              ,&  !      \
-    ifgdep         = 8              ,&  !       \
-    iandep         = 9              ,&  !        \
-    ibcor          = 10             ,&  !         \
-    i1dvar         = 11             ,&  !          \
-    iiterno        = 12             ,&  !           > defined in view tcwv.sql
-    iactive        = 13             ,&  !          /
-    ipassive       = 14             ,&  !         /
-    irejected      = 15             ,&  !        /
-    iblacklisted   = 16             ,&  !       /
-    irdb_rejected  = 17             ,&  !      /
-    idat_redundant = 18             ,&  !     /
-    ilev_redundant = 19             ,&  !    /
-    iduplicate     = 20             ,&  !   /
-    iredundant     = 21             ,&  !  /
-    ivarqc         = 22             ,&  ! /
-    ifg            = 23                 !/
+! Self-explanatory index pointers for ODB retrieval:
+! iexp_ver : experiment version id  (read just once)  \
+! ian_date : analysis date          (  "    "    " )   > Order defined by view_info
+! ian_time :    "     time          (  "    "    " )  /
+! then : defined in view tcwv.sql
+  INTEGER, PARAMETER    ::        &
+    iexp_ver       = 1              ,&
+    ian_date       = 2              ,&
+    ian_time       = 3              ,&
+    idate          = 1              ,&
+    itime          = 2              ,&
+    isatid         = 3              ,&
+    ilat           = 4              ,&
+    ilon           = 5              ,&
+    isurface       = 6              ,&
+    iobsval        = 7              ,&
+    ifgdep         = 8              ,&
+    i1dvar         = 11             ,&
+    iiterno        = 12             ,&
+    iactive        = 13             ,&
+    ipassive       = 14             ,&
+    irejected      = 15             ,&
+    iblacklisted   = 16             ,&
+    irdb_rejected  = 17             ,&
+    idat_redundant = 18             ,&
+    ilev_redundant = 19             ,&
+    iduplicate     = 20             ,&
+    iredundant     = 21             ,&
+    ivarqc         = 22             ,&
+    ifg            = 23
   INTEGER, PARAMETER :: &
     nchans=1           ,& ! Number of channels per FOV is hardcoded to 1 for this routine
     iunit=60           ,&

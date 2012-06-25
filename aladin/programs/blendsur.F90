@@ -1,8 +1,6 @@
 PROGRAM BLENDSUR
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+!      -----------------------------------------------------------------
 ! program for blending two aladin files
 ! before running this program copy fnam1 onto fname3!
 ! On output fname3 will contain the sum (or difference) of fname1 and fname2
@@ -12,15 +10,21 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 ! In CVARC there is a list of CONSTANTS, which are copied from fname2
 ! into fname3. Hence, fname2 is supposed to have target constants suitable
 ! for the result file.
+!      -----------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMRIP   , ONLY : RTIMST
 USE YOMCST   , ONLY : RDAY
+
+!      -----------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER (LEN = 14) ::  CL_FNAME1,CL_FNAME2,CL_FNAME3
 INTEGER(KIND=JPIM) :: IDATEF1(11),IDATEF2(11),IDATEF3(11),ILMO(12)
-INTEGER(KIND=JPIM) :: inlopa(322),inozpa(322)  
+INTEGER(KIND=JPIM) :: inlopa(322)
 INTEGER(KIND=JPIM) :: ILEN,IREP,INMAX
 INTEGER(KIND=JPIM) ::    ITYPTR, ITRONC
 INTEGER(KIND=JPIM) :: INLATI, INXLON, INIVER
@@ -43,14 +47,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 namelist/namblendsur/ CL_FNAME1,CL_FNAME2,CL_FNAME3,ZSIGNL,ZSIGNS,CL_CVARB,CL_CVARC,&
  & I_NVARB, I_NVARC, I_NDEBUG  
 
+!      -----------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "echien.intfb.h"
 #include "sucst.intfb.h"
 #include "updcal.intfb.h"
 
 #include "fcttim.h"
+
 !      -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('BLENDSUR',0,ZHOOK_HANDLE)
+!      -----------------------------------------------------------------
+
 CL_CHUHU=   '                '
 CL_CPREF=   '    '
 CL_CVARA=   '            '
@@ -185,22 +194,16 @@ if (ZVT1 /= ZVT2.or.ZVT1 /= ZVT3) then
   stop
 endif
 !      checking cadre
-call echien('CADRE LECTURE   ',11,ityptr,llmap,itronc,&
- & inlati,inxlon,inlopa,inozpa,zsinla,&
- & iniver,ZREF,zvalh,zvbh,1,&
- & ZPEPS,6)  
+call echien('CADRE LECTURE   ',ityptr,llmap,itronc,inlati,inxlon,inlopa,zsinla,&
+ & iniver,ZREF,zvalh,zvbh,1,ZPEPS,6)  
 
 WRITE(*,*) ' NDGL = ',INLATI,' NDLON = ',INXLON
 ILEN = INLATI * INXLON
 
-call echien('CADRE LECTURE1  ',12,ityptr,llmap,itronc,&
- & inlati,inxlon,inlopa,inozpa,zsinla,&
- & iniver,ZREF,zvalh,zvbh,0,&
- & ZPEPS,6)  
-call echien('CADRE LECTURE2  ',13,ityptr,llmap,itronc,&
- & inlati,inxlon,inlopa,inozpa,zsinla,&
- & iniver,ZREF,zvalh,zvbh,0,&
- & ZPEPS,6)  
+call echien('CADRE LECTURE1  ',ityptr,llmap,itronc,inlati,inxlon,inlopa,zsinla,&
+ & iniver,ZREF,zvalh,zvbh,0,ZPEPS,6)  
+call echien('CADRE LECTURE2  ',ityptr,llmap,itronc,inlati,inxlon,inlopa,zsinla,&
+ & iniver,ZREF,zvalh,zvbh,0,ZPEPS,6)  
 
 ! Dimension and allocation
 ALLOCATE(ZSUR1 (ILEN))
@@ -275,5 +278,7 @@ call fairme(irep,12,'KEEP')
 call fairme(irep,13,'KEEP')
 write(*,*) 'all files are closed'
 stop
+
+!      -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('BLENDSUR',1,ZHOOK_HANDLE)
 end

@@ -1,5 +1,5 @@
 
-  MODULE DECO_BUFR
+  MODULE DECO_BUFR_DMSP
 
   USE MOD_RAD_BIAS_1C
 
@@ -81,13 +81,13 @@
     RETURN
     END FUNCTION UNBUFR_BIAS
 
-  END MODULE DECO_BUFR
+  END MODULE DECO_BUFR_DMSP
 
 !--------------------------------------------------------------------------
 
   PROGRAM BIASPREP
 
-  USE DECO_BUFR
+  USE DECO_BUFR_DMSP
 
   IMPLICIT NONE
 
@@ -816,7 +816,7 @@ col4dvar:&
 
 !  get additional bias section from fb starting at 163
 
-            input_tovs%bias_section(1:max_bias_section)=vals(bias_off:bias_off+max_bias_section)
+            input_tovs%bias_section(1:max_bias_section)=vals(bias_off:bias_off+max_bias_section-1)
    
 !---------------------------------------------------------------------------
   

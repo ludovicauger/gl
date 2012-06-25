@@ -99,6 +99,8 @@
 !          add switch for delivered wind product
 !          H. Hersbach   *ECMWF*          March 2009
 !          add switch for external wind-speed correction file
+!          F. Guillaume  *Meteo France*   November 2009
+!              check for memory allocation
 !
 !     -----------------------------------------------------------------
 
@@ -259,6 +261,9 @@
       real    DEFAULT, MISSING
       parameter(DEFAULT = 1.7E38, MISSING=-777.77)
 
+!     to check memory allocation
+      integer :: iretalloc
+
 !     Chans
 !     Dummy variables for some arguments of read_qscat25kmbufr
 !     that are not used in this program
@@ -408,7 +413,10 @@
          if(nspeed_biascor<0 )  stop 'nspeed_biascor < 0'
          if(dspeed_biascor<0.0) stop 'dspeed_biascor < 0'
 
-         allocate(qscat_speed_biascor(0:nspeed_biascor))
+         allocate(qscat_speed_biascor(0:nspeed_biascor),STAT=iretalloc)
+         IF (iretalloc /= 0) THEN
+            STOP 'Cannot allocate memory for qscat_speed_biascor'
+         ENDIF
          qscat_speed_biascor(:)=0.0
 
          do n=0,nspeed_biascor

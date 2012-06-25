@@ -32,19 +32,28 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE MPL_MODULE
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KINTDIM 
-INTEGER(KIND=JPIM)               :: KINTAR(KINTDIM) ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM)               :: KPEOWNER ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KINTAR(KINTDIM)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPEOWNER
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTAG 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) ::    ITAG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('BROADCINT',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 ITAG=KTAG
 CALL MPL_BROADCAST(KINTAR(1:KINTDIM),KROOT=KPEOWNER,KTAG=ITAG, &
  & CDSTRING='BROADCINT:')  
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('BROADCINT',1,ZHOOK_HANDLE)
 END SUBROUTINE BROADCINT

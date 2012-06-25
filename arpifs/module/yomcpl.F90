@@ -16,7 +16,7 @@ SAVE
 !     MODIFICATIONS.
 !     --------------
 !        03-04-08 : /CNRM/GMGEC/EAC/JPh Piedelievre
-
+!        27-Apr-2009, E.Maisonnave: Add 10m wind module and sublimation
 !     -------------------------------------------------------
 
 !*    Flux de couplage
@@ -36,6 +36,8 @@ SAVE
 ! FCTSTS   TSURF2*TSUR2                       ; OPA
 ! FCTSFL   TSUR2*FCHA                         ; OPA
 ! FCEVAP   FLUX D'EVAPORATION                 ;      TKE
+! FCWIMO   MODULE DU VENT A 10M               ; OPA
+! FCSUBL   SUBLIMATION NEIGE                  ; OPA
 
 
 REAL(KIND=JPRB),ALLOCATABLE:: FCSTSU(:)
@@ -53,6 +55,8 @@ REAL(KIND=JPRB),ALLOCATABLE:: FCTSUR2(:)
 REAL(KIND=JPRB),ALLOCATABLE:: FCTSTS(:)
 REAL(KIND=JPRB),ALLOCATABLE:: FCTSFL(:)
 REAL(KIND=JPRB),ALLOCATABLE:: FCEVAP(:,:) 
+REAL(KIND=JPRB),ALLOCATABLE:: FCWIMO(:)
+REAL(KIND=JPRB),ALLOCATABLE:: FCSUBL(:)
 
 !     -----------------------------------------------------------------
 END MODULE YOMCPL

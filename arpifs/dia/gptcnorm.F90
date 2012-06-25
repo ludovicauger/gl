@@ -4,8 +4,6 @@ SUBROUTINE GPTCNORM(LDGPTCNORM,KU,KF,KDGLN,KDGLX,KPROM,KDLSUR,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#ifdef DOC
-
 !**** *GPTCNORM*   - PRINTS NORMS ON GRID-POINT VALUES OF TRANSMISSION
 !                    COEFFICIENTS
 
@@ -54,24 +52,24 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !        Original : FEB 1999
 !        Modified 99-07-20 by K. YESSAD: protect SQRT to avoid argument<0.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGLN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGLX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROM 
 LOGICAL           ,INTENT(IN)    :: LDGPTCNORM(3) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KU 
-INTEGER(KIND=JPIM)               :: KDLSUR ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDLSUR
 INTEGER(KIND=JPIM),INTENT(IN)    :: KROF0(KDGLN:KDGLX) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLONG(KDGLN:KDGLX) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PF(KPROM,1:KF) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: ILONG
 INTEGER(KIND=JPIM) :: ILONT
 INTEGER(KIND=JPIM) :: IROF0
@@ -90,11 +88,14 @@ REAL(KIND=JPRB) :: ZSTD2(KDGLN:KDGLX)
 REAL(KIND=JPRB) :: ZSTD3(1:KF)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GPTCNORM',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 ! ------------------------------------------------------------------
 
 ! 0/ Preliminary prints:
 
-IF (LHOOK) CALL DR_HOOK('GPTCNORM',0,ZHOOK_HANDLE)
 LLGPTCNORM=LDGPTCNORM(2).OR.LDGPTCNORM(3)
 
 IF (LLGPTCNORM) THEN

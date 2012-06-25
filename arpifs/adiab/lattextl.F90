@@ -3,7 +3,7 @@ SUBROUTINE LATTEXTL(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
  & PGAGT0L,PGAGT0M,PTOD0,PSGRTL,PSGRTM,PKAP,PVVEL,PRDELP,PEVEL,&
  & PGFL,PGMV,PGMVT1,PB1,PB2,&
  & PGAGT5L,PGAGT5M,PTOD5,PSGRT5L,PSGRT5M,PKAP5,PVVEL5,PRDELP5,PEVEL5,&
- & PGMV5,PGFL5,PUNLT95,PVNLT95,PTNLT95,PB15)
+ & PGMV5,PGFL5)
 
 !**** *LATTEXTL* Semi-Lagrangian scheme.  (tangent-linear version)
 !                Computation of the t and t-dt useful quantities
@@ -76,12 +76,6 @@ SUBROUTINE LATTEXTL(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
 !          PGMV5   - trajectory for PGMV.
 !          PGFL5   - GFL at full levels at t.
 
-!        TRAJECTORY INPUT/OUTPUT:
-!          PUNLT95 - nonlinear term in U-equn at t-dt.
-!          PVNLT95 - nonlinear term in V-equn at t-dt.
-!          PTNLT95 - nonlinear term in T-equn at t-dt.
-!          PB15    - trajectory for PB1.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -114,6 +108,8 @@ SUBROUTINE LATTEXTL(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
 !        K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !        P. Bechtold+A. Untch 26-10-2008: add LEGWWMS switch for non-orogr. GWD
+!        K.Yessad (Aug 2009): remove NTRSLTYPE/=2 cases
+!        F. Vana  15-Oct-2009: update of dummy args with respect to NSPLTHOI
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -121,22 +117,18 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RD
 USE YOMCT0   , ONLY : LRFRIC  ,LTWOTL
-USE YOMCT3   , ONLY : NSTEP
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFLSA    ,NFLEN
-USE YOMDYN   , ONLY : NWLAG    ,NTLAG    ,RKRF     ,XIDT     ,LSETTLS  , &
- & LADVF    ,L2TLFF   ,RCMSLP0  ,RCORDIH  ,RCORDIF
+USE YOMDYN   , ONLY : NWLAG    ,NTLAG    ,RKRF     ,LSETTLS  , &
+ & LADVF    ,RCMSLP0  ,RCORDIH  ,RCORDIF
 USE YOMGMV   , ONLY : NDIMGMV  ,YT0      ,YT1      ,YT9      ,YT5
-USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB15,NFLDSLB2
+USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE YOMSTA   , ONLY : RTSUR
-USE YOMTRSL  , ONLY : NTRSLTYPE
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 USE YOEPHY   , ONLY : LEGWWMS
 USE PTRSLB1  , ONLY : MSLB1U0  ,MSLB1V0  ,MSLB1T0  ,MSLB1U9  ,MSLB1V9  , &
  & MSLB1T9  ,MSLB1GFL9
-USE PTRSLB15 , ONLY : MSLB1U05 ,MSLB1V05 ,MSLB1T05 ,MSLB1U95 ,MSLB1V95 , &
- & MSLB1T95 ,MSLB1GFL95
-USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2U15 ,MSLB2V15
+USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI
 
 !     ------------------------------------------------------------------
 
@@ -180,10 +172,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL5(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV5(NPROMA,NFLEVG,YT5%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUNLT95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVNLT95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTNLT95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB15(NPROMA,NFLDSLB15)
 
 !     ------------------------------------------------------------------
 
@@ -194,6 +182,7 @@ REAL(KIND=JPRB) :: ZWT0(NPROMA)
 REAL(KIND=JPRB) :: ZWT5(NPROMA)
 REAL(KIND=JPRB) :: ZXT9_DUM(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZCXNLT9_DUM(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZUSELESS(NPROMA,NFLSA:NFLEN)
 
 INTEGER(KIND=JPIM) :: IPX
 INTEGER(KIND=JPIM) :: JLEV,JGFL,JROF
@@ -204,7 +193,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "lattex5.intfb.h"
 #include "lattex_dnt.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -213,36 +201,10 @@ IF (LHOOK) CALL DR_HOOK('LATTEXTL',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-!*      1.  PRELIMINARY INITIALISATIONS AND TRAJECTORY.
-!       -----------------------------------------------
-
-!       1.1 Preliminary initialisations.
+!*      1.  PRELIMINARY INITIALISATIONS.
+!       --------------------------------
 
 ZCMSLP=RCMSLP0/(RD*RTSUR)
-
-!       1.2 Trajectory.
-
-IF (NTRSLTYPE == 1) THEN
-  ! k.y.: I have put all the NTRSLTYPE=1 code in LATTEX5
-  !       but this option has never worked nor been validated
-  !       (missing code and aborts in some other routines).
-  !       ==> code not validated, for this useless option which
-  !        is probably a good candidate for pruning.
-  CALL LATTEX5(&
-   ! --- INPUT --------------------------------------
-   & NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,NWLAG,NTLAG,&
-   & PDTS2,PBT,PBDT,XIDT,NSTEP,LTWOTL,LSETTLS,LADVF,L2TLFF,&
-   & PESGP,PESGM,PRCORI,POMVRL,POMVRM,RCMSLP0,&
-   & POROG,POROGL,POROGM,RTSUR,RD,RCORDIH,RCORDIF,&
-   & PGAGT5L,PGAGT5M,PTOD5,PSGRT5L,PSGRT5M,&
-   & PKAP5,PVVEL5,PRDELP5,PEVEL5,&
-   & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGMV5(1,1,YT5%MT),PGFL5,&
-   ! --- INPUT-OUTPUT AND OUTPUT --------------------
-   & PUNLT95,PVNLT95,PTNLT95,&
-   & PB15(1,MSLB1U05),PB15(1,MSLB1V05),PB15(1,MSLB1T05),&
-   & PB15(1,MSLB1U95),PB15(1,MSLB1V95),PB15(1,MSLB1T95),PB15(1,MSLB1GFL95),&
-   & PB2(1,MSLB2U15),PB2(1,MSLB2V15))
-ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -300,12 +262,12 @@ IF (LTWOTL) THEN
   CALL LATTEX_DNT(KST,KPROF,LLSETTLSW,NWLAG,PESGP,PESGM,&
    & PGMV(1,1,YT0%MU),ZXT9_DUM,ZMOY1U,&
    & PB2(1,MSLB2USI),PGMV(1,1,YT9%MUNL),PGMVT1(1,1,YT1%MU),&
-   & PB1(1,MSLB1U0),PB1(1,MSLB1U9),ZCXNLT9_DUM)
+   & PB1(1,MSLB1U0),PB1(1,MSLB1U9),ZUSELESS,ZCXNLT9_DUM)
 
   CALL LATTEX_DNT(KST,KPROF,LLSETTLSW,NWLAG,PESGP,PESGM,&
    & PGMV(1,1,YT0%MV),ZXT9_DUM,ZMOY1V,&
    & PB2(1,MSLB2VSI),PGMV(1,1,YT9%MVNL),PGMVT1(1,1,YT1%MV),&
-   & PB1(1,MSLB1V0),PB1(1,MSLB1V9),ZCXNLT9_DUM)
+   & PB1(1,MSLB1V0),PB1(1,MSLB1V9),ZUSELESS,ZCXNLT9_DUM)
 
 ELSE         !!! T/L OF THREE-TIME-LEVEL SCHEME NOT DONE !!!
 
@@ -348,7 +310,7 @@ IF (LTWOTL) THEN
   CALL LATTEX_DNT(KST,KPROF,LSETTLS,NTLAG,PESGP,PESGM,&
    & PGMV(1,1,YT0%MT),ZXT9_DUM,ZMOY1T,&
    & PB2(1,MSLB2TSI),PGMV(1,1,YT9%MTNL),PGMVT1(1,1,YT1%MT),&
-   & PB1(1,MSLB1T0),PB1(1,MSLB1T9),ZCXNLT9_DUM)
+   & PB1(1,MSLB1T0),PB1(1,MSLB1T9),ZUSELESS,ZCXNLT9_DUM)
 
 ELSE         !!! T/L OF THREE-TIME-LEVEL SCHEME NOT DONE !!!
 

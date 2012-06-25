@@ -14,7 +14,6 @@ SUBROUTINE ESPNHSI_GEOGW(&
 !    * use of RLEPINM instead of RLAPIN.
 !    * for geometries with significant variations of the mapping factor M,
 !      use the ALADIN designed option LESIDG instead of LSIDG.
-!    * LSITRIC currently not coded, but probably easily adaptable to ALADIN.
 !    * LIMPF currently not coded; this option has probably a sense for LAM
 !      domains where the zonal coordinate exactly follows geographic latitudes,
 !      and only in this case.
@@ -70,7 +69,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF  
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMCST   , ONLY : ROMEGA   ,RD       ,RG       ,RCVD     ,RCPD
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSITRIC
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
 USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIFACI   ,&
  & SIVP     ,SITR     ,SITRA    ,&
  & TDT      ,BETADT   ,VESL     ,&
@@ -157,7 +156,6 @@ LLDOVERFLT=LL3D.AND.LVERFLT.AND.CDCONF == 'A'
 LLESIDG=.FALSE.
 
 IF (LIMPF) CALL ABOR1(' ESPNHSI_GEOGW: LIMPF=T not yet available in ALADIN')
-IF (LSITRIC) CALL ABOR1(' ESPNHSI_GEOGW: LSITRIC=T not yet available in ALADIN')
 
 !     ------------------------------------------------------------------
 
@@ -291,50 +289,45 @@ IF (LLDOSI) THEN
 
   !*        2.4  Solve Helmholtz equation
 
-  IF (LSITRIC) THEN
-    ! LSITRIC not yet coded in ALADIN.
+  !        Current space --> vertical eigenmodes space.
+
+  CALL MXMAOP(SIMI,1,NFLEVG,ZSDIV,1,NFLEVG,ZSDIVP,1,NFLEVG,&
+   & NFLEVG,NFLEVG,ISPCOL)
+
+  IF (LLESIDG) THEN
+    ! LESIDG not yet coded.
+    ! - memory transfer zsdivp -> zsdivpl
+    ! - km such as "n always >0": call to MXTURS, result in zspdivpl
+    ! - km such as "n can be 0": two calls to MXTURE, result in zspdivpl
+    ! - memory transfer zspdivpl -> zspdivp
   ELSE
 
-    !        Current space --> vertical eigenmodes space.
+    !             Case with NO Stretching :
 
-    CALL MXMAOP(SIMI,1,NFLEVG,ZSDIV,1,NFLEVG,ZSDIVP,1,NFLEVG,&
-     & NFLEVG,NFLEVG,ISPCOL)
-
-    IF (LLESIDG) THEN
-      ! LESIDG not yet coded.
-      ! - memory transfer zsdivp -> zsdivpl
-      ! - km such as "n always >0": call to MXTURS, result in zspdivpl
-      ! - km such as "n can be 0": two calls to MXTURE, result in zspdivpl
-      ! - memory transfer zspdivpl -> zspdivp
+    IF (LIMPF) THEN
+      ! LIMPF not yet coded in ALADIN.
     ELSE
 
-      !             Case with NO Stretching :
+      !                 Inversion of a diagonal system (Helmholtz equation)
+      !                 --> (SIMI*DIVprim(t+dt)).
 
-      IF (LIMPF) THEN
-        ! LIMPF not yet coded in ALADIN.
-      ELSE
-
-        !                 Inversion of a diagonal system (Helmholtz equation)
-        !                 --> (SIMI*DIVprim(t+dt)).
-
-        DO JLEV=1,NFLEVG
+      DO JLEV=1,NFLEVG
 !cdir nodep
-          DO JSP=KSTA,KEND
-            IN=NVALUE(JSP+IOFF)
-            IM=MVALUE(JSP+IOFF)
-            ISP=NPME(IM)+IN
-            ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
-             & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
-          ENDDO
+        DO JSP=KSTA,KEND
+          IN=NVALUE(JSP+IOFF)
+          IM=MVALUE(JSP+IOFF)
+          ISP=NPME(IM)+IN
+          ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
+           & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
         ENDDO
-      ENDIF
+      ENDDO
     ENDIF
-
-    !           Vertical eigenmodes space --> current space.
-
-    CALL MXMAOP(SIMO,1,NFLEVG,ZSPDIVP,1,NFLEVG,ZZSPDIVG,1,&
-     & NFLEVG,NFLEVG,NFLEVG,ISPCOL)
   ENDIF
+
+  !           Vertical eigenmodes space --> current space.
+
+  CALL MXMAOP(SIMO,1,NFLEVG,ZSPDIVP,1,NFLEVG,ZZSPDIVG,1,&
+   & NFLEVG,NFLEVG,NFLEVG,ISPCOL)
 
   IF (LLESIDG) THEN
     ! LESIDG not yet coded.

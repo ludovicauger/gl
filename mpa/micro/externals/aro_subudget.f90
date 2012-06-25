@@ -449,7 +449,7 @@ LBUDGET_RR =.TRUE.  ! flag to compute budget of RhoJrr and/or LES budgets with r
 LBUDGET_RI =.TRUE.  ! flag to compute budget of RhoJri and/or LES budgets with ri
 LBUDGET_RS =.TRUE.  ! flag to compute budget of RhoJrs and/or LES budgets with rs
 LBUDGET_RG =.TRUE.  ! flag to compute budget of RhoJrg and/or LES budgets with rg
-LBUDGET_RH =.FALSE. ! flag to compute budget of RhoJrh and/or LES budgets with rh
+LBUDGET_RH =.TRUE. ! flag to compute budget of RhoJrh and/or LES budgets with rh
 LBUDGET_SV =.FALSE. ! flag to compute budget of RhoJsv and/or LES budgets with sv
 !
 RETURN

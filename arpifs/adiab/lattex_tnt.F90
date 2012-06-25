@@ -1,5 +1,5 @@
 SUBROUTINE LATTEX_TNT(KST,KPROF,KXLAG,PESGP,PESGM,PXT9,PMOY1X,PXSI9,&
- & PXSI0,PXT1,PXL0,PXL9)  
+ & PXSI0,PXT1,PXL0,PXL9,PXLF9)  
 
 !**** *LATTEX_TNT*   Semi-Lagrangian scheme.
 !                Computation of the t and t-dt useful quantities
@@ -34,6 +34,9 @@ SUBROUTINE LATTEX_TNT(KST,KPROF,KXLAG,PESGP,PESGM,PXT9,PMOY1X,PXSI9,&
 !          PXL0    - second SL quantity to be interpolated (linearly) at O
 !                    if KXLAG=3
 !          PXL9    - SL quantity to be interpolated at O 
+!                    (if NSPLTHOI=1 with diffusive interpolation)
+!          PXLF9   - SL quantity to be interpolated at O with high order
+!                    interpolation (only meaningfull with NSPLTHOI /= 0)
 
 !        Implicit arguments :
 !        --------------------
@@ -60,11 +63,13 @@ SUBROUTINE LATTEX_TNT(KST,KPROF,KXLAG,PESGP,PESGM,PXT9,PMOY1X,PXSI9,&
 !     Original : March 2002
 !     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     K. Yessad Aug 2008: rationalisation of dummy arg interfaces + cleanings
+!     F. Vana   15-Oct-2009 : optin NSPLTHOI
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFLSA    ,NFLEN
+USE YOMDYN    ,ONLY : NSPLTHOI
 
 !     ------------------------------------------------------------------
 
@@ -82,6 +87,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXSI0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXT1(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXL0(NPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXL9(NPROMA,NFLSA:NFLEN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXLF9(NPROMA,NFLSA:NFLEN) 
 
 !     ------------------------------------------------------------------
 
@@ -102,12 +108,22 @@ DO JLEV=1,NFLEVG
     ZMOYXNL(JROF)=PMOY1X(JROF,JLEV)+PXSI0(JROF,JLEV)
   ENDDO
   IF (KXLAG == 2) THEN
-    DO JROF=KST,KPROF
-      PXT1(JROF,JLEV)=PXT1(JROF,JLEV)&
-       & +PESGP*ZMOYXNL(JROF)-PESGP*PXSI0(JROF,JLEV)
-      PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT9(JROF,JLEV)&
-       & +PESGM*ZMOYXNL(JROF)-PESGM*PXSI9(JROF,JLEV)
-    ENDDO
+    IF (NSPLTHOI /= 0) THEN
+      DO JROF=KST,KPROF
+        PXT1(JROF,JLEV)=PXT1(JROF,JLEV)&
+         & +PESGP*ZMOYXNL(JROF)-PESGP*PXSI0(JROF,JLEV)
+        PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT9(JROF,JLEV)
+        PXLF9(JROF,JLEV)=PXLF9(JROF,JLEV)&
+         & +PESGM*ZMOYXNL(JROF)-PESGM*PXSI9(JROF,JLEV)
+      ENDDO
+    ELSE
+      DO JROF=KST,KPROF
+        PXT1(JROF,JLEV)=PXT1(JROF,JLEV)&
+         & +PESGP*ZMOYXNL(JROF)-PESGP*PXSI0(JROF,JLEV)
+        PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT9(JROF,JLEV)&
+         & +PESGM*ZMOYXNL(JROF)-PESGM*PXSI9(JROF,JLEV)
+      ENDDO
+    ENDIF
   ELSEIF(KXLAG == 3) THEN
     DO JROF=KST,KPROF
       PXL0(JROF,JLEV)=PXL0(JROF,JLEV)&

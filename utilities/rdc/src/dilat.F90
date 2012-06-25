@@ -1,7 +1,5 @@
 SUBROUTINE DILAT(KM,KNSMAX,KNSMIN,KDGNH,PNM,PMAPP,PRPNM,PALPHA,PBETA)  
 
-#ifdef DOC
-
 !**** *DILAT* - Computes dilatation matrix.
 
 !      Purpose.
@@ -54,9 +52,8 @@ SUBROUTINE DILAT(KM,KNSMAX,KNSMIN,KDGNH,PNM,PMAPP,PRPNM,PALPHA,PBETA)
 !        K. YESSAD: 93-05-11 : cleaning, comments put into English.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad: Aug 2005 : A-level distribution of conf 911. 
-
+!        K. Yessad (June 2009): externalisation.
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

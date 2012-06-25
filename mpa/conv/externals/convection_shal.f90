@@ -2,10 +2,10 @@
 !   ############################################################################
 SUBROUTINE CONVECTION_SHAL( KLON, KLEV, KIDIA, KFDIA, KBDIA, KTDIA,&
  & PDTCONV, LD_OREFRESH_ALL, LD_ODOWN, KICE,&
- & LD_OSETTADJ, PTADJS,&
- & PA25, PCRAD, PCDEPTH, PCDEPTH_D, PDTPERT, PENTR, &
- & PZLCL, PZPBL, PWTRIG, PNHGAM, PTFRZ1, PTFRZ2, PSTABT, PSTABC, &
- & PPABS, PZZ,&
+ & LD_OSETTADJ, PTADJS, LSMOOTH, &
+ & PA25, PCRAD, PCDEPTH, PCDEPTH_D, PDTPERT, PATPERT, PBTPERT, PENTR, &
+ & PZLCL, PZPBL, PWTRIG, PNHGAM, PTFRZ1, PTFRZ2, PSTABT, PSTABC, PAW, PBW, &
+ & PPABS, PZZ, PTKECLS,&
  & PT, PRV, PRC, PRI, PU, PV, PW,&
  & KCOUNT, PTTEN, PRVTEN, PRCTEN, PRITEN,&
  & PUMF, PCAPE, KCLTOP, KCLBAS,&
@@ -60,6 +60,9 @@ SUBROUTINE CONVECTION_SHAL( KLON, KLEV, KIDIA, KFDIA, KBDIA, KTDIA,&
 !!                             (tsmbkind.h, REAL_B, INTEGER_M, , "& &",
 !!                              _ZERO_, _ONE_, _HALF_)
 !!      modified    11/04/O2 allow for ensemble of deep updrafts/downdrafts
+!!      modified    20/07/2009 : E. Bazile Parameter for Wlcl XAW, XBW, for
+!!                         the temp. pert. and LSMOOTH. Default value are:
+!!                         XAW=0. XBW=1. XATPERT=0. XBTPERT=1. LSMOOTH=T
 !!
 !!    REFERENCE
 !!    ---------
@@ -87,11 +90,15 @@ LOGICAL           ,INTENT(IN)    :: LD_OREFRESH_ALL ! refresh or not all
 LOGICAL           ,INTENT(IN)    :: LD_ODOWN ! take or not convective
 INTEGER, INTENT(IN)    :: KICE ! flag for ice ( 1 = yes, 
 LOGICAL           ,INTENT(IN)    :: LD_OSETTADJ ! logical to set convective
+LOGICAL, INTENT(IN)    :: LSMOOTH ! Supposed to be necessary ...
 REAL    ,INTENT(IN)    :: PTADJS ! user defined shal. adjustment time (s)
-REAL    ,INTENT(IN)    :: PA25, PCRAD, PCDEPTH, PCDEPTH_D, PDTPERT, PENTR, &
-& PZLCL, PZPBL, PWTRIG, PNHGAM, PTFRZ1, PTFRZ2, PSTABT, PSTABC
+REAL    ,INTENT(IN)    :: PA25, PCRAD, PCDEPTH, PCDEPTH_D, PDTPERT, &
+         & PATPERT, PBTPERT, &
+         & PENTR, PZLCL, PZPBL, PWTRIG, PNHGAM, PTFRZ1, PTFRZ2, &
+         & PSTABT, PSTABC, PAW, PBW
 REAL    ,INTENT(IN)    :: PPABS(KLON,KLEV) ! grid scale pressure (Pa)
 REAL    ,INTENT(IN)    :: PZZ(KLON,KLEV) ! geopotential (m2/s2) 
+REAL    ,INTENT(IN)    :: PTKECLS(KLON) ! TKE in the CLS (m2/s2) 
 REAL    ,INTENT(IN)    :: PT(KLON,KLEV) ! grid scale T at time t  (K)
 REAL    ,INTENT(IN)    :: PRV(KLON,KLEV) ! grid scale water vapor  (kg/kg)
 REAL    ,INTENT(IN)    :: PRC(KLON,KLEV) ! grid scale r_c (kg/kg)
@@ -226,6 +233,8 @@ ENDIF
   XCDEPTH=PCDEPTH
   XCDEPTH_D=PCDEPTH_D
   XDTPERT=PDTPERT
+  XATPERT=PATPERT
+  XBTPERT=PBTPERT
   XENTR=PENTR
   XZLCL=PZLCL
   XZPBL=PZPBL
@@ -235,10 +244,13 @@ ENDIF
   XTFRZ2=PTFRZ2
   XSTABT=PSTABT
   XSTABC=PSTABC
+  XAW=PAW
+  XBW=PBW
+  LLSMOOTH=LSMOOTH
 
   CALL SHALLOW_CONVECTION( KLON, KLEV, KIDIA, KFDIA, KBDIA, KTDIA,        &
-   & PDTCONV, KICE, LD_OSETTADJ, PTADJS,            &
-   & ZPABS, ZZZ,                                 &
+   & PDTCONV, KICE, LD_OSETTADJ, PTADJS,         &
+   & ZPABS, ZZZ,PTKECLS,                         &
    & ZT, ZRV, ZRC, ZRI, ZW,                      &
    & ZTTENS, ZRVTENS, ZRCTENS, ZRITENS,          &
    & ICLTOPS, ICLBASS, ZUMFS, &

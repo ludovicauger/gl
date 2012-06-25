@@ -25,13 +25,12 @@ SUBROUTINE EGGDIR (PRPI, PRA, PDELX, PDELY, KPROF,&
 !      PDELX, PDELY : GRID SIZE IN M IF PROJECTION, OR IN RADIANS
 !      KPROF : SIZE OF (1D) ARRAYS
 !      KBEG, KEND : BEGINNING AND END POINTS OF CALCULATIONS
+!      KULOUT : LOGICAL UNIT OF LISTING
 !      PGX(KPROF) : INPUT: TRUE GEOGRAPHICAL LONGITUDE IN RADIANS
 !                          (SEE EGGX FOR CONVENTIONS)
 !      PGY(KPROF) : INPUT : TRUE GEOGRAPHICAL LATITUDE IN RADIANS
 
 !            IN SHORT, THE OUTPUT IS SUITABLE FOR USE IN EGGRVS
-
-!      KULOUT : LOGICAL UNIT OF LISTING
 
 !     IMPLICIT INPUT
 !     --------------
@@ -67,6 +66,8 @@ USE YEMGGCM  , ONLY : NYMGGI   ,NYMGGR   ,NYMGGWH  ,XLATR    ,&
  & XJPORE   ,XLON1R   ,XLON1U   ,XLAT1R   ,XLON2R   ,&
  & HSUD     ,XBETA  
 
+!-------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
@@ -79,6 +80,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGX(KPROF) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGY(KPROF) 
+
+!-------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JJ
 
 LOGICAL :: LLGWH
@@ -89,13 +93,19 @@ REAL(KIND=JPRB) :: Z2PI, Z2PIPK, ZCOBETA, ZCOS, ZCOSO, ZGAM,&
  & ZXP, ZYE, ZYP  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-------------------------------------------------------------------
+
+#include "abor1.intfb.h"
+
+!-------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EGGDIR',0,ZHOOK_HANDLE)
+!-------------------------------------------------------------------
+
 ZRC=0.0_JPRB
 
 IF ( NYMGGI /= 10 ) THEN
-!        METTRE UN CALL ABOR1
-  WRITE (KULOUT,*) '*** EGGDIR *** COMMON NON INITIALISE '
-  STOP
+  WRITE (KULOUT,*) '*** EGGDIR *** UNINITIALISED MODULE '
+  CALL ABOR1(' EGGDIR: NYMGGI /= 10 ')
 ENDIF
 
 IF ( HSUD < 0.0_JPRB ) THEN
@@ -214,5 +224,6 @@ IF ( XGGPK == 0.0_JPRB ) THEN
   ENDDO
 ENDIF
 
+!-------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EGGDIR',1,ZHOOK_HANDLE)
 END SUBROUTINE EGGDIR

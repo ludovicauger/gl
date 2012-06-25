@@ -42,7 +42,6 @@ SUBROUTINE ETRANSINV_MDLAD(PSPVOR,PSPDIV,PSPSP,PSPHV,PSPGFL,&
 !     C. Soci : 03-06-02 pruning
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        O.Spaniel     Oct-2004 phasing for AL29
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -54,20 +53,23 @@ USE YOMMP    , ONLY : NBSETLEV,NBSETSP,MYSETV
 USE YOM_YGFL , ONLY : YGFL
 USE YOMGMV   , ONLY : YT0
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-REAL(KIND=JPRB)                  :: PSPVOR(:,:) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PSPDIV(:,:) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(:) 
-REAL(KIND=JPRB)                  :: PSPHV(:,:,:) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PSPGFL(:,:,:) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PGMV(:,:,:,:) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PGMVS(:,:,:) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PGFL(:,:,:,:) ! UNDETERMINED INTENT
-LOGICAL           ,INTENT(IN)    :: LDERR 
-REAL(KIND=JPRB)                  :: PSPMEANU(:) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PSPMEANV(:) ! UNDETERMINED INTENT
-! === END OF INTERFACE BLOCK ===
+REAL(KIND=JPRB),INTENT(OUT)   :: PSPVOR(:,:)
+REAL(KIND=JPRB),INTENT(OUT)   :: PSPDIV(:,:)
+REAL(KIND=JPRB),INTENT(INOUT) :: PSPSP(:) 
+REAL(KIND=JPRB),INTENT(OUT)   :: PSPHV(:,:,:)
+REAL(KIND=JPRB),INTENT(OUT)   :: PSPGFL(:,:,:)
+REAL(KIND=JPRB),INTENT(IN)    :: PGMV(:,:,:,:)
+REAL(KIND=JPRB),INTENT(IN)    :: PGMVS(:,:,:)
+REAL(KIND=JPRB),INTENT(IN)    :: PGFL(:,:,:,:)
+LOGICAL        ,INTENT(IN)    :: LDERR 
+REAL(KIND=JPRB),INTENT(OUT)   :: PSPMEANU(:)
+REAL(KIND=JPRB),INTENT(OUT)   :: PSPMEANV(:)
+
+!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZSP(1,NSPEC2)
 INTEGER(KIND=JPIM) :: IST,IOFF,IDIM3,ISTGMV,IENGMV,IDIMGMVS,ISTUV,IENUV
@@ -75,13 +77,16 @@ INTEGER(KIND=JPIM) :: IVSETSC(1)
 LOGICAL :: LLUVDER,LLVOR,LLSCDERS,LLDIVGP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "einv_transad.h"
 END INTERFACE
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('ETRANSINV_MDLAD',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 LLUVDER  = LUVDER .AND. LDERR
 LLVOR    = LVOR   .AND. LDERR
 LLSCDERS = LDERR
@@ -138,8 +143,7 @@ IF(NBSETSP == MYSETV) THEN
   PSPSP(:) = ZSP(IST,:)
 ENDIF
 CALL GSTATS(1901,1)
-IF (LHOOK) CALL DR_HOOK('ETRANSINV_MDLAD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
-
+IF (LHOOK) CALL DR_HOOK('ETRANSINV_MDLAD',1,ZHOOK_HANDLE)
 END SUBROUTINE ETRANSINV_MDLAD

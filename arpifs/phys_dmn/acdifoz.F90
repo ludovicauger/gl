@@ -7,9 +7,7 @@ SUBROUTINE ACDIFOZ ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  ! - INPUT  1D .
  & PNEIJ,PGEMU,PIVEG,&
  ! - INPUT/OUTPUT 2D .
- & PDIFTO,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & PDIFTO)
 
 !**** *ACDIFOZ * - DIFFUSION VERTICALE TURBULENTE DU RAPPORT DE MELANGE
 !                  MASSIQUE D'OZONE
@@ -103,10 +101,9 @@ SUBROUTINE ACDIFOZ ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Modifications.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
-
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -120,6 +117,8 @@ USE YOMVDOZ  , ONLY : VDHJS    ,VDHJH    ,VDHNS    ,VDHNH    ,&
  & VDEJH    ,VDENS    ,VDENH    ,VDAJS    ,VDAJH    ,&
  & VDANS    ,VDANH    ,VDNJS    ,VDNJH    ,VDNNS    ,&
  & VDNNH    ,VOZNJ    ,VOZHS    ,LRDIFOZ  ,LRDEPOZ  
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -142,9 +141,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEIJ(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIVEG(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIFTO(KLON,0:KLEV) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
-!*
-!     ------------------------------------------------------------------
+
+!-----------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZIPOI(KLON,KLEV),ZN1(KLON,KLEV),ZPOID(KLON,KLEV)&
  & ,ZSUB1(KLON,KLEV),ZXTRO(KLON,0:KLEV)  
@@ -158,14 +156,15 @@ REAL(KIND=JPRB) :: ZELIM, ZFLEVN, ZGDT, ZGDTI, ZMUL, ZPLTOT,&
  & ZRTIME5, ZRTIMTR, ZSEUILHS, ZSEUILNJ  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
 #include "fcttim.h"
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDIFOZ',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACDIFOZ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
 !     I - CALCUL DES PARAMETRES DERIVES ET CONSTANTE DE SECURITE
@@ -414,5 +413,6 @@ DO JLEV=KLEV-1,KTDIA,-1
   ENDDO
 ENDDO
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDIFOZ',1,ZHOOK_HANDLE)
 END SUBROUTINE ACDIFOZ

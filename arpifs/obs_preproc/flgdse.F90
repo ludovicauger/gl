@@ -44,20 +44,29 @@ USE YOMCMBDY , ONLY : NCMFLG   ,NCMESQN  ,NCMAFFBP ,NCMAFFOC ,&
 USE YOMLUN   , ONLY : NULERR
 USE YOMSCREE , ONLY : NDFLMX   ,NDFLMN
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KRLN 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREPORT(KRLN) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSQN 
 CHARACTER(LEN=5)  ,INTENT(IN)    :: CDFLAG 
-INTEGER(KIND=JPIM)               :: KFLAG ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLAG
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IBLN, ICMFLG, IHLN, INLV, IPOS, ISQN, J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 
 #include "fcobs.h"
-!*
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('FLGDSE',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !        1.       INITIALIZE
@@ -65,7 +74,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*          1.1   POINTERS
 
-IF (LHOOK) CALL DR_HOOK('FLGDSE',0,ZHOOK_HANDLE)
 IHLN = INTREA(PREPORT(NCMHLN))
 IBLN = INTREA(PREPORT(NCMBLN))
 INLV = INTREA(PREPORT(NCMNLV))
@@ -144,10 +152,7 @@ ENDIF
 !           2.7   UPDATE THE DATUM FLAG WORD
 
 PREPORT(IPOS+NCMFLG) = REAINT(ICMFLG)
-!*
-!     ------------------------------------------------------------------
 
-!        3.       RETURN
-!                  ------
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FLGDSE',1,ZHOOK_HANDLE)
 END SUBROUTINE FLGDSE

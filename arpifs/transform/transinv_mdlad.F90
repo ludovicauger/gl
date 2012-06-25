@@ -53,19 +53,22 @@ USE YOMMP    , ONLY : NBSETLEV,NBSETSP,MYSETV
 USE YOM_YGFL , ONLY : YGFL
 USE YOMGMV   , ONLY : YT0
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-REAL(KIND=JPRB)                  :: PSPVOR(:,:) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PSPDIV(:,:) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPVOR(:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPDIV(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(:) 
-REAL(KIND=JPRB)                  :: PSPHV(:,:,:) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PSPGFL(:,:,:) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PGMV(:,:,:,:) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PGMVS(:,:,:) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PGFL(:,:,:,:) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPHV(:,:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPGFL(:,:,:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV(:,:,:,:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVS(:,:,:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(:,:,:,:)
 LOGICAL           ,INTENT(IN)    :: LDERR 
 LOGICAL           ,INTENT(IN)    :: LDFSCOMP 
-! === END OF INTERFACE BLOCK ===
+
+!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZSP(1,NSPEC2)
 INTEGER(KIND=JPIM) :: IST,IOFF,IDIM3,ISTGMV,IENGMV,IDIMGMVS,ISTUV,IENUV
@@ -75,13 +78,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 EXTERNAL FSPGLH
 
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "inv_transad.h"
 END INTERFACE
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('TRANSINV_MDLAD',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 LLUVDER  = LUVDER .AND. LDERR
 LLVOR    = LVOR   .AND. LDERR
 LLSCDERS = LDERR
@@ -160,8 +166,7 @@ IF(NBSETSP == MYSETV) THEN
   PSPSP(:) = ZSP(IST,:)
 ENDIF
 CALL GSTATS(1828,1)
-IF (LHOOK) CALL DR_HOOK('TRANSINV_MDLAD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
-
+IF (LHOOK) CALL DR_HOOK('TRANSINV_MDLAD',1,ZHOOK_HANDLE)
 END SUBROUTINE TRANSINV_MDLAD

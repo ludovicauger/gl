@@ -44,11 +44,13 @@
 !
 !          Hans Hersbach    *ECMWF*      5 March 2002 
 !
+!     Modification : F. GUILLAUME METEO FRANCE  11/2009
+!                    check for memory allocation
 !     -----------------------------------------------------------------
 
       CHARACTER INFILE*80,OUTFILE*80, CNPE*5, CRESOL*5, SWITCH*2
       INTEGER,  ALLOCATABLE :: KUNIT(:)
-      INTEGER   ISTATUS
+      INTEGER   ISTATUS, IRETALLOC
 
 !     -----------------------------------------------------------------
 !
@@ -80,7 +82,8 @@
       ILEN=LEN_TRIM(INFILE)
       WRITE(*,*)' INPUT BUFR FILE: ',INFILE
 
-      READ (CNPE  ,'(i5)') NPE   ; ALLOCATE(KUNIT(0:NPE))
+      READ (CNPE  ,'(i5)') NPE   ; ALLOCATE(KUNIT(0:NPE),STAT=IRETALLOC)
+      IF (IRETALLOC /= 0) STOP 'Cannot allocate memory for KUNIT'
       READ (CRESOL,'(i5)') IRES  ; ITHIN=IRES/25
 
       ISTATUS=0 ; CALL PBOPEN(KUNIT(0),INFILE,'r',ISTATUS)

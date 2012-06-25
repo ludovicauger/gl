@@ -11,9 +11,7 @@ SUBROUTINE ACCVIMPDGY( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  & PBET,PDELA,PFORM,PQDN,&
  & PQN2,PSDN,PUM,PVM,&
  ! - OUTPUT 1D .
- & KNLABD,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & KNLABD)
 
 !**** *ACCVIMPDGY * - SCHEMA DE COURANTS DESCENDANTS A FLUX DE MASSE.
 
@@ -132,7 +130,7 @@ SUBROUTINE ACCVIMPDGY( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        06-01, Modif variables de detrainement dans la couche
 !               seche - J.F. GUEREMY
 !        06-03, KDN renamed to RKDN - A.Alias
-
+!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 ! -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -146,6 +144,8 @@ USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
  & RGAMD  
 USE YOMPHY0  , ONLY :     TENTR    ,TENTRX    ,&
  & GDDSDE   ,TDDGP    ,GCVADS   ,GAMAP1   ,RKDN
+
+! -----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -182,9 +182,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDN(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVM(KLON,KLEV) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KNLABD(KLON,KLEV) 
-CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
-!     DUMMY REAL
-!     DUMMY INTEGER
+
+! -----------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) ::INIVBDC(KLON,KLEV)
 
 REAL(KIND=JPRB) :: ZEPSI(KLON,KLEV)&
@@ -206,14 +206,13 @@ INTEGER(KIND=JPIM) :: JLEV, JLON, ITOP, JIT, ICDN, IBDC, IVVER, IDOMDP&
  & , IKUO1, INUA, ISUM  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! -----------------------------------------------------------------------
+
 #include "fcttrm.h"
 
-#include "abor1.intfb.h"
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCVIMPDGY',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACCVIMPD') CALL ABOR1('BAD NUMBER OF ARGUMENTS IN ACCVIMPDGY!')
+! -----------------------------------------------------------------------
 
 ! *
 ! ------------------------------------------------------------------
@@ -660,5 +659,6 @@ DO JLEV=KTDIA+1,KLEV
 
 ENDDO
 
+! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCVIMPDGY',1,ZHOOK_HANDLE)
 END SUBROUTINE ACCVIMPDGY

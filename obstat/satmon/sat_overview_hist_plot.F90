@@ -608,9 +608,14 @@ end if
      chold2=" "
      SELECT CASE (TRIM(mode))
      CASE('airs','iasi')
-       forall (jj=1:maxchan,  hsris_channels(jj) == isel ) 
-         wave_sel = hsris_wavelengths(jj)
-       end forall
+!       forall (jj=1:maxchan,  hsris_channels(jj) == isel ) 
+!         wave_sel = hsris_wavelengths(jj)
+!       end forall
+       do jj=1,maxchan
+         if ( hsris_channels(jj) == isel ) then
+           wave_sel = hsris_wavelengths(jj)
+         endif
+       enddo
        write(chold,'(F7.3)') wave_sel
        chold2 = "\\HG0.7\\ \\CLGREY\\" 
        chan_title = TRIM(ADJUSTL(chan_title)) // " " // TRIM(ADJUSTL(chold2)) // TRIM(ADJUSTL(chold)) // " #265m"
@@ -768,7 +773,9 @@ end if
 !        WRITE(chan_title,'(a,i2,a)') 'Level = ',isel,', '//TRIM(ctop)//' hPa'
         WRITE(chan_title,'(a)') TRIM(ctop)
         ctitle2=TRIM(cdata)
-     CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir','scatt_speed','scatt_vd','scatt_u','scatt_v','scatt_dir')
+     CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed',&
+      & 'dbamv_vd','dbamv_u','dbamv_v','dbamv_dir','scatt_speed','scatt_vd',&
+      & 'scatt_u','scatt_v','scatt_dir')
         WRITE(chan_title,'(a)') TRIM(chpres)
         ctitle2=TRIM(cdata)
 !----------------------------------------------------

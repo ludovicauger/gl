@@ -1,9 +1,5 @@
 SUBROUTINE SUNCMAX(KNMAX,PSTRET,PSEUIL,KNCMAX)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-#ifdef DOC
 !**** *SUNCMAX - Computation of an optimal value for upper truncation used
 !                by dilatation matrices.
 
@@ -83,20 +79,28 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     --------------
 !        Original : APRIL 1999
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
-#endif
+!        K. YESSAD (JUNE 2009): externalisation.
+! ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+! ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNMAX 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRET 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSEUIL 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KNCMAX 
-! * PARAMETER:
+
+! ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM),PARAMETER :: JPNMAXN=20
 INTEGER(KIND=JPIM),PARAMETER :: JPNMAXX=332
 INTEGER(KIND=JPIM),PARAMETER :: JPNMAXXX=16000
+
+! ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: INCMAX
 INTEGER(KIND=JPIM) :: INCMAX13
@@ -149,15 +153,20 @@ REAL(KIND=JPRB) :: ZRR
 REAL(KIND=JPRB) :: ZSEUIL13
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "suadmi.intfb.h"
-#include "suncet13.intfb.h"
+! ------------------------------------------------------------------
 
+INTERFACE
+#include "suadmi.h"
+#include "suncet13.h"
+END INTERFACE
+
+! ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUNCMAX',0,ZHOOK_HANDLE)
 ! ------------------------------------------------------------------
 
 !*  0. PRELIMINARY INITIALISATIONS.
 !   -------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUNCMAX',0,ZHOOK_HANDLE)
 ZRA=0.86_JPRB
 ZKA=-1.08_JPRB 
 ZALPHA0=-6.54_JPRB
@@ -209,13 +218,13 @@ IF (PSTRET > 1.0_JPRB) THEN
 
   CALL SUADMI(INMAXXX,LLADMIS,INMADMI)
 
-! * computation of ratio ZRAP. 
+  ! * computation of ratio ZRAP. 
   ZALPHA=ZKA/(PSTRET-1.0_JPRB)**ZRA + ZALPHA0
   ZBETA=ZKB/(PSTRET-1.0_JPRB)**ZRB + ZBETA0
   ZA2=ZALPHA*(REAL(KNMAX,JPRB)**ZRR)+ZBETA
   ZRAP=1.0_JPRB+LOG(PSEUIL)/ZA2
 
-! * computation of admissible truncation KNCMAX.
+  ! * computation of admissible truncation KNCMAX.
   ZNCMAX=REAL(KNMAX,JPRB)*PSTRET*ZRAP
   INCMAX=INT(ZNCMAX)+1
   KNCMAX=INMADMI(INCMAX,2)
@@ -229,7 +238,7 @@ ENDIF
 
 IF (PSTRET > 1.0_JPRB) THEN
 
-! * Computes Nc for a threshold of ZSEUIL13
+  ! * Computes Nc for a threshold of ZSEUIL13
 
   ZSEUIL13=1.E-13_JPRB
   IF (PSEUIL /= ZSEUIL13) THEN
@@ -241,7 +250,7 @@ IF (PSTRET > 1.0_JPRB) THEN
     INCMAX13=KNCMAX 
   ENDIF
 
-! * Corrects this value:
+  ! * Corrects this value:
 
   CALL SUNCET13(INMAXN,INMAXX,INCMAXET13)
 
@@ -334,7 +343,7 @@ IF (PSTRET > 1.0_JPRB) THEN
     INCMAX13=MAX(INCMAX13,INCMAXI13)
   ENDIF
 
-! * Final value of KNCMAX:
+  ! * Final value of KNCMAX:
 
   IF (PSEUIL <= ZSEUIL13) THEN
     KNCMAX=MIN(KNCMAX,INCMAX13)

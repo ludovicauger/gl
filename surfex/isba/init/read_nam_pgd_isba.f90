@@ -1,0 +1,209 @@
+!     ########################
+      MODULE MODI_READ_NAM_PGD_ISBA
+!     ########################
+INTERFACE
+      SUBROUTINE READ_NAM_PGD_ISBA(HPROGRAM,KPATCH, KGROUND_LAYER, HISBA, HPHOTO, &
+                                   HCLAY, HCLAYFILETYPE, PUNIF_CLAY,              &
+                                   HSAND, HSANDFILETYPE, PUNIF_SAND,              &
+                                   HRUNOFFB, HRUNOFFBFILETYPE, PUNIF_RUNOFFB,     &
+                                   HWDRAIN,  HWDRAINFILETYPE , PUNIF_WDRAIN         )
+!                                   
+CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM      ! Type of program
+INTEGER,             INTENT(OUT)   :: KPATCH        ! number of patches
+INTEGER,             INTENT(OUT)   :: KGROUND_LAYER ! number of soil layers
+CHARACTER(LEN=3),    INTENT(OUT)   :: HISBA         ! ISBA option
+CHARACTER(LEN=3),    INTENT(OUT)   :: HPHOTO        ! photosynthesis option
+CHARACTER(LEN=28),   INTENT(OUT)   :: HSAND         ! file name for sand fraction
+CHARACTER(LEN=28),   INTENT(OUT)   :: HCLAY         ! file name for clay fraction
+CHARACTER(LEN=28),   INTENT(OUT)   :: HRUNOFFB      ! file name for runoffb parameter
+CHARACTER(LEN=28),   INTENT(OUT)   :: HWDRAIN       ! file name for wdrain parameter
+CHARACTER(LEN=6),    INTENT(OUT)   :: HSANDFILETYPE ! sand data file type
+CHARACTER(LEN=6),    INTENT(OUT)   :: HCLAYFILETYPE ! clay data file type
+CHARACTER(LEN=6),    INTENT(OUT)   :: HRUNOFFBFILETYPE ! subgrid runoff data file type
+CHARACTER(LEN=6),    INTENT(OUT)   :: HWDRAINFILETYPE  ! subgrid drainage data file type
+REAL,                INTENT(OUT)   :: PUNIF_SAND    ! uniform value of sand fraction
+REAL,                INTENT(OUT)   :: PUNIF_CLAY    ! uniform value of clay fraction
+REAL,                INTENT(OUT)   :: PUNIF_RUNOFFB ! uniform value of subgrid runoff coefficient
+REAL,                INTENT(OUT)   :: PUNIF_WDRAIN  ! uniform value of subgrid drainage coefficient
+!
+!
+!
+END SUBROUTINE READ_NAM_PGD_ISBA
+END INTERFACE
+END MODULE MODI_READ_NAM_PGD_ISBA
+!
+!
+!     ##############################################################
+      SUBROUTINE READ_NAM_PGD_ISBA(HPROGRAM,KPATCH, KGROUND_LAYER, HISBA, HPHOTO, &
+                                   HCLAY, HCLAYFILETYPE, PUNIF_CLAY,              &
+                                   HSAND, HSANDFILETYPE, PUNIF_SAND,              &
+                                   HRUNOFFB, HRUNOFFBFILETYPE, PUNIF_RUNOFFB,     &
+                                   HWDRAIN,  HWDRAINFILETYPE , PUNIF_WDRAIN         )
+!     ##############################################################
+!
+!!**** *READ_NAM_PGD_ISBA* reads namelist for ISBA
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!    METHOD
+!!    ------
+!!   
+!
+!!    EXTERNAL
+!!    --------
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!    V. Masson        Meteo-France
+!!
+!!    MODIFICATION
+!!    ------------
+!!
+!!    Original    01/2005
+!!       2008 B. Decharme : uniform value of subgrid drainage coefficient
+!!    12/2008 E. Martin   : files of data for subgrid drainage 
+!!                          and subgridrunoff
+!----------------------------------------------------------------------------
+!
+!*    0.     DECLARATION
+!            -----------
+!
+USE MODD_SURF_PAR, ONLY : XUNDEF, NUNDEF
+!
+USE MODI_GET_LUOUT
+USE MODI_TEST_NAM_VAR_SURF
+USE MODI_OPEN_NAMELIST
+USE MODI_CLOSE_NAMELIST
+!
+USE MODE_POS_SURF
+!
+IMPLICIT NONE
+!
+!*    0.1    Declaration of arguments
+!            ------------------------
+!
+CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM      ! Type of program
+INTEGER,             INTENT(OUT)   :: KPATCH        ! number of patches
+INTEGER,             INTENT(OUT)   :: KGROUND_LAYER ! number of soil layers
+CHARACTER(LEN=3),    INTENT(OUT)   :: HISBA         ! ISBA option
+CHARACTER(LEN=3),    INTENT(OUT)   :: HPHOTO        ! photosynthesis option
+CHARACTER(LEN=28),   INTENT(OUT)   :: HSAND         ! file name for sand fraction
+CHARACTER(LEN=28),   INTENT(OUT)   :: HCLAY         ! file name for clay fraction
+CHARACTER(LEN=28),   INTENT(OUT)   :: HRUNOFFB      ! file name for runoffb parameter
+CHARACTER(LEN=28),   INTENT(OUT)   :: HWDRAIN       ! file name for wdrain parameter
+CHARACTER(LEN=6),    INTENT(OUT)   :: HSANDFILETYPE ! sand data file type
+CHARACTER(LEN=6),    INTENT(OUT)   :: HCLAYFILETYPE ! clay data file type
+CHARACTER(LEN=6),    INTENT(OUT)   :: HRUNOFFBFILETYPE ! subgrid runoff data file type
+CHARACTER(LEN=6),    INTENT(OUT)   :: HWDRAINFILETYPE  ! subgrid drainage data file type
+REAL,                INTENT(OUT)   :: PUNIF_SAND    ! uniform value of sand fraction
+REAL,                INTENT(OUT)   :: PUNIF_CLAY    ! uniform value of clay fraction
+REAL,                INTENT(OUT)   :: PUNIF_RUNOFFB ! uniform value of subgrid runoff coefficient
+REAL,                INTENT(OUT)   :: PUNIF_WDRAIN  ! uniform value of subgrid drainage coefficient
+!
+!
+!*    0.2    Declaration of local variables
+!            ------------------------------
+!
+INTEGER                           :: ILUOUT    ! output listing logical unit
+INTEGER                           :: ILUNAM    ! namelist file logical unit
+LOGICAL                           :: GFOUND    ! flag when namelist is present
+!
+!*    0.3    Declaration of namelists
+!            ------------------------
+!
+INTEGER                  :: NPATCH           ! number of patches
+INTEGER                  :: NGROUND_LAYER    ! number of soil layers
+CHARACTER(LEN=3)         :: CISBA            ! ISBA option
+CHARACTER(LEN=3)         :: CPHOTO           ! photosynthesis option
+CHARACTER(LEN=28)        :: YSAND            ! file name for sand fraction
+CHARACTER(LEN=28)        :: YCLAY            ! file name for clay fraction
+CHARACTER(LEN=28)        :: YRUNOFFB         ! file name for runoffb parameter
+CHARACTER(LEN=28)        :: YWDRAIN          ! file name for wdrain parameter
+CHARACTER(LEN=6)         :: YSANDFILETYPE    ! sand data file type
+CHARACTER(LEN=6)         :: YCLAYFILETYPE    ! clay data file type
+CHARACTER(LEN=6)         :: YRUNOFFBFILETYPE ! subgrid runoff data file type
+CHARACTER(LEN=6)         :: YWDRAINFILETYPE  ! subgrid drainage data file type
+
+REAL                     :: XUNIF_SAND    ! uniform value of sand fraction
+REAL                     :: XUNIF_CLAY    ! uniform value of clay fraction
+REAL                     :: XUNIF_RUNOFFB ! uniform value of subgrid runoff coefficient
+REAL                     :: XUNIF_WDRAIN  ! uniform value of subgrid drainage coefficient
+!
+NAMELIST/NAM_ISBA/ NPATCH, NGROUND_LAYER, CISBA, CPHOTO,      &
+                   YCLAY, YCLAYFILETYPE, XUNIF_CLAY,          &
+                   YSAND, YSANDFILETYPE, XUNIF_SAND,          &
+                   YRUNOFFB, YRUNOFFBFILETYPE, XUNIF_RUNOFFB, &
+                   YWDRAIN,  YWDRAINFILETYPE,  XUNIF_WDRAIN 
+!
+!-------------------------------------------------------------------------------
+!
+!*    1.      Initializations of defaults
+!             ---------------------------
+!
+!#####################
+NPATCH         = 1
+NGROUND_LAYER  = 3
+CISBA          = '3-L'
+CPHOTO         = 'NON'
+!#####################
+!
+XUNIF_CLAY       = 0.33
+XUNIF_SAND       = 0.33
+XUNIF_RUNOFFB    = 0.5
+XUNIF_WDRAIN     = 0.
+
+YCLAY            = '                          '
+YSAND            = '                          '
+YRUNOFFB         = '                          '
+YWDRAIN          = '                          '
+
+YCLAYFILETYPE    = '      '
+YSANDFILETYPE    = '      '
+YRUNOFFBFILETYPE = '      '
+YWDRAINFILETYPE  = '      ' 
+!
+CALL GET_LUOUT(HPROGRAM,ILUOUT)
+!
+!-------------------------------------------------------------------------------
+!
+!*    2.      Reading of namelist
+!             -------------------
+!
+CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
+!
+CALL POSNAM(ILUNAM,'NAM_ISBA',GFOUND,ILUOUT)
+IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_ISBA)
+!
+CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
+!
+!-------------------------------------------------------------------------------
+!
+KPATCH           = NPATCH           ! number of patches
+KGROUND_LAYER    = NGROUND_LAYER    ! number of soil layers
+HISBA            = CISBA            ! ISBA option
+HPHOTO           = CPHOTO           ! photosynthesis option
+HSAND            = YSAND            ! file name for sand fraction
+HCLAY            = YCLAY            ! file name for clay fraction
+HRUNOFFB         = YRUNOFFB         ! file name for subgrid runoff
+HWDRAIN          = YWDRAIN          ! file name for subgrid drainage
+HSANDFILETYPE    = YSANDFILETYPE    ! sand data file type
+HCLAYFILETYPE    = YCLAYFILETYPE    ! clay data file type
+HRUNOFFBFILETYPE = YRUNOFFBFILETYPE ! subgrid runoff data file type
+HWDRAINFILETYPE  = YWDRAINFILETYPE  ! subgrid drainage data file type
+PUNIF_SAND       = XUNIF_SAND       ! uniform value of sand fraction
+PUNIF_CLAY       = XUNIF_CLAY       ! uniform value of clay fraction
+PUNIF_RUNOFFB    = XUNIF_RUNOFFB    ! uniform value of subgrid runoff coefficient
+PUNIF_WDRAIN     = XUNIF_WDRAIN     ! uniform value of subgrid drainage coefficient
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE READ_NAM_PGD_ISBA
+

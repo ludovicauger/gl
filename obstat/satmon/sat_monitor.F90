@@ -573,7 +573,9 @@ IMPLICIT NONE
        CALL EXIT(1)
      ENDIF
 
-  CASE ('airs','tcwv','tcwvamsre','tcwvtmi','tcwvssmis','dmsprainy','rainyamsre','rainytmi','rainyssmis','ssmis','ssmi','tmi','windsat','amsre','gpsro','iasi','meris','slmoist')
+  CASE ('airs','tcwv','tcwvamsre','tcwvtmi','tcwvssmis','dmsprainy',&
+   & 'rainyamsre','rainytmi','rainyssmis','ssmis','ssmi','tmi','windsat',&
+   & 'amsre','gpsro','iasi','meris','slmoist')
      IF (.NOT. l_odb) THEN
        PRINT *,file_in
        OPEN(unit_in,FILE=file_in,FORM='UNFORMATTED', &

@@ -44,8 +44,8 @@ SUBROUTINE SUPLIS(KNSMIN,KNSMAX,KDGLX,PDDSINTA,LDPNM,PNM,PDDPNM,PDDA,PDDI)
 
 !      Externals.
 !      ---------
-!         Calls SUPOLA.
-!         Called by SUDIL and SUROT.
+!         Calls SUPOL35.
+!         Called by SUDIL.
 
 !      Author.
 !      -------
@@ -60,6 +60,7 @@ SUBROUTINE SUPLIS(KNSMIN,KNSMAX,KDGLX,PDDSINTA,LDPNM,PNM,PDDPNM,PDDA,PDDI)
 !         and 32 bits integers.
 !       M.Hamrud      01-Oct-2003 CY28 Cleaning
 !       K.Yessad (Nov 2008): SUPOL->SUPOLA + cleanings.
+!       K.Yessad (June 2009): externalisation.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -99,7 +100,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "supola.intfb.h"
+INTERFACE
+#include "supol35.h"
+END INTERFACE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPLIS',0,ZHOOK_HANDLE)
@@ -144,7 +147,7 @@ ENDDO
 
 DO JGL=1,KDGLX
 
-  CALL SUPOLA(KNSMAX,PDDSINTA(JGL),PDDPNM,PDDA,ZDLB,ZDLC,ZDLD,ZDLE,ZDLF,ZDLG,&
+  CALL SUPOL35(KNSMAX,PDDSINTA(JGL),PDDPNM,PDDA,ZDLB,ZDLC,ZDLD,ZDLE,ZDLF,ZDLG,&
    & ZDLH,PDDI)
 
   IF (LDPNM) THEN

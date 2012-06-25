@@ -1,0 +1,129 @@
+!      ######################
+MODULE MODI_READ_PGD_SCHEMES
+!      ######################
+!
+INTERFACE
+
+      SUBROUTINE READ_PGD_SCHEMES(HPROGRAM,HNATURE,HSEA,HTOWN,HWATER)
+
+CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling READ_PGD
+CHARACTER(LEN=6),  INTENT(OUT) :: HNATURE  ! scheme for natural surfaces
+CHARACTER(LEN=6),  INTENT(OUT) :: HSEA     ! scheme for sea
+CHARACTER(LEN=6),  INTENT(OUT) :: HTOWN    ! scheme for towns
+CHARACTER(LEN=6),  INTENT(OUT) :: HWATER   ! scheme for inland water
+
+END SUBROUTINE READ_PGD_SCHEMES
+
+END INTERFACE
+
+END MODULE MODI_READ_PGD_SCHEMES
+!
+!     ######################################
+      SUBROUTINE READ_PGD_SCHEMES(HPROGRAM,HNATURE,HSEA,HTOWN,HWATER)
+!     ######################################
+!!
+!!    PURPOSE
+!!    -------
+!!   initializes the surface SCHEMES.
+!!
+!!    METHOD
+!!    ------
+!!   
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!    V. Masson                   Meteo-France
+!!
+!!    MODIFICATION
+!!    ------------
+!!
+!!    Original     13/10/03
+!----------------------------------------------------------------------------
+!
+!*    0.     DECLARATION
+!            -----------
+!
+USE MODI_DEFAULT_SCHEMES
+USE MODI_TEST_NAM_VAR_SURF
+USE MODI_OPEN_NAMELIST
+USE MODI_CLOSE_NAMELIST
+USE MODI_GET_LUOUT
+!
+USE MODN_PGD_SCHEMES
+!
+USE MODE_POS_SURF
+!
+IMPLICIT NONE
+!
+!*    0.1    Declaration of dummy arguments
+!            ------------------------------
+!
+CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling READ_PGD
+CHARACTER(LEN=6),  INTENT(OUT) :: HNATURE  ! scheme for natural surfaces
+CHARACTER(LEN=6),  INTENT(OUT) :: HSEA     ! scheme for sea
+CHARACTER(LEN=6),  INTENT(OUT) :: HTOWN    ! scheme for towns
+CHARACTER(LEN=6),  INTENT(OUT) :: HWATER   ! scheme for inland water
+!
+!
+!*    0.2    Declaration of local variables
+!            ------------------------------
+!
+INTEGER           :: ILUOUT     ! logical unit
+INTEGER           :: ILUNAM     ! logical unit
+!
+LOGICAL           :: GFOUND
+!
+!------------------------------------------------------------------------------
+!
+!*       1.    defaults
+! 
+CALL DEFAULT_SCHEMES(HPROGRAM,CNATURE,CSEA,CTOWN,CWATER)
+!
+!------------------------------------------------------------------------------
+!
+!*       2.    opening of namelist
+! 
+CALL GET_LUOUT(HPROGRAM,ILUOUT)
+!
+CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
+!
+!-------------------------------------------------------------------------------
+!
+!*       3.    reading of namelist
+! 
+CALL POSNAM(ILUNAM,'NAM_PGD_SCHEMES',GFOUND,ILUOUT)
+IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PGD_SCHEMES)
+!
+!-------------------------------------------------------------------------------
+!
+!*       4.    check of file type
+! 
+CALL TEST_NAM_VAR_SURF(ILUOUT,'CNATURE',CNATURE,'NONE  ','ISBA  ','TSZ0  ','FLUX  ')
+CALL TEST_NAM_VAR_SURF(ILUOUT,'CSEA   ',CSEA   ,'NONE  ','SEAFLX','FLUX  ')
+CALL TEST_NAM_VAR_SURF(ILUOUT,'CTOWN  ',CTOWN  ,'NONE  ','TEB   ','FLUX  ')
+CALL TEST_NAM_VAR_SURF(ILUOUT,'CWATER ',CWATER ,'NONE  ','WATFLX','FLUX  ','FLAKE ')
+!
+HNATURE = CNATURE
+HSEA    = CSEA
+HTOWN   = CTOWN
+HWATER  = CWATER
+!------------------------------------------------------------------------------
+!
+!*       5.    close namelist file
+! 
+CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE READ_PGD_SCHEMES

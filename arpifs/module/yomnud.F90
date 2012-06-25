@@ -35,6 +35,7 @@ SAVE
 
 
 ! NFNUDG : number of analysis time steps in memory
+! NFRNUDG: frequency of nudging (time-steps)
 ! NTNUDG : first vertical level where nudging is active
 
 ! NSPNU1 : wave number below which full nudging is applied
@@ -60,6 +61,7 @@ SAVE
 ! XNUVERT(NFLEVG) : vertical profile of nudging coefficient
 
 INTEGER(KIND=JPIM) :: NFNUDG
+INTEGER(KIND=JPIM) :: NFRNUDG
 INTEGER(KIND=JPIM) :: NTNUDG
 INTEGER(KIND=JPIM) :: NSPNU1 
 INTEGER(KIND=JPIM) :: NSPNU2

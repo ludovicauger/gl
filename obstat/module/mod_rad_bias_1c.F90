@@ -479,7 +479,7 @@
 
       data( 9+n_head+4*n_chan+n_temp+n_hum) = (rads%sensor)
       data(10+n_head+4*n_chan+n_temp+n_hum) = TRANSFER(rads%dvar1_error,1.0)
-      data(11+n_head+4*n_chan+n_temp+n_hum:11+n_head+4*n_chan+n_temp+n_hum+max_bias_section)&
+      data(11+n_head+4*n_chan+n_temp+n_hum:10+n_head+4*n_chan+n_temp+n_hum+max_bias_section)&
                                                               = rads%bias_section(1:max_bias_section)
     ENDIF
 
@@ -538,7 +538,7 @@
     rads%dvar1_error = TRANSFER(data(10+n_head+4*n_chan+n_temp+n_hum),1)
    
     rads%bias_section(1:max_bias_section) = &
-      data(11+n_head+4*n_chan+n_temp+n_hum:11+n_head+4*n_chan+n_temp+n_hum+max_bias_section)
+      data(11+n_head+4*n_chan+n_temp+n_hum:10+n_head+4*n_chan+n_temp+n_hum+max_bias_section)
    
     rads%n_header      = n_head
     rads%n_channels    = n_chan

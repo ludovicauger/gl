@@ -1,0 +1,88 @@
+SUBROUTINE OBJTRUNC(ZFILTRAW,ITRUNCOBJ)
+
+!*** *OBJTRUNC*
+ 
+!   Purpose.
+!   --------
+!      To calculate an objective truncation of the filter
+!      defined in fltbgerr
+
+!   Interface.
+!   ----------
+
+!      CALL OBJTRUNC(...)
+
+!   Explicit arguments : 
+!   --------------------           
+
+!   Reference.
+!   ----------
+
+!   Author.
+!   -------
+!      Laure Raynaud
+
+!   Modifications.
+!   --------------
+!      Original   09-
+!-----------------------------------------------------------------------
+ 
+USE PARKIND1 , ONLY : JPIM,JPRB
+USE YOMCST   , ONLY : RA,RPI
+USE YOMJG    , ONLY : NSMAXT
+USE YOMHOOK  , ONLY : LHOOK,DR_HOOK
+USE YOMDIM   , ONLY : NFLEVL
+
+!-----------------------------------------------------------------------
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM) :: JLEV,JN,JTRUNC,JTRUNCMAX
+INTEGER(KIND=JPIM),INTENT(INOUT) :: ITRUNCOBJ(NFLEVL)
+
+REAL(KIND=JPRB),INTENT(IN) :: ZFILTRAW(0:NSMAXT,NFLEVL)
+REAL(KIND=JPRB) :: ZFILT(0:NSMAXT)
+REAL(KIND=JPRB),ALLOCATABLE :: ZL(:)
+REAL(KIND=JPRB) :: ZLFILTER, ZDIFF, ZDIFFMIN, ZDENO
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+
+!-----------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('OBJTRUNC',0,ZHOOK_HANDLE)
+
+JTRUNCMAX=300
+ALLOCATE(ZL(JTRUNCMAX))
+
+DO JTRUNC=1,JTRUNCMAX
+    ZDENO=0
+    DO JN=0,NSMAXT
+      ZFILT(JN) = COS(0.5_JPRB*RPI*REAL(MIN(JN,JTRUNC),JPRB)/REAL(JTRUNC, &
+          & JPRB))**2 
+      ZDENO=ZDENO+JN*(JN+1)*ZFILT(JN)
+    ENDDO
+    ZL(JTRUNC)=SQRT(2*(RA**2)*(SUM (ZFILT(0:NSMAXT)) /ZDENO))
+ENDDO
+
+DO JLEV=1,NFLEVL
+  ZDIFFMIN=ZL(1)
+  ZDENO=0
+  DO JN=0,NSMAXT
+    ZDENO=ZDENO+JN*(JN+1)*ZFILTRAW(JN,JLEV)
+  ENDDO
+  ZLFILTER=SQRT(2*(RA**2)*(SUM (ZFILTRAW(0:NSMAXT,JLEV)) /ZDENO))
+  
+  DO JTRUNC=1,JTRUNCMAX
+    ZDIFF=ABS(ZL(JTRUNC)-ZLFILTER)
+    IF (ZDIFF<ZDIFFMIN) THEN
+      ZDIFFMIN=ZDIFF
+      ITRUNCOBJ(JLEV)=JTRUNC
+    ENDIF
+  ENDDO
+ENDDO
+
+DEALLOCATE(ZL)
+
+IF (LHOOK) CALL DR_HOOK('OBJTRUNC',1,ZHOOK_HANDLE)
+
+END SUBROUTINE OBJTRUNC

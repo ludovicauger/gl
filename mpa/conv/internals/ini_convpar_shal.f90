@@ -35,6 +35,7 @@
 !!    -------------
 !!      Original    26/03/96 
 !!   Last modified  15/04/98 adapted for ARPEGE
+!!                  05/05/09 E. Bazile
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -58,6 +59,8 @@ XCTIME_SHAL = 10800. ! convective adjustment time
 XCDEPTH     = 0.5E3  ! minimum necessary shallow cloud depth
 XCDEPTH_D   = 2.5E3  ! maximum allowed shallow cloud depth
 XDTPERT     = .2     ! add small Temp perturbation at LCL
+XATPERT     = 0.     ! 0.=original scheme , recommended = 1000. 
+XBTPERT     = 1.     ! 1.=original scheme , recommended = 0.
 !
 XENTR    = 0.02      ! entrainment constant (m/Pa) = 0.2 (m)  
 !
@@ -77,6 +80,9 @@ XSTABT   = 0.75      ! factor to assure stability in  fractional time
                      ! integration, routine CONVECT_CLOSURE
 XSTABC   = 0.95      ! factor to assure stability in CAPE adjustment,
                      !  routine CONVECT_CLOSURE
+XAW      = 0.        ! 0.= Original scheme , 1 = recommended 
+XBW      = 1.        ! 1.= Original scheme , 0 = recommended
+LLSMOOTH = .TRUE.
 !
 !
 END SUBROUTINE INI_CONVPAR_SHAL 

@@ -1,0 +1,418 @@
+!     ##########################
+      MODULE MODI_PACK_SAME_RANK
+!     ##########################
+INTERFACE PACK_SAME_RANK
+      SUBROUTINE PACK_SAME_RANK_FROM1DI(KM,K1D_IN,K1D_OUT)
+
+INTEGER, DIMENSION(:),   INTENT(IN) :: KM
+INTEGER, DIMENSION(:),   INTENT(IN) :: K1D_IN
+INTEGER, DIMENSION(:),   INTENT(OUT):: K1D_OUT
+END SUBROUTINE PACK_SAME_RANK_FROM1DI
+!
+      SUBROUTINE PACK_SAME_RANK_FROM1DL(KM,O1D_IN,O1D_OUT)
+
+INTEGER, DIMENSION(:),   INTENT(IN) :: KM
+LOGICAL, DIMENSION(:),   INTENT(IN) :: O1D_IN
+LOGICAL, DIMENSION(:),   INTENT(OUT):: O1D_OUT
+END SUBROUTINE PACK_SAME_RANK_FROM1DL
+!
+      SUBROUTINE PACK_SAME_RANK_FROM1D(KM,P1D_IN,P1D_OUT)
+
+INTEGER, DIMENSION(:),   INTENT(IN) :: KM
+REAL, DIMENSION(:),   INTENT(IN) :: P1D_IN
+REAL, DIMENSION(:),   INTENT(OUT):: P1D_OUT
+END SUBROUTINE PACK_SAME_RANK_FROM1D
+!
+      SUBROUTINE PACK_SAME_RANK_FROM2D(KM,P2D_IN,P2D_OUT)
+
+INTEGER, DIMENSION(:),   INTENT(IN) :: KM
+REAL, DIMENSION(:,:), INTENT(IN) :: P2D_IN
+REAL, DIMENSION(:,:), INTENT(OUT):: P2D_OUT
+!
+END SUBROUTINE PACK_SAME_RANK_FROM2D
+!
+      SUBROUTINE PACK_SAME_RANK_FROM3D(KM,P3D_IN,P3D_OUT)
+
+INTEGER, DIMENSION(:),   INTENT(IN) :: KM
+REAL, DIMENSION(:,:,:), INTENT(IN) :: P3D_IN
+REAL, DIMENSION(:,:,:), INTENT(OUT):: P3D_OUT
+!
+END SUBROUTINE PACK_SAME_RANK_FROM3D
+!
+      SUBROUTINE PACK_SAME_RANK_FROM4D(KM,P4D_IN,P4D_OUT)
+
+INTEGER, DIMENSION(:),   INTENT(IN) :: KM
+REAL, DIMENSION(:,:,:,:), INTENT(IN) :: P4D_IN
+REAL, DIMENSION(:,:,:,:),   INTENT(OUT):: P4D_OUT
+!
+END SUBROUTINE PACK_SAME_RANK_FROM4D
+!
+END INTERFACE PACK_SAME_RANK
+!
+END MODULE MODI_PACK_SAME_RANK
+!
+!     ##############################################
+      SUBROUTINE PACK_SAME_RANK_FROM1D(KM,P1D_IN,P1D_OUT)
+!     ##############################################
+!
+!!****  *PACK_SAME_RANK* - extract the defined data from a 1D field into a 1D field of lower rank
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	F. Habets   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    08/03
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+INTEGER, DIMENSION(:),   INTENT(IN) :: KM
+REAL, DIMENSION(:),   INTENT(IN) :: P1D_IN
+REAL, DIMENSION(:),   INTENT(OUT):: P1D_OUT
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER :: JI ! loop counter
+!
+!-------------------------------------------------------------------------------
+!
+!
+DO JI=1,SIZE(P1D_OUT,1)
+  P1D_OUT(JI) = P1D_IN(KM(JI)) 
+ENDDO
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE PACK_SAME_RANK_FROM1D
+!
+!
+!     ##############################################
+      SUBROUTINE PACK_SAME_RANK_FROM1DI(KM,K1D_IN,K1D_OUT)
+!     ##############################################
+!
+!!****  *PACK_SAME_RANK* - extract the defined data from a 1D field into a 1D field of lower rank
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	F. Habets   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    08/03
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+INTEGER, DIMENSION(:),   INTENT(IN) :: KM
+INTEGER, DIMENSION(:),   INTENT(IN) :: K1D_IN
+INTEGER, DIMENSION(:),   INTENT(OUT):: K1D_OUT
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER :: JI ! loop counter
+!
+!-------------------------------------------------------------------------------
+!
+!
+DO JI=1,SIZE(K1D_OUT,1)
+  K1D_OUT(JI) = K1D_IN(KM(JI)) 
+ENDDO
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE PACK_SAME_RANK_FROM1DI
+!
+!
+!     ##############################################
+      SUBROUTINE PACK_SAME_RANK_FROM1DL(KM,O1D_IN,O1D_OUT)
+!     ##############################################
+!
+!!****  *PACK_SAME_RANK* - extract the defined data from a 1D field into a 1D field of lower rank
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	F. Habets   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    08/03
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+INTEGER, DIMENSION(:),   INTENT(IN) :: KM
+LOGICAL, DIMENSION(:),   INTENT(IN) :: O1D_IN
+LOGICAL, DIMENSION(:),   INTENT(OUT):: O1D_OUT
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER :: JI ! loop counter
+!
+!-------------------------------------------------------------------------------
+!
+!
+DO JI=1,SIZE(O1D_OUT,1)
+  O1D_OUT(JI) = O1D_IN(KM(JI)) 
+ENDDO
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE PACK_SAME_RANK_FROM1DL
+!
+!
+!     ##############################################
+      SUBROUTINE PACK_SAME_RANK_FROM2D(KM,P2D_IN,P2D_OUT)
+!     ##############################################
+!
+!!****  *PACK_SAME_RANK* - extract the defined data from a 2D field into a 2D field
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	F. Habets   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    08/03
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+INTEGER, DIMENSION(:),  INTENT(IN) :: KM
+REAL, DIMENSION(:,:),   INTENT(IN) :: P2D_IN
+REAL, DIMENSION(:,:),   INTENT(OUT):: P2D_OUT
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER :: JI ! loop counter
+!
+!-------------------------------------------------------------------------------
+!
+!
+DO JI=1,SIZE(P2D_OUT,1)
+  P2D_OUT(JI,:) = P2D_IN(KM(JI),:) 
+ENDDO
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE PACK_SAME_RANK_FROM2D
+!
+!-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
+!     ##############################################
+      SUBROUTINE PACK_SAME_RANK_FROM3D(KM,P3D_IN,P3D_OUT)
+!     ##############################################
+!
+!!****  *PACK_SAME_RANK* - extract the defined data from a 3D field into a 3D field
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	F. Habets   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    08/03
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+INTEGER, DIMENSION(:),   INTENT(IN) :: KM
+REAL, DIMENSION(:,:,:),  INTENT(IN) :: P3D_IN
+REAL, DIMENSION(:,:,:),  INTENT(OUT):: P3D_OUT
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER :: JI ! loop counter
+!
+!-------------------------------------------------------------------------------
+!
+DO JI=1,SIZE(P3D_OUT,1)
+  P3D_OUT(JI,:,:) = P3D_IN(KM(JI),:,:) 
+ENDDO
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE PACK_SAME_RANK_FROM3D
+!
+!-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
+!     ##############################################
+      SUBROUTINE PACK_SAME_RANK_FROM4D(KM,P4D_IN,P4D_OUT)
+!     ##############################################
+!
+!!****  *PACK_SAME_RANK* - extract the defined data from a 4D field into a 4D field
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	F. Habets   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    08/03
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+INTEGER, DIMENSION(:),   INTENT(IN) :: KM
+REAL, DIMENSION(:,:,:,:), INTENT(IN) :: P4D_IN
+REAL, DIMENSION(:,:,:,:), INTENT(OUT):: P4D_OUT
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+!
+INTEGER :: JI ! loop counter
+!
+!-------------------------------------------------------------------------------
+!
+DO JI=1,SIZE(P4D_OUT,1)
+  P4D_OUT(JI,:,:,:) = P4D_IN(KM(JI),:,:,:)
+ENDDO
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE PACK_SAME_RANK_FROM4D

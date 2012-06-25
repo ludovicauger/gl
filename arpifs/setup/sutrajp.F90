@@ -52,6 +52,9 @@ SUBROUTINE SUTRAJP
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !                 2008-05-01 M. Janiskova (updated set-up for lw radiation)
+!       O.Riviere   Nov 09 Increase NG3PR95 from 27 to 28 if LTRAJPST
+!                          for LGWDSPNL in simpl physics.
+!
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -128,7 +131,7 @@ ENDIF
 
 IF (LTRAJPST) THEN
   NG3DT95 = 5
-  NG3PR95 = 27
+  NG3PR95 = 28
   NG2DSF5 = 4
 ENDIF
 

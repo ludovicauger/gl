@@ -158,7 +158,7 @@ REAL    :: ZDEN2MOL
 TYPE(METEOTRANSTYPE), DIMENSION(:), ALLOCATABLE  :: TZM 
         ! meteo variables to be transferred into CCS
 !
-INTEGER                :: JN ! loop index for SV
+INTEGER                :: JN, JSV ! loop index for SV
 INTEGER                :: ILAT
 !
 !-------------------------------------------------------------------------------
@@ -198,7 +198,7 @@ INTEGER, DIMENSION(0:11) :: IBIS, INOBIS ! Cumulative number of days per month
                                          ! for bissextile and regular years
 !-------------------------------------------------------------------------------
 ! variables for the aerosol module
-REAL, ALLOCATABLE, DIMENSION(:,:)   :: ZM, ZSIG0, ZN0, ZSOLORG, &
+REAL, ALLOCATABLE, DIMENSION(:,:)   :: ZM, ZSIG0, ZN0, ZSOLORG, ZMASS, &
                                        ZRG0, ZCTOTG, ZSEDA, ZFRAC, ZMI  ! work array for aerosols
 REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZCTOTA, ZCCTOT
                                          ! first dimension is vectorization,
@@ -344,6 +344,7 @@ IF (LORILAM) THEN
 
 ZSVT(:,:,:,:) = PRSVS(:,:,:,:) * PTSTEP
 ZSVT(:,:,:,NSV_AERBEG:NSV_AEREND) = MAX(ZSVT(:,:,:,NSV_AERBEG:NSV_AEREND), 1.E-80)
+
  IF ((KTCOUNT == 1).AND.(LAERINIT)) THEN
  CALL CH_AER_INIT(ZSVT(:,:,:,NSV_CHEMBEG:NSV_CHEMEND),&
                   ZSVT(:,:,:,NSV_AERBEG:NSV_AEREND),  &
@@ -378,6 +379,7 @@ ALLOCATE(ZSIG0(ISVECNPT,JPMODE))
 ALLOCATE(ZRG0(ISVECNPT,JPMODE))
 ALLOCATE(ZN0(ISVECNPT,JPMODE))
 ALLOCATE(ZCTOTA(ISVECNPT,NSP+NCARB+NSOA,JPMODE))
+ALLOCATE(ZMASS(ISVECNPT,JPMODE))
 ALLOCATE(ZCCTOT(ISVECNPT,NSP+NCARB+NSOA,JPMODE))
 ALLOCATE(ZCTOTG(ISVECNPT,NSP+NCARB+NSOA))
 ALLOCATE(ZMU(ISVECNPT))
@@ -593,8 +595,13 @@ DO JN = 1, NSV_AER
                           (PTSTEP * ZDEN2MOL * ZRHODREF(JI,1,JK))
    END DO
  END DO
+IF (NDIAG .GE. JPMODE) THEN
 ZPEZDIAG(:,:,:) = 0.
+ZMASS(:,:) = 0.
 DO JN = 1, JPMODE
+  DO JSV=1,NSP+NCARB+NSOA
+     ZMASS(:,JN) = ZMASS(:,JN)+ZCTOTA(:,JSV,JN)
+  ENDDO
 !Vectorization:
 !ocl novrec
 !cdir nodep
@@ -602,7 +609,8 @@ DO JN = 1, JPMODE
     JI=JM-IDTI*(JM/IDTI)+ISVECMASK(1,JL)
     JK=JM/(IDTI*IDTJ)-IDTK*(JM/(IDTI*IDTJ*IDTK))+ISVECMASK(5,JL)
     ZPEZDIAG(JI,JK,JN) = ZN0(JM+1,JN) 
-    ZPEZDIAG(JI,JK,JPMODE+JN) = ZRG0(JM+1,JN) 
+    IF (NDIAG .GT. (JPMODE+1)) ZPEZDIAG(JI,JK,JPMODE+JN) = ZRG0(JM+1,JN) 
+    IF (NDIAG .GT. (JPMODE*2+1)) ZPEZDIAG(JI,JK,JPMODE*2+JN) = ZMASS(JM+1,JN) 
   END DO
 END DO
 PPEZDIAG(:,:,:) = 0.
@@ -612,6 +620,7 @@ DO JN = 1, NDIAG
     PPEZDIAG(:,JK,JN) = ZPEZDIAG(:,JK1,JN)
   ENDDO
 ENDDO
+END IF
 !
 END IF
 !
@@ -656,6 +665,7 @@ IF (LORILAM) THEN
   DEALLOCATE(ZSIG0)
   DEALLOCATE(ZRHOP0)
   DEALLOCATE(ZCTOTA)
+  DEALLOCATE(ZMASS)
   DEALLOCATE(ZCCTOT)
   DEALLOCATE(ZCTOTG)
   DEALLOCATE(ZMU)

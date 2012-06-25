@@ -26,6 +26,7 @@
 !!    -------------
 !!      Original    26/03/96                      
 !!   Last modified  04/10/98
+!!      E. Bazile   05/05/09
 !-------------------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
@@ -40,6 +41,9 @@ REAL, SAVE :: XCTIME_SHAL ! convective adjustment time
 REAL, SAVE :: XCDEPTH     ! minimum necessary cloud depth
 REAL, SAVE :: XCDEPTH_D   ! maximum allowed cloud thickness
 REAL, SAVE :: XDTPERT     ! add small Temp perturb. at LCL
+REAL, SAVE :: XATPERT     ! Parameter for temp Perturb
+REAL, SAVE :: XBTPERT     ! Parameter for temp Perturb
+                          ! (XATPERT* TKE/Cp + XBTPERT) * XDTPERT
 REAL, SAVE :: XENTR       ! entrainment constant (m/Pa) = 0.2 (m)  
 !
 REAL, SAVE :: XZLCL       ! maximum allowed allowed height 
@@ -59,5 +63,7 @@ REAL, SAVE :: XSTABT      ! factor to assure stability in  fractional time
                           ! integration, routine CONVECT_CLOSURE
 REAL, SAVE :: XSTABC      ! factor to assure stability in CAPE adjustment,
                           !  routine CONVECT_CLOSURE
+REAL, SAVE :: XAW,XBW     ! Parameters for WLCL = XAW * W + XBW 
+LOGICAL, SAVE :: LLSMOOTH ! Default=TRUE but not necessary 
 !
 END MODULE MODD_CONVPAR_SHAL 

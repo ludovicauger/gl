@@ -1,6 +1,7 @@
 MODULE YOMSCC
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARDIMO   ,ONLY : JPXAMVPROD
 
 USE YOMTVRAD
 
@@ -67,6 +68,9 @@ SAVE
 !     RAIREPTHIN  - Vertical thinning distance in pressure [Pa] used for aircraft thinning (default 1500.)
 !     RAIREPPCENTTHIN  - Minimum difference of pressure ratio between levels used for aircraft thinning (default 5%==0.05)
 !     RAIREPTOPPRES - Top pressure level [Pa] for aircraft thinning (default 10000.)
+!     NSATAM_THINPRODLST - list of producers which are thinned for SATAM (AMV)
+!     NSATAM_CHOSENQIBYPROD - QI choice function of producer
+!                /1,2,3/ = /QI1(MPEF FG-QI),QI2(RFF),QI3(MPEF noFG-QI)/
  
 
 !     LPERTURB    L    TO PERTURB IN ANALYSIS ENSEMBLE (DEFAULT = .FALSE.)
@@ -109,6 +113,8 @@ INTEGER(KIND=JPIM) :: NICESEAMASK
 INTEGER(KIND=JPIM) :: NSCAWSOLMAX
 INTEGER(KIND=JPIM) :: NSCAT5_RQC
 INTEGER(KIND=JPIM) :: NAENSEMBLE, NAEMEMBER
+INTEGER(KIND=JPIM) :: NSATAM_THINPRODLST(JPXAMVPROD)
+INTEGER(KIND=JPIM) :: NSATAM_CHOSENQIBYPROD(JPXAMVPROD)
 
 !-----------------------------------------------------------------------
 

@@ -1,4 +1,3 @@
-!     ######spl
         PROGRAM SXPOST
         
         USE MODD_IO_SURF_ASC
@@ -7,6 +6,7 @@
         USE MODI_UNPACK_SAME_RANK
         USE MODI_GET_LUOUT
         USE MODE_POS_SURF
+        USE MODD_IO_SURF_OL, ONLY : XSTART,XCOUNT,XSTRIDE,LPARTR
         
         IMPLICIT NONE        
 
@@ -16,6 +16,7 @@
         REAL, ALLOCATABLE, DIMENSION(:)   ::   XLAT
         INTEGER, ALLOCATABLE, DIMENSION(:)::   IWRK2
         CHARACTER(LEN=50)                 ::   YCOMMENT
+        CHARACTER(LEN=50)                 ::   NOM_ARTICLE
         CHARACTER(LEN=16)                 ::   HREC
         CHARACTER(LEN=1)                  ::   PATCHFLAG
         CHARACTER(LEN=2)                  ::   YPAS,YLVL
@@ -23,6 +24,8 @@
         LOGICAL                           ::   GFOUND
         LOGICAL                           ::   LINITS ! true if PGD has been run
         LOGICAL                           ::   LINITP ! true if PREP has been run
+        LOGICAL                           ::   LSXNAM ! true if SXPOST.nam present
+        LOGICAL                           ::   LCOORD ! true if LONLAT.dat present
         LOGICAL                           ::   LGEO=.TRUE.  !
 
         INTEGER    ::   IRET
@@ -33,27 +36,37 @@
         INTEGER    ::   IPATCH, JPATCH
         INTEGER    ::   IBEG, IEND
 
+        
         !=====================================================================
         !*
         !** check if file exists
         !*
         !=====================================================================
-        INQUIRE(FILE='SURFOUT.txt',EXIST=LINITS)
+        INQUIRE(FILE='SXPOST.nam', EXIST=LSXNAM)
+        IF (.NOT.LSXNAM) THEN
+           WRITE(*,*)' > SXPOST.nam missing'
+           CALL ABOR1_SFX('SXPOST: NAMELIST SXPOST.nam MISSING')
+        ENDIF
+
+        INQUIRE(FILE='PGD.txt',    EXIST=LINITS)
         INQUIRE(FILE='PREP.txt',   EXIST=LINITP)
 
         IF (.NOT. LINITP .AND. .NOT. LINITS) THEN
            WRITE(*,*)' NO INPUT FILE FOUND FOR SXPOST'
            WRITE(*,*)' YOU SHOULD AT LEAST RUN PGD! '
-           STOP
+           CALL ABOR1_SFX('SXPOST: NO INPUT FILE')
         ENDIF
 
-        CFILEIN = 'SURFOUT.txt'
+        CFILEIN = 'PGD.txt'
 
         !=====================================================================
         !*
         !** get number of patches
         !*
         !=====================================================================
+
+        CALL GOTO_SURFEX(1)
+
         CALL INIT_IO_SURF_n('ASCII ','NATURE','SURF  ','READ ')
 
            CALL READ_SURF('ASCII ','PATCH_NUMBER', IPATCH, IRET)
@@ -73,34 +86,76 @@
            OPEN(UNIT=45,FILE='SXPOST.nam',FORM='FORMATTED')
            READ(45,*)IFIELD
 
+           INQUIRE(FILE='LONLAT.dat',EXIST=LCOORD)
            ALLOCATE(XLON(INI))
            ALLOCATE(XLAT(INI))
-
-           IF (CGRID_TYPE=='GAUSS     ') THEN
-              CALL POSNAM(NUNIT,'FULL  '//' '//'LONGAUSS',GFOUND,NLUOUT)
-           ELSE
-              CALL POSNAM(NUNIT,'FULL  '//' '//'XLON',GFOUND,NLUOUT)
-           ENDIF
-
-           READ(NUNIT,FMT=*)
-           READ(NUNIT,FMT='(A50)') YCOMMENT
-           READ(NUNIT,FMT=*,ERR=100) XLON(:)
-
-           IF (CGRID_TYPE=='GAUSS     ') THEN
-              CALL POSNAM(NUNIT,'FULL  '//' '//'LATGAUSS',GFOUND,NLUOUT)
-           ELSE
-              CALL POSNAM(NUNIT,'FULL  '//' '//'XLAT',GFOUND,NLUOUT)
-           ENDIF
-
-           READ(NUNIT,FMT=*)
-           READ(NUNIT,FMT='(A50)') YCOMMENT
-           READ(NUNIT,FMT=*,ERR=100) XLAT(:)
-
            OPEN(UNIT=30,FILE='LONLAT.dat',FORM='FORMATTED')
-           DO IP=1,INI
-              WRITE(30,*)XLON(IP),XLAT(IP)
-           ENDDO
-                   
+
+           IF (LCOORD) THEN
+              DO IP=1,INI
+                 READ(30,*)XLON(IP),XLAT(IP)
+              ENDDO
+           ELSE
+              IF (CGRID_TYPE=='GAUSS     ') THEN
+                 CALL POSNAM(NUNIT,'FULL  '//' '//'LONGAUSS',GFOUND,NLUOUT)
+              ELSE
+                 CALL POSNAM(NUNIT,'FULL  '//' '//'XLON',GFOUND,NLUOUT)
+              ENDIF
+
+              IF (.NOT.GFOUND) THEN
+                 ! try to get coordinates from PREP.txt file
+                 CALL END_IO_SURF_n('ASCII ')
+                 CFILEIN='PREP.txt'
+                 CALL INIT_IO_SURF_n('ASCII ','FULL  ','SURF  ','READ ')
+                 IF (CGRID_TYPE=='GAUSS     ') THEN
+                    CALL POSNAM(NUNIT,'FULL  '//' '//'LONGAUSS',GFOUND,NLUOUT)
+                 ELSE
+                    CALL POSNAM(NUNIT,'FULL  '//' '//'XLON',GFOUND,NLUOUT)
+                 ENDIF
+                 IF (.NOT.GFOUND) THEN
+                    CALL ERR_STOP(HREC,CFILEIN,NLUOUT)
+                 ELSE
+                    READ(NUNIT,FMT=*)
+                    READ(NUNIT,FMT='(A50)') YCOMMENT
+                    READ(NUNIT,FMT=*,ERR=100) XLON(:)
+
+                    IF (CGRID_TYPE=='GAUSS     ') THEN
+                       CALL POSNAM(NUNIT,'FULL  '//' '//'LATGAUSS',GFOUND,NLUOUT)
+                    ELSE
+                       CALL POSNAM(NUNIT,'FULL  '//' '//'XLAT',GFOUND,NLUOUT)
+                    ENDIF
+
+                    READ(NUNIT,FMT=*)
+                    READ(NUNIT,FMT='(A50)') YCOMMENT
+                    READ(NUNIT,FMT=*,ERR=100) XLAT(:)
+
+                    DO IP=1,INI
+                       WRITE(30,*)XLON(IP),XLAT(IP)
+                    ENDDO
+                    CALL END_IO_SURF_n('ASCII ')
+                 ENDIF
+              ELSE
+
+                 READ(NUNIT,FMT=*)
+                 READ(NUNIT,FMT='(A50)') YCOMMENT
+                 READ(NUNIT,FMT=*,ERR=100) XLON(:)
+
+                 IF (CGRID_TYPE=='GAUSS     ') THEN
+                    CALL POSNAM(NUNIT,'FULL  '//' '//'LATGAUSS',GFOUND,NLUOUT)
+                 ELSE
+                    CALL POSNAM(NUNIT,'FULL  '//' '//'XLAT',GFOUND,NLUOUT)
+                 ENDIF
+
+                 READ(NUNIT,FMT=*)
+                 READ(NUNIT,FMT='(A50)') YCOMMENT
+                 READ(NUNIT,FMT=*,ERR=100) XLAT(:)
+
+                 DO IP=1,INI
+                    WRITE(30,*)XLON(IP),XLAT(IP)
+                 ENDDO
+              ENDIF
+           ENDIF
+
 
         CALL END_IO_SURF_n('ASCII ')
 
@@ -108,9 +163,11 @@
 
         !=====================================================================
         !*
-        !** read 2d fields from SURFOUT.txt or PREP.txt if exists
+        !** read 2d fields from PGD.txt or PREP.txt if exists
         !*
         !=====================================================================
+
+
         IF (LINITP) CFILEIN = 'PREP.txt'
 
         CALL INIT_IO_SURF_n('ASCII ','FULL  ','SURF  ','READ ')
@@ -137,16 +194,16 @@
                  PRINT*,'- FULL   ZS  '
                  PRINT*,'+ NATURE TG1 '
                  PRINT*,' '
-                 STOP
+                 CALL ABOR1_SFX('SXPOST: WRONG PATCHFLAG')
               ENDIF                      
               ALLOCATE(ZWRK(INJ))
                  
               IC=IC+1
               CALL POSNAM(NUNIT,CMASK//' '//HREC,GFOUND,NLUOUT)
               IF (.NOT.GFOUND) CALL ERR_STOP(HREC,CFILEIN,NLUOUT)
-              READ(NUNIT,FMT=*)
+              READ(NUNIT,FMT='(A50)') NOM_ARTICLE
               READ(NUNIT,FMT='(A50)') YCOMMENT
-              READ(NUNIT,FMT=*,ERR=100) ZWRK(:)
+              READ(NUNIT,FMT=*,ERR=100) ZWRK
               ALLOCATE(ZLOC(INJ))
               ZLOC(:)=ZWRK(:)
               WHERE(ZLOC(:)==999.)
@@ -166,13 +223,18 @@
                     IEND=INI*JPATCH
                     IF (LGEO) THEN
                        DO IP=1,INI
-                          IF (ZWRK(IP)/=XUNDEF) THEN
-                             WRITE(30,*)XLON(IP),XLAT(IP),ZWRK(IP)
-                          ENDIF
+                          !IF (ZWRK(IP)/=XUNDEF) THEN
+                             WRITE(30,*)XLON(IP),XLAT(IP),ZWRK(INI*(JPATCH-1)+IP)
+                          !ENDIF
                        ENDDO
                     ELSE
-                       WRITE(30,*)INI
-                       WRITE(30,'(60F16.8)')ZWRK(IBEG:IEND)
+                       WRITE(30,*)NOM_ARTICLE
+                       WRITE(30,*)YCOMMENT
+                       DO IP=1,INI
+                          WRITE(30,*)ZWRK(IP)
+                       ENDDO
+                       !WRITE(30,*)INI
+                       !WRITE(30,'(60F16.8)')ZWRK(IBEG:IEND)
                     ENDIF
                     CLOSE(30)
                  ENDDO
@@ -185,8 +247,13 @@
                        !ENDIF
                     ENDDO
                  ELSE
-                    WRITE(30,*)INI
-                    WRITE(30,'(60F16.8)')ZWRK(:)
+                    WRITE(30,*)NOM_ARTICLE
+                    WRITE(30,*)YCOMMENT
+                    DO IP=1,INI
+                       WRITE(30,*)ZWRK(IP)
+                    ENDDO
+                    !WRITE(30,*)INI
+                    !WRITE(30,'(60F16.8)')ZWRK(:)
                  ENDIF
                  CLOSE(30)
               ENDIF
@@ -213,7 +280,7 @@
         WRITE(*,*) ' '
         WRITE(*,*) ' ARTICLE ',TRIM(HREC),' NOT FOUND IN FILE ', CFILEIN
         WRITE(*,*) ' '
-        STOP
+        CALL ABOR1_SFX('SXPOST: ARTICLE '//HREC//' NOT FOUND')
         RETURN
         END SUBROUTINE ERR_STOP
 

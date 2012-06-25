@@ -46,6 +46,7 @@ SUBROUTINE SUFPF
 !     M.Hamrud     : 01-Oct-2003 CY28 Cleaning
 !     R. El Khatib : 04-03-25 LFPWRFIL ,LFPRDFIL
 !     F. Taillefer : 06-04-01 prepare ALADIN filters
+!     R. El Khatib : 23-Oct-2009 Default value of LFPBED changed to false
 !     ------------------------------------------------------------------
 
 #endif
@@ -86,7 +87,7 @@ ZEPS=1.E-10_JPRB
 !*       1.    SET DEFAULT VALUES
 !              ------------------
 
-LFPBED=.TRUE.
+LFPBED=.FALSE.
 NFPGLFI=12
 Z1SNX2=1.0_JPRB/REAL(NSMAX**2,JPRB)
 

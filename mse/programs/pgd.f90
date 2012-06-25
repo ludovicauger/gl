@@ -1,10 +1,10 @@
-!     ######spl
-      PROGRAM PGD_AROME
+!     ###########
+      PROGRAM PGD
 !     ###########
 !!
 !!    PURPOSE
 !!    -------
-!!   This program prepares the physiographic data fields for Arome.
+!!   This program prepares the physiographic data fields.
 !!
 !!    METHOD
 !!    ------
@@ -48,33 +48,29 @@
 !!                08/03/01        add chemical emission treatment (D.Gazen)
 !!    Modification 15/10/01       allow namelists in different orders (I.Mallet)
 !!
-!!                                ################################
-!!    MODIFICATION 13/10/03       EXTERNALIZED VERSION (V. Masson)
-!!                                ################################
-!!                                ################################
-!!    MODIFICATION 20/05/07       make it work for Arome I/O (S. Malardel)
-!!                                ################################
+!!
+!!                   ################################
+!!    13/10/03       EXTERNALIZED VERSION (V. Masson)
+!!                   ################################
 !!
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
 !            -----------
 !
-USE MODD_IO_SURF_ARO,  ONLY : COUT, NLUOUT, &
-                              CFILE, COUTFILE, &
-                              CMODE, NKPROMA,                  &
-                              NIU, NJU, NIB, NJB, NIE, NJE, NI, NJ, &
-                              NMASDEV, NEXTI, NEXTJ, NGPTOT, NGPTOTMX, MYPROC, &
-                              NPROC, NGPTOTLS, NPRCIDS, NTAG, NOFFSET, &
-                              NINDX1, NINDX2, NGPTOT_CAP, LCOUNTR, LREAD,&
-                              NCOUNTR_TOT, NCOUNTR, NBLOCK,&
-                              LCOUNTW, LWRITE, XGPGW, NCOUNTW_TOT, &
-                              NCOUNT_TAG, NCOUNTW
-
-USE MODE_POS_SURF
+USE MODD_IO_SURF_ASC
+USE MODD_IO_SURF_FA
+USE MODD_IO_SURF_LFI
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
-USE MODI_FMWRIT
+USE MODI_OPEN_FILE
+!      
+USE MODI_GET_LONLAT_n
+!      
+USE MODE_POS_SURF
+!
+USE MODN_IO_OFFLINE
+USE MODN_WRITE_SURF_ATM
 !
 IMPLICIT NONE
 !
@@ -82,154 +78,84 @@ IMPLICIT NONE
 !*    0.2    Declaration of local variables
 !            ------------------------------
 !
-INTEGER            :: NLUNAM
-INTEGER            :: IRESP,ININAR
-INTEGER            :: IGRID,ILENCH,ILEN 
-INTEGER            :: NIMAX, NJMAX
-
-REAL :: XLATCEN,XLONCEN,XDX,XDY
-CHARACTER(LEN=28) :: CPGDFILE 
-
-CHARACTER (LEN=16) :: YRECFM  ! Name of the desired field in LFIFM file
-CHARACTER(LEN=100) :: YCOMMENT    
-CHARACTER(LEN=28), SAVE :: CNAM="                            " 
-
-LOGICAL :: GFOUND
-
-NAMELIST/NAM_PGDFILE/CPGDFILE
-NAMELIST/NAM_CONF_PROJ_GRID/NIMAX,NJMAX,XLATCEN,XLONCEN,XDX,XDY
+INTEGER            :: ILUOUT
+INTEGER            :: ILUNAM
+LOGICAL            :: GFOUND
+!
+CHARACTER(LEN=28)  :: YLUOUT    ='LISTING_PGD'   ! name of the listing
+!
+INTEGER            :: IRET      
+!
 !------------------------------------------------------------------------------
 !
 !
 CALL GOTO_SURFEX(1)
 ! 
 !
-!*    1.      Open log file
+!*    1.      Set default names and parallelized I/O
 !             --------------------------------------
 !
-COUT='OUTPUT_LISTING'
-CALL FMATTR(COUT,COUT,NLUOUT,IRESP)
-OPEN(UNIT=NLUOUT,FILE=COUT,FORM='FORMATTED',ACTION='WRITE')
+CALL GET_LUOUT('ASCII ',ILUOUT)
+CLUOUT_LFI =  ADJUSTL(ADJUSTR(YLUOUT)//'.txt')
+OPEN(UNIT=ILUOUT,FILE=ADJUSTL(ADJUSTR(YLUOUT)//'.txt'),FORM='FORMATTED',ACTION='WRITE')
 !
-!*    2.      Initialize AROME I/O (for 1 proc, 1 bloc configuration ONLY)
-!             --------------------------------------
+!     1.3     output file name read in namelist
+!             ---------------------------------
+CALL OPEN_NAMELIST('ASCII ','SURF  ',ILUNAM,CNAMELIST)
+CALL POSNAM(ILUNAM,'NAM_IO_OFFLINE',GFOUND)
+IF (GFOUND) READ (UNIT=ILUNAM,NML=NAM_IO_OFFLINE)
+CALL POSNAM(ILUNAM,'NAM_WRITE_SURF_ATM',GFOUND)
+IF (GFOUND) READ (UNIT=ILUNAM,NML=NAM_WRITE_SURF_ATM)
+CALL CLOSE_NAMELIST('ASCII ',ILUNAM)
 !
-
-! 2.1 Read PGD file name and dimensions NIX NJX in namelist
+CFILEOUT     = ADJUSTL(ADJUSTR(CPGDFILE)//'.txt')      ! output of PGD program
+CFILEOUT_TXT = CFILEOUT
+CFILEOUT_FA  = ADJUSTL(ADJUSTR(CPGDFILE)//'.fa')
+CFILEOUT_LFI = CPGDFILE
 !
-CMODE='PGD   '
-
-! READ the NAM_PGD to get the horizontal dimension (needed for I/O set up)
-CALL OPEN_NAMELIST('AROME ','       ',NLUNAM)
-!
-CALL POSNAM(NLUNAM,'NAM_PGDFILE',GFOUND,NLUOUT)
-IF (GFOUND) READ(UNIT=NLUNAM,NML=NAM_PGDFILE )
-CALL POSNAM(NLUNAM,'NAM_CONF_PROJ_GRID',GFOUND,NLUOUT)
-IF (GFOUND) READ(UNIT=NLUNAM,NML=NAM_CONF_PROJ_GRID)
-!
-CALL CLOSE_NAMELIST('AROME ',NLUNAM)
-!
-!
-WRITE (NLUOUT,*) 'CPGDFILE=',CPGDFILE
-WRITE (NLUOUT,*) 'NIMAX=',NIMAX
-WRITE (NLUOUT,*) 'NJMAX=',NJMAX
-
-
-! 2.2 Initialise MODD_IO_SURF_ARO
-
-NI=NIMAX
-NJ=NJMAX
-NIU=NIMAX+2
-NJU=NJMAX+2
-NIB=2
-NJB=2
-NIE=NIMAX+1
-NJE=NJMAX+1
-
-
-NEXTI=0
-NEXTJ=0
-
-MYPROC=1
-NPROC=1
-allocate(NGPTOTLS(NPROC))
-NGPTOTLS(1)=NIMAX*NJMAX
-NGPTOT = NGPTOTLS(MYPROC)
-NKPROMA = NGPTOT
-NGPTOT_CAP=NGPTOT
-NGPTOTMX = MAXVAL(NGPTOTLS)
-NOFFSET=0
-
-!NTAG ?
-!NPRCIDS?
-!
-!*      3.  Open PGD file (lfi format)
-!
-COUTFILE =CPGDFILE
-CALL FMOPEN(COUTFILE,'NEW',COUT,0,1,5,ININAR,IRESP)
-                                                                                
-YRECFM='STORAGE_TYPE'
-YCOMMENT=' '
-IGRID=0
-ILENCH=LEN(YCOMMENT)
-CALL FMWRIT(COUTFILE,YRECFM,COUT,ILEN,'PG',IGRID,ILENCH,YCOMMENT,IRESP)
-                                                                                
-YRECFM='MASDEV'
-YCOMMENT=' '
-IGRID=0
-ILENCH=LEN(YCOMMENT)
-CALL FMWRIT(COUTFILE,YRECFM,COUT,ILEN,47,IGRID,ILENCH,YCOMMENT,IRESP)
-!
-
-!
-!*    4.      Preparation of surface physiographic fields
+!*    2.      Preparation of surface physiographic fields
 !             -------------------------------------------
 !
-CALL PGD_SURF_ATM('AROME ','                            ','      ',.FALSE.,.FALSE.)
+CALL PGD_SURF_ATM(CSURF_FILETYPE,'                            ','      ',.FALSE.,.FALSE.)
 !
+IF (LWRITE_COORD) CALL GET_LONLAT_n(CSURF_FILETYPE)
 !
-!*    5.      writting of surface physiographic fields
-!             ----------------------------------------
+!*    3.      writing of surface physiographic fields
+!             ---------------------------------------
 !
-CMODE='PRE   '
+!* building of the header for the opening of the file in case of Arpege file
+IF (CSURF_FILETYPE=='FA    ') THEN
+  CALL WRITE_HEADER_FA(CSURF_FILETYPE,'PGD') 
+END IF
 !
-NINDX1=1
-NINDX2=NGPTOT
+!* writing of the fields
+CALL IO_BUFF_CLEAN_n
+CALL WRITE_SURF_ATM_n(CSURF_FILETYPE,'PGD')
 !
-LREAD=.TRUE.
-LCOUNTR=.TRUE.
-NCOUNTR_TOT=0
-NCOUNTR=0
+!* closes the file
+IF (CSURF_FILETYPE=='FA    ') THEN
+  CLOSE(NUNIT_TXT)
+  CALL FAIRME(IRET,NUNIT_FA,'UNKNOWN')
+END IF
 !
-LWRITE=.FALSE.
-LCOUNTW=.TRUE.
-NCOUNTW_TOT=0
-NCOUNT_TAG=0
-NCOUNTW=0
+!* add informations in the file
+IF (CSURF_FILETYPE=='LFI   ' .AND. LMNH_COMPATIBLE) CALL WRITE_HEADER_MNH
 !
-CALL WRITE_SURF_ATM_n('AROME ','PGD')
-!!!!
-!!!!
-ALLOCATE(XGPGW(NGPTOT,NCOUNTW_TOT))
-LWRITE=.TRUE.
-LCOUNTW=.FALSE.
-CALL WRITE_SURF_ATM_n('AROME ','PGD')
-!
-CALL CLOSE_PREP_SURFEX_ARO
-DEALLOCATE(XGPGW)
-
-!
-!
-!*    6.     Close I/O
+!*    3.     Close parallelized I/O
 !            ----------------------
 !
-WRITE(NLUOUT,*) ' '
-WRITE(NLUOUT,*) '    ----------------------'
-WRITE(NLUOUT,*) '    | PGD ENDS CORRECTLY |'
-WRITE(NLUOUT,*) '    ----------------------'
+WRITE(ILUOUT,*) ' '
+WRITE(ILUOUT,*) '    ----------------------'
+WRITE(ILUOUT,*) '    | PGD ENDS CORRECTLY |'
+WRITE(ILUOUT,*) '    ----------------------'
 !
-CLOSE(NLUOUT)
+WRITE(*,*) ' '
+WRITE(*,*) '    ----------------------'
+WRITE(*,*) '    | PGD ENDS CORRECTLY |'
+WRITE(*,*) '    ----------------------'
+      !
+CLOSE(ILUOUT)
 !
 !-------------------------------------------------------------------------------
 !
-END PROGRAM PGD_AROME
+END PROGRAM PGD

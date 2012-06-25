@@ -6,9 +6,7 @@ SUBROUTINE ACCLPH ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  ! - INPUT  1D .
  & PTHETAVS,&
  ! - OUTPUT 1D .
- & KCLPH,PCLPH,PUGST,PVGST,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & KCLPH,PCLPH,PUGST,PVGST)
 
 !**** *ACCLPH * - PHI-PHIS,U,V AU SOMMET DIAGNOSTIQUE DE LA CLP.
 
@@ -101,6 +99,7 @@ SUBROUTINE ACCLPH ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     03-03-2006  R.Brozkova Shear linked convection after M. Tudor
 !                          and harmonisation with Troen-Mahrt method
+!     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -109,6 +108,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RG
 USE YOMPHY0  , ONLY : GPBLHK0, GPBLHRA
 USE YOMPHY2  , ONLY : LRAFTUR
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -127,7 +128,9 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KCLPH(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLPH(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUGST(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVGST(KLON) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
+
+!-----------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZINT(KLON),ZX_PREV(KLON),ZTHETAV(KLON,KLEV+1),ZPHI(KLON,KLEV+1) &
  & ,ZLCH_PREV(KLON)  ,ZU(KLON,KLEV+1),ZV(KLON,KLEV+1),ZTHETAVS(KLON,KLEV+1)
 
@@ -140,12 +143,9 @@ INTEGER(KIND=JPIM) :: JLON, JLEV, IBIN
 REAL(KIND=JPRB) :: ZPBLHK1,ZX,ZPSI,ZEPS,ZBIG,ZDELTA,ZARG1,ZARG2,ZBIN,ZLCH,ZVAL_LCH,ZLOG2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCLPH',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACCLPH') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
 !     PREPARATION.
@@ -302,6 +302,7 @@ ENDIF
 DO JLON=KIDIA,KFDIA
   PCLPH(JLON)=PCLPH(JLON)/RG
 ENDDO
-IF (LHOOK) CALL DR_HOOK('ACCLPH',1,ZHOOK_HANDLE)
 
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ACCLPH',1,ZHOOK_HANDLE)
 END SUBROUTINE ACCLPH

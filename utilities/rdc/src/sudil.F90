@@ -1,5 +1,5 @@
-SUBROUTINE SUDIL(KNSMAX,KNSMIN,KDGLG,KDGNH,KULDILA,KULCONT,KULOUT,PSTRET,&
- & LDIMST,KNIMES,KFACTM,P_DLMU,PW)  
+SUBROUTINE SUDIL(KNSMAX,KNSMIN,KDGLG,KDGNH,KPROC,KMYPROC,KOUTENV,PSTRET,&
+ & LDIMST,KNIMES,KFACTM,KTAG,P_DLMU,PW)  
 
 !**** *SUDIL* - Manage computation of dilatation matrix.
 
@@ -17,14 +17,15 @@ SUBROUTINE SUDIL(KNSMAX,KNSMIN,KDGLG,KDGNH,KULDILA,KULCONT,KULOUT,PSTRET,&
 !            KNSMIN  - Smaller truncation                           (input)
 !            KDGLG   - Number of latitudes (must be an even number) (input)
 !            KDGNH   - KDGLG/2                                      (input)
-!            KULDILA - Logical unit for dilatation matrix           (input)
-!            KULCONT - Logical unit for contraction matrix          (input)
-!            KULOUT  - Logical unit for prints                      (input)
+!            KPROC   - Number of processors                         (input)
+!            KMYPROC - My processor                                 (input)
+!            KOUTENV - Contains output environment variables        (input)
 !            PSTRET  - Stretching factor                            (input)
 !            LDIMST  - Option of statistics prints when closing     (input)
 !                       files containing dilatation matrices.
 !            KNIMES  - Mail level for this file.                    (input)
 !            KFACTM  - Multiplication factor for this file.         (input)
+!            KTAG    - Tag for communications.                      (input)
 !            P_DLMU  - Gaussian latitudes                           (input)
 !            PW      - Gaussian weights                             (input)
 
@@ -62,14 +63,11 @@ SUBROUTINE SUDIL(KNSMAX,KNSMIN,KDGLG,KDGNH,KULDILA,KULCONT,KULOUT,PSTRET,&
 !         M.Hamrud      01-Oct-2003 CY28 Cleaning
 !         K. Yessad: Jul 2005 : A-level parallelisation.
 !         K. Yessad (Sept 2008): Gaussian lat and weights => dummy arg
+!         K. Yessad (June 2009): externalisation.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE PARKIND2  ,ONLY : JPRH
-
-USE YOMMP    , ONLY : MYSETW
-USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW  ,NPRTRW   ,NPRTRV   ,NPROC
-USE YOMTAG    ,ONLY : MTAGLM
 
 USE MPL_MODULE
 
@@ -83,13 +81,14 @@ INTEGER(KIND=JPIM),INTENT(IN) :: KNSMAX
 INTEGER(KIND=JPIM),INTENT(IN) :: KNSMIN
 INTEGER(KIND=JPIM),INTENT(IN) :: KDGLG
 INTEGER(KIND=JPIM),INTENT(IN) :: KDGNH
-INTEGER(KIND=JPIM),INTENT(IN) :: KULDILA
-INTEGER(KIND=JPIM),INTENT(IN) :: KULCONT
-INTEGER(KIND=JPIM),INTENT(IN) :: KULOUT
+INTEGER(KIND=JPIM),INTENT(IN) :: KPROC
+INTEGER(KIND=JPIM),INTENT(IN) :: KMYPROC
+INTEGER(KIND=JPIM),INTENT(IN) :: KOUTENV(4)
 REAL(KIND=JPRB),   INTENT(IN) :: PSTRET
 LOGICAL,           INTENT(IN) :: LDIMST
 INTEGER(KIND=JPIM),INTENT(IN) :: KNIMES
 INTEGER(KIND=JPIM),INTENT(IN) :: KFACTM
+INTEGER(KIND=JPIM),INTENT(IN) :: KTAG
 REAL(KIND=JPRH),   INTENT(IN) :: P_DLMU(KDGLG)
 REAL(KIND=JPRB),   INTENT(IN) :: PW(KDGLG)
 
@@ -127,20 +126,20 @@ INTEGER(KIND=JPIM), PARAMETER :: JPKS=KIND(ZMU)
 INTEGER(KIND=JPIM), PARAMETER :: JPKD=KIND(Z_DLMU)
 
 INTEGER(KIND=JPIM) :: IGLS, INAR, INARI, IRP, ISE, JGL, JM, JN, IPNMX
-INTEGER(KIND=JPIM) :: JMLOC, IMGLO, IERR, IPNM, JGLLOC, IGLGLO, ITYP, ITAG
+INTEGER(KIND=JPIM) :: JMLOC, IMGLO, IERR, IPNM, JGLLOC, IGLGLO, ITYP
 INTEGER(KIND=JPIM) :: ID1,ID2
 
 INTEGER(KIND=JPIM) :: IDGNHX
-INTEGER(KIND=JPIM) :: IDGNHL0(NPRTRW)
+INTEGER(KIND=JPIM) :: IDGNHL0(KPROC)
 INTEGER(KIND=JPIM) :: IDGNHL
 INTEGER(KIND=JPIM) :: IDGLL
 INTEGER(KIND=JPIM) :: IPROCGL(KDGLG)
 INTEGER(KIND=JPIM) :: IGLG(KDGLG)
-INTEGER(KIND=JPIM) :: IGLG0(KDGLG,NPRTRW)
+INTEGER(KIND=JPIM) :: IGLG0(KDGLG,KPROC)
 
 INTEGER(KIND=JPIM) :: INASM0(0:KNSMIN)
 INTEGER(KIND=JPIM) :: INPROCM(0:KNSMIN)
-INTEGER(KIND=JPIM) :: INUMPP(NPRTRW)
+INTEGER(KIND=JPIM) :: INUMPP(KPROC)
 INTEGER(KIND=JPIM) :: INUMP
 INTEGER(KIND=JPIM) :: INUMPX
 INTEGER(KIND=JPIM) :: IMYMS(KNSMIN+1)
@@ -152,17 +151,22 @@ INTEGER(KIND=JPIM) :: IPNML
 INTEGER(KIND=JPIM) :: IPNMXL
 INTEGER(KIND=JPIM) :: IOPROC
 
+INTEGER(KIND=JPIM) :: IULOUT,IULDILA,IULCONT
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "dilat.intfb.h"
-#include "dilatb.intfb.h"
-#include "sump_dila.intfb.h"
-#include "sump_dilb.intfb.h"
-#include "suplis.intfb.h"
-#include "trltom_dil.intfb.h"
+
+INTERFACE
+#include "dilat.h"
+#include "dilatb.h"
+#include "sump_dila.h"
+#include "sump_dilb.h"
+#include "suplis.h"
+#include "trltom_dil.h"
+END INTERFACE
 
 !     ------------------------------------------------------------------
 
@@ -173,27 +177,23 @@ IF (LHOOK) CALL DR_HOOK('SUDIL',0,ZHOOK_HANDLE)
 !*        1. Initialisations.
 !            ----------------
 
+IULOUT=KOUTENV(1) ! output logical unit
+IULDILA=KOUTENV(3) ! dilatation matrix logical unit
+IULCONT=KOUTENV(4) ! contraction matrix logical unit
+
 ! * Check that there is only A-level of parallelisation.
 IERR=0
-IF (NPRGPNS /= NPRTRW) IERR=IERR+1
-IF (NPRGPNS /= NPROC) IERR=IERR+1
-IF (NPRGPEW /= 1) IERR=IERR+1
-IF (NPRTRV /= 1) IERR=IERR+1
 IF (KDGLG /= 2*KDGNH) IERR=IERR+1
 
 IF (IERR > 0) THEN
-  WRITE(KULOUT,*) ' SUDIL: in configuration 911, the following'
-  WRITE(KULOUT,*) '  conditions must be fulfilled:'
-  WRITE(KULOUT,*) '  NPRGPNS=NPRTRW=NPROC'
-  WRITE(KULOUT,*) '  NPRGPEW=1; NPRTRV=1'
-  WRITE(KULOUT,*) '  KDGLG=2*KDGNH'
+  WRITE(IULOUT,*) ' SUDIL: in configuration 911, the following'
+  WRITE(IULOUT,*) '  conditions must be fulfilled:'
+  WRITE(IULOUT,*) '  KDGLG=2*KDGNH'
   CALL ABOR1(' SUDIL: ABOR1 CALLED')
 ENDIF
 
 ! * This must be an IO processor.
 IOPROC=1
-
-ITAG = MTAGLM
 
 Z_DLTAN=(1.0_JPRB-REAL(PSTRET,JPKD)**2)/(1.0_JPRB+REAL(PSTRET,JPKD)**2)
 Z_DLSIN=2.0_JPRB*REAL(PSTRET,JPKD)/(1.0_JPRB+REAL(PSTRET,JPKD)**2)
@@ -208,8 +208,8 @@ ZW(1:KDGLG)=PW(1:KDGLG)
 
 !         2.1 Parallelisation environment for latitude distribution.
 
-IF (NPRTRW > 1) THEN
-  CALL SUMP_DILA(KDGLG,KDGNH,KULOUT,&
+IF (KPROC > 1) THEN
+  CALL SUMP_DILA(KDGLG,KDGNH,KPROC,KMYPROC,KOUTENV,&
    & IDGNHX,IDGNHL0,IDGNHL,IDGLL,IPROCGL,IGLG,IGLG0)
 ENDIF
 
@@ -236,7 +236,7 @@ DO JGL=1,KDGNH
   Z_DLSINTA(IGLS)=(Z_DLTAN-Z_DLMU(JGL))/(1.0_JPRB-Z_DLTAN*Z_DLMU(JGL))
 ENDDO
 
-IF (NPRTRW > 1) THEN
+IF (KPROC > 1) THEN
 
   ALLOCATE(Z_DLMUL(IDGLL))
   ALLOCATE(ZWL(IDGLL))
@@ -265,7 +265,7 @@ ENDIF
 !         2.4 Computation of Legendre polynomials for truncation KNSMAX,
 !             then multiplication by Gauss weights.
 
-IF (NPRTRW > 1) THEN
+IF (KPROC > 1) THEN
 
   ALLOCATE(ZPNMX_IN(IDGNHL,IPNMX))
   CALL SUPLIS(KNSMIN,KNSMAX,IDGNHL,Z_DLMUL,.TRUE.,ZPNMX_IN, &
@@ -319,9 +319,9 @@ ENDDO
 
 !         3.2 Parallelisation environment for zonal wavenumber distribution.
 
-IF (NPRTRW > 1) THEN
+IF (KPROC > 1) THEN
 
-  CALL SUMP_DILB(KNSMIN,KNSMAX,KULOUT, &
+  CALL SUMP_DILB(KNSMIN,KNSMAX,KPROC,KMYPROC,KOUTENV, &
    & INASM0,INPROCM,INUMPP,INUMP,INUMPX,IMYMS, &
    & IRDEBL,IRDEBXL,IPNML,IPNMXL)
 
@@ -329,13 +329,13 @@ ENDIF
 
 !         3.3 Transposition for truncation KNSMIN.
 
-IF (NPRTRW > 1) THEN
+IF (KPROC > 1) THEN
 
   ALLOCATE(ZPNM(KDGLG,IPNML))
 
   ITYP=2
-  CALL TRLTOM_DIL(KDGLG,IDGLL,KNSMIN,INUMP,ITYP,&
-   & IPNM,IPNML,IRDEB,INPROCM,IMYMS,IGLG,IGLG0,IDGNHL0,&
+  CALL TRLTOM_DIL(KDGLG,IDGLL,KNSMIN,KPROC,KMYPROC,INUMP,ITYP,&
+   & IPNM,IPNML,KTAG,IRDEB,INPROCM,IMYMS,IGLG,IGLG0,IDGNHL0,&
    & ZPNM_IN,ZPNM)
 
   DEALLOCATE(ZPNM_IN)
@@ -344,13 +344,13 @@ ENDIF
 
 !         3.4 Transposition for truncation KNSMAX.
 
-IF (NPRTRW > 1) THEN
+IF (KPROC > 1) THEN
 
   ALLOCATE(ZPNMX(KDGNH,IPNMXL))
 
   ITYP=1
-  CALL TRLTOM_DIL(KDGNH,IDGNHL,KNSMIN,INUMP,ITYP,&
-   & IPNMX,IPNMXL,IRDEBX,INPROCM,IMYMS,IGLG,IGLG0,IDGNHL0,&
+  CALL TRLTOM_DIL(KDGNH,IDGNHL,KNSMIN,KPROC,KMYPROC,INUMP,ITYP,&
+   & IPNMX,IPNMXL,KTAG,IRDEBX,INPROCM,IMYMS,IGLG,IGLG0,IDGNHL0,&
    & ZPNMX_IN,ZPNMX)
 
   DEALLOCATE(ZPNMX_IN)
@@ -359,25 +359,25 @@ ENDIF
 
 !         3.5 Open LFI files.
 
-IF ((NPRTRW == 1) .OR. (NPRTRW > 1 .AND. MYSETW == IOPROC)) THEN
+IF ((KPROC == 1) .OR. (KPROC > 1 .AND. KMYPROC == IOPROC)) THEN
 
   IRP=0
   INARI=0
   INAR=KNSMIN+1
-  CALL LFIAFM(IRP,KULDILA,KFACTM)
-  CALL LFIOUV(IRP,KULDILA,.TRUE.,'MATDILA','NEW',.TRUE.,LDIMST,&
+  CALL LFIAFM(IRP,IULDILA,KFACTM)
+  CALL LFIOUV(IRP,IULDILA,.TRUE.,'MATDILA','NEW',.TRUE.,LDIMST,&
    & KNIMES,INAR,INARI)  
-  CALL LFIAFM(IRP,KULCONT,KFACTM)
-  CALL LFIOUV(IRP,KULCONT,.TRUE.,'MATCONT','NEW',.TRUE.,LDIMST,&
+  CALL LFIAFM(IRP,IULCONT,KFACTM)
+  CALL LFIOUV(IRP,IULCONT,.TRUE.,'MATCONT','NEW',.TRUE.,LDIMST,&
    & KNIMES,INAR,INARI)  
 
   ! Auto-documentation :
-  CALL LFIINTECR(IRP,KULDILA,'NSMIN',KNSMIN,1)
-  CALL LFIINTECR(IRP,KULDILA,'NSMAX',KNSMAX,1)
-  CALL LFIECR(IRP,KULDILA,'RSTRET',PSTRET,1)
-  CALL LFIINTECR(IRP,KULCONT,'NSMIN',KNSMIN,1)
-  CALL LFIINTECR(IRP,KULCONT,'NSMAX',KNSMAX,1)
-  CALL LFIECR(IRP,KULCONT,'RSTRET',PSTRET,1)
+  CALL LFIINTECR(IRP,IULDILA,'NSMIN',KNSMIN,1)
+  CALL LFIINTECR(IRP,IULDILA,'NSMAX',KNSMAX,1)
+  CALL LFIECR(IRP,IULDILA,'RSTRET',PSTRET,1)
+  CALL LFIINTECR(IRP,IULCONT,'NSMIN',KNSMIN,1)
+  CALL LFIINTECR(IRP,IULCONT,'NSMAX',KNSMAX,1)
+  CALL LFIECR(IRP,IULCONT,'RSTRET',PSTRET,1)
 
 ENDIF
 
@@ -387,7 +387,7 @@ ENDIF
 
 !         3.6.1 Case nprtrw=1.
 
-IF (NPRTRW == 1) THEN
+IF (KPROC == 1) THEN
 
   DO JM=0,KNSMIN
     ALLOCATE(ZALPHA(KNSMAX-JM+1,KNSMIN-JM+1))
@@ -396,7 +396,7 @@ IF (NPRTRW == 1) THEN
      & KDGNH,ZPNM(1,IRDEB(JM)),ZMAPP,ZPNMX(1,IRDEBX(JM)),&
      & ZALPHA,ZBETA)
     CALL DILATB(JM,KNSMAX,KNSMIN,&
-     & KULDILA,KULCONT,KULOUT,ZALPHA,ZBETA)
+     & IULDILA,IULCONT,IULOUT,ZALPHA,ZBETA)
     DEALLOCATE(ZALPHA)
     DEALLOCATE(ZBETA)
   ENDDO
@@ -408,7 +408,7 @@ ENDIF
 ! The current processor computes ZALPHA and ZBETA for the DM-local
 ! zonal wavenumbers 1 to NUMP and sends them to the processor IOPROC.
 
-IF (NPRTRW > 1 .AND. MYSETW /= IOPROC) THEN
+IF (KPROC > 1 .AND. KMYPROC /= IOPROC) THEN
 
   DO JMLOC=1,INUMP
     IMGLO=IMYMS(JMLOC)
@@ -420,9 +420,9 @@ IF (NPRTRW > 1 .AND. MYSETW /= IOPROC) THEN
      & KDGNH,ZPNM(1,IRDEBL(JMLOC)),ZMAPP,ZPNMX(1,IRDEBXL(JMLOC)),&
      & ZALPHA,ZBETA)
     CALL MPL_SEND(ZALPHA(1:ID1,1:ID2),KDEST=IOPROC,&
-     & KTAG=ITAG+2*(IMGLO+1),CDSTRING='SUDIL:')
+     & KTAG=KTAG+2*(IMGLO+1),CDSTRING='SUDIL:')
     CALL MPL_SEND(ZBETA(1:ID1,1:ID2),KDEST=IOPROC,&
-     & KTAG=ITAG+2*(IMGLO+1)-1,CDSTRING='SUDIL:')
+     & KTAG=KTAG+2*(IMGLO+1)-1,CDSTRING='SUDIL:')
     DEALLOCATE(ZALPHA)
     DEALLOCATE(ZBETA)
     CALL MPL_BARRIER(CDSTRING='SUDIL:')
@@ -440,7 +440,7 @@ ENDIF
 ! computed by the other processors.
 ! All the ZALPHA and ZBETA are written on LFI files by this processor.
 
-IF (NPRTRW > 1 .AND. MYSETW == IOPROC) THEN
+IF (KPROC > 1 .AND. KMYPROC == IOPROC) THEN
 
   DO JMLOC=1,INUMP
     IMGLO=IMYMS(JMLOC)
@@ -460,19 +460,19 @@ IF (NPRTRW > 1 .AND. MYSETW == IOPROC) THEN
        & ZALPHA,ZBETA)
     ELSE
       CALL MPL_RECV(ZALPHA(1:ID1,1:ID2),KSOURCE=INPROCM(JM),&
-       & KTAG=ITAG+2*(JM+1),CDSTRING='SUDIL:')
+       & KTAG=KTAG+2*(JM+1),CDSTRING='SUDIL:')
       CALL MPL_RECV(ZBETA(1:ID1,1:ID2),KSOURCE=INPROCM(JM),&
-       & KTAG=ITAG+2*(JM+1)-1,CDSTRING='SUDIL:')
+       & KTAG=KTAG+2*(JM+1)-1,CDSTRING='SUDIL:')
     ENDIF
     CALL DILATB(JM,KNSMAX,KNSMIN,&
-     & KULDILA,KULCONT,KULOUT,ZALPHA,ZBETA)
+     & IULDILA,IULCONT,IULOUT,ZALPHA,ZBETA)
     DEALLOCATE(ZALPHA)
     DEALLOCATE(ZBETA)
-    IF (MOD(JM+1,NPRTRW) == 0) CALL MPL_BARRIER(CDSTRING='SUDIL:')
+    IF (MOD(JM+1,KPROC) == 0) CALL MPL_BARRIER(CDSTRING='SUDIL:')
 
   ENDDO
 
-  IF(MOD(KNSMIN+1,NPRTRW) /= 0) CALL MPL_BARRIER(CDSTRING='SUDIL:')
+  IF(MOD(KNSMIN+1,KPROC) /= 0) CALL MPL_BARRIER(CDSTRING='SUDIL:')
 
 ENDIF
 
@@ -483,12 +483,12 @@ DEALLOCATE(ZPNMX)
 
 !         3.8 Close LFI files.
 
-IF ((NPRTRW == 1) .OR. (NPRTRW > 1 .AND. MYSETW == IOPROC)) THEN
-  CALL LFIFER(IRP,KULDILA,'KEEP')
-  CALL LFIFER(IRP,KULCONT,'KEEP')
+IF ((KPROC == 1) .OR. (KPROC > 1 .AND. KMYPROC == IOPROC)) THEN
+  CALL LFIFER(IRP,IULDILA,'KEEP')
+  CALL LFIFER(IRP,IULCONT,'KEEP')
 ENDIF
 
-CALL MPL_BARRIER(CDSTRING='SUDIL:')
+IF (KPROC > 1) CALL MPL_BARRIER(CDSTRING='SUDIL:')
 
 !     ------------------------------------------------------------------
 

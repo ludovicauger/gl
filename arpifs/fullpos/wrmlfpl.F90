@@ -90,14 +90,14 @@ USE YOMFPDIM , ONLY : NFPBFOUT
 USE YOMFPSC2 , ONLY : NFPROMA
 USE YOETHF   , ONLY : RHOH2O
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-#include "prepfdb.intfb.h"
-#include "wrbudg.intfb.h"
-#include "wroutgpgb.intfb.h"
+CHARACTER(LEN=1),INTENT(IN) :: CDCONF
 
-!     EXTERNAL INTEGER FUNCTIONS
-CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 
 CHARACTER (LEN = 1) ::  CLMODE
@@ -114,14 +114,20 @@ LOGICAL :: LLPHY, LLBV
 REAL(KIND=JPRB) :: ZSCALE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
+#include "prepfdb.intfb.h"
+#include "wrbudg.intfb.h"
+#include "wroutgpgb.intfb.h"
+
 #include "fcttim.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRMLFPL',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    PREPARATIONS.
 !              --------------
-
-IF (LHOOK) CALL DR_HOOK('WRMLFPL',0,ZHOOK_HANDLE)
 
 IF( NFPCT0 <= 0 ) LSPLITOUT=.FALSE.
 
@@ -272,9 +278,8 @@ IF (LLPHY.AND.(NFPPHY) > 0) THEN
   DEALLOCATE(IFLDPT)
   DEALLOCATE(IGRIBIOGG)
 ENDIF
-IF (LHOOK) CALL DR_HOOK('WRMLFPL',1,ZHOOK_HANDLE)
 
 !     ---------------------------------------------------------------
-
+IF (LHOOK) CALL DR_HOOK('WRMLFPL',1,ZHOOK_HANDLE)
 END SUBROUTINE WRMLFPL
 

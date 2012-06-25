@@ -20,23 +20,35 @@ SUBROUTINE ECRPNEBH(KUL,CDNOMA,PNEBH,KLONLOC,KLON,KNEBH)
 ! EN ENTREE:
 ! EN SORTIE:
 ! --------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+! --------------------------------------------------------------
+
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
-INTEGER(KIND=JPIM)               :: KNEBH! UNDETERMINED INTENT 
-INTEGER(KIND=JPIM)               :: KUL ! UNDETERMINED INTENT
-CHARACTER(LEN=*)                 :: CDNOMA ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNEBH
+INTEGER(KIND=JPIM),INTENT(IN)    :: KUL
+CHARACTER(LEN=*)  ,INTENT(IN)    :: CDNOMA
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEBH(KLON,KNEBH) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLONLOC 
+
+! --------------------------------------------------------------
+
 INTEGER(KIND=JPIM) ::JNEBH
 REAL(KIND=JPRB) :: ZNEBH(KNEBH)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+! --------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECRPNEBH',0,ZHOOK_HANDLE)
+! --------------------------------------------------------------
+
 DO JNEBH=1,KNEBH
   ZNEBH(JNEBH)=PNEBH(KLONLOC,JNEBH)
 ENDDO
 CALL LFAECRR(KUL,CDNOMA,ZNEBH,KNEBH)
+
+! --------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECRPNEBH',1,ZHOOK_HANDLE)
 END SUBROUTINE ECRPNEBH

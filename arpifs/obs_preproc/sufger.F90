@@ -37,9 +37,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM)               :: KTSLOT ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN) :: KTSLOT
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: INFO(1), IRET
 
 INTEGER(KIND=JPIM) :: ILEN
@@ -49,6 +54,8 @@ LOGICAL :: LLGEFGER
 REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "getdb.h"
 #include "putdb.h"
@@ -57,13 +64,14 @@ END INTERFACE
 #include "gefger.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUFGER',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.       GET THE FIRST GUESS ERRORS
 !                 --------------------------
 
 !*          1.0   INFORM
 
-IF (LHOOK) CALL DR_HOOK('SUFGER',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'('' *** SUFGER; FIRST GUESS ERRORS'')')
 WRITE(NULOUT,'(''     ALL SETS'')')
 LLGEFGER= .TRUE.
@@ -91,11 +99,6 @@ ENDIF
 
 CALL PUTDB('SUFGER',1,IRET,INFO,0,ZINFO,0)
 
-!*
 !     ------------------------------------------------------------------
-
-!        2.       RETURN
-!                 ------
-
 IF (LHOOK) CALL DR_HOOK('SUFGER',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFGER

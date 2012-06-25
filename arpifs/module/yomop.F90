@@ -10,12 +10,6 @@ SAVE
 
 ! NFDBREF:   data base reference number
 
-! CNAMDB : data base name
-! CIDDB  : data base id
-! CNAMFS : file name in FDB (spectral fields)
-! CNAMFG : file name in FDB (grid point fields)
-! CNAMFD : field name in FDB
-
 ! CFNSH : pfn for trajectory spectral data file
 ! CFNTLSH : pfn for tangent linear trajectory spectral data file
 ! CFNPL : PFN FOR PRESSURE LEVEL SPECTRAL DATA FILE
@@ -78,18 +72,10 @@ SAVE
 ! CFPATH : directory name (ending with a '/') of time-dependent output files
 ! NLPATH : length of CFPATH
 ! NAGDIO : to read arpege DM grid point fields
-! NADCIO : to read arpege DM matcont matdila fields
-! NAROIO : to read arpege DM matrotc fields
 ! NBGOUT : number of grid points file for OUTPUT
-! NBSOUT : number of spectral file for OUTPUT
 ! NCADFORM:format of *FA* frames in new limited area files
 !          0=old format, 1=new format
 
-CHARACTER(LEN=14) :: CNAMDB
-CHARACTER(LEN=4)  :: CIDDB
-CHARACTER(LEN=11) :: CNAMFS
-CHARACTER(LEN=11) :: CNAMFG
-CHARACTER(LEN=16) :: CNAMFD
 CHARACTER(LEN=210):: CFNSH
 CHARACTER(LEN=16) :: CFNTLSH
 CHARACTER(LEN=16) :: CFNGG
@@ -139,8 +125,6 @@ CHARACTER :: CFNBGHRSH*16
 CHARACTER :: CFNBGHRGG*16
 
 INTEGER(KIND=JPIM),ALLOCATABLE:: NAGDIO(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NADCIO(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NAROIO(:,:)
 
 LOGICAL :: LINC
 LOGICAL :: LBCINC
@@ -148,7 +132,6 @@ INTEGER(KIND=JPIM) :: NFDBREF
 INTEGER(KIND=JPIM) :: NLPATH
 INTEGER(KIND=JPIM) :: MAXFIELD
 INTEGER(KIND=JPIM) :: NBGOUT
-INTEGER(KIND=JPIM) :: NBSOUT
 LOGICAL :: LTIMEP0
 
 INTEGER(KIND=JPIM) :: NCADFORM

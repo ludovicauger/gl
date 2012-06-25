@@ -1,7 +1,5 @@
 SUBROUTINE MXTURHD(KLX,KVX,KVXS,KT,LDMT,PA,PB,PY,PX)
 
-#ifdef DOC
-
 !**** *MXTURHD*   - Resolution of a set of triangular bidiagonal systems.
 
 !     Purpose.    Resolution of a set of triangular bidiagonal systems.
@@ -101,9 +99,7 @@ SUBROUTINE MXTURHD(KLX,KVX,KVXS,KT,LDMT,PA,PB,PY,PX)
 !     L.Isaksen 96-12-12 : More MXTURE options added, cleaned
 !     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     K.Yessad  03-12-02 : Bidiagonal matrices instead of tridiagonal ones.
-
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -129,10 +125,12 @@ INTEGER(KIND=JPIM) :: JL, JV
 REAL(KIND=JPRB) :: ZBB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!      ----------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
+!      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MXTURHD',0,ZHOOK_HANDLE)
-
 !      ----------------------------------------------------------------
 
 !*       1.    COMPUTATION OF PX.

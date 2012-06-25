@@ -37,6 +37,7 @@
 !!      Y.Seity     01/2008 - add consistency checks for date
 !!      Y.Seity     09/2008 - modifications for DUSTS
 !!      A.Alias     04/2008 - init surface file is from now in FA format for a ARPEGE run
+!!      Y.Seity     10/2009 - Add missed deallocations
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -433,6 +434,12 @@ END DO
 !
 IF (NBLOCKTOT > 1) DEALLOCATE(XGPGR)
 
+DEALLOCATE(YSV)
+
+DEALLOCATE(ZCO2)
+DEALLOCATE(ZRHODREF)
+DEALLOCATE(ZZENITH)
+DEALLOCATE(ZAZIM)
 !
 !
 !-------------------------------------------------------------------------------

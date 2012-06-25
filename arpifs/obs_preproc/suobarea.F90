@@ -57,10 +57,15 @@ USE YOMLUN   , ONLY : NULERR   ,NULOUT
 USE YOMCOCTP , ONLY : NSATEM   ,NSATOB  ,CCMOCTP, NPILOT   ,NDWLPCD ,NSTRO3
 USE YOMCOSJO , ONLY : JOT
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM)               :: KTSLOTNO ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTOT 
+INTEGER(KIND=JPIM),INTENT(IN) :: KTSLOTNO
+INTEGER(KIND=JPIM),INTENT(IN) :: KOBTOT 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: ICDTYP,ISATID,ISENSOR,ICOUNT,JJ,IRETR
 INTEGER(KIND=JPIM) :: IOBTYP
 INTEGER(KIND=JPIM) :: IRET,IRET_SAT,IRET_SATOB,INFO(0),IOBTOT,JGRP,JOBS,IMETHOD
@@ -70,6 +75,8 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: IAREA(:)
 CHARACTER(LEN=8) :: CLtmp
 REAL(KIND=JPRB) :: ZINFO(0)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "fcobs.h"
 
@@ -82,11 +89,14 @@ END INTERFACE
 #include "abor1.intfb.h"
 
 #include "openmp_obs.h"
-!     -------------------------------------------------------------
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUOBAREA',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !*       1. INITIALIZE
 !*          ----------
 
-IF (LHOOK) CALL DR_HOOK('SUOBAREA',0,ZHOOK_HANDLE)
 IF (KTSLOTNO >= 1) THEN
   IOBTOT = KOBTOT
 ELSE
@@ -278,5 +288,6 @@ ENDIF
 
 CALL PUTDB('SUOBAREA_LIMB', 0, IRET_LIMB, INFO, 0, ZINFO, 0)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUOBAREA',1,ZHOOK_HANDLE)
 END SUBROUTINE SUOBAREA

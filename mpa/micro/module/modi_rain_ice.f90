@@ -3,9 +3,9 @@
 !      ####################
 !
 INTERFACE
-      SUBROUTINE RAIN_ICE ( OSEDIC,OSUBG_COND, OSUBG_AUCV, OWARM, KSPLITR,        &
-                            PTSTEP, KMI, KRR,                                     &
-                            PZZ, PRHODJ, PRHODREF, PEXNREF, PPABST, PCIT,         &
+      SUBROUTINE RAIN_ICE ( OSEDIC, HSUBG_AUCV, OWARM,                            &
+                            KSPLITR, PTSTEP, KMI, KRR,                            &
+                            PZZ, PRHODJ, PRHODREF, PEXNREF, PPABST, PCIT, PCLDFR, &
                             PTHT, PRVT, PRCT, PRCM, PRRT, PRRM, PRIT, PRST, PRSM, &
                             PRGT, PRGM, PTHS, PRVS, PRCS, PRRS, PRIS, PRSS, PRGS, &
                             PINPRC, PINPRR, PINPRR3D, PEVAP3D,                    &
@@ -14,8 +14,8 @@ INTERFACE
 !
 !
 LOGICAL,                  INTENT(IN)    :: OSEDIC ! Switch for droplet sedim.
-LOGICAL,                  INTENT(IN)    :: OSUBG_COND ! Switch for Subgrid Cond.
-LOGICAL,                  INTENT(IN)    :: OSUBG_AUCV ! Switch for Subgrid autoconversion
+CHARACTER(LEN=4),         INTENT(IN)   :: HSUBG_AUCV
+                                        ! Kind of Subgrid autoconversion method
 LOGICAL,                  INTENT(IN)    :: OWARM   ! .TRUE. allows raindrops to
                                                    !   form by warm processes
                                                    !      (Kessler scheme)
@@ -34,6 +34,7 @@ REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PEXNREF ! Reference Exner function
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PPABST  ! absolute pressure at t
 !
 REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PCIT    ! Pristine ice n.c. at t
+REAL, DIMENSION(:,:,:),     INTENT(IN)  :: PCLDFR  ! Cloud fraction
 !
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PTHT    ! Theta at time t
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PRVT    ! Water vapor m.r. at t 
@@ -74,4 +75,4 @@ REAL, DIMENSION(:,:), OPTIONAL, INTENT(INOUT)     :: PINPRH! Hail instant precip
 !
 END SUBROUTINE RAIN_ICE
 END INTERFACE
-END MODULE MODI_RAIN_ICE 
+END MODULE MODI_RAIN_ICE

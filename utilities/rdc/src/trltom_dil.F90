@@ -1,5 +1,5 @@
-SUBROUTINE TRLTOM_DIL(KDGLG,KDGLL,KNSMIN,KNUMP,KTYP,&
- & KPNM,KPNML,KRDEB,KNPROCM,KMYMS,KGLG,KGLG0,KDGNHL0,&
+SUBROUTINE TRLTOM_DIL(KDGLG,KDGLL,KNSMIN,KPROC,KMYPROC,KNUMP,KTYP,&
+ & KPNM,KPNML,KTAG,KRDEB,KNPROCM,KMYMS,KGLG,KGLG0,KDGNHL0,&
  & PTAB_IN,PTAB_OUT)
 
 !**** *TRLTOM_DIL* - transposition from latitude distribution to
@@ -25,11 +25,14 @@ SUBROUTINE TRLTOM_DIL(KDGLG,KDGLL,KNSMIN,KNUMP,KTYP,&
 !          KDGLL     : DM-local number of latitudes.
 !                      N or N&S hemispheres according to KTYP.
 !          KNSMIN    : Lower truncation.
+!          KPROC     : Number of processors.
+!          KMYPROC   : My processor.
 !          KNUMP     : Number of spectral waves handled by this proc.
 !          KTYP      : 1: only the Northern hemosphere is treated.
 !                      2: both hemispheres are treated.
 !          KPNM      : second dimension for PTAB_IN (computed in SUDIL).
 !          KPNML     : second dimension for PTAB_OUT (computed in SUMP_DILB).
+!          KTAG      : Tag for communications.
 !          KRDEB     : Index array for PTAB_IN (computed in SUDIL).
 !          KNPROCM   : KNPROCM(JM): the processor which treats the zonal
 !                      wavenumber m=JM.
@@ -68,15 +71,12 @@ SUBROUTINE TRLTOM_DIL(KDGLG,KDGLL,KNSMIN,KNUMP,KTYP,&
 !     Modifications.
 !     --------------
 !        Original : July 2005
+!        K. Yessad (June 2009): externalisation.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
  
-USE YOMCT0    ,ONLY : NPRTRW
-USE YOMMP     ,ONLY : MYSETW
-USE YOMTAG    ,ONLY : MTAGLM
-
 USE MPL_MODULE
 
 !     ------------------------------------------------------------------
@@ -86,22 +86,25 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)  :: KDGLG
 INTEGER(KIND=JPIM),INTENT(IN)  :: KDGLL
 INTEGER(KIND=JPIM),INTENT(IN)  :: KNSMIN
+INTEGER(KIND=JPIM),INTENT(IN)  :: KPROC
+INTEGER(KIND=JPIM),INTENT(IN)  :: KMYPROC
 INTEGER(KIND=JPIM),INTENT(IN)  :: KNUMP
 INTEGER(KIND=JPIM),INTENT(IN)  :: KTYP
 INTEGER(KIND=JPIM),INTENT(IN)  :: KPNM
 INTEGER(KIND=JPIM),INTENT(IN)  :: KPNML
+INTEGER(KIND=JPIM),INTENT(IN)  :: KTAG
 INTEGER(KIND=JPIM),INTENT(IN)  :: KRDEB(0:KNSMIN+1)
 INTEGER(KIND=JPIM),INTENT(IN)  :: KNPROCM(0:KNSMIN)
 INTEGER(KIND=JPIM),INTENT(IN)  :: KMYMS(KNSMIN+1)
 INTEGER(KIND=JPIM),INTENT(IN)  :: KGLG(KDGLG*(3-KTYP))
-INTEGER(KIND=JPIM),INTENT(IN)  :: KGLG0(KDGLG*(3-KTYP),NPRTRW)
-INTEGER(KIND=JPIM),INTENT(IN)  :: KDGNHL0(NPRTRW)
+INTEGER(KIND=JPIM),INTENT(IN)  :: KGLG0(KDGLG*(3-KTYP),KPROC)
+INTEGER(KIND=JPIM),INTENT(IN)  :: KDGNHL0(KPROC)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: PTAB_IN(KDGLL,KPNM)
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PTAB_OUT(KDGLG,KPNML)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: ITAG, ISE, ILENGTH, IMGLO
+INTEGER(KIND=JPIM) :: ISE, ILENGTH, IMGLO
 INTEGER(KIND=JPIM) :: JROC_TARGET, JROC_ORIGIN, JMGLO, JSE, JGLLOC, JMLOC
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZTAB_IN(:)
@@ -115,8 +118,6 @@ IF (LHOOK) CALL DR_HOOK('TRLTOM_DIL',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-ITAG = MTAGLM
-
 ! * Current distribution (ex given for nprtrw=3):
 
 !        PROC1               PROC2               PROC3
@@ -126,7 +127,7 @@ ITAG = MTAGLM
 !   L2                  L2   *   *   *      L2
 !   L3                  L3                  L3   *   *   *
 
-DO JROC_ORIGIN=1,NPRTRW
+DO JROC_ORIGIN=1,KPROC
 
   ! * The current processor sends data to the other processors:
   !   (in our example
@@ -134,9 +135,9 @@ DO JROC_ORIGIN=1,NPRTRW
   !    PROC2 sends (L2,M1) to PROC1 and (L2,M3) to PROC3
   !    PROC3 sends (L3,M1) to PROC1 and (L3,M2) to PROC2)
 
-  IF (JROC_ORIGIN == MYSETW) THEN
-    DO JROC_TARGET=1,NPRTRW
-      IF (JROC_TARGET /= MYSETW) THEN
+  IF (JROC_ORIGIN == KMYPROC) THEN
+    DO JROC_TARGET=1,KPROC
+      IF (JROC_TARGET /= KMYPROC) THEN
 
         ! * Compute the number of spectral coefficients to be sent:
         ISE=0
@@ -167,7 +168,7 @@ DO JROC_ORIGIN=1,NPRTRW
 
           ! * Send the content of ZTAB_IN to proc number JROC_TARGET:
           CALL MPL_SEND(ZTAB_IN(1:ILENGTH),KDEST=JROC_TARGET,&
-            &KTAG=ITAG+(JROC_TARGET+MYSETW*NPRTRW)*KDGLG+KGLG(JGLLOC),&
+            &KTAG=KTAG+(JROC_TARGET+KMYPROC*KPROC)*KDGLG+KGLG(JGLLOC),&
             &CDSTRING='TRLTOM_DIL:')
 
         ENDDO
@@ -189,7 +190,7 @@ DO JROC_ORIGIN=1,NPRTRW
   !    PROC2 receives (L1,M2) from PROC1 and (L3,M2) from PROC3
   !    PROC3 receives (L1,M3) from PROC1 and (L2,M3) from PROC2)
 
-  IF (JROC_ORIGIN /= MYSETW) THEN
+  IF (JROC_ORIGIN /= KMYPROC) THEN
 
     ! * Allocate ZTAB_RECV:
     ALLOCATE(ZTAB_RECV(KPNML))
@@ -198,7 +199,7 @@ DO JROC_ORIGIN=1,NPRTRW
 
       ! * Receive the content of ZTAB_RECV from proc number JROC_ORIGIN:
       CALL MPL_RECV(ZTAB_RECV(1:KPNML),KSOURCE=JROC_ORIGIN,&
-        &KTAG=ITAG+(MYSETW+JROC_ORIGIN*NPRTRW)*KDGLG+KGLG0(JGLLOC,JROC_ORIGIN),&
+        &KTAG=KTAG+(KMYPROC+JROC_ORIGIN*KPROC)*KDGLG+KGLG0(JGLLOC,JROC_ORIGIN),&
         &CDSTRING='TRLTOM_DIL:')
 
       ! * Transfer the content of ZTAB_RECV into PTAB_OUT:

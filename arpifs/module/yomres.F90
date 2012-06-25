@@ -13,8 +13,6 @@ SAVE
 ! NFRRES  : frequency of restart write_ups (time-steps)
 ! NRESTS  : array containing restart write-up steps
 
-! NUMRFS  :  maximum number of concurrent restart files
-
 ! NFLREST :  flag set non-zero by signal to indicate that
 !            restart files should be written
 
@@ -34,8 +32,6 @@ CHARACTER (LEN = 8)  :: CRFTIME(JPNRF)
 CHARACTER (LEN = 14) :: CTIME
 CHARACTER (LEN = 8)  :: CSTEP
 CHARACTER (LEN = 10) :: COPY
-LOGICAL :: LRSTEP
-INTEGER(KIND=JPIM) :: NUMRFS
 INTEGER(KIND=JPIM) :: N1RFS
 INTEGER(KIND=JPIM) :: N2RFS
 INTEGER(KIND=JPIM) :: NFRRES

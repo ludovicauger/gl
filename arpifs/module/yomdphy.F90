@@ -25,7 +25,6 @@ SAVE
 
 !     NCEXTR : number of levels in the generic VEXTRA
 
-!     NTSL : nombre de types de sols nus.
 !     NTSV : nombre de types de vegetations.
 !     NTOZ1D: 1 si representation 1D des NVCLIS variables , 0 sinon
 !     NTOZ2D: 1 si representation 2D des NVCLIS variables , 0 sinon
@@ -33,13 +32,6 @@ SAVE
 !     NLOA : nombre de longueurs d'ondes pour le spectre d'albedo.
 !     NLOE : nombre de longueurs d'ondes pour le spectre d'emissivite.
 !     NTSSG : number of surface temperatures for subgrid diagnostics
-
-!     NCHAC: nombre de champs a accumuler.
-!     NCHIN: nombre de champs instantanes.
-!     NSIRA: nombre d'intervales spectraux pour les diagnostiques de
-!            flux radiatif a p=0 et p=ps.
-
-!     NVTEND: number of tendencies used in 2.order scheme
 
 !     LTPROF: .T. if more than 1 vertical layer in deep soil
 !     LDIRCLSMOD: L to take 2m model equivalent directly from input file
@@ -51,7 +43,6 @@ INTEGER(KIND=JPIM) :: NCSI
 INTEGER(KIND=JPIM) :: NCOM
 INTEGER(KIND=JPIM) :: NCSNEC
 INTEGER(KIND=JPIM) :: NTILES
-INTEGER(KIND=JPIM) :: NTSL
 INTEGER(KIND=JPIM) :: NVEXTR
 INTEGER(KIND=JPIM) :: NVEXTRDYN
 INTEGER(KIND=JPIM) :: NVXTR2
@@ -64,10 +55,6 @@ INTEGER(KIND=JPIM) :: NTSSG
 INTEGER(KIND=JPIM) :: NTVG
 INTEGER(KIND=JPIM) :: NLOA
 INTEGER(KIND=JPIM) :: NLOE
-INTEGER(KIND=JPIM) :: NCHAC
-INTEGER(KIND=JPIM) :: NCHIN
-INTEGER(KIND=JPIM) :: NSIRA
-INTEGER(KIND=JPIM) :: NVTEND
 LOGICAL            :: LTPROF
 LOGICAL            :: LDIRCLSMOD
 !     ------------------------------------------------------------------

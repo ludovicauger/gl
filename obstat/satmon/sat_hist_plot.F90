@@ -368,7 +368,9 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     clegend(4,4) = 'n_used'       ; ccolor(4,4)='KELLY_GREEN' ; cstyle(4,4)='DOT'
    !clegend(4,5) = 'n_not_active' ; ccolor(4,5)='CYAN'        ; cstyle(4,5)='DOT'
 
-  CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir','scatt_speed','scatt_vd','scatt_u','scatt_v','scatt_dir')
+  CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd',&
+   &   'dbamv_u','dbamv_v','dbamv_dir','scatt_speed','scatt_vd','scatt_u',&
+   &   'scatt_v','scatt_dir')
     ! The difference with DEFAULT is that for AMVs the STDV(OBS) is plotted.
   ! 1st panel
   !-----------
@@ -510,7 +512,9 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
        clegend(4,4) = 'n_used'       ; ccolor(4,4)='KELLY_GREEN' ; cstyle(4,4)='DOT'
       !clegend(4,5) = 'n_not_active' ; ccolor(4,5)='CYAN'        ; cstyle(4,5)='DOT'
 
-   CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir','scatt_speed','scatt_vd','scatt_u','scatt_v','scatt_dir') 
+   CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed',&
+    &   'dbamv_vd','dbamv_u','dbamv_v','dbamv_dir','scatt_speed','scatt_vd',&
+    &   'scatt_u','scatt_v','scatt_dir') 
     ! The difference with DEFAULT is that for AMVs the STDV(OBS) is plotted.
 
      ! 1st panel   
@@ -640,7 +644,9 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     clegend(3,1) = 'OBS'          ; ccolor(3,1)='KELLY_GREEN' ; cstyle(3,1)='SOLID'
     clegend(3,2) = 'FG'          ; ccolor(3,2)='BLUE'  ; cstyle(3,2)='SOLID'
 
-   CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir','scatt_speed','scatt_vd','scatt_u','scatt_v','scatt_dir')
+   CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed',&
+    &   'dbamv_vd','dbamv_u','dbamv_v','dbamv_dir','scatt_speed','scatt_vd',&
+    &   'scatt_u','scatt_v','scatt_dir')
     ! The difference with DEFAULT is that for AMVs the STDV(OBS) is plotted.
 
   ! 1st panel
@@ -976,7 +982,9 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
         WRITE(ctop,'(F7.2)') pres_tt
         WRITE(ctitle2,'(a,i2,a)') 'Level = ',isel,', '//TRIM(ctop)//' hPa'
         ctitle2=TRIM(ctitle2)//',  '//TRIM(cdata)
-     CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir','scatt_speed','scatt_vd','scatt_u','scatt_v','scatt_dir')
+     CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed',&
+      &   'dbamv_vd','dbamv_u','dbamv_v','dbamv_dir','scatt_speed','scatt_vd',&
+      &   'scatt_u','scatt_v','scatt_dir')
         pres_tt=pres_t(ichan)/100.
         pres_bb=pres_b(ichan)/100.
         WRITE(ctop,'(F7.2)') pres_tt

@@ -9,9 +9,7 @@ SUBROUTINE ACSOL ( KIDIA,KFDIA,KLON,&
  ! - OUTPUT 1D .
  & PC1,PC2,PC3,PCG,PCN,PCT,&
  & PNEIJG,PNEIJV,&
- & PWFC,PWPMX,PWSEQ,PWSMX,PWWILT,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & PWFC,PWPMX,PWSEQ,PWSMX,PWWILT)
 
 !**** *ACSOL  * - DETERMINATION DES CARACTERISTIQUES DE SURFACE.
 
@@ -136,7 +134,8 @@ SUBROUTINE ACSOL ( KIDIA,KFDIA,KLON,&
 !     E. Bazile  97-11-25 Introduction du gel de l'eau du sol
 !     D. Giard   98-03-15 Appel a ACSOLW
 !     R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -153,6 +152,8 @@ USE YOMPHY1  , ONLY : RCTVEG   ,EA       ,EC2REF   ,GA       ,&
  & LC1VAP   ,NTVGLA   ,NTVMER  
 USE YOMPHY   , ONLY : LSNV     ,LFGEL
 USE YOMCST   , ONLY : RG       ,RTT
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -188,7 +189,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWPMX(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWSEQ(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWSMX(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWWILT(KLON) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 REAL(KIND=JPRB) :: ZWSAT(KLON)
 
 INTEGER(KIND=JPIM) :: JLON
@@ -201,13 +201,13 @@ REAL(KIND=JPRB) :: Z1, Z2, ZA, ZARG, ZB, ZBWA, ZBWB, ZC1MAX,&
  & ZZB, ZZC  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
+!-----------------------------------------------------------------------
+
 #include "acsolw.intfb.h"
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACSOL',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACSOL  ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------------
 
 ZEPS=1.E-1_JPRB
 ZEPS1=1.E-5_JPRB
@@ -224,8 +224,8 @@ ZD1=RD1*GCONV
 CALL ACSOLW ( KIDIA,KFDIA,KLON,&
  & PARG,PD2,PLSM,PIVEG,PSAB,&
  & LDHMT,&
- & PWFC,PWPMX,ZWSAT,PWSMX,PWWILT,&
- & 'ACSOLW ')  
+ & PWFC,PWPMX,ZWSAT,PWSMX,PWWILT)
+
 IF (LDHMT .AND. LHOOK) CALL DR_HOOK('ACSOL',1,ZHOOK_HANDLE)
 IF (LDHMT) RETURN
 
@@ -373,5 +373,6 @@ DO JLON=KIDIA,KFDIA
 
 ENDDO
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACSOL',1,ZHOOK_HANDLE)
 END SUBROUTINE ACSOL

@@ -1,7 +1,5 @@
 SUBROUTINE SUHER(KLX,KVX,KVXS,PD,PEI,PES,PFI,PFS,PA,PB,PC,PG,PH)
 
-#ifdef DOC
-
 !**** *SUHER*   - Decomposition of a set of pentadiagonal matrixes.
 
 !     Purpose.    Decomposition of a set of pentadiagonal matrixes into
@@ -71,12 +69,12 @@ SUBROUTINE SUHER(KLX,KVX,KVXS,PD,PEI,PES,PFI,PFS,PA,PB,PC,PG,PH)
 !     Modifications.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -93,17 +91,19 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB(KVXS,KLX)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PC(KVXS,KLX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PG(KVXS,KLX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PH(KVXS,KLX) 
-!     INPUT:
-!     OUTPUT:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IL, JL, JV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!      ----------------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUHER',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    COMPUTATION OF PA,PB,PC,PG,PH.
 !              ------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUHER',0,ZHOOK_HANDLE)
 IF (KLX >= 4) THEN
 
   DO JV=1,KVX

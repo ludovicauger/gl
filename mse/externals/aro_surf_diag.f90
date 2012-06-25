@@ -1,6 +1,5 @@
 !     ######spl
-      SUBROUTINE ARO_SURF_DIAG( KGPCOMP, KFREQFS, &
-           KYPROC, KLON, PINPRR, PACPRR, PINPRS, PACPRS, PINPRG, PACPRG ) 
+      SUBROUTINE ARO_SURF_DIAG( LDMPA, KSTOP,KSTEP, KFREQFS, KYPROC) 
 !     ###################################
 !
 !!****  *ARO_SURF_DIAG* - Interface pour preparer l'appel des output de la surface externalisee
@@ -31,6 +30,9 @@
 !!      June 2008 : Y.Seity codage sur 4 chiffres de l'echeance du AROMOUT
 !!      Dec  2008 : A.Alias modifications to write surface files in FA format
 !!      Juin 2009 : B. Decharme Bug calcul NKPROMA at NBLOCK=0
+!!      Aug  2009 : A.Alias modifications in writing surface files in FA format at NSTOP
+!!                          adding arguments in aro_surf_diag
+!!      Oct  2009 : Y.Seity Remove writting of INPR* and ACPR* fields in surfex file
 !-------------------------------------------------------------------------------
 
 USE MODD_SURF_PAR, ONLY : XUNDEF
@@ -46,24 +48,16 @@ USE MODI_FMWRIT
 USE MODD_DIAG_ISBA_n, ONLY : LPGD_FIX
 USE MODD_IO_SURF_FA, ONLY : CFILEOUT_FA,CFILEOUT_TXT,NUNIT_FA,NUNIT_TXT, &
      CDNOMC, IVERBFA, CFILEIN_FA, LNOCOMPRESS
-USE YOMARPHY, ONLY : LMPA
-USE YOMCT0,   ONLY : NSTOP
-USE YOMCT3,   ONLY : NSTEP
 !
 IMPLICIT NONE
 !
-INTEGER, INTENT(IN)                :: KGPCOMP,KFREQFS,KYPROC,KLON
-REAL, DIMENSION(KLON), INTENT(IN)  :: PINPRR
-REAL, DIMENSION(KLON), INTENT(IN)  :: PACPRR
-REAL, DIMENSION(KLON), INTENT(IN)  :: PINPRS
-REAL, DIMENSION(KLON), INTENT(IN)  :: PACPRS
-REAL, DIMENSION(KLON), INTENT(IN)  :: PINPRG
-REAL, DIMENSION(KLON), INTENT(IN)  :: PACPRG
+INTEGER, INTENT(IN)                :: KSTOP,KSTEP,KFREQFS,KYPROC
+LOGICAL, INTENT(IN)                :: LDMPA    ! value of LMPA
 !
 !
 CHARACTER (LEN=28) :: YFMFILE   ! name of the OUTPUT FM-file
 CHARACTER (LEN=5)  :: YNUMBER   ! character string for the OUTPUT FM-file number
-INTEGER            :: ILEN, JI, JJ, IGPTOT, IYPROC
+INTEGER            :: ILEN, JI, JJ, IYPROC
 INTEGER            :: IGRID          ! IGRID : grid indicator
 INTEGER            :: ILENCH         ! ILENCH : length of comment string 
 INTEGER            :: IGPCOMP
@@ -75,8 +69,6 @@ CHARACTER(LEN=28)  :: YDADNAME       ! dad name
 CHARACTER (LEN=2)  :: YDIR           ! Type of the data field
 INTEGER            :: IRESP, ININAR, IOUT, INB
 LOGICAL            :: LLPGD_FIX
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK  ! work array read in the file
-REAL, DIMENSION(:),   ALLOCATABLE :: ZGPG! work array read in the file
 INTEGER            :: IWORK
 ! Variables for FA files
 INTEGER            :: ITYPTR, ITRONC, INLATI, INXLON
@@ -188,7 +180,7 @@ IF (KYPROC == 1) THEN
     CALL FACIES(CDNOMC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,INLATI,INXLON, &
             INLOPA,INOZPA,ZSINLA,1,ZREFER,ZAHYBR,ZBHYBR,.TRUE.)
     CALL FAIRME(IRESP,NUNIT_FA,'CLOSE')
-    WRITE(YNUMBER,FMT='(A1,I4.4)') '+',NSTEP
+    WRITE(YNUMBER,FMT='(A1,I4.4)') '+',KSTEP
     CFILEOUT_FA=ADJUSTL('SFX'//YNUMBER//'.fa')
 !   Surfex files have the same CADRE
     CALL FACADE(CDNOMC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,INLATI,INXLON, &
@@ -208,245 +200,6 @@ IF (KYPROC == 1) THEN
 !
 END IF
 !
-!!!!!    PROVISOIRE : ecriture des precipitations dans fichiers MNH
-!
-IF (LGAUSS) THEN
-    IGPTOT=NGPTOTG
-ELSE
-!dimension du tableau 1D Aladin total (C+I+E)
-    IGPTOT=(NIE-NIB+1+NEXTI)*(NJE-NJB+1+NEXTJ)
-ENDIF
-
-IF (.NOT.LGAUSS) THEN
-!
-! tableau contenant tout le domaine Aladin
-  ALLOCATE(ZGPG(IGPTOT))
-! tableau taille des champs ecrit dans fichier meso-NH
-  ALLOCATE(ZWORK(NIU,NJU))
-!
-!!!      precip pluies instantanees
-!
-  ZGPG=0.
-  NCOUNT_TAG=NCOUNT_TAG+1
-  CALL WRGP_SURF(PINPRR,ZGPG,IYPROC,NCOUNT_TAG)
-!
-! Seulement si proc ecrivain
-  IF (IYPROC==1) THEN
-!  transvasement de la zone C+I du grand tableau Aladin dans la partie physique 
-!  des champs MNH (partie hors points de garde)
-!
-    ZWORK(:,:) = 0.
-    DO JJ=1,NJE-NJB+1
-       DO JI=1,NIE-NIB+1
-         ZWORK(NIB+JI-1,NJB+JJ-1) = ZGPG((JJ-1)*(NIE-NIB+1+NEXTI)+JI)
-       END DO
-    END DO
-!
-    YRECFM='INPRR'
-    YCOMMENT=' '
-    IGRID=4
-    ILENCH=LEN(YCOMMENT)
-    CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZWORK(:,:)*3.6E6,IGRID,ILENCH,YCOMMENT,IRESP)
-!
-    IF (IRESP /=0) THEN
-      WRITE(COUT,*) ' '
-      WRITE(COUT,*) 'WARNING'
-      WRITE(COUT,*) '-------'
-      WRITE(COUT,*) ' '
-      WRITE(COUT,*) 'error when writing article',YRECFM,'KRESP=',IRESP
-      WRITE(COUT,*) ' '
-      stop
-    END IF
-!
-  ENDIF
-!
-!!!      precip pluies accumulees
-!
-  ZGPG=0.
-  NCOUNT_TAG=NCOUNT_TAG+1
-  CALL WRGP_SURF(PACPRR,ZGPG,IYPROC,NCOUNT_TAG)
-!
-! Seulement si proc ecrivain
-  IF (IYPROC==1) THEN
-!  transvasement de la zone C+I du grand tableau Aladin dans la partie physique 
-!  des champs MNH (partie hors points de garde)
-!
-    ZWORK(:,:) = 0.
-    DO JJ=1,NJE-NJB+1
-       DO JI=1,NIE-NIB+1
-          ZWORK(NIB+JI-1,NJB+JJ-1) = ZGPG((JJ-1)*(NIE-NIB+1+NEXTI)+JI)
-       END DO
-    END DO
-!
-    YRECFM='ACPRR'
-    YCOMMENT=' '
-    IGRID=4
-    ILENCH=LEN(YCOMMENT)
-    CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZWORK(:,:)*1.E3,IGRID,ILENCH,YCOMMENT,IRESP)
-!
-    IF (IRESP /=0) THEN
-      WRITE(COUT,*) ' '
-      WRITE(COUT,*) 'WARNING'
-      WRITE(COUT,*) '-------'
-      WRITE(COUT,*) ' '
-      WRITE(COUT,*) 'error when writing article',YRECFM,'KRESP=',IRESP
-      WRITE(COUT,*) ' '
-      stop
-    END IF
-!
-  ENDIF
-!
-!!!      precip neige instantanees
-!
-  ZGPG=0.
-  NCOUNT_TAG=NCOUNT_TAG+1
-  CALL WRGP_SURF(PINPRS,ZGPG,IYPROC,NCOUNT_TAG)
-!
-! Seulement si proc ecrivain
-  IF (IYPROC==1) THEN
-!  transvasement de la zone C+I du grand tableau Aladin dans la partie physique 
-!  des champs MNH (partie hors points de garde)
-!
-    ZWORK(:,:) = 0.
-    DO JJ=1,NJE-NJB+1
-       DO JI=1,NIE-NIB+1
-          ZWORK(NIB+JI-1,NJB+JJ-1) = ZGPG((JJ-1)*(NIE-NIB+1+NEXTI)+JI)
-       END DO
-    END DO
-!
-    YRECFM='INPRS'
-    YCOMMENT=' '
-    IGRID=4
-    ILENCH=LEN(YCOMMENT)
-    CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZWORK(:,:)*3.6E6,IGRID,ILENCH,YCOMMENT,IRESP)
-!
-    IF (IRESP /=0) THEN
-      WRITE(COUT,*) ' '
-      WRITE(COUT,*) 'WARNING'
-      WRITE(COUT,*) '-------'
-      WRITE(COUT,*) ' '
-      WRITE(COUT,*) 'error when writing article',YRECFM,'KRESP=',IRESP
-      WRITE(COUT,*) ' '
-      stop
-    END IF
-!
-  ENDIF
-!
-!!!      precip neige accumulees
-!
-  ZGPG=0.
-  NCOUNT_TAG=NCOUNT_TAG+1
-  CALL WRGP_SURF(PACPRS,ZGPG,IYPROC,NCOUNT_TAG)
-!
-! Seulement si proc ecrivain
-  IF (IYPROC==1) THEN
-!  transvasement de la zone C+I du grand tableau Aladin dans la partie physique 
-! des champs MNH (partie hors points de garde)
-!
-    ZWORK(:,:) = 0.
-    DO JJ=1,NJE-NJB+1
-       DO JI=1,NIE-NIB+1
-          ZWORK(NIB+JI-1,NJB+JJ-1) = ZGPG((JJ-1)*(NIE-NIB+1+NEXTI)+JI)
-       END DO
-    END DO
-!
-    YRECFM='ACPRS'
-    YCOMMENT=' '
-    IGRID=4
-    ILENCH=LEN(YCOMMENT)
-    CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZWORK(:,:)*1.E3,IGRID,ILENCH,YCOMMENT,IRESP)
-!
-    IF (IRESP /=0) THEN
-      WRITE(COUT,*) ' '
-      WRITE(COUT,*) 'WARNING'
-      WRITE(COUT,*) '-------'
-      WRITE(COUT,*) ' '
-      WRITE(COUT,*) 'error when writing article',YRECFM,'KRESP=',IRESP
-      WRITE(COUT,*) ' '
-      stop
-    END IF
-!
-  ENDIF
-!
-!!!      precip graupel instantanees
-!
-  ZGPG=0.
-  NCOUNT_TAG=NCOUNT_TAG+1
-  CALL WRGP_SURF(PINPRG,ZGPG,IYPROC,NCOUNT_TAG)
-!
-! Seulement si proc ecrivain
-  IF (IYPROC==1) THEN
-!  transvasement de la zone C+I du grand tableau Aladin dans la partie physique
-! des champs MNH (partie hors points de garde)
-!
-    ZWORK(:,:) = 0.
-    DO JJ=1,NJE-NJB+1
-       DO JI=1,NIE-NIB+1
-          ZWORK(NIB+JI-1,NJB+JJ-1) = ZGPG((JJ-1)*(NIE-NIB+1+NEXTI)+JI)
-       END DO
-    END DO
-!
-    YRECFM='INPRG'
-    YCOMMENT=' '
-    IGRID=4
-    ILENCH=LEN(YCOMMENT)
-    CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZWORK(:,:)*3.6E6,IGRID,ILENCH,YCOMMENT,IRESP)
-!
-    IF (IRESP /=0) THEN
-      WRITE(COUT,*) ' '
-      WRITE(COUT,*) 'WARNING'
-      WRITE(COUT,*) '-------'
-      WRITE(COUT,*) ' '
-      WRITE(COUT,*) 'error when writing article',YRECFM,'KRESP=',IRESP
-      WRITE(COUT,*) ' '
-      stop
-    END IF
-!
-  ENDIF
-!
-!!!      precip graupel cumulees
-!
-  ZGPG=0.
-  NCOUNT_TAG=NCOUNT_TAG+1
-  CALL WRGP_SURF(PACPRG,ZGPG,IYPROC,NCOUNT_TAG)
-!
-! Seulement si proc ecrivain
-  IF (IYPROC==1) THEN
-!  transvasement de la zone C+I du grand tableau Aladin dans la partie physique 
-! des champs MNH (partie hors points de garde)
-!
-    ZWORK(:,:) = 0.
-    DO JJ=1,NJE-NJB+1
-       DO JI=1,NIE-NIB+1
-          ZWORK(NIB+JI-1,NJB+JJ-1) = ZGPG((JJ-1)*(NIE-NIB+1+NEXTI)+JI)
-       END DO
-    END DO
-!
-    YRECFM='ACPRG'
-    YCOMMENT=' '
-    IGRID=4
-    ILENCH=LEN(YCOMMENT)
-    CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZWORK(:,:)*1.E3,IGRID,ILENCH,YCOMMENT,IRESP)
-!
-    IF (IRESP /=0) THEN
-      WRITE(COUT,*) ' '
-      WRITE(COUT,*) 'WARNING'
-      WRITE(COUT,*) '-------'
-      WRITE(COUT,*) ' '
-      WRITE(COUT,*) 'error when writing article',YRECFM,'KRESP=',IRESP
-      WRITE(COUT,*) ' '
-      stop
-    END IF
-!
-  ENDIF
-  DEALLOCATE(ZGPG)
-  DEALLOCATE(ZWORK)
-!
-!
-ENDIF !.NOT.LGAUSS : ecriture des precipitations pour MNH
-!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!
 LREAD=.FALSE.
 LWRITE=.FALSE.
 LNOCOMPRESS=.FALSE.
@@ -458,10 +211,12 @@ NBLOCKTOT = (IGPCOMP-1)/NPROMA + 1
 !
 !* computes surface diagnostics
 !
-DO NBLOCK = 1,NBLOCKTOT
-  CALL GOTO_SURFEX(NBLOCK)
-  CALL DIAG_SURF_ATM_n('AROME ')
-END DO
+IF (LDMPA.OR.(LGAUSS.AND.KSTEP==KSTOP)) THEN
+  DO NBLOCK = 1,NBLOCKTOT
+    CALL GOTO_SURFEX(NBLOCK)
+    CALL DIAG_SURF_ATM_n('AROME ')
+  END DO
+ENDIF
 !
 !* writes the surface fields
 !
@@ -500,7 +255,7 @@ DO NBLOCK = 0,NBLOCKTOT
   END IF
   !
   !print*, 'NBLOCK/NBLOCK_TOT=',NBLOCK,'/',NBLOCKTOT,' NCOUNTW_TOT=', NCOUNTW_TOT, 'NCOUNTR_TOT=', NCOUNTR_TOT
-  IF (LGAUSS.AND.NSTEP==NSTOP) THEN
+  IF (LGAUSS.AND.KSTEP==KSTOP) THEN
     LLPGD_FIX=LPGD_FIX
     LNOCOMPRESS=.TRUE.
     LPGD_FIX=.TRUE. 
@@ -509,7 +264,7 @@ DO NBLOCK = 0,NBLOCKTOT
   CALL WRITE_SURF_ATM_n('AROME ','ALL')
   CALL WRITE_DIAG_SURF_ATM_n('AROME ','ALL')
 
-  IF (LGAUSS.AND.NSTEP==NSTOP) THEN
+  IF (LGAUSS.AND.KSTEP==KSTOP) THEN
     LNOCOMPRESS=.FALSE.
     LPGD_FIX=LLPGD_FIX
   ENDIF

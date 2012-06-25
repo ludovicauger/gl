@@ -114,6 +114,7 @@ SUBROUTINE ARO_CONV_MNH(&
  
 ! Modifications
 ! -------------
+!  E. Bazile : 2009/07/20 Local array TKECLS : input of shallow Conv. (KFB)
 ! End modifications
 !--------------------------------------------------------------------
 IMPLICIT NONE
@@ -162,6 +163,7 @@ INTEGER, DIMENSION(KLON) :: ICLBASS ! cloud base level (shallow)
 
 REAL, DIMENSION(KLON) :: ZTIMEC ! time adjustement
 REAL, DIMENSION(KLON) :: ZCAPE ! cape
+REAL, DIMENSION(KLON) :: ZTKECLS ! TKE in CLS
 
 
 !allocatable arrays
@@ -234,6 +236,7 @@ OCH_CONV_SCAV=.FALSE.
 !1-5 others
 !----------
 ICOUNT(:)=0 ! what to do with that ?
+ZTKECLS(:)=0.0
 
 !1-6 allocations
 !---------------
@@ -407,10 +410,9 @@ IF ( LSHALLOW ) THEN
   IF ( .NOT. LDEEP ) CALL INI_CONVPAR 
   CALL INI_CONVPAR_SHAL
 !
-
   CALL SHALLOW_CONVECTION( KLON, ILEV_MNH, IIDIA, IFDIA, IBDIA, ITDIA,&
                            PDTCONV, KICE, LSETTADJ, PTADJS,           &
-                           PAPRSF, PZZF,                              &
+                           PAPRSF, PZZF, ZTKECLS,                     &
                            PT, PRV, PRC, PRI, PW,                     &
                            ZTTENS, ZRVTENS, ZRCTENS, ZRITENS,         &
                            ICLTOPS, ICLBASS, ZUMFS,                   &

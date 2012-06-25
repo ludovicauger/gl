@@ -1,4 +1,4 @@
-  MODULE DECO_BUFR
+  MODULE DECO_BUFR_1C
 
   USE MOD_RAD_BIAS_1C
 
@@ -80,13 +80,13 @@
     RETURN
     END FUNCTION UNBUFR_BIAS
 
-  END MODULE DECO_BUFR
+  END MODULE DECO_BUFR_1C
 
 !--------------------------------------------------------------------------
 
   PROGRAM BIASPREP
 
-  USE DECO_BUFR
+  USE DECO_BUFR_1C
   USE PARKIND1  ,ONLY : JPRB
 
   IMPLICIT NONE
@@ -827,7 +827,7 @@ col4dvar:&
 !   endif
 
 !  get additional bias section from fb starting at 163
-            input_tovs%bias_section(1:max_bias_section)=vals(bias_off:bias_off+max_bias_section)
+            input_tovs%bias_section(1:max_bias_section)=vals(bias_off:bias_off+max_bias_section-1)
  
 !     if (  IMCIDAS == 1 .and. input_tovs%lat > -5. .and. input_tovs%lat < 10.  ) then
 !   if (  IMCIDAS == 1 ) then

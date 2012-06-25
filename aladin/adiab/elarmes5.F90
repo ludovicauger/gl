@@ -1,7 +1,7 @@
 SUBROUTINE ELARMES5(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
  & PB15,PB2,&
  & PLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
- & PLON5,PLAT5,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,PR5,PS5,PUF5,PVF5,&
+ & PLON5,PLAT5,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,PQX5,PQY5,PUF5,PVF5,&
  & KL0,KLH0,PDLO5,PDLAT5,KLEV,PDVER5,POUT5)  
 
 !**** *ELARMES5 - semi-LAgrangian scheme:
@@ -63,8 +63,8 @@ SUBROUTINE ELARMES5(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
 !          PCOPHI5 - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV5   - vertical coordinate of the interpolation point.
-!          PR5     - first element of the wind displacement matrix.
-!          PS5     - second element of the wind displacement matrix.
+!          PQX5    - first element of the wind displacement matrix (p,q).
+!          PQY5    - second element of the wind displacement matrix (p,q).
 !          PUF5    - U-comp of "(a/rs)*wind" at the medium point necessary to
 !                    find the positions of the medium and origin points,
 !                    in a local repere linked to computational sphere.
@@ -116,6 +116,7 @@ SUBROUTINE ELARMES5(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
 !        F. Vana  14-Aug-2008  optimization of KDEP (not usefull
 !                              for trajectory research)
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!        K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !     ------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM     ,JPRB
@@ -159,8 +160,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINCO5(NPROMA,NFLEVG,NITMP)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINLA5(NPROMA,NFLEVG,NITMP) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOPHI5(NPROMA,NFLEVG,NITMP) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLEV5(NPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PR5(NPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PS5(NPROMA,NFLEVG,NITMP) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQX5(NPROMA,NFLEVG,NITMP) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQY5(NPROMA,NFLEVG,NITMP) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUF5(NPROMA,NFLEVG,NITMP-1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF5(NPROMA,NFLEVG,NITMP-1) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(NPROMA,NFLEVG,0:3,NITMP) 
@@ -267,8 +268,8 @@ DO JITER=1,NITMP
 
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
-      PR5(JROF,JLEV,JITER)=1.0_JPRB
-      PS5(JROF,JLEV,JITER)=0.0_JPRB
+      PQX5(JROF,JLEV,JITER)=1.0_JPRB
+      PQY5(JROF,JLEV,JITER)=0.0_JPRB
     ENDDO
   ENDDO
 
@@ -442,7 +443,7 @@ DO JITER=1,NITMP
      & PLEV5(1,1,JITER),&
      & ZUN_KAPPA,PB15(1,MSLB1UR05),PB15(1,MSLB1VR05),PB15(1,MSLB1WR05),&
      & IUN_VSEPC,IUN_VSEPL,&
-     & PLON5(1,1,JITER),PLAT5(1,1,JITER),PR5(1,1,JITER),PS5(1,1,JITER),&
+     & PLON5(1,1,JITER),PLAT5(1,1,JITER),PQX5(1,1,JITER),PQY5(1,1,JITER),&
      & PUF5(1,1,JITER),PVF5(1,1,JITER),ZWF5,ZWFSM,&
      & KL0(1,1,0,JITER),KLH0(1,1,0),PDLO5(1,1,0,JITER),ZUN_CLO,ZUN_CLOSLD,&
      & PDLAT5(1,1,JITER),ZUN_CLA,ZUN_CLASLD,&

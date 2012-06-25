@@ -107,6 +107,12 @@ SUBROUTINE RTTOV_EC_TL( &
   & coef_scatt_ir,&
   & optp     
 
+  Use rttov_ec_temp, only : &
+    & temp, temp_tl 
+! temp and temp_tl are thread private, so we need to add an OpenMP directive prefix,
+! in order for xlf_wrap to enable -qsmp=omp
+!$
+
   !
   Use parkind1, Only : jpim     ,jprb
   USE YOMANCS  , ONLY : RMDI
@@ -208,10 +214,10 @@ SUBROUTINE RTTOV_EC_TL( &
   Real(Kind=jprb), target :: p_tl__ch4 (nlevels,nprofiles)
   Real(Kind=jprb), target :: p_tl__n2o (nlevels,nprofiles)
 
-  Real(Kind=jprb), Allocatable, Target :: p__cloud (:,:,:)
-  Real(Kind=jprb), Allocatable, Target :: p__cfrac (:,:,:)
-  Real(Kind=jprb), Allocatable, Target :: p_tl__cloud (:,:,:)
-  Real(Kind=jprb), Allocatable, Target :: p_tl__cfrac (:,:,:)
+  Real(Kind=jprb), target :: p__cloud (ncldtyp, nlevels, nprofiles)
+  Real(Kind=jprb), target :: p__cfrac (ncldtyp, nlevels, nprofiles)
+  Real(Kind=jprb), target :: p_tl__cloud (ncldtyp, nlevels, nprofiles)
+  Real(Kind=jprb), target :: p_tl__cfrac (ncldtyp, nlevels, nprofiles)
 
   Real(Kind=jprb), target :: t__tau_total        (nchannels)
   Real(Kind=jprb), target :: t__tau_layers       (nlevels, nchannels)
@@ -290,10 +296,6 @@ SUBROUTINE RTTOV_EC_TL( &
   End Do
 
   If ( lcloud ) Then
-    Allocate(p__cloud(ncldtyp, nlevels, nprofiles))
-    Allocate(p__cfrac(ncldtyp, nlevels, nprofiles))
-    Allocate(p_tl__cloud(ncldtyp, nlevels, nprofiles))
-    Allocate(p_tl__cfrac(ncldtyp, nlevels, nprofiles))
     Do j = 1, nprofiles
       profiles(j) % cloud    => p__cloud(:,:,j)
       profiles(j) % cfrac    => p__cfrac(:,:,j)
@@ -735,7 +737,9 @@ SUBROUTINE RTTOV_EC_TL( &
       & transmission,    &! inout
       & transmission_tl, &! inout
       & radiance,        &! inout 
-      & radiance_tl )     ! inout 
+      & radiance_tl,     &! inout 
+      & temp,            &! inout 
+      & temp_tl )         ! inout
 
   ! Prepare output
 
@@ -743,13 +747,6 @@ SUBROUTINE RTTOV_EC_TL( &
   ptbclr_tl = radiance_tl % bt_clear
   ptbtot    = radiance % bt
   ptbtot_tl = radiance_tl % bt
-
-  If ( lcloud ) Then
-    Deallocate(p__cloud)
-    Deallocate(p_tl__cloud)
-    Deallocate(p__cfrac)
-    Deallocate(p_tl__cfrac)
-  End If
 
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_EC_TL',1,ZHOOK_HANDLE)

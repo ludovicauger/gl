@@ -61,7 +61,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD     ,RG
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSITRIC
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
 USE YOMDYNA  , ONLY : NVDVAR
 USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIFACI   ,&
  & SITR     ,SITRA    ,SIVP     ,&
@@ -148,7 +148,6 @@ LLDOSI=LL3D.AND.(CDCONF == 'A'.OR.CDCONF == 'I'.OR.&
 LLESIDG=.FALSE.
 
 IF (LIMPF) CALL ABOR1(' ESPNHSIAD: LIMPF=T not yet available in ALADIN')
-IF (LSITRIC) CALL ABOR1(' ESPNHSIAD: LSITRIC=T not yet available in ALADIN')
 
 !     ------------------------------------------------------------------
 
@@ -307,54 +306,48 @@ IF (LLDOSI) THEN
 
 !*        2.4  Solve Helmholtz equation
 
-  IF (LSITRIC) THEN
-    ! LSITRIC not yet coded in ALADIN.
+  !        Vertical eigenmodes space --> current space.
+                                                                                
+  CALL MXMAOP(SIMO,NFLEVG,1,ZZSPSVDG,1,NFLEVG,ZSPDIVP,1,NFLEVG,&
+   & NFLEVG,NFLEVG,ISPCOL)
+
+  !           Inversion of Helmholtz equation itself.
+                                                                                
+  IF (LLESIDG) THEN
+    ! LESIDG not yet coded.
+    ! Adjoint of the following operations:
+    ! - memory transfer zsdivp -> zsdivpl
+    ! - km such as "n always >0": call to MXTURS, result in zspdivpl
+    ! - km such as "n can be 0": two calls to MXTURE, result in zspdivpl
+    ! - memory transfer zspdivpl -> zzspsvdg
   ELSE
-
-    !        Vertical eigenmodes space --> current space.
                                                                                 
-    CALL MXMAOP(SIMO,NFLEVG,1,ZZSPSVDG,1,NFLEVG,ZSPDIVP,1,NFLEVG,&
-     & NFLEVG,NFLEVG,ISPCOL)
-
-    !           Inversion of Helmholtz equation itself.
+    !             Case with NO Stretching :
                                                                                 
-    IF (LLESIDG) THEN
-      ! LESIDG not yet coded.
-      ! Adjoint of the following operations:
-      ! - memory transfer zsdivp -> zsdivpl
-      ! - km such as "n always >0": call to MXTURS, result in zspdivpl
-      ! - km such as "n can be 0": two calls to MXTURE, result in zspdivpl
-      ! - memory transfer zspdivpl -> zzspsvdg
+    IF (LIMPF) THEN
+      ! LIMPF not yet coded in ALADIN.
     ELSE
                                                                                 
-      !             Case with NO Stretching :
+      !                 Inversion of a diagonal system (Helmholtz equation)
+      !                 --> (SIMI*DIVprim(t+dt)).
                                                                                 
-      IF (LIMPF) THEN
-        ! LIMPF not yet coded in ALADIN.
-      ELSE
-                                                                                
-        !                 Inversion of a diagonal system (Helmholtz equation)
-        !                 --> (SIMI*DIVprim(t+dt)).
-                                                                                
-        DO JLEV=1,NFLEVG
+      DO JLEV=1,NFLEVG
 !cdir nodep
-          DO JSP=KSTA,KEND
-            IN=NVALUE(JSP+IOFF)
-            IM=MVALUE(JSP+IOFF)
-            ISP=NPME(IM)+IN
-            ZSDIVP(JLEV,JSP)=ZSPDIVP(JLEV,JSP)&
-             & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
-          ENDDO
+        DO JSP=KSTA,KEND
+          IN=NVALUE(JSP+IOFF)
+          IM=MVALUE(JSP+IOFF)
+          ISP=NPME(IM)+IN
+          ZSDIVP(JLEV,JSP)=ZSPDIVP(JLEV,JSP)&
+           & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
         ENDDO
-      ENDIF
+      ENDDO
     ENDIF
-
-    !           Current space --> vertical eigenmodes space.
-
-    CALL MXMAOP(SIMI,NFLEVG,1,ZSDIVP,1,NFLEVG,ZSRHS,1,NFLEVG,&
-     & NFLEVG,NFLEVG,ISPCOL)
-
   ENDIF
+
+  !           Current space --> vertical eigenmodes space.
+
+  CALL MXMAOP(SIMI,NFLEVG,1,ZSDIVP,1,NFLEVG,ZSRHS,1,NFLEVG,&
+   & NFLEVG,NFLEVG,ISPCOL)
 
   ZZSPSVDG(:,:)=0.0_JPRB
 

@@ -6,9 +6,7 @@ SUBROUTINE ACNEBC ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  ! - INPUT  1D .
  & KNND,&
  ! - OUTPUT 1D .
- & PTCCH,PSCCH,PBCCH,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & PTCCH,PSCCH,PBCCH)
 
 !**** *ACNEBC * - CALCUL DE LA NEBULOSITE CONVECTIVE.
 
@@ -90,18 +88,19 @@ SUBROUTINE ACNEBC ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Modifications.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
 !   2003-04-20, M. Bellus: new pseudo-historical arrays PTCCH, PSCCH
 !                  and PBCCH (previously contained in PNEBH)
-
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY0  , ONLY : SNNBCO   ,SPNBCO   ,SXNBCO
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -117,16 +116,15 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KNND(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTCCH(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSCCH(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBCCH(KLON) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
+
+!-----------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV, JLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACNEBC',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACNEBC ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------------
 
 !*
 !     ------------------------------------------------------------------
@@ -148,5 +146,6 @@ DO JLEV=KTDIA,KLEV
   ENDDO
 ENDDO
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACNEBC',1,ZHOOK_HANDLE)
 END SUBROUTINE ACNEBC

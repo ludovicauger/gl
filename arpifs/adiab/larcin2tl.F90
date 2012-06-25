@@ -4,7 +4,7 @@ SUBROUTINE LARCIN2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
  & KWISA,KXLAG,KROT,LDPLANE,&
  & LDQMHW,LDQMHP,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
- & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
+ & PLOCEN,PMUCEN,PLSDEPI,PLATI,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,&
  & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
@@ -87,9 +87,6 @@ SUBROUTINE LARCIN2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !                    pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
 !          PLATI   - latitude on the computational sphere.
-!          PIPI0   - coefficients for the bicubic interpolations.
-!          PIPI1   -      "
-!          PIPI2   -      "
 !          PCOLON  - cosine of the grid-point longitude on the
 !                    computational sphere.
 !          PSILON  - sine of the grid-point longitude on the
@@ -212,10 +209,12 @@ SUBROUTINE LARCIN2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified 30-Jun-2008 by F. Vana: new interpolation data-flow
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!        K. Yessad (Aug 2009): use RIPI, RSLD
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMLEG   , ONLY : RIPI
 
 !     ------------------------------------------------------------------
 
@@ -248,9 +247,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATI(KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI0(KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI1(KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI2(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
@@ -329,9 +325,7 @@ INTEGER(KIND=JPIM) :: IHOR, IVLAG, IWIS, IWLAG, JROF
 ! unused arguments in call to LASCAW/(ELASCAW)
 ! a) input - array dimensions omitted
 INTEGER(KIND=JPIM) :: IUN_VAUTF(1)
-REAL(KIND=JPRB) :: ZUN_SLD1(1)
-REAL(KIND=JPRB) :: ZUN_SLD2(1)
-REAL(KIND=JPRB) :: ZUN_SLD3(1)
+REAL(KIND=JPRB) :: ZUN_SLD(1,3)
 REAL(KIND=JPRB) :: ZUN_SLDW(1)
 REAL(KIND=JPRB) :: ZUN_LEV(1)
 REAL(KIND=JPRB) :: ZUN_VETAF(1)
@@ -426,7 +420,7 @@ ELSE
    & KFLDN,KSTABUF,IWIS,IHOR,&
    & LLSLHD,LLSLHDQUAD,&
    & P4JP,PIS2,PLSDEPI,PLATI,&
-   & PIPI0,PIPI1,PIPI2,ZUN_SLD1,ZUN_SLD2,ZUN_SLD3,ZUN_SLDW,&
+   & RIPI(KGLN:KGLX,1:3),ZUN_SLD,ZUN_SLDW,&
    & PLON,PLAT,ZUN_LEV,PLON5,PLAT5,ZUN_LEV,&
    & ZUN_VETAF,IUN_VAUTF,&
    & ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,ZUN_KAPPA,ZUN_KAPPA,&

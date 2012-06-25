@@ -56,6 +56,9 @@ C               Julia Figa, KNMI
 c               (based on Ad Stoffelen inversion software for ERS/PRESCAT, 18/4/95)
 c               Start date: 3/7/97
 c               Last modification: 5/FEB/99
+c     Modifications:
+c               F. Guillaume METEO FRANCE 12/11/2009
+c                   check for memory allocations
 
       use qtabdata
       use qinvert
@@ -95,6 +98,8 @@ c     Locals
 
       integer,dimension(nsbea,nbeam) :: zs0_usable
       real,   dimension(nsbea,nbeam) :: zs0,zka,zkb,zkc
+
+      integer :: iretalloc
 
 !     FFT arrays
 
@@ -151,10 +156,14 @@ c     Locals
           call abort
         endif
         nsmax=21
-        allocate(zgp(ndlon+2))
-        allocate(zwork(ndlon*64))
-        allocate(trigs(ndlon))
-        allocate(nfax(19))
+        allocate(zgp(ndlon+2),STAT=iretalloc)
+        if (iretalloc /= 0) stop 'Cannot allocate memory for zpg.'
+        allocate(zwork(ndlon*64),STAT=iretalloc)
+        if (iretalloc /= 0) stop 'Cannot allocate memory for zwork.'
+        allocate(trigs(ndlon),STAT=iretalloc)
+        if (iretalloc /= 0) stop 'Cannot allocate memory for trigs.'
+        allocate(nfax(19),STAT=iretalloc)
+        if (iretalloc /= 0) stop 'Cannot allocate memory for nfax.'
 
         call set99(trigs,nfax,ndlon)
 

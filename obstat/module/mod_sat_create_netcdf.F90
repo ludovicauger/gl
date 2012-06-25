@@ -499,7 +499,8 @@ IMPLICIT NONE
     cunit = 'm3/m3'
     cunit_dep = 'm3/m3'
     cname2 = ''
-  CASE ('noaa','geos','dmsp','dmsprainy','rainyamsre','rainytmi','rainyssmis','airs','ears','pacrars','amsre','tmi','ssmi','ssmis','iasi','windsat')
+  CASE ('noaa','geos','dmsp','dmsprainy','rainyamsre','rainytmi','rainyssmis', &
+       &'airs','ears','pacrars','amsre','tmi','ssmi','ssmis','iasi','windsat')
     cunit = 'K'
     cunit_dep = 'K'
     cname2 = ''
@@ -1167,7 +1168,8 @@ IMPLICIT NONE
     cunit = 'm3/m3'
     cunit_dep = 'm3/m3'
     cname2 = ''
-  CASE ('noaa','geos','dmsp','dmsprainy','rainyamsre','rainytmi','rainyssmis','airs','ears','pacrars','amsre','tmi','ssmi','ssmis','iasi','windsat')
+  CASE ('noaa','geos','dmsp','dmsprainy','rainyamsre','rainytmi','rainyssmis',&
+       &'airs','ears','pacrars','amsre','tmi','ssmi','ssmis','iasi','windsat')
     cunit = 'K'
     cunit_dep = 'K'
     cname2 = ''
@@ -1912,7 +1914,8 @@ IMPLICIT NONE
     cunit = 'm3/m3'
     cunit_dep = 'm3/m3'
     cname2 = ''
-  CASE ('noaa','geos','dmsp','dmsprainy','rainyamsre','rainytmi','rainyssmis','airs','ears','pacrars','amsre','tmi','ssmis','ssmi','iasi','windsat')
+  CASE ('noaa','geos','dmsp','dmsprainy','rainyamsre','rainytmi','rainyssmis',&
+       &'airs','ears','pacrars','amsre','tmi','ssmis','ssmi','iasi','windsat')
     cunit = 'K'
     cunit_dep = 'K'
     cname2 = ''

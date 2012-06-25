@@ -1,7 +1,7 @@
 !     ######spl
-      SUBROUTINE RAIN_ICE ( OSEDIC,OSUBG_COND, OSUBG_AUCV, OWARM, KSPLITR,        &
-                            PTSTEP, KMI, KRR,                                     &
-                            PZZ, PRHODJ, PRHODREF, PEXNREF, PPABST, PCIT,         &
+      SUBROUTINE RAIN_ICE ( OSEDIC, HSUBG_AUCV, OWARM,                            &
+                            KSPLITR, PTSTEP, KMI, KRR,                            &
+                            PZZ, PRHODJ, PRHODREF, PEXNREF, PPABST, PCIT, PCLDFR, &
                             PTHT, PRVT, PRCT, PRCM, PRRT, PRRM, PRIT, PRST, PRSM, &
                             PRGT, PRGM, PTHS, PRVS, PRCS, PRRS, PRIS, PRSS, PRGS, &
                             PINPRC, PINPRR, PINPRR3D, PEVAP3D,                    &
@@ -9,29 +9,29 @@
                             PRHT, PRHM, PRHS, PINPRH                              )
 !     ######################################################################
 !
-!!****  * -  compute the explicit microphysical sources 
+!!****  * -  compute the explicit microphysical sources
 !!
 !!    PURPOSE
 !!    -------
 !!      The purpose of this routine is to compute the slow microphysical sources
-!!    which can be computed explicitly 
+!!    which can be computed explicitly
 !!
 !!
 !!**  METHOD
 !!    ------
-!!      The autoconversion computation follows Kessler (1969). 
+!!      The autoconversion computation follows Kessler (1969).
 !!      The sedimentation rate is computed with a time spliting technique and 
 !!    an upstream scheme, written as a difference of non-advective fluxes. This
 !!    source term is added to the future instant ( split-implicit process ).
 !!      The others microphysical processes are evaluated at the central instant 
 !!    (split-explicit process ): autoconversion, accretion and rain evaporation.
 !!      These last 3 terms are bounded in order not to create negative values 
-!!    for the water species at the future instant.  
+!!    for the water species at the future instant.
 !!
 !!    EXTERNAL
 !!    --------
 !!      None
-!!     
+!!
 !!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
@@ -40,7 +40,7 @@
 !!          JPVEXT       : Vertical external points number
 !!      Module MODD_CONF :
 !!          CCONF configuration of the model for the first time step
-!!      Module MODD_CST     
+!!      Module MODD_CST
 !!          XP00               ! Reference pressure
 !!          XRD,XRV            ! Gaz  constant for dry air, vapor
 !!          XMD,XMV            ! Molecular weight for dry air, vapor
@@ -61,26 +61,26 @@
 !!                          'NONE'  ' for no budget
 !!         NBUPROCCTR   : process counter used for each budget variable
 !!         LBU_RTH      : logical for budget of RTH (potential temperature)
-!!                        .TRUE. = budget of RTH        
+!!                        .TRUE. = budget of RTH
 !!                        .FALSE. = no budget of RTH
 !!         LBU_RRV      : logical for budget of RRV (water vapor)
-!!                        .TRUE. = budget of RRV 
-!!                        .FALSE. = no budget of RRV 
+!!                        .TRUE. = budget of RRV
+!!                        .FALSE. = no budget of RRV
 !!         LBU_RRC      : logical for budget of RRC (cloud water)
-!!                        .TRUE. = budget of RRC 
-!!                        .FALSE. = no budget of RRC 
+!!                        .TRUE. = budget of RRC
+!!                        .FALSE. = no budget of RRC
 !!         LBU_RRI      : logical for budget of RRI (cloud ice)
-!!                        .TRUE. = budget of RRI 
-!!                        .FALSE. = no budget of RRI 
+!!                        .TRUE. = budget of RRI
+!!                        .FALSE. = no budget of RRI
 !!         LBU_RRR      : logical for budget of RRR (rain water)
-!!                        .TRUE. = budget of RRR 
-!!                        .FALSE. = no budget of RRR 
+!!                        .TRUE. = budget of RRR
+!!                        .FALSE. = no budget of RRR
 !!         LBU_RRS      : logical for budget of RRS (aggregates)
-!!                        .TRUE. = budget of RRS 
-!!                        .FALSE. = no budget of RRS 
+!!                        .TRUE. = budget of RRS
+!!                        .FALSE. = no budget of RRS
 !!         LBU_RRG      : logical for budget of RRG (graupeln)
-!!                        .TRUE. = budget of RRG 
-!!                        .FALSE. = no budget of RRG 
+!!                        .TRUE. = budget of RRG
+!!                        .FALSE. = no budget of RRG
 !!
 !!    REFERENCE
 !!    ---------
@@ -93,7 +93,7 @@
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    02/11/95 
+!!      Original    02/11/95
 !!      (J.Viviand) 04/02/97  debug accumulated prcipitation & convert
 !!                            precipitation rate in m/s
 !!      (J.-P. Pinty) 17/02/97  add budget calls
@@ -105,9 +105,9 @@
 !!                              process
 !!      (J.-P. Pinty) 18/11/98  split the main routine
 !!      (V. Masson)   18/11/98  bug in IVEC1 and IVEC2 upper limits
-!!      (J. Escobar & J.-P. Pinty) 
+!!      (J. Escobar & J.-P. Pinty)
 !!                    11/12/98  contains and rewrite count+pack
-!!      (J. Stein & J.-P. Pinty) 
+!!      (J. Stein & J.-P. Pinty)
 !!                    14/10/99  correction for very small RIT
 !!      (J. Escobar & J.-P. Pinty)
 !!                    24/07/00  correction for very samll m.r. in
@@ -124,6 +124,16 @@
 !                              version threshold (Chaboureau and Pinty GRL 2006)
 !!      (J.-P. Pinty) 01/01/O1  add the hail category and correction of the
 !!                              wet growth rate of the graupeln
+!!      (S.Remy & C.Lac) 06/06 Add the cloud sedimentation
+!!      (S.Remy & C.Lac) 06/06 Sedimentation becoming the last process
+!!      to settle the precipitating species created during the current time step
+!!      (S.Remy & C.Lac) 06/06 Modification of the algorithm of sedimentation
+!!      to settle n times the precipitating species created during Dt/n instead
+!!      of Dt
+!!      (C.Lac) 11/06 Optimization of the sedimentation loop for NEC
+!!      (J.Escobar) 18/01/2008 Parallel Bug in Budget when IMICRO >= 1
+!!                  --> Path inhibit this test by IMICRO >= 0 allway true
+!!      (Y.Seity) 03/2008 Add Statistic sedimentation
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -134,6 +144,7 @@ USE MODD_CST
 USE MODD_CONF
 USE MODD_RAIN_ICE_DESCR
 USE MODD_RAIN_ICE_PARAM
+USE MODD_PARAM_ICE
 USE MODD_BUDGET
 USE MODD_LES
 !
@@ -147,8 +158,8 @@ IMPLICIT NONE
 !
 !
 LOGICAL,                  INTENT(IN)    :: OSEDIC ! Switch for droplet sedim.
-LOGICAL,                  INTENT(IN)    :: OSUBG_COND ! Switch for Subgrid Cond.
-LOGICAL,                  INTENT(IN)    :: OSUBG_AUCV ! Switch for Subgrid autoconversion
+CHARACTER(LEN=4),         INTENT(IN)    :: HSUBG_AUCV
+                                        ! Kind of Subgrid autoconversion method
 LOGICAL,                  INTENT(IN)    :: OWARM   ! .TRUE. allows raindrops to
                                                    !   form by warm processes
                                                    !      (Kessler scheme)
@@ -167,6 +178,7 @@ REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PEXNREF ! Reference Exner function
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PPABST  ! absolute pressure at t
 !
 REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PCIT    ! Pristine ice n.c. at t
+REAL, DIMENSION(:,:,:),     INTENT(IN)  :: PCLDFR! Convective Mass Flux Cloud fraction
 !
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PTHT    ! Theta at time t
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PRVT    ! Water vapor m.r. at t 
@@ -210,9 +222,9 @@ INTEGER :: JJ            ! Loop index for the interpolation
 INTEGER :: JI            ! Loop index for the interpolation
 INTEGER :: IIB           !  Define the domain where is 
 INTEGER :: IIE           !  the microphysical sources have to be computed
-INTEGER :: IJB           ! 
+INTEGER :: IJB           !
 INTEGER :: IJE           !
-INTEGER :: IKB           ! 
+INTEGER :: IKB           !
 INTEGER :: IKE           !
 !
 REAL    :: ZTSPLITR      ! Small time step for rain sedimentation
@@ -254,7 +266,7 @@ REAL,    DIMENSION(SIZE(PEXNREF,1),SIZE(PEXNREF,2))                   &
 REAL,    DIMENSION(SIZE(PEXNREF,1),SIZE(PEXNREF,2),SIZE(PEXNREF,3))   &
                                   :: ZT ! Temperature
 REAL,    DIMENSION(SIZE(PRHODREF,1),SIZE(PRHODREF,2),SIZE(PRHODREF,3)) ::  &
-                                     ZRAY,   & ! Mean radius
+                                     ZRAY,   & ! Cloud Mean radius
                                      ZLBC,   & ! XLBC weighted by sea fraction
                                      ZFSEDC
 REAL, DIMENSION(:), ALLOCATABLE :: ZRVT    ! Water vapor m.r. at t 
@@ -291,33 +303,38 @@ REAL, DIMENSION(:), ALLOCATABLE &
 	          ZZW,      & ! Work array
 	          ZLSFACT,  & ! L_s/(Pi_ref*C_ph)
 	          ZLVFACT,  & ! L_v/(Pi_ref*C_ph)
-	          ZUSW,     & ! Undersaturation over water
-	          ZSSI,     & ! Supersaturation over ice
-	          ZLBDAR,   & ! Slope parameter of the raindrop  distribution
-	          ZLBDAS,   & ! Slope parameter of the aggregate distribution
-	          ZLBDAG,   & ! Slope parameter of the graupel   distribution
+                  ZUSW,     & ! Undersaturation over water
+                  ZSSI,     & ! Supersaturation over ice
+                  ZLBDAR,   & ! Slope parameter of the raindrop  distribution
+                  ZLBDAS,   & ! Slope parameter of the aggregate distribution
+                  ZLBDAG,   & ! Slope parameter of the graupel   distribution
                   ZLBDAH,   & ! Slope parameter of the hail      distribution
-	          ZRDRYG,   & ! Dry growth rate of the graupeln
+                  ZRDRYG,   & ! Dry growth rate of the graupeln
                   ZRWETG,   & ! Wet growth rate of the graupeln
                   ZAI,      & ! Thermodynamical function
                   ZCJ,      & ! Function to compute the ventilation coefficient
                   ZKA,      & ! Thermal conductivity of the air
                   ZDV,      & ! Diffusivity of water vapor in the air
-                  ZSIGMA_RC,& ! Standard deviation of rc at time t ?
+                  ZSIGMA_RC,& ! Standard deviation of rc at time t  
+                  ZCF,      & ! Cloud fraction
                   ZCC,      & ! terminal velocity
                   ZFSEDC1D, & ! For cloud sedimentation
                   ZWLBDC,   & ! Slope parameter of the droplet  distribution
-                  ZCONC,    & ! Concentration des a�osols
+                  ZCONC,    & ! Concentration des aérosols
                   ZRAY1D,   & ! Mean radius
                   ZWLBDA      ! Libre parcours moyen
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZZW1 ! Work arrays 
-REAL            :: ZTIMAUTIC
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZZW1 ! Work arrays
+REAL            :: ZTIMAUTIC,XDUMMY6,XDUMMY7
 REAL, DIMENSION(SIZE(XRTMIN))     :: ZRTMIN
+! XRTMIN = Minimum value for the mixing ratio
+! ZRTMIN = Minimum value for the source (tendency)
 !
 INTEGER , DIMENSION(SIZE(GMICRO)) :: I1,I2,I3 ! Used to replace the COUNT
 INTEGER                           :: JL       ! and PACK intrinsics
+CHARACTER (LEN=100) :: YCOMMENT   ! Comment string in LFIFM file
+CHARACTER (LEN=16)  :: YRECFM     ! Name of the desired field in LFIFM file
 !
-!  
+!
 !-------------------------------------------------------------------------------
 !
 !*       1.     COMPUTE THE LOOP BOUNDS
@@ -350,7 +367,7 @@ GMICRO(:,:,:) = .FALSE.
                 PRST(IIB:IIE,IJB:IJE,IKB:IKE)>XRTMIN(5) .OR. &
                 PRGT(IIB:IIE,IJB:IJE,IKB:IKE)>XRTMIN(6) .OR. &
                 PRHT(IIB:IIE,IJB:IJE,IKB:IKE)>XRTMIN(7)
- ELSE IF( KRR == 6 ) THEN       
+ ELSE IF( KRR == 6 ) THEN
   GMICRO(IIB:IIE,IJB:IJE,IKB:IKE) =                          &
                 PRCT(IIB:IIE,IJB:IJE,IKB:IKE)>XRTMIN(2) .OR. &
                 PRRT(IIB:IIE,IJB:IJE,IKB:IKE)>XRTMIN(3) .OR. &
@@ -360,28 +377,29 @@ GMICRO(:,:,:) = .FALSE.
  END IF
 
 IMICRO = COUNTJV( GMICRO(:,:,:),I1(:),I2(:),I3(:))
-IF( IMICRO >= 1 ) THEN
+IF( IMICRO >= 0 ) THEN
   ALLOCATE(ZRVT(IMICRO)) 
   ALLOCATE(ZRCT(IMICRO))
-  ALLOCATE(ZRRT(IMICRO))  
-  ALLOCATE(ZRIT(IMICRO)) 
-  ALLOCATE(ZRST(IMICRO)) 
-  ALLOCATE(ZRGT(IMICRO)) 
+  ALLOCATE(ZRRT(IMICRO))
+  ALLOCATE(ZRIT(IMICRO))
+  ALLOCATE(ZRST(IMICRO))
+  ALLOCATE(ZRGT(IMICRO))
  IF ( KRR == 7 ) ALLOCATE(ZRHT(IMICRO))
-  ALLOCATE(ZCIT(IMICRO)) 
-  ALLOCATE(ZRVS(IMICRO))  
-  ALLOCATE(ZRCS(IMICRO)) 
-  ALLOCATE(ZRRS(IMICRO)) 
+  ALLOCATE(ZCIT(IMICRO))
+  ALLOCATE(ZRVS(IMICRO))
+  ALLOCATE(ZRCS(IMICRO))
+  ALLOCATE(ZRRS(IMICRO))
   ALLOCATE(ZRIS(IMICRO))
   ALLOCATE(ZRSS(IMICRO))
-  ALLOCATE(ZRGS(IMICRO)) 
+  ALLOCATE(ZRGS(IMICRO))
  IF ( KRR == 7 ) ALLOCATE(ZRHS(IMICRO))
   ALLOCATE(ZTHS(IMICRO))
-  ALLOCATE(ZRHODREF(IMICRO)) 
-  ALLOCATE(ZZT(IMICRO)) 
-  ALLOCATE(ZPRES(IMICRO)) 
+  ALLOCATE(ZRHODREF(IMICRO))
+  ALLOCATE(ZZT(IMICRO))
+  ALLOCATE(ZPRES(IMICRO))
   ALLOCATE(ZEXNREF(IMICRO))
   ALLOCATE(ZSIGMA_RC(IMICRO))
+  ALLOCATE(ZCF(IMICRO))
   DO JL=1,IMICRO   
     ZRVT(JL) = PRVT(I1(JL),I2(JL),I3(JL))
     ZRCT(JL) = PRCT(I1(JL),I2(JL),I3(JL))
@@ -389,9 +407,13 @@ IF( IMICRO >= 1 ) THEN
     ZRIT(JL) = PRIT(I1(JL),I2(JL),I3(JL))
     ZRST(JL) = PRST(I1(JL),I2(JL),I3(JL))
     ZRGT(JL) = PRGT(I1(JL),I2(JL),I3(JL))
-    IF ( KRR == 7 ) ZRHT(JL) = PRHT(I1(JL),I2(JL),I3(JL)) 
+    IF ( KRR == 7 ) ZRHT(JL) = PRHT(I1(JL),I2(JL),I3(JL))
     ZCIT(JL) = PCIT(I1(JL),I2(JL),I3(JL))
-    IF ( OSUBG_COND) ZSIGMA_RC(JL) = PSIGS(I1(JL),I2(JL),I3(JL)) * 2.
+    IF ( HSUBG_AUCV == 'SIGM') THEN
+         ZSIGMA_RC(JL) = PSIGS(I1(JL),I2(JL),I3(JL)) * 2.
+      ELSE IF ( HSUBG_AUCV == 'CLFR') THEN
+         ZCF(JL) = PCLDFR(I1(JL),I2(JL),I3(JL))
+    END IF
 !
     ZRVS(JL) = PRVS(I1(JL),I2(JL),I3(JL))
     ZRCS(JL) = PRCS(I1(JL),I2(JL),I3(JL))
@@ -433,7 +455,7 @@ IF( IMICRO >= 1 ) THEN
 !
  IF ( KRR == 7 ) THEN
   ALLOCATE(ZZW1(IMICRO,7))
-    ELSE IF( KRR == 6 ) THEN 
+    ELSE IF( KRR == 6 ) THEN
         ALLOCATE(ZZW1(IMICRO,6))
  ENDIF
 !
@@ -539,10 +561,10 @@ IF( IMICRO >= 1 ) THEN
   DEALLOCATE(ZLSFACT)
   DEALLOCATE(ZZW)
   DEALLOCATE(ZEXNREF)
-  DEALLOCATE(ZPRES) 
-  DEALLOCATE(ZRHODREF) 
-  DEALLOCATE(ZZT) 
-  IF(LBU_ENABLE .OR. LLES_CALL) DEALLOCATE(ZRHODJ) 
+  DEALLOCATE(ZPRES)
+  DEALLOCATE(ZRHODREF)
+  DEALLOCATE(ZZT)
+  IF(LBU_ENABLE .OR. LLES_CALL) DEALLOCATE(ZRHODJ)
   DEALLOCATE(ZTHS)
   IF ( KRR == 7 ) DEALLOCATE(ZRHS)
   DEALLOCATE(ZRGS)
@@ -562,96 +584,96 @@ IF( IMICRO >= 1 ) THEN
   DEALLOCATE(ZKA)
   DEALLOCATE(ZRVT)
   DEALLOCATE(ZSIGMA_RC)
+  DEALLOCATE(ZCF)
 !
   ELSE
 !
 ! Advance the budget calls
 !
-!
-! Reordered for compability with flexible structures
-  
-  ! rain_ice_slow
-  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'HON_BU_RTH')
-  IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'HON_BU_RRC')
-  IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'HON_BU_RRI')
-  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'SFR_BU_RTH')
-  IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'SFR_BU_RRR')
-  IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'SFR_BU_RRG') 
-  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'DEPS_BU_RTH')
-  IF (LBUDGET_RV) CALL BUDGET (PRVS(:,:,:)*PRHODJ(:,:,:),6,'DEPS_BU_RRV')
-  IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'DEPS_BU_RRS')
-  IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'AGGS_BU_RRI')
-  IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'AGGS_BU_RRS')
-  IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'AUTS_BU_RRI')
-  IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'AUTS_BU_RRS') 
-  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'DEPG_BU_RTH') 
-  IF (LBUDGET_RV) CALL BUDGET (PRVS(:,:,:)*PRHODJ(:,:,:),6,'DEPG_BU_RRV')
-  IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'DEPG_BU_RRG') 
+! Reordered for compability with flexible structures like in AROME
 
-  IF (OWARM) THEN ! rain_ice_warm
-    IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'AUTO_BU_RRC')
-    IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'AUTO_BU_RRR')
-    IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'ACCR_BU_RRC')
-    IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'ACCR_BU_RRR')
-    IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'REVA_BU_RTH')
-    IF (LBUDGET_RV) CALL BUDGET (PRVS(:,:,:)*PRHODJ(:,:,:),6,'REVA_BU_RRV')
-    IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'REVA_BU_RRR')
-  ENDIF
+ ! rain_ice_slow
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'HON_BU_RTH')
+ IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'HON_BU_RRC')
+ IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'HON_BU_RRI')
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'SFR_BU_RTH')
+ IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'SFR_BU_RRR')
+ IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'SFR_BU_RRG')
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'DEPS_BU_RTH')
+ IF (LBUDGET_RV) CALL BUDGET (PRVS(:,:,:)*PRHODJ(:,:,:),6,'DEPS_BU_RRV')
+ IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'DEPS_BU_RRS')
+ IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'AGGS_BU_RRI')
+ IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'AGGS_BU_RRS')
+ IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'AUTS_BU_RRI')
+ IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'AUTS_BU_RRS')
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'DEPG_BU_RTH')
+ IF (LBUDGET_RV) CALL BUDGET (PRVS(:,:,:)*PRHODJ(:,:,:),6,'DEPG_BU_RRV')
+ IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'DEPG_BU_RRG')
 
-  !rain_ice_fast_rs
-  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'RIM_BU_RTH')
-  IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'RIM_BU_RRC')
-  IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'RIM_BU_RRS')
-  IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'RIM_BU_RRG') 
-  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'ACC_BU_RTH')
-  IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'ACC_BU_RRR')
-  IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'ACC_BU_RRS')
-  IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'ACC_BU_RRG') 
-  IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'CMEL_BU_RRS')
-  IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'CMEL_BU_RRG') 
+ IF (OWARM) THEN ! rain_ice_warm
+   IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'AUTO_BU_RRC')
+   IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'AUTO_BU_RRR')
+   IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'ACCR_BU_RRC')
+   IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'ACCR_BU_RRR')
+   IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'REVA_BU_RTH')
+   IF (LBUDGET_RV) CALL BUDGET (PRVS(:,:,:)*PRHODJ(:,:,:),6,'REVA_BU_RRV')
+   IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'REVA_BU_RRR')
+ ENDIF
 
-  !rain_ice_fast_rg
-  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'CFRZ_BU_RTH')
-  IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'CFRZ_BU_RRR')
-  IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'CFRZ_BU_RRI')
-  IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'CFRZ_BU_RRG') 
-  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'WETG_BU_RTH')
-  IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'WETG_BU_RRC')
-  IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'WETG_BU_RRR')
-  IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'WETG_BU_RRI')
-  IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'WETG_BU_RRS')
-  IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'WETG_BU_RRG') 
-  IF (LBUDGET_RH) CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'WETG_BU_RRH') 
-  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'DRYG_BU_RTH')
-  IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'DRYG_BU_RRC')
-  IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'DRYG_BU_RRR')
-  IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'DRYG_BU_RRI')
-  IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'DRYG_BU_RRS')
-  IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'DRYG_BU_RRG') 
-  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'GMLT_BU_RTH')
-  IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'GMLT_BU_RRR')
-  IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'GMLT_BU_RRG') 
+ !rain_ice_fast_rs
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'RIM_BU_RTH')
+ IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'RIM_BU_RRC')
+ IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'RIM_BU_RRS')
+ IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'RIM_BU_RRG')
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'ACC_BU_RTH')
+ IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'ACC_BU_RRR')
+ IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'ACC_BU_RRS')
+ IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'ACC_BU_RRG')
+ IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'CMEL_BU_RRS')
+ IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'CMEL_BU_RRG')
 
-  IF(KRR==7) THEN ! rain_ice_fast_rh
-    IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'WETH_BU_RTH')
-    IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'WETH_BU_RRC')
-    IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'WETH_BU_RRR')
-    IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'WETH_BU_RRI')
-    IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'WETH_BU_RRS')
-    IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'WETH_BU_RRG') 
-    IF (LBUDGET_RH) CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'WETH_BU_RRH') 
-    IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'HMLT_BU_RTH')
-    IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'HMLT_BU_RRR')
-    IF (LBUDGET_RH) CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'HMLT_BU_RRH') 
-  ENDIF
-  
-  !rain_ice_fast_ri
-  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'IMLT_BU_RTH')
-  IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'IMLT_BU_RRC')
-  IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'IMLT_BU_RRI')
-  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'BERFI_BU_RTH')
-  IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'BERFI_BU_RRC')
-  IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'BERFI_BU_RRI')
+ !rain_ice_fast_rg
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'CFRZ_BU_RTH')
+ IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'CFRZ_BU_RRR')
+ IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'CFRZ_BU_RRI')
+ IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'CFRZ_BU_RRG')
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'WETG_BU_RTH')
+ IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'WETG_BU_RRC')
+ IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'WETG_BU_RRR')
+ IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'WETG_BU_RRI')
+ IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'WETG_BU_RRS')
+ IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'WETG_BU_RRG')
+ IF (LBUDGET_RH) CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'WETG_BU_RRH')
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'DRYG_BU_RTH')
+ IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'DRYG_BU_RRC')
+ IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'DRYG_BU_RRR')
+ IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'DRYG_BU_RRI')
+ IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'DRYG_BU_RRS')
+ IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'DRYG_BU_RRG')
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'GMLT_BU_RTH')
+ IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'GMLT_BU_RRR')
+ IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'GMLT_BU_RRG')
+
+ IF(KRR==7) THEN ! rain_ice_fast_rh
+   IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'WETH_BU_RTH')
+   IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'WETH_BU_RRC')
+   IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'WETH_BU_RRR')
+   IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'WETH_BU_RRI')
+   IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'WETH_BU_RRS')
+   IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'WETH_BU_RRG')
+   IF (LBUDGET_RH) CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'WETH_BU_RRH')
+   IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'HMLT_BU_RTH')
+   IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'HMLT_BU_RRR')
+   IF (LBUDGET_RH) CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'HMLT_BU_RRH')
+ ENDIF
+
+ !rain_ice_fast_ri
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'IMLT_BU_RTH')
+ IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'IMLT_BU_RRC')
+ IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'IMLT_BU_RRI')
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'BERFI_BU_RTH')
+ IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'BERFI_BU_RRC')
+ IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'BERFI_BU_RRI')
 !
 END IF
 !
@@ -660,12 +682,17 @@ END IF
 !*       8.     COMPUTE THE SEDIMENTATION (RS) SOURCE
 !	        -------------------------------------
 !
-!*       8.1    time splitting loop initialization        
+!*       8.1    time splitting loop initialization
 !
-ZTSPLITR= PTSTEP/KSPLITR 
+ZTSPLITR= PTSTEP / FLOAT(KSPLITR)
 !
 !
-CALL RAIN_ICE_SEDIMENTATION
+!IF (CSEDIM == 'STAT') THEN
+  CALL RAIN_ICE_SEDIMENTATION_STAT
+!                      ELSE
+!  CALL RAIN_ICE_SEDIMENTATION_SPLIT
+!END IF
+
 !
 !
 !-------------------------------------------------------------------------------
@@ -679,7 +706,467 @@ CONTAINS
 !-------------------------------------------------------------------------------
 !
 !
-  SUBROUTINE RAIN_ICE_SEDIMENTATION
+  SUBROUTINE RAIN_ICE_SEDIMENTATION_SPLIT
+!
+!*      0. DECLARATIONS
+!          ------------
+!
+IMPLICIT NONE
+!
+!*       0.2  declaration of local variables
+!
+!
+INTEGER , DIMENSION(SIZE(GSEDIMC)) :: IC1,IC2,IC3 ! Used to replace the COUNT
+INTEGER , DIMENSION(SIZE(GSEDIMR)) :: IR1,IR2,IR3 ! Used to replace the COUNT
+INTEGER , DIMENSION(SIZE(GSEDIMS)) :: IS1,IS2,IS3 ! Used to replace the COUNT
+INTEGER , DIMENSION(SIZE(GSEDIMI)) :: II1,II2,II3 ! Used to replace the COUNT
+INTEGER , DIMENSION(SIZE(GSEDIMG)) :: IG1,IG2,IG3 ! Used to replace the COUNT
+INTEGER , DIMENSION(SIZE(GSEDIMH)) :: IH1,IH2,IH3 ! Used to replace the COUNT
+INTEGER   :: ILENALLOCC,ILENALLOCR,ILENALLOCI,ILENALLOCS,ILENALLOCG,ILENALLOCH
+INTEGER   :: ILISTLENC,ILISTLENR,ILISTLENI,ILISTLENS,ILISTLENG,ILISTLENH
+INTEGER, ALLOCATABLE :: ILISTR(:),ILISTC(:),ILISTI(:),ILISTS(:),ILISTG(:),ILISTH(:)
+! Optimization for NEC
+!INTEGER, SAVE :: IOLDALLOCC = SIZE(PEXNREF,1)*SIZE(PEXNREF,2)*SIZE(PEXNREF,3)/10
+!INTEGER, SAVE :: IOLDALLOCR = SIZE(PEXNREF,1)*SIZE(PEXNREF,2)*SIZE(PEXNREF,3)/10
+!INTEGER, SAVE :: IOLDALLOCI = SIZE(PEXNREF,1)*SIZE(PEXNREF,2)*SIZE(PEXNREF,3)/10
+!INTEGER, SAVE :: IOLDALLOCS = SIZE(PEXNREF,1)*SIZE(PEXNREF,2)*SIZE(PEXNREF,3)/10
+!INTEGER, SAVE :: IOLDALLOCG = SIZE(PEXNREF,1)*SIZE(PEXNREF,2)*SIZE(PEXNREF,3)/10
+!INTEGER, SAVE :: IOLDALLOCH = SIZE(PEXNREF,1)*SIZE(PEXNREF,2)*SIZE(PEXNREF,3)/10
+INTEGER, SAVE :: IOLDALLOCC = 6000
+INTEGER, SAVE :: IOLDALLOCR = 6000
+INTEGER, SAVE :: IOLDALLOCI = 6000
+INTEGER, SAVE :: IOLDALLOCS = 6000
+INTEGER, SAVE :: IOLDALLOCG = 6000
+INTEGER, SAVE :: IOLDALLOCH = 6000
+!
+REAL, DIMENSION(SIZE(PRHODREF,1),SIZE(PRHODREF,2),SIZE(PRHODREF,3)) :: ZCONC3D !  droplet condensation
+!-------------------------------------------------------------------------------
+!
+!
+!        O. Initialization of for sedimentation                  
+!
+IF (OSEDIC) PINPRC (:,:) = 0.
+PINPRR (:,:) = 0.
+PINPRR3D (:,:,:) = 0.
+PINPRS (:,:) = 0.
+PINPRG (:,:) = 0.
+IF ( KRR == 7 ) PINPRH (:,:) = 0.          
+!
+!*       1. Parameters for cloud sedimentation
+!
+   IF (OSEDIC) THEN
+    ZRAY(:,:,:)   = 0.
+    ZLBC(:,:,:)   = XLBC(1)
+    ZFSEDC(:,:,:) = XFSEDC(1)
+    ZCONC3D(:,:,:)= XCONC_LAND
+    ZCONC_TMP(:,:)= XCONC_LAND
+    IF (PRESENT(PSEA)) THEN
+      ZCONC_TMP(:,:)=PSEA(:,:)*XCONC_SEA+(1.-PSEA(:,:))*XCONC_LAND
+      DO JK=IKB,IKE
+        ZLBC(:,:,JK)   = PSEA(:,:)*XLBC(2)+(1.-PSEA(:,:))*XLBC(1)
+        ZFSEDC(:,:,JK) = (PSEA(:,:)*XFSEDC(2)+(1.-PSEA(:,:))*XFSEDC(1))
+        ZFSEDC(:,:,JK) = MAX(MIN(XFSEDC(1),XFSEDC(2)),ZFSEDC(:,:,JK))
+        ZCONC3D(:,:,JK)= (1.-PTOWN(:,:))*ZCONC_TMP(:,:)+PTOWN(:,:)*XCONC_URBAN
+        ZRAY(:,:,JK)   = 0.5*((1.-PSEA(:,:))*GAMMA(XNUC+1.0/XALPHAC)/(GAMMA(XNUC)) + &
+                PSEA(:,:)*GAMMA(XNUC2+1.0/XALPHAC2)/(GAMMA(XNUC2)))
+      END DO
+    ELSE
+        ZCONC3D(:,:,:) = XCONC_LAND
+        ZRAY(:,:,:)  = 0.5*(GAMMA(XNUC+1.0/XALPHAC)/(GAMMA(XNUC)))
+    END IF
+    ZRAY(:,:,:)      = MAX(1.,ZRAY(:,:,:))
+    ZLBC(:,:,:)      = MAX(MIN(XLBC(1),XLBC(2)),ZLBC(:,:,:))
+   ENDIF
+!
+!*       2.    compute the fluxes
+!
+!  optimization by looking for locations where
+!  the precipitating fields are larger than a minimal value only !!!
+!  For optimization we consider each variable separately
+
+ZRTMIN(:)    = XRTMIN(:) / PTSTEP
+IF (OSEDIC) GSEDIMC(:,:,:) = .FALSE.
+GSEDIMR(:,:,:) = .FALSE.
+GSEDIMI(:,:,:) = .FALSE.
+GSEDIMS(:,:,:) = .FALSE.
+GSEDIMG(:,:,:) = .FALSE.
+IF ( KRR == 7 ) GSEDIMH(:,:,:) = .FALSE.
+!
+ILENALLOCR = 0
+IF (OSEDIC) ILENALLOCC = 0
+ILENALLOCI = 0
+ILENALLOCS = 0
+ILENALLOCG = 0
+IF ( KRR == 7 ) ILENALLOCH = 0
+!
+! ZPiS = Specie i source creating during the current time step
+! PRiS = Source of the previous time step
+!
+IF (OSEDIC) THEN
+  ZPRCS(:,:,:) = 0.0
+  ZPRCS(:,:,:) = PRCS(:,:,:)-PRCM(:,:,:)/PTSTEP
+  PRCS(:,:,:)  = PRCM(:,:,:)/PTSTEP
+END IF
+ZPRRS(:,:,:) = 0.0
+ZPRSS(:,:,:) = 0.0
+ZPRGS(:,:,:) = 0.0
+IF ( KRR == 7 ) ZPRHS(:,:,:) = 0.0
+!
+ZPRRS(:,:,:) = PRRS(:,:,:)-PRRM(:,:,:)/PTSTEP
+ZPRSS(:,:,:) = PRSS(:,:,:)-PRSM(:,:,:)/PTSTEP
+ZPRGS(:,:,:) = PRGS(:,:,:)-PRGM(:,:,:)/PTSTEP
+IF ( KRR == 7 ) ZPRHS(:,:,:) = PRHS(:,:,:)-PRHM(:,:,:)/PTSTEP
+PRRS(:,:,:)  = PRRM(:,:,:)/PTSTEP
+PRSS(:,:,:)  = PRSM(:,:,:)/PTSTEP
+PRGS(:,:,:)  = PRGM(:,:,:)/PTSTEP
+IF ( KRR == 7 ) PRHS(:,:,:)  = PRHM(:,:,:)/PTSTEP
+!
+! PRiS = Source of the previous time step + source created during the subtime
+! step
+!
+DO JN = 1 , KSPLITR
+  IF( JN==1 ) THEN
+   IF (OSEDIC) PRCS(:,:,:) = PRCS(:,:,:) + ZPRCS(:,:,:)/KSPLITR
+   PRRS(:,:,:) = PRRS(:,:,:) + ZPRRS(:,:,:)/KSPLITR
+   PRSS(:,:,:) = PRSS(:,:,:) + ZPRSS(:,:,:)/KSPLITR
+   PRGS(:,:,:) = PRGS(:,:,:) + ZPRGS(:,:,:)/KSPLITR
+   IF ( KRR == 7 ) PRHS(:,:,:) = PRHS(:,:,:) + ZPRHS(:,:,:)/KSPLITR
+   DO JK = IKB , IKE
+     ZW(:,:,JK) =ZTSPLITR/(PRHODREF(:,:,JK)*( PZZ(:,:,JK+1)-PZZ(:,:,JK) ))
+   END DO
+ ELSE
+   IF (OSEDIC) PRCS(:,:,:) = PRCS(:,:,:) + ZPRCS(:,:,:)*ZTSPLITR
+   PRRS(:,:,:) = PRRS(:,:,:) + ZPRRS(:,:,:)*ZTSPLITR
+   PRSS(:,:,:) = PRSS(:,:,:) + ZPRSS(:,:,:)*ZTSPLITR
+   PRGS(:,:,:) = PRGS(:,:,:) + ZPRGS(:,:,:)*ZTSPLITR
+   IF ( KRR == 7 ) PRHS(:,:,:) = PRHS(:,:,:) + ZPRHS(:,:,:)*ZTSPLITR
+ END IF
+ !
+ IF (OSEDIC) GSEDIMC(IIB:IIE,IJB:IJE,IKB:IKE) =                &
+                  PRCS(IIB:IIE,IJB:IJE,IKB:IKE)>ZRTMIN(2)
+ GSEDIMR(IIB:IIE,IJB:IJE,IKB:IKE) =                            &
+                  PRRS(IIB:IIE,IJB:IJE,IKB:IKE)>ZRTMIN(3)
+ GSEDIMI(IIB:IIE,IJB:IJE,IKB:IKE) =                            &
+                  PRIS(IIB:IIE,IJB:IJE,IKB:IKE)>ZRTMIN(4)
+ GSEDIMS(IIB:IIE,IJB:IJE,IKB:IKE) =                            &
+                  PRSS(IIB:IIE,IJB:IJE,IKB:IKE)>ZRTMIN(5)
+ GSEDIMG(IIB:IIE,IJB:IJE,IKB:IKE) =                            &
+                  PRGS(IIB:IIE,IJB:IJE,IKB:IKE)>ZRTMIN(6)
+ IF ( KRR == 7 ) GSEDIMH(IIB:IIE,IJB:IJE,IKB:IKE) =            &
+                  PRHS(IIB:IIE,IJB:IJE,IKB:IKE)>ZRTMIN(7)
+!
+ IF (OSEDIC) ISEDIMC = COUNTJV( GSEDIMC(:,:,:),IC1(:),IC2(:),IC3(:))
+ ISEDIMR = COUNTJV( GSEDIMR(:,:,:),IR1(:),IR2(:),IR3(:))
+ ISEDIMI = COUNTJV( GSEDIMI(:,:,:),II1(:),II2(:),II3(:))
+ ISEDIMS = COUNTJV( GSEDIMS(:,:,:),IS1(:),IS2(:),IS3(:))
+ ISEDIMG = COUNTJV( GSEDIMG(:,:,:),IG1(:),IG2(:),IG3(:))
+ IF ( KRR == 7 ) ISEDIMH = COUNTJV( GSEDIMH(:,:,:),IH1(:),IH2(:),IH3(:))
+!
+!*       2.1   for cloud
+!
+ IF (OSEDIC) THEN
+  IF( ISEDIMC >= 1 ) THEN
+    IF( JN==1 ) PRCS(:,:,:) = PRCS(:,:,:) * PTSTEP
+    IF ( ISEDIMC .GT. ILENALLOCC ) THEN
+      IF ( ILENALLOCC .GT. 0 ) THEN
+        DEALLOCATE (ZRCS, ZRHODREFC, ILISTC,ZWLBDC,ZCONC,ZRCT,  &
+                    ZZT,ZPRES,ZRAY1D,ZFSEDC1D,ZWLBDA,ZCC )
+      END IF
+      ILENALLOCC = MAX (IOLDALLOCC, 2*ISEDIMC )
+      IOLDALLOCC = ILENALLOCC
+      ALLOCATE(ZRCS(ILENALLOCC), ZRHODREFC(ILENALLOCC), ILISTC(ILENALLOCC), &
+        ZWLBDC(ILENALLOCC), ZCONC(ILENALLOCC), ZRCT(ILENALLOCC), ZZT(ILENALLOCC), &
+        ZPRES(ILENALLOCC), ZRAY1D(ILENALLOCC), ZFSEDC1D(ILENALLOCC), &
+        ZWLBDA(ILENALLOCC), ZCC(ILENALLOCC)  )
+    END IF
+!
+    DO JL=1,ISEDIMC
+      ZRCS(JL) = PRCS(IC1(JL),IC2(JL),IC3(JL))
+      ZRHODREFC(JL) =  PRHODREF(IC1(JL),IC2(JL),IC3(JL))
+      ZWLBDC(JL) = ZLBC(IC1(JL),IC2(JL),IC3(JL))
+      ZCONC(JL) = ZCONC3D(IC1(JL),IC2(JL),IC3(JL))
+      ZRCT(JL) = PRCT(IC1(JL),IC2(JL),IC3(JL))
+      ZZT(JL) = PTHT(IC1(JL),IC2(JL),IC3(JL))
+      ZPRES(JL) = PPABST(IC1(JL),IC2(JL),IC3(JL))
+      ZRAY1D(JL) = ZRAY(IC1(JL),IC2(JL),IC3(JL))
+      ZFSEDC1D(JL) = ZFSEDC(IC1(JL),IC2(JL),IC3(JL))
+    END DO
+!
+    ILISTLENC = 0
+    DO JL=1,ISEDIMC
+     IF( ZRCS(JL) .GT. ZRTMIN(2) ) THEN
+       ILISTLENC = ILISTLENC + 1
+       ILISTC(ILISTLENC) = JL
+     END IF
+    END DO
+     IF (ILISTLENC .GT. 0) THEN
+      ZWSED(:,:,:) = 0.
+       DO JJ = 1, ILISTLENC
+          JL = ILISTC(JJ)
+          IF (ZRCS(JL) .GT. ZRTMIN(2) .AND. ZRCT(JL) .GT. XRTMIN(2)) THEN
+            ZWLBDC(JL) = ZWLBDC(JL) * ZCONC(JL) / (ZRHODREFC(JL) * ZRCT(JL))
+            ZWLBDC(JL) = ZWLBDC(JL)**XLBEXC
+            ZRAY1D(JL) = ZRAY1D(JL) / ZWLBDC(JL) !! ZRAY : mean diameter=M(1)/2
+            ZZT(JL)    = ZZT(JL) * (ZPRES(JL)/XP00)**(XRD/XCPD)
+            ZWLBDA(JL) = 6.6E-8*(101325./ZPRES(JL))*(ZZT(JL)/293.15)
+            ZCC(JL)    = XCC*(1.+1.26*ZWLBDA(JL)/ZRAY1D(JL)) !! XCC modified for cloud
+            ZWSED (IC1(JL),IC2(JL),IC3(JL))= ZRHODREFC(JL)**(-XCEXVT +1 ) *   &
+              ZWLBDC(JL)**(-XDC)*ZCC(JL)*ZFSEDC1D(JL) * ZRCS(JL)
+          END IF
+       END DO
+       DO JK = IKB , IKE
+         PRCS(:,:,JK) = PRCS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+1)-ZWSED(:,:,JK))
+       END DO
+      PINPRC(:,:) = PINPRC(:,:) + ZWSED(:,:,IKB) / XRHOLW / KSPLITR 
+      END IF
+      IF( JN==KSPLITR ) THEN
+        PRCS(:,:,:) = PRCS(:,:,:) / PTSTEP
+      END IF
+  END IF
+ END IF
+!
+!*       2.2   for rain
+!
+  IF( ISEDIMR >= 1 ) THEN
+    IF( JN==1 ) PRRS(:,:,:) = PRRS(:,:,:) * PTSTEP
+    IF ( ISEDIMR .GT. ILENALLOCR ) THEN
+      IF ( ILENALLOCR .GT. 0 ) THEN
+        DEALLOCATE (ZRRS, ZRHODREFR, ILISTR)
+      END IF
+      ILENALLOCR = MAX (IOLDALLOCR, 2*ISEDIMR )
+      IOLDALLOCR = ILENALLOCR
+      ALLOCATE(ZRRS(ILENALLOCR), ZRHODREFR(ILENALLOCR), ILISTR(ILENALLOCR))
+    END IF
+!
+    DO JL=1,ISEDIMR
+      ZRRS(JL) = PRRS(IR1(JL),IR2(JL),IR3(JL))
+      ZRHODREFR(JL) =  PRHODREF(IR1(JL),IR2(JL),IR3(JL))
+    END DO
+!
+    ILISTLENR = 0
+    DO JL=1,ISEDIMR
+     IF( ZRRS(JL) .GT. ZRTMIN(3) ) THEN
+       ILISTLENR = ILISTLENR + 1
+       ILISTR(ILISTLENR) = JL
+     END IF
+    END DO
+     IF (ILISTLENR .GT. 0) THEN
+      ZWSED(:,:,:) = 0.
+       DO JJ = 1, ILISTLENR
+          JL = ILISTR(JJ)
+           ZWSED (IR1(JL),IR2(JL),IR3(JL))= XFSEDR  * ZRRS(JL)**XEXSEDR *   &
+                                        ZRHODREFR(JL)**(XEXSEDR-XCEXVT)
+       END DO
+       DO JK = IKB , IKE
+         PRRS(:,:,JK) = PRRS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+1)-ZWSED(:,:,JK))
+       END DO
+       PINPRR(:,:) = PINPRR(:,:) + ZWSED(:,:,IKB)/XRHOLW/KSPLITR
+       PINPRR3D(:,:,:) = PINPRR3D(:,:,:) + ZWSED(:,:,:)/XRHOLW/KSPLITR 
+      END IF
+      IF( JN==KSPLITR ) THEN
+        PRRS(:,:,:) = PRRS(:,:,:) / PTSTEP
+      END IF
+  END IF
+!
+!*       2.3   for pristine ice
+!
+  IF( ISEDIMI >= 1 ) THEN
+    IF( JN==1 ) PRIS(:,:,:) = PRIS(:,:,:) * PTSTEP
+    IF ( ISEDIMI .GT. ILENALLOCI ) THEN
+      IF ( ILENALLOCI .GT. 0 ) THEN
+        DEALLOCATE (ZRIS, ZRHODREFI, ILISTI)
+      END IF
+      ILENALLOCI = MAX (IOLDALLOCI, 2*ISEDIMI )
+      IOLDALLOCI = ILENALLOCI
+      ALLOCATE(ZRIS(ILENALLOCI), ZRHODREFI(ILENALLOCI), ILISTI(ILENALLOCI))
+    END IF
+!
+    DO JL=1,ISEDIMI
+      ZRIS(JL) = PRIS(II1(JL),II2(JL),II3(JL))
+      ZRHODREFI(JL) =  PRHODREF(II1(JL),II2(JL),II3(JL))
+    END DO
+!
+    ILISTLENI = 0
+    DO JL=1,ISEDIMI
+     IF( ZRIS(JL) .GT.  MAX(ZRTMIN(4),1.0E-7 )) THEN ! limitation of the McF&H formula
+       ILISTLENI = ILISTLENI + 1
+       ILISTI(ILISTLENI) = JL
+     END IF
+    END DO
+     IF (ILISTLENI .GT. 0) THEN
+      ZWSED(:,:,:) = 0.
+       DO JJ = 1, ILISTLENI
+          JL = ILISTI(JJ)
+              ZWSED (II1(JL),II2(JL),II3(JL))= XFSEDI * ZRIS(JL) *  &
+                               ZRHODREFI(JL)**(1.0-XCEXVT) * & !    McF&H
+                               MAX( 0.05E6,-0.15319E6-0.021454E6* &
+                               ALOG(ZRHODREFI(JL)*ZRIS(JL)) )**XEXCSEDI
+       END DO
+       DO JK = IKB , IKE
+         PRIS(:,:,JK) = PRIS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+1)-ZWSED(:,:,JK))
+       END DO
+      END IF
+      IF( JN==KSPLITR ) THEN
+        PRIS(:,:,:) = PRIS(:,:,:) / PTSTEP
+      END IF
+  END IF
+!
+!*       2.4   for aggregates/snow
+!
+  IF( ISEDIMS >= 1 ) THEN
+    IF( JN==1 ) PRSS(:,:,:) = PRSS(:,:,:) * PTSTEP
+    IF ( ISEDIMS .GT. ILENALLOCS ) THEN
+      IF ( ILENALLOCS .GT. 0 ) THEN
+        DEALLOCATE (ZRSS, ZRHODREFS, ILISTS)
+      END IF
+      ILENALLOCS = MAX (IOLDALLOCS, 2*ISEDIMS )
+      IOLDALLOCS = ILENALLOCS
+      ALLOCATE(ZRSS(ILENALLOCS), ZRHODREFS(ILENALLOCS), ILISTS(ILENALLOCS))
+    END IF
+!
+    DO JL=1,ISEDIMS
+      ZRSS(JL) = PRSS(IS1(JL),IS2(JL),IS3(JL))
+      ZRHODREFS(JL) =  PRHODREF(IS1(JL),IS2(JL),IS3(JL))
+    END DO
+!
+    ILISTLENS = 0
+    DO JL=1,ISEDIMS
+     IF( ZRSS(JL) .GT. ZRTMIN(5) ) THEN
+       ILISTLENS = ILISTLENS + 1
+       ILISTS(ILISTLENS) = JL
+     END IF
+    END DO
+     IF (ILISTLENS .GT. 0) THEN
+      ZWSED(:,:,:) = 0.
+       DO JJ = 1, ILISTLENS
+          JL = ILISTS(JJ)
+             ZWSED (IS1(JL),IS2(JL),IS3(JL))= XFSEDS * ZRSS(JL)**XEXSEDS *  &
+                                        ZRHODREFS(JL)**(XEXSEDS-XCEXVT)
+       END DO
+       DO JK = IKB , IKE
+         PRSS(:,:,JK) = PRSS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+1)-ZWSED(:,:,JK))
+       END DO
+       PINPRS(:,:) = PINPRS(:,:) + ZWSED(:,:,IKB)/XRHOLW/KSPLITR
+      END IF
+      IF( JN==KSPLITR ) THEN
+        PRSS(:,:,:) = PRSS(:,:,:) / PTSTEP
+      END IF
+  END IF
+!
+!*       2.5   for graupeln
+!
+  IF( ISEDIMG >= 1 ) THEN
+    IF( JN==1 ) PRGS(:,:,:) = PRGS(:,:,:) * PTSTEP
+    IF ( ISEDIMG .GT. ILENALLOCG ) THEN
+      IF ( ILENALLOCG .GT. 0 ) THEN
+        DEALLOCATE (ZRGS, ZRHODREFG, ILISTG)
+      END IF
+      ILENALLOCG = MAX (IOLDALLOCG, 2*ISEDIMG )
+      IOLDALLOCG = ILENALLOCG
+      ALLOCATE(ZRGS(ILENALLOCG), ZRHODREFG(ILENALLOCG), ILISTG(ILENALLOCG))
+    END IF
+!
+    DO JL=1,ISEDIMG
+      ZRGS(JL) = PRGS(IG1(JL),IG2(JL),IG3(JL))
+      ZRHODREFG(JL) =  PRHODREF(IG1(JL),IG2(JL),IG3(JL))
+    END DO
+!
+    ILISTLENG = 0
+    DO JL=1,ISEDIMG
+     IF( ZRGS(JL) .GT. ZRTMIN(6) ) THEN
+       ILISTLENG = ILISTLENG + 1
+       ILISTG(ILISTLENG) = JL
+     END IF
+    END DO
+     IF (ILISTLENG .GT. 0) THEN
+      ZWSED(:,:,:) = 0.
+       DO JJ = 1, ILISTLENG
+          JL = ILISTG(JJ)
+             ZWSED (IG1(JL),IG2(JL),IG3(JL))= XFSEDG  * ZRGS(JL)**XEXSEDG *   &
+                                        ZRHODREFG(JL)**(XEXSEDG-XCEXVT)
+       END DO
+       DO JK = IKB , IKE
+         PRGS(:,:,JK) = PRGS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+1)-ZWSED(:,:,JK))
+       END DO
+       PINPRG(:,:) = PINPRG(:,:) + ZWSED(:,:,IKB)/XRHOLW/KSPLITR                             
+      END IF
+      IF( JN==KSPLITR ) THEN
+        PRGS(:,:,:) = PRGS(:,:,:) / PTSTEP
+      END IF
+  END IF
+!
+!*       2.6   for hail
+!
+ IF ( KRR == 7 ) THEN
+  IF( ISEDIMH >= 1 ) THEN
+    IF( JN==1 ) PRHS(:,:,:) = PRHS(:,:,:) * PTSTEP
+    IF ( ISEDIMH .GT. ILENALLOCH ) THEN
+      IF ( ILENALLOCH .GT. 0 ) THEN
+        DEALLOCATE (ZRHS, ZRHODREFH, ILISTH)
+      END IF
+      ILENALLOCH = MAX (IOLDALLOCH, 2*ISEDIMH )
+      IOLDALLOCH = ILENALLOCH
+      ALLOCATE(ZRHS(ILENALLOCH), ZRHODREFH(ILENALLOCH), ILISTH(ILENALLOCH))
+    END IF
+!
+    DO JL=1,ISEDIMH
+      ZRHS(JL) = PRHS(IH1(JL),IH2(JL),IH3(JL))
+      ZRHODREFH(JL) =  PRHODREF(IH1(JL),IH2(JL),IH3(JL))
+    END DO
+!
+    ILISTLENH = 0
+    DO JL=1,ISEDIMH
+     IF( ZRHS(JL) .GT. ZRTMIN(7) ) THEN
+       ILISTLENH = ILISTLENH + 1
+       ILISTH(ILISTLENH) = JL
+     END IF
+    END DO
+     IF (ILISTLENH .GT. 0) THEN
+      ZWSED(:,:,:) = 0.
+       DO JJ = 1, ILISTLENH
+          JL = ILISTH(JJ)
+             ZWSED (IH1(JL),IH2(JL),IH3(JL))= XFSEDH  * ZRHS(JL)**XEXSEDH *   &
+                                        ZRHODREFH(JL)**(XEXSEDH-XCEXVT)
+       END DO
+       DO JK = IKB , IKE
+         PRHS(:,:,JK) = PRHS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+1)-ZWSED(:,:,JK))
+       END DO
+       PINPRH(:,:) = PINPRH(:,:) + ZWSED(:,:,IKB)/XRHOLW/KSPLITR
+      END IF
+      IF( JN==KSPLITR ) THEN
+        PRHS(:,:,:) = PRHS(:,:,:) / PTSTEP
+      END IF
+  END IF
+ END IF
+!
+END DO
+!
+IF (OSEDIC) THEN
+   IF (ILENALLOCC .GT. 0) DEALLOCATE (ZRCS, ZRHODREFC,  &
+  ILISTC,ZWLBDC,ZCONC,ZRCT, ZZT,ZPRES,ZRAY1D,ZFSEDC1D, ZWLBDA,ZCC)         
+END IF
+IF (ILENALLOCR .GT. 0 ) DEALLOCATE(ZRHODREFR,ZRRS,ILISTR)
+IF (ILENALLOCI .GT. 0 ) DEALLOCATE(ZRHODREFI,ZRIS,ILISTI)
+IF (ILENALLOCS .GT. 0 ) DEALLOCATE(ZRHODREFS,ZRSS,ILISTS)
+IF (ILENALLOCG .GT. 0 ) DEALLOCATE(ZRHODREFG,ZRGS,ILISTG)
+IF (KRR == 7 .AND. (ILENALLOCH .GT. 0 )) DEALLOCATE(ZRHODREFH,ZRHS,ILISTH)
+!
+!*       2.3     budget storage
+!
+IF (LBUDGET_RC .AND. OSEDIC) &
+                CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7 ,'SEDI_BU_RRC')
+IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8 ,'SEDI_BU_RRR')
+IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9 ,'SEDI_BU_RRI')
+IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'SEDI_BU_RRS')
+IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'SEDI_BU_RRG')
+IF ( KRR == 7 .AND. LBUDGET_RH) &
+                CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'SEDI_BU_RRH')
+!
+  END SUBROUTINE RAIN_ICE_SEDIMENTATION_SPLIT
+!
+!-------------------------------------------------------------------------------
+!
+ SUBROUTINE RAIN_ICE_SEDIMENTATION_STAT
 !
 !*      0. DECLARATIONS
 !          ------------
@@ -690,9 +1177,10 @@ IMPLICIT NONE
 !
 !
 
-REAL :: P1,P2,ZQP,ZH,ZZWLBDA,ZZWLBDC,ZZCC
+REAL :: ZP1,ZP2,ZQP,ZH,ZZWLBDA,ZZWLBDC,ZZCC
 INTEGER :: JI,JJ,JK
 !  
+REAL, DIMENSION(SIZE(PRHODREF,1),SIZE(PRHODREF,2),SIZE(PRHODREF,3)) :: ZCONC3D !  droplet condensation
 !-------------------------------------------------------------------------------
 !
 ! 
@@ -700,13 +1188,10 @@ INTEGER :: JI,JJ,JK
 !*       1. Parameters for cloud sedimentation
 !
 IF (OSEDIC) THEN
-  IF (.NOT. ALLOCATED(XCONC)) THEN
-    ALLOCATE (XCONC(SIZE(PRHODREF,1),SIZE(PRHODREF,2),SIZE(PRHODREF,3)))
-  ENDIF
   ZRAY(:,:,:)   = 0.
   ZLBC(:,:,:)   = XLBC(1)
   ZFSEDC(:,:,:) = XFSEDC(1)
-  XCONC(:,:,:)  = XCONC_LAND
+  ZCONC3D(:,:,:)  = XCONC_LAND
   ZCONC_TMP(:,:)= XCONC_LAND
   IF (PRESENT(PSEA)) THEN
     ZCONC_TMP(:,:)=PSEA(:,:)*XCONC_SEA+(1.-PSEA(:,:))*XCONC_LAND
@@ -714,12 +1199,12 @@ IF (OSEDIC) THEN
       ZLBC(:,:,JK)   = PSEA(:,:)*XLBC(2)+(1.-PSEA(:,:))*XLBC(1)
       ZFSEDC(:,:,JK) = (PSEA(:,:)*XFSEDC(2)+(1.-PSEA(:,:))*XFSEDC(1))
       ZFSEDC(:,:,JK) = MAX(MIN(XFSEDC(1),XFSEDC(2)),ZFSEDC(:,:,JK))
-      XCONC(:,:,JK)  = (1.-PTOWN(:,:))*ZCONC_TMP(:,:)+PTOWN(:,:)*XCONC_URBAN
+      ZCONC3D(:,:,JK)  = (1.-PTOWN(:,:))*ZCONC_TMP(:,:)+PTOWN(:,:)*XCONC_URBAN
       ZRAY(:,:,JK)   = 0.5*((1.-PSEA(:,:))*GAMMA(XNUC+1.0/XALPHAC)/(GAMMA(XNUC)) + &
            PSEA(:,:)*GAMMA(XNUC2+1.0/XALPHAC2)/(GAMMA(XNUC2)))
     END DO
   ELSE
-    XCONC(:,:,:) = XCONC_LAND                                                     
+    ZCONC3D(:,:,:) = XCONC_LAND                                                     
     ZRAY(:,:,:)  = 0.5*(GAMMA(XNUC+1.0/XALPHAC)/(GAMMA(XNUC))) 
   END IF
   ZRAY(:,:,:)      = MAX(1.,ZRAY(:,:,:))
@@ -777,9 +1262,11 @@ END DO
            !estimation of q' taking into account incomming ZWSED
            ZQP=ZWSED(JI,JJ,JK+1)*ZW(JI,JJ,JK)
            !calculation of w
-           IF ( PRCS(JI,JJ,JK) > ZRTMIN(2).AND.PRCT(JI,JJ,JK) > ZRTMIN(2) ) THEN
+           ! mars 2009 : ajout d'un test
+           !IF ( PRCS(JI,JJ,JK) > ZRTMIN(2) ) THEN
+            IF(PRCS(JI,JJ,JK) > ZRTMIN(2) .AND. PRCT(JI,JJ,JK) > ZRTMIN(2)) THEN
              ZZWLBDA=6.6E-8*(101325./PPABST(JI,JJ,JK))*(PTHT(JI,JJ,JK)/293.15)
-             ZZWLBDC=(ZLBC(JI,JJ,JK)*XCONC(JI,JJ,JK)  &
+             ZZWLBDC=(ZLBC(JI,JJ,JK)*ZCONC3D(JI,JJ,JK)  &
                   &/(PRHODREF(JI,JJ,JK)*PRCT(JI,JJ,JK)))**XLBEXC
              ZZCC=XCC*(1.+1.26*ZZWLBDA*ZZWLBDC/ZRAY(JI,JJ,JK)) !! ZCC  : Fall speed
              ZWSEDW1 (JI,JJ,JK)=PRHODREF(JI,JJ,JK)**(-XCEXVT ) *   &
@@ -787,7 +1274,7 @@ END DO
            ENDIF
            IF ( ZQP > ZRTMIN(2) ) THEN
              ZZWLBDA=6.6E-8*(101325./PPABST(JI,JJ,JK))*(PTHT(JI,JJ,JK)/293.15)
-             ZZWLBDC=(ZLBC(JI,JJ,JK)*XCONC(JI,JJ,JK)  &
+             ZZWLBDC=(ZLBC(JI,JJ,JK)*ZCONC3D(JI,JJ,JK)  &
                   &/(PRHODREF(JI,JJ,JK)*ZQP))**XLBEXC
              ZZCC=XCC*(1.+1.26*ZZWLBDA*ZZWLBDC/ZRAY(JI,JJ,JK)) !! ZCC  : Fall speed
              ZWSEDW2 (JI,JJ,JK)=PRHODREF(JI,JJ,JK)**(-XCEXVT ) *   &
@@ -796,16 +1283,18 @@ END DO
          ENDDO
          DO JI = IIB, IIE
            ZH=PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK)
-           P1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH)
+           ZP1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH)
+           ! mars 2009 : correction : ZWSEDW1 =>  ZWSEDW2
+           !IF (ZWSEDW1(JI,JJ,JK) /= 0.) THEN
            IF (ZWSEDW2(JI,JJ,JK) /= 0.) THEN
-             P2 = MAX(0.,1 -  ZH &
+             ZP2 = MAX(0.,1 -  ZH &
            &  / (PTSTEP*ZWSEDW2(JI,JJ,JK)) )
            ELSE
-             P2 = 0.
+             ZP2 = 0.
            ENDIF
-           ZWSED (JI,JJ,JK)=P1*PRHODREF(JI,JJ,JK)*&
+           ZWSED (JI,JJ,JK)=ZP1*PRHODREF(JI,JJ,JK)*&
            &(PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK))*PRCS(JI,JJ,JK)&
-           &/PTSTEP+ P2 * ZWSED (JI,JJ,JK+1)    
+           &/PTSTEP+ ZP2 * ZWSED (JI,JJ,JK+1)    
          ENDDO
        ENDDO
      ENDDO  
@@ -827,7 +1316,7 @@ END DO
    ZWSEDW1(:,:,:) = 0.
    ZWSEDW2(:,:,:) = 0.
 
-! calculation of P1, P2 and sedimentation flux         
+! calculation of ZP1, ZP2 and sedimentation flux         
    DO JK = IKE , IKB, -1
      DO JJ = IJB, IJE
        DO JI = IIB, IIE
@@ -845,16 +1334,16 @@ END DO
        ENDDO
        DO JI = IIB, IIE
          ZH=PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK)
-         P1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH )
+         ZP1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH )
          IF (ZWSEDW2(JI,JJ,JK) /= 0.) THEN
-           P2 = MAX(0.,1 -  ZH &
+           ZP2 = MAX(0.,1 -  ZH &
          & / (PTSTEP*ZWSEDW2(JI,JJ,JK)) )
          ELSE
-           P2 = 0.
+           ZP2 = 0.
          ENDIF
-         ZWSED (JI,JJ,JK)=P1*PRHODREF(JI,JJ,JK)*&
+         ZWSED (JI,JJ,JK)=ZP1*PRHODREF(JI,JJ,JK)*&
          &ZH*PRRS(JI,JJ,JK)&
-         &/PTSTEP+ P2 * ZWSED (JI,JJ,JK+1)    
+         &/PTSTEP+ ZP2 * ZWSED (JI,JJ,JK+1)    
        ENDDO
      ENDDO
    ENDDO  
@@ -874,7 +1363,7 @@ END DO
    ZWSED(:,:,:) = 0.
    ZWSEDW1(:,:,:) = 0.
    ZWSEDW2(:,:,:) = 0.
-! calculation of P1, P2 and sedimentation flux         
+! calculation of ZP1, ZP2 and sedimentation flux         
    DO JK = IKE , IKB, -1
      DO JJ = IJB, IJE
        DO JI = IIB, IIE
@@ -896,16 +1385,16 @@ END DO
        ENDDO
        DO JI = IIB, IIE
          ZH=PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK)
-         P1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH )
+         ZP1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH )
          IF (ZWSEDW2(JI,JJ,JK) /= 0.) THEN
-           P2 = MAX(0.,1 - ZH  &
+           ZP2 = MAX(0.,1 - ZH  &
            &  / (PTSTEP*ZWSEDW2(JI,JJ,JK)) )
          ELSE
-           P2 = 0.
+           ZP2 = 0.
          ENDIF
-         ZWSED (JI,JJ,JK)=P1*PRHODREF(JI,JJ,JK)*&
+         ZWSED (JI,JJ,JK)=ZP1*PRHODREF(JI,JJ,JK)*&
          &(PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK))*PRIS(JI,JJ,JK)&
-         &/PTSTEP+ P2 * ZWSED (JI,JJ,JK+1)    
+         &/PTSTEP+ ZP2 * ZWSED (JI,JJ,JK+1)    
        ENDDO
      ENDDO
    ENDDO  
@@ -926,7 +1415,7 @@ END DO
    ZWSEDW1(:,:,:) = 0.
    ZWSEDW2(:,:,:) = 0.
 
-! calculation of P1, P2 and sedimentation flux         
+! calculation of ZP1, ZP2 and sedimentation flux         
    DO JK = IKE , IKB, -1
      DO JJ = IJB, IJE
        DO JI = IIB, IIE
@@ -944,16 +1433,16 @@ END DO
        ENDDO
        DO JI = IIB, IIE
          ZH=PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK)
-         P1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH )
+         ZP1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH )
          IF (ZWSEDW2(JI,JJ,JK) /= 0.) THEN
-           P2 = MAX(0.,1 - ZH& 
+           ZP2 = MAX(0.,1 - ZH& 
           / (PTSTEP*ZWSEDW2(JI,JJ,JK)) )
          ELSE
-           P2 = 0.
+           ZP2 = 0.
          ENDIF
-         ZWSED (JI,JJ,JK)=P1*PRHODREF(JI,JJ,JK)*&
+         ZWSED (JI,JJ,JK)=ZP1*PRHODREF(JI,JJ,JK)*&
          &ZH*PRSS(JI,JJ,JK)&
-         &/PTSTEP+ P2 * ZWSED (JI,JJ,JK+1)    
+         &/PTSTEP+ ZP2 * ZWSED (JI,JJ,JK+1)    
        ENDDO
      ENDDO
    ENDDO  
@@ -976,7 +1465,7 @@ END DO
    ZWSEDW1(:,:,:) = 0.
    ZWSEDW2(:,:,:) = 0.
 
-! calculation of P1, P2 and sedimentation flux         
+! calculation of ZP1, ZP2 and sedimentation flux         
    DO JK = IKE , IKB, -1
      DO JJ = IJB, IJE
        DO JI = IIB, IIE
@@ -994,16 +1483,16 @@ END DO
        ENDDO
        DO JI = IIB, IIE
          ZH=PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK)
-         P1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH )
+         ZP1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH )
          IF (ZWSEDW2(JI,JJ,JK) /= 0.) THEN
-           P2 = MAX(0.,1 - ZH &
+           ZP2 = MAX(0.,1 - ZH &
          & / (PTSTEP*ZWSEDW2(JI,JJ,JK)) )
          ELSE
-           P2 = 0.
+           ZP2 = 0.
          ENDIF
-         ZWSED (JI,JJ,JK)=P1*PRHODREF(JI,JJ,JK)*&
+         ZWSED (JI,JJ,JK)=ZP1*PRHODREF(JI,JJ,JK)*&
          &ZH*PRGS(JI,JJ,JK)&
-         &/PTSTEP+ P2 * ZWSED (JI,JJ,JK+1)    
+         &/PTSTEP+ ZP2 * ZWSED (JI,JJ,JK+1)    
        ENDDO
      ENDDO
    ENDDO  
@@ -1024,32 +1513,34 @@ END DO
      ZWSED(:,:,:) = 0.
      ZWSEDW1(:,:,:) = 0.
      ZWSEDW2(:,:,:) = 0.
-! calculation of P1, P2 and sedimentation flux
+! calculation of ZP1, ZP2 and sedimentation flux
      DO JK = IKE , IKB, -1
        DO JJ = IJB, IJE
          DO JI = IIB, IIE
            !estimation of q' taking into account incomming ZWSED 
            ZQP=ZWSED(JI,JJ,JK+1)*ZW(JI,JJ,JK)
            !calculation of w
-           IF ((PRHS(JI,JJ,JK)+ZQP) > ZRTMIN(7) ) THEN
+           IF (PRHS(JI,JJ,JK) > ZRTMIN(7) ) THEN
              ZWSEDW1 (JI,JJ,JK)= XFSEDH  * (PRHS(JI,JJ,JK))**(XEXSEDH-1) *   &
                                       PRHODREF(JI,JJ,JK)**(XEXSEDH-XCEXVT-1)
+           ENDIF
+           IF ( ZQP > ZRTMIN(7) ) THEN
              ZWSEDW2 (JI,JJ,JK)= XFSEDH  * ZQP**(XEXSEDH-1) *   &
                                       PRHODREF(JI,JJ,JK)**(XEXSEDH-XCEXVT-1)
            ENDIF
          ENDDO
          DO JI = IIB, IIE
            ZH=PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK)
-           P1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH)
+           ZP1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH)
            IF (ZWSEDW2(JI,JJ,JK) /= 0.) THEN
-             P2 = MAX(0.,1 - ZH &
+             ZP2 = MAX(0.,1 - ZH &
            &  / (PTSTEP*ZWSEDW2(JI,JJ,JK)) )
            ELSE
-             P2 = 0.
+             ZP2 = 0.
            ENDIF
-           ZWSED (JI,JJ,JK)=P1*PRHODREF(JI,JJ,JK)*&
+           ZWSED (JI,JJ,JK)=ZP1*PRHODREF(JI,JJ,JK)*&
            &ZH*PRHS(JI,JJ,JK)&
-           &/PTSTEP+ P2 * ZWSED (JI,JJ,JK+1)
+           &/PTSTEP+ ZP2 * ZWSED (JI,JJ,JK+1)
          ENDDO
        ENDDO
      ENDDO
@@ -1078,12 +1569,11 @@ IF ( KRR == 7 .AND. LBUDGET_RH) &
                 CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'SEDI_BU_RRH')
 
 !
-  END SUBROUTINE RAIN_ICE_SEDIMENTATION
-!
-!------------------------------
+  END SUBROUTINE RAIN_ICE_SEDIMENTATION_STAT
 !
 !-------------------------------------------------------------------------------
 !
+
 !
   SUBROUTINE RAIN_ICE_NUCLEATION
 !
@@ -1096,7 +1586,7 @@ IMPLICIT NONE
 !
 INTEGER , DIMENSION(SIZE(GNEGT))  :: I1,I2,I3 ! Used to replace the COUNT
 INTEGER                           :: JL       ! and PACK intrinsics
-!  
+!
 !-------------------------------------------------------------------------------
 !
 !
@@ -1112,11 +1602,11 @@ GNEGT(IIB:IIE,IJB:IJE,IKB:IKE) = ZT(IIB:IIE,IJB:IJE,IKB:IKE)<XTT
 INEGT = COUNTJV( GNEGT(:,:,:),I1(:),I2(:),I3(:))
 IF( INEGT >= 1 ) THEN
   ALLOCATE(ZRVT(INEGT)) ;
-  ALLOCATE(ZCIT(INEGT)) ; 
-  ALLOCATE(ZZT(INEGT))  ; 
-  ALLOCATE(ZPRES(INEGT)); 
+  ALLOCATE(ZCIT(INEGT)) ;
+  ALLOCATE(ZZT(INEGT))  ;
+  ALLOCATE(ZPRES(INEGT));
   DO JL=1,INEGT
-    ZRVT(JL) = PRVT(I1(JL),I2(JL),I3(JL)) 
+    ZRVT(JL) = PRVT(I1(JL),I2(JL),I3(JL))
     ZCIT(JL) = PCIT(I1(JL),I2(JL),I3(JL))
     ZZT(JL) = ZT(I1(JL),I2(JL),I3(JL))
     ZPRES(JL) = PPABST(I1(JL),I2(JL),I3(JL))
@@ -1151,7 +1641,7 @@ IF( INEGT >= 1 ) THEN
 !
 !*       3.1.2   update the r_i and r_v mixing ratios
 !
-    ZZW(:) = MIN( ZZW(:),50.E3 ) ! limitation provisoire a 50 l-1
+    ZZW(:) = MIN( ZZW(:),50.E3 ) ! limitation provisoire a 50 l^-1
     ZW(:,:,:) = UNPACK( ZZW(:),MASK=GNEGT(:,:,:),FIELD=0.0 )
     ZW(:,:,:) = MAX( ZW(:,:,:) ,0.0 ) *XMNU0/(PRHODREF(:,:,:)*PTSTEP)
     PRIS(:,:,:) = PRIS(:,:,:) + ZW(:,:,:)
@@ -1173,8 +1663,8 @@ IF( INEGT >= 1 ) THEN
   DEALLOCATE(ZSSI)
   DEALLOCATE(ZUSW)
   DEALLOCATE(ZZW)
-  DEALLOCATE(ZPRES) 
-  DEALLOCATE(ZZT) 
+  DEALLOCATE(ZPRES)
+  DEALLOCATE(ZZT)
   DEALLOCATE(ZCIT)
   DEALLOCATE(ZRVT)
 END IF
@@ -1249,7 +1739,7 @@ IMPLICIT NONE
 !*       3.4.1  compute the thermodynamical function A_i(T,P)
 !*              and the c^prime_j (in the ventilation factor)
 !
-  
+
   ZAI(:) = EXP( XALPI - XBETAI/ZZT(:) - XGAMI*ALOG(ZZT(:) ) ) ! es_i
   ZAI(:) = ( XLSTT + (XCPV-XCI)*(ZZT(:)-XTT) )**2 / (ZKA(:)*XRV*ZZT(:)**2) &
                                  + ( XRV*ZZT(:) ) / (ZDV(:)*ZAI(:))
@@ -1375,7 +1865,14 @@ REAL :: ZCRIAUTC             ! Critical cloud mixing ratio
 !
     ZZW(:) = 0.0
 !
-    IF ( OSUBG_COND .AND. OSUBG_AUCV ) THEN
+    IF ( HSUBG_AUCV == 'CLFR' ) THEN
+      WHERE( (ZRCT(:)>0.0) .AND. (ZRCS(:)>0.0) .AND. (ZCF(:)>0.0) )
+       ZZW(:) = XTIMAUTC*MAX( ZRCT(:)/(ZCF(:)) -XCRIAUTC/ZRHODREF(:),0.0)
+       ZZW(:) = MIN( ZRCS(:),(ZCF(:))*ZZW(:))
+       ZRCS(:) = ZRCS(:) - ZZW(:)
+       ZRRS(:) = ZRRS(:) + ZZW(:)
+     END WHERE
+    ELSE IF ( HSUBG_AUCV == 'SIGM') THEN
       DO JL=1,IMICRO
         IF ( ZRCS(JL) > 0.0 ) THEN
           ZCRIAUTC = XCRIAUTC / ZRHODREF(JL)
@@ -1389,7 +1886,7 @@ REAL :: ZCRIAUTC             ! Critical cloud mixing ratio
           ZRCS(JL) = ZRCS(JL) - ZZW(JL)
           ZRRS(JL) = ZRRS(JL) + ZZW(JL)
         ENDIF
-      END DO 
+      END DO
     ELSE
        WHERE( (ZRCT(:)>XRTMIN(2)) .AND. (ZRCS(:)>0.0) )
         ZZW(:) = MIN( ZRCS(:),XTIMAUTC*MAX( ZRCT(:)-XCRIAUTC/ZRHODREF(:),0.0 ) )
@@ -1404,7 +1901,7 @@ REAL :: ZCRIAUTC             ! Critical cloud mixing ratio
       IF (LBUDGET_RR) CALL BUDGET (                                               &
                        UNPACK(ZRRS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
                                                                 8,'AUTO_BU_RRR')
-! 
+!
 !*       4.3    compute the accretion of r_c for r_r production: RCACCR
 !
     ZZW(:) = 0.0
@@ -1651,7 +2148,9 @@ IMPLICIT NONE
 !               into graupeln
 !
     WHERE ( GACC(:) .AND. (ZRSS(:)>0.0) )
-      ZZW1(:,2) = MIN( ZRRS(:),ZZW1(:,2)-ZZW1(:,4) )                  ! RRACCSG
+      ZZW1(:,2) = MAX(MIN( ZRRS(:),ZZW1(:,2)-ZZW1(:,4) ),0.)        ! RRACCSG 
+    END WHERE
+    WHERE ( GACC(:) .AND. (ZRSS(:)>0.0) .AND. ZZW1(:,2)>0.0 ) 
       ZZW1(:,3) = MIN( ZRSS(:),XFSACCRG*ZZW(:)*                     & ! RSACCRG
             ( ZLBDAS(:)**(XCXS-XBS) )*( ZRHODREF(:)**(-XCEXVT-1.) ) &
            *( XLBSACCR1/((ZLBDAR(:)**2)               ) +           &
@@ -1932,7 +2431,7 @@ IMPLICIT NONE
                                         .AND.                          & ! Wet
                               ZRDRYG(:)>=ZRWETG(:) .AND. ZRWETG(:)>0.0 ) ! case
      ZZW(:) = ZRWETG(:) - ZZW1(:,5) - ZZW1(:,6) ! RCWETG+RRWETG
-! 
+!
 ! limitation of the available rainwater mixing ratio (RRWETH < RRS !)
 !
     ZZW1(:,7) = MAX( 0.0,MIN( ZZW(:),ZRRS(:)+ZZW1(:,1) ) )
@@ -1993,8 +2492,8 @@ IMPLICIT NONE
     IF (LBUDGET_RH) CALL BUDGET (                                                 &
                      UNPACK(ZRHS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
                                                              12,'WETG_BU_RRH')
-  END IF  
-                                                             
+  END IF
+
 !
   WHERE( ZRGT(:)>XRTMIN(6) .AND. ZZT(:)<XTT                            &
                                         .AND.                          &
@@ -2239,10 +2738,12 @@ IMPLICIT NONE
                                 X1DEPH*ZCJ(:)*ZLBDAH(:)**XEX1DEPH ) +   &
                    ( ZZW1(:,2)+ZZW1(:,3)+ZZW1(:,5) ) *                  &
                    ( ZRHODREF(:)*(XLMTT+(XCI-XCL)*(XTT-ZZT(:)))   ) ) / &
-        	                 ( ZRHODREF(:)*(XLMTT-XCL*(XTT-ZZT(:))) )
+                         ( ZRHODREF(:)*(XLMTT-XCL*(XTT-ZZT(:))) )
 !
-      ZZW1(:,6) = ZZW(:) - ZZW1(:,2) - ZZW1(:,3) - ZZW1(:,5) ! RCWETH+RRWETH
-! 
+      ZZW1(:,6) =  ZZW(:) - ZZW1(:,2) - ZZW1(:,3) - ZZW1(:,5) ! RCWETH+RRWETH
+    END WHERE
+    WHERE ( GHAIL(:) .AND. ZZT(:)<XTT  .AND. ZZW1(:,6)/=0.) 
+!
 ! limitation of the available rainwater mixing ratio (RRWETH < RRS !)
 !
       ZZW1(:,4) = MAX( 0.0,MIN( ZZW1(:,6),ZRRS(:)+ZZW1(:,1) ) )
@@ -2286,6 +2787,34 @@ IMPLICIT NONE
                        UNPACK(ZRHS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0), &
                                                                12,'WETH_BU_RRH')
 !
+!
+! ici LRECONVH et un flag pour autoriser une reconversion partielle de
+!la grC*le en grC)sil
+!
+  IF( IHAIL>0  ) THEN
+!
+!UPG_CD
+!
+!
+!*       7.45   Conversion of the hailstones into graupel
+!
+    XDUMMY6=0.01E-3
+    XDUMMY7=0.001E-3
+    WHERE( ZRHT(:)<XDUMMY6 .AND. ZRCT(:)<XDUMMY7 .AND. ZZT(:)<XTT )
+      ZZW(:) = MIN( 1.0,MAX( 0.0,1.0-(ZRCT(:)/XDUMMY7) ) )
+!
+! assume a linear percent conversion rate of hail into graupel
+!
+      ZZW(:)  = ZRHS(:)*ZZW(:)
+      ZRGS(:) = ZRGS(:) + ZZW(:)                      !   partial conversion
+      ZRHS(:) = ZRHS(:) - ZZW(:)                      ! of hail into graupel
+!
+    END WHERE
+  END IF
+
+
+
+
   IF( IHAIL>0 ) THEN
 !
 !*       7.5    Melting of the hailstones
@@ -2394,7 +2923,7 @@ IMPLICIT NONE
 LOGICAL, DIMENSION(:,:,:) :: LTAB ! Mask
 INTEGER, DIMENSION(:) :: I1,I2,I3 ! Used to replace the COUNT and PACK
 INTEGER :: JI,JJ,JK,IC
-!  
+!
 !-------------------------------------------------------------------------------
 !
 IC = 0
@@ -2415,5 +2944,4 @@ END FUNCTION COUNTJV
 !
 !-------------------------------------------------------------------------------
 !
-END SUBROUTINE RAIN_ICE 
-
+END SUBROUTINE RAIN_ICE

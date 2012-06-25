@@ -1,4 +1,4 @@
-SUBROUTINE SUMP_DILB(KNSMIN,KNSMAX,KULOUT, &
+SUBROUTINE SUMP_DILB(KNSMIN,KNSMAX,KPROC,KMYPROC,KOUTENV, &
  & KNASM0,KNPROCM,KNUMPP,KNUMP,KNUMPX,KMYMS, &
  & KRDEBL,KRDEBXL,KPNML,KPNMXL)
 
@@ -19,7 +19,9 @@ SUBROUTINE SUMP_DILB(KNSMIN,KNSMAX,KULOUT, &
 !         INPUT:
 !          KNSMIN   : Lower truncation.
 !          KNSMAX   : Upper truncation.
-!          KULOUT   : Logical unit for prints.
+!          KPROC    : Number of processors.
+!          KMYPROC  : My processor.
+!          KOUTENV  : Contains printings environment variables.
 
 !         OUTPUT:
 !          KNASM0   : KNASM0(JM): index of the coefficient
@@ -58,14 +60,11 @@ SUBROUTINE SUMP_DILB(KNSMIN,KNSMAX,KULOUT, &
 !     Modifications.
 !     --------------
 !        Original   : July 2005
+!        K. Yessad (June 2009): externalisation.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMMP    , ONLY : MYSETW
-USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW  ,NPRTRW   ,NPRTRV   ,NPROC    ,&
- & NPRINTLEV
 
 !     ------------------------------------------------------------------
 
@@ -73,10 +72,12 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)  :: KNSMIN
 INTEGER(KIND=JPIM),INTENT(IN)  :: KNSMAX
-INTEGER(KIND=JPIM),INTENT(IN)  :: KULOUT
+INTEGER(KIND=JPIM),INTENT(IN)  :: KPROC
+INTEGER(KIND=JPIM),INTENT(IN)  :: KMYPROC
+INTEGER(KIND=JPIM),INTENT(IN)  :: KOUTENV(2)
 INTEGER(KIND=JPIM),INTENT(OUT) :: KNASM0(0:KNSMIN)
 INTEGER(KIND=JPIM),INTENT(OUT) :: KNPROCM(0:KNSMIN)
-INTEGER(KIND=JPIM),INTENT(OUT) :: KNUMPP(NPRTRW)
+INTEGER(KIND=JPIM),INTENT(OUT) :: KNUMPP(KPROC)
 INTEGER(KIND=JPIM),INTENT(OUT) :: KNUMP
 INTEGER(KIND=JPIM),INTENT(OUT) :: KNUMPX
 INTEGER(KIND=JPIM),INTENT(OUT) :: KMYMS(KNSMIN+1)
@@ -87,9 +88,9 @@ INTEGER(KIND=JPIM),INTENT(OUT) :: KPNMXL
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IERR
 INTEGER(KIND=JPIM) :: INSPEC,INSPEC2
 INTEGER(KIND=JPIM) :: JMLOC,JMGLO,IMGLO,INCRMIN,INCRMAX,JROC
+INTEGER(KIND=JPIM) :: IULOUT, IPRINTLEV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -99,30 +100,14 @@ INTERFACE
 #include "ini_spec_dist.h"
 END INTERFACE
 
-#include "abor1.intfb.h"
-
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUMP_DILB',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-! * Check that there is only A-level of parallelisation.
-IERR=0
-IF (NPRGPNS /= NPRTRW) IERR=IERR+1
-IF (NPRGPNS /= NPROC) IERR=IERR+1
-IF (NPRGPEW /= 1) IERR=IERR+1
-IF (NPRTRV /= 1) IERR=IERR+1
-
-IF (IERR > 0) THEN
-  WRITE(KULOUT,*) ' SUMP_DILB: in configuration 911, the following'
-  WRITE(KULOUT,*) '  conditions must be fulfilled:'
-  WRITE(KULOUT,*) '  NPRGPNS=NPRTRW=NPROC'
-  WRITE(KULOUT,*) '  NPRGPEW=1; NPRTRV=1'
-  CALL ABOR1(' SUMP_DILB: ABOR1 CALLED')
-ENDIF
-
-!     ------------------------------------------------------------------
+IULOUT=KOUTENV(1) ! output logical unit
+IPRINTLEV=KOUTENV(2) ! option for printings
 
 ! * These calculations must match what is done under SUMP, but
 !   we don't want to call TRANS_INQ nor any other 'TFL' routine here.
@@ -130,9 +115,9 @@ ENDIF
 ! * Calculation of KNASM0,KNPROCM,KNUMPP,KMYMS:
 
 CALL INI_SPEC_DIST(KNSMIN,KNSMIN,&
- & NPRTRW,MYSETW,KASM0=KNASM0,KPROCM=KNPROCM,KUMPP=KNUMPP,&
+ & KPROC,KMYPROC,KASM0=KNASM0,KPROCM=KNPROCM,KUMPP=KNUMPP,&
  & KSPEC=INSPEC,KSPEC2=INSPEC2,KMYMS=KMYMS)
-KNUMP=KNUMPP(MYSETW) 
+KNUMP=KNUMPP(KMYPROC) 
 KNUMPX=MAXVAL(KNUMPP)
 
 !     ------------------------------------------------------------------
@@ -157,22 +142,22 @@ KPNMXL=KRDEBXL(KNUMP+1)-1
 
 ! * Printings:
 
-IF (NPRINTLEV > 0) THEN
-  WRITE(KULOUT,'(A)')
-  WRITE(KULOUT,'(A)') ' --- SUMP_DILB:'
-  WRITE(KULOUT,'(A)') ' KNPROCM:'
-  WRITE(KULOUT,'(20(1X,I3))') (KNPROCM(JMGLO), JMGLO=0,KNSMIN)
-  WRITE(KULOUT,'(A)') ' KNUMPP:'
-  WRITE(KULOUT,'(20(1X,I3))') (KNUMPP(JROC), JROC=1,NPRTRW)
-  WRITE(KULOUT,'(A)') ' KMYMS:'
-  WRITE(KULOUT,'(20(1X,I3))') (KMYMS(JMLOC), JMLOC=1,KNUMP)
-  WRITE(KULOUT,'(A)') ' KRDEBL:'
-  WRITE(KULOUT,'(10(1X,I6))') (KRDEBL(JMLOC), JMLOC=1,KNUMP)
-  WRITE(KULOUT,'(A)') ' KRDEBXL:'
-  WRITE(KULOUT,'(10(1X,I6))') (KRDEBXL(JMLOC), JMLOC=1,KNUMP)
-  WRITE(KULOUT,'(A,1X,I6)') ' KPNML:',KPNML
-  WRITE(KULOUT,'(A,1X,I6)') ' KPNMXL:',KPNMXL
-  CALL FLUSH(KULOUT)
+IF (IPRINTLEV > 0) THEN
+  WRITE(IULOUT,'(A)')
+  WRITE(IULOUT,'(A)') ' --- SUMP_DILB:'
+  WRITE(IULOUT,'(A)') ' KNPROCM:'
+  WRITE(IULOUT,'(20(1X,I3))') (KNPROCM(JMGLO), JMGLO=0,KNSMIN)
+  WRITE(IULOUT,'(A)') ' KNUMPP:'
+  WRITE(IULOUT,'(20(1X,I3))') (KNUMPP(JROC), JROC=1,KPROC)
+  WRITE(IULOUT,'(A)') ' KMYMS:'
+  WRITE(IULOUT,'(20(1X,I3))') (KMYMS(JMLOC), JMLOC=1,KNUMP)
+  WRITE(IULOUT,'(A)') ' KRDEBL:'
+  WRITE(IULOUT,'(10(1X,I6))') (KRDEBL(JMLOC), JMLOC=1,KNUMP)
+  WRITE(IULOUT,'(A)') ' KRDEBXL:'
+  WRITE(IULOUT,'(10(1X,I6))') (KRDEBXL(JMLOC), JMLOC=1,KNUMP)
+  WRITE(IULOUT,'(A,1X,I6)') ' KPNML:',KPNML
+  WRITE(IULOUT,'(A,1X,I6)') ' KPNMXL:',KPNMXL
+  CALL FLUSH(IULOUT)
 ENDIF
 
 !     ------------------------------------------------------------------

@@ -585,9 +585,14 @@ USE  mod_sat_common
 
      chold=" "
      chold2=" "
-      forall (jj=1:maxchan,  hsris_channels(jj) == isel ) 
-         wave_sel = hsris_wavelengths(jj)
-       end forall
+!      forall (jj=1:maxchan,  hsris_channels(jj) == isel ) 
+!         wave_sel = hsris_wavelengths(jj)
+!       end forall
+       do jj=1,maxchan
+         if ( hsris_channels(jj) == isel ) then
+           wave_sel = hsris_wavelengths(jj)
+         endif
+       enddo
        write(chold,'(F7.3)') wave_sel
        chold2 = "\\HG0.7\\ \\CLGREY\\" 
        chan_title = TRIM(ADJUSTL(chan_title)) // " " // TRIM(ADJUSTL(chold2)) // TRIM(ADJUSTL(chold)) // " #265m"

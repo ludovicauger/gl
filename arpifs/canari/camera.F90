@@ -58,9 +58,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE QAPABL   , ONLY : JPKZMA
 USE QAPAVU   , ONLY : JPNVY
 
+!****------------------------------------------------------------------------
+
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNIN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNLX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNBPV 
@@ -73,19 +74,25 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOREL(KNIN,KNLX*KNBPV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCORMIN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNM(KNLX) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KNOUT 
-INTEGER(KIND=JPIM), EXTERNAL :: ISMAX
+
+!****------------------------------------------------------------------------
+
+INTEGER(KIND=JPIM), EXTERNAL :: IFC_SMAX
 
 LOGICAL ::       LLGARD(KNIN)
 
 INTEGER(KIND=JPIM) :: IJPRE, ISEL, IXV, IY, IYG, JJPRE, JJTYP, JSEL, JV, JX, JXV, JY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!****------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CAMERA',0,ZHOOK_HANDLE)
+!****------------------------------------------------------------------------
+
 !**--------------------------------------------------------------------------
 !**  - 1 - Elimination des predicteurs trop peu correles avec les predictants.
 !**        ------------------------------------------------------------------
 
 ! calcul du nombre de predicteurs possibles
-IF (LHOOK) CALL DR_HOOK('CAMERA',0,ZHOOK_HANDLE)
 KNOUT   = 0
 DO JJTYP = 1 , JPNVY
   KNOUT = KNOUT + KNSELS(JJTYP)
@@ -108,7 +115,7 @@ DO JV = 1 , KNBPV
   DO JX = 1 , KNLX
     IXV = JX+KNLX*(JV-1)
     DO JY = 1 , KNM(JX)
-      IJPRE = ISMAX(KNOUT, PCOREL(1,IXV), 1)
+      IJPRE = IFC_SMAX(KNOUT, PCOREL(1,IXV), 1)
       IF (PCOREL(IJPRE,IXV)  <  PCORMIN) THEN
         EXIT
       ELSE
