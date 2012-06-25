@@ -1,5 +1,7 @@
 !     #########################
       MODULE MODI_INIT_IO_SURF_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
       SUBROUTINE INIT_IO_SURF_n(HPROGRAM,HMASK,HSCHEME,HACTION)
@@ -16,6 +18,8 @@ END MODULE MODI_INIT_IO_SURF_n
 !
 !     #######################################################
       SUBROUTINE INIT_IO_SURF_n(HPROGRAM,HMASK,HSCHEME,HACTION)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !
@@ -68,6 +72,8 @@ CHARACTER(LEN=5),  INTENT(IN)  :: HACTION  ! action performed ('READ ','WRITE')
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_N',0,ZHOOK_HANDLE)
 IF (HPROGRAM=='MESONH') THEN
   CALL MNHINIT_IO_SURF_n(HPROGRAM,HMASK,HACTION)
 END IF
@@ -103,4 +109,5 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_IO_SURF_n

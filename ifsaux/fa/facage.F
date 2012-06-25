@@ -1,4 +1,6 @@
       SUBROUTINE FACAGE ( CDNOMC, LDGARD )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Sous-programme servant a redefinir l'option de conservation
@@ -27,6 +29,8 @@ C**
 C     0.  -  SI PREMIERE UTILISATION, APPEL AU SOUS-PROGRAMME "FARINE".
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FACAGE',0,ZHOOK_HANDLE)
       IF (LLPREA) THEN
         CALL FARINE (2)
         LLPREA=.FALSE.
@@ -121,5 +125,6 @@ C
      S               CLACTI(1:ILNOMC),.FALSE.)
       ENDIF
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FACAGE',1,ZHOOK_HANDLE)
       END

@@ -1,5 +1,7 @@
 !     ###########################################################
       SUBROUTINE ZOOM_PGD_INLAND_WATER(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################################################
 
 !!
@@ -53,9 +55,13 @@ CHARACTER(LEN=6),     INTENT(IN)  :: HFILETYPE   ! output file type
 !            ------------------------------
 !
 !------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_INLAND_WATER',0,ZHOOK_HANDLE)
 IF (CWATER=='NONE  ') THEN
+  IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_INLAND_WATER',1,ZHOOK_HANDLE)
   RETURN
 ELSE IF (CWATER=='FLUX  ') THEN
+  IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_INLAND_WATER',1,ZHOOK_HANDLE)
   RETURN
 ELSE IF (CWATER=='WATFLX') THEN
   CALL PGD_WATFLUX(HPROGRAM)
@@ -65,4 +71,5 @@ END IF
 !
 !_______________________________________________________________________________
 !
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_INLAND_WATER',1,ZHOOK_HANDLE)
 END SUBROUTINE ZOOM_PGD_INLAND_WATER

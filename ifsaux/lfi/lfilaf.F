@@ -1,4 +1,6 @@
       SUBROUTINE LFILAF ( KREP, KNUMER, LDTOUT )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "lficomt.h"
 C****
 C        Sous-programme donnant, pour une unite logique ouverte au sens
@@ -36,6 +38,8 @@ C**
 C     1.  -  CONTROLES DES PARAMETRES D'APPEL, PUIS INITIALISATIONS.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFILAF',0,ZHOOK_HANDLE)
       IREP=0
       IRANG=0
       CLNSPR='LFILAF'
@@ -527,6 +531,7 @@ C
       IF (LLFATA.OR.IXNIMS (IRANG).EQ.2) THEN
         INIMES=2
       ELSE
+        IF (LHOOK) CALL DR_HOOK('LFILAF',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 C
@@ -534,5 +539,6 @@ C
      S    '', LDTOUT= '',L1)') KREP,KNUMER,LDTOUT
       CALL LFIEMS (KNUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,CLACTI)
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('LFILAF',1,ZHOOK_HANDLE)
       END

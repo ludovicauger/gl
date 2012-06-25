@@ -81,12 +81,13 @@ SUBROUTINE PHYMFPOS(KPROMA,KPROMDLR,KST,KND,KFLDAUX,KFLDSPP,KGFL,YDIN,YDGFL,&
 !   K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
 !   Y. Bouteloup : 01-05-2009 Add Total (radiative) cloud water and ice
 !   F. Bouyssel  : 15-07-2009 Add LFPCAPEX
+!   Y. Seity     : 15-06-2010 correction for ISPs in AROME Fullpos offline
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LFPART2  ,LNHDYN
+USE YOMCT0   , ONLY : LFPART2  ,LNHDYN, NSTOP
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMDYNA  , ONLY : LRWSDLR
 USE YOMGEM   , ONLY : VAH      ,VBH      ,VDELB    ,VC
@@ -307,13 +308,30 @@ IF (LLSMC.OR.LLASMC.OR.LLICV.OR.LLMTS.OR.LLPBL) THEN
       ELSE
         ZLT0(KST:KND,JLEV)=0.0_JPRB
       ENDIF
-      IF (YDGFL%LLLRAD) THEN
-        DO JROF=KST,KND
-          ZLRADT0(JROF,JLEV)=PGFL(JROF,JLEV,YDIN%ILRAD)
-        ENDDO
+      !Fullpos inline case
+      IF (NSTOP > 0_JPIM) THEN
+        IF (YDGFL%LLLRAD) THEN
+          DO JROF=KST,KND
+            ZLRADT0(JROF,JLEV)=PGFL(JROF,JLEV,YDIN%ILRAD)
+          ENDDO
+        ELSE
+          ZLRADT0(KST:KND,JLEV)=0.0_JPRB
+        ENDIF
       ELSE
-        ZLRADT0(KST:KND,JLEV)=0.0_JPRB
+      !Fullpos offline case
+        IF (YDGFL%LLLRAD) THEN
+          DO JROF=KST,KND
+            ZLRADT0(JROF,JLEV)=PGFL(JROF,JLEV,YDIN%ILRAD)
+          ENDDO
+        ELSEIF (YDGFL%LLL) THEN
+          DO JROF=KST,KND
+            ZLRADT0(JROF,JLEV)=PGFL(JROF,JLEV,YDIN%IL)
+          ENDDO
+        ELSE
+          ZLRADT0(KST:KND,JLEV)=0.0_JPRB
+        ENDIF
       ENDIF
+
       IF (YDGFL%LLI) THEN
         DO JROF=KST,KND
           ZIT0(JROF,JLEV)=PGFL(JROF,JLEV,YDIN%II)
@@ -321,13 +339,29 @@ IF (LLSMC.OR.LLASMC.OR.LLICV.OR.LLMTS.OR.LLPBL) THEN
       ELSE
         ZIT0(KST:KND,JLEV)=0.0_JPRB
       ENDIF
-      IF (YDGFL%LLIRAD) THEN
-        DO JROF=KST,KND
-          ZIRADT0(JROF,JLEV)=PGFL(JROF,JLEV,YDIN%IIRAD)
-        ENDDO
+      !Fullpos inline case
+      IF (NSTOP > 0_JPIM) THEN
+        IF (YDGFL%LLIRAD) THEN
+          DO JROF=KST,KND
+            ZIRADT0(JROF,JLEV)=PGFL(JROF,JLEV,YDIN%IIRAD)
+          ENDDO
+        ELSE 
+          ZIRADT0(KST:KND,JLEV)=0.0_JPRB
+        ENDIF
       ELSE
-        ZIRADT0(KST:KND,JLEV)=0.0_JPRB
-      ENDIF
+      !Fullpos offline case
+        IF (YDGFL%LLIRAD) THEN
+          DO JROF=KST,KND
+            ZIRADT0(JROF,JLEV)=PGFL(JROF,JLEV,YDIN%IIRAD)
+          ENDDO
+        ELSEIF (YDGFL%LLI) THEN
+          DO JROF=KST,KND
+            ZIRADT0(JROF,JLEV)=PGFL(JROF,JLEV,YDIN%II)
+          ENDDO
+        ELSE
+          ZIRADT0(KST:KND,JLEV)=0.0_JPRB
+        ENDIF
+      ENDIF   
       IF (YDGFL%LLRR) THEN
         DO JROF=KST,KND
           ZRRT0(JROF,JLEV)=PGFL(JROF,JLEV,YDIN%IRR)

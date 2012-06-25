@@ -1,4 +1,6 @@
 SUBROUTINE GET_1D_MASK(KSIZE,KFRAC,PFRAC,KMASK)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !!    PURPOSE
@@ -29,6 +31,8 @@ INTEGER                                  :: JI, JJ
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_1D_MASK',0,ZHOOK_HANDLE)
 KMASK(:)            = 0
 JI                  = 0
 DO JJ=1,SIZE(PFRAC)
@@ -41,4 +45,5 @@ ENDDO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_1D_MASK',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_1D_MASK

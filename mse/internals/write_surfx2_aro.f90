@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE WRITE_SURFX2_ARO(HREC,KL1,KL2,PFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX2* - routine to fill a real 2D array for the externalised surface 
@@ -87,10 +89,13 @@ REAL, DIMENSION(:),     ALLOCATABLE :: ZGPTOTMX! work array read in the file
 !*      1.    Case of an horizontal field usually distributed on several proc
 !             ---------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX2_ARO',0,ZHOOK_HANDLE)
 IF (HDIR=='H') THEN
 !
     IF (LCOUNTW) THEN
       NCOUNTW_TOT= NCOUNTW_TOT + KL2
+      IF (LHOOK) CALL DR_HOOK('WRITE_SURFX2_ARO',1,ZHOOK_HANDLE)
       RETURN
     END IF
 
@@ -119,7 +124,10 @@ IF (HDIR=='H') THEN
     DEALLOCATE(ZGPTOTMX)
 !
 !-------------------------------------------------------------------------------
-    IF (.NOT. LWRITE) RETURN
+    IF (.NOT. LWRITE)  THEN 
+      IF (LHOOK) CALL DR_HOOK('WRITE_SURFX2_ARO',1,ZHOOK_HANDLE)
+      RETURN
+    ENDIF
 !-------------------------------------------------------------------------------
 !
 !
@@ -202,7 +210,10 @@ ELSEIF (HDIR=='A') THEN
 !* In this case, the entire field is written, there is no storage in buffer
 !  and no distribution on processors.
 !
-    IF (.NOT. LWRITE) RETURN
+    IF (.NOT. LWRITE)  THEN 
+      IF (LHOOK) CALL DR_HOOK('WRITE_SURFX2_ARO',1,ZHOOK_HANDLE)
+      RETURN
+    ENDIF
     !
     IF (MYPROC==1) THEN
       IF (CFILETYPE=='LFI') THEN
@@ -228,7 +239,10 @@ ELSE
 !*      3.    Writing of any 2D field
 !             -----------------------
 !
-    IF (.NOT. LWRITE) RETURN
+    IF (.NOT. LWRITE)  THEN 
+      IF (LHOOK) CALL DR_HOOK('WRITE_SURFX2_ARO',1,ZHOOK_HANDLE)
+      RETURN
+    ENDIF
     IF (MYPROC==1) THEN
       IF (CFILETYPE=='LFI') THEN
         IGRID=4
@@ -242,4 +256,5 @@ ELSE
 END IF
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX2_ARO',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX2_ARO

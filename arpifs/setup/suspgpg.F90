@@ -44,16 +44,14 @@ SUBROUTINE SUSPGPG(PFPDAT,KPARAM)
 !          - removal of argument LLPOLE in 'CALL SPEREE'.
 !        Modified : 98-11-06 E.Holm      Ozone included
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : &
- & NPROMA   ,NSPEC2    ,NFLEVL  
-USE YOMCT3   , ONLY : LGPQINSP
-USE YOMGRB   , ONLY : NGRBQ    
-USE YOMGFL , ONLY : GFL
+USE YOMDIM   , ONLY : NPROMA   ,NSPEC2    ,NFLEVL  
+USE YOMGFL   , ONLY : GFL
 USE YOMMP    , ONLY : NBSETLEV
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 
@@ -88,10 +86,6 @@ DO JGFL=1,YGFL%NUMFLDS
 ENDDO
 CALL INV_TRANS(PSPSCALAR=PFPDAT,KPROMA=NPROMA,KVSETSC=NBSETLEV,&
  & PGP=GFL(:,:,IPT,:))  
-
-IF(KPARAM == NGRBQ) THEN
-  LGPQINSP = .TRUE.
-ENDIF
 
 !     ------------------------------------------------------------------
 

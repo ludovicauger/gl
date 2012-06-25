@@ -1,5 +1,7 @@
 !     ###############
       MODULE MODI_SSO
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############
 INTERFACE
       SUBROUTINE SSO(OSSO,OSSO_ANIS,PSEA)
@@ -20,6 +22,8 @@ END INTERFACE
 END MODULE MODI_SSO
 !     #########################
       SUBROUTINE SSO(OSSO,OSSO_ANIS,PSEA)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 !
 !!*SSO  computes the SSO anisotropy, direction and slope
@@ -119,6 +123,8 @@ REAL, DIMENSION(NL) :: ZK, ZL, ZM ! diagonalised terms of the tensor
 !*    1.     Initializations
 !            ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SSO',0,ZHOOK_HANDLE)
 ZK=0.
 ZL=0.
 ZM=0.
@@ -479,4 +485,5 @@ END WHERE
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SSO',1,ZHOOK_HANDLE)
 END SUBROUTINE SSO

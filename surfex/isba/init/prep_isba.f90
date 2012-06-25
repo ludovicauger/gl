@@ -1,5 +1,7 @@
 !   ############################
     MODULE MODI_PREP_ISBA
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_PREP_ISBA
 !     #################################################################################
 SUBROUTINE PREP_ISBA(HPROGRAM,HATMFILE,HATMFILETYPE)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_ISBA* - Prepares ISBA fields
@@ -113,6 +117,8 @@ INTEGER :: ISNOW          ! patch number where permanent snow is
 !
 !*      1.1    Default
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_ISBA',0,ZHOOK_HANDLE)
 CALL DEFAULT_PREP_ISBA
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
@@ -283,4 +289,5 @@ IF (LCANOPY) CALL PREP_ISBA_CANOPY()
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_ISBA

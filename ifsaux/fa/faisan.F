@@ -1,4 +1,6 @@
       SUBROUTINE FAISAN ( KREP, KNUMER, CDNOMA, PDONNE, KLONGD )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C      Sous-programme d'ecriture d'un article de donnees non assimila-
@@ -31,6 +33,8 @@ C**
 C     1.  -  CONTROLES ET INITIALISATIONS.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FAISAN',0,ZHOOK_HANDLE)
       LLVERF=.FALSE.
       LLRLFI=.FALSE.
       ILCDNO=LEN (CDNOMA)
@@ -89,7 +93,10 @@ C
         INIMES=IXNVMS(IRANG)
       ENDIF
 C
-      IF (.NOT.LLFATA.AND.INIMES.NE.2) RETURN
+      IF (.NOT.LLFATA.AND.INIMES.NE.2)  THEN 
+        IF (LHOOK) CALL DR_HOOK('FAISAN',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       CLNSPR='FAISAN'
 C
@@ -107,5 +114,6 @@ C
       CALL FAIPAR (KNUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,
      S             CLACTI(1:ILACTI),LLRLFI)
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FAISAN',1,ZHOOK_HANDLE)
       END

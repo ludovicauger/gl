@@ -1,5 +1,7 @@
 !     #######################
       MODULE MODI_GET_LONLAT_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
       SUBROUTINE GET_LONLAT_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_GET_LONLAT_n
 !
 !     ####################################
       SUBROUTINE GET_LONLAT_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################################
 !
 !!****  *GET_LONLAT_n* - routine to get some surface fields
@@ -73,6 +77,8 @@ INTEGER            :: INI
 REAL, DIMENSION(:), ALLOCATABLE :: ZLON, ZLAT
 !
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_LONLAT_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -96,4 +102,5 @@ CALL END_IO_SURF_n(HPROGRAM)
 !
 !==============================================================================
 !
+IF (LHOOK) CALL DR_HOOK('GET_LONLAT_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_LONLAT_n

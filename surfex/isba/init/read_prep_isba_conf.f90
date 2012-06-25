@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_READ_PREP_ISBA_CONF
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE READ_PREP_ISBA_CONF(HPROGRAM,HVAR,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,OUNIF)
@@ -20,6 +22,8 @@ END MODULE MODI_READ_PREP_ISBA_CONF
 !
 !     #######################################################
       SUBROUTINE READ_PREP_ISBA_CONF(HPROGRAM,HVAR,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,OUNIF)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *READ_PREP_ISBA_CONF* - routine to read the configuration for ISBA
@@ -98,6 +102,8 @@ LOGICAL           :: GFOUND         ! Return code when searching namelist
 !-------------------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_PREP_ISBA_CONF',0,ZHOOK_HANDLE)
 HFILE    = '                         '
 HFILETYPE    = '      '
 !
@@ -164,6 +170,7 @@ SELECT CASE (HVAR)
     END IF
     IF (HVAR=='WGI    ' .AND. HFILETYPE=='ASCLLV') THEN
        OUNIF = .TRUE.
+       IF (LHOOK) CALL DR_HOOK('READ_PREP_ISBA_CONF',1,ZHOOK_HANDLE)
        RETURN
     ENDIF
   CASE ('TG     ')
@@ -216,4 +223,5 @@ END SELECT
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_PREP_ISBA_CONF',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PREP_ISBA_CONF

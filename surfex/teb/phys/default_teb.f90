@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_DEFAULT_TEB
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE DEFAULT_TEB(HZ0H,PTSTEP,POUT_TSTEP)
@@ -16,6 +18,8 @@ END MODULE MODI_DEFAULT_TEB
 !
 !     ########################################################################
       SUBROUTINE DEFAULT_TEB(HZ0H,PTSTEP,POUT_TSTEP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !!****  *DEFAULT_TEB* - routine to set default values for the configuration for TEB scheme
@@ -66,10 +70,13 @@ REAL,              INTENT(OUT) :: POUT_TSTEP ! time step for writing
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEFAULT_TEB',0,ZHOOK_HANDLE)
 HZ0H       = 'MASC95'
 PTSTEP     = XUNDEF
 POUT_TSTEP = XUNDEF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEFAULT_TEB',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_TEB

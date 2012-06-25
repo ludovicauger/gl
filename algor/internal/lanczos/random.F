@@ -1,4 +1,6 @@
       REAL FUNCTION RANDOM(IY)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C     random is a uniform random number generator based  on  theory  and
 C    suggestions  given  in  d.e.knuth (1969),  vol  2.  the integer  iy
@@ -18,6 +20,8 @@ C     .. Intrinsic Functions ..
 C     .. Data statements ..
       DATA                             M2, ITWO/0, 2/
 C     .. Executable Statements ..
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('RANDOM',0,ZHOOK_HANDLE)
       IF (M2.EQ.0) THEN
 C
 C        if first entry, compute machine integer word length
@@ -60,5 +64,5 @@ C     overflow affects the sign bit
 C
       IF (IY.LT.0) IY = (IY+M2) + M2
       RANDOM = REAL(IY)*S
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('RANDOM',1,ZHOOK_HANDLE)
       END

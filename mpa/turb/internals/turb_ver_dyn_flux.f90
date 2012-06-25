@@ -12,6 +12,8 @@
                       PTKEM,PLM,PWU,PWV,                            &
                       PRUS,PRVS,PRWS,                               &
                       PDP,PTP                                       )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################
 !
 !
@@ -311,6 +313,8 @@ REAL :: ZTIME1, ZTIME2
 !*       1.   PRELIMINARIES
 !             -------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TURB_VER_DYN_FLUX',0,ZHOOK_HANDLE)
 IIU=SIZE(PUM,1)
 IIE=IIU-JPHEXT
 IIB=1+JPHEXT
@@ -691,4 +695,5 @@ END IF
 !
 !----------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('TURB_VER_DYN_FLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE TURB_VER_DYN_FLUX

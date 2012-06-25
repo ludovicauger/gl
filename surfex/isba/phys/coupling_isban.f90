@@ -8,6 +8,8 @@ SUBROUTINE COUPLING_ISBA_n(HPROGRAM, HCOUPLING,                                 
                PPEW_A_COEF, PPEW_B_COEF,                                                   &
                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
                HTEST                                                                       )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *COUPLING_ISBA_n * - Driver for ISBA time step   
@@ -373,6 +375,8 @@ INTEGER :: JSV, IDST, ISLT, IMOMENT
 INTEGER :: ILUOUT
 !
 ! --------------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_N',0,ZHOOK_HANDLE)
 IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('COUPLING_ISBAN: FATAL ERROR DURING ARGUMENT TRANSFER')
 END IF
@@ -1052,6 +1056,7 @@ DEALLOCATE(ZCPL_IFLOOD)
 !
 !==========================================================================================
 !
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_N',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !=======================================================================================
@@ -1065,6 +1070,8 @@ INTEGER JJ
 !
 ! input arguments:
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_N:PACK_ISBA_FORCING_OUTPUTS',0,ZHOOK_HANDLE)
 ALLOCATE(ZP_SUNTIME    (KSIZE))
 ALLOCATE(ZP_ZREF       (KSIZE))
 ALLOCATE(ZP_UREF       (KSIZE))
@@ -1146,6 +1153,7 @@ DO JJ=1,KSIZE
 ENDDO
 !
 !
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_N:PACK_ISBA_FORCING_OUTPUTS',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_ISBA_FORCING_OUTPUTS
 !=======================================================================================
 SUBROUTINE UNPACK_ISBA_FORCING_OUTPUTS(KTILE,KSIZE,KMASK)
@@ -1157,6 +1165,8 @@ INTEGER, INTENT(IN), DIMENSION(:) :: KMASK
 INTEGER :: JJ   ! loop counter
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_N:UNPACK_ISBA_FORCING_OUTPUTS',0,ZHOOK_HANDLE)
 CALL UNDEF_ISBA_FORCING_OUTPUTS(KTILE)
 !
 ZSFTS_TILE(:,:,:) = 0.
@@ -1218,12 +1228,15 @@ DEALLOCATE(ZP_EXNS       )
 DEALLOCATE(ZP_ALFA       )
 !
 !
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_N:UNPACK_ISBA_FORCING_OUTPUTS',1,ZHOOK_HANDLE)
 END SUBROUTINE UNPACK_ISBA_FORCING_OUTPUTS
 !=======================================================================================
 SUBROUTINE ALLOC_WORK(KSIZE)
 !
 INTEGER, INTENT(IN) :: KSIZE
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_N:ALLOC_WORK',0,ZHOOK_HANDLE)
 ALLOCATE(ZP_ALBNIR_WITH_SNOW          (KSIZE))
 ALLOCATE(ZP_ALBVIS_WITH_SNOW          (KSIZE))
 ALLOCATE(ZP_ALBUV_WITH_SNOW           (KSIZE))
@@ -1242,10 +1255,13 @@ ALLOCATE(ZP_FFGNOS                    (KSIZE))
 ALLOCATE(ZP_FFVNOS                    (KSIZE))
 ALLOCATE(ZP_FALB                      (KSIZE))
 !
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_N:ALLOC_WORK',1,ZHOOK_HANDLE)
 END SUBROUTINE ALLOC_WORK
 !=======================================================================================
 SUBROUTINE DEALLOC_WORK
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_N:DEALLOC_WORK',0,ZHOOK_HANDLE)
 DEALLOCATE(ZP_ALBNIR_WITH_SNOW         )
 DEALLOCATE(ZP_ALBVIS_WITH_SNOW         )
 DEALLOCATE(ZP_ALBUV_WITH_SNOW          )
@@ -1264,6 +1280,7 @@ DEALLOCATE(ZP_FFGNOS                   )
 DEALLOCATE(ZP_FFVNOS                   )
 DEALLOCATE(ZP_FALB                     )
 !
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_N:DEALLOC_WORK',1,ZHOOK_HANDLE)
 END SUBROUTINE DEALLOC_WORK
 !==========================================================================================
 SUBROUTINE UNPACK_CH_BIO(KTILE,KSIZE,KMASK)
@@ -1275,6 +1292,8 @@ INTEGER, INTENT(IN), DIMENSION(:) :: KMASK
 INTEGER :: JJ   ! loop counter
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_N:UNPACK_CH_BIO',0,ZHOOK_HANDLE)
 CALL UNDEF_CH_BIO(KTILE)
 !
 DO JJ=1,KSIZE
@@ -1286,11 +1305,14 @@ DO JJ=1,KSIZE
 ENDDO
 !
 !
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_N:UNPACK_CH_BIO',1,ZHOOK_HANDLE)
 END SUBROUTINE UNPACK_CH_BIO
 !==========================================================================================
 SUBROUTINE UNDEF_ISBA_FORCING_OUTPUTS(KTILE)
 INTEGER, INTENT(IN) :: KTILE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_N:UNDEF_ISBA_FORCING_OUTPUTS',0,ZHOOK_HANDLE)
 ZSFTQ_TILE   (:,KTILE) = XUNDEF
 ZSFTH_TILE   (:,KTILE) = XUNDEF
 ZSFCO2_TILE  (:,KTILE) = XUNDEF
@@ -1301,13 +1323,17 @@ ZDIR_ALB_TILE(:,:,KTILE) = XUNDEF
 ZSCA_ALB_TILE(:,:,KTILE) = XUNDEF
 ZEMIS_TILE   (:,KTILE) = XUNDEF
 
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_N:UNDEF_ISBA_FORCING_OUTPUTS',1,ZHOOK_HANDLE)
 END SUBROUTINE UNDEF_ISBA_FORCING_OUTPUTS
 !==========================================================================================
 SUBROUTINE UNDEF_CH_BIO(KTILE)
 INTEGER, INTENT(IN) :: KTILE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_N:UNDEF_CH_BIO',0,ZHOOK_HANDLE)
 ZSW_FORBIO(:,KTILE)   =  XUNDEF
 
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_N:UNDEF_CH_BIO',1,ZHOOK_HANDLE)
 END SUBROUTINE UNDEF_CH_BIO
 !==========================================================================================
 !

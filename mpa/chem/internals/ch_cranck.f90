@@ -1,6 +1,8 @@
 !     ######spl
 SUBROUTINE CH_CRANCK(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT, KMI, &
                        PALPHA)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    #########################################################################
 !!
 !!*** *CH_CRANCK*
@@ -82,6 +84,8 @@ REAL, DIMENSION(KVECNPT,KEQ,KEQ) :: ZBVECT
 !*       1.   CALCULATE FIRST GUESS FOR ITERATION (ZYN)
 !        ----------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_CRANCK',0,ZHOOK_HANDLE)
 CALL CH_FCN(PTSIMUL,PCONC,ZF,KMI,KVECNPT,KEQ)
 ZYN(:,:) = PCONC(:,:) + PALPHA*PDTACT*ZF(:,:)
 PNEWCONC(:,:) = PCONC(:,:)
@@ -151,4 +155,5 @@ newton: DO WHILE (MAXVAL(ZERR).GT.ZMAXERR)
 !
 END DO newton
 !
+IF (LHOOK) CALL DR_HOOK('CH_CRANCK',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_CRANCK

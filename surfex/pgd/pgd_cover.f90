@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_PGD_COVER
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PGD_COVER(HPROGRAM)
@@ -14,6 +16,8 @@ END MODULE MODI_PGD_COVER
 !
 !     ##############################################################
       SUBROUTINE PGD_COVER(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_COVER* monitor for averaging and interpolations of cover fractions
@@ -116,6 +120,8 @@ NAMELIST/NAM_COVER/ YCOVER, YFILETYPE, XUNIF_COVER, XRM_COVER, XRM_COAST, XRM_LA
 !*    1.      Initializations
 !             ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PGD_COVER',0,ZHOOK_HANDLE)
 XUNIF_COVER(:) = 0.
 YCOVER         = '                          '
 YFILETYPE      = '      '
@@ -309,4 +315,5 @@ NDIM_TOWN      = COUNT(XTOWN  (:) > 0.0)
 NDIM_FULL      = NL
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PGD_COVER',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_COVER

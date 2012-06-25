@@ -18,7 +18,6 @@ USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NGLOBX   ,&
  & EDLON    ,EDLAT    ,SMASK    ,SMANQ    ,SALBB    ,&
  & SALBM    ,SEMIB    ,SEMIM    ,SDEPN    ,SDEPX  
 
-#ifdef DOC
 !**** *INCLI7*
 
 !     PURPOSE
@@ -93,8 +92,8 @@ USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NGLOBX   ,&
 !     S. Kertesz  00-04-26  bug in height correction
 !     M.Hamrud    03-10-01  CY28 Cleaning
 !     D. Giard    04-09-15  cleaning
-
-#endif
+!     K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -124,16 +123,21 @@ INTEGER(KIND=JPIM) :: I, I1LA, I1LO, I2LA, I2LO, IA, IARI, IARP, IC, ID, IDLA, &
 LOGICAL :: LLCOSP, LLDPS, LLIMST, LLITP, LLMSK, LLOPEN,&
  & LLPOLE, LLREL, LLTPL, LLTSL  
 
+!     ------------------------------------------------------------------
+
+INTERFACE
+#include "chien.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "chien.intfb.h"
 #include "chk923.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('INCLI7',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
 !        -------------------
-
-IF (LHOOK) CALL DR_HOOK('INCLI7',0,ZHOOK_HANDLE)
 
 !     1.1 Miscellaneous
 

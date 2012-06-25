@@ -1,5 +1,7 @@
 !     ###################
       MODULE MODI_TRIDIAG_SURF
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###################
 INTERFACE
 !
@@ -38,6 +40,8 @@ END MODULE MODI_TRIDIAG_SURF
 !      #################################################
        SUBROUTINE TRIDIAG_SURF(PVARM,PF,PDFDDTDZ,PEXT,PDEXTDV,PTSTEP,  &
                                  PDZZ,PDZM,PVARP,OIMPL,PALFA,PBETA     )
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      #################################################
 !
 !
@@ -201,6 +205,8 @@ REAL                                 :: ZIMPL  ! implicitation coefficient
 !*      1.  Preliminaries
 !           -------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TRIDIAG_SURF',0,ZHOOK_HANDLE)
 ZIMPL = 1
 !
 IK = SIZE(PF,2)
@@ -326,4 +332,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('TRIDIAG_SURF',1,ZHOOK_HANDLE)
 END SUBROUTINE TRIDIAG_SURF

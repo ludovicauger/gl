@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE WRITE_SURFX0_ARO(HREC,PFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX0* - routine to read a real scalar
@@ -60,11 +62,14 @@ INTEGER           :: ILEN
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX0_ARO',0,ZHOOK_HANDLE)
 IF(  ( HREC=='LAT0' .OR. HREC=='LON0'                                  &
                       .OR. HREC=='RPK' .OR. HREC=='BETA'               &
                       .OR. HREC=='LATORI'.OR. HREC=='LONORI'  )        &
    .AND. CSTORAGE_TYPE/='PG' .AND. CSTORAGE_TYPE/='SU'        ) THEN
 
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX0_ARO',1,ZHOOK_HANDLE)
 RETURN
 !
 ELSE
@@ -81,4 +86,5 @@ ELSE
 END IF
 
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX0_ARO',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX0_ARO

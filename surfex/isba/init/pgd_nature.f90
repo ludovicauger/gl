@@ -1,5 +1,7 @@
 !     #######################
       MODULE MODI_PGD_NATURE
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
       SUBROUTINE PGD_NATURE(HPROGRAM,OECOCLIMAP)
@@ -16,6 +18,8 @@ END MODULE MODI_PGD_NATURE
 !
 !     #############################################################
       SUBROUTINE PGD_NATURE(HPROGRAM,OECOCLIMAP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *PGD_NATURE* - routine to choose initialization of vegetation scheme
@@ -72,9 +76,13 @@ LOGICAL,          INTENT(IN)  :: OECOCLIMAP ! T if parameters are computed with 
 !*       2.     Selection of surface scheme
 !               ---------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PGD_NATURE',0,ZHOOK_HANDLE)
 IF (CNATURE=='NONE  ') THEN
+  IF (LHOOK) CALL DR_HOOK('PGD_NATURE',1,ZHOOK_HANDLE)
   RETURN
 ELSE IF (CNATURE=='FLUX  ') THEN
+  IF (LHOOK) CALL DR_HOOK('PGD_NATURE',1,ZHOOK_HANDLE)
   RETURN
 ELSE IF (CNATURE=='ISBA  ' .OR. CNATURE=='TSZ0') THEN
   CALL PGD_ISBA(HPROGRAM,OECOCLIMAP)
@@ -82,4 +90,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PGD_NATURE',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_NATURE

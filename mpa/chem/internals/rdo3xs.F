@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE rdo3xs(nw,wl,xso3,s226,s263,s298)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -79,6 +81,8 @@ C*********** from WMO 1985 Ozone Assessment
 C from 175.439 to 847.500 nm
 C use value at 273 K
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('RDO3XS',0,ZHOOK_HANDLE)
       fil = 'DATAE1/wmo85'
       OPEN(UNIT=kin,FILE='DATAE1/wmo85',STATUS='old')
       DO 11, i = 1, 3
@@ -175,5 +179,6 @@ C J. Geophys. Res., vol. 91, 14501-14508, 1986.
 
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('RDO3XS',1,ZHOOK_HANDLE)
       RETURN
       END

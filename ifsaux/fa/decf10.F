@@ -1,5 +1,7 @@
       INTEGER FUNCTION DECF10 (  KGRIB,  KLENG, KDECAL, KFAORI, KFAMOD,
      X                          KNBIMO )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C****
 C     Fonction "DECF10"
 C
@@ -116,6 +118,8 @@ C**
 C     1.  -  INITIALISATIONS ET CONTROLES.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('DECF10',0,ZHOOK_HANDLE)
       IREPON = 0
       KFAORI = -9999
       KFAMOD = KFAORI
@@ -225,6 +229,6 @@ C
 C
       DECF10 = IREPON
 C
-      RETURN
-C
+      IF (LHOOK) CALL DR_HOOK('DECF10',1,ZHOOK_HANDLE)
+
       END

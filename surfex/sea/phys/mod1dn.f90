@@ -1,4 +1,6 @@
 MODULE MODI_MOD1D_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   INTERFACE 
     SUBROUTINE MOD1D_n(PTIME,PLW,PSCA_SW,PDIR_SW,&
          &PSFTH,PSFTQ,PSFU,PSFV,PRAIN,PSST)
@@ -21,6 +23,8 @@ END MODULE MODI_MOD1D_n
 !############################################################################
     SUBROUTINE MOD1D_n(PTIME,PLW,PSCA_SW,PDIR_SW,&
          &PSFTH,PSFTQ,PSFU,PSFV,PRAIN,PSST)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################################
 !
 !!****  *MOD1D_n*  
@@ -99,6 +103,8 @@ LOGICAL :: GCALLMIXT, GTIMEOK
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MOD1D_N',0,ZHOOK_HANDLE)
 ALLOCATE(ZSEATEMP(SIZE(PSFTH)))
 !
 ITIME=INT(PTIME)
@@ -149,4 +155,5 @@ ENDIF
 DEALLOCATE(ZSEATEMP)
 !!-------------------------------------------------------------------------------
 !!-----------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MOD1D_N',1,ZHOOK_HANDLE)
 END SUBROUTINE MOD1D_n

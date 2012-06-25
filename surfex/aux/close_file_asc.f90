@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_CLOSE_FILE_ASC
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE CLOSE_FILE_ASC(HPROGRAM,KUNIT )
@@ -14,6 +16,8 @@ END MODULE MODI_CLOSE_FILE_ASC
 !
 !     #######################################################
       SUBROUTINE CLOSE_FILE_ASC(HPROGRAM,KUNIT )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *CLOSE_FILE_ASC* - closes files read by surface in MESOHN
@@ -63,8 +67,11 @@ INTEGER,           INTENT(IN)  :: KUNIT    ! logical unit of file
 !* closes the file
 !  -------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CLOSE_FILE_ASC',0,ZHOOK_HANDLE)
 CLOSE(KUNIT)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('CLOSE_FILE_ASC',1,ZHOOK_HANDLE)
 END SUBROUTINE CLOSE_FILE_ASC

@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE AROCLOSE_NAMELIST(HPROGRAM,KLUNAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *AROCLOSE_NAMELIST* - closes namelists read by surface in AROME
@@ -52,9 +54,12 @@ INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
 !* closes the namelist
 !  -------------------
 !
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('AROCLOSE_NAMELIST',0,ZHOOK_HANDLE)
   CLOSE(KLUNAM)
   CNAM = '                            '
 !
 !------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AROCLOSE_NAMELIST',1,ZHOOK_HANDLE)
 END SUBROUTINE AROCLOSE_NAMELIST

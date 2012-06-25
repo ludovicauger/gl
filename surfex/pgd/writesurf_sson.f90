@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_WRITESURF_SSO_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_SSO_n(HPROGRAM)
@@ -12,6 +14,8 @@ END MODULE MODI_WRITESURF_SSO_n
 !
 !     #################################
       SUBROUTINE WRITESURF_SSO_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################
 !
 !!****  *WRITESURF_SSO_n* - writes orographic fields
@@ -69,6 +73,8 @@ CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 !               ---------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITESURF_SSO_N',0,ZHOOK_HANDLE)
 YRECFM='AVG_ZS'
 YCOMMENT='X_Y_AVG_ZS (M)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_ZS(:),IRESP,HCOMMENT=YCOMMENT)
@@ -147,4 +153,5 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XAOSJM(:),IRESP,HCOMMENT=YCOMMENT)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITESURF_SSO_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_SSO_n

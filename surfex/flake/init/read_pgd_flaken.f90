@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_READ_PGD_FLAKE_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_PGD_FLAKE_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_READ_PGD_FLAKE_n
 !
 !     #########################################
       SUBROUTINE READ_PGD_FLAKE_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *READ_PGD_FLAKE_n* - read FLAKE physiographic fields
@@ -90,6 +94,8 @@ INTEGER :: JCOVER  ! loop counter on cover types
 !
 !* 1D physical dimension
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_PGD_FLAKE_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_WATER'
 CALL GET_TYPE_DIM_n('WATER ',NDIM)
 !
@@ -160,5 +166,6 @@ ALLOCATE(XEXTCOEF_ICE   (NDIM))
 ALLOCATE(XEXTCOEF_SNOW  (NDIM))
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_PGD_FLAKE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PGD_FLAKE_n
 

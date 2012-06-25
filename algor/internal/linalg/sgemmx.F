@@ -3,6 +3,8 @@
       SUBROUTINE SGEMMX(NRP,NCP,M,
      &                  ONE,SA,IAC,IAR,SB,IBC,IBR,
      &                  ZER,SC,ICC,ICR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C  Fortran subroutine equivalent to SGEMMX using SSLII dvmggm routine
 C
@@ -15,10 +17,15 @@ C
 C
 C   Check if ONE and ZERO have valid values, else ABORT
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SGEMMX',0,ZHOOK_HANDLE)
       IF (ONE.NE.1.0D0.OR.ZER.NE.0.0D0)
      &     CALL ABOR1(' UNVALID ARGUMENTS IN SGEMMX CALL')
 c
-      if(ncp.eq.0) return
+      if(ncp.eq.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 c
 !$OMP PARALLEL PRIVATE(i,j,k)
 !OMP DO
@@ -47,12 +54,14 @@ c
         SC(1+(I-1)*ICC+(K-1)*ICR)=c(i,k)
 1200  continue
 !$OMP END PARALLEL DO
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
       END
 #elif defined(USE_MATMUL)
       SUBROUTINE SGEMMX(NRP,NCP,M,
      &                  ONE,SA,IAC,IAR,SB,IBC,IBR,
      &                  ZER,SC,ICC,ICR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C  Fortran subroutine equivalent to SGEMMX using MATMUL function
 C  Written by F. Vana (august 2004)
@@ -69,10 +78,15 @@ C
 C
 C   Check if ONE and ZERO have valid values, else ABORT
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SGEMMX',0,ZHOOK_HANDLE)
       IF((ONE.NE.1.0.OR.ZER.NE.0.0).and.(ONE.NE.1.0D0.OR.ZER.NE.0.0D0))
      &     CALL ABOR1(' UNVALID ARGUMENTS IN SGEMMX CALL')
 C
-      if(ncp.eq.0) return
+      if(ncp.eq.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C  Preparation for matrix multiplication
 C
@@ -110,13 +124,14 @@ C
         SC(1+(I-1)*ICC+(K-1)*ICR)=c(i,k)
 1200  continue
 !$OMP END PARALLEL DO
-
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
       END
 #elif defined(RS6K)
       SUBROUTINE SGEMMX(NRP,NCP,M,
      &                  ONE,SA,IAC,IAR,SB,IBC,IBR,
      &                  ZER,SC,ICC,ICR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C  Fortran subroutine equivalent to SGEMMX using DGEMUL essl routine
 C
@@ -131,6 +146,8 @@ C     REAL A(NRP,m),B(m,NCP),C(NRP,NCP)
 C
 C   Check if ONE and ZERO have valid values, else ABORT
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SGEMMX',0,ZHOOK_HANDLE)
       PA=LOC(A)
       PB=LOC(B)
       PC=LOC(C)
@@ -144,7 +161,10 @@ C
       IF (ONE.NE.1.0D0.OR.ZER.NE.0.0D0)
      &     CALL ABOR1(' UNVALID ARGUMENTS IN SGEMMX CALL')
 C
-      if(ncp.eq.0) return
+      if(ncp.eq.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       if(pa.eq.loc(a)) then
         if(iar.gt.iac) then
@@ -233,13 +253,14 @@ C     CALL DGEMM('N','N',NRP,NCP,M,ONE,A,NRP,B,M,ZER,C,NRP)
           enddo
         endif
       endif
-
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
       END
 #elif defined(VPP)
       SUBROUTINE SGEMMX(NRP,NCP,M,
      & ONE,SA,IAC,IAR,SB,IBC,IBR,
      & ZER,SC,ICC,ICR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !  Fortran subroutine equivalent to SGEMMX using SSLII dvmggm routine
 !
@@ -261,13 +282,18 @@ C     CALL DGEMM('N','N',NRP,NCP,M,ONE,A,NRP,B,M,ZER,C,NRP)
 !
 !   Check if ONE and ZERO have valid values, else ABORT
 !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SGEMMX',0,ZHOOK_HANDLE)
       IF (ONE.NE.1.0D0.OR.ZER.NE.0.0D0) then
            write(0,*) ' INVALID ARGUMENTS IN SGEMMX CALL'
            stop
       ENDIF
 !
 
-      if(ncp.eq.0) return
+      if(ncp.eq.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 
       nsize = 8 + (nrp+8)*m + (m+8)*ncp + (nrp+8)*ncp
 
@@ -366,13 +392,14 @@ C     CALL DGEMM('N','N',NRP,NCP,M,ONE,A,NRP,B,M,ZER,C,NRP)
       endif
 
       deallocate(a)
-
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
       END
 #else
       SUBROUTINE SGEMMX(NRP,NCP,M,
      &                  ONE,SA,IAC,IAR,SB,IBC,IBR,
      &                  ZER,SC,ICC,ICR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C  Fortran subroutine equivalent to SGEMMX, made from CRAY MXMA(3SCI)
 C  See page 170 in CRAY Res. SR-2081 5.0
@@ -386,6 +413,8 @@ C
 C
 C   Check if ONE and ZERO have valid values, else ABORT
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SGEMMX',0,ZHOOK_HANDLE)
       IF((ONE.NE.1.0.OR.ZER.NE.0.0).and.(ONE.NE.1.0D0.OR.ZER.NE.0.0D0))
      &     CALL ABOR1(' UNVALID ARGUMENTS IN SGEMMX CALL')
 C  Initialize product
@@ -407,6 +436,6 @@ C        (C(I,K):=C(I,K)+A(I,J)*B(J,K))
 210     CONTINUE
 220    CONTINUE
 230   CONTINUE
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
       END
 #endif

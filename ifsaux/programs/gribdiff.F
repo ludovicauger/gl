@@ -1,4 +1,6 @@
       program gribdiff
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       implicit none
 
       integer iargc
@@ -17,6 +19,8 @@
       REAL, allocatable :: diff(:)
       integer, allocatable :: index(:)
       
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('GRIBDIFF',0,ZHOOK_HANDLE)
       if (iargc() /= 2) then
          print *,'Usage: gribdiff file_1 file_2'
          stop '*Error*'
@@ -161,4 +165,5 @@ c      do k=1,num_fields
          endif
       enddo
 
+      IF (LHOOK) CALL DR_HOOK('GRIBDIFF',1,ZHOOK_HANDLE)
       END PROGRAM GRIBDIFF

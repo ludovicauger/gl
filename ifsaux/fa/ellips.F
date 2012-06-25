@@ -1,4 +1,6 @@
       SUBROUTINE ELLIPS(KSMAX,KMSMAX,KNTMP,KMTMP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C ***ELLIPS*** - General routine for computing elliptic truncation
 C
@@ -44,6 +46,8 @@ C
 C
       REAL (KIND=JPDBLR) ZEPS, ZKN, ZKM, ZAUXIL
 C
+       REAL(KIND=JPRB) :: ZHOOK_HANDLE
+       IF (LHOOK) CALL DR_HOOK('ELLIPS',0,ZHOOK_HANDLE)
        ZEPS=1.E-10
        ZAUXIL=0.
 C
@@ -59,7 +63,7 @@ C
       IF( KMSMAX.EQ.0 )THEN
          KNTMP(0)=KSMAX
       ELSE
-	 KNTMP(0)=KSMAX
+         KNTMP(0)=KSMAX
          KNTMP(KMSMAX)=0
       ENDIF
 C
@@ -73,11 +77,12 @@ C
  210  CONTINUE
 
       IF( KSMAX.EQ.0 )THEN
-	 KMTMP(0)=KMSMAX
+         KMTMP(0)=KMSMAX
       ELSE
-	 KMTMP(0)=KMSMAX
+         KMTMP(0)=KMSMAX
          KMTMP(KSMAX)=0
       ENDIF
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('ELLIPS',1,ZHOOK_HANDLE)
       END      

@@ -1,4 +1,6 @@
       SUBROUTINE FADIES ( KREP, KNUMER, KDATEF )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C      Sous-programme permettant d'obtenir la date d'un fichier ouvert
@@ -26,6 +28,8 @@ C**
 C     1.  -  CONTROLES DES PARAMETRES D'APPEL, ET INITIALISATIONS.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FADIES',0,ZHOOK_HANDLE)
       LLVERF=.FALSE.
       CALL FANUMU (KNUMER,IRANG)
 C
@@ -71,6 +75,7 @@ C
       IF (LLFATA.OR.IXNVMS(IRANG).EQ.2) THEN
         INIMES=2
       ELSE
+        IF (LHOOK) CALL DR_HOOK('FADIES',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 C
@@ -85,5 +90,6 @@ C
      S               .FALSE.)
       ENDIF
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FADIES',1,ZHOOK_HANDLE)
       END

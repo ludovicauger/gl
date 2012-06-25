@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE CH_SIS(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT, KMI)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ######################################################################
 !!
 !!*** *CH_SIS*
@@ -69,6 +71,8 @@ INTEGER :: IFAIL, JI,JJ
 !*       1.   CALCULATE FIRST DERIVATIVE AND JACOBIAN
 !        --------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_SIS',0,ZHOOK_HANDLE)
 CALL CH_FCN(PTSIMUL,PCONC,ZDCDTVECT,KMI,KVECNPT,KEQ)
 !
 !%kloos%
@@ -113,4 +117,5 @@ PNEWCONC(JJ,:) = PCONC(JJ,:) + PDTACT * ZDCDT(:)
 ENDDO
 !%
 !
+IF (LHOOK) CALL DR_HOOK('CH_SIS',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_SIS

@@ -15,8 +15,6 @@ SAVE
 !     NAME        TYPE                   MEANING
 !     ----        ----                   -------
 !     RCLEAR        R       CLEAR
-!     RPCLOU        R       PARTLY CLOUDY
-!     RCLOUD        R       CLOUDY
 
 !     OUTPUT (CMA) RETRIEVAL CODES
 
@@ -27,8 +25,6 @@ SAVE
 !     NCLOUD        I       CLOUDY
 
 REAL(KIND=JPRB) :: RCLEAR
-REAL(KIND=JPRB) :: RPCLOU
-REAL(KIND=JPRB) :: RCLOUD
 
 !-----------------------------------------------------------------------
 

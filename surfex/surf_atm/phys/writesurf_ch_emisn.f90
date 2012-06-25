@@ -1,5 +1,7 @@
 !     ###########################
       MODULE MODI_WRITESURF_CH_EMIS_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################
 INTERFACE
       SUBROUTINE WRITESURF_CH_EMIS_n(HPROGRAM)
@@ -12,6 +14,8 @@ END MODULE MODI_WRITESURF_CH_EMIS_n
 !
 !     ##########################################################
       SUBROUTINE WRITESURF_CH_EMIS_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################
 !
 !!****  *WRITESURF_CH_EMIS_n* - routine to write chemistry emission fields
@@ -69,6 +73,8 @@ REAL,DIMENSION(:,:),   ALLOCATABLE :: ZWORK2D
 !*       1.     Chemical Emission fields :
 !               --------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITESURF_CH_EMIS_N',0,ZHOOK_HANDLE)
 YRECFM='EMISFILE_NBR'
 YCOMMENT='Total number of 2D emission files.'
 CALL WRITE_SURF(HPROGRAM,YRECFM,NEMIS_NBR,IRESP,HCOMMENT=YCOMMENT)
@@ -172,4 +178,5 @@ IF (ALLOCATED(ZWORK2D)) DEALLOCATE(ZWORK2D,ITIME,IINDEX)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITESURF_CH_EMIS_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_CH_EMIS_n

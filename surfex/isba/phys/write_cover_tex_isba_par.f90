@@ -1,4 +1,6 @@
 MODULE MODI_WRITE_COVER_TEX_ISBA_PAR
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 INTERFACE
 !
@@ -15,6 +17,8 @@ END MODULE MODI_WRITE_COVER_TEX_ISBA_PAR
 !
 !     ##########################
       SUBROUTINE WRITE_COVER_TEX_ISBA_PAR(KPATCH,KLAYER,HISBA,HPHOTO)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 !
 !!**** *WRITE_COVER_TEX* writes the ISBA data arrays into a tex file
@@ -114,7 +118,12 @@ LOGICAL, DIMENSION(JPCOVER,KPATCH, 12   ) :: GSTRESS
 
 !-------------------------------------------------------------------------------
 !
-IF (NTEX==0) RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_ISBA_PAR',0,ZHOOK_HANDLE)
+IF (NTEX==0)  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_ISBA_PAR',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 GLINE=.FALSE.
 !
 ZCOVER(:,:) = 0.
@@ -647,4 +656,5 @@ END DO
 !-------------------------------------------------------------------------------
 !
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_ISBA_PAR',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_COVER_TEX_ISBA_PAR

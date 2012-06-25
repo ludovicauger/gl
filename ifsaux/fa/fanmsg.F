@@ -1,4 +1,6 @@
       SUBROUTINE FANMSG ( KNIVAU )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Ce sous-programme se charge de mettre le Niveau Global d'
@@ -31,6 +33,8 @@ C
 C
       DATA LLPREA /.TRUE./
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FANMSG',0,ZHOOK_HANDLE)
       IF (LLPREA) THEN
         CALL FARINE (2)
         LLPREA=.FALSE.
@@ -53,6 +57,7 @@ C
       ELSEIF (IREP.NE.0) THEN
         INIMES=0
       ELSEIF (INIMES.NE.2) THEN
+        IF (LHOOK) CALL DR_HOOK('FANMSG',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 C
@@ -69,5 +74,6 @@ C
       CALL FAIPAR (INUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,CLACTI,
      S             .FALSE.)
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FANMSG',1,ZHOOK_HANDLE)
       END

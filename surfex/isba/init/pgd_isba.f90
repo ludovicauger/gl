@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_PGD_ISBA
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PGD_ISBA(HPROGRAM,OECOCLIMAP)
@@ -16,6 +18,8 @@ END MODULE MODI_PGD_ISBA
 !
 !     ##############################################################
       SUBROUTINE PGD_ISBA(HPROGRAM,OECOCLIMAP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_ISBA* monitor for averaging and interpolations of ISBA physiographic fields
@@ -132,6 +136,8 @@ REAL                     :: XUNIF_WDRAIN     ! uniform subgrid drainage paramete
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PGD_ISBA',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !-------------------------------------------------------------------------------
@@ -290,5 +296,6 @@ END IF
 
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PGD_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_ISBA
 

@@ -1,5 +1,7 @@
 !     ######spl
       subroutine sgesl(a,lda,n,ipvt,b,job)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       integer lda,n,ipvt(1),job
       real a(lda,1),b(1)
 c
@@ -62,6 +64,8 @@ c
       real sdot,t
       integer k,kb,l,nm1
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SGESL',0,ZHOOK_HANDLE)
       nm1 = n - 1
       if (job .ne. 0) go to 50
 c
@@ -114,5 +118,6 @@ c
    80    continue
    90    continue
   100 continue
+      IF (LHOOK) CALL DR_HOOK('SGESL',1,ZHOOK_HANDLE)
       return
       end

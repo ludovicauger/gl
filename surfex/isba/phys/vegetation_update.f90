@@ -1,5 +1,7 @@
 !##########################
 MODULE MODI_VEGETATION_UPDATE
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##########################
 !
 INTERFACE
@@ -119,6 +121,8 @@ END MODULE MODI_VEGETATION_UPDATE
                      PALBNIR_SOIL, PALBVIS_SOIL, PALBUV_SOIL, PRE25,&
                      PCE_NITRO, PCF_NITRO, PCNA_NITRO,              &
                      TPSEED, TPREAP, PWATSUP, PIRRIG                )
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ###############################################################
 !!****  *VEGETATION EVOL*
 !!
@@ -254,6 +258,8 @@ INTEGER                                  :: IDECADE  ! decade of simulation
 !*      2.1    Decade
 !              ------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('VEGETATION_UPDATE',0,ZHOOK_HANDLE)
 IDECADE = 3 * ( TTIME%TDATE%MONTH - 1 ) + MIN(TTIME%TDATE%DAY-1,29) / 10 + 1
 !
 !*      2.2    From ecoclimap
@@ -305,4 +311,5 @@ IDECADE = 3 * ( TTIME%TDATE%MONTH - 1 ) + MIN(TTIME%TDATE%DAY-1,29) / 10 + 1
 !
 !-----------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('VEGETATION_UPDATE',1,ZHOOK_HANDLE)
 END SUBROUTINE VEGETATION_UPDATE

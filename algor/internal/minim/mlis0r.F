@@ -1,5 +1,7 @@
       subroutine mlis0r (n,simulr,proscar,xn,fn,fpn,t,tmin,tmax,d,g,
      1                   amd,amf,imp,io,logic,nap,napmax,x,niter)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c ----
 c
 c     mlis0 + minuscules + commentaires
@@ -36,6 +38,7 @@ c
      2 taa
       real ps
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
  1000 format (/4x,9h mlis0   ,4x,4hfpn=,e10.3,4h d2=,e9.2,
      1 7h  tmin=,e9.2,6h tmax=,e9.2)
  1001 format (/4x,7h mlis0r,3x,"stop on tmin",8x,
@@ -47,6 +50,7 @@ c
  1006 format (4x,7h mlis0r,14x,e18.8,12h      indic=,i3)
  1007 format (/4x,7h mlis0r,10x,"tmin forced to tmax")
  1008 format (/4x,7h mlis0r,10x,"inconsistent call")
+      IF (LHOOK) CALL DR_HOOK('MLIS0R',0,ZHOOK_HANDLE)
       if (n.gt.0 .and. fpn.lt.0. .and. t.gt.0.
      1 .and. tmax.gt.0. .and. amf.gt.0.
      1 .and. amd.gt.amf .and. amd.lt.1.) go to 5
@@ -252,7 +256,8 @@ c
   950 do 960 i=1,n
   960 x(i)=xn(i)+t*d(i)
       go to 100
-  999 return
+  999 continue
+      return
       end
 c
 c-----------------------------------------------------------------------

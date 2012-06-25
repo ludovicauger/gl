@@ -1,5 +1,7 @@
 !###############################
 MODULE MODI_INIT_OUTFN_SEA_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !###############################
 !
 INTERFACE
@@ -14,6 +16,8 @@ END MODULE MODI_INIT_OUTFN_SEA_n
 !
 !     ###############################
        SUBROUTINE INIT_OUTFN_SEA_n
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 !
 !!****  *INIT_OUTFN_SEA_n* -  create output files and defines variables
@@ -77,6 +81,8 @@ INTEGER                          :: JLAYER
 
 ! 1. Compute output lenght dimension
 !-----------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_OUTFN_SEA_N',0,ZHOOK_HANDLE)
 CALL GET_DIM_FULL_n(INI)
 CALL GET_OFFLINE_CONF(ZTSTEP_OUTPUT)
 
@@ -217,4 +223,5 @@ IF (LSBL) THEN
   END DO
 
 ENDIF
+IF (LHOOK) CALL DR_HOOK('INIT_OUTFN_SEA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_OUTFN_SEA_n

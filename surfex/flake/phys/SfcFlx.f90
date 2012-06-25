@@ -3,6 +3,8 @@
 !------------------------------------------------------------------------------
 
 MODULE SfcFlx
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !------------------------------------------------------------------------------
 !
@@ -314,6 +316,8 @@ REAL (KIND = ireals) ::    &
 !------------------------------------------------------------------------------
 
 ! Water-vapour correction function
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_LWRADATM',0,ZHOOK_HANDLE)
   f_wvpres_corr = c_watvap_corr_min + c_watvap_corr_e*SQRT(e_a) 
   f_wvpres_corr = MIN(f_wvpres_corr, c_watvap_corr_max)
 
@@ -363,6 +367,7 @@ SfcFlx_lwradatm = -c_lwrad_emis*tpsf_C_StefBoltz*T_a**4_iintegers  &
 !  End calculations
 !==============================================================================
 
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_LWRADATM',1,ZHOOK_HANDLE)
 END FUNCTION SfcFlx_lwradatm
 
 
@@ -433,12 +438,15 @@ REAL (KIND = ireals)              ::   &
 
 ! Long-wave radiation flux [W m^{-2}]
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_LWRADWSFC',0,ZHOOK_HANDLE)
 SfcFlx_lwradwsfc = c_lwrad_emis*tpsf_C_StefBoltz*T**4_iintegers
 
 !------------------------------------------------------------------------------
 !  End calculations
 !==============================================================================
 
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_LWRADWSFC',1,ZHOOK_HANDLE)
 END FUNCTION SfcFlx_lwradwsfc
 
 
@@ -599,6 +607,8 @@ REAL (KIND = ireals) ::    &
 !  Compute saturation specific humidity and the air density at T=T_s
 !------------------------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_MOMSENLAT',0,ZHOOK_HANDLE)
 wvpres_s = SfcFlx_satwvpres(T_s, h_ice)  ! Saturation water vapour pressure at T=T_s
 q_s = SfcFlx_spechum (wvpres_s, P_a)     ! Saturation specific humidity at T=T_s
 rho_a = SfcFlx_rhoair(T_s, q_s, P_a)     ! Air density at T_s and q_s (surface values)
@@ -849,6 +859,7 @@ Q_watvap_a_sf   = Q_watvap
 !  End calculations
 !==============================================================================
 
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_MOMSENLAT',1,ZHOOK_HANDLE)
 END SUBROUTINE SfcFlx_momsenlat
 
 
@@ -923,12 +934,15 @@ REAL (KIND = ireals)              ::  &
 
 ! Air density [kg m^{-3}] 
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_RHOAIR',0,ZHOOK_HANDLE)
 SfcFlx_rhoair = P/tpsf_R_dryair/T/(1._ireals+(1._ireals/tpsf_Rd_o_Rv-1._ireals)*q)
 
 !------------------------------------------------------------------------------
 !  End calculations
 !==============================================================================
 
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_RHOAIR',1,ZHOOK_HANDLE)
 END FUNCTION SfcFlx_rhoair
 
 
@@ -1022,6 +1036,8 @@ REAL (KIND = ireals) ::    &
 !  Start calculations
 !------------------------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_ROUGHNESS',0,ZHOOK_HANDLE)
 Water_or_Ice: IF(h_ice.LT.h_Ice_min_flk) THEN  ! Water surface  
 
 ! The Charnock parameter as dependent on dimensionless fetch
@@ -1082,6 +1098,7 @@ END IF Water_or_Ice
 !  End calculations
 !==============================================================================
 
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_ROUGHNESS',1,ZHOOK_HANDLE)
 END SUBROUTINE SfcFlx_roughness
 
 !==============================================================================
@@ -1166,6 +1183,8 @@ REAL (KIND = ireals), PARAMETER ::   &
 
 ! Saturation water vapour pressure [N m^{-2} = kg m^{-1} s^{-2}]
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_SATWVPRES',0,ZHOOK_HANDLE)
 IF(h_ice.LT.h_Ice_min_flk) THEN  ! Water surface
   SfcFlx_satwvpres = b1_vap*EXP(b2w_vap*(T-b3_vap)/(T-b4w_vap))
 ELSE                             ! Ice surface
@@ -1176,6 +1195,7 @@ END IF
 !  End calculations
 !==============================================================================
 
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_SATWVPRES',1,ZHOOK_HANDLE)
 END FUNCTION SfcFlx_satwvpres
 
 
@@ -1247,12 +1267,15 @@ REAL (KIND = ireals)              ::  &
 
 ! Specific humidity 
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_SPECHUM',0,ZHOOK_HANDLE)
 SfcFlx_spechum = tpsf_Rd_o_Rv*wvpres/(P-(1._ireals-tpsf_Rd_o_Rv)*wvpres)
 
 !------------------------------------------------------------------------------
 !  End calculations
 !==============================================================================
 
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_SPECHUM',1,ZHOOK_HANDLE)
 END FUNCTION SfcFlx_spechum
 
 
@@ -1327,6 +1350,8 @@ REAL (KIND = ireals)              ::  &
 
 ! Water vapour pressure [N m^{-2} = kg m^{-1} s^{-2}]
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_WVPRESWETBULB',0,ZHOOK_HANDLE)
 SfcFlx_wvpreswetbulb = satwvpres_bulb & 
                      - tpsf_c_a_p*P/tpsf_L_evap/tpsf_Rd_o_Rv*(T_dry-T_wetbulb)
 
@@ -1335,6 +1360,7 @@ SfcFlx_wvpreswetbulb = satwvpres_bulb &
 !  End calculations
 !==============================================================================
 
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_WVPRESWETBULB',1,ZHOOK_HANDLE)
 END FUNCTION SfcFlx_wvpreswetbulb
 
 

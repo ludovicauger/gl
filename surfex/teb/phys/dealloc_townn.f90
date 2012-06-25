@@ -1,5 +1,7 @@
 !     ######spl
     MODULE MODI_DEALLOC_TOWN_n
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -18,6 +20,8 @@ END INTERFACE
 END MODULE MODI_DEALLOC_TOWN_n
 !     ###############################################################################
 SUBROUTINE DEALLOC_TOWN_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *DEALLOC_TOWN_n * - Deallocate all arrays
@@ -54,6 +58,8 @@ IMPLICIT NONE
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEALLOC_TOWN_N',0,ZHOOK_HANDLE)
 IF (CTOWN=='TEB   ') THEN
   CALL DEALLOC_TEB_n
 ELSE IF (CTOWN=='FLUX  ') THEN
@@ -62,4 +68,5 @@ END IF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEALLOC_TOWN_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DEALLOC_TOWN_n

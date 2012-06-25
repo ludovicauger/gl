@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_READ_PREP_FLAKE_CONF
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE READ_PREP_FLAKE_CONF(HPROGRAM,HVAR,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,OUNIF)
@@ -20,6 +22,8 @@ END MODULE MODI_READ_PREP_FLAKE_CONF
 !
 !     #######################################################
       SUBROUTINE READ_PREP_FLAKE_CONF(HPROGRAM,HVAR,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,OUNIF)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *READ_PREP_FLAKE_CONF* - routine to read the configuration for
@@ -108,6 +112,8 @@ LOGICAL           :: GFOUND         ! Return code when searching namelist
 !-------------------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_PREP_FLAKE_CONF',0,ZHOOK_HANDLE)
 HFILE = '                         '
 HFILETYPE = '      '
 !
@@ -226,8 +232,10 @@ END SELECT
 IF (LEN_TRIM(HFILETYPE)==0 .AND. .NOT. OUNIF) THEN
    SELECT CASE (HVAR)
      CASE ('ZS     ')
+       IF (LHOOK) CALL DR_HOOK('READ_PREP_FLAKE_CONF',1,ZHOOK_HANDLE)
        RETURN
      CASE ('DATE   ')
+       IF (LHOOK) CALL DR_HOOK('READ_PREP_FLAKE_CONF',1,ZHOOK_HANDLE)
        RETURN
      CASE('TS     ') ! an input file or a uniform value must be given for TS
        CALL ABOR1_SFX('READ_PREP_FLAKE_CONF: AN INPUT FILE OR A UNIFORM PRESCRIBED TS REQUIRED')
@@ -237,5 +245,6 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_PREP_FLAKE_CONF',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PREP_FLAKE_CONF
 

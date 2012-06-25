@@ -18,8 +18,6 @@ SAVE
 
 !     NAME                             TYPE                  MEANING
 !     ----                             ----                  -------
-!     LNOEDGES                          L       NO EDGES (TIME) SWITCH
-!     LZTCONS                           L       IF Z-T CONSISTENCY IS REQUIRED
 !     LSPEHUM                           L       IF Q REQUIRED
 !     LQERRFRH                          L       IF Q ERROR FUNCTION OF RH ERROR
 !     LQERRFT                           L       IF Q ERROR FUNCTION OF T  ERROR
@@ -64,15 +62,10 @@ SAVE
 !     LAMRDBQC                          L       SATOB RDB QC SWITCH
 
 !     LSCATINT                          L       SCAT. INTERFACE SWITCH
-!     LSINOSOL                          L       SCAT. INTERFACE "NO SOLUTION" CASE DIAG.
-!     LSCATTHI                          L       SCAT. THINNING SWITCH
-!     LTOTSCTH                          L       TOTAL SCAT. THINNING
 !     LTOTREM                           L       TOTAL REMOVAL OF A REPORT
-!     LNOPROC                           L       NO PROCESSING OF OBS.
 !     LODBDDRMOD                        L       TO MODIFY ODB DDR SWITCH
 !     LODBDDRMODF                       L       FULL ODB DDR MODIFICATION
 !     LODBDDRMODS                       L       SHORT ODB DDR MODIFICATION
-!     LMKCMARPLRUN                      L       MAKECMA REPLACMENT RUN
 !     NTHINSCA                          I       SCAT. THINNING FACTOR:
 !                                               (1,2,4) = (25, 50, 100) KM RESOLUTION (moved to 
 !                                               yomscc)
@@ -82,8 +75,6 @@ SAVE
 
 !     NMKCMVSE()                        I       LIST OF VARIABLES TO BE SELECTED FOR CMA
 
-!     NOSORTSL                          I       NUMBER OF TIME SLOTS IN 4DVAR OBS. SORTING
-
 !     L_LAND_PS_BIAS                    L       LAND SYNOP PS BIAS CORRECTION SWITCH
 !     L_SHIP_PS_BIAS                    L       SHIP SYNOP PS BIAS CORRECTION SWITCH
 !     L_METAR_PS_BIAS                   L       METAR SYNOP PS BIAS CORRECTION SWITCH
@@ -91,9 +82,6 @@ SAVE
 !     L_SCAT_BIASSIG                    L    SIGMA BIAS CORRECTION FOR NSCAT2,NSCAT3 (ERS/ASCAT)
 
 
-LOGICAL :: LNOEDGES
-LOGICAL :: LSURPR
-LOGICAL :: LZTCONS
 LOGICAL :: LSPEHUM
 LOGICAL :: LQERRFRH
 LOGICAL :: LQERRFT
@@ -133,15 +121,10 @@ LOGICAL :: LSHDRCHO
 LOGICAL :: LSHDRCHOC
 LOGICAL :: LAMRDBQC
 LOGICAL :: LSCATINT
-LOGICAL :: LSINOSOL
-LOGICAL :: LSCATTHI
-LOGICAL :: LTOTSCTH
 LOGICAL :: LTOTREM
-LOGICAL :: LNOPROC
 LOGICAL :: LODBDDRMOD
 LOGICAL :: LODBDDRMODF
 LOGICAL :: LODBDDRMODS
-LOGICAL :: LMKCMARPLRUN
 LOGICAL :: L_LAND_PS_BIAS
 LOGICAL :: L_SHIP_PS_BIAS
 LOGICAL :: L_METAR_PS_BIAS
@@ -150,7 +133,6 @@ LOGICAL :: L_SCAT_BIASSIG
 INTEGER(KIND=JPIM) :: NMKCMVSE(JPMXVAR,JPMXOCT,JPMXOTP)
 !INTEGER_M :: NTHINSCA
 INTEGER(KIND=JPIM) :: NBIASCOR
-INTEGER(KIND=JPIM) :: NOSORTSL
 
 !*              RUN GLOBAL PARAMETERS
 

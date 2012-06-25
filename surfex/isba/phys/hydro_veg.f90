@@ -1,5 +1,7 @@
 !     #################
       MODULE MODI_HYDRO_VEG
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################
 !
 !
@@ -61,6 +63,8 @@ END MODULE MODI_HYDRO_VEG
 !     #####################################################################
       SUBROUTINE HYDRO_VEG(HRAIN, PTSTEP, PMUF, PRR, PLEV, PLETR,    &
                             PVEG, PPSNV, PWR, PWRMAX, PPG, PDRIP     )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################################################
 !
 !!****  *HYDRO_VEG*  
@@ -167,6 +171,8 @@ REAL, DIMENSION(SIZE(PVEG)) :: ZRUIR, ZRUIR2 ! dripping from the vegetation
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('HYDRO_VEG',0,ZHOOK_HANDLE)
 ZRUIR (:) = 0.
 ZRUIR2(:) = 0.
 PDRIP (:) = 0.
@@ -279,4 +285,5 @@ PDRIP(:) = ZRUIR(:) + ZRUIR2(:)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('HYDRO_VEG',1,ZHOOK_HANDLE)
 END SUBROUTINE HYDRO_VEG

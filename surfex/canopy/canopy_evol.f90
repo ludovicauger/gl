@@ -5,6 +5,8 @@
                              PFORC_Q,PDFORC_QDQ,                                       &
                              PZ,PZF,PDZ,PDZF,PU,PTKE,PT,PQ,PLMO,PP,PH,PUSTAR,          &
                              PALFAU,PBETAU,PALFATH,PBETATH,PALFAQ,PBETAQ               )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *CANOPY_EVOL* - evolution of canopy
@@ -137,6 +139,8 @@ REAL                     :: ZZ0      ! a value of z0 just for first time-step in
 !
 !* first time step (i.e. wind profile is initially zero) : 
 !  set a neutral wind profile in relation with forcing wind
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CANOPY_EVOL',0,ZHOOK_HANDLE)
 DO JI=1,KI
   IF(PWIND(JI)>0. .AND. PU(JI,KLVL-1)==0.) THEN
     ZZ0 = PZ(JI,1)/2.
@@ -250,7 +254,10 @@ WHERE(PT/=XUNDEF) PT(:,:) = ZTH(:,:) * ZEXN(:,:)
 CALL CANOPY_EVOL_TEMP(KI,KLVL,PTSTEP,KIMPL,PQA,ZK,ZDKDDVDZ,PSFLUX_Q,PFORC_Q,PDFORC_QDQ,PDZ,PDZF,PQ,ZWQ,PALFAQ,PBETAQ)
 !
 !-------------------------------------------------------------------------------
-IF (KIMPL==1) RETURN
+IF (KIMPL==1)  THEN 
+  IF (LHOOK) CALL DR_HOOK('CANOPY_EVOL',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !-------------------------------------------------------------------------------
 !
 !*    9. time evolution of TKE in canopy
@@ -290,4 +297,5 @@ PT(:,KLVL) = PTA(:)
 PQ(:,KLVL) = PQA(:)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CANOPY_EVOL',1,ZHOOK_HANDLE)
 END SUBROUTINE CANOPY_EVOL

@@ -11,7 +11,7 @@ SUBROUTINE CPG_ZERO_AD( &
  & PRE9,PDELP9,PHI9,&
  & PRTR0,PGRAWL,PGRAWM,PLHU0,PLHV0,PLHU9,PLHV9,&
  & PRE0L,PRE0M,&
- & PRRED0,PGPHL,PGPHM,PWW0,PGPPC)
+ & PGPPC,PTNDT)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
@@ -49,7 +49,7 @@ USE YOMSIMPHL, ONLY : LSIMPH
 
 !*    OUTPUT:
 !     -------
-!        PRT0L to PGPPC: see GPG_END_AD, CPG_DYN_AD or CPG_GP_AD for comments.
+!        PRT0L to PTNDT: see GPG_END_AD, CPG_DYN_AD or CPG_GP_AD for comments.
 
 !        Implicit arguments :
 !        --------------------
@@ -78,6 +78,7 @@ USE YOMSIMPHL, ONLY : LSIMPH
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
 !   K. Yessad (Aug 2009): remove LPC_OLD in TL and AD codes.
+!   K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP_AD.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -127,11 +128,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLHU9(NPROMNH,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLHV9(NPROMNH,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE0L(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE0M(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRRED0(NPROMNH,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHL(NPROMA,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHM(NPROMA,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWW0(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPPC(NPROMA,NFGPPC+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTNDT(NPROMA,NFLEVG)
 
 !     ------------------------------------------------------------------
 
@@ -170,13 +168,9 @@ PHI0(KST:KEND,0:NFLEVG)=0.0_JPRB
 PEVEL0(KST:KEND,0:NFLEVG)=0.0_JPRB
 PSDIV0(KST:KEND,0:NFLEVG)=0.0_JPRB
 PSDVBC0(KST:KEND,0:NFLEVG)=0.0_JPRB
-PGPHL(KST:KEND,0:NFLEVG)=0.0_JPRB
-PGPHM(KST:KEND,0:NFLEVG)=0.0_JPRB
 
 IF (LNHDYN) THEN
   PRTR0(KST:KEND,1:NFLEVG)=0.0_JPRB
-  PRRED0(KST:KEND,1:NFLEVG)=0.0_JPRB
-  PWW0(KST:KEND,1:NFLEVG)=0.0_JPRB
   PGRAWL(KST:KEND,0:NFLEVG)=0.0_JPRB
   PGRAWM(KST:KEND,0:NFLEVG)=0.0_JPRB
   PLHU0(KST:KEND,0:NFLEVG)=0.0_JPRB
@@ -186,6 +180,8 @@ ENDIF
 PGPPC(KST:KEND,1:NFGPPC+1)=0.0_JPRB
 PRE0L(KST:KEND)=0.0_JPRB
 PRE0M(KST:KEND)=0.0_JPRB
+
+PTNDT(KST:KEND,1:NFLEVG)=0.0_JPRB
 
 !     ------------------------------------------------------------------
 

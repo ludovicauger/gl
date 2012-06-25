@@ -1,5 +1,7 @@
 !     ################################################################
       SUBROUTINE OPEN_CLOSE_BIN_ASC_FORC(HACTION,HFORCING,KNI,HACTION2)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!****  *OPEN_CLOSE_BIN_ASC_FORC* - routine to open and close atmospheric forcing files
@@ -51,6 +53,8 @@ CHARACTER(LEN=7)               :: YSTATUS  ! file status (OLD/NEW)
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OPEN_CLOSE_BIN_ASC_FORC',0,ZHOOK_HANDLE)
 IF (HACTION2=='R') THEN
    YSTATUS='UNKNOWN'
 ELSE IF (HACTION2=='W') THEN
@@ -61,6 +65,7 @@ ENDIF
 !      
 IF (HACTION=='CONF ') THEN
   OPEN(UNIT=261,FILE='Params_config.txt',FORM='FORMATTED',STATUS=YSTATUS)
+  IF (LHOOK) CALL DR_HOOK('OPEN_CLOSE_BIN_ASC_FORC',1,ZHOOK_HANDLE)
   RETURN
 END IF
 !
@@ -108,4 +113,5 @@ IF (HACTION=='CLOSE') THEN
 END IF
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('OPEN_CLOSE_BIN_ASC_FORC',1,ZHOOK_HANDLE)
 END SUBROUTINE OPEN_CLOSE_BIN_ASC_FORC

@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE FMREADT0(HFILEM,HRECFM,HFIPRI,KLENG,TFIELD,KGRID,&
                            KLENCH,HCOMMENT,KRESP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *FMREADT0* - routine to read a date_time scalar into a "FM"-file
@@ -70,6 +72,8 @@ INTEGER(KIND=8), DIMENSION(3)  :: ITDATE
 REAL(KIND=8)                   :: ZFIELD
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FMREADT0',0,ZHOOK_HANDLE)
 YRECFM=TRIM(HRECFM)//'%TDATE'
 CALL FM_READ(HFILEM,YRECFM,HFIPRI,3,ITDATE,KGRID,KLENCH,YCOMMENT,KRESP)
 TFIELD%TDATE=DATE(ITDATE(1),ITDATE(2),ITDATE(3))  
@@ -80,4 +84,5 @@ CALL FM_READ(HFILEM,YRECFM,HFIPRI,1,ZFIELD,KGRID,KLENCH,YCOMMENT,KRESP)
 TFIELD%TIME=ZFIELD
 HCOMMENT = YCOMMENT
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('FMREADT0',1,ZHOOK_HANDLE)
 END SUBROUTINE FMREADT0

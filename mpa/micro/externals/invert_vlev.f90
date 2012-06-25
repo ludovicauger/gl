@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE  INVERT_VLEV(KIDIA,KFDIA,KLEV,KINCR, PARRAYALD,  &
                                   PARRAYMNH)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  * -  transforms vertical levels in order to go from MNH arrays to
@@ -70,6 +72,8 @@ INTEGER:: JLON
 !write(*,*) 'debut inv lev'
 
 	
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INVERT_VLEV',0,ZHOOK_HANDLE)
 IF (KINCR==1) THEN
 
        DO JLEV = 2 , KLEV+1
@@ -98,4 +102,5 @@ ENDIF
 
 
 
+IF (LHOOK) CALL DR_HOOK('INVERT_VLEV',1,ZHOOK_HANDLE)
 END SUBROUTINE INVERT_VLEV

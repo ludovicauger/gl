@@ -1,5 +1,7 @@
 !     #########################################################################
       SUBROUTINE LATLON_GRIDTYPE_IGN(KGRID_PAR,KL,PGRID_PAR,PLAT,PLON,PMESH_SIZE,PDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################################################
 !
 !!****  *LATLON_GRIDTYPE_IGN* - routine to compute the horizontal geographic fields
@@ -70,6 +72,8 @@ INTEGER :: ILAMBERT ! Lambert type
 !*       1.    Projection and 2D grid parameters
 !              ---------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('LATLON_GRIDTYPE_IGN',0,ZHOOK_HANDLE)
 ALLOCATE(ZX (SIZE(PLAT)))
 ALLOCATE(ZY (SIZE(PLAT)))
 ALLOCATE(ZDX(SIZE(PLAT)))
@@ -126,5 +130,6 @@ DEALLOCATE(ZLATDY)
 DEALLOCATE(ZLONDY)
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('LATLON_GRIDTYPE_IGN',1,ZHOOK_HANDLE)
 END SUBROUTINE LATLON_GRIDTYPE_IGN
 

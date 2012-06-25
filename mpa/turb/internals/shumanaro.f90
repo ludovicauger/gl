@@ -11,6 +11,8 @@
 !
 !     ###############################
       FUNCTION DXF(PA)  RESULT(PDXF)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 !
 !!****  *DXF* -  Shuman operator : finite difference operator in x direction
@@ -81,6 +83,8 @@ INTEGER :: IIU            ! upper bound in x direction of PA
 !*       1.    DEFINITION OF DXF
 !              ------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DXF',0,ZHOOK_HANDLE)
 IIU = SIZE(PA,1)
 !
 DO JI=1,IIU-1
@@ -91,11 +95,14 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DXF',1,ZHOOK_HANDLE)
 END FUNCTION DXF
 !
 !
 !     ###############################
       FUNCTION DXM(PA)  RESULT(PDXM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 !
 !!****  *DXM* -  Shuman operator : finite difference operator in x direction
@@ -166,6 +173,8 @@ INTEGER :: IIU            ! Size of the array in the x direction
 !*       1.    DEFINITION OF DXM
 !              ------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DXM',0,ZHOOK_HANDLE)
 IIU = SIZE(PA,1)
 !
 DO JI=2,IIU
@@ -176,11 +185,14 @@ PDXM(1,:,:)    =  PDXM(IIU-2*JPHEXT+1,:,:)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DXM',1,ZHOOK_HANDLE)
 END FUNCTION DXM
 !
 !
 !     ###############################
       FUNCTION DYF(PA)  RESULT(PDYF)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 !
 !!****  *DYF* -  Shuman operator : finite difference operator in y direction
@@ -251,6 +263,8 @@ INTEGER :: IJU           ! upper bound in y direction of PA
 !*       1.    DEFINITION OF DYF
 !              ------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DYF',0,ZHOOK_HANDLE)
 IJU = SIZE(PA,2)
 !
 DO JJ=1,IJU-1
@@ -261,11 +275,14 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DYF',1,ZHOOK_HANDLE)
 END FUNCTION DYF
 !
 !
 !     ###############################
       FUNCTION DYM(PA)  RESULT(PDYM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 !
 !!****  *DYM* -  Shuman operator : finite difference operator in y direction
@@ -336,6 +353,8 @@ INTEGER :: IJU            ! Size of the array in the y direction
 !*       1.    DEFINITION OF DYM
 !              ------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DYM',0,ZHOOK_HANDLE)
 IJU=SIZE(PA,2)
 !
 DO JJ=2,IJU
@@ -346,11 +365,14 @@ PDYM(:,1,:)    =  PDYM(:,IJU-2*JPHEXT+1,:)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DYM',1,ZHOOK_HANDLE)
 END FUNCTION DYM
 !
 !
 !     ###############################
       FUNCTION DZF(PA)  RESULT(PDZF)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 !
 !!****  *DZF* -  Shuman operator : finite difference operator in z direction
@@ -415,6 +437,8 @@ INTEGER :: IKU          ! upper bound in z direction of PA
 !*       1.    DEFINITION OF DZF
 !              ------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DZF',0,ZHOOK_HANDLE)
 IKU = SIZE(PA,3)
 !write(15,*)'IKU dans DZF',IKU
 !write(15,*)'PA',PA
@@ -435,11 +459,14 @@ PDZF(:,:,IKU)    = -999.
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DZF',1,ZHOOK_HANDLE)
 END FUNCTION DZF
 !
 !
 !     ###############################
       FUNCTION DZM(PA)  RESULT(PDZM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 !
 !!****  *DZM* -  Shuman operator : finite difference operator in z direction
@@ -503,6 +530,8 @@ INTEGER :: JK            ! Loop index in z direction
 !*       1.    DEFINITION OF DZM
 !              ------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DZM',0,ZHOOK_HANDLE)
 DO JK=2,SIZE(PA,3)
   PDZM(:,:,JK)          = PA(:,:,JK) -  PA(:,:,JK-1) 
 END DO
@@ -510,11 +539,14 @@ PDZM(:,:,1)    =  -999.
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DZM',1,ZHOOK_HANDLE)
 END FUNCTION DZM
 !
 !
 !     ###############################
       FUNCTION MXF(PA)  RESULT(PMXF)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 !
 !!****  *MXF* -  Shuman operator : mean operator in x direction for a 
@@ -585,6 +617,8 @@ INTEGER :: IIU            ! upper bound in x direction of PA
 !*       1.    DEFINITION OF MXF
 !              ------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MXF',0,ZHOOK_HANDLE)
 IIU = SIZE(PA,1)
 !
 !POUR AROME
@@ -600,11 +634,14 @@ PMXF=PA
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MXF',1,ZHOOK_HANDLE)
 END FUNCTION MXF
 !
 !
 !     ###############################
       FUNCTION MXM(PA)  RESULT(PMXM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 !
 !!****  *MXM* -  Shuman operator : mean operator in x direction for a 
@@ -673,6 +710,8 @@ INTEGER :: IIU            ! Size of the array in the x direction
 !*       1.    DEFINITION OF MXM
 !              ------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MXM',0,ZHOOK_HANDLE)
 IIU = SIZE(PA,1)
 !
 !POUR AROME
@@ -688,11 +727,14 @@ PMXM=PA
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MXM',1,ZHOOK_HANDLE)
 END FUNCTION MXM
 !
 !
 !     ###############################
       FUNCTION MYF(PA)  RESULT(PMYF)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 !
 !!****  *MYF* -  Shuman operator : mean operator in y direction for a 
@@ -763,6 +805,8 @@ INTEGER :: IJU            ! upper bound in y direction of PA
 !*       1.    DEFINITION OF MYF
 !              ------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MYF',0,ZHOOK_HANDLE)
 IJU = SIZE(PA,2)
 
 !POUR AROME
@@ -778,11 +822,14 @@ PMYF=PA
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MYF',1,ZHOOK_HANDLE)
 END FUNCTION MYF
 !
 !
 !     ###############################
       FUNCTION MYM(PA)  RESULT(PMYM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 !
 !!****  *MYM* -  Shuman operator : mean operator in y direction for a 
@@ -851,6 +898,8 @@ INTEGER :: IJU            ! Size of the array in the y direction
 !*       1.    DEFINITION OF MYM
 !              ------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MYM',0,ZHOOK_HANDLE)
 IJU=SIZE(PA,2)
 
 !POUR AROME
@@ -866,11 +915,14 @@ PMYM=PA
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MYM',1,ZHOOK_HANDLE)
 END FUNCTION MYM
 !
 !
 !     ###############################
       FUNCTION MZF(PA)  RESULT(PMZF)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 !
 !!****  *MZF* -  Shuman operator : mean operator in z direction for a 
@@ -935,6 +987,8 @@ INTEGER :: IKU          ! upper bound in z direction of PA
 !*       1.    DEFINITION OF MZF
 !              ------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MZF',0,ZHOOK_HANDLE)
 IKU = SIZE(PA,3)
 DO JK=1,IKU-1
   PMZF(:,:,JK) = 0.5*( PA(:,:,JK)+PA(:,:,JK+1) )
@@ -943,11 +997,14 @@ PMZF(:,:,IKU)    = -999.
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MZF',1,ZHOOK_HANDLE)
 END FUNCTION MZF
 !
 !
 !     ###############################
       FUNCTION MZM(PA)  RESULT(PMZM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 !
 !!****  *MZM* -  Shuman operator : mean operator in z direction for a 
@@ -1009,6 +1066,8 @@ INTEGER :: JK             ! Loop index in z direction
 !*       1.    DEFINITION OF MZM
 !              ------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MZM',0,ZHOOK_HANDLE)
 DO JK=2,SIZE(PA,3)
   PMZM(:,:,JK) = 0.5*( PA(:,:,JK)+PA(:,:,JK-1) )
 END DO
@@ -1016,4 +1075,5 @@ PMZM(:,:,1)    = -999.
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MZM',1,ZHOOK_HANDLE)
 END FUNCTION MZM

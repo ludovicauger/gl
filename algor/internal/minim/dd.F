@@ -1,5 +1,7 @@
       subroutine dd (prosca,ctonb,ctcab,n,sscale,nm,depl,aux,jmin,jmax,
      &               precos,diag,alpha,ybar,sbar)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c----
 c
 c     calcule le produit H.g ou
@@ -39,6 +41,8 @@ c
       integer jfin,i,j,jp
       real r,ps
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('DD',0,ZHOOK_HANDLE)
       call ctonb (n,depl,aux)
 
       jfin=jmax
@@ -74,8 +78,7 @@ c
       enddo
 
       call ctcab (n,aux,depl)
-
-      return
+      IF (LHOOK) CALL DR_HOOK('DD',1,ZHOOK_HANDLE)
       end
 c
 c-----------------------------------------------------------------------

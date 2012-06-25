@@ -1,4 +1,6 @@
       SUBROUTINE oldCMA_SET_ADDRESS(kunit,kword_addr,kret)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       implicit none
       integer, intent(in) :: kunit, kword_addr
       integer, intent(out):: kret
@@ -8,9 +10,12 @@ c     Sami Saarinen, ECMWF, 12/11/97 : gradually becomes obsolete
       integer nobytes
       real zitem
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('OLDCMA_SET_ADDRESS',0,ZHOOK_HANDLE)
       inquire(iolength=nobytes) zitem
       if (nobytes /= 8) then
          kret = -3
+         IF (LHOOK) CALL DR_HOOK('OLDCMA_SET_ADDRESS',1,ZHOOK_HANDLE)
          return
       endif
 
@@ -26,5 +31,5 @@ c     Sami Saarinen, ECMWF, 12/11/97 : gradually becomes obsolete
          kret = iret_pbio
       endif
 
-      return
+      IF (LHOOK) CALL DR_HOOK('OLDCMA_SET_ADDRESS',1,ZHOOK_HANDLE)
       END SUBROUTINE oldCMA_SET_ADDRESS

@@ -1,5 +1,7 @@
 !   ############################
     MODULE MODI_PREP_VER_TEB
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -18,6 +20,8 @@ END INTERFACE
 END MODULE MODI_PREP_VER_TEB
 !     #################################################################################
 SUBROUTINE PREP_VER_TEB
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_VER_TEB* - change in TEB variables due to altitude change
@@ -78,6 +82,8 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZD      ! wall or roof total thickness
 !
 !*      1.3    Road deep temperature
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_VER_TEB',0,ZHOOK_HANDLE)
 XTI_ROAD = XTI_ROAD  + XT_CLIM_GRAD  * (XZS - XZS_LS)
 !
 !*      1.4    Road Temperature profile
@@ -179,4 +185,5 @@ DEALLOCATE(ZT_LS)
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_VER_TEB',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_VER_TEB

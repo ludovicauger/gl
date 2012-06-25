@@ -42,6 +42,9 @@
       INTEGER (KIND=JPIM) :: NCHAN, ISENS, IOFF, IHOUR, IORB
       LOGICAL             :: LREJECT    
 
+!*   Allocate Bufr arrays
+      CALL BUFR_ALLOC
+
 !*  set parameters for pre-screening
       IUNIT  = 1
       IOUNIT = 2

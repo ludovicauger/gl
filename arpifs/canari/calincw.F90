@@ -28,6 +28,8 @@ SUBROUTINE CALINCW
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        M.Hamrud      01-Jul-2006 Revised surface fields
+!     K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!        R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
 !--------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -44,7 +46,10 @@ USE YOMMP    , ONLY : MYPROC
 USE YOMTAG   , ONLY : MTAGGSUM
 USE QACVEG   , ONLY : NLISSEW
 USE SURFACE_FIELDS_MIX, ONLY : SP_CI, YSP_CI, YSP_CID
+USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
 USE MPL_MODULE
+
+!--------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -62,17 +67,24 @@ INTEGER(KIND=JPIM) :: IARI, IARP, ICOD, IDATF, IEND, &
 LOGICAL :: LLFICP, LLFILE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!--------------------------------------------------------------------------
+
+INTERFACE
+#include "chien.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
 #include "cchien.intfb.h"
-#include "chien.intfb.h"
-#include "disgrid.intfb.h"
+
+!--------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CALINCW',0,ZHOOK_HANDLE)
+!--------------------------------------------------------------------------
 
 !**----------------------------------------------------------------------------
 !**   0.    Test sur le processeur de lecture.
 !**         ---------------------------------
 
 !            nombre de champs pour ISBA
-IF (LHOOK) CALL DR_HOOK('CALINCW',0,ZHOOK_HANDLE)
 IFLD=5
 !            position dans le buffer GPPBUF parmi les champs speciaux CANARI
 ISBA=YSP_CID%NUMFLDS-IFLD+1
@@ -249,10 +261,9 @@ DO JFLD = 1 , IFLD
       ENDDO
       INDEX=INDEX+NLOENG(JGL)
     ENDDO
-    CALL DISGRID(1,0,NGPTOTG,ZFIELDBUF)
-    ZFIELD(1:NGPTOT,JFLD)=ZFIELDBUF(1:NGPTOT)
+    CALL DISGRID_SEND(1,ZFIELDBUF,JFLD,ZFIELD(1,JFLD))
   ELSE
-    CALL DISGRID(1,1,NGPTOT,ZFIELD(1,JFLD))
+    CALL DISGRID_RECV(IPROLEC,1,ZFIELD(1,JFLD),JFLD)
   ENDIF
 ENDDO
 

@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE UNPACK_1D_2D_FROMI2D(KM,K1D,K2D)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################
 !
 !!****  *UNPACK_1D_2D* - put a 1D field into a 2D field
@@ -53,6 +55,8 @@ INTEGER :: JI ! loop counter
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('UNPACK_1D_2D_FROMI2D',0,ZHOOK_HANDLE)
 ALLOCATE(I1D(SIZE(K2D)))
 !
 I1D(:) = NUNDEF
@@ -65,4 +69,5 @@ K2D=RESHAPE(I1D, (/ SIZE(K2D,1), SIZE(K2D,2) /) )
 DEALLOCATE(I1D)
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('UNPACK_1D_2D_FROMI2D',1,ZHOOK_HANDLE)
 END SUBROUTINE UNPACK_1D_2D_FROMI2D

@@ -78,6 +78,7 @@ SUBROUTINE GNH_CONV_NHVAR( &
 ! Modifications
 ! -------------
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Dec 2009): Finalise NH-deep layer model + bug corrections.
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -178,13 +179,19 @@ ENDIF
 !* 1. GRID POINT COMPUTATIONS
 !     -----------------------
 
+!* 1.0 MULTIPLICATION BY MAP FACTOR
+
+! orography
+ZOROGL(1:NGPTOT)=OROGL(1:NGPTOT)*GM(1:NGPTOT)
+ZOROGM(1:NGPTOT)=OROGM(1:NGPTOT)*GM(1:NGPTOT)
+
+! horizontal wind:
+DO JLEV=1,NFLEVG
+  PU(1:NGPTOT,JLEV)=PU(1:NGPTOT,JLEV)*GM(1:NGPTOT)
+  PV(1:NGPTOT,JLEV)=PV(1:NGPTOT,JLEV)*GM(1:NGPTOT)
+ENDDO
+
 IF (NVDVAR == 4) THEN
-
-  !* 1.0 MULTIPLICATION BY MAP FACTOR
-
-  ! orography
-  ZOROGL(1:NGPTOT)=OROGL(1:NGPTOT)*GM(1:NGPTOT)
-  ZOROGM(1:NGPTOT)=OROGM(1:NGPTOT)*GM(1:NGPTOT)
 
   ! surface pressure (GMVS)
   PSPL(1:NGPTOT)=PSPL(1:NGPTOT)*GM(1:NGPTOT)
@@ -192,8 +199,6 @@ IF (NVDVAR == 4) THEN
 
   ! GMV:
   DO JLEV = 1,NFLEVG
-    PU   (1:NGPTOT,JLEV)=PU   (1:NGPTOT,JLEV)*GM(1:NGPTOT)
-    PV   (1:NGPTOT,JLEV)=PV   (1:NGPTOT,JLEV)*GM(1:NGPTOT)
     PTL  (1:NGPTOT,JLEV)=PTL  (1:NGPTOT,JLEV)*GM(1:NGPTOT)
     PTM  (1:NGPTOT,JLEV)=PTM  (1:NGPTOT,JLEV)*GM(1:NGPTOT)
     PSPDL(1:NGPTOT,JLEV)=PSPDL(1:NGPTOT,JLEV)*GM(1:NGPTOT)

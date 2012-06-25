@@ -59,17 +59,18 @@ USE YEMLAP   , ONLY : NCPL4M
 !        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
 !        R. El Ouaraini : 03-Oct-06 :use IDIM0GG instead of NDIM0G
 !        R. El Khatib : 09-08-28 : optimisations
+!        R. El Khatib : 30-Mar-2010 : Optimisation (reverse arrays ordering)
 !       -----------------------------------------------------------------------
 
 IMPLICIT NONE
 
 ! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-INTEGER(KIND=JPIM)               :: IDIM0GG(0:NMSMAX)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPFILE(KFLEV,NSEFRE) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPBUF(KFLEV,NSPEC2G) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPFILE(NSEFRE,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPBUF(NSPEC2G,KFLEV) 
 LOGICAL           ,INTENT(IN)    :: LD_FILE_TO_MODEL 
 
+INTEGER(KIND=JPIM)               :: IDIM0GG(0:NMSMAX)
 INTEGER(KIND=JPIM) :: II, ISP, JLEV, JM, JN, IPOS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -86,7 +87,6 @@ DO JM=0,NMSMAX
   IPOS=IPOS+NCPL4M(JM)
 ENDDO
 
-
 II=0
 IF (LD_FILE_TO_MODEL) THEN
   DO JN=0,NSMAX
@@ -94,7 +94,7 @@ IF (LD_FILE_TO_MODEL) THEN
       ISP=IDIM0GG(JM)+4*JN
       II=II+4
       DO JLEV=1,KFLEV
-        PSPBUF(JLEV,ISP:ISP+3)=PSPFILE(JLEV,II-3:II)
+        PSPBUF(ISP:ISP+3,JLEV)=PSPFILE(II-3:II,JLEV)
       ENDDO
     ENDDO
   ENDDO
@@ -104,11 +104,12 @@ ELSE
       ISP=IDIM0GG(JM)+4*JN
       II=II+4
       DO JLEV=1,KFLEV
-        PSPFILE(JLEV,II-3:II)=PSPBUF(JLEV,ISP:ISP+3)
+        PSPFILE(II-3:II,JLEV)=PSPBUF(ISP:ISP+3,JLEV)
       ENDDO  
     ENDDO
   ENDDO
 ENDIF
+
 
 !     ------------------------------------------------------------------
 

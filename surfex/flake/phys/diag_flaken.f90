@@ -1,5 +1,7 @@
 !     ######spl
     MODULE MODI_DIAG_FLAKE_n
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -51,6 +53,8 @@ SUBROUTINE DIAG_FLAKE_n(HPROGRAM,                                               
                           PZ0, PZ0H,                                              &   
                           PT2M, PQ2M, PHU2M, PZON10M, PMER10M,                    &
                           PSWD, PSWU, PLWD, PLWU, PSWBD, PSWBU, PFMU, PFMV        )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *DIAG_FLAKE_n * - diagnostics for lakes
@@ -119,6 +123,8 @@ REAL, DIMENSION(:), INTENT(OUT) :: PFMV     ! meridian momentum flux (m2/s2)
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_FLAKE_N',0,ZHOOK_HANDLE)
 IF (LSURF_BUDGET) THEN
   PRN      = XRN
   PH       = XH
@@ -153,4 +159,5 @@ END IF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DIAG_FLAKE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_FLAKE_n

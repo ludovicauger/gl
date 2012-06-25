@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_PREP_SEAFLUX_NETCDF
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -23,6 +25,8 @@ END INTERFACE
 END MODULE MODI_PREP_SEAFLUX_NETCDF
 !     #################################################################################
 SUBROUTINE PREP_SEAFLUX_NETCDF(HPROGRAM,HSURF,HFILE,KLUOUT,PFIELD)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_SEAFLUX_NETCDF* - prepares SEAFLUX fields from oceanic analyses in NETCDF
@@ -74,6 +78,8 @@ CHARACTER(LEN=28) :: YNCVAR
 !
 !*      1.     Grid type
 !              ---------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_SEAFLUX_NETCDF',0,ZHOOK_HANDLE)
 CINGRID_TYPE='LATLON '
 !
 !*      2.     Reading of field
@@ -107,4 +113,5 @@ SELECT CASE(HSURF)
 !
 END SELECT
 !-------------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PREP_SEAFLUX_NETCDF',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_SEAFLUX_NETCDF

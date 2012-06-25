@@ -1,4 +1,6 @@
         PROGRAM SXPOST
+        USE PARKIND1, ONLY : JPRB
+        USE YOMHOOK , ONLY : LHOOK, DR_HOOK
         
         USE MODD_IO_SURF_ASC
         USE MODD_SURF_PAR
@@ -42,6 +44,8 @@
         !** check if file exists
         !*
         !=====================================================================
+        REAL(KIND=JPRB) :: ZHOOK_HANDLE
+        IF (LHOOK) CALL DR_HOOK('SXPOST',0,ZHOOK_HANDLE)
         INQUIRE(FILE='SXPOST.nam', EXIST=LSXNAM)
         IF (.NOT.LSXNAM) THEN
            WRITE(*,*)' > SXPOST.nam missing'
@@ -64,6 +68,8 @@
         !** get number of patches
         !*
         !=====================================================================
+
+        CALL ALLOC_SURFEX(1)
 
         CALL GOTO_SURFEX(1)
 

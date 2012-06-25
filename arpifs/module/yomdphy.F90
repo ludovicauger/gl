@@ -29,8 +29,6 @@ SAVE
 !     NTOZ1D: 1 si representation 1D des NVCLIS variables , 0 sinon
 !     NTOZ2D: 1 si representation 2D des NVCLIS variables , 0 sinon
 !     NTOZ3D: 1 si representation 3D des NVCLIS variables , 0 sinon
-!     NLOA : nombre de longueurs d'ondes pour le spectre d'albedo.
-!     NLOE : nombre de longueurs d'ondes pour le spectre d'emissivite.
 !     NTSSG : number of surface temperatures for subgrid diagnostics
 
 !     LTPROF: .T. if more than 1 vertical layer in deep soil
@@ -52,9 +50,6 @@ INTEGER(KIND=JPIM) :: NTOZ1D
 INTEGER(KIND=JPIM) :: NTOZ2D
 INTEGER(KIND=JPIM) :: NTOZ3D
 INTEGER(KIND=JPIM) :: NTSSG
-INTEGER(KIND=JPIM) :: NTVG
-INTEGER(KIND=JPIM) :: NLOA
-INTEGER(KIND=JPIM) :: NLOE
 LOGICAL            :: LTPROF
 LOGICAL            :: LDIRCLSMOD
 !     ------------------------------------------------------------------

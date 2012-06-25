@@ -29,6 +29,7 @@ SUBROUTINE EWMOVPH
 !        Modified : 98-11-26 P.Neytchev, Phasing call to *DIWRGRID*
 !        Modified : 01-03-15 M.Szczech phasing->al15 (lmessp cleaning)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIS
@@ -43,6 +44,7 @@ USE YOMDYN   , ONLY : TSTEP
 USE YOMWM    , ONLY : FTHSOR
 USE YOMGEM   , ONLY : NGPTOTG  ,NGPTOT
 USE YOMMP    , ONLY : MYPROC
+USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
 
 IMPLICIT NONE
 
@@ -60,7 +62,6 @@ LOGICAL :: LLOPEN
 REAL(KIND=JPRB) :: ZEPS, ZMAX, ZMIN, ZRA, ZRB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "diwrgrid.intfb.h"
 #include "wmovieh.intfb.h"
 #include "wrimoph.intfb.h"
 
@@ -69,11 +70,14 @@ IOPROC=1
 
 !     RECV GLOBAL FIELDS ZFTHSORG
 
-IF (MYPROC /= IOPROC) THEN
-  CALL DIWRGRID(IOPROC,1,0,NGPTOT,FTHSOR)
+IF (NPROC > 1) THEN
+  IF (MYPROC /= IOPROC) THEN
+    CALL DIWRGRID_SEND(IOPROC,1,FTHSOR,1)
+  ELSE
+    CALL DIWRGRID_RECV(1,FTHSOR,1,ZFTHSORG)
+  ENDIF
 ELSE
   ZFTHSORG(1:NGPTOT)=FTHSOR(1:NGPTOT)
-  IF (NPROC > 1)CALL DIWRGRID(IOPROC,1,1,NGPTOTG,ZFTHSORG)
 ENDIF
 
 IF (MYPROC == IOPROC) THEN

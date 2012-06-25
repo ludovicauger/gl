@@ -1,6 +1,8 @@
 !     ######spl
      SUBROUTINE CH_AER_EQM_INIT0d(PMI, PAERO, PM3D, PRHOP3D, PSIG3D, PRG3D, &
                              PN3D, PCTOTA)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   ############################################################
 !!
 !!    PURPOSE
@@ -61,6 +63,8 @@ INTEGER :: JN, JJ ! loop counter
 !        1.1    initialisation 
 ! Index gas scheme <=> Index Orilam
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_AER_EQM_INIT0D',0,ZHOOK_HANDLE)
 DO JJ=1,SIZE(CNAMES)
 IF (CNAMES(JJ) == "CO")  JP_CH_CO   = JJ
 END DO
@@ -284,4 +288,5 @@ IF (LVARSIGJ) PAERO(:,JP_CH_M6j) = PM3D(:,6)
 
 !
 !
+IF (LHOOK) CALL DR_HOOK('CH_AER_EQM_INIT0D',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_AER_EQM_INIT0d

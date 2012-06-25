@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_READ_NAM_PGD_SEABATHY
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE READ_NAM_PGD_SEABATHY(HPROGRAM, HSEABATHY,             &
@@ -23,6 +25,8 @@ END MODULE MODI_READ_NAM_PGD_SEABATHY
       SUBROUTINE READ_NAM_PGD_SEABATHY(HPROGRAM, HSEABATHY,             &
                                        HSEABATHYFILETYPE, HNCVARNAME,   &
                                        PUNIF_SEABATHY)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *READ_NAM_PGD_SEABATHY* reads namelist for SEABATHY
@@ -103,6 +107,8 @@ NAMELIST/NAM_SEABATHY/ YSEABATHY, YSEABATHYFILETYPE, YNCVARNAME, XUNIF_SEABATHY
 !*    1.      Initializations of defaults
 !             ---------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_NAM_PGD_SEABATHY',0,ZHOOK_HANDLE)
 XUNIF_SEABATHY     = 300.
 YSEABATHY          = '                          '
 YSEABATHYFILETYPE  = '      '
@@ -131,4 +137,5 @@ PUNIF_SEABATHY    = XUNIF_SEABATHY    ! uniform value of bathymetry
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_NAM_PGD_SEABATHY',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_NAM_PGD_SEABATHY

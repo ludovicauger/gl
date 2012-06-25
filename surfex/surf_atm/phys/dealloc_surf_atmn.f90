@@ -1,5 +1,7 @@
 !     #################################################################################
 SUBROUTINE DEALLOC_SURF_ATM_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *DEALLOC_SURF_ATM_n * - Deallocate all arrays
@@ -51,6 +53,8 @@ IMPLICIT NONE
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEALLOC_SURF_ATM_N',0,ZHOOK_HANDLE)
 IF (ASSOCIATED(XNATURE)) DEALLOCATE(XNATURE)
 IF (ASSOCIATED(XTOWN  )) DEALLOCATE(XTOWN  )
 IF (ASSOCIATED(XWATER )) DEALLOCATE(XWATER )
@@ -127,4 +131,5 @@ IF (NDIM_TOWN   >0) CALL DEALLOC_TOWN_n
 !
 !--------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEALLOC_SURF_ATM_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DEALLOC_SURF_ATM_n

@@ -1,4 +1,6 @@
 MODULE MODI_INIT_IO_SURF_LFI_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 INTERFACE 
 
@@ -22,6 +24,8 @@ END MODULE MODI_INIT_IO_SURF_LFI_n
 !---------------------------------------------------
 !     ######################
       SUBROUTINE INIT_IO_SURF_LFI_n(HMASK,HACTION)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################
 !
 !!****  *INIT_IO_SURF_LFI* Keep in memory the output files
@@ -70,12 +74,15 @@ INTEGER                :: INB ! number of articles in the file
 !
 !------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_LFI_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT('LFI   ',NLUOUT)
 !
 IF (HACTION=='GTMSK') THEN
    CALL FMOPEN(CFILEIN_LFI,'OLD',CLUOUT_LFI,0,1,1,INB,IRET)
    CFILE_LFI = CFILEIN_LFI
    CMASK = HMASK
+   IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_LFI_N',1,ZHOOK_HANDLE)
    RETURN
 ENDIF
 !
@@ -110,5 +117,6 @@ DEALLOCATE(IMASK)
 CMASK = HMASK
 !------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_LFI_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_IO_SURF_LFI_n
 

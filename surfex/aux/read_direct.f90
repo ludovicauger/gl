@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_READ_DIRECT
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE READ_DIRECT
 !
@@ -19,6 +21,8 @@ END MODULE MODI_READ_DIRECT
 !
 !     #########################################################
       SUBROUTINE READ_DIRECT(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################################
 !
 !!**** *READ_DIRECT1* reads a latlon file and call treatment subroutine
@@ -145,6 +149,8 @@ INTEGER          :: IRECLENGTH        ! record length
 INTEGER          :: IREC              ! record number
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_DIRECT',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*    1.     Openning of global field
@@ -471,4 +477,5 @@ CALL CLOSE_FILE(HPROGRAM,IGLB)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_DIRECT',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_DIRECT

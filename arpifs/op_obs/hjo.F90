@@ -50,6 +50,7 @@ SUBROUTINE HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,&
 !        Y.Tremolet    29-May-2008 Print Jo table by bins
 !     C.Payan         12/06/06 : bf for scat (LLFIN definition and Jo calculation)
 !     R. El Kathib    28/08/09 : Optimizations - Inlining of NFLGDSE (keyword = VARQC) 
+!     C.Payan MF      02/04/10 : 36t2 NRESUPD no longer used
 
 !  -----------------------------------------------------------------------------
 
@@ -77,7 +78,6 @@ USE YOMCMBDY , ONLY : NCMDACBP ,NCMDACOC, NCMAVFOC, NCMAVFBP
 USE YOMDB
 USE TESTVAR_MIX, ONLY: LTESTADJH
 USE YOMDIMO  , ONLY : JPXVAR
-USE YOMCMA   , ONLY : NRESUPD
 USE YOMSCREE , ONLY : NDFLMX, NDFLMN
 USE OML_MOD  , ONLY :OML_SET_LOCK, OML_UNSET_LOCK
 USE RANDOM_NUMBERS_MIX

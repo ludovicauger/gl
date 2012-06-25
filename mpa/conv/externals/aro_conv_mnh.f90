@@ -14,6 +14,8 @@ SUBROUTINE ARO_CONV_MNH(&
 &PUMF,PDMF,&
 &PCAPE,&
 &KCLTOP,KCLBAS)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
 ! Purpose:
@@ -200,6 +202,8 @@ REAL :: ZSUM
 !Watch in MNH the vertical dimensionning is KLEV+2 !!!
 !there is one level underground and one level more upper level.
 !Watch in MNH KLEV is upper atmosphere and 2 is ground.
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ARO_CONV_MNH',0,ZHOOK_HANDLE)
 ILEV_MNH=KLEV+2
 IPVEXT=1 ! The MNH additionnal levels corresponds to JPVEXT in MODD_PARAMETERS
 IKU=ILEV_MNH ! We mimic there the MNH convection routine
@@ -571,4 +575,5 @@ DEALLOCATE(ZCH1TENS)
 
 
 
+IF (LHOOK) CALL DR_HOOK('ARO_CONV_MNH',1,ZHOOK_HANDLE)
 END SUBROUTINE ARO_CONV_MNH

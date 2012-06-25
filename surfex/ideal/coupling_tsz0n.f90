@@ -8,6 +8,8 @@ SUBROUTINE COUPLING_TSZ0_n(HPROGRAM, HCOUPLING,                                 
                PPEW_A_COEF, PPEW_B_COEF,                                                   &
                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
                HTEST                                                                       )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *COUPLING_TSZ0_n * - Call of fluxes from vegetation scheme ISBA but 
@@ -126,6 +128,8 @@ REAL, DIMENSION(SIZE(PTA))     :: ZPET_B_COEF
 REAL, DIMENSION(SIZE(PTA))     :: ZPEQ_B_COEF
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_TSZ0_N',0,ZHOOK_HANDLE)
 ALLOCATE(ZTG(SIZE(PTA),NGROUND_LAYER,NPATCH) )
 ALLOCATE(ZWG(SIZE(PTA),NGROUND_LAYER,NPATCH) )
 ALLOCATE(ZWGI(SIZE(PTA),NGROUND_LAYER,NPATCH) )
@@ -212,4 +216,5 @@ DEALLOCATE(ZALBSN)
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('COUPLING_TSZ0_N',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLING_TSZ0_n

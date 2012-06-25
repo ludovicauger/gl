@@ -1,4 +1,6 @@
     MODULE MODI_URBAN_DRAG
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -106,6 +108,8 @@ END MODULE MODI_URBAN_DRAG
                           PCD, PCDN, PAC_ROOF, PAC_ROOF_WAT,                &
                           PAC_WALL, PAC_ROAD, PAC_ROAD_WAT, PAC_TOP,        &
                           PRI                                               )
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ##########################################################################
 !
 !!****  *URBAN_DRAG*  
@@ -259,6 +263,8 @@ REAL :: ZZ0_O_Z0H = 200.  ! z0/z0h ratio used in Mascart (1995) formulation.
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('URBAN_DRAG',0,ZHOOK_HANDLE)
 ZZ0_ROOF(:)    = 0.15                      ! z0 for roofs
 ZZ0_ROAD(:)    = MIN(0.05,0.01*PZ_LOWCAN)  ! z0 for roads
 !
@@ -405,7 +411,6 @@ DO JLOOP=1,3
   ZQ0(:)     = (PTS_ROAD(:) - PT_LOWCAN(:)) * PAC_ROAD(:) &
               +(PTS_WALL(:) - PT_CANYON(:)) * PAC_WALL(:) * PWALL_O_ROAD(:)
   !
-  IF (ALL(ZQ0(:)<0.)) EXIT
   WHERE (ZQ0(:) >= 0.)
     ZW_STAR(:) = ( (XG * PEXNA(:) / PTA(:)) * ZQ0(:) * PBLD_HEIGHT(:)) ** (1/3.)
   ELSEWHERE
@@ -432,4 +437,5 @@ PAC_ROAD_WAT(:) = PAC_ROAD(:) * MIN ( 1. , ZLE_MAX(:)/ZLE(:) )
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('URBAN_DRAG',1,ZHOOK_HANDLE)
 END SUBROUTINE URBAN_DRAG

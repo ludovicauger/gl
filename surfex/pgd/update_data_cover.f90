@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_UPDATE_DATA_COVER
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
 
@@ -15,6 +17,8 @@ END MODULE MODI_UPDATE_DATA_COVER
 
 !     #########################
       SUBROUTINE UPDATE_DATA_COVER(HPROGRAM,KYEAR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 !
 !!**** *INI_DATA_COVER* initializes cover-field correspondance arrays
@@ -69,6 +73,8 @@ INTEGER,             INTENT(IN)    :: KYEAR        ! new year
 !            ------------------------
 !
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('UPDATE_DATA_COVER',0,ZHOOK_HANDLE)
 IF (KYEAR /= NYEAR) THEN
   NYEAR = KYEAR
   CALL ECOCLIMAP2_LAI
@@ -76,4 +82,5 @@ IF (KYEAR /= NYEAR) THEN
 END IF
 !-------------------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('UPDATE_DATA_COVER',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDATE_DATA_COVER

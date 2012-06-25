@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_READ_TEB_CANOPY_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_TEB_CANOPY_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_READ_TEB_CANOPY_n
 !
 !     #########################################
       SUBROUTINE READ_TEB_CANOPY_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *READ_TEB_CANOPY_n* - reads TEB fields
@@ -77,6 +81,8 @@ INTEGER           :: IVERSION   ! surface version
 !
 !* 1D physical dimension
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_TEB_CANOPY_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_TOWN'
 CALL GET_TYPE_DIM_n('TOWN  ',ILU)
 !
@@ -93,7 +99,10 @@ ELSE
 END IF
 !
 !
-IF (.NOT. LCANOPY) RETURN
+IF (.NOT. LCANOPY)  THEN 
+  IF (LHOOK) CALL DR_HOOK('READ_TEB_CANOPY_N',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !* number of vertical levels
 !
@@ -189,4 +198,5 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_TEB_CANOPY_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_TEB_CANOPY_n

@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_HOR_EXTRAPOL_SURF
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE HOR_EXTRAPOL_SURF(KLUOUT,HCOORTYPE,PLAT_IN,PLON_IN,PFIELD_IN, &
@@ -24,6 +26,8 @@ END MODULE MODI_HOR_EXTRAPOL_SURF
 !     ###################################################################
       SUBROUTINE HOR_EXTRAPOL_SURF(KLUOUT,HCOORTYPE,PLAT_IN,PLON_IN,PFIELD_IN, &
                                        PLAT,PLON,PFIELD,OINTERP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###################################################################
 !
 !!**** *HOR_EXTRAPOL_SURF* extrapolate a surface field
@@ -100,6 +104,8 @@ LOGICAL  :: GLALO ! flag true is second coordinate is a longitude or pseudo-lon.
                   !      false if metric coordinates
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('HOR_EXTRAPOL_SURF',0,ZHOOK_HANDLE)
 INO = SIZE(PFIELD,1)
 !
 WHERE (.NOT. OINTERP(:)) PFIELD(:) = XUNDEF
@@ -115,7 +121,10 @@ GLALO = HCOORTYPE=='LALO'
 !*    3.     No data point
 !            -------------
 !
-IF (COUNT(PFIELD_IN(:)/=XUNDEF)==0) RETURN
+IF (COUNT(PFIELD_IN(:)/=XUNDEF)==0)  THEN 
+  IF (LHOOK) CALL DR_HOOK('HOR_EXTRAPOL_SURF',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !
@@ -161,4 +170,5 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('HOR_EXTRAPOL_SURF',1,ZHOOK_HANDLE)
 END SUBROUTINE HOR_EXTRAPOL_SURF

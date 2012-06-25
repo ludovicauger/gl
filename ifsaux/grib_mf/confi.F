@@ -1,4 +1,6 @@
       SUBROUTINE CONFI (PFVAL,KEXP,KMANT,PNFVAL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C
 C
@@ -47,6 +49,8 @@ C
 C
 C           Elimination of sign.
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CONFI',0,ZHOOK_HANDLE)
       LLPOSI=PFVAL.GE.0.0
       ZREF = ABS (PFVAL)
 C
@@ -113,6 +117,5 @@ C
       ENDIF
 C
 C
-      RETURN
-C
+      IF (LHOOK) CALL DR_HOOK('CONFI',1,ZHOOK_HANDLE)
       END

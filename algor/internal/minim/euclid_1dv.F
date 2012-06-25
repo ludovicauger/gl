@@ -1,4 +1,6 @@
       subroutine euclid_1dv (n,x,y,ps)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       
       implicit none
     
@@ -8,8 +10,10 @@
 c
       integer i
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('EUCLID_1DV',0,ZHOOK_HANDLE)
       ps=0.d0
       do 10 i=1,n
    10 ps=ps+dble(x(i))*dble(y(i))
-      return
+      IF (LHOOK) CALL DR_HOOK('EUCLID_1DV',1,ZHOOK_HANDLE)
       end

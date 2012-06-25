@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_PACK_PGD
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PACK_PGD(HPROGRAM, HSURF,              &
@@ -31,6 +33,8 @@ END MODULE MODI_PACK_PGD
                           HGRID,  PGRID_PAR,               &
                           OCOVER, PCOVER, PZS,             &
                           PLAT, PLON, PMESH_SIZE, PDIR     )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PACK_PGD* packs ISBA physiographic fields from all surface points to ISBA points
@@ -111,6 +115,8 @@ LOGICAL, DIMENSION(JPCOVER)    :: GCOVER ! list of existing cover
 REAL, DIMENSION(NL)            :: ZZS    ! zs     on all surface points
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PACK_PGD',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*    1.      Number of points and packing
@@ -162,4 +168,5 @@ DEALLOCATE(IMASK)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PACK_PGD',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_PGD

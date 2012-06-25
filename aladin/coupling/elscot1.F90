@@ -54,6 +54,7 @@ SUBROUTINE ELSCOT1 (PGM,PALFA,PGT1GMV,PGT1GMVS,PGT1GFL)
 !   C. Moussy  03-10-01 :   GT1GMV,GT1GMVS, GT1GFL
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
+!   K. Yessad (Nov 2009): prune lpc_old.
 ! End Modifications
 !------------------------------------------------------------------------------
  
@@ -62,9 +63,8 @@ USE YEMCT0   , ONLY : NECOTL
 USE YEMDIM   , ONLY : NGALEF 
 USE YEMDYN   , ONLY : NDIMCPL
 USE YEMGT3B  , ONLY : NEDLST 
-USE YOMCT0   , ONLY : NCONF    ,LNHDYN   ,LPC_OLD
+USE YOMCT0   , ONLY : NCONF
 USE YOMDIM   , ONLY : NFLEVG  
-USE YOMDYN   , ONLY : NCURRENT_ITER 
 USE YOMGMV   , ONLY : YT0 
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
   
@@ -109,12 +109,6 @@ LLNO_TIME_INTER=(NECOTL /= -1).AND.(NCONF == 401.OR. &
  
 IF (.NOT.LLNO_TIME_INTER) THEN 
   CALL ESC2R(ITIMLEV,ZGT3GMV,ZGT3GMVS,ZGT3GFL,NEDLST)
-ENDIF 
-
-IF (NCURRENT_ITER>0.AND.LPC_OLD.AND.LNHDYN) THEN 
-  ZGT3GMV=0.0_JPRB 
-  ZGT3GMVS=0.0_JPRB 
-  ZGT3GFL=0.0_JPRB 
 ENDIF 
 
 !------------------------------------------------------------------------------

@@ -1,5 +1,7 @@
 !     ######spl
        SUBROUTINE sto2xs(nz,nw,xso2,nj,sq)
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -62,6 +64,8 @@ C local
 C______________________________________________________________________________
 
 C quantum yield assumed to be unity
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('STO2XS',0,ZHOOK_HANDLE)
       qy = 1.
 
 C assign cross section values at all wavelengths and at all altitudes
@@ -72,5 +76,6 @@ C assign cross section values at all wavelengths and at all altitudes
       ENDDO
 C______________________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('STO2XS',1,ZHOOK_HANDLE)
       RETURN
       END

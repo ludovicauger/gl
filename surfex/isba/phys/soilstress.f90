@@ -1,5 +1,7 @@
 !     ################
       MODULE MODI_SOILSTRESS
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################
 !
 !
@@ -45,6 +47,8 @@ END MODULE MODI_SOILSTRESS
 SUBROUTINE SOILSTRESS( HISBA, PF2,                                 &
                 PROOTFRAC, PWSAT, PWFC, PWWILT,                    &
                 PWG, PWGI, PF2WGHT                                 )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################################################################
 !
 !!****  *SOILSTRESS*  
@@ -145,6 +149,8 @@ REAL, PARAMETER                :: ZDENOM_MIN  = 1.E-6 ! minimum denominator:
 !*       0.     Initialization of variables:
 !               ----------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SOILSTRESS',0,ZHOOK_HANDLE)
 ZWSAT(:,:)      = 0.0
 ZWFC(:,:)       = 0.0
 ZWWILT(:,:)     = 0.0
@@ -234,4 +240,5 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SOILSTRESS',1,ZHOOK_HANDLE)
 END SUBROUTINE SOILSTRESS

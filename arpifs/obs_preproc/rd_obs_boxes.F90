@@ -17,15 +17,15 @@ SUBROUTINE RD_OBS_BOXES
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      15-Feb-2005 New-style GOM arrays
 !        S Healy       11-May-2005 Namelist for setting NOBSPROF
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIMO  , ONLY : NOBTOT  ,NOBTOTG   ,NACTIM  ,&
- & NOBTOTM  ,NOBTOV   ,NOBSCA ,NOBNTV    ,NOBTOVG ,&
- & NOBTOVBP ,NOBTOVMX ,NOBPROF, NOBPROFG ,NOBNTVG ,&
- & NOBNTVBP 
+ & NOBTOV   ,NOBSCA ,NOBNTV    ,NOBTOVG ,&
+ & NOBTOVBP ,NOBPROF, NOBPROFG ,NOBNTVG ,NOBNTVBP 
 USE YOMCT0   , ONLY : NSTOP    ,NPROC    ,NPRINTLEV,LALLOPR
 USE YOMMP    , ONLY : MYPROC
 USE YOMLUN   , ONLY : NULOUT   ,NULERR   ,NULNAM
@@ -37,9 +37,9 @@ USE YOMECTAB , ONLY : NTSLPT   ,NTSLTOB  ,NTSLTOBOFF,NTSLTOBG ,&
 USE YOMGLOBS , ONLY : NOBTOTP  ,NTSLTOBP
 USE YOMVAR   , ONLY : LTOVSCV  ,LTSCV
 
-IMPLICIT NONE
+!     ------------------------------------------------------------------
 
-#include "namnprof.h"
+IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IOBTOTPAT(NPROC)
 INTEGER(KIND=JPIM) :: IOBSTYPAT(NPROC,NOOBST)
@@ -58,21 +58,27 @@ INTEGER(KIND=JPIM) :: IDBINFO(size(IOBSTYP)), IRET
 REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 END INTERFACE
 
+#include "namnprof.h"
+
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('RD_OBS_BOXES',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !*       1.    READ AND EXTRACT INFO FROM OBS_BOXES.
 !              ------------------------------------
 
 !*       1.O   ALLOCATE ARRAYS
 
-IF (LHOOK) CALL DR_HOOK('RD_OBS_BOXES',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 WRITE(NULOUT,*) ' ENTER RD_OBS_BOXES'
@@ -163,7 +169,6 @@ IF (LL4DVAR) THEN
     ENDIF
     NOBTOT  = IOBTOTPAT(MYPROC)
     NOBTOTG = IOBTOTGAT
-    NOBTOTM = MAXVAL(IOBTOTPAT)
     DO JROC = 1 , NPROC
       NOBTOTP(JROC) = IOBTOTPAT(JROC)
       NTSLTOBP(JROC,JTS) = ITSLTOB(JROC,JTS)
@@ -206,7 +211,6 @@ ELSE
   ENDIF
   NOBTOT  = IOBTOTPAT(MYPROC)
   NOBTOTG = IOBTOTGAT
-  NOBTOTM = MAXVAL(IOBTOTPAT)
   DO JROC = 1 , NPROC
     NOBTOTP(JROC) = IOBTOTPAT(JROC)
     NTSLTOBP(JROC,1) = IOBTOTPAT(JROC)
@@ -221,7 +225,6 @@ ENDIF
 
 NOBTOVG = SUM(IOBSTYPAT(1:NPROC,NSATEM))
 NOBTOVBP(:)=IOBSTYPAT(1:NPROC,NSATEM)
-NOBTOVMX=MAXVAL(IOBSTYPAT(1:NPROC,NSATEM))
 LTOVSCV = LTOVSCV .AND. (NOBTOVG>0)
 
 NOBNTVG = SUM(IOBSTYPAT(1:NPROC,NSYNOP) + IOBSTYPAT(1:NPROC,NAIREP) +&

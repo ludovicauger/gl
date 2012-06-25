@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_PREP_TEB_GRIB
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -23,6 +25,8 @@ END INTERFACE
 END MODULE MODI_PREP_TEB_GRIB
 !     #################################################################################
 SUBROUTINE PREP_TEB_GRIB(HPROGRAM,HSURF,HFILE,KLUOUT,PFIELD)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_TEB_GRIB* - prepares TEB field from operational GRIB
@@ -82,6 +86,8 @@ REAL, DIMENSION(:,:), POINTER   :: ZD             ! depth of field in the soil
 !*      1.     Reading of grid
 !              ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_TEB_GRIB',0,ZHOOK_HANDLE)
 CALL PREP_GRIB_GRID(HFILE,KLUOUT,YINMODEL,CINGRID_TYPE,TZTIME_GRIB)
 
 !
@@ -196,6 +202,7 @@ CINTERP_TYPE='HORIBL'
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_TEB_GRIB',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !-------------------------------------------------------------------------------------
@@ -209,6 +216,8 @@ REAL, DIMENSION(:),   INTENT(IN)  :: PGRID  ! destination grid
 !-------------------------------------------------------------------------------------
 !
 !* interpolation on fine vertical grid
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_TEB_GRIB:TEB_PROFILE_GRIB',0,ZHOOK_HANDLE)
 ALLOCATE(PFIELD(SIZE(ZFIELD,1),SIZE(PGRID)))
 CALL INTERP_GRID(ZD,ZFIELD,PGRID,PFIELD)
 !
@@ -216,6 +225,7 @@ CALL INTERP_GRID(ZD,ZFIELD,PGRID,PFIELD)
 DEALLOCATE(ZFIELD)
 DEALLOCATE(ZD)
 
+IF (LHOOK) CALL DR_HOOK('PREP_TEB_GRIB:TEB_PROFILE_GRIB',1,ZHOOK_HANDLE)
 END SUBROUTINE TEB_PROFILE_GRIB
 !
 !-------------------------------------------------------------------------------------

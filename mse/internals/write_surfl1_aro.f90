@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE WRITE_SURFL1_ARO(HREC,KL,OFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READL1* - routine to read a logical array
@@ -66,7 +68,12 @@ INTEGER           :: ILEN
 !
 !-------------------------------------------------------------------------------
 !
-IF (.NOT. LWRITE) RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFL1_ARO',0,ZHOOK_HANDLE)
+IF (.NOT. LWRITE)  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITE_SURFL1_ARO',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !
@@ -79,6 +86,7 @@ IF (HDIR=='-') THEN
   !    WRITE(NLUOUT,*) 'article ', HREC,'  with MASK ',CMASK
   !    WRITE(NLUOUT,*) 'not written in file by externalized surface'
   !    WRITE(NLUOUT,*) ' '
+    IF (LHOOK) CALL DR_HOOK('WRITE_SURFL1_ARO',1,ZHOOK_HANDLE)
     RETURN
   !
   END IF
@@ -101,4 +109,5 @@ END IF
 !
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFL1_ARO',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFL1_ARO

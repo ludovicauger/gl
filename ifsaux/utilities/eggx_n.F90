@@ -180,8 +180,11 @@ LOGICAL                  :: LLMRT
 
 !     ------------------------------------------------------------------
 
+INTERFACE
+#include "eggx.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "eggx.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EGGX_N',0,ZHOOK_HANDLE)

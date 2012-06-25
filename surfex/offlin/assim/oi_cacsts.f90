@@ -25,6 +25,8 @@ SUBROUTINE OI_CACSTS(KNBPT,PT2INC,PH2INC,PWGINC,PWS_O,                      &
                      PIVEG,PARG,PD2,PSAB,PLAI,PRSMIN,PZ0H,                  &
                      PTSC,PTPC,PWSC,PWPC,PSNC,                              &                                               
                      PGELAT,PGELAM,PGEMU)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !****---------------------------------------------------------------------------
 !**  BUT : INITIALISE LES CHAMPS DE SURFACE PROGNOSTIQUES
@@ -143,6 +145,8 @@ REAL :: ZZVEG
 ! 
 LOGICAL :: LSGOBS
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OI_CACSTS',0,ZHOOK_HANDLE)
 ZECHGU = REAL(NECHGU) * 3600.
 !
 !**  1. Initialisation des polynomes bruts et des champs de reference.    
@@ -557,5 +561,6 @@ DO JROF = 1 , KNBPT
 ENDDO
 !
 !**---------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('OI_CACSTS',1,ZHOOK_HANDLE)
 RETURN
 END SUBROUTINE OI_CACSTS

@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_PREP_SNOW_GRIB
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -23,6 +25,8 @@ END INTERFACE
 END MODULE MODI_PREP_SNOW_GRIB
 !     #################################################################################
 SUBROUTINE PREP_SNOW_GRIB(HPROGRAM,HSURF,HFILE,KLUOUT,PFIELD)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_SNOW_GRIB* - prepares snow field from operational GRIB
@@ -88,6 +92,8 @@ INTEGER                         :: JLAYER         ! loop on snow fine grid
 !*      1.     Reading of grid
 !              ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_SNOW_GRIB',0,ZHOOK_HANDLE)
 CALL PREP_GRIB_GRID(HFILE,KLUOUT,YINMODEL,CINGRID_TYPE,TZTIME_GRIB)
 !
 !-------------------------------------------------------------------------------------
@@ -186,4 +192,5 @@ END IF
 CINTERP_TYPE='HORIBL'
 !
 !-------------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PREP_SNOW_GRIB',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_SNOW_GRIB

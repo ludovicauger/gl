@@ -1,5 +1,7 @@
 !####################
 MODULE MODI_DIAG_INLINE_SEAFLUX_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !####################
 !
 INTERFACE
@@ -56,6 +58,8 @@ END MODULE MODI_DIAG_INLINE_SEAFLUX_n
                                          PSFTH, PSFTQ, PSFZON, PSFMER,                    &
                                          PDIR_SW, PSCA_SW, PLW,                           &
                                          PDIR_ALB, PSCA_ALB, PEMIS, PTRAD                 )
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################################################################
 !
 !!****  *DIAG_INLINE_SEAFLUX_n * - computes diagnostics during SEAFLUX time-step
@@ -141,6 +145,8 @@ REAL, DIMENSION(:), INTENT(IN) :: PEMIS     ! emissivity                        
 REAL, DIMENSION(SIZE(PTA)) :: ZH
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_SEAFLUX_N',0,ZHOOK_HANDLE)
 IF (.NOT. LSBL) THEN
 !
   IF (N2M==1) THEN
@@ -217,4 +223,5 @@ ENDIF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_SEAFLUX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_INLINE_SEAFLUX_n

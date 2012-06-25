@@ -1,5 +1,7 @@
 !      ###########################
 MODULE MODI_WRITESURF_DUMMY_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ###########################
 !
 INTERFACE
@@ -16,6 +18,8 @@ END MODULE MODI_WRITESURF_DUMMY_n
 !
 !     ##########################################
       SUBROUTINE WRITESURF_DUMMY_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################
 !
 !!****  *WRITESURF_DUMMY_n* - routine to write dummy surface fields
@@ -64,6 +68,8 @@ CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 !*       1.     Number of dummy fields :
 !               ----------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITESURF_DUMMY_N',0,ZHOOK_HANDLE)
 YRECFM='DUMMY_GR_NBR'
 YCOMMENT=' '
 !
@@ -86,4 +92,5 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITESURF_DUMMY_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_DUMMY_n

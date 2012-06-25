@@ -1,6 +1,8 @@
 !     ######spl
        SUBROUTINE TRIDIAG(PVARM,PA,PTSTEP,PEXPL,PIMPL, &
                                   PRHODJ,PSOURCE,PVARP )
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      #################################################
 !
 !
@@ -134,6 +136,8 @@ INTEGER                              :: IKB,IKE       ! inner vertical limits
 !*      1.  COMPUTE THE RIGHT HAND SIDE
 !           ---------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TRIDIAG',0,ZHOOK_HANDLE)
 IKB=1+JPVEXT
 IKE=SIZE(PVARM,3)-JPVEXT 
 !
@@ -209,4 +213,5 @@ PVARP(:,:,IKE+1)=PVARP(:,:,IKE)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('TRIDIAG',1,ZHOOK_HANDLE)
 END SUBROUTINE TRIDIAG

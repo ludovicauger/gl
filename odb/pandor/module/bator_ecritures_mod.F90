@@ -57,7 +57,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
   INTEGER(KIND=JPIM),INTENT(IN)                             :: KPOOL 
   INTEGER(KIND=JPIM),DIMENSION(INBPOOL,JPNOTP,6),INTENT(IN) :: KTNBDATA 
   INTEGER(KIND=JPIM)                                        :: jobs, j, josat, icodmes, iotp,&
-                                                             & isat, iobs0, ident
+                                                             & isat, iobs0, ident, iprod, iprodsec
   INTEGER(KIND=JPIM)                                        :: irfl, jcq, id, istd, iamend,&
                                                              & itypcol, inbosat, iobsat
   INTEGER(KIND=JPIM),DIMENSION(5)                           :: icq
@@ -81,7 +81,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
   DO j=1,ITNBOPO(kpool)
     jobs    = iobs0+j
     iotp    = INT(ZENT(jobs,NCIOTP))
-    icodmes = MOD(INT(ZENT(jobs,NCIOCH)) , 1000)
+    icodmes = INT(ZDATALOC(jobs,2))
 
 ! - 1 -  initialisation valeurs constantes de la loco
 !---------------------------------------------------------
@@ -96,7 +96,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     ROBHDR(j,MDBRST)              = 0.0_JPRB             ! STATUS_t:status@hdr
     ROBHDR(j,MDBREV1)             = 0.0_JPRB             ! REPORT_EVENT1_t:event1@hdr
     ROBHDR(j,MDBRBLE)             = 0.0_JPRB             ! REPORT_BLACKLIST_t:blacklist@hdr
-    ROBHDR(j,MDBBOX)              = NABSO              ! pk9int:sortbox@hdr
+    ROBHDR(j,MDBBOX)              = NABSO                ! pk9int:sortbox@hdr
 
     ROBHDR(j,MDBSID)  = TRANSFER(CLSID(jobs),ROBHDR(jobs,MDBSID)) ! string:statid@hdr
 
@@ -108,8 +108,8 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     ROBHDR(j,MDBTLO)  = RABSO
     ROBHDR(j,MDBINS)  = NABSO
     ROBHDR(j,MDBREV2) = 0.0_JPRB    
-    IF (icodmes == NGTHRB) THEN
-      ROBHDR(j,MDBSSIA) = INT(ZDATALOC(jobs,8))
+    IF (icodmes == NGTHRB .OR. (iotp==NSATOB.AND.icodmes==NSTB87)) THEN
+      ROBHDR(j,MDBSSIA) = INT(ZDATALOC(jobs,8))          ! sensor@hdr 
     ELSEIF (icodmes == NSSMI) THEN
       ROBHDR(j,MDBSSIA) = 6
     ENDIF
@@ -217,29 +217,45 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
   SATHDR(:,:) = 0
   iobsat      = 0
   DO j=1,ITNBOPO(kpool)
-    jobs    = iobs0+j
-    iotp    = INT(ZENT(jobs,NCIOTP))
-    icodmes = MOD(INT(ZENT(jobs,NCIOCH)) , 1000)
+    jobs     = iobs0+j
+    iotp     = INT(ZENT(jobs,NCIOTP))
+    icodmes  = INT(ZDATALOC(jobs,2))
+    iprod    = INT(ZDATALOC(jobs,3))
+    iprodsec = INT(ZDATALOC(jobs,9))
     IF (icodmes == NGTHRB)   THEN                     ! ngthrb
       iobsat = iobsat + 1
       READ(CLSID(jobs),'(i8)') isat
       SATHDR(iobsat,MLNK_SAT2ATOVS(2)) = 1
-      SATHDR(iobsat,MDB_SATID_AT_SAT)  = isat
-    ELSEIF (iotp == NSATOB)  THEN                     ! satob
-      iobsat = iobsat + 1
-      READ(CLSID(jobs),'(i8)') isat
-      SATHDR(iobsat,MLNK_SAT2SATOB(2)) = 1
-      SATHDR(iobsat,MDB_SATID_AT_SAT)  = isat
-    ELSEIF (iotp == NSCATT ) THEN                     ! scatt
-      iobsat = iobsat + 1
-      READ(CLSID(jobs),'(i8)') isat
-      SATHDR(iobsat,MLNK_SAT2SCATT(2)) = 1
       SATHDR(iobsat,MDB_SATID_AT_SAT)  = isat
     ELSEIF (icodmes == NSSMI  ) THEN                  ! ssmi
       iobsat = iobsat + 1
       READ(CLSID(jobs),'(i8)') isat
       SATHDR(iobsat,MLNK_SAT2SSMI(2)) = 1
       SATHDR(iobsat,MDB_SATID_AT_SAT) = isat
+    ELSEIF (iotp == NSATOB )  THEN                    ! satob
+      iobsat = iobsat + 1
+      READ(CLSID(jobs),'(i8)') isat
+      SATHDR(iobsat,MLNK_SAT2SATOB(2)) = 1
+      SATHDR(iobsat,MDB_SATID_AT_SAT)  = isat
+      SATHDR(iobsat,MDB_GEN_CENTRE_AT_SAT)  = iprod   ! gen_centre@sat 
+      SATHDR(iobsat,MDB_GEN_SUBCENTRE_AT_SAT)  = iprodsec ! gen_subcentre@sat
+      IF (iprodsec>0_jpim) THEN                       ! datastream@sat
+        SATHDR(iobsat,MDB_DATASTREAM_AT_SAT) = 1_jpim 
+      ELSE
+        SATHDR(iobsat,MDB_DATASTREAM_AT_SAT) = 0_jpim
+      ENDIF
+    ELSEIF (iotp == NSCATT )  THEN                    ! scatt
+      iobsat = iobsat + 1
+      READ(CLSID(jobs),'(i8)') isat
+      SATHDR(iobsat,MLNK_SAT2SCATT(2)) = 1
+      SATHDR(iobsat,MDB_SATID_AT_SAT)  = isat
+      SATHDR(iobsat,MDB_GEN_CENTRE_AT_SAT)  = iprod   ! gen_centre@sat 
+      SATHDR(iobsat,MDB_GEN_SUBCENTRE_AT_SAT)  = iprodsec ! gen_subcentre@sat
+      IF (iprodsec>0_jpim) THEN                       ! datastream@sat
+        SATHDR(iobsat,MDB_DATASTREAM_AT_SAT) = 1_jpim 
+      ELSE
+        SATHDR(iobsat,MDB_DATASTREAM_AT_SAT) = 0_jpim
+      ENDIF
     ELSEIF (iotp == NRADAR ) THEN                     ! radar / radar_station
       iobsat = iobsat + 1
       READ(CLSID(jobs),'(i8)') ident
@@ -279,28 +295,41 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     SATHDR(:,:) = 0
     boucle_obs_satob : DO j=1,ITNBOPO(kpool)
       jobs    = iobs0+j
-      icodmes = MOD(INT(ZENT(jobs,NCIOCH)) , 1000)
+      icodmes = INT(ZDATALOC(jobs,2))
       iotp    = INT(ZENT(jobs,NCIOTP))
       IF (iotp /= NSATOB) CYCLE boucle_obs_satob
       josat                  = josat + 1
       SATHDR(josat,MDBSBCMM) = NABSO
       SATHDR(josat,MDBSBIUP) = NABSO
-      IF (icodmes == NSTB87) THEN
+      SATHDR(josat,MDBSBQI1) = NABSO
+      SATHDR(josat,MDBSBQI2) = NABSO
+      SATHDR(josat,MDBSBQI3) = NABSO
+      SATHDR(josat,MDBSBDPT) = NABSO
+      SATHDR(josat,MDB_CHAN_FREQ_AT_SATOB) = RABSO
+      SATHDR(josat,MDB_TB_AT_SATOB)        = RABSO
+      SATHDR(josat,MDB_ZENITH_AT_SATOB)    = RABSO
+      SATHDR(josat,MDB_SEGMENT_SIZE_X_AT_SATOB) = RABSO
+      SATHDR(josat,MDB_SEGMENT_SIZE_Y_AT_SATOB) = RABSO
+      SATHDR(josat,MDB_HT_ASSGN_MTHD_AT_SATOB)  = NABSO
+!      SATHDR(josat,MDB_??)  = NABSO ! a/c 36r3
+!      SATHDR(josat,MDB_??)  = NABSO ! a/c 36r3
+      IF (icodmes == NSTB87) THEN                   !BUFR by BUFR or OBSOUL files
         SATHDR(josat,MDBSBQI1) = ZENTSUP(jobs,1)     ! mdbsbqi1 - qi[1]@satob
         SATHDR(josat,MDBSBQI2) = ZENTSUP(jobs,2)     ! mdbsbqi2 - qi[2]@satob
         SATHDR(josat,MDBSBQI3) = ZENTSUP(jobs,3)     ! mdbsbqi3 - qi[3]@satob
         SATHDR(josat,MDBSBDPT) = ZENTSUP(jobs,4)     ! mdbsbdpt - dataproc@satob
-        IF (INT(ZENT(jobs,NCIRLN)) == 310014) THEN  !BUFR
-          SATHDR(josat,MDBSBCMM)               = ZENTSUP(jobs,5) ! comp_method@satob - bufr
-          SATHDR(josat,MDB_CHAN_FREQ_AT_SATOB) = ZENTSUP(jobs,6) ! chan_freq@satob
-          SATHDR(josat,MDB_TB_AT_SATOB)        = ZENTSUP(jobs,7)    ! tb@satob
-          SATHDR(josat,MDB_ZENITH_AT_SATOB)    = ZENTSUP(jobs,8)    ! zenith@satob
+        IF (INT(ZENT(jobs,NCIRLN)) == 310014) THEN  !BUFR by BUFR file only
+          SATHDR(josat,MDBSBCMM)               = ZENTSUP(jobs, 5)    ! comp_method@satob - bufr
+          SATHDR(josat,MDB_CHAN_FREQ_AT_SATOB) = ZENTSUP(jobs, 6)    ! chan_freq@satob
+          SATHDR(josat,MDB_TB_AT_SATOB)        = ZENTSUP(jobs, 7)    ! tb@satob
+          SATHDR(josat,MDB_ZENITH_AT_SATOB)    = ZENTSUP(jobs, 8)    ! zenith@satob
+          SATHDR(josat,MDB_SEGMENT_SIZE_X_AT_SATOB) = ZENTSUP(jobs, 9)    ! segment_size_x@satob
+          SATHDR(josat,MDB_SEGMENT_SIZE_Y_AT_SATOB) = ZENTSUP(jobs,10)    ! segment_size_y@satob
+          SATHDR(josat,MDBSBIUP)               = ZENTSUP(jobs,11)    ! instdata@satob
+          SATHDR(josat,MDB_HT_ASSGN_MTHD_AT_SATOB)  = ZENTSUP(jobs,12)    ! ht_assgn_mthd@satob ! height_assignement_method@satob a/c 36r3 ? (to follow for 37)
+!          SATHDR(josat,MDB_??)  = ZENTSUP(jobs,13)    ! tracer_correlation@satob a/c 36r3
+!          SATHDR(josat,MDB_??)  = ZENTSUP(jobs,14)    ! land_sea@satob a/c 36r3
         ENDIF
-      ELSE
-        SATHDR(josat,MDBSBQI1) = NABSO
-        SATHDR(josat,MDBSBQI2) = NABSO
-        SATHDR(josat,MDBSBQI3) = NABSO
-        SATHDR(josat,MDBSBDPT) = NABSO
       ENDIF
     ENDDO boucle_obs_satob
     CALL putatdb('@SATHDR',-1,info,3) 
@@ -318,7 +347,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     josat = 0
     boucle_obs_ngthrb : DO j=1,ITNBOPO(kpool)
       jobs    = iobs0+j
-      icodmes = MOD(INT(ZENT(jobs,NCIOCH)) , 1000)
+      icodmes = INT(ZDATALOC(jobs,2))
       IF (icodmes /= NGTHRB) CYCLE boucle_obs_ngthrb
       josat                                  = josat + 1
       SATHDR(josat,MLNK_ATOVS2ATOVS_PRED(2)) = 1
@@ -382,7 +411,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     SATHDR(:,:) = 0
     boucle_obs_scatt : DO j=1,ITNBOPO(kpool)
       jobs    = iobs0+j
-      icodmes = MOD(INT(ZENT(jobs,NCIOCH)) , 1000)
+      icodmes = INT(ZDATALOC(jobs,2))
       iotp    = INT(ZENT(jobs,NCIOTP))
       IF (iotp /= NSCATT) CYCLE boucle_obs_scatt
       josat = josat + 1
@@ -407,7 +436,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     SATHDR(:,:) = 0
     boucle_obs_ssmi : DO j=1,ITNBOPO(kpool)
       jobs = iobs0+j
-      icodmes = MOD(INT(ZENT(jobs,NCIOCH)) , 1000)
+      icodmes = INT(ZDATALOC(jobs,2))
       IF (icodmes /= NSSMI) CYCLE boucle_obs_ssmi 
       josat = josat + 1
       SATHDR(josat,MLNK_SSMI2SSMI_BODY(2)) = ZDATALOC(jobs,1)
@@ -530,8 +559,8 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
   boucle_obs_body : DO j=1,ITNBOPO(kpool)
     jobs = iobs0 + j
     iotp  = INT(ZENT(jobs,NCIOTP))
-    icodmes = MOD( INT(ZENT(jobs,NCIOCH)) , 1000 )
-    iprod = MOD( INT(ZENT(jobs,NCIOCH))/1000 , 1000 )
+    icodmes = INT(ZDATALOC(jobs,2))
+    iprod = INT(ZDATALOC(jobs,3))
     inlv  = INT(ZENT(jobs,NCINLV))
 
     CALL bator_saisielndiap(jobs,iotp,icodmes,ilndiap)
@@ -767,15 +796,15 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
         ZDATAWAG(iwagon,9) = ZWAGON(iw0+jw,10) ! MDBSCS0Q - sigma0_qf
         ZDATAWAG(iwagon,10) = ZWAGON(iw0+jw,11) ! MDBSCLFR - land_fraction
 
-! - 4.1.e - Saisie de la partie Soil Moisture !ASCAT only
+! - 4.1.e - Saisie des parties Normalized Soil Moisture / Soil Moisture !ASCAT only
 !---------------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(89)) THEN
+      ELSEIF (iovnm == NVNUMB(89).OR.iovnm == NVNUMB(90)) THEN
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR) ! soil moisture
         ZDATAWAG(iwagon,11)   = ZWAGON(iw0+jw,12)     ! MDBSCSMS - soilmoist_sd@scatt_body
-!devrait etre supprime au CEP - Pas utilise - A confirmer par equipe surface ici et la-bas ?     
-!     ZDATAWAG(iwagon,?)   = ZWAGON(iw0+jw,??)     ! MDBSCSM  - sigma0_sm@scatt_body (dB)
         ZDATAWAG(iwagon,12)   = ZWAGON(iw0+jw,13)     ! MDBSCSMC - soilmoist_cf@scatt_body
         ZDATAWAG(iwagon,13)   = ZWAGON(iw0+jw,14)     ! MDBSCSMP - soilmoist_pf@scatt_body
+        ZDATAWAG(iwagon,14)   = ZWAGON(iw0+jw,15)     ! MDBSCSMW - wetland_fraction@scatt_body
+        ZDATAWAG(iwagon,15)   = ZWAGON(iw0+jw,16)     ! MDBSCSMT - topo_complex@scatt_body
 
 ! - 4.2 - Saisie d'une humidite (passage de pourcents a l'intervalle 0,1)
 !----------------------------------------------------
@@ -941,20 +970,21 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
         DO jw=1,inlv
           iwagon = iwagon+1
 !x	if ((ZDATAWAG(jw0+jw,1) == NVNUMB(61)).or.(ZDATAWAG(jw0+jw,1) == NVNUMB(62))) then
-          SATBODY(iwagon,MDBSCRES)  = ZDATAWAG(jw0+jw, 3)  ! invresid@scatt_body
+          SATBODY(iwagon,MDBSCRES)  = ZDATAWAG(jw0+jw,3)   ! invresid@scatt_body
 !x        elseif (ZDATAWAG(jw0+jw,1) == NVNUMB(53)) then
           SATBODY(iwagon,MDB_MPC_AT_SCATT_BODY) = ZDATAWAG(jw0+jw,4)  ! mpc@scatt_body
-          SATBODY(iwagon,MDBSCBAA)  = ZDATAWAG(jw0+jw,5)  ! azimuth@scatt_body
-          SATBODY(iwagon,MDBSCBIA)  = ZDATAWAG(jw0+jw,6)  ! incidence@scatt_body
-          SATBODY(iwagon,MDBSCKP)   = ZDATAWAG(jw0+jw,7)  ! kp@scatt_body
-          SATBODY(iwagon,MDBSCKPQ)  = ZDATAWAG(jw0+jw,8)  ! kp_qf@scatt_body
-          SATBODY(iwagon,MDBSCS0Q)  = ZDATAWAG(jw0+jw,9)  ! sigma0_qf@scatt_body
+          SATBODY(iwagon,MDBSCBAA)  = ZDATAWAG(jw0+jw,5)   ! azimuth@scatt_body
+          SATBODY(iwagon,MDBSCBIA)  = ZDATAWAG(jw0+jw,6)   ! incidence@scatt_body
+          SATBODY(iwagon,MDBSCKP)   = ZDATAWAG(jw0+jw,7)   ! kp@scatt_body
+          SATBODY(iwagon,MDBSCKPQ)  = ZDATAWAG(jw0+jw,8)   ! kp_qf@scatt_body
+          SATBODY(iwagon,MDBSCS0Q)  = ZDATAWAG(jw0+jw,9)   ! sigma0_qf@scatt_body
           SATBODY(iwagon,MDBSCLFR)  = ZDATAWAG(jw0+jw,10)  ! land_fraction@scatt_body
 !x        elseif (ZDATAWAG(jw0+jw,1) == NVNUMB(89)) then
           SATBODY(iwagon,MDBSCSMS)  = ZDATAWAG(jw0+jw,11)  ! soilmoist_sd@scatt_body
-  !       SATBODY(iwagon,MDBSCSM)   = ZDATAWAG(jw0+jw,??)  ! sigma0_sm@scatt_body (dB)
           SATBODY(iwagon,MDBSCSMC)  = ZDATAWAG(jw0+jw,12)  ! soilmoist_cf@scatt_body
           SATBODY(iwagon,MDBSCSMP)  = ZDATAWAG(jw0+jw,13)  ! soilmoist_pf@scatt_body        
+          SATBODY(iwagon,MDBSCSMW)  = ZDATAWAG(iwagon,14)  ! wetland_fraction@scatt_body
+          SATBODY(iwagon,MDBSCSMT)  = ZDATAWAG(iwagon,15)  ! topo_complex@scatt_body
 !x        endif
         ENDDO
       ENDIF
@@ -1090,7 +1120,7 @@ SUBROUTINE bator_ecrerrstat(kpool)
     jobs = iobs0 + j
     ioch = INT(ZENT(jobs,NCIOCH))
     iotp = INT(ZENT(jobs,NCIOTP))
-    icodmes = MOD(ioch,1000)
+    icodmes = INT(ZDATALOC(jobs,2))
 
     istp = 1
     IF (iotp == NSATOB) THEN

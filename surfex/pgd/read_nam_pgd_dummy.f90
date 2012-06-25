@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_READ_NAM_PGD_DUMMY
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE READ_NAM_PGD_DUMMY(HPROGRAM, KDUMMY_NBR, HDUMMY_NAME, HDUMMY_AREA, &
@@ -21,6 +23,8 @@ END MODULE MODI_READ_NAM_PGD_DUMMY
 !     ##############################################################
       SUBROUTINE READ_NAM_PGD_DUMMY(HPROGRAM, KDUMMY_NBR, HDUMMY_NAME, HDUMMY_AREA, &
                                     HDUMMY_ATYPE, HDUMMY_FILE, HDUMMY_FILETYPE      )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *READ_NAM_PGD_DUMMY* reads namelist NAM_DUMMY_PGD
@@ -124,6 +128,8 @@ NAMELIST/NAM_DUMMY_PGD/ NDUMMY_NBR, CDUMMY_NAME, CDUMMY_AREA,       &
 !*    1.      Initializations of defaults
 !             ---------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_NAM_PGD_DUMMY',0,ZHOOK_HANDLE)
 NDUMMY_NBR = 0
 !
 CDUMMY_NAME     = "                    "
@@ -160,4 +166,5 @@ HDUMMY_FILETYPE(:) = CDUMMY_FILETYPE(:)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_NAM_PGD_DUMMY',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_NAM_PGD_DUMMY

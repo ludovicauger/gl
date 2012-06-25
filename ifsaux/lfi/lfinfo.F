@@ -1,4 +1,6 @@
       SUBROUTINE LFINFO ( KREP, KNUMER, CDNOMA, KLONG, KPOSEX )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "lficomt.h"
 C****
 C        SOUS-PROGRAMME CHARGE DE RENSEIGNER SUR EXISTENCE ET CARACTERI-
@@ -37,6 +39,8 @@ C
 C        Appel legerement anticipe a LFINUM, garantissant l'initialisa-
 C     tion des variables globales du logiciel a la 1ere utilisation.
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFINFO',0,ZHOOK_HANDLE)
       CALL LFINUM (KNUMER,IRANG)
       LLVERF=.FALSE.
       ILCDNO=LEN (CDNOMA)
@@ -181,6 +185,7 @@ C
       IF (LLFATA.OR.IXNIMS (IRANG).EQ.2) THEN
         INIMES=2
       ELSE
+        IF (LHOOK) CALL DR_HOOK('LFINFO',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 C
@@ -190,5 +195,6 @@ C
      S     KREP,KNUMER,CLNOMA(:ILCLNO),KLONG,KPOSEX
       CALL LFIEMS (KNUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,CLACTI)
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('LFINFO',1,ZHOOK_HANDLE)
       END

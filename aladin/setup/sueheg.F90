@@ -1,0 +1,182 @@
+SUBROUTINE SUEHEG
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSPEC    ,NUMP
+USE YEMDIM   , ONLY : NISNAX
+USE YOMCT0   , ONLY : LNHDYN   ,LSLAG    ,LTWOTL
+USE YOMDYNA  , ONLY : LNH_GEOGW
+USE YOMDYN   , ONLY : SIVP     ,SIHEG    ,SIHEG2   ,&
+ & TDT      ,BETADT   ,SITIME   ,VESL     ,XIDT
+USE YEMDYN   , ONLY : LESIDG  ,ESCGMAP
+USE YOMLAP   , ONLY : NSE0L    ,MYMS
+USE YEMLAP   , ONLY : RLEPDIM  ,RLEPINM  ,NPME
+USE YOMLUN   , ONLY : NULOUT
+
+!**** *SUEHEG*   - Initialize the solver of the Helmholz equation
+
+!     Purpose.    Initialize the solver of the Helmholz equation
+!     --------    in the semi-implicit, in case of stretching and
+!                 use of geographical divergence (LESIDG=.T.).
+!                 This code is valid only for elliptic truncation.
+!                 - Hydrostatic model
+!                 - Phi-gw NH model
+
+!**   Interface.
+!     ----------
+!        *CALL* *SUEHEG
+
+!        Explicit arguments :
+!        --------------------
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        I. Santos, I. Martinez (MARCH 2010)
+
+
+!     Modifications.
+!     --------------
+
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+REAL(KIND=JPRB) :: ZD(NFLEVG,0:NSMAX)
+REAL(KIND=JPRB) :: ZE(NFLEVG,0:NSMAX)
+REAL(KIND=JPRB) :: ZF(NFLEVG,0:NSMAX)
+REAL(KIND=JPRB) :: ZES(NFLEVG,0:NSMAX)
+REAL(KIND=JPRB) :: ZFS(NFLEVG,0:NSMAX)
+LOGICAL :: LLCOMPSIHEG
+
+INTEGER(KIND=JPIM) :: ILUX, IS0, JL, JN, JSE, IM, JMLOC
+
+REAL(KIND=JPRB) :: ZBETADT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!      ----------------------------------------------------------------
+
+#include "suher.h"
+#include "suhes.h"
+
+!      ----------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUEHEG',0,ZHOOK_HANDLE)
+
+!      ----------------------------------------------------------------
+IF((.NOT.LNHDYN) .AND. (SITIME /= TDT))THEN
+  SITIME=TDT
+  LLCOMPSIHEG=.TRUE.
+  WRITE(NULOUT,*) ' SUEHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'&
+   & ,' IN CASE OF SEMI-IMPLICIT SCHEME IN NOT'&
+   & ,' REDUCED DIVERGENCE (LESIDG=.T.): HYDROSTATIC MODEL'  
+ELSEIF (LNHDYN .AND. LNH_GEOGW) THEN
+  ! in this case SITIME has been already updated in the caller.
+  ! (cf. SUENHHEG).
+  LLCOMPSIHEG=.TRUE.
+  WRITE(NULOUT,*) ' SUEHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'&
+   & ,' IN CASE OF SEMI-IMPLICIT SCHEME IN NOT'&
+   & ,' REDUCED DIVERGENCE (LSIDG=.T.): Phi-gw NH MODEL'
+ELSE
+  LLCOMPSIHEG=.FALSE.
+ENDIF
+
+IF(LLCOMPSIHEG)THEN
+
+!*       1.    INITIALIZE HELMHOLTZ EQUATION SOLVER.
+!              -------------------------------------
+
+  ILUX=NSPEC
+
+  IF (LSLAG) THEN
+    IF (LTWOTL) THEN
+      ZBETADT=(1.0_JPRB+VESL)*(1.0_JPRB+XIDT)*BETADT
+    ELSE
+      ZBETADT=(1.0_JPRB+VESL)*BETADT
+    ENDIF
+  ELSE
+    ZBETADT=BETADT
+  ENDIF
+
+  DO JL=1,NFLEVG
+    DO JSE=1,ILUX
+      SIHEG(JL,JSE,1)=0.0_JPRB
+      SIHEG(JL,JSE,2)=0.0_JPRB
+      SIHEG(JL,JSE,3)=0.0_JPRB
+    ENDDO
+  ENDDO
+
+  DO JMLOC=1,NUMP
+
+    IM=MYMS(JMLOC)
+
+    IF (IM == 0) THEN
+
+      DO JL=1,NFLEVG
+        DO JSE=1,NISNAX(IM)+1
+          SIHEG2(JL,JSE,2)=0.0_JPRB
+          SIHEG2(JL,JSE,3)=0.0_JPRB
+        ENDDO
+      ENDDO
+
+      IS0=NSE0L(JMLOC)
+      DO JL=1,NFLEVG
+        DO JN=0,NISNAX(IM)
+          ZD(JL,JN)=1.0_JPRB &
+           & -SIVP(JL)*RLEPDIM(NPME(IM)+JN)*ESCGMAP(1)*(ZBETADT*SITIME*0.5_JPRB)**2  
+        ENDDO
+        DO JN=0,NISNAX(IM)-1
+          ZE(JL,JN)=-SIVP(JL)*RLEPDIM(NPME(IM)+JN+1)*ESCGMAP(2)&
+           & *(ZBETADT*SITIME*0.5_JPRB)**2  
+          ZES(JL,JN)=-SIVP(JL)*RLEPDIM(NPME(IM)+JN)*ESCGMAP(2)&
+           & *(ZBETADT*SITIME*0.5_JPRB)**2  
+        ENDDO
+        DO JN=0,NISNAX(IM)-2
+          ZF(JL,JN)=-SIVP(JL)*RLEPDIM(NPME(IM)+JN+2)*ESCGMAP(3)&
+           & *(ZBETADT*SITIME*0.5_JPRB)**2  
+          ZFS(JL,JN)=-SIVP(JL)*RLEPDIM(NPME(IM)+JN)*ESCGMAP(3)&
+           & *(ZBETADT*SITIME*0.5_JPRB)**2  
+        ENDDO
+      ENDDO
+      CALL SUHER(NISNAX(IM)+1,NFLEVG,NFLEVG,ZD(1,0),ZE(1,0),ZES(1,0),&
+       & ZF(1,0),ZFS(1,0),SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),&
+       & SIHEG(1,IS0+1,3),SIHEG2(1,1,2),SIHEG2(1,1,3))  
+
+    ELSE
+
+      IS0=NSE0L(JMLOC)
+      DO JL=1,NFLEVG
+        DO JN=0,NISNAX(IM)
+          ZD(JL,JN)=RLEPINM(NPME(IM)+JN)&
+           & -SIVP(JL)*ESCGMAP(1)*(ZBETADT*SITIME*0.5_JPRB)**2  
+          ZE(JL,JN)=-SIVP(JL)*ESCGMAP(2)*(ZBETADT*SITIME*0.5_JPRB)**2
+          ZF(JL,JN)=-SIVP(JL)*ESCGMAP(3)*(ZBETADT*SITIME*0.5_JPRB)**2
+        ENDDO
+      ENDDO
+      CALL SUHES(NISNAX(IM)+1,NFLEVG,NFLEVG,ZD(1,0),ZE(1,0),ZF(1,0),&
+       & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3))  
+
+    ENDIF
+
+  ENDDO
+
+ENDIF
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUEHEG',1,ZHOOK_HANDLE)
+END SUBROUTINE SUEHEG

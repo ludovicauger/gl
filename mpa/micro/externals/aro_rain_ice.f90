@@ -1,12 +1,14 @@
 !     ######spl
-      SUBROUTINE  ARO_RAIN_ICE(KLON,KLEV,  KRR, KTCOUNT, KSPLITR,  &
-                                  OSUBG_COND, OSUBG_AUCV,OSEDIC, &
+      SUBROUTINE  ARO_RAIN_ICE(KLON,KLEV,  KRR, KTCOUNT, KSPLITR, KSPLITG,  &
+                                  OSUBG_COND, CSUBG_AUCV,OSEDIC, CSEDIM, &
                                   PTSTEP, PZZ, PRHODJ, PRHODREF, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS, &
                                   PTHS, PRS, PEVAP,  &
                                   PCIT, OWARM,    &
                                   PINPRR,PACPRR,PINPRS,PACPRS,                 &
                                   PINPRG,PACPRG,PINPRH                  )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  * -  compute the  resolved clouds and precipitation
@@ -98,10 +100,14 @@ INTEGER,                  INTENT(IN)   :: KRR      ! Number of moist variables
 INTEGER,                  INTENT(IN)   :: KTCOUNT  ! Temporal loop counter
 INTEGER,                  INTENT(IN)   :: KSPLITR  ! Number of small time step 
                                        ! integrations for  rain sedimendation
+INTEGER,                  INTENT(IN)   :: KSPLITG  ! Number of small time step 
+                                       ! integrations for  graupel processes
 LOGICAL,                  INTENT(IN)   :: OSUBG_COND ! Switch for Subgrid Cond.
-LOGICAL,                  INTENT(IN)   :: OSUBG_AUCV 
-                                        ! Switch for calling ice_adjust here
+CHARACTER (LEN=4),        INTENT(IN)   :: CSUBG_AUCV 
+                                        ! type of subgrid autoconvertion scheme
 LOGICAL,                  INTENT(IN)   :: OSEDIC ! Switch for cloud sedim.
+CHARACTER (LEN=4),        INTENT(IN)   :: CSEDIM  ! Sedimentation scheme 
+                                                  ! (STAT or EULE)
 REAL,                     INTENT(IN)   :: PTSTEP   ! Time step          
 !
 !
@@ -160,7 +166,6 @@ REAL  :: ZMASSTOT                   ! total mass  for one water category
 REAL  :: ZMASSPOS                   ! total mass  for one water category
                                     ! after removing the negative values
 REAL  :: ZRATIO                     ! ZMASSTOT / ZMASSCOR
-CHARACTER(LEN=4)      :: HSUBG_AUCV! Kind of Subgrid autoconversion met
 !
 !  
 !------------------------------------------------------------------------------
@@ -168,6 +173,8 @@ CHARACTER(LEN=4)      :: HSUBG_AUCV! Kind of Subgrid autoconversion met
 !*       1.     PRELIMINARY COMPUTATIONS
 !   	        ------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ARO_RAIN_ICE',0,ZHOOK_HANDLE)
 IKB=1+JPVEXT
 IKE=SIZE(PZZ,3) - JPVEXT
 IF (KRR==7) THEN
@@ -180,9 +187,6 @@ ZDUM1D=0.
 ZDUM3D=0.
 PINPRH=0.
 
-IF (OSUBG_COND) THEN
-  HSUBG_AUCV='SIGM'
-ENDIF
 
 
 !
@@ -320,8 +324,9 @@ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)  * PRHODJ(:,:,:), 4,'NEGA_BU_RTH')
 !
 !
 IF (KRR==7) THEN
-    CALL RAIN_ICE( OSEDIC=OSEDIC, HSUBG_AUCV=HSUBG_AUCV,&
-                 &  OWARM=OWARM, KSPLITR=1, PTSTEP=2*PTSTEP, &
+    CALL RAIN_ICE( OSEDIC=OSEDIC, HSEDIM=CSEDIM, HSUBG_AUCV=CSUBG_AUCV,&
+                 &  OWARM=OWARM, KSPLITR=KSPLITR, KSPLITG=KSPLITG,&
+                 &  PTSTEP=2*PTSTEP, &
                  &  KMI=KMI, KRR=KRR,                              &
                  &  PZZ=PZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF, PEXNREF=PEXNREF,&
                  &  PPABST=PPABSM, PCIT=PCIT, PCLDFR=ZDUM3D,  &
@@ -337,8 +342,9 @@ IF (KRR==7) THEN
                  &  PSIGS=PSIGS  ,PRHT=PRT(:,:,:,7),PRHM=PRT(:,:,:,7),&
                  &  PRHS=PRS(:,:,:,7), PINPRH=PINPRH    )
 ELSE
-      CALL RAIN_ICE ( OSEDIC=OSEDIC, HSUBG_AUCV=HSUBG_AUCV, &
-                 &  OWARM=OWARM, KSPLITR=1, PTSTEP=2*PTSTEP, &
+      CALL RAIN_ICE ( OSEDIC=OSEDIC, HSEDIM=CSEDIM, HSUBG_AUCV=CSUBG_AUCV, &
+                 &  OWARM=OWARM, KSPLITR=KSPLITR, KSPLITG=KSPLITG,&
+                 &  PTSTEP=2*PTSTEP, &
                  &  KMI=KMI, KRR=KRR,                              &
                  &  PZZ=PZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF,PEXNREF=PEXNREF,&
                  &  PPABST=PPABSM, PCIT=PCIT, PCLDFR=ZDUM3D,  &
@@ -355,4 +361,5 @@ ELSE
 ENDIF
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ARO_RAIN_ICE',1,ZHOOK_HANDLE)
 END SUBROUTINE ARO_RAIN_ICE

@@ -49,20 +49,16 @@ SUBROUTINE SUEDIM(KSEFRE,KSPECG)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib : 04-08-05 Call ELLIPS and save limits in YEMDIM
 !        R. Brozkova  : 05-07-19 Coupling of "X" part of divergence (NH)
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG     ,NDLON    ,NDGUXG    ,NDLUXG    ,&
- & NFLEVG   ,NFTHER   ,NF3D     ,LUVDER   ,&
- & NMSMAX   ,NSMAX    ,NSAUX    ,LVOR     ,&
- & LADER  
-USE PERDIM   , ONLY : JPN1SP
-USE YEMDIM   , ONLY : NS3DFD   ,NS2DFD   ,NS3DFI   ,NS2DFI   ,&
- & NS3DYX   ,NS2DYX  ,NFTM     ,NDGLSUR  ,NSECPL   ,NISMAX   ,&
- & NSECPLG  ,NBZONG  ,NBZONL   ,NGALFU   ,NGALEF   ,NISNAX   ,&
- & NEDOM    ,LECOBI  ,NAS1B    ,NAS1E  
+ & NFTHER   ,LUVDER   ,NMSMAX   ,NSMAX    ,LVOR     ,LADER  
+USE YEMDIM   , ONLY : NISMAX   ,NISNAX   ,NSECPLG  ,&
+ & NBZONG  ,NBZONL   ,NGALFU   ,NGALEF   ,NEDOM    ,LECOBI
 USE YOMCT0   , ONLY : LNHDYN   ,LFPART2  ,LALLOPR
 USE YEMCT0   , ONLY : NBICOU   ,NBICOT   ,NBICOQ   ,NBICOP   ,&
  & NBICPD   ,NBICVD   ,NBICNHX ,NECRIPL  
@@ -77,7 +73,7 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM), INTENT(OUT) :: KSEFRE
 INTEGER(KIND=JPIM), INTENT(OUT) :: KSPECG
 
-INTEGER(KIND=JPIM) :: IAL1, IAL2, IDGLSUR, IDGSUR1, JA, JM
+INTEGER(KIND=JPIM) :: IAL1, IAL2, JM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 CHARACTER(LEN=35) :: CLFMT='(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)'
 
@@ -142,17 +138,6 @@ ENDIF
 !*       2. Initialize dimensioning.
 !           ------------------------
 
-NS3DFD =NF3D+NSAUX
-NS2DFD =1
-NS3DFI =2*NF3D
-NS2DFI =2*NS2DFD
-NS3DYX =2*NF3D
-NS2DYX =2*NS2DFD
-NFTM   =2*NMSMAX+2
-IDGLSUR=MAX(NDGLG,2*NSMAX+1)
-IDGSUR1=3-MOD(IDGLSUR,2)
-NDGLSUR=IDGLSUR+IDGSUR1
-
 ALLOCATE(NISMAX(0:NSMAX))
 IF (LALLOPR) WRITE(NULOUT,CLFMT) 'NISMAX   ',SIZE(NISMAX ),SHAPE(NISMAX )
 ALLOCATE(NISNAX(0:NMSMAX))
@@ -170,8 +155,7 @@ DO JM=0,NMSMAX
   KSEFRE=KSEFRE+4*(NISNAX(JM)+1)
 ENDDO
 KSPECG  = KSEFRE/2
-NSECPL  = KSEFRE/4
-NSECPLG=  NSECPL
+NSECPLG = KSEFRE/4
 
 IF((NBZONL /= 0).OR.(NBZONG /= 0).OR.(NDLUXG /= NDLON).OR.&
    & (NDGUXG /= NDGLG)) THEN  
@@ -224,15 +208,8 @@ ENDIF
 WRITE(NULOUT,*) ' '
 WRITE(NULOUT,*) ' == SUEDIM == '
 WRITE(NULOUT,'('' DIMENSIONING OF ALADIN'')')
-WRITE(NULOUT,'('' NMSMAX ='',I6,&
- & '' NS3DFD='',I6,'' NS2DFD  ='',I6,&
- & '' NS3DFI='',I6,'' NS2DFI  ='',I6,&
- & '' NS3DYX='',I6,'' NS2DYX  ='',I6,&
- & '' NFTM  ='',I6,'' NDGLSUR= '',I6,&
- & '' NSECPL='',I6,'' NSECPLG='',I6)')&
- & NMSMAX ,NS3DFD,NS2DFD,NS3DFI,NS2DFI,NS3DYX,NS2DYX,&
- & NFTM,NDGLSUR,NSECPL,NSECPLG  
-WRITE(NULOUT,'('' NBZONG ='',I6,'' NBZONL ='',I6)')NBZONG,NBZONL
+WRITE(NULOUT,'('' NMSMAX ='',I6,'' NSECPLG='',I6)') NMSMAX,NSECPLG  
+WRITE(NULOUT,'('' NBZONG ='',I6,'' NBZONL ='',I6)') NBZONG,NBZONL
 WRITE(UNIT=NULOUT,FMT=' (''LECOBI = '',L2)') LECOBI
 WRITE(NULOUT,*) ' '
 WRITE(NULOUT,*) ' NGALFU = ',NGALFU,' NGALEF = ',NGALEF
@@ -244,23 +221,6 @@ WRITE(NULOUT,*) ' Control Vorticity divergence wind derivativesjjj '
 WRITE(NULOUT,*) ' NFTHER = ',NFTHER
 WRITE(NULOUT,*) ' LVOR = ',LVOR,' LADER = ',LADER, ' LUVDER = ',LUVDER
 WRITE(NULOUT,*) ' '
-
-!     ------------------------------------------------------------------
-
-!*       5. Positionning (for SPA1)
-!           -----------------------
-
-DO JA=0,JPN1SP
-  NAS1B(JA)=-999
-  NAS1E(JA)=-999
-ENDDO
-
-NAS1B(0)=1
-NAS1E(0)=NFLEVG*2
-NAS1B(1)=1
-NAS1E(1)=NFLEVG
-NAS1B(2)=NAS1B(1)+NAS1E(1)
-NAS1E(2)=NFLEVG
 
 !     ------------------------------------------------------------------
 

@@ -41,10 +41,8 @@ REAL(KIND=JPRB),ALLOCATABLE:: RDSVDE(:,:)
 !===========   RADIATIVE UPPER BOUNDARY CONDITION  ============================
 
 ! XKCOEF   : RUBC coefficient
-! HDRUBC   : Diffusion of coupling geopotential on top of atmosphere.
 
 REAL(KIND=JPRB),ALLOCATABLE:: XKCOEF(:)
-REAL(KIND=JPRB) :: HDRUBC
 
 !===========   UPDATE FREQUENCY OF LBC ========================================
 
@@ -56,6 +54,15 @@ REAL(KIND=JPRB) :: HDRUBC
 INTEGER(KIND=JPIM) :: NEFRCL
 INTEGER(KIND=JPIM) :: NDIMCPL
 REAL(KIND=JPRB) :: TEFRCL
+
+!===========   SEMI-IMPLICIT SCHEME ===========================================
+
+! LESIDG   : .F.: Semi-implicit-scheme with reduced divergence.
+!            .T.: Semi-implicit scheme with not reduced divergence.
+! ESCGMAP(3): coefficients for multiplication by (GM**2) in spectral space.
+
+LOGICAL :: LESIDG
+REAL(KIND=JPRB) :: ESCGMAP(3)
 
 !===========   MISCELLANEOUS  =================================================
 

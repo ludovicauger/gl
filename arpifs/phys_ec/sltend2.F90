@@ -83,6 +83,7 @@ SUBROUTINE SLTEND2( KIDIA, KFDIA, KLON, KTDIA, KLEV, KTEND,&
 !     P.Bechtold  : 11-12-2005 Reorganize GFL/Tracer part
 !     M.Janiskova : 21-12-2005 Modified condition for using cloud tendency
 !     D.Salmond     22-Nov-2005 Mods for coarser/finer physics
+!     K. Yessad (Nov 2009): prune lpc_old.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -103,8 +104,9 @@ USE YOMSLPHY , ONLY :  MSAT_SAVTEND_S,MU_SAVTEND_S,MV_SAVTEND_S,MT_SAVTEND_S,&
  & MSAVTEND_S
 USE YOMGEM   , ONLY : VBH      ,VAH
 USE YOMDYN   , ONLY : NSITER   ,NCURRENT_ITER
-USE YOMCT0   , ONLY : LPC_FULL, LPC_OLD
+USE YOMCT0   , ONLY : LPC_FULL
 
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -140,7 +142,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PPHTENGFL(KLON,KLEV,YGFL%NUMFLDS)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSAVTEND(KLON,KLEV,KTEND) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLSLP(KLON,KLEV,YGFL%NDIMSLP) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVT1S(KLON) 
-!     ------------------------------------------------------------------
+
+!-----------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JK, JL, IK, ICALL, ICLDTOP
 
@@ -158,15 +161,18 @@ REAL(KIND=JPRB) :: ZQOLD(KLON),ZPP(KLON),ZQAD(KLON)
 REAL(KIND=JPRB) :: ZCONS,ZCONS2,ZLITOT,ZALFAW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "qnegat.intfb.h"
 #include "cuadjtq.intfb.h"
 #include "fcttre.h"
 #include "fccld.h"
 #include "gppre.intfb.h"
 
-!     ------------------------------------------------------------------
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SLTEND2',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
+
 ZCONS=1.0_JPRB/TSPHY
 
 ZCONS2=1.0_JPRB
@@ -194,8 +200,7 @@ DO JK=1,KLEV
   ENDDO
 ENDDO
 
-IF( (LPC_FULL .AND. NCURRENT_ITER==NSITER).OR. &
- &(.NOT.LPC_FULL.AND..NOT.LPC_OLD) ) THEN
+IF( (LPC_FULL .AND. NCURRENT_ITER==NSITER).OR.(.NOT.LPC_FULL) ) THEN
 
   DO JK=ICLDTOP,KLEV
     DO JL=KIDIA,KFDIA
@@ -292,8 +297,7 @@ DO JK=1,KLEV
     ENDIF
 
 ! fix cloud cover and liquid water overshoots
-    IF( (LPC_FULL .AND. NCURRENT_ITER==NSITER).OR. &
-     &(.NOT.LPC_FULL.AND..NOT.LPC_OLD) ) THEN
+    IF( (LPC_FULL .AND. NCURRENT_ITER==NSITER).OR.(.NOT.LPC_FULL) ) THEN
       IF( LEPCLD ) THEN
         ZLITOT=PL(JL,JK)+PI(JL,JK)+TSPHY*(PTENL(JL,JK)+PTENI(JL,JK))
         IF((PA(JL,JK)+TSPHY*PTENA(JL,JK)) < RAMIN.OR. ZLITOT < RLMIN) THEN
@@ -335,5 +339,6 @@ ELSE
    & ZFCQNG )
 ENDIF
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SLTEND2',1,ZHOOK_HANDLE)
 END SUBROUTINE SLTEND2

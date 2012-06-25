@@ -4,6 +4,8 @@
 ! $Source: /home/malardel/BIB_AROME/LIB_47/SURFEX_MYMODIF/PREP_SURFEX/LIB_BUFFER/put_bufn0.f90,v $ $Revision: 1.2 $ $Date: 2005/03/31 14:53:46 $
 !-----------------------------------------------------------------
       SUBROUTINE PUT_BUFN0(HNAME,KFIELD,KRET)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *PUT_BUFN0* - put the integer HNAME in a buffer contained in MODD_BUFN0
@@ -56,6 +58,8 @@ INTEGER,                      INTENT(OUT)  :: KRET         ! error code
 INTEGER ::                                    JI    !loop index
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PUT_BUFN0',0,ZHOOK_HANDLE)
 KRET=0
 !
 !
@@ -73,6 +77,7 @@ NWN0 = NWN0+1
 !
    IF (NWN0 > SIZE(NBUFN0)) THEN
       KRET=-1
+      IF (LHOOK) CALL DR_HOOK('PUT_BUFN0',1,ZHOOK_HANDLE)
       RETURN
    END IF
 !
@@ -81,7 +86,10 @@ ENDIF
 ! test if field already in buffer
 !
 DO JI=1,NWN0-1
-   IF (HNAME == CN0NAME(JI)) RETURN
+   IF (HNAME == CN0NAME(JI))  THEN 
+     IF (LHOOK) CALL DR_HOOK('PUT_BUFN0',1,ZHOOK_HANDLE)
+     RETURN
+   ENDIF
 END DO
 !
 ! if every thing OK, put the new field into buffer
@@ -90,4 +98,5 @@ CN0NAME(NWN0) = HNAME
 NBUFN0(NWN0) = KFIELD
 !
 !
+IF (LHOOK) CALL DR_HOOK('PUT_BUFN0',1,ZHOOK_HANDLE)
 END SUBROUTINE PUT_BUFN0

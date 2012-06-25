@@ -89,5 +89,7 @@ VIEWS=\
         hop_canari_robody \
 	satbody_radar \
 	sathdr_radar \
-	obsort_hdr2radar_body
+	obsort_hdr2radar_body \
+	obstat_radrefl \
+	obstat_radhure
 

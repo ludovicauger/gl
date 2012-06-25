@@ -125,7 +125,7 @@ USE YOMDYN   , ONLY : LADVF    ,LADVFW
 USE YOMCST   , ONLY : ROMEGA   ,RA
 USE YEMGEO   , ONLY : EDELX    ,EDELY    ,LMAP     ,LMRT
 USE YEMGSL   , ONLY : REGPK    ,RLON0R   ,RHSUD    ,RMERCAT  ,&
-   &  RLONC    ,RLATC
+   &  RELONC   ,RELATC
 USE YOMJFH   , ONLY : N_VMASS
 
 ! ----------------------------------------------------------------------
@@ -343,10 +343,10 @@ IF (LMAP) THEN
     !    2.1 Mercator Rotated Tilted case.
     !    ---------------------------------
 
-    ZSINLONC = SIN(RLONC)
-    ZCOSLONC = COS(RLONC)
-    ZSINLATC = SIN(RLATC)
-    ZCOSLATC = COS(RLATC)
+    ZSINLONC = SIN(RELONC)
+    ZCOSLONC = COS(RELONC)
+    ZSINLATC = SIN(RELATC)
+    ZCOSLATC = COS(RELATC)
     ZSINLON0R = SIN(RLON0R)
     ZCOSLON0R = COS(RLON0R)
 

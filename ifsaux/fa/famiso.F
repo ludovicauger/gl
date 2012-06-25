@@ -1,4 +1,6 @@
       SUBROUTINE FAMISO ( LDEBUG )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Ce sous-programme permet d'activer ou de desactiver le mode
@@ -20,6 +22,8 @@ C
 C
       DATA LLPREA /.TRUE./
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FAMISO',0,ZHOOK_HANDLE)
       IF (LLPREA) THEN
         CALL FARINE (2)
         LLPREA=.FALSE.
@@ -37,7 +41,10 @@ C
 C
 C        MESSAGERIE EVENTUELLE .
 C
-      IF (NIMSGA.NE.2) RETURN
+      IF (NIMSGA.NE.2)  THEN 
+        IF (LHOOK) CALL DR_HOOK('FAMISO',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       INUMER=JPNIIL
       INIMES=2
       IREP=0
@@ -46,5 +53,6 @@ C
       CALL FAIPAR (INUMER,INIMES,IREP,.FALSE.,CLMESS,CLNSPR,CLACTI,
      S             .FALSE.)
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FAMISO',1,ZHOOK_HANDLE)
       END

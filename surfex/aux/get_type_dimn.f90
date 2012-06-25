@@ -1,5 +1,7 @@
 !     #####################################
       SUBROUTINE GET_TYPE_DIM_n(HTYPE,KDIM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################
 !
 !!****  *GET_TYPE_DIM_n* - routine to get the number of point for any surface type
@@ -51,7 +53,12 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZFULL  ! total cover
 INTEGER           :: ILU    ! total horizontal size
 !-------------------------------------------------------------------------------
 !
-IF (.NOT. ASSOCIATED(XCOVER)) RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_TYPE_DIM_N',0,ZHOOK_HANDLE)
+IF (.NOT. ASSOCIATED(XCOVER))  THEN 
+  IF (LHOOK) CALL DR_HOOK('GET_TYPE_DIM_N',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !*        1.    Fractions
 !              ---------
@@ -108,4 +115,5 @@ DEALLOCATE(ZFULL  )
 DEALLOCATE(ZLAND  )
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_TYPE_DIM_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_TYPE_DIM_n

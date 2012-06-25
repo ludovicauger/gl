@@ -1,5 +1,8 @@
       SUBROUTINE LFIEDO ( KREP, KNUMER, KREC, KTAB, KNBECR, KFACTM,
      S                    KRETIN )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      USE SAMIO_MOD
 #include "lficomt.h"
 C****
 C        Sous-programme charge des Ecritures de DOnnees du logiciel LFI,
@@ -27,10 +30,20 @@ C
 #else
       INTEGER KTAB (JPLARD*KFACTM)
 #endif
+      LOGICAL :: LLSAMIO
 C
 C        ECRITURE .
 C
-      WRITE (UNIT=KNUMER,REC=KREC,ERR=901,IOSTAT=KREP) KTAB
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFIEDO',0,ZHOOK_HANDLE)
+      LLSAMIO = SAMIO_HAS_OPENED(KNUMER)
+      IF (LLSAMIO) THEN
+         CALL SAMIO_WRITE (UNIT=KNUMER,REC=KREC,ERR=901,IOSTAT=KREP, 
+     &        ARRAY=KTAB)
+         IF (KREP /= 0) GOTO 901
+      ELSE
+         WRITE (UNIT=KNUMER,REC=KREC,ERR=901,IOSTAT=KREP) KTAB
+      ENDIF
 C
       IF (LMISOP) THEN
         PRINT *,'+++++ LFIEDO - WRITE / ',KNUMER,', REC = ',KREC,
@@ -46,6 +59,6 @@ C
 C
  1001 CONTINUE
 C
-      RETURN
-C
+
+      IF (LHOOK) CALL DR_HOOK('LFIEDO',1,ZHOOK_HANDLE)
       END

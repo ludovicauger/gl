@@ -1,5 +1,7 @@
 !     ##########
 MODULE MODI_TSZ0
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########
 !
 !
@@ -40,6 +42,8 @@ END MODULE MODI_TSZ0
 !
 !     ################################################################
       SUBROUTINE TSZ0( PTIME, PTSTEP, PWFC, PTG, PWG )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !
@@ -142,6 +146,8 @@ REAL,  DIMENSION(25) :: ZDHUGRD_HOUR = (/ 0.0, 0.0, 0.0, 0.0, 0.0,    &
 !               ----------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TSZ0',0,ZHOOK_HANDLE)
 ZTIMEP = MOD(PTIME+PTSTEP,86400.)  ! recover the time from O HTU
 !
 IHOURP = INT(ZTIMEP/3600.)+1
@@ -164,4 +170,5 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('TSZ0',1,ZHOOK_HANDLE)
 END SUBROUTINE TSZ0

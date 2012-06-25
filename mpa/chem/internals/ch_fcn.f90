@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE CH_FCN(PTIME,PCONC,PDCDT,KMI,KVECNPT,KEQ)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ########################################
 !! This code has been created automatically by preprocessor m10,
 !! version: 9.7, copyright 1995-1999 by Meteo France/Universite Paul Sabatier.
@@ -57,7 +59,10 @@ REAL, DIMENSION(KVECNPT,KEQ)     :: ZPROD, ZLOSS
 !!----------------------------------------------------------------------
 !!
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_FCN',0,ZHOOK_HANDLE)
 CALL CH_PRODLOSS(PTIME,PCONC,ZPROD,ZLOSS,KMI,KVECNPT,KEQ)
 PDCDT(:,:) = ZPROD(:,:) - PCONC(:,:) * ZLOSS(:,:)
+IF (LHOOK) CALL DR_HOOK('CH_FCN',1,ZHOOK_HANDLE)
 RETURN
 END SUBROUTINE CH_FCN

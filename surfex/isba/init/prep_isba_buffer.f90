@@ -1,4 +1,6 @@
     MODULE MODI_PREP_ISBA_BUFFER
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -20,6 +22,8 @@ END INTERFACE
 !
 END MODULE MODI_PREP_ISBA_BUFFER
 SUBROUTINE PREP_ISBA_BUFFER(HPROGRAM,HSURF,KLUOUT,PFIELD)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_ISBA_BUFFER* - initializes ISBA fields from operational BUFFER
@@ -81,6 +85,8 @@ INTEGER                         :: JVEGTYPE       ! loop counter on vegtypes
 !*      1.     Reading of grid
 !              ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_ISBA_BUFFER',0,ZHOOK_HANDLE)
 CALL PREP_BUFFER_GRID(KLUOUT,YINMODEL,TZTIME_BUF)
 
 !
@@ -154,6 +160,7 @@ CINTERP_TYPE='BUFFER'
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_ISBA_BUFFER',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !-------------------------------------------------------------------------------------
@@ -167,6 +174,8 @@ REAL, DIMENSION(:,:), ALLOCATABLE :: ZOUT   ! work array
 !
      !
      !* interpolation on fine vertical grid
+     REAL(KIND=JPRB) :: ZHOOK_HANDLE
+     IF (LHOOK) CALL DR_HOOK('PREP_ISBA_BUFFER:SOIL_PROFILE_BUFFER',0,ZHOOK_HANDLE)
      ALLOCATE(ZOUT  (SIZE(ZFIELD,1),SIZE(XGRID_SOIL)))
      CALL INTERP_GRID(ZD,ZFIELD,XGRID_SOIL,ZOUT)
      !
@@ -180,6 +189,7 @@ REAL, DIMENSION(:,:), ALLOCATABLE :: ZOUT   ! work array
      DEALLOCATE(ZFIELD)
      DEALLOCATE(ZD)
 
+IF (LHOOK) CALL DR_HOOK('PREP_ISBA_BUFFER:SOIL_PROFILE_BUFFER',1,ZHOOK_HANDLE)
 END SUBROUTINE SOIL_PROFILE_BUFFER
 !
 !-------------------------------------------------------------------------------------

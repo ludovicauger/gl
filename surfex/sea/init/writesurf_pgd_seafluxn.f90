@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_WRITESURF_PGD_SEAFLUX_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_PGD_SEAFLUX_n(HPROGRAM,HWRITE)
@@ -15,6 +17,8 @@ END MODULE MODI_WRITESURF_PGD_SEAFLUX_n
 !
 !     ###################################################
       SUBROUTINE WRITESURF_PGD_SEAFLUX_n(HPROGRAM,HWRITE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###################################################
 !
 !!****  *WRITE_SEAFLUX_n* - writes SEAFLUX fields
@@ -85,6 +89,8 @@ INTEGER           :: JCOVER         ! loop index
 !
 !* cover classes
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_SEAFLUX_N',0,ZHOOK_HANDLE)
 YRECFM='COVER'
 YCOMMENT='(LOGICAL LIST)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,LCOVER(:),IRESP,HCOMMENT=YCOMMENT,HDIR='-')
@@ -126,4 +132,5 @@ IF (LSST_DATA) CALL WRITESURF_PGD_SEAF_PAR_n(HPROGRAM)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_SEAFLUX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_PGD_SEAFLUX_n

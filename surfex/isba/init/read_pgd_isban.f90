@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_READ_PGD_ISBA_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_PGD_ISBA_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_READ_PGD_ISBA_n
 !
 !     #########################################
       SUBROUTINE READ_PGD_ISBA_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *READ_PGD_ISBA_n* - routine to initialise ISBA physiographic variables 
@@ -92,6 +96,8 @@ INTEGER :: IVERSION   ! surface version
 !
 !* 1D physical dimension
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_PGD_ISBA_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_NATURE'
 CALL GET_TYPE_DIM_n('NATURE',NDIM)
 !
@@ -273,4 +279,5 @@ IF (.NOT. LECOCLIMAP) CALL READ_PGD_ISBA_PAR_n(HPROGRAM)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_PGD_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PGD_ISBA_n

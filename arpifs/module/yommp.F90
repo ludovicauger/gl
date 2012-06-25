@@ -31,9 +31,6 @@ SAVE
 !  nslpad      :  number of pad words initialised to a huge number at either
 !                 of side of the sl halo, used to trap halo problems.
 !                 The default is 0. 
-!  nintype     :  type in input processing to be performed
-!              :  1=pbio
-!              :  2=mpi-io (future)
 !  nouttype    :  type of output (post) processing to be performed
 !              :  1=pbio
 !              :  2=output to FDB
@@ -43,17 +40,12 @@ SAVE
 !              :  6=shared non-blocking collective MPI_I/O
 !  nstrin      :  number of processors required to perform input processing
 !  nstrout     :  number of processors required to perform output processing
-!  ngathout    :  to be described
 !  nwrtout     :  to be described
-!  nblkout     :  to be described
 !  nfldin      :  number of input  fields to be buffered during distribution
-!  nfldout     :  number of output fields to be buffered during gathering
 !  nprcids(nproc) : array containing the process ids. It is the mapping
 !                 between the process numbering in the application
 !                 (from 1 to NPROC) and the numbering used by the
 !                 underlying communication library.
-
-!  lockio      :  io to be done in locked regions (.true.)
 
 !  lsplit      :  true - latitudes are shared between a-sets
 !                 false - a latitude belongs to only one a-set
@@ -69,7 +61,6 @@ INTEGER(KIND=JPIM),ALLOCATABLE:: NGPSET2PE(:,:)
 LOGICAL :: LSPLIT
 LOGICAL :: LEQ_REGIONS
 LOGICAL :: LSPLITOUT
-LOGICAL :: LOCKIO
 LOGICAL :: LSYNC_SLCOM
 LOGICAL :: LSYNC_TRANS
 
@@ -87,14 +78,9 @@ INTEGER(KIND=JPIM) :: MY_REGION_EW
 INTEGER(KIND=JPIM) :: NSTRIN
 INTEGER(KIND=JPIM) :: NSTROUT
 INTEGER(KIND=JPIM) :: NFLDIN
-INTEGER(KIND=JPIM) :: NFLDOUT
 INTEGER(KIND=JPIM) :: NSLPAD
-INTEGER(KIND=JPIM) :: NINTYPE
 INTEGER(KIND=JPIM) :: NOUTTYPE
-INTEGER(KIND=JPIM) :: NGATHOUT
 INTEGER(KIND=JPIM) :: NWRTOUT
-INTEGER(KIND=JPIM) :: NBLKOUT
-
 
 ! ----------------------------------------------------------------------
 
@@ -461,5 +447,15 @@ INTEGER(KIND=JPIM) :: NRORPT
 INTEGER(KIND=JPIM) :: NROSPT
 
 ! ----------------------------------------------------------------------
+
+!     -- for use by diwrgrid*.F90 routine(s) : Override this via nampar1.h
+
+INTEGER(KIND=JPIM) :: M_BARRINC_DIWRGRID = 3 
+
+#ifdef RS6K
+LOGICAL :: L_GATHERV_WRGP = .FALSE.
+#else
+LOGICAL :: L_GATHERV_WRGP = .TRUE.
+#endif
 
 END MODULE YOMMP

@@ -40,6 +40,9 @@
       
       LOGICAL, ALLOCATABLE :: LLMASK (:,:)
     
+!* Allocate Bufr arrays 
+      CALL BUFR_ALLOC
+
 !* Set parameters for pre-screening
       ZDLAT = 0.5_JPRB
       ZDLON = 0.5_JPRB

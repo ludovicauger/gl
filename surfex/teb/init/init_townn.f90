@@ -7,6 +7,8 @@
                                  KYEAR, KMONTH,KDAY, PTIME,                 &
                                  HATMFILE,HATMFILETYPE,                     &
                                  HTEST                                      )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *INIT_TOWN_n* - chooses initialization routine for towns
@@ -88,6 +90,8 @@ CHARACTER(LEN=2),                 INTENT(IN)  :: HTEST       ! must be equal to 
 !*       2.     Selection of surface scheme
 !               ---------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_TOWN_N',0,ZHOOK_HANDLE)
 IF (CTOWN=='NONE  ') THEN
   PDIR_ALB=0.
   PSCA_ALB=0.
@@ -106,4 +110,5 @@ ELSE IF (CTOWN=='TEB   ') THEN
 END IF
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('INIT_TOWN_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_TOWN_n

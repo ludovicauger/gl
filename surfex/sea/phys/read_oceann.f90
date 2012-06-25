@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_READ_OCEAN_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_OCEAN_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_READ_OCEAN_n
 !
 !     #########################################
       SUBROUTINE READ_OCEAN_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *READ_OCEAN_n* - read oceanic variables
@@ -80,15 +84,21 @@ INTEGER :: JLEVEL ! loop counter on oceanic levels
 INTEGER :: J      ! loop counter on sea grid points
 !
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_OCEAN_N',0,ZHOOK_HANDLE)
 NOCTCOUNT=0
 !
 !* flag to use or not Ocean model
 !
 YRECFM='SEA_OCEAN'
 !CALL READ_SURF(HPROGRAM,YRECFM,LMERCATOR,IRESP)
+IF (LHOOK) CALL DR_HOOK('READ_OCEAN_N',1,ZHOOK_HANDLE)
 RETURN
 !
-!IF (.NOT. LMERCATOR) RETURN
+!IF (.NOT. LMERCATOR)  THEN 
+!  IF (LHOOK) CALL DR_HOOK('READ_OCEAN_N',1,ZHOOK_HANDLE)
+!  RETURN
+!ENDIF
 !
 !-------------------------------------------------------------------------------
 CALL OCEAN_MERCATORVERGRID
@@ -214,4 +224,5 @@ ALLOCATE(XSEATEND   (SIZE(XSEAT,1)))
 XSEATEND(:) =XUNDEF
 !
 !------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_OCEAN_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_OCEAN_n

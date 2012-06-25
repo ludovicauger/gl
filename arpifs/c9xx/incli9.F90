@@ -12,7 +12,6 @@ USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
  & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
 USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,LIEEE
 
-#ifdef DOC
 !**** *INCLI9*
 
 !     PURPOSE.
@@ -58,8 +57,8 @@ USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,LIEEE
 !          climatological data, AEROS.URBAN is renamed by AEROS.SOOT accordingly
 !        Modified 04-09-15 by D. Giard : new version renamed INCLI9 and phased
 !                                        INCLIR kept for older versions
-
-#endif
+!        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -69,12 +68,10 @@ INTEGER(KIND=JPIM) :: JPNCH
 
 PARAMETER (JPBX=2,JPBY=2,JPNCH=4)
 
-#ifdef DOC
 !     JPBY : Extra-latitudes 
 !          2 when INTER2 or INTER3 are used (even NDATY)
 !          1 when INTER4 or INTER5 are used (odd  NDATY)
 !     JPNCH: Number of fields to be processed (caution if not 4)
-#endif
 
 REAL(KIND=JPRB) :: ZS(NDGLG*NDLON,JPNCH)
 REAL(KIND=JPRB) :: ZBO(NDGLG+1),ZLONG(NDGLG),ZMU(NDGLG*NDLON),ZSLA(NDGLG*NPINT)&
@@ -91,17 +88,22 @@ CHARACTER :: CLPRE(JPNCH)*8, CLSUF(JPNCH)*12
 
 LOGICAL :: LLCOSP, LLIMST, LLPOLE, LLDATA, LLOPEN
 
+!     ------------------------------------------------------------------
+
+INTERFACE
+#include "chien.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "chien.intfb.h"
 #include "geo923.intfb.h"
 #include "inter2.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('INCLI9',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 !*
 !     1. SET INITIAL VALUES.
 !        -------------------
-
-IF (LHOOK) CALL DR_HOOK('INCLI9',0,ZHOOK_HANDLE)
 
 !     Constants
 

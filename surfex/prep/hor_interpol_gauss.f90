@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_HOR_INTERPOL_GAUSS
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_HOR_INTERPOL_GAUSS
 !     #################################################################################
 SUBROUTINE HOR_INTERPOL_GAUSS(KLUOUT,PFIELDIN,PFIELDOUT)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *HOR_INTERPOL_GAUSS* - Interpolation from a gaussian grid
@@ -75,6 +79,8 @@ INTEGER                         :: JL       ! loop counter
 !
 !*      1.    Allocations
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_GAUSS',0,ZHOOK_HANDLE)
 INO = SIZE(XLAT_OUT)
 !
 ALLOCATE(IMASKIN (NNI))
@@ -118,6 +124,7 @@ DEALLOCATE(IMASKOUT)
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_GAUSS',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !     ##########################################################################
@@ -205,6 +212,8 @@ SUBROUTINE ARPEGE_STRETCH_A(KN,PLAP,PLOP,PCOEF,PLAR,PLOR,PLAC,PLOC)
 !  
   INTEGER                          :: JLOOP1        ! Dummy loop counter
 !
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_GAUSS:ARPEGE_STRETCH_A',0,ZHOOK_HANDLE)
   ZSINSTRETCHLA = SIN(PLAP*XPI/180.)
   ZCOSSTRETCHLA = COS(PLAP*XPI/180.)
   ZSINSTRETCHLO = SIN(PLOP*XPI/180.)
@@ -258,6 +267,7 @@ SUBROUTINE ARPEGE_STRETCH_A(KN,PLAP,PLOP,PCOEF,PLAR,PLOR,PLAC,PLOC)
   ENDDO
   PLOC(:) = PLOC(:) * 180. / XPI
   PLAC(:) = PLAC(:) * 180. / XPI
+  IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_GAUSS:ARPEGE_STRETCH_A',1,ZHOOK_HANDLE)
   RETURN
 END SUBROUTINE ARPEGE_STRETCH_A
 !-------------------------------------------------------------------------------

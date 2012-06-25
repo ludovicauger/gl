@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_READ_BINLLV
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE READ_BINLLV(HPROGRAM,HSUBROUTINE,HFILENAME)
@@ -17,6 +19,8 @@ END MODULE MODI_READ_BINLLV
 !
 !     ##############################################################
       SUBROUTINE READ_BINLLV(HPROGRAM,HSUBROUTINE,HFILENAME)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *READ_BINLLV* reads a binary latlonvalue file and call treatment 
@@ -74,6 +78,8 @@ INTEGER      :: ILUOUT                     ! output listing
 !*    1.      Open the file
 !             -------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_BINLLV',0,ZHOOK_HANDLE)
 CALL OPEN_FILE(HPROGRAM,IGLB,HFILENAME,'UNFORMATTED',HACTION='READ')
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
@@ -121,4 +127,5 @@ ENDDO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_BINLLV',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_BINLLV

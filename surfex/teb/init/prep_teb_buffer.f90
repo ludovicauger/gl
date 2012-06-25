@@ -1,5 +1,7 @@
 !     ######spl
     MODULE MODI_PREP_TEB_BUFFER
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -27,6 +29,8 @@ END MODULE MODI_PREP_TEB_BUFFER
 !-----------------------------------------------------------------
 !     ######spl
 SUBROUTINE PREP_TEB_BUFFER(HPROGRAM,HSURF,KLUOUT,PFIELD)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_TEB_BUFFER* - prepares TEB field from operational BUFFER
@@ -85,6 +89,8 @@ REAL, DIMENSION(:,:), POINTER   :: ZD             ! depth of field in the soil
 !*      1.     Reading of grid
 !              ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_TEB_BUFFER',0,ZHOOK_HANDLE)
 CALL PREP_BUFFER_GRID(KLUOUT,YINMODEL,TZTIME_BUF)
 !
 !---------------------------------------------------------------------------------------
@@ -196,6 +202,7 @@ CINTERP_TYPE='BUFFER'
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_TEB_BUFFER',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !-------------------------------------------------------------------------------------
@@ -208,6 +215,8 @@ REAL, DIMENSION(:),   INTENT(IN)  :: PGRID  ! destination grid
 !-------------------------------------------------------------------------------------
 !
 !* interpolation on fine vertical grid
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_TEB_BUFFER:TEB_PROFILE_BUFFER',0,ZHOOK_HANDLE)
 ALLOCATE(PFIELD(SIZE(ZFIELD,1),SIZE(PGRID)))
 CALL INTERP_GRID(ZD,ZFIELD,PGRID,PFIELD)
 !
@@ -215,6 +224,7 @@ CALL INTERP_GRID(ZD,ZFIELD,PGRID,PFIELD)
 DEALLOCATE(ZFIELD)
 DEALLOCATE(ZD)
 
+IF (LHOOK) CALL DR_HOOK('PREP_TEB_BUFFER:TEB_PROFILE_BUFFER',1,ZHOOK_HANDLE)
 END SUBROUTINE TEB_PROFILE_BUFFER
 !
 !-------------------------------------------------------------------------------------

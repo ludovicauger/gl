@@ -59,7 +59,7 @@ SUBROUTINE ETIBIHIE(KDLON,KDGL,KNUBI,KDLUX,KDGUX,&
 !          R. Bubnova   17/01/1995: Dropping non vivable options, cleaning.
 !          Checked  95-06-04 :  F90-LD
 !          R. Bubnova   20/06/1997: Dropping the 'shift' option.
-!	   A. Stanesic  28/03/2008: KDADD - test of externalized biper.
+!          A. Stanesic  28/03/2008: KDADD - test of externalized biper.
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

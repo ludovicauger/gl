@@ -1,5 +1,7 @@
 !      ######################
 MODULE MODI_DEFAULT_SCHEMES
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ######################
 !
 INTERFACE
@@ -20,6 +22,8 @@ END MODULE MODI_DEFAULT_SCHEMES
 !
 !     ######################################
       SUBROUTINE DEFAULT_SCHEMES(HPROGRAM,HNATURE,HSEA,HTOWN,HWATER)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################
 !!
 !!    PURPOSE
@@ -72,6 +76,8 @@ CHARACTER(LEN=6),  INTENT(OUT) :: HWATER   ! scheme for inland water
 !
 !------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEFAULT_SCHEMES',0,ZHOOK_HANDLE)
 IF (HPROGRAM=='MESONH') THEN
   CALL DEFAULT_SCHEMES_MNH(HNATURE,HSEA,HTOWN,HWATER)
 ELSE
@@ -83,4 +89,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEFAULT_SCHEMES',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_SCHEMES

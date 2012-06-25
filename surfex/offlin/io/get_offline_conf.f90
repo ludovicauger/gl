@@ -1,5 +1,7 @@
 !     ########################################
       SUBROUTINE GET_OFFLINE_CONF(PTSTEP_OUTPUT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################
 !
 !
@@ -49,8 +51,11 @@ REAL, INTENT(OUT) :: PTSTEP_OUTPUT ! time step of output time series
 !
 !
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_OFFLINE_CONF',0,ZHOOK_HANDLE)
 PTSTEP_OUTPUT = XTSTEP_OUTPUT
 !
 !==============================================================================
 !
+IF (LHOOK) CALL DR_HOOK('GET_OFFLINE_CONF',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_OFFLINE_CONF

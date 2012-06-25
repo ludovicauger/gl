@@ -1,5 +1,7 @@
 !     ######spl
 module mode_typeb
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
   use modd_glo
   use modd_unifacparam  ! definition of variables for unifac
@@ -86,6 +88,8 @@ contains
     INTEGER, PARAMETER                 :: MAX_ITER=10       !Max number of iterations
     
     !Allocate memory for X, GAMA, ORGP
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_TYPEB:TYPEB',0,ZHOOK_HANDLE)
     ALLOCATE(X(SIZE(AERO,1),NBSPAO_PUN+NBSPB))
     ALLOCATE(GAMA(SIZE(AERO,1),NBSPAO_PUN+NBSPB))
     ALLOCATE(GAMA_B(SIZE(AERO,1),NBSPB))
@@ -301,6 +305,7 @@ contains
        write(6,*)"  "
     ENDIF
 
+  IF (LHOOK) CALL DR_HOOK('MODE_TYPEB:TYPEB',1,ZHOOK_HANDLE)
   END SUBROUTINE TYPEB
 
   !************************************************
@@ -326,6 +331,8 @@ contains
 
     !The only goal of this routine is to get the partitioning coeffient:
     !So here is the way to do it:
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_TYPEB:KPART_PUN_GET',0,ZHOOK_HANDLE)
     do i=1,NBSPB
        KB(:,i)= 760.d0   &!torr/atm
             *R_UNIV      &!(m3*atm)/(mol*K)
@@ -336,6 +343,7 @@ contains
             /GAMA(:,i)      !==> m3/ug
     enddo
 
+  IF (LHOOK) CALL DR_HOOK('MODE_TYPEB:KPART_PUN_GET',1,ZHOOK_HANDLE)
   end subroutine kpart_pun_get
   !************************************************************
 

@@ -1,4 +1,6 @@
 MODULE MODI_AVERAGE_FLUX
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -44,6 +46,8 @@ END MODULE MODI_AVERAGE_FLUX
                  PSFU_TILE, PSFV_TILE,                &
                  PSFTH, PSFTQ, PSFTS, PSFCO2,         &
                  PSFU, PSFV                           )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################################################
 !
 !
@@ -118,6 +122,8 @@ INTEGER :: JTILE ! tile loop counter
 !       0.     Initialization
 !              --------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AVERAGE_FLUX',0,ZHOOK_HANDLE)
 PSFTH      (:)   = 0.
 PSFTQ      (:)   = 0.
 PSFCO2     (:)   = 0.
@@ -169,4 +175,5 @@ END DO
 
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AVERAGE_FLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE AVERAGE_FLUX

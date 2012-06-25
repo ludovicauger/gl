@@ -1,4 +1,6 @@
 MODULE MODI_SSO_BELJAARS04
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 INTERFACE
 
@@ -29,6 +31,8 @@ END MODULE MODI_SSO_BELJAARS04
 !     ###########################################################################
 SUBROUTINE SSO_BELJAARS04(KI,KLVL,PZ,PZF,PDZ,PDZF,PSSO_STDEV,PU,PTKE,      &
                           PFORC_U,PDFORC_UDU)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *SSO_BELJAARS04_n * - prepares forcing for canopy air model
@@ -98,6 +102,8 @@ REAL, DIMENSION(KI,KLVL) :: ZSSO_DRAG     ! drag due to subgrid-scale orogaphy
 !*      2.     Computations of wind tendency due to orographic drag
 !              ----------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SSO_BELJAARS04',0,ZHOOK_HANDLE)
 C_AVAR    = C_K1**(C_N1-C_N2) / (C_IH * C_KFLT**C_N1)   ! (unit: m^{1+C_N2}  =  m^-1.8)
 !
 !
@@ -124,4 +130,5 @@ PDFORC_UDU(:,:) = PDFORC_UDU(:,:) -  2. * ZSSO_DRAG (:,:) * PU(:,:)
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SSO_BELJAARS04',1,ZHOOK_HANDLE)
 END SUBROUTINE SSO_BELJAARS04

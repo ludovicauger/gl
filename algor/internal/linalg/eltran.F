@@ -1,4 +1,6 @@
       SUBROUTINE ELTRAN(NM,N,LOW,IGH,PA,KINT,PZ)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c
       INTEGER I,J,N,KL,MM,MP,NM,IGH,LOW,MP1
       REAL             PA(NM,IGH),PZ(NM,N)
@@ -45,6 +47,8 @@ c
 c     ------------------------------------------------------------------
 c
 c     .......... initialize pz to identity matrix ..........
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('ELTRAN',0,ZHOOK_HANDLE)
       DO 80 J = 1, N
 c
          DO 60 I = 1, N
@@ -74,5 +78,7 @@ c
          PZ(I,MP) = 1.0E0
   140 CONTINUE
 c
-  200 RETURN
+  200 CONTINUE
+      IF (LHOOK) CALL DR_HOOK('ELTRAN',1,ZHOOK_HANDLE)
+      RETURN
       END

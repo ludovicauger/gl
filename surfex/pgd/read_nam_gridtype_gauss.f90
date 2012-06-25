@@ -1,5 +1,7 @@
 !################################################################
 SUBROUTINE READ_NAM_GRIDTYPE_GAUSS(HPROGRAM,KGRID_PAR,KL,PGRID_PAR)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################################################################
 !
 !!****  *READ_NAM_GRIDTYPE_GAUSS* - routine to read in namelist the horizontal grid
@@ -102,6 +104,8 @@ NAMELIST/NAMRGRI/NRGRI
 !
 !*       1.    Default values
 ! 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE_GAUSS',0,ZHOOK_HANDLE)
 NDGLG = 0
 RMUCEN = 1.
 RLOCEN = XPI
@@ -232,4 +236,5 @@ DEALLOCATE(ZGRID_PAR)
 !
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE_GAUSS',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_NAM_GRIDTYPE_GAUSS

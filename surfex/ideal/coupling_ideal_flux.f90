@@ -10,6 +10,8 @@ SUBROUTINE COUPLING_IDEAL_FLUX(HPROGRAM, HCOUPLING,                             
                PPEW_A_COEF, PPEW_B_COEF,                                                   &
                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
                HTEST                                                                       )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ############################################################
 !
 !!****  *COUPLING_IDEAL_FLUX * - Computes the surface fluxes for the temperature, 
@@ -148,6 +150,8 @@ LOGICAL                     :: GCALL_LMO ! flag in non-neutral case
 INTEGER                     :: ILUOUT  ! output listing logical unit
 !
 !-------------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_IDEAL_FLUX',0,ZHOOK_HANDLE)
 IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('COUPLING_IDEAL_FLUX: FATAL ERROR DURING ARGUMENT TRANSFER')
 END IF
@@ -284,4 +288,5 @@ XGFLUX = 0.
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('COUPLING_IDEAL_FLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLING_IDEAL_FLUX

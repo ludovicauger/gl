@@ -4,6 +4,8 @@
 ! $Source: /home/malardel/BIB_AROME/LIB_47/SURFEX_MYMODIF/PREP_SURFEX/LIB_BUFFER/close_buffer_surfex.f90,v $ $Revision: 1.1 $ $Date: 2005/04/01 11:03:45 $
 !-----------------------------------------------------------------
       SUBROUTINE CLOSE_BUFFER_SURFEX
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *CLOSE_BUFFER_SURFEX* - DEALLOCATE BUFFER if ALLOCATED
@@ -56,6 +58,8 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CLOSE_BUFFER_SURFEX',0,ZHOOK_HANDLE)
 IF (ALLOCATED(XBUFX0)) THEN
 !
 DEALLOCATE(XBUFX0)
@@ -88,4 +92,5 @@ DEALLOCATE(CC0NAME)
 ENDIF
 !
 !
+IF (LHOOK) CALL DR_HOOK('CLOSE_BUFFER_SURFEX',1,ZHOOK_HANDLE)
 END SUBROUTINE CLOSE_BUFFER_SURFEX

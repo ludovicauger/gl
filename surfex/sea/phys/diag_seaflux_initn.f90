@@ -1,5 +1,7 @@
 !     #######################
       MODULE MODI_DIAG_SEAFLUX_INIT_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
 !
@@ -15,6 +17,8 @@ END MODULE MODI_DIAG_SEAFLUX_INIT_n
 !
 !     #####################
       SUBROUTINE DIAG_SEAFLUX_INIT_n(KLU,KSW)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################
 !
 !!****  *DIAG_SEAFLUX_INIT_n* - routine to initialize SEAFLUX diagnostic variables
@@ -75,6 +79,8 @@ INTEGER, INTENT(IN) :: KSW   ! number of SW spectral bands
 !
 !* surface energy budget
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_SEAFLUX_INIT_N',0,ZHOOK_HANDLE)
 IF (LSURF_BUDGET) THEN
   ALLOCATE(XRN     (KLU))
   ALLOCATE(XH      (KLU))
@@ -163,4 +169,5 @@ IF (LDIAG_OCEAN) THEN
 ENDIF
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DIAG_SEAFLUX_INIT_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_SEAFLUX_INIT_n

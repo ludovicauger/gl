@@ -1,5 +1,7 @@
 !     ############################
       MODULE MODI_GET_VAR_NATURE_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ############################
 INTERFACE
       SUBROUTINE GET_VAR_NATURE_n(HPROGRAM,KI,PQS,PSNG,PSNV,PZ0EFF,PZ0,PZ0H)
@@ -19,6 +21,8 @@ END INTERFACE
 END MODULE MODI_GET_VAR_NATURE_n
 !     ######################################################################
       SUBROUTINE GET_VAR_NATURE_n(HPROGRAM,KI,PQS,PSNG,PSNV,PZ0EFF,PZ0,PZ0H)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################################################
 !
 !!****  *GET_VAR_NATURE_n* - routine to get variables defined only over nature
@@ -80,6 +84,8 @@ REAL, DIMENSION(KI),  INTENT(OUT)    :: PZ0H    ! surface roughness length for h
 INTEGER :: ILUOUT
 !
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_VAR_NATURE_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -109,4 +115,5 @@ ENDIF
 !
 !==============================================================================
 !
+IF (LHOOK) CALL DR_HOOK('GET_VAR_NATURE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_VAR_NATURE_n

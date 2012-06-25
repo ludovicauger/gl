@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE AROINIT_IO_SURF_n(HPROGRAM,HMASK,HACTION)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *AROINIT_IO_SURF_n* - routine to open surface IO files (AROME universe, but read of a Meso-NH file with monoproc fmread/write)
@@ -62,6 +64,8 @@ INTEGER           :: ILU            ! 1D physical dimension of entire surface
 INTEGER           :: ILM            ! 1D physical dimension of any surface type
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AROINIT_IO_SURF_N',0,ZHOOK_HANDLE)
 CACTION = HACTION
 !
 !
@@ -89,4 +93,5 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AROINIT_IO_SURF_N',1,ZHOOK_HANDLE)
 END SUBROUTINE AROINIT_IO_SURF_n

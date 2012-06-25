@@ -5,6 +5,8 @@
 !-----------------------------------------------------------------
 !     ######spl
       MODULE MODI_DIAG_TRIP_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################
 !
 !
@@ -65,6 +67,8 @@ END MODULE MODI_DIAG_TRIP_n
                             PVFIN_OLD,PVFOUT_OLD,PMEX_OLD,PMDEF_OLD, &
                             PWF_OLD,PLF_OLD,PHSF_OLD,PQIN_OLD,       &
                             PSOURCE_OLD                              )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!****  *DIAG_TRIP_n*  
@@ -140,6 +144,8 @@ INTEGER :: ITNUM, ITVAL, IRUN_END
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_TRIP_N',0,ZHOOK_HANDLE)
 IRUN_END=INT(PDURATION/XTSTEP_COUPLING)
 ALLOCATE(ZWRITE(SIZE(XLEN,1),SIZE(XLEN,2)))
 !
@@ -385,4 +391,5 @@ ENDIF
 DEALLOCATE(ZWRITE)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DIAG_TRIP_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_TRIP_n

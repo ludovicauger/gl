@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_READ_PGD_SEAFLUX_PAR_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_PGD_SEAFLUX_PAR_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_READ_PGD_SEAFLUX_PAR_n
 !
 !     ################################################
       SUBROUTINE READ_PGD_SEAFLUX_PAR_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################
 !
 !!****  *READ_PGD_SEAFLUX_PAR_n* - reads SEAFLUX sst
@@ -71,6 +75,8 @@ INTEGER           :: JTIME          ! loop index
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_PGD_SEAFLUX_PAR_N',0,ZHOOK_HANDLE)
 YRECFM='ND_SEA_TIME'
 CALL READ_SURF(HPROGRAM,YRECFM,NTIME,IRESP,HCOMMENT=YCOMMENT)
 !
@@ -89,4 +95,5 @@ CALL READ_SURF(HPROGRAM,YRECFM,TDATA_SST,IRESP,HCOMMENT=YCOMMENT)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_PGD_SEAFLUX_PAR_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PGD_SEAFLUX_PAR_n

@@ -2,6 +2,8 @@
       SUBROUTINE AROINI_NSV(KSV_CHEMBEG, KSV_CHEMEND, KSV_AERBEG, KSV_AEREND, &
                             KSV_DSTBEG, KSV_DSTEND,KSV_DSTDEPBEG, KSV_DSTDEPEND,&
                             KSV_CO2)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ##############################
 !!
 !!*** *AROINI_MNHC*
@@ -46,6 +48,8 @@ INTEGER :: JN, ICO2
 !
 ! Initialize NSV
 ! 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AROINI_NSV',0,ZHOOK_HANDLE)
 IF (LUSECHEM) THEN
   NSV_CHEMBEG     = KSV_CHEMBEG
   NSV_CHEMEND     = KSV_CHEMEND
@@ -129,4 +133,5 @@ DO JN=NSV_DSTDEPBEG,NSV_DSTDEPEND
 END DO
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AROINI_NSV',1,ZHOOK_HANDLE)
 END SUBROUTINE AROINI_NSV

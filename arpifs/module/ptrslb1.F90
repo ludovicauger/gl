@@ -22,7 +22,6 @@ SAVE
 !     * MSLB1PD9  : pointer for P-hat eqn term to be interpolated at O (NH).
 !     * MSLB1VD9  : pointer for d-hat eqn term to be interpolated at O (NH).
 !     * MSLB1NHX9 : pointer for "X" term eqn term to be interpolated at O (NH).
-!     * MSLB1Y9   : pointer for "Y" SI term to be interpolated at O (NH).
 !     * MSLB1UR0  : pointer for U-wind to be interpolated for traj research.
 !     * MSLB1VR0  : pointer for V-wind to be interpolated for traj research.
 !     * MSLB1WR0  : pointer for "etadot" to be interpolated for traj research.
@@ -34,7 +33,7 @@ SAVE
 !     * MSLB1DBBC9: pointer for intermediate quantity ((p/mRT)*Jacobian part
 !                   of Laplacian in Lth level) to be interpolated at O
 !                   for diagnostic BBC in NH.
-!     * MSLB1DPHI9: pointer for (p/mRT) to be interpolated at O for
+!     * MSLB1DPHI9: pointer for (p/m Rd T) to be interpolated at O for
 !                   diagnostic BBC in NH.
 !     * MSLB1GWS9 : pointer for (gw_s) for high-order horizontal interp.
 !                   at O(L) for diagnostic BBC in NH.
@@ -76,7 +75,6 @@ INTEGER(KIND=JPIM) :: MSLB1GFLSP9
 INTEGER(KIND=JPIM) :: MSLB1PD9
 INTEGER(KIND=JPIM) :: MSLB1VD9
 INTEGER(KIND=JPIM) :: MSLB1NHX9
-INTEGER(KIND=JPIM) :: MSLB1Y9
 INTEGER(KIND=JPIM) :: MSLB1UR0
 INTEGER(KIND=JPIM) :: MSLB1VR0
 INTEGER(KIND=JPIM) :: MSLB1WR0

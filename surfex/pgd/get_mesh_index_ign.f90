@@ -1,5 +1,7 @@
 !     ###############################################################
       SUBROUTINE GET_MESH_INDEX_IGN(KGRID_PAR,KL,PGRID_PAR,PLAT,PLON,KINDEX,KSSO,KISSOX,KISSOY)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################
 !
 !!**** *GET_MESH_INDEX_IGN* get the grid mesh where point (lat,lon) is located
@@ -54,6 +56,8 @@ INTEGER                           :: JL       ! loop counter in lambert grid
 INTEGER                           :: JI       ! loop counter on input points
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_MESH_INDEX_IGN',0,ZHOOK_HANDLE)
 IF (.NOT. ALLOCATED(XXLIM)) THEN
 !
 !*    1.     Uncode parameters of the grid
@@ -143,4 +147,5 @@ DEALLOCATE(ZX )
 DEALLOCATE(ZY )
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_MESH_INDEX_IGN',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_MESH_INDEX_IGN

@@ -1,7 +1,5 @@
 SUBROUTINE SUFPF
 
-#ifdef DOC
-
 !**** *SUFPF*  - SET UP POST-PROCESSING SPECTRAL FILTER
 
 !     PURPOSE.
@@ -46,10 +44,9 @@ SUBROUTINE SUFPF
 !     M.Hamrud     : 01-Oct-2003 CY28 Cleaning
 !     R. El Khatib : 04-03-25 LFPWRFIL ,LFPRDFIL
 !     F. Taillefer : 06-04-01 prepare ALADIN filters
-!     R. El Khatib : 23-Oct-2009 Default value of LFPBED changed to false
+!     R. El Khatib : 03-Feb-2009 Bugfix Filters in Arpege applied only if the
+!                    target geometry is coarser than the model one.
 !     ------------------------------------------------------------------
-
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -87,7 +84,7 @@ ZEPS=1.E-10_JPRB
 !*       1.    SET DEFAULT VALUES
 !              ------------------
 
-LFPBED=.FALSE.
+LFPBED=.TRUE.
 NFPGLFI=12
 Z1SNX2=1.0_JPRB/REAL(NSMAX**2,JPRB)
 
@@ -212,9 +209,9 @@ CASE (.FALSE.)
        & ' THAN THE MODEL RESOLUTION'  
     ENDIF
   CASE DEFAULT
-!       New gaussian filter applied on all (sub)domains :
+!   New gaussian filter applied on all (sub)domains :
     DO JDOM=1,NFPDOM
-      IF (NFMAX(JDOM) > 0) THEN
+      IF (NFMAX(JDOM) > 0 .AND. NFMAX(JDOM) < NFPCMAX) THEN
         LFPFIL(JDOM)=.TRUE.
         ZK=-0.5_JPRB*RFPLTF/REAL(MIN(NFPCMAX,NFMAX(JDOM))**2,JPRB)
         DO JN=0,NFPCMAX
@@ -223,8 +220,8 @@ CASE (.FALSE.)
       ENDIF
     ENDDO
     IF (.NOT.ANY(LFPFIL)) THEN
-      WRITE(NULOUT,'(2A)') ' GAUSSIAN FILTER ON DERIVATIVES HAS BEEN DISABLED', &
-       & ' BY NEGATIVE OR NULL TRUNCATIONS IN NAMELIST'  
+      WRITE(NULOUT,'(2A)') ' THE POST-PROCESSING RESOLUTION IS NEVER COARSER', &
+       & ' THAN THE MODEL RESOLUTION'  
     ENDIF
   END SELECT 
   LFPMAT=(NFPCMAX > NSMAX)

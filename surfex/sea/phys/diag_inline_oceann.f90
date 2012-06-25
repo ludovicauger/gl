@@ -1,5 +1,7 @@
 !####################
 MODULE MODI_DIAG_INLINE_OCEAN_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !####################
 !
 INTERFACE
@@ -13,6 +15,8 @@ END INTERFACE
 END MODULE MODI_DIAG_INLINE_OCEAN_n
 !     ###############################################################################
        SUBROUTINE DIAG_INLINE_OCEAN_n 
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *DIAG_INLINE_SEAFLUX_n * - computes diagnostics during SEAFLUX time-step
@@ -61,6 +65,8 @@ INTEGER :: J,JPT
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_OCEAN_N',0,ZHOOK_HANDLE)
 IF (LDIAG_OCEAN) THEN
 !
    IK1=NOCKMIN+1
@@ -160,6 +166,7 @@ IF (LDIAG_OCEAN) THEN
 ENDIF
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_OCEAN_N',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !
@@ -208,10 +215,13 @@ REAL :: DET,DES
 !*       1.     COMPUTE R
 !               ---------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_OCEAN_N:DRHOCOMPUTE',0,ZHOOK_HANDLE)
 DET = T-13.5
 DES = S-32.6
 R = DET*(-0.19494-0.49038E-2*DET)+0.77475*DES
 !
+IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_OCEAN_N:DRHOCOMPUTE',1,ZHOOK_HANDLE)
 END FUNCTION DRHOCOMPUTE
 !
 END SUBROUTINE DIAG_INLINE_OCEAN_n

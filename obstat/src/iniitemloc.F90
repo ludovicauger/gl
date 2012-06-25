@@ -352,6 +352,36 @@ if (trim(ctovsornot)=='radwd') then
   cobit(iazim_item)='radar azimuth'
   ifbkloc(iazim_item)=iloc
   isqlloc(iloc)=iazim_item
+  elseif (trim(ctovsornot)=='radrefl') then
+  ! Radar elevation: only retrieved for radar data, otherwise missing data indicator
+  ielev_item=81
+  iloc=iloc+1
+  ielev=iloc
+  cobit(ielev_item)='radar elevation'
+  ifbkloc(ielev_item)=iloc
+  isqlloc(iloc)=ielev_item
+  ! Radar azimuth: only retrieved for radar data, otherwise missing data indicator
+  iazim_item=82
+  iloc=iloc+1
+  iazim=iloc
+  cobit(iazim_item)='radar azimuth'
+  ifbkloc(iazim_item)=iloc
+  isqlloc(iloc)=iazim_item
+  elseif (trim(ctovsornot)=='radhure') then
+  ! Radar elevation: only retrieved for radar data, otherwise missing data indicator
+  ielev_item=81
+  iloc=iloc+1
+  ielev=iloc
+  cobit(ielev_item)='radar elevation'
+  ifbkloc(ielev_item)=iloc
+  isqlloc(iloc)=ielev_item
+  ! Radar azimuth: only retrieved for radar data, otherwise missing data indicator
+  iazim_item=82
+  iloc=iloc+1
+  iazim=iloc
+  cobit(iazim_item)='radar azimuth'
+  ifbkloc(iazim_item)=iloc
+  isqlloc(iloc)=iazim_item
 else
   ielev_item=nindef
   ielev=nindef

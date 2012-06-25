@@ -1,5 +1,7 @@
 !     ######spl
 MODULE MODE_DSTMBL
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
   !PURPOSE: 
   !Take input from ISBA land surface model and
@@ -94,6 +96,8 @@ contains
     integer             :: i                   !Counter for number of points (used in loops)
     
     !Allocate the local variables
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_DSTMBL:DUSTFLUX_GET',0,ZHOOK_HANDLE)
     allocate (flg_mbl(KSIZE))
     allocate (frc_thr_ncr_drg(KSIZE))
     allocate (frc_thr_ncr_wtr(KSIZE))
@@ -498,6 +502,7 @@ frc_thr_ncr_wtr(:) = 1.
     deallocate (ZWPRM)
     deallocate (ZTEXT)
 
+  IF (LHOOK) CALL DR_HOOK('MODE_DSTMBL:DUSTFLUX_GET',1,ZHOOK_HANDLE)
   end subroutine dustflux_get
 
 END MODULE MODE_DSTMBL

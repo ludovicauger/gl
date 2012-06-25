@@ -1,5 +1,7 @@
 !      ######################
 MODULE MODI_READ_NAM_GRIDTYPE
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ######################
 !
 INTERFACE
@@ -20,6 +22,8 @@ END MODULE MODI_READ_NAM_GRIDTYPE
 !
 !     ##########################################################
       SUBROUTINE READ_NAM_GRIDTYPE(HPROGRAM,HGRID,KGRID_PAR,PGRID_PAR,KL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################
 !!
 !!    PURPOSE
@@ -74,6 +78,8 @@ INTEGER,           INTENT(OUT)  :: KL         ! number of points
 !
 !------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE',0,ZHOOK_HANDLE)
 SELECT CASE (HGRID)
 
 !*    1.      Conformal projection grid and regular lat/lon
@@ -119,4 +125,5 @@ END SELECT
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_NAM_GRIDTYPE

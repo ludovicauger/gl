@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_PREP_CTRL_FLAKE
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE PREP_CTRL_FLAKE(K2M,OSURF_BUDGET,O2M_MIN_ZS,ORAD_BUDGET,OCOEF,OSURF_VARS,&
@@ -23,6 +25,8 @@ END MODULE MODI_PREP_CTRL_FLAKE
 !     #################################################################################################################
       SUBROUTINE PREP_CTRL_FLAKE(K2M,OSURF_BUDGET,O2M_MIN_ZS,ORAD_BUDGET,OCOEF,OSURF_VARS,&
                                 KLUOUT, OWATER_PROFILE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################################################
 !
 !!****  *PREP_CTRL_FLAKE* - routine to check that diagnostics are switched off
@@ -78,6 +82,8 @@ LOGICAL,  INTENT(INOUT) :: OWATER_PROFILE        !
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_CTRL_FLAKE',0,ZHOOK_HANDLE)
 K2M = 0
 !
 OSURF_BUDGET  = .FALSE.
@@ -90,4 +96,5 @@ OWATER_PROFILE = .FALSE.
 WRITE(KLUOUT,*)'FLAKE DIAGNOSTICS DESACTIVATED'
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_CTRL_FLAKE',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_CTRL_FLAKE

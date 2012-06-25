@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_AVERAGE1_MESH
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE AVERAGE1_MESH(KLUOUT,PLAT,PLON,PVALUE)
@@ -18,6 +20,8 @@ END MODULE MODI_AVERAGE1_MESH
 !
 !     #######################################################
       SUBROUTINE AVERAGE1_MESH(KLUOUT,PLAT,PLON,PVALUE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!**** *AVERAGE1_MESH* computes the sum of orography, squared orography
@@ -81,6 +85,8 @@ INTEGER :: JLOOP        ! loop index on input arrays
 !*    1.     Get position
 !            ------------
 !     
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AVERAGE1_MESH',0,ZHOOK_HANDLE)
 CALL GET_MESH_INDEX(KLUOUT,PLAT,PLON,IINDEX)
 !
 !*    2.     Loop on all input data points
@@ -114,4 +120,5 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AVERAGE1_MESH',1,ZHOOK_HANDLE)
 END SUBROUTINE AVERAGE1_MESH

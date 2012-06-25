@@ -3,11 +3,11 @@ SUBROUTINE LACDYN( &
  & CDCONF,KST,KPROF,PDT,&
  & PVCRSSA9F,PNHXT9,PVCRSSA0F,PVCASRS0F,PVCASRS0H,PVCW0F,PWDLW0F,&
  & PRDLR0,PRDLR9,PNHXT0,&
- & PRES0,PKAP0,PRDELP0,PEVEL0,PVVEL0,PSDVBC0,PSGRTL,PSGRTM,&
+ & PRES0,PRDELP0,PEVEL0,PSDVBC0,PSGRTL,PSGRTM,&
  & PSLHDA,PSLHDD0,PLHU0,PLHV0,&
  & PGM   ,PGNORDL,PGNORDM,PRCORI,PRCORIC,PGOMVRL,PGOMVRM,&
  & POROG ,POROGL,POROGM,&
- & PTNDPD,PTNDVD,PTNDGW,P3DIVG,PD3Y0,PD3Y9,PDBBC,PRDPHI,PGWT0,PGWT9,&
+ & PTNDT,PTNDPD,PTNDVD,PTNDGW,PDBBC,PRDPHI,PGWT0,PGWT9,&
  & PGFL,&
  ! --- INPUT/OUTPUT -----------------------------------------------------------
  & PGMV,PGMVS,PB1,PB2,PGMVT1,PGMVT1S,PGWS)
@@ -70,10 +70,8 @@ SUBROUTINE LACDYN( &
 !          PRDLR9      - array containing "r/a", "a/r" at t-dt.
 !          PNHXT0      - "X" at full levels at t, diagnosed in CPG_GP.
 !          PRES0       - hydrostatic pressure "prehyd" at half levels at t.
-!          PKAP0       - "R/cp" at full levels at t.
 !          PRDELP0     - 1/(pressure depth of layers) at t.
 !          PEVEL0      - "(etadot d prehyd/d eta)" at half levels at t.
-!          PVVEL0      - "omega/prehyd" at full levels at t.
 !          PSDVBC0     - vertical integral of divergence computed in "gpcty",
 !                        including the "lrubc" and "delta m=1" contributions
 !                        of (etadot d prehyd/d eta).
@@ -96,16 +94,15 @@ SUBROUTINE LACDYN( &
 !          POROG       - surface orography.
 !          POROGL      - zonal component of the orography semi-reduced gradient
 !          POROGM      - merid component of the orography semi-reduced gradient
+!          PTNDT       - [DT/Dt]_adiab
 !          PTNDPD      - [D(pressure departure variable)/Dt]_adiab
 !          PTNDVD      - [D(vertical divergence variable)/Dt]_adiab
-!          PTNDGW      - [D(gw)/Dt]_adiab
-!          P3DIVG      - D3 at t (full levels).
-!          PD3Y0       - "Y"(non-linear residual of D3) at full levels at t.
-!          PD3Y9       - "Y"(non-linear residual of D3) at full levels at t-dt.
-!          PDBBC       - [D(gw)_surf/Dt]_adiab.
-!          PRDPHI      - (RT prehyd [Delta log(prehyd)])/pre at t.
-!          PGWT0       - [gw] at t (LGWADV=T only; levels: see CPG_GP).
-!          PGWT9       - [gw] at t-dt (LGWADV=T only; levels: see CPG_GP).
+!          PTNDGW      - [D(Gw)/Dt]_adiab
+!          PDBBC       - [D (r**2/a**2) (Gw)_surf / Dt]_adiab if lrwsdlr.and.lrwsdlr2=T.
+!                        [D (Gw)_surf / Dt]_adiab otherwise.
+!          PRDPHI      - pre/(Rd T prehyd [Delta log(prehyd)]) at t.
+!          PGWT0       - [Gw] at t (LGWADV=T only; levels: see CPG_GP).
+!          PGWT9       - [Gw] at t-dt (LGWADV=T only; levels: see CPG_GP).
 !          PGFL        - unified_treatment grid-point fields
 
 !        INPUT/OUTPUT:
@@ -115,7 +112,9 @@ SUBROUTINE LACDYN( &
 !          PB2         - "SLBUF2" buffer.
 !          PGMVT1      - GMV variables at t+dt.
 !          PGMVT1S     - GMVS variables at t+dt.
-!          PGWS        - [gw]_surf at t.
+!          PGWS        - (r**2/a**2)_surf [Gw]_surf at t if lrwsdlr.and.lrwsdlr2=T
+!                        [Gw]_surf at t otherwise (LRDBBC only).
+
 
 !        Implicit arguments :
 !        --------------------
@@ -252,30 +251,29 @@ SUBROUTINE LACDYN( &
 !   15-Jan-2005 M.Hamrud   Revised GPRCP
 !   11-Jul-2005 R. Brozkova cleaning d4 subvariants
 !   08-Jun-2006 F. Vana two new arguments to LATTE_KAPPA
-!   K. Yessad 07-02-2007: Splitting alti/surf for (gw) in NH+LGWADV.
+!   K. Yessad 07-02-2007: Splitting alti/surf for (Gw) in NH+LGWADV.
 !   K. Yessad 07-02-2007: Update some comments.
-!   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
+!   K. Yessad 07-03-2007: Remove useless (Gw)_surf interpolations in NH+LGWADV.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !   09-Sep-2008 J. Masek  Dataflow for flow deformation along pressure levels
 !   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!   K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP.
+!   K. Yessad (Nov 2009): prune lpc_old.
 ! End Modifications
 !------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMCT0   , ONLY : LTWOTL   ,LNHDYN   ,LPC_OLD  ,LPC_FULL ,LPC_CHEAP
-USE YOMCT3   , ONLY : NSTEP
+USE YOMCT0   , ONLY : LTWOTL   ,LNHDYN   ,LPC_FULL ,LPC_CHEAP
 USE YOMDIM   , ONLY : NPROMA   ,NPROMNH  ,NPROMVC  ,NPROMDLW ,NPROMDLR , &
- & NFLEVG   ,NFLSA    ,NFLEN
+ & NFLEVG
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
-USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT0      ,YT1      ,YT9
+USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT0      ,YT1
 USE YOMDYNA  , ONLY : LGWADV   ,LRDBBC   ,LSLHD    ,LNH_PDVD ,LNH_GEOGW
-USE YOMDYN   , ONLY : XIDT     ,LSETTLS  ,NCURRENT_ITER
+USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOM_YGFL , ONLY : YGFL
-USE PTRSLB1  , ONLY : MSLB1Y9
-USE PTRSLB2  , ONLY : MSLB2Y1
 USE PAR_RDLR , ONLY : JP_DIMR0 ,JP_DIMR9
 
 !   ---------------------------------------------------------------
@@ -297,10 +295,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDLR0(NPROMDLR,0:NFLEVG,JP_DIMR0)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDLR9(NPROMDLR,0:NFLEVG,JP_DIMR9)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHXT0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES0(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL0(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDVBC0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(NPROMA,NFLEVG) 
@@ -318,12 +314,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGOMVRM(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDT(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDPD(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDVD(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDGW(NPROMNH,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P3DIVG(NPROMNH,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PD3Y0(NPROMNH,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PD3Y9(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDBBC(NPROMNH)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDPHI(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGWT0(NPROMNH,NFLEVG)
@@ -338,8 +332,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(NPROMA,YT1%NDIMS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGWS(NPROMNH)
 
 !     ------------------------------------------------------------------
-
-INTEGER(KIND=JPIM) :: IYLAG
 
 ! * computed in LASURE:
 REAL(KIND=JPRB) :: ZBETA, ZBT, ZDTS2, ZESGM, ZESGP
@@ -369,7 +361,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "latte_kappa.intfb.h"
 #include "lattes.intfb.h"
 #include "lattex.intfb.h"
-#include "lattey.intfb.h"
 #include "lavabo.intfb.h"
 #include "lavent.intfb.h"
 
@@ -437,7 +428,7 @@ CALL LATTEX(KST,KPROF,ZDTS2,ZBT,ZBDT,ZESGP,ZESGM,&
  & PVCRSSA0F,PVCASRS0F,PVCRSSA9F,PRDLR0,PRDLR9,PVCW0F,PWDLW0F,&
  & ZGAGT0L,ZGAGT0M,ZTOD0,ZSPDS0,ZLPD0,ZDPD0,&
  & ZGAGT9L,ZGAGT9M,ZTOD9,ZSPDS9,ZLPD9,ZDPD9,&
- & PSGRTL,PSGRTM,PKAP0,PVVEL0,PRDELP0,PEVEL0,P3DIVG,PTNDPD,PTNDVD,PTNDGW,&
+ & PSGRTL,PSGRTM,PRDELP0,PEVEL0,PTNDT,PTNDPD,PTNDVD,PTNDGW,&
  & PNHXT0,PGWT0,PNHXT9,PGWT9,PGFL,&
  & PGMV,PGMVT1,PB1,PB2)
 
@@ -447,9 +438,9 @@ CALL LATTEX(KST,KPROF,ZDTS2,ZBT,ZBDT,ZESGP,ZESGM,&
 IF (LNHDYN.AND.LRDBBC.AND.(.NOT.LGWADV)) THEN
   ! * Remarks:
   !   - for LGWADV=T this calculation is not required because
-  !     in this case [gw]_surf(t+dt) is computed by a diagnostic relationship
+  !     in this case [Gw]_surf(t+dt) is computed by a diagnostic relationship
   !     in routine LAPINEB.
-  CALL LATTE_BBC(KST,KPROF,ZDTS2,ZESGP,ZESGM,PDBBC,PRDPHI, &
+  CALL LATTE_BBC(KST,KPROF,ZDTS2,ZESGP,ZESGM,PDBBC,PRDPHI,PRDLR0, &
    & PGWS,PGMVS,PGMV,PB1,PB2)
 ENDIF
 
@@ -471,21 +462,6 @@ CALL LATTES(KST,KPROF,ZDTS2,ZBDT,ZESGP,ZESGM,&
 IF (LSLHD) THEN
   CALL LATTE_KAPPA(KST,KPROF,ZDTS2,PSLHDA,PSLHDD0,PGMV,PGMVS, &
    & PLHU0,PLHV0,PRES0(1,NFLEVG),PRDELP0,PB2)
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       7.    PREDICTOR-CORRECTOR SCHEME.
-!              ---------------------------
-
-IF (LNHDYN.AND.LPC_OLD) THEN
-
-  IYLAG=3
-  CALL LATTEY(NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,IYLAG,&
-   & ZBT,NSTEP,LTWOTL,LSETTLS,XIDT,&
-   & ZESGP,ZESGM,&
-   & PD3Y0,PD3Y9,PGMV(1,1,YT9%MYNL),PB1(1,MSLB1Y9),PB2(1,MSLB2Y1))  
-
 ENDIF
 
 !     ------------------------------------------------------------------

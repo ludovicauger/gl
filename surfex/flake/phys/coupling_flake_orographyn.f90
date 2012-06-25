@@ -8,6 +8,8 @@ SUBROUTINE COUPLING_FLAKE_OROGRAPHY_n(HPROGRAM, HCOUPLING,                      
                PPEW_A_COEF, PPEW_B_COEF,                                                   &
                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
                HTEST                                                                       )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *COUPLING_FLAKE_OROGRAPHY_n * - Modifies the input forcing if not
@@ -117,6 +119,8 @@ REAL, DIMENSION(SIZE(PTA))  :: ZRHOA  ! Density     at forcing height above surf
 ! Preliminaries:
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_FLAKE_OROGRAPHY_N',0,ZHOOK_HANDLE)
 IF(LNOSOF)THEN
 !
   ZTA     = PTA
@@ -146,4 +150,5 @@ CALL COUPLING_FLAKE_SBL_n(HPROGRAM, HCOUPLING,                                  
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('COUPLING_FLAKE_OROGRAPHY_N',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLING_FLAKE_OROGRAPHY_n

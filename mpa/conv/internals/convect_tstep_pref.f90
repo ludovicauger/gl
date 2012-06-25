@@ -2,6 +2,8 @@
       SUBROUTINE CONVECT_TSTEP_PREF( KLON, KLEV,                           &
                                      PU, PV, PPRES, PZ, PDXDY, KLCL, KCTL, &
                                      PTIMEA, PPREF )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################################################
 !
 !!**** Routine to compute convective advection time step and precipitation 
@@ -88,6 +90,8 @@ REAL, DIMENSION(KLON)     :: ZWORK1, ZWORK2, ZWORK3  ! work arrays
 !        0.3   Set loop bounds
 !              ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONVECT_TSTEP_PREF',0,ZHOOK_HANDLE)
 IIE = KLON
 IKB = 1 + JCVEXB 
 IKE = KLEV - JCVEXT 
@@ -165,4 +169,5 @@ ZWORK1(:) = MAX( .4, MIN( .9, 1./ ( 1. + ZWORK1(:) ) ) )
 PPREF(:) = 0.5 * ( PPREF(:) + ZWORK1(:) )
 !
 !
+IF (LHOOK) CALL DR_HOOK('CONVECT_TSTEP_PREF',1,ZHOOK_HANDLE)
 END SUBROUTINE CONVECT_TSTEP_PREF

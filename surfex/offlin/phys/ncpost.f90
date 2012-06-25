@@ -1,4 +1,6 @@
         PROGRAM NCPOST
+        USE PARKIND1, ONLY : JPRB
+        USE YOMHOOK , ONLY : LHOOK, DR_HOOK
         
         USE MODD_IO_SURF_ASC
         USE MODD_SURF_PAR
@@ -47,6 +49,10 @@
         integer    ::   inb_forc
         integer    ::   i
         !=====================================================================
+
+        REAL(KIND=JPRB) :: ZHOOK_HANDLE
+        IF (LHOOK) CALL DR_HOOK('NCPOST',0,ZHOOK_HANDLE)
+        CALL ALLOC_SURFEX(1)
 
         CALL GOTO_SURFEX(1)
 

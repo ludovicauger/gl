@@ -1,4 +1,6 @@
     MODULE MODI_DRAG 
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -119,6 +121,8 @@ END MODULE MODI_DRAG
                     PCH, PCD, PCDN, PRI, PHUG, PHUGI,                  &
                     PHV, PHU, PCPS, PQS, PFFG, PFFV, PFF,              &
                     PHFLOOD, PFFG_NOSNOW, PFFV_NOSNOW                  )
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################################################################
 !
 !!****  *DRAG*  
@@ -303,6 +307,8 @@ REAL, DIMENSION(SIZE(PTG)) :: ZQSAT,           &
 !*       0.     Initialization:
 !               ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DRAG',0,ZHOOK_HANDLE)
 PCH(:)   =0.
 PCD(:)   =0.
 PHUG(:)  =0.
@@ -486,4 +492,5 @@ PHV(:) = 1. - MAX(0.,SIGN(1.,ZQSAT(:)-PQA(:)))        &
 !-------------------------------------------------------------------------------
 !
 !
+IF (LHOOK) CALL DR_HOOK('DRAG',1,ZHOOK_HANDLE)
 END SUBROUTINE DRAG

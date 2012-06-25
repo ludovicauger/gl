@@ -33,14 +33,11 @@ REAL(KIND=JPRB),ALLOCATABLE:: RLEPDIM(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RLEPINM(:)
 !  NESM0 : address (local) in a spectral array of (n, m=0)
 !  NESM0G: address (global) in a spectral array of (n, m=0)
-!  NESRN : number of real (and imaginary) Laplace coefficients
-!          for n given and m different from 0
 !  NESPZERO: global adresses in the (global-dimensioned) spectral arrays
 !            of those coefficients which are always zero, id est:
 !            m = 0 - coefficients 3 and 4 for every quadruplet (1,2,3,4)
 !            n = 0 - coefficients 2 and 4 for every quadruplet (1,2,3,4)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NESM0(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NESRN(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NESPZERO(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NESM0G(:)
 

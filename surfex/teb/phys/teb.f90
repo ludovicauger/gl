@@ -1,4 +1,6 @@
     MODULE MODI_TEB
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -255,6 +257,8 @@ END MODULE MODI_TEB
                      PTS_TOWN, PEMIS_TOWN, PDIR_ALB_TOWN, PSCA_ALB_TOWN,      &
                      PRESA_TOWN, PDQS_TOWN, PQF_TOWN, PQF_BLD, PQF_BLDWFR,    &
                      PTI_BLD_EQ, PTI_BLDWFR, PFLX_BLD, PAC_ROAD               )
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ##########################################################################
 !
 !!****  *TEB*  
@@ -781,6 +785,8 @@ REAL, DIMENSION(SIZE(PTA)) :: ZLW_S_TO_N
 !*      1.1    water reservoirs
 !              ----------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TEB',0,ZHOOK_HANDLE)
 ZWS_ROOF_MAX =  1. ! (1mm) maximum deepness of roof water reservoir
 ZWS_ROAD_MAX =  1. ! (1mm) maximum deepness of road water reservoir
 !
@@ -1044,4 +1050,5 @@ PRESA_TOWN(:) = 1. / ( PBLD(:) * ZAC_ROOF(:)  + ( 1. - PBLD(:)) * ZAC_TOP (:))
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('TEB',1,ZHOOK_HANDLE)
 END SUBROUTINE TEB

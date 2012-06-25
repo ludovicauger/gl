@@ -10,6 +10,8 @@
                       PSVM,                                         &
                       PTKEM,PLM,PPSI_SV,                            &
                       PRSVS                                         )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################
 !
 !
@@ -287,6 +289,8 @@ INTEGER  :: IK
 !*       1.   PRELIMINARIES
 !             -------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TURB_VER_SV_FLUX',0,ZHOOK_HANDLE)
 IKE =SIZE(PSVM,3)-JPVEXT  
 IKB =1+JPVEXT               
 !
@@ -383,4 +387,5 @@ END DO   ! end of scalar loop
 !
 !----------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('TURB_VER_SV_FLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE TURB_VER_SV_FLUX

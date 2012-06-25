@@ -7,6 +7,8 @@
                                  PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
                                  PEMIS,PTSRAD,                              &
                                  HTEST                                      )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ############################################################
 !
 !!****  *INIT_IDEAL_FLUX * - Prescription of the surface fluxes for the temperature, 
@@ -88,6 +90,8 @@ INTEGER           :: ILUOUT ! unit of output listing file
 !
 !         Initialisation for IO
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_IDEAL_FLUX',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !----------------------------------------------------------------------------------
@@ -400,4 +404,5 @@ CALL DIAG_IDEAL_INIT_n(KI,KSW)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INIT_IDEAL_FLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_IDEAL_FLUX

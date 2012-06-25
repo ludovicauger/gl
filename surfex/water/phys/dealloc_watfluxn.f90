@@ -1,5 +1,7 @@
 !     #################################################################################
 SUBROUTINE DEALLOC_WATFLUX_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *DEALLOC_WATFLUX_n * - Deallocate all arrays
@@ -40,6 +42,8 @@ IMPLICIT NONE
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEALLOC_WATFLUX_N',0,ZHOOK_HANDLE)
 IF (ASSOCIATED(LCOVER ))  DEALLOCATE(LCOVER )
 IF (ASSOCIATED(XCOVER ))  DEALLOCATE(XCOVER )
 IF (ASSOCIATED(XZS    ))  DEALLOCATE(XZS    )
@@ -63,6 +67,7 @@ IF(ASSOCIATED(CSV))       DEALLOCATE(CSV)
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEALLOC_WATFLUX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DEALLOC_WATFLUX_n
 
 

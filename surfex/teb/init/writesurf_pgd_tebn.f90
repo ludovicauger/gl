@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_WRITESURF_PGD_TEB_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_PGD_TEB_n(HPROGRAM,HWRITE)
@@ -15,6 +17,8 @@ END MODULE MODI_WRITESURF_PGD_TEB_n
 !
 !     ###############################################
       SUBROUTINE WRITESURF_PGD_TEB_n(HPROGRAM,HWRITE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################
 !
 !!****  *WRITE_PGD_TEB_n* - writes TEB fields
@@ -84,6 +88,8 @@ INTEGER           :: JCOVER         ! loop index
 !
 !* number of roof layers
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_TEB_N',0,ZHOOK_HANDLE)
 YRECFM='ROOF_LAYER'
 YCOMMENT=YRECFM
 CALL WRITE_SURF(HPROGRAM,YRECFM,NROOF_LAYER,IRESP,HCOMMENT=YCOMMENT)
@@ -141,4 +147,5 @@ CALL WRITE_GRID(HPROGRAM,CGRID,XGRID_PAR,XLAT,XLON,XMESH_SIZE,IRESP)
 IF (.NOT. LECOCLIMAP) CALL WRITESURF_PGD_TEB_PAR_n(HPROGRAM)
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_TEB_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_PGD_TEB_n

@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_DEFAULT_DIAG_SEAFLUX
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE DEFAULT_DIAG_SEAFLUX(K2M,OSURF_BUDGET,ORAD_BUDGET,PDIAG_TSTEP)
@@ -17,6 +19,8 @@ END MODULE MODI_DEFAULT_DIAG_SEAFLUX
 !
 !     ########################################################################
       SUBROUTINE DEFAULT_DIAG_SEAFLUX(K2M,OSURF_BUDGET,ORAD_BUDGET,PDIAG_TSTEP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !!****  *DEFAULT_DIAG_SEAFLUX* - routine to set default values for the choice of diagnostics
@@ -68,6 +72,8 @@ REAL,     INTENT(OUT) :: PDIAG_TSTEP   ! time-step for writing
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEFAULT_DIAG_SEAFLUX',0,ZHOOK_HANDLE)
 K2M = 0
 OSURF_BUDGET = .FALSE.
 ORAD_BUDGET  = .FALSE.
@@ -75,4 +81,5 @@ PDIAG_TSTEP  = XUNDEF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEFAULT_DIAG_SEAFLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_DIAG_SEAFLUX

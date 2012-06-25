@@ -19,6 +19,7 @@ MODULE YOMVARBC
 !   T. Auligne  2005/12/09 : Added Nadir Viewing Angle (and powers) as
 !                            predictors for the scan component of bias
 !   Dick Dee    2005/12/16 : Slight adjustment of normalization of p5, p6
+!   R. El Khatib 17-Apr-2010 Allocatable arrays
 !------------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
@@ -110,7 +111,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: APREDMEAN_COMP(:,:) ! APREDMEAN partial sum
 REAL(KIND=JPRB), ALLOCATABLE :: APREDXCOV_COMP(:,:,:) ! APREDXCOV ""    ""
 INTEGER(KIND=JPIB), ALLOCATABLE :: IPREDMEAN_COMP(:,:) ! APREDMEAN partial sum
 INTEGER(KIND=JPIB), ALLOCATABLE :: IPREDXCOV_COMP(:,:,:) ! APREDXCOV ""    ""
-INTEGER(KIND=JPIM) :: MPREDXHST(JPMXNGROUP,NBINS)
+INTEGER(KIND=JPIM), ALLOCATABLE :: MPREDXHST(:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MPREDXHST_COMP(:,:,:) ! MPREDXHST partial sum
 ! Group definitions
 ! -----------------
@@ -126,7 +127,7 @@ LOGICAL :: LBC_PRED_RAD1C(0:MXSENSOR,JPMXTOCH,0:JPMXNPRED)
 LOGICAL            :: LCOLDSTART  ! force a cold start on all parameters
 LOGICAL            :: LCS_STRICT  ! do not allow choice of predictors to 
                                   ! change on the fly
-LOGICAL            :: LCS(JPMXNGROUP) ! cold-start flag
+LOGICAL, ALLOCATABLE :: LCS(:)    ! cold-start flag
 INTEGER(KIND=JPIM) :: NCS_CONFIG  ! cold start configuration options:
                                   !   0: set cold-start parameters to zero
                                   !   1: use predictor coefficients
@@ -141,27 +142,27 @@ INTEGER(KIND=JPIM) :: NBG_AMSUA, NBG_AMSUB, NBG_MHS, NBG_SSMI
 INTEGER(KIND=JPIM) :: NBG_METEOSAT, NBG_GOESIMG, NBG_AIRS, NBG_IASI
 INTEGER(KIND=JPIM) :: NBG_MSG     , NBG_MSG_HR , NBG_MTSATIMG, NBG_FY2
 INTEGER(KIND=JPIM) :: NBG_AMSRE, NBG_SSMIS, NBG_TMI
-INTEGER(KIND=JPIM) :: NBG_RAD1C(0:MXSENSOR,JPMXTOCH,0:JPMXNPRED)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NBG_RAD1C(:,:,:)
 
 ! Cloud cover switch & maximum percentage 
 ! ------------------------------
-LOGICAL            :: LCLDCOVER_AIRS(0:MXSENSOR,JPMXTOCH,0:JPMXNPRED) ! AIRS VISNIR cloud cover masking
+LOGICAL, ALLOCATABLE :: LCLDCOVER_AIRS(:,:,:) ! AIRS VISNIR cloud cover masking
 LOGICAL            :: LCLDCOVER_AIRS_ALL 
 INTEGER(KIND=JPIM) :: NCLDCOVER_AIRS ! AIRS VISNIR cloud cover maximum percentage
 
 ! Constant VARBC switch 
 ! --------------------
-LOGICAL            :: LCONSTANT_VARBC(0:MXSENSOR,JPMXTOCH,0:JPMXNPRED) ! VARBC constant over time
+LOGICAL, ALLOCATABLE :: LCONSTANT_VARBC(:,:,:) ! VARBC constant over time
 LOGICAL            :: LCONSTANT_VARBC_ALL
 
 ! Radio-sonde mask
 ! ----------------
-LOGICAL            :: LMASKRS(0:MXSENSOR,JPMXTOCH,0:JPMXNPRED)   ! update VARBC only near Radio-sondes
+LOGICAL, ALLOCATABLE :: LMASKRS(:,:,:)   ! update VARBC only near Radio-sondes
 LOGICAL            :: LMASKRS_ALL
 INTEGER(KIND=JPIM) :: IMASKRS(360,181) ! Radio-sonde Mask (0/1)
 
 ! Metric approximating the mode of the distribution 
 ! -------------------------------------------------
-LOGICAL            :: LMODE(0:MXSENSOR,JPMXTOCH) ! Weight bias update with fg_depar distribution
+LOGICAL, ALLOCATABLE :: LMODE(:,:) ! Weight bias update with fg_depar distribution
 LOGICAL            :: LMODE_ALL
 END MODULE YOMVARBC

@@ -1,5 +1,7 @@
 !     ###########################
       MODULE MODI_GET_SURF_SIZE_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################
 INTERFACE
       SUBROUTINE GET_SURF_SIZE_n(HTYPE,KL)
@@ -14,6 +16,8 @@ END MODULE MODI_GET_SURF_SIZE_n
 !
 !     #####################################################
       SUBROUTINE GET_SURF_SIZE_n(HTYPE,KL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################################
 !
 !!****  *GET_SURF_SIZE_n* - routine to define the masks between all surface 
@@ -67,6 +71,8 @@ INTEGER           :: ILU    ! total horizontal size
 !*        1.    Fractions
 !              ---------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_SURF_SIZE_N',0,ZHOOK_HANDLE)
 ILU = SIZE(XCOVER,1)
 !
 ALLOCATE(ZSEA   (ILU))
@@ -104,4 +110,5 @@ DEALLOCATE(ZTOWN  )
 DEALLOCATE(ZWATER )
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_SURF_SIZE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_SURF_SIZE_n

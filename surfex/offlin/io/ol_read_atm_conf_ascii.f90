@@ -1,5 +1,7 @@
 !==================================================================
 MODULE MODI_OL_READ_ATM_CONF_ASCII
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 INTERFACE
 SUBROUTINE OL_READ_ATM_CONF_ASCII (HSURF_FILETYPE,HFORCING_FILETYPE, &
                                    PDURATION, PTSTEP_FORC, KNI, &
@@ -24,6 +26,8 @@ SUBROUTINE OL_READ_ATM_CONF_ASCII (HSURF_FILETYPE, HFORCING_FILETYPE,  &
                                    KYEAR, KMONTH, KDAY, PTIME,  &
                                    PLAT, PLON, PZS,             &
                                    PZREF, PUREF                 )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !==================================================================
 !!****  *OL_READ_ATM_CONF* - Initialization routine
@@ -83,6 +87,8 @@ TYPE (DATE_TIME)              :: TTIME
 !
 !==================================================================
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OL_READ_ATM_CONF_ASCII',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HSURF_FILETYPE,ILUOUT) 
 !
 !*      1.    Define configuration parameters
@@ -166,5 +172,6 @@ ENDIF
 
 !==================================================================
 !
+IF (LHOOK) CALL DR_HOOK('OL_READ_ATM_CONF_ASCII',1,ZHOOK_HANDLE)
 END SUBROUTINE OL_READ_ATM_CONF_ASCII
 

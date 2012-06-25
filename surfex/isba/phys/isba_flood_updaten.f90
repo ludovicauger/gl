@@ -1,5 +1,7 @@
 !#################
 MODULE MODI_ISBA_FLOOD_UPDATE_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#################
 !
 !
@@ -37,6 +39,8 @@ END MODULE MODI_ISBA_FLOOD_UPDATE_n
 !     #######################################################################
       SUBROUTINE ISBA_FLOOD_UPDATE_n(PTSTEP,OFLOOD,PCPL_DRAIN,PCPL_RUNOFF,  &
                                      PCPL_LE_FLOOD,PCPL_PFLOOD,PCPL_IFLOOD)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################################
 !
 !!****  *ISBA_FLOOD_UPDATE_n*  
@@ -104,6 +108,8 @@ REAL, DIMENSION(:), ALLOCATABLE :: ZSUMPATCH
 ! Initialize and allocate local variable
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ISBA_FLOOD_UPDATE_N',0,ZHOOK_HANDLE)
 ALLOCATE(ZSUMPATCH(SIZE(XPATCH,1)))
 ZSUMPATCH(:) = 0.
 DO JPATCH=1,SIZE(XPATCH,2)
@@ -139,5 +145,6 @@ ENDIF
 !
 DEALLOCATE(ZSUMPATCH)
 !
+IF (LHOOK) CALL DR_HOOK('ISBA_FLOOD_UPDATE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE ISBA_FLOOD_UPDATE_n
 !-------------------------------------------------------------------------------

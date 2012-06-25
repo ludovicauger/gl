@@ -8,6 +8,8 @@ SUBROUTINE COUPLING_SURF_ATM_n(HPROGRAM, HCOUPLING,                             
                PPEW_A_COEF, PPEW_B_COEF,                                                   &
                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
                HTEST                                                                       )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *COUPLING_INLAND_WATER_n * - Driver to call the schemes for the 
@@ -191,6 +193,8 @@ REAL, DIMENSION(:), ALLOCATABLE:: ZP_PEQ_B_COEF
 INTEGER :: IINDEXEND
 !
 !-------------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_N',0,ZHOOK_HANDLE)
 CPROGNAME=HPROGRAM
 !
 IF (HTEST/='OK') THEN
@@ -390,6 +394,7 @@ CALL AVERAGE_RAD(ZFRAC_TILE,                                           &
                  PDIR_ALB,      PSCA_ALB,      PEMIS,      PTRAD       )
 !
 !
+IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_N',1,ZHOOK_HANDLE)
 CONTAINS
 !=======================================================================================
 SUBROUTINE PACK_SURF_ARG(KSIZE,KMASK)
@@ -402,6 +407,8 @@ INTEGER JJ
 !
 ! input arguments:
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_N:PACK_SURF_ARG',0,ZHOOK_HANDLE)
 ALLOCATE(ZP_TSUN       (KSIZE))
 ALLOCATE(ZP_ZREF       (KSIZE))
 ALLOCATE(ZP_UREF       (KSIZE))
@@ -485,6 +492,7 @@ ELSE
 END IF
 !
 !
+IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_N:PACK_SURF_ARG',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_SURF_ARG
 !=======================================================================================
 SUBROUTINE UNPACK_SURF_ARG(KTILE,KSIZE,KMASK)
@@ -496,6 +504,8 @@ INTEGER, INTENT(IN), DIMENSION(:) :: KMASK
 INTEGER :: JJ   ! loop counter
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_N:UNPACK_SURF_ARG',0,ZHOOK_HANDLE)
 DO JJ=1,KSIZE
    ZSFTQ_TILE      (KMASK(JJ),KTILE)  = ZP_SFTQ      (JJ)
    ZSFTH_TILE      (KMASK(JJ),KTILE)  = ZP_SFTH      (JJ)
@@ -549,6 +559,7 @@ DEALLOCATE(ZP_DIR_ALB    )
 DEALLOCATE(ZP_SCA_ALB    )
 !
 !
+IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_N:UNPACK_SURF_ARG',1,ZHOOK_HANDLE)
 END SUBROUTINE UNPACK_SURF_ARG
 !=======================================================================================
 !

@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE ch_inter1(ng,xg,yg, n,x,y)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -17,6 +19,8 @@ C local:
       INTEGER jsave, i, j
 C_______________________________________________________________________
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CH_INTER1',0,ZHOOK_HANDLE)
       jsave = 1
       DO 20, i = 1, ng
          yg(i) = 0.
@@ -34,5 +38,6 @@ C        ---- end of loop 10 ----
    20 CONTINUE
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('CH_INTER1',1,ZHOOK_HANDLE)
       RETURN
       END

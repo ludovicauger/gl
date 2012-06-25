@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_PREP_ISBA_UNIF
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_PREP_ISBA_UNIF
 !     #################################################################################
 SUBROUTINE PREP_ISBA_UNIF(KLUOUT,HSURF,PFIELD)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_ISBA_UNIF* - prepares ISBA field from prescribed values
@@ -66,6 +70,8 @@ INTEGER :: JV ! loop counter
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_ISBA_UNIF',0,ZHOOK_HANDLE)
 SELECT CASE(HSURF)
 !
 !*      3.0    Orography
@@ -119,4 +125,5 @@ END SELECT
 CINTERP_TYPE='UNIF  '
 !
 !-------------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PREP_ISBA_UNIF',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_ISBA_UNIF

@@ -5,6 +5,8 @@
                                         PTHLCL, PTLCL, PRVLCL, PWLCL, PZLCL,  &
                                         PTHVELCL, KLCL, KDPL, KPBL, OTRIG,    &
                                         PCAPE )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################################################
 !
 !!**** Determine convective columns as well as the cloudy values of theta,
@@ -137,6 +139,8 @@ LOGICAL, DIMENSION(KLON) :: GWORK1                 ! work array
 !*       0.3    Compute array bounds
 !               --------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONVECT_TRIGGER_FUNCT',0,ZHOOK_HANDLE)
 IIE = KLON
 IKB = 1 + JCVEXB 
 IKE = KLEV - JCVEXT 
@@ -400,4 +404,5 @@ END DO
      END DO
 !
 !
+IF (LHOOK) CALL DR_HOOK('CONVECT_TRIGGER_FUNCT',1,ZHOOK_HANDLE)
 END SUBROUTINE CONVECT_TRIGGER_FUNCT

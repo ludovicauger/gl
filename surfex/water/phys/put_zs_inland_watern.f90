@@ -1,5 +1,7 @@
 !     #################################################
       SUBROUTINE PUT_ZS_INLAND_WATER_n(HPROGRAM,KI,PZS,HWATER)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################
 !
 !!****  *PUT_ZS_INLAND_WATER_n* - routine to modify inland water oropgraphy using atmospheric
@@ -52,12 +54,15 @@ REAL, DIMENSION(KI), INTENT(IN)  :: PZS     ! orography
 !
 INTEGER :: ILUOUT
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PUT_ZS_INLAND_WATER_N',0,ZHOOK_HANDLE)
 IF (HWATER=='FLAKE ') THEN
    CALL PUT_ZS_FLAKE_n
 ELSE
    CALL PUT_ZS_WATFLX_n
 END IF
 !
+IF (LHOOK) CALL DR_HOOK('PUT_ZS_INLAND_WATER_N',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !------------------------------------------------------------------------------
@@ -68,6 +73,8 @@ SUBROUTINE PUT_ZS_WATFLX_n
 USE MODD_WATFLUX_n,     ONLY : XZS
 !
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PUT_ZS_INLAND_WATER_N:PUT_ZS_WATFLX_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -80,6 +87,7 @@ ELSE
   XZS = PZS
 END IF
 !
+IF (LHOOK) CALL DR_HOOK('PUT_ZS_INLAND_WATER_N:PUT_ZS_WATFLX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE PUT_ZS_WATFLX_n
 !
 !------------------------------------------------------------------------------
@@ -90,6 +98,8 @@ SUBROUTINE PUT_ZS_FLAKE_n
 USE MODD_FLAKE_n,     ONLY : XZS
 !
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PUT_ZS_INLAND_WATER_N:PUT_ZS_FLAKE_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -102,6 +112,7 @@ ELSE
   XZS = PZS
 END IF
 !
+IF (LHOOK) CALL DR_HOOK('PUT_ZS_INLAND_WATER_N:PUT_ZS_FLAKE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE PUT_ZS_FLAKE_n
 !==============================================================================
 !

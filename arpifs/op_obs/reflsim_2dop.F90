@@ -4,7 +4,7 @@ SUBROUTINE REFLSIM_2DOP(KDLEN,KDBDY,KLEN,KHORIZ,KDCOUNT,KCOUNT,KPNLV,PTF5,PQF5,P
 !SUBROUTINE REFLSIM will contain observator operator for
 ! radar reflectivity
 ! M.Jurasek & E. Wattrelot 04/05/27
-! needs ZRHOLW, PRHODREF ?, PCIT
+! needs XRHOLW, PRHODREF ?, PCIT
 
 USE PARKIND1,ONLY : JPIM,  JPRB
 USE YOMCST  ,ONLY : RPI,RA,RG,RTT
@@ -15,12 +15,11 @@ USE YOMANCS ,ONLY : RMDI, RDEGREES ! 180/PI
 USE YOMDB
 !USE YOMINTGT
 !USE YOMGAMMA,   ONLY : GAMMA
-USE YOMCLMICST, ONLY : RXCCR,RXAS,RXBS,RXCCS,RXCXS,RXBI,RXAI, &
-                     & RXLBI,RXLBEXI,RXALPHAI,RXNUI, &
-                     & RXAG,RXBG,RXCCG,RXCXG,RXALPHAR,RXNUR, &
-                     & RXALPHAS,RXNUS,RXALPHAG,RXNUG,RXLBEXR,RXLBR, &
-                     & RXLBEXS,RXLBS,RXLBEXG,RXLBG,RXRTMIN, &
-                     & MOMG
+USE YOMCLMICST, ONLY : RXCCR    ,RXAS     ,RXBS     ,RXCCS   ,RXCXS    ,RXBI   &
+ & ,RXAI     ,RXLBI   ,RXLBEXI  ,RXAG     ,RXBG     ,RXCCG   ,RXCXG    ,RXLBEXR  &
+ & ,RXLBR    ,RXLBEXS ,RXLBS    ,RXLBEXG  ,RXLBG    ,RXRTMIN  &
+ & ,RMOMG_RXALPHAR_RXNUR_6      ,RMOMG_RXALPHAI_RXNUI_ZEXP &
+ & ,RMOMG_RXALPHAS_RXNUS_ZEXP   ,RMOMG_RXALPHAG_RXNUG_ZEXP
 
 IMPLICIT NONE
 
@@ -39,7 +38,7 @@ REAL(KIND=JPRB)               :: ZHOOK_HANDLE
 
 REAL(KIND=JPRB),DIMENSION(KDLEN,0:NFLEVG,KHORIZ) :: ZREFL,ZLBDA,ZREFL_MELT_CONV
 REAL(KIND=JPRB),DIMENSION(:), ALLOCATABLE :: ZWKREFL ! working array for ZREFL
-REAL(KIND=JPRB) :: ZDTHETA ! beamwidth
+REAL(KIND=JPRB) :: ZDTHETA  ! beamwidth
 REAL(KIND=JPRB) :: ZINTEXP,ZTEMP1 ! intermediate variable
 REAL(KIND=JPRB),DIMENSION(0:NFLEVG) :: ZTHETA ! angle at each model level (could have more dimensions for parallelization purposes) can be suppressed 
 REAL(KIND=JPRB),DIMENSION(:),ALLOCATABLE :: ZWKTHETA ! working array for ZTHETA
@@ -48,13 +47,15 @@ INTEGER(KIND=JPIM) :: IMIN,IMAX,IBODY ! min and max levels for vertical interpol
 !INTEGER(KIND=JPIM) :: ICON ! error code for TRAP
 
 !!! constants
-REAL(KIND=JPRB),PARAMETER :: ZRHOLW=1000._JPRB ! density of liquid water (kg/m^3)
+REAL(KIND=JPRB),PARAMETER :: XRHOLW=1000._JPRB ! density of liquid water (kg/m^3)
 REAL(KIND=JPRB) :: ZXR=-1.0_JPRB
 REAL(KIND=JPRB) :: ZFRAC_WATER
+! replace constants below by homogeneisation with yomclmicst used in gpprs0d
 !REAL(KIND=JPRB) :: XAR,XBR,XCCR,     XALPHAR,XNUR,XLBEXR,XLBR,XRTMINCLW
 !REAL(KIND=JPRB) :: XAI,XBI,          XALPHAI,XNUI,XLBEXI,XLBI,XRTMINCIW
 !REAL(KIND=JPRB) :: XAS,XBS,XCCS,XCXS,XALPHAS,XNUS,XLBEXS,XLBS,XRTMINCSW
 !REAL(KIND=JPRB) :: XAG,XBG,XCCG,XCXG,XALPHAG,XNUG,XLBEXG,XLBG,XRTMINCGW
+! end of hogeneisation
 REAL(KIND=JPRB) :: ZEQICE=0.224_JPRB,ZDMELT_FACT,ZEXP
 
 REAL(KIND=JPRB) :: RAE ! Earth's effective radius (4a/3)
@@ -62,14 +63,15 @@ REAL(KIND=JPRB),PARAMETER :: ZCOOEF=1. ! width for vertical interpolation
 
 !!!! REMPLISSAGE DES VARIABLES (TEMPORAIRE)
 !REAL(KIND=JPRB),PARAMETER :: STALT=150._JPRB
-!REAL(KIND=JPRB),PARAMETER :: ZANTENHT=29._JPRB
-REAL(KIND=JPRB), DIMENSION(KDLEN) ::ZSTALT,ZANTENHT ! radar station altitude and antena height
-!REAL(KIND=JPRB),PARAMETER :: ZDISTANCE=30000._JPRB
-REAL(KIND=JPRB), DIMENSION(KDLEN,KDCOUNT) :: ZDISTANCE,ZELEVATION ! elevation en degres 
+!REAL(KIND=JPRB),PARAMETER :: ANTENHT=29._JPRB
+REAL(KIND=JPRB), DIMENSION(KDLEN) :: STALT,ANTENHT ! radar station altitude and antena height
+!REAL(KIND=JPRB),PARAMETER :: DISTANCE=30000._JPRB
+REAL(KIND=JPRB), DIMENSION(KDLEN,KDCOUNT) :: DISTANCE,ELEVATION ! elevation en degres 
 ! a convertir
-!REAL(KIND=JPRB),PARAMETER :: ZELEVATION=1.2_JPRB
+!REAL(KIND=JPRB),PARAMETER :: ELEVATION=1.2_JPRB
 !!!! FIN REMPLISSAGE DES VARIABLES (TEMPORAIRE)
 
+!#include "fcgeneralized_gamma.h"
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('REFLSIM',0,ZHOOK_HANDLE)
@@ -109,7 +111,7 @@ ZTHETA(:)=RPI/2._JPRB
 !
 !XAS = 0.02_JPRB
 !XBS = 1.9_JPRB
-!
+! 
 !XCCS = 5.0_JPRB
 !XCXS = 1.0_JPRB
 !
@@ -193,7 +195,7 @@ ENDDO
 !     &    ZLBDA(:,:),PCLWF5(:,:),XLBR
 !   ENDWHERE
 !   WHERE (ZLBDA(:,:) < 1.0E120_JPRB)
-!     ZREFL(:,:) = XCCR*(ZLBDA(:,:)**(ZCXR-6.0_JPRB))*MOMG(XALPHAR,XNUR,6.0_JPRB)
+!     ZREFL(:,:) = XCCR*(ZLBDA(:,:)**(ZXR-6.0_JPRB))*MOMG(XALPHAR,XNUR,6.0_JPRB)
 !   ENDWHERE
 !ENDWHERE
 !WHERE (ZLBDA(:,:) > 1.0E120_JPRB)
@@ -206,19 +208,19 @@ DO JPROF=1,KHORIZ
       IF (PCRWF5(JLEN,JLEV,JPROF) > RXRTMIN(3)) THEN
       ZLBDA(JLEN,JLEV,JPROF) = RXLBR*( PCRWF5(JLEN,JLEV,JPROF) )**RXLBEXR
         IF (ZLBDA(JLEN,JLEV,JPROF) < 1.0E120_JPRB) THEN
-     ZREFL(JLEN,JLEV,JPROF) = RXCCR*(ZLBDA(JLEN,JLEV,JPROF)**(ZXR-6.0_JPRB))*MOMG(RXALPHAR &
-    &  ,RXNUR,6.0_JPRB)
+     ZREFL(JLEN,JLEV,JPROF) = RXCCR*(ZLBDA(JLEN,JLEV,JPROF)**(ZXR-6.0_JPRB))&
+    &  *RMOMG_RXALPHAR_RXNUR_6
 !        IF (JLEN==1) WRITE(NULOUT,*)"XLBR=",XLBR,"ZREFL=",ZREFL(JLEN,JLEV)&
 !&     ,"MOMG=",MOMG(XALPHAR,XNUR,6.0_JPRB),"JLEV corresp=",JLEV &
 !&     ,"et PCRWF5=",PCRWF5(JLEN,JLEV)
 !      ELSE
 !         WRITE(NULOUT,*)'ZLBDA, PCRWF5 et XLBR valent respectivement',&
 !        &    ZLBDA(JLEN,JLEV),PCRWF5(JLEN,JLEV),XLBR
-        END IF
-      END IF
+        ENDIF
+      ENDIF
     ENDDO
   ENDDO
-END DO 
+ENDDO 
 ! 1.2. Pristine ice (problematic because of PCIT)
 
 DO JPROF=1,KHORIZ
@@ -230,7 +232,7 @@ DO JLEN=1,KLEN
   ENDDO
 ENDDO
 ENDDO
-ZDMELT_FACT = ( (6.0_JPRB*RXAI)/(RPI*ZRHOLW) )**2
+ZDMELT_FACT = ( (6.0_JPRB*RXAI)/(RPI*XRHOLW) )**2
 ZEXP = 2.0_JPRB*RXBI
 DO JPROF=1,KHORIZ
 DO JLEN=1,KLEN
@@ -240,7 +242,7 @@ DO JLEN=1,KLEN
        ZLBDA(JLEN,JLEV,JPROF) = RXLBI*( PCIWF5(JLEN,JLEV,JPROF) / 800.0_JPRB )**RXLBEXI
        IF (ZLBDA(JLEN,JLEV,JPROF) < 1.0E120_JPRB) THEN
           ZREFL(JLEN,JLEV,JPROF) = ZREFL(JLEN,JLEV,JPROF)+ZEQICE*ZDMELT_FACT      &
-        &    *800.0_JPRB*(ZLBDA(JLEN,JLEV,JPROF)**(-ZEXP))*MOMG(RXALPHAI,RXNUI,ZEXP)
+        &    *800.0_JPRB*(ZLBDA(JLEN,JLEV,JPROF)**(-ZEXP))*RMOMG_RXALPHAI_RXNUI_ZEXP
        ENDIF
     ENDIF
   ENDDO
@@ -271,7 +273,7 @@ ENDDO
 !ZDMELT_FACT = ( XBS/3.0_JPRB )*( (6.0_JPRB*XAS)/(RPI*XRHOLW) )**(7.0_JPRB/3.0_JPRB)
 !ZEXP = 7.0_JPRB*XBS/3.0_JPRB-1.0_JPRB
 
-ZDMELT_FACT = ( (6.0_JPRB*RXAS)/(RPI*ZRHOLW) )**2
+ZDMELT_FACT = ( (6.0_JPRB*RXAS)/(RPI*XRHOLW) )**2
 ZEXP = 2.0_JPRB*RXBS
 
 !WHERE(PCSWF5(:,:) > XRTMINCSW)
@@ -296,15 +298,15 @@ DO JPROF=1,KHORIZ
        ZLBDA(JLEN,JLEV,JPROF) = RXLBS*( PCSWF5(JLEN,JLEV,JPROF) )**RXLBEXS
          IF (ZLBDA(JLEN,JLEV,JPROF) < 1.0E120_JPRB) THEN
           ZREFL(JLEN,JLEV,JPROF) = ZREFL(JLEN,JLEV,JPROF)+ZEQICE*ZDMELT_FACT      &
-        &    *RXCCS*(ZLBDA(JLEN,JLEV,JPROF)**(RXCXS-ZEXP))*MOMG(RXALPHAS,RXNUS,ZEXP)
+        &    *RXCCS*(ZLBDA(JLEN,JLEV,JPROF)**(RXCXS-ZEXP))*RMOMG_RXALPHAS_RXNUS_ZEXP
 !        IF (JLEN==1) WRITE(NULOUT,*)"pour la neige ZREFL=",ZREFL(JLEN,JLEV)&
 !&      ,"MOMG=",MOMG(XALPHAS,XNUS,ZEXP),"JLEV corresp=",JLEV &
 !&      ,"PCSWF5=",PCSWF5(JLEN,JLEV)
 !       ELSE
 !         WRITE(NULOUT,*)'ZLBDA, PCSWF5 et XLBS valent respectivement',&
 !      &  ZLBDA(JLEN,JLEV),PCSWF5(JLEN,JLEV),XLBS
-         END IF
-      END IF
+         ENDIF
+      ENDIF
     ENDDO
   ENDDO
 ENDDO
@@ -325,7 +327,7 @@ ENDDO
 ZFRAC_WATER = 0.14 ! (only where PT(:,:) > RTT)
 !ZDMELT_FACT = ( XBG/3.0_JPRB )*( (6.0_JPRB*XAG)/(RPI*XRHOLW) )**(7.0_JPRB/3.0_JPRB)
 ! new computation (Smith, 1984)
-ZDMELT_FACT = ( (6.0_JPRB*RXAG)/(RPI*ZRHOLW) )**2
+ZDMELT_FACT = ( (6.0_JPRB*RXAG)/(RPI*XRHOLW) )**2
 ZEXP = 2.0_JPRB*RXBG
 !WHERE( PTF5(:,:,:) > RTT )
 !   ZREFL_MELT_CONV(:,:,:) = ((1.0-ZFRAC_WATER)*ZEQICE+ZFRAC_WATER)*ZDMELT_FACT
@@ -360,18 +362,18 @@ DO JPROF=1,KHORIZ
      ZLBDA(JLEN,JLEV,JPROF) = RXLBG*( PCGWF5(JLEN,JLEV,JPROF) )**RXLBEXG
         IF (ZLBDA(JLEN,JLEV,JPROF) < 1.0E120_JPRB) THEN
           ZREFL(JLEN,JLEV,JPROF) = ZREFL(JLEN,JLEV,JPROF)+ZREFL_MELT_CONV(JLEN,JLEV,JPROF) &
-        &     *RXCCG*(ZLBDA(JLEN,JLEV,JPROF)**(RXCXG-ZEXP))*MOMG(RXALPHAG,RXNUG,ZEXP)
+        &     *RXCCG*(ZLBDA(JLEN,JLEV,JPROF)**(RXCXG-ZEXP))*RMOMG_RXALPHAG_RXNUG_ZEXP
 !         if (JLEN==1) WRITE(NULOUT,*)'refl calculee pour graupel, ZLBDA, PCGWF5 &
 !        &  et XLBG valent respectivement',&
 !        &    ZLBDA(JLEN,JLEV,JPROF),PCGWF5(JLEN,JLEV,JPROF),XLBG
         ELSE 
 !        WRITE(NULOUT,*)'ZLBDA, PCGWF5 et XLBG valent respectivement',&
 !        &    ZLBDA(JLEN,JLEV,JPROF),PCGWF5(JLEN,JLEV,JPROF),XLBG
-        END IF
-      END IF 
+        ENDIF
+      ENDIF 
    ENDDO
   ENDDO
-END DO 
+ENDDO 
 
 ! 1.5. Unit conversion
 !ZREFL(:,:) = 10.0*LOG10( 1.E18_JPRB*ZREFL(:,:) ) ! Z_e in dBZ
@@ -385,11 +387,11 @@ write(NULOUT,*) shape(SATBODY),shape(SATHDR)
 DO JPROF=1,KHORIZ
 DO JLEN=1,KLEN ! loop over model columns of observations
    DO JCOUNT=1,KCOUNT(JLEN) ! loop over each observation data
-      ZSTALT(JLEN)=SATHDR(JLEN,MDB_STALT_AT_RADAR_STATION)
-      ZANTENHT(JLEN)=SATHDR(JLEN,MDB_ANTENHT_AT_RADAR_STATION)
+      STALT(JLEN)=SATHDR(JLEN,MDB_STALT_AT_RADAR_STATION)
+      ANTENHT(JLEN)=SATHDR(JLEN,MDB_ANTENHT_AT_RADAR_STATION)
       IBODY = MLNKH2B(JLEN)+ KPNLV(JLEN,JCOUNT) -1
-      ZDISTANCE(JLEN, JCOUNT)=SATBODY(IBODY,MDB_DISTANCE_AT_RADAR_BODY) 
-      ZELEVATION(JLEN,JCOUNT)=SATBODY(IBODY,MDB_ELEVATION_AT_RADAR_BODY)
+      DISTANCE(JLEN, JCOUNT)=SATBODY(IBODY,MDB_DISTANCE_AT_RADAR_BODY) 
+      ELEVATION(JLEN,JCOUNT)=SATBODY(IBODY,MDB_ELEVATION_AT_RADAR_BODY)
 !      write(NULOUT,*) 'cette elevation vaut',JLEN,JCOUNT,ELEVATION(JLEN,JCOUNT)
 !       DISTANCE(JLEN, JCOUNT)=ROBODY(IBODY,MDBVAR)
       IMIN=1
@@ -398,15 +400,15 @@ DO JLEN=1,KLEN ! loop over model columns of observations
       DO JLEV=1,NFLEVG
 ! ajout de la conversion si refl non nulle
 !         IF (ZREFL(JLEN,JLEV) > 0) ZREFL(JLEN,JLEV)=10.0*LOG10( 1.E18_JPRB*ZREFL(JLEN,JLEV) ) ! Z_e in dBZ
-         IF (ZDISTANCE(JLEN,JCOUNT) > 0.) THEN
-                IF ((((PGEOPF5(JLEN,JLEV,1)/RG-ZSTALT(JLEN)-ZANTENHT(JLEN)+RAE)**2&
-     &-ZDISTANCE(JLEN,JCOUNT)**2-RAE**2)/2._JPRB/ZDISTANCE(JLEN,JCOUNT)/RAE)&
+         IF (DISTANCE(JLEN,JCOUNT) > 0.) THEN
+                IF ((((PGEOPF5(JLEN,JLEV,1)/RG-STALT(JLEN)-ANTENHT(JLEN)+RAE)**2&
+     &-DISTANCE(JLEN,JCOUNT)**2-RAE**2)/2._JPRB/DISTANCE(JLEN,JCOUNT)/RAE)&
 &              < 1._JPRB) THEN
 
          ZTHETA(JLEV)=&
-           ASIN(((PGEOPF5(JLEN,JLEV,1)/RG-ZSTALT(JLEN)-ZANTENHT(JLEN)+RAE)**2&
-         &-ZDISTANCE(JLEN,JCOUNT)**2-RAE**2)/2/ZDISTANCE(JLEN,JCOUNT)/RAE) &
-             & -ZELEVATION(JLEN,JCOUNT)/RDEGREES ! directly from ODB
+&           ASIN(((PGEOPF5(JLEN,JLEV,1)/RG-STALT(JLEN)-ANTENHT(JLEN)+RAE)**2&
+         &-DISTANCE(JLEN,JCOUNT)**2-RAE**2)/2/DISTANCE(JLEN,JCOUNT)/RAE) &
+             & -ELEVATION(JLEN,JCOUNT)/RDEGREES ! directly from ODB
                 ELSE
 ! Level outside the beamwidth for reflectivities simulation. Angle > 1. ---> CYCLE
 !               WRITE(NULOUT,*)"--------Level outside the beamwidth for&
@@ -449,11 +451,12 @@ DO JLEN=1,KLEN ! loop over model columns of observations
 !**********
 ! use new function from module YOMINTGT 
 !*
-!       PXPP(JLEN,JCOUNT,1,JPROF) = INTGTRAP(ZWKGEOPF5(:)/RG,ZWKREFL(:)* &
+!       PXPP(JLEN,JCOUNT,1,JPROF) = fcintgt(ZWKGEOPF5(:)/RG,ZWKREFL(:)* &
 !          &  EXP(-8._JPRB*LOG(2._JPRB)*(ZWKTHETA(:)/ZDTHETA*RDEGREES)**2),&
 !          &  IMAX-IMIN+1)
-
-          ZTEMP1 = 0.0_JPRB
+!        PXPP(JLEN,JCOUNT,1,JPROF) = fcintgt(ZWKGEOPF5(:)/RG,ZWKREFL(:)* &
+!          &  EXP(-8._JPRB*LOG(2._JPRB)*(ZWKTHETA(:)/ZDTHETA*RDEGREES)**2))
+        ZTEMP1 = 0.0_JPRB
         ZINTEXP = 0.0_JPRB
 
         DO JJ = IMIN, IMAX-1
@@ -489,14 +492,21 @@ DO JLEN=1,KLEN ! loop over model columns of observations
 !************
 ! use new function from module YOMINTGT
 !*
-!            ZINTEXP = INTGTRAP(ZWKGEOPF5(:)/RG,                       &
+! change of function
+!            ZINTEXP = fcintgt(ZWKGEOPF5(:)/RG,                       &
 !               &   EXP(-8._JPRB*LOG(2._JPRB)*(ZWKTHETA(:)/ZDTHETA*RDEGREES)**2),&
 !               &   IMAX-IMIN+1)
+!             ZINTEXP = fcintgt(ZWKGEOPF5(:)/RG,                       &
+!                &   EXP(-8._JPRB*LOG(2._JPRB)*(ZWKTHETA(:)/ZDTHETA*RDEGREES)**2))       
+               
+!*
+!************
 !      DEALLOCATE(ZWKGEOPF5,ZWKREFL,ZWKTHETA)
 !      PXPP(JLEN,JCOUNT,1,JPROF)=PXPP(JLEN,JCOUNT,1,JPROF)/ZINTEXP
        PXPP(JLEN,JCOUNT,1,JPROF)=ZTEMP1/ZINTEXP
 ! conversion des unites des reflectivites si sup a 1 mm6/m2
-         IF (PXPP(JLEN,JCOUNT,1,JPROF)>=1.E-18_JPRB) THEN 
+!         IF (PXPP(JLEN,JCOUNT,1,JPROF)>=1.E-18_JPRB) THEN 
+          IF (PXPP(JLEN,JCOUNT,1,JPROF) > 0._JPRB) THEN
               PXPP(JLEN,JCOUNT,1,JPROF)=10.0*LOG10( 1.E18_JPRB*PXPP(JLEN,JCOUNT,1,JPROF))
             IF (PXPP(JLEN,JCOUNT,1,JPROF)>=2) THEN
 !              WRITE(NULOUT,*)"REFL a la fin vaut",JLEN,JCOUNT,PXPP(JLEN,JCOUNT,1,JPROF)
@@ -504,7 +514,9 @@ DO JLEN=1,KLEN ! loop over model columns of observations
 !&             ZREFL(JLEN,IMAX,1),PCRWF5(JLEN,IMIN,1),PCRWF5(JLEN,IMAX,1)
             ENDIF
          ELSE 
-         PXPP(JLEN,JCOUNT,1,JPROF)=0._JPRB ! refl nulle si negative
+!take into account negative reflectivity now but no impossible value...
+!         PXPP(JLEN,JCOUNT,1,JPROF)=0._JPRB ! refl nulle si negative
+          PXPP(JLEN,JCOUNT,1,JPROF)=-120._JPRB ! absence d hydrometeores refl marquee par du bruit 
          ENDIF      
       ENDIF ! end condition on imin,imax else refl egal a rmdi
    ENDDO

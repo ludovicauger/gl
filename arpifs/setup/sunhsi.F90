@@ -12,6 +12,7 @@ USE YOMDYNA  , ONLY : LNH_PDVD ,LNH_GEOGW
 USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,SITLAH   ,&
  & SITLAF   ,SIDPHI   ,SIB      ,SIMO     ,SIMI     ,SIVP     ,&
  & SIPR     ,SITR     ,SITIME   ,TDT      ,VNORM    ,LSIDG    ,NDLNPR
+USE YEMDYN   , ONLY : LESIDG
 USE YOMCST   , ONLY : RD       ,RCVD     ,RCPD
 USE YOMJG    , ONLY : SIBI
 USE YOMCVER  , ONLY : LRNHC1
@@ -68,6 +69,7 @@ USE YOMCVER  , ONLY : LRNHC1
 !   Modified : 09-Oct-2007 by K. YESSAD: possibility to have a specific
 !              value of (LVERTFE,NDLNPR) in the SI linear model.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   I. Santos, I. Martinez (Mar 2010): Variable map factor for RTM.
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -111,6 +113,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gpxyb.intfb.h"
 #include "scordo.intfb.h"
 #include "si_cccor.intfb.h"
+#include "sueheg.intfb.h"
+#include "suenhheg.intfb.h" 
 #include "suheg.intfb.h"
 #include "sunhbmat.intfb.h"
 #include "sunhbmat_geogw.intfb.h"
@@ -391,6 +395,14 @@ IF(SITIME /= TDT)THEN
       CALL SUHEG
     ELSEIF (LNH_PDVD) THEN
       CALL SUNHHEG
+    ENDIF
+  ENDIF
+
+  IF (LESIDG) THEN
+    IF (LNH_GEOGW) THEN
+      CALL SUEHEG
+    ELSEIF (LNH_PDVD) THEN
+      CALL SUENHHEG
     ENDIF
   ENDIF
 

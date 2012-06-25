@@ -1,4 +1,6 @@
 MODULE MODI_INI_SSOWORK
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 INTERFACE
 !
@@ -16,6 +18,8 @@ END MODULE MODI_INI_SSOWORK
 !
 !     ###############################################
       SUBROUTINE INI_SSOWORK(PMESHLENGTH,PDLAT,PDLON)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################
 !
 !!**** *INI_SSOWORK* initializes and allocate work arrays for SSO reading
@@ -68,6 +72,8 @@ REAL, OPTIONAL, INTENT(IN) :: PDLON       ! input file mesh size (in longitude, 
 !*    1.     Adapt subgrid mesh to input file resolution
 !            -------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INI_SSOWORK',0,ZHOOK_HANDLE)
 IF (PRESENT(PMESHLENGTH) .AND. PRESENT(PDLAT) .AND. PRESENT(PDLON)) THEN
   IF (PDLAT/= XUNDEF .AND. PDLON /= XUNDEF) THEN
     NSSO = NINT( 2. * PMESHLENGTH / (PDLAT + PDLON) )
@@ -95,4 +101,5 @@ LSSQO(:,:,:) = .FALSE.
 !
 !----------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INI_SSOWORK',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_SSOWORK

@@ -1,5 +1,7 @@
 !     ######spl
       FUNCTION GY_M_V(PY,PDYY,PDZZ,PDZY) RESULT(PGY_M_V)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################################################
 !
 !!****  *GY_M_V * - Compute the gradient along y for a variable localized at 
@@ -85,6 +87,8 @@ INTEGER  IJU,IKU,JJ,JK
 !*       1.    COMPUTE THE GRADIENT ALONG Y
 !              ----------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GY_M_V',0,ZHOOK_HANDLE)
 IJU=SIZE(PY,2)
 IKU=SIZE(PY,3)
 IF (.NOT. LFLAT) THEN 
@@ -119,4 +123,5 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GY_M_V',1,ZHOOK_HANDLE)
 END FUNCTION GY_M_V

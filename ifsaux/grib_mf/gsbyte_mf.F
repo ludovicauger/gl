@@ -1,5 +1,7 @@
       SUBROUTINE GSBYTE_MF ( KS, KD, KOFF, KSIZE, KSKBTW, K, KBPW,
      S                    CDADIR, KLENG, KERR, KWORD, LDNEXT )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
       INTEGER JPSHOR
 C
@@ -22,6 +24,8 @@ C
 C
       DATA IMASKS(2) / 0 /
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('GSBYTE_MF',0,ZHOOK_HANDLE)
       KERR=0
 C
       IF (K.GT.0) THEN
@@ -51,6 +55,7 @@ C
             WRITE (UNIT=*,FMT='('' GSBYTE - LAST WORD'',I9,
      S             '' WOULD BE OUTSIDE ARRAY BOUNDS'',I9)') IWORD,KLENG
           ENDIF
+          IF (LHOOK) CALL DR_HOOK('GSBYTE_MF',1,ZHOOK_HANDLE)
           RETURN
         ENDIF
       ELSE
@@ -76,5 +81,5 @@ C     Vector machines use preferably GSBITE_MF :
 
       KWORD=IWORD
       KOFF=IOFF
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('GSBYTE_MF',1,ZHOOK_HANDLE)
       END

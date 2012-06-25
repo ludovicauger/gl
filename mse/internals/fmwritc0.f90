@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE FMWRITC0(HFILEM,HRECFM,HFIPRI,KLENG,HFIELD,KGRID,&
                            KLENCH,HCOMMENT,KRESP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *FMWRITC0* - routine to write a string scalar into a "FM"-file
@@ -67,6 +69,8 @@ INTEGER(KIND=8), DIMENSION(:), ALLOCATABLE            :: IFIELD
 INTEGER                                               :: ILENG
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FMWRITC0',0,ZHOOK_HANDLE)
 ILENG=LEN(HFIELD)
 ALLOCATE(IFIELD(ILENG))
 DO JLOOP=1,ILENG
@@ -77,4 +81,5 @@ CALL FM_WRIT(HFILEM,HRECFM,HFIPRI,ILENG,IFIELD,KGRID,KLENCH,HCOMMENT,KRESP)
 !
 DEALLOCATE(IFIELD)
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('FMWRITC0',1,ZHOOK_HANDLE)
 END SUBROUTINE FMWRITC0

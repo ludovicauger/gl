@@ -6,9 +6,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YEMDIM   , ONLY : NBZONG   ,NBZONL
 USE YOMCST   , ONLY : RPI      ,RA       ,RG
 USE YOMCLA   , ONLY : NLISSZ   ,NLISSR   ,FACZ0    ,FENVN    ,&
- & LNORO    ,LNLSM    ,LNEWORO  ,LNEWORO2 ,LKEYF  
+ & LNORO    ,LNLSM    ,LNEWORO  ,LNEWORO2 ,LKEYF    ,LIPGD
 USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,SMASK    ,&
- & SZZ0N    ,SZZ0M    ,NGLOBX   ,NGLOBY   ,SMANQ  
+ & SZZ0N    ,SZZ0M    ,NGLOBX   ,NGLOBY   ,SMANQ
 USE YEMCLI   , ONLY : NJLCLI1  ,NJLCLI2
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGUNG   ,NDGUXG   ,&
  & NDLON    ,NDLUNG   ,NDLUXG   ,NFLEVG   ,NMSMAX   ,&
@@ -17,7 +17,7 @@ USE YOMGEM   , ONLY : NTSTAGP  ,VALH     ,VBH      ,NGPTOT   ,VP00
 USE YEMGEO   , ONLY : ERPK     ,ELONC    ,ELATC    ,ELON1    ,&
  & ELAT1    ,ELON2    ,ELAT2    ,ELON0    ,ELAT0    ,&
  & EDELX    ,EDELY    ,ELX      ,ELY      ,EXWN     ,&
- & EYWN     ,LMAP     ,LMRT  
+ & EYWN     ,LMAP     ,LMRT
 USE YOMLUN   , ONLY : NULOUT
 USE PTRSPOR  , ONLY : XRNM     ,XREV
 USE YOMOP    , ONLY : NCADFORM
@@ -85,37 +85,36 @@ USE YOMGC    , ONLY : GM
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!     ------------------------------------------------------------------
-!     D. Giard 97-11-07 : call to EGEO923
-!     D. Giard 98-01-22 : correction for spectral fit
-!     P. Le Moigne 98-06-04 : no spectral fit if spectral orography
-!                             is read from external file.
-!     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to
-!                     the new EBICLI subroutine for biperiodicisation & writing
-!     N.Pristvo & M.EL ABED 98-11-30: Support Not Global Grid 
-!     (From  E. Cordoneanu's Version)
-!     D. Giard 99-06-11 : cleaning
-!     V. Ivanovici 99-09-21 : modified envelope orography
-!     D. Giard 00-09-15 : message passing
-!     D. Giard 00-03-10 : new interface to ELISLAP
-!     D. Giard 00-09-26 : control of urbanisation fraction
-!     M. Szczech 01-03-14 : Phasing ->AL15 (no more lmessp)
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-!        R. El Khatib : 01-08-07 Pruning options
-!        R.ZAABOUL : 08-Dec-2003 new arguments for EBICLI
+!      D. Giard 97-11-07 : call to EGEO923
+!      D. Giard 98-01-22 : correction for spectral fit
+!      P. Le Moigne 98-06-04 : no spectral fit if spectral orography
+!                              is read from external file.
+!      D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to
+!                      the new EBICLI subroutine for biperiodicisation & writing
+!      N.Pristvo & M.EL ABED 98-11-30: Support Not Global Grid 
+!        (From  E. Cordoneanu's Version)
+!      D. Giard 99-06-11 : cleaning
+!      V. Ivanovici 99-09-21 : modified envelope orography
+!      D. Giard 00-09-15 : message passing
+!      D. Giard 00-03-10 : new interface to ELISLAP
+!      D. Giard 00-09-26 : control of urbanisation fraction
+!      M. Szczech 01-03-14 : Phasing ->AL15 (no more lmessp)
+!      R. El Khatib : 01-12-06 Cleaning sm variables
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R.ZAABOUL : 08-Dec-2003 new arguments for EBICLI
 !      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
-!     J. Woyciechowska 03-12 all spectral transforms moved to ERELSPE
-!                            initializations moved to EINCLI1
-!     D. Giard 04-01-07 : diagnostics moved to EINCLI1, simpler code
-!     D. Giard 05-04-04 : update and cleaning, semi-envelope suppressed
-!     D. Giard 05-04-07 : no packing for roughness lengths, new EBICLI
-!     JD. Gril 05-05-12 : add LMRT=true => NROTEQ/ZSINLA(1) = -2
-!     JD. Gril : 01-02-2006 Test for LMRT=.T. and NCADFORM=0 => abort
-!     A. Trojakova : 30/05/2006 new argument for ELISLAP 
-!                    due to Bf for map factor addressing on multiproc
-!     S. Ivatek-Sahdan : 06-07-06 map factor for ELISLAP just for (C+I)
+!      J. Woyciechowska 03-12 all spectral transforms moved to ERELSPE
+!                             initializations moved to EINCLI1
+!      D. Giard 04-01-07 : diagnostics moved to EINCLI1, simpler code
+!      D. Giard 05-04-04 : update and cleaning, semi-envelope suppressed
+!      D. Giard 05-04-07 : no packing for roughness lengths, new EBICLI
+!      JD. Gril 05-05-12 : add LMRT=true => NROTEQ/ZSINLA(1) = -2
+!      JD. Gril : 01-02-2006 Test for LMRT=.T. and NCADFORM=0 => abort
+!      A. Trojakova : 30/05/2006 new argument for ELISLAP 
+!                     due to Bf for map factor addressing on multiproc
+!      S. Ivatek-Sahdan : 06-07-06 map factor for ELISLAP just for (C+I)
+!      K.Essaouini  Jan. 2010 : Add envelop if orography read from a PGD file (LIPGD)
 
 #endif
 
@@ -680,6 +679,12 @@ LLFIT=.TRUE.
 ! Read another orography and a new land-sea mask -if asked- on a ALADIN file.
 IF (LNORO) THEN
   CALL RELNEW(LNLSM,LLFIT,ITFING,ZS(1,2),ZS(1,1))
+ENDIF
+! Add envelop if imported PGD orography
+IF (LIPGD) THEN
+  DO J=1,ITFING
+    ZS(J,2)=ZS(J,2)+FENVN*ZS(J,3)*(1.0_JPRB-ZS(J,1))
+  ENDDO
 ENDIF
 
 ! Check the number of points over land, set orography to 0 if sea everywhere

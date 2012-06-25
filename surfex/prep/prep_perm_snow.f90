@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_PREP_PERM_SNOW
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -24,6 +26,8 @@ END INTERFACE
 END MODULE MODI_PREP_PERM_SNOW
 !          ################################################
 SUBROUTINE PREP_PERM_SNOW(TPSNOW,PTG,PPERM_SNOW_FRAC,KSNOW)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !          ################################################
 !
 !
@@ -99,6 +103,8 @@ INTEGER                             :: IWORK
 !  The snow fraction is computed as Wsnow/(Wsnow+XWCRN)
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_PERM_SNOW',0,ZHOOK_HANDLE)
 ALLOCATE(ZPSN(SIZE(PTG,1)))
 ZPSN(:) = MIN ( PPERM_SNOW_FRAC(:,NVT_SNOW) , 0.999 )
 !
@@ -106,6 +112,7 @@ ZPSN(:) = MIN ( PPERM_SNOW_FRAC(:,NVT_SNOW) , 0.999 )
 !
 IF (ALL(ZPSN(:)==0.)) THEN
   DEALLOCATE(ZPSN) 
+  IF (LHOOK) CALL DR_HOOK('PREP_PERM_SNOW',1,ZHOOK_HANDLE)
   RETURN
 END IF
 !
@@ -143,7 +150,7 @@ LWORK(:)=.FALSE.
 IF(LGLACIER)THEN
    WHERE(ZWSNOW_PERM(:)>0.)LWORK(:)=.TRUE.
 ELSE
-   WHERE(ZWSNOW_PERM(:)>0..AND.TPSNOW%WSNOW(:,JLAYER,KSNOW)==0.)LWORK(:)=.TRUE.
+   WHERE(ZWSNOW_PERM(:)>0..AND.TPSNOW%WSNOW(:,1,KSNOW)==0.)LWORK(:)=.TRUE.
 ENDIF
 !
 DO JLAYER=1,TPSNOW%NLAYER
@@ -286,4 +293,5 @@ CALL MKFLAG_SNOW(TPSNOW)
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_PERM_SNOW',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_PERM_SNOW

@@ -1,6 +1,8 @@
 !     ################################################################
       SUBROUTINE GRID_MODIFICATION_CONF_PROJ(KLUOUT,KLUNAM,KGRID_PAR,KL,PGRID_PAR, &
                                              KGRID_PAR2,KL2,OMODIF,PGRID_PAR2      )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!****  *GRID_MODIFICATION_CONF_PROJ* - routine to read in namelist the horizontal grid
@@ -107,6 +109,8 @@ NAMELIST/NAM_INIFILE_CONF_PROJ/IXOR,IYOR,IXSIZE,IYSIZE,IDXRATIO,IDYRATIO
 !*       1.    Reading of projection parameters
 !              --------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GRID_MODIFICATION_CONF_PROJ',0,ZHOOK_HANDLE)
 CALL POSNAM(KLUNAM,'NAM_INIFILE_CONF_PROJ',GFOUND,KLUOUT)
 IF (GFOUND) READ(UNIT=KLUNAM,NML=NAM_INIFILE_CONF_PROJ)
 !
@@ -194,4 +198,5 @@ DEALLOCATE(ZGRID_PAR)
 !
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GRID_MODIFICATION_CONF_PROJ',1,ZHOOK_HANDLE)
 END SUBROUTINE GRID_MODIFICATION_CONF_PROJ

@@ -1,5 +1,7 @@
 !      ###########
 MODULE MODI_SOIL_ALBEDO
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ###########
 !
 INTERFACE SOIL_ALBEDO
@@ -80,6 +82,8 @@ END MODULE MODI_SOIL_ALBEDO
                            PALBVIS_DRY,PALBNIR_DRY,PALBUV_DRY,       &
                            PALBVIS_WET,PALBNIR_WET,PALBUV_WET,       &
                            PALBVIS_SOIL, PALBNIR_SOIL,PALBUV_SOIL    )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################################################################
 !
 !!****  *SOIL_ALBEDO*  
@@ -150,7 +154,12 @@ REAL, DIMENSION(SIZE(PWSAT)) :: ZX
 !
 !-------------------------------------------------------------------------------
 !
-IF (HALBEDO=='USER') RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SOIL_ALBEDO_1D',0,ZHOOK_HANDLE)
+IF (HALBEDO=='USER')  THEN 
+  IF (LHOOK) CALL DR_HOOK('SOIL_ALBEDO_1D',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 SELECT CASE ( HALBEDO )
   CASE ('EVOL')
@@ -194,6 +203,7 @@ END SELECT
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SOIL_ALBEDO_1D',1,ZHOOK_HANDLE)
 END SUBROUTINE SOIL_ALBEDO_1D
 !
 !-------------------------------------------------------------------------------
@@ -204,6 +214,8 @@ END SUBROUTINE SOIL_ALBEDO_1D
                            PALBVIS_DRY,PALBNIR_DRY,PALBUV_DRY,       &
                            PALBVIS_WET,PALBNIR_WET,PALBUV_WET,       &
                            PALBVIS_SOIL, PALBNIR_SOIL,PALBUV_SOIL    )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################################################################
 !
 !!****  *SOIL_ALBEDO*  
@@ -281,7 +293,12 @@ INTEGER :: IPATCH     ! number of patches
 INTEGER :: JPATCH     !loop index for patches
 !-------------------------------------------------------------------------------
 !
-IF (HALBEDO=='USER') RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SOIL_ALBEDO_1D_PATCH',0,ZHOOK_HANDLE)
+IF (HALBEDO=='USER')  THEN 
+  IF (LHOOK) CALL DR_HOOK('SOIL_ALBEDO_1D_PATCH',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 IPATCH = SIZE(PWG1,2)
 
@@ -340,4 +357,5 @@ END SELECT
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SOIL_ALBEDO_1D_PATCH',1,ZHOOK_HANDLE)
 END SUBROUTINE SOIL_ALBEDO_1D_PATCH

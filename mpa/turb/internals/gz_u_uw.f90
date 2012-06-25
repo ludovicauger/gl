@@ -1,5 +1,7 @@
 !     ######spl
       FUNCTION GZ_U_UW(PA,PDZZ)      RESULT(PGZ_U_UW)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *GZ_U_UW - Cartesian Gradient operator: 
@@ -72,8 +74,11 @@ REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PGZ_U_UW ! result UW point
 !*       1.    DEFINITION of GZ_U_UW
 !              ---------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GZ_U_UW',0,ZHOOK_HANDLE)
 PGZ_U_UW(:,:,:)= DZM(PA) / MXM(PDZZ)    
 !
 !----------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GZ_U_UW',1,ZHOOK_HANDLE)
 END FUNCTION GZ_U_UW

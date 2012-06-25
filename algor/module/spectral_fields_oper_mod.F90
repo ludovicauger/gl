@@ -1,4 +1,6 @@
 MODULE SPECTRAL_FIELDS_OPER_MOD
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !   Purpose.
 !   --------
@@ -58,10 +60,13 @@ SUBROUTINE assign_scalar_sp(ydsp,pval)
 TYPE (SPECTRAL_FIELD), INTENT(INOUT) :: ydsp
 REAL(KIND=JPRB), INTENT(IN) :: pval
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:ASSIGN_SCALAR_SP',0,ZHOOK_HANDLE)
 ydsp%sp2d(:,:)  =pval
 ydsp%sp3d(:,:,:)=pval
 IF (LELAM) ydsp%sp1d(:,:)  =pval
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:ASSIGN_SCALAR_SP',1,ZHOOK_HANDLE)
 END SUBROUTINE assign_scalar_sp
 
 ! ------------------------------------------------------------------
@@ -71,6 +76,8 @@ TYPE (SPECTRAL_FIELD), INTENT(INOUT) :: ydsp1
 TYPE (SPECTRAL_FIELD), INTENT(IN)    :: ydsp2
 INTEGER(KIND=JPIM) :: jf,jm,im,ilen,js1,js2
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:ASSIGN_SP_SP',0,ZHOOK_HANDLE)
 IF (ydsp1.NEQV.ydsp2) CALL ABOR1('Incompatible spectral fields')
 
 IF ((ydsp1%nsmax<ydsp2%nsmax).AND.(.NOT.LELAM)) THEN      ! Truncate in IFS
@@ -170,6 +177,7 @@ DO jf=1,ydsp2%ns1d
   ydsp1%sp1d(:,jf)=ydsp2%sp1d(:,jf)
 ENDDO
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:ASSIGN_SP_SP',1,ZHOOK_HANDLE)
 END SUBROUTINE assign_sp_sp
 
 ! ------------------------------------------------------------------
@@ -180,6 +188,8 @@ REAL(KIND=JPRB), INTENT(IN) :: pflat(:)
 INTEGER(KIND=JPIM) :: i2d,i3d,ishape2d(2),ishape3d(3)
 INTEGER(KIND=JPIM) :: ii,im,ioff,il,jsg,jf,jm,js,jn,jir,jl,ilen
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:ASSIGN_AR_SP',0,ZHOOK_HANDLE)
 IF (SIZE(pflat)==ydsp%nspsizel) THEN             ! local array (IFS and Aladin)
 
   i2d=ydsp%ns2d*ydsp%nspec2
@@ -263,6 +273,7 @@ ENDIF
 
 IF (LELAM) ydsp%sp1d(:,:)=0.0_JPRB
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:ASSIGN_AR_SP',1,ZHOOK_HANDLE)
 END SUBROUTINE assign_ar_sp
 
 ! ------------------------------------------------------------------
@@ -272,6 +283,8 @@ REAL(KIND=JPRB), INTENT(OUT) :: pflat(:)
 TYPE (SPECTRAL_FIELD), INTENT(IN) :: ydsp
 INTEGER(KIND=JPIM) :: i2d,i3d,ishape2d(1),ishape3d(1)
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:ASSIGN_SP_AR',0,ZHOOK_HANDLE)
 IF (SIZE(pflat)==ydsp%nspsizel) THEN         ! local array (IFS and Aladin)
 
   i2d=ydsp%ns2d*ydsp%nspec2
@@ -290,6 +303,7 @@ ENDIF
 
 !cf information from ydsp%sp1d is not retrieved here - external copy required
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:ASSIGN_SP_AR',1,ZHOOK_HANDLE)
 END SUBROUTINE assign_sp_ar
 
 ! ------------------------------------------------------------------
@@ -300,6 +314,8 @@ TYPE(SPECTRAL_FIELD), INTENT(IN) :: ydsp2
 LOGICAL :: ll
 INTEGER(KIND=JPIM) :: jf
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:EQUIV_SPEC',0,ZHOOK_HANDLE)
 ll = .true.
 ll = ll .AND. (ydsp1%ns2g ==ydsp2%ns2g)
 ll = ll .AND. (ydsp1%ns3d ==ydsp2%ns3d)
@@ -312,6 +328,7 @@ ENDIF
 
 equiv_spec=ll
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:EQUIV_SPEC',1,ZHOOK_HANDLE)
 END FUNCTION equiv_spec
 
 ! ------------------------------------------------------------------
@@ -320,8 +337,11 @@ LOGICAL FUNCTION nequiv_spec(ydsp1,ydsp2)
 TYPE(SPECTRAL_FIELD), INTENT(IN) :: ydsp1
 TYPE(SPECTRAL_FIELD), INTENT(IN) :: ydsp2
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:NEQUIV_SPEC',0,ZHOOK_HANDLE)
 nequiv_spec = .NOT. equiv_spec(ydsp1,ydsp2)
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:NEQUIV_SPEC',1,ZHOOK_HANDLE)
 END FUNCTION nequiv_spec
 
 ! ------------------------------------------------------------------
@@ -331,6 +351,8 @@ TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDA
 TYPE(SPECTRAL_FIELD), INTENT(IN)    :: YDB
 INTEGER(KIND=JPIM) :: js,jl,jf
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:SELF_ADD_SP',0,ZHOOK_HANDLE)
 IF (YDA.NEQV.YDB) CALL ABOR1('Incompatible spectral fields')
 IF (YDA%NSMAX/=YDB%NSMAX) CALL ABOR1('Incompatible spectral resolutions')
 IF ((YDA%NMSMAX/=YDB%NMSMAX).AND.LELAM) CALL ABOR1('Incompatible spectral resolutions LAM')
@@ -361,6 +383,7 @@ IF (LELAM) THEN
   ENDDO
 ENDIF
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:SELF_ADD_SP',1,ZHOOK_HANDLE)
 END SUBROUTINE SELF_ADD_SP
 ! ------------------------------------------------------------------
 
@@ -369,6 +392,8 @@ TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDA
 TYPE(SPECTRAL_FIELD), INTENT(IN)    :: YDB
 INTEGER(KIND=JPIM) :: js,jl,jf
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:SELF_SUB_SP',0,ZHOOK_HANDLE)
 IF (YDA.NEQV.YDB) CALL ABOR1('Incompatible spectral fields')
 IF (YDA%NSMAX/=YDB%NSMAX) CALL ABOR1('Incompatible spectral resolutions')
 IF ((YDA%NMSMAX/=YDB%NMSMAX).AND.LELAM) CALL ABOR1('Incompatible spectral resolutions LAM')
@@ -399,6 +424,7 @@ IF (LELAM) THEN
   ENDDO
 ENDIF
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:SELF_SUB_SP',1,ZHOOK_HANDLE)
 END SUBROUTINE SELF_SUB_SP
 ! ------------------------------------------------------------------
 
@@ -407,6 +433,8 @@ TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDA
 TYPE(SPECTRAL_FIELD), INTENT(IN)    :: YDB
 INTEGER(KIND=JPIM) :: js,jl,jf
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:SELF_MUL_SP',0,ZHOOK_HANDLE)
 IF (YDA.NEQV.YDB) CALL ABOR1('Incompatible spectral fields')
 IF (YDA%NSMAX/=YDB%NSMAX) CALL ABOR1('Incompatible spectral resolutions')
 IF ((YDA%NMSMAX/=YDB%NMSMAX).AND.LELAM) CALL ABOR1('Incompatible spectral resolutions LAM')
@@ -437,6 +465,7 @@ IF (LELAM) THEN
   ENDDO
 ENDIF
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:SELF_MUL_SP',1,ZHOOK_HANDLE)
 END SUBROUTINE SELF_MUL_SP
 ! ------------------------------------------------------------------
 
@@ -446,6 +475,8 @@ REAL(KIND=JPRB),      INTENT(IN)    :: PB
 INTEGER(KIND=JPIM) :: js,jl,jf
 
 !yt!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jf,js)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:SELF_MUL_SCAL',0,ZHOOK_HANDLE)
 DO jf=1,YDA%NS2D
   DO js=1,YDA%NSPEC2
     YDA%SP2D(js,jf) = PB * YDA%SP2D(js,jf)
@@ -471,6 +502,7 @@ IF (LELAM) THEN
   ENDDO
 ENDIF
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:SELF_MUL_SCAL',1,ZHOOK_HANDLE)
 END SUBROUTINE SELF_MUL_SCAL
 ! ------------------------------------------------------------------
 

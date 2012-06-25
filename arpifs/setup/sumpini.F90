@@ -60,8 +60,11 @@ subroutine sumpini(kulnam)
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   A. Alias (Aug 2009): Change NSHISTS to NSFXHISTS and add NFRSFXHIS
 !                        LCALLSFX added
+!   S. Saarinen, CSC (Oct 2009) : Added llinfo
+!   K. Yessad (Jan 2010): remove useless variables.
 ! End Modifications
 !------------------------------------------------------------------
+
 USE PARDIM   , ONLY : JPNULNAM
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
@@ -75,7 +78,7 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    NFRCO    ,NPROC    ,NOUTPUT  ,NPRINTLEV,           &
  &                    NFRMASSCON         ,NPRGPNS  ,NPRGPEW  ,NPRTRW   , &
  &                    NSPECRESMIN        , &
- &                    NPRTRNS  ,NPRTRV   ,NPRTRM   ,NPRTRN   ,LGRBOP   , &
+ &                    NPRTRNS  ,NPRTRV   ,NPRTRN   ,LGRBOP   , &
  &                    LARPEGEF ,LSMSSIG  ,LSLAG    ,LAPRXPK  ,LTWOTL   , &
  &                    LARPEGEF_TRAJHR    ,LARPEGEF_TRAJBG,LVFE_REGETA  , &
  &                    LFPSPEC  , &
@@ -129,6 +132,7 @@ INTEGER(KIND=JPIM) :: NPRNT_STATS
 LOGICAL :: LSTATS_MEM,LSTATS_ALLOC
 LOGICAL :: LSTATS,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,LXML_STATS,LLTRACE_STATS
 LOGICAL :: LLSTATS_OMP, LLSTATS_COMMS,LBARRIER_STATS,LBARRIER_STATS2
+logical :: llinfo
 
 
 !     ------------------------------------------------------------------
@@ -312,7 +316,6 @@ else
 endif
 
 nprtrns=nprtrw
-nprtrm =nprtrw
 nprtrn =nprtrv
 
 ! Create communicators for MPI groups
@@ -328,7 +331,9 @@ call sualmp0
 
 call su0dminit
 if (.not.lmpoff) then
-  call MPL_BUFFER_METHOD(kmp_type=mp_type,kmbx_size=mbx_size,KPROCIDS=NPRCIDS)
+  llinfo=.FALSE.
+  if (myproc == 1) llinfo = .TRUE.
+  call MPL_BUFFER_METHOD(kmp_type=mp_type,kmbx_size=mbx_size,KPROCIDS=NPRCIDS,LDINFO=llinfo)
 endif
 
 call sutag

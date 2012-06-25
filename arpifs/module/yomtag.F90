@@ -19,7 +19,6 @@ SAVE
 ! MTAGSPNO: tag for communications done in COMMSPNORM and COMMSPNORM1.
 ! MTAGSLAG: tag for halo constitution (horizontal interpolations
 !  in the semi-Lagrangian scheme, the observation interpolator or FULLPOS).
-! MTAGTIDE: tag for communications done in COMMTIDE.
 ! MTAGRAD : tag for communications done in SUECRAD (ECMWF physics)
 ! MTAGRCBDY: tag for communications done in RADCBDY (ECMWF physics).
 ! MTAGRCLB: tag for communications done in RADCLB (ECMWF physics).
@@ -36,12 +35,10 @@ SAVE
 !  GATHERCOST1, GATHERCOST2, GATHERCOSTO and GATHERJCVERT.
 ! MTAGGSUM: tag for communications done in CASND1, CASNDR1 and GATHERSUM.
 ! MTAGGLOBSI: tag for communications done in CAEXCO and CAUPDO.
-! MTAGGLOBSR: tag for communications done in CAEXCO and CAUPDO.
 ! MTAGOBSEQ: tag for communications done in MPOBSEQ.
 ! MTAGOBSEQAD: tag for communications done in MPOBSEQAD.
 ! MTAGFCE: tag for communications done in
 !  COMMFCE1, COMMFCE2, COMMJBBAL and COMMJBDAT.
-! MTAGBDY: tag for communications done in GATHERBDY.
 ! MTAGSIG: tag for communications done in SIGCHECK.
 ! MTAGBRPR: tag for communications done in BRPTOB and GATHERT.
 ! MTAGGPNORM: tag for communications done in GPNORM1.
@@ -51,8 +48,6 @@ SAVE
 ! MTAGDDH3: tag for communications done in DMADDH.
 ! MTAGDDH4: tag for communications done in DRESDDH.
 ! MTAGGETV: tag for communications done in SUHESS.
-! MTAGOZON: tag for communications done in UPDO3CH.
-! MTAGREADVEC: tag for communications done in READVEC.
 ! MT_DISTRIBUTED_VECTOR: tag for communications done in SUMPINI.
 ! MTAGLCZ: tag for communications done in COMMNSEC1.
 ! MTAGGOM: tag for communications done in GATHERGOM.
@@ -70,7 +65,6 @@ INTEGER(KIND=JPIM) :: MTAGMV
 INTEGER(KIND=JPIM) :: MTAGVH
 INTEGER(KIND=JPIM) :: MTAGSPNO
 INTEGER(KIND=JPIM) :: MTAGSLAG
-INTEGER(KIND=JPIM) :: MTAGTIDE
 INTEGER(KIND=JPIM) :: MTAGRAD
 INTEGER(KIND=JPIM) :: MTAGRCBDY
 INTEGER(KIND=JPIM) :: MTAGRCLB
@@ -85,11 +79,9 @@ INTEGER(KIND=JPIM) :: MTAGCAIN
 INTEGER(KIND=JPIM) :: MTAGCOST
 INTEGER(KIND=JPIM) :: MTAGGSUM
 INTEGER(KIND=JPIM) :: MTAGGLOBSI
-INTEGER(KIND=JPIM) :: MTAGGLOBSR
 INTEGER(KIND=JPIM) :: MTAGOBSEQ
 INTEGER(KIND=JPIM) :: MTAGOBSEQAD
 INTEGER(KIND=JPIM) :: MTAGFCE
-INTEGER(KIND=JPIM) :: MTAGBDY
 INTEGER(KIND=JPIM) :: MTAGDDHRES
 INTEGER(KIND=JPIM) :: MTAGSIG
 INTEGER(KIND=JPIM) :: MTAGBRPR
@@ -99,8 +91,6 @@ INTEGER(KIND=JPIM) :: MTAGDDH2
 INTEGER(KIND=JPIM) :: MTAGDDH3
 INTEGER(KIND=JPIM) :: MTAGDDH4
 INTEGER(KIND=JPIM) :: MTAGGETV
-INTEGER(KIND=JPIM) :: MTAGOZON
-INTEGER(KIND=JPIM) :: MTAGREADVEC
 INTEGER(KIND=JPIM) :: MT_DISTRIBUTED_VECTOR
 INTEGER(KIND=JPIM) :: MTAGLCZ
 INTEGER(KIND=JPIM) :: MTAGGOM

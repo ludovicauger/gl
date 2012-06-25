@@ -1,5 +1,7 @@
 !     #########################
       MODULE MODI_CLOSE_NAMELIST
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
       SUBROUTINE CLOSE_NAMELIST(HPROGRAM,KLUNAM)
@@ -14,6 +16,8 @@ END MODULE MODI_CLOSE_NAMELIST
 !
 !     #######################################################
       SUBROUTINE CLOSE_NAMELIST(HPROGRAM,KLUNAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *CLOSE_NAMELIST* - generic routine to close a namelist file
@@ -60,6 +64,8 @@ INTEGER,           INTENT(IN)  :: KLUNAM   ! logical unit of namelist
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CLOSE_NAMELIST',0,ZHOOK_HANDLE)
 IF (HPROGRAM=='MESONH') THEN
   CALL MNHCLOSE_NAMELIST(HPROGRAM,KLUNAM)
 ELSE IF (HPROGRAM=='OFFLIN') THEN
@@ -76,4 +82,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('CLOSE_NAMELIST',1,ZHOOK_HANDLE)
 END SUBROUTINE CLOSE_NAMELIST

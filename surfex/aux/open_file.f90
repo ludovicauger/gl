@@ -1,5 +1,7 @@
 !     #########################
       MODULE MODI_OPEN_FILE
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
       SUBROUTINE OPEN_FILE(HPROGRAM,KUNIT,HFILE,HFORM,HACTION,HACCESS,KRECL)
@@ -19,6 +21,8 @@ END MODULE MODI_OPEN_FILE
 !
 !     #######################################################
       SUBROUTINE OPEN_FILE(HPROGRAM,KUNIT,HFILE,HFORM,HACTION,HACCESS,KRECL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *OPEN_FILE* - routine to open a namelist file
@@ -77,6 +81,8 @@ INTEGER           :: IRECL
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OPEN_FILE',0,ZHOOK_HANDLE)
 YFILE = HFILE
 YFORM = HFORM
 IF (PRESENT(HACTION)) THEN
@@ -109,4 +115,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('OPEN_FILE',1,ZHOOK_HANDLE)
 END SUBROUTINE OPEN_FILE

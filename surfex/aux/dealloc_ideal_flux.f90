@@ -1,5 +1,7 @@
 !     #################################################################################
 SUBROUTINE DEALLOC_IDEAL_FLUX
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *DEALLOC_IDEAL_FLUX * - Deallocate all arrays
@@ -34,6 +36,8 @@ IMPLICIT NONE
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEALLOC_IDEAL_FLUX',0,ZHOOK_HANDLE)
 IF (ALLOCATED(XSFTH))  DEALLOCATE(XSFTH)
 IF (ALLOCATED(XSFTQ))  DEALLOCATE(XSFTQ)
 IF (ALLOCATED(XSFTS))  DEALLOCATE(XSFTS)
@@ -42,6 +46,7 @@ IF (ALLOCATED(XUSTAR)) DEALLOCATE(XUSTAR)
 !
 !--------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEALLOC_IDEAL_FLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE DEALLOC_IDEAL_FLUX
 
 

@@ -1,5 +1,7 @@
 !     #######################
       MODULE MODI_CO2_INIT_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
 !
@@ -14,6 +16,8 @@ END MODULE MODI_CO2_INIT_n
 !
 !     #####################
       SUBROUTINE CO2_INIT_n(PCO2)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################
 !
 !!****  *CO2_INIT_n* - routine to initialize ISBA-AGS variables
@@ -104,6 +108,8 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZP_ABC            !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_POI            !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CO2_INIT_N',0,ZHOOK_HANDLE)
 ILU = SIZE(XVEGTYPE,1)
 !
 ALLOCATE(XANMAX        (ILU,NPATCH))
@@ -139,6 +145,7 @@ DO JP=1,NPATCH
 ENDDO
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CO2_INIT_N',1,ZHOOK_HANDLE)
 CONTAINS
 !-------------------------------------------------------------------------------
 SUBROUTINE PACK_CO2_INIT(KMASK,KSIZE,KPATCH)
@@ -148,6 +155,8 @@ INTEGER, DIMENSION(:), INTENT(IN) :: KMASK
 !
 INTEGER JJ, JI
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CO2_INIT_N:PACK_CO2_INIT',0,ZHOOK_HANDLE)
 ALLOCATE(ZP_VEGTYPE_PATCH(KSIZE,NVEGTYPE))
 ALLOCATE(ZP_GMES         (KSIZE))
 ALLOCATE(ZP_CO2          (KSIZE))
@@ -186,6 +195,7 @@ DO JJ=1,KSIZE
   ZP_DMAX         (JJ)   =    XDMAX         (JI,KPATCH)
 END DO
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CO2_INIT_N:PACK_CO2_INIT',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_CO2_INIT
 !-------------------------------------------------------------------------------
 SUBROUTINE UNPACK_CO2_INIT(KMASK,KSIZE,KPATCH)
@@ -195,6 +205,8 @@ INTEGER, DIMENSION(:), INTENT(IN) :: KMASK
 !
 INTEGER JJ, JI
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CO2_INIT_N:UNPACK_CO2_INIT',0,ZHOOK_HANDLE)
 XANMAX  (:,KPATCH) = XUNDEF
 XPST    (:,KPATCH) = XUNDEF
 XFZERO  (:,KPATCH) = XUNDEF
@@ -264,6 +276,7 @@ DEALLOCATE(ZP_RDK          )
 DEALLOCATE(ZP_ABC          )
 DEALLOCATE(ZP_POI          )
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CO2_INIT_N:UNPACK_CO2_INIT',1,ZHOOK_HANDLE)
 END SUBROUTINE UNPACK_CO2_INIT
 !-------------------------------------------------------------------------------
 !

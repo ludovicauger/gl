@@ -1,5 +1,7 @@
 !     ###########################################################
       SUBROUTINE ZOOM_PGD_TOWN(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE,OECOCLIMAP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################################################
 
 !!
@@ -54,9 +56,13 @@ LOGICAL,              INTENT(IN)  :: OECOCLIMAP  ! flag to use ecoclimap
 !            ------------------------------
 !
 !------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_TOWN',0,ZHOOK_HANDLE)
 IF (CTOWN=='NONE  ') THEN
+  IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_TOWN',1,ZHOOK_HANDLE)
   RETURN
 ELSE IF (CTOWN=='FLUX  ') THEN
+  IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_TOWN',1,ZHOOK_HANDLE)
   RETURN
 ELSE IF (CTOWN=='TEB   ') THEN
   CALL ZOOM_PGD_TEB(HPROGRAM,OECOCLIMAP)
@@ -64,4 +70,5 @@ END IF
 !
 !_______________________________________________________________________________
 !
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_TOWN',1,ZHOOK_HANDLE)
 END SUBROUTINE ZOOM_PGD_TOWN

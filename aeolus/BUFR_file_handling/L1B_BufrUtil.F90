@@ -202,15 +202,15 @@ module L1B_BufrUtil
                         ksec4(jsec4), &
                         key(jkey), &      ! packed RDB key
                         ktdlst(ktdlen), & ! unxepanded descriptor list
-                        kdata(krdlen), &  ! delayed replication values : not used
-                        kbufr(jbufl)
+                        kdata(krdlen)     ! delayed replication values : not used
+  integer, allocatable:: kbufr(:)
 
-  character(len=80)::   cvals(kvals)
+  character(len=80), allocatable ::   cvals(:)
 
-  character(len=64)::   cnames(kelem)
-  character(len=24)::   cunits(kelem)
+  character(len=64), allocatable ::   cnames(:)
+  character(len=24), allocatable ::   cunits(:)
 
-  real(r8_)::           values(kvals)
+  real(r8_), allocatable:: values(:)
 
   integer::             ktdlst_size, ktdexp_size
 
@@ -1078,6 +1078,7 @@ contains
 
     ! init
     error_flag = no_error
+    if (.not. allocated(values)) allocate(values(kvals))
 
     !---------------------------------
     ! 1.0 build L1B observation array (single subset)
@@ -1163,6 +1164,9 @@ contains
     ktdlst(:)   = 0
     ktdlst_size = 0
     ktdexp_size = 0
+    if (.not. allocated(values)) allocate(values(kvals))
+    if (.not. allocated(cvals)) allocate(cvals(kvals))
+    if (.not. allocated(kbufr)) allocate(kbufr(jbufl))
 
     ! values arrays
     values(:)   = RVIND
@@ -1225,6 +1229,10 @@ contains
 
     integer    :: ktdexp(kelem)
 
+
+    if (.not. allocated(cvals)) allocate(cvals(kvals))
+    if (.not. allocated(cnames)) allocate(cnames(kelem))
+    if (.not. allocated(cunits)) allocate(cunits(kelem))
 
     ! 1.0 build sections
     call buprq(1,0,0)
@@ -1317,6 +1325,8 @@ contains
 
     ! initialise
     no_start = (isubset-1) * ktdexp_size + 1
+    if (.not. allocated(values)) allocate(values(kvals))
+    if (.not. allocated(cvals)) allocate(cvals(kvals))
 
     ! map elements
     i = no_start-1
@@ -1410,6 +1420,7 @@ contains
     ! initialise
     error_flag = no_error
     no_start = (isubset-1) * ktdexp_size + NELEMENTS_L1B_HEAD + 1
+    if (.not. allocated(values)) allocate(values(kvals))
 
     ! map elements
     i = no_start-1
@@ -1748,6 +1759,7 @@ contains
     real(r8_)              :: tmp_lon
 
     ! initialise
+    if (.not. allocated(values)) allocate(values(kvals))
     no_start = (isubset-1) * ktdexp_size &
              + NELEMENTS_L1B_HEAD &
              + NELEMENTS_L1B_OBS &
@@ -2112,6 +2124,7 @@ contains
     if (present(dB_encode)) use_dB_encode = dB_encode
     use_int_encode = .false.
     if (present(int_encode)) use_int_encode = int_encode
+    if (.not. allocated(values)) allocate(values(kvals))
     use_workaround = .false.
     if (present(workaround)) use_workaround = workaround
 

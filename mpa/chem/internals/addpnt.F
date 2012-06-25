@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE addpnt ( x, y, ld, n, xnew, ynew )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -19,6 +21,8 @@ C local variables
 
 C initialize error flag
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('ADDPNT',0,ZHOOK_HANDLE)
       ierr = 0
 
 C check n<ld to make sure x will hold another point
@@ -77,4 +81,5 @@ C increase total number of elements in x, y
 
       n = n+1
 
+      IF (LHOOK) CALL DR_HOOK('ADDPNT',1,ZHOOK_HANDLE)
       END

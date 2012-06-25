@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_READ_PREP_ISBA_SNOW
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE READ_PREP_ISBA_SNOW(HPROGRAM,HSNOW)
@@ -14,6 +16,8 @@ END MODULE MODI_READ_PREP_ISBA_SNOW
 !
 !     #######################################################
       SUBROUTINE READ_PREP_ISBA_SNOW(HPROGRAM,HSNOW)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *READ_PREP_ISBA_SNOW* - routine to read the configuration for snow
@@ -78,6 +82,8 @@ NAMELIST/NAM_PREP_ISBA_SNOW/CSNOW
 !* default
 !  -------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_PREP_ISBA_SNOW',0,ZHOOK_HANDLE)
 CSNOW = 'D95'
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
@@ -97,4 +103,5 @@ HSNOW = CSNOW
 CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_PREP_ISBA_SNOW',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PREP_ISBA_SNOW

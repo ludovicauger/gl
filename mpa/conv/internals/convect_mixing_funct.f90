@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE CONVECT_MIXING_FUNCT( KLON,                &
                                        PMIXC, KMF, PER, PDR ) 
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!**** Determine the area under the distribution function
@@ -80,6 +82,8 @@ REAL    :: ZW11
 !       1.     Use gaussian function for KMF=1
 !              -------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONVECT_MIXING_FUNCT',0,ZHOOK_HANDLE)
 IF( KMF == 1 ) THEN 
     ! ZX(:)  = ( PMIXC(:) - 0.5 ) / ZSIGMA
       ZX(:)  = 6. * PMIXC(:) - 3.
@@ -117,4 +121,5 @@ END WHERE
 !     not yet released
 !
 !
+IF (LHOOK) CALL DR_HOOK('CONVECT_MIXING_FUNCT',1,ZHOOK_HANDLE)
 END SUBROUTINE CONVECT_MIXING_FUNCT

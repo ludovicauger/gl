@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_WRITESURF_COVER_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_COVER_n(HPROGRAM)
@@ -12,6 +14,8 @@ END MODULE MODI_WRITESURF_COVER_n
 !
 !     #################################
       SUBROUTINE WRITESURF_COVER_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################
 !
 !!****  *WRITESURF_COVER_n* - writes cover fields
@@ -67,6 +71,8 @@ CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 !*       1.     Cover classes :
 !               -------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITESURF_COVER_N',0,ZHOOK_HANDLE)
 YRECFM='COVER'
 YCOMMENT='(LOGICAL LIST)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,LCOVER(:),IRESP,HCOMMENT=YCOMMENT,HDIR='-')
@@ -92,4 +98,5 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XZS(:),IRESP,HCOMMENT=YCOMMENT)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITESURF_COVER_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_COVER_n

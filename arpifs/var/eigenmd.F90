@@ -79,9 +79,7 @@ LOGICAL           ,INTENT(OUT)   :: LDEVZ
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM), EXTERNAL :: ISAMAX
-
-INTEGER(KIND=JPIM) :: IWO(KDIM)
+INTEGER(KIND=JPIM) :: IWO(KDIM),JJJ(1)
 
 REAL(KIND=JPRB) :: ZA(KDIM,KDIM),  ZFR(KDIM), ZFI(KDIM)
 REAL(KIND=JPRB) :: ZMO(KDIM,KDIM), ZWO(KDIM)
@@ -137,9 +135,8 @@ DO JL1=1,KDIM
   IF (ABS(ZFI(JL1)) < ZEPS*ABS(ZFR(JL1))) ZFI(JL1)=0.0_JPRB
 ENDDO
 
-
-
-ZTES = ZFI(ISAMAX(KDIM,ZFI,1))
+JJJ=MAXLOC(ZFI(1:KDIM))
+ZTES=ABS(ZFI(JJJ(1)))
 
 ! * Is there at least one eigenvalue which is not real?
 LDEVI=(ZTES /= 0.0_JPRB)

@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_WRITE_DIAG_MISC_FLAKE_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITE_DIAG_MISC_FLAKE_n(HPROGRAM)
@@ -12,6 +14,8 @@ END MODULE MODI_WRITE_DIAG_MISC_FLAKE_n
 !
 !     #################################
       SUBROUTINE WRITE_DIAG_MISC_FLAKE_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################
 !
 !!****  *WRITE_DIAG_MISC_FLAKE* - writes the FLAKE diagnostic fields
@@ -63,6 +67,8 @@ INTEGER           :: IZ
 !
 !         Initialisation for IO
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_MISC_FLAKE_N',0,ZHOOK_HANDLE)
 CALL INIT_IO_SURF_n(HPROGRAM,'WATER ','FLAKE   ','WRITE')
 !
 !-------------------------------------------------------------------------------
@@ -88,4 +94,5 @@ END IF
 !
 CALL END_IO_SURF_n(HPROGRAM)
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_MISC_FLAKE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_DIAG_MISC_FLAKE_n

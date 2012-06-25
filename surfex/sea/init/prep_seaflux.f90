@@ -1,5 +1,7 @@
 !   ############################
     MODULE MODI_PREP_SEAFLUX
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_PREP_SEAFLUX
 !     #################################################################################
 SUBROUTINE PREP_SEAFLUX(HPROGRAM,HATMFILE,HATMFILETYPE)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_SEAFLUX* - prepares variables for SEAFLUX scheme
@@ -83,6 +87,8 @@ INTEGER :: ILUNAM         ! logical unit of namelist file
 !
 !*      0.     Default of configuration
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_SEAFLUX',0,ZHOOK_HANDLE)
 CALL DEFAULT_PREP_SEAFLUX
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
@@ -150,4 +156,5 @@ IF (LSBL) CALL PREP_SEAFLUX_SBL()
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_SEAFLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_SEAFLUX

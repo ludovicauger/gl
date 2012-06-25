@@ -2,6 +2,8 @@
 @PROCESS HOT NOSTRICT
 #endif
 MODULE random_numbers_mix
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !**** *RANDOM_NUMBERS_MIX*  - Portable Random Number Generator
 
@@ -154,6 +156,8 @@ subroutine initialize_random_numbers (kseed, yd_stream)
   ! x(2), and the remaining bits are used to construct x(jpq).
   !-------------------------------------------------------------------------------
   
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:INITIALIZE_RANDOM_NUMBERS',0,ZHOOK_HANDLE)
   idum = ABS(IEOR(kseed,jpmask))
   if (idum==0) idum=jpmask
 
@@ -219,6 +223,7 @@ subroutine initialize_random_numbers (kseed, yd_stream)
 
   CALL uniform_distribution (zwarmup, yd_stream)
 
+IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:INITIALIZE_RANDOM_NUMBERS',1,ZHOOK_HANDLE)
 END subroutine initialize_random_numbers
 
 !@PROCESS HOT NOSTRICT
@@ -234,6 +239,8 @@ SUBROUTINE uniform_distribution (px,yd_stream)
   
   ! This test is a little dirty but Fortran 90 doesn't allow for the initialization
   !   of components of derived types. 
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:UNIFORM_DISTRIBUTION',0,ZHOOK_HANDLE)
   if(yd_stream%initTest /= initValue) &
     & CALL abor1 ('uniform_distribution called before initialize_random_numbers')
   
@@ -251,7 +258,10 @@ SUBROUTINE uniform_distribution (px,yd_stream)
   
   yd_stream%iused=yd_stream%iused+ifilled
   
-  IF (ifilled==in) RETURN
+  IF (ifilled==in)  THEN 
+    IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:UNIFORM_DISTRIBUTION',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
   
   !--------------------------------------------------------------------------------
   ! Generate batches of jpq numbers until px has been filled
@@ -285,6 +295,7 @@ SUBROUTINE uniform_distribution (px,yd_stream)
     ifilled = ifilled+yd_stream%iused
   ENDDO
   
+IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:UNIFORM_DISTRIBUTION',1,ZHOOK_HANDLE)
 END SUBROUTINE uniform_distribution
 !-------------------------------------------------------------------------------
 SUBROUTINE gaussian_distribution (px, yd_stream)
@@ -308,6 +319,8 @@ SUBROUTINE gaussian_distribution (px, yd_stream)
   ! Generate uniform random points in the range [0,1)
   !--------------------------------------------------------------------------------
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:GAUSSIAN_DISTRIBUTION',0,ZHOOK_HANDLE)
     CALL uniform_distribution (zx, yd_stream)
 
   !--------------------------------------------------------------------------------
@@ -332,6 +345,7 @@ SUBROUTINE gaussian_distribution (px, yd_stream)
     px(ilen) = zfac*COS(ztwopi*zx(ilen+1))
   ENDIF
   
+IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:GAUSSIAN_DISTRIBUTION',1,ZHOOK_HANDLE)
 END SUBROUTINE gaussian_distribution
 !-------------------------------------------------------------------------------
 SUBROUTINE random_number_restartfile( cdfname, cdaction,yd_stream )
@@ -347,6 +361,8 @@ type(randomNumberStream), intent(inout) :: yd_stream
   
 INTEGER(KIND=JPIM) :: iunit, iret, ibytes_in_jpim
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:RANDOM_NUMBER_RESTARTFILE',0,ZHOOK_HANDLE)
 ibytes_in_jpim= ceiling(real(bit_size(yd_stream%iused))/8.0_JPRB - tiny(1.0_JPRB))
 
 IF (IBYTES_IN_JPIM /= 4) THEN
@@ -391,6 +407,7 @@ IF (IRET /= 0) THEN
   CALL ABOR1('random_number_restartfile: PBCLOSE FAILED closing '//CDFNAME)    
 ENDIF
 
+IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:RANDOM_NUMBER_RESTARTFILE',1,ZHOOK_HANDLE)
 END SUBROUTINE random_number_restartfile
 
 
@@ -401,10 +418,13 @@ SUBROUTINE wr_rangen_state( kunit, yd_stream )
 INTEGER(KIND=JPIM), INTENT(IN) :: kunit
 type(randomNumberStream), intent(in) :: yd_stream
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:WR_RANGEN_STATE',0,ZHOOK_HANDLE)
 WRITE( kunit, * ) 'module random_numbers_mix, generator state is'
 WRITE( kunit, '(8I10)') yd_stream%ix
 WRITE( kunit, '(I10)')  yd_stream%iused
 
+IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:WR_RANGEN_STATE',1,ZHOOK_HANDLE)
 END SUBROUTINE wr_rangen_state
 
 END MODULE random_numbers_mix

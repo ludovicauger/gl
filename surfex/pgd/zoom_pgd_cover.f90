@@ -5,6 +5,8 @@
 !-----------------------------------------------------------------
 !      ###################
 MODULE MODI_ZOOM_PGD_COVER
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ###################
 !
 INTERFACE
@@ -22,6 +24,8 @@ END MODULE MODI_ZOOM_PGD_COVER
 !
 !     ###########################################################
       SUBROUTINE ZOOM_PGD_COVER(HPROGRAM,HINIFILE,HINIFILETYPE,OECOCLIMAP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################################################
 
 !!
@@ -97,6 +101,8 @@ REAL, DIMENSION(:,:), POINTER     :: ZCOVER
 REAL, DIMENSION(:),   ALLOCATABLE :: ZSUM
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_COVER',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*      1.     Preparation of IO for reading in the file
@@ -218,4 +224,5 @@ IF (NSIZE_NATURE>0)CALL GET_1D_MASK( NSIZE_NATURE, NSIZE_FULL, XNATURE, NR_NATUR
 
 !_______________________________________________________________________________
 !
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_COVER',1,ZHOOK_HANDLE)
 END SUBROUTINE ZOOM_PGD_COVER

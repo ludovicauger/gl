@@ -1,5 +1,7 @@
 !######
 MODULE MODI_FLOOD_UPDATE
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !###########################
 !
 !
@@ -33,6 +35,8 @@ END MODULE MODI_FLOOD_UPDATE
 !     ######spl
       SUBROUTINE FLOOD_UPDATE (PTAB_F,PTAB_H,PTAB_VF,PAREA,PFLOOD_STO, &
                                PHFLOOD,PFFLOOD,PFLOOD_LEN,PWFLOOD      )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  *FLOOD_UPDATE*  
@@ -102,12 +106,17 @@ INTEGER :: I, IPAS
 ! Initialize and allocate local variable
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FLOOD_UPDATE',0,ZHOOK_HANDLE)
 PHFLOOD    = 0.0
 PFFLOOD    = 0.0
 PWFLOOD    = 0.0
 PFLOOD_LEN = 0.0
 !
-IF(PFLOOD_STO<=0)RETURN
+IF(PFLOOD_STO<=0) THEN 
+  IF (LHOOK) CALL DR_HOOK('FLOOD_UPDATE',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 IPAS=SIZE(PTAB_VF(:))
 !
@@ -176,6 +185,7 @@ DEALLOCATE(IUP  )
 DEALLOCATE(IDOWN)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('FLOOD_UPDATE',1,ZHOOK_HANDLE)
 END SUBROUTINE FLOOD_UPDATE
 
 

@@ -8,6 +8,8 @@ SUBROUTINE COUPLING_SEAFLUX_n(HPROGRAM, HCOUPLING,                              
                PPEW_A_COEF, PPEW_B_COEF,                                                   &
                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
                HTEST                                                                       )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *COUPLING_SEAFLUX_n * - Driver of the WATER_FLUX scheme for sea   
@@ -164,6 +166,8 @@ INTEGER                     :: JMODE_IDX, JMODE ! loop index
 !-------------------------------------------------------------------------------------
 ! Preliminaries:
 !-------------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_SEAFLUX_N',0,ZHOOK_HANDLE)
 IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('COUPLING_SEAFLUXN: FATAL ERROR DURING ARGUMENT TRANSFER')        
 END IF
@@ -380,4 +384,5 @@ CALL DIAG_INLINE_SEAFLUX_n(PTA, XSST, ZQA, PPA, PPS, PRHOA, PU, PV, PZREF, PUREF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('COUPLING_SEAFLUX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLING_SEAFLUX_n

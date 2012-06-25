@@ -1,5 +1,7 @@
 !######################
 MODULE MODI_CH_DEP_WATER
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   !######################
   !
   INTERFACE
@@ -28,6 +30,8 @@ END MODULE MODI_CH_DEP_WATER
 !
 !###########################################################
      SUBROUTINE CH_DEP_WATER  (PRESA,PUSTAR,PTA,PTRAD,PSV, HSV, PDEP)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   !###########################################################
   !
   !!                   
@@ -93,6 +97,8 @@ END MODULE MODI_CH_DEP_WATER
 
   !Default values
   !--------------
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('CH_DEP_WATER',0,ZHOOK_HANDLE)
   ZWATRC(:,:) = 9999.
   ZRESWAT(:,:)= 9999.0
   ZWATRB(:,:) = 9999.
@@ -159,4 +165,5 @@ END MODULE MODI_CH_DEP_WATER
   !
   PDEP(:,:) = 1. / ZRESWAT(:,:)
   !
+IF (LHOOK) CALL DR_HOOK('CH_DEP_WATER',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_DEP_WATER

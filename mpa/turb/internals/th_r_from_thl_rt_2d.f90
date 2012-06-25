@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE TH_R_FROM_THL_RT_2D(HFRAC_ICE,PFRAC_ICE,PP,             &
                                   PTHL, PRT, PTH, PRV, PRL, PRI       )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
 !
 !
@@ -39,7 +41,6 @@
 !
 USE MODD_PARAMETERS
 USE MODD_CST
-USE MODE_THERMO
 !USE MODI_COMPUTE_FRAC_ICE_2D
 !
 IMPLICIT NONE
@@ -67,20 +68,22 @@ REAL, DIMENSION(:,:), INTENT(OUT):: PRI    ! vapor mixing ratio (or its tendency
 !
 INTEGER                :: II
 ! Loop control
-REAL                                         :: ZCOEF
+REAL                                         :: ZCOEF,ZXRDRV
 REAL, DIMENSION(SIZE(PP,1),SIZE(PP,2))       :: ZEXN
-REAL, DIMENSION(SIZE(PTHL,1),SIZE(PTHL,2))   :: ZRVSAT,ZCPH,ZRLTEMP  
+REAL, DIMENSION(SIZE(PTHL,1),SIZE(PTHL,2))   :: ZRVSAT,ZCPH
 REAL, DIMENSION(SIZE(PTHL,1),SIZE(PTHL,2))   :: ZT,ZLOVCPEXN,ZLOSCPEXN
+REAL, DIMENSION(SIZE(PTHL,1),SIZE(PTHL,2))   :: ZFOES,ZQSAT
 !----------------------------------------------------------------------------
 !
 !*      1 Initialisation 
 !         --------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TH_R_FROM_THL_RT_2D',0,ZHOOK_HANDLE)
 ZCOEF = 0.8
+ZXRDRV=XRD/XRV
 PRL(:,:)=0.
-PRI(:,:)=0.
-ZRLTEMP(:,:)=0.
 PRV(:,:)=PRT(:,:)
 PTH(:,:)=PTHL(:,:)
 ZEXN(:,:)=(PP(:,:)/XP00) ** (XRD/XCPD)
@@ -88,35 +91,34 @@ ZEXN(:,:)=(PP(:,:)/XP00) ** (XRD/XCPD)
 !       2 Iteration
 !         ---------
 
+!cdir NOVECTOR
     DO II=1,20
       ZT(:,:)=PTH(:,:)*ZEXN(:,:)
 where (ZT(:,:) > 273.15)
 ! warm cloud
-      ZRVSAT = (1-ZCOEF)*QSAT(ZT,PP)*(1+PRT)+(ZCOEF)*PRV(:,:)
-!      CALL COMPUTE_FRAC_ICE_2D(HFRAC_ICE,PFRAC_ICE,PP,ZT) 
-      PFRAC_ICE(:,:) = 0.
-      ZRLTEMP(:,:)=MAX(0.,PRV(:,:)-ZRVSAT(:,:))
-      PRV(:,:)=PRV(:,:)-ZRLTEMP(:,:)
-      PRL(:,:)=PRL(:,:)+PRI(:,:)+ZRLTEMP(:,:)
-      PRI(:,:)    = PFRAC_ICE(:,:)    * (PRL(:,:))
-      PRL(:,:)    = (1-PFRAC_ICE(:,:))* (PRT(:,:) - PRV(:,:))
+      ZFOES(:,:) = EXP( XALPW - XBETAW/ZT(:,:) - XGAMW*LOG(ZT(:,:))  )
+      ZQSAT(:,:) = ZXRDRV*ZFOES(:,:)/PP(:,:) &
+        & / (1.+(ZXRDRV-1.)*ZFOES(:,:)/PP(:,:))
+      ZRVSAT = (1-ZCOEF)*ZQSAT(:,:)*(1+PRT)+(ZCOEF)*PRV(:,:)
+      PRV(:,:) =PRV(:,:)-MAX(0.,PRV(:,:)-ZRVSAT(:,:))
+      PRL(:,:) = PRT(:,:) - PRV(:,:)
       !       2.1 Cph
-      ZCPH(:,:)=XCPD+ XCPV * PRV(:,:)+ XCL * PRL(:,:) + XCI * PRI(:,:)
+      ZCPH(:,:) = XCPD + XCPV * PRV(:,:)+ XCL * PRL(:,:)
       
       !       2.2 L/Cp/EXN
       ZLOVCPEXN(:,:) = (XLVTT + (XCPV-XCL) * (ZT(:,:)-XTT)) &
                         /(ZCPH*ZEXN(:,:))
       ZLOSCPEXN(:,:) = (XLSTT + (XCPV-XCI) * (ZT(:,:)-XTT)) &
                         /(ZCPH*ZEXN(:,:))
-      PTH(:,:)=PTHL(:,:)+ZLOVCPEXN*PRL(:,:)+ZLOSCPEXN(:,:)*PRI(:,:)          
+      PTH(:,:)=PTHL(:,:)+ZLOVCPEXN*PRL(:,:)
 elsewhere
 ! cold shallow cloud not yet coded 
 ! probleme also for the highest level of fire case
-PRL(:,:)=0.
-PRI(:,:)=0.
-PRV(:,:)=PRT(:,:)
-PTH(:,:)=PTHL(:,:)
+      PRL(:,:)=0.
+      PRV(:,:)=PRT(:,:)
+      PTH(:,:)=PTHL(:,:)
 endwhere   
     ENDDO
    
+IF (LHOOK) CALL DR_HOOK('TH_R_FROM_THL_RT_2D',1,ZHOOK_HANDLE)
 END SUBROUTINE TH_R_FROM_THL_RT_2D

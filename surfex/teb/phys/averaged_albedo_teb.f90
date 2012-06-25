@@ -1,5 +1,7 @@
 !     #####################################
       MODULE MODI_AVERAGED_ALBEDO_TEB
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################
 INTERFACE
       SUBROUTINE AVERAGED_ALBEDO_TEB(PZENITH,                      &
@@ -42,6 +44,8 @@ END MODULE MODI_AVERAGED_ALBEDO_TEB
                      PALB_WALL, PSVF_WALL,                         &
                      TSNOW_ROOF, TSNOW_ROAD,                       &
                      PDIR_ALB_TOWN, PSCA_ALB_TOWN                  )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###################################################
 !
 !!**** *AVERAGED_ALBEDO_TEB* computes averaged albedo for TEB scheme
@@ -126,6 +130,8 @@ REAL, DIMENSION(SIZE(PBLD)) :: ZABS_SW_SNOW_ROOF! on roads and roofs
 !* snow fractions
 !  --------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AVERAGED_ALBEDO_TEB',0,ZHOOK_HANDLE)
 GMASK(:) = .FALSE.
 CALL SNOW_FRAC_ROAD(TSNOW_ROAD%WSNOW(:,1,1),GMASK,ZDN_ROAD,ZDF_ROAD)
 CALL SNOW_FRAC_ROOF(TSNOW_ROOF%WSNOW(:,1,1),GMASK,ZDN_ROOF,ZDF_ROOF)
@@ -149,4 +155,5 @@ CALL URBAN_SOLAR_ABS(ZDIR_SW, ZSCA_SW, PZENITH,                    &
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AVERAGED_ALBEDO_TEB',1,ZHOOK_HANDLE)
 END SUBROUTINE AVERAGED_ALBEDO_TEB

@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_READ_PREP_SURF_ATM_CONF
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE READ_PREP_SURF_ATM_CONF(HPROGRAM,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT)
@@ -18,6 +20,8 @@ END MODULE MODI_READ_PREP_SURF_ATM_CONF
 !
 !     #######################################################
       SUBROUTINE READ_PREP_SURF_ATM_CONF(HPROGRAM,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *READ_PREP_SURF_ATM_CONF* - routine to read the configuration for
@@ -89,6 +93,8 @@ LOGICAL           :: GFOUND         ! Return code when searching namelist
 !-------------------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_PREP_SURF_ATM_CONF',0,ZHOOK_HANDLE)
 CFILE     = '                         '
 CFILETYPE = '      '
 !
@@ -120,4 +126,5 @@ ENDIF
 !
 !------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_PREP_SURF_ATM_CONF',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PREP_SURF_ATM_CONF

@@ -241,6 +241,8 @@ SUBROUTINE SUDYN(KULOUT)
 !   F. Vana  13-Jan-2008: corrected setup for SLHD (including TL/AD)
 !   K. Yessad (Aug 2009): prune some unused obsolete options.
 !   F. Vana  16-Oct-2009: option NSPLTHOI + new SLHD triggering by D2
+!   K. Yessad (Nov 2009): prune lpc_old.
+!   I. Santos, I. Martinez (Mar 2010): Variable map factor for RTM.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -254,7 +256,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NMSMAX
 USE YOMGEM   , ONLY : VAH      ,NSTTYP   ,RSTRET   ,NGPTOT   ,VP00     ,RNLGINC
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LNHDYN   ,&
- & LELAM    ,NSTOP    ,LRUBC    ,LVERCOR  ,LPC_OLD  ,LPC_NESC ,&
+ & LELAM    ,NSTOP    ,LRUBC    ,LVERCOR  ,LPC_NESC ,&
  & LPC_NESCT,LPC_FULL ,N2DINI   ,LPC_CHEAP
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYNA  , ONLY : LSLHD    ,LSLHD_STATIC,LGWADV   ,LSLHD_W  ,&
@@ -301,6 +303,8 @@ USE YOM_YGFL , ONLY : YQ       ,YQ_NL    ,YCVGQ
 USE YOMGC    , ONLY : GM
 USE YOEWCOU  , ONLY : LWCOU
 USE YOMLDDH  , ONLY : LSDDH
+USE YEMDYN   , ONLY : LESIDG  ,ESCGMAP
+USE YEMGEO   , ONLY : LMRT
 USE TESTVAR_MIX  , ONLY : SETUP_TESTVAR
 
 !     ------------------------------------------------------------------
@@ -331,7 +335,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sualdynb.intfb.h"
 #include "sudyn_setgflattr.intfb.h"
 #include "suehdf.intfb.h"
+#include "sueheg.intfb.h"
 #include "sueldynb.intfb.h"
+#include "suesmap.intfb.h"
 #include "suhdf.intfb.h"
 #include "suhdir.intfb.h"
 #include "suhdu.intfb.h"
@@ -984,6 +990,7 @@ ZEPS=100.0_JPRB*TINY(1.0_JPRB)
 LLSTRSG=(.NOT.LELAM).AND.(ABS(RSTRET-1.0_JPRB)>ZEPS)
 LSTRHD=LLSTRSG.AND.(NCONF<900)
 LSIDG=LLSTRSG.AND.(NCONF<900).AND.(NSTOP > 0.OR.NEINI /= 0)
+LESIDG = LELAM.AND.(NCONF<900).AND.LMRT.AND.(ABS(RSTRET-1.0_JPRB)>.1_JPRB)
 
 !*       3.03  NH 2D model.
 
@@ -1270,6 +1277,12 @@ ELSE
     WRITE(KULOUT,*) 'LSETTLST ONLY WORKS WITH LTWOTL=T'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
+  ! * Use .NOT.(LPC_NESCT.OR.LSETTLST)=T (not coded any more)?
+  IF (LSLAG.AND.LTWOTL.AND.(.NOT.(LPC_NESCT.OR.LSETTLST))) THEN
+    ! * Use SL2TL scheme with LPC_NESCT=F and LSETTLST=F?
+    WRITE(KULOUT,*) ' LPC_NESCT or LSETTLST must be T in the SL2TL.'
+    CALL ABOR1('SUDYN: ABOR1 CALLED')
+  ENDIF
   ! * Use LSETTLS=T when not coded?
   IF (LSETTLS.AND..NOT.(NWLAG == 3.AND.NTLAG == 3.AND.NVLAG == 3 &
      & .AND.LTWOTL)) THEN  
@@ -1427,33 +1440,21 @@ IF( LPC_CHEAP.AND..NOT.LPC_NESC )THEN
   WRITE(KULOUT,*) 'LPC_CHEAP WITH .NOT.LPC_NESC not yet coded'
   CALL ABOR1('SUDYN: ABOR1 CALLED')
 ENDIF
-! *  Use LPC_OLD when not available?
-IF( LPC_OLD.AND..NOT.LNHDYN )THEN
-  WRITE(KULOUT,*) &
-   & 'Old D3 Predictor/Corrector (LPC_OLD) works for NH dynamics only'
-  CALL ABOR1('SUDYN: ABOR1 CALLED')
-ENDIF
-! * Consistency between NSITER and (LPC_OLD or LPC_FULL or LRUBC):
+! * Consistency between NSITER and (LPC_FULL or LRUBC):
 IF (NSITER < 0) THEN
   WRITE(KULOUT,*) 'Negative value of NSITER is not allowed'
   CALL ABOR1('SUDYN: ABOR1 CALLED')
 ENDIF
-IF( NSITER==0.AND.((LPC_OLD.AND.LNHDYN).OR.LPC_FULL) )THEN
-  WRITE(KULOUT,*) 'No iterations NSITER=0 but LPC_OLD or LPC_FULL is .T.'
-  WRITE(KULOUT,*) 'A lot of meaningless allocations'
+IF( NSITER==0.AND.LPC_FULL )THEN
+  WRITE(KULOUT,*) 'No iterations NSITER=0 but LPC_FULL is .T.'
   CALL ABOR1('SUDYN: ABOR1 CALLED')
 ENDIF
-IF( NSITER>0.AND..NOT.((LPC_OLD.AND.LNHDYN).OR.LPC_FULL))THEN
-  WRITE(KULOUT,*) 'dynamics with NSITER>0 needs LPC_OLD or LPC_FULL'          
+IF( NSITER>0.AND..NOT.LPC_FULL)THEN
+  WRITE(KULOUT,*) 'dynamics with NSITER>0 needs LPC_FULL'          
   CALL ABOR1('SUDYN: ABOR1 CALLED')
 ENDIF
 IF(NSITER==0 .AND. LRUBC) THEN
   WRITE(KULOUT,*) 'When LRUBC=true, at least one PC scheme must be plugged on'
-  CALL ABOR1('SUDYN: ABOR1 CALLED')
-ENDIF
-! * Check that one (and no more) PC scheme is plugged on.
-IF( LPC_OLD.AND.LPC_FULL )THEN
-  WRITE(KULOUT,*) 'Two versions of iterative scheme are ON'          
   CALL ABOR1('SUDYN: ABOR1 CALLED')
 ENDIF
 ! * Use LPC_FULL for leap-frog schemes?
@@ -1610,6 +1611,9 @@ ENDIF
 IF (NSTOP > 0.OR.NEINI /= 0) THEN
   IF (LSIDG) THEN
     CALL SUSMAP(KULOUT,SCGMAP(1,1),SCGMAP(1,2),SCGMAP(1,3))
+  ENDIF
+  IF (LESIDG) THEN
+    CALL SUESMAP(KULOUT,ESCGMAP(1),ESCGMAP(2),ESCGMAP(3))
   ENDIF
   IF (LSTRHD) THEN
     CALL SUSPGM(KULOUT,GMR(1,1),GMR(1,2))
@@ -1799,6 +1803,10 @@ ELSEIF(NSTOP > 0.OR.NEINI /= 0) THEN
   IF (LSIDG) THEN
     SITIME=-1.0_JPRB
     CALL SUHEG
+  ENDIF
+  IF (LESIDG) THEN
+    SITIME=-1.0_JPRB
+    CALL SUEHEG
   ENDIF
   SIBI(1,1)=1.0_JPRB/SIVP(1)
 

@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE CH_GAUSS(PIN,POUT,KDIM,KFAIL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    #############################
 
 !!****  *CH_GAUSS*-inversion of a squared matrix using pivot search
@@ -66,6 +68,8 @@ REAL, DIMENSION(KDIM)      :: ZCOL             ! 1D work array
 !!    ---------------------
 
 !*    copy PIN into workarray ZWORK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_GAUSS',0,ZHOOK_HANDLE)
 ZWORK(:,:) = PIN(:,:)
 
 !*    initialize permutation array IORDER
@@ -88,6 +92,7 @@ elimination_loop : DO JJ = 1, KDIM
     ENDIF
     IF (KFAIL.EQ.0) STOP 1
     KFAIL = 1
+    IF (LHOOK) CALL DR_HOOK('CH_GAUSS',1,ZHOOK_HANDLE)
     RETURN
   ENDIF error
 
@@ -129,5 +134,6 @@ ENDDO
 !* set KFAIL to success value 0
 KFAIL = 0
 
+IF (LHOOK) CALL DR_HOOK('CH_GAUSS',1,ZHOOK_HANDLE)
 RETURN
 END SUBROUTINE CH_GAUSS

@@ -12,13 +12,14 @@ MODULE GMV_SUBS_MOD
 !   N. Wedi and K. Yessad (Nov 2007): NHX allocated also if (LGWADV+ND4SYS=2).
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Sep 2008): remove lpc_xidt.
+!   K. Yessad (Nov 2009): prune lpc_old.
 ! End Modifications
 !-------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE TYPE_GMVS, ONLY : TYPE_T0
 USE YOMCT0   , ONLY : LTWOTL   ,LNHDYN   ,LVERCOR  ,LPC_NESC , &
- &                    LPC_FULL ,LTENC    ,LPC_OLD  ,NCONF    ,LSLAG
+ &                    LPC_FULL ,LTENC    ,NCONF    ,LSLAG
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS  ,NFTHER   ,LADER    , &
  &                    LUVDER   ,LVOR     ,NUNDEFLD
 USE YOMDYNA  , ONLY : LGWADV   ,NVDVAR   ,LRDBBC   ,LNHX     ,LNHXDER  , &
@@ -240,7 +241,6 @@ YT9%MVWVNL = NUNDEFLD
 YT9%MSVDNL_SI = NUNDEFLD
 YT9%MSPDNL = NUNDEFLD
 YT9%MSPDNL_SI = NUNDEFLD
-YT9%MYNL = NUNDEFLD
 YT9%MDIV = NUNDEFLD
 YT9%MVOR = NUNDEFLD
 YT9%MUL = NUNDEFLD
@@ -394,10 +394,6 @@ IF (LTWOTL) THEN
           IPT = IPT+1
           YT9%MSPDNL_SI=IPT
         ENDIF
-      ENDIF
-      IF(LPC_OLD)THEN
-        IPT = IPT+1
-        YT9%MYNL=IPT
       ENDIF
       IF (NVDVAR==4) THEN
         IPT = IPT+1
@@ -556,7 +552,7 @@ WRITE(NULOUT,*)' MEDOT=',YT9%MEDOT,' MUNL=',YT9%MUNL,&
  & ' MVNL=',YT9%MVNL,' MTNL=',YT9%MTNL  
 WRITE(NULOUT,*)' MSPNL=',YT9%MSPNL,' MVCASRS=',YT9%MVCASRS,&
  & ' MRDLASR=',YT9%MRDLASR,' MVWVNL=',YT9%MVWVNL  
-WRITE(NULOUT,*)' MSPDNL=',YT9%MSPDNL,' MYNL=',YT9%MYNL,&
+WRITE(NULOUT,*)' MSPDNL=',YT9%MSPDNL,&
  & ' MDIV=',YT9%MDIV,' MVOR=',YT9%MVOR  
 WRITE(NULOUT,*)' MUL=',YT9%MUL,' MVL=',YT9%MVL,' MSPD=',YT9%MSPD,&
  & ' MSPDL=',YT9%MSPDL,' MSPDM=',YT9%MSPDM  

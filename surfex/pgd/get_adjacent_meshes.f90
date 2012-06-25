@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_GET_ADJACENT_MESHES
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
 !
@@ -22,6 +24,8 @@ END MODULE MODI_GET_ADJACENT_MESHES
 !
 !     ##############################################################
       SUBROUTINE GET_ADJACENT_MESHES(HGRID,KGRID_PAR,KL,PGRID_PAR,KLEFT,KRIGHT,KTOP,KBOTTOM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *GET_ADJACENT_MESHES* get the near grid mesh indices
@@ -70,6 +74,8 @@ INTEGER, DIMENSION(KL),          INTENT(OUT)   :: KBOTTOM   ! bottom mesh index
 !
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_ADJACENT_MESHES',0,ZHOOK_HANDLE)
 SELECT CASE (HGRID)
 !     
   CASE("CONF PROJ ")
@@ -97,4 +103,5 @@ END SELECT
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_ADJACENT_MESHES',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_ADJACENT_MESHES

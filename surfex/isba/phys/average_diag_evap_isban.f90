@@ -1,5 +1,7 @@
 !#############################
 SUBROUTINE AVERAGE_DIAG_EVAP_ISBA_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#############################
 !
 !
@@ -73,6 +75,8 @@ REAL, DIMENSION(:), ALLOCATABLE :: ZSUMPATCH
 !              --------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AVERAGE_DIAG_EVAP_ISBA_N',0,ZHOOK_HANDLE)
 ALLOCATE(ZSUMPATCH(SIZE(XPATCH,1)))
 ZSUMPATCH(:) = 0.
 DO JPATCH=1,SIZE(XPATCH,2)
@@ -278,4 +282,5 @@ DEALLOCATE(ZSUMPATCH)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AVERAGE_DIAG_EVAP_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE AVERAGE_DIAG_EVAP_ISBA_n

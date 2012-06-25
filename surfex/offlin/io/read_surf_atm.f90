@@ -1,4 +1,6 @@
 MODULE MODI_READ_SURF_ATM
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 INTERFACE
 
 !**************************************************************************
@@ -22,6 +24,8 @@ END MODULE MODI_READ_SURF_ATM
 !**************************************************************************
 SUBROUTINE READ_SURF_ATM     (HPROGRAM, HFILE, PFIELD,                    &
                               KFORC_STEP, KNB, KRESP, KINIT               )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !**************************************************************************
 !
 !!    PURPOSE
@@ -85,6 +89,8 @@ CHARACTER(LEN=4), DIMENSION(:), ALLOCATABLE  :: ZF
 !----------------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURF_ATM',0,ZHOOK_HANDLE)
 INI = SIZE(PFIELD,2)
 ALLOCATE(ZF(INI))
 !
@@ -123,4 +129,5 @@ DEALLOCATE(ZF)
 
 LPARTR=.FALSE.
 
+IF (LHOOK) CALL DR_HOOK('READ_SURF_ATM',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURF_ATM

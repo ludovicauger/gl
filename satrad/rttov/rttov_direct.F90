@@ -105,6 +105,7 @@ Subroutine rttov_direct( &
   !        11/10/2007  Move iaernum and iaertyp to profile_aux P.Marguinaud
   !        03/10/2008  Fix bug in checking addsolar
   !        10/02/2009  Flexible interface for tracers (R. Engelen)
+  !        26/01/2010  Add missing DrHook calls (R. El Khatib)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -326,6 +327,7 @@ Subroutine rttov_direct( &
   If( temp_status .ne. errorstatus_success ) Then
     Write( errMessage, '( "rttov_check_temp fatal error ")' )
     Call Rttov_ErrorReport( errorstatus_fatal, errMessage, NameOfRoutine )
+    IF (LHOOK) CALL DR_HOOK('RTTOV_DIRECT',1_jpim,ZHOOK_HANDLE)
     Return
   EndIf
   
@@ -481,6 +483,7 @@ Subroutine rttov_direct( &
            errorstatus(:) = errorstatus_fatal
            Write( errMessage, '( "allocation of aux_prof(i) % debye_prof")' )
            Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
+           IF (LHOOK) CALL DR_HOOK('RTTOV_DIRECT',1_jpim,ZHOOK_HANDLE)
            Return
         End If
      Endif
@@ -1004,7 +1007,7 @@ Subroutine rttov_direct( &
   Allocate(auxrad_stream % down_ref(0:nstreams,profiles(1) % nlevels, nchannels) ,stat= alloc_status(3))
   Allocate(auxrad_stream % cloudy  (0:nstreams,nchannels) ,stat= alloc_status(13))
 
-  if(addsun)then
+  !if(addsun)then
     if(addaerosl.or.addclouds)then
       Allocate(auxrad_stream % FAC1_1    (0:nstreams,nchannels) ,stat= alloc_status(14))
       Allocate(auxrad_stream % FAC2_1    (0:nstreams,nchannels) ,stat= alloc_status(15))
@@ -1028,7 +1031,7 @@ Subroutine rttov_direct( &
       Allocate(auxrad_stream % FAC6_3    (0:nstreams,nchannels ),stat= alloc_status(33))
       Allocate(auxrad_stream % FAC7_3    (0:nstreams,nchannels) ,stat= alloc_status(34))
     endif
-  endif
+  !endif
 
   If( Any(alloc_status /= 0) ) Then
      errorstatus(:) = errorstatus_fatal
@@ -1137,7 +1140,7 @@ Subroutine rttov_direct( &
   endif
 
 
-  if(addsun)then
+  !if(addsun)then
     if(addaerosl.or.addclouds)then
       DeAllocate(auxrad_stream % FAC1_1    ,stat= alloc_status(1))
       DeAllocate(auxrad_stream % FAC2_1    ,stat= alloc_status(2))
@@ -1169,7 +1172,7 @@ Subroutine rttov_direct( &
         Return
       endif
     endif
-  endif
+  !endif
 
   Deallocate(auxrad % layer   ,stat= alloc_status(1))
   Deallocate(auxrad % surfair ,stat= alloc_status(2))
@@ -1264,6 +1267,7 @@ Subroutine rttov_direct( &
   If( temp_status .eq. errorstatus_fatal ) Then
     Write( errMessage, '( "rttov_alloc_temp fatal error ")' )
     Call Rttov_ErrorReport( errorstatus_fatal, errMessage, NameOfRoutine )
+    IF (LHOOK) CALL DR_HOOK('RTTOV_DIRECT',1_jpim,ZHOOK_HANDLE)
     Return
   EndIf
 

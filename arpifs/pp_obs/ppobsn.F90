@@ -1,5 +1,5 @@
 SUBROUTINE PPOBSN(KDLEN,KLEN,KDCOUNT,CDPAR,KSET,KOBSTYPE,KCOUNT,PALTI,POROG,&
- & PRESH5,PRESF5,PUF5,PVF5,PTF5,PQF5,PTSF5,KDPP,PXPP)  
+ & PTF5,PQF5,PTSF5,KDPP,PXPP)  
 !****-------------------------------------------------------------------
 !****   PPOBSN : CANARI SURFACE POST-PROCESSING FOR SNOW
 !****   ------
@@ -10,7 +10,7 @@ SUBROUTINE PPOBSN(KDLEN,KLEN,KDCOUNT,CDPAR,KSET,KOBSTYPE,KCOUNT,PALTI,POROG,&
 !**   INTERFACE
 !**   ---------
 !**   CALL PPOBSN(KDLEN,CDPAR,KSET,PALTI,POROG,
-!**  &            PRESH5,PRESF5,PUF5,PVF5,PTF5,PQF5,PTSF5,
+!**  &            PTF5,PQF5,PTSF5,
 !**  &            KDPP,PXPP)
 
 !     WHERE KDLEN   : FIRST DIMENSION (OBSERVATIONS)
@@ -22,10 +22,6 @@ SUBROUTINE PPOBSN(KDLEN,KLEN,KDCOUNT,CDPAR,KSET,KOBSTYPE,KCOUNT,PALTI,POROG,&
 !           KCOUNT  : COUNTER OF DATA PER OBS
 !           PALTI   : OBS. OROGRAPHY
 !           POROG   : MODEL OROGRAPHY
-!           PRESH5  : HALF LEVEL PRESSURES
-!           PRESF5  : FULL LEVEL PRESSURES
-!           PUF5    : U AT MODEL FULL LEVELS
-!           PVF5    : V AT MODEL FULL LEVELS
 !           PTF5    : T AT MODEL FULL LEVELS
 !           PQF5    : Q AT MODEL FULL LEVELS
 !           PTSF5   : MODEL'S SURFACE TEMPERATURE
@@ -47,6 +43,7 @@ SUBROUTINE PPOBSN(KDLEN,KLEN,KDCOUNT,CDPAR,KSET,KOBSTYPE,KCOUNT,PALTI,POROG,&
 !        L.Gaytandjieva  00/11/01  Add PTSF5 as input param., ZTOBS - modified,
 !                                  PXPP rewritten as PXPP=ZPXPP1+ZPXPP2
 !        R. El Khatib : 01-08-07 Pruning options
+!        F. Taillefer : 30-04-10 Delete BU snow clim operator (for CY36T2)
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -58,9 +55,8 @@ USE YOMCST   , ONLY : RG       ,RD       ,RTT
 USE YOMCT0   , ONLY : LCANARI
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMANCS  , ONLY : RMDI
-USE QACLIM   , ONLY : LCLIM
 USE YOMDB
-USE GOMS_MIX     , ONLY : YGOMS    ,YGOMCAN
+USE GOMS_MIX , ONLY : YGOMS    ,YGOMCAN
 
 !-----------------------------------------------------------------------
 
@@ -75,10 +71,6 @@ INTEGER(KIND=JPIM)               :: KOBSTYPE ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNT(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALTI(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KDLEN) 
-REAL(KIND=JPRB)                  :: PRESH5(KDLEN,0:NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,NFLEVG) 
-REAL(KIND=JPRB)                  :: PUF5(KDLEN,0:NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVF5(KDLEN,0:NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF5(KDLEN,0:NFLEVG) 
 REAL(KIND=JPRB)                  :: PQF5(KDLEN,0:NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSF5(KDLEN) 
@@ -89,23 +81,17 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXPP(KDLEN,KDCOUNT,KDPP)
 !     ZSNS    : HAUTEUR DE NEIGE.
 !     ZRRRR   : PRECIPITATIONS LIQUIDES
 !     ZRRSN   : PRECIPITATIONS NEIGEUSES
-!     ZCCLITS : CLIMATOLOGIE DE TEMPERATURE DE SURFACE
-!     ZCCLISN : CLIMATOLOGIE DE NEIGE
 
 REAL(KIND=JPRB) :: ZSNS(KDLEN)
 REAL(KIND=JPRB) :: ZRRSN(KDLEN),        ZRRRR(KDLEN)
-REAL(KIND=JPRB) :: ZCCLITS(KDLEN),      ZCCLISN(KDLEN)
 
 INTEGER(KIND=JPIM) :: ILEN, IPOSM, IST, JROF, IMXCNT
 
-REAL(KIND=JPRB) :: ZDTDP, ZDTDZ, ZTCLIMA, ZTOBS, ZPXPP1, ZPXPP2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
 #include "openmp_obs.h"
-!-----------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('PPOBSN',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
 
 !**---------------------------------------------------------------------
 !**  1.  REMPLISSAGE DES TABLEAUX LOCAUX
@@ -130,8 +116,6 @@ DO JROF = IST , ILEN
   ZSNS(JROF)= YGOMS(IPOSM)%SN
   ZRRRR(JROF) = YGOMCAN(IPOSM)%ECPRWA
   ZRRSN(JROF) = YGOMCAN(IPOSM)%ECPRSN
-  ZCCLITS(JROF) = YGOMCAN(IPOSM)%ECCLITS
-  ZCCLISN(JROF) = YGOMCAN(IPOSM)%ECCLISN
 ENDDO
 
 !**---------------------------------------------------------------------
@@ -141,43 +125,9 @@ ENDDO
 DO JROF = IST , ILEN
 
   IF (CDPAR == 'SN') THEN
-    IF (LCLIM) THEN
+    PXPP(JROF,1,1) = ZSNS(JROF)
 
-!  Calcul gradient de temperature pres de la surface
-!  On suppose que le modele a bien 3 niveaux au moins...
-
-      ZDTDP = (PTF5(JROF,NFLEVG) - PTF5(JROF,NFLEVG-2))&
-       & / (PRESF5(JROF,NFLEVG) - PRESF5(JROF,NFLEVG-2))  
-      ZDTDZ = -ZDTDP*RG/RD/PTF5(JROF,NFLEVG-1)
-
-!  Calcul temperature a l'altitude obs
-
-      IF(PALTI(JROF) == RMDI .OR. PALTI(JROF) > 90000._JPRB) THEN
-        ZTOBS = PTF5(JROF,NFLEVG)
-      ELSE
-        ZTOBS = PTSF5(JROF)+ RDTDZ1*(PALTI(JROF)-POROG(JROF))/RG
-!        ZTOBS = PTF5(JROF,NFLEVG)+ ZDTDZ*(PALTI(JROF)-POROG(JROF))/RG
-      ENDIF
-
-!  Calcul valeur climatologique de la hauteur de neige au point d'observation
-
-      IF(PALTI(JROF) == RMDI .OR. PALTI(JROF) > 90000._JPRB) THEN
-        ZTCLIMA = ZCCLITS(JROF)
-      ELSE
-        ZTCLIMA = ZCCLITS(JROF)+ RDTDZ1*(PALTI(JROF)-POROG(JROF))/RG
-      ENDIF
-
-!  Calcul valeur de la hauteur de neige au point d'observation
-
-      ZPXPP1 = 0.5_JPRB * MAX(0.0_JPRB, RTT + 3.0_JPRB - ZTCLIMA)
-      ZPXPP2 = (ZSNS(JROF)-ZCCLISN(JROF)) * MAX(0.0_JPRB,RTT+3.0_JPRB-ZTOBS) / 3.0_JPRB
-      PXPP(JROF,1,1) = ZPXPP1 + ZPXPP2
-
-    ELSE
-      PXPP(JROF,1,1) = ZSNS(JROF)
-    ENDIF
-
-  ELSEIF (CDPAR == 'RR')     THEN
+  ELSEIF (CDPAR == 'RR') THEN
 
 !  ZRRRR est le flux de precipitations non-neigeuses cumulees sur la meme
 !  duree que l'observation

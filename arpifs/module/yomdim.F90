@@ -121,10 +121,6 @@ INTEGER(KIND=JPIM) :: NFLEN
 ! NFD2D  : number of 2D fields in the dynamics
 ! NFC2D  : number of 2D fields in the boundaries
 ! NPPM   : Number of interpolation methods in post-processing
-! NFPPYX : Maximum number of modern dyn.met. post-processed fields
-! NFPPYE : as long as SUPP is called after SUDIM/SUALLO,
-!            NFPPYE = 1, if LMDYPP = .FALSE. (after SUALLO)
-!            NFPPYE = NFPPYX if LMDYPP = .TRUE., but it could become more flex
 ! NFGPPC : number of (2D) fields in PC gridpoint buffer GPPCBUF
 ! NS3D   : number of 3D fields in spectral space
 ! NS2D   : number of 2D fields in spectral space
@@ -137,8 +133,6 @@ INTEGER(KIND=JPIM) :: NF3D
 INTEGER(KIND=JPIM) :: NFD2D
 INTEGER(KIND=JPIM) :: NFC2D
 INTEGER(KIND=JPIM) :: NPPM
-INTEGER(KIND=JPIM) :: NFPPYX
-INTEGER(KIND=JPIM) :: NFPPYE
 INTEGER(KIND=JPIM) :: NFGPPC
 INTEGER(KIND=JPIM) :: NS3D
 INTEGER(KIND=JPIM) :: NS2D
@@ -170,9 +164,7 @@ LOGICAL :: LSPT
 ! NSPEC  : number of complex spectral coefficients (local, i.e. on this PE)
 ! NSPEC2 = 2*NSPEC
 ! NSPEC2MX : maximun NSPEC2 among all PEs
-! NSMIN  : lower truncation for configuration 911.
 ! NTCMAX : truncation order for transmission coefficients.
-! NMTCMAX: truncation order for transmission coefficients in longitude.
 ! NCMAX  : upper trunc. order for dilatation matrices (used in TRAGEO, fullpos)
 ! NCPEC  : number of complex spectral coefficients for truncation NCMAX (local)
 ! NCPEC2 : 2*NCPEC, where NCPEC (local)
@@ -191,9 +183,7 @@ INTEGER(KIND=JPIM) :: NSPEC2G
 INTEGER(KIND=JPIM) :: NSPEC
 INTEGER(KIND=JPIM) :: NSPEC2
 INTEGER(KIND=JPIM) :: NSPEC2MX
-INTEGER(KIND=JPIM) :: NSMIN
 INTEGER(KIND=JPIM) :: NTCMAX
-INTEGER(KIND=JPIM) :: NMTCMAX
 INTEGER(KIND=JPIM) :: NCMAX
 INTEGER(KIND=JPIM) :: NCPEC
 INTEGER(KIND=JPIM) :: NCPEC2

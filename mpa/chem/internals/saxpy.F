@@ -1,5 +1,7 @@
 !     ######spl
       subroutine saxpy(n,sa,sx,incx,sy,incy)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c
 c     constant times a vector plus a vector.
 c     uses unrolled loop for increments equal to one.
@@ -9,8 +11,16 @@ c
       real sx(*),sy(*),sa
       integer i,incx,incy,ix,iy,m,mp1,n
 c
-      if(n.le.0)return
-      if (sa .eq. 0.0) return
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SAXPY',0,ZHOOK_HANDLE)
+      if(n.le.0) THEN 
+        IF (LHOOK) CALL DR_HOOK('SAXPY',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
+      if (sa .eq. 0.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('SAXPY',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       if(incx.eq.1.and.incy.eq.1)go to 20
 c
 c        code for unequal increments or equal increments
@@ -25,6 +35,7 @@ c
         ix = ix + incx
         iy = iy + incy
    10 continue
+      IF (LHOOK) CALL DR_HOOK('SAXPY',1,ZHOOK_HANDLE)
       return
 c
 c        code for both increments equal to 1
@@ -37,7 +48,10 @@ c
       do 30 i = 1,m
         sy(i) = sy(i) + sa*sx(i)
    30 continue
-      if( n .lt. 4 ) return
+      if( n .lt. 4 )  THEN 
+        IF (LHOOK) CALL DR_HOOK('SAXPY',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
    40 mp1 = m + 1
       do 50 i = mp1,n,4
         sy(i) = sy(i) + sa*sx(i)
@@ -45,5 +59,6 @@ c
         sy(i + 2) = sy(i + 2) + sa*sx(i + 2)
         sy(i + 3) = sy(i + 3) + sa*sx(i + 3)
    50 continue
+      IF (LHOOK) CALL DR_HOOK('SAXPY',1,ZHOOK_HANDLE)
       return
       end

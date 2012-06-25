@@ -1,5 +1,7 @@
 !     ######################################################################
       SUBROUTINE READ_ARRANGE_COVER(HPROGRAM,OWATER_TO_NATURE,OTOWN_TO_ROCK)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################################################
 !
 USE MODI_READ_SURF
@@ -26,6 +28,8 @@ INTEGER           :: IBUGFIX    ! surface bugfix
 !
 !------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_ARRANGE_COVER',0,ZHOOK_HANDLE)
 YRECFM='VERSION'
 CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
 !
@@ -41,4 +45,5 @@ END IF
 !
 !------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_ARRANGE_COVER',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_ARRANGE_COVER

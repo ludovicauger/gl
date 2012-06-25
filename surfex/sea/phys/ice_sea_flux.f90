@@ -1,4 +1,6 @@
 MODULE MODI_ICE_SEA_FLUX
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -61,6 +63,8 @@ END MODULE MODI_ICE_SEA_FLUX
                             PPS, PQSAT,                                     &
                             PSFTH, PSFTQ, PUSTAR,                           &
                             PCD, PCDN, PCH, PRI, PRESA, PZ0HSEA             )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################################
 !
 !
@@ -170,6 +174,8 @@ REAL, DIMENSION(SIZE(PTA)) :: ZRRCOR    ! correction od CD, CH, CDN due to moist
 !       1.     Initializations
 !              ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ICE_SEA_FLUX',0,ZHOOK_HANDLE)
 ZDIRCOSZW=1.
 !
 PRI(:) = XUNDEF
@@ -266,4 +272,5 @@ PUSTAR(:) = SQRT(ZUSTAR2(:))
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ICE_SEA_FLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE ICE_SEA_FLUX

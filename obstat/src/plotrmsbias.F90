@@ -1,5 +1,6 @@
 subroutine plotrmsbias(js,js2,inbin,cbin,zvaly,ztop,zbot,ztick,xdim,ydim, &
                        yamtitle,xampop,zgap,ldairs,lgps,ldiasi,lradarwindelvaz, &
+                       lradarreflelvaz,lradarhure,&
                        ldplotbias,ldplotchannel,ldplotchannel2,itrim,itrimloc,itrim2,itrimloc2,&
                        ztrimvaly,ztrimvaly2)
 
@@ -33,7 +34,7 @@ real, intent(in) :: zgap       ! amount of x & y space used as margin
 logical, intent(in) :: ldairs  ! True if AIRS data is plotted
 logical, intent(in) :: lgps    ! True if GPS data is plotted
 logical, intent(in) :: ldiasi   ! True if IASI data is plotted
-logical, intent(in) :: lradarwindelvaz ! True if radar wind by azimuth and elevation is plotted
+logical, intent(in) :: lradarwindelvaz , lradarreflelvaz, lradarhure! True if radar wind by azimuth and elevation is plotted
 logical, intent(in) :: ldplotbias    ! True if bias curves are plotted
 logical, intent(in) :: ldplotchannel(inbin)  ! True if channels are included in plot
 logical, intent(in) :: ldplotchannel2(inbin) ! True if channels are included in plot(overlay)
@@ -88,7 +89,7 @@ do jitm=1,sta(js)%nbitm
   llmean=any(sta(js)%itm(jitm)==(/iqi1_item,iqi3_item/))
   do jp=1,inbin
     ipop=sta(js)%pop(jp,1,1,jitm)
-    if (lradarwindelvaz) then
+    if (lradarwindelvaz.or.lradarhure.or.lradarreflelvaz) then
       ipop=0
       DO jp2=1,sta(js)%nbbin2
         IF (sta(js)%pop(jp,jp2,1,jitm) >= 1) &
@@ -98,7 +99,7 @@ do jitm=1,sta(js)%nbitm
     if (ipop>=minpop .and. ipop>0 .and. ldplotchannel(jp)) then
       zval=sta(js)%stat(jp,1,1,jitm,idxavg)/float(ipop)
       if (llsquareroot) zval=sqrt(max(zval,0.))
-      if (lradarwindelvaz) then
+      if (lradarwindelvaz.or.lradarhure.or.lradarreflelvaz) then
         zval=0.
         ival=0
         DO jp2=1,sta(js)%nbbin2
@@ -130,7 +131,7 @@ if (loverlay) then
                &  itmval==irsigbest_item .or. itmval==irsigaest_item)
     do jp=1,inbin
       ipop=sta2(js2)%pop(jp,1,1,itm2loc)
-      if (lradarwindelvaz) then
+      if (lradarwindelvaz.or.lradarhure.or.lradarreflelvaz) then
         ipop=0
         DO jp2=1,sta2(js2)%nbbin2
           IF (sta2(js2)%pop(jp,jp2,1,itm2loc) >= 1) &
@@ -140,7 +141,7 @@ if (loverlay) then
       if (ipop>=minpop .and. ipop>0 .and. ldplotchannel2(jp)) then
         zval=sta2(js2)%stat(jp,1,1,itm2loc,idxavg)/float(ipop)
         if (llsquareroot) zval=sqrt(max(zval,0.))
-        if (lradarwindelvaz) then
+        if (lradarwindelvaz.or.lradarhure.or.lradarreflelvaz) then
           zval=0.
           ival=0
           DO jp2=1,sta2(js2)%nbbin2
@@ -207,6 +208,14 @@ if (lfixaxes) then            ! option to override axes with hard-coded values.
     xmin=-4.
     xmax=4.
     xint=1.
+    elseif (sta(js)%par(1)==192) then     ! radar refl
+    xmin=0.
+    xmax=10.
+    xint=2.
+    elseif (sta(js)%par(1)==29) then ! radar hure
+    xmin=0.
+    xmax=90.
+    xint=10.
   elseif (ldairs) then  ! AIRS Tb bias
     if (MOD(sta(js)%flagsel,20)==5.or.MOD(sta(js)%flagsel,20)==10.or.MOD(sta(js)%flagsel,20)==11) then 
       xmin=-1.                            ! AIRS used or cloud cleared
@@ -324,7 +333,7 @@ elseif (llobsvalue) then
   call psetc('AXIS_TITLE_TEXT','OBS.VALUE')
 elseif (llsquarerootfound .or. llmean) then
   call psetc('AXIS_TITLE_TEXT','MEAN')
-elseif (lradarwindelvaz) then
+elseif (lradarwindelvaz.or.lradarhure.or.lradarreflelvaz) then
   call psetc('AXIS_TITLE_TEXT','Mean BIAS')
 else
   call psetc('AXIS_TITLE_TEXT','BIAS')
@@ -392,7 +401,7 @@ do jitm=1,sta(js)%nbitm
     if (itm2loc==nindef) cycle
     do jp=1,inbin
       ipop=sta2(js2)%pop(jp,1,1,itm2loc)
-      if (lradarwindelvaz) then
+      if (lradarwindelvaz.or.lradarhure.or.lradarreflelvaz) then
         ipop=0
         DO jp2=1,sta2(js2)%nbbin2
           IF (sta2(js2)%pop(jp,jp2,1,itm2loc) >= 1) &
@@ -403,7 +412,7 @@ do jitm=1,sta(js)%nbitm
       if(ipop>=minpop .and. ldplotchannel2(jp)) then
         zvalx(jp)=sta2(js2)%stat(jp,1,1,itm2loc,idxavg)/(float(ipop)*xunit)
         if (llsquareroot) zvalx(jp)=sqrt(max(zvalx(jp)*xunit,0.))/xunit
-        if (lradarwindelvaz) then
+        if (lradarwindelvaz.or.lradarhure.or.lradarreflelvaz) then
           zvalx(jp)=0.
           ival=0
           DO jp2=1,sta2(js2)%nbbin2
@@ -464,7 +473,7 @@ do jitm=1,sta(js)%nbitm
         ipop=sta2(js2)%pop(jp,1,1,jitm)
         ipopb=sta2(js2)%pop(ipb,1,1,jitm)
         ipopa=sta2(js2)%pop(ipa,1,1,jitm)
-        if (lradarwindelvaz) then
+        if (lradarwindelvaz.or.lradarhure.or.lradarreflelvaz) then
           ipop=0
           ipopb=0
           ipopa=0
@@ -501,7 +510,7 @@ do jitm=1,sta(js)%nbitm
   ! Main curves
   do jp=1,inbin
     ipop=sta(js)%pop(jp,1,1,jitm)
-    if (lradarwindelvaz) then
+    if (lradarwindelvaz.or.lradarhure.or.lradarreflelvaz) then
       ipop=0
       DO jp2=1,sta(js)%nbbin2
         IF (sta(js)%pop(jp,jp2,1,jitm) >= 1) &
@@ -512,7 +521,7 @@ do jitm=1,sta(js)%nbitm
     if (ipop>=minpop .and. ldplotchannel(jp)) then
       zvalx(jp)=sta(js)%stat(jp,1,1,jitm,idxavg)/(float(ipop)*xunit)
       if (llsquareroot) zvalx(jp)=sqrt(max(zvalx(jp)*xunit,0.))/xunit
-      if (lradarwindelvaz) then
+      if (lradarwindelvaz.or.lradarhure.or.lradarreflelvaz) then
         zvalx(jp)=0.
         ival=0
         DO jp2=1,sta(js)%nbbin2
@@ -572,7 +581,7 @@ do jitm=1,sta(js)%nbitm
       ipop=sta(js)%pop(jp,1,1,jitm)
       ipopb=sta(js)%pop(ipb,1,1,jitm)
       ipopa=sta(js)%pop(ipa,1,1,jitm)
-      if (lradarwindelvaz) then
+      if (lradarwindelvaz.or.lradarhure.or.lradarreflelvaz) then
         ipop=0
         ipopb=0
         ipopa=0

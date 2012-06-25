@@ -11,6 +11,8 @@
                                  PCAPE, PTIMEC,                              &
                                  KFTSTEPS,                                   &
                                  PDTEVRF, PPRLFLX, PPRSFLX                   )
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !    #########################################################################
 !
 !!**** Uses modified Fritsch-Chappell closure
@@ -209,6 +211,8 @@ LOGICAL, DIMENSION(KLON,KLEV) :: GWORK4    ! work array
 !               ----------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONVECT_CLOSURE',0,ZHOOK_HANDLE)
 PSPR(:)   = 0.
 ZTIMC(:,:) = 0.
 ZTHES2(:) = 0.
@@ -655,4 +659,5 @@ PSPR(:) = ZPRMELT(:) * ( 1. - ZMELDPTH(:) / XMELDPTH )
 PSPR(:) = MAX( 0., PSPR(:) )
 !
 !
+IF (LHOOK) CALL DR_HOOK('CONVECT_CLOSURE',1,ZHOOK_HANDLE)
 END SUBROUTINE CONVECT_CLOSURE

@@ -1,5 +1,7 @@
 !     ###################
       MODULE MODI_SOILDIF
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###################
 !
 !
@@ -87,6 +89,8 @@ END MODULE MODI_SOILDIF
                        PHCAPSOILZ, PCONDDRYZ, PCONDSLDZ,                       &
                        PBCOEF, PWSAT, PMPOTSAT,                                &
                        PSOILCONDZ, PSOILHCAPZ                                  )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  *SOIL*  
@@ -218,6 +222,8 @@ REAL, DIMENSION(SIZE(PVEG)) :: ZFF, ZCF !heat capacity of the flood
 !*       0.     Initialization:
 !               ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SOILDIF',0,ZHOOK_HANDLE)
 ZMATPOT(:,:)      = XUNDEF
 ZFROZEN2DF(:,:)   = XUNDEF
 ZUNFROZEN2DF(:,:) = XUNDEF
@@ -331,6 +337,7 @@ PCT(:) = 1. / ( (1.-PVEG(:))*(1.-PFFG(:)) / PCG(:)     &
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SOILDIF',1,ZHOOK_HANDLE)
 END SUBROUTINE SOILDIF
 
 

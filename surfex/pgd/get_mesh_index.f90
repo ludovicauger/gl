@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_GET_MESH_INDEX
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE GET_MESH_INDEX(KLUOUT,PLAT,PLON,KINDEX,KSSO,KISSOX,KISSOY)
@@ -21,6 +23,8 @@ END MODULE MODI_GET_MESH_INDEX
 !
 !     ##############################################################
       SUBROUTINE GET_MESH_INDEX(KLUOUT,PLAT,PLON,KINDEX,KSSO,KISSOX,KISSOY)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *GET_MESH_INDEX* get the grid mesh where point (lat,lon) is located
@@ -75,6 +79,8 @@ INTEGER, DIMENSION(SIZE(PLAT)) :: IISSOY
 !*    1.     Get position
 !            ------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_MESH_INDEX',0,ZHOOK_HANDLE)
 SELECT CASE (CGRID)
 !     
   CASE("CONF PROJ ","LONLAT REG","GAUSS     ","IGN      ")
@@ -107,4 +113,5 @@ END SELECT
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_MESH_INDEX',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_MESH_INDEX

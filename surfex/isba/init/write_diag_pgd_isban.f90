@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_WRITE_DIAG_PGD_ISBA_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITE_DIAG_PGD_ISBA_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_WRITE_DIAG_PGD_ISBA_n
 !
 !     #########################################
       SUBROUTINE WRITE_DIAG_PGD_ISBA_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *WRITE_DIAG_PGD_ISBA_n* - writes the ISBA physiographic diagnostic fields
@@ -85,6 +89,8 @@ REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK
 !
 !         Initialisation for IO
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_PGD_ISBA_N',0,ZHOOK_HANDLE)
 CALL INIT_IO_SURF_n(HPROGRAM,'NATURE','ISBA  ','WRITE')
 !
 !* Leaf Area Index
@@ -291,5 +297,6 @@ ENDIF
 CALL END_IO_SURF_n(HPROGRAM)
 !
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_PGD_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_DIAG_PGD_ISBA_n
 

@@ -8,6 +8,7 @@ PROGRAM CHECK_LIMITS
 !      -----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMLUN   , ONLY : NULOUT,  NULNAM
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMRIP   , ONLY : RTIMST
@@ -18,6 +19,7 @@ USE YOMCST   , ONLY : RDAY
 IMPLICIT NONE
 
 CHARACTER (LEN = 14) ::  CL_FNAME1,CL_FNAME3
+INTEGER(KIND=JPIM), PARAMETER      ::   JPMXLEV=200
     
 INTEGER(KIND=JPIM) :: I_SSABN
 INTEGER(KIND=JPIM) :: inxlon,i
@@ -40,15 +42,20 @@ REAL(KIND=JPRB)    :: Z_SZZ0N,Z_SDEPN,ZEPS,ZPEPS
          
 ALLOCATABLE :: zsur1,zsur3,Z_WSAT,ZLSM,ZIVEG,ZD2,Z_SAB,Z_VEG,Z_LAI,Z_WPMX,Z_WSMX,Z_WP,Z_WS
           
-LOGICAL :: llmap
+LOGICAL :: LLERR,LLMAP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
          
 !      -----------------------------------------------------------------
 namelist/namcheck_limits/ CL_FNAME1,CL_FNAME3 
 !      -----------------------------------------------------------------
 
-#include "echien.intfb.h"
+INTERFACE
+#include "echien.h"
+#include "sucst_ifsaux.h"
+END INTERFACE
+
 #include "sucst.intfb.h"
+#include "sudyncore.intfb.h"
 #include "updcal.intfb.h"
 
 #include "fcttim.h"
@@ -138,10 +145,21 @@ ENDIF
  
 IUDATE=IDATEF1(1)*10000+IDATEF1(2)*100+IDATEF1(3)
  
+LLERR=.TRUE.
+OPEN (NULNAM,FILE='fort.4',STATUS='OLD',FORM='FORMATTED',ERR=904)
+LLERR=.FALSE.
+904  CONTINUE
+IF (LLERR) THEN
+  WRITE(NULOUT,'(''check_limits : namelist - problem to open fort.4'')')
+  CALL ABOR1('CHECK_LIMITS : namelist - problem to open fort.4')
+ENDIF
+
+CALL SUDYNCORE          ! yomdyncore
 CALL SUCST(6,IUDATE,IUSSSS,0)
- 
+CLOSE(NULNAM)
+
+CALL SUCST_IFSAUX
 ZVT1 = RTIMST
-      
 call fadies(irep,13,idatef3)
  
 if (irep/=0) then
@@ -182,6 +200,7 @@ if (ZVT1/=ZVT3) then
 endif
 
 !      checking cadre
+iniver=JPMXLEV
        
 call echien('CADRE LECTURE   ',ityptr,llmap,itronc,inlati,&
  & inxlon,inlopa,zsinla,iniver,zref,zvalh,zvbh,1,ZPEPS,6)  
@@ -234,11 +253,11 @@ endif
 
 ZIVEG=0._JPRB
 
-call facile(IREP,11,'SURF',1,'IND.Z_VEG.DOMI',ZIVEG,.FALSE.)
+call facile(IREP,11,'SURF',1,'IND.VEG.DOMI',ZIVEG,.FALSE.)
 
 if (irep/=0) then
 
-  write(*,*) 'pb in reading surf IND.Z_VEG.DOMI in file1',irep
+  write(*,*) 'pb in reading SURF IND.VEG.DOMI in file1',irep
   stop
 
 endif

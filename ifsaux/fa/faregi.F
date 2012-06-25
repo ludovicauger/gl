@@ -1,4 +1,6 @@
       SUBROUTINE FAREGI ( CDCLEF, KVAL, KOPT )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C      Ce sous-programme controle (lecture/ecriture) les options
@@ -59,6 +61,8 @@ C**
 C     0.  -  INITIALISATIONS ET ALLOCATIONS PREALABLES
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FAREGI',0,ZHOOK_HANDLE)
       IREP=0
       IF (LLPREA) THEN
 C
@@ -330,7 +334,10 @@ C
         INIMES=NIMSGA
       ENDIF
 C
-      IF (INIMES.EQ.0) RETURN
+      IF (INIMES.EQ.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('FAREGI',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       CLNSPR='FAREGI'
       INUMER=JPNIIL
@@ -343,5 +350,6 @@ C
       CALL FAIPAR (INUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,
      S             CLNSPR,.FALSE.)
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FAREGI',1,ZHOOK_HANDLE)
       END

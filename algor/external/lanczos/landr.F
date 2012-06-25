@@ -1,5 +1,7 @@
       SUBROUTINE LANDR(N,LDOBSC,LANMAX,MAXPRS,CONDM,ENDL,ENDR,EV,KAPPA,
      *                 J,NEIG,RITZ,BND,W,NW,IERR,MSGLVL,KPROC)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C  .... The program make a Lanczos run using a linear operator that acts
 C .... through a user supplied subroutine called OPK in order to compute
@@ -90,6 +92,8 @@ C     %end%
 C
 C     .... check input data
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LANDR',0,ZHOOK_HANDLE)
       MT = 6*N + 1 + 4*LANMAX
       IF (EV.GT.0) MT = MT + LANMAX*LANMAX
       IERR = 0
@@ -100,7 +104,10 @@ C
       IF (MAXPRS.GT.LANMAX) IERR = IERR + 16
       IF (LANMAX.GT.N) IERR = IERR + 32
       IF (MT.GT.NW) IERR = IERR + 64
-      IF (IERR.GT.0) RETURN
+      IF (IERR.GT.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('LANDR',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C     .... compute machine precision
 C
@@ -152,6 +159,7 @@ C        CALL RITVEC(...,W(LSQ6),W(NQ(4)),W(N1),IERR,MSGLVL)
      *   CALL RITVEC(N,J,EV,KAPPA,RNM,RITZ,BND,W(L2),W(L3),W(LSQ6),
      *               W(NQ(4)),W(N1),IERR,MSGLVL)
       END IF
+      IF (LHOOK) CALL DR_HOOK('LANDR',1,ZHOOK_HANDLE)
       RETURN
 C
 99999 FORMAT (/1X,'About the underlying floating-point arithmetic...',

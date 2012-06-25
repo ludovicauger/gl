@@ -10,6 +10,8 @@ C    Calculate the aerosol chemical speciation and water content.
 
       SUBROUTINE RPMARES ( SO4, HNO3, NO3, NH3, NH4, RH, TEMP,
      &                     ASO4, ANO3, AH2O, ANH4, GNH3, GNO3) 
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 C-----------------------------------------------------------------------
 C
@@ -312,6 +314,8 @@ C...convert into micromoles/m**3
  
 ccc      WRITE( 10, * ) 'SO4, NO3, NH3 ', SO4, NO3, NH3
 Ciamodels3 merge NH3/NH4 , HNO3,NO3 here
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('RPMARES',0,ZHOOK_HANDLE)
       TSO4 = MAX( 0.0, SO4 / MWSO4  )
       TNO3 = MAX( 0.0, (NO3 / MWNO3 + HNO3 / MWHNO3) )
       TNH4 = MAX( 0.0, (NH3 / MWNH3 + NH4 / MWNH4)  )
@@ -390,6 +394,7 @@ c      to a very small value and return.
           AH2O = 0.0
           GNH3 = MAX(FLOOR,GNH3)
           GNO3 = MAX(FLOOR,GNO3)
+          IF (LHOOK) CALL DR_HOOK('RPMARES',1,ZHOOK_HANDLE)
           RETURN
        END IF
        
@@ -456,6 +461,7 @@ C...  set nitrate to zero and RETURN if complex roots are found
               ASO4 = TSO4 * MWSO4
               ANO3 = 0.0
               ANH4 = YNH4 * MWNH4
+              IF (LHOOK) CALL DR_HOOK('RPMARES',1,ZHOOK_HANDLE)
               RETURN
             END IF
 
@@ -476,6 +482,7 @@ C...Since both roots are positive, select smaller root.
           ASO4 = TSO4 * MWSO4
           ANO3 = XNO3 * MWNO3
           ANH4 = YNH4 * MWNH4
+          IF (LHOOK) CALL DR_HOOK('RPMARES',1,ZHOOK_HANDLE)
           RETURN
 
         END IF
@@ -519,6 +526,7 @@ C...Check for complex roots, if so set nitrate to zero and RETURN
             ANO3 = 0.0
             ANH4 = YNH4 * MWNH4
 ccc            WRITE( 10, * ) ' COMPLEX ROOTS '
+            IF (LHOOK) CALL DR_HOOK('RPMARES',1,ZHOOK_HANDLE)
             RETURN
           END IF
 
@@ -584,6 +592,7 @@ ccc     &      GAMS( 2, 1 ), GAMS( 2, 2 ), GAMS( 2, 3 ), PHIBAR
             GNO3 = ( TNO3 - XNO3 ) * MWHNO3
             GNH3 = ( TNH4 - YNH4 ) * MWNH3
             AH2O = 1000.0 * WH2O
+            IF (LHOOK) CALL DR_HOOK('RPMARES',1,ZHOOK_HANDLE)
             RETURN
           END IF
 
@@ -598,6 +607,7 @@ C...If after NITR iterations no solution is found, then:
         CALL AWATER ( IRH, TSO4, YNH4, XNO3, AH2O )
         GNO3 = TNO3 * MWHNO3
         GNH3 = ( TNH4 - YNH4 ) * MWNH3
+        IF (LHOOK) CALL DR_HOOK('RPMARES',1,ZHOOK_HANDLE)
         RETURN
 
       ELSE
@@ -626,7 +636,10 @@ C...  per cubic meter of air (1000 g = 1 kg)
 
 C...Check for zero water.      
 
-        IF ( WH2O .EQ. 0.0 ) RETURN
+        IF ( WH2O .EQ. 0.0 )  THEN 
+          IF (LHOOK) CALL DR_HOOK('RPMARES',1,ZHOOK_HANDLE)
+          RETURN
+        ENDIF
         ZSO4 = TSO4 / WH2O 
 
 C...ZSO4 is the molality of total sulfate i.e. MSO4 + MHSO4      
@@ -638,6 +651,7 @@ C...  greater than 11.0 because the model parameters break down
 C...  greater than  9.0 because the model parameters break down
 
         IF ( ZSO4 .GT. 9.0 ) THEN   ! 18 June 97
+          IF (LHOOK) CALL DR_HOOK('RPMARES',1,ZHOOK_HANDLE)
           RETURN
         END IF
 
@@ -733,6 +747,7 @@ C...  and return with good solution
 ccc            WRITE(12,*) RH, STION,HPLUS,ZSO4,MSO4,MHSO4,MNH4,MNA
 ccc            WRITE(11,*) RH, STION, GAMS(1,1),GAMS(1,2),GAMS(1,3),
 ccc     &                  GAMS(2,1),GAMS(2,2),GAMS(2,3), PHIBAR
+            IF (LHOOK) CALL DR_HOOK('RPMARES',1,ZHOOK_HANDLE)
             RETURN
           END IF
 
@@ -743,14 +758,18 @@ C...after NITR iterations, failure to solve the system, no ANO3
         GNO3 = TNO3 * MWHNO3
         ANO3 = 0.0
         CALL AWATER ( IRH, TSO4, TNH4, TNO3, AH2O )      
+        IF (LHOOK) CALL DR_HOOK('RPMARES',1,ZHOOK_HANDLE)
         RETURN
             
       END IF   ! ratio .gt. 2.0
 
+      IF (LHOOK) CALL DR_HOOK('RPMARES',1,ZHOOK_HANDLE)
       END ! end RPMares
 C ///////////////////////////////////////////////////
 C ///////////////////////////////////////////////////
        SUBROUTINE ACTCOF ( CAT, AN, GAMA, MOLNU, PHIMULT )
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 C-----------------------------------------------------------------------
 C
@@ -926,6 +945,8 @@ C  begin body of subroutine ACTCOF
 
 C...compute ionic strength
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('ACTCOF',0,ZHOOK_HANDLE)
       I = 0.0
 
       DO ICAT = 1, NCAT
@@ -951,6 +972,7 @@ C...check for problems in the ionic strength
 c        XMSG = 'Ionic strength is zero...returning zero activities'
 c        CALL M3WARN ( PNAME, 0, 0, XMSG )
         write(*,*)  'Ionic strength is zero...returning zero activities'
+        IF (LHOOK) CALL DR_HOOK('ACTCOF',1,ZHOOK_HANDLE)
         RETURN
 
       ELSE IF ( I .LT. 0.0 ) THEN
@@ -1052,6 +1074,7 @@ c            CALL M3WARN ( PNAME, 0, 0, XMSG )
         END DO
       END DO
  
+      IF (LHOOK) CALL DR_HOOK('ACTCOF',1,ZHOOK_HANDLE)
       RETURN
       END ! actcof 
 
@@ -1066,6 +1089,8 @@ C ///////////////////////////////////
 C ***
 C234567
       subroutine cubic(a2,a1,a0,nr,crutes)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       implicit none
       integer  nr      
       real a2,a1,a0,crutes(3)
@@ -1073,6 +1098,8 @@ C234567
       real*8 dum1,dum2,part1,part2,part3,rrsq,phi,yy1,yy2,yy3
       real*8 costh, sinth
       data sqrt3/1.732050808/, one3rd/0.333333333/
+	  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+	  IF (LHOOK) CALL DR_HOOK('CUBIC',0,ZHOOK_HANDLE)
 	  a2sq=a2*a2
 	  qq=(a2sq-3.*a1)/9.
 	  rr=( a2*(2.*a2sq - 9.*a1) + 27.*a0 )/54.
@@ -1121,6 +1148,7 @@ C     NOW HERE WE HAVE ONLY ONE REAL ROOT
          crutes(3)=0.
       nr=1
       end if
+	  IF (LHOOK) CALL DR_HOOK('CUBIC',1,ZHOOK_HANDLE)
 	  return
 	  end ! cubic	
 c //////////////////////////  
@@ -1130,6 +1158,8 @@ c
 c
 c##############################################################################
       subroutine awater(irhx,mso4,mnh4,mno3, wh2o)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c NOTE!!! wh2o is returned in micrograms / cubic meter
 c         mso4,mnh4,mno3 are in microMOLES / cubic meter      
 c
@@ -1237,6 +1267,8 @@ c     Chan et al.1992, Atmospheric Environment (26A): 1661-1673.
       
 
 c *** check range of per cent relative humidity 
+       REAL(KIND=JPRB) :: ZHOOK_HANDLE
+       IF (LHOOK) CALL DR_HOOK('AWATER',0,ZHOOK_HANDLE)
        irh = irhx
        irh = max(1,irh)
        irh = min(irh,100)
@@ -1362,23 +1394,34 @@ c     and the excess ammonium forms ammonum nitrate
        
        end if 
 c
+       IF (LHOOK) CALL DR_HOOK('AWATER',1,ZHOOK_HANDLE)
        return
        end
 
 c23456789012345678901234567890123456789012345678901234567890123456789012     
       
       function poly4(A,X)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       real poly4
       real A(4), X     
+       REAL(KIND=JPRB) :: ZHOOK_HANDLE
+       IF (LHOOK) CALL DR_HOOK('POLY4',0,ZHOOK_HANDLE)
        poly4 = A(1) + X * ( A(2) + X * ( A(3) + X * ( A(4) )))
+      IF (LHOOK) CALL DR_HOOK('POLY4',1,ZHOOK_HANDLE)
       return
       end
 
       function poly6(A,X)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       real poly6
       real A(6), X 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('POLY6',0,ZHOOK_HANDLE)
       poly6 = A(1) + X * ( A(2) + X * ( A(3) + X * ( A(4) + 
      &           X * ( A(5) + X * (A(6)  )))))
+       IF (LHOOK) CALL DR_HOOK('POLY6',1,ZHOOK_HANDLE)
        return
       end      ! awater
 c //////////////////////////////////////////////////////////////////

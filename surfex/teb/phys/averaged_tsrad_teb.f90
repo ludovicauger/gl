@@ -1,5 +1,7 @@
 !     #####################################
       MODULE MODI_AVERAGED_TSRAD_TEB
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################
 INTERFACE
       SUBROUTINE AVERAGED_TSRAD_TEB(PEMIS_ROOF,PTS_ROOF,     &
@@ -40,6 +42,8 @@ END MODULE MODI_AVERAGED_TSRAD_TEB
                                     PBLD,PWALL_O_HOR,        &
                                     PSVF_ROAD,PSVF_WALL,     &
                                     PEMIS,PTSRAD             )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###################################################
 !
 !!**** *AVERAGED_TSRAD_TEB* computes averaged emissivity and radiative surface
@@ -137,6 +141,8 @@ REAL, DIMENSION(SIZE(PEMIS_ROOF)) :: ZLW_UP      ! outgoing longwave
 !* snow fractions
 !  --------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AVERAGED_TSRAD_TEB',0,ZHOOK_HANDLE)
 GMASK(:) = .FALSE.
 CALL SNOW_FRAC_ROAD(TSNOW_ROAD%WSNOW(:,1,1),GMASK,ZDN_ROAD,ZDF_ROAD)
 CALL SNOW_FRAC_ROOF(TSNOW_ROOF%WSNOW(:,1,1),GMASK,ZDN_ROOF,ZDF_ROOF)
@@ -208,4 +214,5 @@ ZLW_UP(:) = ZLW_RAD(:)                                                      &
 PTSRAD(:)   = ((ZLW_UP(:) - ZLW_RAD(:)*(1.-PEMIS(:))) /PEMIS(:)/XSTEFAN)**0.25
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AVERAGED_TSRAD_TEB',1,ZHOOK_HANDLE)
 END SUBROUTINE AVERAGED_TSRAD_TEB

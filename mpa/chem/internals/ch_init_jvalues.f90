@@ -1,5 +1,7 @@
 !     ######spl
        SUBROUTINE CH_INIT_JVALUES(KDAY, KMONTH, KYEAR, KLUOUT)
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ###################################
 !!
 !!***  *CH_INIT_JVALUES*
@@ -83,6 +85,8 @@ INTEGER                           :: JALB, JKLEV, JSZA, JJVAL
 !        -------------------
 !
 ! Nb of interpolation values for albedo; values = 10
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_INIT_JVALUES',0,ZHOOK_HANDLE)
 NBALB=10
 IF (.NOT.ALLOCATED(XJDATA)) ALLOCATE(XJDATA(NSZA_INCR,NZZ_JVAL,JPJVMAX,NBALB))
   !
@@ -146,4 +150,5 @@ DO JJVAL = 1, JPJVMAX
                 MAXVAL(XJDATA(:,:,JJVAL,:)), MINVAL(XJDATA(:,:,JJVAL,:))
 ENDDO
 !
+IF (LHOOK) CALL DR_HOOK('CH_INIT_JVALUES',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_INIT_JVALUES

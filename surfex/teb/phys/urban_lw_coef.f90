@@ -1,4 +1,6 @@
     MODULE MODI_URBAN_LW_COEF
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -46,6 +48,8 @@ END MODULE MODI_URBAN_LW_COEF
                              PDN, PDF, PESNOW_ROAD,                          &
                              PLW_W_TO_W, PLW_R_TO_W, PLW_W_TO_R, PLW_R_TO_R, &
                              PLW_S_TO_W, PLW_S_TO_R, PLW_N_TO_W, PLW_N_TO_R  )
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ##########################################################################
 !
 !!****  *URBAN_LW_COEF*  
@@ -141,6 +145,8 @@ REAL, DIMENSION(SIZE(PDN)) :: ZAVEMIS_R   ! averaged road emissivity
 !-------------------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('URBAN_LW_COEF',0,ZHOOK_HANDLE)
 ZAVEMIS_R(:) =     PDF(:)  * PEMIS_ROAD (:) &
               +    PDN(:)  * PESNOW_ROAD(:)
 !
@@ -193,4 +199,5 @@ PLW_N_TO_R(:) = XSTEFAN * PEMIS_ROAD(:)     * (1.-PEMIS_WALL(:)) &
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('URBAN_LW_COEF',1,ZHOOK_HANDLE)
 END SUBROUTINE URBAN_LW_COEF

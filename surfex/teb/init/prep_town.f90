@@ -1,5 +1,7 @@
 !   ############################
     MODULE MODI_PREP_TOWN
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_PREP_TOWN
 !     #################################################################################
 SUBROUTINE PREP_TOWN(HPROGRAM,HATMFILE,HATMFILETYPE)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_TOWN* - chooses town scheme to prepare
@@ -64,10 +68,13 @@ CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_TOWN',0,ZHOOK_HANDLE)
 IF (CTOWN=='TEB   ') THEN
   CALL PREP_TEB(HPROGRAM,HATMFILE,HATMFILETYPE)
 END IF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_TOWN',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_TOWN

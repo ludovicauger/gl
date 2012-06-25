@@ -1,6 +1,8 @@
       subroutine m1qn3 (simul,prosca,ctonb,ctcab,n,x,f,g,dxmin,df1,
      /                  epsg,impres,io,mode,niter,nsim,iz,m,mmemo,
      /                  rzdiag, ybar,sbar)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c----
 c
 c     M1QN3, Version 2.0b, December 1993
@@ -92,6 +94,8 @@ c
 c
 c---- impressions initiales et controle des arguments
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('M1QN3',0,ZHOOK_HANDLE)
       if (impres.ge.1)
      /    write (io,900) n,m,dxmin,df1,epsg,niter,nsim,impres
 900   format (/" M1QN3 (Version 2.0b, December 1993): entry point"/
@@ -108,6 +112,7 @@ c
           mode=2
           if (impres.ge.1) write (io,901)
 901       format (/" >>> m1qn3: inconsistent call")
+          IF (LHOOK) CALL DR_HOOK('M1QN3',1,ZHOOK_HANDLE)
           return
       endif
 c
@@ -129,6 +134,7 @@ c
           mode=2
           if (impres.ge.1) write (io,9020)
  9020     format (/" >>> m1qn3: m is set too small in mupdts")
+          IF (LHOOK) CALL DR_HOOK('M1QN3',1,ZHOOK_HANDLE)
           return
       endif
 c
@@ -166,6 +172,7 @@ c
      &        .or.iz(5).lt.1.or.iz(4).gt.iz(3).or.iz(5).gt.iz(3)) then
               mode=2
               if (impres.ge.1) write (io,923)
+              IF (LHOOK) CALL DR_HOOK('M1QN3',1,ZHOOK_HANDLE)
               return
           endif
           if (impres.ge.1) write (io,924)
@@ -274,7 +281,7 @@ c
       call deallocate_ctlvec(rzd)
       call deallocate_ctlvec(rzgg)
       call deallocate_ctlvec(rzaux)
-      return
+      IF (LHOOK) CALL DR_HOOK('M1QN3',1,ZHOOK_HANDLE)
       end
 c
 c-----------------------------------------------------------------------

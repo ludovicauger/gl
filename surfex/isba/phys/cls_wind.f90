@@ -1,5 +1,7 @@
 !#######################
 MODULE MODI_CLS_WIND
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#######################
 !
 INTERFACE
@@ -29,6 +31,8 @@ END MODULE MODI_CLS_WIND
        SUBROUTINE CLS_WIND( PZONA, PMERA, PHW,                 &
                             PCD, PCDN, PRI, PHV,               &
                             PZON10M, PMER10M                   )
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################
 !
 !!****  *PARAMCLS*  
@@ -66,6 +70,8 @@ END MODULE MODI_CLS_WIND
 !!
 !!      Original    26/10/98
 !!      S. Riette   06/2009  height of diagnostic becomes an argument
+!!      S. Riette   01/2010 XUNDEF is sent where forcing level is below heigt of
+!!                          diagnostic (no extrapolation, only interpolation)
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -98,6 +104,8 @@ REAL, DIMENSION(SIZE(PHW)) :: ZLOGU,ZCORU,ZIV
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CLS_WIND',0,ZHOOK_HANDLE)
 PZON10M(:) = XUNDEF
 PMER10M(:) = XUNDEF
 !
@@ -135,10 +143,13 @@ END WHERE
 !
 !
 ZIV(:)=MAX(0.,MIN(1.,(ZLOGU(:)-ZCORU(:))/ZBD(:)))
-PZON10M(:)=PZONA(:)*ZIV(:)
-PMER10M(:)=PMERA(:)*ZIV(:)
+WHERE(PHV(:)<=PHW(:))
+  PZON10M(:)=PZONA(:)*ZIV(:)
+  PMER10M(:)=PMERA(:)*ZIV(:)
+END WHERE
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('CLS_WIND',1,ZHOOK_HANDLE)
 END SUBROUTINE CLS_WIND
 

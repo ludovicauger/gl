@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE READ_IN_LFI_X2(HREC,KI,KJ,PFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READ_IN_LFI_X2* - routine to fill a real 1D array for the externalised surface 
@@ -67,6 +69,8 @@ REAL                :: ZW                   ! work value
 CHARACTER(LEN=20)   :: YREC
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_IN_LFI_X2',0,ZHOOK_HANDLE)
 KRESP = 0
 !
 PFIELD(:,:) = XUNDEF
@@ -145,6 +149,7 @@ END IF
 !
 !----------------------------------------------------------------------------
 !----------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_IN_LFI_X2',1,ZHOOK_HANDLE)
 CONTAINS
 !----------------------------------------------------------------------------
 !----------------------------------------------------------------------------
@@ -161,6 +166,8 @@ CHARACTER(LEN=16)   :: YREC1D
 !----------------------------------------------------------------------------
 !
 !! reading of a 1D field in the file
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('READ_IN_LFI_X2:READ_IN_LFI_XYCOOR',0,ZHOOK_HANDLE)
   IF (YREC=='XX                 ' .OR. YREC=='DX                 ') THEN
     ALLOCATE(ZWORK1D(NIU))
     YREC1D = 'XHAT'
@@ -203,6 +210,7 @@ CHARACTER(LEN=16)   :: YREC1D
 
   DEALLOCATE(ZWORK1D)
 !
+IF (LHOOK) CALL DR_HOOK('READ_IN_LFI_X2:READ_IN_LFI_XYCOOR',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_IN_LFI_XYCOOR
 !-------------------------------------------------------------------------------
 END SUBROUTINE READ_IN_LFI_X2

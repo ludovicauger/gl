@@ -5,6 +5,8 @@
      $                     kencodebits, kmodelid,
      $                     ktimeperiod,
      $                     kret)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
 
@@ -69,6 +71,8 @@ c     1. Write and unpack GRIB-products (fields) from a GRIB-file
 c        -------------------------------------------------------
 c
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('GRIB_WRITE',0,ZHOOK_HANDLE)
       inquire(iolength=nobytes) ngrib(1)
 
 c      write(0,*) 'kcode=',kcode
@@ -136,6 +140,7 @@ c         write(0,*)'i_ngriblen=',i_ngriblen
 
          if (iret_pbio > 0) then
             kret = -1
+            IF (LHOOK) CALL DR_HOOK('GRIB_WRITE',1,ZHOOK_HANDLE)
             return
          endif
          ioutlen = iword * nobytes
@@ -157,6 +162,6 @@ c         write(0,*)'iword, ioutlen=',iword, ioutlen
  9999 continue
       nsec1(16) = isec1_16
 
-      return
+      IF (LHOOK) CALL DR_HOOK('GRIB_WRITE',1,ZHOOK_HANDLE)
       END
 

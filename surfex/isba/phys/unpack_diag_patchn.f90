@@ -1,5 +1,7 @@
 !############################
 MODULE MODI_UNPACK_DIAG_PATCH_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !############################
 !
 INTERFACE
@@ -29,6 +31,8 @@ SUBROUTINE UNPACK_DIAG_PATCH_n(KMASK,KSIZE,KNPATCH,KPATCH,  &
                                PCPL_DRAIN,PCPL_RUNOFF,      &
                                PCPL_LE_FLOOD,PCPL_PFLOOD,   &
                                PCPL_IFLOOD)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##############################################
 !
 !!****  *UNPACK_DIAG_PATCH_n* - unpacks ISBA diagnostics
@@ -110,6 +114,8 @@ INTEGER :: JJ, JI, JSW
 !
 !------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('UNPACK_DIAG_PATCH_N',0,ZHOOK_HANDLE)
 IF (KNPATCH==1) THEN
   !
   IF (N2M>=1) THEN
@@ -336,4 +342,5 @@ DEALLOCATE(XP_FFG          )
 DEALLOCATE(XP_FFV          )
 !------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('UNPACK_DIAG_PATCH_N',1,ZHOOK_HANDLE)
 END SUBROUTINE UNPACK_DIAG_PATCH_n

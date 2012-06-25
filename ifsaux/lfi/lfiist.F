@@ -1,4 +1,6 @@
       SUBROUTINE LFIIST ( KRANG, LDAPFE )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "lficomt.h"
 C****
 C        SOUS-PROGRAMME IMPRIMANT LES STATISTIQUES D'UTILISATION D'UNE
@@ -47,6 +49,8 @@ C**
 C     1.  -  CONTROLES DES PARAMETRES D'APPEL.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFIIST',0,ZHOOK_HANDLE)
       IF (KRANG.LE.0.OR.KRANG.GT.JPNXFI) THEN
         INUMER=JPNIL
       ELSE
@@ -364,6 +368,7 @@ C
         CALL LFIEMS (INUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,CLACTI)
       ENDIF
 C
+      IF (LHOOK) CALL DR_HOOK('LFIIST',1,ZHOOK_HANDLE)
       RETURN
 C
  9010 FORMAT (/,/,T2,110('X'),/,' X',T111,'X',/,' X',T15,
@@ -472,4 +477,5 @@ C
      S        'SUPPRESSED since Opening = ',I6,3(' /',I6),
      S T111,'X',/,' X',T111,'X',/,T2,110('X'),/)
 C
+
       END

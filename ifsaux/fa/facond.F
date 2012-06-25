@@ -1,6 +1,8 @@
       SUBROUTINE FACOND ( KREP,   KNUMER, CDPREF, KNIVAU, CDSUFF,
      S                    PCHAMP, LDCOSP, CDNOMA, KLNOMA, PVALCO,
      S                    KLONGD )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C      Sous-programme de CODAGE d'un CHAMP HORIZONTAL destine a etre
@@ -55,6 +57,8 @@ C**
 C     1.  -  CONTROLES ET INITIALISATIONS.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FACOND',0,ZHOOK_HANDLE)
       LLVERF=.FALSE.
       LLRLFI=.FALSE.
       LLNOMU=.FALSE.
@@ -180,7 +184,10 @@ C
         INIMES=IXNVMS(IRANG)
       ENDIF
 C
-      IF (.NOT.LLFATA.AND.INIMES.NE.2) RETURN
+      IF (.NOT.LLFATA.AND.INIMES.NE.2)  THEN 
+        IF (LHOOK) CALL DR_HOOK('FACOND',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       CLNSPR='FACOND'
 C
@@ -212,5 +219,6 @@ C
       CALL FAIPAR (KNUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,
      S             CDNOMA(1:ILNOMU),LLRLFI)
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FACOND',1,ZHOOK_HANDLE)
       END

@@ -3,20 +3,18 @@ SUBROUTINE STEPO(CDCONF)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDYN   , ONLY : NSITER   ,NCURRENT_ITER
+USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMFPDIM , ONLY : NFPAUXB  ,NFPDYNB
 USE YOMFPSC2 , ONLY : NFPROMA  ,NFPBLOCS
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LALLOPR  ,&
  & LFPOS    ,LOPDIS  ,LCANARI  ,LOBS     ,LRPLANE  ,&
- & LOBSC1   ,LOBSREF  ,LNHDYN   ,&
- & LELAM    ,LRUBC    ,LPC_OLD
+ & LOBSC1   ,LOBSREF  ,LELAM    ,LRUBC
 USE YEMDIM   , ONLY : LECOBI
 USE YEMCT0   , ONLY : NECRIPL  ,NECOTL
 USE YOMCT3   , ONLY : NSTEP
-USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,&
- & LHDOUFD  ,LHDOUP  
+USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP  
 USE YOMECTAB , ONLY : NTSLOTNO
 USE YOMDFPB  , ONLY : HFPBUF   ,NSTAHFPB ,HEFPBUF  ,NESTAHFP ,NELENHFP
 USE YOMAFPB  , ONLY : NLENAFPBL,AFPBUF   ,NSTAAFPB
@@ -24,20 +22,17 @@ USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 USE YOMIOS   , ONLY : NPCKFGX
 USE GRIDPOINT_BUFFERS_MIX , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
- & ALLOCATE_GRIDPOINT_BUFFER,  &
- & DEALLOCATE_GRIDPOINT_BUFFER  
+ & ALLOCATE_GRIDPOINT_BUFFER, DEALLOCATE_GRIDPOINT_BUFFER  
 USE YOMFPC   , ONLY : CFPFMT
 USE YOMFPG   , ONLY : LFPEZO
 USE YOMFPEZO , ONLY : NFPROMEL ,NFPEBLKS
-USE YOMCOAPHY   , ONLY : NPHYINT
-USE YOMSPSDT ,            ONLY : LSPSDT, YSPSDT_AR1, YGPSDT, LWRITE_ARP,&
+USE YOMCOAPHY, ONLY : NPHYINT
+USE YOMSPSDT , ONLY : LSPSDT, YSPSDT_AR1, YGPSDT, LWRITE_ARP,&
      & XCLIP_RATIO_SDT, SDEV_SDT, LCLIP_GRID_SDT
 USE SPECTRAL_ARP_MOD ,    ONLY : EVOLVE_ARP
 USE SPECTRAL_FIELDS_MOD , ONLY : SPECTRAL_NORM
 USE GRIDPOINT_FIELDS_MIX, ONLY : GRIDPOINT_FIELD, &
      & CLIP_GRID, ASSIGNMENT(=)
-
-#ifdef DOC
 
 !**** *STEPO*  - Controls integration job at lowest level
 
@@ -66,8 +61,6 @@ USE GRIDPOINT_FIELDS_MIX, ONLY : GRIDPOINT_FIELD, &
 !   8 : configuration of ETRANSDIRH direct North/South Fourier tr. (LAM)
 !   9 : configuration of SPC        spectral space computations
 !   9 : configuration of ESPCH      spectral space computations (LAM)
-!   9 : configuration of SPAY/SPAWR spectral space computations (NHS)
-!   9 : configuration of ESPAY/ESPAWR spectral space computations (LAM/NHS)
 
 !        Implicit arguments :
 !        --------------------
@@ -77,31 +70,7 @@ USE GRIDPOINT_FIELDS_MIX, ONLY : GRIDPOINT_FIELD, &
 !     -------
 !        See documentation
 
-!     Externals.    IOPACK    - IO handling
-!     ----------    TRANSINVH - inverse spectral transform
-!                   ETRANSINVH - inverse spectral transform (LAM)
-!                   OBSM      - comparison to observations
-!                   TRANSDIRH - direct spectral transform
-!                   ETRANSDIRH - direct spectral transform (LAM)
-!                   SPCH      - spectral space computations.
-!                   ESPCH      - spectral space computations. (LAM)
-!                   ESPAY/ESPAWR - spectral space computations. (LAM/NHS)
-!                   SCAN2H    - interface grid-point computations
-!                   SUALSPA   - allocate spectral array
-!                   WRSPEC    - write out spectral arrays
-!                   USER_CLOCK-timing
-
-!        Called by CNT4 and:
-!                   CACUMTND.
-!                   CADAVR,CAHUCX,CAN1,CAPSCX,CAVTCX.
-!                   CMACAD.
-!                   CNT4AD,CNT4TL.
-!                   COSJC,COSJG,COVOPOB.
-!                   CVAR2,CVAR2AD,CVAR2IN,CVAR2INAD,CVARBL,CVARBLAD.
-!                   DFI3.
-!                   NMDIAG,NMIJC,NNMI2AD,NNMI2TL,NNMI3,NNMI3AD,NNMI3TL.
-!                   OBSIO3D.
-!                   SCALJGG,SIM4D,SUECGES,SUMDFCE.
+!     Externals.    see includes below
 
 !     Reference.
 !     ----------
@@ -159,9 +128,9 @@ USE GRIDPOINT_FIELDS_MIX, ONLY : GRIDPOINT_FIELD, &
 !   11-Jan-2008 Y.Seity Remove call to aro_surf_diagh for surfex 
 !                      (replaced by CDCONF(1:1)='S'in iopack)
 !   13-Jan-2009 F. Vana   remove useless LSPC_FROM_DI key
+!   K. Yessad (Nov 2009): prune lpc_old.
 ! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -176,7 +145,6 @@ LOGICAL,SAVE :: LLRESP=.FALSE.
 
 REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
 REAL(KIND=JPRB), DIMENSION(YGPSDT%NG2D) :: ZMIN2D, ZMAX2D
-INTEGER(KIND=JPIB), EXTERNAL :: GETHWM
 
 CHARACTER(LEN=1) :: CLCONF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -190,8 +158,6 @@ END INTERFACE
 
 #include "abor1.intfb.h"
 #include "ecoupl1.intfb.h"
-#include "espawr.intfb.h"
-#include "espay.intfb.h"
 #include "espch.intfb.h"
 #include "espfp.intfb.h"
 #include "etransdirh.intfb.h"
@@ -205,8 +171,6 @@ END INTERFACE
 #include "posddh.intfb.h"
 #include "prespfpos.intfb.h"
 #include "scan2h.intfb.h"
-#include "spawr.intfb.h"
-#include "spay.intfb.h"
 #include "spec2grid.intfb.h"
 #include "spch.intfb.h"
 #include "sufpsc2b.intfb.h"
@@ -438,29 +402,7 @@ ENDIF
 
 IF (CDCONF(9:9) /= '0') THEN
 
-  IF (CDCONF(9:9) /= 'P') THEN
-!*      iteration of S.-I. solver if required
-!*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!* !!!! This condition could be potential problem for RUBC !!!
-!* !!!! so RUBC need to be run with LPC_OLD=.TRUE.         !!!
-!*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-    IF (NSITER > 0.AND.LNHDYN.AND.LPC_OLD) THEN
-      IF (NCURRENT_ITER == 0) THEN
-        IF (LELAM) THEN
-          CALL ESPAWR
-        ELSE
-          CALL SPAWR
-        ENDIF
-      ELSEIF (NCURRENT_ITER /= 0) THEN
-        IF (LELAM) THEN
-          CALL ESPAY(CDCONF(9:9))
-        ELSE
-          CALL SPAY(CDCONF(9:9))
-        ENDIF
-      ENDIF
-    ENDIF
-  ENDIF
-!*      standard spectral computations
+  !*    standard spectral computations
   IF (LELAM) THEN
     CALL ESPCH(CDCONF(9:9))
   ELSE

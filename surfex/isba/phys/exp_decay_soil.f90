@@ -1,5 +1,7 @@
 !     ######spl
       MODULE MODI_EXP_DECAY_SOIL
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################
 !
 !
@@ -61,6 +63,8 @@ END MODULE MODI_EXP_DECAY_SOIL
 !     ######spl
       SUBROUTINE EXP_DECAY_SOIL_FR (HISBA, PF, PC1SAT, PC2REF, PD_G, PD_ICE, &
                                     PC4REF, PC3, PCONDSAT, PBCOEF, PKSAT_ICE )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  *EXP_DECAY_SOIL_FR*  
@@ -158,6 +162,8 @@ INTEGER                       :: INI
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('EXP_DECAY_SOIL_FR',0,ZHOOK_HANDLE)
 CALL INI_CSTS
 !
 INI=SIZE(PF(:))
@@ -224,11 +230,14 @@ ENDIF
 DEALLOCATE(ZC_DEPTH)
 DEALLOCATE(ZD_G_TOT)
 !
+IF (LHOOK) CALL DR_HOOK('EXP_DECAY_SOIL_FR',1,ZHOOK_HANDLE)
 END SUBROUTINE EXP_DECAY_SOIL_FR
 !
 !-------------------------------------------------------------------------------
 !
 SUBROUTINE EXP_DECAY_SOIL_DIF (PF, PD_G, PROOTFRAC, PCONDSAT)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  *EXP_DECAY_SOIL_DIF*  
@@ -283,6 +292,8 @@ INTEGER                       :: I, INLVLD, IDEPTH, INI
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('EXP_DECAY_SOIL_DIF',0,ZHOOK_HANDLE)
 INLVLD=SIZE(PD_G(:,:),2)
 INI=SIZE(PF)
 !
@@ -331,6 +342,7 @@ ENDDO
 DEALLOCATE(ZC_DEPTH)
 DEALLOCATE(ZD_G_MID)
 !
+IF (LHOOK) CALL DR_HOOK('EXP_DECAY_SOIL_DIF',1,ZHOOK_HANDLE)
 END SUBROUTINE EXP_DECAY_SOIL_DIF
 
 

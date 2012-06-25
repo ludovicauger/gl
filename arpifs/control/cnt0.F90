@@ -15,6 +15,7 @@ USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMVAR   , ONLY : LFDBERR
 USE MPL_MODULE  , ONLY : MPL_BARRIER, MPL_END
 USE YOMSIG,   ONLY : RESTART
+USE SAMIO_MOD
 
 !**** *CNT0*  - Routine which controls the job at level 0.
 
@@ -70,6 +71,8 @@ USE YOMSIG,   ONLY : RESTART
 !        M.Hamrud      01-Dec-2005 Generalized IO scheme
 !        M. Drusch    : 17-01-07  new config 302 / simplified EKF for soil moisture
 !        K. Yessad    : 15-Sep-08 prune conf 951.
+!        F. Taillefer : 10-04-01 change config 931 (main calling routine)
+!        K. Yessad    : 27-Apr-10 prune conf 903 and 940.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -85,6 +88,9 @@ REAL(KIND=JPRB) :: ZCT, ZVT, ZWT, ZRATIO
 CHARACTER (LEN = 9) ::  CLCONF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+INTEGER(KIND=JPIM), SAVE :: IRECUR = 0 ! Current level of recursion in CNT0
+CHARACTER(LEN=7) :: CL_CNT0
+
 !     ------------------------------------------------------------------
 
 INTERFACE
@@ -97,9 +103,7 @@ END INTERFACE
 #include "cgr1.intfb.h"
 #include "cnt1.intfb.h"
 #include "csekf1.intfb.h"
-#include "cormass.intfb.h"
 #include "cprep1.intfb.h"
-#include "cprep5.intfb.h"
 #include "cseaice.intfb.h"
 #include "ctl1.intfb.h"
 #include "cun1.intfb.h"
@@ -108,7 +112,7 @@ END INTERFACE
 #include "freemem.intfb.h"
 #include "gstats_output_ifs.intfb.h"
 #include "incli0.intfb.h"
-#include "inclitc.intfb.h"
+#include "csstbld.intfb.h"
 #include "opdis.intfb.h"
 #include "ppclose.intfb.h"
 #include "ppflush.intfb.h"
@@ -117,7 +121,9 @@ END INTERFACE
 #include "su0yomb.intfb.h"
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CNT0',0,ZHOOK_HANDLE)
+IRECUR = IRECUR + 1
+WRITE(CL_CNT0,'("CNT0<",I1,">")') IRECUR
+IF (LHOOK) CALL DR_HOOK(CL_CNT0,0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 !*       1.    Initialize level 0 commons.
 !              ---------------------------
@@ -213,15 +219,11 @@ ELSEIF(ICONFI == 8)THEN
 ELSEIF(ICONFI == 9)THEN
   IF (NCONF < 950) THEN
     WRITE(UNIT=NULOUT,FMT='('' SETTING UP INITIAL CONDITIONS''&
-     & ,2I6)')ICONFI,NCONF  
-    IF (NCONF == 940) THEN
-      CALL CORMASS
-    ELSEIF (NCONF == 923) THEN
+     & ,2I6)')ICONFI,NCONF
+    IF (NCONF == 923) THEN
       CALL INCLI0
-    ELSEIF (NCONF == 903) THEN
-      CALL CPREP5
     ELSEIF (NCONF == 931) THEN
-      CALL INCLITC
+      CALL CSSTBLD
     ELSEIF (NCONF == 932) THEN
       CALL CSEAICE
     ELSE
@@ -277,12 +279,20 @@ ENDIF
 
 WRITE(NULOUT,*) ' *** END CNT0 *** '
 
+#ifdef PAPI
+IF (LLEND) THEN
+   CALL CSC_PERFMON_END()
+ENDIF
+#endif
+
 IF(LLEND.AND..NOT.LMPOFF) THEN
 !           free all still allocated (fortran) memory ... including NPRCIDS(:)
   CALL FREEMEM()
 
 !           gather memory usage statistics
   CALL getmemstat(NULOUT, 'CNT0')
+
+  CALL SAMIO_END()
 
   IF (NPROC > 1) THEN
     IF(LOUTPUT) THEN
@@ -299,5 +309,6 @@ ENDIF
 
 !      -----------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CNT0',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK(CL_CNT0,1,ZHOOK_HANDLE)
+IRECUR = IRECUR - 1
 END SUBROUTINE CNT0

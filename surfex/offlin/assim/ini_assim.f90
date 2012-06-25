@@ -1,5 +1,7 @@
 !     #####################
       MODULE MODI_INI_ASSIM
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################
 !
 INTERFACE
@@ -15,6 +17,8 @@ END MODULE MODI_INI_ASSIM
 !
 !     ####################
       SUBROUTINE INI_ASSIM 
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################
 !
 !!****  *INI_ASSIM * - routine to initialize the module MODD_ASSIM
@@ -61,6 +65,8 @@ INTEGER :: J
 !
 ! NECHGU : ECHEANCE DU GUESS EN HEURES (0 A 30).
 !
+ REAL(KIND=JPRB) :: ZHOOK_HANDLE
+ IF (LHOOK) CALL DR_HOOK('INI_ASSIM',0,ZHOOK_HANDLE)
  NECHGU = 6
 !
 ! SCALING OF SOIL MOISTURE INCREMENTS WHEN ASSIMILATION WINDOW 
@@ -299,4 +305,5 @@ INTEGER :: J
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INI_ASSIM',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_ASSIM 

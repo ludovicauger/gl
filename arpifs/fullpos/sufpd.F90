@@ -9,16 +9,14 @@ USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUXG   ,NDLUXG   ,&
 USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,LTRACEFP 
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATC    ,RLONC    ,&
  & RDELX    ,RDELY    ,NFPLUX   ,&
- & NFPGUX   ,&
- & RLONW    ,RLONE    ,RLATS    ,RLATN  
+ & NFPGUX   ,NCPLSIZE ,NBITEXP, NBITMANT,&
+ & RLONW    ,RLONE    ,RLATS    ,RLATN  ,LWRITECOMPACT
 USE YEMGEO   , ONLY :       EDELX    ,EDELY    ,&
  & ELONC    ,ELATC    ,ELON0    ,ELAT0    ,RCORI_ACAD ,&
  & LMRT     ,LMAP , RLAT_ACAD, RLON_ACAD 
-USE YOMCT0   , ONLY : LFPART2  ,LELAM  ,LRPLANE, LFPSPEC
+USE YOMCT0   , ONLY : LFPART2  ,LELAM  ,LRPLANE ,LFPSPEC
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMARG   , ONLY : NARGS    ,UGEMU    
-
-#ifdef DOC
 
 !**** *SUFPD*  - INITIALIZE FULL-POS HORIZONTAL SUBDOMAINS
 
@@ -87,10 +85,13 @@ USE YOMARG   , ONLY : NARGS    ,UGEMU
 !        Modified : 05-11-09 S. Martinez (Introduce ATOURX05 domain)
 !        J-D Gril : 06-01-31 Initialization at 0,0 of ELAT0,ELON0
 !                   for latlon cases
+!        Modified : 09-11-16 S. Martinez (Introduce EURAT01 domain)
+!        J-D Gril : 06-01-31 Initialization at 0,0 of ELAT0,ELON0
+!                   for latlon cases
 !    R. El Khatib : 24-Aug-2009 preinitialisations for safety
 !        Modified : 09-11-16 S. Martinez (Introduce EURAT01 domain)
+!    K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -106,16 +107,22 @@ REAL(KIND=JPRB) , ALLOCATABLE :: ZGLON(:,:),ZGLAT(:,:),ZNORX(:,:),ZNORY(:,:),ZGM
 REAL(KIND=JPRB)               :: ZHOOK_HANDLE
 LOGICAL                       :: LLMRT
 
+!     ------------------------------------------------------------------
+
+INTERFACE
+#include "eggx_n.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "eggx_n.intfb.h"
 #include "posnam.intfb.h"
 
 #include "namfpd.h"
 #include "nemgeo.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUFPD',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 ZEPS=EPSILON(1.0_JPRB)*100._JPRB
 ZRD2DG=180.0_JPRB/RPI
 ZDG2RD=RPI/180.0_JPRB
@@ -517,6 +524,13 @@ ELSE
   NFPGUX=0
 ENDIF
 
+!Setup of comapcting parameter for frame coupling file compacting
+LWRITECOMPACT=.FALSE.
+NCPLSIZE=20
+NBITEXP=6
+NBITMANT=11
+
+
 !*       2. READ NAMELIST
 !           -------------
 
@@ -648,5 +662,6 @@ ENDIF
 
 IF (IERR > 0) CALL ABOR1('SUFPD: ABOR1 CALLED')
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPD',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPD

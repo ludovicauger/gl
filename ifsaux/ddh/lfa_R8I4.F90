@@ -1,6 +1,8 @@
 !OPTIONS NODOUBLE
 
       SUBROUTINE LFAAFFC(KLBOUC,KUL,CDNA)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfaaffc* Affichage de caracteres.
       ! --------------------------------------------------------------
@@ -51,13 +53,18 @@
       INTEGER(KIND=JPINTUSR) KLBOUC,KUL,ILONG,IERR,JLONG,ILDTA
       CHARACTER*(*) CDNA
       CHARACTER*400 CLDTA(KLBOUC)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAAFFC',0,ZHOOK_HANDLE)
       CALL LFALECC(KUL,CDNA,KLBOUC,CLDTA,ILONG,IERR)
       DO JLONG=1,ILONG
         CALL LONC(CLDTA(JLONG),ILDTA)
         WRITE(*,'(a)') CLDTA(JLONG)(1:ILDTA)
       ENDDO
+      IF (LHOOK) CALL DR_HOOK('LFAAFFC',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAAFFI(KLBOUC,KUL,CDNA)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfaaffi* Affichage d'entiers.
       ! --------------------------------------------------------------
@@ -108,12 +115,17 @@
       INTEGER(KIND=JPINTUSR) KLBOUC,KUL,ILONG,IERR,JLONG
       CHARACTER*(*) CDNA
       INTEGER(KIND=JPINTUSR) IDTA(KLBOUC)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAAFFI',0,ZHOOK_HANDLE)
       CALL LFALECI(KUL,CDNA,KLBOUC,IDTA,ILONG,IERR)
       DO JLONG=1,ILONG
         PRINT*,IDTA(JLONG)
       ENDDO
+      IF (LHOOK) CALL DR_HOOK('LFAAFFI',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAAFFR(KLBOUC,KUL,CDNA)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfaaffr* Affichage de reels.
       ! --------------------------------------------------------------
@@ -164,12 +176,17 @@
       INTEGER(KIND=JPINTUSR) KLBOUC,KUL,ILONG,IERR,JLONG
       CHARACTER*(*) CDNA
       REAL(KIND=JPREEUSR) ZREEL(KLBOUC)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAAFFR',0,ZHOOK_HANDLE)
       CALL LFALECR(KUL,CDNA,KLBOUC,ZREEL,ILONG,IERR)
       DO JLONG=1,ILONG
         PRINT*,ZREEL(JLONG)
       ENDDO
+      IF (LHOOK) CALL DR_HOOK('LFAAFFR',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAAVAN(KUL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *LFAAVAN* Saute l'article courant dans un fichier LFA.
       ! **** *LFAAVAN* Step over current article in an LFA file.
@@ -303,6 +320,8 @@
       CHARACTER*1 CGTYPO(JPERF)
       CHARACTER*(JPNOMA) CGNA(JPERF)
       COMMON/LFACOMC/CGNOMF,CGTYPO,CGNA
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAAVAN',0,ZHOOK_HANDLE)
       IF(LGPOINT(KUL)) THEN
         !
         ! Le pointeur est avant des donnees.
@@ -314,8 +333,11 @@
         !
         LGPOINT(KUL)=.FALSE.
       ENDIF
+      IF (LHOOK) CALL DR_HOOK('LFAAVAN',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFACAS(KUL,CDNA,CDTYPE,KLONG,KERR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *LFACAS* Renseignements sur un article de fichier LFA.
       ! **** *LFACAS* Get documentation about a LFA article.
@@ -479,6 +501,8 @@
       !
       ! On rend temporairement silencieux et tolerant le logiciel.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFACAS',0,ZHOOK_HANDLE)
       IMES=NMES(KUL)
       NMES(KUL)=0
       LLERF=LGERF(KUL)
@@ -501,8 +525,11 @@
       !
       NMES(KUL)=IMES
       LGERF(KUL)=LLERF
+      IF (LHOOK) CALL DR_HOOK('LFACAS',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFACOP(KULE,CDNAE,CDNAS,KULS)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *LFACOP* Copie d'un article d'un fichier LFA a un autre.
       ! **** *LFACOP* Copy one article from a LFA file to another.
@@ -570,6 +597,8 @@
       !
       ! Renseignements sur l'article cdnae.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFACOP',0,ZHOOK_HANDLE)
       CALL LFACAS(KULE,CDNAE,CLTYPE,ILONG,IERR)
       IF(IERR.EQ.0) THEN
         !
@@ -597,8 +626,11 @@
       ELSE
         PRINT*,'LFACOP/ATTENTION: article ',CDNAE,' inexistant!...'
       ENDIF
+      IF (LHOOK) CALL DR_HOOK('LFACOP',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAECRC(KUL,CDNA,CDCAR,KLONG)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *LFAECRC* Ecriture de caracteres sur fichier LFA.
       ! **** *LFAECRC* Write character data on LFA file.
@@ -742,6 +774,8 @@
       CHARACTER*1 CGTYPO(JPERF)
       CHARACTER*(JPNOMA) CGNA(JPERF)
       COMMON/LFACOMC/CGNOMF,CGTYPO,CGNA
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAECRC',0,ZHOOK_HANDLE)
       IF(NMES(KUL).EQ.2) THEN
         !
         ! Messagerie bavarde.
@@ -789,8 +823,11 @@
       !
       IPROD=INBCARE*KLONG ! nombre total de caracteres sur l'ensemble du tableau.
       CALL LFAIECRCLOC(KUL,CDCAR,INBCARE,KLONG,IPROD)
+      IF (LHOOK) CALL DR_HOOK('LFAECRC',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAECRI(KUL,CDNA,KENTIER,KLONG)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *LFAECRI* Ecriture d'entiers sur fichier LFA.
       ! **** *LFAECRI* Write integer data of LFA file.
@@ -933,6 +970,8 @@
       CHARACTER*1 CGTYPO(JPERF)
       CHARACTER*(JPNOMA) CGNA(JPERF)
       COMMON/LFACOMC/CGNOMF,CGTYPO,CGNA
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAECRI',0,ZHOOK_HANDLE)
       IF(NMES(KUL).EQ.2) THEN
         !
         ! Messagerie bavarde.
@@ -1010,8 +1049,11 @@
           STOP 1
         ENDIF
       ENDIF
+      IF (LHOOK) CALL DR_HOOK('LFAECRI',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAECRR(KUL,CDNA,PREEL,KLONG)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *LFAECRR* Ecriture de reels sur fichier LFA.
       ! **** *LFAECRR* Write real data on LFA file.
@@ -1154,6 +1196,8 @@
       CHARACTER*1 CGTYPO(JPERF)
       CHARACTER*(JPNOMA) CGNA(JPERF)
       COMMON/LFACOMC/CGNOMF,CGTYPO,CGNA
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAECRR',0,ZHOOK_HANDLE)
       IF(NMES(KUL).EQ.2) THEN
         !
         ! Messagerie bavarde.
@@ -1235,8 +1279,11 @@
           STOP 1
         ENDIF
       ENDIF
+      IF (LHOOK) CALL DR_HOOK('LFAECRR',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAERF(KUL,LDERF)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *LFAERF* Niveau d'erreur tolere par le logiciel LFA.
       ! **** *LFAERF* Choose error level of LFA software.
@@ -1379,6 +1426,8 @@
       CHARACTER*1 CGTYPO(JPERF)
       CHARACTER*(JPNOMA) CGNA(JPERF)
       COMMON/LFACOMC/CGNOMF,CGTYPO,CGNA
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAERF',0,ZHOOK_HANDLE)
       IF(NMES(KUL).EQ.2) THEN
         !
         ! Messagerie bavarde.
@@ -1386,8 +1435,11 @@
         PRINT*,'++ lfaerf: lgerf(',KUL,' mis a ',LDERF
       ENDIF
       LGERF(KUL)=LDERF
+      IF (LHOOK) CALL DR_HOOK('LFAERF',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAFER(KUL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *LFAFER* Fermeture de fichier LFA.
       ! **** *LFAFER* Close a LFA file.
@@ -1521,6 +1573,8 @@
       CHARACTER*1 CGTYPO(JPERF)
       CHARACTER*(JPNOMA) CGNA(JPERF)
       COMMON/LFACOMC/CGNOMF,CGTYPO,CGNA
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAFER',0,ZHOOK_HANDLE)
       IF(NMES(KUL).EQ.2) THEN
         !
         ! Messagerie bavarde.
@@ -1528,8 +1582,11 @@
         PRINT*,'++ lfafer: fermeture de l''unite logique ',KUL
       ENDIF
       CLOSE(KUL)
+      IF (LHOOK) CALL DR_HOOK('LFAFER',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAFORVLC(KULE,KULS,CDTYPE,CDNOMA,KNOMAL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfaforvlc* Formatte vers article LFA de caracteres.
       ! **** *lfaforvlc* Formatted data to LFA character article.
@@ -1584,12 +1641,17 @@
       INTEGER(KIND=JPINTUSR) KULE,KULS,KNOMAL,JLONG
       CHARACTER*400 CLVAL(KNOMAL)
       CHARACTER*(*) CDTYPE,CDNOMA
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAFORVLC',0,ZHOOK_HANDLE)
       DO JLONG=1,KNOMAL
         READ(KULE,FMT='(a)') CLVAL(JLONG)
       ENDDO
       CALL LFAECRC(KULS,CDNOMA,CLVAL,KNOMAL)
+      IF (LHOOK) CALL DR_HOOK('LFAFORVLC',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAFORVLI(KULE,KULS,CDTYPE,CDNOMA,KNOMAL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfaforvli* Formatte vers article LFA d'entiers.
       ! **** *lfaforvli* Formatted data to LFA integer article.
@@ -1644,12 +1706,17 @@
       INTEGER(KIND=JPINTUSR) KULE,KULS,KNOMAL,JLONG
       INTEGER(KIND=JPINTUSR) IVAL(KNOMAL)
       CHARACTER*(*) CDTYPE,CDNOMA
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAFORVLI',0,ZHOOK_HANDLE)
       DO JLONG=1,KNOMAL
         READ(KULE,FMT=*) IVAL(JLONG)
       ENDDO
       CALL LFAECRI(KULS,CDNOMA,IVAL,KNOMAL)
+      IF (LHOOK) CALL DR_HOOK('LFAFORVLI',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAFORVLR(KULE,KULS,CDTYPE,CDNOMA,KNOMAL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfaforvlr* Formatte vers article LFA de reels.
       ! **** *lfaforvlr* Formatted data to LFA real article.
@@ -1704,12 +1771,17 @@
       INTEGER(KIND=JPINTUSR) KULE,KULS,KNOMAL,JLONG
       REAL(KIND=JPREEUSR) ZVAL(KNOMAL)
       CHARACTER*(*) CDTYPE,CDNOMA
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAFORVLR',0,ZHOOK_HANDLE)
       DO JLONG=1,KNOMAL
         READ(KULE,FMT=*) ZVAL(JLONG)
       ENDDO
       CALL LFAECRR(KULS,CDNOMA,ZVAL,KNOMAL)
+      IF (LHOOK) CALL DR_HOOK('LFAFORVLR',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAICOPC(KULE,CDNAE,CDNAS,KLONG,KULS)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfaicopc* Copie d'un article caracteres d'un fichier LFA a un autre.
       ! **** *lfaicopc* Copy a character LFA article from one file to another.
@@ -1778,6 +1850,8 @@
       !
       ! Lecture de l'article d'entree.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAICOPC',0,ZHOOK_HANDLE)
       CALL LFALECC(KULE,CDNAE,KLONG,CLBOUC,ILONG,IERR)
       !
       ! Nom de l'article de sortie.
@@ -1791,8 +1865,11 @@
       ! Ecriture sur le fichier de sortie.
       !
       CALL LFAECRC(KULS,CLNAS,CLBOUC,ILONG)
+      IF (LHOOK) CALL DR_HOOK('LFAICOPC',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAICOPI(KULE,CDNAE,CDNAS,KLONG,KULS)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfaicopi* Copie d'un article entier d'un fichier LFA a un autre.
       ! **** *lfaicopi* Copy an integer LFA article from one file to another.
@@ -1869,6 +1946,8 @@
       !
       ! Lecture de l'article d'entree.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAICOPI',0,ZHOOK_HANDLE)
       CALL LFALECI(KULE,CDNAE,KLONG,IBOUC,ILONG,IERR)
       !
       ! Nom de l'article de sortie.
@@ -1904,8 +1983,11 @@
       ! Ecriture sur le fichier de sortie.
       !
       CALL LFAECRI(KULS,CLNAS,IBOUC,ILONG)
+      IF (LHOOK) CALL DR_HOOK('LFAICOPI',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAICOPR(KULE,CDNAE,CDNAS,KLONG,KULS)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfaicopr* Copie d'un article reel d'un fichier LFA a un autre.
       ! **** *lfaicopr* Copy a real LFA article from one file to another.
@@ -1982,6 +2064,8 @@
       !
       ! Lecture de l'article d'entree.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAICOPR',0,ZHOOK_HANDLE)
       CALL LFALECR(KULE,CDNAE,KLONG,ZBOUC,ILONG,IERR)
       !
       ! Nom de l'article de sortie.
@@ -2017,8 +2101,11 @@
       ! Ecriture sur le fichier de sortie.
       !
       CALL LFAECRR(KULS,CLNAS,ZBOUC,ILONG)
+      IF (LHOOK) CALL DR_HOOK('LFAICOPR',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAIDOC(KUL,KTYPE,KLONG,CDNA)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *lfaidoc* Ecriture de l'autodocumentation de l'article: type d'article, longueur et nom.
       ! **** *lfaidoc* Write autodocumentation of a LFA article.
@@ -2091,6 +2178,8 @@
       !
       ! Conversion vers entiers 4 bits.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAIDOC',0,ZHOOK_HANDLE)
       ITYPEESB=KTYPE
       ILONGESB=KLONG
       !
@@ -2100,8 +2189,11 @@
       ILNAESB=ILNA
       WRITE(KUL) ITYPEESB,ILONGESB,ILNAESB &
       ,(ICHAR(CDNA(JNA:JNA)),JNA=1,ILNAESB)
+      IF (LHOOK) CALL DR_HOOK('LFAIDOC',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAIECRCLOC(KUL,CDCAR,KNBCARE,KLONG,KPROD)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfaiecrcloc* Ecriture de caracteres un LFA.
       ! --------------------------------------------------------------
@@ -2159,6 +2251,8 @@
       ! dont les elements sont plus courts (de longueur knbcare).
       ! -------------------------------------------------
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAIECRCLOC',0,ZHOOK_HANDLE)
       DO JLONG=1,KLONG
         CLCAR(JLONG)=CDCAR(JLONG)
       ENDDO
@@ -2168,8 +2262,11 @@
       ! -------------------------------------------------
       !
       WRITE(KUL) CLCAR
+      IF (LHOOK) CALL DR_HOOK('LFAIECRCLOC',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAIECRI4(KUL,KLONG,KENTIER)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfaiecrr4* Ecriture d'entiers la precision imposee 4 octets.
       ! --------------------------------------------------------------
@@ -2224,6 +2321,8 @@
       ! On affecte un tableau dans l'autre
       ! afin que le changement de precision s'opere.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAIECRI4',0,ZHOOK_HANDLE)
       DO JLONG=1,KLONG
         IENTIER(JLONG)=KENTIER(JLONG)
       ENDDO
@@ -2231,8 +2330,11 @@
       ! Ecriture du tableau affecte.
       !
       WRITE(KUL) (IENTIER(JLONG),JLONG=1,KLONG)
+      IF (LHOOK) CALL DR_HOOK('LFAIECRI4',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAIECRI8(KUL,KLONG,KENTIER)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfaiecrr8* Ecriture d'entiers la precision imposee 8 octets.
       ! --------------------------------------------------------------
@@ -2287,6 +2389,8 @@
       ! On affecte un tableau dans l'autre
       ! afin que le changement de precision s'opere.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAIECRI8',0,ZHOOK_HANDLE)
       DO JLONG=1,KLONG
         IENTIER(JLONG)=KENTIER(JLONG)
       ENDDO
@@ -2294,8 +2398,11 @@
       ! Ecriture du tableau affecte.
       !
       WRITE(KUL) (IENTIER(JLONG),JLONG=1,KLONG)
+      IF (LHOOK) CALL DR_HOOK('LFAIECRI8',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAIECRR16(KUL,KLONG,PREEL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfaiecrr16* Ecriture de reels a la precision imposee 16 octets.
       ! --------------------------------------------------------------
@@ -2354,6 +2461,8 @@
       ! On affecte un tableau dans l'autre
       ! afin que le changement de precision s'opere.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAIECRR16',0,ZHOOK_HANDLE)
       DO JLONG=1,KLONG
         ZREEL(JLONG)=PREEL(JLONG)
       ENDDO
@@ -2361,8 +2470,11 @@
       ! Ecriture du tableau affecte.
       !
       WRITE(KUL) (ZREEL(JLONG),JLONG=1,KLONG)
+      IF (LHOOK) CALL DR_HOOK('LFAIECRR16',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAIECRR4(KUL,KLONG,PREEL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfaiecrr4* Ecriture de reels a la precision imposee 4 octets.
       ! --------------------------------------------------------------
@@ -2417,6 +2529,8 @@
       ! On affecte un tableau dans l'autre
       ! afin que le changement de precision s'opere.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAIECRR4',0,ZHOOK_HANDLE)
       DO JLONG=1,KLONG
         ZREEL(JLONG)=PREEL(JLONG)
       ENDDO
@@ -2424,8 +2538,11 @@
       ! Ecriture du tableau affecte.
       !
       WRITE(KUL) (ZREEL(JLONG),JLONG=1,KLONG)
+      IF (LHOOK) CALL DR_HOOK('LFAIECRR4',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAIECRR8(KUL,KLONG,PREEL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfaiecrr8* Ecriture de reels a la precision imposee 8 octets.
       ! --------------------------------------------------------------
@@ -2480,6 +2597,8 @@
       ! On affecte un tableau dans l'autre
       ! afin que le changement de precision s'opere.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAIECRR8',0,ZHOOK_HANDLE)
       DO JLONG=1,KLONG
         ZREEL(JLONG)=PREEL(JLONG)
       ENDDO
@@ -2487,8 +2606,11 @@
       ! Ecriture du tableau affecte.
       !
       WRITE(KUL) (ZREEL(JLONG),JLONG=1,KLONG)
+      IF (LHOOK) CALL DR_HOOK('LFAIECRR8',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAILECCLOC(KUL,CDCAR,KDIMB,KNBCARE,KLONG)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfaileccloc* Lecture d'entiers sur un LFA, convertis en caracteres.
       ! --------------------------------------------------------------
@@ -2616,6 +2738,8 @@
       !
       ! Test de la position du pointeur.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAILECCLOC',0,ZHOOK_HANDLE)
       IF(.NOT.LGPOINT(KUL)) THEN
         !
         ! Le pointeur est avant une autodocumentation.
@@ -2644,8 +2768,11 @@
       ! Position du pointeur.
       !
       LGPOINT(KUL)=.FALSE.
+      IF (LHOOK) CALL DR_HOOK('LFAILECCLOC',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAILECCLOC8(KUL,CDCAR,KDIMB,KNBCARE,KLONG,KPROD)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfaileccloc8* Lecture d'entiers sur un LFA, convertis en caracteres.
       ! --------------------------------------------------------------
@@ -2775,6 +2902,8 @@
       !
       ! Test de la position du pointeur.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAILECCLOC8',0,ZHOOK_HANDLE)
       IF(.NOT.LGPOINT(KUL)) THEN
         !
         ! Le pointeur est avant une autodocumentation.
@@ -2818,8 +2947,11 @@
           CDCAR(JLONG)(JNA:JNA)=CHAR(IASCIIESB(IPOS))
         ENDDO
       ENDDO
+      IF (LHOOK) CALL DR_HOOK('LFAILECCLOC8',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAILECI4(KUL,KLONG,KENTIER)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfaileci4* Lecture d'entiers a 4 octets sur fichier.
       ! --------------------------------------------------------------
@@ -2873,6 +3005,8 @@
       !
       ! Ecriture du tableau affecte.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAILECI4',0,ZHOOK_HANDLE)
       READ(KUL) (IENTIER(JLONG),JLONG=1,KLONG)
       !
       ! On affecte un tableau dans l'autre
@@ -2881,8 +3015,11 @@
       DO JLONG=1,KLONG
         KENTIER(JLONG)=IENTIER(JLONG)
       ENDDO
+      IF (LHOOK) CALL DR_HOOK('LFAILECI4',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAILECI8(KUL,KLONG,KENTIER)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfaileci8* Lecture d'entiers a 8 octets sur fichier.
       ! --------------------------------------------------------------
@@ -2936,6 +3073,8 @@
       !
       ! Ecriture du tableau affecte.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAILECI8',0,ZHOOK_HANDLE)
       READ(KUL) (IENTIER(JLONG),JLONG=1,KLONG)
       !
       ! On affecte un tableau dans l'autre
@@ -2944,8 +3083,11 @@
       DO JLONG=1,KLONG
         KENTIER(JLONG)=IENTIER(JLONG)
       ENDDO
+      IF (LHOOK) CALL DR_HOOK('LFAILECI8',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAILECR16(KUL,KLONG,PREEL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfailecr16* Lecture de reels 16 octets sur fichier.
       ! --------------------------------------------------------------
@@ -3003,6 +3145,8 @@
       !
       ! Ecriture du tableau affecte.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAILECR16',0,ZHOOK_HANDLE)
       READ(KUL) (ZREEL(JLONG),JLONG=1,KLONG)
       !
       ! On affecte un tableau dans l'autre
@@ -3011,8 +3155,11 @@
       DO JLONG=1,KLONG
         PREEL(JLONG)=ZREEL(JLONG)
       ENDDO
+      IF (LHOOK) CALL DR_HOOK('LFAILECR16',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAILECR4(KUL,KLONG,PREEL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfailecr4* Lecture de reels 4 octets sur fichier.
       ! --------------------------------------------------------------
@@ -3066,6 +3213,8 @@
       !
       ! Ecriture du tableau affecte.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAILECR4',0,ZHOOK_HANDLE)
       READ(KUL) (ZREEL(JLONG),JLONG=1,KLONG)
       !
       ! On affecte un tableau dans l'autre
@@ -3074,8 +3223,11 @@
       DO JLONG=1,KLONG
         PREEL(JLONG)=ZREEL(JLONG)
       ENDDO
+      IF (LHOOK) CALL DR_HOOK('LFAILECR4',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAILECR8(KUL,KLONG,PREEL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfailecr8* Lecture de reels 8 octets sur fichier.
       ! --------------------------------------------------------------
@@ -3129,6 +3281,8 @@
       !
       ! Ecriture du tableau affecte.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAILECR8',0,ZHOOK_HANDLE)
       READ(KUL) (ZREEL(JLONG),JLONG=1,KLONG)
       !
       ! On affecte un tableau dans l'autre
@@ -3137,8 +3291,11 @@
       DO JLONG=1,KLONG
         PREEL(JLONG)=ZREEL(JLONG)
       ENDDO
+      IF (LHOOK) CALL DR_HOOK('LFAILECR8',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAIMINMC(KUL,CDNA,CDTYPE,KLONG)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfaiminmc* Extrema d'un article de caracteres de fichier LFA.
       ! --------------------------------------------------------------
@@ -3198,6 +3355,8 @@
       CHARACTER*400 CLDON(KLONG)
       CHARACTER*80 CDNA
       CHARACTER*(*) CDTYPE
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAIMINMC',0,ZHOOK_HANDLE)
       CALL LFALECC(KUL,CDNA,KLONG,CLDON,ILONG,IERR)
       CLDONMIN=CLDON(1)
       CLDONMAX=CLDON(1)
@@ -3213,8 +3372,11 @@
       WRITE(CLLONG,FMT='(i6)') ILONG
       WRITE(*,'(50a)') CDNA(1:ILNOM),'|',CDTYPE,'| l=' &
       ,CLLONG(1:6),', min=',CLDONMIN(1:ILMIN),' max=',CLDONMAX(1:ILMAX)
+      IF (LHOOK) CALL DR_HOOK('LFAIMINMC',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAIMINMI(KUL,CDNA,CDTYPE,KLONG)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfaiminmi* Extrema d'un article d'entiers de fichier LFA.
       ! --------------------------------------------------------------
@@ -3347,6 +3509,8 @@
       CHARACTER*80 CDNA
       CHARACTER*(*) CDTYPE
       INTEGER(KIND=JPINTUSR) IDON(KLONG),IGOL18
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAIMINMI',0,ZHOOK_HANDLE)
       CALL LFALECI(KUL,CDNA,KLONG,IDON,ILONG,IERR)
       IMIN=IDON(1)
       IMAX=IDON(1)
@@ -3382,8 +3546,11 @@
         ,CLLONG(1:6),', min=',CLMIN(1:ILMIN),' max=' &
         ,CLMAX(1:ILMAX),' mea= ',CLMOY(1:ILMOY),' rms= ',CLRCM(1:ILRCM)
       ENDIF
+      IF (LHOOK) CALL DR_HOOK('LFAIMINMI',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAIMINMR(KUL,CDNA,CDTYPE,KLONG)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *lfaiminmr* Extrema d'un article de reels de fichier LFA.
       ! --------------------------------------------------------------
@@ -3516,6 +3683,8 @@
       CHARACTER*80 CDNA
       CHARACTER*(*) CDTYPE
       REAL(KIND=JPREEUSR) ZDON(KLONG)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAIMINMR',0,ZHOOK_HANDLE)
       CALL LFALECR(KUL,CDNA,KLONG,ZDON,ILONG,IERR)
       ZMIN=ZDON(1)
       ZMAX=ZDON(1)
@@ -3548,8 +3717,11 @@
         ,CLLONG(1:6),', min= ',CLMIN(1:ILMIN),' max= ',CLMAX(1:ILMAX) &
         ,' mea= ',CLMOY(1:ILMOY),' rms= ',CLRCM(1:ILRCM)
       ENDIF
+      IF (LHOOK) CALL DR_HOOK('LFAIMINMR',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAINOMA(KASCII,KNOMA,KNA,CDNA)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *LFAINOMA* Passage suite d'entiers ASCII > chaine de caracteres.
       ! --------------------------------------------------------------
@@ -3610,12 +3782,17 @@
       ! du tableau d'entiers kascii.
       ! -------------------------------------------------
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAINOMA',0,ZHOOK_HANDLE)
       CDNA=' '
       DO JNA=1,KNA
         CDNA(JNA:JNA)=CHAR(KASCII(JNA))
       ENDDO
+      IF (LHOOK) CALL DR_HOOK('LFAINOMA',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAIPOS(KUL,CDNA,KERR,KTYPE,KLONG)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *lfaipos* Recherche de la position d'un article dans un fichier LFA.
       ! --------------------------------------------------------------------------
@@ -3776,6 +3953,8 @@
       CHARACTER*(*) CDNA
       CHARACTER*(JPNOMA) CLNA
       CHARACTER*3 CLLANG
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAIPOS',0,ZHOOK_HANDLE)
       CALL LONC(CDNA,ILDNA)
       !
       ! -------------------------------------------------
@@ -3820,6 +3999,7 @@
           KERR=0
           KTYPE=NTYPE(KUL)
           KLONG=NLONG(KUL)
+          IF (LHOOK) CALL DR_HOOK('LFAIPOS',1,ZHOOK_HANDLE)
           RETURN
         ELSE
           !
@@ -3917,6 +4097,7 @@
         !
         IF(NMES(KUL).EQ.2) PRINT*,'lfaipos: Article trouve.'
         KERR=0
+        IF (LHOOK) CALL DR_HOOK('LFAIPOS',1,ZHOOK_HANDLE)
         RETURN
       ELSEIF(CDNA.EQ.' ') THEN
         !
@@ -3927,6 +4108,7 @@
         IF(NMES(KUL).EQ.2) PRINT*,'lfaipos: Article suivant trouve.'
         CDNA=CLNA
         KERR=0
+        IF (LHOOK) CALL DR_HOOK('LFAIPOS',1,ZHOOK_HANDLE)
         RETURN
       ELSE
         !
@@ -3959,6 +4141,7 @@
         ! mais on est en fait en fin de fichier.
         !
         KERR=-10
+        IF (LHOOK) CALL DR_HOOK('LFAIPOS',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
       IF(.NOT.LLREW) THEN
@@ -4002,8 +4185,11 @@
           ,CDNA(1:ILDNA),' inexistant!...'
         ENDIF
       ENDIF
+      IF (LHOOK) CALL DR_HOOK('LFAIPOS',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAITYPE(KTYPE,CDTYPE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *LFAITYPE* Type en clair de donnee LFA.
       ! --------------------------------------------------------------
@@ -4056,6 +4242,8 @@
       INTEGER(KIND=JPINTUSR) KTYPE
       CHARACTER*(*) CDTYPE
       CHARACTER*3 CLLANG
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAITYPE',0,ZHOOK_HANDLE)
       IF(KTYPE.EQ.5) THEN
         ! type=1: reel  128 bits (16 octets).
         CDTYPE='RG'
@@ -4082,8 +4270,11 @@
           STOP 1
         ENDIF
       ENDIF
+      IF (LHOOK) CALL DR_HOOK('LFAITYPE',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFALAF(KUL,KULOUT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *LFALAF* Liste des articles d'un fichier LFA.
       ! **** *LFALAF* Article list of a LFA file.
@@ -4222,6 +4413,8 @@
       CHARACTER*1 CGTYPO(JPERF)
       CHARACTER*(JPNOMA) CGNA(JPERF)
       COMMON/LFACOMC/CGNOMF,CGTYPO,CGNA
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFALAF',0,ZHOOK_HANDLE)
       IF(LGLANG) THEN
         WRITE(KULOUT,'(3a)') 'LFALAF du fichier de nom ' &
         ,CGNOMF(KUL)(1:INDEX(CGNOMF(KUL),' ')),':'
@@ -4294,8 +4487,11 @@
       ! Position du pointeur.
       !
       LGPOINT(KUL)=.FALSE.
+      IF (LHOOK) CALL DR_HOOK('LFALAF',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFALAFT(KUL,CDLIS,KDLIS,KNLIS)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *LFALAFT* Liste des articles d'un fichier LFA sur tableau de caracteres.
       ! **** *LFALAFT* Article list of a LFA file, on an array.
@@ -4443,6 +4639,8 @@
       CHARACTER*1 CGTYPO(JPERF)
       CHARACTER*(JPNOMA) CGNA(JPERF)
       COMMON/LFACOMC/CGNOMF,CGTYPO,CGNA
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFALAFT',0,ZHOOK_HANDLE)
       IF(NMES(KUL).EQ.2) THEN
         !
         ! Messagerie bavarde.
@@ -4501,8 +4699,11 @@
         !
         GOTO 100
       ENDIF
+      IF (LHOOK) CALL DR_HOOK('LFALAFT',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFALECC(KUL,CDNA,KDIMB,CDCAR,KLONG,KERR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *LFALECC* Lecture de caracteres sur fichier LFA.
       ! **** *LFALECC* Read character data on LFA file.
@@ -4666,6 +4867,8 @@
       CHARACTER*1 CGTYPO(JPERF)
       CHARACTER*(JPNOMA) CGNA(JPERF)
       COMMON/LFACOMC/CGNOMF,CGTYPO,CGNA
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFALECC',0,ZHOOK_HANDLE)
       CALL LONC(CDNA,ILNA)
       IF(NMES(KUL).EQ.2) THEN
         !
@@ -4683,6 +4886,7 @@
         ! Erreur retournee par lfaipos.
         ! On la transmet a l'appelant.
         !
+        IF (LHOOK) CALL DR_HOOK('LFALECC',1,ZHOOK_HANDLE)
         RETURN
       ELSEIF(ITYPE.GE.0) THEN
         !
@@ -4703,11 +4907,13 @@
             PRINT*,'LFALECC/ATTENTION: l''article ',CDNA(1:ILNA) &
             ,' n''est pas de type caractere!...'
             KERR=-8
+            IF (LHOOK) CALL DR_HOOK('LFALECC',1,ZHOOK_HANDLE)
             RETURN
           ELSE
             PRINT*,'LFALECC/WARNING: the article ',CDNA(1:ILNA) &
             ,' is not character type!...'
             KERR=-8
+            IF (LHOOK) CALL DR_HOOK('LFALECC',1,ZHOOK_HANDLE)
             RETURN
           ENDIF
         ENDIF
@@ -4742,11 +4948,13 @@
               PRINT*,'LFALECC/ATTENTION: article ',CDNA(1:ILNA) &
               ,' plus long que le tableau devant le recevoir!...'
               KERR=-6
+              IF (LHOOK) CALL DR_HOOK('LFALECC',1,ZHOOK_HANDLE)
               RETURN
             ELSE
               PRINT*,'LFALECC/WARNING: article ',CDNA(1:ILNA) &
               ,' longer than the array supposed to receive it!...'
               KERR=-6
+              IF (LHOOK) CALL DR_HOOK('LFALECC',1,ZHOOK_HANDLE)
               RETURN
             ENDIF
           ENDIF
@@ -4786,12 +4994,14 @@
               ,' plus longue que celle du tableau' &
               ,' devant les recevoir!...'
               KERR=-6
+              IF (LHOOK) CALL DR_HOOK('LFALECC',1,ZHOOK_HANDLE)
               RETURN
             ELSE
               PRINT*,'LFALECC/WARNING: the article elements ',CDNA(1:ILNA) &
               ,' are longer' &
               ,' than those from array supposed to receive them!...'
               KERR=-6
+              IF (LHOOK) CALL DR_HOOK('LFALECC',1,ZHOOK_HANDLE)
               RETURN
             ENDIF
           ENDIF
@@ -4835,8 +5045,11 @@
           CALL LFAILECCLOC(KUL,CDCAR,KDIMB,ITAILFIC,KLONG)
         ENDIF
       ENDIF
+      IF (LHOOK) CALL DR_HOOK('LFALECC',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFALECI(KUL,CDNA,KDIMB,KENTIER,KLONG,KERR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *LFALECI* Lecture d'entiers sur fichier LFA.
       ! **** *LFALECI* Read integer data on LFA file.
@@ -5008,6 +5221,8 @@
       !
       CHARACTER*3 CGDOC
       COMMON/LFADOC/CGDOC
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFALECI',0,ZHOOK_HANDLE)
       CALL LONC(CDNA,ILNA)
       IF(NMES(KUL).EQ.2) THEN
         !
@@ -5027,6 +5242,7 @@
         ! Erreur retournee par lfaipos.
         ! On la transmet a l'appelant.
         !
+        IF (LHOOK) CALL DR_HOOK('LFALECI',1,ZHOOK_HANDLE)
         RETURN
       ELSEIF(CLTYPE(1:1).NE.'I') THEN
         !
@@ -5047,11 +5263,13 @@
             PRINT*,'LFALECI/ATTENTION: l''article ',CDNA(1:ILNA) &
             ,' n''est pas de type entier!...'
             KERR=-8
+            IF (LHOOK) CALL DR_HOOK('LFALECI',1,ZHOOK_HANDLE)
             RETURN
           ELSE
             PRINT*,'LFALECI/WARNING: the article ',CDNA(1:ILNA) &
             ,' is not integer type!...'
             KERR=-8
+            IF (LHOOK) CALL DR_HOOK('LFALECI',1,ZHOOK_HANDLE)
             RETURN
           ENDIF
         ENDIF
@@ -5087,6 +5305,7 @@
             PRINT*,'LFALECI/ATTENTION: article ',CDNA(1:ILNA) &
             ,' plus long que le tableau devant le recevoir!...'
             KERR=-6
+            IF (LHOOK) CALL DR_HOOK('LFALECI',1,ZHOOK_HANDLE)
             RETURN
           ENDIF
         ENDIF
@@ -5149,8 +5368,11 @@
         !
         LGPOINT(KUL)=.FALSE.
       ENDIF
+      IF (LHOOK) CALL DR_HOOK('LFALECI',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFALECR(KUL,CDNA,KDIMB,PREEL,KLONG,KERR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *LFALECR* Lecture de reels sur fichier LFA.
       ! **** *LFALECR* Read real data on LFA file.
@@ -5322,6 +5544,8 @@
       !
       CHARACTER*3 CGDOC
       COMMON/LFADOC/CGDOC
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFALECR',0,ZHOOK_HANDLE)
       CALL LONC(CDNA,ILNA)
       IF(NMES(KUL).EQ.2) THEN
         !
@@ -5341,6 +5565,7 @@
         ! Erreur retournee par lfaipos.
         ! On la transmet a l'appelant.
         !
+        IF (LHOOK) CALL DR_HOOK('LFALECR',1,ZHOOK_HANDLE)
         RETURN
       ELSEIF(CLTYPE(1:1).NE.'R') THEN
         !
@@ -5361,11 +5586,13 @@
             PRINT*,'LFALECR/ATTENTION: l''article ',CDNA(1:ILNA) &
             ,' n''est pas de type reel!...'
             KERR=-8
+            IF (LHOOK) CALL DR_HOOK('LFALECR',1,ZHOOK_HANDLE)
             RETURN
           ELSE
             PRINT*,'LFALECR/WARNING: the article ',CDNA(1:ILNA) &
             ,' is not real type!...'
             KERR=-8
+            IF (LHOOK) CALL DR_HOOK('LFALECR',1,ZHOOK_HANDLE)
             RETURN
           ENDIF
         ENDIF
@@ -5402,6 +5629,7 @@
             ,CDNA(1:ILNA),' plus long que le tableau' &
             ,' devant le recevoir!...'
             KERR=-6
+            IF (LHOOK) CALL DR_HOOK('LFALECR',1,ZHOOK_HANDLE)
             RETURN
           ENDIF
         ENDIF
@@ -5465,8 +5693,11 @@
         !
         LGPOINT(KUL)=.FALSE.
       ENDIF
+      IF (LHOOK) CALL DR_HOOK('LFALECR',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAMES(KUL,KMES)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *LFAMES* Niveau de messagerie du logiciel LFA.
       ! **** *LFAMES* Print out level of LFA software.
@@ -5608,6 +5839,8 @@
       CHARACTER*1 CGTYPO(JPERF)
       CHARACTER*(JPNOMA) CGNA(JPERF)
       COMMON/LFACOMC/CGNOMF,CGTYPO,CGNA
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAMES',0,ZHOOK_HANDLE)
       IF(NMES(KUL).EQ.2) THEN
         !
         ! Messagerie bavarde.
@@ -5616,8 +5849,11 @@
         ,KUL,' porte a ',KMES
       ENDIF
       NMES(KUL)=KMES
+      IF (LHOOK) CALL DR_HOOK('LFAMES',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAMINM(KUL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *LFAMINM* Extrema de tous les articles d'un fichier LFA.
       ! **** *LFAMINM* Extrema of all articles of a given LFA file.
@@ -5751,6 +5987,8 @@
       CHARACTER*(JPNOMA) CGNA(JPERF)
       COMMON/LFACOMC/CGNOMF,CGTYPO,CGNA
       CHARACTER*2 CLTYPE
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAMINM',0,ZHOOK_HANDLE)
       IF(LGLANG) THEN
         WRITE(*,'(3a)') 'LFAMINM du fichier ' &
         ,CGNOMF(KUL)(1:INDEX(CGNOMF(KUL),' ')),':'
@@ -5798,8 +6036,11 @@
         ENDIF
         GOTO 100
       ENDIF
+      IF (LHOOK) CALL DR_HOOK('LFAMINM',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAOUV(KUL,CDNOMF,CDTYPO)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *LFAOUV* Ouverture de fichier LFA.
       ! **** *LFAOUV* Open a LFA file.
@@ -5943,6 +6184,8 @@
       CHARACTER*1 CGTYPO(JPERF)
       CHARACTER*(JPNOMA) CGNA(JPERF)
       COMMON/LFACOMC/CGNOMF,CGTYPO,CGNA
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAOUV',0,ZHOOK_HANDLE)
       CALL LONC(CDNOMF,ILNOMF)
       CALL LONC(CDTYPO,ILTYPO)
       IVERSION=9
@@ -6055,8 +6298,11 @@
         PRINT*,CDTYPO(1:ILTYPO)
         STOP 1
       ENDIF
+      IF (LHOOK) CALL DR_HOOK('LFAOUV',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAPPDEMO
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *LFAPPDEMO* Demonstation du logiciel LFA.
       ! **** *LFAPPDEMO* LFA software demonstration.
@@ -6188,6 +6434,8 @@
       INTEGER(KIND=JPINTUSR) IENT(JPR)
       CHARACTER*200 CLC(JPR)
       CHARACTER*3 CLLANG
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAPPDEMO',0,ZHOOK_HANDLE)
       IR=JPR/2 ! dimension logique.
       LLCAR=.TRUE.
       LLENT=.TRUE.
@@ -6426,8 +6674,11 @@
       ! -------------------------------------------------
       !
       CALL LFAFER(IUL)
+      IF (LHOOK) CALL DR_HOOK('LFAPPDEMO',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAPPLFAC
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *LFAPPLFAC* Extraction sur output standard d'un article de fichier LFA.
       ! **** *LFAPPLFAC* Extract on standard output one LFA article.
@@ -6487,6 +6738,8 @@
       !
       ! Saisie de la ligne de commande.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAPPLFAC',0,ZHOOK_HANDLE)
       INARG=1
       CALL GETARGP(INARG,CLNOMF)
       INARG=2
@@ -6556,8 +6809,11 @@
       ! Fermeture du fichier.
       !
       CALL LFAFER(IUL)
+      IF (LHOOK) CALL DR_HOOK('LFAPPLFAC',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAPPLFACRE
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *LFAPPLFACRE* Creation d'un fichier LFA a partir de la ligne de commande.
       ! **** *LFAPPLFACRE* Create a LFA file from command line.
@@ -6615,6 +6871,8 @@
       !
       ! Saisie de la ligne de commande.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAPPLFACRE',0,ZHOOK_HANDLE)
       INARG=1
       CALL GETARGP(INARG,CLFS)
       IF(CLFS.EQ.' ') THEN
@@ -6637,13 +6895,13 @@
           WRITE(*,FMT='(9a)') &
           'et dont le contenu sera valfic_1 a valfic_n:'
           WRITE(*,FMT='(9a)') &
-          '	- Si valfic_i est un fichier, alors le contenu'
+          '     - Si valfic_i est un fichier, alors le contenu'
           WRITE(*,FMT='(9a)') &
-          '	  de ce fichier sera le contenu de l''article nom_i.'
+          '       de ce fichier sera le contenu de l''article nom_i.'
           WRITE(*,FMT='(9a)') &
-          '	- Si valfic_i n''est pas un fichier, alors c''est la valeur'
+          '     - Si valfic_i n''est pas un fichier, alors c''est la valeur'
           WRITE(*,FMT='(9a)') &
-          '	  du contenu de l''article de longueur 1 nom_i.'
+          '       du contenu de l''article de longueur 1 nom_i.'
           WRITE(*,FMT='(9a)') ' '
           WRITE(*,FMT='(9a)') 'Exemple:'
           WRITE(*,FMT='(9a)') ' '
@@ -6684,13 +6942,13 @@
           'and contents of these articles will be ' &
           ,'fil_name_1 to fil_name_n:'
           WRITE(*,FMT='(9a)') &
-          '	- If fil_name_i is a file, then its contents'
+          '     - If fil_name_i is a file, then its contents'
           WRITE(*,FMT='(9a)') &
-          '	  will be put in article_name_i article.'
+          '       will be put in article_name_i article.'
           WRITE(*,FMT='(9a)') &
-          '	- If fil_name_i is not a file, then it is the value'
+          '     - If fil_name_i is not a file, then it is the value'
           WRITE(*,FMT='(9a)') &
-          '	  of the one-value article article_name_i.'
+          '       of the one-value article article_name_i.'
           WRITE(*,FMT='(9a)') ' '
           WRITE(*,FMT='(9a)') 'Example:'
           WRITE(*,FMT='(9a)') ' '
@@ -6837,8 +7095,11 @@
           ENDIF
         ENDIF
       ENDDO
+      IF (LHOOK) CALL DR_HOOK('LFAPPLFACRE',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAPPLFALAF
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *LFAPPLFALAF* Programme listant les articles de fichiers ASCII autodocumentes.
       ! **** *LFAPPLFALAF* Get the articles list of a LFA file.
@@ -6897,6 +7158,8 @@
       !
       ! Ouverture du fichier.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAPPLFALAF',0,ZHOOK_HANDLE)
       INARG=1
       CALL GETARGP(INARG,CLNOMF)
       IF(CLNOMF.EQ.' ') THEN
@@ -6928,8 +7191,11 @@
       ! Fermeture du fichier.
       !
       CALL LFAFER(IUL)
+      IF (LHOOK) CALL DR_HOOK('LFAPPLFALAF',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAPPLFAMINM
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *LFAPPLFAMINM* Sortie des extrema des articles de fichiers LFA.
       ! **** *LFAPPLFAMINM* Print out extrema of all articles from some LFA files.
@@ -6982,6 +7248,8 @@
       !
       ! Saisie de la ligne de commande.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAPPLFAMINM',0,ZHOOK_HANDLE)
       IARG4=IARGC()
       IARG=IARG4
       IF(IARG.EQ.0) THEN
@@ -7020,8 +7288,11 @@
         !
         CALL LFAFER(IUL)
       ENDDO
+      IF (LHOOK) CALL DR_HOOK('LFAPPLFAMINM',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAPPLFAREU
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *LFAPPLFAREU* Reunion de deux fichiers de LFA.
       ! **** *LFAPPLFAREU* Fuse two LFA files.
@@ -7079,6 +7350,8 @@
       !
       ! Saisie de la ligne de commande.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAPPLFAREU',0,ZHOOK_HANDLE)
       INARG=1
       CALL GETARGP(INARG,CLFE1)
       INARG=2
@@ -7091,9 +7364,9 @@
           PRINT*,'Reunion de deux fichiers LFA.'
           PRINT*,' '
           PRINT*,'Utilisation: lfareu F1 F2 Fres'
-          PRINT*,'	En entree: F1 et F2, en sortie: Fres.'
-          PRINT*,'	F2 est prioritaire sur F1, i.e. si un article'
-          PRINT*,'	est present dans F1 et F2,' &
+          PRINT*,'      En entree: F1 et F2, en sortie: Fres.'
+          PRINT*,'      F2 est prioritaire sur F1, i.e. si un article'
+          PRINT*,'      est present dans F1 et F2,' &
           ,' c''est celui de F2 qui sera copie.'
           PRINT*,' '
           STOP
@@ -7102,9 +7375,9 @@
           PRINT*,'Fuse two LFA files.'
           PRINT*,' '
           PRINT*,'Usage: lfareu F1 F2 Fres'
-          PRINT*,'	In input: F1 and F2, in output: Fres.'
-          PRINT*,'	F2 has higher priority than F1, i.e. if an article'
-          PRINT*,'	is present in both F1 and F2,' &
+          PRINT*,'      In input: F1 and F2, in output: Fres.'
+          PRINT*,'      F2 has higher priority than F1, i.e. if an article'
+          PRINT*,'      is present in both F1 and F2,' &
           ,' the article from F2 will be copied.'
           PRINT*,' '
           STOP
@@ -7176,8 +7449,11 @@
       CALL LFAFER(IULE1)
       CALL LFAFER(IULE2)
       CALL LFAFER(IULS)
+      IF (LHOOK) CALL DR_HOOK('LFAPPLFAREU',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAPPLFATEST
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *LFAPPLFATEST* Programme testant si un fichier est LFA.
       ! **** *LFAPPLFATEST* Prints out if a given file is a LFA one.
@@ -7237,6 +7513,8 @@
       !
       ! Ouverture du fichier.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAPPLFATEST',0,ZHOOK_HANDLE)
       INARG=1
       CALL GETARGP(INARG,CLNOMF)
       IF(CLNOMF.EQ.' ') THEN
@@ -7247,8 +7525,8 @@
           PRINT*,'Utilisation: lfatest FICHIER'
           PRINT*,' '
           PRINT*,'La reponse, sur output standard, sera'
-          PRINT*,'	- "lfa"     si le fichier est LFA,'
-          PRINT*,'	- "non-lfa" sinon.'
+          PRINT*,'      - "lfa"     si le fichier est LFA,'
+          PRINT*,'      - "non-lfa" sinon.'
           PRINT*,' '
           STOP
         ELSE
@@ -7258,8 +7536,8 @@
           PRINT*,'Usage: lfatest FILE'
           PRINT*,' '
           PRINT*,'The result, on standard output, will be'
-          PRINT*,'	- "lfa"     if the file is a LFA one,'
-          PRINT*,'	- "non-lfa" else case.'
+          PRINT*,'      - "lfa"     if the file is a LFA one,'
+          PRINT*,'      - "non-lfa" else case.'
           PRINT*,' '
           STOP
         ENDIF
@@ -7271,8 +7549,11 @@
       ELSE
         WRITE(*,'(a)') 'non-lfa'
       ENDIF
+      IF (LHOOK) CALL DR_HOOK('LFAPPLFATEST',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAPRECI(KUL,KPREC)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *LFAPRECI* Forcage de la precision d'ecriture des entiers.
       ! **** *LFAPRECI* Force integer data writing precision.
@@ -7402,6 +7683,8 @@
       CHARACTER*(JPNOMA) CGNA(JPERF)
       COMMON/LFACOMC/CGNOMF,CGTYPO,CGNA
       INTEGER(KIND=JPINTUSR) KUL,KPREC
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAPRECI',0,ZHOOK_HANDLE)
       IF(NMES(KUL).EQ.2) THEN
         !
         ! Messagerie bavarde.
@@ -7415,8 +7698,11 @@
         ,' non recevable!...',KPREC
         STOP 1
       ENDIF
+      IF (LHOOK) CALL DR_HOOK('LFAPRECI',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAPRECR(KUL,KPREC)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *LFAPRECR* Forcage de la precision d'ecriture des reels.
       ! **** *LFAPRECR* Force real data writing precision.
@@ -7546,6 +7832,8 @@
       CHARACTER*(JPNOMA) CGNA(JPERF)
       COMMON/LFACOMC/CGNOMF,CGTYPO,CGNA
       INTEGER(KIND=JPINTUSR) KUL,KPREC
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAPRECR',0,ZHOOK_HANDLE)
       IF(NMES(KUL).EQ.2) THEN
         !
         ! Messagerie bavarde.
@@ -7559,8 +7847,11 @@
         ,' non recevable!...',KPREC
         STOP 1
       ENDIF
+      IF (LHOOK) CALL DR_HOOK('LFAPRECR',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAREW(KUL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *LFAREW* Rebobinage d'un fichier LFA.
       ! **** *LFAREW* Rewind a LFA file.
@@ -7693,6 +7984,8 @@
       !
       ! Rebobinage.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFAREW',0,ZHOOK_HANDLE)
       REWIND(KUL)
       !
       ! Lecture de l'en-tete..
@@ -7703,8 +7996,11 @@
       ! Position du pointeur.
       !
       LGPOINT(KUL)=.FALSE.
+      IF (LHOOK) CALL DR_HOOK('LFAREW',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFATEST(KUL,CDNOMF,LDLFA)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *LFATEST* Teste si un fichier est bien de type LFA.
       ! **** *LFATEST* Test if a file is a LFA one.
@@ -7853,6 +8149,8 @@
       !
       ! Le fichier existe-t-il?
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFATEST',0,ZHOOK_HANDLE)
       INQUIRE(FILE=CDNOMF,EXIST=LLEX)
       IF(.NOT.LLEX) THEN
         !
@@ -7884,6 +8182,7 @@
           !
           LDLFA=.FALSE.
         ENDIF
+        IF (LHOOK) CALL DR_HOOK('LFATEST',1,ZHOOK_HANDLE)
         RETURN
   100   CONTINUE
         !
@@ -7894,10 +8193,15 @@
         CLOSE(KUL)
         LDLFA=.FALSE.
       ENDIF
+      IF (LHOOK) CALL DR_HOOK('LFATEST',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LFAIUNASSIGN(KUL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       END
       SUBROUTINE GETARGP(KARG,CDARG)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *getargp* GET Command Line Arguments.
       ! --------------------------------------------------------------
@@ -7920,9 +8224,14 @@
       IMPLICIT NONE
       INTEGER*4 KARG,IARG
       CHARACTER*(*) CDARG
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('GETARGP',0,ZHOOK_HANDLE)
       CALL GETARG(KARG,CDARG)
+      IF (LHOOK) CALL DR_HOOK('GETARGP',1,ZHOOK_HANDLE)
       END
       SUBROUTINE LONC(CDCHA,KREP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *LONC*  - Reperage de la longueur significative de la chaine.
       ! --------------------------------------------------------------------------
@@ -7987,15 +8296,21 @@
       INTEGER, PARAMETER :: JPINTESB=4 ! entiers
       INTEGER(KIND=JPINTUSR) KREP,JTEST,LEN
       CHARACTER *(*) CDCHA
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LONC',0,ZHOOK_HANDLE)
       KREP=0
       DO JTEST=LEN(CDCHA),1,-1
         IF(CDCHA(JTEST:JTEST).NE.' ') THEN
           KREP=JTEST
+          IF (LHOOK) CALL DR_HOOK('LONC',1,ZHOOK_HANDLE)
           RETURN
         ENDIF
       ENDDO
+      IF (LHOOK) CALL DR_HOOK('LONC',1,ZHOOK_HANDLE)
       END
       SUBROUTINE CARINT(CDENT,KPOS1,KPOS2,KRES)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *CARINT *  - Conversion chaine de caractere > entier
       ! --------------------------------------------------------------------------
@@ -8046,6 +8361,8 @@
       INTEGER, PARAMETER :: JPINTESB=4 ! entiers
       INTEGER(KIND=JPINTUSR) KPOS1,KPOS2,KRES,ISIGN,JPOS,IASCII
       CHARACTER *80 CDENT
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CARINT',0,ZHOOK_HANDLE)
       KRES=0
       ISIGN=1
       DO JPOS=KPOS1,KPOS2
@@ -8063,8 +8380,11 @@
         ENDIF
       ENDDO
       KRES=ISIGN*KRES
+      IF (LHOOK) CALL DR_HOOK('CARINT',1,ZHOOK_HANDLE)
       END
       SUBROUTINE CARREE(CDENT,KLENT,PREEL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *CARREE *  Extraction d'un reel d'une chaine de caracteres.
       ! --------------------------------------------------------------------------
@@ -8126,6 +8446,8 @@
       !
       ! Test de validite de l'entree.
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CARREE',0,ZHOOK_HANDLE)
       IPOSPNB=KLENT+1 ! position du premier caractère non blanc.
       DO JENT=1,KLENT
         CL1=CDENT(JENT:JENT)
@@ -8152,8 +8474,11 @@
       ELSE
         PREEL=0.
       ENDIF
+      IF (LHOOK) CALL DR_HOOK('CARREE',1,ZHOOK_HANDLE)
       END
       SUBROUTINE REECAR(PX,KOPT,KNC,CDSOR,KSOR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------------------
       ! **** *REECAR *  - Conversion reel > chaine de caracteres.
       ! --------------------------------------------------------------------------
@@ -8254,6 +8579,8 @@
       CHARACTER *04 CLLOG
       CHARACTER *22 CLFOR
       CHARACTER *08 CLFORF
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('REECAR',0,ZHOOK_HANDLE)
       IF(KOPT.EQ.-1) THEN
         ! On veut un certain nombre de chiffres SIGNIFICATIFS.
         IF(PX.EQ.0.) THEN
@@ -8491,8 +8818,11 @@
         ENDIF
       ENDIF
  1000 FORMAT(F11.09)
+      IF (LHOOK) CALL DR_HOOK('REECAR',1,ZHOOK_HANDLE)
       END
       FUNCTION CLLANG()
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       ! --------------------------------------------------------------
       ! **** *CLLANG* Returns current language choice, depending on LANG environment variable.
       ! --------------------------------------------------------------
@@ -8516,10 +8846,13 @@
       ! Get $HOME current value.
       ! -------------------------------------------------
       !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CLLANG',0,ZHOOK_HANDLE)
       CALL GETENV('LANG',CLVAR)
       IF(CLVAR(1:2).EQ.'fr') THEN
         CLLANG='FRA'
       ELSE
         CLLANG='ENG'
       ENDIF
+      IF (LHOOK) CALL DR_HOOK('CLLANG',1,ZHOOK_HANDLE)
       END

@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_READ_GRID
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_GRID(HPROGRAM,HGRID,PGRID_PAR,PLAT,PLON,PMESH_SIZE,KRESP,PDIR)
@@ -20,6 +22,8 @@ END MODULE MODI_READ_GRID
 !
 !     #########################################
       SUBROUTINE READ_GRID(HPROGRAM,HGRID,PGRID_PAR,PLAT,PLON,PMESH_SIZE,KRESP,PDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *READ_GRID* - routine to initialise the horizontal grid of a scheme
@@ -82,6 +86,8 @@ INTEGER :: ILUOUT
 !*       1.    Reading of type of grid
 !              -----------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_GRID',0,ZHOOK_HANDLE)
 CALL READ_SURF(HPROGRAM,'GRID_TYPE',HGRID,KRESP)
 !
 !---------------------------------------------------------------------------
@@ -106,11 +112,20 @@ SELECT CASE (HGRID)
     IF (PRESENT(PDIR)) PDIR(:) = 0.
     !
     CALL READ_SURF(HPROGRAM,'LON',      PLON,KRESP)
-    IF (KRESP/=0) RETURN
+    IF (KRESP/=0)  THEN 
+      IF (LHOOK) CALL DR_HOOK('READ_GRID',1,ZHOOK_HANDLE)
+      RETURN
+    ENDIF
     CALL READ_SURF(HPROGRAM,'LAT',      PLAT,KRESP)
-    IF (KRESP/=0) RETURN
+    IF (KRESP/=0)  THEN 
+      IF (LHOOK) CALL DR_HOOK('READ_GRID',1,ZHOOK_HANDLE)
+      RETURN
+    ENDIF
     CALL READ_SURF(HPROGRAM,'MESH_SIZE',PMESH_SIZE,KRESP)
-    IF (KRESP/=0) RETURN
+    IF (KRESP/=0)  THEN 
+      IF (LHOOK) CALL DR_HOOK('READ_GRID',1,ZHOOK_HANDLE)
+      RETURN
+    ENDIF
 
   CASE DEFAULT
     IF (PRESENT(PDIR)) THEN
@@ -123,4 +138,5 @@ END SELECT
 !
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_GRID',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRID

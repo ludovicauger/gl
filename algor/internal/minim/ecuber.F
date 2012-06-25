@@ -1,4 +1,6 @@
       subroutine ecuber(t,f,fp,ta,fa,fpa,tlower,tupper)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c
 c --- arguments
 c
@@ -12,6 +14,8 @@ c
 c           Using f and fp at t and ta, computes new t by cubic formula
 c           safeguarded inside [tlower,tupper].
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('ECUBER',0,ZHOOK_HANDLE)
       z1=fp+fpa-3.0*(fa-f)/(ta-t)
       b=z1+fp
 c
@@ -57,7 +61,7 @@ c
       endif
   900 t=max(t,tlower)
       t=min(t,tupper)
-      return
+      IF (LHOOK) CALL DR_HOOK('ECUBER',1,ZHOOK_HANDLE)
       end
 c
 c-----------------------------------------------------------------------

@@ -1,5 +1,7 @@
 !     ######spl
 MODULE MODI_LAILOSS
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##################
 !
 INTERFACE
@@ -28,6 +30,8 @@ END MODULE MODI_LAILOSS
 !     ######spl
     SUBROUTINE LAILOSS(PRHOA, PLAI,PSEFOLD,PANMAX,PANFM,   &
                        OMASK,PBSLAI,PBIOMASS, PVEG         )
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ###############################################################
 !!****  *LAILOSS*  
 !!
@@ -103,6 +107,8 @@ REAL,    DIMENSION(SIZE(PLAI))  :: ZXSEFOLD, ZXM
 !
 ! current biomass value:
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('LAILOSS',0,ZHOOK_HANDLE)
 PBIOMASS(:) = PLAI(:)*PBSLAI(:)
 !
 ! Once a day (at midnight), adjust biomass:
@@ -129,5 +135,6 @@ WHERE( OMASK(:) .AND. (PVEG(:)>0) )
 !
 END WHERE
 !
+IF (LHOOK) CALL DR_HOOK('LAILOSS',1,ZHOOK_HANDLE)
 END SUBROUTINE LAILOSS
 

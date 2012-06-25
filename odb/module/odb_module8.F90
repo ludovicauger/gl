@@ -3206,7 +3206,7 @@ End Subroutine ODBMP_abort
 
 Subroutine ODBMP_init(LDsync)
   
-  Use odb_module, ODBMP_init4 => ODBMP_init
+  Use odb_module, only : ODBMP_init4 => ODBMP_init
 
   implicit none
 
@@ -3245,7 +3245,7 @@ End Function ODBMP_end
 
 Subroutine ODBMP_sync(where)
   
-  Use odb_module, ODBMP_sync4 => ODBMP_sync
+  Use odb_module, only : ODBMP_sync4 => ODBMP_sync
 
   implicit none
 
@@ -3270,7 +3270,7 @@ End Subroutine ODBMP_sync
 
 Logical(Kind=8) Function ODBMP_testready(with)
   
-  Use odb_module, ODBMP_testready4 => ODBMP_testready
+  Use odb_module, only : ODBMP_testready4 => ODBMP_testready
 
   implicit none
 

@@ -1,4 +1,6 @@
       SUBROUTINE LFILAP ( KREP, KNUMER, CDNOMA, KTAB, KLONG )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "lficomt.h"
 C****
 C        SOUS-PROGRAMME DE LECTURE DE L'ARTICLE (DE DONNEES) *PRECEDENT*
@@ -49,6 +51,8 @@ C
 C        Appel legerement anticipe a LFINUM, garantissant l'initialisa-
 C     tion des variables globales du logiciel a la 1ere utilisation.
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFILAP',0,ZHOOK_HANDLE)
       CALL LFINUM (KNUMER,IRANG)
       LLVERF=.FALSE.
       IREP=0
@@ -223,6 +227,7 @@ C
       IF (LLFATA.OR.IXNIMS (IRANG).EQ.2) THEN
         INIMES=2
       ELSE
+        IF (LHOOK) CALL DR_HOOK('LFILAP',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 C
@@ -232,5 +237,6 @@ C
      S     KREP,KNUMER,CLNOMA(:ILCLNO),KLONG
       CALL LFIEMS (KNUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,CLACTI)
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('LFILAP',1,ZHOOK_HANDLE)
       END

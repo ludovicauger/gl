@@ -1,7 +1,7 @@
       SUBROUTINE ARO_GROUND_PARAM( KBL, KGPCOMP, LD_NBLOCKTOT, KLON, &
            KST, KEND, KRR, KSW, KSV, LD_MPA, CCOUPLING, &
            KINDAT, PRHGMT, PSOVR, PCOSDEL, PSINDEL, &
-           PUM, PVM, PTM, &
+           PINDX, PINDY, PUM, PVM, PTM, &
            PQVM, PSVM, PCCO2, PRHODREF,  &
            PPABSM, PSURF,PTSTEP, PZZ, PZS, PMU0, PLON, PGEMU, PSW_BANDS, &
            PINPRR, PINPRS, PINPRG, &
@@ -9,6 +9,8 @@
            PCFAQ, PCFATH, PCFAU, PCFBQ,PCFBTH, PCFBU, PCFBV, &
            PSFTH, PSFRV, PSFSV, PSFCO2, PSFU, PSFV, &
            PDIR_ALB, PSCA_ALB, PEMIS, PTSRAD )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !****  *AC_GROUND_PARAM*  
 
@@ -49,10 +51,13 @@
 !       F. Bouyssel 05/07 Implicit coupling for wind when CCOUPLING=E + Cleaning   
 !       F. Bouyssel 03/08 Cleaning for CCOUPLING=E,I,V
 !       Y. Seity   09/08 modification for DUSTS
+!       F. Bouyssel 05/10 Bug correction and use of PINDX, PINDY
 !-------------------------------------------------------------------------------
 
 !*       0.     DECLARATIONS
 !               ------------
+
+USE YOMDIM,            ONLY : NDGUNG, NDGUXG, NDLUNG, NDLUXG
 
 USE MODD_CSTS,          ONLY : XP00, XCPD, XRD, XRV, XRHOLW, XDAY, XPI, XLVTT, XMD, XAVOGADRO, XSTEFAN
 
@@ -107,6 +112,8 @@ REAL,             INTENT(IN):: PSINDEL   ! sine of the solar declination angle
 !* Input fields
 !  ------------
 
+REAL, DIMENSION(KLON),    INTENT(IN)   :: PINDX     ! x coordinate on the plane
+REAL, DIMENSION(KLON),    INTENT(IN)   :: PINDY     ! y coordinate on the plane
 REAL, DIMENSION(KLON),    INTENT(IN)   :: PUM,PVM   ! wind components at the instant t-dt
 REAL, DIMENSION(KLON),    INTENT(IN)   :: PTM       ! theta
 REAL, DIMENSION(KLON),    INTENT(IN)   :: PQVM      ! water mixing ratio
@@ -194,6 +201,7 @@ REAL, DIMENSION(KLON)    :: ZSFTH   ! Turbulent flux of heat
 REAL, DIMENSION(KLON)    :: ZSFTQ   ! Turbulent flux of water
 REAL, DIMENSION(KLON)    :: ZSFCO2  ! Turbulent flux of CO2
 REAL, DIMENSION(KLON,KSV):: ZSFTS   ! Turbulent flux of scalar
+REAL, DIMENSION(KLON)    :: ZCFAQ
 REAL, DIMENSION(KLON)    :: ZCFBQ
 REAL, DIMENSION(KLON)    :: ZCFBUV
 REAL, DIMENSION(KLON)    :: ZZ1
@@ -217,8 +225,19 @@ INTEGER :: IYEAR         ! year at initial run time
 INTEGER :: IMONTH        ! month at initial run time
 INTEGER :: IDAY          ! day at initial run time
 
+!* Other real variables
+!  -----------------------
+REAL :: ZDGUN            ! y dimension of C+I+E zone
+REAL :: ZDGUX            ! y dimension of C+I zone
+REAL :: ZDLUN            ! x dimension of C+I+E zone
+REAL :: ZDLUX            ! x dimension of C+I zone
+
+REAL, DIMENSION(KLON)    :: ZEMASK  ! E-zone mask
+
 !-------------------------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ARO_GROUND_PARAM',0,ZHOOK_HANDLE)
 PSFTH    = 0.
 PSFRV    = 0.
 PSFSV    = 0.
@@ -419,6 +438,7 @@ ENDIF
 
 IF(.NOT.LD_MPA) THEN
   ZCFBUV(KST:KEND) = SQRT( PCFBU(KST:KEND)**2 + PCFBV(KST:KEND)**2 )
+  ZCFAQ (KST:KEND) = PCFAQ(KST:KEND) * ZRHOA(KST:KEND)
   ZCFBQ (KST:KEND) = PCFBQ(KST:KEND) * ZRHOA(KST:KEND)
 ENDIF
 
@@ -469,7 +489,7 @@ DO NBLOCK = IBLOCN, IBLOCX
      PTSRAD(1:NKPROMA), PDIR_ALB(1:NKPROMA,:),&
      PSCA_ALB(1:NKPROMA,:) , PEMIS(1:NKPROMA),&
      PCFAU(1:NKPROMA), ZCFBUV(1:NKPROMA),&
-     PCFATH(1:NKPROMA), PCFAQ(1:NKPROMA),&
+     PCFATH(1:NKPROMA), ZCFAQ(1:NKPROMA),&
      PCFBTH(1:NKPROMA), ZCFBQ(1:NKPROMA),&
      'OK'                                                                           )
 
@@ -539,8 +559,18 @@ ENDIF
 
 !  In E zone, pemis=0. so Tsrad -> +Inf. Initialisations for security for radiation
 
+ZDGUN = REAL(NDGUNG)
+ZDGUX = REAL(NDGUXG)
+ZDLUN = REAL(NDLUNG)
+ZDLUX = REAL(NDLUXG)
+
+DO JI=KST,KEND
+  ZEMASK(JI)=MAX(0.0,SIGN(1.0,(PINDX(JI)-ZDLUN)*(ZDLUX-PINDX(JI))))&
+   & *MAX(0.0,SIGN(1.0,(PINDY(JI)-ZDGUN)*(ZDGUX-PINDY(JI))))  
+ENDDO
+
 DO JI= KST, KEND
-  IF (PEMIS(JI)== 0.) THEN
+  IF (ZEMASK(JI)== 0.) THEN
     PTSRAD  (JI)=288.
     PEMIS   (JI)=0.99
     PDIR_ALB(JI,:)=0.1
@@ -611,4 +641,5 @@ ELSE
 ENDIF
 DEALLOCATE(YSV)
 
+IF (LHOOK) CALL DR_HOOK('ARO_GROUND_PARAM',1,ZHOOK_HANDLE)
 END SUBROUTINE ARO_GROUND_PARAM

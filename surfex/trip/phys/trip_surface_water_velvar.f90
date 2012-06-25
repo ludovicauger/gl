@@ -1,5 +1,7 @@
 !######
 MODULE MODI_TRIP_SURFACE_WATER_VELVAR
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################
 !
 !
@@ -61,6 +63,8 @@ END MODULE MODI_TRIP_SURFACE_WATER_VELVAR
                                             PSURF_STO2,PGOUT,PSIN,PSOUT,PVEL,PHS,PAREA,   &
                                             PSSTO_ALL,PSSTO2_ALL,PSIN_ALL,PDRUN_ALL,      &
                                             PSOUT_ALL,PVEL_ALL,PHS_ALL                    )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!****  *TRIP_SURFACE_WATER_VELVAR*  
@@ -167,6 +171,8 @@ INTEGER :: ILON, ILAT, I, J, ISEQ
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TRIP_SURFACE_WATER_VELVAR',0,ZHOOK_HANDLE)
 ILON = SIZE(PLEN,1)
 ILAT = SIZE(PLEN,2)
 !
@@ -279,4 +285,5 @@ DEALLOCATE(ZQIN)
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('TRIP_SURFACE_WATER_VELVAR',1,ZHOOK_HANDLE)
 END SUBROUTINE TRIP_SURFACE_WATER_VELVAR

@@ -335,15 +335,6 @@ INTEGER(KIND=JPIM) :: NRUBC
 ! SIHEGB(NFLEVG,(NSMAX+1)*(NSMAX+2)/2,3), SIHEGB2(NFLEVG,NSMAX+1,2:3):
 !  Additional operators in case of LSIDG=T SI computations in the NH model.
 
-! SIRUB(0:NFLEVG)             :  Kernel of the operator
-!                  SIGAM    SITNU
-!           (T,ps) -----> P -----> (T,ps)
-!  0 is for surface pressure (or its log)
-!  1 to NFLEVG is for temperature
-!                               t
-! S2ETA(NFLEVG)              : S S SIRUB, where S is a Laplacian operator
-!    used to eliminate the 2 delta eta wave in the vertical temperature field
-
 ! SIFAC : Used in SI scheme (NH model).
 !         For example, contains:
 !         [ 1 - beta**2 (Delta t)**2 C**2 (SITR/SITRA) (LLstar/H**2) ]
@@ -391,8 +382,6 @@ REAL(KIND=JPRB),ALLOCATABLE:: SIHEG(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIHEG2(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIHEGB(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIHEGB2(:,:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: SIRUB(:)
-REAL(KIND=JPRB),ALLOCATABLE:: S2ETA(:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIFAC(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIFACI(:,:)
 REAL(KIND=JPRB) :: VNORM

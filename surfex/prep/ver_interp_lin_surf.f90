@@ -1,5 +1,7 @@
 !     ######################
       MODULE MODI_VER_INTERP_LIN_SURF
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################
 INTERFACE VER_INTERP_LIN_SURF
 !     ##############################################
@@ -55,6 +57,8 @@ END INTERFACE
 END MODULE MODI_VER_INTERP_LIN_SURF
 !     ############################
       MODULE MODI_VER_INTERP_LIN3D_SURF
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ############################
 INTERFACE
 !     ##############################################
@@ -75,6 +79,8 @@ END INTERFACE
 END MODULE MODI_VER_INTERP_LIN3D_SURF
 !     ##############################################
       FUNCTION VER_INTERP_LIN3D_SURF(PVAR1,KKLIN,PCOEFLIN) RESULT(PVAR2)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################
 !
 !!****  *VER_INTERP_LIN* - vertical linear interpolation
@@ -133,6 +139,8 @@ REAL,   DIMENSION(SIZE(KKLIN,1),SIZE(KKLIN,2),SIZE(KKLIN,3))                   &
 INTEGER                                               :: JI,JJ,JK2
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('VER_INTERP_LIN3D_SURF',0,ZHOOK_HANDLE)
 DO JK2=1,SIZE(KKLIN,3)
   DO JJ=1,SIZE(KKLIN,2)
     DO JI=1,SIZE(KKLIN,1)
@@ -144,9 +152,12 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('VER_INTERP_LIN3D_SURF',1,ZHOOK_HANDLE)
 END FUNCTION VER_INTERP_LIN3D_SURF
 !     ##############################################
       FUNCTION VER_INTERP_LIN2D_SURF(PVAR1,KKLIN,PCOEFLIN) RESULT(PVAR2)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################
 !
 !!****  *VER_INTERP_LIN* - vertical linear interpolation
@@ -216,6 +227,8 @@ REAL,   DIMENSION(1,SIZE(PCOEFLIN,1),SIZE(PCOEFLIN,2)):: ZCOEFLIN ! coefficient 
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('VER_INTERP_LIN2D_SURF',0,ZHOOK_HANDLE)
 ZVAR1(1,:,:)=PVAR1(:,:)
 IKLIN(1,:,:)=KKLIN(:,:)
 ZCOEFLIN(1,:,:)=PCOEFLIN(:,:)
@@ -226,9 +239,12 @@ PVAR2(:,:)  =ZVAR2(1,:,:)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('VER_INTERP_LIN2D_SURF',1,ZHOOK_HANDLE)
 END FUNCTION VER_INTERP_LIN2D_SURF
 !     ##############################################
       FUNCTION VER_INTERP_LIN1D_SURF(PVAR1,KKLIN,PCOEFLIN) RESULT(PVAR2)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################
 !
 !!****  *VER_INTERP_LIN* - vertical linear interpolation
@@ -298,6 +314,8 @@ REAL,   DIMENSION(1,1,SIZE(KKLIN)) :: ZVAR2 ! variable values on target
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('VER_INTERP_LIN1D_SURF',0,ZHOOK_HANDLE)
 ZVAR1(1,1,:)=PVAR1(:)
 IKLIN(1,1,:)=KKLIN(:)
 ZCOEFLIN(1,1,:)=PCOEFLIN(:)
@@ -308,4 +326,5 @@ PVAR2(:)    =ZVAR2(1,1,:)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('VER_INTERP_LIN1D_SURF',1,ZHOOK_HANDLE)
 END FUNCTION VER_INTERP_LIN1D_SURF

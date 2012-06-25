@@ -1,16 +1,19 @@
 MODULE YOMCLTC
 
 !****---------------------------------------------------------------------------
-! dimensionning of the input grid for 931 configuration (SST NESDIS analysis)
+! NLONTC,NLATTC : size of the first input grid c931 data (reference SST analysis)
+! LAKEFIELD : use a second field to describe some lakes Ts
+! NLONTCLK,NLATTCLK : size of the second input grid c931 data (SST over lakes)
 !****---------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 
 SAVE
 
-INTEGER(KIND=JPIM) :: NLONTC , NLATTC
+INTEGER(KIND=JPIM) :: NLONTC , NLATTC , NLONTCLK , NLATTCLK
+LOGICAL :: LAKEFIELD
 
 !****---------------------------------------------------------------------------
 END MODULE YOMCLTC

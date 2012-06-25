@@ -1,5 +1,7 @@
 !     ###########################################################
       SUBROUTINE ZOOM_PGD_TEB(HPROGRAM,OECOCLIMAP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################################################
 
 !!
@@ -51,6 +53,8 @@ LOGICAL,              INTENT(IN)  :: OECOCLIMAP  ! flag to use ecoclimap
 !
 INTEGER :: ILUOUT ! output listing logical unit
 !------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_TEB',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 LECOCLIMAP = OECOCLIMAP
@@ -66,4 +70,5 @@ END IF
 CALL PGD_TEB(HPROGRAM,OECOCLIMAP)
 !_______________________________________________________________________________
 !
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_TEB',1,ZHOOK_HANDLE)
 END SUBROUTINE ZOOM_PGD_TEB

@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE rdo2xs(nw,wl,xso2)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -75,6 +77,8 @@ C************ O2 absorption cross sections:
 C from 116 nm to 245 nm, including Schumann-Runge continumm
 C from Brasseur and Solomon 1986.
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('RDO2XS',0,ZHOOK_HANDLE)
       fil =  'DATAE1/O2/O2_src.abs'
       OPEN(UNIT=kin,FILE='DATAE1/O2/O2_src.abs')
       READ(kin,*) ifirst, n
@@ -120,4 +124,5 @@ C overwrite from 204 to 241 nm (Herzberg continuum)
          xso2(iw) = yg(iw)
       END DO
 
+      IF (LHOOK) CALL DR_HOOK('RDO2XS',1,ZHOOK_HANDLE)
       END

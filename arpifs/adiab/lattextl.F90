@@ -1,9 +1,8 @@
 SUBROUTINE LATTEXTL(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
- & PRCORI,POMVRL,POMVRM,POROG,POROGL,POROGM,&
- & PGAGT0L,PGAGT0M,PTOD0,PSGRTL,PSGRTM,PKAP,PVVEL,PRDELP,PEVEL,&
- & PGFL,PGMV,PGMVT1,PB1,PB2,&
- & PGAGT5L,PGAGT5M,PTOD5,PSGRT5L,PSGRT5M,PKAP5,PVVEL5,PRDELP5,PEVEL5,&
- & PGMV5,PGFL5)
+ & PRCORI,POROG,POROGL,POROGM,&
+ & PGAGT0L,PGAGT0M,PTOD0,PSGRTL,PSGRTM,PRDELP,PEVEL,&
+ & PGFL,PTNDT,PGMV,PGMVT1,PB1,PB2,&
+ & PRDELP5,PEVEL5)
 
 !**** *LATTEXTL* Semi-Lagrangian scheme.  (tangent-linear version)
 !                Computation of the t and t-dt useful quantities
@@ -40,8 +39,6 @@ SUBROUTINE LATTEXTL(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
 !          PESGP   - (1 + uncentering factor).
 !          PESGM   - (1 - uncentering factor).
 !          PRCORI  - Coriolis parameter "f = 2 Omega sin(theta)".
-!          POMVRL  - zonal component of "2 Omega vec a k".
-!          POMVRM  - meridian component of "2 Omega vec a k".
 !          POROG   - surface orography.
 !          POROGL  - zonal component of the surface orography gradient.
 !          POROGM  - meridian component of the surface orography gradient.
@@ -51,11 +48,10 @@ SUBROUTINE LATTEXTL(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
 !          PSGRTL  - zonal component of the pressure force term
 !                    (grad(phi)+RT grad(p)).
 !          PSGRTM  - meridian component of the pressure force term.
-!          PKAP    - "R/cp" at full levels at t.
-!          PVVEL   - "omega/prehyd" at full levels a t.
 !          PRDELP  - "1/(pressure depth of layers)" at t.
 !          PEVEL   - "etadot (d prehyd/d eta)" at half levels at t.
 !          PGFL    - GFL at full levels at t.
+!          PTNDT   - [DT/Dt]_adiab
 
 !        INPUT/OUTPUT:
 !          PGMV    - GMV variables at t-dt and t.
@@ -64,17 +60,8 @@ SUBROUTINE LATTEXTL(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
 !          PB2     - "SLBUF2" buffer.
 
 !        TRAJECTORY INPUT:
-!          PGAGT5L - semi-implicit term at time t for U-wind equation.
-!          PGAGT5M - semi-implicit term at time t for V-wind equation.
-!          PTOD5   - semi-implicit term at time t for temperature equation.
-!          PSGRT5L - zonal component of the pressure force term.
-!          PSGRT5M - meridian component of the pressure force term.
-!          PKAP5   - "R/cp" at full levels at t.
-!          PVVEL5  - "omega/prehyd" at full levels a t.
 !          PRDELP5 - "1/(pressure depth of layers)" at t.
 !          PEVEL5  - "etadot (d prehyd/d eta)" at half levels at t.
-!          PGMV5   - trajectory for PGMV.
-!          PGFL5   - GFL at full levels at t.
 
 !        Implicit arguments :
 !        --------------------
@@ -110,6 +97,7 @@ SUBROUTINE LATTEXTL(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
 !        P. Bechtold+A. Untch 26-10-2008: add LEGWWMS switch for non-orogr. GWD
 !        K.Yessad (Aug 2009): remove NTRSLTYPE/=2 cases
 !        F. Vana  15-Oct-2009: update of dummy args with respect to NSPLTHOI
+!        K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP_TL.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -121,7 +109,7 @@ USE YOMCVER  , ONLY : LVERTFE
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFLSA    ,NFLEN
 USE YOMDYN   , ONLY : NWLAG    ,NTLAG    ,RKRF     ,LSETTLS  , &
  & LADVF    ,RCMSLP0  ,RCORDIH  ,RCORDIF
-USE YOMGMV   , ONLY : NDIMGMV  ,YT0      ,YT1      ,YT9      ,YT5
+USE YOMGMV   , ONLY : NDIMGMV  ,YT0      ,YT1      ,YT9
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE YOMSTA   , ONLY : RTSUR
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
@@ -142,8 +130,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PBDT(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGM 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POMVRL(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POMVRM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA) 
@@ -152,26 +138,16 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAGT0M(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTOD0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDT(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NPROMA,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAGT5L(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAGT5M(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTOD5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRT5L(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRT5M(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL5(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV5(NPROMA,NFLEVG,YT5%NDIM)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5) 
 
 !     ------------------------------------------------------------------
 
@@ -294,9 +270,7 @@ DO JLEV=1,NFLEVG
   ENDIF
   DO JROF=KST,KPROF
     ZMOY1T(JROF,JLEV)=&
-     & PDTS2*(PKAP(JROF,JLEV)*PGMV5(JROF,JLEV,YT5%MT)*PVVEL5(JROF,JLEV)&
-     & +PKAP5(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MT)*PVVEL5(JROF,JLEV)&
-     & +PKAP5(JROF,JLEV)*PGMV5(JROF,JLEV,YT5%MT)*PVVEL(JROF,JLEV))&
+     & PDTS2*PTNDT(JROF,JLEV) &
      & +PDTS2*ZCMSLP*RCORDIF(JLEV)*PGMV(JROF,JLEV,YT0%MU)*POROGL(JROF)&
      & +PDTS2*ZCMSLP*RCORDIF(JLEV)*PGMV(JROF,JLEV,YT0%MV)*POROGM(JROF)&
      & +PDTS2*ZCMSLP*(RCORDIH(JLEV)-RCORDIH(JLEV-1))&

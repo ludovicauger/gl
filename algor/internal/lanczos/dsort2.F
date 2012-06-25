@@ -1,4 +1,6 @@
       SUBROUTINE DSORT2(N,ARRAY1,ARRAY2)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C     .... Sort array1 and array2 into increasing order for array1
 C
@@ -11,6 +13,8 @@ C     .. Local Scalars ..
       INTEGER           I, IGAP, J
 C     .. Executable Statements ..
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('DSORT2',0,ZHOOK_HANDLE)
       IGAP = N/2
    20 IF (IGAP.GT.0) THEN
          DO 60 I = IGAP, N - 1
@@ -29,8 +33,10 @@ C
             GO TO 40
    60    CONTINUE
       ELSE
+         IF (LHOOK) CALL DR_HOOK('DSORT2',1,ZHOOK_HANDLE)
          RETURN
       END IF
       IGAP = IGAP/2
       GO TO 20
+      IF (LHOOK) CALL DR_HOOK('DSORT2',1,ZHOOK_HANDLE)
       END

@@ -1,4 +1,6 @@
 MODULE CONTROL_VECTORS_OPER_MOD
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !   Purpose.
 !   --------
@@ -51,6 +53,8 @@ TYPE(spectral_field) :: ylsp1, ylsp2
 LOGICAL :: ll_same_init, ll_same_moderr
 INTEGER(KIND=JPIM) :: ilen,i1,i2,il1,il2,jj,j
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_OPER_MOD:ASSIGN_CV_CV',0,ZHOOK_HANDLE)
 CALL check(ydcv1)
 CALL check(ydcv2)
 IF (ydcv1.NEQV.ydcv2) THEN
@@ -155,6 +159,7 @@ ELSE
 
 ENDIF
 
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_OPER_MOD:ASSIGN_CV_CV',1,ZHOOK_HANDLE)
 END SUBROUTINE assign_cv_cv
 
 ! ------------------------------------------------------------------
@@ -163,9 +168,12 @@ SUBROUTINE assign_scalar_cv(ydcv,pscalar)
 TYPE(control_vector), INTENT(INOUT) :: ydcv
 REAL(KIND=JPRB), INTENT(IN) :: pscalar
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_OPER_MOD:ASSIGN_SCALAR_CV',0,ZHOOK_HANDLE)
 CALL check(ydcv)
 ydcv%data = pscalar
 
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_OPER_MOD:ASSIGN_SCALAR_CV',1,ZHOOK_HANDLE)
 END SUBROUTINE assign_scalar_cv
 
 ! ------------------------------------------------------------------
@@ -176,6 +184,8 @@ REAL(KIND=JPRB), INTENT(IN) :: pvec(:)
 INTEGER(KIND=JPIM) :: ilen,ioff,jf,ii,jj,jl,il,ibgn,iend,igptotg,jscale,ja,jb
 TYPE(SPECTRAL_FIELD) :: ylsp
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_OPER_MOD:ASSIGN_AR_CV',0,ZHOOK_HANDLE)
 CALL check(ydcv)
 
 IF (SIZE(pvec) == ydcv%nsizel) then
@@ -264,6 +274,7 @@ ELSE
   CALL ABOR1('Error: cannot assign array to control vector')
 ENDIF
 
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_OPER_MOD:ASSIGN_AR_CV',1,ZHOOK_HANDLE)
 END SUBROUTINE assign_ar_cv
 
 ! ------------------------------------------------------------------
@@ -272,6 +283,8 @@ SUBROUTINE assign_cv_ar(pvec,ydcv)
 REAL(KIND=JPRB), INTENT(OUT) :: pvec(:)
 TYPE(control_vector), INTENT(IN) :: ydcv
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_OPER_MOD:ASSIGN_CV_AR',0,ZHOOK_HANDLE)
 CALL check(ydcv)
 IF (SIZE(pvec) == ydcv%nsizel) then
   pvec = ydcv%data
@@ -283,6 +296,7 @@ ELSE
   CALL ABOR1('Error: cannot assign control vector to array')
 ENDIF
 
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_OPER_MOD:ASSIGN_CV_AR',1,ZHOOK_HANDLE)
 END SUBROUTINE assign_cv_ar
 
 ! ------------------------------------------------------------------
@@ -291,11 +305,14 @@ SUBROUTINE inverse_cv(ydcv)
 TYPE(control_vector), INTENT(INOUT) :: ydcv
 
 ! divide_cv fails on zero, inverse sets output to zero.
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_OPER_MOD:INVERSE_CV',0,ZHOOK_HANDLE)
 CALL check(ydcv)
 WHERE (ydcv%data /= 0.0_JPRB)
   ydcv%data = 1.0_JPRB/ydcv%data
 ENDWHERE
 
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_OPER_MOD:INVERSE_CV',1,ZHOOK_HANDLE)
 END SUBROUTINE inverse_cv
 
 ! ------------------------------------------------------------------
@@ -305,6 +322,8 @@ TYPE(control_vector), INTENT(IN)    :: ydin
 TYPE(control_vector), INTENT(INOUT) :: ydout
 
 ! divide_cv fails on zero, inverse sets output to zero.
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_OPER_MOD:INVERSE_CV_CV',0,ZHOOK_HANDLE)
 CALL check(ydin,ydout)
 
 WHERE (ydin%data == 0.0_JPRB)
@@ -313,6 +332,7 @@ ELSEWHERE
   ydout%data = 1.0_JPRB/ydin%data
 ENDWHERE
 
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_OPER_MOD:INVERSE_CV_CV',1,ZHOOK_HANDLE)
 END SUBROUTINE inverse_cv_cv
 
 ! ------------------------------------------------------------------

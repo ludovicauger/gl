@@ -10,6 +10,8 @@
      $     dtcld, omcld, gcld,
      $     dtaer,omaer,gaer,
      $     edir, edn, eup, fdir, fdn, fup)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C_______________________________________________________________________
 
       IMPLICIT NONE
@@ -94,6 +96,8 @@ C_______________________________________________________________________
 
 C initialize:
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('RTLINK',0,ZHOOK_HANDLE)
       DO 5 i = 1, nz
          fdir(i) = 0.
          fup(i) = 0.
@@ -150,5 +154,6 @@ C put on upright z-coordinate
  20   CONTINUE
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('RTLINK',1,ZHOOK_HANDLE)
       RETURN
       END   

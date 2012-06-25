@@ -1,5 +1,7 @@
 !     ######spl
      SUBROUTINE SALT_VELGRAV(PSIG, PRG, PTHT, PABST, PRHODREF, PRHOP, PMU, PVGK,PDPK, PVGG)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   #######################################
 !!
 !!   PURPOSE
@@ -69,6 +71,8 @@ INTEGER :: JI,JJ
 !
 !-----------------------------------------------------------------
 !temperature
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SALT_VELGRAV',0,ZHOOK_HANDLE)
 ZTEMP(:,:,:)=PTHT(:,:,:)*(PABST(:,:,:)/XP00)**(XRD/XCPD)
 !
 ! Sutherland's equation for viscosity
@@ -100,4 +104,5 @@ DO JI=1,NMODE_SLT
 ENDDO
 !
 !
+IF (LHOOK) CALL DR_HOOK('SALT_VELGRAV',1,ZHOOK_HANDLE)
 END SUBROUTINE SALT_VELGRAV

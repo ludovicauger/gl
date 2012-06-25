@@ -1,0 +1,259 @@
+SUBROUTINE CSSTBLD
+
+!**** *CSSTBLD*
+
+!     PURPOSE.
+!     --------
+!       Creation of an FA file containing a reference sea surface temperature.
+
+!**   INTERFACE.
+!     ----------
+!       CALL CSSTBLD
+
+!     METHOD.
+!     -------
+!       Reading of an external SST field and interpolation over the required AAA domain
+!         (the input field may be a NESDIS or OSTIA daily analysis).
+!       Creation and filling of a FA output "clim" SST file.
+
+!     EXTERNALS.
+!     ----------
+!       FAITOU FANDAR FAUTIF FACILE FAIENC FAIRME FACIES LFIMST ELECI INCLITC
+
+!     AUTHORS.
+!     --------
+!       F. TAILLEFER    APRIL 2010  (from INCLITC)
+
+!     MODIFICATIONS.
+!     --------------
+!-------------------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NINISH
+USE YOMOP    , ONLY : CNMCA
+USE YOMCT0   , ONLY : CNMEXP   ,LELAM
+USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+USE YOMCLTC  , ONLY : NLONTC   ,NLATTC   ,NLONTCLK ,NLATTCLK ,LAKEFIELD
+USE YOMCLI   , ONLY : LGLOBE
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM) :: IDATEF(11)
+
+REAL(KIND=JPRB),ALLOCATABLE :: ZS(:),ZLSM(:),ZS2(:)
+
+CHARACTER :: CLNOMF*12, CLNOMF2*16
+
+INTEGER(KIND=JPIM) :: ILEN, INBARI, INBARP, INIMES, INIQ, INJQ, IUNIT, &
+ & IREP, JI, JJ, IA1, IM1, IJ1, IA2, IM2, IJ2
+
+REAL(KIND=JPRB) :: ZSEUIL,ZVALAND,ZVALMSK,ZLIMASK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "posnam.intfb.h"
+#include "eleci.intfb.h"
+#include "inclitc.intfb.h"
+
+#include "namcltc.h"
+
+!-------------------------------------------------------------------------------
+!     1. READ NAMELIST.
+!        -------------
+
+IF (LHOOK) CALL DR_HOOK('CSSTBLD',0,ZHOOK_HANDLE)
+
+NLONTC=360
+NLATTC=180
+LAKEFIELD=.FALSE.
+NLONTCLK=1800
+NLATTCLK=900
+
+CALL POSNAM (NULNAM,'NAMCLTC')
+READ (NULNAM,NAMCLTC)
+
+WRITE (UNIT=NULOUT, &
+ & FMT='(/,'' input main SST grid size : NLONTC = '',I4,''   NLATTC = '',I4)') &
+ & NLONTC,NLATTC
+WRITE (NULOUT,*) '    '
+WRITE (NULOUT,*) ' second field for lakes updating : LAKEFIELD=',LAKEFIELD
+IF (LAKEFIELD) WRITE (UNIT=NULOUT, &
+ & FMT='(/,'' input second SST grid (for lakes) : NLONTCLK = '',I4, &
+ & ''    NLATTCLK = '',I4)') NLONTCLK,NLATTCLK
+
+!-------------------------------------------------------------------------------
+!     2. SET INITIAL VALUES.
+!        ------------------
+
+LGLOBE=.TRUE.
+
+IREP=0
+INBARI=0
+INIMES=1
+INBARP=1
+IUNIT=15
+CLNOMF='ICMSH'//CNMEXP(1:4)//'SST'
+CLNOMF2='ICMSH'//CNMEXP(1:4)//'INIT'
+
+IF (LELAM) THEN
+  INJQ=NDGUXG-NDGUNG+1
+  INIQ=NDLUXG-NDLUNG+1
+  ILEN=INIQ*INJQ
+ELSE
+  ILEN=NDGLG*NDLON
+ENDIF
+
+ALLOCATE(ZLSM(ILEN))
+ALLOCATE(ZS(ILEN))
+IF (LAKEFIELD) ALLOCATE(ZS2(ILEN))
+
+ZLIMASK=0.5_JPRB
+
+ZVALMSK=271.15_JPRB
+ZVALAND=288.15_JPRB
+
+ZSEUIL=350._JPRB
+
+!-------------------------------------------------------------------------------
+!     3. OUTPUT GRID LAND/SEA MASK READING.
+!        ---------------------------------
+
+! This field is read in the initial conditions FA file (climatology)
+
+CALL FAITOU (IREP,NINISH,.TRUE.,CLNOMF2,'UNKNOWN',.TRUE.,.TRUE., &
+ & INIMES,INBARP,INBARI,'CADRE LECTURE   ')  
+CALL LFIMST (IREP,NINISH,.FALSE.)
+IF (LELAM) THEN
+  CALL ELECI (IREP,NINISH,'SURF',0,'IND.TERREMER',ZLSM,NULOUT)
+ELSE
+  CALL FACILE (IREP,NINISH,'SURF',0,'IND.TERREMER',ZLSM,.FALSE.)
+ENDIF
+CALL FAIRME (IREP,NINISH,'UNKNOWN')
+
+ZLSM(:)=1.0_JPRB-ZLSM(:)
+
+!-------------------------------------------------------------------------------
+!     4. INPUT DATA TREATMENT.
+!        --------------------
+
+!     4.1  Date control
+
+OPEN(UNIT=3,FILE='sst.reference',FORM='UNFORMATTED')
+READ(3) IA1,IM1,IJ1
+CLOSE(3)
+
+IF (LAKEFIELD) THEN
+  OPEN(UNIT=4,FILE='sst.lake',FORM='UNFORMATTED')
+  READ(4) IA2,IM2,IJ2
+  CLOSE(4)
+  IF (IA2/=IA1.OR.IM2/=IM1.OR.IJ2/=IJ1) THEN
+    WRITE(NULOUT,*) ' dates file 1 and 2 are different --> no use of the second field'
+    LAKEFIELD=.FALSE.
+  ENDIF
+ENDIF
+
+!     4.2  First field interpolation
+
+IREP=1
+CALL INCLITC(IREP,NLONTC,NLATTC,ILEN,ZLSM,ZS)
+
+!     4.3  Second field interpolation and final SST updating
+
+IF (LAKEFIELD) THEN
+  IREP=2
+  CALL INCLITC(IREP,NLONTCLK,NLATTCLK,ILEN,ZLSM,ZS2)
+
+  DO JJ = 1,ILEN
+    IF (ZS(JJ) > ZSEUIL .AND. ZS2(JJ) < ZSEUIL ) THEN
+      ZS(JJ)=ZS2(JJ)
+    ENDIF
+  ENDDO
+ENDIF
+
+IF (ALLOCATED(ZS2)) DEALLOCATE(ZS2)
+
+!     4.4  Final field last checking
+
+IA2=0
+DO JI = 1,ILEN
+  IF (ZLSM(JI) < ZLIMASK) THEN
+    ZS(JI)=ZVALAND
+  ELSE
+    IF (ZS(JI) > ZSEUIL) THEN
+      IA2=IA2+1
+      ZS(JI)=ZVALMSK
+    ENDIF
+  ENDIF
+ENDDO
+
+IF (ALLOCATED(ZLSM)) DEALLOCATE(ZLSM)
+
+WRITE(NULOUT,*) '  '
+WRITE(NULOUT,*) '  points sur continent forces a 15 degres Celsius '
+WRITE(NULOUT,*) '    et',IA2,'points indefinis sur mer forces a -2 degres Celsius '
+
+!-------------------------------------------------------------------------------
+!     5. OUTPUT FILE WRITING.
+!        -------------------
+
+!     5.1 File creation
+
+CALL FAITOU (IREP,IUNIT,.TRUE.,CLNOMF,'NEW',.TRUE.,.TRUE.,INIMES, &
+ & INBARP,INBARI,CNMCA)  
+CALL LFIMST (IREP,IUNIT,.FALSE.)
+CALL FAUTIF (IREP,IUNIT,'REFERENCE SST')
+
+!     5.2 Date setting
+
+WRITE(NULOUT,'(/,''  date of the model: '',I8,I8)') NINDAT,NSSSSS
+WRITE(NULOUT,'(''  date of the data:  '',I4,I2.2,I2.2,/)') IA1,IM1,IJ1
+IDATEF(1)= IA1
+IDATEF(2)= IM1
+IDATEF(3)= IJ1
+IDATEF(4)=0
+IDATEF(5)=0
+IDATEF(6)=1
+IDATEF(7:11)=0
+CALL FANDAR (IREP,IUNIT,IDATEF)
+
+!     5.3 Field writing
+
+IF (LELAM) THEN
+  IA1=0
+  IM1=0
+  ALLOCATE(ZS2(NDLON*NDGLG))
+  DO JJ=1,NDGUXG
+    ZSEUIL=0._JPRB
+    DO JI=1,NDLUXG
+      IA1=IA1+1
+      IM1=IM1+1
+      ZS2(IA1)=ZS(IM1)
+      ZSEUIL=ZSEUIL+ZS(IM1)
+    ENDDO
+    ZSEUIL=ZSEUIL/FLOAT(NDLUXG)
+    DO JI=NDLUXG+1,NDLON
+      IA1=IA1+1
+      ZS2(IA1)=ZSEUIL
+    ENDDO
+  ENDDO
+  DO JJ=NDGUXG+1,NDGLG
+    DO JI=1,NDLON
+      IA1=IA1+1
+      ZS2(IA1)=ZSEUIL
+    ENDDO
+  ENDDO
+  CALL FAIENC (IREP,IUNIT,'SURF',0,'SST.CLIM.',ZS2,.FALSE.)
+ELSE
+  CALL FAIENC (IREP,IUNIT,'SURF',0,'SST.CLIM.',ZS,.FALSE.)
+ENDIF
+
+CALL FAIRME (IREP,IUNIT,'UNKNOWN')
+
+WRITE(NULOUT,*) ' END of configuration 931 '
+WRITE(NULOUT,*) '    '
+
+!-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CSSTBLD',1,ZHOOK_HANDLE)
+END SUBROUTINE CSSTBLD

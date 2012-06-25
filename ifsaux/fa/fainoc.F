@@ -1,4 +1,6 @@
       SUBROUTINE FAINOC ( KRANG )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Ce sous-programme permet d'INterpreter, pour un fichier ARPEGE
@@ -29,6 +31,8 @@ C**
 C     1.  -  INITIALISATIONS PREALABLES.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FAINOC',0,ZHOOK_HANDLE)
       LLVERF=.FALSE.
 C
 C         Verrouillage eventuel du fichier.
@@ -104,7 +108,10 @@ C        Deverrouillage eventuel du fichier.
 C
       IF (LLVERF) CALL LFIVER (VRFICH(KRANG),'OFF')
 C
-      IF (IXNVMS(KRANG).NE.2) RETURN
+      IF (IXNVMS(KRANG).NE.2)  THEN 
+        IF (LHOOK) CALL DR_HOOK('FAINOC',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       INUMER=JPNIIL
       INIMES=IXNVMS (KRANG)
@@ -114,5 +121,6 @@ C
       CALL FAIPAR (INUMER,INIMES,IREP,.FALSE.,CLMESS,CLNSPR,
      S               ' ',.FALSE.)
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FAINOC',1,ZHOOK_HANDLE)
       END

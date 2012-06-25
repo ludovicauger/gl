@@ -1,4 +1,6 @@
 MODULE MODI_CANOPY_EVOL_TKE
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 INTERFACE
 !
@@ -40,6 +42,8 @@ END MODULE MODI_CANOPY_EVOL_TKE
                                  PZ,PZF,PDZ,PDZF,                  &
                                  PFORC_E,PDFORC_EDE,               &
                                  PU,PTH,PUW,PWTH,PWQ,PLEPS,PTKE    )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *CANOPY_EVOL_TKE* - evolution of wind in canopy 
@@ -134,6 +138,8 @@ REAL, DIMENSION(KI,KLVL)   :: ZTKE     ! TKE     at canopy levels (work var.)
 !
 !* external forces
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CANOPY_EVOL_TKE',0,ZHOOK_HANDLE)
 ZEXT = 0.
 ZDEXTDV = 0.
 !
@@ -241,4 +247,5 @@ PTKE(:,:) = MAX(PTKE,XTKEMIN)
 !
 !----------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('CANOPY_EVOL_TKE',1,ZHOOK_HANDLE)
 END SUBROUTINE CANOPY_EVOL_TKE

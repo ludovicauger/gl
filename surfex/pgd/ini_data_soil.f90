@@ -1,4 +1,6 @@
 MODULE MODI_INI_DATA_SOIL
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 INTERFACE
 !
@@ -15,6 +17,8 @@ END MODULE MODI_INI_DATA_SOIL
 !
 !     #########################
       SUBROUTINE INI_DATA_SOIL(HISBA,KLAYER)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 !
 !!**** *INI_DATA_SOIL* initializes soil depth and root fraction for a given
@@ -85,6 +89,8 @@ REAL               :: ZUNIF    ! linear formulation for cumulative root fraction
 !*    1.     Allocations
 !            -----------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INI_DATA_SOIL',0,ZHOOK_HANDLE)
 IF (.NOT. ALLOCATED(XDATA_DG)) THEN
   ALLOCATE(XDATA_CUM_ROOT_FRAC(JPCOVER,KLAYER,NVEGTYPE))
   ALLOCATE(XDATA_DG           (JPCOVER,KLAYER,NVEGTYPE))
@@ -174,6 +180,7 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INI_DATA_SOIL',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_DATA_SOIL
 
 

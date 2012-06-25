@@ -132,6 +132,8 @@ SUBROUTINE HOP(KDLEN,KDBDY,KSET,KHORIZ)
 !     A. Benedetti    09/03/11 : Add AEROSOL REFLECTANCE OPERATOR (AER_REFL_OP)
 !     D. Li         05-Dec-2008: Add mode-based VarBC in control variable 
 !     V. Guidard    2009/02/24 : CO2-slicing for AIRS  
+!     V. Guidard    02-Mar-2010: Clean up AIRS Neural Network
+!     E. Wattrelot  2010/05/25 : Modify Zhofx if value below the radar's noise
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -165,8 +167,6 @@ USE SATS_MIX , ONLY : LRTTOV_INTERPOL, LCO2_DIAG_AIRS
 USE YOMLIMB,   ONLY : Y_LIMBGRP_TABLE
 USE YOMCMBDY , ONLY : NCMDACBP ,NCMDACOC
 USE YOMDB
-USE YOMNNE   , ONLY : LNNWRI   ,LNNHC    ,BETA
-USE GOMS_MIX     , ONLY : YGOMEC
 USE TESTVAR_MIX  , ONLY : LTWINEXP
 USE TYPE_GEMS_PROFILES
 USE YOM_YGFL , ONLY : NGHG,NGRG,YGHG_NL,YGRG_NL
@@ -361,6 +361,7 @@ INTEGER(KIND=JPIM) :: ISENSOR_GETDB
 INTEGER(KIND=JPIM) :: JOBS,JBODY,JVNM,JNLV,JLEV,JGRG, JGHG
 INTEGER(KIND=JPIM) :: IJB, JB1, JB2, JB3
 REAL(KIND=JPRB) :: Z500HPA,ZLAYL(JPMXVAR,2),ZCMALT,ZSPEED5
+REAL(KIND=JPRB) :: ZOBSV
 REAL(KIND=JPRB) :: ZHLS,ZAZIM,Zsin_azim,Zcos_azim,ZTIME,ZLEFTTM,ZRIGHTM
 LOGICAL :: LLRAD1C,LLAPACH,LL_RAIN, LL_MWAVE,LL_LAYER,LL_WIND&
  & ,LLEXTLI,LL_SFC_OP,LL_RAD_OP,LL_SPEED,&
@@ -369,8 +370,7 @@ LOGICAL, DIMENSION(NGRG) :: LLGRG
 LOGICAL, DIMENSION(NGHG) :: LLGHG
 REAL(KIND=JPRB) :: ZINFO(1)
 
-! For AIRS radiances
-REAL(KIND=JPRB), ALLOCATABLE :: ZOBS(:,:), ZFIT(:,:), ZNNBIAS(:,:)
+! For radiances
 REAL(KIND=JPRB), DIMENSION(KDLEN) :: ZLAT,ZLON
 
 !BEN Extra variables for aerosol reflectance operator
@@ -428,7 +428,6 @@ END INTERFACE
 #include "preintr.intfb.h"
 #include "preints.intfb.h"
 #include "qneglim.intfb.h"
-#include "rad1cnne.intfb.h"
 #include "radtr.intfb.h"
 #include "radtr_ml.intfb.h"
 #include "pppmer.intfb.h"
@@ -437,7 +436,6 @@ END INTERFACE
 #include "reflsim_2dop.intfb.h"
 #include "rtl_hop_1d.intfb.h"
 #include "rtl_hop_2d.intfb.h"
-#include "writenn.intfb.h"
 #include "timdif.intfb.h"
 #include "openmp_obs.h"
 
@@ -648,13 +646,6 @@ DO JOBS = 1,ILEN
   ELSE
     ZOROGOB(JOBS) = ZCMALT*RG
   ENDIF
-
-  IF ( LMFSCREEN ) THEN
-    IF ( IOBSTYPE == NSATOB .OR. IOBSTYPE == NSCATT ) THEN
-      IPOSM  = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
-      ROBHDR(JOBS,MDBALT) = YGOMEC(IPOSM)%ECLSMA
-    ENDIF
-  ENDIF
 ENDDO
 IMXBDY=MAXVAL(ICMBDY(1:ILEN))
 
@@ -719,11 +710,11 @@ DO JBODY=1,IMXBDY
     !                 4. Normalised soil moisture (NVNUMB(89)=179)
 
     IF(IVNMRQ(JOBS,JBODY) == NVNUMB(25) .OR.&
-     & IVNMRQ(JOBS,JBODY) == NVNUMB(46) .OR.&
      & IVNMRQ(JOBS,JBODY) == NVNUMB(34) .OR.&
      & IVNMRQ(JOBS,JBODY) == NVNUMB(89) ) THEN
       IVNMRQ(JOBS,JBODY)=0
     ENDIF
+    IF (.NOT.LCANARI.AND.IVNMRQ(JOBS,JBODY)==NVNUMB(46)) IVNMRQ(JOBS,JBODY)=0
 
     !*          3.3.1 Missing vertical position
 
@@ -1142,8 +1133,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
   ELSEIF(CLV(JVNM) == 'RR' .OR. CLV(JVNM) == 'SN' ) THEN
 
     CALL PPOBSN(KDLEN,ILEN,IMXCOUNT,CLV(JVNM),KSET,IOBSTYPE,ICOUNT,&
-     & ZOROGOB,ZOROG5,ZPRESH5,ZPRESF5,ZUF5,ZVF5,ZTF5,ZQF5,&
-     & ZTS5,IDF,ZXPP)
+     & ZOROGOB,ZOROG5,ZTF5,ZQF5,ZTS5,IDF,ZXPP)
 
     !*          4.5.3 Surface pressure, with height as vertical coordinate
     !                 ZVPOBS is height
@@ -1265,46 +1255,6 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
          & ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),ZEM5,ZXPP,ZTBTOT,ZTAU,ZRADCLDLEV)
         IF((ISENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS) ZXPP(:,:,1) = ZTBTOT
       ENDIF
-    ENDIF
-
-    !*          4.5.5e AIRS 1DVar and NN Bias Correction
-
-    IF((LNNWRI .OR. LNNHC) .AND. ISENSOR == MSENSOR_AIRS) THEN
-      ALLOCATE(ZOBS(ILEN,IMXCOUNT))
-      ALLOCATE(ZFIT(ILEN,IMXCOUNT))
-      ALLOCATE(ZNNBIAS(ILEN,IMXCOUNT))
-      ZOBS(:,:)=RMDI
-      ZFIT(:,:)=RMDI
-
-      DO JOBS=1,ILEN
-        DO JNLV=1,ICOUNT(JOBS)
-          ZOBS(JOBS,JNLV)=ROBODY(MLNKH2B(JOBS)+IPNLV(JOBS,JNLV)-1,MDBVAR)
-          IF( LSCREEN ) THEN
-            ZFIT(JOBS,JNLV)=ZXPP(JOBS,JNLV,1)
-          ELSE
-            ZFIT(JOBS,JNLV)=ZXPP(JOBS,JNLV,1) - BETA * &
-             & (ZOBS(JOBS,JNLV)-ZXPP(JOBS,JNLV,1) &
-             &  -ROBODY(MLNKH2B(JOBS)+IPNLV(JOBS,JNLV)-1,MDBOMF))
-          ENDIF
-        ENDDO
-      ENDDO
-
-      IF (LNNWRI)  CALL WRITENN(ILEN,IMXCOUNT,ZVPOBS(1:ILEN,:),&
-       & ZOBS(1:ILEN,:),ZFIT(1:ILEN,:),ZPS5(1:ILEN),ZTS5(1:ILEN),&
-       & ZLS5(1:ILEN),ZZEANG(1:ILEN),ZLAT(1:ILEN),ZLON(1:ILEN),&
-       & ZEM5(1:ILEN,:))
-
-      IF (LNNHC) THEN
-        CALL RAD1CNNE(ILEN,IMXCOUNT,ZVPOBS(1:ILEN,:),ZNNBIAS)
-
-        DO JNLV=1,IMXCOUNT
-          WHERE(JNLV <= ICOUNT(1:ILEN)) &
-           & ROBODY(MLNKH2B(1:ILEN)+IPNLV(1:ILEN,JNLV)-1,MDBTORB)= ZNNBIAS(1:ILEN,JNLV)
-        ENDDO
-
-      ENDIF
-
-      DEALLOCATE(ZOBS,ZFIT,ZNNBIAS)
     ENDIF
 
     !*          4.5.5f Variational bias correction
@@ -1727,6 +1677,15 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
          & +ZLAYL(JVNM,2)*ZXPP(JOBS,JNLV,2)
       ELSE
         ZHOFX(JOBS,IBDY)=ZXPP(JOBS,JNLV,1)
+      ENDIF
+! Modify simulated reflectivity if simulation below threshold (in case of signal below the noise)
+      IF (CLV(JVNM) == 'RFL') THEN
+       IBODY = MLNKH2B(JOBS)+(IBDY-1)
+       ZOBSV = ROBODY (IBODY,MDBVAR)
+
+       IF ( (SATBODY(IBODY,MDB_FLGDYN_AT_RADAR_BODY) == 0 ) .AND. (ZHOFX(JOBS,IBDY)<ZOBSV) ) THEN
+         ZHOFX(JOBS,IBDY) = ZOBSV
+       ENDIF
       ENDIF
 
     ENDDO

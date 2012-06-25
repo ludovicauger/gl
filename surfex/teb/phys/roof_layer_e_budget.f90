@@ -1,4 +1,6 @@
     MODULE MODI_ROOF_LAYER_E_BUDGET
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -71,6 +73,8 @@ END MODULE MODI_ROOF_LAYER_E_BUDGET
                              PRHOA, PAC_ROOF, PAC_ROOF_WAT,                    &
                              PABS_SW_ROOF, PABS_LW_ROOF,                       &
                              PDQS_ROOF, PQF_ROOF, PFLX_BLD_ROOF                )
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ##########################################################################
 !
 !!****  *ROOF_LAYER_E_BUDGET*  
@@ -217,6 +221,8 @@ INTEGER :: IROOF_LAYER           ! number of roof layers
 INTEGER :: JLAYER                ! loop counter
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ROOF_LAYER_E_BUDGET',0,ZHOOK_HANDLE)
 PABS_LW_ROOF(:) = 0.
 ZDELTFREE_ROOF=0.
 !
@@ -461,4 +467,5 @@ PDQS_ROOF(:)=(ZPEI_ROOF(:)-ZEI_ROOF(:))/PTSTEP
 !
 !-------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ROOF_LAYER_E_BUDGET',1,ZHOOK_HANDLE)
 END SUBROUTINE ROOF_LAYER_E_BUDGET

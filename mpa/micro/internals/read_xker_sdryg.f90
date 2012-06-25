@@ -3,6 +3,8 @@
                     PALPHAG,PNUG,PALPHAS,PNUS,PEGS,PBS,PCG,PDG,PCS,PDS,      &
                     PDRYLBDAG_MAX,PDRYLBDAS_MAX,PDRYLBDAG_MIN,PDRYLBDAS_MIN, &
                     PFDINFTY,PKER_SDRYG                                      )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !!****  * * - initialize the kernels for the snow-graupel dry growth process
@@ -69,6 +71,8 @@ REAL, DIMENSION(:,:), INTENT(OUT), OPTIONAL :: PKER_SDRYG
 ! #INSERT HERE THE OUTPUT OF INI_RAIN_ICE IF THE KERNELS ARE UPDATED#
 ! ###################################################################
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_XKER_SDRYG',0,ZHOOK_HANDLE)
 KND= 50
 KDRYLBDAG= 40
 KDRYLBDAS= 80
@@ -3291,4 +3295,5 @@ IF( PRESENT(PKER_SDRYG) ) THEN
   PKER_SDRYG( 40, 80) =  0.131706E-01
 END IF
 !
+IF (LHOOK) CALL DR_HOOK('READ_XKER_SDRYG',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_XKER_SDRYG

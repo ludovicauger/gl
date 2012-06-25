@@ -1,5 +1,7 @@
 !     ######spl
 MODULE MODE_AMAIN
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
   USE MODD_BINSOLU, only : &
        molalbinA
@@ -193,6 +195,8 @@ CONTAINS
 
     !Start part which will make guesses for the 
     !aerosol concentrations before the iterations start
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_AMAIN:AMAIN',0,ZHOOK_HANDLE)
     COMP_IDX = 1
     DO I=1,NBSPA
        !Check for places where we think that the main acid 
@@ -314,6 +318,7 @@ CONTAINS
 
     IF(LBOX)write(6,*)"LWC, deltaLWC", LWC, deltaLWC
 
+  IF (LHOOK) CALL DR_HOOK('MODE_AMAIN:AMAIN',1,ZHOOK_HANDLE)
   END SUBROUTINE AMAIN
 
   !***************************************************************
@@ -347,6 +352,8 @@ CONTAINS
     REAL, DIMENSION(:,:), INTENT(OUT) :: GASCONC    !O [ug/m3] gas phase concentration
     INTEGER                           :: I          ![idx] conter for aerosol species
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_AMAIN:SATURATION',0,ZHOOK_HANDLE)
     DO I=1,NBSPA
        
        WHERE(totA(:,I) > VP(I))
@@ -359,6 +366,7 @@ CONTAINS
        
     ENDDO
 
+  IF (LHOOK) CALL DR_HOOK('MODE_AMAIN:SATURATION',1,ZHOOK_HANDLE)
   END SUBROUTINE SATURATION 
 
 END MODULE mode_amain

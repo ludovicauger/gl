@@ -1,5 +1,7 @@
 !###############################
 MODULE MODI_GET_GRID_CONF_ISBA_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !###############################
 INTERFACE
       SUBROUTINE GET_GRID_CONF_ISBA_n(PLONMIN,PLONMAX,PLATMIN,PLATMAX,KX,KY,KL)
@@ -19,6 +21,8 @@ END MODULE MODI_GET_GRID_CONF_ISBA_n
 !
 !     #########################################
       SUBROUTINE GET_GRID_CONF_ISBA_n(PLONMIN,PLONMAX,PLATMIN,PLATMAX,KX,KY,KL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *GET_GRID_CONF_ISBA_n* - routine to get the ISBA grid configuration
@@ -74,6 +78,8 @@ INTEGER,            INTENT(OUT) :: KL
 CHARACTER(LEN=100) :: YCOMMENT
 !---------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_GRID_CONF_ISBA_N',0,ZHOOK_HANDLE)
 SELECT CASE (CGRID)
 !     
 !  CASE("CONF PROJ ")
@@ -91,4 +97,5 @@ END SELECT
 !
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_GRID_CONF_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_GRID_CONF_ISBA_n

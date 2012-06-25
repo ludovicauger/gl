@@ -1,5 +1,7 @@
       SUBROUTINE GRIB_OPEN(kunit, cdfilnam, cdmode, 
      $                     kinfo, kinfo_len, kret)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
 
@@ -52,6 +54,8 @@ c
 c     1. Determine the open mode and open the file
 c
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('GRIB_OPEN',0,ZHOOK_HANDLE)
       ll_open_read = (cdmode(1:1) == 'r' .or. cdmode(1:1) == 'R')
 
       if (ll_open_read .and. kinfo_len > 0)     kinfo(:) = 0
@@ -60,6 +64,7 @@ c
          inquire(file=cdfilnam, exist=ll_file_exist)
          if (.not. ll_file_exist) then
             kret = -1
+            IF (LHOOK) CALL DR_HOOK('GRIB_OPEN',1,ZHOOK_HANDLE)
             return
          endif
       endif
@@ -97,6 +102,6 @@ c
          call GRIB_REWIND(kunit, iret_pbio)
       endif
 
-      return
+      IF (LHOOK) CALL DR_HOOK('GRIB_OPEN',1,ZHOOK_HANDLE)
       END
 

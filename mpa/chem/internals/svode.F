@@ -2,6 +2,8 @@
       SUBROUTINE SVODE (F, NEQ, Y, T, TOUT, ITOL, RTOL, ATOL, ITASK,
      1            ISTATE, IOPT, RWORK, LRW, IWORK, LIW, JAC, MF,
      2            RPAR, IPAR, KMI, KINDEX)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C
       EXTERNAL F, JAC
@@ -1190,6 +1192,8 @@ C If ISTATE .gt. 1 but the flag INIT shows that initialization has
 C not yet been done, an error return occurs.
 C If ISTATE = 1 and TOUT = T, return immediately.
 C-----------------------------------------------------------------------
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SVODE',0,ZHOOK_HANDLE)
       IF (ISTATE .LT. 1 .OR. ISTATE .GT. 3) GO TO 601
       IF (ITASK .LT. 1 .OR. ITASK .GT. 5) GO TO 602
       IF (ISTATE .EQ. 1) GO TO 10
@@ -1197,7 +1201,10 @@ C-----------------------------------------------------------------------
       IF (ISTATE .EQ. 2) GO TO 200
       GO TO 20
  10   INIT = 0
-      IF (TOUT .EQ. T) RETURN
+      IF (TOUT .EQ. T)  THEN 
+        IF (LHOOK) CALL DR_HOOK('SVODE',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C-----------------------------------------------------------------------
 C Block B.
 C The next code block is executed for the initial call (ISTATE = 1),
@@ -1510,6 +1517,7 @@ C-----------------------------------------------------------------------
       IWORK(20) = NNI
       IWORK(21) = NCFN
       IWORK(22) = NETF
+      IF (LHOOK) CALL DR_HOOK('SVODE',1,ZHOOK_HANDLE)
       RETURN
 C-----------------------------------------------------------------------
 C Block H.
@@ -1581,6 +1589,7 @@ C Set Y vector, T, and optional output. --------------------------------
       IWORK(20) = NNI
       IWORK(21) = NCFN
       IWORK(22) = NETF
+      IF (LHOOK) CALL DR_HOOK('SVODE',1,ZHOOK_HANDLE)
       RETURN
 C-----------------------------------------------------------------------
 C Block I.
@@ -1685,9 +1694,11 @@ C-----------------------------------------------------------------------
 C
  700  CONTINUE
       ISTATE = -3
+      IF (LHOOK) CALL DR_HOOK('SVODE',1,ZHOOK_HANDLE)
       RETURN
 C
  800  MSG = 'SVODE--  Run aborted.. apparent infinite loop     '
       CALL XERRWV (MSG, 50, 303, 2, 0, 0, 0, 0, ZERO, ZERO)
+      IF (LHOOK) CALL DR_HOOK('SVODE',1,ZHOOK_HANDLE)
       RETURN
       END SUBROUTINE SVODE

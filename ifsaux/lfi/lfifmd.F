@@ -1,4 +1,6 @@
       SUBROUTINE LFIFMD ( KFACMD )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "lficomt.h"
 C****
 C        Ce sous-programme permet de changer le Facteur Multiplicatif
@@ -26,6 +28,8 @@ C
 C
       DATA LLPREA/ .TRUE. /
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFIFMD',0,ZHOOK_HANDLE)
       IF (LLPREA) THEN
         CALL LFIINI (2)
         LLPREA=.FALSE.
@@ -56,6 +60,7 @@ C
       ELSEIF (IREP.NE.0) THEN
         INIMES=0
       ELSEIF (NIMESG.EQ.0) THEN
+        IF (LHOOK) CALL DR_HOOK('LFIFMD',1,ZHOOK_HANDLE)
         RETURN
       ELSE
         INIMES=NIMESG
@@ -93,5 +98,6 @@ C
 C
       CALL LFIEMS (INUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,CLACTI)
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('LFIFMD',1,ZHOOK_HANDLE)
       END

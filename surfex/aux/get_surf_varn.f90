@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_GET_SURF_VAR_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE GET_SURF_VAR_n(HPROGRAM, KI, PSEA, PWATER, PNATURE, PTOWN,   &
@@ -55,6 +57,8 @@ END MODULE MODI_GET_SURF_VAR_n
                                 PZ0H_SEA, PZ0H_WATER, PZ0H_NATURE, PZ0H_TOWN,&
                                 PQS_SEA, PQS_WATER, PQS_NATURE, PQS_TOWN,    &
                                 PPSNG, PPSNV, PZS                            )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################################
 !
 !!****  *GET_SURF_VAR_n* - gets some surface fields on atmospheric grid
@@ -204,6 +208,8 @@ INTEGER                            :: ILUOUT       ! unit number
 !
 !*   0. Logical unit for writing out
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_SURF_VAR_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*   1. Fraction of each tile
@@ -496,4 +502,5 @@ END IF
 !
 !==============================================================================
 !
+IF (LHOOK) CALL DR_HOOK('GET_SURF_VAR_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_SURF_VAR_n

@@ -1,4 +1,6 @@
     MODULE MODI_URBAN_FLUXES
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -213,6 +215,8 @@ END MODULE MODI_URBAN_FLUXES
                      PUSTAR_TOWN, PDQS_WALL, PDQS_ROAD, PDQS_ROOF, PQF_BLD,   &
                      PQF_BLDWFR, PDQS_TOWN, PQF_TOWN, PQF_WALL, PQF_ROOF,     &
                      PFLX_BLD_WALL, PFLX_BLD_ROOF, PFLX_BLD                   )
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ##########################################################################
 !
 !!****  *URBAN_FLUXES* computes fluxes on urbanized surfaces  
@@ -405,6 +409,8 @@ REAL, DIMENSION(SIZE(PLW_RAD))    :: ZLW_UP ! upwards radiations
 !
 !                                            net radiation
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('URBAN_FLUXES',0,ZHOOK_HANDLE)
 PRN_ROOF(:) = PABS_SW_ROOF(:) + PABS_LW_ROOF(:)
 !
 !                                            sensible heat flux
@@ -634,4 +640,5 @@ PQ_CANYON(:) = (  PQSAT_ROAD     (:) * PAC_ROAD_WAT(:) * PDF_ROAD(:) &
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('URBAN_FLUXES',1,ZHOOK_HANDLE)
 END SUBROUTINE URBAN_FLUXES

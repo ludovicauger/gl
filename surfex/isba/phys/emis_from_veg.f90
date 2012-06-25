@@ -1,5 +1,7 @@
 !#######################
 MODULE MODI_EMIS_FROM_VEG
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#######################
 !
 INTERFACE EMIS_FROM_VEG
@@ -48,6 +50,8 @@ END MODULE MODI_EMIS_FROM_VEG
 !
 !   ####################################################
     FUNCTION EMIS_FROM_VEG_0D(PVEG,PVEGTYPE) RESULT(PEMIS)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ####################################################
 !!
 !!    PURPOSE
@@ -104,6 +108,8 @@ REAL :: ZEMISSOIL                  ! soil emissivity
 !
 !-----------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('EMIS_FROM_VEG_0D',0,ZHOOK_HANDLE)
 ZEMISSOIL =   XEMISSN   *     PVEGTYPE(NVT_SNOW) &
             + XEMISSOIL * (1.-PVEGTYPE(NVT_SNOW))
 !
@@ -112,10 +118,13 @@ PEMIS   =   XEMISVEG  *     PVEG     &
 !
 !-----------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('EMIS_FROM_VEG_0D',1,ZHOOK_HANDLE)
 END FUNCTION EMIS_FROM_VEG_0D
 !
 !   ####################################################
     FUNCTION EMIS_FROM_VEG_1D(PVEG,PVEGTYPE) RESULT(PEMIS)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ####################################################
 !!
 !!    PURPOSE
@@ -172,6 +181,8 @@ REAL,   DIMENSION(SIZE(PVEG))      :: ZEMISSOIL    ! soil emissivity
 !
 !-----------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('EMIS_FROM_VEG_1D',0,ZHOOK_HANDLE)
 ZEMISSOIL(:) =   XEMISSN   *     PVEGTYPE(:,NVT_SNOW) &
               + XEMISSOIL * (1.-PVEGTYPE(:,NVT_SNOW))
 !
@@ -180,10 +191,13 @@ PEMIS(:)   =   XEMISVEG  *     PVEG(:)     &
 !
 !-----------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('EMIS_FROM_VEG_1D',1,ZHOOK_HANDLE)
 END FUNCTION EMIS_FROM_VEG_1D
 !
 !   ####################################################
     FUNCTION EMIS_FROM_VEG_2D(PVEG,PVEGTYPE) RESULT(PEMIS)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ####################################################
 !!
 !!    PURPOSE
@@ -241,6 +255,8 @@ REAL,   DIMENSION(SIZE(PVEG,1),SIZE(PVEG,2)) :: ZEMISSOIL ! soil emissivity
 !
 !-----------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('EMIS_FROM_VEG_2D',0,ZHOOK_HANDLE)
 ZEMISSOIL(:,:) =   XEMISSN   *     PVEGTYPE(:,:,NVT_SNOW) &
                  + XEMISSOIL * (1.-PVEGTYPE(:,:,NVT_SNOW))
 !
@@ -252,10 +268,13 @@ WHERE (PVEG(:,:) == XUNDEF)
 END WHERE
 !-----------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('EMIS_FROM_VEG_2D',1,ZHOOK_HANDLE)
 END FUNCTION EMIS_FROM_VEG_2D
 !
 !   ####################################################
     FUNCTION EMIS_FROM_VEG_PATCH(PVEG,PVEGTYPE) RESULT(PEMIS)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ####################################################
 !!
 !!    PURPOSE
@@ -312,6 +331,8 @@ REAL,   DIMENSION(SIZE(PVEG))      :: ZEMISSOIL    ! soil emissivity
 !
 !-----------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('EMIS_FROM_VEG_PATCH',0,ZHOOK_HANDLE)
 ZEMISSOIL(:) =   XEMISSN   *     PVEGTYPE(NVT_SNOW) &
                + XEMISSOIL * (1.-PVEGTYPE(NVT_SNOW))
 !
@@ -320,4 +341,5 @@ PEMIS(:)   =   XEMISVEG  *     PVEG(:)     &
 !
 !-----------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('EMIS_FROM_VEG_PATCH',1,ZHOOK_HANDLE)
 END FUNCTION EMIS_FROM_VEG_PATCH

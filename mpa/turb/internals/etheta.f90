@@ -1,5 +1,7 @@
 !     ######spl
 FUNCTION ETHETA(KRR,KRRI,PTHLM,PRM,PLOCPEXNM,PATHETA,PSRCM) RESULT(PETHETA)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################################################################
 !
 !      PURPOSE
@@ -86,6 +88,8 @@ INTEGER                               :: JRR     ! moist loop counter
 !           --------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ETHETA',0,ZHOOK_HANDLE)
 IF ( KRR == 0 ) THEN                                ! dry case
   PETHETA(:,:,:) = 1.
 ELSE IF ( KRR == 1 ) THEN                           ! only vapor
@@ -138,4 +142,5 @@ END IF
 !
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ETHETA',1,ZHOOK_HANDLE)
 END FUNCTION ETHETA

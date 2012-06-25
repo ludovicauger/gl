@@ -1,5 +1,7 @@
 !   ############################
     MODULE MODI_PREP_ISBA_CANOPY
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -18,6 +20,8 @@ END INTERFACE
 END MODULE MODI_PREP_ISBA_CANOPY
 !     #################################################################################
 SUBROUTINE PREP_ISBA_CANOPY()
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_ISBA_CANOPY* - prepares ISBA canopy fields
@@ -66,6 +70,8 @@ REAL, DIMENSION(:,:), ALLOCATABLE :: ZZF    ! altitudes at half levels
 !*      1.    number of levels (MUST be at least equal to 2)
 !             ----------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_ISBA_CANOPY',0,ZHOOK_HANDLE)
 NLVL = 6
 !NLVL = 13
 !
@@ -149,4 +155,5 @@ XP(:,:) = XUNDEF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_ISBA_CANOPY',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_ISBA_CANOPY

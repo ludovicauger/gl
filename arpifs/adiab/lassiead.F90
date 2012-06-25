@@ -1,5 +1,5 @@
 SUBROUTINE LASSIEAD(KST,KPROF,PRCORI,PGMV,PGMVS,PGFL,&
- & PSDIV0,PTOD0,PGAGT0L,PGAGT0M,PGMV5,PGFL5,PSDIV5,PTOD5)  
+ & PSDIV0,PTOD0,PGAGT0L,PGAGT0M,PGMV5,PGFL5)
 
 !**** *LASSIEAD* Semi-Lagrangian scheme.  (adjoint version)
 !                Computation of linear terms used in the semi-implicit scheme. 
@@ -38,12 +38,6 @@ SUBROUTINE LASSIEAD(KST,KPROF,PRCORI,PGMV,PGMVS,PGFL,&
 !          PGMV5    - trajectory for PGMV.
 !          PGFL5    - trajectory for PGFL.
 
-!        TRAJECTORY OUTPUT:
-!          PSDIV5   - semi-implicit term at time t for continuity equation
-!                     (Nu*D).  (trajectory)
-!          PTOD5    - semi-implicit term at time t for temperature equation
-!                     (Tau*D). (trajectory)
-
 !        Implicit arguments :
 !        --------------------
 
@@ -72,6 +66,7 @@ SUBROUTINE LASSIEAD(KST,KPROF,PRCORI,PGMV,PGMVS,PGFL,&
 !     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     M.Jidane 09-04-2006 : Compute R with q variables under key
 !     K. Yessad Aug 2008: rationalisation of dummy argument interfaces
+!     K. Yessad (Nov 2009): cleanings, remove useless calculations.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -100,13 +95,12 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT0L(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT0M(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV5(NPROMA,NFLEVG,YT5%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDIV5(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTOD5(NPROMA,NFLEVG) 
 
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZR0  (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZR5  (NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZSDIV5(NPROMA),ZTOD5(NPROMA,NFLEVG)
 INTEGER(KIND=JPIM) :: IPROFS, JLEV, JROF
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -130,6 +124,26 @@ ENDIF
 
 IPROFS=KPROF-KST+1
 
+!     ------------------------------------------------------------------
+
+!      1.   TRAJECTORY.
+
+! * Trajectory
+!  - Computation of Nu*D (SI term for continuity equation)
+!     and Tau*D (SI term for temperature equation).
+IF (LSPRT) THEN
+  CALL SITNU(NPROMA,1,PGMV5(KST,1,YT5%MDIV),ZTOD5(KST,1),ZSDIV5(KST),IPROFS)
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
+      ZR5(JROF,JLEV)=RD+(RV-RD)*PGFL5(JROF,JLEV,YQ%MP5)
+    ENDDO
+  ENDDO
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!      2.   AD CODE.
+
 !     * Add semi-implicit Coriolis terms to Nabla(Gamma*T+Mu*Pi)
 !       if required (LIMPF=.T.).
 
@@ -148,14 +162,10 @@ ENDIF
 !       for later multiplication by R/Rd:
 
 IF (LSPRT) THEN
-  CALL SITNU(NPROMA,1,PGMV5(KST,1,YT5%MDIV),PTOD5(KST,1),PSDIV5(KST),IPROFS)
   DO JLEV=1,NFLEVG
-    DO JROF=KST,KPROF
-      ZR5(JROF,JLEV)=RD+(RV-RD)*PGFL5(JROF,JLEV,YQ%MP5)
-    ENDDO
     IF (.NOT. LDRY_ECMWF) THEN
       DO JROF=KST,KPROF
-        ZR0(JROF,JLEV)=-RD*PTOD5(JROF,JLEV)*PTOD0(JROF,JLEV)&
+        ZR0(JROF,JLEV)=-RD*ZTOD5(JROF,JLEV)*PTOD0(JROF,JLEV)&
          & /(ZR5(JROF,JLEV)**2)  
         PGFL(JROF,JLEV,YQ%MP)=PGFL(JROF,JLEV,YQ%MP)+(RV-RD)*ZR0(JROF,JLEV)
       ENDDO
@@ -166,8 +176,9 @@ IF (LSPRT) THEN
   ENDDO
 ENDIF
 
-! * Perturbation
-!   - Computation of Nabla(Gamma*T+Mu*Pi) (SI term for momentum equation).
+!     * Computation of Nu*D, Tau*D, Nabla(Gamma*T+Mu*Pi).
+
+!  - Computation of Nabla(Gamma*T+Mu*Pi) (SI term for momentum equation).
 CALL SIGAMAD(NPROMA,1,PGAGT0L(KST,1),PGMV(KST,1,YT0%MTL),PGMVS(KST,YT0%MSPL),&
  & IPROFS)
 CALL SIGAMAD(NPROMA,1,PGAGT0M(KST,1),PGMV(KST,1,YT0%MTM),PGMVS(KST,YT0%MSPM),&

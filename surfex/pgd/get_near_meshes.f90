@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_GET_NEAR_MESHES
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
 !
@@ -20,6 +22,8 @@ END MODULE MODI_GET_NEAR_MESHES
 !
 !     ##############################################################
       SUBROUTINE GET_NEAR_MESHES(HGRID,KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,KNEAR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *GET_NEAR_MESHES* get the near grid mesh indices
@@ -66,6 +70,8 @@ INTEGER, DIMENSION(KL,KNEAR_NBR),INTENT(OUT)   :: KNEAR     ! near mesh indices
 !
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_NEAR_MESHES',0,ZHOOK_HANDLE)
 SELECT CASE (HGRID)
 !     
   CASE("CONF PROJ ")
@@ -90,4 +96,5 @@ END SELECT
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_NEAR_MESHES',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_NEAR_MESHES

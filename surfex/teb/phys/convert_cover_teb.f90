@@ -1,5 +1,7 @@
 !     #########################
       MODULE MODI_CONVERT_COVER_TEB
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
 !
@@ -69,6 +71,8 @@ END MODULE MODI_CONVERT_COVER_TEB
                                       PWALL_O_HOR,PBLD,                   &
                                       PH_TRAFFIC,  PLE_TRAFFIC,           &
                                       PH_INDUSTRY, PLE_INDUSTRY           )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *CONVERT_COVER* convert surface cover classes into secondary
@@ -161,6 +165,8 @@ INTEGER :: JLAYER ! loop counter on surface layers
 !*    2.2     fields on artificial surfaces only
 !             ----------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONVERT_COVER_TEB',0,ZHOOK_HANDLE)
 IF (PRESENT(PZ0_TOWN)) &
 CALL AV_PGD (PZ0_TOWN    ,PCOVER ,XDATA_Z0_TOWN    (:),'TWN','CDN')
 IF (PRESENT(PBLD)) &
@@ -253,4 +259,5 @@ CALL AV_PGD (PLE_INDUSTRY    ,PCOVER ,XDATA_LE_INDUSTRY  (:),'TWN','ARI')
 
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('CONVERT_COVER_TEB',1,ZHOOK_HANDLE)
 END SUBROUTINE CONVERT_COVER_TEB

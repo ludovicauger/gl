@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_PREP_ISBA_ASCLLV
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -23,6 +25,8 @@ END INTERFACE
 END MODULE MODI_PREP_ISBA_ASCLLV
 !     #################################################################################
 SUBROUTINE PREP_ISBA_ASCLLV(HPROGRAM,HSURF,KLUOUT,PFIELD)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_ISBA_ASCLLV* - prepares ISBA field from prescribed values
@@ -78,6 +82,8 @@ REAL, ALLOCATABLE, DIMENSION(:,:)     :: ZFIELD
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_ISBA_ASCLLV',0,ZHOOK_HANDLE)
 CATYPE = 'ARI'
 !
 !*      1.    get full dimension of grid
@@ -143,4 +149,5 @@ CINTERP_TYPE='NONE  '
 DEALLOCATE(ZFIELD)
 !
 !-------------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PREP_ISBA_ASCLLV',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_ISBA_ASCLLV

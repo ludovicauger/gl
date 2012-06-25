@@ -1,4 +1,6 @@
       subroutine sgtsl(kn,pc,pd,pe,pb,kinfo)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       integer kn,kinfo
       real pc(kn),pd(kn),pe(kn),pb(kn)
 c
@@ -50,6 +52,8 @@ c
       real zt
 c     begin block permitting ...exits to 100
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SGTSL',0,ZHOOK_HANDLE)
       kinfo = 0
       pc(1) = pd(1)
       inm1 = kn - 1
@@ -117,5 +121,5 @@ c
    90    continue
   100 continue
 c
-      return
+      IF (LHOOK) CALL DR_HOOK('SGTSL',1,ZHOOK_HANDLE)
       end

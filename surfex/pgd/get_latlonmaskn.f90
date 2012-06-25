@@ -1,5 +1,7 @@
 !     #########################
       MODULE MODI_GET_LATLONMASK_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE      
 !     #######################################################
@@ -17,6 +19,8 @@ END MODULE MODI_GET_LATLONMASK_n
 !
 !     #######################################################
       SUBROUTINE GET_LATLONMASK_n(OLATLONMASK,HGRID,PGRID_PAR,KGRID_PAR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!**** *GET_LATLONMASK_n* get the grid dimensions
@@ -65,6 +69,8 @@ LOGICAL, DIMENSION(:,:), INTENT(OUT)       ::  OLATLONMASK
 !----------------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_LATLONMASK_N',0,ZHOOK_HANDLE)
 NGRID_PAR=SIZE(XGRID_PAR)
 
 CALL LATLONMASK(CGRID,NGRID_PAR,XGRID_PAR,OLATLONMASK)
@@ -79,4 +85,5 @@ PGRID_PAR(:)=XGRID_PAR(:)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_LATLONMASK_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_LATLONMASK_n

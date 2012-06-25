@@ -1,4 +1,4 @@
-SUBROUTINE DIWRGRFP(KMTAGDISTGP,KNFG,KDIMGP,KGPL,KGPLX,KNFL, &
+SUBROUTINE DIWRGRFP(KTAGFP,KNFG,KDIMGP,KGPL,KGPLX,KNFL, &
  & KGPIND,KGPD,KNFD,KFLDOFF,PREALL,PREALG)
 
 !**** *DIWRGRFP* - Routine to send and receive all distributed output 
@@ -17,7 +17,7 @@ SUBROUTINE DIWRGRFP(KMTAGDISTGP,KNFG,KDIMGP,KGPL,KGPLX,KNFL, &
 !        --------------------
 
 !        * INPUT:
-!        KMTAGDISTGP: tag for processor communication.
+!        KTAGFP: tag for processor communication.
 !        KNFG   : global number of fields
 !        KDIMGP : first dimension of PREALG (over-dimensioning for gridpoints)
 !        KGPL   : number of gridpoints on the processor at output distribution
@@ -71,13 +71,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : MYPROC    ,NPRCIDS
 USE YOMCT0   , ONLY : NPROC
-USE MPL_MODULE
+USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV
 
 !     -------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KMTAGDISTGP
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTAGFP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNFG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIMGP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPL 
@@ -92,23 +92,15 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREALG(KDIMGP,KNFL)
 
 !     -------------------------------------------------------------------------
 
-!     LLWAITRECV : .TRUE. if I wait for a message from processor JROC 
-!     LLGDONE    : .TRUE. when all messages have been received.
-!     ZBUF       : message
-!     LLEXIST    : .TRUE. if the requested message is available
-!     LLWAIT     : .FALSE. in order not to wait until the requested message is available
+REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:,:)
 
-REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:)
-
-LOGICAL :: LLEXIST, LLGDONE, LLWAIT, LLWAITRECV(NPROC)
-
-INTEGER(KIND=JPIM) :: I, IFLD, ILEN, ILENB, IRCV, ITAG, JFLD, JJ, JROC  
+INTEGER(KIND=JPIM) :: IFLD, ILEN, IRCV, ITAG, JFLD, JJ, JROC, IST, IEND
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -------------------------------------------------------------------------
 
-#include "abor1.intfb.h"
+!#include "abor1.intfb.h"
 
 !     -------------------------------------------------------------------------
 
@@ -119,15 +111,15 @@ IF (LHOOK) CALL DR_HOOK('DIWRGRFP',0,ZHOOK_HANDLE)
 !*     1. PREPARATIONS
 !         ------------
 
-IF (KNFL /= KNFD(MYPROC)) THEN
-  CALL ABOR1('DIWRGRFP : INTERNAL ERROR KNFL/KNFD')
-ENDIF
-IF (KGPL /= KGPD(MYPROC)) THEN
-  CALL ABOR1('DIWRGRFP : INTERNAL ERROR KGPL/KGPD')
-ENDIF
-IF (KGPLX < MAXVAL(KGPD)) THEN
-  CALL ABOR1('DIWRGRFP : INTERNAL ERROR KGPLX/KGPD')
-ENDIF
+!IF (KNFL /= KNFD(MYPROC)) THEN
+!  CALL ABOR1('DIWRGRFP : INTERNAL ERROR KNFL/KNFD')
+!ENDIF
+!IF (KGPL /= KGPD(MYPROC)) THEN
+!  CALL ABOR1('DIWRGRFP : INTERNAL ERROR KGPL/KGPD')
+!ENDIF
+!IF (KGPLX < MAXVAL(KGPD)) THEN
+!  CALL ABOR1('DIWRGRFP : INTERNAL ERROR KGPLX/KGPD')
+!ENDIF
 
 !     -------------------------------------------------------------------------
 
@@ -135,7 +127,6 @@ ENDIF
 !         -----------------------------------------
 
 IF (KGPL > 0) THEN
-  ALLOCATE(ZBUF(KGPL*MAXVAL(KNFD)))
   DO JROC=1,NPROC
     IF (KNFD(JROC) > 0) THEN
       IF (JROC == MYPROC) THEN
@@ -148,21 +139,15 @@ IF (KGPL > 0) THEN
         ENDDO
       ELSE
         ! Send the chunk of fields :                          
-        ITAG = KMTAGDISTGP
+        ITAG = KTAGFP
         ILEN=KGPL*KNFD(JROC)
-        DO JFLD=1,KNFD(JROC)
-          IFLD=KFLDOFF(JROC)+JFLD
-          DO JJ=1,KGPL
-            I=JJ+KGPL*(JFLD-1)
-            ZBUF(I)=PREALL(JJ,IFLD)
-          ENDDO
-        ENDDO 
-        CALL MPL_SEND(ZBUF(1:ILEN),KDEST=NPRCIDS(JROC),KTAG=ITAG, &
+        IST=KFLDOFF(JROC)+1
+        IEND=KFLDOFF(JROC)+KNFD(JROC)
+        CALL MPL_SEND(PREALL(:,IST:IEND),KDEST=NPRCIDS(JROC),KTAG=ITAG, &
          & CDSTRING='DIWRGRFP:')  
       ENDIF
     ENDIF
   ENDDO
-  DEALLOCATE(ZBUF)
 ENDIF
 
 !     -------------------------------------------------------------------------
@@ -171,37 +156,20 @@ ENDIF
 !         --------------------------------------------
 
 IF (KNFL > 0) THEN
-  ALLOCATE(ZBUF(KGPLX*KNFL))
-  LLWAITRECV(:)=.TRUE.
-  LLWAITRECV(MYPROC)=.FALSE.
-  LLGDONE= .FALSE.
-  LLWAIT = .FALSE.
-  ILENB=KGPLX*KNFL
-  DO WHILE (.NOT.LLGDONE)
-    LLGDONE=.TRUE.
-    DO JROC = 1, NPROC
-      IF (KGPD(JROC) > 0.AND.LLWAITRECV(JROC)) THEN
-        IRCV = JROC
-        ITAG = KMTAGDISTGP
-        CALL MPL_PROBE(KSOURCE=IRCV,KTAG=ITAG,LDWAIT=LLWAIT,LDFLAG=LLEXIST, &
-         & CDSTRING='DIWRGRFP:')  
-        IF (LLEXIST) THEN
-          CALL MPL_RECV(ZBUF(1:ILENB),KSOURCE=NPRCIDS(IRCV),KTAG=ITAG, &
-           & CDSTRING='DIWRGRFP:')  
-          LLWAITRECV(JROC)=.FALSE.
-          DO JFLD=1,KNFL
-            DO JJ=1,KGPD(JROC)
-              I=JJ+KGPD(JROC)*(JFLD-1)
-              PREALG(KGPIND(JJ,JROC),JFLD)=ZBUF(I)
-            ENDDO
-          ENDDO
-        ELSE
-          LLGDONE=.FALSE.
-        ENDIF
-      ENDIF
-    ENDDO
+  DO JROC = 1, NPROC
+    IF (KGPD(JROC) > 0 .AND. JROC /= MYPROC) THEN
+      IRCV = JROC
+      ITAG = KTAGFP
+      ALLOCATE(ZBUF(KGPD(JROC),KNFL))
+      CALL MPL_RECV(ZBUF,KSOURCE=NPRCIDS(IRCV),KTAG=ITAG,CDSTRING='DIWRGRFP:')  
+      DO JFLD=1,KNFL
+        DO JJ=1,KGPD(JROC)
+          PREALG(KGPIND(JJ,JROC),JFLD)=ZBUF(JJ,JFLD)
+        ENDDO
+      ENDDO
+      DEALLOCATE(ZBUF)
+    ENDIF
   ENDDO
-  DEALLOCATE(ZBUF)
 ENDIF
 
 !     -------------------------------------------------------------------------

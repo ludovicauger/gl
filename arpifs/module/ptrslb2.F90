@@ -7,10 +7,9 @@ IMPLICIT NONE
 SAVE
 
 !     MSLBUF2      - whole SLB2-pointer.
-!     MSLB2Y1      - SLB2-pointer for grid-point quantity in Y eqn (NH).
 !     MSLB2DBBC1   - SLB2-pointer for intermediate quantity ((p/mRT)*Jacobian
 !                    part of Laplacian) in Lth level for diagnostic BBC in NH.
-!     MSLB2DPHI1   - SLB2-pointer for (p/mRT)_L for diagnostic BBC in NH.
+!     MSLB2DPHI1   - SLB2-pointer for (p/m Rd T)_L for diagnostic BBC in NH.
 !     MSLB2USI     - SLB2-pointer for t SI quantity in U-wind eqn.
 !     MSLB2VSI     - SLB2-pointer for t SI quantity in V-wind eqn.
 !     MSLB2TSI     - SLB2-pointer for t SI quantity in T eqn.
@@ -45,7 +44,6 @@ SAVE
 !     MSLB2GWS     - SLB2-pointer to store "g w_surf" at t or t-dt.
 
 INTEGER(KIND=JPIM) :: MSLBUF2
-INTEGER(KIND=JPIM) :: MSLB2Y1
 INTEGER(KIND=JPIM) :: MSLB2DBBC1
 INTEGER(KIND=JPIM) :: MSLB2DPHI1
 INTEGER(KIND=JPIM) :: MSLB2USI

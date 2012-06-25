@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_OPEN_NAMELIST_LFI
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE OPEN_NAMELIST_LFI(HPROGRAM,KLUNAM,HFILE)
@@ -15,6 +17,8 @@ END MODULE MODI_OPEN_NAMELIST_LFI
 !
 !     #######################################################
       SUBROUTINE OPEN_NAMELIST_LFI(HPROGRAM,KLUNAM,HFILE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *OPEN_NAMELIST_LFI* - opens namelists files for surface (OFFLINE universe)
@@ -72,6 +76,8 @@ INTEGER           :: IRESP
 !* reading of namelist
 !  -------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OPEN_NAMELIST_LFI',0,ZHOOK_HANDLE)
 IF (LEN_TRIM(HFILE)>0) THEN
   YNAM = HFILE
 ELSE
@@ -81,4 +87,5 @@ END IF
 CALL OPEN_FILE_LFI(KLUNAM,YNAM,"FORMATTED  ","READ     ","      ","REWIND",IRESP)
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('OPEN_NAMELIST_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE OPEN_NAMELIST_LFI

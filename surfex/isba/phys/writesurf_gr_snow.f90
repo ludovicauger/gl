@@ -1,5 +1,7 @@
 !      #####################
 MODULE MODI_WRITESURF_GR_SNOW
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      #####################
 !
 INTERFACE
@@ -25,6 +27,8 @@ END MODULE MODI_WRITESURF_GR_SNOW
 !
 !     ##########################################################
       SUBROUTINE WRITESURF_GR_SNOW(HPROGRAM,HSURFTYPE,KPATCH,TPSNOW  )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################
 !
 !!****  *WRITESURF_GR_SNOW* - routine to write snow surface fields
@@ -105,6 +109,8 @@ LOGICAL            :: GSNOW             ! T --> snow exists somewhere           
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITESURF_GR_SNOW',0,ZHOOK_HANDLE)
 IPATCH = SIZE(TPSNOW%WSNOW,3)
 !
 !-------------------------------------------------------------------------------
@@ -153,6 +159,7 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,ILAYER,IRESP,HCOMMENT=YCOMMENT)
 !
 IF (.NOT. GSNOW) THEN
   DEALLOCATE(ZWORK)
+  IF (LHOOK) CALL DR_HOOK('WRITESURF_GR_SNOW',1,ZHOOK_HANDLE)
   RETURN
 END IF
 !------------------------------------------------------------------------------
@@ -233,4 +240,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITESURF_GR_SNOW',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_GR_SNOW

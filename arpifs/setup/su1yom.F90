@@ -60,6 +60,7 @@ SUBROUTINE SU1YOM
 !        K.Yessad  : June 2006   Possibility to read purely gp ARPEGE files
 !        R. El Khatib  26-Nov-2008  Cleaning
 !        A. Alias : 07-Aug-2009 N1SFXHIS added
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -71,7 +72,7 @@ USE YOMCT0   , ONLY : NCONF    ,LSIMOB   ,NPRINTLEV,LARPEGEF_RDGP_INIT,&
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,N1HIS    ,N1GDI    ,&
  & N1SDI    ,N1DHP    ,N1ISP    ,N1RES    ,N1XFU    ,&
- & N1MASS   ,N1DHFG   ,N1DHFZ   ,N1DHFD   ,N1CFU    ,&
+ & N1DHFG   ,N1DHFZ   ,N1DHFD   ,N1CFU    ,&
  & LRFILAF  ,N1SFXHIS
 USE YOMSP    , ONLY : SPA3, SPA2, SPA1, SPOR
 USE YOMLDDH  , ONLY : LSDDH    ,LHDPR    ,LHDEFG   ,LHDEFZ   ,LHDEFD
@@ -182,7 +183,6 @@ N1DHFD=0
 N1CFU=1
 N1XFU=1
 N1ISP=0
-N1MASS=1
 N1RES=1
 N1SFXHIS=0
 LRFILAF=.TRUE.
@@ -229,9 +229,9 @@ WRITE(UNIT=NULOUT,FMT='('' N1POS = '',I1,'' N1HIS = '',I1,&
  & '' N1GDI = '',I1,'' N1SDI = '',I1,'' N1DHP = '',I1,&
  & '' N1DHFG= '',I1,'' N1DHFZ= '',I1,'' N1DHFD= '',I1,&
  & '' N1CFU = '',I1,'' N1XFU = '',I1,'' N1ISP = '',I1,&
- & '' N1MASS= '',I1,'' N1RES = '',I1,'' N1SFXHIS = '',I1)') &
+ & '' N1RES = '',I1,'' N1SFXHIS = '',I1)') &
  & N1POS,N1HIS,N1GDI,N1SDI,N1DHP,N1DHFG,N1DHFZ,N1DHFD,N1CFU,N1XFU,&
- & N1ISP,N1MASS,N1RES,N1SFXHIS  
+ & N1ISP,N1RES,N1SFXHIS  
 WRITE(UNIT=NULOUT,FMT='('' LRFILAF = '',L2)') LRFILAF
 
 !     ------------------------------------------------------------------

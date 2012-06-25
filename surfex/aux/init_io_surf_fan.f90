@@ -1,4 +1,6 @@
 MODULE MODI_INIT_IO_SURF_FA_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 INTERFACE 
 
@@ -22,6 +24,8 @@ END MODULE MODI_INIT_IO_SURF_FA_n
 !---------------------------------------------------
 !     ######################
       SUBROUTINE INIT_IO_SURF_FA_n(HMASK,HACTION)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################
 !
 !!****  *INIT_IO_SURF_FA* Keep in memory the output files
@@ -76,9 +80,12 @@ INTEGER, DIMENSION (800) :: INLOPA, INOZPA
 REAL, DIMENSION (800)   :: ZSINLA
 REAL, DIMENSION (100)   :: ZAHYBR, ZBHYBR
 REAL                    :: ZSLAPO, ZCLOPO, ZSLOPO, ZCODIL, ZREFER
+LOGICAL                 :: LOUTFAC
 !
 !------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_FA_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT('FA    ',NLUOUT)
 
 LOPEN=.FALSE.
@@ -89,13 +96,13 @@ IF (HACTION=='GTMSK') THEN
    print*,'IO_INIT HACTION==GTMSK',NUNIT_FA,CFILEIN_FA
    CMASK = HMASK
    LOPEN=.TRUE.
+   IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_FA_N',1,ZHOOK_HANDLE)
    RETURN
 ENDIF
 !
 IF (HACTION == 'READ ') THEN
    OPEN(UNIT=NUNIT_TXT,FILE=CFILEIN_TXT ,FORM='FORMATTED')
    CALL FAITOU(IRET,NUNIT_FA,.TRUE.,CFILEIN_FA,'OLD',.TRUE.,.TRUE.,IVERBFA,0,INB,CDNOMC)
-   print*,'IO_INIT HACTION==READ',NUNIT_FA,CFILEIN_FA
    CALL FACAGE(CDNOMC,.TRUE.)
 
    CMASK = HMASK
@@ -108,7 +115,7 @@ IF (HACTION == 'READ ') THEN
       CALL FACIES(CDNOMC, ITYPTR, ZSLAPO, ZCLOPO, ZSLOPO,       &
                           ZCODIL, ITRONC, INLATI, INXLON, INLOPA, &
                           INOZPA, ZSINLA, INIVER, ZREFER, ZAHYBR, &
-                          ZBHYBR,.TRUE.)
+                          ZBHYBR, LOUTFAC)
       NFULL_EXT = INLATI*INXLON
       NDGL   = INLATI
       NDLON  = INXLON
@@ -142,5 +149,6 @@ DEALLOCATE(IMASK)
 CMASK = HMASK
 !------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_FA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_IO_SURF_FA_n
 

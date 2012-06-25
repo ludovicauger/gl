@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_WRITE_DIAG_SEB_TEB_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITE_DIAG_SEB_TEB_n(HPROGRAM)
@@ -12,6 +14,8 @@ END MODULE MODI_WRITE_DIAG_SEB_TEB_n
 !
 !     #################################
       SUBROUTINE WRITE_DIAG_SEB_TEB_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################
 !
 !!****  *WRITE_DIAG_SEB_TEB_n* - writes TEB diagnostics
@@ -76,6 +80,8 @@ INTEGER           :: JSV, JSW
 !
 !         Initialisation for IO
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SEB_TEB_N',0,ZHOOK_HANDLE)
 CALL INIT_IO_SURF_n(HPROGRAM,'TOWN  ','TEB   ','WRITE')
 !
 !
@@ -266,4 +272,5 @@ ENDIF
 CALL END_IO_SURF_n(HPROGRAM)
 !
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SEB_TEB_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_DIAG_SEB_TEB_n

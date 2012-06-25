@@ -57,6 +57,7 @@ SUBROUTINE TRANSINV_NHCONV(&
 ! -------------
 !   13-Oct-2005 K. Yessad       : B-level parallelisation.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Dec 2009): bug corrections
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -64,7 +65,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMDIM   , ONLY : NFLSUR   ,NFLEVG
-USE YOMDYNA  , ONLY : NVDVAR   ,NPDVAR   ,LNH_PDVD ,LNH_GEOGW
+USE YOMDYNA  , ONLY : NVDVAR   ,NPDVAR   ,LNH_PDVD ,LNH_GEOGW,LRWSDLR
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPL      , &
  &                    SPI      ,SPSPD    ,SPSVD    ,SPSP
@@ -123,7 +124,7 @@ IF (LHOOK) CALL DR_HOOK('TRANSINV_NHCONV',0,ZHOOK_HANDLE)
 IF (LNH_PDVD) THEN
 
   ! * vorticity, divergence, wind
-  IF ( NVDVAR == 4 ) CALL SPEUV(SPVOR,SPDIV,PU,PV,NFLSUR,NFLEVG,1)
+  CALL SPEUV(SPVOR,SPDIV,PU,PV,NFLSUR,NFLEVG,1)
 
   ! * temperature
   IF ( NVDVAR == 4 ) THEN
@@ -209,6 +210,34 @@ IF ( (LNH_PDVD.AND.NVDVAR == 4).OR.LNH_GEOGW ) THEN
     PIL(1:NGPTOT,1:NFLEVG)=0.0_JPRB
   ENDIF
 
+  ! * Rain, graupel and snow for AROME
+  PR(1:NGPTOT,1:NFLEVG) =0.0_JPRB
+  PS(1:NGPTOT,1:NFLEVG) =0.0_JPRB
+  PG(1:NGPTOT,1:NFLEVG) =0.0_JPRB
+
+ELSEIF (LNH_PDVD.AND.LRWSDLR.AND.NVDVAR == 3) THEN
+
+  ! * specific humidity
+  IF (YQ%LSP) THEN
+    CALL SPEREE(NFLSUR,NFLEVG,SPQ,PQ)
+  ELSE
+    PQ (1:NGPTOT,1:NFLEVG)=0.0_JPRB
+  ENDIF
+
+  ! * specific mass of liquid
+  IF (YL%LSP) THEN
+    CALL SPEREE(NFLSUR,NFLEVG,SPL,PL)
+  ELSE 
+    PL (1:NGPTOT,1:NFLEVG)=0.0_JPRB
+  ENDIF
+  
+  ! * specific mass of ice
+  IF (YI%LSP) THEN
+    CALL SPEREE(NFLSUR,NFLEVG,SPI,PI)
+  ELSE
+    PI (1:NGPTOT,1:NFLEVG)=0.0_JPRB
+  ENDIF
+  
   ! * Rain, graupel and snow for AROME
   PR(1:NGPTOT,1:NFLEVG) =0.0_JPRB
   PS(1:NGPTOT,1:NFLEVG) =0.0_JPRB

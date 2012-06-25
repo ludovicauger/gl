@@ -1,4 +1,6 @@
       SUBROUTINE FANIME ( KREP, KNUMER, KNIMES )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Ce sous-programme permet d'ajuster le Niveau de Messagerie
@@ -26,6 +28,8 @@ C
 C
 #include "facom2.h"
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FANIME',0,ZHOOK_HANDLE)
       CALL FANUMU (KNUMER,IRANG)
       INIMEX=0
 C
@@ -46,6 +50,7 @@ C
       IF (LLFATA.OR.MAX (IXNVMS (IRANG),INIMEX).EQ.2) THEN
         INIMES=2
       ELSE
+        IF (LHOOK) CALL DR_HOOK('FANIME',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 C
@@ -55,5 +60,6 @@ C
       CALL FAIPAR (KNUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,CLACTI,
      S             .FALSE.)
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FANIME',1,ZHOOK_HANDLE)
       END

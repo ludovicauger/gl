@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE CH_ARES (PAER,PRH, PDENAIR, PPRESSURE, PTEMP, PRC)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ##########################################################
 !!
 !!    PURPOSE
@@ -72,6 +74,8 @@ REAL :: ASO4,ANO3,AH2O,ANH4,GNH3,GNO3
 EXTERNAL RPMARES
 !-----------------------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_ARES',0,ZHOOK_HANDLE)
 DO I=1,SIZE(PAER,1)
 
       SO4=PAER(I,1)
@@ -95,4 +99,5 @@ DO I=1,SIZE(PAER,1)
 
 ENDDO
 
+IF (LHOOK) CALL DR_HOOK('CH_ARES',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_ARES

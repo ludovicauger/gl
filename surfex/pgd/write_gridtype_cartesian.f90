@@ -1,5 +1,7 @@
 !     #################################################################
       SUBROUTINE WRITE_GRIDTYPE_CARTESIAN(HPROGRAM,KLU,KGRID_PAR,PGRID_PAR,KRESP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
 !
 !!****  *WRITE_GRIDTYPE_CARTESIAN* - routine to write the horizontal grid
@@ -66,6 +68,8 @@ CHARACTER(LEN=100)                :: YCOMMENT ! comment written in the file
 !*       1.    Projection and 2D grid parameters
 !              ---------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_GRIDTYPE_CARTESIAN',0,ZHOOK_HANDLE)
 ALLOCATE(ZX (KLU))
 ALLOCATE(ZY (KLU))
 ALLOCATE(ZDX(KLU))
@@ -96,4 +100,5 @@ DEALLOCATE(ZDX)
 DEALLOCATE(ZDY)
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_GRIDTYPE_CARTESIAN',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_GRIDTYPE_CARTESIAN

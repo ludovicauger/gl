@@ -58,6 +58,7 @@ SUBROUTINE RDPXFA(PFIELDS,CDPREF,KLEV,CDSUFF,KFIELDS,KFILE)
 !        R. El Khatib : 99-12-28 proper overdimensionning for ZREALG
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
+!        R. El Khatib : 23-04-2010 use disgrid_mod
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -66,9 +67,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
 USE YOMMP    , ONLY : MYPROC   ,NSTRIN
-USE YOMDIM   , ONLY : NDLON
+USE YOMDIM   , ONLY : NDLON    ,NDGLG
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT0   , ONLY : LOUTPUT
+USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
+USE YOMFPD   , ONLY : NCPLSIZE, NBITEXP, NBITMANT
 
 !     ------------------------------------------------------------------
 
@@ -84,14 +87,24 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE
 
 INTEGER(KIND=JPIM) :: IDATEF(11)
 REAL(KIND=JPRB) :: ZREALG(NGPTOTG+2*NDLON)
-INTEGER(KIND=JPIM) :: IASPIO(KFIELDS)
+REAL(KIND=JPRB) :: ZBUF(NGPTOTG+2*NDLON)
+INTEGER(KIND=JPIM) :: IASPIO(KFIELDS),II,IJ,ICPLSIZE,IPACK
+INTEGER(KIND=JPIM) :: ILPRFU, ILSUFU, ILNOMU,IRANG,IB1PAR(20),IPOSEX
+INTEGER (KIND=8), ALLOCATABLE :: IVALCO(:)
+CHARACTER(LEN=16) :: CLNOMA
 
-INTEGER(KIND=JPIM) :: IDEB, IFIELDS, IFIN, IINDEX, IREP, IUNTIN, JF, JNUM
+INTEGER(KIND=JPIM) :: IDEB, IFIELDS, IFIN, IINDEX, IREP, IUNTIN, JF, JNUM,ILONGA
+LOGICAL :: LLREADCOMPACT
+REAL(KIND=JPRB) :: ZCHMID(4),Z1,Z2,Z3,Z4
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+INTERFACE
+#include "uncompact.h"
+END INTERFACE
 
 !     ------------------------------------------------------------------
 
-#include "disgrid.intfb.h"
+
 #include "openfa.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -120,6 +133,14 @@ ENDIF
 
 IF (MYPROC <= NSTRIN) THEN
   CALL OPENFA(KFILE,IUNTIN,IDEB,IFIN,IINDEX,IDATEF)
+
+  !check weather this is a compressed frame file or not
+  CALL LFILEC (IREP,IUNTIN,'CADRE-FRANKSCHMI',ZCHMID,4)
+  IF (ZCHMID(1)==-2.0_JPRB) THEN
+     LLREADCOMPACT=.TRUE.
+  ELSE
+     LLREADCOMPACT=.FALSE.
+  ENDIF
 ENDIF
 
 !     3.    READ & SEND FIELDS
@@ -127,10 +148,46 @@ ENDIF
 
 DO JNUM=1,KFIELDS
   IF (IASPIO(JNUM) == MYPROC) THEN
-    CALL FACILE(IREP,IUNTIN,CDPREF(JNUM),KLEV(JNUM),CDSUFF(JNUM),&
-     & ZREALG,.FALSE.)  
-    CALL DISGRID(JNUM,0,NGPTOTG,ZREALG(IINDEX+1),LDC=.TRUE.,KIOPROC=IASPIO(JNUM))
-    PFIELDS(1:NGPTOT,JNUM)=ZREALG(IINDEX+1:IINDEX+NGPTOT)
+    IF (LLREADCOMPACT) THEN
+         CALL FANUMU (IUNTIN,IRANG)
+         CALL FANFAR (IREP,IRANG,CDPREF(JNUM),KLEV(JNUM),CDSUFF(JNUM),CLNOMA,IB1PAR(6),&
+              &         ILPRFU,ILSUFU,ILNOMU)
+         CALL LFINFO (IREP,IUNTIN,CLNOMA(1:ILNOMU),ILONGA,IPOSEX)
+         IF (.NOT. ALLOCATED(IVALCO))     ALLOCATE (IVALCO (ILONGA))
+         CALL LFILEC (IREP,IUNTIN,CLNOMA(1:ILNOMU),IVALCO,ILONGA)
+         ILONGA=ILONGA-2
+         !attention le premier elelent sorti de lfilec n'est pas informatif (par ce que le
+         !champs a C)tC) C)critC) par facile et rajoute une information en dC)but 
+         CALL UNCOMPACT(ZBUF,NGPTOTG,NBITEXP,NBITMANT,IVALCO(2:ILONGA))
+         IPACK=0
+         ZREALG=0.
+         DO IJ=1,NDGLG
+            DO II=1,NDLON
+               IF ((IJ<=NCPLSIZE).OR.(IJ>=NDGLG-NCPLSIZE).OR.(II<=NCPLSIZE).OR.&
+                    &(II>=NDLON-NCPLSIZE)) THEN
+                  IPACK=IPACK+1
+                  ZREALG((IJ-1)*NDLON+II)=ZBUF(IPACK)
+               ENDIF
+            ENDDO
+         ENDDO
+         DO IJ=NCPLSIZE+1,NDGLG-NCPLSIZE-1
+            DO II=NCPLSIZE+1,NDLON-NCPLSIZE-1
+               Z1=1.0/(IJ-NCPLSIZE)
+                  Z2=1.0/(NDGLG-NCPLSIZE-IJ)
+                  Z3=1.0/(II-NCPLSIZE)
+                  Z4=1.0/(NDLON-NCPLSIZE-II)
+                  ZREALG((IJ-1)*NDLON+II)=(Z1*ZREALG((NCPLSIZE-1)*NDLON+II)&
+                       &+Z2*ZREALG((NDGLG-NCPLSIZE-1)*NDLON+II)&
+                       &+Z3*ZREALG((IJ-1)*NDLON+NCPLSIZE)&
+                       &+Z4*ZREALG((IJ-1)*NDLON+NDLON-NCPLSIZE))&
+                       &/(Z1+Z2+Z3+Z4) 
+             ENDDO
+         ENDDO
+    ELSE
+       CALL FACILE(IREP,IUNTIN,CDPREF(JNUM),KLEV(JNUM),CDSUFF(JNUM),&
+        & ZREALG,.FALSE.)  
+    ENDIF
+    CALL DISGRID_SEND(1,ZREALG(IINDEX+1),JNUM,PFIELDS(1,JNUM))
   ENDIF
 ENDDO
 
@@ -139,7 +196,7 @@ ENDDO
 
 DO JNUM=1,KFIELDS
   IF (IASPIO(JNUM) /= MYPROC) THEN
-    CALL DISGRID(JNUM,1,NGPTOT,PFIELDS(1,JNUM),LDC=.TRUE.,KIOPROC=IASPIO(JNUM))
+    CALL DISGRID_RECV(IASPIO(JNUM),1,PFIELDS(1,JNUM),JNUM)
   ENDIF
 ENDDO
 

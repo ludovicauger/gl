@@ -1,5 +1,7 @@
 !#########################################################################
 SUBROUTINE LATLON_GRIDTYPE_GAUSS(KGRID_PAR,KL,PGRID_PAR,PLAT,PLON,PMESH_SIZE,PDIR)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#########################################################################
 !
 !!****  *LATLON_GRIDTYPE_GAUSS* - routine to get the horizontal geographic fields
@@ -58,6 +60,8 @@ REAL, DIMENSION(KL),        INTENT(OUT) :: PDIR ! direction of main grid Y axis 
 !*       1.    get grid component
 !              ------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('LATLON_GRIDTYPE_GAUSS',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,PLAT=PLAT,PLON=PLON,PMESH_SIZE=PMESH_SIZE)
 !
 !-----------------------------------------------------------------------------
@@ -76,4 +80,5 @@ PDIR(:) = 0.
 !
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('LATLON_GRIDTYPE_GAUSS',1,ZHOOK_HANDLE)
 END SUBROUTINE LATLON_GRIDTYPE_GAUSS

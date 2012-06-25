@@ -11,6 +11,11 @@ MODULE BATOR_MODULE
 ! History :
 !          10/04/2007 Trojakova A. : adding of NLON_GRIB,NLAT_GRIB
 !          07/07/2009 Guillaume F. : adding SSMIS_Select type
+!          18/12/2009 Payan C.     : adding NScaWSolMax_DcdAscat
+!          24/03/2010 Trojakova A. : adding nsatidata
+!          06/05/2010 Desportes C. Payan C. : aeolus types
+!          18/06/2010 F. Guillaume : call to ABOR1() instead using STOP in all Bator
+!          08/07/2010 F. Guillaume : add tconfig type and INbTypeObs to read param.cfg
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
@@ -18,6 +23,8 @@ USE PARDIMO,  ONLY : JPNOTP
 USE YOMLUN,   ONLY : NULOUT, NULNAM
 
 IMPLICIT NONE
+
+#include "abor1.intfb.h"
 
 ! definitions liste noire locale
 TYPE TAB_LN
@@ -79,6 +86,11 @@ LOGICAL                                              :: LLPRINT
 INTEGER(KIND=JPIM)                                   :: NFREQ_SEV, NBSAUT
 INTEGER(KIND=JPIM)                                   :: NLON_GRIB,NLAT_GRIB
 
+! satellite number for SEVIRI reading
+INTEGER(KIND=jpim) :: nsatidata
+
+INTEGER(KIND=jpim) :: NScaWSolMax_DcdAscat
+
 ! passif/actif
 INTEGER(KIND=JPIM),DIMENSION(JPMXVNM) :: IPACTIF, IPPASSIF
 
@@ -133,12 +145,17 @@ LOGICAL                              :: LELIM, LAMFLAG
 TYPE(REF_RADAR),DIMENSION(30)    :: TREF_RADAR
 TYPE(REF_FICOBS),DIMENSION(30)   :: TREF_FICOBS
 INTEGER(KIND=JPIM),DIMENSION(40) :: ITNBSAUT  ! num sensor
+
+! pour lecture du param.cfg
 TYPE bufrfileconfig
-  INTEGER(KIND=jpim),DIMENSION(:,:), POINTER :: ictrlcodage => NULL()
+  CHARACTER(LEN=16)                          :: ssensor
+  INTEGER(KIND=jpim),DIMENSION(:),   POINTER :: ictrlcodage => NULL()
   INTEGER(KIND=jpim),DIMENSION(:),   POINTER :: icheck => NULL()
   INTEGER(KIND=jpim),DIMENSION(:),   POINTER :: ioffset => NULL()
   INTEGER(KIND=jpim),DIMENSION(:),   POINTER :: iindice => NULL()
 END TYPE bufrfileconfig
+TYPE(bufrfileconfig),DIMENSION(:),ALLOCATABLE :: tconfig
+INTEGER(KIND=jpim)                            :: INbTypeObs
 
 
 ! definitions des parametres pour la selection des observations BUFR
@@ -178,11 +195,15 @@ END TYPE SATOBSSURF
 
 ! lcanal(:,n) : 1=IR, 2=VIS, 3=cloudy WV, 4=combined channels, 5=clear sky WV, 6=ozone, 7=cloudy or clear sky WV
 TYPE SATOBSWIND
-  LOGICAL,DIMENSION(0:NMxCan-1)           :: lcanal            ! liste des canaux a retenir
-  INTEGER(KIND=JPIM),DIMENSION(0:NMxCan-1):: icepcanal         ! canal de substitution CEP
-  INTEGER(KIND=JPIM),DIMENSION(0:NMxPro-1):: Qitemplate        ! QI harmonisation by originating centre
+  CHARACTER(LEN=10)                       :: CSeries          ! satellite series
+  INTEGER(KIND=JPIM),DIMENSION(0:NMxPro-1,0:NMxPro-1)  :: DataStream  ! dim1/dim2 : subcentre/centre; =O/>0 : global/other
+  LOGICAL,DIMENSION(0:NMxCan-1)           :: LCanal            ! liste des canaux a retenir
+  INTEGER(KIND=JPIM),DIMENSION(0:NMxCan-1):: ICepCanal         ! canal de substitution CEP
+  INTEGER(KIND=JPIM),DIMENSION(0:NMxPro-1):: QiTemplate        ! QI harmonisation by originating centre
   LOGICAL                                 :: LPrint
 END TYPE SATOBSWIND
+! NReadMode_SatobFreq initialization in /1,2,other/=/wo namelist,with namelist,call abor1/
+INTEGER(KIND=jpim)    :: NReadMode_SatobFreq
   
 ! declaration des structures de selection pour chaque type d'observations BUFR
 TYPE S_SSMI
@@ -231,5 +252,107 @@ TYPE(S_AMSUA),DIMENSION(-1:NMxSat)       :: TS_AMSUA
 TYPE(S_AMSUB),DIMENSION(-1:NMxSat)       :: TS_AMSUB
 TYPE(S_AIRS),DIMENSION(-1:NMxSat)        :: TS_AIRS
 TYPE(S_GEOWIND),DIMENSION(-1:NMxSat)     :: TS_GEOWIND
+
+! types spécifiques aeolus
+type aeolus_hdr_t
+INTEGER(KIND=JPIM) :: l_hdrflag
+INTEGER(KIND=JPIM) :: l_aeolus_1b
+INTEGER(KIND=JPIM) :: l_aeolus_auxmet
+INTEGER(KIND=JPIM) :: l_aeolus_2b
+INTEGER(KIND=JPIM) :: l_aeolus_hdr_cal
+INTEGER(KIND=JPIM) :: l_productname_1
+INTEGER(KIND=JPIM) :: l_geoid_seprtn
+INTEGER(KIND=JPIM) :: l_mie_gwdhls
+INTEGER(KIND=JPIM) :: l_mie_gwdhlswt
+INTEGER(KIND=JPIM) :: l_ray_gwdhls
+INTEGER(KIND=JPIM) :: l_ray_gwdhlswt
+INTEGER(KIND=JPIM) :: l_laser_wavlen
+INTEGER(KIND=JPIM) :: l_mie_error_quantifier_1
+INTEGER(KIND=JPIM) :: l_ray_error_quantifier_1
+INTEGER(KIND=JPIM) :: l_tripod_correction_1
+INTEGER(KIND=JPIM) :: l_mie_calib_valid
+INTEGER(KIND=JPIM) :: l_mie_meas_mean_sensitivity
+INTEGER(KIND=JPIM) :: l_mie_meas_zero_frequency
+INTEGER(KIND=JPIM) :: l_mie_meas_response_err_stdev
+INTEGER(KIND=JPIM) :: l_mie_ref_pulse_mean_sensitiv
+INTEGER(KIND=JPIM) :: l_ray_calib_valid
+INTEGER(KIND=JPIM) :: l_ray_meas_mean_sensitivity
+INTEGER(KIND=JPIM) :: l_ray_meas_zero_frequency
+INTEGER(KIND=JPIM) :: l_ray_meas_response_err_stdev
+INTEGER(KIND=JPIM) :: l_ray_ref_pulse_mean_sensitiv
+end type aeolus_hdr_t
+
+type aeolus_hdr_cal_t
+INTEGER(KIND=JPIM) :: l_calib_stepno
+INTEGER(KIND=JPIM) :: l_mie_frequency_offset
+INTEGER(KIND=JPIM) :: l_mie_meas_response
+INTEGER(KIND=JPIM) :: l_mie_meas_response_err
+INTEGER(KIND=JPIM) :: l_mie_ref_pulse_response
+INTEGER(KIND=JPIM) :: l_mie_ref_pulse_response_err
+INTEGER(KIND=JPIM) :: l_ray_frequency_offset
+INTEGER(KIND=JPIM) :: l_ray_meas_response
+INTEGER(KIND=JPIM) :: l_ray_meas_response_err
+INTEGER(KIND=JPIM) :: l_ray_ref_pulse_response
+INTEGER(KIND=JPIM) :: l_ray_ref_pulse_response_err
+end type aeolus_hdr_cal_t
+
+type aeolus_1b_t
+INTEGER(KIND=JPIM) :: m_azimuth
+INTEGER(KIND=JPIM) :: m_channel
+INTEGER(KIND=JPIM) :: m_aeolus_bin1b
+INTEGER(KIND=JPIM) :: m_aeolus_meas
+INTEGER(KIND=JPIM) :: m_lat
+INTEGER(KIND=JPIM) :: m_lon
+INTEGER(KIND=JPIM) :: m_altitude
+INTEGER(KIND=JPIM) :: m_aocs_los_velocity
+INTEGER(KIND=JPIM) :: m_scattering_ratio
+INTEGER(KIND=JPIM) :: m_mie_ref_pulse_1
+INTEGER(KIND=JPIM) :: m_ray_a_ref_pulse
+INTEGER(KIND=JPIM) :: m_ray_b_ref_pulse
+INTEGER(KIND=JPIM) :: m_mie_meas_data_1
+INTEGER(KIND=JPIM) :: m_mie_useful_signal
+INTEGER(KIND=JPIM) :: m_ray_a_useful_signal
+INTEGER(KIND=JPIM) :: m_ray_b_useful_signal
+end type aeolus_1b_t
+
+type aeolus_auxmet_t
+INTEGER(KIND=JPIM) :: m_lat
+INTEGER(KIND=JPIM) :: m_lon
+INTEGER(KIND=JPIM) :: m_lev
+INTEGER(KIND=JPIM) :: m_ptop
+INTEGER(KIND=JPIM) :: m_pnom
+INTEGER(KIND=JPIM) :: m_ztop
+INTEGER(KIND=JPIM) :: m_znom
+INTEGER(KIND=JPIM) :: m_u
+INTEGER(KIND=JPIM) :: m_v
+INTEGER(KIND=JPIM) :: m_t
+INTEGER(KIND=JPIM) :: m_rh
+INTEGER(KIND=JPIM) :: m_q
+INTEGER(KIND=JPIM) :: m_cc
+INTEGER(KIND=JPIM) :: m_clwc
+INTEGER(KIND=JPIM) :: m_ciwc
+INTEGER(KIND=JPIM) :: m_error_t
+INTEGER(KIND=JPIM) :: m_error_rh
+INTEGER(KIND=JPIM) :: m_error_p
+end type aeolus_auxmet_t
+
+type aeolus_2b_t
+INTEGER(KIND=JPIM) :: m_azimuth
+INTEGER(KIND=JPIM) :: m_channel
+INTEGER(KIND=JPIM) :: m_bin2b
+INTEGER(KIND=JPIM) :: m_hlos_method
+INTEGER(KIND=JPIM) :: m_cog_lat
+INTEGER(KIND=JPIM) :: m_cog_lon
+INTEGER(KIND=JPIM) :: m_cog_zbase
+INTEGER(KIND=JPIM) :: m_cog_ztop
+INTEGER(KIND=JPIM) :: m_hlos
+INTEGER(KIND=JPIM) :: m_hlos_err
+end type aeolus_2b_t
+
+type (aeolus_hdr_t)     :: idx_aeolus_hdr
+type (aeolus_hdr_cal_t) :: idx_aeolus_hdr_cal
+type (aeolus_1b_t)      :: idx_aeolus_1b
+type (aeolus_2b_t)      :: idx_aeolus_2b
+type (aeolus_auxmet_t)  :: idx_aeolus_auxmet
 
 END MODULE BATOR_MODULE

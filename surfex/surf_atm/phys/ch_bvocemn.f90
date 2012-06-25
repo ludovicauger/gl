@@ -1,5 +1,7 @@
 !! #######################
    MODULE MODI_CH_BVOCEM_n
+   USE PARKIND1, ONLY : JPRB
+   USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !! #######################
 !
 !
@@ -22,6 +24,8 @@ END MODULE MODI_CH_BVOCEM_n
 !
 !!   ###############################
      SUBROUTINE CH_BVOCEM_n(PSW_FORBIO,PRHOA,PSFTS)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   ###############################
 !!
 !!***  *BVOCEM*
@@ -102,6 +106,8 @@ INTEGER:: JLAYER, JPATCH, JSV
 !
 !------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_BVOCEM_N',0,ZHOOK_HANDLE)
 ALLOCATE(ZBVOCPAR(SIZE(PSW_FORBIO,1),SIZE(XABC),NPATCH) )
 ALLOCATE(ZBVOCSG (SIZE(PSW_FORBIO,1),NPATCH) )
 !
@@ -376,6 +382,7 @@ DEALLOCATE(ZBVOCSG)
 !
 !
 !**********************************************************************************
+IF (LHOOK) CALL DR_HOOK('CH_BVOCEM_N',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !--------------------------------------------------------------------------
@@ -384,9 +391,12 @@ FUNCTION ZLCOR_FUNC(ZX)
 REAL, DIMENSION(:)          :: ZX
 REAL, DIMENSION(SIZE(ZX))   :: ZLCOR_FUNC
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_BVOCEM_N:ZLCOR_FUNC',0,ZHOOK_HANDLE)
 ZLCOR_FUNC(:)=0.
 ZLCOR_FUNC(:) = ZX(:)*XISO_CL*XISO_ALF/(1+(XISO_ALF**2)*(ZX(:)**2))**0.5
 !
+IF (LHOOK) CALL DR_HOOK('CH_BVOCEM_N:ZLCOR_FUNC',1,ZHOOK_HANDLE)
 END FUNCTION ZLCOR_FUNC
 !---------------------------------------------------------------------------
 !
@@ -397,10 +407,13 @@ REAL, DIMENSION(:)          :: ZX
 REAL, DIMENSION(SIZE(ZX))   :: ZTCOR_FUNC
 
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_BVOCEM_N:ZTCOR_FUNC',0,ZHOOK_HANDLE)
 ZTCOR_FUNC(:)=0.
 ZTCOR_FUNC(:) = EXP(XISO_CT1*(ZX(:)-XISO_BTS)/(R*XISO_BTS*ZX))     &
        /(1+EXP(XISO_CT2*(ZX(:)-XISO_BTM)/(R*XISO_BTS*ZX(:))))    
 !
+IF (LHOOK) CALL DR_HOOK('CH_BVOCEM_N:ZTCOR_FUNC',1,ZHOOK_HANDLE)
 END FUNCTION ZTCOR_FUNC
 !---------------------------------------------------------------------------
 !
@@ -410,9 +423,12 @@ REAL, DIMENSION(:)          :: ZX
 REAL, DIMENSION(SIZE(ZX))   :: ZTCORM_FUNC
 
 !      
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_BVOCEM_N:ZTCORM_FUNC',0,ZHOOK_HANDLE)
 ZTCORM_FUNC(:)=0.
 ZTCORM_FUNC(:) = EXP(XMONO_BETA*(ZX(:)-XMONO_T3))   
 !
+IF (LHOOK) CALL DR_HOOK('CH_BVOCEM_N:ZTCORM_FUNC',1,ZHOOK_HANDLE)
 END FUNCTION ZTCORM_FUNC
 !---------------------------------------------------------------------------
 !

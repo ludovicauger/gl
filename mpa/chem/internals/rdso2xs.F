@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE rdso2xs(nw,wl,xsso2)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -74,6 +76,8 @@ C SO2 absorption cross sections from J. Quant. Spectrosc. Radiat. Transfer
 C 37, 165-182, 1987, T. J. McGee and J. Burris Jr.
 C Angstrom vs. cm2/molecule, value at 221 K
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('RDSO2XS',0,ZHOOK_HANDLE)
       fil = 'DATA/McGee87'
       OPEN(UNIT=kin,FILE='DATAE1/SO2/SO2xs.all',STATUS='old')
       DO 11, i = 1,3 
@@ -103,5 +107,6 @@ c      n = 681
 
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('RDSO2XS',1,ZHOOK_HANDLE)
       RETURN
       END

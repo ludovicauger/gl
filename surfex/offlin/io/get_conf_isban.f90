@@ -1,5 +1,7 @@
 !######spl
 MODULE MODI_GET_CONF_ISBA_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################
 !
 !
@@ -25,6 +27,8 @@ END MODULE MODI_GET_CONF_ISBA_n
 !
 !######spl
 SUBROUTINE GET_CONF_ISBA_n(OTRIP,OFLOOD,HGRID,KDIMTAB)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !###############################################
 !
 !!**** *GET_CONF_ISBA_n* get the ISBA options configuration
@@ -73,6 +77,8 @@ INTEGER,           INTENT(OUT), OPTIONAL :: KDIMTAB
 !
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_CONF_ISBA_N',0,ZHOOK_HANDLE)
 OTRIP = LTRIP
 !
 OFLOOD = LFLOOD
@@ -83,4 +89,5 @@ IF(PRESENT(KDIMTAB)) KDIMTAB = NDIMTAB
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_CONF_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_CONF_ISBA_n

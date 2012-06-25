@@ -1,6 +1,8 @@
 
 !!    ################################ 
       MODULE MODI_CH_INIT_NAMES
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ################################ 
 !!
 INTERFACE
@@ -35,6 +37,8 @@ END MODULE MODI_CH_INIT_NAMES
 SUBROUTINE CH_INIT_NAMES (KLUOUT,HSV,KBEQ,KBAER,HSVO,&
                           KSV_CHSBEG,KSV_CHSEND, KSV_AERBEG, KSV_AEREND,&
                           OVARSIGI, OVARSIGJ)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ###########################################
 !!
 !!*** *CH_INIT_NAMES*
@@ -93,6 +97,8 @@ CHARACTER(LEN=5) :: YRC2
 !
 !-------------------------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_INIT_NAMES',0,ZHOOK_HANDLE)
 KBEQ = 0
 KBAER = 0
 KSV_CHSBEG = 0
@@ -151,4 +157,5 @@ END DO
 END IF
 
 !
+IF (LHOOK) CALL DR_HOOK('CH_INIT_NAMES',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_INIT_NAMES

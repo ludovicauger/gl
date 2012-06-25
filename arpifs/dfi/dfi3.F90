@@ -91,6 +91,7 @@ USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 !   F. Vana  13-Jan-2009 : Dummy update for SUHDU
 !   A.Bogatchev&C.Fischer : 09-06-2009 restore accumulation in DF
 !   K. Essaouini & R. El Khatib 23-Jul-2009 Fix restored accumulation in DF
+!   K. Yessad (Dec 2009): CLCONF(4:4)='A' for corrector step too.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -144,7 +145,6 @@ END INTERFACE
 #include "dealldfi.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('DFI3',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -396,13 +396,15 @@ DO JSTEP=ISTART,ISTOP
 
     DO JSITER=1,NSITER-1
       NCURRENT_ITER=JSITER
-      CLCONF(4:4)='S'
+      !!obsolete CLCONF(4:4)='S'
+      CLCONF(4:4)='A'
       CLCONF(9:9)='S'
       CALL STEPO(CLCONF)
     ENDDO
 
     NCURRENT_ITER=NSITER
-    CLCONF(4:4)='S'
+    !!obsolete CLCONF(4:4)='S'
+    CLCONF(4:4)='A'
     CLCONF(9:9)=CL9
     CALL STEPO(CLCONF)
     CLCONF(4:4)=CL4

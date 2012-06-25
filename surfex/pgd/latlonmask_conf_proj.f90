@@ -1,5 +1,7 @@
 !     ##################################
       SUBROUTINE LATLONMASK_CONF_PROJ(KGRID_PAR,PGRID_PAR,OLATLONMASK)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################################
 !
 !!**** *LATLONMASK* builds the latiude and longitude mask including the grid
@@ -92,6 +94,8 @@ REAL                              :: ZLONOR   ! longitude of point of coordinate
 INTEGER                           :: IVERB=1  ! verbosity level
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('LATLONMASK_CONF_PROJ',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_CONF_PROJ(PGRID_PAR,KIMAX=IIMAX,KJMAX=IJMAX)
 !
 !
@@ -265,4 +269,5 @@ DEALLOCATE(ZY    )
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('LATLONMASK_CONF_PROJ',1,ZHOOK_HANDLE)
 END SUBROUTINE LATLONMASK_CONF_PROJ

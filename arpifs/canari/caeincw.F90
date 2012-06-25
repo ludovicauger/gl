@@ -30,6 +30,7 @@ SUBROUTINE CAEINCW
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        M.Hamrud      01-Jul-2006 Revised surface fields
+!        R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
 !--------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -44,6 +45,7 @@ USE YOMCT0   , ONLY : CNMEXP
 USE YOMOP    , ONLY : CNMCA
 USE QACVEG   , ONLY : NLISSEW
 USE SURFACE_FIELDS_MIX, ONLY : SP_CI, YSP_CI, YSP_CID
+USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
 
 IMPLICIT NONE
 
@@ -59,7 +61,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fcttim.h"
 
 #include "abor1.intfb.h"
-#include "diwrgrid.intfb.h"
 
 !**----------------------------------------------------------------------------
 !**   1.    Initialisations.
@@ -93,13 +94,9 @@ DO JSTGLO = 1 , NGPTOT , NPROMA
   ENDDO
 ENDDO
 
-DO JFLD = 1 , IFLD
-  IF ( MYPROC /= IPROLEC ) THEN
-    CALL DIWRGRID(IPROLEC,JFLD,0,NGPTOT,ZFIELD(1,JFLD))
-  ELSE
-    ZREAL(1:NGPTOT,JFLD)=ZFIELD(1:NGPTOT,JFLD)
-  ENDIF
-ENDDO
+IF ( MYPROC /= IPROLEC ) THEN
+  CALL DIWRGRID_SEND(IPROLEC,IFLD,ZFIELD,1)
+ENDIF
 
 !**----------------------------------------------------------------------------
 !**   2.    Ecriture dans le fichier par le processeur 1.
@@ -138,9 +135,7 @@ IF ( MYPROC == IPROLEC ) THEN
 
 !*    2.4.  attente champs globaux
 
-  DO JFLD = 1 , IFLD
-    CALL DIWRGRID(IPROLEC,JFLD,1,NGPTOTG,ZREAL(1,JFLD))
-  ENDDO
+CALL DIWRGRID_RECV(IFLD,ZFIELD,1,ZREAL)
 
 !*    2.5.  boucle sur les reseaux
 

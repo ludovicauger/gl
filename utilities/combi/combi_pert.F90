@@ -41,6 +41,7 @@ SUBROUTINE COMBI_PERT(NARG)
 !        Janvier 2007 : C. Labadie - redefinition des types selon ARPEGE
 !                                    passage en implicit none
 !                                    rajout de l'appel a ABOR1
+!        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !  ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !  ------------------------------------------------------------------
@@ -61,8 +62,8 @@ IMPLICIT NONE
  CHARACTER (LEN=12),DIMENSION(NVAR) :: CVAR=(/'PRESSION    '&
                                             &,'FONC.COURANT'&
                                             &,'POT.VITESSE '&
-					    &,'HUMI.SPECIFI'&
-					    &,'TEMPERATURE '/)
+                                            &,'HUMI.SPECIFI'&
+                                            &,'TEMPERATURE '/)
  
  
  CHARACTER                           :: CFI*16,CNOM*12,CNUM*3
@@ -89,7 +90,13 @@ IMPLICIT NONE
   LOGICAL                           :: LDFICP
 !
 ! --------------------------------------------------------------------
+
+INTERFACE
+#include "chien.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
+
 ! --------------------------------------------------------------------
 NAMELIST/NAMENS/NBPERT,NBVECT,NBLEV,NBLEVL
 NAMELIST/NAMCOEFVS/RCOEFVS
@@ -263,8 +270,8 @@ DO IPERT=1, NBPERT
         CALL FACILE(IREP,21,CPREF,JLEV,CNOM,ZANA   ,.TRUE.)
       ELSE
         RCOEFVS=0_JPIM
-	ZPER(:)=0.0_JPRB
-	ZANA(:)=0.0_JPRB
+        ZPER(:)=0.0_JPRB
+        ZANA(:)=0.0_JPRB
       ENDIF
       
       CALL LFINFO(IREP,22,CFI,IBAS,IPOS)
@@ -273,13 +280,13 @@ DO IPERT=1, NBPERT
       IF(NARG/=2) THEN
         CALL LFINFO(IREP,32,CFI,IBAS,IPOS)
         CALL FACILE(IREP,32,CPREF,JLEV,CNOM,ZBMP   ,.TRUE.)
-	
+
         CALL LFINFO(IREP,33,CFI,IBAS,IPOS)
         CALL FACILE(IREP,33,CPREF,JLEV,CNOM,ZBMM   ,.TRUE.)
       ELSE
         RCOEFBM=0_JPIM
-	ZBMP=0.0_JPRB
-	ZBMM=0.0_JPRB
+        ZBMP=0.0_JPRB
+        ZBMM=0.0_JPRB
       ENDIF
       
       ZOUT=ZBAS + RCOEFVS*(ZPER-ZANA)+ RCOEFBM*(ZBMP-ZBMM)

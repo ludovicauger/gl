@@ -53,6 +53,7 @@ SUBROUTINE OPENFPFA(KD,KULFP,CDFPFN,KFILE,KDATE,KNLATI,KNXLON,LDFICP,LDFILAF)
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        JD. Gril : 10-02-2005 Mercator Rotated/Tilted
+!        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -114,8 +115,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "chien.intfb.h"
-#include "echien.intfb.h"
+
+INTERFACE
+#include "chien.h"
+#include "echien.h"
+END INTERFACE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OPENFPFA',0,ZHOOK_HANDLE)

@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE FMREADL0(HFILEM,HRECFM,HFIPRI,KLENG,OFIELD,KGRID,&
                            KLENCH,HCOMMENT,KRESP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *FMREADL0* - routine to read a logical scalar into a "FM"-file
@@ -67,6 +69,8 @@ CHARACTER(LEN=JPXKRK) ::YCOMMENT
 INTEGER(KIND=8) :: IFIELD
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FMREADL0',0,ZHOOK_HANDLE)
 CALL FM_READ(HFILEM,HRECFM,HFIPRI,1,IFIELD,KGRID,KLENCH,YCOMMENT,KRESP)
 !
 IF(KRESP==0) THEN
@@ -78,4 +82,5 @@ IF(KRESP==0) THEN
   HCOMMENT = YCOMMENT
 END IF
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('FMREADL0',1,ZHOOK_HANDLE)
 END SUBROUTINE FMREADL0

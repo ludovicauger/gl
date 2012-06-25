@@ -1,5 +1,7 @@
 !     ############################
       MODULE MODI_ALLOCATE_GR_SNOW
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ############################
 !
 INTERFACE
@@ -20,6 +22,8 @@ END MODULE MODI_ALLOCATE_GR_SNOW
 !
 !     ##############################################
       SUBROUTINE ALLOCATE_GR_SNOW(TPSNOW,KLU,KPATCH)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################
 !
 !!****  *ALLOCATE_GR_SNOW* - 
@@ -79,6 +83,8 @@ INTEGER, INTENT(IN)                        :: KPATCH
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ALLOCATE_GR_SNOW',0,ZHOOK_HANDLE)
 IF (TPSNOW%SCHEME=='NON'                           ) TPSNOW%NLAYER=0
 IF (TPSNOW%SCHEME=='D95' .OR. TPSNOW%SCHEME=='1-L' .OR. TPSNOW%SCHEME=='EBA') TPSNOW%NLAYER=1
 IF (TPSNOW%SCHEME=='3-L'                           ) TPSNOW%NLAYER=3
@@ -139,4 +145,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ALLOCATE_GR_SNOW',1,ZHOOK_HANDLE)
 END SUBROUTINE ALLOCATE_GR_SNOW

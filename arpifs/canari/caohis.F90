@@ -30,7 +30,7 @@ SUBROUTINE CAOHIS (LDACT,KREP)
 !      - LRPOLE removed from YOMCT0 and 'CALL CHIEN'.
 !      - LLFPOL renamed into LLFICP.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!     K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !****--------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -46,11 +46,14 @@ USE YOMOP    , ONLY : CNMCA
 USE YOMCST   , ONLY : RDAY
 USE YOMMP    , ONLY : MYPROC   ,NSTRIN   ,NSTROUT
 
+!------------------------------------------------------------------------------
+
 IMPLICIT NONE
 
 LOGICAL           ,INTENT(IN)    :: LDACT 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KREP 
-#include "fcttim.h"
+
+!------------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JPCYCL
 
@@ -65,14 +68,24 @@ INTEGER(KIND=JPIM) :: IFILE, INBARI, INBARP, INIMES, IREP, ISS, JD, IINF
 REAL(KIND=JPRB) :: ZTI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!------------------------------------------------------------------------------
+
+#include "fcttim.h"
+
+INTERFACE
+#include "chien.h"
+END INTERFACE
+
 #include "cchien.intfb.h"
-#include "chien.intfb.h"
+
+!------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CAOHIS',0,ZHOOK_HANDLE)
+!------------------------------------------------------------------------------
 
 !**----------------------------------------------------------------------------
 !**   1.    Initialisations.
 !**         ---------------
 
-IF (LHOOK) CALL DR_HOOK('CAOHIS',0,ZHOOK_HANDLE)
 KREP=1
 INIMES=1
 INBARP=20

@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_WRITESURF_PGD_ISBA_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_PGD_ISBA_n(HPROGRAM,HWRITE)
@@ -15,6 +17,8 @@ END MODULE MODI_WRITESURF_PGD_ISBA_n
 !
 !     ################################################
       SUBROUTINE WRITESURF_PGD_ISBA_n(HPROGRAM,HWRITE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################
 !
 !!****  *WRITESURF_PGD_ISBA_n* - writes ISBA physiographic fields
@@ -89,6 +93,8 @@ INTEGER           :: JCOVER         ! loop index
 !
 !* soil scheme option
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_ISBA_N',0,ZHOOK_HANDLE)
 YRECFM='ISBA'
 YCOMMENT=YRECFM
 CALL WRITE_SURF(HPROGRAM,YRECFM,CISBA,IRESP,HCOMMENT=YCOMMENT)
@@ -216,4 +222,5 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XWDRAIN,IRESP,HCOMMENT=YCOMMENT)
 IF (.NOT. LECOCLIMAP) CALL WRITESURF_PGD_ISBA_PAR_n(HPROGRAM)
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_PGD_ISBA_n

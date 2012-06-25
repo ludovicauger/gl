@@ -1,6 +1,8 @@
 !     ######spl
 SUBROUTINE CH_EXQSSA(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT, KMI, &
                        PSLOW, PFAST, PDTMAX)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    #########################################################################
 !!
 !!*** *CH_EXQSSA*
@@ -95,6 +97,8 @@ INTEGER                          :: IITER  ! number of internal timesteps
 !*       1.   INITIALIZE SOME VARIABLES
 !        -------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_EXQSSA',0,ZHOOK_HANDLE)
 ZTIME  = PTSIMUL 
 ZCONC  = PCONC
 IITER  = MAX(1,INT(1.E-3+(PDTACT/PDTMAX)))
@@ -216,4 +220,5 @@ ENDDO
 !
 PNEWCONC = ZCONC
 !     
+IF (LHOOK) CALL DR_HOOK('CH_EXQSSA',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_EXQSSA

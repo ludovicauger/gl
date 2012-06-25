@@ -1,5 +1,7 @@
       SUBROUTINE FAVEUR ( KREP, KNUMER, KNGRIB, KNBPDG, KNBCSP, KSTRON,
      S                    KPUILA, KDMOPL )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Ce sous-programme permet d'obtenir, pour un fichier ARPEGE
@@ -35,6 +37,8 @@ C**
 C     1.  -  INITIALISATIONS.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FAVEUR',0,ZHOOK_HANDLE)
       LLVERF=.FALSE.
       CALL FANUMU (KNUMER,IRANG)
 C
@@ -77,7 +81,10 @@ C
         INIMES=IXNVMS(IRANG)
       ENDIF
 C
-      IF (.NOT.LLFATA.AND.INIMES.NE.2) RETURN
+      IF (.NOT.LLFATA.AND.INIMES.NE.2)  THEN 
+        IF (LHOOK) CALL DR_HOOK('FAVEUR',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       CLNSPR='FAVEUR'
 C
@@ -88,5 +95,6 @@ C
       CALL FAIPAR (KNUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,
      S             CLACTI,.FALSE.)
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FAVEUR',1,ZHOOK_HANDLE)
       END

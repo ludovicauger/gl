@@ -1,5 +1,7 @@
 !!   ########################
 MODULE MODE_DST_SURF
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   ########################
 !!
 
@@ -93,6 +95,8 @@ INTEGER   :: JSV_IDX ! Counter for dust scalar variables
 !Emissions of dust are in kg/m2/sec for mode 3 at this point
 
 !Factor which is needed so that all gains normal units when leaving ground paramn
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_DST_SURF:MASSFLUX2MOMENTFLUX',0,ZHOOK_HANDLE)
 ZCONVERTFACM0 = XMOLARWEIGHT_DST/XAVOGADRO !(kg_dst/mol_dst)/(molec/mol)
 
 !Factor which is needed for moment 6, there is a factor 1.d6 transported around in M6 in MESONH
@@ -150,6 +154,7 @@ DO JMODE=1,NDSTMDE
    !
 ENDDO !Loop on modes
    !
+IF (LHOOK) CALL DR_HOOK('MODE_DST_SURF:MASSFLUX2MOMENTFLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE MASSFLUX2MOMENTFLUX
 
 !**********************************************************************
@@ -238,6 +243,8 @@ SUBROUTINE DUSTMOMENT2SIZE(       &
 
   
   !Get the conversion factors
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('MODE_DST_SURF:DUSTMOMENT2SIZE',0,ZHOOK_HANDLE)
   ZCONVERTFACM0 = XAVOGADRO/XMOLARWEIGHT_DST         !==> to obtain #/m3
   ZCONVERTFACM6 = XAVOGADRO/XMOLARWEIGHT_DST *1.D-6  !==> to get um6/m3
   
@@ -380,6 +387,7 @@ DEALLOCATE(NM3)
 DEALLOCATE(NM0)
 !
 !
+IF (LHOOK) CALL DR_HOOK('MODE_DST_SURF:DUSTMOMENT2SIZE',1,ZHOOK_HANDLE)
 END SUBROUTINE DUSTMOMENT2SIZE
 
 

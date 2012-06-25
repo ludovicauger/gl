@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE FMWRITL0(HFILEM,HRECFM,HFIPRI,KLENG,OFIELD,KGRID,&
                            KLENCH,HCOMMENT,KRESP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *FMWRITL0* - routine to write a logical scalar into a "FM"-file
@@ -65,6 +67,8 @@ INTEGER,                   INTENT(OUT)::KRESP  ! return-code if problems araised
 INTEGER(KIND=8) :: IFIELD
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FMWRITL0',0,ZHOOK_HANDLE)
 IF (OFIELD) THEN
   IFIELD=1
 ELSE
@@ -73,4 +77,5 @@ END IF
 !
 CALL FM_WRIT(HFILEM,HRECFM,HFIPRI,1,IFIELD,KGRID,KLENCH,HCOMMENT,KRESP)
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('FMWRITL0',1,ZHOOK_HANDLE)
 END SUBROUTINE FMWRITL0

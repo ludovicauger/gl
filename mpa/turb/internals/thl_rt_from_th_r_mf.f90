@@ -2,6 +2,8 @@
       SUBROUTINE THL_RT_FROM_TH_R_MF( KRR,KRRL,KRRI,                  &
                                        PTH, PR, PLVOCPEXN, PLSOCPEXN, &
                                        PTHL, PRT                      )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
 !
 !!
@@ -69,6 +71,8 @@ REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PRT      ! total non precip. water
 !
 !
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('THL_RT_FROM_TH_R_MF',0,ZHOOK_HANDLE)
 IF ( KRRL >= 1 ) THEN
   IF ( KRRI >= 1 ) THEN 
     ! Rnp 
@@ -89,4 +93,5 @@ PRT(:,:,:)  = PR(:,:,:,1)
 PTHL(:,:,:) = PTH(:,:,:)
 END IF
 
+IF (LHOOK) CALL DR_HOOK('THL_RT_FROM_TH_R_MF',1,ZHOOK_HANDLE)
 END SUBROUTINE THL_RT_FROM_TH_R_MF

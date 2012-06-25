@@ -1,6 +1,8 @@
 !     ######spl
      SUBROUTINE CH_AER_ORGANIC(PCTOTG, PCTOTA, PRV, PDENAIR, PPRESSURE, PTEMP, PRC, POM,&
                                PCCTOT,PSIG0, PRG0, PDT, PSOLORG)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !###########################################################################################
 !!
 !!   PURPOSE
@@ -81,6 +83,8 @@ INTEGER, SAVE :: ZZZ=0
 ! Option  flag to turn on type B oa module if == 1
 !          (type a is iterated, but no need to rerun type b)
 ! Compute relative humidity
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_AER_ORGANIC',0,ZHOOK_HANDLE)
 ZPKM(:) = 1E-3*PDENAIR(:) * 6.0221367E+23 / 28.9644
 ZPKH2O(:) = ZPKM(:)*1.6077*PRV(:)
 ZPSAT(:)=0.611*EXP(17.2694*(PTEMP(:)-273.16)/(PTEMP(:)-35.86))
@@ -165,4 +169,5 @@ ENDDO
  ENDDO
 
 
+IF (LHOOK) CALL DR_HOOK('CH_AER_ORGANIC',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_AER_ORGANIC

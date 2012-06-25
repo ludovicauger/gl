@@ -1,4 +1,6 @@
       SUBROUTINE ELMHES(NM,N,LOW,IGH,A,KINT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c
       INTEGER I,J,M,N,LA,NM,IGH,KP1,LOW,MM1,MP1
       REAL             A(NM,N)
@@ -45,6 +47,8 @@ c     this version dated august 1983.
 c
 c     ------------------------------------------------------------------
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('ELMHES',0,ZHOOK_HANDLE)
       LA = IGH - 1
       KP1 = LOW + 1
       IF (LA .LT. KP1) GO TO 200
@@ -94,5 +98,7 @@ c
 c
   180 CONTINUE
 c
-  200 RETURN
+  200 CONTINUE
+      IF (LHOOK) CALL DR_HOOK('ELMHES',1,ZHOOK_HANDLE)
+      RETURN
       END

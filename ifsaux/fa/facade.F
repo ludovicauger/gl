@@ -2,6 +2,8 @@
      S                    PCODIL, KTRONC, KNLATI, KNXLON, KNLOPA,
      S                    KNOZPA, PSINLA, KNIVER, PREFER, PAHYBR,
      S                    PBHYBR, LDGARD )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Sous-programme servant a DEfinir un CADre, voire a le
@@ -76,6 +78,8 @@ C**
 C     1.  -  SI PREMIERE UTILISATION, APPEL AU SOUS-PROGRAMME "FARINE".
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FACADE',0,ZHOOK_HANDLE)
       IF (LLPREA) THEN
         CALL FARINE (2)
         LLPREA=.FALSE.
@@ -135,7 +139,10 @@ C
         INIMES=0
       ENDIF
 C
-      IF (INIMES.EQ.0) RETURN
+      IF (INIMES.EQ.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('FACADE',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       CLNSPR='FACADE'
       INUMER=JPNIIL
@@ -168,5 +175,6 @@ C
       CALL FAIPAR (INUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,
      S             CLACTI(1:ILNOMC),.FALSE.)
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FACADE',1,ZHOOK_HANDLE)
       END

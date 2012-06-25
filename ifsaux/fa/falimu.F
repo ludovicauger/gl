@@ -1,4 +1,6 @@
       SUBROUTINE FALIMU ( KXNIVV, KXTRON, KXLATI, KXLONG )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Sous-programme servant a obtenir les valeurs courantes
@@ -31,6 +33,8 @@ C**
 C     1.  -  SI PREMIERE UTILISATION, APPEL AU SOUS-PROGRAMME "FARINE".
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FALIMU',0,ZHOOK_HANDLE)
       IF (LLPREA) THEN
         CALL FARINE (2)
         LLPREA=.FALSE.
@@ -71,5 +75,6 @@ C
      S               .FALSE.)
       ENDIF
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FALIMU',1,ZHOOK_HANDLE)
       END

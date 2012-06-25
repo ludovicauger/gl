@@ -1,5 +1,7 @@
 !################
 MODULE MODI_PREP_COUPLING_SURF_TRIP
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################
 !
 !
@@ -26,6 +28,8 @@ END MODULE MODI_PREP_COUPLING_SURF_TRIP
 !
 !     ######spl
       SUBROUTINE PREP_COUPLING_SURF_TRIP(HPROGRAM,KNI,OFLOOD_ISBA,HGRID)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################################################################
 !
 !!****  *PREP_COUPLING_SURF_TRIP* - routine to prepare the SURFACE-TRIP coupling
@@ -108,6 +112,8 @@ INTEGER :: ILUOUT, JL, K, I, J
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_COUPLING_SURF_TRIP',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*       1.0   Test ISBA - TRIP grid compatibility
@@ -173,4 +179,5 @@ DEALLOCATE(ZNATURE)
 !   
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_COUPLING_SURF_TRIP',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_COUPLING_SURF_TRIP      

@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_PGD_FLAKE
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PGD_FLAKE(HPROGRAM)
@@ -14,6 +16,8 @@ END MODULE MODI_PGD_FLAKE
 !
 !     ##############################################################
       SUBROUTINE PGD_FLAKE(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_FLAKE* monitor for averaging and interpolations of FLAKE physiographic fields
@@ -116,6 +120,8 @@ NAMELIST/NAM_DATA_FLAKE/ YWATER_DEPTH, YWATER_DEPTHFILETYPE, XUNIF_WATER_DEPTH, 
                     YEXTCOEF_WATER, YEXTCOEF_WATERFILETYPE, XUNIF_EXTCOEF_WATER
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PGD_FLAKE',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !-------------------------------------------------------------------------------
@@ -233,4 +239,5 @@ CALL PGD_FIELD(HPROGRAM,'water extinction coefficient','WAT', &
 CALL WRITE_COVER_TEX_WATER
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PGD_FLAKE',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_FLAKE

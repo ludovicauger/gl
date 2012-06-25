@@ -1,4 +1,6 @@
       SUBROUTINE FAIS2F ( KREP, KRANG )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C      Ce sous-programme initialise un tableau "reference" de
@@ -25,6 +27,8 @@ C**
 C     0.  -  INITIALISATIONS ET CONTROLES
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FAIS2F',0,ZHOOK_HANDLE)
       KREP=0
       IF (KRANG.LE.0.OR.KRANG.GT.JPNXFA) THEN
         KREP=-66
@@ -71,5 +75,6 @@ C
      S               CLNSPR,.FALSE.)
       ENDIF
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FAIS2F',1,ZHOOK_HANDLE)
       END

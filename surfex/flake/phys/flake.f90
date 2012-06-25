@@ -3,6 +3,8 @@
 !------------------------------------------------------------------------------
 
 MODULE flake
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !------------------------------------------------------------------------------
 !
@@ -272,6 +274,8 @@ INTEGER (KIND = iintegers) :: & ! Help variable(s)
 !  Start calculations
 !------------------------------------------------------------------------------
 
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_RADFLUX',0,ZHOOK_HANDLE)
   IF(h_ice_p_flk.GE.h_Ice_min_flk) THEN            ! Ice exists
     IF(h_snow_p_flk.GE.h_Snow_min_flk) THEN        ! There is snow above the ice
       I_snow_flk = I_atm_flk*(1._ireals-albedo_snow) 
@@ -344,6 +348,7 @@ INTEGER (KIND = iintegers) :: & ! Help variable(s)
 !  End calculations
 !==============================================================================
 
+IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_RADFLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE flake_radflux
 
 
@@ -493,6 +498,8 @@ REAL (KIND = ireals) :: &
 !_dm 
 
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_DRIVER',0,ZHOOK_HANDLE)
 d_T_mnw_dt   = 0._ireals 
 d_T_ice_dt   = 0._ireals 
 d_T_bot_dt   = 0._ireals 
@@ -1129,6 +1136,7 @@ END IF
 !  End calculations
 !==============================================================================
 
+IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_DRIVER',1,ZHOOK_HANDLE)
 END SUBROUTINE flake_driver
 
 
@@ -1206,12 +1214,15 @@ REAL (KIND = ireals)              :: &
 
 ! Buoyancy parameter [m s^{-2} K^{-1}]
 
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_BUOYPAR',0,ZHOOK_HANDLE)
   flake_buoypar = tpl_grav*tpl_a_T*(T_water-tpl_T_r)
 
 !------------------------------------------------------------------------------
 !  End calculations
 !==============================================================================
 
+IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_BUOYPAR',1,ZHOOK_HANDLE)
 END FUNCTION flake_buoypar
 
 
@@ -1290,6 +1301,8 @@ REAL (KIND = ireals)              :: &
 ! Snow density [kg m^{-3}]
 
 !  Security. Ensure that the expression in () does not become negative at a very large h_snow.
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_SNOWDENSITY',0,ZHOOK_HANDLE)
   flake_snowdensity = MAX( c_small_flk, (1._ireals - h_snow*tpl_Gamma_rho_S/tpl_rho_w_r) )
   flake_snowdensity = MIN( tpl_rho_S_max, tpl_rho_S_min/flake_snowdensity )
 
@@ -1297,6 +1310,7 @@ REAL (KIND = ireals)              :: &
 !  End calculations
 !==============================================================================
 
+IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_SNOWDENSITY',1,ZHOOK_HANDLE)
 END FUNCTION flake_snowdensity 
 
 
@@ -1373,6 +1387,8 @@ REAL (KIND = ireals)              :: &
 
 ! Snow heat conductivity [J m^{-1} s^{-1} K^{-1} = kg m s^{-3} K^{-1}]
 
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_SNOWHEATCONDUCT',0,ZHOOK_HANDLE)
   flake_snowheatconduct = flake_snowdensity( h_snow )   ! Compute snow density
   flake_snowheatconduct = MIN( tpl_kappa_S_max, tpl_kappa_S_min                      &
                         + h_snow*tpl_Gamma_kappa_S*flake_snowheatconduct/tpl_rho_w_r )
@@ -1381,6 +1397,7 @@ REAL (KIND = ireals)              :: &
 !  End calculations
 !==============================================================================
 
+IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_SNOWHEATCONDUCT',1,ZHOOK_HANDLE)
 END FUNCTION flake_snowheatconduct
 
 END MODULE flake

@@ -1,5 +1,7 @@
 ! -------------------------------------------------
 PROGRAM OFFLINE
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 ! -------------------------------------------------
 ! Driver structure
@@ -166,6 +168,10 @@ REAL, DIMENSION(:), ALLOCATABLE   :: ZZ0EFF
 REAL, DIMENSION(:), ALLOCATABLE   :: ZZS
 ! --------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OFFLINE',0,ZHOOK_HANDLE)
+CALL ALLOC_SURFEX(1)
+
 CALL GOTO_SURFEX(1)
 CALL GOTO_TRIP(1)
 !
@@ -561,4 +567,5 @@ WRITE(*,*) '    --------------------------'
 WRITE(*,*) ' '
 ! --------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('OFFLINE',1,ZHOOK_HANDLE)
 END PROGRAM OFFLINE

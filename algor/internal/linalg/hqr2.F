@@ -1,4 +1,6 @@
       SUBROUTINE HQR2(NM,N,LOW,IGH,H,WR,WI,PZ,IERR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c
       INTEGER I,J,K,L,M,N,EN,II,JJ,LL,MM,NA,NM,NN,
      X        IGH,ITN,ITS,LOW,MP2,ENM2,IERR
@@ -71,6 +73,8 @@ c     this version dated august 1983.
 c
 c     ------------------------------------------------------------------
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('HQR2',0,ZHOOK_HANDLE)
       IERR = 0
       NORM = 0.0E0
       K = 1
@@ -445,5 +449,7 @@ c
 c     .......... set error -- all eigenvalues have not
 c                converged after 30*n iterations ..........
  1000 IERR = EN
- 1001 RETURN
+ 1001 CONTINUE
+      IF (LHOOK) CALL DR_HOOK('HQR2',1,ZHOOK_HANDLE)
+      RETURN
       END

@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_PGD_SEAFLUX
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PGD_SEAFLUX(HPROGRAM)
@@ -14,6 +16,8 @@ END MODULE MODI_PGD_SEAFLUX
 !
 !     ##############################################################
       SUBROUTINE PGD_SEAFLUX(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_SEAFLUX* monitor for averaging and interpolations of SEAFLUX physiographic fields
@@ -97,6 +101,8 @@ REAL                     :: XUNIF_SEABATHY    ! uniform value of bathymetry
 !*    2.      Reading of namelist
 !             -------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PGD_SEAFLUX',0,ZHOOK_HANDLE)
 CALL READ_NAM_PGD_SEABATHY(HPROGRAM,YSEABATHY,YSEABATHYFILETYPE,YNCVARNAME,&
      &XUNIF_SEABATHY)
 !
@@ -136,4 +142,5 @@ CALL PACK_PGD_SEAFLUX(HPROGRAM, ZSEABATHY)
 CALL PGD_SEAFLUX_PAR(HPROGRAM,LSST_DATA)
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PGD_SEAFLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_SEAFLUX

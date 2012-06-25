@@ -1,5 +1,7 @@
 !     ###################
       MODULE MODI_INI_CSTS
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###################
 !
 INTERFACE
@@ -15,6 +17,8 @@ END MODULE MODI_INI_CSTS
 !
 !     ##################
       SUBROUTINE INI_CSTS 
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################
 !
 !!****  *INI_CSTS * - routine to initialize the module MODD_CST
@@ -71,6 +75,8 @@ IMPLICIT NONE
 !*	 1.     FUNDAMENTAL CONSTANTS
 !	        ---------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INI_CSTS',0,ZHOOK_HANDLE)
 XPI         = 2.*ASIN(1.)
 XKARMAN     = 0.4
 XLIGHTSPEED = 299792458.
@@ -155,4 +161,5 @@ CALL INI_CTURBS
 CALL INI_OCEAN_CSTS
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INI_CSTS',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_CSTS 

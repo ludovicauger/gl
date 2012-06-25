@@ -19,15 +19,12 @@ SAVE
 !       ** N.B. Only NTRSLTYPE=2 is supported in the 3-d model **
 !    NPCKSLTRAJ                   : packing factor (<=2) for SL trajectory
 !    TRAJSL(0:NSTOP,NLENGTSLB)    : buffer for 3D fields
-!    NSTAGTSLB(NDGSAG:NDGENG)     : start adresses for packets within buffer
-!                                   for 3D fields
 
 INTEGER(KIND=JPIM) :: NLENGTSLB
 INTEGER(KIND=JPIM) :: NTRSLTYPE
 INTEGER(KIND=JPIM) :: NPCKSLTRAJ
 
 REAL(KIND=JPRB),ALLOCATABLE:: TRAJSL(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NSTAGTSLB(:)
 
 !   ----------------------------------------------------------------
 END MODULE YOMTRSL

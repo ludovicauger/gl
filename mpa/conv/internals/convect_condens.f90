@@ -2,6 +2,8 @@
       SUBROUTINE CONVECT_CONDENS( KLON,                                           &
                                   KICE, PPRES, PTHL, PRW, PRCO, PRIO, PZ, OWORK1, &
                                   PT, PEW, PRC, PRI, PLV, PLS, PCPH   )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################################
 !
 !!**** Compute temperature cloud and ice water content from enthalpy and r_w 
@@ -103,6 +105,8 @@ REAL, DIMENSION(KLON)    :: ZWORK1, ZWORK2, ZWORK3, ZT ! work arrays
 !*       1.     Initialize temperature and Exner function
 !               -----------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONVECT_CONDENS',0,ZHOOK_HANDLE)
 ZEPS        = XRD / XRV
 !
 !
@@ -143,4 +147,5 @@ DO JITER = 1,6
 END DO
 !
 !
+IF (LHOOK) CALL DR_HOOK('CONVECT_CONDENS',1,ZHOOK_HANDLE)
 END SUBROUTINE CONVECT_CONDENS

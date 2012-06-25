@@ -39,6 +39,7 @@ SUBROUTINE CCHIEN(CDNOMA,KFILE,KINF)
 !       M.Hamrud      01-Oct-2003 CY28 Cleaning
 !       JD. GRIL    : 05-05-12 add Mercator Rotated/Tilted case
 !       R. El Khatib 13-Sept-2006 Debug, cleanings
+!       K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 ! End Modifications
 !-----------------------------------------------------------------------------
 
@@ -83,7 +84,9 @@ LOGICAL :: LLFACIES
 
 !-----------------------------------------------------------------------------
 
-#include "echien.intfb.h"
+INTERFACE
+#include "echien.h"
+END INTERFACE
 
 !------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CCHIEN',0,ZHOOK_HANDLE)

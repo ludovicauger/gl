@@ -4,6 +4,8 @@
 #endif
 #endif
       SUBROUTINE oldCMA_WRITE(kunit, pbuf, kbufsize, kwhat, kret)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
 
@@ -63,6 +65,8 @@ c     1. Reposition the file at the beginning if writing DDRs
 c        ----------------------------------------------------
 c
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('OLDCMA_WRITE',0,ZHOOK_HANDLE)
       if (kwhat ==  0) call oldCMA_REWIND(kunit, iret_pbio)
 
 c-----------------------------------------------------------------------
@@ -74,6 +78,7 @@ c
       inquire(iolength=nobytes) zitem
       if (nobytes /= 8) then
          kret = -3
+         IF (LHOOK) CALL DR_HOOK('OLDCMA_WRITE',1,ZHOOK_HANDLE)
          return
       endif
 
@@ -107,6 +112,7 @@ c
          if ( iret_pbio <  0 .or.
      $        iret_pbio /= nobytes * ibufsize ) then
             kret = -1
+            IF (LHOOK) CALL DR_HOOK('OLDCMA_WRITE',1,ZHOOK_HANDLE)
             return
          endif
 
@@ -115,5 +121,5 @@ c
 
       kret = ibufwritten
 
-      return
+      IF (LHOOK) CALL DR_HOOK('OLDCMA_WRITE',1,ZHOOK_HANDLE)
       END SUBROUTINE oldCMA_WRITE

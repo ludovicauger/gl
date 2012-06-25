@@ -1,5 +1,7 @@
 !     ######spl
 MODULE MODE_DSTMBLUTL ! [mdl] Mobilization utilities
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   implicit none
   public ! [stt] Symbols are public unless individually qualified as private
 
@@ -38,6 +40,8 @@ contains
     real grv_sfc   !Gravitation (m s-2) 
     ! Main Code
     !++alfgr set gravitation to a real number which is close to 9.8 on earth in SI units
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:WND_FRC_THR_SLT_GET',0,ZHOOK_HANDLE)
     grv_sfc=XG
 
     ! Initialize some variables
@@ -60,6 +64,7 @@ contains
     do lon_idx=1,plon
        wnd_frc_thr_slt(lon_idx)=tmp1/sqrt(dns_mdp(lon_idx)) ! [m s-1] Threshold friction velocity for saltation dry ground 
     end do ! end loop over lon
+    IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:WND_FRC_THR_SLT_GET',1,ZHOOK_HANDLE)
     return
   end subroutine wnd_frc_thr_slt_get ! end wnd_frc_thr_slt_get()
   
@@ -89,12 +94,15 @@ contains
     integer lon_idx ! [idx] Counting index
     ! Main Code
     ! Compute threshold horizontal wind speed at reference height
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:WND_RFR_THR_SLT_GET',0,ZHOOK_HANDLE)
     do lon_idx=1,plon
        ! A more complicated procedure would recompute mno_lng for wnd_frc_thr,
        ! and then integrate vertically from rgh_mmn+hgt_zpd to hgt_rfr
        ! wnd_crc_fct is (1/k)*[ln(z-D)/z0 - psi(zeta2) + psi(zeta1)]
        wnd_rfr_thr_slt(lon_idx)=wnd_frc_thr_slt(lon_idx)*wnd_rfr(lon_idx)/wnd_frc(lon_idx) ! [m s-1]
     end do ! end loop over lon
+    IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:WND_RFR_THR_SLT_GET',1,ZHOOK_HANDLE)
     return
   end subroutine wnd_rfr_thr_slt_get ! end wnd_rfr_thr_slt_get()
   
@@ -127,6 +135,8 @@ contains
     ! Main Code
 
     !Set liquid water density
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:VWC2GWC',0,ZHOOK_HANDLE)
     dns_H2O_lqd_std=XRHOLI
 
     ! Initialize output
@@ -138,6 +148,7 @@ contains
           gwc_sfc(lon_idx)=vwc_sfc(lon_idx)*dns_H2O_lqd_std/dns_blk_dry(lon_idx) ! O [kg kg-1] Gravimetric water content
        endif ! endif flg_mbl
     enddo ! end loop over lon
+    IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:VWC2GWC',1,ZHOOK_HANDLE)
     return
   end subroutine vwc2gwc
   
@@ -173,6 +184,8 @@ contains
     real wet_thr2(plond) ! [kg kg-1] Threshold gravimetric water content 
     ! Main Code
     ! Initialize output
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:FRC_THR_NCR_WTR_GET',0,ZHOOK_HANDLE)
     frc_thr_ncr_wtr(:)=1.0d0 ! [frc] Factor by which moisture increases threshold friction velocity
     do lon_idx=1,plon
       if (flg_mbl(lon_idx)) then
@@ -199,6 +212,7 @@ contains
     enddo ! end loop over lon
     ! Uncomment following line to remove all dependence on gwc_sfc
     ! frc_thr_ncr_wtr(lon_idx)=1.0d0 ! [frc]
+    IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:FRC_THR_NCR_WTR_GET',1,ZHOOK_HANDLE)
     return
   end subroutine frc_thr_ncr_wtr_get
   
@@ -227,6 +241,8 @@ contains
     real,allocatable:: wnd_frc_fsh_frc_rcp(:) ! [frc] Reciprocal of wnd_frc_fsh_frc
     ! Main Code
     
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:FRC_THR_NCR_DRG_GET',0,ZHOOK_HANDLE)
     allocate(wnd_frc_fsh_frc(PLOND))
     allocate(wnd_frc_fsh_frc_rcp(PLOND))
     
@@ -246,6 +262,7 @@ contains
 
     deallocate(wnd_frc_fsh_frc)
     deallocate(wnd_frc_fsh_frc_rcp)
+    IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:FRC_THR_NCR_DRG_GET',1,ZHOOK_HANDLE)
     return
   end subroutine frc_thr_ncr_drg_get ! end frc_thr_ncr_drg_get()
   
@@ -279,6 +296,8 @@ contains
     real wnd_frc_slt_dlt ! [m s-1] Friction velocity increase from saltation
     ! Main Code
     ! Compute saltating friction velocity, accounting for "Owen's effect"
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:WND_FRC_SLT_GET',0,ZHOOK_HANDLE)
     wnd_frc_slt=wnd_frc ! [m s-1] Saltating friction velocity
     do lon_idx=1,plon
        if (flg_mbl(lon_idx).and.wnd_rfr(lon_idx) >= wnd_rfr_thr_slt(lon_idx)) then
@@ -293,6 +312,7 @@ contains
           wnd_frc_slt(lon_idx)=wnd_frc(lon_idx)+wnd_frc_slt_dlt ! [m s-1] Saltating friction velocity
        endif ! endif wnd_frc_mbl > wnd_frc_thr_slt
     end do ! end loop over lon
+    IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:WND_FRC_SLT_GET',1,ZHOOK_HANDLE)
     return
   end subroutine wnd_frc_slt_get ! end wnd_frc_slt_get()
   
@@ -330,6 +350,8 @@ contains
     ! Main Code
     
     !++alfgr Set gravitation.
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:FLX_MSS_HRZ_SLT_TTL_WHI79_GET',0,ZHOOK_HANDLE)
     grv_sfc = XG
 
     ! Initialize output
@@ -344,6 +366,7 @@ contains
        endif ! endif 
     end do ! end loop over lon
     
+    IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:FLX_MSS_HRZ_SLT_TTL_WHI79_GET',1,ZHOOK_HANDLE)
     return
   end subroutine flx_mss_hrz_slt_ttl_Whi79_get ! end flx_mss_hrz_slt_ttl_Whi79_get()
   
@@ -381,6 +404,8 @@ contains
     real ln10 ! [frc] Natural log of 10
     
     ! Initialize some variables
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:FLX_MSS_VRT_DST_TTL_MAB95_GET',0,ZHOOK_HANDLE)
     ln10=log(10.0d0) ! [frc] Natural log of 10
     do lon_idx=1,plon
        if (flg_mbl(lon_idx)) then
@@ -392,6 +417,7 @@ contains
        endif ! endif flg_mbl
     end do ! end loop over lon
     
+    IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:FLX_MSS_VRT_DST_TTL_MAB95_GET',1,ZHOOK_HANDLE)
     return
   end subroutine flx_mss_vrt_dst_ttl_MaB95_get ! end flx_mss_vrt_dst_ttl_MaB95_get()
 !
@@ -439,6 +465,8 @@ contains
     real grv_sfc     ! [m s-2] Gravitation constant
     real,allocatable:: rop_roa(:) ! [frc] ratio of particle densite to Midlayer density 
     
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:FLX_MSS_VRT_DST_TTL_AUST_GET',0,ZHOOK_HANDLE)
     allocate(rop_roa(PLOND))
    
     ! Initialize some variables
@@ -461,6 +489,7 @@ contains
     
     deallocate(rop_roa)
     
+    IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:FLX_MSS_VRT_DST_TTL_AUST_GET',1,ZHOOK_HANDLE)
     return
   end subroutine flx_mss_vrt_dst_ttl_Aust_get ! end flx_mss_vrt_dst_ttl_Aust_get()
 !   

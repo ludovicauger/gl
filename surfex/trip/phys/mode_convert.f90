@@ -1,5 +1,7 @@
 !
 MODULE MODE_CONVERT
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
    !     MODE_CONVERT
    !     CONVERT_1D    = Convert 1D to 2D array            (ISBA -> TRIP)
    !     CONVERT_2D    = Convert 2D to 3D array            (ISBA -> TRIP)
@@ -32,6 +34,8 @@ CONTAINS
    !--------------------------------------------------------------------------------
    !
    ! initialize
+   REAL(KIND=JPRB) :: ZHOOK_HANDLE
+   IF (LHOOK) CALL DR_HOOK('MODE_CONVERT:CONVERT_1D',0,ZHOOK_HANDLE)
    ILON =SIZE(GMASK,1)
    ILAT =SIZE(GMASK,2)
    !
@@ -49,6 +53,7 @@ CONTAINS
       ENDDO
    ENDDO
    !
+   IF (LHOOK) CALL DR_HOOK('MODE_CONVERT:CONVERT_1D',1,ZHOOK_HANDLE)
    END SUBROUTINE CONVERT_1D
 !  
    SUBROUTINE CONVERT_2D(P2D,GMASK,P3D)
@@ -64,6 +69,8 @@ CONTAINS
    !--------------------------------------------------------------------------------
    !
    ! initialize
+   REAL(KIND=JPRB) :: ZHOOK_HANDLE
+   IF (LHOOK) CALL DR_HOOK('MODE_CONVERT:CONVERT_2D',0,ZHOOK_HANDLE)
    ILON =SIZE(GMASK,1)
    ILAT =SIZE(GMASK,2)
    !
@@ -81,6 +88,7 @@ CONTAINS
       ENDDO
    ENDDO
    !
+   IF (LHOOK) CALL DR_HOOK('MODE_CONVERT:CONVERT_2D',1,ZHOOK_HANDLE)
    END SUBROUTINE CONVERT_2D
 !
    SUBROUTINE UN_CONVERT_1D(P2D,GMASK,P1D)
@@ -96,6 +104,8 @@ CONTAINS
    !------------------------------------------------------------------------------
    !
    ! initialize
+   REAL(KIND=JPRB) :: ZHOOK_HANDLE
+   IF (LHOOK) CALL DR_HOOK('MODE_CONVERT:UN_CONVERT_1D',0,ZHOOK_HANDLE)
    ILON =SIZE(P2D,1)
    ILAT =SIZE(P2D,2)
    P1D(:)=0.0
@@ -110,6 +120,7 @@ CONTAINS
       ENDDO
    ENDDO
    !
+   IF (LHOOK) CALL DR_HOOK('MODE_CONVERT:UN_CONVERT_1D',1,ZHOOK_HANDLE)
    END SUBROUTINE UN_CONVERT_1D
 !   
    SUBROUTINE UN_CONVERT_2D(P3D,GMASK,P2D)
@@ -125,6 +136,8 @@ CONTAINS
    !------------------------------------------------------------------------------
    !
    ! initialize
+   REAL(KIND=JPRB) :: ZHOOK_HANDLE
+   IF (LHOOK) CALL DR_HOOK('MODE_CONVERT:UN_CONVERT_2D',0,ZHOOK_HANDLE)
    ILON =SIZE(P3D,1)
    ILAT =SIZE(P3D,2)
    P2D(:,:)=0.0
@@ -139,6 +152,7 @@ CONTAINS
       ENDDO
    ENDDO
    !
+   IF (LHOOK) CALL DR_HOOK('MODE_CONVERT:UN_CONVERT_2D',1,ZHOOK_HANDLE)
    END SUBROUTINE UN_CONVERT_2D
 !   
 !---------------

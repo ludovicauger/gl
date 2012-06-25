@@ -1,5 +1,7 @@
 !     ######spl
 MODULE MODE_BMAIN
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
   USE MODD_GLO     !Global definitions
 
@@ -37,6 +39,8 @@ CONTAINS
     !Set the total concentration of type B species
     !CB(:,:) = GAS(:,:) + AERO (:,:)
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_BMAIN:BMAIN',0,ZHOOK_HANDLE)
     GUESSSOA(:)=0.0 !Used later if SOA >> PAOM
     
     DO II=1,NBSPB
@@ -93,6 +97,7 @@ CONTAINS
          ,TEMPK         & !I [K] temperature
          )                
     
+  IF (LHOOK) CALL DR_HOOK('MODE_BMAIN:BMAIN',1,ZHOOK_HANDLE)
   END SUBROUTINE BMAIN
   
 END MODULE MODE_BMAIN

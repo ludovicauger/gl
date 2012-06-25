@@ -6,7 +6,7 @@ SUBROUTINE SUDYNA(KULOUT)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0 , ONLY : LRUBC    ,LPC_OLD  ,LSLAG    ,LNHDYN   ,LTWOTL   ,LRPLANE
+USE YOMCT0 , ONLY : LRUBC    ,LSLAG    ,LNHDYN   ,LTWOTL   ,LRPLANE
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMLUN , ONLY : NULNAM
@@ -78,6 +78,8 @@ USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
 !   N. Wedi and K. Yessad Nov-2007: ND4SYS=2 to stabilize NH model
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   30-Jun-2008 J. Masek   New SLHD interpolators.
+!   K. Yessad (Nov 2009): prune lpc_old.
+!   K. Yessad (Dec 2009): LRWSDLW,LRWSDLR,LRWSDLG=T,T,T in NH model for LGWADV=F.
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -235,22 +237,6 @@ LNHXDER=LNHX
 
 !*       2.6   Some tests
 
-!* --- Tests on LPC_OLD ---
-
-IF( (NVDVAR==4).AND.LPC_OLD ) THEN
-  ! * LPC_OLD used with NVDVAR=4?
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' LPC_OLD does not make sense with d4 (NVDVAR=4).'
-ENDIF
-
-IF( LNH_GEOGW.AND.LPC_OLD ) THEN
-  ! * LPC_OLD used with a Phi-gw NH model?
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' LPC_OLD does not make sense with a Phi-gw NH model.'
-ENDIF
-
 !* --- Tests on LGWADV ---
 
 IF (LGWADV.AND.(.NOT.LSLAG)) THEN
@@ -380,22 +366,33 @@ IF( LRWSDLG.AND.(.NOT.LRWSDLR) ) THEN
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' If LRWSDLG=T, LRWSDLR should be T.'
 ENDIF
-IF( LRWSDLW.AND.LNHDYN.AND..NOT.(LNH_PDVD.AND.LGWADV) ) THEN
+IF( LRWSDLW.AND.LNHDYN.AND.(.NOT.LNH_PDVD) ) THEN
   ! Not yet coded case.
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' LRWSDLW=T in NH currently requires LGWADV=T.'
+  WRITE(KULOUT,*) ' LRWSDLW=T in NH currently requires LNH_PDVD=T.'
 ENDIF
 IF( LRWSDLR.AND..NOT.LNHDYN ) THEN
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' LRWSDLR=T is not coded in a hydrostatic model.'
 ENDIF
-IF( LRWSDLW.AND.LNHDYN.AND..NOT.(LNH_PDVD.AND.LGWADV) ) THEN
+IF( LRWSDLR.AND.LNHDYN.AND.(.NOT.LNH_PDVD) ) THEN
   ! Not yet coded case.
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' LRWSDLR=T in NH currently requires LGWADV=T.'
+  WRITE(KULOUT,*) ' LRWSDLR=T in NH currently requires LNH_PDVD=T.'
+ENDIF
+IF( LRWSDLG.AND..NOT.LNHDYN ) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' LRWSDLG=T is not coded in a hydrostatic model.'
+ENDIF
+IF( LRWSDLG.AND.LNHDYN.AND.(.NOT.LNH_PDVD) ) THEN
+  ! Not yet coded case.
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' LRWSDLG=T in NH currently requires LNH_PDVD=T.'
 ENDIF
 
 !* --- Tests on LSLDIA ---

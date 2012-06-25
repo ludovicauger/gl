@@ -1,5 +1,7 @@
 !     ################################################################
       SUBROUTINE READ_NAM_GRIDTYPE_CARTESIAN(HPROGRAM,KGRID_PAR,KL,PGRID_PAR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!****  *READ_NAM_GRIDTYPE_CARTESIAN* - routine to read in namelist the horizontal grid
@@ -84,6 +86,8 @@ NAMELIST/NAM_CARTESIAN/XLAT0, XLON0, NIMAX, NJMAX, XDX, XDY
 !
 !*       1.    opening of namelist
 ! 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE_CARTESIAN',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
@@ -164,4 +168,5 @@ DEALLOCATE(ZGRID_PAR)
 !
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE_CARTESIAN',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_NAM_GRIDTYPE_CARTESIAN

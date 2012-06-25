@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE CH_JAC(PTIME,PCONC,PJAC,KMI,KVECNPT,KEQ)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    #######################################
 !! This code has been created automatically by preprocessor m10,
 !! version: 9.7, copyright 1995-1999 by Meteo France/Universite Paul Sabatier.
@@ -55,6 +57,8 @@ TYPE(CCSTYPE),                    POINTER        :: TPK
 !!
 !!----------------------------------------------------------------------
 !!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_JAC',0,ZHOOK_HANDLE)
 TPK=>TACCS(KMI)
 !
 ! /BEGIN_CODE/
@@ -4044,5 +4048,6 @@ PJAC(:,:,:) = 0.0
  PJAC(:,40,40)=-TPK%K123(:)*PCONC(:,15)-TPK%K124(:)*PCONC(:,31)-TPK%K125(:)*PCO&
 &NC(:,38)-TPK%K126(:)*PCONC(:,40)-TPK%K126(:)*PCONC(:,40)-TPK%K126(:)*PCONC(:,4&
 &0)-TPK%K126(:)*PCONC(:,40)-TPK%K127(:)*PCONC(:,3)-TPK%K128(:)*PCONC(:,5)
+IF (LHOOK) CALL DR_HOOK('CH_JAC',1,ZHOOK_HANDLE)
 RETURN
 END SUBROUTINE CH_JAC

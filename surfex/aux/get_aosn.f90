@@ -1,5 +1,7 @@
 !     #######################
       MODULE MODI_GET_AOS_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
       SUBROUTINE GET_AOS_n(HPROGRAM,KI,PAOSIP,PAOSIM,PAOSJP,PAOSJM,&
@@ -24,6 +26,8 @@ END MODULE MODI_GET_AOS_n
 !     ########################################
       SUBROUTINE GET_AOS_n(HPROGRAM,KI,PAOSIP,PAOSIM,PAOSJP,PAOSJM,&
                            PHO2IP,PHO2IM,PHO2JP,PHO2JM             )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################
 !
 !!****  *GET_AOS_n* - routine to get some surface fields
@@ -85,6 +89,8 @@ REAL, DIMENSION(KI), INTENT(OUT) :: PHO2JM  ! subgrid orographic h/2, dir j-
 INTEGER :: ILUOUT
 !
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_AOS_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -106,4 +112,5 @@ END IF
 !
 !==============================================================================
 !
+IF (LHOOK) CALL DR_HOOK('GET_AOS_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_AOS_n

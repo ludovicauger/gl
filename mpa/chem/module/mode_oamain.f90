@@ -1,5 +1,7 @@
 !     ######spl
 MODULE MODE_OAMAIN
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
   !Purpose: main subroutine for calling SOA equilibrium routines
   !Similar programs recieved from B. Pun and R. Griffin, 2005
@@ -64,6 +66,8 @@ CONTAINS
     INTEGER                              :: COMP_IDX2 ![idx] help counter for idx of main components
     REAL                                 :: XX        ![idx] account for difference in molecular weight
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_OAMAIN:MPMPO',0,ZHOOK_HANDLE)
     ALLOCATE(SI_ORG(SIZE(AERO_ORG,1),NFUNC_ORG,NFUNC_ORG))
     ALLOCATE(SI_AQ(SIZE(AERO_ORG,1),NFUNC_AQ,NFUNC_AQ))
 
@@ -192,6 +196,7 @@ CONTAINS
     DEALLOCATE(SI_ORG)
     DEALLOCATE(SI_AQ)
 
+  IF (LHOOK) CALL DR_HOOK('MODE_OAMAIN:MPMPO',1,ZHOOK_HANDLE)
   END SUBROUTINE MPMPO
 
   !*************************************************************
@@ -248,6 +253,8 @@ CONTAINS
     !FROM HERE WE ARE DEALING WITH TYPE A AEROSOL
     !**************************************************
     !Initialize the negative charge associated with type A organics (moles/m3)
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_OAMAIN:PUN',0,ZHOOK_HANDLE)
     ORGANION(:)=0.d0
 
     !Initialize the liquid water content associated with type A organics (ug/m3)
@@ -335,6 +342,7 @@ CONTAINS
 
     ENDIF !TBOAFLAG is 1
 
+  IF (LHOOK) CALL DR_HOOK('MODE_OAMAIN:PUN',1,ZHOOK_HANDLE)
   END SUBROUTINE PUN
     
 END MODULE MODE_OAMAIN

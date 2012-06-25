@@ -1,5 +1,7 @@
 !     #######################
       MODULE MODI_GET_LCOVER_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
       SUBROUTINE GET_LCOVER_n(HPROGRAM,KCOVER,OCOVER)
@@ -15,6 +17,8 @@ END MODULE MODI_GET_LCOVER_n
 !
 !     ########################################
       SUBROUTINE GET_LCOVER_n(HPROGRAM,KCOVER,OCOVER)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################
 !
 !!****  *GET_LCOVER_n* - routine to get some surface fields
@@ -68,6 +72,8 @@ LOGICAL, DIMENSION(KCOVER), INTENT(OUT) :: OCOVER  ! cover types
 INTEGER :: ILUOUT
 !
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_LCOVER_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -82,4 +88,5 @@ END IF
 !
 !==============================================================================
 !
+IF (LHOOK) CALL DR_HOOK('GET_LCOVER_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_LCOVER_n

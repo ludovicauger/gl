@@ -1,5 +1,7 @@
 !############################
 MODULE MODI_UNPACK_CH_ISBA_PATCH_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !############################
 !
 INTERFACE
@@ -17,6 +19,8 @@ END MODULE MODI_UNPACK_CH_ISBA_PATCH_n
 !
 !##############################################
 SUBROUTINE UNPACK_CH_ISBA_PATCH_n(KMASK,KSIZE,KNPATCH,KPATCH)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##############################################
 !
 !!****  *UNPACK_CH_ISBA_PATCH_n* - unpacks ISBA prognostic variables
@@ -56,6 +60,8 @@ INTEGER :: JJ, JI, JSV
 !
 ! Only save values for patches which are in use:
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('UNPACK_CH_ISBA_PATCH_N',0,ZHOOK_HANDLE)
 XDEP(:,:,KPATCH) = XUNDEF
 !
 IF (KNPATCH==1) THEN
@@ -76,4 +82,5 @@ DEALLOCATE(XP_SOILRC_SO2   )
 DEALLOCATE(XP_SOILRC_O3    )
 DEALLOCATE(XP_DEP          )
 !
+IF (LHOOK) CALL DR_HOOK('UNPACK_CH_ISBA_PATCH_N',1,ZHOOK_HANDLE)
 END SUBROUTINE UNPACK_CH_ISBA_PATCH_n

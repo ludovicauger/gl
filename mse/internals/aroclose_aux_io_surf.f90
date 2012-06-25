@@ -1,5 +1,7 @@
 !     #######################################################
       SUBROUTINE AROCLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *CLOSE_AUX_IO_SURF* - chooses the routine to OPENialize IO
@@ -48,6 +50,8 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HFILETYPE ! main program
 INTEGER :: IRET ! return code
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AROCLOSE_AUX_IO_SURF',0,ZHOOK_HANDLE)
 CALL FMCLOS(HFILE,'DEFAULT',COUT,IRET)
 !
 CMASK='      '
@@ -55,4 +59,5 @@ DEALLOCATE(NMASK)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AROCLOSE_AUX_IO_SURF',1,ZHOOK_HANDLE)
 END SUBROUTINE AROCLOSE_AUX_IO_SURF

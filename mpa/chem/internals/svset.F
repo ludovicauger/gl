@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE SVSET
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C     ################
 C-----------------------------------------------------------------------
 C Call sequence communication.. None
@@ -84,6 +86,8 @@ C
       DATA CORTES /0.1E0/
       DATA ONE  /1.0E0/, SIX /6.0E0/, TWO /2.0E0/, ZERO /0.0E0/
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SVSET',0,ZHOOK_HANDLE)
       FLOTL = REAL(L)
       NQM1 = NQ - 1
       NQM2 = NQ - 2
@@ -195,5 +199,6 @@ C In EL, construct coefficients of (1+x/xi(1))*...*(1+x/xi(j+1)). ------
       ELP = T2/(ONE - T6 + T5)
       TQ(3) = ABS(ELP*RXI*(FLOTL + ONE)*T5)
  300  TQ(4) = CORTES*TQ(2)
+      IF (LHOOK) CALL DR_HOOK('SVSET',1,ZHOOK_HANDLE)
       RETURN
       END

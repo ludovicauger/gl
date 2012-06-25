@@ -58,6 +58,7 @@ SUBROUTINE SUPHY1(KULOUT)
 !        Modified by E. Bazile   : 02-10-29 Defaults for the snow scheme LVGSN.
 !        Modified by E. Bazile   : 04-02-24 Introduce NCHSP.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -82,7 +83,7 @@ USE YOMPHY1  , ONLY : GF3      ,GF4      ,TREF4    ,RCTVEG   ,&
  & HSOLIWR  ,HSOLIT0  ,OMTPRO   ,OMWPRO   ,RC1MAX   ,&
  & RCTGLA   ,RCGMAX   ,RD1      ,RD2GLA   ,RD2MER   ,&
  & RHOMAX   ,RHOMIN   ,RSMAX    ,RTINER   ,RZ0GLA   ,&
- & RZ0MER   ,RZHZ0G   ,RZHZ0M   ,RZHGLA   ,RZHMER   ,&
+ & RZ0MER   ,RZHZ0G   ,RZHZ0M   ,&
  & TMERGL   ,TOEXP    ,&
  & TOLIN    ,WCRIN    ,WCRINC   ,WCRING   ,WNEW     ,&
  & WPMX     ,WSMX     ,XCRINR   ,XCRINV   ,LIMC     ,&
@@ -95,16 +96,27 @@ USE YOMVDOZ  , ONLY : VDHJS    ,VDHJH    ,VDHNS    ,VDHNH    ,&
  & VDANS    ,VDANH    ,VDNJS    ,VDNJH    ,VDNNS    ,&
  & VDNNH    ,VOZNJ    ,VOZHS    ,LRDIFOZ  ,LRDEPOZ  
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IVEG, J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
 #include "namphy1.h"
 #include "namvdoz.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUPHY1',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    Set default values.
@@ -113,7 +125,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !        1.1 Set implicit default values
 
 !  Snow , Sea-Ice
-IF (LHOOK) CALL DR_HOOK('SUPHY1',0,ZHOOK_HANDLE)
 ALCRIN=0.7_JPRB
 ALRCN1=1.E-03_JPRB
 ALRCN2=2.5E-03_JPRB
@@ -133,8 +144,6 @@ EMMGLA=.97_JPRB
 EMMMER=.96_JPRB
 RZ0GLA=.001_JPRB
 RZ0MER=.001_JPRB
-RZHGLA=.001_JPRB
-RZHMER=.001_JPRB
 RZHZ0G=1.0_JPRB
 RZHZ0M=1.0_JPRB
 !  Usual - soil
@@ -325,10 +334,9 @@ WRITE(UNIT=KULOUT,FMT='(&
  & '' NTVMER ='',I3,'' NTVGLA ='',I3 &
  & ,'' RD2MER ='',E10.4,'' ALBMER='',E10.4,'' EMMMER ='',E10.4,/&
  & ,'' RD2GLA ='',E10.4,'' ALBGLA='',E10.4,'' EMMGLA ='',E10.4,/&
- & ,'' RZ0MER ='',E10.4,'' RZHMER='',E10.4 &
- & ,'' RZ0GLA ='',E10.4,'' RZHGLA='',E10.4)')&
+ & ,'' RZ0MER ='',E10.4,'' RZ0GLA ='',E10.4)')&
  & NCHSP,NTVMER,NTVGLA,RD2MER,ALBMER,EMMMER &
- & ,RD2GLA,ALBGLA,EMMGLA,RZ0MER,RZHMER,RZ0GLA,RZHGLA  
+ & ,RD2GLA,ALBGLA,EMMGLA,RZ0MER,RZ0GLA
 WRITE(UNIT=KULOUT,FMT='(&
  & '' RTINER ='',E10.4,'' HSOL ='',E10.4,'' HSOLIT0 ='',E10.4 &
  & ,'' HSOLIWR ='',E10.4,'' WPMX ='',E10.4 &

@@ -28,7 +28,8 @@ SUBROUTINE SUFGLIM
 !     05-05    C. Payan       - use of NICESEAMASK for fixing RSCATLI
 !     06-11-25 Hans Hersbach  - Add ASCAT
 !     07-02-21 Hans Hersbach  - Reintroduce additional check on sea-ice for scat
-
+!     10-04    C.Payan : 36t2 ice-sea QC now handled in blacklist, RSCATLI, RSCACLI no longer used
+!     K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -38,14 +39,18 @@ USE YOMFGLIM , ONLY : RAVRWS   ,RDF060   ,RDF090   ,RDF120
 USE YOMRPLIM , ONLY : RH300    ,RH800    ,RH1700   ,RH2300   ,&
  & RH3700   ,RP500    ,RP700    ,RP850    ,RP1000  
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMTHLIM , ONLY : RSCAWLI  ,RSCACLI  ,RSCATLI  ,RREDTSL  ,RSHIDIS  ,&
- & RSCAFAC  ,NSCIND1  ,NSCIND2  ,NSCATWVC ,NASCAWVC  ,NSCAMIN  ,&
+USE YOMTHLIM , ONLY : RSCAWLI  ,RREDTSL  ,RSHIDIS  ,&
+ & RSCAFAC  ,NSCATWVC ,NASCAWVC  ,NSCAMIN  ,&
  & RSCATDIS ,RASCADIS, NNSCAWVC ,RNSCADIS  ,NQSCAWVC ,RQSCADIS  
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUFGLIM',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.       FLAG LIMITS FOR FIRST GUESS CHECKS
@@ -53,7 +58,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*          1.1   WIND DIRECTION CHECK LIMITS
 
-IF (LHOOK) CALL DR_HOOK('SUFGLIM',0,ZHOOK_HANDLE)
 RAVRWS =  15._JPRB
 RDF060 =  60._JPRB
 RDF090 =  90._JPRB
@@ -90,15 +94,7 @@ RSCAWLI = 35._JPRB
 
 !*          3.2   SEA ICE CONCENTRATION LIMIT FOR USE OF SCATT. WIND
 
-IF (LECMWF) THEN
-   RSCATLI = 273.15_JPRB
-ELSE
-! MF
-   RSCATLI = 278.0_JPRB
-ENDIF
-
-!fraction of ice
-RSCACLI = 0.01_JPRB
+!now handled in blacklist
 
 !*          3.3   LIMIT FOR SCATT AVERAGE DISTANCE TO THE CONE
 
@@ -178,59 +174,13 @@ RSHIDIS = 111000._JPRB
 
 !     ------------------------------------------------------------------
 
-!*       4.       SETUP HELP ARRAYS TO DEDUCE TOVS SCANNING POSITION
-!                 --------------------------------------------------
-
-!*          4.1   FIRST ARRAY
-
-NSCIND1( 1) = 1
-NSCIND1( 2) = 2
-NSCIND1( 3) = 3
-NSCIND1( 4) = 4
-NSCIND1( 5) = 5
-NSCIND1( 6) = 6
-NSCIND1( 7) = 1
-NSCIND1( 8) = 2
-NSCIND1( 9) = 3
-NSCIND1(10) = 4
-NSCIND1(11) = 5
-NSCIND1(12) = 6
-NSCIND1(13) = 1
-NSCIND1(14) = 2
-NSCIND1(15) = 3
-NSCIND1(16) = 4
-NSCIND1(17) = 5
-NSCIND1(18) = 6
-NSCIND1(19) = 1
-NSCIND1(20) = 2
-NSCIND1(21) = 3
-NSCIND1(22) = 4
-NSCIND1(23) = 5
-NSCIND1(24) = 6
-NSCIND1(25) = 1
-NSCIND1(26) = 2
-NSCIND1(27) = 3
-NSCIND1(28) = 4
-NSCIND1(29) = 5
-NSCIND1(30) = 6
-
-!*          4.2   SECOND ARRAY
-
-NSCIND2( 1) = 1
-NSCIND2( 2) = 2
-NSCIND2( 3) = 3
-NSCIND2( 4) = 1
-NSCIND2( 5) = 2
-NSCIND2( 6) = 3
-
-!     ------------------------------------------------------------------
-
-!        5.       RETURN
+!        4.       RETURN
 !                 ------
 WRITE(NULOUT,'('' *** FIRST GUESS ERROR LIMITS ARE SET '')')
 WRITE(NULOUT,'('' '')')
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFGLIM',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFGLIM

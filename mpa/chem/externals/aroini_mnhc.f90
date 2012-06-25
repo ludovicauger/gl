@@ -3,6 +3,8 @@
                              OINITCHEM, OINITDUST, OINITORILAM,&
                              KDAY, KMONTH, KYEAR,&
                              KLUOUT, KPROC)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ##############################
 !!
 !!*** *AROINI_MNHC*
@@ -66,6 +68,8 @@ INTEGER, INTENT(IN)  :: KPROC    ! proc number
 !
 !*      0.2    pointer to model 1
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AROINI_MNHC',0,ZHOOK_HANDLE)
 CALL CH_MNHC_GOTO_MODEL(1, 1)
 CALL CH_SOLVER_GOTO_MODEL(1, 1)
 CALL CH_AERO_GOTO_MODEL(1, 1)
@@ -199,4 +203,5 @@ ENDIF
 !-------------------------------------------------------------------------------
 !
 
+IF (LHOOK) CALL DR_HOOK('AROINI_MNHC',1,ZHOOK_HANDLE)
 END SUBROUTINE AROINI_MNHC

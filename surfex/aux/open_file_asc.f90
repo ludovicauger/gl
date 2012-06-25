@@ -1,5 +1,7 @@
 !     #########################
       MODULE MODI_OPEN_FILE_ASC
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
       SUBROUTINE OPEN_FILE_ASC(KUNIT,HFILE,HFORM,HACTION,HACCESS,KRECL)
@@ -29,6 +31,8 @@ END MODULE MODI_OPEN_FILE_ASC
 !
 !     #######################################################
       SUBROUTINE OPEN_FILE_ASC(KUNIT,HFILE,HFORM,HACTION,HACCESS,KRECL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *OPEN_FILE_ASC* - routine to open a file
@@ -81,6 +85,8 @@ INTEGER,           INTENT(IN) :: KRECL    ! record length
 INTEGER :: ILUOUT
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OPEN_FILE_ASC',0,ZHOOK_HANDLE)
 KUNIT = 21
 !
 IF (HFORM=='FORMATTED') THEN
@@ -96,15 +102,19 @@ ELSE
   END IF
 END IF
 !
+IF (LHOOK) CALL DR_HOOK('OPEN_FILE_ASC',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ABOR1_SFX('OPEN_FILE_ASC: ERROR WHEN OPENING FILE '//HFILE)
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('OPEN_FILE_ASC',1,ZHOOK_HANDLE)
 END SUBROUTINE OPEN_FILE_ASC
 !
 !
 !     #######################################################
       SUBROUTINE OPEN_FILE_ASC2(KUNIT,HFILE,HFORM,HACTION,HACCESS,KRECL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *OPEN_FILE_ASC* - routine to open a file
@@ -157,6 +167,8 @@ INTEGER,           INTENT(IN) :: KRECL    ! record length
 INTEGER :: ILUOUT
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OPEN_FILE_ASC2',0,ZHOOK_HANDLE)
 KUNIT = 22
 !
 IF (HFORM=='FORMATTED') THEN
@@ -172,8 +184,10 @@ ELSE
   END IF
 END IF
 !
+IF (LHOOK) CALL DR_HOOK('OPEN_FILE_ASC2',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ABOR1_SFX('OPEN_FILE_ASC2: ERROR WHEN OPENING FILE '//HFILE)
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('OPEN_FILE_ASC2',1,ZHOOK_HANDLE)
 END SUBROUTINE OPEN_FILE_ASC2

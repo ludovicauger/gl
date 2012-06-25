@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_PACK_PGD_SEAFLUX
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PACK_PGD_SEAFLUX(HPROGRAM,PSEABATHY)
@@ -15,6 +17,8 @@ END MODULE MODI_PACK_PGD_SEAFLUX
 !
 !     ##############################################################
       SUBROUTINE PACK_PGD_SEAFLUX(HPROGRAM,PSEABATHY)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PACK_PGD_SEAFLUX* packs SEAFLUX physiographic fields from all surface points to SEAFLUX points
@@ -75,6 +79,8 @@ INTEGER, DIMENSION(:), POINTER :: IMASK  ! mask for packing from complete field 
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PACK_PGD_SEAFLUX',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*    1.      Number of points and packing
@@ -96,4 +102,5 @@ CALL PACK_SAME_RANK(IMASK,PSEABATHY(:),XSEABATHY(:))
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PACK_PGD_SEAFLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_PGD_SEAFLUX

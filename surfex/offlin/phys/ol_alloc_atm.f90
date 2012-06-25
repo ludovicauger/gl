@@ -1,5 +1,7 @@
 !   ############################
     MODULE MODI_OL_ALLOC_ATM
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_OL_ALLOC_ATM
 !     #################################################################################
 SUBROUTINE OL_ALLOC_ATM(KNI,KBANDS,KSCAL)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
@@ -78,6 +82,8 @@ INTEGER,            INTENT(IN)  :: KSCAL     ! grid dimension
 !*      0.2    declarations of local variables
 !
 !-------------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OL_ALLOC_ATM',0,ZHOOK_HANDLE)
 ALLOCATE(CSV       (KSCAL)     )! name of all scalar variables
 ALLOCATE(XDIR_ALB  (KNI,KBANDS)) ! direct albedo for each band
 ALLOCATE(XSCA_ALB  (KNI,KBANDS)) ! diffuse albedo for each band
@@ -156,4 +162,5 @@ XPEQ_A_COEF (:)=XUNDEF
 XPET_B_COEF (:)=XUNDEF
 XPEQ_B_COEF (:)=XUNDEF
 
+IF (LHOOK) CALL DR_HOOK('OL_ALLOC_ATM',1,ZHOOK_HANDLE)
 END SUBROUTINE OL_ALLOC_ATM

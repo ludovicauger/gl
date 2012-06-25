@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE CH_GET_CNAMES(HNAMES)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    #################################
 !! This code has been created automatically by preprocessor m10,
 !! version: 9.7, copyright 1995-1999 by Meteo France/Universite Paul Sabatier.
@@ -50,6 +52,9 @@ CHARACTER(LEN=32), DIMENSION(:), INTENT(OUT) :: HNAMES
 !!----------------------------------------------------------------------
 !!
 ! copy the names of the chemical species into HNAMES
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_GET_CNAMES',0,ZHOOK_HANDLE)
 HNAMES = CNAMES
+IF (LHOOK) CALL DR_HOOK('CH_GET_CNAMES',1,ZHOOK_HANDLE)
 RETURN
 END SUBROUTINE CH_GET_CNAMES

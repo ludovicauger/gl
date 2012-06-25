@@ -3,6 +3,8 @@
      +           albnew, dobnew,
      +           nlevel, az, lwc,
      +           njout, jout, jlabelout)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C_______________________________________________________________________
 C     PROGRAM tuv
 C     Tropospheric Ultraviolet-Visible radiation model
@@ -215,6 +217,8 @@ C________________________________________________________________________
 C BEGIN OF INITIALIZATION (only executed on firstcall of tuvmain)
 C________________________________________________________________________
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('TUVMAIN',0,ZHOOK_HANDLE)
       IF (LFIRSTCALL) THEN
   
         WRITE(kout,*) 'running TUVMAIN, version 3.9'
@@ -435,4 +439,5 @@ C_______________________________________________________________________
    99 FORMAT(I4,1X,A40,1X,1PE10.3)
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('TUVMAIN',1,ZHOOK_HANDLE)
       END

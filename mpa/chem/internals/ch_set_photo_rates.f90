@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE CH_SET_PHOTO_RATES(PTIME,PCONC,KL,TPM,KMI,KOUT,KVERB,KVECNPT,KVECMASK,KEQ,PJVALUES)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    #############################################################
 !! This code has been created automatically by preprocessor m10,
 !! version: 9.7, copyright 1995-1999 by Meteo France/Universite Paul Sabatier.
@@ -68,6 +70,8 @@ REAL,DIMENSION(:,:,:,:), INTENT(IN) :: PJVALUES    ! Tuv coefficient
  TYPE(CCSTYPE), POINTER      :: TPK
  !
  ! Normally allocated in CH_SET_RATES but who knows ?
+ REAL(KIND=JPRB) :: ZHOOK_HANDLE
+ IF (LHOOK) CALL DR_HOOK('CH_SET_PHOTO_RATES',0,ZHOOK_HANDLE)
  IF (.NOT. ASSOCIATED(TACCS(KMI)%NVERB)) THEN
    CALL CH_ALLOCATE_TACCS(KMI, KVECNPT)
  END IF
@@ -138,5 +142,6 @@ REAL,DIMENSION(:,:,:,:), INTENT(IN) :: PJVALUES    ! Tuv coefficient
  TPK%K017=ZRATES(:,017)
 TPK%NOUT  = KOUT
 TPK%NVERB = KVERB
+IF (LHOOK) CALL DR_HOOK('CH_SET_PHOTO_RATES',1,ZHOOK_HANDLE)
 RETURN
 END SUBROUTINE CH_SET_PHOTO_RATES

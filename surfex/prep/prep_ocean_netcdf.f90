@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_PREP_OCEAN_NETCDF
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -27,6 +29,8 @@ END MODULE MODI_PREP_OCEAN_NETCDF
 !     #################################################################################
 SUBROUTINE PREP_OCEAN_NETCDF(HPROGRAM,HSURF,HFILE,HFILETYPE,&
      &                       KLUOUT,HNCVARNAME,PFIELD)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_OCEAN_NETCDF* - prepares oceanic fields from Mercator analysis
@@ -77,6 +81,8 @@ REAL,DIMENSION(:,:,:), ALLOCATABLE :: ZFIELD
 !-------------------------------------------------------------------------------------
 !*      1.     Grid type
 !              ---------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_OCEAN_NETCDF',0,ZHOOK_HANDLE)
 CINGRID_TYPE='LATLON'
 !
 !
@@ -108,4 +114,5 @@ IF (ALLOCATED(ZDEPTH      ))  DEALLOCATE(ZDEPTH )
 IF (ALLOCATED(ZFIELD      ))  DEALLOCATE(ZFIELD )
 !
 !-------------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PREP_OCEAN_NETCDF',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_OCEAN_NETCDF

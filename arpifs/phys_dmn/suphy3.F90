@@ -51,6 +51,7 @@ SUBROUTINE SUPHY3(KULOUT)
 !        03-Oct-2008 J. Masek      parameters for NER statistical model
 !        22-Oct-2008 T. Kral       parameters for new gaseous transmission
 !                                  functions
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,8 +65,8 @@ USE YOMPHY3  , ONLY : GCA      ,GCB      ,GCC      ,VDP      ,&
  & BSFTI    ,BSFTN    ,EARRT    ,EOASA    ,EOASI    ,&
  & EOASN    ,EOATA    ,EOATI    ,EOATN    ,EODSA    ,&
  & EODSI    ,EODSN    ,EODTA    ,EODTI    ,EODTN    ,&
- & EORAY    ,GCD4     ,GCE4     ,QCO2     ,QLIMI    ,&
- & QLIP0    ,RII0     ,USAA     ,USAI     ,&
+ & EORAY    ,GCD4     ,GCE4     ,QCO2     ,&
+ & RII0     ,USAA     ,USAI     ,&
  & USAN     ,USBA     ,USBI     ,USBN     ,&
  & GIREC1   ,GIREC2   ,GIREC3   ,GIREC4   ,&  
  & FCM_DEL_A,FCM_DEL_D,FCM_MU_A ,FCM_MU_D ,FCM_N_I  ,&
@@ -75,22 +76,28 @@ USE YOMPHY3  , ONLY : GCA      ,GCB      ,GCC      ,VDP      ,&
  & FSM_CC   ,FSM_DD   ,FSM_EE   ,FSM_FF   ,FSM_GG   ,&
  & FSM_HH   ,FSM_II   ,GOLCA    ,GOLCB    ,GOLCC
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+
+!     ------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!     ------------------------------------------------------------------
 
 #include "posnam.intfb.h"
 
 #include "namphy3.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUPHY3',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    Set default values.
 !              -------------------
 
 !        1.1 Set implicit default values
-
-IF (LHOOK) CALL DR_HOOK('SUPHY3',0,ZHOOK_HANDLE)
 
 IF (LRSTAER) THEN
   BSFSA(1)=.3490E+00_JPRB
@@ -163,8 +170,6 @@ GIREC2=0.0_JPRB
 GIREC3=0.0_JPRB
 GIREC4=0.0_JPRB
 QCO2=.5366E-03_JPRB
-QLIMI=15000._JPRB
-QLIP0=8.E+06_JPRB
 USAI=-.3524_JPRB
 USAN=-.3400_JPRB
 USBA=0._JPRB
@@ -419,12 +424,11 @@ WRITE(UNIT=KULOUT,FMT='('' BSFSA = '',6(1X,E10.4),'' BSFSI = '',E10.4 &
  & ,'' EODTN = '',E10.4,'' EORAY = '',E10.4,/&
  & ,'' GCA(6) = '',6E11.4,/,'' GCB(6) = '',6E11.4,/,'' GCC(6) = ''&
  & ,6E11.4,/,'' GCD4 = '',E11.4,'' GCE4 = '',E11.4,/&
- & ,'' QCO2 = '',E10.4,'' QLIP0 = '',E10.4 &
+ & ,'' QCO2 = '',E10.4 &
  & ,'' USAA = '',6(1X,E10.4),'' USAI = '',E10.4,'' USAN = '',E10.4 &
  & ,'' USBA = '',E10.4,/,'' USBI = '',E10.4,'' USBN = '',E10.4,/&
  & ,'' VDP(5,6) = '',5E12.5,/,5(12X,5E12.5,/)&
  & ,'' VNP(5,6) = '',5E12.5,/,5(12X,5E12.5,/)&
- & ,'' QLIMI = '',E10.4 &
  & ,'' GIREC1 = '',E10.4,'' GIREC2 = '',E10.4,'' GIREC3 = '',E10.4 &
  & ,'' GIREC4 = '',E10.4,/ &
  & ,'' GOLCA = '',6(1X,E10.4),/ &
@@ -433,8 +437,8 @@ WRITE(UNIT=KULOUT,FMT='('' BSFSA = '',6(1X,E10.4),'' BSFSI = '',E10.4 &
  & )')&
  & BSFSA,BSFSI,BSFSN,BSFTA,BSFTI,BSFTN,EARRT,EOASA,EOASI,EOASN,&
  & EOATA,EOATI,EOATN,EODSA,EODSI,EODSN,EODTA,EODTI,EODTN,EORAY,&
- & GCA,GCB,GCC,GCD4,GCE4,QCO2,QLIP0,USAA,USAI,USAN,USBA,USBI,USBN,&
- & VDP,VNP,QLIMI,GIREC1,GIREC2,GIREC3,GIREC4,GOLCA,GOLCB,GOLCC  
+ & GCA,GCB,GCC,GCD4,GCE4,QCO2,USAA,USAI,USAN,USBA,USBI,USBN,&
+ & VDP,VNP,GIREC1,GIREC2,GIREC3,GIREC4,GOLCA,GOLCB,GOLCC  
 
 IF (LCLSATUR) THEN
   WRITE(KULOUT,'('' N_SPBAND = '',I2,'' REXP_NEB = '',F5.2)') &

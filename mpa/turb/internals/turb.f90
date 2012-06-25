@@ -13,6 +13,8 @@
                 PTHLM,PRM,                                            &
                 PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,PRTKES,PSIGS, &
                 PFLXZTHVMF  )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
 !
 !
@@ -387,6 +389,8 @@ REAL :: ZTIME1, ZTIME2
 !*      1.1 Set the internal domains, ZEXPL 
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TURB',0,ZHOOK_HANDLE)
 IKU=SIZE(PTHLM,3)          
 IKB=1+JPVEXT              
 IKE=IKU-JPVEXT   
@@ -952,6 +956,7 @@ END IF
 !
 !----------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('TURB',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !
@@ -995,6 +1000,8 @@ REAL, DIMENSION(SIZE(PEXN,1),SIZE(PEXN,2),SIZE(PEXN,3)) :: ZDRVSATDT
 !
 !-------------------------------------------------------------------------------
 !
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('TURB:COMPUTE_FUNCTION_THERMO',0,ZHOOK_HANDLE)
   ZEPS = XMV / XMD
 !
 !*       1.1 Lv/Cph at  t
@@ -1036,6 +1043,7 @@ REAL, DIMENSION(SIZE(PEXN,1),SIZE(PEXN,2),SIZE(PEXN,3)) :: ZDRVSATDT
 !
   PLOCPEXN(:,:,:) = PLOCPEXN(:,:,:) / PEXN(:,:,:)
 !
+IF (LHOOK) CALL DR_HOOK('TURB:COMPUTE_FUNCTION_THERMO',1,ZHOOK_HANDLE)
 END SUBROUTINE COMPUTE_FUNCTION_THERMO
 !
 !     ####################
@@ -1068,6 +1076,8 @@ REAL                :: ZD           ! distance to the surface
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TURB:DELT',0,ZHOOK_HANDLE)
 DO JK = 1,IKU-1 ! 1D turbulence scheme
   PLM(:,:,JK) = PZZ(:,:,JK+1) - PZZ(:,:,JK)
 END DO
@@ -1104,6 +1114,7 @@ END IF
 PLM(:,:,IKB-1) = PLM(:,:,IKB  )
 PLM(:,:,IKU  ) = PLM(:,:,IKU-1)
 !
+IF (LHOOK) CALL DR_HOOK('TURB:DELT',1,ZHOOK_HANDLE)
 END SUBROUTINE DELT
 !
 !     ####################
@@ -1139,6 +1150,8 @@ REAL, DIMENSION(:,:,:), ALLOCATABLE  ::  ZVPT
 !-------------------------------------------------------------------------------
 !
 !   initialize the mixing length with the mesh grid
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TURB:DEAR',0,ZHOOK_HANDLE)
 DO JK = 1,IKU-1 ! 1D turbulence scheme
   PLM(:,:,JK) = PZZ(:,:,JK+1) - PZZ(:,:,JK)
 END DO
@@ -1212,6 +1225,7 @@ ZLM(:,:,IKB-1) = ZLM(:,:,IKB  )
 ZLM(:,:,IKE  ) = ZLM(:,:,IKE-1)
 ZLM(:,:,IKU  ) = ZLM(:,:,IKU-1)
 !
+IF (LHOOK) CALL DR_HOOK('TURB:DEAR',1,ZHOOK_HANDLE)
 END SUBROUTINE DEAR
 !
 !     #########################
@@ -1279,6 +1293,8 @@ REAL, DIMENSION(SIZE(PUM,1),SIZE(PUM,2),SIZE(PUM,3)) :: ZLM_CLOUD
 !*       1.    INITIALISATION
 !              --------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TURB:CLOUD_MODIF_LM',0,ZHOOK_HANDLE)
 ZPENTE = ( PCOEF_AMPL_SAT - 1. ) / ( PCEI_MAX - PCEI_MIN ) 
 ZCOEF_AMPL_CEI_NUL = 1. - ZPENTE * PCEI_MIN
 !
@@ -1364,6 +1380,7 @@ IF ( OTURB_DIAG .AND. OCLOSE_OUT ) THEN
   !
 ENDIF
 !
+IF (LHOOK) CALL DR_HOOK('TURB:CLOUD_MODIF_LM',1,ZHOOK_HANDLE)
 END SUBROUTINE CLOUD_MODIF_LM
 !
 END SUBROUTINE TURB    

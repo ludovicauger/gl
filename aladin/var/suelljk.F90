@@ -31,24 +31,32 @@ SUBROUTINE SUELLJK(KULOUT)
 !     Modifications.
 !     --------------
 !        Original :    01-Apr-2004
-
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDIM    ,ONLY : NFLSUR   ,NSPEC2   ,NFLEVL   ,&
- &NMSMAX   ,NFD2D    ,NS3D
-USE YEMJK     ,ONLY : FJKNORM1 ,FJKNORM2 ,FJKNORM3 ,&
+USE YOMDIM    ,ONLY : NFLSUR   ,NSPEC2   ,NMSMAX   ,NFD2D    ,NS3D
+USE YEMJK     ,ONLY : FJKNORM2 ,FJKNORM3 ,&
  &VAJKGRAVOR  ,VAJKGRADIV      ,VAJKGRAT ,VAJKGRAQ ,VAJKGRASP  
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: ILEN
 LOGICAL :: LLALLOC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUELLJK',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 WRITE(KULOUT,9000)'SUELLJK- Initialization of the Jk at level 2'&
  & ,'Memory allocation for the gradients'  
 9000 FORMAT(//,8X,A,/,17X,A)
@@ -98,13 +106,6 @@ VAJKGRASP = 0.0_JPRB
 
 !     1.2 For the norms
 
-LLALLOC = ALLOCATED(FJKNORM1)
-IF(.NOT.LLALLOC) THEN
-  ILEN = 2*NFLEVL
-  WRITE(KULOUT,*)'  SUELLJK -  allocating FJKNORM1. Length = ',ILEN
-  ALLOCATE(FJKNORM1(NFLEVL,2))
-ENDIF
-
 LLALLOC = ALLOCATED(FJKNORM2)
 IF(.NOT.LLALLOC) THEN
   ILEN = (NMSMAX+1)*NFD2D
@@ -119,6 +120,6 @@ IF(.NOT.LLALLOC) THEN
   ALLOCATE(FJKNORM3(NFLSUR,0:NMSMAX,NS3D))
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUELLJK',1,ZHOOK_HANDLE)
-
 END SUBROUTINE SUELLJK

@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE sphers(nz, z, zen, dsdh, nid)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -71,6 +73,8 @@ C local
       REAL zd(0:kz-1)
 
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPHERS',0,ZHOOK_HANDLE)
       zenrad = zen*dr
 
 C number of layers:
@@ -149,5 +153,6 @@ C
  100  CONTINUE
 
 
+      IF (LHOOK) CALL DR_HOOK('SPHERS',1,ZHOOK_HANDLE)
       RETURN
       END

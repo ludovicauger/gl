@@ -1,5 +1,7 @@
 !     ######spl
       subroutine sgbfa(abd,lda,n,ml,mu,ipvt,info)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       integer lda,n,ml,mu,ipvt(1),info
       real abd(lda,1)
 c
@@ -89,6 +91,8 @@ c
       integer i,ichsamax,i0,j,ju,jz,j0,j1,k,kp1,l,lm,m,mm,nm1
 c
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SGBFA',0,ZHOOK_HANDLE)
       m = ml + mu + 1
       info = 0
 c
@@ -171,5 +175,6 @@ c
   130 continue
       ipvt(n) = n
       if (abd(m,n) .eq. 0.0e0) info = n
+      IF (LHOOK) CALL DR_HOOK('SGBFA',1,ZHOOK_HANDLE)
       return
       end

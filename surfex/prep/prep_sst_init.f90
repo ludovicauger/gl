@@ -1,5 +1,7 @@
 !##########################
 MODULE MODI_PREP_SST_INIT
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##########################
 !
 INTERFACE
@@ -16,6 +18,8 @@ END INTERFACE
 END MODULE MODI_PREP_SST_INIT
 !   ###############################################################
     SUBROUTINE PREP_SST_INIT(PSST)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ###############################################################
 !!****  *SST_UPDATE*
 !!
@@ -79,6 +83,8 @@ REAL                                     :: ZDT, ZALPHA
 !-----------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_SST_INIT',0,ZHOOK_HANDLE)
 LOOP: DO JI = NTIME-1,1,-1
          JSX = JI
          IF (.NOT.TEMPORAL_LTS(TTIME,TDATA_SST(JSX))) EXIT LOOP
@@ -112,4 +118,5 @@ PSST(:) = ZSST(:)
 !
 !-----------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_SST_INIT',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_SST_INIT

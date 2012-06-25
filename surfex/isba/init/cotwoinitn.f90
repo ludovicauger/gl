@@ -1,5 +1,7 @@
 !      ##############
 MODULE MODI_COTWOINIT_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ##############
 !
 INTERFACE
@@ -81,6 +83,8 @@ END MODULE MODI_COTWOINIT_n
                           PFZERO,PEPSO,PGAMM,PQDGAMM,PQDGMES,PT1GMES,       &
                           PT2GMES,PAMAX,PQDAMAX,PT1AMAX,PT2AMAX,PAH,PBH,    &
                           PGPP, PRDK                                        )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################################
 !
 !!****  *COTWOINIT*  
@@ -228,6 +232,8 @@ REAL, DIMENSION(SIZE(PDMAX))      :: ZDMAX
 !                                    following Calvet, 2000 (AST or LST cases)
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COTWOINIT_N',0,ZHOOK_HANDLE)
 ZTOPT  (:) = 0.
 PFZERO (:) = 0.
 PEPSO  (:) = 0.
@@ -340,6 +346,7 @@ CALL COTWO(PANMAX,PPST, ZGS,PGC,PCO2,                    &
 !
 !
 !
+IF (LHOOK) CALL DR_HOOK('COTWOINIT_N',1,ZHOOK_HANDLE)
 CONTAINS
    !
    !
@@ -423,6 +430,8 @@ CONTAINS
    !
    !  calcul des poids et abscisses par la methode de quad de Gauss
    !
+   REAL(KIND=JPRB) :: ZHOOK_HANDLE
+   IF (LHOOK) CALL DR_HOOK('COTWOINIT_N:GAULEG',0,ZHOOK_HANDLE)
    IM  = (KN+1)/2
    ZXM = 0.50*(PX2+PX1)
    ZXL = 0.50*(PX2-PX1)
@@ -460,6 +469,7 @@ CONTAINS
    END DO IM_POINT_LOOP
    !
    !
+   IF (LHOOK) CALL DR_HOOK('COTWOINIT_N:GAULEG',1,ZHOOK_HANDLE)
    END SUBROUTINE GAULEG   
 !
 !

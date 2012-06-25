@@ -1,5 +1,7 @@
 !     #######################
       MODULE MODI_WRITE_SEA_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
       SUBROUTINE WRITE_SEA_n(HPROGRAM,HWRITE)
@@ -15,6 +17,8 @@ END MODULE MODI_WRITE_SEA_n
 !
 !     ####################################
       SUBROUTINE WRITE_SEA_n(HPROGRAM,HWRITE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################################
 !
 !!****  *WRITE_SEA_n* - routine to write surface variables in their respective files
@@ -69,10 +73,13 @@ CHARACTER(LEN=3),    INTENT(IN)  :: HWRITE    ! 'PGD' : only physiographic field
 !*       1.     Selection of surface scheme
 !               ---------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SEA_N',0,ZHOOK_HANDLE)
 IF (CSEA=='SEAFLX') THEN
   CALL WRITE_SEAFLUX_n(HPROGRAM,HWRITE)
 END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_SEA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SEA_n

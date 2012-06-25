@@ -1,5 +1,7 @@
 !     #################################################################################
 SUBROUTINE WRITE_DIAG_SURF_ATM_n(HPROGRAM,HWRITE)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *WRITE_DIAG_SURF_ATM_n * - Chooses the surface schemes for diagnostics writing
@@ -57,6 +59,8 @@ CHARACTER(LEN=100) :: YCOMMENT
 INTEGER            :: IRESP
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SURF_ATM_N',0,ZHOOK_HANDLE)
 CPROGNAME = HPROGRAM
 !
 IF (NDIM_SEA    >0) CALL WRITE_DIAG_SEA_n         (HPROGRAM,HWRITE)
@@ -86,4 +90,5 @@ END IF
 !
 !--------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SURF_ATM_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_DIAG_SURF_ATM_n

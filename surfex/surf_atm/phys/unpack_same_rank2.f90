@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_UNPACK_SAME_RANK2
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE UNPACK_SAME_RANK2
 !
@@ -27,6 +29,8 @@ END MODULE MODI_UNPACK_SAME_RANK2
 !
 !     ##############################################
       SUBROUTINE UNPACK_SAME_RANK2_FROM1D(KM,P1D_IN,P1D_OUT,PMISS)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################
 !
 !!****  *UNPACK_SAME_RANK2* - extract the defined data from a 1D field into a 1D field of lower rank
@@ -80,6 +84,8 @@ INTEGER :: JI ! loop counter
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('UNPACK_SAME_RANK2_FROM1D',0,ZHOOK_HANDLE)
 IF(PRESENT(PMISS))THEN
   P1D_OUT(:) = PMISS      
 ELSE
@@ -92,10 +98,13 @@ ENDDO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('UNPACK_SAME_RANK2_FROM1D',1,ZHOOK_HANDLE)
 END SUBROUTINE UNPACK_SAME_RANK2_FROM1D
 !
 !     ##############################################
       SUBROUTINE UNPACK_SAME_RANK2_FROM2D(KM,P2D_IN,P2D_OUT,PMISS)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################
 !
 !!****  *UNPACK_SAME_RANK2* - extract the defined data from a 2D field into a 2D field
@@ -148,6 +157,8 @@ INTEGER :: JI ! loop counter
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('UNPACK_SAME_RANK2_FROM2D',0,ZHOOK_HANDLE)
 IF(PRESENT(PMISS))THEN
   P2D_OUT(:,:) = PMISS      
 ELSE
@@ -160,5 +171,6 @@ ENDDO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('UNPACK_SAME_RANK2_FROM2D',1,ZHOOK_HANDLE)
 END SUBROUTINE UNPACK_SAME_RANK2_FROM2D
 !

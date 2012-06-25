@@ -3,6 +3,8 @@
                                        PTH, PR, PEXN, PPABS,                 &
                                        PT,PLVOCPEXN,PLSOCPEXN,               &
                                        PAMOIST,PATHETA                       )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
 !
 !!
@@ -80,6 +82,8 @@ INTEGER             :: JRR
 !
 !-------------------------------------------------------------------------------
 !
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('COMPUTE_FUNCTION_THERMO_MF',0,ZHOOK_HANDLE)
   ZEPS = XMV / XMD
 
   PLVOCPEXN(:,:,:) = 0.
@@ -210,4 +214,5 @@ IF ( KRRL >= 1 ) THEN
 !
 ENDIF
 
+IF (LHOOK) CALL DR_HOOK('COMPUTE_FUNCTION_THERMO_MF',1,ZHOOK_HANDLE)
 END SUBROUTINE COMPUTE_FUNCTION_THERMO_MF

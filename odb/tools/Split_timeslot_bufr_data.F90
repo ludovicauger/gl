@@ -41,6 +41,7 @@
 !     --------------
 !
 !          NONE.
+!          (at last one) R. El Khatib 17-Apr-2010 : dynamic allocations for Bufr arrays
 !---------------------------------------------------------------------------
 
 
@@ -92,6 +93,8 @@ INTEGER(KIND=JPIM), parameter      :: nmax_stype = 255
 !---------------------------------------------------------------------------
 
     write(0,*)'Start SPLIT_TIMESLOT_BUFR_DATA ...'
+
+    call bufr_alloc
 
     inputfile='/dev/null'
     timefile='/dev/null'

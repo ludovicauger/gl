@@ -300,9 +300,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !---------------------------------------------------------------------
 
+INTERFACE
+#include "eggmlt.h"
+#include "eggrvs.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "eggmlt.intfb.h"
-#include "eggrvs.intfb.h"
 
 !---------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EGGX',0,ZHOOK_HANDLE)

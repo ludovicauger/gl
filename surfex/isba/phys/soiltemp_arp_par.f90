@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_SOILTEMP_ARP_PAR
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE SOILTEMP_ARP_PAR(HPROGRAM,OTEMP_ARP,KTEMPLAYER_ARP)
@@ -16,6 +18,8 @@ END MODULE MODI_SOILTEMP_ARP_PAR
 !
 !     ##############################################################
       SUBROUTINE SOILTEMP_ARP_PAR(HPROGRAM,OTEMP_ARP,KTEMPLAYER_ARP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *SOILTEMP_ARP_PAR* Impose special pseudo depth for "force-restore"
@@ -96,6 +100,8 @@ NAMELIST/NAM_SOILTEMP_ARP/LTEMP_ARP, NTEMPLAYER_ARP, SODELX
 !*    1.      Initializations
 !             ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SOILTEMP_ARP_PAR',0,ZHOOK_HANDLE)
 SODELX(:)      = XUNDEF
 LTEMP_ARP      = .FALSE.
 NTEMPLAYER_ARP = 4
@@ -174,4 +180,5 @@ KTEMPLAYER_ARP=NTEMPLAYER_ARP
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SOILTEMP_ARP_PAR',1,ZHOOK_HANDLE)
 END SUBROUTINE SOILTEMP_ARP_PAR

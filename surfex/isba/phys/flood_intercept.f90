@@ -1,5 +1,7 @@
 !     ###########################
       MODULE MODI_FLOOD_INTERCEPT
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################
 !
 !
@@ -30,6 +32,8 @@ END MODULE MODI_FLOOD_INTERCEPT
 !     ##########################################################################
 
       SUBROUTINE FLOOD_INTERCEPT(PFF,PRR,PSR,PPFLOOD,PRRNOF,PSRNOF)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  *FLOOD_INTERCEPT*  
@@ -89,6 +93,8 @@ REAL, DIMENSION(:), INTENT(OUT)  :: PPFLOOD ! Intercepted precipitation [kg/m²/s
 !*      0.2    declarations of local variables
 !
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FLOOD_INTERCEPT',0,ZHOOK_HANDLE)
 PPFLOOD(:) = 0.0
 !-------------------------------------------------------------------------------
 !
@@ -101,6 +107,7 @@ PRRNOF(:) = PRR(:) * (1.-PFF(:))
 PPFLOOD(:) = (PSR(:) + PRR(:)) * PFF(:)
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('FLOOD_INTERCEPT',1,ZHOOK_HANDLE)
 END SUBROUTINE FLOOD_INTERCEPT
 
 

@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_READ_PREP_SEAFLUX_CONF
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE READ_PREP_SEAFLUX_CONF(HPROGRAM,HVAR,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,OUNIF)
@@ -20,6 +22,8 @@ END MODULE MODI_READ_PREP_SEAFLUX_CONF
 !
 !     #######################################################
       SUBROUTINE READ_PREP_SEAFLUX_CONF(HPROGRAM,HVAR,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,OUNIF)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *READ_PREP_SEAFLUX_CONF* - routine to read the configuration for 
@@ -98,6 +102,8 @@ LOGICAL           :: GFOUND         ! Return code when searching namelist
 !-------------------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_PREP_SEAFLUX_CONF',0,ZHOOK_HANDLE)
 HFILE = '                         '
 HFILETYPE = '      '
 !
@@ -147,7 +153,10 @@ END IF
 !* If no file and no uniform field is prescribed: error
 !  ---------------------------------------------
 !
-IF (HVAR=='DATE   ' .OR. HVAR=='ZS     ') RETURN
+IF (HVAR=='DATE   ' .OR. HVAR=='ZS     ')  THEN 
+  IF (LHOOK) CALL DR_HOOK('READ_PREP_SEAFLUX_CONF',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 IF (LEN_TRIM(HFILETYPE)==0 .AND. .NOT. OUNIF) THEN
    CALL ABOR1_SFX('READ_PREP_SEAFLUX_CONF: AN INPUT VALUE IS REQUIRED FOR '//HVAR)
@@ -165,5 +174,6 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_PREP_SEAFLUX_CONF',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PREP_SEAFLUX_CONF
 

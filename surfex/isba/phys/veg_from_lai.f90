@@ -1,5 +1,7 @@
 !#######################
 MODULE MODI_VEG_FROM_LAI
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#######################
 !
 INTERFACE VEG_FROM_LAI
@@ -49,6 +51,8 @@ END MODULE MODI_VEG_FROM_LAI
 !
 !   ####################################################
     FUNCTION VEG_FROM_LAI_0D(PLAI,PVEGTYPE) RESULT(PVEG)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ####################################################
 !!
 !!    PURPOSE
@@ -106,6 +110,8 @@ REAL                             :: PVEG         ! vegetation fraction
 !
 REAL :: ZLAI
 !-----------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('VEG_FROM_LAI_0D',0,ZHOOK_HANDLE)
 ZLAI = PLAI
 IF ( PVEGTYPE(NVT_NO  ) + PVEGTYPE(NVT_ROCK) + PVEGTYPE(NVT_SNOW)< 1.) THEN
   ZLAI = PLAI / (1.-PVEGTYPE(NVT_NO)-PVEGTYPE(NVT_ROCK)-PVEGTYPE(NVT_SNOW))
@@ -125,10 +131,13 @@ PVEG = (1. - EXP( -0.6 * ZLAI ))*(PVEGTYPE(NVT_C4  ) +  & ! C4 crops
      + 0.                       * PVEGTYPE(NVT_ROCK)      ! no vegetation (rocks)
 !-----------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('VEG_FROM_LAI_0D',1,ZHOOK_HANDLE)
 END FUNCTION VEG_FROM_LAI_0D
 !
 !   ####################################################
     FUNCTION VEG_FROM_LAI_1D(PLAI,PVEGTYPE) RESULT(PVEG)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ####################################################
 !!
 !!    PURPOSE
@@ -186,6 +195,8 @@ REAL,   DIMENSION(SIZE(PLAI))      :: PVEG         ! vegetation fraction
 !
 REAL,   DIMENSION(SIZE(PLAI))      :: ZLAI
 !-----------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('VEG_FROM_LAI_1D',0,ZHOOK_HANDLE)
 ZLAI(:) = PLAI(:)
 WHERE ( PVEGTYPE(:,NVT_NO  ) + PVEGTYPE(:,NVT_ROCK) + PVEGTYPE(:,NVT_SNOW) < 1.) 
   ZLAI(:) = PLAI(:) / (1.-PVEGTYPE(:,NVT_NO)-PVEGTYPE(:,NVT_ROCK)-PVEGTYPE(:,NVT_SNOW))
@@ -206,10 +217,13 @@ PVEG(:) = (1. - EXP( -0.6 * ZLAI(:) ))*(PVEGTYPE(:,NVT_C4  ) +  & ! C4 crops
 !
 !-----------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('VEG_FROM_LAI_1D',1,ZHOOK_HANDLE)
 END FUNCTION VEG_FROM_LAI_1D
 !
 !   ####################################################
     FUNCTION VEG_FROM_LAI_2D(PLAI,PVEGTYPE) RESULT(PVEG)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ####################################################
 !!
 !!    PURPOSE
@@ -268,6 +282,8 @@ REAL,   DIMENSION(SIZE(PLAI,1),SIZE(PLAI,2)) :: PVEG ! vegetation fraction
 !
 REAL,   DIMENSION(SIZE(PLAI,1),SIZE(PLAI,2)) :: ZLAI
 !-----------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('VEG_FROM_LAI_2D',0,ZHOOK_HANDLE)
 ZLAI(:,:) = PLAI(:,:)
 WHERE ( PVEGTYPE(:,:,NVT_NO  ) + PVEGTYPE(:,:,NVT_ROCK) + PVEGTYPE(:,:,NVT_SNOW) < 1.) 
   ZLAI(:,:) = PLAI(:,:) / (1.-PVEGTYPE(:,:,NVT_NO)-PVEGTYPE(:,:,NVT_ROCK)-PVEGTYPE(:,:,NVT_SNOW))
@@ -292,12 +308,15 @@ END WHERE
 !
 !-----------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('VEG_FROM_LAI_2D',1,ZHOOK_HANDLE)
 END FUNCTION VEG_FROM_LAI_2D
 !
 !
 !
 !   ####################################################
     FUNCTION VEG_FROM_LAI_PATCH_1D(PLAI,PVEGTYPE) RESULT(PVEG)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ####################################################
 !!
 !!    PURPOSE
@@ -356,6 +375,8 @@ REAL,   DIMENSION(SIZE(PLAI,1)) :: PVEG ! vegetation fraction
 !
 REAL,   DIMENSION(SIZE(PLAI,1)) :: ZLAI
 !-----------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('VEG_FROM_LAI_PATCH_1D',0,ZHOOK_HANDLE)
 ZLAI(:) = PLAI(:)
 PVEG(:) = XUNDEF
 !
@@ -376,6 +397,7 @@ IF (PVEGTYPE(NVT_SNOW)>0.) PVEG(NVT_SNOW)= 0.
 IF (PVEGTYPE(NVT_ROCK)>0.) PVEG(NVT_ROCK)= 0.  
 
 !
+IF (LHOOK) CALL DR_HOOK('VEG_FROM_LAI_PATCH_1D',1,ZHOOK_HANDLE)
 END FUNCTION VEG_FROM_LAI_PATCH_1D
 !
 !--------------------------------------------

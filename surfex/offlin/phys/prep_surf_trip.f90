@@ -1,5 +1,7 @@
 !     #################################################################################
 SUBROUTINE PREP_SURF_TRIP(HPROGRAM)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_SURF_TRIP* - driver for TRIP fields preparation
@@ -44,6 +46,8 @@ LOGICAL :: LTRIP,LFLOOD
 INTEGER :: ILU, ILUOUT
 !
 !-------------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_SURF_TRIP',0,ZHOOK_HANDLE)
 CALL SURF_VERSION
 !-------------------------------------------------------------------------------------
 !
@@ -77,4 +81,5 @@ ENDIF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_SURF_TRIP',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_SURF_TRIP

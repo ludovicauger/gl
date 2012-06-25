@@ -119,7 +119,7 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KNOUT
 
 !---------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM), EXTERNAL :: IFC_SMAX
+INTEGER(KIND=JPIM), EXTERNAL :: ISMAX_1
 
 LOGICAL :: LLVERT
 
@@ -139,7 +139,7 @@ IF (LHOOK) CALL DR_HOOK('CASSVA',0,ZHOOK_HANDLE)
 !  - 1 -  Selection des predicteurs dans une couche de pression donnee
 !         ------------------------------------------------------------
 
-ZPRES  = PRESS(IFC_SMAX(KNBPV,PRESS,1))
+ZPRES  = PRESS(ISMAX_1(KNBPV,PRESS))
 LLVERT = KNBPV  /=  1
 CALL CASPIA (KANTY , LLVERT, LDFLAJ, PDELTA, PDELPI, ZPRES,&
  & KH, KTASK, KASELS, KOSELS, PDSELS, KNSELS, IN)  

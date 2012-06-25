@@ -12,6 +12,7 @@ USE YOMCT0   , ONLY : NPROC    ,LOUTPUT
 USE YOMTAG   , ONLY : MTAGPART
 USE YOMRIP   , ONLY : NINDAT
 USE QACLIM   , ONLY : LCLIM
+USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
 USE MPL_MODULE, ONLY : MPL_BROADCAST
 
 !**** *SUGRCLIA*  - Initialize the clim. gridpoint fields from *FA*
@@ -59,6 +60,8 @@ USE MPL_MODULE, ONLY : MPL_BROADCAST
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !        F.Taillefer   20-Jan-2009 Use in CANARI (instead of SUCACLIA)
 !     Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
+!        R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
+!        P. Marguinaud: 26-May-2010 fix bug in data distribution (NPROC==1)
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -78,6 +81,7 @@ LOGICAL   :: LLFILE(2)                 ! .TRUE. if climatology file fits the mod
 LOGICAL   :: LLABORT(YSD_VXD%NUMFLDS)           ! .TRUE. to abort if field is missing
 REAL(KIND=JPRB)    :: ZALFA                     ! coefficient for time interpolation
 REAL(KIND=JPRB)    :: ZFIELDBUF(NGPTOTG)        ! global field buffer
+REAL(KIND=JPRB)    :: ZFIELD(NGPTOT)            ! local field buffer
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: IFILE(:)     ! Identificator of files to read
 INTEGER(KIND=JPIM), ALLOCATABLE :: IUNTIN(:)    ! unit number of files to read
@@ -89,7 +93,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "disgrid.intfb.h"
 #include "openfa.intfb.h"
 #include "rdgpfa.intfb.h"
 #include "sutimincli.intfb.h"
@@ -187,17 +190,23 @@ DO JV=1,YSD_VXD%NUMFLDS
       LCLIM=.FALSE.
     ENDIF
     IF (NPROC > 1) THEN
-      CALL DISGRID(JV,0,NGPTOTG,ZFIELDBUF,LDC=.TRUE.,KIOPROC=IAGPIO(JV))
+      CALL DISGRID_SEND(1,ZFIELDBUF,JV,ZFIELD)
     ENDIF
   ELSE 
-    CALL DISGRID(JV,1,NGPTOT,ZFIELDBUF,LDC=.TRUE.,KIOPROC=IAGPIO(JV))
+    CALL DISGRID_RECV(IAGPIO(JV),1,ZFIELD,JV)
   ENDIF
   DO JSTGLO=1,NGPTOT,NPROMA
     IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
     IBL=(JSTGLO-1)/NPROMA+1
-    DO JL=1,IEND
-      SD_VX(JL,JV,IBL) = ZFIELDBUF(JSTGLO-1+JL)
-    ENDDO
+    IF (NPROC > 1 ) THEN
+      DO JL=1,IEND
+        SD_VX(JL,JV,IBL) = ZFIELD(JSTGLO-1+JL)
+      ENDDO
+    ELSE
+      DO JL=1,IEND
+        SD_VX(JL,JV,IBL) = ZFIELDBUF(JSTGLO-1+JL)
+      ENDDO
+    ENDIF
   ENDDO
 ENDDO
 

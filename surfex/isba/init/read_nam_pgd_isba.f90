@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_READ_NAM_PGD_ISBA
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE READ_NAM_PGD_ISBA(HPROGRAM,KPATCH, KGROUND_LAYER, HISBA, HPHOTO, &
@@ -39,6 +41,8 @@ END MODULE MODI_READ_NAM_PGD_ISBA
                                    HSAND, HSANDFILETYPE, PUNIF_SAND,              &
                                    HRUNOFFB, HRUNOFFBFILETYPE, PUNIF_RUNOFFB,     &
                                    HWDRAIN,  HWDRAINFILETYPE , PUNIF_WDRAIN         )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *READ_NAM_PGD_ISBA* reads namelist for ISBA
@@ -149,6 +153,8 @@ NAMELIST/NAM_ISBA/ NPATCH, NGROUND_LAYER, CISBA, CPHOTO,      &
 !             ---------------------------
 !
 !#####################
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_NAM_PGD_ISBA',0,ZHOOK_HANDLE)
 NPATCH         = 1
 NGROUND_LAYER  = 3
 CISBA          = '3-L'
@@ -205,5 +211,6 @@ PUNIF_WDRAIN     = XUNIF_WDRAIN     ! uniform value of subgrid drainage coeffici
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_NAM_PGD_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_NAM_PGD_ISBA
 

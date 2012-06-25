@@ -77,7 +77,7 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KNOUT
 
 !****------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM), EXTERNAL :: IFC_SMAX
+INTEGER(KIND=JPIM), EXTERNAL :: ISMAX_1
 
 LOGICAL ::       LLGARD(KNIN)
 
@@ -115,7 +115,7 @@ DO JV = 1 , KNBPV
   DO JX = 1 , KNLX
     IXV = JX+KNLX*(JV-1)
     DO JY = 1 , KNM(JX)
-      IJPRE = IFC_SMAX(KNOUT, PCOREL(1,IXV), 1)
+      IJPRE = ISMAX_1(KNOUT, PCOREL(1,IXV))
       IF (PCOREL(IJPRE,IXV)  <  PCORMIN) THEN
         EXIT
       ELSE

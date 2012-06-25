@@ -1,5 +1,7 @@
 !######################################################
 SUBROUTINE INIT_TRIP_n (HPROGRAM,KYEAR,KMONTH,ORESTART)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !######################################################
 !
 !!****  *INIT_TRIP_n*  
@@ -107,6 +109,8 @@ CHARACTER(LEN=50) :: YTITLE,YTIMEUNIT
 !Initilyse TRIP
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_TRIP_N',0,ZHOOK_HANDLE)
 CALL INIT_TRIP_PAR
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
@@ -485,6 +489,7 @@ ENDIF
 !-------------------------------------------------------------------------------
 ! * END
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('INIT_TRIP_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_TRIP_n
 
 

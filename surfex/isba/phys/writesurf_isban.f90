@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_WRITESURF_ISBA_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_ISBA_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_WRITESURF_ISBA_n
 !
 !     #####################################
       SUBROUTINE WRITESURF_ISBA_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################
 !
 !!****  *WRITESURF_ISBA_n* - writes ISBA prognostic fields
@@ -98,6 +102,8 @@ INTEGER :: JSV, JPATCH
 !*       2.     Prognostic fields:
 !               -----------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITESURF_ISBA_N',0,ZHOOK_HANDLE)
 ALLOCATE(ZWORK(SIZE(XTG,1),SIZE(XTG,3)))
 !* soil temperatures
 !
@@ -267,6 +273,7 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,TTIME,IRESP,HCOMMENT=YCOMMENT)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITESURF_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_ISBA_n
 
 

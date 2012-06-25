@@ -1,4 +1,6 @@
       SUBROUTINE FACTEC (KREP, PA, KNBIT, KDEC, KE, KNUTIL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !****
 !      Sous-programme de calcul du FACTeur d'EChelle binaire associe
 !     a un champ d'amplitude donnee, code sur KNBIT bits.
@@ -24,6 +26,8 @@
 !     1.  -  CONTROLES ET INITIALISATIONS.
 !-----------------------------------------------------------------------
 !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FACTEC',0,ZHOOK_HANDLE)
       ZTWO   = 2.
       ZHALF  = 0.5
       ZTEN   = 10.
@@ -37,6 +41,7 @@
         PRINT *,'****         KNBIT = ',KNBIT
         PRINT *,'****         Binary scale factor is not computed !!'
         PRINT *,'****'
+        IF (LHOOK) CALL DR_HOOK('FACTEC',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
       IF ( ABS(PA).LT.TINY(PA) ) THEN
@@ -46,6 +51,7 @@
         PRINT *,'----'
         KE = 0
         KNUTIL = 1
+        IF (LHOOK) CALL DR_HOOK('FACTEC',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
       IF ( ABS(LOG10(ABS(PA))+KDEC) .GE. RANGE(PA) ) THEN
@@ -57,6 +63,7 @@
      S                        LOG10(ABS(PA)), KDEC, RANGE(PA)
         PRINT *,'****         Binary scale factor is not computed !!'
         PRINT *,'****'
+        IF (LHOOK) CALL DR_HOOK('FACTEC',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 !
@@ -73,5 +80,6 @@
       KNUTIL = FLOOR( 0.5_8 + PA*(10._8**KDEC)*(2._8**(-KE)) )
 ! KNUTIL = FLOOR( ZHALF + PA*(ZTEN**KDEC)*(ZTWO**(-KE)) )
 !
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FACTEC',1,ZHOOK_HANDLE)
       END

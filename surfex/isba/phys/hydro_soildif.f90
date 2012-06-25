@@ -1,5 +1,7 @@
 !     ######spl
       MODULE MODI_HYDRO_SOILDIF
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 !
 !
@@ -69,6 +71,8 @@ END MODULE MODI_HYDRO_SOILDIF
                            PDZG,PPG,PLETR,PLEG,PLEGI,PF2WGHT,                  &
                            PWG,PWGI,PTG,PPS,PF2,                               &
                            PWDRAIN,PDRAIN,PRUNOFF,HKSAT, PWWILT                )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !
@@ -264,6 +268,8 @@ REAL, PARAMETER                     :: ZEICE = 6.0  ! Ice vertical diffusion imp
 ! 0. Initialization:
 !    ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('HYDRO_SOILDIF',0,ZHOOK_HANDLE)
 INLVLD = SIZE(PDZG(:,:),2)
 !
 !
@@ -606,6 +612,7 @@ PRUNOFF(:)   = PRUNOFF(:) + ZSFCRUN(:)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('HYDRO_SOILDIF',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !
@@ -649,6 +656,8 @@ REAL, PARAMETER                     :: ZWK    = 0.05         ! (m3 m-3)
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('HYDRO_SOILDIF:VAPCONDCF',0,ZHOOK_HANDLE)
 ZDVA(:)     = XUNDEF
 ZFVA(:)     = XUNDEF
 ZCHI(:)     = XUNDEF
@@ -711,6 +720,7 @@ WHERE(PPSIA < ZPSIFC)
 !
 END WHERE
 !
+IF (LHOOK) CALL DR_HOOK('HYDRO_SOILDIF:VAPCONDCF',1,ZHOOK_HANDLE)
 END FUNCTION VAPCONDCF
 !
 !

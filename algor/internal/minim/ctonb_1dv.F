@@ -1,4 +1,6 @@
       subroutine ctonb_1dv (n,u,v)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
     
@@ -7,10 +9,12 @@
 c
       integer i
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CTONB_1DV',0,ZHOOK_HANDLE)
       do 1 i=1,n
           v(i)=u(i)
  1    continue
-      return
+      IF (LHOOK) CALL DR_HOOK('CTONB_1DV',1,ZHOOK_HANDLE)
       end
 c
 c-----------------------------------------------------------------------

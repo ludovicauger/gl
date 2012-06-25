@@ -1,4 +1,6 @@
     MODULE MODI_BLD_E_BUDGET
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -42,6 +44,8 @@ END MODULE MODI_BLD_E_BUDGET
     SUBROUTINE BLD_E_BUDGET(OTI_EVOL, PTSTEP, PBLD, PWALL_O_HOR,           &
                             PRHOA, PT_ROOF, PT_WALL, PTI_BLD, PAC_BLD,     &
                             PTI_BLD_EQ,PTI_BLDWFR)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ##########################################################################
 !
 !!****  *BLD_E_BUDGET*  
@@ -139,6 +143,8 @@ INTEGER                        :: IWALL        ! number of wall layers
 !*      1.   initializations
 !            ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('BLD_E_BUDGET',0,ZHOOK_HANDLE)
 IROOF = SIZE(PT_ROOF,2)
 IWALL = SIZE(PT_WALL,2)
 !
@@ -155,7 +161,10 @@ PAC_BLD(:) = 1. / 0.123 / (XCPD * PRHOA(:))
 !*      3.   no evolution of interior temperature if OTI_EVOL=.FALSE.
 !            --------------------------------------------------------
 !
-IF (.NOT. OTI_EVOL) RETURN
+IF (.NOT. OTI_EVOL)  THEN 
+  IF (LHOOK) CALL DR_HOOK('BLD_E_BUDGET',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !*      4.   evolution of the internal temperature
 !            -------------------------------------
@@ -181,4 +190,5 @@ PTI_BLD(:) = MAX( PTI_BLD(:) , 19. + XTT )
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('BLD_E_BUDGET',1,ZHOOK_HANDLE)
 END SUBROUTINE BLD_E_BUDGET

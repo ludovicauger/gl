@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_WRITESURF_PGD_WATFLUX_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_PGD_WATFLUX_n(HPROGRAM,HWRITE)
@@ -15,6 +17,8 @@ END MODULE MODI_WRITESURF_PGD_WATFLUX_n
 !
 !     ###################################################
       SUBROUTINE WRITESURF_PGD_WATFLUX_n(HPROGRAM,HWRITE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###################################################
 !
 !!****  *WRITESURF_PGD_WATFLUX_n* - writes WATFLUX fields
@@ -82,6 +86,8 @@ INTEGER           :: JCOVER         ! loop index
 !
 !* cover classes
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_WATFLUX_N',0,ZHOOK_HANDLE)
 YRECFM='COVER'
 YCOMMENT='(LOGICAL LIST)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,LCOVER(:),IRESP,HCOMMENT=YCOMMENT,HDIR='-')
@@ -109,4 +115,5 @@ CALL WRITE_GRID(HPROGRAM,CGRID,XGRID_PAR,XLAT,XLON,XMESH_SIZE,IRESP)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_WATFLUX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_PGD_WATFLUX_n

@@ -1,5 +1,7 @@
 !     #########################
       MODULE MODI_AVERAGE2_MESH
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
       SUBROUTINE AVERAGE2_MESH(PPGDARRAY)
@@ -14,6 +16,8 @@ END MODULE MODI_AVERAGE2_MESH
 !
 !     #########################################
       SUBROUTINE AVERAGE2_MESH(PPGDARRAY)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!**** *AVERAGE2_MESH* computes a PGD field
@@ -53,6 +57,8 @@ REAL,    DIMENSION(:), INTENT(INOUT) :: PPGDARRAY ! Mesonh field
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AVERAGE2_MESH',0,ZHOOK_HANDLE)
 SELECT CASE (CATYPE)
 
   CASE ('ARI')
@@ -74,4 +80,5 @@ END SELECT
 
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AVERAGE2_MESH',1,ZHOOK_HANDLE)
 END SUBROUTINE AVERAGE2_MESH

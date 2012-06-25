@@ -1,5 +1,7 @@
 !     ######spl
       FUNCTION GZ_M_W(PY,PDZZ) RESULT(PGZ_M_W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *GZ_M_W * - Compute the gradient along z direction for a 
@@ -72,6 +74,8 @@ INTEGER  IKU
 !*       1.    COMPUTE THE GRADIENT ALONG Z
 !              -----------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GZ_M_W',0,ZHOOK_HANDLE)
 IKU=SIZE(PY,3)
 PGZ_M_W(:,:,1+JPVEXT:IKU) =  (PY(:,:,1+JPVEXT:IKU)-PY(:,:,JPVEXT:IKU-1))  &
                            / PDZZ(:,:,1+JPVEXT:IKU)
@@ -79,4 +83,5 @@ PGZ_M_W(:,:,1)=-999.
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GZ_M_W',1,ZHOOK_HANDLE)
 END FUNCTION GZ_M_W

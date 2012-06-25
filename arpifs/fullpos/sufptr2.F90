@@ -55,6 +55,7 @@ SUBROUTINE SUFPTR2
 ! S. Ivatek-Sahdan : 04-11-30 pre29 dbg lsm not needed for O3 and aeros in e923
 !     R. El Khatib : 09-May-2003 preparatory fields for SURFEX
 !      F. Bouyssel : 17-Jul-2009 LFPCAPEX
+!      Y. Seity    : 4-April-2010 bf for running prepsurfex in the same geometry
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -196,7 +197,7 @@ NFP2SX1=0
 ! Or for Surfex if no climatology dataset present:
 IF (LLDYPP) THEN
   CALL SET_NEXT(GFP_SFIS%ICOD)
-ELSEIF (LLFPSX1 .AND. NFPCLI==0) THEN
+ELSEIF (LLFPSX1) THEN
   CALL SET_NEXT(GFP_SFIS%ICOD,'PHIS')
 ENDIF
 ! Output orography put as well in auxilary buffer for Surfex

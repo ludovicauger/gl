@@ -8,6 +8,8 @@ SUBROUTINE COUPLING_ISBA_SVAT_n(HPROGRAM, HCOUPLING,                            
                PPEW_A_COEF, PPEW_B_COEF,                                                   &
                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
                HTEST                                                                       )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *COUPLING_ISBA_SVAT_n * - Chooses the time method (explicit, 
@@ -139,6 +141,8 @@ REAL, DIMENSION(SIZE(PTRAD))    :: ZWORK_LW  ! work array for mean upward longwa
 !              --------------------
 !
 !* only one timestep in Implicit coupling
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_SVAT_N',0,ZHOOK_HANDLE)
 IF (HCOUPLING=='I') THEN
   IT=1
   ZT=1.
@@ -233,4 +237,5 @@ PTRAD = (ZWORK_LW/PEMIS)**(0.25)
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_SVAT_N',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLING_ISBA_SVAT_n

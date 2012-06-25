@@ -24,7 +24,7 @@ program TestL1B_ee2bufr
                           ksec0, ksec1, ksec2, ksec3, ksec4, &
                           ktdlst_size,ktdlst, &
                           key, &
-                          kbufr, &
+                          kbufr, jbufl, &
                           cvals, cvals, &
                           cnames, cunits, &
                           values, &
@@ -91,6 +91,7 @@ program TestL1B_ee2bufr
   end if
   !  #]
   !  #[ 3.0 read requested message
+  if (.not. allocated(kbufr)) allocate(kbufr(jbufl))
   do i=1,imessage
     call pbbufr(iunit_bufr, kbufr, JBYTE, kbufr_size_byte, error_flag)
     if(error_flag.lt.0) then
@@ -110,6 +111,10 @@ program TestL1B_ee2bufr
   end if
 
   ! 4.2 message
+  if (.not. allocated(values)) allocate(values(kvals))
+  if (.not. allocated(cvals)) allocate(cvals(kvals))
+  if (.not. allocated(cnames)) allocate(cnames(kelem))
+  if (.not. allocated(cunits)) allocate(cunits(kelem))
   call bufrex(kbufr_size_word, kbufr, ksup, ksec0, ksec1, ksec2, ksec3, ksec4, &
               kelem, cnames, cunits, kvals, values, cvals, & 
               error_flag)

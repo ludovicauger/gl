@@ -1,4 +1,6 @@
       SUBROUTINE BALANC(NM,N,A,LOW,IGH,SCALE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c
       INTEGER I,J,K,L,M,N,JJ,NM,IGH,LOW,IEXC
 c     DOUBLE PRECISION A(NM,N),SCALE(N)
@@ -59,6 +61,8 @@ c     this version dated august 1983.
 c
 c     ------------------------------------------------------------------
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('BALANC',0,ZHOOK_HANDLE)
       RADIX = 16.0E0
 c
       B2 = RADIX * RADIX
@@ -164,5 +168,5 @@ c
 c
   280 LOW = K
       IGH = L
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('BALANC',1,ZHOOK_HANDLE)
       END

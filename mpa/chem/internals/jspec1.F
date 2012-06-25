@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE jspec1(nw,wl,nz,tlev,airlev,
      $     j,sq,jlabel)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -109,6 +111,8 @@ C local
 
 C_______________________________________________________________________
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('JSPEC1',0,ZHOOK_HANDLE)
       DO 5, iw = 1, nw - 1
          wc(iw) = (wl(iw) + wl(iw+1))/2.
  5    CONTINUE
@@ -2863,5 +2867,6 @@ C***************************************************************
 C***************************************************************
 
       IF (j .GT. kj) STOP '1002'
+      IF (LHOOK) CALL DR_HOOK('JSPEC1',1,ZHOOK_HANDLE)
       RETURN
       END

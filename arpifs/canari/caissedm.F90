@@ -49,6 +49,7 @@ SUBROUTINE CAISSEDM (KGUESS)
 !     04-08-04  F. Taillefer    Back to gridpoint file
 !        A. Stanesic   18-Apr-2008 Externalise biperiodicisation
 !     Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
+!    R. El Khatib : 23-Apr-2010 use disgrid_mod & diwrgrid_mod
 !****------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -73,6 +74,8 @@ USE QACTAN   , ONLY : NCANLI   ,NCANLS
 USE QACOST   , ONLY : QPOVZ
 USE QASSET   , ONLY : ESIG
 USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
+USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
+USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
 
 !****------------------------------------------------------------------------
 
@@ -116,8 +119,6 @@ END INTERFACE
 #include "abor1.intfb.h"
 #include "cainsu.intfb.h"
 #include "capdgu.intfb.h"
-#include "disgrid.intfb.h"
-#include "diwrgrid.intfb.h"
 #include "ereespe.intfb.h"
 #include "esperee.intfb.h"
 #include "gppre.intfb.h"
@@ -179,8 +180,7 @@ DO JLEV = 1,NFLEVG
   IF (INUM <= MAXFIELD) THEN
     IF (NAGDIO(1,INUM) == MYPROC) THEN
       CALL FACILE(IREP,NULASE,'S',JLEV,'ETAPHI',ZDATA,.FALSE.)
-      CALL DISGRID(INUM,0,NGPTOTG,ZDATA)
-      ZFIELD(1:NGPTOT,JLEV)=ZDATA(1:NGPTOT)
+      CALL DISGRID_SEND(1,ZDATA,INUM,ZFIELD(1,JLEV))
     ENDIF
   ELSE
     WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
@@ -191,8 +191,7 @@ DO JLEV = 1,NFLEVG
   IF (INUM <= MAXFIELD) THEN
     IF (NAGDIO(1,INUM) == MYPROC) THEN
       CALL FACILE(IREP,NULASE,'S',JLEV,'ETAHU',ZDATA,.FALSE.)
-      CALL DISGRID(INUM,0,NGPTOTG,ZDATA)
-      ZFIELD(1:NGPTOT,JLEV+NFLEVG)=ZDATA(1:NGPTOT)
+      CALL DISGRID_SEND(1,ZDATA,INUM,ZFIELD(1,JLEV+NFLEVG))
     ENDIF
   ELSE
     WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
@@ -203,7 +202,7 @@ ENDDO
 !  Reception par les processeurs qui ne lisent pas
 DO JJL = 1,2*NFLEVG
   IF (NAGDIO(1,JJL) /= MYPROC) THEN
-    CALL DISGRID(JJL,1,NGPTOT,ZFIELD(1,JJL))
+    CALL DISGRID_RECV(NAGDIO(1,JJL),1,ZFIELD(1,JJL),JJL)
   ENDIF
 ENDDO
 
@@ -502,16 +501,13 @@ IF ( LELAM ) THEN
   DO JLEV = 1 , NFLEVG
     IF (MYPROC /= IPROC) THEN
       ZAEPHI(:)=ESIG(JLEV,:)
-      CALL DIWRGRID(IPROC,JLEV,0,NGPTOT,ZAEPHI)
-    ELSE
-      DO J = 1 , NGPTOT
-        ZGESIG(J,JLEV)=ESIG(JLEV,J)
-      ENDDO
+      CALL DIWRGRID_SEND(IPROC,1,ZAEPHI,JLEV)
     ENDIF
   ENDDO
   IF (MYPROC == IPROC) THEN
     DO JLEV = 1 , NFLEVG
-      CALL DIWRGRID(IPROC,JLEV,1,NGPTOTG,ZGESIG(1,JLEV))
+      ZAEPHI(:)=ESIG(JLEV,:)
+      CALL DIWRGRID_RECV(1,ZAEPHI,JLEV,ZGESIG(1,JLEV))
       DO JLA = NDGUNG , NDGUXG
         DO JLON = NDLUNG , NDLUXG
           ZZEPHI(JLON,JLEV,JLA)=ZGESIG(JLON+ISTAGP(JLA)-1,JLEV)
@@ -526,15 +522,13 @@ IF ( LELAM ) THEN
           ZGESIG(JLON+ISTAGP(JLA)-1,JLEV) = ZZEPHI(JLON,JLEV,JLA)
         ENDDO
       ENDDO
-      DO J = 1 , NGPTOT
-        ESIG(JLEV,J)=ZGESIG(J,JLEV)
-      ENDDO
-      CALL DISGRID(JLEV,0,NGPTOTG,ZGESIG(1,JLEV),LDC=.TRUE.,KIOPROC=IPROC)
+      CALL DISGRID_SEND(1,ZGESIG(1,JLEV),JLEV,ZAEPHI)
+      ESIG(JLEV,:)=ZAEPHI(:)
     ENDDO
   ENDIF
   DO JLEV = 1 , NFLEVG
     IF (MYPROC /= IPROC) THEN
-      CALL DISGRID(JLEV,1,NGPTOT,ZAEPHI,LDC=.TRUE.,KIOPROC=IPROC)
+      CALL DISGRID_RECV(IPROC,1,ZAEPHI,JLEV)
       ESIG(JLEV,:)=ZAEPHI(:)
     ENDIF
   ENDDO

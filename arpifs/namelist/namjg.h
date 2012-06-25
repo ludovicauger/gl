@@ -12,7 +12,7 @@ NAMELIST/NAMJG/&
              &NPSMAX, N_SPJB_VARS, &
              &CINBGSTATES, &
              &REDNMC, REDQGLOLAM, RAMENER, RSCENER, RJB_CSLEN, SKYLINE_TOL, &
-             &LEVSREDNMC,NLEVREDNMC,LREDNMCQ, REDNMC_Q, &
+             &LREDNMCQ, REDNMC_Q, &
              &LFACHRO, &
              &LRDQERR, L3DBGERR,&
              &LCFCE,   LJBTEST, L_JBVCOORD, LJB_UNIVARIATE, &

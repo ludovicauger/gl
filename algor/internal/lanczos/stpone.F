@@ -1,4 +1,6 @@
       SUBROUTINE STPONE(N,LDOBSC,R,WRK,ALF,NQ,IERR,MSGLVL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       USE control_vectors
 C
@@ -46,8 +48,13 @@ C     .. Executable Statements ..
 C
 C     .... get initial vector, default is random
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('STPONE',0,ZHOOK_HANDLE)
       RNM = STARTV(N,LDOBSC,1,R,WRK,NQ,EPS,MSGLVL)
-      IF (RNM.EQ.ZERO) RETURN
+      IF (RNM.EQ.ZERO)  THEN 
+        IF (LHOOK) CALL DR_HOOK('STPONE',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C     .... normalize starting vector
 C
@@ -91,5 +98,5 @@ C
       ANORM = RNM + ABS(ALF(1))
       TOL = EPSN*ANORM
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('STPONE',1,ZHOOK_HANDLE)
       END

@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE CH_READ_VECTOR(KEQ, HNAMES, PVAR, PDEFAULT, KIN, KOUT, KVERB)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    #########################################################################
 !!
 !!*** *CH_READ_VECTOR*
@@ -85,6 +87,8 @@ INTEGER :: INACT          ! array pointer
 !*       1.1   read input values 
 !
 ! read number of input lines IINPUT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_READ_VECTOR',0,ZHOOK_HANDLE)
 READ(KIN, *) IINPUT
 !
 ! read data input format
@@ -135,6 +139,7 @@ IF (KVERB >= 10) &
 DEALLOCATE(YINPUTNAME)
 DEALLOCATE(ZINPUTVAL)
 !
+IF (LHOOK) CALL DR_HOOK('CH_READ_VECTOR',1,ZHOOK_HANDLE)
 RETURN
 !
 END SUBROUTINE CH_READ_VECTOR

@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE setaer(nz,z,nw,wl,dtaer,omaer,gaer)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -98,6 +100,8 @@ C_______________________________________________________________________
 
 C initialize
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SETAER',0,ZHOOK_HANDLE)
       DO 15, iw = 1, nw - 1
          DO 10, i = 1, nz - 1
             dtaer(i,iw) = 0.
@@ -112,6 +116,7 @@ C     aerosl = .FALSE.
       aerosl = .TRUE.
       IF (.NOT. aerosl) THEN
          WRITE(kout,*) 'no aerosols'
+         IF (LHOOK) CALL DR_HOOK('SETAER',1,ZHOOK_HANDLE)
          RETURN
       ENDIF
 
@@ -178,5 +183,6 @@ C optical depths:
    50 CONTINUE
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('SETAER',1,ZHOOK_HANDLE)
       RETURN
       END

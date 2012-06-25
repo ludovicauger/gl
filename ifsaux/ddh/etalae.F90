@@ -1,4 +1,6 @@
 subroutine etalae(kul,cdcha,kdcha,kncha)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
 ! **** *ETALAE*  Etablissement de la liste des articles du LFI d'entrée.
 ! --------------------------------------------------------------------------
@@ -31,6 +33,8 @@ character*(*) cdcha(kdcha)
 !
 ! On positionne le pointeur en début de fichier.
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ETALAE',0,ZHOOK_HANDLE)
 call lfipos(irep,kul)
 kncha=0
 ierr=0
@@ -42,16 +46,17 @@ call lficas(irep,kul,clnoma,ilong,iposex,.true.)
 if(ilong == 0) goto 200 ! on est en fin de fichier.
 kncha=kncha+1
 if(kncha > kdcha) then
-	ierr=1
+        ierr=1
 else
-	cdcha(kncha)=clnoma
+        cdcha(kncha)=clnoma
 endif
 goto 100
   200 continue
 if(ierr == 1) then
-	write(*,*) 'ERREUR etalae: kdcha plus petit'
-	write(*,*) 'que le nombre de champs du fichier!...'
-	write(*,*) kncha, kdcha
-	stop 'call abort'
+        write(*,*) 'ERREUR etalae: kdcha plus petit'
+        write(*,*) 'que le nombre de champs du fichier!...'
+        write(*,*) kncha, kdcha
+        stop 'call abort'
 endif
+IF (LHOOK) CALL DR_HOOK('ETALAE',1,ZHOOK_HANDLE)
 end

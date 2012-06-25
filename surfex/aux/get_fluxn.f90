@@ -1,5 +1,7 @@
 !     #######################
       MODULE MODI_GET_FLUX_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
       SUBROUTINE GET_FLUX_n(HPROGRAM,KI,PRN,PH,PLE,PGFLUX,PT2M,PQ2M,PHU2M, PZON10M,PMER10M)
@@ -23,6 +25,8 @@ END MODULE MODI_GET_FLUX_n
 !
 !     ########################################
       SUBROUTINE GET_FLUX_n(HPROGRAM,KI,PRN,PH,PLE,PGFLUX,PT2M,PQ2M,PHU2M, PZON10M,PMER10M)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################
 !
 !!****  *GET_FLUX_n* - routine to get some surface fields
@@ -90,6 +94,8 @@ REAL, DIMENSION(KI),  INTENT(OUT)    :: PMER10M   ! meridian Wind at 10 meters  
 INTEGER :: ILUOUT
 !
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_FLUX_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -120,4 +126,5 @@ IF (N2M>0)      THEN
 ENDIF           
 !==============================================================================
 !
+IF (LHOOK) CALL DR_HOOK('GET_FLUX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_FLUX_n

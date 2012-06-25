@@ -1,5 +1,7 @@
 !     ##################################
       SUBROUTINE OPEN_WRITE_COVER_TEX_LFI(KTEX)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################################
 !
 !!****  *OPEN_WRITE_COVER_TEX_LFI* - opens cover listing file (in MESONH universe)
@@ -57,6 +59,8 @@ CHARACTER(LEN=6)  :: YPOSITION
 !*       5.     Prints of cover parameters in a tex file
 !               ----------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OPEN_WRITE_COVER_TEX_LFI',0,ZHOOK_HANDLE)
 YTEX  = 'class_cover_data.tex'
 YFORM = 'FORMATTED'
 YACTION = 'READWRITE'
@@ -66,4 +70,5 @@ CALL OPEN_FILE_LFI(KTEX,YTEX,YFORM,YACTION,YACCESS,YPOSITION,IRESP)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('OPEN_WRITE_COVER_TEX_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE OPEN_WRITE_COVER_TEX_LFI

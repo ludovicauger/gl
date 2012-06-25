@@ -119,6 +119,10 @@ elseif (trim(ctovsornot)=='tovs_skin') then
   isqltype=6
 elseif (trim(ctovsornot)=='radwd') then
   isqltype=7
+elseif (trim(ctovsornot)=='radrefl') then
+  isqltype=8
+elseif (trim(ctovsornot)=='radhure') then
+  isqltype=9  
 elseif (lera40) then
   clodbview='obstat_era40'
   isqltype=99

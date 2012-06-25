@@ -3,6 +3,8 @@
      $                     kbuflen, kbuflensize,
      $                     kcode, kdate, ktime,
      $                     cdoper, kwhat, kret)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
 
@@ -68,6 +70,8 @@ c     1. Read and unpack GRIB-products (fields) from a GRIB-file
 c        -------------------------------------------------------
 c
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('GRIB_READ',0,ZHOOK_HANDLE)
       if ( kwhat < 0 ) then
          i_fields = jp_bignum
       else
@@ -91,12 +95,14 @@ c
          if (iret_pbio < 0) then
             kret = -1
             if (iret_pbio == -3) kret = -2
+            IF (LHOOK) CALL DR_HOOK('GRIB_READ',1,ZHOOK_HANDLE)
             return
          endif
 
          i_fields_read = i_fields_read + 1
          if (i_fields_read > kbuflensize) then
             kret = -3
+            IF (LHOOK) CALL DR_HOOK('GRIB_READ',1,ZHOOK_HANDLE)
             return
          endif
          
@@ -144,12 +150,13 @@ c--   Any other year
 
          if (i_ptr > kbufsize) then
             kret = -2
+            IF (LHOOK) CALL DR_HOOK('GRIB_READ',1,ZHOOK_HANDLE)
             return
          endif
       enddo
 
       kret = i_fields_read
 
-      return
+      IF (LHOOK) CALL DR_HOOK('GRIB_READ',1,ZHOOK_HANDLE)
       END
 

@@ -34,6 +34,7 @@ SUBROUTINE UPDCLIE_AER(PTSTEP)
 !     MODIFICATIONS.
 !     --------------
 !     K. Yessad (Oct 2009): use DISGRID for DM-communications
+!          R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -43,8 +44,7 @@ USE YOMCST   , ONLY : RDAY
 USE YOMCT0   , ONLY : NSTOP    ,CNMEXP   ,LTWOTL
 USE YOMDIM   , ONLY : NDGSAG   ,NDGENG   ,NDGNH    ,&
  & NFLEVG   ,NPROMA
-USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTMX ,&
- & NLOENG   ,NGPTOTG  
+USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMMCC   , ONLY : NPAER_1      ,NPAER_2      ,CLIMRAER   ,&
  & LMCCIEC 
@@ -52,6 +52,7 @@ USE YOMMP    , ONLY : MYPROC
 USE YOMMSC   , ONLY : NINTLEN
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,NSTADD   ,NSTASS
 USE SURFACE_FIELDS_MIX, ONLY : SD_VF, YSD_VF
+USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
 
 !     ------------------------------------------------------------------
 
@@ -102,7 +103,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "disgrid.intfb.h"
 #include "updcal.intfb.h"
 #include "updcalsec.intfb.h" 
 
@@ -506,10 +506,9 @@ READIF: IF(JPCLIMAER >= 1) THEN
 
         ! DM communications.
         IF (MYPROC == 1) THEN
-          CALL DISGRID(JCL,0,NGPTOTG,ZBUF)
-          CLIMRAER(1:NGPTOT,NPAER_1,JCL)=ZBUF(1:NGPTOT)
+          CALL DISGRID_SEND(1,ZBUF,JCL,CLIMRAER(:,NPAER_1,JCL))
         ELSE
-          CALL DISGRID(JCL,1,NGPTOT,CLIMRAER(1,NPAER_1,JCL))
+          CALL DISGRID_RECV(1,1,CLIMRAER(1,NPAER_1,JCL),JCL)
         ENDIF
 
       ENDDO READ

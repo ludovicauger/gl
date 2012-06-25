@@ -1,5 +1,7 @@
       SUBROUTINE LFIENG ( KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR,
      S                    CDACTI )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "lficomt.h"
 C****
 C        THIS SUBROUTINE PRINTS STANDARD MESSAGES FROM LFI INDEXED-
@@ -161,6 +163,8 @@ C
 C        Search for "useful" length of argument CDACTI.
 C        (i.e. not taking into account any blank characters at the end)
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFIENG',0,ZHOOK_HANDLE)
       IDECBL=0
 C
   101 CONTINUE
@@ -494,5 +498,6 @@ C
 C
       ENDIF
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('LFIENG',1,ZHOOK_HANDLE)
       END

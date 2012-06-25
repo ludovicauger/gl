@@ -1,5 +1,7 @@
 !####################
 MODULE MODI_DIAG_EVAP_ISBA_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !####################
 !
 INTERFACE
@@ -18,6 +20,8 @@ END INTERFACE
 END MODULE MODI_DIAG_EVAP_ISBA_n
 !     ###############################################################################
 SUBROUTINE DIAG_EVAP_ISBA_n(PTSTEP,KMASK,KSIZE,KPATCH)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *DIAG_EVAP-ISBA_n * - additional diagnostics for ISBA
@@ -81,6 +85,8 @@ INTEGER :: JJ, JI
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_EVAP_ISBA_N',0,ZHOOK_HANDLE)
 IF (LSURF_EVAP_BUDGET) THEN
   DO JJ=1,KSIZE
      JI                     =  KMASK         (JJ)
@@ -133,4 +139,5 @@ END IF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DIAG_EVAP_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_EVAP_ISBA_n

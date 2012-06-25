@@ -1,6 +1,8 @@
 !-----------------------------------------------------------------
 !     ##############################
       MODULE MODI_CH_INIT_EMISSION_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################
 !
 ! 
@@ -30,6 +32,8 @@ END MODULE MODI_CH_INIT_EMISSION_n
 !
 !     #######################################
       SUBROUTINE CH_INIT_EMISSION_n(HPROGRAM,KLU,KCH,PRHOA)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################
 !
 !!****  *CH_INIT_EMIISION_n* - routine to initialize chemical emissions data structure
@@ -92,6 +96,8 @@ CHARACTER(LEN=3)                  :: YSURF   ! surface type
 !
 INTEGER           :: IVERSION       ! version of surfex file being read
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_INIT_EMISSION_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 WRITE(ILUOUT,*) '------ Beginning of CH_INIT_EMISSION ------'
 !
@@ -208,4 +214,5 @@ DEALLOCATE(ITIMES,INBTIMES,IOFFNDX)
 WRITE(ILUOUT,*) '------ Leaving CH_INIT_EMISSION ------'
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('CH_INIT_EMISSION_N',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_INIT_EMISSION_n

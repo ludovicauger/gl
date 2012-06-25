@@ -6,6 +6,8 @@
 !-----------------------------------------------------------------
 !######################
 MODULE MODI_DST_DEP 
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   !######################
   !
   INTERFACE
@@ -35,6 +37,8 @@ END MODULE MODI_DST_DEP
 !###########################################################
      SUBROUTINE DST_DEP (PSVT, PFSVT,  PUSTAR,& 
                     PRESA, PTA, PRHODREF)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !###########################################################
   !
   !!                   
@@ -101,6 +105,8 @@ END MODULE MODI_DST_DEP
   !Default values
   !--------------
 ! Cf Ackermann (all to black carbon except water)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DST_DEP',0,ZHOOK_HANDLE)
 ZRHOP = XDENSITY_DUST
 ZPI   = 2.*ASIN(1.)
 ZFAC  = (4./3.)*ZPI*ZRHOP*1.e-9
@@ -208,4 +214,5 @@ Stn(:,:) =0.
 !							       	       
 !---------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DST_DEP',1,ZHOOK_HANDLE)
 END SUBROUTINE DST_DEP

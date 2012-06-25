@@ -1,5 +1,7 @@
 !#################
 MODULE MODI_CLS_TQ
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#################
 !
 INTERFACE
@@ -37,6 +39,8 @@ END MODULE MODI_CLS_TQ
                           PCD, PCH, PRI,              &
                           PTS, PHU, PZ0H, PH,         &
                           PTNM, PQNM, PHUNM           )
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################################################
 !
 !!****  *PARAMCLS*  
@@ -117,6 +121,8 @@ CHARACTER(LEN=2)           :: YHUMIDITY
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CLS_TQ',0,ZHOOK_HANDLE)
 PTNM (:) = XUNDEF
 PQNM(:)  = XUNDEF
 PHUNM(:) = XUNDEF
@@ -161,7 +167,6 @@ END WHERE
 !
 ZIV=MAX(0.,MIN(1.,(ZLOGS(:)-ZCORS(:))/ZBH(:)))
 PTNM(:)=PTS(:)+ZIV(:)*(PTA(:)-PTS(:))
-print*,PTNM
 !
 !*      4.     Interpolation of relative humidity
 !              ----------------------------------
@@ -191,5 +196,6 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('CLS_TQ',1,ZHOOK_HANDLE)
 END SUBROUTINE CLS_TQ
 

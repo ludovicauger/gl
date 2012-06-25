@@ -1,5 +1,7 @@
 !##############################
 MODULE MODE_GRID_TRIP
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##############################
 !
   INTERFACE PUT_GRID_TRIP
@@ -56,6 +58,8 @@ REAL, DIMENSION(:), INTENT(OUT) :: PGRID_TRIP! parameters defining this grid
 !              -------------------------------
 !
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_GRID_TRIP:PUT_GRID_TRIP',0,ZHOOK_HANDLE)
 PGRID_TRIP(1) = PLONMIN
 PGRID_TRIP(2) = PLONMAX
 PGRID_TRIP(3) = PLATMIN
@@ -64,6 +68,7 @@ PGRID_TRIP(5) = PRES
 PGRID_TRIP(6) = FLOAT(KLON)
 PGRID_TRIP(7) = FLOAT(KLAT)
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_GRID_TRIP:PUT_GRID_TRIP',1,ZHOOK_HANDLE)
 END SUBROUTINE PUT_GRID_TRIP
 !############################################################################
 !############################################################################
@@ -109,6 +114,8 @@ INTEGER,            INTENT(OUT), OPTIONAL :: KLAT     ! number of points in lati
 INTEGER :: ILON, ILAT
 INTEGER :: IL
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_GRID_TRIP:GET_GRID_TRIP',0,ZHOOK_HANDLE)
 ILON = NINT(PGRID_TRIP(6))
 ILAT = NINT(PGRID_TRIP(7))
 !
@@ -121,6 +128,7 @@ IF (PRESENT(KLON    )) KLON    = ILON
 IF (PRESENT(KLAT    )) KLAT    = ILAT
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_GRID_TRIP:GET_GRID_TRIP',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_GRID_TRIP
 !---------------------------------------------------------------------------------
 !

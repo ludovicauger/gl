@@ -1,5 +1,7 @@
 !     ######spl
       FUNCTION fery(w)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -11,6 +13,8 @@ C function value:
       REAL fery
 C_______________________________________________________________________
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FERY',0,ZHOOK_HANDLE)
       IF (w .LT. 250.) THEN
           fery = 1.
 C outside the ery spectrum range
@@ -27,5 +31,6 @@ C outside the ery spectrum range
 
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('FERY',1,ZHOOK_HANDLE)
       RETURN
       END

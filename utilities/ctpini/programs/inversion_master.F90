@@ -145,11 +145,11 @@ PROGRAM INVERSION_MASTER
   REAL(KIND=JPRB) :: ZEPS
   REAL(KIND=JPRB)    :: ARCPCLOPO
   LOGICAL :: LLPOLE 
-#include "chien.intfb.h"
-  
+
   INTERFACE
 #include "inv_trans.h"
 #include "dir_trans.h"
+#include "chien.h"
   END INTERFACE
 
 
@@ -452,7 +452,6 @@ PROGRAM INVERSION_MASTER
      !**************************************************************************************************
      !      Calculs en points de grille : stabilité moyenne et anomalie de PV
      !**************************************************************************************************
-
      ! Calcul de la stabilité moyenne
      CALL AFFICHE("APPEL DE CALSTAB")
      CALL CALSTAB(NFLEVL,ZSTAM,ZT,ZTHETA,ZPRE,PLONG,PLATI,KNLOPA,LVERBOSE)
@@ -564,7 +563,6 @@ PROGRAM INVERSION_MASTER
      !**************************************************************************************************     
      !           Calcul de l'anomalie de PV à la tropo
      !**************************************************************************************************
-
      CALL AFFICHE("APPEL DE TROPO")
 
      IF(ZCOEF==1) THEN
@@ -610,7 +608,6 @@ PROGRAM INVERSION_MASTER
      !**************************************************************************************************
      !      Calcul de l'anomalie par rapport à la condition limite
      !**************************************************************************************************
-
      ! lecture et corrections de conditions aux limites
      CALL AFFICHE("APPEL DE TLIMIT")
      ! on passe le bon paramètre en condition limite
@@ -619,10 +616,10 @@ PROGRAM INVERSION_MASTER
         ! On lit la condition limites sur les niveaux du modeles
         IF( ILIMIT == 1 ) THEN
            ! on a une condition en bas en température
-           CALL TLIMIT2_NM(ILIMIT,ZPRE,ZT,ZDIFF,PLONG,PLATI,KNLOPA,LVERBOSE)
+           CALL TLIMIT2_NM(ILIMIT,ZPRE,ZCOEF,ZT,ZDIFF,ZPMERO,PLONG,PLATI,KNLOPA,LVERBOSE)
         ELSEIF (ILIMIT == 0 ) THEN
            ! on a une condition en bas en géopotentiel (Psi/f0)
-           CALL TLIMIT2_NM(ILIMIT,ZPRE,ZGEO,ZDIFF,PLONG,PLATI,KNLOPA,LVERBOSE)
+           CALL TLIMIT2_NM(ILIMIT,ZPRE,ZCOEF,ZGEO,ZDIFF,ZPMERO,PLONG,PLATI,KNLOPA,LVERBOSE)
         END IF
      ELSE
         ! On lit la condition limites sur le niveau pression 850hPa

@@ -1,5 +1,7 @@
 !     ######spl
       FUNCTION fchap(zeta)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -22,11 +24,14 @@ C_______________________________________________________________________
      3     24.905,35.466,55.211,96.753,197.,485.,1476./
 C_______________________________________________________________________
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FCHAP',0,ZHOOK_HANDLE)
       j = MIN( MAX(INT(zeta)+1,75),95 )
       rm = FLOAT(j)
 
       fchap = y(j-75) + (y(j-74) - y(j-75))*(zeta - (rm-1.))
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('FCHAP',1,ZHOOK_HANDLE)
       RETURN
       END

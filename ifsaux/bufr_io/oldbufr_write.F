@@ -1,6 +1,8 @@
       SUBROUTINE oldBUFR_WRITE(kunit,
      $                         kbuf, kbufsize, 
      $                         kret)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
 
@@ -42,6 +44,8 @@ c     1. Write BUFR-reports (messages) to BUFR-file
 c        ------------------------------------------
 c
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('OLDBUFR_WRITE',0,ZHOOK_HANDLE)
       inquire(iolength=nobytes) kbufsize
 
       call PBWRITE(kunit, kbuf, nobytes * kbufsize, iret_pbio)
@@ -49,11 +53,12 @@ c
       if ( iret_pbio <  0 .or.
      $     iret_pbio /= nobytes * kbufsize ) then
          kret = -1
+         IF (LHOOK) CALL DR_HOOK('OLDBUFR_WRITE',1,ZHOOK_HANDLE)
          return
       endif
 
       kret = kbufsize
 
-      return
+      IF (LHOOK) CALL DR_HOOK('OLDBUFR_WRITE',1,ZHOOK_HANDLE)
       END SUBROUTINE oldBUFR_WRITE
 

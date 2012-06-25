@@ -1,4 +1,6 @@
       SUBROUTINE oldBUFR_REWIND(kunit, kret)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
 
@@ -35,6 +37,8 @@ c     1. Rewind the file to the beginning and set the return code
 c        --------------------------------------------------------
 c
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('OLDBUFR_REWIND',0,ZHOOK_HANDLE)
       call PBSEEK(kunit, 0, 0, iret_pbio)
 
       if (iret_pbio /= 0) then
@@ -43,4 +47,5 @@ c
          kret = 0
       endif
 
+      IF (LHOOK) CALL DR_HOOK('OLDBUFR_REWIND',1,ZHOOK_HANDLE)
       END SUBROUTINE oldBUFR_REWIND

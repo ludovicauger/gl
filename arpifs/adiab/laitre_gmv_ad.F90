@@ -106,6 +106,7 @@ SUBROUTINE LAITRE_GMV_AD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,&
 !     Modifications.
 !     --------------
 !      Original : 13-Aug-2008
+!      K. Yessad (Nov 2009): routine renaming (LAI..TLAD -> LAI..AD).
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -161,7 +162,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------------
 
-#include "laitritlad.intfb.h"
+#include "laitriad.intfb.h"
 
 !-------------------------------------------------------------------------------
 
@@ -173,13 +174,13 @@ IF (LHOOK) CALL DR_HOOK('LAITRE_GMV_AD',0,ZHOOK_HANDLE)
 !    ---------------------------
 
 IF (LDSLHD) THEN
-  CALL LAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
+  CALL LAITRIAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
    & KFLDN,KFLDX,KFLD,KSEP,KMAP,PSIGN,KDEP,LDVECADIN,LDADV55,LDPLANE,&
    & PDLAT,PCLASLD,PDLO,PCLOSLD,PDLAT5,PCLASLD5,PDLO5,PCLOSLD5, &
    & KL0(1,1,0),PVINTWSLD,PVINTWSLD5, &
    & KINC,PZINC,KDIM,PXSL,PXSL5,PXF)
 ELSE
-  CALL LAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
+  CALL LAITRIAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
    & KFLDN,KFLDX,KFLD,KSEP,KMAP,PSIGN,KDEP,LDVECADIN,LDADV55,LDPLANE,&
    & PDLAT,PCLA,PDLO,PCLO,PDLAT5,PCLA5,PDLO5,PCLO5, &
    & KL0(1,1,0),PVINTW,PVINTW5, &

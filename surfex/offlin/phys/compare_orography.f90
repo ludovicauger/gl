@@ -1,4 +1,6 @@
 MODULE MODI_COMPARE_OROGRAPHY
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 INTERFACE
 
 !**************************************************************************
@@ -17,6 +19,8 @@ END MODULE MODI_COMPARE_OROGRAPHY
 !
 !**************************************************************************
 SUBROUTINE COMPARE_OROGRAPHY (HPROGRAM, OSURFZS, PDELT_ZSMAX              )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !**************************************************************************
 !
 !!    PURPOSE
@@ -59,6 +63,8 @@ INTEGER                          :: ILUOUT
 INTEGER                          :: IRET
 REAL, ALLOCATABLE, DIMENSION(:)  :: ZS1       ! orography read from FORCING.nc
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COMPARE_OROGRAPHY',0,ZHOOK_HANDLE)
 CPROGNAME = HPROGRAM
 !
 ! read orography
@@ -84,4 +90,5 @@ CPROGNAME = HPROGRAM
    DEALLOCATE(ZS1)
 !
 !
+IF (LHOOK) CALL DR_HOOK('COMPARE_OROGRAPHY',1,ZHOOK_HANDLE)
 END SUBROUTINE COMPARE_OROGRAPHY

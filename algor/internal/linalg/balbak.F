@@ -1,4 +1,6 @@
       SUBROUTINE BALBAK(NM,N,LOW,IGH,SCALE,M,PZ)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c
       INTEGER I,J,K,M,N,II,NM,IGH,LOW
       REAL             SCALE(N),PZ(NM,M)
@@ -42,6 +44,8 @@ c     this version dated august 1983.
 c
 c     ------------------------------------------------------------------
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('BALBAK',0,ZHOOK_HANDLE)
       IF (M .EQ. 0) GO TO 200
       IF (IGH .EQ. LOW) GO TO 120
 c
@@ -71,5 +75,7 @@ c
 c
   140 CONTINUE
 c
-  200 RETURN
+  200 CONTINUE
+      IF (LHOOK) CALL DR_HOOK('BALBAK',1,ZHOOK_HANDLE)
+      RETURN
       END

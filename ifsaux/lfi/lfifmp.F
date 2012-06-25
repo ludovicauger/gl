@@ -1,4 +1,6 @@
       SUBROUTINE LFIFMP ( KNUMER, KRANFM )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "lficomt.h"
 C****
 C        Sous-programme *INTERNE* du Logiciel de Fichiers Indexes LFI.
@@ -25,6 +27,8 @@ C**
 C     1.  -  RECHERCHE DIRECTE DANS LA TABLE *MULOFM*.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFIFMP',0,ZHOOK_HANDLE)
       DO 101 J=1,NULOFM
 C
       IF (KNUMER.EQ.MULOFM(J)) THEN
@@ -39,5 +43,6 @@ C
   102 CONTINUE
       KRANFM=IRANFM
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('LFIFMP',1,ZHOOK_HANDLE)
       END

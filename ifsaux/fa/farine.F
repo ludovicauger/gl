@@ -1,4 +1,6 @@
       SUBROUTINE FARINE ( KOPTIO )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Ce sous-programme est charge des INITIALISATIONS du logiciel
@@ -32,6 +34,8 @@ C
 C
 #include "facom2.h"
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FARINE',0,ZHOOK_HANDLE)
       IF (KOPTIO.LT.0.OR.KOPTIO.GT.2) THEN
         IREP=-52
         GOTO 1001
@@ -268,6 +272,7 @@ C
       ELSEIF (NIMSGA.EQ.2) THEN
         INIMES=2
       ELSE
+        IF (LHOOK) CALL DR_HOOK('FARINE',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 C
@@ -284,5 +289,6 @@ C
       CALL FAIPAR (INUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,CLACTI,
      S             .FALSE.)
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FARINE',1,ZHOOK_HANDLE)
       END

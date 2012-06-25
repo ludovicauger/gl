@@ -1,6 +1,8 @@
 !     ###########################################################
       SUBROUTINE ZOOM_PGD_NATURE(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE, &
                                  OECOCLIMAP                                      )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################################################
 
 !!
@@ -55,9 +57,13 @@ LOGICAL,              INTENT(IN)  :: OECOCLIMAP  ! flag to use ecoclimap
 !            ------------------------------
 !
 !------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_NATURE',0,ZHOOK_HANDLE)
 IF (CNATURE=='NONE  ') THEN
+  IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_NATURE',1,ZHOOK_HANDLE)
   RETURN
 ELSE IF (CNATURE=='FLUX  ') THEN
+  IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_NATURE',1,ZHOOK_HANDLE)
   RETURN
 ELSE IF (CNATURE=='ISBA  ' .OR. CNATURE=='TSZ0') THEN
   CALL ZOOM_PGD_ISBA(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE,OECOCLIMAP)
@@ -65,4 +71,5 @@ END IF
 !
 !_______________________________________________________________________________
 !
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_NATURE',1,ZHOOK_HANDLE)
 END SUBROUTINE ZOOM_PGD_NATURE

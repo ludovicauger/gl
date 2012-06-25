@@ -1,4 +1,6 @@
 PROGRAM OI_MAIN
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! ------------------------------------------------------------------------------------------
 !  *****************************************************************************************
 !
@@ -14,6 +16,7 @@ PROGRAM OI_MAIN
 !   (05/2008)  : The I/O of this version follow the newly available LFI format in SURFEX  
 !   (01/2009)  : Read directly atmospheric FA files using XRD library instead of using "edf"
 !   (06/2009)  : Modifications to allow the assimilation of ASCAT superficial soil moisture
+!     R. El Khatib 30-Apr-2010 Allocation of Surfex elementary surfaces
 !
 ! ******************************************************************************************
 ! ------------------------------------------------------------------------------------------
@@ -94,12 +97,16 @@ PROGRAM OI_MAIN
                      LOBSWG,LOBS2M,LIMVEG,SPRECIP2,RTHR_QC,SIGWGO_MAX,RSCAL_JAC
 ! ----------------------------------------------------------------------------------
 !
+ REAL(KIND=JPRB) :: ZHOOK_HANDLE
+ IF (LHOOK) CALL DR_HOOK('OI_MAIN',0,ZHOOK_HANDLE)
  print *,'--------------------------------------------------------------------------'
  print *,'|                                                                        |'
  print *,'|                     ENTER OI_ASSIM  (SURFEX v4.8)                      |'
  print *,'|                                                                        |'
  print *,'--------------------------------------------------------------------------'
 !
+ CALL ALLOC_SURFEX(1)
+
  CALL GOTO_SURFEX(1)
 !
 !   Initializations
@@ -629,5 +636,7 @@ PROGRAM OI_MAIN
  CALL IO_BUFF_CLEAN_n
  print *,'after write in PREP file'
 !
- STOP
- END PROGRAM OI_MAIN
+IF (LHOOK) CALL DR_HOOK('OI_MAIN',1,ZHOOK_HANDLE)
+STOP
+ 
+END PROGRAM OI_MAIN

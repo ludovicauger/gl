@@ -1,5 +1,7 @@
       SUBROUTINE FAGOTE ( KREP, KNUMER, KNGRIB, KNBPDG, KNBCSP, KSTRON,
      S                    KPUILA, KDMOPL )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Ce sous-programme permet d'ajuster, pour un fichier ARPEGE
@@ -45,6 +47,8 @@ C**
 C     1.  -  CONTROLES ET INITIALISATIONS.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FAGOTE',0,ZHOOK_HANDLE)
       LLVERF=.FALSE.
       IMINIM=MIN (2+KNGRIB,2+KNBPDG,2+KNBCSP,2+KSTRON,1+KDMOPL)
       CALL FANUMU (KNUMER,IRANG)
@@ -146,7 +150,10 @@ C
         INIMES=IXNVMS(IRANG)
       ENDIF
 C
-      IF (.NOT.LLFATA.AND.INIMES.NE.2) RETURN
+      IF (.NOT.LLFATA.AND.INIMES.NE.2)  THEN 
+        IF (LHOOK) CALL DR_HOOK('FAGOTE',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       CLNSPR='FAGOTE'
 C
@@ -159,5 +166,6 @@ C*****          KNBCSP=iii, KSTRON=ii, KPUILA=iii, KDMOPL=iii  *****
       CALL FAIPAR (KNUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,
      S             CLACTI,.FALSE.)
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FAGOTE',1,ZHOOK_HANDLE)
       END

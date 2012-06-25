@@ -1,5 +1,7 @@
 !######################
 MODULE MODI_CH_DEP_ISBA 
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   !######################
   !
   INTERFACE
@@ -48,6 +50,8 @@ END MODULE MODI_CH_DEP_ISBA
                     PVEG, PLAI, PSAND, PCLAY, PRESA,             &
                     PRS, PZ0,  PTA, PPA, PTRAD, PNO, PROCK,      &
                     HSV, PSOILRC_SO2, PSOILRC_O3, PDEP           )
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !###########################################################
   !
   !!                   
@@ -172,6 +176,8 @@ END MODULE MODI_CH_DEP_ISBA
   !            ---------
   !Default values
   !--------------
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('CH_DEP_ISBA',0,ZHOOK_HANDLE)
   ZEXTRC(:,:) = 9999. 
   ZINCRC(:) = 1E-4
   ZSOILRC(:,:) = 9999.
@@ -462,4 +468,5 @@ ENDDO
 !							       	       
 !---------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('CH_DEP_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_DEP_ISBA

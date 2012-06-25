@@ -25,6 +25,8 @@ SUBROUTINE COUPLING_DST_n(  &
      ,PRI                   &   !I [] Richardson number
      ,PZ0H_WITH_SNOW        &   !I [frc] Z0 (heat) with snow
      )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   
   !PURPOSE
   !-------
@@ -134,6 +136,8 @@ SUBROUTINE COUPLING_DST_n(  &
 
   !Initialize output which is total flux of dust (kg/m2/sec) from this patch
   !This number will get weighted by fraction of patch later on (in coupling_isban)
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('COUPLING_DST_N',0,ZHOOK_HANDLE)
   PSFDST(:,:)=0.d0
   !Initiate dust emissions for all points in patch
   ZSFDST_TILE(:,:,:)=0.d0
@@ -410,6 +414,7 @@ END IF
   
 
   !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+  IF (LHOOK) CALL DR_HOOK('COUPLING_DST_N',1,ZHOOK_HANDLE)
   CONTAINS
     
     SUBROUTINE PACK_ISBA_DST(KSIZE,KMASK)
@@ -421,6 +426,8 @@ END IF
 
       !Purpose: Allocate memory for a dust emitter surface vector, and 
       !Pack the patch vector into a dust emitter surface vector
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('COUPLING_DST_N:PACK_ISBA_DST',0,ZHOOK_HANDLE)
       ALLOCATE (ZP_CLAY(KSIZE))         ! [frc] fraction of clay
       ALLOCATE (ZP_MER10M(KSIZE))       ! [m/s] meridional wind at 2M
       ALLOCATE (ZP_PS(KSIZE))           ! [Pa] surface pressure
@@ -481,6 +488,7 @@ END IF
       ZP_CD_DST     = 0.  ! output value from surface_cd
       ZP_CDN     = 0.  ! output value from surface_cd
 
+    IF (LHOOK) CALL DR_HOOK('COUPLING_DST_N:PACK_ISBA_DST',1,ZHOOK_HANDLE)
     END SUBROUTINE PACK_ISBA_DST
 
     !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -497,6 +505,8 @@ END IF
       !Unpack the flux of dust to a vector of full patch-length
       !and put it in the correct "tile". Here, "tile" corresponds to
       !dust emitter vegetation types
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('COUPLING_DST_N:UNPACK_ISBA_DST',0,ZHOOK_HANDLE)
       DO JMODE=1,NDSTMDE
          DO JJ=1,KSIZE
             ZSFDST_TILE(KMASK(JJ),KTILE,JMODE)=ZP_SFDST_MDE(JJ,JMODE)
@@ -540,6 +550,7 @@ END IF
       DEALLOCATE (ZP_RI )          !I [-] Richardson number
       DEALLOCATE (ZP_Z0H_WITH_SNOW)![frc] Z0 heat with snow
 
+    IF (LHOOK) CALL DR_HOOK('COUPLING_DST_N:UNPACK_ISBA_DST',1,ZHOOK_HANDLE)
     END SUBROUTINE UNPACK_ISBA_DST
 
     !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -566,6 +577,8 @@ END IF
       !The goal is to obtain PSFDST in kg_{dust}/m^2_{patch}
 
       !Start loop on modes
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('COUPLING_DST_N:AVG_FLUX_DST',0,ZHOOK_HANDLE)
       NMOMENT = INT(SIZE(PSFDST,2) / NDSTMDE)
       DO JMODE=1,NDSTMDE
          !Make sure dust mass emission is put in index 2, 5, 8 etc if 3 moments per mode
@@ -597,6 +610,7 @@ END IF
 
       ENDDO !Loop on modes
       
+    IF (LHOOK) CALL DR_HOOK('COUPLING_DST_N:AVG_FLUX_DST',1,ZHOOK_HANDLE)
     END SUBROUTINE AVG_FLUX_DST
     
   

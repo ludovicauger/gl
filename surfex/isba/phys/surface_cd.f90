@@ -1,4 +1,6 @@
     MODULE MODI_SURFACE_CD
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -41,6 +43,8 @@ END MODULE MODI_SURFACE_CD
 !   #################################################################
     SUBROUTINE SURFACE_CD_1D(PRI, PZREF, PUREF, PZ0EFF, PZ0H,   &
                              PCD, PCDN)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #################################################################
 !
 !!****  *SURFACE_CD*  
@@ -129,6 +133,8 @@ REAL, DIMENSION(SIZE(PRI)) :: ZZ0EFF, ZZ0H, ZMU,     &
 !
 
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SURFACE_CD_1D',0,ZHOOK_HANDLE)
 ZZ0EFF(:) = MIN(PZ0EFF(:),PUREF(:)*0.5)
 ZZ0H  (:) = MIN(ZZ0EFF(:),PZ0H(:))
 !
@@ -155,6 +161,7 @@ PCD(:) = PCDN(:)*ZFM(:)
 !
 
 !
+IF (LHOOK) CALL DR_HOOK('SURFACE_CD_1D',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !                                              functions used in the calculation
@@ -164,8 +171,11 @@ CONTAINS
   REAL, DIMENSION(:), INTENT(IN)     :: X
   REAL, DIMENSION(SIZE(X))           :: CMSTAR
   !
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('SURFACE_CD_1D:CMSTAR',0,ZHOOK_HANDLE)
   CMSTAR = 6.8741 + 2.6933*X - 0.3601*X*X + 0.0154*X*X*X
   !
+  IF (LHOOK) CALL DR_HOOK('SURFACE_CD_1D:CMSTAR',1,ZHOOK_HANDLE)
   END FUNCTION CMSTAR
   !
   !
@@ -173,8 +183,11 @@ CONTAINS
   REAL, DIMENSION(:), INTENT(IN)     :: X
   REAL, DIMENSION(SIZE(X))           :: PM
   !
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('SURFACE_CD_1D:PM',0,ZHOOK_HANDLE)
   PM = 0.5233 - 0.0815*X + 0.0135*X*X - 0.0010*X*X*X
   !
+  IF (LHOOK) CALL DR_HOOK('SURFACE_CD_1D:PM',1,ZHOOK_HANDLE)
   END FUNCTION PM
                                
 !

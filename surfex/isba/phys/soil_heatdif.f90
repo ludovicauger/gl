@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_SOIL_HEATDIF
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 !
 !
@@ -48,6 +50,8 @@ END MODULE MODI_SOIL_HEATDIF
 !     ############################################################################
       SUBROUTINE SOIL_HEATDIF(PTSTEP,PD_G,PSOILCONDZ,PSOILHCAPZ,PCT,             &
                              PTERM1,PTERM2,PTDEEP,PTG                            )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ############################################################################
 !
 !!****  *SOIL_HEATDIF*  
@@ -154,6 +158,8 @@ REAL, DIMENSION(SIZE(PTG,1),SIZE(PTG,2)) :: ZWORK1, ZWORK2, ZDZDIF, ZDZG
 !
 ! Initialize local variables:
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SOIL_HEATDIF',0,ZHOOK_HANDLE)
 ZDTERM(:,:)    = 0.0
 ZCTERM(:,:)    = 0.0
 ZFRCV(:,:)     = 0.0
@@ -240,5 +246,6 @@ PTG(:,:) = ZTGM(:,:)
 !
 !
 !
+IF (LHOOK) CALL DR_HOOK('SOIL_HEATDIF',1,ZHOOK_HANDLE)
 END SUBROUTINE SOIL_HEATDIF
 

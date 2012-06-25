@@ -1,5 +1,7 @@
 !     ##########################
       SUBROUTINE WRITE_COVER_TEX_TEB
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 !
 !!**** *WRITE_COVER_TEX* writes the TEB data arrays into a tex file
@@ -80,7 +82,12 @@ REAL, DIMENSION(JPCOVER) :: ZDATA_SVF_ROAD,ZDATA_SVF_WALL
 REAL, DIMENSION(SIZE(XDATA_HC_ROOF,1),SIZE(XDATA_HC_ROOF,2)) :: ZDATA_HC_ROOF,ZDATA_HC_ROAD,ZDATA_HC_WALL
 !-------------------------------------------------------------------------------
 !
-IF (NTEX==0) RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_TEB',0,ZHOOK_HANDLE)
+IF (NTEX==0)  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_TEB',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 GLINE=.FALSE.
 !
 ZDATA_SVF_ROAD=XUNDEF
@@ -463,4 +470,5 @@ ENDDO
 !-------------------------------------------------------------------------------
 !
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_TEB',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_COVER_TEX_TEB

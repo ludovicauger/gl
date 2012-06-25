@@ -11,7 +11,8 @@ USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
 USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,SITLAH   ,&
  & SITLAF   ,SIDPHI   ,SIB      ,SIMO     ,SIMI     ,SIVP     ,&
  & SIPR     ,SITR     ,SITIME   ,&
- & VNORM    ,LSIDG    
+ & VNORM    ,LSIDG   
+USE YEMDYN   , ONLY : LESIDG 
 USE YOMCST   , ONLY : RD       
 USE YOMJG    , ONLY : SIBI
 
@@ -65,6 +66,7 @@ USE YOMJG    , ONLY : SIBI
 ! Modifications
 ! -------------
 !   Original : 08-Dec-2004
+!   I. Santos, I. Martinez (Mar 2010): Variable map factor for RTM.
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -101,6 +103,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gpxyb.intfb.h"
 #include "scordo.intfb.h"
 #include "submat.intfb.h"
+#include "sueheg.intfb.h"
 #include "suheg.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -282,6 +285,10 @@ ENDIF
 IF (LSIDG) THEN
   SITIME=-1.0_JPRB
   CALL SUHEG
+ENDIF
+IF (LESIDG) THEN
+  SITIME=-1.0_JPRB
+  CALL SUEHEG
 ENDIF
 
 !*       1.9   CALCULATE INVERSE OF THE B MATRIX.

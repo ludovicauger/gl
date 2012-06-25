@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE AROGET_SIZE_FULL_n(HPROGRAM,KDIM_FULL,KSIZE_FULL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *AROGET_SIZE_FULL_n* - routine to get number of points on this processor
@@ -52,8 +54,11 @@ INTEGER         ,  INTENT(OUT) :: KSIZE_FULL ! total number of points on this pr
 !-------------------------------------------------------------------------------
 !
 ! 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AROGET_SIZE_FULL_N',0,ZHOOK_HANDLE)
 KSIZE_FULL = NKPROMA
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AROGET_SIZE_FULL_N',1,ZHOOK_HANDLE)
 END SUBROUTINE AROGET_SIZE_FULL_n

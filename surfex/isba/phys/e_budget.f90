@@ -1,5 +1,7 @@
 !     ######spl
       MODULE MODI_E_BUDGET
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################
 !
 !
@@ -175,6 +177,8 @@ END MODULE MODI_E_BUDGET
                           PTA_IC, PQA_IC, PVMOD_IC,                            &
                           PSNOWFREE_ALB_VEG, PPSNV_A,PSNOWFREE_ALB_SOIL,       &
                           PFFG, PFFV, PFF, PFALB                              )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  *E_BUDGET*  
@@ -416,6 +420,8 @@ REAL, DIMENSION(SIZE(PALB)) :: ZXCPV_XCL_AVG, ZPTG_OLD
 !               ---------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('E_BUDGET',0,ZHOOK_HANDLE)
 ZCONDAVG(:)  = 0.0
 ZTERM2(:)    = 0.0
 ZTERM1(:)    = 0.0
@@ -875,6 +881,7 @@ IF (LCPL_ARP) THEN
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('E_BUDGET',1,ZHOOK_HANDLE)
 END SUBROUTINE E_BUDGET
 
 

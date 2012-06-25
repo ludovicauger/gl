@@ -1,4 +1,6 @@
 MODULE MODI_AVERAGE_RAD
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -34,6 +36,8 @@ END MODULE MODI_AVERAGE_RAD
       SUBROUTINE AVERAGE_RAD(PFRAC_TILE,                              &
                  PDIR_ALB_TILE, PSCA_ALB_TILE, PEMIS_TILE, PTRAD_TILE,  &
                  PDIR_ALB, PSCA_ALB, PEMIS, PTRAD                       )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
 !
 !
@@ -107,6 +111,8 @@ REAL, PARAMETER    :: ZEPS = 1.E-10
 !
 ! albedo:
 ! 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AVERAGE_RAD',0,ZHOOK_HANDLE)
 PDIR_ALB   (:,:) = 0.
 PSCA_ALB   (:,:) = 0.
 !
@@ -139,4 +145,5 @@ PTRAD(:) = ( PTRAD(:) / MAX(PEMIS(:),ZEPS) )**0.25
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AVERAGE_RAD',1,ZHOOK_HANDLE)
 END SUBROUTINE AVERAGE_RAD

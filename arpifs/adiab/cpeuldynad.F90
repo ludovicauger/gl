@@ -1,11 +1,11 @@
 SUBROUTINE CPEULDYNAD(CDCONF,&
  & KST,KPROF,PDT,&
  & PGFL,&
- & PRCORI,PGM,PRATATH,PRATATX,PSDVBC,PKENE,PEVEL,PVVEL,PSGRTL,PSGRTM,&
- & PRES0,PRDELP,PKAP,&
+ & PRCORI,PGM,PRATATH,PRATATX,PSDVBC,PKENE,PEVEL,PSGRTL,PSGRTM,&
+ & PRES0,PRDELP,PTNDT,&
  & PGFLT1,PGMVT1,PGMVT1S,PGMV,PGMVS,&
  & PB2,&
- & PGMV5,PGFL5,PSDVBC5,PEVEL5,PVVEL5,PRES5,PRDELP5,PKAP5)
+ & PGMV5,PGFL5,PSDVBC5,PEVEL5,PRES5,PRDELP5)
 
 !**** *CPEULDYNAD* - adjoint dynamic grid point calculations for Eulerian model.
 
@@ -44,13 +44,12 @@ SUBROUTINE CPEULDYNAD(CDCONF,&
 !                    "delta m=1" contribution of (ETADOT DP/DETA).
 !          PKENE   - cinetic energy.
 !          PEVEL   - ETADOT dP/dETA at t.
-!          PVVEL   - omega/P a t.
 !          PSGRTL  - zonal component of the pressure force
 !                    (grad(phi)+RT grad(p)).
 !          PSGRTM  - meridian component of the pressure force.
 !          PRES0   - pressure on an interlayer at t.
 !          PRDELP  - 1/(pressure depth of layers) at t.
-!          PKAP    - R/CP at t.
+!          PTNDT   - [DT/Dt]_adiab.
 
 !        INPUT or INOUT (corresponding to INOUT variables in the TL code):
 !          PGFLT1  - t+dt term for the GFL variables equations.
@@ -69,10 +68,8 @@ SUBROUTINE CPEULDYNAD(CDCONF,&
 !                    on continuity equation, including the "lrubc" and
 !                    "delta m=1" contribution of (ETADOT DP/DETA).
 !          PEVEL5  - ETADOT dP/dETA (trajectory).
-!          PVVEL5  - omega/P a t (trajectory).
 !          PRES5   - pressure on an interlayer (trajectory).
 !          PRDELP5 - 1/(pressure depth of layers) (trajectory).
-!          PKAP5   - R/CP (trajectory).
 
 !        Implicit arguments : none.
 !        --------------------
@@ -116,6 +113,7 @@ SUBROUTINE CPEULDYNAD(CDCONF,&
 !     routine CPEULDYN and rename it into CPEULDYNAD.
 !   M.Jidane 09-04-2006 : Compute R with q variables under key
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP_AD.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -149,12 +147,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRATATX(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSDVBC(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PKENE(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEVEL(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVVEL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGRTL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGRTM(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRES0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRDELP(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PKAP(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTNDT(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVT1S(NPROMA,YT1%NDIMS)
@@ -165,10 +162,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV5(NPROMA,NFLEVG,YT5%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDVBC5(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL5(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES5(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP5(NPROMA,NFLEVG) 
 
 !     ------------------------------------------------------------------
 
@@ -256,20 +251,9 @@ ENDIF
 
 DO JLEV=1,NFLEVG
   DO JROF=KST,KPROF
-
-    PKAP(JROF,JLEV)=PKAP(JROF,JLEV)&
-     & +PDT*PGMV5(JROF,JLEV,YT5%MT)*PVVEL5(JROF,JLEV)*PGMVT1(JROF,JLEV,YT1%MT)  
-    PGMV(JROF,JLEV,YT0%MT)=PGMV(JROF,JLEV,YT0%MT)&
-     & +PDT*PKAP5(JROF,JLEV)*PVVEL5(JROF,JLEV)*PGMVT1(JROF,JLEV,YT1%MT)  
-    PVVEL(JROF,JLEV)=PVVEL(JROF,JLEV)&
-     & +PDT*PKAP5(JROF,JLEV)*PGMV5(JROF,JLEV,YT5%MT)*PGMVT1(JROF,JLEV,YT1%MT)  
-    PGMVT1(JROF,JLEV,YT1%MT)=PGMVT1(JROF,JLEV,YT1%MT)
-
+    PTNDT(JROF,JLEV)=PTNDT(JROF,JLEV)+PDT*PGMVT1(JROF,JLEV,YT1%MT)
     PSGRTM(JROF,JLEV)=PSGRTM(JROF,JLEV)-PDT*PGMVT1(JROF,JLEV,YT1%MV)
-    PGMVT1(JROF,JLEV,YT1%MV)=PGMVT1(JROF,JLEV,YT1%MV)
     PSGRTL(JROF,JLEV)=PSGRTL(JROF,JLEV)-PDT*PGMVT1(JROF,JLEV,YT1%MU)
-    PGMVT1(JROF,JLEV,YT1%MU)=PGMVT1(JROF,JLEV,YT1%MU)
-
   ENDDO
 ENDDO
 

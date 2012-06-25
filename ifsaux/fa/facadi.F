@@ -3,6 +3,8 @@
      S                    KNOZPA, PSINLA, KNIVER, PREFER, PAHYBR,
      S                    PBHYBR, LDMODC, LDREDF, KPHASE, KRANGC,
      S                    KLNOMC, KGARDE )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Sous-programme A USAGE INTERNE AU LOGICIEL. Fait la plupart
@@ -104,6 +106,8 @@ C**
 C     0.  -  AIGUILLAGE EN FONCTION DE *KPHASE*.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FACADI',0,ZHOOK_HANDLE)
       KREP=0
       LDREDF=.FALSE.
       LDMODC=.FALSE.
@@ -225,6 +229,11 @@ C
         GOTO 1001
       ENDIF
 C
+C
+C     No Mount Everest test
+C
+      IF (.FALSE.) THEN
+
       DO 202 J=0,KNIVER
       IPREC=MAX (0,J-1)
       ZMIN=MIN (PAHYBR(J),PBHYBR(J))
@@ -243,6 +252,8 @@ C
       ENDIF
 C
   202 CONTINUE
+
+      ENDIF ! No Mount Everest test
 C
       IF (.NOT.LLMLAM) THEN
 C
@@ -553,5 +564,6 @@ C
      S               CLACTI,.FALSE.)
       ENDIF
 C
-      RETURN
+C
+      IF (LHOOK) CALL DR_HOOK('FACADI',1,ZHOOK_HANDLE)
       END

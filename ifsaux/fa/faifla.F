@@ -1,4 +1,6 @@
       SUBROUTINE FAIFLA (KRANG)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Ce sous-programme est charge des Initialisations des
@@ -27,6 +29,8 @@ C
 C
       DATA LLPREA /.TRUE./
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FAIFLA',0,ZHOOK_HANDLE)
       IF (LLPREA) THEN
 C
 C
@@ -62,5 +66,6 @@ C
 C
       ENDIF
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FAIFLA',1,ZHOOK_HANDLE)
       END

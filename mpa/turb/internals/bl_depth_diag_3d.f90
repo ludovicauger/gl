@@ -1,5 +1,7 @@
 !     ######spl
 FUNCTION BL_DEPTH_DIAG_3D(PSURF,PZS,PFLUX,PZZ,PFTOP_O_FSURF)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !!****  *SBL_DEPTH* - computes SBL depth
@@ -54,6 +56,8 @@ REAL    :: ZFLX     ! flux at top of BL
 !
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('BL_DEPTH_DIAG_3D',0,ZHOOK_HANDLE)
 BL_DEPTH_DIAG_3D(:,:) = 0.
 !
 DO JJ=1,SIZE(PSURF,2)
@@ -75,4 +79,5 @@ END DO
 !
 BL_DEPTH_DIAG_3D(:,:) = BL_DEPTH_DIAG_3D(:,:) / (1. - PFTOP_O_FSURF)
 !
+IF (LHOOK) CALL DR_HOOK('BL_DEPTH_DIAG_3D',1,ZHOOK_HANDLE)
 END FUNCTION BL_DEPTH_DIAG_3D

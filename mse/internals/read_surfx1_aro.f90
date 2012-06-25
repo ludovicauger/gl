@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE READ_SURFX1_ARO(HREC,KL,PFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX1* - routine to fill a real 1D array for the externalised surface 
@@ -80,10 +82,15 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZGPTOT  ! work array read in the file
 REAL, DIMENSION(:),   ALLOCATABLE :: ZGPTOTMX! work array read in the file
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFX1_ARO',0,ZHOOK_HANDLE)
 KRESP = 0
 PFIELD = 0.
 !
-IF (NBLOCK==0) RETURN
+IF (NBLOCK==0)  THEN 
+  IF (LHOOK) CALL DR_HOOK('READ_SURFX1_ARO',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !*      1.    Case of an horizontal field usually distributed on several proc
 !             ---------------------------------------------------------------
@@ -208,6 +215,7 @@ ELSEIF (HDIR=='A') THEN
 !
   IF (.NOT. LREAD .AND. .NOT. LWRITE) THEN
     PFIELD = 0.
+    IF (LHOOK) CALL DR_HOOK('READ_SURFX1_ARO',1,ZHOOK_HANDLE)
     RETURN
   END IF
 !
@@ -249,4 +257,5 @@ ELSE
 !
 ENDIF
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFX1_ARO',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX1_ARO

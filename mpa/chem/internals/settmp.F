@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE settmp(nz,z,tlev,tlay)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -66,6 +68,8 @@ C_______________________________________________________________________
 
 C read in temperature profile
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SETTMP',0,ZHOOK_HANDLE)
       WRITE(kout,*) 'air temperature: USSA, 1976'
 
       OPEN(kin,FILE='DATAE1/ATM/ussa.temp',STATUS='old')
@@ -101,5 +105,6 @@ C compute layer-averages
  20   CONTINUE
 C_______________________________________________________________________
       
+      IF (LHOOK) CALL DR_HOOK('SETTMP',1,ZHOOK_HANDLE)
       RETURN
       END

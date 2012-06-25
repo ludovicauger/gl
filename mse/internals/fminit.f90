@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE FMINIT
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################
 !
 !!****  *FMINIT* - routine to initialize the management arrays used by the FM-routines
@@ -60,6 +62,8 @@ USE MODD_FMDECLAR
 IMPLICIT NONE
 !----------------------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FMINIT',0,ZHOOK_HANDLE)
 NOPEFI=0
 
 NFITYP=JPNIIL
@@ -68,5 +72,6 @@ CNAMFI=CPUDFN ; CNAMFI(1:30)=CPUNLU
 
 !OPEN(UNIT=10,FILE='pipe_name',FORM='FORMATTED')
 
+IF (LHOOK) CALL DR_HOOK('FMINIT',1,ZHOOK_HANDLE)
 RETURN
       END SUBROUTINE FMINIT

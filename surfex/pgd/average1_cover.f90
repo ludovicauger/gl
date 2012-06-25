@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_AVERAGE1_COVER
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE AVERAGE1_COVER(KLUOUT,PLAT,PLON,PVALUE)
@@ -18,6 +20,8 @@ END MODULE MODI_AVERAGE1_COVER
 !
 !     #######################################################
       SUBROUTINE AVERAGE1_COVER(KLUOUT,PLAT,PLON,PVALUE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!**** *AVERAGE1_COVER* computes the sum of values of a cover fractions
@@ -83,6 +87,8 @@ INTEGER :: ICOVERCLASS  ! class of cover type
 !*    1.     Get position
 !            ------------
 !     
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AVERAGE1_COVER',0,ZHOOK_HANDLE)
 CALL GET_MESH_INDEX(KLUOUT,PLAT,PLON,IINDEX)
 !
 !*    2.     Loop on all input data points
@@ -116,4 +122,5 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AVERAGE1_COVER',1,ZHOOK_HANDLE)
 END SUBROUTINE AVERAGE1_COVER

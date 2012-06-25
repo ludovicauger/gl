@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_WRITESURF_PGD_SEAF_PAR_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_PGD_SEAF_PAR_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_WRITESURF_PGD_SEAF_PAR_n
 !
 !     ################################################
       SUBROUTINE WRITESURF_PGD_SEAF_PAR_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################
 !
 !!****  *WRITESURF_PGD_SEAF_PAR_n* - writes SEAFLUX sst
@@ -70,6 +74,8 @@ INTEGER           :: JTIME          ! loop index
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_SEAF_PAR_N',0,ZHOOK_HANDLE)
 NTIME = SIZE(XDATA_SST,2)
 YRECFM='ND_SEA_TIME'
 YCOMMENT='(-)'
@@ -87,4 +93,5 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,TDATA_SST,IRESP,HCOMMENT=YCOMMENT)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_SEAF_PAR_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_PGD_SEAF_PAR_n

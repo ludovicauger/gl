@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_PREP_CTRL_TEB
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE PREP_CTRL_TEB(K2M,OSURF_BUDGET,O2M_MIN_ZS,ORAD_BUDGET,OCOEF,OSURF_VARS,&
@@ -24,6 +26,8 @@ END MODULE MODI_PREP_CTRL_TEB
 !     ###########################################################################
       SUBROUTINE PREP_CTRL_TEB(K2M,OSURF_BUDGET,O2M_MIN_ZS,ORAD_BUDGET,OCOEF,OSURF_VARS,&
                                OSURF_MISC_BUDGET,OSURF_BUDGETC,KLUOUT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################################################################
 !
 !!****  *PREP_CTRL_TEB* - routine to check that diagnostics are switched off
@@ -81,6 +85,8 @@ INTEGER,  INTENT(IN)    :: KLUOUT            ! unit number
 !-------------------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_CTRL_TEB',0,ZHOOK_HANDLE)
 K2M = 0
 !
 OSURF_BUDGET  = .FALSE.
@@ -96,4 +102,5 @@ WRITE(KLUOUT,*)'TEB DIAGNOSTICS DESACTIVATED'
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_CTRL_TEB',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_CTRL_TEB

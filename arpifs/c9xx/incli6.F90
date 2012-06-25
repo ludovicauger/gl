@@ -82,6 +82,7 @@ USE YOMSTA   , ONLY : RDTDZ1
 !                              grid in case of nature conflict for Ts and Tp
 !                              (fixed values for Sn and Water)
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -127,9 +128,12 @@ LOGICAL :: LLCOSP, LLHMT, LLIMST, LLOP, LLPOLE, LLRE, LLSOL, &
 
 !     ------------------------------------------------------------------
 
+INTERFACE
+#include "chien.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
 #include "acsolw.intfb.h"
-#include "chien.intfb.h"
 #include "chk923.intfb.h"
 #include "geo923.intfb.h"
 #include "inter10.intfb.h"

@@ -1,5 +1,7 @@
 !     ################
       MODULE MODI_RMC01_SURF
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################
 INTERFACE
       SUBROUTINE RMC01_SURF(PZ, PLMO, PLK, PLEPS)
@@ -15,6 +17,8 @@ END MODULE MODI_RMC01_SURF
 !
 !     ##############################################################
       SUBROUTINE RMC01_SURF(PZ, PLMO, PLK, PLEPS)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!****  *RMC01_SURF* -
@@ -85,6 +89,8 @@ REAL, DIMENSION(SIZE(PZ,1),SIZE(PZ,2)) :: ZL       ! SBL length
 !         -------------
 !
 ! z/LMO
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('RMC01_SURF',0,ZHOOK_HANDLE)
 DO JK=1,SIZE(PZ,2)
   WHERE (PLMO(:)==XUNDEF)
     ZZ_O_LMO(:,JK)=0.
@@ -128,4 +134,5 @@ PLEPS(:,:)=ZL(:,:)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('RMC01_SURF',1,ZHOOK_HANDLE)
 END SUBROUTINE RMC01_SURF

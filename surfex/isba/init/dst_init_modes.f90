@@ -1,6 +1,8 @@
 
 !!    ################################ 
       MODULE MODI_DST_INIT_MODES
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ################################ 
 !!
 INTERFACE
@@ -27,6 +29,8 @@ END MODULE MODI_DST_INIT_MODES
 !!
 !!    ###########################################
 SUBROUTINE DST_INIT_MODES (KDSTEQ,KSV_DSTBEG,KSV_DSTEND,OVARSIG,ORGFIX,KDST_MDEBEG,KDSTMDE)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ###########################################
 !!
 !!*** *DST_INIT_MODES*
@@ -75,6 +79,8 @@ INTEGER,                         INTENT(OUT) :: KDSTMDE     ! Number of dust mod
 !Check if you have a multiple of 3 dust related variables, and 
 !Set the number of modes to the number of dust related variables
 !divided by 3
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DST_INIT_MODES',0,ZHOOK_HANDLE)
 IF (OVARSIG) THEN !case three moments by modes
   IF(mod((KSV_DSTEND - KSV_DSTBEG + 1),3).ne.0.)THEN
     CALL ABOR1_SFX('DST_INIT_MODES: (1) WRONG NUMBER OF DUST VARIABLES')
@@ -94,4 +100,5 @@ ELSE  ! case two moments by modes
 END IF
 END IF
 
+IF (LHOOK) CALL DR_HOOK('DST_INIT_MODES',1,ZHOOK_HANDLE)
 END SUBROUTINE DST_INIT_MODES

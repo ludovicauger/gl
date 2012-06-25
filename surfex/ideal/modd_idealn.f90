@@ -1,5 +1,7 @@
 !     #################
       MODULE MODD_IDEAL_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################
 !
 !!****  *MODD_IDEAL_n - declaration of surface parameters for an inland water surface
@@ -57,9 +59,12 @@ INTEGER, INTENT(IN) :: KFROM, KTO
 ! Save current state for allocated arrays
 !
 ! Current model is set to model KTO
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODD_IDEAL_N:IDEAL_GOTO_MODEL',0,ZHOOK_HANDLE)
 XTSTEP=>IDEAL_MODEL(KTO)%XTSTEP
 XOUT_TSTEP=>IDEAL_MODEL(KTO)%XOUT_TSTEP
 
+IF (LHOOK) CALL DR_HOOK('MODD_IDEAL_N:IDEAL_GOTO_MODEL',1,ZHOOK_HANDLE)
 END SUBROUTINE IDEAL_GOTO_MODEL
 
 END MODULE MODD_IDEAL_n

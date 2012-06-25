@@ -54,7 +54,7 @@ SUBROUTINE SUEDYN
 !        K. YESSAD (Aug 2005): call to SUEHEL has been removed, the SI scheme
 !         is now done like in ARPEGE (Helmholtz equation is solved in the
 !         normal mode space).
-
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -63,8 +63,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LRUBC
 USE YOMCST   , ONLY : RD       ,RCVD     ,RKAPPA   ,RPI
 USE YOMDIM   , ONLY : NSMAX
-USE YOMDYN   , ONLY : TSTEP    ,RTEMRB   ,NRUBC
-USE YEMDYN   , ONLY : NEFRCL   ,TEFRCL   ,XKCOEF   ,HDRUBC,  TCDIS, NDIMCPL
+USE YOMDYN   , ONLY : TSTEP    ,RTEMRB
+USE YEMDYN   , ONLY : NEFRCL   ,TEFRCL   ,XKCOEF   ,TCDIS, NDIMCPL
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMGEM   , ONLY : VBH      ,VAH      ,RSTRET
 USE YEMGEO   , ONLY : ELX      ,ELY
@@ -99,7 +99,6 @@ IF (LHOOK) CALL DR_HOOK('SUEDYN',0,ZHOOK_HANDLE)
 !        ------------------------
 
 TEFRCL=TSTEP
-HDRUBC=0.0_JPRB
 TCDIS=0.5_JPRB
 
 !     ------------------------------------------------------------------
@@ -136,12 +135,6 @@ ELSE
 ENDIF
 WRITE(UNIT=NULOUT,FMT='(''TEFRCL = '',F15.1)') TEFRCL
 WRITE(UNIT=NULOUT,FMT='(''NEFRCL = '',I4)') NEFRCL
-
-! * HDRUBC:
-HDRUBC=MAX(0.0_JPRB,HDRUBC)
-IF (NRUBC == 2) THEN
-  WRITE(UNIT=NULOUT,FMT='('' HDRUBC = '',E15.2)') HDRUBC
-ENDIF
 
 ! * Test number coupling fields:
 ICPL=0

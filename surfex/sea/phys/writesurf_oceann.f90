@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_WRITESURF_OCEAN_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_OCEAN_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_WRITESURF_OCEAN_n
 !
 !     ########################################
       SUBROUTINE WRITESURF_OCEAN_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################
 !
 !!****  *WRITE_OCEAN_n* - writes OCEAN fields
@@ -77,11 +81,16 @@ REAL, DIMENSION(:),ALLOCATABLE  :: ZWORK      ! 1D array to write data in file
 !
 !* flag to define if OCEAN is used
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITESURF_OCEAN_N',0,ZHOOK_HANDLE)
 YRECFM='SEA_OCEAN'
 YCOMMENT='flag to use OCEAN model'
 CALL WRITE_SURF(HPROGRAM,YRECFM,LMERCATOR,IRESP,HCOMMENT=YCOMMENT)
 !
-IF (.NOT. LMERCATOR) RETURN
+IF (.NOT. LMERCATOR)  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITESURF_OCEAN_N',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !-------------------------------------------------------------------------------
 ALLOCATE(ZWORK(SIZE(XSEAT,1)))
@@ -183,4 +192,5 @@ YCOMMENT='X_Y_'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XHMOKMEL(:),IRESP,HCOMMENT=YCOMMENT)
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITESURF_OCEAN_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_OCEAN_n

@@ -4,6 +4,8 @@ SUBROUTINE CH_AER_DRIVER(PM, PSIG0, PRG0, PN0, PCTOTG, PCTOTA,&
                            PMU, PLAMBDA, PRHOP0, POM, PSO4RAT,  &
                            PRV, PDENAIR, PPRESSURE, PTEMP, PRC, PMASK,&
                            PTIME, PSOLORG)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#####################################################################################
 !!
 !!    PURPOSE
@@ -68,6 +70,8 @@ REAL, DIMENSION(SIZE(PM,1))   :: ZPKM, ZPKH2O
 
 !-----------------------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_AER_DRIVER',0,ZHOOK_HANDLE)
 ZDT=PDTACT
 
 !******************************************************
@@ -122,4 +126,5 @@ CALL CH_AER_SOLV(PM, PSIG0, PRG0, PN0,PCTOTG, PCTOTA, PCCTOT, &
                    PRV, PDENAIR, PPRESSURE, PTEMP, PRC, PTIME, PSOLORG)
 
 
+IF (LHOOK) CALL DR_HOOK('CH_AER_DRIVER',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_AER_DRIVER

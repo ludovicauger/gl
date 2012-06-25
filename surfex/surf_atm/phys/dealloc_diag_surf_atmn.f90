@@ -1,5 +1,7 @@
 !     #############################################################
       SUBROUTINE DEALLOC_DIAG_SURF_ATM_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!    AUTHOR
@@ -39,6 +41,8 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEALLOC_DIAG_SURF_ATM_N',0,ZHOOK_HANDLE)
 DEALLOCATE(XRI_TILE     )
 DEALLOCATE(XCD_TILE     )
 DEALLOCATE(XCH_TILE     )
@@ -79,4 +83,5 @@ DEALLOCATE(XRHOA              )
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEALLOC_DIAG_SURF_ATM_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DEALLOC_DIAG_SURF_ATM_n

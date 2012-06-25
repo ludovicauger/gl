@@ -1,5 +1,7 @@
 !############################################################################
 SUBROUTINE INIT_COUPLING_SURF_TRIP_n(HPROGRAM,KNI,OFLOOD_ISBA,HGRID,KDIMTAB)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !############################################################################
 !
 !!****  *INIT_COUPLING_SURF_TRIP_n* - routine to test and initialyse the SURFACE-TRIP coupling
@@ -97,6 +99,8 @@ INTEGER :: ILUOUT, JL, K, I, J
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_COUPLING_SURF_TRIP_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*       1.0   Test ISBA - TRIP option compatibility
@@ -192,4 +196,5 @@ ENDIF
 !   
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INIT_COUPLING_SURF_TRIP_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_COUPLING_SURF_TRIP_n      

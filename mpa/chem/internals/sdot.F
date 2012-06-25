@@ -1,5 +1,7 @@
 !     ######spl
       function sdot(n,sx,incx,sy,incy)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c
 c     forms the dot product of two vectors.
 c     uses unrolled loops for increments equal to one.
@@ -10,9 +12,14 @@ c
       real sx(*),sy(*),stemp
       integer i,incx,incy,ix,iy,m,mp1,n
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SDOT',0,ZHOOK_HANDLE)
       stemp = 0.0e0
       sdot = 0.0e0
-      if(n.le.0)return
+      if(n.le.0) THEN 
+        IF (LHOOK) CALL DR_HOOK('SDOT',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       if(incx.eq.1.and.incy.eq.1)go to 20
 c
 c        code for unequal increments or equal increments
@@ -28,6 +35,7 @@ c
         iy = iy + incy
    10 continue
       sdot = stemp
+      IF (LHOOK) CALL DR_HOOK('SDOT',1,ZHOOK_HANDLE)
       return
 c
 c        code for both increments equal to 1
@@ -47,5 +55,6 @@ c
      *   sx(i + 2)*sy(i + 2) + sx(i + 3)*sy(i + 3) + sx(i + 4)*sy(i + 4)
    50 continue
    60 sdot = stemp
+      IF (LHOOK) CALL DR_HOOK('SDOT',1,ZHOOK_HANDLE)
       return
       end

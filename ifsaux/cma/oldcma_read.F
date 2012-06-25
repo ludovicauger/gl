@@ -4,6 +4,8 @@
 #endif
 #endif
       SUBROUTINE oldCMA_READ(kunit, pbuf, kbufsize, kwhat, kret)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
 
@@ -72,6 +74,8 @@ c     1.1 Rewind file if DDR's were needed
 c         --------------------------------
 c
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('OLDCMA_READ',0,ZHOOK_HANDLE)
       if (kwhat ==  0) call oldCMA_REWIND(kunit, iret_pbio)
 
 c
@@ -86,6 +90,7 @@ c
       inquire(iolength=nobytes) zitem
       if (nobytes /= 8) then
          kret = -3
+         IF (LHOOK) CALL DR_HOOK('OLDCMA_READ',1,ZHOOK_HANDLE)
          return
       endif
 
@@ -94,6 +99,7 @@ c
       if (  iret_pbio <  0 .or.
      $     (iret_pbio >  0 .and. mod(iret_pbio, nobytes) /= 0) ) then 
          kret = -1
+         IF (LHOOK) CALL DR_HOOK('OLDCMA_READ',1,ZHOOK_HANDLE)
          return
       endif
 
@@ -133,7 +139,10 @@ c     *** It is under users' responsobility to provide enough space
 c         so that complete set of reports fits into the given array ***
 c
 
-      if (kwhat  < 0) return
+      if (kwhat  < 0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('OLDCMA_READ',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 
       ipbuf = 0                 ! Pointer to the beginning of array minus 1
       iback_off = 0             ! Number of words to back off at the end
@@ -152,6 +161,7 @@ c
             if (ipbuf + 1 > ibufread) then
 c***  Warning:        ^^^   may, but unlikely to change !!!
                kret = -2
+               IF (LHOOK) CALL DR_HOOK('OLDCMA_READ',1,ZHOOK_HANDLE)
                return
             endif
             
@@ -160,6 +170,7 @@ c***  Warning:                      ^^^   may, but unlikely to change !!!
 
             if (ipbuf + ilen_block > ibufread) then
                kret = -2
+               IF (LHOOK) CALL DR_HOOK('OLDCMA_READ',1,ZHOOK_HANDLE)
                return
             endif
 
@@ -167,6 +178,7 @@ c***  Warning:                      ^^^   may, but unlikely to change !!!
             if (ipbuf + 8 > ibufread) then ! 
 c***  Warning:        ^^^   may change !!!
                kret = -2
+               IF (LHOOK) CALL DR_HOOK('OLDCMA_READ',1,ZHOOK_HANDLE)
                return
             endif
 
@@ -190,6 +202,7 @@ c
             if (ipbuf + 1 > ibufread) then
 c***  Warning:        ^^^   may, but unlikely to change !!!
                kret = -2
+               IF (LHOOK) CALL DR_HOOK('OLDCMA_READ',1,ZHOOK_HANDLE)
                return
             endif
 
@@ -199,6 +212,7 @@ c***  Warning:                      ^^^   may, but unlikely to change !!!
             if (ipbuf + ilen_block > ibufread) then
 c***  Warning:        ^^^^^^^^^^^^   may, but unlikely to change !!!
                kret = -2
+               IF (LHOOK) CALL DR_HOOK('OLDCMA_READ',1,ZHOOK_HANDLE)
                return
             endif
 
@@ -231,5 +245,5 @@ c
 
       kret = ipbuf
 
-      return
+      IF (LHOOK) CALL DR_HOOK('OLDCMA_READ',1,ZHOOK_HANDLE)
       END SUBROUTINE oldCMA_READ

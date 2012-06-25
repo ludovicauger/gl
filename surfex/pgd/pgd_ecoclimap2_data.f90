@@ -1,5 +1,7 @@
 !     #########################
       SUBROUTINE PGD_ECOCLIMAP2_DATA(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 !
 !!**** *PGD_ECOCLIMAP2_DATA* initializes cover-field correspondance arrays
@@ -91,6 +93,8 @@ NAMELIST/NAM_ECOCLIMAP2/  YIRRIG, LCLIM_LAI
 !
 !* Initializations 
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PGD_ECOCLIMAP2_DATA',0,ZHOOK_HANDLE)
 YIRRIG         = '                          '
 LCLIM_LAI      = .TRUE.
 NYEAR          = NUNDEF
@@ -176,4 +180,5 @@ CALL ECOCLIMAP2_LAI
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PGD_ECOCLIMAP2_DATA',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_ECOCLIMAP2_DATA

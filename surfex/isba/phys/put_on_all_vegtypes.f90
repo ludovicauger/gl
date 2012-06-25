@@ -1,5 +1,7 @@
 !     #######################
       SUBROUTINE PUT_ON_ALL_VEGTYPES(KNI,KLAYER,KPATCH,KVEGTYPE,PFIELD_PATCH,PFIELD_VEGTYPE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 !
 USE MODI_VEGTYPE_TO_PATCH
@@ -26,6 +28,8 @@ INTEGER :: JVEGTYPE ! vegtype counter
 !
 !-------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PUT_ON_ALL_VEGTYPES',0,ZHOOK_HANDLE)
 IF (KVEGTYPE==1) THEN
   PFIELD_VEGTYPE(:,:,1) = PFIELD_PATCH(:,:,1)
 ELSE
@@ -36,4 +40,5 @@ ELSE
 END IF
 !-------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PUT_ON_ALL_VEGTYPES',1,ZHOOK_HANDLE)
 END SUBROUTINE PUT_ON_ALL_VEGTYPES

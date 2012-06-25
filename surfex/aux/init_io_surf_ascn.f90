@@ -1,4 +1,6 @@
 MODULE MODI_INIT_IO_SURF_ASC_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 INTERFACE 
 
@@ -22,6 +24,8 @@ END MODULE MODI_INIT_IO_SURF_ASC_n
 !---------------------------------------------------
 !     ######################
       SUBROUTINE INIT_IO_SURF_ASC_n(HMASK,HACTION)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################
 !
 !!****  *INIT_IO_SURF_ASC* Keep in memory the output files
@@ -66,6 +70,8 @@ INTEGER, DIMENSION(:),POINTER  :: IMASK
 INTEGER                        :: ILU,IRET, IL
 !------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_ASC_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT('ASCII ',NLUOUT)
 !
 NUNIT=20
@@ -73,6 +79,7 @@ NUNIT=20
 IF (HACTION=='GTMSK') THEN
    OPEN(UNIT=NUNIT,FILE=CFILEIN,FORM='FORMATTED')
    CMASK = HMASK
+   IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_ASC_N',1,ZHOOK_HANDLE)
    RETURN
 ENDIF
 !
@@ -102,5 +109,6 @@ DEALLOCATE(IMASK)
 CMASK = HMASK
 !------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_ASC_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_IO_SURF_ASC_n
 

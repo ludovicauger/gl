@@ -1,5 +1,7 @@
 !     ######spl
 MODULE MODI_COTWO
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################
 !
 INTERFACE
@@ -52,6 +54,8 @@ END MODULE MODI_COTWO
     SUBROUTINE COTWO(PAN, PPST, PGS, PGC, PCSP,                      &
                      PDS, PDMAX, PIA, PF2, PGAMMT,                   &
                      PFZERO, PGMEST, PEPSO, PANMAX, PGPP, PRD        )
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################################################################
 !
 !!****  *COTWO*  
@@ -167,6 +171,8 @@ REAL, DIMENSION(SIZE(PAN)) :: ZGC
 !*       X.     COMPUTE PRELIMINARY QUANITIES NEEDED FOR CO2 MODEL
 !               --------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COTWO',0,ZHOOK_HANDLE)
 ZLEF(:)    = 0.0                                  ! initialize leaf transpiration
 !
 !
@@ -218,6 +224,7 @@ CALL CCSTOM(ZGC,PGS,ZGSC)
 !*       X.     CONTAINS INTERNAL FUNCTIONS
 !               ---------------------------
 !
+IF (LHOOK) CALL DR_HOOK('COTWO',1,ZHOOK_HANDLE)
 CONTAINS
 !
    SUBROUTINE CCRAPC1(PCI,PGAMMT,PCSP,PDS,PDMAX,            &
@@ -260,6 +267,8 @@ CONTAINS
    !--------------------------------------------------------------------------------
    !
    !
+   REAL(KIND=JPRB) :: ZHOOK_HANDLE
+   IF (LHOOK) CALL DR_HOOK('COTWO:CCRAPC1',0,ZHOOK_HANDLE)
    ZFMIN(:) = PGC(:)/(PGC(:)+PGMEST(:))                                  ! fmin
    !
    ! fmin <= f0, and so f <= f0
@@ -277,6 +286,7 @@ CONTAINS
    !
    PCI(:) = PCSP(:)*(ZF(:)+(1.0-ZF(:))*PGAMMT(:)/PCSP(:))
    !
+   IF (LHOOK) CALL DR_HOOK('COTWO:CCRAPC1',1,ZHOOK_HANDLE)
    END SUBROUTINE CCRAPC1
    !
    !
@@ -321,6 +331,8 @@ CONTAINS
    !
    ! Initial quantum use efficiency (kgCO2 J-1 PAR m3 kgAir-1):
    ! 
+     REAL(KIND=JPRB) :: ZHOOK_HANDLE
+     IF (LHOOK) CALL DR_HOOK('COTWO:CCPHOTO',0,ZHOOK_HANDLE)
      ZEPS(:)   = PEPSO(:)*(PCI(:) - PGAMMT(:))/(PCI(:) + 2.0*PGAMMT(:))
    !
    ! light response curve (kgCO2 kgAir-1 m s-1)
@@ -338,6 +350,7 @@ CONTAINS
                 /(PAM(:) + PRD(:))) )
      PPST(:)= MAX(-PRD(:),PPST(:))
    !
+   IF (LHOOK) CALL DR_HOOK('COTWO:CCPHOTO',1,ZHOOK_HANDLE)
    END SUBROUTINE CCPHOTO
    !
    !
@@ -368,6 +381,8 @@ CONTAINS
    !--------------------------------------------------------------------------------
    !
    !
+   REAL(KIND=JPRB) :: ZHOOK_HANDLE
+   IF (LHOOK) CALL DR_HOOK('COTWO:CCPHOTON',0,ZHOOK_HANDLE)
    ZCMIN(:) = (PGC(:)*PCSP(:) + PGMEST(:)*PGAMMT(:))/         &
                   (PGMEST(:)+PGC(:))
    !
@@ -376,6 +391,7 @@ CONTAINS
    PAMIN(:) = PGMEST(:)*(ZCMIN(:)-PGAMMT(:))
    !
    !
+   IF (LHOOK) CALL DR_HOOK('COTWO:CCPHOTON',1,ZHOOK_HANDLE)
    END SUBROUTINE CCPHOTON
    !
    !
@@ -419,6 +435,8 @@ CONTAINS
    !--------------------------------------------------------------------------------
    !
    !
+   REAL(KIND=JPRB) :: ZHOOK_HANDLE
+   IF (LHOOK) CALL DR_HOOK('COTWO:CCSTOM2',0,ZHOOK_HANDLE)
    ZAGR(:) = (PAN(:) + PRD(:))/(PAM(:) + PRD(:))   
    !
    ZDRAP(:)=MIN(1.0,PDS(:)/PDMAX(:))
@@ -435,6 +453,7 @@ CONTAINS
              PCI(:))/(2.0*(PCSP(:) - PCI(:))) )
    !
 
+   IF (LHOOK) CALL DR_HOOK('COTWO:CCSTOM2',1,ZHOOK_HANDLE)
    END SUBROUTINE CCSTOM2
    !
    !
@@ -458,8 +477,11 @@ CONTAINS
    ! leaf conductance:
    !
    !
+   REAL(KIND=JPRB) :: ZHOOK_HANDLE
+   IF (LHOOK) CALL DR_HOOK('COTWO:CCSTOM',0,ZHOOK_HANDLE)
    PGS(:) = XCO2TOH2O*PGSC(:) + PGC(:)
    !
+   IF (LHOOK) CALL DR_HOOK('COTWO:CCSTOM',1,ZHOOK_HANDLE)
    END SUBROUTINE CCSTOM
    !
    !
@@ -484,8 +506,11 @@ CONTAINS
    ! compute transpiration (kgH2O kgAir-1 m s-1) from specific
    ! humidity deficit
    !
+   REAL(KIND=JPRB) :: ZHOOK_HANDLE
+   IF (LHOOK) CALL DR_HOOK('COTWO:CCTRANSP',0,ZHOOK_HANDLE)
    PLEF(:) = PGS(:)*PDS(:)
    !
+   IF (LHOOK) CALL DR_HOOK('COTWO:CCTRANSP',1,ZHOOK_HANDLE)
    END SUBROUTINE CCTRANSP
 !	
 END SUBROUTINE COTWO

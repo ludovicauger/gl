@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_READ_ISBA_DATE
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE READ_ISBA_DATE(HPROGRAM,HINIT,KLUOUT,HATMFILE,HATMFILETYPE,&
@@ -26,6 +28,8 @@ END MODULE MODI_READ_ISBA_DATE
 !     #######################################################
       SUBROUTINE READ_ISBA_DATE(HPROGRAM,HINIT,KLUOUT,HATMFILE,HATMFILETYPE,&
                                 KYEAR,KMONTH,KDAY,PTIME,TPTIME)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *READ_ISBA_DATE* - routine to initialise de date TPTIME of MODD_SURF_ATM
@@ -99,6 +103,8 @@ LOGICAL                        :: GUNIF       ! flag for prescribed uniform fiel
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_ISBA_DATE',0,ZHOOK_HANDLE)
 YFILE     = '                         '
 YFILETYPE = '      '
 !
@@ -178,4 +184,5 @@ IF (KYEAR /= XUNDEF .AND. KMONTH /= XUNDEF .AND. KDAY /= XUNDEF .AND. PTIME /= X
 ENDIF
 !------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_ISBA_DATE',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_ISBA_DATE

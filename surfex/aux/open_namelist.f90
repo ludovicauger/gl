@@ -1,5 +1,7 @@
 !     #########################
       MODULE MODI_OPEN_NAMELIST
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
       SUBROUTINE OPEN_NAMELIST(HPROGRAM,HSCHEME,KLUNAM,HFILE)
@@ -16,6 +18,8 @@ END MODULE MODI_OPEN_NAMELIST
 !
 !     #######################################################
       SUBROUTINE OPEN_NAMELIST(HPROGRAM,HSCHEME,KLUNAM,HFILE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *OPEN_NAMELIST* - routine to open a namelist file
@@ -67,6 +71,8 @@ CHARACTER(LEN=28) :: YFILE
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OPEN_NAMELIST',0,ZHOOK_HANDLE)
 IF (PRESENT(HFILE)) THEN
   YFILE = HFILE
 ELSE
@@ -89,4 +95,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('OPEN_NAMELIST',1,ZHOOK_HANDLE)
 END SUBROUTINE OPEN_NAMELIST

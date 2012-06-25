@@ -1,6 +1,8 @@
 !     ######spl
      SUBROUTINE CH_AER_TRANS(KDIR, PM, PSIG0, PRG0, PN0, PRHOP0, PAERO,&
                       PCONC, PCTOTG, PCTOTA, PCCTOT,PFRAC,PMI,PMASK,GSCHEME)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   ############################################################
 !!
 !!    PURPOSE
@@ -68,6 +70,8 @@ REAL    :: ZINIRADIUSI, ZINIRADIUSJ
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_AER_TRANS',0,ZHOOK_HANDLE)
 IF (KDIR .EQ. 0) THEN 
 !
 !*       1.     TRANSFER FROM GAS TO AEROSOL MODULE
@@ -950,4 +954,5 @@ ENDDO
 END IF
 !
 !
+IF (LHOOK) CALL DR_HOOK('CH_AER_TRANS',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_AER_TRANS

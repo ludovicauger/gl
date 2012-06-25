@@ -1,5 +1,7 @@
       SUBROUTINE FAGIOT ( KNGRIB, KNBPDG, KNBCSP, KSTRON, KPUILA,
      S                    KDMOPL )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Ce sous-programme permet de modifier les options implicites
@@ -48,6 +50,8 @@ C**
 C     1.  -  CONTROLES ET INITIALISATIONS.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FAGIOT',0,ZHOOK_HANDLE)
       IF (LLPREA) THEN
 C
 C          A la premiere utilisation, appel au sous-programme "FARINE".
@@ -141,7 +145,10 @@ C
         INIMES=NIMSGA
       ENDIF
 C
-      IF (.NOT.LLFATA.AND.INIMES.NE.2) RETURN
+      IF (.NOT.LLFATA.AND.INIMES.NE.2)  THEN 
+        IF (LHOOK) CALL DR_HOOK('FAGIOT',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       CLNSPR='FAGIOT'
 C
@@ -153,5 +160,6 @@ C
       CALL FAIPAR (INUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,
      S             CLACTI,.FALSE.)
 C
-      RETURN
+ 
+      IF (LHOOK) CALL DR_HOOK('FAGIOT',1,ZHOOK_HANDLE)
       END

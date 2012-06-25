@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_PREP_OCEAN_UNIF
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_PREP_OCEAN_UNIF
 !     #################################################################################
 SUBROUTINE PREP_OCEAN_UNIF(KLUOUT,HSURF,PFIELD)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_OCEAN_UNIF* - prepares oceanic field from prescribed values
@@ -66,6 +70,8 @@ INTEGER :: JLEV
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_OCEAN_UNIF',0,ZHOOK_HANDLE)
 SELECT CASE(HSURF)
 !
 !*      3.1    oceanic temperature
@@ -105,4 +111,5 @@ CINTERP_TYPE='UNIF  '
 !
 !
 !-------------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PREP_OCEAN_UNIF',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_OCEAN_UNIF

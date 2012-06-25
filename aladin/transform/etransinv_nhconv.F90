@@ -57,6 +57,7 @@ SUBROUTINE ETRANSINV_NHCONV(&
 ! -------------
 !   13-Oct-2005 K. Yessad       : B-level parallelisation.
 !   07-Dec-2007 K. Yessad       : Phi-gw NH model.
+!   K. Yessad (Dec 2009): bug correction.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -64,7 +65,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMDIM   , ONLY : NFLSUR   ,NFLEVG
-USE YOMDYNA  , ONLY : NVDVAR   ,NPDVAR   ,LNH_PDVD ,LNH_GEOGW
+USE YOMDYNA  , ONLY : NVDVAR   ,NPDVAR   ,LNH_PDVD ,LNH_GEOGW,LRWSDLR
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPL      , &
  &                    SPI      ,SPSPD    ,SPSVD    ,SPSP     ,SPUB     , &
@@ -124,7 +125,7 @@ IF (LHOOK) CALL DR_HOOK('ETRANSINV_NHCONV',0,ZHOOK_HANDLE)
 IF (LNH_PDVD) THEN
 
   ! * vorticity, divergence, wind
-  IF ( NVDVAR == 4 ) CALL ESPEUV(SPVOR,SPDIV,SPUB,SPVB,PU,PV,NFLSUR,NFLEVG,1)
+  CALL ESPEUV(SPVOR,SPDIV,SPUB,SPVB,PU,PV,NFLSUR,NFLEVG,1)
 
   ! * temperature
   IF ( NVDVAR == 4 ) THEN
@@ -208,6 +209,34 @@ IF ( (LNH_PDVD.AND.NVDVAR == 4).OR.LNH_GEOGW ) THEN
     PI (1:NGPTOT,1:NFLEVG)=0.0_JPRB
     PIM(1:NGPTOT,1:NFLEVG)=0.0_JPRB
     PIL(1:NGPTOT,1:NFLEVG)=0.0_JPRB
+  ENDIF
+
+  ! * Rain, graupel and snow for AROME
+  PR(1:NGPTOT,1:NFLEVG) =0.0_JPRB
+  PS(1:NGPTOT,1:NFLEVG) =0.0_JPRB
+  PG(1:NGPTOT,1:NFLEVG) =0.0_JPRB
+
+ELSEIF (LNH_PDVD.AND.LRWSDLR.AND.NVDVAR == 3) THEN
+
+  ! * specific humidity
+  IF (YQ%LSP) THEN
+    CALL ESPEREE(NFLSUR,NFLEVG,SPQ,PQ)
+  ELSE
+    PQ (1:NGPTOT,1:NFLEVG)=0.0_JPRB
+  ENDIF
+
+  ! * specific mass of liquid
+  IF (YL%LSP) THEN
+    CALL ESPEREE(NFLSUR,NFLEVG,SPL,PL)
+  ELSE
+    PL (1:NGPTOT,1:NFLEVG)=0.0_JPRB
+  ENDIF
+
+  ! * specific mass of ice
+  IF (YI%LSP) THEN
+    CALL ESPEREE(NFLSUR,NFLEVG,SPI,PI)
+  ELSE
+    PI (1:NGPTOT,1:NFLEVG)=0.0_JPRB
   ENDIF
 
   ! * Rain, graupel and snow for AROME

@@ -1,4 +1,6 @@
     MODULE MODI_SURFACE_AERO_COND
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -42,6 +44,8 @@ END MODULE MODI_SURFACE_AERO_COND
 !   ######################################################################
     SUBROUTINE SURFACE_AERO_COND_1D(PRI, PZREF, PUREF, PVMOD, PZ0,&
                                     PZ0H, PAC, PRA, PCH           )
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ######################################################################
 !
 !!****  *SURFACE_AERO_COND*  
@@ -130,6 +134,8 @@ REAL, DIMENSION(SIZE(PRI)) :: ZZ0, ZZ0H, ZMU,          &
 !*       4.     Surface aerodynamic resistance for heat transfers
 !               -------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SURFACE_AERO_COND_1D',0,ZHOOK_HANDLE)
 ZZ0(:) = MIN(PZ0(:),PUREF(:)*0.5)
 ZZ0H(:) = MIN(ZZ0(:),PZ0H(:))
 ZZ0H(:) = MIN(ZZ0H(:),PZREF(:)*0.5)
@@ -168,6 +174,7 @@ PCH(:) = 1. / (PRA(:) * ZVMOD(:))
 !
 !
 !
+IF (LHOOK) CALL DR_HOOK('SURFACE_AERO_COND_1D',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !                                              functions used in the calculation
@@ -176,8 +183,11 @@ CONTAINS
   REAL, DIMENSION(:), INTENT(IN)     :: X
   REAL, DIMENSION(SIZE(X))           :: CHSTAR
   !
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('SURFACE_AERO_COND_1D:CHSTAR',0,ZHOOK_HANDLE)
   CHSTAR = 3.2165 + 4.3431*X + 0.5360*X*X - 0.0781*X*X*X
   !
+  IF (LHOOK) CALL DR_HOOK('SURFACE_AERO_COND_1D:CHSTAR',1,ZHOOK_HANDLE)
   END FUNCTION CHSTAR
   !
   !
@@ -185,8 +195,11 @@ CONTAINS
   REAL, DIMENSION(:), INTENT(IN)     :: X
   REAL, DIMENSION(SIZE(X))           :: PH
   !
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('SURFACE_AERO_COND_1D:PH',0,ZHOOK_HANDLE)
   PH = 0.5802 - 0.1571*X + 0.0327*X*X - 0.0026*X*X*X
   !
+  IF (LHOOK) CALL DR_HOOK('SURFACE_AERO_COND_1D:PH',1,ZHOOK_HANDLE)
   END FUNCTION PH                          
 !
 !-------------------------------------------------------------------------------

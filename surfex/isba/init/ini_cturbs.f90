@@ -1,4 +1,6 @@
 SUBROUTINE INI_CTURBS
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!
 !!****     *INI_CTURBS*  - routine to initialize the turbulence scheme 
 !!                        constants.
@@ -36,6 +38,8 @@ IMPLICIT NONE
 !
 !         1.1 Constant for dissipation of Tke
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INI_CTURBS',0,ZHOOK_HANDLE)
 XCED  = 0.845
 !       Redelsperger-Sommeria (1981) = 0.70
 !       Schmidt-Schumann      (1989) = 0.845
@@ -107,4 +111,5 @@ XASBL   = 0.5*( XALPSBL**(3./2.)*XKARMAN*XCED + XKARMAN/SQRT(XALPSBL)/XCMFS )
 XTKEMIN=1.E-4
 !
 
+IF (LHOOK) CALL DR_HOOK('INI_CTURBS',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_CTURBS

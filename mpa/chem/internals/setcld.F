@@ -2,6 +2,8 @@
       SUBROUTINE setcld(nz,z,nw,wl,
      $                  lwc, nlevel,
      $                  dtcld,omcld,gcld)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 CXXX      SUBROUTINE setcld(nz,z,nw,wl,dtcld,omcld,gcld)
 CKS:11===================================================================
 
@@ -119,6 +121,8 @@ CXXX      gd(3) = .85
 CXXX
 CXXX      zd(4) = 11.
 CXXX
+          REAL(KIND=JPRB) :: ZHOOK_HANDLE
+          IF (LHOOK) CALL DR_HOOK('SETCLD',0,ZHOOK_HANDLE)
           n = nlevel + 1
           if (n .gt. kdata) stop "SETCLD: not enough memory: KDATA"
           zd(1) = 0
@@ -184,5 +188,6 @@ C (can move wavelength loop outside if want to vary with wavelength)
    17 CONTINUE
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('SETCLD',1,ZHOOK_HANDLE)
       RETURN
       END

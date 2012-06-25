@@ -1,5 +1,7 @@
       SUBROUTINE MACHAR(IBETA,IT,IRND,NGRD,MACHEP,NEGEP,IEXP,MINEXP,
      *                  MAXEXP,EPS,EPSNEG,XMIN,XMAX)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C-----------------------------------------------------------------------
 C     This Fortran 77 subroutine is intended to determine the parameters
 C     of the floating-point arithmetic system specified below.  The
@@ -91,7 +93,9 @@ C     .. Statement Functions ..
       REAL CONV
 C     .. Statement Function definitions ..
 C-----------------------------------------------------------------------
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
       CONV(I) = REAL(I)
+      IF (LHOOK) CALL DR_HOOK('MACHAR',0,ZHOOK_HANDLE)
 C     .. Executable Statements ..
       ONE = CONV(1)
       TWO = ONE + ONE
@@ -256,6 +260,8 @@ C     -----------------------------------------------------------------
          IF (IBETA.EQ.2) XMAX = XMAX + XMAX
          IF (IBETA.NE.2) XMAX = XMAX*BETA
   340 CONTINUE
-  360 RETURN
+  360 CONTINUE 
+      IF (LHOOK) CALL DR_HOOK('MACHAR',1,ZHOOK_HANDLE)
+      RETURN
 C     ---------- LAST CARD OF MACHAR ----------
       END

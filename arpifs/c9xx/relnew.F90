@@ -5,18 +5,17 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDGNH    ,&
  & NDLON    ,NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NFLEVG   ,&
- & NSMAX    ,NMSMAX   ,NSEFRE   ,NSPEC2  
+ & NSMAX    ,NMSMAX   ,NSEFRE   ,NSPEC2
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NQUAD    ,LELAM
 USE YOMCST   , ONLY : RG
 USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTAGP   ,NTSTAGP  ,&
  & VALH     ,VBH      ,NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,&
- & RSTRET   ,VP00  
+ & RSTRET   ,VP00
 USE YOMLEG   , ONLY : RMU
-USE YOMCLA   , ONLY : NLISSP
+USE YOMCLA   , ONLY : LIPGD    ,NLISSP
 USE PTRSPOR  , ONLY : XRNM     ,XREV
 
-#ifdef DOC
 !**** *RELNEW*
 
 !     PURPOSE.
@@ -58,40 +57,42 @@ USE PTRSPOR  , ONLY : XRNM     ,XREV
 
 !     MODIFICATIONS.
 !     --------------
-!     Modified by R. EL Khatib : 94-03-08 comdeck PTRSPOR
-!     Modified by L.Isaksen    : 95-06-06 Reordering of spectral arrays
-!     Modified by M.Hamrud     : 95-12-22 Change of XREV,XPDS layout
-!     Modified by D.Giard      : 97-03-13 Options LDLSM and LELAM 
-!     Modified by P.Le Moigne  : 98-05-26 Read spectral orog. if pdg orog.
-!                                         doesn't exist in input file.
-!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!      - LRPOLE removed from YOMCT0, 'CALL CHIEN', 'CALL SPEREESM'.
-!      - LLPOLE renamed into LLFICP.
-!      - for spherical geometry, check that the output arrays PZM and PZR have
-!        no polar values and have their non polar values in elements
-!        1 to NGPTOTG.
-!     Modified by D. Giard : 99-06-11 Cleaning, land-sea mask conversion
-!     Modified by D. Giard : 00-09-15 message passing
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     Modified by D. Paradis & R. El Khatib : 04-07-22 GRIBEX
-!     Modified by D. Giard : 02-12-16 Importing an orography with a reduced 
-!                                     spectral resolution (from R. EL Khatib)
-!     Modified by D. Giard : 05-04-04 Update and cleaning
+!      R.EL Khatib : 94-03-08 comdeck PTRSPOR
+!      L.Isaksen   : 95-06-06 Reordering of spectral arrays
+!      M.Hamrud    : 95-12-22 Change of XREV,XPDS layout
+!      D.Giard     : 97-03-13 Options LDLSM and LELAM 
+!      P.Le Moigne : 98-05-26 Read spectral orog if pdg orog not in the input file
+!      K. YESSAD   : 98-08-10 removal of LRPOLE option.
+!        - LRPOLE removed from YOMCT0, 'CALL CHIEN', 'CALL SPEREESM'.
+!        - LLPOLE renamed into LLFICP.
+!        - for spherical geometry, check that the output arrays PZM and PZR have
+!          no polar values and have their non polar values in elements 1 to NGPTOTG.
+!      D. Giard    : 99-06-11 Cleaning, land-sea mask conversion
+!      D. Giard    : 00-09-15 message passing
+!      M.Hamrud   01-Oct-2003 CY28 Cleaning
+!      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
+!      D. Giard    : 02-12-16 Importing an orography with a reduced 
+!                             spectral resolution (from R. EL Khatib)
+!      D. Giard    : 05-04-04 Update and cleaning
+!      F.Taillefer : 09-10-23 Read pdg orog from PGD file
+!      S. Riette   : 09-11-02 Build land/sea mask from PGD file
+!     K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
-
-#endif
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPDG 
-LOGICAL           ,INTENT(IN)    :: LDLSM 
-LOGICAL           ,INTENT(INOUT) :: LDFIT 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZR(KPDG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZM(KPDG) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPDG
+LOGICAL           ,INTENT(IN)    :: LDLSM
+LOGICAL           ,INTENT(INOUT) :: LDFIT
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZR(KPDG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZM(KPDG)
+
+!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZSINLA(:),ZAHYBR(:),ZBHYBR(:)
-REAL(KIND=JPRB) :: ZRNM(NSPEC2),ZW(NDLON*(NDGLG+2))
+REAL(KIND=JPRB) :: ZRNM(NSPEC2),ZW(NDLON*(NDGLG+2)),ZW2(NDLON*(NDGLG+2))
 REAL(KIND=JPRB) :: ZEPS,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ZPREF
+REAL(KIND=JPRB) :: ZRG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTEGER(KIND=JPIM),ALLOCATABLE :: INLOPA(:),INOZPA(:),IMENG(:)
@@ -101,13 +102,18 @@ INTEGER(KIND=JPIM) :: IADR, IARI, IARP, IDEB, IINF, ILONG, IMES, &
  & INUM, INXLON, IPOSEX, IPUILA, IREP, IREPS, ISMAX, ISTRON, ITRONC, &
  & ITYPTR, J, JJ, JX, JY
 
-CHARACTER (LEN = 16) ::  CLNOMC
+CHARACTER (LEN = 16) :: CLNOMC
 
 LOGICAL :: LLFICP, LLNOTF, LLKEEP, LLEXIST, LLCOSP
 
+!     ------------------------------------------------------------------
+
+INTERFACE
+#include "chien.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
 #include "cchien.intfb.h"
-#include "chien.intfb.h"
 #include "ereespe.intfb.h"
 #include "esperee.intfb.h"
 #include "reespe.intfb.h"
@@ -115,8 +121,8 @@ LOGICAL :: LLFICP, LLNOTF, LLKEEP, LLEXIST, LLCOSP
 #include "spreord.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('RELNEW',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 IF (LELAM) THEN
   IADL(1:NDGLG)=NTSTAGP(1:NDGLG)-1
@@ -187,7 +193,7 @@ ENDIF
 IF (LELAM) THEN
 ! ALADIN
   IINF=-2
-  CALL CCHIEN(CLNOMC,INUM,IINF)
+  IF (.NOT.LIPGD) CALL CCHIEN(CLNOMC,INUM,IINF)
   IF (NLISSP == 1 .AND. IINF == -3) THEN
     CALL ABOR1('RELNEW : EXTENSION ZONES CANNOT DIFFER HERE ')
   ENDIF
@@ -220,6 +226,7 @@ IF (LELAM) THEN
 
 ! Check gridpoint orography
   CALL LFINFO(IREP,INUM,'SURFGEOPOTENTIEL',ILONG,IPOSEX)
+  IF (LIPGD) CALL LFINFO(IREP,INUM,'S1D_ZS',ILONG,IPOSEX)
   LLNOTF=IREP == 0.AND.ILONG == 0.AND.IPOSEX == 0
   IF (LLNOTF) THEN
 !   Gridpoint orography not available : use spectral one if possible
@@ -257,13 +264,26 @@ IF (LELAM) THEN
     ENDIF
   ELSE
 !   Gridpoint orography available
-    CALL FACILE(IREP,INUM,'SURF',1,'GEOPOTENTIEL',ZW,.FALSE.)
+    IF (LIPGD) THEN
+      CALL FACILE(IREP,INUM,'S1D_',1,'ZS',ZW2,.FALSE.)
+!    There's no extension zone in a PGD file, we have to shift data
+      ZW(:)=0._JPRB
+      DO JY=NDGUXG,NDGUNG,-1
+        DO JX=NDLUXG,NDLUNG,-1
+          ZW((JY-1)*NDLON+JX)=ZW2((JY-NDGUNG)*(NDLUXG-NDLUNG+1)+JX-NDLUNG+1)
+        ENDDO
+      ENDDO
+      ZRG=1._JPRB
+    ELSE
+      CALL FACILE(IREP,INUM,'SURF',1,'GEOPOTENTIEL',ZW,.FALSE.)
+      ZRG=RG
+    ENDIF
 !   Reading a smoother orography : no further spectral optimization  
     IF (NLISSP == 1) THEN
       DO JY=1,NDGLG
       DO JX=1,NDLON
         IADR=JX+IADL(JY)
-        XREV(IADR)=ZW((JY-1)*NDLON+JX)/RG
+        XREV(IADR)=ZW((JY-1)*NDLON+JX)/ZRG
       ENDDO
       ENDDO
       LDFIT=.FALSE.
@@ -275,13 +295,13 @@ IF (LELAM) THEN
       LDFIT=.TRUE.
     ENDIF 
     IF (IINF == -3) THEN
-      PZR(1:KPDG)= ZW(1:KPDG)/RG
+      PZR(1:KPDG)= ZW(1:KPDG)/ZRG
     ELSE
       INDEX1= 0
       INDEX2= (NDGUNG-1)*NDLON+NDLUNG-1
       DO JY=1,NDGUXG-NDGUNG+1
         DO JX=1,NDLUXG-NDLUNG+1
-          PZR(JX+INDEX1)= ZW(JX+INDEX2)/RG
+          PZR(JX+INDEX1)= ZW(JX+INDEX2)/ZRG
         ENDDO
         INDEX1= INDEX1+NDLUXG-NDLUNG+1
         INDEX2= INDEX2+NDLON
@@ -364,7 +384,33 @@ IF (LDLSM) THEN
 
 ! ALADIN
   IF (LELAM) THEN
-    CALL FACILE(IREP,INUM,'SURF',1,'IND.TERREMER',ZW,.FALSE.)
+    IF (LIPGD) THEN
+!    Field is not present when there's no sea point in domain
+      CALL LFINFO(IREP,INUM,'S1D_COVER001',ILONG,IPOSEX)
+      IF(IREP == 0.AND.ILONG == 0.AND.IPOSEX == 0) THEN
+        ZW(:)=0._JPRB
+      ELSE
+        CALL FACILE(IREP,INUM,'S1D_',1,'COVER001',ZW,.FALSE.)
+      ENDIF
+!    Field is not present when there's no lake point in domain
+      CALL LFINFO(IREP,INUM,'S1D_COVER002',ILONG,IPOSEX)
+      IF(IREP == 0.AND.ILONG == 0.AND.IPOSEX == 0) THEN
+        ZW2(:)=0._JPRB
+      ELSE
+        CALL FACILE(IREP,INUM,'S1D_',1,'COVER002',ZW2,.FALSE.)
+      ENDIF
+!    There's no extension zone in a PGD file, we have to shift data
+      DO JY=NDGUXG,NDGUNG,-1
+        DO JX=NDLUXG,NDLUNG,-1
+          ZW((JY-1)*NDLON+JX)= &
+              ANINT(1._JPRB-(ZW((JY-NDGUNG)*(NDLUXG-NDLUNG+1)+JX-NDLUNG+1) &
+                     +ZW2((JY-NDGUNG)*(NDLUXG-NDLUNG+1)+JX-NDLUNG+1)))
+!!! this formula presumes that SMASK=0.5
+        ENDDO
+      ENDDO
+    ELSE
+      CALL FACILE(IREP,INUM,'SURF',1,'IND.TERREMER',ZW,.FALSE.)
+    ENDIF
     IF (IINF == -3) THEN
       PZM(1:KPDG)= 1.0_JPRB-ZW(1:KPDG)
     ELSE
@@ -388,5 +434,6 @@ ENDIF
 
 CALL FAIRME(IREP,INUM,'KEEP')
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RELNEW',1,ZHOOK_HANDLE)
 END SUBROUTINE RELNEW

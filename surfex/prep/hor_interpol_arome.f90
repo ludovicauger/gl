@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_HOR_INTERPOL_AROME
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_HOR_INTERPOL_AROME
 !     #################################################################################
 SUBROUTINE HOR_INTERPOL_AROME(KLUOUT,PFIELDIN,PFIELDOUT)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *HOR_INTERPOL_AROME * - Interpolation from an AROME grid
@@ -76,6 +80,8 @@ INTEGER, DIMENSION(:), ALLOCATABLE  :: IX  ! number of points on each line
 !
 !*      1.    Allocations
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_AROME',0,ZHOOK_HANDLE)
 INO = SIZE(XLAT_OUT)
 !
 ALLOCATE(IMASKIN (NNI))
@@ -115,4 +121,5 @@ DEALLOCATE(IMASKIN )
 DEALLOCATE(IMASKOUT)
 
 !-------------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_AROME',1,ZHOOK_HANDLE)
 END SUBROUTINE HOR_INTERPOL_AROME

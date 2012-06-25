@@ -1,5 +1,7 @@
 !     ######################
       MODULE MODI_HYDRO_SGH
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################
 !
 !
@@ -95,6 +97,8 @@ END MODULE MODI_HYDRO_SGH
                              PPG_MELT,PMUF,PKSAT,PBCOEF,PMPOTSAT,      &
                              PKSAT_ICE,PD_ICE,PFSAT,PHORTON,PDUNNE,    &
                              PFFLOOD,PIFLOOD,PPFLOOD,PRUNOFFB, PRUNOFFD)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !     #####################################################################
 !
@@ -215,6 +219,8 @@ INTEGER                                    :: JWRK, INLVLD
 !
 !allocate
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('HYDRO_SGH',0,ZHOOK_HANDLE)
 ALLOCATE(ZPG_INI   (SIZE(PPG)))
 ALLOCATE(ZPG_WORK  (SIZE(PPG)))
 ALLOCATE(ZFSAT     (SIZE(PPG)))
@@ -507,4 +513,5 @@ DEALLOCATE(ZWWILT_AVG)
 DEALLOCATE(ZRUISDT   )
 DEALLOCATE(ZSOILWGHT )
 !
+IF (LHOOK) CALL DR_HOOK('HYDRO_SGH',1,ZHOOK_HANDLE)
 END SUBROUTINE HYDRO_SGH

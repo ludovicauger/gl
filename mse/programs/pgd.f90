@@ -1,5 +1,7 @@
 !     ###########
       PROGRAM PGD
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########
 !!
 !!    PURPOSE
@@ -47,6 +49,7 @@
 !                                  averaging is performed on subclass(=patch) of nature
 !!                08/03/01        add chemical emission treatment (D.Gazen)
 !!    Modification 15/10/01       allow namelists in different orders (I.Mallet)
+!     R. El Khatib 30-Apr-2010 Allocation of Surfex elementary surfaces
 !!
 !!
 !!                   ################################
@@ -89,6 +92,10 @@ INTEGER            :: IRET
 !------------------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PGD',0,ZHOOK_HANDLE)
+CALL ALLOC_SURFEX(1)
+
 CALL GOTO_SURFEX(1)
 ! 
 !
@@ -158,4 +165,5 @@ CLOSE(ILUOUT)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PGD',1,ZHOOK_HANDLE)
 END PROGRAM PGD

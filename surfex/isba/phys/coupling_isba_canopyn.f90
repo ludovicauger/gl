@@ -8,6 +8,8 @@ SUBROUTINE COUPLING_ISBA_CANOPY_n(HPROGRAM, HCOUPLING,                          
                PPEW_A_COEF, PPEW_B_COEF,                                                   &
                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
                HTEST                                                                       )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *COUPLING_ISBA_CANOPY_n * - Adds a SBL into ISBA
@@ -30,6 +32,7 @@ SUBROUTINE COUPLING_ISBA_CANOPY_n(HPROGRAM, HCOUPLING,                          
 !!    -------------
 !!      Original    09/2007
 !!      S. Riette   06/2009 Initialisation of XT, XQ, XU and XTKE on canopy levels
+!!      S. Riette   01/2010 Use of interpol_sbl to compute 10m wind diagnostic
 !----------------------------------------------------------------
 !
 USE MODE_THERMOS
@@ -55,6 +58,7 @@ USE MODI_ISBA_SNOW_FRAC
 USE MODI_WET_LEAVES_FRAC
 USE MODI_DRAG
 USE MODI_CLS_WIND
+USE MODI_INTERPOL_SBL
 !
 IMPLICIT NONE
 !
@@ -235,12 +239,18 @@ REAL, DIMENSION(SIZE(PTA))   ::ZWRMAX
 REAL, DIMENSION(SIZE(PTA))   ::ZCLS_WIND_ZON
 REAL, DIMENSION(SIZE(PTA))   ::ZCLS_WIND_MER
 REAL, DIMENSION(SIZE(PTA))   ::ZSUM
+
+INTEGER                      :: JJ
+REAL, DIMENSION(SIZE(PTA))   :: ZU10
+
 !-------------------------------------------------------------------------------------
 !
 !
 !*      1.     Preliminary computations of the SBL scheme
 !              ------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_CANOPY_N',0,ZHOOK_HANDLE)
 IF (LCANOPY) THEN
 !
 !*      1.1    Updates canopy vertical grid as a function of forcing height
@@ -508,7 +518,10 @@ CALL COUPLING_ISBA_n(HPROGRAM, GCOUPLING,                                       
 !*      3.     End if no canopy is used
 !              ------------------------
 !
-IF (.NOT. LCANOPY) RETURN
+IF (.NOT. LCANOPY)  THEN 
+  IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_CANOPY_N',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !-------------------------------------------------------------------------------------
 !
@@ -599,12 +612,21 @@ IF (N2M>=1) THEN
   XAVG_T2M(:) = XT(:,2)
   XAVG_Q2M(:) = XQ(:,2) / PRHOA(:)
   XAVG_HU2M(:)= MIN( XAVG_Q2M(:) / QSAT(XAVG_T2M(:),XP(:,2)) , 1.)
-  XAVG_ZON10M(:) = 0.
-  XAVG_MER10M(:) = 0.
-  WHERE (ZWIND>0.)
-    XAVG_ZON10M(:) = XU(:,5) * PU/ZWIND
-    XAVG_MER10M(:) = XU(:,5) * PV/ZWIND
-  ENDWHERE
+  CALL INTERPOL_SBL(XZ(:,:),XU(:,:),10.,ZU10(:))
+  DO JJ=1,SIZE(PTA)
+    IF (ZU10(JJ)/=XUNDEF) THEN
+      IF (ZWIND(JJ)>0.) THEN
+        XAVG_ZON10M(JJ) = ZU10(JJ) * PU(JJ)/ZWIND(JJ)
+        XAVG_MER10M(JJ) = ZU10(JJ) * PV(JJ)/ZWIND(JJ)
+      ELSE
+        XAVG_ZON10M(JJ) = 0.
+        XAVG_MER10M(JJ) = 0.
+      END IF
+    ELSE
+      XAVG_ZON10M(JJ) = XUNDEF
+      XAVG_MER10M(JJ) = XUNDEF
+    END IF
+  END DO
 END IF
 !
 !* Total friction due to surface averaged friction and averaged canopy drag
@@ -614,4 +636,5 @@ IF ((LCANOPY_DRAG .OR. CROUGH=='BE04') .AND. LSURF_BUDGET) THEN
 END IF
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_CANOPY_N',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLING_ISBA_CANOPY_n

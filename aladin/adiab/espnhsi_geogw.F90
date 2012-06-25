@@ -1,6 +1,6 @@
 SUBROUTINE ESPNHSI_GEOGW(&
  ! --- INPUT -----------------------------------------------------------------
- & CDCONF,KM,KSTA,KEND,LDONEM,&
+ & CDCONF,KM,KMLOC,KSTA,KEND,LDONEM,&
  ! --- INOUT -----------------------------------------------------------------
  & PSPVORG,PSPDIVG,PSPTG,PSPSPG,PSPSPDG,PSPSVDG)  
 
@@ -32,6 +32,7 @@ SUBROUTINE ESPNHSI_GEOGW(&
 !         INPUT:
 !          CDCONF    - configuration of work (see doc.)
 !          KM        - Zonal wavenumber
+!          KMLOC     - Zonal wavenumber (DM-local numbering)
 !          KSTA      - first column processed
 !          KEND      - last column processed
 !          LDONEM    - T if only one m if processed
@@ -61,21 +62,24 @@ SUBROUTINE ESPNHSI_GEOGW(&
 !     Modifications.
 !     --------------
 !       Original: Dec 2007 
+!       I. Santos, I. Martinez: (Mar 2010). Variable map factor for RTM.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF  
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMCST   , ONLY : ROMEGA   ,RD       ,RG       ,RCVD     ,RCPD
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
+USE YEMDIM   , ONLY : NISNAX
+USE YOMCST   , ONLY : RD       ,RG       ,RCVD     ,RCPD
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
 USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIFACI   ,&
- & SIVP     ,SITR     ,SITRA    ,&
+ & SIVP     ,SIHEG    ,SIHEG2   ,SITR     ,SITRA    ,&
  & TDT      ,BETADT   ,VESL     ,&
  & XIDT     ,LIMPF    ,LVERFLT  ,REPSVFVO ,REPSVFDI ,NLEVVF
-USE YOMLAP   , ONLY : NVALUE   
-USE YEMLAP   , ONLY : RLEPDIM  ,NPME     ,MVALUE
+USE YEMDYN   , ONLY : ESCGMAP  ,LESIDG
+USE YOMLAP   , ONLY : NVALUE   ,NSE0L 
+USE YEMLAP   , ONLY : RLEPDIM  ,RLEPINM  ,NPME     ,MVALUE
 USE YOMGEM   , ONLY : RSTRET
 USE YOMCVER  , ONLY : LVFE_DBCS,LVFE_DBCT,LVFE_DERIB
 
@@ -85,15 +89,16 @@ IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KM
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMLOC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 LOGICAL           ,INTENT(IN)    :: LDONEM 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVORG(NFLEVG,KSTA:KEND) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIVG(NFLEVG,KSTA:KEND) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTG(NFLEVG,KSTA:KEND) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPG(KSTA:KEND) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPDG(NFLEVG,KSTA:KEND)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSVDG(NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVORG(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIVG(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTG(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPG(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPDG(:,:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSVDG(:,:)
 
 !     ------------------------------------------------------------------
 
@@ -111,6 +116,11 @@ REAL(KIND=JPRB) :: ZSP(KSTA:KEND)
 REAL(KIND=JPRB) :: ZSDIVP(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZSPDIVP(NFLEVG,KSTA:KEND)
 
+REAL(KIND=JPRB) :: ZSDIVPL (NFLEVG,KM:NSMAX,4)
+REAL(KIND=JPRB) :: ZSPDIVPL(NFLEVG,KM:NSMAX,4)
+
+REAL(KIND=JPRB) :: ZPD(0:NSMAX), ZPE(0:NSMAX), ZPF(0:NSMAX)
+
 REAL(KIND=JPRB) :: ZW1(0:NFLEVG+1,KSTA:KEND)
 REAL(KIND=JPRB) :: ZW2(0:NFLEVG+1,KSTA:KEND)
 REAL(KIND=JPRB) :: ZW3(0:NFLEVG+1,KSTA:KEND)
@@ -118,12 +128,13 @@ REAL(KIND=JPRB) :: ZIN(0:NFLEVG+1,KSTA:KEND)
 REAL(KIND=JPRB) :: ZD_STST(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZGW_STST(NFLEVG,KSTA:KEND)
 
-INTEGER(KIND=JPIM) :: IM, IN, IOFF, ISP, ISPCOL, JLEV, JSP
+INTEGER(KIND=JPIM) :: IM, IN, IOFF, ISP, ISPCOL, JLEV, JSP, &
+ & ISE, II, JN, IS0, IS02
 
 REAL(KIND=JPRB) :: ZBDT, ZBDT2
 REAL(KIND=JPRB) :: ZCOEF, ZCOEG
 
-LOGICAL :: LL3D,LLDOSI,LLDOVERFLT,LLESIDG
+LOGICAL :: LL3D,LLDOSI,LLDOVERFLT
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -132,6 +143,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTERFACE
 #include "mxmaop.h"
 END INTERFACE
+
+#include "mxptma.h"
+#include "mxture.h"
+#include "mxturs.h"
 
 #include "abor1.intfb.h"
 #include "sitnu.intfb.h"
@@ -149,11 +164,10 @@ LLDOSI=LL3D.AND.(CDCONF == 'A'.OR.CDCONF == 'I'.OR.&
  & CDCONF == 'S' .OR. CDCONF == 'T')
 LLDOVERFLT=LL3D.AND.LVERFLT.AND.CDCONF == 'A'
 
-! future LESIDG: like LSIDG but for ALADIN in the case where:
+! LESIDG: like LSIDG but for ALADIN in the case where:
 !  - large domain where the variations of the mapping factor M are large.
 !  - type of projections where M is quasi constant on a latitude and
 !    M can be written as a low order polynomial of mu=sin(latitude).
-LLESIDG=.FALSE.
 
 IF (LIMPF) CALL ABOR1(' ESPNHSI_GEOGW: LIMPF=T not yet available in ALADIN')
 
@@ -267,10 +281,36 @@ IF (LLDOSI) THEN
   CALL MXMAOP(SIFACI,1,NFLEVG,ZW2(1:NFLEVG,KSTA:KEND),1,NFLEVG,ZSDIV,1,NFLEVG, &
    & NFLEVG,NFLEVG,ISPCOL)
 
-  IF (LLESIDG) THEN
-    ! LESIDG not yet coded.
+  IF (LESIDG) THEN
     !  km such as "n always >0": zsdiv=rlepinm*zd_stst-zbdt*zsdiv
     !  km such as "n can be 0": zsdiv=zd_stst-zbdt*rlepdim*zsdiv
+    IF (KM > 0) THEN
+      DO JLEV=1,NFLEVG
+        DO JSP=KSTA,KEND
+          IN=NVALUE(JSP+IOFF)
+          IM=MVALUE(JSP+IOFF)
+          ISP=NPME(IM)+IN
+          ZSDIV(JLEV,JSP)=RLEPINM(ISP)*ZD_STST(JLEV,JSP)&
+           & -ZBDT*ZSDIV(JLEV,JSP)
+        ENDDO
+      ENDDO
+    ELSE
+      DO JLEV=1,NFLEVG
+        DO JSP=KSTA,KEND
+          IN=NVALUE(JSP+IOFF)
+          IM=MVALUE(JSP+IOFF)
+          ISP=NPME(IM)+IN
+          ZSDIV(JLEV,JSP)=ZD_STST(JLEV,JSP)&
+           & -ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
+        ENDDO
+      ENDDO
+    ENDIF
+    DO JN=0,NSMAX
+      ZPD(JN)=ESCGMAP(1)
+      ZPE(JN)=ESCGMAP(2)
+      ZPF(JN)=ESCGMAP(3)
+    ENDDO
+
   ELSE
 
     DO JLEV=1,NFLEVG
@@ -294,12 +334,48 @@ IF (LLDOSI) THEN
   CALL MXMAOP(SIMI,1,NFLEVG,ZSDIV,1,NFLEVG,ZSDIVP,1,NFLEVG,&
    & NFLEVG,NFLEVG,ISPCOL)
 
-  IF (LLESIDG) THEN
-    ! LESIDG not yet coded.
+  IF (LESIDG) THEN
     ! - memory transfer zsdivp -> zsdivpl
     ! - km such as "n always >0": call to MXTURS, result in zspdivpl
     ! - km such as "n can be 0": two calls to MXTURE, result in zspdivpl
     ! - memory transfer zspdivpl -> zspdivp
+    IS0=NSE0L(KMLOC)
+    IS02=0
+    IF (KM == 0) THEN
+      II = 2
+    ELSE
+      II = 4
+    ENDIF
+    ZSDIVPL(:,:,:)=0.0_JPRB
+    ZSPDIVPL(:,:,:)=0.0_JPRB
+
+    DO JN=0,NISNAX(KM)
+      ISE=KSTA+4*JN
+      ZSDIVPL(:,JN,1:4)=ZSDIVP(:,ISE:ISE+3)
+    ENDDO
+    IF (KM > 0) THEN
+
+      !               Inversion of a symmetric matrix.
+
+      CALL MXTURS(NISNAX(KM)+1,NFLEVG,NFLEVG,II,&
+       & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
+       & ZSDIVPL,ZSPDIVPL)
+    ELSE
+
+      !               Inversion of a non-symmetric matrix.
+
+      CALL MXTURE(NISNAX(KM)+1,NFLEVG,NFLEVG,II,-2,.TRUE.,&
+       & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
+       & ZSDIVPL,ZSPDIVPL)
+      CALL MXTURE(NISNAX(KM)+1,NFLEVG,NFLEVG,II,3,.FALSE.,&
+       & SIHEG(1,IS0+1,1),SIHEG2(1,IS02+1,2),&
+       & SIHEG2(1,IS02+1,3),ZSDIVPL,ZSPDIVPL)
+    ENDIF
+
+    DO JN=0,NISNAX(KM)
+      ISE=KSTA+4*JN
+      ZSPDIVP(:,ISE:ISE+3)=ZSPDIVPL(:,JN,1:4)
+    ENDDO
   ELSE
 
     !             Case with NO Stretching :
@@ -329,12 +405,34 @@ IF (LLDOSI) THEN
   CALL MXMAOP(SIMO,1,NFLEVG,ZSPDIVP,1,NFLEVG,ZZSPDIVG,1,&
    & NFLEVG,NFLEVG,NFLEVG,ISPCOL)
 
-  IF (LLESIDG) THEN
-    ! LESIDG not yet coded.
+  IF (LESIDG) THEN
     ! - set zsdivpl and zspdivpl to zero.
     ! - memory transfer zzspdivg -> zsdivpl
     ! - call to MXPTMA: zspdivpl=(M**2)*zsdivpl
     ! - zhelp=zsdivpl
+    ZSDIVPL(:,:,:)=0.0_JPRB
+    ZSPDIVPL(:,:,:)=0.0_JPRB
+
+    !           Reorganisation of ZSDIVP (Back to the USSR)
+
+    DO JN=0,NISNAX(KM)
+      ISE=KSTA+4*JN
+      ZSDIVPL(:,JN,1:4)=ZZSPDIVG(:,ISE:ISE+3)
+    ENDDO
+
+    !        ZSPDIV=(DIVprim(t+dt)) --> ZPSPDIVG=(GMBAR**2 * DIVprim(t+dt)).
+
+    CALL MXPTMA(NISNAX(KM)+1,NFLEVG,NFLEVG,II,&
+     & ZPD, ZPE,ZPF, ZPE,ZPF,&
+     & ZSDIVPL,ZSPDIVPL)
+
+    !           Reorganisation of ZSPDIVPL
+
+    DO JN=0,NISNAX(KM)
+      ISE=KSTA+4*JN
+      ZHELP(:,ISE:ISE+3)=ZSPDIVPL(:,JN,1:4)
+    ENDDO
+
   ELSE
 
     !       ZZSPDIVG=(DIVprim(t+dt)) --> ZHELP=(GMBAR**2 * DIVprim(t+dt)) .

@@ -1,4 +1,6 @@
 MODULE MODE_SLTMBL
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
   !PURPOSE: 
   !Take input from ISBA land surface model and
@@ -84,6 +86,8 @@ contains
     integer             :: i                   !Counter for number of points (used in loops)
     
     !Allocate the local variables
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_SLTMBL:SALTFLUX_GET',0,ZHOOK_HANDLE)
     allocate (flg_mbl(KSIZE))
     allocate (frc_thr_ncr_drg(KSIZE))
     allocate (frc_thr_ncr_wtr(KSIZE))
@@ -125,6 +129,7 @@ contains
     deallocate (dst_slt_flx_rat_ttl)
     deallocate (ZCLAY)
 
+  IF (LHOOK) CALL DR_HOOK('MODE_SLTMBL:SALTFLUX_GET',1,ZHOOK_HANDLE)
   end subroutine saltflux_get
 
 END MODULE MODE_SLTMBL

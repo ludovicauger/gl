@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE gridw(nw,wl,wc,wu)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       IMPLICIT NONE
 
@@ -72,6 +74,8 @@ C     mopt = 2    Isaksen's grid
 C     mopt = 3    combined Kockarts/Isaksen grid
 C     mopt = 4    user-defined
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('GRIDW',0,ZHOOK_HANDLE)
       mopt = 2
       IF (mopt .EQ. 1) GO TO 1
       IF (mopt .EQ. 2) GO TO 2
@@ -166,5 +170,6 @@ C check grid for assorted improprieties:
 
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('GRIDW',1,ZHOOK_HANDLE)
       RETURN
       END

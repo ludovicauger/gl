@@ -1,4 +1,6 @@
 MODULE MODI_URBAN_EXCH_COEF
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 INTERFACE
 !
@@ -43,6 +45,8 @@ END MODULE MODI_URBAN_EXCH_COEF
 SUBROUTINE URBAN_EXCH_COEF(HZ0H, PZ0_O_Z0H, PTG, PQS, PEXNS, PEXNA, PTA, PQA,   &
                            PZREF, PUREF, PVMOD, PZ0,                            &
                            PRI, PCD, PCDN, PAC, PRA, PCH                        )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !          #######################################################################
 !
 !!****  *URBAN_DRAG*  
@@ -138,6 +142,8 @@ REAL,DIMENSION(SIZE(PTA)) :: ZDIRCOSZW     ! orography slope cosine
 !*      1.     Mascart 1995 exchange coefficients
 !              ----------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('URBAN_EXCH_COEF',0,ZHOOK_HANDLE)
 IF (HZ0H=='MASC95') THEN
 ! 
   ZZ0H = PZ0 / PZ0_O_Z0H ! fixed ratio for MASC95
@@ -187,4 +193,5 @@ ELSEIF(HZ0H=='BRUT82' .OR. HZ0H=='KAND07')THEN
 !
 END IF
 
+IF (LHOOK) CALL DR_HOOK('URBAN_EXCH_COEF',1,ZHOOK_HANDLE)
 END SUBROUTINE URBAN_EXCH_COEF

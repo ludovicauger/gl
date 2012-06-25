@@ -1,6 +1,8 @@
 !     ######spl
      SUBROUTINE CONVECT_CLOSURE_ADJUST_SHAL( KLON, KLEV, PADJ,                      &
                                              PUMF, PZUMF, PUER, PZUER, PUDR, PZUDR  )
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !    ################################################################################
 !
 !!**** Uses closure adjustment factor to adjust mass flux and to modify
@@ -81,6 +83,8 @@ INTEGER :: JK                       ! vertical loop index
 !*       0.3   Compute loop bounds
 !              -------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONVECT_CLOSURE_ADJUST_SHAL',0,ZHOOK_HANDLE)
 IKB  = 1 + JCVEXB 
 IKE  = KLEV - JCVEXT
 !
@@ -95,4 +99,5 @@ IKE  = KLEV - JCVEXT
           PUDR(:,JK)  = PZUDR(:,JK)   * PADJ(:)
      END DO
 !
+IF (LHOOK) CALL DR_HOOK('CONVECT_CLOSURE_ADJUST_SHAL',1,ZHOOK_HANDLE)
 END SUBROUTINE CONVECT_CLOSURE_ADJUST_SHAL

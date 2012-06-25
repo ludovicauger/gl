@@ -1,4 +1,6 @@
       SUBROUTINE FATRAN ( KREP,  KNUMER,  PCHAME, PCHAMS, LDOPT )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C      Sous-programme du logiciel de Fichiers ARPEGE permettant la
@@ -50,6 +52,8 @@ C**
 C     1.  -  CONTROLES ET INITIALISATIONS.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FATRAN',0,ZHOOK_HANDLE)
       KREP=0
       CALL FANUMU (KNUMER,IRANG)
 C
@@ -198,7 +202,10 @@ C
         INIMES=IXNVMS(IRANG)
       ENDIF
 C
-      IF (INIMES.EQ.0) RETURN
+      IF (INIMES.EQ.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('FATRAN',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       CLNSPR='FATRAN'
 C
@@ -207,5 +214,6 @@ C
       CALL FAIPAR (KNUMER,INIMES,KREP,LLFATA,CLMESS,CLNSPR,
      S               CLNSPR,.FALSE.)
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FATRAN',1,ZHOOK_HANDLE)
       END

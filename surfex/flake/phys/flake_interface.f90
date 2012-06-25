@@ -15,6 +15,8 @@ SUBROUTINE flake_interface (KI, &
                              Q_sensible, Q_latent ,Q_momentum, z0, z0t, Ri,                     &
 ! Switches to configure FLake runs
                              lflk_botsed, LWATFLX )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !------------------------------------------------------------------------------
 !
 ! Description:
@@ -237,6 +239,8 @@ TYPE (opticpar_medium), DIMENSION(KI) :: &
 ! albedo_water(:) = albedo_water_ref
 ! Use empirical formulation proposed by Mironov and Ritter (2004) for GME 
 !_nu albedo_ice   = albedo_whiteice_ref 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FLAKE_INTERFACE',0,ZHOOK_HANDLE)
 albedo_ice(:)   = EXP(-c_albice_MR*(tpl_T_f-T_sfc(:))/tpl_T_f)
 albedo_ice(:)   = albedo_whiteice_ref*(1._ireals-albedo_ice) + albedo_blueice_ref*albedo_ice
 ! Snow is not considered
@@ -361,5 +365,6 @@ ENDDO H_POINT_LOOP
 !  End calculations
 !==============================================================================
 
+IF (LHOOK) CALL DR_HOOK('FLAKE_INTERFACE',1,ZHOOK_HANDLE)
 END SUBROUTINE flake_interface
 

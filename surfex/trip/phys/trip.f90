@@ -1,5 +1,7 @@
 !######
 MODULE MODI_TRIP
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################
 !
 !
@@ -88,6 +90,8 @@ END MODULE MODI_TRIP
                        PFLOOD_STO,PSOUT,PGOUT,PHS,PHFLOOD,PVEL,         &
                        PFFLOOD,PQFR,PQRF,PVFIN,PVFOUT,PMEX,PMDEF,       &
                        PHSF,PSIN,KTRIP,KTSEPT,KTSTEP_END                )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###################################################################
 !
 !!****  *TRIP*  
@@ -200,6 +204,8 @@ INTEGER :: ILON, ILAT
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------!  
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TRIP',0,ZHOOK_HANDLE)
 ILON = SIZE(PLEN,1)
 ILAT = SIZE(PLEN,2)
 !
@@ -316,4 +322,5 @@ IF(OPRINT) &
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('TRIP',1,ZHOOK_HANDLE)
 END SUBROUTINE TRIP

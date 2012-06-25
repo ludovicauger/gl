@@ -1,5 +1,7 @@
       SUBROUTINE FAITOU ( KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA,
      S                    LDIMST, KNIMES, KNBARP, KNBARI, CDNOMC )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Sous-programme d'OUVERTURE d'une unite logique "Fichier ARPEGE"
@@ -81,6 +83,8 @@ C
 C     Controle sommaire sur les arguments...le reste est "sous-traite"
 C     au sous-programme LFIOUV.
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FAITOU',0,ZHOOK_HANDLE)
       IRANG=0
       IRANER=0
       IRANMS=0
@@ -560,7 +564,10 @@ C           Deverrouillage global eventuel.
 C
       IF (LLVERG) CALL LFIVER (VRGLAS,'OFF')
 C
-      IF (.NOT.LLFATA.AND.INIMES.EQ.0) RETURN
+      IF (.NOT.LLFATA.AND.INIMES.EQ.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('FAITOU',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       CLNSPR='FAITOU'
 C
@@ -586,5 +593,6 @@ C
      S               CLACTI(1:ILACTI),LLRLFI)
       ENDIF
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FAITOU',1,ZHOOK_HANDLE)
       END

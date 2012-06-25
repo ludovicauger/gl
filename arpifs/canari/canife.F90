@@ -15,6 +15,7 @@ SUBROUTINE CANIFE
 !**         R. El Khatib : 98-02-13  DIWRSPE -> DIWRSPE+SPREORD
 !**     S. Ivatek-Sahdan : 01-03-20  call DIWRSPE -> call DIWRSPE0
 !**         F. Taillefer : 04-08-04  on repasse en fichier points de grille
+!        R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
 !****-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -26,6 +27,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULASS
 USE YOMMP    , ONLY : MYPROC
 USE YOMOP    , ONLY : NAGDIO
 USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
+USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
 
 IMPLICIT NONE
 
@@ -36,7 +38,6 @@ REAL(KIND=JPRB) :: ZCH(NGPTOT,2*NFLEVG),ZFIELD(NGPTOTG,2*NFLEVG)
 INTEGER(KIND=JPIM) :: IND, IOPROC, IREP, JN, JPG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "diwrgrid.intfb.h"
 #include "suarpio.intfb.h"
 
 !**-------------------------------------------------------------------------
@@ -71,16 +72,14 @@ CALL SUARPIO(2)
 DO JN = 1,IND
   IF (NAGDIO(1,JN) /= MYPROC) THEN
     IOPROC=NAGDIO(1,JN)
-    CALL DIWRGRID(IOPROC,JN,0,NGPTOT,ZCH(1,JN))
-  ELSE
-    ZFIELD(1:NGPTOT,JN)=ZCH(1:NGPTOT,JN)
+    CALL DIWRGRID_SEND(IOPROC,1,ZCH(1,JN),JN)
   ENDIF
 ENDDO
 
 DO JN = 1,IND
   IF (NAGDIO(1,JN) == MYPROC) THEN
     IOPROC=NAGDIO(1,JN)
-    CALL DIWRGRID(IOPROC,JN,1,NGPTOTG,ZFIELD(1,JN))
+    CALL DIWRGRID_RECV(1,ZCH(1,JN),JN,ZFIELD(1,JN))
     CALL FAIENC(IREP,NULASS,'S',ILEV(JN),CLTYP(JN),ZFIELD(1,JN),.FALSE.)
   ENDIF
 ENDDO

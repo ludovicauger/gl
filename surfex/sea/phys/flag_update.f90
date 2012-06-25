@@ -1,6 +1,8 @@
 !-----------------------------------------------------------------
 !     #############################
       MODULE MODI_FLAG_UPDATE
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE FLAG_UPDATE(ONOWRITE_COVERS, ONOWRITE_CANOPY)
@@ -16,6 +18,8 @@ END MODULE MODI_FLAG_UPDATE
 !
 !     ########################################################################
       SUBROUTINE FLAG_UPDATE(ONOWRITE_COVERS, ONOWRITE_CANOPY)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !!****  *FLAG_UPDATE* - routine to modify selection of output fields
@@ -64,8 +68,11 @@ LOGICAL, INTENT(IN) :: ONOWRITE_CANOPY ! flag to (des)activate writing of canopy
 !              -------------------------------
 !
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FLAG_UPDATE',0,ZHOOK_HANDLE)
 LNOWRITE_COVERS = ONOWRITE_COVERS
 LNOWRITE_CANOPY = ONOWRITE_CANOPY
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('FLAG_UPDATE',1,ZHOOK_HANDLE)
 END SUBROUTINE FLAG_UPDATE

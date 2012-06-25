@@ -1,3 +1,4 @@
+!OPTION! -pvctl noifopt
 Subroutine rttov_integrate_tl( &
  & addcosmic,     &! in
  & addaerosl,     &

@@ -1,4 +1,6 @@
       SUBROUTINE PRANGL(J,OUNIT,RNM,TOL,EPS,RATIOQ,RATIOR,COSQR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C     .. Parameters ..
       INTEGER           MAXSTP
@@ -18,7 +20,12 @@ C     .. Data statements ..
       DATA              DIGIT/'0123456789abcdefghijklmnopqrstuvwxyz'/
 C     .. Executable Statements ..
 C
-      IF (J.LE.0) RETURN
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('PRANGL',0,ZHOOK_HANDLE)
+      IF (J.LE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('PRANGL',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       DO 20 I = 1, J
          IF (COSQR(I).EQ.0.0E0) THEN
             LINE(I:I) = '='
@@ -55,6 +62,7 @@ c        WRITE (OUNIT,FMT='(1X,A)') LINE(241:J)
             WRITE (OUNIT,FMT=99999) RATIOQ, RATIOR, RNM, TOL
          END IF
       END IF
+      IF (LHOOK) CALL DR_HOOK('PRANGL',1,ZHOOK_HANDLE)
       RETURN
 C
 99999 FORMAT (1X,1P,'(',D9.2,',',D9.2,')after PRO... new RNM =',D11.3,

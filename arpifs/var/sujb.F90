@@ -62,7 +62,8 @@ SUBROUTINE SUJB
 !        R. El Ouaraini 11-Feb-2008: add REDQGLOLAM
 !        L. Berre      06-Mar-2008 Remplace LDLATLONG by LSBLATLONG
 !        Y.Tremolet    27-Nov-2008 Option for no balance in stratosphere
-!     D. Dee        10-Oct-2008 generalise VarBC
+!        D. Dee        10-Oct-2008 generalise VarBC
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -75,24 +76,16 @@ USE VARBC_SETUP, ONLY : VARBC_SETUP_MIN
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMJG    , ONLY : &
- & L3DBGERR ,LCFCE    ,&
- & LSUBBG   ,&
- & LRDQERR  ,LSBLATLONG  ,&
- & LJB_SUPSAT,&
+ & L3DBGERR ,LCFCE    ,LSUBBG   ,LRDQERR  ,LSBLATLONG  ,LJB_SUPSAT,&
  & LJBTEST  ,LSPFCE   ,LJBENER  ,LFACHRO  ,&
  & LCLMSFCE ,LCORCOSU ,LCORCOSU_VCOR ,&
  & LJB_OMEGA_BALANCE  ,LJB_NONLINEAR_BALANCE ,&
- & LJB_NONLINEAR_CVHUM, LJB_NONLINEAR_CVO3, &
- & LJBBALBETA ,NPSMAX   ,&
- & NGEOBAL  ,NGEOCOR  ,NJBVERB  ,&
- & REDNMC   ,REDQGLOLAM   ,TMEANUVER, LEVSREDNMC, NLEVREDNMC, &
- & RAMENER  , LREDNMCQ, REDNMC_Q,&
- & RSCENER  , RJB_CSLEN,&
+ & LJB_NONLINEAR_CVHUM, LJB_NONLINEAR_CVO3,LJBBALBETA ,NPSMAX   ,&
+ & NGEOBAL  ,NGEOCOR  ,NJBVERB  ,REDNMC   ,REDQGLOLAM   ,TMEANUVER, &
+ & RAMENER  , LREDNMCQ, REDNMC_Q,RSCENER  , RJB_CSLEN,&
  & LJGNRSGP ,L_JBVCOORD, LJB_UNIVARIATE, LJB_TLBALSTAT, &
  & N_SPJB_VARS, SPJB_VARS_INFO, M_GRIBCODES, M_GRIBCODES_FCE, C_COR_STRINGS, &
- & NOFCEF ,&
- & REDINC  ,NLEV_REDINC, &
- & NAEROCV, JPAEROCV, &
+ & NOFCEF ,REDINC  ,NLEV_REDINC,NAEROCV, &
  & LBALSTRATO, NLEVBAL0, NLEVBAL1, &
  & ELC, LJB_OMEGA_BALANCE_RELAX, LJB_NONLINEAR_BALANCE_RELAX, &
  & LFLTBGVARENS, LFLTBGCALC, LOBJTRUNC, NSMAXT, NFLEVTR
@@ -107,6 +100,8 @@ USE YOM_YGFL , ONLY : YO3, YGFLC, YGFL, YGHG, NGHG, YGRG, NGRG, YAERO, NAERO
 USE YOMGRB, ONLY : NGRBLNSP, NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBAERLG, &
                  & NGRB21, NGRB22, NGRB23,NGRBNOXLOG
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IITNMI, JFIELD, ICODE, IGFL, &
@@ -116,18 +111,21 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: igrb2(:), igrb3(:)
 CHARACTER(LEN=8) :: CLSTRING
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "namjg.h"
 #include "namjbcodes.h"
-!      -----------------------------------------------------------
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUJB',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    Set default values.
 !              -------------------
 
 !        1.1 Set implicit default values
-
-IF (LHOOK) CALL DR_HOOK('SUJB',0,ZHOOK_HANDLE)
 
 LFLTBGVARENS = .TRUE.
 LFLTBGCALC   = .FALSE.
@@ -147,8 +145,6 @@ REDNMC_Q = 1.0_JPRB
 REDNMC     =  0.7_JPRB
 REDQGLOLAM =  1.3_JPRB
 RJB_CSLEN  = 1000.E3_JPRB
-LEVSREDNMC = .FALSE.
-NLEVREDNMC = 0
 NLEV_REDINC=0
 IF(NFLEVG == 91) NLEV_REDINC=4
 RAMENER = -1.0_JPRB

@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_PGD_CHEMISTRY
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PGD_CHEMISTRY(HPROGRAM,OCH_EMIS)
@@ -15,6 +17,8 @@ END MODULE MODI_PGD_CHEMISTRY
       
 !     ##############################################################
       SUBROUTINE PGD_CHEMISTRY(HPROGRAM,OCH_EMIS)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_CHEMISTRY* monitor for averaging and interpolations of physiographic fields
@@ -109,6 +113,8 @@ NAMELIST/NAM_CH_EMIS_PGD/ NEMIS_PGD_NBR,CEMIS_PGD_NAME,NEMIS_PGD_TIME,&
 !             ---------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PGD_CHEMISTRY',0,ZHOOK_HANDLE)
 NEMIS_PGD_NBR = 0  
 CEMIS_PGD_NAME(:)    = '                           '
 NEMIS_PGD_TIME(:)    = 0
@@ -218,4 +224,5 @@ DEALLOCATE(ZEMIS_FIELDS)
 
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PGD_CHEMISTRY',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_CHEMISTRY

@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_OROGRAPHY_FILTER
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE OROGRAPHY_FILTER(HGRID,PGRID_PAR,PSEA,KZSFILTER,PZS)
@@ -18,6 +20,8 @@ END MODULE MODI_OROGRAPHY_FILTER
 !
 !     ##############################################################
       SUBROUTINE OROGRAPHY_FILTER(HGRID,PGRID_PAR,PSEA,KZSFILTER,PZS)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *OROGRAPHY_FILTER* filters the orography
@@ -83,6 +87,8 @@ REAL, DIMENSION(:,:), ALLOCATABLE :: ZSEA! sea fraction in a 2D array
 !*    1.     Gets the geometry of the grid
 !            -----------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OROGRAPHY_FILTER',0,ZHOOK_HANDLE)
 CALL GET_GRID_DIM(HGRID,SIZE(PGRID_PAR),PGRID_PAR,GRECT,IX,IY)
 !
 !-------------------------------------------------------------------------------
@@ -90,9 +96,15 @@ CALL GET_GRID_DIM(HGRID,SIZE(PGRID_PAR),PGRID_PAR,GRECT,IX,IY)
 !*    2.     If grid is not rectangular, nothing is done
 !            -------------------------------------------
 !
-IF (.NOT. GRECT) RETURN
+IF (.NOT. GRECT)  THEN 
+  IF (LHOOK) CALL DR_HOOK('OROGRAPHY_FILTER',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
-IF (SIZE(PZS) /= IX * IY) RETURN
+IF (SIZE(PZS) /= IX * IY)  THEN 
+  IF (LHOOK) CALL DR_HOOK('OROGRAPHY_FILTER',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !
@@ -132,4 +144,5 @@ DEALLOCATE(ZSEA)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('OROGRAPHY_FILTER',1,ZHOOK_HANDLE)
 END SUBROUTINE OROGRAPHY_FILTER

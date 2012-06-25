@@ -1,4 +1,6 @@
 subroutine fillzero(cdent,cdsor)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------
 ! **** *fillzero* Remplacement des blancs de gauche par des zéros.
 ! --------------------------------------------------------------
@@ -19,19 +21,22 @@ subroutine fillzero(cdent,cdsor)
 implicit none
 INTEGER(KIND=4) :: JCAR
 character*(*) cdent,cdsor
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FILLZERO',0,ZHOOK_HANDLE)
 cdsor=' '
 do jcar=1,len_trim(cdent)
-	if(cdent(jcar:jcar) == ' ') then
-		cdsor(jcar:jcar)='0'
-	elseif(cdent(jcar:jcar) == '-') then
-		if(cdent(jcar-1:jcar-1) == ' ') then
-			cdsor(jcar:jcar)='0'
-			cdsor(1:1)='-'
-		else
-			cdsor(jcar:jcar)=cdent(jcar:jcar)
-		endif
-	else
-		cdsor(jcar:jcar)=cdent(jcar:jcar)
-	endif
+        if(cdent(jcar:jcar) == ' ') then
+                cdsor(jcar:jcar)='0'
+        elseif(cdent(jcar:jcar) == '-') then
+                if(cdent(jcar-1:jcar-1) == ' ') then
+                        cdsor(jcar:jcar)='0'
+                        cdsor(1:1)='-'
+                else
+                        cdsor(jcar:jcar)=cdent(jcar:jcar)
+                endif
+        else
+                cdsor(jcar:jcar)=cdent(jcar:jcar)
+        endif
 enddo
+IF (LHOOK) CALL DR_HOOK('FILLZERO',1,ZHOOK_HANDLE)
 end

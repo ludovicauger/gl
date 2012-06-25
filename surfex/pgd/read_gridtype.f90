@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_READ_GRIDTYPE
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_GRIDTYPE(HPROGRAM,HGRID,KGRID_PAR,KLU,OREAD,PGRID_PAR,KRESP)
@@ -19,6 +21,8 @@ END MODULE MODI_READ_GRIDTYPE
 !
 !     #########################################
       SUBROUTINE READ_GRIDTYPE(HPROGRAM,HGRID,KGRID_PAR,KLU,OREAD,PGRID_PAR,KRESP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *READ_GRID* - routine to initialise the horizontal grid of a scheme
@@ -75,6 +79,8 @@ INTEGER                         :: IRESP
 !
 !---------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE',0,ZHOOK_HANDLE)
 IF (OREAD) THEN
   IGRID_PAR = KGRID_PAR
 ELSE
@@ -86,6 +92,7 @@ ALLOCATE(ZGRID_PAR(IGRID_PAR))
 SELECT CASE (HGRID)
   CASE("NONE      ")
     DEALLOCATE(ZGRID_PAR)
+    IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE',1,ZHOOK_HANDLE)
     RETURN
 
   CASE ("CONF PROJ ")
@@ -114,4 +121,5 @@ IF (PRESENT(KRESP)) KRESP = IRESP
 DEALLOCATE(ZGRID_PAR)
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIDTYPE

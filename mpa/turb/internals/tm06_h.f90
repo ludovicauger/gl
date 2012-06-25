@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE TM06_H(KKB,KKE,PTSTEP,PZZ,PFLXZ,PBL_DEPTH)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
 !
 !
@@ -64,6 +66,8 @@ REAL                                     :: ZGROWTH  ! maximum BL growth rate
 !----------------------------------------------------------------------------
 !
 !* mixed boundary layer cannot grow more rapidly than 1800m/h
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TM06_H',0,ZHOOK_HANDLE)
 ZGROWTH = 2.0 ! (m/s)
 !
 !----------------------------------------------------------------------------
@@ -84,4 +88,5 @@ END DO
 WHERE(PBL_DEPTH(:,:)/=XUNDEF) PBL_DEPTH(:,:)=MIN(PBL_DEPTH(:,:),ZBL_DEPTH(:,:)+ZGROWTH*PTSTEP/2.)
 !
 !----------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('TM06_H',1,ZHOOK_HANDLE)
 END SUBROUTINE TM06_H

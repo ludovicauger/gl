@@ -5,7 +5,7 @@ SUBROUTINE LATTEX( &
  & PVCRSSA0F,PVCASRS0F,PVCRSSA9F,PRDLR0,PRDLR9,PVCW0F,PWDLW0F,&
  & PGAGT0L,PGAGT0M,PTOD0,PSPDS0,PLPD0,PDPD0,&
  & PGAGT9L,PGAGT9M,PTOD9,PSPDS9,PLPD9,PDPD9,&
- & PSGRTL,PSGRTM,PKAP,PVVEL,PRDELP,PEVEL,P3DIVG,PTNDPD,PTNDVD,PTNDGW,&
+ & PSGRTL,PSGRTM,PRDELP,PEVEL,PTNDT,PTNDPD,PTNDVD,PTNDGW,&
  & PNHXT0,PGWT0,PNHXT9,PGWT9,PGFL,&
  ! --- INPUT/OUTPUT -------------------------------------------
  & PGMV,PGMVT1,PB1, &
@@ -101,11 +101,9 @@ SUBROUTINE LATTEX( &
 !          PDPD9       - semi-implicit term at time t-dt for "gw" equation.
 !          PSGRTL      - semi-reduced zonal compon. of the pressure force grad.
 !          PSGRTM      - semi-reduced merid compon. of the pressure force grad.
-!          PKAP        - "R/cp" at full levels at t.
-!          PVVEL       - "omega/prehyd" at full levels a t.
 !          PRDELP      - "1/(pressure depth of layers)" at t.
 !          PEVEL       - "etadot (d prehyd/d eta)" at half levels at t.
-!          P3DIVG      - true 3D divergence at full levels at t.
+!          PTNDT       - [DT/Dt]_adiab
 !          PTNDPD      - adiabatic term in RHS of press dep equation.
 !          PTNDVD      - adiabatic term in RHS of vert div equation.
 !          PTNDGW      - adiabatic term in RHS of "gw" equation.
@@ -209,6 +207,7 @@ SUBROUTINE LATTEX( &
 !   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !   P. Bechtold+A. Untch 26-10-2008: add LEGWWMS switch for non-orogr. GWD
 !   F. Vana  15-Oct-2009: option NSPLTHOI
+!   K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -281,11 +280,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLPD9(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDPD9(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P3DIVG(NPROMNH,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDT(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDPD(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDVD(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDGW(NPROMNH,NFLEVG) 
@@ -592,20 +589,11 @@ DO JLEV=1,NFLEVG
       ZMOY1T(JROF,JLEV)=ZMOY1T(JROF,JLEV)*PRDLR0(JROF,JLEV,JP_ASRF)
     ENDDO
   ENDIF
-  IF (LNHDYN) THEN
-    DO JROF=KST,KPROF
-      ZMOY1T(JROF,JLEV)=ZMOY1T(JROF,JLEV)&
-       & +PDTS2*(1.0_JPRB-( 1.0_JPRB/(1.0_JPRB-PKAP(JROF,JLEV)) ))&
-       & *PGMV(JROF,JLEV,YT0%MT)*P3DIVG(JROF,JLEV) &
-       & +PDTS2*ZCMSLP*(RCORDIH(JLEV)-RCORDIH(JLEV-1))*ZWT0(JROF)*POROG(JROF)
-    ENDDO
-  ELSE
-    DO JROF=KST,KPROF
-      ZMOY1T(JROF,JLEV)=ZMOY1T(JROF,JLEV)&
-       & +PDTS2*PKAP(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MT)*PVVEL(JROF,JLEV)&
-       & +PDTS2*ZCMSLP*(RCORDIH(JLEV)-RCORDIH(JLEV-1))*ZWT0(JROF)*POROG(JROF)
-    ENDDO
-  ENDIF
+  DO JROF=KST,KPROF
+    ZMOY1T(JROF,JLEV)=ZMOY1T(JROF,JLEV)&
+     & +PDTS2*PTNDT(JROF,JLEV)&
+     & +PDTS2*ZCMSLP*(RCORDIH(JLEV)-RCORDIH(JLEV-1))*ZWT0(JROF)*POROG(JROF)
+  ENDDO
 
 ENDDO
 

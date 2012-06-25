@@ -8,6 +8,7 @@ USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,LMINIM   ,LELAM    ,NPROC&
                     &,NCONF
 USE SATS_MIX , ONLY : SUSATS
+USE YOMCLMICST,ONLY : SETUP_CLMICST
 USE MPL_MODULE,ONLY : MPL_BARRIER
 
 !**** *SU0YOMA*  - INITIALIZE LEVEL 0 COMMONS AND SOME HIGHER (PART 1)
@@ -53,6 +54,7 @@ USE MPL_MODULE,ONLY : MPL_BARRIER
 !      SUNMI  - INITIALIZE COMMON YOMNMI FOR NORMAL MODE INITIALIZATION
 !      SUINI - INITIALIZE COMMON YEMINI FOR FOR DIG. FIL. INI. AND ALADIN-NMI
 !      SUCST  - INITIALIZE CONSTANTS
+!      SUCST_IFSAUX  - INITIALIZE CONSTANTS FOR XRD/IFSAUX LIBRARY
 !      SUTRAJP- INITIALIZE CONTROL OF THE ADJOINT PHYSICS
 !      SUNDDH - LECTURE NAMELIST DIAGNOSTICS DDH
 !      SUTIM  - INITIALIZE COMPUTER TIME
@@ -115,6 +117,7 @@ USE MPL_MODULE,ONLY : MPL_BARRIER
 !        C. Temperton  : 06-09-05 avoid calling SUJB if NCONF=201
 !        R. El Khatib  24-Jul-2009 Setup satellite sensors if .not.LOBS
 !        K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
+!        R. El Khatib  29-Mar-2010 suclmicst moved in the setup.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -160,6 +163,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suvwrk.intfb.h"
 #include "sujfh.intfb.h"
 #include "su_surf_flds.intfb.h"
+
+INTERFACE
+#include "sucst_ifsaux.h"
+END INTERFACE
 
 !     ------------------------------------------------------------------
 
@@ -229,6 +236,7 @@ CALL SUNMI
 !*    Initialize constants
 WRITE(NULOUT,*) '------ Set up constants -------------',CLINE
 CALL SUCST(NULOUT,NINDAT,NSSSSS,NPRINTLEV)
+CALL SUCST_IFSAUX
 
 !*    Initialize control of physical parameterizations
 WRITE(NULOUT,*) '-- Set up physical parameterizations ',CLINE
@@ -326,6 +334,10 @@ ENDIF
 !*    Initialize diagnostics on physical tendencies
 WRITE(NULOUT,*) '------ Set up diagnostics on phys. tendencies -',CLINE
 CALL SUCHET
+
+!*    Initialise constants of microphysics scheme ICE3
+WRITE(NULOUT,*) '------ Set up  constants of microphysics scheme ICE3 -',CLINE
+CALL SETUP_CLMICST
 
 !*    Allocate grid point and spectral arrays
 WRITE(NULOUT,*) '------ Set up : array allocations ------',CLINE

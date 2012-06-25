@@ -1,5 +1,7 @@
 !     ######spl
 SUBROUTINE AROINI_CSTMNH(KULOUT,OWTOTL,OCARTESIAN)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !**** INI_CSTMNH *  - Initiallize MesoNH Physics constantes
 !**   Interface.
@@ -58,6 +60,8 @@ LOGICAL, INTENT(IN) :: OCARTESIAN
 !        1.1 Set implicit default values for MODD_PARAMETERS
 !       les variables sont initialisées dans le module lui même 
 !        1.2 Set implicit default values for MODD_CST
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AROINI_CSTMNH',0,ZHOOK_HANDLE)
 CALL INI_CST
 
 !        1.3 Set implicit default values for MODD_CONF
@@ -120,5 +124,6 @@ WRITE(UNIT=KULOUT,FMT='('' XPI = '',E10.4,''XKARMAN = '',E10.4,&
  &XGAMW,XBETAW,XALPW,XGAMI,XBETAI,XALPI 
 
 !   ---------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('AROINI_CSTMNH',1,ZHOOK_HANDLE)
 RETURN
 END SUBROUTINE AROINI_CSTMNH 

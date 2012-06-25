@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_DEFAULT_TRIP
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE DEFAULT_TRIP(HGROUNDW,HVIT,OFLOODT,ODIAG_CPL,     &
@@ -33,6 +35,8 @@ END MODULE MODI_DEFAULT_TRIP
       SUBROUTINE DEFAULT_TRIP(HGROUNDW,HVIT,OFLOODT,ODIAG_CPL,      &
                               OTRIP_DIAG_MISC,ONCPRINT, OPRINT_TRIP,&
                               PTSTEP_COUPLING,PTRIP_TSTEP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !!****  *DEFAULT_TRIP* - routine to set default values for the configuration for ISBA
@@ -94,6 +98,8 @@ REAL,     INTENT(OUT)          :: PTRIP_TSTEP     ! TRIPTime Step
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEFAULT_TRIP',0,ZHOOK_HANDLE)
 HGROUNDW        = 'DEF'
 HVIT            = 'DEF'   
 OFLOODT         = .FALSE.
@@ -107,4 +113,5 @@ PTRIP_TSTEP     = 3600.
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEFAULT_TRIP',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_TRIP

@@ -1,4 +1,6 @@
 MODULE MODI_INIT_WRITE_BIN
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 INTERFACE 
 
@@ -23,6 +25,8 @@ END MODULE MODI_INIT_WRITE_BIN
 !---------------------------------------------------
 !     ######################
       SUBROUTINE INIT_WRITE_BIN(HREC,KPATCH,OWFL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################
 !
 !!****  *INIT_WRITE_BIN_n* Initialize array name to be written and associated
@@ -67,6 +71,8 @@ INTEGER                             :: IRECLEN
 LOGICAL                             :: LMATCH
 !
 !------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_WRITE_BIN',0,ZHOOK_HANDLE)
 IPVAR=JPVAR
 !
 IF ( COUNT(CVAR(:)=='                ') == IPVAR ) THEN
@@ -185,5 +191,6 @@ NIND=IVAR
 !
 !------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INIT_WRITE_BIN',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_WRITE_BIN
 

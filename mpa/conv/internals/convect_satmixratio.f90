@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE CONVECT_SATMIXRATIO( KLON,                          &
                                       PPRES, PT, PEW, PLV, PLS, PCPH )      
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!**** Compute vapor saturation mixing ratio over liquid water
@@ -75,6 +77,8 @@ REAL    :: ZEPS           ! R_d / R_v
 !
 !-------------------------------------------------------------------------------
 !
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('CONVECT_SATMIXRATIO',0,ZHOOK_HANDLE)
     ZEPS      = XRD / XRV
 !
     ZT(:)     = MIN( 400., MAX( PT(:), 10. ) ) ! overflow bound
@@ -86,4 +90,5 @@ REAL    :: ZEPS           ! R_d / R_v
 !    
     PCPH(:)   = XCPD + XCPV * PEW(:)                     ! compute C_ph 
 !
+IF (LHOOK) CALL DR_HOOK('CONVECT_SATMIXRATIO',1,ZHOOK_HANDLE)
 END SUBROUTINE CONVECT_SATMIXRATIO

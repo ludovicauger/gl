@@ -1,5 +1,5 @@
 SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
-     &            PLNPR,PALPH,PU,PV,PT,PQ,PQO3,PQLI,PQICE,PNEB,PTS,PLSM,&
+     &            PLNPR,PALPH,PU,PV,PT,PQ,PQO3,PQLI,PQICE,PNEB,PTS,PITM,&
      &            PUCLS,PVCLS,PTCLS,PQCLS,&
      &            PTBMSAT7,PTBMSAT8,PTBMSAT9,PTBGOES11,PTBGOES12,PTBMTSAT1)
 
@@ -32,7 +32,7 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   ! PQICE        : SPECIFIC HUMIDITY OF SOLID WATER FOR RADIATION.
   ! PNEB         : FRACTIONAL CLOUDINESS FOR RADIATION.
   ! PTS          : SURFACE LAYER TEMPERATURE.
-  ! PLSM         : LAND/SEA MASK.
+  ! PITM         : LAND/SEA MASK.
   ! PUCLS        : U-COMPONENT OF WIND AT 10 METERS (DIAGNOSTIC).
   ! PVCLS        : V-COMPONENT OF WIND AT 10 METERS (DIAGNOSTIC).
   ! PTCLS        : TEMPERATURE AT 2 METERS (DIAGNOSTIC).
@@ -43,23 +43,22 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   ! PTB          : BRIGHTNESS TEMPERATURE (K)
   ! PTBCLD       : CLOUD-AFFECTED BRIGHTNES TEMPERATURE (K)
   
-!       R. El Khatib 27-Jul-2009 Interface to rttov_ec
   
   USE PARKIND1  ,ONLY : JPIM     ,JPRB
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   
   USE YOMCST   , ONLY : RPI,RA
   USE YOMCT0   , ONLY : NPRINTLEV
-  USE YOMDIM   , ONLY : NPPM
+  USE YOMDIM   , ONLY : NFLEVG, NPPM
   USE YOMMTS   , ONLY : NSAT   ,NTYPE, LUBIQUITAIRE
   USE YOMDIMO  , ONLY : NLSAT , NMXTCHU, NPNSAV   ,NPNSSV
   
   USE YOMTVRAD , ONLY : NJPPF   ,RADPRE  &
-       &                    ,NVALCHAN,NVALCHAN_MTS,O3CLRT &
+       &                    ,NVALCHAN_MTS,O3CLRT &
        &                    ,SATGRP_TABLE
   USE SATS_MIX , ONLY : LRTTOV_INTERPOL
   USE YOMRIP   , ONLY : RCODEC, RSIDEC, RCOVSR, RSIVSR
-  USE YOMLUN_IFSAUX, ONLY : NULOUT, NULERR
+  USE CPARAM   , ONLY : JPNAV
   
   
   IMPLICIT NONE
@@ -77,25 +76,25 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   REAL(KIND=JPRB) ,INTENT(IN) :: PGELAM(KLON)
   REAL(KIND=JPRB) ,INTENT(IN) :: POROG(KLON)
   REAL(KIND=JPRB) ,INTENT(IN) :: PTS(KLON)
-  REAL(KIND=JPRB) ,INTENT(IN) :: PLSM(KLON)
+  REAL(KIND=JPRB) ,INTENT(IN) :: PITM(KLON)
   REAL(KIND=JPRB) ,INTENT(IN) :: PTCLS(KLON)
   REAL(KIND=JPRB) ,INTENT(IN) :: PQCLS(KLON)
   REAL(KIND=JPRB) ,INTENT(IN) :: PUCLS(KLON)
   REAL(KIND=JPRB) ,INTENT(IN) :: PVCLS(KLON)
 
-  REAL(KIND=JPRB) ,INTENT(IN) :: PAPRS(KLON,0:KLEV)
-  REAL(KIND=JPRB) ,INTENT(IN) :: PQO3(KLON,0:KLEV)
+  REAL(KIND=JPRB) ,INTENT(IN) :: PAPRS(KLON,0:NFLEVG)
+  REAL(KIND=JPRB) ,INTENT(IN) :: PQO3(KLON,0:NFLEVG)
 
-  REAL(KIND=JPRB) ,INTENT(IN) :: PAPRSF(KLON,KLEV)
-  REAL(KIND=JPRB) ,INTENT(IN) :: PLNPR(KLON,KLEV)
-  REAL(KIND=JPRB) ,INTENT(IN) :: PALPH(KLON,KLEV)
-  REAL(KIND=JPRB) ,INTENT(IN) :: PU(KLON,KLEV)
-  REAL(KIND=JPRB) ,INTENT(IN) :: PV(KLON,KLEV)
-  REAL(KIND=JPRB) ,INTENT(IN) :: PT(KLON,KLEV)
-  REAL(KIND=JPRB) ,INTENT(IN) :: PQ(KLON,KLEV)
-  REAL(KIND=JPRB) ,INTENT(IN) :: PQLI(KLON,KLEV)
-  REAL(KIND=JPRB) ,INTENT(IN) :: PQICE(KLON,KLEV)
-  REAL(KIND=JPRB) ,INTENT(IN) :: PNEB(KLON,KLEV)
+  REAL(KIND=JPRB) ,INTENT(IN) :: PAPRSF(KLON,NFLEVG)
+  REAL(KIND=JPRB) ,INTENT(IN) :: PLNPR(KLON,NFLEVG)
+  REAL(KIND=JPRB) ,INTENT(IN) :: PALPH(KLON,NFLEVG)
+  REAL(KIND=JPRB) ,INTENT(IN) :: PU(KLON,NFLEVG)
+  REAL(KIND=JPRB) ,INTENT(IN) :: PV(KLON,NFLEVG)
+  REAL(KIND=JPRB) ,INTENT(IN) :: PT(KLON,NFLEVG)
+  REAL(KIND=JPRB) ,INTENT(IN) :: PQ(KLON,NFLEVG)
+  REAL(KIND=JPRB) ,INTENT(IN) :: PQLI(KLON,NFLEVG)
+  REAL(KIND=JPRB) ,INTENT(IN) :: PQICE(KLON,NFLEVG)
+  REAL(KIND=JPRB) ,INTENT(IN) :: PNEB(KLON,NFLEVG)
 
   REAL(KIND=JPRB) ,INTENT(OUT) :: PTBMSAT7(KLON,2), PTBMSAT8(KLON,8), PTBMSAT9(KLON,8)
   REAL(KIND=JPRB) ,INTENT(OUT) :: PTBGOES11(KLON,4), PTBGOES12(KLON,4), PTBMTSAT1(KLON,4)
@@ -109,15 +108,14 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   ! ZPXP5,ZPXPD5 : Intermediate variables (see PPINIT)
   REAL(KIND=JPRB) :: ZTSTAR5(KLON)
   REAL(KIND=JPRB) :: ZT05(KLON)
-  REAL(KIND=JPRB) :: ZPXP5(KLON,0:KLEV,NPPM)
-  REAL(KIND=JPRB) :: ZPXPD5(KLON,0:KLEV,NPPM)
+  REAL(KIND=JPRB) :: ZPXP5(KLON,0:NFLEVG,NPPM)
+  REAL(KIND=JPRB) :: ZPXPD5(KLON,0:NFLEVG,NPPM)
 
 
   ! ZANGL        : Satellite local zenith angle (deg) .
   ! ZANGA        : Satellite local azimuth angle (deg)
   ! ZANGS        : Solar zenith angle at surface (deg)
   ! ZANGSA       : Relative sat. solar azimuth angle.
-  ! ZGRODY       : Grody type MW emissivity coeffs
   ! ISAT         : Satellite index
   REAL(KIND=JPRB) :: ZANGL(NJPPF)
   REAL(KIND=JPRB) :: ZANGS(NJPPF)
@@ -126,48 +124,37 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
 
   CHARACTER(LEN=3) :: CLPP
   INTEGER(KIND=JPIM) :: ICOUNT(KLON)
-  REAL(KIND=JPRB), ALLOCATABLE :: ZPRES(:,:),ZCV(:,:)
+  REAL(KIND=JPRB) :: ZPRES(KLON,NLSAT)
+  REAL(KIND=JPRB), ALLOCATABLE :: ZCV(:,:)
 
-  REAL(KIND=JPRB), ALLOCATABLE :: ZTQOPP5(:,:,:)
-  REAL(KIND=JPRB), ALLOCATABLE :: ZHPPH(:,:,:)
+  REAL(KIND=JPRB) :: ZTQOPP5(KLON,NLSAT,JPNAV+2)
+  REAL(KIND=JPRB) :: ZHPPH(KLON,NLSAT,JPNAV+2)
   REAL(KIND=JPRB), ALLOCATABLE :: ZROFIN(:,:)
   REAL(KIND=JPRB), ALLOCATABLE :: ZROFOUT(:,:)
 
-  REAL(KIND=JPRB) :: ZQLI0(KLON,KLEV)
-  REAL(KIND=JPRB) :: ZQICE0(KLON,KLEV)
-  REAL(KIND=JPRB) :: ZNEB0(KLON,KLEV)
-
-  REAL(KIND=JPRB) :: ZU1(KLON,0:KLEV)
-  REAL(KIND=JPRB) :: ZV1(KLON,0:KLEV)
-  REAL(KIND=JPRB) :: ZT1(KLON,0:KLEV)
-  REAL(KIND=JPRB) :: ZQO31(KLON,0:KLEV)
-  REAL(KIND=JPRB) :: ZQ1(KLON,0:KLEV)
-  REAL(KIND=JPRB) :: ZQLI1(KLON,0:KLEV)
-  REAL(KIND=JPRB) :: ZQICE1(KLON,0:KLEV)
-  REAL(KIND=JPRB) :: ZNEB1(KLON,0:KLEV)
+  REAL(KIND=JPRB) :: ZU1(KLON,0:NFLEVG)
+  REAL(KIND=JPRB) :: ZV1(KLON,0:NFLEVG)
+  REAL(KIND=JPRB) :: ZT1(KLON,0:NFLEVG)
+  REAL(KIND=JPRB) :: ZQO31(KLON,0:NFLEVG)
+  REAL(KIND=JPRB) :: ZQ1(KLON,0:NFLEVG)
+  REAL(KIND=JPRB) :: ZQLI1(KLON,0:NFLEVG)
+  REAL(KIND=JPRB) :: ZQICE1(KLON,0:NFLEVG)
+  REAL(KIND=JPRB) :: ZNEB1(KLON,0:NFLEVG)
 
   INTEGER(KIND=JPIM)   :: IPMOTOV
   INTEGER(KIND=JPIM)   :: JLEV
 
   INTEGER(KIND=JPIM) :: ILON,IPACK,ILONFIN,IDONE,JJPACK
   INTEGER(KIND=JPIM) :: INSAV,INSSV,ISAT,ICHPF
-  REAL(KIND=JPRB) :: ZPPRES(NLSAT)
-  REAL(KIND=JPRB) :: ZGRODY(6,NJPPF)
   INTEGER(KIND=JPIM) :: ISURF(NJPPF)
   REAL(KIND=JPRB) :: ZSAV(NPNSAV,NJPPF)
   REAL(KIND=JPRB) :: ZSSV(NPNSSV,NJPPF)
-  REAL(KIND=JPRB), DIMENSION(NJPPF*NMXTCHU)  :: ZTAUSFC,ZEMIS
-  INTEGER(KIND=JPIM) :: ICHID(NJPPF*NMXTCHU)
-  INTEGER(KIND=JPIM) :: IPFID(NJPPF*NMXTCHU)
+  REAL(KIND=JPRB), ALLOCATABLE    :: ZTAUSFC(:),ZEMIS(:)
+  INTEGER(KIND=JPIM), ALLOCATABLE :: ICHID(:), IPFID(:) ! (NJPPF*NMXTCHU)
 
-  REAL(KIND=JPRB)                              :: ZTBCLD(NJPPF*NMXTCHU),ZTBCLD_INT(KLON,NMXTCHU)
+  REAL(KIND=JPRB)                              :: ZTBCLD_INT(KLON,NMXTCHU)
 
-  REAL(KIND=JPRB), ALLOCATABLE                 :: ZCVM(:,:,:)
-  REAL(KIND=JPRB), ALLOCATABLE                 :: ZPAP(:,:)
-  REAL(KIND=JPRB), ALLOCATABLE                 :: ZPAPH(:,:)
-  REAL(KIND=JPRB), ALLOCATABLE                 :: ZCLDEMIS(:,:)
   INTEGER(KIND=JPIM), ALLOCATABLE              :: IFAIL(:)
-  INTEGER(KIND=JPIM), ALLOCATABLE              :: INCH(:) ! <== number of channels
   REAL(KIND=JPRB), ALLOCATABLE                 :: ZTBCLR(:)
   REAL(KIND=JPRB), ALLOCATABLE                 :: ZRADCLR(:)
   REAL(KIND=JPRB), ALLOCATABLE                 :: ZTBTOT(:)
@@ -176,15 +163,14 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   REAL(KIND=JPRB), ALLOCATABLE                 :: ZRADCLDLEV(:,:)
   REAL(KIND=JPRB), ALLOCATABLE                 :: ZOBS(:)
   REAL(KIND=JPRB), ALLOCATABLE                 :: ZVAROUT(:,:)
-  REAL(KIND=JPRB), ALLOCATABLE                 :: ZAIT(:,:)
-  REAL(KIND=JPRB), ALLOCATABLE                 :: ZAIS(:,:)
   REAL(KIND=JPRB), ALLOCATABLE                 :: ZTAU(:,:)
-  REAL(KIND=JPRB), ALLOCATABLE                 :: ZAV(:,:,:)
+  REAL(KIND=JPRB) :: ZAV(NLSAT,JPNAV+2,NJPPF)
+  REAL(KIND=JPRB), ALLOCATABLE                 :: ZPPRES(:,:)
   REAL(KIND=JPRB), ALLOCATABLE                 :: ZZLAT(:)
   REAL(KIND=JPRB), ALLOCATABLE                 :: ZOROG(:)
 
   INTEGER(KIND=JPIM) :: JSERIES,ILONLOC,JCH,JFIELD,INLAMTOP,JLON
-  INTEGER(KIND=JPIM) :: INAV, ICHANMAX, IC, IJPNSAT
+  INTEGER(KIND=JPIM) :: INAV, ICHANMAX, IC, IJPNSAT,IMXCHPF,IERR
   REAL(KIND=JPRB) :: ZDG2RAD
   REAL(KIND=JPRB) :: ZLAT,ZLON,ZLONSAT,ZGAMMA,ZCOSGAMMA,ZHSAT,ZANGLRAD
   REAL(KIND=JPRB) :: ZANGSRAD,ZMU0
@@ -193,76 +179,24 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   LOGICAL :: LL_LINTERP, LLCLOUD, LL_RETR_EMIS_TSKIN
   LOGICAL :: LL_TRACER(4)
 
-  !INTEGER(KIND=JPIM) :: ISTYPE(NJPPF)
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   INTERFACE
 #include "getcparam.h"
   END INTERFACE
 
-#include "rttov_ec.h"
-
+#include "abor1.intfb.h"
 #include "ppinit.intfb.h"
 #include "ctstar.intfb.h"
-#include "abor1.intfb.h"
 #include "ppobsa.intfb.h"
+#include "rttov_ec.h"
+#include "rttov_ec_alloc.h"
 #include "extrap.intfb.h"
 
 
   IF (LHOOK) CALL DR_HOOK('MTS_PHYS',0,ZHOOK_HANDLE)
 
-
-  !-------------------------------------------------
-  ! Default initialization.
-  !-------------------------------------------------
-
-
-  CALL GETCPARAM(KNAV=INAV,KJPNSAT=IJPNSAT)
-  ALLOCATE(ZAV(NLSAT,INAV+2,NJPPF))
-  ZDG2RAD=RPI/180._JPRB
-  ZHSAT=35800000._JPRB
-
-  PTBMSAT7(:,:)=0._JPRB
-  PTBMSAT8(:,:)=0._JPRB
-  PTBMSAT9(:,:)=0._JPRB
-  PTBGOES11(:,:)=0._JPRB
-  PTBGOES12(:,:)=0._JPRB
-  PTBMTSAT1(:,:)=0._JPRB
-
-  LL_TRACER(:)=.FALSE.
-
-  !                 1. PREPARATION OF INTERPOLATION
-  !                 -------------------------------
-
-  CALL PPINIT (KLON,KIDIA,KFDIA,KLEV,PAPRS,PAPRSF,ZPXP5,ZPXPD5)
-
-  !*                  COMPUTE T* AND T0
-
-  CALL CTSTAR(KLON,KIDIA,KFDIA,                            &
-       &           PT(KIDIA:KFDIA,KLEV),PAPRS(KIDIA:KFDIA,KLEV),&
-       &           PAPRSF(KIDIA:KFDIA,KLEV),POROG,ZTSTAR5,ZT05)
-
-  !               2. Postprocess T, q and O3 to fix pressure levels
-  !               -------------------------------------------------
-
-  !*             Switches
-
-  !*              Types of TOVS/RAD1C/SSMI/REO3 processing
-  !                 LLTOVCC=Cloud cleared radiances, with 1D-Var
-  !                 LLRAD1C=Calibrated 'raw' radiances, no 1D-Var
-  !                 LLREO3=Retrieved ozone layers
-  !                 SSMI is LLTOVCC. METEOSAT is LLRAD1C
-
-  ALLOCATE(ZPRES(KLON,NLSAT))
-  ALLOCATE(ZHPPH(KLON,NLSAT,INAV+2))
-  ALLOCATE(ZTQOPP5(KLON,NLSAT,INAV+2))
-
-  ICOUNT(:)=NLSAT
-  DO JLEV=1,NLSAT
-     ZPRES(KIDIA:KFDIA,JLEV)=RADPRE(JLEV)
-  ENDDO
-
-  ILON=KFDIA-KIDIA+1
+  IF (KFDIA > KLON) CALL ABOR1('MTS_PHYS: KFDIA > KLON')
   IF (KIDIA /= 1) THEN
 
      !-------------------------------------------------
@@ -276,23 +210,73 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   ENDIF
 
   !-------------------------------------------------
+  ! Default initialization.
+  !-------------------------------------------------
+
+  IERR=0
+  LL_TRACER(:)=.FALSE.
+  CALL GETCPARAM(KNAV=INAV,KJPNSAT=IJPNSAT)
+  ZDG2RAD=RPI/180._JPRB
+  ZHSAT=35800000._JPRB
+
+  PTBMSAT7(:,:)=0._JPRB
+  PTBMSAT8(:,:)=0._JPRB
+  PTBMSAT9(:,:)=0._JPRB
+  PTBGOES11(:,:)=0._JPRB
+  PTBGOES12(:,:)=0._JPRB
+  PTBMTSAT1(:,:)=0._JPRB
+
+  !                 1. PREPARATION OF INTERPOLATION
+  !                 -------------------------------
+
+  CALL PPINIT (KLON,KIDIA,KFDIA,NFLEVG,PAPRS(1:KLON,0:NFLEVG),&
+               & PAPRSF(1:KLON,1:NFLEVG),                     &
+               & ZPXP5(1:KLON,0:NFLEVG,1:NPPM),               &
+               & ZPXPD5(1:KLON,0:NFLEVG,1:NPPM))
+
+  !*                  COMPUTE T* AND T0
+
+  CALL CTSTAR(KLON,KIDIA,KFDIA,                            &
+       &           PT(KIDIA:KFDIA,NFLEVG),PAPRS(KIDIA:KFDIA,NFLEVG),&
+       &           PAPRSF(KIDIA:KFDIA,NFLEVG),POROG,ZTSTAR5,ZT05)
+
+  !               2. Postprocess T, q and O3 to fix pressure levels
+  !               -------------------------------------------------
+
+  !*             Switches
+
+  !*              Types of TOVS/RAD1C/SSMI/REO3 processing
+  !                 LLTOVCC=Cloud cleared radiances, with 1D-Var
+  !                 LLRAD1C=Calibrated 'raw' radiances, no 1D-Var
+  !                 LLREO3=Retrieved ozone layers
+  !                 SSMI is LLTOVCC. METEOSAT is LLRAD1C
+
+!  ALLOCATE(ZAV(NLSAT,INAV+2,NJPPF)) 
+!  ALLOCATE(ZPRES(KLON,NLSAT)) 
+!  ALLOCATE(ZHPPH(KLON,NLSAT,INAV+2)) 
+!  ALLOCATE(ZTQOPP5(KLON,NLSAT,INAV+2)) 
+
+  ICOUNT(:)=NLSAT
+  DO JLEV=1,NLSAT
+     ZPRES(KIDIA:KFDIA,JLEV)=RADPRE(JLEV)
+  ENDDO
+
+  ILON=KFDIA-KIDIA+1
+
+  !-------------------------------------------------
   ! Copy NFLEVG arrays on (NFLEVG+1) arrays.
   !-------------------------------------------------
 
-  DO JLEV=1,KLEV
+  DO JLEV=1,NFLEVG
      DO JLON=KIDIA,KFDIA
-        ZQLI0(JLON,JLEV)= PQLI(JLON,JLEV)
-        ZQICE0(JLON,JLEV)=PQICE(JLON,JLEV)
-        ZNEB0(JLON,JLEV)= PNEB(JLON,JLEV)
-
         ZU1(JLON,JLEV)=PU(JLON,JLEV)
         ZV1(JLON,JLEV)=PV(JLON,JLEV)
         ZT1(JLON,JLEV)=PT(JLON,JLEV)
         ZQ1(JLON,JLEV)=PQ(JLON,JLEV)
         ZQO31(JLON,JLEV)=PQO3(JLON,JLEV)
-        ZQLI1(JLON,JLEV)=ZQLI0(JLON,JLEV)
-        ZQICE1(JLON,JLEV)=ZQICE0(JLON,JLEV)
-        ZNEB1(JLON,JLEV)=ZNEB0(JLON,JLEV)
+        ZQLI1(JLON,JLEV)= PQLI(JLON,JLEV)
+        ZQICE1(JLON,JLEV)=PQICE(JLON,JLEV)
+        ZNEB1(JLON,JLEV)=PNEB(JLON,JLEV)
      ENDDO
   ENDDO
   DO JLON=KIDIA,KFDIA
@@ -313,11 +297,16 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   !-------------------------------------------------
 
   CLPP='TVC'
-  CALL PPOBSA(KLON,ILON,NLSAT,CLPP,NTYPE,ICOUNT,ZPRES,POROG,&
-       &           PAPRS,PAPRSF,ZPXP5,ZPXPD5,                    &
-       &           ZU1,ZV1,ZT1,ZQ1,ZQO31,ZQLI1,ZQICE1,ZNEB1,     &
-       &           ZTSTAR5,ZT05,PLNPR,PALPH,                     &
-       &           INAV+2,ZHPPH)
+  ! PRINT*,'MTS_PHYS',KLON,ILON
+  CALL PPOBSA(KLON,ILON,NLSAT,CLPP,NTYPE,ICOUNT(1:KLON),             &
+       &  ZPRES(1:KLON,1:NLSAT),POROG(1:KLON),PAPRS(1:KLON,0:NFLEVG),&
+       &  PAPRSF(1:KLON,1:NFLEVG),ZPXP5(1:KLON,0:NFLEVG,1:NPPM),     &
+       &  ZPXPD5(1:KLON,0:NFLEVG,1:NPPM),ZU1(1:KLON,0:NFLEVG),       &
+       &  ZV1(1:KLON,0:NFLEVG),ZT1(1:KLON,0:NFLEVG),ZQ1(1:KLON,0:NFLEVG),&
+       &  ZQO31(1:KLON,0:NFLEVG),ZQLI1(1:KLON,0:NFLEVG),&
+       &  ZQICE1(1:KLON,0:NFLEVG),ZNEB1(1:KLON,0:NFLEVG),       &
+       &  ZTSTAR5(1:KLON),ZT05(1:KLON),PLNPR(1:KLON,1:NFLEVG),PALPH(1:KLON,1:NFLEVG), &
+       &  INAV+2,ZHPPH(1:KLON,1:NLSAT,1:INAV+2))
   ZPRES = ZPRES/100.
 
   DO JLEV=1,NLSAT
@@ -325,18 +314,19 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
       ! Temperature
       ZTQOPP5(JLON,JLEV,1)=ZHPPH(JLON,JLEV,1)
       ! specific humidity
-      ZTQOPP5(JLON,JLEV,2)=ZHPPH(JLON,JLEV,2)
-      IF (ZHPPH(JLON,JLEV,2) < 0.0000000001) ZTQOPP5(JLON,JLEV,2)=0.0_JPRB
+      ZTQOPP5(JLON,JLEV,2)=MAX(ZHPPH(JLON,JLEV,2),1.e-10_JPRB )
       ! Ozone: output from PPOBSA not used,
       ! amelioration temporaire pour l'O3 en prenant la climato fournie par RTTOV
       ! stockee dans le module YOMTVRAD
       ZTQOPP5(JLON,JLEV,3)=O3CLRT(JLEV)
       ! Cloud liquid water
       ZTQOPP5(JLON,JLEV,4)=ZHPPH(JLON,JLEV,5)
-      IF (ZHPPH(JLON,JLEV,5) < 0.0000000001) ZTQOPP5(JLON,JLEV,4)=0.0_JPRB
+      IF (ZHPPH(JLON,JLEV,4) > 0.01_JPRB) &
+        & ZTQOPP5(JLON,JLEV,4)=ZHPPH(JLON,JLEV,5) /ZHPPH(JLON,JLEV,4)
       ! Cloud ice water
       ZTQOPP5(JLON,JLEV,5)=ZHPPH(JLON,JLEV,6)
-      IF (ZHPPH(JLON,JLEV,6) < 0.0000000001) ZTQOPP5(JLON,JLEV,5)=0.0_JPRB
+      IF (ZHPPH(JLON,JLEV,5) > 0.01_JPRB) &
+        & ZTQOPP5(JLON,JLEV,5)=ZHPPH(JLON,JLEV,6) /ZHPPH(JLON,JLEV,4)
       ! Cloud content
       ZTQOPP5(JLON,JLEV,6)=ZHPPH(JLON,JLEV,4)
     ENDDO
@@ -361,9 +351,7 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
         ZTQOPP5(KIDIA:KFDIA,JLEV,1)=ZROFOUT(KIDIA:KFDIA,JLEV)
      ENDDO
      DEALLOCATE(ZROFIN,ZROFOUT)
-     DEALLOCATE(ZHPPH)
   ENDIF
-
   !              Cloudy radiance computation
   !              ------------------------------
 
@@ -394,9 +382,6 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
      ! *      mask initialisation for each satellite
      ! *       -------------------------------------
      ZMASK=1._JPRB
-     ! *       Pressure Pa--> hPa
-     ! *       -------------------------
-     ZPPRES(1:NLSAT)=RADPRE(1:NLSAT)/100._JPRB
 
      ! *       Make packets, Call RT-code.
      ! *       --------------------------------
@@ -412,6 +397,11 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
         ELSE
            ILONLOC=NJPPF
         ENDIF
+
+        ALLOCATE(ICHID(ILONLOC*ICHANMAX)) 
+        ALLOCATE(IPFID(ILONLOC*ICHANMAX))
+        ALLOCATE(ZTAUSFC(ILONLOC*ICHANMAX))
+        ALLOCATE(ZEMIS(ILONLOC*ICHANMAX))
 
         ! *      Set indices of TOVS channels.
         ! *      ----------------------------------
@@ -430,18 +420,12 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
         ! Allocate arrays.
         !-------------------------------------------------
 
-        ALLOCATE (ZCVM(ILONLOC,KLEV,INAV))
         ALLOCATE (ZCV(2,ILONLOC))
-        ALLOCATE (ZPAP(ILONLOC,KLEV))
-        ALLOCATE (ZPAPH(ILONLOC,KLEV+1))
         ALLOCATE (IFAIL(ILONLOC))
         ALLOCATE (ZTAU(NLSAT,ICHPF))
-        ALLOCATE (ZCLDEMIS(ICHPF,KLEV))
-        ALLOCATE (ZAIT(ICHPF,KLEV+1))
-        ALLOCATE (ZAIS(ICHPF,KLEV+1))
-        ALLOCATE (INCH(ILONLOC))
         ALLOCATE (ZZLAT(ILONLOC))
         ALLOCATE (ZOROG(ILONLOC))
+        ALLOCATE (ZPPRES(NLSAT,ILONLOC))
         ALLOCATE (ZTBCLR(ICHPF))
         ALLOCATE (ZTBTOT(ICHPF))
         ALLOCATE (ZRADCLR(ICHPF))
@@ -451,38 +435,31 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
         ALLOCATE (ZOBS(ICHPF))
         ALLOCATE (ZVAROUT(4,ICHPF))
 
+        IMXCHPF=ICHANMAX*ILONLOC
+        LLCLOUD=.TRUE.
+        !! IF (KFDIA < KLON) LLCLOUD=.FALSE.
+        LL_LINTERP=.FALSE.
+        CALL RTTOV_EC_ALLOC(IFAIL(1), ISAT, IMXCHPF, ILONLOC, NLSAT, &
+         &    LLCLOUD, LL_LINTERP, 1_JPIM)
+        IF (IFAIL(1) /= 0) CALL ABOR1('MTS_PHYS: PROBLEM IN RTTOV_EC_ALLOC 1')
+
+
         ! *    Temperature, WV and O3 - RTTOV levels
         ! *    ------------------------------------------
 
         DO JFIELD=1,INAV+2
-           DO JLON=1,ILONLOC
-              ZAV(:,JFIELD,JLON)=ZTQOPP5(JLON+IDONE,:,JFIELD)
-           ENDDO
-        ENDDO
-
-        ! *    T, CC, CLW, CIW - model levels
-        ! *    -----------------------------------
-
-        DO JLEV=1,KLEV
-           DO JLON=1,ILONLOC
-              ZCVM(JLON,JLEV,1)=PT(JLON+IDONE,JLEV)
-              ZCVM(JLON,JLEV,2)=PNEB(JLON+IDONE,JLEV)
-
-              ZCVM(JLON,JLEV,3)=PQLI(JLON+IDONE,JLEV)
-              ZCVM(JLON,JLEV,4)=PQICE(JLON+IDONE,JLEV)
-
-              ZPAP(JLON,JLEV)=PAPRSF(JLON+IDONE,JLEV)/100._JPRB
-              ZPAPH(JLON,JLEV+1)=PAPRS(JLON+IDONE,JLEV)/100._JPRB
-           ENDDO
+          DO JLON=1,ILONLOC
+            ZAV(1:NLSAT,JFIELD,JLON)=ZTQOPP5(IDONE+JLON,1:NLSAT,JFIELD)
+          ENDDO
         ENDDO
 
         DO JLON=1,ILONLOC
 
+           ZPPRES(1:NLSAT,JLON) = ZPRES(JLON+IDONE,1:NLSAT)
            !-------------------------------------------------
            ! First half level pressure.
            !-------------------------------------------------
 
-           ZPAPH(JLON,1)=PAPRS(JLON+IDONE,0)/100._JPRB
 
            !-------------------------------------------------
            ! 2m and 10m values.
@@ -490,7 +467,7 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
 
            ZSAV(1,JLON)=PTCLS(JLON+IDONE)
            ZSAV(2,JLON)=MAX(1.E-07_JPRB,PQCLS(JLON+IDONE))
-           ZSAV(3,JLON)=PAPRS(JLON+IDONE,KLEV)/100._JPRB
+           ZSAV(3,JLON)=PAPRS(JLON+IDONE,NFLEVG)/100._JPRB
            ZSAV(4,JLON)=PUCLS(JLON+IDONE)
            ZSAV(5,JLON)=PVCLS(JLON+IDONE)
 
@@ -498,8 +475,7 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
            ! Surface properties.
            !-------------------------------------------------
 
-           ISURF(JLON)=1-NINT(PLSM(JLON+IDONE)) ! Surface type (0=land, 1=sea, 2=ice/snow)
-           !                       ISTYPE(JLON)=NINT(PLSM(JLON+IDONE))+1 ! Surface type index; 1=sea, 2=land
+           ISURF(JLON)=1-NINT(PITM(JLON+IDONE)) ! Surface type (0=land, 1=sea, 2=ice/snow)
 
            ZOROG(JLON)=POROG(JLON+IDONE)
            ZZLAT(JLON)=ASIN(PGEMU(JLON+IDONE))
@@ -574,12 +550,6 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
 
            ZANGA(JLON)=0._JPRB
            ZANGSA(JLON)=0._JPRB
-
-           !-------------------------------------------------
-           ! Grody type MW emissivity coeffs.
-           !-------------------------------------------------
-
-           ZGRODY(:,JLON)=1._JPRB
         ENDDO
 
         ! *   Perform radiative transfer calculations
@@ -587,11 +557,6 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
 
         INSAV=5
         INSSV=6
-
-        DO JFIELD=1,ILONLOC
-           INCH(JFIELD) = ICHANMAX
-        ENDDO
-
 
         IF( LRTTOV_INTERPOL )THEN
            ! WARNING ! NOT PHASED YET !
@@ -601,8 +566,6 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
            ! WARNING ! Preliminary version of code using RTTOV 9
            ! Not yet validated - Vincent Guidard
 
-           LL_LINTERP = .FALSE.
-           LLCLOUD = .TRUE.
            LL_RETR_EMIS_TSKIN = .FALSE.
            
            ZCV(1,:)=500.0_JPRB
@@ -614,22 +577,54 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
                  print*,'MTS_PHYS: ZAV(JLEV,1:INAV+2,JLON)=',ZAV(JLEV,1:INAV+2,JLON)
                ENDDO
              ENDDO
+           
+             PRINT*,'SHAPE(IFAIL)=',SHAPE(IFAIL)
+             PRINT*,'SHAPE(ICHID)=',SHAPE(ICHID)
+             PRINT*,'SHAPE(IPFID)=',SHAPE(IPFID)
+             PRINT*,'SHAPE(ZPPRES)=',SHAPE(ZPPRES)
+             PRINT*,'SHAPE(ZAV)=',SHAPE(ZAV)
+             PRINT*,'SHAPE(ZSAV)=',SHAPE(ZSAV)
+             PRINT*,'SHAPE(ZSSV)=',SHAPE(ZSSV)
+             PRINT*,'SHAPE(ISURF)=',SHAPE(ISURF)
+             PRINT*,'SHAPE(ZEMIS)=',SHAPE(ZEMIS)
+             PRINT*,'SHAPE(ZCV)=',SHAPE(ZCV)
+             PRINT*,'SHAPE(ZANGL)=',SHAPE(ZANGL)
+             PRINT*,'SHAPE(ZANGA)=',SHAPE(ZANGA)
+             PRINT*,'SHAPE(ZANGS)=',SHAPE(ZANGS)
+             PRINT*,'SHAPE(ZANGSA)=',SHAPE(ZANGSA)
+             PRINT*,'SHAPE(ZZLAT)=',SHAPE(ZZLAT)
+             PRINT*,'SHAPE(ZOROG)=',SHAPE(ZOROG)
+             PRINT*,'SHAPE(ZTBCLR)=',SHAPE(ZTBCLR)
+             PRINT*,'SHAPE(ZRADCLR)=',SHAPE(ZRADCLR)
+             PRINT*,'SHAPE(ZTBTOT)=',SHAPE(ZTBTOT)
+             PRINT*,'SHAPE(ZRADTOT)=',SHAPE(ZRADTOT)
+             PRINT*,'SHAPE(ZRADCLD)=',SHAPE(ZRADCLD)
+             PRINT*,'SHAPE(ZRADCLDLEV)=',SHAPE(ZRADCLDLEV)
+             PRINT*,'SHAPE(ZTAU)=',SHAPE(ZTAU)
+             PRINT*,'SHAPE(ZTAUSFC)=',SHAPE(ZTAUSFC)
+             PRINT*,'SHAPE(ZOBS)=',SHAPE(ZOBS)
+             PRINT*,'SHAPE(ZVAROUT)=',SHAPE(ZVAROUT)
+             PRINT*,'ILONLOC,ICHPF,NLSAT,INAV+2,NPNSAV,NPNSSV=',&
+              & ILONLOC,ICHPF,NLSAT,INAV+2,NPNSAV,NPNSSV
+
            ENDIF
 
-           write(NULERR,*) 'Before RTTOV_EC'
-           CALL RTTOV_EC(IFAIL, ISAT, ICHPF, ILONLOC, NLSAT,              &
-                &    ICHID, IPFID,                                         &
-                &    TRANSPOSE(ZPRES), ZAV(1:NLSAT,1:INAV+2,1:ILONLOC),ZSAV,ZSSV, ISURF, ZEMIS, ZCV,  &
-                &    ZANGL, ZANGA, ZANGS, ZANGSA, ZZLAT, ZOROG,&
-                &    LLCLOUD, LL_LINTERP,LL_TRACER,                        &
-                &    ZTBCLR, ZRADCLR, ZTBTOT, ZRADTOT, ZRADCLD, ZRADCLDLEV,&
-                &    ZTAU, ZTAUSFC, LL_RETR_EMIS_TSKIN, ZOBS, ZVAROUT)
-                
-           write(NULERR,*) 'After RTTOV_EC'     
-
+           CALL RTTOV_EC(IFAIL(1:ILONLOC), ISAT, ICHPF, ILONLOC, NLSAT,    &
+                &    ICHID(1:ICHPF), IPFID(1:ICHPF),                       &
+                &    ZPPRES(1:NLSAT,1:ILONLOC),                            &
+                &    ZAV(1:NLSAT,1:INAV+2,1:ILONLOC),                      &
+                &    ZSAV(1:NPNSAV,1:ILONLOC),ZSSV(1:NPNSSV,1:ILONLOC),    &
+                &    ISURF(1:ILONLOC), ZEMIS(1:ICHPF), ZCV(1:2,1:ILONLOC), &
+                &    ZANGL(1:ILONLOC), ZANGA(1:ILONLOC), ZANGS(1:ILONLOC), &
+                &    ZANGSA(1:ILONLOC), ZZLAT(1:ILONLOC),ZOROG(1:ILONLOC), &
+                &    LLCLOUD, LL_LINTERP, LL_TRACER,                       &
+                &    ZTBCLR(1:ICHPF), ZRADCLR(1:ICHPF), ZTBTOT(1:ICHPF),   &
+                &    ZRADTOT(1:ICHPF), ZRADCLD(1:ICHPF),                   &
+                &    ZRADCLDLEV(1:NLSAT,1:ICHPF),                          &
+                &    ZTAU(1:NLSAT,1:ICHPF), ZTAUSFC(1:ICHPF),              &
+                &    LL_RETR_EMIS_TSKIN, ZOBS(1:ICHPF), ZVAROUT(1:4,1:ICHPF))
         ENDIF
 
-        ZEMIS=1.
         DO JLON=1,ILONLOC
            IF(IFAIL(JLON) /= 0) THEN
               print*,'MTS_PHYS/ATTENTION PROBLEME DE RTTOV : IFAIL('&
@@ -640,7 +635,6 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
                 print*,'MTS_PHYS: ZAV(JLEV,1:INAV+2,JLON)=',ZAV(JLEV,1:INAV+2,JLON)
               ENDDO
               print*,'MTS_PHYS: ZSAV(:,JLON)=',ZSAV(:,JLON)
-              print*,'MTS_PHYS: ZTBCLD',ZTBCLD(JLON)!!,'  ZTB',ZTB(JLON)
               CALL ABOR1('MTS_PHYS/ABOR1: le tableau IFAIL est non nul')
            ENDIF
         ENDDO
@@ -653,25 +647,23 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
         DO JLON=1,ILONLOC
            DO  JCH=1,ICHANMAX
               ICHPF=ICHPF+1
-              ZTBCLD_INT(JLON+IDONE,NVALCHAN_MTS(JCH,JSERIES))=ZTBTOT(ICHPF)*ZMASK(JLON+IDONE)
+              ZTBCLD_INT(JLON+IDONE,NVALCHAN_MTS(JCH,JSERIES))=&
+               & ZTBTOT(ICHPF) * ZMASK(JLON+IDONE)
            ENDDO
         ENDDO
 
         ! *    Deallocate arrays
         ! *    ----------------------
+        CALL RTTOV_EC_ALLOC(IFAIL(1), ISAT, IMXCHPF, ILONLOC, NLSAT, &
+          &    LLCLOUD, LL_LINTERP, 0_JPIM)
+        IF (IFAIL(1) /= 0) CALL ABOR1('MTS_PHYS: PROBLEM IN RTTOV_EC_ALLOC 0')
 
-        DEALLOCATE (ZCVM)
         DEALLOCATE (ZCV)
-        DEALLOCATE (ZPAP)
-        DEALLOCATE (ZPAPH)
         DEALLOCATE (IFAIL)
         DEALLOCATE (ZTAU)
-        DEALLOCATE (ZCLDEMIS)
-        DEALLOCATE (ZAIT)
-        DEALLOCATE (ZAIS)
-        DEALLOCATE (INCH)
         DEALLOCATE (ZZLAT)
         DEALLOCATE (ZOROG)
+        DEALLOCATE (ZPPRES)
         DEALLOCATE (ZTBCLR)
         DEALLOCATE (ZTBTOT)
         DEALLOCATE (ZRADCLR)
@@ -680,6 +672,10 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
         DEALLOCATE (ZRADCLDLEV)
         DEALLOCATE (ZOBS)
         DEALLOCATE (ZVAROUT)
+        DEALLOCATE (ICHID)
+        DEALLOCATE (IPFID)
+        DEALLOCATE (ZEMIS)
+        DEALLOCATE (ZTAUSFC)
 
         IDONE=IDONE+ILONLOC
 
@@ -789,7 +785,11 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
 
   ENDDO
 
-  DEALLOCATE (ZPRES)
-  DEALLOCATE (ZAV)
+!  DEALLOCATE (ZHPPH) 
+!  DEALLOCATE (ZTQOPP5) 
+!  DEALLOCATE (ZPRES)
+!  DEALLOCATE (ZAV) 
+
   IF (LHOOK) CALL DR_HOOK('MTS_PHYS',1,ZHOOK_HANDLE)
 END SUBROUTINE MTS_PHYS
+

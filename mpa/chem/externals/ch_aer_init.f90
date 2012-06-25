@@ -1,5 +1,7 @@
 !     ######spl
      SUBROUTINE CH_AER_INIT(PCHEM,PAERO, PRHODREF)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   ############################################################
 !!
 !!    PURPOSE
@@ -61,6 +63,8 @@ REAL    :: ZINIRADIUSI, ZINIRADIUSJ
 !*       1.     TRANSFER FROM GAS TO AEROSOL MODULE
 !               ------------------------------------
 !        1.1    initialisation 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_AER_INIT',0,ZHOOK_HANDLE)
 DO JJ=1,SIZE(CNAMES)
 IF (CNAMES(JJ) == "CO")  JP_CH_CO   = JJ
 END DO
@@ -308,4 +312,5 @@ IF (LVARSIGJ) PAERO(:,:,:,JP_CH_M6j) = ZM(:,:,:,6)
   PAERO(:,:,:,JJ) =  PAERO(:,:,:,JJ) / (ZDEN2MOL * PRHODREF(:,:,:))
   ENDDO
 
+IF (LHOOK) CALL DR_HOOK('CH_AER_INIT',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_AER_INIT

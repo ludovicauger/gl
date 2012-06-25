@@ -1,5 +1,7 @@
 !####################
 MODULE MODI_DIAG_INLINE_ISBA_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !####################
 !
 INTERFACE
@@ -54,6 +56,8 @@ END MODULE MODI_DIAG_INLINE_ISBA_n
                                 PZ0EFF, PSFTH, PSFTQ, PSFZON, PSFMER, PQS,     &
                                 PDIR_ALB, PSCA_ALB, PDIR_SW, PSCA_SW, PLW,     &
                                 PEMIS, PTRAD                                   )
+ USE PARKIND1, ONLY : JPRB
+ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *DIAG_INLINE_ISBA_n * - computes diagnostics during ISBA time-step
@@ -137,6 +141,8 @@ REAL, DIMENSION(:), INTENT(IN)       :: PSFTQ    ! water flux (kg/m2/s)
 REAL, DIMENSION(SIZE(PTA)) :: ZH
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_ISBA_N',0,ZHOOK_HANDLE)
 IF (.NOT. LCANOPY) THEN
 !        
   IF (N2M==1) THEN
@@ -206,4 +212,5 @@ ENDIF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_INLINE_ISBA_n

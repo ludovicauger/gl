@@ -6,8 +6,6 @@
 
 !     NAME                            TYPE                  MEANING
 !     ----                            ----                  -------
-!     LNOEDGES                          L       NO EDGES (TIME) SWITCH
-!     LZTCONS                           L       IF Z-T CONSITENCY IS REQUIRED
 !     LSPEHUM                           L       IF Q REQUIRED
 !     LQERRFRH                          L       IF Q ERROR FUNCTION OF RH ERROR
 !     LQERRFT                           L       IF Q ERROR FUNCTION OF T  ERROR
@@ -52,15 +50,10 @@
 !     LAMRDBQC                          L       SATOB RDB QC SWITCH
 
 !     LSCATINT                          L       SCAT. INTERFACE SWITCH
-!     LSINOSOL                          L       SCAT. INTERFACE "NO SOLUTION" CASE DIAG.
-!     LSCATTHI                          L       SCAT. THINNING SWITCH
-!     LTOTSCTH                          L       TOTAL SCAT. THINNING
 !     LTOTREM                           L       TOTAL REMOVAL OF A REPORT
-!     LNOPROC                           L       NO PROCESSING OF OBS.
 !     LODBDDRMOD                        L       TO MODIFY ODB DDR SWITCH
 !     LODBDDRMODF                       L       FULL ODB DDR MODIFICATION
 !     LODBDDRMODS                       L       SHORT ODB DDR MODIFICATION
-!     LMKCMARPLRUN                      L       MAKECMA REPLACMENT RUN
 !     NTHINSCA                          I       SCAT. THINNING FACTOR:
 !                                               (1,2,4) = (25, 50, 100) KM RESOLUTION (moved to
 !                                               namscc)
@@ -70,8 +63,6 @@
 
 
 !     NMKCMVSE()                        I       LIST OF VARIABLES TO BE SELECTED FOR CMA/ODB
-
-!     NOSORTSL                          I       NUMBER OF TIME SLOTS IN 4DVAR OBS. SORTING
 
 !     L3DVAR                            L       MAKE ODB 3D VAR RUN
 !     L3DFGAT                           L       MAKE ODB 3D VAR FGAT RUN
@@ -167,7 +158,7 @@
 !     LCD250                            L       RADIO OCCULTATION (CODE 250)
 !     LCD250                            L       LIMB RADIANCES (CODE 251)
 
-!NMKCMVSE(JPMXVAR,JPMXOCT,JPMXOTP), NTHINSCA, NBIASCOR, NOSORTSL,*
+!NMKCMVSE(JPMXVAR,JPMXOCT,JPMXOTP), NTHINSCA, NBIASCOR, *
 !     L_LAND_PS_BIAS                    L       LAND SYNOP PS BIAS CORRECTION SWITCH
 !     L_SHIP_PS_BIAS                    L       SHIP SYNOP PS BIAS CORRECTION SWITCH
 !     L_METAR_PS_BIAS                   L       METAR SYNOP PS BIAS CORRECTION SWITCH
@@ -177,7 +168,7 @@
 #endif
 
 NAMELIST/NAMMKODB/&
-&LNOEDGES ,LSURPR, LZTCONS, LSPEHUM, LQERRFRH, LQERRFT, LQERRFP,&
+&LSPEHUM, LQERRFRH, LQERRFT, LQERRFP,&
 &LTENDCOR, LERRPERS, LBIASCV, LTBIASBUFR, LTBIASC, LHBIASC, LBIASCVO,LSTOBIAS,&
 &L_NEW_T_BIAS, L_NEW_T_BIAS_SOLAR_vs_all_mean, L_NEW_T_BIAS_SOLAR_vs_day_mean, L_NEW_T_BIAS_SOLAR_vs_night_m,&
 &L_NEW_T_BIAS_ALL_MEAN, L_NEW_T_BIAS_DAY_MEAN, L_NEW_T_BIAS_NIGHT_MEAN,&
@@ -185,11 +176,10 @@ NAMELIST/NAMMKODB/&
 &L_NEW_RH_BIAS_ALL_MEAN, L_NEW_RH_BIAS_DAY_MEAN, L_NEW_RH_BIAS_NIGHT_MEAN,&
 &L_T_REF_SONDE_BIAS_ADJUST, C_T_REF_SONDE_NAME,  N_T_REF_SONDE_CODE,&
 &L_RH_REF_SONDE_BIAS_ADJUST, C_RH_REF_SONDE_NAME, N_RH_REF_SONDE_CODE,&
-&LCHSHIP, LCHDRIBU, LSHDRCHO, LSHDRCHOC, LAMRDBQC, LSCATINT, LSINOSOL,&
-&LSCATTHI, LTOTSCTH, LTOTREM, LNOPROC, LODBDDRMOD, LODBDDRMODF, LODBDDRMODS,&
-&LMKCMARPLRUN,&
-!&NMKCMVSE, NTHINSCA, NBIASCOR, NOSORTSL,&
-&NMKCMVSE, NBIASCOR, NOSORTSL,&
+&LCHSHIP, LCHDRIBU, LSHDRCHO, LSHDRCHOC, LAMRDBQC, LSCATINT, &
+&LTOTREM, LODBDDRMOD, LODBDDRMODF, LODBDDRMODS,&
+!&NMKCMVSE, NTHINSCA, NBIASCOR, &
+&NMKCMVSE, NBIASCOR, &
 &NANDAT, NANTIM, NANCDY, NANHOU, NANMIN, NTBMAR, NTFMAR, N4DMIN,&
 &OBNLATE,OBSLATE, OBWLONE, OBELONE, EXNLAT, EXSLAT, EXWLON, EXELON,&
 !&L3DVAR, L3DFGAT, LINCREM, LCANARI,&

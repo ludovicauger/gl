@@ -1,5 +1,7 @@
 !     ######spl
 SUBROUTINE CH_AER_INTERMIN(v, w, x, y, z,zout,KVECNPT)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !include 'chimere.h' !! rhi,tempi,zsu,znh,zni
 USE MODD_CH_AEROSOL
 IMPLICIT NONE
@@ -25,6 +27,8 @@ DOUBLE PRECISION, DIMENSION(KVECNPT) :: vsav, wsav, xsav, ysav, zsav
 DOUBLE PRECISION, DIMENSION(:,:) :: zout
 DOUBLE PRECISION :: tempimin,tempimax,zsumin,znhmin, znimin
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_AER_INTERMIN',0,ZHOOK_HANDLE)
 vsav=v
 wsav=w
 ysav=y
@@ -115,5 +119,6 @@ y=ysav
 x=xsav
 z=zsav
 !
+IF (LHOOK) CALL DR_HOOK('CH_AER_INTERMIN',1,ZHOOK_HANDLE)
 RETURN
 END SUBROUTINE CH_AER_INTERMIN

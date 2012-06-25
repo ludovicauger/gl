@@ -1,4 +1,6 @@
     MODULE MODI_PREP_SEAFLUX_BUFFER
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -20,6 +22,8 @@ END INTERFACE
 !
 END MODULE MODI_PREP_SEAFLUX_BUFFER
 SUBROUTINE PREP_SEAFLUX_BUFFER(HPROGRAM,HSURF,KLUOUT,PFIELD)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_SEAFLUX_BUFFER* - prepares SEAFLUX fields from BUFFER
@@ -74,6 +78,8 @@ REAL, DIMENSION(:),       POINTER :: ZFIELD   ! field read
 !*      1.     Reading of grid
 !              ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_SEAFLUX_BUFFER',0,ZHOOK_HANDLE)
 CALL PREP_BUFFER_GRID(KLUOUT,YINMODEL,TZTIME_BUF)
 
 !
@@ -118,4 +124,5 @@ CINTERP_TYPE='BUFFER'
 !
 !
 !-------------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PREP_SEAFLUX_BUFFER',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_SEAFLUX_BUFFER

@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE ARO_SURF_DIAG( LDMPA, KSTOP,KSTEP, KFREQFS, KYPROC) 
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###################################
 !
 !!****  *ARO_SURF_DIAG* - Interface pour preparer l'appel des output de la surface externalisee
@@ -80,6 +82,8 @@ REAL   , DIMENSION(:), ALLOCATABLE :: ZSINLA, ZAHYBR, ZBHYBR
 
 ! Initialisation of writting counter
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ARO_SURF_DIAG',0,ZHOOK_HANDLE)
 NCOUNT_TAG=0
 !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -95,7 +99,7 @@ IF (KYPROC == 1) THEN
     WRITE (YNUMBER,FMT="('.',I4.4)") IOUT
     YFMFILE=ADJUSTL('AROMOUT_'//YNUMBER)
 
-    CALL FMOPEN(YFMFILE,'NEW',COUT,0,1,5,ININAR,IRESP)
+    CALL FMOPEN(YFMFILE,'UNKNOWN',COUT,0,1,5,ININAR,IRESP)
 
     YRECFM='STORAGE_TYPE'
     YCOMMENT=' '
@@ -287,4 +291,5 @@ END IF
 !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !
+IF (LHOOK) CALL DR_HOOK('ARO_SURF_DIAG',1,ZHOOK_HANDLE)
 END SUBROUTINE ARO_SURF_DIAG

@@ -1,5 +1,7 @@
 !      ###############
 MODULE MODI_LATLONMASK
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ###############
 
 INTERFACE
@@ -19,6 +21,8 @@ END MODULE MODI_LATLONMASK
 
 !     #####################
       SUBROUTINE LATLONMASK(HGRID,KGRID_PAR,PGRID_PAR,OLATLONMASK)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################
 !
 !!**** *LATLONMASK* builds the latiude and longitude mask including the grid
@@ -52,6 +56,8 @@ REAL,    DIMENSION(:),       POINTER     :: PGRID_PAR   ! parameters defining th
 LOGICAL, DIMENSION(720,360), INTENT(OUT) :: OLATLONMASK ! mask where domain is
 !
 !----------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('LATLONMASK',0,ZHOOK_HANDLE)
 SELECT CASE (HGRID)
   CASE('CONF PROJ ')
     CALL LATLONMASK_CONF_PROJ(KGRID_PAR,PGRID_PAR,OLATLONMASK)
@@ -66,4 +72,5 @@ SELECT CASE (HGRID)
     OLATLONMASK(:,:) = .TRUE.
 END SELECT
 !----------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('LATLONMASK',1,ZHOOK_HANDLE)
 END SUBROUTINE LATLONMASK

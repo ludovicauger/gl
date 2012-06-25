@@ -1,5 +1,7 @@
 !     ######spl
 MODULE mode_zsrpun
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   
   USE modd_glo
   
@@ -65,6 +67,8 @@ CONTAINS
     INTEGER                                   :: IX            ![idx] conter for physical points
     
     !Allocate memory
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_ZSRPUN:ZSRPUN',0,ZHOOK_HANDLE)
     ALLOCATE(AEROMOLEC(SIZE(AERO,1),NSPIN))
     
     !Initialize water associated with organics
@@ -125,6 +129,7 @@ CONTAINS
 
     DEALLOCATE(AEROMOLEC)
 
+  IF (LHOOK) CALL DR_HOOK('MODE_ZSRPUN:ZSRPUN',1,ZHOOK_HANDLE)
   END SUBROUTINE ZSRPUN
   
 END MODULE mode_zsrpun

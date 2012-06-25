@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE CH_INIT_CCS(KEQ,KOUT,KVERB)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################
 !! This code has been created automatically by preprocessor m10,
 !! version: 9.7, copyright 1995-1999 by Meteo France/Universite Paul Sabatier.
@@ -53,6 +55,8 @@ INTEGER :: JII ! loop control
 ! /BEGIN_INITIAL/
 ! /END_INITIAL/
 ! initialisation of the names of the chemical species
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_INIT_CCS',0,ZHOOK_HANDLE)
 CNAMES(1) = 'O3'
 CNAMES(2) = 'H2O2'
 CNAMES(3) = 'NO'
@@ -458,5 +462,6 @@ IF (KVERB >= 5) THEN
     WRITE(KOUT,'(I4,2A)') JII, '. ', TRIM(CFULLREACS(JII))
   END DO
 END IF
+IF (LHOOK) CALL DR_HOOK('CH_INIT_CCS',1,ZHOOK_HANDLE)
 RETURN
 END SUBROUTINE CH_INIT_CCS

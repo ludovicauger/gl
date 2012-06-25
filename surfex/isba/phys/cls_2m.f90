@@ -1,5 +1,7 @@
 !#################
 MODULE MODI_CLS_2M
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#################
 !
 INTERFACE
@@ -36,6 +38,8 @@ END MODULE MODI_CLS_2M
                           PCD, PCH, PRI,              &
                           PTS, PHU, PZ0H,             &
                           PT2M, PQ2M, PHU2M           )
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################################################
 !
 !!****  *PARAMCLS*  
@@ -115,6 +119,8 @@ CHARACTER(LEN=2)           :: YHUMIDITY
 REAL :: ZHT =  2. ! reference level for temperature and moisture
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CLS_2M',0,ZHOOK_HANDLE)
 PT2M (:) = XUNDEF
 PQ2M(:)  = XUNDEF
 PHU2M(:) = XUNDEF
@@ -188,5 +194,6 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('CLS_2M',1,ZHOOK_HANDLE)
 END SUBROUTINE CLS_2M
 

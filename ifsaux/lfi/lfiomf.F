@@ -1,4 +1,6 @@
       SUBROUTINE LFIOMF ( KREP, KNUMER, KNIMES )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "lficomt.h"
 C****
 C        Ce sous-programme permet d'obtenir la valeur courante du niveau
@@ -24,6 +26,8 @@ C
 C
 #include "lficom2.h"
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFIOMF',0,ZHOOK_HANDLE)
       CALL LFINUM (KNUMER,IRANG)
 C
       IF (IRANG.EQ.0) THEN
@@ -40,6 +44,7 @@ C
       IF (LLFATA.OR.IXNIMS (IRANG).EQ.2) THEN
         INIMES=2
       ELSE
+        IF (LHOOK) CALL DR_HOOK('LFIOMF',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 C
@@ -48,5 +53,6 @@ C
      S       '', KNIMES='',I3)') KREP,KNUMER,KNIMES
       CALL LFIEMS (KNUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,CLACTI)
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('LFIOMF',1,ZHOOK_HANDLE)
       END

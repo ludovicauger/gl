@@ -160,8 +160,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+INTERFACE
+#include "eggx_n.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "eggx_n.intfb.h"
 
 !     ------------------------------------------------------------------
 

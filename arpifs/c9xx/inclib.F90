@@ -14,7 +14,6 @@ USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
 USE YOMSTA   , ONLY : STPRE
 USE YOMCST   , ONLY : RNAVO    ,RMD      ,RMO3
 
-#ifdef DOC
 !**** *INCLIB*
 
 !     PURPOSE.
@@ -68,8 +67,8 @@ USE YOMCST   , ONLY : RNAVO    ,RMD      ,RMO3
 !        modified by D. Giard 98-12-08 (YOMCLI instead of PARAMETER)
 !        modified by D. Giard 00-09-12 storing as spectral fields suppressed
 !        modified by D. Giard 00-09-15 message passing
-
-#endif
+!        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -110,18 +109,24 @@ LOGICAL :: LLCOSP, LLIMST, LLPOLE
 REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
+INTERFACE
+#include "chien.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "chien.intfb.h"
 #include "geo923.intfb.h"
 #include "inter8.intfb.h"
 #include "intrv2.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('INCLIB',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 !*
 !     1. SET INITIAL VALUES.
 !        -------------------
 
-IF (LHOOK) CALL DR_HOOK('INCLIB',0,ZHOOK_HANDLE)
 IF (NFLEVG > JPLEV) CALL ABOR1(' INCLIB : NFLEVG TOO HIGH !')
 ZEPS=1.E-6_JPRB
 
@@ -307,5 +312,6 @@ IF (ALLOCATED(ZPD)) DEALLOCATE(ZPD)
 
 !     End of loop over months.
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('INCLIB',1,ZHOOK_HANDLE)
 END SUBROUTINE INCLIB

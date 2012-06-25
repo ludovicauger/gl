@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE PACK_2D_1D_FROM2D(KM,P2D,P1D)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################
 !
 !!****  *PACK_2D_1D* - extract the defined data from a 2D field into a 1D field
@@ -51,6 +53,8 @@ INTEGER :: JI ! loop counter
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PACK_2D_1D_FROM2D',0,ZHOOK_HANDLE)
 ALLOCATE(Z1D(SIZE(P2D)))
 Z1D=RESHAPE(P2D, (/ SIZE(P2D) /) )
 !
@@ -61,4 +65,5 @@ ENDDO
 DEALLOCATE(Z1D)
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PACK_2D_1D_FROM2D',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_2D_1D_FROM2D

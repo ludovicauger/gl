@@ -29,6 +29,7 @@ SUBROUTINE INTICE
 !**   Modifications.
 !     -------------
 !        ORIGINAL :  2002-10-10
+!          R. El Khatib : 23-Apr-2010 use disgrid_mod & diwrgrid_mod
 
 !-----------------------------------------------------------------------
 
@@ -41,6 +42,8 @@ USE YOMGC    , ONLY : GELAT    ,GM       ,GEMU     ,GELAM
 USE YOMICE   , ONLY : RFICE    ,ROBMASK  ,RIALPHA  ,RIPORT   ,NREAOBS  , &
  & RSATLAT  ,RSATLON  ,RSATICE  
 USE YOMCST   , ONLY : RPI      ,RA
+USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
+USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
 
 IMPLICIT NONE
 
@@ -50,8 +53,6 @@ REAL(KIND=JPRB) :: ZLATSUP, ZLATINF, ZDLAT, ZDLONI, ZDLON, ZH2, ZMH2, ZW
 INTEGER(KIND=JPIM) :: JSD, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "disgrid.intfb.h"
-#include "diwrgrid.intfb.h"
 
 !**---------------------------------------------------------------------
 !**      1.    MASQUE TERRE/MER.
@@ -59,10 +60,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('INTICE',0,ZHOOK_HANDLE)
 IF (MYPROC == 1) THEN
-  CALL DISGRID(1,0,NGPTOTG,RFICE)
-  ZMASK(1:NGPTOT)=RFICE(1:NGPTOT)
+  CALL DISGRID_SEND(1,RFICE,1,ZMASK)
 ELSE
-  CALL DISGRID(1,1,NGPTOT,ZMASK)
+  CALL DISGRID_RECV(1,1,ZMASK,1)
 ENDIF
 
 !**---------------------------------------------------------------------
@@ -128,17 +128,12 @@ IF (ALLOCATED(RSATICE)) DEALLOCATE(RSATICE)
 
 ALLOCATE(ROBMASK(NGPTOTG))
 
-IF (MYPROC == 1) THEN
-  RFICE(1:NGPTOT)=ZICE(1:NGPTOT)
-  ROBMASK(1:NGPTOT)=ZOBMASQ(1:NGPTOT)
+IF (MYPROC /= 1) THEN
+  CALL DIWRGRID_SEND(1,1,ZICE,1)
+  CALL DIWRGRID_SEND(1,1,ZOBMASQ,2)
 ELSE
-  CALL DIWRGRID(1,1,0,NGPTOT,ZICE)
-  CALL DIWRGRID(1,2,0,NGPTOT,ZOBMASQ)
-ENDIF
-
-IF (MYPROC == 1) THEN
-  CALL DIWRGRID(1,1,1,NGPTOTG,RFICE)
-  CALL DIWRGRID(1,2,1,NGPTOTG,ROBMASK)
+  CALL DIWRGRID_RECV(1,ZICE,1,RFICE)
+  CALL DIWRGRID_RECV(1,ZOBMASQ,2,ROBMASK)
 ENDIF
 
 !**---------------------------------------------------------------------

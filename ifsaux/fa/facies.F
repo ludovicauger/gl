@@ -2,6 +2,8 @@
      S                    PCODIL, KTRONC, KNLATI, KNXLON, KNLOPA,
      S                    KNOZPA, PSINLA, KNIVER, PREFER, PAHYBR,
      S                    PBHYBR, LDGARD )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Sous-programme servant a obtenir le contenu d'un Cadre.
@@ -63,6 +65,8 @@ C**
 C     0.  -  SI PREMIERE UTILISATION, APPEL AU SOUS-PROGRAMME "FARINE".
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FACIES',0,ZHOOK_HANDLE)
       IF (LLPREA) THEN
         CALL FARINE (2)
         LLPREA=.FALSE.
@@ -185,6 +189,7 @@ C
       IF (LLFATA.OR.NIMSGA.EQ.2) THEN
         INIMES=2
       ELSE
+        IF (LHOOK) CALL DR_HOOK('FACIES',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 C
@@ -207,5 +212,6 @@ C
       CALL FAIPAR (INUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,
      S             CLACTI(1:ILNOMC),.FALSE.)
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FACIES',1,ZHOOK_HANDLE)
       END

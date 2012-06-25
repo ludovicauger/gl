@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_PGD_FRAC
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PGD_FRAC(HPROGRAM,OECOCLIMAP)
@@ -15,6 +17,8 @@ END MODULE MODI_PGD_FRAC
 !
 !     ##############################################################
       SUBROUTINE PGD_FRAC(HPROGRAM,OECOCLIMAP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_FRAC* monitor for averaging and interpolations of cover fractions
@@ -124,6 +128,8 @@ NAMELIST/NAM_FRAC/ LECOCLIMAP,                                       &
 !*    1.      Initializations
 !             ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PGD_FRAC',0,ZHOOK_HANDLE)
 XUNIF_SEA      = XUNDEF
 XUNIF_WATER    = XUNDEF
 XUNIF_NATURE   = XUNDEF
@@ -160,7 +166,10 @@ CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !*    3.      No prescription of fractions
 !             ----------------------------
 !
-IF (LECOCLIMAP) RETURN
+IF (LECOCLIMAP)  THEN 
+  IF (LHOOK) CALL DR_HOOK('PGD_FRAC',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !
@@ -282,4 +291,5 @@ NDIM_TOWN      = COUNT(XTOWN  (:) > 0.0)
 NDIM_FULL      = NL
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PGD_FRAC',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_FRAC

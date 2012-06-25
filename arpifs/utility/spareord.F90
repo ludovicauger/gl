@@ -53,14 +53,15 @@ USE YOMDIM   , ONLY : NSMAX    ,NSEFRE   ,NSPEC2G
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib : 04-04-14 : optimization
 !        R. El Ouaraini : 03-Oct-2006 : use IDIM0GG instead of NDIM0G !
+!        R. El Khatib : 30-Mar-2010 : Optimisation (reverse arrays ordering)
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM)               :: IDIM0GG(0:NSMAX)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPFILE(KFLEV,NSEFRE) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPBUF(KFLEV,NSPEC2G) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPFILE(NSEFRE,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPBUF(NSPEC2G,KFLEV) 
 LOGICAL           ,INTENT(IN)    :: LD_FILE_TO_MODEL 
 INTEGER(KIND=JPIM) :: II, IM, ISP, JLEV, JM, JN, IPOS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -78,25 +79,30 @@ DO JN=0,NSMAX
    IPOS=IPOS+(NSMAX+1-JN)*2
 ENDDO
 
-DO JLEV=1,KFLEV
-  II=0
-  DO JN=0,NSMAX
-    IF (LD_FILE_TO_MODEL) THEN
+IF (LD_FILE_TO_MODEL) THEN
+  DO JLEV=1,KFLEV
+    II=0
+    DO JN=0,NSMAX
       DO JM=-JN,-1
         ISP=IDIM0GG(-JM)+(JN+JM)*2 +1
         II = II + 1
-        PSPBUF(JLEV,ISP)=PSPFILE(JLEV,II)
+        PSPBUF(ISP,JLEV)=PSPFILE(II,JLEV)
       ENDDO
       ISP=IDIM0GG(0)+JN*2
       II = II + 1
-      PSPBUF(JLEV,ISP)=PSPFILE(JLEV,II)
-      PSPBUF(JLEV,ISP+1)=0.0_JPRB
+      PSPBUF(ISP,JLEV)=PSPFILE(II,JLEV)
+      PSPBUF(ISP+1,JLEV)=0.0_JPRB
       DO JM=1,JN
         ISP=IDIM0GG(JM)+(JN-JM)*2
         II = II + 1
-        PSPBUF(JLEV,ISP)=PSPFILE(JLEV,II)
+        PSPBUF(ISP,JLEV)=PSPFILE(II,JLEV)
       ENDDO
-    ELSE
+    ENDDO
+  ENDDO
+ELSE
+  DO JLEV=1,KFLEV
+    II=0
+    DO JN=0,NSMAX
       DO JM=-JN,JN
         IM=ABS(JM)
         IF (JM < 0) THEN
@@ -105,11 +111,11 @@ DO JLEV=1,KFLEV
           ISP=IDIM0GG(IM)+(JN-IM)*2
         ENDIF
         II = II + 1
-        PSPFILE(JLEV,II)=PSPBUF(JLEV,ISP)
+        PSPFILE(II,JLEV)=PSPBUF(ISP,JLEV)
       ENDDO
-    ENDIF
+    ENDDO
   ENDDO
-ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 

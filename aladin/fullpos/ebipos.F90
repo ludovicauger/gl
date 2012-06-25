@@ -35,6 +35,7 @@ SUBROUTINE EBIPOS
 !          F. Taillefer : 21-Oct-2004 Add LDZON
 !        A. Stanesic   18-Apr-2008 Externalise biperiodicisation
 !     Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
+!          R. El Khatib : 23-Apr-2010 use disgrid_mod & diwrgrid_mod
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,6 +49,9 @@ USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN
 USE YOMAFN   , ONLY : TFP_ASMC
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
 USE YOMOMPDIST,ONLY : GPP
+USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
+USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
+
 
 !     ------------------------------------------------------------------
 
@@ -70,8 +74,6 @@ INTERFACE
 END INTERFACE
 
 #include "abor1.intfb.h"
-#include "disgrid.intfb.h"
-#include "diwrgrid.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EBIPOS',0,ZHOOK_HANDLE)
@@ -136,41 +138,23 @@ IF (INFG > 0) THEN
     IPROC=1
     IF (MYPROC /= IPROC) THEN
 !       Send fields to processor IPROC :
-      IKIND=0
       DO JF=1,INFG
-        IP=JF
-        CALL DIWRGRID(IPROC,IP,IKIND,NGPTOT,ZGPL(1,IP))
+        CALL DIWRGRID_SEND(IPROC,1,ZGPL(1,JF),JF)
       ENDDO
 !       Receive back biperiodicized fields :
-      IKIND=1
       DO JF=1,INFG
-        IP=JF
-        CALL DISGRID(IP,IKIND,NGPTOT,ZGPL(1,IP),LDC=.TRUE.,KIOPROC=IPROC)
+        CALL DISGRID_RECV(IPROC,1,ZGPL(1,JF),JF)
       ENDDO
     ELSE
 !       Processor IPROC receives fields 
       ALLOCATE(ZGPG(NGPTOTG,INFG))
-      IKIND=1
       DO JF=1,INFG
-        IP=JF
-!         My stuff
-        DO J=1,NGPTOT
-          ZGPG(J,IP)=ZGPL(J,IP)
-        ENDDO
-!         The other's
-        CALL DIWRGRID(IPROC,IP,IKIND,NGPTOTG,ZGPG(1,IP))
+        CALL DIWRGRID_RECV(1,ZGPL(J,JF),JF,ZGPG(1,JF))
       ENDDO
       CALL FPBIPERE(NDLUXG,NDGUXG,NDLON,NDGLG,INFG,NGPTOTG,ZGPG,0,LDZON=.TRUE.)
 !       Send back biperiodicized fields :
-      IKIND=0
       DO JF=1,INFG
-        IP=JF
-!         My stuff
-        DO J=1,NGPTOT
-          ZGPL(J,IP)=ZGPG(J,IP)
-        ENDDO
-!         The other's
-        CALL DISGRID(IP,IKIND,NGPTOTG,ZGPG(1,IP),LDC=.TRUE.,KIOPROC=IPROC)
+        CALL DISGRID_SEND(1,ZGPG(1,JF),JF,ZGPL(J,JF))
       ENDDO
       DEALLOCATE(ZGPG)
     ENDIF

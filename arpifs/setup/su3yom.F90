@@ -37,27 +37,30 @@ SUBROUTINE SU3YOM
 !        Original : 87-10-15
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LFPART2
-USE YOMCT3   , ONLY : NSTEP    ,LGPQINSP
+USE YOMCT3   , ONLY : NSTEP
+
+!      -----------------------------------------------------------
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SU3YOM',0,ZHOOK_HANDLE)
+!      -----------------------------------------------------------
 
 !*       1.    Initialize LEVEL 3 COMMONS.
 !              ---------------------------
 
-IF (LHOOK) CALL DR_HOOK('SU3YOM',0,ZHOOK_HANDLE)
 IF (.NOT.LFPART2) THEN
   NSTEP=-999
 ENDIF
-LGPQINSP=.FALSE.
 
 !      -----------------------------------------------------------
 

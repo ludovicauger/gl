@@ -1,5 +1,7 @@
 !      ######################
 MODULE MODI_GET_GRID_COORD
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ######################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END MODULE MODI_GET_GRID_COORD
 !
 !     #######################################
       SUBROUTINE GET_GRID_COORD(KLUOUT,PX,PY,KL,HGRID,PGRID_PAR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################
 !!
 !!    PURPOSE
@@ -83,6 +87,8 @@ INTEGER                     :: IGRID_PAR
 INTEGER                     :: IL
 !------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_GRID_COORD',0,ZHOOK_HANDLE)
 IF (PRESENT(HGRID)) THEN
   YGRID = HGRID
   IGRID_PAR = SIZE(PGRID_PAR)
@@ -160,4 +166,5 @@ DEALLOCATE(ZY)
 DEALLOCATE(ZGRID_PAR)
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_GRID_COORD',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_GRID_COORD

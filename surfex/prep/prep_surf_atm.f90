@@ -1,5 +1,7 @@
 !     #################################################################################
 SUBROUTINE PREP_SURF_ATM(HPROGRAM,HATMFILE,HATMFILETYPE)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_SURF_ATM* - driver for surface fields preparation
@@ -49,6 +51,8 @@ CHARACTER(LEN=6)                :: YATMFILETYPE! type of the Atmospheric file
 
 !
 !-------------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_SURF_ATM',0,ZHOOK_HANDLE)
 CALL SURF_VERSION
 !-------------------------------------------------------------------------------------
 !
@@ -90,4 +94,5 @@ IF(NDIM_TOWN>0) CALL PREP_TOWN(HPROGRAM,YATMFILE,YATMFILETYPE)
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_SURF_ATM',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_SURF_ATM

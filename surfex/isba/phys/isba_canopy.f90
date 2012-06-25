@@ -1,4 +1,6 @@
 MODULE MODI_ISBA_CANOPY
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 INTERFACE
 
@@ -39,6 +41,8 @@ END MODULE MODI_ISBA_CANOPY
 SUBROUTINE ISBA_CANOPY(KI,KLVL,PZ,PZF,PDZ,PDZF,PHEIGHT,PCANOPY_DENSITY,PU,PTKE,         &
                       PUW_GROUND, PDUWDU_GROUND,                           &
                       PFORC_U,PDFORC_UDU,PFORC_E,PDFORC_EDE)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *ISBA_CANOPY_n * - prepares forcing for canopy air model
@@ -110,6 +114,8 @@ REAL, DIMENSION(KI,KLVL) :: ZSV       ! vertical surface for each canopy level
 !             (parabolic shape, maximum at mid canopy height, with the same
 !             total LAI on the canopy)
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ISBA_CANOPY',0,ZHOOK_HANDLE)
 ZDENSITY(:,:) = 0.
 DO JLAYER=1,KLVL
   WHERE(PHEIGHT(:)>0.) & 
@@ -196,4 +202,5 @@ PDFORC_EDE = PDFORC_EDE - ZCDRAG(:,:)*2.           *PU(:,:) * ZSV(:,:)/PDZ(:,:)
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ISBA_CANOPY',1,ZHOOK_HANDLE)
 END SUBROUTINE ISBA_CANOPY

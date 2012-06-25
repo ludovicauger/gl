@@ -1,5 +1,7 @@
 !     #########################
       MODULE MODI_CONVERT_COVER_ISBA
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
 !
@@ -81,6 +83,8 @@ END MODULE MODI_CONVERT_COVER_ISBA
                                        PDMAX, PF2I, OSTRESS, PH_TREE,PRE25,&
                                        PCE_NITRO, PCF_NITRO, PCNA_NITRO,   &
                                        TPSEED, TPREAP, PWATSUP, PIRRIG     )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *CONVERT_COVER* convert surface cover classes into secondary 
@@ -214,6 +218,8 @@ INTEGER :: IGROUND! number of ground layers
 !             -------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONVERT_COVER_ISBA',0,ZHOOK_HANDLE)
 IF (PRESENT(PH_TREE)) &
 CALL AV_PGD (PH_TREE ,PCOVER ,XDATA_H_TREE (:,:) ,'TRE','ARI')
 !
@@ -460,4 +466,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('CONVERT_COVER_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE CONVERT_COVER_ISBA

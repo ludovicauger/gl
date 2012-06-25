@@ -1,4 +1,6 @@
       REAL FUNCTION STARTV(N,LDOBSC,J,R,WRK,NQ,EPS,MSGLVL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #ifndef SGI
 
       USE control_vectors
@@ -48,6 +50,8 @@ C     .. Executable Statements ..
 C
 C     .... get initial vector, default is random
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('STARTV',0,ZHOOK_HANDLE)
       RNM2 = DDOT(N,R,1,R,1)
       IRAND = 918272 + J
       ISEED=J*3*N
@@ -128,6 +132,7 @@ C              %end%
          IF (RNM2.GT.ZERO) GO TO 120
   100 CONTINUE
   120 STARTV = SQRT(RNM2)
+      IF (LHOOK) CALL DR_HOOK('STARTV',1,ZHOOK_HANDLE)
       RETURN
 C
 99999 FORMAT (/1X,'STARTV[',I1,']',A4,I3,A,I2,1P,3(A,D10.2))

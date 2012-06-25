@@ -4,6 +4,8 @@ SUBROUTINE OI_FCTVEG(IH,PVEG,&
 & SIGT2MP,SIGHP2,&
 & G1,G2,G3,G4,&
 & VGST,VGSH,VGPT1,VGPH1,VGPT2,VGPH2)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !****-------------------------------------------------------------------
 !
@@ -40,6 +42,8 @@ REAL :: PX1,PY1,PX2,PY2,PX3,PY3,PX4,PY4
 !
 ! ecart-type d'erreurs de prevision sur H2m
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OI_FCTVEG',0,ZHOOK_HANDLE)
 SIGH2MP  = SIGHP1 + SIGHP2(IH)*PVEG
 !
 !G1 = G(SIGH2MO/SIGH2MP(IH,PVEG),SIGT2MO/SIGT2MP(IH))
@@ -71,6 +75,7 @@ VGPH1 = (1.0 - PVEG)*(VGBH1(IH) + VGBH2(IH)*PVEG + VGBH3(IH)*PVEG**2)
 VGPT2 = PVEG*(VGCT1(IH) + VGCT2(IH)*PVEG)
 VGPH2 = PVEG*(VGCH1(IH) + VGCH2(IH)*PVEG)
 !
+IF (LHOOK) CALL DR_HOOK('OI_FCTVEG',1,ZHOOK_HANDLE)
 RETURN
 !**---------------------------------------------------------------------
 END SUBROUTINE OI_FCTVEG

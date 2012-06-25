@@ -1,5 +1,7 @@
 !     ######spl
     MODULE MODI_WRITE_DIAG_ISBA_n
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_WRITE_DIAG_ISBA_n
 !     ###############################################################################
 SUBROUTINE WRITE_DIAG_ISBA_n(HPROGRAM,HWRITE)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *WRITE_DIAG_ISBA_n * - Stores ISBA diagnostics
@@ -62,6 +66,8 @@ CHARACTER(LEN=3),   INTENT(IN)  :: HWRITE    ! 'PGD' : only physiographic fields
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_ISBA_N',0,ZHOOK_HANDLE)
 IF (HWRITE/='PGD') THEN
   IF (XDIAG_TSTEP==XUNDEF .OR. ABS(NINT(TTIME%TIME/XDIAG_TSTEP)*XDIAG_TSTEP-TTIME%TIME)<1.E-3 ) THEN
     CALL WRITE_DIAG_SEB_ISBA_n(HPROGRAM)
@@ -76,4 +82,5 @@ IF (LPGD) THEN
 END IF
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_DIAG_ISBA_n

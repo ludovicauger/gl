@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE WRITE_SURFN0_ARO(HREC,KFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READN0* - routine to read an integer
@@ -66,7 +68,12 @@ INTEGER           :: ILEN
 !
 !-------------------------------------------------------------------------------
 !
-IF (.NOT. LWRITE) RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFN0_ARO',0,ZHOOK_HANDLE)
+IF (.NOT. LWRITE)  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITE_SURFN0_ARO',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !
@@ -79,6 +86,7 @@ IF( ( HREC=='IMAX' .OR. HREC=='JMAX' .OR. HREC=='KMAX' ) .AND.  &
 !    WRITE(NLUOUT,*) 'article ', HREC
 !    WRITE(NLUOUT,*) 'not written in file by externalized surface'
 !    WRITE(NLUOUT,*) ' '
+     IF (LHOOK) CALL DR_HOOK('WRITE_SURFN0_ARO',1,ZHOOK_HANDLE)
      RETURN
 !
 END IF
@@ -93,4 +101,5 @@ IF (MYPROC==1) THEN
 END IF
 
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFN0_ARO',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFN0_ARO

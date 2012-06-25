@@ -1,5 +1,7 @@
 !     #################
       MODULE MODI_ISBA_SGH_UPDATE
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################
 !
 !
@@ -54,6 +56,8 @@ END MODULE MODI_ISBA_SGH_UPDATE
 !
 !     #####################################################################
       SUBROUTINE ISBA_SGH_UPDATE(HISBA,HRUNOFF,HRAIN,PRAIN,PMUF,PFSAT,PFWET,PWATERTABLED)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################################################
 !
 !!****  *SGH_UPDATE*  
@@ -164,6 +168,8 @@ INTEGER                               :: INI, I
 !
 !initialisation
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ISBA_SGH_UPDATE',0,ZHOOK_HANDLE)
 INI=SIZE(PRAIN)
 !
 !*   1.0 Spatial distribution of precipitation
@@ -269,4 +275,5 @@ ENDIF
 !
 !-------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ISBA_SGH_UPDATE',1,ZHOOK_HANDLE)
 END SUBROUTINE ISBA_SGH_UPDATE

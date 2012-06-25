@@ -16,6 +16,8 @@
                       PSBL_DEPTH,PLMO,                              &
                       PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,             &
                       PDP,PTP,PSIGS                                 )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################
 !
 !
@@ -357,6 +359,8 @@ REAL    :: ZTIME2
 !*       1.   PRELIMINARIES
 !             -------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TURB_VER',0,ZHOOK_HANDLE)
 PTP (:,:,:) = 0.
 PDP (:,:,:) = 0.
 !
@@ -576,4 +580,5 @@ END IF
 !
 !
 !----------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('TURB_VER',1,ZHOOK_HANDLE)
 END SUBROUTINE TURB_VER                                                                                               

@@ -1,4 +1,6 @@
       SUBROUTINE FARFLU ( KXNIVV, KXTRON, KXLATI, KXLONG )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Sous-programme servant a specifier des Limites Utilisateur
@@ -40,6 +42,8 @@ C**
 C     1.  -  SI PREMIERE UTILISATION, APPEL AU SOUS-PROGRAMME "FARINE".
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FARFLU',0,ZHOOK_HANDLE)
       IF (LLPREA) THEN
         CALL FARINE (2)
         LLPREA=.FALSE.
@@ -119,6 +123,7 @@ C
       IF (LLFATA) THEN
         INIMES=2
       ELSEIF (NIMSGA.EQ.0) THEN
+        IF (LHOOK) CALL DR_HOOK('FARFLU',1,ZHOOK_HANDLE)
         RETURN
       ELSE
         INIMES=NIMSGA
@@ -153,5 +158,6 @@ C
      S               .FALSE.)
       ENDIF
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FARFLU',1,ZHOOK_HANDLE)
       END

@@ -1,5 +1,7 @@
 !############################
 MODULE MODI_PACK_CH_ISBA_PATCH_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !############################
 !
 INTERFACE
@@ -17,6 +19,8 @@ END MODULE MODI_PACK_CH_ISBA_PATCH_n
 !
 !##############################################
 SUBROUTINE PACK_CH_ISBA_PATCH_n(KMASK,KSIZE,KNPATCH,KPATCH)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##############################################
 !
 !
@@ -57,6 +61,8 @@ INTEGER JJ, JI
 !
 ! Packed surface module variables:
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PACK_CH_ISBA_PATCH_N',0,ZHOOK_HANDLE)
 ALLOCATE(XP_SOILRC_SO2   (KSIZE))
 ALLOCATE(XP_SOILRC_O3    (KSIZE))
 ALLOCATE(XP_DEP          (KSIZE,NBEQ))
@@ -76,4 +82,5 @@ END IF
 !
 !------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PACK_CH_ISBA_PATCH_N',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_CH_ISBA_PATCH_n

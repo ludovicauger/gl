@@ -1,5 +1,7 @@
 !     ######spl
     MODULE MODI_DIAG_INLAND_WATER_n
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -50,6 +52,8 @@ SUBROUTINE DIAG_INLAND_WATER_n(HPROGRAM,                                        
                                PRN, PH, PLE, PGFLUX, PRI, PCD, PCH, PCE,          &
                                PZ0, PZ0H, PT2M, PQ2M, PHU2M, PZON10M, PMER10M,    &
                                PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU, PFMU, PFMV   )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *DIAG_INLAND_WATER_n * - Chooses the surface schemes for lakes diagnostics
@@ -116,6 +120,8 @@ REAL, DIMENSION(:), INTENT(OUT) :: PFMV     ! meridian friction
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_INLAND_WATER_N',0,ZHOOK_HANDLE)
 IF (CWATER=='WATFLX') THEN
   CALL DIAG_WATFLUX_n(HPROGRAM,                                         &
                       PRN, PH, PLE, PGFLUX, PRI, PCD, PCH, PCE,         &
@@ -155,4 +161,5 @@ END IF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DIAG_INLAND_WATER_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_INLAND_WATER_n

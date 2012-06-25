@@ -33,6 +33,7 @@ SUBROUTINE SUCPL0
 !        Modified : 01-12-07 P. Marquet - Modifications for Climat-V4
 !        Modified : 05-10-07 A. Alias   - ajout de FCCHLL/FCCHLN/FCEVAP
 !        Modified : 14-10-09 A. Alias   - FCWIMO/FCSUBL added
+!        K. Yessad (Jan 2010): remove useless variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -46,8 +47,9 @@ USE YOMCT0   , ONLY : NPRINTLEV    ,LALLOPR
 USE YOMCPL   , ONLY : FCSTSU       ,FCSTSV    ,FCCHAS    ,&
  & FCRSOS   ,FCHUMS       ,FCRUIS    ,FCCHSS    ,&
  & FCHUML   ,FCHUMN       ,FCTSUR2   ,FCTSTS    ,&
- & FCTSFL   ,FCCHLL       ,FCCHLN    ,FCEVAP    ,&
- & FCWIMO,  FCSUBL
+ & FCTSFL   ,FCCHLL       ,FCCHLN    ,FCWIMO,  FCSUBL
+
+!      ----------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -58,6 +60,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUCPL0',0,ZHOOK_HANDLE)
+!      ----------------------------------------------------------------
+
 LLP=NPRINTLEV >= 1.OR. LALLOPR
 IU=NULOUT
 
@@ -117,10 +121,6 @@ IF (.NOT.ALLOCATED (FCCHLN) ) THEN
   ALLOCATE(FCCHLN(NDLON,NDGLG))
   IF(LLP)WRITE(IU,9) 'FCCHLN     ',SIZE(FCCHLN),SHAPE(FCCHLN)
 ENDIF
-IF (.NOT.ALLOCATED (FCEVAP) ) THEN
-  ALLOCATE(FCEVAP(NDLON,NDGLG))
-  IF(LLP)WRITE(IU,9) 'FCEVAP     ',SIZE(FCEVAP),SHAPE(FCEVAP)
-ENDIF
 IF (.NOT.ALLOCATED (FCWIMO) ) THEN
   ALLOCATE(FCWIMO(NGPTOT))
   IF(LLP)WRITE(IU,9) 'FCWIMO     ',SIZE(FCWIMO),SHAPE(FCWIMO)
@@ -151,5 +151,6 @@ FCTSFL =0.0_JPRB
 FCWIMO =0.0_JPRB
 FCSUBL =0.0_JPRB
 
+!      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUCPL0',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCPL0

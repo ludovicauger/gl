@@ -26,7 +26,7 @@ SUBROUTINE SUCODES
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-
+!        K. Yessad (Jan 2010): remove useless variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -37,28 +37,18 @@ USE YOMNMCOD , ONLY : NPRESCD  ,NPRESVC  ,NHEIGVC  ,NTOVCVC  ,&
  & NSMWW    ,NMXSMXX  ,NSMXX    ,NMXSMYY  ,NSMYY    ,&
  & NMXSMAA  ,NSMAA    ,NMXSMBB  ,NSMBB    ,NMXSMCC  ,&
  & NSMCC    ,NINTESC  ,NREALSC  ,NCHARSC  
-USE YOMCHCOD , ONLY : CIDLEV   ,CPRESCD
 USE YOMINSTP , ONLY : NSYNINTP ,NSHPINTP ,NACFINTP ,NSTBITGO ,&
  & NSTBITME ,NSTBITIN ,NSTBITJA  
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!     ------------------------------------------------------------------
-!*       1.         UPPER AIR (TEMP AND PILOT) LEVEL IDENTIFIER
-!                   -------------------------------------------
 
-!*          1.1     TEXT EXPLANATION OF LEVEL IDENTIFIER
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUCODES',0,ZHOOK_HANDLE)
-CIDLEV  ( 1) =   'MAX WIND LEVEL'
-CIDLEV  ( 2) =   'TROPOPAUSE'
-CIDLEV  ( 3) =   'D PART'
-CIDLEV  ( 4) =   'C PART'
-CIDLEV  ( 5) =   'B PART'
-CIDLEV  ( 6) =   'A PART'
-CIDLEV  ( 7) =   'SURFACE LEVEL'
-CIDLEV  ( 8) =   'SIGNIFICANT WIND LEVEL'
-CIDLEV  ( 9) =   'SIGNIFICANT TEMPERATURE LEVEL'
+!-----------------------------------------------------------------------
+
 !*
 !-----------------------------------------------------------------------
 
@@ -81,21 +71,6 @@ NPRESCD (11) =  10
 NPRESCD (12) =  11
 NPRESCD (13) =  12
 
-!*          2.2     TEXT VERSION OF CODES
-
-CPRESCD ( 1) = ' 0 - SEA LEVEL'
-CPRESCD ( 2) = ' 1 - STATION LEVEL PRESSURE'
-CPRESCD ( 3) = ' 2 - 850MB GEOPOTENTIAL'
-CPRESCD ( 4) = ' 3 - 700MB GEOPOTENTIAL'
-CPRESCD ( 5) = ' 4 - 500GPM PRESSURE'
-CPRESCD ( 6) = ' 5 - 1000GPM PRESSURE'
-CPRESCD ( 7) = ' 6 - 2000GPM PRESSURE'
-CPRESCD ( 8) = ' 7 - 3000GPM PRESSURE'
-CPRESCD ( 9) = ' 8 - 4000GPM PRESSURE'
-CPRESCD (10) = ' 9 - 900MB GEOPOTENTIAL'
-CPRESCD (11) = '10 - 1000MB GEOPOTENTIAL'
-CPRESCD (12) = '11 - 500MB GEOPOTENTIAL'
-CPRESCD (13) = '12 - 925MB GEOPOTENTIAL'
 !*
 !-----------------------------------------------------------------------
 
@@ -430,11 +405,7 @@ NCHARSC = 3
 !                   ----------
 
 !     WRITE(NOUT,'(''0CODES SETUP'')')
-!*
+
 !-----------------------------------------------------------------------
-
-!        14.        RETURN
-!                   ------
-
 IF (LHOOK) CALL DR_HOOK('SUCODES',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCODES

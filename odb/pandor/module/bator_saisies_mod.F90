@@ -15,7 +15,9 @@ USE YOMVNMB, ONLY  : NVNUMB
 USE YOMDB
 USE BATOR_MODULE
 USE BATOR_IMPR_MOD
+
 IMPLICIT NONE
+
 !=============================================================
 !  D. Puech   CNRM/GMAP/AAD    01/2000
 !
@@ -42,9 +44,6 @@ SUBROUTINE bator_saisieloco
 !        C.Payan       12-Dec-2008 CY35T2 SubCenter added for Scatt
 !-------------------------------------------------------------
 
-!USE YOMCOCTP, ONLY : NGTHRB, NSYNOP, NAIREP, NSATOB, &
-! & NDRIBU, NTEMP, NPILOT, NSATEM, NSTB87, NTYPHO, NSCATT, &
-! & NLIMB, NGPSRO
 #include "bator_fonction.h"
 
   INTEGER(KIND=JPIM) :: jobs, iotp, icodmes, itypspe, idivers
@@ -61,30 +60,44 @@ SUBROUTINE bator_saisieloco
     itypspe = MOD( INT(ZENT(jobs,NCIOCH))/1000 , 1000 )
     idivers = INT(ZENT(jobs,NCIOCH))/1000000
 
-    ZDATALOC(jobs,2) = icodmes
-
     IF ( (iotp == NSYNOP).OR.(iotp == NDRIBU).OR.(iotp == NTEMP).OR. &
        & (iotp == NPILOT) ) THEN  
-      ZDATALOC(jobs,3) = itypspe                ! type station
+      ZDATALOC(jobs,2) = icodmes
+      ZDATALOC(jobs,3) = itypspe             ! type station
       ZDATALOC(jobs,4) = ZDATALOC(jobs,8)
-      ZDATALOC(jobs,5) = idivers    ! gps sol 
+      ZDATALOC(jobs,5) = idivers             ! gps sol 
     ELSEIF (iotp == NAIREP ) THEN
-      ZDATALOC(jobs,3) = MOD(itypspe,10)  ! systeme de navigation
-      ZDATALOC(jobs,4) = itypspe/10       ! phase de vol
+      ZDATALOC(jobs,2) = icodmes
+      ZDATALOC(jobs,3) = MOD(itypspe,10)     ! systeme de navigation
+      ZDATALOC(jobs,4) = itypspe/10          ! phase de vol
     ELSEIF (iotp == NSATOB ) THEN
-      ZDATALOC(jobs,3) = itypspe            ! code producteur
-      ZDATALOC(jobs,4) = MOD(idivers,10)    ! methode de calcul des vents
+      IF (MOD(icodmes,100) /= NSTB87 ) THEN  ! cases icodmes /= ?90
+        ZDATALOC(jobs,2) = icodmes           
+        ZDATALOC(jobs,4) = MOD(idivers,10)   ! methode de calcul des vents
+      ELSE
+        ZDATALOC(jobs,2) = NSTB87            ! icodmes=NSTB87 (=90)
+        ZDATALOC(jobs,4) = INT(icodmes/100)  ! methode de calcul des vents OMM < 10
+      ENDIF
+      ZDATALOC(jobs,3) = itypspe             ! code producteur
+      ZDATALOC(jobs,8) = ZENTSUP(jobs,5)     ! sensor
+      ZDATALOC(jobs,9) = idivers             ! code sous-producteur
     ELSEIF (iotp == NSATEM ) THEN
-      ZDATALOC(jobs,8) = ZENTSUP(jobs,1) ! sensor
+      ZDATALOC(jobs,2) = icodmes
+      ZDATALOC(jobs,3) = itypspe             ! code producteur
+      ZDATALOC(jobs,8) = ZENTSUP(jobs,1)     ! sensor
       IF (CLSID(jobs)(6:8) == '784') ZDATALOC(jobs,8) = 11
-      ZDATALOC(jobs,3) = itypspe     ! code producteur
-    ELSEIF ( icodmes == NTYPHO) THEN     ! (paob)
-      ZDATALOC(jobs,3) = itypspe     ! code producteur
+    ELSEIF ( icodmes == NTYPHO) THEN         ! (paob)
+      ZDATALOC(jobs,2) = icodmes
+      ZDATALOC(jobs,3) = itypspe             ! code producteur
     ELSEIF (iotp == NSCATT ) THEN
-      ZDATALOC(jobs,3) = itypspe            ! code producteur
-      ZDATALOC(jobs,4) = MOD(idivers,10)    ! code sous-producteur (EARS Ascat=1 sinon =0)
+      ZDATALOC(jobs,2) = icodmes
+      ZDATALOC(jobs,3) = itypspe             ! code producteur
+      ZDATALOC(jobs,9) = idivers             ! code sous-producteur (EARS Ascat=1 sinon =0)
     ELSEIF ( iotp == NLIMB .AND. icodmes == NGPSRO) THEN ! (gpsro)
-      ZDATALOC(jobs,4) = ZENTSUP(jobs,4) ! gpsro QC flag
+      ZDATALOC(jobs,2) = icodmes
+      ZDATALOC(jobs,4) = ZENTSUP(jobs,4)     ! gpsro QC flag
+    ELSE 
+      ZDATALOC(jobs,2) = icodmes ! because use of ZDATALOC(jobs,2) in ecritures
     ENDIF
 
   ENDDO boucle_obs
@@ -103,16 +116,6 @@ SUBROUTINE bator_saisieddr(KTNBDATA)
 !  arguments
 !-------------------------------------------------------------
 
-!USE BATOR_IMPR_MOD
-!USE YOMCOCTP, ONLY : NSYNOP, NAIREP, NSATOB, NDRIBU,  NTEMP, NPILOT, &
-! & NSATEM,  NPAOB, NSCATT, NSRSCD, NATSCD, NSHSCD, NABSCD, NSHRED,   &
-! & NATSHS, NSYRCD, NAIRCD, NAMDAR, NACARS, NSTBCD, NSTB86, NDRBCD,   &
-! & NBATHY, NTESAC, NLDTCD, NSHTCD, NMBTMP, NTDROP, NLDPCD, NSHPCD,   &
-! & NSTMCD, NGTHRB, NWPPCD, NEWPPCD, NMBPLT, NRADOH, NSTB87, NRADAR,  &
-! & NSSMI, NLIMB, NPGPS
-!USE YOMCMDDR
-!USE PARDIMO, ONLY : JPNOTP
-!USE PARCMA, ONLY : JPXSATS
 #include "bator_fonction.h"
 
   INTEGER(KIND=JPIM),DIMENSION(INBPOOL,JPNOTP,6), INTENT(OUT) :: KTNBDATA
@@ -129,7 +132,7 @@ SUBROUTINE bator_saisieddr(KTNBDATA)
 !-------------------------------------------------------------
 
   boucle_obs_1 : do jobs=1,INBOBS
-    icodmes = MOD(INT(ZENT(jobs,NCIOCH)), 1000)
+    icodmes = MOD(INT(ZENT(jobs,NCIOCH)), 1000) ! eventually updated in NSTB87 case (iotp=NSATOB)
     iotp    = INT(ZENT(jobs,NCIOTP))
     ipool   = INT(ZDATALOC(jobs,6))
 
@@ -166,6 +169,7 @@ SUBROUTINE bator_saisieddr(KTNBDATA)
 !.............................................................
     ELSEIF (iotp == NSATOB) THEN
       KTNBDATA(ipool,NSATOB,1) = KTNBDATA(ipool,NSATOB,1) + 1
+      IF (MOD(icodmes,100) == NSTB87) icodmes=NSTB87 ! other cases /= ?90
       IF (icodmes == NSTBCD) THEN
         KTNBDATA(ipool,NSATOB,2) = KTNBDATA(ipool,NSATOB,2) + 1
       ELSEIF (icodmes == NSTB86) THEN
@@ -324,13 +328,16 @@ SUBROUTINE bator_saisielndiap(kobs,kotp,kcodmes,klndiap)
 
 !  arguments
 !-------------------------------------------------------------
-
-!USE YOMCOCTP, ONLY : NSYNOP, NTEMP
-!USE YOMVNMB, ONLY : NVNUMB
+! History :
+!
+!   30/03/2010 F. GUILLAUME : rajout de la variable obs_ident
+!                             pour optimisation.
+!-------------------------------------------------------------
 
   INTEGER(KIND=JPIM), INTENT(IN)                     :: kobs, kotp, kcodmes
   INTEGER(KIND=JPIM),DIMENSION(JPMXVNM), INTENT(OUT) :: klndiap
   INTEGER(KIND=JPIM)                                 :: icmd, jst, ival
+  CHARACTER(LEN=8)                                   :: obs_ident
   REAL(KIND=JPRB)                                    :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_SAISIELNDIAP',0,ZHOOK_HANDLE)
@@ -349,6 +356,7 @@ SUBROUTINE bator_saisielndiap(kobs,kotp,kcodmes,klndiap)
 !.................................
 
   IF ( NBLNDIAP(kotp) > 0 ) THEN
+    obs_ident = ADJUSTL(CLSID(kobs))
     DO jst=1,SUM(NBLNDIAP(:))
       SELECT CASE (kcodmes)
       CASE (14)
@@ -360,7 +368,7 @@ SUBROUTINE bator_saisielndiap(kobs,kotp,kcodmes,klndiap)
       END SELECT
       ival = -1
       IF (LN_DIAP(jst)%code == 'PROF') ival = jst
-      IF ((CLSID(kobs) == LN_DIAP(jst)%cident).AND. &
+      IF ((obs_ident == LN_DIAP(jst)%cident).AND. &
         & ((kcodmes == LN_DIAP(jst)%icodmes).OR.(icmd == LN_DIAP(jst)%icodmes))) THEN  
         klndiap( LN_DIAP(jst)%ivarno ) = ival
         IF (kotp == NSYNOP) THEN     !------- SYNOP -------------
@@ -405,8 +413,6 @@ SUBROUTINE bator_saisielndiapw(klndiap,kw,klndiapw)
 !     klndiapw : -1=noir listage    1=forcage    0=rien
 
 !-------------------------------------------------------------
-
-!USE YOMDB
 
   INTEGER(KIND=JPIM), INTENT(OUT) :: klndiapw
   INTEGER(KIND=JPIM), INTENT(IN)  :: klndiap, kw
@@ -498,8 +504,6 @@ SUBROUTINE bator_saisielnlocw(ktlnloc,kvnm,kobs,vppp,klnlocw)
 
 !     klnpos
 !-------------------------------------------------------------
-
-!USE YOMDB
 
   INTEGER(KIND=JPIM), INTENT(OUT)                    :: klnlocw
   REAL(KIND=JPRB), INTENT(IN)                        :: vppp
@@ -622,6 +626,7 @@ SUBROUTINE bator_saisieradsta
 
 !--------------------------------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    11/2004
+!           16/06/2010 F. Guillaume       : call to ABOR1() instead using STOP
 !--------------------------------------------------------------------------------------
 
   INTEGER(KIND=JPIM) :: ival, j, jj, ind, ios
@@ -663,8 +668,7 @@ SUBROUTINE bator_saisieradsta
   RETURN
 
 902  continue
-  WRITE(BATOUT,*) 'bator_saisieradsta : erreur lecture radar_station '
-  STOP 1
+  CALL Abor1('bator_saisieradsta : erreur lecture radar_station')
 
 END SUBROUTINE bator_saisieradsta
 

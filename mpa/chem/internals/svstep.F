@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE SVSTEP (Y, YH, LDYH, YH1, EWT, SAVF, VSAV, ACOR,
      1         WM, IWM, F, JAC, PSOL, VNLS, RPAR, IPAR, KMI, KINDEX)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C     ###########################################################
 C
       EXTERNAL F, JAC, PSOL, VNLS
@@ -119,6 +121,8 @@ C
      3     ETAMX3 /10.0E0/,    ONEPSM /1.00001E0/, THRESH /1.5E0/
       DATA ONE/1.0E0/, ZERO/0.0E0/
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SVSTEP',0,ZHOOK_HANDLE)
       KFLAG = 0
       TOLD = TN
       NCF = 0
@@ -439,5 +443,6 @@ C-----------------------------------------------------------------------
  700  R = ONE/TQ(2)
       CALL SSCAL (N, R, ACOR, 1)
  720  JSTART = 1
+      IF (LHOOK) CALL DR_HOOK('SVSTEP',1,ZHOOK_HANDLE)
       RETURN
       END SUBROUTINE SVSTEP

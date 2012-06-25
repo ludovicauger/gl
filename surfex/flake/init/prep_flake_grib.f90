@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_PREP_FLAKE_GRIB
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -23,6 +25,8 @@ END INTERFACE
 END MODULE MODI_PREP_FLAKE_GRIB
 !     #################################################################################
 SUBROUTINE PREP_FLAKE_GRIB(HPROGRAM,HSURF,HFILE,KLUOUT,PFIELD)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_FLAKE_GRIB* - prepares FLAKE field from operational GRIB
@@ -79,6 +83,8 @@ REAL, DIMENSION(:), POINTER :: ZFIELD   ! field read
 !*      1.     Reading of grid
 !              ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_FLAKE_GRIB',0,ZHOOK_HANDLE)
 CALL PREP_GRIB_GRID(HFILE,KLUOUT,YINMODEL,CINGRID_TYPE,TZTIME_GRIB)
 
 !
@@ -123,4 +129,5 @@ CINTERP_TYPE='HORIBL'
 !
 !
 !-------------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PREP_FLAKE_GRIB',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_FLAKE_GRIB

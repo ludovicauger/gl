@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE FMWRITN2(HFILEM,HRECFM,HFIPRI,KLENG,KFIELD,KGRID,&
                            KLENCH,HCOMMENT,KRESP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *FMWRITN2* - routine to write a integer 2D array into a "FM"-file
@@ -68,6 +70,8 @@ INTEGER(KIND=8), DIMENSION(SIZE(KFIELD,1),SIZE(KFIELD,2)) :: IFIELD
 INTEGER                                                   :: ILENG
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FMWRITN2',0,ZHOOK_HANDLE)
 IFIELD(:,:)=KFIELD(:,:)
 !
 IF (LPACK .AND. L1D .AND. SIZE(KFIELD,1)==3 .AND. SIZE(KFIELD,2)==3) THEN
@@ -81,4 +85,5 @@ ELSE
   CALL FM_WRIT(HFILEM,HRECFM,HFIPRI,ILENG,IFIELD,KGRID,KLENCH,HCOMMENT,KRESP)
 END IF
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('FMWRITN2',1,ZHOOK_HANDLE)
 END SUBROUTINE FMWRITN2

@@ -8,6 +8,8 @@ SUBROUTINE COUPLING_WATFLUX_SBL_n(HPROGRAM, HCOUPLING,                          
                PPEW_A_COEF, PPEW_B_COEF,                                                   &
                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
                HTEST                                                                       )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *COUPLING_WATFLUX_SBL_n * - Adds a SBL into WATFLUX
@@ -31,6 +33,7 @@ SUBROUTINE COUPLING_WATFLUX_SBL_n(HPROGRAM, HCOUPLING,                          
 !!      Original    09/2007
 !!      S. Riette   06/2009 Initialisation of XT, XQ, XU and XTKE on canopy levels
 !!      S. Riette   10/2009 Iterative computation of XZ0
+!!      S. Riette   01/2010 Use of interpol_sbl to compute 10m wind diagnostic
 !----------------------------------------------------------------
 !
 USE MODE_THERMOS
@@ -45,6 +48,7 @@ USE MODD_CTURBS,           ONLY : XALPSBL
 USE MODI_CLS_WIND
 USE MODI_CLS_TQ
 USE MODI_WATER_FLUX
+USE MODI_INTERPOL_SBL
 ! 
 IMPLICIT NONE
 !
@@ -179,6 +183,9 @@ REAL, DIMENSION(SIZE(PTA))   :: ZTEMPO
 INTEGER                      :: J
 INTEGER                      :: JLAYER
 
+INTEGER                      :: JJ
+REAL, DIMENSION(SIZE(PTA))   :: ZU10
+
 CHARACTER(LEN=1) :: GCOUPLING
 !-------------------------------------------------------------------------------------
 !
@@ -186,6 +193,8 @@ CHARACTER(LEN=1) :: GCOUPLING
 !*      1.     Preliminary computations of the SBL scheme
 !              ------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_WATFLUX_SBL_N',0,ZHOOK_HANDLE)
 IF (LSBL) THEN
 !
 !*      1.1    Updates SBL vertical grid as a function of forcing height
@@ -308,7 +317,10 @@ CALL COUPLING_WATFLUX_n(HPROGRAM, GCOUPLING,                                    
 !*      3.     End if no SBL is used
 !              ---------------------
 !
-IF (.NOT. LSBL) RETURN
+IF (.NOT. LSBL)  THEN 
+  IF (LHOOK) CALL DR_HOOK('COUPLING_WATFLUX_SBL_N',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !-------------------------------------------------------------------------------------
 !
@@ -395,14 +407,24 @@ IF (LSBL .AND. N2M>=1) THEN
   XT2M(:) = XT(:,2)
   XQ2M(:) = XQ(:,2) / PRHOA(:)
   XHU2M(:)= MIN( XQ2M(:) / QSAT(XT2M(:),XP(:,2)) , 1.)
-  XZON10M(:) = 0.
-  XMER10M(:) = 0.
-  WHERE (ZWIND>0.)
-    XZON10M(:) = XU(:,5) * PU/ZWIND
-    XMER10M(:) = XU(:,5) * PV/ZWIND
-  ENDWHERE
+  CALL INTERPOL_SBL(XZ(:,:),XU(:,:),10.,ZU10(:))
+  DO JJ=1,SIZE(PTA)
+    IF (ZU10(JJ)/=XUNDEF) THEN
+      IF (ZWIND(JJ)>0.) THEN
+        XZON10M(JJ) = ZU10(JJ) * PU(JJ)/ZWIND(JJ)
+        XMER10M(JJ) = ZU10(JJ) * PV(JJ)/ZWIND(JJ)
+      ELSE
+        XZON10M(JJ) = 0.
+        XMER10M(JJ) = 0.
+      END IF
+    ELSE
+      XZON10M(JJ) = XUNDEF
+      XMER10M(JJ) = XUNDEF
+    END IF
+  END DO
 END IF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('COUPLING_WATFLUX_SBL_N',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLING_WATFLUX_SBL_n

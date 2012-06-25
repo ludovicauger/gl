@@ -7,6 +7,8 @@
                                 KYEAR, KMONTH,KDAY, PTIME,                 &
                                 HATMFILE,HATMFILETYPE,                     &
                                 HTEST                                      )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *INIT_WATFLUX_n* - routine to initialize WATFLUX
@@ -123,6 +125,8 @@ INTEGER           :: JSWB   ! loop on shortwave spectral bands
 !
 !         Initialisation for IO
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_WATFLUX_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 IF (HTEST/='OK') THEN
@@ -195,6 +199,7 @@ CALL WRITE_COVER_TEX_WATER
 !
 IF (HINIT/='ALL') THEN
   CALL END_IO_SURF_n(HPROGRAM)
+  IF (LHOOK) CALL DR_HOOK('INIT_WATFLUX_N',1,ZHOOK_HANDLE)
   RETURN
 END IF
 !
@@ -345,4 +350,5 @@ CALL DIAG_WATFLUX_INIT_n(ILU,ISWB)
 !
 CALL END_IO_SURF_n(HPROGRAM)
 !
+IF (LHOOK) CALL DR_HOOK('INIT_WATFLUX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_WATFLUX_n

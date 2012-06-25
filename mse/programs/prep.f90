@@ -1,5 +1,7 @@
 !------------------------
 PROGRAM PREP
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !------------------------
 !!
 !!    PURPOSE
@@ -31,6 +33,7 @@ PROGRAM PREP
 !!
 !!    Original     22/04/04
 !!    B. Decharme      2008 : FA type and TRIP prep coupling
+!     R. El Khatib 30-Apr-2010 Allocation of Surfex elementary surfaces
 !!
 !----------------------------------------------------------------------------
 !
@@ -73,6 +76,10 @@ INTEGER :: IRET, INB
 !*    1.      Set default names and parallelized I/O
 !             --------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP',0,ZHOOK_HANDLE)
+CALL ALLOC_SURFEX(1)
+
 CALL GOTO_SURFEX(1)
 CALL GOTO_TRIP(1)
 !
@@ -160,4 +167,5 @@ CLOSE(ILUOUT)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP',1,ZHOOK_HANDLE)
 END PROGRAM PREP

@@ -1,4 +1,6 @@
       SUBROUTINE DECFP_MF (PFVAL,KEXP,KMANT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C********************************************************************
 C*
@@ -35,6 +37,8 @@ C
 C      Direct decoding, depending on sign bit, included in KEXP.
 C
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('DECFP_MF',0,ZHOOK_HANDLE)
       IF (KEXP.LT.128) THEN
         PFVAL = KMANT*(ZC16**(KEXP-70))
       ELSE
@@ -42,5 +46,5 @@ C
       ENDIF
 C
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('DECFP_MF',1,ZHOOK_HANDLE)
       END

@@ -51,6 +51,7 @@ SUBROUTINE SCAT_OB        (KTSLOT, KPOOLNO)
 !        07-05-10 Chris Payan: L2 data not reversed 
 !                                (producteur code KNMI=99 (in insttype@hdr (sorry!)))
 !        08-04-10 K. Scipal - introduction of ASCAT soil moisture data
+!        10-04-02 Chris Payan: 36t2 MDB_INSTTYPE_AT_HDR replaced by MDB_GEN_CENTRE_AT_SAT (well!)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -118,7 +119,7 @@ ELSE
   CHECK_CODE_TYPE: DO JOBS = 1, IRET
     IOBTYP  = ROBHDR(JOBS,MDBOTP)
     ICDTYPE = ROBHDR(JOBS,MDB_CODETYPE_AT_HDR)
-    IPRODCD = ROBHDR(JOBS,MDB_INSTTYPE_AT_HDR)
+    IPRODCD = ROBHDR(JOBS,MDB_GEN_CENTRE_AT_SAT)
     IF(    ICDTYPE == NSCAT1 .OR. (ICDTYPE == NSCAT2 .AND. IPRODCD /= IPROD_KNMI) ) THEN
       IERS  = IERS + 1
     ELSEIF(ICDTYPE == NSCAT3 .AND. IPRODCD /= IPROD_KNMI)                   THEN
@@ -143,7 +144,7 @@ OBS_LOOP: DO JOBS = 1, ILEN
   IOBS = JOBS
   IOBTYP  = ROBHDR(IOBS,MDBOTP)
   ICDTYPE = ROBHDR(IOBS,MDB_CODETYPE_AT_HDR)
-  IPRODCD = ROBHDR(IOBS,MDB_INSTTYPE_AT_HDR)
+  IPRODCD = ROBHDR(IOBS,MDB_GEN_CENTRE_AT_SAT)
   LLMESAGE= .FALSE.
   LLTAKEN = .FALSE.
   CALL CMOCTMAP('CODETOSQ',NULOUT,IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO)

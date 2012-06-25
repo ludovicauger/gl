@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE AROCLOSE_WRITE_COVER_TEX(KTEX)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################################
 !
 !!****  *AROCLOSE_WRITE_COVER_TEX* - closes cover listing file
@@ -51,8 +53,11 @@ INTEGER, INTENT(IN) :: KTEX ! logical unit of Tex file
 !*       1.     Prints of cover parameters in a tex file
 !               ----------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AROCLOSE_WRITE_COVER_TEX',0,ZHOOK_HANDLE)
 IF (KTEX/=0) CLOSE(KTEX)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AROCLOSE_WRITE_COVER_TEX',1,ZHOOK_HANDLE)
 END SUBROUTINE AROCLOSE_WRITE_COVER_TEX

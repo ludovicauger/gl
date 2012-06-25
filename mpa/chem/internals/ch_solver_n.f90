@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE CH_SOLVER_n(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT, KMI)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ######################################################################### 
 !!
 !!*** *CH_SOLVER_n*
@@ -71,6 +73,8 @@ REAL, INTENT(OUT), DIMENSION(KVECNPT,KEQ) :: PNEWCONC ! solution at PTSIMUL + PD
 !*       1.   CALL THE SOLVERS
 !        ---------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_SOLVER_N',0,ZHOOK_HANDLE)
 SELECT CASE (CSOLVER)
 !
 CASE ('SIS')
@@ -137,4 +141,5 @@ CASE DEFAULT
   STOP 'CH_SOLVER_n ERROR: requested solver not supported (CSOLVER)'
 END SELECT
 !
+IF (LHOOK) CALL DR_HOOK('CH_SOLVER_N',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_SOLVER_n

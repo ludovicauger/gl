@@ -1,5 +1,7 @@
 !   ############################
     MODULE MODI_PREP_HOR_ISBA_FIELD
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -22,6 +24,8 @@ END INTERFACE
 END MODULE MODI_PREP_HOR_ISBA_FIELD
 !     #################################################################################
 SUBROUTINE PREP_HOR_ISBA_FIELD(HPROGRAM,HSURF,HATMFILE,HATMFILETYPE)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_HOR_ISBA_FIELD* - reads, interpolates and prepares an ISBA field
@@ -109,6 +113,8 @@ INTEGER                       :: JJ, IWORK ! Work integer
 !
 !*      1.     Reading of input file name and type
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_ISBA_FIELD',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 CALL READ_PREP_ISBA_CONF(HPROGRAM,HSURF,YFILE,YFILETYPE,HATMFILE,HATMFILETYPE,ILUOUT,GUNIF)
@@ -131,6 +137,7 @@ IF (HSURF=='SN_VEG ') THEN
                             NPATCH,                      &
                             SIZE(XLAT),TSNOW,            &
                             XPATCH                       )
+  IF (LHOOK) CALL DR_HOOK('PREP_HOR_ISBA_FIELD',1,ZHOOK_HANDLE)
   RETURN
 END IF
 !
@@ -286,6 +293,7 @@ DEALLOCATE(ZFIELDOUT)
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_ISBA_FIELD',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !-------------------------------------------------------------------------------------
@@ -308,6 +316,8 @@ INTEGER :: ILAYER1, ILAYER2
 !
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_ISBA_FIELD:INIT_FROM_REF_GRID',0,ZHOOK_HANDLE)
 IF (SIZE(PT1,2)==3) THEN
 !
 !* 1. case with only 3 input levels (typically coming from 'UNIF')
@@ -332,6 +342,7 @@ IF (SIZE(PT1,2)==3) THEN
          ENDDO
       ENDIF
     END DO
+    IF (LHOOK) CALL DR_HOOK('PREP_HOR_ISBA_FIELD:INIT_FROM_REF_GRID',1,ZHOOK_HANDLE)
     RETURN
   END IF
 END IF
@@ -369,6 +380,7 @@ DO JPATCH=1,NPATCH
 END DO
 !
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_ISBA_FIELD:INIT_FROM_REF_GRID',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_FROM_REF_GRID
 !-------------------------------------------------------------------------------------
 !

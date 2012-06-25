@@ -1,5 +1,7 @@
 !     #############################################################
       SUBROUTINE WRITE_SURFX0_OL(HREC,PFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEX0* - routine to read a real scalar
@@ -64,6 +66,8 @@ INTEGER              :: ILUOUT
   
 !----------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX0_OL',0,ZHOOK_HANDLE)
 KRESP=0
 
 ! 0. find filename
@@ -112,10 +116,13 @@ ENDDO
 !  ENDIF
 
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX0_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX0_OL
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFX1_OL(HREC,KL,PFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEX1* - routine to fill a real 1D array for the externalised surface 
@@ -197,6 +204,8 @@ INTEGER              :: ILUOUT
 !-------------------------------------------------------------------------------
 !
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX1_OL',0,ZHOOK_HANDLE)
 KRESP=0
 
 ! 0. find filename
@@ -289,10 +298,13 @@ ENDDO
 
 
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX1_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX1_OL
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFX2_OL(HREC,KL1,KL2,PFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEX2* - routine to fill a real 2D array for the externalised surface 
@@ -375,6 +387,8 @@ INTEGER              :: ILUOUT
 !-------------------------------------------------------------------------------
 !
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX2_OL',0,ZHOOK_HANDLE)
 KRESP=0
 
 ! 0. find filename
@@ -473,10 +487,13 @@ ENDDO
 !  
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX2_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX2_OL
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFN0_OL(HREC,KFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEN0* - routine to read an integer
@@ -542,6 +559,8 @@ INTEGER              :: ILUOUT
   
 !----------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFN0_OL',0,ZHOOK_HANDLE)
 KRESP=0
 
 ! 0. find filename
@@ -592,10 +611,13 @@ ENDDO
 !
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFN0_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFN0_OL
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFN1_OL(HREC,KL,KFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEN0* - routine to read an integer
@@ -656,14 +678,19 @@ CHARACTER(LEN=1),    INTENT(IN) :: HDIR     ! type of field :
 !
 REAL, DIMENSION(KL) :: ZFIELD 
 !----------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFN1_OL',0,ZHOOK_HANDLE)
 ZFIELD=FLOAT(KFIELD)
 CALL WRITE_SURFX1_OL(HREC,KL,ZFIELD,KRESP,HCOMMENT,HDIR)
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFN1_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFN1_OL
 !
 
 !     #############################################################
       SUBROUTINE WRITE_SURFC0_OL(HREC,HFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEC0* - routine to read a STRING
@@ -726,6 +753,8 @@ INTEGER              :: ILUOUT
   
 !----------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFC0_OL',0,ZHOOK_HANDLE)
 KRESP=0
 
 ! 0. find filename
@@ -777,10 +806,13 @@ ENDDO
 !
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFC0_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFC0_OL
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFL1_OL(HREC,KL,OFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEL1* - routine to read a logical array
@@ -859,6 +891,8 @@ INTEGER              :: ILUOUT
 !-------------------------------------------------------------------------------
 !
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFL1_OL',0,ZHOOK_HANDLE)
 KRESP=0
 
 ! 0. find filename
@@ -927,11 +961,14 @@ ENDDO
 
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFL1_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFL1_OL
 !
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFL0_OL(HREC,OFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEL0* - routine to read a logical
@@ -1002,6 +1039,8 @@ INTEGER              :: ILUOUT
 !-------------------------------------------------------------------------------
 !
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFL0_OL',0,ZHOOK_HANDLE)
 KRESP=0
 
 ! 0. find filename
@@ -1059,10 +1098,13 @@ ENDDO
 
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFL0_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFL0_OL
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFT0_OL(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITET0* - routine to read a NETCDF  date_time scalar
@@ -1138,6 +1180,8 @@ INTEGER              :: ILUOUT
 !-------------------------------------------------------------------------------
 !
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFT0_OL',0,ZHOOK_HANDLE)
 KRESP=0
 
 DO JWRK=1,2
@@ -1201,4 +1245,5 @@ ENDDO
 !    WRITE(ILUOUT,*) 'error when writing article ', YRECFM,'KRESP=',KRESP
 !    WRITE(ILUOUT,*) ' '
 !  ENDIF
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFT0_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFT0_OL

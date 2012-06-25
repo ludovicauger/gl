@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_PREP_ISBA_GRIB
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -23,6 +25,8 @@ END INTERFACE
 END MODULE MODI_PREP_ISBA_GRIB
 !     #################################################################################
 SUBROUTINE PREP_ISBA_GRIB(HPROGRAM,HSURF,HFILE,KLUOUT,PFIELD)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_ISBA_GRIB* - initializes ISBA fields from operational GRIB
@@ -85,6 +89,8 @@ INTEGER                         :: JVEGTYPE       ! loop counter on vegtypes
 !*      1.     Reading of grid
 !              ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_ISBA_GRIB',0,ZHOOK_HANDLE)
 CALL PREP_GRIB_GRID(HFILE,KLUOUT,YINMODEL,CINGRID_TYPE,TZTIME_GRIB)
 
 !
@@ -170,6 +176,7 @@ CINTERP_TYPE='HORIBL'
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_ISBA_GRIB',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !-------------------------------------------------------------------------------------
@@ -183,6 +190,8 @@ REAL, DIMENSION(:,:), ALLOCATABLE :: ZOUT   ! work array
 !
      !
      !* interpolation on fine vertical grid
+     REAL(KIND=JPRB) :: ZHOOK_HANDLE
+     IF (LHOOK) CALL DR_HOOK('PREP_ISBA_GRIB:SOIL_PROFILE_GRIB',0,ZHOOK_HANDLE)
      ALLOCATE(ZOUT  (SIZE(ZFIELD,1),SIZE(XGRID_SOIL)))
      CALL INTERP_GRID(ZD,ZFIELD,XGRID_SOIL,ZOUT)
      !
@@ -196,6 +205,7 @@ REAL, DIMENSION(:,:), ALLOCATABLE :: ZOUT   ! work array
      DEALLOCATE(ZFIELD)
      DEALLOCATE(ZD)
 
+IF (LHOOK) CALL DR_HOOK('PREP_ISBA_GRIB:SOIL_PROFILE_GRIB',1,ZHOOK_HANDLE)
 END SUBROUTINE SOIL_PROFILE_GRIB
 !
 !-------------------------------------------------------------------------------------

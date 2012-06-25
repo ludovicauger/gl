@@ -56,6 +56,7 @@ SUBROUTINE SUPHY2(KULOUT)
 !        F. Bouyssel  : 07-05-07 Remove control on XMULAF>0
 !        S. Riette    : 2009-03-25 HTKERAF is added
 !        E. Bazile    : 2009-07-20 LRAFTKE is added
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -65,28 +66,34 @@ USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMGEM   , ONLY : VALH     ,VBH
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMPHY   , ONLY : LECT
 USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,XMUCVPP  ,LMULAF   ,&
  & XMULAF   ,XDAMP    ,HCLP     ,HTCLS    ,&
- & RIPBLC   ,&
  & LRAFTUR  , LRAFTKE, GZ0RAF   ,FACRAF   ,&
- & HVCLS    ,HTSHM    ,HTSML    ,&
- & LWMOCLOUD,HWMOHIGH ,HWMOLOW    ,&
- & TSPHY    ,&
- & HTKERAF  
+ & HVCLS    ,HTSHM    ,HTSML    ,LWMOCLOUD,HWMOHIGH ,HWMOLOW    ,&
+ & TSPHY    ,HTKERAF  
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV
 
 REAL(KIND=JPRB) :: ZVETAF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
 #include "namphy2.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUPHY2',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    Set default values.
@@ -94,7 +101,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !        1.1 Set implicit default values
 
-IF (LHOOK) CALL DR_HOOK('SUPHY2',0,ZHOOK_HANDLE)
 XMULAF=-1.75_JPRB
 XMUCVPP=0._JPRB
 XDAMP=0._JPRB
@@ -104,7 +110,6 @@ HVCLS=10._JPRB
 HTSHM=0.450_JPRB
 HTSML=0.785_JPRB
 TSPHY=1._JPRB
-RIPBLC=0.5_JPRB
 LRAFTUR=.FALSE.
 LRAFTKE=.FALSE.
 GZ0RAF=10.0_JPRB
@@ -158,20 +163,14 @@ WRITE(UNIT=KULOUT,FMT='('' XMUCVPP = '',E10.4,'' XMULAF = '',E10.4 &
  & ,'' XDAMP = '',E10.4 &
  & ,'' LMULAF = '',L2,/,'' HTCLS = '',E10.4 &
  & ,'' HVCLS = '',E10.4,'' HCLP = '',E10.4,/&
- & ,'' RIPBLC  = '',F8.4 &
  & ,'' LWMOCLOUD = '',L2,'' HWMOHIGH = '',E10.4,'' HWMOLOW = '',E10.4 &
  & ,'' LRAFTUR = '',L2,'' GZ0RAF = '',E10.4,'' FACRAF = '',E10.4 &
  & ,'' HTSHM = '',F8.4,'' NTSHM = '',I3,'' HTSML = '',F8.4 &
- & ,'' NTSML = '',I3 &
- & ,'' LRAFTKE = '',L2,'' HTKERAF = '',E10.4 &
+ & ,'' NTSML = '',I3,'' LRAFTKE = '',L2,'' HTKERAF = '',E10.4 &
  & )')&
- & XMUCVPP,XMULAF,XDAMP,LMULAF,&
- & HTCLS,HVCLS,HCLP,&
- & RIPBLC,&
- & LWMOCLOUD,HWMOHIGH,HWMOLOW,&
- & LRAFTUR,GZ0RAF,FACRAF,&
- & HTSHM,NTSHM,HTSML,NTSML,&
- & LRAFTKE,HTKERAF
+ & XMUCVPP,XMULAF,XDAMP,LMULAF,HTCLS,HVCLS,HCLP,&
+ & LWMOCLOUD,HWMOHIGH,HWMOLOW,LRAFTUR,GZ0RAF,FACRAF,&
+ & HTSHM,NTSHM,HTSML,NTSML,LRAFTKE,HTKERAF
 
 !*       5.    Control
 !              -------

@@ -45,6 +45,7 @@ SUBROUTINE SUELAP
 !        C. Fischer   : 03-09-29 Remove nvaindx (useless since Tremollet)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
+!        I. Santos, I. Martinez : Mar 2010 Elliptic truncation settings, NSE0L
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -53,7 +54,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NUMP     ,NSPEC2   ,NSPEC2G
 USE YOMCT0   , ONLY : LOUTPUT  ,NCONF    ,NPRINTLEV
 USE YEMGEO   , ONLY : EXWN     ,EYWN
-USE YOMLAP   , ONLY : NSPINDX  ,NSPINDXG ,NSPNSUM  ,NVALUE   ,MYMS
+USE YOMLAP   , ONLY : NSPINDX  ,NSPINDXG ,NSPNSUM  ,NVALUE   ,&
+ & MYMS     ,NSE0L
 USE YEMLAP   , ONLY : NCPL2M   ,NCPL4M   ,NCPLM    ,NCPL2N   ,&
  & NCPL4N   ,NCPLN    ,RLEPDIN  ,RLEPINN  ,RLEPDIM  ,&
  & RLEPINM  ,NESM0    ,NESM0G   ,NPME     ,NPNE     ,&
@@ -96,6 +98,14 @@ ENDDO
 NPNE(0)=1
 DO JN=1,NSMAX
   NPNE(JN)=NCPLN(JN-1)+NPNE(JN-1)
+ENDDO
+
+ALLOCATE(NSE0L(NUMP))
+IC=0
+DO JMLOC=1,NUMP
+  IM=MYMS(JMLOC)
+  NSE0L(JMLOC)=IC
+  IC=IC+NISNAX(IM)+1
 ENDDO
 
 IF (LOUTPUT) THEN

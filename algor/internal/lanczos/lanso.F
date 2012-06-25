@@ -1,5 +1,7 @@
       SUBROUTINE LANSO(N,LDOBSC,LANMAX,MAXPRS,ENDL,ENDR,J,NEIG,RITZ,
      *                 BND,R,WRK,ALF,BET,ETA,OLDETA,NQ,IERR,MSGLVL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       USE control_vectors
 C
@@ -74,6 +76,8 @@ C     .. Data statements ..
       DATA             ONE, ZERO/1.0E0, 0.0E0/
 C     .. Executable Statements ..
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LANSO',0,ZHOOK_HANDLE)
       CALL STPONE(N,LDOBSC,R,WRK,ALF,NQ,IERR,MSGLVL)
       J = 1
       IF (N.EQ.1) THEN
@@ -82,6 +86,7 @@ C
          BND(1) = ZERO
       ELSE IF (IERR.NE.0) THEN
          NEIG = 0
+         IF (LHOOK) CALL DR_HOOK('LANSO',1,ZHOOK_HANDLE)
          RETURN
       END IF
 C
@@ -298,6 +303,7 @@ C
          ENOUGH = ENOUGH .OR. FIRST .GT. LANMAX
   240 CONTINUE
   260 CALL STORE(N,STORQ,J,R(NQ(1)))
+      IF (LHOOK) CALL DR_HOOK('LANSO',1,ZHOOK_HANDLE)
       RETURN
 C
 99999 FORMAT (/1X,A,I3,A,I1,A,I1,A,1P,D9.1)

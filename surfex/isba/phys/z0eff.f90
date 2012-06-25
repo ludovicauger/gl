@@ -1,5 +1,7 @@
 !####################
     MODULE MODI_Z0EFF 
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !####################
 !
 !
@@ -63,6 +65,8 @@ END MODULE MODI_Z0EFF
                     PZ0EFFIP,PZ0EFFIM,PZ0EFFJP,PZ0EFFJM,PFF,PZ0_FLOOD,        &
                     PAOSIP,PAOSIM,PAOSJP,PAOSJM,PHO2IP,PHO2IM,PHO2JP,PHO2JM,  &
                     PZ0_O_Z0H, PZ0_WITH_SNOW, PZ0H_WITH_SNOW,PZ0EFF           )
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################################################################
 !
 !!****  *Z0EFF*  
@@ -168,6 +172,8 @@ REAL, DIMENSION(SIZE(PZ0EFF)) :: ZWORK, ZALFA,       &
 REAL                          :: Z0CR, ZUZ0CN, ZALRCN1, ZALRCN2
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('Z0EFF',0,ZHOOK_HANDLE)
 ZALRCN1=1.E-03
 ZALRCN2=2.5E-03
 Z0CR = XG*ZALRCN1
@@ -275,4 +281,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('Z0EFF',1,ZHOOK_HANDLE)
 END SUBROUTINE Z0EFF

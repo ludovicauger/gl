@@ -1,5 +1,7 @@
 !     ##############################################################
       SUBROUTINE PACK_GRID_CARTESIAN(KMASK_SIZE,KMASK,KGRID_PAR1,PGRID_PAR1,KGRID_PAR2,OPACK,PGRID_PAR2)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PACK_GRID_CARTESIAN* packs the grid definition vector
@@ -67,6 +69,8 @@ REAL, DIMENSION(:), POINTER       :: ZGRID_PAR2 ! parameters of output grid
 !*    2.     Computes grid parameters
 !            ------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PACK_GRID_CARTESIAN',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_CARTESIAN(PGRID_PAR1,KL=IL1)
 !
 ALLOCATE(ZX1 (IL1))
@@ -110,4 +114,5 @@ DEALLOCATE(ZDX2)
 DEALLOCATE(ZDY2)
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PACK_GRID_CARTESIAN',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_GRID_CARTESIAN

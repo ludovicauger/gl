@@ -1,5 +1,7 @@
 !     ######spl
       FUNCTION GX_V_UV(PA,PDXX,PDZZ,PDZX)      RESULT(PGX_V_UV)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################################
 !
 !!****  *GX_V_UV* - Cartesian Gradient operator: 
@@ -81,6 +83,8 @@ REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PGX_V_UV ! result UV point
 !*       1.    DEFINITION of GX_V_UV
 !              ---------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GX_V_UV',0,ZHOOK_HANDLE)
 IF (.NOT. LFLAT) THEN
   PGX_V_UV(:,:,:)= ( DXM(PA)- MZF( MXM( DZM(PA)/MYM(PDZZ) ) *MYM(PDZX) )   )    &
                    / MYM(PDXX)
@@ -90,4 +94,5 @@ END IF
 !
 !----------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GX_V_UV',1,ZHOOK_HANDLE)
 END FUNCTION GX_V_UV

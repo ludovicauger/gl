@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_WRITESURF_TEB_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_TEB_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_WRITESURF_TEB_n
 !
 !     ####################################
       SUBROUTINE WRITESURF_TEB_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################################
 !
 !!****  *WRITE_TEB_n* - writes TEB fields
@@ -83,6 +87,8 @@ INTEGER :: JLAYER ! loop on surface layers
 !
 !* roof temperatures
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITESURF_TEB_N',0,ZHOOK_HANDLE)
 DO JLAYER=1,NROOF_LAYER
   WRITE(YRECFM,'(A6,I1.1,A8)') 'T_ROOF',JLAYER,'       '
   WRITE(YCOMMENT,'(A10,I1.1,A4)') 'X_Y_T_ROOF',JLAYER,' (K)'
@@ -165,4 +171,5 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,TTIME,IRESP,HCOMMENT=YCOMMENT)
 
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITESURF_TEB_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_TEB_n

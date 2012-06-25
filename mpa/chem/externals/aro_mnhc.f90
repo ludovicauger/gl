@@ -6,6 +6,8 @@
                           KYEAR, KMONTH, KDAY, PTIME,   &
                           KLON,KLEV,NSV, KRR,           &
                           KTCOUNT, KLUOUT,NDIAG,PPEZDIAG )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ###################################################
 !!
 !!*** *ARO_MNHC*  monitor of the chemical module of MesoNH-C
@@ -221,6 +223,8 @@ REAL,DIMENSION(KLON,KLEV+2,NDIAG)  :: ZPEZDIAG
 !     I = horizontal vector (not necessary equal to west/east nb of points)
 !     K = nb of points in vertical and physical domain upon vertical is 2=>KLEV+1
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ARO_MNHC',0,ZHOOK_HANDLE)
 ZJVALUES(:,:,:,:) = 0.
 ZVDEPAERO(:,:,:)  = 0.
 
@@ -685,4 +689,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ARO_MNHC',1,ZHOOK_HANDLE)
 END SUBROUTINE ARO_MNHC

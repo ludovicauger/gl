@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE WRITE_IN_LFI_X1(HREC,KL,PFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX1* - routine to fill a real 1D array for the externalised surface 
@@ -68,10 +70,15 @@ INTEGER           :: IGRID          ! IGRID : grid indicator
 !*       1.    On traite d'abord des cas particuliers (pour conformite avec fichiers MNH)
 !              --------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X1',0,ZHOOK_HANDLE)
 IF(  CMASK /= 'FULL  ' .AND. (                          &
            HREC(1:MIN(LEN(HREC),5))=='COVER'            &
       .OR. HREC=='LATGAUSS'                             &
-      .OR. HREC=='LONGAUSS'                      )      ) RETURN
+      .OR. HREC=='LONGAUSS'                      )      )  THEN 
+        IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X1',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 
 !
 !
@@ -90,4 +97,5 @@ CALL ERROR_WRITE(NLUOUT,HREC,KRESP)
 !
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X1',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_IN_LFI_X1

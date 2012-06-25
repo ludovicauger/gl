@@ -1,5 +1,7 @@
 !#################################
 MODULE MODI_READ_GRIB
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#################################
   INTERFACE
     SUBROUTINE READ_GRIB(HGRIB,KLUOUT,KPARAM,KRET,          &
@@ -25,6 +27,8 @@ END MODULE MODI_READ_GRIB
     SUBROUTINE READ_GRIB(HGRIB,KLUOUT,KPARAM,KRET,          &
                          KSEC1,KSEC2,PSEC2,KNI,PDOUT,       &
                          KLTYPE,KLEV1,KLEV2                 )
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !!****  *READ_GRIB* - Read a grib field & performs interpolation (optional)
 !!
@@ -134,6 +138,8 @@ INTEGER                            :: JLOOP1    ! Dummy counter
 !
 ! 1.1 Open the file
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_GRIB',0,ZHOOK_HANDLE)
 CALL PBOPEN(IUNIT,HGRIB,'R',IRET)
 IF (IRET /= 0) THEN
   CALL ABOR1_SFX('READ_GRIB: ERROR WHEN OPENING THE GRIB FILE '//HGRIB)
@@ -244,4 +250,5 @@ END IF
 !
 !-----------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_GRIB',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIB

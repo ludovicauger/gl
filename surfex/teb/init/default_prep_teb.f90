@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_DEFAULT_PREP_TEB
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -19,6 +21,8 @@ END MODULE MODI_DEFAULT_PREP_TEB
 
 !     ###########################
       SUBROUTINE DEFAULT_PREP_TEB
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################
 !
 !!****  *DEFAULT_PREP_TEB* - routine to set default values for the configuration for TEB fields preparation
@@ -73,6 +77,8 @@ IMPLICIT NONE
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEFAULT_PREP_TEB',0,ZHOOK_HANDLE)
 CFILE_TEB= '                          '
 CTYPE    = 'GRIB  '
 CFILE_WS = '                          '
@@ -93,4 +99,5 @@ XWS_ROAD_DEF = 0.
 XTI_BLD_DEF  = 17. + XTT
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEFAULT_PREP_TEB',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_PREP_TEB

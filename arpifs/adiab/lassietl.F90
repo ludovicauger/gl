@@ -1,6 +1,5 @@
 SUBROUTINE LASSIETL(KST,KPROF,PRCORI,PGMV,PGMVS,PGFL, &
- & PSDIV0,PTOD0,PGAGT0L,PGAGT0M, &
- & PGMV5,PGMV5S,PGFL5,PSDIV5,PTOD5,PGAGT5L,PGAGT5M)
+ & PSDIV0,PTOD0,PGAGT0L,PGAGT0M,PGMV5,PGFL5)
 
 !**** *LASSIETL* Semi-Lagrangian scheme.  (tangent-linear version)
 !                Computation of linear terms used in the semi-implicit scheme. 
@@ -37,18 +36,7 @@ SUBROUTINE LASSIETL(KST,KPROF,PRCORI,PGMV,PGMVS,PGFL, &
 
 !        TRAJECTORY INPUT:
 !          PGMV5    - trajectory for PGMV.
-!          PGMV5S   - trajectory for PGMVS.
 !          PGFL5    - trajectory for PGFL.
-
-!        TRAJECTORY OUTPUT:
-!          PSDIV5   - semi-implicit term at time t for continuity equation
-!                     (Nu*D).  (trajectory)
-!          PTOD5    - semi-implicit term at time t for temperature equation
-!                     (Tau*D). (trajectory)
-!          PGAGT5L  - semi-implicit term at time t for U-wind equation
-!                     (zonal component of Nabla(Gamma*T+Mu*Pi)). (traj.)
-!          PGAGT5M  - semi-implicit term at time t for V-wind equation
-!                     (meridian component of Nabla(Gamma*T+Mu*Pi)). (traj.)
 
 !        Implicit arguments :
 !        --------------------
@@ -77,6 +65,7 @@ SUBROUTINE LASSIETL(KST,KPROF,PRCORI,PGMV,PGMVS,PGFL, &
 !     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     M.Jidane  08-04-2006 : Reintro of R dep. on q variables under key
 !     K. Yessad Aug 2008: rationalisation of dummy argument interfaces
+!     K. Yessad (Nov 2009): cleanings, remove useless calculations.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -104,17 +93,13 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTOD0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT0L(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT0M(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV5(NPROMA,NFLEVG,YT5%NDIM)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV5S(NPROMA,YT5%NDIMS)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDIV5(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTOD5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT5L(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT5M(NPROMA,NFLEVG) 
 
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZR0  (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZR5  (NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZSDIV5(NPROMA),ZTOD5(NPROMA,NFLEVG)
 INTEGER(KIND=JPIM) :: IPROFS, JLEV, JROF
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -137,18 +122,29 @@ ENDIF
 
 IPROFS=KPROF-KST+1
 
-! * Trajectory 
+!     ------------------------------------------------------------------
+
+!      1.   TRAJECTORY.
+
+! * Trajectory
 !  - Computation of Nu*D (SI term for continuity equation)
 !     and Tau*D (SI term for temperature equation).
-CALL SITNU(NPROMA,1,PGMV5(KST,1,YT5%MDIV),PTOD5(KST,1),PSDIV5(KST),IPROFS)
-!   - Computation of Nabla(Gamma*T+Mu*Pi) (SI term for momentum equation).
-CALL SIGAM(NPROMA,1,PGAGT5L(KST,1),PGMV5(KST,1,YT5%MTL),PGMV5S(KST,YT5%MSPL),&
- & IPROFS)
-CALL SIGAM(NPROMA,1,PGAGT5M(KST,1),PGMV5(KST,1,YT5%MTM),PGMV5S(KST,YT5%MSPM),&
- & IPROFS)
+IF (LSPRT) THEN
+  CALL SITNU(NPROMA,1,PGMV5(KST,1,YT5%MDIV),ZTOD5(KST,1),ZSDIV5(KST),IPROFS)
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
+      ZR5(JROF,JLEV)=RD+(RV-RD)*PGFL5(JROF,JLEV,YQ%MP5)
+    ENDDO
+  ENDDO
+ENDIF
 
-! * Perturbation
-!  - Computation of Nu*D (SI term for continuity equation)
+!     ------------------------------------------------------------------
+
+!      2.   TL CODE.
+
+!     * Computation of Nu*D, Tau*D, Nabla(Gamma*T+Mu*Pi).
+
+!   - Computation of Nu*D (SI term for continuity equation)
 !     and Tau*D (SI term for temperature equation).
 CALL SITNU(NPROMA,1,PGMV(KST,1,YT0%MDIV),PTOD0(KST,1),PSDIV0(KST),IPROFS)
 !   - Computation of Nabla(Gamma*T+Mu*Pi) (SI term for momentum equation).
@@ -163,19 +159,15 @@ CALL SIGAM(NPROMA,1,PGAGT0M(KST,1),PGMV(KST,1,YT0%MTM),PGMVS(KST,YT0%MSPM),&
 IF (LSPRT) THEN
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
-      ZR5(JROF,JLEV)=RD+(RV-RD)*PGFL5(JROF,JLEV,YQ%MP5)
       PTOD0(JROF,JLEV)=RD*PTOD0(JROF,JLEV)/ZR5(JROF,JLEV)  
     ENDDO
     IF (.NOT. LDRY_ECMWF) THEN
       DO JROF=KST,KPROF
         ZR0(JROF,JLEV)=(RV-RD)*PGFL(JROF,JLEV,YQ%MP)
-        PTOD0(JROF,JLEV)=PTOD0(JROF,JLEV)-RD*PTOD5(JROF,JLEV)*ZR0(JROF,JLEV)&
+        PTOD0(JROF,JLEV)=PTOD0(JROF,JLEV)-RD*ZTOD5(JROF,JLEV)*ZR0(JROF,JLEV)&
           & /(ZR5(JROF,JLEV)*ZR5(JROF,JLEV)) 
       ENDDO
     ENDIF
-    DO JROF=KST,KPROF
-      PTOD5(JROF,JLEV)=RD*PTOD5(JROF,JLEV)/ZR5(JROF,JLEV)
-    ENDDO
   ENDDO
 ENDIF
 
@@ -187,8 +179,6 @@ IF (LIMPF) THEN
     DO JROF=KST,KPROF
       PGAGT0L(JROF,JLEV)=PGAGT0L(JROF,JLEV)-PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MV)
       PGAGT0M(JROF,JLEV)=PGAGT0M(JROF,JLEV)+PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MU)
-      PGAGT5L(JROF,JLEV)=PGAGT5L(JROF,JLEV)-PRCORI(JROF)*PGMV5(JROF,JLEV,YT5%MV)
-      PGAGT5M(JROF,JLEV)=PGAGT5M(JROF,JLEV)+PRCORI(JROF)*PGMV5(JROF,JLEV,YT5%MU)
     ENDDO
   ENDDO
 ENDIF

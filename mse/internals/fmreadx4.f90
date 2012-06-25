@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE FMREADX4(HFILEM,HRECFM,HFIPRI,KLENG,PFIELD,KGRID,&
                            KLENCH,HCOMMENT,KRESP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *FMREADX4* - routine to read a real 4D array into a "FM"-file
@@ -70,6 +72,8 @@ CHARACTER(LEN=JPXKRK) ::YCOMMENT
 REAL(KIND=8),DIMENSION(SIZE(PFIELD,1),SIZE(PFIELD,2),       &
 	      SIZE(PFIELD,3),SIZE(PFIELD,4)) :: ZFIELD
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FMREADX4',0,ZHOOK_HANDLE)
 IF (LPACK .AND. L1D .AND. SIZE(PFIELD,1)==3 .AND. SIZE(PFIELD,2)==3) THEN
   ILENG=SIZE(PFIELD)/9
   CALL FM_READ(HFILEM,HRECFM,HFIPRI,ILENG,ZFIELD(2,2,:,:),KGRID,KLENCH,YCOMMENT,KRESP)
@@ -85,4 +89,5 @@ ELSE
 END IF
 IF(KRESP==0) HCOMMENT = YCOMMENT
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('FMREADX4',1,ZHOOK_HANDLE)
 END SUBROUTINE FMREADX4

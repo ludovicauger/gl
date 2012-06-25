@@ -1,4 +1,6 @@
       SUBROUTINE PURGE(N,LDOBSC,LL,J,R,Q,RA,QA,WRK,ETA,OLDETA,MSGLVL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       USE control_vectors
 C
@@ -57,6 +59,8 @@ C     .. Common blocks ..
      *                 REPS, EPS34
 C     .. Executable Statements ..
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('PURGE',0,ZHOOK_HANDLE)
       IF (MSGLVL.GE.1) THEN
          IF (J.LE.LL+2) THEN
             K = IDAMAX(J,ETA(1),1)
@@ -74,7 +78,10 @@ C
       END IF
 C     %end%
 C
-      IF (J.LE.LL+1) RETURN
+      IF (J.LE.LL+1)  THEN 
+        IF (LHOOK) CALL DR_HOOK('PURGE',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       K = IDAMAX(J-(LL+1),ETA(LL+1),1) + LL
 C
       IF (ABS(ETA(K)).GT.REPS) THEN
@@ -144,5 +151,5 @@ C              %end%
             OLDETA(I) = EPS1
    80    CONTINUE
       END IF
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('PURGE',1,ZHOOK_HANDLE)
       END

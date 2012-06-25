@@ -1,5 +1,7 @@
 !     #################################
       MODULE MODI_PREP_GRID_GAUSS
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################
 INTERFACE
 SUBROUTINE PREP_GRID_GAUSS(HFILETYPE,HINTERP_TYPE,KNI)
@@ -14,6 +16,8 @@ END INTERFACE
 END MODULE MODI_PREP_GRID_GAUSS
 !     ##########################################################################
       SUBROUTINE PREP_GRID_GAUSS(HFILETYPE,HINTERP_TYPE,KNI)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  *PREP_GRID_GAUSS* - reads EXTERNALIZED Surface grid.
@@ -83,6 +87,8 @@ INTEGER, DIMENSION(:), ALLOCATABLE :: INLOPA ! number of pseudo-longitudes on ea
 !*   1 Projection
 !      ----------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_GRID_GAUSS',0,ZHOOK_HANDLE)
 YRECFM = 'LAPO'
 CALL READ_SURF(HFILETYPE,YRECFM,ZLAPO,IRESP)
 YRECFM = 'LOPO'
@@ -127,4 +133,5 @@ XILO2=360.*(INLOPA(1)-1.)/INLOPA(1)
 HINTERP_TYPE = 'HORIBL'
 !-----------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_GRID_GAUSS',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_GRID_GAUSS

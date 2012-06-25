@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'scat_robhdr_1.sql'
 //
-//   Last updated:  02-Feb-2005
+//   Last updated:  02-Apr-2010
 //
 
 SET $tslot = -1;
@@ -20,6 +20,7 @@ CREATE VIEW scat_robhdr_1 AS
          status,                       // possibly updated (in ECMA)
          event1,                       // possibly updated (in ECMA)
          event2,                       // possibly updated (in ECMA)
+         gen_centre,                   // r/o
          date,                         // r/o
          time,                         // r/o
          lat, lon,                     // r/o

@@ -48,6 +48,10 @@ Subroutine rttov_readcoeffs_binary  (&
   !  1.5       15/06/2004  Corrected array dimension for coef % fmv_gas_pos (R Saunders)
   !  1.6       14/05/2007  Updated for RTTOV-9 ( P Brunel)
   !  1.7       12/12/2007  Option of additional layer at top flag read (R Saunders)
+  !  1.8       27/06/2008  Introduced the case when no channels are present for the 
+  !                        phase function in the solar range (M. Matricardi)
+  !  1.9       08/06/2009  Made interim fix to allocate cloud/aerosol arrays with right shape (R Saunders)
+  !                        Ideally the channel order in all IR files needs to be in frequency not wavelen
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -127,7 +131,7 @@ USE PARKIND1  ,ONLY : JPRB
   ! Local Scalars:
   Integer(Kind=jpim)           :: file_channels
   Logical                      :: all_channels
-  Integer(Kind=jpim)           :: io_status
+  Integer                      :: io_status
   Integer(Kind=jpim)           :: alloc_status(12) !pb
   Integer(Kind=jpim)           :: n
   Integer(Kind=jpim)           :: chn
@@ -179,7 +183,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',0_jpim,ZHOOK_HANDLE)
   Read(file_lu, iostat = io_status ) bin_check_string, bin_check_number
   If(io_status /= 0) Then
      errMessage = 'io status while reading header'
-     Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+     Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
      errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
      Return
@@ -220,7 +224,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
          & coef % id_inst,     &
          & coef % id_sensor 
   If(io_status /= 0) Then
-     Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+     Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
      errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
      Return
@@ -231,7 +235,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
          & coef % id_creation,      &
          & coef % id_Common_name 
   If(io_status /= 0) Then
-     Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+     Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
      errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
      Return
@@ -252,7 +256,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
         & coef % fmv_gas 
   Endif
   If(io_status /= 0) Then
-     Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+     Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
      errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
      Return
@@ -262,9 +266,10 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
   If( coef % id_comp_lvl >= 9 ) then
     Read(file_lu, iostat = io_status )inctop
     If (inctop == 1)coef % IncTop = .True.
+! for rttov-9 - temporary use of existing flag for Zeeman effect
   Endif
   If(io_status /= 0) Then
-     Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+     Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
      errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
      Return
@@ -310,6 +315,11 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
      Return
   End If
 
+  coef % fmv_gas_id(:) = 0_jpim
+  coef % fmv_gas_pos(:) = 0_jpim
+  coef % fmv_var(:) = 0_jpim
+  coef % fmv_lvl(:) = 0_jpim
+  coef % fmv_coe(:) = 0_jpim
 
   Read(file_lu, iostat = io_status )&
          & coef % fmv_gas_id,  &
@@ -317,7 +327,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
          & coef % fmv_var,     &
          & coef % fmv_lvl 
   If(io_status /= 0) Then
-     Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+     Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
      errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
      Return
@@ -369,7 +379,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
   Read(file_lu, iostat = io_status )&
          & coef % gaz_units 
   If(io_status /= 0) Then
-     Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+     Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
      errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
      Return
@@ -388,7 +398,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            & coef%nintco     ,&                 !pb
            & coef%nintch4                       !pb
      If(io_status /= 0) Then
-       Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
+       Call Rttov_ErrorReport (Int(io_status,jpim), errMessage, NameOfRoutine)
        errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
        Return
@@ -405,7 +415,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
        End If
        Read(file_lu, iostat=io_status) coef%mixedgasint    !pb
        If(io_status /= 0) Then
-         Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+         Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
          errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
          Return
@@ -423,7 +433,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
        End If
        Read(file_lu, iostat=io_status) coef%watervapourint    !pb
        If(io_status /= 0) Then
-         Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+         Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
          errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
          Return
@@ -441,7 +451,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
        End If
        Read(file_lu, iostat=io_status) coef%ozoneint    !pb
        If(io_status /= 0) Then
-         Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+         Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
          errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
          Return
@@ -459,7 +469,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
        End If
        Read(file_lu, iostat=io_status) coef%wvcontint    !pb
        If(io_status /= 0) Then
-         Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+         Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
          errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
          Return
@@ -477,7 +487,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
        End If
        Read(file_lu, iostat=io_status) coef%co2int    !pb
        If(io_status /= 0) Then
-         Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+         Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
          errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
          Return
@@ -495,7 +505,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
        End If
        Read(file_lu, iostat=io_status) coef%n2oint    !pb
        If(io_status /= 0) Then
-         Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+         Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
          errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
          Return
@@ -513,7 +523,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
        End If
        Read(file_lu, iostat=io_status) coef%coint    !pb
        If(io_status /= 0) Then
-         Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+         Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
          errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
          Return
@@ -531,7 +541,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
        End If
        Read(file_lu, iostat=io_status) coef%ch4int    !pb
        If(io_status /= 0) Then
-         Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+         Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
          errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
          Return
@@ -568,7 +578,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            & coef % tt_a0      ,&               !pb
            & coef % tt_a1                       !pb
         If(io_status /= 0) Then
-          Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+          Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
           errorstatus = errorstatus_fatal
           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
           Return
@@ -594,7 +604,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            & values1   ,&               !pb
            & values2                     !pb
         If(io_status /= 0) Then
-          Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+          Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
           errorstatus = errorstatus_fatal
           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
           Return
@@ -647,7 +657,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
              & coef % ss_cwn     ,&               !pb
              & coef % ss_solar_spectrum           !pb
          If(io_status /= 0) Then
-           Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+           Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
            errorstatus = errorstatus_fatal
            IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            Return
@@ -671,7 +681,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
                    & values1 
          If(io_status /= 0) Then
            errorstatus = errorstatus_fatal
-           Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+           Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
            errorstatus = errorstatus_fatal
            IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            Return
@@ -720,7 +730,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            & coef % woc_waopc_ow ,&            !pb
            & coef % woc_waopc_fw               !pb
        If(io_status /= 0) Then
-         Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+         Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
          errorstatus = errorstatus_fatal
          IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
          Return
@@ -744,7 +754,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
                       & values_c_1 
        If(io_status /= 0) Then
          errorstatus = errorstatus_fatal
-         Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+         Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
          errorstatus = errorstatus_fatal
          IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
          Return
@@ -779,7 +789,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
      Read(file_lu, iostat=io_status)&       !pb
            & coef % ws_nomega                  !pb
      If(io_status /= 0) Then
-       Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+       Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
        errorstatus = errorstatus_fatal
        IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
        Return
@@ -798,7 +808,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            & coef % ws_k_omega   ,&            !pb
            & coef % ws_npoint                  !pb
      If(io_status /= 0) Then
-       Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+       Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
        errorstatus = errorstatus_fatal
        IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
        Return
@@ -818,7 +828,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
             & coef % ff_bcs,     &
             & coef % ff_gam 
      If(io_status /= 0) Then
-        Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+        Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
         errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
         Return
@@ -846,7 +856,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
             & values2,  &
             & values3 
      If(io_status /= 0) Then
-        Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+        Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
         errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
         Return
@@ -879,7 +889,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
          & coef % fc_planck_c2, &
          & coef % fc_sat_height 
   If(io_status /= 0) Then
-     Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+     Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
      errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
      Return
@@ -890,7 +900,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
          & coef % fastem_ver, &
          & coef % ssirem_ver 
   If(io_status /= 0) Then
-     Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+     Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
      errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
      Return
@@ -900,7 +910,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
   If( coef % fastem_ver >= 1 ) Then
      Read(file_lu, iostat = io_status ) coef % fastem_coef_nb
      If(io_status /= 0) Then
-        Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+        Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
         errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
         Return
@@ -920,7 +930,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
                & coef % fastem_coef ,&
                & coef % fastem_polar 
         If(io_status /= 0) Then
-           Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+           Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
            errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            Return
@@ -938,7 +948,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
                & coef % fastem_coef,&
                & ivalues0 
         If(io_status /= 0) Then
-           Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+           Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
            errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            Return
@@ -980,7 +990,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
                & coef % ssirem_xzn1,&
                & coef % ssirem_xzn2 
         If(io_status /= 0) Then
-           Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+           Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
            errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            Return
@@ -1007,7 +1017,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
                & values3,  &
                & values4 
         If(io_status /= 0) Then
-           Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+           Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
            errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            Return
@@ -1057,7 +1067,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
          & coef % ref_prfl_t, &
          & coef % ref_prfl_mr 
   If(io_status /= 0) Then
-     Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+     Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
      errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
      Return
@@ -1071,7 +1081,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
          & coef % lim_prfl_gmax, &
          & coef % lim_prfl_gmin 
   If(io_status /= 0) Then
-     Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+     Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
      errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
      Return
@@ -1107,7 +1117,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            Read(file_lu, iostat = io_status )
         End If
         If(io_status /= 0) Then
-           Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+           Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
            errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            Return
@@ -1146,7 +1156,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            Read(file_lu, iostat = io_status )
         End If
         If(io_status /= 0) Then
-           Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+           Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
            errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            Return
@@ -1184,7 +1194,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            Read(file_lu, iostat = io_status )
         End If
         If(io_status /= 0) Then
-           Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+           Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
            errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            Return
@@ -1221,7 +1231,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            Read(file_lu, iostat = io_status )
         End If
         If(io_status /= 0) Then
-           Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+           Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
            errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            Return
@@ -1258,7 +1268,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            Read(file_lu, iostat = io_status )
         End If
         If(io_status /= 0) Then
-           Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+           Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
            errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            Return
@@ -1295,7 +1305,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            Read(file_lu, iostat = io_status )
         End If
         If(io_status /= 0) Then
-           Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+           Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
            errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            Return
@@ -1332,7 +1342,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            Read(file_lu, iostat = io_status )
         End If
         If(io_status /= 0) Then
-           Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+           Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
            errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            Return
@@ -1369,7 +1379,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            Read(file_lu, iostat = io_status )
         End If
         If(io_status /= 0) Then
-           Call Rttov_ErrorReport (io_status, errMessage,NameOfRoutine)
+           Call Rttov_ErrorReport (Int(io_status,jpim), errMessage,NameOfRoutine)
            errorstatus = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
            Return
@@ -1442,6 +1452,9 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
          is=is+1
        endif
      enddo
+!--------------a dirty fix for imagers with chans ordered in wavelength-----
+     if (coef_scatt_ir % fmv_aer_sun_chn == 1)is = 1
+!---------------------------------------------------------------------------
 
      pha_channels=coef_scatt_ir % fmv_aer_pha_chn
      if(is/=coef_scatt_ir % fmv_aer_pha_chn)then
@@ -1517,13 +1530,16 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
      enddo
 
      is=0
-     do i=1,size(list_of_channels)
-       if(list_of_channels(i)>=coef_scatt_ir % fmv_aer_sun_chn)then
-         is=is+1
-         coef_scatt_ir % channels_solar ( is )=list_of_channels(i)
-       endif
-     enddo
-
+     if (coef_scatt_ir % fmv_aer_sun_chn > 1 )then
+        do i=1,size(list_of_channels)
+          if(list_of_channels(i)>=coef_scatt_ir % fmv_aer_sun_chn)then
+            is=is+1
+            coef_scatt_ir % channels_solar ( is )=list_of_channels(i)
+          endif
+        enddo
+     else 
+        coef_scatt_ir % channels_solar ( 1 )= 1
+     endif 
 
      Read(file_lu, iostat=io_status) &
        & coef_scatt_ir % fmv_aer_rh
@@ -1584,16 +1600,18 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
      Do n = 1, coef_scatt_ir % fmv_aer_comp
        Allocate ( optp%optpaer(n) % pha(coef_scatt_ir % fmv_aer_pha_chn, &
           & coef_scatt_ir % fmv_aer_rh(n),coef_scatt_ir % fmv_aer_ph), stat= alloc_status(1)) 
-       If ( all_channels ) Then
-         Read(file_lu, iostat=io_status) &
-         & optp%optpaer(n) % pha
-       Else
-         Allocate ( tvalues0( & 
-         & pha_1:pha_2, coef_scatt_ir%fmv_aer_rh(n), coef_scatt_ir%fmv_aer_ph), &
-         & stat=alloc_status(2) )
-         Read(file_lu, iostat=io_status) tvalues0
-         optp%optpaer(n) % pha(:,:,:) = tvalues0(coef_scatt_ir%channels_solar(:),:,:)
-         Deallocate ( tvalues0 )
+       if(pha_channels>0)then
+         If ( all_channels ) Then
+           Read(file_lu, iostat=io_status) &
+           & optp%optpaer(n) % pha
+         Else
+           Allocate ( tvalues0( & 
+           & pha_1:pha_2, coef_scatt_ir%fmv_aer_rh(n), coef_scatt_ir%fmv_aer_ph), &
+           & stat=alloc_status(2) )
+           Read(file_lu, iostat=io_status) tvalues0
+           optp%optpaer(n) % pha(:,:,:) = tvalues0(coef_scatt_ir%channels_solar(:),:,:)
+           Deallocate ( tvalues0 )
+         End If
        End If
      End Do
 
@@ -1632,6 +1650,9 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
          is=is+1
        endif
      enddo
+!--------------a dirty fix for imagers with chans ordered in wavelength-----
+     if (coef_scatt_ir % fmv_wcl_sun_chn == 1)is = 1
+!---------------------------------------------------------------------------
 
      pha_channels=coef_scatt_ir % fmv_wcl_pha_chn
      if(is/=coef_scatt_ir % fmv_wcl_pha_chn)then
@@ -1738,12 +1759,16 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
      enddo
 
      is=0
-     do i=1,size(list_of_channels)
-       if(list_of_channels(i)>=coef_scatt_ir % fmv_wcl_sun_chn)then
-         is=is+1
-         coef_scatt_ir % channels_solar ( is )=list_of_channels(i)
-       endif
-     enddo
+     if (coef_scatt_ir % fmv_wcl_sun_chn > 1 )then
+        do i=1,size(list_of_channels)
+          if(list_of_channels(i)>=coef_scatt_ir % fmv_wcl_sun_chn)then
+            is=is+1
+            coef_scatt_ir % channels_solar ( is )=list_of_channels(i)
+          endif
+        enddo
+     else 
+        coef_scatt_ir % channels_solar ( 1 )= 1
+     endif 
 
      Read(file_lu, iostat=io_status) &
        & coef_scatt_ir % fmv_wcl_rh
@@ -1811,18 +1836,20 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
           & coef_scatt_ir % fmv_wcl_pha_chn, &
           & coef_scatt_ir % fmv_wcl_rh(n),   &
           & coef_scatt_ir % fmv_wcl_ph), stat= alloc_status(1)) 
-       If( all_channels ) Then 
-         Read(file_lu, iostat=io_status) &
-           & optp%optpwcl(n) % pha
-       Else
-         Allocate( tvalues0( &
-         & pha_1:pha_2,      &
-         & coef_scatt_ir % fmv_wcl_rh(n), &
-         & coef_scatt_ir % fmv_wcl_ph), stat= alloc_status(2))
-         Read(file_lu, iostat=io_status) tvalues0
-         optp%optpwcl(n) % pha(:,:,:) = &
+       if(pha_channels>0)then
+         If( all_channels ) Then 
+           Read(file_lu, iostat=io_status) &
+             & optp%optpwcl(n) % pha
+         Else
+           Allocate( tvalues0( &
+           & pha_1:pha_2,      &
+           & coef_scatt_ir % fmv_wcl_rh(n), &
+           & coef_scatt_ir % fmv_wcl_ph), stat= alloc_status(2))
+           Read(file_lu, iostat=io_status) tvalues0
+           optp%optpwcl(n) % pha(:,:,:) = &
            & tvalues0(coef_scatt_ir%channels_solar(:),:,:)
-         Deallocate ( tvalues0 )
+           Deallocate ( tvalues0 )
+         End If
        End If
      End Do
 
@@ -1853,6 +1880,9 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
          is=is+1
        endif
      enddo
+!---------------a dirty fix for imagers--------------------
+     if (coef_scatt_ir % fmv_icl_sun_chn == 1)is = 1
+!----------------------------------------------------------
 
      pha_channels=coef_scatt_ir % fmv_icl_pha_chn
      if(is/=coef_scatt_ir % fmv_icl_pha_chn)then
@@ -1959,12 +1989,16 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
      enddo
 
      is=0
-     do i=1,size(list_of_channels)
-       if(list_of_channels(i)>=coef_scatt_ir % fmv_icl_sun_chn)then
-         is=is+1
-         coef_scatt_ir % channels_solar ( is )=list_of_channels(i)
-       endif
-     enddo
+     if (coef_scatt_ir % fmv_wcl_sun_chn > 1 )then
+        do i=1,size(list_of_channels)
+          if(list_of_channels(i)>=coef_scatt_ir % fmv_icl_sun_chn)then
+            is=is+1
+            coef_scatt_ir % channels_solar ( is )=list_of_channels(i)
+          endif
+        enddo
+     else 
+        coef_scatt_ir % channels_solar ( 1 )= 1
+     endif 
 
      !HEXAGONAL_PARAMETERS
 
@@ -2018,17 +2052,19 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
           & coef_scatt_ir % fmv_icl_pha_chn, &
           & coef_scatt_ir % fmv_icl_comp,    &
           & coef_scatt_ir % fmv_icl_ph), stat= alloc_status(1)) 
-     If( all_channels ) Then 
-       Read(file_lu, iostat=io_status) &
-         & optp%optpicl(1) % pha
-     Else
-       Allocate( tvalues0( &
-         & pha_1:pha_2,  &
-         & coef_scatt_ir % fmv_icl_comp,    &
-         & coef_scatt_ir % fmv_icl_ph), stat= alloc_status(2)) 
-       Read(file_lu, iostat=io_status) tvalues0
-       optp%optpicl(1) % pha(:,:,:) = tvalues0(coef_scatt_ir%channels_solar(:),:,:)
-       Deallocate ( tvalues0 )
+     if(pha_channels>0)then
+       If( all_channels ) Then 
+         Read(file_lu, iostat=io_status) &
+           & optp%optpicl(1) % pha
+       Else
+         Allocate( tvalues0( &
+           & pha_1:pha_2,  &
+           & coef_scatt_ir % fmv_icl_comp,    &
+           & coef_scatt_ir % fmv_icl_ph), stat= alloc_status(2)) 
+         Read(file_lu, iostat=io_status) tvalues0
+         optp%optpicl(1) % pha(:,:,:) = tvalues0(coef_scatt_ir%channels_solar(:),:,:)
+         Deallocate ( tvalues0 )
+       End If
      End If
 
 
@@ -2083,17 +2119,19 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
           & coef_scatt_ir % fmv_icl_pha_chn, &
           & coef_scatt_ir % fmv_icl_comp,    &
           & coef_scatt_ir % fmv_icl_ph), stat= alloc_status(1)) 
-     If( all_channels ) Then 
-       Read(file_lu, iostat=io_status) &
-         & optp%optpicl(2) % pha
-     Else
-       Allocate( tvalues0( &
-         & pha_1:pha_2,  &
-         & coef_scatt_ir % fmv_icl_comp,    &
-         & coef_scatt_ir % fmv_icl_ph), stat= alloc_status(2)) 
-       Read(file_lu, iostat=io_status) tvalues0
-       optp%optpicl(2) % pha(:,:,:) = tvalues0(coef_scatt_ir%channels_solar(:),:,:)
-       Deallocate ( tvalues0 )
+     if(pha_channels>0)then
+       If( all_channels ) Then 
+         Read(file_lu, iostat=io_status) &
+           & optp%optpicl(2) % pha
+       Else
+         Allocate( tvalues0( &
+           & pha_1:pha_2,  &
+           & coef_scatt_ir % fmv_icl_comp,    &
+           & coef_scatt_ir % fmv_icl_ph), stat= alloc_status(2)) 
+         Read(file_lu, iostat=io_status) tvalues0
+         optp%optpicl(2) % pha(:,:,:) = tvalues0(coef_scatt_ir%channels_solar(:),:,:)
+         Deallocate ( tvalues0 )
+       End If
      End If
 
      Deallocate( list_of_channels )
@@ -2106,7 +2144,4 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1_jpim,ZHOOK_HANDLE)
   ! Here add reading of new sections for binary format in order to keep compatibility with
   ! previous versions
   !
-
-
-
 End Subroutine rttov_readcoeffs_binary

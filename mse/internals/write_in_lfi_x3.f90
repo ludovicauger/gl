@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE WRITE_IN_LFI_X3(HREC,KI,KJ,KK,PFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX1* - routine to fill a real 3D array for the externalised surface 
@@ -71,6 +73,8 @@ REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZWORK  ! work array read in the file
 !*       1.    General case: horizontal field usually distributed on several proc
 !              ------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X3',0,ZHOOK_HANDLE)
 ALLOCATE(ZWORK(NIU,NJU,SIZE(PFIELD,3)))
 !
 ZWORK(:,:,:) = XUNDEF
@@ -87,4 +91,5 @@ CALL ERROR_WRITE(NLUOUT,HREC,KRESP)
 DEALLOCATE(ZWORK)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X3',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_IN_LFI_X3

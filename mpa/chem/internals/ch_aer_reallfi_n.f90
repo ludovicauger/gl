@@ -1,5 +1,7 @@
 !     ######spl
      SUBROUTINE CH_AER_REALLFI_n(PSV, PCO, PRHODREF)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   ############################################################
 !!
 !!    PURPOSE
@@ -64,6 +66,8 @@ REAL    :: ZINIRADIUSI, ZINIRADIUSJ
 !               ------------------------------------
 !        1.1    initialisation 
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_AER_REALLFI_N',0,ZHOOK_HANDLE)
 IF (CRGUNIT=="MASS") THEN
   ZINIRADIUSI = XINIRADIUSI * EXP(-3.*(LOG(XINISIGI))**2)
   ZINIRADIUSJ = XINIRADIUSJ * EXP(-3.*(LOG(XINISIGJ))**2)
@@ -280,4 +284,5 @@ DO JJ=1,NSV_AER
 ENDDO
 !
 !
+IF (LHOOK) CALL DR_HOOK('CH_AER_REALLFI_N',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_AER_REALLFI_n

@@ -1,5 +1,7 @@
 SUBROUTINE INIT_SLT_n(HPROGRAM & ! Program calling unit
      )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 USE MODD_SLT_n
 USE MODD_SLT_SURF
@@ -29,6 +31,8 @@ INTEGER             :: ILUOUT
 INTEGER             :: IMI                   ! Current model
 
 !get output listing unit
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_SLT_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 
 !Allocate memory for the real values which will be used by the model
@@ -70,4 +74,5 @@ ELSE
 ENDIF
 ENDDO
 
+IF (LHOOK) CALL DR_HOOK('INIT_SLT_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_SLT_n

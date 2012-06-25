@@ -1,5 +1,7 @@
 !     #######################################################
       SUBROUTINE ATM2SX_ENV(HINMODEL,KYPROC,KGPTOT,KPRCIDS,KTAG,KDLUXG,KDGUXG,KEXTI,KEXTJ,KGPGLO,KYEAR,KMONTH,KDAY,KTIME,KLUOUT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *ATM2SX_ENV* - routine to send a a field from an atmospheric model to SURFEX
@@ -30,6 +32,7 @@
 !!      Original    03/2005 
 !!      Y.Seity     08/2006 Correction for NEC prepsurfex (pbs len/=6)
 !!      A.Alias     06/2007 Addition of KGPGLO(YNAME=NGPGLO) for a Gaussian Grid (ARPEGE)
+!!      Y.Seity     04/2010 call add_forecast_to_date
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -38,6 +41,8 @@
 !
 USE MODI_GET_LUOUT
 USE MODD_IO_SURF_ARO, ONLY : NLUOUT 
+USE MODI_ADD_FORECAST_TO_DATE_SURF
+
 !
 IMPLICIT NONE
 !
@@ -66,9 +71,23 @@ INTEGER, OPTIONAL,            INTENT(IN)   :: KLUOUT       !
 !
 INTEGER                                    :: ILUOUT   ! Logical unit of output listing
 INTEGER                                    :: IRET     ! Error code response
+INTEGER                                    :: IYEAR, IMONTH, IDAY
+REAL                                       :: ZSEC
 CHARACTER(LEN=6)                           :: YNAME
+
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ATM2SX_ENV',0,ZHOOK_HANDLE)
+IF (PRESENT(KYEAR).AND.PRESENT(KMONTH).AND.PRESENT(KDAY)&
+                                      &.AND.PRESENT(KTIME)) THEN
+  ! correction for changing date if KTIME > 86400
+  IYEAR=KYEAR
+  IMONTH=KMONTH
+  IDAY=KDAY
+  ZSEC=REAL(KTIME)
+  CALL ADD_FORECAST_TO_DATE_SURF(IYEAR,IMONTH,IDAY,ZSEC)
+ENDIF
 IF ( PRESENT(KLUOUT) ) THEN
    ILUOUT = KLUOUT
    NLUOUT = KLUOUT
@@ -239,7 +258,7 @@ ENDIF
 !
 IF( PRESENT (KYEAR) ) THEN
    YNAME='YEAR  '
-   CALL PUT_BUFN0(YNAME,KYEAR,IRET)
+   CALL PUT_BUFN0(YNAME,IYEAR,IRET)
 !
    IF (IRET /=0) THEN
       WRITE(ILUOUT,*) ' '
@@ -255,7 +274,7 @@ ENDIF
 !
 IF( PRESENT (KMONTH) ) THEN
    YNAME='MONTH '
-   CALL PUT_BUFN0(YNAME,KMONTH,IRET)
+   CALL PUT_BUFN0(YNAME,IMONTH,IRET)
 !
    IF (IRET /=0) THEN
       WRITE(ILUOUT,*) ' '
@@ -271,7 +290,7 @@ ENDIF
 !
 IF( PRESENT (KDAY) ) THEN
    YNAME='DAY   '
-   CALL PUT_BUFN0(YNAME,KDAY,IRET)
+   CALL PUT_BUFN0(YNAME,IDAY,IRET)
 !
    IF (IRET /=0) THEN
       WRITE(ILUOUT,*) ' '
@@ -287,7 +306,7 @@ ENDIF
 !
 IF( PRESENT (KTIME) ) THEN
    YNAME='TIME  '
-   CALL PUT_BUFX0(YNAME,REAL(KTIME),IRET)
+   CALL PUT_BUFX0(YNAME,ZSEC,IRET)
 !
    IF (IRET /=0) THEN
       WRITE(ILUOUT,*) ' '
@@ -303,4 +322,5 @@ ENDIF
 !
 !
 !
+IF (LHOOK) CALL DR_HOOK('ATM2SX_ENV',1,ZHOOK_HANDLE)
 END SUBROUTINE ATM2SX_ENV

@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_PGD_SEAFLUX_PAR
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PGD_SEAFLUX_PAR(HPROGRAM,OSST_DATA)
@@ -14,6 +16,8 @@ END MODULE MODI_PGD_SEAFLUX_PAR
 !
 !     ##############################################################
       SUBROUTINE PGD_SEAFLUX_PAR(HPROGRAM,OSST_DATA)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_SEAFLUX_PAR* monitor for averaging and interpolations of sst
@@ -109,6 +113,8 @@ NAMELIST/NAM_DATA_SEAFLUX/NTIME, LSST_DATA, XUNIF_SST, CFNAM_SST, CFTYP_SST, &
 !*    1.      Initializations
 !             ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PGD_SEAFLUX_PAR',0,ZHOOK_HANDLE)
 NTIME             = 12
 XUNIF_SST (:)     = XUNDEF ! sea surface temperature
 !
@@ -136,7 +142,10 @@ IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_DATA_SEAFLUX)
 CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !
 OSST_DATA         = LSST_DATA
-IF (.NOT. LSST_DATA) RETURN
+IF (.NOT. LSST_DATA)  THEN 
+  IF (LHOOK) CALL DR_HOOK('PGD_SEAFLUX_PAR',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 IF (NTIME > NTIME_MAX) THEN
    WRITE(ILUOUT,*)'NTIME SHOULD NOT EXCEED',NTIME_MAX
@@ -165,4 +174,5 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PGD_SEAFLUX_PAR',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_SEAFLUX_PAR

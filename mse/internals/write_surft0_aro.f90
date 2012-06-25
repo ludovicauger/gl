@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE WRITE_SURFT0_ARO(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READT0* - routine to read a MESO-NH date_time scalar
@@ -68,7 +70,12 @@ INTEGER, DIMENSION(3)  :: ITDATE
 !-------------------------------------------------------------------------------
 !
 !
-IF (CMASK /= 'FULL  ') RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFT0_ARO',0,ZHOOK_HANDLE)
+IF (CMASK /= 'FULL  ')  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITE_SURFT0_ARO',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 IF (MYPROC==1) THEN
 !
@@ -92,4 +99,5 @@ IF (MYPROC==1) THEN
 
 END IF
 
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFT0_ARO',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFT0_ARO

@@ -37,6 +37,7 @@ SUBROUTINE UPDCLIE_CO2(PTSTEP)
 !        S.Serrar      23-JUL-2007 routine updated in order to use different 
 !                                  climatologies with different time frequencies 
 !        K. Yessad (Oct 2009): use DISGRID for DM-communications
+!        R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -47,8 +48,7 @@ USE YOMCT0   , ONLY : NSTOP    ,CNMEXP   ,LTWOTL
 USE YOMDIM   , ONLY : NDGSAG   ,NDGENG   ,NDGNH    ,&
  & NFLEVG   ,NPROMA
 USE YOMCT3   , ONLY : NSTEP
-USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTMX ,&
- & NLOENG   ,NGPTOTG  
+USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMMCC   , ONLY : NPCO2_1      ,NPCO2_2      ,CLIMRCO2   
 USE YOEPHY   , ONLY : NCO2CLIMYY2, NCO2CLIMYY1, NCO2CLIMN2, NCO2CLIMN1, NCO2CLIMFRQ
@@ -56,6 +56,7 @@ USE YOMMP    , ONLY : MYPROC
 USE YOMMSC   , ONLY : NINTLEN
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,NSTADD   ,NSTASS
 USE SURFACE_FIELDS_MIX, ONLY : SD_VF, YSD_VF
+USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
 
 !     ------------------------------------------------------------------
 
@@ -108,7 +109,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "disgrid.intfb.h"
 #include "updcal.intfb.h"
 #include "updcalsec.intfb.h"
 
@@ -504,10 +504,9 @@ READIF: IF(JPCLIMCO2 >= 1) THEN
 
         ! DM communications.
         IF (MYPROC == 1) THEN
-          CALL DISGRID(JCL,0,NGPTOTG,ZBUF)
-          CLIMRCO2(1:NGPTOT,NPCO2_2,JCL)=ZBUF(1:NGPTOT)
+          CALL DISGRID_SEND(1,ZBUF,JCL,CLIMRCO2(:,NPCO2_2,JCL))
         ELSE
-          CALL DISGRID(JCL,1,NGPTOT,CLIMRCO2(1,NPCO2_2,JCL))
+          CALL DISGRID_RECV(1,1,CLIMRCO2(:,NPCO2_2,JCL),JCL)
         ENDIF
 
       ENDDO READ

@@ -1,5 +1,7 @@
 !     ######spl
       FUNCTION GAMMA_INC(PA,PX)  RESULT(PGAMMA_INC)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################
 !     
 !
@@ -63,6 +65,8 @@ REAL                                 :: ZFPMIN=1.E-30
 REAL                                 :: ZAP,ZDEL,ZSUM
 REAL                                 :: ZAN,ZB,ZC,ZD,ZH
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GAMMA_INC',0,ZHOOK_HANDLE)
 IF( (PX.LT.0.0).OR.(PA.LE.0.0) ) THEN
   PRINT *,' BAD ARGUMENTS IN GAMMA_INC'
   STOP
@@ -124,6 +128,7 @@ IF( (PX.LT.PA+1.0) ) THEN
 !
 END IF
 !
+IF (LHOOK) CALL DR_HOOK('GAMMA_INC',1,ZHOOK_HANDLE)
 RETURN
 !
 END FUNCTION GAMMA_INC

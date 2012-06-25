@@ -1,5 +1,7 @@
 !     ###########################################################
       SUBROUTINE PGD_SURF_ATM(HPROGRAM,HFILE,HFILETYPE,OGRID,OZS)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################################################
 !!
 !!    PURPOSE
@@ -78,6 +80,8 @@ LOGICAL,              INTENT(IN)  :: OZS      ! .true. if orography is imposed b
 !            ------------------------------
 !
 !------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PGD_SURF_ATM',0,ZHOOK_HANDLE)
 CPROGNAME=HPROGRAM
 !
 !*    1.      Set default constant values 
@@ -175,4 +179,5 @@ LRW_CH_EMIS = .FALSE.
 CALL WRITE_COVER_TEX_END(HPROGRAM)
 !_______________________________________________________________________________
 !
+IF (LHOOK) CALL DR_HOOK('PGD_SURF_ATM',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_SURF_ATM

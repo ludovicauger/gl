@@ -1,5 +1,7 @@
 !     ################################################################
       SUBROUTINE READ_GRIDTYPE_CONF_PROJ(HPROGRAM,KGRID_PAR,KLU,OREAD,KSIZE,PGRID_PAR,KRESP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!****  *READ_GRIDTYPE_CONF_PROJ* - routine to initialise the horizontal grid
@@ -81,6 +83,8 @@ REAL, DIMENSION(:),   POINTER     :: ZGRID_PAR
 !*       1.    Reading of projection parameters
 !              --------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_CONF_PROJ',0,ZHOOK_HANDLE)
 CALL READ_SURF(HPROGRAM,'LAT0',ZLAT0,KRESP)
 CALL READ_SURF(HPROGRAM,'LON0',ZLON0,KRESP)
 CALL READ_SURF(HPROGRAM,'RPK ',ZRPK, KRESP)
@@ -128,4 +132,5 @@ END IF
 DEALLOCATE(ZGRID_PAR)
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_CONF_PROJ',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIDTYPE_CONF_PROJ

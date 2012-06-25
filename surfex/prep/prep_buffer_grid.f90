@@ -1,4 +1,6 @@
       MODULE MODI_PREP_BUFFER_GRID
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################
 INTERFACE
 SUBROUTINE PREP_BUFFER_GRID(KLUOUT,HINMODEL,TPTIME_GRIB)
@@ -14,6 +16,8 @@ END SUBROUTINE PREP_BUFFER_GRID
 END INTERFACE
 END MODULE MODI_PREP_BUFFER_GRID
       SUBROUTINE PREP_BUFFER_GRID(KLUOUT,HINMODEL,TPTIME_BUF)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  *PREP_BUFFER_GRID* - reads BUFFER infos
@@ -71,6 +75,8 @@ INTEGER                           :: IRET      ! return code
 !
 !---------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_BUFFER_GRID',0,ZHOOK_HANDLE)
 WRITE (KLUOUT,'(A)') ' -- Buffer reader started'
 !
 ! 
@@ -103,4 +109,5 @@ CALL READ_BUFFER('MONTH ',TPTIME_BUF%TDATE%MONTH,IRET )
 CALL READ_BUFFER('DAY   ',TPTIME_BUF%TDATE%DAY,IRET )
 CALL READ_BUFFER('TIME  ', TPTIME_BUF%TIME,IRET)
 !
+IF (LHOOK) CALL DR_HOOK('PREP_BUFFER_GRID',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_BUFFER_GRID

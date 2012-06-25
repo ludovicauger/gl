@@ -1,4 +1,6 @@
 MODULE MODE_READ_BUFFER
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################
 !-------------------------------------------------------------------
 CONTAINS
@@ -19,6 +21,8 @@ INTEGER                           :: IRET      ! return code
 REAL, DIMENSION(:), POINTER       :: ZFIELD    ! field read
 !-------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_LAND_MASK',0,ZHOOK_HANDLE)
 WRITE (KLUOUT,'(A)') ' | Reading land mask'
 SELECT CASE (HINMODEL)
 CASE ('ALADIN')
@@ -37,6 +41,7 @@ ELSEWHERE
 END WHERE
 DEALLOCATE (ZFIELD)
 !
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_LAND_MASK',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_BUFFER_LAND_MASK
 !-------------------------------------------------------------------
 !     ############################
@@ -58,6 +63,8 @@ INTEGER                           :: IRET      ! return code
 !
 !* Read orography
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_ZS_LAND',0,ZHOOK_HANDLE)
 WRITE (KLUOUT,'(A)') ' | Reading land orography'
 SELECT CASE (HINMODEL)
 CASE ('ALADIN')
@@ -73,6 +80,7 @@ END IF
 PFIELD = PFIELD / XG
 !
 !
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_ZS_LAND',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_BUFFER_ZS_LAND
 !-------------------------------------------------------------------
 !     ############################
@@ -94,6 +102,8 @@ INTEGER                           :: IRET      ! return code
 !
 !* Read orography
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_ZS_SEA',0,ZHOOK_HANDLE)
 WRITE (KLUOUT,'(A)') ' | Reading sea orography in buffer'
 SELECT CASE (HINMODEL)
 CASE ('ALADIN')
@@ -109,6 +119,7 @@ END IF
 PFIELD = PFIELD / XG
 !
 !
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_ZS_SEA',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_BUFFER_ZS_SEA
 !
 !-------------------------------------------------------------------
@@ -131,6 +142,8 @@ INTEGER                           :: IRET      ! return code
 !
 !* Read orography
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_ZS',0,ZHOOK_HANDLE)
 WRITE (KLUOUT,'(A)') ' | Reading orography'
 SELECT CASE (HINMODEL)
 CASE ('ALADIN')
@@ -145,6 +158,7 @@ END IF
 ! Datas given in archives are multiplied by the gravity acceleration
 PFIELD = PFIELD / XG
 !
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_ZS',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_BUFFER_ZS
 !
 !     ###########################
@@ -165,6 +179,8 @@ INTEGER                           :: IRET      ! return code
 !
 !* Read surface temperature
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_TS',0,ZHOOK_HANDLE)
 WRITE (KLUOUT,'(A)') ' | Reading surface temperature'
 !
 SELECT CASE (HINMODEL)
@@ -176,6 +192,7 @@ IF (IRET /= 0) THEN
   CALL ABOR1_SFX('MODE_READ_BUFFER: SURFACE TEMPERATURE MISSING')
 END IF
 !
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_TS',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_BUFFER_TS
 !
 !-------------------------------------------------------------------
@@ -197,6 +214,8 @@ INTEGER                           :: IRET      ! return code
 !
 !* Read surface temperature
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_SST',0,ZHOOK_HANDLE)
 WRITE (KLUOUT,'(A)') ' | Reading sea surface temperature'
 !
 SELECT CASE (HINMODEL)
@@ -210,6 +229,7 @@ IF (IRET /= 0) THEN
   CALL ABOR1_SFX('MODE_READ_BUFFER: SEA SURFACE TEMPERATURE MISSING')
 END IF
 !
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_SST',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_BUFFER_SST
 !
 !-------------------------------------------------------------------
@@ -231,6 +251,8 @@ INTEGER                           :: IRET      ! return code
 !
 !* Read surface temperature
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_T2',0,ZHOOK_HANDLE)
 WRITE (KLUOUT,'(A)') ' | Reading deep soil temperature'
 !
 SELECT CASE (HINMODEL)
@@ -245,6 +267,7 @@ IF (IRET /= 0) THEN
 END IF
 !
 !
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_T2',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_BUFFER_T2
 !
 !     #######################
@@ -309,6 +332,8 @@ REAL,  DIMENSION(:),   ALLOCATABLE:: ZWSAT      ! saturation
 !     ------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_WG',0,ZHOOK_HANDLE)
 ALLOCATE (ZFIELD(NNI))
 CALL READ_BUFFER('CLAY  ',ZFIELD,IRET)
 !
@@ -442,6 +467,7 @@ DEALLOCATE(ZWG)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_WG',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_BUFFER_WG
 !
 !-------------------------------------------------------------------
@@ -507,6 +533,8 @@ REAL,  DIMENSION(:),   ALLOCATABLE:: ZWSAT      ! saturation
 ! 1.  Search and read clay fraction if available
 !     ------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_WGI',0,ZHOOK_HANDLE)
 ALLOCATE (ZFIELD(NNI))
 CALL READ_BUFFER('CLAY  ',ZFIELD,IRET)
 !
@@ -649,6 +677,7 @@ DEALLOCATE(ZWGI)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_WGI',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_BUFFER_WGI
 !
 !-------------------------------------------------------------------
@@ -681,6 +710,8 @@ REAL,    DIMENSION(:), POINTER    :: ZFIELD    ! field to read
 !
 !--------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_TG',0,ZHOOK_HANDLE)
 WRITE  (KLUOUT,'(A)') ' | Reading soil temperature'
 !
 !--------------------------------------------------------------------------------
@@ -726,6 +757,7 @@ PD    (:,3) = 3.          ! temperature profile down to 3m
 !
 !--------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_TG',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_BUFFER_TG
 !-------------------------------------------------------------------
 !---------------------------------------------------------------------------------------
@@ -759,6 +791,8 @@ INTEGER                           :: IRET      ! return code
 !
 !--------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_SNOW_VEG_DEPTH',0,ZHOOK_HANDLE)
 WRITE  (KLUOUT,'(A)') ' | Reading snow depth'
 !
 !--------------------------------------------------------------------------------
@@ -781,6 +815,7 @@ CALL READ_BUFFER('SNOW  ',PFIELD,IRET)
 !
 !--------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_SNOW_VEG_DEPTH',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_BUFFER_SNOW_VEG_DEPTH
 !-------------------------------------------------------------------
 !-------------------------------------------------------------------
@@ -815,6 +850,8 @@ INTEGER                           :: IRET      ! return code
 !
 !--------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_SNOW_VEG',0,ZHOOK_HANDLE)
 WRITE  (KLUOUT,'(A)') ' | Reading snow content (kg/m2)'
 !
 !--------------------------------------------------------------------------------
@@ -834,6 +871,7 @@ CALL READ_BUFFER('SNOW  ',PFIELD,IRET)
 !
 !--------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_SNOW_VEG',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_BUFFER_SNOW_VEG
 !-------------------------------------------------------------------
 !-------------------------------------------------------------------
@@ -866,6 +904,8 @@ REAL,    DIMENSION(:), POINTER    :: ZFIELD    ! field to read
 !
 !--------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_T_TEB',0,ZHOOK_HANDLE)
 WRITE  (KLUOUT,'(A)') ' | Reading temperature for buildings'
 !
 !--------------------------------------------------------------------------------
@@ -907,6 +947,7 @@ PD    (:,3) = 1.          ! temperature at building interior
 !
 !--------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_T_TEB',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_BUFFER_T_TEB
 
 END MODULE MODE_READ_BUFFER

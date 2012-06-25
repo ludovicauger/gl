@@ -16,11 +16,11 @@ USE YOMCLA   , ONLY : NLISSZ   ,NLISSR   ,FACZ0    ,FENVN    ,&
  & FENVS    ,FACE     ,QMAX     ,QMIN     ,HDIM     ,&
  & HMIN     ,QPOWER   ,QCONST   ,XINCOC   ,SCEXT    ,&
  & LNORO    ,LNLSM    ,LKEYF    ,LNEWORO  ,LNEWORO2 ,&
- & NLISSP   ,FLISA    ,FLISB    ,LSPSMORO
+ & LIPGD    ,NLISSP   ,FLISA    ,FLISB    ,LSPSMORO
 USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
  & NDATY    ,NGLOBX   ,NGLOBY   ,ELONSW   ,ELATSW   ,&
  & ELONNE   ,ELATNE   ,EDLON    ,EDLAT    ,SVEG     ,&
- & LZ0THER  ,SFCZ0    ,RSTR     ,RSWR     ,NSLICE  
+ & LZ0THER  ,SFCZ0    ,RSTR     ,RSWR     ,NSLICE
 
 #ifdef DOC
 !**** *INCLI0*
@@ -66,8 +66,6 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 !      M. Deque     : 92-10-01 Inclusion of all climatic routines
 !      R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
 !      R. EL Khatib : 93-05-13 Defaults values for NPNPP or when stretching
@@ -105,6 +103,7 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 !      R. El Khatib : 01-08-07 Pruning options
 !      Y. Bouteloup : 02-03-29 INCLI8 => add A,B and C for climatological ozone profile
 !      D. Giard     : 03-06-16 aqua-planet : (E)INCLI10
+!      M.Hamrud    01-Oct-2003 CY28 Cleaning
 !      D. Giard     : 04-09-15 update (parts 2-10)
 !      D. Giard     : 02-11-25 new formulation for extension zone
 !      D. Giard     : 02-12-16 LNEWORO3 -> LNEWENV
@@ -115,6 +114,7 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 !                              or no spectral fit for ARPEGE added 
 !      M. Hortal    : 05-09-07 spectral smoothing of orography by a diffusion operator 5del16
 !      F. Taillefer : 09-06-02 add LZ0THER
+!      K. Essaouini : 10-01-25 add LIPGD in namelist
 !     ------------------------------------------------------------------
 
 #endif
@@ -189,12 +189,14 @@ ZEPS=1.E-12_JPRB
 !           interest. CV=0. OM=0.
 !  LNORO  : Key for reading a new orography on a separate file
 !  LNLSM  : Key for reading a new land-sea mask on a separate file
+!  LIPGD  : Key to take a new GP orographie from a FA PGD file
 !  LKEYF  : Key for spectral fit on the orography, only for ALADIN
 !  NLISSR : Number of calls to ELISLAP to smooth the orography (ALADIN only)
 FENVN = 0._JPRB
 FENVS = 0._JPRB
 LNORO = .FALSE.
 LNLSM = .FALSE.
+LIPGD = .FALSE.
 LKEYF = .TRUE.
 NLISSR= 0
 !  Parameters for fitted orography
@@ -492,7 +494,7 @@ WRITE(UNIT=NULOUT,FMT='('' COMMON YOMCLI''/&
  & '' LIEEE='',L2,'' LGLOBE='',L2,'' NDATX='',I4,'' NDATY='',I4,&
  & '' NPINT='',I3,'' EDLON (dg)='',F5.2,'' EDLAT (dg)='',F5.2,/,&
  & '' SVEG = '',F5.2,'' LZ0THER = '',L2,'' SFCZ0 = '',F5.2,&
- & '' RSTR = '',F3.0,''K  RSWR = '',F3.2,'' NSLICE = '',I4)') &
+ & '' RSTR = '',F3.0,''K  RSWR = '',F4.2,'' NSLICE = '',I4)') &
  & LIEEE,LGLOBE,NDATX,NDATY,NPINT,EDLON,EDLAT,&
  & SVEG,LZ0THER,SFCZ0,RSTR,RSWR,NSLICE  
 IF (.NOT.LGLOBE) THEN
@@ -513,15 +515,20 @@ IF ( LN923 .AND. N923 == 1 ) THEN
   SCEXT  = MAX(0.0_JPRB,SCEXT)
   NLISSP = MAX(0,MIN(2,NLISSP))
 
+  ZEPS=1.E-4_JPRB
+
   IF (NLISSP == 1 .AND. .NOT. LNORO) THEN
     CALL ABOR1(' IMPORTING SPECTRAL OROGRAPHY REQUIRES LNORO=.TRUE. !')
   ENDIF
-  IF ((LNEWORO.OR.LNEWORO2.OR.LNORO) .AND. .NOT.LKEYF) THEN
+  IF ((LNEWORO.OR.LNEWORO2.OR.LNORO) .AND. .NOT.LKEYF .AND. .NOT.LIPGD) THEN
     CALL ABOR1(' IMPORTING OR OPTIMIZING ONLY SPECTRAL OROGRAPHY !')
   ENDIF
   IF (NLISSP == 2 .AND. .NOT.(LNEWORO.OR.LNEWORO2)) THEN
     CALL ABOR1(' SPECTRAL COST FUNCTION ALONE FAILS !')
-  ENDIF  
+  ENDIF
+  IF (LIPGD .AND. .NOT.LELAM) THEN
+    CALL ABOR1(' IMPORTING FROM A PGD FILE ALLOWED ONLY FOR ALADIN ')
+  ENDIF
 
   IF (LNORO) THEN
     IF (.NOT.LELAM) THEN
@@ -538,11 +545,11 @@ IF ( LN923 .AND. N923 == 1 ) THEN
    &'' QMAX '',F6.1,'' QMIN '',F6.1,'' HDIM '',F6.2,'' HMIN '',F6.0,&
    &'' QPOWER '',F6.3,'' QCONST '',F6.3,'' FACE '',F6.3,/,&
    &'' FENVN '',F6.3,'' FENVS '',F6.3,/,&
-   &'' LNORO '',L2,'' LNLSM '',L2,/,&
+   &'' LNORO '',L2,'' LNLSM '',L2,'' LIPGD '',L2,/,&
    &'' NLISSZ '',I2,'' FACZ0'',F6.3,/,'' NLISSR '',I2,&
    &'' NLISSP '',I2,'' FLISA '',F6.3,'' FLISB '',F6.1,//)') &
    &LKEYF,LNEWORO,LNEWORO2,LSPSMORO,XINCOC,SCEXT,QMAX,QMIN,HDIM,HMIN,QPOWER,QCONST,&
-   &FACE,FENVN,FENVS,LNORO,LNLSM,NLISSZ,FACZ0,NLISSR,NLISSP,FLISA,FLISB
+   &FACE,FENVN,FENVS,LNORO,LNLSM,LIPGD,NLISSZ,FACZ0,NLISSR,NLISSP,FLISA,FLISB
 
   IF ((MOD(NDLON,NMSMAX) > 2) .AND. LSPSMORO) THEN
     CALL ABOR1(' THE USE OF LSPSMORO REQUIRES A LINEAR GRID !')

@@ -1,4 +1,6 @@
       SUBROUTINE LFIOFD ( KFACMD )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "lficomt.h"
 C****
 C        Ce sous-programme permet d'obtenir la valeur courante
@@ -22,6 +24,8 @@ C
 C
       DATA LLPREA /.TRUE./
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFIOFD',0,ZHOOK_HANDLE)
       IF (LLPREA) THEN
         CALL LFIINI (2)
         LLPREA=.FALSE.
@@ -40,5 +44,6 @@ C
         CALL LFIEMS (INUMER,INIMES,IREP,.FALSE.,CLMESS,CLNSPR,CLACTI)
       ENDIF
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('LFIOFD',1,ZHOOK_HANDLE)
       END

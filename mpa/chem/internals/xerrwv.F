@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE XERRWV (MSG, NMES, NERR, LEVEL, NI, I1, I2, NR, R1, R2)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C     ##################################################################
       REAL R1, R2
       INTEGER NMES, NERR, LEVEL, NI, I1, I2, NR
@@ -51,6 +53,8 @@ C
       INTEGER I, LUNIT, LUNSAV, MESFLG, MFLGSV
 C
 C Get message print flag and logical unit number. ----------------------
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('XERRWV',0,ZHOOK_HANDLE)
       MESFLG = MFLGSV (0,.FALSE.)
       LUNIT = LUNSAV (0,.FALSE.)
       IF (MESFLG .EQ. 0) GO TO 100
@@ -68,6 +72,11 @@ C10   FORMAT(1X,80A1)
       IF (NR .EQ. 2) WRITE (LUNIT, 50) R1,R2
  50   FORMAT(6X,'In above,  R1 =',E21.13,3X,'R2 =',E21.13)
 C Abort the run if LEVEL = 2. ------------------------------------------
- 100  IF (LEVEL .NE. 2) RETURN
+ 100  CONTINUE 
+      IF (LEVEL .NE. 2)  THEN 
+        IF (LHOOK) CALL DR_HOOK('XERRWV',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       STOP
+      IF (LHOOK) CALL DR_HOOK('XERRWV',1,ZHOOK_HANDLE)
       END

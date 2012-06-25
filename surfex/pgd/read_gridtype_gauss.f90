@@ -1,5 +1,7 @@
 !################################################################
 SUBROUTINE READ_GRIDTYPE_GAUSS(HPROGRAM,KGRID_PAR,KLU,OREAD,KSIZE,PGRID_PAR,KRESP)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################################################################
 !
 !!****  *READ_GRIDTYPE_GAUSS* - routine to initialise the horizontal grid
@@ -75,6 +77,8 @@ REAL, DIMENSION(:),   POINTER     :: ZGRID_PAR
 !*       1.    Reading of projection parameters
 !              --------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_GAUSS',0,ZHOOK_HANDLE)
 CALL READ_SURF(HPROGRAM,'LAPO',ZLAPO, KRESP)
 CALL READ_SURF(HPROGRAM,'LOPO',ZLOPO,KRESP)
 CALL READ_SURF(HPROGRAM,'CODIL',ZCODIL,KRESP)
@@ -118,4 +122,5 @@ END IF
 DEALLOCATE(ZGRID_PAR)
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_GAUSS',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIDTYPE_GAUSS

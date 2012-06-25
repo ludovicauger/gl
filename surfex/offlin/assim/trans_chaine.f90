@@ -1,5 +1,7 @@
 !----------------------------------------------------------
 SUBROUTINE TRANS_CHAINE(CHAINE,ENTIER,OPTION)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !----------------------------------------------------------
 !
 ! transforme l'entier 23416 en la chaine de caracteres '23416' 
@@ -12,13 +14,17 @@ SUBROUTINE TRANS_CHAINE(CHAINE,ENTIER,OPTION)
 !     entier=256 option=2  ===>   chaine='256'
 !     entier=256 option=7  ===>   chaine='0000256'
 
+      IMPLICIT NONE
+
       DOUBLE PRECISION REEL1
-      CHARACTER*50 CHAINE
+      CHARACTER(LEN=*) CHAINE
       INTEGER OPTION
       CHARACTER              :: C
-      INTEGER                :: RESTE , NBDIGIT , NUM , ENTIER
+      INTEGER                :: RESTE , NBDIGIT , NUM , ENTIER,I,J
       DOUBLE PRECISION       :: DIVI
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('TRANS_CHAINE',0,ZHOOK_HANDLE)
       REEL1  = ENTIER/1.
       CHAINE = ''
       RESTE  = ENTIER
@@ -61,5 +67,7 @@ SUBROUTINE TRANS_CHAINE(CHAINE,ENTIER,OPTION)
       END DO DIGI_LOOP
       !---------------
 
+      IF (LHOOK) CALL DR_HOOK('TRANS_CHAINE',1,ZHOOK_HANDLE)
       RETURN
+
 END SUBROUTINE TRANS_CHAINE

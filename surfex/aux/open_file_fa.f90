@@ -1,5 +1,7 @@
 !     #########################
       MODULE MODI_OPEN_FILE_FA
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
       SUBROUTINE OPEN_FILE_FA(KUNIT,HFILE,HFORM,HACTION,HACCESS,KRECL)
@@ -18,6 +20,8 @@ END MODULE MODI_OPEN_FILE_FA
 !
 !     #######################################################
       SUBROUTINE OPEN_FILE_FA(KUNIT,HFILE,HFORM,HACTION,HACCESS,KRECL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *OPEN_FILE_FA* - routine to open a file
@@ -70,6 +74,8 @@ INTEGER,           INTENT(IN) :: KRECL    ! record length
 INTEGER :: ILUOUT
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OPEN_FILE_FA',0,ZHOOK_HANDLE)
 KUNIT = 20
 !
 IF (HFORM=='FORMATTED') THEN
@@ -85,8 +91,10 @@ ELSE
   END IF
 END IF
 !
+IF (LHOOK) CALL DR_HOOK('OPEN_FILE_FA',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ABOR1_SFX('OPEN_FILE_FA: ERROR WHEN OPENING FILE '//HFILE)
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('OPEN_FILE_FA',1,ZHOOK_HANDLE)
 END SUBROUTINE OPEN_FILE_FA

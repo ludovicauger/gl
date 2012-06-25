@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_PREP_WATFLUX_UNIF
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_PREP_WATFLUX_UNIF
 !     #################################################################################
 SUBROUTINE PREP_WATFLUX_UNIF(KLUOUT,HSURF,PFIELD)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_WATFLUX_UNIF* - prepares WATFLUX field from prescribed values
@@ -61,6 +65,8 @@ REAL, POINTER, DIMENSION(:,:)   :: PFIELD    ! field to interpolate horizontally
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_WATFLUX_UNIF',0,ZHOOK_HANDLE)
 SELECT CASE(HSURF)
 !
 !*      3.0    Orography
@@ -84,4 +90,5 @@ CINTERP_TYPE='UNIF  '
 !
 !
 !-------------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PREP_WATFLUX_UNIF',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_WATFLUX_UNIF

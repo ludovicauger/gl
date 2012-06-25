@@ -1,5 +1,7 @@
 !     #######################################################
       SUBROUTINE CLOSE_AUX_IO_SURF_ASC(HFILE,HFILETYPE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *CLOSE_AUX_IO_SURF* - chooses the routine to OPENialize IO
@@ -49,6 +51,8 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HFILETYPE ! main program
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CLOSE_AUX_IO_SURF_ASC',0,ZHOOK_HANDLE)
 CLOSE(NUNIT)
 !
 NUNIT=0
@@ -57,4 +61,5 @@ DEALLOCATE(NMASK)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('CLOSE_AUX_IO_SURF_ASC',1,ZHOOK_HANDLE)
 END SUBROUTINE CLOSE_AUX_IO_SURF_ASC

@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_GET_NEAR_MESHES_CARTESIAN
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
 !
@@ -19,6 +21,8 @@ END MODULE MODI_GET_NEAR_MESHES_CARTESIAN
 !
 !     ##############################################################
       SUBROUTINE GET_NEAR_MESHES_CARTESIAN(KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,KNEAR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *GET_NEAR_MESHES_CARTESIAN* get the near grid mesh indices
@@ -71,6 +75,8 @@ INTEGER                            :: IDIST
 INTEGER                            :: ICOUNT
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_NEAR_MESHES_CARTESIAN',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_CARTESIAN(PGRID_PAR,KIMAX=IIMAX,KJMAX=IJMAX)
 !
 KNEAR  (:,:) = 0
@@ -97,4 +103,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_NEAR_MESHES_CARTESIAN',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_NEAR_MESHES_CARTESIAN

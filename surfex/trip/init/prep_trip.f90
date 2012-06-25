@@ -1,5 +1,7 @@
 !######spl
 MODULE MODI_PREP_TRIP
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################
 !
 !
@@ -22,6 +24,8 @@ END INTERFACE
 END MODULE MODI_PREP_TRIP
 !     ######spl
       SUBROUTINE PREP_TRIP (HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 !
 !!****  *PREP_TRIP*  
@@ -146,6 +150,8 @@ CHARACTER(LEN=50) :: YTITLE,YTIMEUNIT
 !Initilyse TRIP
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_TRIP',0,ZHOOK_HANDLE)
 CALL INIT_TRIP_PAR
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
@@ -531,6 +537,7 @@ WRITE(ILUOUT,*)'        END PREP TRIP            '
 WRITE(ILUOUT,*)''
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PREP_TRIP',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_TRIP
 
 

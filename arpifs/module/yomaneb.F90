@@ -11,6 +11,7 @@ IMPLICIT NONE
 
 SAVE
 
+!	H.Varella : 2010-04-20 Divergence included
 !     ------------------------------------------------------------------
 
 !*    Buffer for gridpoint workfile for analysis and new forecast errors
@@ -22,6 +23,7 @@ SAVE
 ! NANEBQ                : locates Q errors in buffer
 ! NANEBR                : locates RH errors in buffer
 ! NANEBT                : locates T errors in buffer
+! NANEBDIV              : locates divergence errors in buffer
 ! NANEBVO               : locates vorticity errors in buffer
 ! NANEBRAD              : locates TOVS radiance errors in buffer
 ! NANEBTCW              : locates Total Column Water errors in buffer
@@ -44,6 +46,7 @@ INTEGER(KIND=JPIM) :: NANEBZ
 INTEGER(KIND=JPIM) :: NANEBQ
 INTEGER(KIND=JPIM) :: NANEBR
 INTEGER(KIND=JPIM) :: NANEBT
+INTEGER(KIND=JPIM) :: NANEBDIV
 INTEGER(KIND=JPIM) :: NANEBVO
 INTEGER(KIND=JPIM) :: NANEBRAD
 INTEGER(KIND=JPIM) :: NANEBTCW

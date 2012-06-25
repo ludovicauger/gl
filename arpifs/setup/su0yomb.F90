@@ -33,6 +33,9 @@ USE YOMINI   , ONLY : NEINI
 USE STOPH_MIX, ONLY : LSTOPH
 USE YOMSPSDT,  ONLY : LSPSDT
 USE YOMSPJB  , ONLY : SPJB
+USE YOMARPHY  ,ONLY : LMSE
+USE MODULE_RADTC_MIX, ONLY : YM_RADTC ,SUPTRTC
+USE YOMRCOEF , ONLY : LRCOEF
 
 !**** *SU0YOMB*  - INITIALIZE LEVEL 0 COMMONS AND SOME HIGHER (PART 2)
 
@@ -215,6 +218,8 @@ USE YOMSPJB  , ONLY : SPJB
 !        A. Dethof     : 17-11-08 LOG NOX JB
 !        K. Yessad (Aug 2009): add call to SUPPVI.
 !        K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
+!        K.Yessad (Feb 2010): use YM_RADTC and RFORADTC
+!        R. El Khatib 30-Apr-2010 Allocation of Surfex elementary surfaces
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -328,6 +333,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sucoaphy.intfb.h"
 #include "suejbwavelet.intfb.h"
 #include "suejbwavelet_bmatrix.intfb.h"
+
+#include "suallmse.h"
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SU0YOMB',0,ZHOOK_HANDLE)
@@ -426,6 +433,14 @@ IF (LJBWAVELET) THEN
   ENDIF
 ELSE
   N_WAVELET_SCALES=0
+ENDIF
+
+!     Define pointers for transmission coefficients (simp. radiation).
+WRITE(NULOUT,*) '-- Set up pointers for transmission coefficients-',CLINE
+IF (LRCOEF.OR.LRETCFOU.OR.LWRTCFOU) THEN
+  CALL SUPTRTC(.TRUE.,YM_RADTC)
+ELSE
+  CALL SUPTRTC(.FALSE.,YM_RADTC)
 ENDIF
 
 !     Allocate Fourier arrays containing transmission coefficients.
@@ -543,6 +558,13 @@ IF (.NOT.LL2D) THEN
   WRITE(NULOUT,*) '---- Set up MCC climate model keys --',CLINE
   CALL SUMCC(NULOUT)
 ENDIF
+
+IF (LMSE) THEN
+!*    Allocate Surfex elementary surfaces
+  WRITE(NULOUT,*) '------ Allocate Surfex elementary surfaces ---',CLINE
+  CALL  SUALLMSE(NGPBLKS)
+ENDIF
+
 
 !*    Initialize cumulated fluxes requests
 WRITE(NULOUT,*) '------ Set up cumulated fluxes diags ---',CLINE

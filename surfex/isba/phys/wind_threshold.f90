@@ -1,4 +1,6 @@
     MODULE MODI_WIND_THRESHOLD 
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 INTERFACE
 !
@@ -18,6 +20,8 @@ END MODULE MODI_WIND_THRESHOLD
 !
 !   ############################################################################
     FUNCTION WIND_THRESHOLD(PWIND,PUREF) RESULT(PWIND_NEW)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################################################################
 !
 !!****  *WIND_THRESHOLD*  
@@ -61,6 +65,8 @@ REAL, DIMENSION(SIZE(PWIND))     :: PWIND_NEW  ! modified wind
 !
 !  wind gradient
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WIND_THRESHOLD',0,ZHOOK_HANDLE)
 IF (.NOT.LALDTHRES) THEN
 !        
 !  minimum value for exchange coefficients computations : 1m/s / 10m
@@ -72,4 +78,5 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WIND_THRESHOLD',1,ZHOOK_HANDLE)
 END FUNCTION WIND_THRESHOLD

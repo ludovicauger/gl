@@ -42,12 +42,13 @@ SUBROUTINE OBADAT
 !        S. Saarinen   19/06/02 : Call a new routine SUOBSADDR
 !        N. Bormann    23/12/04 : RARAD becomes LIMB
 !        C. Payan      13/04/07 : LMKCMARPL 2D array
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIMO  , ONLY : NOBTOT   ,NOBSLN   ,NACTIM   ,NDZLAY
+USE YOMDIMO  , ONLY : NOBTOT   ,NOBSLN   ,NACTIM
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LCANARI  ,LOBSC1   ,&
  & LNOBGON, LSCREEN  
 USE YOMCT0B  , ONLY : LECMWF
@@ -60,7 +61,7 @@ USE YOMCMDDR , ONLY : NLEND1I  ,NCD1OT   ,NCD1OD   ,NCD1NPU  ,&
  & NCD1NTE  ,NCD1NPI  ,NCD1NSM  ,NCD1NT   ,NCD1NPA  ,&
  & NCD1SC   ,NCD1NSSM ,NCD1AL   ,NCD11DL  ,NCD11DV  ,&
  & NCD11DS  ,NCD1MPF  ,NCD1MSV  ,NCD1MLV  ,NCD1MUV  ,&
- & NCD11DLS ,NCD11DVS ,NCD11DSS ,NLEND2I  ,NCD2TL   ,&
+ & NCD11DLS ,NCD11DVS ,NCD11DSS ,NLEND2I  ,&
  & NCD1SOH  ,NCD1TSL_NUMSLOTS  
 USE YOMANA   , ONLY : NANDAT   ,NANTIM   ,NANMIN
 USE YOMOBS
@@ -73,15 +74,21 @@ USE YOMSCC   , ONLY : LSRERUN
 USE YOMOBA   , ONLY : MOBDD1   ,MOBDD2
 USE YOMCMDDR
 
-IMPLICIT NONE
+!     ------------------------------------------------------------------
 
-#include "namobs.h"
-#include "nammkodb.h"
+IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IDDR1(NLEND1I),IDDR2(NLEND2I)
 INTEGER(KIND=JPIM) :: IHHMNSS, IHHMOD, IMNMOD, IMODPFI, ISSMOD, IUPTRA
 CHARACTER (LEN = 40) ::  CLREM1,CLREM2,CLREM3,CLREM4,CLREM5,CLREM6
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+#include "namobs.h"
+#include "nammkodb.h"
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "ifsodbddr1f.intfb.h"
@@ -94,7 +101,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suanct.intfb.h"
 #include "suobsaddr.intfb.h"
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OBADAT',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 LECFIO = .TRUE.
 
 CLREM1 = '****************************************'
@@ -247,7 +257,6 @@ WRITE(NULOUT,*) 'NACTIM: ',NACTIM
 
 !*          1.9.8 TOTAL NO. OF OBS. DEP.
 
-NUSDUPD = IDDR1(NCD1NUP)
 NRESUPD = IDDR1(NCD1NPU)
 NODEPT  = IDDR1(NCD1AD )
 IF(NRESUPD == 0) THEN
@@ -267,13 +276,6 @@ IF((NCONF == 131.AND. NUPTRA+1 > NRESUPD) .OR.&
   ELSE
     CALL ABOR1('OBADAT: NUPTRA TOO BIG. CMA RE-USED? ')
   ENDIF
-ENDIF
-
-!*          1.10.3  NUMBER OF SATEM LAYERS
-
-NDZLAY= IDDR2(NCD2TL)
-IF(.NOT.LECMWF)THEN
-  IF ( NDZLAY /= 14.AND. NDZLAY /= 7 ) NDZLAY = 7
 ENDIF
 
 !*          1.10.4  NO. OF 1D VAR RETRIEVED LEVELS (TOVS & SSMI)
@@ -422,13 +424,13 @@ ENDIF
 !*          3.  OTHERS PRINTS
 !               -------------
 
-WRITE(NULOUT,'('' LINCREM= '',L5,'' NUSDUPD= '',I4,&
+WRITE(NULOUT,'('' LINCREM= '',L5,&
  & '' NRESUPD= '',I4,'' NODEPT= '', I4,'' NUPTRA= '',I4)')&
- & LINCREM,NUSDUPD,NRESUPD,NODEPT,NUPTRA  
+ & LINCREM,NRESUPD,NODEPT,NUPTRA  
 
-WRITE(NULOUT,'('' NDZLAY= '',I4,'' NO1DVLV= '',I4,&
+WRITE(NULOUT,'('' NO1DVLV= '',I4,&
  & '' NO1DVVA= '',I4,'' NO1DVSLV= '', I4)')&
- & NDZLAY,NO1DVLV,NO1DVVA,NO1DVSLV  
+ & NO1DVLV,NO1DVVA,NO1DVSLV  
 
 WRITE(NULOUT,'('' NO1DVLVS= '',I4,'' NO1DVVAS= '',I4,&
  & '' NO1DSLVS= '',I4)')&

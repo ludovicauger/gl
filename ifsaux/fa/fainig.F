@@ -1,6 +1,8 @@
       SUBROUTINE FAINIG ( KREP,   KRANG,  CDPREF, KNIVAU, CDSUFF,
      S                    LDCOSP, KLCHAM, KSEC1, KSEC2, PSEC2, KSEC3,
      S                    PSEC3, KSEC4 )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C      Sous-programme INTERNE du logiciel de Fichiers ARPEGE:
@@ -68,6 +70,8 @@ C
 C  Controle de la bonne initialisation de la date
 C
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FAINIG',0,ZHOOK_HANDLE)
       IF (LCREAF(KRANG)) THEN
         KREP=-85
         GOTO 1001
@@ -315,5 +319,6 @@ C
      S               CLNSPR,.FALSE.)
       ENDIF
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FAINIG',1,ZHOOK_HANDLE)
       END

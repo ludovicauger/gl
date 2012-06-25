@@ -1,5 +1,7 @@
 !     ######spl
      SUBROUTINE CH_AER_EQM_CORMASS(PSVT) 
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   ############################################################
 !!
 !!    PURPOSE
@@ -44,7 +46,10 @@ REAL,       DIMENSION(:,:,:,:),  INTENT(INOUT)   :: PSVT
 !*       1.     TRANSFER FROM GAS TO AEROSOL MODULE
 !               ------------------------------------
 !
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('CH_AER_EQM_CORMASS',0,ZHOOK_HANDLE)
   PSVT(:,:,:,:) = MAX(PSVT(:,:,:,:),1.E-80)
 
 !
+IF (LHOOK) CALL DR_HOOK('CH_AER_EQM_CORMASS',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_AER_EQM_CORMASS

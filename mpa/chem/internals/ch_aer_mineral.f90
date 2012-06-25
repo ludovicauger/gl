@@ -1,6 +1,8 @@
 !     ######spl
      SUBROUTINE CH_AER_MINERAL(PCTOTG, PCTOTA, PRV, PDENAIR, PPRESSURE, PTEMP, PRC, POM,&
                                PCCTOT,PSIG0, PRG0,PDT)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !###########################################################################################
 !!
 !!   PURPOSE
@@ -57,6 +59,8 @@ REAL, DIMENSION(SIZE(PCTOTA,1))   :: ZPKM, ZPKH2O, ZSAT, ZRH
 !*****************************************************************
 !*****************************************************************
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_AER_MINERAL',0,ZHOOK_HANDLE)
 ZPKM(:) = 1E-3*PDENAIR(:) * 6.0221367E+23 / 28.9644
 ZPKH2O(:) = ZPKM(:)*1.6077*PRV(:)
 !
@@ -191,4 +195,5 @@ DO JJ=1,NSP
   PCTOTG(:,JJ)=MAX(1.E-60,PCTOTG(:,JJ)-ZDEL(:,JJ)) 
 ENDDO
 !
+IF (LHOOK) CALL DR_HOOK('CH_AER_MINERAL',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_AER_MINERAL

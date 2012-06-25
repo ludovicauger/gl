@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_SUBSCALE_Z0EFF
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE SUBSCALE_Z0EFF
       SUBROUTINE SUBSCALE_Z0EFF_1D(PAOSIP,PAOSIM,PAOSJP,PAOSJM,            &
@@ -64,6 +66,8 @@ END MODULE MODI_SUBSCALE_Z0EFF
                                 PHO2IP,PHO2IM,PHO2JP,PHO2JM,PZ0VEG,        &
                                 PZ0EFFIP,PZ0EFFIM,PZ0EFFJP,PZ0EFFJM,       &
                                 PZ0REL,OMASK                               )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################################################
 !
 !!*SUBSCALE_Z0EFF  computes an effective roughness lenght deduced
@@ -135,6 +139,8 @@ REAL,    DIMENSION(SIZE(PZ0EFFIM)) :: ZLOC1,ZLOC2,ZLOC3
 LOGICAL, DIMENSION(SIZE(PZ0EFFIM)) :: GMASK
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUBSCALE_Z0EFF_1D',0,ZHOOK_HANDLE)
 IF (PRESENT(OMASK)) THEN
   GMASK=OMASK
 ELSE
@@ -204,6 +210,7 @@ IF (PRESENT(PZ0REL) ) THEN
 END IF
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SUBSCALE_Z0EFF_1D',1,ZHOOK_HANDLE)
 END SUBROUTINE SUBSCALE_Z0EFF_1D
 !
 !     ######spl
@@ -211,6 +218,8 @@ END SUBROUTINE SUBSCALE_Z0EFF_1D
                                 PHO2IP,PHO2IM,PHO2JP,PHO2JM,PZ0VEG,        &
                                 PZ0EFFIP,PZ0EFFIM,PZ0EFFJP,PZ0EFFJM,       &
                                 PZ0REL,OMASK                               )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################################################
 !
 !!*SUBSCALE_Z0EFF  computes an effective roughness lenght deduced
@@ -286,6 +295,8 @@ INTEGER :: IPATCH  ! number of patches
 INTEGER :: JPATCH  ! loop counter on number of patches
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUBSCALE_Z0EFF_1D_PATCH',0,ZHOOK_HANDLE)
 PZ0EFFIP = XUNDEF
 PZ0EFFIM = XUNDEF
 PZ0EFFJP = XUNDEF
@@ -365,4 +376,5 @@ IF (PRESENT(PZ0REL) ) THEN
 END IF
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SUBSCALE_Z0EFF_1D_PATCH',1,ZHOOK_HANDLE)
 END SUBROUTINE SUBSCALE_Z0EFF_1D_PATCH

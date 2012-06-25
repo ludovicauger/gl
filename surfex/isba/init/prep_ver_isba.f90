@@ -1,5 +1,7 @@
 !   ############################
     MODULE MODI_PREP_VER_ISBA
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -18,6 +20,8 @@ END INTERFACE
 END MODULE MODI_PREP_VER_ISBA
 !     #################################################################################
 SUBROUTINE PREP_VER_ISBA
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_VER_ISBA* - change in ISBA fields due to altitude change
@@ -80,6 +84,8 @@ REAL                            :: ZH0    = 5.E-1 ! constant used to define ice 
 !
 !*      1.0    Ice content climatologic gradient
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_VER_ISBA',0,ZHOOK_HANDLE)
 ALLOCATE(ZWGI_CLIM_GRAD (SIZE(XWG,1),SIZE(XWG,2),SIZE(XWG,3)))
 !
 ZWGI_CLIM_GRAD(:,:,:) = ZGRADX * EXP( - XDG(:,:,:) / ZH0 )
@@ -210,4 +216,5 @@ CALL PREP_VER_SNOW(TSNOW,XZS_LS,XZS,ZTG_LS,XTG)
 DEALLOCATE(ZTG_LS)
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_VER_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_VER_ISBA

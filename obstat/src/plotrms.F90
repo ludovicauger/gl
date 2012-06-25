@@ -61,7 +61,8 @@ character (len=10) :: clplstyle1,clplstyle2
 character (len=15) :: clplcolour1,clplcolour2
 real zzz,ztop,zbot,ztick,zbinsize,zmin,zmax,zbin
 real, parameter :: zeps=1.E-15
-logical lloverlay_save,llbufr,llgps,llnormalized,llsquareroot,llradarwindelvaz
+logical lloverlay_save,llbufr,llgps,llnormalized,llsquareroot,llradarwindelvaz,llradarreflelvaz
+logical llradarhure
 logical, allocatable :: llplotchannel(:) ! selects which channels are plotted
 logical, allocatable :: llplotchannel2(:) ! selects which channels are plotted (overlay)
 character (len=8) chaxiscolour
@@ -162,6 +163,12 @@ endif
 ! coordinate is azimuth: average all azimuths before plotting
 llradarwindelvaz=trim(ctovsornot)=='radwd' .and. &
 & sta(js)%par(1)==195 .and. sta(js)%coorditem==ielev_item .and. sta(js)%coorditem2==iazim_item
+
+llradarreflelvaz=trim(ctovsornot)=='radrefl' .and. &
+& sta(js)%par(1)==192 .and. sta(js)%coorditem==ielev_item .and. sta(js)%coorditem2==iazim_item
+
+llradarhure=trim(ctovsornot)=='radhure' .and. &
+& sta(js)%par(1)==29 .and. sta(js)%coorditem==ielev_item .and. sta(js)%coorditem2==iazim_item
 
 ! The number of items on y-axis is either inpress, or the number of bins.
 ! Dirty handling of SATEM because they have different vertical coordinate
@@ -338,7 +345,8 @@ else                         ! for arbitrary binning
         write(cbin(jp),'(f7.1)') &
           sta(js)%refval+(float(jp)-0.5)*sta(js)%sizebin
       endif  
-      if (.not.(ldairs.or.llgps.or.ldiasi.or.llradarwindelvaz)) then
+      if (.not.(ldairs.or.llgps.or.ldiasi.or.llradarwindelvaz.or.&
+      &   llradarhure.or.llradarreflelvaz)) then
         write(cpop(jp),'(i10)') sta(js)%pop(jp,1,1,itmpop)
         ! for overlay, red pop is the signed difference w.r.t to the ref dataset.
         if(loverlay) then
@@ -354,7 +362,7 @@ else                         ! for arbitrary binning
       endif
       if (ldairs) then
         zvaly(jp)=airsfreq(jp)
-      elseif (llradarwindelvaz) then
+      elseif (llradarwindelvaz.or.llradarhure.or.llradarreflelvaz) then
         zvaly(jp)=float(jp)
         ipop=0
         DO jp2=1,sta(js)%nbbin2
@@ -581,7 +589,7 @@ do jitm=1,sta(js)%nbitm
   if (llsquareroot) cycle
   do jp=1,inbin
     ipop=sta(js)%pop(jp,1,1,jitm)
-    if (llradarwindelvaz) then
+    if (llradarwindelvaz.or.llradarhure.or.llradarreflelvaz) then
       ipop=0
       DO jp2=1,sta(js)%nbbin2
         IF (sta(js)%pop(jp,jp2,1,jitm) >= 1) THEN
@@ -601,7 +609,7 @@ do jitm=1,sta(js)%nbitm
         endif
       else 
         zval=sqrt(sta(js)%stat(jp,1,1,jitm,idxrms)/float(ipop) )
-        if (llradarwindelvaz) then
+        if (llradarwindelvaz.or.llradarhure.or.llradarreflelvaz) then
           zval=0.
           ival=0
           DO jp2=1,sta(js)%nbbin2
@@ -626,7 +634,7 @@ if (loverlay) then
     if (sta(js)%itm(jitm)==idval_item .and..not.lplotobs) cycle
     do jp=1,inbin
       ipop=sta2(js2)%pop(jp,1,1,itm2loc)
-      if (llradarwindelvaz) then
+      if (llradarwindelvaz.or.llradarhure.or.llradarreflelvaz) then
         ipop=0
         DO jp2=1,sta2(js2)%nbbin2
           IF (sta2(js2)%pop(jp,jp2,1,itm2loc) >= 1) THEN
@@ -646,7 +654,7 @@ if (loverlay) then
           endif
         else 
           zval=sqrt(sta2(js2)%stat(jp,1,1,itm2loc,idxrms)/float(ipop) )
-          if (llradarwindelvaz) then
+          if (llradarwindelvaz.or.llradarhure.or.llradarreflelvaz) then
             zval=0.
             ival=0
             DO jp2=1,sta2(js2)%nbbin2
@@ -703,6 +711,14 @@ if (lfixaxes) then            ! option to override axes with hard-coded values.
     xmin=0.
     xmax=10.
     xint=2.
+  elseif (sta(js)%par(1)==192) then     ! radar refl
+    xmin=0.
+    xmax=10.
+    xint=2.
+    elseif (sta(js)%par(1)==29) then ! radar hure
+    xmin=0.
+    xmax=90.
+    xint=10.  
   elseif (.not.llbufr.and.sta(js)%par(1)==2 .or. &
           llbufr.and.sta(js)%par(1)==12001) then    ! T rms
     xmin=0.
@@ -812,7 +828,7 @@ call psetc('AXIS_TICK_LABEL','OFF')
 call psetr('AXIS_TITLE_HEIGHT',ydim*zgap/3.)
 if (lstdev) then
   call psetc('AXIS_TITLE_TEXT','STD.DEV')
-elseif (llradarwindelvaz) then
+elseif (llradarwindelvaz.or.llradarhure.or.llradarreflelvaz) then
   call psetc('AXIS_TITLE_TEXT','Mean RMS')
 else
   call psetc('AXIS_TITLE_TEXT','RMS')
@@ -939,7 +955,7 @@ do jitm=1,sta(js)%nbitm
     if (itm2loc==nindef) cycle
     do jp=1,inbin
       ipop=sta2(js2)%pop(jp,1,1,itm2loc)
-      if (llradarwindelvaz) then
+      if (llradarwindelvaz.or.llradarhure.or.llradarreflelvaz) then
         ipop=0
         DO jp2=1,sta2(js2)%nbbin2
           IF (sta2(js2)%pop(jp,jp2,1,itm2loc) >= 1) THEN
@@ -961,7 +977,7 @@ do jitm=1,sta(js)%nbitm
           endif
         else
           zvalx(jp)=sqrt(sta2(js2)%stat(jp,1,1,itm2loc,idxrms)/float(ipop) )/xunit
-          if (llradarwindelvaz) then
+          if (llradarwindelvaz.or.llradarhure.or.llradarreflelvaz) then
             zvalx(jp)=0.
             ival=0
             DO jp2=1,sta2(js2)%nbbin2
@@ -1110,7 +1126,7 @@ do jitm=1,sta(js)%nbitm
   !      main curves
   do jp=1,inbin
     ipop=sta(js)%pop(jp,1,1,jitm)
-    if (llradarwindelvaz) then
+    if (llradarwindelvaz.or.llradarhure.or.llradarreflelvaz) then
       ipop=0
       DO jp2=1,sta(js)%nbbin2
         IF (sta(js)%pop(jp,jp2,1,jitm) >= 1) THEN
@@ -1132,7 +1148,7 @@ do jitm=1,sta(js)%nbitm
         endif
       else
         zvalx(jp)=sqrt(sta(js)%stat(jp,1,1,jitm,idxrms)/float(ipop) )/xunit
-        if (llradarwindelvaz) then
+        if (llradarwindelvaz.or.llradarhure.or.llradarreflelvaz) then
           zvalx(jp)=0.
           ival=0
           DO jp2=1,sta(js)%nbbin2
@@ -1225,7 +1241,7 @@ do jitm=1,sta(js)%nbitm
       ipop=sta(js)%pop(jp,1,1,jitm)
       ipopb=sta(js)%pop(ipb,1,1,jitm)
       ipopa=sta(js)%pop(ipa,1,1,jitm)
-      if (llradarwindelvaz) then
+      if (llradarwindelvaz.or.llradarhure.or.llradarreflelvaz) then
         ipop=0
         ipopb=0
         ipopa=0
@@ -1270,6 +1286,7 @@ call psetc('GRAPH_SYMBOL','OFF')
 
 call plotrmsbias(js,js2,inbin,cbin,zvaly,ztop,zbot,ztick,xdim,ydim, &
                  yamtitle,xampop,zgap,ldairs,llgps,ldiasi,llradarwindelvaz, &
+                 llradarreflelvaz, llradarhure, &
                  ldplotbias,llplotchannel,llplotchannel2,itrim,itrimloc,itrim2,itrimloc2, &
                  ztrimvaly,ztrimvaly2)
 

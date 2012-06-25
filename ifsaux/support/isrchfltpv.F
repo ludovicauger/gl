@@ -6,7 +6,7 @@ C
         RETURN
       ELSE
         IF (NBITER.EQ.3) THEN
-        DO 3 I=1,N-2
+        DO 3 I=1,N-NBITER
           IF ( ARRAY(1+INC*(I-1)).LT.TARGET ) THEN
              IF ( ARRAY(1+INC*(I)).LT.TARGET ) THEN
                 IF ( ARRAY(1+INC*(I+1)).LT.TARGET ) THEN
@@ -18,8 +18,14 @@ C
              ENDIF
           ENDIF
 3       CONTINUE
+        DO I=N-NBITER+1,N
+          IF ( ARRAY(1+INC*(I-1)).LT.TARGET ) THEN
+            ISRCHFLTPV=I
+            RETURN
+          ENDIF
+        ENDDO
         ELSEIF (NBITER.EQ.2) THEN
-        DO 2 I=1,N-1
+        DO 2 I=1,N-NBITER
           IF ( ARRAY(1+INC*(I-1)).LT.TARGET ) THEN
              IF ( ARRAY(1+INC*(I)).LT.TARGET ) THEN
                 IF ( ARRAY(1+INC*(I+1)).LT.TARGET ) THEN
@@ -29,8 +35,14 @@ C
              ENDIF
           ENDIF
 2       CONTINUE
+        DO I=N-NBITER+1,N
+          IF ( ARRAY(1+INC*(I-1)).LT.TARGET ) THEN
+            ISRCHFLTPV=I
+            RETURN
+          ENDIF
+        ENDDO
         ELSEIF (NBITER.EQ.1) THEN
-        DO 1 I=1,N
+        DO 1 I=1,N-NBITER
           IF ( ARRAY(1+INC*(I-1)).LT.TARGET ) THEN
              IF ( ARRAY(1+INC*(I)).LT.TARGET ) THEN
                       ISRCHFLTPV=I
@@ -38,15 +50,21 @@ C
              ENDIF
           ENDIF
 1       CONTINUE 
+        DO I=N-NBITER+1,N
+          IF ( ARRAY(1+INC*(I-1)).LT.TARGET ) THEN
+            ISRCHFLTPV=I
+            RETURN
+          ENDIF
+        ENDDO
         ELSEIF (NBITER.EQ.0) THEN
-        DO 4 I=1,N
+        DO 4 I=1,N-NBITER
           IF ( ARRAY(1+INC*(I-1)).LT.TARGET ) THEN
                       ISRCHFLTPV=I
                       RETURN
           ENDIF
 4       CONTINUE
         ELSE 
-        CALL ABORT()
+        CALL ABOR1('ISRCHFLTPV: ERROR WITH NBITER VALUE')
         ENDIF
         ISRCHFLTPV=N+1
       ENDIF

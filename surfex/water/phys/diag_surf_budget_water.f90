@@ -1,5 +1,7 @@
 !####################
 MODULE MODI_DIAG_SURF_BUDGET_WATER
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !####################
 !
 INTERFACE
@@ -56,6 +58,8 @@ END MODULE MODI_DIAG_SURF_BUDGET_WATER
                                          PRN, PH, PLE, PGFLUX,                 &
                                          PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU, & 
                                          PFMU, PFMV                            )
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *DIAG_SURF_BUDGET_WATER * - Computes diagnostics over water
@@ -127,6 +131,8 @@ INTEGER                      :: JSWB ! loop counter on number of SW bands
 !-------------------------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGET_WATER',0,ZHOOK_HANDLE)
 ISWB = SIZE(PDIR_SW,2)
 ! 
 !* total incoming and outgoing SW
@@ -176,4 +182,5 @@ PFMV = PSFMER
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGET_WATER',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_SURF_BUDGET_WATER

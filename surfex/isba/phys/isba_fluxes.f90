@@ -1,5 +1,7 @@
 !     ######spl
       MODULE MODI_ISBA_FLUXES
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 !
 !
@@ -183,6 +185,8 @@ END MODULE MODI_ISBA_FLUXES
                           PSOILCONDZ, PSOILHCAPZ, PWSATZ, PMPOTSATZ,           &
                           PBCOEFZ, PD_G, PTG, PWGI, PWG, PSNOW, PPSNV_A,       &
                           PFFG, PFFV, PFF, PLE_FLOOD                           )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  *ISBA_FLUXES*  
@@ -472,6 +476,8 @@ REAL, PARAMETER             :: ZTAU_SNOWMELT = 300.  ! (s)       Snow Melt times
 !
 !*       0.     Initialization
 !               --------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ISBA_FLUXES',0,ZHOOK_HANDLE)
 IF (HSNOW_ISBA == 'EBA') THEN
  ALLOCATE(ZNSP(SIZE(PLAI)))
  ZEPS1=1.0E-8
@@ -871,6 +877,7 @@ IF (HSNOW_ISBA == 'EBA') THEN
 ENDIF
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ISBA_FLUXES',1,ZHOOK_HANDLE)
 END SUBROUTINE ISBA_FLUXES
 
 

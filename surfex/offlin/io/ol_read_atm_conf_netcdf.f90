@@ -1,5 +1,7 @@
 !==================================================================
 MODULE MODI_OL_READ_ATM_CONF_NETCDF
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 INTERFACE
 SUBROUTINE OL_READ_ATM_CONF_NETCDF(HSURF_FILETYPE,              &
                                    PDURATION, PTSTEP_FORC, KNI, &
@@ -23,6 +25,8 @@ SUBROUTINE OL_READ_ATM_CONF_NETCDF(HSURF_FILETYPE,              &
                                    KYEAR, KMONTH, KDAY, PTIME,  &
                                    PLAT, PLON, PZS,             &
                                    PZREF, PUREF                 )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !==================================================================
 !!****  *OL_READ_ATM_CONF* - Initialization routine
@@ -81,6 +85,8 @@ TYPE (DATE_TIME)              :: TTIME
 !
 !*      0.    IO initialization
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OL_READ_ATM_CONF_NETCDF',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HSURF_FILETYPE,ILUOUT)
 !
 !*      1.    Read parameters from netcdf forcing file
@@ -155,5 +161,6 @@ ENDIF
 !
 !==================================================================
 !
+IF (LHOOK) CALL DR_HOOK('OL_READ_ATM_CONF_NETCDF',1,ZHOOK_HANDLE)
 END SUBROUTINE OL_READ_ATM_CONF_NETCDF
 

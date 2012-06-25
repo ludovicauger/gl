@@ -1,5 +1,7 @@
 !     ####################
       MODULE MODI_SOILGRID
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################
 !
 !
@@ -25,6 +27,8 @@ END INTERFACE
 END MODULE MODI_SOILGRID
 !     ##########################################################################
       SUBROUTINE SOILGRID( PSOILDEPTH, PD_G )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !     ##########################################################################
 !
@@ -111,6 +115,8 @@ REAL, PARAMETER                   :: ZD_G1 = 0.03      ! uppermost soil layer
 !        0.     Initialization
 !               --------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SOILGRID',0,ZHOOK_HANDLE)
 JNLVL = SIZE(PD_G,2)
 !
 !-------------------------------------------------------------------------------
@@ -165,6 +171,7 @@ ENDDO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SOILGRID',1,ZHOOK_HANDLE)
 END SUBROUTINE SOILGRID
 
 

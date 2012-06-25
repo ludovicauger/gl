@@ -1,4 +1,6 @@
     MODULE MODI_ROAD_WALL_LAYER_E_BUDGET
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -130,6 +132,8 @@ END MODULE MODI_ROAD_WALL_LAYER_E_BUDGET
                                       PABS_LW_ROAD, PABS_LW_WALL,              &
                                       PLW_S_TO_R, PLW_S_TO_W, PDQS_WALL,       &
                                       PDQS_ROAD, PQF_WALL, PFLX_BLD_WALL       )                                      
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ##########################################################################
 !
 !!****  *ROAD_WALL_LAYER_E_BUDGET*  
@@ -381,6 +385,8 @@ INTEGER :: JLAYER                ! loop counter
 !*      1.1    Roads
 !              -----
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ROAD_WALL_LAYER_E_BUDGET',0,ZHOOK_HANDLE)
 IROAD_LAYER = SIZE(PT_ROAD,2)
 ZMTC_O_D_ROAD(:,:) = 0.
 !
@@ -760,4 +766,5 @@ PDQS_ROAD(:)=(ZPEI_ROAD(:)-ZEI_ROAD(:))/PTSTEP
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ROAD_WALL_LAYER_E_BUDGET',1,ZHOOK_HANDLE)
 END SUBROUTINE ROAD_WALL_LAYER_E_BUDGET

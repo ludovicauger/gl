@@ -1,5 +1,7 @@
 !     #########################
       SUBROUTINE AVERAGE2_OROGRAPHY
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 !
 !!**** *AVERAGE2_OROGRAPHY* computes the cover fractions
@@ -57,6 +59,8 @@ LOGICAL, DIMENSION(NSSO) :: GSEGY
 !*    1.     Mean orography
 !            --------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AVERAGE2_OROGRAPHY',0,ZHOOK_HANDLE)
 WHERE (NSIZE(:)/=0)
   XAVG_ZS(:)=XSUMVAL(:)/NSIZE(:)
 END WHERE
@@ -88,4 +92,5 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AVERAGE2_OROGRAPHY',1,ZHOOK_HANDLE)
 END SUBROUTINE AVERAGE2_OROGRAPHY

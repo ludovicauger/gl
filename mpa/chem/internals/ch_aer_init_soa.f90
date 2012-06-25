@@ -1,5 +1,7 @@
 !     ######spl
      SUBROUTINE CH_AER_INIT_SOA(KOUT,KVERB)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   ############################################################
 !!
 !!    PURPOSE
@@ -50,6 +52,8 @@ INTEGER  :: JN
 !        1.1    initialisation 
 !
 ! Definition of gas chemical scheme
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_AER_INIT_SOA',0,ZHOOK_HANDLE)
 CCH_SCHEME = "NONE"
 DO JN=1, SIZE(CNAMES)
   IF (TRIM(CNAMES(JN)) .EQ. "CO")   JP_CH_CO   = JN
@@ -169,4 +173,5 @@ CAERONAMES(JP_CH_M0J) = "M0J"
 IF (LVARSIGI) CAERONAMES(JP_CH_M6I) = "M6I"
 IF (LVARSIGJ) CAERONAMES(JP_CH_M6J) = "M6J"
 
+IF (LHOOK) CALL DR_HOOK('CH_AER_INIT_SOA',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_AER_INIT_SOA

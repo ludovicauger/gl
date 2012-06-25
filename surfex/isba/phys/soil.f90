@@ -1,5 +1,7 @@
 !     ################
       MODULE MODI_SOIL
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################
 !
 !
@@ -126,6 +128,8 @@ END MODULE MODI_SOIL
                        PHCAPSOILZ, PCONDDRYZ, PCONDSLDZ,                       &
                        PBCOEF, PWSAT, PWWILT,                                  &
                        HKSAT, PCONDSAT, PFFG_NOSNOW, PFFV_NOSNOW               )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  *SOIL*  
@@ -326,6 +330,8 @@ REAL, DIMENSION(SIZE(PVEG)) :: ZFF !Fraction of floodplain at the surface withou
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SOIL',0,ZHOOK_HANDLE)
 ZWWILT (:)   = 0.
 !
 ZFROZEN2(:)  = 0.
@@ -642,6 +648,7 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SOIL',1,ZHOOK_HANDLE)
 END SUBROUTINE SOIL
 
 

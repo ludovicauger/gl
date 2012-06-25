@@ -1,5 +1,7 @@
 !!    ###############
       MODULE MODE_POS_SURF
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ###############
 !!
 INTERFACE POS
@@ -71,6 +73,8 @@ CHARACTER(LEN=1),DIMENSION(26) :: YUP=(/'A','B','C','D','E','F','G','H', &
 !*       1.    POSITION FILE
 !              -------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_POS_SURF:POSNAM',0,ZHOOK_HANDLE)
 REWIND(KULNAM)
 ILEN=LEN(HDNAML)
 !
@@ -101,6 +105,7 @@ BACKSPACE(KULNAM)
 OFOUND=.TRUE.
 IF (PRESENT(KLUOUT)) WRITE(KLUOUT,FMT=*) '-- namelist ',HDNAML,' read'
 !
+IF (LHOOK) CALL DR_HOOK('MODE_POS_SURF:POSNAM',1,ZHOOK_HANDLE)
 RETURN
 !
 ! end of file: namelist name not found
@@ -110,6 +115,7 @@ IF (PRESENT(KLUOUT)) &
 WRITE(KLUOUT,FMT=*)  &
 '-- namelist ',HDNAML,' not found: default values used if required'
 !------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_POS_SURF:POSNAM',1,ZHOOK_HANDLE)
 END SUBROUTINE POSNAM
 !!
 !!
@@ -164,6 +170,8 @@ INTEGER            :: ILEN1,IRET
 !*       1.    POSITION FILE
 !              -------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_POS_SURF:POSKEY',0,ZHOOK_HANDLE)
 REWIND(KULNAM)
 ILEN1=LEN(HKEYWD1)
 IF (PRESENT(HKEYWD2)) ILEN2=LEN(HKEYWD2)
@@ -181,6 +189,7 @@ ENDDO search_key
 !
 WRITE(KLUOUT,FMT=*) '-- keyword ',HKEYWD1,' found'
 !
+IF (LHOOK) CALL DR_HOOK('MODE_POS_SURF:POSKEY',1,ZHOOK_HANDLE)
 RETURN
 !
 ! end of file: keyword not found
@@ -204,12 +213,14 @@ ELSE
       ENDIF
   ENDDO search_key2
   WRITE(KLUOUT,FMT=*) '-- keyword ',HKEYWD2,' found'
+  IF (LHOOK) CALL DR_HOOK('MODE_POS_SURF:POSKEY',1,ZHOOK_HANDLE)
   RETURN
 END IF
 ! end of file: scd keyword not found
 101  CONTINUE
 CALL ABOR1_SFX('MODE_POS_SURF: KEYWORD NOT FOUND: '//HKEYWD2)
 !------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_POS_SURF:POSKEY',1,ZHOOK_HANDLE)
 END SUBROUTINE POSKEY
 !
 END MODULE MODE_POS_SURF

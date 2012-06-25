@@ -43,7 +43,7 @@ SUBROUTINE SUCLOP15
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        P. Marquet    14-Feb-2006 REFFWIA15 + NAMCLOP15 introduced
-
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -52,14 +52,21 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULNAM, NULOUT
 USE YOMCLOP15, ONLY : RYFWCA15 ,RYFWCB15 ,RYFWCC15 ,RYFWCD15 ,&
  & RYFWCE15 ,RYFWCF15 ,REBCUA15 ,REBCUB15 ,REBCUC15 ,&
- & REBCUD15 ,REBCUE15 ,REBCUF15 ,REBCUG15 ,REBCUH15 ,&
- & REFFIA15 ,REFFIB15 ,RTIW15   ,RRIW15   ,REFFWIA15 
+ & REBCUD15 ,REBCUE15 ,REBCUF15 ,REFFIA15 ,REFFIB15 ,REFFWIA15 
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "posnam.intfb.h"
 #include "namclop15.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUCLOP15',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    Set default values.
 !              -------------------
@@ -67,9 +74,6 @@ IMPLICIT NONE
 !* Ice cloud properties - crystal: adapted from Ebert and Curry, 1992
 
 ! SW : 2 spectral intervals
-
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SUCLOP15',0,ZHOOK_HANDLE)
 REBCUA15(1)= 3.448E-03_JPRB
 REBCUA15(2)= 3.448E-03_JPRB
 REBCUB15(1)= 2.431_JPRB
@@ -82,11 +86,6 @@ REBCUE15(1)= 0.7661_JPRB
 REBCUE15(2)= 0.7866_JPRB
 REBCUF15(1)= 5.851E-04_JPRB
 REBCUF15(2)= 5.937E-04_JPRB
-
-! LW : spectrally averaged with reference Planck function at 257 K
-
-REBCUG15= 1.07677_JPRB
-REBCUH15= 0.00267_JPRB
 
 ! Ice particle Effective Radius as a function of LWC
 
@@ -114,12 +113,6 @@ RYFWCE15(2)= 0.05_JPRB
 RYFWCF15(1)= 0.865_JPRB
 RYFWCF15(2)= 0.910_JPRB
 
-!* Liquid/Solid water transition
-
-RTIW15= 263._JPRB
-RRIW15= 20._JPRB
-
-
 !*       2.    Modify default values.
 !              ----------------------
 
@@ -133,11 +126,8 @@ READ       (NULNAM, NAMCLOP15)
 WRITE(UNIT=NULOUT,FMT='('' - - - - - - - - -'')')
 WRITE(UNIT=NULOUT,FMT='('' COMMON YOMCLOP15 '')')
 WRITE(UNIT=NULOUT,FMT='('' - - - - - - - - -'')')
-WRITE(UNIT=NULOUT,FMT='( '' REFFWIA15 = '',E11.4 )') &
-                          & REFFWIA15
-
-IF (LHOOK) CALL DR_HOOK('SUCLOP15',1,ZHOOK_HANDLE)
+WRITE(UNIT=NULOUT,FMT='( '' REFFWIA15 = '',E11.4 )') REFFWIA15
 
 !     ------------------------------------------------------------------
-
+IF (LHOOK) CALL DR_HOOK('SUCLOP15',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCLOP15

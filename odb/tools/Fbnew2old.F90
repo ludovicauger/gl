@@ -42,6 +42,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !     --------------
 !
 !          NONE.
+!          (at last one) R. El Khatib 17-Apr-2010 : dynamic allocations for Bufr arrays
 !---------------------------------------------------------------------------
 
  USE bufr_module
@@ -99,6 +100,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
     IF (LHOOK) CALL DR_HOOK('FBNEW2OLD',0,ZHOOK_HANDLE)
 !----------------------------------------------------------------------------------------
+
+!   Allocate Bufr arrays
+
+ call bufr_alloc
+ call bufr1_alloc
 
 !   Get program arguments
 

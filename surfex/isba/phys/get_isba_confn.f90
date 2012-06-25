@@ -1,5 +1,7 @@
 !     ########################################
       SUBROUTINE GET_ISBA_CONF_n(KPATCH,KGROUND_LAYER,KSNOW_LAYER)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################
 !
 !!****  *GET_ISBA_CONF_n* - routine to get some ISBA fields
@@ -50,10 +52,13 @@ INTEGER, INTENT(OUT) :: KSNOW_LAYER   ! number of snow layers
 !
 !
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_ISBA_CONF_N',0,ZHOOK_HANDLE)
 KPATCH = NPATCH
 KGROUND_LAYER = NGROUND_LAYER
 KSNOW_LAYER = TSNOW%NLAYER
 !
 !==============================================================================
 !
+IF (LHOOK) CALL DR_HOOK('GET_ISBA_CONF_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_ISBA_CONF_n

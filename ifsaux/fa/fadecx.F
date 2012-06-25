@@ -1,5 +1,7 @@
       SUBROUTINE FADECX ( KREP,   KRANG,  CDNOMA, KVALCO, KLONGA,
      S                    KCHAMP, LDCOSP )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C      Sous-programme INTERNE du logiciel de Fichiers ARPEGE:
@@ -62,6 +64,8 @@ C**
 C     1.  -  CONTROLES ET INITIALISATIONS.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FADECX',0,ZHOOK_HANDLE)
       KREP=0
       IF (KRANG.LE.0.OR.KRANG.GT.JPNXFA) THEN
         KREP=-66
@@ -397,5 +401,6 @@ C
      S               CDNOMA,.FALSE.)
       ENDIF
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FADECX',1,ZHOOK_HANDLE)
       END

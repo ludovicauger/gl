@@ -13,11 +13,7 @@ PROGRAM MERGE_VARBC
 !   Externals.
 !   ----------
 !   SULUN
-!   SUCST
 !   SUANCT
-!   RDVARBC
-!   GTVARBC_GROUPID
-!   WRVARBC
 
 !   Author.
 !   -------
@@ -26,99 +22,97 @@ PROGRAM MERGE_VARBC
 !   Modifications.
 !   --------------
 !   Original    2008/03/10
+!   V. Guidard  2010/02/03  Adaptation to new VarBC structure (cy36)
+!   R. El Khatib 17-Apr-2010 Allocatable arrays
 
 !-----------------------------------------------------------------------
 
-USE parkind1, ONLY : JPIM, JPRB
-USE yomhook , ONLY : lhook, dr_hook
-USE YOMANA  , ONLY : NANDAT, NANTIM
-USE YOMCT0  , ONLY : CNMEXP
-USE yomlun  , ONLY : NULOUT, NULERR
-USE yomancs , ONLY : NMDI
-USE yommp   , ONLY : myproc
-USE yomvarbc, ONLY : YVARBC,     NOBGROUP,  NOBPARAM,&
-                   & JPMXNGROUP, NBINS,     TYPE_VARBC,&
-                   & MPREDXCNT,  APREDMEAN, APREDXCOV,&
-                   & MPREDXHST
+USE parkind1, ONLY : JPRB, JPIM
+USE yomhook , ONLY : LHOOK, DR_HOOK
+USE yomct0  , ONLY : LSCREEN, NPROC, CNMEXP
+USE yomana  , ONLY : NANDAT, NANTIM
+USE YOMCST  , ONLY : RPI
+USE YOMMP   , ONLY : MYPROC
+USE yomancs , ONLY : NMDI 
+USE YOMLUN, ONLY : NULERR, NULOUT
+USE VARBC_SETUP, ONLY : VARBC_SETUP_TRAJ, VARBC_SAVE,&
+  & TYPE_VARBC, varbc_copy_table, YVARBC, NOBGROUP, NOBPARAM
+USE PARCMA  , ONLY : JPMXTOCH
+USE YOMTVRAD, ONLY : MXSENSOR
+USE yomvarbc, ONLY : MPREDXHST ,LCS       ,JPMXNGROUP,NBINS     ,NBG_RAD1C , &
+ &         LCLDCOVER_AIRS      ,LCONSTANT_VARBC      ,LMASKRS   ,LMODE     , &
+ &         JPMXNPRED
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: igroupid, ibouclejg2, inew
-INTEGER(KIND=JPIM) :: inbaddparam,inbaddgrp
-
-INTEGER(KIND=JPIM) :: INOBGROUP2,    INOBPARAM2
-INTEGER(KIND=JPIM) :: INOBGROUP_OUT, INOBPARAM_OUT
+INTEGER(KIND=JPIM) :: iloop1, iloop2, igroupid, inbaddgrp, inbaddparam
+INTEGER(KIND=JPIM) :: INOBGROUP2
+REAL(KIND=JPRB)    :: zhook_handle
 TYPE(type_varbc), ALLOCATABLE :: YLVARBC2(:)
 
-INTEGER(KIND=JPIM) :: IMPREDXHST1(JPMXNGROUP,NBINS)
-INTEGER(KIND=JPIM) :: IMPREDXHST2(JPMXNGROUP,NBINS)
-
-REAL(KIND=JPRB)    :: zhook_handle
-
-#include "gtvarbc_groupid.intfb.h"
-#include "rdvarbc.intfb.h"
+#include "suanct.intfb.h"
 #include "sulun.intfb.h"
-#include "wrvarbc.intfb.h"
 
 IF (lhook) CALL dr_hook('MERGE_VARBC',0,zhook_handle)
 
 CALL SULUN(NULOUT)
 
-CNMEXP(1:4)='MRGE'
-NANDAT=19790709
-NANTIM=224500
-
 WRITE(NULERR,'(/,a)') 'BEGINNING OF MERGE_VARBC'
 
+ALLOCATE(MPREDXHST(JPMXNGROUP,NBINS))
+ALLOCATE(LCS(JPMXNGROUP))
+ALLOCATE(NBG_RAD1C(0:MXSENSOR,JPMXTOCH,0:JPMXNPRED))
+ALLOCATE(LCLDCOVER_AIRS(0:MXSENSOR,JPMXTOCH,0:JPMXNPRED))
+ALLOCATE(LCONSTANT_VARBC(0:MXSENSOR,JPMXTOCH,0:JPMXNPRED))
+ALLOCATE(LMASKRS(0:MXSENSOR,JPMXTOCH,0:JPMXNPRED))
+ALLOCATE(LMODE(0:MXSENSOR,JPMXTOCH))
 
-! Allocate table for administration of bias groups
-! ------------------------------------------------
-ALLOCATE(YVARBC(JPMXNGROUP))
-ALLOCATE(YLVARBC2(JPMXNGROUP))
+! Various initialisations
+LSCREEN = .FALSE.
+RPI=2.0_JPRB*ASIN(1.0_JPRB)
+MYPROC=1
+NPROC=1
+CALL SUANCT
 
-! Load table with cycled group definitions and parameter info
-! -----------------------------------------------------------
-CALL rdvarbc('VARBC.cycle2',YLVARBC2,INOBGROUP2,INOBPARAM2,JPMXNGROUP,IMPREDXHST2)
-CALL rdvarbc('VARBC.cycle',YVARBC,NOBGROUP,NOBPARAM,JPMXNGROUP,IMPREDXHST1)
 
+! Read VARBC.cycle2
+CALL varbc_setup_traj("VARBC.cycle2")
+ALLOCATE(YLVARBC2(SIZE(YVARBC)))
+CALL varbc_copy_table(YLVARBC2)
+INOBGROUP2=NOBGROUP
+
+! Read VARBC.cycle
+CALL varbc_setup_traj("VARBC.cycle")
+
+! Find new groups
 inbaddparam=0
 inbaddgrp=0
-DO ibouclejg2=1, INOBGROUP2
-   CALL gtvarbc_groupid(YLVARBC2(ibouclejg2)%NBUFRID, &
-        & YLVARBC2(ibouclejg2)%NSENSOR,YLVARBC2(ibouclejg2)%NCHANNL,&
-        & YVARBC,NOBGROUP,igroupid)
-   IF (igroupid == NMDI) THEN
-      WRITE(NULERR,*) 'new entry found: ',YLVARBC2(ibouclejg2)%NBUFRID, &
-        & YLVARBC2(ibouclejg2)%NSENSOR,YLVARBC2(ibouclejg2)%NCHANNL,YLVARBC2(ibouclejg2)%NPARAM
-      inbaddgrp   = inbaddgrp+1
-      inbaddparam = inbaddparam + YLVARBC2(ibouclejg2)%NPARAM
-   ENDIF
+DO iloop2=1, INOBGROUP2
+  igroupid = NMDI
+  DO iloop1=1, NOBGROUP
+    IF (YVARBC(iloop1)%groupkey == YLVARBC2(iloop2)%groupkey) igroupid = iloop1
+  ENDDO
+  IF (igroupid == NMDI) THEN
+    WRITE(NULERR,*) 'new entry found: ',YLVARBC2(iloop2)%groupkey
+    inbaddgrp   = inbaddgrp+1
+    inbaddparam = inbaddparam + YLVARBC2(iloop2)%NPARAM
+    YVARBC(NOBGROUP+inbaddgrp)=YLVARBC2(iloop2)
+  ENDIF
 ENDDO
 WRITE(NULERR,*)
 WRITE(NULERR,*) 'new groups found: ',inbaddgrp
 WRITE(NULERR,*) 'new params found: ',inbaddparam
- 
-INOBGROUP_OUT = NOBGROUP + inbaddgrp
-INOBPARAM_OUT = NOBPARAM + inbaddparam
-MPREDXHST(1:NOBGROUP,:) = IMPREDXHST1(1:NOBGROUP,:)
-inew = NOBGROUP + 1
-DO ibouclejg2=1, INOBGROUP2
-   CALL gtvarbc_groupid(YLVARBC2(ibouclejg2)%NBUFRID, &
-        & YLVARBC2(ibouclejg2)%NSENSOR,YLVARBC2(ibouclejg2)%NCHANNL,&
-        & YVARBC,NOBGROUP,igroupid)
-   IF (igroupid == NMDI) THEN
-      YVARBC(inew)  = YLVARBC2(ibouclejg2)
-      MPREDXHST(inew,:) = IMPREDXHST2(ibouclejg2,:)
-      inew = inew + 1
-   ENDIF
-ENDDO
+NOBGROUP=NOBGROUP+inbaddgrp
+NOBPARAM=NOBPARAM+inbaddparam
 
-myproc = 1
-CALL WRVARBC('VARBC.cycle_out',YVARBC(1:INOBGROUP_OUT),INOBGROUP_OUT,INOBPARAM_OUT,&
-              & MPREDXHST(1:INOBGROUP_OUT,:))
+! Various initialisations
+CNMEXP(1:4)='MRGE'
+NANDAT=19790709
+NANTIM=224500
+! Write merged output file
+CALL varbc_save("VARBC.cycle_out")
 
-IF (ALLOCATED(YVARBC))      DEALLOCATE(YVARBC)
-IF (ALLOCATED(YLVARBC2))    DEALLOCATE(YLVARBC2)
+DEALLOCATE(YLVARBC2)
 
 WRITE(NULERR,'(/,a)') 'END OF MERGE_VARBC'
 WRITE(NULERR,'(/,a)') 'PLEASE ACKNOWLEDGE YOUR VARBC HERO'

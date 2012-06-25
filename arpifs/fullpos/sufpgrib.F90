@@ -50,26 +50,21 @@ SUBROUTINE SUFPGRIB
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        S. Serrar    : 05-06-23 missing values to -9999.
 !                       (in case section 3 defined for GRIB)
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF
-USE YOMGRB   , ONLY : JPN3SP   ,JPN2SP   ,MSEC1    ,MSEC2SPP ,&
- & MSEC2SPM ,MSEC3    ,MSEC4    ,MGRBS3   ,MGRBS2   ,&
- & NSTEPLPP ,SSEC3    ,MSEC2GG  ,SSEC2    ,&
- & MSMAXNP  ,&
- & NGRBZ    ,NGRBT    ,NGRBQ    ,NGRBVO   ,NGRBLNSP ,&
- & NGRBD    ,&
- & NSEC1
-
+USE YOMGRB   , ONLY : MSEC1    ,MSEC2SPP ,MSEC2SPM ,MSEC3    ,MSEC4    ,&
+ & NSTEPLPP ,SSEC3    ,MSEC2GG  ,SSEC2    ,MSMAXNP  ,NSEC1
 USE YOMCST   , ONLY : RPI
 USE YOMFPD   , ONLY : NLAT     ,NLON
 USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,FPVALH   ,FPVBH    ,&
- & NFPLEV   ,NFPHTYP  ,NFPTTYP  ,FPMUCEN  ,FPLOCEN  ,&
- & FPSTRET  ,RFPMU  
+ & NFPLEV   ,NFPHTYP  ,NFPTTYP  ,FPMUCEN  ,FPLOCEN  ,FPSTRET  ,RFPMU  
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -77,13 +72,13 @@ INTEGER(KIND=JPIM) :: IDGNH, ILAT, J
 LOGICAL      :: LLFIRST=.TRUE.
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUFPGRIB',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       0.    READ NAMELIST
 !              -------------
 
-IF (LHOOK) CALL DR_HOOK('SUFPGRIB',0,ZHOOK_HANDLE)
 IF(NFPMAX(1) >= 213) THEN
   MSMAXNP=20
 ELSE
@@ -243,29 +238,7 @@ SSEC3(2)=-9999._JPRB
 
 !     ------------------------------------------------------------------
 
-!*       2.    SET UP GRIB FIELD CODES.
-!              ------------------------
-
-!*       2.1   SPECTRAL FIELDS.
-DO J=0,JPN3SP
-  MGRBS3(J)=0
-ENDDO
-MGRBS3(1)=NGRBVO
-MGRBS3(2)=NGRBD
-MGRBS3(3)=NGRBT
-MGRBS3(4)=NGRBQ
-DO J=0,JPN2SP
-  MGRBS2(J)=0
-ENDDO
-IF(NCONF == 201.OR.NCONF == 421.OR.NCONF == 521) THEN
-  MGRBS2(1)=NGRBZ
-ELSE
-  MGRBS2(1)=NGRBLNSP
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       3.    SET TIME OF PREVIOUS P.P. TO 0 FOR ALL GRIB CODES.
+!*       2.    SET TIME OF PREVIOUS P.P. TO 0 FOR ALL GRIB CODES.
 !              --------------------------------------------------
 
 IF(LLFIRST) THEN

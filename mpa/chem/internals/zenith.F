@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE zenith(lat,long,idate,ut,azim,zen)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -36,6 +38,8 @@ C_______________________________________________________________________
 
 C convert to radians
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('ZENITH',0,ZHOOK_HANDLE)
       rlt = lat*dr
 
 C parse date
@@ -124,5 +128,6 @@ C   calc local solar azimuth
       azim = raz/dr
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('ZENITH',1,ZHOOK_HANDLE)
       RETURN
       END

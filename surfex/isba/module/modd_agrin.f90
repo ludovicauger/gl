@@ -1,5 +1,7 @@
 !     ##################
       MODULE MODD_AGRI_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################
 !
 !!****  *MODD_AGRI_n - declaration of SEEDING date for summer crops 
@@ -61,6 +63,8 @@ SUBROUTINE AGRI_GOTO_MODEL(KFROM,KTO)
 INTEGER, INTENT(IN) :: KFROM, KTO
 !
 ! Save current state for allocated arrays
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODD_AGRI_N:AGRI_GOTO_MODEL',0,ZHOOK_HANDLE)
 AGRI_MODEL(KFROM)%NIRRINUM=>NIRRINUM
 AGRI_MODEL(KFROM)%LIRRIGATE=>LIRRIGATE
 AGRI_MODEL(KFROM)%LIRRIDAY=>LIRRIDAY
@@ -72,6 +76,7 @@ LIRRIGATE=>AGRI_MODEL(KTO)%LIRRIGATE
 LIRRIDAY=>AGRI_MODEL(KTO)%LIRRIDAY          
 XTHRESHOLDSPT=>AGRI_MODEL(KTO)%XTHRESHOLDSPT          
                                         
+IF (LHOOK) CALL DR_HOOK('MODD_AGRI_N:AGRI_GOTO_MODEL',1,ZHOOK_HANDLE)
 END SUBROUTINE AGRI_GOTO_MODEL
 !-------------------------------------------------------------------------------
 !

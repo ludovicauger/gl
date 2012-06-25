@@ -1,4 +1,6 @@
       SUBROUTINE FAISC2 ( KREP, KRANGC )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C      Ce sous-programme initialise des tableaux "reference" de
@@ -31,6 +33,8 @@ C**
 C     0.  -  INITIALISATIONS PREALABLES
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FAISC2',0,ZHOOK_HANDLE)
       KREP=0
       IF (KRANGC.LE.0.OR.KRANGC.GT.JPNXCA) THEN
         KREP=-66
@@ -439,5 +443,6 @@ C
      S               CLNSPR,.FALSE.)
       ENDIF
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FAISC2',1,ZHOOK_HANDLE)
       END

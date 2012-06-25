@@ -1,5 +1,7 @@
 !     #######################
       MODULE MODI_DIAG_TEB_INIT_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
 !
@@ -16,6 +18,8 @@ END MODULE MODI_DIAG_TEB_INIT_n
 !
 !     #####################
       SUBROUTINE DIAG_TEB_INIT_n(HPROGRAM,KLU,KSW)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################
 !
 !!****  *DIAG_TEB_INIT_n* - routine to initialize TEB diagnostic variables
@@ -93,6 +97,8 @@ LOGICAL           :: GSURF_BUDGETC  ! T if cumulative budgets are present in the
 !
 !* surface energy budget
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_TEB_INIT_N',0,ZHOOK_HANDLE)
 IF (LSURF_BUDGET) THEN
   ALLOCATE(XRN     (KLU))
   ALLOCATE(XH      (KLU))
@@ -233,4 +239,5 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DIAG_TEB_INIT_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_TEB_INIT_n

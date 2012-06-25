@@ -1,6 +1,8 @@
 !     #################################################################################
 SUBROUTINE INIT_PGD_SURF_ATM(HPROGRAM,HINIT,HATMFILE,HATMFILETYPE, &
                              KYEAR, KMONTH, KDAY, PTIME            )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *INIT_PGD_SURF_ATM* - Call surface initialization for PGD fields only
@@ -56,6 +58,8 @@ REAL,             DIMENSION(0)  :: ZTSRAD    ! radiative temperature
 !
 !* initialization of PGD fields of output domain
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_PGD_SURF_ATM',0,ZHOOK_HANDLE)
 CALL INIT_SURF_ATM_n(HPROGRAM,HINIT,                            &
                     0,0,1,                                     &
                     YSV,ZCO2,ZRHOA,                            &
@@ -67,4 +71,5 @@ CALL INIT_SURF_ATM_n(HPROGRAM,HINIT,                            &
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INIT_PGD_SURF_ATM',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_PGD_SURF_ATM

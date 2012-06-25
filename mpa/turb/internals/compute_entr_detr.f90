@@ -4,6 +4,8 @@
                             PTHVM,PTHLM,PRTM,PW_UP2,&
                             PTHL_UP,PRT_UP,PLUP,&
                             PENTR,PDETR,PBUO_INTEG)
+          USE PARKIND1, ONLY : JPRB
+          USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !         #############################################################
 
 !!
@@ -145,6 +147,8 @@ INTEGER  :: ILON, ITEST, IKB         !
                         
 !                1.3 Initialisation
 !                ------------------
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('COMPUTE_ENTR_DETR',0,ZHOOK_HANDLE)
   IKB=1+JPVEXT    
 
   
@@ -355,7 +359,7 @@ INTEGER  :: ILON, ITEST, IKB         !
  ENDWHERE
  PENTR = XENTR_DRY*PENTR/(PZZ(:,KK+1)-PZZ(:,KK))    
  PDETR = XDETR_DRY*PDETR/(PZZ(:,KK+1)-PZZ(:,KK))
- PDETR = MAX(ZPART_DRY(:)*XDETR_LUP/(PLUP-0.5*(PZZ(5,KK)+PZZ(5,KK+1))),PDETR)
+ PDETR = MAX(ZPART_DRY(:)*XDETR_LUP/(PLUP-0.5*(PZZ(:,KK)+PZZ(:,KK+1))),PDETR)
 
 
   
@@ -395,4 +399,5 @@ INTEGER  :: ILON, ITEST, IKB         !
  
 
 
+IF (LHOOK) CALL DR_HOOK('COMPUTE_ENTR_DETR',1,ZHOOK_HANDLE)
 END SUBROUTINE COMPUTE_ENTR_DETR  

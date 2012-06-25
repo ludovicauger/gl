@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_PGD_ISBA_PAR
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PGD_ISBA_PAR(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_PGD_ISBA_PAR
 !
 !     ##############################################################
       SUBROUTINE PGD_ISBA_PAR(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_ISBA_PAR* monitor for averaging and interpolations of cover fractions
@@ -251,6 +255,8 @@ DATA XSTRESS /1.,1.,1.,0.,1.,0.,1.,0.,1.,0.,0.,0./
 !*    1.      Initializations
 !             ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PGD_ISBA_PAR',0,ZHOOK_HANDLE)
 NTIME                 = 36
 XUNIF_VEG             = XUNDEF ! vegetation fraction
 XUNIF_LAI             = XUNDEF ! LAI
@@ -532,4 +538,5 @@ ENDDO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PGD_ISBA_PAR',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_ISBA_PAR

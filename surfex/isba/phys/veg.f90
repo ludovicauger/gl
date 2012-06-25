@@ -1,5 +1,7 @@
 !     ################
       MODULE MODI_VEG
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################
 !
 !
@@ -39,6 +41,8 @@ END MODULE MODI_VEG
 !     ####################################################################
 SUBROUTINE VEG( PSW_RAD, PTA, PQA, PPS, PRGL, PLAI, PRSMIN,              &
                 PGAMMA, PF2, PRS                                         )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################################################################
 !
 !!****  *VEG*  
@@ -139,6 +143,8 @@ REAL, PARAMETER                :: ZRS_MIN     = 1.E-4 ! minimum canopy resistanc
 !                                      This factor measures the influence
 !                                      of the photosynthetically active radiation
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('VEG',0,ZHOOK_HANDLE)
 ZF(:)  = 0.55*2.*PSW_RAD(:) / (PRGL(:)+ ZDENOM_MIN ) / ( PLAI(:)+  ZDENOM_MIN )
 ZF1(:) = ( ZF(:) + PRSMIN(:)/ZRS_MAX) /( 1. + ZF(:) )
 ZF1(:) = MAX( ZF1(:), ZDENOM_MIN  )
@@ -183,4 +189,5 @@ PRS(:) = MAX( PRS(:), ZRS_MIN)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('VEG',1,ZHOOK_HANDLE)
 END SUBROUTINE VEG

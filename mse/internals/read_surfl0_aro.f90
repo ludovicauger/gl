@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE READ_SURFL0_ARO(HREC,OFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READL0* - routine to read a logical
@@ -62,10 +64,13 @@ INTEGER           :: IMASDEV        ! MESONH version
 
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFL0_ARO',0,ZHOOK_HANDLE)
 IF (HREC(1:4)=='BUDC' .OR. HREC(1:7)=='CH_EMIS') THEN
 !
   IF (NMASDEV<=45) THEN
     OFIELD = .FALSE.
+    IF (LHOOK) CALL DR_HOOK('READ_SURFL0_ARO',1,ZHOOK_HANDLE)
     RETURN
   END IF
 END IF
@@ -79,4 +84,5 @@ END IF
 !
 CALL ERROR_READ(NLUOUT,HREC,KRESP)
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFL0_ARO',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFL0_ARO

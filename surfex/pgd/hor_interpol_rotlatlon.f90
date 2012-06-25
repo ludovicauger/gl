@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_HOR_INTERPOL_ROTLATLON
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_HOR_INTERPOL_ROTLATLON
 !     #################################################################################
 SUBROUTINE HOR_INTERPOL_ROTLATLON(KLUOUT,PFIELDIN,PFIELDOUT)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *HOR_INTERPOL_ROTLATLON * - Interpolation from a rotated lat/lon grid
@@ -76,6 +80,8 @@ INTEGER :: I,J,K,L,IJ,IJ00,IJ01,IJ10,IJ11,INO,JL
 REAL    :: WX,WY,WSUM
 !
 !-------------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_ROTLATLON',0,ZHOOK_HANDLE)
 WRITE(KLUOUT,'(A)')' | Running rotated latlon interpolation'
 
 INO = SIZE(XLAT_OUT)
@@ -196,10 +202,13 @@ DEALLOCATE(XRAT_OUT,XRON_OUT,    &
 !
 
 !-------------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_ROTLATLON',1,ZHOOK_HANDLE)
 END SUBROUTINE HOR_INTERPOL_ROTLATLON
 
       SUBROUTINE REGROT(PXREG,PYREG,PXROT,PYROT,KXDIM,KYDIM,KX,KY, &
      &                  PXCEN,PYCEN,KCALL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
       IMPLICIT NONE
 !
@@ -240,6 +249,8 @@ END SUBROUTINE HOR_INTERPOL_ROTLATLON
 !
 !-----------------------------------------------------------------------
 !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('REGROT',0,ZHOOK_HANDLE)
       PI = 4.*ATAN(1.)
       ZRAD = PI/180.
       ZRADI = 1./ZRAD
@@ -310,5 +321,6 @@ END SUBROUTINE HOR_INTERPOL_ROTLATLON
       CALL ABORT
       ENDIF
 !
+      IF (LHOOK) CALL DR_HOOK('REGROT',1,ZHOOK_HANDLE)
       RETURN
       END

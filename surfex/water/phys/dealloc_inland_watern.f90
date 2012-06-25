@@ -1,5 +1,7 @@
 !     ######spl
     MODULE MODI_DEALLOC_INLAND_WATER_n
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -18,6 +20,8 @@ END INTERFACE
 END MODULE MODI_DEALLOC_INLAND_WATER_n
 !     ###############################################################################
 SUBROUTINE DEALLOC_INLAND_WATER_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *DEALLOC_INLAND_WATER_n * - Deallocate all arrays
@@ -53,6 +57,8 @@ IMPLICIT NONE
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEALLOC_INLAND_WATER_N',0,ZHOOK_HANDLE)
 IF (CWATER=='WATFLX') THEN
   CALL DEALLOC_WATFLUX_n
 ELSE IF (CWATER=='FLAKE ') THEN
@@ -63,4 +69,5 @@ END IF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEALLOC_INLAND_WATER_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DEALLOC_INLAND_WATER_n

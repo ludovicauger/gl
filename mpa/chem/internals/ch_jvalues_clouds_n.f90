@@ -1,5 +1,7 @@
 !     ######spl
          SUBROUTINE CH_JVALUES_CLOUDS_n(PZENITH, KPJVMAX, KJVLEVEL, PAZ, PLWC, PFCLD)
+         USE PARKIND1, ONLY : JPRB
+         USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      #####################################################################
 ! 
 !!
@@ -74,6 +76,8 @@ REAL, DIMENSION(KPJVMAX)                              :: ALPHA       ! reaction 
 !!    EXECUTABLE STATEMENTS
 !!    ---------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_JVALUES_CLOUDS_N',0,ZHOOK_HANDLE)
 IIU = SIZE(PLWC,1)
 IJU = SIZE(PLWC,2)
 IKU = SIZE(PLWC,3)
@@ -251,4 +255,5 @@ END DO
 !
 !
 
+IF (LHOOK) CALL DR_HOOK('CH_JVALUES_CLOUDS_N',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_JVALUES_CLOUDS_n

@@ -1,5 +1,7 @@
 !     ##############################
       MODULE MODE_GRIDTYPE_CONF_PROJ
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################
 !
 !############################################################################
@@ -60,6 +62,8 @@ REAL, DIMENSION(:), POINTER     :: PGRID_PAR! parameters defining this grid
 !
 INTEGER                         :: IL       ! number of points
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:PUT_GRIDTYPE_CONF_PROJ',0,ZHOOK_HANDLE)
 IL = SIZE(PX)
 ALLOCATE(PGRID_PAR(8+4*IL))
 PGRID_PAR(1) = PLAT0
@@ -75,6 +79,7 @@ PGRID_PAR(8+  IL+1:8+2*IL) = PY(:)
 PGRID_PAR(8+2*IL+1:8+3*IL) = PDX(:)
 PGRID_PAR(8+3*IL+1:8+4*IL) = PDY(:)
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:PUT_GRIDTYPE_CONF_PROJ',1,ZHOOK_HANDLE)
 END SUBROUTINE PUT_GRIDTYPE_CONF_PROJ
 !############################################################################
 !############################################################################
@@ -131,6 +136,8 @@ INTEGER,            INTENT(OUT), OPTIONAL :: KL       ! number of points
 !
 INTEGER :: IL
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:GET_GRIDTYPE_CONF_PROJ',0,ZHOOK_HANDLE)
 IF (PRESENT(PLAT0))  PLAT0 = PGRID_PAR(1)
 IF (PRESENT(PLON0))  PLON0 = PGRID_PAR(2)
 IF (PRESENT(PRPK ))  PRPK  = PGRID_PAR(3)
@@ -163,6 +170,7 @@ END IF
 IF (PRESENT(KL)) KL = (SIZE(PGRID_PAR)-8)/4
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:GET_GRIDTYPE_CONF_PROJ',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_GRIDTYPE_CONF_PROJ
 !############################################################################
 !############################################################################
@@ -268,6 +276,8 @@ REAL, DIMENSION(SIZE(PX)) :: ZATA,ZRO2,ZT2,ZXMI0,ZYMI0
 !*     1.     Preliminary calculations for all projections
 !             --------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:LATLON_CONF_PROJ',0,ZHOOK_HANDLE)
 ZRDSDG = XPI/180.         ! Degree to radian conversion factor
 ZEPSI  = 10.*EPSILON(1.)      ! A small number
 !
@@ -378,6 +388,7 @@ ELSE
 !
 END IF
 PLON(:)=PLON(:)+NINT((PLON0-PLON(:))/360.)*360.
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:LATLON_CONF_PROJ',1,ZHOOK_HANDLE)
 RETURN
 !---------------------------------------------------------------------------------
 END SUBROUTINE LATLON_CONF_PROJ
@@ -489,6 +500,8 @@ REAL,DIMENSION(SIZE(PLAT)) :: ZCLAT,ZSLAT,ZRO,ZGA,ZXPR,ZYPR
 !*     1.     PRELIMINARY CALCULATION FOR ALL PROJECTIONS
 !             -------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:XY_CONF_PROJ',0,ZHOOK_HANDLE)
 ZRDSDG = XPI/180.         ! Degree to radian conversion factor
 !
 ! By definition, (PLONOR,PLATOR) are the geographical 
@@ -591,6 +604,7 @@ ELSE
 !             ----
 !
 END IF
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:XY_CONF_PROJ',1,ZHOOK_HANDLE)
 RETURN
 !-------------------------------------------------------------------------------
 END SUBROUTINE XY_CONF_PROJ
@@ -679,6 +693,8 @@ LOGICAL                           :: GNORTHPROJ! T: projection from north pole
 !*     1.     PRELIMINARY CALCULATION FOR ALL PROJECTIONS
 !             -------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:MAP_FACTOR_CONF_PROJ',0,ZHOOK_HANDLE)
 ZRDSDG = XPI/180.         ! Degree to radian conversion factor
 !
 GNORTHPROJ = PRPK < 0.
@@ -708,6 +724,7 @@ ELSE
 END IF
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:MAP_FACTOR_CONF_PROJ',1,ZHOOK_HANDLE)
 END SUBROUTINE MAP_FACTOR_CONF_PROJ
 !-------------------------------------------------------------------------------
 !

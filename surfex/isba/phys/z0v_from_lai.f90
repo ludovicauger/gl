@@ -1,5 +1,7 @@
 !#######################
 MODULE MODI_Z0V_FROM_LAI
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#######################
 !
 INTERFACE Z0V_FROM_LAI
@@ -53,6 +55,8 @@ END MODULE MODI_Z0V_FROM_LAI
 
 !   ###########################################################
     FUNCTION Z0V_FROM_LAI_0D(PLAI,PH_TREE,PVEGTYPE) RESULT(PZ0)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ###########################################################
 !!
 !!    PURPOSE
@@ -120,6 +124,8 @@ REAL                            :: ZZREF       ! reference height
 INTEGER                         :: JTYPE       ! loop counter
 !-----------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('Z0V_FROM_LAI_0D',0,ZHOOK_HANDLE)
 ZLAI = PLAI
 IF ( PVEGTYPE(NVT_NO  ) + PVEGTYPE(NVT_ROCK) + PVEGTYPE(NVT_SNOW) < 1.) THEN
   ZLAI = PLAI / (1.-PVEGTYPE(NVT_NO)-PVEGTYPE(NVT_ROCK)-PVEGTYPE(NVT_SNOW))
@@ -158,10 +164,13 @@ PZ0  = MAX(0.001, 0.13*ZAVG_H)
 !
 !-----------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('Z0V_FROM_LAI_0D',1,ZHOOK_HANDLE)
 END FUNCTION Z0V_FROM_LAI_0D
 !
 !   ###########################################################
     FUNCTION Z0V_FROM_LAI_1D(PLAI,PH_TREE,PVEGTYPE) RESULT(PZ0)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ###########################################################
 !!
 !!    PURPOSE
@@ -229,6 +238,8 @@ REAL                                         :: ZZREF       ! reference height
 INTEGER                                      :: JTYPE       ! loop counter
 !-----------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('Z0V_FROM_LAI_1D',0,ZHOOK_HANDLE)
 ZH(:,:) = XUNDEF
 !
 ZLAI(:) = PLAI(:)
@@ -270,10 +281,13 @@ ZAVG_H(:) = ZZREF / 0.13 * EXP (-1./SQRT(ZAVG_H(:)))
 PZ0 (:) = MAX(0.001, 0.13*ZAVG_H(:))
 !-----------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('Z0V_FROM_LAI_1D',1,ZHOOK_HANDLE)
 END FUNCTION Z0V_FROM_LAI_1D
 !
 !   ###########################################################
     FUNCTION Z0V_FROM_LAI_2D(PLAI,PH_TREE,PVEGTYPE) RESULT(PZ0)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ###########################################################
 !!
 !!    PURPOSE
@@ -342,6 +356,8 @@ REAL                                                        :: ZZREF    ! refere
 INTEGER                                                     :: JTYPE    ! loop counter
 !-----------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('Z0V_FROM_LAI_2D',0,ZHOOK_HANDLE)
 ZH(:,:,:)=XUNDEF
 !
 ZLAI(:,:) = PLAI(:,:)
@@ -385,12 +401,15 @@ WHERE (PLAI(:,:) == XUNDEF)
 END WHERE
 !-----------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('Z0V_FROM_LAI_2D',1,ZHOOK_HANDLE)
 END FUNCTION Z0V_FROM_LAI_2D
 !
 !
 !
 !   ###########################################################
     FUNCTION Z0V_FROM_LAI_PATCH(PLAI,PH_TREE,PVEGTYPE) RESULT(PZ0)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ###########################################################
 !!
 !!    PURPOSE
@@ -453,6 +472,8 @@ REAL, DIMENSION(SIZE(PLAI)) :: ZALLEN_H    ! Allen formula for height
 REAL, DIMENSION(SIZE(PLAI)) :: ZH          ! height for each type
 !-----------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('Z0V_FROM_LAI_PATCH',0,ZHOOK_HANDLE)
 ZH(:) = XUNDEF
 !
 WHERE (PLAI(:)/= XUNDEF)
@@ -483,5 +504,6 @@ WHERE (PLAI(:) == XUNDEF)
 END WHERE
 !
 !
+IF (LHOOK) CALL DR_HOOK('Z0V_FROM_LAI_PATCH',1,ZHOOK_HANDLE)
 END FUNCTION Z0V_FROM_LAI_PATCH
 !

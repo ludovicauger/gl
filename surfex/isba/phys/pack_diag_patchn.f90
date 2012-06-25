@@ -1,5 +1,7 @@
 !############################
 MODULE MODI_PACK_DIAG_PATCH_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !############################
 !
 INTERFACE
@@ -17,6 +19,8 @@ END MODULE MODI_PACK_DIAG_PATCH_n
 !
 !##############################################
 SUBROUTINE PACK_DIAG_PATCH_n(KMASK,KSIZE,KNPATCH,KPATCH,KSW)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##############################################
 !
 !!****  *PACK_DIAG_PATCH_n* - packs ISBA diagnostics
@@ -90,6 +94,8 @@ INTEGER JJ, JI
 !
 ! Packed surface module variables:
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PACK_DIAG_PATCH_N',0,ZHOOK_HANDLE)
 IF (TSNOW%SCHEME=='3-L') THEN
   ALLOCATE(XP_RNSNOW    (KSIZE))
   ALLOCATE(XP_HSNOW     (KSIZE))
@@ -246,4 +252,5 @@ ALLOCATE(XP_FFG     (KSIZE))
 ALLOCATE(XP_FFV     (KSIZE))
 !------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PACK_DIAG_PATCH_N',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_DIAG_PATCH_n

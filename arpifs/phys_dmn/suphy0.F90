@@ -113,6 +113,7 @@ SUBROUTINE SUPHY0(KULOUT)
 !        C. Wittmann : 2009-03 WMXOV for LACPANMX
 !        F. Bouyssel : 2009-11 ECTMAX for CBR scheme
 !        I. Bastak Duran + F. Vana : 12-Oct-2009  p/eTKE tunables update
+!        K. Yessad (Jan 2010): remove useless variables.
 ! ------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -129,7 +130,7 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & EDD      ,EVAP     ,FONT     ,GALP     ,GCCSV    ,GCOMOD   ,&
  & GCVADS   ,GCVALFA  ,GCVBETA  ,GCVPSI   ,GDDEVA   ,GDDSDE   ,&
  & GRCVPP   ,GWDAMP   ,GWDBC    ,GWDCCO   ,GWDCD    ,GWDLT    ,&
- & AHCLPV   ,GWDSE    ,HOBST    ,HUCOE    ,HUCOE2   ,HUTIL    ,&
+ & AHCLPV   ,GWDSE    ,HOBST    ,HUCOE    ,HUTIL    ,&
  & HUTIL1   ,HUTIL2   ,&
  & QSSC     ,QSMIN    ,QSNEBC   ,QSNEBS   ,QSSUSC   ,QSSUSS   ,&
  & QXRAL    ,QXRDEL   ,QXRR     ,REVGSL   ,RTCAPE   ,SCO      ,&
@@ -146,33 +147,33 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & AKN      ,ALD      ,ALPHAE   ,ALPHAT   ,ECTMIN   ,UCWSTAR  ,&
  & UDECT    ,USHEARM  ,UPRETMIN ,UPRETMAX ,ARSCH    ,ARSCQ    ,&
  & ARSC1    ,ARSB2    ,ACBRPHIM ,ALMAVE   ,ALMAVX   ,RICRET   ,&
- & AGREKE   ,RDTFAC   ,RAUTEFS  ,RNINTR   ,RNINTS   ,RQLCR    ,&
+ & RDTFAC   ,RAUTEFS  ,RNINTR   ,RNINTS   ,RQLCR    ,&
  & RQICRMAX ,RQICRMIN ,RACCEF   ,RRIMEF   ,RHCRIT1  ,RHCRIT2  ,&
  & RETAMIN  ,TFVR     ,TFVS     ,RAUTEFR  ,RAUTSBET ,GRHCMOD  ,&
  & RQICRT1  ,RQICRT2  ,RQICRSN  ,RQCRNS   ,RFACNSM  ,RAGGEF   ,&
  & RQLCV    ,RQICVMAX ,RQICVMIN ,REVASX   ,STTBMIN  ,&
  & AGRE1    ,AGRERICR ,AJBUMIN  ,RCOFLM   ,&
  & A0ML_AU  ,A0ML_AT  ,A0ML_BU  ,A0ML_BT  ,VZIUSTAR0,&
- & TENTRVL  ,TRENTRV  ,UETEPS   ,UPRECLP  ,&
- & ARSC2    ,ARSCT    ,AGRE2    ,AGREF    ,&
- & AJ1PEPS  ,AJ1MEPS  ,NAJITER  ,&
+ & TENTRVL  ,TRENTRV  ,&
+ & AGRE2    ,AGREF    ,&
  & ALFX     ,TCTC     ,TVFC     ,GAMAP1   ,RKDN      ,&
- & VVN      ,VVX      ,FENTRT   ,HCMIN    ,FQLIC    ,FNEBC    ,&
+ & VVN      ,VVX      ,FENTRT   ,FQLIC    ,FNEBC    ,&
  & NUPTKE   ,TDDBU    ,RMULACVG ,&
  & TDDFR    ,TUDBU    ,TUDFR    ,GCVACHI  ,GCVALMX  ,&
- & GCVBEE   ,GCVEEX   ,GCVTAUDE ,ECMNPI   ,GFRIC    ,&
- & GRRINTE  ,GRRMINA  ,GDDBETA  ,GDDDP    ,GDDFXM   ,&
+ & GCVBEE   ,GCVEEX   ,GCVTAUDE ,ECMNPI   ,&
+ & GRRMINA  ,GDDBETA  ,GDDDP    ,GDDFXM   ,&
  & GDDEVF   ,GDDWPF   ,&
  & GPEIPHI  ,GPETAU   ,GPEMAX   ,GPEFDC   ,&
  & SENTR    ,SENTRX   ,NPEEXP0  ,NPEEXP1  ,&
- & TENTRD   ,RDPHIC   ,GWBFAUT  ,RWBF1    ,RWBF2    ,RAUITN   ,&
- & RAUITX   ,RAUIUSTE ,RSMDNEBX ,RSMDTX   ,NSMTPA   ,NSMTPB   ,&
+ & TENTRD   ,RDPHIC   ,RWBF1    ,RWBF2    ,&
+ & RSMDNEBX ,RSMDTX   ,NSMTPA   ,NSMTPB   ,&
  & SCLESPR  ,SCLESPS  ,HUCRED   ,FSPRAIN  ,EFFCOLL  ,& 
- & FEVAPC   ,GCVHMIN  ,RLMLH1   ,RLMLH2   ,RLMLH3   ,&
+ & FEVAPC   ,GCVHMIN  ,RLMLH1   ,&
  & TKEMULT  ,C_EPSILON,C3TKEFREE,ETKE_RIFC,ETKE_R   ,ETKE_Q   ,&
  & ETKE_3LAM0,RPRTH    ,RKFBTAU  ,RKFBNBX  ,RFLCHCE ,WMXOV ,&
  & ECTMAX
 
+! ------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -180,19 +181,22 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 REAL(KIND=JPRB) :: ZNUPTKE4,ZLAMBDA,ZF,ZSF,ZC3_FREE_A
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! ------------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
 #include "namphy0.h"
 
-!     ------------------------------------------------------------------
+! ------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUPHY0',0,ZHOOK_HANDLE)
+! ------------------------------------------------------------------------
 
 !*       1.    Set default values.
 !              -------------------
 
 !        1.1 Set implicit default values
 
-IF (LHOOK) CALL DR_HOOK('SUPHY0',0,ZHOOK_HANDLE)
 A0ML_AU=4.5_JPRB
 A0ML_AT=5.0_JPRB
 A0ML_BU=3.0_JPRB
@@ -236,7 +240,6 @@ GWDPROF=1._JPRB
 GWDVALI=0._JPRB
 HOBST=3._JPRB
 HUCOE=2._JPRB
-HUCOE2=0.4_JPRB
 HUTIL=1.8_JPRB
 HUTIL1=-0.6_JPRB
 HUTIL2=1.1_JPRB
@@ -357,7 +360,6 @@ GRHCMOD=0.3_JPRB
 ! PIL MICROPHYSICS
 !--------------------------
 RDPHIC=10000._JPRB
-GWBFAUT=15._JPRB
 RWBF1=300._JPRB
 RWBF2=4._JPRB
 SCLESPR=50000._JPRB
@@ -365,9 +367,6 @@ SCLESPS=25000._JPRB
 HUCRED=1.0_JPRB
 FSPRAIN=13.4_JPRB
 EFFCOLL=6.7E-02_JPRB
-RAUITN=233.15_JPRB
-RAUITX=263.15_JPRB
-RAUIUSTE=0.025_JPRB
 RSMDNEBX=0.2_JPRB
 RSMDTX=1.0_JPRB
 NSMTPA=2
@@ -386,7 +385,6 @@ GCVBEE=0._JPRB
 GCVEEX=1._JPRB
 GCVTAUDE=1800._JPRB
 ECMNPI=3000._JPRB
-GFRIC=-1.0_JPRB
 GPEIPHI=4.E-5_JPRB
 GPETAU=5000._JPRB
 GPEMAX=0.004_JPRB
@@ -395,7 +393,6 @@ SENTR=0.3_JPRB
 SENTRX=3.0_JPRB
 NPEEXP0=2
 NPEEXP1=2
-GRRINTE=2._JPRB
 GRRMINA=1.E-5_JPRB
 GDDBETA=2.0_JPRB
 GDDDP=10000._JPRB
@@ -445,24 +442,12 @@ AJBUMIN=0.005_JPRB
 ! The "Master Length" is equal to "RCOFLM*Z_PBL"
 RCOFLM=0.085_JPRB
 
-
-! TKE (P.Marquet)
-UETEPS=1.0_JPRB 
-
-!     - - - - - - - - - - - - - - - -
-!     For dry conv. adjustment scheme :
-!     - - - - - - - - - - - - - - - -
-AJ1MEPS=0.99_JPRB
-AJ1PEPS=10.0_JPRB
-NAJITER=30
-
 !     - - - - - - - - - - - - - - - - - - - - - - -
 !     For Grenier (2000) top-PBL entrainment scheme :
 !     - - - - - - - - - - - - - - - - - - - - - - -
 AGRE1=0.16_JPRB
 AGRE2=100._JPRB
 AGREF=1._JPRB
-AGREKE=5.0_JPRB
 AGRERICR=50._JPRB
 
 ! Pseudo prognostic TKE scheme
@@ -489,15 +474,12 @@ RKDN=30.E-06_JPRB
 VVN=0.0_JPRB
 VVX=-45._JPRB
 FENTRT=2.5_JPRB
-HCMIN=0.0_JPRB
 FQLIC=2.5_JPRB
 FNEBC=25.0_JPRB
 FEVAPC=3.5_JPRB
 
 !     For the "Lenderink & Holtslag" mixing Length : (ACNEBR)
 RLMLH1  = 0.4_JPRB
-RLMLH2  = 0.0_JPRB
-RLMLH3  = 0.0_JPRB
 
 RPRTH   = 0.0_JPRB
 
@@ -571,8 +553,7 @@ WRITE(UNIT=KULOUT,FMT='('' AERCS1 = '',E11.4,'' AERCS3 = '',E11.4 &
  & ,'' BEDIFV = '',E11.4,'' SCO = '',E11.4 &
  & ,'' USDMLT = '',E11.4,/&
  & ,'' GDDEVA = '',E11.4,'' GDDSDE = '',E11.4,/&
- & ,'' GWDCCO = '',E11.4 &
- & ,'' HUCOE2 = '',E11.4,/&
+ & ,'' GWDCCO = '',E11.4,/&
  & ,'' TENTR = '',E11.4,'' TENTRX = '',E11.4,'' TENTRD = '',E11.4 &
  & ,'' TUDGP = '',E11.4,'' TDDGP = '',E11.4 &
  & ,'' GRCVPP = '',E11.4,'' GCVHMIN= '',E11.4,/&
@@ -585,7 +566,6 @@ WRITE(UNIT=KULOUT,FMT='('' AERCS1 = '',E11.4,'' AERCS3 = '',E11.4 &
  & UHDIFV,VZ0CM,VZIUSTAR0,XNBMAX,GALP,SENSL,TCA,TCT,TCW,&
  & TURB,TVF,TYM,QSMIN,QSSC,RPHI0,RPHIR,BEDIFV,SCO,USDMLT,&
  & GDDEVA,GDDSDE,GWDCCO,&
- & HUCOE2,&
  & TENTR,TENTRX,TENTRD,TUDGP,TDDGP,GRCVPP,GCVHMIN,&
  & RKFBTAU,RKFBNBX
 
@@ -636,12 +616,12 @@ WRITE(UNIT=KULOUT,FMT='('' ADISE   = '',E11.4,&
  &,'' ARSCQ   = '',E11.4,'' ARSC1   = '',E11.4,/&
  &,'' ARSB2   = '',E11.4,'' STTBMIN = '',E11.4,/&
  &,'' ACBRPHIM= '',E11.4,'' ALMAVE  = '',E11.4,'' ALMAVX  = '',E11.4,/&
- &,'' RICRET  = '',E11.4,'' UETEPS  = '',E11.4,/&
+ &,'' RICRET  = '',E11.4,/&
  &,'' AJBUMIN = '',E11.4,'' RCOFLM  = '',E11.4 &
      &)')&
  &ADISE,ADISI,AECLS3,AECLS4,AKN,ALD,ALPHAE,ALPHAT,ECTMIN,ECTMAX,UCWSTAR,UDECT,&
  &USHEARM,UPRETMIN,UPRETMAX,ARSCH,ARSCQ,ARSC1,ARSB2,STTBMIN,&
- &ACBRPHIM,ALMAVE,ALMAVX,RICRET,UETEPS,AJBUMIN,RCOFLM
+ &ACBRPHIM,ALMAVE,ALMAVX,RICRET,AJBUMIN,RCOFLM
 
 !       - - - - - - - - - -
 !       Lopez Microphysics :
@@ -673,18 +653,9 @@ WRITE(UNIT=KULOUT,FMT='( '' RAUTEFR = '',E11.4   &
 !     - - - - - - - - - - -
 WRITE(UNIT=KULOUT,FMT='('' AGRE1   = '',E11.4, &
  & '' AGRE2   = '',E11.4,'' AGREF   = '',E11.4, &
- & '' AGRERICR= '',E11.4,'' AGREKE  = '',E11.4, &
- & '' RPRTH   = '',E11.4 &
+ & '' AGRERICR= '',E11.4,'' RPRTH   = '',E11.4 &
  & )')&
- & AGRE1,    AGRE2,   AGREF, AGRERICR, AGREKE, RPRTH
-
-!     - - - - - - - - - - - - - - - -
-!     For dry conv. adjustment scheme :                                -
-!     - - - - - - - - - - - - - - - -
-WRITE(UNIT=KULOUT,FMT='(&
- & '' AJ1PEPS = '',E11.4,'' AJ1MEPS = '',E11.4,'' NAJITER = '',I3,8X &
- & )')&
- & AJ1PEPS, AJ1MEPS, NAJITER
+ & AGRE1,    AGRE2,   AGREF, AGRERICR, RPRTH
 
 !     - - - - - - -
 !     For ACCVIMPGY :
@@ -693,19 +664,15 @@ WRITE(UNIT=KULOUT,FMT='( '' ALFX    = '',E11.4  &
  &,'' TCTC    = '',E11.4,'' TVFC    = '',F11.6,/ &
  &,'' GAMAP1  = '',F11.6,'' RKDN    = '',E11.4,/ &
  &,'' VVN     = '',F11.6,'' VVX     = '',F11.6,/ &
- &,'' FENTRT  = '',F11.6,'' HCMIN   = '',F11.6  &
+ &,'' FENTRT  = '',F11.6  &
  &,'' FQLIC   = '',F11.6,'' FNEBC   = '',F11.6,/ &
  &,'' FEVAPC  = '',F11.6)')&
- & ALFX, TCTC, TVFC, GAMAP1, RKDN, VVN, VVX, FENTRT, &
- & HCMIN, FQLIC, FNEBC, FEVAPC
+ & ALFX, TCTC, TVFC, GAMAP1, RKDN, VVN, VVX, FENTRT, FQLIC, FNEBC, FEVAPC
 
 !     - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !     For the "Lenderink & Holtslag" mixing Length : (ACNEBR)
 !     - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-WRITE(UNIT=KULOUT,FMT='(&
- & '' RLMLH1  = '',E10.4,'' RLMLH2  = '',E10.4,'' RLMLH3  = '',E10.4 &
- & )') &
- & RLMLH1, RLMLH2, RLMLH3
+WRITE(UNIT=KULOUT,FMT='('' RLMLH1  = '',E10.4)') RLMLH1
 
 WRITE(UNIT=KULOUT,FMT='(''  Alaro (p/e)TKE scheme '')')
 WRITE(UNIT=KULOUT,FMT='( '' NUPTKE = '',E11.4  &
@@ -716,10 +683,7 @@ WRITE(UNIT=KULOUT,FMT='( '' NUPTKE = '',E11.4  &
  & ETKE_R
 
 WRITE(KULOUT,'(/'' PIL MICROPHYSICS : '')')
-WRITE(UNIT=KULOUT,FMT='('' RAUIUSTE = '',E10.4  &
- &,'' RAUITN = '',F8.3,'' RAUITX = '',F8.3  &
- &,'' RDPHIC = '',F8.2   &
- &,'' GWBFAUT = '',F5.2 &
+WRITE(UNIT=KULOUT,FMT='('' RDPHIC = '',F8.2   &
  &,'' RWBF1 = '',F6.2,'' RWBF2 = '',F6.2,/ &
  &,'' SCLESPR = '',F10.1,'' SCLESPS = '',F10.1,'' HUCRED = '',F5.2 &
  &,'' FSPRAIN = '',F9.3,'' EFFCOLL = '',F10.5 &
@@ -728,7 +692,7 @@ WRITE(UNIT=KULOUT,FMT='('' RAUIUSTE = '',E10.4  &
  &,'' NSMTPA = '',I2 &
  &,'' NSMTPB = '',I2 &
  &    )') &
- &RAUIUSTE,RAUITN,RAUITX,RDPHIC,GWBFAUT,RWBF1,RWBF2,SCLESPR,SCLESPS,&
+ &RDPHIC,RWBF1,RWBF2,SCLESPR,SCLESPS,&
  &HUCRED,FSPRAIN,EFFCOLL,RSMDNEBX,RSMDTX,NSMTPA,NSMTPB
 
 WRITE(KULOUT,'(/'' PROGNOSTIC CONVECTION '')')
@@ -739,7 +703,6 @@ WRITE(KULOUT,&
  &,'' GCVEEX ='',G10.4,'' GCVTAUDE='',G10.4 &
  &,'' GCVBEE ='',G10.4 &
  &,'' ECMNPI ='',G10.4,/ &
- &,'' GFRIC ='',G10.4 &
  &,'' GPEIPHI ='',G10.4 &
  &,'' GPETAU ='',G10.4 &
  &,'' GPEMAX ='',G10.4 &
@@ -748,16 +711,13 @@ WRITE(KULOUT,&
  &,'' NPEEXP0='',I4,'' NPEEXP1='',I4 &
  &   )') &
  &  TUDBU,TUDFR,TDDBU,TDDFR,RMULACVG,GCVALMX,GCVACHI,&
- &  GCVEEX,GCVTAUDE,GCVBEE, &
- &  ECMNPI,GFRIC,&
+ &  GCVEEX,GCVTAUDE,GCVBEE,ECMNPI,&
  &  GPEIPHI, GPETAU, GPEMAX, GPEFDC,SENTR,SENTRX,NPEEXP0,NPEEXP1
 WRITE(KULOUT,&
  &'('' GDDEVF='',G10.4,'' GDDWPF='',G10.4,'' GDDBETA='',G10.4,&
  &'' GDDDP='',G10.4,'' GDDFXM='',G10.4)')&
  & GDDEVF, GDDWPF, GDDBETA, GDDDP, GDDFXM
-WRITE(KULOUT,&
- & '('' GRRINTE ='',G10.4,'' GRRMINA ='',G10.4&
- & )') GRRINTE, GRRMINA
+WRITE(KULOUT,'('' GRRMINA ='',G10.4)') GRRMINA
 !     ------------------------------------------------------------------
 
 !*       4.    Check consistency between logical and real namelist inputs.
@@ -805,5 +765,6 @@ IF ((LMPHYS.OR.LSIMPH).AND.(LSMOOTHD.OR.LSMOOTHA)) THEN
 
 ENDIF
 
+! ------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPHY0',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPHY0

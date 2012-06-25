@@ -1,5 +1,7 @@
 !     ##################
       MODULE MODI_AV_PGD
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################
 INTERFACE AV_PGD
 !
@@ -81,6 +83,8 @@ END MODULE MODI_AV_PGD
 !
 !     ################################################################
       SUBROUTINE AV_PGD_1D(PFIELD,PCOVER,PDATA,HSFTYPE,HATYPE,PDZ,KDECADE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!**** *AV_PGD* average a secondary physiographic variable from the
@@ -168,7 +172,12 @@ REAL, DIMENSION(SIZE(PCOVER,1)) :: ZSUM_COVER_WEIGHT
 !*    1.1    field does not exist
 !            --------------------
 !
-IF (SIZE(PFIELD)==0) RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AV_PGD_1D',0,ZHOOK_HANDLE)
+IF (SIZE(PFIELD)==0)  THEN 
+  IF (LHOOK) CALL DR_HOOK('AV_PGD_1D',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !
@@ -336,12 +345,15 @@ END SELECT
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AV_PGD_1D',1,ZHOOK_HANDLE)
 END SUBROUTINE AV_PGD_1D
 !
 !
 !
 !     ################################################################
       SUBROUTINE AV_PATCH_PGD_1D(PFIELD,PCOVER,PDATA,HSFTYPE,HATYPE,PDZ,KDECADE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!**** *AV_PATCH_PGD* average for each surface patch a secondary physiographic 
@@ -446,7 +458,12 @@ INTEGER ::  PATCH_LIST(NVEGTYPE)
 !*    1.1    field does not exist
 !            --------------------
 !
-IF (SIZE(PFIELD)==0) RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AV_PATCH_PGD_1D',0,ZHOOK_HANDLE)
+IF (SIZE(PFIELD)==0)  THEN 
+  IF (LHOOK) CALL DR_HOOK('AV_PATCH_PGD_1D',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !
@@ -647,10 +664,13 @@ SELECT CASE (HATYPE)
 END SELECT
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AV_PATCH_PGD_1D',1,ZHOOK_HANDLE)
 END SUBROUTINE AV_PATCH_PGD_1D
 !
 !     ################################################################
       SUBROUTINE AV_PGD(PFIELD,PCOVER,PDATA,HSFTYPE,HATYPE,PDZ,KDECADE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!**** *AV_PGD* average a secondary physiographic variable from the
@@ -738,7 +758,12 @@ REAL, DIMENSION(SIZE(PCOVER,1),SIZE(PCOVER,2)) :: ZSUM_COVER_WEIGHT
 !*    1.1    field does not exist
 !            --------------------
 !
-IF (SIZE(PFIELD)==0) RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AV_PGD',0,ZHOOK_HANDLE)
+IF (SIZE(PFIELD)==0)  THEN 
+  IF (LHOOK) CALL DR_HOOK('AV_PGD',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !
@@ -906,12 +931,15 @@ END SELECT
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AV_PGD',1,ZHOOK_HANDLE)
 END SUBROUTINE AV_PGD
 !
 !
 !
 !     ################################################################
       SUBROUTINE AV_PATCH_PGD(PFIELD,PCOVER,PDATA,HSFTYPE,HATYPE,PDZ,KDECADE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!**** *AV_PATCH_PGD* average for each surface patch a secondary physiographic 
@@ -1013,7 +1041,12 @@ REAL, DIMENSION(SIZE(PCOVER,1),SIZE(PCOVER,2),SIZE(PFIELD,3)):: ZDZ
 !*    1.1    field does not exist
 !            --------------------
 !
-IF (SIZE(PFIELD)==0) RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AV_PATCH_PGD',0,ZHOOK_HANDLE)
+IF (SIZE(PFIELD)==0)  THEN 
+  IF (LHOOK) CALL DR_HOOK('AV_PATCH_PGD',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !
@@ -1212,10 +1245,13 @@ SELECT CASE (HATYPE)
 END SELECT
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AV_PATCH_PGD',1,ZHOOK_HANDLE)
 END SUBROUTINE AV_PATCH_PGD
 !
 !     ################################################################
       SUBROUTINE MAJOR_PATCH_PGD_1D(TFIELD,PCOVER,TDATA,HSFTYPE,HATYPE,KDECADE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!**** *MAJOR_PATCH_PGD* find the dominant date for each vegetation type
@@ -1290,7 +1326,12 @@ INTEGER                                          :: JP, IMONTH, IDAY
 !*    1.1    field does not exist
 !            --------------------
 !
-IF (SIZE(TFIELD)==0) RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MAJOR_PATCH_PGD_1D',0,ZHOOK_HANDLE)
+IF (SIZE(TFIELD)==0)  THEN 
+  IF (LHOOK) CALL DR_HOOK('MAJOR_PATCH_PGD_1D',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !
@@ -1332,6 +1373,7 @@ END DO
 
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MAJOR_PATCH_PGD_1D',1,ZHOOK_HANDLE)
 CONTAINS
 
 SUBROUTINE DATE2DOY(TPDATA, KDOY)
@@ -1341,6 +1383,8 @@ INTEGER, DIMENSION(SIZE(PCOVER,2),NVEGTYPE) :: IMONTH, IDAY
 INTEGER, PARAMETER, DIMENSION(12)     :: TAB=(/1,32,60,91,121,152,182,213,244,274,305,335/)
 INTEGER :: JCOVER
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MAJOR_PATCH_PGD_1D:DATE2DOY',0,ZHOOK_HANDLE)
 IMONTH(:,:) = TPDATA(:,:)%TDATE%MONTH
 IDAY(:,:)   = TPDATA(:,:)%TDATE%DAY
 KDOY(:,:)   = NUNDEF
@@ -1353,6 +1397,7 @@ DO JCOVER = 1, SIZE(PCOVER,2)
    END DO
 END DO
 
+IF (LHOOK) CALL DR_HOOK('MAJOR_PATCH_PGD_1D:DATE2DOY',1,ZHOOK_HANDLE)
 END SUBROUTINE DATE2DOY
 
 SUBROUTINE DOY2DATE(KDOY,KMONTH,KDAY)
@@ -1361,6 +1406,8 @@ REAL    :: ZWORK(12)
 INTEGER, PARAMETER, DIMENSION(12)     :: ZTAB=(/31.,59.,90.,120.,151.,181.,212.,243.,273.,304.,334.,365./)
 INTEGER :: J
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MAJOR_PATCH_PGD_1D:DOY2DATE',0,ZHOOK_HANDLE)
 KMONTH = NUNDEF
 KDAY   = NUNDEF
 
@@ -1373,6 +1420,7 @@ DO J = 2, 12
    ENDIF
 END DO 
 
+IF (LHOOK) CALL DR_HOOK('MAJOR_PATCH_PGD_1D:DOY2DATE',1,ZHOOK_HANDLE)
 END SUBROUTINE DOY2DATE
 !-------------------------------------------------------------------------------
 !

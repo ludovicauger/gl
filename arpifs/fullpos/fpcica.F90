@@ -50,8 +50,7 @@ SUBROUTINE FPCICA(KST,KEND,KPROMA,KLEV,KCAPETYPE,PTCLS,PRPCLS,PRHCLS,PT,PRP,&
 !    - CAPE for the parcel at the lowest model level
 !    - CAPE for the most unstable parcel
 !            CAPEs are calculated for the parcels released from
-!            all model levels in the layer (depth=GCAPEPSD) above
-!            the ground.
+!            all model levels where p > GCAPEPSD*ps.
 !            The highest value of CAPE is taken.
 !    - CAPE for the CLS parcel 
 
@@ -68,6 +67,7 @@ SUBROUTINE FPCICA(KST,KEND,KPROMA,KLEV,KCAPETYPE,PTCLS,PRPCLS,PRHCLS,PT,PRP,&
 !                  !! (KCAPETYPE=4) is equivalent to KCAPETYPE=3
 !                      : see "endpos" or "phymfpos" => use of 
 !                      KCAPETYPE=5 !!
+!   2010-03-09, J.M. Piriou: change definition of GCAPEPSD.          
 ! --------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -152,8 +152,7 @@ CALL FPCINCAPE(KST,KEND,KPROMA,KLEV,KLEV,PT,PRP,PQV,PCAPE,PCIN,KLCL,KFCL,KEL)
   IL=1
   DO JLEV=KLEV,1,-1
     DO JLON=KST,KEND
-      IL(JLON)=MAX(IL(JLON),JLEV*SIGN(1,-NINT(GCAPEPSD-PRP(JLON,KLEV)&
-       & +PRP(JLON,JLEV))))  
+      IL(JLON)=MAX(IL(JLON),JLEV*NINT(-SIGN(1.0_JPRB,PRP(JLON,JLEV)/PRP(JLON,KLEV)-GCAPEPSD)))
     ENDDO
   ENDDO
    DO JLON=1,KPROMA
@@ -165,8 +164,7 @@ CALL FPCINCAPE(KST,KEND,KPROMA,KLEV,KLEV,PT,PRP,PQV,PCAPE,PCIN,KLCL,KFCL,KEL)
      & ZCAPE(:,JLEV),ZCIN(:,JLEV),&
      & ILCL(:,JLEV),IFCL(:,JLEV),IEL(:,JLEV))  
     DO JLON=KST,KEND
-      ZCAPE(JLON,JLEV)=ZCAPE(JLON,JLEV)*MAX(0.0_JPRB,&
-       & SIGN(1.0_JPRB,GCAPEPSD-PRP(JLON,KLEV)+PRP(JLON,JLEV)))  
+      ZCAPE(JLON,JLEV)=ZCAPE(JLON,JLEV)*MAX(0.0_JPRB,SIGN(1.0_JPRB,PRP(JLON,JLEV)/PRP(JLON,KLEV)-GCAPEPSD))
     ENDDO
   ENDDO
   DO JLON=KST,KEND
@@ -210,9 +208,9 @@ CALL FPCINCAPE(KST,KEND,KPROMA,KLEV,KLEV,PT,PRP,PQV,PCAPE,PCIN,KLCL,KFCL,KEL)
  ELSEIF (KCAPETYPE == 5) THEN
 !============================
 
-!    - 5) CAPE for the most unstable parcel among a) the CLS parcel
-!         and b) the first upper air levels located within
-!         the layer of depth "GCAPEPSD Pa" above the groung level.
+!    - 5) CAPE for the most unstable parcel among 
+!         a) the CLS parcel
+!         and b) levels where p > GCAPEPSD*ps.
 
 !    - 5a) CAPE for the CLS parcel.
 !          -----------------------
@@ -248,8 +246,7 @@ CALL FPCINCAPE(KST,KEND,KPROMA,KLEV,KLEV,PT,PRP,PQV,PCAPE,PCIN,KLCL,KFCL,KEL)
   IL=1
   DO JLEV=KLEV,1,-1
     DO JLON=KST,KEND
-      IL(JLON)=MAX(IL(JLON),JLEV*SIGN(1,-NINT(GCAPEPSD-PRP(JLON,KLEV)&
-       & +PRP(JLON,JLEV))))  
+      IL(JLON)=MAX(IL(JLON),JLEV*NINT(-SIGN(1.0_JPRB,PRP(JLON,JLEV)/PRP(JLON,KLEV)-GCAPEPSD)))
     ENDDO
   ENDDO
    DO JLON=1,KPROMA
@@ -263,8 +260,7 @@ CALL FPCINCAPE(KST,KEND,KPROMA,KLEV,KLEV,PT,PRP,PQV,PCAPE,PCIN,KLCL,KFCL,KEL)
      & ZCAPE(:,JLEV),ZCIN(:,JLEV),&
      & ILCL(:,JLEV),IFCL(:,JLEV),IEL(:,JLEV))  
     DO JLON=KST,KEND
-      ZCAPE(JLON,JLEV)=ZCAPE(JLON,JLEV)*MAX(0.0_JPRB,&
-       & SIGN(1.0_JPRB,GCAPEPSD-PRP(JLON,KLEV)+PRP(JLON,JLEV)))  
+      ZCAPE(JLON,JLEV)=ZCAPE(JLON,JLEV)*MAX(0.0_JPRB,SIGN(1.0_JPRB,PRP(JLON,JLEV)/PRP(JLON,KLEV)-GCAPEPSD))
     ENDDO
   ENDDO
 

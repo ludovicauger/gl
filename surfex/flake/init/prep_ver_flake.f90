@@ -1,5 +1,7 @@
 !   ############################
     MODULE MODI_PREP_VER_FLAKE
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -18,6 +20,8 @@ END INTERFACE
 END MODULE MODI_PREP_VER_FLAKE
 !     #################################################################################
 SUBROUTINE PREP_VER_FLAKE
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_VER_FLAKE* - change in FLAKE var. due to altitude change
@@ -65,6 +69,8 @@ REAL, DIMENSION(:), ALLOCATABLE :: ZTS_LS ! large-scale water temperature
 !*      1.     Surface temperature of water
 !
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_VER_FLAKE',0,ZHOOK_HANDLE)
 ALLOCATE(ZTS_LS(SIZE(XTS)))
 ZTS_LS = XTS
 !
@@ -118,4 +124,5 @@ DEALLOCATE(ZTS_LS)
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_VER_FLAKE',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_VER_FLAKE

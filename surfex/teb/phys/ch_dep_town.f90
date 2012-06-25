@@ -1,5 +1,7 @@
 !######################
 MODULE MODI_CH_DEP_TOWN
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   !######################
   !
   INTERFACE
@@ -31,6 +33,8 @@ END MODULE MODI_CH_DEP_TOWN
   !###########################################################
      SUBROUTINE CH_DEP_TOWN ( PRESA_TOWN,  PUSTAR_TOWN,PTA, PTRAD, PWALL_O_HOR, &
                               PSV, HSV,  PDEP)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   !###########################################################
   !
   !!                   
@@ -105,6 +109,8 @@ END MODULE MODI_CH_DEP_TOWN
 
   !Default values
   !--------------
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('CH_DEP_TOWN',0,ZHOOK_HANDLE)
   ZTOWNRC(:,:) = 9999.
   ZRESTOWN(:,:)= 9999.0
   ZTOWNRB(:,:) = 9999.
@@ -178,4 +184,5 @@ END MODULE MODI_CH_DEP_TOWN
 
    
   !
+IF (LHOOK) CALL DR_HOOK('CH_DEP_TOWN',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_DEP_TOWN

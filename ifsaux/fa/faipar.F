@@ -1,5 +1,7 @@
       SUBROUTINE FAIPAR ( KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR,
      S                    CDACTI, LDRLFI )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C**** 
 C        Ce sous-programme est charge de FAIre PARt des Messages
@@ -154,6 +156,8 @@ C
 C
       CHARACTER  CDNSPR*(*), CLJOLI*6, CDMESS*(*), CLMESA*80, CDACTI*(*)
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FAIPAR',0,ZHOOK_HANDLE)
       ILNSPR=MIN (LEN (CDNSPR),6)
       ILACTI=MIN (LEN (CDACTI),8)
       ILACT2=MIN (LEN (CDACTI),NCPCAD)
@@ -820,5 +824,6 @@ C
 C
       ENDIF
 C
-      RETURN
+
+      IF (LHOOK) CALL DR_HOOK('FAIPAR',1,ZHOOK_HANDLE)
       END

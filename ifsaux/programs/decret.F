@@ -1,4 +1,6 @@
       PROGRAM DECRET
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C     Function : Demonstrates use of decoding routines.
 C
@@ -25,6 +27,8 @@ C
 C
       CHARACTER*1 YOPER
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('DECRET',0,ZHOOK_HANDLE)
       NUMERR = 0
 C
    50 CONTINUE
@@ -89,4 +93,5 @@ C
  9004 FORMAT (1H ,'Error return code = ',I4)
  9005 FORMAT (1H ,'Function code = ',A)
 C
+      IF (LHOOK) CALL DR_HOOK('DECRET',1,ZHOOK_HANDLE)
       END

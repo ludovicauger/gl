@@ -1,5 +1,7 @@
 !OPTIONS NOOPT
 MODULE distio_mix
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
@@ -56,6 +58,8 @@ logical opened
 character(len=255) cl_file
 character(len=80)  cl_status
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:DIST_CLOSE',0,ZHOOK_HANDLE)
 ierr = 0
 
 if (present(status)) then
@@ -86,6 +90,7 @@ endif
 if (present(iostat)) then
   iostat = ierr
 endif
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:DIST_CLOSE',1,ZHOOK_HANDLE)
 END SUBROUTINE DIST_CLOSE
 
 !=======================================================================
@@ -100,6 +105,8 @@ INTEGER(KIND=JPIM) :: ierr, i
 character(len=255) cl_file
 character(len=80)  cl_status
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:DIST_PBCLOSE',0,ZHOOK_HANDLE)
 ierr = 0
 
 if (present(status)) then
@@ -131,6 +138,7 @@ endif
 if (present(iostat)) then
   iostat = ierr
 endif
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:DIST_PBCLOSE',1,ZHOOK_HANDLE)
 END SUBROUTINE DIST_PBCLOSE
 
 !=======================================================================
@@ -141,6 +149,8 @@ character(len=*), intent(in)   :: file
 logical,          intent(out)  :: exist
 INTEGER(KIND=JPIM) :: i_exist
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:DIST_INQUIRE',0,ZHOOK_HANDLE)
 i_exist = 0
 nproc  = MPL_NUMPROC
 myproc = MPL_RANK
@@ -161,6 +171,7 @@ if (nproc > 1) then
 endif
 
 exist = (i_exist == 1)
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:DIST_INQUIRE',1,ZHOOK_HANDLE)
 END SUBROUTINE DIST_INQUIRE
 
 !=======================================================================
@@ -264,6 +275,8 @@ character(len= 80) cl_status, cl_action, cl_form, cl_access, cl_fmt
 
 !234567890-234567890-234567890-234567890-234567890-234567890-234567890--
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:DIST_OPEN',0,ZHOOK_HANDLE)
 ierr = 0
 nproc  = MPL_NUMPROC
 myproc = MPL_RANK
@@ -486,7 +499,7 @@ if (LL_close) CLOSE(i_unit, iostat=ierr, err=9999)
 if (present(iostat)) then
   iostat = ierr
 endif
-return
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:DIST_OPEN',1,ZHOOK_HANDLE)
 END SUBROUTINE dist_open
 
 !=======================================================================
@@ -573,6 +586,8 @@ character(len=255) cl_file, cl_tmpname
 
 !234567890-234567890-234567890-234567890-234567890-234567890-234567890--
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:DIST_PBOPEN',0,ZHOOK_HANDLE)
 ierr = 0
 
 nproc  = MPL_NUMPROC
@@ -672,7 +687,7 @@ endif
 if (present(iostat)) then
   iostat = ierr
 endif
-return
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:DIST_PBOPEN',1,ZHOOK_HANDLE)
 END SUBROUTINE dist_pbopen
 
 SUBROUTINE GET_NEXT_UNIT(kunit)
@@ -680,14 +695,18 @@ SUBROUTINE GET_NEXT_UNIT(kunit)
 INTEGER(KIND=JPIM), intent(out) :: kunit
 INTEGER(KIND=JPIM) :: j
 logical Lopened
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:GET_NEXT_UNIT',0,ZHOOK_HANDLE)
 kunit = -1
 do j=jp_maxunit, jp_minunit, -1
   INQUIRE(unit=j, opened=Lopened)
   if (.not.Lopened) then
     kunit = j
+    IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:GET_NEXT_UNIT',1,ZHOOK_HANDLE)
     return
   endif
 enddo
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:GET_NEXT_UNIT',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_NEXT_UNIT
 
 SUBROUTINE GET_MRFSDIR(kout, cdout)
@@ -696,6 +715,8 @@ SUBROUTINE GET_MRFSDIR(kout, cdout)
 INTEGER(KIND=JPIM), intent(in)          , optional :: kout
 character(len=*), intent(out), optional :: cdout
 INTEGER(KIND=JPIM) :: i
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:GET_MRFSDIR',0,ZHOOK_HANDLE)
 if (MRFSDIR == notdef) then
   call EC_GETENV('DIST_MRFSPATH', MRFSDIR)
   MRFSDIR = adjustl(MRFSDIR)
@@ -723,6 +744,7 @@ endif
 if (present(cdout)) then
   cdout = MRFSDIR
 endif
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:GET_MRFSDIR',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_MRFSDIR
 
 SUBROUTINE GET_DIST_MAXFILESIZE(kout, kmaxsize)
@@ -732,6 +754,8 @@ SUBROUTINE GET_DIST_MAXFILESIZE(kout, kmaxsize)
 
 INTEGER(KIND=JPIM), intent(in) , optional :: kout
 INTEGER(KIND=JPIM), intent(out), optional :: kmaxsize
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:GET_DIST_MAXFILESIZE',0,ZHOOK_HANDLE)
 if (DIST_MAXFILESIZE == notdef) then
   call EC_GETENV('DIST_MAXFILESIZE', DIST_MAXFILESIZE)
   if (DIST_MAXFILESIZE /= ' ') then
@@ -754,6 +778,7 @@ endif
 if (present(kmaxsize)) then
   kmaxsize = maxfilesize
 endif
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:GET_DIST_MAXFILESIZE',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_DIST_MAXFILESIZE
 
 !=======================================================================
@@ -769,6 +794,8 @@ INTEGER(KIND=JPIM), parameter :: icha  = ichar('a')
 INTEGER(KIND=JPIM), parameter :: ichz  = ichar('z')
 INTEGER(KIND=JPIM) :: i, ich, new_ich, ilen
 character(len=1) ch
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:TOUPPER',0,ZHOOK_HANDLE)
 ilen = len_trim(cds)
 do i=1,ilen
   ch = cds(i:i)
@@ -779,6 +806,7 @@ do i=1,ilen
     cds(i:i) = ch
   endif
 enddo
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:TOUPPER',1,ZHOOK_HANDLE)
 END SUBROUTINE toupper
 
 SUBROUTINE strip(cds,cdwhat)
@@ -789,6 +817,8 @@ character(len=1), intent(in)    :: cdwhat
 character(len=len(cds)) cls
 INTEGER(KIND=JPIM) :: i, j, ilen
 character(len=1) ch
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:STRIP',0,ZHOOK_HANDLE)
 cls = ' '
 j = 0
 ilen = len_trim(cds)
@@ -800,6 +830,7 @@ do i=1,ilen
   endif
 enddo
 cds = trim(adjustl(cls))
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:STRIP',1,ZHOOK_HANDLE)
 END SUBROUTINE strip
 
 SUBROUTINE make_local_filename(clfile, cdfile)
@@ -808,12 +839,15 @@ character(len=*), intent(out) :: clfile
 character(len=*), intent(in)  :: cdfile
 logical, parameter :: LL_reverse = .TRUE.
 INTEGER(KIND=JPIM) :: i
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:MAKE_LOCAL_FILENAME',0,ZHOOK_HANDLE)
 clfile = adjustl(cdfile)
 i = scan(clfile,'/',LL_reverse) ! The basename after the path
 if (i > 0) clfile(1:i) = ' '
 clfile = trim(adjustl(clfile))
 clfile = trim(adjustl(MRFSDIR))//"/"//clfile ! $MRFSDIR/filename
 write(clfile,"(a,'.',i4.4)") trim(adjustl(clfile)),myproc
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:MAKE_LOCAL_FILENAME',1,ZHOOK_HANDLE)
 END SUBROUTINE make_local_filename
 
 SUBROUTINE COMM_FILE(cdfile, ldstatus)
@@ -828,6 +862,8 @@ logical LL_has_been_communicated
 character(len=255) cl_tmpname
 character(len=4)   cl_procid
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:COMM_FILE',0,ZHOOK_HANDLE)
 LL_has_been_communicated = .FALSE.
 
 if (nproc <= 1) goto 9999
@@ -891,6 +927,7 @@ endif
 
 9999 continue
 ldstatus = LL_has_been_communicated
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:COMM_FILE',1,ZHOOK_HANDLE)
 END SUBROUTINE COMM_FILE
 
 SUBROUTINE real_COMM_ARRAY(i_unit, ARRAY,&
@@ -906,6 +943,8 @@ INTEGER(KIND=JPIM), intent(out) :: ierr
 logical LL_free_format, LL_pbio
 INTEGER(KIND=JPIM) :: i_size
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:REAL_COMM_ARRAY',0,ZHOOK_HANDLE)
 LL_free_format = (cdfmt == '*')
 LL_pbio        = (cdfmt == 'PBIO')
 i_size = size(ARRAY)
@@ -958,6 +997,7 @@ if (nproc > 1) then
 
 endif
 
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:REAL_COMM_ARRAY',1,ZHOOK_HANDLE)
 END SUBROUTINE real_COMM_ARRAY
 
 
@@ -974,6 +1014,8 @@ INTEGER(KIND=JPIM), intent(out) :: ierr
 logical LL_free_format, LL_pbio
 INTEGER(KIND=JPIM) :: i_size
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:INT_COMM_ARRAY',0,ZHOOK_HANDLE)
 LL_free_format = (cdfmt == '*')
 LL_pbio        = (cdfmt == 'PBIO')
 i_size = size(IARRAY)
@@ -1025,6 +1067,7 @@ if (nproc > 1) then
 
 endif
 
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:INT_COMM_ARRAY',1,ZHOOK_HANDLE)
 END SUBROUTINE int_COMM_ARRAY
 
 SUBROUTINE mrfsfile(file_in, file_out)
@@ -1047,6 +1090,8 @@ logical, save :: already_called = .FALSE.
 logical, save :: has_mrfsdir    = .FALSE.
 
 !--   Cache the $MRFSDIR to avoid any further calls to GET_MRFSDIR()
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:MRFSFILE',0,ZHOOK_HANDLE)
 if (.not. already_called) then
   CALL GET_MRFSDIR(cdout = mrfsdir)
   has_mrfsdir = (mrfsdir /= ' ')
@@ -1061,6 +1106,7 @@ else
   file_out = file_in
 endif
 
+IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:MRFSFILE',1,ZHOOK_HANDLE)
 END SUBROUTINE mrfsfile
 
 END MODULE distio_mix

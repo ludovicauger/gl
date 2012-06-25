@@ -1,5 +1,7 @@
 !     #########################
       MODULE MODI_CONVERT_COVER_FRAC
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE CONVERT_COVER_FRAC
 !
@@ -23,6 +25,8 @@ END MODULE MODI_CONVERT_COVER_FRAC
 !     ##############################################################
       SUBROUTINE CONVERT_COVER_FRAC   (PCOVER,                     &
                                        PSEA,PNATURE,PTOWN,PWATER   )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *CONVERT_COVER* convert surface cover classes into secondary
@@ -80,6 +84,8 @@ REAL, DIMENSION(:),   INTENT(OUT)   :: PWATER
 !*    1.      cover main type fractions
 !             -------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONVERT_COVER_FRAC',0,ZHOOK_HANDLE)
 CALL AV_PGD (PSEA    ,PCOVER(:,:),XDATA_SEA    (:),'ALL','ARI')
 CALL AV_PGD (PTOWN   ,PCOVER(:,:),XDATA_TOWN   (:),'ALL','ARI')
 CALL AV_PGD (PNATURE ,PCOVER(:,:),XDATA_NATURE (:),'ALL','ARI')
@@ -93,4 +99,5 @@ WHERE (PWATER (:) == XUNDEF) PWATER (:) = 0.
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('CONVERT_COVER_FRAC',1,ZHOOK_HANDLE)
 END SUBROUTINE CONVERT_COVER_FRAC

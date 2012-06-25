@@ -1,6 +1,8 @@
 !     ######spl
 SUBROUTINE CH_QSSA(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT, KMI, &
                    PSLOW, PFAST, KQSSAITER)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    #######################################################################
 !!
 !!*** *CH_QSSA*
@@ -73,6 +75,8 @@ INTEGER :: ICOUNT         ! counter for iteration number
 !*       1.   PREPARE VARIABLES
 !        ----------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_QSSA',0,ZHOOK_HANDLE)
 PNEWCONC(:,:) = PCONC(:,:)
 !
 !*       2.   ITERATE NQSSAITER TIMES
@@ -114,4 +118,5 @@ DO ICOUNT = 1, KQSSAITER
 !
 END DO
 !     
+IF (LHOOK) CALL DR_HOOK('CH_QSSA',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_QSSA
