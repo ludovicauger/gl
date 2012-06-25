@@ -1,66 +1,10 @@
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      %Z% Lib:%F%, Version:%I%, Date:%D%, Last modified:%E%
-!-----------------------------------------------------------------
-!     ######spl
-      MODULE MODI_DIAG_TRIP_n
-!     ################
-!
-!
-INTERFACE
-!
-!
+!     #########
       SUBROUTINE DIAG_TRIP_n(KLUOUT,KYEAR,KMONTH,KRUN,PDURATION,     &
-                             PSURF_STO_OLD,PQDIS_OLD,PGROUND_STO_OLD, &
-                             PQGF_OLD,PVEL_OLD,PHS_OLD,PFLOOD_STO_OLD,&
-                             PFF_OLD,PHF_OLD,PQFR_OLD,PQRF_OLD,       &
-                             PVFIN_OLD,PVFOUT_OLD,PWF_OLD,PLF_OLD,    &
-                             PHSF_OLD,PQIN_OLD,PSOURCE_OLD            ) 
-!
-!*      0.1    declarations of arguments
-!
-INTEGER, INTENT(IN)             :: KLUOUT
-INTEGER, INTENT(IN)             :: KYEAR
-INTEGER, INTENT(IN)             :: KMONTH
-INTEGER, INTENT(IN)             :: KRUN
-!
-REAL, INTENT(IN)                :: PDURATION 
-!
-REAL,DIMENSION(:,:), INTENT(IN) :: PSURF_STO_OLD
-REAL,DIMENSION(:,:), INTENT(IN) :: PQDIS_OLD
-REAL,DIMENSION(:,:), INTENT(IN) :: PGROUND_STO_OLD
-REAL,DIMENSION(:,:), INTENT(IN) :: PQGF_OLD
-REAL,DIMENSION(:,:), INTENT(IN) :: PVEL_OLD
-REAL,DIMENSION(:,:), INTENT(IN) :: PHS_OLD
-REAL,DIMENSION(:,:), INTENT(IN) :: PFLOOD_STO_OLD
-REAL,DIMENSION(:,:), INTENT(IN) :: PFF_OLD
-REAL,DIMENSION(:,:), INTENT(IN) :: PHF_OLD
-!
-REAL,DIMENSION(:,:), INTENT(IN) :: PQFR_OLD
-REAL,DIMENSION(:,:), INTENT(IN) :: PQRF_OLD
-REAL,DIMENSION(:,:), INTENT(IN) :: PVFIN_OLD
-REAL,DIMENSION(:,:), INTENT(IN) :: PVFOUT_OLD
-REAL,DIMENSION(:,:), INTENT(IN) :: PWF_OLD
-REAL,DIMENSION(:,:), INTENT(IN) :: PLF_OLD
-REAL,DIMENSION(:,:), INTENT(IN) :: PHSF_OLD
-REAL,DIMENSION(:,:), INTENT(IN) :: PQIN_OLD
-REAL,DIMENSION(:,:), INTENT(IN) :: PSOURCE_OLD
-!
-END SUBROUTINE DIAG_TRIP_n
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_DIAG_TRIP_n
-!     ######spl
-      SUBROUTINE DIAG_TRIP_n(KLUOUT,KYEAR,KMONTH,KRUN,PDURATION,     &
-                             PSURF_STO_OLD,PQDIS_OLD,PGROUND_STO_OLD, &
-                             PQGF_OLD,PVEL_OLD,PHS_OLD,PFLOOD_STO_OLD,&
-                             PFF_OLD,PHF_OLD,PQFR_OLD,PQRF_OLD,       &
-                             PVFIN_OLD,PVFOUT_OLD,PWF_OLD,PLF_OLD,    &
-                             PHSF_OLD,PQIN_OLD,PSOURCE_OLD            ) 
+                              PSURF_STO_OLD,PQDIS_OLD,PGROUND_STO_OLD, &
+                              PQGF_OLD,PVEL_OLD,PHS_OLD,PFLOOD_STO_OLD,&
+                              PFF_OLD,PHF_OLD,PQFR_OLD,PQRF_OLD,       &
+                              PVFIN_OLD,PVFOUT_OLD,PWF_OLD,PLF_OLD,    &
+                              PHSF_OLD,PQIN_OLD,PSOURCE_OLD            )  
 !     ################################################################
 !
 !!****  *DIAG_TRIP_n*  
@@ -87,8 +31,9 @@ USE MODE_RW_TRIP
 !
 USE MODD_TRIP_GRID_n
 USE MODD_TRIP_n,     ONLY : CGROUNDW, CVIT, LFLOODT, LPRINT_TRIP, XLEN, &
-                             LDIAG_CPL,XTSTEP_COUPLING,LTRIP_DIAG_MISC 
+                              LDIAG_CPL,XTSTEP_COUPLING,LTRIP_DIAG_MISC  
 USE MODD_DIAG_TRIP_n
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -131,16 +76,15 @@ CHARACTER(LEN=6)                     :: YTIME
 CHARACTER(LEN=50)                    :: YFILE
 CHARACTER(LEN=10)                    :: YVNAME
 !
-REAL,DIMENSION(:,:),ALLOCATABLE      :: ZWRITE
+REAL,DIMENSION(SIZE(XLEN,1),SIZE(XLEN,2))      :: ZWRITE
 !
 INTEGER :: ITNUM, ITVAL, IRUN_END
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_DIAG_TRIP_N:DIAG_TRIP_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIAG_TRIP_N',0,ZHOOK_HANDLE)
 IRUN_END=INT(PDURATION/XTSTEP_COUPLING)
-ALLOCATE(ZWRITE(SIZE(XLEN,1),SIZE(XLEN,2)))
 !
 IF(KMONTH/=0)THEN
   WRITE(YTIME,'(i4.4,i2.2)') KYEAR, KMONTH
@@ -365,8 +309,7 @@ IF(KRUN==IRUN_END)THEN
 !
 ENDIF
 !
-DEALLOCATE(ZWRITE)
-IF (LHOOK) CALL DR_HOOK('MODI_DIAG_TRIP_N:DIAG_TRIP_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIAG_TRIP_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 END SUBROUTINE DIAG_TRIP_n

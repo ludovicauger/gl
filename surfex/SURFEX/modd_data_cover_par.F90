@@ -40,6 +40,10 @@ IMPLICIT NONE
 !
 ! Maximum number of cover classes
 INTEGER, PARAMETER    :: JPCOVER  = 573
+!last class number of EUROPE
+INTEGER, PARAMETER    :: NCOVER_ECO1_END    = 255
+!firt class number of EUROPE
+INTEGER, PARAMETER    :: NCOVER_ECO2_START  = 301
 !
 INTEGER                                :: NVEGTYPE
 ! number of vegetation types
@@ -60,6 +64,19 @@ INTEGER                                :: NVT_PARK
 !                         EVERgreen broadleaf trees, GRASsland, TROpical Grass,
 !                         C3 CULTures types, NO vegetation, ROCKs,
 !                         IRRigated crops, irrigated PARKs gardens or peat bogs)
+!
+INTEGER                                :: NURBTYPE
+! number of vegetation types
+!
+INTEGER                                :: NUR_DENSE
+INTEGER                                :: NUR_SUB
+INTEGER                                :: NUR_ZIC
+INTEGER                                :: NUR_PORT
+INTEGER                                :: NUR_RAR
+INTEGER                                :: NUR_AIRPT
+INTEGER                                :: NUR_MINES
+INTEGER                                :: NUR_PARK
+INTEGER                                :: NUR_SPORT
 !
 !---------------------------------------------------------------------------------
 !

@@ -1,20 +1,4 @@
-!     ##########################
-      MODULE MODI_RW_PRECIP_n
-!     ##########################
-INTERFACE
-      SUBROUTINE RW_PRECIP_n(HPROGRAM,PRAIN,PSNOW)
-!
-CHARACTER(LEN=6),  INTENT(IN)     :: HPROGRAM  ! calling program
-!
-REAL, DIMENSION(:), INTENT(INOUT) :: PRAIN     ! liquid precipitation   (kg/m2/s)
-REAL, DIMENSION(:), INTENT(INOUT) :: PSNOW     ! snow precipitation     (kg/m2/s)
-!
-END SUBROUTINE RW_PRECIP_n
-!
-END INTERFACE
-END MODULE MODI_RW_PRECIP_n
-!
-!     ############################################
+!     #########
       SUBROUTINE RW_PRECIP_n(HPROGRAM,PRAIN,PSNOW)
 !     ############################################
 !
@@ -51,6 +35,7 @@ END MODULE MODI_RW_PRECIP_n
 USE MODD_SURF_ATM,       ONLY : LRW_PRECIP,LINIT_PRECIP
 USE MODD_DIAG_SURF_ATM_n,ONLY : XRW_RAIN, XRW_SNOW
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -70,7 +55,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_RW_PRECIP_N:RW_PRECIP_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RW_PRECIP_N',0,ZHOOK_HANDLE)
 IF(LRW_PRECIP)THEN
    IF(LINIT_PRECIP)THEN
      PRAIN(:)=XRW_RAIN(:)
@@ -81,9 +66,8 @@ IF(LRW_PRECIP)THEN
      XRW_SNOW(:)=PSNOW(:)
    ENDIF
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_RW_PRECIP_N:RW_PRECIP_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RW_PRECIP_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE RW_PRECIP_n
-

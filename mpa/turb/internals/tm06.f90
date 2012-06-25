@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE TM06(KKB,PTHVREF,PBL_DEPTH,PZZ,PSFTH,PMWTH,PMTH2)
+      SUBROUTINE TM06(KKA,KKU,KKL,PTHVREF,PBL_DEPTH,PZZ,PSFTH,PMWTH,PMTH2)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
@@ -41,6 +41,8 @@
 !
 USE MODD_PARAMETERS, ONLY : XUNDEF
 USE MODD_CST,        ONLY : XG
+USE MODD_PARAMETERS, ONLY : JPVEXT
+
 !
 !
 IMPLICIT NONE
@@ -48,7 +50,9 @@ IMPLICIT NONE
 !
 !*      0.1  declarations of arguments
 !
-INTEGER,                INTENT(IN) :: KKB        ! first physical level
+INTEGER,                INTENT(IN) :: KKA           !near ground array index  
+INTEGER,                INTENT(IN) :: KKU           !uppest atmosphere array index
+INTEGER,                INTENT(IN) :: KKL           !vert. levels type 1=MNH -1=ARO
 REAL, DIMENSION(:,:,:), INTENT(IN) :: PTHVREF    ! reference potential temperature
 REAL, DIMENSION(:,:),   INTENT(IN) :: PBL_DEPTH ! boundary layer height
 REAL, DIMENSION(:,:,:), INTENT(IN) :: PZZ        ! altitude of flux levels
@@ -65,18 +69,24 @@ REAL, DIMENSION(SIZE(PZZ,1),SIZE(PZZ,2))            :: ZWSTAR ! normalized conve
 REAL, DIMENSION(SIZE(PZZ,1),SIZE(PZZ,2))            :: ZTSTAR ! normalized temperature velocity w*
 !
 INTEGER                                             :: JK     ! loop counter
-INTEGER                                             :: IKU    ! vertical size
+INTEGER                                             :: IKT    ! vertical size
+INTEGER                                             :: IKTB,IKTE,IKB,IKE ! vertical levels
 !----------------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TM06',0,ZHOOK_HANDLE)
-IKU = SIZE(PZZ,3)
+IKT=SIZE(PZZ,3)          
+IKTB=1+JPVEXT              
+IKTE=IKT-JPVEXT
+IKB=KKA+JPVEXT*KKL
+IKE=KKU-JPVEXT*KKL
+
 !
 !
 !* w* and T*
 !
 WHERE(PSFTH>0.)
-  ZWSTAR = ((XG/PTHVREF(:,:,KKB))*PSFTH*PBL_DEPTH)**(1./3.)
+  ZWSTAR = ((XG/PTHVREF(:,:,IKB))*PSFTH*PBL_DEPTH)**(1./3.)
   ZTSTAR = PSFTH / ZWSTAR
 ELSEWHERE
   ZWSTAR = 0.
@@ -87,9 +97,9 @@ END WHERE
 !* normalized height
 !
 ZZ_O_H = XUNDEF
-DO JK=1,IKU
+DO JK=1,IKT
   WHERE (PBL_DEPTH/=XUNDEF)
-    ZZ_O_H(:,:,JK) = (PZZ(:,:,JK)-PZZ(:,:,KKB)) / PBL_DEPTH(:,:)
+    ZZ_O_H(:,:,JK) = (PZZ(:,:,JK)-PZZ(:,:,IKB)) / PBL_DEPTH(:,:)
   END WHERE
 END DO
 !
@@ -99,9 +109,12 @@ PMTH2 = 0.
 WHERE(ZZ_O_H < 0.95 .AND. ZZ_O_H/=XUNDEF)
   PMTH2(:,:,:) = 4.*(MAX(ZZ_O_H,0.))**0.4*(ZZ_O_H-0.95)**2
 END WHERE
-DO JK=KKB+1,IKU
+DO JK=IKTB+1,IKTE-1
   PMTH2(:,:,JK) = PMTH2(:,:,JK) * ZTSTAR(:,:)**2*ZWSTAR(:,:)
 END DO
+PMTH2(:,:,IKE)=PMTH2(:,:,IKE) * ZTSTAR(:,:)**2*ZWSTAR(:,:)
+PMTH2(:,:,KKU)=PMTH2(:,:,KKU) * ZTSTAR(:,:)**2*ZWSTAR(:,:)
+
 !
 !
 !* w'2th'
@@ -110,9 +123,11 @@ PMWTH = 0.
 WHERE(ZZ_O_H <0.9 .AND. ZZ_O_H/=XUNDEF)
   PMWTH(:,:,:) = MAX(-7.9*(ABS(ZZ_O_H-0.35))**2.9 * (ABS(ZZ_O_H-1.))**0.58 + 0.37, 0.)
 END WHERE
-DO JK=KKB+1,IKU
+DO JK=IKTB+1,IKTE-1
   PMWTH(:,:,JK) = PMWTH(:,:,JK) * ZWSTAR(:,:)**2*ZTSTAR(:,:)
 END DO
+PMWTH(:,:,IKE) = PMWTH(:,:,IKE) * ZWSTAR(:,:)**2*ZTSTAR(:,:)
+PMWTH(:,:,KKU) = PMWTH(:,:,KKU) * ZWSTAR(:,:)**2*ZTSTAR(:,:)
 !
 !----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TM06',1,ZHOOK_HANDLE)

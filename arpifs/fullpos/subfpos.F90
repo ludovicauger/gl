@@ -56,13 +56,14 @@ SUBROUTINE SUBFPOS
 !      K. Yessad: 27-02-2007 Optimisation of distributed memory in FULL-POS
 !      K. Yessad Aug-2007: allow to relax the C1 constraint (NDLNPR=0) in NH
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!      R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LFPOS
+USE YOMCT0   , ONLY : NFPOS
 USE YOMFPC   , ONLY : LTRACEFP
 USE YOMRFPDS , ONLY : NRFPOS
 USE YOMFPDIM , ONLY : NFPAUXB
@@ -103,7 +104,7 @@ CALL GSTATS(2001,0)
 
 !     ------------------------------------------------------------------
 
-IF (LFPOS) THEN
+IF (NFPOS /= 0) THEN
 
 !*       1. CONTROL REQUEST VS SETUP OF THE PHYSICS IN THE MODEL
 !           ----------------------------------------------------

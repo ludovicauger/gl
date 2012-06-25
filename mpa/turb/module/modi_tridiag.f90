@@ -3,9 +3,12 @@
 !     ###################
 INTERFACE
 !
-       SUBROUTINE TRIDIAG(PVARM,PA,PTSTEP,PEXPL,PIMPL, &
+       SUBROUTINE TRIDIAG(KKA,KKU,KKL,PVARM,PA,PTSTEP,PEXPL,PIMPL, &
                                   PRHODJ,PSOURCE,PVARP )
 !
+INTEGER,                INTENT(IN)   :: KKA           !near ground array index  
+INTEGER,                INTENT(IN)   :: KKU           !uppest atmosphere array index
+INTEGER,                INTENT(IN)   :: KKL           !vert. levels type 1=MNH -1=AR
 REAL, DIMENSION(:,:,:),    INTENT(IN)  :: PVARM       ! variable at t-1  
 REAL, DIMENSION(:,:,:),    INTENT(IN)  :: PA          ! upper diag. elements
 REAL,                      INTENT(IN)  :: PTSTEP      ! Double time step

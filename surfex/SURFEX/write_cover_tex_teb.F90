@@ -42,19 +42,20 @@ USE MODE_WRITE_COVER_TEX
 USE MODD_WRITE_COVER_TEX,ONLY : NTEX, CNAME, CLANG, NLINES
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_DATA_COVER,     ONLY : XDATA_TOWN, XDATA_WALL_O_HOR,           &
-                                 XDATA_ALB_ROOF, XDATA_EMIS_ROOF,        &
-                                 XDATA_ALB_ROAD, XDATA_EMIS_ROAD,        &
-                                 XDATA_ALB_WALL, XDATA_EMIS_WALL,        &
-                                 XDATA_HC_ROOF, XDATA_TC_ROOF,           &
-                                 XDATA_D_ROOF, XDATA_HC_ROAD,            &
-                                 XDATA_TC_ROAD, XDATA_D_ROAD,            &
-                                 XDATA_HC_WALL, XDATA_TC_WALL,           &
-                                 XDATA_D_WALL, XDATA_CAN_HW_RATIO,       &
-                                 XDATA_Z0_TOWN, XDATA_BLD,               &
-                                 XDATA_BLD_HEIGHT 
+                                  XDATA_ALB_ROOF, XDATA_EMIS_ROOF,        &
+                                  XDATA_ALB_ROAD, XDATA_EMIS_ROAD,        &
+                                  XDATA_ALB_WALL, XDATA_EMIS_WALL,        &
+                                  XDATA_HC_ROOF, XDATA_TC_ROOF,           &
+                                  XDATA_D_ROOF, XDATA_HC_ROAD,            &
+                                  XDATA_TC_ROAD, XDATA_D_ROAD,            &
+                                  XDATA_HC_WALL, XDATA_TC_WALL,           &
+                                  XDATA_D_WALL, XDATA_CAN_HW_RATIO,       &
+                                  XDATA_Z0_TOWN, XDATA_BLD,               &
+                                  XDATA_BLD_HEIGHT  
 
 
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -95,7 +96,7 @@ WHERE (XDATA_CAN_HW_RATIO.NE.XUNDEF)
   ZDATA_SVF_ROAD = SQRT(XDATA_CAN_HW_RATIO**2+1.) - XDATA_CAN_HW_RATIO
   WHERE (XDATA_CAN_HW_RATIO>0.)
     ZDATA_SVF_WALL = 0.5 * (XDATA_CAN_HW_RATIO + 1. - SQRT(XDATA_CAN_HW_RATIO**2+1.) ) &
-                        / XDATA_CAN_HW_RATIO 
+                         / XDATA_CAN_HW_RATIO  
   ELSEWHERE
     ZDATA_SVF_WALL = 0.5
   END WHERE
@@ -161,10 +162,10 @@ DO
       YDATA_TOWN(7) = YSTRING6
 
       WRITE(NTEX, FMT=*)                                             &
-         I,' &',CNAME(I),' &', YDATA_TOWN(1),' &',YDATA_TOWN(2),' &', &
-           YDATA_TOWN(3),' &', YDATA_TOWN(4),' &',                    &
-           YDATA_TOWN(5),' &', YDATA_TOWN(6),' &',                    &
-           YDATA_TOWN(7),' \\' 
+          I,' &',CNAME(I),' &', YDATA_TOWN(1),' &',YDATA_TOWN(2),' &', &
+            YDATA_TOWN(3),' &', YDATA_TOWN(4),' &',                    &
+            YDATA_TOWN(5),' &', YDATA_TOWN(6),' &',                    &
+            YDATA_TOWN(7),' \\'  
       GLINE=.TRUE.
       WRITE(NTEX,*) '\hline'
     END IF
@@ -218,9 +219,9 @@ DO
       YDATA_TOWN(6) = YSTRING6
 
       WRITE(NTEX, FMT=*)                                             &
-         I,' &',CNAME(I),' &', YDATA_TOWN(1),' &',YDATA_TOWN(2),' &', &
-           YDATA_TOWN(3),' &', YDATA_TOWN(4),' &',                    &
-           YDATA_TOWN(5),' &', YDATA_TOWN(6),' \\' 
+          I,' &',CNAME(I),' &', YDATA_TOWN(1),' &',YDATA_TOWN(2),' &', &
+            YDATA_TOWN(3),' &', YDATA_TOWN(4),' &',                    &
+            YDATA_TOWN(5),' &', YDATA_TOWN(6),' \\'  
       GLINE=.TRUE.
       WRITE(NTEX,*) '\hline'
     END IF
@@ -309,10 +310,10 @@ DO
 
 
       WRITE(NTEX, FMT=*)                                             &
-         I,' &',CNAME(I),' &', YDATA_MATE(1),' &',YDATA_MATE(2),' &', &
-           YDATA_MATE(3),' &', YDATA_MATE(4),' &',                    &
-           YDATA_MATE(5),' &', YDATA_MATE(6),' &',                    &
-           YDATA_MATE(7),' &', YDATA_MATE(8),' &',YDATA_MATE(9),' \\' 
+          I,' &',CNAME(I),' &', YDATA_MATE(1),' &',YDATA_MATE(2),' &', &
+            YDATA_MATE(3),' &', YDATA_MATE(4),' &',                    &
+            YDATA_MATE(5),' &', YDATA_MATE(6),' &',                    &
+            YDATA_MATE(7),' &', YDATA_MATE(8),' &',YDATA_MATE(9),' \\'  
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
     END IF
@@ -379,10 +380,10 @@ DO
 
 
       WRITE(NTEX, FMT=*)                                             &
-         I,' &',CNAME(I),' &', YDATA_MATE(1),' &',YDATA_MATE(2),' &', &
-           YDATA_MATE(3),' &', YDATA_MATE(4),' &',                    &
-           YDATA_MATE(5),' &', YDATA_MATE(6),' &',                    &
-           YDATA_MATE(7),' &', YDATA_MATE(8),' &',YDATA_MATE(9),' \\' 
+          I,' &',CNAME(I),' &', YDATA_MATE(1),' &',YDATA_MATE(2),' &', &
+            YDATA_MATE(3),' &', YDATA_MATE(4),' &',                    &
+            YDATA_MATE(5),' &', YDATA_MATE(6),' &',                    &
+            YDATA_MATE(7),' &', YDATA_MATE(8),' &',YDATA_MATE(9),' \\'  
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
     END IF
@@ -449,10 +450,10 @@ DO
 
 
       WRITE(NTEX, FMT=*)                                             &
-         I,' &',CNAME(I),' &', YDATA_MATE(1),' &',YDATA_MATE(2),' &', &
-           YDATA_MATE(3),' &', YDATA_MATE(4),' &',                    &
-           YDATA_MATE(5),' &', YDATA_MATE(6),' &',                    &
-           YDATA_MATE(7),' &', YDATA_MATE(8),' &',YDATA_MATE(9),' \\' 
+          I,' &',CNAME(I),' &', YDATA_MATE(1),' &',YDATA_MATE(2),' &', &
+            YDATA_MATE(3),' &', YDATA_MATE(4),' &',                    &
+            YDATA_MATE(5),' &', YDATA_MATE(6),' &',                    &
+            YDATA_MATE(7),' &', YDATA_MATE(8),' &',YDATA_MATE(9),' \\'  
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
     END IF

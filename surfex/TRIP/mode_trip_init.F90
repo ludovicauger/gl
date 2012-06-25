@@ -31,6 +31,7 @@ MODULE MODE_TRIP_INIT
 !*       0.    DECLARATIONS
 !              ------------
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -173,7 +174,7 @@ DO J=1,KLAT
    ZLAT=ZLAT+PRES
 !
    PAREA(:,J) = XRAD_T**2 * XPI_T/180.*(ZDLON)              &
-      * (SIN((ZLAT+ZDLAT/2.)*XPI_T/180.)-SIN((ZLAT-ZDLAT/2.)*XPI_T/180.)) 
+       * (SIN((ZLAT+ZDLAT/2.)*XPI_T/180.)-SIN((ZLAT-ZDLAT/2.)*XPI_T/180.))  
 !
 ENDDO
 IF (LHOOK) CALL DR_HOOK('MODE_TRIP_INIT:SETAREA',1,ZHOOK_HANDLE)
@@ -302,7 +303,7 @@ DO J=1,KLAT
 !      
       DO K=2,IZDIM
          IF(PTAB_H(I,J,K)<XTRIP_UNDEF-1.0)THEN
-            ZV(I,J,K)=ZV(I,J,K-1)+PTAB_H(I,J,K)*PTAB_F(I,J,K)*PAREA(I,J)*XRHOLW_T
+            ZV(I,J,K)=ZV(I,J,K-1)+0.5*PTAB_H(I,J,K)*PTAB_F(I,J,K)*PAREA(I,J)*XRHOLW_T
             ZF(I,J,K)=ZF(I,J,K-1)+PTAB_F(I,J,K)
          ELSE
             ZV(I,J,K:IZDIM)=XTRIP_UNDEF

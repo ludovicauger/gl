@@ -4,32 +4,26 @@
 !
 INTERFACE COMPUTE_FRAC_ICE
 !
-    SUBROUTINE COMPUTE_FRAC_ICE3D(HFRAC_ICE,PFRAC_ICE,PP,PT)
+    SUBROUTINE COMPUTE_FRAC_ICE3D(HFRAC_ICE,PFRAC_ICE,PT)
 !
 CHARACTER*1           , INTENT(IN) :: HFRAC_ICE
-REAL, DIMENSION(:,:,:), INTENT(IN) :: PP          ! Pressure
-REAL, DIMENSION(:,:,:), INTENT(IN) :: PT     ! theta(or theta tendency) to
-                                             ! transform into th (or tendency)
+REAL, DIMENSION(:,:,:), INTENT(IN) :: PT
 REAL, DIMENSION(:,:,:), INTENT(INOUT) :: PFRAC_ICE                                             
 !
    END SUBROUTINE COMPUTE_FRAC_ICE3D
 !
-   SUBROUTINE COMPUTE_FRAC_ICE2D(HFRAC_ICE,PFRAC_ICE,PP,PT)
+   SUBROUTINE COMPUTE_FRAC_ICE2D(HFRAC_ICE,PFRAC_ICE,PT)
 !
 CHARACTER*1           , INTENT(IN) :: HFRAC_ICE
-REAL, DIMENSION(:,:), INTENT(IN) :: PP          ! Pressure
-REAL, DIMENSION(:,:), INTENT(IN) :: PT     ! theta(or theta tendency) to
-                                             ! transform into th (or tendency)
+REAL, DIMENSION(:,:), INTENT(IN) :: PT
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PFRAC_ICE                                             
 !
    END SUBROUTINE COMPUTE_FRAC_ICE2D
 
-   SUBROUTINE COMPUTE_FRAC_ICE1D(HFRAC_ICE,PFRAC_ICE,PP,PT)
+   SUBROUTINE COMPUTE_FRAC_ICE1D(HFRAC_ICE,PFRAC_ICE,PT)
 !
 CHARACTER*1           , INTENT(IN) :: HFRAC_ICE
-REAL, DIMENSION(:), INTENT(IN) :: PP          ! Pressure
-REAL, DIMENSION(:), INTENT(IN) :: PT     ! theta(or theta tendency) to
-                                             ! transform into th (or tendency)
+REAL, DIMENSION(:), INTENT(IN) :: PT
 REAL, DIMENSION(:), INTENT(INOUT) :: PFRAC_ICE                                             
 
    END SUBROUTINE COMPUTE_FRAC_ICE1D

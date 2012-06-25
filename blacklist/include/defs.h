@@ -50,11 +50,11 @@
 #define BLMAX(a,b) ( (a) > (b) ? (a) : (b) )
 
 #ifdef DEBUG
-#define AUX_GETS { fgets(BL_last_line,sizeof(BL_last_line),BL_aux_yyin); \
+#define AUX_GETS { (void)fgets(BL_last_line,sizeof(BL_last_line),BL_aux_yyin); \
 		     fprintf(stderr,"\r\t%d",BL_lineno); }
 #else
 #define AUX_GETS { extern int BL_debug; \
-                   fgets(BL_last_line,sizeof(BL_last_line),BL_aux_yyin); \
+                   (void)fgets(BL_last_line,sizeof(BL_last_line),BL_aux_yyin);		\
                    if (BL_debug) fprintf(stderr,"%d: %s",BL_lineno,BL_last_line); } 
 #endif
 

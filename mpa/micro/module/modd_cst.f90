@@ -1,9 +1,4 @@
-!-----------------------------------------------------------------
-!--------------- special set of characters for RCS information
-!-----------------------------------------------------------------
-! $Source$ $Revision$ $Date$
-!-----------------------------------------------------------------
-!     ###############
+!     ######spl
       MODULE MODD_CST      
 !     ###############
 !
@@ -83,4 +78,3 @@ REAL,SAVE :: XRHOLI             ! Volumic mass of liquid water
 INTEGER, SAVE :: NDAYSEC        ! Number of seconds in a day
 !
 END MODULE MODD_CST
-

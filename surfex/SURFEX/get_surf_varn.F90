@@ -1,64 +1,12 @@
-!     ##########################
-      MODULE MODI_GET_SURF_VAR_n
-!     ##########################
-INTERFACE
-      SUBROUTINE GET_SURF_VAR_n(HPROGRAM, KI, PSEA, PWATER, PNATURE, PTOWN,   &
-                                 PT2M, PQ2M, PZ0, PZ0H, PZ0EFF,                &
-                                 PZ0_SEA, PZ0_WATER, PZ0_NATURE, PZ0_TOWN,     &
-                                 PZ0H_SEA, PZ0H_WATER, PZ0H_NATURE, PZ0H_TOWN, &
-                                 PQS_SEA, PQS_WATER, PQS_NATURE, PQS_TOWN,     &
-                                 PPSNG, PPSNV, PTWSNOW, PZS, PSSO_STDEV        )
-!
-CHARACTER(LEN=6),   INTENT(IN)            :: HPROGRAM    
-INTEGER,            INTENT(IN)            :: KI         ! number of points
-!
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PSEA       ! sea fraction
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PWATER     ! water fraction
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PNATURE    ! nature fraction
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PTOWN      ! town fraction
-!
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PT2M       ! Air temperature at 2 meters         (K)
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PQ2M       ! Air humidity at 2 meters            (kg/kg)
-!
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0        ! surface roughness length            (m)
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0H       ! surface roughness length for heat   (m)
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0EFF     ! effective roughness length for heat (m)
-!
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0_SEA    ! surface roughness length over sea   (m)
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0_WATER  ! surface roughness length over water (m)
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0_NATURE ! surface roughness length over nature(m)
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0_TOWN   ! surface roughness length over town  (m)
-!
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0H_SEA    ! surface roughness length for heat over sea   (m)
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0H_WATER  ! surface roughness length for heat over water (m)
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0H_NATURE ! surface roughness length for heat over nature(m)
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0H_TOWN   ! surface roughness length for heat over town  (m)
-!
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PQS_SEA    ! surface humidity over sea           (kg/kg)
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PQS_WATER  ! surface humidity over water         (kg/kg)
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PQS_NATURE ! surface humidity over nature        (kg/kg)
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PQS_TOWN   ! surface humidity over town          (kg/kg)
-!
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PPSNG      ! snow fraction over ground           (-)        
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PPSNV      ! snow fraction over vegetation       (-)    
-!
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZS        ! surface orography                   (m)    
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PTWSNOW    ! Snow total reservoir
-!
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PSSO_STDEV ! S.S.O. standard deviation           (m)
-!
-!
-END SUBROUTINE GET_SURF_VAR_n
-!
-END INTERFACE
-END MODULE MODI_GET_SURF_VAR_n
-!     #######################################################################
-      SUBROUTINE GET_SURF_VAR_n(HPROGRAM, KI, PSEA, PWATER, PNATURE, PTOWN,  &
-                                 PT2M, PQ2M, PZ0, PZ0H, PZ0EFF,               &
-                                 PZ0_SEA, PZ0_WATER, PZ0_NATURE, PZ0_TOWN,    &
-                                 PZ0H_SEA, PZ0H_WATER, PZ0H_NATURE, PZ0H_TOWN,&
-                                 PQS_SEA, PQS_WATER, PQS_NATURE, PQS_TOWN,    &
-                                 PPSNG, PPSNV, PTWSNOW, PZS, PSSO_STDEV )       
+!     #########
+      SUBROUTINE GET_SURF_VAR_n(HPROGRAM, KI, KS,                              &
+                                  PSEA, PWATER, PNATURE, PTOWN,                &
+                                  PT2M, PQ2M, PQS, PZ0, PZ0H, PZ0EFF,          &
+                                  PZ0_SEA, PZ0_WATER, PZ0_NATURE, PZ0_TOWN,    &
+                                  PZ0H_SEA, PZ0H_WATER, PZ0H_NATURE, PZ0H_TOWN,&
+                                  PQS_SEA, PQS_WATER, PQS_NATURE, PQS_TOWN,    &
+                                  PPSNG, PPSNV, PZS, PSERIES, PTWSNOW,         &
+                                  PSSO_STDEV                     )  
 !     #######################################################################
 !
 !!****  *GET_SURF_VAR_n* - gets some surface fields on atmospheric grid
@@ -88,11 +36,11 @@ END MODULE MODI_GET_SURF_VAR_n
 !!    AUTHOR
 !!    ------
 !!	P. Le Moigne   *Meteo France*	
-!       S. Riette   06/2010 PSSO_STDEV and PTWSNOW added
 !!
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    02/2006
+!       S. Riette   06/2010 PSSO_STDEV and PTWSNOW added
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -101,9 +49,23 @@ END MODULE MODI_GET_SURF_VAR_n
 USE MODD_SURF_PAR,     ONLY : XUNDEF
 USE MODD_SURF_ATM_n,   ONLY : CWATER
 USE MODI_GET_LUOUT
+USE MODI_GET_FLUX_n
+USE MODI_GET_FRAC_n
+USE MODI_GET_Z0_n
+USE MODI_GET_QS_n
+USE MODI_GET_VAR_SEA_n
+USE MODI_GET_VAR_WATER_n
+USE MODI_GET_VAR_NATURE_n
+USE MODI_GET_VAR_TOWN_n
+USE MODI_GET_ZS_n
+USE MODI_GET_SERIES_n
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
+USE MODI_GET_SSO_STDEV_N
+USE MODI_GET_1D_MASK
 !
 IMPLICIT NONE
 !
@@ -112,6 +74,7 @@ IMPLICIT NONE
 !
 CHARACTER(LEN=6),   INTENT(IN)            :: HPROGRAM    
 INTEGER,            INTENT(IN)            :: KI         ! number of points
+INTEGER,            INTENT(IN)            :: KS         ! number of points
 !
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PSEA       ! sea fraction
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PWATER     ! water fraction
@@ -121,6 +84,7 @@ REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PTOWN      ! town fraction
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PT2M       ! Air temperature at 2 meters         (K)
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PQ2M       ! Air humidity at 2 meters            (kg/kg)
 !
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PQS
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0        ! surface roughness length            (m)
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0H       ! surface roughness length for heat   (m)
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0EFF     ! effective roughness length for heat (m)
@@ -142,11 +106,13 @@ REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PQS_TOWN   ! surface humidity over 
 !
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PPSNG      ! snow fraction over ground           (-)        
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PPSNV      ! snow fraction over vegetation       (-)
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PTWSNOW    ! Snow total reservoir
 !
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZS        ! surface orography                   (m)    
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PSSO_STDEV ! S.S.O. standard deviation           (m)
 !
+REAL, DIMENSION(:,:), INTENT(OUT), OPTIONAL :: PSERIES   ! any surface field for which 
+!                                                        ! mesoNH series are required
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PTWSNOW    ! Snow total reservoir
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PSSO_STDEV ! S.S.O. standard deviation           (m)
 !
 !-------------------------------------------------------------------------------
 !
@@ -154,61 +120,15 @@ REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PSSO_STDEV ! S.S.O. standard deviat
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-!  Arrays defined for all grid points
-!
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZSEA    ! fraction of sea
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZWATER  ! fraction of water
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZNATURE ! fraction of nature
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZTOWN   ! fraction of town
-!
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZRN     ! net radiation flux
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZH      ! sensible heat flux
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZLE     ! latent heat flux
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZGFLUX  ! ground flux
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZT2M    ! 2m temperature
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZQ2M    ! 2m specific humidity
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZHU2M   ! 2m relative humidity
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZZON10M ! 10m zonal wind
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZMER10M ! 10m meridian wind
-!
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZZ0     ! roughness length for momentum
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZZ0H    ! roughness length for heat
-!
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZPSNG 
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZPSNV 
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZTWSNOW ! Snow total reservoir
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZSSO_STDEV
-!
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZZS 
-!
-!  Arrays defined for each tile
+REAL, DIMENSION(KI)    :: ZFIELD1, ZFIELD2, ZFIELD3, ZFIELD4, ZFIELD5, ZFIELD6
+REAL, DIMENSION(KI)    :: ZFIELD7
+REAL, DIMENSION(KI,KS) :: ZSERIES
+INTEGER, DIMENSION(KI) :: IMASK
 !
 INTEGER :: KI_SEA    ! dimension of sea tile
 INTEGER :: KI_WATER  ! dimension of water tile
 INTEGER :: KI_NATURE ! dimension of nature tile
 INTEGER :: KI_TOWN   ! dimension of town tile
-!
-INTEGER, DIMENSION(:), ALLOCATABLE :: KMASK_SEA    ! sea mask
-INTEGER, DIMENSION(:), ALLOCATABLE :: KMASK_WATER  ! water mask
-INTEGER, DIMENSION(:), ALLOCATABLE :: KMASK_NATURE ! nature mask
-INTEGER, DIMENSION(:), ALLOCATABLE :: KMASK_TOWN   ! town mask
-!
-REAL, DIMENSION(:), ALLOCATABLE :: ZZ0_SEA    ! surface roughness length over sea   (m)
-REAL, DIMENSION(:), ALLOCATABLE :: ZZ0_WATER  ! surface roughness length over water (m)
-REAL, DIMENSION(:), ALLOCATABLE :: ZZ0_NATURE ! surface roughness length over nature(m)
-REAL, DIMENSION(:), ALLOCATABLE :: ZZ0_TOWN   ! surface roughness length over town  (m)
-!
-REAL, DIMENSION(:), ALLOCATABLE :: ZZ0H_SEA    ! surface roughness length for heat over sea   (m)
-REAL, DIMENSION(:), ALLOCATABLE :: ZZ0H_WATER  ! surface roughness length for heat over water (m)
-REAL, DIMENSION(:), ALLOCATABLE :: ZZ0H_NATURE ! surface roughness length for heat over nature(m)
-REAL, DIMENSION(:), ALLOCATABLE :: ZZ0H_TOWN   ! surface roughness length for heat over town  (m)
-!
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZQS_SEA      ! surface humidity over sea
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZQS_WATER    ! surface humidity over water
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZQS_NATURE   ! surface humidity over nature
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZQS_TOWN     ! surface humidity over town
-!
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZZ0EFF  ! effective roughness length (z0v+z0rel)
 !
 INTEGER                            :: JI           ! loop index over tiles
 INTEGER                            :: ILUOUT       ! unit number
@@ -218,29 +138,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*   0. Logical unit for writing out
 !
-IF (LHOOK) CALL DR_HOOK('MODI_GET_SURF_VAR_N:GET_SURF_VAR_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_SURF_VAR_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*   1. Fraction of each tile
 !
 IF (PRESENT(PSEA) .OR. PRESENT(PWATER) .OR. PRESENT(PNATURE) .OR. PRESENT(PTOWN)) THEN
    !
-   ALLOCATE( ZSEA    ( KI ))
-   ALLOCATE( ZWATER  ( KI ))
-   ALLOCATE( ZNATURE ( KI ))
-   ALLOCATE( ZTOWN   ( KI ))
+   CALL GET_FRAC_n(HPROGRAM, KI, ZFIELD1, ZFIELD2, ZFIELD3, ZFIELD4)
    !
-   CALL GET_FRAC_n(HPROGRAM, KI, ZSEA, ZWATER, ZNATURE, ZTOWN)
-   !
-   IF (PRESENT(PSEA)   ) PSEA    = ZSEA
-   IF (PRESENT(PWATER) ) PWATER  = ZWATER
-   IF (PRESENT(PNATURE)) PNATURE = ZNATURE
-   IF (PRESENT(PTOWN)  ) PTOWN   = ZTOWN
-   !
-   DEALLOCATE( ZSEA    )
-   DEALLOCATE( ZWATER  )
-   DEALLOCATE( ZNATURE )
-   DEALLOCATE( ZTOWN   )
+   IF (PRESENT(PSEA)   ) PSEA    = ZFIELD1
+   IF (PRESENT(PWATER) ) PWATER  = ZFIELD2
+   IF (PRESENT(PNATURE)) PNATURE = ZFIELD3
+   IF (PRESENT(PTOWN)  ) PTOWN   = ZFIELD4
    !
 END IF
 !
@@ -250,30 +160,11 @@ END IF
 !
 IF ( PRESENT(PT2M) .OR. PRESENT(PQ2M) ) THEN
    !
-   ALLOCATE( ZRN    ( KI ))
-   ALLOCATE( ZH     ( KI ))
-   ALLOCATE( ZLE    ( KI ))
-   ALLOCATE( ZGFLUX ( KI ))
-   ALLOCATE( ZT2M   ( KI ))
-   ALLOCATE( ZQ2M   ( KI ))
-   ALLOCATE( ZHU2M  ( KI ))
-   ALLOCATE( ZZON10M( KI ))
-   ALLOCATE( ZMER10M( KI ))
+   CALL GET_FLUX_n(HPROGRAM, KI, ZFIELD1, ZFIELD1, ZFIELD1, ZFIELD1, ZFIELD2, ZFIELD3, &
+                                 ZFIELD4, ZFIELD4, ZFIELD4, ZFIELD4, ZFIELD4           )
    !
-   CALL GET_FLUX_n(HPROGRAM, KI, ZRN, ZH, ZLE, ZGFLUX, ZT2M, ZQ2M, ZHU2M, ZZON10M, ZMER10M)
-   !
-   IF (PRESENT(PT2M)   ) PT2M    = ZT2M
-   IF (PRESENT(PQ2M)   ) PQ2M    = ZQ2M
-   !
-   DEALLOCATE( ZRN     )
-   DEALLOCATE( ZH      )
-   DEALLOCATE( ZLE     )
-   DEALLOCATE( ZGFLUX  )
-   DEALLOCATE( ZT2M    )
-   DEALLOCATE( ZQ2M    )
-   DEALLOCATE( ZHU2M   )
-   DEALLOCATE( ZZON10M )
-   DEALLOCATE( ZMER10M )
+   IF (PRESENT(PT2M)   ) PT2M    = ZFIELD2
+   IF (PRESENT(PQ2M)   ) PQ2M    = ZFIELD3
    !
 END IF
 !
@@ -283,16 +174,20 @@ END IF
 !
 IF ( PRESENT(PZ0) .OR. PRESENT(PZ0H) ) THEN
    !
-   ALLOCATE( ZZ0    ( KI ))
-   ALLOCATE( ZZ0H   ( KI ))
+   CALL GET_Z0_n(HPROGRAM, KI, ZFIELD1, ZFIELD2)
    !
-   CALL GET_Z0_n(HPROGRAM, KI, ZZ0, ZZ0H)
+   IF (PRESENT(PZ0)    ) PZ0    = ZFIELD1
+   IF (PRESENT(PZ0H)   ) PZ0H   = ZFIELD2
    !
-   IF (PRESENT(PZ0)    ) PZ0    = ZZ0
-   IF (PRESENT(PZ0H)   ) PZ0H   = ZZ0H
+END IF
+!
+!-------------------------------------------------------------------------------
+!
+!*   3. Specific humidity
+!
+IF ( PRESENT(PQS) ) THEN
    !
-   DEALLOCATE( ZZ0     )
-   DEALLOCATE( ZZ0H    )
+   CALL GET_QS_n(HPROGRAM, KI, PQS)
    !
 END IF
 !
@@ -312,40 +207,31 @@ IF ( PRESENT(PQS_SEA) .OR. PRESENT(PZ0_SEA) .OR. PRESENT(PZ0H_SEA) ) THEN
    !
    KI_SEA  = COUNT(PSEA    (:) > 0.0)
    !
-   ALLOCATE( KMASK_SEA  ( KI_SEA    ))
-   ALLOCATE( ZQS_SEA    ( KI_SEA    ))
-   ALLOCATE( ZZ0_SEA    ( KI_SEA    ))
-   ALLOCATE( ZZ0H_SEA   ( KI_SEA    ))
+   IMASK(:)=0
+   CALL GET_1D_MASK(KI_SEA, KI, PSEA, IMASK(1:KI_SEA))
    !
-   CALL GET_1D_MASK(KI_SEA,   KI, PSEA,    KMASK_SEA   )
-   !
-   CALL GET_VAR_SEA_n(HPROGRAM, KI_SEA, ZQS_SEA, ZZ0_SEA, ZZ0H_SEA)
+   CALL GET_VAR_SEA_n(HPROGRAM, KI_SEA, ZFIELD1(1:KI_SEA), ZFIELD2(1:KI_SEA), ZFIELD3(1:KI_SEA))
    !
    IF(PRESENT(PQS_SEA))THEN
       PQS_SEA    (:) = XUNDEF
       DO JI = 1, KI_SEA
-         PQS_SEA(KMASK_SEA(JI))  = ZQS_SEA(JI)
+         PQS_SEA(IMASK(JI))  = ZFIELD1(JI)
       END DO
    ENDIF
    !   
    IF(PRESENT(PZ0_SEA))THEN
       PZ0_SEA    (:) = XUNDEF
       DO JI = 1, KI_SEA
-         PZ0_SEA(KMASK_SEA(JI))  = ZZ0_SEA(JI)
+         PZ0_SEA(IMASK(JI))  = ZFIELD2(JI)
       END DO
    ENDIF
    !
    IF(PRESENT(PZ0H_SEA))THEN
       PZ0H_SEA   (:) = XUNDEF
       DO JI = 1, KI_SEA
-         PZ0H_SEA(KMASK_SEA(JI)) = ZZ0H_SEA(JI)
+         PZ0H_SEA(IMASK(JI)) = ZFIELD3(JI)
       END DO
    ENDIF
-   !  
-   DEALLOCATE( ZQS_SEA      )
-   DEALLOCATE( ZZ0_SEA      )
-   DEALLOCATE( ZZ0H_SEA     )
-   DEALLOCATE( KMASK_SEA    )
    !
 ENDIF
    !
@@ -361,47 +247,39 @@ IF ( PRESENT(PQS_WATER) .OR. PRESENT(PZ0_WATER) .OR. PRESENT(PZ0H_WATER) ) THEN
    !
    KI_WATER  = COUNT(PWATER  (:) > 0.0)
    !
-   ALLOCATE( KMASK_WATER ( KI_WATER  ))
-   ALLOCATE( ZQS_WATER   ( KI_WATER  ))
-   ALLOCATE( ZZ0_WATER   ( KI_WATER  ))
-   ALLOCATE( ZZ0H_WATER  ( KI_WATER  ))
+   IMASK(:)=0
+   CALL GET_1D_MASK(KI_WATER, KI, PWATER, IMASK(1:KI_WATER))
    !
-   CALL GET_1D_MASK(KI_WATER, KI, PWATER,  KMASK_WATER )
-   !
-   CALL GET_VAR_WATER_n(HPROGRAM, KI_WATER, CWATER, ZQS_WATER, ZZ0_WATER, ZZ0H_WATER)
+   CALL GET_VAR_WATER_n(HPROGRAM, KI_WATER, CWATER, ZFIELD1(1:KI_WATER), &
+                               ZFIELD2(1:KI_WATER), ZFIELD3(1:KI_WATER))
    !
    IF(PRESENT(PQS_WATER))THEN
       PQS_WATER    (:) = XUNDEF
       DO JI = 1, KI_WATER
-         PQS_WATER(KMASK_WATER(JI))  = ZQS_WATER(JI)
+         PQS_WATER(IMASK(JI))  = ZFIELD1(JI)
       END DO
    ENDIF
    !   
    IF(PRESENT(PZ0_WATER))THEN
       PZ0_WATER    (:) = XUNDEF
       DO JI = 1, KI_WATER
-         PZ0_WATER(KMASK_WATER(JI))  = ZZ0_WATER(JI)
+         PZ0_WATER(IMASK(JI))  = ZFIELD2(JI)
       END DO
    ENDIF
    !
    IF(PRESENT(PZ0H_WATER))THEN
       PZ0H_WATER   (:) = XUNDEF
       DO JI = 1, KI_WATER
-         PZ0H_WATER(KMASK_WATER(JI)) = ZZ0H_WATER(JI)
+         PZ0H_WATER(IMASK(JI)) = ZFIELD3(JI)
       END DO
    ENDIF
-   !  
-   DEALLOCATE( ZQS_WATER   )
-   DEALLOCATE( ZZ0_WATER   )
-   DEALLOCATE( ZZ0H_WATER  )
-   DEALLOCATE( KMASK_WATER )
    !
 ENDIF
    !
    !-------------------------------------------------------------------------------
    !
 IF ( PRESENT(PQS_NATURE) .OR. PRESENT(PPSNG) .OR. PRESENT(PPSNV) .OR.  PRESENT(PZ0EFF).OR. &
-   & PRESENT(PTWSNOW)) THEN
+     PRESENT(PTWSNOW) ) THEN
    !
    ! Get parameters over nature tile
    !
@@ -414,85 +292,61 @@ IF ( PRESENT(PQS_NATURE) .OR. PRESENT(PPSNG) .OR. PRESENT(PPSNV) .OR.  PRESENT(P
    !   
    KI_NATURE = COUNT(PNATURE (:) > 0.0)
    !
-   ALLOCATE( KMASK_NATURE( KI_NATURE ))
-   ALLOCATE( ZQS_NATURE  ( KI_NATURE ))
-   ALLOCATE( ZZ0_NATURE  ( KI_NATURE ))
-   ALLOCATE( ZZ0H_NATURE ( KI_NATURE ))
-   ALLOCATE( ZPSNG       ( KI_NATURE ))
-   ALLOCATE( ZPSNV       ( KI_NATURE ))
-   ALLOCATE( ZZ0EFF      ( KI_NATURE ))
-   ALLOCATE( ZTWSNOW     ( KI_NATURE ))
+   IMASK(:)=0
+   CALL GET_1D_MASK(KI_NATURE, KI, PNATURE, IMASK(1:KI_NATURE))
    !
-   CALL GET_1D_MASK(KI_NATURE,KI, PNATURE, KMASK_NATURE)
-   !
-   CALL GET_VAR_NATURE_n(HPROGRAM, KI_NATURE, ZQS_NATURE, ZPSNG, ZPSNV, &
-    & ZZ0EFF, ZZ0_NATURE,ZZ0H_NATURE, ZTWSNOW)
+   CALL GET_VAR_NATURE_n(HPROGRAM, KI_NATURE, ZFIELD1(1:KI_NATURE), ZFIELD2(1:KI_NATURE), &
+                                              ZFIELD3(1:KI_NATURE), ZFIELD4(1:KI_NATURE), &
+                        ZFIELD5(1:KI_NATURE), ZFIELD6(1:KI_NATURE), ZFIELD7(1:KI_NATURE))
    !
    IF(PRESENT(PQS_NATURE))THEN
-      PQS_NATURE    (:) = XUNDEF
-      DO JI = 1, KI_NATURE
-         PQS_NATURE(KMASK_NATURE(JI))  = ZQS_NATURE(JI)
-      END DO
+     PQS_NATURE    (:) = XUNDEF
+     DO JI = 1, KI_NATURE
+       PQS_NATURE(IMASK(JI))  = ZFIELD1(JI)
+     END DO
    ENDIF
    !   
    IF(PRESENT(PZ0_NATURE))THEN
-      PZ0_NATURE    (:) = XUNDEF
-      DO JI = 1, KI_NATURE
-         PZ0_NATURE(KMASK_NATURE(JI))  = ZZ0_NATURE(JI)
-      END DO
+     PZ0_NATURE    (:) = XUNDEF
+     DO JI = 1, KI_NATURE
+       PZ0_NATURE(IMASK(JI))  = ZFIELD5(JI)
+     END DO
    ENDIF
    !
    IF(PRESENT(PZ0H_NATURE))THEN
-      PZ0H_NATURE   (:) = XUNDEF
-      DO JI = 1, KI_NATURE
-         PZ0H_NATURE(KMASK_NATURE(JI)) = ZZ0H_NATURE(JI)
-      END DO
+     PZ0H_NATURE   (:) = XUNDEF
+     DO JI = 1, KI_NATURE
+       PZ0H_NATURE(IMASK(JI)) = ZFIELD6(JI)
+     END DO
    ENDIF
    !  
-
-   DEALLOCATE( ZQS_NATURE    )
-   DEALLOCATE( ZZ0_NATURE    )
-   DEALLOCATE( ZZ0H_NATURE   )
-   !
-   IF ( PRESENT(PPSNG) ) THEN
-   !
-      PPSNG      (:) = XUNDEF
-      DO JI = 1, KI_NATURE
-         PPSNG     (KMASK_NATURE(JI)) = ZPSNG     (JI)
-      END DO
-   !
+   IF (PRESENT(PPSNG)) THEN
+     PPSNG      (:) = XUNDEF
+     DO JI = 1, KI_NATURE
+       PPSNG     (IMASK(JI)) = ZFIELD2(JI)
+     END DO
    ENDIF
    !
-   IF ( PRESENT(PPSNV) ) THEN
+   IF (PRESENT(PPSNV)) THEN
+     PPSNV      (:) = XUNDEF
+     DO JI = 1, KI_NATURE
+       PPSNV     (IMASK(JI)) = ZFIELD3(JI)
+     END DO
+   ENDIF
    !
-      PPSNV      (:) = XUNDEF
-      DO JI = 1, KI_NATURE
-         PPSNV     (KMASK_NATURE(JI)) = ZPSNV     (JI)
-      END DO
-   !
+   IF ( PRESENT(PZ0EFF) ) THEN
+     PZ0EFF     (:) = XUNDEF
+     DO JI = 1, KI_NATURE
+       PZ0EFF    (IMASK(JI)) = ZFIELD4(JI)
+     END DO
    ENDIF
    !
    IF(PRESENT(PTWSNOW)) THEN
-      PTWSNOW(:)=XUNDEF
-      DO JI = 1, KI_NATURE
-         PTWSNOW(KMASK_NATURE(JI))=ZTWSNOW(JI)
-      ENDDO
+     PTWSNOW    (:) = XUNDEF
+     DO JI = 1, KI_NATURE
+       PTWSNOW   (IMASK(JI)) = ZFIELD7(JI)
+     ENDDO
    ENDIF
-   DEALLOCATE( ZPSNG         )
-   DEALLOCATE( ZPSNV         )
-   DEALLOCATE( ZTWSNOW       )
-   !
-   IF ( PRESENT(PZ0EFF) ) THEN
-   !
-      PZ0EFF     (:) = XUNDEF
-      DO JI = 1, KI_NATURE
-         PZ0EFF    (KMASK_NATURE(JI)) = ZZ0EFF    (JI)
-      END DO
-   !
-   ENDIF
-   !
-   DEALLOCATE( ZZ0EFF        )
-   DEALLOCATE( KMASK_NATURE  )
    !
 ENDIF
    !
@@ -502,10 +356,6 @@ IF ( PRESENT(PQS_TOWN) .OR. PRESENT(PZ0_TOWN) .OR. PRESENT(PZ0H_TOWN) ) THEN
    !
    ! Get parameters over town tile
    !
-   PQS_TOWN   (:) = XUNDEF
-   PZ0_TOWN   (:) = XUNDEF
-   PZ0H_TOWN  (:) = XUNDEF
-   !
    IF ( .NOT.PRESENT(PTOWN) ) THEN
       !
       CALL ABOR1_SFX('GET_SURF_VARN: ARGUMENT PTOWN MISSING')
@@ -514,40 +364,31 @@ IF ( PRESENT(PQS_TOWN) .OR. PRESENT(PZ0_TOWN) .OR. PRESENT(PZ0H_TOWN) ) THEN
    !
    KI_TOWN   = COUNT(PTOWN   (:) > 0.0)
    !
-   ALLOCATE( KMASK_TOWN ( KI_TOWN   ))
-   ALLOCATE( ZQS_TOWN   ( KI_TOWN   ))
-   ALLOCATE( ZZ0_TOWN   ( KI_TOWN   ))
-   ALLOCATE( ZZ0H_TOWN  ( KI_TOWN   ))
+   IMASK(:)=0
+   CALL GET_1D_MASK(KI_TOWN, KI, PTOWN, IMASK(1:KI_TOWN))
    !
-   CALL GET_1D_MASK(KI_TOWN,  KI, PTOWN,   KMASK_TOWN  )
-   !
-   CALL GET_VAR_TOWN_n(HPROGRAM, KI_TOWN, ZQS_TOWN, ZZ0_TOWN, ZZ0H_TOWN)
+   CALL GET_VAR_TOWN_n(HPROGRAM, KI_TOWN, ZFIELD1(1:KI_TOWN), ZFIELD2(1:KI_TOWN), ZFIELD3(1:KI_TOWN))
    !
    IF(PRESENT(PQS_TOWN))THEN
       PQS_TOWN    (:) = XUNDEF
       DO JI = 1, KI_TOWN
-         PQS_TOWN(KMASK_TOWN(JI))  = ZQS_TOWN(JI)
+         PQS_TOWN(IMASK(JI))  = ZFIELD1(JI)
       END DO
    ENDIF
    !   
    IF(PRESENT(PZ0_TOWN))THEN
       PZ0_TOWN    (:) = XUNDEF
       DO JI = 1, KI_TOWN
-         PZ0_TOWN(KMASK_TOWN(JI))  = ZZ0_TOWN(JI)
+         PZ0_TOWN(IMASK(JI))  = ZFIELD2(JI)
       END DO
    ENDIF
    !
    IF(PRESENT(PZ0H_TOWN))THEN
       PZ0H_TOWN   (:) = XUNDEF
       DO JI = 1, KI_TOWN
-         PZ0H_TOWN(KMASK_TOWN(JI)) = ZZ0H_TOWN(JI)
+         PZ0H_TOWN(IMASK(JI)) = ZFIELD3(JI)
       END DO
    ENDIF
-   !  
-   DEALLOCATE( ZQS_TOWN   )
-   DEALLOCATE( ZZ0_TOWN   )
-   DEALLOCATE( ZZ0H_TOWN  )
-   DEALLOCATE( KMASK_TOWN )
    !
 END IF
 !
@@ -555,13 +396,29 @@ END IF
 !
 IF (PRESENT(PZS)) THEN
    !
-   ALLOCATE( ZZS     ( KI ))
+   CALL GET_ZS_n(HPROGRAM, KI, ZFIELD1)
    !
-   CALL GET_ZS_n(HPROGRAM, KI, ZZS)
+   PZS = ZFIELD1 
    !
-   IF (PRESENT(PZS)    ) PZS     = ZZS
+END IF
+!
+!*   6. Series
+!
+IF (PRESENT(PSERIES)) THEN
    !
-   DEALLOCATE( ZZS     )
+   IF ( .NOT.PRESENT(PWATER) ) THEN
+      CALL ABOR1_SFX('GET_SURF_VARN: ARGUMENT PWATER REQUIRED FOR WATER SERIES')
+   ENDIF        
+   !
+   IF ( COUNT(PWATER  (:) > 0.0) > 0.0 ) THEN
+     !   
+     CALL GET_SERIES_n(HPROGRAM, KI, KS, ZSERIES)
+     !
+     PSERIES = ZSERIES
+     !
+   ELSE
+     PSERIES = XUNDEF
+   ENDIF
    !
 END IF
 !
@@ -569,16 +426,14 @@ END IF
 !
 IF (PRESENT(PSSO_STDEV)) THEN
    !
-   ALLOCATE( ZSSO_STDEV( KI ))
+   CALL GET_SSO_STDEV_n('ASCII ', KI, ZFIELD1)
    !
-   CALL GET_SSO_STDEV_n('ASCII ', KI, ZSSO_STDEV)
-   !
-   IF (PRESENT(PSSO_STDEV)    ) PSSO_STDEV     = ZSSO_STDEV
-   !
-   DEALLOCATE( ZSSO_STDEV     )
+   PSSO_STDEV = ZFIELD1
    !
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_GET_SURF_VAR_N:GET_SURF_VAR_N',1,ZHOOK_HANDLE)
+!
+IF (LHOOK) CALL DR_HOOK('GET_SURF_VAR_N',1,ZHOOK_HANDLE)
+!
 !
 !==============================================================================
 !

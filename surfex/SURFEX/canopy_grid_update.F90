@@ -29,13 +29,17 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    07/2006 
+!!      S. Riette   Oct 2010 Vectorisation
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_CANOPY_GRID
 !
 IMPLICIT NONE
 !
@@ -54,7 +58,9 @@ REAL, DIMENSION(KI,KLVL), INTENT(INOUT) :: PDZF      ! depth between canopy leve
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-INTEGER :: IL                     ! latest level below forcing height
+INTEGER, DIMENSION(SIZE(PZ,1))            :: IL     ! latest level below forcing height
+INTEGER, DIMENSION(SIZE(PZ,1),SIZE(PZ,2)) :: ILEVEL ! to test if level is high enough
+!
 INTEGER :: ICOUNT                 ! number of layers above forcing height, these must be changed
 INTEGER :: JLAYER                 ! loop counter on layers
 INTEGER :: JI                     ! loop counter on points
@@ -79,27 +85,23 @@ PZ(:,KLVL) = PZFORC(:)
 !*    2.  all canopy levels remaining above forcing height are relocated below
 !         --------------------------------------------------------------------
 !
+! determination of levels below forcing height, low enough
+ILEVEL=0
 DO JI=1,KI
-  ! determination of latest level below forcing height
-  IL = COUNT( PZ(JI,:KLVL-1) < PZFORC(JI))
+  DO JLAYER=1,KLVL-1
+    IF( PZFORC(JI) > PZF(JI,JLAYER+1) + 0.25 * PDZ(JI,JLAYER) .AND. &
+        PZ(JI,JLAYER) < PZFORC(JI) ) ILEVEL(JI,JLAYER) = JLAYER
+  ENDDO
+  ! determination of latest level from the ones selected before
+  IL(JI)=MAXVAL(ILEVEL(JI,1:KLVL-1))
   !
-  DO
-    IF (IL==0) THEN
-      ZZTOP=0.
-      EXIT
-    END IF
-    !
-    !* determination grid top of this level
-    ZZTOP = PZF(JI,IL+1)
-    !* if level is high enough, OK
-    IF (PZFORC(JI)>ZZTOP+0.25*PDZ(JI,IL)) EXIT
-    !* otherwise, goes one level below
-    IL = IL-1
-  END DO
-  ICOUNT = KLVL-IL-1
-  ZDZ = 2. * (PZ(JI,KLVL)-ZZTOP) / (2*ICOUNT+1)
+  ICOUNT = KLVL-IL(JI)-1
+  !
+  !* determination grid top of this level
+  ZZTOP = PZF(JI,IL(JI)+1) ! ZZTOP=0 for IL=0
+  ZDZ   = 2. * ( PZ(JI,KLVL)-ZZTOP ) / ( 2*ICOUNT+1 )
   DO JLAYER=1,ICOUNT
-    PZ(JI,JLAYER+IL) = ZZTOP + (JLAYER-0.5)*ZDZ
+    PZ(JI,JLAYER+IL(JI)) = ZZTOP + (JLAYER-0.5) * ZDZ
   END DO
 END DO
 !
@@ -123,8 +125,8 @@ DO JI=1,KI
     !
     !* rebuilds vertical grid from the bottom of each grid
     !
-    PZ(JI,KLVL-2) = 0.5*(PZF(JI,KLVL-2) + PZF(JI,KLVL-1))
-    PZ(JI,KLVL-1) = (2.*PZF(JI,KLVL-1) + PZ (JI,KLVL)) /3.
+    PZ(JI,KLVL-2) = 0.5 * ( PZF(JI,KLVL-2) + PZF(JI,KLVL-1) )
+    PZ(JI,KLVL-1) = ( 2.* PZF(JI,KLVL-1) + PZ (JI,KLVL) ) /3.
   END IF
 END DO
 !
@@ -132,6 +134,7 @@ END DO
 !         --------------------------
 !
 CALL CANOPY_GRID(KI,KLVL,PZ,PZF,PDZ,PDZF)
+!
 IF (LHOOK) CALL DR_HOOK('CANOPY_GRID_UPDATE',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------

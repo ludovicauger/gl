@@ -1,17 +1,4 @@
-!     ##########################
-      MODULE MODI_READ_TEB_n
-!     ##########################
-INTERFACE
-      SUBROUTINE READ_TEB_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
-!
-END SUBROUTINE READ_TEB_n
-!
-END INTERFACE
-END MODULE MODI_READ_TEB_n
-!
-!     #########################################
+!     #########
       SUBROUTINE READ_TEB_n(HPROGRAM)
 !     #########################################
 !
@@ -50,19 +37,22 @@ END MODULE MODI_READ_TEB_n
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 !
 USE MODD_TEB_n,          ONLY : NROOF_LAYER, XT_ROOF, XWS_ROOF, &
-                                 NROAD_LAYER, XT_ROAD, XWS_ROAD, &
-                                 NWALL_LAYER, XT_WALL,           &
-                                 XTI_BLD, XTI_ROAD,              &
-                                 TSNOW_ROOF, TSNOW_ROAD,         &
-                                 XT_CANYON, XQ_CANYON 
+                                  NROAD_LAYER, XT_ROAD, XWS_ROAD, &
+                                  NWALL_LAYER, XT_WALL,           &
+                                  XTI_BLD, XTI_ROAD,              &
+                                  TSNOW_ROOF, TSNOW_ROAD,         &
+                                  XT_CANYON, XQ_CANYON  
 !
 USE MODI_READ_SURF
 !
 USE MODI_READ_GR_SNOW
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_GET_TYPE_DIM_n
 !
 IMPLICIT NONE
 !
@@ -89,7 +79,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* 1D physical dimension
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_TEB_N:READ_TEB_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_TEB_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_TOWN'
 CALL GET_TYPE_DIM_n('TOWN  ',ILU)
 !
@@ -178,7 +168,7 @@ XQ_CANYON(:) = 0.
 !
 YRECFM='Q_CANYON'
 CALL READ_SURF(HPROGRAM,YRECFM,XQ_CANYON(:),IRESP)
-IF (LHOOK) CALL DR_HOOK('MODI_READ_TEB_N:READ_TEB_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_TEB_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

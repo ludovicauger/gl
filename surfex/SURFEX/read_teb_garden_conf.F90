@@ -1,17 +1,4 @@
-!     #############################
-      MODULE MODI_READ_TEB_GARDEN_CONF
-!     #############################
-INTERFACE
-      SUBROUTINE READ_TEB_GARDEN_CONF(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
-!
-END SUBROUTINE READ_TEB_GARDEN_CONF
-!
-END INTERFACE
-END MODULE MODI_READ_TEB_GARDEN_CONF
-!
-!     #######################################################
+!     #########
       SUBROUTINE READ_TEB_GARDEN_CONF(HPROGRAM)
 !     #######################################################
 !
@@ -63,6 +50,7 @@ USE MODN_DEEPSOIL_GARDEN
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -86,7 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* get output listing file logical unit
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_TEB_GARDEN_CONF_N:READ_TEB_GARDEN_CONF_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_TEB_GARDEN_CONF',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !* open namelist file
@@ -108,8 +96,8 @@ CALL TEST_NAM_VAR_SURF(ILUOUT,'CASSIM',CASSIM,'PLUS ','2DVAR','AVERA')
 !* close namelist file
 !
 CALL CLOSE_NAMELIST(HPROGRAM,INAM)
+IF (LHOOK) CALL DR_HOOK('READ_TEB_GARDEN_CONF',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_TEB_GARDEN_CONF_N:READ_TEB_GARDEN_CONF_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 !* surface time-step forced by the atmosphere

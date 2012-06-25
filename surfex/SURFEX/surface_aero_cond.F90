@@ -1,46 +1,5 @@
-    MODULE MODI_SURFACE_AERO_COND
-!
-!
-!
-INTERFACE SURFACE_AERO_COND
-!
-!
-    SUBROUTINE SURFACE_AERO_COND_1D(PRI, PZREF, PUREF, PVMOD, PZ0,&
-                                     PZ0H, PAC, PRA, PCH           ) 
-!
-!
-!*      0.1    declarations of arguments 
-!
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PRI      ! Richardson number
-REAL, DIMENSION(:), INTENT(IN)    :: PVMOD    ! module of the horizontal wind
-REAL, DIMENSION(:), INTENT(IN)    :: PZREF    ! reference height of the first
-                                              ! atmospheric level
-REAL, DIMENSION(:), INTENT(IN)    :: PUREF    ! reference height of the wind
-                                              ! NOTE this is different from ZZREF
-                                              ! ONLY in stand-alone/forced mode,
-                                              ! NOT when coupled to a model (MesoNH)
-REAL, DIMENSION(:), INTENT(IN)    :: PZ0      ! roughness length for momentum
-REAL, DIMENSION(:), INTENT(IN)    :: PZ0H     ! roughness length for heat
-!
-REAL, DIMENSION(:), INTENT(OUT)   :: PAC      ! aerodynamical conductance
-REAL, DIMENSION(:), INTENT(OUT)   :: PRA      ! aerodynamical resistance
-REAL, DIMENSION(:), INTENT(OUT)   :: PCH      ! drag coefficient for heat
-!
-END SUBROUTINE SURFACE_AERO_COND_1D
-!
-! 
-END INTERFACE
-!
-!
-!
-END MODULE MODI_SURFACE_AERO_COND
-!
-!-------------------------------------------------------------------------------
-!-------------------------------------------------------------------------------
-!
 !   ######################################################################
-    SUBROUTINE SURFACE_AERO_COND_1D(PRI, PZREF, PUREF, PVMOD, PZ0,&
+    SUBROUTINE SURFACE_AERO_COND(PRI, PZREF, PUREF, PVMOD, PZ0,&
                                      PZ0H, PAC, PRA, PCH           ) 
 !   ######################################################################
 !
@@ -143,7 +102,7 @@ PH    (X) = 0.5802 - 0.1571*X + 0.0327*X*X - 0.0026*X*X*X
 !*       4.     Surface aerodynamic resistance for heat transfers
 !               -------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SURFACE_AERO_COND:SURFACE_AERO_COND_1D',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SURFACE_AERO_COND',0,ZHOOK_HANDLE)
 ZVMOD(:) = WIND_THRESHOLD(PVMOD(:),PUREF(:))
 !
 DO JJ=1,SIZE(PRI)
@@ -188,8 +147,8 @@ DO JJ=1,SIZE(PRI)
   PCH(JJ) = 1. / (PRA(JJ) * ZVMOD(JJ))
 !
 ENDDO
-IF (LHOOK) CALL DR_HOOK('MODI_SURFACE_AERO_COND:SURFACE_AERO_COND_1D',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SURFACE_AERO_COND',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-END SUBROUTINE SURFACE_AERO_COND_1D
+END SUBROUTINE SURFACE_AERO_COND

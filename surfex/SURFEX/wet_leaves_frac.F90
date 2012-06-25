@@ -1,50 +1,4 @@
-    MODULE MODI_WET_LEAVES_FRAC 
-!
-!
-!
-INTERFACE
-!
-!
-    SUBROUTINE WET_LEAVES_FRAC(PWRM, PVEG, PWRMAX_CF, PZ0, PLAI, PWRMAX, PDELTA)
-!
-!
-!*      0.1    declarations of arguments 
-!
-!
-REAL, DIMENSION(:), INTENT(IN)   :: PWRM
-!                                     PWRM    = liquid water retained on the foliage
-!                                               of the vegetation
-!
-REAL, DIMENSION(:), INTENT(IN)   :: PVEG, PWRMAX_CF, PLAI, PZ0
-!                                     PVEG = vegetation fraction
-!                                     PLAI = leaf area index
-!                                     PWRMAX_CF = coefficient for maximum water interception 
-!                                                 storage capacity on the vegetation (kg/m2)
-!                                     PZ0  = roughness length
-!
-!
-REAL, DIMENSION(:), INTENT(OUT)  :: PWRMAX
-!                                     PWRMAX = maximum equivalent water content
-!                                              in the vegetation canopy
-!
-REAL, DIMENSION(:), INTENT(OUT)  :: PDELTA
-!                                     PDELTA = fraction of the foliage covered
-!                                              by intercepted water
-!
-!
-!
-END SUBROUTINE WET_LEAVES_FRAC
-!
-!
-! 
-END INTERFACE
-!
-!
-!
-END MODULE MODI_WET_LEAVES_FRAC
-!
-!
-!   ############################################################################
+!     #########
     SUBROUTINE WET_LEAVES_FRAC(PWRM, PVEG, PWRMAX_CF, PZ0, PLAI, PWRMAX, PDELTA)
 !   ############################################################################
 !
@@ -88,6 +42,7 @@ END MODULE MODI_WET_LEAVES_FRAC
 !
 USE MODD_SURF_ATM, ONLY : XDELTA_MAX
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -124,19 +79,19 @@ REAL, DIMENSION(:), INTENT(OUT)  :: PDELTA
 !
 REAL, DIMENSION(SIZE(PVEG)) :: ZCOEF,          &
 !                                              ZCOEF = work array
-                                ZWR,            &
+                                 ZWR,            &
 !                                              Interception reservoir limited by WRMAX
-                                ZDELTA_LOW,     &
+                                 ZDELTA_LOW,     &
 !                                              ZDELTA_LOW = fraction of the foliage covered
 !                                              by intercepted water for low vegetation
-                                ZDELTA_HIGH 
+                                 ZDELTA_HIGH  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                                              ZDELTA_HIGH = fraction of the foliage covered
 !                                              by intercepted water for high vegetation
 
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WET_LEAVES_FRAC:WET_LEAVES_FRAC',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WET_LEAVES_FRAC',0,ZHOOK_HANDLE)
 PDELTA(:) = 0.
 !
 !*       2.     FRACTION OF THE FOLIAGE COVERED BY INTERCEPTED WATER (DELTA)
@@ -186,7 +141,7 @@ WHERE (PVEG(:)>0. .AND. PWRMAX>0.)
 END WHERE
 !
 PDELTA(:) = MIN(XDELTA_MAX,PDELTA(:)) 
-IF (LHOOK) CALL DR_HOOK('MODI_WET_LEAVES_FRAC:WET_LEAVES_FRAC',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WET_LEAVES_FRAC',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

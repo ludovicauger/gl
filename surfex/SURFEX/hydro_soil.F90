@@ -1,115 +1,14 @@
-!     ######spl
-      MODULE MODI_HYDRO_SOIL
-!     #################
-!
-!
-!
-INTERFACE
-!
-!
-!
+!     #########
       SUBROUTINE HYDRO_SOIL(HISBA,                                        &
-                        PTSTEP,                                            &
-                        PLETR, PLEG, PPG, PEVAPCOR,                        &
-                        PWDRAIN,                                           &
-                        PC1, PC2, PC3, PC4B, PC4REF, PWGEQ,                &
-                        PD_G2, PD_G3, PWSAT, PWFC,                         &
-                        PDWGI1, PDWGI2, PLEGI, PD_G1, PCT,                 &
-                        PTG,                                               &
-                        PWG1, PWG2, PWG3, PWGI1, PWGI2,                    &
-                        PDRAIN, HKSAT, PWWILT                              ) 
-!
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=*),     INTENT(IN)   :: HISBA   ! type of ISBA version:
-!                                             ! '2-L' (default)
-!                                             ! '3-L'
-!
-REAL, INTENT(IN)                  :: PTSTEP
-!                                      timestep of the integration (s)
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PD_G1
-!                                      depth of surface ice reservoir (m)
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PLETR, PLEG, PPG, PEVAPCOR
-!                                      PLETR    = evapotranspiration of the vegetation (W m-2)
-!                                      PLEG     = latent heat of evaporation over the ground (W m-2)
-!                                      PPG      = total water reaching the ground (kg m-2 s-1)
-!                                      PEVAPCOR = correction for any excess evaporation 
-!                                                from snow as it completely ablates (kg m-2 s-1)
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PWDRAIN  ! minimum Wg for drainage (m3 m-3)
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PC1, PC2, PWGEQ, PCT
-REAL, DIMENSION(:,:), INTENT(IN)  :: PC3
-!                                      soil coefficients
-!                                      C1, C2 = coefficients for the moisture calculations (-)
-!                                      C3     = coefficient for drainage calculation (m)
-!                                      PWGEQ  = equilibrium surface volumetric moisture (m3 m-3)
-!                                      PCT    = grid-averaged heat capacity (K m2 J-1)
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PD_G2, PD_G3, PWSAT, PWFC
-!                                      PD_G2 = root depth (m)
-!                                      PD_G3 = depth of the soil column (m)
-!                                      PWSAT = saturation volumetric water content
-!                                              of the soil (m3 m-3)
-!                                      PWFC  = field capacity volumetric water
-!                                              content (m3 m-3)
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PC4B, PC4REF
-!                                      PC4REF, PC4B = fiiting soil paramter for vertical 
-!                                      diffusion (C4) (-)
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PDWGI1, PDWGI2, PLEGI
-!                                      PDWGI1 = surface layer liquid water equivalent 
-!                                               volumetric ice content time tendency (m3 m-3)
-!                                      PDWGI2 = deep-soil layer liquid water equivalent  
-!                                               volumetric ice content time tendency  (m3 m-3)
-!                                      PLEGI  = surface soil ice sublimation (W m-2)
-!
-!
-REAL, DIMENSION(:), INTENT(INOUT) :: PTG
-!                                      PTG = surface temperature at 't' (K)
-!
-REAL, DIMENSION(:), INTENT(INOUT) :: PWG1, PWG2, PWG3, PWGI1, PWGI2
-REAL, DIMENSION(:), INTENT(OUT)   :: PDRAIN
-!                                      PWG1   = near-surface soil moisture at 't+dt' (m3 m-3)
-!                                      PWG2   = bulk root-soil moisture at 't+dt' (m3 m-3)
-!                                      PWG3   = bulk deep-soil moisture at 't+dt' (m3 m-3)
-!                                      PWGI1  = bulk surface-soil ice at 't+dt' (m3 m-3)
-!                                      PWGI2  = bulk deep-soil ice at 't+dt' (m3 m-3)
-!                                      PDRAIN = drainage (kg m-2 s-1)
-!
-CHARACTER(LEN=*),     INTENT(IN)  :: HKSAT      ! soil hydraulic profil option
-!                                               ! 'DEF'  = ISBA homogenous soil
-!                                               ! 'SGH'  = ksat exponential decay
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PWWILT
-!                                    PWWILT = wilting point volumetric water
-!                                             content (m3 m-3)
-!
-!
-END SUBROUTINE HYDRO_SOIL
-!
-!
-!
-END INTERFACE
-!
-!
-!
-END MODULE MODI_HYDRO_SOIL
-!     ######spl
-      SUBROUTINE HYDRO_SOIL(HISBA,                                        &
-                        PTSTEP,                                            &
-                        PLETR, PLEG, PPG, PEVAPCOR,                        &
-                        PWDRAIN,                                           &
-                        PC1, PC2, PC3, PC4B, PC4REF, PWGEQ,                &
-                        PD_G2, PD_G3, PWSAT, PWFC,                         &
-                        PDWGI1, PDWGI2, PLEGI, PD_G1, PCT,                 &
-                        PTG,                                               &
-                        PWG1, PWG2, PWG3, PWGI1, PWGI2,                    &
-                        PDRAIN, HKSAT, PWWILT                              ) 
+                         PTSTEP,                                            &
+                         PLETR, PLEG, PPG, PEVAPCOR,                        &
+                         PWDRAIN,                                           &
+                         PC1, PC2, PC3, PC4B, PC4REF, PWGEQ,                &
+                         PD_G2, PD_G3, PWSAT, PWFC,                         &
+                         PDWGI1, PDWGI2, PLEGI, PD_G1, PCT,                 &
+                         PTG,                                               &
+                         PWG1, PWG2, PWG3, PWGI1, PWGI2,                    &
+                         PDRAIN, HKSAT, PWWILT                              )  
 !     #####################################################################
 !
 !!****  *HYDRO_SOIL*  
@@ -171,6 +70,7 @@ END MODULE MODI_HYDRO_SOIL
 !
 USE MODD_CSTS,     ONLY : XLVTT, XRHOLW, XLMTT, XLSTT, XDAY
 USE MODD_ISBA_PAR, ONLY : XWGMIN
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -268,9 +168,9 @@ REAL, DIMENSION(SIZE(PTG))   :: ZWSAT, ZWFC
 !
 REAL, DIMENSION(SIZE(PWG3))  :: ZC4
 REAL, DIMENSION(SIZE(PWG3))  :: ZWAVG, ZSINK2,                                    &
-                                 ZFACTOR, ZDRAINCF2, ZDRAINCF3, ZDRAIN2,           &
-                                 ZDELTA2, ZDELTA3, ZDELTA22, ZDELTA33,             &
-                                 ZWDRAIN2, ZWDRAIN3 
+                                  ZFACTOR, ZDRAINCF2, ZDRAINCF3, ZDRAIN2,           &
+                                  ZDELTA2, ZDELTA3, ZDELTA22, ZDELTA33,             &
+                                  ZWDRAIN2, ZWDRAIN3  
 !
 REAL, DIMENSION(SIZE(PWG3))  :: ZEXCESSF, ZA2, ZB2, ZC2, ZA3, ZB3, ZC3, ZWDRAIN, ZEXCESSFC
 !
@@ -284,7 +184,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !               --------------
 !
 !
-IF (LHOOK) CALL DR_HOOK('MODI_HYDRO_SOIL:HYDRO_SOIL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('HYDRO_SOIL',0,ZHOOK_HANDLE)
 ZWSAT(:)     = 0.
 ZWFC(:)      = 0.
 ZWWILT(:)    = 0.
@@ -357,8 +257,8 @@ DO JJ=1,SIZE(PTG)
 !                                           updated values for wg 
 !
   PWG1(JJ) = (PWG1(JJ) - PTSTEP * (PC1(JJ) * (ZEG(JJ) - PPG(JJ)) / XRHOLW    &
-                               -  PC2(JJ) * PWGEQ(JJ) / XDAY) )            &
-             / (1. + PTSTEP * PC2(JJ) / XDAY) 
+                                -  PC2(JJ) * PWGEQ(JJ) / XDAY) )            &
+              / (1. + PTSTEP * PC2(JJ) / XDAY)  
 !
 !
 ENDDO
@@ -385,7 +285,7 @@ IF (HISBA=='2-L') THEN
 
 !
     PWG2(JJ) = ZWG2M(JJ) - PTSTEP*(ZEG(JJ) + ZETR(JJ) - PPG(JJ))   &
-                 / (PD_G2(JJ) * XRHOLW) 
+                  / (PD_G2(JJ) * XRHOLW)  
 !
 !*       6.     DRAINAGE FROM THE DEEP SOIL
 !               ------------------
@@ -393,7 +293,7 @@ IF (HISBA=='2-L') THEN
     ZWDRAIN(JJ)   = PWDRAIN(JJ) * MAX(0.0, MIN(ZWFC(JJ),PWG2(JJ))-ZWLIM2(JJ))/(ZWFC(JJ)-ZWLIM2(JJ))
 
     ZDRAIN2(JJ)   =  MAX( MIN(ZWDRAIN(JJ),PWG2(JJ)) , PWG2(JJ)-ZWFC(JJ) )*PC3(JJ,1)      &
-                     / (PD_G2(JJ)*XDAY) * PTSTEP 
+                      / (PD_G2(JJ)*XDAY) * PTSTEP  
 !
 !                                      the deep-soil volumetric water content w2
 !                                      is modified consequently
@@ -414,7 +314,7 @@ ELSE
     IF (PD_G2(JJ) >= PD_G3(JJ)) THEN
 
       PWG2(JJ) = ZWG2M(JJ) - PTSTEP*(ZEG(JJ) + ZETR(JJ) - PPG(JJ))   &
-                   / (PD_G2(JJ) * XRHOLW) 
+                    / (PD_G2(JJ) * XRHOLW)  
 
 !*       6.     DRAINAGE FROM THE DEEP SOIL
 !               ------------------
@@ -423,7 +323,7 @@ ELSE
       ZWDRAIN(JJ) = PWDRAIN(JJ) * MAX(0.0, MIN(ZWFC(JJ),PWG2(JJ))-ZWLIM2(JJ))/(ZWFC(JJ)-ZWLIM2(JJ))
 
       ZDRAIN2(JJ) = MAX( MIN(ZWDRAIN(JJ),PWG2(JJ)) , PWG2(JJ)-ZWFC(JJ) )*PC3(JJ,1)        &
-                  / (PD_G2(JJ)*XDAY) * PTSTEP 
+                   / (PD_G2(JJ)*XDAY) * PTSTEP  
 
       PWG2(JJ)    = PWG2(JJ) -  ZDRAIN2(JJ)
       PWG3(JJ)    = PWG2(JJ)
@@ -457,12 +357,12 @@ ELSE
 ! evaluate inter-facial water content, grid factor, and diffusion coefficient:
 
       ZWAVG(JJ)     = ( ( (ZWG2M(JJ)**6)* PD_G2(JJ)          +                       &
-                          (ZWG3M(JJ)**6)*(PD_G3(JJ)-PD_G2(JJ)) )/PD_G3(JJ) )**(1./6.) 
+                           (ZWG3M(JJ)**6)*(PD_G3(JJ)-PD_G2(JJ)) )/PD_G3(JJ) )**(1./6.)  
 
       ZFACTOR(JJ)   = PD_G2(JJ)/(PD_G3(JJ)-PD_G2(JJ))
 
       ZC4    (JJ)   = PC4REF(JJ)*(ZWAVG(JJ)**PC4B(JJ))                &
-                    *(10.**(-PC4B(JJ)*PWGI2(JJ)/(PWSAT(JJ)-XWGMIN))) 
+                     *(10.**(-PC4B(JJ)*PWGI2(JJ)/(PWSAT(JJ)-XWGMIN)))  
 !
 ! calculate sources/sinks
 !
@@ -484,8 +384,8 @@ ELSE
       ZC3(JJ)       = 1.0 + PTSTEP*(ZDELTA3(JJ)*ZDRAINCF3(JJ) + ZFACTOR(JJ)*(ZC4(JJ)/XDAY)) 
       ZB3(JJ)       = PTSTEP*ZFACTOR(JJ)*(ZDELTA2(JJ)*ZDRAINCF2(JJ) + (ZC4(JJ)/XDAY) )/ZC3(JJ)
       ZA3(JJ)       = ( ZWG3M(JJ) + PTSTEP*(                                                 &
-                        - ZFACTOR(JJ)*ZDRAINCF2(JJ)*ZDELTA22(JJ)                               &
-                        +            ZDRAINCF3(JJ)*ZDELTA33(JJ)) )/ZC3(JJ) 
+                         - ZFACTOR(JJ)*ZDRAINCF2(JJ)*ZDELTA22(JJ)                               &
+                         +            ZDRAINCF3(JJ)*ZDELTA33(JJ)) )/ZC3(JJ)  
 !
 ! Advance volumetric water content values in time:
 ! system of 2 linear equations:
@@ -497,7 +397,7 @@ ELSE
 !                        the drainage computation in the above equations.
 !
       ZWDRAIN(JJ)   = (XRHOLW*PC3(JJ,2)/XDAY)*                                                 &
-                      ( ZDELTA3(JJ)*(PWG3(JJ)-PWFC(JJ)) + (1.0-ZDELTA3(JJ))*ZWDRAIN3(JJ) ) 
+                       ( ZDELTA3(JJ)*(PWG3(JJ)-PWFC(JJ)) + (1.0-ZDELTA3(JJ))*ZWDRAIN3(JJ) )  
 !
 ! As drainage is implicit, perform a check to prevent any negative drainage
 ! (can arise rarely and is generally negligible, but to ensure a high order conservation):
@@ -615,9 +515,7 @@ DO JJ=1,SIZE(PTG)
   IF (PWGI2(JJ) < 1.0E-10 * PTSTEP) PWGI2(JJ) = 0.
 !
 ENDDO
-IF (LHOOK) CALL DR_HOOK('MODI_HYDRO_SOIL:HYDRO_SOIL',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('HYDRO_SOIL',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE HYDRO_SOIL
-
-

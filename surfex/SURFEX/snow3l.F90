@@ -1,157 +1,19 @@
-!     ######spl
-      MODULE MODI_SNOW3L
-!     ##################
-!
-!
-INTERFACE
-!
-!
-      SUBROUTINE SNOW3L(HSNOWRES, OGLACIER,                             &
-               PPEW_A_COEF, PPEW_B_COEF,                                 &
-               PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,       &
-               PSNOWSWE,PSNOWRHO,PSNOWHEAT,PSNOWALB,                     &
-               PTSTEP,PPS,PSR,PRR,PPSN3L,                                &
-               PTA,PTG,PSW_RAD,PQA,PVMOD,PLW_RAD,PRHOA,                  &
-               PUREF,PEXNS,PEXNA,PDIRCOSZW,                              &
-               PZREF,PZ0,PZ0EFF,PZ0H,PALB,                               &
-               PSOILCOND,PD_G,                                           &
-               PSNOWLIQ,PSNOWTEMP,PSNOWDZ,                               &
-               PTHRUFAL,PGRNDFLUX,PEVAPCOR,PRNSNOW,PHSNOW,PGFLUXSNOW,    &
-               PHPSNOW,PLES3L,PLEL3L,PEVAP,                              &
-               PEMISNOW,PCDSNOW,PUSTAR,PCHSNOW,PSNOWHMASS,               &
-               PPERMSNOWFRAC                                             ) 
-!
-!
-!*      0.1    declarations of arguments
-!
-REAL, INTENT(IN)                  :: PTSTEP
-!                                    PTSTEP    = time step of the integration
-!
-CHARACTER(LEN=*),     INTENT(IN)  :: HSNOWRES
-!                                    HSNOWRES  = ISBA-SNOW3L turbulant exchange option
-!                                    'DEF' = Default: Louis (ISBA: Noilhan and Mahfouf 1996)
-!                                    'RIL' = Limit Richarson number under very stable
-!                                            conditions (currently testing)
-LOGICAL, INTENT(IN)               :: OGLACIER   ! True = Over permanent snow and ice, 
-!                                                     initialise WGI=WSAT,
-!                                                     Hsnow>=10m and allow 0.8<SNOALB<0.85
-                                                ! False = No specific treatment
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PPS, PTA, PSW_RAD, PQA,                       &
-                                        PVMOD, PLW_RAD, PSR, PRR 
-!                                      PSW_RAD = incoming solar radiation (W/m2)
-!                                      PLW_RAD = atmospheric infrared radiation (W/m2)
-!                                      PRR     = rain rate [kg/(m2 s)]
-!                                      PSR     = snow rate (SWE) [kg/(m2 s)]
-!                                      PTA     = atmospheric temperature at level za (K)
-!                                      PVMOD   = modulus of the wind parallel to the orography (m/s)
-!                                      PPS     = surface pressure
-!                                      PQA     = atmospheric specific humidity
-!                                                at level za
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PTG, PSOILCOND, PD_G, PPSN3L
-!                                      PTG       = Surface soil temperature (effective
-!                                                  temperature the of layer lying below snow)
-!                                      PSOILCOND = soil thermal conductivity [W/(m K)]
-!                                      PD_G      = Assumed first soil layer thickness (m)
-!                                                  Used to calculate ground/snow heat flux
-!                                      PPSN3L    = snow fraction
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PZREF, PUREF, PEXNS, PEXNA, PDIRCOSZW, PRHOA, PZ0, PZ0EFF, &
-                                      PALB, PZ0H, PPERMSNOWFRAC 
-!                                      PZ0EFF    = roughness length for momentum
-!                                      PZ0       = grid box average roughness length
-!                                      PZ0H      = grid box average roughness length for heat
-!                                      PZREF     = reference height of the first
-!                                                  atmospheric level
-!                                      PUREF     = reference height of the wind
-!                                      PRHOA     = air density
-!                                      PEXNS     = Exner function at surface
-!                                      PEXNA     = Exner function at lowest atmos level
-!                                      PDIRCOSZW = Cosinus of the angle between the
-!                                                  normal to the surface and the vertical
-!                                      PALB      = soil/vegetation albedo
-!                                      PPERMSNOWFRAC  = fraction of permanet snow/ice
-!
-!
-REAL, DIMENSION(:), INTENT(IN)      :: PPEW_A_COEF, PPEW_B_COEF,                   &
-                                        PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF,      &
-                                        PPEQ_B_COEF 
-!                                      PPEW_A_COEF = wind coefficient
-!                                      PPEW_B_COEF = wind coefficient
-!                                      PPET_A_COEF = A-air temperature coefficient
-!                                      PPET_B_COEF = B-air temperature coefficient
-!                                      PPEQ_A_COEF = A-air specific humidity coefficient
-!                                      PPEQ_B_COEF = B-air specific humidity coefficient                                       
-!
-REAL, DIMENSION(:), INTENT(INOUT) :: PSNOWALB
-!                                      PSNOWALB = Prognostic surface snow albedo
-!                                                 (does not include anything but
-!                                                 the actual snow cover)
-!
-REAL, DIMENSION(:,:), INTENT(INOUT):: PSNOWHEAT, PSNOWRHO, PSNOWSWE
-!                                      PSNOWHEAT = Snow layer(s) heat content (J/m2)
-!                                      PSNOWRHO  = Snow layer(s) averaged density (kg/m3)
-!                                      PSNOWSWE  = Snow layer(s) liquid Water Equivalent (SWE:kg m-2)
-!
-REAL, DIMENSION(:,:), INTENT(OUT) :: PSNOWLIQ, PSNOWTEMP, PSNOWDZ
-!                                      ZSNOWLIQ  = Snow layer(s) liquid water content (m)
-!                                      ZSNOWTEMP = Snow layer(s) average temperature (K)
-!                                      PSNOWDZ   = Snow layer(s) thickness (m)
-!
-REAL, DIMENSION(:), INTENT(OUT)   :: PTHRUFAL, PGRNDFLUX, PEVAPCOR
-!                                      PTHRUFAL  = rate that liquid water leaves snow pack:
-!                                                  paritioned into soil infiltration/runoff
-!                                                  by ISBA [kg/(m2 s)]
-!                                      PGRNDFLUX = soil/snow interface heat flux (W/m2)
-!                                      PEVAPCOR  = evaporation/sublimation correction term:
-!                                                  extract any evaporation exceeding the
-!                                                  actual snow cover (as snow vanishes)
-!                                                  and apply it as a surface soil water
-!                                                  sink. [kg/(m2 s)]
-!
-REAL, DIMENSION(:), INTENT(OUT)   :: PRNSNOW, PHSNOW, PGFLUXSNOW, PLES3L, PLEL3L, &
-                                        PHPSNOW, PCDSNOW, PUSTAR, PEVAP 
-!                                      PLES3L      = evaporation heat flux from snow (W/m2)
-!                                      PLEL3L      = sublimation (W/m2)
-!                                      PHPSNOW     = heat release from rainfall (W/m2)
-!                                      PRNSNOW     = net radiative flux from snow (W/m2)
-!                                      PHSNOW      = sensible heat flux from snow (W/m2)
-!                                      PGFLUXSNOW  = net heat flux from snow (W/m2)
-!                                      PCDSNOW     = drag coefficient for momentum over snow
-!                                      PUSTAR      = friction velocity over snow (m/s)
-!                                      PEVAP       = total evaporative flux (kg/m2/s)
-!
-REAL, DIMENSION(:), INTENT(OUT)   :: PCHSNOW, PEMISNOW, PSNOWHMASS
-!                                      PEMISNOW    = snow surface emissivity
-!                                      PCHSNOW     = drag coefficient for heat over snow
-!                                      PSNOWHMASS  = heat content change due to mass
-!                                                    changes in snowpack (J/m2): for budget
-!                                                    calculations only.
-!
-!
-END SUBROUTINE SNOW3L
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_SNOW3L
-!     ##########################################################################
-      SUBROUTINE SNOW3L(HSNOWRES, OGLACIER,                             &
-               PPEW_A_COEF, PPEW_B_COEF,                                 &
-               PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,       &
-               PSNOWSWE,PSNOWRHO,PSNOWHEAT,PSNOWALB,                     &
-               PTSTEP,PPS,PSR,PRR,PPSN3L,                                &
-               PTA,PTG,PSW_RAD,PQA,PVMOD,PLW_RAD, PRHOA,                 &
-               PUREF,PEXNS,PEXNA,PDIRCOSZW,                              &
-               PZREF,PZ0,PZ0EFF,PZ0H,PALB,                               &
-               PSOILCOND,PD_G,                                           &
-               PSNOWLIQ,PSNOWTEMP,PSNOWDZ,                               &
-               PTHRUFAL,PGRNDFLUX,PEVAPCOR,PRNSNOW,PHSNOW,PGFLUXSNOW,    &
-               PHPSNOW,PLES3L,PLEL3L,PEVAP,                              &
-               PEMISNOW,PCDSNOW,PUSTAR,PCHSNOW,PSNOWHMASS,               &
-               PPERMSNOWFRAC                                             ) 
+!     #########
+      SUBROUTINE SNOW3L(HSNOWRES, TPTIME, OGLACIER,                       &
+                PPEW_A_COEF, PPEW_B_COEF,                                 &
+                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,       &
+                PSNOWSWE,PSNOWRHO,PSNOWHEAT,PSNOWALB,                     &
+                PSNOWGRAN1,PSNOWGRAN2,PSNOWHIST,PSNOWAGE,                 &                
+                PTSTEP,PPS,PSR,PRR,PPSN3L,                                &
+                PTA,PTG,PSW_RAD,PQA,PVMOD,PLW_RAD, PRHOA,                 &
+                PUREF,PEXNS,PEXNA,PDIRCOSZW,                              &
+                PZREF,PZ0,PZ0EFF,PZ0H,PALB,                               &
+                PSOILCOND,PD_G,                                           &
+                PSNOWLIQ,PSNOWTEMP,PSNOWDZ,                               &
+                PTHRUFAL,PGRNDFLUX,PEVAPCOR,PRNSNOW,PHSNOW,PGFLUXSNOW,    &
+                PHPSNOW,PLES3L,PLEL3L,PEVAP,                              &
+                PEMISNOW,PCDSNOW,PUSTAR,PCHSNOW,PSNOWHMASS,               &
+                PPERMSNOWFRAC, PZENITH, PXLAT, PXLON                      )  
 !     ##########################################################################
 !
 !!****  *SNOW3L*
@@ -217,6 +79,8 @@ USE MODD_CSTS,     ONLY : XTT, XRHOLW, XLMTT, XCL
 !
 USE MODE_SNOW3L
 !
+USE MODD_TYPE_DATE_SURF, ONLY: DATE_TIME
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -227,6 +91,7 @@ IMPLICIT NONE
 !
 REAL, INTENT(IN)                    :: PTSTEP
 !                                      PTSTEP    = time step of the integration
+TYPE(DATE_TIME), INTENT(IN)         :: TPTIME      ! current date and time
 !
 CHARACTER(LEN=*),     INTENT(IN)    :: HSNOWRES
 !                                      HSNOWRES  = ISBA-SNOW3L turbulant exchange option
@@ -239,7 +104,7 @@ LOGICAL, INTENT(IN)                 :: OGLACIER   ! True = Over permanent snow a
                                                   ! False = No specific treatment
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PPS, PTA, PSW_RAD, PQA,                       &
-                                        PVMOD, PLW_RAD, PSR, PRR 
+                                         PVMOD, PLW_RAD, PSR, PRR  
 !                                      PSW_RAD = incoming solar radiation (W/m2)
 !                                      PLW_RAD = atmospheric infrared radiation (W/m2)
 !                                      PRR     = rain rate [kg/(m2 s)]
@@ -259,7 +124,7 @@ REAL, DIMENSION(:), INTENT(IN)    :: PTG, PSOILCOND, PD_G, PPSN3L
 !                                      PPSN3L    = snow fraction
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PZREF, PUREF, PEXNS, PEXNA, PDIRCOSZW, PRHOA, PZ0, PZ0EFF, &
-                                      PALB, PZ0H, PPERMSNOWFRAC 
+                                       PALB, PZ0H, PPERMSNOWFRAC  
 !                                      PZ0EFF    = roughness length for momentum
 !                                      PZ0       = grid box average roughness length
 !                                      PZ0H      = grid box average roughness length for heat
@@ -275,8 +140,8 @@ REAL, DIMENSION(:), INTENT(IN)    :: PZREF, PUREF, PEXNS, PEXNA, PDIRCOSZW, PRHO
 !                                      PPERMSNOWFRAC  = fraction of permanet snow/ice
 !
 REAL, DIMENSION(:), INTENT(IN)      :: PPEW_A_COEF, PPEW_B_COEF,                   &
-                                        PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF,      &
-                                        PPEQ_B_COEF 
+                                         PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF,      &
+                                         PPEQ_B_COEF  
 !                                      PPEW_A_COEF = wind coefficient
 !                                      PPEW_B_COEF = wind coefficient
 !                                      PPET_A_COEF = A-air temperature coefficient
@@ -293,6 +158,14 @@ REAL, DIMENSION(:,:), INTENT(INOUT):: PSNOWHEAT, PSNOWRHO, PSNOWSWE
 !                                      PSNOWHEAT = Snow layer(s) heat content (J/m2)
 !                                      PSNOWRHO  = Snow layer(s) averaged density (kg/m3)
 !                                      PSNOWSWE  = Snow layer(s) liquid Water Equivalent (SWE:kg m-2)
+!
+REAL, DIMENSION(:,:), INTENT(INOUT):: PSNOWGRAN1, PSNOWGRAN2, PSNOWHIST
+!                                      PSNOWGRAN1 = Snow layers grain feature 1
+!                                      PSNOWGRAN2 = Snow layer grain feature 2
+!                                      PSNOWHIST  = Snow layer grain historical
+!                                                   parameter (only for non
+!                                                   dendritic snow)
+REAL, DIMENSION(:,:), INTENT(INOUT) :: PSNOWAGE  ! Snow grain age
 !
 REAL, DIMENSION(:,:), INTENT(OUT) :: PSNOWLIQ, PSNOWTEMP, PSNOWDZ
 !                                      PSNOWLIQ  = Snow layer(s) liquid water content (m)
@@ -311,7 +184,7 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PTHRUFAL, PGRNDFLUX, PEVAPCOR
 !                                                  sink. [kg/(m2 s)]
 !
 REAL, DIMENSION(:), INTENT(OUT)   :: PRNSNOW, PHSNOW, PGFLUXSNOW, PLES3L, PLEL3L, &
-                                        PHPSNOW, PCDSNOW, PUSTAR, PEVAP 
+                                         PHPSNOW, PCDSNOW, PUSTAR, PEVAP  
 !                                      PLES3L      = evaporation heat flux from snow (W/m2)
 !                                      PLEL3L      = sublimation (W/m2)
 !                                      PHPSNOW     = heat release from rainfall (W/m2)
@@ -328,7 +201,8 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PCHSNOW, PEMISNOW, PSNOWHMASS
 !                                      PSNOWHMASS  = heat content change due to mass
 !                                                    changes in snowpack (J/m2): for budget
 !                                                    calculations only.
-!
+REAL, DIMENSION(:), INTENT(IN)    :: PZENITH ! solar zenith angle
+REAL, DIMENSION(:), INTENT(IN)    :: PXLAT,PXLON ! LAT/LON after packing
 !
 !*      0.2    declarations of local variables
 !
@@ -337,7 +211,7 @@ INTEGER JJ                                       ! Loop control
 INTEGER                            :: INLVLS     ! number of snow layers
 !
 REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: ZSNOWTEMP, ZSCAP, ZSNOWDZN, ZSCOND,    &
-                                                       ZRADSINK 
+                                                        ZRADSINK  
 !                                      ZSNOWTEMP  = Snow layer(s) averaged temperature (K)
 !                                      ZSCAP      = Snow layer(s) heat capacity [J/(K m3)]
 !                                      ZSNOWDZN   = Updated snow layer thicknesses (m)
@@ -345,7 +219,7 @@ REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: ZSNOWTEMP, ZSCAP, ZSNOWDZN
 !                                      ZRADSINK   = Snow solar Radiation source terms (W/m2)
 !
 REAL, DIMENSION(SIZE(PTA))          :: ZSNOW, ZSFCFRZ, ZTSTERM1, ZTSTERM2,                   &
-                                        ZCT, ZRA, ZSNOWFLUX, ZSNOWTEMPO1 
+                                         ZCT, ZRA, ZSNOWFLUX, ZSNOWTEMPO1  
 !                                      ZSNOW      = Total snow depth (m)
 !                                      ZCT        = inverse of the product of snow heat capacity
 !                                                   and layer thickness [(m2 K)/J]
@@ -361,7 +235,7 @@ LOGICAL, DIMENSION(SIZE(PTA))       :: GSFCMELT
 !                                                   for surface albedo calculation.
 !
 REAL, DIMENSION(SIZE(PTA))          :: ZRSRA, ZDQSAT, ZQSAT, ZRADXS, ZMELTXS, ZLIQHEATXS, &
-                                        ZLWUPSNOW, ZGRNDFLUXO 
+                                         ZLWUPSNOW, ZGRNDFLUXO  
 !                                      ZRSRA    = air density over aerodynamic resistance
 !                                      ZDQSAT   = derrivative of saturation specific humidity
 !                                      ZQSAT    = saturation specific humidity
@@ -379,7 +253,7 @@ REAL, DIMENSION(SIZE(PTA))          :: ZRSRA, ZDQSAT, ZQSAT, ZRADXS, ZMELTXS, ZL
 !                                                  completely melts during a timestep.
 !
 REAL, DIMENSION(SIZE(PTA))          :: ZVMOD_IC, ZTA_IC, ZQA_IC,                                   &
-                                        ZPET_A_COEF_T, ZPEQ_A_COEF_T, ZPET_B_COEF_T, ZPEQ_B_COEF_T 
+                                         ZPET_A_COEF_T, ZPEQ_A_COEF_T, ZPET_B_COEF_T, ZPEQ_B_COEF_T  
 !                                      ZVMOD_IC      = implicit lowest atmospheric level wind speed
 !                                      ZTA_IC        = implicit lowest atmospheric level air temperature
 !                                      ZQA_IC        = implicit lowest atmospheric level specific humidity
@@ -402,7 +276,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! is only used to diagnose the thickness at the beginning of this routine
 ! and it is updated at the end of this routine.
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3L',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3L',0,ZHOOK_HANDLE)
 PSNOWDZ(:,:) = PSNOWSWE(:,:)/PSNOWRHO(:,:)
 !
 INLVLS       = SIZE(PSNOWSWE(:,:),2)    ! total snow layers
@@ -423,7 +297,7 @@ END DO
 ! and add heat content of falling snow
 !
 CALL SNOW3LFALL(PTSTEP,OGLACIER,PSR,PTA,PVMOD,ZSNOW,PSNOWRHO,PSNOWDZ,    &
-                 PSNOWHEAT,PSNOWHMASS,PSNOWALB,PPERMSNOWFRAC) 
+                  PSNOWHEAT,PSNOWHMASS,PSNOWALB,PPERMSNOWFRAC)  
 !
 !
 !*       3.     Update grid/discretization
@@ -446,10 +320,10 @@ CALL SNOW3LTRANSF(ZSNOW,PSNOWDZ,ZSNOWDZN,PSNOWRHO,PSNOWHEAT)
 ZSCAP(:,:)     = SNOW3LSCAP(PSNOWRHO)
 !
 ZSNOWTEMP(:,:) = XTT + ( ((PSNOWHEAT(:,:)/PSNOWDZ(:,:))                   &
-                  + XLMTT*PSNOWRHO(:,:))/ZSCAP(:,:) ) 
+                   + XLMTT*PSNOWRHO(:,:))/ZSCAP(:,:) )  
                  !
 PSNOWLIQ(:,:)  = MAX(0.0,ZSNOWTEMP(:,:)-XTT)*ZSCAP(:,:)*                  &
-                  PSNOWDZ(:,:)/(XLMTT*XRHOLW) 
+                   PSNOWDZ(:,:)/(XLMTT*XRHOLW)  
 !
 ZSNOWTEMP(:,:) = MIN(XTT,ZSNOWTEMP(:,:))
 !
@@ -464,7 +338,7 @@ CALL SNOW3LCOMPACTN(PTSTEP,PSNOWRHO,PSNOWDZ,ZSNOWTEMP,ZSNOW)
 !
 ZSCAP(:,:)     = SNOW3LSCAP(PSNOWRHO)
 PSNOWHEAT(:,:) = PSNOWDZ(:,:)*( ZSCAP(:,:)*(ZSNOWTEMP(:,:)-XTT)        &
-                  - XLMTT*PSNOWRHO(:,:) ) + XLMTT*XRHOLW*PSNOWLIQ(:,:) 
+                   - XLMTT*PSNOWRHO(:,:) ) + XLMTT*XRHOLW*PSNOWLIQ(:,:)  
 !
 !
 !*       6.     Solar radiation transmission
@@ -474,7 +348,7 @@ PSNOWHEAT(:,:) = PSNOWDZ(:,:)*( ZSCAP(:,:)*(ZSNOWTEMP(:,:)-XTT)        &
 ! radiation transmission within the snowpack:
 !
 CALL SNOW3LRAD(ZSNOWDZMIN,PSW_RAD,PSNOWALB,PSNOWDZ,PSNOWRHO,  &
-                PALB,ZRADSINK,ZRADXS) 
+                 PALB,ZRADSINK,ZRADXS)  
 !
 !
 !*       7.     Heat transfer and surface energy budget
@@ -497,18 +371,18 @@ PHPSNOW(:) = 0.0
 ! and standard ISBA turbulent transfer formulation
 !
 CALL SNOW3LEBUD(HSNOWRES,                                                    &
-                 PPEW_A_COEF, PPEW_B_COEF,                                    &
-                 PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,          &
-                 ZSNOWDZMIN,                                                                  &
-                 PZREF,ZSNOWTEMP(:,1),PSNOWRHO(:,1),PSNOWLIQ(:,1),ZSCAP(:,1), &
-                 ZSCOND(:,1),ZSCOND(:,2),                                     &
-                 PUREF,PEXNS,PEXNA,PDIRCOSZW,PVMOD,                           &
-                 PLW_RAD,PSW_RAD,PTA,PQA,PPS,PTSTEP,                          &
-                 PSNOWDZ(:,1),PSNOWDZ(:,2),PSNOWALB,PZ0,PZ0EFF,PZ0H,          &
-                 ZSFCFRZ,ZRADSINK(:,1),PHPSNOW,                               &
-                 ZCT,PEMISNOW,PRHOA,ZTSTERM1,ZTSTERM2,ZRA,PCDSNOW,PCHSNOW,    &
-                 ZQSAT, ZDQSAT, ZRSRA, ZVMOD_IC,                                        &
-                 ZPET_A_COEF_T,ZPEQ_A_COEF_T,ZPET_B_COEF_T,ZPEQ_B_COEF_T      ) 
+                  PPEW_A_COEF, PPEW_B_COEF,                                    &
+                  PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,          &
+                  ZSNOWDZMIN,                                                                  &
+                  PZREF,ZSNOWTEMP(:,1),PSNOWRHO(:,1),PSNOWLIQ(:,1),ZSCAP(:,1), &
+                  ZSCOND(:,1),ZSCOND(:,2),                                     &
+                  PUREF,PEXNS,PEXNA,PDIRCOSZW,PVMOD,                           &
+                  PLW_RAD,PSW_RAD,PTA,PQA,PPS,PTSTEP,                          &
+                  PSNOWDZ(:,1),PSNOWDZ(:,2),PSNOWALB,PZ0,PZ0EFF,PZ0H,          &
+                  ZSFCFRZ,ZRADSINK(:,1),PHPSNOW,                               &
+                  ZCT,PEMISNOW,PRHOA,ZTSTERM1,ZTSTERM2,ZRA,PCDSNOW,PCHSNOW,    &
+                  ZQSAT, ZDQSAT, ZRSRA, ZVMOD_IC,                                        &
+                  ZPET_A_COEF_T,ZPEQ_A_COEF_T,ZPET_B_COEF_T,ZPEQ_B_COEF_T      )  
 !
 !
 ! Heat transfer: simple diffusion along the thermal gradient
@@ -516,22 +390,22 @@ CALL SNOW3LEBUD(HSNOWRES,                                                    &
 ZSNOWTEMPO1(:) = ZSNOWTEMP(:,1) ! save surface snow temperature before update
 !
 CALL SNOW3LSOLVT(PTSTEP,ZSNOWDZMIN,PSNOWDZ,ZSCOND,ZSCAP,PTG,                 &
-                  PSOILCOND,PD_G,ZRADSINK,ZCT,ZTSTERM1,ZTSTERM2,              &
-                  ZPET_A_COEF_T,ZPEQ_A_COEF_T,ZPET_B_COEF_T,ZPEQ_B_COEF_T,    &
-                  ZTA_IC,ZQA_IC,PGRNDFLUX,ZGRNDFLUXO,ZSNOWTEMP,ZSNOWFLUX      ) 
+                   PSOILCOND,PD_G,ZRADSINK,ZCT,ZTSTERM1,ZTSTERM2,              &
+                   ZPET_A_COEF_T,ZPEQ_A_COEF_T,ZPET_B_COEF_T,ZPEQ_B_COEF_T,    &
+                   ZTA_IC,ZQA_IC,PGRNDFLUX,ZGRNDFLUXO,ZSNOWTEMP,ZSNOWFLUX      )  
 !
 !
 !*       8.     Surface fluxes
 !               --------------
 !
 CALL SNOW3LFLUX(ZSNOWTEMP(:,1),PSNOWDZ(:,1),PEXNS,PEXNA,            &
-                 PCDSNOW,PVMOD,ZVMOD_IC,                             &
-                 PTSTEP,PSNOWALB,PSW_RAD,PEMISNOW,ZLWUPSNOW,PLW_RAD, &
-                 ZTA_IC,ZSFCFRZ,ZQA_IC,PHPSNOW,                                      &
-                 ZSNOWTEMPO1,ZSNOWFLUX,ZCT,ZRADSINK(:,1),            &
-                 ZQSAT,ZDQSAT,ZRSRA,                                 &
-                 PRNSNOW,PHSNOW,PGFLUXSNOW,PLES3L,PLEL3L,PEVAP,      &
-                 PUSTAR,GSFCMELT                                     )                 
+                  PCDSNOW,PVMOD,ZVMOD_IC,                             &
+                  PTSTEP,PSNOWALB,PSW_RAD,PEMISNOW,ZLWUPSNOW,PLW_RAD, &
+                  ZTA_IC,ZSFCFRZ,ZQA_IC,PHPSNOW,                                      &
+                  ZSNOWTEMPO1,ZSNOWFLUX,ZCT,ZRADSINK(:,1),            &
+                  ZQSAT,ZDQSAT,ZRSRA,                                 &
+                  PRNSNOW,PHSNOW,PGFLUXSNOW,PLES3L,PLEL3L,PEVAP,      &
+                  PUSTAR,GSFCMELT                                     )                  
 !
 !
 !*       9.     Snow melt
@@ -540,8 +414,8 @@ CALL SNOW3LFLUX(ZSNOWTEMP(:,1),PSNOWDZ(:,1),PEXNS,PEXNA,            &
 ! First Test to see if snow pack vanishes during this time step:
 !
 CALL SNOW3LGONE(PTSTEP,PPSN3L,PLEL3L,PLES3L,PSNOWRHO,                     &
-                 PSNOWHEAT,ZRADSINK(:,INLVLS),PEVAPCOR,PTHRUFAL,PGRNDFLUX, &
-                 PGFLUXSNOW,ZGRNDFLUXO,PSNOWDZ,PSNOWLIQ,ZSNOWTEMP,ZRADXS) 
+                  PSNOWHEAT,ZRADSINK(:,INLVLS),PEVAPCOR,PTHRUFAL,PGRNDFLUX, &
+                  PGFLUXSNOW,ZGRNDFLUXO,PSNOWDZ,PSNOWLIQ,ZSNOWTEMP,ZRADXS)  
 !
 ! Add radiation not absorbed by snow to soil/vegetation interface flux
 ! (for thin snowpacks):
@@ -551,7 +425,7 @@ PGRNDFLUX(:) = PGRNDFLUX(:) + ZRADXS(:)
 ! For "normal" melt: transform excess heat content into snow liquid:
 !
 CALL SNOW3LMELT(PTSTEP,ZSCAP,ZSNOWTEMP,PSNOWDZ,PSNOWRHO,  &
-                 PSNOWLIQ,ZMELTXS) 
+                  PSNOWLIQ,ZMELTXS)  
 !
 ! Add any excess heat for melting to underlying surface
 ! (for vanishingly thin snowpacks):
@@ -571,7 +445,7 @@ CALL SNOW3LREFRZ(PTSTEP,PRR,PSNOWRHO,ZSNOWTEMP,PSNOWDZ,PSNOWLIQ,PTHRUFAL)
 !               ------------------------------------------
 !
 CALL SNOW3LEVAPN(PPSN3L,PLES3L,PLEL3L,PTSTEP,ZSNOWTEMP(:,1),PSNOWRHO(:,1),  &
-                  PSNOWDZ(:,1),PSNOWLIQ(:,1),PEVAPCOR) 
+                   PSNOWDZ(:,1),PSNOWLIQ(:,1),PEVAPCOR)  
 !
 ! If all snow in uppermost layer evaporates/sublimates, re-distribute
 ! grid (below could be evoked for vanishingly thin snowpacks):
@@ -584,7 +458,7 @@ CALL SNOW3LEVAPGONE(PSNOWHEAT,PSNOWDZ,PSNOWRHO,ZSNOWTEMP,PSNOWLIQ)
 ! Snow clear sky albedo:
 !
 CALL SNOW3LALB(PSNOWALB,PTSTEP,PSNOWLIQ(:,1),PSNOWDZ(:,1),PSNOWRHO(:,1),   &
-                GSFCMELT,PSR,PPERMSNOWFRAC) 
+                 GSFCMELT,PSR,PPERMSNOWFRAC)  
 !
 !
 !*      13.     Update snow heat content:
@@ -598,7 +472,7 @@ CALL SNOW3LALB(PSNOWALB,PTSTEP,PSNOWLIQ(:,1),PSNOWDZ(:,1),PSNOWRHO(:,1),   &
 !
 DO JJ=1,INLVLS
    ZLIQHEATXS(:)  = MAX(0.0, PSNOWLIQ(:,JJ)*XRHOLW - 0.10*PSNOWDZ(:,JJ)*PSNOWRHO(:,JJ)) &
-                     *XLMTT/PTSTEP 
+                      *XLMTT/PTSTEP  
    PSNOWLIQ(:,JJ) = PSNOWLIQ(:,JJ) - ZLIQHEATXS(:)*PTSTEP/(XRHOLW*XLMTT)
    PSNOWLIQ(:,JJ) = MAX(0.0, PSNOWLIQ(:,JJ))
    PGRNDFLUX(:)   = PGRNDFLUX(:)   + ZLIQHEATXS(:)
@@ -609,12 +483,12 @@ PSNOWTEMP(:,:)    = ZSNOWTEMP(:,:)
 ZSCAP(:,:)        = SNOW3LSCAP(PSNOWRHO)
 !
 PSNOWHEAT(:,:)    = PSNOWDZ(:,:)*( ZSCAP(:,:)*(PSNOWTEMP(:,:)-XTT)        &
-                     - XLMTT*PSNOWRHO(:,:) ) + XLMTT*XRHOLW*PSNOWLIQ(:,:) 
+                      - XLMTT*PSNOWRHO(:,:) ) + XLMTT*XRHOLW*PSNOWLIQ(:,:)  
 !
 PSNOWSWE(:,:)     = PSNOWDZ(:,:)*PSNOWRHO(:,:)
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3L',1,ZHOOK_HANDLE)
 !
 !
+IF (LHOOK) CALL DR_HOOK('SNOW3L',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !
@@ -623,7 +497,7 @@ CONTAINS
 !####################################################################
 !####################################################################
 SUBROUTINE SNOW3LFALL(PTSTEP,OGLACIER,PSR,PTA,PVMOD,PSNOW,PSNOWRHO,PSNOWDZ, &
-                       PSNOWHEAT,PSNOWHMASS,PSNOWALB,PPERMSNOWFRAC) 
+                        PSNOWHEAT,PSNOWHMASS,PSNOWALB,PPERMSNOWFRAC)  
 !
 !!    PURPOSE
 !!    -------
@@ -662,8 +536,8 @@ INTEGER JJ
 INTEGER                             :: INLVLS
 !
 REAL, DIMENSION(SIZE(PTA))          :: ZSNOWFALL, ZRHOSNEW,        &
-                                        ZSNOW, ZSNOWTEMP,           &
-                                        ZSNOWFALL_DELTA, ZSCAP, ZANSMAX 
+                                         ZSNOW, ZSNOWTEMP,           &
+                                         ZSNOWFALL_DELTA, ZSCAP, ZANSMAX  
 !
 ! ISBA-ES CROCUS (Pahaut 1976): snowfall density coefficients:
 !
@@ -677,7 +551,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! 0. Initialize:
 ! ------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LFALL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LFALL',0,ZHOOK_HANDLE)
 ZRHOSNEW(:)     = XRHOSMIN_ES
 ZSNOWFALL(:)    = 0.0
 ZSCAP(:)        = 0.0
@@ -704,8 +578,8 @@ ZSNOWTEMP(:)  = XTT
 WHERE (PSR(:) > 0.0 .AND. PSNOWDZ(:,1)>0.)
   ZSCAP(:)      = SNOW3LSCAP(PSNOWRHO(:,1))
   ZSNOWTEMP(:)  = XTT + (PSNOWHEAT(:,1) +                              &
-                   XLMTT*PSNOWRHO(:,1)*PSNOWDZ(:,1))/                   &
-                   (ZSCAP(:)*MAX(XSNOWDMIN/INLVLS,PSNOWDZ(:,1))) 
+                    XLMTT*PSNOWRHO(:,1)*PSNOWDZ(:,1))/                   &
+                    (ZSCAP(:)*MAX(XSNOWDMIN/INLVLS,PSNOWDZ(:,1)))  
   ZSNOWTEMP(:)  = MIN(XTT, ZSNOWTEMP(:))
 END WHERE
 !
@@ -716,7 +590,7 @@ WHERE (PSR(:) > 0.0)
 ! Snowfall density: Following CROCUS (Pahaut 1976)
 !
    ZRHOSNEW(:)   = MAX(XRHOSMIN_ES, ZSNOWFALL_A_SN + ZSNOWFALL_B_SN*(PTA(:)-XTT)+         &
-                    ZSNOWFALL_C_SN*SQRT(PVMOD(:))) 
+                     ZSNOWFALL_C_SN*SQRT(PVMOD(:)))  
 !
 !
 ! Augment total pack depth:
@@ -730,7 +604,7 @@ WHERE (PSR(:) > 0.0)
 ! equivalent: in uppermost snow layer:
 !
    PSNOWRHO(:,1) = (PSNOWDZ(:,1)*PSNOWRHO(:,1) + ZSNOWFALL(:)*ZRHOSNEW(:))/     &
-                    (PSNOWDZ(:,1)+ZSNOWFALL(:)) 
+                     (PSNOWDZ(:,1)+ZSNOWFALL(:))  
    PSNOWDZ(:,1)  = PSNOWDZ(:,1) + ZSNOWFALL(:)
 !
 ! Add energy of snowfall to snowpack:
@@ -764,15 +638,15 @@ END WHERE
 !
 DO JJ=1,INLVLS
    PSNOWDZ(:,JJ)   = ZSNOWFALL_DELTA(:)*(ZSNOWFALL(:) /INLVLS) + &
-                      (1.0-ZSNOWFALL_DELTA(:))*PSNOWDZ(:,JJ) 
+                       (1.0-ZSNOWFALL_DELTA(:))*PSNOWDZ(:,JJ)  
 !
    PSNOWHEAT(:,JJ) = ZSNOWFALL_DELTA(:)*(PSNOWHMASS(:)/INLVLS) + &
-                      (1.0-ZSNOWFALL_DELTA(:))*PSNOWHEAT(:,JJ) 
+                       (1.0-ZSNOWFALL_DELTA(:))*PSNOWHEAT(:,JJ)  
 !
    PSNOWRHO(:,JJ)  = ZSNOWFALL_DELTA(:)*ZRHOSNEW(:)            + &
-                      (1.0-ZSNOWFALL_DELTA(:))*PSNOWRHO(:,JJ) 
+                       (1.0-ZSNOWFALL_DELTA(:))*PSNOWRHO(:,JJ)  
 ENDDO
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LFALL',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LFALL',1,ZHOOK_HANDLE)
 !
 !
 END SUBROUTINE SNOW3LFALL
@@ -780,7 +654,7 @@ END SUBROUTINE SNOW3LFALL
 !####################################################################
 !####################################################################
         SUBROUTINE SNOW3LCOMPACTN(PTSTEP,PSNOWRHO,PSNOWDZ,          &
-                    PSNOWTEMP,PSNOW                                  ) 
+                     PSNOWTEMP,PSNOW                                  )  
 !
 !!    PURPOSE
 !!    -------
@@ -814,8 +688,8 @@ INTEGER JJ
 INTEGER                             :: INLVLS
 !
 REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: ZSNOWRHO2, ZSETTLE, &
-                                                       ZVISCOCITY, ZSMASS, &
-                                                       ZWSNOWDZ 
+                                                        ZVISCOCITY, ZSMASS, &
+                                                        ZWSNOWDZ  
 !
 REAL, DIMENSION(SIZE(PSNOW))         :: ZSMASSC
 !
@@ -837,7 +711,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! 0. Initialization:
 ! ------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LCOMPACTN',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LCOMPACTN',0,ZHOOK_HANDLE)
 ZSNOWRHO2(:,:)  = PSNOWRHO(:,:)
 ZSETTLE(:,:)    = ZSNOWCMPCT_ACM
 ZVISCOCITY(:,:) = ZSNOWCMPCT_V0
@@ -864,14 +738,14 @@ WHERE(PSNOWRHO(:,:) < XRHOSMAX_ES)
 ! First calculate settling due to freshly fallen snow:
 !
    ZSETTLE(:,:)      = ZSNOWCMPCT_ACM*EXP(                                      &
-                       -ZSNOWCMPCT_BCM*(XTT-PSNOWTEMP(:,:))                      &
-                       -ZSNOWCMPCT_CCM*MAX(0.0,                                  &
-                        PSNOWRHO(:,:)-ZSNOWCMPCT_RHOD)) 
+                        -ZSNOWCMPCT_BCM*(XTT-PSNOWTEMP(:,:))                      &
+                        -ZSNOWCMPCT_CCM*MAX(0.0,                                  &
+                         PSNOWRHO(:,:)-ZSNOWCMPCT_RHOD))  
 !
 ! Snow viscocity:
 !
    ZVISCOCITY(:,:)   = ZSNOWCMPCT_V0*EXP( ZSNOWCMPCT_VT*(XTT-PSNOWTEMP(:,:)) +        &
-                        ZSNOWCMPCT_VR*PSNOWRHO(:,:) ) 
+                         ZSNOWCMPCT_VR*PSNOWRHO(:,:) )  
 !
 !
 ! Calculate snow density: compaction from weight/over-burden
@@ -879,8 +753,8 @@ WHERE(PSNOWRHO(:,:) < XRHOSMAX_ES)
 !
 !
    ZSNOWRHO2(:,:)      = PSNOWRHO(:,:) + PSNOWRHO(:,:)*PTSTEP*(          &
-                         (XG*ZSMASS(:,:)/ZVISCOCITY(:,:))                 &
-                        + ZSETTLE(:,:) ) 
+                          (XG*ZSMASS(:,:)/ZVISCOCITY(:,:))                 &
+                         + ZSETTLE(:,:) )  
 !
 !
 ! Conserve mass by decreasing grid thicknesses in response
@@ -904,7 +778,7 @@ END DO
 ! Update density (kg m-3):
 !
 PSNOWRHO(:,:)  = ZSNOWRHO2(:,:)
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LCOMPACTN',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LCOMPACTN',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
@@ -913,7 +787,7 @@ END SUBROUTINE SNOW3LCOMPACTN
 !####################################################################
 !####################################################################
         SUBROUTINE SNOW3LTRANSF(PSNOW,PSNOWDZ,PSNOWDZN,   &
-                                 PSNOWRHO,PSNOWHEAT        ) 
+                                  PSNOWRHO,PSNOWHEAT        )  
 !
 !!    PURPOSE
 !!    -------
@@ -932,7 +806,7 @@ IMPLICIT NONE
 REAL, DIMENSION(:), INTENT(IN)      :: PSNOW
 !
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PSNOWHEAT, PSNOWRHO, PSNOWDZ, &
-                                        PSNOWDZN 
+                                         PSNOWDZN  
 !
 !*      0.2    declarations of local variables
 !
@@ -943,10 +817,10 @@ INTEGER                             :: INLVLS
 REAL, DIMENSION(SIZE(PSNOW))        :: ZSUMHEAT, ZSUMSWE, ZSNOWMIX_DELTA
 !
 REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: ZSNOWRHON,     &
-                                        ZSNOWHEATN 
+                                         ZSNOWHEATN  
 !
 REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)-1) :: ZSNOWZO,     &
-                                        ZSNOWZN, ZSNOWDDZ, ZDELTA 
+                                         ZSNOWZN, ZSNOWDDZ, ZDELTA  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
@@ -954,7 +828,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! 0. Initialization:
 ! ------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LTRANSF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LTRANSF',0,ZHOOK_HANDLE)
 INLVLS = SIZE(PSNOWDZ(:,:),2)
 !
 !
@@ -986,52 +860,52 @@ WHERE(ZSNOWDDZ(:,:) > 0.0) ZDELTA(:,:) = 1.0
 ! Upper layer:
 !
 ZSNOWRHON(:,1)  = ( PSNOWDZ(:,1)*PSNOWRHO(:,1) + ZSNOWDDZ(:,1)*      &
-                   (     ZDELTA(:,1) *PSNOWRHO(:,2) +                 &
-                    (1.0-ZDELTA(:,1))*PSNOWRHO(:,1) ) )               &
-                   /PSNOWDZN(:,1) 
+                    (     ZDELTA(:,1) *PSNOWRHO(:,2) +                 &
+                     (1.0-ZDELTA(:,1))*PSNOWRHO(:,1) ) )               &
+                    /PSNOWDZN(:,1)  
 !
-ZSNOWHEATN(:,1) = PSNOWHEAT(:,1) + ZSNOWDDZ(:,1)*                    &
-                   ((    ZDELTA(:,1) *PSNOWHEAT(:,2)/PSNOWDZ(:,2)) +  &
-                   ((1.0-ZDELTA(:,1))*PSNOWHEAT(:,1)/PSNOWDZ(:,1)) ) 
+ZSNOWHEATN(:,1) = PSNOWHEAT(:,1) + ZSNOWDDZ(:,1)*                      &
+                    ((    ZDELTA(:,1) *PSNOWHEAT(:,2)/PSNOWDZ(:,2)) +  &
+                    ((1.0-ZDELTA(:,1))*PSNOWHEAT(:,1)/PSNOWDZ(:,1)) )  
 
 ! Lowest layer:
 !
 ZSNOWRHON(:,INLVLS)  = ( PSNOWDZ(:,INLVLS)*PSNOWRHO(:,INLVLS) -      &
-                          ZSNOWDDZ(:,INLVLS-1)*                       &
-                   (     ZDELTA(:,INLVLS-1) *PSNOWRHO(:,INLVLS) +     &
-                    (1.0-ZDELTA(:,INLVLS-1))*PSNOWRHO(:,INLVLS-1) ) ) &
-                   /PSNOWDZN(:,INLVLS) 
+                           ZSNOWDDZ(:,INLVLS-1)*                       &
+                    (     ZDELTA(:,INLVLS-1) *PSNOWRHO(:,INLVLS) +     &
+                     (1.0-ZDELTA(:,INLVLS-1))*PSNOWRHO(:,INLVLS-1) ) ) &
+                    /PSNOWDZN(:,INLVLS)  
 !
 ZSNOWHEATN(:,INLVLS) = PSNOWHEAT(:,INLVLS) - ZSNOWDDZ(:,INLVLS-1)*   &
-                   ((    ZDELTA(:,INLVLS-1) *PSNOWHEAT(:,INLVLS)/     &
-                         PSNOWDZ(:,INLVLS)) +                         &
-                   ((1.0-ZDELTA(:,INLVLS-1))*PSNOWHEAT(:,INLVLS-1)    &
-                         /PSNOWDZ(:,INLVLS-1)) ) 
+                    ((    ZDELTA(:,INLVLS-1) *PSNOWHEAT(:,INLVLS)/     &
+                          PSNOWDZ(:,INLVLS)) +                         &
+                    ((1.0-ZDELTA(:,INLVLS-1))*PSNOWHEAT(:,INLVLS-1)    &
+                          /PSNOWDZ(:,INLVLS-1)) )  
 !
 !
 ! Update interior layer mass and heat :
 !
 DO JJ=2,INLVLS-1
  ZSNOWRHON(:,JJ)  = ( PSNOWDZ(:,JJ)*PSNOWRHO(:,JJ)                   &
-                     - ZSNOWDDZ(:,JJ-1)*                              &
-                   (     ZDELTA(:,JJ-1) *PSNOWRHO(:,JJ) +             &
-                    (1.0-ZDELTA(:,JJ-1))*PSNOWRHO(:,JJ-1) )           &
-                     + ZSNOWDDZ(:,JJ)*                                &
-                   (     ZDELTA(:,JJ)   *PSNOWRHO(:,JJ+1) +           &
-                    (1.0-ZDELTA(:,JJ))  *PSNOWRHO(:,JJ) ) )           &
-                   /PSNOWDZN(:,JJ) 
+                      - ZSNOWDDZ(:,JJ-1)*                              &
+                    (     ZDELTA(:,JJ-1) *PSNOWRHO(:,JJ) +             &
+                     (1.0-ZDELTA(:,JJ-1))*PSNOWRHO(:,JJ-1) )           &
+                      + ZSNOWDDZ(:,JJ)*                                &
+                    (     ZDELTA(:,JJ)   *PSNOWRHO(:,JJ+1) +           &
+                     (1.0-ZDELTA(:,JJ))  *PSNOWRHO(:,JJ) ) )           &
+                    /PSNOWDZN(:,JJ)  
 !
  ZSNOWHEATN(:,JJ) = PSNOWHEAT(:,JJ)                                  &
-                     - ZSNOWDDZ(:,JJ-1)*                              &
-                   ((    ZDELTA(:,JJ-1) *PSNOWHEAT(:,JJ)              &
-                         /PSNOWDZ(:,JJ)) +                            &
-                   ((1.0-ZDELTA(:,JJ-1))*PSNOWHEAT(:,JJ-1)            &
-                         /PSNOWDZ(:,JJ-1)) )                          &
-                     + ZSNOWDDZ(:,JJ)*                                &
-                   ((    ZDELTA(:,JJ) *PSNOWHEAT(:,JJ+1)              &
-                         /PSNOWDZ(:,JJ+1)) +                          &
-                   ((1.0-ZDELTA(:,JJ))*PSNOWHEAT(:,JJ)                &
-                         /PSNOWDZ(:,JJ)) ) 
+                      - ZSNOWDDZ(:,JJ-1)*                              &
+                    ((    ZDELTA(:,JJ-1) *PSNOWHEAT(:,JJ)              &
+                          /PSNOWDZ(:,JJ)) +                            &
+                    ((1.0-ZDELTA(:,JJ-1))*PSNOWHEAT(:,JJ-1)            &
+                          /PSNOWDZ(:,JJ-1)) )                          &
+                      + ZSNOWDDZ(:,JJ)*                                &
+                    ((    ZDELTA(:,JJ) *PSNOWHEAT(:,JJ+1)              &
+                          /PSNOWDZ(:,JJ+1)) +                          &
+                    ((1.0-ZDELTA(:,JJ))*PSNOWHEAT(:,JJ)                &
+                          /PSNOWDZ(:,JJ)) )  
 ENDDO
 !
 !
@@ -1062,13 +936,13 @@ END DO
 !
 DO JJ=1,INLVLS
    ZSNOWHEATN(:,JJ) = ZSNOWMIX_DELTA(:)*(ZSUMHEAT(:)/INLVLS)  + &
-                       (1.0-ZSNOWMIX_DELTA(:))*ZSNOWHEATN(:,JJ) 
+                        (1.0-ZSNOWMIX_DELTA(:))*ZSNOWHEATN(:,JJ)  
 !
    PSNOWDZN(:,JJ)   = ZSNOWMIX_DELTA(:)*(PSNOW(:)/INLVLS)     + &
-                       (1.0-ZSNOWMIX_DELTA(:))*PSNOWDZN(:,JJ) 
+                        (1.0-ZSNOWMIX_DELTA(:))*PSNOWDZN(:,JJ)  
 !
    ZSNOWRHON(:,JJ)  = ZSNOWMIX_DELTA(:)*(ZSUMSWE(:)/PSNOW(:)) + &
-                       (1.0-ZSNOWMIX_DELTA(:))*ZSNOWRHON(:,JJ) 
+                        (1.0-ZSNOWMIX_DELTA(:))*ZSNOWRHON(:,JJ)  
 ENDDO
 !
 ! 5. Update mass (density and thickness) and heat:
@@ -1077,7 +951,7 @@ ENDDO
 PSNOWRHO(:,:)   = ZSNOWRHON(:,:)
 PSNOWDZ(:,:)    = PSNOWDZN(:,:)
 PSNOWHEAT(:,:)  = ZSNOWHEATN(:,:)
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LTRANSF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LTRANSF',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------
@@ -1087,7 +961,7 @@ END SUBROUTINE SNOW3LTRANSF
 !####################################################################
 !####################################################################
         SUBROUTINE SNOW3LALB(PALBEDOSC,PTSTEP,PSNOWLIQ,PSNOWDZ,     &
-                              PSNOWRHO,OSFCMELT,PSR,PPERMSNOWFRAC) 
+                               PSNOWRHO,OSFCMELT,PSR,PPERMSNOWFRAC)  
 !
 !!    PURPOSE
 !!    -------
@@ -1101,7 +975,7 @@ END SUBROUTINE SNOW3LTRANSF
 !
 USE MODD_CSTS,     ONLY : XDAY
 USE MODD_SNOW_PAR, ONLY : XWCRN, XANSMAX, XANSMIN, XANS_TODRY, &
-                           XSNOWDMIN, XANS_T, XAGLAMIN, XAGLAMAX                       
+                            XSNOWDMIN, XANS_T, XAGLAMIN, XAGLAMAX                        
 !
 !
 USE MODE_SNOW3L
@@ -1121,7 +995,7 @@ REAL, DIMENSION(:), INTENT(INOUT) :: PALBEDOSC
 !*      0.2    declarations of local variables
 !
 REAL, DIMENSION(SIZE(PSNOWRHO))   :: ZPCPALB, ZALBDRY, ZANSMIN, ZANSMAX,  &
-                                      ZALBWET, ZWHOLDMAX, ZFRACLIQ 
+                                       ZALBWET, ZWHOLDMAX, ZFRACLIQ  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
@@ -1129,7 +1003,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! 0. Initialize:
 ! ------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LALB',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LALB',0,ZHOOK_HANDLE)
 ZFRACLIQ(:)  = 0.0
 ZALBWET(:)   = 0.0
 ZWHOLDMAX(:) = 0.0
@@ -1160,7 +1034,7 @@ WHERE(OSFCMELT)
 ! ----------------------------------
 !
    ZALBWET(:)   = (PALBEDOSC(:) - ZANSMIN(:))*EXP(-XANS_T*PTSTEP/XDAY)  &
-                   + ZANSMIN(:) 
+                    + ZANSMIN(:)  
 !
 ! Calculate albedo rate based on liquid water
 ! content of the first snow layer: During melt, if liquid
@@ -1177,10 +1051,10 @@ END WHERE
 ! ------------------
 !
 PALBEDOSC(:) = ZFRACLIQ(:)*ZALBWET(:) + (1.-ZFRACLIQ(:))*ZALBDRY(:) &
-                + ZPCPALB(:) 
+                 + ZPCPALB(:)  
 !
 PALBEDOSC(:) = MIN(ZANSMAX(:), MAX(ZANSMIN(:),PALBEDOSC(:)))
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LALB',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LALB',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
@@ -1189,7 +1063,7 @@ END SUBROUTINE SNOW3LALB
 !####################################################################
 !####################################################################
       SUBROUTINE SNOW3LRAD(PSNOWDZMIN, PSW_RAD, PSNOWALB, PSNOWDZ,  &
-                            PSNOWRHO, PALB, PRADSINK, PRADXS         ) 
+                             PSNOWRHO, PALB, PRADSINK, PRADXS         )  
 !
 !!    PURPOSE
 !!    -------
@@ -1221,8 +1095,8 @@ INTEGER                              :: INLVLS
 REAL, DIMENSION(SIZE(PSNOWRHO,1))    :: ZRADTOT
 !
 REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: ZSNOW,            &
-                                                       ZDSGRAIN, ZSXNU,  &
-                                                       ZCOEF, ZSNOWDZ 
+                                                        ZDSGRAIN, ZSXNU,  &
+                                                        ZCOEF, ZSNOWDZ  
 !
 ! ISBA-ES Radiation extinction coefficients: (see Loth and Graf 1993):
 ! see Boone, Meteo-France/CNRM Note de Centre No. 70 (2002)
@@ -1237,7 +1111,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! 0. Initialization:
 ! ------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LRAD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LRAD',0,ZHOOK_HANDLE)
 INLVLS = SIZE(PSNOWDZ(:,:),2)
 !
 !
@@ -1298,7 +1172,7 @@ DO JJ=2,INLVLS
 ENDDO
 !
 PRADXS(:)     = (1.-PSNOWALB(:))*PSW_RAD(:) - ZRADTOT(:)
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LRAD',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LRAD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
@@ -1352,15 +1226,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! 1. Snow thermal conductivity
 ! ----------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LTHRM',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LTHRM',0,ZHOOK_HANDLE)
 DO JJ=1,SIZE(PSNOWRHO(:,:),2)
 !
    PSCOND(:,JJ) = (ZSNOWTHRMCOND1 + ZSNOWTHRMCOND2*PSNOWRHO(:,JJ)*PSNOWRHO(:,JJ))      &
-                   + MAX(0.0,(ZSNOWTHRMCOND_AVAP+(ZSNOWTHRMCOND_BVAP/(PSNOWTEMP(:,JJ)+  &
-                   ZSNOWTHRMCOND_CVAP)))*(XP00/PPS(:))) 
+                    + MAX(0.0,(ZSNOWTHRMCOND_AVAP+(ZSNOWTHRMCOND_BVAP/(PSNOWTEMP(:,JJ)+  &
+                    ZSNOWTHRMCOND_CVAP)))*(XP00/PPS(:)))  
 !
 ENDDO
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LTHRM',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LTHRM',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
@@ -1369,17 +1243,17 @@ END SUBROUTINE SNOW3LTHRM
 !####################################################################
 !####################################################################
       SUBROUTINE SNOW3LEBUD(HSNOWRES,                                                   &
-                             PPEW_A_COEF, PPEW_B_COEF,                                   &
-                             PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,         &
-                             PSNOWDZMIN,                                                                             &
-                             PZREF,PTS,PSNOWRHO,PSNOWLIQ,PSCAP,PSCOND1,PSCOND2,          &
-                             PUREF,PEXNS,PEXNA,PDIRCOSZW,PVMOD,                          &
-                             PLW_RAD,PSW_RAD,PTA,PQA,PPS,PTSTEP,                         &
-                             PSNOWDZ1,PSNOWDZ2,PALBT,PZ0,PZ0EFF,PZ0H,                    &
-                             PSFCFRZ,PRADSINK,PHPSNOW,                                   &
-                             PCT,PEMIST,PRHOA,PTSTERM1,PTSTERM2,PRA,PCDSNOW,PCHSNOW,     &
-                             PQSAT,PDQSAT,PRSRA,PVMOD_IC,                                &
-                             PPET_A_COEF_T,PPEQ_A_COEF_T,PPET_B_COEF_T,PPEQ_B_COEF_T     ) 
+                              PPEW_A_COEF, PPEW_B_COEF,                                   &
+                              PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,         &
+                              PSNOWDZMIN,                                                                             &
+                              PZREF,PTS,PSNOWRHO,PSNOWLIQ,PSCAP,PSCOND1,PSCOND2,          &
+                              PUREF,PEXNS,PEXNA,PDIRCOSZW,PVMOD,                          &
+                              PLW_RAD,PSW_RAD,PTA,PQA,PPS,PTSTEP,                         &
+                              PSNOWDZ1,PSNOWDZ2,PALBT,PZ0,PZ0EFF,PZ0H,                    &
+                              PSFCFRZ,PRADSINK,PHPSNOW,                                   &
+                              PCT,PEMIST,PRHOA,PTSTERM1,PTSTERM2,PRA,PCDSNOW,PCHSNOW,     &
+                              PQSAT,PDQSAT,PRSRA,PVMOD_IC,                                &
+                              PPET_A_COEF_T,PPEQ_A_COEF_T,PPET_B_COEF_T,PPEQ_B_COEF_T     )  
 !
 !!    PURPOSE
 !!    -------
@@ -1411,8 +1285,8 @@ CHARACTER(LEN=*),     INTENT(IN)    :: HSNOWRES ! type of sfc resistance
 !
 !
 REAL, DIMENSION(:), INTENT(IN)      :: PPEW_A_COEF, PPEW_B_COEF,                   &
-                                        PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF,      &
-                                        PPEQ_B_COEF 
+                                         PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF,      &
+                                         PPEQ_B_COEF  
 !                                      PPEW_A_COEF = wind coefficient
 !                                      PPEW_B_COEF = wind coefficient
 !                                      PPET_A_COEF = A-air temperature coefficient
@@ -1421,30 +1295,30 @@ REAL, DIMENSION(:), INTENT(IN)      :: PPEW_A_COEF, PPEW_B_COEF,                
 !                                      PPEQ_B_COEF = B-air specific humidity coefficient
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PZREF, PTS, PSNOWDZ1, PSNOWDZ2,          &
-                                        PRADSINK, PSNOWRHO, PSNOWLIQ, PSCAP,   &
-                                        PSCOND1, PSCOND2,                      &
-                                        PZ0, PHPSNOW,                          &
-                                        PALBT, PZ0EFF, PZ0H 
+                                         PRADSINK, PSNOWRHO, PSNOWLIQ, PSCAP,   &
+                                         PSCOND1, PSCOND2,                      &
+                                         PZ0, PHPSNOW,                          &
+                                         PALBT, PZ0EFF, PZ0H  
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PSW_RAD, PLW_RAD, PTA, PQA, PPS, PRHOA
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PUREF, PEXNS, PEXNA, PDIRCOSZW, PVMOD
 !
 REAL, DIMENSION(:), INTENT(OUT)   :: PTSTERM1, PTSTERM2, PEMIST, PRA,         &
-                                      PCT, PSFCFRZ, PCDSNOW, PCHSNOW,          &
-                                      PQSAT, PDQSAT, PRSRA 
+                                       PCT, PSFCFRZ, PCDSNOW, PCHSNOW,          &
+                                       PQSAT, PDQSAT, PRSRA  
 !
 REAL, DIMENSION(:), INTENT(OUT)   :: PVMOD_IC,                        &
-                                      PPET_A_COEF_T, PPEQ_A_COEF_T,    &
-                                      PPET_B_COEF_T, PPEQ_B_COEF_T 
+                                       PPET_A_COEF_T, PPEQ_A_COEF_T,    &
+                                       PPET_B_COEF_T, PPEQ_B_COEF_T  
 !
 !*      0.2    declarations of local variables
 !
 REAL, DIMENSION(SIZE(PTS))        :: ZAC, ZRI,                        &
-                                      ZSCONDA, ZA, ZB, ZC,             &
-                                      ZCDN, ZSNOWDZM1, ZSNOWDZM2,      &
-                                      ZVMOD, ZUSTAR2, ZTS3, ZLVT,      &
-                                      Z_CCOEF 
+                                       ZSCONDA, ZA, ZB, ZC,             &
+                                       ZCDN, ZSNOWDZM1, ZSNOWDZM2,      &
+                                       ZVMOD, ZUSTAR2, ZTS3, ZLVT,      &
+                                       Z_CCOEF  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
@@ -1452,7 +1326,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! 1. New saturated specific humidity and derrivative:
 ! ---------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LEBUD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LEBUD',0,ZHOOK_HANDLE)
 PQSAT(:)  = QSATI(PTS(:),PPS(:))
 !
 PDQSAT(:) = DQSATI(PTS(:),PPS(:),PQSAT(:))
@@ -1470,7 +1344,7 @@ PEMIST(:) = XEMISSN
 ! -------------------------------------------------
 !
 CALL SURFACE_RI(PTS, PQSAT, PEXNS, PEXNA, PTA, PQA,                  &
-                 PZREF, PUREF, PDIRCOSZW, PVMOD, ZRI                  ) 
+                  PZREF, PUREF, PDIRCOSZW, PVMOD, ZRI                  )  
 !
 ! Simple adaptation of method by Martin and Lejeune (1998)
 ! to apply a lower limit to turbulent transfer coef
@@ -1494,7 +1368,7 @@ PRSRA(:) = PRHOA(:) / PRA(:)
 ! - wind components:
 !
 ZUSTAR2(:)     = (PRHOA(:)*PCDSNOW(:)*PVMOD(:)*PPEW_B_COEF(:))/        &
-                  (1.0-PRHOA(:)*PCDSNOW(:)*PVMOD(:)*PPEW_A_COEF(:)) 
+                   (1.0-PRHOA(:)*PCDSNOW(:)*PVMOD(:)*PPEW_A_COEF(:))  
 !
 ZVMOD(:)       = PPEW_A_COEF(:)*ZUSTAR2(:) + PPEW_B_COEF(:)
 ZVMOD(:)       = MAX(ZVMOD(:),0.)
@@ -1522,7 +1396,7 @@ PSFCFRZ(:)  = 1.0 - PSNOWLIQ(:)*XRHOLW/(ZSNOWDZM1(:)*PSNOWRHO(:))
 ! Thermal conductivity between uppermost and lower snow layers:
 !
 ZSCONDA(:)  = (ZSNOWDZM1(:)*PSCOND1(:) + ZSNOWDZM2(:)*PSCOND2(:))/           &
-               (ZSNOWDZM1(:)+ZSNOWDZM2(:)) 
+                (ZSNOWDZM1(:)+ZSNOWDZM2(:))  
 !
 ! Transform implicit coupling coefficients: 
 ! Note, surface humidity is 100% over snow.
@@ -1534,7 +1408,7 @@ Z_CCOEF(:)       = 1.0 - PPEQ_A_COEF(:)*PRSRA(:)
 PPEQ_A_COEF_T(:) = - PPEQ_A_COEF(:)*PRSRA(:)*PDQSAT(:)/Z_CCOEF(:)
 !
 PPEQ_B_COEF_T(:) = ( PPEQ_B_COEF(:) - PPEQ_A_COEF(:)*PRSRA(:)*(PQSAT(:) - &
-                      PDQSAT(:)*PTS(:)) )/Z_CCOEF(:) 
+                       PDQSAT(:)*PTS(:)) )/Z_CCOEF(:)  
 !
 ! - air temperature:
 !   (assumes A and B correspond to potential T):
@@ -1552,17 +1426,17 @@ ZTS3(:) = PEMIST(:) * XSTEFAN * PTS(:)**3
 ZLVT(:) = (1.-PSFCFRZ(:))*XLVTT + PSFCFRZ(:)*XLSTT
 !
 ZA(:)   = 1. / PTSTEP + PCT(:) * (4. * ZTS3(:) +                               &
-           PRSRA(:) *  ZLVT(:) * (PDQSAT(:) - PPEQ_A_COEF_T(:))                 &
-           + PRSRA(:) * XCPD * ( (1./PEXNS(:))-(PPET_A_COEF_T(:)/PEXNA(:)) )    &
-           + (2*ZSCONDA(:)/(ZSNOWDZM2(:)+ZSNOWDZM1(:))) ) 
+            PRSRA(:) *  ZLVT(:) * (PDQSAT(:) - PPEQ_A_COEF_T(:))                 &
+            + PRSRA(:) * XCPD * ( (1./PEXNS(:))-(PPET_A_COEF_T(:)/PEXNA(:)) )    &
+            + (2*ZSCONDA(:)/(ZSNOWDZM2(:)+ZSNOWDZM1(:))) )  
 !
 ZB(:)   = 1. / PTSTEP + PCT(:) * (3. * ZTS3(:) +                               &
-           PRSRA(:) * PDQSAT(:) *  ZLVT(:) ) 
+            PRSRA(:) * PDQSAT(:) *  ZLVT(:) )  
 !
 ZC(:)   = PCT(:) * (PRSRA(:) * XCPD * PPET_B_COEF_T(:)/PEXNA(:) + PSW_RAD(:) * &
-           (1. - PALBT(:)) + PEMIST(:)*PLW_RAD(:) - PRSRA(:) *                  &
-           ZLVT(:) *  (PQSAT(:)-PPEQ_B_COEF_T(:))                               &
-           + PHPSNOW(:) + PRADSINK(:) ) 
+            (1. - PALBT(:)) + PEMIST(:)*PLW_RAD(:) - PRSRA(:) *                  &
+            ZLVT(:) *  (PQSAT(:)-PPEQ_B_COEF_T(:))                               &
+            + PHPSNOW(:) + PRADSINK(:) )  
 !
 !
 ! Coefficients needed for implicit solution
@@ -1571,7 +1445,7 @@ ZC(:)   = PCT(:) * (PRSRA(:) * XCPD * PPET_B_COEF_T(:)/PEXNA(:) + PSW_RAD(:) * &
 PTSTERM2(:) = 2*ZSCONDA(:)*PCT(:)/(ZA(:)*(ZSNOWDZM2(:)+ZSNOWDZM1(:)))
 !
 PTSTERM1(:) = (PTS(:)*ZB(:) + ZC(:))/ZA(:)
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LEBUD',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LEBUD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
@@ -1580,13 +1454,13 @@ END SUBROUTINE SNOW3LEBUD
 !####################################################################
 !####################################################################
       SUBROUTINE SNOW3LSOLVT(PTSTEP,PSNOWDZMIN,                     &
-                              PSNOWDZ,PSCOND,PSCAP,PTG,              &
-                              PSOILCOND,PD_G,                        &
-                              PRADSINK,PCT,PTERM1,PTERM2,            &
-                              PPET_A_COEF_T,PPEQ_A_COEF_T,           &
-                              PPET_B_COEF_T,PPEQ_B_COEF_T,           &
-                              PTA_IC, PQA_IC,                                                      &
-                              PGBAS,PGBASO,PSNOWTEMP,PSNOWFLUX       ) 
+                               PSNOWDZ,PSCOND,PSCAP,PTG,              &
+                               PSOILCOND,PD_G,                        &
+                               PRADSINK,PCT,PTERM1,PTERM2,            &
+                               PPET_A_COEF_T,PPEQ_A_COEF_T,           &
+                               PPET_B_COEF_T,PPEQ_B_COEF_T,           &
+                               PTA_IC, PQA_IC,                                                      &
+                               PGBAS,PGBASO,PSNOWTEMP,PSNOWFLUX       )  
 !
 !!    PURPOSE
 !!    -------
@@ -1619,19 +1493,19 @@ IMPLICIT NONE
 REAL, INTENT(IN)                    :: PTSTEP, PSNOWDZMIN
 !
 REAL, DIMENSION(:), INTENT(IN)      :: PTG, PSOILCOND, PD_G,         &
-                                        PCT, PTERM1, PTERM2 
+                                         PCT, PTERM1, PTERM2  
 
 !
 REAL, DIMENSION(:,:), INTENT(IN)    :: PSNOWDZ, PSCOND, PSCAP,       &
-                                        PRADSINK 
+                                         PRADSINK  
 !
 REAL, DIMENSION(:), INTENT(IN)      :: PPET_A_COEF_T, PPEQ_A_COEF_T, &
-                                        PPET_B_COEF_T, PPEQ_B_COEF_T 
+                                         PPET_B_COEF_T, PPEQ_B_COEF_T  
 !                                       
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PSNOWTEMP
 !
 REAL, DIMENSION(:), INTENT(OUT)     :: PGBAS, PGBASO, PSNOWFLUX,     &
-                                        PTA_IC, PQA_IC  
+                                         PTA_IC, PQA_IC   
 !
 !
 !*      0.2    declarations of local variables
@@ -1644,22 +1518,22 @@ INTEGER                             :: INLVLS
 REAL, DIMENSION(SIZE(PTG))                     :: ZSNOWTEMP_DELTA
 !
 REAL, DIMENSION(SIZE(PSNOWDZ,1),SIZE(PSNOWDZ,2)) :: ZSNOWTEMP, ZDTERM, ZCTERM, &
-                                                     ZFRCV, ZAMTRX, ZBMTRX,     &
-                                                     ZCMTRX 
+                                                      ZFRCV, ZAMTRX, ZBMTRX,     &
+                                                      ZCMTRX  
 !
 REAL, DIMENSION(SIZE(PSNOWDZ,1),SIZE(PSNOWDZ,2)) :: ZWORK1, ZWORK2, ZDZDIF,    &
-                                                     ZSNOWDZM 
+                                                      ZSNOWDZM  
 !
 REAL, DIMENSION(SIZE(PSNOWDZ,1),SIZE(PSNOWDZ,2)-1) :: ZSNOWTEMP_M,             &
-                                                     ZFRCV_M, ZAMTRX_M,         &
-                                                     ZBMTRX_M, ZCMTRX_M 
+                                                      ZFRCV_M, ZAMTRX_M,         &
+                                                      ZBMTRX_M, ZCMTRX_M  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 ! 0. Initialize:
 ! ------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LSOLVT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LSOLVT',0,ZHOOK_HANDLE)
 ZSNOWTEMP(:,:)  = PSNOWTEMP(:,:)
 INLVLS          = SIZE(PSNOWDZ(:,:),2)
 !
@@ -1705,18 +1579,18 @@ DO JJ=2,INLVLS-1
    ZBMTRX(:,JJ) =  ZCTERM(:,JJ) + ZDTERM(:,JJ-1) + ZDTERM(:,JJ)
    ZCMTRX(:,JJ) = -ZDTERM(:,JJ)
    ZFRCV(:,JJ)  =  ZCTERM(:,JJ)*PSNOWTEMP(:,JJ) -                             &
-                    (PRADSINK(:,JJ-1)-PRADSINK(:,JJ)) 
+                     (PRADSINK(:,JJ-1)-PRADSINK(:,JJ))  
 ENDDO
 !
 !Lower BC
 !
 ZAMTRX(:,INLVLS) = -ZDTERM(:,INLVLS-1)
 ZBMTRX(:,INLVLS) =  ZCTERM(:,INLVLS) + ZDTERM(:,INLVLS-1) +                   &
-                     ZDTERM(:,INLVLS) 
+                      ZDTERM(:,INLVLS)  
 ZCMTRX(:,INLVLS) =  0.0
 ZFRCV(:,INLVLS)  =  ZCTERM(:,INLVLS)*PSNOWTEMP(:,INLVLS) +                    &
-                     ZDTERM(:,INLVLS)*PTG(:)                                   &
-                     - (PRADSINK(:,INLVLS-1)-PRADSINK(:,INLVLS)) 
+                      ZDTERM(:,INLVLS)*PTG(:)                                   &
+                      - (PRADSINK(:,INLVLS-1)-PRADSINK(:,INLVLS))  
 !
 ! - - -------------------------------------------------
 !
@@ -1743,7 +1617,7 @@ ZAMTRX_M(:,1)  =  0.0
 ZBMTRX_M(:,1)  =  ZCTERM(:,2) + ZDTERM(:,1) + ZDTERM(:,2)
 ZCMTRX_M(:,1)  = -ZDTERM(:,2)
 ZFRCV_M(:,1)   =  ZCTERM(:,2)*PSNOWTEMP(:,2) + XTT*ZDTERM(:,1)  -  &
-                   (PRADSINK(:,1)-PRADSINK(:,2)) 
+                    (PRADSINK(:,1)-PRADSINK(:,2))  
 !
 DO JJ=2,INLVLS-1
    ZAMTRX_M(:,JJ)    = ZAMTRX(:,JJ+1)
@@ -1767,7 +1641,7 @@ END WHERE
 !
 DO JJ=2,INLVLS
    ZSNOWTEMP(:,JJ) = ZSNOWTEMP_DELTA(:)*ZSNOWTEMP_M(:,JJ-1)   + &
-                      (1.0-ZSNOWTEMP_DELTA(:))*ZSNOWTEMP(:,JJ) 
+                       (1.0-ZSNOWTEMP_DELTA(:))*ZSNOWTEMP(:,JJ)  
 ENDDO
 !
 !
@@ -1795,7 +1669,7 @@ PSNOWTEMP(:,:)      = ZSNOWTEMP(:,:)
 PTA_IC(:) = PPET_B_COEF_T(:) + PPET_A_COEF_T(:)* PSNOWTEMP(:,1)
 !
 PQA_IC(:) = PPEQ_B_COEF_T(:) + PPEQ_A_COEF_T(:)* PSNOWTEMP(:,1)
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LSOLVT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LSOLVT',1,ZHOOK_HANDLE)
 !
 !
 END SUBROUTINE SNOW3LSOLVT
@@ -1803,7 +1677,7 @@ END SUBROUTINE SNOW3LSOLVT
 !####################################################################
 !####################################################################
       SUBROUTINE SNOW3LMELT(PTSTEP,PSCAP,PSNOWTEMP,PSNOWDZ,         &
-                             PSNOWRHO,PSNOWLIQ,PMELTXS               ) 
+                              PSNOWRHO,PSNOWLIQ,PMELTXS               )  
 !
 !
 !!    PURPOSE
@@ -1828,7 +1702,7 @@ REAL, INTENT(IN)                    :: PTSTEP
 REAL, DIMENSION(:,:), INTENT(IN)    :: PSCAP
 !
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PSNOWDZ, PSNOWTEMP, PSNOWRHO,   &
-                                          PSNOWLIQ 
+                                           PSNOWLIQ  
 !
 REAL, DIMENSION(:), INTENT(OUT)     :: PMELTXS
 !
@@ -1836,9 +1710,9 @@ REAL, DIMENSION(:), INTENT(OUT)     :: PMELTXS
 !*      0.2    declarations of local variables
 !
 REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: ZPHASE, ZCMPRSFACT,   &
-                                                       ZSNOWLWE, ZWHOLDMAX,  &
-                                                       ZSNOWMELT, ZSNOWTEMP, &
-                                                       ZMELTXS 
+                                                        ZSNOWLWE, ZWHOLDMAX,  &
+                                                        ZSNOWMELT, ZSNOWTEMP, &
+                                                        ZMELTXS  
 !
 INTEGER :: JWRK ! loop counter
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -1847,7 +1721,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! 0. Initialize:
 ! ---------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LMELT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LMELT',0,ZHOOK_HANDLE)
 ZPHASE(:,:)     = 0.0
 ZCMPRSFACT(:,:) = 0.0
 ZSNOWLWE(:,:)   = 0.0
@@ -1869,8 +1743,8 @@ WHERE(PSNOWDZ > 0.0)
 ! Phase change (J/m2)
 !
    ZPHASE(:,:)  = MIN(PSCAP(:,:)*MAX(0.0, PSNOWTEMP(:,:) - XTT)*      &
-                   PSNOWDZ(:,:),                                       &
-                   MAX(0.0,ZSNOWLWE(:,:)-PSNOWLIQ(:,:))*XLMTT*XRHOLW) 
+                    PSNOWDZ(:,:),                                       &
+                    MAX(0.0,ZSNOWLWE(:,:)-PSNOWLIQ(:,:))*XLMTT*XRHOLW)  
 !
 !
 ! Update snow liq water content and temperature if melting:
@@ -1899,8 +1773,8 @@ WHERE(PSNOWDZ > 0.0)
    ZWHOLDMAX(:,:)  = SNOW3LHOLD(PSNOWRHO,PSNOWDZ)
 !
    ZCMPRSFACT(:,:) = (ZSNOWLWE(:,:)-MIN(PSNOWLIQ(:,:)+ZSNOWMELT(:,:),     &
-                       ZWHOLDMAX(:,:)))/                                   &
-                      (ZSNOWLWE(:,:)-MIN(PSNOWLIQ(:,:),ZWHOLDMAX(:,:))) 
+                        ZWHOLDMAX(:,:)))/                                   &
+                       (ZSNOWLWE(:,:)-MIN(PSNOWLIQ(:,:),ZWHOLDMAX(:,:)))  
 !
    PSNOWDZ(:,:)    = PSNOWDZ(:,:)*ZCMPRSFACT(:,:)
    PSNOWRHO(:,:)   = ZSNOWLWE(:,:)*XRHOLW/PSNOWDZ(:,:)
@@ -1929,7 +1803,7 @@ DO JWRK = 1, SIZE(ZMELTXS,2)
   PMELTXS(:) = PMELTXS(:) + ZMELTXS(:,JWRK)
 END DO
 PMELTXS(:) = PMELTXS(:) / PTSTEP   ! (W/m2)
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LMELT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LMELT',1,ZHOOK_HANDLE)
 !
 !
 !
@@ -1938,8 +1812,8 @@ END SUBROUTINE SNOW3LMELT
 !####################################################################
 !####################################################################
       SUBROUTINE SNOW3LREFRZ(PTSTEP,PRR,                            &
-                              PSNOWRHO,PSNOWTEMP,PSNOWDZ,PSNOWLIQ,   &
-                              PTHRUFAL                               ) 
+                               PSNOWRHO,PSNOWTEMP,PSNOWDZ,PSNOWLIQ,   &
+                               PTHRUFAL                               )  
 !
 !
 !!    PURPOSE
@@ -1978,9 +1852,9 @@ INTEGER                               :: INLVLS
 REAL, DIMENSION(SIZE(PRR))            :: ZPCPXS, ZTOTWCAP, ZRAINFALL
 !
 REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: ZPHASE, ZFLOWLIQ,    &
-                                                       ZSNOWLIQ, ZSNOWRHO,  &
-                                                       ZWHOLDMAX, ZSNOWDZ,  &
-                                                       ZSNOWTEMP, ZSCAP 
+                                                        ZSNOWLIQ, ZSNOWRHO,  &
+                                                        ZWHOLDMAX, ZSNOWDZ,  &
+                                                        ZSNOWTEMP, ZSCAP  
 !
 REAL, DIMENSION(SIZE(PSNOWRHO,1),0:SIZE(PSNOWRHO,2)) :: ZFLOWLIQT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -1990,7 +1864,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! 0. Initialize:
 ! --------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LREFRZ',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LREFRZ',0,ZHOOK_HANDLE)
 ZSNOWRHO(:,:)  = PSNOWRHO(:,:)
 ZSNOWLIQ(:,:)  = PSNOWLIQ(:,:)
 ZSNOWTEMP(:,:) = PSNOWTEMP(:,:)
@@ -2004,8 +1878,8 @@ INLVLS         = SIZE(PSNOWDZ(:,:),2)
 !
 ZSCAP(:,:)     = SNOW3LSCAP(ZSNOWRHO)
 ZPHASE(:,:)    = MIN(ZSCAP(:,:)*                                          &
-                  MAX(0.0, XTT - ZSNOWTEMP(:,:))*PSNOWDZ(:,:),             &
-                  ZSNOWLIQ(:,:)*XLMTT*XRHOLW) 
+                   MAX(0.0, XTT - ZSNOWTEMP(:,:))*PSNOWDZ(:,:),             &
+                   ZSNOWLIQ(:,:)*XLMTT*XRHOLW)  
 !
 !
 ! Warm layer and reduce liquid if freezing occurs:
@@ -2017,7 +1891,7 @@ PSNOWTEMP(:,:) = ZSNOWTEMP(:,:) + ZPHASE(:,:)/(ZSCAP(:,:)*ZSNOWDZ(:,:))
 ! Reduce liquid portion if freezing occurs:
 !
 ZSNOWLIQ(:,:)  = ZSNOWLIQ(:,:) - ( (PSNOWTEMP(:,:)-ZSNOWTEMP(:,:))*       &
-                  ZSCAP(:,:)*ZSNOWDZ(:,:)/(XLMTT*XRHOLW) ) 
+                   ZSCAP(:,:)*ZSNOWDZ(:,:)/(XLMTT*XRHOLW) )  
 !
 !
 ! 2. Reduce thickness due to snowmelt in excess of holding capacity
@@ -2088,7 +1962,7 @@ DO JJ=1,INLVLS
       ZFLOWLIQ(:,JJ)  = MAX(0.0, ZSNOWLIQ(:,JJ)-ZWHOLDMAX(:,JJ))
       ZSNOWLIQ(:,JJ)  = ZSNOWLIQ(:,JJ) - ZFLOWLIQ(:,JJ)
       ZSNOWRHO(:,JJ)  = ZSNOWRHO(:,JJ)  + (ZSNOWLIQ(:,JJ) - PSNOWLIQ(:,JJ))*       &
-                         XRHOLW/MAX(XSNOWDMIN/INLVLS,ZSNOWDZ(:,JJ)) 
+                          XRHOLW/MAX(XSNOWDMIN/INLVLS,ZSNOWDZ(:,JJ))  
       ZFLOWLIQT(:,JJ) = ZFLOWLIQT(:,JJ) + ZFLOWLIQ(:,JJ)
 ENDDO
 !
@@ -2112,7 +1986,7 @@ PTHRUFAL(:)  = (PTHRUFAL(:) + ZPCPXS(:))*XRHOLW/PTSTEP
 PSNOWDZ(:,:)  = ZSNOWDZ(:,:)
 PSNOWRHO(:,:) = ZSNOWRHO(:,:)
 PSNOWLIQ(:,:) = ZSNOWLIQ(:,:)
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LREFRZ',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LREFRZ',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
@@ -2121,13 +1995,13 @@ END SUBROUTINE SNOW3LREFRZ
 !####################################################################
 !####################################################################
       SUBROUTINE SNOW3LFLUX(PSNOWTEMP,PSNOWDZ,PEXNS,PEXNA,          &
-                             PCD,PVMOD,PVMOD_IC,                           &
-                             PTSTEP,PALBT,PSW_RAD,PEMIST,PLWUPSNOW,  &
-                             PLW_RAD,PTA,PSFCFRZ,PQA,PHPSNOW,        &
-                             PSNOWTEMPO1,PSNOWFLUX,PCT,PRADSINK,     &
-                             PQSAT,PDQSAT,PRSRA,                     &
-                             PRN,PH,PGFLUX,PLES3L,PLEL3L,PEVAP,      &
-                             PUSTAR,OSFCMELT                         ) 
+                              PCD,PVMOD,PVMOD_IC,                           &
+                              PTSTEP,PALBT,PSW_RAD,PEMIST,PLWUPSNOW,  &
+                              PLW_RAD,PTA,PSFCFRZ,PQA,PHPSNOW,        &
+                              PSNOWTEMPO1,PSNOWFLUX,PCT,PRADSINK,     &
+                              PQSAT,PDQSAT,PRSRA,                     &
+                              PRN,PH,PGFLUX,PLES3L,PLEL3L,PEVAP,      &
+                              PUSTAR,OSFCMELT                         )  
 !
 !
 !!    PURPOSE
@@ -2147,17 +2021,17 @@ IMPLICIT NONE
 REAL, INTENT(IN)                    :: PTSTEP
 !
 REAL, DIMENSION(:), INTENT(IN)      :: PSNOWDZ, PSNOWTEMPO1, PSNOWFLUX, PCT, &
-                                        PRADSINK, PEXNS, PEXNA 
+                                         PRADSINK, PEXNS, PEXNA  
 !
 REAL, DIMENSION(:), INTENT(IN)      :: PALBT, PSW_RAD, PEMIST, PLW_RAD,      &
-                                        PTA, PSFCFRZ, PQA,                    &
-                                        PHPSNOW, PQSAT, PDQSAT, PRSRA,        &
-                                        PCD, PVMOD, PVMOD_IC 
+                                         PTA, PSFCFRZ, PQA,                    &
+                                         PHPSNOW, PQSAT, PDQSAT, PRSRA,        &
+                                         PCD, PVMOD, PVMOD_IC  
 !
 REAL, DIMENSION(:), INTENT(INOUT)   :: PSNOWTEMP
 !
 REAL, DIMENSION(:), INTENT(OUT)     :: PRN, PH, PGFLUX, PLES3L, PLEL3L,      &
-                                        PEVAP, PLWUPSNOW, PUSTAR 
+                                         PEVAP, PLWUPSNOW, PUSTAR  
 !
 LOGICAL, DIMENSION(:), INTENT(OUT)  :: OSFCMELT
 !
@@ -2165,7 +2039,7 @@ LOGICAL, DIMENSION(:), INTENT(OUT)  :: OSFCMELT
 !*      0.2    declarations of local variables
 !
 REAL, DIMENSION(SIZE(PSNOWDZ))      :: ZEVAPC, ZLE, ZSNOWTEMP, ZSMSNOW, ZGFLUX,  &
-                                        ZDELTAT, ZSNOWTO3 
+                                         ZDELTAT, ZSNOWTO3  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
@@ -2173,7 +2047,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! 0. Initialize:
 ! --------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LFLUX',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LFLUX',0,ZHOOK_HANDLE)
 ZSNOWTEMP(:)  = PSNOWTEMP(:)
 ZLE(:)        = 0.0
 ZSMSNOW(:)    = 0.0
@@ -2222,7 +2096,7 @@ WHERE (PSNOWTEMP > XTT .AND. PSNOWTEMPO1 < XTT)
 !
    ZDELTAT(:)    = XTT - PSNOWTEMPO1(:)
 !
-   PLWUPSNOW(:) = XSTEFAN * ZSNOWTO3(:)*( PSNOWTEMPO1(:) + 4.* ZDELTAT(:) ) 
+   PLWUPSNOW(:) = PEMIST(:) * XSTEFAN * ZSNOWTO3(:)*( PSNOWTEMPO1(:) + 4.* ZDELTAT(:) ) 
 !
    PRN(:)       = (1. - PALBT(:)) * PSW_RAD(:) + PEMIST(:) * PLW_RAD(:) - PLWUPSNOW(:)
 !
@@ -2254,11 +2128,11 @@ END WHERE
 !    then recalculate fluxes and surface temperature *explicitly*
 !    as this is *exact* for snow at freezing point (Brun, Martin)
 !
-WHERE(PSNOWTEMP(:) > XTT .AND. PSNOWTEMPO1(:) == XTT)
+WHERE(PSNOWTEMP(:) > XTT .AND. PSNOWTEMPO1(:) >= XTT)
 !
    OSFCMELT(:)  = .TRUE.   
 !
-   PLWUPSNOW(:) = XSTEFAN * (XTT ** 4) 
+   PLWUPSNOW(:) = PEMIST(:) * XSTEFAN * (XTT ** 4) 
 !
    PRN(:)       = (1. - PALBT(:)) * PSW_RAD(:) + PEMIST(:) * PLW_RAD(:) - PLWUPSNOW(:)
 !
@@ -2291,7 +2165,7 @@ PEVAP(:)     = ZEVAPC(:)
 ! --------------------
 !
 PUSTAR(:) = SQRT( PCD(:) * PVMOD(:) * PVMOD_IC(:)) 
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LFLUX',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LFLUX',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
@@ -2300,7 +2174,7 @@ END SUBROUTINE SNOW3LFLUX
 !####################################################################
 !####################################################################
       SUBROUTINE SNOW3LEVAPN(PPSN3L,PLES3L,PLEL3L,PTSTEP,PSNOWTEMP, &
-                              PSNOWRHO,PSNOWDZ,PSNOWLIQ,PEVAPCOR) 
+                               PSNOWRHO,PSNOWDZ,PSNOWLIQ,PEVAPCOR)  
 !
 !
 !!    PURPOSE
@@ -2323,12 +2197,12 @@ REAL, DIMENSION(:), INTENT(IN)      :: PPSN3L
 REAL, DIMENSION(:), INTENT(IN)      :: PLES3L, PLEL3L   ! (W/m2)
 !
 REAL, DIMENSION(:), INTENT(INOUT)   :: PSNOWRHO, PSNOWDZ, PSNOWLIQ, &
-                                        PEVAPCOR, PSNOWTEMP 
+                                         PEVAPCOR, PSNOWTEMP  
 !
 !*      0.2    declarations of local variables
 !
 REAL, DIMENSION(SIZE(PLES3L))       :: ZSNOWEVAPS, ZSNOWEVAP, ZSNOWEVAPX,          &
-                                        ZSNOWDZ, ZEVAPCOR, ZSNOWHEAT, ZSCAP 
+                                         ZSNOWDZ, ZEVAPCOR, ZSNOWHEAT, ZSCAP  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                                      ZEVAPCOR = for vanishingy thin snow cover,
 !                                                 allow any excess evaporation
@@ -2342,7 +2216,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! 0. Initialize:
 ! --------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LEVAPN',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LEVAPN',0,ZHOOK_HANDLE)
 ZEVAPCOR(:)    = 0.0
 ZSNOWEVAPS(:)  = 0.0
 ZSNOWEVAP(:)   = 0.0
@@ -2409,7 +2283,7 @@ WHERE(PSNOWDZ > 0.0)
 ! Total heat content change due to snowfall and sublimation (added here):
 !
    ZSNOWHEAT(:)   = PPSN3L(:)*PLES3L(:)*(PTSTEP/XLSTT)*              &
-                     ( XCI*(PSNOWTEMP(:)-XTT)- XLMTT) 
+                      ( XCI*(PSNOWTEMP(:)-XTT)- XLMTT)  
 !
 ! Note...heat already accounted for sublimation via the surface energy balance.
 ! So by removing the sublimted mass, we implicitly adjust the heat once again: so we need
@@ -2417,14 +2291,14 @@ WHERE(PSNOWDZ > 0.0)
 !
    ZSCAP(:)     = SNOW3LSCAP(PSNOWRHO)
    ZSNOWHEAT(:) = PSNOWDZ(:)*( ZSCAP(:)*(PSNOWTEMP(:)-XTT)           &
-                  - XLMTT*PSNOWRHO(:) ) + XLMTT*XRHOLW*PSNOWLIQ(:)    &
-                  + ZSNOWHEAT(:) 
+                   - XLMTT*PSNOWRHO(:) ) + XLMTT*XRHOLW*PSNOWLIQ(:)    &
+                   + ZSNOWHEAT(:)  
 !
    PSNOWTEMP(:) = XTT + ( ((ZSNOWHEAT(:)/MAX(XSNOWDMIN,PSNOWDZ(:)))                 &
-                   + XLMTT*PSNOWRHO(:))/ZSCAP(:) ) 
+                    + XLMTT*PSNOWRHO(:))/ZSCAP(:) )  
 !
    PSNOWLIQ(:)  = MAX(0.0,PSNOWTEMP(:)-XTT)*ZSCAP(:)*                &
-                   PSNOWDZ(:)/(XLMTT*XRHOLW) 
+                    PSNOWDZ(:)/(XLMTT*XRHOLW)  
 !
    PSNOWTEMP(:) = MIN(XTT,PSNOWTEMP(:))
 !
@@ -2434,7 +2308,7 @@ END WHERE
 ! --------------------------------------
 !
 PEVAPCOR(:) = PEVAPCOR(:) + ZEVAPCOR(:)
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LEVAPN',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LEVAPN',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
@@ -2443,9 +2317,9 @@ END SUBROUTINE SNOW3LEVAPN
 !####################################################################
 !####################################################################
 SUBROUTINE SNOW3LGONE(PTSTEP,PPSN3L,PLEL3L,PLES3L,PSNOWRHO,         &
-                  PSNOWHEAT,PRADSINK,PEVAPCOR,PTHRUFAL,PGRNDFLUX,    &
-                  PGFLUXSNOW,PGRNDFLUXO,PSNOWDZ,PSNOWLIQ,PSNOWTEMP,  &
-                  PRADXS) 
+                   PSNOWHEAT,PRADSINK,PEVAPCOR,PTHRUFAL,PGRNDFLUX,    &
+                   PGFLUXSNOW,PGRNDFLUXO,PSNOWDZ,PSNOWLIQ,PSNOWTEMP,  &
+                   PRADXS)  
 !
 !
 !
@@ -2465,7 +2339,7 @@ IMPLICIT NONE
 REAL, INTENT(IN)                    :: PTSTEP
 !
 REAL, DIMENSION(:), INTENT(IN)      :: PPSN3L, PLEL3L, PLES3L, PGFLUXSNOW, &
-                                        PRADSINK, PGRNDFLUXO 
+                                         PRADSINK, PGRNDFLUXO  
 !
 REAL, DIMENSION(:,:), INTENT(IN)    :: PSNOWRHO, PSNOWHEAT
 !
@@ -2496,7 +2370,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! 0. Initialize:
 ! --------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LGONE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LGONE',0,ZHOOK_HANDLE)
 PEVAPCOR(:)           = 0.0
 PTHRUFAL(:)           = 0.0
 INLVLS                = SIZE(PSNOWDZ(:,:),2)
@@ -2535,7 +2409,7 @@ DO JJ=1,INLVLS
    PSNOWLIQ(:,JJ)  =                                PSNOWLIQ(:,JJ) *ZSNOWGONE_DELTA(:)
    PSNOWTEMP(:,JJ) = (1.0-ZSNOWGONE_DELTA(:))*XTT + PSNOWTEMP(:,JJ)*ZSNOWGONE_DELTA(:)
 ENDDO
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LGONE',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LGONE',1,ZHOOK_HANDLE)
 !
 !
 END SUBROUTINE SNOW3LGONE
@@ -2562,8 +2436,8 @@ IMPLICIT NONE
 REAL, DIMENSION(:,:), INTENT(INOUT)   :: PSNOWRHO   ! snow density profile                (kg/m3)
 REAL, DIMENSION(:,:), INTENT(INOUT)   :: PSNOWDZ    ! snow layer thickness profile        (m)
 REAL, DIMENSION(:,:), INTENT(INOUT)   :: PSNOWHEAT  ! snow heat content/enthalpy          (J/m2)
-REAL, DIMENSION(:,:), INTENT(OUT)     :: PSNOWTEMP  ! snow temperature profile            (K)
-REAL, DIMENSION(:,:), INTENT(OUT)     :: PSNOWLIQ   ! snow liquid water profile           (m)
+REAL, DIMENSION(:,:), INTENT(INOUT)   :: PSNOWTEMP  ! snow temperature profile            (K)
+REAL, DIMENSION(:,:), INTENT(INOUT)   :: PSNOWLIQ   ! snow liquid water profile           (m)
 !
 !*      0.2    declarations of local variables
 !
@@ -2580,7 +2454,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 ! Initialize:
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LEVAPGONE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LEVAPGONE',0,ZHOOK_HANDLE)
 JNLVLS          = SIZE(PSNOWDZ,2)
 ZSNOWHEAT_1D(:) = 0.0; ZSNOWRHO_1D(:) = 0.0; ZSNOW(:) = 0.0; ZSCAP(:) = 0.0
 !
@@ -2592,7 +2466,10 @@ ZSNOW(:)        = 0.
 ZSNOWRHO_1D(:)  = 0.
 DO JJ=2,JNLVLS
   WHERE(PSNOWDZ(:,1) == 0.0)
-    ZSNOWHEAT_1D(:) = ZSNOWHEAT_1D(:) + PSNOWHEAT(:,JJ)
+    ZSCAP(:)        = SNOW3LSCAP(PSNOWRHO(:,JJ))
+    ZSNOWHEAT_1D(:) = ZSNOWHEAT_1D(:) +                                    &
+                      PSNOWDZ(:,JJ)*( ZSCAP(:)*(PSNOWTEMP(:,JJ)-XTT)       &
+                    - XLMTT*PSNOWRHO(:,JJ) ) + XLMTT*XRHOLW*PSNOWLIQ(:,JJ)          
     ZSNOW       (:) = ZSNOW       (:) + PSNOWDZ  (:,JJ)
     ZSNOWRHO_1D (:) = ZSNOWRHO_1D (:) + PSNOWDZ  (:,JJ)*PSNOWRHO(:,JJ)    
   END WHERE
@@ -2611,13 +2488,13 @@ DO JJ=1,JNLVLS
 !
       ZSCAP(:)        = SNOW3LSCAP(PSNOWRHO(:,JJ))
       PSNOWTEMP(:,JJ) = XTT + ( ((PSNOWHEAT(:,JJ)/PSNOWDZ(:,JJ))        &
-                         + XLMTT*PSNOWRHO(:,JJ))/ZSCAP(:) ) 
+                          + XLMTT*PSNOWRHO(:,JJ))/ZSCAP(:) )  
       PSNOWLIQ(:,JJ)  = MAX(0.0,PSNOWTEMP(:,JJ)-XTT)*ZSCAP(:)*       &
-                         PSNOWDZ(:,JJ)/(XLMTT*XRHOLW) 
+                          PSNOWDZ(:,JJ)/(XLMTT*XRHOLW)  
       PSNOWTEMP(:,JJ) = MIN(XTT,PSNOWTEMP(:,JJ))
    END WHERE
 ENDDO
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW3L:SNOW3LEVAPGONE',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW3LEVAPGONE',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE SNOW3LEVAPGONE
 !

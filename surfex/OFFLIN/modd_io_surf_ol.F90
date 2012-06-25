@@ -22,6 +22,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      modified 04/04 by P. LeMoigne: add logical for town, sea and water
+!!      modified 07/11 by B. Decharme: add mask for IGN grid
 !
 !*       0.   DECLARATIONS
 !             ------------
@@ -46,7 +47,7 @@ INTEGER                       :: XTYPE
 INTEGER                       :: XSTART,XCOUNT,XSTRIDE
 INTEGER                       :: XSTARTW,XCOUNTW
 
-
+INTEGER, DIMENSION(:),ALLOCATABLE :: NMASK_IGN
 
 !------------------------------------------------------------------------------
 !

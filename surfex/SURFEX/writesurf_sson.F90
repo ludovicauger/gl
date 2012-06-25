@@ -1,16 +1,4 @@
-!     ##########################
-      MODULE MODI_WRITESURF_SSO_n
-!     ##########################
-INTERFACE
-      SUBROUTINE WRITESURF_SSO_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-END SUBROUTINE WRITESURF_SSO_n
-!
-END INTERFACE
-END MODULE MODI_WRITESURF_SSO_n
-!
-!     #################################
+!     #########
       SUBROUTINE WRITESURF_SSO_n(HPROGRAM)
 !     #################################
 !
@@ -42,12 +30,13 @@ END MODULE MODI_WRITESURF_SSO_n
 !              ------------
 !
 USE MODD_SURF_ATM_SSO_n, ONLY : XAVG_ZS, XSSO_STDEV, XSIL_ZS,    &
-                                 XSSO_ANIS, XSSO_DIR, XSSO_SLOPE, &
-                                 XMIN_ZS, XMAX_ZS,                &
-                                 XAOSIP, XAOSIM, XAOSJP, XAOSJM,  &
-                                 XHO2IP, XHO2IM, XHO2JP, XHO2JM 
+                                  XSSO_ANIS, XSSO_DIR, XSSO_SLOPE, &
+                                  XMIN_ZS, XMAX_ZS,                &
+                                  XAOSIP, XAOSIM, XAOSJP, XAOSJM,  &
+                                  XHO2IP, XHO2IM, XHO2JP, XHO2JM  
 !
 USE MODI_WRITE_SURF
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -73,7 +62,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !               ---------
 !
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_SSO_N:WRITESURF_SSO_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_SSO_N',0,ZHOOK_HANDLE)
 YRECFM='AVG_ZS'
 YCOMMENT='X_Y_AVG_ZS (M)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_ZS(:),IRESP,HCOMMENT=YCOMMENT)
@@ -149,7 +138,7 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XAOSIM(:),IRESP,HCOMMENT=YCOMMENT)
 YRECFM='AOSJM'
 YCOMMENT='X_Y_AOSJM (-)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XAOSJM(:),IRESP,HCOMMENT=YCOMMENT)
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_SSO_N:WRITESURF_SSO_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_SSO_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

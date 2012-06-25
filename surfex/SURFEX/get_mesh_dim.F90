@@ -1,25 +1,4 @@
-!     ##########################
-      MODULE MODI_GET_MESH_DIM
-!     ##########################
-INTERFACE
-!
-      SUBROUTINE GET_MESH_DIM(HGRID,KGRID_PAR,KL,PGRID_PAR,PDX,PDY,PMESHSIZE)
-      
-!
-CHARACTER(LEN=10),               INTENT(IN)    :: HGRID     ! grid type
-INTEGER,                         INTENT(IN)    :: KGRID_PAR ! size of PGRID_PAR
-INTEGER,                         INTENT(IN)    :: KL        ! number of points
-REAL,    DIMENSION(KGRID_PAR),   INTENT(IN)    :: PGRID_PAR ! grid parameters
-REAL,    DIMENSION(KL),          INTENT(OUT)   :: PDX       ! dimension in x dir. (meters)
-REAL,    DIMENSION(KL),          INTENT(OUT)   :: PDY       ! dimension in y dir. (meters)
-REAL,    DIMENSION(KL),          INTENT(IN)    :: PMESHSIZE ! mesh size (m2)
-!
-END SUBROUTINE GET_MESH_DIM
-END INTERFACE
-END MODULE MODI_GET_MESH_DIM
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE GET_MESH_DIM(HGRID,KGRID_PAR,KL,PGRID_PAR,PDX,PDY,PMESHSIZE)
 !     ##############################################################
 !
@@ -49,9 +28,15 @@ END MODULE MODI_GET_MESH_DIM
 !*    0.     DECLARATION
 !            -----------
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_GET_MESH_DIM_CONF_PROJ
+USE MODI_GET_MESH_DIM_GAUSS
+USE MODI_GET_MESH_DIM_IGN
+USE MODI_GET_MESH_DIM_LONLAT_REG
+USE MODI_GET_MESH_DIM_LONLATVAL
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -71,7 +56,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !----------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_GET_MESH_DIM:GET_MESH_DIM',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_MESH_DIM',0,ZHOOK_HANDLE)
 SELECT CASE (HGRID)
 !     
   CASE("CONF PROJ ")
@@ -94,7 +79,7 @@ SELECT CASE (HGRID)
     PDY(:) = SQRT(PMESHSIZE)
 
 END SELECT
-IF (LHOOK) CALL DR_HOOK('MODI_GET_MESH_DIM:GET_MESH_DIM',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_MESH_DIM',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

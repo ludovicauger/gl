@@ -1,4 +1,4 @@
-! Library:phys $Id: suhlconst.F90 5127 2007-05-13 20:31:14Z towil $
+! Library:phys $Id: suhlconst.F90 10314 2012-02-16 12:45:57Z uandrae $
 
 !options xopt(noeval)
 subroutine suhlconst(kulout,kmype)
@@ -58,7 +58,6 @@ use yhlconst    , only : pi,     latvap,   rair,     cpair,  &
      &                   ccpq,   epsilo,   gravit,   tmelt,  &
      &                   latice, rhowater, solar,    stebol, &
      &                   carman, rearth,   omega,    cpv
-use yhloption   , only : hlprt
 
 implicit none
 
@@ -99,7 +98,7 @@ real(kind=jprb) :: zhook_handle
 !     ------------------------------------------------------------------
 !*       3.    Print final values.
 !              -------------------
-if( hlprt > 1 .and. kmype == 0 ) then 
+if( kmype == 0 ) then 
   write(unit=kulout,fmt='('' MODULE yhlconst initialized '')')
   write(unit=kulout,fmt='('' PI= '',E10.4,'' LATVAP = '',E10.4 &
  & ,'' RAIR = '',E10.4,'' CPAIR = '',E10.4,'' CCPQ = '',E10.4 &

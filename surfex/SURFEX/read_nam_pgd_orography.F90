@@ -1,27 +1,6 @@
-!     ########################
-      MODULE MODI_READ_NAM_PGD_OROGRAPHY
-!     ########################
-INTERFACE
+!     #########
       SUBROUTINE READ_NAM_PGD_OROGRAPHY(HPROGRAM, HZS, HFILETYPE, PUNIF_ZS, &
-                                         HOROGTYPE, PENV, KZSFILTER, OIMP_ZS ) 
-!                                   
-CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM    ! Type of program
-CHARACTER(LEN=28),   INTENT(OUT)   :: HZS         ! file name for orography
-CHARACTER(LEN=6),    INTENT(OUT)   :: HFILETYPE   ! data file type
-REAL,                INTENT(OUT)   :: PUNIF_ZS    ! uniform orography
-CHARACTER(LEN=3),    INTENT(OUT)   :: HOROGTYPE   ! orogpraphy type 
-REAL,                INTENT(OUT)   :: PENV        ! parameter for enveloppe orography:
-INTEGER,             INTENT(OUT)   :: KZSFILTER   ! number of orographic spatial filter iterations
-LOGICAL,             INTENT(OUT)   :: OIMP_ZS     ! Imposed orography from another PGD file
-!
-END SUBROUTINE READ_NAM_PGD_OROGRAPHY
-END INTERFACE
-END MODULE MODI_READ_NAM_PGD_OROGRAPHY
-!
-!
-!     ##############################################################
-      SUBROUTINE READ_NAM_PGD_OROGRAPHY(HPROGRAM, HZS, HFILETYPE, PUNIF_ZS, &
-                                         HOROGTYPE, PENV, KZSFILTER, OIMP_ZS ) 
+                                          HOROGTYPE, PENV, OIMP_ZS )  
 !     ##############################################################
 !
 !!**** *READ_NAM_PGD_OROGRAPHY* reads namelist for Orography
@@ -64,6 +43,7 @@ USE MODI_CLOSE_NAMELIST
 !
 USE MODE_POS_SURF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -78,7 +58,6 @@ CHARACTER(LEN=6),    INTENT(OUT)   :: HFILETYPE   ! data file type
 REAL,                INTENT(OUT)   :: PUNIF_ZS    ! uniform orography
 CHARACTER(LEN=3),    INTENT(OUT)   :: HOROGTYPE   ! orogpraphy type 
 REAL,                INTENT(OUT)   :: PENV        ! parameter for enveloppe orography:
-INTEGER,             INTENT(OUT)   :: KZSFILTER   ! number of orographic spatial filter iterations
 LOGICAL,             INTENT(OUT)   :: OIMP_ZS     ! Imposed orography from another PGD file
 !                                  
 !
@@ -101,26 +80,23 @@ CHARACTER(LEN=3)         :: COROGTYPE   ! orogpraphy type
 !                                       ! 'ENV' : enveloppe orography
 REAL                     :: XENV        ! parameter for enveloppe orography:
 !                                       ! zs = avg_zs + XENV * SSO_STEDV
-INTEGER                  :: NZSFILTER   ! number of orographic spatial filter iterations
 LOGICAL                  :: LIMP_ZS     ! Imposed orography from another PGD file
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
-NAMELIST/NAM_ZS/        YZS,     YFILETYPE, XUNIF_ZS, &
-                         COROGTYPE, XENV, NZSFILTER, LIMP_ZS 
+NAMELIST/NAM_ZS/YZS, YFILETYPE, XUNIF_ZS, COROGTYPE, XENV, LIMP_ZS  
 !
 !-------------------------------------------------------------------------------
 !
 !*    1.      Initializations of defaults
 !             ---------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_NAM_PGD_OROGRAPHY:READ_NAM_PGD_OROGRAPHY',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_NAM_PGD_OROGRAPHY',0,ZHOOK_HANDLE)
 XUNIF_ZS       = XUNDEF
 YZS            = '                          '
 YFILETYPE      = '      '
 !
 COROGTYPE      = 'ENV'
 XENV           = 0.
-NZSFILTER      = 1
 LIMP_ZS        = .FALSE.
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
@@ -144,11 +120,9 @@ HFILETYPE = YFILETYPE ! data file type
 PUNIF_ZS  = XUNIF_ZS  ! uniform orography
 HOROGTYPE = COROGTYPE ! orogpraphy type 
 PENV      = XENV      ! parameter for enveloppe orography:
-KZSFILTER = NZSFILTER ! number of orographic spatial filter iterations
 OIMP_ZS   = LIMP_ZS   ! Imposed orography from another PGD file
-IF (LHOOK) CALL DR_HOOK('MODI_READ_NAM_PGD_OROGRAPHY:READ_NAM_PGD_OROGRAPHY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_NAM_PGD_OROGRAPHY',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE READ_NAM_PGD_OROGRAPHY
-

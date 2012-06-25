@@ -73,7 +73,7 @@ IOmkdir(const char *pathname)
       int len = strlen(BIN_MKDIR) + strlen(dir) + 2;
       ALLOC(cmd,len);
       sprintf(cmd,"%s %s",BIN_MKDIR,dir);
-      system(cmd);
+      (void)system(cmd);
       FREE(cmd);
       rc = stat(dir, &buf);
     }

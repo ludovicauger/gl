@@ -1,25 +1,4 @@
-!   ############################
-    MODULE MODI_PREP_ISBA
-!   ############################
-!
-INTERFACE
-!
-SUBROUTINE PREP_ISBA(HPROGRAM,HATMFILE,HATMFILETYPE)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=28),  INTENT(IN)  :: HATMFILE    ! name of the Atmospheric file
-CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
-!
-END SUBROUTINE PREP_ISBA
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_ISBA
-!     #################################################################################
+!     #########
 SUBROUTINE PREP_ISBA(HPROGRAM,HATMFILE,HATMFILETYPE)
 !     #################################################################################
 !
@@ -51,6 +30,8 @@ SUBROUTINE PREP_ISBA(HPROGRAM,HATMFILE,HATMFILETYPE)
 !!      A.L. Gibelin 04/2009 : BIOMASS and RESP_BIOMASS arrays 
 !!      A.L. Gibelin 06/2009 : Soil carbon variables for CNT option
 !!      Modified by S. Riette    (06/2009): PREP_ISBA_CANOPY has no more arg.
+!!      Modified by S. Riette    (04/2010): ecmwf ice content is computed during
+!!                                          grib reading (no longer here)
 !!
 !!------------------------------------------------------------------
 !
@@ -66,16 +47,16 @@ USE MODD_SURF_ATM,       ONLY : LVERTSHIFT
 USE MODD_DATA_COVER_PAR, ONLY : NVT_SNOW
 !
 USE MODD_ISBA_n,      ONLY : TSNOW, XRESA, XTSRAD_NAT, XEMIS, XLAI, XVEG,  &
-                             XZ0, XALBNIR_VEG, XALBVIS_VEG, XALBUV_VEG,     &
-                             CPHOTO, CRESPSL, XAN, XANFM, XANDAY, XLE,      &
-                             NNBIOMASS, NNLITTER, NNLITTLEVS, NNSOILCARB,   &
-                             XBSLAI, XBSLAI_NITRO, XBIOMASS, XRESP_BIOMASS, &
-                             XLITTER, XSOILCARB, XLIGNIN_STRUC,             &
-                             NPATCH, XWSAT, XWG, XWGI, CISBA, XTG, LCANOPY, &
-                             LFLOOD, XZ0_FLOOD, XPATCH, CALBEDO,            &
-                             XVEGTYPE_PATCH, LGLACIER, XICE_STO,            &
-                             XPSN, XPSNG, XPSNV, XDIR_ALB_WITH_SNOW,        &
-                             XSCA_ALB_WITH_SNOW 
+                              XZ0, XALBNIR_VEG, XALBVIS_VEG, XALBUV_VEG,     &
+                              CPHOTO, CRESPSL, XAN, XANFM, XANDAY, XLE,      &
+                              NNBIOMASS, NNLITTER, NNLITTLEVS, NNSOILCARB,   &
+                              XBSLAI, XBSLAI_NITRO, XBIOMASS, XRESP_BIOMASS, &
+                              XLITTER, XSOILCARB, XLIGNIN_STRUC,             &
+                              NPATCH, XWSAT, XWG, XWGI, CISBA, XTG, LCANOPY, &
+                              LFLOOD, XZ0_FLOOD, XPATCH, CALBEDO,            &
+                              XVEGTYPE_PATCH, LGLACIER, XICE_STO,            &
+                              XPSN, XPSNG, XPSNV, XDIR_ALB_WITH_SNOW,        &
+                              XSCA_ALB_WITH_SNOW  
 !                           
 USE MODD_DEEPSOIL,    ONLY : LPHYSDOMC
 USE MODD_CSTS,        ONLY : XTT
@@ -94,8 +75,11 @@ USE MODI_PREP_PERM_SNOW
 USE MODI_INIT_SNOW_LW
 USE MODI_AVERAGED_ALBEDO_EMIS_ISBA
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_CLEAN_PREP_OUTPUT_GRID
 !
 IMPLICIT NONE
 !
@@ -110,8 +94,6 @@ CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
 !
 INTEGER :: ILUOUT
 INTEGER :: JP
-LOGICAL :: GFOUND         ! Return code when searching namelist
-INTEGER :: ILUNAM         ! logical unit of namelist file
 INTEGER :: ISNOW          ! patch number where permanent snow is
 !
 REAL,             DIMENSION(1)   :: ZSW_BANDS ! middle wavelength of each band
@@ -133,8 +115,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      1.1    Default
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_ISBA:PREP_ISBA',0,ZHOOK_HANDLE)
 !
+IF (LHOOK) CALL DR_HOOK('PREP_ISBA',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 CALL PREP_OUTPUT_GRID(ILUOUT,CGRID,XGRID_PAR,XLAT,XLON)
@@ -177,18 +159,6 @@ CALL CLEAN_PREP_OUTPUT_GRID
 !-------------------------------------------------------------------------------------
 !
 !*      3.    Physical limitation: 
-!
-! If whole ice reservoir is empty (grib from ecmwf case) and surface temperature is
-! lower than -10°C, then ice content is maximum and water content minimum
-!
-DO JP=1,NPATCH
-   IF (ALL(XWGI(:,:,JP)==0.)) THEN
-      WHERE(XTG(:,1:SIZE(XWG,2),JP) < XTT-10.)
-         XWGI(:,:,JP) = XWSAT(:,:)-XWGMIN
-         XWG (:,:,JP) = XWGMIN
-      END WHERE
-   ENDIF
-ENDDO
 !
 ! No ice for force restore third layer:
 IF (CISBA == '3-L') THEN
@@ -255,16 +225,16 @@ ALLOCATE(XDIR_ALB_WITH_SNOW(SIZE(XLAI,1),1,SIZE(XLAI,2)))
 ALLOCATE(XSCA_ALB_WITH_SNOW(SIZE(XLAI,1),1,SIZE(XLAI,2)))
 XDIR_ALB_WITH_SNOW = 0.0
 XSCA_ALB_WITH_SNOW = 0.0
-CALL AVERAGED_ALBEDO_EMIS_ISBA(CALBEDO, ZZENITH,                       &
-                                XVEG,XZ0,XLAI,XTG(:,1,:),               &
-                                XPATCH, ZSW_BANDS,                      &
-                                XALBNIR_VEG,XALBVIS_VEG,XALBUV_VEG,     &
-                                ZALBNIR_SOIL,ZALBVIS_SOIL,ZALBUV_SOIL,  &
-                                XEMIS,                                  &
-                                TSNOW,                                  &
-                                ZALBNIR,ZALBVIS,ZALBUV,                 &
-                                ZDIR_ALB, ZSCA_ALB,                     &
-                                ZEMIS,XTSRAD_NAT                        ) 
+CALL AVERAGED_ALBEDO_EMIS_ISBA(.FALSE., CALBEDO, ZZENITH,                &
+                                 XVEG,XZ0,XLAI,XTG(:,1,:),               &
+                                 XPATCH, ZSW_BANDS,                      &
+                                 XALBNIR_VEG,XALBVIS_VEG,XALBUV_VEG,     &
+                                 ZALBNIR_SOIL,ZALBVIS_SOIL,ZALBUV_SOIL,  &
+                                 XEMIS,                                  &
+                                 TSNOW,                                  &
+                                 ZALBNIR,ZALBVIS,ZALBUV,                 &
+                                 ZDIR_ALB, ZSCA_ALB,                     &
+                                 ZEMIS,XTSRAD_NAT                        )  
 DEALLOCATE(XPSN)
 DEALLOCATE(XPSNG)
 DEALLOCATE(XPSNV)
@@ -312,7 +282,7 @@ ELSEIF (CPHOTO == 'NIT' .OR. CPHOTO == 'NCB') THEN
    ALLOCATE(XBIOMASS(SIZE(XLAI,1),NNBIOMASS,SIZE(XLAI,2)))
    XBIOMASS(:,1,:) = XLAI(:,:) * XBSLAI_NITRO(:,:)
    XBIOMASS(:,2,:) = MAX( 0., (XBIOMASS(:,1,:)/ (XCC_NIT/10.**XCA_NIT))  &
-                             **(1.0/(1.0-XCA_NIT)) - XBIOMASS(:,1,:) ) 
+                              **(1.0/(1.0-XCA_NIT)) - XBIOMASS(:,1,:) )  
    XBIOMASS(:,3:NNBIOMASS,:) = 0.
 !
    ALLOCATE(XRESP_BIOMASS(SIZE(XLAI,1),NNBIOMASS,SIZE(XLAI,2)))
@@ -353,7 +323,7 @@ ENDIF
 !
 LCANOPY = LISBA_CANOPY
 IF (LCANOPY) CALL PREP_ISBA_CANOPY()
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_ISBA:PREP_ISBA',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_ISBA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !

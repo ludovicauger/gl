@@ -34,13 +34,16 @@
 !              ------------
 !
 USE MODD_IO_SURF_LFI,ONLY:CLUOUT_LFI,NMASK,NFULL,CMASK, NLUOUT, &
-                           CFILE_LFI, NUNIT_LFI, NFULL_AUX,&
-                           NIB,NIE,NIU,NJB,NJE,NJU, NFULL_AUX 
+                            CFILE_LFI, NUNIT_LFI, NFULL_AUX,&
+                            NIB,NIE,NIU,NJB,NJE,NJU, NFULL_AUX  
 USE MODI_GET_LUOUT
 USE MODI_READ_SURF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_GET_1D_MASK
 !
 IMPLICIT NONE
 !
@@ -66,12 +69,10 @@ CALL GET_LUOUT('LFI   ',NLUOUT)
 
 CALL FMOPEN(HFILE,'OLD',CLUOUT_LFI,0,1,1,INB,IRET)
 !
-IF (HMASK == 'FULL  ') THEN
-  CMASK = HMASK
-  CFILE_LFI=HFILE
-  CALL READ_SURF('LFI   ','DIM_FULL',ILU,IRET)
-  NFULL_AUX = ILU
-ENDIF
+CMASK = HMASK
+CFILE_LFI=HFILE
+CALL READ_SURF('LFI   ','DIM_FULL',ILU,IRET)
+NFULL_AUX = ILU
 !
 !------------------------------------------------------------------------------
 NFULL = NFULL_AUX

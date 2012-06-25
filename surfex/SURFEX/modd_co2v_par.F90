@@ -53,7 +53,7 @@ INTEGER                              :: NGROUND_CO2_GAUS_LAYERS
 REAL, PARAMETER                      :: XMCO2 = 44.0E-3, XMC   = 12.0E-3
 !                                       molecular mass of CO2, 
 !                                       and C (Carbon), respectively
-!                                       (used for conversions)
+!                                       (used for conversions) 
 !
 REAL, PARAMETER                      :: XDMAX_AGS = 0.045
 !                                       maximum specific humidity deficit (kg kg-1)
@@ -71,7 +71,7 @@ REAL, PARAMETER                      :: XPCCO2 = 0.40
 REAL, PARAMETER                      :: XIAOPT = 500.,  XDSPOPT = 0.0
 !	                                	optimum/initial values for absorbed global 
 !                                       radiation, saturation deficit, respectively.
-!
+
 REAL, PARAMETER                      :: XXGT = 0.5
 !                                       spherical distribution of leaves
 !
@@ -196,8 +196,8 @@ REAL, PARAMETER               :: XSLOPE_MAINT_RESP = 0.16
 !                                slope for maintenance respiration for temperature dependance (1/°C)
 !
 REAL, PARAMETER, DIMENSION(12) :: XTAU_WOOD = &
-            (/ 0., 0., 0., 40.*365.*86400., 50.*365.*86400., 30.*365.*86400., &
-               0., 0., 0., 0., 0., 0. /) 
+           (/ 0., 0., 0., 40.*365.*86400., 50.*365.*86400., 30.*365.*86400., &
+              0., 0., 0., 0., 0., 0. /)
 !                                 Residence time in woody pools (s) (YPHOTO='NCB')
 !
 !
@@ -221,7 +221,38 @@ REAL, ALLOCATABLE, DIMENSION(:,:,:)  :: XFRAC_SOILCARB
 REAL, ALLOCATABLE, DIMENSION(:)      :: XTAU_SOILCARB
 !                                       Residence times in carbon pools (s)
 !
+! Radiative transfer parameters
 !
+! single scattering albedo
+REAL, PARAMETER                      :: XSSA_SUP = 0.15 ! single scatering albedo (PAR) for upper layer 
+REAL, PARAMETER                      :: XSSA_INF = 0.15 ! single scatering albedo (PAR) for lower layer
+!
+REAL, PARAMETER                      :: XSSA_SUP_PIR = 0.80 ! single scatering albedo (PAR) for upper layer 
+REAL, PARAMETER                      :: XSSA_INF_PIR = 0.80 ! single scatering albedo (PAR) for lower layer
+
+! upper layer (calibration should depend on vegetation type...)
+REAL, PARAMETER                      :: XK_SUP   = 2.  ! k_sup = 2*tan(zc); where zc is the crown angle
+REAL, PARAMETER                      :: XXSI_SUP = 2.  ! hight/diameter ratio of the crown
+!
+! lower layer (calibration should depend on vegetation type...)
+REAL, PARAMETER                      :: XK_INF   = 1.  ! k_sup = 2*tan(zc); where zc is the crown angle
+REAL, PARAMETER                      :: XXSI_INF = 7.  ! hight/diameter ratio of the crown
+!
+REAL, PARAMETER, DIMENSION(12) :: XLAI_SHADE = &       ! above this value sahding is activated
+           (/ 0., 0., 0., 2., 3., 6., 2., 2., 2., 2., 2., 2. /)
+REAL, PARAMETER, DIMENSION(12) :: XXB_SUP = &       ! b_sup = 1/omega_sup(zs=0) -1 calibration avec omega_sup(zs=0)=0.5
+           (/ 1., 1., 1., 1., 2., 3., 2., 2., 2., 2., 2., 2. /)
+REAL, PARAMETER, DIMENSION(12) :: XXB_INF = &       ! b_sup = 1/omega_sup(zs=0) -1 calibration avec omega_sup(zs=0)=0.5
+           (/ 1., 1., 1., 4., 2., 4., 1., 1.5, 1.5, 1., 1., 1. /)
+!
+! (Calvet et al. 2008) coefs for ratio of biomass to LAI with representation of nitrogen dilution fct of CO2
+REAL, PARAMETER, DIMENSION(12) :: XCNAREF = &       
+(/ 0., 0., 0., 2.0, 2.8, 2.5, 1.3, 1.9, 1.9, 1.3, 1.3, 1.3 /)
+
+
+REAL, PARAMETER, DIMENSION(12) :: XPARAM = &       
+(/ 0., 0., 0., 2.56, 1.81, 1.81, 1.48, 1.48, 1.48, 1.81, 1.81, 1.81 /)
+
 END MODULE MODD_CO2V_PAR
 
 

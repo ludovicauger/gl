@@ -5870,13 +5870,13 @@ genc(Boolean views_only)
       if (verbose) {
 	sprintf(cmd,"ls -l %s.old",pstatic);
         fprintf(stderr,"## Executing: %s\n",cmd);
-	system(cmd);
+	(void)system(cmd);
       }
 
       if (verbose) {
 	sprintf(cmd,"wc -l %s.old",pstatic);
 	fprintf(stderr,"## Executing: %s\n",cmd);
-	system(cmd);
+	(void)system(cmd);
       }
 
       sprintf(cmd,"egrep ODB_ANCHOR_VIEW %s.old | egrep -v ' ",pstatic);
@@ -5890,7 +5890,7 @@ genc(Boolean views_only)
       strcat(cmd,delim);
       strcat(cmd,pstatic);
       if (verbose) fprintf(stderr,"## Executing\n\t%s\n",cmd);
-      system(cmd);
+      (void)system(cmd);
       FREE(cmd);
       {
 	extern char *IOresolve_env(const char *str); /* from libioassign.a */

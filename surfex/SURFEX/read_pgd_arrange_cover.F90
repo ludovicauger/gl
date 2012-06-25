@@ -1,22 +1,4 @@
-!      ###########################
-MODULE MODI_READ_PGD_ARRANGE_COVER
-!      ###########################
-!
-INTERFACE
-!
-      SUBROUTINE READ_PGD_ARRANGE_COVER(HPROGRAM,OWATER_TO_NATURE,OTOWN_TO_ROCK)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM         ! program calling READ_PGD
-LOGICAL,           INTENT(OUT) :: OWATER_TO_NATURE ! T: Change Wetland treated as inland water into nature
-LOGICAL,           INTENT(OUT) :: OTOWN_TO_ROCK    ! T: Change Town into Rock 
-!
-END SUBROUTINE READ_PGD_ARRANGE_COVER
-
-END INTERFACE
-
-END MODULE MODI_READ_PGD_ARRANGE_COVER
-!
-!     ##########################################################################
+!     #########
       SUBROUTINE READ_PGD_ARRANGE_COVER(HPROGRAM,OWATER_TO_NATURE,OTOWN_TO_ROCK)
 !     ##########################################################################
 !!
@@ -58,6 +40,7 @@ USE MODI_GET_LUOUT
 !
 USE MODE_POS_SURF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -93,7 +76,7 @@ NAMELIST/NAM_PGD_ARRANGE_COVER/LWATER_TO_NATURE,LTOWN_TO_ROCK
 !
 !*       1.    defaults
 ! 
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_ARRANGE_COVER:READ_PGD_ARRANGE_COVER',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PGD_ARRANGE_COVER',0,ZHOOK_HANDLE)
 LWATER_TO_NATURE = .FALSE.
 LTOWN_TO_ROCK    = .FALSE.
 !
@@ -124,7 +107,7 @@ OTOWN_TO_ROCK    = LTOWN_TO_ROCK
 !*       5.    close namelist file
 ! 
 CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_ARRANGE_COVER:READ_PGD_ARRANGE_COVER',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PGD_ARRANGE_COVER',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

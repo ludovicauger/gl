@@ -1,18 +1,4 @@
-!     #############################
-      MODULE MODI_DEFAULT_CH_DEP
-!     #############################
-INTERFACE
-      SUBROUTINE DEFAULT_CH_DEP(HCH_DRY_DEP)
-!
-!
-CHARACTER(LEN=6),  INTENT(OUT) :: HCH_DRY_DEP  ! deposition scheme
-!
-END SUBROUTINE DEFAULT_CH_DEP
-!
-END INTERFACE
-END MODULE MODI_DEFAULT_CH_DEP
-!
-!     ########################################################################
+!     #########
       SUBROUTINE DEFAULT_CH_DEP(HCH_DRY_DEP)
 !     ########################################################################
 !
@@ -49,6 +35,7 @@ END MODULE MODI_DEFAULT_CH_DEP
 !              ------------
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -66,9 +53,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_CH_DEP:DEFAULT_CH_DEP',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DEFAULT_CH_DEP',0,ZHOOK_HANDLE)
 HCH_DRY_DEP = "WES89 "
-IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_CH_DEP:DEFAULT_CH_DEP',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DEFAULT_CH_DEP',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

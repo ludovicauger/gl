@@ -31,6 +31,7 @@
 USE MODI_PACK_SAME_RANK
 USE MODE_GRIDTYPE_CONF_PROJ
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -89,8 +90,8 @@ ALLOCATE(ZDX1(IL1))
 ALLOCATE(ZDY1(IL1))
 !
 CALL GET_GRIDTYPE_CONF_PROJ(PGRID_PAR1,ZLAT0,ZLON0,ZRPK,ZBETA,&
-                             ZLATOR,ZLONOR,IIMAX,IJMAX,        &
-                             ZX1,ZY1,ZDX1,ZDY1                 ) 
+                              ZLATOR,ZLONOR,IIMAX,IJMAX,        &
+                              ZX1,ZY1,ZDX1,ZDY1                 )  
 !
 ALLOCATE(ZX2 (KMASK_SIZE))
 ALLOCATE(ZY2 (KMASK_SIZE))
@@ -108,8 +109,8 @@ DEALLOCATE(ZDX1)
 DEALLOCATE(ZDY1)
 !
 CALL PUT_GRIDTYPE_CONF_PROJ(ZGRID_PAR2,ZLAT0,ZLON0,ZRPK,ZBETA,&
-                             ZLATOR,ZLONOR,IIMAX,IJMAX,        &
-                             ZX2,ZY2,ZDX2,ZDY2                 ) 
+                              ZLATOR,ZLONOR,IIMAX,IJMAX,        &
+                              ZX2,ZY2,ZDX2,ZDY2                 )  
 !
 IF (OPACK) THEN
   PGRID_PAR2(:) = ZGRID_PAR2(:)

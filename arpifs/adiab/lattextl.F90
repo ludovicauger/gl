@@ -1,6 +1,6 @@
 SUBROUTINE LATTEXTL(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
- & PRCORI,POROG,POROGL,POROGM,&
- & PGAGT0L,PGAGT0M,PTOD0,PSGRTL,PSGRTM,PRDELP,PEVEL,&
+ & YDGSGEOM,YDOROG,POROGL,POROGM,&
+ & PGAGT0L,PGAGT0M,PTOD0,PRDELP,PEVEL,&
  & PGFL,PATND,PGMV,PGMVT1,PB1,PB2,&
  & PRDELP5,PEVEL5)
 
@@ -32,22 +32,19 @@ SUBROUTINE LATTEXTL(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
 !                    a two-time level scheme; time step for the following
 !                    time-integration steps of a leap-frog scheme.
 !          PBT     - PDTS2*BETADT (BETADT is in YOMDYN) or zero 
-!                    according to the value of CDCONF.
+!                    according to the value of configuration.
 !          PBDT    - PBT if semi-implicit scheme with unreduced
 !                    divergence, PBT*(c**2/GM**2) if semi-implicit
 !                    scheme with reduced divergence.
 !          PESGP   - (1 + uncentering factor).
 !          PESGM   - (1 - uncentering factor).
-!          PRCORI  - Coriolis parameter "f = 2 Omega sin(theta)".
-!          POROG   - surface orography.
+!          YDGSGEOM  - structure for geographical sphere horizontal geometry
+!          YDOROG    - structure for orography
 !          POROGL  - zonal component of the surface orography gradient.
 !          POROGM  - meridian component of the surface orography gradient.
 !          PGAGT0L - semi-implicit term at time t for U-wind equation.
 !          PGAGT0M - semi-implicit term at time t for V-wind equation.
 !          PTOD0   - semi-implicit term at time t for temperature equation.
-!          PSGRTL  - zonal component of the pressure force term
-!                    (grad(phi)+RT grad(p)).
-!          PSGRTM  - meridian component of the pressure force term.
 !          PRDELP  - "1/(pressure depth of layers)" at t.
 !          PEVEL   - "etadot (d prehyd/d eta)" at half levels at t.
 !          PGFL    - GFL at full levels at t.
@@ -86,8 +83,6 @@ SUBROUTINE LATTEXTL(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
 
 !     Modifications.
 !     --------------
-!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      A.Untch  June-2005: TL of Rayleigh friction
 !      K.Yessad  Mar-2006: minor reorganisation to match better with LATTEX.
 !      K.Yessad  Mar-2007: make the code more modular, cf. the direct code.
@@ -98,25 +93,26 @@ SUBROUTINE LATTEXTL(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
 !      F. Vana  15-Oct-2009: update of dummy args with respect to NSPLTHOI
 !      K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP_TL.
 !      K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!      K. Yessad (Dec 2011): various contributions.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RD
-USE YOMCT0   , ONLY : LRFRIC  ,LTWOTL
+USE YOMCT0   , ONLY : LTWOTL
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFLSA    ,NFLEN
-USE YOMDYN   , ONLY : NWLAG    ,NTLAG    ,RKRF     ,LSETTLS  , &
+USE YOMDYN   , ONLY : NWLAG    ,NTLAG    ,LSETTLS  , &
  & LADVF    ,RCMSLP0  ,RCORDIH  ,RCORDIF
 USE YOMGMV   , ONLY : NDIMGMV  ,YT0      ,YT1      ,YT9
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE YOMSTA   , ONLY : RTSUR
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
-USE YOEPHY   , ONLY : LEGWWMS
 USE PTRSLB1  , ONLY : MSLB1U0  ,MSLB1V0  ,MSLB1T0  ,MSLB1U9  ,MSLB1V9  , &
  & MSLB1T9  ,MSLB1GFL9
 USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI
+USE YOMGC    , ONLY : TGSGEOM  ,TOROG
 USE INTDYN_MOD,ONLY : YYTTND
 
 !     ------------------------------------------------------------------
@@ -130,15 +126,13 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PBT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBDT(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGM 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+TYPE(TOROG)       ,INTENT(IN)    :: YDOROG
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAGT0L(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAGT0M(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTOD0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTL(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
@@ -197,39 +191,22 @@ LLSETTLSW=LSETTLS.AND.(.NOT.(PESGP > PESGM))
 
 DO JLEV=1,NFLEVG
 
-  ! * U
   DO JROF=KST,KPROF
     PB2(JROF,MSLB2USI+JLEV-1)=PBT*PGAGT0L(JROF,JLEV)
-  ENDDO
-  IF (LADVF) THEN
-    DO JROF=KST,KPROF
-      ZMOY1U(JROF,JLEV) = -PDTS2*PSGRTL(JROF,JLEV)
-    ENDDO
-  ELSE
-    DO JROF=KST,KPROF
-      ZMOY1U(JROF,JLEV)=PDTS2* &
-       & (PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MV)-PSGRTL(JROF,JLEV))
-    ENDDO
-  ENDIF
-  IF (LRFRIC .AND. .NOT.LEGWWMS) THEN
-    DO JROF=KST,KPROF
-      ZMOY1U(JROF,JLEV)=ZMOY1U(JROF,JLEV) &
-       & -PDTS2*RKRF(JLEV)*PGMV(JROF,JLEV,YT0%MU)
-    ENDDO
-  ENDIF
-
-  ! * V
-  DO JROF=KST,KPROF
     PB2(JROF,MSLB2VSI+JLEV-1)=PBT*PGAGT0M(JROF,JLEV)
   ENDDO
-  IF (LADVF) THEN
+
+  ! * Pressure gradient term and Rayleigh friction.
+  DO JROF=KST,KPROF
+    ZMOY1U(JROF,JLEV)=PDTS2*PATND(JROF,JLEV,YYTTND%M_TNDU_NOC)
+    ZMOY1V(JROF,JLEV)=PDTS2*PATND(JROF,JLEV,YYTTND%M_TNDV_NOC)
+  ENDDO
+
+  ! * Explicit coriolis term.
+  IF (.NOT.LADVF) THEN
     DO JROF=KST,KPROF
-      ZMOY1V(JROF,JLEV) = -PDTS2*PSGRTM(JROF,JLEV)
-    ENDDO
-  ELSE
-    DO JROF=KST,KPROF
-      ZMOY1V(JROF,JLEV)=-PDTS2* &
-       & (PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MU)+PSGRTM(JROF,JLEV))
+      ZMOY1U(JROF,JLEV)=ZMOY1U(JROF,JLEV)+PDTS2*YDGSGEOM%RCORI(JROF)*PGMV(JROF,JLEV,YT0%MV)
+      ZMOY1V(JROF,JLEV)=ZMOY1V(JROF,JLEV)-PDTS2*YDGSGEOM%RCORI(JROF)*PGMV(JROF,JLEV,YT0%MU)
     ENDDO
   ENDIF
 
@@ -277,7 +254,7 @@ DO JLEV=1,NFLEVG
      & +PDTS2*ZCMSLP*RCORDIF(JLEV)*PGMV(JROF,JLEV,YT0%MV)*POROGM(JROF)&
      & +PDTS2*ZCMSLP*(RCORDIH(JLEV)-RCORDIH(JLEV-1))&
      & *( ZWT0(JROF)*PRDELP5(JROF,JLEV)+ZWT5(JROF)*PRDELP (JROF,JLEV) )&
-     & *POROG(JROF)  
+     & *YDOROG%OROG(JROF)  
   ENDDO
 ENDDO
 

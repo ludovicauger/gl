@@ -58,6 +58,7 @@ SUBROUTINE SU0YOMA
 !      K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
 !      R. El Khatib  29-Mar-2010 suclmicst moved in the setup.
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!      K. Yessad (Nov 2011): call to SUSAVTEND moved from SUDYN to SU0YOMA.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -84,7 +85,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "su0phy.intfb.h"
-#include "suhloption.intfb.h"
 #include "suafn.intfb.h"
 #include "suallo.intfb.h"
 #include "suarg.intfb.h"
@@ -112,6 +112,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sunmi.intfb.h"
 #include "sunud.intfb.h"
 #include "surip.intfb.h"
+#include "susavtend.intfb.h"
 #include "sutim.intfb.h"
 #include "sutrajp.intfb.h"
 #include "suvar.intfb.h"
@@ -205,10 +206,6 @@ CALL SUCST_IFSAUX
 WRITE(NULOUT,*) '-- Set up physical parameterizations ',CLINE
 CALL SU0PHY(NULOUT)
 
-!*    Initialize control of Hirlam physical parameterizations
-WRITE(NULOUT,*) '-- Set up Hirlam physical parameterizations ',CLINE
-CALL SUHLOPTION(NULOUT)
-
 !*    Initialize control of the adjoint physics
 WRITE(NULOUT,*) '------ Set up adjoint physics -------',CLINE
 CALL SUTRAJP
@@ -230,6 +227,9 @@ CALL SUNUD(NULOUT)
 WRITE(NULOUT,*) '------ Set up array dimensions(part 1)  ------',CLINE
 CALL SUDIM1
 
+!*    Initialize pointers to save ECMWF physical tendencies
+WRITE(NULOUT,*) '------ Set up pointers to save ECMWF physical tendencies ------',CLINE
+CALL SUSAVTEND
 
 ! ky: this call to GSTATS is suspicious, to be checked by ECMWF people!!!
 CALL GSTATS(1934,0)

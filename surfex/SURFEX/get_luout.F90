@@ -1,18 +1,4 @@
-!     #############################
-      MODULE MODI_GET_LUOUT
-!     #############################
-INTERFACE
-      SUBROUTINE GET_LUOUT(HPROGRAM,KLUOUT)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling GROUND
-INTEGER,           INTENT(OUT) :: KLUOUT   ! Logical unit of output listing
-!
-END SUBROUTINE GET_LUOUT
-!
-END INTERFACE
-END MODULE MODI_GET_LUOUT
-!
-!     #######################################################
+!     #########
       SUBROUTINE GET_LUOUT(HPROGRAM,KLUOUT)
 !     #######################################################
 !
@@ -48,8 +34,13 @@ END MODULE MODI_GET_LUOUT
 !              ------------
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+#ifdef LFI
+USE MODI_LFIGET_LUOUT
+#endif
 !
 IMPLICIT NONE
 !
@@ -65,17 +56,23 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_GET_LUOUT:GET_LUOUT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_LUOUT',0,ZHOOK_HANDLE)
 IF (HPROGRAM=='MESONH') THEN
+#ifdef MNH
   CALL MNHGET_LUOUT(HPROGRAM,KLUOUT)
+#endif
 ELSE IF (HPROGRAM=='AROME ') THEN
+#ifdef ARO
   CALL AROGET_LUOUT(HPROGRAM,KLUOUT)
+#endif
 ELSE IF (HPROGRAM=='LFI   ') THEN
+#ifdef LFI
   CALL LFIGET_LUOUT(HPROGRAM,KLUOUT)
+#endif
 ELSE
   KLUOUT = 10
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_GET_LUOUT:GET_LUOUT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_LUOUT',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

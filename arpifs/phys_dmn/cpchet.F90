@@ -24,7 +24,6 @@ USE YOMCT0    ,ONLY : CNMEXP
 USE YOMDYN    ,ONLY : TSTEP
 USE YOMLUN    ,ONLY : NULOUT
 USE YOMPHY    ,ONLY : NDPSFI
-USE YHLOPTION ,ONLY : LHLTEND
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
@@ -362,10 +361,7 @@ ELSE
     ZFHP    = PFHSCL + PFHSCN + PFHPCL + PFHPCN + ZFEPFP
   ENDIF
 
-! Diagnostic tendency computation works only if special tendency accumulation
-! has not been performed (special HIRLAM option LHLTEND =true )  
-
-IF( .NOT. LHLTEND ) THEN
+! Diagnostic tendency computation
 
   CALL CPTEND( KPROMA, KSTART, KPROF, KFLEV,&
    & ZDIFCQ , ZDIFCQI, ZDIFCQL, ZDIFCS ,&
@@ -384,8 +380,6 @@ IF( .NOT. LHLTEND ) THEN
    & ZTENDU , ZTENDV , ZTENDH , ZTENDQ ,&
    & ZTENDQI, ZTENDQL, ZTENDQR, ZTENDQS,&
    & ZTENDTKE, ZTENDT )
-
-ENDIF 
 
   ZTEND(1,:,:) = ZTENDU (:,:)
   ZTEND(2,:,:) = ZTENDV (:,:)

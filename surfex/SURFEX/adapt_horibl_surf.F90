@@ -1,42 +1,7 @@
-!     ##################
-      MODULE MODI_ADAPT_HORIBL_SURF
-!     ##################
-!
-INTERFACE
+!     #########
     SUBROUTINE ADAPT_HORIBL_SURF(PILATARRAY,PILA1,PILO1,PILA2,PILO2,KINLA,KINLO,&
-                                  KILEN,PARIN,KOLEN,PXOUT,PYOUT,PAROUT,ODVECT, &
-                                  KLUOUT,OINTERP,KLSMIN,KLSMOUT                  ) 
-!
-REAL,                      INTENT(IN)  :: PILA1   ! Lat. (y) of first input point
-REAL,                      INTENT(IN)  :: PILO1   ! Lon. (x) of first input point
-REAL,                      INTENT(IN)  :: PILA2   ! Lat. (y) of last input point
-REAL,                      INTENT(IN)  :: PILO2   ! Lon. (x) of last input point
-INTEGER,                   INTENT(IN)  :: KINLA   ! Number of parallels
-INTEGER, DIMENSION(KINLA), INTENT(IN)  :: KINLO   ! Nb. of points on each parallel
-INTEGER,                   INTENT(IN)  :: KILEN   ! size of input arrays
-REAL,    DIMENSION(KINLA), INTENT(IN)  :: PILATARRAY! latitudes array
-REAL,    DIMENSION(KILEN), INTENT(IN)  :: PARIN   ! input array
-INTEGER,                   INTENT(IN)  :: KOLEN   ! size of output array
-REAL,    DIMENSION(KOLEN), INTENT(IN)  :: PXOUT   ! X (lon.) of output points
-REAL,    DIMENSION(KOLEN), INTENT(IN)  :: PYOUT   ! Y (lat.) of output points
-REAL,    DIMENSION(KOLEN), INTENT(OUT) :: PAROUT  ! output array
-LOGICAL, DIMENSION(KOLEN), INTENT(IN) :: OINTERP  ! .true. where physical value is needed
-LOGICAL,                   INTENT(IN)  :: ODVECT  ! data is vectorial (True/False)
-INTEGER,                   INTENT(IN)  :: KLUOUT  ! output listing logical unit
-INTEGER, DIMENSION(KILEN), INTENT(IN), OPTIONAL  :: KLSMIN  ! input land/sea mask
-INTEGER, DIMENSION(KOLEN), INTENT(IN), OPTIONAL  :: KLSMOUT ! output land/sea mask
-!
-END SUBROUTINE ADAPT_HORIBL_SURF
-!
-END INTERFACE
-!
-END MODULE MODI_ADAPT_HORIBL_SURF
-!
-!
-!   ###########################################################################
-    SUBROUTINE ADAPT_HORIBL_SURF(PILATARRAY,PILA1,PILO1,PILA2,PILO2,KINLA,KINLO,&
-                                  KILEN,PARIN,KOLEN,PXOUT,PYOUT,PAROUT,ODVECT, &
-                                  KLUOUT,OINTERP,KLSMIN,KLSMOUT                  ) 
+                                   KILEN,PARIN,KOLEN,PXOUT,PYOUT,PAROUT,ODVECT, &
+                                   KLUOUT,OINTERP,KLSMIN,KLSMOUT                  )  
 !   ###########################################################################
 !
 !!****  *HORIBL_SURF* - horitontal bilinear interpolation
@@ -131,8 +96,11 @@ USE MODI_HOR_EXTRAPOL_SURF
 !
 USE MODD_SURF_PAR,  ONLY : XUNDEF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -170,20 +138,20 @@ INTEGER, DIMENSION(:), ALLOCATABLE :: IOFS     ! Offset of each parallel in the 
 INTEGER                            :: IOSS,IOS,ION,IONN
   ! Posiiton in the array of the twelwe surrounding points
 INTEGER                            :: IP1,IP2,IP3,IP4,IP5,IP6,IP7,IP8,IP9,IP10, &
-                                       IP11,IP12 
+                                        IP11,IP12  
   ! Latitudes and longitudes of the surrounding points
 REAL                               :: ZLANN,ZLAN,ZLAS,ZLASS
 REAL                               :: ZLOP1,ZLOP2,ZLOP3,ZLOP4 ,ZLOP5 ,ZLOP6,    &
-                                       ZLOP7,ZLOP8,ZLOP9,ZLOP10,ZLOP11,ZLOP12 
+                                        ZLOP7,ZLOP8,ZLOP9,ZLOP10,ZLOP11,ZLOP12  
   ! Weights of the latitudes and of the points
 REAL                               :: ZWNN,ZWN,ZWS,ZWSS
 REAL                               :: ZW1,ZW2,ZW3,ZW4,ZW5,ZW6,ZW7,ZW8,ZW9,ZW10, &
-                                       ZW11,ZW12 
+                                        ZW11,ZW12  
   ! Land/sea mask coefficient for each point : 0 -> point not taken in account,
   !                                            1 -> point taken in account
 REAL                               :: ZLSM1,ZLSM2 ,ZLSM3 ,ZLSM4 ,ZLSM5 ,ZLSM6,ZLSM7,ZLSM8, &
-                                       ZLSM9,ZLSM10,ZLSM11,ZLSM12,ZLSMNN,ZLSMN,ZLSMS,ZLSMSS,&
-                                       ZLSMTOT 
+                                        ZLSM9,ZLSM10,ZLSM11,ZLSM12,ZLSMNN,ZLSMN,ZLSMS,ZLSMSS,&
+                                        ZLSMTOT  
  ! Variables implied in the extension procedure
 REAL                               :: ZILO1     ! Longitude of the first data point
 REAL                               :: ZILO2     ! Longitude of the last data point
@@ -223,7 +191,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*     1. DETERMINATION  of the latitude of the poles (depending of the latitude
 !         -------------                                 of the first data point)
 !
-IF (LHOOK) CALL DR_HOOK('MODI_ADAPT_HORIBL_SURF:ADAPT_HORIBL_SURF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ADAPT_HORIBL_SURF',0,ZHOOK_HANDLE)
 IF (PILA1>0.) THEN
   ZSOUTHPOLE= 90.
   ZNORTHPOLE=-90.
@@ -366,20 +334,20 @@ IF (GGLOBS) THEN ! South pole (south meaning begining of the grib)
   IOFFSET2 = IOFFSET1 + 4 + KINLO(1)
   IMIDDLE = (KINLO(1)+4) / 2
   ZARIN(IOFFSET1+1:IOFFSET1+IMIDDLE) = &
-     ZVECT*ZARIN(IOFFSET2+1+IMIDDLE-2:IOFFSET2+2*IMIDDLE-2) 
+      ZVECT*ZARIN(IOFFSET2+1+IMIDDLE-2:IOFFSET2+2*IMIDDLE-2)  
   ZARIN(IOFFSET1+IMIDDLE+1:IOFFSET1+KINLO(1)+4) = &
-     ZVECT*ZARIN(IOFFSET2+1+2:IOFFSET2+KINLO(1)+4-IMIDDLE+2) 
+      ZVECT*ZARIN(IOFFSET2+1+2:IOFFSET2+KINLO(1)+4-IMIDDLE+2)  
   IF (LDLSM) THEN
     ILSMIN(IOFFSET1+1:IOFFSET1+IMIDDLE) = &
-       ILSMIN(IOFFSET2+1+IMIDDLE-2:IOFFSET2+2*IMIDDLE-2) 
+        ILSMIN(IOFFSET2+1+IMIDDLE-2:IOFFSET2+2*IMIDDLE-2)  
     ILSMIN(IOFFSET1+IMIDDLE+1:IOFFSET1+KINLO(1)+4) = &
-       ILSMIN(IOFFSET2+1+2:IOFFSET2+KINLO(1)+4-IMIDDLE+2) 
+        ILSMIN(IOFFSET2+1+2:IOFFSET2+KINLO(1)+4-IMIDDLE+2)  
   END IF
   IOFFSET2 = IOFFSET2 + 4 + KINLO(1)
   IMIDDLE = (KINLO(2)+4) / 2
   ZARIN(1:IMIDDLE) = ZVECT*ZARIN(IOFFSET2+1+IMIDDLE-2:IOFFSET2+2*IMIDDLE-2)
   ZARIN(IMIDDLE+1:KINLO(2)+4) = &
-     ZVECT*ZARIN(IOFFSET2+1+2:IOFFSET2+KINLO(2)+4-IMIDDLE+2) 
+      ZVECT*ZARIN(IOFFSET2+1+2:IOFFSET2+KINLO(2)+4-IMIDDLE+2)  
   IF (LDLSM) THEN
     ILSMIN(1:IMIDDLE) = ILSMIN(IOFFSET2+1+IMIDDLE:IOFFSET2+2*IMIDDLE)
     ILSMIN(IMIDDLE+1:KINLO(2)+4) = ILSMIN(IOFFSET2+1+2:IOFFSET2+KINLO(2)+4-IMIDDLE+2)
@@ -393,27 +361,27 @@ IF (GGLOBN) THEN ! North pole (north meaning end of the grib)
   IOFFSET2 = IOFFSET1 - (4+KINLO(KINLA))
   IMIDDLE = (KINLO(KINLA)+4) / 2
   ZARIN(IOFFSET1+1:IOFFSET1+IMIDDLE) = &
-     ZVECT*ZARIN(IOFFSET2+1+IMIDDLE-2:IOFFSET2+2*IMIDDLE-2) 
+      ZVECT*ZARIN(IOFFSET2+1+IMIDDLE-2:IOFFSET2+2*IMIDDLE-2)  
   ZARIN(IOFFSET1+IMIDDLE+1:IOFFSET1+KINLO(1)+4) = &
-     ZVECT*ZARIN(IOFFSET2+1+2:IOFFSET2+KINLO(1)+4-IMIDDLE+2) 
+      ZVECT*ZARIN(IOFFSET2+1+2:IOFFSET2+KINLO(1)+4-IMIDDLE+2)  
   IF (LDLSM) THEN
     ILSMIN(IOFFSET1+1:IOFFSET1+IMIDDLE) = &
-       ILSMIN(IOFFSET2+1+IMIDDLE-2:IOFFSET2+2*IMIDDLE-2) 
+        ILSMIN(IOFFSET2+1+IMIDDLE-2:IOFFSET2+2*IMIDDLE-2)  
     ILSMIN(IOFFSET1+IMIDDLE+1:IOFFSET1+KINLO(1)+4) = &
-       ILSMIN(IOFFSET2+1+2:IOFFSET2+KINLO(1)+4-IMIDDLE+2) 
+        ILSMIN(IOFFSET2+1+2:IOFFSET2+KINLO(1)+4-IMIDDLE+2)  
   END IF
   IOFFSET1 = IOFFSET1 + (4+KINLO(KINLA))
   IOFFSET2 = IOFFSET2 - (4+KINLO(KINLA-1))
   IMIDDLE = (KINLO(KINLA-1)+4) / 2
   ZARIN(IOFFSET1+1:IOFFSET1+IMIDDLE) = &
-     ZVECT*ZARIN(IOFFSET2+1+IMIDDLE-2:IOFFSET2+2*IMIDDLE-2) 
+      ZVECT*ZARIN(IOFFSET2+1+IMIDDLE-2:IOFFSET2+2*IMIDDLE-2)  
   ZARIN(IOFFSET1+IMIDDLE+1:IOFFSET1+KINLO(1)+4) = &
-     ZVECT*ZARIN(IOFFSET2+1+2:IOFFSET2+KINLO(1)+4-IMIDDLE+2) 
+      ZVECT*ZARIN(IOFFSET2+1+2:IOFFSET2+KINLO(1)+4-IMIDDLE+2)  
   IF (LDLSM) THEN
     ILSMIN(IOFFSET1+1:IOFFSET1+IMIDDLE) = &
-       ILSMIN(IOFFSET2+1+IMIDDLE-2:IOFFSET2+2*IMIDDLE-2) 
+        ILSMIN(IOFFSET2+1+IMIDDLE-2:IOFFSET2+2*IMIDDLE-2)  
     ILSMIN(IOFFSET1+IMIDDLE+1:IOFFSET1+KINLO(1)+4) = &
-       ILSMIN(IOFFSET2+1+2:IOFFSET2+KINLO(1)+4-IMIDDLE+2) 
+        ILSMIN(IOFFSET2+1+2:IOFFSET2+KINLO(1)+4-IMIDDLE+2)  
   END IF
 END IF
 !
@@ -482,7 +450,7 @@ DO JLOOP1 = 1, KOLEN
     ! 3.1.1. find positions of latitudes
   DO JLAT=1,KINLA
     IF((ZOLA>=(PILATARRAY(JLAT)-ZIDLAT(JLAT  )/2.)).AND.(ZOLA<(PILATARRAY(JLAT)&
-          +ZIDLAT(JLAT+1)/2.)))  IOS = JLAT 
+           +ZIDLAT(JLAT+1)/2.)))  IOS = JLAT  
   ENDDO
   ZLAS = PILATARRAY(IOS)
   IF (GGLOBS)  IOS  = IOS + 2
@@ -515,9 +483,9 @@ DO JLOOP1 = 1, KOLEN
   END IF
 !
   IF ((IOSS<1).OR.(IONN>IINLA).OR. &
-      (IOSS<1).OR.(IONN>IINLA)) THEN 
+       (IOSS<1).OR.(IONN>IINLA)) THEN  
     WRITE (KLUOUT,'(A)') &
-       ' -> [HORIBL_SURF.F90] Input domain is smaller than output one - latitude. Abort' 
+        ' -> [HORIBL_SURF.F90] Input domain is smaller than output one - latitude. Abort'  
       CALL ABOR1_SFX('ADAPT_HORIBLE_SURF: INPUT DOMAIN TOO SMALL - LATITUDE')
   END IF
 !
@@ -560,22 +528,22 @@ DO JLOOP1 = 1, KOLEN
       ! 3.1.6. check position of points
   IF (GGLOBLON) THEN
     IF ((IP1 <-2) .OR. (IP2 >IINLO(IONN)+1) .OR. &
-         (IP3 <-2) .OR. (IP6 >IINLO(ION )+1) .OR. &
-         (IP7 <-2) .OR. (IP10>IINLO(IOS )+1) .OR. &
-       (IP11<-2) .OR. (IP12>IINLO(IOSS)+1)) THEN 
+          (IP3 <-2) .OR. (IP6 >IINLO(ION )+1) .OR. &
+          (IP7 <-2) .OR. (IP10>IINLO(IOS )+1) .OR. &
+        (IP11<-2) .OR. (IP12>IINLO(IOSS)+1)) THEN  
       WRITE (KLUOUT,'(A,A)')                                         &
-          ' -> [HORIBL_SURF.F90] Input domain is smaller than output one ', &
-          '- longitude global, abort' 
+           ' -> [HORIBL_SURF.F90] Input domain is smaller than output one ', &
+           '- longitude global, abort'  
       CALL ABOR1_SFX('ADAPT_HORIBLE_SURF: INPUT DOMAIN TOO SMALL - LONGITUDE GLOBAL')
     END IF
   ELSE
     IF ((IP1 <0) .OR. (IP2 >IINLO(IONN)-1) .OR. &
-         (IP3 <0) .OR. (IP6 >IINLO(ION )-1) .OR. &
-         (IP7 <0) .OR. (IP10>IINLO(IOS )-1) .OR. &
-         (IP11<0) .OR. (IP12>IINLO(IOSS)-1)) THEN 
+          (IP3 <0) .OR. (IP6 >IINLO(ION )-1) .OR. &
+          (IP7 <0) .OR. (IP10>IINLO(IOS )-1) .OR. &
+          (IP11<0) .OR. (IP12>IINLO(IOSS)-1)) THEN  
       WRITE (KLUOUT,'(A,A)')                                        &
-         ' -> [HORIBL_SURF.F90] Input domain is smaller than output one ', &
-         '- longitude local, abort' 
+          ' -> [HORIBL_SURF.F90] Input domain is smaller than output one ', &
+          '- longitude local, abort'  
       CALL ABOR1_SFX('ADAPT_HORIBLE_SURF: INPUT DOMAIN TOO SMALL - LONGITUDE LOCAL')
     END IF
   END IF
@@ -664,38 +632,38 @@ DO JLOOP1 = 1, KOLEN
   ZW1  = ZLSM1 * (1.+ZLSM2 *(ZOLO -ZLOP1 )/(ZLOP1 -ZLOP2 ))
   ZW2  = 1. - ZW1
   ZWNN = ZLSMNN* (1.+ZLSMN *(ZOLA -ZLANN)/(ZLANN-ZLAN )) &
-                * (1.+ZLSMS *(ZOLA -ZLANN)/(ZLANN-ZLAS )) &
-                * (1.+ZLSMSS*(ZOLA -ZLANN)/(ZLANN-ZLASS)) 
+                 * (1.+ZLSMS *(ZOLA -ZLANN)/(ZLANN-ZLAS )) &
+                 * (1.+ZLSMSS*(ZOLA -ZLANN)/(ZLANN-ZLASS))  
 !
       ! 3.3.2. north
   ZW3  = ZLSM3 * (1.+ZLSM4 *(ZOLO -ZLOP3 )/(ZLOP3 -ZLOP4 )) &
-                * (1.+ZLSM5 *(ZOLO -ZLOP3 )/(ZLOP3 -ZLOP5 )) &
-                * (1.+ZLSM6 *(ZOLO -ZLOP3 )/(ZLOP3 -ZLOP6 )) 
+                 * (1.+ZLSM5 *(ZOLO -ZLOP3 )/(ZLOP3 -ZLOP5 )) &
+                 * (1.+ZLSM6 *(ZOLO -ZLOP3 )/(ZLOP3 -ZLOP6 ))  
   ZW4  = ZLSM4 * (1.+ZLSM3 *(ZOLO -ZLOP4 )/(ZLOP4 -ZLOP3 )) &
-                * (1.+ZLSM5 *(ZOLO -ZLOP4 )/(ZLOP4 -ZLOP5 )) &
-                * (1.+ZLSM6 *(ZOLO -ZLOP4 )/(ZLOP4 -ZLOP6 )) 
+                 * (1.+ZLSM5 *(ZOLO -ZLOP4 )/(ZLOP4 -ZLOP5 )) &
+                 * (1.+ZLSM6 *(ZOLO -ZLOP4 )/(ZLOP4 -ZLOP6 ))  
   ZW5  = ZLSM5 * (1.+ZLSM3 *(ZOLO -ZLOP5 )/(ZLOP5 -ZLOP3 )) &
-                * (1.+ZLSM4 *(ZOLO -ZLOP5 )/(ZLOP5 -ZLOP4 )) &
-                * (1.+ZLSM6 *(ZOLO -ZLOP5 )/(ZLOP5 -ZLOP6 )) 
+                 * (1.+ZLSM4 *(ZOLO -ZLOP5 )/(ZLOP5 -ZLOP4 )) &
+                 * (1.+ZLSM6 *(ZOLO -ZLOP5 )/(ZLOP5 -ZLOP6 ))  
   ZW6 = 1. - ZW3 - ZW4 - ZW5
   ZWN  = ZLSMN * (1.+ZLSMNN*(ZOLA -ZLAN )/(ZLAN -ZLANN)) &
-                * (1.+ZLSMS *(ZOLA -ZLAN )/(ZLAN -ZLAS )) &
-                * (1.+ZLSMSS*(ZOLA -ZLAN )/(ZLAN -ZLASS)) 
+                 * (1.+ZLSMS *(ZOLA -ZLAN )/(ZLAN -ZLAS )) &
+                 * (1.+ZLSMSS*(ZOLA -ZLAN )/(ZLAN -ZLASS))  
 !
       ! 3.3.3. south
   ZW7  = ZLSM7 * (1.+ZLSM8 *(ZOLO -ZLOP7 )/(ZLOP7 -ZLOP8 )) &
-                * (1.+ZLSM9 *(ZOLO -ZLOP7 )/(ZLOP7 -ZLOP9 )) &
-                * (1.+ZLSM10*(ZOLO -ZLOP7 )/(ZLOP7 -ZLOP10)) 
+                 * (1.+ZLSM9 *(ZOLO -ZLOP7 )/(ZLOP7 -ZLOP9 )) &
+                 * (1.+ZLSM10*(ZOLO -ZLOP7 )/(ZLOP7 -ZLOP10))  
   ZW8  = ZLSM8 * (1.+ZLSM7 *(ZOLO -ZLOP8 )/(ZLOP8 -ZLOP7 )) &
-                * (1.+ZLSM9 *(ZOLO -ZLOP8 )/(ZLOP8 -ZLOP9 )) &
-                * (1.+ZLSM10*(ZOLO -ZLOP8 )/(ZLOP8 -ZLOP10)) 
+                 * (1.+ZLSM9 *(ZOLO -ZLOP8 )/(ZLOP8 -ZLOP9 )) &
+                 * (1.+ZLSM10*(ZOLO -ZLOP8 )/(ZLOP8 -ZLOP10))  
   ZW9  = ZLSM9 * (1.+ZLSM7 *(ZOLO -ZLOP9 )/(ZLOP9 -ZLOP7 )) &
-                * (1.+ZLSM8 *(ZOLO -ZLOP9 )/(ZLOP9 -ZLOP8 )) &
-                * (1.+ZLSM10*(ZOLO -ZLOP9 )/(ZLOP9 -ZLOP10)) 
+                 * (1.+ZLSM8 *(ZOLO -ZLOP9 )/(ZLOP9 -ZLOP8 )) &
+                 * (1.+ZLSM10*(ZOLO -ZLOP9 )/(ZLOP9 -ZLOP10))  
   ZW10 = 1. - ZW7 - ZW8 - ZW9
   ZWS  = ZLSMS * (1.+ZLSMNN*(ZOLA -ZLAS )/(ZLAS -ZLANN)) &
-                * (1.+ZLSMN *(ZOLA -ZLAS )/(ZLAS -ZLAN )) &
-                * (1.+ZLSMSS*(ZOLA -ZLAS )/(ZLAS -ZLASS)) 
+                 * (1.+ZLSMN *(ZOLA -ZLAS )/(ZLAS -ZLAN )) &
+                 * (1.+ZLSMSS*(ZOLA -ZLAS )/(ZLAS -ZLASS))  
 !
       ! 3.3.4. southern
   ZW11 = ZLSM11* (1.+ZLSM12*(ZOLO -ZLOP11)/(ZLOP11-ZLOP12))
@@ -717,17 +685,17 @@ DO JLOOP1 = 1, KOLEN
   ZW12 = ZW12 * ZWSS
 !
   PAROUT (JOPOS) = ZW1  * ZARIN(IP1 ) + &
-                    ZW2  * ZARIN(IP2 ) + &
-                    ZW3  * ZARIN(IP3 ) + &
-                    ZW4  * ZARIN(IP4 ) + &
-                    ZW5  * ZARIN(IP5 ) + &
-                    ZW6  * ZARIN(IP6 ) + &
-                    ZW7  * ZARIN(IP7 ) + &
-                    ZW8  * ZARIN(IP8 ) + &
-                    ZW9  * ZARIN(IP9 ) + &
-                    ZW10 * ZARIN(IP10) + &
-                    ZW11 * ZARIN(IP11) + &
-                    ZW12 * ZARIN(IP12) 
+                     ZW2  * ZARIN(IP2 ) + &
+                     ZW3  * ZARIN(IP3 ) + &
+                     ZW4  * ZARIN(IP4 ) + &
+                     ZW5  * ZARIN(IP5 ) + &
+                     ZW6  * ZARIN(IP6 ) + &
+                     ZW7  * ZARIN(IP7 ) + &
+                     ZW8  * ZARIN(IP8 ) + &
+                     ZW9  * ZARIN(IP9 ) + &
+                     ZW10 * ZARIN(IP10) + &
+                     ZW11 * ZARIN(IP11) + &
+                     ZW12 * ZARIN(IP12)  
 !
 ! For surface fields, the interpoalted value is bounded
 ! by the min max values of the initial field
@@ -782,13 +750,11 @@ WHERE(ABS(PAROUT-XUNDEF)<1.E-6) PAROUT=XUNDEF
 !           ---------------------------------------------------
 !
 !* no missing point
-IF (COUNT(PAROUT(:)==XUNDEF .AND. OINTERP(:))==0 .AND. LHOOK) &
-        CALL DR_HOOK('MODI_ADAPT_HORIBL_SURF:ADAPT_HORIBL_SURF',1,ZHOOK_HANDLE)
+IF (COUNT(PAROUT(:)==XUNDEF .AND. OINTERP(:))==0 .AND. LHOOK) CALL DR_HOOK('ADAPT_HORIBL_SURF',1,ZHOOK_HANDLE)
 IF (COUNT(PAROUT(:)==XUNDEF .AND. OINTERP(:))==0) RETURN
 !
 !* no data point
-IF (COUNT(PARIN(:)/=XUNDEF)==0 .AND. LHOOK) &
-        CALL DR_HOOK('MODI_ADAPT_HORIBL_SURF:ADAPT_HORIBL_SURF',1,ZHOOK_HANDLE)
+IF (COUNT(PARIN(:)/=XUNDEF)==0 .AND. LHOOK) CALL DR_HOOK('ADAPT_HORIBL_SURF',1,ZHOOK_HANDLE)
 IF (COUNT(PARIN(:)/=XUNDEF)==0) RETURN
 !
 WRITE(KLUOUT,*) ' Remaining horizontal extrapolations'
@@ -814,9 +780,9 @@ CALL HOR_EXTRAPOL_SURF(KLUOUT,'LALO',ZLA,ZLO,PARIN,PYOUT,PXOUT,PAROUT,OINTERP)
 !
 DEALLOCATE(ZLA)
 DEALLOCATE(ZLO)
+IF (LHOOK) CALL DR_HOOK('ADAPT_HORIBL_SURF',1,ZHOOK_HANDLE)
 !
 !------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_ADAPT_HORIBL_SURF:ADAPT_HORIBL_SURF',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE ADAPT_HORIBL_SURF

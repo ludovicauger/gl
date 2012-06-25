@@ -1,11 +1,4 @@
-!-----------------------------------------------------------------
-!--------------- special set of characters for RCS information
-!-----------------------------------------------------------------
-! $Source$ $Revision$ $Date$
-!-----------------------------------------------------------------
-!-----------------------------------------------------------------
-!-----------------------------------------------------------------
-!     ################
+!     ######spl
       MODULE MODD_DYN
 !     ################
 !
@@ -37,6 +30,8 @@
 !!      Modifications 12/12/94   (Stein)  remove LABSLAYER + add XALZBOT
 !!                                        and XALKBOT     
 !!      Modifications 10/03/95  (I.Mallet) add coupling variables
+!!                    04/05/07  (C.Lac) Separation of num.diffusion
+!!                                      between variables
 !---------------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
@@ -48,9 +43,13 @@ IMPLICIT NONE
 !
 REAL   ,SAVE   :: XSEGLEN    ! Duration of segment (in seconds)
 REAL   ,SAVE   :: XASSELIN   ! Asselin coefficient
+REAL   ,SAVE   :: XASSELIN_SV! Asselin coefficient for tracer variables
 LOGICAL,SAVE   :: LCORIO     ! Coriolis flag
-LOGICAL,SAVE   :: LNUMDIFF   ! logical switch for the NUMerical DIFFusion:
+LOGICAL,SAVE   :: LNUMDIFU   ! logical switch for the NUMerical DIFFusion:
                              ! .TRUE. active .FALSE. unactive
+                             ! for momentum
+LOGICAL,SAVE   :: LNUMDIFTH  ! For theta and mixing ratio
+LOGICAL,SAVE   :: LNUMDIFSV  ! For scalar variables           
 LOGICAL,SAVE   :: LSTEADYLS  ! logical switch to remove all Larger Scale fields
                              ! evolution during the segment (the LS fields are 
                              ! STEADY).TRUE. LS steady .FALSE. LS unsteady
@@ -65,7 +64,7 @@ LOGICAL, SAVE, DIMENSION(JPMODELMAX) :: LUSERV_G, LUSERC_G, LUSERR_G, LUSERI_G
 LOGICAL, SAVE, DIMENSION(JPMODELMAX) :: LUSERS_G, LUSERH_G, LUSERG_G
 LOGICAL, SAVE, DIMENSION(JPMODELMAX) :: LUSETKE
 LOGICAL, SAVE, DIMENSION(JPSVMAX,JPMODELMAX) :: LUSESV
-REAL,    SAVE, DIMENSION(20,JPMODELMAX)          :: NCPL_TIMES   ! array of
+REAL,    SAVE, DIMENSION(JPCPLFILEMAX,JPMODELMAX)          :: NCPL_TIMES   ! array of
                 ! the number for the coupling instants of every nested model
 REAL,    SAVE                       :: XTSTEP_MODEL1  ! time step of the
                                                       ! outermost model

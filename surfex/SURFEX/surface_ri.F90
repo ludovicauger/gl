@@ -1,51 +1,6 @@
-    MODULE MODI_SURFACE_RI
-!
-!
-!
-INTERFACE SURFACE_RI
-!
-!
-    SUBROUTINE SURFACE_RI_1D(PTG, PQS, PEXNS, PEXNA, PTA, PQA,   &
-                              PZREF, PUREF, PDIRCOSZW, PVMOD, PRI ) 
-!
-!
-!*      0.1    declarations of arguments 
-!
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PTG      ! surface temperature
-REAL, DIMENSION(:), INTENT(IN)    :: PQS      ! surface specific humidity
-REAL, DIMENSION(:), INTENT(IN)    :: PEXNS    ! surface exner function
-REAL, DIMENSION(:), INTENT(IN)    :: PTA      ! temperature at the lowest level
-REAL, DIMENSION(:), INTENT(IN)    :: PQA      ! specific humidity
-                                              ! at the lowest level
-REAL, DIMENSION(:), INTENT(IN)    :: PEXNA    ! exner function
-                                              ! at the lowest level
-REAL, DIMENSION(:), INTENT(IN)    :: PVMOD    ! module of the horizontal wind
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PZREF    ! reference height of the first
-                                              ! atmospheric level
-REAL, DIMENSION(:), INTENT(IN)    :: PUREF    ! reference height of the wind
-!                                             ! NOTE this is different from ZZREF
-!                                             ! ONLY in stand-alone/forced mode,
-!                                             ! NOT when coupled to a model (MesoNH)
-REAL, DIMENSION(:), INTENT(IN)    :: PDIRCOSZW! Cosine of the angle between
-!                                             ! the normal to the surface and
-!                                             ! the vertical
-!
-REAL, DIMENSION(:), INTENT(OUT)   :: PRI      ! Richardson number
-
-END SUBROUTINE SURFACE_RI_1D
-!
-! 
-END INTERFACE
-!
-!
-!
-END MODULE MODI_SURFACE_RI
-!   ######################################################################
-
-    SUBROUTINE SURFACE_RI_1D(PTG, PQS, PEXNS, PEXNA, PTA, PQA,   &
-                              PZREF, PUREF, PDIRCOSZW, PVMOD, PRI ) 
+!     #########
+    SUBROUTINE SURFACE_RI(PTG, PQS, PEXNS, PEXNA, PTA, PQA,   &
+                               PZREF, PUREF, PDIRCOSZW, PVMOD, PRI )  
 !   ######################################################################
 !
 !!****  *SURFACE_RI*  
@@ -93,6 +48,7 @@ END MODULE MODI_SURFACE_RI
 USE MODD_CSTS,ONLY : XRV, XRD, XG
 USE MODI_WIND_THRESHOLD
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -139,7 +95,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                                                 first atmospheric level and
 !                                                 at the surface
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SURFACE_RI:SURFACE_RI_1D',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SURFACE_RI',0,ZHOOK_HANDLE)
 ZTHVA(:)=PTA(:)/PEXNA(:)*( 1.+(XRV/XRD-1.)*PQA(:) )   
 ZTHVS(:)=PTG(:)/PEXNS(:)*( 1.+(XRV/XRD-1.)*PQS(:) )
 !                                                 
@@ -147,14 +103,9 @@ ZVMOD(:) = WIND_THRESHOLD(PVMOD(:),PUREF(:))
 !
                                                 ! Richardson's number
 PRI(:) = XG * PDIRCOSZW(:) * PUREF(:) * PUREF(:)              &
-         * (ZTHVA(:)-ZTHVS(:)) / (0.5 * (ZTHVA(:)+ZTHVS(:)) )  &
-         / (ZVMOD(:)*ZVMOD(:)) /PZREF(:) 
-IF (LHOOK) CALL DR_HOOK('MODI_SURFACE_RI:SURFACE_RI_1D',1,ZHOOK_HANDLE)
+          * (ZTHVA(:)-ZTHVS(:)) / (0.5 * (ZTHVA(:)+ZTHVS(:)) )  &
+          / (ZVMOD(:)*ZVMOD(:)) /PZREF(:)  
+IF (LHOOK) CALL DR_HOOK('SURFACE_RI',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-END SUBROUTINE SURFACE_RI_1D
-
-
-
-
-
+END SUBROUTINE SURFACE_RI

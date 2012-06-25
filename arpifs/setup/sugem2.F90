@@ -47,6 +47,7 @@ SUBROUTINE SUGEM2
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM, TCSGEOM and TCSGLEG
 !      K. Yessad (Jul 2011): all YRGSGEOM and YRCSGEOM attributes now set-up there.
 !      K. Yessad (jul 2011): reorder calculations for better consistency LAM/global model.
+!      K. Yessad (dec 2011): ensure consistency with LAM model (comments).
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -55,7 +56,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
 USE YOMDIM   , ONLY : NDGLG    ,NDGENL   ,NDLON    ,NSMAX   ,NPROMA   ,NGPBLKS
 USE YOMLEG   , ONLY : YRCSGLEG
-USE YOMGC    , ONLY : YRGSGEOM ,YRGSGEOM_NB
+USE YOMGC    , ONLY : SLHDP    ,YRGSGEOM ,YRGSGEOM_NB
 USE YOMGEM   , ONLY : YRCSGEOM ,YRCSGEOM_NB         ,&
  & NLOENG   ,NSTAGP   ,NSTTYP   ,NGPTOT   ,RMUCEN   ,&
  & RLOCEN   ,RSTRET   ,RC2P1    ,RC2M1  
@@ -68,7 +69,6 @@ USE YOMGCO   , ONLY : STRSU    ,STRSV    ,FCHAS    ,FRSOS    ,&
  & TMIN2    ,HSNOW    ,TSUR2    ,TSTS     ,TSFL     ,&
  & XPUQ     ,XPVQ     ,FCRFTH   ,FCRFSO
 USE YOMDPHY  , ONLY : NTSSG
-USE YOMSLD   , ONLY : SLHDP
 
 !     ------------------------------------------------------------------
 
@@ -210,7 +210,7 @@ ENDIF
 !*       2.    Initialize part of YOMGC: YRGSGEOM
 !              ----------------------------------
 
-! ky: the LAM counterpart of these calculations is in part 7 of SUEBIG.
+! ky: the LAM counterpart of these calculations is in part 7 of SUEGEM2.
 !     Note that in LAM models YRGSGEOM should be computed before YRCSGEOM.
 
 ISTLAT=1
@@ -369,6 +369,7 @@ ALLOCATE(YRGSGEOM_NB%GELAT(NGPTOT))
 ALLOCATE(YRGSGEOM_NB%GECLO(NGPTOT))
 ALLOCATE(YRGSGEOM_NB%GESLO(NGPTOT))
 ALLOCATE(YRGSGEOM_NB%GM(NGPTOT))
+ALLOCATE(YRGSGEOM_NB%GMAPPA(NGPTOT))
 ALLOCATE(YRGSGEOM_NB%GOMVRL(NGPTOT))
 ALLOCATE(YRGSGEOM_NB%GOMVRM(NGPTOT))
 ALLOCATE(YRGSGEOM_NB%GNORDL(NGPTOT))
@@ -393,6 +394,7 @@ YRGSGEOM_NB%GELAT    (:)=ZZGELAT   (:)
 YRGSGEOM_NB%GECLO    (:)=ZZGECLO   (:)
 YRGSGEOM_NB%GESLO    (:)=ZZGESLO   (:)
 YRGSGEOM_NB%GM       (:)=ZZGM      (:)
+YRGSGEOM_NB%GMAPPA   (:)=RSTRET*RSTRET
 YRGSGEOM_NB%GOMVRL   (:)=ZZGOMVRL  (:)
 YRGSGEOM_NB%GOMVRM   (:)=ZZGOMVRM  (:)
 YRGSGEOM_NB%GNORDL   (:)=ZZGNORDL  (:)
@@ -417,6 +419,7 @@ DO JKGLO=1,NGPTOT,NPROMA
   YRGSGEOM(IBL)%GECLO    =>YRGSGEOM_NB%GECLO    (JKGLO:JKGLO+IEND-1)
   YRGSGEOM(IBL)%GESLO    =>YRGSGEOM_NB%GESLO    (JKGLO:JKGLO+IEND-1)
   YRGSGEOM(IBL)%GM       =>YRGSGEOM_NB%GM       (JKGLO:JKGLO+IEND-1)
+  YRGSGEOM(IBL)%GMAPPA   =>YRGSGEOM_NB%GMAPPA   (JKGLO:JKGLO+IEND-1)
   YRGSGEOM(IBL)%GOMVRL   =>YRGSGEOM_NB%GOMVRL   (JKGLO:JKGLO+IEND-1)
   YRGSGEOM(IBL)%GOMVRM   =>YRGSGEOM_NB%GOMVRM   (JKGLO:JKGLO+IEND-1)
   YRGSGEOM(IBL)%GNORDL   =>YRGSGEOM_NB%GNORDL   (JKGLO:JKGLO+IEND-1)
@@ -434,7 +437,7 @@ ENDDO
 !*       3.    Initialize YRCSGEOM
 !              --------------------
 
-! ky: the LAM counterpart of these calculations is in part 8 of SUEBIG.
+! ky: the LAM counterpart of these calculations is in part 8 of SUEGEM2.
 !     RINDX and RINDY are required only if LRPLANE=T.
 
 CALL GSTATS(1406,0)
@@ -517,7 +520,7 @@ ENDDO
 ! * This formula should be 2*RPI*SQRT(RA*RA/(NSMAX*(NSMAX+1)))
 !   For the consistency reasons with the existing LAM tuning
 !   it has been multiplied by SQRT(2.)
-!   The LAM counterpart of this calculation is in part 9 of SUEBIG:
+!   The LAM counterpart of this calculation is in part 9 of SUEGEM2:
 
 SLHDP=RPI*SQRT(8.0_JPRB*RA*RA/(NSMAX*(NSMAX+1)))
 

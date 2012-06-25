@@ -1,53 +1,11 @@
-MODULE MODI_SNOWCROUPGRID
-!
-!
-INTERFACE
-!
-!
+!     #########
         SUBROUTINE SNOWCROUPGRID(PSNOW, PSNOWDZ, PSNOWDZN, PSNOWRHO,       &
-                                  PSNOWHEAT,PSNOWGRAN1, PSNOWGRAN2,         &
-                                  PSNOWHIST,PSNOWHMASS,                     &
-                                  OSNOWFALL, PSNOWBIS, PSNOWDZBIS,          &
-                                  PSNOWHEATBIS,PSNOWRHOBIS, PSNOWGRAN1BIS,     &
-                                  PSNOWGRAN2BIS, PSNOWHISTBIS,PTSTEP,PSR,   &
-                                  PTA,PVMOD) 
-!
-!
-!
-!       0.1 declarations of arguments        
-!        
-        REAL, DIMENSION(:,:), INTENT(INOUT)   :: PSNOWDZ,PSNOWRHO,      &
-                                                  PSNOWDZN, PSNOWHEAT  
-!
-        REAL, DIMENSION(:,:), INTENT(INOUT)   ::  PSNOWDZBIS,           &
-                                 PSNOWHEATBIS,PSNOWRHOBIS, PSNOWGRAN1BIS,   &
-                                 PSNOWGRAN2BIS, PSNOWHISTBIS                                    
-        REAL, DIMENSION(:,:), INTENT(INOUT)   :: PSNOWGRAN1, PSNOWGRAN2,&
-                                                  PSNOWHIST   
-!
-        REAL, DIMENSION(:), INTENT(INOUT)         :: PSNOW,PSNOWBIS,PSNOWHMASS 
-!        
-        REAL, DIMENSION(:), INTENT(IN)      :: PSR, PTA, PVMOD
-!
-        LOGICAL,DIMENSION(:), INTENT(IN)       :: OSNOWFALL  
-!
-        REAL, INTENT(IN)                       :: PTSTEP
-!        
-END SUBROUTINE SNOWCROUPGRID
-!
-END INTERFACE
-!
-END MODULE MODI_SNOWCROUPGRID
-!
-!---------------------------------------------------------------------------------
-!
-        SUBROUTINE SNOWCROUPGRID(PSNOW, PSNOWDZ, PSNOWDZN, PSNOWRHO,       &
-                                  PSNOWHEAT,PSNOWGRAN1, PSNOWGRAN2,         &
-                                  PSNOWHIST,PSNOWHMASS,OSNOWFALL, PSNOWBIS, &
-                                  PSNOWDZBIS,                               &
-                                  PSNOWHEATBIS,PSNOWRHOBIS, PSNOWGRAN1BIS,     &
-                                  PSNOWGRAN2BIS,PSNOWHISTBIS,PTSTEP,PSR,    &
-                                  PTA,PVMOD                   ) 
+                                   PSNOWHEAT,PSNOWGRAN1, PSNOWGRAN2,         &
+                                   PSNOWHIST,PSNOWHMASS,OSNOWFALL, PSNOWBIS, &
+                                   PSNOWDZBIS,                               &
+                                   PSNOWHEATBIS,PSNOWRHOBIS, PSNOWGRAN1BIS,     &
+                                   PSNOWGRAN2BIS,PSNOWHISTBIS,PTSTEP,PSR,    &
+                                   PTA,PVMOD                   )  
 !
 USE MODD_SNOW_PAR, ONLY : XSNOWCRITD
 USE MODE_SNOW3L
@@ -55,6 +13,7 @@ USE MODE_SNOW3L
 ! modifs_EB: transformation de grille uniquement si chute de neige, une couche
 ! trop petite ou HTN < 3 cm (==>omodifgrid=.T.)
 ! modifs pour traiter les grains comme les variables d'origine
+!
         USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
         USE PARKIND1  ,ONLY : JPRB
 !
@@ -63,13 +22,13 @@ USE MODE_SNOW3L
 !       0.1 declarations of arguments        
 !        
         REAL, DIMENSION(:,:), INTENT(INOUT)   :: PSNOWDZ,PSNOWRHO,      &
-                                                  PSNOWDZN, PSNOWHEAT  
+                                                   PSNOWDZN, PSNOWHEAT   
 !
         REAL, DIMENSION(:,:), INTENT(INOUT)   ::  PSNOWDZBIS,           &
-                                 PSNOWHEATBIS,PSNOWRHOBIS, PSNOWGRAN1BIS,   &
-                                 PSNOWGRAN2BIS,PSNOWHISTBIS                                    
+                                  PSNOWHEATBIS,PSNOWRHOBIS, PSNOWGRAN1BIS,   &
+                                  PSNOWGRAN2BIS,PSNOWHISTBIS                                     
         REAL, DIMENSION(:,:), INTENT(INOUT)   :: PSNOWGRAN1, PSNOWGRAN2,&
-                                                  PSNOWHIST   
+                                                   PSNOWHIST    
 !
         REAL, DIMENSION(:), INTENT(INOUT)      :: PSNOW, PSNOWBIS,PSNOWHMASS 
 !        
@@ -82,14 +41,14 @@ USE MODE_SNOW3L
 !       0.2 declaration of local variables
 !
         REAL, DIMENSION(SIZE(PSNOW))           :: ZSUMHEAT, ZSUMSWE,    &
-                                                   ZSNOWMIX_DELTA,       &
-                                                   ZSNOWHMASS     
+                                                    ZSNOWMIX_DELTA,       &
+                                                    ZSNOWHMASS      
 !
         REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) ::ZSNOWHEATN, &
-                                                ZSNOWRHON 
+                                                 ZSNOWRHON  
 ! ajout EB
         REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) ::ZSNOWGRAN1N,   &
-                                 ZSNOWGRAN2N,ZSNOWHISTN                                                 
+                                  ZSNOWGRAN2N,ZSNOWHISTN                                                  
         REAL, DIMENSION(SIZE(PSNOW))           :: ZNDENT, ZNVIEU
 !        
         INTEGER                                :: INLVLS
@@ -103,7 +62,7 @@ USE MODE_SNOW3L
         REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !        
 !       0.3 initialization
-IF (LHOOK) CALL DR_HOOK('MODI_SNOWCROUPGRID:SNOWCROUPGRID',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOWCROUPGRID',0,ZHOOK_HANDLE)
 INLVLS = SIZE(PSNOWDZ(:,:),2)
 !        
 !       1. update grid for snowpack>3cm
@@ -112,7 +71,7 @@ INLVLS = SIZE(PSNOWDZ(:,:),2)
 ! ajout EB
 IF((PSNOWGRAN1(1,3)>80.0).and.(PSNOWGRAN2(1,3)>2.E-2))then
    WRITE(*,*) 'pb1 psnowgran',PSNOWGRAN1(1,3),PSNOWGRAN2(1,3) &
-                     , PSNOWRHO(1,3),PSNOWDZ(1,3) 
+                      , PSNOWRHO(1,3),PSNOWDZ(1,3)  
 ENDIF
 IF((PSNOWGRAN1BIS(1,3)>80.0).and.(PSNOWGRAN2BIS(1,3)>2.E-2))then
    WRITE(*,*) 'pb1 psnowgranBIS',PSNOWGRAN1BIS(1,3),PSNOWGRAN2BIS(1,3)
@@ -133,9 +92,9 @@ DO JJ1=1,SIZE(PSNOW(:))
     DO JJ2=1,10
        PSNOWHMASS(JJ1)=0
        CALL SNOWCROADDSNOW(ZTSTEP,PSR(JJ1),PTA(JJ1),PVMOD(JJ1),&
-               PSNOW(JJ1),PSNOWRHO(JJ1,1),PSNOWDZ(JJ1,1),PSNOWHEAT(JJ1,1),&
-               ZSNOWHMASS(JJ1),PSNOWGRAN1(JJ1,1),PSNOWGRAN2(JJ1,1),&
-               PSNOWHIST(JJ1,1),INLVLS) 
+                PSNOW(JJ1),PSNOWRHO(JJ1,1),PSNOWDZ(JJ1,1),PSNOWHEAT(JJ1,1),&
+                ZSNOWHMASS(JJ1),PSNOWGRAN1(JJ1,1),PSNOWGRAN2(JJ1,1),&
+                PSNOWHIST(JJ1,1),INLVLS)  
        PSNOWHMASS(JJ1)=PSNOWHMASS(JJ1)+ZSNOWHMASS(JJ1)      
        ZSNOWRHON(JJ1,:)  = PSNOWRHO(JJ1,:)
        ZSNOWHEATN(JJ1,:) = PSNOWHEAT(JJ1,:)      
@@ -144,10 +103,10 @@ DO JJ1=1,SIZE(PSNOW(:))
        ZSNOWGRAN2N(JJ1,:) = PSNOWGRAN2(JJ1,:)      
        ZSNOWHISTN(JJ1,:) = PSNOWHIST(JJ1,:)      
 
-       CALL SNOW3LGRID_1D(PSNOWDZN(JJ1,:), PSNOW(JJ1))
+       CALL SNOW3LGRID(PSNOWDZN(JJ1,:), PSNOW(JJ1))
        CALL SNOWCROTRANSF_1D(PSNOW(JJ1),PSNOWDZ(JJ1,:),PSNOWDZN(JJ1,:),&
-               ZSNOWRHON(JJ1,:),ZSNOWHEATN(JJ1,:),ZSNOWGRAN1N(JJ1,:),     &
-               ZSNOWGRAN2N(JJ1,:),ZSNOWHISTN(JJ1,:))           
+                ZSNOWRHON(JJ1,:),ZSNOWHEATN(JJ1,:),ZSNOWGRAN1N(JJ1,:),     &
+                ZSNOWGRAN2N(JJ1,:),ZSNOWHISTN(JJ1,:))            
     END DO
 !
   ELSE 
@@ -167,22 +126,22 @@ DO JJ1=1,SIZE(PSNOW(:))
     ENDDO
 !
     IF (PSNOWMIN(JJ1) < MIN(0.001,PSNOW(JJ1)/(2*INLVLS)) &
-       .OR.PSR(JJ1) > 0.0) then 
+        .OR.PSR(JJ1) > 0.0) then  
       OMODIFGRID=.TRUE.
 !        write (*,*) 'avant recalcul: snowmin=',psnowmin(jj1),'psr=', psr(jj1) 
 !       write (*,*) PSNOW(JJ1), PSNOWBIS(JJ1)
 !       write (*,*) PSNOWRHO(JJ1,1), PSNOWRHOBIS(JJ1,1)
 !       write (*,*) PSNOWHEAT(JJ1,1), PSNOWHEATBIS(JJ1,1)
 !       write (*,*) PSNOWDZ(JJ1,1), PSNOWDZBIS(JJ1,1)
-      CALL SNOW3LGRID_1D(PSNOWDZN(JJ1,:),PSNOWBIS(JJ1))
+      CALL SNOW3LGRID(PSNOWDZN(JJ1,:),PSNOWBIS(JJ1))
 
       WRITE(*,*) 'psr, psnowmin,psnow', PSR(JJ1), PSNOWMIN(JJ1),PSNOW(JJ1)
 !       CALL SNOW3LTRANSF_1D(PSNOWBIS(JJ1),PSNOWDZBIS(JJ1,:),PSNOWDZN(JJ1,:),  &
 !                      ZSNOWRHON(JJ1,:),ZSNOWHEATN(JJ1,:),ZSNOWGRAN1N(JJ1,:),  &
 !                      ZSNOWGRAN2N(JJ1,:),ZSNOWHISTN(JJ1,:),OSNOW_METAMO)
       CALL SNOWNLTRANSFGRID_1D(PSNOWBIS(JJ1),PSNOWDZBIS(JJ1,:),PSNOWDZN(JJ1,:),  &
-                        ZSNOWRHON(JJ1,:),ZSNOWHEATN(JJ1,:),ZSNOWGRAN1N(JJ1,:),  &
-                        ZSNOWGRAN2N(JJ1,:),ZSNOWHISTN(JJ1,:)) 
+                         ZSNOWRHON(JJ1,:),ZSNOWHEATN(JJ1,:),ZSNOWGRAN1N(JJ1,:),  &
+                         ZSNOWGRAN2N(JJ1,:),ZSNOWHISTN(JJ1,:))  
 !       write(*,*) 'après'
 !       write (*,*) PSNOW(JJ1), PSNOWBIS(JJ1)
 !       write (*,*) PSNOWRHO(JJ1,1), PSNOWRHOBIS(JJ1,1)
@@ -209,7 +168,7 @@ DO JJ1=1,SIZE(PSNOW(:))
   ENDIF
   IF((ZSNOWGRAN1N(1,3)>80.0).and.(ZSNOWGRAN2N(1,3)>2.E-2)) THEN
     WRITE(*,*) 'pb2 psnowgranN',ZSNOWGRAN1N(1,3),ZSNOWGRAN2N(1,3) &
-       , ZSNOWHISTN(1,3),PSNOW(1),inlvls 
+        , ZSNOWHISTN(1,3),PSNOW(1),inlvls  
   ENDIF
 !
 END DO       
@@ -251,7 +210,7 @@ END DO
 !endif
 ! ajout EB suppression temporaire de cet appel pour vérif TRANSFGRID 
   CALL SNOW3LAVGRAIN(PSNOWGRAN1, PSNOWGRAN2, PSNOWHIST, &
-                     ZSNOWGRAN1N, ZSNOWGRAN2N, ZSNOWHISTN,ZNDENT, ZNVIEU)  
+                      ZSNOWGRAN1N, ZSNOWGRAN2N, ZSNOWHISTN,ZNDENT, ZNVIEU)   
 !   IF((ZSNOWGRAN1N(1,3)>80.0).and.(ZSNOWGRAN2N(1,3)>2.E-2))then
 !         write(*,*) 'pb2b psnowgranN',ZSNOWGRAN1N(1,3),ZSNOWGRAN2N(1,3) &
 !                , ZSNOWHISTN(1,3),PSNOW(1),zndent(1),znvieu(1),inlvls
@@ -264,13 +223,13 @@ END DO
 !
 DO JJ1=1,INLVLS
    ZSNOWHEATN(:,JJ1) = ZSNOWMIX_DELTA(:)*(ZSUMHEAT(:)/INLVLS)  + &
-                       (1.0-ZSNOWMIX_DELTA(:))*ZSNOWHEATN(:,JJ1) 
+                        (1.0-ZSNOWMIX_DELTA(:))*ZSNOWHEATN(:,JJ1)  
 !
    PSNOWDZN(:,JJ1)   = ZSNOWMIX_DELTA(:)*(PSNOW(:)/INLVLS)     + &
-                       (1.0-ZSNOWMIX_DELTA(:))*PSNOWDZN(:,JJ1) 
+                        (1.0-ZSNOWMIX_DELTA(:))*PSNOWDZN(:,JJ1)  
 !
    ZSNOWRHON(:,JJ1)  = ZSNOWMIX_DELTA(:)*(ZSUMSWE(:)/PSNOW(:)) + &
-                       (1.0-ZSNOWMIX_DELTA(:))*ZSNOWRHON(:,JJ1) 
+                        (1.0-ZSNOWMIX_DELTA(:))*ZSNOWRHON(:,JJ1)  
 ENDDO
 !                      
 !     3. Update mass (density and thickness) and heat:
@@ -293,7 +252,6 @@ IF(OMODIFGRID) THEN
   PSNOWHIST(:,:)  = ZSNOWHISTN(:,:)
 
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_SNOWCROUPGRID:SNOWCROUPGRID',1,ZHOOK_HANDLE)
 !
 ! 
 !#############################################################
@@ -301,12 +259,13 @@ IF (LHOOK) CALL DR_HOOK('MODI_SNOWCROUPGRID:SNOWCROUPGRID',1,ZHOOK_HANDLE)
 !#############################################################
 !#############################################################
 !
+IF (LHOOK) CALL DR_HOOK('SNOWCROUPGRID',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !
         SUBROUTINE SNOWCROADDSNOW(PTSTEP,PSR,PTA,PVMOD,          &
-                    PSNOW,PSNOWRHO,PSNOWDZ,PSNOWHEAT,PSNOWHMASS, &
-                    PSNOWGRAN1,PSNOWGRAN2,PSNOWHIST,KNLVLS) 
+                     PSNOW,PSNOWRHO,PSNOWDZ,PSNOWHEAT,PSNOWHMASS, &
+                     PSNOWGRAN1,PSNOWGRAN2,PSNOWHIST,KNLVLS)  
 !!    PURPOSE
 !!    -------
 !     Add snow to snowpack 
@@ -343,11 +302,11 @@ INTEGER JJ
 !
 !
 REAL                                :: ZSNOWFALL, ZRHOSNEW,        &
-                                        ZSNOW, ZSNOWTEMP,           &
-                                        ZSNOWFALL_DELTA, ZSCAP,     &
-                                        ZSDEN, ZSPHE, ZDIAMD,ZDIAMV,&
-                                        ZDIAMN,ZSPHERD,ZSPHERV,     &
-                                        ZSPHERN, ZDENT  
+                                         ZSNOW, ZSNOWTEMP,           &
+                                         ZSNOWFALL_DELTA, ZSCAP,     &
+                                         ZSDEN, ZSPHE, ZDIAMD,ZDIAMV,&
+                                         ZDIAMN,ZSPHERD,ZSPHERV,     &
+                                         ZSPHERN, ZDENT   
 !
 ! ISBA-ES CROCUS (Pahaut 1976): snowfall density coefficients:
 !
@@ -361,7 +320,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! 0. Initialize:
 ! ------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SNOWCROUPGRID:SNOWCROADDSNOW',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOWCROADDSNOW',0,ZHOOK_HANDLE)
 ZRHOSNEW        = XRHOSMIN_ES
 ZSNOWFALL       = 0.0
 ZSCAP           = 0.0
@@ -388,8 +347,8 @@ ZSNOWTEMP    = XTT
 !
 ZSCAP         = PSNOWRHO*XCI
 ZSNOWTEMP     = XTT + (PSNOWHEAT +                              &
-                 XLMTT*PSNOWRHO*PSNOWDZ)/                        &
-                 (ZSCAP*MAX(XSNOWDMIN/KNLVLS,PSNOWDZ)) 
+                  XLMTT*PSNOWRHO*PSNOWDZ)/                        &
+                  (ZSCAP*MAX(XSNOWDMIN/KNLVLS,PSNOWDZ))  
 ZSNOWTEMP     = MIN(XTT, ZSNOWTEMP)
 !
 !
@@ -399,7 +358,7 @@ PSNOWHMASS = PSR*(XCI*(ZSNOWTEMP-XTT)-XLMTT)*PTSTEP
 ! Snowfall density: Following CROCUS (Pahaut 1976)
 !
 ZRHOSNEW     = MAX(XRHOSMIN_ES, ZSNOWFALL_A_SN + ZSNOWFALL_B_SN*(PTA-XTT)+         &
-                  ZSNOWFALL_C_SN*SQRT(PVMOD)) 
+                   ZSNOWFALL_C_SN*SQRT(PVMOD))  
 !
 ZSDEN      = MAX(MIN(XNDEN1*PVMOD-XNDEN2,XNDEN3),-XGRAN)
 ZSPHE      = MIN(MAX(XNSPH1*PVMOD+XNSPH2,XNSPH3),XNSPH4)       
@@ -417,22 +376,22 @@ PSNOW      = PSNOW + ZSNOWFALL
 !
     IF(PSNOWGRAN1<0.0)THEN
         PSNOWGRAN1 = (PSNOWDZ*PSNOWRHO*PSNOWGRAN1 + ZSNOWFALL*ZRHOSNEW*ZSDEN)/     &
-                     (PSNOWDZ*PSNOWRHO+ZSNOWFALL*ZRHOSNEW) 
+                      (PSNOWDZ*PSNOWRHO+ZSNOWFALL*ZRHOSNEW)  
         PSNOWGRAN2 = (PSNOWDZ*PSNOWRHO*PSNOWGRAN2 + ZSNOWFALL*ZRHOSNEW*ZSPHE)/     &
-                     (PSNOWDZ*PSNOWRHO+ZSNOWFALL*ZRHOSNEW) 
+                      (PSNOWDZ*PSNOWRHO+ZSNOWFALL*ZRHOSNEW)  
     ELSEIF(PSNOWGRAN1>=0.0)THEN
         ZDIAMD   = -ZSDEN*XDIAET/XGRAN+(1+ZSDEN/XGRAN)*(ZSPHE &
-                         *XDIAGF/XGRAN+(1-ZSPHE/XGRAN)*XDIAFP)   
+                          *XDIAGF/XGRAN+(1-ZSPHE/XGRAN)*XDIAFP)    
         ZSPHERD  = ZSPHE/XGRAN                
         ZDIAMV   = PSNOWGRAN2
         ZSPHERV  = PSNOWGRAN1/XGRAN
         ZDIAMN   = (ZDIAMD*ZRHOSNEW*ZSNOWFALL+ZDIAMV*PSNOWDZ*PSNOWRHO)/ &
-                     (PSNOWDZ*PSNOWRHO+ZSNOWFALL*ZRHOSNEW) 
+                      (PSNOWDZ*PSNOWRHO+ZSNOWFALL*ZRHOSNEW)  
         ZSPHERN  = (ZSPHERD*ZRHOSNEW*ZSNOWFALL+ZSPHERV*PSNOWDZ*PSNOWRHO)/ &
-                     (PSNOWDZ*PSNOWRHO+ZSNOWFALL*ZRHOSNEW)     
+                      (PSNOWDZ*PSNOWRHO+ZSNOWFALL*ZRHOSNEW)      
         IF(ZDIAMN<ZSPHERN*XDIAGF+(1-ZSPHERN)*XDIAFP)THEN
            ZDENT=(ZDIAMN-(ZSPHERN*XDIAGF+(1-ZSPHERN)*XDIAFP))/ &
-                 (XDIAET-(ZSPHERN*XDIAGF+(1-ZSPHERN)*XDIAFP)) 
+                  (XDIAET-(ZSPHERN*XDIAGF+(1-ZSPHERN)*XDIAFP))  
             PSNOWGRAN1 = -XGRAN*ZDENT
             PSNOWGRAN2 =  XGRAN*ZSPHERN  
         ELSE
@@ -443,7 +402,7 @@ PSNOW      = PSNOW + ZSNOWFALL
      PSNOWHIST  = 0.0          
   
    PSNOWRHO   = (PSNOWDZ*PSNOWRHO + ZSNOWFALL*ZRHOSNEW)/     &
-                    (PSNOWDZ+ZSNOWFALL) 
+                     (PSNOWDZ+ZSNOWFALL)  
    PSNOWDZ    = PSNOWDZ + ZSNOWFALL
 !
 ! Add energy of snowfall to snowpack:
@@ -451,7 +410,7 @@ PSNOW      = PSNOW + ZSNOWFALL
 ! and liquid content):
 !
    PSNOWHEAT  = PSNOWHEAT + PSNOWHMASS
-   IF (LHOOK) CALL DR_HOOK('MODI_SNOWCROUPGRID:SNOWCROADDSNOW',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOWCROADDSNOW',1,ZHOOK_HANDLE)
 !
 !
 END SUBROUTINE SNOWCROADDSNOW
@@ -463,8 +422,8 @@ END SUBROUTINE SNOWCROADDSNOW
 !
 !
 SUBROUTINE SNOWCROTRANSF_1D(PSNOW,PSNOWDZ,PSNOWDZN,                      &
-                                 PSNOWRHO,PSNOWHEAT,PSNOWGRAN1,          &
-                                 PSNOWGRAN2, PSNOWHIST) 
+                                  PSNOWRHO,PSNOWHEAT,PSNOWGRAN1,          &
+                                  PSNOWGRAN2, PSNOWHIST)  
 !
 !!    PURPOSE
 !!    -------
@@ -485,24 +444,21 @@ IMPLICIT NONE
 REAL, INTENT(IN)                  :: PSNOW
 !
 REAL, DIMENSION(:), INTENT(INOUT) :: PSNOWHEAT, PSNOWRHO, PSNOWDZ, &
-                                        PSNOWDZN, PSNOWGRAN1, PSNOWGRAN2, &
-                                        PSNOWHIST   
+                                         PSNOWDZN, PSNOWGRAN1, PSNOWGRAN2, &
+                                         PSNOWHIST    
 !
 !*      0.2    declarations of local variables
 !
-INTEGER JJ, KILAYER1, KILAYER2
+INTEGER :: JJ, KILAYER1, KILAYER2
 !
-INTEGER                             :: INLVLS
-!
-REAL                            :: ZSUMHEAT, ZSUMSWE, ZSNOWMIX_DELTA
+INTEGER :: INLVLS
 !
 REAL, DIMENSION(SIZE(PSNOWRHO,1)) :: ZSNOWRHON,ZSNOWGRAN1,ZSNOWGRAN2,     &
-                                        ZSNOWHEATN,ZSNOWHIST                                        
+                                         ZSNOWHEATN,ZSNOWHIST                                         
 !
-REAL, DIMENSION(SIZE(PSNOWRHO,1)-1) :: ZSNOWZO,     &
-                                        ZSNOWZN, ZSNOWDDZ, ZDELTA 
+REAL, DIMENSION(SIZE(PSNOWRHO,1)-1) :: ZSNOWZO, ZSNOWZN, ZSNOWDDZ, ZDELTA  
 ! ajout EB
-integer :: jjj
+!integer :: jjj
 real :: htn_new, htn_old
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -512,7 +468,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! 0. Initialization:
 ! ------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SNOWCROUPGRID:SNOWCROTRANSF_1D',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOWCROTRANSF_1D',0,ZHOOK_HANDLE)
 INLVLS = SIZE(PSNOWDZ(:),1)
 
 ZSNOWGRAN1(:)=PSNOWGRAN1(:)
@@ -561,21 +517,21 @@ IF(ZDELTA(1)==1.0)THEN
         KILAYER1=1
         KILAYER2=2
         CALL SNOW3LAGREG(PSNOWDZN,PSNOWDZ,PSNOWRHO,PSNOWGRAN1,PSNOWGRAN2,    &
-                         PSNOWHIST,ZSNOWGRAN1,ZSNOWGRAN2,ZSNOWHIST,            &
-                         KILAYER1,KILAYER2,ZSNOWDDZ) 
+                          PSNOWHIST,ZSNOWGRAN1,ZSNOWGRAN2,ZSNOWHIST,            &
+                          KILAYER1,KILAYER2,ZSNOWDDZ)  
 
 ENDIF 
 !write(*,*) 'AP_AGREG1', PSNOWGRAN1(1)                       
 !                        
 ZSNOWRHON(1)  = ( PSNOWDZ(1)*PSNOWRHO(1) + ZSNOWDDZ(1)*      &
-                   (     ZDELTA(1) *PSNOWRHO(2) +                 &
-                    (1.0-ZDELTA(1))*PSNOWRHO(1) ) )               &
-                   /PSNOWDZN(1)                 
+                    (     ZDELTA(1) *PSNOWRHO(2) +                 &
+                     (1.0-ZDELTA(1))*PSNOWRHO(1) ) )               &
+                    /PSNOWDZN(1)                  
 
 !
 ZSNOWHEATN(1) = PSNOWHEAT(1) + ZSNOWDDZ(1)*                    &
-                   ((    ZDELTA(1) *PSNOWHEAT(2)/PSNOWDZ(2)) +  &
-                   ((1.0-ZDELTA(1))*PSNOWHEAT(1)/PSNOWDZ(1)) ) 
+                    ((    ZDELTA(1) *PSNOWHEAT(2)/PSNOWDZ(2)) +  &
+                    ((1.0-ZDELTA(1))*PSNOWHEAT(1)/PSNOWDZ(1)) )  
 ! 
 !IF(ZSNOWGRAN1(1)>99.OR.ZSNOWGRAN1(1)<-99.)THEN
 !     write(*,*) 'ZG1',ZSNOWGRAN1(1)
@@ -587,22 +543,22 @@ IF(ZDELTA(INLVLS-1)==0.0)THEN
         KILAYER1=INLVLS
         KILAYER2=INLVLS-1
         CALL SNOW3LAGREG(PSNOWDZN,PSNOWDZ,PSNOWRHO,PSNOWGRAN1,PSNOWGRAN2,    &
-                         PSNOWHIST,ZSNOWGRAN1,ZSNOWGRAN2,ZSNOWHIST,           &
-                         KILAYER1,KILAYER2,ZSNOWDDZ) 
+                          PSNOWHIST,ZSNOWGRAN1,ZSNOWGRAN2,ZSNOWHIST,           &
+                          KILAYER1,KILAYER2,ZSNOWDDZ)  
 ENDIF 
 !
 ZSNOWRHON(INLVLS)  = ( PSNOWDZ(INLVLS)*PSNOWRHO(INLVLS) -      &
-                          ZSNOWDDZ(INLVLS-1)*                       &
-                   (     ZDELTA(INLVLS-1) *PSNOWRHO(INLVLS) +     &
-                    (1.0-ZDELTA(INLVLS-1))*PSNOWRHO(INLVLS-1) ) ) &
-                   /PSNOWDZN(INLVLS) 
+                           ZSNOWDDZ(INLVLS-1)*                       &
+                    (     ZDELTA(INLVLS-1) *PSNOWRHO(INLVLS) +     &
+                     (1.0-ZDELTA(INLVLS-1))*PSNOWRHO(INLVLS-1) ) ) &
+                    /PSNOWDZN(INLVLS)  
 !
 
 ZSNOWHEATN(INLVLS) = PSNOWHEAT(INLVLS) - ZSNOWDDZ(INLVLS-1)*   &
-                   ((    ZDELTA(INLVLS-1) *PSNOWHEAT(INLVLS)/     &
-                         PSNOWDZ(INLVLS)) +                         &
-                   ((1.0-ZDELTA(INLVLS-1))*PSNOWHEAT(INLVLS-1)    &
-                         /PSNOWDZ(INLVLS-1)) ) 
+                    ((    ZDELTA(INLVLS-1) *PSNOWHEAT(INLVLS)/     &
+                          PSNOWDZ(INLVLS)) +                         &
+                    ((1.0-ZDELTA(INLVLS-1))*PSNOWHEAT(INLVLS-1)    &
+                          /PSNOWDZ(INLVLS-1)) )  
 !
 !
 ! Update interior layer mass and heat :
@@ -613,8 +569,8 @@ DO JJ=2,INLVLS-1
          KILAYER1=JJ
          KILAYER2=JJ-1
          CALL SNOW3LAGREG(PSNOWDZN,PSNOWDZ,PSNOWRHO,PSNOWGRAN1,PSNOWGRAN2,    &
-                         PSNOWHIST,ZSNOWGRAN1,ZSNOWGRAN2,ZSNOWHIST,             &
-                         KILAYER1,KILAYER2,ZSNOWDDZ) 
+                          PSNOWHIST,ZSNOWGRAN1,ZSNOWGRAN2,ZSNOWHIST,             &
+                          KILAYER1,KILAYER2,ZSNOWDDZ)  
 !           if (zsnowgran1(2) > 900.or. psnowgran1(2)>900.) then
 !                   write (*,*) 'agr',PSNOWGRAN1(2),PSNOWGRAN1(2), &
 !                   zSNOWGRAN1(2),zSNOWGRAN1(2), KILAYER1,KILAYER2
@@ -637,32 +593,32 @@ DO JJ=2,INLVLS-1
          KILAYER1=JJ-1
          KILAYER2=JJ
          CALL SNOW3LAGREG(PSNOWDZN,PSNOWDZ,PSNOWRHO,PSNOWGRAN1,PSNOWGRAN2,    &
-                         PSNOWHIST,ZSNOWGRAN1,ZSNOWGRAN2,ZSNOWHIST,            &
-                         KILAYER1,KILAYER2,ZSNOWDDZ) 
+                          PSNOWHIST,ZSNOWGRAN1,ZSNOWGRAN2,ZSNOWHIST,            &
+                          KILAYER1,KILAYER2,ZSNOWDDZ)  
  ENDIF
 !plm
 !
  ZSNOWRHON(JJ)  = ( PSNOWDZ(JJ)*PSNOWRHO(JJ)                            &
-                     - ZSNOWDDZ(JJ-1)*                                   &
-                   (     ZDELTA(JJ-1) *PSNOWRHO(JJ) +                    &
-                    (1.0-ZDELTA(JJ-1))*PSNOWRHO(JJ-1) )                  &
-                     + ZSNOWDDZ(JJ)*                                     &
-                   (     ZDELTA(JJ)   *PSNOWRHO(JJ+1) +                  &
-                    (1.0-ZDELTA(JJ))  *PSNOWRHO(JJ) ) )                  &
-                   /PSNOWDZN(JJ) 
+                      - ZSNOWDDZ(JJ-1)*                                   &
+                    (     ZDELTA(JJ-1) *PSNOWRHO(JJ) +                    &
+                     (1.0-ZDELTA(JJ-1))*PSNOWRHO(JJ-1) )                  &
+                      + ZSNOWDDZ(JJ)*                                     &
+                    (     ZDELTA(JJ)   *PSNOWRHO(JJ+1) +                  &
+                     (1.0-ZDELTA(JJ))  *PSNOWRHO(JJ) ) )                  &
+                    /PSNOWDZN(JJ)  
                    
 !
  ZSNOWHEATN(JJ) = PSNOWHEAT(JJ)                                         &
-                     - ZSNOWDDZ(JJ-1)*                                   &
-                   ((    ZDELTA(JJ-1) *PSNOWHEAT(JJ)                     &
-                         /PSNOWDZ(JJ)) +                                 &
-                   ((1.0-ZDELTA(JJ-1))*PSNOWHEAT(JJ-1)                   &
-                         /PSNOWDZ(JJ-1)) )                               &
-                     + ZSNOWDDZ(JJ)*                                     &
-                   ((    ZDELTA(JJ) *PSNOWHEAT(JJ+1)                     &
-                         /PSNOWDZ(JJ+1)) +                               &
-                   ((1.0-ZDELTA(JJ))*PSNOWHEAT(JJ)                       &
-                         /PSNOWDZ(JJ)) ) 
+                      - ZSNOWDDZ(JJ-1)*                                   &
+                    ((    ZDELTA(JJ-1) *PSNOWHEAT(JJ)                     &
+                          /PSNOWDZ(JJ)) +                                 &
+                    ((1.0-ZDELTA(JJ-1))*PSNOWHEAT(JJ-1)                   &
+                          /PSNOWDZ(JJ-1)) )                               &
+                      + ZSNOWDDZ(JJ)*                                     &
+                    ((    ZDELTA(JJ) *PSNOWHEAT(JJ+1)                     &
+                          /PSNOWDZ(JJ+1)) +                               &
+                    ((1.0-ZDELTA(JJ))*PSNOWHEAT(JJ)                       &
+                          /PSNOWDZ(JJ)) )  
 ENDDO
 !write(*,*) 'AP_AGREG8', PSNOWGRAN1(8)
 !
@@ -676,7 +632,7 @@ PSNOWHEAT(:)  = ZSNOWHEATN(:)
 PSNOWGRAN1(:) = ZSNOWGRAN1(:)
 PSNOWGRAN2(:) = ZSNOWGRAN2(:)
 PSNOWHIST(:) =  ZSNOWHIST(:)
-IF (LHOOK) CALL DR_HOOK('MODI_SNOWCROUPGRID:SNOWCROTRANSF_1D',1,ZHOOK_HANDLE)
+        IF (LHOOK) CALL DR_HOOK('SNOWCROTRANSF_1D',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------
@@ -688,8 +644,8 @@ IF (LHOOK) CALL DR_HOOK('MODI_SNOWCROUPGRID:SNOWCROTRANSF_1D',1,ZHOOK_HANDLE)
 !
 !
 SUBROUTINE SNOWNLTRANSFGRID_1D(PSNOW,PSNOWDZ,PSNOWDZN,                      &
-                                 PSNOWRHO,PSNOWHEAT,PSNOWGRAN1,          &
-                                 PSNOWGRAN2, PSNOWHIST) 
+                                  PSNOWRHO,PSNOWHEAT,PSNOWGRAN1,          &
+                                  PSNOWGRAN2, PSNOWHIST)  
 !
 !!    PURPOSE
 !!    -------
@@ -710,8 +666,8 @@ IMPLICIT NONE
 REAL, INTENT(IN)                  :: PSNOW
 !
 REAL, DIMENSION(:), INTENT(INOUT) :: PSNOWHEAT, PSNOWRHO, PSNOWDZ, &
-                                        PSNOWDZN, PSNOWGRAN1, PSNOWGRAN2, &
-                                        PSNOWHIST 
+                                         PSNOWDZN, PSNOWGRAN1, PSNOWGRAN2, &
+                                         PSNOWHIST  
 !
 !*      0.2    declarations of local variables
 !
@@ -719,17 +675,15 @@ INTEGER JJ, KILAYER1, KILAYER2
 !
 INTEGER                             :: INLVLS,INLVLS_OLD, INLVLS_NEW
 !
-REAL                            :: ZSUMHEAT, ZSUMSWE, ZSNOWMIX_DELTA
-!
 REAL, DIMENSION(SIZE(PSNOWRHO,1)) :: ZSNOWRHON,ZSNOWGRAN1N,ZSNOWGRAN2N,     &
-                                        ZSNOWHEATN,ZSNOWHISTN &
-           , ZSNOWZTOP_OLD, ZSNOWZTOP_NEW, ZSNOWZBOT_OLD, ZSNOWZBOT_NEW                                       
+                                         ZSNOWHEATN,ZSNOWHISTN &
+            , ZSNOWZTOP_OLD, ZSNOWZTOP_NEW, ZSNOWZBOT_OLD, ZSNOWZBOT_NEW                                        
 !
                                        
 REAL, PARAMETER :: D1=1., D2=3., D3=4., X=99., COEFALB2=15.4                                      
 INTEGER :: JJ_OLD,JJ_NEW
 REAL :: ZDENTMOYN ,ZSPHERMOYN, ZALBMOYN, ZMASTOTN, ZSNOWHEAN, &
-         ZPROPOR,ZMASDZ_OLD, ZDIAM,ZHISTMOYN 
+          ZPROPOR,ZMASDZ_OLD, ZDIAM,ZHISTMOYN  
 REAL :: ZPSNOW_OLD, ZPSNOW_NEW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -739,7 +693,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! 0. Initialization:
 ! ------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SNOWCROUPGRID:SNOWNLTRANSFGRID_1D',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOWNLTRANSFGRID_1D',0,ZHOOK_HANDLE)
 INLVLS = SIZE(PSNOWDZ(:),1)
 ! a ce stade, les couches restent identiques
 INLVLS_OLD=INLVLS
@@ -795,8 +749,8 @@ DO JJ_NEW=1,INLVLS_NEW
         ELSE
                 ! ancienne couche à cheval ou englobant nouvelle
           ZPROPOR= (MIN(ZSNOWZTOP_OLD(JJ_OLD), ZSNOWZTOP_NEW(JJ_NEW))&
-                 - MAX(ZSNOWZBOT_OLD(JJ_OLD), ZSNOWZBOT_NEW(JJ_NEW))) &
-                 / PSNOWDZ(JJ_OLD) 
+                  - MAX(ZSNOWZBOT_OLD(JJ_OLD), ZSNOWZBOT_NEW(JJ_NEW))) &
+                  / PSNOWDZ(JJ_OLD)  
           ZMASDZ_OLD= ZPROPOR*PSNOWRHO(JJ_OLD)*PSNOWDZ(JJ_OLD)   
           ZMASTOTN=ZMASTOTN + ZMASDZ_OLD
           ZSNOWHEAN=ZSNOWHEAN+ZPROPOR*PSNOWHEAT(JJ_OLD)
@@ -804,7 +758,7 @@ DO JJ_NEW=1,INLVLS_NEW
           IF(PSNOWGRAN1(JJ_OLD)<0.) THEN
               ! calcul dimametre optique en 1/10 mmm        
              ZDIAM=-PSNOWGRAN1(JJ_OLD)*D1/X+(1.+PSNOWGRAN1(JJ_OLD)/X)* &
-              (PSNOWGRAN2(JJ_OLD)*D2/X+(1.-PSNOWGRAN2(JJ_OLD)/X)*D3) 
+               (PSNOWGRAN2(JJ_OLD)*D2/X+(1.-PSNOWGRAN2(JJ_OLD)/X)*D3)  
              ZDIAM=ZDIAM/10000.      
              ZDENTMOYN= ZDENTMOYN-ZMASDZ_OLD*PSNOWGRAN1(JJ_OLD)/X
              ZSPHERMOYN=ZSPHERMOYN+ZMASDZ_OLD*PSNOWGRAN2(JJ_OLD)/X
@@ -834,15 +788,15 @@ DO JJ_NEW=1,INLVLS_NEW
            ZSNOWGRAN2N(JJ_NEW)=X*ZSPHERMOYN                  
          ELSE
            ZSNOWGRAN2N(JJ_NEW)=X*((ZDIAM*10000.+ZSNOWGRAN1N(JJ_NEW)*D1/X) &
-             / (1.+ZSNOWGRAN1N(JJ_NEW)/X)-D3)/(D2-D3) 
+              / (1.+ZSNOWGRAN1N(JJ_NEW)/X)-D3)/(D2-D3)  
            IF (ZSNOWGRAN2N(JJ_NEW)<0.) THEN
              IF(ZSNOWGRAN2N(JJ_NEW)<-0.1) write(*,*) 'pb av1a',ZDIAM,ZDENTMOYN,ZSPHERMOYN, &
-                             ZSNOWGRAN1N(JJ_NEW),ZSNOWGRAN2N(JJ_NEW) 
+                              ZSNOWGRAN1N(JJ_NEW),ZSNOWGRAN2N(JJ_NEW)  
              ZSNOWGRAN2N(JJ_NEW)=0.
            ENDIF  
            IF (ZSNOWGRAN2N(JJ_NEW)>  X + 0.0000001) THEN
              IF(ZSNOWGRAN2N(JJ_NEW)>99.1) write(*,*) 'pb av1b',ZDIAM,ZDENTMOYN,ZSPHERMOYN, &
-                       ZSNOWGRAN1N(JJ_NEW),ZSNOWGRAN2N(JJ_NEW) 
+                        ZSNOWGRAN1N(JJ_NEW),ZSNOWGRAN2N(JJ_NEW)  
              ZSNOWGRAN2N(JJ_NEW)=X
            ENDIF  
          ENDIF
@@ -859,12 +813,12 @@ DO JJ_NEW=1,INLVLS_NEW
 ! preserve sphericite
           ZSNOWGRAN1N(JJ_NEW)=-X*ZDENTMOYN
           ZSNOWGRAN2N(JJ_NEW)=X*((ZDIAM*10000.+ZSNOWGRAN1N(JJ_NEW)*D1/X) &
-                / (1.+ZSNOWGRAN1N(JJ_NEW)/X)-D3)/(D2-D3) 
+                 / (1.+ZSNOWGRAN1N(JJ_NEW)/X)-D3)/(D2-D3)  
           IF ( ZSNOWGRAN2N(JJ_NEW)<0..OR. ZSNOWGRAN2N(JJ_NEW)> X) THEN
 ! incompatible avec ZDIAM on met dendicite a 0 et on preserve sphericite 
             IF ( ZSNOWGRAN2N(JJ_NEW)<-0.1.OR. ZSNOWGRAN2N(JJ_NEW)>99.1)  &
-                write(*,*) 'pb av2', ZDIAM, ZDENTMOYN, ZSPHERMOYN, &
-             ZSNOWGRAN1N(JJ_NEW),ZSNOWGRAN2N(JJ_NEW) 
+                 write(*,*) 'pb av2', ZDIAM, ZDENTMOYN, ZSPHERMOYN, &
+              ZSNOWGRAN1N(JJ_NEW),ZSNOWGRAN2N(JJ_NEW)  
   
             ZSNOWGRAN1N(JJ_NEW)=X*ZSPHERMOYN
             ZSNOWGRAN2N(JJ_NEW)=ZDIAM
@@ -905,7 +859,7 @@ PSNOWHEAT(:)  = ZSNOWHEATN(:)
 PSNOWGRAN1(:) = ZSNOWGRAN1N(:)
 PSNOWGRAN2(:) = ZSNOWGRAN2N(:)
 PSNOWHIST(:) =  ZSNOWHISTN(:)
-IF (LHOOK) CALL DR_HOOK('MODI_SNOWCROUPGRID:SNOWNLTRANSFGRID_1D',1,ZHOOK_HANDLE)
+        IF (LHOOK) CALL DR_HOOK('SNOWNLTRANSFGRID_1D',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------

@@ -21,6 +21,9 @@ SAVE
 !   NBZONG : half-difference between the size of inner and outer zone in y direction
 !   NBZONL : half-difference between the size of inner and outer zone in y direction
 
+!   NNOEXTZL : alternative extension zone (E') zonal dimension
+!   NNOEXTZG : alternative extension zone (E') meridional dimension
+
 !   NISNAX : zonal limit wavenumbers within the ellipse
 !   NISMAX : meridional limit wavenumbers within the ellipse
 
@@ -28,8 +31,14 @@ INTEGER(KIND=JPIM) :: NSECPLG
 INTEGER(KIND=JPIM) :: NEDOM
 INTEGER(KIND=JPIM) :: NBZONG
 INTEGER(KIND=JPIM) :: NBZONL
+INTEGER(KIND=JPIM) :: NBIPINCIX
+INTEGER(KIND=JPIM) :: NBIPINCIY
+INTEGER(KIND=JPIM) :: NNOEXTZG
+INTEGER(KIND=JPIM) :: NNOEXTZL
 INTEGER(KIND=JPIM), ALLOCATABLE :: NISMAX(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NISNAX(:)
+
+LOGICAL :: LBIPINCI
 
 !     ------------------------------------------------------------------
 END MODULE YEMDIM

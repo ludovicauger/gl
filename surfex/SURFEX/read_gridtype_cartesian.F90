@@ -1,5 +1,5 @@
 !     ################################################################
-      SUBROUTINE READ_GRIDTYPE_CARTESIAN(HPROGRAM,KGRID_PAR,KLU,OREAD,KSIZE,PGRID_PAR,KRESP)
+      SUBROUTINE READ_GRIDTYPE_CARTESIAN(HPROGRAM,KGRID_PAR,KLU,OREAD,KSIZE,PGRID_PAR,KRESP,HDIR)
 !     ################################################################
 !
 !!****  *READ_GRIDTYPE_CARTESIAN* - routine to initialise the horizontal grid
@@ -38,8 +38,11 @@ USE MODI_GET_LUOUT
 !
 USE MODE_GRIDTYPE_CARTESIAN
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -53,6 +56,7 @@ LOGICAL,                INTENT(IN)    :: OREAD      ! flag to read the grid
 INTEGER,                INTENT(IN)    :: KSIZE      ! estimated size of PGRID_PAR
 REAL, DIMENSION(KSIZE), INTENT(OUT)   :: PGRID_PAR  ! parameters defining this grid
 INTEGER,                INTENT(OUT)   :: KRESP      ! error return code
+CHARACTER(LEN=1),       INTENT(OUT)   :: HDIR       ! reading directive ('A','H')
 !
 !
 !*       0.2   Declarations of local variables
@@ -80,11 +84,11 @@ CALL READ_SURF(HPROGRAM,'LON0',ZLON0,KRESP)
 CALL READ_SURF(HPROGRAM,'IMAX ',IIMAX, KRESP)
 CALL READ_SURF(HPROGRAM,'JMAX ',IJMAX, KRESP)
 !
-CALL READ_SURF(HPROGRAM,'XX',ZX,KRESP)
-CALL READ_SURF(HPROGRAM,'YY',ZY,KRESP)
+CALL READ_SURF(HPROGRAM,'XX',ZX,KRESP,HDIR=HDIR)
+CALL READ_SURF(HPROGRAM,'YY',ZY,KRESP,HDIR=HDIR)
 !
-CALL READ_SURF(HPROGRAM,'DX',ZDX,KRESP)
-CALL READ_SURF(HPROGRAM,'DY',ZDY,KRESP)
+CALL READ_SURF(HPROGRAM,'DX',ZDX,KRESP,HDIR=HDIR)
+CALL READ_SURF(HPROGRAM,'DY',ZDY,KRESP,HDIR=HDIR)
 !
 !---------------------------------------------------------------------------
 !
@@ -92,8 +96,8 @@ CALL READ_SURF(HPROGRAM,'DY',ZDY,KRESP)
 !              --------------------------------------------------
 !
 CALL PUT_GRIDTYPE_CARTESIAN(ZGRID_PAR,ZLAT0,ZLON0,           &
-                             IIMAX,IJMAX,                     &
-                             ZX,ZY,ZDX,ZDY                    ) 
+                              IIMAX,IJMAX,                     &
+                              ZX,ZY,ZDX,ZDY                    )  
 !
 !---------------------------------------------------------------------------
 IF (OREAD) THEN

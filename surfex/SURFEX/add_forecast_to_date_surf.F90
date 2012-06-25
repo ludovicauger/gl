@@ -1,19 +1,4 @@
-!     ################################
-      MODULE MODI_ADD_FORECAST_TO_DATE_SURF
-!     ################################
-INTERFACE
-      SUBROUTINE ADD_FORECAST_TO_DATE_SURF(KYEAR,KMONTH,KDAY,PSEC)
-!
-INTEGER, INTENT(INOUT) :: KYEAR  ! year of date
-INTEGER, INTENT(INOUT) :: KMONTH ! month of date
-INTEGER, INTENT(INOUT) :: KDAY   ! day of date
-REAL,    INTENT(INOUT) :: PSEC   ! number of seconds since date at 00 UTC
-!
-END SUBROUTINE ADD_FORECAST_TO_DATE_SURF
-END INTERFACE
-END MODULE MODI_ADD_FORECAST_TO_DATE_SURF
-!
-!     #######################################################
+!     #########
       SUBROUTINE ADD_FORECAST_TO_DATE_SURF(KYEAR,KMONTH,KDAY,PSEC)
 !     #######################################################
 !
@@ -58,6 +43,7 @@ END MODULE MODI_ADD_FORECAST_TO_DATE_SURF
 !*       0.    DECLARATIONS
 !              ------------
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -80,7 +66,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.    Return condition: less than one day to add
 !              ------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_ADD_FORECAST_TO_DATE_SURF:ADD_FORECAST_TO_DATE_SURF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ADD_FORECAST_TO_DATE_SURF',0,ZHOOK_HANDLE)
 DO 
   IF (86400.-PSEC > 1.E-6) EXIT
 !
@@ -132,7 +118,7 @@ DO
 !              --------------
 !
 ENDDO
-IF (LHOOK) CALL DR_HOOK('MODI_ADD_FORECAST_TO_DATE_SURF:ADD_FORECAST_TO_DATE_SURF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ADD_FORECAST_TO_DATE_SURF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

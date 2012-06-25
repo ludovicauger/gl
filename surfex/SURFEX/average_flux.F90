@@ -1,49 +1,10 @@
-MODULE MODI_AVERAGE_FLUX
-!
-!
-!
-INTERFACE
-!
-!
+!     #########
       SUBROUTINE AVERAGE_FLUX(PFRAC_TILE,             &
-                  PSFTH_TILE, PSFTQ_TILE,              &
-                  PSFTS_TILE, PSFCO2_TILE,             &
-                  PSFU_TILE, PSFV_TILE,                &
-                  PSFTH, PSFTQ, PSFTS, PSFCO2,         &
-                  PSFU, PSFV                           ) 
-!
-!
-!*      0.1    declarations of arguments
-!
-REAL, DIMENSION(:,:), INTENT(IN) :: PFRAC_TILE ! Fraction in a mesh-area of 
-!                                              ! a given surface
-REAL, DIMENSION(:,:), INTENT(IN) :: PSFTH_TILE ! pot. temp. flux  (mK/s)
-REAL, DIMENSION(:,:), INTENT(IN) :: PSFTQ_TILE ! water vapor flux (m kg/kg/s)
-REAL, DIMENSION(:,:), INTENT(IN) :: PSFCO2_TILE! CO2 flux         (m kg/kg/s)
-REAL, DIMENSION(:,:,:),INTENT(IN):: PSFTS_TILE ! scalar flux      (m kg/kg/s)
-REAL, DIMENSION(:,:), INTENT(IN) :: PSFU_TILE  ! zonal momentum flux    (pa)
-REAL, DIMENSION(:,:), INTENT(IN) :: PSFV_TILE  ! meridian momentum flux (pa)
-REAL, DIMENSION(:),   INTENT(OUT):: PSFTH      ! pot. temp. flux  (mK/s)
-REAL, DIMENSION(:),   INTENT(OUT):: PSFTQ      ! water vapor flux (m kg/kg/s)
-REAL, DIMENSION(:,:), INTENT(OUT):: PSFTS      ! scalar flux      (m kg/kg/s)
-REAL, DIMENSION(:),   INTENT(OUT):: PSFCO2     ! CO2 flux         (m kg/kg/s)
-REAL, DIMENSION(:),   INTENT(OUT):: PSFU       ! zonal momentum flux    (pa)
-REAL, DIMENSION(:),   INTENT(OUT):: PSFV       ! meridian momentum flux (pa)
-!
-END SUBROUTINE AVERAGE_FLUX
-!
-END INTERFACE
-!
-!
-!
-END MODULE MODI_AVERAGE_FLUX
-!     ######################################################################
-      SUBROUTINE AVERAGE_FLUX(PFRAC_TILE,             &
-                  PSFTH_TILE, PSFTQ_TILE,              &
-                  PSFTS_TILE, PSFCO2_TILE,             &
-                  PSFU_TILE, PSFV_TILE,                &
-                  PSFTH, PSFTQ, PSFTS, PSFCO2,         &
-                  PSFU, PSFV                           ) 
+                   PSFTH_TILE, PSFTQ_TILE,              &
+                   PSFTS_TILE, PSFCO2_TILE,             &
+                   PSFU_TILE, PSFV_TILE,                &
+                   PSFTH, PSFTQ, PSFTS, PSFCO2,         &
+                   PSFU, PSFV                           )  
 !     ######################################################################
 !
 !
@@ -87,6 +48,7 @@ END MODULE MODI_AVERAGE_FLUX
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -122,7 +84,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !       0.     Initialization
 !              --------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_AVERAGE_FLUX:AVERAGE_FLUX',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('AVERAGE_FLUX',0,ZHOOK_HANDLE)
 PSFTH      (:)   = 0.
 PSFTQ      (:)   = 0.
 PSFCO2     (:)   = 0.
@@ -171,7 +133,7 @@ DO JSV = 1, SIZE(PSFTS_TILE,2)
    END DO
 !
 END DO
-IF (LHOOK) CALL DR_HOOK('MODI_AVERAGE_FLUX:AVERAGE_FLUX',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('AVERAGE_FLUX',1,ZHOOK_HANDLE)
 
 !-------------------------------------------------------------------------------
 !

@@ -1,15 +1,15 @@
 SUBROUTINE GET_VEGTYPE_2_PATCH_MASK(  &
-       KLUOUT,                            &! output listing logical unit
-      KSIZE_VEG,                         &!I Size of a vegetation vector within a patch vector
-      KSIZE_PATCH,                       &!I Size of a patch within a nature vector
-      KSIZE_NAT,                         &!I Size of nature vector
-      KMASK_PATCH_NATURE,                &!I Mask to transform from patch vector to nature vector
-      PVEGTYPE_PATCH,                    &!I Fraction of a nature point #i with vegetation #j which is packed to patch #k
-      KMASK,                             &!O Mask from vegtype vector to patch vector
-      KPATCH_MAX,                        &!I Number of possible patches
-      KPATCH,                            &!I Index of patch in question
-      KVEGTYPE                          &!I Index of vegtype in question
-      )     
+        KLUOUT,                            &! output listing logical unit
+       KSIZE_VEG,                         &!I Size of a vegetation vector within a patch vector
+       KSIZE_PATCH,                       &!I Size of a patch within a nature vector
+       KSIZE_NAT,                         &!I Size of nature vector
+       KMASK_PATCH_NATURE,                &!I Mask to transform from patch vector to nature vector
+       PVEGTYPE_PATCH,                    &!I Fraction of a nature point #i with vegetation #j which is packed to patch #k
+       KMASK,                             &!O Mask from vegtype vector to patch vector
+       KPATCH_MAX,                        &!I Number of possible patches
+       KPATCH,                            &!I Index of patch in question
+       KVEGTYPE                          &!I Index of vegtype in question
+       )      
 !
 !
 !!    PURPOSE
@@ -27,8 +27,11 @@ SUBROUTINE GET_VEGTYPE_2_PATCH_MASK(  &
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE  ! Number of possible vegtypes
 !!------------------------------------------------------------------
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !*      0.1    declarations of arguments

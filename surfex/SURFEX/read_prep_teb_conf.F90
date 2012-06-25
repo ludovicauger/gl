@@ -1,24 +1,4 @@
-!     #############################
-      MODULE MODI_READ_PREP_TEB_CONF
-!     #############################
-INTERFACE
-      SUBROUTINE READ_PREP_TEB_CONF(HPROGRAM,HVAR,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,OUNIF)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
-CHARACTER(LEN=7),  INTENT(IN)  :: HVAR     ! variable treated
-CHARACTER(LEN=28), INTENT(OUT) :: HFILE    ! file name
-CHARACTER(LEN=6),  INTENT(OUT) :: HFILETYPE! file type
-CHARACTER(LEN=28), INTENT(IN)  :: HATMFILE    ! atmospheric file name
-CHARACTER(LEN=6),  INTENT(IN)  :: HATMFILETYPE! atmospheric file type
-INTEGER,           INTENT(IN)  :: KLUOUT   ! logical unit of output listing
-LOGICAL,           INTENT(OUT) :: OUNIF    ! flag for prescribed uniform field
-!
-END SUBROUTINE READ_PREP_TEB_CONF
-!
-END INTERFACE
-END MODULE MODI_READ_PREP_TEB_CONF
-!
-!     #######################################################
+!     #########
       SUBROUTINE READ_PREP_TEB_CONF(HPROGRAM,HVAR,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,OUNIF)
 !     #######################################################
 !
@@ -59,13 +39,16 @@ USE MODI_READ_PREP_SURF_ATM_CONF
 !
 USE MODN_PREP_TEB
 USE MODD_PREP_TEB, ONLY : CFILE_TEB, CTYPE, CFILE_WS, CTYPE_WS, XWS_ROOF, XWS_ROAD, &
-                           XTS_ROOF, XTS_ROAD, XTS_WALL, XTI_BLD, XTI_ROAD,          &
-                           XT_CAN, XQ_CAN, XWS_ROOF_DEF, XWS_ROAD_DEF, XTI_BLD_DEF 
+                            XTS_ROOF, XTS_ROAD, XTS_WALL, XTI_BLD, XTI_ROAD,          &
+                            XT_CAN, XQ_CAN, XWS_ROOF_DEF, XWS_ROAD_DEF, XTI_BLD_DEF  
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -96,7 +79,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_TEB_CONF:READ_PREP_TEB_CONF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PREP_TEB_CONF',0,ZHOOK_HANDLE)
 HFILE = '                            '
 HFILETYPE = '      '
 !
@@ -196,7 +179,7 @@ IF (LEN_TRIM(HFILETYPE)==0 .AND. .NOT. OUNIF) THEN
         CALL ABOR1_SFX('READ_PREP_TEB_CONF: AN INPUT VALUE IS REQUIRED FOR '//HVAR)
       END IF
     CASE ('DATE   ')
-      IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_TEB_CONF:READ_PREP_TEB_CONF',1,ZHOOK_HANDLE)
+      IF (LHOOK) CALL DR_HOOK('READ_PREP_TEB_CONF',1,ZHOOK_HANDLE)
       RETURN
     CASE ('SN_ROOF','SN_ROAD')
       OUNIF = .TRUE.
@@ -204,7 +187,17 @@ IF (LEN_TRIM(HFILETYPE)==0 .AND. .NOT. OUNIF) THEN
       CALL ABOR1_SFX('READ_PREP_TEB_CONF: AN INPUT FILE OR A UNIFORM VALUE IS REQUIRED FOR '//HVAR)
    END SELECT
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_TEB_CONF:READ_PREP_TEB_CONF',1,ZHOOK_HANDLE)
+!
+!-------------------------------------------------------------------------------
+!
+!* no file given ? nor specific value in namelist? One takes the default value.
+!
+IF (HFILETYPE=='      ' .AND. .NOT. OUNIF) THEN
+  IF (HVAR(1:2)/='ZS') WRITE(KLUOUT,*) 'NO FILE FOR FIELD ',HVAR, &
+                                        ': UNIFORM DEFAULT FIELD IS PRESCRIBED'
+  OUNIF = .TRUE.
+END IF
+IF (LHOOK) CALL DR_HOOK('READ_PREP_TEB_CONF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

@@ -5,6 +5,7 @@
 !############################################################################
 !############################################################################
 !############################################################################
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -14,7 +15,7 @@ CONTAINS
 !############################################################################
 !     ####################################################################
       SUBROUTINE PUT_GRIDTYPE_LONLAT_REG(PGRID_PAR,PLONMIN,PLONMAX,             &
-                                          PLATMIN,PLATMAX,KLON,KLAT,KL,PLON,PLAT ) 
+                                           PLATMIN,PLATMAX,KLON,KLAT,KL,PLON,PLAT )  
 !     ####################################################################
 !
 !!****  *PUT_GRIDTYPE_LONLAT_REG* - routine to store in PGRID_PAR the horizontal grid
@@ -73,8 +74,8 @@ END SUBROUTINE PUT_GRIDTYPE_LONLAT_REG
 !############################################################################
 !     ####################################################################
       SUBROUTINE GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,PLONMIN,PLONMAX, &
-                                          PLATMIN,PLATMAX,KLON,KLAT, &
-                                          KL,PLON,PLAT               ) 
+                                           PLATMIN,PLATMAX,KLON,KLAT, &
+                                           KL,PLON,PLAT               )  
 !     ####################################################################
 !
 !!****  *GET_GRIDTYPE_LONLAT_REG* - routine to get from PGRID_PAR the horizontal grid
@@ -138,7 +139,7 @@ END SUBROUTINE GET_GRIDTYPE_LONLAT_REG
 !
 !      ###################################################
        SUBROUTINE LATLON_LONLAT_REG(PLONMIN,PLONMAX,PLATMIN,PLATMAX,&
-                                     KLON,KLAT,PLON,PLAT             ) 
+                                      KLON,KLAT,PLON,PLAT             )  
 !      ###################################################
 !
 !!****  *LATLON_LONLAT_REG * - Routine to compute geographical coordinates

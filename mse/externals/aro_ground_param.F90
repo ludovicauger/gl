@@ -1,7 +1,7 @@
       SUBROUTINE ARO_GROUND_PARAM( KBL, KGPCOMP, KLON, &
            KST, KEND, KRR, KSW, KSV, KDGUNG, KDGUXG, KDLUNG, KDLUXG,&
            LD_SURFEX_KFROM, LD_MPA, CCOUPLING, LDXFUMSE, &
-           KINDAT, PRHGMT, PSOVR, PCOSDEL, PSINDEL, &
+           KINDAT, PRHGMT, PTIMEC, PSOVR, PCOSDEL, PSINDEL, &
            PINDX, PINDY, PUM, PVM, PTM, &
            PQVM, PSVM, PCCO2, PRHODREF,  &
            PPABSM, PSURF,PTSTEP, PZZ, PZS, PMU0,PMU0N, PLON, PGEMU, PSW_BANDS, &
@@ -114,6 +114,7 @@ LOGICAL,          INTENT(IN):: LDXFUMSE  ! T if CDCONF(1)=X (XFU 0 time step)
 
 INTEGER(KIND=JPIM),          INTENT(IN):: KINDAT    ! date and time of model start in ALADIN form
 REAL(KIND=JPRB),             INTENT(IN):: PRHGMT    ! time in seconds from 00TU
+REAL(KIND=JPRB),             INTENT(IN):: PTIMEC    !  current time since midnight (UTC, s)
 REAL(KIND=JPRB),             INTENT(IN):: PSOVR     ! true solar time, at longiture 0, in seconds
 REAL(KIND=JPRB),             INTENT(IN):: PCOSDEL   ! cosine of the solar declination angle
 REAL(KIND=JPRB),             INTENT(IN):: PSINDEL   ! sine of the solar declination angle
@@ -291,7 +292,6 @@ ALLOCATE (YSV(KSV))
 IF (KSV > 0) THEN
   YSV(:)(1:6)=CSV_MSE(:)(1:6)
 ENDIF
-
 !*       1.     CONVERSION OF THE ATMOSPHERIC VARIABLES
 !               --------------------------------------- 
 
@@ -474,7 +474,7 @@ ILEN=KEND-KST+1
  
 
 
-  CALL COUPLING_SURF_ATM_n(CPROGRAM_MSE, CCOUPLING,&
+  CALL COUPLING_SURF_ATM_n(CPROGRAM_MSE, CCOUPLING, PTIMEC, &
      PTSTEP, IYEAR, IMONTH, IDAY, PRHGMT, ILEN, KSV, KSW,&
      ZTSUN(KST:KEND), ZZENITH(KST:KEND), ZZENITH2(KST:KEND), ZAZIM(KST:KEND),&
      ZZREF(KST:KEND), ZZREF(KST:KEND), PZS(KST:KEND),&

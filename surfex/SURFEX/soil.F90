@@ -1,131 +1,14 @@
-!     ################
-      MODULE MODI_SOIL
-!     ################
-!
-!
-INTERFACE
-!
-!
+!     #########
       SUBROUTINE SOIL( HC1DRY, HSCOND, HSNOW_ISBA,                             &
-                        PSNOWRHOM, PVEG,                                        &
-                        PCGSAT, PCGMAX,                                         &
-                        PC1SAT, PC2REF, PACOEF, PPCOEF, PCV,                    &
-                        PPSN, PPSNG, PPSNV, PFFG, PFFV, PFF,                    &
-                        PCG, PC1, PC2, PWGEQ, PCT, PCS, PFROZEN1,               &
-                        PTG, PWG, PWGI,                                         &
-                        PHCAPSOILZ, PCONDDRYZ, PCONDSLDZ,                       &
-                        PBCOEF, PWSAT, PWWILT,                                  &
-                        HKSAT, PCONDSAT, PFFG_NOSNOW, PFFV_NOSNOW               ) 
-!
-!
-!*      0.1    declarations of arguments
-!
-!
-CHARACTER(LEN=*),     INTENT(IN)   :: HC1DRY  ! C1 for dry soil formulation
-!                                             ! 'DEF' Default: Giard and Bazile
-!                                             ! 'GB93' Giordani 1993, Braud 1993
-!                                             ! (discontinuous at WILT)
-!
-CHARACTER(LEN=*),     INTENT(IN)   :: HSCOND  ! thermal conductivity formulation
-!                                             ! 'NP89':  Noilhan and Planton 
-!                                             !  (1989: McCumber-Pielke (1981) and
-!                                             !  Clapp and Hornberger (1978))
-!                                             ! 'PL98' Method of Johansen (1975) as
-!                                             ! presented by Peters-Lidard (JAS: 1998)
-!
-CHARACTER(LEN=*),     INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow scheme
-!                                               !         (Douville et al. 1995)
-!                                               ! '3-L' = 3-L snow scheme (option)
-!                                               !         (Boone and Etchevers 2000)
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PSNOWRHOM
-!                                      Prognostic variables of ISBA at 't-dt'
-!                                      PSNOWRHOM = density of snow
-!
-REAL,               INTENT(IN)    :: PCGMAX
-!                                      Maximum soil heat capacity
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PVEG, PCGSAT, PC1SAT
-REAL, DIMENSION(:), INTENT(IN)    :: PC2REF, PACOEF, PPCOEF, PCV
-!                                      Soil and vegetation parameters
-!                                      PVEG = fraction of vegetation
-!                                      PCGSAT = soil thermal coefficient at saturation
-!                                      PC1SAT = value of C1 at saturation
-!                                      PC2REF = reference value of C2
-!                                      PACOEF, PPCOEF = a and p coefficients for
-!                                                       the wgeq formulation
-!                                      PCV = the heat capacity of the vegetation
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PPSN, PPSNG, PPSNV
-!                                      PPSN = fraction of the grid covered by snow
-!                                      PPSNG = fraction of the bare soil covered
-!                                              by snow
-!                                      PPSNV = fraction of the vegetation covered
-!                                              by snow
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PHCAPSOILZ, PCONDDRYZ, PCONDSLDZ 
-!                                    PHCAPSOILZ = soil heat capacity [J/(K m3)]
-!                                    PCONDDRYZ  = soil dry thermal conductivity 
-!                                                 [W/(m K)] 
-!                                    PCONDSLDZ  = soil solids thermal conductivity 
-!                                                 [W/(m K)]
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PBCOEF, PWSAT, PWWILT
-!                                    PBCOEF   = b-parameter (-)
-!                                    PWSAT    = porosity (m3/m3)
-!                                    PWWILT   = wilting point volumetric water content(m3/m3)
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PTG
-!                                    PTG    = surface temperature (K)
-!
-REAL, DIMENSION(:,:), INTENT(IN)  :: PWG, PWGI 
-!                                    PWG    = soil liquid water content (m3/m3)
-!                                    PWGI   = soil frozen water content (m3/m3)
-!
-REAL, DIMENSION(:), INTENT(OUT)   :: PCG, PC1, PC2, PWGEQ, PCT
-REAL, DIMENSION(:), INTENT(OUT)   :: PCS, PFROZEN1
-!                                      soil and snow coefficients
-!                                      PCG = heat capacity of the bare soil
-!                                      C1, C2 = coefficients for the moisture calculations
-!                                      PWGEQ = equilibrium surface volumetric moisture
-!                                      PCT = averaged heat capacity of the grid
-!                                      PCS = heat capacity of the snow
-!                                      PFROZEN1   = fraction of ice in superficial
-!                                               soil
-!
-CHARACTER(LEN=*),     INTENT(IN)  :: HKSAT      ! soil hydraulic profil option
-!                                               ! 'DEF'  = ISBA homogenous soil
-!                                               ! 'SGH'  = ksat exponential decay
-!
-REAL, DIMENSION(:,:), INTENT(IN)  :: PCONDSAT   ! hydraulic conductivity at saturation (m/s)
-                                                ! use in the force restore scheme for
-                                                ! calculate the exponential decay factor coefficients
-!
-!
-REAL, DIMENSION(:), INTENT(IN)   :: PFFV, PFF, PFFG, PFFG_NOSNOW, PFFV_NOSNOW
-!                                   PFFG = Floodplain fraction over the ground
-!                                   PFFV = Floodplain fraction over vegetation
-!                                   PFF  = Floodplain fraction at the surface
-!
-END SUBROUTINE SOIL
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_SOIL
-!     ##########################################################################
-
-      SUBROUTINE SOIL( HC1DRY, HSCOND, HSNOW_ISBA,                             &
-                        PSNOWRHOM, PVEG,                                        &
-                        PCGSAT, PCGMAX,                                         &
-                        PC1SAT, PC2REF, PACOEF, PPCOEF, PCV,                    &
-                        PPSN, PPSNG, PPSNV, PFFG, PFFV, PFF,                    &
-                        PCG, PC1, PC2, PWGEQ, PCT, PCS, PFROZEN1,               &
-                        PTG, PWG, PWGI,                                         &
-                        PHCAPSOILZ, PCONDDRYZ, PCONDSLDZ,                       &
-                        PBCOEF, PWSAT, PWWILT,                                  &
-                        HKSAT, PCONDSAT, PFFG_NOSNOW, PFFV_NOSNOW               ) 
+                         PSNOWRHOM, PVEG,                                        &
+                         PCGSAT, PCGMAX,                                         &
+                         PC1SAT, PC2REF, PACOEF, PPCOEF, PCV,                    &
+                         PPSN, PPSNG, PPSNV, PFFG, PFFV, PFF,                    &
+                         PCG, PC1, PC2, PWGEQ, PCT, PCS, PFROZEN1,               &
+                         PTG, PWG, PWGI,                                         &
+                         PHCAPSOILZ, PCONDDRYZ, PCONDSLDZ,                       &
+                         PBCOEF, PWSAT, PWWILT,                                  &
+                         HKSAT, PCONDSAT, PFFG_NOSNOW, PFFV_NOSNOW               )  
 !     ##########################################################################
 !
 !!****  *SOIL*  
@@ -178,9 +61,9 @@ END MODULE MODI_SOIL
 !!                  25/05/08     (Decharme) Added flood properties 
 !!                  22/06/10     (Chauvin)  XWGMIN added as a limit value of ZWG2              
 !!                                          Modification of the formula for PWGEQ                                      
-!!                                          to solve numerical problem  
+!!                                          to solve numerical problem
 !!                     10/10     (Decharme) The previous computation of WGEQ as ( 1.-ZX(JJ)**(PPCOEF(JJ)*8.) )
-!!                                          can introduced some model explosions for heavy clay soil                               
+!!                                          can introduced some model explosions for heavy clay soil
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -190,6 +73,7 @@ USE MODD_CSTS,       ONLY : XPI, XCI, XRHOLI, XDAY, XCL, XRHOLW, XCONDI
 USE MODD_ISBA_PAR,   ONLY : XCONDWTR, XWGMIN
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_DEEPSOIL,   ONLY : LPHYSDOMC
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -290,24 +174,24 @@ REAL, DIMENSION(:), INTENT(IN)   :: PFFV, PFFG, PFF, PFFG_NOSNOW, PFFV_NOSNOW
 REAL, DIMENSION(SIZE(PVEG))   :: ZLAMS,                         &
 !                                              conductivity of snow
 !
-                                 ZCW1MAX, ZX2, ZY1, ZY2,     &
-                                 ZLYMY1, ZZA, ZZB, ZDELTA,   &
-                                 ZA, ZB,                          &
+                                  ZCW1MAX, ZX2, ZY1, ZY2,     &
+                                  ZLYMY1, ZZA, ZZB, ZDELTA,   &
+                                  ZA, ZB,                          &
 !                                              temporary variables for the 
 !                                              calculation of PC1 in the case
 !                                              where PWG < PWWILT (i.e., dry soils)
 !
-                                 ZX,                              &
+                                  ZX,                              &
 !                                              temporary variable for the 
 !                                              calculation of PWGEQ
-                                 ZWSAT,                           &
+                                  ZWSAT,                           &
 !                                              Wsat when ice is present in ground 
-                                 ZWSAT1,                          &
+                                  ZWSAT1,                          &
 !                                              Wsat when ice is present in surface
 !                                              ground layer
-                                 ZWWILT,                         &
+                                  ZWWILT,                         &
 !                                              Wwilt when ice is present in ground
-                                 ZC1SAT 
+                                  ZC1SAT  
 !                                              C1sat scaled due to soil ice
 !
 !
@@ -316,7 +200,7 @@ REAL, DIMENSION(SIZE(PVEG))   :: ZLAMS,                         &
 !                               Lidard, 1998, JAS). Used to compute CG.
 !
 REAL, DIMENSION(SIZE(PVEG)) ::  ZFROZEN2, ZUNFROZEN2, ZCONDSAT, ZSATDEG, ZKERSTEN, &
-                                 ZCOND, ZHCAP 
+                                  ZCOND, ZHCAP  
 !                               ZFROZEN2   = fraction of total soil layer frozen
 !                               ZUNFROZEN2 = unfrozen fraction available to liquid
 !                               ZCONDSAT   = saturated conductivity (water)
@@ -336,7 +220,7 @@ INTEGER                 :: JJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SOIL:SOIL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SOIL',0,ZHOOK_HANDLE)
 ZWWILT (:)   = 0.
 !
 ZFROZEN2(:)  = 0.
@@ -405,8 +289,8 @@ IF(HSCOND == 'NP89')THEN
 ! by soil ice content (including the soil ice thermal inertia):
 !
   PCG(:) = (1.-PWGI(:,2)) * PCGSAT(:) * ( ZWSAT(:)/PWG(:,2) )                &
-                                          **( 0.5*PBCOEF(:)/LOG(10.) )       &
-            +  PWGI(:,2)  * 2. * SQRT(XPI/(XCONDI*XCI*XRHOLI*XDAY))
+                                            **( 0.5*PBCOEF(:)/LOG(10.) )       &
+              +  PWGI(:,2)  * 2. * SQRT(XPI/(XCONDI*XCI*XRHOLI*XDAY))  
 !
 !
 ELSE
@@ -432,8 +316,8 @@ ELSE
 ! Saturated thermal conductivity:
 !
     ZCONDSAT(JJ)   = (PCONDSLDZ(JJ)**(1.0-PWSAT(JJ)))*             &
-                     (XCONDI**(PWSAT(JJ)-ZUNFROZEN2(JJ)))*         &
-                     (XCONDWTR**ZUNFROZEN2(JJ)) 
+                      (XCONDI**(PWSAT(JJ)-ZUNFROZEN2(JJ)))*         &
+                      (XCONDWTR**ZUNFROZEN2(JJ))  
 !
 ! Degree of saturation of soil:
 !
@@ -448,7 +332,7 @@ ELSE
 ! in soil:
 !
     ZKERSTEN(JJ)  = (1.0-ZFROZEN2(JJ))*ZKERSTEN(JJ) +           &
-                       ZFROZEN2(JJ) *ZSATDEG(JJ) 
+                        ZFROZEN2(JJ) *ZSATDEG(JJ)  
 !
 ! Thermal conductivity of soil:
 !
@@ -457,8 +341,8 @@ ELSE
 ! Heat capacity of soil:
 !
     ZHCAP(JJ)     = (1.0-PWSAT(JJ))*PHCAPSOILZ(JJ)      +     &
-                        PWG(JJ,2)  *XCL*XRHOLW       +     &
-                        PWGI(JJ,2) *XCI*XRHOLI      
+                         PWG(JJ,2)  *XCL*XRHOLW       +     &
+                         PWGI(JJ,2) *XCI*XRHOLI       
 !
 ! Explicit CG calculation:
 !
@@ -498,9 +382,9 @@ IF(HSNOW_ISBA == 'D95')THEN
 ! for composite (Force-Restore) snow scheme option:
 !
    PCT(:) = 1. / ( (1.-PVEG(:))*(1.-PPSNG(:)-PFFG(:)) / PCG(:)     &
-                    +  PVEG(:) *(1.-PPSNV(:)-PFFV(:)) / PCV(:)     &
-                    +                PFF (:)          / ZCF(:)     &
-                    +                PPSN(:)          / PCS(:)     )
+                      +  PVEG(:) *(1.-PPSNV(:)-PFFV(:)) / PCV(:)     &
+                      +                PFF (:)          / ZCF(:)     &
+                      +                PPSN(:)          / PCS(:)     )  
 
 !
 ELSE
@@ -513,8 +397,8 @@ ELSE
 ! (ISBA-ES) snow scheme option:
 !
      PCT(JJ) = 1. / ( (1.-PVEG(JJ))*(1.-PFFG_NOSNOW(JJ)) / PCG(JJ)     &
-                    +  PVEG(JJ) *(1.-PFFV_NOSNOW(JJ)) / PCV(JJ)     &
-                    +  ZFF (JJ)                      / ZCF(JJ)     )
+                      +  PVEG(JJ) *(1.-PFFV_NOSNOW(JJ)) / PCV(JJ)     &
+                      +  ZFF (JJ)                      / ZCF(JJ)     )  
   ENDDO
 !
 ENDIF
@@ -572,14 +456,14 @@ IF(HC1DRY=='GB93')THEN
 !* Giordanni (1993) and Braud et al. (1993)
 !
        ZA(JJ)         =   (-1.815E-2*PTG(JJ)+6.41)*ZWWILT(JJ)            &
-                        + (6.5E-3*PTG(JJ)-1.4)
+                          + (6.5E-3*PTG(JJ)-1.4)  
        ZB(JJ)         = ZA(JJ)*ZWWILT(JJ)
        ZDELTA(JJ)     = ( ZB(JJ)*ZB(JJ) )  /                               &
-                        ( 2.*LOG( ZCW1MAX(JJ) ) )
+                         ( 2.*LOG( ZCW1MAX(JJ) ) )  
 !
        PC1(JJ) = ZCW1MAX(JJ)*(1. - 2.*PVEG(JJ)*( 1.-PVEG(JJ) ))             &
-                *EXP( -(PWG(JJ,1)-ZB(JJ))*(PWG(JJ,1)-ZB(JJ)) /              &
-                (2.*ZDELTA(JJ)) )
+                  *EXP( -(PWG(JJ,1)-ZB(JJ))*(PWG(JJ,1)-ZB(JJ)) /              &
+                  (2.*ZDELTA(JJ)) )  
 !
     ENDIF
 !
@@ -644,7 +528,7 @@ IF(HKSAT=='SGH')THEN
 !
 ELSE
 !
-  ZWG2(:)=PWG(:,2)
+   ZWG2(:)=PWG(:,2)
 !
 ENDIF
 !
@@ -653,7 +537,7 @@ DO JJ=1,SIZE(ZWSAT)
 !Including vertical diffusion limiting factor for surface soil ice:
 !
   PC2(JJ) = (PC2REF(JJ)*ZWG2(JJ) / ( ZWSAT(JJ)-ZWG2(JJ) + 0.01 ))           &
-            *(1.0-(PWGI(JJ,1)/(PWSAT(JJ)-XWGMIN)))
+              *(1.0-(PWGI(JJ,1)/(PWSAT(JJ)-XWGMIN)))  
 !
 !-------------------------------------------------------------------------------
 !
@@ -662,10 +546,9 @@ DO JJ=1,SIZE(ZWSAT)
 !
   ZX(JJ) = ZWG2(JJ)/ZWSAT(JJ)
 !
-  PWGEQ(JJ) = ZWG2(JJ) - ZWSAT(JJ)*PACOEF(JJ)                      &
+  PWGEQ(JJ) = ZWG2(JJ) - ZWSAT(JJ)*PACOEF(JJ)                      & 
                                *     ZX(JJ)** PPCOEF(JJ)           &
                                *( 1.-EXP(PPCOEF(JJ)*8.*LOG(ZX(JJ))))  
-!
 !
 ENDDO
 !-------------------------------------------------------------------------------
@@ -676,13 +559,8 @@ ENDDO
 IF (LPHYSDOMC) THEN
    PCT(:) = 9.427757E-6   ! corresponds to a density of 350kg/m3 for snow
 ENDIF        
-IF (LHOOK) CALL DR_HOOK('MODI_SOIL:SOIL',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SOIL',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE SOIL
-
-
-
-
-

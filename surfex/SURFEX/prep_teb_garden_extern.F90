@@ -1,28 +1,4 @@
-!   #########################
-    MODULE MODI_PREP_TEB_GARDEN_EXTERN
-!   #########################
-!
-INTERFACE
-!
-SUBROUTINE PREP_TEB_GARDEN_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,PFIELD)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
-CHARACTER(LEN=28),  INTENT(IN)  :: HFILE     ! name of file
-CHARACTER(LEN=6),   INTENT(IN)  :: HFILETYPE ! type of input file
-INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-REAL, POINTER, DIMENSION(:,:,:) :: PFIELD    ! field to interpolate horizontally
-!
-END SUBROUTINE PREP_TEB_GARDEN_EXTERN
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_TEB_GARDEN_EXTERN
-!     #################################################################################
+!     #########
 SUBROUTINE PREP_TEB_GARDEN_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,PFIELD)
 !     #################################################################################
 !
@@ -67,6 +43,8 @@ USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_PUT_ON_ALL_VEGTYPES
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -91,6 +69,8 @@ REAL, DIMENSION(:,:,:), POINTER     :: ZD             ! depth of field in the so
 REAL, DIMENSION(:,:), POINTER     :: ZD1            ! depth of field in the soil, one patch
 REAL, DIMENSION(:,:), ALLOCATABLE   :: ZOUT         !
 INTEGER                             :: JPATCH         ! loop counter for patch
+CHARACTER(LEN=7)                    :: YSURF     ! type of field
+LOGICAL                         :: GGARDEN   ! T if gardens are present in the file
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !------------------------------------------------------------------------------
@@ -102,8 +82,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !  These points will not be used during the horizontal interpolation step.
 !  Their value must be defined as XUNDEF.
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_GARDEN_EXTERN:PREP_TEB_GARDEN_EXTERN',0,ZHOOK_HANDLE)
-CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'FULL  ')
+IF (LHOOK) CALL DR_HOOK('PREP_TEB_GARDEN_EXTERN',0,ZHOOK_HANDLE)
+CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'TOWN  ')
 !
 !------------------------------------------------------------------------------
 !
@@ -134,8 +114,17 @@ SELECT CASE(HSURF)
 !*      3.1    Profile of temperature, water or ice in the soil
 !
   CASE('TG    ','WG    ','WGI   ')
+!* choice if one reads garden fields (if present) or ISBA fields
+    CALL READ_SURF(HPROGRAM,'GARDEN',GGARDEN,IRESP)
+     IF (GGARDEN) THEN
+       YSURF = 'TWN_'//HSURF(1:3)
+     ELSE
+       CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
+       CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'NATURE')
+       YSURF = HSURF
+     END IF
 !* reading of the profile and its depth definition
-     CALL READ_EXTERN_ISBA(HPROGRAM,KLUOUT,INI,HSURF,ZFIELD,ZD)
+     CALL READ_EXTERN_ISBA(HPROGRAM,KLUOUT,INI,YSURF,ZFIELD,ZD)
 ! 
      ALLOCATE(ZFIELD1(SIZE(ZFIELD,1),SIZE(ZFIELD,2)))
      ALLOCATE(ZD1(SIZE(ZFIELD,1),SIZE(ZFIELD,2)))
@@ -160,13 +149,21 @@ SELECT CASE(HSURF)
 !
   CASE('WR     ')
      ALLOCATE(PFIELD(INI,1,NVEGTYPE))
-     !* number of tiles
-     YRECFM='PATCH_NUMBER'
-     CALL READ_SURF(HPROGRAM,YRECFM,IPATCH,IRESP)
+     !* choice if one reads garden fields (if present) or ISBA fields
+     CALL READ_SURF(HPROGRAM,'GARDEN',GGARDEN,IRESP)
+     IF (GGARDEN) THEN
+       IPATCH = 1             
+       YRECFM = 'TWN_WR'
+     ELSE
+       CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
+       CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'NATURE')             
+       YRECFM = 'PATCH_NUMBER'
+       CALL READ_SURF(HFILETYPE,YRECFM,IPATCH,IRESP)
+       YRECFM = 'WR'
+     END IF
      ALLOCATE(ZFIELD(INI,1,IPATCH))
-     YRECFM = 'WR'
      CALL READ_SURF(HPROGRAM,YRECFM,ZFIELD(:,1,:),IRESP,HDIR='A')
-     CALL PUT_ON_ALL_VEGTYPES(INI,1,IPATCH,NVEGTYPE,ZFIELD,PFIELD)
+     CALL PUT_ON_ALL_VEGTYPES(INI,1,1,NVEGTYPE,ZFIELD,PFIELD)
      DEALLOCATE(ZFIELD)
 !
   CASE('LAI    ')
@@ -182,7 +179,7 @@ END SELECT
 !              ---------
 !
 CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_GARDEN_EXTERN:PREP_TEB_GARDEN_EXTERN',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_TEB_GARDEN_EXTERN',1,ZHOOK_HANDLE)
 !
 !---------------------------------------------------------------------------
 !---------------------------------------------------------------------------

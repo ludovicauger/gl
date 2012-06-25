@@ -165,9 +165,9 @@ DO jmember=1,JB_STRUCT%WJBCONF%N_BGMEMBERS
   ZSP3MEM_epsilon(:,:,:,jmember) = JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:)
   IF (NPSP==1) ZSP2MEM_epsilon(:,:,jmember)   = JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)
   ZSP3MEAN(:,:,:) = ZSP3MEAN(:,:,:) + &
-&            ZSP3MEM_epsilon(:,:,:,jmember)/JB_STRUCT%WJBCONF%N_BGMEMBERS
+&            ZSP3MEM_epsilon(:,:,:,jmember)/REAL(JB_STRUCT%WJBCONF%N_BGMEMBERS,JPRB)
   ZSP2MEAN(:,IPTJBPS) = ZSP2MEAN(:,IPTJBPS) + &
-&                ZSP2MEM_epsilon(:,IPTJBPS,jmember)/JB_STRUCT%WJBCONF%N_BGMEMBERS
+&                ZSP2MEM_epsilon(:,IPTJBPS,jmember)/REAL(JB_STRUCT%WJBCONF%N_BGMEMBERS,JPRB)
 
 ENDDO
 
@@ -404,7 +404,7 @@ IF (JB_STRUCT%CONFIG%LFLTBGVARENS) THEN
                          & REAL(ITRUNC_PS,JPRB))**2 
                 ZSP2VAR_epsilon(IPTJB,INM)=ZFILT(JN)*ZSP2VAR_epsilon(IPTJB,INM)
               ELSE
-                ZSP2VAR_epsilon(IPTJB,INM)=0
+                ZSP2VAR_epsilon(IPTJB,INM)=0.0_JPRB
               ENDIF
           ENDDO
         ENDDO
@@ -424,7 +424,7 @@ IF (JB_STRUCT%CONFIG%LFLTBGVARENS) THEN
                 ZSP3VAR_epsilon(JLEV,INM,IPTJB)=ZFILT(JN)* &
               & ZSP3VAR_epsilon(JLEV,INM,IPTJB)
               ELSE
-                ZSP3VAR_epsilon(JLEV,INM,IPTJB)=0
+                ZSP3VAR_epsilon(JLEV,INM,IPTJB)=0.0_JPRB
               ENDIF
             ENDDO
           ENDDO

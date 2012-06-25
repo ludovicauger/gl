@@ -12,11 +12,12 @@ MODULE grib_header_mix
 !     --------------
 !        Original : 2001-11-08
 !        Y.Tremolet    17-Fev-2005 Allow for higher resolution fields
+!      R. El Khatib : 01-Mar-2012 LFPOS => LECFPOS
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM     ,JPRB
 USE PARDIM  , ONLY: JPMXLE, JPMXGL
-USE YOMCT0  , ONLY: LFPOS
+USE YOMCT0  , ONLY: LECFPOS
 USE YOMHOOK , ONLY: LHOOK,   DR_HOOK
 USE YOMGRB  , ONLY: RSEC2, RSEC3,SSEC2,SSEC3
 USE YOMMSC  , ONLY: NINTLEN
@@ -244,7 +245,8 @@ IF (PRESENT(KSECLOC)) THEN
 ENDIF
 
 ! I know the following is horrible/MH
-IF(LFPOS) THEN
+! Never mind : we leave it for ECMWF ;-) /REK
+IF(LECFPOS) THEN
   IF (ALLOCATED(SSEC2)) THEN
     YDHEAD%rsec2(1:SIZE(SSEC2))=SSEC2(:)
     YDHEAD%rsec3(:)=SSEC3(:)

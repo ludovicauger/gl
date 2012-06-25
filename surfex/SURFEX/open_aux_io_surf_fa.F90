@@ -40,6 +40,10 @@ USE MODI_READ_SURF
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_GET_SURF_MASK_n
+!
+USE MODI_GET_TYPE_DIM_n
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -64,11 +68,9 @@ NUNIT=9
 !
 OPEN(UNIT=NUNIT,FILE=HFILE,FORM='FORMATTED')
 !
-IF (HMASK == 'FULL  ') THEN
-  CMASK = HMASK
-  CALL READ_SURF('ASCII ','DIM_FULL',ILU,IRET)
-  NFULL = ILU
-ENDIF
+CMASK = HMASK
+CALL READ_SURF('ASCII ','DIM_FULL',ILU,IRET)
+NFULL = ILU
 !
 !------------------------------------------------------------------------------
 !

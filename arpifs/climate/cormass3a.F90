@@ -1,6 +1,6 @@
 SUBROUTINE CORMASS3A
 
-!**** *CORMASS*  - COMPUTE THE MASS CORRECTION IN ALADIN - PART A
+!**** *CORMASS3A*  - COMPUTE THE MASS CORRECTION IN ALADIN - PART A
 
 !     Purpose.
 !     --------
@@ -39,6 +39,7 @@ SUBROUTINE CORMASS3A
 !        Original : 05-06-16
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
+!        K. Yessad (Feb 2012): XMALD moved in YEMDYN, rm obsolete commented lines.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -49,8 +50,11 @@ USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2
 USE YOMGEM   , ONLY : YRVAB    ,NGPTOT   ,NGPTOTG  
 USE YOMSP    , ONLY : SPSP     ,SPQ
 USE YOMMP    , ONLY : MYPROC
-USE YOMMALD  , ONLY : XMALD 
+USE YEMDYN   , ONLY : XMALD 
 USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
+
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB):: ZSPS (NSPEC2),  ZSPQ  (NSPEC2)
@@ -69,16 +73,20 @@ INTEGER(KIND=JPIM):: IOPROC,IFLD,JLEV,JROF
 REAL(KIND=JPRB) :: ZAPDRYF, ZAPVF, ZDA, ZDB, ZWEIG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "esperee.intfb.h"
 
-! -------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CORMASS3A',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    START OF ROUTINE.
 !              -----------------
 
 !*       1.1   INITIALISISATIONS
 !               - - - - - - - - 
-IF (LHOOK) CALL DR_HOOK('CORMASS3A',0,ZHOOK_HANDLE)
+
 WRITE(NULOUT,*) ' '
 WRITE(NULOUT,*) '    ====================================== '
 WRITE(NULOUT,*) '    =======  ENTRANCE IN CORMASS3A ======= '
@@ -104,7 +112,7 @@ ZPSF=EXP(ZPSF)
 ZPVF= 0.0_JPRB
 DO JLEV=1,NFLEVG
 
-!        *** Compute pressure difference accross layers *** 
+  !      *** Compute pressure difference accross layers *** 
 
   ZDA=YRVAB%VAH(JLEV)-YRVAB%VAH(JLEV-1)
   ZDB=YRVAB%VBH(JLEV)-YRVAB%VBH(JLEV-1)
@@ -128,54 +136,27 @@ ENDDO
 !*       5.    COMPUTE AVERAGE CORRECTION OF MASS. (see ZODIGI, ZODIA)
 !      -------------------------------------------------------
 
-! Local version of RW
-
-!IROF=0
-!DO JGL=1,NLSTLAT(MY_REGION_NS)-NFRSTLOFF
-!  IGLG=MYLATS(JGL)
-!  DO JLON=1,NONL(NPTRFLOFF+JGL,MY_REGION_EW)
-!    IROF=IROF+1
-!    ZRW(IROF)=RW(IGLG)
-!  ENDDO
-!ENDDO
-
 IF (MYPROC == IOPROC) THEN
 
   WRITE(NULOUT,*) ' COMPUTE AVERAGE CORRECTION OF MASS '
 
-! Global
+  ! Global
 
   ZAPVF  = 0.0_JPRB
   ZAPDRYF= 0.0_JPRB
 
-! Receive
+  ! Receive
 
   IFLD=IFLD+1
   CALL DIWRGRID_RECV(1,ZPVF,IFLD,ZPVFG)
   IFLD=IFLD+1
   CALL DIWRGRID_RECV(1,ZPDRYF,IFLD,ZPDRYFG)
-!  IFLD=IFLD+1
-!  ZRWG(1:NGPTOT)=ZRW
-!  CALL DIWRGRID (IOPROC,IFLD,1,NGPTOTG,ZRWG)
-!  IFLD=IFLD+1
-!  ZGMG(1:NGPTOT)=GM
-!  CALL DIWRGRID (IOPROC,IFLD,1,NGPTOTG,ZGMG)
-
-!  IROF=0
-!  DO JGL=1,NDGL
-!  DO JLON=1,NLOENG(JGL)
-!    IROF=IROF+1
-!    ZNLG(IROF)=REAL(NLOENG(JGL),JPRB)
-!  ENDDO
-!  ENDDO
 
   ZWEIG=1./REAL(NGPTOTG,JPRB)
   DO JROF=1,NGPTOTG
-!   ZWEIG=ZRWG(JROF)/ZGMG(JROF)**2/ZNLG(JROF)
     ZAPVF  =ZAPVF   +   ZPVFG(JROF)*ZWEIG
     ZAPDRYF=ZAPDRYF + ZPDRYFG(JROF)*ZWEIG
   ENDDO
-
 
   WRITE (NULOUT,*) '  '
   WRITE (NULOUT,'(1X,'' MEAN DRIVER DRY PRESSURE '',f19.8)') ZAPDRYF
@@ -185,16 +166,12 @@ IF (MYPROC == IOPROC) THEN
 
 ELSE
 
-! Send
+  ! Send
 
   IFLD=IFLD+1
   CALL DIWRGRID_SEND(IOPROC,1,ZPVF,IFLD)  
   IFLD=IFLD+1
   CALL DIWRGRID_SEND(IOPROC,1,ZPDRYF,IFLD)
-! IFLD=IFLD+1
-! CALL DIWRGRID (IOPROC,IFLD,0,NGPTOT,ZRW)
-! IFLD=IFLD+1
-! CALL DIWRGRID (IOPROC,IFLD,0,NGPTOT,GM)
   XMALD=0.0_JPRB
 
 ENDIF ! IOPROC
@@ -206,5 +183,6 @@ WRITE(NULOUT,*) '    ====================================== '
 WRITE(NULOUT,*) ' '
 WRITE(NULOUT,*) ' '
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CORMASS3A',1,ZHOOK_HANDLE)
 END SUBROUTINE CORMASS3A

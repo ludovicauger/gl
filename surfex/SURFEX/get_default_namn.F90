@@ -1,19 +1,4 @@
-!     #########################
-      MODULE MODI_GET_DEFAULT_NAM_n
-!     #########################
-INTERFACE
-      SUBROUTINE GET_DEFAULT_NAM_n(HPROGRAM,HACTION,KLUDES)
-!
-CHARACTER(LEN=6), INTENT(IN)  :: HPROGRAM
-CHARACTER(LEN=5), INTENT(IN)  :: HACTION ! 'READ ', 'WRITE'
-INTEGER,          INTENT(OUT) :: KLUDES  ! logical unit of .des file
-!
-END SUBROUTINE GET_DEFAULT_NAM_n
-!
-END INTERFACE
-END MODULE MODI_GET_DEFAULT_NAM_n
-!
-!     #######################################################
+!     #########
       SUBROUTINE GET_DEFAULT_NAM_n(HPROGRAM,HACTION,KLUDES)
 !     #######################################################
 !
@@ -50,6 +35,7 @@ END MODULE MODI_GET_DEFAULT_NAM_n
 !
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -68,15 +54,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_GET_DEFAULT_NAM_N:GET_DEFAULT_NAM_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_DEFAULT_NAM_N',0,ZHOOK_HANDLE)
 IF (HPROGRAM=='MESONH') THEN
+#ifdef MNH
   CALL MNHGET_DESFM_n(HACTION,KLUDES)
+  IF (HACTION=='READ ' .AND. KLUDES.NE.0) REWIND(KLUDES)
+#endif
 ELSEIF (HPROGRAM=='AROME ') THEN
+#ifdef ARO
   CALL AROGET_DESFM_n(HACTION,KLUDES)
+#endif
 ELSE
   KLUDES = 0
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_GET_DEFAULT_NAM_N:GET_DEFAULT_NAM_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_DEFAULT_NAM_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

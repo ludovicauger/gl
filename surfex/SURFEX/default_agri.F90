@@ -1,18 +1,4 @@
-!     #############################
-      MODULE MODI_DEFAULT_AGRI
-!     #############################
-INTERFACE
-      SUBROUTINE DEFAULT_AGRI(OAGRIP)
-!
-!
-LOGICAL,           INTENT(OUT) :: OAGRIP
-
-END SUBROUTINE DEFAULT_AGRI
-!
-END INTERFACE
-
-END MODULE MODI_DEFAULT_AGRI      
-!     ########################################################################
+!     #########
       SUBROUTINE DEFAULT_AGRI(OAGRIP)
 !     ########################################################################
 !
@@ -49,6 +35,7 @@ END MODULE MODI_DEFAULT_AGRI
 !*       0.    DECLARATIONS
 !              ------------
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -61,8 +48,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 ! General switch
 !
-IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_AGRI:DEFAULT_AGRI',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DEFAULT_AGRI',0,ZHOOK_HANDLE)
 OAGRIP = .FALSE.
-IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_AGRI:DEFAULT_AGRI',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DEFAULT_AGRI',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE DEFAULT_AGRI

@@ -1,24 +1,4 @@
-!     ########################
-      MODULE MODI_READ_DIRECT
-!     ########################
-INTERFACE READ_DIRECT
-!
-      SUBROUTINE READ_DIRECT(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME,HFIELD)
-!
-CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM      ! Type of program
-CHARACTER(LEN=6),  INTENT(IN) :: HSCHEME       ! Scheme treated
-CHARACTER(LEN=6),  INTENT(IN) :: HSUBROUTINE   ! Name of the subroutine to call
-CHARACTER(LEN=28), INTENT(IN) :: HFILENAME     ! Name of the field file.
-CHARACTER(LEN=20), INTENT(IN) :: HFIELD        ! Name of the field.
-!
-!
-END SUBROUTINE READ_DIRECT
-!
-END INTERFACE
-END MODULE MODI_READ_DIRECT
-!
-!
-!     #########################################################
+!     #########
       SUBROUTINE READ_DIRECT(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME,HFIELD)
 !     #########################################################
 !
@@ -69,8 +49,13 @@ USE MODI_INI_SSOWORK
 USE MODI_PT_BY_PT_TREATMENT
 USE MODE_CHAR2REAL
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
+!
+USE MODI_REFRESH_PGDWORK
 !
 IMPLICIT NONE
 !
@@ -134,6 +119,7 @@ REAL    :: ZFACT                      ! Factor integer to real
 !
 CHARACTER,        DIMENSION(:), ALLOCATABLE :: IVALUE8 ! value of a data point
 CHARACTER(LEN=2), DIMENSION(:), ALLOCATABLE :: IVALUE16 ! value of a data point
+CHARACTER(LEN=4), DIMENSION(:), ALLOCATABLE :: IVALUE32R ! value of a data point
 INTEGER (KIND=4), DIMENSION(:), ALLOCATABLE :: IVALUE32 ! value of a data point
 INTEGER (KIND=8), DIMENSION(:), ALLOCATABLE :: IVALUE64 ! value of a data point
 REAL    (KIND=4), DIMENSION(:), ALLOCATABLE :: ZVALUE32 ! value of a data point
@@ -153,7 +139,7 @@ INTEGER          :: IREC              ! record number
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_DIRECT:READ_DIRECT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_DIRECT',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*    1.     Openning of global field
@@ -200,8 +186,11 @@ IINDEX=INDEX(YSTRING1,'4')
 IF (IINDEX/=0) IBITS=64
 !
 IF(YTYPE=='INTEGER')THEN
-  IF(HFIELD=='CTI'.OR.HFIELD=='sand fraction'.OR.HFIELD=='clay fraction')THEN
+  IF(HFIELD=='CTI'.OR.HFIELD=='sand fraction'.OR. &
+     HFIELD=='clay fraction'.OR.HFIELD=='organic matter')THEN
     ZFACT=100.0
+  ELSEIF (HFIELD=='water depth') THEN
+    ZFACT=10.0
   ELSE
     ZFACT=1.0
   ENDIF
@@ -218,8 +207,8 @@ ENDIF
 !            -----------------
 !
 CALL READHEAD(IGLBHDR,ZGLBLATMIN,ZGLBLATMAX,ZGLBLONMIN,ZGLBLONMAX, &
-               INBLINE,INBCOL,ZNODATA,ZDLAT,ZDLON,ZLAT,ZLON,IERR) 
-IF (IERR/=0) CALL ABOR1_SFX('READ_DIRECT1: PB IN FILE HEADER')
+                INBLINE,INBCOL,ZNODATA,ZDLAT,ZDLON,ZLAT,ZLON,IERR)  
+IF (IERR/=0) CALL ABOR1_SFX('READ_DIRECT: PB IN FILE HEADER')
 !
 !*    2.2    Closing of header
 !            -----------------
@@ -253,6 +242,7 @@ ALLOCATE (ZVALUE(INBCOL))
 ALLOCATE (IVALUE8 (INBCOL))
 ALLOCATE (IVALUE16(INBCOL))
 ALLOCATE (IVALUE32(INBCOL))
+ALLOCATE (IVALUE32R(INBCOL))
 ALLOCATE (IVALUE64(INBCOL))
 ALLOCATE (ZVALUE32(INBCOL))
 ALLOCATE (ZVALUE64(INBCOL))
@@ -261,7 +251,7 @@ ALLOCATE (ZVALUE64(INBCOL))
 !            ------------------------------
 !
 CALL OPEN_FILE(HPROGRAM,IGLB,YFILENAME,'UNFORMATTED',           &
-                HACTION='READ',HACCESS='DIRECT',KRECL=IRECLENGTH ) 
+                 HACTION='READ',HACCESS='DIRECT',KRECL=IRECLENGTH )  
 !
 !----------------------------------------------------------------------------
 !
@@ -270,9 +260,15 @@ CALL OPEN_FILE(HPROGRAM,IGLB,YFILENAME,'UNFORMATTED',           &
 !
 GSWAP = .FALSE.
 !
-DO JLAT=1,360
-
-  IF ( .NOT. ANY(LLATLONMASK(:,JLAT)) ) CYCLE
+JLAT = 1
+!
+DO 
+!
+  IF ( .NOT. ANY(LLATLONMASK(:,JLAT)) ) THEN 
+    JLAT = JLAT + 1
+    IF (JLAT==361) EXIT
+    CYCLE
+  ENDIF
 !
   ZLATMIN = (JLAT-180)/2. - 0.5
   ZLATMAX = (JLAT-180)/2.
@@ -291,9 +287,7 @@ DO JLAT=1,360
 !*    8.     Loop on lines
 !            -------------
 !
-  JLINE = ILINE1
-
-  DO
+  DO JLINE = ILINE1,ILINE2
 !
 !----------------------------------------------------------------------------
 !
@@ -323,11 +317,11 @@ DO JLAT=1,360
         GSWAP = .TRUE.
         WRITE(ILUOUT,*) '*******************************************************************'
         WRITE(ILUOUT,*) 'Architecture of the machine needs to swap LITTLE_ENDIAN_ARCH to ', &
-                          LITTLE_ENDIAN_ARCH 
+                           LITTLE_ENDIAN_ARCH  
         WRITE(ILUOUT,*) '*******************************************************************'
-        JLINE = ILINE1
+        JLAT = 0
         CALL REFRESH_PGDWORK
-        CYCLE   ! rereads the file
+        EXIT   ! rereads the file
       END IF
 
     ELSE IF (YTYPE=='INTEGER' .AND. IBITS==32) THEN
@@ -337,23 +331,36 @@ DO JLAT=1,360
       READ(IGLB,REC=IREC) IVALUE64(:)
       ZVALUE(:)=IVALUE64(:)
     ELSE IF (YTYPE=='REAL   ' .AND. IBITS==32) THEN
-      READ(IGLB,REC=IREC) ZVALUE32(:)
-      ZVALUE(:)=ZVALUE32(:)
-    ELSE IF (YTYPE=='REAL   ' .AND. IBITS==64) THEN
-      READ(IGLB,REC=IREC) ZVALUE64(:)
-      ZVALUE(:)=ZVALUE64(:)
+      READ(IGLB,REC=IREC) IVALUE32R(:)
+      ZVALUE(:)=IVALUE32R(:)
       IF (      ANY(ABS(ZVALUE)>0. .AND. ABS(ZVALUE)<1.E-50) &
-            .OR. ANY(ABS(ZVALUE)>1.E20)                       ) THEN 
+           .OR. ANY(ABS(ZVALUE)>1.E20)                       ) THEN
         IF (GSWAP) CALL ABOR1_SFX('READ_DIRECT: SWAP ALREADY DONE, CANNOT BE REDONE')
         LITTLE_ENDIAN_ARCH = .NOT. LITTLE_ENDIAN_ARCH
         GSWAP = .TRUE.
         WRITE(ILUOUT,*) '*******************************************************************'
         WRITE(ILUOUT,*) 'Architecture of the machine needs to swap LITTLE_ENDIAN_ARCH to ', &
-                          LITTLE_ENDIAN_ARCH 
+                         LITTLE_ENDIAN_ARCH
         WRITE(ILUOUT,*) '*******************************************************************'
-        JLINE = ILINE1
+        JLAT = 0
         CALL REFRESH_PGDWORK
-        CYCLE
+        EXIT
+      END IF                
+    ELSE IF (YTYPE=='REAL   ' .AND. IBITS==64) THEN
+      READ(IGLB,REC=IREC) ZVALUE64(:)
+      ZVALUE(:)=ZVALUE64(:)
+      IF (      ANY(ABS(ZVALUE)>0. .AND. ABS(ZVALUE)<1.E-50) &
+             .OR. ANY(ABS(ZVALUE)>1.E20)                       ) THEN  
+        IF (GSWAP) CALL ABOR1_SFX('READ_DIRECT: SWAP ALREADY DONE, CANNOT BE REDONE')
+        LITTLE_ENDIAN_ARCH = .NOT. LITTLE_ENDIAN_ARCH
+        GSWAP = .TRUE.
+        WRITE(ILUOUT,*) '*******************************************************************'
+        WRITE(ILUOUT,*) 'Architecture of the machine needs to swap LITTLE_ENDIAN_ARCH to ', &
+                           LITTLE_ENDIAN_ARCH  
+        WRITE(ILUOUT,*) '*******************************************************************'
+        JLAT = 0
+        CALL REFRESH_PGDWORK
+        EXIT
       END IF
     ELSE
       CALL ABOR1_SFX('READ_DIRECT1: DATA TYPE NOT SUPPORTED')
@@ -454,19 +461,19 @@ DO JLAT=1,360
 !            ----------------------------------------------------------
 !
           IF (IWORK>0) &
-           CALL PT_BY_PT_TREATMENT(ILUOUT, ZLAT_WORK(1:IWORK),ZLON_WORK(1:IWORK), &
-                                   ZVALUE_WORK(1:IWORK),                          &
-                                   HSUBROUTINE                                    ) 
+            CALL PT_BY_PT_TREATMENT(ILUOUT, ZLAT_WORK(1:IWORK),ZLON_WORK(1:IWORK), &
+                                    ZVALUE_WORK(1:IWORK),                          &
+                                    HSUBROUTINE                                    )  
 !
 !-------------------------------------------------------------------------------
       END DO
 !-------------------------------------------------------------------------------
     END DO
 !-------------------------------------------------------------------------------
-    JLINE = JLINE + 1
-    IF (JLINE==ILINE2+1) EXIT
   END DO
 !-------------------------------------------------------------------------------
+  JLAT = JLAT + 1
+  IF (JLAT==361) EXIT
 END DO
 !
 !-------------------------------------------------------------------------------
@@ -483,12 +490,13 @@ DEALLOCATE (ZVALUE)
 DEALLOCATE (IVALUE8 )
 DEALLOCATE (IVALUE16)
 DEALLOCATE (IVALUE32)
+DEALLOCATE (IVALUE32R)
 DEALLOCATE (IVALUE64)
 DEALLOCATE (ZVALUE32)
 DEALLOCATE (ZVALUE64)
 !
 CALL CLOSE_FILE(HPROGRAM,IGLB)
-IF (LHOOK) CALL DR_HOOK('MODI_READ_DIRECT:READ_DIRECT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_DIRECT',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

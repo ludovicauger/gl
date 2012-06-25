@@ -1,34 +1,6 @@
-!     #####################
-      MODULE MODI_PGD_BATHYFIELD
-!     #####################
-INTERFACE
+!     #########
       SUBROUTINE PGD_BATHYFIELD(HPROGRAM,HFIELD,HAREA,HFILE,HFILETYPE,&
-                                 HNCVARNAME,PUNIF,PFIELD) 
-      
-!
-CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM  ! Type of program
-CHARACTER(LEN=*),  INTENT(IN) :: HFIELD    ! field name for prints
-CHARACTER(LEN=3),  INTENT(IN) :: HAREA     ! area where field is defined
-!                                          ! 'ALL' : everywhere
-!                                          ! 'NAT' : on nature
-!                                          ! 'TWN' : on town
-!                                          ! 'SEA' : on sea
-!                                          ! 'WAT' : on inland waters
-!                                          ! 'LAN' : on nature + on town
-CHARACTER(LEN=28), INTENT(IN) :: HFILE     ! data file name
-CHARACTER(LEN=6),  INTENT(IN) :: HFILETYPE ! data file type
-CHARACTER(LEN=28), INTENT(IN) :: HNCVARNAME! variable name to read
-REAL,              INTENT(IN) :: PUNIF     ! prescribed uniform value for field
-REAL, DIMENSION(:),INTENT(OUT):: PFIELD    ! physiographic field
-!
-END SUBROUTINE PGD_BATHYFIELD
-END INTERFACE
-END MODULE MODI_PGD_BATHYFIELD
-!
-!
-!     ##############################################################
-      SUBROUTINE PGD_BATHYFIELD(HPROGRAM,HFIELD,HAREA,HFILE,HFILETYPE,&
-                                 HNCVARNAME,PUNIF,PFIELD) 
+                                  HNCVARNAME,PUNIF,PFIELD)  
 !     ##############################################################
 !
 !!**** *PGD_FIELD* monitor for averaging and interpolations of ISBA physiographic fields
@@ -70,13 +42,13 @@ USE MODD_PGDWORK,        ONLY : XSUMVAL, NSIZE
 USE MODD_SURF_ATM_n,     ONLY : XNATURE, XSEA, XTOWN, XWATER
 !
 USE MODI_GET_LUOUT
-USE MODI_OPEN_NAMELIST
-USE MODI_CLOSE_NAMELIST
 USE MODI_TREAT_BATHYFIELD
 USE MODI_INTERPOL_FIELD
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -112,7 +84,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    1.      Initializations
 !             ---------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_BATHYFIELD:PGD_BATHYFIELD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_BATHYFIELD',0,ZHOOK_HANDLE)
 PFIELD(:) = XUNDEF
 !-------------------------------------------------------------------------------
 !
@@ -143,7 +115,7 @@ IF (LEN_TRIM(HFILE)/=0) THEN
   YFIELD = HFIELD(1:MIN(LEN(HFIELD),20))
 !
   CALL TREAT_BATHYFIELD(HPROGRAM,'SURF  ',HFILETYPE,'A_MESH',HFILE, HNCVARNAME,&
-                    YFIELD,PFIELD,HAREA                           ) 
+                     YFIELD,PFIELD,HAREA                           )  
 !
 !-------------------------------------------------------------------------------
 !
@@ -169,7 +141,7 @@ IF (LEN_TRIM(HFILE)/=0) THEN
 !*    5.      Interpolation if some points are not initialized (no data for these points)
 !             ------------------------------------------------
 !
-  CALL INTERPOL_FIELD(ILUOUT,NSIZE,PFIELD(:),HFIELD)
+  CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE,PFIELD(:),HFIELD)
 !
   DO JLOOP=1,SIZE(PFIELD)
    PFIELD(JLOOP)=MIN(PFIELD(JLOOP),-1.)
@@ -220,7 +192,7 @@ SELECT CASE (HAREA)
     WHERE (XWATER (:)==0.) PFIELD(:) = XUNDEF
 
 END SELECT
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_BATHYFIELD:PGD_BATHYFIELD',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_BATHYFIELD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

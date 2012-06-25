@@ -1,28 +1,6 @@
-!     #############################
-      MODULE MODI_PREP_CTRL_IDEAL
-!     #############################
-INTERFACE
+!     #########
       SUBROUTINE PREP_CTRL_IDEAL(K2M,OSURF_BUDGET,O2M_MIN_ZS,ORAD_BUDGET,OCOEF,OSURF_VARS,&
-                                  KLUOUT,OSURF_BUDGETC) 
-!
-!
-INTEGER,  INTENT(INOUT) :: K2M                ! flag for 2m parameters
-LOGICAL,  INTENT(INOUT) :: OSURF_BUDGET       ! flag for surface budget
-LOGICAL,  INTENT(INOUT) :: O2M_MIN_ZS         ! flag for 2m parameters at min zs
-LOGICAL,  INTENT(INOUT) :: ORAD_BUDGET        ! flag for radiative budget
-LOGICAL,  INTENT(INOUT) :: OCOEF              ! flag for turbulent coefficients
-LOGICAL,  INTENT(INOUT) :: OSURF_VARS         ! flag for other surface variables
-INTEGER,  INTENT(IN)    :: KLUOUT             ! unit number
-LOGICAL,  INTENT(INOUT) :: OSURF_BUDGETC ! flag for cumulated surface budget
-!
-END SUBROUTINE PREP_CTRL_IDEAL
-!
-END INTERFACE
-END MODULE MODI_PREP_CTRL_IDEAL
-!
-!     #################################################################################################################
-      SUBROUTINE PREP_CTRL_IDEAL(K2M,OSURF_BUDGET,O2M_MIN_ZS,ORAD_BUDGET,OCOEF,OSURF_VARS,&
-                                  KLUOUT,OSURF_BUDGETC) 
+                                   KLUOUT,OSURF_BUDGETC)  
 !     #################################################################################################################
 !
 !!****  *PREP_CTRL_IDEAL* - routine to check that diagnostics are switched off
@@ -56,8 +34,6 @@ END MODULE MODI_PREP_CTRL_IDEAL
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODI_TEST_NAM_VAR_SURF
-!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -82,7 +58,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_CTRL_IDEAL:PREP_CTRL_IDEAL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_CTRL_IDEAL',0,ZHOOK_HANDLE)
 K2M = 0
 !
 OSURF_BUDGET  = .FALSE.
@@ -93,7 +69,7 @@ OSURF_VARS    = .FALSE.
 OSURF_BUDGETC = .FALSE.
 !
 WRITE(KLUOUT,*)'IDEAL DIAGNOSTICS DESACTIVATED'
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_CTRL_IDEAL:PREP_CTRL_IDEAL',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_CTRL_IDEAL',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE PREP_CTRL_IDEAL

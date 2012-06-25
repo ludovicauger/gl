@@ -1,22 +1,4 @@
-!   ############################
-    MODULE MODI_PREP_VER_TEB_GARDEN
-!   ############################
-!
-INTERFACE
-!
-SUBROUTINE PREP_VER_TEB_GARDEN
-!
-!*      0.1    declarations of arguments
-!
-!
-END SUBROUTINE PREP_VER_TEB_GARDEN
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_VER_TEB_GARDEN
-!     #################################################################################
+!     #########
 SUBROUTINE PREP_VER_TEB_GARDEN
 !     #################################################################################
 !
@@ -46,7 +28,7 @@ SUBROUTINE PREP_VER_TEB_GARDEN
 !
 USE MODD_TEB_n,          ONLY : XZS
 USE MODD_TEB_GARDEN_n,   ONLY : XTG, XWG, XWGI, XWSAT, TSNOW, &
-                                 CISBA, XDG, NGROUND_LAYER 
+                                  CISBA, XDG, NGROUND_LAYER  
 USE MODD_ISBA_PAR,       ONLY : XWGMIN
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_PREP,           ONLY : XZS_LS, XT_CLIM_GRAD
@@ -54,6 +36,7 @@ USE MODD_CSTS,           ONLY : XTT, XDAY, XLMTT, XRHOLW
 !
 USE MODE_THERMOS
 USE MODI_PREP_VER_SNOW
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -72,6 +55,7 @@ INTEGER                         :: IWORK     ! Work integer
 REAL, DIMENSION(:), ALLOCATABLE :: ZWGTOT    ! total water content
 REAL, DIMENSION(:), ALLOCATABLE :: ZDW       ! variation of water in soil
 REAL, DIMENSION(:), ALLOCATABLE :: ZZSFREEZE ! altitude where soil temperature equals XTT
+INTEGER                         :: IDEEP_SOIL! layer corresponding to deep soil temperature
 !
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZWGI_CLIM_GRAD ! ice content vertical gradient
 !
@@ -84,7 +68,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      1.0    Ice content climatologic gradient
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_VER_TEB_GARDEN:PREP_VER_TEB_GARDEN',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_VER_TEB_GARDEN',0,ZHOOK_HANDLE)
 ALLOCATE(ZWGI_CLIM_GRAD (SIZE(XWG,1),SIZE(XWG,2),SIZE(XWG,3)))
 !
 ZWGI_CLIM_GRAD(:,:,:) = ZGRADX * EXP( - XDG(:,:,:) / ZH0 )
@@ -98,7 +82,7 @@ ZTG_LS(:,:,:) = XTG(:,:,:)
 DO JP=1,SIZE(XTG,3)
   DO JL=1,SIZE(XTG,2)
     WHERE(XTG(:,JL,JP)/=XUNDEF) &
-     XTG(:,JL,JP) = XTG(:,JL,JP) + XT_CLIM_GRAD  * (XZS - XZS_LS) 
+      XTG(:,JL,JP) = XTG(:,JL,JP) + XT_CLIM_GRAD  * (XZS - XZS_LS)  
   END DO
 END DO
 !
@@ -122,47 +106,67 @@ DO JP=1,SIZE(XWG,3)
     ! altitude where deep soil freezes (diurnal surface response is not treated)
     ZZSFREEZE(:) = XZS + (XTT - XTG(:,JL,JP)) / XT_CLIM_GRAD
     !
-    WHERE(XTG(:,JL,JP)/=XUNDEF .AND. ZTG_LS(:,JL,JP) < XTT .AND. XZS <= XZS_LS .AND. XZS > ZZSFREEZE) 
-       ZDW(:) = ZWGI_CLIM_GRAD(:,JL,JP) * (XZS - XZS_LS)
+    WHERE(XTG(:,JL,JP)/=XUNDEF) 
+      !
+      WHERE (ZTG_LS(:,JL,JP) < XTT)
+        !
+        WHERE (XZS <= XZS_LS)
+          !
+          WHERE (XZS > ZZSFREEZE) 
+            ZDW(:) = ZWGI_CLIM_GRAD(:,JL,JP) * (XZS - XZS_LS)
+          ELSEWHERE
+            ZDW(:) = ZWGI_CLIM_GRAD(:,JL,JP) * (ZZSFREEZE - XZS_LS) + ZGRADX * (XZS - ZZSFREEZE)
+          ENDWHERE
+          !
+        ELSEWHERE
+          !
+          ZDW(:) = ZWGI_CLIM_GRAD(:,JL,JP) * (XZS - XZS_LS)
+          !
+        ENDWHERE
+        !
+      ELSEWHERE
+        !
+        WHERE (XZS <= XZS_LS)
+          !
+          ZDW(:) = ZGRADX * (XZS - XZS_LS)
+          !
+        ELSEWHERE
+          !
+          ZDW(:) = ZWGI_CLIM_GRAD(:,JL,JP) * (XZS - ZZSFREEZE)
+          !
+        END WHERE
+        !
+      END WHERE
+      !
+      ZWGTOT(:) = XUNDEF
+      !
+      WHERE(XWG(:,JL,JP)/=XUNDEF)         
+        ZWGTOT(:) = XWG(:,JL,JP) + XWGI(:,JL,JP)
+      ENDWHERE        
+      !
+      WHERE(XWG(:,JL,JP)/=XUNDEF)      
+        XWGI(:,JL,JP) = XWGI(:,JL,JP) + ZDW(:)
+        XWG (:,JL,JP) = XWG (:,JL,JP) - ZDW(:)
+      ENDWHERE
+      !
+      WHERE (XWGI(:,JL,JP) < 0..AND.XWGI(:,JL,JP)/=XUNDEF) 
+        XWGI(:,JL,JP) = 0.
+        XWG (:,JL,JP) = ZWGTOT(:)
+      END WHERE
+      !
+      WHERE (XWG(:,JL,JP) < XWGMIN.AND.XWG(:,JL,JP)/=XUNDEF)
+        XWG (:,JL,JP) = XWGMIN
+        XWGI(:,JL,JP) = ZWGTOT(:) - XWGMIN
+      END WHERE
+      !
+      WHERE(XWGI(:,JL,JP) > 0..AND.XWGI(:,JL,JP)/=XUNDEF)
+        XTG(:,JL,JP) = MIN(XTT,XTG(:,JL,JP))
+      ELSEWHERE
+        XTG(:,JL,JP) = MAX(XTT,XTG(:,JL,JP))
+      ENDWHERE
+      !
     ENDWHERE
     !
-    WHERE(XTG(:,JL,JP)/=XUNDEF .AND. ZTG_LS(:,JL,JP) < XTT .AND. XZS <= XZS_LS .AND. XZS <= ZZSFREEZE) 
-       ZDW(:) = ZWGI_CLIM_GRAD(:,JL,JP) * (ZZSFREEZE - XZS_LS) + ZGRADX * (XZS - ZZSFREEZE)
-    ENDWHERE
-    !
-    WHERE(XTG(:,JL,JP)/=XUNDEF .AND. ZTG_LS(:,JL,JP) < XTT .AND. XZS > XZS_LS ) 
-       ZDW(:) = ZWGI_CLIM_GRAD(:,JL,JP) * (XZS - XZS_LS)
-    ENDWHERE
-    !
-    WHERE(XTG(:,JL,JP)/=XUNDEF .AND. ZTG_LS(:,JL,JP) >= XTT .AND. XZS > XZS_LS)
-       ZDW(:) = ZWGI_CLIM_GRAD(:,JL,JP) * (XZS - ZZSFREEZE)
-    ENDWHERE
-    !
-    WHERE(XTG(:,JL,JP)/=XUNDEF .AND. ZTG_LS(:,JL,JP) >= XTT .AND. XZS <= XZS_LS) &
-     ZDW(:) = ZGRADX * (XZS - XZS_LS) 
-    !
-    ZWGTOT(:) = XWG(:,JL,JP) + XWGI(:,JL,JP)
-    !
-    XWGI(:,JL,JP) = XWGI(:,JL,JP) + ZDW(:)
-    XWG (:,JL,JP) = XWG (:,JL,JP) - ZDW(:)
-    !
-    WHERE (XWGI(:,JL,JP) < 0.) 
-       XWGI(:,JL,JP) = 0.
-       XWG (:,JL,JP) = ZWGTOT(:)
-    END WHERE
-    !
-    WHERE (XWG(:,JL,JP) < XWGMIN)
-       XWG (:,JL,JP) = XWGMIN
-       XWGI(:,JL,JP) = ZWGTOT(:) - XWGMIN
-    END WHERE
-    !
-    WHERE (XTG(:,JL,JP)/=XUNDEF .AND. XWG(:,JL,JP) > XWGMIN .AND. XWGI(:,JL,JP) > 0. .AND. XZS > XZS_LS) &
-        XTG(:,JL,JP) = MIN(XTT,ZTG_LS(:,JL,JP)) 
-    WHERE (XTG(:,JL,JP)/=XUNDEF .AND. XTG(:,JL,JP) > XTT .AND. XWGI(:,JL,JP) > 0. .AND. XZS <= XZS_LS) &
-        XTG(:,JL,JP) = MAX(XTT,ZTG_LS(:,JL,JP)) 
-    WHERE (XTG(:,JL,JP)/=XUNDEF .AND. XTG(:,JL,JP) < XTT .AND. XWGI(:,JL,JP) == 0. .AND. XZS <= XZS_LS) &
-        XTG(:,JL,JP) = XTT 
-    !   
   END DO
   !
 END DO
@@ -195,14 +199,19 @@ END WHERE
 !*      1.4    Snow variables
 !
 !* vertical shift
-CALL PREP_VER_SNOW(TSNOW,XZS_LS,XZS,ZTG_LS,XTG)
+IF (CISBA=='DIF') THEN
+  IDEEP_SOIL = NGROUND_LAYER
+ELSE
+  IDEEP_SOIL = 2
+END IF
+CALL PREP_VER_SNOW(TSNOW,XZS_LS,XZS,ZTG_LS,XTG,IDEEP_SOIL)
 !
 !-------------------------------------------------------------------------------------
 !
 !*      2.     Deallocation of large-scale orography
 !
 DEALLOCATE(ZTG_LS)
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_VER_TEB_GARDEN:PREP_VER_TEB_GARDEN',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_VER_TEB_GARDEN',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------------
 !
 END SUBROUTINE PREP_VER_TEB_GARDEN

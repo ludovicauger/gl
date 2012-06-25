@@ -1,25 +1,4 @@
-!     ##########################
-      MODULE MODI_GET_ADJ_MES_CART
-!     ##########################
-INTERFACE
-!
-      SUBROUTINE GET_ADJ_MES_CART(KGRID_PAR,KL,PGRID_PAR,KLEFT,KRIGHT,KTOP,KBOTTOM)
-      
-!
-INTEGER,                         INTENT(IN)    :: KGRID_PAR ! size of PGRID_PAR
-INTEGER,                         INTENT(IN)    :: KL        ! number of points
-REAL,    DIMENSION(KGRID_PAR),   INTENT(IN)    :: PGRID_PAR ! grid parameters
-INTEGER, DIMENSION(KL),          INTENT(OUT)   :: KLEFT     ! left   mesh index
-INTEGER, DIMENSION(KL),          INTENT(OUT)   :: KRIGHT    ! right  mesh index
-INTEGER, DIMENSION(KL),          INTENT(OUT)   :: KTOP      ! top    mesh index
-INTEGER, DIMENSION(KL),          INTENT(OUT)   :: KBOTTOM   ! bottom mesh index
-!
-END SUBROUTINE GET_ADJ_MES_CART
-END INTERFACE
-END MODULE MODI_GET_ADJ_MES_CART
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE GET_ADJ_MES_CART(KGRID_PAR,KL,PGRID_PAR,KLEFT,KRIGHT,KTOP,KBOTTOM)
 !     ##############################################################
 !
@@ -51,6 +30,7 @@ END MODULE MODI_GET_ADJ_MES_CART
 !
 USE MODE_GRIDTYPE_CARTESIAN
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -77,7 +57,7 @@ INTEGER             :: JL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_GET_ADJ_MES_CART:GET_ADJ_MES_CART',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_ADJ_MES_CART',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_CARTESIAN(PGRID_PAR,KIMAX=IIMAX,KJMAX=IJMAX,PX=ZX,PY=ZY)
 !
 KLEFT  (:) = 0
@@ -96,7 +76,7 @@ IF (IIMAX*IJMAX==KL) THEN
     END DO
   END DO
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_GET_ADJ_MES_CART:GET_ADJ_MES_CART',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_ADJ_MES_CART',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

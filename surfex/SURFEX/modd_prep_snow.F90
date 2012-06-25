@@ -27,7 +27,6 @@
 !*       0.   DECLARATIONS
 !             ------------
 !
-USE MODD_PREP, ONLY : XT_CLIM_GRAD
 USE MODD_SNOW_PAR
 !
 IMPLICIT NONE
@@ -38,16 +37,13 @@ IMPLICIT NONE
 !  a rate of 8cm of snow per degree below 0 C is chosen for these mountain tops
 ! (climatology from Etchevers 2000 in the Alps and the Jura mountains).
 !
-!REAL, PARAMETER :: XWSNOW_CLIM_GRAD = - 0.08 * XRHOSMAX * XT_CLIM_GRAD
 REAL, PARAMETER  :: XWSNOW_CLIM_GRAD = - 0.08 * 300.     * (-0.0065)
 !
 !--------------------------------------------------------------------------
-! Parameter for snow field uniforn initialization
+! Parameters for snow field uniforn initialization
 !
-REAL              :: XWSNOW         ! Snow reservoir
-REAL              :: XRSNOW         ! snow density
-REAL              :: XTSNOW         ! snow temperature
-REAL              :: XASNOW         ! snow albedo
+LOGICAL :: LSNOW_FRAC_TOT
+INTEGER, PARAMETER :: NSNOW_LAYER_MAX = 50
 !
 !--------------------------------------------------------------------------
 !

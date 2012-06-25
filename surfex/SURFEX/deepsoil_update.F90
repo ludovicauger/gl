@@ -1,19 +1,4 @@
-!##########################
-MODULE MODI_DEEPSOIL_UPDATE
-!##########################
-!
-INTERFACE
-!
-    SUBROUTINE DEEPSOIL_UPDATE(KMONTH)
-!
-INTEGER,              INTENT(IN)    :: KMONTH   ! current month
-!
-END SUBROUTINE DEEPSOIL_UPDATE
-!
-END INTERFACE
-!
-END MODULE MODI_DEEPSOIL_UPDATE
-!   ###############################################################
+!     #########
     SUBROUTINE DEEPSOIL_UPDATE(KMONTH)
 !   ###############################################################
 !!****  *DEEPSOIL_UPDATE*
@@ -56,6 +41,7 @@ END MODULE MODI_DEEPSOIL_UPDATE
 USE MODD_DEEPSOIL, ONLY : XTDEEP_CLI, XGAMMAT_CLI
 USE MODD_ISBA_n  , ONLY : XTDEEP, XGAMMAT
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -72,7 +58,7 @@ INTEGER                             :: IP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_DEEPSOIL_UPDATE:DEEPSOIL_UPDATE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DEEPSOIL_UPDATE',0,ZHOOK_HANDLE)
 DO IP=1,SIZE(XTDEEP)
    !
    XTDEEP (IP) = XTDEEP_CLI (KMONTH)
@@ -80,7 +66,7 @@ DO IP=1,SIZE(XTDEEP)
    XGAMMAT(IP) = 1. / XGAMMAT_CLI(KMONTH)
    !
 ENDDO
-IF (LHOOK) CALL DR_HOOK('MODI_DEEPSOIL_UPDATE:DEEPSOIL_UPDATE',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DEEPSOIL_UPDATE',1,ZHOOK_HANDLE)
 !
 !-----------------------------------------------------------------
 !

@@ -29,13 +29,14 @@ MODULE ELBC0B_MOD
 ! Modifications :
 ! -------------
 ! Original : December 2010
+! Daan Degrauwe: Feb 2012 Boyd biperiodization         
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PERDIM   , ONLY : JPALFNM
-USE YEMDIM   , ONLY : NBZONG   ,NBZONL
+USE YEMDIM   , ONLY : NBZONG   ,NBZONL, NBIPINCIX, NBIPINCIY
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAL   ,NDGENL   ,NDLON    ,NDGUNG   ,NDGUXG   , &
  & NDLUNG   ,NDLUXG   ,NSPEC2   ,NFLEVG   ,NPROMA   ,NGPBLKS   ,NFD2D    , &
  & NS3D     ,NFLEVL
@@ -51,7 +52,7 @@ USE YOMGMV   , ONLY : YT0      ,YT1
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ_NL    ,YQ
 USE ELBC0A_MOD,ONLY : NBICOU   ,NBICOT   ,NBICOP   ,&
  & NBICPD   ,NBICVD   ,NBICNHX  ,LTENC    ,LALLTC   ,LQCPL    ,LESPCPL  ,&
- & NEFRSPCPL,SPNUDSP
+ & NEFRSPCPL,SPNUDSP,SPNUDQ
 
 IMPLICIT NONE
 SAVE
@@ -465,7 +466,7 @@ IF (LECOBI) THEN
 
   ZEPS=1.E-4_JPRB
   ISUP=100
-  IBZONGL=MAX(NBZONL,NBZONG)
+  IBZONGL=MAX(NBZONL-NBIPINCIX,NBZONG-NBIPINCIY)
 
   ! * C4.2: fill ZREPA.
 
@@ -501,18 +502,18 @@ IF (LECOBI) THEN
 
   ! * C4.4: compute auxilary variables ZRZONL, ZRZONG, ZEALP (identical for all coupled fields).
 
-  IF (NBZONL > 0) THEN
-    ZRZONL=1.0_JPRB/REAL(NBZONL,JPRB)
+  IF (NBZONL > NBIPINCIX) THEN
+    ZRZONL=1.0_JPRB/REAL(NBZONL-NBIPINCIX,JPRB)
   ENDIF
-  IF (NBZONG > 0) THEN
-    ZRZONG=1.0_JPRB/REAL(NBZONG,JPRB)
+  IF (NBZONG > NBIPINCIY) THEN
+    ZRZONG=1.0_JPRB/REAL(NBZONG-NBIPINCIY,JPRB)
   ENDIF
   DO JFLD =1,NGALEF
     ZEALP(JFLD)=&
      & REAL((INMAL(JFLD)+INNAL(JFLD))**(INMAL(JFLD)+INNAL(JFLD)),JPRB)/&
      & REAL((INNAL(JFLD)**INNAL(JFLD))*(INMAL(JFLD)**INMAL(JFLD))*INEAL(JFLD))
   ENDDO
-
+  
   ! * C4.5: compute ZEALFA.
 
   DO JFLD =1,NGALEF
@@ -542,54 +543,74 @@ IF (LECOBI) THEN
 
         IF (NBZONL > 0) THEN
           DO JA=2,NBZONL
-            ZA=REAL(JA-1,JPRB)*ZRZONL
-            IF(ZREPA(JFLD) <= -2.0_JPRB) THEN
-              ZMREPA(JFLD)=-ZREPA(JFLD)
-              ZB(JA,NBZONG+1,JFLD)=FEZBM(ZA,ZMREPA(JFLD))
+            ! relaxation function is 1 in 1:NBIPINCIX
+            IF (JA<=NBZONL-NBIPINCIX) THEN
+              ZA=REAL(JA-1,JPRB)*ZRZONL
+              IF(ZREPA(JFLD) <= -2.0_JPRB) THEN
+                ZMREPA(JFLD)=-ZREPA(JFLD)
+                ZB(JA,NBZONG+1,JFLD)=FEZBM(ZA,ZMREPA(JFLD))
+              ELSE
+                ZB(JA,NBZONG+1,JFLD)=FEZBP(ZA,ZREPA(JFLD))
+              ENDIF
             ELSE
-              ZB(JA,NBZONG+1,JFLD)=FEZBP(ZA,ZREPA(JFLD))
+              ZB(JA,NBZONG+1,JFLD)=1._JPRB
             ENDIF
           ENDDO
         ENDIF
 
         IF (NBZONG > 0) THEN
           DO JA=2,NBZONG
-            ZA=REAL(JA-1,JPRB)*ZRZONG
-            IF(ZREPA(JFLD) <= -2.0_JPRB) THEN
-              ZMREPA(JFLD)=-ZREPA(JFLD)
-              ZB(NBZONL+1,JA,JFLD)=FEZBM(ZA,ZMREPA(JFLD))
+            ! relaxation function is 1 in 1:NBIPINCIX
+            IF (JA<=NBZONG-NBIPINCIY) THEN
+              ZA=REAL(JA-1,JPRB)*ZRZONG
+              IF(ZREPA(JFLD) <= -2.0_JPRB) THEN
+                ZMREPA(JFLD)=-ZREPA(JFLD)
+                ZB(NBZONL+1,JA,JFLD)=FEZBM(ZA,ZMREPA(JFLD))
+              ELSE
+                ZB(NBZONL+1,JA,JFLD)=FEZBP(ZA,ZREPA(JFLD))
+              ENDIF
             ELSE
-              ZB(NBZONL+1,JA,JFLD)=FEZBP(ZA,ZREPA(JFLD))
+              ZB(NBZONL+1,JA,JFLD)=1._JPRB
             ENDIF
           ENDDO
         ENDIF
 
         IF ((NBZONL > 0).AND.(NBZONG > 0)) THEN
           DO JIA=2,NBZONL
-            ZXA=REAL(JIA-1,JPRB)*ZRZONL
-            DO JJA=2,NBZONG
-              ZYA=REAL(JJA-1,JPRB)*ZRZONG
-              ZA=MAX(ZXA,ZYA)
-              ZO=ZA
-              DO JK=1,ISUP
-                ZE=FEZE(ZA,ZEALP(JFLD),INNAL(JFLD),INMAL(JFLD))
-                ZA=(ZXA**ZE+ZYA**ZE)**(1.0_JPRB/ZE)
-                ZT=ABS(ZA-ZO)/ZO
-                IF (ZT <= ZEPS) EXIT
-                IF (JK == ISUP) THEN
-                  WRITE(NULOUT,*) 'NO CONVERGENCE FOR EALFA'
-                  CALL ABOR1('SUELBC0B: NO CONVERGENCE FOR EALFA')
+            IF (JIA<=NBZONL-NBIPINCIX) THEN
+              ZXA=REAL(JIA-1,JPRB)*ZRZONL
+              DO JJA=2,NBZONG
+                IF (JJA<=NBZONG-NBIPINCIY) THEN
+                  ZYA=REAL(JJA-1,JPRB)*ZRZONG
+                  ZA=MAX(ZXA,ZYA)
+                  ZO=ZA
+                  DO JK=1,ISUP
+                    ZE=FEZE(ZA,ZEALP(JFLD),INNAL(JFLD),INMAL(JFLD))
+                    ZA=(ZXA**ZE+ZYA**ZE)**(1.0_JPRB/ZE)
+                    ZT=ABS(ZA-ZO)/ZO
+                    IF (ZT <= ZEPS) EXIT
+                    IF (JK == ISUP) THEN
+                      WRITE(NULOUT,*) 'NO CONVERGENCE FOR EALFA'
+                      CALL ABOR1('SUELBC0B: NO CONVERGENCE FOR EALFA')
+                    ENDIF
+                    ZA=0.5_JPRB*(ZA+ZO)
+                    ZO=ZA
+                  ENDDO
+                  IF(ZREPA(JFLD) <= -2.0_JPRB) THEN
+                    ZMREPA(JFLD)=-ZREPA(JFLD)
+                    ZB(JIA,JJA,JFLD)=FEZBM(ZA,ZMREPA(JFLD))
+                  ELSE
+                    ZB(JIA,JJA,JFLD)=FEZBP(ZA,ZREPA(JFLD))
+                  ENDIF
+                ELSE
+                  ZB(JIA,JJA,JFLD)=1._JPRB
                 ENDIF
-                ZA=0.5_JPRB*(ZA+ZO)
-                ZO=ZA
               ENDDO
-              IF(ZREPA(JFLD) <= -2.0_JPRB) THEN
-                ZMREPA(JFLD)=-ZREPA(JFLD)
-                ZB(JIA,JJA,JFLD)=FEZBM(ZA,ZMREPA(JFLD))
-              ELSE
-                ZB(JIA,JJA,JFLD)=FEZBP(ZA,ZREPA(JFLD))
-              ENDIF
-            ENDDO
+            ELSE
+              DO JJA=2,NBZONG
+                ZB(JIA,JJA,JFLD)=1._JPRB
+              ENDDO
+            ENDIF
           ENDDO
         ENDIF
 
@@ -666,7 +687,7 @@ IF (LECOBI) THEN
     ENDIF ! IBICO(JFLD)
 
   ENDDO ! JFLD
-
+  
   ! * C4.6: compute EALFA_GMV, EALFA_GMVS, EALFA_GFL, EALFA_TENC from ZEALFA.
 
   ! EALFA_GMV:
@@ -977,7 +998,7 @@ IF (LESPCPL) THEN
   ALLOCATE(LNUDSPGFL(MAX(1,YGFL%NUMSPFLDS)))
   IF (LALLOPR) WRITE(NULOUT,"(1X,'ARRAY ',A10,' ALLOCATED ',8I8)") 'LNUDSPGFL',SIZE(LNUDSPGFL),SHAPE(LNUDSPGFL)
   LNUDSPGFL(:)=.FALSE.
-  IF (YQ_NL%LSP) LNUDSPGFL(YQ%MPSP)=.TRUE.
+  IF ((SPNUDQ>ZEPS2).AND.YQ%MPSP>0.AND.YQ_NL%LSP) LNUDSPGFL(YQ%MPSP)=.TRUE.
 ENDIF
 
 !--------------------------------------------------------------------------

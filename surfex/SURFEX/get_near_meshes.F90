@@ -1,25 +1,5 @@
-!     ##########################
-      MODULE MODI_GET_NEAR_MESHES
-!     ##########################
-INTERFACE
-!
-      SUBROUTINE GET_NEAR_MESHES(HGRID,KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,KNEAR)
-      
-!
-CHARACTER(LEN=10),               INTENT(IN)    :: HGRID     ! grid type
-INTEGER,                         INTENT(IN)    :: KGRID_PAR ! size of PGRID_PAR
-INTEGER,                         INTENT(IN)    :: KL        ! number of points
-INTEGER,                         INTENT(IN)    :: KNEAR_NBR ! number of nearest point wanted
-REAL,    DIMENSION(KGRID_PAR),   INTENT(IN)    :: PGRID_PAR ! grid parameters
-INTEGER, DIMENSION(KL,KNEAR_NBR),INTENT(OUT)   :: KNEAR     ! near mesh indices
-!
-END SUBROUTINE GET_NEAR_MESHES
-END INTERFACE
-END MODULE MODI_GET_NEAR_MESHES
-!
-!
-!     ##############################################################
-      SUBROUTINE GET_NEAR_MESHES(HGRID,KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,KNEAR)
+!     #########
+      SUBROUTINE GET_NEAR_MESHES(HGRID,KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,OLIST,KLIST,KNEAR)
 !     ##############################################################
 !
 !!**** *GET_NEAR_MESHES* get the near grid mesh indices
@@ -49,9 +29,16 @@ END MODULE MODI_GET_NEAR_MESHES
 !*    0.     DECLARATION
 !            -----------
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_GET_NEAR_MESHES_CARTESIAN
+USE MODI_GET_NEAR_MESHES_CONF_PROJ
+USE MODI_GET_NEAR_MESHES_GAUSS
+USE MODI_GET_NEAR_MESHES_IGN
+USE MODI_GET_NEAR_MESHES_LONLAT_REG
+USE MODI_GET_NEAR_MESHES_LONLATVAL
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -62,7 +49,11 @@ INTEGER,                         INTENT(IN)    :: KGRID_PAR ! size of PGRID_PAR
 INTEGER,                         INTENT(IN)    :: KL        ! number of points
 INTEGER,                         INTENT(IN)    :: KNEAR_NBR ! number of nearest points wanted
 REAL,    DIMENSION(KGRID_PAR),   INTENT(IN)    :: PGRID_PAR ! grid parameters
-INTEGER, DIMENSION(KL,KNEAR_NBR),INTENT(OUT)   :: KNEAR     ! near mesh indices
+LOGICAL, DIMENSION(KL),          INTENT(IN)    :: OLIST     ! position in complete array of points
+!                                                           ! for which one wants near mesh indices
+INTEGER,                         INTENT(IN)    :: KLIST     ! number of points for which one 
+                                                            ! wants near mesh indices
+INTEGER, DIMENSION(KLIST,KNEAR_NBR),INTENT(OUT):: KNEAR     ! near mesh indices
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*    0.2    Declaration of other local variables
@@ -70,32 +61,32 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !----------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_GET_NEAR_MESHES:GET_NEAR_MESHES',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_NEAR_MESHES',0,ZHOOK_HANDLE)
 SELECT CASE (HGRID)
 !     
   CASE("CONF PROJ ")
-    CALL GET_NEAR_MESHES_CONF_PROJ(KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,KNEAR)
+    CALL GET_NEAR_MESHES_CONF_PROJ(KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,OLIST,KLIST,KNEAR)
 
   CASE("CARTESIAN ")
-    CALL GET_NEAR_MESHES_CARTESIAN(KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,KNEAR)
+    CALL GET_NEAR_MESHES_CARTESIAN(KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,OLIST,KLIST,KNEAR)
 
   CASE("LONLAT REG")
-    CALL GET_NEAR_MESHES_LONLAT_REG(KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,KNEAR)
+    CALL GET_NEAR_MESHES_LONLAT_REG(KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,OLIST,KLIST,KNEAR)
 
   CASE("GAUSS     ")
-    CALL GET_NEAR_MESHES_GAUSS(KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,KNEAR)
+    CALL GET_NEAR_MESHES_GAUSS(KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,OLIST,KLIST,KNEAR)
 
   CASE("IGN       ")
-    CALL GET_NEAR_MESHES_IGN(KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,KNEAR)
+    CALL GET_NEAR_MESHES_IGN(KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,OLIST,KLIST,KNEAR)
 
   CASE("LONLATVAL ")
-    CALL GET_NEAR_MESHES_LONLATVAL(KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,KNEAR)
+    CALL GET_NEAR_MESHES_LONLATVAL(KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,OLIST,KLIST,KNEAR)
 
   CASE("NONE      ")
     KNEAR(:,:) = 0
 
 END SELECT
-IF (LHOOK) CALL DR_HOOK('MODI_GET_NEAR_MESHES:GET_NEAR_MESHES',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_NEAR_MESHES',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

@@ -1,5 +1,5 @@
 INTERFACE
- SUBROUTINE ARO_TURB_MNH( KLON,KLEV, KRR, KRRL, KRRI,KSV,&
+ SUBROUTINE ARO_TURB_MNH( KLON,KLEV,KKA,KKU,KKL, KRR, KRRL, KRRI,KSV,&
  & KTCOUNT, PTSTEP,&
  & PZZ, PZZF,&
  & PRHODJ, PTHVREF,PRHODREF,HINST_SFU,&
@@ -15,6 +15,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 INTEGER(KIND=JPIM), INTENT(IN) :: KLON
 INTEGER(KIND=JPIM), INTENT(IN) :: KLEV
+INTEGER,                  INTENT(IN)   :: KKA   !Index of nearest point to ground  
+INTEGER,                  INTENT(IN)   :: KKU   !Index of nearest point to top
+INTEGER,                  INTENT(IN)   :: KKL   !vertical levels type
+                                                ! 1=MNH -1=ARO
+
 INTEGER(KIND=JPIM), INTENT(IN) :: KRR
 INTEGER(KIND=JPIM), INTENT(IN) :: KRRL
 INTEGER(KIND=JPIM), INTENT(IN) :: KRRI

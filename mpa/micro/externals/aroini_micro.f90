@@ -1,5 +1,5 @@
 !     ######spl
-SUBROUTINE AROINI_MICRO(KULOUT,PTSTEP,LDWARM,CMICRO,KSPLITR)
+SUBROUTINE AROINI_MICRO(KULOUT,PTSTEP,LDWARM,CMICRO,KSPLITR,CCSEDIM)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !**** *INI_MICRO*   - Initialize common meso_NH MODD_ used in microphysics for AROME
@@ -60,6 +60,7 @@ INTEGER, INTENT (IN) :: KULOUT
 REAL, INTENT (IN) :: PTSTEP
 LOGICAL, INTENT (IN) :: LDWARM
 CHARACTER(4), INTENT (IN) :: CMICRO 
+CHARACTER(4), INTENT (IN) :: CCSEDIM
 INTEGER, INTENT (OUT) :: KSPLITR
 ! -----------------------------------------------------------------------
 !        1. Set implicit default values for MODD_PARAM_ICE
@@ -70,6 +71,7 @@ LWARM=LDWARM
 CPRISTINE_ICE='PLAT'
 CPRISTINE_ICE_C1R3='PLAT'
 CHEVRIMED_ICE_C1R3='GRAU'
+CSEDIM=CCSEDIM
 
 !        2. Set implicit default values for MODD_RAIN_ICE_DESCR 
 !                     et MODD_RAIN_ICE_PARAM

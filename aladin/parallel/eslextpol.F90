@@ -86,6 +86,8 @@ SUBROUTINE ESLEXTPOL(YDSL,KDGSAG,KDGENG,KDGSAL,KDGENL,KFLDSLB,KLOENG,&
 !        O.Spaniel     22-02-2006 Phasing CY31
 !        K.Yessad      23-09-2008 Unified version
 !        G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!        R. El Khatib  16-Feb-2012 Bugfix for B-level distribution : 
+!                      extra SL-row on the left side starts at 0, not 1.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -153,7 +155,7 @@ IF (KTYP == 1) THEN
         PB1A(IEND+1,JFLD,1)=PB1A(IEND,JFLD,1)
         PB1A(IEND+2,JFLD,1)=PB1A(IEND,JFLD,1)
       ENDDO
-    ELSEIF (YDSL%NSLSTA(JGLLOC) <= 1) THEN
+    ELSEIF (YDSL%NSLSTA(JGLLOC) <= 0) THEN
       ! b-level modifs below /MJ+GR/
       IST = YDSL%NSLOFF(JGLLOC)-YDSL%NSLSTA(JGLLOC)+1
       DO JFLD=1,KFLDSLB
@@ -206,7 +208,7 @@ ELSEIF (KTYP == 2) THEN
         PB1A(IEND+1,JFLD,1)=PB1A(IEND,JFLD,1)
         PB1A(IEND+2,JFLD,1)=PB1A(IEND,JFLD,1)
       ENDDO
-    ELSEIF (YDSL%NSLSTA(JGLLOC) <= 1) THEN
+    ELSEIF (YDSL%NSLSTA(JGLLOC) <= 0) THEN
       ! b-level modifs below /MJ+GR/
       IST = YDSL%NSLOFF(JGLLOC)-YDSL%NSLSTA(JGLLOC)+1
       DO JFLD=1,KFIXFLD(1)-1
@@ -269,7 +271,7 @@ ELSEIF (KTYP == 3) THEN
       IF (PRESENT(KMASK2)) KMASK2(IST+2)=1
       IF (PRESENT(KMASK3)) KMASK3(IEND)=2
       IF (PRESENT(KMASK3)) KMASK3(IST+2)=2
-    ELSEIF (YDSL%NSLSTA(JGLLOC) <= 1) THEN
+    ELSEIF (YDSL%NSLSTA(JGLLOC) <= 0) THEN
       ! b-level modifs below /MJ+GR/
       IST = YDSL%NSLOFF(JGLLOC)-YDSL%NSLSTA(JGLLOC)+1
       DO JFLD=KFIXFLD(1),KFIXFLD(2)

@@ -1,22 +1,4 @@
-!####################
-MODULE MODI_DIAG_EVAP_ISBA_n
-!####################
-!
-INTERFACE
-!
-       SUBROUTINE DIAG_EVAP_ISBA_n (PTSTEP,KMASK,KSIZE,KPATCH)
-!
-       REAL,    INTENT(IN)               :: PTSTEP        ! time step
-       INTEGER, INTENT(IN)               :: KSIZE, KPATCH
-       INTEGER, DIMENSION(:), INTENT(IN) :: KMASK
-
-!
-       END SUBROUTINE DIAG_EVAP_ISBA_n
-!
-END INTERFACE
-!
-END MODULE MODI_DIAG_EVAP_ISBA_n
-!     ###############################################################################
+!     #########
 SUBROUTINE DIAG_EVAP_ISBA_n(PTSTEP,KMASK,KSIZE,KPATCH)
 !     ###############################################################################
 !
@@ -46,32 +28,33 @@ USE MODD_ISBA_n,              ONLY : LGLACIER
 !
 USE MODD_PACK_ISBA,           ONLY : XP_LE
 USE MODD_PACK_DIAG_ISBA,      ONLY : XP_RN, XP_H, XP_GFLUX, XP_LEI,&
-                                      XP_LEG, XP_LEGI, XP_LEV,      &
-                                      XP_LES, XP_LER, XP_LETR,      &
-                                      XP_EVAP, XP_DRAIN, XP_RUNOFF, &
-                                      XP_HORT, XP_MELT, XP_DRIP,    &
-                                      XP_IFLOOD, XP_PFLOOD,         &
-                                      XP_LE_FLOOD, XP_SWD, XP_SWU,  &
-                                      XP_LWD, XP_LWU, XP_FMU,       &
-                                      XP_FMV, XP_ICEFLUX,           &
-                                      XP_LEI_FLOOD, XP_RRVEG 
+                                       XP_LEG, XP_LEGI, XP_LEV,      &
+                                       XP_LES, XP_LER, XP_LETR,      &
+                                       XP_EVAP, XP_DRAIN, XP_RUNOFF, &
+                                       XP_HORT, XP_MELT, XP_DRIP,    &
+                                       XP_IFLOOD, XP_PFLOOD,         &
+                                       XP_LE_FLOOD, XP_SWD, XP_SWU,  &
+                                       XP_LWD, XP_LWU, XP_FMU,       &
+                                       XP_FMV, XP_ICEFLUX,           &
+                                       XP_LEI_FLOOD, XP_RRVEG  
 
 USE MODD_DIAG_EVAP_ISBA_n,    ONLY : LSURF_EVAP_BUDGET, LSURF_BUDGETC,  &
-                                      XLEG, XLEGI, XLEV, XLES,           &
-                                      XLER, XLETR, XEVAP, XDRAIN,        &
-                                      XRUNOFF, XHORT, XMELT, XDRIP,      &
-                                      XRRVEG, XRNC, XHC, XLEC, XGFLUXC,  &
-                                      XLEGC, XLEGIC, XLEVC, XLESC,       &
-                                      XLERC, XLETRC, XEVAPC, XLEIC,      &
-                                      XDRAINC, XRUNOFFC, XHORTC,         &
-                                      XMELTC, XDRIPC, XRRVEGC,           &
-                                      XIFLOOD, XIFLOODC,                 &
-                                      XPFLOOD, XPFLOODC,                 &
-                                      XLE_FLOOD, XLE_FLOODC,             &
-                                      XLEI_FLOOD, XLEI_FLOODC, XICEFLUXC,&
-                                      XRRVEGC 
+                                       XLEG, XLEGI, XLEV, XLES,           &
+                                       XLER, XLETR, XEVAP, XDRAIN,        &
+                                       XRUNOFF, XHORT, XMELT, XDRIP,      &
+                                       XRRVEG, XRNC, XHC, XLEC, XGFLUXC,  &
+                                       XLEGC, XLEGIC, XLEVC, XLESC,       &
+                                       XLERC, XLETRC, XEVAPC, XLEIC,      &
+                                       XDRAINC, XRUNOFFC, XHORTC,         &
+                                       XMELTC, XDRIPC, XRRVEGC,           &
+                                       XIFLOOD, XIFLOODC,                 &
+                                       XPFLOOD, XPFLOODC,                 &
+                                       XLE_FLOOD, XLE_FLOODC,             &
+                                       XLEI_FLOOD, XLEI_FLOODC, XICEFLUXC,&
+                                       XRRVEGC  
 !
 USE MODD_DIAG_ISBA_n,         ONLY : XSWDC, XSWUC, XLWDC, XLWUC, XFMUC, XFMVC
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -92,7 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_DIAG_EVAP_ISBA_N:DIAG_EVAP_ISBA_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIAG_EVAP_ISBA_N',0,ZHOOK_HANDLE)
 IF (LSURF_EVAP_BUDGET) THEN
 !cdir nodep
   DO JJ=1,KSIZE
@@ -162,7 +145,7 @@ IF (LSURF_BUDGETC) THEN
   END IF
   !  
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_DIAG_EVAP_ISBA_N:DIAG_EVAP_ISBA_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIAG_EVAP_ISBA_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !

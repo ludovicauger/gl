@@ -41,6 +41,10 @@ TYPE(FAD) :: YFAPD   ! Pressure departure (NH)
 TYPE(FAD) :: YFAVD   ! Vertical divergence (NH)
 TYPE(FAD) :: YFAQ    ! Specific humidity
 TYPE(FAD) :: YFAL    ! Liquid water
+TYPE(FAD) :: YFALCONV! Liquid water (CONV.PART)
+TYPE(FAD) :: YFAICONV! Ice    water (CONV.PART)
+TYPE(FAD) :: YFARCONV! Rain         (CONV.PART)
+TYPE(FAD) :: YFASCONV! Snow         (CONV.PART)
 TYPE(FAD) :: YFAI    ! Ice
 TYPE(FAD) :: YFALRAD ! Radiative Liquid water
 TYPE(FAD) :: YFAIRAD ! Radiative Ice

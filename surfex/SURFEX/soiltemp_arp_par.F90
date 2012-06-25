@@ -1,20 +1,4 @@
-!     ########################
-      MODULE MODI_SOILTEMP_ARP_PAR
-!     ########################
-INTERFACE
-      SUBROUTINE SOILTEMP_ARP_PAR(HPROGRAM,OTEMP_ARP,KTEMPLAYER_ARP)
-      
-!
-CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
-LOGICAL,             INTENT(OUT)   :: OTEMP_ARP
-INTEGER,             INTENT(OUT)   :: KTEMPLAYER_ARP
-!
-END SUBROUTINE SOILTEMP_ARP_PAR
-END INTERFACE
-END MODULE MODI_SOILTEMP_ARP_PAR
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE SOILTEMP_ARP_PAR(HPROGRAM,OTEMP_ARP,KTEMPLAYER_ARP)
 !     ##############################################################
 !
@@ -66,8 +50,11 @@ USE MODI_CLOSE_NAMELIST
 !
 USE MODE_POS_SURF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -83,21 +70,23 @@ INTEGER,             INTENT(OUT)   :: KTEMPLAYER_ARP
 !
 INTEGER               :: ILUOUT    ! output listing logical unit
 INTEGER               :: ILUNAM    ! namelist file  logical unit
-INTEGER               :: JLAYER    ! Loop index
 LOGICAL               :: GFOUND    ! true if namelist is found
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*    0.3    Declaration of namelists
 !            ------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !*    1.      Initializations
 !             ---------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SOILTEMP_ARP_PAR:SOILTEMP_ARP_PAR',0,ZHOOK_HANDLE)
 
+IF (LHOOK) CALL DR_HOOK('SOILTEMP_ARP_PAR',0,ZHOOK_HANDLE)
+!
+CALL GET_LUOUT(HPROGRAM,ILUOUT)
+!
 IF (LNAM_READ) THEN
 
  SODELX(:)      = XUNDEF
@@ -109,7 +98,6 @@ IF (LNAM_READ) THEN
  !*    2.      Input value for SODELX variable
  !             -------------------------------
  !
- CALL GET_LUOUT(HPROGRAM,ILUOUT)
  CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
  !
  CALL POSNAM(ILUNAM,'NAM_SOILTEMP_ARP',GFOUND,ILUOUT)
@@ -138,9 +126,9 @@ IF(LTEMP_ARP)THEN
     CALL ABOR1_SFX('NTEMPLAYER_ARP must be at least equal to 4')
   ENDIF
   IF(COUNT(SODELX(1:NTEMPLAYER_ARP)/=XUNDEF)>0.AND. &
-      COUNT(SODELX(1:NTEMPLAYER_ARP)/=XUNDEF)/=NTEMPLAYER_ARP)THEN 
+       COUNT(SODELX(1:NTEMPLAYER_ARP)/=XUNDEF)/=NTEMPLAYER_ARP)THEN  
     WRITE(ILUOUT,*)'Number of SODELX imposed values =',COUNT(SODELX(1:NTEMPLAYER_ARP)/=XUNDEF),&
-                    ' /= NTEMPLAYER_ARP= ',NTEMPLAYER_ARP 
+                     ' /= NTEMPLAYER_ARP= ',NTEMPLAYER_ARP  
     CALL ABOR1_SFX('SODELX imposed values /= NTEMPLAYER_ARP')
   ENDIF          
 ENDIF
@@ -177,7 +165,7 @@ ENDIF
 !
 OTEMP_ARP     =LTEMP_ARP
 KTEMPLAYER_ARP=NTEMPLAYER_ARP
-IF (LHOOK) CALL DR_HOOK('MODI_SOILTEMP_ARP_PAR:SOILTEMP_ARP_PAR',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SOILTEMP_ARP_PAR',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

@@ -51,6 +51,8 @@ SUBROUTINE SUJB (YDJBS)
 !                                    and varbc_setup...  
 !       01-Jun-2010  L. Berre      : add LREDNMCQ, REDNMC_Q
 !       14-Mai-2011  T. Montmerle  : Oopsization
+!       13-May-2011  H.Varella     : Key LJBWFDMEM included
+!	04-Jan-2012  H.Varella     : Option LJBWHYB for an hybrid Jb term
 !     End Modifications
 !     ------------------------------------------------------------------
 
@@ -79,7 +81,8 @@ USE YOMJG    , ONLY : TYPE_JB_STRUCT ! L3DBGERR ,LCFCE    , LSUBBG, LCTLFG
                                 !,ELC, LJB_OMEGA_BALANCE_RELAX
                                 !,LJB_NONLINEAR_BALANCE_RELAX, LFLTBGVARENS
                                 !,LFLTBGCALC, LOBJTRUNC, NSMAXT, NFLEVTR
-                                !,WJBCONF%LJBWAVELET, WJBCONF%LJBWSTATS,
+                                !,WJBCONF%LJBWAVELET, WJBCONF%LJBWSTATS
+                                !,WJBCONF%LJBWFDMEM, WJBCONF%LJBWHYB
                                 !,WJBCONF%CINBGSTATES, WJBCONF%N_BGMEMBERS,
                                 !,WJBCONF%N_BGDATES, WJBCONF%NSMIN_WAVELET,
                                 !,WJBDATA%L_IN_WAVELET_STATS_CALC,
@@ -169,6 +172,8 @@ YDJBS%CONFIG%LJBENER = .FALSE.
 YDJBS%WJBCONF%LJBWAVELET = .FALSE.
 YDJBS%WJBDATA%L_IN_WAVELET_STATS_CALC=.FALSE.
 YDJBS%WJBCONF%LJBWSTATS  = .FALSE.
+YDJBS%WJBCONF%LJBWFDMEM  = .FALSE.
+YDJBS%WJBCONF%LJBWHYB  = .FALSE.
 YDJBS%WJBCONF%CINBGSTATES = 'state_'
 YDJBS%WJBCONF%N_BGMEMBERS  = 0
 YDJBS%WJBCONF%N_BGDATES    = 0

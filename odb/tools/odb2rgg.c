@@ -153,7 +153,7 @@ int main(int argc, char *argv[])
 
     h = odbdump_open(database, sql_query, NULL, poolmask, NULL, &maxcols);
 
-    if (debug_on) fprintf(stderr, "h = 0x%x, maxcols = %d, nsort = %d\n", h, maxcols, nsort);
+    if (debug_on) fprintf(stderr, "h = %p, maxcols = %d, nsort = %d\n", h, maxcols, nsort);
     
     if (h && maxcols >= nsort) {
       FILE *fp = stdout;

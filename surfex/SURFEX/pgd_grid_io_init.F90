@@ -1,20 +1,4 @@
-!      ######################
-MODULE MODI_PGD_GRID_IO_INIT
-!      ######################
-!
-INTERFACE
-
-      SUBROUTINE PGD_GRID_IO_INIT(HPROGRAM)
-
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling READ_PGD
-
-END SUBROUTINE PGD_GRID_IO_INIT
-
-END INTERFACE
-
-END MODULE MODI_PGD_GRID_IO_INIT
-!
-!     ######################################
+!     #########
       SUBROUTINE PGD_GRID_IO_INIT(HPROGRAM)
 !     ######################################
 !!
@@ -50,6 +34,7 @@ END MODULE MODI_PGD_GRID_IO_INIT
 !*    0.     DECLARATION
 !            -----------
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -67,11 +52,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_GRID_IO_INIT:PGD_GRID_IO_INIT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_GRID_IO_INIT',0,ZHOOK_HANDLE)
 IF (HPROGRAM=='MESONH') THEN
+#ifdef MNH
   CALL PGD_GRID_IO_INIT_MNH
+#endif
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_GRID_IO_INIT:PGD_GRID_IO_INIT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_GRID_IO_INIT',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

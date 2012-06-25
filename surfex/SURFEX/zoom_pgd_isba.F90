@@ -38,25 +38,26 @@
 !
 USE MODD_SURF_PAR, ONLY : XUNDEF
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
-USE MODD_ISBA_n,         ONLY : NPATCH, NGROUND_LAYER, CISBA,          &
-                                 XCOVER, LCOVER, XZS,          &
-                                 XZ0EFFJPDIR, CPHOTO,                   &
-                                 XSAND, XCLAY, XRUNOFFB, XWDRAIN,       &
-                                 LECOCLIMAP 
+USE MODD_ISBA_n,         ONLY : NPATCH, NGROUND_LAYER, CISBA,            &
+                                  CPEDOTF, XCOVER, LCOVER, XZS,          &
+                                  XZ0EFFJPDIR, CPHOTO,                   &
+                                  XSAND, XCLAY, XRUNOFFB, XWDRAIN,       &
+                                  LECOCLIMAP  
 USE MODD_ISBA_GRID_n,    ONLY : CGRID, XGRID_PAR, XLAT, XLON, XMESH_SIZE
 USE MODD_PREP,           ONLY : CINGRID_TYPE, CINTERP_TYPE
 !
 USE MODI_OPEN_AUX_IO_SURF
 USE MODI_READ_SURF
 USE MODI_CLOSE_AUX_IO_SURF
-USE MODI_PREP_GRID_EXTERN
-USE MODI_PREP_OUTPUT_GRID
 !
 USE MODI_GET_AOS_n
 USE MODI_GET_SSO_n
 USE MODI_GET_SURF_SIZE_n
 USE MODI_PACK_PGD_ISBA
 USE MODI_PACK_PGD
+!
+USE MODI_ZOOM_PGD_ISBA_FULL
+USE MODI_GET_LUOUT
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -77,6 +78,7 @@ LOGICAL,              INTENT(IN)  :: OECOCLIMAP  ! flag to use ecoclimap
 !*    0.2    Declaration of local variables
 !            ------------------------------
 !
+INTEGER :: IVERSION
 INTEGER :: IRESP
 INTEGER :: ILUOUT
 INTEGER :: IL      ! total 1D dimension (output grid, total surface)
@@ -105,9 +107,15 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 CALL OPEN_AUX_IO_SURF(HINIFILE,HINIFILETYPE,'FULL  ')
 !
+CALL READ_SURF(HINIFILETYPE,'VERSION',IVERSION,IRESP)
 CALL READ_SURF(HINIFILETYPE,'PATCH_NUMBER',NPATCH,IRESP)
 CALL READ_SURF(HINIFILETYPE,'GROUND_LAYER',NGROUND_LAYER,IRESP)
 CALL READ_SURF(HINIFILETYPE,'ISBA',CISBA,IRESP)
+IF (IVERSION >= 7) THEN
+  CALL READ_SURF(HINIFILETYPE,'PEDOTF',CPEDOTF,IRESP)
+ELSE
+  CPEDOTF = 'CH78'
+ENDIF
 CALL READ_SURF(HINIFILETYPE,'PHOTO',CPHOTO,IRESP)
 !
 CALL CLOSE_AUX_IO_SURF(HINIFILE,HINIFILETYPE)
@@ -132,9 +140,9 @@ ALLOCATE(XMESH_SIZE (ILU))
 ALLOCATE(XZ0EFFJPDIR(ILU))
 !
 CALL PACK_PGD(HPROGRAM, 'NATURE',                    &
-               CGRID,  XGRID_PAR,                     &
-               LCOVER, XCOVER, XZS,                   &
-               XLAT, XLON, XMESH_SIZE, XZ0EFFJPDIR    ) 
+                CGRID,  XGRID_PAR,                     &
+                LCOVER, XCOVER, XZS,                   &
+                XLAT, XLON, XMESH_SIZE, XZ0EFFJPDIR    )  
 !
 !------------------------------------------------------------------------------
 !
@@ -168,9 +176,9 @@ CALL GET_AOS_n(HPROGRAM,IL,ZAOSIP,ZAOSIM,ZAOSJP,ZAOSJM,ZHO2IP,ZHO2IM,ZHO2JP,ZHO2
 CALL GET_SSO_n(HPROGRAM,IL,ZSSO_SLOPE)
 
 CALL PACK_PGD_ISBA(HPROGRAM,                                    &
-                    ZAOSIP, ZAOSIM, ZAOSJP, ZAOSJM,              &
-                    ZHO2IP, ZHO2IM, ZHO2JP, ZHO2JM,              &
-                    ZSSO_SLOPE                                   ) 
+                     ZAOSIP, ZAOSIM, ZAOSJP, ZAOSJM,              &
+                     ZHO2IP, ZHO2IM, ZHO2JP, ZHO2JM,              &
+                     ZSSO_SLOPE                                   )  
 !
 DEALLOCATE(ZAOSIP)
 DEALLOCATE(ZAOSIM)

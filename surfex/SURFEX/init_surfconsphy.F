@@ -1,7 +1,12 @@
        SUBROUTINE INIT_SURFCONSPHY
-       USE PARKIND1, ONLY : JPRB
-       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-
+!
+       USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+       USE PARKIND1  ,ONLY : JPRB
+!
+!
+!
+      IMPLICIT NONE
+!
 *     INITIALIZES THE CONSTANTS FOR THE COMMONS OF THE FLXSURF3 ROUTINE FROM
 *     CANADIAN METEOROLOGICAL CENTER
 *
@@ -11,6 +16,7 @@
 *     CONSTANTS RELATED TO VERTICAL DIFFUSION 
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
       IF (LHOOK) CALL DR_HOOK('INIT_SURFCONSPHY',0,ZHOOK_HANDLE)
       AS    = 12.
       ASX   = 5.
@@ -55,6 +61,6 @@
        AI       =.2864887713087e+4 !               ! constant used to calculate L/Cp in fcn HTVOCP
        BI       =.166093131502     !               ! constant used to calculate L/Cp in fcn HTVOCP
        SLP      =.6666666666667e-1 !               ! constant used to calculate L/Cp in fcn HTVOCP
-
        IF (LHOOK) CALL DR_HOOK('INIT_SURFCONSPHY',1,ZHOOK_HANDLE)
+
        END SUBROUTINE INIT_SURFCONSPHY

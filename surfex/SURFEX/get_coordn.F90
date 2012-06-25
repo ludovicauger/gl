@@ -1,19 +1,4 @@
-!     #######################
-      MODULE MODI_GET_COORD_n
-!     #######################
-INTERFACE
-      SUBROUTINE GET_COORD_n(HPROGRAM,KI,PLON,PLAT)
-!
-CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM
-INTEGER,             INTENT(IN)  :: KI         ! horizontal dim. of cover
-REAL, DIMENSION(KI), INTENT(OUT) :: PLON, PLAT
-!
-END SUBROUTINE GET_COORD_n
-!
-END INTERFACE
-END MODULE MODI_GET_COORD_n
-!
-!     #############################################
+!     #########
       SUBROUTINE GET_COORD_n(HPROGRAM,KI,PLON,PLAT)
 !     #############################################
 !
@@ -52,8 +37,11 @@ USE MODI_GET_LUOUT
 !
 USE MODD_SURF_ATM_GRID_n,     ONLY : XLON, XLAT
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -72,7 +60,7 @@ INTEGER :: ILUOUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODI_GET_COORD_N:GET_COORD_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_COORD_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -87,7 +75,7 @@ ELSE
   PLON = XLON
   PLAT = XLAT
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_GET_COORD_N:GET_COORD_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_COORD_N',1,ZHOOK_HANDLE)
 !
 !==============================================================================
 !

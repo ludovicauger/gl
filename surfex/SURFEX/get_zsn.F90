@@ -1,19 +1,4 @@
-!     #######################
-      MODULE MODI_GET_ZS_n
-!     #######################
-INTERFACE
-      SUBROUTINE GET_ZS_n(HPROGRAM,KI,PZS)
-!
-CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM
-INTEGER,             INTENT(IN)  :: KI      ! horizontal dim. of cover
-REAL, DIMENSION(KI), INTENT(OUT) :: PZS     ! orography
-!
-END SUBROUTINE GET_ZS_n
-!
-END INTERFACE
-END MODULE MODI_GET_ZS_n
-!
-!     ########################################
+!     #########
       SUBROUTINE GET_ZS_n(HPROGRAM,KI,PZS)
 !     ########################################
 !
@@ -52,8 +37,11 @@ USE MODI_GET_LUOUT
 !
 USE MODD_SURF_ATM_n,     ONLY : XZS
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -72,7 +60,7 @@ INTEGER :: ILUOUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODI_GET_ZS_N:GET_ZS_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_ZS_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -84,7 +72,7 @@ IF ( SIZE(PZS) /= SIZE(XZS) ) THEN
 ELSE
   PZS = XZS
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_GET_ZS_N:GET_ZS_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_ZS_N',1,ZHOOK_HANDLE)
 !
 !==============================================================================
 !

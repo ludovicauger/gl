@@ -7,7 +7,9 @@ USE STACK_MIX
 USE YOMERRTRAP
 USE YOMABRT
 USE YOMIO_SERV, ONLY : IO_SERV_C001
+#ifdef USE_SAMIO
 USE SAMIO_MOD
+#endif
 
 IMPLICIT NONE
 
@@ -47,8 +49,13 @@ CALL COUPLO4_INIMPI
 CALL INIOASIS3
 #endif
 
-! Initialize async I/O scheme before any DR_HOOK, too
-! CALL SAMIO_INIT(LLHOOK_SAVE)
+! Initialize SAMIO async I/O scheme before any DR_HOOK, too
+! ... but only when the French I/O server has not been set active as they may not co-exist
+#ifdef USE_SAMIO
+IF (.not.IO_SERV_C001%LIO_SERV) THEN
+   CALL SAMIO_INIT(LLHOOK_SAVE)
+ENDIF
+#endif
 
 LHOOK = LLHOOK_SAVE
 
@@ -81,11 +88,6 @@ write(0,'(A,I20)') "JIO1 SYNC time=",irtc()
   IF (LHOOK) CALL DR_HOOK('MASTER',1,ZHOOK_HANDLE)
 
 ENDIF
-
-#ifdef PAPI
-CALL CSC_PERFMON_BEGIN()
-#endif
-
 
 ! OASIS3 or OASIS4 interface must be finalised after last DR_HOOK call.
 

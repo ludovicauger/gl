@@ -36,20 +36,28 @@ SUBROUTINE FREEMEM
 
 !     Modifications.
 !     --------------
-!      01-04-18 G Radnoti (ald transform package)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      R. El Khatib 30-Apr-2010 Deallocation of Surfex elementary surfaces
+!      K. Yessad (Oct 2011): new sponge
+!      R. El Khatib 02-Mar-2012 Support for mixed multi-spectral resolutions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0    ,ONLY : LELAM
+USE YOMTRANS  ,ONLY : LETRANS
 USE YOMARPHY  ,ONLY : LMSE
+USE SPNG_MOD  ,ONLY : DEALLO_SPNG
+USE SPGEOM_MOD,ONLY : DEALLO_SPGEOM
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "dealcan.intfb.h"
 #include "dealcos.intfb.h"
@@ -99,11 +107,6 @@ CALL DEALCOS
 
 CALL DEALCTV
 
-!*       6.    RELEASE FIRST GUESS CONSTRAINT RELATED ARRAYS
-!              ---------------------------------------------
-
-CALL DEALGES
-
 !*       7.    RELEASE CANARI RELATED ARRAYS 
 !              -----------------------------
 
@@ -128,6 +131,7 @@ CALL DEALSCR(.TRUE.)
 !              -----------------------------------------
 
 CALL DEALMOD
+CALL DEALLO_SPNG
 
 !*       12.   RELEASE ARRAYS USED IN NMI.
 !              ---------------------------
@@ -144,10 +148,16 @@ CALL DEALTC
 
 IF (LELAM) CALL DEELLO
 
+!*       6.    RELEASE FIRST GUESS CONSTRAINT RELATED ARRAYS
+!              ---------------------------------------------
+
+CALL DEALGES
+
 !*       15.    RELEASE SPACE ALLOCATED BY TRANSFORM PACKAGE
 !               --------------------------------------------
 
-IF (LELAM) THEN
+IF (ANY(LETRANS(:))) THEN 
+! etrans_end will release anything that is needed in a global model resolution
   CALL ETRANS_END('FINAL')
 ELSE
   CALL TRANS_END('FINAL')
@@ -157,6 +167,11 @@ ENDIF
 !               --------------------------------------------
 
 IF (LMSE) CALL DEALLMSE
+
+!*       17.    RELEASE SPACE ALLOCATED FOR SPECTRAL GEOMETRY
+!               ---------------------------------------------
+
+CALL DEALLO_SPGEOM
 
 !     ------------------------------------------------------------------
 

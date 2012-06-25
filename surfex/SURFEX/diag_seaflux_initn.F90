@@ -1,20 +1,4 @@
-!     #######################
-      MODULE MODI_DIAG_SEAFLUX_INIT_n
-!     #######################
-INTERFACE
-!
-      SUBROUTINE DIAG_SEAFLUX_INIT_n(HPROGRAM,KLU,KSW)
-
-INTEGER, INTENT(IN) :: KLU   ! size of arrays
-INTEGER, INTENT(IN) :: KSW   ! number of SW spectral bands
-CHARACTER(LEN=6), INTENT(IN):: HPROGRAM  ! program calling
-
-END SUBROUTINE DIAG_SEAFLUX_INIT_n
-!
-END INTERFACE
-END MODULE MODI_DIAG_SEAFLUX_INIT_n
-!
-!     #####################
+!     #########
       SUBROUTINE DIAG_SEAFLUX_INIT_n(HPROGRAM,KLU,KSW)
 !     #####################
 !
@@ -55,29 +39,30 @@ USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_SURF_ATM,       ONLY : LCPL_ESM
 USE MODD_DIAG_SURF_ATM_n,ONLY : LREAD_BUDGETC
 USE MODD_DIAG_SEAFLUX_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS,     &
-                                 LSURF_BUDGETC, LRESET_BUDGETC,            &
-                                 XRN, XH, XLE, XLEI, XGFLUX,               &
-                                 XRI, XCD, XCH, XCE, XZ0, XZ0H, XT2M,      &
-                                 XQ2M, XHU2M, XZON10M, XMER10M, XQS, XSWD, &
-                                 XSWU, XLWD, XLWU, XT2M_MIN, XT2M_MAX,     &
-                                 XSWBD, XSWBU, XFMU, XFMV, XDIAG_SST,      &
-                                 XRNC, XHC, XLEC, XLEIC, XGFLUXC,          &
-                                 XSWDC, XSWUC, XLWDC, XLWUC, XFMUC, XFMVC, &
-                                 XHU2M_MIN, XHU2M_MAX, XWIND10M, XWIND10M_MAX 
+                                  LSURF_BUDGETC, LRESET_BUDGETC,            &
+                                  XRN, XH, XLE, XLEI, XGFLUX,               &
+                                  XRI, XCD, XCH, XCE, XZ0, XZ0H, XT2M,      &
+                                  XQ2M, XHU2M, XZON10M, XMER10M, XQS, XSWD, &
+                                  XSWU, XLWD, XLWU, XT2M_MIN, XT2M_MAX,     &
+                                  XSWBD, XSWBU, XFMU, XFMV, XDIAG_SST,      &
+                                  XRNC, XHC, XLEC, XLEIC, XGFLUXC,          &
+                                  XSWDC, XSWUC, XLWDC, XLWUC, XFMUC, XFMVC, &
+                                  XHU2M_MIN, XHU2M_MAX, XWIND10M, XWIND10M_MAX  
 !                                
 USE MODD_DIAG_OCEAN_n,   ONLY : LDIAG_OCEAN, XTOCMOY, XSOCMOY, XUOCMOY,   &
-                                 XVOCMOY, XDOCMOY 
+                                  XVOCMOY, XDOCMOY  
 !
 USE MODD_SEAFLUX_n,      ONLY : XCPL_SEA_WIND,                 &
-                                 XCPL_SEA_EVAP,XCPL_SEA_HEAT,   &
-                                 XCPL_SEA_SNET,XCPL_SEA_FWSU,   &
-                                 XCPL_SEA_FWSV,XCPL_SEA_RAIN,   &
-                                 XCPL_SEA_SNOW,XCPL_SEA_FWSM,   &
-                                 XCPL_SEAICE_EVAP,              &
-                                 XCPL_SEAICE_HEAT,              &
-                                 XCPL_SEAICE_SNET 
+                                  XCPL_SEA_EVAP,XCPL_SEA_HEAT,   &
+                                  XCPL_SEA_SNET,XCPL_SEA_FWSU,   &
+                                  XCPL_SEA_FWSV,XCPL_SEA_RAIN,   &
+                                  XCPL_SEA_SNOW,XCPL_SEA_FWSM,   &
+                                  XCPL_SEAICE_EVAP,              &
+                                  XCPL_SEAICE_HEAT,              &
+                                  XCPL_SEAICE_SNET  
 !
 USE MODI_READ_SURF
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -102,7 +87,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* surface energy budget
 !
-IF (LHOOK) CALL DR_HOOK('MODI_DIAG_SEAFLUX_INIT_N:DIAG_SEAFLUX_INIT_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIAG_SEAFLUX_INIT_N',0,ZHOOK_HANDLE)
 ALLOCATE(XDIAG_SST(KLU))
 XDIAG_SST = XUNDEF
 !
@@ -305,7 +290,7 @@ IF(LCPL_ESM)THEN
   XCPL_SEAICE_EVAP(:) = 0.0
 !
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_DIAG_SEAFLUX_INIT_N:DIAG_SEAFLUX_INIT_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIAG_SEAFLUX_INIT_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

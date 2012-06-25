@@ -1,21 +1,4 @@
-!     #############################
-      MODULE MODI_DEFAULT_ASSIM
-!     #############################
-INTERFACE
-      SUBROUTINE DEFAULT_ASSIM(OASSIM,HASSIM)
-!
-!
-LOGICAL,           INTENT(OUT) :: OASSIM     ! time-step for run
-CHARACTER(LEN=5),  INTENT(OUT) :: HASSIM   ! type of photosynthesis
-!                                          ! 'PLUS '
-!                                          ! '2DVAR'
-END SUBROUTINE DEFAULT_ASSIM
-!
-END INTERFACE
-
-END MODULE MODI_DEFAULT_ASSIM
-!
-!     ########################################################################
+!     #########
       SUBROUTINE DEFAULT_ASSIM(OASSIM,HASSIM)
 !     ########################################################################
 !
@@ -50,6 +33,7 @@ END MODULE MODI_DEFAULT_ASSIM
 !*       0.    DECLARATIONS
 !              ------------
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -64,9 +48,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                                          ! '2DVAR'
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_ASSIM:DEFAULT_ASSIM',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DEFAULT_ASSIM',0,ZHOOK_HANDLE)
 OASSIM = .FALSE.
 HASSIM = "PLUS "
-IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_ASSIM:DEFAULT_ASSIM',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DEFAULT_ASSIM',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE DEFAULT_ASSIM

@@ -1,13 +1,13 @@
 !     ###############################################################################
 SUBROUTINE COUPLING_WATFLUX_n(HPROGRAM, HCOUPLING,                                         &
-                PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PZENITH2, &
-                PAZIM, PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,          &
-                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
-                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
-                PPEW_A_COEF, PPEW_B_COEF,                                                   &
-                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
-                HTEST                                                                       ) 
+                 PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PZENITH2, &
+                 PAZIM, PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,          &
+                 PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
+                 PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+                 PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+                 PPEW_A_COEF, PPEW_B_COEF,                                                   &
+                 PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+                 HTEST                                                                       )  
 !     ###############################################################################
 !
 !!****  *COUPLING_WATFLUX_n * - Driver for WATER_FLUX scheme for lakes
@@ -37,18 +37,16 @@ SUBROUTINE COUPLING_WATFLUX_n(HPROGRAM, HCOUPLING,                              
 !!----------------------------------------------------------------------------
 !
 !
-USE MODD_CSTS,       ONLY : XRD, XCPD, XP00, XTT, XDAY
+USE MODD_CSTS,       ONLY : XRD, XCPD, XP00, XTT, XDAY, XTTS
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_SURF_ATM,   ONLY : LCPL_ESM
 USE MODD_WATER_PAR
 !
 USE MODD_WATFLUX_n,    ONLY : CWAT_ALB,XTS, XZ0, XDIR_ALB, XSCA_ALB, XEMIS, TTIME, &
-                               LINTERPOL_TS, XTICE 
+                                LINTERPOL_TS, XTICE  
 USE MODD_CH_WATFLUX_n, ONLY : CSV, CCH_DRY_DEP, XDEP, NBEQ, NSV_CHSBEG, NSV_CHSEND,&
-                               NSV_DSTBEG, NSV_DSTEND, NAEREQ, NDSTEQ, NSLTEQ, &
-                               NSV_AERBEG, NSV_AEREND, NSV_SLTBEG, NSV_SLTEND 
-!
-USE MODI_ALBEDO_TA96
+                                NSV_DSTBEG, NSV_DSTEND, NAEREQ, NDSTEQ, NSLTEQ, &
+                                NSV_AERBEG, NSV_AEREND, NSV_SLTBEG, NSV_SLTEND  
 !
 USE MODI_WATER_FLUX
 USE MODI_ADD_FORECAST_TO_DATE_SURF
@@ -65,8 +63,13 @@ USE MODE_SLT_SURF
 USE MODD_SLT_n,     ONLY: XEMISRADIUS_SLT,XEMISSIG_SLT
 USE MODD_DST_n,     ONLY: XEMISRADIUS,XEMISSIG
 ! 
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
+!
+USE MODI_COUPLING_ICEFLUX_n
 !
 IMPLICIT NONE
 !
@@ -137,26 +140,26 @@ CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
 !
 !*      0.2    declarations of local variables
 !
-REAL, DIMENSION(:), ALLOCATABLE  :: ZEXNA      ! Exner function at forcing level
-REAL, DIMENSION(:), ALLOCATABLE  :: ZEXNS      ! Exner function at surface level
-REAL, DIMENSION(:), ALLOCATABLE  :: ZWIND      ! Wind
-REAL, DIMENSION(:), ALLOCATABLE  :: ZCD        ! Drag coefficient
-REAL, DIMENSION(:), ALLOCATABLE  :: ZCDN       ! Neutral Drag coefficient
-REAL, DIMENSION(:), ALLOCATABLE  :: ZCH        ! Heat transfer coefficient
-REAL, DIMENSION(:), ALLOCATABLE  :: ZRI        ! Richardson number
-REAL, DIMENSION(:), ALLOCATABLE  :: ZHU        ! Near surface relative humidity
-REAL, DIMENSION(:), ALLOCATABLE  :: ZRESA_WATER! aerodynamical resistance
-REAL, DIMENSION(:), ALLOCATABLE  :: ZUSTAR     ! friction velocity (m/s)
-REAL, DIMENSION(:), ALLOCATABLE  :: ZZ0H       ! heat roughness length over sea
-REAL, DIMENSION(:), ALLOCATABLE  :: ZQSAT      ! humidity at saturation
-REAL, DIMENSION(:), ALLOCATABLE  :: ZQA        ! specific humidity (kg/kg)
-REAL, DIMENSION(:), ALLOCATABLE  :: ZEMIS      ! Emissivity at time t
-REAL, DIMENSION(:), ALLOCATABLE  :: ZTRAD      ! Radiative temperature at time t
-REAL, DIMENSION(:), ALLOCATABLE  :: ZSFTH_ICE  ! Sea ice flux of heat
-REAL, DIMENSION(:), ALLOCATABLE  :: ZSFTQ_ICE  ! Sea ice flux of ice sublimation
+REAL, DIMENSION(KI)  :: ZEXNA      ! Exner function at forcing level
+REAL, DIMENSION(KI)  :: ZEXNS      ! Exner function at surface level
+REAL, DIMENSION(KI)  :: ZWIND      ! Wind
+REAL, DIMENSION(KI)  :: ZCD        ! Drag coefficient
+REAL, DIMENSION(KI)  :: ZCDN       ! Neutral Drag coefficient
+REAL, DIMENSION(KI)  :: ZCH        ! Heat transfer coefficient
+REAL, DIMENSION(KI)  :: ZRI        ! Richardson number
+REAL, DIMENSION(KI)  :: ZHU        ! Near surface relative humidity
+REAL, DIMENSION(KI)  :: ZRESA_WATER! aerodynamical resistance
+REAL, DIMENSION(KI)  :: ZUSTAR     ! friction velocity (m/s)
+REAL, DIMENSION(KI)  :: ZZ0H       ! heat roughness length over sea
+REAL, DIMENSION(KI)  :: ZQSAT      ! humidity at saturation
+REAL, DIMENSION(KI)  :: ZQA        ! specific humidity (kg/kg)
+REAL, DIMENSION(KI)  :: ZEMIS      ! Emissivity at time t
+REAL, DIMENSION(KI)  :: ZTRAD      ! Radiative temperature at time t
+REAL, DIMENSION(KI)  :: ZSFTH_ICE  ! Sea ice flux of heat
+REAL, DIMENSION(KI)  :: ZSFTQ_ICE  ! Sea ice flux of ice sublimation
 !
-REAL, DIMENSION(:,:),ALLOCATABLE :: ZDIR_ALB   ! Direct albedo at time t
-REAL, DIMENSION(:,:),ALLOCATABLE :: ZSCA_ALB   ! Diffuse albedo at time t
+REAL, DIMENSION(KI,KSW) :: ZDIR_ALB   ! Direct albedo at time t
+REAL, DIMENSION(KI,KSW) :: ZSCA_ALB   ! Diffuse albedo at time t
 !
 INTEGER                          :: ISWB       ! number of shortwave spectral bands
 INTEGER                          :: JSWB       ! loop counter on shortwave spectral bands       
@@ -170,7 +173,29 @@ IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('COUPLING_WATFLUXN: FATAL ERROR DURING ARGUMENT TRANSFER')        
 END IF
 !-------------------------------------------------------------------------------------
-CALL ALLOC_WATFLUX
+!
+ZEXNA      (:) = XUNDEF
+ZEXNS      (:) = XUNDEF
+ZWIND      (:) = XUNDEF
+ZCD        (:) = XUNDEF    
+ZCDN       (:) = XUNDEF
+ZCH        (:) = XUNDEF
+ZRI        (:) = XUNDEF
+ZHU        (:) = XUNDEF
+ZRESA_WATER(:) = XUNDEF
+ZUSTAR     (:) = XUNDEF
+ZZ0H       (:) = XUNDEF
+ZQSAT      (:) = XUNDEF
+ZEMIS      (:) = XUNDEF
+ZTRAD      (:) = XUNDEF
+ZDIR_ALB   (:,:) = XUNDEF
+ZSCA_ALB   (:,:) = XUNDEF
+!
+IF(LCPL_ESM)THEN
+  ZSFTQ_ICE(:) = XUNDEF
+  ZSFTH_ICE(:) = XUNDEF
+ENDIF
+!
 !-------------------------------------------------------------------------------------
 !
 ZEXNS(:)     = (PPS(:)/XP00)**(XRD/XCPD)
@@ -197,8 +222,8 @@ CALL ADD_FORECAST_TO_DATE_SURF(TTIME%TDATE%YEAR,TTIME%TDATE%MONTH,TTIME%TDATE%DA
 !
 !
 CALL WATER_FLUX(XZ0, PTA, ZEXNA, PRHOA, XTS, ZEXNS, ZQA, PRAIN,           &
-                 PSNOW, XTT, ZWIND, PZREF, PUREF, PPS, ZQSAT, PSFTH, PSFTQ,&
-                 ZUSTAR, ZCD, ZCDN, ZCH, ZRI, ZRESA_WATER, ZZ0H            ) 
+                  PSNOW, XTT, ZWIND, PZREF, PUREF, PPS, ZQSAT, PSFTH, PSFTQ,&
+                  ZUSTAR, ZCD, ZCDN, ZCH, ZRI, ZRESA_WATER, ZZ0H            )  
 !
 !-------------------------------------------------------------------------------------
 ! Outputs:
@@ -207,7 +232,7 @@ CALL WATER_FLUX(XZ0, PTA, ZEXNA, PRHOA, XTS, ZEXNS, ZQA, PRAIN,           &
 ! Momentum fluxes
 !
 ZUSTAR(:) = SQRT(  (ZCD(:)*ZWIND(:)*PPEW_B_COEF(:))/                &
-                   (1.0-PRHOA(:)*ZCD(:)*ZWIND(:)*PPEW_A_COEF(:))     ) 
+                    (1.0-PRHOA(:)*ZCD(:)*ZWIND(:)*PPEW_A_COEF(:))     )  
 !
 PSFU = 0.
 PSFV = 0.
@@ -239,10 +264,10 @@ ZTRAD  = XTS
 !(intermediate step before explicit sea and ice fluxes comutation)
 !-------------------------------------------------------------------------------------
 !
-IF(LCPL_ESM)THEN
-  CALL COUPLING_ICEFLUX_n(KI, ISWB, PTA, ZEXNA, PRHOA, XTICE, ZEXNS, &
-                           ZQA, PRAIN, PSNOW, ZWIND, PZREF, PUREF,    &
-                           PPS, XTS, XTT, ZSFTH_ICE, ZSFTQ_ICE        ) 
+IF(LCPL_ESM)THEN   
+  CALL COUPLING_ICEFLUX_n(KI, PTA, ZEXNA, PRHOA, XTICE, ZEXNS, &
+                            ZQA, PRAIN, PSNOW, ZWIND, PZREF, PUREF,    &
+                            PPS, XTS, XTTS, ZSFTH_ICE, ZSFTQ_ICE      )  
 ENDIF
 !
 !-------------------------------------------------------------------------------------
@@ -253,16 +278,16 @@ ENDIF
 IF (NBEQ>0) THEN
   IF (CCH_DRY_DEP == "WES89") THEN
     CALL CH_DEP_WATER  (ZRESA_WATER, ZUSTAR, PTA, ZTRAD,      &
-                         PSV(:,NSV_CHSBEG:NSV_CHSEND),       &
-                         CSV(NSV_CHSBEG:NSV_CHSEND),         &
-                         XDEP(:,1:NBEQ) ) 
+                          PSV(:,NSV_CHSBEG:NSV_CHSEND),       &
+                          CSV(NSV_CHSBEG:NSV_CHSEND),         &
+                          XDEP(:,1:NBEQ) )  
 
    PSFTS(:,NSV_CHSBEG:NSV_CHSEND) = - PSV(:,NSV_CHSBEG:NSV_CHSEND)  &
-                                              * XDEP(:,1:NBEQ) 
+                                               * XDEP(:,1:NBEQ)  
      IF (NAEREQ > 0 ) THEN
         CALL CH_AER_DEP(PSV(:,NSV_AERBEG:NSV_AEREND),&
-                         PSFTS(:,NSV_AERBEG:NSV_AEREND),&
-                         ZUSTAR,ZRESA_WATER,PTA,PRHOA)    
+                          PSFTS(:,NSV_AERBEG:NSV_AEREND),&
+                          ZUSTAR,ZRESA_WATER,PTA,PRHOA)     
       END IF
 
   ELSE
@@ -273,28 +298,28 @@ ENDIF
 
 IF (NDSTEQ>0) THEN
      CALL DST_DEP(PSV(:,NSV_DSTBEG:NSV_DSTEND),&
-                   PSFTS(:,NSV_DSTBEG:NSV_DSTEND),&
-                   ZUSTAR,ZRESA_WATER,PTA,PRHOA)    
+                    PSFTS(:,NSV_DSTBEG:NSV_DSTEND),&
+                    ZUSTAR,ZRESA_WATER,PTA,PRHOA)     
      CALL MASSFLUX2MOMENTFLUX(          &
-           PSFTS(:,NSV_DSTBEG:NSV_DSTEND), &!I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
-           PRHOA,                         &!I [kg/m3] air density
-           XEMISRADIUS,                   &!I [um] emitted radius for the modes (max 3)
-           XEMISSIG                      &!I [-] emitted sigma for the different modes (max 3)
-           ) 
+            PSFTS(:,NSV_DSTBEG:NSV_DSTEND), &!I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
+            PRHOA,                         &!I [kg/m3] air density
+            XEMISRADIUS,                   &!I [um] emitted radius for the modes (max 3)
+            XEMISSIG                      &!I [-] emitted sigma for the different modes (max 3)
+            )  
 
 ENDIF
 
 
 IF (NSLTEQ>0) THEN
      CALL SLT_DEP(PSV(:,NSV_SLTBEG:NSV_SLTEND),&
-                   PSFTS(:,NSV_SLTBEG:NSV_SLTEND),&
-                   ZUSTAR,ZRESA_WATER,PTA,PRHOA)    
+                    PSFTS(:,NSV_SLTBEG:NSV_SLTEND),&
+                    ZUSTAR,ZRESA_WATER,PTA,PRHOA)     
      CALL MASSFLUX2MOMENTFLUX_SLT(      &
-           PSFTS(:,NSV_SLTBEG:NSV_SLTEND), &!I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
-           PRHOA,                         &!I [kg/m3] air density
-           XEMISRADIUS_SLT,                &!I [um] emitted radius for the modes (max 3)
-           XEMISSIG_SLT                   &!I [-] emitted sigma for the different modes (max 3)
-           ) 
+            PSFTS(:,NSV_SLTBEG:NSV_SLTEND), &!I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
+            PRHOA,                         &!I [kg/m3] air density
+            XEMISRADIUS_SLT,                &!I [um] emitted radius for the modes (max 3)
+            XEMISSIG_SLT                   &!I [-] emitted sigma for the different modes (max 3)
+            )  
 
 ENDIF
 !
@@ -303,10 +328,10 @@ ENDIF
 !-------------------------------------------------------------------------------------
 !
 CALL DIAG_INLINE_WATFLUX_n(PTSTEP,PTA, XTS, ZQA, PPA, PPS, PRHOA, PU, PV, PZREF,  &
-                            PUREF, ZCD, ZCDN, ZCH, ZRI, ZHU, XZ0, ZZ0H, ZQSAT,     &
-                            PSFTH, PSFTQ, PSFU, PSFV, PDIR_SW, PSCA_SW, PLW,       &
-                            ZDIR_ALB, ZSCA_ALB, ZEMIS, ZTRAD, PRAIN, PSNOW,        &
-                            XTICE, ZSFTH_ICE, ZSFTQ_ICE                            ) 
+                             PUREF, ZCD, ZCDN, ZCH, ZRI, ZHU, XZ0, ZZ0H, ZQSAT,     &
+                             PSFTH, PSFTQ, PSFU, PSFV, PDIR_SW, PSCA_SW, PLW,       &
+                             ZDIR_ALB, ZSCA_ALB, ZEMIS, ZTRAD, PRAIN, PSNOW,        &
+                             XTICE, ZSFTH_ICE, ZSFTQ_ICE                            )  
 !  
 !-------------------------------------------------------------------------------------
 !Radiative properties at time t+1 (see by the atmosphere) in order to close
@@ -318,99 +343,10 @@ IF (LINTERPOL_TS.AND.MOD(TTIME%TIME,XDAY) == 0.) THEN
 ENDIF
 !
 CALL UPDATE_RAD_SEAWAT(CWAT_ALB,XTS,PZENITH2,XTT,XEMIS,XDIR_ALB, &
-                        XSCA_ALB,PDIR_ALB,PSCA_ALB,PEMIS,PTRAD    ) 
+                         XSCA_ALB,PDIR_ALB,PSCA_ALB,PEMIS,PTRAD    )  
 !
-!-------------------------------------------------------------------------------------
-CALL DEALLOC_WATFLUX
+!=======================================================================================
+!
 IF (LHOOK) CALL DR_HOOK('COUPLING_WATFLUX_N',1,ZHOOK_HANDLE)
-!-------------------------------------------------------------------------------------
-!
-!=======================================================================================
-!
-CONTAINS
-!
-!=======================================================================================
-SUBROUTINE ALLOC_WATFLUX
-!
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-IF (LHOOK) CALL DR_HOOK('ALLOC_WATFLUX',0,ZHOOK_HANDLE)
-ALLOCATE(ZEXNA      (KI))
-ALLOCATE(ZEXNS      (KI))
-ALLOCATE(ZWIND      (KI))
-ALLOCATE(ZCD        (KI))
-ALLOCATE(ZCDN       (KI))
-ALLOCATE(ZCH        (KI))
-ALLOCATE(ZRI        (KI))
-ALLOCATE(ZHU        (KI))
-ALLOCATE(ZRESA_WATER(KI))
-ALLOCATE(ZUSTAR     (KI))
-ALLOCATE(ZZ0H       (KI))
-ALLOCATE(ZQSAT      (KI))
-ALLOCATE(ZQA        (KI)) 
-ALLOCATE(ZEMIS      (KI))
-ALLOCATE(ZTRAD      (KI))
-ALLOCATE(ZDIR_ALB   (KI,KSW))
-ALLOCATE(ZSCA_ALB   (KI,KSW))
-!
-ZEXNA      (:) = XUNDEF
-ZEXNS      (:) = XUNDEF
-ZWIND      (:) = XUNDEF
-ZCD        (:) = XUNDEF    
-ZCDN       (:) = XUNDEF
-ZCH        (:) = XUNDEF
-ZRI        (:) = XUNDEF
-ZHU        (:) = XUNDEF
-ZRESA_WATER(:) = XUNDEF
-ZUSTAR     (:) = XUNDEF
-ZZ0H       (:) = XUNDEF
-ZQSAT      (:) = XUNDEF
-ZEMIS      (:) = XUNDEF
-ZTRAD      (:) = XUNDEF
-ZDIR_ALB   (:,:) = XUNDEF
-ZSCA_ALB   (:,:) = XUNDEF
-!
-IF(LCPL_ESM)THEN
-  ALLOCATE(ZSFTQ_ICE(KI))
-  ALLOCATE(ZSFTH_ICE(KI))
-  ZSFTQ_ICE(:) = XUNDEF
-  ZSFTH_ICE(:) = XUNDEF
-ELSE
-  ALLOCATE(ZSFTQ_ICE(0))
-  ALLOCATE(ZSFTH_ICE(0))
-ENDIF
-IF (LHOOK) CALL DR_HOOK('ALLOC_WATFLUX',1,ZHOOK_HANDLE)
-!
-END SUBROUTINE ALLOC_WATFLUX
-!=======================================================================================
-SUBROUTINE DEALLOC_WATFLUX
-!
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-IF (LHOOK) CALL DR_HOOK('DEALLOC_WATFLUX',0,ZHOOK_HANDLE)
-DEALLOCATE(ZEXNA      )
-DEALLOCATE(ZEXNS      )
-DEALLOCATE(ZWIND      )
-DEALLOCATE(ZCD        )
-DEALLOCATE(ZCDN       )
-DEALLOCATE(ZCH        )
-DEALLOCATE(ZRI        )
-DEALLOCATE(ZHU        )
-DEALLOCATE(ZRESA_WATER)
-DEALLOCATE(ZUSTAR     )
-DEALLOCATE(ZZ0H       )
-DEALLOCATE(ZQSAT      )
-DEALLOCATE(ZQA        ) 
-DEALLOCATE(ZEMIS      )
-DEALLOCATE(ZTRAD      )
-DEALLOCATE(ZDIR_ALB   )
-DEALLOCATE(ZSCA_ALB   )
-DEALLOCATE(ZSFTQ_ICE  )
-DEALLOCATE(ZSFTH_ICE  )
-IF (LHOOK) CALL DR_HOOK('DEALLOC_WATFLUX',1,ZHOOK_HANDLE)
-!
-END SUBROUTINE DEALLOC_WATFLUX
-!==========================================================================================
-!
 !
 END SUBROUTINE COUPLING_WATFLUX_n

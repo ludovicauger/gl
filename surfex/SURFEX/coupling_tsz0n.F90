@@ -1,13 +1,13 @@
 !     ###############################################################################
-SUBROUTINE COUPLING_TSZ0_n(HPROGRAM, HCOUPLING,                                            &
-                PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PZENITH2, &
-                PAZIM, PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,          &
-                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
-                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
-                PPEW_A_COEF, PPEW_B_COEF,                                                   &
-                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
-                HTEST                                                                       ) 
+SUBROUTINE COUPLING_TSZ0_n(HPROGRAM, HCOUPLING,                                              &
+                 PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PZENITH2, &
+                 PAZIM, PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,          &
+                 PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
+                 PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+                 PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+                 PPEW_A_COEF, PPEW_B_COEF,                                                   &
+                 PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+                 HTEST                                                                       )  
 !     ###############################################################################
 !
 !!****  *COUPLING_TSZ0_n * - Call of fluxes from vegetation scheme ISBA but 
@@ -33,9 +33,11 @@ SUBROUTINE COUPLING_TSZ0_n(HPROGRAM, HCOUPLING,                                 
 !!------------------------------------------------------------------
 !
 !
+USE MODD_CSTS,   ONLY : XP00, XRD, XCPD
 USE MODD_ISBA_n, ONLY : XTG, XWG, XWGI, XWR, XRESA, TSNOW, NPATCH, NGROUND_LAYER, XWFC
 !
 USE MODI_TSZ0
+USE MODI_COUPLING_ISBA_OROGRAPHY_n
 ! 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -111,16 +113,16 @@ CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
 !*      0.2    declarations of local variables
 !
 !
-REAL, DIMENSION(:,:,:), ALLOCATABLE  :: ZTG   ! soil temperature
-REAL, DIMENSION(:,:,:), ALLOCATABLE  :: ZWG   ! soil water content
-REAL, DIMENSION(:,:,:), ALLOCATABLE  :: ZWGI  ! soil ice content
-REAL, DIMENSION(:,:),   ALLOCATABLE  :: ZWR   ! interception reservoir
-REAL, DIMENSION(:,:),   ALLOCATABLE  :: ZRESA ! aerodynamical resistance
-REAL, DIMENSION(:,:,:), ALLOCATABLE  :: ZWSNOW! snow reservoir
-REAL, DIMENSION(:,:,:), ALLOCATABLE  :: ZRHOSN! snow density
-REAL, DIMENSION(:,:,:), ALLOCATABLE  :: ZHEASN! snow heat content
-REAL, DIMENSION(:,:),   ALLOCATABLE  :: ZALBSN! snow albedo
-REAL, DIMENSION(:,:),   ALLOCATABLE  :: ZEMISN! snow emissivity
+REAL, DIMENSION(SIZE(PTA),NGROUND_LAYER,NPATCH) :: ZTG   ! soil temperature
+REAL, DIMENSION(SIZE(PTA),NGROUND_LAYER,NPATCH) :: ZWG   ! soil water content
+REAL, DIMENSION(SIZE(PTA),NGROUND_LAYER,NPATCH) :: ZWGI  ! soil ice content
+REAL, DIMENSION(SIZE(PTA),NPATCH) :: ZWR   ! interception reservoir
+REAL, DIMENSION(SIZE(PTA),NPATCH) :: ZRESA ! aerodynamical resistance
+REAL, DIMENSION(SIZE(PTA),TSNOW%NLAYER,NPATCH) :: ZWSNOW! snow reservoir
+REAL, DIMENSION(SIZE(PTA),TSNOW%NLAYER,NPATCH) :: ZRHOSN! snow density
+REAL, DIMENSION(SIZE(PTA),TSNOW%NLAYER,NPATCH) :: ZHEASN! snow heat content
+REAL, DIMENSION(SIZE(PTA),NPATCH) :: ZALBSN! snow albedo
+REAL, DIMENSION(SIZE(PTA),NPATCH) :: ZEMISN! snow emissivity
 !
 REAL, DIMENSION(SIZE(PTA))     :: ZPEW_A_COEF ! implicit coefficients
 REAL, DIMENSION(SIZE(PTA))     :: ZPEW_B_COEF ! needed if HCOUPLING='I'
@@ -128,18 +130,11 @@ REAL, DIMENSION(SIZE(PTA))     :: ZPET_A_COEF
 REAL, DIMENSION(SIZE(PTA))     :: ZPEQ_A_COEF
 REAL, DIMENSION(SIZE(PTA))     :: ZPET_B_COEF
 REAL, DIMENSION(SIZE(PTA))     :: ZPEQ_B_COEF
+REAL, DIMENSION(SIZE(PTA))     :: ZEXNA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('COUPLING_TSZ0_N',0,ZHOOK_HANDLE)
-ALLOCATE(ZTG(SIZE(PTA),NGROUND_LAYER,NPATCH) )
-ALLOCATE(ZWG(SIZE(PTA),NGROUND_LAYER,NPATCH) )
-ALLOCATE(ZWGI(SIZE(PTA),NGROUND_LAYER,NPATCH) )
-ALLOCATE(ZWR(SIZE(PTA),NPATCH), ZRESA(SIZE(PTA),NPATCH) )
-ALLOCATE(ZWSNOW(SIZE(PTA),TSNOW%NLAYER,NPATCH) )
-ALLOCATE(ZRHOSN(SIZE(PTA),TSNOW%NLAYER,NPATCH) )
-ALLOCATE(ZHEASN(SIZE(PTA),TSNOW%NLAYER,NPATCH) )
-ALLOCATE(ZALBSN(SIZE(PTA),NPATCH), ZEMISN(SIZE(PTA),NPATCH) )
 !
 !*      1.     Specified evolution of ISBA prognostic variables
 !              ------------------------------------------------
@@ -166,8 +161,10 @@ END IF
 !*      3.     Explicit coupling only
 !              ----------------------
 !
+ZEXNA(:) = (PPA(:)/XP00)**(XRD/XCPD)
 ZPET_A_COEF =  0.
-ZPET_B_COEF =  PTA
+!this modif changes results in MUSC
+ZPET_B_COEF =  PTA / ZEXNA
 ZPEQ_A_COEF =  0.
 ZPEQ_B_COEF =  PQA
 ZPEW_A_COEF =  0.
@@ -178,16 +175,16 @@ ZPEW_B_COEF =  SQRT(PU**2+PV**2)
 !              ----------------------
 !
 CALL COUPLING_ISBA_OROGRAPHY_n(HPROGRAM, 'E',                                              &
-                0.001, KYEAR, KMONTH, KDAY, PTIME,                                          &
-                KI, KSV, KSW,                                                               &
-                PTSUN, PZENITH, PZENITH2, PAZIM,                                            &
-                PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
-                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
-                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
-                ZPEW_A_COEF, ZPEW_B_COEF,                                                   &
-                ZPET_A_COEF, ZPEQ_A_COEF, ZPET_B_COEF, ZPEQ_B_COEF,                         &
-                'OK'                                                                        ) 
+                 0.001, KYEAR, KMONTH, KDAY, PTIME,                                          &
+                 KI, KSV, KSW,                                                               &
+                 PTSUN, PZENITH, PZENITH2, PAZIM,                                            &
+                 PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
+                 PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
+                 PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+                 PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+                 ZPEW_A_COEF, ZPEW_B_COEF,                                                   &
+                 ZPET_A_COEF, ZPEQ_A_COEF, ZPET_B_COEF, ZPEQ_B_COEF,                         &
+                 'OK'                                                                        )  
 !
 !
 !*      5.     Removes temporal evolution of ISBA variables
@@ -207,14 +204,6 @@ IF (TSNOW%SCHEME=='3-L' .OR. TSNOW%SCHEME=='CRO') THEN
   TSNOW%EMIS (:,:)   = ZEMISN
 END IF
 !
-DEALLOCATE(ZTG)
-DEALLOCATE(ZWG)
-DEALLOCATE(ZWGI)
-DEALLOCATE(ZWR)
-DEALLOCATE(ZWSNOW)
-DEALLOCATE(ZRHOSN)
-DEALLOCATE(ZHEASN)
-DEALLOCATE(ZALBSN)
 IF (LHOOK) CALL DR_HOOK('COUPLING_TSZ0_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------

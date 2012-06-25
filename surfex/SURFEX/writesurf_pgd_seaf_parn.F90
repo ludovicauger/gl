@@ -1,17 +1,4 @@
-!     ##########################
-      MODULE MODI_WRITESURF_PGD_SEAF_PAR_n
-!     ##########################
-INTERFACE
-      SUBROUTINE WRITESURF_PGD_SEAF_PAR_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-
-END SUBROUTINE WRITESURF_PGD_SEAF_PAR_n
-!
-END INTERFACE
-END MODULE MODI_WRITESURF_PGD_SEAF_PAR_n
-!
-!     ################################################
+!     #########
       SUBROUTINE WRITESURF_PGD_SEAF_PAR_n(HPROGRAM)
 !     ################################################
 !
@@ -52,6 +39,7 @@ USE MODD_DATA_SEAFLUX_n,    ONLY : NTIME, XDATA_SST, TDATA_SST
 !
 USE MODI_WRITE_SURF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -74,7 +62,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_PGD_SEAF_PAR_N:WRITESURF_PGD_SEAF_PAR_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_SEAF_PAR_N',0,ZHOOK_HANDLE)
 NTIME = SIZE(XDATA_SST,2)
 YRECFM='ND_SEA_TIME'
 YCOMMENT='(-)'
@@ -89,7 +77,7 @@ END DO
 YRECFM='TDATA_SST'
 YCOMMENT='(-)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,TDATA_SST,IRESP,HCOMMENT=YCOMMENT)
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_PGD_SEAF_PAR_N:WRITESURF_PGD_SEAF_PAR_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_SEAF_PAR_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

@@ -31,7 +31,7 @@ INTEGER, PARAMETER                  :: JPVAR = 400             ! maximum number 
 CHARACTER(LEN=16), DIMENSION(JPVAR) :: CVAR='                ' ! names of fields to write
 INTEGER, DIMENSION(JPVAR)           :: NVAR                    ! unit number associated to CVAR elements
 INTEGER                             :: NIND                    ! current unit number
-INTEGER                             :: NUNIT0=12
+INTEGER                             :: NUNIT0=33
 INTEGER                             :: NWRITE                  ! counter for writing
 !
 !

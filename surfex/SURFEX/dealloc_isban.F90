@@ -25,42 +25,55 @@ SUBROUTINE DEALLOC_ISBA_n
 !
 
 !
-USE MODD_ISBA_n,      ONLY : LCOVER, XCOVER, XZS, XZ0EFFJPDIR, XCLAY, XSAND,     &
-                              XRUNOFFB,                                           &
-                              XAOSIP, XAOSIM, XAOSJP, XAOSJM,                     &
-                              XHO2IP, XHO2IM, XHO2JP, XHO2JM,                     &
-                              XZ0EFFIP, XZ0EFFIM, XZ0EFFJP, XZ0EFFJM,             &
-                              XZ0REL, XSSO_SLOPE,                                 &
-                              XWWILT, XWFC, XWSAT,                                &
-                              XVEG, XLAI, XRSMIN, XGAMMA, XRGL, XCV,              &
-                              XDG, XZ0, XZ0_O_Z0H,                                &
-                              XALBNIR_VEG, XALBVIS_VEG, XALBUV_VEG,               &
-                              XEMIS, XVEGTYPE, XGMES, XRE25, XBSLAI, XLAIMIN, XGC,&
-                              XDMAX, LSTRESS, XF2I,                               &
-                              XSEFOLD, XH_TREE, XPATCH, NPATCH, XWRMAX_CF,        &
-                              NR_NATURE_P, NSIZE_NATURE_P,NPATCH,                 &
-                              XALBNIR_DRY, XALBVIS_DRY, XALBUV_DRY,               &
-                              XALBNIR_WET, XALBVIS_WET, XALBUV_WET,               &
-                              XALBNIR_SOIL, XALBVIS_SOIL, XALBUV_SOIL,            &
-                              XWG, XTG, TSNOW, XALBNIR, XALBVIS, XALBUV,          &
-                              XEMIS_NAT, XTSRAD_NAT,                              &
-                              XVEGTYPE_PATCH,XROOTFRAC,XRUNOFFD,                  &
-                              XCGSAT, XC1SAT, XC2REF, XC3, XC4B, XACOEF, XPCOEF,  &
-                              XTAUICE, XACOEF, XPCOEF, XTAUICE, XBCOEF, XCONDSAT, &
-                              XHCAPSOIL, XCONDDRY, XCONDSLD, XC4REF, XMPOTSAT,    &
-                              XTDEEP, XGAMMAT, XWDRAIN,                           &
-                              XCE_NITRO, XCF_NITRO, XCNA_NITRO, XBSLAI_NITRO,     &
-                              XTI_MIN,XTI_MAX,XTI_MEAN,XTI_STD,XTI_SKEW,XTAB_FSAT,&
-                              XTAB_WTOP,XD_ICE,XKSAT_ICE,XMUF,XFSAT,              &
-                              XFFLOOD, XPIFLOOD, XZ0_FLOOD,                       &
-                              XPSNG,XPSNV,XPSNV_A,XPSN,XDIR_ALB_WITH_SNOW,        &
-                              XSCA_ALB_WITH_SNOW,XFFG,XFFV,XFF,XALBF,XEMISF,      &
-                              XCPL_EFLOOD,XCPL_PFLOOD,XCPL_IFLOOD,XCPL_DRAIN,     &
-                              XCPL_RUNOFF, XCPL_ICEFLUX, XICE_STO, XFFROZEN                              
+USE MODD_ISBA_n,      ONLY : LCOVER, XCOVER, XZS, XZ0EFFJPDIR, XCLAY, XSAND,       &
+                               XSOM, XRUNOFFB,                                     &
+                               XAOSIP, XAOSIM, XAOSJP, XAOSJM,                     &
+                               XHO2IP, XHO2IM, XHO2JP, XHO2JM,                     &
+                               XZ0EFFIP, XZ0EFFIM, XZ0EFFJP, XZ0EFFJM,             &
+                               XZ0REL, XSSO_SLOPE,                                 &
+                               XWWILT, XWFC, XW33, XWSAT,                          &
+                               XVEG, XLAI, XRSMIN, XGAMMA, XRGL, XCV,              &
+                               XDG, NWG_LAYER, XDROOT, XDG2, XDZG, XDZDIF,         &
+                               XZ0, XZ0_O_Z0H,                                     &
+                               XALBNIR_VEG, XALBVIS_VEG, XALBUV_VEG,               &
+                               XEMIS, XVEGTYPE, XGMES, XRE25, XBSLAI, XLAIMIN, XGC,&
+                               XDMAX, LSTRESS, XF2I,                               &
+                               XSEFOLD, XH_TREE, XPATCH, NPATCH, XWRMAX_CF,        &
+                               NR_NATURE_P, NSIZE_NATURE_P,NPATCH,                 &
+                               XALBNIR_DRY, XALBVIS_DRY, XALBUV_DRY,               &
+                               XALBNIR_WET, XALBVIS_WET, XALBUV_WET,               &
+                               XALBNIR_SOIL, XALBVIS_SOIL, XALBUV_SOIL,            &
+                               XWG, XTG, TSNOW, XALBNIR, XALBVIS, XALBUV,          &
+                               XEMIS_NAT, XTSRAD_NAT, XABC, XPOI,                  &
+                               XVEGTYPE_PATCH,XROOTFRAC,XRUNOFFD,XSOILWGHT,        &
+                               XCGSAT, XC1SAT, XC2REF, XC3, XC4B, XACOEF, XPCOEF,  &
+                               XTAUICE, XACOEF, XPCOEF, XTAUICE, XBCOEF, XCONDSAT, &
+                               XHCAPSOIL, XCONDDRY, XCONDSLD, XC4REF, XMPOTSAT,    &
+                               XTDEEP, XGAMMAT, XWDRAIN,                           &
+                               XCE_NITRO, XCF_NITRO, XCNA_NITRO, XBSLAI_NITRO,     &
+                               XTI_MIN,XTI_MAX,XTI_MEAN,XTI_STD,XTI_SKEW,XTAB_FSAT,&
+                               XTAB_WTOP,XD_ICE,XKSAT_ICE,XMUF,XFSAT,              &
+                               XFFLOOD, XPIFLOOD, XZ0_FLOOD,                       &
+                               XPSNG,XPSNV,XPSNV_A,XPSN,XDIR_ALB_WITH_SNOW,        &
+                               XSCA_ALB_WITH_SNOW,XFFG,XFFV,XFF,XALBF,XEMISF,      &
+                               XCPL_EFLOOD,XCPL_PFLOOD,XCPL_IFLOOD,XCPL_DRAIN,     &
+                               XCPL_RUNOFF, XCPL_ICEFLUX, XICE_STO, XFFROZEN,      &
+                               XDG_OLD,XPATCH_OLD
+USE MODD_DATA_ISBA_n,    ONLY : XPAR_VEGTYPE,  XPAR_LAI, XPAR_H_TREE, XPAR_DG, &
+                                XPAR_ROOTFRAC, XPAR_VEG, XPAR_Z0, XPAR_EMIS, XPAR_DICE, &
+                                XPAR_RSMIN, XPAR_GAMMA, XPAR_WRMAX_CF, XPAR_RGL, &
+                                XPAR_CV, XPAR_Z0_O_Z0H, &
+                                XPAR_ALBNIR_VEG, XPAR_ALBVIS_VEG, XPAR_ALBUV_VEG,      &
+                                XPAR_ALBNIR_SOIL, XPAR_ALBVIS_SOIL, XPAR_ALBUV_SOIL,   &
+                                XPAR_GMES, XPAR_BSLAI, XPAR_SEFOLD, XPAR_GC, XPAR_DMAX, &
+                                XPAR_RE25, XPAR_LAIMIN, XPAR_F2I,  &
+                                XPAR_CE_NITRO,XPAR_CF_NITRO,XPAR_CNA_NITRO, &
+                                LPAR_STRESS, XPAR_IRRIG, XPAR_WATSUP                               
 !                             
 USE MODD_ISBA_GRID_n, ONLY : XGRID_PAR, XLAT, XLON, XMESH_SIZE
 USE MODD_GR_BIOG_n,   ONLY : XISOPOT, XMONOPOT
 USE MODD_CH_ISBA_n,   ONLY : XDEP, CCH_NAMES, CSV
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -74,6 +87,7 @@ IMPLICIT NONE
 !
 !-------------------------------------------------------------------------------------
 !
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('DEALLOC_ISBA_N',0,ZHOOK_HANDLE)
@@ -83,6 +97,7 @@ IF (ASSOCIATED(XZS        )) DEALLOCATE(XZS    )
 IF (ASSOCIATED(XZ0EFFJPDIR)) DEALLOCATE(XZ0EFFJPDIR)
 IF (ASSOCIATED(XCLAY      )) DEALLOCATE(XCLAY  )
 IF (ASSOCIATED(XSAND      )) DEALLOCATE(XSAND  )
+IF (ASSOCIATED(XSOM       )) DEALLOCATE(XSOM   )
 IF (ASSOCIATED(XRUNOFFB   )) DEALLOCATE(XRUNOFFB)
 !
 IF (ASSOCIATED(XAOSIP))     DEALLOCATE( XAOSIP)
@@ -122,6 +137,12 @@ IF (ASSOCIATED(XWRMAX_CF  )) DEALLOCATE(XWRMAX_CF  )
 IF (ASSOCIATED(XRGL       )) DEALLOCATE(XRGL       )
 IF (ASSOCIATED(XCV        )) DEALLOCATE(XCV        )
 IF (ASSOCIATED(XDG        )) DEALLOCATE(XDG        )
+IF (ASSOCIATED(XDZG       )) DEALLOCATE(XDZG       )
+IF (ASSOCIATED(XDZDIF     )) DEALLOCATE(XDZDIF     )
+IF (ASSOCIATED(XDG_OLD    )) DEALLOCATE(XDG_OLD    )
+IF (ASSOCIATED(NWG_LAYER  )) DEALLOCATE(NWG_LAYER  )
+IF (ASSOCIATED(XDROOT     )) DEALLOCATE(XDROOT     )
+IF (ASSOCIATED(XDG2       )) DEALLOCATE(XDG2       )
 IF (ASSOCIATED(XROOTFRAC  )) DEALLOCATE(XROOTFRAC  )
 IF (ASSOCIATED(XZ0        )) DEALLOCATE(XZ0        )
 IF (ASSOCIATED(XZ0_O_Z0H  )) DEALLOCATE(XZ0_O_Z0H  )
@@ -146,17 +167,22 @@ IF (ASSOCIATED(XCNA_NITRO )) DEALLOCATE(XCNA_NITRO )
 IF (ASSOCIATED(XBSLAI_NITRO)) DEALLOCATE(XBSLAI_NITRO)
 IF (ASSOCIATED(XPATCH        )) DEALLOCATE(XPATCH        )
 IF (ASSOCIATED(XVEGTYPE_PATCH)) DEALLOCATE(XVEGTYPE_PATCH)
+IF (ASSOCIATED(XPATCH_OLD  )) DEALLOCATE(XPATCH_OLD  )
 IF (ASSOCIATED(NSIZE_NATURE_P)) DEALLOCATE(NSIZE_NATURE_P)
 IF (ASSOCIATED(NR_NATURE_P)) DEALLOCATE(NR_NATURE_P)
+IF (ASSOCIATED(XABC)) DEALLOCATE(XABC)
+IF (ASSOCIATED(XPOI)) DEALLOCATE(XPOI)
 IF (ASSOCIATED(XWDRAIN)) DEALLOCATE(XWDRAIN)
 IF (ASSOCIATED(XTDEEP )) DEALLOCATE(XTDEEP )
 IF (ASSOCIATED(XGAMMAT)) DEALLOCATE(XGAMMAT)
 IF (ASSOCIATED(XWWILT)) DEALLOCATE(XWWILT)
 IF (ASSOCIATED(XWFC  )) DEALLOCATE(XWFC  )
+IF (ASSOCIATED(XW33  )) DEALLOCATE(XW33  )
 IF (ASSOCIATED(XWSAT )) DEALLOCATE(XWSAT )
 IF (ASSOCIATED(XTAUICE)) DEALLOCATE(XTAUICE)
 IF (ASSOCIATED(XBCOEF)) DEALLOCATE(XBCOEF)
 IF (ASSOCIATED(XRUNOFFD)) DEALLOCATE(XRUNOFFD)
+IF (ASSOCIATED(XSOILWGHT)) DEALLOCATE(XSOILWGHT)
 IF (ASSOCIATED(XHCAPSOIL)) DEALLOCATE(XHCAPSOIL)
 IF (ASSOCIATED(XCONDDRY )) DEALLOCATE(XCONDDRY )
 IF (ASSOCIATED(XCONDSLD )) DEALLOCATE(XCONDSLD )
@@ -222,6 +248,42 @@ IF(ASSOCIATED(XCPL_RUNOFF))  DEALLOCATE(XCPL_RUNOFF)
 !-------------------------------------------------------------------------------------
 IF(ASSOCIATED(XICE_STO))     DEALLOCATE(XICE_STO)
 IF(ASSOCIATED(XCPL_ICEFLUX)) DEALLOCATE(XCPL_ICEFLUX)
+!-------------------------------------------------------------------------------------
+IF(ASSOCIATED(XPAR_VEGTYPE    )) DEALLOCATE(XPAR_VEGTYPE    )
+IF(ASSOCIATED(XPAR_LAI        )) DEALLOCATE(XPAR_LAI        )
+IF(ASSOCIATED(XPAR_H_TREE     )) DEALLOCATE(XPAR_H_TREE     )
+IF(ASSOCIATED(XPAR_DG         )) DEALLOCATE(XPAR_DG         )
+IF(ASSOCIATED(XPAR_ROOTFRAC   )) DEALLOCATE(XPAR_ROOTFRAC   )
+IF(ASSOCIATED(XPAR_VEG        )) DEALLOCATE(XPAR_VEG        )
+IF(ASSOCIATED(XPAR_Z0         )) DEALLOCATE(XPAR_Z0         )
+IF(ASSOCIATED(XPAR_EMIS       )) DEALLOCATE(XPAR_EMIS       )
+IF(ASSOCIATED(XPAR_DICE       )) DEALLOCATE(XPAR_DICE       )
+IF(ASSOCIATED(XPAR_RSMIN      )) DEALLOCATE(XPAR_RSMIN      )
+IF(ASSOCIATED(XPAR_GAMMA      )) DEALLOCATE(XPAR_GAMMA      )
+IF(ASSOCIATED(XPAR_WRMAX_CF   )) DEALLOCATE(XPAR_WRMAX_CF   )
+IF(ASSOCIATED(XPAR_RGL        )) DEALLOCATE(XPAR_RGL        )
+IF(ASSOCIATED(XPAR_CV         )) DEALLOCATE(XPAR_CV         )
+IF(ASSOCIATED(XPAR_Z0_O_Z0H   )) DEALLOCATE(XPAR_Z0_O_Z0H   )
+IF(ASSOCIATED(XPAR_ALBNIR_VEG )) DEALLOCATE(XPAR_ALBNIR_VEG )
+IF(ASSOCIATED(XPAR_ALBVIS_VEG )) DEALLOCATE(XPAR_ALBVIS_VEG )
+IF(ASSOCIATED(XPAR_ALBUV_VEG  )) DEALLOCATE(XPAR_ALBUV_VEG  )
+IF(ASSOCIATED(XPAR_ALBNIR_SOIL)) DEALLOCATE(XPAR_ALBNIR_SOIL)
+IF(ASSOCIATED(XPAR_ALBVIS_SOIL)) DEALLOCATE(XPAR_ALBVIS_SOIL)
+IF(ASSOCIATED(XPAR_ALBUV_SOIL )) DEALLOCATE(XPAR_ALBUV_SOIL )
+IF(ASSOCIATED(XPAR_GMES       )) DEALLOCATE(XPAR_GMES       )
+IF(ASSOCIATED(XPAR_BSLAI      )) DEALLOCATE(XPAR_BSLAI      )
+IF(ASSOCIATED(XPAR_SEFOLD     )) DEALLOCATE(XPAR_SEFOLD     )
+IF(ASSOCIATED(XPAR_GC         )) DEALLOCATE(XPAR_GC         )
+IF(ASSOCIATED(XPAR_DMAX       )) DEALLOCATE(XPAR_DMAX       )
+IF(ASSOCIATED(XPAR_RE25       )) DEALLOCATE(XPAR_RE25       )
+IF(ASSOCIATED(XPAR_LAIMIN     )) DEALLOCATE(XPAR_LAIMIN     )
+IF(ASSOCIATED(XPAR_F2I        )) DEALLOCATE(XPAR_F2I        )
+IF(ASSOCIATED(XPAR_CE_NITRO   )) DEALLOCATE(XPAR_CE_NITRO   )
+IF(ASSOCIATED(XPAR_CF_NITRO   )) DEALLOCATE(XPAR_CF_NITRO   )
+IF(ASSOCIATED(XPAR_CNA_NITRO  )) DEALLOCATE(XPAR_CNA_NITRO  )
+IF(ASSOCIATED(LPAR_STRESS     )) DEALLOCATE(LPAR_STRESS     )
+IF(ASSOCIATED(XPAR_IRRIG      )) DEALLOCATE(XPAR_IRRIG      )
+IF(ASSOCIATED(XPAR_WATSUP     )) DEALLOCATE(XPAR_WATSUP     )
 IF (LHOOK) CALL DR_HOOK('DEALLOC_ISBA_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------------
 !

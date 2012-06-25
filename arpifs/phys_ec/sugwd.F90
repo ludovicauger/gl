@@ -44,6 +44,8 @@ SUBROUTINE SUGWD(KULOUT,KLEV,PVAH,PVBH)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        P.Bechtold    14-Jan-2009 precompute levels for RF
 !        P.Bechtold    04-Oct-2010 simplify precomp of NGWDLIM
+!        R. El Khatib  10-Aug-2011 More proper abort check when EC physics is
+!                                  inactive
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -153,8 +155,11 @@ WRITE(KULOUT,*) ' SUGWD: NGWDLIM=',NGWDLIM
 
 ! SECURITY CHECK
 IF(PVBH(NGWDLIM+1) > 1.E-12_JPRB ) THEN
-  CALL ABOR1(' SUGWD: level NGWDLIM not a pure pressure level. &
-   & Decrease ZPLIM in SUGWD!')  
+! the test above on PVBH(NGWDLIM+1) should not cause abort when ECMWF physics is not called.
+  IF( (.NOT.LDYNCORE).AND.LEPHYS ) THEN
+    CALL ABOR1(' SUGWD: level NGWDLIM not a pure pressure level. &
+     & Decrease ZPLIM in SUGWD!')
+  ENDIF  
 ENDIF
 
 ! WIND TENDENCIES LIMITED TO LESS OR EQUAL TO 20.m/s per hour

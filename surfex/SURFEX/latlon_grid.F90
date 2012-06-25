@@ -1,26 +1,4 @@
-MODULE MODI_LATLON_GRID
-!
-INTERFACE
-
-      SUBROUTINE LATLON_GRID(HGRID,KGRID_PAR,KL,KLUOUT,PGRID_PAR,PLAT,PLON,PMESH_SIZE,PDIR)
-
-CHARACTER(LEN=10),  INTENT(IN)  :: HGRID      ! grid type
-INTEGER,            INTENT(IN)  :: KGRID_PAR  ! size of PGRID_PAR
-INTEGER,            INTENT(IN)  :: KL         ! number of points
-INTEGER,            INTENT(IN)  :: KLUOUT     ! output listing logical unit
-REAL, DIMENSION(:), INTENT(IN)  :: PGRID_PAR  ! parameters defining this grid
-REAL, DIMENSION(:), INTENT(OUT) :: PLAT       ! latitude  (degrees)
-REAL, DIMENSION(:), INTENT(OUT) :: PLON       ! longitude (degrees)
-REAL, DIMENSION(:), INTENT(OUT) :: PMESH_SIZE ! mesh size (m2)
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PDIR ! direction of main grid Y axis (deg. from N, clockwise)
-!
-END SUBROUTINE LATLON_GRID
-!
-END INTERFACE
-!
-END MODULE MODI_LATLON_GRID
-!
-!     #########################################################################
+!     #########
       SUBROUTINE LATLON_GRID(HGRID,KGRID_PAR,KL,KLUOUT,PGRID_PAR,PLAT,PLON,PMESH_SIZE,PDIR)
 !     #########################################################################
 !
@@ -56,9 +34,23 @@ END MODULE MODI_LATLON_GRID
 !*       0.    DECLARATIONS
 !              ------------
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_ABOR1_SFX
+!
+USE MODI_LATLON_GRIDTYPE_CARTESIAN
+!
+USE MODI_LATLON_GRIDTYPE_CONF_PROJ
+!
+USE MODI_LATLON_GRIDTYPE_GAUSS
+!
+USE MODI_LATLON_GRIDTYPE_IGN
+!
+USE MODI_LATLON_GRIDTYPE_LONLAT_REG
+!
+USE MODI_LATLON_GRIDTYPE_LONLATVAL
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -81,7 +73,7 @@ REAL, DIMENSION(KL) :: ZDIR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_LATLON_GRID:LATLON_GRID',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LATLON_GRID',0,ZHOOK_HANDLE)
 SELECT CASE (HGRID)
 !
 !*    1.      Conformal projection grid
@@ -140,7 +132,7 @@ SELECT CASE (HGRID)
     CALL ABOR1_SFX('LATLON_GRID: GRID TYPE NOT SUPPORTED '//HGRID)
 
 END SELECT
-IF (LHOOK) CALL DR_HOOK('MODI_LATLON_GRID:LATLON_GRID',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LATLON_GRID',1,ZHOOK_HANDLE)
 !
 !---------------------------------------------------------------------------
 !

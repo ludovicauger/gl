@@ -1,21 +1,4 @@
-!############################
-MODULE MODI_PACK_CH_ISBA_PATCH_n
-!############################
-!
-INTERFACE
-!
-SUBROUTINE PACK_CH_ISBA_PATCH_n(KMASK,KSIZE,KNPATCH,KPATCH)
-!
-INTEGER, INTENT(IN)               :: KSIZE, KPATCH, KNPATCH
-INTEGER, DIMENSION(:), INTENT(IN) :: KMASK
-!
-END SUBROUTINE PACK_CH_ISBA_PATCH_n
-!
-END INTERFACE
-!
-END MODULE MODI_PACK_CH_ISBA_PATCH_n
-!
-!##############################################
+!     #########
 SUBROUTINE PACK_CH_ISBA_PATCH_n(KMASK,KSIZE,KNPATCH,KPATCH)
 !##############################################
 !
@@ -42,8 +25,8 @@ SUBROUTINE PACK_CH_ISBA_PATCH_n(KMASK,KSIZE,KNPATCH,KPATCH)
 !!------------------------------------------------------------------
 !
 USE MODD_CH_ISBA_n,      ONLY : XSOILRC_SO2, XSOILRC_O3, NBEQ
-USE MODD_PACK_CH_ISBA,   ONLY : XP_DEP, XP_SOILRC_SO2, XP_SOILRC_O3
-!
+USE MODD_PACK_CH_ISBA,   ONLY : XP_DEP, XP_SOILRC_SO2, XP_SOILRC_O3, &
+                                XBLOCK_SIMPLE
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -61,10 +44,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 ! Packed surface module variables:
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PACK_CH_ISBA_PATCH_N:PACK_CH_ISBA_PATCH_N',0,ZHOOK_HANDLE)
-ALLOCATE(XP_SOILRC_SO2   (KSIZE))
-ALLOCATE(XP_SOILRC_O3    (KSIZE))
-ALLOCATE(XP_DEP          (KSIZE,NBEQ))
+IF (LHOOK) CALL DR_HOOK('PACK_CH_ISBA_PATCH_N',0,ZHOOK_HANDLE)
+!
+ALLOCATE(XBLOCK_SIMPLE(KSIZE,2))
+!
+XP_SOILRC_SO2 => XBLOCK_SIMPLE(:,1)
+XP_SOILRC_O3 => XBLOCK_SIMPLE(:,2)
+!
+ALLOCATE(XP_DEP(KSIZE,NBEQ))
 !
 !------------------------------------------------------------------------
 !
@@ -78,7 +65,7 @@ ELSE
     XP_SOILRC_O3    (JJ)    =    XSOILRC_O3    (JI, KPATCH)
   ENDDO
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_PACK_CH_ISBA_PATCH_N:PACK_CH_ISBA_PATCH_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PACK_CH_ISBA_PATCH_N',1,ZHOOK_HANDLE)
 !
 !------------------------------------------------------------------------
 !

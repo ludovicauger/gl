@@ -1,18 +1,4 @@
-!     #########################
-      MODULE MODI_CLOSE_NAMELIST
-!     #########################
-INTERFACE
-      SUBROUTINE CLOSE_NAMELIST(HPROGRAM,KLUNAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
-INTEGER,           INTENT(IN)  :: KLUNAM   ! logical unit of namelist
-!
-END SUBROUTINE CLOSE_NAMELIST
-!
-END INTERFACE
-END MODULE MODI_CLOSE_NAMELIST
-!
-!     #######################################################
+!     #########
       SUBROUTINE CLOSE_NAMELIST(HPROGRAM,KLUNAM)
 !     #######################################################
 !
@@ -47,6 +33,19 @@ END MODULE MODI_CLOSE_NAMELIST
 !*       0.    DECLARATIONS
 !              ------------
 !
+#ifdef ASC
+USE MODI_CLOSE_NAMELIST_ASC
+#endif
+#ifdef FA
+USE MODI_CLOSE_NAMELIST_FA
+#endif
+#ifdef LFI
+USE MODI_CLOSE_NAMELIST_LFI
+#endif
+#ifdef OL
+USE MODI_CLOSE_NAMELIST_OL
+#endif
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -64,21 +63,33 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_CLOSE_NAMELIST:CLOSE_NAMELIST',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CLOSE_NAMELIST',0,ZHOOK_HANDLE)
 IF (HPROGRAM=='MESONH') THEN
+#ifdef MNH
   CALL MNHCLOSE_NAMELIST(HPROGRAM,KLUNAM)
+#endif
 ELSE IF (HPROGRAM=='OFFLIN') THEN
+#ifdef OL
   CALL CLOSE_NAMELIST_OL(HPROGRAM,KLUNAM)
+#endif
 ELSE IF (HPROGRAM=='ASCII ') THEN
+#ifdef ASC
   CALL CLOSE_NAMELIST_ASC(HPROGRAM,KLUNAM)
+#endif
 ELSE IF (HPROGRAM=='AROME ') THEN
+#ifdef ARO
   CALL AROCLOSE_NAMELIST(HPROGRAM,KLUNAM)
+#endif
 ELSE IF (HPROGRAM=='FA    ') THEN
+#ifdef FA
   CALL CLOSE_NAMELIST_FA(HPROGRAM,KLUNAM)
+#endif
 ELSE IF (HPROGRAM=='LFI   ') THEN
+#ifdef LFI
   CALL CLOSE_NAMELIST_LFI(HPROGRAM,KLUNAM)
+#endif
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_CLOSE_NAMELIST:CLOSE_NAMELIST',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CLOSE_NAMELIST',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

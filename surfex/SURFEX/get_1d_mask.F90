@@ -1,10 +1,5 @@
 SUBROUTINE GET_1D_MASK(KSIZE,KFRAC,PFRAC,KMASK)
-!
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARKIND1  ,ONLY : JPRB
-!
-!
-!
+!!
 !!    PURPOSE
 !!    -------
 !     Create a surface mask which is 1D in space
@@ -18,6 +13,10 @@ USE PARKIND1  ,ONLY : JPRB
 !!      Original    01/2003
 !!------------------------------------------------------------------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
@@ -44,7 +43,6 @@ DO JJ=1,SIZE(PFRAC)
    ENDIF
 ENDDO
 IF (LHOOK) CALL DR_HOOK('GET_1D_MASK',1,ZHOOK_HANDLE)
-!
 !
 !-------------------------------------------------------------------------------
 !

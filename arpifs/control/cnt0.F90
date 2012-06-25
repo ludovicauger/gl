@@ -15,7 +15,9 @@ USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMVAR   , ONLY : LFDBERR
 USE MPL_MODULE  , ONLY : MPL_BARRIER, MPL_END
 USE YOMSIG,   ONLY : RESTART
+#ifdef USE_SAMIO
 USE SAMIO_MOD
+#endif
 
 !**** *CNT0*  - Routine which controls the job at level 0.
 
@@ -269,12 +271,6 @@ ENDIF
 
 WRITE(NULOUT,*) ' *** END CNT0 *** '
 
-#ifdef PAPI
-IF (LLEND) THEN
-   CALL CSC_PERFMON_END()
-ENDIF
-#endif
-
 IF(LLEND.AND..NOT.LMPOFF) THEN
 !           free all still allocated (fortran) memory ... including NPRCIDS(:)
   CALL FREEMEM()
@@ -282,7 +278,19 @@ IF(LLEND.AND..NOT.LMPOFF) THEN
 !           gather memory usage statistics
   CALL getmemstat(NULOUT, 'CNT0')
 
+#ifdef USE_SAMIO
   CALL SAMIO_END()
+  IF (LOPDIS .and. SAMIO_MYPE == 1) THEN
+     CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
+     ZCT=ZCT-RSTART
+     ZVT=ZVT-RVSTART
+     ZWT=ZWT-RTIMEF
+     RSTART=RSTART+ZCT
+     RVSTART=RVSTART+ZVT
+     RTIMEF=RTIMEF+ZWT
+     CALL OPDIS(CLCONF,'SAMIOEND',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
+  ENDIF
+#endif
 
   IF (NPROC > 1) THEN
     IF(LOUTPUT) THEN

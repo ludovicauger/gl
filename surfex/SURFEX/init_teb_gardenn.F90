@@ -1,44 +1,11 @@
-MODULE MODI_INIT_TEB_GARDEN_n
-INTERFACE
-SUBROUTINE INIT_TEB_GARDEN_n(HPROGRAM,HINIT,                            &
-                              KI,KSV,KSW,                                &
-                              HSV,PCO2,PRHOA,                            &
-                              PSW_BANDS,PDIR_ALB,PSCA_ALB,               &
-                              PEMIS,PTSRAD,                              &
-                              HATMFILE,HATMFILETYPE,                     &
-                              HTEST                                      ) 
-!#############################################################
-!
-CHARACTER(LEN=6),                   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=3),                   INTENT(IN)  :: HINIT     ! choice of fields to initialize
-INTEGER,                            INTENT(IN)  :: KI        ! number of points
-INTEGER,                            INTENT(IN)  :: KSV       ! number of scalars
-INTEGER,                            INTENT(IN)  :: KSW       ! number of short-wave spectral bands
-CHARACTER(LEN=6), DIMENSION(KSV),   INTENT(IN)  :: HSV       ! name of all scalar variables
-REAL,             DIMENSION(KI),    INTENT(IN)  :: PCO2      ! CO2 concentration (kg/m3)
-REAL,             DIMENSION(KI),    INTENT(IN)  :: PRHOA     ! air density
-REAL,             DIMENSION(KSW),   INTENT(IN)  :: PSW_BANDS ! middle wavelength of each band
-REAL,             DIMENSION(KI,KSW),INTENT(OUT) :: PDIR_ALB  ! direct albedo for each band
-REAL,             DIMENSION(KI,KSW),INTENT(OUT) :: PSCA_ALB  ! diffuse albedo for each band
-REAL,             DIMENSION(KI),    INTENT(OUT) :: PEMIS     ! emissivity
-REAL,             DIMENSION(KI),    INTENT(OUT) :: PTSRAD    ! radiative temperature
-!
-CHARACTER(LEN=28),                  INTENT(IN)  :: HATMFILE    ! atmospheric file name
-CHARACTER(LEN=6),                   INTENT(IN)  :: HATMFILETYPE! atmospheric file type
-CHARACTER(LEN=2),                   INTENT(IN)  :: HTEST       ! must be equal to 'OK'
-!
-END SUBROUTINE
-END INTERFACE
-END MODULE MODI_INIT_TEB_GARDEN_n
-
 !#############################################################
 SUBROUTINE INIT_TEB_GARDEN_n(HPROGRAM,HINIT,                            &
-                              KI,KSV,KSW,                                &
-                              HSV,PCO2,PRHOA,                            &
-                              PSW_BANDS,PDIR_ALB,PSCA_ALB,               &
-                              PEMIS,PTSRAD,                              &
-                              HATMFILE,HATMFILETYPE,                     &
-                              HTEST                                      ) 
+                               KI,KSV,KSW,                                &
+                               HSV,PCO2,PRHOA,                            &
+                               PSW_BANDS,PDIR_ALB,PSCA_ALB,               &
+                               PEMIS,PTSRAD,                              &
+                               HATMFILE,HATMFILETYPE,                     &
+                               HTEST                                      )  
 !#############################################################
 !
 !!****  *INIT_TEB_GARDEN_n* - routine to initialize ISBA
@@ -67,6 +34,8 @@ SUBROUTINE INIT_TEB_GARDEN_n(HPROGRAM,HINIT,                            &
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    09/2009
+!!      B. Decharme 07/2011 : read pgd+prep
+!!       
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -79,42 +48,43 @@ USE MODD_TYPE_SNOW
 !
 USE MODD_SNOW_PAR,        ONLY: XEMISSN
 USE MODD_ISBA_PAR,        ONLY: XTAU_ICE
-USE MODD_TEB_n,           ONLY: TTIME, LECOCLIMAP, XCOVER, XGARDEN
-USE MODD_TEB_GARDEN_n,    ONLY: CROUGH,CISBA,CPHOTO,CRUNOFF,CALBEDO,CSCOND,         &
-                                 CC1DRY, CSOILFRZ, CDIFSFCOND, CSNOWRES, CRESPSL,    &
-                                 NNBIOMASS, NNLITTER, NNLITTLEVS, NNSOILCARB,           &
-                                 XCLAY, XSAND, XWWILT, XWFC, XWSAT,                  &
-                                 XVEG, XLAI, XRSMIN, XGAMMA, XRGL, XCV,              &
-                                 XDG, XZ0, XZ0_O_Z0H,                                &
-                                 XALBNIR_VEG, XALBVIS_VEG, XALBUV_VEG,               &
-                                 XEMIS, XVEGTYPE, XGMES, XRE25, XBSLAI, XLAIMIN, XGC,&
-                                 XDMAX, LSTRESS, XF2I,                               &
-                                 XSEFOLD, XH_TREE, XPATCH, NPATCH, XWRMAX_CF,        &
-                                 NR_NATURE_P, NSIZE_NATURE_P,                        &
-                                 XALBNIR_DRY, XALBVIS_DRY, XALBUV_DRY,               &
-                                 XALBNIR_WET, XALBVIS_WET, XALBUV_WET,               &
-                                 XALBNIR_SOIL, XALBVIS_SOIL, XALBUV_SOIL,            &
-                                 XWG, XTG, TSNOW, XALBNIR, XALBVIS, XALBUV,          &
-                                 XAOSIP,XAOSIM,XAOSJP,XAOSJM,                        &
-                                 XHO2IP,XHO2IM,XHO2JP,XHO2JM,                        &
-                                 XZ0EFFIP,XZ0EFFIM,XZ0EFFJP,XZ0EFFJM, XZ0REL,        &
-                                 XVEGTYPE_PATCH,XROOTFRAC,XRUNOFFD,                  &
-                                 XCGSAT, XC1SAT, XC2REF, XC3, XC4B, XACOEF, XPCOEF,  &
-                                 XTAUICE, XACOEF, XPCOEF, XTAUICE, XBCOEF, XCONDSAT, &
-                                 XHCAPSOIL, XCONDDRY, XCONDSLD, XC4REF, XMPOTSAT,    &
-                                 XTDEEP, XGAMMAT, NGROUND_LAYER,                     &
-                                 XCE_NITRO, XCF_NITRO,                               &
-                                 XCNA_NITRO, XBSLAI_NITRO, CCPSURF, TSEED,           &
-                                 TREAP, XWATSUP, XIRRIG, XCGMAX,                     &
-                                 CKSAT, CTOPREG, CHORT,                              &
-                                 XD_ICE, XKSAT_ICE, XPCPS, XPLVTT, XPLSTT, LCANOPY,  &
-                                 XPSN, XPSNG, XPSNV, XPSNV_A                                            
+USE MODD_TEB_n,           ONLY: TTIME, XCOVER, XGARDEN
+USE MODD_TEB_GARDEN_n,    ONLY: CROUGH, CISBA, CPEDOTF, CPHOTO, CRUNOFF, CALBEDO,   &
+                                CSCOND, CC1DRY, CSOILFRZ, CDIFSFCOND, CSNOWRES,     &
+                                CRESPSL, LTR_ML, NNBIOMASS, NNLITTER, NNLITTLEVS,   &
+                                NNSOILCARB, XCLAY, XSAND, XWWILT, XWFC, XW33, XWSAT,&
+                                XVEG, XLAI, XRSMIN, XGAMMA, XRGL, XCV,              &
+                                XDG, NWG_LAYER, XDROOT, XDG2, XDZG, XDZDIF,         &
+                                XSOILGRID, XZ0, XZ0_O_Z0H,                          &
+                                XALBNIR_VEG, XALBVIS_VEG, XALBUV_VEG,               &
+                                XEMIS, XVEGTYPE, XGMES, XRE25, XBSLAI, XLAIMIN, XGC,&
+                                XDMAX, LSTRESS, XF2I,                               &
+                                XSEFOLD, XH_TREE, XPATCH, NPATCH, XWRMAX_CF,        &
+                                NR_NATURE_P, NSIZE_NATURE_P,                        &
+                                XALBNIR_DRY, XALBVIS_DRY, XALBUV_DRY,               &
+                                XALBNIR_WET, XALBVIS_WET, XALBUV_WET,               &
+                                XALBNIR_SOIL, XALBVIS_SOIL, XALBUV_SOIL,            &
+                                XWG, XTG, TSNOW, XALBNIR, XALBVIS, XALBUV,          &
+                                XAOSIP,XAOSIM,XAOSJP,XAOSJM,                        &
+                                XHO2IP,XHO2IM,XHO2JP,XHO2JM,                        &
+                                XZ0EFFIP,XZ0EFFIM,XZ0EFFJP,XZ0EFFJM, XZ0REL,        &
+                                XVEGTYPE_PATCH,XROOTFRAC,XRUNOFFD, XSOILWGHT,       &
+                                XCGSAT, XC1SAT, XC2REF, XC3, XC4B, XACOEF, XPCOEF,  &
+                                XTAUICE, XACOEF, XPCOEF, XTAUICE, XBCOEF, XCONDSAT, &
+                                XHCAPSOIL, XCONDDRY, XCONDSLD, XC4REF, XMPOTSAT,    &
+                                XTDEEP, XGAMMAT, NGROUND_LAYER, XABC, XPOI, XMUS,   &
+                                XCE_NITRO, XCF_NITRO, XFAPARC, XFAPIRC, XLAI_EFFC,  &
+                                XCNA_NITRO, XBSLAI_NITRO, CCPSURF, TSEED,           &
+                                TREAP, XWATSUP, XIRRIG, XCGMAX, XCDRAG,             &
+                                CKSAT, CSOM, CTOPREG, CHORT,                        &
+                                XD_ICE, XKSAT_ICE, XPCPS, XPLVTT, XPLSTT, LCANOPY,  &
+                                XPSN, XPSNG, XPSNV, XPSNV_A, LPAR_GARDEN,           &
+                                NLAYER_HORT, NLAYER_DUN 
 USE MODD_CH_TEB_n,        ONLY: CSV, CCH_NAMES, NBEQ, NSV_CHSBEG, NSV_CHSEND,       &
-                                 CCHEM_SURF_FILE, NDSTEQ, NSV_DSTBEG, NSV_DSTEND,    &
-                                 NSV_AERBEG, NSV_AEREND, NAEREQ, CDSTNAMES,          &
-                                 CAER_NAMES, NSLTEQ, NSV_SLTBEG,                     &
-                                 NSV_SLTEND, CSLTNAMES,                              &
-                                 LCH_BIO_FLUX 
+                                CCHEM_SURF_FILE, NDSTEQ, NSV_DSTBEG, NSV_DSTEND,    &
+                                NSV_AERBEG, NSV_AEREND, NAEREQ, CDSTNAMES,          &
+                                CAER_NAMES, NSLTEQ, NSV_SLTBEG,                     &
+                                NSV_SLTEND, CSLTNAMES, CCH_DRY_DEP, LCH_BIO_FLUX  
 USE MODD_CHS_AEROSOL,     ONLY: LVARSIGI, LVARSIGJ
 USE MODD_DST_SURF,        ONLY: LVARSIG, CDSTYN, NDSTMDE,  NDST_MDEBEG, LRGFIX_DST
 USE MODD_SLT_SURF,        ONLY: LVARSIG_SLT, CSLTYN, NSLTMDE,  NSLT_MDEBEG, LRGFIX_SLT
@@ -128,24 +98,23 @@ USE MODD_SURF_PAR,        ONLY: XUNDEF, NUNDEF
 USE MODD_ASSIM_GARDEN,    ONLY: LASSIM, CASSIM
 USE MODD_AGRI_GARDEN,     ONLY: LAGRIP, XTHRESHOLD
 USE MODD_AGRI_GARDEN_n,   ONLY: NIRRINUM, XTHRESHOLDSPT, LIRRIDAY, LIRRIGATE
-USE MODD_SGH_PAR,         ONLY: NDIMTAB, XICE_DEPH_MAX, XF_DECAY
+USE MODD_SGH_PAR,         ONLY: NDIMTAB, XICE_DEPH_MAX, XF_DECAY, XHORT_DEPTH
 USE MODD_DEEPSOIL_GARDEN, ONLY: LPHYSDOMC, LDEEPSOIL, XTDEEP_CLI, XGAMMAT_CLI
 USE MODD_CSTS,            ONLY: XCPD, XLVTT, XLSTT
 USE MODD_SURF_ATM,        ONLY: LCPL_ARP, LCPL_ESM
-USE MODD_SGH_PAR,         ONLY: NDIMTAB
 !
+USE MODN_TEB_GARDEN_n,    ONLY : XTSTEP
 USE MODI_INIT_IO_SURF_n
 USE MODI_DEFAULT_ISBA
 USE MODI_DEFAULT_CH_DEP
-USE MODI_DEFAULT_DST_n
 USE MODI_READ_DEFAULT_TEB_GARDEN_n
 USE MODI_ALLOCATE_TEB_GARDEN
+USE MODI_CO2_TEB_GARDEN_INIT_n
 USE MODI_ALLOC_DIAG_TEB_GARDEN
 USE MODI_READ_TEB_GARDEN_CONF_n
 USE MODI_READ_TEB_GARDEN_n
-USE MODI_READ_TEB_GARDEN_CANOPY_n
 USE MODI_READ_PGD_TEB_GARDEN_n
-USE MODI_CONVERT_COVER_ISBA
+USE MODI_CONVERT_PATCH_ISBA
 USE MODI_INIT_FROM_DATA_GRDN_n
 USE MODI_CH_INIT_NAMES
 USE MODI_SUBSCALE_Z0EFF
@@ -153,8 +122,6 @@ USE MODI_DRY_WET_SOIL_ALBEDOS
 USE MODI_SOIL_ALBEDO
 USE MODI_INIT_SNOW_LW
 USE MODI_AVG_ALBEDO_EMIS_GARDEN
-!USE MODI_CARBON_INIT
-!USE MODI_CO2_INIT_n
 USE MODI_THRMCONDZ
 USE MODI_HEATCAPZ
 USE MODI_EMIS_FROM_VEG
@@ -163,10 +130,9 @@ USE MODI_Z0V_FROM_LAI
 USE MODI_SURF_PATCH
 USE MODI_DIAG_TEB_GARDEN_INIT_n
 USE MODI_END_IO_SURF_n
-USE MODI_READ_SURF
 USE MODI_READ_PREP_GARDEN_SNOW
-!USE MODI_READ_PREP_ISBA_CARBON
 USE MODI_CH_INIT_DEP_ISBA_n
+USE MODI_DEFAULT_CH_BIO_FLUX
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 USE MODI_DST_INIT_NAMES
@@ -174,14 +140,24 @@ USE MODI_DST_INIT_MODES
 USE MODI_SLT_INIT_NAMES
 USE MODI_SLT_INIT_MODES
 USE MODI_GET_LUOUT
-USE MODI_EXP_DECAY_SOIL
+USE MODI_EXP_DECAY_SOIL_FR
+USE MODI_EXP_DECAY_SOIL_DIF
 USE MODI_SET_ROUGH
 !
 USE MODE_SOIL
-
+!
+USE MODI_SET_SURFEX_FILEIN
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
+!
+USE MODI_GET_1D_MASK
+!
+USE MODI_INIT_DST_n
+!
+USE MODI_INIT_SLT_n
 !
 IMPLICIT NONE
 !
@@ -217,37 +193,36 @@ INTEGER           :: ICH      ! unit of input chemistry file
 !
 INTEGER           :: IDECADE  ! decade of simulation
 !
-INTEGER :: JLAYER  ! loop counter on layers
-INTEGER :: JPATCH  ! loop counter on tiles
-INTEGER :: JVEGTYPE  ! loop counter on vegtypes
-INTEGER :: IRESP   ! return code
+INTEGER :: JLAYER   ! loop counter on layers
+INTEGER :: JPATCH   ! loop counter on tiles
+INTEGER :: JVEGTYPE ! loop counter on vegtypes
 !
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZWG1 ! work array for surface water content
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZTG1 ! work array for surface temperature
 REAL, DIMENSION(SIZE(PCO2))       :: ZCO2  ! CO2 concentration  (kg/kg)
-REAL, DIMENSION(:)  , ALLOCATABLE :: ZM
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZF
-REAL                              :: ZTSTEP
+REAL, DIMENSION(:), ALLOCATABLE   :: ZWORK
+INTEGER, DIMENSION(:,:), ALLOCATABLE :: IWORK
 REAL                              :: ZOUT_TSTEP
+INTEGER                           :: IDEPTH
 !
-CHARACTER(LEN=6)                  :: HCH_DRY_DEP            !  deposition scheme
-CHARACTER(LEN=3)                  :: HRAIN 
-LOGICAL                           :: OCH_BIO_FLUX
-LOGICAL                           :: OCANOPY_DRAG
-LOGICAL                           :: OGLACIER
-LOGICAL                           :: OTRIP
-LOGICAL                           :: OFLOOD
+CHARACTER(LEN=3)                  :: YRAIN 
+LOGICAL                           :: GCANOPY_DRAG
+LOGICAL                           :: GGLACIER
+LOGICAL                           :: GTRIP
+LOGICAL                           :: GFLOOD
+LOGICAL                           :: GVEGUPD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !               Initialisation for IO
 !
-IF (LHOOK) CALL DR_HOOK('MODI_INIT_TEB_GARDEN_N:INIT_TEB_GARDEN_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INIT_TEB_GARDEN_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 IF (HTEST/='OK') THEN
-  CALL ABOR1_SFX('INIT_ISBAN: FATAL ERROR DURING ARGUMENT TRANSFER')
+  CALL ABOR1_SFX('INIT_TEB_GARDEN_N: FATAL ERROR DURING ARGUMENT TRANSFER')
 END IF
 !
 !               Other little things
@@ -271,16 +246,15 @@ IF (LNAM_READ) THEN
  !             because they are already in init_teb.f90 (these options are 
  !             forced to the same values for TEB and urban green areas)
  !
- CALL DEFAULT_ISBA(ZTSTEP, ZOUT_TSTEP,                         &
-                    CROUGH,CRUNOFF,CALBEDO,CSCOND,              &
-                    CC1DRY, CSOILFRZ, CDIFSFCOND, CSNOWRES,     &
-                    CCPSURF, XCGMAX, CKSAT, CTOPREG,            &
-                    HRAIN, CHORT, OFLOOD, OTRIP , OGLACIER,     &
-                    OCANOPY_DRAG                                ) 
- !                  
- !       LCH_BIO_FLUX is added in MODD_CH_TEB_n
+ CALL DEFAULT_ISBA(XTSTEP, ZOUT_TSTEP,                           &
+                     CROUGH,CRUNOFF,CALBEDO,CSCOND,              &
+                     CC1DRY, CSOILFRZ, CDIFSFCOND, CSNOWRES,     &
+                     CCPSURF, XCGMAX, XCDRAG, CKSAT, CSOM,       &
+                     CTOPREG, YRAIN, CHORT, GFLOOD, GTRIP,       &
+                     GGLACIER, GCANOPY_DRAG, GVEGUPD             )                  
  !
- CALL DEFAULT_CH_BIO_FLUX(LCH_BIO_FLUX)            
+ CALL DEFAULT_CH_DEP(CCH_DRY_DEP)
+ CALL DEFAULT_CH_BIO_FLUX(LCH_BIO_FLUX)
  !
 ENDIF
 !        0.2. Defaults from file header
@@ -296,35 +270,15 @@ CALL READ_TEB_GARDEN_CONF_n(HPROGRAM)
 !
 IF (HINIT=='PRE') CALL READ_PREP_GARDEN_SNOW(HPROGRAM,TSNOW%SCHEME,TSNOW%NLAYER) 
 !
-!* initialization of soil carbon scheme
 !
-!IF (HINIT=='PRE') THEN
+!-----------------------------------------------------------------------------------------------------
+! READ PGD FILE
+!-----------------------------------------------------------------------------------------------------
 !
-!  CALL READ_PREP_ISBA_CARBON(HPROGRAM,CRESPSL)
+!         Initialisation for IO
 !
-!  IF (CRESPSL=='CNT') THEN
-!    NNLITTER = 2
-!    NNLITTLEVS = 2
-!    NNSOILCARB = 3
-!  ELSE
-!    NNLITTER = 0
-!    NNLITTLEVS = 0
-!    NNSOILCARB = 0
-!  ENDIF
-!
-!ELSEIF (HINIT=='ALL') THEN
-!
-!  CALL INIT_IO_SURF_n(HPROGRAM,'NATURE','ISBA  ','READ ')
-!  CALL READ_SURF(HPROGRAM,'RESPSL',CRESPSL,IRESP)
-!  CALL READ_SURF(HPROGRAM,'NLITTER',NNLITTER,IRESP)
-!  CALL READ_SURF(HPROGRAM,'NLITTLEVS',NNLITTLEVS,IRESP)
-!  CALL READ_SURF(HPROGRAM,'NSOILCARB',NNSOILCARB,IRESP)
-!  CALL END_IO_SURF_n(HPROGRAM)
-!
-!ENDIF                                               
-!
-!* other general options
-!-------------------------------------------------------------------------------
+CALL SET_SURFEX_FILEIN(HPROGRAM,'PGD ') ! change input file name to pgd name
+CALL INIT_IO_SURF_n(HPROGRAM,'TOWN  ','TEB   ','READ ')
 !
 !*       2.     Physiographic fields
 !               --------------------
@@ -334,21 +288,28 @@ IF (HINIT=='PRE') CALL READ_PREP_GARDEN_SNOW(HPROGRAM,TSNOW%SCHEME,TSNOW%NLAYER)
 !               ---------------------------------
 !
 CALL READ_PGD_TEB_GARDEN_n(HPROGRAM)
-IF ( CPHOTO/='NON' .AND. NPATCH/=12) THEN
-  CALL ABOR1_SFX('INIT_TEB_GARDENN: INCONSISTENCY BETWEEN CPHOTO AND NPATCH')
-ENDIF   
+!
+!         End of IO
+!
+CALL END_IO_SURF_n(HPROGRAM)
+CALL SET_SURFEX_FILEIN(HPROGRAM,'PREP') ! restore input file name
+!
+!-----------------------------------------------------------------------------------------------------
+! END READ PGD FILE
+!-----------------------------------------------------------------------------------------------------
+!  
 IF ( CPHOTO/='LAI' .AND. CPHOTO/='LST' .AND. CPHOTO/='NIT' .AND. LAGRIP) THEN
-  CALL ABOR1_SFX('INIT_ISBAN: INCONSISTENCY BETWEEN CPHOTO AND LAGRIP')
+  CALL ABOR1_SFX('INIT_TEB_GARDEN_N: INCONSISTENCY BETWEEN CPHOTO AND LAGRIP')
 ENDIF
 IF (HINIT=='PRE' .AND. TSNOW%SCHEME.NE.'3-L' .AND. TSNOW%SCHEME.NE.'CRO' .AND. CISBA=='DIF') THEN
-    CALL ABOR1_SFX("INIT_ISBAN: WITH CISBA = DIF, CSNOW MUST BE 3-L OR CRO")
+    CALL ABOR1_SFX("INIT_TEB_GARDEN_N: WITH CISBA = DIF, CSNOW MUST BE 3-L OR CRO")
 ENDIF
 !
 !
 !* allocation of urban green area variables
 !
 CALL ALLOCATE_TEB_GARDEN(HINIT, KI, NVEGTYPE, NGROUND_LAYER,      &
-                          NPATCH, KSW, NDIMTAB) 
+                           NPATCH, KSW, NDIMTAB)  
 !
 !
 !
@@ -361,108 +322,106 @@ ELSE
   IDECADE = 1
 END IF
 !
-XGARDEN=XUNDEF
-XLAI=XUNDEF
-XVEG=XUNDEF
-XRSMIN=XUNDEF
-XGAMMA=XUNDEF
-XWRMAX_CF=XUNDEF
-XRGL=XUNDEF
-XCV=XUNDEF
-XDG=XUNDEF
-XROOTFRAC=XUNDEF
-XZ0=XUNDEF
-XZ0_O_Z0H=XUNDEF
-XALBNIR_VEG=XUNDEF
-XALBVIS_VEG=XUNDEF
-XALBUV_VEG=XUNDEF
-XEMIS=XUNDEF
-XVEGTYPE=XUNDEF
-XGMES=XUNDEF
-XRE25=XUNDEF
-XBSLAI=XUNDEF
-XLAIMIN=XUNDEF
-XSEFOLD=XUNDEF
-XGC=XUNDEF
-XDMAX=XUNDEF
-XF2I=XUNDEF
-LSTRESS=.FALSE.
-XH_TREE=XUNDEF
-XCE_NITRO=XUNDEF
-XCF_NITRO=XUNDEF
-XCNA_NITRO=XUNDEF
-XWATSUP=XUNDEF
-XIRRIG=XUNDEF
-TSEED(:,:)%TDATE%YEAR  = NUNDEF
-TSEED(:,:)%TDATE%MONTH = NUNDEF
-TSEED(:,:)%TDATE%DAY   = NUNDEF
-TSEED(:,:)%TIME        = 0.
-TREAP(:,:)%TDATE%YEAR  = NUNDEF
-TREAP(:,:)%TDATE%MONTH = NUNDEF
-TREAP(:,:)%TDATE%DAY   = NUNDEF
-TREAP(:,:)%TIME        = 0.
-
 !
-IF (LECOCLIMAP) THEN
-  CALL CONVERT_COVER_ISBA(CISBA,IDECADE,XCOVER,CPHOTO,'GRD',  &
-                           XGARDEN,XVEG,                       &
-                           XLAI,XRSMIN,XGAMMA,XWRMAX_CF,       &
-                           XRGL,XCV,XDG,XZ0,XZ0_O_Z0H,         &
-                           XALBNIR_VEG,XALBVIS_VEG,            &
-                           XALBUV_VEG,XEMIS,                   &
-                           XVEGTYPE,XROOTFRAC,                 &
-                           XGMES,XBSLAI,XLAIMIN,XSEFOLD,XGC,   &
-                           XDMAX, XF2I, LSTRESS, XH_TREE,XRE25,&
-                           XCE_NITRO,XCF_NITRO,XCNA_NITRO,     &
-                           TSEED, TREAP, XWATSUP,XIRRIG        ) 
+IF (.NOT. LPAR_GARDEN) THEN        
+  CALL CONVERT_PATCH_ISBA(CISBA,IDECADE,XCOVER,CPHOTO,                         &
+                        'GRD',PVEG=XVEG,PLAI=XLAI,                             &
+                        PRSMIN=XRSMIN,PGAMMA=XGAMMA,PWRMAX_CF=XWRMAX_CF,       &
+                        PRGL=XRGL,PCV=XCV,PSOILGRID=XSOILGRID,                 &
+                        PDG=XDG,KWG_LAYER=NWG_LAYER,PDROOT=XDROOT,PDG2=XDG2,   &
+                        PZ0=XZ0,PZ0_O_Z0H=XZ0_O_Z0H,                           &
+                        PALBNIR_VEG=XALBNIR_VEG,PALBVIS_VEG=XALBVIS_VEG,       &
+                        PALBUV_VEG=XALBUV_VEG,PEMIS_ECO=XEMIS,                 &
+                        PVEGTYPE=XVEGTYPE,PROOTFRAC=XROOTFRAC,                 &
+                        PGMES=XGMES,PBSLAI=XBSLAI,PLAIMIN=XLAIMIN,             &
+                        PSEFOLD=XSEFOLD,PGC=XGC,                               &
+                        PDMAX=XDMAX,PF2I=XF2I,OSTRESS=LSTRESS,PH_TREE=XH_TREE, &
+                        PRE25=XRE25,PCE_NITRO=XCE_NITRO,PCF_NITRO=XCF_NITRO,   &
+                        PCNA_NITRO=XCNA_NITRO,PD_ICE=XD_ICE,TPSEED=TSEED,      &
+                        TPREAP=TREAP,PWATSUP=XWATSUP,PIRRIG=XIRRIG             )
 ELSE
- CALL INIT_FROM_DATA_GRDN_n(IDECADE,CPHOTO,                   &
-                           XVEG,                               &
-                           XLAI,XRSMIN,XGAMMA,XWRMAX_CF,       &
-                           XRGL,XCV,XDG,XZ0,XZ0_O_Z0H,         &
-                           XALBNIR_VEG,XALBVIS_VEG,            &
-                           XALBUV_VEG,XEMIS,                   &
-                           XVEGTYPE,XROOTFRAC,                 &
-                           XGMES,XBSLAI,XLAIMIN,XSEFOLD,XGC,   &
-                           XDMAX, XF2I, LSTRESS, XH_TREE,XRE25,&
-                           XCE_NITRO,XCF_NITRO,XCNA_NITRO      ) 
+ CALL INIT_FROM_DATA_GRDN_n(IDECADE,CPHOTO,                     &
+                            XVEG,                               &
+                            XLAI,XRSMIN,XGAMMA,XWRMAX_CF,       &
+                            XRGL,XCV,XDG,XD_ICE,XZ0,XZ0_O_Z0H,  &
+                            XALBNIR_VEG,XALBVIS_VEG,            &
+                            XALBUV_VEG,XEMIS,                   &
+                            XVEGTYPE,XROOTFRAC,                 &
+                            XGMES,XBSLAI,XLAIMIN,XSEFOLD,XGC,   &
+                            XDMAX, XF2I, LSTRESS, XH_TREE,XRE25,&
+                            XCE_NITRO,XCF_NITRO,XCNA_NITRO      )  
+!
 END IF
 !
 WHERE (XGARDEN(:)==0.)
-  XVEG(:,1)=0.
-  XLAI(:,1)=0.
-  XRSMIN(:,1)=40.
-  XGAMMA(:,1)=0.
-  XWRMAX_CF(:,1)=0.2
-  XRGL(:,1)=100.
-  XCV(:,1)=2.E-5
-  XZ0(:,1)=0.013
-  XZ0_O_Z0H(:,1)=10.
+  XVEG       (:,1)=0.
+  XLAI       (:,1)=0.
+  XRSMIN     (:,1)=40.
+  XGAMMA     (:,1)=0.
+  XWRMAX_CF  (:,1)=0.2
+  XRGL       (:,1)=100.
+  XCV        (:,1)=2.E-5
+  XZ0        (:,1)=0.013
+  XZ0_O_Z0H  (:,1)=10.
   XALBNIR_VEG(:,1)=0.30
   XALBVIS_VEG(:,1)=0.30
-  XALBUV_VEG(:,1)=0.06
-  XEMIS(:,1)=0.94
-  XGMES(:,1)=0.020
-  XBSLAI(:,1)=0.36
-  XLAIMIN(:,1)=0.3
-  XSEFOLD(:,1)=90*86400.
-  XGC(:,1)=0.00025
-  XDMAX(:,1)=0.1
-  XF2I(:,1)=0.3
-  XH_TREE(:,1)=0.
-  XRE25(:,1)=3.6E-7
-  XCE_NITRO(:,1)=7.68
-  XCF_NITRO(:,1)=-4.33
-  XCNA_NITRO(:,1)=1.3
-END WHERE
-DO JLAYER=1,NGROUND_LAYER
-  WHERE (XGARDEN(:)==0)
-    XDG(:,JLAYER,1)=0.2*JLAYER
-    XROOTFRAC(:,JLAYER,1)=0.2
+  XALBUV_VEG (:,1)=0.06
+  XEMIS      (:,1)=0.94
+ENDWHERE
+IF (CPHOTO/='NON') THEN
+  WHERE (XGARDEN(:)==0.)
+    XH_TREE(:,1)=0.    
+    XRE25  (:,1)=3.6E-7
+    XLAIMIN(:,1)=0.3
+    XBSLAI (:,1)=0.36
+    XSEFOLD(:,1)=90*86400.
+    XGMES  (:,1)=0.020
+    XGC    (:,1)=0.00025
   END WHERE
-ENDDO
+  IF (CPHOTO/='AGS' .AND. CPHOTO/='LAI') THEN
+    WHERE (XGARDEN(:)==0.)
+      XF2I (:,1)=0.3          
+      XDMAX(:,1)=0.1
+    END WHERE
+    IF (CPHOTO=='NIT' .OR. CPHOTO=='NCB') THEN
+      WHERE (XGARDEN(:)==0.)
+        XCE_NITRO (:,1)=7.68
+        XCF_NITRO (:,1)=-4.33
+        XCNA_NITRO(:,1)=1.3
+      END WHERE
+    ENDIF
+  ENDIF
+ENDIF
+IF(CISBA/='DIF')THEN
+  DO JLAYER=1,NGROUND_LAYER
+    WHERE (XGARDEN(:)==0.)
+      XDG(:,JLAYER,1)=0.2*JLAYER
+    END WHERE
+  ENDDO
+ELSE
+  WHERE (XGARDEN(:)==0.)
+      XDG(:,1,1)=0.01
+      XDG(:,2,1)=0.04
+      XROOTFRAC(:,1,1)=0.
+      XROOTFRAC(:,2,1)=0.
+  END WHERE        
+  DO JLAYER=3,NGROUND_LAYER
+    WHERE (XGARDEN(:)==0.)
+      XDG(:,JLAYER,1)=0.1*(JLAYER-2)
+      XROOTFRAC(:,JLAYER,1)=0.
+    END WHERE
+  ENDDO        
+  WHERE (XGARDEN(:)==0.) 
+       NWG_LAYER(:,1)=NGROUND_LAYER
+       XDROOT   (:,1)=0.0
+       XDG2     (:,1)=XDG(:,NGROUND_LAYER-1,1)
+  ENDWHERE
+ENDIF  
+WHERE (XGARDEN(:)==0.) 
+   XD_ICE   (:,1)=0.8*XDG(:,2,1)
+END WHERE
 DO JVEGTYPE=1,NVEGTYPE
-  WHERE (XGARDEN(:)==0)
+  WHERE (XGARDEN(:)==0.)
     XVEGTYPE(:,JVEGTYPE)=0.
     XVEGTYPE(:,1)=1.
   END WHERE
@@ -518,35 +477,11 @@ IF (LAGRIP) THEN
    END DO
 END IF
 !
+!-------------------------------------------------------------------------------
 !
+!         Initialisation for IO
 !
-!!*       2.8    Additional fields for ISBA-AGS:
-!!               ------------------------------                        
-!!
-!IF(CPHOTO /= 'NON' .AND. HINIT == 'ALL') THEN
-!  ZCO2(:) = PCO2(:) / PRHOA(:)
-!  CALL CO2_INIT_n(ZCO2)
-!END IF
-!
-!
-!*       2.9    Nitrogen version for isbaAgs
-!               ------------------------------                        
-!
-!IF (CPHOTO=='NIT' .OR. CPHOTO=='NCB') THEN
-!  WHERE ((XCE_NITRO (:,:)*XCNA_NITRO(:,:)+XCF_NITRO (:,:)) /= 0. )
-!      XBSLAI_NITRO(:,:) = 1. / (XCE_NITRO (:,:)*XCNA_NITRO(:,:)+XCF_NITRO (:,:))
-!  ELSEWHERE
-!      XBSLAI_NITRO(:,:) = XUNDEF
-!  ENDWHERE
-!ENDIF
-!!
-!!
-!!*       2.10   Soil carbon
-!!               -----------                        
-!!
-!IF (CRESPSL=='CNT' .AND. HINIT == 'ALL') THEN
-!  CALL CARBON_INIT(CPHOTO, CRESPSL, NNBIOMASS, NNLITTER, NNLITTLEVS, NNSOILCARB)
-!ENDIF
+CALL INIT_IO_SURF_n(HPROGRAM,'TOWN  ','TEB   ','READ ')
 !
 !-------------------------------------------------------------------------------
 !
@@ -559,9 +494,9 @@ END IF
 IF (KSV /= 0) THEN
   ALLOCATE(CSV(KSV))
   CALL CH_INIT_NAMES(ILUOUT,HSV,NBEQ,NAEREQ,CSV,&
-                      NSV_CHSBEG,NSV_CHSEND, &
-                      NSV_AERBEG, NSV_AEREND,&
-                      LVARSIGI, LVARSIGJ) 
+                       NSV_CHSBEG,NSV_CHSEND, &
+                       NSV_AERBEG, NSV_AEREND,&
+                       LVARSIGI, LVARSIGJ)  
 
   IF (NBEQ > 0 ) THEN
     ALLOCATE(CCH_NAMES(NBEQ))
@@ -582,26 +517,26 @@ IF (KSV /= 0) THEN
   END IF
 
    CALL DST_INIT_NAMES(         &
-         ILUOUT,                   &!I [idx] index of writing unit
-         HSV,                     &!I [char] list of scalar variables
-         NDSTEQ,                  &!O [nbr] number of dust related tracers
-         NSV_DSTBEG,              &!O [idx] first dust related scalar variable
-         NSV_DSTEND,              &!O [idx] last dust related scalar variable
-         LVARSIG,                 &!O type of standard deviation (fixed or variable)
-         LRGFIX_DST,              &!O type of mean radius (fixed or variable)        
-         CDSTYN                  &!O [char] Y/N, are dust related scalars present?
-         ) 
+          ILUOUT,                   &!I [idx] index of writing unit
+          HSV,                     &!I [char] list of scalar variables
+          NDSTEQ,                  &!O [nbr] number of dust related tracers
+          NSV_DSTBEG,              &!O [idx] first dust related scalar variable
+          NSV_DSTEND,              &!O [idx] last dust related scalar variable
+          LVARSIG,                 &!O type of standard deviation (fixed or variable)
+          LRGFIX_DST,              &!O type of mean radius (fixed or variable)        
+          CDSTYN                  &!O [char] Y/N, are dust related scalars present?
+          )  
 
     IF (NDSTEQ >=1) THEN
    CALL DST_INIT_MODES(         &
-         NDSTEQ,                   &!I [nbr] number of dust related variables in scalar list
-         NSV_DSTBEG,              &!I [idx] index of first dust related variable in scalar list
-         NSV_DSTEND,              &!I [idx] index of last dust related variable in scalar list
-         LVARSIG,                 &!I type of standard deviation (fixed or variable)
-         LRGFIX_DST,              &!O type of mean radius (fixed or variable)        
-         NDST_MDEBEG,             &!O [idx] index of mass for first mode in scalar list
-         NDSTMDE                 &!O [nbr] number of modes to be transported
-         ) 
+          NDSTEQ,                   &!I [nbr] number of dust related variables in scalar list
+          NSV_DSTBEG,              &!I [idx] index of first dust related variable in scalar list
+          NSV_DSTEND,              &!I [idx] index of last dust related variable in scalar list
+          LVARSIG,                 &!I type of standard deviation (fixed or variable)
+          LRGFIX_DST,              &!O type of mean radius (fixed or variable)        
+          NDST_MDEBEG,             &!O [idx] index of mass for first mode in scalar list
+          NDSTMDE                 &!O [nbr] number of modes to be transported
+          )  
      IF(.NOT. ASSOCIATED(CDSTNAMES)) ALLOCATE (CDSTNAMES(NDSTEQ))
      CDSTNAMES(:) = HSV(NSV_DSTBEG:NSV_DSTEND)
      ALLOCATE (XSFDST(KI,NDSTEQ,NPATCH))  !Output array
@@ -615,26 +550,26 @@ IF (KSV /= 0) THEN
     END IF
 
    CALL SLT_INIT_NAMES(         &
-         ILUOUT,                   &!I [idx] index of writing unit
-         HSV,                     &!I [char] list of scalar variables
-         NSLTEQ,                  &!O [nbr] number of sea salt related tracers
-         NSV_SLTBEG,              &!O [idx] first sea salt related scalar variable
-         NSV_SLTEND,              &!O [idx] last sea salt related scalar variable
-         LVARSIG_SLT,             &!O type of standard deviation (fixed or variable)
-         LRGFIX_SLT,              &!O type of mean radius (fixed or variable)        
-         CSLTYN                  &!O [char] Y/N, are sea salt related scalars present?
-         ) 
+          ILUOUT,                   &!I [idx] index of writing unit
+          HSV,                     &!I [char] list of scalar variables
+          NSLTEQ,                  &!O [nbr] number of sea salt related tracers
+          NSV_SLTBEG,              &!O [idx] first sea salt related scalar variable
+          NSV_SLTEND,              &!O [idx] last sea salt related scalar variable
+          LVARSIG_SLT,             &!O type of standard deviation (fixed or variable)
+          LRGFIX_SLT,              &!O type of mean radius (fixed or variable)        
+          CSLTYN                  &!O [char] Y/N, are sea salt related scalars present?
+          )  
 
     IF (NSLTEQ >=1) THEN
    CALL SLT_INIT_MODES(         &
-         NSLTEQ,                   &!I [nbr] number of sea salt related variables in scalar list
-         NSV_SLTBEG,              &!I [idx] index of first sea salt related variable in scalar list
-         NSV_SLTEND,              &!I [idx] index of last sea salt related variable in scalar list
-         LVARSIG_SLT,             &!I type of standard deviation (fixed or variable)
-         LRGFIX_SLT,              &!O type of mean radius (fixed or variable)
-         NSLT_MDEBEG,             &!O [idx] index of mass for first mode in scalar list
-         NSLTMDE                 &!O [nbr] number of modes to be transported
-         ) 
+          NSLTEQ,                   &!I [nbr] number of sea salt related variables in scalar list
+          NSV_SLTBEG,              &!I [idx] index of first sea salt related variable in scalar list
+          NSV_SLTEND,              &!I [idx] index of last sea salt related variable in scalar list
+          LVARSIG_SLT,             &!I type of standard deviation (fixed or variable)
+          LRGFIX_SLT,              &!O type of mean radius (fixed or variable)
+          NSLT_MDEBEG,             &!O [idx] index of mass for first mode in scalar list
+          NSLTMDE                 &!O [nbr] number of modes to be transported
+          )  
      IF(.NOT. ASSOCIATED(CSLTNAMES)) ALLOCATE (CSLTNAMES(NSLTEQ))
      CSLTNAMES(:) = HSV(NSV_SLTBEG:NSV_SLTEND)
      ALLOCATE (XSFSLT(KI,NSLTEQ,NPATCH))  !Output array
@@ -656,56 +591,30 @@ ENDIF
 !               ---------------------------
 !
 CALL SUBSCALE_Z0EFF(XAOSIP,XAOSIM,XAOSJP,XAOSJM,         &
-                     XHO2IP,XHO2IM,XHO2JP,XHO2JM,XZ0,     &
-                     XZ0EFFIP,XZ0EFFIM,XZ0EFFJP,XZ0EFFJM, &
-                     XZ0REL                               ) 
+                      XHO2IP,XHO2IM,XHO2JP,XHO2JM,XZ0,     &
+                      XZ0EFFIP,XZ0EFFIM,XZ0EFFJP,XZ0EFFJM, &
+                      XZ0REL                               )  
 !
 !-------------------------------------------------------------------------------
 !
-!*       5.     Soil characteristics:
-!               --------------------
-!
-DO JLAYER=1,NGROUND_LAYER
-  XWWILT(:,JLAYER) = WWILT_FUNC(XCLAY(:,JLAYER))
-  XWFC  (:,JLAYER) = WFC_FUNC  (XCLAY(:,JLAYER))
-  XWSAT (:,JLAYER) = WSAT_FUNC (XSAND(:,JLAYER))
-END DO
-
-!  
-XTAUICE(:) = XTAU_ICE
-!
-IF (CISBA == 'DIF') THEN
-  DO JPATCH=1,NPATCH
-    XRUNOFFD(:,JPATCH) = XDG(:,NGROUND_LAYER-1,JPATCH)
-  END DO
-ELSE
-  DO JPATCH=1,NPATCH
-    XRUNOFFD(:,JPATCH) = XDG(:,2,JPATCH)
-  END DO
-ENDIF
-!
-DO JLAYER=1,NGROUND_LAYER
-  XBCOEF  (:,JLAYER) = BCOEF_FUNC(XCLAY(:,JLAYER))
-END DO
-!
-IF (CSCOND=='PL98'.OR.CISBA=='DIF') THEN
-  ! 
-  CALL HEATCAPZ(XSAND,XWSAT,XHCAPSOIL)
-ELSE
-END IF
-
-IF (CSCOND=='PL98') THEN
-  CALL THRMCONDZ(XSAND,XWSAT,XCONDDRY,XCONDSLD)
-ELSE
-END IF
-
+!*       5.1     Soil hydraulic characteristics:
+!                -------------------------------
+!      
+!        
 DO JLAYER=1,NGROUND_LAYER
    DO JPATCH=1,NPATCH
-      XCONDSAT(:,JLAYER,JPATCH) = HYDCONDSAT_FUNC(XCLAY(:,JLAYER),XSAND(:,JLAYER))
+      XCONDSAT(:,JLAYER,JPATCH) = HYDCONDSAT_FUNC(XCLAY(:,JLAYER),XSAND(:,JLAYER),CPEDOTF)
    ENDDO
-   XMPOTSAT(:,JLAYER) = MATPOTSAT_FUNC (XSAND(:,JLAYER))
-END DO
-
+   XBCOEF  (:,JLAYER) = BCOEF_FUNC     (XCLAY(:,JLAYER),XSAND(:,JLAYER),CPEDOTF)
+   XMPOTSAT(:,JLAYER) = MATPOTSAT_FUNC (XCLAY(:,JLAYER),XSAND(:,JLAYER),CPEDOTF)
+   XWSAT   (:,JLAYER) = WSAT_FUNC (XCLAY(:,JLAYER),XSAND(:,JLAYER),CPEDOTF)
+   XWWILT  (:,JLAYER) = WWILT_FUNC(XCLAY(:,JLAYER),XSAND(:,JLAYER),CPEDOTF)
+   XWFC    (:,JLAYER) = WFC_FUNC  (XCLAY(:,JLAYER),XSAND(:,JLAYER),CPEDOTF)
+   XW33    (:,JLAYER) = W33_FUNC  (XCLAY(:,JLAYER),XSAND(:,JLAYER),CPEDOTF)
+END DO   
+!
+XTAUICE(:) = XTAU_ICE
+!
 IF (CISBA=='2-L' .OR. CISBA=='3-L') THEN
   XCGSAT(:)  = CGSAT_FUNC(XCLAY(:,1),XSAND(:,1))
   XC4B(:)    = C4B_FUNC(XCLAY(:,1))
@@ -717,93 +626,237 @@ IF (CISBA=='2-L' .OR. CISBA=='3-L') THEN
     XC1SAT(:,JPATCH) = C1SAT_FUNC(XCLAY(:,1))
     XC2REF(:,JPATCH) = C2REF_FUNC(XCLAY(:,1))          
     XC4REF(:,JPATCH) = C4REF_FUNC(XCLAY(:,1),XSAND(:,1),       &
-                                   XDG(:,2,            JPATCH), &
-                                   XDG(:,NGROUND_LAYER,JPATCH)  ) 
+                                  XDG(:,2,            JPATCH), &
+                                  XDG(:,NGROUND_LAYER,JPATCH)  )
     XC3     (:,1,JPATCH) = C3_FUNC(XCLAY(:,1))
     XC3     (:,2,JPATCH) = C3_FUNC(XCLAY(:,2))
-
   END DO
+
 END IF
 !
-!-------------------------------------------------------------------------------
+!*       5.2     Soil thermal characteristics:
+!               --------------------------------
+!
 XPCPS(:,:) = XCPD
 XPLVTT(:,:) = XLVTT
 XPLSTT(:,:) = XLSTT
+!
+IF (CSCOND=='PL98'.OR.CISBA=='DIF') THEN
+  ! 
+  CALL HEATCAPZ(XSAND,XWSAT,XHCAPSOIL)
+ELSE
+END IF
+
+IF (CSCOND=='PL98') THEN
+  CALL THRMCONDZ(XSAND,XWSAT,XCONDDRY,XCONDSLD)
+ELSE
+END IF
+!
+!-------------------------------------------------------------------------------
 IF( CCPSURF=='DRY' .AND. LCPL_ARP ) THEN
   CALL ABOR1_SFX('CCPSURF=DRY must not be used with LCPL_ARP')
 ENDIF
 !
-!*       6.1    Initialize of the SGH scheme:'
-!               ------------------------------
+!*       6.1    Initialize hydrology
+!               --------------------
+!
+IF (CISBA=='DIF') THEN
+!
+  DO JLAYER = 1, NGROUND_LAYER
+    IF (ANY((XROOTFRAC(:,JLAYER,:)<0. .OR. XROOTFRAC(:,JLAYER,:)>1.) .AND. XPATCH(:,:).NE.0.)) &
+      CALL ABOR1_SFX('INIT_TEB_GARDENN: WITH CISBA=DIF ROOTFRAC MUST BE DEFINED')
+  ENDDO
+!
+  IF(LPAR_GARDEN)THEN
+    DO JPATCH=1,NPATCH
+        WHERE(XGARDEN(:)/=0.)
+              NWG_LAYER(:,JPATCH)=NGROUND_LAYER 
+              XDG2  (:,JPATCH)=0.0
+              XDROOT(:,JPATCH)=0.0
+        ENDWHERE
+        DO JLAYER=NGROUND_LAYER,1,-1
+           DO JILU=1,KI
+              IF(XGARDEN(JILU)/=0..AND.XROOTFRAC(JILU,JLAYER,JPATCH)>=1.0)THEN
+                 XDG2  (JILU,JPATCH)=XDG(JILU,JLAYER,JPATCH)
+                 XDROOT(JILU,JPATCH)=XDG(JILU,JLAYER,JPATCH)
+              ENDIF
+           ENDDO
+        ENDDO
+     ENDDO
+  ENDIF
+!
+  XDZG  (:,:,:)=XUNDEF
+  XDZDIF(:,:,:)=XUNDEF
+!
+  DO JPATCH=1,NPATCH
+!
+     IF (NSIZE_NATURE_P(JPATCH) == 0 ) CYCLE
+!
+!*   soil layers thicknesses
+     XDZG(:,1,JPATCH) = XDG(:,1,JPATCH)
+     DO JLAYER=2,NGROUND_LAYER
+        DO JILU=1,KI
+           XDZG(JILU,JLAYER,JPATCH)=XDG(JILU,JLAYER,JPATCH)-XDG(JILU,JLAYER-1,JPATCH)
+        ENDDO
+     ENDDO
+!
+!*   distance between consecuative layer mid-points
+     DO JLAYER=1,NGROUND_LAYER
+        DO JILU=1,KI
+           IF(JLAYER<NGROUND_LAYER)THEN
+              XDZDIF(JILU,JLAYER,JPATCH)=0.5*(XDZG(JILU,JLAYER,JPATCH)+XDZG(JILU,JLAYER+1,JPATCH))
+           ELSE
+              XDZDIF(JILU,JLAYER,JPATCH)=0.5*XDZG(JILU,JLAYER,JPATCH) 
+           ENDIF
+        ENDDO
+     ENDDO 
+! 
+  ENDDO
+!
+ENDIF
+!
+XRUNOFFD(:,:)=XUNDEF
+!
+IF (CISBA == 'DIF') THEN
+!  
+! Horton runoff parameter
+!
+  ALLOCATE(IWORK(KI,NPATCH))
+  IWORK(:,:)=NWG_LAYER(:,:)
+!
+  DO JPATCH=1,NPATCH
+!  
+     IF( NSIZE_NATURE_P(JPATCH) == 0 ) CYCLE
+!
+     DO JILU=1,KI
+       IDEPTH=NWG_LAYER(JILU,JPATCH)
+       DO JLAYER=1,IDEPTH-1
+           IF(XPATCH(JILU,JPATCH)>0.0.AND.XDG(JILU,JLAYER,JPATCH)<XHORT_DEPTH)THEN
+              IWORK(JILU,JPATCH)=JLAYER+1
+           ENDIF
+        ENDDO
+     ENDDO
+!
+  END DO
+!  
+  NLAYER_HORT=MAXVAL(IWORK(:,:),IWORK(:,:)/=NUNDEF)
+!  
+! Dunne runoff parameter
+!
+  ALLOCATE(ZWORK(KI))
+  XSOILWGHT(:,:,:) = 0.0
+!
+  IWORK(:,:)=NWG_LAYER(:,:)
+!
+  DO JPATCH=1,NPATCH
+!  
+     IF (NSIZE_NATURE_P(JPATCH) == 0 ) CYCLE
+!
+     DO JILU=1,KI  
+        IDEPTH=NWG_LAYER(JILU,JPATCH)     
+        IF(XDROOT(JILU,JPATCH)>0.0.AND.IDEPTH/=NUNDEF)THEN
+          DO JLAYER=1,IDEPTH-1
+            IF(XROOTFRAC(JILU,JLAYER,JPATCH)<0.90)THEN
+              XRUNOFFD(JILU,JPATCH) = XDG(JILU,JLAYER+1,JPATCH)
+            ENDIF
+          ENDDO
+        ELSEIF(XDROOT(JILU,JPATCH)==0.0.AND.IDEPTH/=NUNDEF)THEN
+          XRUNOFFD(JILU,JPATCH) = MIN(0.6,XDG2(JILU,JPATCH))
+        ENDIF
+     ENDDO
+!
+     ZWORK(:) = 0.0
+     DO JLAYER=1,NGROUND_LAYER
+        DO JILU=1,KI
+           IF(XPATCH(JILU,JPATCH)>0.0)THEN
+             IDEPTH=NWG_LAYER(JILU,JPATCH)
+             IF(JLAYER<=IDEPTH)THEN
+               ZWORK    (JILU              ) = ZWORK(JILU) + XDZG(JILU,JLAYER,JPATCH)  
+               XSOILWGHT(JILU,JLAYER,JPATCH) = MIN(XDZG(JILU,JLAYER,JPATCH), &
+                                               MAX(0.0,XRUNOFFD(JILU,JPATCH)-ZWORK(JILU)+XDZG(JILU,JLAYER,JPATCH)))
+             ENDIF
+             IF(XDG(JILU,JLAYER,JPATCH)<XRUNOFFD(JILU,JPATCH))THEN
+               IWORK(JILU,JPATCH)=JLAYER+1
+             ENDIF
+           ENDIF
+        ENDDO
+     ENDDO
+!  
+  END DO
+!
+  NLAYER_DUN=MAXVAL(IWORK(:,:),IWORK(:,:)/=NUNDEF)
+  DEALLOCATE(ZWORK)
+  DEALLOCATE(IWORK)
+!
+ELSE
+!        
+  DO JPATCH=1,NPATCH
+    WHERE(XPATCH(:,JPATCH)>0.0)
+        XRUNOFFD(:,JPATCH) = XDG(:,2,JPATCH)
+    ENDWHERE
+  END DO
+!  
+  NLAYER_DUN=2
+  NLAYER_HORT=2
+!   
+ENDIF
 !
 !Horton (also used by the flooding sheme)
 !
-XD_ICE (:,:) = XICE_DEPH_MAX
-IF(CISBA=='2-L' .OR. CISBA=='3-L') THEN
-!
-  XD_ICE (:,:) = MIN(XDG(:,2,:),XICE_DEPH_MAX)
-  XKSAT_ICE(:,:) = XCONDSAT(:,1,:)
-  WHERE(XDG(:,2,:)==XUNDEF)
-      XD_ICE (:,:) = XUNDEF
-      XKSAT_ICE(:,:) = XUNDEF
-  ENDWHERE
-!  
-ELSEIF(CHORT=='SGH ')THEN
-  CALL ABOR1_SFX('HORTON RUNOFF (CHORT) NOT IMPLEMENTED IN DIFFUSION SCHEME')
+IF(CISBA/='DIF')THEN
+  XD_ICE   (:,:)=MIN(XDG(:,2,:),XD_ICE(:,:))
+  XD_ICE   (:,:)=MAX(XICE_DEPH_MAX,XD_ICE(:,:))
+  XKSAT_ICE(:,:)=XCONDSAT(:,1,:)
+ELSE
+  XD_ICE   (:,:)=0.0
+  XKSAT_ICE(:,:)=0.0
 ENDIF
 !  
-!Exponential decay
-! 
-ALLOCATE(ZM(KI))
-ALLOCATE(ZF(KI,NPATCH))
 !
-ZM (:)   = XUNDEF
-ZF (:,:) = XUNDEF
+IF(CISBA=='DIF'.AND.CSOM=='SGH')THEN
+  CALL ABOR1_SFX('SUBGRID Soil organic matter effect (CSOM) NOT YET IMPLEMENTED FOR GARDEN')
+ENDIF
 !
-IF(HINIT/='PGD'.AND.HINIT/='PRE'.AND.CKSAT=='SGH')THEN 
-!
-  IF(CRUNOFF=='SGH')THEN
-!   Exponential decay factor calculate using soil properties (eq. 11, Decharme et al., J. Hydrometeor, 2006)
-    DO JPATCH=1,NPATCH
-      WHERE(ZM(:)/=XUNDEF)
-        ZF(:,JPATCH)=(XWSAT(:,1)-XWWILT(:,1))/ZM(:)
-      ELSEWHERE
-        ZF(:,JPATCH)=4.0/XDG(:,2,JPATCH)
-      ENDWHERE
-       ZF(:,JPATCH)=MIN(ZF(:,JPATCH),XF_DECAY)
-    ENDDO
-!
+IF(CKSAT=='SGH' .AND. HINIT/='PRE')THEN 
+  !
+  ALLOCATE(ZF(KI,NPATCH))
+  ZF (:,:) = XUNDEF
+  !  
+  !Soil organic matter effect and/or Exponential decay for DIF option 
+  IF(CISBA=='DIF') THEN
+    ALLOCATE(ZWORK(KI))
+    ZWORK(:) = XUNDEF
+    ZF(:,:) = 4.0/MERGE(XDROOT(:,:),XDG2(:,:),XDROOT(:,:)>0.0) 
   ELSE
-!   Exponential decay factor calculate using soil depth (equivalent to Decharme et al.)
-    IF(CISBA/='DIF')THEN
-      ZF(:,:)=4.0/XDG(:,2,:)
-    ELSE
-      ZF(:,:)=4.0/XDG(:,NGROUND_LAYER-1,:)
-    ENDIF
-    ZF(:,:)=MIN(ZF(:,:),XF_DECAY)
+    WHERE (ZF(:,:)==XUNDEF) ZF(:,:) =  4.0/XDG(:,2,:)
   ENDIF
-!
-  IF(CISBA=='2-L' .OR. CISBA=='3-L') THEN
+  ZF(:,:)=MIN(ZF(:,:),XF_DECAY)
+  !
+  IF(CISBA=='DIF') THEN
+    !   
+    DO JPATCH=1,NPATCH    
+      IF (NSIZE_NATURE_P(JPATCH) == 0 ) CYCLE 
+      ZWORK(:) = MERGE(XDROOT(:,JPATCH),XDG2(:,JPATCH),XDROOT(:,JPATCH)>0.0)      
+      CALL EXP_DECAY_SOIL_DIF(ZF(:,JPATCH),XDG(:,:,JPATCH),NWG_LAYER(:,JPATCH),ZWORK(:),&
+                              XCONDSAT(:,:,JPATCH))   
+    ENDDO  
+    DEALLOCATE(ZWORK)
+
+  !Exponential decay for ISBA-FR option
+  ELSE
 !
     DO JPATCH=1,NPATCH
-       CALL EXP_DECAY_SOIL_FR(CISBA, ZF(:,JPATCH),XC1SAT(:,JPATCH),XC2REF(:,JPATCH), &
-                               XDG(:,:,JPATCH),XD_ICE(:,JPATCH),XC4REF(:,JPATCH),     &
-                               XC3(:,:,JPATCH),XCONDSAT(:,:,JPATCH), XBCOEF(:,:),     &
-                               XKSAT_ICE(:,JPATCH)) 
-    ENDDO
-!
-  ELSEIF(CISBA=='DIF')THEN
-!     
-    DO JPATCH=1,NPATCH
-       CALL EXP_DECAY_SOIL_DIF(ZF(:,JPATCH),XDG(:,:,JPATCH),XROOTFRAC(:,:,JPATCH),XCONDSAT(:,:,JPATCH))
-    ENDDO
-!                
-  ENDIF        
-!                                    
+       IF (NSIZE_NATURE_P(JPATCH) == 0 ) CYCLE
+       CALL EXP_DECAY_SOIL_FR(CISBA, ZF(:,JPATCH),XC1SAT(:,JPATCH),XC2REF(:,JPATCH),    &
+                                XDG(:,:,JPATCH),XD_ICE(:,JPATCH),XC4REF(:,JPATCH),      &
+                                XC3(:,:,JPATCH),XCONDSAT(:,:,JPATCH),XKSAT_ICE(:,JPATCH))  
+    ENDDO                       
+! 
+  ENDIF
+  !  
+  DEALLOCATE(ZF)
+  !
 ENDIF
-!
-DEALLOCATE(ZM)
-DEALLOCATE(ZF)
 !
 !-------------------------------------------------------------------------------
 !
@@ -814,18 +867,17 @@ DEALLOCATE(ZF)
 !* dry and wet bare soil albedos
 !
 CALL DRY_WET_SOIL_ALBEDOS(XSAND(:,1),XCLAY(:,1),                 &
-                           XVEGTYPE,                              &
-                           XALBNIR_DRY,XALBVIS_DRY,XALBUV_DRY,    &
-                           XALBNIR_WET,XALBVIS_WET,XALBUV_WET     ) 
+                            XVEGTYPE,                              &
+                            XALBNIR_DRY,XALBVIS_DRY,XALBUV_DRY,    &
+                            XALBNIR_WET,XALBVIS_WET,XALBUV_WET     )  
 !
 !
 !-------------------------------------------------------------------------------
 !
 IF (HINIT/='ALL') THEN
-  CALL END_IO_SURF_n(HPROGRAM)
-  IF (LHOOK) CALL DR_HOOK('MODI_INIT_TEB_GARDEN_N:INIT_TEB_GARDEN_N',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('INIT_TEB_GARDEN_N',1,ZHOOK_HANDLE)      
   RETURN
-END IF
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !
@@ -889,44 +941,44 @@ DO JPATCH=1,NPATCH
   ZTG1(:,JPATCH) = XTG(:,1,JPATCH)
 END DO
 !
-IF (LECOCLIMAP) THEN
+IF (.NOT. LPAR_GARDEN) THEN
   CALL SOIL_ALBEDO(CALBEDO,                               &
-                    XWSAT(:,1),ZWG1,                       &
-                    XALBVIS_DRY,XALBNIR_DRY,XALBUV_DRY,    &
-                    XALBVIS_WET,XALBNIR_WET,XALBUV_WET,    &
-                    XALBVIS_SOIL,XALBNIR_SOIL,XALBUV_SOIL  ) 
+                     XWSAT(:,1),ZWG1,                       &
+                     XALBVIS_DRY,XALBNIR_DRY,XALBUV_DRY,    &
+                     XALBVIS_WET,XALBNIR_WET,XALBUV_WET,    &
+                     XALBVIS_SOIL,XALBNIR_SOIL,XALBUV_SOIL  )  
 ELSE
   CALL INIT_FROM_DATA_GRDN_n(IDECADE,CPHOTO,              &
-                              PALBNIR_SOIL=XALBNIR_SOIL,   &
-                              PALBVIS_SOIL=XALBVIS_SOIL,   &
-                              PALBUV_SOIL=XALBUV_SOIL      ) 
+                               PALBNIR_SOIL=XALBNIR_SOIL,   &
+                               PALBVIS_SOIL=XALBVIS_SOIL,   &
+                               PALBUV_SOIL=XALBUV_SOIL      )  
 END IF
 !
 !
 !* Initialization of total albedo, emissivity and snow/flood fractions
 !
-XPSN(:,JPATCH)  = 0.0
-XPSNG(:,JPATCH) = 0.0
-XPSNV(:,JPATCH) = 0.0
+XPSN  = 0.0
+XPSNG = 0.0
+XPSNV = 0.0
 !
 !XDIR_ALB_WITH_SNOW = 0.0
 !XSCA_ALB_WITH_SNOW = 0.0
 !
 IF(TSNOW%SCHEME=='EBA')THEN
-   XPSNV_A(:,JPATCH) = 0.0
+   XPSNV_A = 0.0
 ENDIF
 ! 
 CALL AVG_ALBEDO_EMIS_GARDEN(CALBEDO,                                   &
-                                XVEG,XZ0,XLAI,ZTG1,                     &
-                                XPATCH,                                 &
-                                PSW_BANDS,                              &
-                                XALBNIR_VEG,XALBVIS_VEG,XALBUV_VEG,     &
-                                XALBNIR_SOIL,XALBVIS_SOIL,XALBUV_SOIL,  &
-                                XEMIS,                                  &
-                                TSNOW,                                  &
-                                XALBNIR,XALBVIS,XALBUV,                 &
-                                PDIR_ALB, PSCA_ALB,                     &
-                                PEMIS,PTSRAD                            ) 
+                                 XVEG,XZ0,XLAI,ZTG1,                     &
+                                 XPATCH,                                 &
+                                 PSW_BANDS,                              &
+                                 XALBNIR_VEG,XALBVIS_VEG,XALBUV_VEG,     &
+                                 XALBNIR_SOIL,XALBVIS_SOIL,XALBUV_SOIL,  &
+                                 XEMIS,                                  &
+                                 TSNOW,                                  &
+                                 XALBNIR,XALBVIS,XALBUV,                 &
+                                 PDIR_ALB, PSCA_ALB,                     &
+                                 PEMIS,PTSRAD                            )  
 !
 !
 DEALLOCATE(ZWG1)
@@ -937,10 +989,30 @@ DEALLOCATE(ZTG1)
 !*      14.     ISBA diagnostics initialization
 !               -------------------------------
 !
+IF(CPHOTO /= 'NON' .AND. HINIT == 'ALL') THEN
+  IF (LTR_ML) THEN
+    XFAPARC   (:,:) = 0.
+    XFAPIRC   (:,:) = 0.
+    XLAI_EFFC (:,:) = 0.
+    XMUS      (:,:) = 0.
+  ENDIF
+  XABC(:) = 0.
+  XPOI(:) = 0.
+  ZCO2(:) = PCO2(:) / PRHOA(:)
+  CALL CO2_TEB_GARDEN_INIT_n(ZCO2)
+ENDIF  
+!
 CALL DIAG_TEB_GARDEN_INIT_n(HPROGRAM,KI,KSW)
-IF (LHOOK) CALL DR_HOOK('MODI_INIT_TEB_GARDEN_N:INIT_TEB_GARDEN_N',1,ZHOOK_HANDLE)
+!
+!-------------------------------------------------------------------------------
+!
+!         End of IO
+!
+CALL END_IO_SURF_n(HPROGRAM)
+IF (LHOOK) CALL DR_HOOK('INIT_TEB_GARDEN_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
 !
 END SUBROUTINE INIT_TEB_GARDEN_n
+

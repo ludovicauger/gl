@@ -1,39 +1,6 @@
-!!    ########################## 
-      MODULE MODI_BUILD_EMISSTAB_n
-!!    ########################## 
-!!
-!
-INTERFACE
-!
- SUBROUTINE BUILD_EMISSTAB_n(HPROGRAM,KCH,HEMIS_GR_NAME, KNBTIMES,&
-       KEMIS_GR_TIME,KOFFNDX,TPEMISS,KSIZE,KLUOUT, KVERB,PRHODREF) 
-!
-  USE MODD_TYPE_EFUTIL
-!
-  IMPLICIT NONE
-!
-  CHARACTER(LEN=6),                INTENT(IN) :: HPROGRAM
-  INTEGER,                         INTENT(IN) :: KCH
-  CHARACTER(LEN=*),DIMENSION(:),   INTENT(IN) :: HEMIS_GR_NAME
-  INTEGER, DIMENSION(:),           INTENT(IN) :: KNBTIMES
-  INTEGER, DIMENSION(:),           INTENT(IN) :: KEMIS_GR_TIME
-  INTEGER, DIMENSION(:),           INTENT(IN) :: KOFFNDX
-  TYPE(EMISSVAR_T),DIMENSION(:),   INTENT(OUT):: TPEMISS
-  INTEGER,                         INTENT(IN) :: KSIZE
-  INTEGER,                         INTENT(IN) :: KLUOUT  ! output listing channel
-  REAL, DIMENSION(:),              INTENT(IN) :: PRHODREF ! dry density for ref. state
-  
-  INTEGER,                         INTENT(IN) :: KVERB
-!
-  END SUBROUTINE BUILD_EMISSTAB_n
-!
-END INTERFACE
-!!
-END MODULE MODI_BUILD_EMISSTAB_n
-!!
-!!    #####################################################################
+!     #########
        SUBROUTINE BUILD_EMISSTAB_n(HPROGRAM,KCH,HEMIS_GR_NAME, KNBTIMES,&
-             KEMIS_GR_TIME,KOFFNDX,TPEMISS,KSIZE,KLUOUT, KVERB,PRHODREF) 
+              KEMIS_GR_TIME,KOFFNDX,TPEMISS,KSIZE,KLUOUT, KVERB,PRHODREF)  
 !!    #####################################################################
 !!
 !!*** *BUILD_EMISSTAB*
@@ -70,8 +37,11 @@ USE MODD_CH_SURF_n,   ONLY : XCONVERSION
 !
 !*       0.   DECLARATIONS
 !        -----------------
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -109,7 +79,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ---------------------
 !
 
-IF (LHOOK) CALL DR_HOOK('MODI_BUILD_EMISSTAB_N:BUILD_EMISSTAB_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('BUILD_EMISSTAB_N',0,ZHOOK_HANDLE)
 IF (KVERB >= 5) THEN
   WRITE(KLUOUT,*) '********     SUBROUTINE (CHIMIE): BUILD_EMISSTAB_n     ********'
 END IF
@@ -200,17 +170,17 @@ DO JSPEC=1,SIZE(TPEMISS) ! loop on offline emission species
   END IF
 ! Compute index for periodic case
   TPEMISS(JSPEC)%NPX = MAXVAL(MINLOC(TPEMISS(JSPEC)%NETIMES(:)+&
-        (1+(TPEMISS(JSPEC)%NETIMES(INBTS)-&
-        TPEMISS(JSPEC)%NETIMES(:))/NDAYSEC)*NDAYSEC)) 
+         (1+(TPEMISS(JSPEC)%NETIMES(INBTS)-&
+         TPEMISS(JSPEC)%NETIMES(:))/NDAYSEC)*NDAYSEC))  
 !
-! Some display
+! Some di###ay
   IF (KVERB >= 6) THEN
     WRITE(KLUOUT,*) '====== Species ',TRIM(TPEMISS(JSPEC)%CNAME), ' ======'
     WRITE(KLUOUT,*) '  Emission Times :' ,TPEMISS(JSPEC)%NETIMES
     WRITE(KLUOUT,*) '  Current time index :' ,TPEMISS(JSPEC)%NTX
     WRITE(KLUOUT,*) '  Current data index :' ,TPEMISS(JSPEC)%NDX
     WRITE(KLUOUT,*) '  Periodic index = ',TPEMISS(JSPEC)%NPX,&
-           ' at time :',TPEMISS(JSPEC)%NETIMES(TPEMISS(JSPEC)%NPX) 
+            ' at time :',TPEMISS(JSPEC)%NETIMES(TPEMISS(JSPEC)%NPX)  
     WRITE(KLUOUT,*) '  Read window size :', TPEMISS(JSPEC)%NWS
     IF (TPEMISS(JSPEC)%LREAD) THEN
       WRITE(KLUOUT,*) ' -> Data must be read during simulation.'
@@ -223,6 +193,6 @@ END DO
 IF (KVERB >= 5) THEN
   WRITE(KLUOUT,*) '******** END SUBROUTINE (CHIMIE) : BUILD_EMISSTAB_n     ********'
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_BUILD_EMISSTAB_N:BUILD_EMISSTAB_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('BUILD_EMISSTAB_N',1,ZHOOK_HANDLE)
 
 END SUBROUTINE BUILD_EMISSTAB_n

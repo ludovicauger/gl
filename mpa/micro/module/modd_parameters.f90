@@ -1,9 +1,4 @@
-!-----------------------------------------------------------------
-!--------------- special set of characters for RCS information
-!-----------------------------------------------------------------
-! $Source$ $Revision$ $Date$
-!-----------------------------------------------------------------
-!     ######################
+!     ######spl
       MODULE MODD_PARAMETERS
 !     ######################
 !
@@ -37,7 +32,6 @@
 !!      Modification 22/01/01 (D.Gazen) change JPSVMAX from 100 to 200
 !!                                         and JPBUMAX from 120 to 250
 !!      Modification 17/05/04 (P.Jabouille) add JPOUTMAX
-!!      Modification 01/2009  (D.Decharme) Modifications des valeurs de XUNDEF et NUNDEF
 !-------------------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
@@ -48,21 +42,21 @@ IMPLICIT NONE
 INTEGER, PARAMETER :: JPHEXT = 0      ! Horizontal External points number
 INTEGER, PARAMETER :: JPVEXT = 1      ! Vertical External points number
 INTEGER, PARAMETER :: JPMODELMAX = 8  ! Maximum allowed number of nested models 
-INTEGER, PARAMETER :: JPCPLFILEMAX = 8 ! Maximum allowed number of CouPLing FILEs
+INTEGER, PARAMETER :: JPCPLFILEMAX = 24 ! Maximum allowed number of CouPLing FILEs
 INTEGER, PARAMETER :: JPBUMAX= 250     ! Maximum of allowed budgets 
 INTEGER, PARAMETER :: JPBUPROMAX = 40 ! Maximum of allowed processes for all
                                       ! budgets
 INTEGER, PARAMETER :: JPRIMMAX = 6    ! Maximum number of points for the
                        ! horizontal relaxation for the outermost verticals
 INTEGER, PARAMETER :: JPSVMAX  = 200  ! Maximum number of scalar variables
-
-
+!
+!
 REAL,    PARAMETER :: XUNDEF = 1.E+20   ! default value for undefined or unused
-                                      ! field.
+!                                     ! field.
 INTEGER, PARAMETER :: NUNDEF = 1E+9    ! default value for undefined or unused
-                                      ! field.
+!                                     ! field.
 INTEGER, PARAMETER :: JPDUMMY  = 20   ! Size of dummy array
-
-INTEGER, PARAMETER :: JPOUTMAX = 48  ! Maximum allowed number of OUTput files
-
+!
+INTEGER, PARAMETER :: JPOUTMAX = 192 ! Maximum allowed number of OUTput files
+!
 END MODULE MODD_PARAMETERS

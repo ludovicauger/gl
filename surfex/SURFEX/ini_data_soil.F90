@@ -1,20 +1,6 @@
-MODULE MODI_INI_DATA_SOIL
-!
-INTERFACE
-!
-      SUBROUTINE INI_DATA_SOIL(HISBA,KLAYER)
-!
-CHARACTER(LEN=*), INTENT(IN) :: HISBA   ! type of soil (Force-Restore OR Diffusion)
-INTEGER,          INTENT(IN) :: KLAYER  ! number of soil layers
-!
-END SUBROUTINE INI_DATA_SOIL
-!
-END INTERFACE
-!
-END MODULE MODI_INI_DATA_SOIL
-!
-!     #########################
-      SUBROUTINE INI_DATA_SOIL(HISBA,KLAYER)
+!     #########
+      SUBROUTINE INI_DATA_SOIL(HISBA,PDG_OUT,PSURF,PSURF2,PROOTDEPTH, &
+                               PSOILDEPTH,PSOILGRID,KWG_LAYER   )
 !     #########################
 !
 !!**** *INI_DATA_SOIL* initializes soil depth and root fraction for a given
@@ -50,14 +36,10 @@ END MODULE MODI_INI_DATA_SOIL
 !*    0.     DECLARATION
 !            -----------
 !
-USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE, JPCOVER
-USE MODD_DATA_COVER,     ONLY : XDATA_NATURE, XDATA_GARDEN,           &
-                                 XDATA_ROOT_DEPTH, XDATA_GROUND_DEPTH, &
-                                 XDATA_ROOT_EXTINCTION, XDATA_ROOT_LIN,&
-                                 XDATA_CUM_ROOT_FRAC, XDATA_DG 
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 !
 USE MODI_SOILGRID
+USE MODI_ABOR1_SFX
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -68,121 +50,102 @@ IMPLICIT NONE
 !            ------------------------
 !
 CHARACTER(LEN=*), INTENT(IN) :: HISBA   ! type of soil (Force-Restore OR Diffusion)
-INTEGER,          INTENT(IN) :: KLAYER  ! number of soil layers
+REAL, DIMENSION(:,:,:), INTENT(OUT) :: PDG_OUT
+!
+REAL, DIMENSION(:), OPTIONAL, INTENT(IN) :: PSURF
+REAL, DIMENSION(:), OPTIONAL, INTENT(IN) :: PSURF2
+REAL, DIMENSION(:,:), OPTIONAL, INTENT(IN) :: PROOTDEPTH
+REAL, DIMENSION(:,:), OPTIONAL, INTENT(IN) :: PSOILDEPTH
+REAL, DIMENSION(:),   OPTIONAL, INTENT(IN) :: PSOILGRID   ! reference soil grid          (m)
+!
+INTEGER, DIMENSION(:,:), OPTIONAL, INTENT(OUT) :: KWG_LAYER   ! last layers for soil moisture
 !
 !*    0.2    Declaration of local variables
 !      ------------------------------
 !
-!
-INTEGER            :: JCOVER   ! class loop counter
+LOGICAL,DIMENSION(SIZE(PDG_OUT,1)) :: LSURF
+INTEGER            :: JLOOP    ! class loop counter
 INTEGER            :: JLAYER   ! soil layer loop counter
 INTEGER            :: JVEG     ! vegetation types loop counter
 !
-REAL               :: ZJACKSON ! Jackson (1996) formulation for cumulative root fraction
-REAL               :: ZUNIF    ! linear formulation for cumulative root fraction
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!                              ! (i.e. uniform root fraction)
-!
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
 !*    1.     Allocations
 !            -----------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_INI_DATA_SOIL:INI_DATA_SOIL',0,ZHOOK_HANDLE)
-IF (.NOT. ALLOCATED(XDATA_DG)) THEN
-  ALLOCATE(XDATA_CUM_ROOT_FRAC(JPCOVER,KLAYER,NVEGTYPE))
-  ALLOCATE(XDATA_DG           (JPCOVER,KLAYER,NVEGTYPE))
-END IF
+IF (LHOOK) CALL DR_HOOK('INI_DATA_SOIL',0,ZHOOK_HANDLE)
 !
-XDATA_CUM_ROOT_FRAC = XUNDEF
-XDATA_DG            = XUNDEF
+PDG_OUT(:,:,:) = XUNDEF
 !
 !-------------------------------------------------------------------------------
 !
 !*    2.     loop on cover types
 !            -------------------
 !
-DO JCOVER=1,JPCOVER
-! 
-!-------------------------------------------------------------------------------
+LSURF(:) = .FALSE. 
 !
-!* nature exists for this cover type
-!
-  IF ( XDATA_NATURE(JCOVER)==0. .AND. XDATA_GARDEN(JCOVER)==0.) CYCLE
-!
-!-------------------------------------------------------------------------------
+IF (PRESENT(PSURF2) .AND. PRESENT(PSURF)) THEN
+  LSURF(:) = (PSURF(:)==0. .AND. PSURF2(:)==0.)
+ELSEIF (PRESENT(PSURF)) THEN
+  LSURF(:) = (PSURF(:)==0.)
+ENDIF
 !
 !*    3.     soil depth
 !            ----------
 !
 !*    3.1    force-restore case (2 layers)
 !            ------------------
-    IF (HISBA=='2-L') THEN
-      WHERE(XDATA_ROOT_DEPTH(JCOVER,:) /= XUNDEF)
-        XDATA_DG(JCOVER,1,:) = 0.01
-        XDATA_DG(JCOVER,2,:) = XDATA_ROOT_DEPTH(JCOVER,:)
-      END WHERE
+IF (HISBA=='2-L') THEN
+
+  IF (.NOT.PRESENT(PROOTDEPTH)) CALL ABOR1_SFX("INI_DATA_SOIL: FOR HISBA==2-L, PROOTDEPTH IS NEEDED")
+   
+  DO JLOOP = 1,SIZE(LSURF)
+    IF (LSURF(JLOOP)) CYCLE
+    WHERE(PROOTDEPTH(JLOOP,:) /= XUNDEF)
+      PDG_OUT(JLOOP,1,:) = 0.01
+      PDG_OUT(JLOOP,2,:) = PROOTDEPTH(JLOOP,:)
+    END WHERE
+  ENDDO
 !
 !
 !*    3.2    force-restore case (3 layers)
 !            ------------------
 !
-    ELSEIF (HISBA=='3-L') THEN
-      WHERE(XDATA_GROUND_DEPTH(JCOVER,:) /= XUNDEF)
-        XDATA_DG(JCOVER,1,:) = 0.01
-        XDATA_DG(JCOVER,2,:) = XDATA_ROOT_DEPTH  (JCOVER,:)
-        XDATA_DG(JCOVER,3,:) = XDATA_GROUND_DEPTH(JCOVER,:)
+ELSE
+          
+  IF (.NOT.PRESENT(PSOILDEPTH)) CALL ABOR1_SFX("INI_DATA_SOIL: FOR HISBA/=2-L, PSOILDEPTH IS NEEDED")
+
+  IF (HISBA=='3-L') THEN
+
+    IF (.NOT.PRESENT(PROOTDEPTH)) CALL ABOR1_SFX("INI_DATA_SOIL: FOR HISBA==3-L, PROOTDEPTH IS NEEDED")
+
+    DO JLOOP = 1,SIZE(LSURF)
+      IF (LSURF(JLOOP)) CYCLE
+      WHERE(PSOILDEPTH(JLOOP,:) /= XUNDEF)
+        PDG_OUT(JLOOP,1,:) = 0.01
+        PDG_OUT(JLOOP,2,:) = PROOTDEPTH(JLOOP,:)
+        PDG_OUT(JLOOP,3,:) = PSOILDEPTH(JLOOP,:)
       END WHERE
+    ENDDO
 !
 !
 !*    3.3    Diffusion case (at least 4 soil layers)
 !            --------------
 !
-    ELSE
-      DO JVEG=1,NVEGTYPE
-        IF (XDATA_GROUND_DEPTH(JCOVER,JVEG) ==XUNDEF) CYCLE
-        CALL SOILGRID(XDATA_GROUND_DEPTH(JCOVER:JCOVER,JVEG),XDATA_DG(JCOVER:JCOVER,:,JVEG))
-      END DO
-    END IF
+  ELSE
 
+    IF (.NOT.PRESENT(PSOILGRID)) CALL ABOR1_SFX("INI_DATA_SOIL: FOR HISBA==DIF, PSOILGRID IS NEEDED")
+    IF (.NOT.PRESENT(KWG_LAYER)) CALL ABOR1_SFX("INI_DATA_SOIL: FOR HISBA==DIF, KWG_LAYER IS NEEDED")
+
+    CALL SOILGRID(PSOILGRID,PSOILDEPTH,PDG_OUT,KWG_LAYER)
+
+  ENDIF
+
+ENDIF
 !
-!-------------------------------------------------------------------------------
-!
-!*    4.     Cumulative root fraction (diffusion case only)
-!            ------------------------
-!
-    IF (HISBA=='DIF') THEN
-      DO JVEG=1,NVEGTYPE
-        IF (XDATA_GROUND_DEPTH(JCOVER,JVEG) ==XUNDEF) CYCLE
-        !
-        DO JLAYER=1,KLAYER
-          !
-          ZJACKSON = (1.-XDATA_ROOT_EXTINCTION(JCOVER,JVEG)**(XDATA_DG (JCOVER,JLAYER,JVEG)*100.)) &
-                    / (1.-XDATA_ROOT_EXTINCTION(JCOVER,JVEG)**(XDATA_ROOT_DEPTH(JCOVER,JVEG)*100.)) 
-          ZJACKSON = MIN(ZJACKSON, 1.)
-          !
-          ZUNIF    = XDATA_DG(JCOVER,JLAYER,JVEG)/XDATA_ROOT_DEPTH(JCOVER,JVEG)
-          ZUNIF    = MIN(ZUNIF, 1.)
-          !
-          XDATA_CUM_ROOT_FRAC(JCOVER,JLAYER,JVEG) = &
-                                    XDATA_ROOT_LIN(JCOVER,JVEG)  * ZUNIF    &
-                               +(1.-XDATA_ROOT_LIN(JCOVER,JVEG)) * ZJACKSON 
-                
-      END DO
-    END DO
-  END IF
-!
-!-------------------------------------------------------------------------------
-!
-END DO
-IF (LHOOK) CALL DR_HOOK('MODI_INI_DATA_SOIL:INI_DATA_SOIL',1,ZHOOK_HANDLE)
-!
+IF (LHOOK) CALL DR_HOOK('INI_DATA_SOIL',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE INI_DATA_SOIL
-
-
-
-
-

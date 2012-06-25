@@ -59,8 +59,11 @@ USE MODI_PREP_GRID_EXTERN
 USE MODI_HOR_INTERPOL
 USE MODI_PREP_OUTPUT_GRID
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_CLEAN_PREP_OUTPUT_GRID
 !
 IMPLICIT NONE
 !
@@ -157,9 +160,9 @@ ALLOCATE(XLON       (NDIM))
 ALLOCATE(XMESH_SIZE (NDIM))
 !
 CALL PACK_PGD(HPROGRAM, 'SEA   ',                    &
-               CGRID,  XGRID_PAR, LCOVER,             &
-               XCOVER, XZS,                           &
-               XLAT, XLON, XMESH_SIZE                 ) 
+                CGRID,  XGRID_PAR, LCOVER,             &
+                XCOVER, XZS,                           &
+                XLAT, XLON, XMESH_SIZE                 )  
 !
 ALLOCATE(XSEABATHY (NDIM))
 

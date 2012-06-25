@@ -1,28 +1,4 @@
-!   ################################
-    MODULE MODI_PREP_HOR_OCEAN_FIELDS
-!   ################################
-!
-INTERFACE
-!
-SUBROUTINE PREP_HOR_OCEAN_FIELDS(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,OUNIF)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
-CHARACTER(LEN=28),  INTENT(IN)  :: HFILE     ! file name
-CHARACTER(LEN=6),   INTENT(IN)  :: HFILETYPE ! file type
-INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-LOGICAL,            INTENT(IN)  :: OUNIF     ! flag for prescribed uniform field
-!
-END SUBROUTINE PREP_HOR_OCEAN_FIELDS
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_HOR_OCEAN_FIELDS
-!     #######################################################
+!     #########
 SUBROUTINE PREP_HOR_OCEAN_FIELDS(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,OUNIF)
 !     #######################################################
 !
@@ -57,6 +33,7 @@ USE MODD_OCEAN_n
 !
 USE MODI_PREP_HOR_OCEAN_FIELD
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -77,10 +54,6 @@ LOGICAL,            INTENT(IN)  :: OUNIF     ! flag for prescribed uniform field
 CHARACTER(LEN=8)                    :: YSURF   ! type of field
 CHARACTER(LEN=28)                   :: YNCVARNAME   ! variable to read
 !
-REAL                             :: ZRHO0,ZDRHOX
-REAL, DIMENSION(SIZE(XSEABATHY)) :: ZTCMO
-REAL, DIMENSION(SIZE(XSEABATHY)) :: ZRHOCMO
-!
 INTEGER                             :: IL        ! number of points
 INTEGER                             :: IK1
 INTEGER                             :: J, JLEV   ! loop counters
@@ -92,7 +65,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------------
 !
 !*      3.     Treatment of oceanic temperature
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_OCEAN_FIELDS:PREP_HOR_OCEAN_FIELDS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_OCEAN_FIELDS',0,ZHOOK_HANDLE)
 YSURF='TEMP_OC'
 YNCVARNAME='temperature'
 CALL PREP_HOR_OCEAN_FIELD(HPROGRAM,HFILE,HFILETYPE,KLUOUT,OUNIF,YSURF,YNCVARNAME)
@@ -132,8 +105,6 @@ IF (IL/=0) THEN
   XKMELM(:,:) =XUNDEF
   ALLOCATE(XSEATEND   (SIZE(XSEAT,1)))
   XSEATEND(:) =XUNDEF
-  ALLOCATE(XHMOKMEL   (SIZE(XSEAT,1)))
-  XHMOKMEL(:)  =XUNDEF
 !!----------------------------------------------------------------------------
 !!
 !!*      6.     Treatment of bathymetry indice and 
@@ -153,6 +124,6 @@ IF (IL/=0) THEN
 !
 !---------------------------------------------------------------------------
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_OCEAN_FIELDS:PREP_HOR_OCEAN_FIELDS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_OCEAN_FIELDS',1,ZHOOK_HANDLE)
 !----------------------------------------------------------------------------
 END SUBROUTINE PREP_HOR_OCEAN_FIELDS

@@ -1,5 +1,6 @@
 MODULE MODE_COARE30_PSI
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -46,6 +47,7 @@ FUNCTION PSIFUNCTU(PZL) RESULT(PSIFCTU)
 !       MODIFICATIONS
 !       -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-------------------------------------------------------------------------------
 IMPLICIT NONE
 !
@@ -53,27 +55,35 @@ IMPLICIT NONE
 !
 !        0.1 declaration of arguments
 !
-REAL, INTENT(IN)    :: PZL  !Obukhovs stability parameter
-REAL                :: PSIFCTU !function psi value
+REAL, DIMENSION(:), INTENT(IN)    :: PZL  !Obukhovs stability parameter
+REAL, DIMENSION(SIZE(PZL))        :: PSIFCTU !function psi value
 !        0.2 declaration of local variables
-REAL :: ZY,ZX,ZC,ZPSIC,ZPSIK,ZF
+REAL, DIMENSION(SIZE(PZL)) :: ZY,ZX,ZC,ZPSIC,ZPSIK,ZF
+INTEGER :: JJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('MODE_COARE30_PSI:PSIFUNCTU',0,ZHOOK_HANDLE)
-IF(PZL<0.)  THEN
-  ZX   =(1.0-15.*PZL)**0.25         ! Kansas unstable
-  ZPSIK=2.0*LOG((1.0+ZX)/2.0)+LOG((1.0+ZX*ZX)/2.0)&
-              -2.0*atan(ZX)+2.0*atan(1.0) 
-  ZY   =(1.0-10.15*PZL)**0.3333     ! Convective
-  ZPSIC=1.5*LOG((ZY*ZY+ZY+1.)/3.)-(3.0**0.5)*atan((2.0*ZY+1.0)/ &
-             (3.0**0.5))+4.0*atan(1.0)/(3.0**0.5) 
-  ZF   =PZL*PZL/(1.0+PZL*PZL) 
-!
-  PSIFCTU=(1.-ZF)*ZPSIK+ZF*ZPSIC
-ELSE
-  ZC=MIN(50.,0.35*PZL)           ! Stable
-  PSIFCTU=-((1.+1.*PZL)**1.+0.6667*(PZL-14.28)/EXP(ZC)+8.525)
-ENDIF
+DO JJ=1,SIZE(PZL)
+  IF(PZL(JJ)<0.) THEN
+    ZX(JJ)   = (1.0 - 15. * PZL(JJ))**0.25         ! Kansas unstable
+    ZPSIK(JJ)= 2.0 * LOG((1.0+ZX(JJ)       )/2.0) &
+             +       LOG((1.0+ZX(JJ)*ZX(JJ))/2.0) &
+             - 2.0 * atan(ZX(JJ)) &
+             + 2.0 * atan(1.0)  
+    !
+    ZY(JJ)   = (1.0 - 10.15 * PZL(JJ))**0.3333     ! Convective
+    ZPSIC(JJ)= 1.5 * LOG((ZY(JJ)*ZY(JJ)+ZY(JJ)+1.)/3.) &
+             - (3.0**0.5) * atan((2.0*ZY(JJ)+1.0)/(3.0**0.5)) &
+             + 4.0        * atan(1.0)/(3.0**0.5) 
+    !
+    ZF(JJ)   =PZL(JJ) * PZL(JJ) / (1.0+PZL(JJ)*PZL(JJ)) 
+    !
+    PSIFCTU(JJ)=(1.-ZF(JJ)) * ZPSIK(JJ) + ZF(JJ) * ZPSIC(JJ)
+  ELSE
+    ZC(JJ)=MIN(50.,0.35*PZL(JJ))           ! Stable
+    PSIFCTU(JJ)=-((1.+1.*PZL(JJ))**1. + 0.6667*(PZL(JJ)-14.28)/EXP(ZC(JJ)) + 8.525)
+  ENDIF
+ENDDO
 IF (LHOOK) CALL DR_HOOK('MODE_COARE30_PSI:PSIFUNCTU',1,ZHOOK_HANDLE)
 
 END FUNCTION PSIFUNCTU
@@ -117,26 +127,32 @@ IMPLICIT NONE
 !
 !        0.1 declaration of arguments
 !
-REAL, INTENT(IN)    :: PZL  !Obukhovs stability parameter
-REAL                :: PSIFCTT !function psi value
+REAL, DIMENSION(:), INTENT(IN)    :: PZL  !Obukhovs stability parameter
+REAL, DIMENSION(SIZE(PZL))        :: PSIFCTT !function psi value
 !        0.2 declaration of local variables
-REAL :: ZX,ZY,ZC,ZPSIC,ZPSIK,ZF
+REAL, DIMENSION(SIZE(PZL)) :: ZX,ZY,ZC,ZPSIC,ZPSIK,ZF
+INTEGER :: JJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('MODE_COARE30_PSI:PSIFUNCTT',0,ZHOOK_HANDLE)
-IF(PZL<0.)  THEN
-  ZX   =(1.-15.*PZL)**.5         ! Kansas unstable
-  ZPSIK=2.0*LOG((1.0+ZX)/2.0)
-  ZY   =(1.0-34.15*PZL)**0.3333  ! Convective
-  ZPSIC=1.5*LOG((ZY*ZY+ZY+1.0)/3.0)-(3.0**0.5)*atan((2.0*ZY+1.0)/(3.0**0.5))&
-        +4.0*atan(1.0)/(3.0**0.5) 
-  ZF   =PZL*PZL/(1.0+PZL*PZL) 
-!
-  PSIFCTT=(1.-ZF)*ZPSIK+ZF*ZPSIC
-ELSE
-  ZC=MIN(50.,0.35*PZL)           ! Stable
- PSIFCTT=-((1.+2.*PZL/3.)**1.5+0.6667*(PZL-14.28)/EXP(ZC)+8.525)
-ENDIF
+DO JJ=1,SIZE(PZL)
+  IF(PZL(JJ)<0.) THEN
+    ZX(JJ)   = (1. - 15. * PZL(JJ))**.5         ! Kansas unstable
+    ZPSIK(JJ)= 2.0 * LOG((1.0+ZX(JJ)       )/2.0)
+    !
+    ZY(JJ)   = (1.0 - 34.15 * PZL(JJ))**0.3333  ! Convective
+    ZPSIC(JJ)= 1.5 * LOG((ZY(JJ)*ZY(JJ)+ZY(JJ)+1.0)/3.) &
+             - (3.0**0.5) * atan((2.0*ZY(JJ)+1.0)/(3.0**0.5)) &
+             + 4.0        * atan(1.0)/(3.0**0.5)  
+    !
+    ZF(JJ)   = PZL(JJ) * PZL(JJ) / (1.0+PZL(JJ)*PZL(JJ)) 
+    !
+    PSIFCTT(JJ)= (1.-ZF(JJ)) * ZPSIK(JJ) + ZF(JJ) * ZPSIC(JJ)
+  ELSE
+    ZC(JJ)=MIN(50.,0.35*PZL(JJ))           ! Stable
+    PSIFCTT(JJ)=-((1.+2.*PZL(JJ)/3.)**1.5 + 0.6667*(PZL(JJ)-14.28)/EXP(ZC(JJ)) + 8.525)
+  ENDIF
+ENDDO
 IF (LHOOK) CALL DR_HOOK('MODE_COARE30_PSI:PSIFUNCTT',1,ZHOOK_HANDLE)
 
 END FUNCTION PSIFUNCTT

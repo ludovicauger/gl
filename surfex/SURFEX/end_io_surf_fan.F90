@@ -1,17 +1,4 @@
-!     #########################
-      MODULE MODI_END_IO_SURF_FA_n
-!     #########################
-INTERFACE
-      SUBROUTINE END_IO_SURF_FA_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
-!
-END SUBROUTINE END_IO_SURF_FA_n
-!
-END INTERFACE
-END MODULE MODI_END_IO_SURF_FA_n
-!
-!     #######################################################
+!     #########
       SUBROUTINE END_IO_SURF_FA_n(HPROGRAM)
 !     #######################################################
 !
@@ -46,7 +33,8 @@ END MODULE MODI_END_IO_SURF_FA_n
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_IO_SURF_FA, ONLY : NUNIT_TXT, NUNIT_FA, NFULL, CMASK, LOPEN
+USE MODD_IO_SURF_FA, ONLY : NUNIT_FA, NFULL, CMASK, LOPEN
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -66,16 +54,15 @@ INTEGER :: IRET ! error code
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_END_IO_SURF_FA_N:END_IO_SURF_FA_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('END_IO_SURF_FA_N',0,ZHOOK_HANDLE)
 NFULL = 0
 !
 CMASK = '      '
 !
 IF (LOPEN) THEN
-  CLOSE(NUNIT_TXT)
   CALL FAIRME(IRET,NUNIT_FA,'UNKNOWN')
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_END_IO_SURF_FA_N:END_IO_SURF_FA_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('END_IO_SURF_FA_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE END_IO_SURF_FA_n

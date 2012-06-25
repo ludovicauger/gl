@@ -1,24 +1,4 @@
-!     #############################
-      MODULE MODI_READ_PREP_TEB_GARDEN_CONF
-!     #############################
-INTERFACE
-      SUBROUTINE READ_PREP_TEB_GARDEN_CONF(HPROGRAM,HVAR,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,OUNIF)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
-CHARACTER(LEN=7),  INTENT(IN)  :: HVAR     ! variable treated
-CHARACTER(LEN=28), INTENT(OUT) :: HFILE    ! file name
-CHARACTER(LEN=6),  INTENT(OUT) :: HFILETYPE! file type
-CHARACTER(LEN=28), INTENT(IN)  :: HATMFILE    ! atmospheric file name
-CHARACTER(LEN=6),  INTENT(IN)  :: HATMFILETYPE! atmospheric file type
-INTEGER,           INTENT(IN)  :: KLUOUT   ! logical unit of output listing
-LOGICAL,           INTENT(OUT) :: OUNIF    ! flag for prescribed uniform field
-!
-END SUBROUTINE READ_PREP_TEB_GARDEN_CONF
-!
-END INTERFACE
-END MODULE MODI_READ_PREP_TEB_GARDEN_CONF
-!
-!     #######################################################
+!     #########
       SUBROUTINE READ_PREP_TEB_GARDEN_CONF(HPROGRAM,HVAR,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,OUNIF)
 !     #######################################################
 !
@@ -58,17 +38,20 @@ USE MODI_READ_PREP_SURF_ATM_CONF
 !
 USE MODN_PREP_TEB_GARDEN
 USE MODD_PREP_TEB_GARDEN, ONLY : CFILE_ISBA, CTYPE, CFILE_HUG, CTYPE_HUG,         &
-                                  CFILE_HUG_SURF, CFILE_HUG_ROOT, CFILE_HUG_DEEP,    &
-                                  XHUG_SURF, XHUG_ROOT, XHUG_DEEP,                  &
-                                  XHUGI_SURF, XHUGI_ROOT, XHUGI_DEEP,                                                   &
-                                  CFILE_TG, CTYPE_TG,                              &
-                                  CFILE_TG_SURF, CFILE_TG_ROOT, CFILE_TG_DEEP,       &
-                                  XTG_SURF, XTG_ROOT, XTG_DEEP 
+                                 CFILE_HUG_SURF, CFILE_HUG_ROOT, CFILE_HUG_DEEP,  &
+                                 XHUG_SURF, XHUG_ROOT, XHUG_DEEP,                 &
+                                 XHUGI_SURF, XHUGI_ROOT, XHUGI_DEEP,              &
+                                 CFILE_TG, CTYPE_TG,                              &
+                                 CFILE_TG_SURF, CFILE_TG_ROOT, CFILE_TG_DEEP,     &
+                                 XTG_SURF, XTG_ROOT, XTG_DEEP  
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -99,7 +82,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_TEB_GARDEN_CONF:READ_PREP_TEB_GARDEN_CONF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PREP_TEB_GARDEN_CONF',0,ZHOOK_HANDLE)
 HFILE    = '                         '
 HFILETYPE    = '      '
 !
@@ -143,21 +126,21 @@ END IF
 SELECT CASE (HVAR)
   CASE ('WG     ','WGI    ')
     IF ( LEN_TRIM(CTYPE_HUG )>0       .AND. &
-          LEN_TRIM(CFILE_HUG_SURF)>0   .AND. &
-          LEN_TRIM(CFILE_HUG_ROOT)>0   .AND. &
-          LEN_TRIM(CFILE_HUG_DEEP)>0         ) THEN 
+           LEN_TRIM(CFILE_HUG_SURF)>0   .AND. &
+           LEN_TRIM(CFILE_HUG_ROOT)>0   .AND. &
+           LEN_TRIM(CFILE_HUG_DEEP)>0         ) THEN  
        HFILETYPE = CTYPE_HUG 
     END IF
     IF (HVAR=='WGI    ' .AND. HFILETYPE=='ASCLLV') THEN
        OUNIF = .TRUE.
-       IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_TEB_GARDEN_CONF:READ_PREP_TEB_GARDEN_CONF',1,ZHOOK_HANDLE)
+       IF (LHOOK) CALL DR_HOOK('READ_PREP_TEB_GARDEN_CONF',1,ZHOOK_HANDLE)
        RETURN
     ENDIF
   CASE ('TG     ')
     IF ( LEN_TRIM(CTYPE_TG )>0       .AND. &
-          LEN_TRIM(CFILE_TG_SURF)>0   .AND. &
-          LEN_TRIM(CFILE_TG_ROOT)>0   .AND. &
-          LEN_TRIM(CFILE_TG_DEEP)>0         ) THEN 
+           LEN_TRIM(CFILE_TG_SURF)>0   .AND. &
+           LEN_TRIM(CFILE_TG_ROOT)>0   .AND. &
+           LEN_TRIM(CFILE_TG_DEEP)>0         ) THEN  
        HFILETYPE = CTYPE_TG 
     END IF
 END SELECT
@@ -222,8 +205,16 @@ END SELECT
 !  ---------------------------------------------
 !
 IF (LEN_TRIM(HFILETYPE)==0 .AND. .NOT. OUNIF) THEN
-  IF (HVAR(1:2)/='TG' .AND. HVAR(1:2)/='WG') THEN
-    IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_TEB_GARDEN_CONF:READ_PREP_TEB_GARDEN_CONF',1,ZHOOK_HANDLE)
+  IF (HVAR(1:2)/='TG' .AND. HVAR(1:2)/='WG' .OR. HVAR(1:3)=='WGI') THEN
+    IF (HVAR(1:2)/='ZS') WRITE(KLUOUT,*) 'NO FILE FOR FIELD ',HVAR, &
+                                        ': UNIFORM DEFAULT FIELD IS PRESCRIBED'
+    IF (HVAR(1:3)=='WGI') THEN
+      XHUGI_SURF = 0.
+      XHUGI_ROOT = 0.
+      XHUGI_DEEP = 0.
+    ENDIF                                         
+    OUNIF = .TRUE.
+    IF (LHOOK) CALL DR_HOOK('READ_PREP_TEB_GARDEN_CONF',1,ZHOOK_HANDLE)
     RETURN
   ELSE
     WRITE(KLUOUT,*) 'AN INPUT FILE OR A UNIFORM VALUE IS REQUIRED FOR FIELD: ',HVAR
@@ -231,7 +222,7 @@ IF (LEN_TRIM(HFILETYPE)==0 .AND. .NOT. OUNIF) THEN
     CALL ABOR1_SFX('READ_PREP_TEB_GARDEN_CONF: AN INPUT FILE OR A UNIFORM VALUE IS REQUIRED FOR '//HVAR)
   END IF
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_TEB_GARDEN_CONF:READ_PREP_TEB_GARDEN_CONF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PREP_TEB_GARDEN_CONF',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE READ_PREP_TEB_GARDEN_CONF

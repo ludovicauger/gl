@@ -1,18 +1,3 @@
-!     #######################
-      MODULE MODI_GET_SSO_STDEV_n
-!     #######################
-INTERFACE
-      SUBROUTINE GET_SSO_STDEV_n(HPROGRAM,KI,PSSO_STDEV)
-!
-CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM
-INTEGER,             INTENT(IN)  :: KI      ! horizontal dim. of cover
-REAL, DIMENSION(KI), INTENT(OUT) :: PSSO_STDEV     ! S.S.O. standard deviation (m)
-!
-END SUBROUTINE GET_SSO_STDEV_n
-!
-END INTERFACE
-END MODULE MODI_GET_SSO_STDEV_n
-!
 !     ########################################
       SUBROUTINE GET_SSO_STDEV_n(HPROGRAM,KI,PSSO_STDEV)
 !     ########################################
@@ -49,8 +34,12 @@ END MODULE MODI_GET_SSO_STDEV_n
 !              ------------
 !
 USE MODI_GET_LUOUT
+USE MODI_ABOR1_SFX
 !
 USE MODD_SURF_ATM_SSO_n,     ONLY : XSSO_STDEV
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -66,8 +55,10 @@ REAL, DIMENSION(KI), INTENT(OUT) :: PSSO_STDEV     ! S.S.O. standard deviation (
 !              -------------------------------
 !
 INTEGER :: ILUOUT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GET_SSO_STDEV_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -79,6 +70,7 @@ IF ( SIZE(PSSO_STDEV) /= SIZE(XSSO_STDEV) ) THEN
 ELSE
   PSSO_STDEV = XSSO_STDEV
 END IF
+IF (LHOOK) CALL DR_HOOK('GET_SSO_STDEV_N',1,ZHOOK_HANDLE)
 !
 !==============================================================================
 !

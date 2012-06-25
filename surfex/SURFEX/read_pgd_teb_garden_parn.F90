@@ -1,17 +1,4 @@
-!     ##########################
-      MODULE MODI_READ_PGD_TEB_GARDEN_PAR_n
-!     ##########################
-INTERFACE
-      SUBROUTINE READ_PGD_TEB_GARDEN_PAR_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-
-END SUBROUTINE READ_PGD_TEB_GARDEN_PAR_n
-!
-END INTERFACE
-END MODULE MODI_READ_PGD_TEB_GARDEN_PAR_n
-!
-!     ################################################
+!     #########
       SUBROUTINE READ_PGD_TEB_GARDEN_PAR_n(HPROGRAM)
 !     ################################################
 !
@@ -51,27 +38,27 @@ END MODULE MODI_READ_PGD_TEB_GARDEN_PAR_n
 USE MODD_CSTS,              ONLY : XDAY
 USE MODD_SURF_PAR,          ONLY : XUNDEF
 USE MODD_DATA_COVER_PAR,    ONLY : NVT_TREE, NVT_CONI, NVT_EVER, NVT_C3, &
-                                    NVT_C4, NVT_IRR, NVT_TROG, NVT_GRAS,  &
-                                    NVT_PARK, NVT_ROCK, NVT_NO, NVT_SNOW, &
-                                    NVEGTYPE 
+                                     NVT_C4, NVT_IRR, NVT_TROG, NVT_GRAS,  &
+                                     NVT_PARK, NVT_ROCK, NVT_NO, NVT_SNOW, &
+                                     NVEGTYPE  
 USE MODD_TEB_GRID_n,        ONLY : NDIM
 USE MODD_TEB_GARDEN_n,      ONLY : NPATCH, NGROUND_LAYER,                                       &
-                                    CTYPE_HVEG, CTYPE_LVEG, CTYPE_NVEG,                          &
-                                    XSAND, XCLAY 
+                                     CTYPE_HVEG, CTYPE_LVEG, CTYPE_NVEG,                          &
+                                     XSAND, XCLAY  
 USE MODD_DATA_TEB_GARDEN_n, ONLY : NTIME,                                                       &
-                                    XDATA_FRAC_HVEG, XDATA_FRAC_LVEG, XDATA_FRAC_NVEG,           &
-                                    XDATA_LAI_HVEG, XDATA_LAI_LVEG, XDATA_H_HVEG,                &
-                                    XDATA_VEG, XDATA_LAI,XDATA_RSMIN,XDATA_GAMMA,XDATA_WRMAX_CF, &
-                                    XDATA_RGL,XDATA_CV,XDATA_DG,XDATA_Z0,XDATA_Z0_O_Z0H,         &
-                                    XDATA_ALBNIR_VEG,XDATA_ALBVIS_VEG, XDATA_ALBUV_VEG,          &
-                                    XDATA_ALBNIR_SOIL,XDATA_ALBVIS_SOIL, XDATA_ALBUV_SOIL,       &
-                                    XDATA_ALBNIR_DRY,XDATA_ALBVIS_DRY, XDATA_ALBUV_DRY,          &
-                                    XDATA_ALBNIR_WET,XDATA_ALBVIS_WET, XDATA_ALBUV_WET,          &
-                                    XDATA_EMIS,                                                  &
-                                    XDATA_VEGTYPE,XDATA_ROOTFRAC,                                &
-                                    XDATA_GMES,XDATA_BSLAI,XDATA_LAIMIN,XDATA_SEFOLD,XDATA_GC,   &
-                                    XDATA_DMAX, XDATA_F2I, LDATA_STRESS, XDATA_H_TREE,XDATA_RE25,&
-                                    XDATA_CE_NITRO,XDATA_CF_NITRO,XDATA_CNA_NITRO 
+                                     XDATA_FRAC_HVEG, XDATA_FRAC_LVEG, XDATA_FRAC_NVEG,           &
+                                     XDATA_LAI_HVEG, XDATA_LAI_LVEG, XDATA_H_HVEG,                &
+                                     XDATA_VEG, XDATA_LAI,XDATA_RSMIN,XDATA_GAMMA,XDATA_WRMAX_CF, &
+                                     XDATA_RGL,XDATA_CV,XDATA_DG,XDATA_Z0,XDATA_Z0_O_Z0H,         &
+                                     XDATA_ALBNIR_VEG,XDATA_ALBVIS_VEG, XDATA_ALBUV_VEG,          &
+                                     XDATA_ALBNIR_SOIL,XDATA_ALBVIS_SOIL, XDATA_ALBUV_SOIL,       &
+                                     XDATA_ALBNIR_DRY,XDATA_ALBVIS_DRY, XDATA_ALBUV_DRY,          &
+                                     XDATA_ALBNIR_WET,XDATA_ALBVIS_WET, XDATA_ALBUV_WET,          &
+                                     XDATA_EMIS,XDATA_DICE,                                       &
+                                     XDATA_VEGTYPE,XDATA_ROOTFRAC,                                &
+                                     XDATA_GMES,XDATA_BSLAI,XDATA_LAIMIN,XDATA_SEFOLD,XDATA_GC,   &
+                                     XDATA_DMAX, XDATA_F2I, LDATA_STRESS, XDATA_H_TREE,XDATA_RE25,&
+                                     XDATA_CE_NITRO,XDATA_CF_NITRO,XDATA_CNA_NITRO  
 !
 USE MODI_READ_SURF
 USE MODI_VEG_FROM_LAI
@@ -79,6 +66,7 @@ USE MODI_Z0V_FROM_LAI
 USE MODI_EMIS_FROM_VEG
 USE MODI_DRY_WET_SOIL_ALBEDOS
 USE MODI_SOIL_ALBEDO
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -98,27 +86,16 @@ CHARACTER(LEN=16)                     :: YRECFM         ! Name of the article to
 CHARACTER(LEN=100)                    :: YCOMMENT       ! Comment string
 INTEGER                               :: JI             ! loop index
 INTEGER                               :: JTIME          ! loop index
-INTEGER                               :: JLAYER         ! loop index
-INTEGER                               :: JPATCH         ! loop index
-INTEGER                               :: KTIME          !
-REAL,    DIMENSION(:,:), ALLOCATABLE  :: ZWORK
 !
-REAL, DIMENSION(NDIM,3,NTIME)         :: ZDATA_LAI
-REAL, DIMENSION(NDIM,3,NTIME)         :: ZDATA_VEG
 REAL, DIMENSION(NDIM,3)               :: ZDATA_RSMIN
 REAL, DIMENSION(NDIM,3)               :: ZDATA_GAMMA
 REAL, DIMENSION(NDIM,3)               :: ZDATA_WRMAX_CF
 REAL, DIMENSION(NDIM,3)               :: ZDATA_RGL
 REAL, DIMENSION(NDIM,3)               :: ZDATA_CV
 REAL, DIMENSION(NDIM,NGROUND_LAYER,3) :: ZDATA_DG
-REAL, DIMENSION(NDIM,NGROUND_LAYER,3) :: ZDATA_ROOTFRAC
-REAL, DIMENSION(NDIM,3,NTIME)         :: ZDATA_Z0
-REAL, DIMENSION(NDIM,3)               :: ZDATA_Z0_O_Z0H
 REAL, DIMENSION(NDIM,3)               :: ZDATA_ALBNIR_VEG
 REAL, DIMENSION(NDIM,3)               :: ZDATA_ALBVIS_VEG
 REAL, DIMENSION(NDIM,3)               :: ZDATA_ALBUV_VEG
-REAL, DIMENSION(NDIM,3,NTIME)         :: ZDATA_EMIS
-REAL, DIMENSION(NDIM,NVEGTYPE)        :: ZDATA_VEGTYPE
 REAL, DIMENSION(NDIM,3)               :: ZDATA_GMES
 REAL, DIMENSION(NDIM,3)               :: ZDATA_RE25
 REAL, DIMENSION(NDIM,3)               :: ZDATA_BSLAI
@@ -126,9 +103,6 @@ REAL, DIMENSION(NDIM,3)               :: ZDATA_LAIMIN
 REAL, DIMENSION(NDIM,3)               :: ZDATA_SEFOLD
 REAL, DIMENSION(NDIM,3)               :: ZDATA_GC
 REAL, DIMENSION(NDIM,3)               :: ZDATA_DMAX
-REAL, DIMENSION(NDIM,3)               :: ZDATA_F2I
-REAL, DIMENSION(NDIM,3)               :: ZDATA_STRESS
-REAL, DIMENSION(NDIM,3)               :: ZDATA_H_TREE
 REAL, DIMENSION(NDIM,3)               :: ZDATA_CE_NITRO
 REAL, DIMENSION(NDIM,3)               :: ZDATA_CF_NITRO
 REAL, DIMENSION(NDIM,3)               :: ZDATA_CNA_NITRO
@@ -142,7 +116,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.    Reading of PGD file
 !              --------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_TEB_GARDEN_PAR_N:READ_PGD_TEB_GARDEN_PAR_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PGD_TEB_GARDEN_PAR_N',0,ZHOOK_HANDLE)
 NTIME= 12
 !
 ALLOCATE(XDATA_FRAC_HVEG (NDIM))
@@ -206,6 +180,7 @@ ALLOCATE(XDATA_RGL        (NDIM,NPATCH))
 ALLOCATE(XDATA_CV         (NDIM,NPATCH))
 ALLOCATE(XDATA_DG         (NDIM,NGROUND_LAYER,NPATCH))
 ALLOCATE(XDATA_ROOTFRAC   (NDIM,NGROUND_LAYER,NPATCH))
+ALLOCATE(XDATA_DICE       (NDIM,NPATCH))
 ALLOCATE(XDATA_Z0         (NDIM,NPATCH,NTIME))
 ALLOCATE(XDATA_Z0_O_Z0H   (NDIM,NPATCH))
 ALLOCATE(XDATA_ALBNIR_VEG (NDIM,NPATCH))
@@ -244,6 +219,7 @@ XDATA_WRMAX_CF     (:,:) = XUNDEF
 XDATA_RGL          (:,:) = XUNDEF
 XDATA_CV           (:,:) = XUNDEF
 XDATA_DG         (:,:,:) = XUNDEF
+XDATA_DICE       (:,:)   = XUNDEF
 XDATA_ROOTFRAC   (:,:,:) = XUNDEF
 XDATA_Z0         (:,:,:) = XUNDEF
 XDATA_Z0_O_Z0H     (:,:) = XUNDEF
@@ -292,10 +268,10 @@ IF (CTYPE_LVEG == 'PARK') XDATA_VEGTYPE(:, NVT_PARK) = XDATA_FRAC_LVEG(:)
 
 !
 ! Dry/Wet soil albedo
-CALL DRY_WET_SOIL_ALBEDOS_1D(XSAND(:,1),XCLAY(:,1),                             &
-                              XDATA_VEGTYPE,                                     &
-                              XDATA_ALBNIR_DRY,XDATA_ALBVIS_DRY,XDATA_ALBUV_DRY, &
-                              XDATA_ALBNIR_WET,XDATA_ALBVIS_WET,XDATA_ALBUV_WET  ) 
+CALL DRY_WET_SOIL_ALBEDOS(XSAND(:,1),XCLAY(:,1),                             &
+                          XDATA_VEGTYPE,                                     &
+                          XDATA_ALBNIR_DRY,XDATA_ALBVIS_DRY,XDATA_ALBUV_DRY, &
+                          XDATA_ALBNIR_WET,XDATA_ALBVIS_WET,XDATA_ALBUV_WET  )  
 !
 ! Height of trees
 XDATA_H_TREE  (:,1) = XDATA_H_HVEG(:)
@@ -334,26 +310,26 @@ DO JI=1,NDIM
 
  IF (XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) .GT. 0.) THEN
   XDATA_ALBNIR_VEG(JI,1) =  ( ZDATA_ALBNIR_VEG(JI,1)*XDATA_FRAC_HVEG(JI)   &
-                             + ZDATA_ALBNIR_VEG(JI,2)*XDATA_FRAC_LVEG(JI) ) &
-                           / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI)    ) 
+                              + ZDATA_ALBNIR_VEG(JI,2)*XDATA_FRAC_LVEG(JI) ) &
+                            / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI)    )  
 !
   XDATA_ALBVIS_VEG(JI,1) =  ( ZDATA_ALBVIS_VEG(JI,1)*XDATA_FRAC_HVEG(JI)   &
-                             + ZDATA_ALBVIS_VEG(JI,2)*XDATA_FRAC_LVEG(JI) ) &
-                           / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI)    ) 
+                              + ZDATA_ALBVIS_VEG(JI,2)*XDATA_FRAC_LVEG(JI) ) &
+                            / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI)    )  
 ! 
   XDATA_ALBUV_VEG (JI,1) =  ( ZDATA_ALBUV_VEG (JI,1)*XDATA_FRAC_HVEG(JI)   &
-                             + ZDATA_ALBUV_VEG (JI,2)*XDATA_FRAC_LVEG(JI) ) &
-                           / ( XDATA_FRAC_HVEG (JI)+XDATA_FRAC_LVEG(JI)   ) 
+                              + ZDATA_ALBUV_VEG (JI,2)*XDATA_FRAC_LVEG(JI) ) &
+                            / ( XDATA_FRAC_HVEG (JI)+XDATA_FRAC_LVEG(JI)   )  
  ENDIF
 !
 ! Soil albedo
  ZDATA_WGSAT(:) = 0.
  ZDATA_WG1  (:) = 0.
  CALL SOIL_ALBEDO('DRY',                                               &
-                   ZDATA_WGSAT, ZDATA_WG1,                              &
-                   XDATA_ALBVIS_DRY, XDATA_ALBNIR_DRY, XDATA_ALBUV_DRY, &
-                   XDATA_ALBVIS_WET, XDATA_ALBNIR_WET, XDATA_ALBUV_WET, &
-                   XDATA_ALBVIS_SOIL,XDATA_ALBNIR_SOIL,XDATA_ALBUV_SOIL ) 
+                    ZDATA_WGSAT, ZDATA_WG1,                              &
+                    XDATA_ALBVIS_DRY, XDATA_ALBNIR_DRY, XDATA_ALBUV_DRY, &
+                    XDATA_ALBVIS_WET, XDATA_ALBNIR_WET, XDATA_ALBUV_WET, &
+                    XDATA_ALBVIS_SOIL,XDATA_ALBNIR_SOIL,XDATA_ALBUV_SOIL )  
 !
 ! Min stomatal resistance
  ZDATA_RSMIN(JI,:)= 40.
@@ -363,9 +339,9 @@ DO JI=1,NDIM
  IF(XDATA_VEGTYPE(JI,NVT_TROG)>0. )  ZDATA_RSMIN(JI,2)= 120.
  IF(XDATA_VEGTYPE(JI,NVT_C4  )>0. )  ZDATA_RSMIN(JI,2)= 120.
  IF (XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) .GT. 0.)              &
-   XDATA_RSMIN(JI,1) =  ( ZDATA_RSMIN(JI,1)*XDATA_FRAC_HVEG(JI)     &
-                        + ZDATA_RSMIN(JI,2)*XDATA_FRAC_LVEG(JI)   ) &
-                      / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) ) 
+    XDATA_RSMIN(JI,1) =  ( ZDATA_RSMIN(JI,1)*XDATA_FRAC_HVEG(JI)     &
+                         + ZDATA_RSMIN(JI,2)*XDATA_FRAC_LVEG(JI)   ) &
+                       / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) )  
 !
 ! Gamma parameter
  ZDATA_GAMMA(JI,:)= 0.
@@ -373,9 +349,9 @@ DO JI=1,NDIM
  IF(XDATA_VEGTYPE(JI,NVT_CONI)>0. )  ZDATA_GAMMA(JI,1)= 0.04
  IF(XDATA_VEGTYPE(JI,NVT_EVER)>0. )  ZDATA_GAMMA(JI,1)= 0.04
  IF (XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) .GT. 0.)              &
-   XDATA_GAMMA(JI,1) =  ( ZDATA_GAMMA(JI,1)*XDATA_FRAC_HVEG(JI)     &
-                        + ZDATA_GAMMA(JI,2)*XDATA_FRAC_LVEG(JI)   ) &
-                      / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) ) 
+    XDATA_GAMMA(JI,1) =  ( ZDATA_GAMMA(JI,1)*XDATA_FRAC_HVEG(JI)     &
+                         + ZDATA_GAMMA(JI,2)*XDATA_FRAC_LVEG(JI)   ) &
+                       / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) )  
 !
 ! Wrmax_cf
  ZDATA_WRMAX_CF(JI,:)= 0.2
@@ -383,9 +359,9 @@ DO JI=1,NDIM
  IF(XDATA_VEGTYPE(JI,NVT_CONI)>0. )  ZDATA_WRMAX_CF(JI,1)= 0.1
  IF(XDATA_VEGTYPE(JI,NVT_EVER)>0. )  ZDATA_WRMAX_CF(JI,1)= 0.1
  IF (XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) .GT. 0.)                    &
-   XDATA_WRMAX_CF(JI,1) =  ( ZDATA_WRMAX_CF(JI,1)*XDATA_FRAC_HVEG(JI)     &
-                           + ZDATA_WRMAX_CF(JI,2)*XDATA_FRAC_LVEG(JI)   ) &
-                         / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI)    ) 
+    XDATA_WRMAX_CF(JI,1) =  ( ZDATA_WRMAX_CF(JI,1)*XDATA_FRAC_HVEG(JI)     &
+                            + ZDATA_WRMAX_CF(JI,2)*XDATA_FRAC_LVEG(JI)   ) &
+                          / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI)    )  
 !
 ! Rgl
  ZDATA_RGL(JI,:)= 100.
@@ -393,9 +369,9 @@ DO JI=1,NDIM
  IF(XDATA_VEGTYPE(JI,NVT_CONI)>0. )  ZDATA_RGL(JI,1)= 30.
  IF(XDATA_VEGTYPE(JI,NVT_EVER)>0. )  ZDATA_RGL(JI,1)= 30.
  IF (XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) .GT. 0.)            &
-   XDATA_RGL(JI,1) =  ( ZDATA_RGL(JI,1)*XDATA_FRAC_HVEG(JI)       &
-                      + ZDATA_RGL(JI,2)*XDATA_FRAC_LVEG(JI)     ) &
-                    / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) ) 
+    XDATA_RGL(JI,1) =  ( ZDATA_RGL(JI,1)*XDATA_FRAC_HVEG(JI)       &
+                       + ZDATA_RGL(JI,2)*XDATA_FRAC_LVEG(JI)     ) &
+                     / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) )  
 !
 ! Cv
  ZDATA_CV(JI,:)= 2.E-5
@@ -403,9 +379,9 @@ DO JI=1,NDIM
  IF(XDATA_VEGTYPE(JI,NVT_CONI)>0. )  ZDATA_CV(JI,1)= 1.E-5
  IF(XDATA_VEGTYPE(JI,NVT_EVER)>0. )  ZDATA_CV(JI,1)= 1.E-5
  IF (XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) .GT. 0.)           &
-   XDATA_CV(JI,1) =  ( ZDATA_CV(JI,1)*XDATA_FRAC_HVEG(JI)        &
-                     + ZDATA_CV(JI,2)*XDATA_FRAC_LVEG(JI)      ) &
-                   / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) ) 
+    XDATA_CV(JI,1) =  ( ZDATA_CV(JI,1)*XDATA_FRAC_HVEG(JI)        &
+                      + ZDATA_CV(JI,2)*XDATA_FRAC_LVEG(JI)      ) &
+                    / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) )  
 !
 ! Mesophyll conductance (m s-1)
  ZDATA_GMES(JI,:)=0.020
@@ -416,18 +392,18 @@ DO JI=1,NDIM
  IF(XDATA_VEGTYPE(JI,NVT_C4  )>0. )  ZDATA_GMES(JI,2)= 0.003
  IF(XDATA_VEGTYPE(JI,NVT_IRR )>0. )  ZDATA_GMES(JI,2)= 0.003
  IF (XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) .GT. 0.)             &
-   XDATA_GMES(JI,1) =  ( ZDATA_GMES(JI,1)*XDATA_FRAC_HVEG(JI)      &
-                       + ZDATA_GMES(JI,2)*XDATA_FRAC_LVEG(JI)    ) &
-                     / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) ) 
+    XDATA_GMES(JI,1) =  ( ZDATA_GMES(JI,1)*XDATA_FRAC_HVEG(JI)      &
+                        + ZDATA_GMES(JI,2)*XDATA_FRAC_LVEG(JI)    ) &
+                      / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) )  
 !
 ! Ecosystem Respiration (kg/kg.m.s-1)
  ZDATA_RE25(JI,:)= 3.0E-7  
  IF(XDATA_VEGTYPE(JI,NVT_CONI)>0. )  ZDATA_RE25(JI,1)= 1.5E-7
  IF(XDATA_VEGTYPE(JI,NVT_C4  )>0. )  ZDATA_RE25(JI,2)= 2.5E-7
  IF (XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) .GT. 0.)             &
-   XDATA_RE25(JI,1) =  ( ZDATA_RE25(JI,1)*XDATA_FRAC_HVEG(JI)      &
-                       + ZDATA_RE25(JI,2)*XDATA_FRAC_LVEG(JI)    ) &
-                     / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) ) 
+    XDATA_RE25(JI,1) =  ( ZDATA_RE25(JI,1)*XDATA_FRAC_HVEG(JI)      &
+                        + ZDATA_RE25(JI,2)*XDATA_FRAC_LVEG(JI)    ) &
+                      / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) )  
 !
 ! Cuticular conductance (m s-1)
  ZDATA_GC(JI,:)=0.00025
@@ -435,9 +411,9 @@ DO JI=1,NDIM
  IF(XDATA_VEGTYPE(JI,NVT_CONI)>0. )  ZDATA_GC(JI,1)= 0.
  IF(XDATA_VEGTYPE(JI,NVT_EVER)>0. )  ZDATA_GC(JI,1)= 0.00015        
  IF (XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) .GT. 0.)           &
-   XDATA_GC(JI,1) =  ( ZDATA_GC(JI,1)*XDATA_FRAC_HVEG(JI)        &
-                     + ZDATA_GC(JI,2)*XDATA_FRAC_LVEG(JI)      ) &
-                   / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) ) 
+    XDATA_GC(JI,1) =  ( ZDATA_GC(JI,1)*XDATA_FRAC_HVEG(JI)        &
+                      + ZDATA_GC(JI,2)*XDATA_FRAC_LVEG(JI)      ) &
+                    / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) )  
 !
 ! Ratio d(biomass)/d(lai) (kg/m2)
  ZDATA_BSLAI(JI,:)=0.36 
@@ -448,9 +424,9 @@ DO JI=1,NDIM
  IF(XDATA_VEGTYPE(JI,NVT_C4  )>0. )  ZDATA_BSLAI(JI,2)= 0.06
  IF(XDATA_VEGTYPE(JI,NVT_IRR )>0. )  ZDATA_BSLAI(JI,2)= 0.06
  IF (XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) .GT. 0.)              &
-   XDATA_BSLAI(JI,1) =  ( ZDATA_BSLAI(JI,1)*XDATA_FRAC_HVEG(JI)     &
-                        + ZDATA_BSLAI(JI,2)*XDATA_FRAC_LVEG(JI)   ) &
-                      / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) ) 
+    XDATA_BSLAI(JI,1) =  ( ZDATA_BSLAI(JI,1)*XDATA_FRAC_HVEG(JI)     &
+                         + ZDATA_BSLAI(JI,2)*XDATA_FRAC_LVEG(JI)   ) &
+                       / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) )  
 !
 ! Maximum air saturation deficit tolerate by vegetation (kg/kg)
  ZDATA_DMAX(JI,:) = 0.1
@@ -458,9 +434,9 @@ DO JI=1,NDIM
  IF(XDATA_VEGTYPE(JI,NVT_CONI)>0. )  ZDATA_DMAX(JI,1)= 0.1
  IF(XDATA_VEGTYPE(JI,NVT_EVER)>0. )  ZDATA_DMAX(JI,1)= 0.1
  IF (XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) .GT. 0.)             &
-   XDATA_DMAX(JI,1) =  ( ZDATA_DMAX(JI,1)*XDATA_FRAC_HVEG(JI)      &
-                       + ZDATA_DMAX(JI,2)*XDATA_FRAC_LVEG(JI)    ) &
-                     / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) ) 
+    XDATA_DMAX(JI,1) =  ( ZDATA_DMAX(JI,1)*XDATA_FRAC_HVEG(JI)      &
+                        + ZDATA_DMAX(JI,2)*XDATA_FRAC_LVEG(JI)    ) &
+                      / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) )  
 !
 ! e-folding time for senescence (days)
  ZDATA_SEFOLD(JI,:)=90. * XDAY
@@ -471,18 +447,18 @@ DO JI=1,NDIM
  IF(XDATA_VEGTYPE(JI,NVT_C4  )>0. )  ZDATA_SEFOLD(JI,2)=  60.* XDAY
  IF(XDATA_VEGTYPE(JI,NVT_IRR )>0. )  ZDATA_SEFOLD(JI,2)=  60.* XDAY
  IF (XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) .GT. 0.)                &
-   XDATA_SEFOLD(JI,1) =  ( ZDATA_SEFOLD(JI,1)*XDATA_FRAC_HVEG(JI)     &
-                         + ZDATA_SEFOLD(JI,2)*XDATA_FRAC_LVEG(JI)   ) &
-                       / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI)  ) 
+    XDATA_SEFOLD(JI,1) =  ( ZDATA_SEFOLD(JI,1)*XDATA_FRAC_HVEG(JI)     &
+                          + ZDATA_SEFOLD(JI,2)*XDATA_FRAC_LVEG(JI)   ) &
+                        / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI)  )  
 !
 ! Minimum LAI (m2/m2)
  ZDATA_LAIMIN (JI,:) = 0.3
  IF(XDATA_VEGTYPE(JI,NVT_CONI)>0. )  ZDATA_LAIMIN (JI,1) = 1.0
  IF(XDATA_VEGTYPE(JI,NVT_EVER)>0. )  ZDATA_LAIMIN (JI,1) = 1.0
  IF (XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) .GT. 0.)                &
-   XDATA_LAIMIN(JI,1) =  ( ZDATA_LAIMIN(JI,1)*XDATA_FRAC_HVEG(JI)     &
-                         + ZDATA_LAIMIN(JI,2)*XDATA_FRAC_LVEG(JI)   ) &
-                       / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI)  ) 
+    XDATA_LAIMIN(JI,1) =  ( ZDATA_LAIMIN(JI,1)*XDATA_FRAC_HVEG(JI)     &
+                          + ZDATA_LAIMIN(JI,2)*XDATA_FRAC_LVEG(JI)   ) &
+                        / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI)  )  
 !
 ! Leaf aera ratio sensitivity to nitrogen concentration
  ZDATA_CE_NITRO(JI,:)=7.68
@@ -493,9 +469,9 @@ DO JI=1,NDIM
  IF(XDATA_VEGTYPE(JI,NVT_GRAS)>0. )  ZDATA_CE_NITRO(JI,2)= 5.56
  IF(XDATA_VEGTYPE(JI,NVT_PARK)>0. )  ZDATA_CE_NITRO(JI,2)= 5.56
  IF (XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) .GT. 0.)                    &
-   XDATA_CE_NITRO(JI,1) =  ( ZDATA_CE_NITRO(JI,1)*XDATA_FRAC_HVEG(JI)     &
-                           + ZDATA_CE_NITRO(JI,2)*XDATA_FRAC_LVEG(JI)   ) &
-                         / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI)    ) 
+    XDATA_CE_NITRO(JI,1) =  ( ZDATA_CE_NITRO(JI,1)*XDATA_FRAC_HVEG(JI)     &
+                            + ZDATA_CE_NITRO(JI,2)*XDATA_FRAC_LVEG(JI)   ) &
+                          / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI)    )  
 !
 ! Lethal minimum value of leaf area ratio
  ZDATA_CF_NITRO(JI,:)=-4.33
@@ -506,9 +482,9 @@ DO JI=1,NDIM
  IF(XDATA_VEGTYPE(JI,NVT_GRAS)>0. )  ZDATA_CF_NITRO(JI,2)=  6.73
  IF(XDATA_VEGTYPE(JI,NVT_PARK)>0. )  ZDATA_CF_NITRO(JI,2)=  6.73
  IF (XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) .GT. 0.)                    &
-   XDATA_CF_NITRO(JI,1) =  ( ZDATA_CF_NITRO(JI,1)*XDATA_FRAC_HVEG(JI)     &
-                           + ZDATA_CF_NITRO(JI,2)*XDATA_FRAC_LVEG(JI)   ) &
-                         / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI)    ) 
+    XDATA_CF_NITRO(JI,1) =  ( ZDATA_CF_NITRO(JI,1)*XDATA_FRAC_HVEG(JI)     &
+                            + ZDATA_CF_NITRO(JI,2)*XDATA_FRAC_LVEG(JI)   ) &
+                          / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI)    )  
 !
 ! Nitrogen concentration of active biomass
  ZDATA_CNA_NITRO(JI,:)=1.3
@@ -518,9 +494,9 @@ DO JI=1,NDIM
  IF(XDATA_VEGTYPE(JI,NVT_C4  )>0. )  ZDATA_CNA_NITRO(JI,2)= 1.9
  IF(XDATA_VEGTYPE(JI,NVT_IRR )>0. )  ZDATA_CNA_NITRO(JI,2)= 1.9
  IF (XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) .GT. 0.)                      &
-   XDATA_CNA_NITRO(JI,1) =  ( ZDATA_CNA_NITRO(JI,1)*XDATA_FRAC_HVEG(JI)     &
-                            + ZDATA_CNA_NITRO(JI,2)*XDATA_FRAC_LVEG(JI)   ) &
-                          / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI)     ) 
+    XDATA_CNA_NITRO(JI,1) =  ( ZDATA_CNA_NITRO(JI,1)*XDATA_FRAC_HVEG(JI)     &
+                             + ZDATA_CNA_NITRO(JI,2)*XDATA_FRAC_LVEG(JI)   ) &
+                           / ( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI)     )  
 !
 ! Ground layers
  ZDATA_DG(JI,1,:) = 0.01
@@ -539,34 +515,36 @@ DO JI=1,NDIM
  IF(XDATA_VEGTYPE(JI,NVT_SNOW)>0. )  ZDATA_DG(JI,2,3)= 0.5
  IF(XDATA_VEGTYPE(JI,NVT_SNOW)>0. )  ZDATA_DG(JI,3,3)= 1.0
  XDATA_DG(JI,:,1) =    ZDATA_DG(JI,:,1)*XDATA_FRAC_HVEG(JI)   &
-                      + ZDATA_DG(JI,:,2)*XDATA_FRAC_LVEG(JI)   &
-                      + ZDATA_DG(JI,:,3)*XDATA_FRAC_NVEG(JI) 
+                       + ZDATA_DG(JI,:,2)*XDATA_FRAC_LVEG(JI)   &
+                       + ZDATA_DG(JI,:,3)*XDATA_FRAC_NVEG(JI)  
 !
 ! Root fractions
  XDATA_ROOTFRAC(JI,1,:) = 0.20
  XDATA_ROOTFRAC(JI,2,:) = 0.20
  XDATA_ROOTFRAC(JI,3,:) = 0.20
 !
+ XDATA_DICE(JI,1) = XDATA_DG(JI,2,1)
+!
  DO JTIME=1,NTIME
 ! Leaf Area Index
  IF (XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI) .GT. 0.)                           &
-    XDATA_LAI     (JI,1,JTIME) = ( XDATA_LAI_HVEG(JI,JTIME)*XDATA_FRAC_HVEG(JI)  &
-                                 + XDATA_LAI_LVEG(JI,JTIME)*XDATA_FRAC_LVEG(JI)) &
-                                /( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI)) 
+     XDATA_LAI     (JI,1,JTIME) = ( XDATA_LAI_HVEG(JI,JTIME)*XDATA_FRAC_HVEG(JI)  &
+                                  + XDATA_LAI_LVEG(JI,JTIME)*XDATA_FRAC_LVEG(JI)) &
+                                 /( XDATA_FRAC_HVEG(JI)+XDATA_FRAC_LVEG(JI))  
 ! Fraction of vegetation
   XDATA_VEG     (JI,1,JTIME) = VEG_FROM_LAI  (XDATA_LAI    (JI,1,JTIME),       &
-                                               XDATA_VEGTYPE(JI,:)) 
+                                                XDATA_VEGTYPE(JI,:))  
 ! Roughness length for momentum
   XDATA_Z0      (JI,1,JTIME) = Z0V_FROM_LAI  (XDATA_LAI    (JI,1,JTIME),       &
-                                               XDATA_H_TREE (JI,1),             &
-                                               XDATA_VEGTYPE(JI,:)) 
+                                                XDATA_H_TREE (JI,1),             &
+                                                XDATA_VEGTYPE(JI,:))  
 ! Emissivity
   XDATA_EMIS    (JI,1,JTIME) = EMIS_FROM_VEG (XDATA_VEG    (JI,1,JTIME),       &
-                                               XDATA_VEGTYPE(JI,:)) 
+                                                XDATA_VEGTYPE(JI,:))  
  END DO
 !
 ENDDO
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_TEB_GARDEN_PAR_N:READ_PGD_TEB_GARDEN_PAR_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PGD_TEB_GARDEN_PAR_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

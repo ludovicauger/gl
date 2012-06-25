@@ -1,19 +1,4 @@
-!     #########################
-      MODULE MODI_OPEN_NAMELIST
-!     #########################
-INTERFACE
-      SUBROUTINE OPEN_NAMELIST(HPROGRAM,KLUNAM,HFILE)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
-INTEGER,           INTENT(OUT) :: KLUNAM   ! logical unit of namelist
-CHARACTER(LEN=28), INTENT(IN), OPTIONAL :: HFILE ! ASCII file to open
-!
-END SUBROUTINE OPEN_NAMELIST
-!
-END INTERFACE
-END MODULE MODI_OPEN_NAMELIST
-!
-!     #######################################################
+!     #########
       SUBROUTINE OPEN_NAMELIST(HPROGRAM,KLUNAM,HFILE)
 !     #######################################################
 !
@@ -48,6 +33,19 @@ END MODULE MODI_OPEN_NAMELIST
 !*       0.    DECLARATIONS
 !              ------------
 !
+#ifdef OL
+USE MODI_OPEN_NAMELIST_OL
+#endif
+#ifdef ASC
+USE MODI_OPEN_NAMELIST_ASC
+#endif
+#ifdef FA
+USE MODI_OPEN_NAMELIST_FA
+#endif
+#ifdef LFI
+USE MODI_OPEN_NAMELIST_LFI
+#endif
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -69,7 +67,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_OPEN_NAMELIST:OPEN_NAMELIST',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('OPEN_NAMELIST',0,ZHOOK_HANDLE)
 IF (PRESENT(HFILE)) THEN
   YFILE = HFILE
 ELSE
@@ -77,19 +75,31 @@ ELSE
 END IF
 
 IF (HPROGRAM=='MESONH') THEN
+#ifdef MNH
   CALL MNHOPEN_NAMELIST(HPROGRAM,KLUNAM,YFILE)
+#endif
 ELSE IF (HPROGRAM=='OFFLIN') THEN
+#ifdef OL
   CALL OPEN_NAMELIST_OL(HPROGRAM,KLUNAM,YFILE)
+#endif
 ELSE IF (HPROGRAM=='ASCII ') THEN
+#ifdef ASC
   CALL OPEN_NAMELIST_ASC(HPROGRAM,KLUNAM,YFILE)
+#endif
 ELSE IF (HPROGRAM=='AROME ') THEN
+#ifdef ARO
   CALL AROOPEN_NAMELIST(HPROGRAM,KLUNAM,YFILE)
+#endif
 ELSE IF (HPROGRAM=='FA    ') THEN
+#ifdef FA
   CALL OPEN_NAMELIST_FA(HPROGRAM,KLUNAM,YFILE)
+#endif
 ELSE IF (HPROGRAM=='LFI   ') THEN
+#ifdef LFI
   CALL OPEN_NAMELIST_LFI(HPROGRAM,KLUNAM,YFILE)
+#endif
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_OPEN_NAMELIST:OPEN_NAMELIST',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('OPEN_NAMELIST',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

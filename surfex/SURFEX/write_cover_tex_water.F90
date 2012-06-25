@@ -29,7 +29,7 @@
 !!    ------------
 !!
 !!    Original    08/01/98
-!!
+!!    03/2011 E. Bazile (MK10) albedo from Marat Khairoutdinov
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -40,14 +40,17 @@
 USE MODE_WRITE_COVER_TEX
 !
 USE MODI_ALBEDO_TA96
-
+USE MODI_ALBEDO_MK10
+!
 USE MODD_CSTS,           ONLY : XPI
 USE MODD_WRITE_COVER_TEX,ONLY : NTEX, CNAME, CLANG, NLINES
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-
+!
 USE MODD_DATA_COVER,     ONLY : XDATA_SEA, XDATA_WATER
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 USE MODD_WATER_PAR,      ONLY : XALBWAT, XALBSCA_WAT, XEMISWAT
+USE MODD_SEAFLUX_n,      ONLY : CSEA_ALB
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -106,13 +109,15 @@ DO
       YDATA_WATER(1) = YSTRING6
 
       ZZENITH(:) = 0.
-      ZALBEDO(:) = ALBEDO_TA96(ZZENITH)
+      IF (CSEA_ALB=="TA96") ZALBEDO(:) = ALBEDO_TA96(ZZENITH)
+      IF (CSEA_ALB=="MK10") ZALBEDO(:) = ALBEDO_MK10(ZZENITH)      
       WRITE(YFMT,'(A2,I1,A1,I1,A1)') '(F',NB(ZALBEDO(1)),'.',DEC(ZALBEDO(1)),')'
       WRITE(YSTRING6, FMT=YFMT) ZALBEDO(1)
       YDATA_WATER(2) = YSTRING6
 
       ZZENITH(:) = XPI/2.
-      ZALBEDO(:) = ALBEDO_TA96(ZZENITH)
+      IF (CSEA_ALB=="TA96") ZALBEDO(:) = ALBEDO_TA96(ZZENITH)
+      IF (CSEA_ALB=="MK10") ZALBEDO(:) = ALBEDO_MK10(ZZENITH)      
       WRITE(YFMT,'(A2,I1,A1,I1,A1)') '(F',NB(ZALBEDO(1)),'.',DEC(ZALBEDO(1)),')'
       WRITE(YSTRING6, FMT=YFMT) ZALBEDO(1)
       YDATA_WATER(3) = YSTRING6
@@ -123,10 +128,10 @@ DO
       YDATA_WATER(5) = YSTRING6
 
       WRITE(NTEX,FMT=*) &
-         I,' & ',CNAME(I),' & ',YDATA_WATER(1),' & ', &
-           YDATA_WATER(2),'-',YDATA_WATER(3),' & ', &
-           YDATA_WATER(4),' & ', &
-           YDATA_WATER(5),' \\' 
+          I,' & ',CNAME(I),' & ',YDATA_WATER(1),' & ', &
+            YDATA_WATER(2),'-',YDATA_WATER(3),' & ', &
+            YDATA_WATER(4),' & ', &
+            YDATA_WATER(5),' \\'  
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
     END IF

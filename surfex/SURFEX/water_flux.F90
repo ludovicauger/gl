@@ -1,67 +1,10 @@
-!     ######
-MODULE MODI_WATER_FLUX
-!
-!
-!
-INTERFACE
-!
-!
+!     #########
       SUBROUTINE WATER_FLUX(PZ0SEA,                                         &
-                             PTA, PEXNA, PRHOA, PSST, PEXNS, PQA, PRR, PRS,  &
-                             PTT, PVMOD, PZREF, PUREF,                       &
-                             PPS, PQSAT,                                     &
-                             PSFTH, PSFTQ, PUSTAR,                           &
-                             PCD, PCDN, PCH, PRI, PRESA, PZ0HSEA             ) 
-!
-!                                        
-REAL, DIMENSION(:), INTENT(IN)       :: PTA   ! air temperature at atm. level
-REAL, DIMENSION(:), INTENT(IN)       :: PQA   ! air humidity at atm. level (kg/kg)
-REAL, DIMENSION(:), INTENT(IN)       :: PEXNA ! Exner function at atm. level
-REAL, DIMENSION(:), INTENT(IN)       :: PRHOA ! air density at atm. level
-REAL, DIMENSION(:), INTENT(IN)       :: PVMOD ! module of wind at atm. wind level
-REAL, DIMENSION(:), INTENT(IN)       :: PZREF ! atm. level for temp. and humidity
-REAL, DIMENSION(:), INTENT(IN)       :: PUREF ! atm. level for wind
-REAL, DIMENSION(:), INTENT(IN)       :: PSST  ! Sea Surface Temperature
-REAL, DIMENSION(:), INTENT(IN)       :: PEXNS ! Exner function at sea surface
-REAL, DIMENSION(:), INTENT(IN)       :: PPS   ! air pressure at sea surface
-REAL, DIMENSION(:), INTENT(IN)       :: PRR   ! rain rate
-REAL, DIMENSION(:), INTENT(IN)       :: PRS   ! snow rate
-REAL,               INTENT(IN)       :: PTT   ! temperature of freezing point
-
-!
-REAL, DIMENSION(:), INTENT(INOUT)    :: PZ0SEA! roughness length over the ocean
-!                                         
-!                                         
-!  surface fluxes : latent heat, sensible heat, friction fluxes
-REAL, DIMENSION(:), INTENT(OUT)      :: PSFTH ! heat flux  (W/m2)
-REAL, DIMENSION(:), INTENT(OUT)      :: PSFTQ ! water flux (kg/m2/s)
-REAL, DIMENSION(:), INTENT(OUT)      :: PUSTAR! friction velocity (m/s)
-!
-! diagnostics
-REAL, DIMENSION(:), INTENT(OUT)      :: PQSAT ! humidity at saturation
-REAL, DIMENSION(:), INTENT(OUT)      :: PCD   ! heat drag coefficient
-REAL, DIMENSION(:), INTENT(OUT)      :: PCDN  ! momentum drag coefficient
-REAL, DIMENSION(:), INTENT(OUT)      :: PCH   ! neutral momentum drag coefficient
-REAL, DIMENSION(:), INTENT(OUT)      :: PRI   ! Richardson number
-REAL, DIMENSION(:), INTENT(OUT)      :: PRESA ! aerodynamical resistance
-REAL, DIMENSION(:), INTENT(OUT)      :: PZ0HSEA! heat roughness length over the ocean
-!
-!
-END SUBROUTINE WATER_FLUX
-!
-!
-END INTERFACE
-!
-!
-!
-END MODULE MODI_WATER_FLUX
-!     ######
-      SUBROUTINE WATER_FLUX(PZ0SEA,                                         &
-                             PTA, PEXNA, PRHOA, PSST, PEXNS, PQA, PRR, PRS,  &
-                             PTT, PVMOD, PZREF, PUREF,                       &
-                             PPS, PQSAT,                                     &
-                             PSFTH, PSFTQ, PUSTAR,                           &
-                             PCD, PCDN, PCH, PRI, PRESA, PZ0HSEA             ) 
+                              PTA, PEXNA, PRHOA, PSST, PEXNS, PQA, PRR, PRS,  &
+                              PTT, PVMOD, PZREF, PUREF,                       &
+                              PPS, PQSAT,                                     &
+                              PSFTH, PSFTQ, PUSTAR,                           &
+                              PCD, PCDN, PCH, PRI, PRESA, PZ0HSEA             )  
 !     #######################################################################
 !
 !
@@ -122,8 +65,9 @@ USE MODI_WIND_THRESHOLD
 USE MODE_THERMOS
 !
 USE MODD_SURF_ATM,    ONLY : LDRAG_COEF_ARP, XVCHRNK, XVZ0CM, LVZIUSTAR0_ARP, XVZIUSTAR0,  &
-                              LRRGUST_ARP, XRRSCALE, XRRGAMMA, XUTILGUST, XRZHZ0M 
+                               LRRGUST_ARP, XRRSCALE, XRRGAMMA, XUTILGUST, XRZHZ0M  
 
+!
 !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -183,7 +127,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !       1.     Initializations
 !              ---------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WATER_FLUX:WATER_FLUX',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WATER_FLUX',0,ZHOOK_HANDLE)
 ZDIRCOSZW=1.
 !
 PRI(:) = XUNDEF
@@ -211,7 +155,7 @@ PQSAT(:) = QSAT(PSST(:),PPS(:))
 !              -----------------
 !
 CALL SURFACE_RI(PSST,PQSAT,PEXNS,PEXNA,PTA,PQA,  &
-                 PZREF, PUREF, ZDIRCOSZW,PVMOD,PRI) 
+                  PZREF, PUREF, ZDIRCOSZW,PVMOD,PRI)  
 !
 PRI(:) = MIN(PRI(:),XRIMAX)
 !
@@ -239,7 +183,7 @@ ZVMOD(:)=WIND_THRESHOLD(PVMOD(:),PUREF(:))
 IF (LDRAG_COEF_ARP) THEN
  
   CALL SURFACE_CDCH_1DARP(PZREF, PZ0SEA, PZ0HSEA, ZVMOD, PTA, PSST, &
-                           PQA, PQSAT, PCD, PCDN, PCH                ) 
+                            PQA, PQSAT, PCD, PCDN, PCH                )  
 
   ZRA(:) = 1. / ( PCH(:) * ZVMOD(:) )
 !
@@ -304,7 +248,7 @@ ENDIF
 IF (LRRGUST_ARP) THEN
   ZFP(:)=MAX(0.0,PRR(:)+PRS(:))
   ZRRCOR(:)=SQRT(1.0+((((ZFP(:)/(ZFP(:)+XRRSCALE))**XRRGAMMA)*XUTILGUST)**2) &
-     /(PCD(:)*ZVMOD(:)**2)) 
+      /(PCD(:)*ZVMOD(:)**2))  
 
   PCD  = PCD*ZRRCOR
   PCH  = PCH*ZRRCOR
@@ -321,7 +265,7 @@ PRESA(:) = ZRA(:)
 PSFTH (:) =  XCPD * PRHOA(:) * PCH(:) * ZVMOD(:) * ( PSST(:) -PTA(:) * PEXNS(:) / PEXNA(:) ) / PEXNS(:)
 PSFTQ (:) =  PRHOA(:) * PCH(:) * ZVMOD(:) * ( PQSAT(:)-PQA(:) )
 PUSTAR(:) = SQRT(ZUSTAR2(:))
-IF (LHOOK) CALL DR_HOOK('MODI_WATER_FLUX:WATER_FLUX',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WATER_FLUX',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

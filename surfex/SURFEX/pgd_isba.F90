@@ -1,20 +1,4 @@
-!     ########################
-      MODULE MODI_PGD_ISBA
-!     ########################
-INTERFACE
-      SUBROUTINE PGD_ISBA(HPROGRAM,OECOCLIMAP)
-      
-!
-CHARACTER(LEN=6), INTENT(IN)  :: HPROGRAM   ! program calling surf. schemes
-LOGICAL,          INTENT(IN)  :: OECOCLIMAP ! T if parameters are computed with ecoclimap
-!                                           ! F if all parameters must be specified
-!
-END SUBROUTINE PGD_ISBA
-END INTERFACE
-END MODULE MODI_PGD_ISBA
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE PGD_ISBA(HPROGRAM,OECOCLIMAP)
 !     ##############################################################
 !
@@ -58,15 +42,18 @@ END MODULE MODI_PGD_ISBA
 !*    0.     DECLARATION
 !            -----------
 !
-USE MODD_SURF_PAR,       ONLY : XUNDEF
+USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
 USE MODD_PGD_GRID,       ONLY : NL
+USE MODD_PGDWORK,        ONLY : CATYPE
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE, JPCOVER
 USE MODD_ISBA_n,         ONLY : NPATCH, NGROUND_LAYER, NNBIOMASS, CISBA, &
-                                 XCOVER, LCOVER, XZS,          &
-                                 XZ0EFFJPDIR, CPHOTO,          &
-                                 XCLAY, XSAND, XRUNOFFB,       &
-                                 XWDRAIN, LECOCLIMAP 
+                                CPEDOTF, XCOVER, LCOVER, XZS,            &
+                                XZ0EFFJPDIR, CPHOTO, LTR_ML,             &
+                                XCLAY, XSAND, XSOM, LSOM,                &
+                                XRUNOFFB, XWDRAIN, LECOCLIMAP, XSOILGRID 
 USE MODD_ISBA_GRID_n,    ONLY : CGRID, XGRID_PAR, XLAT, XLON, XMESH_SIZE
+!
+USE MODD_ISBA_PAR,       ONLY : NOPTIMLAYER, XOPTIMGRID
 !
 USE MODI_GET_LUOUT
 USE MODI_READ_NAM_PGD_ISBA
@@ -81,15 +68,25 @@ USE MODI_PACK_PGD
 USE MODI_WRITE_COVER_TEX_ISBA
 USE MODI_WRITE_COVER_TEX_ISBA_PAR
 USE MODI_PGD_TOPO_INDEX
+USE MODI_PGD_ISBA_PAR
 !
 USE MODI_READ_SURF
 USE MODI_INIT_IO_SURF_n
 USE MODI_END_IO_SURF_n
+#ifdef ASC
 USE MODD_IO_SURF_ASC, ONLY : CFILEIN
-USE MODD_IO_SURF_FA,  ONLY : CFILEIN_TXT, CFILEIN_FA
+#endif
+#ifdef FA
+USE MODD_IO_SURF_FA,  ONLY : CFILEIN_FA
+#endif
+#ifdef LFI
+USE MODD_IO_SURF_LFI, ONLY : CFILEIN_LFI
+#endif
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -107,9 +104,6 @@ LOGICAL,          INTENT(IN)  :: OECOCLIMAP ! T if parameters are computed with 
 INTEGER                           :: ILUOUT    ! output listing logical unit
 INTEGER                           :: JLAYER    ! loop counter
 INTEGER                           :: ILU       ! number of points
-REAL, DIMENSION(NL,JPCOVER)       :: ZCOVER    ! cover  on all surface points
-LOGICAL, DIMENSION(JPCOVER)       :: GCOVER    ! list of existing cover
-REAL, DIMENSION(NL)               :: ZZS       ! zs     on all surface points
 REAL, DIMENSION(NL)               :: ZAOSIP    ! A/S i+ on all surface points
 REAL, DIMENSION(NL)               :: ZAOSIM    ! A/S i- on all surface points
 REAL, DIMENSION(NL)               :: ZAOSJP    ! A/S j+ on all surface points
@@ -119,7 +113,7 @@ REAL, DIMENSION(NL)               :: ZHO2IM    ! h/2 i- on all surface points
 REAL, DIMENSION(NL)               :: ZHO2JP    ! h/2 j+ on all surface points
 REAL, DIMENSION(NL)               :: ZHO2JM    ! h/2 j- on all surface points
 REAL, DIMENSION(NL)               :: ZSSO_SLOPE! subgrid slope on all surface points
-INTEGER                  :: IRESP       ! error code
+INTEGER                           :: IRESP     ! error code
 !
 !*    0.3    Declaration of namelists
 !            ------------------------
@@ -128,29 +122,38 @@ INTEGER                  :: IRESP       ! error code
 INTEGER                  :: IPATCH           ! number of patches
 INTEGER                  :: IGROUND_LAYER    ! number of soil layers
 CHARACTER(LEN=3)         :: YISBA            ! ISBA option
+CHARACTER(LEN=4)         :: YPEDOTF          ! Pedo transfert function for DIF
 CHARACTER(LEN=3)         :: YPHOTO           ! photosynthesis option
+LOGICAL                  :: GTR_ML           ! new radiative transfert
 CHARACTER(LEN=28)        :: YSAND            ! file name for sand fraction
 CHARACTER(LEN=28)        :: YCLAY            ! file name for clay fraction
+CHARACTER(LEN=28)        :: YSOM_TOP         ! file name for organic matter
+CHARACTER(LEN=28)        :: YSOM_SUB         ! file name for organic matter
 CHARACTER(LEN=28)        :: YCTI             ! file name for topographic index
 CHARACTER(LEN=28)        :: YRUNOFFB         ! file name for runoffb parameter
 CHARACTER(LEN=28)        :: YWDRAIN          ! file name for wdrain parameter
 CHARACTER(LEN=6)         :: YSANDFILETYPE    ! sand data file type
 CHARACTER(LEN=6)         :: YCLAYFILETYPE    ! clay data file type
+CHARACTER(LEN=6)         :: YSOMFILETYPE     ! organic matter data file type
 CHARACTER(LEN=6)         :: YCTIFILETYPE     ! topographic index data file type
 CHARACTER(LEN=6)         :: YRUNOFFBFILETYPE ! subgrid runoff data file type
 CHARACTER(LEN=6)         :: YWDRAINFILETYPE  ! subgrid drainage data file type
-REAL                     :: XUNIF_SAND       ! uniform value of sand fraction
-REAL                     :: XUNIF_CLAY       ! uniform value of clay fraction
+REAL                     :: XUNIF_SAND       ! uniform value of sand fraction  (-)
+REAL                     :: XUNIF_CLAY       ! uniform value of clay fraction  (-)
+REAL                     :: XUNIF_SOM        ! uniform value of organic matter (%)
 REAL                     :: XUNIF_RUNOFFB    ! uniform value of subgrid runoff coefficient
 REAL                     :: XUNIF_WDRAIN     ! uniform subgrid drainage parameter
 LOGICAL                  :: LIMP_SAND        ! Imposed maps of Sand
 LOGICAL                  :: LIMP_CLAY        ! Imposed maps of Clay
+LOGICAL                  :: LIMP_SOM         ! Imposed maps of organic matter
 LOGICAL                  :: LIMP_CTI         ! Imposed maps of topographic index statistics
+REAL, DIMENSION(150)     :: ZSOILGRID        ! Soil grid reference for DIF
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_ISBA:PGD_ISBA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_ISBA',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !-------------------------------------------------------------------------------
@@ -158,17 +161,21 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !*    2.      Reading of namelist
 !             -------------------
 !
-CALL READ_NAM_PGD_ISBA(HPROGRAM,IPATCH, IGROUND_LAYER, YISBA, YPHOTO, &
-                        YCLAY, YCLAYFILETYPE, XUNIF_CLAY, LIMP_CLAY,   &
-                        YSAND, YSANDFILETYPE, XUNIF_SAND, LIMP_SAND,   &
-                        YCTI, YCTIFILETYPE, LIMP_CTI,                  &
-                        YRUNOFFB, YRUNOFFBFILETYPE, XUNIF_RUNOFFB,     &
-                        YWDRAIN,  YWDRAINFILETYPE , XUNIF_WDRAIN       ) 
+CALL READ_NAM_PGD_ISBA(HPROGRAM, IPATCH, IGROUND_LAYER,                          &
+                       YISBA,  YPEDOTF, YPHOTO, GTR_ML,                          &
+                       YCLAY, YCLAYFILETYPE, XUNIF_CLAY, LIMP_CLAY,              &
+                       YSAND, YSANDFILETYPE, XUNIF_SAND, LIMP_SAND,              &
+                       YSOM_TOP, YSOM_SUB, YSOMFILETYPE, XUNIF_SOM, LIMP_SOM,    &
+                       YCTI, YCTIFILETYPE, LIMP_CTI,                             &
+                       YRUNOFFB, YRUNOFFBFILETYPE, XUNIF_RUNOFFB,                &
+                       YWDRAIN,  YWDRAINFILETYPE , XUNIF_WDRAIN, ZSOILGRID       )  
 !
 NPATCH        = IPATCH
 NGROUND_LAYER = IGROUND_LAYER
 CISBA         = YISBA
+CPEDOTF       = YPEDOTF
 CPHOTO        = YPHOTO
+LTR_ML        = GTR_ML
 !
 !-------------------------------------------------------------------------------
 !
@@ -176,27 +183,67 @@ CPHOTO        = YPHOTO
 !             --------------------
 !
 CALL TEST_NAM_VAR_SURF(ILUOUT,'CISBA',CISBA,'2-L','3-L','DIF')
+CALL TEST_NAM_VAR_SURF(ILUOUT,'CPEDOTF',CPEDOTF,'CH78','CO84')
 CALL TEST_NAM_VAR_SURF(ILUOUT,'CPHOTO',CPHOTO,'NON','AGS','LAI','AST','LST','NIT','NCB')
 !
 SELECT CASE (CISBA)
+!
   CASE ('2-L')
+!          
     NGROUND_LAYER = 2
+    CPEDOTF       ='CH78'   
     WRITE(ILUOUT,*) '*****************************************'
-    WRITE(ILUOUT,*) '* With option CISBA = ',CISBA,'               *'
+    WRITE(ILUOUT,*) '* With option CISBA = ',CISBA,'         *'
     WRITE(ILUOUT,*) '* the number of soil layers is set to 2 *'
+    WRITE(ILUOUT,*) '* Pedo transfert function = CH78        *'    
     WRITE(ILUOUT,*) '*****************************************'
+!    
   CASE ('3-L')
+!          
     NGROUND_LAYER = 3
+    CPEDOTF       ='CH78'    
     WRITE(ILUOUT,*) '*****************************************'
-    WRITE(ILUOUT,*) '* With option CISBA = ',CISBA,'               *'
+    WRITE(ILUOUT,*) '* With option CISBA = ',CISBA,'         *'
     WRITE(ILUOUT,*) '* the number of soil layers is set to 3 *'
+    WRITE(ILUOUT,*) '* Pedo transfert function = CH78        *'    
     WRITE(ILUOUT,*) '*****************************************'
+!    
   CASE ('DIF')
-    NGROUND_LAYER = MAX(NGROUND_LAYER,3)
+!          
+    IF(NGROUND_LAYER==NUNDEF)THEN
+      IF(OECOCLIMAP)THEN
+        NGROUND_LAYER=NOPTIMLAYER
+      ELSE
+        WRITE(ILUOUT,*) '****************************************'
+        WRITE(ILUOUT,*) '* Number of ground layer not specified *'
+        WRITE(ILUOUT,*) '****************************************'
+        CALL ABOR1_SFX('PGD_ISBA: NGROUND_LAYER MUST BE DONE IN NAM_ISBA')
+      ENDIF
+    ENDIF
+! 
+    ALLOCATE(XSOILGRID(NGROUND_LAYER))
+    XSOILGRID(:)=XUNDEF
+    XSOILGRID(:)=ZSOILGRID(1:NGROUND_LAYER) 
+    IF (ALL(ZSOILGRID(:)==XUNDEF)) THEN
+      IF(OECOCLIMAP) XSOILGRID(1:NGROUND_LAYER)=XOPTIMGRID(1:NGROUND_LAYER)
+    ELSEIF (COUNT(XSOILGRID/=XUNDEF)/=NGROUND_LAYER) THEN
+      WRITE(ILUOUT,*) '********************************************************'
+      WRITE(ILUOUT,*) '* Soil grid reference values /= number of ground layer *'
+      WRITE(ILUOUT,*) '********************************************************'
+      CALL ABOR1_SFX('PGD_ISBA: XSOILGRID must be coherent with NGROUND_LAYER in NAM_ISBA') 
+    ELSEIF (XSOILGRID(1).GT.0.01) THEN
+      CALL ABOR1_SFX('PGD_ISBA: First layer of XSOILGRID must be lower than 1cm')
+    ENDIF
+!
     WRITE(ILUOUT,*) '*****************************************'
-    WRITE(ILUOUT,*) '* With option CISBA = ',CISBA,'               *'
-    WRITE(ILUOUT,*) '* the number of soil layers is set to ', NGROUND_LAYER
+    WRITE(ILUOUT,*) '* Option CISBA            = ',CISBA
+    WRITE(ILUOUT,*) '* Pedo transfert function = ',CPEDOTF    
+    WRITE(ILUOUT,*) '* Number of soil layers   = ',NGROUND_LAYER
+    IF(OECOCLIMAP)THEN
+      WRITE(ILUOUT,*) '* Soil layers grid (m)    = ',XSOILGRID(1:NGROUND_LAYER)
+    ENDIF
     WRITE(ILUOUT,*) '*****************************************'
+!    
 END SELECT
 !
 SELECT CASE (CPHOTO)
@@ -228,6 +275,16 @@ IF ( CPHOTO/='NON' .AND. NPATCH/=12 ) THEN
   WRITE(ILUOUT,*) '*****************************************'
   CALL ABOR1_SFX('PGD_ISBA: CPHOTO='//CPHOTO//' REQUIRES NPATCH=12')
 END IF
+!
+IF ( CPHOTO=='NON' .AND. LTR_ML ) THEN
+  WRITE(ILUOUT,*) '*****************************************'
+  WRITE(ILUOUT,*) '* With option CPHOTO == NON '
+  WRITE(ILUOUT,*) '* New radiative transfert TR_ML  '
+  WRITE(ILUOUT,*) '* cant be used '
+  WRITE(ILUOUT,*) '*****************************************'
+  CALL ABOR1_SFX('PGD_ISBA: WITH CPHOTO= NON LTR_ML MUST BE FALSE')
+END IF
+!
 !-------------------------------------------------------------------------------
 !
 !*    4.      Number of points and packing of general fields
@@ -244,9 +301,9 @@ ALLOCATE(XMESH_SIZE (ILU))
 ALLOCATE(XZ0EFFJPDIR(ILU))
 !
 CALL PACK_PGD(HPROGRAM, 'NATURE',                    &
-               CGRID,  XGRID_PAR,                     &
-               LCOVER, XCOVER, XZS,                   &
-               XLAT, XLON, XMESH_SIZE, XZ0EFFJPDIR    ) 
+                CGRID,  XGRID_PAR,                     &
+                LCOVER, XCOVER, XZS,                   &
+                XLAT, XLON, XMESH_SIZE, XZ0EFFJPDIR    )  
 !
 !-------------------------------------------------------------------------------
 !
@@ -257,9 +314,9 @@ CALL GET_AOS_n(HPROGRAM,NL,ZAOSIP,ZAOSIM,ZAOSJP,ZAOSJM,ZHO2IP,ZHO2IM,ZHO2JP,ZHO2
 CALL GET_SSO_n(HPROGRAM,NL,ZSSO_SLOPE)
 !
 CALL PACK_PGD_ISBA(HPROGRAM,                                    &
-                    ZAOSIP, ZAOSIM, ZAOSJP, ZAOSJM,              &
-                    ZHO2IP, ZHO2IM, ZHO2JP, ZHO2JM,              &
-                    ZSSO_SLOPE                                   ) 
+                     ZAOSIP, ZAOSIM, ZAOSJP, ZAOSJM,              &
+                     ZHO2IP, ZHO2IM, ZHO2JP, ZHO2JM,              &
+                     ZSSO_SLOPE                                   )  
 !
 !-------------------------------------------------------------------------------
 !
@@ -273,6 +330,8 @@ CALL PGD_TOPO_INDEX(HPROGRAM,ILU,YCTI,YCTIFILETYPE,LIMP_CTI)
 !*    7.      Sand fraction
 !             -------------
 !
+CATYPE='ARI'
+!
 ALLOCATE(XSAND(ILU,NGROUND_LAYER))
 !
 IF(LIMP_SAND)THEN
@@ -280,9 +339,15 @@ IF(LIMP_SAND)THEN
   IF(YSANDFILETYPE=='NETCDF')THEN
      CALL ABOR1_SFX('Use another format than netcdf for sand input file with LIMP_SAND')
   ELSE
+#ifdef ASC
      CFILEIN     = ADJUSTL(ADJUSTR(YSAND)//'.txt')
-     CFILEIN_TXT = ADJUSTL(ADJUSTR(YSAND)//'.txt')
+#endif
+#ifdef FA
      CFILEIN_FA  = ADJUSTL(ADJUSTR(YSAND)//'.fa')
+#endif
+#ifdef LFI
+     CFILEIN_LFI = ADJUSTL(YSAND)
+#endif
      CALL INIT_IO_SURF_n(YSANDFILETYPE,'NATURE','ISBA  ','READ ')
   ENDIF     
 !   
@@ -309,9 +374,15 @@ IF(LIMP_CLAY)THEN
   IF(YCLAYFILETYPE=='NETCDF')THEN
      CALL ABOR1_SFX('Use another format than netcdf for clay input file with LIMP_CLAY')
   ELSE
-     CFILEIN     = ADJUSTL(ADJUSTR(YCLAY)//'.txt')
-     CFILEIN_TXT = ADJUSTL(ADJUSTR(YCLAY)//'.txt')
-     CFILEIN_FA  = ADJUSTL(ADJUSTR(YCLAY)//'.fa')
+#ifdef ASC
+     CFILEIN     = ADJUSTL(ADJUSTR(YSAND)//'.txt')
+#endif
+#ifdef FA
+     CFILEIN_FA  = ADJUSTL(ADJUSTR(YSAND)//'.fa')
+#endif
+#ifdef LFI
+     CFILEIN_LFI = ADJUSTL(YSAND)
+#endif
      CALL INIT_IO_SURF_n(YCLAYFILETYPE,'NATURE','ISBA  ','READ ')
   ENDIF     
 !   
@@ -326,44 +397,113 @@ ENDIF
 DO JLAYER=1,NGROUND_LAYER
   XCLAY(:,JLAYER) = XCLAY(:,1)
 END DO
+!
+!*    9.      organic matter
+!             --------------
+!
+IF(LEN_TRIM(YSOMFILETYPE)/=0.OR.XUNIF_SOM/=XUNDEF)THEN
+!
+  ALLOCATE(XSOM(ILU,NGROUND_LAYER))
+!
+  LSOM=.TRUE.
+!
+  IF(LIMP_SOM)THEN
+!
+!   Topsoil
+!
+    IF(YSOMFILETYPE=='NETCDF')THEN
+       CALL ABOR1_SFX('Use another format than netcdf for organic matter input file with LIMP_SOM')
+    ELSE
+#ifdef ASC
+       CFILEIN     = ADJUSTL(ADJUSTR(YSOM_TOP)//'.txt')
+#endif
+#ifdef FA
+       CFILEIN_FA  = ADJUSTL(ADJUSTR(YSOM_TOP)//'.fa')
+#endif
+#ifdef LFI
+       CFILEIN_LFI = ADJUSTL(YSOM_TOP)
+#endif
+       CALL INIT_IO_SURF_n(YSOMFILETYPE,'NATURE','ISBA  ','READ ')
+    ENDIF     
+!   
+    CALL READ_SURF(YSOMFILETYPE,'SOM_TOP',XSOM(:,1),IRESP) 
+!
+    CALL END_IO_SURF_n(YSOMFILETYPE)
+!
+!   Subsoil
+!
+    IF(YSOMFILETYPE=='NETCDF')THEN
+       CALL ABOR1_SFX('Use another format than netcdf for organic matter input file with LIMP_SOM')
+    ELSE
+#ifdef ASC
+       CFILEIN     = ADJUSTL(ADJUSTR(YSOM_SUB)//'.txt')
+#endif
+#ifdef FA
+       CFILEIN_FA  = ADJUSTL(ADJUSTR(YSOM_SUB)//'.fa')
+#endif
+#ifdef LFI
+       CFILEIN_LFI = ADJUSTL(YSOM_SUB)
+#endif
+       CALL INIT_IO_SURF_n(YSOMFILETYPE,'NATURE','ISBA  ','READ ')
+    ENDIF     
+!   
+    CALL READ_SURF(YSOMFILETYPE,'SOM_SUB',XSOM(:,2),IRESP) 
+!
+    CALL END_IO_SURF_n(YSOMFILETYPE)
+!
+  ELSE
+    CALL PGD_FIELD(HPROGRAM,'organic matter','NAT',YSOM_TOP,YSOMFILETYPE,XUNIF_SOM,XSOM(:,1))
+    CALL PGD_FIELD(HPROGRAM,'organic matter','NAT',YSOM_SUB,YSOMFILETYPE,XUNIF_SOM,XSOM(:,2))
+  ENDIF
+!
+  DO JLAYER=2,NGROUND_LAYER
+    XSOM(:,JLAYER) = XSOM(:,2)
+  END DO
+!
+ELSE
+!
+  ALLOCATE(XSOM (0,1))
+!
+ENDIF
+!
 !-------------------------------------------------------------------------------
 !
-!*    9.      Subgrid runoff 
+!*    10.      Subgrid runoff 
 !             --------------
 !
 ALLOCATE(XRUNOFFB(ILU))
 CALL PGD_FIELD                                                                              &
-      (HPROGRAM,'subgrid runoff','NAT',YRUNOFFB,YRUNOFFBFILETYPE,XUNIF_RUNOFFB,XRUNOFFB(:)) 
+       (HPROGRAM,'subgrid runoff','NAT',YRUNOFFB,YRUNOFFBFILETYPE,XUNIF_RUNOFFB,XRUNOFFB(:))  
 !
 !-------------------------------------------------------------------------------
 !
-!*    10.     Drainage coefficient
+!*    11.     Drainage coefficient
 !             --------------------
 !
 ALLOCATE(XWDRAIN(ILU))
 CALL PGD_FIELD                                                                              &
-      (HPROGRAM,'subgrid drainage','NAT',YWDRAIN,YWDRAINFILETYPE,XUNIF_WDRAIN,XWDRAIN(:)) 
+       (HPROGRAM,'subgrid drainage','NAT',YWDRAIN,YWDRAINFILETYPE,XUNIF_WDRAIN,XWDRAIN(:))  
 !
 !-------------------------------------------------------------------------------
 !
-!*   11.      ISBA specific fields
+!*   12.      ISBA specific fields
 !             --------------------
 !
 LECOCLIMAP = OECOCLIMAP
-IF (.NOT. OECOCLIMAP) CALL PGD_ISBA_PAR(HPROGRAM)
+!
+CALL PGD_ISBA_PAR(HPROGRAM)
 !
 !-------------------------------------------------------------------------------
 !
-!*   12.     Prints of cover parameters in a tex file
+!*   13.     Prints of cover parameters in a tex file
 !            ----------------------------------------
 !
 IF (OECOCLIMAP) THEN
   CALL WRITE_COVER_TEX_ISBA    (NPATCH,NGROUND_LAYER,CISBA)
-  CALL WRITE_COVER_TEX_ISBA_PAR(NPATCH,NGROUND_LAYER,CISBA,CPHOTO)
+  CALL WRITE_COVER_TEX_ISBA_PAR(NPATCH,NGROUND_LAYER,CISBA,CPHOTO,XSOILGRID)
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_ISBA:PGD_ISBA',1,ZHOOK_HANDLE)
-
+IF (LHOOK) CALL DR_HOOK('PGD_ISBA',1,ZHOOK_HANDLE)
+!
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE PGD_ISBA
-

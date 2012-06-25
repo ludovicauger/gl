@@ -1,25 +1,4 @@
-!   ############################
-    MODULE MODI_PREP_SEAFLUX
-!   ############################
-!
-INTERFACE
-!
-SUBROUTINE PREP_SEAFLUX(HPROGRAM,HATMFILE,HATMFILETYPE)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=28),  INTENT(IN)  :: HATMFILE    ! name of the Atmospheric file
-CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
-!
-END SUBROUTINE PREP_SEAFLUX
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_SEAFLUX
-!     #################################################################################
+!     #########
 SUBROUTINE PREP_SEAFLUX(HPROGRAM,HATMFILE,HATMFILETYPE)
 !     #################################################################################
 !
@@ -55,16 +34,19 @@ USE MODI_GET_LUOUT
 USE MODN_PREP_SEAFLUX
 USE MODD_READ_NAMELIST,  ONLY : LNAM_READ
 USE MODD_SEAFLUX_n,      ONLY : XZ0, XSST, LSBL, XZ0H, &
-                                 LINTERPOL_SST,         &
-                                 CINTERPOL_SST,         &
-                                 XSST_MTH 
+                                  LINTERPOL_SST,         &
+                                  CINTERPOL_SST,         &
+                                  XSST_MTH  
 USE MODD_PREP,           ONLY : XZS_LS
 USE MODD_SURF_ATM,       ONLY : LVERTSHIFT
 USE MODD_OCEAN_n,        ONLY : LMERCATOR, LCURRENT
 USE MODD_SEAFLUX_GRID_n, ONLY : CGRID, XGRID_PAR, XLAT, XLON
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_CLEAN_PREP_OUTPUT_GRID
 !
 IMPLICIT NONE
 !
@@ -87,8 +69,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      0.     Default of configuration
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_SEAFLUX:PREP_SEAFLUX',0,ZHOOK_HANDLE)
 !
+IF (LHOOK) CALL DR_HOOK('PREP_SEAFLUX',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 CALL PREP_OUTPUT_GRID(ILUOUT,CGRID,XGRID_PAR,XLAT,XLON)
@@ -163,7 +145,7 @@ ENDIF
 !
 !
 IF (LSBL) CALL PREP_SEAFLUX_SBL()
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_SEAFLUX:PREP_SEAFLUX',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_SEAFLUX',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !

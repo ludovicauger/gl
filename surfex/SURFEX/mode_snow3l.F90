@@ -39,35 +39,69 @@
 !!                              - Routine to aggregate snow grain type
 !                       from 2 layers    
 !!                              _ Routine to compute average grain
-!                       type when snow depth< 3 cm.  
+!                       type when snow depth< 3 cm. 
+!     S. Morin          02/2011 - Add routines for Crocus
 !                             
 !-----------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !
 !
-!
-INTERFACE SNOW3LSCAP
-  MODULE PROCEDURE SNOW3LSCAP_3D
-  MODULE PROCEDURE SNOW3LSCAP_2D
-  MODULE PROCEDURE SNOW3LSCAP_1D
-END INTERFACE
-INTERFACE SNOW3LHOLD
-  MODULE PROCEDURE SNOW3LHOLD_3D
-  MODULE PROCEDURE SNOW3LHOLD_2D
-  MODULE PROCEDURE SNOW3LHOLD_1D
-END INTERFACE
 INTERFACE SNOW3LWLIQMAX
   MODULE PROCEDURE SNOW3LWLIQMAX_3D
   MODULE PROCEDURE SNOW3LWLIQMAX_2D
   MODULE PROCEDURE SNOW3LWLIQMAX_1D
 END INTERFACE
+INTERFACE SNOWCROWLIQMAX
+  MODULE PROCEDURE SNOWCROWLIQMAX_3D
+  MODULE PROCEDURE SNOWCROWLIQMAX_2D
+  MODULE PROCEDURE SNOWCROWLIQMAX_1D
+END INTERFACE
+!
+INTERFACE SNOW3LHOLD
+  MODULE PROCEDURE SNOW3LHOLD_3D
+  MODULE PROCEDURE SNOW3LHOLD_2D
+  MODULE PROCEDURE SNOW3LHOLD_1D
+  MODULE PROCEDURE SNOW3LHOLD_0D
+END INTERFACE
+INTERFACE SNOWCROHOLD
+  MODULE PROCEDURE SNOWCROHOLD_3D
+  MODULE PROCEDURE SNOWCROHOLD_2D
+  MODULE PROCEDURE SNOWCROHOLD_1D
+  MODULE PROCEDURE SNOWCROHOLD_0D
+END INTERFACE
+!
+INTERFACE SNOW3LSCAP
+  MODULE PROCEDURE SNOW3LSCAP_3D
+  MODULE PROCEDURE SNOW3LSCAP_2D
+  MODULE PROCEDURE SNOW3LSCAP_1D
+  MODULE PROCEDURE SNOW3LSCAP_0D
+END INTERFACE
+!
+INTERFACE SNOW3L_MARBOUTY
+  MODULE PROCEDURE SNOW3L_MARBOUTY
+END INTERFACE
+!
+INTERFACE SNOW3LGRID
+  MODULE PROCEDURE SNOW3LGRID_2D
+  MODULE PROCEDURE SNOW3LGRID_1D
+END INTERFACE
+!
+INTERFACE SNOW3LAGREG
+  MODULE PROCEDURE SNOW3LAGREG
+END INTERFACE
+!
+INTERFACE SNOW3LAVGRAIN
+  MODULE PROCEDURE SNOW3LAVGRAIN
+END INTERFACE
+!
+INTERFACE SNOW3LDIFTYP
+  MODULE PROCEDURE SNOW3LDIFTYP
+END INTERFACE
 !
 !-------------------------------------------------------------------------------
 CONTAINS
 !
-!####################################################################
-!####################################################################
 !####################################################################
       FUNCTION SNOW3LWLIQMAX_3D(PSNOWRHO) RESULT(PWLIQMAX)
 !
@@ -76,13 +110,11 @@ CONTAINS
 !     Calculate the maximum liquid water holding capacity of
 !     snow layer(s).
 !
+USE MODD_SNOW_PAR, ONLY : XRHOSMAX_ES, XSNOWRHOHOLD,      &
+                          XWSNOWHOLDMAX2, XWSNOWHOLDMAX1
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
-USE MODD_CSTS,     ONLY : XRHOLW,XRHOLI
-USE MODD_SNOW_PAR, ONLY : XRHOSMAX_ES, XSNOWRHOHOLD,      &
-                           XWSNOWHOLDMAX2, XWSNOWHOLDMAX1, &
-                           LSNOW_NTEL 
 !
 IMPLICIT NONE
 !
@@ -96,36 +128,23 @@ REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2),SIZE(PSNOWRHO,3)) :: PWLIQMAX 
 !
 REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2),SIZE(PSNOWRHO,3)) :: ZHOLDMAXR, ZSNOWRHO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
-!-------------------------------------------------------------------------------
-!
+!-----------------------------------------------------------------------
 ! Evaluate capacity using upper density limit:
 !
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LWLIQMAX_3D',0,ZHOOK_HANDLE)
 ZSNOWRHO(:,:,:) = MIN(XRHOSMAX_ES, PSNOWRHO(:,:,:))
-
-IF(LSNOW_NTEL)THEN
-! Maximum liquid water holding capacity of the snow (kg/m3):
-PWLIQMAX(:,:,:)  = 0.05*XRHOLW*(1-ZSNOWRHO(:,:,:)/XRHOLI)
-!
-ELSE
 !
 ! Maximum ratio of liquid to SWE:
 !
 ZHOLDMAXR(:,:,:) = XWSNOWHOLDMAX1 + (XWSNOWHOLDMAX2-XWSNOWHOLDMAX1)*    &
                   MAX(0.,XSNOWRHOHOLD-ZSNOWRHO(:,:,:))/XSNOWRHOHOLD 
 !
-!
 ! Maximum liquid water holding capacity of the snow (kg/m3):
 !
-PWLIQMAX(:,:,:) = ZHOLDMAXR(:,:,:)*ZSNOWRHO(:,:,:)
-!
-END IF                 
+PWLIQMAX(:,:,:) = ZHOLDMAXR(:,:,:)*ZSNOWRHO(:,:,:)           
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LWLIQMAX_3D',1,ZHOOK_HANDLE)
 !
 END FUNCTION SNOW3LWLIQMAX_3D
-!####################################################################
-!####################################################################
 !####################################################################
       FUNCTION SNOW3LWLIQMAX_2D(PSNOWRHO) RESULT(PWLIQMAX)
 !
@@ -134,13 +153,11 @@ END FUNCTION SNOW3LWLIQMAX_3D
 !     Calculate the maximum liquid water holding capacity of
 !     snow layer(s).
 !
+USE MODD_SNOW_PAR, ONLY : XRHOSMAX_ES, XSNOWRHOHOLD,      &
+                          XWSNOWHOLDMAX2, XWSNOWHOLDMAX1
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
-USE MODD_CSTS,     ONLY : XRHOLW,XRHOLI
-USE MODD_SNOW_PAR, ONLY : XRHOSMAX_ES, XSNOWRHOHOLD,      &
-                           XWSNOWHOLDMAX2, XWSNOWHOLDMAX1, &
-                           LSNOW_NTEL 
 !
 IMPLICIT NONE
 !
@@ -154,35 +171,23 @@ REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: PWLIQMAX ! (kg/m3)
 !
 REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: ZHOLDMAXR, ZSNOWRHO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
-!-------------------------------------------------------------------------------
-!
+!-----------------------------------------------------------------------
 ! Evaluate capacity using upper density limit:
 !
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LWLIQMAX_2D',0,ZHOOK_HANDLE)
 ZSNOWRHO(:,:) = MIN(XRHOSMAX_ES, PSNOWRHO(:,:))
 !
-IF(LSNOW_NTEL)THEN
-! Maximum liquid water holding capacity of the snow (kg/m3):
-PWLIQMAX(:,:)  = 0.05*XRHOLW*(1-ZSNOWRHO(:,:)/XRHOLI)
-!
-ELSE
 ! Maximum ratio of liquid to SWE:
 !
 ZHOLDMAXR(:,:) = XWSNOWHOLDMAX1 + (XWSNOWHOLDMAX2-XWSNOWHOLDMAX1)*    &
                   MAX(0.,XSNOWRHOHOLD-ZSNOWRHO(:,:))/XSNOWRHOHOLD 
 !
-!
 ! Maximum liquid water holding capacity of the snow (kg/m3):
 !
-PWLIQMAX(:,:) = ZHOLDMAXR(:,:)*ZSNOWRHO(:,:)
-!
-END IF                 
+PWLIQMAX(:,:) = ZHOLDMAXR(:,:)*ZSNOWRHO(:,:)               
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LWLIQMAX_2D',1,ZHOOK_HANDLE)
 !
 END FUNCTION SNOW3LWLIQMAX_2D
-!####################################################################
-!####################################################################
 !####################################################################
       FUNCTION SNOW3LWLIQMAX_1D(PSNOWRHO) RESULT(PWLIQMAX)
 !
@@ -191,13 +196,11 @@ END FUNCTION SNOW3LWLIQMAX_2D
 !     Calculate the maximum liquid water holding capacity of
 !     snow layer(s).
 !
+USE MODD_SNOW_PAR, ONLY : XRHOSMAX_ES, XSNOWRHOHOLD,      &
+                           XWSNOWHOLDMAX2, XWSNOWHOLDMAX1
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
-USE MODD_CSTS,     ONLY : XRHOLW,XRHOLI
-USE MODD_SNOW_PAR, ONLY : XRHOSMAX_ES, XSNOWRHOHOLD,      &
-                           XWSNOWHOLDMAX2, XWSNOWHOLDMAX1, &
-                           LSNOW_NTEL    
 !
 IMPLICIT NONE
 !
@@ -211,34 +214,135 @@ REAL, DIMENSION(SIZE(PSNOWRHO)) :: PWLIQMAX ! (kg/m3)
 !
 REAL, DIMENSION(SIZE(PSNOWRHO)) :: ZHOLDMAXR, ZSNOWRHO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
-!-------------------------------------------------------------------------------
-!
+!----------------------------------------------------------------------
 ! Evaluate capacity using upper density limit:
 !
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LWLIQMAX_1D',0,ZHOOK_HANDLE)
 ZSNOWRHO(:) = MIN(XRHOSMAX_ES, PSNOWRHO(:))
-!
-IF(LSNOW_NTEL) THEN ! Crocus formulation
-! Maximum liquid water holding capacity of the snow (kg/m3):
-PWLIQMAX(:)  = 0.05*XRHOLW*(1-ZSNOWRHO(:)/XRHOLI)
-!
-ELSE
 !
 ! Maximum ratio of liquid to SWE:
 !
 ZHOLDMAXR(:) = XWSNOWHOLDMAX1 + (XWSNOWHOLDMAX2-XWSNOWHOLDMAX1)*    &
                   MAX(0.,XSNOWRHOHOLD-ZSNOWRHO(:))/XSNOWRHOHOLD 
 !
-!
 ! Maximum liquid water holding capacity of the snow (kg/m3):
 !
-PWLIQMAX(:) = ZHOLDMAXR(:)*ZSNOWRHO(:)
-!
-END IF                 
+PWLIQMAX(:) = ZHOLDMAXR(:)*ZSNOWRHO(:)                
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LWLIQMAX_1D',1,ZHOOK_HANDLE)
 !
 END FUNCTION SNOW3LWLIQMAX_1D
+!####################################################################
+!####################################################################
+      FUNCTION SNOWCROWLIQMAX_3D(PSNOWRHO) RESULT(PWLIQMAX)
+!
+!!    PURPOSE
+!!    -------
+!     Calculate the maximum liquid water holding capacity of
+!     snow layer(s).
+!
+USE MODD_CSTS,     ONLY : XRHOLW,XRHOLI
+USE MODD_SNOW_PAR, ONLY : XRHOSMAX_ES
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL, DIMENSION(:,:,:), INTENT(IN)                                  :: PSNOWRHO ! (kg/m3)
+!
+REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2),SIZE(PSNOWRHO,3)) :: PWLIQMAX ! (kg/m3)
+!
+!*      0.2    declarations of local variables
+!
+REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2),SIZE(PSNOWRHO,3)) :: ZSNOWRHO
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!-------------------------------------------------------------------------
+! Evaluate capacity using upper density limit:
+!
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROWLIQMAX_3D',0,ZHOOK_HANDLE)
+ZSNOWRHO(:,:,:) = MIN(XRHOSMAX_ES, PSNOWRHO(:,:,:))
+
+! Maximum liquid water holding capacity of the snow (kg/m3):
+PWLIQMAX(:,:,:)  = 0.05*XRHOLW*(1-ZSNOWRHO(:,:,:)/XRHOLI)
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROWLIQMAX_3D',1,ZHOOK_HANDLE)
+!
+END FUNCTION SNOWCROWLIQMAX_3D
+!####################################################################
+      FUNCTION SNOWCROWLIQMAX_2D(PSNOWRHO) RESULT(PWLIQMAX)
+!
+!!    PURPOSE
+!!    -------
+!     Calculate the maximum liquid water holding capacity of
+!     snow layer(s).
+!
+USE MODD_CSTS,     ONLY : XRHOLW,XRHOLI
+USE MODD_SNOW_PAR, ONLY : XRHOSMAX_ES
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL, DIMENSION(:,:), INTENT(IN)                   :: PSNOWRHO ! (kg/m3)
+!
+REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: PWLIQMAX ! (kg/m3)
+!
+!*      0.2    declarations of local variables
+!
+REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: ZSNOWRHO
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!----------------------------------------------------------------------
+! Evaluate capacity using upper density limit:
+!
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROWLIQMAX_2D',0,ZHOOK_HANDLE)
+ZSNOWRHO(:,:) = MIN(XRHOSMAX_ES, PSNOWRHO(:,:))
+!
+! Maximum liquid water holding capacity of the snow (kg/m3):
+PWLIQMAX(:,:)  = 0.05*XRHOLW*(1-ZSNOWRHO(:,:)/XRHOLI)   
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROWLIQMAX_2D',1,ZHOOK_HANDLE)
+!
+END FUNCTION SNOWCROWLIQMAX_2D
+!####################################################################
+      FUNCTION SNOWCROWLIQMAX_1D(PSNOWRHO) RESULT(PWLIQMAX)
+!
+!!    PURPOSE
+!!    -------
+!     Calculate the maximum liquid water holding capacity of
+!     snow layer(s).
+!
+USE MODD_CSTS,     ONLY : XRHOLW,XRHOLI
+USE MODD_SNOW_PAR, ONLY : XRHOSMAX_ES   
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL, DIMENSION(:), INTENT(IN)  :: PSNOWRHO ! (kg/m3)
+!
+REAL, DIMENSION(SIZE(PSNOWRHO)) :: PWLIQMAX ! (kg/m3)
+!
+!*      0.2    declarations of local variables
+!
+REAL, DIMENSION(SIZE(PSNOWRHO)) :: ZSNOWRHO
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!----------------------------------------------------------------------
+! Evaluate capacity using upper density limit:
+!
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROWLIQMAX_1D',0,ZHOOK_HANDLE)
+ZSNOWRHO(:) = MIN(XRHOSMAX_ES, PSNOWRHO(:))
+!
+! Maximum liquid water holding capacity of the snow (kg/m3):
+PWLIQMAX(:)  = 0.05*XRHOLW*(1-ZSNOWRHO(:)/XRHOLI)      
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROWLIQMAX_1D',1,ZHOOK_HANDLE)
+!
+END FUNCTION SNOWCROWLIQMAX_1D
 !####################################################################
 !####################################################################
 !####################################################################
@@ -249,13 +353,12 @@ END FUNCTION SNOW3LWLIQMAX_1D
 !     Calculate the maximum liquid water holding capacity of
 !     snow layer(s).
 !
+USE MODD_CSTS,     ONLY : XRHOLW
+USE MODD_SNOW_PAR, ONLY : XRHOSMAX_ES, XSNOWRHOHOLD,      &
+                          XWSNOWHOLDMAX2, XWSNOWHOLDMAX1
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
-USE MODD_CSTS,     ONLY : XRHOLW,XRHOLI
-USE MODD_SNOW_PAR, ONLY : XRHOSMAX_ES, XSNOWRHOHOLD,      &
-                           XWSNOWHOLDMAX2, XWSNOWHOLDMAX1, &
-                           LSNOW_NTEL 
 !
 IMPLICIT NONE
 !
@@ -269,47 +372,23 @@ REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2),SIZE(PSNOWRHO,3)) :: PWHOLDMAX
 !
 REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2),SIZE(PSNOWRHO,3)) :: ZHOLDMAXR, ZSNOWRHO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
-!-------------------------------------------------------------------------------
-!
+!-------------------------------------------------------------------------
 ! Evaluate capacity using upper density limit:
 !
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LHOLD_3D',0,ZHOOK_HANDLE)
 ZSNOWRHO(:,:,:) = MIN(XRHOSMAX_ES, PSNOWRHO(:,:,:))
-!
-IF(LSNOW_NTEL) THEN ! Crocus formulation
-! Maximum ratio of liquid to SWE:
-!
-ZHOLDMAXR(:,:,:) = 0.05*XRHOLW*(1-ZSNOWRHO(:,:,:)/XRHOLI)
-!
-!
-! Maximum liquid water holding capacity of the snow (m):
-!
-PWHOLDMAX(:,:,:) = ZHOLDMAXR(:,:,:)*PSNOWDZ(:,:,:)/XRHOLW
-!
-ELSE
 !
 ! Maximum ratio of liquid to SWE:
 !
 ZHOLDMAXR(:,:,:) = XWSNOWHOLDMAX1 + (XWSNOWHOLDMAX2-XWSNOWHOLDMAX1)*    &
                   MAX(0.,XSNOWRHOHOLD-ZSNOWRHO(:,:,:))/XSNOWRHOHOLD 
 !
-!
 ! Maximum liquid water holding capacity of the snow (m):
 !
 PWHOLDMAX(:,:,:) = ZHOLDMAXR(:,:,:)*PSNOWDZ(:,:,:)*ZSNOWRHO(:,:,:)/XRHOLW
-!
-!
-END IF
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LHOLD_3D',1,ZHOOK_HANDLE)
-!-------------------------------------------------------------------------------
 !
 END FUNCTION SNOW3LHOLD_3D
-!####################################################################
-!####################################################################
-!####################################################################
-!####################################################################
-!####################################################################
 !####################################################################
       FUNCTION SNOW3LHOLD_2D(PSNOWRHO,PSNOWDZ) RESULT(PWHOLDMAX)
 !
@@ -318,13 +397,12 @@ END FUNCTION SNOW3LHOLD_3D
 !     Calculate the maximum liquid water holding capacity of
 !     snow layer(s).
 !
+USE MODD_CSTS,     ONLY : XRHOLW
+USE MODD_SNOW_PAR, ONLY : XRHOSMAX_ES, XSNOWRHOHOLD,      &
+                          XWSNOWHOLDMAX2, XWSNOWHOLDMAX1
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
-USE MODD_CSTS,     ONLY : XRHOLW,XRHOLI
-USE MODD_SNOW_PAR, ONLY : XRHOSMAX_ES, XSNOWRHOHOLD,      &
-                           XWSNOWHOLDMAX2, XWSNOWHOLDMAX1, &
-                           LSNOW_NTEL 
 !
 IMPLICIT NONE
 !
@@ -338,43 +416,23 @@ REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: PWHOLDMAX
 !
 REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: ZHOLDMAXR, ZSNOWRHO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
-!-------------------------------------------------------------------------------
-!
+!-----------------------------------------------------------------------
 ! Evaluate capacity using upper density limit:
 !
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LHOLD_2D',0,ZHOOK_HANDLE)
 ZSNOWRHO(:,:) = MIN(XRHOSMAX_ES, PSNOWRHO(:,:))
 !
-!
-IF(LSNOW_NTEL) THEN ! Crocus formulation
-! Maximum ratio of liquid to SWE:
-!
-ZHOLDMAXR(:,:) = 0.05*XRHOLW*(1-ZSNOWRHO(:,:)/XRHOLI)
-!
-! Maximum liquid water holding capacity of the snow (m):
-!
-PWHOLDMAX(:,:) = ZHOLDMAXR(:,:)*PSNOWDZ(:,:)/XRHOLW
-!
-ELSE
 ! Maximum ratio of liquid to SWE:
 !
 ZHOLDMAXR(:,:) = XWSNOWHOLDMAX1 + (XWSNOWHOLDMAX2-XWSNOWHOLDMAX1)*    &
                   MAX(0.,XSNOWRHOHOLD-ZSNOWRHO(:,:))/XSNOWRHOHOLD 
 !
-!
 ! Maximum liquid water holding capacity of the snow (m):
 !
 PWHOLDMAX(:,:) = ZHOLDMAXR(:,:)*PSNOWDZ(:,:)*ZSNOWRHO(:,:)/XRHOLW
-!
-!
-END IF
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LHOLD_2D',1,ZHOOK_HANDLE)
-!-------------------------------------------------------------------------------
 !
 END FUNCTION SNOW3LHOLD_2D
-!####################################################################
-!####################################################################
 !####################################################################
       FUNCTION SNOW3LHOLD_1D(PSNOWRHO,PSNOWDZ) RESULT(PWHOLDMAX)
 !
@@ -383,13 +441,12 @@ END FUNCTION SNOW3LHOLD_2D
 !     Calculate the maximum liquid water holding capacity of
 !     snow layer(s).
 !
+USE MODD_CSTS,     ONLY : XRHOLW
+USE MODD_SNOW_PAR, ONLY : XRHOSMAX_ES, XSNOWRHOHOLD,     &
+                          XWSNOWHOLDMAX2, XWSNOWHOLDMAX1 
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
-USE MODD_CSTS,     ONLY : XRHOLW,XRHOLI
-USE MODD_SNOW_PAR, ONLY : XRHOSMAX_ES, XSNOWRHOHOLD,     &
-                           XWSNOWHOLDMAX2, XWSNOWHOLDMAX1,&
-                           LSNOW_NTEL 
 !
 IMPLICIT NONE
 !
@@ -403,43 +460,189 @@ REAL, DIMENSION(SIZE(PSNOWRHO))                    :: PWHOLDMAX
 !
 REAL, DIMENSION(SIZE(PSNOWRHO))                    :: ZHOLDMAXR, ZSNOWRHO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
-!-------------------------------------------------------------------------------
-!
+!-----------------------------------------------------------------------
 ! Evaluate capacity using upper density limit:
 !
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LHOLD_1D',0,ZHOOK_HANDLE)
 ZSNOWRHO(:) = MIN(XRHOSMAX_ES, PSNOWRHO(:))
 !
-!
-IF(LSNOW_NTEL) THEN
-!
-! Maximum ratio of liquid to SWE:
-!
-ZHOLDMAXR(:) = 0.05*XRHOLW*(1-ZSNOWRHO(:)/XRHOLI)
-!
-!
-! Maximum liquid water holding capacity of the snow (m):
-!
-PWHOLDMAX(:) = ZHOLDMAXR(:)*PSNOWDZ(:)/XRHOLW
-!
-ELSE
 ! Maximum ratio of liquid to SWE:
 !
 ZHOLDMAXR(:) = XWSNOWHOLDMAX1 + (XWSNOWHOLDMAX2-XWSNOWHOLDMAX1)*     &
                   MAX(0.,XSNOWRHOHOLD-ZSNOWRHO(:))/XSNOWRHOHOLD 
 !
+! Maximum liquid water holding capacity of the snow (m):
+!
+PWHOLDMAX(:) = ZHOLDMAXR(:)*PSNOWDZ(:)*ZSNOWRHO(:)/XRHOLW               
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LHOLD_1D',1,ZHOOK_HANDLE)
+!
+END FUNCTION SNOW3LHOLD_1D
+!####################################################################
+      FUNCTION SNOW3LHOLD_0D(PSNOWRHO,PSNOWDZ) RESULT(PWHOLDMAX)
+!
+!!    PURPOSE
+!!    -------
+!     Calculate the maximum liquid water holding capacity of
+!     snow layer(s).
+!
+USE MODD_CSTS,     ONLY : XRHOLW
+USE MODD_SNOW_PAR, ONLY : XRHOSMAX_ES, XSNOWRHOHOLD,     &
+                          XWSNOWHOLDMAX2, XWSNOWHOLDMAX1
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL, INTENT(IN)        :: PSNOWDZ, PSNOWRHO
+!
+REAL                    :: PWHOLDMAX
+!
+!*      0.2    declarations of local variables
+!
+REAL                    :: ZHOLDMAXR, ZSNOWRHO
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!-------------------------------------------------------------------------------
+! Evaluate capacity using upper density limit:
+!
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LHOLD_0D',0,ZHOOK_HANDLE)
+ZSNOWRHO = MIN(XRHOSMAX_ES, PSNOWRHO)
+!
+! Maximum ratio of liquid to SWE:
+!
+ZHOLDMAXR = XWSNOWHOLDMAX1 + (XWSNOWHOLDMAX2-XWSNOWHOLDMAX1)*     &
+                  MAX(0.,XSNOWRHOHOLD-ZSNOWRHO)/XSNOWRHOHOLD 
 !
 ! Maximum liquid water holding capacity of the snow (m):
 !
-PWHOLDMAX(:) = ZHOLDMAXR(:)*PSNOWDZ(:)*ZSNOWRHO(:)/XRHOLW
+PWHOLDMAX = ZHOLDMAXR*PSNOWDZ*ZSNOWRHO/XRHOLW              
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LHOLD_0D',1,ZHOOK_HANDLE)
 !
-END IF                 
-IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LHOLD_1D',1,ZHOOK_HANDLE)
+END FUNCTION SNOW3LHOLD_0D
+!####################################################################
+      FUNCTION SNOWCROHOLD_3D(PSNOWRHO,PSNOWLIQ,PSNOWDZ) RESULT(PWHOLDMAX)
 !
+!!    PURPOSE
+!!    -------
+!     Calculate the maximum liquid water holding capacity of
+!     snow layer(s).
+!
+USE MODD_CSTS,     ONLY : XRHOLW,XRHOLI
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL, DIMENSION(:,:,:), INTENT(IN)                 :: PSNOWDZ, PSNOWLIQ, PSNOWRHO
+!
+REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2),SIZE(PSNOWRHO,3)) :: PWHOLDMAX
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
+! computation of water holding capacity based on Crocus, 
+!taking into account the conversion between wet and dry density - 
+!S. Morin/V. Vionnet 2010 12 09
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROHOLD_3D',0,ZHOOK_HANDLE)
+PWHOLDMAX(:,:,:) = 0.05/XRHOLI * (PSNOWDZ * (XRHOLI-PSNOWRHO) + PSNOWLIQ*XRHOLW)    
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROHOLD_3D',1,ZHOOK_HANDLE)
 !
-END FUNCTION SNOW3LHOLD_1D
+END FUNCTION SNOWCROHOLD_3D
+!####################################################################
+      FUNCTION SNOWCROHOLD_2D(PSNOWRHO,PSNOWLIQ,PSNOWDZ) RESULT(PWHOLDMAX)
+!
+!!    PURPOSE
+!!    -------
+!     Calculate the maximum liquid water holding capacity of
+!     snow layer(s).
+!
+USE MODD_CSTS,     ONLY : XRHOLW,XRHOLI
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL, DIMENSION(:,:), INTENT(IN)                   :: PSNOWDZ, PSNOWRHO, PSNOWLIQ
+!
+REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: PWHOLDMAX
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!-------------------------------------------------------------------------------
+! computation of water holding capacity based on Crocus, 
+!taking into account the conversion between wet and dry density - 
+!S. Morin/V. Vionnet 2010 12 09
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROHOLD_2D',0,ZHOOK_HANDLE)
+PWHOLDMAX(:,:) = 0.05/XRHOLI * (PSNOWDZ * (XRHOLI-PSNOWRHO) + PSNOWLIQ*XRHOLW)    
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROHOLD_2D',1,ZHOOK_HANDLE)
+!
+END FUNCTION SNOWCROHOLD_2D
+!####################################################################
+!####################################################################
+!####################################################################
+      FUNCTION SNOWCROHOLD_1D(PSNOWRHO,PSNOWLIQ,PSNOWDZ) RESULT(PWHOLDMAX)
+!
+!!    PURPOSE
+!!    -------
+!     Calculate the maximum liquid water holding capacity of
+!     snow layer(s).
+!
+USE MODD_CSTS,     ONLY : XRHOLW,XRHOLI
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL, DIMENSION(:), INTENT(IN)                     :: PSNOWDZ, PSNOWRHO, PSNOWLIQ
+!
+REAL, DIMENSION(SIZE(PSNOWRHO))                    :: PWHOLDMAX
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!-------------------------------------------------------------------------------
+! computation of water holding capacity based on Crocus, 
+!taking into account the conversion between wet and dry density -
+!S. Morin/V. Vionnet 2010 12 09
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROHOLD_1D',0,ZHOOK_HANDLE)
+PWHOLDMAX(:) = 0.05/XRHOLI * (PSNOWDZ * (XRHOLI-PSNOWRHO) + PSNOWLIQ*XRHOLW)  
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROHOLD_1D',1,ZHOOK_HANDLE)
+!
+END FUNCTION SNOWCROHOLD_1D
+!####################################################################
+      FUNCTION SNOWCROHOLD_0D(PSNOWRHO,PSNOWLIQ,PSNOWDZ) RESULT(PWHOLDMAX)
+!
+!!    PURPOSE
+!!    -------
+!     Calculate the maximum liquid water holding capacity of
+!     snow layer(s).
+!
+USE MODD_CSTS,     ONLY : XRHOLW,XRHOLI
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL, INTENT(IN)        :: PSNOWDZ, PSNOWRHO, PSNOWLIQ
+!
+REAL                    :: PWHOLDMAX
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!-------------------------------------------------------------------------------
+! computation of water holding capacity based on Crocus, 
+!taking into account the conversion between wet and dry density - 
+!S. Morin/V. Vionnet 2010 12 09
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROHOLD_0D',0,ZHOOK_HANDLE)
+PWHOLDMAX = 0.05/XRHOLI * (PSNOWDZ * (XRHOLI-PSNOWRHO) + PSNOWLIQ*XRHOLW) 
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROHOLD_0D',1,ZHOOK_HANDLE)
+!
+END FUNCTION SNOWCROHOLD_0D
 !####################################################################
 !####################################################################
 !####################################################################
@@ -449,9 +652,10 @@ END FUNCTION SNOW3LHOLD_1D
 !!    -------
 !     Calculate the heat capacity of a snow layer.
 !
+USE MODD_CSTS,ONLY : XCI
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
-USE MODD_CSTS,ONLY : XCI
 !
 IMPLICIT NONE
 !
@@ -461,20 +665,14 @@ REAL, DIMENSION(:,:,:), INTENT(IN)                                  :: PSNOWRHO
 !
 REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2),SIZE(PSNOWRHO,3)) :: PSCAP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
 !-------------------------------------------------------------------------------
-!
 !     The method of Verseghy (1991), Int. J. Climat., 11, 111-133.
 !
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LSCAP_3D',0,ZHOOK_HANDLE)
 PSCAP(:,:,:) = PSNOWRHO(:,:,:)*XCI      ! (J K-1 m-3)
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LSCAP_3D',1,ZHOOK_HANDLE)
 !
-!-------------------------------------------------------------------------------
-!
 END FUNCTION SNOW3LSCAP_3D
-!####################################################################
-!####################################################################
 !####################################################################
       FUNCTION SNOW3LSCAP_2D(PSNOWRHO) RESULT(PSCAP)
 !
@@ -482,9 +680,10 @@ END FUNCTION SNOW3LSCAP_3D
 !!    -------
 !     Calculate the heat capacity of a snow layer.
 !
+USE MODD_CSTS,ONLY : XCI
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
-USE MODD_CSTS,ONLY : XCI
 !
 IMPLICIT NONE
 !
@@ -494,20 +693,14 @@ REAL, DIMENSION(:,:), INTENT(IN)                   :: PSNOWRHO
 !
 REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: PSCAP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
 !-------------------------------------------------------------------------------
-!
 !     The method of Verseghy (1991), Int. J. Climat., 11, 111-133.
 !
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LSCAP_2D',0,ZHOOK_HANDLE)
 PSCAP(:,:) = PSNOWRHO(:,:)*XCI      ! (J K-1 m-3)
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LSCAP_2D',1,ZHOOK_HANDLE)
 !
-!-------------------------------------------------------------------------------
-!
 END FUNCTION SNOW3LSCAP_2D
-!####################################################################
-!####################################################################
 !####################################################################
       FUNCTION SNOW3LSCAP_1D(PSNOWRHO) RESULT(PSCAP)
 !
@@ -515,9 +708,10 @@ END FUNCTION SNOW3LSCAP_2D
 !!    -------
 !     Calculate the heat capacity of a snow layer.
 !
+USE MODD_CSTS,ONLY : XCI
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
-USE MODD_CSTS,ONLY : XCI
 !
 IMPLICIT NONE
 !
@@ -527,25 +721,47 @@ REAL, DIMENSION(:), INTENT(IN)                   :: PSNOWRHO
 !
 REAL, DIMENSION(SIZE(PSNOWRHO))                  :: PSCAP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
 !-------------------------------------------------------------------------------
-!
 !     The method of Verseghy (1991), Int. J. Climat., 11, 111-133.
 !
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LSCAP_1D',0,ZHOOK_HANDLE)
 PSCAP(:) = PSNOWRHO(:)*XCI      ! (J K-1 m-3)
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LSCAP_1D',1,ZHOOK_HANDLE)
 !
-!-------------------------------------------------------------------------------
-!
 END FUNCTION SNOW3LSCAP_1D
 !####################################################################
+      FUNCTION SNOW3LSCAP_0D(PSNOWRHO) RESULT(PSCAP)
+!
+!!    PURPOSE
+!!    -------
+!     Calculate the heat capacity of a snow layer.
+!
+USE MODD_CSTS,ONLY : XCI
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL, INTENT(IN)       :: PSNOWRHO
+!
+REAL                   :: PSCAP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!-------------------------------------------------------------------------------
+!     The method of Verseghy (1991), Int. J. Climat., 11, 111-133.
+!
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LSCAP_0D',0,ZHOOK_HANDLE)
+PSCAP = PSNOWRHO*XCI      ! (J K-1 m-3)
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LSCAP_0D',1,ZHOOK_HANDLE)
+!
+END FUNCTION SNOW3LSCAP_0D
+!
 !####################################################################
 !####################################################################
-! ajoute EB
-! correction de l'ordre des 2 premiers arguments
-      FUNCTION SNOW3L_MARBOUTY(PSNOWRHO,PSNOWTEMP,PGRADT)&
- RESULT(PDANGL) 
+!####################################################################
+      FUNCTION SNOW3L_MARBOUTY(PSNOWRHO,PSNOWTEMP,PGRADT) RESULT(PDANGL) 
 !**** *ZDANGL* - CROISSANCE DES GRAINS NON DENDRITIQUES ET ANGULEUX .
 !              - GROWTH RATES FOR NON DENDRITIC GRAINS WITH SPHERICITY=0 
 
@@ -587,11 +803,11 @@ END FUNCTION SNOW3LSCAP_1D
 !        03/06: JM WILLEMET      - F90 AND SI UNITS
 !        01/08: JM WILLEMET      - ERROR ON THE FORMULATION OF G FUNCTION (WITH GRADIENT) IS CORRECTED 
 
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARKIND1  ,ONLY : JPRB
 USE MODD_CSTS, ONLY : XTT
 USE MODD_SNOW_METAMO  
-      
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 
 
@@ -627,13 +843,10 @@ IF(PSNOWTEMP >= XTT-VTANG1)THEN
       IF(PGRADT <= VGANG2)THEN
         PDANGL=PDANGL*VGANG5*(PGRADT-VGANG6)/(VGANG2-VGANG6)
       ELSEIF(PGRADT <= VGANG3)THEN
-!       PDANGL = PDANGL*VGANG7 + VGANG8*(PGRADT-VGANG2)/(VGANG3-VGANG2)
         PDANGL = PDANGL*(VGANG7 + VGANG8*(PGRADT-VGANG2)/(VGANG3-VGANG2))
       ELSEIF(PGRADT <= VGANG4)THEN
-!       PDANGL = PDANGL*VGANG9 + VGANGA*(PGRADT-VGANG3)/(VGANG4-VGANG3)
         PDANGL = PDANGL*(VGANG9 + VGANGA*(PGRADT-VGANG3)/(VGANG4-VGANG3))
       ELSE
-!       PDANGL = PDANGL*VGANGB + VGANGC*(PGRADT-VGANG4)/(VGANG1-VGANG4)
         PDANGL = PDANGL*(VGANGB + VGANGC*(PGRADT-VGANG4)/(VGANG1-VGANG4))
       ENDIF
     ENDIF
@@ -650,7 +863,7 @@ END FUNCTION SNOW3L_MARBOUTY
 !####################################################################
 !####################################################################
 
-      SUBROUTINE SNOW3LGRID(PSNOWDZ,PSNOW)
+      SUBROUTINE SNOW3LGRID_2D(PSNOWDZ,PSNOW)
 !
 !!    PURPOSE
 !!    -------
@@ -668,10 +881,11 @@ END FUNCTION SNOW3L_MARBOUTY
 !        than surface layer.
 !
 !
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARKIND1  ,ONLY : JPRB
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_SNOW_PAR,   ONLY : XSNOWCRITD
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -710,7 +924,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! 0. Initialization:
 ! ------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LGRID',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LGRID_2D',0,ZHOOK_HANDLE)
 INLVLS = SIZE(PSNOWDZ(:,:),2)
 !
 ! 1. Calculate current grid for 3-layer (default) configuration):
@@ -906,17 +1120,15 @@ ELSE
       END DO
 !
 ENDIF
-!modifs_EB
-!write(*,*) 'sortie SNOW3LGRID/init:',INLVLS, (PSNOWDZ(1,JJ),JJ=1,INLVLS)
 !
 DO JJ=1,INLVLS
   WHERE(PSNOW(:)==XUNDEF)
     PSNOWDZ(:,JJ) = XUNDEF
   END WHERE
 END DO
-IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LGRID',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LGRID_2D',1,ZHOOK_HANDLE)
 !
-END SUBROUTINE SNOW3LGRID
+END SUBROUTINE SNOW3LGRID_2D
 !####################################################################
 !####################################################################
 !####################################################################
@@ -939,10 +1151,11 @@ END SUBROUTINE SNOW3LGRID
 !        than surface layer.
 !
 !
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARKIND1  ,ONLY : JPRB
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_SNOW_PAR,   ONLY : XSNOWCRITD
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -1143,9 +1356,10 @@ END SUBROUTINE SNOW3LGRID_1D
                                  PSNOWHIST,PSNOWGRAN1N,PSNOWGRAN2N,PSNOWHISTN,   &
                                  KILAYER1,KILAYER2,PSNOWDDZ) 
 !
+USE MODD_SNOW_METAMO
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
-USE MODD_SNOW_METAMO
 !
         IMPLICIT NONE
 !
@@ -1355,7 +1569,7 @@ ENDIF
         PSNOWGRAN2N(KILAYER1)= ZDIAMN(KILAYER1)
         ENDIF                       
         ENDIF
-        IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LAGREG',1,ZHOOK_HANDLE)
+       IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LAGREG',1,ZHOOK_HANDLE)
 !
 !       3. Update snow grains parameters : GRAN1, GRAN2        
 !        PSNOWGRAN1(KILAYER1)=ZSNOWGRAN1(KILAYER1)
@@ -1373,9 +1587,10 @@ ENDIF
         SUBROUTINE SNOW3LAVGRAIN(PSNOWGRAN1, PSNOWGRAN2, PSNOWHIST,   &
                        ZSNOWGRAN1N, ZSNOWGRAN2N, ZSNOWHISTN,PNDENT, PNVIEU) 
 !
-!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+!
         IMPLICIT NONE
 !
 !       0.1 declarations of arguments        
@@ -1439,7 +1654,7 @@ DO JJ=1,INLVLS
                 ZSNOWHISTN(:,JJ) = KHIST(:)/PNVIEU(:)
         ENDWHERE
 END DO
-IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LAVGRAIN',1,ZHOOK_HANDLE)
+        IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LAVGRAIN',1,ZHOOK_HANDLE)
         END SUBROUTINE SNOW3LAVGRAIN         
 !        
 !####################################################################
@@ -1447,11 +1662,12 @@ IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LAVGRAIN',1,ZHOOK_HANDLE)
 !####################################################################
 FUNCTION SNOW3LDIFTYP(PGRAIN1,PGRAIN2,PGRAIN3,PGRAIN4) RESULT(ZDIFTYPE)
 !
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARKIND1  ,ONLY : JPRB
 ! à remplacer sans doute par une routine equivalente du nouveau crocus
 !*    CALCUL DE LA DIFFERENCE ENTRE DEUX TYPES DE GRAINS
 !     VALEUR ENTRE 200 ET 0
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !*      0.1    declarations of arguments

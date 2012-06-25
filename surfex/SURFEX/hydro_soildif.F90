@@ -1,74 +1,9 @@
-!     ######spl
-      MODULE MODI_HYDRO_SOILDIF
-!     #########################
-!
-!
-INTERFACE
-!
-!
-      SUBROUTINE HYDRO_SOILDIF(PTSTEP,                                         &
-                            PBCOEF,PWSAT,PCONDSAT,PMPOTSAT,PWFC,                 &
-                            PDZG,PPG,PLETR,PLEG,PLEGI,PF2WGHT,                  &
-                            PWG,PWGI,PTG,PPS,PF2,                               &
-                            PWDRAIN,PDRAIN,PRUNOFF,HKSAT, PWWILT                ) 
-!
-!*      0.1    declarations of arguments
-!
-REAL, INTENT(IN)                    :: PTSTEP ! Model time step (s)
-!
-REAL, DIMENSION(:), INTENT(IN)      :: PPS, PF2, PPG, PLETR, PLEG, PLEGI, PWDRAIN
-!                                      PPS    = surface pressure (Pa)
-!                                      PF2    = total water stress factor (-)
-!                                      PPG    = throughfall rate: 
-!                                               rate at which water reaches the surface
-!                                               of the soil (from snowmelt, rain, canopy
-!                                               drip, etc...) (kg m-2 s-1)
-!                                      PLETR  = transpiration rate (W m-2)
-!                                      PLEG   = bare-soil evaporation rate (W m-2)
-!                                      PLEGI  = surface layer sublimation rate (W m-2)
-!                                      PWDRAIN= minimum Wg for drainage (m3 m-3)
-!
-REAL, DIMENSION(:,:), INTENT(IN)    :: PTG, PDZG
-!                                      PTG = layer-average soil temperatures (K)
-!                                      PDZG= soil layer thicknesses (m)
-!
-REAL, DIMENSION(:,:), INTENT(IN)    :: PBCOEF, PWSAT, PCONDSAT, PMPOTSAT, PF2WGHT, PWFC
-!                                      PWSAT    = porosity profile (m3 m-3)
-!                                      PMPOTSAT = matric potential at saturation (m)
-!                                      PCONDSAT = hydraulic conductivity at saturation (m s-1)
-!                                      PBCOEF   = slope of the retention curve (-)
-!                                      PF2WGHT  = root-zone transpiration weights (-)
-!                                      PWFC     = field capacity water content (m3 m-3)
-!
-REAL, DIMENSION(:,:), INTENT(INOUT) :: PWG, PWGI
-!                                      PWG  = volumetric liquid water content (m3 m-3) 
-!                                      PWGI = volumetric ice content (m3 m-3)
-!
-REAL, DIMENSION(:), INTENT(OUT)     :: PDRAIN, PRUNOFF
-!                                      PDRAIN   = drainage (flux out of model base) (kg m-2 s-1)
-!                                      PRUNOFF  = runoff (due to saturation (lateral) (kg m-2 s-1)
-!
-CHARACTER(LEN=*),     INTENT(IN)    :: HKSAT    ! soil hydraulic profil option
-!                                               ! 'DEF'  = ISBA homogenous soil
-!                                               ! 'SGH'  = ksat exponential decay
-!
-REAL, DIMENSION(:,:), INTENT(IN)    :: PWWILT
-!                                      PWWILT = wilting point volumetric water
-!                                             content (m3 m-3)
-!
-END SUBROUTINE HYDRO_SOILDIF
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_HYDRO_SOILDIF
-!     ######spl
-      SUBROUTINE HYDRO_SOILDIF(PTSTEP,                                         &
-                            PBCOEF,PWSAT,PCONDSAT,PMPOTSAT,PWFC,                 &
-                            PDZG,PPG,PLETR,PLEG,PLEGI,PF2WGHT,                  &
-                            PWG,PWGI,PTG,PPS,PF2,                               &
-                            PWDRAIN,PDRAIN,PRUNOFF,HKSAT, PWWILT                ) 
+!     #########
+      SUBROUTINE HYDRO_SOILDIF(PTSTEP,                                              &
+                               PBCOEF,PWSAT,PCONDSAT,PMPOTSAT,PWFC,PDG,PDZG,PDZDIF, &
+                               PPG,PLETR,PLEG,PF2WGHT,PWG,PWGI,PTG,PPS,PQSAT,PQSATI,&
+                               PWDRAIN,PDRAIN,PHORTON,HKSAT,HSOM,PWWILT,HHORT,PFSAT,&
+                               KWG_LAYER,KMAX_LAYER,KLAYER_HORT                     )
 !     ##########################################################################
 !
 !
@@ -84,7 +19,7 @@ END MODULE MODI_HYDRO_SOILDIF
 !     the Brooks and Corey (1966) empirical model for relating matric
 !     potential and hydraulic conductivity to soil water content.
 !     Any set of parameters can be used (eg. Clapp and Hornberger 1978;
-!     Cosby et al. 1984; etc.) Modifications to the equations can be
+!     Cosby et al. 1984; etc.) Modifications to the equations is also
 !     made for the Van Genucten model/relationships. The equations
 !     also incorporate vapor transfer for dry soils. The soil porosity
 !     is modified in the presence of soil ice. Soil ice content
@@ -94,9 +29,10 @@ END MODULE MODI_HYDRO_SOILDIF
 !     The equations/model *assume* a heterogeneous soil texture profile,
 !     however, if the soil properties are homogeneous, the equations
 !     collapse into the standard homogeneous approach (i.e. give the
-!     same results as). 
-!     The eqs are solved rapidly by taking advantage of the
+!     same results as). The eqs are solved rapidly by taking advantage of the
 !     fact that the matrix is tridiagonal. 
+!     Note that the exponential profile of hydraulic conductivity with soil
+!     depth is applied to interfacial conductivity (or interblock)
 !
 !     
 !!**  METHOD
@@ -127,17 +63,20 @@ END MODULE MODI_HYDRO_SOILDIF
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    16/02/00   Boone
-!
+!!      Original    16/02/00 Boone
+!!      Modif       04/2010  B.Decharme: geometric mean for interfacial conductivity
+!!                                       Brook and Corey or Van Genuchten 
+!!      Modif       08/2011  B.Decharme: Optimization using global loops
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
 !               ------------
 !
+USE MODD_SURF_PAR, ONLY : XUNDEF, NUNDEF
 USE MODD_CSTS,     ONLY : XLSTT, XRHOLW, XLVTT
 USE MODD_ISBA_PAR, ONLY : XWGMIN
 !
-USE MODI_TRIDIAG_GROUND
+USE MODE_HYDRO_DIF
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -146,61 +85,77 @@ IMPLICIT NONE
 !
 REAL, INTENT(IN)                    :: PTSTEP ! Model time step (s)
 !
-REAL, DIMENSION(:), INTENT(IN)      :: PPS, PF2, PPG, PLETR, PLEG, PLEGI, PWDRAIN
-!                                      PF2    = total water stress factor (-)
+REAL, DIMENSION(:), INTENT(IN)      :: PPS, PPG, PLETR, PLEG, PWDRAIN, PFSAT
 !                                      PPS    = surface pressure (Pa)
-!                                      PPG    = rate at which water reaches the surface
+!                                      PPG    = throughfall rate: 
+!                                               rate at which water reaches the surface
 !                                               of the soil (from snowmelt, rain, canopy
 !                                               drip, etc...) (kg m-2 s-1)
 !                                      PLETR  = transpiration rate (W m-2)
 !                                      PLEG   = bare-soil evaporation rate (W m-2)
-!                                      PLEGI  = surface layer sublimation rate (W m-2)
 !                                      PWDRAIN= minimum Wg for drainage (m3 m-3)
+!                                      PFSAT  = Saturated fraction
 !
-REAL, DIMENSION(:,:), INTENT(IN)    :: PTG, PDZG
+REAL, DIMENSION(:,:), INTENT(IN)    :: PQSAT,PQSATI
+!                                      specific humidity at saturation
+!
+REAL, DIMENSION(:,:), INTENT(IN)    :: PTG, PDG, PDZG, PDZDIF
 !                                      PTG = layer-average soil temperatures (K)
+!                                      PDG = soil layer depth       (m)
 !                                      PDZG= soil layer thicknesses (m)
+!                                      PDZDIF = distance between the midpoints of consecutive layers (m)
 !
-REAL, DIMENSION(:,:), INTENT(IN)    :: PBCOEF, PWSAT, PCONDSAT, PMPOTSAT, PF2WGHT, PWFC
-!                                      PWSAT    = porosity profile (m3 m-3)
-!                                      PMPOTSAT = matric potential at saturation (m)
-!                                      PCONDSAT = hydraulic conductivity at saturation (m s-1)
-!                                      PBCOEF   = slope of the retention curve
-!                                      PF2WGHT  = root-zone transpiration weights
-!                                      PWFC     = field capacity water content (m3 m-3)
+REAL, DIMENSION(:,:), INTENT(IN)    :: PWSAT, PCONDSAT, PF2WGHT, PWFC
+!                                      PWSAT        = porosity profile (m3 m-3)
+!                                      PCONDSAT     = hydraulic conductivity at saturation (m s-1)
+!                                      PF2WGHT      = root-zone transpiration weights (-)
+!                                      PWFC         = field capacity water content (m3 m-3)
+!
+REAL, DIMENSION(:,:), INTENT(IN)    :: PBCOEF,PMPOTSAT
+!                                      PMPOTSAT = matric potential at saturation (m) (BC parameters)
+!                                      PBCOEF   = slope of the retention curve (-) (BC parameters)
+!
+INTEGER, DIMENSION(:), INTENT(IN)   :: KWG_LAYER  
+!                                      KWG_LAYER = Number of soil moisture layers
+!
+INTEGER,               INTENT(IN)   :: KMAX_LAYER  
+!                                      KMAX_LAYER = Max number of soil moisture layers (DIF option)
+!
+INTEGER,               INTENT(IN)   :: KLAYER_HORT! DIF optimization
 !
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PWG, PWGI
 !                                      PWG  = volumetric liquid water content (m3 m-3) 
 !                                      PWGI = volumetric ice content (m3 m-3)
 !
-REAL, DIMENSION(:), INTENT(OUT)     :: PDRAIN, PRUNOFF
+REAL, DIMENSION(:), INTENT(OUT)     :: PDRAIN, PHORTON
 !                                      PDRAIN   = drainage (flux out of model base) (kg m-2 s-1)
-!                                      PRUNOFF  = runoff (due to saturation (lateral) (kg m-2 s-1)
+!                                      PHORTON  = runoff (due to saturation (lateral) (kg m-2 s-1)
+!
+CHARACTER(LEN=*),     INTENT(IN)    :: HHORT    ! Hortonian runoff
 !
 CHARACTER(LEN=*),     INTENT(IN)    :: HKSAT    ! soil hydraulic profil option
 !                                               ! 'DEF'  = ISBA homogenous soil
 !                                               ! 'SGH'  = ksat exponential decay
 !
+CHARACTER(LEN=*),     INTENT(IN)    :: HSOM     ! soil organic matter profil option
+!                                               ! 'DEF'  = ISBA homogenous soil
+!                                               ! 'SGH'  = SOM profile
+!
 REAL, DIMENSION(:,:), INTENT(IN)    :: PWWILT
 !                                      PWWILT = wilting point volumetric water
-!                                               content (m3 m-3)
+!                                             content (m3 m-3)
 !
 !*      0.2    declarations of local variables
 !
-INTEGER                             :: JJ        ! loop control
+INTEGER                             :: JJ, JL    ! loop control
 !
-INTEGER                             :: INLVLD    ! Number of grid layers
+INTEGER                             :: INI, INL, IDEPTH ! Number of point and grid layers
 !
-REAL                                :: ZICEFACT  ! freezing factor for soil layers
-!
-REAL, DIMENSION(SIZE(PDZG,1))    :: ZINFILTMAX, ZSFCRUN, ZEXCESS, ZLETR
+REAL, DIMENSION(SIZE(PDZG,1))       :: ZINFILTMAX, ZINFILT, ZEXCESS
 !                                      ZINFILTMAX = maximum allowable infiltration rate
 !                                                   (from Darcy's Law) (m s-1)
-!                                      ZSFCRUN    = excess of throughfall over infiltration 
-!                                                   (kg m-2 s-1)
 !                                      ZEXCESS    = working variable: excess soil water
 !                                                   which is used as a constraint 
-!                                      ZLETR      = adjusted transpiration (normalized) (W m-2)
 !                                      
 !
 REAL, DIMENSION(SIZE(PDZG,1),SIZE(PDZG,2)) :: ZWFLUX, ZDFLUXDT1, ZDFLUXDT2, ZWFLUXN
@@ -210,51 +165,36 @@ REAL, DIMENSION(SIZE(PDZG,1),SIZE(PDZG,2)) :: ZWFLUX, ZDFLUXDT1, ZDFLUXDT2, ZWFL
 !                                      ZDFLUXDT2 = vertical flux derrivative: dF_j/dw_j+1
 !                                      ZWFLUXN   = vertical soil water flux at end of time 
 !
-REAL, DIMENSION(SIZE(PDZG,1))    :: ZWFLUX0, ZDFLUXDT20, ZWFLUXN0
-!                                                  As above but at z=0 (surface)
+REAL, DIMENSION(SIZE(PDZG,1))     :: ZDEPTH, ZDINFILT, ZCAPACITY
+!                                    ZDEPTH      = total soil (depth) (m)
+!                                    ZDINFILT    = maximum potential infiltration depth during a 
+!                                                  time step (m)
+!                                    ZCAPACITY   = simple volumetric water holding capacity estimate for
+!                                                  wetting front penetration (-) 
 !
-REAL, DIMENSION(SIZE(PDZG,1),SIZE(PDZG,2)) :: ZPSI, ZPSIA, ZKA,                          &
-                                        ZKA1, ZKA2, ZWSAT, ZWFC, ZHEAD,                   &
-                                        ZVAPCOND, ZVAPCOND1, ZVAPCOND2, ZFRZ, ZPSII 
-!                                      ZKA       = interfacial hydraulic conductivity (m s-1)
+REAL, DIMENSION(SIZE(PDZG,1),SIZE(PDZG,2)) :: ZPSI, ZK, ZNU, ZWSAT, ZHEAD, &
+                                              ZVAPCOND, ZFRZ
+!                                      ZNU       = interfacial total conductivity (m s-1)
 !                                                  at level z_j
-!                                      ZKA1      = hydraulic conductivity using upper layer 
-!                                                  texture properties (m s-1)
-!                                      ZKA2      = "" lower layer texture properties (m s-1)
+!                                      ZK        = hydraulic conductivity (m s-1)
 !                                      ZHEAD     = matric potential gradient (-)
 !                                      ZWSAT     = ice modified soil porosity (m3 m-3)
-!                                      ZWFC      = ice modified soil field capacity (m3 m-3)
 !                                      ZFRZ      = diffusion coefficient for freezing (-)
-!                                      ZVAPCOND  = vapor conductivity (m s-1) at level z_j
-!                                      ZVAPCOND1 = vapor conductivity using upper layer 
-!                                                  texture properties (m s-1)
-!                                      ZVAPCOND2 = "" lower layer texture properties (m s-1)
-!                                      ZPSII     = lower layer interpoled matric potential (m)
-!
-REAL, DIMENSION(SIZE(PDZG,1),SIZE(PDZG,2)) :: ZDKDT1, ZDKDT2, ZDHEADDT1, ZDHEADDT2
-!                                      ZDKDT1    = hydraulic conductivity derrivative w/r/t
-!                                                  upper layer water content
-!                                      ZDKDT2    = "" lower layer water content
-!                                      ZDHEADDT1 = matric potential gradient derrivative w/r/t
-!                                                  upper layer water content
-!                                      ZDHEADDT2 = "" lower layer water content
+!                                      ZVAPCOND  = vapor conductivity (m s-1) 
 !                                                  
 !
 REAL, DIMENSION(SIZE(PDZG,1),SIZE(PDZG,2)) :: ZAMTRX, ZBMTRX, ZCMTRX, ZFRC, ZSOL, &
-                                                     ZDZDIF, ZWORK1, ZWORK2, ZSGDRAIN 
+                                              ZSGDRAIN, ZWORK
 !                                      ZAMTRX    = leftmost diagonal element of tri-diagonal
 !                                                  coefficient matrix 
 !                                      ZBMTRX    = center diagonal element (vector)
 !                                      ZCMTRX    = rightmost diagonal element (vector)
 !                                      ZFRC      = forcing function (vector)
 !                                      ZSOL      = solution vector
-!                                      ZDZDIF    = distance between the midpoints of 
-!                                                  consecutive layers (m)
-!                                      ZWORK1    = working variable for thickness-weighted averages
-!                                      ZWORK2    = working variable for thickness-weighted averages
 !                                      ZSGDRAIN  = sub-grid drainge (m s-1): calibration parameter
+!                                      ZWORK     = work array
 !
-REAL, DIMENSION(SIZE(PDZG,1),SIZE(PDZG,2))  :: ZWLIM, ZWWILT
+REAL, DIMENSION(SIZE(PDZG,1),SIZE(PDZG,2))  ::ZWWILT
 !
 REAL, PARAMETER                     :: ZWGHT = 0.5  ! time scheme weight for calculating flux.
 !                                                     varies from 0 (explicit time scheme)
@@ -262,486 +202,348 @@ REAL, PARAMETER                     :: ZWGHT = 0.5  ! time scheme weight for cal
 !                                                     Default is 1/2 (Crank-Nicholson)
 !
 REAL, PARAMETER                     :: ZEICE = 6.0  ! Ice vertical diffusion impedence factor 
+!
+REAL                                :: ZKI, ZLOG10, ZS, ZLOG, ZWDRAIN
+!                                      ZKI = interfacial hydraulic conductivity (m s-1) at level z_j
+!
+REAL                               :: ZWFC, ZWLIM, ZDKDT1, ZDKDT2, ZDHEADDT1, ZDHEADDT2
+!                                     ZWFC      = ice modified soil field capacity (m3 m-3)
+!                                     ZDKDT1    = hydraulic conductivity derrivative w/r/t upper layer water content
+!                                     ZDKDT2    = "" lower layer water content
+!                                     ZDHEADDT1 = matric potential gradient derrivative w/r/t upper layer water content
+!                                     ZDHEADDT2 = "" lower layer water content
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 ! 0. Initialization:
 !    ---------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_HYDRO_SOILDIF:HYDRO_SOILDIF',0,ZHOOK_HANDLE)
-INLVLD = SIZE(PDZG(:,:),2)
+IF (LHOOK) CALL DR_HOOK('HYDRO_SOILDIF',0,ZHOOK_HANDLE)
 !
+INI = SIZE(PDZG(:,:),1)
+INL = KMAX_LAYER
 !
-! 1. First adjust surface soil ice content for sublimation
-!    -----------------------------------------------------
+ZLOG10 = LOG(10.0)
 !
-PWGI(:,1)    = PWGI(:,1) - PLEGI(:)*PTSTEP/(XLSTT*XRHOLW*PDZG(:,1))
+PDRAIN (:) = 0.0
+PHORTON(:) = 0.0
 !
-! The remaining code in this block are merely constraints to ensure a highly
-! accurate water budget: most of the time this code will not have any
-! effect on the soil water profile.
+ZFRC    (:,:) = XUNDEF
+ZWSAT   (:,:) = XUNDEF
+ZFRZ    (:,:) = XUNDEF
 !
-! If sublimation causes all of the remaining ice to be extracted, remove
-! some of the liquid (a correction): NOTE that latent heating already accounted
-! for in sublimation term, so no need to alter soil temperature.
+ZSOL     (:,:) = XUNDEF
+ZNU      (:,:) = XUNDEF
+ZHEAD    (:,:) = XUNDEF
+ZWFLUX   (:,:) = XUNDEF
+ZDFLUXDT1(:,:) = XUNDEF
+ZDFLUXDT2(:,:) = XUNDEF
+ZFRC     (:,:) = XUNDEF
+ZAMTRX   (:,:) = XUNDEF
+ZBMTRX   (:,:) = XUNDEF
+ZCMTRX   (:,:) = XUNDEF
 !
-ZEXCESS(:)  = MAX(0.0,  - PWGI(:,1))
-PWG(:,1)    = PWG(:,1)  - ZEXCESS(:)
-PWGI(:,1)   = PWGI(:,1) + ZEXCESS(:)
+ZSGDRAIN (:,:) = 0.0    
+ZWWILT   (:,:) = XWGMIN
+IF(HKSAT=='SGH'.OR.HSOM=='SGH')THEN
+  ZWWILT  (:,:) = PWWILT(:,:)
+ENDIF        
 !
-! If sublimation is negative (condensation), make sure ice does not
-! exceed maximum possible. If it does, then put excess ice into layer below:
-! This correction should rarely if ever cause any ice accumulation in the
-! sub-surface layer: this is especially true of deeper layers but it is
-! accounted for none-the-less.
+! 1.a Modification/addition of frozen soil parameters
+!     -----------------------------------------------
 !
-DO JJ=1,INLVLD-1
-   ZEXCESS(:)   = MAX(0.0, PWGI(:,JJ) - (PWSAT(:,JJ)-XWGMIN) )
-   PWGI(:,JJ)   = PWGI(:,JJ)   - ZEXCESS(:)
-   PWGI(:,JJ+1) = PWGI(:,JJ+1) + ZEXCESS(:)*(PDZG(:,JJ)/PDZG(:,JJ+1))
-ENDDO
-ZEXCESS(:)      = MAX(0.0, PWGI(:,INLVLD) - (PWSAT(:,INLVLD)-XWGMIN) )
-PWGI(:,INLVLD)  = PWGI(:,INLVLD)   - ZEXCESS(:)
-PRUNOFF(:)      = ZEXCESS(:)*PDZG(:,INLVLD)*XRHOLW/PTSTEP
+! 1.b Linear (in time) sub-grid drainage term (input in m s-1 herein)
+!     ---------------------------------------------------------------
 !
+! 1.c Matric potential and Hydraulic conductivity 
+!     -------------------------------------------
 !
-! 2. Modification/addition of frozen soil parameters
-!    -----------------------------------------------
+DO JL=1,INL
+   DO JJ=1,INI
 !
-! Modify soil porosity as ice assumed to become part
-! of solid soil matrix (with respect to liquid flow):
+      IDEPTH=KWG_LAYER(JJ)
+      IF(JL<=IDEPTH)THEN
 !
-ZWSAT(:,:) = MAX(XWGMIN, PWSAT(:,:)-PWGI(:,:))
-ZWFC(:,:)  = PWFC(:,:)*ZWSAT(:,:)/PWSAT(:,:)
-ZWWILT(:,:)= PWWILT(:,:)*ZWSAT(:,:)/PWSAT(:,:)
+!       1.a
 !
-IF(HKSAT=='SGH')THEN
-  ZWLIM(:,:)=ZWWILT(:,:)
-ELSE
-  ZWLIM(:,:)=XWGMIN
-ENDIF
+!       Modify soil porosity as ice assumed to become part
+!       of solid soil matrix (with respect to liquid flow):
+        ZWSAT (JJ,JL) = MAX(XWGMIN, PWSAT(JJ,JL)-PWGI(JJ,JL))        
 !
-! Factor from (Johnsson and Lundin 1991), except here it is normalized so that it
-! goes to zero in the limit as all available pore space is filled up with ice.
-! For now, a simple constant is used for all soils. Further modifications
-! will be made as research warrents.
+!       Factor from (Johnsson and Lundin 1991), except here it is normalized so that it
+!       goes to zero in the limit as all available pore space is filled up with ice.
+!       For now, a simple constant is used for all soils. Further modifications
+!       will be made as research warrents.
+!       Old : 10.**(-ZEICE*(PWGI(JJ,JL)/(PWGI(JJ,JL)+PWG(JJ,JL))))
+        ZFRZ(JJ,JL) = EXP(ZLOG10*(-ZEICE*(PWGI(JJ,JL)/(PWGI(JJ,JL)+PWG(JJ,JL)))))
 !
-ZICEFACT    = 10.**(-ZEICE)
-ZFRZ(:,:)   = 10.**(-ZEICE*(PWGI(:,:)/(PWSAT(:,:)-XWGMIN)))
-ZFRZ(:,:)   = MIN(1., ZFRZ(:,:))
-ZFRZ(:,:)   = (ZFRZ(:,:)-ZICEFACT)/(1.-ZICEFACT)
+!       1.b
 !
-!
-! 3.) Linear (in time) sub-grid drainage term (input in m3 m-3, converted to m s-1 herein)
-!     (very simple way to take into account sub-grid
+!      (very simple way to take into account sub-grid
 !      water table effects, pores, etc...):
 !      Can be calibrated. Also, make this effect vanish/cease for 
 !      extremely dry soil layers. This term/option is OFF if WDRAIN = 0.
 !
-DO JJ=1,INLVLD
-   ZSGDRAIN(:,JJ) = PWDRAIN(:)
+       IF(PWDRAIN(JJ) > 0.0)THEN
+         ZWFC            = PWFC  (JJ,JL)*ZWSAT(JJ,JL)/PWSAT(JJ,JL)
+         ZWLIM           = MAX(XWGMIN,ZWWILT(JJ,JL)*ZWSAT(JJ,JL)/PWSAT(JJ,JL))
+         ZS              = MIN(1.0,(ZWFC+PWDRAIN(JJ))/ZWSAT(JJ,JL))
+         ZLOG            = (2.*PBCOEF(JJ,JL)+3.0)*LOG(ZS)
+         ZWDRAIN         = ZFRZ(JJ,JL)*PCONDSAT(JJ,JL) * EXP(ZLOG)
+         ZSGDRAIN(JJ,JL) = ZWDRAIN * MAX(0.0, MIN(ZWFC,PWG(JJ,JL))-ZWLIM)/(ZWFC-ZWLIM)
+       ENDIF
+!
+!       1.c
+!
+!       Matric potential (m) :
+        ZS          = MIN(1.0,PWG(JJ,JL)/ZWSAT(JJ,JL))
+        ZLOG        = PBCOEF(JJ,JL)*LOG(ZS)
+        ZPSI(JJ,JL) = PMPOTSAT(JJ,JL)*EXP(-ZLOG)
+!
+!       Hydraulic conductivity (m s-1):
+        ZS        = MAX(1.0,ZPSI(JJ,JL)/PMPOTSAT(JJ,JL))
+        ZLOG      = (2.0+3.0/PBCOEF(JJ,JL))*LOG(ZS)
+        ZK(JJ,JL) = ZFRZ(JJ,JL)*PCONDSAT(JJ,JL)*EXP(-ZLOG)
+!
+     ENDIF
+!
+   ENDDO
 ENDDO
 !
-WHERE(ZSGDRAIN(:,:) > 0.0)
-   ZSGDRAIN(:,:)  = PCONDSAT(:,:)*(((ZWFC(:,:)+ZSGDRAIN(:,:))/ZWSAT(:,:))**(2.*PBCOEF(:,:)+3.0)) ! (m s-1)
-   ZSGDRAIN(:,:)  = ZSGDRAIN(:,:) * MAX(0.0, MIN(ZWFC(:,:),PWG(:,:))-ZWLIM)/(ZWFC(:,:)-ZWLIM)
-END WHERE
 !
+! 2. Vapor diffusion conductivity (m s-1)
+!    ------------------------------------
 !
-! 4. Linearized water flux: values at "t"
+ZVAPCOND(:,:) = VAPCONDCF(PTG,PPS,PWG,PWGI,ZPSI,PWSAT,PWFC,PQSAT,PQSATI,KWG_LAYER,INL)
+!
+
+! 3. Linearized water flux: values at "t"
 !    ------------------------------------
 !     calculate flux at the beginning of the time step:
-!     first some preliminary computations:
 !
-! Distance between consecuative layer mid-points (m):
+DO JL=1,INL
+   DO JJ=1,INI
 !
-DO JJ=1,INLVLD-1
-   ZDZDIF(:,JJ)  = 0.5*(PDZG(:,JJ)+PDZG(:,JJ+1))
+      IDEPTH=KWG_LAYER(JJ)
+      IF(JL<IDEPTH)THEN
+!
+!       Total interfacial conductivity (m s-1) And Potential gradient (dimensionless):
+        ZKI          = SQRT(ZK(JJ,JL)*ZK(JJ,JL+1))
+        ZNU  (JJ,JL) = ZKI + SQRT(ZVAPCOND(JJ,JL)*ZVAPCOND(JJ,JL+1))
+        ZHEAD(JJ,JL) = (ZPSI(JJ,JL)-ZPSI(JJ,JL+1))/PDZDIF(JJ,JL)
+!
+!       Total Sub-surface soil water fluxes (m s-1): (+ up, - down) using Darcy's
+!       Law with an added linear drainage term:
+        ZWFLUX(JJ,JL) = -ZNU(JJ,JL) *ZHEAD(JJ,JL) - ZKI - ZSGDRAIN(JJ,JL)
+!
+      ELSEIF(JL==IDEPTH)THEN !Last layers
+!      
+!       Total interfacial conductivity (m s-1) And Potential gradient (dimensionless):
+        ZKI              = ZK(JJ,IDEPTH)
+        ZNU  (JJ,IDEPTH) = 0.0
+        ZHEAD(JJ,IDEPTH) = 0.0
+!
+!       Total Sub-surface soil water fluxes (m s-1): (+ up, - down) using Darcy's
+!       Law with an added linear drainage term:
+        ZWFLUX(JJ,IDEPTH) = -ZNU(JJ,IDEPTH) *ZHEAD(JJ,IDEPTH) - ZKI - ZSGDRAIN(JJ,IDEPTH)         
+!
+      ENDIF
+!
+   ENDDO
 ENDDO
-ZDZDIF(:,INLVLD) = 0.5*PDZG(:,INLVLD)
 !
-! Matric potential (m) of each layer (Brooks and Corey 1966; 
-! Clapp and Hornberger 1978):
-!
-ZPSI(:,:)        = PMPOTSAT(:,:)*( (PWG(:,:)/ZWSAT(:,:))**(-PBCOEF(:,:)) ) 
-!
-! Matric potential (m) at layer interfaces:
-!
-DO JJ=1,INLVLD-1
-   ZPSII(:,JJ)  = ZPSI(:,JJ+1) - 0.5*ZDZDIF(:,JJ)  ! interpolate assuming hydrostatic equilibrium
-ENDDO
-ZPSII(:,INLVLD) = ZPSI(:,INLVLD)
-!
-ZPSIA(:,:)      = MAX(ZPSI(:,:), ZPSII(:,:))       ! now use upstream value to evaluate 
-!                                                  ! hydraulic conductivity and vapor diffusion
-!                                                  ! at layer interfaces.
-!
-!
-! Next we evaluate the conductivies at the layer interface using
-! the interpolated value of matric potential...but using a thickness
-! weighted scheme in order to take into account heterogeneous texture profile.
-! The ending 1 corresponds to the layer "above" and 2 to the layer "below"
-! the interface in question.
-! Note that if the soil texture profile is homogenous (i.e. constant with z),
-! then ZKA = ZKA1 = ZKA2 and ZVAPCOND = ZVAPCOND1 = ZVAPCOND2
-!
-!
-! Hydraulic conductivity (m s-1): Clapp and Hornberger (1978) modification
-! to Brooks and Corey (1966) relationships (i.e. residual water content = 0)
-!
-ZKA1(:,:)        = PCONDSAT(:,:)*(MAX(1.,ZPSIA(:,:)/PMPOTSAT(:,:))           &
-                    **(-(2.*PBCOEF(:,:)+3.)/PBCOEF(:,:))) 
-DO JJ=1,INLVLD-1
-   ZKA2(:,JJ)    = PCONDSAT(:,JJ+1)*(MAX(1.,ZPSIA(:,JJ)/PMPOTSAT(:,JJ+1))    &
-                    **(-(2.*PBCOEF(:,JJ+1)+3.)/PBCOEF(:,JJ+1))) 
-ENDDO
-ZKA2(:,INLVLD)   = 0.0
-!
-!
-! Vapor diffusion conductivity (m s-1)
-!
-DO JJ=1,INLVLD-1
-   ZVAPCOND1(:,JJ) = VAPCONDCF(PTG(:,JJ),PWG(:,JJ),PWGI(:,JJ),ZPSIA(:,JJ),       &
-                      PPS(:),PWSAT(:,JJ),PMPOTSAT(:,JJ),PBCOEF(:,JJ),PWFC(:,JJ)) 
-   ZVAPCOND2(:,JJ) = VAPCONDCF(PTG(:,JJ+1),PWG(:,JJ+1),PWGI(:,JJ+1),ZPSIA(:,JJ), &
-                      PPS(:),PWSAT(:,JJ+1),PMPOTSAT(:,JJ+1),PBCOEF(:,JJ+1),PWFC(:,JJ+1)) 
-ENDDO
-ZVAPCOND1(:,INLVLD) = 0.0 
-ZVAPCOND2(:,INLVLD) = 0.0 
-!
-!
-! Conductivities at layer interfaces using same interfacial potential
-! and thickness weighting:
-!
-DO JJ=1,INLVLD-1
-   ZWORK1(:,JJ)   = PDZG(:,JJ)  *ZKA1(:,JJ) 
-   ZWORK2(:,JJ)   = PDZG(:,JJ+1)*ZKA2(:,JJ) 
-ENDDO
-ZWORK1(:,INLVLD)  = PDZG(:,INLVLD)*ZKA1(:,INLVLD) 
-ZWORK2(:,INLVLD)  = 0.0
-!
-ZKA(:,:)          = (ZWORK1(:,:) + ZWORK2(:,:))/(2.*ZDZDIF(:,:))
-!
-DO JJ=1,INLVLD-1
-   ZWORK1(:,JJ)   = PDZG(:,JJ)  *ZVAPCOND1(:,JJ) 
-   ZWORK2(:,JJ)   = PDZG(:,JJ+1)*ZVAPCOND2(:,JJ) 
-ENDDO
-ZWORK1(:,INLVLD)  = 0.0
-!
-ZVAPCOND(:,:)     = (ZWORK1(:,:) + ZWORK2(:,:))/(2.*ZDZDIF(:,:))
-!
-!
-! Potential gradient (dimensionless):
-!
-DO JJ=1,INLVLD-1
-   ZHEAD(:,JJ)  = ZFRZ(:,JJ)*(ZPSI(:,JJ)-ZPSI(:,JJ+1))/ZDZDIF(:,JJ)
-ENDDO
-ZHEAD(:,INLVLD) = 0.0
-!
-!
-! Total Sub-surface soil water fluxes (m s-1): (+ up, - down) using Darcy's
-! Law with an added linear drainage term:
-!
-ZWFLUX(:,:)     = -( ZKA(:,:) + ZVAPCOND(:,:) )*ZHEAD(:,:) - ZKA(:,:) - ZSGDRAIN(:,:)
-!
+! 4. Infiltration at "t"
+!    -------------------
 !
 ! Surface flux term (m s-1): Infiltration (and surface runoff)
-! Surface fluxes are limited assuming water inflow rate can not exceed
-! the saturated hydraulic conductivity. Darcy's law can be used,
-! but linearization of this can pose some numerical problems. In fact,
-! this type of runoff is rarely generated anyway but is accounted for
-! to guarantee a high degree of accuracy in the water balance.
+! Surface fluxes are limited a Green-Ampt approximation from Abramopoulos et al
+! (1988) and Entekhabi and Eagleson (1989).
 ! Note: A modification for frozen soils: rainfall or snowmelt over very 
-! frozen upper layers
-! can result in too much infiltration/excess. Here the maximum infiltration
-! is estimated using a simple forward approximation to uppermost soil moisture.
+! frozen upper layers can result in too much infiltration/excess.
 ! As the maximum rate is explicit, there are no Jacobian elements to be added.
 ! The maximum possible rate is the minimum of this and the saturated hydraulic
 ! conductivity.
 !
-ZINFILTMAX(:)   = MIN(PCONDSAT(:,1),                   &
-                   (MAX(0.0,ZWSAT(:,1)-PWG(:,1))*PDZG(:,1)/PTSTEP) + ZKA(:,1) ) 
+IF(HHORT/='SGH')THEN
+   !Green-Ampt approximation for maximum infiltration
+   ZINFILTMAX(:) = INFMAX_FUNC(ZPSI,ZFRZ,PCONDSAT,PMPOTSAT,PDZG,PDG,KLAYER_HORT)
+   !Fast(temporal)-response runoff (surface excess) (kg m-2 s-1):
+   PHORTON   (:) = (1.-PFSAT(:)) * MAX(0.0,PPG(:)-ZINFILTMAX(:)*XRHOLW)
+ENDIF
+! Infiltration already calculated in hydro_sgh when Horton option is used
+ZINFILT(:) = (PPG(:) - PHORTON(:)) / XRHOLW
 !
-ZWFLUX0(:)      = -MIN(PPG(:)/XRHOLW, ZINFILTMAX(:))
+! A simple way to test capacity of layers to store water from top-down:
+! This infiltration fix is mainly for large time steps
+! and high potential infiltration rates...which is a fairly
+! rare combination but nonetheless accounted for here.
+! Reason: for a large time step and high rain/melt rates, one
+! could have a wetting front progressing deep into the soil
+! during a single time step.
+! This permits a wetting to enter the layer via the source/sink
+! fn below the surface layer.
 !
+ZDINFILT (:) =ZINFILT(:)*PTSTEP
+ZCAPACITY(:) =(ZWSAT(:,1)-PWG(:,1))*PDZG(:,1)
+ZDEPTH   (:) =PDG(:,1)
+!
+ZWORK(:,:)=0.0
+ZWORK(:,1)=PDG(:,1)
+DO JL=2,INL
+   DO JJ=1,INI
+      IDEPTH=KWG_LAYER(JJ)
+      IF(JL<=IDEPTH.AND.ZDINFILT(JJ)>=ZCAPACITY(JJ))THEN
+         ZWORK (JJ,JL)=PDZG(JJ,JL)
+         ZDEPTH(JJ   )=PDG (JJ,JL)
+      ENDIF
+      IF(JL<=IDEPTH)THEN
+        ZCAPACITY(JJ) = ZCAPACITY(JJ)+(ZWSAT(JJ,JL)-PWG(JJ,JL))*PDZG(JJ,JL)
+      ENDIF
+   ENDDO
+ENDDO
+!
+! Infiltraction into each soil layers:
+!
+ZFRC(:,1) = ZINFILT(:)*PDG(:,1)/ZDEPTH(:) 
+DO JL=2,INL
+   DO JJ=1,INI
+      IDEPTH=KWG_LAYER(JJ)
+      IF(JL<=IDEPTH)THEN   
+        ZFRC(JJ,JL) = ZINFILT(JJ)*ZWORK(JJ,JL)/ZDEPTH(JJ)
+      ENDIF
+   ENDDO
+ENDDO
 !
 ! 5. Linearized water flux: values at "t+dt"
 !    ---------------------------------------
-! Flux Derrivative terms:
+! Flux Derrivative terms, see A. Boone thesis (Annexe E).
 !
-! Matric potential:
-!
-DO JJ=1,INLVLD-1
-   ZDHEADDT1(:,JJ)  = -ZFRZ(:,JJ)*PBCOEF(:,JJ)*ZPSI(:,JJ)/                 &
-                        (ZDZDIF(:,JJ)*PWG(:,JJ)) 
-   ZDHEADDT2(:,JJ)  =  ZFRZ(:,JJ)*PBCOEF(:,JJ+1)*ZPSI(:,JJ+1)/             &
-                        (ZDZDIF(:,JJ)*PWG(:,JJ+1)) 
+DO JL=1,INL
+   DO JJ=1,INI
+      IDEPTH=KWG_LAYER(JJ)        
+      IF(JL<IDEPTH)THEN                
+         ZDHEADDT1 = -PBCOEF(JJ,JL  )*ZPSI(JJ,JL  )/(PWG(JJ,JL  )*PDZDIF(JJ,JL))
+         ZDHEADDT2 = -PBCOEF(JJ,JL+1)*ZPSI(JJ,JL+1)/(PWG(JJ,JL+1)*PDZDIF(JJ,JL))
+         ZDKDT1    = (2.*PBCOEF(JJ,JL  )+3.)*SQRT(ZK(JJ,JL)* ZK(JJ,JL+1))/(2.0*PWG(JJ,JL  ))
+         ZDKDT2    = (2.*PBCOEF(JJ,JL+1)+3.)*SQRT(ZK(JJ,JL)* ZK(JJ,JL+1))/(2.0*PWG(JJ,JL+1))
+!        Total Flux derrivative terms:
+         ZDFLUXDT1(JJ,JL) = -ZDKDT1*ZHEAD(JJ,JL) - ZNU(JJ,JL)*ZDHEADDT1 - ZDKDT1
+         ZDFLUXDT2(JJ,JL) = -ZDKDT2*ZHEAD(JJ,JL) + ZNU(JJ,JL)*ZDHEADDT2 - ZDKDT2  
+      ELSEIF(JL==IDEPTH)THEN !Last layers
+         ZDHEADDT1 = 0.0   
+         ZDHEADDT2 = 0.0
+         ZDKDT1    = (2.*PBCOEF(JJ,IDEPTH)+3.)*ZK(JJ,IDEPTH)/PWG(JJ,IDEPTH)
+         ZDKDT2    = 0.0                
+!        Total Flux derrivative terms:
+         ZDFLUXDT1(JJ,IDEPTH) = -ZDKDT1*ZHEAD(JJ,IDEPTH) - ZNU(JJ,IDEPTH)*ZDHEADDT1 - ZDKDT1
+         ZDFLUXDT2(JJ,IDEPTH) = -ZDKDT2*ZHEAD(JJ,IDEPTH) + ZNU(JJ,IDEPTH)*ZDHEADDT2 - ZDKDT2        
+      ENDIF
+   ENDDO
 ENDDO
-ZDHEADDT1(:,INLVLD) = 0.0
-ZDHEADDT2(:,INLVLD) = 0.0
 !
-! Hydraulic conductivity:
-! (as vapor conductivity has no bearing on numerical stability
-! for the time steps considered (i.e. it changes slowly relative to
-! the typical time steps used herein), and because its derrivative
-! is complex, its derivative is neglected).
-!
-DO JJ=1,INLVLD-1
-   WHERE(ZPSIA(:,JJ) == ZPSI(:,JJ) )
-      ZWORK1(:,JJ)  = PDZG(:,JJ)  *(2.*PBCOEF(:,JJ)+3.)*ZKA1(:,JJ)/PWG(:,JJ)
-      ZWORK2(:,JJ)  = PDZG(:,JJ+1)*(2.*PBCOEF(:,JJ)+3.)*ZKA2(:,JJ)/PWG(:,JJ)
-      ZDKDT1(:,JJ)  = (ZWORK1(:,JJ)+ZWORK2(:,JJ))/(2.*ZDZDIF(:,JJ))
-      ZDKDT2(:,JJ)  = 0.0
-   ELSEWHERE
-      ZWORK1(:,JJ)  = PDZG(:,JJ)  *(2.*PBCOEF(:,JJ)+3.)*ZKA1(:,JJ)/PWG(:,JJ+1)
-      ZWORK2(:,JJ)  = PDZG(:,JJ+1)*(2.*PBCOEF(:,JJ)+3.)*ZKA2(:,JJ)/PWG(:,JJ+1)
-      ZDKDT1(:,JJ)  = 0.0
-      ZDKDT2(:,JJ)  = (ZWORK1(:,JJ)+ZWORK2(:,JJ))/(2.*ZDZDIF(:,JJ))
-   END WHERE
-ENDDO
-ZDKDT1(:,INLVLD) = (2.*PBCOEF(:,INLVLD)+3.)*ZKA1(:,INLVLD)/PWG(:,INLVLD)
-ZDKDT2(:,INLVLD) = 0.0
-!
-!
-! Total Flux derrivative terms:
-!
-! Interior and at model base:
-!
-ZDFLUXDT1(:,:)     = -( (ZKA(:,:)+ZVAPCOND(:,:))*ZDHEADDT1(:,:)             &
-                       + (ZHEAD(:,:) + 1.0)*ZDKDT1(:,:) ) 
-ZDFLUXDT2(:,:)     = -( (ZKA(:,:)+ZVAPCOND(:,:))*ZDHEADDT2(:,:)             &
-                       + (ZHEAD(:,:) + 1.0)*ZDKDT2(:,:) ) 
-!
-! At surface:
-!
-ZDFLUXDT20(:)      = 0.0
-!
-!
-! 6. Jacobian Matrix coefficients
-!    ----------------------------
-!
-ZAMTRX(:,1)      = 0.0
-ZBMTRX(:,1)      = (PDZG(:,1)/PTSTEP) -                                     &
-                    ZWGHT*(ZDFLUXDT1(:,1)-ZDFLUXDT20(:)) 
-ZCMTRX(:,1)      = -ZWGHT*ZDFLUXDT2(:,1)
-DO JJ=2,INLVLD-1
-   ZAMTRX(:,JJ)  = ZWGHT*ZDFLUXDT1(:,JJ-1)
-   ZBMTRX(:,JJ)  = (PDZG(:,JJ)/PTSTEP) -                                    &
-                     ZWGHT*(ZDFLUXDT1(:,JJ)-ZDFLUXDT2(:,JJ-1))  
-   ZCMTRX(:,JJ)  = -ZWGHT*ZDFLUXDT2(:,JJ)
-ENDDO
-ZAMTRX(:,INLVLD) = ZWGHT*ZDFLUXDT1(:,INLVLD-1)
-ZBMTRX(:,INLVLD) = (PDZG(:,INLVLD)/PTSTEP) -                                &
-                    ZWGHT*(ZDFLUXDT1(:,INLVLD)-ZDFLUXDT2(:,INLVLD-1))  
-ZCMTRX(:,INLVLD) = 0.0 
+! 6. Jacobian Matrix coefficients and Forcing function
+!    -------------------------------------------------
 !     
-! Forcing function:
-! Soil water sink terms: convert from (W m-2) and (kg m-2 s-1) to (m s-1)
+!surface layer:
+ZFRC  (:,1) = ZFRC(:,1) + ZWFLUX(:,1) - PLEG(:)/(XLVTT*XRHOLW) - PF2WGHT(:,1)*PLETR(:)
+ZAMTRX(:,1) = 0.0
+ZBMTRX(:,1) = (PDZG(:,1)/PTSTEP) - ZWGHT*ZDFLUXDT1(:,1)
+ZCMTRX(:,1) = -ZWGHT*ZDFLUXDT2(:,1)
 !
-ZLETR(:)      = PLETR(:)/(PF2(:)*XLVTT*XRHOLW)
-!
-! surface layer:
-!
-ZFRC(:,1)     = ZWFLUX(:,1) - ZWFLUX0(:) - PLEG(:)/(XLVTT*XRHOLW)  &
-                             - PF2WGHT(:,1)*ZLETR(:) 
-!
-! sub-surface: vertical distribution of soil water extraction:
-!
-DO JJ=2,INLVLD
-   ZFRC(:,JJ) = ZWFLUX(:,JJ) - ZWFLUX(:,JJ-1) - PF2WGHT(:,JJ)*ZLETR(:)
+!Other sub-surface layers:       
+DO JL=2,INL
+   DO JJ=1,INI   
+      IDEPTH=KWG_LAYER(JJ)
+      IF(JL<IDEPTH)THEN
+        ZFRC  (JJ,JL) = ZFRC(JJ,JL) + ZWFLUX (JJ,JL)-ZWFLUX(JJ,JL-1) - PF2WGHT(JJ,JL)*PLETR(JJ)
+        ZAMTRX(JJ,JL) = ZWGHT*ZDFLUXDT1(JJ,JL-1)
+        ZBMTRX(JJ,JL) = (PDZG(JJ,JL)/PTSTEP) - ZWGHT*(ZDFLUXDT1(JJ,JL)-ZDFLUXDT2(JJ,JL-1))       
+        ZCMTRX(JJ,JL) = -ZWGHT*ZDFLUXDT2(JJ,JL)
+      ELSEIF(JL==IDEPTH)THEN !Last layers
+        ZFRC  (JJ,IDEPTH) = ZFRC(JJ,IDEPTH)+ZWFLUX (JJ,IDEPTH)-ZWFLUX(JJ,IDEPTH-1) &
+                            -PF2WGHT(JJ,IDEPTH)*PLETR(JJ)
+        ZAMTRX(JJ,IDEPTH) = ZWGHT*ZDFLUXDT1(JJ,IDEPTH-1)
+        ZBMTRX(JJ,IDEPTH) = (PDZG(JJ,IDEPTH)/PTSTEP) - ZWGHT*(ZDFLUXDT1(JJ,IDEPTH)-ZDFLUXDT2(JJ,IDEPTH-1))       
+        ZCMTRX(JJ,IDEPTH) = 0.0      
+      ENDIF
+   ENDDO
 ENDDO
 !
-! 
 ! Solve Matrix Equation: tridiagonal system: solve for soil
 ! water (volumetric water content) tendencies:
 !
-CALL TRIDIAG_GROUND(ZAMTRX,ZBMTRX,ZCMTRX,ZFRC,ZSOL)
-!
-! Update liquid water content (m3 m-3):
-!
-PWG(:,:) = PWG(:,:) + ZSOL(:,:)
-!
+CALL TRIDIAG_DIF(ZAMTRX,ZBMTRX,ZCMTRX,ZFRC,KWG_LAYER,INL,ZSOL)
 !
 ! 7. Final calculations and diagnostics:
 !    -----------------------------------
 !
-! Lateral/supersaturated runoff (kg m-2 s-1):
-!
-DO JJ=1,INLVLD
-    PRUNOFF(:) = PRUNOFF(:) + PDZG(:,JJ)*                                    &
-                  MAX(0.0, PWG(:,JJ)-ZWSAT(:,JJ)) 
-ENDDO
-PWG(:,:)       = MIN(PWG(:,:),ZWSAT(:,:))
-PRUNOFF(:)     = PRUNOFF(:)*XRHOLW/PTSTEP
-!
-!
-! Outputs: 
+DO JL=1,INL
+   DO JJ=1,INI
 !   
-! First, final fluxes (at end of time step) (m s-1):
+      IDEPTH=KWG_LAYER(JJ)
+      IF(JL<IDEPTH)THEN
+! 
+!       Update liquid water content (m3 m-3):
+        PWG(JJ,JL)   = PWG(JJ,JL) + ZSOL(JJ,JL)    
 !
-ZWFLUXN0(:)       = ZWFLUX0(:) + ZDFLUXDT20(:)*ZSOL(:,1)
-DO JJ=1,INLVLD-1
-   ZWFLUXN(:,JJ)  = ZWFLUX(:,JJ) +                                           &
-                     (ZDFLUXDT1(:,JJ)*ZSOL(:,JJ)+ZDFLUXDT2(:,JJ)*ZSOL(:,JJ+1)) 
-ENDDO
-ZWFLUXN(:,INLVLD) = ZWFLUX(:,INLVLD) + ZDFLUXDT1(:,INLVLD)*ZSOL(:,INLVLD)
+!       Supersaturated drainage (kg m-2 s-1): Should be improved for ice/permafrost regime
+        ZEXCESS(JJ)  = MAX(0.0, PWG(JJ,JL) - ZWSAT(JJ,JL))
+        PWG(JJ,JL  ) = MIN(PWG(JJ,JL),ZWSAT(JJ,JL))
+        PWG(JJ,JL+1) = PWG(JJ,JL+1) + ZEXCESS(JJ)*(PDZG(JJ,JL)/PDZG(JJ,JL+1))
 !
+!       final fluxes (at end of time step) (m s-1):
+        ZWFLUXN(JJ,JL) = ZWFLUX(JJ,JL) + ZDFLUXDT1(JJ,JL)*ZSOL(JJ,JL) + ZDFLUXDT2(JJ,JL)*ZSOL(JJ,JL+1)
+!
+      ELSEIF(JL==IDEPTH)THEN
+! 
+!       Update liquid water content (m3 m-3):
+        PWG(JJ,IDEPTH)   = PWG(JJ,IDEPTH) + ZSOL(JJ,IDEPTH)    
+!        
+!       Supersaturated drainage (kg m-2 s-1): Should be improved for ice/permafrost regime
+        ZEXCESS(JJ)    = MAX(0.0, PWG(JJ,IDEPTH) - ZWSAT(JJ,IDEPTH))
+        PWG(JJ,IDEPTH) = MIN(PWG(JJ,IDEPTH),ZWSAT(JJ,IDEPTH))   
+        PDRAIN (JJ)    = PDRAIN(JJ) + ZEXCESS(JJ)*PDZG(JJ,IDEPTH)*XRHOLW/PTSTEP
 !   
-! Water budget variables.
-! Excess over infiltration: using point scale this type of
-! runoff is most likely. When using sub-grid runoff option,
-! it should be signifigantly less (or zero) (kg m-2 s-1):
+!       final fluxes (at end of time step) (m s-1):
+        ZWFLUXN(JJ,IDEPTH) = ZWFLUX(JJ,IDEPTH) + ZDFLUXDT1(JJ,IDEPTH)*ZSOL(JJ,IDEPTH)
+!   
+!       Drainage or baseflow out of bottom of model (slow time response) (kg m-2 s-1):
+!       Final fluxes (if needed) over the time step (kg m-2 s-1)
+!       would be calculated as (for water budget checks) as F = [ wgt*F(t+dt) + (1.-wgt)*F(t) ]*XRHOLW
+        PDRAIN (JJ) = PDRAIN(JJ)-(ZWGHT*ZWFLUXN(JJ,IDEPTH)+(1.-ZWGHT)*ZWFLUX(JJ,IDEPTH))*XRHOLW
 !
-ZSFCRUN(:)   = PPG(:) + (ZWGHT*ZWFLUXN0(:) + (1.-ZWGHT)*ZWFLUX0(:))*XRHOLW
-!
-! Drainage or baseflow out of bottom of model (slow time response) (kg m-2 s-1):
-!
-PDRAIN(:)    = -(ZWGHT*ZWFLUXN(:,INLVLD) + (1.-ZWGHT)*ZWFLUX(:,INLVLD))*XRHOLW
-!
-! Total fast(temporal)-response runoff (surface excess and saturated runoff) (kg m-2 s-1):
-!
-PRUNOFF(:)   = PRUNOFF(:) + ZSFCRUN(:)
-!
-! Final fluxes (if needed) over the time step (kg m-2 s-1)
-! would be calculated as (for water budget checks) as
-!
-! F = [ wgt*F(t+dt) + (1.-wgt)*F(t) ]*XRHOLW
+      ENDIF
+!      
+   ENDDO
+ENDDO
 !
 ! Possible correction/Constraint application: 
-! if the soil water happens to fall below the minimum, then
-! extract needed water from the layer below: this should
-! generally be non-existant: but added to ensure conservation
-! even for the most extreme events.
 !
- DO JJ=1,INLVLD-1
-    ZEXCESS(:)  = MAX(0., XWGMIN  - PWG(:,JJ))
-    PWG(:,JJ)   = PWG(:,JJ)   + ZEXCESS(:) 
-    PWG(:,JJ+1) = PWG(:,JJ+1) - ZEXCESS(:)*PDZG(:,JJ)/PDZG(:,JJ+1)
- ENDDO
+DO JL=1,INL
+   DO JJ=1,INI   
+      IDEPTH=KWG_LAYER(JJ)
+      IF(JL<IDEPTH)THEN
+!       if the soil water happens to fall below the minimum, then
+!       extract needed water from the layer below: this should
+!       generally be non-existant: but added to ensure conservation
+!       even for the most extreme events.              
+        ZEXCESS(JJ)  = MAX(0., XWGMIN  - PWG(JJ,JL))
+        PWG(JJ,JL)   = PWG(JJ,JL)   + ZEXCESS(JJ) 
+        PWG(JJ,JL+1) = PWG(JJ,JL+1) - ZEXCESS(JJ)*PDZG(JJ,JL)/PDZG(JJ,JL+1)
+      ELSEIF(JL==IDEPTH.AND.PWG(JJ,IDEPTH)<XWGMIN)THEN
+!       NOTE, the following can permit a very small mass loss/conservation error.
+!       But negative moisture can arise for *completely* dry/dessicated soils 
+!       owing to the above check because vertical fluxes
+!       can be *very* small but nonzero. Here correct owing to
+!       small numerical drainage.
+        PWG(JJ,IDEPTH) = XWGMIN
+        PDRAIN(JJ)     = 0.0      
+      ENDIF
+   ENDDO
+ENDDO       
 !
-! NOTE, the following can permit a very small mass loss/conservation error.
-! But negative moisture can arise for *completely* dry/dessicated soils 
-! owing to the above check because vertical fluxes
-! can be *very* small but nonzero. Here correct owing to
-! small numerical drainage.
-!
-WHERE(PWG(:,INLVLD) < XWGMIN)
-   PWG(:,INLVLD)   = XWGMIN
-   PDRAIN(:)       = 0.0
-END WHERE
-IF (LHOOK) CALL DR_HOOK('MODI_HYDRO_SOILDIF:HYDRO_SOILDIF',1,ZHOOK_HANDLE)
-!
-!-------------------------------------------------------------------------------
-!
-CONTAINS
-!
-!
-!####################################################################
-!####################################################################
-!####################################################################
-FUNCTION VAPCONDCF(PTG,PWG,PWGI,PPSIA,PPS,                &
-                    PWSAT,PMPOTSAT,PBCOEF,PWFC) RESULT(PVAPCOND) 
-!
-! Uses method of Braud et al. (1993) for
-! vapor conductivity (m s-1)
-!
-USE MODD_CSTS,       ONLY : XMV, XMD, XTT, XP00, XG, XRV, XRHOLW
-USE MODD_SURF_PAR,   ONLY : XUNDEF
-!
-USE MODE_THERMOS
-!
-IMPLICIT NONE
-!
-!
-!*      0.1    declarations of arguments
-!
-REAL, DIMENSION(:), INTENT(IN)      :: PTG,PWG,PWGI,PPSIA, &
-                                        PPS,PWSAT,PMPOTSAT,PWFC,PBCOEF 
-!
-REAL, DIMENSION(SIZE(PPS))          :: PVAPCOND
-!
-!
-!*      0.2    declarations of local variables
-!
-REAL, DIMENSION(SIZE(PPS))          :: ZDVA, ZFVA, ZCHI, ZHUM, ZPV,   &
-                                        ZESAT, ZQSAT, ZESATI,          &
-                                        ZQSATI, ZWG 
-!
-! Parameters:
-!
-REAL, PARAMETER                     :: ZTORTY = 0.66         ! (-)
-REAL, PARAMETER                     :: ZNV    = 1.88         ! (-)
-REAL, PARAMETER                     :: ZCV    = 2.17e-5      ! (m2/s)
-REAL, PARAMETER                     :: ZWK    = 0.05         ! (m3 m-3)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
-!-------------------------------------------------------------------------------
-!
-IF (LHOOK) CALL DR_HOOK('MODI_HYDRO_SOILDIF:VAPCONDCF',0,ZHOOK_HANDLE)
-ZDVA(:)     = XUNDEF
-ZFVA(:)     = XUNDEF
-ZCHI(:)     = XUNDEF
-ZHUM(:)     = XUNDEF
-ZPV(:)      = XUNDEF
-ZQSAT(:)    = XUNDEF
-ZQSATI(:)   = XUNDEF
-ZESAT(:)    = XUNDEF
-ZESATI(:)   = XUNDEF
-!
-PVAPCOND(:) = 0.0
-!
-! Only perform this computation if the soil is sufficiently
-! dry (as otherwise the hydraulic conductivity dominates
-! the diffusion coefficient). Arbitrarily base threshold on field
-! capacity water content:
-!
-ZWG(:)         = PWG(:) + PWGI(:)
-WHERE(ZWG(:)< PWFC(:) .AND. ZWG(:) > XWGMIN)
-!
-! Vapor pressure over liquid and solid water surfaces (Pa), respectively:
-!
-   ZQSAT(:)    = QSAT(PTG(:), PPS(:))
-   ZESAT(:)    = ZQSAT(:)* PPS(:)/((XMV/XMD)+ZQSAT(:) *(1.-(XMV/XMD)))
-!
-   ZQSATI(:)   = QSATI(MIN(XTT,PTG(:)),PPS(:))
-   ZESATI(:)   = ZQSATI(:)*PPS(:)/((XMV/XMD)+ZQSATI(:)*(1.-(XMV/XMD)))
-!
-! molecular diffusivity of water vapor (m2 s-1):
-!
-   ZDVA(:)     = ZCV*(XP00/PPS(:))*((PTG(:)/XTT)**ZNV)
-!
-! function of pore space: 
-!
-   ZFVA(:)     = (PWSAT(:) - ZWG(:))*(1.+(ZWG(:)/(PWSAT(:)-ZWK)))
-   ZFVA(:)     = MIN(ZFVA(:),PWSAT(:))
-!
-! relative humidity of air in soil pores:
-!
-   ZHUM(:)     = MAX(0.001, EXP(PPSIA(:)*XG/(XRV*PTG(:))) )
-!
-! fraction of frozen water:
-!
-   ZCHI(:)     = PWGI(:)/ZWG(:)
-!
-! vapor pressure within pore space (Pa):
-!
-   ZPV(:)      = ZHUM(:)*(ZCHI(:)*ZESAT(:) + (1.-ZCHI(:))*ZESATI(:))
-!
-! vapor conductivity (kg m-2 s-1)
-!
-   PVAPCOND(:) = ZTORTY*PPS(:)*ZDVA(:)*ZFVA(:)*XG*ZPV(:)/                  &
-                  ((PPS(:)-ZPV(:))*(XRV*XRV*PTG(:)*PTG(:))) 
-!
-! vapor conductivity (m s-1)
-!
-   PVAPCOND(:) = PVAPCOND(:)/XRHOLW
-!
-END WHERE
-IF (LHOOK) CALL DR_HOOK('MODI_HYDRO_SOILDIF:VAPCONDCF',1,ZHOOK_HANDLE)
-!
-END FUNCTION VAPCONDCF
-!
-!
+IF (LHOOK) CALL DR_HOOK('HYDRO_SOILDIF',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE HYDRO_SOILDIF 
 

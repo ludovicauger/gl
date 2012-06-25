@@ -1,53 +1,6 @@
-!     ########################
-      MODULE MODI_SOIL_HEATDIF
-!     ########################
-!
-!
-INTERFACE
-!
-!
-      SUBROUTINE SOIL_HEATDIF(PTSTEP,PD_G,PSOILCONDZ,PSOILHCAPZ,PCT,              &
-                              PTERM1,PTERM2,PTDEEP,PTG                            ) 
-!
-!
-!*      0.1    declarations of arguments
-!
-REAL, INTENT(IN)                    :: PTSTEP ! Model time step (s)
-!
-REAL, DIMENSION(:), INTENT(IN)      :: PCT, PTERM1, PTERM2, PTDEEP
-!                                      PCT    = thermal inertia [(m2 K)/J]
-!                                      PTERM1 = coefficient of linearization
-!                                               of surface energy budget 
-!                                      PTERM2 = coefficient of linearization
-!                                               of surface energy budget 
-!                                      PTDEEP = Deep soil temperature (prescribed)
-!                                               which models heating/cooling from
-!                                               below the diurnal wave penetration
-!                                               (surface temperature) depth. If it
-!                                               is FLAGGED as undefined, then the zero
-!                                               flux lower BC is applied.
-!
-REAL, DIMENSION(:,:), INTENT(IN)    :: PSOILCONDZ, PSOILHCAPZ, PD_G
-!                                      PSOILCONDZ = soil thermal conductivity [W/(K m)]
-!                                      PSOILHCAPZ = soil heat capacity [J/(m3 K)]
-!                                      PD_G       = depth of bottom of soil layer (m)
-!
-REAL, DIMENSION(:,:), INTENT(INOUT) :: PTG
-!                                      PTG    = soil temperature (K)
-!
-!
-!
-END SUBROUTINE SOIL_HEATDIF
-!
-!
-END INTERFACE
-!
-!
-!
-END MODULE MODI_SOIL_HEATDIF
-!     ############################################################################
-      SUBROUTINE SOIL_HEATDIF(PTSTEP,PD_G,PSOILCONDZ,PSOILHCAPZ,PCT,             &
-                              PTERM1,PTERM2,PTDEEP,PTG                            ) 
+!     #########
+      SUBROUTINE SOIL_HEATDIF(PTSTEP,PD_G,PDZG,PDZDIF,PSOILCONDZ,             &
+                              PSOILHCAPZ,PCT,PTERM1,PTERM2,PTDEEP,PTG         )  
 !     ############################################################################
 !
 !!****  *SOIL_HEATDIF*  
@@ -100,6 +53,7 @@ END MODULE MODI_SOIL_HEATDIF
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    16/02/00   Boone
+!!      Modif       08/2011 B. Decharme : Optimization
 !
 !-------------------------------------------------------------------------------
 !
@@ -109,6 +63,7 @@ END MODULE MODI_SOIL_HEATDIF
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 USE MODI_TRIDIAG_GROUND
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -135,6 +90,9 @@ REAL, DIMENSION(:,:), INTENT(IN)    :: PSOILCONDZ, PSOILHCAPZ, PD_G
 !                                      PSOILCONDZ = soil thermal conductivity [W/(K m)]
 !                                      PSOILHCAPZ = soil heat capacity [J/(m3 K)]
 !                                      PD_G       = depth of bottom of soil layer (m)
+REAL, DIMENSION(:,:), INTENT(IN)    :: PDZDIF, PDZG
+!                                      PDZDIF = distance between consecuative layer mid-points
+!                                      PDZG   = soil layers thicknesses
 !
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PTG
 !                                      PTG    = soil temperature (K)
@@ -142,23 +100,23 @@ REAL, DIMENSION(:,:), INTENT(INOUT) :: PTG
 !
 !*      0.2    declarations of local variables
 !
-INTEGER JJ
+INTEGER                                  :: JJ, JL
 !
-INTEGER                                        :: INLVLD ! Number of grid layers
+INTEGER                                  :: INI, INLVLD ! Number of point and grid layers
 !
 REAL, DIMENSION(SIZE(PTG,1),SIZE(PTG,2)) :: ZTGM, ZDTERM, ZCTERM,   &
-                                                   ZFRCV, ZAMTRX, ZBMTRX,     &
-                                                   ZCMTRX 
+                                                    ZFRCV, ZAMTRX, ZBMTRX,     &
+                                                    ZCMTRX  
 !
-REAL, DIMENSION(SIZE(PTG,1),SIZE(PTG,2)) :: ZWORK1, ZWORK2, ZDZDIF, ZDZG
+REAL :: ZWORK1, ZWORK2
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
 !
 !-------------------------------------------------------------------------------
 !
 ! Initialize local variables:
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SOIL_HEATDIF:SOIL_HEATDIF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SOIL_HEATDIF',0,ZHOOK_HANDLE)
 ZDTERM(:,:)    = 0.0
 ZCTERM(:,:)    = 0.0
 ZFRCV(:,:)     = 0.0
@@ -167,35 +125,25 @@ ZBMTRX(:,:)    = 0.0
 ZCMTRX(:,:)    = 0.0
 ZTGM(:,:)   = PTG(:,:)
 !
-INLVLD         = SIZE(PTG(:,:),2)
-!
-!-------------------------------------------------------------------------------
-!
-!* soil layers thicknesses
-!
-ZDZG(:,1) = PD_G(:,1)
-DO JJ=2,INLVLD
-  ZDZG(:,JJ) = PD_G(:,JJ) - PD_G(:,JJ-1)
-END DO
+INI    = SIZE(PTG(:,:),1)
+INLVLD = SIZE(PTG(:,:),2)
 !
 !-------------------------------------------------------------------------------
 !
 ! Calculate tri-diagonal matrix coefficients:
 !
-DO JJ=1,INLVLD-1
-   ZDZDIF(:,JJ)  = ZDZG(:,JJ) + ZDZG(:,JJ+1)
-ENDDO
-ZDZDIF(:,INLVLD) = ZDZG(:,INLVLD) 
-!
-ZWORK1(:,:)      =  ZDZG(:,:)  *PSOILCONDZ(:,:)
-DO JJ=1,INLVLD-1
-   ZWORK2(:,JJ)  =  ZDZG(:,JJ+1)*PSOILCONDZ(:,JJ+1)
-ENDDO
-ZWORK2(:,INLVLD) = 0.0
-!
-ZDTERM(:,:)      = 2.0*(ZWORK1(:,:)+ZWORK2(:,:))/(ZDZDIF(:,:)*ZDZDIF(:,:))
-!
-ZCTERM(:,:)      = PSOILHCAPZ(:,:)*ZDZG(:,:)/PTSTEP
+DO JL=1,INLVLD
+  DO JJ=1,INI
+     ZWORK1 = PDZG(JJ,JL)*PSOILCONDZ(JJ,JL)
+     IF(JL<INLVLD)THEN
+       ZWORK2 = PDZG(JJ,JL+1)*PSOILCONDZ(JJ,JL+1)
+     ELSE
+       ZWORK2 = 0.0
+     ENDIF
+     ZDTERM(JJ,JL)=(ZWORK1+ZWORK2)/(2.0*PDZDIF(JJ,JL)*PDZDIF(JJ,JL))
+     ZCTERM(JJ,JL)= PSOILHCAPZ(JJ,JL)*PDZG(JJ,JL)/PTSTEP
+  ENDDO
+ENDDO 
 !
 ! - - -------------------------------------------------
 !
@@ -204,16 +152,17 @@ ZCTERM(:,:)      = PSOILHCAPZ(:,:)*ZDZG(:,:)/PTSTEP
 ZAMTRX(:,1) =  0.0
 ZBMTRX(:,1) =  1./(PCT(:)*PTSTEP)
 ZCMTRX(:,1) = -PTERM2(:)*ZBMTRX(:,1)
-ZFRCV(:,1)  =  PTERM1(:)*ZBMTRX(:,1)
-!
+ZFRCV (:,1) =  PTERM1(:)*ZBMTRX(:,1)
 !
 ! Interior Grid
 !
-DO JJ=2,INLVLD-1
-   ZAMTRX(:,JJ) = -ZDTERM(:,JJ-1) 
-   ZBMTRX(:,JJ) =  ZCTERM(:,JJ) + ZDTERM(:,JJ-1) + ZDTERM(:,JJ)
-   ZCMTRX(:,JJ) = -ZDTERM(:,JJ)
-   ZFRCV(:,JJ)  =  ZCTERM(:,JJ)*ZTGM(:,JJ) 
+DO JL=2,INLVLD-1
+   DO JJ=1,INI
+   ZAMTRX(JJ,JL) = -ZDTERM(JJ,JL-1) 
+   ZBMTRX(JJ,JL) =  ZCTERM(JJ,JL) + ZDTERM(JJ,JL-1) + ZDTERM(JJ,JL)
+   ZCMTRX(JJ,JL) = -ZDTERM(JJ,JL)
+   ZFRCV (JJ,JL) =  ZCTERM(JJ,JL)*ZTGM(JJ,JL)
+   ENDDO
 ENDDO
 !
 ! Lower BC: 2 currently accounted for, Either zero flux
@@ -242,9 +191,8 @@ CALL TRIDIAG_GROUND(ZAMTRX,ZBMTRX,ZCMTRX,ZFRCV,ZTGM)
 ! Update values in time:
 !
 PTG(:,:) = ZTGM(:,:)
-IF (LHOOK) CALL DR_HOOK('MODI_SOIL_HEATDIF:SOIL_HEATDIF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SOIL_HEATDIF',1,ZHOOK_HANDLE)
 !
 !
 !
 END SUBROUTINE SOIL_HEATDIF
-

@@ -1,9 +1,5 @@
 !     #############################################################
       SUBROUTINE ABOR1_SFX(YTEXT)
-!
-      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-      USE PARKIND1  ,ONLY : JPRB
-!
 !     #############################################################
 !
 !!****  *ABOR1_SFX* - abor1 subroutine
@@ -37,11 +33,15 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-!
 USE MODI_GET_LUOUT
 USE MODI_CLOSE_FILE
 USE MODD_SURF_CONF, ONLY : CPROGNAME
 !      
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+!
 !*       0.1   Declarations of arguments
 !              -------------------------
 !

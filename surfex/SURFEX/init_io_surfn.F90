@@ -1,20 +1,4 @@
-!     #########################
-      MODULE MODI_INIT_IO_SURF_n
-!     #########################
-INTERFACE
-      SUBROUTINE INIT_IO_SURF_n(HPROGRAM,HMASK,HSCHEME,HACTION)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
-CHARACTER(LEN=6),  INTENT(IN)  :: HMASK    ! type of mask
-CHARACTER(LEN=6),  INTENT(IN)  :: HSCHEME  ! scheme used
-CHARACTER(LEN=5),  INTENT(IN)  :: HACTION  ! action performed ('READ ','WRITE')
-!
-END SUBROUTINE INIT_IO_SURF_n
-!
-END INTERFACE
-END MODULE MODI_INIT_IO_SURF_n
-!
-!     #######################################################
+!     #########
       SUBROUTINE INIT_IO_SURF_n(HPROGRAM,HMASK,HSCHEME,HACTION)
 !     #######################################################
 !
@@ -52,6 +36,25 @@ END MODULE MODI_INIT_IO_SURF_n
 !*       0.    DECLARATIONS
 !              ------------
 !
+#ifdef ASC
+USE MODI_INIT_IO_SURF_ASC_n
+#endif
+#ifdef BIN
+USE MODI_INIT_IO_SURF_BIN_n
+#endif
+#ifdef FA
+USE MODI_INIT_IO_SURF_FA_n
+#endif
+#ifdef LFI
+USE MODI_INIT_IO_SURF_LFI_n
+#endif
+#ifdef OL
+USE MODI_INIT_IO_SURF_OL_n
+#endif
+#ifdef TXT
+USE MODI_INIT_IO_SURF_TXT_n
+#endif
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -72,39 +75,55 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_INIT_IO_SURF_N:INIT_IO_SURF_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_N',0,ZHOOK_HANDLE)
 IF (HPROGRAM=='MESONH') THEN
+#ifdef MNH
   CALL MNHINIT_IO_SURF_n(HPROGRAM,HMASK,HACTION)
+#endif
 END IF
 !
 IF (HPROGRAM=='OFFLIN' ) THEN
+#ifdef OL
   CALL INIT_IO_SURF_OL_n(HPROGRAM,HMASK,HSCHEME,HACTION)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='ASCII ' ) THEN
+#ifdef ASC
   CALL INIT_IO_SURF_ASC_n(HMASK,HACTION)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='TEXTE ' ) THEN
+#ifdef TXT
   CALL INIT_IO_SURF_TXT_n(HMASK,HACTION)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='BINARY' ) THEN
+#ifdef BIN
   CALL INIT_IO_SURF_BIN_n(HMASK,HACTION)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='AROME ' ) THEN
+#ifdef ARO
   CALL AROINIT_IO_SURF_n(HPROGRAM,HMASK,HACTION)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='FA    ' ) THEN
+#ifdef FA
   CALL INIT_IO_SURF_FA_n(HPROGRAM,HMASK,HACTION)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='LFI   ' ) THEN
+#ifdef LFI
   CALL INIT_IO_SURF_LFI_n(HMASK,HACTION)
+#endif
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_INIT_IO_SURF_N:INIT_IO_SURF_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

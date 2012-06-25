@@ -5,8 +5,8 @@
 INTERFACE
 !     #################################################################
       SUBROUTINE THL_RT_FROM_TH_R_MF( KRR,KRRL,KRRI,                  &
-                                       PTH, PR, PLVOCPEXN, PLSOCPEXN, &
-                                       PTHL, PRT                      )
+                                      PTH, PR, PEXN, &
+                                      PTHL, PRT                      )
 !     #################################################################
 !
 !               
@@ -19,7 +19,7 @@ INTEGER,                INTENT(IN)   :: KRRI          ! number of ice water var.
 
 REAL, DIMENSION(:,:), INTENT(IN)   :: PTH      ! theta
 REAL, DIMENSION(:,:,:), INTENT(IN) :: PR       ! water species
-REAL, DIMENSION(:,:), INTENT(IN)   :: PLVOCPEXN, PLSOCPEXN      ! L/(cp*Pi)
+REAL, DIMENSION(:,:), INTENT(IN)   :: PEXN    ! exner function
 
 REAL, DIMENSION(:,:), INTENT(OUT)  :: PTHL     ! th_l
 REAL, DIMENSION(:,:), INTENT(OUT)  :: PRT      ! total non precip. water

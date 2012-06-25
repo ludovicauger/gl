@@ -1,27 +1,4 @@
-!   #########################
-    MODULE MODI_PREP_ISBA_GRIB
-!   #########################
-!
-INTERFACE
-!
-SUBROUTINE PREP_ISBA_GRIB(HPROGRAM,HSURF,HFILE,KLUOUT,PFIELD)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
-CHARACTER(LEN=28),  INTENT(IN)  :: HFILE     ! name of file
-INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-REAL, POINTER, DIMENSION(:,:,:) :: PFIELD    ! field to interpolate horizontally
-!
-END SUBROUTINE PREP_ISBA_GRIB
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_ISBA_GRIB
-!     #################################################################################
+!     #########
 SUBROUTINE PREP_ISBA_GRIB(HPROGRAM,HSURF,HFILE,KLUOUT,PFIELD)
 !     #################################################################################
 !
@@ -44,9 +21,8 @@ SUBROUTINE PREP_ISBA_GRIB(HPROGRAM,HSURF,HFILE,KLUOUT,PFIELD)
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
+!!      S. Riette   04/2010 READ_GRIB_WGI_ECMWF interface changed
 !!------------------------------------------------------------------
-!
-
 !
 USE MODE_READ_GRIB
 !
@@ -59,10 +35,13 @@ USE MODD_PREP,           ONLY : CINGRID_TYPE, CINTERP_TYPE
 USE MODD_PREP_ISBA,      ONLY : XGRID_SOIL, XWR_DEF
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_GRID_GRIB,      ONLY : NNI
+USE MODD_GRID_GRIB,      ONLY : CGRIB_FILE, NNI
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -78,9 +57,10 @@ REAL,DIMENSION(:,:,:), POINTER    :: PFIELD    ! field to interpolate horizontal
 !
 TYPE (DATE_TIME)                :: TZTIME_GRIB    ! current date and time
 CHARACTER(LEN=6)                :: YINMODEL       ! model from which GRIB file originates
-REAL, DIMENSION(:,:), POINTER   :: ZFIELD         ! field read
-REAL, DIMENSION(:),   POINTER   :: ZFIELD1D       ! field read
-REAL, DIMENSION(:,:), POINTER   :: ZD             ! depth of field in the soil
+REAL, DIMENSION(:)  , POINTER   :: ZMASK => NULL()          ! Land mask
+REAL, DIMENSION(:,:), POINTER   :: ZFIELD => NULL()         ! field read
+REAL, DIMENSION(:),   POINTER   :: ZFIELD1D => NULL()       ! field read
+REAL, DIMENSION(:,:), POINTER   :: ZD => NULL()             ! depth of field in the soil
 INTEGER                         :: JVEGTYPE       ! loop counter on vegtypes
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -89,9 +69,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*      1.     Reading of grid
 !              ---------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_ISBA_GRIB:PREP_ISBA_GRIB',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_ISBA_GRIB',0,ZHOOK_HANDLE)
+!
+IF (TRIM(HFILE).NE.CGRIB_FILE) CGRIB_FILE=""
+!
 CALL PREP_GRIB_GRID(HFILE,KLUOUT,YINMODEL,CINGRID_TYPE,TZTIME_GRIB)
-
+!
+CALL READ_GRIB_LAND_MASK(HFILE,KLUOUT,YINMODEL,ZMASK)
+!
 !
 !*      2.     Reading of field
 !              ----------------
@@ -107,11 +92,11 @@ SELECT CASE(HSURF)
      !* reading of the profile and its depth definition
      SELECT CASE(YINMODEL)
        CASE('ECMWF ')
-         CALL READ_GRIB_TG_ECMWF(HFILE,KLUOUT,YINMODEL,ZFIELD,ZD)
+         CALL READ_GRIB_TG_ECMWF(HFILE,KLUOUT,YINMODEL,ZMASK,ZFIELD,ZD)
        CASE('ARPEGE','ALADIN','MOCAGE')
-         CALL READ_GRIB_TG_METEO_FRANCE(HFILE,KLUOUT,YINMODEL,ZFIELD,ZD)
+         CALL READ_GRIB_TG_METEO_FRANCE(HFILE,KLUOUT,YINMODEL,ZMASK,ZFIELD,ZD)
        CASE('HIRLAM')
-         CALL READ_GRIB_TG_HIRLAM(HFILE,KLUOUT,YINMODEL,ZFIELD,ZD)
+         CALL READ_GRIB_TG_HIRLAM(HFILE,KLUOUT,YINMODEL,ZMASK,ZFIELD,ZD)
      END SELECT
      CALL SOIL_PROFILE_GRIB
 
@@ -119,14 +104,13 @@ SELECT CASE(HSURF)
      !* reading of the profile and its depth definition
      SELECT CASE(YINMODEL)
        CASE('ECMWF ')
-         CALL READ_GRIB_WG_ECMWF(HFILE,KLUOUT,YINMODEL,ZFIELD,ZD)
+         CALL READ_GRIB_WG_ECMWF(HFILE,KLUOUT,YINMODEL,ZMASK,ZFIELD,ZD)
        CASE('ARPEGE','ALADIN','MOCAGE')
-         CALL READ_GRIB_WG_METEO_FRANCE(HFILE,KLUOUT,YINMODEL,ZFIELD,ZD)
+         CALL READ_GRIB_WG_METEO_FRANCE(HFILE,KLUOUT,YINMODEL,ZMASK,ZFIELD,ZD)
        CASE('HIRLAM')
-         CALL READ_GRIB_WG_HIRLAM(HFILE,KLUOUT,YINMODEL,ZFIELD,ZD)
+         CALL READ_GRIB_WG_HIRLAM(HFILE,KLUOUT,YINMODEL,ZMASK,ZFIELD,ZD)
      END SELECT
      CALL SOIL_PROFILE_GRIB
-
 
 !*      3.3    Profile of soil ice content
 
@@ -134,9 +118,9 @@ SELECT CASE(HSURF)
      !* reading of the profile and its depth definition
      SELECT CASE(YINMODEL)
        CASE('ECMWF ')
-         CALL READ_GRIB_WGI_ECMWF(HFILE,KLUOUT,ZFIELD,ZD)
+         CALL READ_GRIB_WGI_ECMWF(HFILE,KLUOUT,YINMODEL,ZMASK,ZFIELD,ZD)
        CASE('ARPEGE','ALADIN','MOCAGE')
-         CALL READ_GRIB_WGI_METEO_FRANCE(HFILE,KLUOUT,YINMODEL,ZFIELD,ZD)
+         CALL READ_GRIB_WGI_METEO_FRANCE(HFILE,KLUOUT,YINMODEL,ZMASK,ZFIELD,ZD)
        CASE('HIRLAM')
          CALL READ_GRIB_WGI_HIRLAM(HFILE,KLUOUT,ZFIELD,ZD)
      END SELECT
@@ -156,7 +140,7 @@ SELECT CASE(HSURF)
 !*      3.5    Other fields
 !
   CASE('ZS     ')
-     CALL READ_GRIB_ZS_LAND(HFILE,KLUOUT,YINMODEL,ZFIELD1D)
+     CALL READ_GRIB_ZS_LAND(HFILE,KLUOUT,YINMODEL,ZMASK,ZFIELD1D)
      ALLOCATE(PFIELD(SIZE(ZFIELD1D,1),1,1))
      PFIELD(:,1,1)=ZFIELD1D(:)
      DEALLOCATE(ZFIELD1D)
@@ -166,16 +150,17 @@ SELECT CASE(HSURF)
 
 END SELECT
 !
+DEALLOCATE(ZMASK)
+!
 !*      4.     Interpolation method
 !              --------------------
 !
 CINTERP_TYPE='HORIBL'
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_ISBA_GRIB:PREP_ISBA_GRIB',1,ZHOOK_HANDLE)
-!
 !
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_ISBA_GRIB',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !-------------------------------------------------------------------------------------
@@ -190,7 +175,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
      !
      !* interpolation on fine vertical grid
-     IF (LHOOK) CALL DR_HOOK('MODI_PREP_ISBA_GRIB:SOIL_PROFILE_GRIB',0,ZHOOK_HANDLE)
+     IF (LHOOK) CALL DR_HOOK('SOIL_PROFILE_GRIB',0,ZHOOK_HANDLE)
      ALLOCATE(ZOUT  (SIZE(ZFIELD,1),SIZE(XGRID_SOIL)))
      CALL INTERP_GRID(ZD,ZFIELD,XGRID_SOIL,ZOUT)
      !
@@ -203,7 +188,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
      DEALLOCATE(ZOUT)
      DEALLOCATE(ZFIELD)
      DEALLOCATE(ZD)
-     IF (LHOOK) CALL DR_HOOK('MODI_PREP_ISBA_GRIB:SOIL_PROFILE_GRIB',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SOIL_PROFILE_GRIB',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SOIL_PROFILE_GRIB
 !

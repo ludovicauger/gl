@@ -1,33 +1,5 @@
-!     ######spl
-MODULE MODI_LAILOSS
-!##################
-!
-INTERFACE
-!
-    SUBROUTINE LAILOSS(PRHOA, PLAI,PSEFOLD,PANMAX,PANFM,   &
-                        OMASK,PBSLAI,PBIOMASS, PVEG         ) 
-!
-REAL,   DIMENSION(:), INTENT(IN) :: PRHOA   ! air density
-REAL,   DIMENSION(:), INTENT(IN) :: PSEFOLD ! e-folding time for 
-!                                             ! senescence (s)
-REAL,   DIMENSION(:), INTENT(IN) :: PANMAX  ! maximum photosynthesis rate
-REAL,   DIMENSION(:), INTENT(IN) :: PBSLAI  ! ratio of biomass to LAI
-REAL,   DIMENSION(:), INTENT(IN) :: PVEG    ! vegetation fraction
-LOGICAL,DIMENSION(:), INTENT(IN) :: OMASK   ! where solar time since midnight (s)
-REAL,   DIMENSION(:), INTENT(INOUT) :: PANFM ! maximum leaf assimilation
-REAL,   DIMENSION(:), INTENT(INOUT) :: PLAI  ! leaf area index (LAI) 
-!
-REAL,   DIMENSION(:), INTENT(OUT)   :: PBIOMASS ! total dry canopy biomass 
-!
-!
-END SUBROUTINE LAILOSS
-!
-END INTERFACE
-!
-END MODULE MODI_LAILOSS
-!     ######spl
-    SUBROUTINE LAILOSS(PRHOA, PLAI,PSEFOLD,PANMAX,PANFM,   &
-                        OMASK,PBSLAI,PBIOMASS, PVEG         ) 
+!     #########
+    SUBROUTINE LAILOSS(PVEG, PSEFOLD, PANMAX, PANDAY, PANFM, PBIOMASS)  
 !   ###############################################################
 !!****  *LAILOSS*  
 !!
@@ -69,13 +41,16 @@ END MODULE MODI_LAILOSS
 !!      L. Jarlan   27/10/04  add RHOA as input to express PANMAX in
 !!                            kgCO2 m-2s-1 instead of kgCO2 kgAir-1 m s-1
 !!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
+!!      S. Lafont   03/2011 modification for consistency with nitro_decline
 !!
 !-------------------------------------------------------------------------------
 !
 USE MODD_CSTS,  ONLY : XDAY
+USE MODD_CO2V_PAR, ONLY: XMC, XMCO2, XPCCO2
 !
 !*       0.     DECLARATIONS
 !               ------------
+!
 !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -86,63 +61,61 @@ IMPLICIT NONE
 !*      0.1    declarations of arguments
 !
 !
-REAL,   DIMENSION(:), INTENT(IN) :: PRHOA   ! air density
-REAL,   DIMENSION(:), INTENT(IN) :: PSEFOLD ! e-folding time for 
-!                                             ! senescence (s)
-REAL,   DIMENSION(:), INTENT(IN) :: PANMAX  ! maximum photosynthesis rate
-REAL,   DIMENSION(:), INTENT(IN) :: PBSLAI  ! ratio of biomass to LAI
-REAL,   DIMENSION(:), INTENT(IN) :: PVEG    ! vegetation fraction
-LOGICAL,DIMENSION(:), INTENT(IN) :: OMASK   ! where solar time since midnight (s)
-REAL,   DIMENSION(:), INTENT(INOUT) :: PANFM ! maximum leaf assimilation
-REAL,   DIMENSION(:), INTENT(INOUT) :: PLAI  ! leaf area index (LAI) 
+REAL,   DIMENSION(:),INTENT(IN)    :: PVEG      ! vegetation fraction
+REAL,   DIMENSION(:), INTENT(IN)   :: PSEFOLD   ! e-folding time for senescence (s)
+REAL,   DIMENSION(:), INTENT(IN)   :: PANMAX    ! maximum photosynthesis rate
+REAL,   DIMENSION(:), INTENT(IN)   :: PANDAY    ! daily net CO2 accumulation
 !
-REAL,   DIMENSION(:), INTENT(OUT)   :: PBIOMASS ! total dry canopy biomass 
+REAL,   DIMENSION(:), INTENT(INOUT) :: PANFM    ! maximum leaf assimilation
+REAL,   DIMENSION(:), INTENT(INOUT) :: PBIOMASS ! total dry canopy biomass 
 !
 !*      0.2    declarations of local variables
 !
-REAL,    DIMENSION(SIZE(PLAI))  :: ZXSEFOLD, ZXM
+REAL,    DIMENSION(SIZE(PSEFOLD))  :: ZXSEFOLD, ZXM
+REAL                               :: ZBMCOEF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-----------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('LAILOSS',0,ZHOOK_HANDLE)
 !
-! current biomass value:
-!
-IF (LHOOK) CALL DR_HOOK('MODI_LAILOSS:LAILOSS',0,ZHOOK_HANDLE)
-PBIOMASS(:) = PLAI(:)*PBSLAI(:)
+ZBMCOEF     = XMC/(XMCO2*XPCCO2)
 !
 ! Once a day (at midnight), adjust biomass:
 ! ----------------------------------------
 !
-! compute time for signaling end of day:
-!
-WHERE( OMASK(:) .AND. (PVEG(:)>0) )
-!
-! leaf life expectancy
-!
-   ZXSEFOLD(:) = PSEFOLD(:)*MIN(1.0, PANFM(:)/PANMAX(:))/XDAY
-!
-! avoid possible but unlikely division by zero
-!
-   ZXSEFOLD(:) = MAX(1.0E-8,ZXSEFOLD(:))
-!
-! limitation of leaf life expectancy
-!
-   ZXSEFOLD(:) = MAX(5.,ZXSEFOLD(:))
-!
-! senesence of active biomass
-!
-   ZXM(:)      = PBIOMASS(:)*(1.0-EXP(-1.0/ZXSEFOLD(:)))
-!
-! decrease biomass:
-!
-   PBIOMASS(:) = PBIOMASS(:) - ZXM(:)
-!
-! maximum leaf assimilation (kgCO2 kgAir-1 m s-1):
-!
-   PANFM(:)    = 0.0
-!
+WHERE((PVEG(:)>0) )
+  !
+  ! leaf life expectancy
+  !
+  ZXSEFOLD(:) = PSEFOLD(:)*MIN(1.0, PANFM(:)/PANMAX(:))/XDAY
+  !
+  ! avoid possible but unlikely division by zero
+  !
+  ZXSEFOLD(:) = MAX(1.0E-8,ZXSEFOLD(:))
+  !
+  ! limitation of leaf life expectancy
+  !
+  ZXSEFOLD(:) = MAX(5.,ZXSEFOLD(:))
+  !
+  ! senesence of active biomass
+  !
+  ZXM(:)      = PBIOMASS(:)*(1.0-EXP(-1.0/ZXSEFOLD(:)))
+  !
+  ! decrease biomass:
+  !
+  PBIOMASS(:) = PBIOMASS(:) - ZXM(:)
+  !
+  ! same modification than nitro_decline.f90
+  ! now the assimilation is added here
+  ! in that way laigain.f90 is consistant between the different carbon options.
+  PBIOMASS(:) =  PBIOMASS(:) + PANDAY(:)*ZBMCOEF
+  !
+  ! maximum leaf assimilation (kgCO2 kgAir-1 m s-1):
+  !
+  PANFM(:)    = 0.0
+  !
 END WHERE
-IF (LHOOK) CALL DR_HOOK('MODI_LAILOSS:LAILOSS',1,ZHOOK_HANDLE)
+!
+IF (LHOOK) CALL DR_HOOK('LAILOSS',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE LAILOSS
-

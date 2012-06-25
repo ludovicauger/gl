@@ -1,17 +1,4 @@
-!     ##########################
-      MODULE MODI_WRITESURF_TEB_GARDEN_n
-!     ##########################
-INTERFACE
-      SUBROUTINE WRITESURF_TEB_GARDEN_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-!
-END SUBROUTINE WRITESURF_TEB_GARDEN_n
-!
-END INTERFACE
-END MODULE MODI_WRITESURF_TEB_GARDEN_n
-!
-!     #####################################
+!     #########
       SUBROUTINE WRITESURF_TEB_GARDEN_n(HPROGRAM)
 !     #####################################
 !
@@ -51,12 +38,12 @@ END MODULE MODI_WRITESURF_TEB_GARDEN_n
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_TEB_GARDEN_n, ONLY : NPATCH, NGROUND_LAYER, CPHOTO, CRESPSL,      &
-                               NNBIOMASS, NNLITTER, NNSOILCARB, NNLITTLEVS, &
-                               XTG, XWG, XWGI, XWR, XLAI, TSNOW,            &
-                               XRESA, XAN, XANFM, XLE, XANDAY,              &
-                               XRESP_BIOMASS, XBIOMASS,                     &
-                               XLITTER, XSOILCARB, XLIGNIN_STRUC                               
+USE MODD_TEB_GARDEN_n, ONLY :   NGROUND_LAYER, CPHOTO, CRESPSL,              &
+                                NNBIOMASS, NNLITTER, NNSOILCARB, NNLITTLEVS, &
+                                XTG, XWG, XWGI, XWR, XLAI, TSNOW,            &
+                                XRESA, XAN, XANFM, XLE, XANDAY,              &
+                                XRESP_BIOMASS, XBIOMASS,                     &
+                                XLITTER, XSOILCARB, XLIGNIN_STRUC                                
 !
 USE MODD_ASSIM_GARDEN, ONLY : LASSIM, CASSIM
 !
@@ -64,6 +51,7 @@ USE MODI_WRITE_SURF
 USE MODI_WRITESURF_GR_SNOW
 USE MODD_DST_n
 USE MODD_DST_SURF
+!
 !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -91,7 +79,6 @@ REAL, DIMENSION(:,:),ALLOCATABLE  :: ZWORK      ! 2D array to write data in file
 !
 INTEGER :: IWORK   ! Work integer
 !
-INTEGER :: JSV, JPATCH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !------------------------------------------------------------------------------
@@ -99,7 +86,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       2.     Prognostic fields:
 !               -----------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_TEB_GARDEN_N:WRITESURF_TEB_GARDEN_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_TEB_GARDEN_N',0,ZHOOK_HANDLE)
 ALLOCATE(ZWORK(SIZE(XTG,1),SIZE(XTG,3)))
 !* soil temperatures
 !
@@ -175,11 +162,9 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XRESA(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
 !* snow mantel
 !
-CALL WRITESURF_GR_SNOW(HPROGRAM,'GARD',NPATCH,TSNOW)
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_TEB_GARDEN_N:WRITESURF_TEB_GARDEN_N',1,ZHOOK_HANDLE)
+CALL WRITESURF_GR_SNOW(HPROGRAM,'GARD',TSNOW)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_TEB_GARDEN_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE WRITESURF_TEB_GARDEN_n
-
-

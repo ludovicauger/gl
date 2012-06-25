@@ -37,13 +37,15 @@
 !
 USE MODD_SURF_ATM_GRID_n, ONLY : CGRID, XGRID_PAR, NGRID_PAR
 USE MODD_SURF_ATM_n,      ONLY : CNATURE, CSEA, CWATER, CTOWN, &
-                                  XSEA, XWATER,                 &
-                                  NDIM_NATURE, NDIM_SEA,        &
-                                  NDIM_TOWN,NDIM_WATER,         &
-                                  XNATURE, NDIM_FULL 
+                                   XSEA, XWATER,                 &
+                                   NDIM_NATURE, NDIM_SEA,        &
+                                   NDIM_TOWN,NDIM_WATER,         &
+                                   XNATURE, NDIM_FULL, LGARDEN,  &
+                                   LECOCLIMAP
 USE MODD_CH_SURF_n,       ONLY : LCH_EMIS, LRW_CH_EMIS
 USE MODD_DUMMY_SURF_FIELDS_n, ONLY : NDUMMY_NBR
 !
+USE MODI_INI_CSTS
 USE MODI_READ_NAM_WRITE_COVER_TEX
 USE MODI_PGD_GRID
 USE MODI_OPEN_AUX_IO_SURF
@@ -51,6 +53,14 @@ USE MODI_CLOSE_AUX_IO_SURF
 USE MODI_READ_SURF
 USE MODI_ZOOM_PGD_COVER
 USE MODI_ZOOM_PGD_OROGRAPHY
+USE MODI_INIT_READ_DATA_COVER
+USE MODI_INI_DATA_COVER
+USE MODI_SURF_VERSION
+USE MODI_ZOOM_PGD_INLAND_WATER
+USE MODI_ZOOM_PGD_NATURE
+USE MODI_ZOOM_PGD_SEA
+USE MODI_ZOOM_PGD_TOWN
+USE MODI_READ_COVER_GARDEN
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -71,7 +81,6 @@ CHARACTER(LEN=6),     INTENT(IN)  :: HFILETYPE   ! output atmospheric file type
 !            ------------------------------
 !
 INTEGER :: IRESP
-LOGICAL :: GECOCLIMAP ! flag for use of ecoclimap
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !------------------------------------------------------------------------------
 !
@@ -83,8 +92,7 @@ CALL SURF_VERSION
 !
 CALL INI_CSTS
 !
-CALL READ_NAM_WRITE_COVER_TEX
-CALL INI_DATA_COVER(HPROGRAM)
+CALL READ_NAM_WRITE_COVER_TEX(HPROGRAM)
 !
 !-------------------------------------------------------------------------------
 !
@@ -98,6 +106,9 @@ CALL READ_SURF(HFILETYPE,'SEA',   CSEA,   IRESP)
 CALL READ_SURF(HFILETYPE,'NATURE',CNATURE,IRESP)
 CALL READ_SURF(HFILETYPE,'WATER', CWATER, IRESP)
 CALL READ_SURF(HFILETYPE,'TOWN',  CTOWN,  IRESP)
+CALL READ_COVER_GARDEN(HFILETYPE,LGARDEN)
+CALL INIT_READ_DATA_COVER(HPROGRAM)
+CALL INI_DATA_COVER
 CALL CLOSE_AUX_IO_SURF(HINIFILE,HINIFILETYPE)
 !
 !-------------------------------------------------------------------------------
@@ -105,7 +116,7 @@ CALL CLOSE_AUX_IO_SURF(HINIFILE,HINIFILETYPE)
 !*    3.      surface cover
 !             -------------
 !
-CALL ZOOM_PGD_COVER(HPROGRAM,HINIFILE,HINIFILETYPE,GECOCLIMAP)
+CALL ZOOM_PGD_COVER(HPROGRAM,HINIFILE,HINIFILETYPE,LECOCLIMAP)
 !
 !-------------------------------------------------------------------------------
 !
@@ -120,28 +131,28 @@ CALL ZOOM_PGD_OROGRAPHY(HPROGRAM,XSEA,XWATER,HINIFILE,HINIFILETYPE)
 !             ------------------------------------
 !
 IF (NDIM_NATURE>0)                                 &
- CALL ZOOM_PGD_NATURE(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE,GECOCLIMAP) 
+  CALL ZOOM_PGD_NATURE(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE,LECOCLIMAP)  
 !_______________________________________________________________________________
 !
 !*    6.      Additionnal fields for town scheme
 !             ----------------------------------
 !
 IF (NDIM_TOWN>0)                                 &
- CALL ZOOM_PGD_TOWN(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE,GECOCLIMAP) 
+  CALL ZOOM_PGD_TOWN(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE,LECOCLIMAP,LGARDEN)  
 !_______________________________________________________________________________
 !
 !*    7.      Additionnal fields for inland water scheme
 !             ------------------------------------------
 !
 IF (NDIM_WATER>0)                                 &
- CALL ZOOM_PGD_INLAND_WATER(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE) 
+  CALL ZOOM_PGD_INLAND_WATER(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)  
 !_______________________________________________________________________________
 !
 !*    8.      Additionnal fields for sea scheme
 !             ---------------------------------
 !
 IF (NDIM_SEA>0)                                 &
- CALL ZOOM_PGD_SEA(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE) 
+  CALL ZOOM_PGD_SEA(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)  
 !
 !_______________________________________________________________________________
 !

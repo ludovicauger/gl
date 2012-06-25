@@ -2,8 +2,11 @@
 MODULE MODE_GAUSS_INDEX
 !##########################
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -15,7 +18,7 @@ CONTAINS
 !
 !###############################################################################
 SUBROUTINE READ_GAUSS_CONF(HPROGRAM,HFILE,HINDEX_1KM,HINDEX_10KM,HINDEX_100KM, &
-                            HINDEX,HRES,KDIM,KNLON,KNLAT,PDLON,PDLAT,PLON,PLAT) 
+                             HINDEX,HRES,KDIM,KNLON,KNLAT,PDLON,PDLAT,PLON,PLAT)  
 !###############################################################################
 !
 !!****  *READ_GAUSS_CONF* - routine to read asked dimenssion
@@ -80,7 +83,7 @@ YFILEHDR =ADJUSTL(ADJUSTR(HFILE)//'.hdr')
 CALL OPEN_NAMELIST(HPROGRAM,IGLBHDR,YFILEHDR)
 !
 CALL READHEAD(IGLBHDR,ZGLBLATMIN,ZGLBLATMAX,ZGLBLONMIN,ZGLBLONMAX, &
-               INBLINE,INBCOL,ZNODATA,PDLAT,PDLON,PLAT,PLON,IERR) 
+                INBLINE,INBCOL,ZNODATA,PDLAT,PDLON,PLAT,PLON,IERR)  
 IF (IERR/=0) CALL ABOR1_SFX('READ_GAUSS_CONF: PB IN FILE HEADER')
 !
 CALL CLOSE_NAMELIST(HPROGRAM,IGLBHDR)
@@ -141,8 +144,8 @@ SUBROUTINE MESH_INDEX_GAUSS(KGRID_PAR,KL,PGRID_PAR,PLAT,PLON,KINDEX,KSSO,KISSOX,
 !            -----------
 !
 USE MODD_GET_MESH_INDEX_GAUSS, ONLY : XXCEN, XYCEN, XYINF, XYSUP, XXINF, XXSUP, &
-                                       NNLATI, NNLOPA, XLAPO, XLOPO, XCODIL,     &
-                                       LROTSTRETCH, XXMAX 
+                                        NNLATI, NNLOPA, XLAPO, XLOPO, XCODIL,     &
+                                        LROTSTRETCH, XXMAX  
 
 !
 USE MODE_GRIDTYPE_GAUSS
@@ -203,7 +206,7 @@ IF (.NOT. ALLOCATED(NNLOPA)) THEN
   ALLOCATE(XXCEN(ILGRID))
   ALLOCATE(XYCEN(ILGRID))
   CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,NNLATI,XLAPO,XLOPO,XCODIL,NNLOPA(:), &
-                           ILGRID,PLAT_XY=XYCEN,PLON_XY=XXCEN             ) 
+                            ILGRID,PLAT_XY=XYCEN,PLON_XY=XXCEN             )  
 !
 !*    2.     Limits of grid meshes in x and y
 !            --------------------------------
@@ -324,8 +327,8 @@ SUBROUTINE GET_INDEX_GAUSS(KLUOUT,PLON,PLAT,KINDEX,KSSO,KSSOX,KSSOY)
 !              ------------
 !
 USE MODD_GET_MESH_INDEX_GAUSS, ONLY : IINDEX_1KM,IINDEX_10KM,IINDEX_100KM, &
-                                       IISSOX_1KM,IISSOX_10KM,IISSOX_100KM, &
-                                       IISSOY_1KM,IISSOY_10KM,IISSOY_100KM 
+                                        IISSOX_1KM,IISSOX_10KM,IISSOX_100KM, &
+                                        IISSOY_1KM,IISSOY_10KM,IISSOY_100KM  
                                   
 !
 USE MODD_PGD_GRID, ONLY : CGRID, XGRID_PAR, NGRID_PAR
@@ -558,8 +561,8 @@ SUBROUTINE READ_INDEX_GAUSS(HPROGRAM,HINDEX,KNLON,KNLAT,KINDEX,KSSOX,KSSOY)
 !            -----------
 !
 USE MODD_GET_MESH_INDEX_GAUSS, ONLY : IINDEX_1KM,IINDEX_10KM,IINDEX_100KM, &
-                                       IISSOX_1KM,IISSOX_10KM,IISSOX_100KM, &
-                                       IISSOY_1KM,IISSOY_10KM,IISSOY_100KM 
+                                        IISSOX_1KM,IISSOX_10KM,IISSOX_100KM, &
+                                        IISSOY_1KM,IISSOY_10KM,IISSOY_100KM  
                                   
 !
 USE MODI_OPEN_FILE
@@ -611,7 +614,7 @@ ALLOCATE (IVALUE(KNLON))
 !-------------------------------------------------------------------------------
 
 CALL OPEN_FILE(HPROGRAM,IGLB,YFILE,'UNFORMATTED',           &
-                HACTION='READ',HACCESS='DIRECT',KRECL=IRECLENGTH ) 
+                 HACTION='READ',HACCESS='DIRECT',KRECL=IRECLENGTH )  
 !
 !-------------------------------------------------------------------------------
 !
@@ -803,7 +806,7 @@ ALLOCATE (IVALUE(KNLON))
 !-------------------------------------------------------------------------------
 
 CALL OPEN_FILE(HPROGRAM,IGLB,YFILENAME,'UNFORMATTED',           &
-                HACTION='WRITE',HACCESS='DIRECT',KRECL=IRECLENGTH ) 
+                 HACTION='WRITE',HACCESS='DIRECT',KRECL=IRECLENGTH )  
 !
 !-------------------------------------------------------------------------------
 !

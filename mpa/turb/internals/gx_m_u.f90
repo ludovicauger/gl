@@ -1,5 +1,5 @@
 !     ######spl
-      FUNCTION GX_M_U(PY,PDXX,PDZZ,PDZX) RESULT(PGX_M_U)
+      FUNCTION GX_M_U(KKA,KKU,KL,PY,PDXX,PDZZ,PDZX) RESULT(PGX_M_U)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################################################
@@ -71,7 +71,8 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments and result
 !              ------------------------------------
 !
-                                                          ! Metric coefficients:
+INTEGER,                INTENT(IN)  :: KKA, KKU ! near ground and uppest atmosphere array indexes
+INTEGER,                INTENT(IN)  :: KL     ! +1 if grid goes from ground to atmosphere top, -1 otherwise
 REAL, DIMENSION(:,:,:), INTENT(IN)  :: PDXX                   ! d*xx
 REAL, DIMENSION(:,:,:), INTENT(IN)  :: PDZX                   ! d*zx 
 REAL, DIMENSION(:,:,:), INTENT(IN)  :: PDZZ                   ! d*zz
@@ -119,10 +120,10 @@ IF (.NOT. LFLAT) THEN
   DO JIJK=JIJKOR , JIJKEND
 ! indexation
     JI_1JK   = JIJK - 1
-    JIJK_1   = JIJK     - IIU*IJU
-    JI_1JK_1 = JIJK - 1 - IIU*IJU
-    JIJKP1   = JIJK     + IIU*IJU
-    JI_1JKP1 = JIJK - 1 + IIU*IJU
+    JIJK_1   = JIJK     - IIU*IJU*KL
+    JI_1JK_1 = JIJK - 1 - IIU*IJU*KL
+    JIJKP1   = JIJK     + IIU*IJU*KL
+    JI_1JKP1 = JIJK - 1 + IIU*IJU*KL
 !
     PGX_M_U(JIJK,1,1)=                                              &
        (  PY(JIJK,1,1)-PY(JI_1JK,1,1)                               &
@@ -137,8 +138,8 @@ IF (.NOT. LFLAT) THEN
 
 !
   DO JI=1+JPHEXT,IIU
-    PGX_M_U(JI,:,IKU)=  ( PY(JI,:,IKU)-PY(JI-1,:,IKU)  )  / PDXX(JI,:,IKU) 
-    PGX_M_U(JI,:,1)=  -999.
+    PGX_M_U(JI,:,KKU)=  ( PY(JI,:,KKU)-PY(JI-1,:,KKU)  )  / PDXX(JI,:,KKU) 
+    PGX_M_U(JI,:,KKA)=  -999.
   END DO
 !
   PGX_M_U(1,:,:)=PGX_M_U(IIU-2*JPHEXT+1,:,:)

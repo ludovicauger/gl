@@ -1,30 +1,6 @@
-!      #########################
-MODULE MODI_GAUSS_INDEX
-!      #########################
-!
-INTERFACE
-!
-SUBROUTINE GAUSS_INDEX(HPROGRAM,HFILE,HFLAG,OINDEX_STORE,HINDEX_1KM,&
-                              HINDEX_10KM,HINDEX_100KM,HRES_COMP) 
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM
-CHARACTER(LEN=28), INTENT(IN)  :: HFILE
-CHARACTER(LEN=6),  INTENT(IN)  :: HFLAG
-LOGICAL,           INTENT(IN)  :: OINDEX_STORE      ! Store index in a binary file
-CHARACTER(LEN=28), INTENT(IN)  :: HINDEX_1KM
-CHARACTER(LEN=28), INTENT(IN)  :: HINDEX_10KM
-CHARACTER(LEN=28), INTENT(IN)  :: HINDEX_100KM
-CHARACTER(LEN=5), INTENT(INOUT):: HRES_COMP
-!
-END SUBROUTINE GAUSS_INDEX
-!
-END INTERFACE
-!
-END MODULE MODI_GAUSS_INDEX
-!
-!     #####################################################################
+!     #########
       SUBROUTINE GAUSS_INDEX(HPROGRAM,HFILE,HFLAG,OINDEX_STORE,HINDEX_1KM,&
-                              HINDEX_10KM,HINDEX_100KM,HRES_COMP) 
+                               HINDEX_10KM,HINDEX_100KM,HRES_COMP)  
 !     #####################################################################
 !!
 !!    PURPOSE
@@ -68,6 +44,7 @@ USE MODI_GET_LUOUT
 USE MODI_INI_SSOWORK
 !
 USE MODE_GAUSS_INDEX
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -135,7 +112,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    1.      Initializations
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_GAUSS_INDEX:GAUSS_INDEX',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GAUSS_INDEX',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !-------------------------------------------------------------------------------
@@ -144,9 +121,9 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !
 CALL READ_GAUSS_CONF(HPROGRAM,HFILE,HINDEX_1KM,HINDEX_10KM,HINDEX_100KM,  &
-                      YINDEX,YRES,INDIM,INLON,INLAT,ZDLON,ZDLAT,ZLON,ZLAT) 
+                       YINDEX,YRES,INDIM,INLON,INLAT,ZDLON,ZDLAT,ZLON,ZLAT)  
 !
-IF(HRES_COMP==YRES .AND. LHOOK) CALL DR_HOOK('MODI_GAUSS_INDEX:GAUSS_INDEX',1,ZHOOK_HANDLE)
+IF(HRES_COMP==YRES .AND. LHOOK) CALL DR_HOOK('GAUSS_INDEX',1,ZHOOK_HANDLE)
 IF(HRES_COMP==YRES)RETURN
 !
 !-------------------------------------------------------------------------------
@@ -218,7 +195,7 @@ ELSE
   ENDIF
 !
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_GAUSS_INDEX:GAUSS_INDEX',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GAUSS_INDEX',1,ZHOOK_HANDLE)
 !  
 !-------------------------------------------------------------------------------
 !

@@ -60,6 +60,8 @@ SUBROUTINE CNT4AD
 !   A. Alias      07-Aug-2009 Arguments added/modified to MONIO for surfex output files 
 !   K. Yessad (Aug 2009): remove LSITRIC option
 !   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!   K. Yessad (Feb 2012): various contributions.
+!      R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -72,11 +74,12 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LFPART2  ,LNHDYN   ,NCONF    ,NSTOP    ,NFRPOS   ,NFRISP   ,&
  & NFRHIS   ,NFRSFXHIS,NFRGDI   ,NFRSDI   ,NFRDHFG  ,NFRDHFZ  ,&
  & NFRDHFD  ,NFRDHP   ,NFRMASSCON,LTWOTL   ,&
- & LFPOS    ,LOBS     ,LSIMOB   ,NPRINTLEV ,NSTART   ,LELAM
+ & NFPOS    ,LOBS     ,LSIMOB   ,NPRINTLEV ,NSTART   ,LELAM
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP 
 USE YOMDYN   , ONLY : TSTEP    ,TDT      ,LSTRHD   ,LSIDG    , &
  & NSITER   ,NCURRENT_ITER
+USE YEMDYN   , ONLY : LESIDG
 USE YOMVAR   , ONLY : NSIM4D   ,NFRREF   ,NFRANA   ,&
  & NFRGRA   ,NSIM4DL  ,LTRREF   ,&
  & LTWGRA   ,LGRASCAL, LJCDFI, LUSEJCDFI, LMODERR ,LAVARC , LFCOBSTEST 
@@ -174,7 +177,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:), ZSPSP(:)
 INTEGER(KIND=JPIM) :: IACTIM, IDIGLST, IOUTTYPE, ITIME, JSTEP, I, jj
 INTEGER(KIND=JPIM) :: IHOUR, IMIN
 INTEGER(KIND=JPIM) :: IVALUES(9)
-INTEGER(KIND=JPIM) :: JTSLOT, JSITER, IWEAK
+INTEGER(KIND=JPIM) :: JTSLOT, IWEAK
 INTEGER(KIND=JPIM) :: IAVARE, ipersub, istep, isub
 
 !   LLSLOT: logical switched on if a slot is available.
@@ -218,6 +221,7 @@ END INTERFACE
 #include "spnorm.intfb.h"
 #include "stepo.intfb.h"
 #include "stepoad.intfb.h"
+#include "sueheg.intfb.h"
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
 #include "sunhsi.intfb.h"
@@ -581,8 +585,12 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) ) CYCLE
   ELSE
 
     ! * SI scheme:
-    IF (LNHDYN .AND. (NSTOP > 0 .AND. .NOT.LFPART2)) THEN
-      CALL SUNHSI(NULOUT,.FALSE.)
+    IF (NSTOP > 0 .AND. .NOT.LFPART2) THEN
+      IF (LNHDYN) THEN
+        CALL SUNHSI(NULOUT,.FALSE.)
+      ELSE
+        IF (LESIDG) CALL SUEHEG
+      ENDIF
     ENDIF
 
     ! * HD scheme:
@@ -645,7 +653,7 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) ) CYCLE
 
 !*       3.???  Prepare for post-processing (part not present in cnt4tl).
 
-  IF(LOPPCNT.AND.LLMLPP .AND. NCONF == 601.AND..NOT.LFPOS) THEN
+  IF(LOPPCNT.AND.LLMLPP .AND. NCONF == 601.AND.(NFPOS /= 0)) THEN
     ITIME=JSTEP*TSTEP+0.5_JPRB
     CALL PPREQ(ITIME,LLNOPPFIL,CLYFILE)
     IF(LLNOPPFIL) THEN
@@ -681,21 +689,8 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) ) CYCLE
 !*       3.11  Corrector step.
 
   IF(NSITER > 0) THEN
-
-    ! Last step:
-
-    NCURRENT_ITER=NSITER
-    CLCON9(1:9)='0AAS00AAA'
-    CALL STEPOAD(CLCON9)
-
-    ! Iteration step:
-
-    DO JSITER = NSITER-1, 1, -1
-      NCURRENT_ITER=JSITER
-      CLCON9(1:9)='0AAS00AAS'
-      CALL STEPOAD(CLCON9)
-    ENDDO
-
+    ! NSITER>0 not coded in the AD code
+    CALL ABOR1(' CNT4AD: NSITER>0 not coded in the AD code')
   ENDIF
 
 !*       3.10  Ordinary time step (predictor if PC scheme).
@@ -707,7 +702,8 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) ) CYCLE
   IF (NSITER == 0) THEN
     CLCON9(9:9)='A'
   ELSEIF (NSITER > 0) THEN
-    CLCON9(9:9)='T'
+    ! NSITER>0 not coded in the AD code
+    CALL ABOR1(' CNT4AD: NSITER>0 not coded in the AD code')
   ELSEIF(NSITER < 0) THEN
     CALL ABOR1('NEGATIVE NSITER NOT ALLOWED')
   ENDIF

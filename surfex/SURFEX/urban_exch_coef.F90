@@ -1,48 +1,7 @@
-MODULE MODI_URBAN_EXCH_COEF
-!
-INTERFACE
-!
+!     #########
 SUBROUTINE URBAN_EXCH_COEF(HZ0H, PZ0_O_Z0H, PTG, PQS, PEXNS, PEXNA, PTA, PQA,   &
-                            PZREF, PUREF, PVMOD, PZ0,                            &
-                            PRI, PCD, PCDN, PAC, PRA, PCH                        ) 
-!
-CHARACTER(LEN=6)                  :: HZ0H     ! TEB option for z0h roof & road
-REAL,               INTENT(IN)    :: PZ0_O_Z0H! z0/z0h ratio used in Mascart (1995)
-REAL, DIMENSION(:), INTENT(IN)    :: PTG      ! surface temperature
-REAL, DIMENSION(:), INTENT(IN)    :: PQS      ! surface specific humidity
-REAL, DIMENSION(:), INTENT(IN)    :: PEXNS    ! surface exner function
-REAL, DIMENSION(:), INTENT(IN)    :: PTA      ! temperature at the lowest level
-REAL, DIMENSION(:), INTENT(IN)    :: PQA      ! specific humidity
-                                              ! at the lowest level
-REAL, DIMENSION(:), INTENT(IN)    :: PEXNA    ! exner function
-                                              ! at the lowest level
-REAL, DIMENSION(:), INTENT(IN)    :: PVMOD    ! module of the horizontal wind
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PZ0      ! roughness length for momentum
-REAL, DIMENSION(:), INTENT(IN)    :: PZREF    ! reference height of the first
-                                              ! atmospheric level
-REAL, DIMENSION(:), INTENT(IN)    :: PUREF    ! reference height of the wind
-!                                             ! NOTE this is different from ZZREF
-!                                             ! ONLY in stand-alone/forced mode,
-!                                             ! NOT when coupled to a model (MesoNH)
-REAL, DIMENSION(:), INTENT(OUT)   :: PRI      ! Richardson number
-!
-REAL, DIMENSION(:), INTENT(OUT)   :: PCD      ! drag coefficient for momentum
-REAL, DIMENSION(:), INTENT(OUT)   :: PCDN     ! neutral drag coefficient for momentum
-REAL, DIMENSION(:), INTENT(OUT)   :: PAC      ! aerodynamical conductance
-REAL, DIMENSION(:), INTENT(OUT)   :: PRA      ! aerodynamical resistance
-REAL, DIMENSION(:), INTENT(OUT)   :: PCH      ! drag coefficient for heat
-!
-END SUBROUTINE URBAN_EXCH_COEF
-!
-END INTERFACE
-!
-END MODULE MODI_URBAN_EXCH_COEF
-!
-!          #######################################################################
-SUBROUTINE URBAN_EXCH_COEF(HZ0H, PZ0_O_Z0H, PTG, PQS, PEXNS, PEXNA, PTA, PQA,   &
-                            PZREF, PUREF, PVMOD, PZ0,                            &
-                            PRI, PCD, PCDN, PAC, PRA, PCH                        ) 
+                             PZREF, PUREF, PVMOD, PZ0,                            &
+                             PRI, PCD, PCDN, PAC, PRA, PCH                        )  
 !          #######################################################################
 !
 !!****  *URBAN_DRAG*  
@@ -94,8 +53,13 @@ USE MODD_SURF_ATM,   ONLY : XRIMAX
 !
 USE MODD_CSTS, ONLY : XKARMAN
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_FLXSURF3BX
+!
+USE MODI_INIT_SURFCONSPHY
 !
 IMPLICIT NONE
 !
@@ -145,14 +109,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*      1.     Mascart 1995 exchange coefficients
 !              ----------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_URBAN_EXCH_COEF:URBAN_EXCH_COEF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('URBAN_EXCH_COEF',0,ZHOOK_HANDLE)
 IF (HZ0H=='MASC95') THEN
 ! 
   ZZ0H = PZ0 / PZ0_O_Z0H ! fixed ratio for MASC95
   ZDIRCOSZW=1.           ! no orography slope effect taken into account in TEB
 !
   CALL SURFACE_RI(PTG, PQS, PEXNS, PEXNA, PTA, PQA,   &
-                   PZREF, PUREF, ZDIRCOSZW, PVMOD, PRI ) 
+                    PZREF, PUREF, ZDIRCOSZW, PVMOD, PRI )  
 !
   PRI(:) = MIN(PRI(:),XRIMAX)
 !
@@ -184,10 +148,10 @@ ELSEIF(HZ0H=='BRUT82' .OR. HZ0H=='KAND07')THEN
 
 
   CALL FLXSURF3BX( cmu, ctu, PRI,ftemp,fvap,ilmo,    &
-                  ue, fcor, PTA/PEXNA, PQA,           &
-                  PUREF, PZREF, ZVMOD, PTG/PEXNS, PQS,&
-                  hBL, PZ0,ZZ0H,                      &
-                  lzz0, lzz0t, fm, fh,N               ) 
+                   ue, fcor, PTA/PEXNA, PQA,           &
+                   PUREF, PZREF, ZVMOD, PTG/PEXNS, PQS,&
+                   hBL, PZ0,ZZ0H,                      &
+                   lzz0, lzz0t, fm, fh,N               )  
 !
   PCD(:) = (cmu(:)/ue(:))**2  
   PCDN(:) = (XKARMAN/LOG(PUREF(:)/PZ0(:)))**2
@@ -196,6 +160,6 @@ ELSEIF(HZ0H=='BRUT82' .OR. HZ0H=='KAND07')THEN
   PCH(:) = 1. / (PRA(:) * ZVMOD(:))
 !
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_URBAN_EXCH_COEF:URBAN_EXCH_COEF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('URBAN_EXCH_COEF',1,ZHOOK_HANDLE)
 
 END SUBROUTINE URBAN_EXCH_COEF

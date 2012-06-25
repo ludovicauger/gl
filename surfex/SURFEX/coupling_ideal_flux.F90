@@ -1,15 +1,13 @@
-! $Source: /public/mesonh/malardel/EUROCS4_6/LIB4_6/coupling_ideal_flux.f90,v $
-!-----------------------------------------------------------------
 !     ############################################################
-SUBROUTINE COUPLING_IDEAL_FLUX(HPROGRAM, HCOUPLING,                                        &
-                PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PAZIM,    &
-                PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
-                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
-                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
-                PPEW_A_COEF, PPEW_B_COEF,                                                   &
-                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
-                HTEST                                                                       ) 
+SUBROUTINE COUPLING_IDEAL_FLUX(HPROGRAM, HCOUPLING, PTIMEC,                                  &
+                 PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PAZIM,    &
+                 PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
+                 PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
+                 PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+                 PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+                 PPEW_A_COEF, PPEW_B_COEF,                                                   &
+                 PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+                 HTEST                                                                       )  
 !     ############################################################
 !
 !!****  *COUPLING_IDEAL_FLUX * - Computes the surface fluxes for the temperature, 
@@ -48,17 +46,22 @@ SUBROUTINE COUPLING_IDEAL_FLUX(HPROGRAM, HCOUPLING,                             
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_CSTS,       ONLY : XRD, XCPD, XP00, XPI, XLVTT
-USE MODD_IDEAL_FLUX, ONLY : XSFTH, XSFTQ, XSFTS, XSFCO2, CUSTARTYPE, XUSTAR, &
-                             XZ0M, XALB, XEMIS, XTSRAD, XFREQ 
+USE MODD_CSTS,       ONLY : XRD, XCPD, XP00, XPI, XLVTT, XDAY
+USE MODD_IDEAL_FLUX, ONLY : NFORCF, NFORCT, XSFTH, XSFTQ, XSFTS, XSFCO2, &
+                            CUSTARTYPE, XUSTAR, XZ0, XALB, XEMIS, XTSRAD, &
+                            XTIMEF, XTIMET 
 USE MODD_SURF_PAR,   ONLY : XUNDEF
-USE MODD_DIAG_IDEAL_n, ONLY : XH, XLE, XRN, XGFLUX
+USE MODD_DIAG_IDEAL_n, ONLY : XH, XLE, XRN, XGFLUX, LSURF_BUDGET, &
+                              LCOEF, XZ0_d=>XZ0, XZ0H_d=>XZ0H, &
+                              LSURF_VARS, XQS
 !
 USE MODE_SBLS
-!
+USE MODE_THERMOS
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -68,6 +71,7 @@ CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
 CHARACTER(LEN=1),    INTENT(IN)  :: HCOUPLING ! type of coupling
                                               ! 'E' : explicit
                                               ! 'I' : implicit
+REAL,                INTENT(IN)  :: PTIMEC    ! cumulated time since beginning of simulation
 INTEGER,             INTENT(IN)  :: KYEAR     ! current year (UTC)
 INTEGER,             INTENT(IN)  :: KMONTH    ! current month (UTC)
 INTEGER,             INTENT(IN)  :: KDAY      ! current day (UTC)
@@ -140,9 +144,9 @@ REAL, DIMENSION(SIZE(PTA))  :: ZQ0     ! surface temperature flux (mK/s)
 REAL, DIMENSION(SIZE(PTA))  :: ZE0     ! surface vapor flux (mkg/kg/s)
 REAL, DIMENSION(SIZE(PTA))  :: ZQA     ! specific humidity (kg/kg)
 !
-REAL                        :: ZA      ! interpolation coefficient
-REAL                        :: ZB      ! interpolation coefficient
-INTEGER                     :: IHOUR   ! number of hours since midnight
+REAL                        :: ZALPHA  ! interpolation coefficient
+INTEGER                     :: IHOURF  ! number of hours since midnight
+INTEGER                     :: IHOURT
 INTEGER                     :: JITER   ! convergence loop counter
 INTEGER                     :: JSV     ! loop on scalar variables
 !
@@ -161,26 +165,24 @@ END IF
 !*       2.    COMPUTE TIME
 !              ------------
 !
-IHOUR = INT(PTIME/XFREQ)
+CALL TEMP_FORC_DISTS (PTIMEC,NFORCF,XTIMEF,IHOURF,ZALPHA)
 !
 !----------------------------------------------------------------------------------
 !
 !*       3.    CONS. TEMPERATURE SURFACE FLUX
 !              ------------------------------
-ZA= ( XSFTH(IHOUR+1)-XSFTH(IHOUR) ) /XFREQ  ! temporal interpolation 
-ZB= XSFTH(IHOUR)                                  ! coefficients for 
-PSFTH(:)=ZA*(PTIME-IHOUR*XFREQ)+ZB              ! prescribed forcing                     
 !
-GCALL_LMO = ZA*(PTIME-IHOUR*XFREQ)+ZB/=0.
+PSFTH(:) = XSFTH(IHOURF) + ( XSFTH(IHOURF+1)-XSFTH(IHOURF) )*ZALPHA  
+!
+GCALL_LMO = ( XSFTH(IHOURF) + ( XSFTH(IHOURF+1)-XSFTH(IHOURF) )*ZALPHA ) /=0.
 !----------------------------------------------------------------------------------
 !
 !*       4.    CONS. MIXING RATIO SURFACE FLUX
 !              -------------------------------
-ZA= ( XSFTQ(IHOUR+1)-XSFTQ(IHOUR) ) /XFREQ
-ZB= XSFTQ(IHOUR)
-PSFTQ(:)=ZA*(PTIME-IHOUR*XFREQ)+ZB
 !
-GCALL_LMO = GCALL_LMO .OR. ZA*(PTIME-IHOUR*XFREQ)+ZB/=0.
+PSFTQ(:) = XSFTQ(IHOURF) + ( XSFTQ(IHOURF+1)-XSFTQ(IHOURF) )*ZALPHA
+!
+GCALL_LMO = GCALL_LMO .OR. ( XSFTQ(IHOURF) + ( XSFTQ(IHOURF+1)-XSFTQ(IHOURF) )*ZALPHA ) /=0.
 !----------------------------------------------------------------------------------
 !
 !*       5.    WIND SURFACE FLUX
@@ -197,16 +199,13 @@ SELECT CASE (CUSTARTYPE)
 !
   CASE ('USTAR')
     !  when u* is prescribed
-    ZA= ( XUSTAR(IHOUR+1)-XUSTAR(IHOUR) ) /XFREQ
-    ZB= XUSTAR(IHOUR)
-    ZUSTAR=ZA*(PTIME-(IHOUR-1)*XFREQ)+ZB
-! 
-!
+    ZUSTAR(:) = XUSTAR(IHOURF) + ( XUSTAR(IHOURF+1)-XUSTAR(IHOURF) )*ZALPHA
+    ! 
   CASE ('Z0   ')
     !
     !* spatialized roughness length
     !
-    ZZ0(:) = XZ0M
+    ZZ0(:) = XZ0
     !
     !* water mixing ratio
     !
@@ -251,29 +250,24 @@ END WHERE
 !*       6.    SCALAR VARIABLES FLUXES.
 !              -----------------------
 DO JSV=1,SIZE(PSFTS,2)
-  ZA= ( XSFTS(IHOUR+1,JSV)-XSFTS(IHOUR,JSV) ) /XFREQ
-  ZB= XSFTS(IHOUR,JSV)
-  PSFTS(:,JSV)=ZA*(PTIME-IHOUR*XFREQ)+ZB
+  PSFTS(:,JSV) = XSFTS(IHOURF,JSV) + ( XSFTS(IHOURF+1,JSV)-XSFTS(IHOURF,JSV) )*ZALPHA
 END DO
 !
 !-------------------------------------------------------------------------------
 !  
 !*       7.    CO2 FLUXES.
 !              ----------
-ZA= ( XSFCO2(IHOUR+1)-XSFCO2(IHOUR) ) /XFREQ
-ZB= XSFCO2(IHOUR)
-PSFCO2(:)=ZA*(PTIME-IHOUR*XFREQ)+ZB
-!
-!
+PSFCO2(:) = XSFCO2(IHOURF) + ( XSFCO2(IHOURF+1)-XSFCO2(IHOURF) )*ZALPHA
 !
 !-------------------------------------------------------------------------------
 !  
 !*       8.    OTHER OUTPUTS (RADIATIVE QUANTITIES) SET TO A CONSTANT VALUE
 !              ------------------------------------
 !
-ZA= ( XTSRAD(IHOUR+1)-XTSRAD(IHOUR) ) /XFREQ  ! temporal interpolation 
-ZB= XTSRAD(IHOUR)                                  ! coefficients for 
-PTRAD    =ZA*(PTIME-IHOUR*XFREQ)+ZB
+CALL TEMP_FORC_DISTS (PTIMEC,NFORCT,XTIMET,IHOURT,ZALPHA)
+!
+PTRAD(:) = XTSRAD(IHOURT) + ( XTSRAD(IHOURT+1)-XTSRAD(IHOURT) )*ZALPHA
+!
 PDIR_ALB = XALB
 PSCA_ALB = XALB
 PEMIS    = XEMIS
@@ -282,12 +276,59 @@ PEMIS    = XEMIS
 !  
 !*       9.    turbulent fluxes as diagnostics
 !              ------------------------------------
-XH  = PSFTH
-XLE = XLVTT * PSFTQ
-XRN = XH+XLE
-XGFLUX = 0.
+IF (LSURF_BUDGET) THEN
+  XH  = PSFTH
+  XLE = XLVTT * PSFTQ
+  XRN = XH+XLE
+  XGFLUX = 0.
+ENDIF
+!
+IF (LCOEF) THEN
+  XZ0_d  = XZ0
+  XZ0H_d = XZ0
+ENDIF
+!
+IF (LSURF_VARS) THEN
+  XQS(:) = QSAT(PTRAD(:),PPS(:))
+ENDIF
+!
 IF (LHOOK) CALL DR_HOOK('COUPLING_IDEAL_FLUX',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
+CONTAINS
+!
+SUBROUTINE TEMP_FORC_DISTS (PTIMEIN,KFORC,PTIMES,KHOUR,PALPHA)
+!
+IMPLICIT NONE
+!
+REAL, INTENT(IN) :: PTIMEIN
+INTEGER, INTENT(IN) :: KFORC
+REAL, DIMENSION(:), INTENT(IN) :: PTIMES
+INTEGER, INTENT(OUT):: KHOUR
+REAL, INTENT(OUT):: PALPHA
+!
+INTEGER :: JT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
+IF (LHOOK) CALL DR_HOOK('COUPLING_IDEAL_FLUX:TEMP_FORC_DISTS',0,ZHOOK_HANDLE)
+!
+IF (PTIMES(KFORC)==XUNDEF) THEN
+  KHOUR = 1
+  PALPHA = 0.
+ELSEIF (PTIMEIN<PTIMES(1).OR.PTIMEIN>PTIMES(KFORC)) THEN
+  CALL ABOR1_SFX("COUPLING_IDEAL_FLUX:TEMP_FORC_DISTS: PTIMEC OUT OF BOUNDS!!!")
+ELSE
+  DO JT = KFORC,1,-1
+    IF (PTIMEIN.GE.PTIMES(JT)) THEN
+      KHOUR  = JT
+      PALPHA = (PTIMEIN-PTIMES(JT)) / (PTIMES(JT+1)-PTIMES(JT))
+      EXIT
+    ENDIF
+  ENDDO
+ENDIF
+!
+IF (LHOOK) CALL DR_HOOK('COUPLING_IDEAL_FLUX:TEMP_FORC_DISTS',1,ZHOOK_HANDLE)
+!
+END SUBROUTINE TEMP_FORC_DISTS
 !
 END SUBROUTINE COUPLING_IDEAL_FLUX

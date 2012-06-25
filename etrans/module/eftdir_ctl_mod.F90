@@ -47,6 +47,7 @@ SUBROUTINE EFTDIR_CTL(KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_GPB, &
 !     19-11-01 : G. Radnoti    bug corection by introducing cpl_int interface
 !     02-09-30 : P. Smolikova  AUX_PROC for d4 in NH
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        D. Degrauwe  (Feb 2012): Alternative extension zone (E')
 
 !     ------------------------------------------------------------------
 
@@ -62,6 +63,8 @@ USE TPM_DISTR
 USE TRGTOL_MOD
 USE FOURIER_OUT_MOD
 USE FTDIR_MOD
+
+USE EXTPER_MOD
 
 IMPLICIT NONE
 
@@ -151,9 +154,13 @@ CALL GSTATS(158,1)
 CALL GSTATS(106,0)
 
 ! Periodization of auxiliary fields in x direction
-IF (PRESENT(AUX_PROC)) THEN
-  CALL AUX_PROC(ZGTF,ZDUM,KF_FS,D%NLENGTF,1,D%NDGL_FS,0,.TRUE.,&
-   & D%NSTAGTF,INUL,INUL,INUL)  
+IF(R%NNOEXTZL>0) THEN
+  CALL EXTPER(ZGTF,R%NDLON+R%NNOEXTZL,1,R%NDLON,KF_FS,D%NDGL_FS,D%NSTAGTF,0)
+ELSE
+  IF (PRESENT(AUX_PROC)) THEN
+    CALL AUX_PROC(ZGTF,ZDUM,KF_FS,D%NLENGTF,1,D%NDGL_FS,0,.TRUE.,&
+     & D%NSTAGTF,INUL,INUL,INUL)  
+  ENDIF
 ENDIF
 
 ! Fourier transform

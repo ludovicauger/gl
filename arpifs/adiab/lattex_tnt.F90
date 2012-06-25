@@ -74,7 +74,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM    ,ONLY : NPROMA   ,NFLEVG   ,NFLSA    ,NFLEN
 USE YOMDYN    ,ONLY : NSPLTHOI
-USE YOMLDDH   ,ONLY : LRDDHDYN
+USE YOMLDDH   ,ONLY : LRSIDDH
 
 !     ------------------------------------------------------------------
 
@@ -146,7 +146,7 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LRDDHDYN) THEN
+IF (LRSIDDH) THEN
   IF(KXLAG >= 3) THEN
     PSIDDHXL0(KST:KPROF,1:NFLEVG)=PSIDDHXL0(KST:KPROF,1:NFLEVG)&
      & +PESGM*PXSI0(KST:KPROF,1:NFLEVG)-PESGM*PXSI9(KST:KPROF,1:NFLEVG)

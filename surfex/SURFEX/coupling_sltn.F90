@@ -32,8 +32,8 @@ use mode_modeln_surfex_handler
                                                        !Out: kg/m2/s (index #2)
                                                        !Out: moles m6/moles air m/s *(MWdst/MWair*rhoair)(index #3)
   !LOCAL VARIABLES
-  REAL, ALLOCATABLE   :: ZSFSLT_MDE(:,:)! sea salt flux from modes
-  INTEGER             :: JN             !Counter for sea salt modes
+  REAL,DIMENSION(size(PSFSLT,1),3) :: ZSFSLT_MDE ! sea salt flux from modes
+  INTEGER             :: JN, JI         !Counter for sea salt modes
   REAL                :: ZCONVERTFACM0  ![kg/mole*mole/molec] conversion factor
                                         !for moment fluxes and used fluxes
   REAL                :: ZCONVERTFACM6, ZCONVERTFACM3 
@@ -119,7 +119,6 @@ ZCONVERTFACM0 = XMOLARWEIGHT_SLT/XAVOGADRO !(kg_dst/mol_dst)/(molec/mol)
 !Factor which is needed for moment 6, there is a factor 1.d6 transported around in M6 in MESONH
 ZCONVERTFACM6 = XMOLARWEIGHT_SLT/XAVOGADRO*1.d6
 ZCONVERTFACM3 = 4./3.*XPI*XDENSITY_SLT / 1.d18
-ALLOCATE (ZSFSLT_MDE(size(PSFSLT,1),3))
 
 
 DO JN=1,JPMODE_SLT
@@ -147,19 +146,16 @@ ELSE ! Use Schultz et al., 2004
  
  DZSPEED(:) = PWIND(:) - FLOAT(WCL(:))
  DZSPEED(:) = MAX(0., MIN(PWIND(:) - FLOAT(WCL(:)), 1.))
-
-
+ !
  ! Flux given  in  particles.m-2 s-1
-
- ZSFSLT_MDE(:,1) = numb1flux(WCL(:))
- ZSFSLT_MDE(:,2) = numb2flux(WCL(:))
- ZSFSLT_MDE(:,3) = numb3flux(WCL(:))
-
- !plm-gfortran
- ZSFSLT_MDE(:,1) = ZSFSLT_MDE(:,1) + (numb1flux(WCL(:)+1)-numb1flux(WCL(:)))*DZSPEED(:)
- ZSFSLT_MDE(:,2) = ZSFSLT_MDE(:,2) + (numb2flux(WCL(:)+1)-numb2flux(WCL(:)))*DZSPEED(:)
- ZSFSLT_MDE(:,3) = ZSFSLT_MDE(:,3) + (numb3flux(WCL(:)+1)-numb3flux(WCL(:)))*DZSPEED(:)
- !plm-gfortran
+ !
+ DO JI=1,KI
+   !plm-gfortran
+   ZSFSLT_MDE(JI,1) = NUMB1FLUX(WCL(JI)) + (NUMB1FLUX(WCL(JI)+1)-NUMB1FLUX(WCL(JI)))*DZSPEED(JI)
+   ZSFSLT_MDE(JI,2) = NUMB2FLUX(WCL(JI)) + (NUMB2FLUX(WCL(JI)+1)-NUMB2FLUX(WCL(JI)))*DZSPEED(JI)
+   ZSFSLT_MDE(JI,3) = NUMB3FLUX(WCL(JI)) + (NUMB3FLUX(WCL(JI)+1)-NUMB3FLUX(WCL(JI)))*DZSPEED(JI)
+   !plm-gfortran
+ ENDDO
 
 END IF
 
@@ -194,6 +190,5 @@ PSFSLT(:,2+(JN-1)*2) = PSFSLT(:,1+(JN-1)*2) * ZCONVERTFACM3
 ENDIF
 END DO
 
-DEALLOCATE(ZSFSLT_MDE)
 IF (LHOOK) CALL DR_HOOK('COUPLING_SLT_N',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLING_SLT_n

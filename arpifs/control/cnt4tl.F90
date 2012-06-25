@@ -58,6 +58,7 @@ SUBROUTINE CNT4TL
 !   A. Alias      07-Aug-2009 Arguments added/modified to MONIO for surfex output files
 !   K. Yessad (Aug 2009): remove LSITRIC option
 !   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!   K. Yessad (Feb 2012): various contributions.
 ! End Modifications
 !      -----------------------------------------------------------------
 
@@ -79,6 +80,7 @@ USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP    ,TDT      ,LSTRHD   ,LSIDG    ,&
  & NSITER   ,NCURRENT_ITER
+USE YEMDYN   , ONLY : LESIDG
 USE YOMECTAB , ONLY : NTSLVSTST
 USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
 USE YOMCFU   , ONLY : NFRCFU
@@ -165,7 +167,7 @@ INTEGER(KIND=JPIM) :: IHECPS(0:NSTOP)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:), ZSPSP(:)
 
 INTEGER(KIND=JPIM) :: IACTIM,IDIGLST,IOUTTYPE, ISTOP, J, JS, JSTEP, I, IAVARE &
-                   &, JSITER, JJ, IWEAK, IACTIM2, ipersub, istep, isub
+                   &, JJ, IWEAK, IACTIM2, ipersub, istep, isub
 INTEGER(KIND=JPIM) :: IHOUR, IMIN, IVALUES(9)
 REAL(KIND=JPRB) :: ZSEC, ZT1, ZT2
 
@@ -206,6 +208,7 @@ END INTERFACE
 #include "stepo.intfb.h"
 #include "stepotl.intfb.h"
 #include "sbs5to3.intfb.h"
+#include "sueheg.intfb.h"
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
 #include "sunhsi.intfb.h"
@@ -367,8 +370,12 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) .AND. (JSTEP /= ISTOP)) CYCLE
   ELSE
 
     ! * SI scheme:
-    IF (LNHDYN .AND. (NSTOP > 0 .AND. .NOT.LFPART2)) THEN
-      CALL SUNHSI(NULOUT,.FALSE.)
+    IF (NSTOP > 0 .AND. .NOT.LFPART2) THEN
+      IF (LNHDYN) THEN
+        CALL SUNHSI(NULOUT,.FALSE.)
+      ELSE
+        IF (LESIDG) CALL SUEHEG
+      ENDIF
     ENDIF
 
     ! * HD scheme:
@@ -580,7 +587,8 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) .AND. (JSTEP /= ISTOP)) CYCLE
     IF (NSITER == 0) THEN
       CLCONF(9:9)='A'
     ELSEIF (NSITER > 0) THEN
-      CLCONF(9:9)='T'
+      ! NSITER>0 not coded in the TL code
+      CALL ABOR1(' CNT4TL: NSITER>0 not coded in the TL code')
     ELSEIF(NSITER < 0) THEN
       CALL ABOR1('NEGATIVE NSITER NOT ALLOWED')
     ENDIF
@@ -612,21 +620,8 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) .AND. (JSTEP /= ISTOP)) CYCLE
 !*       3.11  Corrector step.
 
   IF(JSTEP < NSTOP .AND. NSITER > 0) THEN
-
-    ! Iteration step:
-
-    DO JSITER = 1, NSITER-1
-      NCURRENT_ITER=JSITER
-      CLCONF(1:9)='0AAS00AAS'
-      CALL STEPOTL(CLCONF)
-    ENDDO
-
-    ! Last step:
-
-    NCURRENT_ITER=NSITER
-    CLCONF(1:9)='0AAS00AAA'
-    CALL STEPOTL(CLCONF)
-
+    ! NSITER>0 not coded in the TL code
+    CALL ABOR1(' CNT4TL: NSITER>0 not coded in the TL code')
   ENDIF
 
 !*       3.12  MODERR

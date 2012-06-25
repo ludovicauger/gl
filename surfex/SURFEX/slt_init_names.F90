@@ -1,32 +1,4 @@
-
-!!    ################################ 
-      MODULE MODI_SLT_INIT_NAMES
-!!    ################################ 
-!!
-INTERFACE
-!!
-SUBROUTINE SLT_INIT_NAMES (KLUOUT,HSV,KSLTEQ,KSV_SLTBEG,KSV_SLTEND,OVARSIG,ORGFIX,HSLTYN)
-
-IMPLICIT NONE
-!!
-
-INTEGER,                         INTENT(IN)  :: KLUOUT   ! output listing channel
-CHARACTER(LEN=*), DIMENSION(:),  INTENT(IN)  :: HSV      ! name of chemical species
-                                                         ! with character # for chemistry
-INTEGER,                         INTENT(OUT) :: KSLTEQ     ! number of chemical variables
-INTEGER,                         INTENT(OUT) :: KSV_SLTBEG  ! first sea salt related var.
-INTEGER,                         INTENT(OUT) :: KSV_SLTEND  ! last  sea salt related var.
-LOGICAL,                         INTENT(OUT) :: OVARSIG  !type of standard deviation
-LOGICAL,                         INTENT(OUT) :: ORGFIX   !type of mean radius
-CHARACTER(LEN=*), INTENT(OUT), OPTIONAL      :: HSLTYN      ! Y/N sea salt related variables
-!!
-END SUBROUTINE SLT_INIT_NAMES
-!!
-END INTERFACE
-!!
-END MODULE MODI_SLT_INIT_NAMES
-!!
-!!    ###########################################
+!     #########
 SUBROUTINE SLT_INIT_NAMES (KLUOUT,HSV,KSLTEQ,KSV_SLTBEG,KSV_SLTEND,OVARSIG,ORGFIX,HSLTYN)
 !!    ###########################################
 !!
@@ -60,6 +32,7 @@ SUBROUTINE SLT_INIT_NAMES (KLUOUT,HSV,KSLTEQ,KSV_SLTBEG,KSV_SLTEND,OVARSIG,ORGFI
 !               ------------
 USE MODD_SLT_SURF, ONLY : JPMODE_SLT
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -87,7 +60,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 
 !Initialize output variables
-IF (LHOOK) CALL DR_HOOK('MODI_SLT_INIT_NAMES:SLT_INIT_NAMES',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SLT_INIT_NAMES',0,ZHOOK_HANDLE)
 KSLTEQ = 0
 KSV_SLTBEG=0
 KSV_SLTEND=0
@@ -126,7 +99,7 @@ ELSE IF (ORGFIX) THEN
 ELSE
  JPMODE_SLT = INT((KSV_SLTEND - KSV_SLTBEG +1) / 2.)
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_SLT_INIT_NAMES:SLT_INIT_NAMES',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SLT_INIT_NAMES',1,ZHOOK_HANDLE)
 
 
 END SUBROUTINE SLT_INIT_NAMES

@@ -1,17 +1,30 @@
+!     ######spl
         PROGRAM NCPOST
-        
+!
+!!    MODIFICATIONS
+!!    -------------
+!!      B. Decharme : partition pgd/prep (grid attributes are only in the PGD file)
+!!
+!-------------------------------------------------------------------------------
+!
         USE MODD_IO_SURF_ASC
         USE MODD_SURF_PAR
-        USE MODI_OPENCLOSE_FILEIN_OL
+        USE MODI_OPEN_FILEIN_OL
+        USE MODI_CLOSE_FILEIN_OL
         USE MODI_READ_SURF
         USE MODI_UNPACK_SAME_RANK
         USE MODI_GET_LUOUT
         USE MODE_POS_SURF
         USE MODD_IO_SURF_OL, ONLY : XSTART,XCOUNT,XSTRIDE,LPARTR
         
-USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
-USE PARKIND1 ,ONLY : JPRB
 !
+        USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+        USE PARKIND1  ,ONLY : JPRB
+!
+        USE MODI_GOTO_SURFEX
+!
+        USE MODI_END_IO_SURF_n
+        USE MODI_INIT_IO_SURF_n
         IMPLICIT NONE        
 
         REAL, ALLOCATABLE, DIMENSION(:)   ::   ZLOC
@@ -27,7 +40,6 @@ USE PARKIND1 ,ONLY : JPRB
         CHARACTER(LEN=10)                 ::   CGRID_TYPE
         LOGICAL                           ::   GFOUND
         LOGICAL                           ::   LINITS ! true if PGD has been run
-        LOGICAL                           ::   LINITP ! true if PREP has been run
         LOGICAL                           ::   LSXNAM ! true if NCPOST.nam present
         LOGICAL                           ::   LCOORD ! true if LONLAT.dat present
         LOGICAL                           ::   LGEO=.TRUE.  !
@@ -50,10 +62,10 @@ USE PARKIND1 ,ONLY : JPRB
         character (len=56) :: comlink
         integer    ::   inb_forc
         integer    ::   i
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+        REAL(KIND=JPRB) :: ZHOOK_HANDLE
         !=====================================================================
 
-IF (LHOOK) CALL DR_HOOK('NCPOST',0,ZHOOK_HANDLE)
+        IF (LHOOK) CALL DR_HOOK('NCPOST',0,ZHOOK_HANDLE)
         CALL GOTO_SURFEX(1,.TRUE.)
 
         !=====================================================================
@@ -65,13 +77,15 @@ IF (LHOOK) CALL DR_HOOK('NCPOST',0,ZHOOK_HANDLE)
         INQUIRE(FILE='LONLAT.dat',EXIST=LCOORD)
         IF (.NOT.LCOORD) THEN
 
-           INQUIRE(FILE='SURFOUT.txt',EXIST=LINITS)
-           INQUIRE(FILE='PREP.txt',   EXIST=LINITP)
+           INQUIRE(FILE='PGD.txt', EXIST=LINITS)
       
-           IF (.NOT. LINITP .AND. .NOT. LINITS) THEN
+           IF (.NOT. LINITS) THEN
+              WRITE(*,*)' Now grid attributes are only in the PGD file'
               WRITE(*,*)' NO INPUT FILE FOUND FOR NCPOST'
               WRITE(*,*)' YOU SHOULD AT LEAST RUN PGD! '
               STOP
+           ELSE
+              CFILEIN='PGD.txt'
            ENDIF
 
            CALL INIT_IO_SURF_n('ASCII ','FULL  ','SURF  ','READ ')
@@ -171,20 +185,21 @@ IF (LHOOK) CALL DR_HOOK('NCPOST',0,ZHOOK_HANDLE)
         CALL CLOSE_FILEIN_OL
 
         STOP
- 100    WRITE(NLUOUT,*) ' '
+ 100    CONTINUE
+        WRITE(NLUOUT,*) ' '
         WRITE(NLUOUT,*) ' ERROR WHEN READING ARTICLE',HREC
         WRITE(NLUOUT,*) ' '
-IF (LHOOK) CALL DR_HOOK('NCPOST',1,ZHOOK_HANDLE)
         
 
+        IF (LHOOK) CALL DR_HOOK('NCPOST',1,ZHOOK_HANDLE)
         CONTAINS
 
         SUBROUTINE ERR_STOP(HREC,CFILEIN,NLUOUT)
         CHARACTER(LEN=16)   ::   HREC
         CHARACTER(LEN=*)    ::   CFILEIN
         INTEGER             ::   NLUOUT
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('ERR_STOP',0,ZHOOK_HANDLE)
+        REAL(KIND=JPRB) :: ZHOOK_HANDLE
+        IF (LHOOK) CALL DR_HOOK('ERR_STOP',0,ZHOOK_HANDLE)
         WRITE(NLUOUT,*) ' '
         WRITE(NLUOUT,*) ' ARTICLE ',TRIM(HREC),' NOT FOUND IN FILE ', CFILEIN
         WRITE(NLUOUT,*) ' '
@@ -192,7 +207,7 @@ IF (LHOOK) CALL DR_HOOK('ERR_STOP',0,ZHOOK_HANDLE)
         WRITE(*,*) ' ARTICLE ',TRIM(HREC),' NOT FOUND IN FILE ', CFILEIN
         WRITE(*,*) ' '
         STOP
-IF (LHOOK) CALL DR_HOOK('ERR_STOP',1,ZHOOK_HANDLE)
+        IF (LHOOK) CALL DR_HOOK('ERR_STOP',1,ZHOOK_HANDLE)
         END SUBROUTINE ERR_STOP
 
         !=====================================================================

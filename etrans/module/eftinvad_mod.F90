@@ -28,12 +28,14 @@ SUBROUTINE EFTINVAD(PREEL,KFIELDS,KGL)
 !     --------------
 !        Original : 00-03-03
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        D. Degrauwe  (Feb 2012): Alternative extension zone (E')
 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE TPM_DIM
 USE TPM_DISTR
 USE TPM_TRANS
 USE TPM_GEOMETRY
@@ -55,7 +57,7 @@ IF (LHOOK) CALL DR_HOOK('EFTINVAD_MOD:EFTINVAD',0,ZHOOK_HANDLE)
 IJUMP = 1
 
 IGLG  = D%NPTRLS(MYSETW)+KGL-1
-ILOEN = G%NLOEN(IGLG)
+ILOEN = G%NLOEN(IGLG)+R%NNOEXTZL
 IST   = 2*(G%NMEN(IGLG)+1)+1
 ILEN  = ILOEN+3-IST
 IOFF  = D%NSTAGTF(KGL)

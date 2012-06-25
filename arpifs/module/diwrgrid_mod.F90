@@ -13,7 +13,8 @@ MODULE DIWRGRID_MOD
 !        Original : 31-Mar-2010 from DIWGRID
 !        P. Marguinaud : 01-Jan-2011; add DIWRGRID_RECVX to handle fields
 !                        with a header 
-!       0. Vignes : 08-Jun-2010 Added GATHERV option (from S. Saarinen)
+!        0. Vignes : 08-Jun-2010 Added GATHERV option (from S. Saarinen)
+!        P. Marguinaud : 05-Jul-2011 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -87,7 +88,7 @@ IF (ILEN > 0 .AND. NPRCIDS(KIOPROC) /= MYPROC) THEN
     CALL MPL_SEND(PREAL,KDEST=NPRCIDS(KIOPROC),KTAG=ITAG,CDSTRING='DIWRGRID_MOD:DIWRGRID_SEND')  
     IF (NPRINTLEV == 2) THEN
       WRITE(NULOUT,*) 'DIWRGRID_SEND :  send gridpoint field to ',NPRCIDS(KIOPROC),&
-       & ' with tag ',ITAG
+       & ' with tag ',ITAG, ' KNUM = ', KNUM, ' NGPTOT = ', NGPTOT
     ENDIF
   ENDIF
 ENDIF
@@ -191,7 +192,7 @@ IF (LL_GATHERV) THEN
     ENDDO
   ENDDO
   CALL MPL_GATHERV(ZBUF,NPRCIDS(MYPROC),PRECVBUF=ZFLD,&
-   &               KRECVCOUNTS=IRECVCOUNTS,CDSTRING='DIWRGRID_MOD:DIWRGRID_RECV')
+   &               KRECVCOUNTS=IRECVCOUNTS,CDSTRING='DIWRGRID_MOD:DIWRGRID_RECVX')
   IF (NPRINTLEV == 2) THEN
     WRITE(NULOUT,*) 'DIWRGRID_RECV : gatherv recv g.p. fields'
   ENDIF
@@ -233,14 +234,15 @@ DO JA=1,N_REGIONS_NS
       ALLOCATE(ZFLD(ILENB))
       IF (ILENB > 0 .AND. NPRCIDS(IRCV) /= MYPROC) THEN
         CALL MPL_RECV(ZFLD,KSOURCE=NPRCIDS(IRCV),KTAG=ITAG, &
-         & KOUNT=IBUFLEN,KFROM=ISENDER,KRECVTAG=ITAGR,CDSTRING='DIWRGRID_MOD:DIWRGRID_RECV')  
+         & KOUNT=IBUFLEN,KFROM=ISENDER,KRECVTAG=ITAGR,CDSTRING='DIWRGRID_MOD:DIWRGRID_RECVX')  
         IF (ILENB /= IBUFLEN) THEN
+          WRITE(NULOUT,*) 'KSOURCE = ', NPRCIDS(IRCV), 'KFROM = ', ISENDER
           WRITE(NULOUT,*) 'ILENB = ',ILENB,' IBUFLEN = ',IBUFLEN
           CALL ABOR1('DIWRGRID_RECV: INVALID RECEIVE MESSAGE LENGTH')
         ENDIF 
         IF (NPRINTLEV == 2) THEN
           WRITE(NULOUT,*) 'DIWRGRID_RECV : recv gridpoint field from ',ISENDER,&
-         & ' with tag ',ITAGR
+         & ' with tag ',ITAGR, ' KNUM = ', KNUM
         ENDIF
       CALL DIWRGRID_SETTLE(IGLOFF,IGL1,IGL2,JB,IOFF,KNUM,ILEN,ZFLD,PREALG,KHDRS)
       ELSE

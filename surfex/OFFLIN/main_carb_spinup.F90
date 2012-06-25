@@ -1,4 +1,4 @@
-!-------------------------------------------------------------------------------
+!     ######spl
 PROGRAM MAIN_CARB_SPINUP
 !
 !
@@ -31,17 +31,22 @@ PROGRAM MAIN_CARB_SPINUP
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    02/07/09
+!!      S.Lafont : computation only on the vegetation patch : from 4 to 12
+!!      S.Lafont :  add test to see if the PATCH is present.
+!!      B. Decharme : read pgd+prep
 !!
 !-------------------------------------------------------------------------------
 !
-USE MODD_IO_SURF_ASC,ONLY : CFILEIN, CFILEOUT
-USE MODD_IO_SURF_FA, ONLY : CFILEIN_TXT, CFILEIN_FA, CFILEOUT_TXT, CFILEOUT_FA
-USE MODD_IO_SURF_LFI,ONLY : CLUOUT_LFI, CFILEIN_LFI, CFILEOUT_LFI
+USE MODD_IO_SURF_ASC,ONLY : CFILEIN,CFILEIN_SAVE,CFILEOUT,CFILEPGD
+USE MODD_IO_SURF_FA, ONLY : CFILEIN_FA, CFILEIN_FA_SAVE, CFILEOUT_FA, &
+                            LFANOCOMPACT, CFILEPGD_FA
+USE MODD_IO_SURF_LFI,ONLY : CLUOUT_LFI, CFILEIN_LFI, CFILEIN_LFI_SAVE,&
+                            CFILEOUT_LFI, CFILEPGD_LFI
 USE MODD_IO_SURF_OL,       ONLY : XSTART, XCOUNT, XSTRIDE,          &
-                             LDEFINED_NATURE, LDEFINED_SEA,    &
-                             LDEFINED_WATER,  LDEFINED_TOWN,   &
-                             LDEFINED_SURF_ATM, LPARTW,        &
-                             XSTARTW, XCOUNTW, NSTEP_OUTPUT  
+                              LDEFINED_NATURE, LDEFINED_SEA,    &
+                              LDEFINED_WATER,  LDEFINED_TOWN,   &
+                              LDEFINED_SURF_ATM, LPARTW,        &
+                              XSTARTW, XCOUNTW, NSTEP_OUTPUT   
 USE MODD_SURF_ATM_n,     ONLY : NDIM_FULL
 USE MODD_SURF_PAR,     ONLY : NUNDEF
 !!!
@@ -50,7 +55,8 @@ USE MODE_POS_SURF
 USE MODE_SOIL
 !!!
 USE MODI_CARBON_INIT
-USE MODI_CARBON_CONTROL
+USE MODI_CONTROL_MOIST_FUNC
+USE MODI_CONTROL_TEMP_FUNC
 USE MODI_CARBON_LITTER
 USE MODI_CARBON_SOIL
 USE MODI_INI_CSTS
@@ -62,15 +68,29 @@ USE MODI_TEST_NAM_VAR_SURF
 USE MODI_READ_SURF
 USE MODI_WRITE_SURF
 USE MODI_CLOSE_FILEOUT_OL
+!
+USE MODI_SET_SURFEX_FILEIN
+!
 !!!
 USE MODN_IO_OFFLINE
 
 !
 ! ------------------------------------------------------------------------------
 !
-USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
-USE PARKIND1 ,ONLY : JPRB
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
+!
+USE MODI_GOTO_SURFEX
+!
+USE MODI_IO_BUFF_CLEAN_n
+!
+USE MODI_ALLOC_SURFEX
+USE MODI_DEALLOC_SURFEX
+USE MODI_END_IO_SURF_n
+USE MODI_GET_LUOUT
 IMPLICIT NONE
 !
 INCLUDE "netcdf.inc"
@@ -108,8 +128,9 @@ CHARACTER(LEN=4)  :: YLVL
 CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 CHARACTER(LEN=25) :: YFORM          ! Writing format
 INTEGER           :: IRESP          ! error return code
-INTEGER           :: JSTEP, JLAYER, JNBIOMASS, JPATCH, JNLITTER, JNLITTLEVS, JNSOILCARB
+INTEGER           :: JSTEP, JLAYER, JNBIOMASS, JPATCH, JNLITTER, JNLITTLEVS, JNSOILCARB, NVEGTYPE
 !!!!
+CHARACTER(LEN=4)                      :: CPEDOTF  ! type of pedo-transfert
 CHARACTER(LEN=3)                      :: CPHOTO   ! type of photosynthesis
 CHARACTER(LEN=3)                      :: CRESPSL  ! type of soil respiration
 !!!!
@@ -124,14 +145,17 @@ REAL, DIMENSION(:,:,:),   ALLOCATABLE :: ZSOILCARB, ZSOILCARB_LAST
 REAL, DIMENSION(:,:),     ALLOCATABLE :: ZCONTROL_MOIST, ZCONTROL_TEMP
 REAL, DIMENSION(:),       ALLOCATABLE :: ZRESP_HETERO_DAY_LITTER, ZRESP_HETERO_DAY_SOIL
 REAL, DIMENSION(:,:),     ALLOCATABLE :: ZSOILCARBON_INPUT
+REAL, DIMENSION(:,:,:),   ALLOCATABLE :: ZVEGTYPE_PATCH
+REAL                                  :: ZTEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 ! --------------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('MAIN_CARB_SPINUP',0,ZHOOK_HANDLE)
+CALL ALLOC_SURFEX(1)
 CALL GOTO_SURFEX(1,.TRUE.)
-
+NVEGTYPE = 12
 !
 !*      1.    Reading of inputs
 !             -----------------
@@ -139,12 +163,18 @@ CALL GOTO_SURFEX(1,.TRUE.)
 CLUOUT_LFI =  ADJUSTL(ADJUSTR(YLUOUT)//'.txt')
 CALL GET_LUOUT('ASCII ',ILUOUT)
 OPEN(UNIT=ILUOUT,FILE=ADJUSTL(ADJUSTR(YLUOUT)//'.txt'),FORM='FORMATTED',ACTION='WRITE')
-
+!
+CFILEPGD     = ADJUSTL(ADJUSTR(CPGDFILE)//'.txt')
+CFILEPGD_LFI = CPGDFILE
+CFILEPGD_FA  = ADJUSTL(ADJUSTR(CPGDFILE)//'.fa')
+!
 CFILEIN     = ADJUSTL(ADJUSTR(CPREPFILE)//'.txt')
 CFILEIN_LFI = CPREPFILE
-CFILEIN_TXT = ADJUSTL(ADJUSTR(CPREPFILE)//'.txt')
 CFILEIN_FA  = ADJUSTL(ADJUSTR(CPREPFILE)//'.fa')
-
+!
+CFILEIN_SAVE     = CFILEIN
+CFILEIN_LFI_SAVE = CFILEIN_LFI
+CFILEIN_FA_SAVE  = CFILEIN_FA
 !
 !*      1.1   Namelist
 !
@@ -155,16 +185,16 @@ CALL POSNAM(ILUNAM,'NAM_IO_OFFLINE',GFOUND,ILUOUT)
 IF (GFOUND) READ (UNIT=ILUNAM,NML=NAM_IO_OFFLINE)
 !
 CALL TEST_NAM_VAR_SURF(ILUOUT,'CSURF_FILETYPE',CSURF_FILETYPE,'ASCII ','LFI   ','FA    ')
-IF (CSURF_FILETYPE/='ASCII ') THEN
-  WRITE(ILUOUT,*) '*****************************************'
-  WRITE(ILUOUT,*) '* Carbon spinup is only implemented for CSURF_FILETYPE=''ASCII'' *'
-  WRITE(ILUOUT,*) '* and CSURF_FILETYPE = ',CSURF_FILETYPE,' in this run            *'
-  WRITE(ILUOUT,*) '*****************************************'
-  CALL ABOR1_SFX('MAIN_CARB_SPINUP: CARBON SPINUP REQUIRES CSURF_FILETYPE=''ASCII''')
-ENDIF
+!IF (CSURF_FILETYPE/='ASCII ') THEN
+!  WRITE(ILUOUT,*) '*****************************************'
+!  WRITE(ILUOUT,*) '* Carbon spinup is only implemented for CSURF_FILETYPE=''ASCII'' *'
+!  WRITE(ILUOUT,*) '* and CSURF_FILETYPE = ',CSURF_FILETYPE,' in this run            *'
+!  WRITE(ILUOUT,*) '*****************************************'
+!  CALL ABOR1_SFX('MAIN_CARB_SPINUP: CARBON SPINUP REQUIRES CSURF_FILETYPE=''ASCII''')
+!ENDIF
 
 CALL TEST_NAM_VAR_SURF(ILUOUT,'CTIMESERIES_FILETYPE',CTIMESERIES_FILETYPE, &
-      'NETCDF','TEXTE ','BINARY','ASCII ','LFI   ','FA    ','NONE  ','OFFLIN') 
+       'NETCDF','TEXTE ','BINARY','ASCII ','LFI   ','FA    ','NONE  ','OFFLIN')  
 IF (CTIMESERIES_FILETYPE=='NETCDF') CTIMESERIES_FILETYPE='OFFLIN'
 
 CALL CLOSE_NAMELIST('ASCII ',ILUNAM)
@@ -190,11 +220,18 @@ LDEFINED_SEA      = .TRUE.
 !
 
 CALL OL_READ_ATM_CONF(CSURF_FILETYPE, CFORCING_FILETYPE,            &
-                       ZDURATION, ZTSTEP, INI, IYEAR, IMONTH, IDAY,  &
-                       ZTIME, ZLAT, ZLON, ZZS_FORC, ZZREF, ZUREF     ) 
+                        ZDURATION, ZTSTEP, INI, IYEAR, IMONTH, IDAY,  &
+                        ZTIME, ZLAT, ZLON, ZZS_FORC, ZZREF, ZUREF     )  
 
 NSTEP_OUTPUT  = INT(ZDURATION / XTSTEP_OUTPUT)
-
+!
+!-----------------------------------------------------------------------------------------------------
+! READ PGD FILE
+!-----------------------------------------------------------------------------------------------------
+!
+!         Initialisation for IO
+!
+CALL SET_SURFEX_FILEIN(CSURF_FILETYPE,'PGD ') ! change input file name to pgd name
 ! Read NFULL before reading 2D arrays
 CALL INIT_IO_SURF_n(CSURF_FILETYPE,'FULL  ','SURF  ','READ ')
 
@@ -206,7 +243,7 @@ CALL READ_SURF(CSURF_FILETYPE,'NBIOMASS',NNBIOMASS,IRESP)
 CALL READ_SURF(CSURF_FILETYPE,'NLITTER',NNLITTER,IRESP)
 CALL READ_SURF(CSURF_FILETYPE,'NLITTLEVS',NNLITTLEVS,IRESP)
 CALL READ_SURF(CSURF_FILETYPE,'NSOILCARB',NNSOILCARB,IRESP)
-
+CALL READ_SURF(CSURF_FILETYPE,'PEDOTF',CPEDOTF,IRESP)
 CALL READ_SURF(CSURF_FILETYPE,'PHOTO',CPHOTO,IRESP)
 
 CALL READ_SURF(CSURF_FILETYPE,'RESPSL',CRESPSL,IRESP)
@@ -218,8 +255,37 @@ IF (CRESPSL/='CNT') THEN
   CALL ABOR1_SFX('MAIN_CARB_SPINUP: DO NOT RUN SOIL CARBON SPINUP WITH CRESPSL='//CRESPSL)
 ENDIF
 !
+! Fraction of each vegetation type for each patch
+ALLOCATE(ZVEGTYPE_PATCH(INI,NPATCH,NVEGTYPE))
+!
+DO JPATCH=1,NPATCH
+  WRITE(YLVL,'(I2)') JPATCH 
+  YRECFM='VEGTYPE_P'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+  CALL READ_SURF(CSURF_FILETYPE,YRECFM,ZVEGTYPE_PATCH(:,JPATCH,:),IRESP)
+END DO
+!
+! Clay and sand fractions
+!
+ALLOCATE(ZCLAY(INI,NGROUND_LAYER))
+ALLOCATE(ZSAND(INI,NGROUND_LAYER))
+!
+YRECFM='CLAY'
+CALL READ_SURF(CSURF_FILETYPE,YRECFM,ZCLAY(:,1),IRESP)
+!
+YRECFM='SAND'
+CALL READ_SURF(CSURF_FILETYPE,YRECFM,ZSAND(:,1),IRESP)
+!
+DO JLAYER=2,NGROUND_LAYER
+  ZCLAY(:,JLAYER)=ZCLAY(:,1)
+  ZSAND(:,JLAYER)=ZSAND(:,1)
+END DO
+!
 CALL END_IO_SURF_n(CSURF_FILETYPE)
-
+CALL SET_SURFEX_FILEIN(CSURF_FILETYPE,'PREP') ! restore input file name
+!
+!-----------------------------------------------------------------------------------------------------
+! END READ PGD FILE
+!-----------------------------------------------------------------------------------------------------
 !
 !*      1.4   Model variables
 !
@@ -227,8 +293,6 @@ CALL END_IO_SURF_n(CSURF_FILETYPE)
 ALLOCATE(ZSOILTEMP_CURR(INI,NGROUND_LAYER,NPATCH,NSTEP_OUTPUT))
 ALLOCATE(ZSOILMOIST_CURR(INI,NGROUND_LAYER,NPATCH,NSTEP_OUTPUT))
 ALLOCATE(ZTURNOVER_CURR(INI,NNBIOMASS,NPATCH,NSTEP_OUTPUT))
-ALLOCATE(ZCLAY(INI,NGROUND_LAYER))
-ALLOCATE(ZSAND(INI,NGROUND_LAYER))
 ALLOCATE(ZWWILT(INI,NGROUND_LAYER))
 ALLOCATE(ZWFC(INI,NGROUND_LAYER))
 ALLOCATE(ZWSAT(INI,NGROUND_LAYER))
@@ -269,30 +333,18 @@ DO JNBIOMASS=1,NNBIOMASS
 
 END DO
 
-
-! Clay and sand fractions
-
+DO JLAYER=1,NGROUND_LAYER
+  ZWWILT(:,JLAYER) = WWILT_FUNC(ZCLAY(:,JLAYER),ZSAND(:,JLAYER),CPEDOTF)
+  ZWFC  (:,JLAYER) = WFC_FUNC  (ZCLAY(:,JLAYER),ZSAND(:,JLAYER),CPEDOTF)
+  ZWSAT (:,JLAYER) = WSAT_FUNC (ZCLAY(:,JLAYER),ZSAND(:,JLAYER),CPEDOTF)
+END DO
+!
+!         Initialisation for IO
+!
 ! Read NFULL before reading 2D arrays
 CALL INIT_IO_SURF_n(CSURF_FILETYPE,'FULL  ','SURF  ','READ ')
 
 CALL INIT_IO_SURF_n(CSURF_FILETYPE,'NATURE','SURF  ','READ ')
-
-YRECFM='CLAY'
-CALL READ_SURF(CSURF_FILETYPE,YRECFM,ZCLAY(:,1),IRESP)
-
-YRECFM='SAND'
-CALL READ_SURF(CSURF_FILETYPE,YRECFM,ZSAND(:,1),IRESP)
-
-DO JLAYER=2,NGROUND_LAYER
-  ZCLAY(:,JLAYER)=ZCLAY(:,1)
-  ZSAND(:,JLAYER)=ZSAND(:,1)
-END DO
-
-DO JLAYER=1,NGROUND_LAYER
-  ZWWILT(:,JLAYER) = WWILT_FUNC(ZCLAY(:,JLAYER))
-  ZWFC  (:,JLAYER) = WFC_FUNC  (ZCLAY(:,JLAYER))
-  ZWSAT (:,JLAYER) = WSAT_FUNC (ZSAND(:,JLAYER))
-END DO
 
 ! Last values of soil carbon variables
 
@@ -335,8 +387,9 @@ CALL END_IO_SURF_n(CSURF_FILETYPE)
 CALL INI_CSTS
 
 ! Initialise carbon parameters
-
-CALL CARBON_INIT(CPHOTO, CRESPSL, NNBIOMASS, NNLITTER, NNLITTLEVS, NNSOILCARB)
+IF (CRESPSL=='CNT' .AND. CPHOTO == 'NCB') THEN
+   CALL CARBON_INIT(NNBIOMASS, NNLITTER, NNLITTLEVS, NNSOILCARB)
+ENDIF
 
 ! Initialise variables
 
@@ -359,33 +412,36 @@ ZSOILCARBON_INPUT(:,:) = 0.
 !
 
 DO JSTEP=1,NSTEP_OUTPUT
-
+  ! computation only on vegetation patch : start JPATCH start at 4
   DO JPATCH=1,NPATCH
 
-    ! Control of heterotrophic respiration by soil temperature and moisture
+    ZTEST=SUM(ZVEGTYPE_PATCH(:,JPATCH,JPATCH))
+    IF (ZTEST>0.0) THEN
+      ! Control of heterotrophic respiration by soil temperature and moisture
 
-    ZCONTROL_TEMP(:,1) = CONTROL_TEMP_FUNC (ZSOILTEMP_CURR(:,1,JPATCH,JSTEP))
-    ZCONTROL_TEMP(:,2) = CONTROL_TEMP_FUNC (ZSOILTEMP_CURR(:,2,JPATCH,JSTEP))
-    ZCONTROL_MOIST(:,1) = &
-       CONTROL_MOIST_FUNC (ZSOILMOIST_CURR(:,1,JPATCH,JSTEP),ZWWILT(:,1), &
-                           ZWFC(:,1),ZWSAT(:,1)) 
-    ZCONTROL_MOIST(:,2) = &
-       CONTROL_MOIST_FUNC (ZSOILMOIST_CURR(:,2,JPATCH,JSTEP),ZWWILT(:,2), &
-                           ZWFC(:,2),ZWSAT(:,2)) 
+      ZCONTROL_TEMP(:,1) = CONTROL_TEMP_FUNC (ZSOILTEMP_CURR(:,1,JPATCH,JSTEP))
+      ZCONTROL_TEMP(:,2) = CONTROL_TEMP_FUNC (ZSOILTEMP_CURR(:,2,JPATCH,JSTEP))
+      ZCONTROL_MOIST(:,1) = &
+          CONTROL_MOIST_FUNC (ZSOILMOIST_CURR(:,1,JPATCH,JSTEP),ZWWILT(:,1), &
+                              ZWFC(:,1),ZWSAT(:,1))  
+      ZCONTROL_MOIST(:,2) = &
+          CONTROL_MOIST_FUNC (ZSOILMOIST_CURR(:,2,JPATCH,JSTEP),ZWWILT(:,2), &
+                              ZWFC(:,2),ZWSAT(:,2))  
      
-    ! Evolution of litter
+      ! Evolution of litter
 
-    CALL CARBON_LITTER (ZDTSTEP,ZTURNOVER_CURR(:,:,JPATCH,JSTEP),              &
-                         ZLITTER(:,:,:,JPATCH),ZLIGNIN_STRUC(:,:,JPATCH),       &
-                         ZCONTROL_TEMP,ZCONTROL_MOIST,                          &
-                         ZRESP_HETERO_DAY_LITTER,ZSOILCARBON_INPUT) 
+      CALL CARBON_LITTER (ZDTSTEP,ZTURNOVER_CURR(:,:,JPATCH,JSTEP),              &
+                          ZLITTER(:,:,:,JPATCH),ZLIGNIN_STRUC(:,:,JPATCH),       &
+                          ZCONTROL_TEMP,ZCONTROL_MOIST,                          &
+                          ZRESP_HETERO_DAY_LITTER,ZSOILCARBON_INPUT)  
 
-    ! Evolution of soil carbon
+      ! Evolution of soil carbon
 
-    CALL CARBON_SOIL (ZDTSTEP,ZSAND(:,2),ZSOILCARBON_INPUT,                    &
-                       ZCONTROL_TEMP,ZCONTROL_MOIST,                            &
-                       ZSOILCARB(:,:,JPATCH),ZRESP_HETERO_DAY_SOIL) 
+      CALL CARBON_SOIL (ZDTSTEP,ZSAND(:,2),ZSOILCARBON_INPUT,                    &
+                        ZCONTROL_TEMP,ZCONTROL_MOIST,                            &
+                        ZSOILCARB(:,:,JPATCH),ZRESP_HETERO_DAY_SOIL)
 
+    ENDIF  
   ENDDO
 
 ENDDO
@@ -394,19 +450,19 @@ ENDDO
 !*      4.    Writing of outputs
 !             ------------------
 !
-
 CFILEOUT    = ADJUSTL(ADJUSTR(CSURFFILE)//'.txt')
-CFILEOUT_LFI= CSURFFILE
-CFILEOUT_TXT= ADJUSTL(ADJUSTR(CSURFFILE)//'.txt')
-CFILEOUT_FA = ADJUSTL(ADJUSTR(CSURFFILE)//'.fa')
-
+CFILEOUT_LFI= CFILEIN_LFI_SAVE
+CFILEOUT_FA = CFILEIN_FA_SAVE
+!
+IF(CSURF_FILETYPE=='FA    ')LFANOCOMPACT=.TRUE.
+!
 CALL IO_BUFF_CLEAN_n
-
+!
 ! Read NFULL before writing 2D arrays
 CALL INIT_IO_SURF_n(CSURF_FILETYPE,'FULL  ','ISBA  ','READ ')
-
+!
 CALL INIT_IO_SURF_n(CSURF_FILETYPE,'NATURE','ISBA  ','WRITE')
-  
+! 
 DO JNLITTER=1,NNLITTER
   DO JNLITTLEVS=1,NNLITTLEVS
     WRITE(YLVL,'(I1,A1,I1)') JNLITTER,'_',JNLITTLEVS
@@ -455,7 +511,7 @@ DEALLOCATE(ZCONTROL_TEMP)
 DEALLOCATE(ZRESP_HETERO_DAY_LITTER)
 DEALLOCATE(ZRESP_HETERO_DAY_SOIL)
 DEALLOCATE(ZSOILCARBON_INPUT)
-
+DEALLOCATE(ZVEGTYPE_PATCH)
 !
 !
 !*      5.    Close parallelized I/O
@@ -470,6 +526,7 @@ WRITE(*,*) '    -----------------------------------'
 WRITE(*,*) '    | MAIN_CARB_SPINUP ENDS CORRECTLY |'
 WRITE(*,*) '    -----------------------------------'
 WRITE(*,*) ' '
+CALL DEALLOC_SURFEX
 IF (LHOOK) CALL DR_HOOK('MAIN_CARB_SPINUP',1,ZHOOK_HANDLE)
 ! --------------------------------------------------------------------------------------
 !

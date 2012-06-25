@@ -48,7 +48,6 @@ USE YOMCST   , ONLY : RPI, RG, RCPD, RKAPPA, RETV, RATM, RTT, &
                    &RGAMD, RV 
 USE YOMPHY0  , ONLY : VKARMN
 USE YOMCT0   , ONLY : LAROME
-USE YOMARPHY , ONLY : LMSE
 
 !     **** *WRITEMUSC* - Ecriture des resultats de la physique.
 
@@ -211,7 +210,7 @@ do jlon=kidia,kfdia
    enddo
 enddo
 CALL WRSCMR(IUSCM,'RHO',zrho,KLON,KLEV)
-zrhoflux(:,KLEV)=PAPRS(:,KLEV)/(PR(:,KLEV)*PTCLS(:))
+zrhoflux(:,KLEV)=PAPRS(:,KLEV)/(PR(:,KLEV)*PT(:,KLEV))
 zrhoflux(:,0)=zrho(:,1)
 do jlon=kidia,kfdia
 do jlev=1,klev-1
@@ -529,7 +528,7 @@ IF (.NOT.LAROME) THEN
    CALL WRSCMR(IUSCM,'PFRMQ',PFRMQ,KLON,KLEV+1)
    CALL WRSCMR(IUSCM,'PFCHOZ',PFCHOZ,KLON,KLEV+1)
 ENDIF
-IF (.NOT.LMSE) THEN  
+IF (.NOT.LAROME) THEN  
   CALL ECR1D(IUSCM,'PCD',PCD,1,KLON)
   CALL ECR1D(IUSCM,'PCDN',PCDN,1,KLON)
   CALL ECR1D(IUSCM,'PCH',PCH,1,KLON)
@@ -595,7 +594,7 @@ IF (.NOT.LAROME) THEN
    do jlon=kidia,kfdia
    zheats(jlon)= -(1./(zrho(JLON,KLEV)*PCP(JLON,KLEV))*PFCS(JLON,1)+RETV*&
    &(PFCLL(JLON,1)+PFCLN(JLON,1))*PTCLS(JLON)&
-   &/(ZRHO(JLON,KLEV)*PLHS(JLON)))
+   &/(ZRHO(JLON,KLEV)*PLH(JLON,KLEV)))
    enddo
    CALL ECR1D(IUSCM,'ZHEATS',zheats,1,KLON)
 ENDIF

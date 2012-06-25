@@ -1,5 +1,5 @@
 !     ######spl
-SUBROUTINE AROINI_TURB
+SUBROUTINE AROINI_TURB(PLINI)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !**** *INI_TURB*   - Initialize common meso_NH MODD_ used in Turbulence scheme
@@ -41,11 +41,18 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !        Original : 03-12-12
 !     ------------------------------------------------------------------
 
-USE MODD_LES
+USE MODD_LES,   ONLY : LLES, LLES_CALL
+USE MODD_CTURB, ONLY : XLINI
 
 USE MODI_INI_CTURB
 
 IMPLICIT NONE
+!
+!*       0.1   Declarations of dummy arguments :
+!
+!
+REAL,   INTENT(IN) :: PLINI ! minimum bl89 mixing length
+!
 !     ------------------------------------------------------------------
 
 !         1. Set implicit default values for MODD_CTURB
@@ -53,6 +60,9 @@ IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('AROINI_TURB',0,ZHOOK_HANDLE)
 CALL INI_CTURB
+
+!         1bis. Modification of MODD_CTURB values
+XLINI=PLINI
 
 !         2. Set implicit default values for MODD_LES
 

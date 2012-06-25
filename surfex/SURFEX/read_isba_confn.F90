@@ -1,17 +1,4 @@
-!     #############################
-      MODULE MODI_READ_ISBA_CONF_n
-!     #############################
-INTERFACE
-      SUBROUTINE READ_ISBA_CONF_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
-!
-END SUBROUTINE READ_ISBA_CONF_n
-!
-END INTERFACE
-END MODULE MODI_READ_ISBA_CONF_n
-!
-!     #######################################################
+!     #########
       SUBROUTINE READ_ISBA_CONF_n(HPROGRAM)
 !     #######################################################
 !
@@ -64,9 +51,11 @@ USE MODN_ISBA_n
 USE MODD_READ_NAMELIST, ONLY : LNAM_READ
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_GET_SURF_ATM_SSO_ROUGH
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -82,13 +71,14 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
 LOGICAL           :: GFOUND         ! Return code when searching namelist
 INTEGER           :: ILUOUT         ! logical unit of output file
 INTEGER           :: INAM           ! logical unit of namelist file
+CHARACTER(LEN=4)  :: YROUGH         ! CROUGH from surf_atm
 INTEGER           :: IMI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !* get output listing file logical unit
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_ISBA_CONF_N:READ_ISBA_CONF_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_ISBA_CONF_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 IMI=GET_CURRENT_MODEL_INDEX_SURFEX()
@@ -136,6 +126,7 @@ IF (LNAM_READ) THEN
  CALL TEST_NAM_VAR_SURF(ILUOUT,'CRUNOFF',CRUNOFF,'WSAT','DT92','SGH ')
  CALL TEST_NAM_VAR_SURF(ILUOUT,'CTOPREG',CTOPREG,'DEF','NON')
  CALL TEST_NAM_VAR_SURF(ILUOUT,'CKSAT',CKSAT,'DEF','SGH')
+ CALL TEST_NAM_VAR_SURF(ILUOUT,'CSOM',CSOM,'DEF','SGH')
  CALL TEST_NAM_VAR_SURF(ILUOUT,'CRAIN',CRAIN,'DEF','SGH')
  CALL TEST_NAM_VAR_SURF(ILUOUT,'CHORT',CHORT,'DEF','SGH')
  !
@@ -156,13 +147,27 @@ IF (IMI.NE.-1) THEN
  CALL UPDATE_NAM_CH_ISBAn
 ENDIF
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_ISBA_CONF_N:READ_ISBA_CONF_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 !* surface time-step forced by the atmosphere
 !
 !XTSTEP = XUNDEF
 !
+!-------------------------------------------------------------------------------
+!
+!* coherence check : orographic drag must be done only once
+!
+CALL GET_SURF_ATM_SSO_ROUGH(YROUGH)
+!
+IF (YROUGH/="NONE") THEN
+  WRITE(ILUOUT,*) " -------------------------------------------------------------------------- "
+  WRITE(ILUOUT,*) " Orographic roughness is done in SURF_ATM, so it should not be done in ISBA "
+  WRITE(ILUOUT,*) " CROUGH in NAM_ISBAn is set to 'NONE' "
+  WRITE(ILUOUT,*) " "
+  WRITE(ILUOUT,*) " -------------------------------------------------------------------------- "
+  CROUGH = "NONE"
+END IF
+IF (LHOOK) CALL DR_HOOK('READ_ISBA_CONF_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE READ_ISBA_CONF_n

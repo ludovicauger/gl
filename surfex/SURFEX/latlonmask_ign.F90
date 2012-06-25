@@ -44,6 +44,7 @@
 USE MODE_GRIDTYPE_IGN
 USE MODD_IGN, ONLY : XEXPAND
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -129,7 +130,7 @@ ZLON_MASK(:,:)=ZLON_MASK(:,:)+NINT((-ZLON_MASK(:,:))/360.)*360.
 CALL GET_GRIDTYPE_IGN (PGRID_PAR, KLAMBERT=ILAMBERT)
 DO JLAT=1,SIZE(ZLAT_MASK,2)
   CALL XY_IGN(ILAMBERT,ZX_MASK(:,JLAT),ZY_MASK(:,JLAT),          &
-               ZLAT_MASK(:,JLAT),ZLON_MASK(:,JLAT)   ) 
+                ZLAT_MASK(:,JLAT),ZLON_MASK(:,JLAT)   )  
 
 END DO
 !
@@ -137,7 +138,7 @@ END DO
 !            ----------------------------
 !
 WHERE (        ZX_MASK(:,:) >= ZXMIN .AND. ZX_MASK(:,:) <= ZXMAX   &
-          .AND. ZY_MASK(:,:) >= ZYMIN .AND. ZY_MASK(:,:) <= ZYMAX ) 
+           .AND. ZY_MASK(:,:) >= ZYMIN .AND. ZY_MASK(:,:) <= ZYMAX )  
   OLATLONMASK(:,:) = .TRUE.
 END WHERE
 IF (LHOOK) CALL DR_HOOK('LATLONMASK_IGN',1,ZHOOK_HANDLE)

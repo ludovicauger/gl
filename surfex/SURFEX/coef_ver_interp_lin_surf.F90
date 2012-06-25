@@ -1,29 +1,4 @@
-!     ###############################
-      MODULE MODI_COEF_VER_INTERP_LIN_SURF
-!     ###############################
-INTERFACE
-!     ###############################################################
-      SUBROUTINE COEF_VER_INTERP_LIN_SURF(PZ1,PZ2,KKLIN,PCOEFLIN)
-!     ###############################################################
-!
-! second dimension of the arrays is vertical
-!
-REAL,   DIMENSION(:,:),   INTENT(IN) :: PZ1   ! altitudes of the points of the
-!                                             ! initial grid 
-REAL,   DIMENSION(:,:),   INTENT(IN) :: PZ2   ! altitudes of the points of the
-!                                             ! target grid 
-INTEGER, DIMENSION(:,:), INTENT(OUT) :: KKLIN ! number of the level
-                                              ! of the data to be interpolated
-!
-REAL,    DIMENSION(:,:), INTENT(OUT) :: PCOEFLIN ! interpolation
-                                              ! coefficient
-!
-END SUBROUTINE COEF_VER_INTERP_LIN_SURF
-!
-!
-END INTERFACE
-END MODULE MODI_COEF_VER_INTERP_LIN_SURF
-!     ###############################################################
+!     #########
       SUBROUTINE COEF_VER_INTERP_LIN_SURF(PZ1,PZ2,KKLIN,PCOEFLIN)
 !     ###############################################################
 !
@@ -78,6 +53,7 @@ END MODULE MODI_COEF_VER_INTERP_LIN_SURF
 !*       0.    DECLARATIONS
 !              ------------
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -107,7 +83,7 @@ REAL                                                  :: ZEPS ! a small number
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_COEF_VER_INTERP_LIN_SURF:COEF_VER_INTERP_LIN_SURF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('COEF_VER_INTERP_LIN_SURF',0,ZHOOK_HANDLE)
 ZEPS=1.E-12
 !
 !-------------------------------------------------------------------------------
@@ -144,7 +120,7 @@ DO JK2=1,SIZE(PZ2,2)
       PCOEFLIN(JI,JK2)= 0.
     ELSE
       PCOEFLIN(JI,JK2)=(PZ2(JI,JK2)-PZ1(JI,ILEVEL(JI)+1))              &
-                       /(PZ1(JI,ILEVEL(JI))-PZ1(JI,ILEVEL(JI)+1))  
+                        /(PZ1(JI,ILEVEL(JI))-PZ1(JI,ILEVEL(JI)+1))   
     END IF
     IF (IUNDER(JI) < 1 )           PCOEFLIN(JI,JK2)=1.                       ! no extrapolation
     IF (ILEVEL(JI)==SIZE(PZ1,2)-1) PCOEFLIN(JI,JK2)=MAX(PCOEFLIN(JI,JK2),0.) ! no extrapolation
@@ -153,7 +129,7 @@ DO JK2=1,SIZE(PZ2,2)
 !-------------------------------------------------------------------------------
 !
 END DO
-IF (LHOOK) CALL DR_HOOK('MODI_COEF_VER_INTERP_LIN_SURF:COEF_VER_INTERP_LIN_SURF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('COEF_VER_INTERP_LIN_SURF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

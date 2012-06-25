@@ -1,4 +1,6 @@
+#ifndef STATIC_LINKING
 #define STATIC_LINKING
+#endif
 
 #include <stdio.h>
 #include <string.h>

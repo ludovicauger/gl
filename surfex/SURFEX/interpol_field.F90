@@ -1,82 +1,21 @@
-!     ##########################
-      MODULE MODI_INTERPOL_FIELD
-!     ##########################
-INTERFACE INTERPOL_FIELD
-!
-      SUBROUTINE INTERPOL_FIELD1D(KLUOUT,KCODE,PFIELD,HFIELD,PDEF)
-      
-!
-INTEGER,                 INTENT(IN)   :: KLUOUT   ! output listing logical unit
-INTEGER,DIMENSION(:),    INTENT(INOUT):: KCODE    ! code for each point
-                                                  ! >0 point used for interpolation
-                                                  !  0 point to interpolate
-                                                  ! -1 point not used
-                                                  ! -2 point not used
-!                                                 ! -3 if spline is no computed
-!                                                 ! for this point
-REAL,   DIMENSION(:),    INTENT(INOUT):: PFIELD   ! pgd field on grid mesh
-CHARACTER(LEN=*),        INTENT(IN)   :: HFIELD   ! name of the field for prints
-REAL, OPTIONAL,          INTENT(IN)   :: PDEF     ! default value if not enough data
-!
-END SUBROUTINE INTERPOL_FIELD1D
-
-      SUBROUTINE INTERPOL_FIELD2D(KLUOUT,KCODE,PFIELD,HFIELD,PDEF)
-      
-!
-INTEGER,                 INTENT(IN)   :: KLUOUT   ! output listing logical unit
-INTEGER,DIMENSION(:),    INTENT(INOUT):: KCODE    ! code for each point
-                                                  ! >0 point used for interpolation
-                                                  !  0 point to interpolate
-                                                  ! -1 point not used
-                                                  ! -2 point not used
-!                                                 ! -3 if spline is no computed
-!                                                 ! for this point
-REAL,   DIMENSION(:,:),  INTENT(INOUT):: PFIELD   ! pgd field on grid mesh
-CHARACTER(LEN=*),        INTENT(IN)   :: HFIELD   ! name of the field for prints
-REAL, OPTIONAL,          INTENT(IN)   :: PDEF     ! default value if not enough data
-!
-END SUBROUTINE INTERPOL_FIELD2D
-END INTERFACE
-END MODULE MODI_INTERPOL_FIELD
-!
-!     ##########################
-      MODULE MODI_INTERPOL_FIELD2D
-!     ##########################
-INTERFACE
-!
-      SUBROUTINE INTERPOL_FIELD2D(KLUOUT,KCODE,PFIELD,HFIELD,PDEF)
-      
-!
-INTEGER,                 INTENT(IN)   :: KLUOUT   ! output listing logical unit
-INTEGER,DIMENSION(:),    INTENT(INOUT):: KCODE    ! code for each point
-                                                  ! >0 point used for interpolation
-                                                  !  0 point to interpolate
-                                                  ! -1 point not used
-                                                  ! -2 point not used
-!                                                 ! -3 if spline is no computed
-!                                                 ! for this point
-REAL,   DIMENSION(:,:),  INTENT(INOUT):: PFIELD   ! pgd field on grid mesh
-CHARACTER(LEN=*),        INTENT(IN)   :: HFIELD   ! name of the field for prints
-REAL, OPTIONAL,          INTENT(IN)   :: PDEF     ! default value if not enough data
-!
-END SUBROUTINE INTERPOL_FIELD2D
-END INTERFACE
-END MODULE MODI_INTERPOL_FIELD2D
-!
-!     ################################################
-      SUBROUTINE INTERPOL_FIELD1D(KLUOUT,KCODE,PFIELD,HFIELD,PDEF)
+!     ###############################################
+      SUBROUTINE INTERPOL_FIELD(HPROGRAM,KLUOUT,KCODE,PFIELD,HFIELD,PDEF,KNPTS)
 !     ################################################
 !
-USE MODI_INTERPOL_FIELD2D
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODD_SURF_PAR, ONLY : XUNDEF
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
 !            ------------------------
 !
+CHARACTER(LEN=6),        INTENT(IN)   :: HPROGRAM ! host program
 INTEGER,                 INTENT(IN)   :: KLUOUT   ! output listing logical unit
 INTEGER,DIMENSION(:),    INTENT(INOUT):: KCODE    ! code for each point
                                                   ! >0 point used for interpolation
@@ -88,30 +27,37 @@ INTEGER,DIMENSION(:),    INTENT(INOUT):: KCODE    ! code for each point
 REAL,   DIMENSION(:),    INTENT(INOUT):: PFIELD   ! pgd field on grid mesh
 CHARACTER(LEN=*),        INTENT(IN)   :: HFIELD   ! name of the field for prints
 REAL, OPTIONAL,          INTENT(IN)   :: PDEF     ! default value if not enough data
+INTEGER, OPTIONAL,       INTENT(IN)   :: KNPTS    ! number of points to interpolate with
 !
 !*    0.2    Declaration of local variables
 !            ------------------------------
 !
 REAL, DIMENSION(SIZE(PFIELD),1) :: ZFIELD
+INTEGER                         :: INPTS          ! number of points to interpolate with
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !----------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_FIELD2D:INTERPOL_FIELD1D',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INTERPOL_FIELD',0,ZHOOK_HANDLE)
+!
+INPTS = 3
+IF (PRESENT(KNPTS)) INPTS = KNPTS
+!
 ZFIELD(:,1) = PFIELD(:)
+!
 IF (PRESENT(PDEF)) THEN
-  CALL INTERPOL_FIELD2D(KLUOUT,KCODE,ZFIELD,HFIELD,PDEF)
+  CALL INTERPOL_FIELD2D(HPROGRAM,KLUOUT,INPTS,KCODE,ZFIELD,HFIELD,PDEF)
 ELSE
-  CALL INTERPOL_FIELD2D(KLUOUT,KCODE,ZFIELD,HFIELD)
+  CALL INTERPOL_FIELD2D(HPROGRAM,KLUOUT,INPTS,KCODE,ZFIELD,HFIELD)
 END IF
+!
 PFIELD(:)   = ZFIELD(:,1)
-IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_FIELD2D:INTERPOL_FIELD1D',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INTERPOL_FIELD',1,ZHOOK_HANDLE)
 !----------------------------------------------------------------------------
 !
-END SUBROUTINE INTERPOL_FIELD1D
-!
+CONTAINS 
 !
 !     ################################################
-      SUBROUTINE INTERPOL_FIELD2D(KLUOUT,KCODE,PFIELD,HFIELD,PDEF)
+      SUBROUTINE INTERPOL_FIELD2D(HPROGRAM,KLUOUT,KNPTS,KCODE,PFIELD,HFIELD,PDEF)
 !     ################################################
 !
 !!**** *INTERPOL_FIELD* initializes coordinate system for spline interpolation
@@ -143,10 +89,11 @@ END SUBROUTINE INTERPOL_FIELD1D
 !*    0.     DECLARATION
 !            -----------
 !
-USE MODD_SURF_PAR, ONLY : XUNDEF
+USE MODD_SURF_ATM_n, ONLY : NDIM_FULL, NSIZE_FULL
+USE MODD_SURF_ATM_GRID_n, ONLY : CGRID
 USE MODI_GET_GRID_COORD
-USE MODI_INTERPOL_SPLINES
-USE MODI_INTERPOL_3PTS
+USE MODI_INTERPOL_NPTS
+USE MODI_SUM_ON_ALL_PROCS
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -156,7 +103,9 @@ IMPLICIT NONE
 !*    0.1    Declaration of arguments
 !            ------------------------
 !
-INTEGER,               INTENT(IN)     :: KLUOUT   ! output listing
+CHARACTER(LEN=6),        INTENT(IN)   :: HPROGRAM ! host program
+INTEGER,                 INTENT(IN)   :: KLUOUT   ! output listing
+INTEGER,                 INTENT(IN)   :: KNPTS    ! number of points to interpolate with
 INTEGER,DIMENSION(:),  INTENT(INOUT)  :: KCODE    ! code for each point
                                                   ! >0 point used for interpolation
                                                   !  0 point to interpolate
@@ -171,69 +120,22 @@ REAL, OPTIONAL,          INTENT(IN)   :: PDEF     ! default value if not enough 
 !*    0.2    Declaration of local variables
 !            ------------------------------
 !
-REAL, DIMENSION(SIZE(PFIELD,2)):: ZFIELD         ! uniform value for field
 REAL, DIMENSION(SIZE(KCODE))   :: ZX             ! coordinate used for
 REAL, DIMENSION(SIZE(KCODE))   :: ZY             ! splines interpolation
 REAL                           :: ZDEF           ! default value for field
 !
-LOGICAL                        :: GSPLINES       ! flag to use splines
-INTEGER                        :: IREP           ! error flag from splines
-INTEGER                        :: JL             ! loop counter
+INTEGER                        :: JLOOP          ! loop counter
 !
-INTEGER                        :: IS             ! parameter to choose condition
-!                                                ! for splines computations
-LOGICAL                        :: G3PTS          ! flag to use 3points interpolation
+INTEGER                        :: IERR1          ! number of points interpolated
+INTEGER                        :: IERR2          ! number of points not interpolated in the end
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_FIELD2D:INTERPOL_FIELD2D',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INTERPOL_FIELD:INTERPOL_FIELD2D',0,ZHOOK_HANDLE)
+!
 ZDEF = XUNDEF
 IF (PRESENT(PDEF)) ZDEF = PDEF
-!
-!*    1.     Data check
-!            ----------
-!
-IF ( COUNT(KCODE(:)==0) == 0 ) THEN
-  IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_FIELD2D:INTERPOL_FIELD2D',1,ZHOOK_HANDLE)
-  RETURN
-ELSEIF ( COUNT(KCODE(:)>0)==2 ) THEN
-  ZFIELD(:) = 0.
-  DO JL=1,SIZE(KCODE)
-    IF (KCODE(JL)>0) ZFIELD(:) = ZFIELD(:) + 0.5 * PFIELD(JL,:)
-  END DO 
-ELSEIF ( COUNT(KCODE(:)>0)==1 ) THEN
-  DO JL=1,SIZE(KCODE)
-    IF (KCODE(JL)>0) ZFIELD(:) = PFIELD(JL,:)
-  END DO 
-ELSEIF ( COUNT(KCODE(:)>0)==0 ) THEN
-  IF (ZDEF/=XUNDEF) THEN
-    ZFIELD(:) = ZDEF
-  ELSE
-    WRITE(KLUOUT,*) ' '
-    WRITE(KLUOUT,'(A51)') '***************************************************'
-    WRITE(KLUOUT,'(A51)') '* PGD does not find enough data for field: ',HFIELD
-    WRITE(KLUOUT,'(A2,I1,A48)') '* ',COUNT(KCODE(:)>0),' point(s) is (are) defined                     *'
-    WRITE(KLUOUT,'(A51)') '* 1. Check the domain of your input data file     *'
-    WRITE(KLUOUT,'(A51)') '* 2. Check the resolution of your input data file *'
-    IF (TRIM(ADJUSTL(HFIELD))=='SAND' .OR. TRIM(ADJUSTL(HFIELD))=='CLAY') THEN
-       WRITE(KLUOUT,'(A51)') '* Error when trying to interpolate SAND or CLAY   *'
-       WRITE(KLUOUT,'(A51)') '* Try with a uniform value in namelist NAM_ISBA   *'
-    ENDIF
-    WRITE(KLUOUT,'(A51)') '***************************************************'
-    WRITE(KLUOUT,*) ' '
-    CALL ABOR1_SFX('INTERPOL_FIELD: PGD DOES NOT FIND ENOUGH DATA FOR '//HFIELD)
-  END IF
-END IF
-!
-IF ( COUNT(KCODE(:)>0)<3 ) THEN
-  DO JL=1,SIZE(KCODE)
-    PFIELD(JL,:) = ZFIELD(:)
-  END DO
-  IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_FIELD2D:INTERPOL_FIELD2D',1,ZHOOK_HANDLE)
-  RETURN
-END IF
-!
-!-------------------------------------------------------------------------------
 !
 !*    2.     Miscellaneous Initializations
 !            -----------------------------
@@ -242,37 +144,51 @@ CALL GET_GRID_COORD(KLUOUT,PX=ZX,PY=ZY)
 !
 !-------------------------------------------------------------------------------
 !
-!*    3.     Decision to use spline
-!            ----------------------
-!
-! splines are used if input data points are sparse (less than 1/(IS+1) of all points)
-!
-IS = 3
-!
-GSPLINES= ( IS*COUNT(KCODE(:)>0) < COUNT(KCODE(:)==0) )
-!-------------------------------------------------------------------------------
-!
-!*    4.     Interpolation with splines
-!            --------------------------
-!
-IF (GSPLINES) CALL INTERPOL_SPLINES(KLUOUT,KCODE,ZX,ZY,PFIELD,IREP)
-!
-!-------------------------------------------------------------------------------
-!
 !*    5.     Interpolation with 3 nearest points
 !            -----------------------------------
 !
-G3PTS = .FALSE.
-!
-IF (.NOT. GSPLINES) THEN
-  G3PTS = .TRUE.
-ELSE
-  IF ( IREP /= 0 ) G3PTS = .TRUE.
-END IF
-!
-IF (G3PTS) CALL INTERPOL_3PTS(KLUOUT,KCODE,ZX,ZY,PFIELD)
-IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_FIELD2D:INTERPOL_FIELD2D',1,ZHOOK_HANDLE)
+CALL INTERPOL_NPTS(HPROGRAM,KLUOUT,KNPTS,KCODE,ZX,ZY,PFIELD)
 !
 !-------------------------------------------------------------------------------
 !
+!*    6.     Final check
+!            -----------
+!
+IERR1 = SUM_ON_ALL_PROCS(HPROGRAM,CGRID,KCODE(:)==0)
+IERR2 = SUM_ON_ALL_PROCS(HPROGRAM,CGRID,KCODE(:)==-4)
+!
+IF (IERR1>0 .OR. IERR2>0) THEN
+  !
+  WRITE(KLUOUT,*) ' '
+  WRITE(KLUOUT,*) ' Interpolation of field : ',HFIELD
+  WRITE(KLUOUT,*) ' ----------------------'
+  WRITE(KLUOUT,*) ' '
+  WRITE(KLUOUT,*) ' Number of points interpolated with ',KNPTS,' nearest points: ', &
+                    IERR1
+  !
+  !
+  IF (IERR2>0) THEN
+    WRITE(KLUOUT,*) ' Number of points that could not be interpolated : ', &
+                      IERR2
+    IF (PRESENT(PDEF)) THEN
+      DO JLOOP=1,SIZE(PFIELD,2)
+        WHERE(KCODE(:)==-4)
+          PFIELD(:,JLOOP)=PDEF
+        END WHERE
+      END DO
+      WRITE(KLUOUT,*) ' For these points, the default value (',PDEF,') is set.'
+    ELSE
+      WRITE(KLUOUT,*) ' Please provide data with better resolution'
+      WRITE(KLUOUT,*) ' Or define a higher halo value             '
+      CALL ABOR1_SFX('Some points lack data and are too far away from other points')
+    END IF
+  END IF
+!
+END IF
+!
+IF (LHOOK) CALL DR_HOOK('INTERPOL_FIELD:INTERPOL_FIELD2D',1,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
+!
 END SUBROUTINE INTERPOL_FIELD2D
+
+END SUBROUTINE INTERPOL_FIELD

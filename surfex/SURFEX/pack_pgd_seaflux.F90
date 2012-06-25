@@ -1,19 +1,4 @@
-!     ########################
-      MODULE MODI_PACK_PGD_SEAFLUX
-!     ########################
-INTERFACE
-      SUBROUTINE PACK_PGD_SEAFLUX(HPROGRAM,PSEABATHY)
-      
-!
-CHARACTER(LEN=6),        INTENT(IN) :: HPROGRAM  ! Type of program
-REAL,    DIMENSION(:),   INTENT(IN) :: PSEABATHY ! bathymetry
-!
-END SUBROUTINE PACK_PGD_SEAFLUX
-END INTERFACE
-END MODULE MODI_PACK_PGD_SEAFLUX
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE PACK_PGD_SEAFLUX(HPROGRAM,PSEABATHY)
 !     ##############################################################
 !
@@ -55,12 +40,15 @@ USE MODD_SEAFLUX_n,          ONLY : XSST, XSEABATHY
 USE MODD_SEAFLUX_GRID_n,     ONLY : NDIM, CGRID, XGRID_PAR
 !
 USE MODI_PACK_SAME_RANK
-USE MODI_PACK_GRID
-USE MODI_LATLON_GRID
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_GET_SURF_MASK_n
+!
+USE MODI_GET_TYPE_DIM_n
+!
+USE MODI_GET_LUOUT
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -79,7 +67,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PACK_PGD_SEAFLUX:PACK_PGD_SEAFLUX',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PACK_PGD_SEAFLUX',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*    1.      Number of points and packing
@@ -98,7 +86,7 @@ CALL GET_SURF_MASK_n('SEA   ',NDIM,IMASK,ILU,ILUOUT)
 !
 ALLOCATE(XSEABATHY(NDIM))
 CALL PACK_SAME_RANK(IMASK,PSEABATHY(:),XSEABATHY(:))
-IF (LHOOK) CALL DR_HOOK('MODI_PACK_PGD_SEAFLUX:PACK_PGD_SEAFLUX',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PACK_PGD_SEAFLUX',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

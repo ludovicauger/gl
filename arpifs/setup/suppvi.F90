@@ -39,8 +39,9 @@ SUBROUTINE SUPPVI
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT   
-USE YOMPPVI  , ONLY : LESCALE  ,LRPPUV_CSTEXT,LRPPUV_CALLITPQ
+USE YOMLUN   , ONLY : NULOUT,NULNAM  
+USE YOMPPVI  , ONLY : LESCALE  ,LESCALE_T, LESCALE_Q, LESCALE_U, LESCALE_PD, &
+  & LESCALE_GFL, LRPPUV_CSTEXT, LRPPUV_CALLITPQ, LPPVIVX, RPPVIVX, RPPVIVP
 USE YOMCT0   , ONLY : LFPART2  ,LOLDPP
 USE YOMCT0B  , ONLY : LECMWF
 
@@ -51,6 +52,10 @@ IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+#include "namppvi.h"
+
+#include "posnam.intfb.h"
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPPVI',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -58,18 +63,38 @@ IF (LHOOK) CALL DR_HOOK('SUPPVI',0,ZHOOK_HANDLE)
 !           ------------------
 
 LESCALE=.NOT.LECMWF
+LESCALE_T=LESCALE
+LESCALE_Q=LESCALE
+LESCALE_U=LESCALE
+LESCALE_PD=LESCALE
+LESCALE_GFL=LESCALE
 LRPPUV_CSTEXT=LOLDPP .AND. LECMWF .AND. LFPART2
 LRPPUV_CALLITPQ=LOLDPP.AND.((LECMWF.AND..NOT.LFPART2) .OR. .NOT.LECMWF)
 
-!     ------------------------------------------------------------------
+LPPVIVX=.FALSE.
+RPPVIVX=120.0_JPRB
+RPPVIVP=1000.0_JPRB
 
-!*       2. PRINT OUT FINAL VALUES
+!*       2. READ NAMELIST
+!           -------------
+
+CALL POSNAM(NULNAM,'NAMPPVI')
+READ(NULNAM,NAMPPVI)
+
+
+!*       3. PRINT OUT FINAL VALUES
 !           ----------------------
 
 WRITE(UNIT=NULOUT,FMT='('' MODULE YOMPPVI'')')
-WRITE(UNIT=NULOUT,FMT='('' LESCALE = '',L2,&
- & '' LRPPUV_CSTEXT = '',L2,'' LRPPUV_CALLITPQ = '',L2)')&
- & LESCALE,LRPPUV_CSTEXT,LRPPUV_CALLITPQ
+WRITE(UNIT=NULOUT,FMT='('' LESCALE = '',L2,'' LESCALE_T = '',L2,&
+ & '' LESCALE_Q = '',L2,'' LESCALE_U = '',L2,'' LESCALE_PD = '',L2,&
+ & '' LESCALE_GFL = '',L2,'' LRPPUV_CSTEXT = '',L2,&
+ & '' LRPPUV_CALLITPQ = '',L2)')&
+ & LESCALE,LESCALE_T,LESCALE_Q,LESCALE_U,LESCALE_PD,&
+ & LESCALE_GFL,LRPPUV_CSTEXT,LRPPUV_CALLITPQ
+WRITE(UNIT=NULOUT,FMT='('' LPPVIVX = '',L2 &
+ & ,'' RPPVIVX = '',F9.2,'' RPPVIVP = '',F9.2)')&
+ & LPPVIVX ,RPPVIVX ,RPPVIVP
 
 !     ------------------------------------------------------------------
 

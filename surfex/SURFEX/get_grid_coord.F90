@@ -1,25 +1,4 @@
-!      ######################
-MODULE MODI_GET_GRID_COORD
-!      ######################
-!
-INTERFACE
-
-      SUBROUTINE GET_GRID_COORD(KLUOUT,PX,PY,KL,HGRID,PGRID_PAR)
-
-INTEGER,                      INTENT(IN)  :: KLUOUT ! output listing logical unit
-REAL, DIMENSION(:), OPTIONAL, INTENT(OUT) :: PX     ! X natural coordinate in the projection
-REAL, DIMENSION(:), OPTIONAL, INTENT(OUT) :: PY     ! X natural coordinate in the projection
-INTEGER,            OPTIONAL, INTENT(IN)  :: KL         ! number of points
-CHARACTER(LEN=10),  OPTIONAL, INTENT(IN)  :: HGRID      ! grid type
-REAL, DIMENSION(:), OPTIONAL, POINTER     :: PGRID_PAR  ! parameters defining this grid
-
-END SUBROUTINE GET_GRID_COORD
-
-END INTERFACE
-
-END MODULE MODI_GET_GRID_COORD
-!
-!     #######################################
+!     #########
       SUBROUTINE GET_GRID_COORD(KLUOUT,PX,PY,KL,HGRID,PGRID_PAR)
 !     #######################################
 !!
@@ -56,11 +35,26 @@ END MODULE MODI_GET_GRID_COORD
 !*    0.     DECLARATION
 !            -----------
 !
-USE MODD_PGD_GRID, ONLY : CGRID, NGRID_PAR, XGRID_PAR, NL
+USE MODD_SURF_ATM_GRID_n, ONLY : CGRID, NGRID_PAR, XGRID_PAR
+USE MODD_SURF_ATM_n,      ONLY : NSIZE_FULL
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_ABOR1_SFX
+!
+USE MODI_GET_GRID_COORD_CARTESIAN
+!
+USE MODI_GET_GRID_COORD_CONF_PROJ
+!
+USE MODI_GET_GRID_COORD_GAUSS
+!
+USE MODI_GET_GRID_COORD_IGN
+!
+USE MODI_GET_GRID_COORD_LONLAT_REG
+!
+USE MODI_GET_GRID_COORD_LONLATVAL
 IMPLICIT NONE
 !
 !*    0.1    Declaration of dummy arguments
@@ -87,7 +81,7 @@ INTEGER                     :: IL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_GET_GRID_COORD:GET_GRID_COORD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_GRID_COORD',0,ZHOOK_HANDLE)
 IF (PRESENT(HGRID)) THEN
   YGRID = HGRID
   IGRID_PAR = SIZE(PGRID_PAR)
@@ -97,7 +91,7 @@ IF (PRESENT(HGRID)) THEN
 ELSE
   YGRID = CGRID
   IGRID_PAR = NGRID_PAR
-  IL = NL
+  IL = NSIZE_FULL
   ALLOCATE(ZGRID_PAR(IGRID_PAR))
   ZGRID_PAR = XGRID_PAR
 END IF
@@ -169,7 +163,7 @@ IF(PRESENT(PY)) PY(:)=ZY(:)
 DEALLOCATE(ZX)
 DEALLOCATE(ZY)
 DEALLOCATE(ZGRID_PAR)
-IF (LHOOK) CALL DR_HOOK('MODI_GET_GRID_COORD:GET_GRID_COORD',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_GRID_COORD',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE GET_GRID_COORD

@@ -29,6 +29,11 @@ SUBROUTINE HQSCATT(KDLEN,KLEN,KDBDY,KMXBDY,KCMBDY,KOBSTYPE,KVNMRQ)
 !**   MODIFICATIONS
 !     -------------
 !     Erik Andersson  25/01/00 : Original
+!     C. Payan 15/12/11 : KVNMRQ(,) set to -KVNMRQ(,) for the furthest scatt wind solutions
+!       It is no absorbing as zero, for flagging only scatt wind bodies in HJO routine, base 37t1_bf.04 
+!              03/01/12 : ZDIST is now normalized by the specified obs errors because we look for
+!       the solution with the biggest confidence (indeed equal to the nearest solution if 
+!       error(u)=error(v)), base 37t1_bf.04 and 38_main
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -75,8 +80,8 @@ DO JBDY=1,KMXBDY,2
     IF(KCMBDY(JOBS) < 4) CYCLE
 
     IBODY = MLNKH2B(JOBS)+JBDY-1
-    ZDEPBU = ROBODY(IBODY  ,MDBIFC1(NUPTRA+1))
-    ZDEPBV = ROBODY(IBODY+1,MDBIFC1(NUPTRA+1))
+    ZDEPBU = ROBODY(IBODY  ,MDBIFC1(NUPTRA+1)) / ROBODY(IBODY  ,MDBFOE)
+    ZDEPBV = ROBODY(IBODY+1,MDBIFC1(NUPTRA+1)) / ROBODY(IBODY+1,MDBFOE)
     ZDIST  = ZDEPBU**2 + ZDEPBV**2
 
     IF(ZDIST < ZDIST_CLOSEST(JOBS)) THEN
@@ -89,10 +94,7 @@ ENDDO
 
 DO JBDY=1,KMXBDY,2
   DO JOBS = 1,KLEN
-    IF(JBDY /= ICLOSEST(JOBS)) THEN
-      KVNMRQ(JOBS,JBDY)=0
-      KVNMRQ(JOBS,JBDY+1)=0
-    ENDIF
+    IF(JBDY /= ICLOSEST(JOBS)) KVNMRQ(JOBS,JBDY:JBDY+1)=-KVNMRQ(JOBS,JBDY:JBDY+1)
   ENDDO
 ENDDO
 

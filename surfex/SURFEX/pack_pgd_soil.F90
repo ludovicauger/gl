@@ -1,22 +1,4 @@
-!     ########################
-      MODULE MODI_PACK_PGD_SOIL
-!     ########################
-INTERFACE
-      SUBROUTINE PACK_PGD_SOIL(HPROGRAM, PSAND, PCLAY, PRUNOFFB, PWDRAIN)
-      
-!
-CHARACTER(LEN=6),        INTENT(IN) :: HPROGRAM  ! Type of program
-REAL,    DIMENSION(:,:), INTENT(IN) :: PSAND     ! sand   on all surface points
-REAL,    DIMENSION(:,:), INTENT(IN) :: PCLAY     ! clay   on all surface points
-REAL,    DIMENSION(:),   INTENT(IN) :: PRUNOFFB  ! runoff coef. on all surface points
-REAL,    DIMENSION(:),   INTENT(IN) :: PWDRAIN   ! drainage coef. on all surface points
-!
-END SUBROUTINE PACK_PGD_SOIL
-END INTERFACE
-END MODULE MODI_PACK_PGD_SOIL
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE PACK_PGD_SOIL(HPROGRAM, PSAND, PCLAY, PRUNOFFB, PWDRAIN)
 !     ##############################################################
 !
@@ -58,12 +40,15 @@ USE MODD_ISBA_n,          ONLY : XSAND, XCLAY, XRUNOFFB, XWDRAIN, NGROUND_LAYER
 USE MODD_ISBA_GRID_n,     ONLY : NDIM, CGRID, XGRID_PAR
 !
 USE MODI_PACK_SAME_RANK
-USE MODI_PACK_GRID
-USE MODI_LATLON_GRID
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_GET_SURF_MASK_n
+!
+USE MODI_GET_TYPE_DIM_n
+!
+USE MODI_GET_LUOUT
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -86,7 +71,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PACK_PGD_SOIL:PACK_PGD_SOIL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PACK_PGD_SOIL',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*    1.      Number of points and packing
@@ -116,7 +101,7 @@ CALL PACK_SAME_RANK(IMASK,PRUNOFFB(:),XRUNOFFB(:))
 !
 ALLOCATE(XWDRAIN(NDIM))
 CALL PACK_SAME_RANK(IMASK,PWDRAIN(:),XWDRAIN(:))
-IF (LHOOK) CALL DR_HOOK('MODI_PACK_PGD_SOIL:PACK_PGD_SOIL',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PACK_PGD_SOIL',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

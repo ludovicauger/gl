@@ -1,42 +1,6 @@
-MODULE MODI_READ_GR_SNOW 
-!
-INTERFACE
-!
+!     #########
       SUBROUTINE READ_GR_SNOW(HPROGRAM,HSURFTYPE,       &
-                               KLU,KPATCH,TPSNOW,HDIR  ) 
-!
-!
-!*       0.1   declarations of arguments
-!
-USE MODD_TYPE_SNOW
-!
-CHARACTER(LEN=6),   INTENT(IN)           :: HPROGRAM  ! calling program
-CHARACTER (LEN=*),  INTENT(IN)           :: HSURFTYPE ! generic name used for
-                                                      ! snow characteristics
-                                                      ! storage in file
-INTEGER,            INTENT(IN)           :: KLU       ! horizontal size of snow var.
-INTEGER,            INTENT(IN)           :: KPATCH    ! number of tiles
-TYPE(SURF_SNOW)                          :: TPSNOW    ! snow characteristics
-CHARACTER (LEN=1),  INTENT(IN), OPTIONAL :: HDIR      ! type of reading
-!                                                     ! HDIR = 'A' : entire field on All processors
-!                                                     ! HDIR = 'H' : distribution on each processor
-!
-!
-END SUBROUTINE READ_GR_SNOW
-!
-!
-!
-END INTERFACE
-!
-!
-!
-END MODULE MODI_READ_GR_SNOW 
-!
-!
-!
-!     ##########################################################
-      SUBROUTINE READ_GR_SNOW(HPROGRAM,HSURFTYPE,       &
-                               KLU,KPATCH,TPSNOW,HDIR  ) 
+                              KLU,KPATCH,TPSNOW,HDIR)  
 !     ##########################################################
 !
 !!****  *READ_GR_SNOW* - routine to read snow surface fields
@@ -84,6 +48,7 @@ USE MODI_TOWN_PRESENCE
 USE MODI_ALLOCATE_GR_SNOW
 !
 USE MODD_SURF_PAR, ONLY : XUNDEF
+USE MODD_PREP_SNOW, ONLY : LSNOW_FRAC_TOT
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -103,7 +68,6 @@ CHARACTER (LEN=1),  INTENT(IN), OPTIONAL :: HDIR      ! type of reading
 !                                                     ! HDIR = 'A' : entire field on All processors
 !                                                     ! HDIR = 'H' : distribution on each processor
 !
-!
 !*       0.2   declarations of local variables
 !
 INTEGER             :: IRESP               ! Error code after redding
@@ -121,7 +85,7 @@ INTEGER             :: IVERSION, IBUGFIX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_GR_SNOW:READ_GR_SNOW',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_GR_SNOW',0,ZHOOK_HANDLE)
 YDIR = 'H'
 IF (PRESENT(HDIR)) YDIR = HDIR
 !
@@ -138,7 +102,7 @@ IF (HSURFTYPE(1:2)=='RO' .OR. HSURFTYPE(1:2)=='GA') THEN
   IF (.NOT. GTOWN) THEN
     TPSNOW%SCHEME='1-L'
     CALL ALLOCATE_GR_SNOW(TPSNOW,KLU,KPATCH)
-    IF (LHOOK) CALL DR_HOOK('MODI_READ_GR_SNOW:READ_GR_SNOW',1,ZHOOK_HANDLE)
+    IF (LHOOK) CALL DR_HOOK('READ_GR_SNOW',1,ZHOOK_HANDLE)
     RETURN
   END IF
 END IF
@@ -157,12 +121,6 @@ END IF
 !
 CALL READ_SURF(HPROGRAM,YRECFM,TPSNOW%SCHEME,IRESP)
 !
-!
-!*       1.ter Crocus maximum water holding capacity
-!              -------------------------------------
-!
-CALL READ_LSNOW_NTEL(HPROGRAM)
-!
 !*       2.    Snow levels
 !              -----------
 !
@@ -176,10 +134,22 @@ ELSE
 END IF
 !
 CALL READ_SURF(HPROGRAM,YRECFM,TPSNOW%NLAYER,IRESP)
-IF (TPSNOW%NLAYER==0) THEN
-  GSNOW = .FALSE.
+!
+!*       2.    Presence of snow fields in the file
+!              -----------------------------------
+!
+IF (IVERSION >6 .OR. (IVERSION==6 .AND. IBUGFIX>=1)) THEN
+  WRITE(YFMT,'(A5,I1,A1)')     '(A3,A',ISURFTYPE_LEN,')'
+  WRITE(YRECFM,YFMT) 'SN_',HSURFTYPE
+  CALL READ_SURF(HPROGRAM,YRECFM,GSNOW,IRESP)
 ELSE
-  GSNOW = .TRUE.
+  IF (TPSNOW%NLAYER==0) THEN
+    GSNOW = .FALSE.
+    IF (TPSNOW%SCHEME=='D95' .OR. TPSNOW%SCHEME=='1-L' .OR. TPSNOW%SCHEME=='EBA') TPSNOW%NLAYER=1
+    IF (TPSNOW%SCHEME=='3-L' .OR. TPSNOW%SCHEME=='CRO'                          ) TPSNOW%NLAYER=3
+  ELSE
+    GSNOW = .TRUE.
+  END IF
 END IF
 !
 !-------------------------------------------------------------------------------
@@ -187,47 +157,53 @@ END IF
 !*       3.    Allocations
 !              -----------
 !
-!
 CALL ALLOCATE_GR_SNOW(TPSNOW,KLU,KPATCH)
 !
 IF (.NOT. GSNOW) THEN
-  IF (LHOOK) CALL DR_HOOK('MODI_READ_GR_SNOW:READ_GR_SNOW',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('READ_GR_SNOW',1,ZHOOK_HANDLE)
   RETURN
 END IF
 !-------------------------------------------------------------------------------
 !
-!*       4.    Snow reservoir
+!*       4.    Additional key
+!              ---------------
+!
+IF (IVERSION >= 7 .AND. HSURFTYPE=='VEG') CALL READ_SURF(HPROGRAM,'LSNOW_FRAC_T',LSNOW_FRAC_TOT,IRESP)
+!
+!-------------------------------------------------------------------------------
+!
+!*       5.    Snow reservoir
 !              --------------
 !
 ALLOCATE(ZWORK(SIZE(TPSNOW%WSNOW,1),SIZE(TPSNOW%WSNOW,3)))
 !
 DO JLAYER = 1,TPSNOW%NLAYER
 !
-   YNLAYER='I1.1'
-   IF (JLAYER>9) YNLAYER='I2.2'
+  YNLAYER='I1.1'
+  IF (JLAYER>9) YNLAYER='I2.2'
 !   
-   IF (TPSNOW%SCHEME=='1-L' .OR. TPSNOW%SCHEME=='D95' .OR. TPSNOW%SCHEME=='EBA' .OR. TPSNOW%SCHEME=='3-L' &
-    .OR. TPSNOW%SCHEME=='CRO') THEN 
+  IF (TPSNOW%SCHEME=='1-L' .OR. TPSNOW%SCHEME=='D95' .OR. TPSNOW%SCHEME=='EBA' .OR. TPSNOW%SCHEME=='3-L' &
+     .OR. TPSNOW%SCHEME=='CRO') THEN  
 !
-      WRITE(YFMT,'(A5,I1,A6)')     '(A6,A',ISURFTYPE_LEN,','//YNLAYER//')'
-      WRITE(YRECFM,YFMT) 'WSNOW_',HSURFTYPE,JLAYER
-      CALL READ_SURF(HPROGRAM,YRECFM,ZWORK,IRESP,HDIR=YDIR)
-      TPSNOW%WSNOW(:,JLAYER,:)=ZWORK
-   END IF
+    WRITE(YFMT,'(A5,I1,A6)')     '(A6,A',ISURFTYPE_LEN,','//YNLAYER//')'
+    WRITE(YRECFM,YFMT) 'WSNOW_',HSURFTYPE,JLAYER
+    CALL READ_SURF(HPROGRAM,YRECFM,ZWORK,IRESP,HDIR=YDIR)
+    TPSNOW%WSNOW(:,JLAYER,:)=ZWORK
+  END IF
 !
-!*       5.    Snow density
+!*       6.    Snow density
 !              ------------
 !
-   IF (TPSNOW%SCHEME=='1-L' .OR. TPSNOW%SCHEME=='D95' .OR. TPSNOW%SCHEME=='EBA' .OR. TPSNOW%SCHEME=='3-L' &
-    .OR. TPSNOW%SCHEME=='CRO') THEN 
-      WRITE(YFMT,'(A5,I1,A6)')     '(A6,A',ISURFTYPE_LEN,','//YNLAYER//')'
-      WRITE(YRECFM,YFMT) 'RSNOW_',HSURFTYPE,JLAYER
-      CALL READ_SURF(HPROGRAM,YRECFM,ZWORK,IRESP,HDIR=YDIR)
-      TPSNOW%RHO(:,JLAYER,:)=ZWORK
-      WHERE(TPSNOW%WSNOW(:,JLAYER,:)==0.0)TPSNOW%RHO(:,JLAYER,:)=XUNDEF
-   END IF
+  IF (TPSNOW%SCHEME=='1-L' .OR. TPSNOW%SCHEME=='D95' .OR. TPSNOW%SCHEME=='EBA' .OR. TPSNOW%SCHEME=='3-L' &
+     .OR. TPSNOW%SCHEME=='CRO') THEN  
+    WRITE(YFMT,'(A5,I1,A6)')     '(A6,A',ISURFTYPE_LEN,','//YNLAYER//')'
+    WRITE(YRECFM,YFMT) 'RSNOW_',HSURFTYPE,JLAYER
+    CALL READ_SURF(HPROGRAM,YRECFM,ZWORK,IRESP,HDIR=YDIR)
+    TPSNOW%RHO(:,JLAYER,:)=ZWORK
+    WHERE(TPSNOW%WSNOW(:,JLAYER,:)==0.0)TPSNOW%RHO(:,JLAYER,:)=XUNDEF
+  END IF
 !
-!*       6.    Snow temperature
+!*       7.    Snow temperature
 !              ----------------
 !
   IF (TPSNOW%SCHEME=='1-L') THEN
@@ -235,9 +211,10 @@ DO JLAYER = 1,TPSNOW%NLAYER
     WRITE(YRECFM,YFMT) 'TSNOW_',HSURFTYPE,JLAYER  
     CALL READ_SURF(HPROGRAM,YRECFM,ZWORK,IRESP,HDIR=YDIR)
     TPSNOW%T(:,JLAYER,:)=ZWORK
+    WHERE (TPSNOW%WSNOW(:,1,:) == 0.0) TPSNOW%T(:,JLAYER,:) = XUNDEF
   END IF
 !
-!*       7.    Heat content
+!*       8.    Heat content
 !              ------------
 !
   IF (TPSNOW%SCHEME=='3-L' .OR. TPSNOW%SCHEME=='CRO') THEN
@@ -245,9 +222,10 @@ DO JLAYER = 1,TPSNOW%NLAYER
     WRITE(YRECFM,YFMT) 'HSNOW_',HSURFTYPE,JLAYER
     CALL READ_SURF(HPROGRAM,YRECFM,ZWORK,IRESP,HDIR=YDIR)
     TPSNOW%HEAT(:,JLAYER,:)=ZWORK
+    WHERE (TPSNOW%WSNOW(:,1,:) == 0.0) TPSNOW%HEAT(:,JLAYER,:) = XUNDEF
   END IF
 !
-!*       8.    Snow Gran1
+!*       9.    Snow Gran1
 !              ------------
 !
   IF (TPSNOW%SCHEME=='CRO') THEN
@@ -255,9 +233,10 @@ DO JLAYER = 1,TPSNOW%NLAYER
     WRITE(YRECFM,YFMT) 'SGRAN1_',HSURFTYPE,JLAYER
     CALL READ_SURF(HPROGRAM,YRECFM,ZWORK,IRESP,HDIR=YDIR)
     TPSNOW%GRAN1(:,JLAYER,:)=ZWORK
+    WHERE (TPSNOW%WSNOW(:,1,:) == 0.0) TPSNOW%GRAN1(:,JLAYER,:) = XUNDEF
   END IF
 !
-!*       9.    Snow Gran2
+!*       10.    Snow Gran2
 !              ------------
 !
   IF (TPSNOW%SCHEME=='CRO') THEN
@@ -265,26 +244,29 @@ DO JLAYER = 1,TPSNOW%NLAYER
     WRITE(YRECFM,YFMT) 'SGRAN2_',HSURFTYPE,JLAYER
     CALL READ_SURF(HPROGRAM,YRECFM,ZWORK,IRESP,HDIR=YDIR)
     TPSNOW%GRAN2(:,JLAYER,:)=ZWORK
+    WHERE (TPSNOW%WSNOW(:,1,:) == 0.0) TPSNOW%GRAN2(:,JLAYER,:) = XUNDEF
   END IF
 !
-!*       9.    Historical parameter
+!*       11.    Historical parameter
 !              -------------------
 !
- IF (TPSNOW%SCHEME=='CRO') THEN
+  IF (TPSNOW%SCHEME=='CRO') THEN
     WRITE(YFMT,'(A5,I1,A6)')     '(A6,A',ISURFTYPE_LEN,','//YNLAYER//')'
     WRITE(YRECFM,YFMT) 'SHIST_',HSURFTYPE,JLAYER
     CALL READ_SURF(HPROGRAM,YRECFM,ZWORK,IRESP,HDIR=YDIR)
     TPSNOW%HIST(:,JLAYER,:)=ZWORK
+    WHERE (TPSNOW%WSNOW(:,1,:) == 0.0) TPSNOW%HIST(:,JLAYER,:) = XUNDEF
   END IF
 !
-!*       9.    Age parameter
+!*       12.    Age parameter
 !              -------------------
 !
- IF (TPSNOW%SCHEME=='CRO') THEN
+  IF (TPSNOW%SCHEME=='CRO') THEN
     WRITE(YFMT,'(A5,I1,A6)')     '(A5,A',ISURFTYPE_LEN,','//YNLAYER//')'
     WRITE(YRECFM,YFMT) 'SAGE_',HSURFTYPE,JLAYER
     CALL READ_SURF(HPROGRAM,YRECFM,ZWORK,IRESP,HDIR=YDIR)
     TPSNOW%AGE(:,JLAYER,:)=ZWORK
+    WHERE (TPSNOW%WSNOW(:,1,:) == 0.0) TPSNOW%AGE(:,JLAYER,:) = XUNDEF
   END IF
 !-------------------------------------------------------------------------------
 !
@@ -293,16 +275,17 @@ END DO
 DEALLOCATE(ZWORK)
 !-------------------------------------------------------------------------------
 !
-!*       8.    Albedo
+!*       13.    Albedo
 !              ------
 !
 IF (TPSNOW%SCHEME=='D95' .OR. TPSNOW%SCHEME=='EBA' .OR. TPSNOW%SCHEME=='1-L' .OR. TPSNOW%SCHEME=='3-L' &
- .OR. TPSNOW%SCHEME=='CRO') THEN 
+    .OR. TPSNOW%SCHEME=='CRO') THEN  
   WRITE(YFMT,'(A5,I1,A1)')     '(A6,A',ISURFTYPE_LEN,')'
   WRITE(YRECFM,YFMT) 'ASNOW_',HSURFTYPE
-CALL READ_SURF(HPROGRAM,YRECFM,TPSNOW%ALB(:,:),IRESP,HDIR=YDIR)
+  CALL READ_SURF(HPROGRAM,YRECFM,TPSNOW%ALB(:,:),IRESP,HDIR=YDIR)
+  WHERE (TPSNOW%WSNOW(:,1,:) == 0.0) TPSNOW%ALB(:,:) = XUNDEF
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_READ_GR_SNOW:READ_GR_SNOW',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_GR_SNOW',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

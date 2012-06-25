@@ -1,28 +1,4 @@
-!     #############################
-      MODULE MODI_IRRIGATION_UPDATE
-!     #############################
-INTERFACE
-      SUBROUTINE IRRIGATION_UPDATE(PIRRIG, PTSTEP, KMONTH, KDAY, &
-       PTIME,TSEEDMONTH,TSEEDDAY,TREAPMONTH,TREAPDAY) 
-!
-!
-!
-INTEGER, DIMENSION(:,:), INTENT(IN) :: TSEEDMONTH
-INTEGER, DIMENSION(:,:), INTENT(IN) :: TSEEDDAY
-INTEGER, DIMENSION(:,:), INTENT(IN) :: TREAPMONTH
-INTEGER, DIMENSION(:,:), INTENT(IN) :: TREAPDAY
-REAL,                    INTENT(IN) :: PTSTEP
-REAL,                    INTENT(IN) :: PTIME
-INTEGER,                 INTENT(IN) :: KMONTH
-INTEGER,                 INTENT(IN) :: KDAY
-REAL   , DIMENSION(:,:), INTENT(IN) :: PIRRIG
-
-END SUBROUTINE IRRIGATION_UPDATE
-!
-END INTERFACE
-
-END MODULE MODI_IRRIGATION_UPDATE      
-!     ####################################################################
+!     #########
       SUBROUTINE IRRIGATION_UPDATE(PIRRIG, PTSTEP, KMONTH, KDAY,   &
        PTIME,TSEEDMONTH,TSEEDDAY,TREAPMONTH,TREAPDAY) 
 !     ####################################################################
@@ -53,7 +29,6 @@ END MODULE MODI_IRRIGATION_UPDATE
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    06/2006
-!!      P.Marguinaud 11/2010 Fix definition inconsistent with declaration (module)
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS

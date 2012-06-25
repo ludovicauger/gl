@@ -173,6 +173,7 @@ SUBROUTINE ACTURB  ( KIDIA,  KFDIA,  KLON,   KTDIAT, KTDIAN, KLEV,&
 !                  the TKEcls, the top-entrainment and the diagnostic
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !      2011-06: M. Jerczynski - some cleaning to meet norms
+!      2012-01-28, E. Bazile Correction for ZDTL and new option  LECTFL0
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -189,7 +190,8 @@ USE YOMPHY0  , ONLY :  ALMAV    ,USURIC   ,VKARMN   ,&
  & UCWSTAR  ,UDECT    ,USHEARM  ,STTBMIN  ,UPRETMIN ,&
  & UPRETMAX ,ARSC1    ,ARSB2    ,RICRET   ,AGRE1    ,&
  & AJBUMIN  ,RCOFLM   ,AGRE2    ,AGREF
-USE YOMPHY   , ONLY : LNEIGE    ,LPBLE   ,LECTQ1   ,LECTREP, LNEBECT
+USE YOMPHY   , ONLY : LNEIGE    ,LPBLE   ,LECTQ1    ,&
+ & LECTREP, LNEBECT, LECTFL0
 
 !-----------------------------------------------------------------------
 
@@ -364,6 +366,7 @@ ZEPS1    = USHEARM
 
 PKTROV(:,:)=0.0_JPRB
 PKUROV(:,:)=0.0_JPRB
+PPRODTH(:,:)=0.0_JPRB
 
 ! ZSTAB      : INDICE DE STABILITE A LA SURFACE (1 SI STABLE, 0 SINON).
 ! ZRS        : CONSTANTE DES GAZ PARFAITS EN SURFACE.
@@ -677,32 +680,18 @@ ENDDO ! JLEV
 
 DO JLON=KIDIA,KFDIA
 
-  PGKCLS(JLON)     =AKN*PLMECT(JLON,KLEV)*SQRT(PECTCLS(JLON))
-  ZGKTH (JLON,KLEV)=PGKCLS(JLON)*PPHI3(JLON,KLEV-1)*ALPHAT
-  ZGKUH (JLON,KLEV)=PGKCLS(JLON)
+  IF (LECTFL0) THEN
+     PGKCLS(JLON) = 0._JPRB
+     ZGKTH (JLON,KLEV)= 0._JPRB
+     ZGKUH (JLON,KLEV)= 0._JPRB
+  ELSE
+     PGKCLS(JLON)     =AKN*PLMECT(JLON,KLEV)*SQRT(PECTCLS(JLON))
+     ZGKTH (JLON,KLEV)=PGKCLS(JLON)*PPHI3(JLON,KLEV-1)*ALPHAT
+     ZGKUH (JLON,KLEV)=PGKCLS(JLON)
+  ENDIF
 
 ENDDO ! JLON
 
-!*
-!     ------------------------------------------------------------------
-!     VI-BIS - ON PASSE SUR LES NIVEAUX PLEINS, CAR ON A FAIT LES
-!            > CALCULS AUX DEMI-NIVEAUX POUR L'ECT (PKTROV, PECT,
-!            > PLMECT), ALORS QU'IL FAUT DES CALCULS SUR LES NIVEAUX
-!            > PLEIN POUR TROUVER "Q1" ET LES (PQLI,PQICE,PNEBS).
-!     ------------------------------------------------------------------
-
-DO JLON=KIDIA,KFDIA
-  ZGKTF  (JLON,KTDIAN)=ZGKTH (JLON,KTDIAN)
-  ZECTF  (JLON,KTDIAN)=PECT  (JLON,KTDIAN)
-  ZLMECTF(JLON,KTDIAN)=PLMECT(JLON,KTDIAN)
-ENDDO
-DO JLEV=KTDIAN+1,KLEV
-  DO JLON=KIDIA,KFDIA
-    ZGKTF  (JLON,JLEV)=(ZGKTH  (JLON,JLEV)+ZGKTH  (JLON,JLEV-1))/2.0_JPRB
-    ZECTF  (JLON,JLEV)=(PECT   (JLON,JLEV)+PECT   (JLON,JLEV-1))/2.0_JPRB
-    ZLMECTF(JLON,JLEV)=(PLMECT (JLON,JLEV)+PLMECT (JLON,JLEV-1))/2.0_JPRB
-  ENDDO
-ENDDO
 
 !*
 !     ------------------------------------------------------------------
@@ -803,9 +792,13 @@ DO JLEV=KTDIAN,KLEV-1
      & +  PQLI  (JLON,JLEV)-PQLI  (JLON,JLEV+1)&
      & +  PQICE (JLON,JLEV)-PQICE (JLON,JLEV+1)  
     ZDT    = PT    (JLON,JLEV)-PT    (JLON,JLEV+1)
-    ZDQLST = ZQCF1*ZLSCPEF1/ZTF1-ZQCF2*ZLSCPEF2/ZTF2
-    ZDSTA  = ZDT+ZDPHI*RKAPPA/ZRH
-    ZDTL   = ZDSTA*(1.0_JPRB-ZLSCPEH*ZQLH/ZTH)-ZTH*ZDQLST
+!   Ancien calcul avec bug
+!    ZDQLST = ZQCF1*ZLSCPEF1/ZTF1-ZQCF2*ZLSCPEF2/ZTF2
+!    ZDSTA  = ZDT+ZDPHI*RKAPPA/ZRH
+!    ZDTL   = ZDSTA*(1.0_JPRB-ZLSCPEH*ZQLH/ZTH)-ZTH*ZDQLST
+!   En fait il faut 
+    ZDTL   = (ZTHETALF(JLON,JLEV)-ZTHETALF(JLON,JLEV+1))*ZTH / &
+            & (ZTHETALF(JLON,JLEV)+ZTHETALF(JLON,JLEV+1)) * 2._JPRB
 
     ZDIFFH = ZDTL +  ZCTO  *ZDQW
     ZDIFFC = ZDQW - ZQSLTLH*ZDTL
@@ -893,6 +886,9 @@ DO JLEV=KTDIAN,KLEV-1
 
   ENDDO !  JLON=KIDIA, KFDIA
 ENDDO   !  JLEV=KTDIAN,KLEV-1
+DO JLON=KIDIA,KFDIA
+   PPRODTH(JLON,KLEV)=PPRODTH(JLON,KLEV-1)
+ENDDO
 
 ! - - - - - - - - - - - - - - - - - - - - - - - - -
 ! ** FIN DES BOUCLES VERTICALES ET HORIZONTALES  **
@@ -1059,6 +1055,26 @@ ENDDO   !  JLEV=KTDIAN,KLEV-1
 !        > SUR LES NIVEAUX DU MODELE).
 !     ------------------------------------------------------------------
 IF (LNEBECT) THEN
+!*
+!     ------------------------------------------------------------------
+!     VI-BIS - ON PASSE SUR LES NIVEAUX PLEINS, CAR ON A FAIT LES
+!            > CALCULS AUX DEMI-NIVEAUX POUR L'ECT (PKTROV, PECT,
+!            > PLMECT), ALORS QU'IL FAUT DES CALCULS SUR LES NIVEAUX
+!            > PLEIN POUR TROUVER "Q1" ET LES (PQLI,PQICE,PNEBS).
+!     ------------------------------------------------------------------
+
+DO JLON=KIDIA,KFDIA
+  ZGKTF  (JLON,KTDIAN)=ZGKTH (JLON,KTDIAN)
+  ZECTF  (JLON,KTDIAN)=PECT  (JLON,KTDIAN)
+  ZLMECTF(JLON,KTDIAN)=PLMECT(JLON,KTDIAN)
+ENDDO
+DO JLEV=KTDIAN+1,KLEV
+  DO JLON=KIDIA,KFDIA
+    ZGKTF  (JLON,JLEV)=(ZGKTH  (JLON,JLEV)+ZGKTH  (JLON,JLEV-1))/2.0_JPRB
+    ZECTF  (JLON,JLEV)=(PECT   (JLON,JLEV)+PECT   (JLON,JLEV-1))/2.0_JPRB
+    ZLMECTF(JLON,JLEV)=(PLMECT (JLON,JLEV)+PLMECT (JLON,JLEV-1))/2.0_JPRB
+  ENDDO
+ENDDO
 
 !     - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !     ** DEBUT DES BOUCLES VERTICALES ET HORIZONTALES   **

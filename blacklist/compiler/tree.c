@@ -509,7 +509,7 @@ BL_Tree *BL_oper(int type, void *first, void *second, void *third)
     pnode->argv = ALLOC(1, sizeof(void *));
     pnode->argv[0] = psym = get_symbol(first); /* symbol table */
     if (BL_undef_warning && psym->flag == BL_UNDEF) {
-      SETMSG1("Variable '%s' is uninitialized",first);
+      SETMSG1("Variable '%s' is uninitialized",(char *)first);
       yyerror(msg);
     }
 
@@ -668,7 +668,7 @@ BL_Tree *BL_oper(int type, void *first, void *second, void *third)
     pnode->argv = ALLOC(2, sizeof(void *));
     pnode->argv[0] = psym = get_symbol(first);  /* symbol table */
     if (psym->flag == BL_REFCONST) {
-      SETMSG1("Attempt to overwrite constant '%s'",first);
+      SETMSG1("Attempt to overwrite constant '%s'",(char *)first);
       yyerror(msg);
     }
     if (BL_nested_ifs >= 0 && psym->flag == BL_UNDEF) {
@@ -699,7 +699,7 @@ BL_Tree *BL_oper(int type, void *first, void *second, void *third)
 	pnode->argv = ALLOC(2, sizeof(void *));
 	pnode->argv[0] = psym = get_symbol(first);  /* symbol table */
 	if (psym->flag == BL_REFCONST) {
-	  SETMSG1("Attempt to overwrite constant '%s'",first);
+	  SETMSG1("Attempt to overwrite constant '%s'",(char *)first);
 	  yyerror(msg);
 	}
 	if (BL_nested_ifs >= 0 && psym->flag == BL_UNDEF) {

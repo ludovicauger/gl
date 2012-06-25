@@ -1,25 +1,4 @@
-!   ############################
-    MODULE MODI_PREP_SEA
-!   ############################
-!
-INTERFACE
-!
-SUBROUTINE PREP_SEA(HPROGRAM,HATMFILE,HATMFILETYPE)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=28),  INTENT(IN)  :: HATMFILE    ! name of the Atmospheric file
-CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
-!
-END SUBROUTINE PREP_SEA
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_SEA
-!     #################################################################################
+!     #########
 SUBROUTINE PREP_SEA(HPROGRAM,HATMFILE,HATMFILETYPE)
 !     #################################################################################
 !
@@ -51,6 +30,7 @@ USE MODD_SURF_ATM_n,     ONLY : CSEA
 USE MODI_PREP_SEAFLUX
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -68,11 +48,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_SEA:PREP_SEA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_SEA',0,ZHOOK_HANDLE)
 IF (CSEA=='SEAFLX') THEN
   CALL PREP_SEAFLUX(HPROGRAM,HATMFILE,HATMFILETYPE)
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_SEA:PREP_SEA',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_SEA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !

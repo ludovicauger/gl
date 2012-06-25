@@ -1,20 +1,4 @@
-!     ###########################
-      MODULE MODI_READ_BINLLVFAST
-!     ###########################
-INTERFACE
-      SUBROUTINE READ_BINLLVFAST(HPROGRAM,HSUBROUTINE,HFILENAME)
-!
-CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM      ! Type of program
-CHARACTER(LEN=6),  INTENT(IN) :: HSUBROUTINE   ! Name of the subroutine to call
-CHARACTER(LEN=28), INTENT(IN) :: HFILENAME     ! Name of the field file.
-!
-!
-END SUBROUTINE READ_BINLLVFAST
-END INTERFACE
-END MODULE MODI_READ_BINLLVFAST
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE READ_BINLLVFAST(HPROGRAM,HSUBROUTINE,HFILENAME)
 !     ##############################################################
 !
@@ -52,6 +36,7 @@ USE MODI_CLOSE_FILE
 USE MODI_PT_BY_PT_TREATMENT
 USE MODI_GET_LUOUT
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -86,7 +71,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    1.      Open the global file
 !             --------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_BINLLVFAST:READ_BINLLVFAST',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_BINLLVFAST',0,ZHOOK_HANDLE)
 CALL OPEN_FILE(HPROGRAM,IGLB,HFILENAME,'UNFORMATTED',HACTION='READ')
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
@@ -139,7 +124,7 @@ CALL CLOSE_FILE (HPROGRAM,IGLB)
 !-------------------------------------------------------------------------------
 !
 DEALLOCATE(ZLLV)
-IF (LHOOK) CALL DR_HOOK('MODI_READ_BINLLVFAST:READ_BINLLVFAST',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_BINLLVFAST',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

@@ -1,52 +1,9 @@
-!##########################
-MODULE MODI_CARBON_EVOL
-!##########################
-!
-INTERFACE
-!
+!     #########
     SUBROUTINE CARBON_EVOL(HRESPSL, HPHOTO, PTSTEP,                           &
-                            PRHOA, PTG, PWG, PWFC, PWWILT, PWSAT, PSAND,       &
-                            PRE25, PLAI, PRESP_BIOMASS_INST, PTURNOVER,        &
-                            PLITTER, PLIGNIN_STRUC , PSOILCARB,                &
-                            PRESP_AUTO, PRESP_ECO                              ) 
-!
-CHARACTER(LEN=3), INTENT(IN) :: HRESPSL                ! Soil Respiration
-!                                                      ! 'DEF' = Norman 1992
-!                                                      ! 'PRM' = Rivalland PhD Thesis (2003)
-!                                                      ! 'CNT' = CENTURY model (Gibelin 2008)
-CHARACTER(LEN=3), INTENT(IN) :: HPHOTO                 ! type of photosynthesis
-!
-REAL, INTENT(IN)             :: PTSTEP                 ! time step
-!
-REAL, DIMENSION(:), INTENT(IN)        :: PRHOA         ! air density (kg/m3)
-REAL, DIMENSION(:,:), INTENT(IN)      :: PTG           ! soil layer average temperatures (K)
-REAL, DIMENSION(:,:), INTENT(IN)      :: PWG           ! soil liquid volumetric water content (m3/m3)
-REAL, DIMENSION(:,:), INTENT(IN)      :: PWFC          ! field capacity profile (m3/m3)
-REAL, DIMENSION(:,:), INTENT(IN)      :: PWWILT        ! wilting point profile (m3/m3)
-REAL, DIMENSION(:,:), INTENT(IN)      :: PWSAT         ! porosity profile (m3/m3)
-REAL, DIMENSION(:,:), INTENT(IN)      :: PSAND         ! profile of sand fraction
-!
-REAL,DIMENSION(:), INTENT(IN)         :: PRE25         ! Ecosystem respiration parameter (kg m-2 s-1)
-REAL, DIMENSION(:), INTENT(IN)        :: PLAI          ! leaf area index
-REAL, DIMENSION(:,:), INTENT(IN)      :: PRESP_BIOMASS_INST ! instantaneous respiration of biomass (kgCO2/kgair m/s)
-REAL, DIMENSION(:,:), INTENT(IN)      :: PTURNOVER     ! biomass turnover going into litter
-REAL, DIMENSION(:,:,:), INTENT(INOUT) :: PLITTER       ! litter pools
-REAL, DIMENSION(:,:), INTENT(INOUT)   :: PLIGNIN_STRUC ! L/C ratio in structural litter
-REAL, DIMENSION(:,:), INTENT(INOUT)   :: PSOILCARB     ! soil carbon pools
-REAL, DIMENSION(:), INTENT(OUT)       :: PRESP_AUTO    ! autotrophic respiration (kgCO2/kgair m/s)
-REAL, DIMENSION(:), INTENT(OUT)       :: PRESP_ECO     ! total ecosystem respiration (kgCO2/kgair m/s)
-!
-END SUBROUTINE CARBON_EVOL
-!
-END INTERFACE
-!
-END MODULE MODI_CARBON_EVOL
-!   ###############################################################
-    SUBROUTINE CARBON_EVOL(HRESPSL, HPHOTO, PTSTEP,                           &
-                            PRHOA, PTG, PWG, PWFC, PWWILT, PWSAT, PSAND,       &
-                            PRE25, PLAI, PRESP_BIOMASS_INST, PTURNOVER,        &
-                            PLITTER, PLIGNIN_STRUC , PSOILCARB,                &
-                            PRESP_AUTO, PRESP_ECO                              ) 
+                             PRHOA, PTG, PWG, PWFC, PWWILT, PWSAT, PSAND,       &
+                             PRE25, PLAI, PRESP_BIOMASS_INST, PTURNOVER,        &
+                             PLITTER, PLIGNIN_STRUC , PSOILCARB,                &
+                             PRESP_AUTO, PRESP_ECO                              )  
 !   ###############################################################
 !!****  *CARBON EVOL*
 !!
@@ -83,6 +40,7 @@ END MODULE MODI_CARBON_EVOL
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    22/06/09
+!!      S.QUEGUINER 09/2011 Cas 'DEF'- condition si LAI=UNDEF->ZRESP_SOIL_TOT=0
 !!
 !-------------------------------------------------------------------------------
 !
@@ -94,10 +52,12 @@ USE MODD_CSTS,           ONLY : XDAY, XTT
 !USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 !
-USE MODI_CARBON_CONTROL
+USE MODI_CONTROL_MOIST_FUNC
+USE MODI_CONTROL_TEMP_FUNC
 USE MODI_CARBON_LITTER
 USE MODI_CARBON_SOIL
 
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -150,7 +110,7 @@ REAL, DIMENSION(SIZE(PSOILCARB,1)) :: ZRESP_HETERO_DAY_SOIL
 !                  soil heterotrophic respiration (gC/m2/day)
 !
 REAL, DIMENSION(SIZE(PLIGNIN_STRUC,1),SIZE(PLIGNIN_STRUC,2)) :: ZCONTROL_MOIST, &
-                                                                 ZCONTROL_TEMP 
+                                                                  ZCONTROL_TEMP  
 !                  ZCONTROL_MOIST = moisture control of heterotrophic respiration
 !                  ZCONTROL_TEMP = temperature control of heterotrophic respiration
 !
@@ -162,7 +122,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*      1.     Preliminaries
 !              -------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_CARBON_EVOL:CARBON_EVOL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CARBON_EVOL',0,ZHOOK_HANDLE)
 ZRESP_SOIL_TOT(:)          = XUNDEF
 ZRESP_AUTO_ABOVE(:)        = XUNDEF
 ZRESP_HETERO(:)            = XUNDEF
@@ -204,9 +164,12 @@ PRESP_AUTO(:)=SUM(PRESP_BIOMASS_INST,2)
 IF (HRESPSL == 'DEF') THEN
 
   ! Soil respiration from Norman et al 1992 (kgCO2/kgair m/s)
-
-  ZRESP_SOIL_TOT(:) = 4.4E-8 / PRHOA * &
-                       (13.5+5.4*PLAI(:))*PWG(:,1) * 2.**(0.1*(ZT2(:)-25.0)) 
+  WHERE (PLAI == XUNDEF)
+    ZRESP_SOIL_TOT(:) = 0.0
+  ELSEWHERE
+    ZRESP_SOIL_TOT(:) = 4.4E-8 / PRHOA * &
+                       (13.5+5.4*PLAI(:))*PWG(:,1) * 2.**(0.1*(ZT2(:)-25.0))  
+  ENDWHERE
 
   ! RESP_ECO is diagnosed from RESP_SOIL_TOT and RESP_AUTO_ABOVE
 
@@ -233,22 +196,22 @@ ELSE IF (HRESPSL == 'CNT') THEN
   ZCONTROL_MOIST(:,2) = CONTROL_MOIST_FUNC (PWG(:,2),PWWILT(:,2),PWFC(:,2),PWSAT(:,2))
   
   CALL CARBON_LITTER (PTSTEP,PTURNOVER,PLITTER,PLIGNIN_STRUC,                 &
-                    ZCONTROL_TEMP,ZCONTROL_MOIST,                              &
-                    ZRESP_HETERO_DAY_LITTER,ZSOILCARBON_INPUT) 
+                     ZCONTROL_TEMP,ZCONTROL_MOIST,                              &
+                     ZRESP_HETERO_DAY_LITTER,ZSOILCARBON_INPUT)  
 
   CALL CARBON_SOIL (PTSTEP,PSAND(:,2),ZSOILCARBON_INPUT,                      &
-                    ZCONTROL_TEMP,ZCONTROL_MOIST,PSOILCARB,ZRESP_HETERO_DAY_SOIL) 
+                     ZCONTROL_TEMP,ZCONTROL_MOIST,PSOILCARB,ZRESP_HETERO_DAY_SOIL)  
 
   ! Transform units : gC/m2/day -> kgCO2/kgair m/s
   ZRESP_HETERO(:) = (ZRESP_HETERO_DAY_LITTER(:) + ZRESP_HETERO_DAY_SOIL(:)) &
-                      * (XMCO2/XMC) / (1000. * PRHOA(:)* XDAY) 
+                       * (XMCO2/XMC) / (1000. * PRHOA(:)* XDAY)  
   
   ! RESP_ECO is diagnosed from RESP_HETERO and RESP_AUTO
 
   PRESP_ECO(:) = ZRESP_HETERO(:) + PRESP_AUTO(:)
   
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_CARBON_EVOL:CARBON_EVOL',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CARBON_EVOL',1,ZHOOK_HANDLE)
 
 !
 !-----------------------------------------------------------------

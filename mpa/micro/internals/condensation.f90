@@ -1,5 +1,5 @@
 !     ######spl
-    SUBROUTINE CONDENSATION( KIU, KJU, KKU, KIB, KIE, KJB, KJE, KKB, KKE,          &
+    SUBROUTINE CONDENSATION( KIU, KJU, KKU, KIB, KIE, KJB, KJE, KKB, KKE, KKL,     &
        PPABS, PZZ, PT, PRV, PRC, PRI, PSIGS, PMFCONV, PCLDFR, PSIGRC, OUSERI,      &
        OSIGMAS, PSIGQSAT )
     USE PARKIND1, ONLY : JPRB
@@ -52,12 +52,20 @@
 !!     S.Malardel : 05.2006 : Correction sur le calcul de la fonction de
 !!                                         Bougeault F2
 !!     S. Riette, 18 May 2010 : PSIGQSAT is added
+!!     S. Riette, 11 Oct 2011 : MIN function in PDF for continuity
+!!                              modification of minimum value for Rc+Ri to create cloud and minimum value for sigma
+!!                              Use of guess point as a starting point instead of liquid point
+!!                              Better computation of ZCPH and dRsat/dT
+!!                              Set ZCOND to zero if PCLDFR==0
+!!                              Safety limitation to .99*Pressure for saturation vapour pressure
+!!      2012-02 Y. Seity,  add possibility to run with reversed vertical levels
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
 USE MODD_CST
+USE MODD_PARAMETERS
 !
 IMPLICIT NONE
 !
@@ -73,6 +81,7 @@ INTEGER,                      INTENT(IN)    :: KJB    ! value of the first point
 INTEGER,                      INTENT(IN)    :: KJE    ! value of the last  point in y
 INTEGER,                      INTENT(IN)    :: KKB    ! value of the first point in z
 INTEGER,                      INTENT(IN)    :: KKE    ! value of the last  point in z
+INTEGER,                      INTENT(IN)    :: KKL    ! +1 if grid goes from ground to atmosphere top, -1 otherwise
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PPABS  ! pressure (Pa)
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PZZ    ! height of model levels (m)
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PT     ! grid scale T  (K)
@@ -94,13 +103,13 @@ REAL, DIMENSION(KIU,KJU,KKU), INTENT(OUT)   :: PSIGRC ! s r_c / sig_s^2
 !
 !*       0.2   Declarations of local variables :
 !
-INTEGER  :: JI, JJ, JK, JKP, JKM  ! loop index
+INTEGER  :: JI, JJ, JK, JKP, JKM, IKTB, IKTE    ! loop index
 REAL, DIMENSION(KIU,KJU,KKU) :: ZTLK, ZRT       ! work arrays for T_l and total water mixing ratio
 REAL, DIMENSION(KIU,KJU,KKU) :: ZL              ! length scale
 INTEGER, DIMENSION(KIU,KJU)  :: ITPL            ! top levels of troposphere 
 REAL,    DIMENSION(KIU,KJU)  :: ZTMIN           ! minimum Temp. related to ITPL
 !
-REAL :: ZTEMP, ZLV, ZLS, ZTL, ZPV, ZQSL, ZPIV, ZQSI, ZFRAC, ZCOND, ZCPD ! thermodynamics
+REAL :: ZTEMP, ZLV, ZLS, ZPV, ZQSL, ZPIV, ZQSI, ZFRAC, ZCOND, ZCPD ! thermodynamics
 REAL :: ZLL, DZZ, ZZZ                           ! used for length scales 
 REAL :: ZAH, ZA, ZB, ZSBAR, ZQ1, ZSIGMA, ZDRW, ZDTL, ZSIG_CONV ! related to computation of Sig_s
 !
@@ -132,13 +141,17 @@ REAL :: ZINC
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CONDENSATION',0,ZHOOK_HANDLE)
+
+IKTB=1+JPVEXT              
+IKTE=KKU-JPVEXT
+
 PCLDFR(:,:,:) = 0. ! Initialize values
 PSIGRC(:,:,:) = 0. ! Initialize values
 !
 !
 !-------------------------------------------------------------------------------
 ! store total water mixing ratio
-DO JK=KKB,KKE
+DO JK=IKTB,IKTE
   DO JJ=KJB,KJE
     DO JI=KIB,KIE
       ZRT(JI,JJ,JK)  = PRV(JI,JJ,JK) + PRC(JI,JJ,JK) + PRI(JI,JJ,JK)
@@ -148,7 +161,7 @@ END DO
 !-------------------------------------------------------------------------------
 ! Preliminary calculations needed for computing the "turbulent part" of Sigma_s
 IF ( .NOT. OSIGMAS ) THEN
-  DO JK=KKB,KKE
+  DO JK=IKTB,IKTE
     DO JJ=KJB,KJE
       DO JI=KIB,KIE
         ZTEMP  = PT(JI,JJ,JK)
@@ -156,7 +169,7 @@ IF ( .NOT. OSIGMAS ) THEN
         ZLV    = XLVTT + ( XCPV - XCL ) * ( ZTEMP - XTT )
         ZLS    = XLSTT + ( XCPV - XCI ) * ( ZTEMP - XTT )
         ! store temperature at saturation
-        ZCPD           = XCPD + ZRT(JI,JJ,JK) * XCPV
+        ZCPD           = XCPD + XCPV*PRV(JI,JJ,JK) + XCL*PRC(JI,JJ,JK) + XCI*PRI(JI,JJ,JK)
         ZTLK(JI,JJ,JK) = ZTEMP - ZLV*PRC(JI,JJ,JK)/ZCPD - ZLS*PRI(JI,JJ,JK)/ZCPD
       END DO
     END DO
@@ -164,7 +177,7 @@ IF ( .NOT. OSIGMAS ) THEN
 ! Determine tropopause/inversion  height from minimum temperature
   ITPL(:,:)  = KIB+1
   ZTMIN(:,:) = 400.
-  DO JK = KKB+1,KKE-1
+  DO JK = IKTB+1,IKTE-1
     DO JJ=KJB,KJE
       DO JI=KIB,KIE
         IF ( PT(JI,JJ,JK) < ZTMIN(JI,JJ) ) THEN
@@ -176,7 +189,7 @@ IF ( .NOT. OSIGMAS ) THEN
   END DO
 ! Set the mixing length scale
   ZL(:,:,KKB) = 20.
-  DO JK = KKB+1,KKE
+  DO JK = KKB+KKL,KKE,KKL
     DO JJ=KJB,KJE
       DO JI=KIB,KIE
 ! free troposphere
@@ -187,7 +200,7 @@ IF ( .NOT. OSIGMAS ) THEN
         IF ( ZL0 > ZZZ ) ZL(JI,JJ,JK) = ZZZ
 ! gradual decrease of length-scale near and above tropopause
         IF ( ZZZ > 0.9*(PZZ(JI,JJ,JKP)-PZZ(JI,JJ,KKB)) ) &
-             ZL(JI,JJ,JK) = .6 * ZL(JI,JJ,JK-1)
+             ZL(JI,JJ,JK) = .6 * ZL(JI,JJ,JK-KKL)
       END DO
     END DO
   END DO
@@ -195,9 +208,9 @@ END IF
 !-------------------------------------------------------------------------------
 !
 !
-DO JK=KKB,KKE
-  JKP=MIN(JK+1,KKE)
-  JKM=MAX(JK-1,KKB)
+DO JK=IKTB,IKTE
+  JKP=MAX(MIN(JK+KKL,IKTE),IKTB)
+  JKM=MAX(MIN(JK-KKL,IKTE),IKTB) 
   DO JJ=KJB,KJE
     DO JI=KIB,KIE
       ! latent heats
@@ -206,30 +219,29 @@ DO JK=KKB,KKE
       ZLV    = XLVTT + ( XCPV - XCL ) * ( ZTEMP - XTT )
       ZLS    = XLSTT + ( XCPV - XCI ) * ( ZTEMP - XTT )
 
-      ZCPD   = XCPD + ZRT(JI,JJ,JK) * XCPV
-! temperature at saturation
-      ZTL    = ZTEMP - ZLV*PRC(JI,JJ,JK)/ZCPD - ZLS*PRI(JI,JJ,JK)/ZCPD
+      ZCPD   = XCPD + XCPV*PRV(JI,JJ,JK) + XCL*PRC(JI,JJ,JK) + XCI*PRI(JI,JJ,JK)
 ! saturated water vapor mixing ratio over liquid water
-      ZPV    = EXP( XALPW - XBETAW / ZTL - XGAMW * LOG( ZTL ) )
+      ZPV    = MIN(EXP( XALPW - XBETAW / ZTEMP - XGAMW * LOG( ZTEMP ) ), .99*PPABS(JI,JJ,JK))
       ZQSL   = XRD / XRV * ZPV / ( PPABS(JI,JJ,JK) - ZPV )
 
 ! saturated water vapor mixing ratio over ice
-      ZPIV   = EXP( XALPI - XBETAI / ZTL - XGAMI * LOG( ZTL ) )
+      ZPIV   = MIN(EXP( XALPI - XBETAI / ZTEMP - XGAMI * LOG( ZTEMP ) ), .99*PPABS(JI,JJ,JK))
       ZQSI   = XRD / XRV * ZPIV / ( PPABS(JI,JJ,JK) - ZPIV )
 
 ! interpolate between liquid and solid as function of temperature
-      ZFRAC = ( 273.16 - ZTL ) / 20.  ! liquid/solid fraction
+      ZFRAC = ( 273.16 - ZTEMP ) / 20.  ! liquid/solid fraction
       ZFRAC = MAX( 0., MIN(1., ZFRAC ) )
       IF(.NOT. OUSERI) ZFRAC=0.
       ZQSL = ( 1. - ZFRAC ) * ZQSL + ZFRAC * ZQSI
       ZLV  = ( 1. - ZFRAC ) * ZLV  + ZFRAC * ZLS
 
 ! coefficients a and b
-      ZAH  = ZLV * ZQSL / ( XRV * ZTL**2 )
+      ZAH  = ZLV * ZQSL / ( XRV * ZTEMP**2 ) * (XRV * ZQSL / XRD + 1.)
       ZA   = 1. / ( 1. + ZLV/ZCPD * ZAH )
       ZB   = ZAH * ZA
 
-      ZSBAR = ZA * ( ZRT(JI,JJ,JK) - ZQSL )
+      ZSBAR = ZA * ( ZRT(JI,JJ,JK) - ZQSL + &
+                   & ZAH * ZLV * (PRC(JI,JJ,JK)+PRI(JI,JJ,JK)) / ZCPD)
 
 ! switch to take either present computed value of SIGMAS
 ! or that of Meso-NH turbulence scheme
@@ -254,7 +266,7 @@ DO JK=KKB,KKE
              ZA*ZA*ZDRW*ZDRW - 2.*ZA*ZB*ZDRW*ZDTL + ZB*ZB*ZDTL*ZDTL) + &
              ZSIG_CONV * ZSIG_CONV ) )
       END IF
-      ZSIGMA= MAX( 1.E-6, ZSIGMA )
+      ZSIGMA= MAX( 1.E-10, ZSIGMA )
 
 ! normalized saturation deficit
       ZQ1   = ZSBAR/ZSIGMA
@@ -264,7 +276,7 @@ DO JK=KKB,KKE
 
 ! total condensate
       IF (ZQ1 > 0. .AND. ZQ1 <= 2 ) THEN
-        ZCOND = EXP(-1.)+.66*ZQ1+.086*ZQ1*ZQ1
+        ZCOND = MIN(EXP(-1.)+.66*ZQ1+.086*ZQ1**2, 2.) ! We use the MIN function for continuity
       ELSE IF (ZQ1 > 2.) THEN
         ZCOND = ZQ1
       ELSE
@@ -272,9 +284,12 @@ DO JK=KKB,KKE
       ENDIF
       ZCOND = ZCOND * ZSIGMA
 
-      IF ( ZCOND < 1.E-6 ) THEN
+      IF ( ZCOND < 1.E-12 ) THEN
         ZCOND = 0.
         PCLDFR(JI,JJ,JK) = 0.
+      ENDIF
+      IF (PCLDFR(JI,JJ,JK)==0.) THEN
+        ZCOND=0.
       ENDIF
 
       PRC(JI,JJ,JK) = (1.-ZFRAC) * ZCOND ! liquid condensate

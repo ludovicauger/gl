@@ -1,25 +1,4 @@
-!     ########################
-      MODULE MODI_SUBSCALE_AOS
-!     ########################
-INTERFACE
-      SUBROUTINE SUBSCALE_AOS(OZ0EFFI,OZ0EFFJ,PSEA)
-LOGICAL, DIMENSION(:), INTENT(OUT) :: OZ0EFFI! .T. : the z0eff coefficients
-!                                            ! are computed at grid point
-!                                            ! .F. : not enough sub-grid
-!                                            ! information avalaible to
-!                                            ! compute the coefficients
-LOGICAL, DIMENSION(:), INTENT(OUT) :: OZ0EFFJ! .T. : the z0eff coefficients
-!                                            ! are computed at grid point
-!                                            ! .F. : not enough sub-grid
-!                                            ! information avalaible to
-!                                            ! compute the coefficients
-REAL,    DIMENSION(:), INTENT(IN)  :: PSEA   ! sea fraction
-
-!
-END SUBROUTINE SUBSCALE_AOS
-END INTERFACE
-END MODULE MODI_SUBSCALE_AOS
-!     #############################################
+!     #########
       SUBROUTINE SUBSCALE_AOS(OZ0EFFI,OZ0EFFJ,PSEA)
 !     #############################################
 !
@@ -59,14 +38,16 @@ USE MODD_PGDWORK,        ONLY : NSSO, XSSQO, LSSQO
 USE MODD_PGD_GRID,       ONLY : NL, CGRID, XGRID_PAR, NGRID_PAR
 USE MODD_SURF_ATM_GRID_n, ONLY : XMESH_SIZE
 USE MODD_SURF_ATM_SSO_n,  ONLY : XAOSIP, XAOSIM, XAOSJP, XAOSJM, &
-                                 XHO2IP, XHO2IM, XHO2JP, XHO2JM, &
-                                 XAVG_ZS 
+                                  XHO2IP, XHO2IM, XHO2JP, XHO2JM, &
+                                  XAVG_ZS  
 !
 USE MODI_GET_ADJACENT_MESHES
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_GET_MESH_DIM
 IMPLICIT NONE
 !
 !*    0.1    Declaration of dummy arguments
@@ -148,7 +129,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    1.1    Occurence of computation of the coefficients
 !            --------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SUBSCALE_AOS:SUBSCALE_AOS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SUBSCALE_AOS',0,ZHOOK_HANDLE)
 OZ0EFFI(:)=.FALSE.
 OZ0EFFJ(:)=.FALSE.
 !
@@ -173,17 +154,17 @@ ZSLOPEJP(0) = 0.
 DO JL=1,NL
   IF (IRIGHT(JL)/=0 .AND. ILEFT(JL)/=0) THEN
     ZSLOPEIP(JL) =  0.5 * ( XAVG_ZS(IRIGHT(JL)) - XAVG_ZS(JL) ) &
-                         / ( 0.5 * (ZDX(IRIGHT(JL)) + ZDX(JL)) ) &
-                   + 0.5 * ( XAVG_ZS(JL) - XAVG_ZS(ILEFT (JL)) ) &
-                         / ( 0.5 * (ZDX(JL)  + ZDX(ILEFT(JL))) ) 
+                          / ( 0.5 * (ZDX(IRIGHT(JL)) + ZDX(JL)) ) &
+                    + 0.5 * ( XAVG_ZS(JL) - XAVG_ZS(ILEFT (JL)) ) &
+                          / ( 0.5 * (ZDX(JL)  + ZDX(ILEFT(JL))) )  
   ELSE
     ZSLOPEIP(JL) = 0.
   END IF
   IF (ITOP(JL)/=0 .AND. IBOTTOM(JL)/=0) THEN
     ZSLOPEJP(JL) =  0.5 * ( XAVG_ZS(ITOP(JL))     - XAVG_ZS(JL) ) &
-                         / ( 0.5 * (ZDY(ITOP(JL))     + ZDY(JL)) ) &
-                   + 0.5 * ( XAVG_ZS(JL) - XAVG_ZS(IBOTTOM (JL)) ) &
-                         / ( 0.5 * (ZDY(JL)  + ZDY(IBOTTOM(JL))) ) 
+                          / ( 0.5 * (ZDY(ITOP(JL))     + ZDY(JL)) ) &
+                    + 0.5 * ( XAVG_ZS(JL) - XAVG_ZS(IBOTTOM (JL)) ) &
+                          / ( 0.5 * (ZDY(JL)  + ZDY(IBOTTOM(JL))) )  
   ELSE
     ZSLOPEJP(JL) = 0.
   END IF
@@ -284,7 +265,7 @@ DO JL=1,NL
 !*    3.4.2  A/S term
 !
         ZSSAOS =  XSSQO(INEXT,JJSS,IL) - XSSQO(JISS,JJSS,JL) &
-                 - ZSLOPE * ZDXEFF * JNEXT 
+                  - ZSLOPE * ZDXEFF * JNEXT  
         IF (ZSSAOS>0.) ZAIP=ZAIP+ZSSAOS
         IF (ZSSAOS<0.) ZAIM=ZAIM-ZSSAOS
 !
@@ -410,7 +391,7 @@ DO JL=1,NL
 !*    4.4.2  A/S term
 !
         ZSSAOS =  XSSQO(JISS,INEXT,IL) - XSSQO(JISS,JJSS,JL) &
-                 - ZSLOPE * ZDYEFF * JNEXT 
+                  - ZSLOPE * ZDYEFF * JNEXT  
         IF (ZSSAOS>0.) ZAJP=ZAJP+ZSSAOS
         IF (ZSSAOS<0.) ZAJM=ZAJM-ZSSAOS
 !
@@ -464,7 +445,7 @@ DO JL=1,NL
 !            ---------------
 !
 END DO
-IF (LHOOK) CALL DR_HOOK('MODI_SUBSCALE_AOS:SUBSCALE_AOS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SUBSCALE_AOS',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

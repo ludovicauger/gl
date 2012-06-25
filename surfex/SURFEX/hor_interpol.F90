@@ -1,25 +1,4 @@
-!   #########################
-    MODULE MODI_HOR_INTERPOL
-!   #########################
-!
-INTERFACE
-!
-SUBROUTINE HOR_INTERPOL(KLUOUT,PFIELDIN,PFIELDOUT)
-!
-!*      0.1    declarations of arguments
-!
-INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-REAL, POINTER, DIMENSION(:,:)   :: PFIELDIN  ! field to interpolate horizontally
-REAL, DIMENSION(:,:), INTENT(OUT)   :: PFIELDOUT ! interpolated field
-!
-END SUBROUTINE HOR_INTERPOL
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_HOR_INTERPOL
-!     #################################################################################
+!     #########
 SUBROUTINE HOR_INTERPOL(KLUOUT,PFIELDIN,PFIELDOUT)
 !     #################################################################################
 !
@@ -51,14 +30,17 @@ USE MODD_PREP,       ONLY : CINGRID_TYPE, CINTERP_TYPE
 USE MODI_HOR_INTERPOL_GAUSS
 USE MODI_HOR_INTERPOL_ROTLATLON
 USE MODI_HOR_INTERPOL_AROME
-USE MODI_HOR_INTERPOL_NONE
 USE MODI_HOR_INTERPOL_CONF_PROJ
 USE MODI_HOR_INTERPOL_CARTESIAN
 USE MODI_HOR_INTERPOL_LATLON
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_ABOR1_SFX
+!
+USE MODI_HOR_INTERPOL_NONE
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -74,7 +56,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_HOR_INTERPOL:HOR_INTERPOL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL',0,ZHOOK_HANDLE)
 SELECT CASE (CINTERP_TYPE)
 !
 !*      1.     Interpolation with horibl (from gaussian, Legendre or regular grid)
@@ -146,7 +128,7 @@ SELECT CASE (CINTERP_TYPE)
     CALL ABOR1_SFX('HOR_INTERPOL: WRONG INTERPOLATION TYPE'//CINTERP_TYPE)
 
 END SELECT
-IF (LHOOK) CALL DR_HOOK('MODI_HOR_INTERPOL:HOR_INTERPOL',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 END SUBROUTINE HOR_INTERPOL

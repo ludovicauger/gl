@@ -27,7 +27,8 @@ subroutine bgevecs
 
 !   Modifications.
 !   --------------
-!        Original  07-09-01
+!      Original  07-09-01
+!      L. Berre  2011       Use depart. from ens. mean (and div. by N-1)
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -158,8 +159,10 @@ DO jdate=1,JB_STRUCT%WJBCONF%N_BGDATES
     ZSP3MEM(:,:,:,jmember)     = SPA3(:,:,:)
     ZSP2MEM(:,1:NFD2D,jmember) = SPA2(:,1:NFD2D)
 
-    ZSP3MEAN(:,:,:)     = ZSP3MEAN(:,:,:)     + ZSP3MEM(:,:,:,jmember)/JB_STRUCT%WJBCONF%N_BGMEMBERS
-    ZSP2MEAN(:,1:NFD2D) = ZSP2MEAN(:,1:NFD2D) + ZSP2MEM(:,1:NFD2D,jmember)/JB_STRUCT%WJBCONF%N_BGMEMBERS
+    ZSP3MEAN(:,:,:)     = ZSP3MEAN(:,:,:)     + &
+&                          ZSP3MEM(:,:,:,jmember)/REAL(JB_STRUCT%WJBCONF%N_BGMEMBERS,JPRB)
+    ZSP2MEAN(:,1:NFD2D) = ZSP2MEAN(:,1:NFD2D) + &
+&                          ZSP2MEM(:,1:NFD2D,jmember)/REAL(JB_STRUCT%WJBCONF%N_BGMEMBERS,JPRB)
 
   ENDDO
 
@@ -192,7 +195,7 @@ L131TL=LL131TL
 LOBS=LLOBS
 NSSBGV_COUNT=0
 
-!--- Divide sum of squares by the number of vectors
+!--- Divide sum of squares by the number of vectors minus 1
 
 zrnbg = 1.0_JPRB/real(NBGVECS-1,JPRB)
 call scaleae (zrnbg)

@@ -33,6 +33,8 @@ IMPLICIT NONE
 !
 CHARACTER(LEN=28) :: CFILE_ISBA     ! input file name
 CHARACTER(LEN=6)  :: CTYPE          ! input file type
+CHARACTER(LEN=28) :: CFILE_SNOW     ! input file name for Snow
+CHARACTER(LEN=6)  :: CTYPE_SNOW     ! input file type for Snow
 CHARACTER(LEN=28) :: CFILE_HUG      ! input file name for Wg, Wgi
 CHARACTER(LEN=6)  :: CTYPE_HUG      ! input file type for Wg, Wgi
 CHARACTER(LEN=28) :: CFILE_TG       ! input file name for Tg
@@ -54,20 +56,28 @@ REAL              :: XTG_SURF       ! surface temperature
 REAL              :: XTG_ROOT       ! root layer temperature
 REAL              :: XTG_DEEP       ! deep layer temperature
 !
-!
-REAL              :: XWSNOW         ! Snow reservoir
-REAL              :: XRSNOW         ! snow density
-REAL              :: XTSNOW         ! snow temperature
-REAL              :: XASNOW         ! snow albedo
-!
-!
 REAL              :: XWR_DEF        ! default for leaves interception reservoir
 !--------------------------------------------------------------------------
 !
 !* normalized dimensions for interpolation grids for soil
 INTEGER, PARAMETER           :: NGRID_LEVEL = 20
 REAL, DIMENSION(NGRID_LEVEL) :: XGRID_SOIL = (/ 0., 0.01, 0.02, 0.05, 0.1, 0.2,&
-   0.4, 0.7, 1., 1.3, 1.6, 2., 2.5, 3., 3.5, 4., 5., 6., 8., 10.  /) 
+    0.4, 0.7, 1., 1.3, 1.6, 2., 2.5, 3., 3.5, 4., 5., 6., 8., 10.  /)  
+!
+!--------------------------------------------------------------------------
+!
+! Parameter for snow field uniforn initialization
+!
+LOGICAL :: LSNOW_IDEAL 
+!
+REAL, DIMENSION(:), POINTER :: XWSNOW         ! Snow reservoir
+REAL, DIMENSION(:), POINTER :: XRSNOW         ! snow density
+REAL, DIMENSION(:), POINTER :: XTSNOW         ! snow temperature
+REAL, DIMENSION(:), POINTER :: XSG1SNOW
+REAL, DIMENSION(:), POINTER :: XSG2SNOW
+REAL, DIMENSION(:), POINTER :: XHISTSNOW
+REAL, DIMENSION(:), POINTER :: XAGESNOW
+REAL                  :: XASNOW         ! snow albedo
 !
 !--------------------------------------------------------------------------
 !

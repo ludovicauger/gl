@@ -44,6 +44,8 @@ REAL, DIMENSION(:), ALLOCATABLE   :: XSUMVAL3
                             ! Sum of cube data in each mesh                            
 REAL, DIMENSION(:,:), ALLOCATABLE :: XSUMCOVER
                             ! Sum of each cover type data in each mesh
+REAL, DIMENSION(:,:), ALLOCATABLE :: XTNG
+                            ! for flake
 INTEGER, DIMENSION(:), ALLOCATABLE:: NSIZE
 !                          ! Number of points inside each mesh of the domain
 !

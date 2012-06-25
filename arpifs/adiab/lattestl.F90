@@ -1,5 +1,5 @@
 SUBROUTINE LATTESTL(KST,KPROF,PDTS2,PBDT,PESGP,PESGM,&
- & POROG,POROGL,POROGM,PSDIV0,PSDVBC,PRES0,PGMVS, &
+ & POROGL,POROGM,PSDIV0,PSDVBC,PRES0,PGMVS, &
  & PGMV,PGMVT1S,PB1,PB2, &
  & PSDVBC5,PRES5,PGMV5,PGMV5S)
 
@@ -50,10 +50,9 @@ SUBROUTINE LATTESTL(KST,KPROF,PDTS2,PBDT,PESGP,PESGM,&
 !                        divergence, zbt*(c**2/GM**2) if semi-implicit
 !                        scheme with reduced divergence, where zbt
 !                        is equal to PDTS2*BETADT (BETADT is in YOMDYN) or zero
-!                        according to the value of CDCONF.
+!                        according to the value of configuration.
 !          PESGP       - (1 + uncentering factor).
 !          PESGM       - (1 - uncentering factor).
-!          POROG       - surface orography.
 !          POROGL      - Zonal derivative of orography.
 !          POROGM      - Meridian derivative of orography.
 !          PSDIV0      - SI term at time t for continuity equation (Nu*D).
@@ -97,8 +96,6 @@ SUBROUTINE LATTESTL(KST,KPROF,PDTS2,PBDT,PESGP,PESGM,&
 
 !     Modifications.
 !     --------------
-!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!      R. El Khatib : 01-08-07 Pruning options
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !      K. Yessad May 2009: rewrite to match the current direct code.
@@ -133,7 +130,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS2
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBDT(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGM 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDIV0(NPROMA) 

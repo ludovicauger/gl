@@ -1,8 +1,8 @@
 !#########################################################
 SUBROUTINE INIT_SURF_TRIP_n(HPROGRAM, KI, KSW, ORESTART, KYEAR,     &
-                             KMONTH, PDURATION, KTRIP_MONTH,        &
-                             KTRIP_COUNT, PZENITH, PSW_BANDS,       &
-                             PEMIS, PTSRAD, PDIR_ALB, PSCA_ALB      ) 
+                              KMONTH, PDURATION, KTRIP_MONTH,        &
+                              KTRIP_COUNT, PZENITH, PSW_BANDS,       &
+                              PEMIS, PTSRAD, PDIR_ALB, PSCA_ALB      )  
 !#########################################################
 !
 !!****  *INIT_SURF_TRIP_n* - routine to initialize the SURFACE-TRIP coupling
@@ -43,6 +43,11 @@ USE MODI_GET_CONF_ISBA_n
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
+USE MODI_INI_CSTS
+USE MODI_INIT_COUPLING_SURF_TRIP_n
+USE MODI_INIT_TRIP_n
 !
 IMPLICIT NONE
 !
@@ -113,7 +118,7 @@ ELSE
 ! * 3. Test and initialyse Surface-TRIP coupling
 !
   CALL INIT_COUPLING_SURF_TRIP_n(HPROGRAM,KI,KSW,LFLOOD,YGRID,IDIMTAB,PZENITH,&
-                                   PSW_BANDS,PEMIS,PTSRAD,PDIR_ALB,PSCA_ALB    ) 
+                                    PSW_BANDS,PEMIS,PTSRAD,PDIR_ALB,PSCA_ALB    )  
 !          
 ENDIF
 IF (LHOOK) CALL DR_HOOK('INIT_SURF_TRIP_N',1,ZHOOK_HANDLE)

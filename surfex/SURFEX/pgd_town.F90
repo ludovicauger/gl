@@ -1,21 +1,4 @@
-!     #######################
-      MODULE MODI_PGD_TOWN
-!     #######################
-INTERFACE
-      SUBROUTINE PGD_TOWN(HPROGRAM,OECOCLIMAP,OGARDEN)
-!
-!
-CHARACTER(LEN=6), INTENT(IN)  :: HPROGRAM   ! program calling surf. schemes
-LOGICAL,          INTENT(IN)  :: OECOCLIMAP ! T if parameters are computed with ecoclimap
-!                                           ! F if all parameters must be specified
-LOGICAL,          INTENT(IN)  :: OGARDEN    ! T if urban green areas
-!
-END SUBROUTINE PGD_TOWN
-!
-END INTERFACE
-END MODULE MODI_PGD_TOWN
-!
-!     #############################################################
+!     #########
       SUBROUTINE PGD_TOWN(HPROGRAM,OECOCLIMAP,OGARDEN)
 !     #############################################################
 !
@@ -54,6 +37,7 @@ USE MODD_SURF_ATM_n, ONLY : CTOWN
 !
 USE MODI_PGD_TEB
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -78,17 +62,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       2.     Selection of surface scheme
 !               ---------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_TOWN:PGD_TOWN',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_TOWN',0,ZHOOK_HANDLE)
 IF (CTOWN=='NONE  ') THEN
-  IF (LHOOK) CALL DR_HOOK('MODI_PGD_TOWN:PGD_TOWN',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('PGD_TOWN',1,ZHOOK_HANDLE)
   RETURN
 ELSE IF (CTOWN=='FLUX  ') THEN
-  IF (LHOOK) CALL DR_HOOK('MODI_PGD_TOWN:PGD_TOWN',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('PGD_TOWN',1,ZHOOK_HANDLE)
   RETURN
 ELSE IF (CTOWN=='TEB   ') THEN
   CALL PGD_TEB(HPROGRAM,OECOCLIMAP,OGARDEN)
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_TOWN:PGD_TOWN',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_TOWN',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

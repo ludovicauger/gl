@@ -1,25 +1,4 @@
-!   ############################
-    MODULE MODI_PREP_WATFLUX
-!   ############################
-!
-INTERFACE
-!
-SUBROUTINE PREP_WATFLUX(HPROGRAM,HATMFILE,HATMFILETYPE)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=28),  INTENT(IN)  :: HATMFILE    ! name of the Atmospheric file
-CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
-!
-END SUBROUTINE PREP_WATFLUX
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_WATFLUX
-!     #################################################################################
+!     #########
 SUBROUTINE PREP_WATFLUX(HPROGRAM,HATMFILE,HATMFILETYPE)
 !     #################################################################################
 !
@@ -58,13 +37,16 @@ USE MODN_PREP_WATFLUX
 USE MODD_PREP,           ONLY : XZS_LS
 USE MODD_SURF_ATM,       ONLY : LVERTSHIFT
 USE MODD_WATFLUX_n,      ONLY : XZ0, XTS, LSBL, &
-                                 LINTERPOL_TS,  &
-                                 CINTERPOL_TS,  &
-                                 XTS_MTH 
+                                  LINTERPOL_TS,  &
+                                  CINTERPOL_TS,  &
+                                  XTS_MTH  
 USE MODD_WATFLUX_GRID_n, ONLY : CGRID, XGRID_PAR, XLAT, XLON
 
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_CLEAN_PREP_OUTPUT_GRID
 !
 IMPLICIT NONE
 !
@@ -87,8 +69,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      1.     Default of configuration
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_WATFLUX:PREP_WATFLUX',0,ZHOOK_HANDLE)
 !
+IF (LHOOK) CALL DR_HOOK('PREP_WATFLUX',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 CALL PREP_OUTPUT_GRID(ILUOUT,CGRID,XGRID_PAR,XLAT,XLON)
@@ -151,7 +133,7 @@ ENDIF
 !
 LSBL = LWAT_SBL
 IF (LSBL) CALL PREP_WATFLUX_SBL()
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_WATFLUX:PREP_WATFLUX',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_WATFLUX',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !

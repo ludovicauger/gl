@@ -1,17 +1,4 @@
-!     #########################
-      MODULE MODI_END_IO_SURF_n
-!     #########################
-INTERFACE
-      SUBROUTINE END_IO_SURF_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
-!
-END SUBROUTINE END_IO_SURF_n
-!
-END INTERFACE
-END MODULE MODI_END_IO_SURF_n
-!
-!     #######################################################
+!     #########
       SUBROUTINE END_IO_SURF_n(HPROGRAM)
 !     #######################################################
 !
@@ -46,6 +33,19 @@ END MODULE MODI_END_IO_SURF_n
 !*       0.    DECLARATIONS
 !              ------------
 !
+#ifdef ASC
+USE MODI_END_IO_SURF_ASC_n
+#endif
+#ifdef FA
+USE MODI_END_IO_SURF_FA_n
+#endif
+#ifdef LFI
+USE MODI_END_IO_SURF_LFI_n
+#endif
+#ifdef OL
+USE MODI_END_IO_SURF_OL_n
+#endif
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -63,21 +63,33 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_END_IO_SURF_N:END_IO_SURF_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('END_IO_SURF_N',0,ZHOOK_HANDLE)
 IF (HPROGRAM=='MESONH') THEN
+#ifdef MNH
   CALL MNHEND_IO_SURF_n(HPROGRAM)
+#endif
 ELSEIF (HPROGRAM=='ASCII ') THEN
+#ifdef ASC
   CALL END_IO_SURF_ASC_n(HPROGRAM)
+#endif
 ELSEIF (HPROGRAM=='OFFLIN') THEN
+#ifdef OL
   CALL END_IO_SURF_OL_n(HPROGRAM)
+#endif
 ELSEIF (HPROGRAM=='AROME ') THEN
+#ifdef ARO
   CALL AROEND_IO_SURF_n(HPROGRAM)
+#endif
 ELSEIF (HPROGRAM=='FA    ') THEN
+#ifdef FA
   CALL END_IO_SURF_FA_n(HPROGRAM)
+#endif
 ELSEIF (HPROGRAM=='LFI   ') THEN
+#ifdef LFI
   CALL END_IO_SURF_LFI_n(HPROGRAM)
+#endif
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_END_IO_SURF_N:END_IO_SURF_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('END_IO_SURF_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

@@ -7,6 +7,7 @@ MODULE MODE_SLT_SURF
   USE MODD_CSTS
   USE MODD_SLT_n
 
+!
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   USE PARKIND1  ,ONLY : JPRB
 !
@@ -17,11 +18,11 @@ CONTAINS
   !!
   !!   ############################################################
   SUBROUTINE MASSFLUX2MOMENTFLUX_SLT(  &
-           PFLUX,                        &![kg/m2/s] for M3, zero for other]
-           PRHODREF,                    &![kg/m3] air density
-           PEMISRADIUS,                 &![um] emitted radius for the different modes
-           PEMISSIG                    &![-] emitted sigma for the different modes 
-           ) 
+            PFLUX,                        &![kg/m2/s] for M3, zero for other]
+            PRHODREF,                    &![kg/m3] air density
+            PEMISRADIUS,                 &![um] emitted radius for the different modes
+            PEMISSIG                    &![-] emitted sigma for the different modes 
+            )  
 !!   ############################################################
 !!
 !!    PURPOSE
@@ -123,26 +124,26 @@ DO JMODE=1,NSLTMDE
 
    !Get flux of number in #/m2/sec from flux of mass in kg/m2/sec
    ZFM(:,1)=PFLUX(:,JSV_IDX+2)                &!kg_{dst}/m2/sec
-         /(4./3.*XPI*XDENSITY_SALT)            &!/(kg_{dst}/m^{3}_{dst)} ==> m^3_{dst}/m2/sec
-         /PEMISRADIUS(JMODE)**3                &!*um^{-3} ==> #/m2/sec*(m3/um3)
-         *1.d18                                &!um3/m3  ==> #/m2/sec
-         *exp(-4.5*log(PEMISSIG(JMODE))*log(PEMISSIG(JMODE)))  !Take into account size distribution 
+          /(4./3.*XPI*XDENSITY_SALT)            &!/(kg_{dst}/m^{3}_{dst)} ==> m^3_{dst}/m2/sec
+          /PEMISRADIUS(JMODE)**3                &!*um^{-3} ==> #/m2/sec*(m3/um3)
+          *1.d18                                &!um3/m3  ==> #/m2/sec
+          *exp(-4.5*log(PEMISSIG(JMODE))*log(PEMISSIG(JMODE)))  !Take into account size distribution  
    
    ! Get flux of moment 6 consistent with the other moments
    ZFM(:,3) = ZFM(:,1)                          &![#/m3]
-         * (PEMISRADIUS(JMODE)**6)               &!*um6 ==> um6/m2/sec 
-         *EXP(18. *(LOG(PEMISSIG(JMODE)))**2)     !Take into account size distribution 
+          * (PEMISRADIUS(JMODE)**6)               &!*um6 ==> um6/m2/sec 
+          *EXP(18. *(LOG(PEMISSIG(JMODE)))**2)     !Take into account size distribution  
 
    !Get flux of Moment 0 in transport units
    IF (.NOT.(LRGFIX_SLT)) THEN
    PFLUX(:,JSV_IDX+1) = ZFM(:,1)            &!particles/m^2/sec
-         *ZCONVERTFACM0                       !==> particles/m2/sec * kg_dst/m3_{air} 
+          *ZCONVERTFACM0                       !==> particles/m2/sec * kg_dst/m3_{air}  
    END IF
    
    ! Flux moment 6
    IF (LVARSIG_SLT) THEN
       PFLUX(:,JSV_IDX + 3) = ZFM(:,3)           &!um^6/m^2/sec
-            *ZCONVERTFACM6                        !==>  
+             *ZCONVERTFACM6                        !==>   
    ENDIF
 
    !Multiply with molecular weights so that you get back the units described above when
@@ -161,14 +162,14 @@ END SUBROUTINE MASSFLUX2MOMENTFLUX_SLT
 !**********************************************************************
 
 SUBROUTINE SALTMOMENT2SIZE(       &
-      PSVT,                          &!I [XX/m3] input scalar variables (moment of distribution)
-       PRHODREF,                    &!I [kg/m3] density of air       
-       PSIG1D,                      &!O [-] standard deviation of aerosol distribution
-       PRG1D,                       &!O [um] number median diameter of aerosol distribution
-       PN1D,                        &!O [#/m3] number concentration of aerosols
-       PMASS1D,                     &!O [kg/m3] mass concentration of aerosol
-       PM1D                        &!O aerosols moments 0, 3 and 6
-      ) 
+       PSVT,                          &!I [XX/m3] input scalar variables (moment of distribution)
+        PRHODREF,                    &!I [kg/m3] density of air       
+        PSIG1D,                      &!O [-] standard deviation of aerosol distribution
+        PRG1D,                       &!O [um] number median diameter of aerosol distribution
+        PN1D,                        &!O [#/m3] number concentration of aerosols
+        PMASS1D,                     &!O [kg/m3] mass concentration of aerosol
+        PM1D                        &!O aerosols moments 0, 3 and 6
+       )  
   !!   ############################################################
   !!
   !!
@@ -222,14 +223,14 @@ SUBROUTINE SALTMOMENT2SIZE(       &
   !
   !*      0.2    declarations local variables
   !
-  REAL,DIMENSION(:,:), ALLOCATABLE  :: ZSV                 ! [sea salts moment concentration]
-  REAL,DIMENSION(:),   ALLOCATABLE  :: ZSIGMA              ! [-] standard deviation
-  REAL,DIMENSION(:),   ALLOCATABLE  :: ZRG                 ! [um] number median diameter
-  REAL,DIMENSION(:,:), ALLOCATABLE  :: ZM                  ! [moments] local array for moments
-  INTEGER,DIMENSION(:),    ALLOCATABLE  :: NM0                 ! [idx] index for Mode 0 in passed variables
-  INTEGER,DIMENSION(:),    ALLOCATABLE  :: NM3                 ! [idx] indexes for Mode 3 in passed variables
-  INTEGER,DIMENSION(:),    ALLOCATABLE  :: NM6                 ! [idx] indexes for Mode 6 in passed variables
-  INTEGER                               :: JN,JMODEIDX,JJ      ! [idx] loop counters
+  REAL,DIMENSION(SIZE(PSVT,1), SIZE(PSVT,2)) :: ZSV       ! [sea salts moment concentration]
+  REAL,DIMENSION(SIZE(PSVT,1))               :: ZSIGMA    ! [-] standard deviation
+  REAL,DIMENSION(SIZE(PSVT,1))               :: ZRG       ! [um] number median diameter
+  REAL,DIMENSION(SIZE(PSVT,1), JPMODE_SLT*3) :: ZM        ! [moments] local array for moments
+  INTEGER,DIMENSION(JPMODE_SLT)              :: NM0       ! [idx] index for Mode 0 in passed variables
+  INTEGER,DIMENSION(JPMODE_SLT)              :: NM3       ! [idx] indexes for Mode 3 in passed variables
+  INTEGER,DIMENSION(JPMODE_SLT)              :: NM6       ! [idx] indexes for Mode 6 in passed variables
+  INTEGER                               :: JN,JMODEIDX,JJ ! [idx] loop counters
   !-------------------------------------------------------------------------------
   !
   !Conversion factor for M0
@@ -248,13 +249,6 @@ SUBROUTINE SALTMOMENT2SIZE(       &
   ZCONVERTFACM6 = XAVOGADRO/XMOLARWEIGHT_SLT *1.D-6  !==> to get um6/m3
   
   !Get scalar variable indexes
-  ALLOCATE (NM0(JPMODE_SLT))
-  ALLOCATE (NM3(JPMODE_SLT))
-  ALLOCATE (NM6(JPMODE_SLT))
-  ALLOCATE (ZM(SIZE(PSVT,1), JPMODE_SLT*3))
-  ALLOCATE (ZSIGMA(SIZE(PSVT,1)))
-  ALLOCATE (ZRG(SIZE(PSVT,1)))
-  ALLOCATE (ZSV(SIZE(PSVT,1), SIZE(PSVT,2)))
   
   !Save the moments in a local array
   ZSV(:,:) = MAX(PSVT(:,:), 1E-80)
@@ -272,18 +266,18 @@ SUBROUTINE SALTMOMENT2SIZE(       &
         
         !Get number concentration (#/molec_{air}==>#/m3)
         ZM(:,NM0(JN))=                         &
-              ZSV(:,1+(JN-1)*3)                  &!#/m3air*M_{dst}/avogadro 
-              *ZCONVERTFACM0                      ! ==> #/m3 
+               ZSV(:,1+(JN-1)*3)                  &!#/m3air*M_{dst}/avogadro 
+               *ZCONVERTFACM0                      ! ==> #/m3  
         
         !calculate moment 3 from total aerosol mass in kg/m3 ==> um3/m3
         ZM(:,NM3(JN)) =                        &
-              ZSV(:,2+(JN-1)*3)                  &!kg_{aer}/m3_{air}
-              /(XPI*4./3.*XDENSITY_SLT)          &!==> m3_{dst}/m3_{air}
-              *1.d18                              !==> um3_{dst}/m3_{air} (volume ==> 3rd moment) 
+               ZSV(:,2+(JN-1)*3)                  &!kg_{aer}/m3_{air}
+               /(XPI*4./3.*XDENSITY_SLT)          &!==> m3_{dst}/m3_{air}
+               *1.d18                              !==> um3_{dst}/m3_{air} (volume ==> 3rd moment)  
              
         !Calculate moment 6 from the sent value
         ZM(:,NM6(JN)) = ZSV(:,3+(JN-1)*3)      &!um6/m3_{air}*(cm3/m3)*M_{dst}/Avogadro
-              *ZCONVERTFACM6                     !==> um6/m3 
+               *ZCONVERTFACM6                     !==> um6/m3  
 
 
         !Get sigma (only if sigma is allowed to vary)
@@ -302,28 +296,28 @@ SUBROUTINE SALTMOMENT2SIZE(       &
      ELSE IF (LRGFIX_SLT) THEN ! compute M6 from M3, Rg and SIGMA
         !calculate moment 3 from total aerosol mass in kg/m3 ==> um3/m3
         ZM(:,NM3(JN)) =                        &
-              ZSV(:,JN)                          &!kg_{aer}/m3_{air}
-              /(XPI*4./3.*XDENSITY_SLT)          &!==> m3_{dst}/m3_{air}
-              *1.d18                              !==> um3_{dst}/m3_{air} (volume ==> 3rd moment) 
+               ZSV(:,JN)                          &!kg_{aer}/m3_{air}
+               /(XPI*4./3.*XDENSITY_SLT)          &!==> m3_{dst}/m3_{air}
+               *1.d18                              !==> um3_{dst}/m3_{air} (volume ==> 3rd moment)  
         !Get the emitted sigma for this mode
         ZSIGMA(:) = XEMISSIG_SLT(JN)
 
         ZM(:,NM0(JN))= ZM(:,NM3(JN)) /&
-        ((XEMISRADIUS_SLT(JN)**3)*EXP(4.5 * LOG(ZSIGMA(:))**2)) 
+         ((XEMISRADIUS_SLT(JN)**3)*EXP(4.5 * LOG(ZSIGMA(:))**2))  
 
 
      ELSE ! compute M6 from M0, M3 and SIGMA
        
         !Get number concentration (#/molec_{air}==>#/m3)
         ZM(:,NM0(JN))=                         &
-              ZSV(:,1+(JN-1)*2)                  &!#/m3air*M_{dst}/avogadro 
-              *ZCONVERTFACM0                      ! ==> #/m3 
+               ZSV(:,1+(JN-1)*2)                  &!#/m3air*M_{dst}/avogadro 
+               *ZCONVERTFACM0                      ! ==> #/m3  
 
         !calculate moment 3 from total aerosol mass in kg/m3 ==> um3/m3
         ZM(:,NM3(JN)) =                        &
-              ZSV(:,2+(JN-1)*2)                  &!kg_{aer}/m3_{air}
-              /(XPI*4./3.*XDENSITY_SLT)          &!==> m3_{dst}/m3_{air}
-              *1.d18                              !==> um3_{dst}/m3_{air} (volume ==> 3rd moment) 
+               ZSV(:,2+(JN-1)*2)                  &!kg_{aer}/m3_{air}
+               /(XPI*4./3.*XDENSITY_SLT)          &!==> m3_{dst}/m3_{air}
+               *1.d18                              !==> um3_{dst}/m3_{air} (volume ==> 3rd moment)  
 
 
      END IF
@@ -332,19 +326,19 @@ SUBROUTINE SALTMOMENT2SIZE(       &
 
         !Calculate moment 6 from this emitted sigma
         ZM(:,NM6(JN)) = ZM(:,NM0(JN)) &
-              * ( (ZM(:,NM3(JN))/ZM(:,NM0(JN)))**(1./3.) &
-              * exp(-(3./2.)*log(ZSIGMA(:))**2))**6 &
-              * exp(18.*log(ZSIGMA(:))**2) 
+               * ( (ZM(:,NM3(JN))/ZM(:,NM0(JN)))**(1./3.) &
+               * exp(-(3./2.)*log(ZSIGMA(:))**2))**6 &
+               * exp(18.*log(ZSIGMA(:))**2)  
 
      
      
      !Get number median radius (eqn. 7 in Orilam manuscript)
      ZRG(:)=     &
-           (      &
-           ZM(:,NM3(JN))*ZM(:,NM3(JN))*ZM(:,NM3(JN))*ZM(:,NM3(JN)) &
-           /(ZM(:,NM6(JN))*ZM(:,NM0(JN))*ZM(:,NM0(JN))*ZM(:,NM0(JN))) &
-           )                                                                        &
-           ** XSIXTH  
+            (      &
+            ZM(:,NM3(JN))*ZM(:,NM3(JN))*ZM(:,NM3(JN))*ZM(:,NM3(JN)) &
+            /(ZM(:,NM6(JN))*ZM(:,NM0(JN))*ZM(:,NM0(JN))*ZM(:,NM0(JN))) &
+            )                                                                        &
+            ** XSIXTH   
 
      !
      !Give the sigma-values to the passed array
@@ -365,25 +359,18 @@ SUBROUTINE SALTMOMENT2SIZE(       &
     
     IF(PRESENT(PMASS1D))THEN
        PMASS1D(:,JN)=     &
-             ZM(:,NM0(JN))         &!#/m^3_{air}
-             * XPI*4./3.           &
-             * XDENSITY_SALT       &!==>kg/m^3_{aeros}/m^3_{air}
-             * ZRG(:) * ZRG(:) * ZRG(:) &
-             * XUM3TOM3             &!==>kg/m^3_{air}
-             * exp(4.5*log(ZSIGMA(:))*log(ZSIGMA(:))) 
+              ZM(:,NM0(JN))         &!#/m^3_{air}
+              * XPI*4./3.           &
+              * XDENSITY_SALT       &!==>kg/m^3_{aeros}/m^3_{air}
+              * ZRG(:) * ZRG(:) * ZRG(:) &
+              * XUM3TOM3             &!==>kg/m^3_{air}
+              * exp(4.5*log(ZSIGMA(:))*log(ZSIGMA(:)))  
     ENDIF
 !
  END DO  !Loop on modes
 
 IF(PRESENT(PM1D)) PM1D(:,:) = ZM(:,:)
 
-DEALLOCATE(ZSV)
-DEALLOCATE(ZRG)
-DEALLOCATE(ZSIGMA)
-DEALLOCATE(ZM)
-DEALLOCATE(NM6)
-DEALLOCATE(NM3)
-DEALLOCATE(NM0)
 IF (LHOOK) CALL DR_HOOK('MODE_SLT_SURF:SALTMOMENT2SIZE',1,ZHOOK_HANDLE)
 !
 !

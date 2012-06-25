@@ -213,7 +213,7 @@ codb_print_poolmask_(const int *handle, const int *ithread)
     if (it >= 1 && it <= inumt) { j1 = it; j2 = it;    }
     else                        { j1 =  1; j2 = inumt; }
     fprintf(stderr,
-	    "%d: codb_print_poolmask_() for h=%d, thread range [%d..%d]; pm=0x%x; nperm=%d\n",
+	    "%d: codb_print_poolmask_() for h=%d, thread range [%d..%d]; pm=%p; nperm=%d\n",
 	    myproc, *handle, j1, j2, pm, pdb->nperm);
     buflen = (1 + npools) * 12 + 200;
     ALLOC(buf, buflen);

@@ -43,13 +43,14 @@ SUBROUTINE SUFPG
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad: 27-02-2007 Optimisation of distribution in FULL-POS
 !      K. Yessad (oct 2010): compute RFPGMS_DEP, multi-linear interpolations.
+!      R. El Khatib : 01-Mar-2012 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LFPOS    ,LELAM    ,NPROC
+USE YOMCT0   , ONLY : LELAM    ,NPROC
 USE YOMFPC   , ONLY : NFPDOM   ,LTRACEFP ,NFPSURFEX
 USE YOMFPD   , ONLY : NFPSIZEG
 USE YOMFPG   , ONLY : NFPRGPG  ,LFPOSHOR ,LFPEZO   ,LFPOSBUF ,LFPDISTRIB
@@ -98,7 +99,7 @@ LFPDISTRIB=.FALSE.
 
 CALL SUFPG1(IFPRGP,LLSAME,LFPEZO,LLESAME)
 
-IF (LFPOS.AND.IFPRGP > 0) THEN
+IF (IFPRGP > 0) THEN
 
 !*       2. GLOBAL COORDINATES, MAP FACTOR AND RELATIVE COMPASS
 !           ---------------------------------------------------

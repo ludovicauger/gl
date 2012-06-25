@@ -17,30 +17,25 @@
 !!    EXTERNAL
 !!    --------
 !!
-!!     
-!!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
-!!
 !!
 !!    REFERENCE
 !!    ---------
 !!
-!!
 !!    AUTHOR
 !!    ------
-!!
 !!      S.Malardel      *METEO-FRANCE*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!
 !!      original                                                     01/08/03
 !!      A.Alias  06/2007  add reading dimensions for a Gaussian Grid (ARPEGE)
 !!      A.Alias  05/2008 add reading FA file (ARPEGE)
 !!      P.Marguinaud 09/2010 Broadcast small parameters
 !!      A.Alias  06/2010 Modification for reading FA file (ARPEGE/ALADIN)
 !!      A.Alias  02/2011 Moved call to error_read
+!!      P.Marguinaud 07/2011 Use YSURFEX_CACHE_IN + cleaning
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -49,10 +44,10 @@
 USE MODI_FMREAD
 !
 USE MODD_IO_SURF_ARO,     ONLY : COUT, CFILE , NLUOUT, NMASDEV, CFILETYPE,      &
-                               & NBLOCK, SURFEX_FIELD_BUF_ADD,MYPROC,   &
-                               & SURFEX_FIELD_BUF_GET, SURFEX_SETUP_MPI_XCHG,   &
-                               & SURFEX_FIELD_BUF_EXIST
-!
+                               & NBLOCK, SURFEX_FIELD_BUF_ADD, MYPROC,          &
+                               & SURFEX_FIELD_BUF_GET, SURFEX_MPI_XCHG,         &
+                               & SURFEX_FIELD_BUF_EXIST, YSURFEX_CACHE_IN
+USE MODE_READ_SURF_FA
 !
 !
 IMPLICIT NONE
@@ -73,15 +68,14 @@ LOGICAL :: LLNOREAD
 !
 !-------------------------------------------------------------------------------
 !
-!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_SURFN0_ARO',0,ZHOOK_HANDLE)
 
 LLNOREAD = NBLOCK > 1
-IF (.NOT.LLNOREAD) LLNOREAD = SURFEX_FIELD_BUF_EXIST(HREC)
+IF (.NOT.LLNOREAD) LLNOREAD = SURFEX_FIELD_BUF_EXIST(YSURFEX_CACHE_IN,HREC)
 
 IF (LLNOREAD) THEN
-  CALL SURFEX_FIELD_BUF_GET(KFIELD, HREC)
+  CALL SURFEX_FIELD_BUF_GET(YSURFEX_CACHE_IN,KFIELD,HREC)
   KRESP = 0
   IF (LHOOK) CALL DR_HOOK('READ_SURFN0_ARO',1,ZHOOK_HANDLE)
   RETURN
@@ -93,7 +87,7 @@ IF (MYPROC == 1) THEN
        .AND. NMASDEV<=46                                                  )  THEN
   
     IF (CFILETYPE=='FA') THEN
-      CALL READ_SURFN0_FA(HREC,KFIELD,KRESP,HCOMMENT)
+      CALL READ_SURF0_FA(HREC,KFIELD,KRESP,HCOMMENT)
     ELSE
       CALL OLD_NDIM(HREC,KFIELD,KRESP)
     ENDIF
@@ -101,7 +95,7 @@ IF (MYPROC == 1) THEN
   ELSE IF (CFILETYPE=='LFI') THEN
     CALL FMREAD(CFILE,HREC,COUT,ILEN,KFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
   ELSEIF (CFILETYPE=='FA') THEN
-    CALL READ_SURFN0_FA(HREC,KFIELD,KRESP,HCOMMENT)
+    CALL READ_SURF0_FA(HREC,KFIELD,KRESP,HCOMMENT)
   END IF
 
 IF (KRESP/=0) THEN
@@ -115,11 +109,10 @@ IF (KRESP/=0) THEN
 
 ENDIF
 
-CALL SURFEX_SETUP_MPI_XCHG (KFIELD)
+CALL SURFEX_MPI_XCHG (KFIELD)
 
-CALL SURFEX_FIELD_BUF_ADD(KFIELD, HREC)
+CALL SURFEX_FIELD_BUF_ADD(YSURFEX_CACHE_IN,KFIELD,HREC)
 
 IF (LHOOK) CALL DR_HOOK('READ_SURFN0_ARO',1,ZHOOK_HANDLE)
 
 END SUBROUTINE READ_SURFN0_ARO
-

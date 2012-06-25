@@ -1,22 +1,4 @@
-    MODULE MODI_WIND_THRESHOLD 
-!
-INTERFACE
-!
-    FUNCTION WIND_THRESHOLD(PWIND,PUREF) RESULT(PWIND_NEW)
-!
-REAL, DIMENSION(:), INTENT(IN)   :: PWIND      ! wind
-REAL, DIMENSION(:), INTENT(IN)   :: PUREF      ! forcing level
-!
-REAL, DIMENSION(SIZE(PWIND))     :: PWIND_NEW  ! modified wind
-!
-END FUNCTION WIND_THRESHOLD
-! 
-END INTERFACE
-!
-END MODULE MODI_WIND_THRESHOLD
-!
-!
-!   ############################################################################
+!     #########
     FUNCTION WIND_THRESHOLD(PWIND,PUREF) RESULT(PWIND_NEW)
 !   ############################################################################
 !
@@ -43,6 +25,7 @@ USE MODD_SURF_ATM, ONLY: XCISMIN, XVMODMIN, LALDTHRES
 !*       0.     DECLARATIONS
 !               ------------
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -65,7 +48,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !  wind gradient
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WIND_THRESHOLD:WIND_THRESHOLD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WIND_THRESHOLD',0,ZHOOK_HANDLE)
 IF (.NOT.LALDTHRES) THEN
 !        
 !  minimum value for exchange coefficients computations : 1m/s / 10m
@@ -74,7 +57,7 @@ ELSE
 !  minimum value for exchange coefficients computations : 1m/s / 10m
    PWIND_NEW = MAX( XVMODMIN, SQRT( PWIND**2 + (XCISMIN*PUREF)**2 ) )
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_WIND_THRESHOLD:WIND_THRESHOLD',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WIND_THRESHOLD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

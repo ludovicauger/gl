@@ -1,17 +1,4 @@
-!     ##########################
-      MODULE MODI_READ_OCEAN_n
-!     ##########################
-INTERFACE
-      SUBROUTINE READ_OCEAN_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
-!
-END SUBROUTINE READ_OCEAN_n
-!
-END INTERFACE
-END MODULE MODI_READ_OCEAN_n
-!
-!     #########################################
+!     #########
       SUBROUTINE READ_OCEAN_n(HPROGRAM)
 !     #########################################
 !
@@ -56,8 +43,11 @@ USE MODD_OCEAN_GRID_n, ONLY : NOCKMIN,NOCKMAX
 USE MODI_READ_SURF
 USE MODI_OCEAN_MERCATORVERGRID
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_GET_TYPE_DIM_n
 !
 IMPLICIT NONE
 !
@@ -86,7 +76,7 @@ INTEGER           :: IVERSION       ! surface version
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODI_READ_OCEAN_N:READ_OCEAN_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_OCEAN_N',0,ZHOOK_HANDLE)
 NOCTCOUNT=0
 !
 YRECFM='VERSION'
@@ -101,7 +91,7 @@ ELSE
    CALL READ_SURF(HPROGRAM,YRECFM,LMERCATOR,IRESP)
 ENDIF
 !
-IF (.NOT. LMERCATOR .AND. LHOOK) CALL DR_HOOK('MODI_READ_OCEAN_N:READ_OCEAN_N',1,ZHOOK_HANDLE)
+IF (.NOT. LMERCATOR .AND. LHOOK) CALL DR_HOOK('READ_OCEAN_N',1,ZHOOK_HANDLE)
 IF (.NOT. LMERCATOR) RETURN
 !
 !-------------------------------------------------------------------------------
@@ -210,10 +200,6 @@ ALLOCATE(XSEAHMO(ILU))
 YRECFM='SEA_HMO'
 CALL READ_SURF(HPROGRAM,YRECFM,XSEAHMO(:),IRESP)
 !
-ALLOCATE(XHMOKMEL(ILU))
-YRECFM='SEA_KMEL'
-CALL READ_SURF(HPROGRAM,YRECFM,XHMOKMEL(:),IRESP)
-!
 !-------------------------------------------------------------------------------
 ALLOCATE(XLE        (SIZE(XSEAT,1),NOCKMIN:NOCKMAX))
 ALLOCATE(XLK        (SIZE(XSEAT,1),NOCKMIN:NOCKMAX))
@@ -226,7 +212,7 @@ XKMELM(:,:) =XUNDEF
 !
 ALLOCATE(XSEATEND   (SIZE(XSEAT,1)))
 XSEATEND(:) =XUNDEF
-IF (LHOOK) CALL DR_HOOK('MODI_READ_OCEAN_N:READ_OCEAN_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_OCEAN_N',1,ZHOOK_HANDLE)
 !
 !------------------------------------------------------------------------------
 END SUBROUTINE READ_OCEAN_n

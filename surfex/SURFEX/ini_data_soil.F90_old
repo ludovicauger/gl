@@ -1,0 +1,133 @@
+!     #########
+      SUBROUTINE INI_DATA_SOIL(HISBA, PROOT_DEPTH, PGROUND_DEPTH, &
+                               PDG_OUT, PSURF, PSURF2             )
+!     #########################
+!
+!!**** *INI_DATA_SOIL* initializes soil depth and root fraction properties
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!    METHOD
+!!    ------
+!!
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!    B. Decharme        Meteo-France
+!!
+!!    MODIFICATION
+!!    ------------
+!!
+!!    Original    10/08/2011
+!----------------------------------------------------------------------------
+!
+!*    0.     DECLARATION
+!            -----------
+!
+USE MODD_SURF_PAR,       ONLY : XUNDEF
+!
+USE MODI_ABOR1_SFX
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+!
+!*    0.1    Declaration of arguments
+!            ------------------------
+!
+CHARACTER(LEN=*), INTENT(IN) :: HISBA   ! type of soil (Force-Restore OR Diffusion)
+!
+REAL, DIMENSION(:,:), INTENT(IN)  :: PROOT_DEPTH
+REAL, DIMENSION(:,:), INTENT(IN)  :: PGROUND_DEPTH
+!
+REAL, DIMENSION(:,:,:), INTENT(OUT) :: PDG_OUT
+!
+REAL, DIMENSION(:), OPTIONAL, INTENT(IN) :: PSURF
+REAL, DIMENSION(:), OPTIONAL, INTENT(IN) :: PSURF2
+!
+!*    0.2    Declaration of local variables
+!      ------------------------------
+!
+INTEGER, DIMENSION (SIZE(PDG_OUT,1),SIZE(PDG_OUT,3)) :: IROOT
+!
+LOGICAL            :: LSURF
+INTEGER            :: ILOOP, IDEEP
+INTEGER            :: JLOOP   ! loop counter
+!
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+!
+!-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
+!
+!*    1.     Allocations
+!            -----------
+!
+IF (LHOOK) CALL DR_HOOK('INI_DATA_SOIL',0,ZHOOK_HANDLE)
+!
+ILOOP = SIZE(PDG_OUT,1)
+!
+PDG_OUT       = XUNDEF
+!
+!-------------------------------------------------------------------------------
+!
+!*    2.     loop on cover types
+!            -------------------
+!
+LSURF=.FALSE. 
+!
+DO JLOOP=1,ILOOP
+! 
+  IF (PRESENT(PSURF2) .AND. PRESENT(PSURF)) THEN
+    LSURF=(PSURF(JLOOP)==0. .AND. PSURF2(JLOOP)==0.)
+  ELSEIF (PRESENT(PSURF)) THEN
+    LSURF=(PSURF(JLOOP)==0.)
+  ENDIF
+!
+!-------------------------------------------------------------------------------
+!
+!* nature exists for this cover type
+!
+  IF (LSURF) CYCLE
+!
+!-------------------------------------------------------------------------------
+!
+!*    3.     soil depth
+!            ----------
+!         
+!*    3.2    force-restore case and Diffusion case
+!            -------------------------------------
+
+  IF (HISBA=='2-L') THEN          
+    WHERE(PROOT_DEPTH(JLOOP,:) /= XUNDEF)
+      PDG_OUT(JLOOP,1,:) = 0.01
+      PDG_OUT(JLOOP,2,:) = PROOT_DEPTH(JLOOP,:)
+    END WHERE
+  ELSE
+    WHERE(PGROUND_DEPTH(JLOOP,:) /= XUNDEF)
+      PDG_OUT(JLOOP,1,:) = 0.01
+      PDG_OUT(JLOOP,2,:) = PROOT_DEPTH  (JLOOP,:)
+      PDG_OUT(JLOOP,3,:) = PGROUND_DEPTH(JLOOP,:)
+    END WHERE
+  ENDIF
+!
+!-------------------------------------------------------------------------------
+!
+ENDDO
+!
+IF (LHOOK) CALL DR_HOOK('INI_DATA_SOIL',1,ZHOOK_HANDLE)
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE INI_DATA_SOIL

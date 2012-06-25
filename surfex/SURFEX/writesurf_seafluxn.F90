@@ -1,17 +1,4 @@
-!     ##########################
-      MODULE MODI_WRITESURF_SEAFLUX_n
-!     ##########################
-INTERFACE
-      SUBROUTINE WRITESURF_SEAFLUX_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-
-END SUBROUTINE WRITESURF_SEAFLUX_n
-!
-END INTERFACE
-END MODULE MODI_WRITESURF_SEAFLUX_n
-!
-!     ########################################
+!     #########
       SUBROUTINE WRITESURF_SEAFLUX_n(HPROGRAM)
 !     ########################################
 !
@@ -47,10 +34,10 @@ END MODULE MODI_WRITESURF_SEAFLUX_n
 !              ------------
 !
 USE MODD_SEAFLUX_n,      ONLY : XSST, XZ0, TTIME,  &
-                                 LINTERPOL_SST, XSST_MTH 
+                                  LINTERPOL_SST, XSST_MTH  
 !
 USE MODI_WRITE_SURF
-USE MODI_WRITESURF_OCEAN_N
+USE MODI_WRITESURF_OCEAN_n
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -77,7 +64,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_SEAFLUX_N:WRITESURF_SEAFLUX_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_SEAFLUX_N',0,ZHOOK_HANDLE)
 CALL WRITESURF_OCEAN_n(HPROGRAM)
 !
 !*       3.     Prognostic fields:
@@ -121,7 +108,7 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XZ0(:),IRESP,HCOMMENT=YCOMMENT)
 YRECFM='DTCUR'
 YCOMMENT='s'
 CALL WRITE_SURF(HPROGRAM,YRECFM,TTIME,IRESP,HCOMMENT=YCOMMENT)
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_SEAFLUX_N:WRITESURF_SEAFLUX_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_SEAFLUX_N',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------

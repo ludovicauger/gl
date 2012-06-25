@@ -1,44 +1,4 @@
-!     ##########
-MODULE MODI_TSZ0
-!     ##########
-!
-!
-INTERFACE 
-!
-      SUBROUTINE TSZ0( PTIME, PTSTEP, PWFC, PTG, PWG )
-!
-IMPLICIT NONE
-!
-!*      0.1    declarations of arguments
-!
-!
-!* general variables
-!  -----------------
-!
-REAL,                   INTENT(IN)  :: PTIME      ! Current time
-REAL,                   INTENT(IN)  :: PTSTEP     ! timestep of the integration
-!
-!* soil variables
-!  --------------
-!
-REAL, DIMENSION(:,:),   INTENT(IN)  :: PWFC       ! field capacity
-!
-!* prognostic variables
-!  --------------------
-!
-REAL, DIMENSION(:,:,:), INTENT(INOUT) :: PTG      ! surface temperature
-REAL, DIMENSION(:,:,:), INTENT(INOUT) :: PWG      ! near-surface volumetric water
-!
-END SUBROUTINE TSZ0
-!
-!
-END INTERFACE
-!
-!
-!
-END MODULE MODI_TSZ0
-!
-!     ################################################################
+!     #########
       SUBROUTINE TSZ0( PTIME, PTSTEP, PWFC, PTG, PWG )
 !     ################################################################
 !
@@ -86,6 +46,7 @@ END MODULE MODI_TSZ0
 !
 USE MODD_CSTS,       ONLY : XPI
 USE MODD_SURF_PAR,   ONLY : XUNDEF
+USE MODD_DATA_TSZ0_n
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -122,52 +83,51 @@ REAL    :: ZA,ZTIMEP    ! weigths and instant for the temporal interpolation
 INTEGER :: IHOURP       ! hourly data index for intant t +dt
 INTEGER :: JPATCH       ! loop counter on patches
 !
-!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 ! enter here the temporal variations of the soil fields increments
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !
 ! prescribed values of the surface temperature increment over land (K)
-REAL,  DIMENSION(25) :: ZDTS_HOUR = (/0.0, 0.0, 0.0, 0.0, 0.0,    &
-          0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,             &
-          0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,             &
-          0.0, 0.0 /) 
+REAL :: ZDTS_HOUR 
 ! prescribed values of the soil humidity increment at every hour (fraction)
-REAL,  DIMENSION(25) :: ZDHUGRD_HOUR = (/ 0.0, 0.0, 0.0, 0.0, 0.0,    &
-                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,     &
-                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,     &
-                      0.0, 0.0 /) 
+REAL :: ZDHUGRD_HOUR              
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
-!
 !-------------------------------------------------------------------------------
 !
 !*       1.     TEMPORAL INTERPOLATION OF THE SURFACE TEMPERATURES AT T+DT
 !               ----------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('TSZ0',0,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('MODI_TSZ0:TSZ0',0,ZHOOK_HANDLE)
 ZTIMEP = MOD(PTIME+PTSTEP,86400.)  ! recover the time from O HTU
 !
 IHOURP = INT(ZTIMEP/3600.)+1
 !
+IF (NTIME==25) THEN
+  ZDTS_HOUR    = XDATA_DTS   (IHOURP)
+  ZDHUGRD_HOUR = XDATA_DHUGRD(IHOURP)
+ELSEIF (NTIME==1) THEN
+  ZDTS_HOUR    = XDATA_DTS   (1)
+  ZDHUGRD_HOUR = XDATA_DHUGRD(1)
+ENDIF
+!
 ! temporal interpolation of the surface temperature increment  over land at time t
-ZA= ( ZDTS_HOUR(IHOURP+1)-ZDTS_HOUR(IHOURP) ) /3600. * PTSTEP
+ZA= ZDTS_HOUR /3600. * PTSTEP
 WHERE (PTG(:,:,:)/=XUNDEF)
   PTG(:,:,:)= PTG(:,:,:) + ZA
 END WHERE
 !
 ! temporal interpolation of the soil humidity increment at time t
-ZA= ( ZDHUGRD_HOUR(IHOURP+1)-ZDHUGRD_HOUR(IHOURP) ) /3600.* PTSTEP
+ZA= ZDHUGRD_HOUR /3600.* PTSTEP
 DO JPATCH=1,SIZE(PWG,3)
   WHERE (PWG(:,:,JPATCH)/=XUNDEF)
-  PWG(:,:,JPATCH)= ACOS( 1.                                                          &
-     - 2.* MIN( 0.5 * (1. - ACOS( XPI * MIN(PWG(:,:,JPATCH) /PWFC(:,:),1.)  )) + ZA ,1.)&
-           ) / XPI * PWFC(:,:) 
+  PWG(:,:,JPATCH)= ACOS( 1.                                                               &
+      - 2.* MIN( 0.5 * (1. - COS( XPI * MIN(PWG(:,:,JPATCH) /PWFC(:,:),1.)  )) + ZA , 1.) &
+            ) / XPI * PWFC(:,:)  
   END WHERE
 END DO
-IF (LHOOK) CALL DR_HOOK('MODI_TSZ0:TSZ0',1,ZHOOK_HANDLE)
 !
+IF (LHOOK) CALL DR_HOOK('TSZ0',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE TSZ0

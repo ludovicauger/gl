@@ -1,6 +1,6 @@
 !     ###########################################################
       SUBROUTINE ZOOM_PGD_NATURE(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE, &
-                                  OECOCLIMAP                                      ) 
+                                   OECOCLIMAP                                      )  
 !     ###########################################################
 
 !!
@@ -38,8 +38,11 @@
 !
 USE MODD_SURF_ATM_n,       ONLY : CNATURE
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ZOOM_PGD_ISBA
 !
 IMPLICIT NONE
 !

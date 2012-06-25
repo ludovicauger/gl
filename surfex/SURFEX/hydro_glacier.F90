@@ -1,42 +1,4 @@
-!######
-MODULE MODI_HYDRO_GLACIER
-!################
-!
-!
-INTERFACE
-!
-!
-      SUBROUTINE HYDRO_GLACIER (PTSTEP,PSR,PSNOWRHO,PSNOWSWE,PGLASTO,PICEFLUX)
-!
-!
-!*      0.1    declarations of arguments
-!
-REAL, INTENT(IN)                     :: PTSTEP
-!                                       KTSTEP = timestep [s]
-!
-REAL, DIMENSION(:), INTENT(IN)       :: PSR
-!                                       PSR      = Snowfall    [kg/m²s]
-!
-REAL, DIMENSION(:,:), INTENT(INOUT)  :: PSNOWRHO
-!                                       PSNOWRHO = Snow density [kg/m3]
-!
-REAL, DIMENSION(:,:), INTENT(INOUT)  :: PSNOWSWE
-!                                       PSNOWSWE = Snow water equivalent [kg/m²]
-!
-REAL, DIMENSION(:), INTENT(INOUT)    :: PGLASTO
-!                                       PGLASTO  = Glacier storage      [kg/m²]
-!
-REAL, DIMENSION(:), INTENT(OUT)      :: PICEFLUX
-!                                       PICEFLUX = Ice flux from the Snowfall reservoir [kg/m²s]
-!
-END SUBROUTINE HYDRO_GLACIER
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_HYDRO_GLACIER
-!     ######spl
+!     #########
       SUBROUTINE HYDRO_GLACIER (PTSTEP,PSR,PSNOWRHO,PSNOWSWE,PGLASTO,PICEFLUX)
 !     ########################################################################
 !
@@ -81,6 +43,7 @@ USE MODD_CSTS,     ONLY : XDAY
 USE MODD_ISBA_n,   ONLY : TSNOW
 USE MODD_SNOW_PAR, ONLY : XRHOSMAX, XHGLA, XSNOWDMIN
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -111,11 +74,8 @@ REAL, DIMENSION(:), INTENT(OUT)      :: PICEFLUX
 !
 REAL, PARAMETER :: ZTAU=365.25 !days
 !
-REAL, DIMENSION(:), ALLOCATABLE :: ZGLASTO,ZSTOMAX,ZFLUX,ZSR
-!
-REAL, DIMENSION(:), ALLOCATABLE :: ZSNOWD, ZSWE
-!
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZFLUX_ES
+REAL, DIMENSION(SIZE(PSR)) :: ZGLASTO,ZSTOMAX,ZFLUX,ZSR,ZSWE
+REAL, DIMENSION(SIZE(PSR)) :: ZSNOWD
 !
 INTEGER :: JWRK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -124,13 +84,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_HYDRO_GLACIER:HYDRO_GLACIER',0,ZHOOK_HANDLE)
-ALLOCATE(ZGLASTO(SIZE(PSR)))
-ALLOCATE(ZSTOMAX(SIZE(PSR)))
-ALLOCATE(ZFLUX  (SIZE(PSR)))
-ALLOCATE(ZSR    (SIZE(PSR)))
-ALLOCATE(ZSWE   (SIZE(PSR)))
-
+IF (LHOOK) CALL DR_HOOK('HYDRO_GLACIER',0,ZHOOK_HANDLE)
 !
 ZGLASTO (:) = PGLASTO(:)
 ZSTOMAX (:) = 0.0
@@ -188,8 +142,7 @@ IF(TSNOW%SCHEME/='3-L' .AND. TSNOW%SCHEME/='CRO')THEN
 !
 ELSE
 !
-  ALLOCATE(ZFLUX_ES(SIZE(PSR),SIZE(PSNOWSWE,2)))
-  ALLOCATE(ZSNOWD  (SIZE(PSR)                 ))
+  WHERE(ZSWE(:)<=XHGLA*XRHOSMAX)PICEFLUX(:)=0.0
 !
 ! Snow total depth
   ZSNOWD(:) = 0.
@@ -197,27 +150,15 @@ ELSE
      ZSNOWD(:) = ZSNOWD(:) + PSNOWSWE(:,JWRK)/PSNOWRHO(:,JWRK)
   END DO
 !
-  WHERE(ZSWE(:)<=XHGLA*XRHOSMAX)PICEFLUX(:)=0.0
-!
 ! Flux
   DO JWRK=1,SIZE(PSNOWSWE,2)
-     ZFLUX_ES(:,JWRK) = PICEFLUX(:)*(PSNOWSWE(:,JWRK)/PSNOWRHO(:,JWRK))/ZSNOWD(:)
+     ZFLUX(:) = PICEFLUX(:)*(PSNOWSWE(:,JWRK)/PSNOWRHO(:,JWRK)) &
+                /MAX(ZSNOWD(:),0.0001)
+     PSNOWSWE(:,JWRK)=PSNOWSWE(:,JWRK)-ZFLUX(:)*PTSTEP
   END DO
-!
-  PSNOWSWE(:,:)=PSNOWSWE(:,:)-ZFLUX_ES(:,:)*PTSTEP
-!
-  DEALLOCATE(ZSNOWD  )
-  DEALLOCATE(ZFLUX_ES)
 !
 ENDIF
 !-------------------------------------------------------------------------------
-!
-DEALLOCATE(ZGLASTO)
-DEALLOCATE(ZSTOMAX)
-DEALLOCATE(ZFLUX  )
-DEALLOCATE(ZSR    )
-DEALLOCATE(ZSWE   )
-IF (LHOOK) CALL DR_HOOK('MODI_HYDRO_GLACIER:HYDRO_GLACIER',1,ZHOOK_HANDLE)
-!
+IF (LHOOK) CALL DR_HOOK('HYDRO_GLACIER',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 END SUBROUTINE HYDRO_GLACIER

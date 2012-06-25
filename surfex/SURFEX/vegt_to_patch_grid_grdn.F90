@@ -1,21 +1,4 @@
-!      ###############################
-MODULE MODI_VEGT_TO_PATCH_GRID_GRDN
-!      ###############################
-!
-INTERFACE
-!
-SUBROUTINE VEGT_TO_PATCH_GRID_GRDN(PFIELDOUT,PW)
-!
-REAL, DIMENSION(:,:,:), INTENT(IN)                          :: PFIELDOUT
-REAL, DIMENSION(:,:,:), INTENT(OUT)                         :: PW
-!
-END SUBROUTINE VEGT_TO_PATCH_GRID_GRDN
-!
-END INTERFACE
-!
-END MODULE MODI_VEGT_TO_PATCH_GRID_GRDN
-!
-!        ################################################
+!     #########
 SUBROUTINE VEGT_TO_PATCH_GRID_GRDN(PFIELDOUT,PW)
 !        ################################################
 !!
@@ -50,6 +33,7 @@ USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
 !
 USE MODI_VEGTYPE_TO_PATCH
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -72,13 +56,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------------
 !
 !* averages from vegtypes to chosen number of patches
-IF (LHOOK) CALL DR_HOOK('MODI_VEGT_TO_PATCH_GRID_GRDN:VEGT_TO_PATCH_GRID_GRDN',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('VEGT_TO_PATCH_GRID_GRDN',0,ZHOOK_HANDLE)
 PW(:,:,:) = 0.
 DO JVEGTYPE=1,NVEGTYPE
   JPATCH = VEGTYPE_TO_PATCH(JVEGTYPE,NPATCH)
   DO JLAYER=1,SIZE(PW,2)
     PW(:,JLAYER,JPATCH) = PW(:,JLAYER,JPATCH)                                            &
-                         + XVEGTYPE_PATCH(:,JVEGTYPE,JPATCH) * PFIELDOUT(:,JLAYER,JVEGTYPE) 
+                          + XVEGTYPE_PATCH(:,JVEGTYPE,JPATCH) * PFIELDOUT(:,JLAYER,JVEGTYPE)  
   END DO
 END DO
 !
@@ -90,7 +74,7 @@ DO JPATCH=1,NPATCH
 END DO
 !
 WHERE( ABS(PW-XUNDEF)/XUNDEF < 1.E-6 ) PW = XUNDEF
-IF (LHOOK) CALL DR_HOOK('MODI_VEGT_TO_PATCH_GRID_GRDN:VEGT_TO_PATCH_GRID_GRDN',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('VEGT_TO_PATCH_GRID_GRDN',1,ZHOOK_HANDLE)
 !
 !---------------------------------------------------------------------------
 !

@@ -48,34 +48,35 @@ SUBROUTINE SUEDYN
 !       normal mode space).
 !      K. Yessad (Jan 2010): remove useless variables.
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!      A. Mary (Jan 2012) : remove XKCOEF (useless) and add LESIDG and
+!       semi-implicit initialization
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LRUBC
-USE YOMCST   , ONLY : RD       ,RCVD     ,RKAPPA   ,RPI
-USE YOMDIM   , ONLY : NSMAX
-USE YOMDYN   , ONLY : RTEMRB
-USE YEMDYN   , ONLY : XKCOEF   ,TCDIS
+USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LNHDYN
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMDYN   , ONLY : SITIME
+USE YEMDYN   , ONLY : TCDIS    ,RTHRESIDG,LESIDG
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMGEM   , ONLY : YRVAB    ,RSTRET
-USE YEMGEO   , ONLY : ELX      ,ELY
-USE YEMLAP   , ONLY : NCPLN    ,NPNE
+USE YOMGEM   , ONLY : RSTRET
+USE YEMGEO   , ONLY : LMRT
+USE YOMINI   , ONLY : NEINI
+USE YOMLDDH  , ONLY : LSDDH
+USE YOEWCOU  , ONLY : LWCOU
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: JM, JN
-
-REAL(KIND=JPRB) :: ZDELTA, ZEPS, ZJM, ZJN, ZPRETP, ZXXX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "posnam.intfb.h"
+#include "sunhsi.intfb.h"
+#include "susi.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -91,6 +92,8 @@ IF (LHOOK) CALL DR_HOOK('SUEDYN',0,ZHOOK_HANDLE)
 !        ------------------------
 
 TCDIS=0.5_JPRB
+! RTHRESIDG remains high until LESIDG option has been entirely coded. 
+RTHRESIDG=0.5_JPRB
 
 !     ------------------------------------------------------------------
 
@@ -99,8 +102,6 @@ TCDIS=0.5_JPRB
 
 CALL POSNAM(NULNAM,'NEMDYN')
 READ(NULNAM,NEMDYN)
-
-ZEPS=1.E-12_JPRB
 
 ! * TCDIS:
 IF(TCDIS>1.0_JPRB.OR.TCDIS<0.0_JPRB) THEN
@@ -112,29 +113,29 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       3.    INITIALIZE RADIATIVE UPPER BDY CONDICITON COEFF.
-!              ------------------------------------------------
+!*       3.    INITIALIZE SEMI-IMPLICIT AND VERTICAL NORMAL MODES.
+!              ---------------------------------------------------
 
-IF (LRUBC) THEN
-  IF ((ABS(YRVAB%VBH(0)) > ZEPS).OR.(ABS(YRVAB%VBH(1)) > ZEPS)) THEN
-    WRITE(NULOUT,*) 'YRVAB%VBH(0) /= 0..OR.YRVAB%VBH(1) /= 0 IS IN ',&
-     & 'CONTRADICTION WITH UPPER BOUNDARY CONDITION (LRUBC)'  
-    CALL ABOR1('SUEDYN : ABOR1 CALLED')
+! ky: In the 3D model, when NSTOP=0, the setup of the SI scheme should be
+!     called each time we need to call CPG at instant 0 (for example to do
+!     diagnostics). This is the case for example if LSDDH=T.
+!     The test should be consistent with CNT4 code.
+
+LESIDG = (NCONF<900).AND.LMRT.AND.(ABS(RSTRET-1.0_JPRB)>RTHRESIDG)
+
+IF ( ((NSTOP > 0).OR.(NEINI /= 0).OR.(NSTOP==0.AND.LSDDH).OR. &
+ & (NSTOP==0.AND.LWCOU)).AND.(NFLEVG > 1) ) THEN
+
+  ! Setup of the SI scheme for 3D models.
+  IF (LNHDYN) THEN
+    SITIME=-1.0_JPRB
+    CALL SUNHSI(NULOUT,.TRUE.)
+  ELSE
+    CALL SUSI(NULOUT)
   ENDIF
-  ZDELTA=2.0_JPRB+RCVD/RD
-  ZPRETP=(YRVAB%VAH(1)*(2.0_JPRB+ZDELTA**2)-&
-   & SQRT(YRVAB%VAH(1)**2*(2.0_JPRB+ZDELTA**2)**2-4._JPRB*YRVAB%VAH(1)**2))*0.5_JPRB  
-  ZXXX=2.0_JPRB*ZPRETP*RPI      *RSTRET/(RKAPPA *RD    *RTEMRB)**0.5_JPRB
-  DO JN=0,NSMAX
-    ZJN=REAL(JN,JPRB)/ELY
-    DO JM=0,NCPLN(JN)-1
-      ZJM=REAL(JM,JPRB)/ELX
-      XKCOEF(NPNE(JN)+JM)=-ZXXX*(ZJM**2+ZJN**2)**0.5_JPRB
-    ENDDO
-  ENDDO
+
 ENDIF
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUEDYN',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEDYN

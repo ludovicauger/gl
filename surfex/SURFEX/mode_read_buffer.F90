@@ -1,6 +1,9 @@
 MODULE MODE_READ_BUFFER
 !     #####################
 !-------------------------------------------------------------------
+!
+USE MODI_ABOR1_SFX
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -813,7 +816,7 @@ CALL READ_BUFFER('SNOW  ',PFIELD,IRET)
 ! conversion to snow depth (meters)
 !
   PFIELD = PFIELD / XRHOSMAX
-  IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_SNOW_VEG_DEPTH',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODE_READ_BUFFER:READ_BUFFER_SNOW_VEG_DEPTH',1,ZHOOK_HANDLE)
 !
 !--------------------------------------------------------------------------------
 !

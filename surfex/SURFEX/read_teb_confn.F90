@@ -1,17 +1,4 @@
-!     #############################
-      MODULE MODI_READ_TEB_CONF_n
-!     #############################
-INTERFACE
-      SUBROUTINE READ_TEB_CONF_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
-!
-END SUBROUTINE READ_TEB_CONF_n
-!
-END INTERFACE
-END MODULE MODI_READ_TEB_CONF_n
-!
-!     #######################################################
+!     #########
       SUBROUTINE READ_TEB_CONF_n(HPROGRAM)
 !     #######################################################
 !
@@ -61,6 +48,7 @@ USE MODN_TEB_n
 USE MODD_READ_NAMELIST, ONLY : LNAM_READ
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -85,7 +73,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* get output listing file logical unit
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_TEB_CONF_N:READ_TEB_CONF_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_TEB_CONF_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 IMI=GET_CURRENT_MODEL_INDEX_SURFEX()
@@ -136,7 +124,7 @@ ENDIF
 !* surface time-step forced by the atmosphere
 !
 XTSTEP = XUNDEF
-IF (LHOOK) CALL DR_HOOK('MODI_READ_TEB_CONF_N:READ_TEB_CONF_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_TEB_CONF_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

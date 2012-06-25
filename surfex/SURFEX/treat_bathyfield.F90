@@ -1,31 +1,7 @@
-!     #######################
-      MODULE MODI_TREAT_BATHYFIELD
-!     #######################
-INTERFACE
+!     #########
       SUBROUTINE TREAT_BATHYFIELD(HPROGRAM,HSCHEME,HFILETYPE,    &
-                             HSUBROUTINE,HFILENAME, HNCVARNAME,   &
-                             HFIELD, PPGDARRAY,HSFTYPE               ) 
-      
-!
-CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM      ! Type of program
-CHARACTER(LEN=6),  INTENT(IN) :: HSCHEME       ! Scheme treated
-CHARACTER(LEN=6),  INTENT(IN) :: HFILETYPE     ! Type of the data file
-CHARACTER(LEN=6),  INTENT(IN) :: HSUBROUTINE   ! Name of the subroutine to call
-CHARACTER(LEN=28), INTENT(IN) :: HFILENAME     ! Name of the field file.
-CHARACTER(LEN=28), INTENT(IN) :: HNCVARNAME    ! Name of the variable in netcdf file
-CHARACTER(LEN=20), INTENT(IN) :: HFIELD        ! Name of the field.
-REAL, DIMENSION(:), INTENT(INOUT), OPTIONAL :: PPGDARRAY ! field on MESONH grid
-CHARACTER(LEN=3),   INTENT(IN),    OPTIONAL :: HSFTYPE
-!
-END SUBROUTINE TREAT_BATHYFIELD
-END INTERFACE
-END MODULE MODI_TREAT_BATHYFIELD
-!
-!
-!     ##############################################################
-      SUBROUTINE TREAT_BATHYFIELD(HPROGRAM,HSCHEME,HFILETYPE,    &
-                             HSUBROUTINE,HFILENAME,HNCVARNAME,   &
-                             HFIELD, PPGDARRAY,HSFTYPE               ) 
+                              HSUBROUTINE,HFILENAME,HNCVARNAME,   &
+                              HFIELD, PPGDARRAY,HSFTYPE               )  
 !     ##############################################################
 !
 !!**** *TREAT_BATHYFIELD* chooses which treatment subroutine to use to read 
@@ -71,9 +47,17 @@ USE MODI_AVERAGE2_MESH
 !
 USE MODD_SURF_ATM_GRID_n, ONLY : CGRID
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_ABOR1_SFX
+!
+USE MODI_AVERAGE2_COVER
+!
+USE MODI_AVERAGE2_OROGRAPHY
+!
+USE MODI_READ_DIRECT_GAUSS
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -96,7 +80,7 @@ INTEGER :: ILUOUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_TREAT_BATHYFIELD:TREAT_BATHYFIELD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('TREAT_BATHYFIELD',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*    1.     Selection of type of reading (and point by point treatment)
@@ -146,7 +130,7 @@ SELECT CASE (HSUBROUTINE)
     CALL AVERAGE2_MESH(PPGDARRAY)
 
 END SELECT
-IF (LHOOK) CALL DR_HOOK('MODI_TREAT_BATHYFIELD:TREAT_BATHYFIELD',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('TREAT_BATHYFIELD',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE TREAT_BATHYFIELD

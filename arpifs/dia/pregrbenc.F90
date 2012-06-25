@@ -65,6 +65,7 @@ SUBROUTINE PREGRBENC(KGRIBCD,KLEV,CDREPR,CDLTYPE,&
 !      P. Bechtold + Nils Wedi : 13-03-2009 Add extended 128 table 228
 !      T. Wilhelmsson : 25-Mar-10 Add 6 hourly min/max fields
 !      T. Wilhelmsson : 20-Dec-10 Add 3 hourly min/max fields
+!      R. El Khatib : 01-Mar-2012 LFPOS => LECFPOS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -72,7 +73,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI
 USE YOMLUN   , ONLY : NULOUT, NULERR
-USE YOMCT0   , ONLY : CTYPE    ,NCONF    ,LOBSC1   ,NSTEPINI,LFPOS
+USE YOMCT0   , ONLY : CTYPE    ,NCONF    ,LOBSC1   ,NSTEPINI,LECFPOS
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NSPEC2G,NFLEVG,NSMAX,NDGLG
@@ -169,7 +170,7 @@ LLBAFERROR = CTYPE == 'ef' .OR. CTYPE == 'eb' .OR. CTYPE == 'ea'
 IF(PRESENT(LDFPOSRES)) THEN
   LLFPOSRES=LDFPOSRES
 ELSE
-  LLFPOSRES=LFPOS
+  LLFPOSRES=LECFPOS
 ENDIF
 
 ISIZE0 = SIZE(KSEC0)

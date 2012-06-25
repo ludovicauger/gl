@@ -1,20 +1,4 @@
-!      ###########################
-MODULE MODI_WRITESURF_DUMMY_n
-!      ###########################
-!
-INTERFACE
-!
-      SUBROUTINE WRITESURF_DUMMY_n(HPROGRAM)
-!
-CHARACTER(LEN=6), INTENT(IN) :: HPROGRAM     ! 
-!
-END SUBROUTINE WRITESURF_DUMMY_n
-!
-END INTERFACE
-!
-END MODULE MODI_WRITESURF_DUMMY_n
-!
-!     ##########################################
+!     #########
       SUBROUTINE WRITESURF_DUMMY_n(HPROGRAM)
 !     ##########################################
 !
@@ -36,9 +20,10 @@ END MODULE MODI_WRITESURF_DUMMY_n
 !              ------------
 !
 USE MODD_DUMMY_SURF_FIELDS_n, ONLY : NDUMMY_NBR,  CDUMMY_NAME,    &
-                                      CDUMMY_AREA, XDUMMY_FIELDS 
+                                       CDUMMY_AREA, XDUMMY_FIELDS  
 !
 USE MODI_WRITE_SURF
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -68,7 +53,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.     Number of dummy fields :
 !               ----------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_DUMMY_N:WRITESURF_DUMMY_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_DUMMY_N',0,ZHOOK_HANDLE)
 YRECFM='DUMMY_GR_NBR'
 YCOMMENT=' '
 !
@@ -85,10 +70,10 @@ DO JDUMMY=1,NDUMMY_NBR
   YSTRING20=CDUMMY_NAME(JDUMMY)
   YSTRING03=CDUMMY_AREA(JDUMMY)
   YCOMMENT='X_Y_'//YRECFM//YSTRING20//YSTRING03//  &
-            '                                                             ' 
+             '                                                             '  
   CALL WRITE_SURF(HPROGRAM,YRECFM,XDUMMY_FIELDS(:,JDUMMY),IRESP,HCOMMENT=YCOMMENT)
 END DO
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_DUMMY_N:WRITESURF_DUMMY_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_DUMMY_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

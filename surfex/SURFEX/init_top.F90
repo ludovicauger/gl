@@ -1,72 +1,8 @@
-!     ######################
-      MODULE MODI_INIT_TOP
-!     ######################
-!
-!
-!
-INTERFACE
-!
-!
-      SUBROUTINE INIT_TOP (HISBA, HTOPREG, KLUOUT, PPATCH, PDG, &
-                            PWWILT, PWSAT,PTI_MIN, PTI_MAX,      &
-                            PTI_MEAN, PTI_STD, PTI_SKEW,         &
-                            PTAB_FSAT, PTAB_WTOP, PM             )   
-!
-!
-!*       DECLARATIONS
-!
-CHARACTER(LEN=*), INTENT(IN)         :: HISBA   ! type of ISBA version:
-!                                               ! '2-L' (default)
-!                                               ! '3-L'
-!                                               ! 'DIF'
-!
-CHARACTER(LEN=*), INTENT(IN)         :: HTOPREG ! Wolock and McCabe (2000) linear regression for Topmodel
-                                                ! 'DEF' = Reg
-                                                ! 'NON'
-!
-INTEGER, INTENT(IN)                  :: KLUOUT
-!
-REAL,    DIMENSION(:,:), INTENT(IN)  :: PPATCH
-!
-REAL,    DIMENSION(:,:,:), INTENT(IN):: PDG
-!
-REAL,    DIMENSION(:), INTENT(IN)    :: PWWILT, PWSAT
-!                                       PWWILT = the wilting point volumetric 
-!                                                water content (m3 m-3)
-!                                       PWSAT  = saturation volumetric water content
-!                                                of the soil (m3 m-3)
-!
-REAL,    DIMENSION(:), INTENT(IN)    :: PTI_MIN, PTI_MAX, PTI_STD, &
-                                        PTI_SKEW, PTI_MEAN
-!                                       PTI_MEAN = ti mean
-!                                       PTI_MIN  = ti min
-!                                       PTI_MAX  = ti max
-!                                       PTI_STD  = ti standard deviation
-!                                       PTI_SKEW = ti skewness
-!
-REAL, DIMENSION(:,:), INTENT(INOUT)  :: PTAB_FSAT, PTAB_WTOP
-!                                       PTAB_FSAT = Satured fraction array
-!                                       PTAB_WTOP = Active TOPMODEL-layer array
-!
-REAL,    DIMENSION(:), INTENT(INOUT) :: PM
-!                                       PM = exponential decay factor of the local deficit
-!
-END SUBROUTINE INIT_TOP
-!
-!
-!
-END INTERFACE
-!
-!
-!
-END MODULE MODI_INIT_TOP
-!
-!
 !     ######spl
-      SUBROUTINE INIT_TOP (HISBA, HTOPREG, KLUOUT, PPATCH, PDG, &
-                            PWWILT, PWSAT,PTI_MIN, PTI_MAX,      &
-                            PTI_MEAN, PTI_STD, PTI_SKEW,         &
-                            PTAB_FSAT, PTAB_WTOP, PM             ) 
+      SUBROUTINE INIT_TOP (HISBA, HTOPREG, KLUOUT, PPATCH, PRUNOFFD, &
+                           PDZG, PWWILT, PWSAT, PTI_MIN,             &
+                           PTI_MAX, PTI_MEAN, PTI_STD, PTI_SKEW,     &
+                           PSOILWGHT, PTAB_FSAT, PTAB_WTOP, PM       )
 !
 !     #####################################################################
 !
@@ -87,18 +23,20 @@ END MODULE MODI_INIT_TOP
 !-------------------------------------------------------------------------------
 !
 USE MODD_SURF_PAR,ONLY : XUNDEF
-USE MODD_ISBA_n,  ONLY : NPATCH, NGROUND_LAYER
+USE MODD_ISBA_n,  ONLY : NPATCH, NGROUND_LAYER, NSIZE_NATURE_P
 !
 USE MODD_SGH_PAR, ONLY : X2, X4, XREGP, XREGA
 !
 USE MODI_DGAM
 USE MODI_GAMMAS
 !
-!*       0.     DECLARATIONS
-!        ===================
-!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
+!
+!*       0.     DECLARATIONS
+!        ===================
 !
 IMPLICIT NONE
 !
@@ -117,9 +55,14 @@ INTEGER, INTENT(IN)                  :: KLUOUT
 !
 REAL,    DIMENSION(:,:), INTENT(IN)  :: PPATCH
 !
-REAL,    DIMENSION(:,:,:), INTENT(IN):: PDG
+REAL,    DIMENSION(:,:,:),INTENT(IN) :: PDZG     ! soil layer thickness
 !
-REAL,    DIMENSION(:), INTENT(IN)    :: PWWILT, PWSAT
+REAL, DIMENSION(:,:,:),INTENT(IN)    :: PSOILWGHT  ! ISBA-DIF: weights for vertical
+!                                                  ! integration of soil water and properties
+!
+REAL,    DIMENSION(:,:), INTENT(IN)  :: PRUNOFFD ! depth over which sub-grid runoff is computed
+!
+REAL,    DIMENSION(:,:), INTENT(IN)  :: PWWILT, PWSAT
 !                                       PWWILT = the wilting point volumetric 
 !                                                water content (m3 m-3)
 !                                       PWSAT  = saturation volumetric water content
@@ -142,14 +85,14 @@ REAL,    DIMENSION(:), INTENT(INOUT) :: PM
 !
 !*      0.2    declarations of local variables
 !
-REAL, DIMENSION(:), ALLOCATABLE    :: ZD_TOP_PATCH
+REAL, DIMENSION(SIZE(PM)) :: ZD_TOP, ZWSAT_AVG, ZWWILT_AVG
+!                            ZD_TOP  = Topmodel active layer
 !
-REAL                  :: ZXI, ZPHI, ZNU, ZTI_MEAN, ZD_TOP
+REAL                  :: ZXI, ZPHI, ZNU, ZTI_MEAN, ZTI_MIN, ZTI_MAX
 !                        ZTI_MEAN= ti mean after regression
 !                        ZXI     = ti pdf parameter
 !                        ZPHI    = ti pdf parameter
 !                        ZNU     = ti pdf parameter
-!                        ZD_TOP  = Topmodel active layer
 !
 REAL                  :: ZFTOT, ZYMAX, ZYMIN
 REAL                  :: ZGYMAX, ZGYMIN
@@ -184,9 +127,12 @@ INTEGER               :: IFLG, IFLGST
 !
 REAL                  :: ZNO, ZAR, ZTOT
 !
-REAL                  :: ZFUP, ZFDOWN, ZWUP, ZWDOWN, ZSLOPE
+REAL                  :: ZFUP, ZFDOWN, ZWUP, ZWDOWN, ZSLOPEW
+!
 INTEGER, DIMENSION (1):: ID
-INTEGER               :: INI, I, IND, JSI_MIN, JSI_MAX, IPAS, IL, JPATCH
+!
+INTEGER               :: INI, I, IND, JSI_MIN, JSI_MAX, IPAS, &
+                         JL, INL, JPATCH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
@@ -199,15 +145,53 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 ! Grid cells number
 !
-IF (LHOOK) CALL DR_HOOK('MODI_INIT_TOP:INIT_TOP',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INIT_TOP',0,ZHOOK_HANDLE)
 INI = SIZE(PM(:))
+INL = SIZE(PWSAT,2)
 IPAS = SIZE(PTAB_FSAT,2)
-!
-ALLOCATE(ZD_TOP_PATCH(NPATCH))
 !
 ! GAM result (not use here !)
 !
 ZG  = 0.0
+!
+ZD_TOP    (:) = 0.0
+ZWSAT_AVG (:) = 0.0
+ZWWILT_AVG(:) = 0.0
+!
+! soil properties for runoff (m)
+!
+IF (HISBA == 'DIF') THEN                                   
+!
+  DO JPATCH=1,NPATCH
+    IF (NSIZE_NATURE_P(JPATCH) == 0 ) CYCLE
+    DO JL=1,INL
+       DO I=1,INI
+          ZD_TOP    (I) = ZD_TOP    (I) + PPATCH(I,JPATCH)*PSOILWGHT(I,JL,JPATCH)
+          ZWSAT_AVG (I) = ZWSAT_AVG (I) + PPATCH(I,JPATCH)*PSOILWGHT(I,JL,JPATCH)*PWSAT (I,JL)
+          ZWWILT_AVG(I) = ZWWILT_AVG(I) + PPATCH(I,JPATCH)*PSOILWGHT(I,JL,JPATCH)*PWWILT(I,JL)
+       ENDDO
+    ENDDO
+  ENDDO
+!
+  WHERE(ZD_TOP(:)>0.0)
+        ZWSAT_AVG (:)=ZWSAT_AVG (:)/ZD_TOP(:)
+        ZWWILT_AVG(:)=ZWWILT_AVG(:)/ZD_TOP(:)
+  ENDWHERE
+!
+ELSE
+!     
+  DO JPATCH=1,NPATCH
+     IF (NSIZE_NATURE_P(JPATCH) == 0 ) CYCLE
+     DO I=1,INI
+        ZD_TOP(I)=ZD_TOP(I)+PRUNOFFD(I,JPATCH)*PPATCH(I,JPATCH)
+     ENDDO
+  ENDDO
+!     
+  ZWSAT_AVG (:) = PWSAT (:,1)
+  ZWWILT_AVG(:) = PWWILT(:,1)
+!      
+ENDIF
+!
 !
 !  1.2     Algorithme
 !  ------------------
@@ -244,8 +228,20 @@ DO I=1,INI
 !    Wolock and McCabe (2000) linear regression equation between the mean
 !    topographic index computed with a 1000 meter DEM and a 100 meter DEM.
 !
-     ZTI_MEAN=PTI_MEAN(I)
-     IF(HTOPREG=="DEF")ZTI_MEAN=XREGP*PTI_MEAN(I)-XREGA
+     IF(HTOPREG=="DEF")THEN
+       ZTI_MEAN=XREGP*PTI_MEAN(I)-XREGA
+       IF (HISBA=='DIF'.OR.(PTI_MAX(I)-PTI_MIN(I))<0.2) THEN                                   
+          ZTI_MIN =XREGP*PTI_MIN (I)-XREGA
+          ZTI_MAX =XREGP*PTI_MAX (I)-XREGA
+       ELSE
+          ZTI_MIN =PTI_MIN (I)
+          ZTI_MAX =PTI_MAX (I)               
+       ENDIF
+     ELSE
+       ZTI_MEAN=PTI_MEAN(I)
+       ZTI_MIN =PTI_MIN (I)
+       ZTI_MAX =PTI_MAX (I)
+     ENDIF
 !
 !    Calculate topographic index pdf parameters 
 !
@@ -268,26 +264,17 @@ DO I=1,INI
      ENDIF
 !
      ZNU  = ZTI_MEAN-ZPHI*ZXI
-!   
-!    Active TOPMODEL-soil depth (m)
-!
-     ZD_TOP_PATCH (:) = PDG  (I,2,:)
-!
-     ZD_TOP = 0.0
-     DO JPATCH=1,NPATCH
-        ZD_TOP=ZD_TOP+ZD_TOP_PATCH(JPATCH)*PPATCH(I,JPATCH)
-     ENDDO
 !
 !    Exponential decay factor of the local deficit
 !
-     PM(I) =(PWSAT(I)-PWWILT(I))*ZD_TOP/X4  
+     PM(I) =(ZWSAT_AVG(I)-ZWWILT_AVG(I))*ZD_TOP(I)/X4 
 !
 !    1.2.1 Calculate grid cell pdf total density FTOT = F(ymin --> ymax)
 !    -------------------------------------------------------------------
 !
 !    Normalized TOPMODEL maximum deficit D0/M coefficient
 !
-     ZD0 = (PWSAT(I)-PWWILT(I))*ZD_TOP/PM(I)
+     ZD0 = (ZWSAT_AVG(I)-ZWWILT_AVG(I))*ZD_TOP(I)/PM(I)
 !
 !    Initialise
 !
@@ -299,12 +286,13 @@ DO I=1,INI
 !
 !    variable changing yi ---> (ti-nu)/xi
 !
-     ZYMIN = (PTI_MIN(I)-ZNU)/ZXI
-     ZYMAX = (PTI_MAX(I)-ZNU)/ZXI
+     ZYMIN = (ZTI_MIN-ZNU)/ZXI
+     ZYMAX = (ZTI_MAX-ZNU)/ZXI
 !  
 !    Supress numerical artifact
 !
      ZCOR  = ABS(MIN(0.0,ZYMIN))
+!
      ZYMIN = MAX(0.0,ZYMIN+ZCOR)
      ZYMAX = ZYMAX+ZCOR
 !
@@ -316,7 +304,7 @@ DO I=1,INI
 !
 !    Computation of F(0 --> ymin)
 !
-     CALL DGAM(ZPHI,ZYMIN,X2,ZG,ZGYMIN,IFLG,IFLGST)
+     CALL DGAM(ZPHI,ZYMIN,10.,ZG,ZGYMIN,IFLG,IFLGST)
 !      
 !    if the incomplete gamma function don't work, print why
 !
@@ -327,7 +315,7 @@ DO I=1,INI
 !
 !    Computation of F(0 --> ymax)
 !
-     CALL DGAM(ZPHI,ZYMAX,X2,ZG,ZGYMAX,IFLG,IFLGST)
+     CALL DGAM(ZPHI,ZYMAX,10.,ZG,ZGYMAX,IFLG,IFLGST)
 !      
 !    if the incomplete gamma function don't work, print why
 !
@@ -338,21 +326,21 @@ DO I=1,INI
 !
 !    FTOT = F(0 --> ymax) - F(0 --> ymin)
 !
-     ZFTOT=ZGYMAX-ZGYMIN   
+     ZFTOT=ZGYMAX-ZGYMIN
 !
 !    initialization water content and fraction
 !
-     PTAB_WTOP(I,1) = PWSAT(I)
+     PTAB_WTOP(I,1) = ZWSAT_AVG(I)
      PTAB_FSAT(I,1) = 1.0
 !     
-     PTAB_WTOP(I,IPAS) = PWWILT(I)
+     PTAB_WTOP(I,IPAS) = ZWWILT_AVG(I)
      PTAB_FSAT(I,IPAS) = 0.0
 !
 !    Define the new limits for the satured index loop
 !
      JSI_MIN = 2
      JSI_MAX = IPAS-1
-     ZPAS    = (PTI_MAX(I)-PTI_MIN(I))/REAL(IPAS-1)
+     ZPAS    = (ZTI_MAX-ZTI_MIN)/REAL(IPAS-1)
 !
 !    1.2.2 Calculate all topmodel arrays
 !    -----------------------------------
@@ -379,11 +367,11 @@ DO I=1,INI
 !
 !       calculate xsat for all new index
 !
-        ZXSAT_IND=PTI_MIN(I)+REAL(IND-1)*ZPAS
+        ZXSAT_IND=ZTI_MIN+REAL(IND-1)*ZPAS
 !
 !       Changing variable to compute incomplete gamma function 
 !
-        ZYSAT=(ZXSAT_IND-ZNU)/ZXI
+        ZYSAT=(ZXSAT_IND-ZNU)/ZXI 
         ZY0  =((ZXSAT_IND-ZD0)-ZNU)/ZXI
 !      
 !       Calculate Y0 and ysat and assume ymin < y0 < ymax !
@@ -393,7 +381,7 @@ DO I=1,INI
 !
 !       call incomplete gamma function for xsat
 !
-        CALL DGAM(ZPHI,ZYSAT,X2,ZG,ZGYSAT,IFLG,IFLGST)
+        CALL DGAM(ZPHI,ZYSAT,10.,ZG,ZGYSAT,IFLG,IFLGST)
 !
 !       if the incomplete gamma function don't works, print why
 !
@@ -404,7 +392,7 @@ DO I=1,INI
 !
 !       call incomplete gamma function for xsat
 !
-        CALL DGAM(ZPHI,ZY0,X2,ZG,ZGY0,IFLG,IFLGST)
+        CALL DGAM(ZPHI,ZY0,10.,ZG,ZGY0,IFLG,IFLGST)
 !
 !       if the incomplete gamma function don't works, print why
 !
@@ -417,19 +405,19 @@ DO I=1,INI
 !       
         PTAB_FSAT(I,IND)=MAX(0.0,(ZGYMAX-ZGYSAT)/ZFTOT)
 !
-!       compute driest fraction 
+!       Compute driest fraction
 !
-        ZF0=MAX(0.0,(ZGY0-ZGYMIN)/ZFTOT)  
+        ZF0=MAX(0.0,(ZGY0-ZGYMIN)/ZFTOT)
 !
 !       Calculate FMED
-!
+!        
         ZFMED=(1.0-PTAB_FSAT(I,IND)-ZF0)
 !
         IF (ZFMED/=0.0) THEN
 !
 !          Compute the new x mean, xmoy', over the wet fraction Fwet
 !
-           ZXMOY = ZNU-ZCOR+ZXI*(ZPHI+(EXP(-ZY0)*(ZY0**(ZPHI/X2))*(ZY0**(ZPHI/X2))     &
+           ZXMOY = ZNU+ZXI*(ZPHI-ZCOR+(EXP(-ZY0)*(ZY0**(ZPHI/X2))*(ZY0**(ZPHI/X2))     &
                  - EXP(-ZYSAT)*(ZYSAT**(ZPHI/X2))*(ZYSAT**(ZPHI/X2)))/(ZFMED*GAMMAS(ZPHI)))
 !
 !          supress numerical artifacs
@@ -448,8 +436,8 @@ DO I=1,INI
 !
 !       Solves Dbar = (Wsat-WT)*d_top with Dbar/M (=ZDMOY) = (Wsat-WT)*d_top/M
 !
-        PTAB_WTOP(I,IND) = PWSAT(I)-(PM(I)*ZDMOY/ZD_TOP)
-!
+        PTAB_WTOP(I,IND) = ZWSAT_AVG(I)-(PM(I)*ZDMOY/ZD_TOP(I))
+!        
       ENDDO
 !
     ENDIF
@@ -462,27 +450,32 @@ DO I=1,INI
 !
 !  Upper boundary
 !
-   IF(PTAB_WTOP(I,2)==PWSAT(I))THEN
+   IF(PTAB_WTOP(I,2)==ZWSAT_AVG(I))THEN
 !
      ZFUP=PTAB_FSAT(I,1)
      ZWUP=PTAB_WTOP(I,1)
 !   
-     ID(:)=MAXLOC(PTAB_WTOP(I,:),PTAB_WTOP(I,:)<PWSAT(I))
+     ID(:)=MAXLOC(PTAB_WTOP(I,:),PTAB_WTOP(I,:)<ZWSAT_AVG(I))
 !   
      ZFDOWN=PTAB_FSAT(I,ID(1))
      ZWDOWN=PTAB_WTOP(I,ID(1))
-     ZSLOPE=(ZWUP-ZWDOWN)/(ZFUP-ZFDOWN)
+!     
+     ZSLOPEW=(ZWUP-ZWDOWN)/(ZFUP-ZFDOWN)   
 !
      DO IND=2,ID(1)-1
-        PTAB_WTOP(I,IND)=ZWDOWN+(PTAB_FSAT(I,IND)-ZFDOWN)*ZSLOPE
+        PTAB_WTOP(I,IND)=ZWDOWN+(PTAB_FSAT(I,IND)-ZFDOWN)*ZSLOPEW
      ENDDO
 !   
    ENDIF
 !
 !  Lower boundary
 !
-   WHERE(PTAB_FSAT(I,:)<=0.0      )PTAB_WTOP(I,:)=PWWILT(I)
-   WHERE(PTAB_WTOP(I,:)<=PWWILT(I))PTAB_FSAT(I,:)=0.0
+   WHERE(PTAB_FSAT(I,:)<=0.0      )
+         PTAB_WTOP(I,:)=ZWWILT_AVG(I)
+   ENDWHERE
+   WHERE(PTAB_WTOP(I,:)<=ZWWILT_AVG(I))
+         PTAB_FSAT(I,:)=0.0
+   ENDWHERE
 !   
 ENDDO
 !
@@ -496,8 +489,7 @@ IF(ZTOT>0.0)THEN
 ENDIF
 WRITE(KLUOUT,*)'-----------------------------------------------------------'
 !
-DEALLOCATE(ZD_TOP_PATCH)
-IF (LHOOK) CALL DR_HOOK('MODI_INIT_TOP:INIT_TOP',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INIT_TOP',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

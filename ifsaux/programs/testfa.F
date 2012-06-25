@@ -29,7 +29,7 @@ C trop de memoire lors des tests. Cela permet aussi de mesurer
 C correctement l'impact memoire d'un changement de FA%JPXTRO ou FA%JPXLAT.
 C
       INTEGER JPXVAL
-      PARAMETER ( JPXVAL=2*(359**2) )
+      PARAMETER ( JPXVAL=2*(2000**2) )
 C
       INTEGER IREP, INPUT, J, INULOG, INUMER, INIMES, INBARP, INBARI, I1
       INTEGER INIVAU, INGRIB, INBITS, ISTRON, IPUILA, INUME1, I2
@@ -724,6 +724,3 @@ C
       END SUBROUTINE
 
       END
-
-
-

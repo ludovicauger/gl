@@ -1,27 +1,4 @@
-MODULE MODI_INIT_WRITE_BIN
-
-INTERFACE 
-
-!######################
-SUBROUTINE INIT_WRITE_BIN(HREC,KPATCH,OWFL)
-!######################
-!
-IMPLICIT NONE
-CHARACTER(LEN=16),        INTENT(IN)     :: HREC    
-INTEGER,                  INTENT(IN)     :: KPATCH    
-LOGICAL,                  INTENT(INOUT)  :: OWFL
-
-END SUBROUTINE INIT_WRITE_BIN
-
-   END INTERFACE
-
-END MODULE MODI_INIT_WRITE_BIN
-
-!---------------------------------------------------
-!---------------------------------------------------
-!---------------------------------------------------
-!---------------------------------------------------
-!     ######################
+!     #########
       SUBROUTINE INIT_WRITE_BIN(HREC,KPATCH,OWFL)
 !     ######################
 !
@@ -57,8 +34,11 @@ USE MODD_SURF_ATM_n, ONLY:NDIM_FULL
 USE MODD_DIAG_SURF_ATM_n, ONLY:LSELECT, CSELECT
 USE MODD_ISBA_n,     ONLY:NPATCH
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -71,7 +51,7 @@ LOGICAL                             :: LMATCH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODI_INIT_WRITE_BIN:INIT_WRITE_BIN',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INIT_WRITE_BIN',0,ZHOOK_HANDLE)
 IRECLEN=NDIM_FULL*KPATCH*4
 !
 IVAR=NUNIT0
@@ -95,51 +75,51 @@ ELSE
   IF (.NOT.LSELECT) THEN
 !
     IF ( (HREC(1:2)/='D_'                          ) .AND.  &
-         (HREC(1:2)/='DX'                           ) .AND.  &
-         (HREC(1:2)/='DY'                           ) .AND.  &
-         (HREC(1:4)/='CLAY'                         ) .AND.  &
-         (HREC(1:4)/='SAND'                         ) .AND.  &
-         (HREC(1:2)/='ZS'                           ) .AND.  &
-         (HREC(1:4)/='SSO_'                         ) .AND.  &
-         (HREC(1:4)/='Q2M_'                         ) .AND.  &
-         (HREC(1:4)/='RESA'                         ) .AND.  &
-         (HREC(1:3)/='RI_'                          ) .AND.  &
-         (HREC(1:5)/='REG_L'                        ) .AND.  &
-         (HREC(1:3)/='AOS'                          ) .AND.  &
-         (HREC(1:3)/='HO2'                          ) .AND.  &
-         (HREC(1:3)/='RGL'                          ) .AND.  &
-         (HREC(1:3)/='SWD'                          ) .AND.  &
-         (HREC(1:3)/='SWU'                          ) .AND.  &
-         (HREC(1:3)/='LWD'                          ) .AND.  &
-         (HREC(1:3)/='LWU'                          ) .AND.  &
-         (HREC(1:3)/='ALB'                          ) .AND.  &
-         (HREC(1:2)/='DG'                           ) .AND.  &
-         (HREC(1:2)/='CV'                           ) .AND.  &
-         (HREC(1:5)/='GAMMA'                        ) .AND.  &
-         (HREC(1:5)/='RSMIN'                        ) .AND.  &
-         (HREC(1:5)/='WRMAX'                        ) .AND.  &
-         (HREC(1:5)/='Z0REL'                        ) .AND.  &
-         (HREC(1:5)/='Z0SEA'                        ) .AND.  &
-         (HREC(1:7)/='Z0WATER'                      ) .AND.  &
-         (HREC(4:6)/='_ZS'                          ) .AND.  &
-         (HREC(1:7)/='VEGTYPE'                      ) .AND.  &
-         (HREC(1:5)/='COVER'                        ) .AND.  &
-         (HREC(1:5)/='IRRIG'                        ) .AND.  &
-         (HREC(1:4)/='TI_R'                         ) .AND.  &
-         (HREC(1:3)/='CD_'                          ) .AND.  &
-         (HREC(1:3)/='CE_'                          ) .AND.  &
-         (HREC(1:3)/='CH_'                          ) .AND.  &
-         (HREC(1:4)/='FMU_'                         ) .AND.  &
-         (HREC(1:4)/='FMV_'                         ) .AND.  &
-         (HREC(1:5)/='DRAIN'                        ) .AND.  &
-         (HREC(1:4)/='EVAP'                         ) .AND.  &
-         (HREC(1:6)/='GFLUXC'                       ) .AND.  &
-         (HREC(1:6)/='GFLUX_'                       ) .AND.  &
-         (HREC(1:6)/='HORTON'                       ) .AND.  &
-         (HREC(1:6)/='RUNOFF'                       ) .AND.  &
-         (HREC(1:6)/='SNMELT'                       ) .AND.  &
-         (HREC(1:6)/='DRIVEG'                       ) .AND.  &
-         (HREC(1:2)/='Z0'                           )        ) THEN 
+          (HREC(1:2)/='DX'                           ) .AND.  &
+          (HREC(1:2)/='DY'                           ) .AND.  &
+          (HREC(1:4)/='CLAY'                         ) .AND.  &
+          (HREC(1:4)/='SAND'                         ) .AND.  &
+          (HREC(1:2)/='ZS'                           ) .AND.  &
+          (HREC(1:4)/='SSO_'                         ) .AND.  &
+          (HREC(1:4)/='Q2M_'                         ) .AND.  &
+          (HREC(1:4)/='RESA'                         ) .AND.  &
+          (HREC(1:3)/='RI_'                          ) .AND.  &
+          (HREC(1:5)/='REG_L'                        ) .AND.  &
+          (HREC(1:3)/='AOS'                          ) .AND.  &
+          (HREC(1:3)/='HO2'                          ) .AND.  &
+          (HREC(1:3)/='RGL'                          ) .AND.  &
+          (HREC(1:3)/='SWD'                          ) .AND.  &
+          (HREC(1:3)/='SWU'                          ) .AND.  &
+          (HREC(1:3)/='LWD'                          ) .AND.  &
+          (HREC(1:3)/='LWU'                          ) .AND.  &
+          (HREC(1:3)/='ALB'                          ) .AND.  &
+          (HREC(1:2)/='DG'                           ) .AND.  &
+          (HREC(1:2)/='CV'                           ) .AND.  &
+          (HREC(1:5)/='GAMMA'                        ) .AND.  &
+          (HREC(1:5)/='RSMIN'                        ) .AND.  &
+          (HREC(1:5)/='WRMAX'                        ) .AND.  &
+          (HREC(1:5)/='Z0REL'                        ) .AND.  &
+          (HREC(1:5)/='Z0SEA'                        ) .AND.  &
+          (HREC(1:7)/='Z0WATER'                      ) .AND.  &
+          (HREC(4:6)/='_ZS'                          ) .AND.  &
+          (HREC(1:7)/='VEGTYPE'                      ) .AND.  &
+          (HREC(1:5)/='COVER'                        ) .AND.  &
+          (HREC(1:5)/='IRRIG'                        ) .AND.  &
+          (HREC(1:4)/='TI_R'                         ) .AND.  &
+          (HREC(1:3)/='CD_'                          ) .AND.  &
+          (HREC(1:3)/='CE_'                          ) .AND.  &
+          (HREC(1:3)/='CH_'                          ) .AND.  &
+          (HREC(1:4)/='FMU_'                         ) .AND.  &
+          (HREC(1:4)/='FMV_'                         ) .AND.  &
+          (HREC(1:5)/='DRAIN'                        ) .AND.  &
+          (HREC(1:4)/='EVAP'                         ) .AND.  &
+          (HREC(1:6)/='GFLUXC'                       ) .AND.  &
+          (HREC(1:6)/='GFLUX_'                       ) .AND.  &
+          (HREC(1:6)/='HORTON'                       ) .AND.  &
+          (HREC(1:6)/='RUNOFF'                       ) .AND.  &
+          (HREC(1:6)/='SNMELT'                       ) .AND.  &
+          (HREC(1:6)/='DRIVEG'                       ) .AND.  &
+          (HREC(1:2)/='Z0'                           )        ) THEN  
 
       IVAR = IVAR+1
       IF (IVAR-NUNIT0>JPVAR) THEN
@@ -189,9 +169,8 @@ ELSE
 ENDIF
 
 NIND=IVAR
-IF (LHOOK) CALL DR_HOOK('MODI_INIT_WRITE_BIN:INIT_WRITE_BIN',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INIT_WRITE_BIN',1,ZHOOK_HANDLE)
 !
 !------------------------------------------------------------------------------
 !
 END SUBROUTINE INIT_WRITE_BIN
-

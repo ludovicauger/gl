@@ -78,6 +78,7 @@ SUBROUTINE SUAFN3
 !      T. Wilhelmsson: 25-Mar-2010 Add 6 hourly min/max fields
 !      T. Wilhelmsson: 20-Dec-2010 Add 3 hourly min/max fields
 !      G.Balsamo/S.Boussetta: 17-Apr-2011 Add land carbon dioxide
+!      R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -88,7 +89,7 @@ USE YOM_YGFL  ,ONLY : YLRCH4, YCH4S
 USE PARFPOS  , ONLY : JPOSSCVA ,JPOSVX2  ,JPOSFSU  ,&
  & JPOSAERO  ,JPOSGHG   ,JPOSGRG , JPOSTRAC
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LARPEGEF ,NPRINTLEV,LFPOS
+USE YOMCT0   , ONLY : LARPEGEF ,NPRINTLEV,NFPOS
 USE YOMAFN
 USE FULLPOS_MIX, ONLY : FULLPOS_TYPE
 USE TYPE_FPDSPHYS, ONLY : FPDSPHY
@@ -793,7 +794,7 @@ ELSE
     ENDDO
   ENDDO
 ENDIF
-IF (IERR /= 0 .AND. LFPOS) THEN
+IF (IERR /= 0 .AND. NFPOS /= 0) THEN
   CALL ABOR1('SUAFN3 : ABOR1 CALLED')
 ENDIF
 

@@ -25,35 +25,25 @@ SUBROUTINE DEALLOC_FLAKE_n
 !
 
 !
-USE MODD_FLAKE_n,      ONLY : LCOVER, XCOVER, XZS, &
-                               XEMIS         , &
-                               XWATER_DEPTH  , &
-                               XWATER_FETCH  , &
-                               XT_BS         , &
-                               XDEPTH_BS     , &
-                               XCOR          , &
-                               XALB_WATER    , &
-                               XALB_ICE      , &
-                               XALB_SNOW     , &
-                               XEXTCOEF_WATER, &
-                               XEXTCOEF_ICE  , &
-                               XEXTCOEF_SNOW , &
-                               XT_SNOW       , &
-                               XT_ICE        , &
-                               XT_MNW        , &
-                               XT_WML        , &
-                               XT_BOT        , &
-                               XT_B1         , &
-                               XCT           , &
-                               XH_SNOW       , &
-                               XH_ICE        , &
-                               XH_ML         , &
-                               XH_B1         , &
-                               XTS            
+USE MODD_FLAKE_n,      ONLY : LCOVER          , XCOVER        , &
+                                XZS           , XEMIS         , &
+                                XWATER_DEPTH  , XWATER_FETCH  , &
+                                XT_BS         , XDEPTH_BS     , &
+                                XCORIO        , XDIR_ALB      , &
+                                XSCA_ALB      , XICE_ALB      , &
+                                XSNOW_ALB     , XEXTCOEF_WATER, &
+                                XEXTCOEF_ICE  , XEXTCOEF_SNOW , &
+                                XT_SNOW       , XT_ICE        , &
+                                XT_MNW        , XT_WML        , &
+                                XT_BOT        , XT_B1         , &
+                                XCT           , XH_SNOW       , &
+                                XH_ICE        , XH_ML         , &
+                                XH_B1         , XTS             
 USE MODD_FLAKE_GRID_n, ONLY : XGRID_PAR, XLAT, XLON, XMESH_SIZE
 USE MODD_CH_WATFLUX_n,   ONLY : XDEP, CCH_NAMES, CSV
 
 
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -66,6 +56,7 @@ IMPLICIT NONE
 !
 !-------------------------------------------------------------------------------------
 !
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('DEALLOC_FLAKE_N',0,ZHOOK_HANDLE)
@@ -77,10 +68,11 @@ IF (ASSOCIATED(XWATER_DEPTH  ))  DEALLOCATE(XWATER_DEPTH  )
 IF (ASSOCIATED(XWATER_FETCH  ))  DEALLOCATE(XWATER_FETCH  )
 IF (ASSOCIATED(XT_BS         ))  DEALLOCATE(XT_BS         )
 IF (ASSOCIATED(XDEPTH_BS     ))  DEALLOCATE(XDEPTH_BS     )
-IF (ASSOCIATED(XCOR          ))  DEALLOCATE(XCOR          )
-IF (ASSOCIATED(XALB_WATER    ))  DEALLOCATE(XALB_WATER    )
-IF (ASSOCIATED(XALB_ICE      ))  DEALLOCATE(XALB_ICE      )
-IF (ASSOCIATED(XALB_SNOW     ))  DEALLOCATE(XALB_SNOW     )
+IF (ASSOCIATED(XCORIO        ))  DEALLOCATE(XCORIO        )
+IF (ASSOCIATED(XDIR_ALB      ))  DEALLOCATE(XDIR_ALB      )
+IF (ASSOCIATED(XSCA_ALB      ))  DEALLOCATE(XSCA_ALB      )
+IF (ASSOCIATED(XICE_ALB      ))  DEALLOCATE(XICE_ALB      )
+IF (ASSOCIATED(XSNOW_ALB     ))  DEALLOCATE(XSNOW_ALB     )
 IF (ASSOCIATED(XEXTCOEF_WATER))  DEALLOCATE(XEXTCOEF_WATER)
 IF (ASSOCIATED(XEXTCOEF_ICE  ))  DEALLOCATE(XEXTCOEF_ICE  )
 IF (ASSOCIATED(XEXTCOEF_SNOW ))  DEALLOCATE(XEXTCOEF_SNOW )

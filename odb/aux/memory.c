@@ -9,7 +9,7 @@
 #include "alloc.h"
 #include "magicwords.h"
 
-#define WORDLEN   sizeof(ll_t)
+#define WORDLEN   ((int)sizeof(ll_t))
 
 #define SETSIZE(size_in_bytes) { \
   if (size_in_bytes < WORDLEN) size_in_bytes = WORDLEN; \
@@ -47,7 +47,7 @@ ODB_monitor_memory_addr(const void *p, const char *pwhat,
   if (!memory_trace) return;
   if (!pmon) {
     pmon = p;
-    fprintf(stderr,"--> ODB_monitor_memory_addr(p=0x%x, pwhat=%s) activated in %s:%d\n",
+    fprintf(stderr,"--> ODB_monitor_memory_addr(p=%p, pwhat=%s) activated in %s:%d\n",
 	    p,pwhat,file,linenum);
   }
 }
@@ -58,7 +58,7 @@ memory_exit(const char *routine, int size_in_bytes, void *addr,
 	    const char *var, const char *file, int linenum)
 {
   fprintf(stderr,
-	  "memory_exit(bytes=%d,addr=0x%x,cushion=%d): Memory problem encountered in '%s'\n",
+	  "memory_exit(bytes=%d,addr=%p,cushion=%d): Memory problem encountered in '%s'\n",
 	  size_in_bytes,addr,cushion,routine);
   fprintf(stderr,"\tCalled for '%s', from file='%s', line=%d\n", var, file, linenum);
   if (extra_msg) fprintf(stderr,"\t%s\n",extra_msg);
@@ -71,7 +71,7 @@ memory_exit(const char *routine, int size_in_bytes, void *addr,
       else
         sprintf(cmd,"%s",c);
       fprintf(stderr,"\tRunning command '%s' ...",cmd);
-      system(cmd);
+      (void)system(cmd);
     }
     fprintf(stderr,"\tAborting ...\n");
     RAISE(SIGABRT);
@@ -171,7 +171,7 @@ free_mem(void *addr,
   p = current_alloc_start(addr, &size_in_bytes,var,file,linenum);
 
   if (do_free && memory_trace > 0) {
-    fprintf(stderr,"free_mem(%d): Size=%d, True address of '%s' at 0x%x at %s:%d\n",
+    fprintf(stderr,"free_mem(%d): Size=%d, True address of '%s' at %p at %s:%d\n",
 	    do_free,size_in_bytes,var,p,file,linenum);
   }
 
@@ -223,7 +223,7 @@ free_mem(void *addr,
   if (do_free) {
     if (pmon && pmon == addr) {
       pmon = NULL;
-      fprintf(stderr,"--> ODB_monitor_memory_addr(addr=0x%x) disabled\n",addr);
+      fprintf(stderr,"--> ODB_monitor_memory_addr(addr=%p) disabled\n",addr);
     }
     free(p);
   }
@@ -290,7 +290,7 @@ ODB_reserve_mem(int size_elem, int num_elem,
     dp = (double *)malloc(total_len);
     p = (u_ll_t *)dp;
     if (memory_trace > 0 && total_len >= memory_trace) {
-      fprintf(stderr,"ODB_reserve_mem(std): Size=%d, True address of '%s' at 0x%x at %s:%d\n",
+      fprintf(stderr,"ODB_reserve_mem(std): Size=%d, True address of '%s' at %p at %s:%d\n",
 	      size_in_bytes, var, p, file, linenum);
     }
     if (!p) memory_exit("ODB_reserve_mem[std]",size_in_bytes,p,
@@ -314,7 +314,7 @@ ODB_reserve_mem(int size_elem, int num_elem,
     dp = (double *)malloc(total_len);
     p = (u_ll_t *)dp;
     if (memory_trace > 0 && total_len >= memory_trace) {
-      fprintf(stderr,"ODB_reserve_mem(non-std): Size=%d, True address of '%s' at 0x%x at %s:%d\n",
+      fprintf(stderr,"ODB_reserve_mem(non-std): Size=%d, True address of '%s' at %p at %s:%d\n",
 	      size_in_bytes, var, p, file, linenum);
     }
     if (!p) memory_exit("ODB_reserve_mem[non-std]",total_len,p,

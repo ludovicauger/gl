@@ -1,19 +1,4 @@
-!     #####################
-      MODULE MODI_INI_ASSIM
-!     #####################
-!
-INTERFACE
-!
-SUBROUTINE INI_ASSIM
-END SUBROUTINE INI_ASSIM 
-!
-END INTERFACE
-!
-END MODULE MODI_INI_ASSIM
-!
-!
-!
-!     ####################
+!     #########
       SUBROUTINE INI_ASSIM 
 !     ####################
 !
@@ -50,15 +35,13 @@ END MODULE MODI_INI_ASSIM
 USE MODD_ASSIM
 USE MODD_CSTS,       ONLY : XRHOLW, XPI 
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 INTEGER :: J
-!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!-------------------------------------------------------------------------------
- IF (LHOOK) CALL DR_HOOK('MODI_INI_ASSIM:INI_ASSIM',0,ZHOOK_HANDLE)
 !  
 !**-----------------------------------------------------------------------
 !**  - 1 - Initialisations, diagnostics.
@@ -68,7 +51,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 ! NECHGU : ECHEANCE DU GUESS EN HEURES (0 A 30).
 !
+ IF (LHOOK) CALL DR_HOOK('INI_ASSIM',0,ZHOOK_HANDLE)
  NECHGU = 6
+!
 !
 !LFGEL   : CLE D'APPEL DU GEL DE L'EAU DU SOL AVEC ISBA (LSOLV)
 !        : KEY FOR SOIL FREEZING WITH ISBA (LSOLV)
@@ -299,9 +284,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
  REPSM   = 0.409093                ! obliquity
  IDJ     = 12.0                    ! day duration
  RCDTR   = 24./360.
-! ITRAD (half assimilation window in sec) --> dependant from NECHGU --> set in OI_MAIN
+ ! ITRAD (half assimilation window in sec) --> dependant from NECHGU --> set in OI_MAIN
+IF (LHOOK) CALL DR_HOOK('INI_ASSIM',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
- IF (LHOOK) CALL DR_HOOK('MODI_INI_ASSIM:INI_ASSIM',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE INI_ASSIM 

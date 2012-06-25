@@ -24,6 +24,10 @@ SUBROUTINE CAVODK
 !***              - mise en memoire des obs que l'on veut controler
 !***              - CARNAK effectue les analyses par appel a CANEVA
 !***              - mise a jour des flags des obs controlees
+
+!  MODIFICATIONS:
+!  -------------
+!   C.Soci        27-02-2012  options for Mesan corr fct
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -32,12 +36,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMDB
 USE YOMCOCTP , ONLY : NSATEM
+USE QALORI   , ONLY : LMESCAN
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: JPOB1,JPOB2,JPOB3
 
-PARAMETER ( JPOB1 = 3 , JPOB2 = 2 , JPOB3 = 8 )
 
 ! ces parametres servent a definir la 2eme dimension des tableaux qui contiendront
 ! les informations relatives aux parametres dont on aura besoin dans CARNAK
@@ -73,35 +77,57 @@ END INTERFACE
 IF (LHOOK) CALL DR_HOOK('CAVODK',0,ZHOOK_HANDLE)
 CALL CARATK
 
+IF (LMESCAN) THEN
+  JPOB1 = 5
+  JPOB2 = 2
+  JPOB3 = 8
+ELSE
+  JPOB1 = 3
+  JPOB2 = 2
+  JPOB3 = 8
+ENDIF
+
 !**---------------------------------------------------------------------
 !**  - 2 -  RECUPERATION DES OBS DE MON PROCESSEUR
 !**         --------------------------------------
 
 CALL GETDB('CAVODK', 0, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1, -1)
 
-INDSIZ(1)=NOBTOT
-INDSIZ(2)=SIZE(ROBODY,1)
-INDSIZ(3)=NOBTOT+1
+IF (IRET == 0) THEN ! empty pool (implies that NOBTOT has to be 0 -- not checked)
+  INDSIZ(1)=0
+  INDSIZ(2)=0
+  INDSIZ(3)=1
+ELSE
+  INDSIZ(1)=NOBTOT
+  INDSIZ(2)=SIZE(ROBODY,1)
+  INDSIZ(3)=NOBTOT+1
+ENDIF
 
 ALLOCATE(ILNKH2B(INDSIZ(3)))
 ALLOCATE(ZOBHDR(INDSIZ(1),JPOB1))
 ALLOCATE(IOBODY(INDSIZ(2),JPOB2))
 ALLOCATE(ZOBODY(INDSIZ(2),JPOB3))
 
-ILNKH2B(:)=MLNKH2B(:)
-ZOBHDR(:,1)=ROBHDR(1:INDSIZ(1),MDBTLA)
-ZOBHDR(:,2)=ROBHDR(1:INDSIZ(1),MDBLAT)
-ZOBHDR(:,3)=ROBHDR(1:INDSIZ(1),MDBLON)
-IOBODY(:,1)=ROBODY(:,MDBVNM)
-IOBODY(:,2)=ROBODY(:,MDBFLG)
-ZOBODY(:,1)=ROBODY(:,MDBFGE)
-ZOBODY(:,2)=ROBODY(:,MDBRBPIO)
-ZOBODY(:,3)=ROBODY(:,MDBPRL)
-ZOBODY(:,4)=ROBODY(:,MDBRBOE)
-ZOBODY(:,5)=ROBODY(:,MDBOER)
-ZOBODY(:,6)=ROBODY(:,MDBRER)
-ZOBODY(:,7)=ROBODY(:,MDBOMF)
-ZOBODY(:,8)=ROBODY(:,MDB_QC_L)
+IF (IRET > 0) THEN
+  ILNKH2B(:)=MLNKH2B(:)
+  ZOBHDR(:,1)=ROBHDR(1:INDSIZ(1),MDBTLA)
+  ZOBHDR(:,2)=ROBHDR(1:INDSIZ(1),MDBLAT)
+  ZOBHDR(:,3)=ROBHDR(1:INDSIZ(1),MDBLON)
+  IF (LMESCAN) THEN
+    ZOBHDR(:,4)=ROBHDR(1:INDSIZ(1),MDB_OROGRAPHY)
+    ZOBHDR(:,5)=ROBHDR(1:INDSIZ(1),MDB_LSM)
+  ENDIF
+  IOBODY(:,1)=ROBODY(:,MDBVNM)
+  IOBODY(:,2)=ROBODY(:,MDBFLG)
+  ZOBODY(:,1)=ROBODY(:,MDBFGE)
+  ZOBODY(:,2)=ROBODY(:,MDBRBPIO)
+  ZOBODY(:,3)=ROBODY(:,MDBPRL)
+  ZOBODY(:,4)=ROBODY(:,MDBRBOE)
+  ZOBODY(:,5)=ROBODY(:,MDBOER)
+  ZOBODY(:,6)=ROBODY(:,MDBRER)
+  ZOBODY(:,7)=ROBODY(:,MDBOMF)
+  ZOBODY(:,8)=ROBODY(:,MDB_QC_L)
+ENDIF
 
 IPRE=0
 DO JOBS = 1 , NOBTOT
@@ -128,8 +154,10 @@ DEALLOCATE(ZOBHDR)
 
 CALL GETDB('CAVODK', 1, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1, -1)
 
-ROBODY(:,MDB_QC_L)=ZOBODY(:,8)
-ROBODY(:,MDBFLG)=IOBODY(:,2)
+IF (IRET > 0) THEN
+  ROBODY(:,MDB_QC_L)=ZOBODY(:,8)
+  ROBODY(:,MDBFLG)=IOBODY(:,2)
+ENDIF
 
 CALL PUTDB('CAVODK', 1, IRET, INFO, 0, ZINFO, 0)
 

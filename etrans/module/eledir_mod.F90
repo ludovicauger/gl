@@ -47,6 +47,7 @@ SUBROUTINE ELEDIR(KM,KFC,KLED2,PFFT)
 !        Modified : 93-03-19 D. Giard - NTMAX instead of NSMAX
 !        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        D. Degrauwe  (Feb 2012): Alternative extension zone (E')
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -66,7 +67,7 @@ REAL(KIND=JPRB) ,   INTENT(INOUT)  :: PFFT(:,:)
 
 !*       1.       PERFORM FOURIER TRANFORM.
 !                 --------------------------
-IF (KFC>0) CALL FFT992(PFFT,TALD%TRIGSE,TALD%NFAXE,1,RALD%NDGLSUR,R%NDGL,KFC,-1)
+IF (KFC>0) CALL FFT992(PFFT,TALD%TRIGSE,TALD%NFAXE,1,RALD%NDGLSUR+R%NNOEXTZG,R%NDGL+R%NNOEXTZG,KFC,-1)
 
 !     ------------------------------------------------------------------
 

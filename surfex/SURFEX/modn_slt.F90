@@ -28,7 +28,7 @@ USE MODD_SLT_SURF, ONLY : CEMISPARAM_SLT
 IMPLICIT NONE
 SAVE
 NAMELIST /NAM_SURF_SLT/  &
-      CEMISPARAM_SLT            !Parameterization type  
+       CEMISPARAM_SLT            !Parameterization type   
 
 !
 END MODULE MODN_SLT

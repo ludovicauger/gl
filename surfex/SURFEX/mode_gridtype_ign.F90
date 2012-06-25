@@ -5,6 +5,7 @@
 !############################################################################
 !############################################################################
 !############################################################################
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -13,7 +14,8 @@ CONTAINS
 !############################################################################
 !############################################################################
 !     ####################################################################
-      SUBROUTINE PUT_GRIDTYPE_IGN(PGRID_PAR,KLAMBERT,PX,PY,PDX,PDY)
+      SUBROUTINE PUT_GRIDTYPE_IGN(PGRID_PAR,KLAMBERT,PX,PY,PDX,PDY, &
+                                  KDIMX,KDIMY,PXALL,PYALL           )
 !     ####################################################################
 !
 !!****  *PUT_GRIDTYPE_IGN* - routine to store in PGRID_PAR the horizontal grid
@@ -24,7 +26,9 @@ CONTAINS
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    10/2007 
+!!      Original    10/2007
+!!      02/2011     Correction de la longitude d'origine pourle cas L93 (A. Lemonsu)
+!!      07/2011     add maximum domain dimension for output (B. Decharme)
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -47,6 +51,10 @@ REAL, DIMENSION(:), INTENT(IN)  :: PX       ! X coordinate of grid mesh center
 REAL, DIMENSION(:), INTENT(IN)  :: PY       ! Y coordinate of grid mesh center
 REAL, DIMENSION(:), INTENT(IN)  :: PDX      ! X grid mesh size
 REAL, DIMENSION(:), INTENT(IN)  :: PDY      ! Y grid mesh size
+INTEGER,            INTENT(IN)  :: KDIMX    ! maximum domain length in X
+INTEGER,            INTENT(IN)  :: KDIMY    ! maximum domain length in Y
+REAL, DIMENSION(KDIMX), INTENT(IN)  :: PXALL! maximum domain X coordinate of grid mesh
+REAL, DIMENSION(KDIMY), INTENT(IN)  :: PYALL! maximum domain Y coordinate of grid mesh
 REAL, DIMENSION(:), POINTER     :: PGRID_PAR! parameters defining this grid
 !
 !
@@ -58,13 +66,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:PUT_GRIDTYPE_IGN',0,ZHOOK_HANDLE)
 IL = SIZE(PX)
-ALLOCATE(PGRID_PAR(2+4*IL))
+ALLOCATE(PGRID_PAR(4*IL+4+KDIMX+KDIMY))
 PGRID_PAR(1) = FLOAT(KLAMBERT)
 PGRID_PAR(2) = FLOAT(IL)
 PGRID_PAR(3:IL+2)        = PX(:)
 PGRID_PAR(IL+3:2*IL+2)   = PY(:)
 PGRID_PAR(2*IL+3:3*IL+2) = PDX(:)
 PGRID_PAR(3*IL+3:4*IL+2) = PDY(:)
+PGRID_PAR(4*IL+3)        = FLOAT(KDIMX)
+PGRID_PAR(4*IL+4)        = FLOAT(KDIMY)
+PGRID_PAR(4*IL+5:4*IL+4+KDIMX) = PXALL(:)
+PGRID_PAR(4*IL+5+KDIMX:4*IL+4+KDIMX+KDIMY) = PYALL(:)
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:PUT_GRIDTYPE_IGN',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
@@ -73,7 +85,8 @@ END SUBROUTINE PUT_GRIDTYPE_IGN
 !############################################################################
 !############################################################################
 !     ####################################################################
-      SUBROUTINE GET_GRIDTYPE_IGN(PGRID_PAR,KLAMBERT,KL,PX,PY,PDX,PDY)
+      SUBROUTINE GET_GRIDTYPE_IGN(PGRID_PAR,KLAMBERT,KL,PX,PY,PDX,PDY,&
+                                  KDIMX,KDIMY,PXALL,PYALL             )
 !     ####################################################################
 !
 !!****  *GET_GRIDTYPE_IGN* - routine to get from PGRID_PAR the horizontal grid
@@ -85,6 +98,7 @@ END SUBROUTINE PUT_GRIDTYPE_IGN
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    10/2007 
+!!      07/2011     add maximum domain dimension for output (B. Decharme)
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -108,13 +122,19 @@ REAL, DIMENSION(:), INTENT(OUT), OPTIONAL  :: PX       ! X coordinate of grid me
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL  :: PY       ! Y coordinate of grid mesh center
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL  :: PDX      ! X grid mesh size
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL  :: PDY      ! Y grid mesh size
+INTEGER,            INTENT(OUT), OPTIONAL  :: KDIMX    ! maximum domain length in X
+INTEGER,            INTENT(OUT), OPTIONAL  :: KDIMY    ! maximum domain length in Y
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL  :: PXALL    ! maximum domain X coordinate of grid mesh
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL  :: PYALL    ! maximum domain Y coordinate of grid mesh
+
 REAL, DIMENSION(:), INTENT(IN)            :: PGRID_PAR! parameters defining this grid
 !
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-INTEGER :: IL
+INTEGER :: IL, IDIMX, IDIMY
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:GET_GRIDTYPE_IGN',0,ZHOOK_HANDLE)
@@ -125,21 +145,45 @@ IF (PRESENT(PX)) THEN
   IL = NINT(PGRID_PAR(2))
   PX(:) = PGRID_PAR(2+1:2+IL)
 END IF
-
+!
 IF (PRESENT(PY)) THEN
   IL = NINT(PGRID_PAR(2))
   PY(:) = PGRID_PAR(2+IL+1:2+2*IL)
 END IF
-
+!
 IF (PRESENT(PDX)) THEN
   IL = NINT(PGRID_PAR(2))
   PDX(:)= PGRID_PAR(2+2*IL+1:2+3*IL)
 END IF
-
+!
 IF (PRESENT(PDY)) THEN
   IL = NINT(PGRID_PAR(2))
   PDY(:)= PGRID_PAR(2+3*IL+1:2+4*IL)
 END IF
+!
+IF (PRESENT(KDIMX)) THEN
+  IL = NINT(PGRID_PAR(2))
+  KDIMX= NINT(PGRID_PAR(3+4*IL))
+END IF
+!
+IF (PRESENT(KDIMY)) THEN
+  IL = NINT(PGRID_PAR(2))
+  KDIMY= NINT(PGRID_PAR(4+4*IL))
+END IF
+!
+IF (PRESENT(PXALL)) THEN
+  IL = NINT(PGRID_PAR(2))
+  IDIMX= NINT(PGRID_PAR(3+4*IL))
+  PXALL(:)= PGRID_PAR(5+4*IL:4+4*IL+IDIMX)
+END IF
+!
+IF (PRESENT(PYALL)) THEN
+  IL = NINT(PGRID_PAR(2))
+  IDIMX= NINT(PGRID_PAR(3+4*IL))
+  IDIMY= NINT(PGRID_PAR(4+4*IL))
+  PYALL(:)= PGRID_PAR(5+4*IL+IDIMX:4+4*IL+IDIMX+IDIMY)
+END IF
+!
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:GET_GRIDTYPE_IGN',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
@@ -220,7 +264,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       2.     LONGITUDE
 !               ---------
-      PLON(:)=XLONP +ZGAMMA(:)/XN(KLAMBERT) *180./XPI
+      PLON(:)=XLONP(KLAMBERT) +ZGAMMA(:)/XN(KLAMBERT) *180./XPI
 !
 !*       3.     LATITUDE
 !               --------
@@ -229,15 +273,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      
       DO J=1, 1000
          PLAT(:) = 2. * ATAN(                                               &
-          ( (1+XECC*SIN(ZLAT0(:)))/(1-XECC*SIN(ZLAT0(:))) )**(XECC/2.)       &
-            *EXP(ZLATISO(:)) )  -XPI/2. 
+           ( (1+XECC*SIN(ZLAT0(:)))/(1-XECC*SIN(ZLAT0(:))) )**(XECC/2.)       &
+             *EXP(ZLATISO(:)) )  -XPI/2.  
 !
          IF (MAXVAL(ABS(PLAT(:) - ZLAT0(:))) < XCVGLAT ) EXIT
          ZLAT0(:)=PLAT(:)
       ENDDO
 !      
       PLAT(:)=PLAT(:) *180./XPI
-      IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:LATLON_IGN',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:LATLON_IGN',1,ZHOOK_HANDLE)
 !---------------------------------------------------------------------------------
 END SUBROUTINE LATLON_IGN
 !---------------------------------------------------------------------------------
@@ -320,9 +364,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
       IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:XY_IGN',0,ZHOOK_HANDLE)
       WHERE (PLON(:) > 180.) 
-      ZLONRAD(:) = (PLON(:) - 360. - XLONP) * XPI / 180.
+      ZLONRAD(:) = (PLON(:) - 360. - XLONP(KLAMBERT)) * XPI / 180.
       ELSEWHERE
-      ZLONRAD(:) = (PLON(:) - XLONP) * XPI / 180.
+      ZLONRAD(:) = (PLON(:) - XLONP(KLAMBERT)) * XPI / 180.
       ENDWHERE
       ZLATRAD(:) = PLAT(:) * XPI / 180.
 !
@@ -343,7 +387,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
       ZR(:)      = XC(KLAMBERT)*ZR(:)
       PX(:) = XXS(KLAMBERT) + ZR(:) * SIN(ZGAMMA(:))
       PY(:) = XYS(KLAMBERT) - ZR(:) * COS(ZGAMMA(:)) 
-      IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:XY_IGN',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:XY_IGN',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 END SUBROUTINE XY_IGN
 !-------------------------------------------------------------------------------
@@ -419,8 +463,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      
       DO J=1, 100
          ZLAT(:) = 2. * ATAN(                                               &
-          ( (1+XECC*SIN(ZLAT0(:)))/(1-XECC*SIN(ZLAT0(:))) )**(XECC/2.)       &
-            *EXP(ZLATISO(:)) )  -XPI/2. 
+           ( (1+XECC*SIN(ZLAT0(:)))/(1-XECC*SIN(ZLAT0(:))) )**(XECC/2.)       &
+             *EXP(ZLATISO(:)) )  -XPI/2.  
 !
          IF (MAXVAL(ABS(ZLAT(:) - ZLAT0(:))) < XCVGLAT ) EXIT
          ZLAT0(:)=ZLAT(:)
@@ -432,7 +476,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
       ZGRANDN = XA / SQRT(1-(XECC*SIN(ZLAT(:)))**2)
       PMAP(:)=XN(KLAMBERT)* ZR(:) / ( ZGRANDN(:)*COS(ZLAT(:)) )
-      IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:MAP_FACTOR_IGN',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:MAP_FACTOR_IGN',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 END SUBROUTINE MAP_FACTOR_IGN

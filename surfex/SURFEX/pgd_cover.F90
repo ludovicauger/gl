@@ -1,18 +1,4 @@
-!     ########################
-      MODULE MODI_PGD_COVER
-!     ########################
-INTERFACE
-      SUBROUTINE PGD_COVER(HPROGRAM)
-      
-!
-CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
-!
-END SUBROUTINE PGD_COVER
-END INTERFACE
-END MODULE MODI_PGD_COVER
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE PGD_COVER(HPROGRAM)
 !     ##############################################################
 !
@@ -57,13 +43,13 @@ USE MODD_PGD_GRID,       ONLY : CGRID, NL, XGRID_PAR, NGRID_PAR
 USE MODD_PGDWORK,        ONLY : XSUMCOVER, NSIZE
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER, NROCK, NSEA, NWATER, NPERMSNOW
 USE MODD_DATA_COVER,     ONLY : XDATA_TOWN, XDATA_SEA
-USE MODD_SURF_ATM_n,      ONLY : CNATURE, CSEA, CTOWN, CWATER,          &
-                                 XNATURE, XSEA, XTOWN, XWATER,           &
-                                 XCOVER, LCOVER,                         &
-                                 NSIZE_NATURE, NSIZE_SEA,                &
-                                 NSIZE_TOWN, NSIZE_WATER,NSIZE_FULL,     &
-                                 NDIM_NATURE, NDIM_SEA,                  &
-                                 NDIM_TOWN,NDIM_WATER,NDIM_FULL 
+USE MODD_SURF_ATM_n,      ONLY : CNATURE, CSEA, CTOWN, CWATER,            &
+                                  XNATURE, XSEA, XTOWN, XWATER,           &
+                                  XCOVER, LCOVER,                         &
+                                  NSIZE_NATURE, NSIZE_SEA,                &
+                                  NSIZE_TOWN, NSIZE_WATER,NSIZE_FULL,     &
+                                  NDIM_NATURE, NDIM_SEA,                  &
+                                  NDIM_TOWN,NDIM_WATER  
 !
 USE MODI_GET_LUOUT
 USE MODE_GRIDTYPE_GAUSS
@@ -74,16 +60,28 @@ USE MODI_CONVERT_COVER_FRAC
 !
 USE MODI_READ_LCOVER
 USE MODI_READ_SURF
+USE MODI_SUM_ON_ALL_PROCS
 !
 USE MODI_READ_NAM_PGD_COVER
 !
 USE MODI_INIT_IO_SURF_n
 USE MODI_END_IO_SURF_n
+#ifdef ASC
 USE MODD_IO_SURF_ASC, ONLY : CFILEIN
-USE MODD_IO_SURF_FA,  ONLY : CFILEIN_TXT, CFILEIN_FA
+#endif
+#ifdef FA
+USE MODD_IO_SURF_FA,  ONLY : CFILEIN_FA
+#endif
+#ifdef LFI
+USE MODD_IO_SURF_LFI, ONLY : CFILEIN_LFI
+#endif
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
+!
+USE MODI_PGD_ECOCLIMAP2_DATA
 !
 IMPLICIT NONE
 !
@@ -101,7 +99,6 @@ INTEGER               :: ILUOUT    ! output listing logical unit
 INTEGER               :: JCOVER    ! loop counter on covers
 INTEGER               :: JL        ! loop counter on horizontal points
 INTEGER, DIMENSION(1) :: IMAXCOVER ! index of maximum cover for the given point
-CHARACTER(LEN=16)     :: YRECFM    ! Name of the article to be read
 INTEGER               :: IRESP     ! Error code after redding
 !
 REAL, DIMENSION(:), ALLOCATABLE :: ZLAT
@@ -111,6 +108,14 @@ REAL, DIMENSION(:), ALLOCATABLE :: ZLAT
 !
 REAL, DIMENSION(:), ALLOCATABLE :: XUNIF_COVER ! value of each cover (cover will be
 !                                                uniform on the horizontal)
+REAL, DIMENSION(:), ALLOCATABLE :: ZSEA !to check compatibility between 
+REAL, DIMENSION(:), ALLOCATABLE :: ZWATER !prescribed fractions and ECOCLIMAP
+REAL, DIMENSION(:), ALLOCATABLE :: ZNATURE
+REAL, DIMENSION(:), ALLOCATABLE :: ZTOWN
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZCOVER_NATURE, ZCOVER_TOWN, ZCOVER_SEA, ZCOVER_WATER
+REAL                             :: ZDEF
+CHARACTER(LEN=10)                :: YFIELD
+!
 CHARACTER(LEN=28)        :: YCOVER      ! file name for cover types
 CHARACTER(LEN=6)         :: YFILETYPE   ! data file type
 REAL                     :: XRM_COVER   ! limit of coverage under which the
@@ -130,6 +135,8 @@ LOGICAL                  :: LORCA_GRID  ! flag to compatibility between Surfex a
 REAL                     :: XLAT_ANT    ! Lattitude limit from Orca grid (Antartic)
 !
 LOGICAL                  :: LIMP_COVER  ! Imposed values for Cover from another PGD file
+INTEGER                  :: ICOVER      ! 0 if cover is not present, >1 if present somewhere
+!                                       ! (even on another processor)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !---------------------------------------------------------------
@@ -137,7 +144,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    1.      Initializations
 !             ---------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_COVER:PGD_COVER',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_COVER',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 ALLOCATE(XCOVER  (NL,JPCOVER))
@@ -151,8 +158,8 @@ XUNIF_COVER = XUNDEF
 !             --------------------------
 !
 CALL READ_NAM_PGD_COVER(HPROGRAM, YCOVER, YFILETYPE, XUNIF_COVER,  &
-                         XRM_COVER, XRM_COAST, XRM_LAKE, XRM_SEA,   &
-                         LORCA_GRID, XLAT_ANT, LIMP_COVER           ) 
+                          XRM_COVER, XRM_COAST, XRM_LAKE, XRM_SEA,   &
+                          LORCA_GRID, XLAT_ANT, LIMP_COVER           )  
 !
 !-------------------------------------------------------------------------------
 !
@@ -204,22 +211,22 @@ ELSEIF(LIMP_COVER)THEN !LIMP_COVER (impose cover from input file at the same res
   IF(YFILETYPE=='NETCDF')THEN
     CALL ABOR1_SFX('Use another format than netcdf for cover input file with LIMP_COVER')
   ELSE
+#ifdef ASC
     CFILEIN     = ADJUSTL(ADJUSTR(YCOVER)//'.txt')
-    CFILEIN_TXT = ADJUSTL(ADJUSTR(YCOVER)//'.txt')
+#endif
+#ifdef FA
     CFILEIN_FA  = ADJUSTL(ADJUSTR(YCOVER)//'.fa')
+#endif
+#ifdef LFI
+    CFILEIN_LFI = ADJUSTL(YCOVER)
+#endif
     CALL INIT_IO_SURF_n(YFILETYPE,'FULL  ','SURF  ','READ ')
   ENDIF
 !
   ALLOCATE(LCOVER(JPCOVER))
   CALL READ_LCOVER(YFILETYPE,LCOVER)
 !
-  DO JCOVER=1,JPCOVER
-    WRITE(YRECFM,'(A5,I3.3)') 'COVER',JCOVER
-!
-    IF (LCOVER(JCOVER)) THEN
-        CALL READ_SURF(YFILETYPE,YRECFM,XCOVER(:,JCOVER),IRESP)
-    ENDIF
-  END DO
+  CALL READ_SURF(YFILETYPE,'COVER',XCOVER(:,:),LCOVER,IRESP)
 !
   CALL END_IO_SURF_n(YFILETYPE)
 !
@@ -235,14 +242,15 @@ ELSE
   NSIZE    (:)   = 0.
   XSUMCOVER(:,:) = 0.
   CALL TREAT_FIELD(HPROGRAM,'SURF  ',YFILETYPE,'A_COVR',YCOVER,  &
-                    'COVER               '                        ) 
+                     'COVER               '                        )  
 
 !
 !*    4.      Interpolation if some points are not initialized (no data for these points) (same time)
 !             ---------------------------------------------------------------------------------------
 !
   DO JCOVER=1,JPCOVER
-    CALL INTERPOL_FIELD(ILUOUT,NSIZE,XCOVER(:,JCOVER),'cover type')
+    WRITE(YFIELD,FMT='(A,I3.3)') 'cover ',JCOVER
+    CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE,XCOVER(:,JCOVER),YFIELD)
   ENDDO
 !
 !
@@ -353,36 +361,130 @@ IF(.NOT.LIMP_COVER)THEN
 !*    8.      List of cover present
 !             ---------------------
 !
-  ALLOCATE(LCOVER(JPCOVER))
-  LCOVER = .FALSE.
-  DO JCOVER=1,JPCOVER
-    IF (ANY(XCOVER(:,JCOVER)/=0.)) LCOVER(JCOVER)=.TRUE. 
-  END DO
+  IF ( SUM_ON_ALL_PROCS(HPROGRAM,CGRID,ANY(XCOVER(:,300:)>0.,DIM=2),'COV' ) >0 ) &
+  CALL PGD_ECOCLIMAP2_DATA(HPROGRAM)
 !
 !-------------------------------------------------------------------------------
-!
-!*    9.      Checks if ecoclimap 2 is used
-!             -----------------------------
-!
-  IF (ANY(XCOVER(:,300:)>0.)) CALL PGD_ECOCLIMAP2_DATA(HPROGRAM)
-!
-!-------------------------------------------------------------------------------
-END IF
+ENDIF
 !-------------------------------------------------------------------------------
 !
 !*    9.      Land - sea fractions
 !             --------------------
 !
-ALLOCATE(XSEA   (NL))
-ALLOCATE(XWATER (NL))
-ALLOCATE(XNATURE(NL))
-ALLOCATE(XTOWN  (NL))
-CALL CONVERT_COVER_FRAC(XCOVER,XSEA,XNATURE,XTOWN,XWATER)
-!
-! When the model runs in multiproc, NSIZE* represents the number of points
-! on a proc, and NDIM* the total number of points on all procs.
-! The following definition of NDIM* won't be correct any more when the PGD
-! runs in multiproc.
+IF (.NOT.ASSOCIATED(XSEA)) THEN
+
+  ALLOCATE(XSEA   (NL))
+  ALLOCATE(XWATER (NL))
+  ALLOCATE(XNATURE(NL))
+  ALLOCATE(XTOWN  (NL))
+  CALL CONVERT_COVER_FRAC(XCOVER,XSEA,XNATURE,XTOWN,XWATER)
+
+ELSE
+!if fractions are prescribed, it has to be verified that the locations of
+!ECOCLIMAP covers are compatible with the fractions of surface types
+  ALLOCATE(ZSEA   (NL))
+  ALLOCATE(ZWATER (NL))
+  ALLOCATE(ZNATURE(NL))
+  ALLOCATE(ZTOWN  (NL))
+  CALL CONVERT_COVER_FRAC(XCOVER,ZSEA,ZNATURE,ZTOWN,ZWATER)
+  !
+  ALLOCATE(ZCOVER_NATURE(NL,JPCOVER))
+  ALLOCATE(ZCOVER_TOWN  (NL,JPCOVER))
+  ALLOCATE(ZCOVER_SEA   (NL,JPCOVER))
+  ALLOCATE(ZCOVER_WATER (NL,JPCOVER))
+  !
+  ZCOVER_NATURE(:,:) = XCOVER(:,:)
+  ZCOVER_TOWN  (:,:) = XCOVER(:,:)
+  ZCOVER_SEA   (:,:) = XCOVER(:,:)
+  ZCOVER_WATER (:,:) = XCOVER(:,:)
+  !
+  ALLOCATE(NSIZE(NL))
+  !
+  WRITE(ILUOUT,FMT=*) &
+  '*********************************************************************'
+  WRITE(ILUOUT,FMT=*) &
+  '*  Coherence computation between covers and imposed nature fraction *'
+  WRITE(ILUOUT,FMT=*) &
+  '*********************************************************************'
+  NSIZE(:) = 1
+  WHERE (XNATURE(:).NE.0. .AND. ZNATURE(:).EQ.0.) NSIZE(:)=0
+  DO JL=1,SIZE(XCOVER,1)
+    IF (XNATURE(JL).EQ.0.) NSIZE(JL)=-1
+  ENDDO
+  DO JCOVER=1,JPCOVER
+    WRITE(YFIELD,FMT='(A,I3.3)') 'cover ',JCOVER
+    CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE,ZCOVER_NATURE(:,JCOVER),YFIELD)
+  ENDDO
+
+  WRITE(ILUOUT,FMT=*) &
+  '*********************************************************************'
+  WRITE(ILUOUT,FMT=*) &
+  '*  Coherence computation between covers and imposed town   fraction *'
+  WRITE(ILUOUT,FMT=*) &
+  '*********************************************************************'
+  NSIZE(:) = 1
+  WHERE (XTOWN(:).NE.0. .AND. ZTOWN(:).EQ.0.) NSIZE(:)=0
+  DO JL=1,SIZE(XCOVER,1)
+    IF (XTOWN(JL).EQ.0.) NSIZE(JL)=-1
+  ENDDO
+  DO JCOVER=1,JPCOVER
+    WRITE(YFIELD,FMT='(A,I3.3)') 'cover ',JCOVER
+    CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE,ZCOVER_TOWN  (:,JCOVER),YFIELD)
+  ENDDO
+
+  WRITE(ILUOUT,FMT=*) &
+  '*********************************************************************'
+  WRITE(ILUOUT,FMT=*) &
+  '*  Coherence computation between covers and imposed water  fraction *'
+  WRITE(ILUOUT,FMT=*) &
+  '*********************************************************************'
+  NSIZE(:) = 1
+  WHERE (XWATER(:).NE.0. .AND. ZWATER(:).EQ.0.) NSIZE(:)=0
+  DO JL=1,SIZE(XCOVER,1)
+    IF (XWATER(JL).EQ.0.) NSIZE(JL)=-1
+  ENDDO
+  DO JCOVER=1,JPCOVER
+    WRITE(YFIELD,FMT='(A,I3.3)') 'cover ',JCOVER
+    ZDEF=0.
+    IF (JCOVER==2) ZDEF=1.  ! if not enough covers are present, cover 002 assumed
+    CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE,ZCOVER_WATER (:,JCOVER),YFIELD,PDEF=ZDEF)
+  ENDDO
+
+  WRITE(ILUOUT,FMT=*) &
+  '*********************************************************************'
+  WRITE(ILUOUT,FMT=*) &
+  '*  Coherence computation between covers and imposed sea    fraction *'
+  WRITE(ILUOUT,FMT=*) &
+  '*********************************************************************'
+  NSIZE(:) = 1
+  WHERE (XSEA(:).NE.0. .AND. ZSEA(:).EQ.0.) NSIZE(:)=0
+  DO JL=1,SIZE(XCOVER,1)
+    IF (XSEA(JL).EQ.0.) NSIZE(JL)=-1
+  ENDDO
+  DO JCOVER=1,JPCOVER
+    WRITE(YFIELD,FMT='(A,I3.3)') 'cover ',JCOVER
+    ZDEF=0.
+    IF (JCOVER==1) ZDEF=1.  ! if not enough covers are present, cover 001 assumed
+    CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE,ZCOVER_SEA (:,JCOVER),YFIELD,PDEF=ZDEF)
+  ENDDO
+  !
+  XCOVER(:,:) = XCOVER(:,:) + 0.001 * ( ZCOVER_NATURE(:,:) + ZCOVER_TOWN(:,:) + &
+                                        ZCOVER_WATER (:,:) + ZCOVER_SEA (:,:) )
+  !
+  XCOVER(:,:)=XCOVER(:,:)/SPREAD(SUM(XCOVER(:,:),2),2,JPCOVER)
+  !
+  DEALLOCATE(ZCOVER_NATURE)
+  DEALLOCATE(ZCOVER_TOWN  )
+  DEALLOCATE(ZCOVER_WATER )
+  DEALLOCATE(ZCOVER_SEA   )
+  !
+  DEALLOCATE(NSIZE    )
+  DEALLOCATE(ZSEA     )
+  DEALLOCATE(ZWATER   )
+  DEALLOCATE(ZNATURE  )
+  DEALLOCATE(ZTOWN    )
+  !
+ENDIF
 !
 NSIZE_NATURE    = COUNT(XNATURE(:) > 0.0)
 NSIZE_WATER     = COUNT(XWATER (:) > 0.0)
@@ -390,12 +492,22 @@ NSIZE_SEA       = COUNT(XSEA   (:) > 0.0)
 NSIZE_TOWN      = COUNT(XTOWN  (:) > 0.0)
 NSIZE_FULL      = NL
 !
-NDIM_NATURE    = COUNT(XNATURE(:) > 0.0)
-NDIM_WATER     = COUNT(XWATER (:) > 0.0)
-NDIM_SEA       = COUNT(XSEA   (:) > 0.0)
-NDIM_TOWN      = COUNT(XTOWN  (:) > 0.0)
-NDIM_FULL      = NL
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_COVER:PGD_COVER',1,ZHOOK_HANDLE)
+NDIM_NATURE    = SUM_ON_ALL_PROCS(HPROGRAM,CGRID,XNATURE(:) > 0., 'DIM')
+NDIM_WATER     = SUM_ON_ALL_PROCS(HPROGRAM,CGRID,XWATER (:) > 0., 'DIM')
+NDIM_SEA       = SUM_ON_ALL_PROCS(HPROGRAM,CGRID,XSEA   (:) > 0., 'DIM')
+NDIM_TOWN      = SUM_ON_ALL_PROCS(HPROGRAM,CGRID,XTOWN  (:) > 0., 'DIM')
+!
+!*    8.      List of cover present
+!             ---------------------
+!
+ALLOCATE(LCOVER(JPCOVER))
+LCOVER = .FALSE.
+DO JCOVER=1,JPCOVER
+  ICOVER = SUM_ON_ALL_PROCS(HPROGRAM,CGRID,XCOVER(:,JCOVER)/=0., 'COV')
+  IF (ICOVER>0) LCOVER(JCOVER)=.TRUE. 
+END DO
+!
+IF (LHOOK) CALL DR_HOOK('PGD_COVER',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE PGD_COVER

@@ -33,14 +33,26 @@
 !-------------------------------------------------------------------------------
 !      
 USE MODD_SURF_ATM_n, ONLY : NSIZE_WATER, NSIZE_TOWN, NSIZE_NATURE, &
-                             NR_WATER,    NR_TOWN,    NR_NATURE, &
-                             CWATER, NSIZE_SEA, NR_SEA   
+                              NR_WATER,    NR_TOWN,    NR_NATURE, &
+                              CWATER, NSIZE_SEA, NR_SEA,         &
+                            CSEA, CNATURE, CWATER, CTOWN    
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_PUT_ZS_INLAND_WATER_n
+!
+USE MODI_PUT_ZS_NATURE_n
+!
+USE MODI_PUT_ZS_SEA_n
+!
+USE MODI_PUT_ZS_SURF_ATM_n
+!
+USE MODI_PUT_ZS_TOWN_n
 !
 IMPLICIT NONE
 !
@@ -55,100 +67,69 @@ REAL, DIMENSION(KI), INTENT(IN)  :: PZS     ! orography
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-REAL, DIMENSION(:), ALLOCATABLE :: ZP_ZS    ! atmospheric model orography           (m)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PUT_ZS_N',0,ZHOOK_HANDLE)
 !
 !*       1. Full surface
 !           ------------
 !
-IF (LHOOK) CALL DR_HOOK('PUT_ZS_N',0,ZHOOK_HANDLE)
 CALL PUT_ZS_SURF_ATM_n(HPROGRAM,KI,PZS)
-!
-!-------------------------------------------------------------------------------
 !
 !*       2. inland water
 !           ------------
 !
-IF (NSIZE_WATER > 0) THEN
-!
-   CALL PACK_ZS(NSIZE_WATER,NR_WATER)
-!
-   CALL PUT_ZS_INLAND_WATER_n(HPROGRAM,NSIZE_WATER,ZP_ZS,CWATER)
-!
-   DEALLOCATE(ZP_ZS)
-!
-ENDIF
-!
-!-------------------------------------------------------------------------------
+IF (NSIZE_WATER > 0 .AND. CWATER/='NONE' .AND. CWATER/='FLUX') CALL PACK_ZS(NSIZE_WATER,NR_WATER,'W')
 !
 !*       3. nature
 !           ------
 !
-IF (NSIZE_NATURE > 0) THEN
-!
-   CALL PACK_ZS(NSIZE_NATURE,NR_NATURE)
-!
-   CALL PUT_ZS_NATURE_n(HPROGRAM,NSIZE_NATURE,ZP_ZS)
-!
-   DEALLOCATE(ZP_ZS)
-!
-ENDIF
-!
-!-------------------------------------------------------------------------------
+IF (NSIZE_NATURE > 0 .AND. CNATURE/='NONE' .AND. CNATURE/='FLUX') CALL PACK_ZS(NSIZE_NATURE,NR_NATURE,'N')
 !
 !*       4. town
 !           ----
 !
-IF (NSIZE_TOWN > 0) THEN
-!
-   CALL PACK_ZS(NSIZE_TOWN,NR_TOWN)
-!
-   CALL PUT_ZS_TOWN_n(HPROGRAM,NSIZE_TOWN,ZP_ZS)
-!
-   DEALLOCATE(ZP_ZS)
-!
-ENDIF
-!
-!----------------------------------------------------------------------------------
+IF (NSIZE_TOWN > 0 .AND. CTOWN/='NONE' .AND. CTOWN/='FLUX') CALL PACK_ZS(NSIZE_TOWN,NR_TOWN,'T')
 !
 !        5.sea
-
-IF (NSIZE_SEA > 0) THEN
-
-   CALL PACK_ZS(NSIZE_SEA,NR_SEA)
-
-   CALL PUT_ZS_SEA_n(HPROGRAM,NSIZE_SEA,ZP_ZS)
-
-   DEALLOCATE(ZP_ZS)
-
-ENDIF
+!           ----
+!
+IF (NSIZE_SEA > 0 .AND. CSEA/='NONE' .AND. CSEA/='FLUX') CALL PACK_ZS(NSIZE_SEA,NR_SEA,'S')
+!
 IF (LHOOK) CALL DR_HOOK('PUT_ZS_N',1,ZHOOK_HANDLE)
-!
-!
-!
 !
 CONTAINS
 !=======================================================================================
-SUBROUTINE PACK_ZS(KSIZE,KMASK)
+SUBROUTINE PACK_ZS(KSIZE,KMASK,YTYPE)
 !
 INTEGER, INTENT(IN)               :: KSIZE
-!
 INTEGER, INTENT(IN), DIMENSION(:) :: KMASK
+CHARACTER(LEN=1), INTENT(IN)      :: YTYPE
 !
-INTEGER JJ
+REAL, DIMENSION(KSIZE) :: ZP_ZS
+INTEGER :: JJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 ! input arguments:
 !
-IF (LHOOK) CALL DR_HOOK('PACK_ZS',0,ZHOOK_HANDLE)
-ALLOCATE(ZP_ZS       (KSIZE))
+IF (LHOOK) CALL DR_HOOK('PUT_ZS_N:PACK_ZS',0,ZHOOK_HANDLE)
 !
 DO JJ=1,KSIZE
   ZP_ZS(JJ)         = PZS         (KMASK(JJ))
 ENDDO
-IF (LHOOK) CALL DR_HOOK('PACK_ZS',1,ZHOOK_HANDLE)
+!
+IF (YTYPE=='W') THEN
+  CALL PUT_ZS_INLAND_WATER_n(HPROGRAM,KSIZE,ZP_ZS,CWATER)
+ELSEIF (YTYPE=='N') THEN
+  CALL PUT_ZS_NATURE_n(HPROGRAM,KSIZE,ZP_ZS)
+ELSEIF (YTYPE=='T') THEN
+  CALL PUT_ZS_TOWN_n(HPROGRAM,KSIZE,ZP_ZS)
+ELSEIF (YTYPE=='S') THEN
+  CALL PUT_ZS_SEA_n(HPROGRAM,KSIZE,ZP_ZS)
+ENDIF
+!
+IF (LHOOK) CALL DR_HOOK('PUT_ZS_N:PACK_ZS',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE PACK_ZS
 !=======================================================================================

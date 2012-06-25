@@ -3,13 +3,16 @@
 !     ###########################
 INTERFACE
 !
-      SUBROUTINE TKE_EPS_SOURCES(KMI,PTKEM,PLM,PLEPS,PDP,PTRH,         &
+      SUBROUTINE TKE_EPS_SOURCES(KKA,KKU,KKL,KMI,PTKEM,PLM,PLEPS,PDP,PTRH,  &
                       PRHODJ,PDZZ,PDXX,PDYY,PDZX,PDZY,PZZ,             &
                       PTSTEP,PIMPL,PEXPL,                              &
                       HTURBLEN,HTURBDIM,                               &
                       HFMFILE,HLUOUT,OCLOSE_OUT,OTURB_DIAG,            &
                       PTP,PRTKES,PRTHLS,PCOEF_DISS                     )
 !
+INTEGER,                 INTENT(IN)   :: KKA      !near ground array index  
+INTEGER,                 INTENT(IN)   :: KKU      !uppest atmosphere array index
+INTEGER,                 INTENT(IN)   :: KKL      !vert. levels type 1=MNH -1=ARO
 INTEGER                               ::  KMI          ! model index number  
 REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PTKEM        ! TKE at t-deltat
 REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PLM          ! mixing length         

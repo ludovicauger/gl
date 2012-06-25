@@ -39,7 +39,7 @@ END FUNCTION GREEN_FROM_LAI_2D
 REAL,   DIMENSION(:),   INTENT(IN) :: PLAI         ! Leaf area Index for each vegtype
 REAL,   DIMENSION(:), INTENT(IN) :: PVEGTYPE     ! 
 !
-REAL,   DIMENSION(SIZE(PLAI,1)) :: PGREEN ! greeness fraction
+REAL,   DIMENSION(SIZE(PLAI)) :: PGREEN ! greeness fraction
 !
 END FUNCTION GREEN_FROM_LAI_PATCH_1D
 !
@@ -89,9 +89,10 @@ END MODULE MODI_GREEN_FROM_LAI
 !               ------------
 !
 USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW,   &
-                                 NVT_C3, NVT_C4, NVT_IRR,      &
-                                 NVT_CONI, NVT_TREE, NVT_EVER, &
-                                 NVT_TROG, NVT_PARK, NVT_GRAS 
+                                  NVT_C3, NVT_C4, NVT_IRR,      &
+                                  NVT_CONI, NVT_TREE, NVT_EVER, &
+                                  NVT_TROG, NVT_PARK, NVT_GRAS  
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -117,19 +118,19 @@ IF ( PVEGTYPE(NVT_NO  ) + PVEGTYPE(NVT_ROCK)< 1.) THEN
 END IF
 !
 PGREEN=(1. - EXP( -0.6 * ZLAI ))*(PVEGTYPE(NVT_C4  ) +   &! C4 crops
-                                   PVEGTYPE(NVT_IRR ) +   &! irrigated crops
-                                   PVEGTYPE(NVT_C3  )  )  &! C3 crops
-      + MIN(1. - EXP( -0.5 * ZLAI ),0.95)                &
-                                 *(PVEGTYPE(NVT_TREE) +   &! brodleaf forest
-                                   PVEGTYPE(NVT_CONI)  )  &! coniferous forest
-      + 0.99                     * PVEGTYPE(NVT_EVER)     &! equatorial forest
-      + MIN(1. - EXP( -0.6 * ZLAI ),0.95)                &
-                                 *(PVEGTYPE(NVT_GRAS) +   &! grassland
-                                   PVEGTYPE(NVT_TROG) +   &! tropical grassland
-                                   PVEGTYPE(NVT_PARK)  )  &! irr. parks
-      + 0.                       * PVEGTYPE(NVT_NO  )     &! no vegetation (smooth)
-      + 0.                       * PVEGTYPE(NVT_SNOW)     &! no vegetation (snow)
-      + 0.                       * PVEGTYPE(NVT_ROCK)      ! no vegetation (rocks) 
+                                    PVEGTYPE(NVT_IRR ) +   &! irrigated crops
+                                    PVEGTYPE(NVT_C3  )  )  &! C3 crops
+       + MIN(1. - EXP( -0.5 * ZLAI ),0.95)                &
+                                  *(PVEGTYPE(NVT_TREE) +   &! brodleaf forest
+                                    PVEGTYPE(NVT_CONI)  )  &! coniferous forest
+       + 0.99                     * PVEGTYPE(NVT_EVER)     &! equatorial forest
+       + MIN(1. - EXP( -0.6 * ZLAI ),0.95)                &
+                                  *(PVEGTYPE(NVT_GRAS) +   &! grassland
+                                    PVEGTYPE(NVT_TROG) +   &! tropical grassland
+                                    PVEGTYPE(NVT_PARK)  )  &! irr. parks
+       + 0.                       * PVEGTYPE(NVT_NO  )     &! no vegetation (smooth)
+       + 0.                       * PVEGTYPE(NVT_SNOW)     &! no vegetation (snow)
+       + 0.                       * PVEGTYPE(NVT_ROCK)      ! no vegetation (rocks)  
 IF (LHOOK) CALL DR_HOOK('MODI_GREEN_FROM_LAI:GREEN_FROM_LAI_0D',1,ZHOOK_HANDLE)
 !-----------------------------------------------------------------
 !
@@ -177,9 +178,10 @@ END FUNCTION GREEN_FROM_LAI_0D
 !               ------------
 !
 USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW,   &
-                                 NVT_C3, NVT_C4, NVT_IRR,      &
-                                 NVT_CONI, NVT_TREE, NVT_EVER, &
-                                 NVT_TROG, NVT_PARK, NVT_GRAS 
+                                  NVT_C3, NVT_C4, NVT_IRR,      &
+                                  NVT_CONI, NVT_TREE, NVT_EVER, &
+                                  NVT_TROG, NVT_PARK, NVT_GRAS  
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -205,19 +207,19 @@ WHERE ( PVEGTYPE(:,NVT_NO  ) + PVEGTYPE(:,NVT_ROCK) + PVEGTYPE(:,NVT_SNOW) < 1.)
 END WHERE
 !
 PGREEN(:)=(1. - EXP( -0.6 * ZLAI(:) ))*(PVEGTYPE(:,NVT_C4  ) +   &! C4 crops
-                                         PVEGTYPE(:,NVT_IRR ) +   &! irrigated crops
-                                         PVEGTYPE(:,NVT_C3  )  )  &! C3 crops
-         + MIN(1. - EXP( -0.5 * ZLAI(:) ),0.95)                  &
-                                       *(PVEGTYPE(:,NVT_TREE) +   &! broadleaf forest
-                                         PVEGTYPE(:,NVT_CONI)  )  &! coniferous forest
-         + 0.99                        * PVEGTYPE(:,NVT_EVER)     &! equatorial forest
-         + MIN(1. - EXP( -0.6 * ZLAI(:) ),0.95)                  &
-                                       *(PVEGTYPE(:,NVT_GRAS) +   &! grassland
-                                         PVEGTYPE(:,NVT_TROG) +   &! torp. grass
-                                         PVEGTYPE(:,NVT_PARK)  )  &! irr. parks
-         + 0.                          * PVEGTYPE(:,NVT_NO  )     &! no vegetation (smooth)
-         + 0.                          * PVEGTYPE(:,NVT_SNOW)     &! no vegetation (snow)
-         + 0.                          * PVEGTYPE(:,NVT_ROCK)      ! no vegetation (rocks) 
+                                          PVEGTYPE(:,NVT_IRR ) +   &! irrigated crops
+                                          PVEGTYPE(:,NVT_C3  )  )  &! C3 crops
+          + MIN(1. - EXP( -0.5 * ZLAI(:) ),0.95)                  &
+                                        *(PVEGTYPE(:,NVT_TREE) +   &! broadleaf forest
+                                          PVEGTYPE(:,NVT_CONI)  )  &! coniferous forest
+          + 0.99                        * PVEGTYPE(:,NVT_EVER)     &! equatorial forest
+          + MIN(1. - EXP( -0.6 * ZLAI(:) ),0.95)                  &
+                                        *(PVEGTYPE(:,NVT_GRAS) +   &! grassland
+                                          PVEGTYPE(:,NVT_TROG) +   &! torp. grass
+                                          PVEGTYPE(:,NVT_PARK)  )  &! irr. parks
+          + 0.                          * PVEGTYPE(:,NVT_NO  )     &! no vegetation (smooth)
+          + 0.                          * PVEGTYPE(:,NVT_SNOW)     &! no vegetation (snow)
+          + 0.                          * PVEGTYPE(:,NVT_ROCK)      ! no vegetation (rocks)  
 IF (LHOOK) CALL DR_HOOK('MODI_GREEN_FROM_LAI:GREEN_FROM_LAI_1D',1,ZHOOK_HANDLE)
 !
 !-----------------------------------------------------------------
@@ -266,10 +268,11 @@ END FUNCTION GREEN_FROM_LAI_1D
 !               ------------
 !
 USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW,   &
-                                 NVT_C3, NVT_C4, NVT_IRR,      &
-                                 NVT_CONI, NVT_TREE, NVT_EVER, &
-                                 NVT_TROG, NVT_PARK, NVT_GRAS 
+                                  NVT_C3, NVT_C4, NVT_IRR,      &
+                                  NVT_CONI, NVT_TREE, NVT_EVER, &
+                                  NVT_TROG, NVT_PARK, NVT_GRAS  
 USE MODD_SURF_PAR,       ONLY : XUNDEF
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -298,19 +301,19 @@ PGREEN(:,:) = XUNDEF
 !
 WHERE (PLAI(:,:) /= XUNDEF)
 PGREEN(:,:)=(1. - EXP( -0.6 * ZLAI(:,:) ))*(PVEGTYPE(:,:,NVT_C4  ) +   &! C4 crops
-                                             PVEGTYPE(:,:,NVT_IRR ) +   &! irrigated crops
-                                             PVEGTYPE(:,:,NVT_C3  )  )  &! C3 crops
-           + MIN((1. - EXP( -0.5 * ZLAI(:,:) )),0.95)                  &
-                                           *(PVEGTYPE(:,:,NVT_TREE) +   &! broadleaf forest
-                                             PVEGTYPE(:,:,NVT_CONI)  )  &! coniferous forest
-           + 0.99                          * PVEGTYPE(:,:,NVT_EVER)     &! equatorial forest
-           + MIN((1. - EXP( -0.6 * ZLAI(:,:) )),0.95)                  &
-                                           *(PVEGTYPE(:,:,NVT_GRAS) +   &! grassland
-                                             PVEGTYPE(:,:,NVT_TROG) +   &! trop grassland
-                                             PVEGTYPE(:,:,NVT_PARK)  )  &! irr. parks
-           + 0.                            * PVEGTYPE(:,:,NVT_NO  )     &! no vegetation (smooth)
-           + 0.                            * PVEGTYPE(:,:,NVT_SNOW)     &! no vegetation (snow)
-           + 0.                            * PVEGTYPE(:,:,NVT_ROCK)      ! no vegetation (rocks) 
+                                              PVEGTYPE(:,:,NVT_IRR ) +   &! irrigated crops
+                                              PVEGTYPE(:,:,NVT_C3  )  )  &! C3 crops
+            + MIN((1. - EXP( -0.5 * ZLAI(:,:) )),0.95)                  &
+                                            *(PVEGTYPE(:,:,NVT_TREE) +   &! broadleaf forest
+                                              PVEGTYPE(:,:,NVT_CONI)  )  &! coniferous forest
+            + 0.99                          * PVEGTYPE(:,:,NVT_EVER)     &! equatorial forest
+            + MIN((1. - EXP( -0.6 * ZLAI(:,:) )),0.95)                  &
+                                            *(PVEGTYPE(:,:,NVT_GRAS) +   &! grassland
+                                              PVEGTYPE(:,:,NVT_TROG) +   &! trop grassland
+                                              PVEGTYPE(:,:,NVT_PARK)  )  &! irr. parks
+            + 0.                            * PVEGTYPE(:,:,NVT_NO  )     &! no vegetation (smooth)
+            + 0.                            * PVEGTYPE(:,:,NVT_SNOW)     &! no vegetation (snow)
+            + 0.                            * PVEGTYPE(:,:,NVT_ROCK)      ! no vegetation (rocks)  
 END WHERE
 IF (LHOOK) CALL DR_HOOK('MODI_GREEN_FROM_LAI:GREEN_FROM_LAI_2D',1,ZHOOK_HANDLE)
 !
@@ -362,10 +365,11 @@ END FUNCTION GREEN_FROM_LAI_2D
 !               ------------
 !
 USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW,   &
-                                 NVT_C3, NVT_C4, NVT_IRR,      &
-                                 NVT_CONI, NVT_TREE, NVT_EVER, &
-                                 NVT_TROG, NVT_PARK, NVT_GRAS 
+                                  NVT_C3, NVT_C4, NVT_IRR,      &
+                                  NVT_CONI, NVT_TREE, NVT_EVER, &
+                                  NVT_TROG, NVT_PARK, NVT_GRAS  
 USE MODD_SURF_PAR,       ONLY : XUNDEF
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -377,11 +381,11 @@ IMPLICIT NONE
 REAL,   DIMENSION(:),   INTENT(IN) :: PLAI         ! Leaf area Index
 REAL,   DIMENSION(:), INTENT(IN) :: PVEGTYPE     ! type of vegetation
 !
-REAL,   DIMENSION(SIZE(PLAI,1)) :: PGREEN ! greeness fraction
+REAL,   DIMENSION(SIZE(PLAI)) :: PGREEN ! greeness fraction
 !
 !*      0.2    declarations of local variables
 !
-REAL,   DIMENSION(SIZE(PLAI,1)) :: ZLAI
+REAL,   DIMENSION(SIZE(PLAI)) :: ZLAI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MODI_GREEN_FROM_LAI:GREEN_FROM_LAI_PATCH_1D',0,ZHOOK_HANDLE)

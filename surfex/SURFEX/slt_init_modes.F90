@@ -1,31 +1,4 @@
-
-!!    ################################ 
-      MODULE MODI_SLT_INIT_MODES
-!!    ################################ 
-!!
-INTERFACE
-!!
-SUBROUTINE SLT_INIT_MODES (KSLTEQ,KSV_SLTBEG,KSV_SLTEND,OVARSIG,ORGFIX, KSLT_MDEBEG,KSLTMDE)
-
-IMPLICIT NONE
-!!
-
-INTEGER,                         INTENT(IN) :: KSLTEQ       ! number of sea salt variables
-INTEGER,                         INTENT(IN) :: KSV_SLTBEG   ! First number of sea salt tracer
-INTEGER,                         INTENT(IN) :: KSV_SLTEND   ! Last number of sea salt tracer
-LOGICAL,                         INTENT(IN) :: OVARSIG      ! type of standard deviation (fixed or variable)
-LOGICAL,                         INTENT(IN) :: ORGFIX       !type of mean radius
-
-INTEGER,                         INTENT(OUT) :: KSLT_MDEBEG  ! Place in scalar list of sea saltmass in first mode
-INTEGER,                         INTENT(OUT) :: KSLTMDE     ! Number of sea salt modes
-!!
-END SUBROUTINE SLT_INIT_MODES
-!!
-END INTERFACE
-!!
-END MODULE MODI_SLT_INIT_MODES
-!!
-!!    ###########################################
+!     #########
 SUBROUTINE SLT_INIT_MODES (KSLTEQ,KSV_SLTBEG,KSV_SLTEND,OVARSIG,ORGFIX, KSLT_MDEBEG,KSLTMDE)
 !!    ###########################################
 !!
@@ -58,8 +31,11 @@ SUBROUTINE SLT_INIT_MODES (KSLTEQ,KSV_SLTBEG,KSV_SLTEND,OVARSIG,ORGFIX, KSLT_MDE
 !
 !*       0.     DECLARATIONS
 !               ------------
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -80,7 +56,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !Set the number of modes to the number of sea salt related variables
 !divided by 3
 
-IF (LHOOK) CALL DR_HOOK('MODI_SLT_INIT_MODES:SLT_INIT_MODES',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SLT_INIT_MODES',0,ZHOOK_HANDLE)
 IF (OVARSIG) THEN
   IF(mod((KSV_SLTEND - KSV_SLTBEG + 1),3).ne.0.)THEN
      CALL ABOR1_SFX('SLT_INIT_MODES: (1) WRONG SEA SALT RELATE VARIABLES')
@@ -99,6 +75,6 @@ ELSE
      KSLTMDE=(KSV_SLTEND - KSV_SLTBEG + 1)/2
   END IF
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_SLT_INIT_MODES:SLT_INIT_MODES',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SLT_INIT_MODES',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SLT_INIT_MODES

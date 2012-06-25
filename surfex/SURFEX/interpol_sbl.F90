@@ -1,24 +1,4 @@
-!#################
-MODULE MODI_INTERPOL_SBL
-!#################
-!
-INTERFACE
-!
-       SUBROUTINE INTERPOL_SBL( PZ, PIN, PH, POUT)
-
-REAL, DIMENSION(:,:), INTENT(IN)       :: PZ     ! Height of canopy levels
-REAL, DIMENSION(:,:), INTENT(IN)       :: PIN    ! Filed values on canopy levels
-REAL,                 INTENT(IN)       :: PH     ! Height of interpolation
-!
-REAL, DIMENSION(:),   INTENT(OUT)      :: POUT   ! Interpolated value
-!
-END SUBROUTINE INTERPOL_SBL
-!
-END INTERFACE
-!
-END MODULE MODI_INTERPOL_SBL
-!
-!     #####################################################################
+!     #########
        SUBROUTINE INTERPOL_SBL( PZ, PIN, PH, POUT)
 !     #####################################################################
 !
@@ -65,6 +45,10 @@ END MODULE MODI_INTERPOL_SBL
 USE MODD_SURF_PAR, ONLY : XUNDEF
 !
 !
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -80,12 +64,14 @@ REAL, DIMENSION(:)  , INTENT(OUT)      :: POUT   ! Interpolated value
 !*      0.2    declarations of local variables
 !
 INTEGER :: ILEVEL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 ! Starting from the bottom, we look for the canopy level just below 10m and
 ! we interpolate linearly the canopy wind field if we're not on last level. If
 ! we are on last level, we do nothing and XUNDEF is left in POUT.
+IF (LHOOK) CALL DR_HOOK('INTERPOL_SBL',0,ZHOOK_HANDLE)
 POUT(:) = XUNDEF
 ILEVEL=1
 
@@ -98,14 +84,14 @@ DO WHILE(ANY(POUT(:)==XUNDEF) .AND. ILEVEL/=SIZE(PZ,2))
 
     !Interpolation between ILEVEL and ILEVEL+1
     POUT(:)=PIN(:,ILEVEL) + &
-            (PIN(:,ILEVEL+1)-PIN(:,ILEVEL)) * &
-            (PH-PZ(:,ILEVEL)) / (PZ(:,ILEVEL+1)-PZ(:,ILEVEL))
+              (PIN(:,ILEVEL+1)-PIN(:,ILEVEL)) * &
+              (PH-PZ(:,ILEVEL)) / (PZ(:,ILEVEL+1)-PZ(:,ILEVEL))  
 
   END WHERE
   ILEVEL=ILEVEL+1
 END DO
+IF (LHOOK) CALL DR_HOOK('INTERPOL_SBL',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE INTERPOL_SBL
-

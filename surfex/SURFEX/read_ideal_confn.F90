@@ -1,17 +1,4 @@
-!     #############################
-      MODULE MODI_READ_IDEAL_CONF_n
-!     #############################
-INTERFACE
-      SUBROUTINE READ_IDEAL_CONF_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
-!
-END SUBROUTINE READ_IDEAL_CONF_n
-!
-END INTERFACE
-END MODULE MODI_READ_IDEAL_CONF_n
-!
-!     #######################################################
+!     #########
       SUBROUTINE READ_IDEAL_CONF_n(HPROGRAM)
 !     #######################################################
 !
@@ -54,12 +41,11 @@ USE MODI_GET_LUOUT
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 !
-USE MODI_TEST_NAM_VAR_SURF
-!
 USE MODN_IDEAL_n
 !
 USE MODD_READ_NAMELIST, ONLY : LNAM_READ
 USE MODD_SURF_PAR,   ONLY : XUNDEF
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -85,7 +71,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* get output listing file logical unit
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_IDEAL_CONF_N:READ_IDEAL_CONF_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_IDEAL_CONF_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 IMI=GET_CURRENT_MODEL_INDEX_SURFEX()
@@ -111,12 +97,12 @@ IF (LNAM_READ) THEN
 ENDIF
 !
 IF (IMI.NE.-1) CALL UPDATE_NAM_DIAG_SURFn
+IF (LHOOK) CALL DR_HOOK('READ_IDEAL_CONF_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
 !* surface time-step forced by the atmosphere
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_IDEAL_CONF_N:READ_IDEAL_CONF_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

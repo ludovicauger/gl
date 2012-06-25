@@ -1,22 +1,4 @@
-!     ##############################
-      MODULE MODI_PT_BY_PT_TREATMENT
-!     ##############################
-INTERFACE
-      SUBROUTINE PT_BY_PT_TREATMENT(KLUOUT,PLAT,PLON,PVALUE,HSUBROUTINE)
-      
-!
-INTEGER,           INTENT(IN) :: KLUOUT
-REAL,DIMENSION(:), INTENT(IN) :: PLAT
-REAL,DIMENSION(:), INTENT(IN) :: PLON 
-REAL,DIMENSION(:), INTENT(IN) :: PVALUE
-CHARACTER(LEN=6), INTENT(IN)  :: HSUBROUTINE   ! Name of the subroutine to call
-!
-END SUBROUTINE PT_BY_PT_TREATMENT
-END INTERFACE
-END MODULE MODI_PT_BY_PT_TREATMENT
-!
-!
-!     ###################################################################
+!     #########
       SUBROUTINE PT_BY_PT_TREATMENT(KLUOUT,PLAT,PLON,PVALUE,HSUBROUTINE)
 !     ###################################################################
 !
@@ -57,7 +39,9 @@ END MODULE MODI_PT_BY_PT_TREATMENT
 USE MODI_AVERAGE1_COVER
 USE MODI_AVERAGE1_OROGRAPHY
 USE MODI_AVERAGE1_CTI
+USE MODI_AVERAGE1_LDB
 USE MODI_AVERAGE1_MESH
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -80,7 +64,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !----------------------------------------------------------------------------
 !
-      IF (LHOOK) CALL DR_HOOK('MODI_PT_BY_PT_TREATMENT:PT_BY_PT_TREATMENT',0,ZHOOK_HANDLE)
+      IF (LHOOK) CALL DR_HOOK('PT_BY_PT_TREATMENT',0,ZHOOK_HANDLE)
       SELECT CASE (HSUBROUTINE)
 
       CASE ('A_COVR')
@@ -92,11 +76,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
       CASE ('A_CTI ')
       CALL AVERAGE1_CTI(KLUOUT,PLAT,PLON,PVALUE)
 
+      CASE ('A_LDBD')
+      CALL AVERAGE1_LDB(KLUOUT,PLAT,PLON,PVALUE,'D')
+
+      CASE ('A_LDBS')
+      CALL AVERAGE1_LDB(KLUOUT,PLAT,PLON,PVALUE,'S')
+      
       CASE ('A_MESH')
       CALL AVERAGE1_MESH(KLUOUT,PLAT,PLON,PVALUE)
 
       END SELECT
-      IF (LHOOK) CALL DR_HOOK('MODI_PT_BY_PT_TREATMENT:PT_BY_PT_TREATMENT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PT_BY_PT_TREATMENT',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

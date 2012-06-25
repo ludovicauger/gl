@@ -1,12 +1,12 @@
 SUBROUTINE OI_ACSOLW (KST,KNBPT,&
 !-----------------------------------------------------------------------
 ! - INPUT  1D
-  PARG,PD2,PWS,PIVEG,PSAB,&
+   PARG,PD2,PWS,PIVEG,PSAB,&
 ! - INPUT  LOGIQUE
-  LDHMT,&
+   LDHMT,&
 ! - OUTPUT 1D .
-  PWFC,PWPMX,PWSAT,PWSMX,PWWILT)
-
+   PWFC,PWPMX,PWSAT,PWSMX,PWWILT)  
+  
 
 !**** *ACSOLW  * - DETERMINATION DES CONTENUS EN EAU CARACTERISTIQUES DU SOL
 
@@ -97,8 +97,8 @@ SUBROUTINE OI_ACSOLW (KST,KNBPT,&
 
 !     Modifications.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
+!
 !  
 USE MODD_ASSIM, ONLY : NTVGLA, G1WSAT, G2WSAT, EWFC, GWFC, EWWILT, GWWILT, RD1, REPS2
 USE MODD_CSTS,  ONLY : XRHOLW
@@ -115,24 +115,21 @@ INTEGER    :: JROF
 REAL    ,INTENT(IN)    :: PARG(KNBPT)
 REAL    ,INTENT(IN)    :: PD2(KNBPT)
 REAL    ,INTENT(IN)    :: PWS(KNBPT)
-REAL    ,INTENT(IN)    :: PIVEG(KNBPT)
+REAL    ,INTENT(IN)    :: PIVEG(KNBPT) 
 REAL    ,INTENT(IN)    :: PSAB(KNBPT)
 !
-REAL    ,INTENT(OUT)   :: PWFC(KNBPT)
-REAL    ,INTENT(OUT)   :: PWPMX(KNBPT)
-REAL    ,INTENT(OUT)   :: PWSAT(KNBPT)
-REAL    ,INTENT(OUT)   :: PWSMX(KNBPT)
+REAL    ,INTENT(OUT)   :: PWFC(KNBPT) 
+REAL    ,INTENT(OUT)   :: PWPMX(KNBPT) 
+REAL    ,INTENT(OUT)   :: PWSAT(KNBPT) 
+REAL    ,INTENT(OUT)   :: PWSMX(KNBPT) 
 REAL    ,INTENT(OUT)   :: PWWILT(KNBPT)
 !
 REAL    :: ZARG, ZSAB
 !
 LOGICAL    :: LDHMT
-!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('OI_ACSOLW',0,ZHOOK_HANDLE)
 !
-!  ** initialization of the parameters of the land surface part of
+!  ** initialization of the parameters of the land surface part of 
 !  ** the physics of the model
 !
 !     ------------------------------------------------------------------
@@ -143,6 +140,7 @@ IF (LHOOK) CALL DR_HOOK('OI_ACSOLW',0,ZHOOK_HANDLE)
 !
 ! ** WFC , WWILT **
 !
+IF (LHOOK) CALL DR_HOOK('OI_ACSOLW',0,ZHOOK_HANDLE)
 DO JROF=KST,KNBPT
   IF ( PWS(JROF) == XUNDEF ) THEN
     PWWILT(JROF) = 0.0
@@ -187,8 +185,5 @@ DO JROF=KST,KNBPT
   PWSMX(JROF) = PWSAT(JROF)*RD1*XRHOLW
 !
 ENDDO
-!
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OI_ACSOLW',1,ZHOOK_HANDLE)
-!
 END SUBROUTINE OI_ACSOLW

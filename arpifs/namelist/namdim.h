@@ -6,7 +6,7 @@
 !     ------------------------------------------------------------------
 NAMELIST/NAMDIM/&
   &NDGLG ,NDLON ,NDGUXG,NDLUXG,&
-  &NFLEVG,NFAUX ,NTCMAX,NVARMAX,&
+  &NFLEVG,NIOLEVG,NFAUX ,NTCMAX,NVARMAX,&
   &NMSMAX,NSMAX ,NCMAX ,NXMAX ,NTMAX ,NPROMA,&
   &NPROMB,NPROMC,&
 ! &NUNDEFLD ,NUSE_ECCI

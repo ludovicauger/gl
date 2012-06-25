@@ -1,25 +1,5 @@
-!     ##########################
-      MODULE MODI_TRIDIAG_GROUND
-!     ##########################
-!
-INTERFACE TRIDIAG_GROUND
-!
-       SUBROUTINE TRIDIAG_GROUND_1D(PA,PB,PC,PY,PX)
-!
-REAL,    DIMENSION(:,:), INTENT(IN)  :: PA  ! lower diag. elements of A matrix
-REAL,    DIMENSION(:,:), INTENT(IN)  :: PB  ! main  diag. elements of A matrix
-REAL,    DIMENSION(:,:), INTENT(IN)  :: PC  ! upper diag. elements of A matrix
-REAL,    DIMENSION(:,:), INTENT(IN)  :: PY  ! r.h.s. term   
-!
-REAL,    DIMENSION(:,:), INTENT(OUT) :: PX  ! solution of A.X = Y  
-!
-END SUBROUTINE TRIDIAG_GROUND_1D    
-!
-END INTERFACE
-!
-END MODULE MODI_TRIDIAG_GROUND 
-!      #########################################
-       SUBROUTINE TRIDIAG_GROUND_1D(PA,PB,PC,PY,PX)
+!     #########
+       SUBROUTINE TRIDIAG_GROUND(PA,PB,PC,PY,PX)
 !      #########################################
 !
 !
@@ -78,6 +58,7 @@ END MODULE MODI_TRIDIAG_GROUND
 !
 !*       0. DECLARATIONS
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -103,7 +84,7 @@ REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: ZW   ! work array
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! ---------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_TRIDIAG_GROUND:TRIDIAG_GROUND_1D',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('TRIDIAG_GROUND',0,ZHOOK_HANDLE)
 IN=SIZE(PX,2)
 !
 !*       1.  levels going up
@@ -134,12 +115,8 @@ END DO
 DO JK=IN-1,1,-1
   PX  (:,JK) = PX(:,JK) - ZW(:,JK+1)*PX(:,JK+1)
 END DO
-IF (LHOOK) CALL DR_HOOK('MODI_TRIDIAG_GROUND:TRIDIAG_GROUND_1D',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('TRIDIAG_GROUND',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-END SUBROUTINE TRIDIAG_GROUND_1D
-
-
-
-
+END SUBROUTINE TRIDIAG_GROUND

@@ -1,20 +1,5 @@
-!     ##########################
-      MODULE MODI_WRITESURF_PGD_ISBA_n
-!     ##########################
-INTERFACE
-      SUBROUTINE WRITESURF_PGD_ISBA_n(HPROGRAM,HWRITE)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-CHARACTER(LEN=3),  INTENT(IN)  :: HWRITE   ! 'PGD' : only physiographic fields are written
-!                                          ! 'ALL' : all fields are written
-
-END SUBROUTINE WRITESURF_PGD_ISBA_n
-!
-END INTERFACE
-END MODULE MODI_WRITESURF_PGD_ISBA_n
-!
-!     ################################################
-      SUBROUTINE WRITESURF_PGD_ISBA_n(HPROGRAM,HWRITE)
+!     #########
+      SUBROUTINE WRITESURF_PGD_ISBA_n(HPROGRAM)
 !     ################################################
 !
 !!****  *WRITESURF_PGD_ISBA_n* - writes ISBA physiographic fields
@@ -47,28 +32,35 @@ END MODULE MODI_WRITESURF_PGD_ISBA_n
 !!      P. Le Moigne 12/2004 : add type of photosynthesis 
 !!      B. Decharme  06/2009 : add topographic index statistics
 !!      A.L. Gibelin 04/2009 : dimension NBIOMASS for ISBA-A-gs
+!!      B. Decharme  07/2011 : delete argument HWRITE
 !!
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE MODD_SURF_ATM_n, ONLY : CNATURE
 USE MODD_ISBA_n, ONLY : NPATCH, NGROUND_LAYER, NNBIOMASS, CISBA,&
-                         CPHOTO, XCLAY, XSAND,                   &
-                         XAOSIP, XAOSIM, XAOSJP, XAOSJM,         &
-                         XHO2IP, XHO2IM, XHO2JP, XHO2JM,         &
-                         XSSO_SLOPE,                             &
-                         XRUNOFFB, XWDRAIN,                      &
-                         XTI_MIN, XTI_MAX, XTI_MEAN, XTI_STD,    &
-                         XTI_SKEW, XZS,XCOVER,                   &
-                         XZ0EFFJPDIR,                            &
-                         LCOVER, LECOCLIMAP 
+                        CPEDOTF, CPHOTO, LTR_ML,                &
+                        XCLAY, XSAND, XSOM,                     &                          
+                        XAOSIP, XAOSIM, XAOSJP, XAOSJM,         &
+                        XHO2IP, XHO2IM, XHO2JP, XHO2JM,         &
+                        XSSO_SLOPE,                             &
+                        XRUNOFFB, XWDRAIN,                      &
+                        XTI_MIN, XTI_MAX, XTI_MEAN, XTI_STD,    &
+                        XTI_SKEW, XZS,XCOVER,                   &
+                        XZ0EFFJPDIR,                            &
+                        LCOVER, LECOCLIMAP, LCTI, LSOM,         &
+                        XSOILGRID 
+!
 USE MODD_ISBA_GRID_n, ONLY : XLAT, XLON, XMESH_SIZE, CGRID, XGRID_PAR
 !
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 !
 USE MODI_WRITE_SURF
 USE MODI_WRITE_GRID
+USE MODI_WRITESURF_PGD_ISBA_PAR_n
+USE MODI_WRITESURF_PGD_TSZ0_PAR_n
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -79,8 +71,6 @@ IMPLICIT NONE
 !              -------------------------
 !
 CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-CHARACTER(LEN=3),  INTENT(IN)  :: HWRITE   ! 'PGD' : only physiographic fields are written
-!                                          ! 'ALL' : all fields are written
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -88,7 +78,6 @@ CHARACTER(LEN=3),  INTENT(IN)  :: HWRITE   ! 'PGD' : only physiographic fields a
 INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 CHARACTER(LEN=100):: YCOMMENT       ! Comment string
-INTEGER           :: JCOVER         ! loop index
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
@@ -97,10 +86,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* soil scheme option
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_PGD_ISBA_N:WRITESURF_PGD_ISBA_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_ISBA_N',0,ZHOOK_HANDLE)
 YRECFM='ISBA'
 YCOMMENT=YRECFM
 CALL WRITE_SURF(HPROGRAM,YRECFM,CISBA,IRESP,HCOMMENT=YCOMMENT)
+!
+!* Pedo-transfert function
+!
+YRECFM='PEDOTF'
+YCOMMENT=YRECFM
+CALL WRITE_SURF(HPROGRAM,YRECFM,CPEDOTF,IRESP,HCOMMENT=YCOMMENT)
 !
 !* type of photosynthesis
 !
@@ -108,11 +103,25 @@ YRECFM='PHOTO'
 YCOMMENT=YRECFM
 CALL WRITE_SURF(HPROGRAM,YRECFM,CPHOTO,IRESP,HCOMMENT=YCOMMENT)
 !
+!* new radiative transfert
+!
+YRECFM='TR_ML'
+YCOMMENT=YRECFM
+CALL WRITE_SURF(HPROGRAM,YRECFM,LTR_ML,IRESP,HCOMMENT=YCOMMENT)
+!
 !* number of soil layers
 !
 YRECFM='GROUND_LAYER'
 YCOMMENT=YRECFM
 CALL WRITE_SURF(HPROGRAM,YRECFM,NGROUND_LAYER,IRESP,HCOMMENT=YCOMMENT)
+!
+!* Reference grid for DIF
+!
+IF(CISBA=='DIF') THEN
+  YRECFM='SOILGRID'
+  YCOMMENT=YRECFM
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XSOILGRID,IRESP,HCOMMENT=YCOMMENT,HDIR='-')
+ENDIF
 !
 !* number of biomass pools
 !
@@ -138,20 +147,12 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,LECOCLIMAP,IRESP,HCOMMENT=YCOMMENT)
 !
 !* cover classes
 !
-YRECFM='COVER'
+YRECFM='COVER_LIST'
 YCOMMENT='(LOGICAL LIST)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,LCOVER(:),IRESP,HCOMMENT=YCOMMENT,HDIR='-')
 !
-DO JCOVER=1,JPCOVER
-  WRITE(YRECFM,'(A5,I3.3)') 'COVER',JCOVER
-  YCOMMENT='X_Y_'//YRECFM
-
-  IF (LCOVER(JCOVER)) THEN
-     CALL WRITE_SURF(HPROGRAM,YRECFM,XCOVER(:,JCOVER),IRESP,HCOMMENT=YCOMMENT)
-  END IF
-
-END DO
-!
+YCOMMENT='COVER FIELDS'
+CALL WRITE_SURF(HPROGRAM,'COVER',XCOVER(:,:),LCOVER,IRESP,HCOMMENT=YCOMMENT)
 !
 !* orography
 !
@@ -176,6 +177,22 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XCLAY(:,1),IRESP,HCOMMENT=YCOMMENT)
 YRECFM='SAND'
 YCOMMENT='X_Y_SAND'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XSAND(:,1),IRESP,HCOMMENT=YCOMMENT)
+!
+!* organic matter
+!
+YRECFM='OM'
+YCOMMENT=''
+CALL WRITE_SURF(HPROGRAM,YRECFM,LSOM,IRESP,HCOMMENT=YCOMMENT)
+!
+IF(LSOM)THEN
+  !        
+  YCOMMENT='X_Y_SOM'
+  YRECFM='SOM_TOP'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XSOM(:,1),IRESP,HCOMMENT=YCOMMENT)
+  YRECFM='SOM_SUB'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XSOM(:,2),IRESP,HCOMMENT=YCOMMENT)
+  !
+ENDIF
 !
 !* subgrid-scale orography parameters to compute dynamical roughness length
 !
@@ -229,7 +246,11 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XWDRAIN,IRESP,HCOMMENT=YCOMMENT)
 !
 !* topographic index statistics
 !
-IF(SIZE(XTI_MIN)>0)THEN
+YRECFM='CTI'
+YCOMMENT=''
+CALL WRITE_SURF(HPROGRAM,YRECFM,LCTI,IRESP,HCOMMENT=YCOMMENT)
+!
+IF(LCTI)THEN
 !
 YRECFM='TI_MIN'
 YCOMMENT='X_Y_TI_MIN'
@@ -254,8 +275,10 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XTI_SKEW,IRESP,HCOMMENT=YCOMMENT)
 ENDIF
 !
 !-------------------------------------------------------------------------------
-IF (.NOT. LECOCLIMAP) CALL WRITESURF_PGD_ISBA_PAR_n(HPROGRAM)
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_PGD_ISBA_N:WRITESURF_PGD_ISBA_N',1,ZHOOK_HANDLE)
+CALL WRITESURF_PGD_ISBA_PAR_n(HPROGRAM)
+IF (CNATURE=='TSZ0') CALL WRITESURF_PGD_TSZ0_PAR_n(HPROGRAM)
+!
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_ISBA_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE WRITESURF_PGD_ISBA_n

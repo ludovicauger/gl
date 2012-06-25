@@ -51,6 +51,7 @@ INTEGER(KIND=JPIM):: NPROMADDH=0   ! number of processed field
 INTEGER(KIND=JPIM):: NFIELDDDH=0   ! number of processed field
 INTEGER(KIND=JPIM):: NTOTFIELD=0 !nb of fields in structure
 INTEGER(KIND=JPIM):: NTOTVAR=0 ! nb of var. in structure
+INTEGER(KIND=JPIM):: NTOTFSL=0 ! nb of SL fields. in structure
 LOGICAL,DIMENSION(:),ALLOCATABLE:: LMASKDDH ! mask for operations in ddh operators
 CHARACTER(LEN=13)::CNAMEINI ! name of first field                                           
 LOGICAL:: LALLOC=.FALSE.  !if TRUE allocation of arrrays completed 
@@ -88,19 +89,27 @@ CONTAINS
 ! LDDH=TRUE if field to be stored into ddh files
 
 
-SUBROUTINE ADD_FIELD_3D(PMAT,CDNAME,CDFLUX,CDMOD,LDINST,LDDH)
+SUBROUTINE ADD_FIELD_3D(PMAT,CDNAME,CDFLUX,CDMOD,LDINST,LDDH,LDSLFD)
 REAL(KIND=JPRB),DIMENSION(:,:),INTENT(IN) :: PMAT
 CHARACTER(LEN=*),INTENT(IN)::CDNAME
 CHARACTER(LEN=1),INTENT(IN):: CDFLUX                                         
 CHARACTER(LEN=3),INTENT(IN):: CDMOD 
-LOGICAL,INTENT(IN)::LDINST,LDDH                                         
+LOGICAL,INTENT(IN)::LDINST,LDDH                                    
+LOGICAL,OPTIONAL,INTENT(IN)::LDSLFD     
 REAL(KIND=JPRB),DIMENSION(:,:,:),ALLOCATABLE::ZDDH_FIELD_BKP
 INTEGER(KIND=JPIM)::IDIM1,IDIM2,IDIM3,ITEST
 TYPE(DDHFLEX),ALLOCATABLE,DIMENSION(:):: YLDDH_DESCR_BKP                                             
-		      
+LOGICAL::LLSLFD
+
 #include "abor1.intfb.h"
 
 !IF (LHOOK) CALL DR_HOOK('ADD_FIELD_3D',0,ZHOOK_HANDLE)
+
+IF (PRESENT(LDSLFD)) THEN
+  LLSLFD=LDSLFD
+ELSE
+  LLSLFD=.FALSE.
+ENDIF
 
 
 IF(LALLOC) THEN
@@ -135,7 +144,8 @@ IDIM2=NFLEVGDDH+1! arrays are stored on (nflevg+1) levels
 IF (.NOT.LALLOC) THEN ! (re-)allocation of arrays
   NTOTFIELD=NTOTFIELD+1 !updates total number of fields                                         
   IF(CDFLUX=='V') NTOTVAR=NTOTVAR+1 
-
+  IF(LLSLFD) NTOTFSL=NTOTFSL+1
+  
   IF (NFIELDDDH == 0)  THEN
     ALLOCATE(RDDH_DESCR(1))                                    
   
@@ -334,6 +344,7 @@ IF(ALLOCATED(RDDH_FIELD)) DEALLOCATE(RDDH_FIELD)
 NFIELDDDH=0
 NTOTFIELD=0
 NTOTVAR=0
+NTOTFSL=0
 CNAMEINI='XXXXXXXXX'
 LALLOC=.FALSE.
 

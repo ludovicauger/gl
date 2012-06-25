@@ -3,7 +3,7 @@
 !     ######################
 INTERFACE VER_INTERP_LIN_SURF
 !     ##############################################
-      FUNCTION VER_INTERP_LIN3D_SURF(PVAR1,KKLIN,PCOEFLIN) RESULT(PVAR2)
+      FUNCTION VER_INTERP_LIN3D_SURF_BIS(PVAR1,KKLIN,PCOEFLIN) RESULT(PVAR2)
 !     ##############################################
 !
 ! third dimension of the arrays is vertical
@@ -15,9 +15,9 @@ INTEGER,DIMENSION(:,:,:), INTENT(IN) :: KKLIN ! lower interpolating level of
 REAL,   DIMENSION(:,:,:), INTENT(IN) :: PCOEFLIN ! coefficient for level KKLIN
 !
 REAL,   DIMENSION(SIZE(KKLIN,1),SIZE(KKLIN,2),SIZE(KKLIN,3)) &
-                                      :: PVAR2 ! variable values on target 
+                                       :: PVAR2 ! variable values on target  
 !                                             ! grid 
-END FUNCTION VER_INTERP_LIN3D_SURF
+END FUNCTION VER_INTERP_LIN3D_SURF_BIS
 !     ##############################################
       FUNCTION VER_INTERP_LIN2D_SURF(PVAR1,KKLIN,PCOEFLIN) RESULT(PVAR2)
 !     ##############################################
@@ -31,7 +31,7 @@ INTEGER,DIMENSION(:,:), INTENT(IN) :: KKLIN ! lower interpolating level of
 REAL,   DIMENSION(:,:), INTENT(IN) :: PCOEFLIN ! coefficient for level KKLIN
 !
 REAL,   DIMENSION(SIZE(KKLIN,1),SIZE(KKLIN,2))                               &
-                                      :: PVAR2 ! variable values on target 
+                                       :: PVAR2 ! variable values on target  
 !                                             ! grid 
 END FUNCTION VER_INTERP_LIN2D_SURF
 !     ##############################################
@@ -53,28 +53,8 @@ END FUNCTION VER_INTERP_LIN1D_SURF
 !
 END INTERFACE
 END MODULE MODI_VER_INTERP_LIN_SURF
-!     ############################
-      MODULE MODI_VER_INTERP_LIN3D_SURF
-!     ############################
-INTERFACE
 !     ##############################################
-      FUNCTION VER_INTERP_LIN3D_SURF(PVAR1,KKLIN,PCOEFLIN) RESULT(PVAR2)
-!     ##############################################
-!
-REAL,   DIMENSION(:,:,:), INTENT(IN) :: PVAR1 ! variable values on the initial
-!                                             ! grid
-INTEGER,DIMENSION(:,:,:), INTENT(IN) :: KKLIN ! lower interpolating level of
-!                                             ! grid 1 for each level of grid 2 
-REAL,   DIMENSION(:,:,:), INTENT(IN) :: PCOEFLIN ! coefficient for level KKLIN
-!
-REAL,   DIMENSION(SIZE(KKLIN,1),SIZE(KKLIN,2),SIZE(KKLIN,3))                   &
-                                      :: PVAR2 ! variable values on target 
-!                                             ! grid 
-END FUNCTION VER_INTERP_LIN3D_SURF
-END INTERFACE
-END MODULE MODI_VER_INTERP_LIN3D_SURF
-!     ##############################################
-      FUNCTION VER_INTERP_LIN3D_SURF(PVAR1,KKLIN,PCOEFLIN) RESULT(PVAR2)
+      FUNCTION VER_INTERP_LIN3D_SURF_BIS(PVAR1,KKLIN,PCOEFLIN) RESULT(PVAR2)
 !     ##############################################
 !
 !!****  *VER_INTERP_LIN* - vertical linear interpolation
@@ -113,8 +93,11 @@ END MODULE MODI_VER_INTERP_LIN3D_SURF
 !*       0.    DECLARATIONS
 !              ------------
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_VER_INTERP_LIN3D_SURF
 !
 IMPLICIT NONE
 !
@@ -127,7 +110,7 @@ INTEGER,DIMENSION(:,:,:), INTENT(IN) :: KKLIN ! lower interpolating level of
 REAL,   DIMENSION(:,:,:), INTENT(IN) :: PCOEFLIN ! coefficient for level KKLIN
 !
 REAL,   DIMENSION(SIZE(KKLIN,1),SIZE(KKLIN,2),SIZE(KKLIN,3))                   &
-                                      :: PVAR2 ! variable values on target 
+                                       :: PVAR2 ! variable values on target  
 !                                             ! grid 
 !
 !*       0.2   Declaration of local variables
@@ -137,20 +120,13 @@ INTEGER                                               :: JI,JJ,JK2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_VER_INTERP_LIN3D_SURF:VER_INTERP_LIN3D_SURF',0,ZHOOK_HANDLE)
-DO JK2=1,SIZE(KKLIN,3)
-  DO JJ=1,SIZE(KKLIN,2)
-    DO JI=1,SIZE(KKLIN,1)
-      PVAR2(JI,JJ,JK2)=    PCOEFLIN(JI,JJ,JK2) *PVAR1(JI,JJ,KKLIN(JI,JJ,JK2)  )&
-                       +(1.-PCOEFLIN(JI,JJ,JK2))*PVAR1(JI,JJ,KKLIN(JI,JJ,JK2)+1) 
-    END DO
-  END DO
-END DO
-IF (LHOOK) CALL DR_HOOK('MODI_VER_INTERP_LIN3D_SURF:VER_INTERP_LIN3D_SURF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_VER_INTERP_LIN_SURF:VER_INTERP_LIN3D_SURF_BIS',0,ZHOOK_HANDLE)
+PVAR2(:,:,:)=VER_INTERP_LIN3D_SURF(PVAR1(:,:,:),KKLIN(:,:,:),PCOEFLIN(:,:,:))
+IF (LHOOK) CALL DR_HOOK('MODI_VER_INTERP_LIN_SURF:VER_INTERP_LIN3D_SURF_BIS',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-END FUNCTION VER_INTERP_LIN3D_SURF
+END FUNCTION VER_INTERP_LIN3D_SURF_BIS
 !     ##############################################
       FUNCTION VER_INTERP_LIN2D_SURF(PVAR1,KKLIN,PCOEFLIN) RESULT(PVAR2)
 !     ##############################################
@@ -196,6 +172,7 @@ END FUNCTION VER_INTERP_LIN3D_SURF
 !
 USE MODI_VER_INTERP_LIN3D_SURF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -226,7 +203,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_VER_INTERP_LIN3D_SURF:VER_INTERP_LIN2D_SURF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_VER_INTERP_LIN_SURF:VER_INTERP_LIN2D_SURF',0,ZHOOK_HANDLE)
 ZVAR1(1,:,:)=PVAR1(:,:)
 IKLIN(1,:,:)=KKLIN(:,:)
 ZCOEFLIN(1,:,:)=PCOEFLIN(:,:)
@@ -234,7 +211,7 @@ ZCOEFLIN(1,:,:)=PCOEFLIN(:,:)
 ZVAR2(:,:,:)=VER_INTERP_LIN3D_SURF(ZVAR1(:,:,:),IKLIN(:,:,:),ZCOEFLIN(:,:,:))
 !
 PVAR2(:,:)  =ZVAR2(1,:,:)
-IF (LHOOK) CALL DR_HOOK('MODI_VER_INTERP_LIN3D_SURF:VER_INTERP_LIN2D_SURF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_VER_INTERP_LIN_SURF:VER_INTERP_LIN2D_SURF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
@@ -284,6 +261,7 @@ END FUNCTION VER_INTERP_LIN2D_SURF
 !
 USE MODI_VER_INTERP_LIN3D_SURF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -314,7 +292,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_VER_INTERP_LIN3D_SURF:VER_INTERP_LIN1D_SURF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_VER_INTERP_LIN_SURF:VER_INTERP_LIN1D_SURF',0,ZHOOK_HANDLE)
 ZVAR1(1,1,:)=PVAR1(:)
 IKLIN(1,1,:)=KKLIN(:)
 ZCOEFLIN(1,1,:)=PCOEFLIN(:)
@@ -322,7 +300,7 @@ ZCOEFLIN(1,1,:)=PCOEFLIN(:)
 ZVAR2(:,:,:)=VER_INTERP_LIN3D_SURF(ZVAR1(:,:,:),IKLIN(:,:,:),ZCOEFLIN(:,:,:))
 !
 PVAR2(:)    =ZVAR2(1,1,:)
-IF (LHOOK) CALL DR_HOOK('MODI_VER_INTERP_LIN3D_SURF:VER_INTERP_LIN1D_SURF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_VER_INTERP_LIN_SURF:VER_INTERP_LIN1D_SURF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

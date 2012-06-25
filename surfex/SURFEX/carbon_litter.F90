@@ -1,40 +1,7 @@
-!     ######spl
-MODULE MODI_CARBON_LITTER
-!##################!
-INTERFACE
-!
+!     #########
 SUBROUTINE CARBON_LITTER (PTSTEP, PTURNOVER, PLITTER, PLIGNIN_STRUC,          &
-                          PCONTROL_TEMP, PCONTROL_MOIST,                       &
-                          PRESP_HETERO_LITTER, PSOILCARBON_INPUT) 
-
-! time step in s
-REAL, INTENT(IN)                                                 :: PTSTEP
-! Turnover rates (gC/m**2/s)
-REAL, DIMENSION(:,:), INTENT(IN)                                 :: PTURNOVER
-! temperature control of heterotrophic respiration, above and below
-REAL, DIMENSION(:,:), INTENT(IN)                                 :: PCONTROL_TEMP
-! moisture control of heterotrophic respiration
-REAL, DIMENSION(:,:), INTENT(IN)                                 :: PCONTROL_MOIST
-
-! metabolic and structural litter, above and below ground (gC/m**2)
-REAL, DIMENSION(:,:,:), INTENT(INOUT)                            :: PLITTER
-! ratio Lignin/Carbon in structural litter, above and below ground (gC/m**2)
-REAL, DIMENSION(:,:), INTENT(INOUT)                              :: PLIGNIN_STRUC
-
-! litter heterotrophic respiration (in gC/m**2/day)
-REAL, DIMENSION(:), INTENT(OUT)                                  :: PRESP_HETERO_LITTER
-! quantity of carbon going into carbon pools from litter decomposition
-!   (gC/m**2/day)
-REAL, DIMENSION(:,:), INTENT(OUT)                                :: PSOILCARBON_INPUT
-
-END SUBROUTINE CARBON_LITTER
-END INTERFACE
-!
-END MODULE MODI_CARBON_LITTER
-!
-SUBROUTINE CARBON_LITTER (PTSTEP, PTURNOVER, PLITTER, PLIGNIN_STRUC,          &
-                          PCONTROL_TEMP, PCONTROL_MOIST,                       &
-                          PRESP_HETERO_LITTER, PSOILCARBON_INPUT) 
+                           PCONTROL_TEMP, PCONTROL_MOIST,                       &
+                           PRESP_HETERO_LITTER, PSOILCARBON_INPUT)  
 
 !   ###############################################################
 !!**  CARBON_LITTER 
@@ -81,6 +48,7 @@ SUBROUTINE CARBON_LITTER (PTSTEP, PTURNOVER, PLITTER, PLIGNIN_STRUC,          &
 USE MODD_CO2V_PAR,       ONLY : XLC, XTAU_LITTER, XFRAC_LITTER, XFRAC_SOILCARB
 USE MODD_CSTS,           ONLY : XDAY, XTT
 
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -159,7 +127,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       1.1 dimensions
 !
-IF (LHOOK) CALL DR_HOOK('MODI_CARBON_LITTER:CARBON_LITTER',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CARBON_LITTER',0,ZHOOK_HANDLE)
 INLITTER = SIZE(PLITTER,2)
 INLITTLEVS = SIZE(PLITTER,3)
 
@@ -199,22 +167,22 @@ DO K = 1, INLITTER    ! METABOLIC AND STRUCTURAL
 
 
   ZLITTER_INC(:,K,1) = ( XFRAC_LITTER(1,K) * PTURNOVER(:,1) + &
-     XFRAC_LITTER(2,K) * PTURNOVER(:,2) + XFRAC_LITTER(3,K) * PTURNOVER(:,3) + &
-     XFRAC_LITTER(5,K) * PTURNOVER(:,5) ) * PTSTEP 
+      XFRAC_LITTER(2,K) * PTURNOVER(:,2) + XFRAC_LITTER(3,K) * PTURNOVER(:,3) + &
+      XFRAC_LITTER(5,K) * PTURNOVER(:,5) ) * PTSTEP  
 
   ZLITTER_INC(:,K,2) = ( XFRAC_LITTER(4,K) * PTURNOVER(:,4) + &
-     XFRAC_LITTER(6,K) * PTURNOVER(:,6 ) ) * PTSTEP 
+      XFRAC_LITTER(6,K) * PTURNOVER(:,6 ) ) * PTSTEP  
 
   !*       2.2.2 lignin increase in structural litter
 
   IF ( K .EQ. 2 ) THEN
 
     ZLIGNIN_STRUC_INC(:,1) = ZLIGNIN_STRUC_INC(:,1) + &
-       ( XLC(1) * PTURNOVER(:,1) + XLC(2) * PTURNOVER(:,2) + &
-         XLC(3) * PTURNOVER(:,3) + XLC(5) * PTURNOVER(:,5 ) ) * PTSTEP 
+        ( XLC(1) * PTURNOVER(:,1) + XLC(2) * PTURNOVER(:,2) + &
+          XLC(3) * PTURNOVER(:,3) + XLC(5) * PTURNOVER(:,5 ) ) * PTSTEP  
 
     ZLIGNIN_STRUC_INC(:,2) = ZLIGNIN_STRUC_INC(:,2) + &
-       ( XLC(4)*PTURNOVER(:,4) + XLC(6)*PTURNOVER(:,6 ) ) * PTSTEP 
+        ( XLC(4)*PTURNOVER(:,4) + XLC(6)*PTURNOVER(:,6 ) ) * PTSTEP  
 
   ENDIF
 
@@ -237,8 +205,8 @@ ENDDO
 WHERE ( PLITTER(:,2,:) .GT. 0.0 )
 
   PLIGNIN_STRUC(:,:) = &
-            ( PLIGNIN_STRUC(:,:)*ZOLD_STRUC(:,:) + ZLIGNIN_STRUC_INC(:,:) ) / &
-            PLITTER(:,2,:) 
+             ( PLIGNIN_STRUC(:,:)*ZOLD_STRUC(:,:) + ZLIGNIN_STRUC_INC(:,:) ) / &
+             PLITTER(:,2,:)  
 
 ENDWHERE
 
@@ -255,7 +223,7 @@ DO L = 1, INLITTLEVS
     !*       3.1.1 total quantity of structural litter which is decomposed
 
     ZFD(:) = PTSTEP/XTAU_LITTER(2) * &
-             PCONTROL_TEMP(:,L) * PCONTROL_MOIST(:,L) * EXP( -3. * PLIGNIN_STRUC(:,L) ) 
+              PCONTROL_TEMP(:,L) * PCONTROL_MOIST(:,L) * EXP( -3. * PLIGNIN_STRUC(:,L) )  
 
     ZQD(:) = PLITTER(:,2,L) * ZFD(:)
 
@@ -265,20 +233,20 @@ DO L = 1, INLITTLEVS
     !              active carbon pool + respiration
 
     PSOILCARBON_INPUT(:,1) = PSOILCARBON_INPUT(:,1) + &
-         XFRAC_SOILCARB(2,1,L) * ZQD(:) * ( 1. - PLIGNIN_STRUC(:,L) ) / ZDT 
+          XFRAC_SOILCARB(2,1,L) * ZQD(:) * ( 1. - PLIGNIN_STRUC(:,L) ) / ZDT  
 
     PRESP_HETERO_LITTER(:) = PRESP_HETERO_LITTER(:) + &
-         ( 1. - XFRAC_SOILCARB(2,1,L) ) * ZQD(:) * &
-         ( 1. - PLIGNIN_STRUC(:,L) ) / ZDT 
+          ( 1. - XFRAC_SOILCARB(2,1,L) ) * ZQD(:) * &
+          ( 1. - PLIGNIN_STRUC(:,L) ) / ZDT  
 
     !*       3.1.3 lignin fraction of structural litter goes into
     !              slow carbon pool + respiration
 
     PSOILCARBON_INPUT(:,2) = PSOILCARBON_INPUT(:,2) + &
-         XFRAC_SOILCARB(2,2,L) * ZQD(:) * PLIGNIN_STRUC(:,L) / ZDT 
+          XFRAC_SOILCARB(2,2,L) * ZQD(:) * PLIGNIN_STRUC(:,L) / ZDT  
 
     PRESP_HETERO_LITTER(:) = PRESP_HETERO_LITTER(:) + &
-         ( 1. - XFRAC_SOILCARB(2,2,L) ) * ZQD(:) * PLIGNIN_STRUC(:,L) / ZDT 
+          ( 1. - XFRAC_SOILCARB(2,2,L) ) * ZQD(:) * PLIGNIN_STRUC(:,L) / ZDT  
 
     !
     !*       3.2 metabolic litter goes into active carbon pool + respiration
@@ -295,13 +263,13 @@ DO L = 1, INLITTLEVS
     !*       3.2.2 put decomposed litter into carbon pool + respiration
 
     PSOILCARBON_INPUT(:,1) = PSOILCARBON_INPUT(:,1) + &
-                           XFRAC_SOILCARB(1,1,L) * ZQD(:) / ZDT 
+                            XFRAC_SOILCARB(1,1,L) * ZQD(:) / ZDT  
 
     PRESP_HETERO_LITTER(:) = PRESP_HETERO_LITTER(:) + &
-                        ( 1. - XFRAC_SOILCARB(1,1,L) ) * ZQD(:) / ZDT 
+                         ( 1. - XFRAC_SOILCARB(1,1,L) ) * ZQD(:) / ZDT  
 
 ENDDO
-IF (LHOOK) CALL DR_HOOK('MODI_CARBON_LITTER:CARBON_LITTER',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CARBON_LITTER',1,ZHOOK_HANDLE)
 
 !
 END SUBROUTINE CARBON_LITTER

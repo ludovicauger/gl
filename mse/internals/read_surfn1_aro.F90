@@ -17,29 +17,24 @@
 !!    EXTERNAL
 !!    --------
 !!
-!!     
-!!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
-!!
 !!
 !!    REFERENCE
 !!    ---------
 !!
-!!
 !!    AUTHOR
 !!    ------
-!!
 !!      S.Malardel      *METEO-FRANCE*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!
 !!      original                                                     01/08/03
 !!      A.Alias  05/2008 add reading FA file (ARPEGE)
 !!      P.Marguinaud 07/2010 Read only for NBLOCK==1 and distribute on other procs
 !!      P.Marguinaud 09/2010 Broadcast small parameters
 !!      A.ALias  02/2011 Moved call to error_read                        
+!!      P.Marguinaud 07/2011 Use YSURFEX_CACHE_IN + cleaning
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -48,12 +43,12 @@
 USE MODI_FMREAD
 !
 USE MODD_IO_SURF_ARO,     ONLY : COUT, CFILE , CFILETYPE, NLUOUT, NMASK,        &
-                               & LGAUSS, NBLOCK, SURFEX_FIELD_BUF_ADD,MYPROC,          &
-                               & SURFEX_FIELD_BUF_GET, SURFEX_SETUP_MPI_XCHG,   &
-                               & SURFEX_FIELD_BUF_EXIST
-
+                               & LGAUSS, NBLOCK, SURFEX_FIELD_BUF_ADD, MYPROC,  &
+                               & SURFEX_FIELD_BUF_GET, SURFEX_MPI_XCHG,         &
+                               & SURFEX_FIELD_BUF_EXIST, YSURFEX_CACHE_IN
 !
 USE MODI_PACK_2D_1D
+USE MODE_READ_SURF_FA
 !
 IMPLICIT NONE
 !
@@ -75,7 +70,6 @@ INTEGER           :: IGRID          ! IGRID : grid indicator
 INTEGER           :: ILENCH         ! ILENCH : length of comment string 
 INTEGER           :: ILEN
 !
-INTEGER, DIMENSION(:,:), ALLOCATABLE :: IWORK  ! work array read in the file
 INTEGER, POINTER :: IPFIELD(:)
 LOGICAL :: LLNOREAD
 !---------------------------------------------------------------------
@@ -85,10 +79,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_SURFN1_ARO',0,ZHOOK_HANDLE)
 
 LLNOREAD = NBLOCK > 1
-IF (.NOT.LLNOREAD) LLNOREAD = SURFEX_FIELD_BUF_EXIST(HREC)
+IF (.NOT.LLNOREAD) LLNOREAD = SURFEX_FIELD_BUF_EXIST(YSURFEX_CACHE_IN,HREC)
 
 IF (LLNOREAD) THEN
-  CALL SURFEX_FIELD_BUF_GET(IPFIELD, HREC)
+  CALL SURFEX_FIELD_BUF_GET(YSURFEX_CACHE_IN,IPFIELD,HREC)
   KFIELD = IPFIELD
   KRESP = 0
   IF (LHOOK) CALL DR_HOOK('READ_SURFN1_ARO',1,ZHOOK_HANDLE)
@@ -101,16 +95,15 @@ IF (MYPROC == 1) THEN
   IF (CFILETYPE=='LFI') THEN
     CALL FMREAD(CFILE,HREC,COUT,ILEN,KFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
   ELSEIF (CFILETYPE=='FA') THEN
-    CALL READ_SURFN1_FA(HREC,size(KFIELD),KFIELD,KRESP,HCOMMENT,HDIR)
+    CALL READ_SURFN_FA(HREC,size(KFIELD),KFIELD,KRESP,HCOMMENT,HDIR)
   END IF
   CALL ERROR_READ(NLUOUT,HREC,KRESP) 
 ENDIF
 
-CALL SURFEX_SETUP_MPI_XCHG (KFIELD)
+CALL SURFEX_MPI_XCHG (KFIELD)
 
-CALL SURFEX_FIELD_BUF_ADD(KFIELD, HREC)
+CALL SURFEX_FIELD_BUF_ADD(YSURFEX_CACHE_IN,KFIELD,HREC)
 
 IF (LHOOK) CALL DR_HOOK('READ_SURFN1_ARO',1,ZHOOK_HANDLE)
 
 END SUBROUTINE READ_SURFN1_ARO
-

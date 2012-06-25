@@ -1,18 +1,4 @@
-!     #################################
-      MODULE MODI_PREP_GRID_CONF_PROJ
-!     #################################
-INTERFACE
-SUBROUTINE PREP_GRID_CONF_PROJ(HFILETYPE,HINTERP_TYPE,KNI)
-!
-CHARACTER(LEN=6),  INTENT(IN)    :: HFILETYPE    ! file type
-CHARACTER(LEN=6),  INTENT(OUT)   :: HINTERP_TYPE ! Grid type
-INTEGER,           INTENT(OUT)   :: KNI          ! number of points
-
-END SUBROUTINE PREP_GRID_CONF_PROJ
-!
-END INTERFACE
-END MODULE MODI_PREP_GRID_CONF_PROJ
-!     ##########################################################################
+!     #########
       SUBROUTINE PREP_GRID_CONF_PROJ(HFILETYPE,HINTERP_TYPE,KNI)
 !     ##########################################################################
 !
@@ -51,7 +37,8 @@ END MODULE MODI_PREP_GRID_CONF_PROJ
 USE MODI_READ_SURF
 !
 USE MODD_GRID_CONF_PROJ, ONLY : XX, XY, NX, NY, XLAT0, XLON0, XLATORI, &
-                                 XLONORI, XRPK, XBETA 
+                                  XLONORI, XRPK, XBETA  
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -81,7 +68,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*   1 Projection
 !      ----------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_GRID_CONF_PROJ:PREP_GRID_CONF_PROJ',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_GRID_CONF_PROJ',0,ZHOOK_HANDLE)
 YRECFM = 'LAT0'
 CALL READ_SURF(HFILETYPE,YRECFM,XLAT0,IRESP)
 YRECFM = 'LON0'
@@ -128,7 +115,7 @@ DEALLOCATE(ZW)
 !
 !-----------------------------------------------------------------------
 HINTERP_TYPE = 'BILIN '
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_GRID_CONF_PROJ:PREP_GRID_CONF_PROJ',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_GRID_CONF_PROJ',1,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 !
 END SUBROUTINE PREP_GRID_CONF_PROJ

@@ -34,6 +34,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    10/2007   
+!       02/2011     Correction de la longitude d'origine pour L93 (A. Lemonsu)
 !-------------------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
@@ -41,22 +42,26 @@
 !
 IMPLICIT NONE 
 REAL, DIMENSION(6) :: XN = (/ 0.7604059656,0.7289686274,0.6959127966, &
-                               0.6712679322,0.7289686274,0.7256077650 /) 
+                                0.6712679322,0.7289686274,0.7256077650 /)  
 !                            ! exposant de projection (n) 
 !
 REAL, DIMENSION(6) :: XC = (/ 11603796.98,11745793.39,11947992.52,    &
-                               12136281.99,11745793.39,11754255.426   /) 
+                                12136281.99,11745793.39,11754255.426   /)  
                               ! constante de projection (c) (m)
 !
 REAL, DIMENSION(6) :: XXS= (/ 600000.,600000.,600000.,                &
-                               234.358,600000.,700000. /) 
+                                234.358,600000.,700000. /)  
                               ! coordonnée X en projection du Pôle (Xs) (m)
 !
 REAL, DIMENSION(6) :: XYS= (/ 5657616.674, 6199695.768,6791905.085,   &
-                               7239161.542, 8199695.768,12655612.050 /) 
+                                7239161.542, 8199695.768,12655612.050 /)  
                               ! coordonnée Y en projection du Pôle (Ys) (m)
 !
-REAL               :: XLONP= 2.33722917   ! longitude Méridien de Paris (deg)
+REAL, DIMENSION(6) :: XLONP= (/ 2.33722917, 2.33722917, 2.33722917, &
+                                2.33722917, 2.33722917, 3.         /)
+                              ! longitude de référence (deg)
+                              ! Méridien de Paris pour L1,L2,L3,L4,L2E
+                              ! 3° Est Greenwitch pour L93
 !
 REAL               :: XECC= 0.08248325676 ! premiere excentricité de
 !                                           l'ellispoide terrestre

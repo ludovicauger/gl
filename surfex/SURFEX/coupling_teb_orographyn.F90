@@ -1,13 +1,13 @@
 !     ###############################################################################
 SUBROUTINE COUPLING_TEB_OROGRAPHY_n(HPROGRAM, HCOUPLING,                                   &
-                PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PAZIM,    &
-                PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
-                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
-                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
-                PPEW_A_COEF, PPEW_B_COEF,                                                   &
-                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
-                HTEST                                                                       ) 
+                 PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PAZIM,    &
+                 PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
+                 PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
+                 PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+                 PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+                 PPEW_A_COEF, PPEW_B_COEF,                                                   &
+                 PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+                 HTEST                                                                       )  
 !     ###############################################################################
 !
 !!****  *COUPLING_TEB_OROGRAPHY_n * - Modifies the input forcing if not
@@ -39,8 +39,11 @@ USE MODD_SURF_ATM, ONLY : LVERTSHIFT
 !
 USE MODI_FORCING_VERT_SHIFT
 ! 
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_COUPLING_TEB_n
 !
 IMPLICIT NONE
 !
@@ -138,16 +141,16 @@ ELSE
 ENDIF
 !
 CALL COUPLING_TEB_n(HPROGRAM, HCOUPLING,                                                   &
-                PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                         &
-                KI, KSV, KSW,                                                               &
-                PTSUN, PZENITH, PAZIM,                                                      &
-                PZREF, PUREF, XZS, PU, PV, ZQA, ZTA, ZRHOA,PSV, PCO2, HSV,                  &
-                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, ZPS, ZPA,                   &
-                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
-                PPEW_A_COEF, PPEW_B_COEF,                                                   &
-                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
-                'OK'                                                                        ) 
+                 PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                         &
+                 KI, KSV, KSW,                                                               &
+                 PTSUN, PZENITH, PAZIM,                                                      &
+                 PZREF, PUREF, XZS, PU, PV, ZQA, ZTA, ZRHOA,PSV, PCO2, HSV,                  &
+                 PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, ZPS, ZPA,                   &
+                 PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+                 PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+                 PPEW_A_COEF, PPEW_B_COEF,                                                   &
+                 PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+                 'OK'                                                                        )  
 IF (LHOOK) CALL DR_HOOK('COUPLING_TEB_OROGRAPHY_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------

@@ -26,6 +26,7 @@ SUBROUTINE RRTM_RTRN1A_140GP (KIDIA,KFDIA,KLEV,K_ISTART,K_IEND,K_ICLDLYR,P_CLDFR
 !      D. Salmond    11-Dec-2007 Optimizations
 !      O. Riviere    15-Sep-2008 Deallocate Z_BBU1, Z_BBUTOT1, Z_ATOT1
 !      NEC/FC        05-Oct-2009 Optimisations
+!      P.Marguinaud  05-Jul-2011 Fix array bounds + Cleaning
 ! ---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -626,12 +627,12 @@ ENDDO
         Z_BGLAY = PFRAC(JLON,JI,JLEV) * Z_PLAY(JLON,NGB(JI),JLEV)
         !----            
         Z_DELBGUP     = Z_BGLEV(JLON,JI) - Z_BGLAY
-        Z_BBU1(JLON,INDEX) = Z_BGLAY + P_TAUSF1(JLON,INDEX,1) * Z_DELBGUP
+        Z_BBU1(JLON,INDEX) = Z_BGLAY + P_TAUSF1(JLON,JI,JLEV) * Z_DELBGUP
         !--DS            
         Z_BGLEV(JLON,JI) = PFRAC(JLON,JI,JLEV) * Z_PLVL(JLON,NGB(JI),JLEV-1)
         !----            
         Z_DELBGDN = Z_BGLEV(JLON,JI) - Z_BGLAY
-        Z_BBD = Z_BGLAY + P_TAUSF1(JLON,INDEX,1) * Z_DELBGDN
+        Z_BBD = Z_BGLAY + P_TAUSF1(JLON,JI,JLEV) * Z_DELBGDN
 
         IF (K_ICLDLYR(JLON,JLEV) == 1) THEN
 
@@ -649,16 +650,16 @@ ENDDO
         Z_ODSM = P_OD(JLON,JI,JLEV) + P_TAUCLD(JLON,JLEV,NGB(JI))
         Z_FACTOT1 = Z_ODSM / (BPADE + Z_ODSM)
         Z_BBUTOT1(JLON,INDEX) = Z_BGLAY + Z_FACTOT1 * Z_DELBGUP
-        Z_ATOT1(JLON,INDEX) = P_ABSS1(JLON,INDEX,1) + (1.0_JPRB - Z_TRNCLD(JLON,JLEV,NGB(JI)))&
-         & - P_ABSS1(JLON,INDEX,1) * (1.0_JPRB - Z_TRNCLD(JLON,JLEV,NGB(JI)))  
+        Z_ATOT1(JLON,INDEX) = P_ABSS1(JLON,JI,JLEV) + (1.0_JPRB - Z_TRNCLD(JLON,JLEV,NGB(JI)))&
+         & - P_ABSS1(JLON,JI,JLEV) * (1.0_JPRB - Z_TRNCLD(JLON,JLEV,NGB(JI)))  
         Z_BBDTOT = Z_BGLAY + Z_FACTOT1 * Z_DELBGDN
-        Z_GASSRC = Z_BBD * P_ABSS1(JLON,INDEX,1)
+        Z_GASSRC = Z_BBD * P_ABSS1(JLON,JI,JLEV)
         Z_TTOT = 1.0_JPRB - Z_ATOT1(JLON,INDEX)
         Z_CLDSRC = Z_BBDTOT * Z_ATOT1(JLON,INDEX)
       
         ! Separate RT equations for clear and cloudy streams      
         Z_CLDRADD(JLON,JI) = Z_CLDRADD(JLON,JI) * Z_TTOT + P_CLDFRAC(JLON,JLEV) * Z_CLDSRC
-        Z_CLRRADD(JLON,JI) = Z_CLRRADD(JLON,JI) * (1.0_JPRB-P_ABSS1(JLON,INDEX,1)) +&
+        Z_CLRRADD(JLON,JI) = Z_CLRRADD(JLON,JI) * (1.0_JPRB-P_ABSS1(JLON,JI,JLEV)) +&
          & (1.0_JPRB - P_CLDFRAC(JLON,JLEV)) * Z_GASSRC  
 
         !  Total sky downward radiance
@@ -666,13 +667,13 @@ ENDDO
         Z_DRAD1__(JLON) = Z_DRAD1__(JLON) + Z_RADLD1(JLON,JI)
       
         !  Clear-sky downward radiance          
-        Z_RADCLRD1(JLON,JI) = Z_RADCLRD1(JLON,JI)+(Z_BBD-Z_RADCLRD1(JLON,JI))*P_ABSS1(JLON,INDEX,1)
+        Z_RADCLRD1(JLON,JI) = Z_RADCLRD1(JLON,JI)+(Z_BBD-Z_RADCLRD1(JLON,JI))*P_ABSS1(JLON,JI,JLEV)
         Z_DRADCL1__(JLON) = Z_DRADCL1__(JLON) + Z_RADCLRD1(JLON,JI)
 
         !* Code to account for maximum/random overlap:
         !   Performs RT on the radiance most recently switched between clear and
         !   cloudy streams
-        Z_RADMOD = Z_RAD(JLON,JI) * (Z_FACCLR1D(JLON,JLEV-1) * (1.0_JPRB-P_ABSS1(JLON,INDEX,1)) +&
+        Z_RADMOD = Z_RAD(JLON,JI) * (Z_FACCLR1D(JLON,JLEV-1) * (1.0_JPRB-P_ABSS1(JLON,JI,JLEV)) +&
          & Z_FACCLD1D(JLON,JLEV-1) *  Z_TTOT) - &
          & Z_FACCMB1D(JLON,JLEV-1) * Z_GASSRC + &
          & Z_FACCMB2D(JLON,JLEV-1) * Z_CLDSRC  
@@ -696,7 +697,7 @@ ENDDO
       !  *** DRADCL1 holds summed radiance for clear sky stream
 
           !- total-sky downward radiance
-          Z_RADLD1(JLON,JI) = Z_RADLD1(JLON,JI)+(Z_BBD-Z_RADLD1(JLON,JI))*P_ABSS1(JLON,INDEX,1)
+          Z_RADLD1(JLON,JI) = Z_RADLD1(JLON,JI)+(Z_BBD-Z_RADLD1(JLON,JI))*P_ABSS1(JLON,JI,JLEV)
           Z_DRAD1__(JLON) = Z_DRAD1__(JLON) + Z_RADLD1(JLON,JI)
 
           IF (ICLDDN_(JLON) == 1) THEN
@@ -704,7 +705,7 @@ ENDDO
           !- clear-sky downward radiance
           !-  Set clear sky stream to total sky stream as long as layers
           !-  remain clear.  Streams diverge when a cloud is reached.
-          Z_RADCLRD1(JLON,JI) = Z_RADCLRD1(JLON,JI)+(Z_BBD-Z_RADCLRD1(JLON,JI))*P_ABSS1(JLON,INDEX,1)
+          Z_RADCLRD1(JLON,JI) = Z_RADCLRD1(JLON,JI)+(Z_BBD-Z_RADCLRD1(JLON,JI))*P_ABSS1(JLON,JI,JLEV)
           Z_DRADCL1__(JLON) = Z_DRADCL1__(JLON) + Z_RADCLRD1(JLON,JI)
             
           ELSE
@@ -833,12 +834,12 @@ ENDDO
 
       !- *** Cloudy layer
         !- total-sky upward flux          
-        Z_GASSRC = Z_BBU1(JLON,INDEX) * P_ABSS1(JLON,INDEX,1)
+        Z_GASSRC = Z_BBU1(JLON,INDEX) * P_ABSS1(JLON,JI,JLEV)
 
         !- If first cloudy layer in sequence, split up radiance into clear and
         !    cloudy streams depending on cloud fraction
         Z_TTOT = 1.0_JPRB - Z_ATOT1(JLON,INDEX)
-        Z_TRNS = 1.0_JPRB - P_ABSS1(JLON,INDEX,1)
+        Z_TRNS = 1.0_JPRB - P_ABSS1(JLON,JI,JLEV)
         Z_CLDSRC = Z_BBUTOT1(JLON,INDEX) * Z_ATOT1(JLON,INDEX)
 
         !- Separate RT equations for clear and cloudy streams      
@@ -852,7 +853,7 @@ ENDDO
       
         !- clear-sky upward flux
         Z_RADCLRU1(JLON,JI) = Z_RADCLRU1(JLON,JI) + (Z_BBU1(JLON,INDEX)-Z_RADCLRU1(JLON,JI))&
-         & *P_ABSS1(JLON,INDEX,1)  
+         & *P_ABSS1(JLON,JI,JLEV)  
         Z_URADCL1__(JLON) = Z_URADCL1__(JLON) + Z_RADCLRU1(JLON,JI)
 
         !* Code to account for maximum/random overlap:
@@ -880,14 +881,14 @@ ENDDO
         !- *** Clear layer
         !- total-sky upward flux          
         Z_RADLU1(JLON,JI) = &
-       &Z_RADLU1(JLON,JI)+(Z_BBU1(JLON,INDEX)-Z_RADLU1(JLON,JI))*P_ABSS1(JLON,INDEX,1)
+       &Z_RADLU1(JLON,JI)+(Z_BBU1(JLON,INDEX)-Z_RADLU1(JLON,JI))*P_ABSS1(JLON,JI,JLEV)
         Z_URAD1__(JLON) = &
        &Z_URAD1__(JLON) + Z_RADLU1(JLON,JI)
         !- clear-sky upward flux
         !   Upward clear and total sky streams must be separate because surface
         !   reflectance is different for each.
         Z_RADCLRU1(JLON,JI) = &
-       &Z_RADCLRU1(JLON,JI)+(Z_BBU1(JLON,INDEX)-Z_RADCLRU1(JLON,JI))*P_ABSS1(JLON,INDEX,1)
+       &Z_RADCLRU1(JLON,JI)+(Z_BBU1(JLON,INDEX)-Z_RADCLRU1(JLON,JI))*P_ABSS1(JLON,JI,JLEV)
         Z_URADCL1__(JLON) = &
        &Z_URADCL1__(JLON) + Z_RADCLRU1(JLON,JI)
       ENDIF

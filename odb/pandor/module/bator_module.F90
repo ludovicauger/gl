@@ -17,6 +17,12 @@ MODULE BATOR_MODULE
 !          18/06/2010 F. Guillaume : call to ABOR1() instead using STOP in all Bator
 !          08/07/2010 F. Guillaume : add tconfig type and INbTypeObs to read param.cfg
 !          18/11/2010 Guillaume F. : adding iprod_sec in TAB_LN type
+!          07/07/2011 Guillaume F. : adding TS_Gpssol and INbAllowedGpssol
+!          28/11/2011 F. Guillaume : adding llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3
+!                                    and NbMaxLevel (used to decode gpsro data)
+!          08/02/2012 Guillaume F. : adding TS_ATMS declaration
+!          22/02/2012 Guillaume F. : adding NbTempMaxLevels, TempSondOrTraj
+!          07/03/2012 Payan C.     : ECTERO 2nd dimension increased for SCATT data, base 38_main
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
@@ -69,7 +75,7 @@ END TYPE REF_FICOBS
 
 INTEGER(KIND=JPIM),PARAMETER    :: JPNVAS  =    9   ! atmosphere standard
 INTEGER(KIND=JPIM),PARAMETER    :: JPNVS   =   19   ! mod stat
-INTEGER(KIND=JPIM),PARAMETER    :: JPEOTO  =    5   ! mod stat
+INTEGER(KIND=JPIM),PARAMETER    :: JPEOTO  =    6   ! mod stat
 INTEGER(KIND=JPIM),PARAMETER    :: JPMXVNM =  220
 INTEGER(KIND=JPIM),PARAMETER    :: JPNBWM  = 1162   ! nb max de wagons par obs 
 INTEGER(KIND=JPIM),PARAMETER    :: JPNBSUP =   12   ! nb max de donnees sup (3 blocs 200)
@@ -94,6 +100,14 @@ INTEGER(KIND=JPIM)                                   :: NSAMPL_RADAR
 INTEGER(KIND=jpim) :: nsatidata
 
 INTEGER(KIND=jpim) :: NScaWSolMax_DcdAscat
+
+! for gpsro data
+LOGICAL            :: llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3
+INTEGER(KIND=jpim) :: NbMaxLevels
+
+! for tempomm data
+INTEGER(KIND=jpim) :: NbTempMaxLevels
+LOGICAL            :: TempSondOrTraj
 
 ! passif/actif
 INTEGER(KIND=JPIM),DIMENSION(JPMXVNM) :: IPACTIF, IPPASSIF
@@ -135,6 +149,7 @@ INTEGER(KIND=JPIB) :: INBWTOT  ! nb par proc   INBWAG par proc et par pool
 INTEGER(KIND=JPIM) :: IDATDEB, IDATFIN
 INTEGER(KIND=JPIM),DIMENSION(JPNOTP)          :: INBOTP        ! nb d'obs par type d'obs
 INTEGER(KIND=JPIM),DIMENSION(:),ALLOCATABLE   :: ITNBOPO
+INTEGER(KIND=JPIM),DIMENSION(:,:),ALLOCATABLE :: CenterSlots  ! 
 INTEGER(KIND=JPIM),DIMENSION(:,:),ALLOCATABLE :: IT_DATE_SLOT 
 
 ! listes noires - lamflag
@@ -161,6 +176,31 @@ END TYPE bufrfileconfig
 TYPE(bufrfileconfig),DIMENSION(:),ALLOCATABLE :: tconfig
 INTEGER(KIND=jpim)                            :: INbTypeObs
 
+! pour lecture de la white list gpssol
+TYPE TimeSlot
+  INTEGER(KIND=jpim)                       :: delta_time = 99999
+  INTEGER(KIND=jpim)                       :: IndexKobs  = -9
+  INTEGER(KIND=jpim)                       :: IndexKw    = -9
+  INTEGER(KIND=jpim)                       :: NbSlotObs  = 0
+  REAL(KIND=jprb)                          :: SumValues  = 0._jprb
+END TYPE TimeSlot
+TYPE GpssolType
+  CHARACTER(LEN=8)                         :: statid
+  REAL(KIND=jprb)                          :: lat
+  REAL(KIND=jprb)                          :: lon
+  REAL(KIND=jprb)                          :: alt
+  REAL(KIND=jprb)                          :: dt
+  REAL(KIND=jprb)                          :: bias
+  REAL(KIND=jprb)                          :: future_use
+  REAL(KIND=jprb)                          :: obserr
+END TYPE GpssolType
+TYPE T_gpssol
+  TYPE(GpssolType)                         :: WhiteList
+  TYPE (TimeSlot),DIMENSION(:), POINTER    :: SlotList => NULL()
+END TYPE T_gpssol
+TYPE(T_Gpssol), DIMENSION(:),POINTER       :: TS_Gpssol
+INTEGER(KIND=jpim)                         :: INbAllowedGpssol ! nombre de GPSSOL autorisés dans list.gpssol
+CHARACTER(LEN=4)                           :: GpssolMethod     ! méthode de sélection des Gpssol
 
 ! definitions des parametres pour la selection des observations BUFR
 INTEGER(KIND=JPIM),PARAMETER :: NMxFov  =  1000  ! nombre maximum de Fov / scanline
@@ -254,6 +294,7 @@ TYPE(S_IASI),DIMENSION(-1:NMxSat)        :: TS_IASI
 TYPE(S_HIRS),DIMENSION(-1:NMxSat)        :: TS_HIRS
 TYPE(S_AMSUA),DIMENSION(-1:NMxSat)       :: TS_AMSUA
 TYPE(S_AMSUB),DIMENSION(-1:NMxSat)       :: TS_AMSUB
+TYPE(S_AMSUB),DIMENSION(-1:NMxSat)       :: TS_ATMS
 TYPE(S_AIRS),DIMENSION(-1:NMxSat)        :: TS_AIRS
 TYPE(S_GEOWIND),DIMENSION(-1:NMxSat)     :: TS_GEOWIND
 

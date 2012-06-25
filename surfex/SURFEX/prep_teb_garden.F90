@@ -1,26 +1,4 @@
-!   ############################
-    MODULE MODI_PREP_TEB_GARDEN
-!   ############################
-!
-INTERFACE
-!
-SUBROUTINE PREP_TEB_GARDEN(HPROGRAM,HATMFILE,HATMFILETYPE,OCANOPY)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=28),  INTENT(IN)  :: HATMFILE    ! name of the Atmospheric file
-CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
-LOGICAL,            INTENT(IN)  :: OCANOPY     ! option canopy
-!
-END SUBROUTINE PREP_TEB_GARDEN
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_TEB_GARDEN
-!     #################################################################################
+!     #########
 SUBROUTINE PREP_TEB_GARDEN(HPROGRAM,HATMFILE,HATMFILETYPE,OCANOPY)
 !     #################################################################################
 !
@@ -54,23 +32,18 @@ SUBROUTINE PREP_TEB_GARDEN(HPROGRAM,HATMFILE,HATMFILETYPE,OCANOPY)
 !
 USE MODI_PREP_HOR_TEB_GARDEN_FIELD
 USE MODI_PREP_VER_TEB_GARDEN
-USE MODI_PREP_OUTPUT_GRID
-USE MODI_GET_LUOUT
-USE MODI_PREP_TEB_GARDEN_CANOPY
-USE MODI_OPEN_NAMELIST
-USE MODI_CLOSE_NAMELIST
 !
 USE MODD_READ_NAMELIST,  ONLY : LNAM_READ
 USE MODD_SURF_ATM,       ONLY : LVERTSHIFT
 USE MODD_DATA_COVER_PAR, ONLY : NVT_SNOW
 !
 USE MODD_TEB_GARDEN_n,   ONLY : TSNOW, XRESA, XLAI, CPHOTO, CRESPSL,          &
-                                 XAN, XANFM, XANDAY, XLE,                      &
-                                 NNBIOMASS, NNLITTER, NNLITTLEVS, NNSOILCARB,  &
-                                 XBSLAI, XBSLAI_NITRO, XBIOMASS, XRESP_BIOMASS,&
-                                 XLITTER, XSOILCARB, XLIGNIN_STRUC,                                            &
-                                 NPATCH, XWSAT, XWG, XWGI, CISBA, XTG, LCANOPY,&
-                                 XPATCH, XVEGTYPE_PATCH 
+                                  XAN, XANFM, XANDAY, XLE,                      &
+                                  NNBIOMASS, NNLITTER, NNLITTLEVS, NNSOILCARB,  &
+                                  XBSLAI, XBSLAI_NITRO, XBIOMASS, XRESP_BIOMASS,&
+                                  XLITTER, XSOILCARB, XLIGNIN_STRUC,                                            &
+                                  NPATCH, XWSAT, XWG, XWGI, CISBA, XTG, LCANOPY,&
+                                  XPATCH, XVEGTYPE_PATCH  
 !
 USE MODD_DEEPSOIL,    ONLY : LPHYSDOMC
 USE MODD_CSTS,        ONLY : XTT
@@ -84,9 +57,6 @@ USE MODD_PREP,        ONLY : XZS_LS
 !
 USE MODN_PREP_ISBA
 USE MODE_POS_SURF
-!
-USE MODI_VEGTYPE_TO_PATCH
-USE MODI_PREP_PERM_SNOW
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -103,11 +73,7 @@ LOGICAL,            INTENT(IN)  :: OCANOPY     ! option canopy
 !
 !*      0.2    declarations of local variables
 !
-INTEGER :: ILUOUT
 INTEGER :: JP
-LOGICAL :: GFOUND         ! Return code when searching namelist
-INTEGER :: ILUNAM         ! logical unit of namelist file
-INTEGER :: ISNOW          ! patch number where permanent snow is
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
@@ -116,7 +82,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      1.1    Default
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_GARDEN:PREP_TEB_GARDEN',0,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
@@ -125,6 +90,7 @@ IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_GARDEN:PREP_TEB_GARDEN',0,ZHOOK_HANDLE)
 !
 !*      2.1    Soil Water reservoirs
 !
+IF (LHOOK) CALL DR_HOOK('PREP_TEB_GARDEN',0,ZHOOK_HANDLE)
 CALL PREP_HOR_TEB_GARDEN_FIELD(HPROGRAM,'WG     ',HATMFILE,HATMFILETYPE)
 !
 !*      2.2    Soil ice reservoirs
@@ -148,8 +114,6 @@ CALL PREP_HOR_TEB_GARDEN_FIELD(HPROGRAM,'SN_VEG ',HATMFILE,HATMFILETYPE)
 !
 CALL PREP_HOR_TEB_GARDEN_FIELD(HPROGRAM,'LAI    ',HATMFILE,HATMFILETYPE)
 !
-!-------------------------------------------------------------------------------------
-CALL CLEAN_PREP_OUTPUT_GRID
 !-------------------------------------------------------------------------------------
 !
 !*      3.    Physical limitation: 
@@ -240,7 +204,7 @@ ELSEIF (CPHOTO == 'NIT' .OR. CPHOTO == 'NCB') THEN
    ALLOCATE(XBIOMASS(SIZE(XLAI,1),NNBIOMASS,SIZE(XLAI,2)))
    XBIOMASS(:,1,:) = XLAI(:,:) * XBSLAI_NITRO(:,:)
    XBIOMASS(:,2,:) = MAX( 0., (XBIOMASS(:,1,:)/ (XCC_NIT/10.**XCA_NIT))  &
-                             **(1.0/(1.0-XCA_NIT)) - XBIOMASS(:,1,:) ) 
+                              **(1.0/(1.0-XCA_NIT)) - XBIOMASS(:,1,:) )  
    XBIOMASS(:,3:NNBIOMASS,:) = 0.
 !
    ALLOCATE(XRESP_BIOMASS(SIZE(XLAI,1),NNBIOMASS,SIZE(XLAI,2)))
@@ -264,7 +228,7 @@ IF (CRESPSL == 'CNT') THEN
    XLIGNIN_STRUC(:,:,:) = 0.
 !
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_GARDEN:PREP_TEB_GARDEN',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_TEB_GARDEN',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !

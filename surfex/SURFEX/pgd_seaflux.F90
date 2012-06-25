@@ -1,18 +1,4 @@
-!     ########################
-      MODULE MODI_PGD_SEAFLUX
-!     ########################
-INTERFACE
-      SUBROUTINE PGD_SEAFLUX(HPROGRAM)
-      
-!
-CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
-!
-END SUBROUTINE PGD_SEAFLUX
-END INTERFACE
-END MODULE MODI_PGD_SEAFLUX
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE PGD_SEAFLUX(HPROGRAM)
 !     ##############################################################
 !
@@ -64,6 +50,7 @@ USE MODI_PACK_PGD
 USE MODI_PACK_PGD_SEAFLUX
 USE MODI_PGD_SEAFLUX_PAR
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -101,9 +88,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    2.      Reading of namelist
 !             -------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_SEAFLUX:PGD_SEAFLUX',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_SEAFLUX',0,ZHOOK_HANDLE)
 CALL READ_NAM_PGD_SEABATHY(HPROGRAM,YSEABATHY,YSEABATHYFILETYPE,YNCVARNAME,&
-      XUNIF_SEABATHY) 
+       XUNIF_SEABATHY)  
 !
 !-------------------------------------------------------------------------------
 !
@@ -116,7 +103,7 @@ CALL READ_NAM_PGD_SEABATHY(HPROGRAM,YSEABATHY,YSEABATHYFILETYPE,YNCVARNAME,&
 !             ----------
 !
 CALL PGD_BATHYFIELD(HPROGRAM,'bathymetry','SEA',YSEABATHY,YSEABATHYFILETYPE,&
-      YNCVARNAME,XUNIF_SEABATHY,ZSEABATHY(:)) 
+       YNCVARNAME,XUNIF_SEABATHY,ZSEABATHY(:))  
 !-------------------------------------------------------------------------------
 !
 !*    5.      Number of points and packing
@@ -132,14 +119,14 @@ ALLOCATE(XLON       (NDIM))
 ALLOCATE(XMESH_SIZE (NDIM))
 !
 CALL PACK_PGD(HPROGRAM, 'SEA   ',                    &
-               CGRID,  XGRID_PAR,                     &
-               LCOVER, XCOVER, XZS,                   &
-               XLAT, XLON, XMESH_SIZE                 ) 
+                CGRID,  XGRID_PAR,                     &
+                LCOVER, XCOVER, XZS,                   &
+                XLAT, XLON, XMESH_SIZE                 )  
 !
 CALL PACK_PGD_SEAFLUX(HPROGRAM, ZSEABATHY)
 !
 CALL PGD_SEAFLUX_PAR(HPROGRAM,LSST_DATA)
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_SEAFLUX:PGD_SEAFLUX',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_SEAFLUX',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE PGD_SEAFLUX

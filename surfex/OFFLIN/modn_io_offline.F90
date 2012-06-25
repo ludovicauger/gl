@@ -77,6 +77,9 @@ LOGICAL          :: LOUT_TIMENAME = .FALSE.! change the name of output file at t
 !
 REAL             :: XTSTEP_SURF   = 300.   ! time step of the surface 
 REAL             :: XTSTEP_OUTPUT = 1800.  ! time step of the output time-series
+INTEGER          :: NB_READ_FORC  = 0      ! subdivisions of the reading of forcings
+!
+LOGICAL          :: LLAND_USE = .FALSE.
 !
 !*    General flag for coherence between forcing file orography and surface file orography
 !     ----------
@@ -93,6 +96,10 @@ LOGICAL          :: LSET_FORC_ZS =.FALSE.  ! .T. : the orography of the
 !
 LOGICAL          :: LLIMIT_QAIR = .FALSE. ! .T. : Qair always <= Qsat(Tair)
                                           ! .F. : No limitation
+
+! * For offline driver with openMP
+INTEGER         :: NPROMA                 ! Size of openMP packets
+INTEGER         :: NI,NJ                  ! Domain size
 !
 !-------------------------------------------------------------------------------
 !
@@ -100,10 +107,11 @@ LOGICAL          :: LLIMIT_QAIR = .FALSE. ! .T. : Qair always <= Qsat(Tair)
 !              ---------
 !
 NAMELIST/NAM_IO_OFFLINE/CSURF_FILETYPE, CTIMESERIES_FILETYPE, CFORCING_FILETYPE, &
-                         CPGDFILE, CPREPFILE, CSURFFILE,                          &
-                         LPRINT, LRESTART, LINQUIRE,                              &
-                         XTSTEP_SURF, XTSTEP_OUTPUT,                              &
-                         LSET_FORC_ZS, LWRITE_COORD, LOUT_TIMENAME, LLIMIT_QAIR 
+                          CPGDFILE, CPREPFILE, CSURFFILE,                          &
+                          LPRINT, LRESTART, LINQUIRE,                              &
+                          XTSTEP_SURF, XTSTEP_OUTPUT,                              &
+                          LSET_FORC_ZS, LWRITE_COORD, LOUT_TIMENAME, LLIMIT_QAIR,  &
+                          NB_READ_FORC, LLAND_USE, NPROMA, NI, NJ  
 !
 !-------------------------------------------------------------------------------
 END MODULE MODN_IO_OFFLINE

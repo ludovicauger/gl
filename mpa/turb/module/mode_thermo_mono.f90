@@ -1,10 +1,3 @@
-!-----------------------------------------------------------------
-!--------------- special set of characters for RCS information
-!-----------------------------------------------------------------
-! $Source: /home/gazdi/MESONH/MNH.V4.6.0/src/dir_bug0/../extract/mode/mode_thermo_mono.f90,v $ $Revision: 1.6 $ $Date: 2005/01/25 15:13:21 $
-!-----------------------------------------------------------------
-!-----------------------------------------------------------------
-!-----------------------------------------------------------------
 !     #######################
       MODULE MODE_THERMO
       USE PARKIND1, ONLY : JPRB
@@ -60,6 +53,7 @@ END INTERFACE
 INTERFACE DQSAT
   MODULE PROCEDURE DQSATW_O_DT_2D_MASK
   MODULE PROCEDURE DQSATW_O_DT_1D
+  MODULE PROCEDURE DQSATW_O_DT_3D
 END INTERFACE
 INTERFACE QSATI
   MODULE PROCEDURE QSATI_3D
@@ -71,6 +65,7 @@ END INTERFACE
 INTERFACE DQSATI
   MODULE PROCEDURE DQSATI_O_DT_2D_MASK
   MODULE PROCEDURE DQSATI_O_DT_1D
+  MODULE PROCEDURE DQSATI_O_DT_3D
 END INTERFACE
 INTERFACE SM_PMR_HU 
   MODULE PROCEDURE SM_PMR_HU_1D
@@ -361,34 +356,32 @@ DO JRR=2,SIZE(PR,4)
   ZRSLW(:,:,:)=ZRSLW(:,:,:)+PR(:,:,:,JRR)
 END DO
 !
-ITER=0
 ZT(:,:,:) = PTV(:,:,:)
-DO 
-  ITER         = ITER +1
+DO ITER=1,ITERMAX
   ZESTD(:,:,:) = PHU(:,:,:) * SM_FOES(ZT(:,:,:)) * 0.01
   PMR (:,:,:)  = ZRDSRV * ZESTD(:,:,:) /(PP(:,:,:) - ZESTD(:,:,:))
   ZDT(:,:,:)   = ZT(:,:,:)
   ZT(:,:,:)    = PTV(:,:,:) * (1.+PMR(:,:,:)+ZRSLW(:,:,:)) / (1.+ PMR(:,:,:)/ZRDSRV)
   ZDT(:,:,:)   = ABS(ZDT(:,:,:) - ZT(:,:,:))
-  IF ((MAXVAL(ZDT(:,:,:)) <= ZEPS).OR.(ITER >= ITERMAX)) EXIT
 END DO
 !-------------------------------------------------------------------------------
 !
 !*       2.    NO CONVERGENCE 
 !              --------------
 !
-IF (ITER >= ITERMAX) THEN
+IF ( ANY(ZDT > ZEPS) ) THEN
   CALL FMLOOK_ll(HLUOUT,HLUOUT,ILUOUT,IRESP)
   WRITE(ILUOUT,*) 'ERROR IN FUNCTION SM_PMR_HU (module MODE_THERMO)'
-  WRITE(ILUOUT,*) 'FUNCTION FAILS TO CONVERGE AFTER ', ITER,' ITERATIONS'
+  WRITE(ILUOUT,*) 'FUNCTION FAILS TO CONVERGE AFTER ', ITERMAX,' ITERATIONS'
   WRITE(ILUOUT,*) 'EPS = ' , ZEPS
   IMAXLOC(:) = MAXLOC(ZDT)
   WRITE(ILUOUT,*) 'MAXIMUM RESIDUAL DT :', MAXVAL(ZDT) 
-  WRITE(ILUOUT,*) 'LOCATION OF THIS MAXIMUM I=',IMAXLOC(1),' J=',IMAXLOC(2), &
-                  ' K=',IMAXLOC(3) 
+!  WRITE(ILUOUT,*) 'LOCATION OF THIS MAXIMUM I=',IMAXLOC(1),' J=',IMAXLOC(2), &
+!                  ' K=',IMAXLOC(3) 
   WRITE(ILUOUT,*) 'MR AT THIS MAXIMUM : ', PMR(IMAXLOC(1),IMAXLOC(2),IMAXLOC(3))
   WRITE(ILUOUT,*) 'T AT THIS MAXIMUM : ', ZT(IMAXLOC(1),IMAXLOC(2),IMAXLOC(3))
   WRITE(ILUOUT,*) 'JOB ABORTED '
+  CALL ABORT
   STOP 
 END IF
 !-------------------------------------------------------------------------------
@@ -510,33 +503,30 @@ ELSE
   ZRSLW(:)=0.
 END IF
 !
-ITER=0
 ZT(:) = PTV(:)
-DO 
-  ITER         = ITER +1
+DO ITER=1,ITERMAX
   ZESTD(:) = PHU(:) * SM_FOES(ZT(:)) * 0.01
   PMR (:)  = ZRDSRV * ZESTD(:) /(PP(:) - ZESTD(:))
   ZDT(:)   = ZT(:)
   ZT(:)    = PTV(:) * (1.+PMR(:)+ZRSLW(:)) / (1.+ PMR(:)/ZRDSRV)
   ZDT(:)   = ABS(ZDT(:) - ZT(:))
-  IF ((MAXVAL(ZDT(:)) <= ZEPS).OR.(ITER >= ITERMAX)) EXIT
 END DO
 !-------------------------------------------------------------------------------
 !
 !*       2.    NO CONVERGENCE 
 !              --------------
 !
-IF (ITER >= ITERMAX) THEN
+IF (ANY(ZDT>ZEPS)) THEN
   CALL FMLOOK_ll(HLUOUT,HLUOUT,ILUOUT,IRESP)
   WRITE(ILUOUT,*) 'ERROR IN FUNCTION SM_PMR_HU (module MODE_THERMO)'
-  WRITE(ILUOUT,*) 'FUNCTION FAILS TO CONVERGE AFTER ', ITER,' ITERATIONS'
+  WRITE(ILUOUT,*) 'FUNCTION FAILS TO CONVERGE AFTER ', ITERMAX,' ITERATIONS'
   WRITE(ILUOUT,*) 'EPS = ' , ZEPS
   IMAXLOC = MAXLOC(ZDT)
   WRITE(ILUOUT,*) 'MAXIMUM RESIDUAL DT :', MAXVAL(ZDT) 
-  WRITE(ILUOUT,*) 'LOCATION OF THIS MAXIMUM K=',IMAXLOC
   WRITE(ILUOUT,*) 'MR AT THIS MAXIMUM : ', PMR(IMAXLOC)
   WRITE(ILUOUT,*) 'T AT THIS MAXIMUM : ', ZT(IMAXLOC)
   WRITE(ILUOUT,*) 'JOB ABORTED '
+  CALL ABORT
   STOP 
 END IF
 !-------------------------------------------------------------------------------
@@ -855,6 +845,7 @@ END FUNCTION SM_FOES_2D_MASK
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    21/09/98 
+!!      S. Riette   april 2011 : protection in high statosphere where ZFOES > PP
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -889,7 +880,7 @@ REAL, DIMENSION(SIZE(PT,1),SIZE(PT,2),SIZE(PT,3)) :: ZFOES  ! saturation vapor
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_THERMO:QSATW_3D',0,ZHOOK_HANDLE)
-ZFOES(:,:,:) = EXP( XALPW - XBETAW/PT(:,:,:) - XGAMW*LOG(PT(:,:,:))  )
+ZFOES(:,:,:) = MIN(EXP( XALPW - XBETAW/PT(:,:,:) - XGAMW*LOG(PT(:,:,:))  ), 0.99*PP(:,:,:))
 !
 !*       2.    COMPUTE SATURATION HUMIDITY
 !              ---------------------------
@@ -956,6 +947,7 @@ END FUNCTION QSATW_3D
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    21/09/98 
+!!      S. Riette   april 2011 : protection in high statosphere where ZFOES > PP
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -990,7 +982,7 @@ REAL, DIMENSION(SIZE(PT,1),SIZE(PT,2))          :: ZFOES  ! saturation vapor
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_THERMO:QSATW_2D',0,ZHOOK_HANDLE)
-ZFOES(:,:) = EXP( XALPW - XBETAW/PT(:,:) - XGAMW*LOG(PT(:,:))  )
+ZFOES(:,:) = MIN(EXP( XALPW - XBETAW/PT(:,:) - XGAMW*LOG(PT(:,:))  ), 0.99*PP(:,:))
 !
 !*       2.    COMPUTE SATURATION HUMIDITY
 !              ---------------------------
@@ -1057,6 +1049,7 @@ END FUNCTION QSATW_2D
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    21/09/98 
+!!      S. Riette   april 2011 : protection in high statosphere where ZFOES > PP
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -1094,7 +1087,7 @@ WHERE (OMASK(:,:))
 !*       1.    COMPUTE SATURATION VAPOR PRESSURE
 !              ---------------------------------
 !
-  ZFOES(:,:) = EXP( XALPW - XBETAW/PT(:,:) - XGAMW*LOG(PT(:,:))  )
+  ZFOES(:,:) = MIN(EXP( XALPW - XBETAW/PT(:,:) - XGAMW*LOG(PT(:,:))  ), 0.99*PP(:,:))
 !
 !*       2.    COMPUTE SATURATION HUMIDITY
 !              ---------------------------
@@ -1168,6 +1161,7 @@ END FUNCTION QSATW_2D_MASK
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    21/09/98 
+!!      S. Riette   april 2011 : protection in high statosphere where ZFOES > PP
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -1202,7 +1196,7 @@ REAL, DIMENSION(SIZE(PT,1))                   :: ZFOES  ! saturation vapor
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_THERMO:QSATW_1D',0,ZHOOK_HANDLE)
-ZFOES(:) = EXP( XALPW - XBETAW/PT(:) - XGAMW*LOG(PT(:))  )
+ZFOES(:) = MIN(EXP( XALPW - XBETAW/PT(:) - XGAMW*LOG(PT(:))  ), 0.99*PP(:))
 !
 !*       2.    COMPUTE SATURATION HUMIDITY
 !              ---------------------------
@@ -1269,6 +1263,7 @@ END FUNCTION QSATW_1D
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    21/09/98 
+!!      S. Riette   april 2011 : protection in high statosphere where ZFOES > PP
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -1303,7 +1298,7 @@ REAL                            :: ZFOES  ! saturation vapor
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_THERMO:QSATW_0D',0,ZHOOK_HANDLE)
-ZFOES = EXP( XALPW - XBETAW/PT - XGAMW*LOG(PT)  )
+ZFOES = MIN(EXP( XALPW - XBETAW/PT - XGAMW*LOG(PT)  ), 0.99*PP)
 !
 !*       2.    COMPUTE SATURATION HUMIDITY
 !              ---------------------------
@@ -1511,16 +1506,16 @@ REAL,    DIMENSION(:), INTENT(IN)               :: PQSAT  ! saturation vapor
                                                           ! water (kg/kg))
 REAL,    DIMENSION(SIZE(PT))                    :: PDQSAT ! derivative according
                                                           ! to temperature of
-                                                          ! saturation vapor 
+                                                          ! saturation vapor
                                                           ! specific humidity
                                                           ! with respect to
                                                           ! water (kg/kg))
 !
 !*       0.2   Declarations of local variables
 !
-REAL, DIMENSION(SIZE(PT))                       :: ZFOES  ! saturation vapor 
+REAL, DIMENSION(SIZE(PT))                       :: ZFOES  ! saturation vapor
                                                           ! pressure
-                                                          ! (Pascal) 
+                                                          ! (Pascal)
 !
 !-------------------------------------------------------------------------------
 !
@@ -1542,6 +1537,113 @@ PDQSAT(:) = PQSAT(:) / (1.+(XRD/XRV-1.)*ZFOES(:)/PP(:) ) &
 !
 IF (LHOOK) CALL DR_HOOK('MODE_THERMO:DQSATW_O_DT_1D',1,ZHOOK_HANDLE)
 END FUNCTION DQSATW_O_DT_1D
+!
+!-------------------------------------------------------------------------------
+!     ##############################################################
+      FUNCTION DQSATW_O_DT_3D(PT,PP,PQSAT) RESULT(PDQSAT)
+!     ##############################################################
+!
+!!****  *QSATW * - function to compute saturation vapor humidity from
+!!                 temperature
+!!
+!!    PURPOSE
+!!    -------
+!       The purpose of this function is to compute the saturation vapor
+!     pressure from temperature
+!
+!
+!!**  METHOD
+!!    ------
+!!       Given temperature T (PT), the saturation vapor pressure es(T)
+!!    (FOES(PT)) is computed by integration of the Clapeyron equation
+!!    from the triple point temperature Tt (XTT) and the saturation vapor
+!!    pressure of the triple point es(Tt) (XESTT), i.e
+!!
+!!         es(T)= EXP( alphaw - betaw /T - gammaw Log(T) )
+!!
+!!     with :
+!!       alphaw (XALPW) = LOG(es(Tt))+ betaw/Tt + gammaw Log(Tt)
+!!       betaw (XBETAW) = Lv(Tt)/Rv + gammaw Tt
+!!       gammaw (XGAMW) = (Cl -Cpv) /Rv
+!!
+!!      Then, the specific humidity at saturation is deduced.
+!!
+!!      Finally, dqsat / dT  (T) is computed.
+!!
+!!
+!!    EXTERNAL
+!!    --------
+!!      NONE
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!      Module MODD_CST : comtains physical constants
+!!        XALPW   : Constant for saturation vapor pressure function
+!!        XBETAW  : Constant for saturation vapor pressure function
+!!        XGAMW   : Constant for saturation vapor pressure function
+!!
+!!    REFERENCE
+!!    ---------
+!!      Book2 of documentation of Meso-NH
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson       * Meteo France *
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    21/09/98
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_CST
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments and results
+!
+!
+REAL,    DIMENSION(:,:,:), INTENT(IN)             :: PT     ! Temperature
+                                                          ! (Kelvin)
+REAL,    DIMENSION(:,:,:), INTENT(IN)               :: PP     ! Pressure
+                                                          ! (Pa)
+REAL,    DIMENSION(:,:,:), INTENT(IN)               :: PQSAT  ! saturation vapor
+                                                          ! specific humidity
+                                                          ! with respect to
+                                                          ! water (kg/kg))
+REAL,    DIMENSION(SIZE(PT,1),SIZE(PT,2),SIZE(PT,3))   :: PDQSAT ! derivative according
+                                                          ! to temperature of
+                                                          ! saturation vapor
+                                                          ! specific humidity
+                                                          ! with respect to
+                                                          ! water (kg/kg))
+!
+!*       0.2   Declarations of local variables
+!
+REAL, DIMENSION(SIZE(PT,1),SIZE(PT,2),SIZE(PT,3))   :: ZFOES  ! saturation vapor
+                                                          ! pressure
+                                                          ! (Pascal)
+!
+!-------------------------------------------------------------------------------
+!
+!
+!*       1.    COMPUTE SATURATION VAPOR PRESSURE
+!              ---------------------------------
+!
+ZFOES(:,:,:) = PP(:,:,:) / (1.+XRD/XRV*(1./PQSAT(:,:,:)-1.))
+!
+!*       2.    DERIVATION ACCORDING TO TEMPERATURE
+!              -----------------------------------
+!
+PDQSAT(:,:,:) = PQSAT(:,:,:) / (1.+(XRD/XRV-1.)*ZFOES(:,:,:)/PP(:,:,:) ) &
+                   * (XBETAW/PT(:,:,:)**2 - XGAMW/PT(:,:,:))
+!
+!-------------------------------------------------------------------------------
+!
+END FUNCTION DQSATW_O_DT_3D
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
@@ -1776,6 +1878,114 @@ END FUNCTION DQSATI_O_DT_1D
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
+!     ##############################################################
+      FUNCTION DQSATI_O_DT_3D(PT,PP,PQSAT) RESULT(PDQSAT)
+!     ##############################################################
+!
+!!****  *QSATW * - function to compute saturation vapor humidity from
+!!                 temperature (with respect to ice)
+!!
+!!    PURPOSE
+!!    -------
+!       The purpose of this function is to compute the saturation vapor
+!     pressure from temperature
+!
+!
+!!**  METHOD
+!!    ------
+!!       Given temperature T (PT), the saturation vapor pressure es(T)
+!!    (FOES(PT)) is computed by integration of the Clapeyron equation
+!!    from the triple point temperature Tt (XTT) and the saturation vapor
+!!    pressure of the triple point es(Tt) (XESTT), i.e
+!!
+!!         es(T)= EXP( alphaw - betaw /T - gammaw Log(T) )
+!!
+!!     with :
+!!       alphaw (XALPW) = LOG(es(Tt))+ betaw/Tt + gammaw Log(Tt)
+!!       betaw (XBETAW) = Lv(Tt)/Rv + gammaw Tt
+!!       gammaw (XGAMW) = (Cl -Cpv) /Rv
+!!
+!!      Then, the specific humidity at saturation is deduced.
+!!
+!!      Finally, dqsat / dT  (T) is computed.
+!!
+!!
+!!    EXTERNAL
+!!    --------
+!!      NONE
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!      Module MODD_CST : comtains physical constants
+!!        XALPW   : Constant for saturation vapor pressure function
+!!        XBETAW  : Constant for saturation vapor pressure function
+!!        XGAMW   : Constant for saturation vapor pressure function
+!!
+!!    REFERENCE
+!!    ---------
+!!      Book2 of documentation of Meso-NH
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson       * Meteo France *
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    21/09/98
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_CST
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments and results
+!
+!
+REAL,    DIMENSION(:,:,:), INTENT(IN)               :: PT     ! Temperature
+                                                          ! (Kelvin)
+REAL,    DIMENSION(:,:,:), INTENT(IN)               :: PP     ! Pressure
+                                                          ! (Pa)
+REAL,    DIMENSION(:,:,:), INTENT(IN)               :: PQSAT  ! saturation vapor
+                                                          ! specific humidity
+                                                          ! with respect to
+                                                          ! water (kg/kg))
+REAL,    DIMENSION(SIZE(PT,1),SIZE(PT,2),SIZE(PT,3))  :: PDQSAT ! derivative according
+                                                          ! to temperature of
+                                                          ! saturation vapor
+                                                          ! specific humidity
+                                                          ! with respect to
+                                                          ! water (kg/kg))
+!
+!*       0.2   Declarations of local variables
+!
+REAL, DIMENSION(SIZE(PT,1),SIZE(PT,2),SIZE(PT,3))   :: ZFOES  ! saturation vapor
+                                                          ! pressure
+                                                          ! (Pascal)
+!
+!-------------------------------------------------------------------------------
+!
+!
+!*       1.    COMPUTE SATURATION VAPOR PRESSURE
+!              ---------------------------------
+!
+ZFOES(:,:,:) = PP(:,:,:) / (1.+XRD/XRV*(1./PQSAT(:,:,:)-1.))
+!
+!*       3.    DERIVATION ACCORDING TO TEMPERATURE
+!              -----------------------------------
+!
+PDQSAT(:,:,:) = PQSAT(:,:,:) / (1.+(XRD/XRV-1.)*ZFOES(:,:,:)/PP(:,:,:) ) &
+                   * (XBETAI/PT(:,:,:)**2 - XGAMI/PT(:,:,:))
+!
+!-------------------------------------------------------------------------------
+!
+END FUNCTION DQSATI_O_DT_3D
+!
+!-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 !
 !     ######################################
       FUNCTION QSATI_3D(PT,PP) RESULT(PQSAT)
@@ -1830,6 +2040,7 @@ END FUNCTION DQSATI_O_DT_1D
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    21/09/98 
+!!      S. Riette   april 2011 : protection in high statosphere where ZFOES > PP
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -1864,7 +2075,7 @@ REAL, DIMENSION(SIZE(PT,1),SIZE(PT,2),SIZE(PT,3)) :: ZFOES  ! saturation vapor
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_THERMO:QSATI_3D',0,ZHOOK_HANDLE)
-ZFOES(:,:,:) = EXP( XALPI - XBETAI/PT(:,:,:) - XGAMI*LOG(PT(:,:,:))  )
+ZFOES(:,:,:) = MIN(EXP( XALPI - XBETAI/PT(:,:,:) - XGAMI*LOG(PT(:,:,:))  ), 0.99*PP(:,:,:))
 !
 !*       2.    COMPUTE SATURATION HUMIDITY
 !              ---------------------------
@@ -1931,6 +2142,7 @@ END FUNCTION QSATI_3D
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    21/09/98 
+!!      S. Riette   april 2011 : protection in high statosphere where ZFOES > PP
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -1965,7 +2177,7 @@ REAL, DIMENSION(SIZE(PT,1),SIZE(PT,2))          :: ZFOES  ! saturation vapor
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_THERMO:QSATI_2D',0,ZHOOK_HANDLE)
-ZFOES(:,:) = EXP( XALPI - XBETAI/PT(:,:) - XGAMI*LOG(PT(:,:))  )
+ZFOES(:,:) = MIN(EXP( XALPI - XBETAI/PT(:,:) - XGAMI*LOG(PT(:,:))  ), 0.99*PP(:,:))
 !
 !*       2.    COMPUTE SATURATION HUMIDITY
 !              ---------------------------
@@ -2032,6 +2244,7 @@ END FUNCTION QSATI_2D
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    21/09/98 
+!!      S. Riette   april 2011 : protection in high statosphere where ZFOES > PP
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -2069,7 +2282,7 @@ WHERE (OMASK(:,:))
 !*       1.    COMPUTE SATURATION VAPOR PRESSURE
 !              ---------------------------------
 !
-  ZFOES(:,:) = EXP( XALPI - XBETAI/PT(:,:) - XGAMI*LOG(PT(:,:))  )
+  ZFOES(:,:) = MIN(EXP( XALPI - XBETAI/PT(:,:) - XGAMI*LOG(PT(:,:))  ), 0.99*PP(:,:))
 !
 !*       2.    COMPUTE SATURATION HUMIDITY
 !              ---------------------------
@@ -2143,6 +2356,7 @@ END FUNCTION QSATI_2D_MASK
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    21/09/98 
+!!      S. Riette   april 2011 : protection in high statosphere where ZFOES > PP
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -2177,7 +2391,7 @@ REAL, DIMENSION(SIZE(PT,1))                   :: ZFOES  ! saturation vapor
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_THERMO:QSATI_1D',0,ZHOOK_HANDLE)
-ZFOES(:) = EXP( XALPI - XBETAI/PT(:) - XGAMI*LOG(PT(:))  )
+ZFOES(:) = MIN(EXP( XALPI - XBETAI/PT(:) - XGAMI*LOG(PT(:))  ), 0.99*PP(:))
 !
 !*       2.    COMPUTE SATURATION HUMIDITY
 !              ---------------------------
@@ -2244,6 +2458,7 @@ END FUNCTION QSATI_1D
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    21/09/98 
+!!      S. Riette   april 2011 : protection in high statosphere where ZFOES > PP
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -2278,7 +2493,7 @@ REAL                            :: ZFOES  ! saturation vapor
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_THERMO:QSATI_0D',0,ZHOOK_HANDLE)
-ZFOES = EXP( XALPI - XBETAI/PT - XGAMI*LOG(PT)  )
+ZFOES = MIN(EXP( XALPI - XBETAI/PT - XGAMI*LOG(PT)  ), 0.99*PP)
 !
 !*       2.    COMPUTE SATURATION HUMIDITY
 !              ---------------------------

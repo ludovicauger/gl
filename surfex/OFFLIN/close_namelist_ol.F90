@@ -1,18 +1,4 @@
-!     #############################
-      MODULE MODI_CLOSE_NAMELIST_OL
-!     #############################
-INTERFACE
-      SUBROUTINE CLOSE_NAMELIST_OL(HPROGRAM,KLUNAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
-INTEGER,           INTENT(IN)  :: KLUNAM   ! logical unit of namelist
-!
-END SUBROUTINE CLOSE_NAMELIST_OL
-!
-END INTERFACE
-END MODULE MODI_CLOSE_NAMELIST_OL
-!
-!     #######################################################
+!     #########
       SUBROUTINE CLOSE_NAMELIST_OL(HPROGRAM,KLUNAM)
 !     #######################################################
 !
@@ -47,6 +33,7 @@ END MODULE MODI_CLOSE_NAMELIST_OL
 !*       0.    DECLARATIONS
 !              ------------
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -67,9 +54,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !* closes the namelist
 !  -------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_CLOSE_NAMELIST_OL:CLOSE_NAMELIST_OL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CLOSE_NAMELIST_OL',0,ZHOOK_HANDLE)
 CLOSE(KLUNAM)
-IF (LHOOK) CALL DR_HOOK('MODI_CLOSE_NAMELIST_OL:CLOSE_NAMELIST_OL',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CLOSE_NAMELIST_OL',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

@@ -1,9 +1,9 @@
 SUBROUTINE OI_JACOBIANS (KNBPT,&
 !---------------------------------------------------------------------------------
 ! - INPUT  1D
-  PWS_O, PSAB, PARG, PD2, PWP, &
+   PWS_O, PSAB, PARG, PD2, PWP, &
 ! - OUTPUT 1D .
-  PDWG_DWG, PDWG_DW2)   
+   PDWG_DWG, PDWG_DW2)    
 !
 !**** * JACOBIANS * - Compute analytical Jacobians for assimilation of WG
 
@@ -34,6 +34,7 @@ SUBROUTINE OI_JACOBIANS (KNBPT,&
 USE MODD_ASSIM,      ONLY : NECHGU, RSCAL_JAC                                                                      
 USE MODD_CSTS,       ONLY : XRHOLW, XDAY  
 !  
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -69,7 +70,7 @@ DO JROF = 1,KNBPT
     ZW2 = PWP(JROF)/(PD2(JROF)*XRHOLW)
     ZC2 = ZC2REF*ZW2/(ZWSAT -ZW2 + ZWL)
     ZWGEQ_DW2 = 1.0 - ZA*ZP*(ZW2/ZWSAT)**(ZP-1.0) +  &
-                  9.0*ZA*ZP*(ZW2/ZWSAT)**(9.0*ZP-1.0)  
+                   9.0*ZA*ZP*(ZW2/ZWSAT)**(9.0*ZP-1.0)   
     PDWG_DWG(JROF) = EXP(-ZC2/XDAY*ZDT)
     PDWG_DW2(JROF) = ZWGEQ_DW2*(1.0 - EXP(-ZC2/XDAY*ZDT))
   ELSE
@@ -77,6 +78,6 @@ DO JROF = 1,KNBPT
     PDWG_DW2(JROF) = 0.0
   ENDIF 
 ENDDO
-!
 IF (LHOOK) CALL DR_HOOK('OI_JACOBIANS',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE OI_JACOBIANS

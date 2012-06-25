@@ -1,27 +1,4 @@
-!      ######################
-MODULE MODI_GRID_FROM_FILE
-!      ######################
-!
-INTERFACE
-
-      SUBROUTINE GRID_FROM_FILE(HPROGRAM,HFILE,HFILETYPE,OGRID,HGRID,KGRID_PAR,PGRID_PAR,KL)
-
-CHARACTER(LEN=6),  INTENT(IN)   :: HPROGRAM   ! program calling the surface
-CHARACTER(LEN=28), INTENT(IN)   :: HFILE      ! file name
-CHARACTER(LEN=6),  INTENT(IN)   :: HFILETYPE  ! file type
-LOGICAL,           INTENT(IN)   :: OGRID      ! .true. if grid is imposed by atm. model
-CHARACTER(LEN=10), INTENT(OUT)  :: HGRID      ! type of horizontal grid
-INTEGER,           INTENT(OUT)  :: KGRID_PAR  ! size of PGRID_PAR
-REAL, DIMENSION(:), POINTER     :: PGRID_PAR  ! parameters defining this grid
-INTEGER,           INTENT(OUT)  :: KL         ! number of points
-
-END SUBROUTINE GRID_FROM_FILE
-
-END INTERFACE
-
-END MODULE MODI_GRID_FROM_FILE
-!
-!     ##########################################################
+!     #########
       SUBROUTINE GRID_FROM_FILE(HPROGRAM,HFILE,HFILETYPE,OGRID,HGRID,KGRID_PAR,PGRID_PAR,KL)
 !     ##########################################################
 !!
@@ -65,11 +42,10 @@ USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 USE MODI_GRID_MODIF
 !
-USE MODI_GET_SIZE_FULL_n
-!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_GET_LUOUT
 IMPLICIT NONE
 !
 !*    0.1    Declaration of dummy arguments
@@ -82,7 +58,7 @@ LOGICAL,           INTENT(IN)   :: OGRID      ! .true. if grid is imposed by atm
 CHARACTER(LEN=10), INTENT(OUT)  :: HGRID      ! type of horizontal grid
 INTEGER,           INTENT(OUT)  :: KGRID_PAR  ! size of PGRID_PAR
 REAL, DIMENSION(:), POINTER     :: PGRID_PAR  ! parameters defining this grid
-INTEGER,           INTENT(OUT)  :: KL         ! number of points
+INTEGER,           INTENT(OUT)  :: KL         ! number of points on processor
 !
 !
 !*    0.2    Declaration of local variables
@@ -91,7 +67,6 @@ INTEGER,           INTENT(OUT)  :: KL         ! number of points
 INTEGER           :: ILUOUT ! listing  file  logical unit
 INTEGER           :: ILUNAM ! namelist file  logical unit
 INTEGER           :: IRESP  ! return code
-INTEGER           :: IDIM_FULL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*    0.3    Declaration of namelists
@@ -102,7 +77,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.    Defaults
 !              --------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_GRID_FROM_FILE:GRID_FROM_FILE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GRID_FROM_FILE',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !---------------------------------------------------------------------------
@@ -117,8 +92,7 @@ CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'FULL  ')
 !*       3.    Number of points in this file
 !              -----------------------------
 !
-CALL READ_SURF(HFILETYPE,'DIM_FULL  ',IDIM_FULL,IRESP)
-CALL GET_SIZE_FULL_n(HPROGRAM,IDIM_FULL,KL)
+CALL READ_SURF(HFILETYPE,'DIM_FULL  ',KL,IRESP)
 !
 !---------------------------------------------------------------------------
 !
@@ -132,10 +106,10 @@ CALL READ_SURF(HFILETYPE,'GRID_TYPE',HGRID,IRESP)
 !*       5.    Reading parameters of the grid
 !              ------------------------------
 !
-CALL READ_GRIDTYPE(HPROGRAM,HGRID,KGRID_PAR,KL,.FALSE.)
+CALL READ_GRIDTYPE(HFILETYPE,HGRID,KGRID_PAR,KL,.FALSE.,HDIR='A')
 !
 ALLOCATE(PGRID_PAR(KGRID_PAR))
-CALL READ_GRIDTYPE(HPROGRAM,HGRID,KGRID_PAR,KL,.TRUE.,PGRID_PAR,IRESP)
+CALL READ_GRIDTYPE(HFILETYPE,HGRID,KGRID_PAR,KL,.TRUE.,PGRID_PAR,IRESP,HDIR='A')
 !
 !---------------------------------------------------------------------------
 !
@@ -164,7 +138,7 @@ IF (.NOT. OGRID) CALL GRID_MODIF(ILUOUT,ILUNAM,HGRID,KGRID_PAR,PGRID_PAR,KL)
 !              --------------
 !
 CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
-IF (LHOOK) CALL DR_HOOK('MODI_GRID_FROM_FILE:GRID_FROM_FILE',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GRID_FROM_FILE',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

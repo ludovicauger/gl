@@ -10,9 +10,10 @@
    = file split added on 30-Jun-2003 by SS
    = -S to -L : 17-Mar-2006 by SS
    = byte swapping issues : 18-Mar-2006 by SS
+   = USAGE (format) fixes : 12-Feb-2012 by SS
  */
 
-static char vers[] = "v1.27Apr2006";
+static char vers[] = "v1.12Feb2012";
 static char date_str[] = __DATE__;
 static char time_str[] = __TIME__;
 
@@ -34,13 +35,12 @@ static char time_str[] = __TIME__;
    "  -41 [-i input_filename] -t table [-o output_file_template]\n\n" \
    "# Concatenate (I/O-method#1 to #4 -conversion):\n" \
    "  -14 [-i input_filename] -t table [-o output_file_template] [-L chunk_size_MB] [-G group_size]\n\n" \
-   "# The default values: -z -H %d -L %d -G %d\n" \
+   "# The default values: -z -L %d -G %d\n" \
    "# The default input file(s) (if not given via -i) are  : <dbname>.<table>.%%d\n" \
    "# The default output file(s) (if not given via -o) are : _/%%d/<table>\n" \
    "\n" \
    "Please note that options [-14|-41] are mutually exclusive\n" \
    "\n" \
-   "Some defaults: -z -L %d -G <npools>\n"
 
 #define SIZE_MB 32
 #define GRPSIZE 1
@@ -455,7 +455,7 @@ concat_file()
 	  } /* if (re_open) */
 
 	  /* For I/O-map (goes to stdout) */
-	  printf("%d %d %d %d %d\n",ipoolno,filenum,offset,sizeof(hc32)+nbytes,nrows);
+	  printf("%d %d %lld %lld %d\n",ipoolno,filenum,(long long int)offset,(long long int)(sizeof(hc32)+nbytes),nrows);
 
 	  len = HDRSIZE;
 	  cma_writei_(&Out, hc32, &len, &rc);
@@ -625,7 +625,7 @@ int main(int argc, char *argv[])
   }
 
   if (help) {
-    fprintf(stderr,USAGE,argv[0],SIZE_MB);
+    fprintf(stderr,USAGE,argv[0],SIZE_MB,GRPSIZE);
     return(errflg);
   }
 
@@ -714,7 +714,7 @@ int main(int argc, char *argv[])
   }
 
   if (errflg) {
-    fprintf(stderr,USAGE,argv[0],SIZE_MB);
+    fprintf(stderr,USAGE,argv[0],SIZE_MB,GRPSIZE);
     return(errflg);
   }
 

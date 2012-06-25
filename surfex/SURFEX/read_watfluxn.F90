@@ -1,17 +1,4 @@
-!     ##########################
-      MODULE MODI_READ_WATFLUX_n
-!     ##########################
-INTERFACE
-      SUBROUTINE READ_WATFLUX_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
-!
-END SUBROUTINE READ_WATFLUX_n
-!
-END INTERFACE
-END MODULE MODI_READ_WATFLUX_n
-!
-!     #########################################
+!     #########
       SUBROUTINE READ_WATFLUX_n(HPROGRAM)
 !     #########################################
 !
@@ -48,14 +35,17 @@ END MODULE MODI_READ_WATFLUX_n
 !              ------------
 !
 USE MODD_WATFLUX_n,      ONLY : XTS, XZ0, LINTERPOL_TS, &
-                                 CINTERPOL_TS, XTS_MTH, &
-                                 TTIME 
+                                  CINTERPOL_TS, XTS_MTH, &
+                                  TTIME  
 !
 USE MODI_READ_SURF
 USE MODI_INTERPOL_TS_WATER_MTH
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_GET_TYPE_DIM_n
 !
 IMPLICIT NONE
 !
@@ -82,7 +72,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* 1D physical dimension
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_WATFLUX_N:READ_WATFLUX_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_WATFLUX_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_WATER'
 CALL GET_TYPE_DIM_n('WATER ',ILU)
 !
@@ -130,7 +120,7 @@ ALLOCATE(XZ0(ILU))
 YRECFM='Z0WATER'
 XZ0(:) = 0.001
   CALL READ_SURF(HPROGRAM,YRECFM,XZ0(:),IRESP)
-  IF (LHOOK) CALL DR_HOOK('MODI_READ_WATFLUX_N:READ_WATFLUX_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_WATFLUX_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 

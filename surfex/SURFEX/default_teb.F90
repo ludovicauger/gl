@@ -1,20 +1,4 @@
-!     #############################
-      MODULE MODI_DEFAULT_TEB
-!     #############################
-INTERFACE
-      SUBROUTINE DEFAULT_TEB(HZ0H,PTSTEP,POUT_TSTEP)
-!
-!
-CHARACTER(LEN=6),  INTENT(OUT) :: HZ0H       ! TEB option for z0h roof & road
-REAL,              INTENT(OUT) :: PTSTEP     ! time step for run
-REAL,              INTENT(OUT) :: POUT_TSTEP ! time step for writing
-!
-END SUBROUTINE DEFAULT_TEB
-!
-END INTERFACE
-END MODULE MODI_DEFAULT_TEB
-!
-!     ########################################################################
+!     #########
       SUBROUTINE DEFAULT_TEB(HZ0H,PTSTEP,POUT_TSTEP)
 !     ########################################################################
 !
@@ -51,6 +35,7 @@ END MODULE MODI_DEFAULT_TEB
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -70,11 +55,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_TEB:DEFAULT_TEB',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DEFAULT_TEB',0,ZHOOK_HANDLE)
 HZ0H       = 'MASC95'
 PTSTEP     = XUNDEF
 POUT_TSTEP = XUNDEF
-IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_TEB:DEFAULT_TEB',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DEFAULT_TEB',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

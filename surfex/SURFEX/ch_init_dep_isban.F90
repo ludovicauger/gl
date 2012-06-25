@@ -1,24 +1,4 @@
-!!    ################################ 
-      MODULE MODI_CH_INIT_DEP_ISBA_n
-!!    ################################ 
-!!
-INTERFACE
-  !!
-  SUBROUTINE CH_INIT_DEP_ISBA_n(KCH,KLUOUT,HSV,KLU)
-  IMPLICIT NONE
-  !!
-  INTEGER,                         INTENT(IN)  :: KCH      ! chemistry input file
-  INTEGER,                         INTENT(IN)  :: KLUOUT   ! output listing channel
-  CHARACTER(LEN=6), DIMENSION(:),  INTENT(IN)  :: HSV      ! name of chemical species
-  INTEGER,                         INTENT(IN)  :: KLU      ! number of points
-  !!
-  END SUBROUTINE CH_INIT_DEP_ISBA_n
-  !!
-END INTERFACE
-!!
-END MODULE MODI_CH_INIT_DEP_ISBA_n
-!!
-!!    ################################################## 
+!     #########
       SUBROUTINE CH_INIT_DEP_ISBA_n(KCH,KLUOUT,HSV,KLU)
 !!    ##################################################
 !!
@@ -81,7 +61,7 @@ USE MODI_CONVERT_COVER_CH_ISBA
 !
 USE MODD_CH_ISBA_n,      ONLY: NBEQ, CCH_DRY_DEP, XDEP, XSOILRC_SO2, XSOILRC_O3
 USE MODD_CH_ISBA,        ONLY: XRCCLAYSO2, XRCCLAYO3, XRCSANDSO2, XRCSANDO3, &
-                                XRCSNOWSO2, XRCSNOWO3, XLANDREXT 
+                                 XRCSNOWSO2, XRCSNOWO3, XLANDREXT  
 USE MODD_ISBA_n,         ONLY: XCOVER, NPATCH
 USE MODD_CH_SURF
 USE MODD_SURF_PAR,       ONLY : XUNDEF
@@ -92,6 +72,7 @@ USE MODD_SURF_PAR,       ONLY : XUNDEF
 !
 !*       0.     DECLARATIONS
 !               ------------
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -122,7 +103,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !
   !        1. Default values
   !        
-  IF (LHOOK) CALL DR_HOOK('MODI_CH_INIT_DEP_ISBA_N:CH_INIT_DEP_ISBA_N',0,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('CH_INIT_DEP_ISBA_N',0,ZHOOK_HANDLE)
   XRCCLAYSO2 = XUNDEF
   XRCCLAYO3  = XUNDEF
   XRCSANDSO2 = XUNDEF
@@ -152,7 +133,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
     ! open input file
     WRITE(KLUOUT,*) &
-          "CH_INIT_DEP_ISBA_n: reading  reactivity factor " 
+           "CH_INIT_DEP_ISBA_n: reading  reactivity factor "  
     CALL CH_OPEN_INPUTB("SURF_RES", KCH, KLUOUT)
     !
     ! read number of input surface resistance IRESIS
@@ -201,7 +182,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
   ELSE
     ALLOCATE(XDEP(0,0,0))
   END IF
-  IF (LHOOK) CALL DR_HOOK('MODI_CH_INIT_DEP_ISBA_N:CH_INIT_DEP_ISBA_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CH_INIT_DEP_ISBA_N',1,ZHOOK_HANDLE)
   !
   !=============================================================================
   !

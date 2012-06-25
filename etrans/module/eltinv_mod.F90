@@ -68,6 +68,7 @@ USE ABORT_TRANS_MOD
 !     --------------
 !        Original : 00-02-01 From LTINV in IFS CY22R1
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        D. Degrauwe  (Feb 2012): Alternative extension zone (E')
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -94,7 +95,7 @@ REAL(KIND=JPRB)   ,OPTIONAL, INTENT(IN) :: PSPMEANV(:)
 EXTERNAL  FSPGL_PROC
 OPTIONAL  FSPGL_PROC 
 
-REAL(KIND=JPRB) :: ZIA(RALD%NDGLSUR,KLEI2)
+REAL(KIND=JPRB) :: ZIA(RALD%NDGLSUR+R%NNOEXTZG,KLEI2)
 
 INTEGER(KIND=JPIM) :: IFC, ISTA
 INTEGER(KIND=JPIM) :: IVORL,IVORU,IDIVL,IDIVU,IUL,IUU,IVL,IVU,ISL,ISU,IDL,IDU

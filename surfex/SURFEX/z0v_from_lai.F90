@@ -42,7 +42,7 @@ REAL,   DIMENSION(:),   INTENT(IN) :: PLAI         ! Leaf area Index
 REAL,   DIMENSION(:),   INTENT(IN) :: PH_TREE      ! height of trees
 REAL,   DIMENSION(:),   INTENT(IN) :: PVEGTYPE     ! type of vegetation
 !
-REAL,   DIMENSION(SIZE(PLAI,1)) :: PZ0  ! vegetation roughness
+REAL,   DIMENSION(SIZE(PLAI)) :: PZ0  ! vegetation roughness
 !
 END FUNCTION Z0V_FROM_LAI_PATCH
 !
@@ -86,6 +86,8 @@ END MODULE MODI_Z0V_FROM_LAI
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    25/03/99
+!!      P. Aumond      10/10/2009     Because drag force applied in atmospheric 
+!!                                    model, Z0tree -> z0grass
 !!
 !-------------------------------------------------------------------------------
 !
@@ -94,9 +96,10 @@ END MODULE MODI_Z0V_FROM_LAI
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW,   &
-                                 NVT_C3, NVT_C4, NVT_IRR,      &
-                                 NVT_CONI, NVT_TREE, NVT_EVER, &
-                                 NVT_TROG, NVT_PARK, NVT_GRAS 
+                                  NVT_C3, NVT_C4, NVT_IRR,      &
+                                  NVT_CONI, NVT_TREE, NVT_EVER, &
+                                  NVT_TROG, NVT_PARK, NVT_GRAS  
+USE MODD_TREEDRAG,       ONLY : LTREEDRAG
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -138,9 +141,15 @@ END IF
 ZH(NVT_PARK) = ZLAI / 6.                    ! irr. grassland
 ZH(NVT_C4  ) = MIN(2.5, ZALLEN_H )          ! C4 types
 ZH(NVT_IRR ) = MIN(2.5, ZALLEN_H )          ! irrigated crops (as C4)
-ZH(NVT_TREE) = PH_TREE                      ! forest
-ZH(NVT_CONI) = PH_TREE                      ! forest
-ZH(NVT_EVER) = PH_TREE                      ! forest
+IF (LTREEDRAG) THEN
+  ZH(NVT_TREE) = ZLAI / 6.                  ! forest
+  ZH(NVT_CONI) = ZLAI / 6.                  ! forest
+  ZH(NVT_EVER) = ZLAI / 6.                  ! forest
+ELSE
+  ZH(NVT_TREE) = PH_TREE                    ! forest
+  ZH(NVT_CONI) = PH_TREE                    ! forest
+  ZH(NVT_EVER) = PH_TREE                    ! forest
+END IF
 ZH(NVT_GRAS) = ZLAI / 6.                    ! grassland
 ZH(NVT_TROG) = ZLAI / 6.                    ! tropical grassland
 ZH(NVT_C3  ) = MIN(1. , ZALLEN_H )          ! cultures
@@ -209,9 +218,10 @@ END FUNCTION Z0V_FROM_LAI_0D
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW,   &
-                                 NVT_C3, NVT_C4, NVT_IRR,      &
-                                 NVT_CONI, NVT_TREE, NVT_EVER, &
-                                 NVT_TROG, NVT_PARK, NVT_GRAS 
+                                  NVT_C3, NVT_C4, NVT_IRR,      &
+                                  NVT_CONI, NVT_TREE, NVT_EVER, &
+                                  NVT_TROG, NVT_PARK, NVT_GRAS  
+USE MODD_TREEDRAG,       ONLY : LTREEDRAG
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -256,9 +266,15 @@ END WHERE
 ZH(:,NVT_PARK) = ZLAI(:) / 6.                 ! irr. grassland
 ZH(:,NVT_C4  ) = MIN(2.5, ZALLEN_H(:) )       ! C4 types
 ZH(:,NVT_IRR ) = MIN(2.5, ZALLEN_H(:) )       ! irrigated crops (as C4)
-ZH(:,NVT_TREE) = PH_TREE(:)                   ! forest
-ZH(:,NVT_CONI) = PH_TREE(:)                   ! forest
-ZH(:,NVT_EVER) = PH_TREE(:)                   ! forest
+IF (LTREEDRAG) THEN
+  ZH(:,NVT_TREE) = ZLAI(:) / 6.               ! forest
+  ZH(:,NVT_CONI) = ZLAI(:) / 6.               ! forest
+  ZH(:,NVT_EVER) = ZLAI(:) / 6.               ! forest
+ELSE
+  ZH(:,NVT_TREE) = PH_TREE(:)                 ! forest
+  ZH(:,NVT_CONI) = PH_TREE(:)                 ! forest
+  ZH(:,NVT_EVER) = PH_TREE(:)                 ! forest
+END IF
 ZH(:,NVT_GRAS) = ZLAI(:) / 6.                 ! grassland
 ZH(:,NVT_TROG) = ZLAI(:) / 6.                 ! tropical grassland
 ZH(:,NVT_C3  ) = MIN(1. , ZALLEN_H(:) )       ! cultures
@@ -326,10 +342,11 @@ END FUNCTION Z0V_FROM_LAI_1D
 !               ------------
 !
 USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW,   &
-                                 NVT_C3, NVT_C4, NVT_IRR,      &
-                                 NVT_CONI, NVT_TREE, NVT_EVER, &
-                                 NVT_TROG, NVT_PARK, NVT_GRAS 
+                                  NVT_C3, NVT_C4, NVT_IRR,      &
+                                  NVT_CONI, NVT_TREE, NVT_EVER, &
+                                  NVT_TROG, NVT_PARK, NVT_GRAS  
 USE MODD_SURF_PAR,       ONLY : XUNDEF
+USE MODD_TREEDRAG,       ONLY : LTREEDRAG
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -375,9 +392,15 @@ END WHERE
 ZH(:,:,NVT_PARK) = ZLAI(:,:) / 6.               ! irr. grassland
 ZH(:,:,NVT_C4  ) = MIN(2.5, ZALLEN_H(:,:) )     ! C4 types
 ZH(:,:,NVT_IRR ) = MIN(2.5, ZALLEN_H(:,:) )     ! irrigated crops (as C4)
-ZH(:,:,NVT_TREE) = PH_TREE(:,:)                 ! forest
-ZH(:,:,NVT_CONI) = PH_TREE(:,:)                 ! forest
-ZH(:,:,NVT_EVER) = PH_TREE(:,:)                 ! forest
+IF (LTREEDRAG) THEN
+  ZH(:,:,NVT_TREE) = ZLAI(:,:) / 6.             ! forest
+  ZH(:,:,NVT_CONI) = ZLAI(:,:) / 6.             ! forest
+  ZH(:,:,NVT_EVER) = ZLAI(:,:) / 6.             ! forest
+ELSE
+  ZH(:,:,NVT_TREE) = PH_TREE(:,:)               ! forest
+  ZH(:,:,NVT_CONI) = PH_TREE(:,:)               ! forest
+  ZH(:,:,NVT_EVER) = PH_TREE(:,:)               ! forest
+END IF
 ZH(:,:,NVT_GRAS) = ZLAI(:,:) / 6.               ! grassland
 ZH(:,:,NVT_TROG) = ZLAI(:,:) / 6.               ! tropical grassland
 ZH(:,:,NVT_C3  ) = MIN(1. , ZALLEN_H(:,:) )     ! cultures
@@ -449,10 +472,11 @@ END FUNCTION Z0V_FROM_LAI_2D
 !               ------------
 !
 USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW,   &
-                                 NVT_C3, NVT_C4, NVT_IRR,      &
-                                 NVT_CONI, NVT_TREE, NVT_EVER, &
-                                 NVT_TROG, NVT_PARK, NVT_GRAS 
+                                  NVT_C3, NVT_C4, NVT_IRR,      &
+                                  NVT_CONI, NVT_TREE, NVT_EVER, &
+                                  NVT_TROG, NVT_PARK, NVT_GRAS  
 USE MODD_SURF_PAR,       ONLY : XUNDEF
+USE MODD_TREEDRAG,       ONLY : LTREEDRAG
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -486,9 +510,15 @@ END WHERE
 IF (PVEGTYPE(NVT_PARK)>0.) ZH(NVT_PARK) = PLAI(NVT_PARK) / 6.          ! irr. grasslands
 IF (PVEGTYPE(NVT_C4  )>0.) ZH(NVT_C4  ) = MIN(2.5, ZALLEN_H(NVT_C4) )  ! C4 types
 IF (PVEGTYPE(NVT_IRR )>0.) ZH(NVT_IRR ) = MIN(2.5, ZALLEN_H(NVT_IRR) ) ! irrigated crops (as C4)
-IF (PVEGTYPE(NVT_TREE)>0.) ZH(NVT_TREE) = PH_TREE(NVT_TREE)            ! broadleaf forest
-IF (PVEGTYPE(NVT_CONI)>0.) ZH(NVT_CONI) = PH_TREE(NVT_CONI)            ! coniferous forest
-IF (PVEGTYPE(NVT_EVER)>0.) ZH(NVT_EVER) = PH_TREE(NVT_EVER)            ! euqatorial forest
+IF (LTREEDRAG) THEN
+  IF (PVEGTYPE(NVT_TREE)>0.) ZH(NVT_TREE) = PLAI(NVT_TREE) / 6.        ! broadleaf forest
+  IF (PVEGTYPE(NVT_CONI)>0.) ZH(NVT_CONI) = PLAI(NVT_CONI) / 6.        ! coniferous forest
+  IF (PVEGTYPE(NVT_EVER)>0.) ZH(NVT_EVER) = PLAI(NVT_EVER) / 6.        ! euqatorial forest
+ELSE
+  IF (PVEGTYPE(NVT_TREE)>0.) ZH(NVT_TREE) = PH_TREE(NVT_TREE)          ! broadleaf forest
+  IF (PVEGTYPE(NVT_CONI)>0.) ZH(NVT_CONI) = PH_TREE(NVT_CONI)          ! coniferous forest
+  IF (PVEGTYPE(NVT_EVER)>0.) ZH(NVT_EVER) = PH_TREE(NVT_EVER)          ! euqatorial forest
+END IF
 IF (PVEGTYPE(NVT_GRAS)>0.) ZH(NVT_GRAS) = PLAI(NVT_GRAS) / 6.          ! grassland
 IF (PVEGTYPE(NVT_TROG)>0.) ZH(NVT_TROG) = PLAI(NVT_TROG) / 6.          ! tropical grassland
 IF (PVEGTYPE(NVT_C3  )>0.) ZH(NVT_C3  ) = MIN(1. , ZALLEN_H(NVT_C3) )  ! cultures

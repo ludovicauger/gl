@@ -1,25 +1,4 @@
-!   #########################
-    MODULE MODI_PREP_OCEAN_UNIF
-!   #########################
-!
-INTERFACE
-!
-SUBROUTINE PREP_OCEAN_UNIF(KLUOUT,HSURF,PFIELD)
-!
-!*      0.1    declarations of arguments
-!
-INTEGER,            INTENT(IN)  :: KLUOUT    ! output listing logical unit
-CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
-REAL, POINTER, DIMENSION(:,:,:)   :: PFIELD    ! field to interpolate horizontally
-!
-END SUBROUTINE PREP_OCEAN_UNIF
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_OCEAN_UNIF
-!     #################################################################################
+!     #########
 SUBROUTINE PREP_OCEAN_UNIF(KLUOUT,HSURF,PFIELD)
 !     #################################################################################
 !
@@ -50,6 +29,7 @@ USE MODD_PREP,       ONLY : CINTERP_TYPE
 USE MODD_PREP_SEAFLUX,   ONLY : XSST_UNIF
 USE MODD_OCEAN_GRID_n
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -70,7 +50,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_OCEAN_UNIF:PREP_OCEAN_UNIF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_OCEAN_UNIF',0,ZHOOK_HANDLE)
 SELECT CASE(HSURF)
 !
 !*      3.1    oceanic temperature
@@ -96,9 +76,11 @@ SELECT CASE(HSURF)
 !*      3.3    oceanic currents
 !
   CASE('UCUR_OC')
+    ALLOCATE(PFIELD(1,NOCKMIN:NOCKMAX,1))
     PFIELD = 0. 
 !
   CASE('VCUR_OC')
+    ALLOCATE(PFIELD(1,NOCKMIN:NOCKMAX,1))
     PFIELD = 0. 
 !
 END SELECT
@@ -107,7 +89,7 @@ END SELECT
 !              --------------------
 !
 CINTERP_TYPE='UNIF  '
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_OCEAN_UNIF:PREP_OCEAN_UNIF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_OCEAN_UNIF',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------------

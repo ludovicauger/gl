@@ -1,21 +1,4 @@
-!      ###########################
-MODULE MODI_READ_PGD_COVER_GARDEN
-!      ###########################
-!
-INTERFACE
-!
-      SUBROUTINE READ_PGD_COVER_GARDEN(HPROGRAM,OGARDEN)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM         ! program calling READ_PGD
-LOGICAL,           INTENT(OUT) :: OGARDEN          ! T: Definition of urban green areas
-!
-END SUBROUTINE READ_PGD_COVER_GARDEN
-
-END INTERFACE
-
-END MODULE MODI_READ_PGD_COVER_GARDEN
-!
-!     ##########################################################################
+!     #########
       SUBROUTINE READ_PGD_COVER_GARDEN(HPROGRAM,OGARDEN)
 !     ##########################################################################
 !!
@@ -59,6 +42,7 @@ USE MODN_PGD_SCHEMES
 !
 USE MODE_POS_SURF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -88,7 +72,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       1.    defaults
 ! 
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_COVER_GARDEN:READ_PGD_COVER_GARDEN',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PGD_COVER_GARDEN',0,ZHOOK_HANDLE)
 LGARDEN = .FALSE.
 !
 !------------------------------------------------------------------------------
@@ -117,7 +101,7 @@ OGARDEN = LGARDEN
 !*       5.    close namelist file
 ! 
 CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_COVER_GARDEN:READ_PGD_COVER_GARDEN',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PGD_COVER_GARDEN',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

@@ -1,21 +1,23 @@
 SUBROUTINE INIT_DST_n(HPROGRAM  &! Program calling unit
-      ) 
+       )  
 
 USE MODD_DST_n
 USE MODD_DST_SURF
-USE MODI_DEFAULT_DST_n
 USE MODD_ISBA_n, ONLY:          &
-      NSIZE_NATURE_P              &! Number of nature points in a patch
-      ,NR_NATURE_P                &! Mask from patch --> nature vectors
-      ,NPATCH                     &! Maximum number of patches
-      ,XVEGTYPE_PATCH              ! fraction (in a nature point) of a vegtype for a patch 
-USE MODI_READ_DST_CONF_n          !module to read dust configuration from namelist
+       NSIZE_NATURE_P              &! Number of nature points in a patch
+       ,NR_NATURE_P                &! Mask from patch --> nature vectors
+       ,NPATCH                     &! Maximum number of patches
+       ,XVEGTYPE_PATCH              ! fraction (in a nature point) of a vegtype for a patch  
 USE MODD_DATA_COVER_PAR, ONLY: NVT_NO, NVT_ROCK
 USE MODD_SURF_ATM_n, ONLY: NSIZE_NATURE   ! Number of nature points
 
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_GET_VEGTYPE_2_PATCH_MASK
+!
+USE MODI_GET_LUOUT
 IMPLICIT NONE
 
 !PASSED VARIABLES
@@ -67,11 +69,17 @@ ELSEIF ((CEMISPARAM.eq."alf98").OR.(CEMISPARAM.eq."EXPLI")) THEN  !  Alfaro et a
   XEMISRADIUS_INI(:)=0.5*(/ 1.5, 6.7, 14.2 /)     ! [um] Mass median radius BSM96 p. 73 Table 2
   XEMISSIG_INI(:)=(/ 1.70, 1.60, 1.50 /)       ! [frc] Geometric standard deviation BSM96 p. 73 Table 2
 ELSEIF (CEMISPARAM.eq."AMMA") THEN ! Default: New distribution from AMMA
-  XFLX_MSS_FDG_FCT = 60.0e-4
+  XFLX_MSS_FDG_FCT = 60.e-4
   CRGUNITD   = 'NUMB'
-  XMSS_FRC_SRC_INI(:)=(/0.023,0.077,0.99/)         ! [frc] Mass fraction 
+  XMSS_FRC_SRC_INI(:)=(/0.008,0.092,0.99/)         ! [frc] Mass fraction 
   XEMISRADIUS_INI(:)=0.5*(/ 0.078, 0.641, 5.00 /)  ! [um] Number median radius 
   XEMISSIG_INI(:)=(/ 1.75, 1.76, 1.70 /)            ! [frc] Geometric standard deviation 
+ELSEIF (CEMISPARAM.eq."CRUM") THEN ! Default: New distribution from AMMA
+  XFLX_MSS_FDG_FCT = 10.e-4
+  CRGUNITD   = 'NUMB'
+  XMSS_FRC_SRC_INI(:)=(/0.0005,0.0029,0.9966/)     ! [frc] Mass fraction 
+  XEMISRADIUS_INI(:)=0.5*(/ 0.078, 0.641, 5.00 /)  ! [um] Number median radius 
+  XEMISSIG_INI(:)=(/ 1.75, 1.76, 1.70 /)           ! [frc] Geometric standard deviation   
 ELSE
   WRITE(*,*) " FATAL ERROR "
   WRITE(*,*) " YOU MUST DECIDE THE EMISSIUON PARAMETERIZATION, YOU USES "
@@ -87,8 +95,8 @@ DO JMODE=1,NDSTMDE
    !Get emisradius, and at the same time convert to number median radius
    IF (CRGUNITD=='MASS') THEN
    XEMISRADIUS(JMODE) =              &
-         XEMISRADIUS_INI(JMODE_IDX)    &
-         * EXP(-3.d0 * (LOG(XEMISSIG_INI(JMODE_IDX)))**2) 
+          XEMISRADIUS_INI(JMODE_IDX)    &
+          * EXP(-3.d0 * (LOG(XEMISSIG_INI(JMODE_IDX)))**2)  
    ELSE
    XEMISRADIUS(JMODE) = XEMISRADIUS_INI(JMODE_IDX)
    ENDIF
@@ -149,16 +157,16 @@ DO JPATCH=1,NPATCH
    DO JVEG=1,NVEGNO_DST
       JVEG_IN = NVT_DST(JVEG)          ! Get the real vegtype index
       CALL GET_VEGTYPE_2_PATCH_MASK(ILUOUT,&
-            NSIZE_PATCH_DST(JVEG,JPATCH),             &!I Size of dust emitter vector
-            NSIZE_NATURE_P(JPATCH),                   &!I Size of patch vector
-            NSIZE_NATURE,                             &!I Size of nature vector
-            NR_NATURE_P,                              &!I Mask from patch to nature
-            XVEGTYPE_PATCH,                           &!I Fraction of vegtype of nature point within jpatch 
-            NR_PATCH_DST(:NSIZE_PATCH_DST(JVEG,JPATCH),JVEG,JPATCH),  &!O Part of mask array to fill with values
-            NPATCH,                                   &!I Number of possible patches
-            JPATCH,                                   &!I Index of patch in question
-            JVEG_IN                                  &!I Index of vegtype in question
-            ) 
+             NSIZE_PATCH_DST(JVEG,JPATCH),             &!I Size of dust emitter vector
+             NSIZE_NATURE_P(JPATCH),                   &!I Size of patch vector
+             NSIZE_NATURE,                             &!I Size of nature vector
+             NR_NATURE_P,                              &!I Mask from patch to nature
+             XVEGTYPE_PATCH,                           &!I Fraction of vegtype of nature point within jpatch 
+             NR_PATCH_DST(:NSIZE_PATCH_DST(JVEG,JPATCH),JVEG,JPATCH),  &!O Part of mask array to fill with values
+             NPATCH,                                   &!I Number of possible patches
+             JPATCH,                                   &!I Index of patch in question
+             JVEG_IN                                  &!I Index of vegtype in question
+             )  
    ENDDO !Loop on patches
 ENDDO    !Loop on veg-types
 IF (LHOOK) CALL DR_HOOK('INIT_DST_N',1,ZHOOK_HANDLE)

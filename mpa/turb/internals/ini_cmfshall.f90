@@ -33,6 +33,7 @@
 !!
 !!      MODIFICATIONS
 !!      -------------
+!!        S. Riette april 2011 : XALPHA and XSIGMA added
 !! --------------------------------------------------------------------------
 !
 !*        0. DECLARATIONS
@@ -67,5 +68,8 @@ XTAUSIGMF   = 600.
 XPRES_UV    = 0.5  ! coefficient for pressure term in wind mixing
 !
 XFRAC_UP_MAX= 0.33 ! maximum Updraft fraction
+!
+XALPHA_MF = 2.     ! coefficient for updraft fraction in STA2 cloud scheme
+XSIGMA_MF = 20.    ! coefficient for sigma in STA2 cloud scheme
 IF (LHOOK) CALL DR_HOOK('INI_CMFSHALL',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_CMFSHALL

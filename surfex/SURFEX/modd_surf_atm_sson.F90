@@ -47,7 +47,6 @@ CHARACTER(LEN=4) :: CROUGH     ! type of orographic roughness
 
 !-----------------------------------------------------------------------------------------------------
 !
-!
 ! Subgrid orography parameters
 !
   REAL, DIMENSION(:), POINTER :: XAOSIP,XAOSIM,XAOSJP,XAOSJM
@@ -59,7 +58,6 @@ CHARACTER(LEN=4) :: CROUGH     ! type of orographic roughness
 ! directional h/2 quantities in 4 coordinate directions
 ! (IP: i index up;  IM: i index down;  JP: j index up;  JM: j index down)
 ! They are used in soil routines to compute effective roughness length
-!
 !
   REAL, DIMENSION(:), POINTER :: XZ0EFFIP,XZ0EFFIM,XZ0EFFJP,XZ0EFFJM
 ! directional total roughness lenghts in 4 coordinate directions
@@ -81,6 +79,7 @@ CHARACTER(LEN=4) :: CROUGH     ! type of orographic roughness
   REAL, DIMENSION(:), POINTER   :: XMIN_ZS        ! minimum subgrid orography               (m)
 ! Zo threshold
   REAL   :: XFRACZ0                                ! Z0=Min(Z0, Href/XFRACZ0)
+  REAL   :: XCOEFBE                                ! Beljaars coefficient         
 !-----------------------------------------------------------------------------------------------------
 !
 !
@@ -89,6 +88,7 @@ CHARACTER(LEN=4) :: CROUGH     ! type of orographic roughness
 END TYPE SURF_ATM_SSO_t
 
 TYPE(SURF_ATM_SSO_t), ALLOCATABLE, TARGET, SAVE :: SURF_ATM_SSO_MODEL(:)
+
 CHARACTER(LEN=4),   POINTER :: CROUGH=>NULL()
 !$OMP THREADPRIVATE(CROUGH)
 REAL, DIMENSION(:), POINTER :: XAOSIP=>NULL(),XAOSIM=>NULL(),XAOSJP=>NULL(),XAOSJM=>NULL()
@@ -119,6 +119,9 @@ REAL, DIMENSION(:), POINTER   :: XMIN_ZS=>NULL()
 !$OMP THREADPRIVATE(XMIN_ZS)
 REAL, POINTER   :: XFRACZ0=>NULL()
 !$OMP THREADPRIVATE(XFRACZ0)
+REAL, POINTER   :: XCOEFBE=>NULL()
+!$OMP THREADPRIVATE(XCOEFBE)
+
 CONTAINS
 
 SUBROUTINE SURF_ATM_SSO_GOTO_MODEL(KFROM, KTO, LKFROM)
@@ -156,6 +159,7 @@ ENDIF
 IF (LHOOK) CALL DR_HOOK('MODD_SURF_ATM_SSO_N:SURF_ATM_SSO_GOTO_MODEL',0,ZHOOK_HANDLE)
 CROUGH=>SURF_ATM_SSO_MODEL(KTO)%CROUGH
 XFRACZ0=>SURF_ATM_SSO_MODEL(KTO)%XFRACZ0
+XCOEFBE=>SURF_ATM_SSO_MODEL(KTO)%XCOEFBE
 XAOSIP=>SURF_ATM_SSO_MODEL(KTO)%XAOSIP
 XAOSIM=>SURF_ATM_SSO_MODEL(KTO)%XAOSIM
 XAOSJP=>SURF_ATM_SSO_MODEL(KTO)%XAOSJP
@@ -201,7 +205,7 @@ DO J=1,KMODEL
   NULLIFY(SURF_ATM_SSO_MODEL(J)%XZ0EFFIM)
   NULLIFY(SURF_ATM_SSO_MODEL(J)%XZ0EFFJP)
   NULLIFY(SURF_ATM_SSO_MODEL(J)%XZ0EFFJM)
-  NULLIFY(SURF_ATM_SSO_MODEL(J)%XZ0EFFJPDIR)
+  NULLIFY(SURF_ATM_SSO_MODEL(J)%XZ0EFFJPDIR)  
   NULLIFY(SURF_ATM_SSO_MODEL(J)%XZ0REL)
   NULLIFY(SURF_ATM_SSO_MODEL(J)%XSSO_SLOPE)
   NULLIFY(SURF_ATM_SSO_MODEL(J)%XSSO_ANIS)
@@ -214,6 +218,7 @@ DO J=1,KMODEL
 ENDDO
 SURF_ATM_SSO_MODEL(:)%CROUGH=' '
 SURF_ATM_SSO_MODEL(:)%XFRACZ0=2.
+SURF_ATM_SSO_MODEL(:)%XCOEFBE=2.
 IF (LHOOK) CALL DR_HOOK("MODD_SURF_ATM_SSO_N:SURF_ATM_SSO_ALLOC",1,ZHOOK_HANDLE)
 END SUBROUTINE SURF_ATM_SSO_ALLOC
 

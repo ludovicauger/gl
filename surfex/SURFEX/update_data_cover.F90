@@ -1,17 +1,4 @@
-!     ########################
-      MODULE MODI_UPDATE_DATA_COVER
-!     ########################
-INTERFACE
-
-      SUBROUTINE UPDATE_DATA_COVER(KYEAR)
-INTEGER,             INTENT(IN)    :: KYEAR        ! new year
-      END SUBROUTINE UPDATE_DATA_COVER
-
-END INTERFACE
-
-END MODULE MODI_UPDATE_DATA_COVER
-
-!     #########################
+!     #########
       SUBROUTINE UPDATE_DATA_COVER(KYEAR)
 !     #########################
 !
@@ -48,10 +35,16 @@ END MODULE MODI_UPDATE_DATA_COVER
 !            -----------
 
 !
-USE MODD_DATA_COVER,     ONLY : NYEAR
+USE MODD_DATA_COVER,     ONLY : NYEAR, XDATA_NATURE, XDATA_GARDEN,                  &
+                                  XDATA_LAI, XDATA_VEGTYPE, XDATA_H_TREE,           &
+                                  XDATA_VEG, XDATA_GREEN, XDATA_Z0, XDATA_EMIS_ECO
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ECOCLIMAP2_LAI
+!
+USE MODI_INI_DATA_PARAM
 !
 IMPLICIT NONE
 !
@@ -70,13 +63,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !            ------------------------
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODI_UPDATE_DATA_COVER:UPDATE_DATA_COVER',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('UPDATE_DATA_COVER',0,ZHOOK_HANDLE)
 IF (KYEAR /= NYEAR) THEN
   NYEAR = KYEAR
   CALL ECOCLIMAP2_LAI
-  CALL INI_DATA_PARAM
+  CALL INI_DATA_PARAM(XDATA_VEGTYPE, PSURF=XDATA_NATURE, PSURF2=XDATA_GARDEN, &
+             PLAI=XDATA_LAI, PH_TREE=XDATA_H_TREE, PVEG_OUT=XDATA_VEG, &
+             PGREEN=XDATA_GREEN, PZ0=XDATA_Z0, PEMIS_ECO=XDATA_EMIS_ECO)
+
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_UPDATE_DATA_COVER:UPDATE_DATA_COVER',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('UPDATE_DATA_COVER',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 
 END SUBROUTINE UPDATE_DATA_COVER

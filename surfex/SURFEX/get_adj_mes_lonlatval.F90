@@ -1,25 +1,4 @@
-!     ##########################
-      MODULE MODI_GET_ADJ_MES_LONLATVAL
-!     ##########################
-INTERFACE
-!
-      SUBROUTINE GET_ADJ_MES_LONLATVAL(KGRID_PAR,KL,PGRID_PAR,KLEFT,KRIGHT,KTOP,KBOTTOM)
-      
-!
-INTEGER,                         INTENT(IN)    :: KGRID_PAR ! size of PGRID_PAR
-INTEGER,                         INTENT(IN)    :: KL        ! number of points
-REAL,    DIMENSION(KGRID_PAR),   INTENT(IN)    :: PGRID_PAR ! grid parameters
-INTEGER, DIMENSION(KL),          INTENT(OUT)   :: KLEFT     ! left   mesh index
-INTEGER, DIMENSION(KL),          INTENT(OUT)   :: KRIGHT    ! right  mesh index
-INTEGER, DIMENSION(KL),          INTENT(OUT)   :: KTOP      ! top    mesh index
-INTEGER, DIMENSION(KL),          INTENT(OUT)   :: KBOTTOM   ! bottom mesh index
-!
-END SUBROUTINE GET_ADJ_MES_LONLATVAL
-END INTERFACE
-END MODULE MODI_GET_ADJ_MES_LONLATVAL
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE GET_ADJ_MES_LONLATVAL(KGRID_PAR,KL,PGRID_PAR,KLEFT,KRIGHT,KTOP,KBOTTOM)
 !     ##############################################################
 !
@@ -51,6 +30,7 @@ END MODULE MODI_GET_ADJ_MES_LONLATVAL
 !
 USE MODE_GRIDTYPE_LONLATVAL
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -80,7 +60,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !----------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_GET_ADJ_MES_LONLATVAL:GET_ADJ_MES_LONLATVAL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_ADJ_MES_LONLATVAL',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_LONLATVAL(PGRID_PAR,IL,ZX,ZY,ZDX,ZDY)
 !
 KLEFT  (:) = 0
@@ -109,7 +89,7 @@ DO JLAT=1,KL
     ENDIF
   ENDDO
 ENDDO  
-IF (LHOOK) CALL DR_HOOK('MODI_GET_ADJ_MES_LONLATVAL:GET_ADJ_MES_LONLATVAL',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_ADJ_MES_LONLATVAL',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

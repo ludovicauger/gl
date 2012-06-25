@@ -1,45 +1,5 @@
-    MODULE MODI_SURFACE_CD
-!
-!
-!
-INTERFACE SURFACE_CD
-!
-!
-    SUBROUTINE SURFACE_CD_1D(PRI, PZREF, PUREF, PZ0EFF, PZ0H, &
-                              PCD, PCDN) 
-!
-!
-!*      0.1    declarations of arguments 
-!
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PRI      ! Richardson number
-REAL, DIMENSION(:), INTENT(IN)    :: PZREF    ! reference height of the first
-                                              ! atmospheric level
-REAL, DIMENSION(:), INTENT(IN)    :: PUREF    ! reference height of the wind
-!                                             ! NOTE this is different from ZZREF
-!                                             ! ONLY in stand-alone/forced mode,
-!                                             ! NOT when coupled to a model (MesoNH)
-REAL, DIMENSION(:), INTENT(IN)    :: PZ0EFF   ! roughness length for momentum
-                                              ! with subgrid-scale orography
-REAL, DIMENSION(:), INTENT(IN)    :: PZ0H     ! roughness length for heat
-!
-REAL, DIMENSION(:), INTENT(OUT)   :: PCD      ! drag coefficient for momentum
-REAL, DIMENSION(:), INTENT(OUT)   :: PCDN     ! neutral drag coefficient for momentum
-!
-END SUBROUTINE SURFACE_CD_1D
-
-!
-! 
-END INTERFACE
-!
-!
-!
-END MODULE MODI_SURFACE_CD
-!
-!
-!
 !   #################################################################
-    SUBROUTINE SURFACE_CD_1D(PRI, PZREF, PUREF, PZ0EFF, PZ0H,   &
+    SUBROUTINE SURFACE_CD(PRI, PZREF, PUREF, PZ0EFF, PZ0H,   &
                               PCD, PCDN) 
 !   #################################################################
 !
@@ -140,7 +100,7 @@ PM    (X) = 0.5233 - 0.0815*X + 0.0135*X*X - 0.0010*X*X*X
 !
 
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SURFACE_CD:SURFACE_CD_1D',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SURFACE_CD',0,ZHOOK_HANDLE)
 DO JJ=1,SIZE(PRI)
   ZZ0EFF = MIN(PZ0EFF(JJ),PUREF(JJ)*0.5)
   ZZ0H   = MIN(ZZ0EFF,PZ0H(JJ))
@@ -164,8 +124,8 @@ DO JJ=1,SIZE(PRI)
   PCD(JJ) = PCDN(JJ)*ZFM
 !
 ENDDO
-IF (LHOOK) CALL DR_HOOK('MODI_SURFACE_CD:SURFACE_CD_1D',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SURFACE_CD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-END SUBROUTINE SURFACE_CD_1D
+END SUBROUTINE SURFACE_CD

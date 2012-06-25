@@ -47,6 +47,7 @@ SUBROUTINE EFTINV_CTLAD(KF_UV_G,KF_SCALARS_G,&
 !     --------------
 !        Original : 00-03-03
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        D. Degrauwe  (Feb 2012): Alternative extension zone (E')
 
 !     ------------------------------------------------------------------
 
@@ -64,6 +65,8 @@ USE EFSCAD_MOD
 USE EFTINVAD_MOD
 USE TRGTOL_MOD
 USE ABORT_TRANS_MOD
+
+USE EXTPER_MOD
 
 IMPLICIT NONE
 
@@ -109,7 +112,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !   4.  Transposition
 
 IF (LHOOK) CALL DR_HOOK('EFTINV_CTLAD_MOD:EFTINV_CTLAD',0,ZHOOK_HANDLE)
+
 ALLOCATE(ZGTF(KF_FS,D%NLENGTF))
+ZGTF=0._JPRB
 
 IF(PRESENT(KVSETUV)) THEN
   IVSETUV(:) = KVSETUV(:)
@@ -191,6 +196,12 @@ CALL GSTATS(182,0)
 CALL TRGTOL(ZGTF,KF_FS,KF_GP,KF_SCALARS_G,IVSET,KPTRGP,&
  & PGP,PGPUV,PGP3A,PGP3B,PGP2)  
 CALL GSTATS(182,1)
+
+! Periodization of auxiliary fields in x direction
+IF(R%NNOEXTZL>0) THEN
+  CALL EXTPER(ZGTF,R%NDLON+R%NNOEXTZL,1,R%NDLON,KF_FS,D%NDGL_FS,D%NSTAGTF,0)
+ENDIF
+
 
 !   3.  Fourier transform
 

@@ -1,18 +1,4 @@
-!     #################################
-      MODULE MODI_PREP_GRID_CARTESIAN
-!     #################################
-INTERFACE
-SUBROUTINE PREP_GRID_CARTESIAN(HFILETYPE,HINTERP_TYPE,KNI)
-!
-CHARACTER(LEN=6),  INTENT(IN)    :: HFILETYPE    ! file type
-CHARACTER(LEN=6),  INTENT(OUT)   :: HINTERP_TYPE ! Grid type
-INTEGER,           INTENT(OUT)   :: KNI          ! number of points
-
-END SUBROUTINE PREP_GRID_CARTESIAN
-!
-END INTERFACE
-END MODULE MODI_PREP_GRID_CARTESIAN
-!     ##########################################################################
+!     #########
       SUBROUTINE PREP_GRID_CARTESIAN(HFILETYPE,HINTERP_TYPE,KNI)
 !     ##########################################################################
 !
@@ -52,6 +38,7 @@ USE MODI_READ_SURF
 !
 USE MODD_GRID_CARTESIAN, ONLY : XX, XY, NX, NY
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -79,7 +66,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*     Grid
 !      ----
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_GRID_CARTESIAN:PREP_GRID_CARTESIAN',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_GRID_CARTESIAN',0,ZHOOK_HANDLE)
 YRECFM = 'IMAX'
 CALL READ_SURF(HFILETYPE,YRECFM,NX,IRESP)
 YRECFM = 'JMAX'
@@ -107,7 +94,7 @@ DEALLOCATE(ZW)
 !
 !-----------------------------------------------------------------------
 HINTERP_TYPE = 'BILIN '
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_GRID_CARTESIAN:PREP_GRID_CARTESIAN',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_GRID_CARTESIAN',1,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 !
 END SUBROUTINE PREP_GRID_CARTESIAN

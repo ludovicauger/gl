@@ -1,38 +1,7 @@
-!################################
-MODULE MODI_DIAG_SURF_BUDGET_ISBA
-!################################
-!
-INTERFACE
-!
+!     #########
        SUBROUTINE DIAG_SURF_BUDGET_ISBA (PDIR_SW, PSCA_SW, PDIR_ALB, PSCA_ALB, &
-                                         PLW, PRN,                              &
-                                         PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU   ) 
-!
-REAL, DIMENSION(:,:),INTENT(IN)  :: PDIR_SW   ! direct  solar radiation (on horizontal surf.)
-!                                             !                                       (W/m2)
-REAL, DIMENSION(:,:),INTENT(IN)  :: PSCA_SW   ! diffuse solar radiation (on horizontal surf.)
-!                                             !                                       (W/m2)
-REAL, DIMENSION(:), INTENT(IN)   :: PLW       ! longwave radiation (on horizontal surf.)
-REAL, DIMENSION(:,:),INTENT(IN)  :: PDIR_ALB  ! direct albedo for each spectral band  (-)
-REAL, DIMENSION(:,:),INTENT(IN)  :: PSCA_ALB  ! diffuse albedo for each spectral band (-)
-REAL, DIMENSION(:), INTENT(IN)   :: PRN       ! Surface net radiation
-!
-REAL, DIMENSION(:,:), INTENT(OUT):: PSWBD     ! incoming short wave radiation by spectral band (W/m2)
-REAL, DIMENSION(:,:), INTENT(OUT):: PSWBU     ! upward  short wave radiation by spectral band (W/m2)
-REAL, DIMENSION(:), INTENT(OUT)  :: PSWD      ! total incoming short wave radiation (W/m2)
-REAL, DIMENSION(:), INTENT(OUT)  :: PSWU      ! total upward short wave radiation (W/m2)
-REAL, DIMENSION(:), INTENT(OUT)  :: PLWD      ! Downward long wave radiation (W/m2)
-REAL, DIMENSION(:), INTENT(OUT)  :: PLWU      ! upward long wave radiation (W/m2)  
-!
-END SUBROUTINE DIAG_SURF_BUDGET_ISBA
-!
-END INTERFACE
-!
-END MODULE MODI_DIAG_SURF_BUDGET_ISBA
-!     ###############################################################################
-       SUBROUTINE DIAG_SURF_BUDGET_ISBA (PDIR_SW, PSCA_SW, PDIR_ALB, PSCA_ALB, &
-                                         PLW, PRN,                              &
-                                         PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU   ) 
+                                          PLW, PRN,                              &
+                                          PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU   )  
 !     ###############################################################################
 !
 !!****  *DIAG_SURF_BUDGET_ISBA * - Computes diagnostics over ISBA
@@ -60,6 +29,7 @@ END MODULE MODI_DIAG_SURF_BUDGET_ISBA
 USE MODD_CSTS,           ONLY : XSTEFAN
 !
 ! 
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -92,7 +62,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
 !
-IF (LHOOK) CALL DR_HOOK('MODI_DIAG_SURF_BUDGET_ISBA:DIAG_SURF_BUDGET_ISBA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGET_ISBA',0,ZHOOK_HANDLE)
 ISWB = SIZE(PDIR_SW,2)
 ! 
 !* total incoming and outgoing SW
@@ -116,7 +86,7 @@ ENDDO
 !
 PLWD(:)=PLW(:)
 PLWU(:)=PSWD(:)-PSWU(:)+PLWD(:)-PRN(:)
-IF (LHOOK) CALL DR_HOOK('MODI_DIAG_SURF_BUDGET_ISBA:DIAG_SURF_BUDGET_ISBA',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGET_ISBA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !

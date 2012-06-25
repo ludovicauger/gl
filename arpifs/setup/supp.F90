@@ -50,12 +50,13 @@ SUBROUTINE SUPP(CDPATH)
 !      K. Yessad (Jan 2010): remove useless variables.
 !      R.Forbes      01-Mar-2010 Add TCRW, TCSW diagnostics
 !      JJMorcrette 20100212 PP of CBASE, 0DEGL and VISIH
+!      R. El Khatib : 01-Mar-2012 LFPOS => LECFPOS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : CNPPATH  ,CFDIRLST ,NPROC    ,LFPOS
+USE YOMCT0   , ONLY : CNPPATH  ,CFDIRLST ,NPROC    ,LECFPOS
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NPPPSH
@@ -440,7 +441,7 @@ XSP    = 0._JPRB
 
 IF(LLFIRST) THEN
 
-  IF(LFPOS) THEN
+  IF(LECFPOS) THEN
     IPPFILES = 5
   ELSE
     IPPFILES=0

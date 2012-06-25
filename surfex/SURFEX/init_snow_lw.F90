@@ -1,20 +1,4 @@
-!     ########################
-      MODULE MODI_INIT_SNOW_LW
-!     ########################
-INTERFACE
-      SUBROUTINE INIT_SNOW_LW(PEMISSN,TPSNOW)
-!
-USE MODD_TYPE_SNOW
-!
-REAL,                 INTENT(IN)    :: PEMISSN ! snow emissivity
-TYPE(SURF_SNOW),      INTENT(INOUT) :: TPSNOW  ! snow characteristics
-!
-END SUBROUTINE INIT_SNOW_LW
-!
-END INTERFACE
-END MODULE MODI_INIT_SNOW_LW
-!
-!     #######################################
+!     #########
       SUBROUTINE INIT_SNOW_LW(PEMISSN,TPSNOW)
 !     #######################################
 !
@@ -55,6 +39,7 @@ USE MODD_CSTS,       ONLY : XTT, XLMTT
 !
 USE MODE_SNOW3L
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -73,7 +58,7 @@ INTEGER :: JPATCH ! loop counter on tiles
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_INIT_SNOW_LW:INIT_SNOW_LW',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INIT_SNOW_LW',0,ZHOOK_HANDLE)
 DO JPATCH=1,SIZE(TPSNOW%WSNOW,3)
 !
 !*       1.    Emissivity
@@ -103,14 +88,14 @@ DO JPATCH=1,SIZE(TPSNOW%WSNOW,3)
       TPSNOW%TS (:,JPATCH)= XUNDEF
     ELSEWHERE
       TPSNOW%TS(:,JPATCH) = XTT +  (TPSNOW%HEAT(:,1,JPATCH)              &
-                                     +  XLMTT * TPSNOW%RHO(:,1,JPATCH) )  &
-                                     /  SNOW3LSCAP(TPSNOW%RHO(:,1,JPATCH)) 
+                                      +  XLMTT * TPSNOW%RHO(:,1,JPATCH) )  &
+                                      /  SNOW3LSCAP(TPSNOW%RHO(:,1,JPATCH))  
       TPSNOW%TS(:,JPATCH) = MIN(XTT, TPSNOW%TS(:,JPATCH))
     END WHERE
   END IF
 !
 END DO
-IF (LHOOK) CALL DR_HOOK('MODI_INIT_SNOW_LW:INIT_SNOW_LW',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INIT_SNOW_LW',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

@@ -1,27 +1,4 @@
-!   #########################
-    MODULE MODI_PREP_SEAFLUX_NETCDF
-!   #########################
-!
-INTERFACE
-!
-SUBROUTINE PREP_SEAFLUX_NETCDF(HPROGRAM,HSURF,HFILE,KLUOUT,PFIELD)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
-CHARACTER(LEN=28),  INTENT(IN)  :: HFILE     ! name of file
-INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-REAL, POINTER, DIMENSION(:,:) :: PFIELD    ! field to interpolate horizontally
-!
-END SUBROUTINE PREP_SEAFLUX_NETCDF
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_SEAFLUX_NETCDF
-!     #################################################################################
+!     #########
 SUBROUTINE PREP_SEAFLUX_NETCDF(HPROGRAM,HSURF,HFILE,KLUOUT,PFIELD)
 !     #################################################################################
 !
@@ -53,6 +30,7 @@ USE MODE_READ_NETCDF_MERCATOR
 USE MODD_PREP,       ONLY : CINGRID_TYPE
 USE MODD_GRID_LATLONREGUL,  ONLY : NILENGTH
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -78,7 +56,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      1.     Grid type
 !              ---------
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_SEAFLUX_NETCDF:PREP_SEAFLUX_NETCDF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_SEAFLUX_NETCDF',0,ZHOOK_HANDLE)
 CINGRID_TYPE='LATLON '
 !
 !*      2.     Reading of field
@@ -111,6 +89,6 @@ SELECT CASE(HSURF)
     DEALLOCATE(ZFIELD)
 !
 END SELECT
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_SEAFLUX_NETCDF:PREP_SEAFLUX_NETCDF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_SEAFLUX_NETCDF',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------------
 END SUBROUTINE PREP_SEAFLUX_NETCDF

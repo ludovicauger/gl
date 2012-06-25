@@ -1,21 +1,4 @@
-!     ###########################
-      MODULE MODI_INTERPOL_QUADRA
-!     ###########################
-INTERFACE
-      SUBROUTINE INTERPOL_QUADRA(PDAT,PNDAT,PVAL1,PVAL2,PVAL3,POUT)
-!
-REAL,                    INTENT(IN)    :: PDAT    ! Present date in the current month
-REAL,                    INTENT(IN)    :: PNDAT   ! Number of date in the current month
-REAL, DIMENSION(:),      INTENT(IN)    :: PVAL1   ! Value of the precedent month
-REAL, DIMENSION(:),      INTENT(IN)    :: PVAL2   ! Value of the current month
-REAL, DIMENSION(:),      INTENT(IN)    :: PVAL3   ! Value of the next month
-REAL, DIMENSION(:),      INTENT(OUT)   :: POUT    ! Interpolated value
-!
-END SUBROUTINE INTERPOL_QUADRA
-END INTERFACE
-END MODULE MODI_INTERPOL_QUADRA
-!
-!     #############################################################
+!     #########
       SUBROUTINE INTERPOL_QUADRA(PDAT,PNDAT,PVAL1,PVAL2,PVAL3,POUT)
 !     #############################################################
 !
@@ -56,6 +39,7 @@ END MODULE MODI_INTERPOL_QUADRA
 !            -----------
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -92,7 +76,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    0.     Allocation
 !            ----------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_QUADRA:INTERPOL_QUADRA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INTERPOL_QUADRA',0,ZHOOK_HANDLE)
 ALLOCATE(ZMID1(SIZE(PVAL1)))
 ALLOCATE(ZMID2(SIZE(PVAL1)))
 ALLOCATE(ZA(SIZE(PVAL1)))
@@ -142,7 +126,7 @@ DEALLOCATE(ZMID2)
 DEALLOCATE(ZA)
 DEALLOCATE(ZB)
 DEALLOCATE(ZC)
-IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_QUADRA:INTERPOL_QUADRA',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INTERPOL_QUADRA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

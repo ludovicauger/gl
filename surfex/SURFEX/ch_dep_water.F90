@@ -1,32 +1,4 @@
-!######################
-MODULE MODI_CH_DEP_WATER
-  !######################
-  !
-  INTERFACE
-     !
-     !#############################################################
-     SUBROUTINE CH_DEP_WATER(PRESA,PUSTAR,PTA,PTRAD,PSV, HSV, PDEP)
-       !#############################################################
-       !
-       !
-       REAL, DIMENSION(:),     INTENT(IN)  :: PRESA        ! aerodynamic resistances
-       REAL, DIMENSION(:),     INTENT(IN)  :: PUSTAR       ! frition velocities
-       REAL, DIMENSION(:),     INTENT(IN)  :: PTA          ! air temperature forcing (K)
-       REAL, DIMENSION(:),     INTENT(IN)  :: PTRAD        ! radiative temperature   (K)
-       REAL, DIMENSION(:,:),   INTENT(IN)  :: PSV
-       CHARACTER(LEN=6), DIMENSION(:),INTENT(IN) :: HSV
-       REAL, DIMENSION(:,:),   INTENT(INOUT):: PDEP      ! deposition dry velocity (m/s)
-       !
-       !
-     END SUBROUTINE CH_DEP_WATER
-     !
-  END INTERFACE
-  !
-END MODULE MODI_CH_DEP_WATER
-!
-!
-!
-!###########################################################
+!     #########
      SUBROUTINE CH_DEP_WATER  (PRESA,PUSTAR,PTA,PTRAD,PSV, HSV, PDEP)
   !###########################################################
   !
@@ -55,6 +27,7 @@ END MODULE MODI_CH_DEP_WATER
   USE MODD_CSTS
   USE MODD_CH_SURF
   !
+!
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   USE PARKIND1  ,ONLY : JPRB
 !
@@ -97,7 +70,7 @@ END MODULE MODI_CH_DEP_WATER
 
   !Default values
   !--------------
-  IF (LHOOK) CALL DR_HOOK('MODI_CH_DEP_WATER:CH_DEP_WATER',0,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('CH_DEP_WATER',0,ZHOOK_HANDLE)
   ZWATRC(:,:) = 9999.
   ZRESWAT(:,:)= 9999.0
   ZWATRB(:,:) = 9999.
@@ -112,7 +85,7 @@ END MODULE MODI_CH_DEP_WATER
   !         ----------------------------------------------
   DO JSV=1,SIZE(HSV,1)
     ZDIFFMOLVAL(:,JSV) = 2.22E-05 + 1.46E-07 * (PTRAD(:) - 273.0) * &
-                                SQRT(18. / XSREALMASSMOLVAL(JSV)) 
+                                 SQRT(18. / XSREALMASSMOLVAL(JSV))  
     ZSCMDT(:,JSV)=0.15E-4 / ZDIFFMOLVAL(:,JSV)
   ENDDO
   !
@@ -121,7 +94,7 @@ END MODULE MODI_CH_DEP_WATER
   !         ---------
   DO JSV=1,SIZE(HSV,1)
     ZWATRB(:,JSV) =  ((ZSCMDT(:,JSV)/0.72)**(2./3.)) &
-                                    / (XKARMAN*ZUSTAR(:)) 
+                                     / (XKARMAN*ZUSTAR(:))  
   ENDDO
   !
   !
@@ -136,8 +109,8 @@ END MODULE MODI_CH_DEP_WATER
   !  
   DO JSV=1,SIZE(HSV,1)
     ZWATRC(:,JSV) = 2.54E4 / ( XSREALHENRYVAL(JSV,1) *&
-                      EXP(XSREALHENRYVAL(JSV,2)* (1./298. - 1./PTA(:))) *&
-                      PTRAD(:) * ZUSTAR(:)) 
+                       EXP(XSREALHENRYVAL(JSV,2)* (1./298. - 1./PTA(:))) *&
+                       PTRAD(:) * ZUSTAR(:))  
   ENDDO
   ! 
   !          3.1.2 Surface temperature correction 
@@ -163,6 +136,6 @@ END MODULE MODI_CH_DEP_WATER
   !             ------------------------------------------------
   !
   PDEP(:,:) = 1. / ZRESWAT(:,:)
-  IF (LHOOK) CALL DR_HOOK('MODI_CH_DEP_WATER:CH_DEP_WATER',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CH_DEP_WATER',1,ZHOOK_HANDLE)
   !
 END SUBROUTINE CH_DEP_WATER

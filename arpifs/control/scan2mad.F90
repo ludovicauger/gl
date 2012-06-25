@@ -32,11 +32,6 @@ SUBROUTINE SCAN2MAD(CDCONF)
 
 !     Modifications.
 !     --------------
-!      Modified 01-01-29 C. Temperton : case LSPRT=.TRUE.
-!      C. Fischer   01-03-06: Merge LAM version into global code
-!      Modified 01-06-20 D.Salmond   : Introduce GP_MODEL_AD
-!      Modified 01-08-24 E. Holm     : Modified calls to  JGNRAD/IAD
-!                                      because of new control variable for humidity
 !      Modified 02-09-30 P. Smolikova : Interface to SC2CGAP for d4 in NH
 !      Modified 03-06-02 C. Soci : nullify GPP when reallocated
 !      C. Fischer : 03-06-03 use igpcomp/ngptot_cap in call to cobs for LAM/Jo

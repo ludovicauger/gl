@@ -1,13 +1,13 @@
 !     ###############################################################################
 SUBROUTINE COUPLING_FLAKE_OROGRAPHY_n(HPROGRAM, HCOUPLING,                               &
-                PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PAZIM,    &
-                PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
-                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
-                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
-                PPEW_A_COEF, PPEW_B_COEF,                                                   &
-                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
-                HTEST                                                                       ) 
+                 PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PAZIM,    &
+                 PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
+                 PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
+                 PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+                 PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+                 PPEW_A_COEF, PPEW_B_COEF,                                                   &
+                 PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+                 HTEST                                                                       )  
 !     ###############################################################################
 !
 !!****  *COUPLING_FLAKE_OROGRAPHY_n * - Modifies the input forcing if not
@@ -15,7 +15,7 @@ SUBROUTINE COUPLING_FLAKE_OROGRAPHY_n(HPROGRAM, HCOUPLING,                      
 !!
 !!    PURPOSE
 !!    -------
-!
+!!
 !!**  METHOD
 !!    ------
 !!
@@ -33,14 +33,18 @@ SUBROUTINE COUPLING_FLAKE_OROGRAPHY_n(HPROGRAM, HCOUPLING,                      
 !!      B. Decharme   2008   reset the subgrid topographic effect on the forcing
 !!-------------------------------------------------------------
 !
-USE MODD_FLAKE_n,  ONLY : XZS
+USE MODD_FLAKE_n,          ONLY : LSBL, XTS, XZ0, XZS
+USE MODD_FLAKE_SBL_n,      ONLY : XZ, XU, NLVL, XTKE, XT, XQ, XLMO, XZF, XDZ, XDZF, XP
+USE MODD_DIAG_FLAKE_n,     ONLY : N2M, XT2M, XQ2M, XHU2M, XZON10M, XMER10M
 !
 USE MODD_SURF_ATM, ONLY : LVERTSHIFT
 !
 USE MODI_FORCING_VERT_SHIFT
-! 
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_COUPLING_SEAWAT_SBL_n
 !
 IMPLICIT NONE
 !
@@ -122,6 +126,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('COUPLING_FLAKE_OROGRAPHY_N',0,ZHOOK_HANDLE)
+!
 IF(LVERTSHIFT)THEN
 !        
    CALL FORCING_VERT_SHIFT(PZS,XZS,PTA,PQA,PPA,PRHOA,ZTA,ZQA,ZPA,ZRHOA)
@@ -138,17 +143,20 @@ ELSE
 !
 ENDIF
 !
-CALL COUPLING_FLAKE_SBL_n(HPROGRAM, HCOUPLING,                                             &
-                PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                         &
-                KI, KSV, KSW,                                                               &
-                PTSUN, PZENITH, PAZIM,                                                      &
-                PZREF, PUREF, XZS, PU, PV, ZQA, ZTA, ZRHOA, PSV, PCO2, HSV,                 &
-                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, ZPS, ZPA,                   &
-                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
-                PPEW_A_COEF, PPEW_B_COEF,                                                   &
-                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
-                'OK'                                                                        ) 
+CALL COUPLING_SEAWAT_SBL_n(HPROGRAM, HCOUPLING, 'F',                                      &
+               PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                         &
+               KI, KSV, KSW,                                                               &
+               PTSUN, PZENITH, PZENITH, PAZIM,                                             &
+               PZREF, PUREF, XZS, PU, PV, ZQA, ZTA, ZRHOA, PSV, PCO2, HSV,                 &
+               PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, ZPS, ZPA,                   &
+               PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV, LSBL, XTS, XZ0,                    &
+               XZ, XU, NLVL, XTKE, XT, XQ, XLMO, XZF, XDZ, XDZF, XP,                       &
+               N2M, XT2M, XQ2M, XHU2M, XZON10M, XMER10M,                                   &
+               PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+               PPEW_A_COEF, PPEW_B_COEF,                                                   &
+               PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+               'OK'                                                                        )
+!
 IF (LHOOK) CALL DR_HOOK('COUPLING_FLAKE_OROGRAPHY_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------

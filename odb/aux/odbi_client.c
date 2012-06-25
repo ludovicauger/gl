@@ -216,7 +216,7 @@ Vparam(void *v,
   else            db = v;
   
 #if 0
-  fprintf(stderr,"Vparam(in): is_a_query=%d, v=0x%x, fmt=[%s]\n",
+  fprintf(stderr,"Vparam(in): is_a_query=%d, v=%p, fmt=[%s]\n",
 	  is_a_query, v, fmt ? fmt : NIL);
 #endif
 
@@ -278,7 +278,7 @@ Vparam(void *v,
 	    case 'F':
 	      FREE(rhs.s);
 	      rhs.fp = va_arg(ap, FILE *);
-	      /* fprintf(stderr,"Vparam(at %%F): 0x%x, fileno=%d\n",rhs.fp,fileno(rhs.fp)); */
+	      /* fprintf(stderr,"Vparam(at %%F): %p, fileno=%d\n",rhs.fp,fileno(rhs.fp)); */
 	      free_rhss = 0;
 	      do_process = 1;
 	      break;
@@ -1152,7 +1152,7 @@ int ODBI_execute(void *vq)
 	  if (db->swapbytes) swap8bytes_(&drc,&one);
 	  n = drc;
 	  if (DBCLI->verbose) fprintf(stderr,
-				      "client: [ODBI_execute] nold = %d, n = %d, q->a=0x%x\n",
+				      "client: [ODBI_execute] nold = %d, n = %d, q->a=%p\n",
 				      nold,n,q->a);
 	  if (n <= 0) break; /* check the case "n < 0" later on ... */
 	  REALLOC(q->a, nold + n);
@@ -1244,7 +1244,7 @@ int ODBI_fetchrow_array(void *vq,
     if (ncols) *ncols = q->ncols_fixed;
     if (DBCLI->verbose)
       fprintf(stderr,
-	      "client[1]: row_offset=%d, navail=%d, nrows=%d, ncols=%d, ncols_fixed=%d, a=0x%x\n",
+	      "client[1]: row_offset=%d, navail=%d, nrows=%d, ncols=%d, ncols_fixed=%d, a=%p\n",
 	      q->row_offset, navail, q->nrows, q->ncols, q->ncols_fixed, q->a);
     if (q->row_offset == q->nrows) {
       FREE(q->a);
@@ -1262,7 +1262,7 @@ int ODBI_fetchrow_array(void *vq,
     }
     if (DBCLI->verbose)
       fprintf(stderr,
-	      "client[2]: row_offset=%d, navail=%d, nrows=%d, ncols=%d, ncols_fixed=%d, a=0x%x\n",
+	      "client[2]: row_offset=%d, navail=%d, nrows=%d, ncols=%d, ncols_fixed=%d, a=%p\n",
 	      q->row_offset, navail, q->nrows, q->ncols, q->ncols_fixed, q->a);
     if (navail > 0 && q->a) {
       int j, offset = q->row_offset * q->ncols;
@@ -1278,7 +1278,7 @@ int ODBI_fetchrow_array(void *vq,
     }
     if (DBCLI->verbose)
       fprintf(stderr,
-	      "client[4]: row_offset=%d, navail=%d, nrows=%d, ncols=%d, ncols_fixed=%d, a=0x%x\n",
+	      "client[4]: row_offset=%d, navail=%d, nrows=%d, ncols=%d, ncols_fixed=%d, a=%p\n",
 	      q->row_offset, navail, q->nrows, q->ncols, q->ncols_fixed, q->a);
   }
  finish:
@@ -1496,7 +1496,7 @@ int ODBI_fetchfile(void *vq,
       if (filesize > 0) {
 	nbytes = 0;
 	fp = Fopen(filename, "w");
-	fprintf(dbgfp, "filename = '%s' opened fp=0x%x,%d, filesize = %d\n",filename,fp,fileno(fp),filesize);
+	fprintf(dbgfp, "filename = '%s' opened fp=%p, fileno(fp)=%d, filesize = %d\n",filename,fp,fileno(fp),filesize);
 	if (fp) {
 	  int nread = 0;
 	  char buf[IO_BUFSIZE_DEFAULT];

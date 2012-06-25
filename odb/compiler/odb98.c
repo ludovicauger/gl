@@ -2,7 +2,7 @@
 #include "magicwords.h"
 #include "cdrhook.h"
 
-PRIVATE const char vers[] = "v1.11-Jul-2008";
+PRIVATE const char vers[] = "v2.12-Feb-2012";
 PRIVATE const char date_str[] = __DATE__;
 PRIVATE const char time_str[] = __TIME__;
 
@@ -59,7 +59,7 @@ PRIVATE char *main_prog = NULL;
 #endif
 
 #ifndef SYSTEM_NAME
-#define SYSTEM_NAME "(Unknown system)"
+#define SYSTEM_NAME "(Probably Intel or AMD)"
 #endif
 
 PRIVATE char system_name[] = SYSTEM_NAME; 
@@ -376,7 +376,7 @@ ODB_fclose(FILE *fp, const char *srcfile, int srcline)
 
     if (verbose && str) {
       fprintf(stderr,
-	      "***Closing file '%s' at (fp=0x%x, fno=%d, unit=%d) [%s:%d]\n", 
+	      "***Closing file '%s' at (fp=%p, fno=%d, unit=%d) [%s:%d]\n", 
 	      str, fp, fno, unit,
 	      srcfile, srcline);
     }
@@ -385,7 +385,7 @@ ODB_fclose(FILE *fp, const char *srcfile, int srcline)
 
     if (rc != 0) {
       fprintf(stderr,
-	      "***Error in ODB_fclose(%s:%d): Unable to close file '%s' (fp=0x%x, fno=%d, unit=%d) : rc=%d\n",
+	      "***Error in ODB_fclose(%s:%d): Unable to close file '%s' (fp=%p, fno=%d, unit=%d) : rc=%d\n",
 	      srcfile, srcline,
 	      str?str:"<UNDEFINED>", fp, fno, unit, rc);
       exit(1);
@@ -453,7 +453,7 @@ ODB_fopen(const char *file, const char *mode, const char *srcfile, int srcline)
 	str = STRDUP(unit4fp_str[fno]);
       }
       if (str) fprintf(stderr,
-		       "***Opened file '%s' at (fp=0x%x, fno=%d, unit=%d, mode='%s') [%s:%d]\n", 
+		       "***Opened file '%s' at (fp=%p, fno=%d, unit=%d, mode='%s') [%s:%d]\n", 
 		       str, fp, fno, unit, mode,
 		       srcfile, srcline);
       FREE(str);
@@ -661,7 +661,7 @@ odb_warn(char *errormsg, int rc)
     if (odb_source) {
       char cmd[256];
       sprintf(cmd,"head -%d %s | tail -1",ODB_lineno,odb_source);
-      system(cmd);
+      (void)system(cmd);
       fflush(stdout);
     }
 
@@ -779,7 +779,7 @@ Check_Empty_Tables(const char *dbname)
     {
       const char cmd[] = "find [0-9]* -type f -follow -print | perl -pe 's|^.*/||' | sort -u";
       FILE *fp = popen(cmd,"r");
-      /* fprintf(stderr,"||| cmd='%s' : fp=0x%x\n",cmd,fp); */
+      /* fprintf(stderr,"||| cmd='%s' : fp=%p\n",cmd,fp); */
       if (fp) { /* Success */
 	char line[MAXLINE];
 	char *p;
@@ -1114,7 +1114,7 @@ PRIVATE void Compile(const char *cmd, int retry)
   else {
     fprintf(stderr,"%s\n",cmd);
   }
-  system(cmd);
+  (void)system(cmd);
 }
 
 
@@ -1594,7 +1594,7 @@ main(int cmdline_argc, char *cmdline_argv[])
     sprintf(newfile,"%s__%d",odb_source,getpid());
     ALLOC(cmd,STRLEN(filter_cmd) + STRLEN(odb_source) + STRLEN(newfile) + 10);
     sprintf(cmd,"%s < %s > %s", filter_cmd, odb_source, newfile);
-    system(cmd);
+    (void)system(cmd);
     if (tmp_file) remove_file_(tmp_file);
     tmp_file = STRDUP(newfile);
     FREE(newfile);
@@ -1948,7 +1948,7 @@ main(int cmdline_argc, char *cmdline_argv[])
 	FREE(dobj);
 
 	if (verbose) fprintf(stderr,"## DSO creation: %s\n",cmd);
-	system(cmd);
+	(void)system(cmd);
 	FREE(cmd);
 	
 	if (!is_regular_file_(so_file)) {
@@ -2022,7 +2022,7 @@ errtra_()
   if (x_given) fprintf(stderr,"\nerrtra_(): Executing '%s' ...\n",cmd);
   fflush(stderr);
   fflush(stdout);
-  system(cmd);
+  (void)system(cmd);
   fflush(stderr);
   fflush(stdout);
 }
@@ -2099,7 +2099,7 @@ int gdb_trbk()
     
     /* fprintf(stderr,"%s\n",gdbcmd); */
     fflush(NULL);
-    system(gdbcmd);
+    (void)system(gdbcmd);
     fflush(NULL);
     invoked = 1;
   }

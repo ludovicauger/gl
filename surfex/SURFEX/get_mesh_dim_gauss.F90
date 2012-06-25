@@ -1,24 +1,4 @@
-!     ##########################
-      MODULE MODI_GET_MESH_DIM_GAUSS
-!     ##########################
-INTERFACE
-!
-      SUBROUTINE GET_MESH_DIM_GAUSS(KGRID_PAR,KL,PGRID_PAR,PMESHSIZE,PDX,PDY)
-      
-!
-INTEGER,                         INTENT(IN)    :: KGRID_PAR ! size of PGRID_PAR
-INTEGER,                         INTENT(IN)    :: KL        ! number of points
-REAL,    DIMENSION(KGRID_PAR),   INTENT(IN)    :: PGRID_PAR ! grid parameters
-REAL,    DIMENSION(KL),          INTENT(IN)    :: PMESHSIZE ! mesh size (m2)
-REAL,    DIMENSION(KL),          INTENT(OUT)   :: PDX       ! mean dimension in x dir. (meters)
-REAL,    DIMENSION(KL),          INTENT(OUT)   :: PDY       ! mean dimension in y dir. (meters)
-!
-END SUBROUTINE GET_MESH_DIM_GAUSS
-END INTERFACE
-END MODULE MODI_GET_MESH_DIM_GAUSS
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE GET_MESH_DIM_GAUSS(KGRID_PAR,KL,PGRID_PAR,PMESHSIZE,PDX,PDY)
 !     ##############################################################
 !
@@ -51,6 +31,7 @@ END MODULE MODI_GET_MESH_DIM_GAUSS
 USE MODD_CSTS, ONLY : XPI, XRADIUS
 !
 USE MODE_GRIDTYPE_GAUSS
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -90,7 +71,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.    Gets grid definition
 !              --------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_GET_MESH_DIM_GAUSS:GET_MESH_DIM_GAUSS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_MESH_DIM_GAUSS',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,INLATI)
 !
 ALLOCATE(INLOPA(INLATI))
@@ -121,7 +102,7 @@ PDX(:) = PMESHSIZE(:) / PDY(:)
 !-------------------------------------------------------------------------------
 !
 DEALLOCATE(INLOPA)
-IF (LHOOK) CALL DR_HOOK('MODI_GET_MESH_DIM_GAUSS:GET_MESH_DIM_GAUSS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_MESH_DIM_GAUSS',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

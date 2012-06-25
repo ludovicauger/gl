@@ -1,30 +1,4 @@
-!     ##################
-      MODULE MODI_SUNPOS
-!     ##################
-!
-INTERFACE
-!
-      SUBROUTINE SUNPOS (KYEAR, KMONTH, KDAY, PTIME, PLON, PLAT, PTSUN, PZENITH, PAZIMSOL)
-!
-INTEGER,                      INTENT(IN)   :: KYEAR      ! current year                        
-INTEGER,                      INTENT(IN)   :: KMONTH     ! current month                        
-INTEGER,                      INTENT(IN)   :: KDAY       ! current day                        
-REAL,                         INTENT(IN)   :: PTIME      ! current time                        
-REAL, DIMENSION(:),           INTENT(IN)   :: PLON       ! longitude
-REAL, DIMENSION(:),           INTENT(IN)   :: PLAT       ! latitude
-
-REAL, DIMENSION(:),           INTENT(OUT)  :: PZENITH    ! Solar zenithal angle
-REAL, DIMENSION(:),           INTENT(OUT)  :: PAZIMSOL   ! Solar azimuthal angle
-REAL, DIMENSION(:),           INTENT(OUT)  :: PTSUN      ! Solar time
-!
-END SUBROUTINE SUNPOS
-!
-END INTERFACE
-!
-END MODULE MODI_SUNPOS
-!
-!
-!     ####################################################################################
+!     #########
       SUBROUTINE SUNPOS (KYEAR, KMONTH, KDAY, PTIME, PLON, PLAT, PTSUN, PZENITH, PAZIMSOL)
 !     ####################################################################################
 !
@@ -76,6 +50,7 @@ END MODULE MODI_SUNPOS
 !
 USE MODD_CSTS,          ONLY : XPI, XDAY
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -100,13 +75,13 @@ REAL, DIMENSION(:),           INTENT(OUT)  :: PTSUN      ! Solar time
 REAL                                       :: ZUT        ! Universal time
 !
 REAL, DIMENSION(SIZE(PLON))                :: ZTUT    ,&! True (absolute) Universal Time
-                                               ZSOLANG ,&! Hourly solar angle
-                                               ZSINAZI ,&! Sine of the solar azimuthal angle
-                                               ZCOSAZI ,&! Cosine of the solar azimuthal angle
-                                               ZLAT,    &
-                                               ZLON,    &! Array of latitudes and longitudes
-                                               ZSINZEN, &!Sine of zenithal angle
-                                               ZCOSZEN   !Cosine of zenithal angle 
+                                                ZSOLANG ,&! Hourly solar angle
+                                                ZSINAZI ,&! Sine of the solar azimuthal angle
+                                                ZCOSAZI ,&! Cosine of the solar azimuthal angle
+                                                ZLAT,    &
+                                                ZLON,    &! Array of latitudes and longitudes
+                                                ZSINZEN, &!Sine of zenithal angle
+                                                ZCOSZEN   !Cosine of zenithal angle  
 INTEGER, DIMENSION(0:11)                   :: IBIS, INOBIS ! Cumulative number of days per month
                                                            ! for bissextile and regular years
 REAL                                       :: ZDATE         ! Julian day of the year
@@ -114,8 +89,8 @@ REAL                                       :: ZAD           ! Angular Julian day
 REAL                                       :: ZDECSOL       ! Daily solar declination angle 
 REAL                                       :: ZA1, ZA2      ! Ancillary variables
 REAL                                       :: ZTSIDER, &
-                                               ZSINDEL, &!azimuthal angle
-                                               ZCOSDEL !azimuthal angle 
+                                                ZSINDEL, &!azimuthal angle
+                                                ZCOSDEL !azimuthal angle  
 !                                            
 INTEGER                                    :: JI, JJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -125,15 +100,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.    TO COMPUTE THE TRUE SOLAR TIME
 !              -------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SUNPOS:SUNPOS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SUNPOS',0,ZHOOK_HANDLE)
 ZUT  = MOD( 24.0+MOD(PTIME/3600.,24.0),24.0 )
 
 INOBIS(:) = (/0,31,59,90,120,151,181,212,243,273,304,334/)
-IBIS(0) = INOBIS(0)
-DO JI=1,11
+IBIS(0:1) = INOBIS(0:1)
+DO JI=2,11
   IBIS(JI) = INOBIS(JI)+1
 END DO
-IF( MOD(KYEAR,4).EQ.0 ) THEN
+IF( MOD(KYEAR,4).EQ.0 .AND. (MOD(KYEAR,100).NE.0 .OR. MOD(KYEAR,400).EQ.0)) THEN
   ZDATE = FLOAT(KDAY +   IBIS(KMONTH-1)) - 1
   ZAD = 2.0*XPI*ZDATE/366.0
 ELSE
@@ -151,8 +126,8 @@ ZTSIDER = (7.67825*SIN(ZA1)+10.09176*SIN(ZA2)) / 60.0
 !	        -----------------------------------
 !
 ZDECSOL = 0.006918-0.399912*COS(ZAD)   +0.070257*SIN(ZAD)    &
-          -0.006758*COS(2.*ZAD)+0.000907*SIN(2.*ZAD) &
-          -0.002697*COS(3.*ZAD)+0.00148 *SIN(3.*ZAD) 
+           -0.006758*COS(2.*ZAD)+0.000907*SIN(2.*ZAD) &
+           -0.002697*COS(3.*ZAD)+0.00148 *SIN(3.*ZAD)  
 ZSINDEL = SIN(ZDECSOL)
 ZCOSDEL = COS(ZDECSOL)
 !-------------------------------------------------------------------------------
@@ -184,7 +159,7 @@ DO JJ=1,SIZE(PLON)
   ZSOLANG(JJ) = (ZTUT(JJ)-12.0)*15.0*(XPI/180.)          ! hour angle in radians
 !
   ZCOSZEN(JJ) = SIN(ZLAT(JJ))*ZSINDEL +                 &! Cosine of the zenithal
-                COS(ZLAT(JJ))*ZCOSDEL*COS(ZSOLANG(JJ))  !       solar angle 
+                 COS(ZLAT(JJ))*ZCOSDEL*COS(ZSOLANG(JJ))  !       solar angle  
 !
   ZSINZEN(JJ)  = SQRT( 1. - ZCOSZEN(JJ)*ZCOSZEN(JJ) )
 !
@@ -204,15 +179,15 @@ DO JJ=1,SIZE(PLON)
     !Azimuth is measured counter-opposite-clockwise from due south
     ZSINAZI(JJ)  = - ZCOSDEL * SIN(ZSOLANG(JJ)) / ZSINZEN(JJ)
     ZCOSAZI(JJ)  = (-SIN(ZLAT(JJ))*ZCOSDEL*COS(ZSOLANG(JJ))      &
-                      +COS(ZLAT(JJ))*ZSINDEL                       &
-                     ) / ZSINZEN(JJ) 
+                       +COS(ZLAT(JJ))*ZSINDEL                       &
+                      ) / ZSINZEN(JJ)  
     PAZIMSOL(JJ) = XPI - ATAN2(ZSINAZI(JJ),ZCOSAZI(JJ))
   ELSE
     PAZIMSOL(JJ) = 0.
   ENDIF
 !
 ENDDO
-IF (LHOOK) CALL DR_HOOK('MODI_SUNPOS:SUNPOS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SUNPOS',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE SUNPOS

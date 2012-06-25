@@ -1,24 +1,5 @@
-!     ##########################
-      MODULE MODI_GET_NEAR_MESHES_GAUSS
-!     ##########################
-INTERFACE
-!
-      SUBROUTINE GET_NEAR_MESHES_GAUSS(KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,KNEAR)
-      
-!
-INTEGER,                         INTENT(IN)    :: KGRID_PAR ! size of PGRID_PAR
-INTEGER,                         INTENT(IN)    :: KL        ! number of points
-INTEGER,                         INTENT(IN)    :: KNEAR_NBR ! number of nearest points wanted
-REAL,    DIMENSION(KGRID_PAR),   INTENT(IN)    :: PGRID_PAR ! grid parameters
-INTEGER, DIMENSION(KL,KNEAR_NBR),INTENT(OUT)   :: KNEAR     ! near mesh indices
-!
-END SUBROUTINE GET_NEAR_MESHES_GAUSS
-END INTERFACE
-END MODULE MODI_GET_NEAR_MESHES_GAUSS
-!
-!
-!     ##############################################################
-      SUBROUTINE GET_NEAR_MESHES_GAUSS(KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,KNEAR)
+!     #########
+      SUBROUTINE GET_NEAR_MESHES_GAUSS(KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,OLIST,KLIST,KNEAR)
 !     ##############################################################
 !
 !!**** *GET_NEAR_MESHES_GAUSS* get the near grid mesh indices
@@ -48,6 +29,7 @@ END MODULE MODI_GET_NEAR_MESHES_GAUSS
 !            -----------
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -60,7 +42,11 @@ INTEGER,                         INTENT(IN)    :: KGRID_PAR ! size of PGRID_PAR
 INTEGER,                         INTENT(IN)    :: KL        ! number of points
 INTEGER,                         INTENT(IN)    :: KNEAR_NBR ! number of nearest points wanted
 REAL,    DIMENSION(KGRID_PAR),   INTENT(IN)    :: PGRID_PAR ! grid parameters
-INTEGER, DIMENSION(KL,KNEAR_NBR),INTENT(OUT)   :: KNEAR     ! near mesh indices
+LOGICAL, DIMENSION(KL),          INTENT(IN)    :: OLIST     ! position in complete array of points
+!                                                           ! for which one wants near mesh indices
+INTEGER,                         INTENT(IN)    :: KLIST     ! number of points for which one 
+                                                            ! wants near mesh indices
+INTEGER, DIMENSION(KLIST,KNEAR_NBR),INTENT(OUT):: KNEAR     ! near mesh indices
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*    0.2    Declaration of other local variables
@@ -68,9 +54,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !----------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_GET_NEAR_MESHES_GAUSS:GET_NEAR_MESHES_GAUSS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_NEAR_MESHES_GAUSS',0,ZHOOK_HANDLE)
 KNEAR  (:,:) = 0
-IF (LHOOK) CALL DR_HOOK('MODI_GET_NEAR_MESHES_GAUSS:GET_NEAR_MESHES_GAUSS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_NEAR_MESHES_GAUSS',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

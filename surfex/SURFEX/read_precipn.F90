@@ -1,18 +1,4 @@
-!     ##########################
-      MODULE MODI_READ_PRECIP_n
-!     ##########################
-INTERFACE
-      SUBROUTINE READ_PRECIP_n(HPROGRAM,HINIT)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
-CHARACTER(LEN=3),  INTENT(IN)  :: HINIT    ! choice of fields to initialize
-!
-END SUBROUTINE READ_PRECIP_n
-!
-END INTERFACE
-END MODULE MODI_READ_PRECIP_n
-!
-!     ########################################
+!     #########
       SUBROUTINE READ_PRECIP_n(HPROGRAM,HINIT)
 !     ########################################
 !
@@ -67,6 +53,7 @@ USE MODD_DIAG_SURF_ATM_n,    ONLY : XRW_RAIN, XRW_SNOW
 USE MODI_READ_SURF
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -93,7 +80,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PRECIP_N:READ_PRECIP_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PRECIP_N',0,ZHOOK_HANDLE)
 SELECT CASE (HINIT)
 !
 CASE ('PGD')
@@ -148,9 +135,8 @@ CASE DEFAULT
         ENDIF
 !        
 END SELECT
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PRECIP_N:READ_PRECIP_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PRECIP_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE READ_PRECIP_n
-

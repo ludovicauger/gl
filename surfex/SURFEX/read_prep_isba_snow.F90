@@ -1,20 +1,5 @@
-!     #############################
-      MODULE MODI_READ_PREP_ISBA_SNOW
-!     #############################
-INTERFACE
-      SUBROUTINE READ_PREP_ISBA_SNOW(HPROGRAM,HSNOW,KSNOW_LAYER)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
-CHARACTER(LEN=3),  INTENT(OUT) :: HSNOW    ! snow scheme
-INTEGER, INTENT(OUT)           :: KSNOW_LAYER  ! number of snow layers
-!
-END SUBROUTINE READ_PREP_ISBA_SNOW
-!
-END INTERFACE
-END MODULE MODI_READ_PREP_ISBA_SNOW
-!
-!     #######################################################
-      SUBROUTINE READ_PREP_ISBA_SNOW(HPROGRAM,HSNOW,KSNOW_LAYER)
+!     #########
+      SUBROUTINE READ_PREP_ISBA_SNOW(HPROGRAM,HSNOW,KSNOW_LAYER,HFILE,HFILETYPE)
 !     #######################################################
 !
 !!****  *READ_PREP_ISBA_SNOW* - routine to read the configuration for snow
@@ -56,15 +41,25 @@ END MODULE MODI_READ_PREP_ISBA_SNOW
 USE MODN_PREP_ISBA_SNOW
 USE MODD_READ_NAMELIST, ONLY : LNAM_READ
 !
+USE MODD_SURF_PAR,   ONLY : XUNDEF
+USE MODD_SNOW_PAR,   ONLY : XANSMIN, XRHOSMAX
+USE MODD_CSTS,       ONLY : XTT
+!
 USE MODE_POS_SURF
 USE MODI_TEST_NAM_VAR_SURF
 USE MODI_GET_LUOUT
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
+USE MODI_ABOR1_SFX
 !
-USE MODD_SNOW_PAR, ONLY  : LSNOW_NTEL
-
-USE MODD_PREP_SNOW, ONLY : XWSNOW, XTSNOW, XRSNOW, XASNOW
+USE MODD_PREP_ISBA, ONLY : CFILE_SNOW, CTYPE_SNOW, LSNOW_IDEAL, &
+                           XWSNOW_p=>XWSNOW, XTSNOW_p=>XTSNOW,  &
+                           XRSNOW_p=>XRSNOW, XASNOW,            &
+                           XSG1SNOW_p=>XSG1SNOW, XSG2SNOW_p=>XSG2SNOW, &
+                           XHISTSNOW_p=>XHISTSNOW, XAGESNOW_p=>XAGESNOW
+                           
+!
+USE MODD_PREP_SNOW, ONLY : LSNOW_FRAC_TOT, NSNOW_LAYER_MAX 
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -77,64 +72,145 @@ IMPLICIT NONE
 CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
 CHARACTER(LEN=3),  INTENT(OUT) :: HSNOW    ! snow scheme
 INTEGER, INTENT(OUT)           :: KSNOW_LAYER  ! number of snow layers
+CHARACTER(LEN=28), OPTIONAL, INTENT(OUT) :: HFILE        ! file name
+CHARACTER(LEN=6),  OPTIONAL, INTENT(OUT) :: HFILETYPE    ! file type
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
+REAL, DIMENSION(NSNOW_LAYER_MAX) :: XWSNOW, XRSNOW, XTSNOW, &
+                                    XSG1SNOW, XSG2SNOW, XHISTSNOW, XAGESNOW
+INTEGER           :: JLAYER
+!
 LOGICAL           :: GFOUND         ! Return code when searching namelist
 INTEGER           :: ILUOUT         ! output file logical unit
 INTEGER           :: ILUNAM         ! namelist file logical unit
-!-------------------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-NAMELIST/NAM_PREP_ISBA_SNOW/LSNOW_NTEL, CSNOW, NSNOW_LAYER, XWSNOW, XTSNOW, XRSNOW, XASNOW
 !-------------------------------------------------------------------------------
-!NAMELIST/NAM_PREP_ISBA_SNOW/LSNOW_NTEL  ! flag to use Crocus' formulation for
-!                                       maximum water holding capacity 
-!-------------------------------------------------------------------------------
-
-
-!NAMELIST/NAM_PREP_ISBA_SNOW/ XWSNOW, XTSNOW, XRSNOW, XASNOW, XESNOW, XTSSNOW, XHSNOW, &
-!                                XSG1SNOW, XSG2SNOW, XHISTSNOW,XAGESNOW
+NAMELIST/NAM_PREP_ISBA_SNOW/CSNOW, NSNOW_LAYER, CFILE_SNOW, CTYPE_SNOW,  &
+                            LSNOW_IDEAL, LSNOW_FRAC_TOT,                 &
+                            XWSNOW, XTSNOW, XRSNOW, XASNOW,              &
+                            XSG1SNOW, XSG2SNOW, XHISTSNOW, XAGESNOW
 !-------------------------------------------------------------------------------
 !* default
 !  -------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_ISBA_SNOW:READ_PREP_ISBA_SNOW',0,ZHOOK_HANDLE)
-
+IF (LHOOK) CALL DR_HOOK('READ_PREP_ISBA_SNOW',0,ZHOOK_HANDLE)
 IF (LNAM_READ) THEN
- !
- CSNOW = 'D95'
- NSNOW_LAYER = 1
- LSNOW_NTEL=.FALSE.
- !
- CALL GET_LUOUT(HPROGRAM,ILUOUT)
- CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
- !
- !* reading of namelist
- !  -------------------
- !
- !
- CALL POSNAM(ILUNAM,'NAM_PREP_ISBA_SNOW',GFOUND,ILUOUT)
- IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_ISBA_SNOW)
- !
- CALL TEST_NAM_VAR_SURF(ILUOUT,'CSNOW',CSNOW,'D95','3-L','EBA','CRO','NON')
- !
- IF (CSNOW=='NON') NSNOW_LAYER = 0
- !
- IF (CSNOW=='D95' .OR. CSNOW=='EBA') NSNOW_LAYER = 1
- !
- IF ((CSNOW=='3-L' .OR. CSNOW=='CRO') .AND. NSNOW_LAYER<=2) NSNOW_LAYER = 3
- !
- CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
+  !
+  CSNOW = 'D95'
+  NSNOW_LAYER = 1
+  !
+  CFILE_SNOW    = '                         '
+  CTYPE_SNOW    = '      '
+  !
+  LSNOW_IDEAL = .FALSE.
+  LSNOW_FRAC_TOT = .FALSE.
+  !
+  XWSNOW(:) = 0.
+  XRSNOW(:) = XRHOSMAX   
+  XTSNOW(:) = XTT  
+  XASNOW = XANSMIN
+  XSG1SNOW(:) = XUNDEF
+  XSG2SNOW(:) = XUNDEF
+  XHISTSNOW(:) = XUNDEF
+  XAGESNOW(:) = XUNDEF  
+  !
+  CALL GET_LUOUT(HPROGRAM,ILUOUT)
+  CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
+  !
+  !* reading of namelist
+  !  -------------------
+  !
+  CALL POSNAM(ILUNAM,'NAM_PREP_ISBA_SNOW',GFOUND,ILUOUT)
+  IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_ISBA_SNOW)
+  !
+  CALL TEST_NAM_VAR_SURF(ILUOUT,'CSNOW',CSNOW,'D95','3-L','EBA','CRO','NON')
+  !
+  IF (CSNOW=='NON') NSNOW_LAYER = 0
+  !
+  IF (CSNOW=='D95' .OR. CSNOW=='EBA') NSNOW_LAYER = 1
+  !
+  IF ((CSNOW=='3-L' .OR. CSNOW=='CRO') .AND. NSNOW_LAYER<=2) NSNOW_LAYER = 3
+  !
+  IF (CSNOW=='3-L' .AND. NSNOW_LAYER>3) THEN
+    NSNOW_LAYER = 3
+    WRITE(ILUOUT,*) '------------------------------------'
+    WRITE(ILUOUT,*) 'With ISBA-ES, number of snow layers '
+    WRITE(ILUOUT,*) 'cannot be more than 3.              '
+    WRITE(ILUOUT,*) 'So it is forced to 3 here.          '
+    WRITE(ILUOUT,*) '------------------------------------'
+  ENDIF
+  !
+  IF (NSNOW_LAYER > NSNOW_LAYER_MAX) THEN
+    WRITE(ILUOUT,*) '------------------------------------'
+    WRITE(ILUOUT,*) 'Please update modd_prep_snow.f90 routine : '
+    WRITE(ILUOUT,*) 'The maximum number of snow layers  '
+    WRITE(ILUOUT,*) 'in the declaration of the namelist variables '
+    WRITE(ILUOUT,*) 'must be decreased to : ', NSNOW_LAYER_MAX
+    WRITE(ILUOUT,*) '------------------------------------'
+    CALL ABOR1_SFX('READ_PREP_ISBA_SNOW: NUMBER OF SNOW LAYERS MUST BE INCREASED IN NAMELIST DECLARATION')
+  ENDIF
+  !
+  ALLOCATE(XWSNOW_p(NSNOW_LAYER))
+  ALLOCATE(XRSNOW_p(NSNOW_LAYER))
+  ALLOCATE(XTSNOW_p(NSNOW_LAYER))
+  !
+  XWSNOW_p=XWSNOW(1:NSNOW_LAYER)
+  XRSNOW_p=XRSNOW(1:NSNOW_LAYER)
+  XTSNOW_p=XTSNOW(1:NSNOW_LAYER)
+  !
+  IF (CSNOW=='CRO') THEN
+    !
+    ALLOCATE(XSG1SNOW_p (NSNOW_LAYER))
+    ALLOCATE(XSG2SNOW_p (NSNOW_LAYER))
+    ALLOCATE(XHISTSNOW_p(NSNOW_LAYER))
+    ALLOCATE(XAGESNOW_p (NSNOW_LAYER))
+    !
+    XSG1SNOW_p =XSG1SNOW (1:NSNOW_LAYER)
+    XSG2SNOW_p =XSG2SNOW (1:NSNOW_LAYER)
+    XHISTSNOW_p=XHISTSNOW(1:NSNOW_LAYER)
+    XAGESNOW_p =XAGESNOW (1:NSNOW_LAYER)
+    !
+    DO JLAYER=1,NSNOW_LAYER
+      IF ((XSG1SNOW_p (JLAYER)==XUNDEF .OR. XSG2SNOW_p(JLAYER)==XUNDEF .OR. &
+           XHISTSNOW_p(JLAYER)==XUNDEF .OR. XAGESNOW_p(JLAYER)==XUNDEF) &
+           .AND. XWSNOW_p(JLAYER).NE.0.) THEN
+        WRITE(ILUOUT,*) '----------------------------'
+        WRITE(ILUOUT,*) 'WSNOW/=0 AND ONE OF SG1SNOW,'
+        WRITE(ILUOUT,*) 'SG2SNOW, HISTSNOW OR AGESNOW'
+        WRITE(ILUOUT,*) '         ==XUNDEF           '
+        WRITE(ILUOUT,*) '    PLEASE CORRECT THAT     '
+        WRITE(ILUOUT,*) '----------------------------'
+        CALL ABOR1_SFX('READ_PREP_ISBA_SNOW: ERROR IN INITIALISATION OF SNOW PARAMETERS')
+      ENDIF
+    ENDDO
+    !
+  ELSE
+    !
+    ALLOCATE(XSG1SNOW_p (0))
+    ALLOCATE(XSG2SNOW_p (0))
+    ALLOCATE(XHISTSNOW_p(0))
+    ALLOCATE(XAGESNOW_p (0))
+    !
+  ENDIF
+  !
+  CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
+  !
 ENDIF
 !
 HSNOW = CSNOW
 !
 KSNOW_LAYER = NSNOW_LAYER
 !
+IF (LEN_TRIM(CFILE_SNOW)>0 .AND. LEN_TRIM(CTYPE_SNOW)>0 ) THEN
+  IF (PRESENT(HFILE)) HFILE = CFILE_SNOW
+  IF (PRESENT(HFILETYPE)) HFILETYPE = CTYPE_SNOW
+END IF
+!
+IF (LHOOK) CALL DR_HOOK('READ_PREP_ISBA_SNOW',1,ZHOOK_HANDLE)
+!
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_ISBA_SNOW:READ_PREP_ISBA_SNOW',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE READ_PREP_ISBA_SNOW
-

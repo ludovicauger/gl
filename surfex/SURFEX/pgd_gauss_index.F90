@@ -1,21 +1,4 @@
-!      #########################
-MODULE MODI_PGD_GAUSS_INDEX
-!      #########################
-!
-INTERFACE
-!
-SUBROUTINE PGD_GAUSS_INDEX(HPROGRAM,OZS)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM 
-LOGICAL,           INTENT(IN)  :: OZS      ! .true. if orography is imposed by atm. model
-!
-END SUBROUTINE PGD_GAUSS_INDEX
-!
-END INTERFACE
-!
-END MODULE MODI_PGD_GAUSS_INDEX
-!
-!     #########################################
+!     #########
       SUBROUTINE PGD_GAUSS_INDEX(HPROGRAM,OZS)
 !     #########################################
 !!
@@ -57,8 +40,11 @@ USE MODI_READ_NAM_PGD_GAUSS_INDEX
 !
 USE MODI_GAUSS_INDEX
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -108,7 +94,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    1.      Initializations
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_GAUSS_INDEX:PGD_GAUSS_INDEX',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_GAUSS_INDEX',0,ZHOOK_HANDLE)
 YRES_COMP='     '
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
@@ -118,10 +104,10 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
 CALL READ_NAM_PGD_GAUSS_INDEX(HPROGRAM,LINDEX_STORE,YINDEX_1KM,YINDEX_10KM,  &
-                               YINDEX_100KM,YCOVER,YZS,YCLAY,YSAND,YCTI,      &
-                               LIMP_COVER,LIMP_ZS,LIMP_CLAY,LIMP_SAND,        &
-                               LIMP_CTI,LUNIF_COVER,LUNIF_ZS,LUNIF_SAND,      &
-                               LUNIF_CLAY,LUNIF_CTI, LSTOP_PGD                ) 
+                                YINDEX_100KM,YCOVER,YZS,YCLAY,YSAND,YCTI,      &
+                                LIMP_COVER,LIMP_ZS,LIMP_CLAY,LIMP_SAND,        &
+                                LIMP_CTI,LUNIF_COVER,LUNIF_ZS,LUNIF_SAND,      &
+                                LUNIF_CLAY,LUNIF_CTI, LSTOP_PGD                )  
 !
 !-------------------------------------------------------------------------------
 !*    3.      Check consitensy
@@ -132,7 +118,7 @@ IF(LIMP_COVER.AND.LIMP_ZS.AND.LIMP_CLAY.AND.LIMP_SAND.AND.LIMP_CTI)THEN
   WRITE(ILUOUT,*)'All pgd fields are imposed from another PGD file      '
   WRITE(ILUOUT,*)'Consequently, Gauss indexes are not calculated or read'
   WRITE(ILUOUT,*) '*****************************************************'
-  IF (LHOOK) CALL DR_HOOK('MODI_PGD_GAUSS_INDEX:PGD_GAUSS_INDEX',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('PGD_GAUSS_INDEX',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 !
@@ -141,7 +127,7 @@ IF(LUNIF_COVER.AND.LUNIF_ZS.AND.LUNIF_CLAY.AND.LUNIF_SAND.AND.LUNIF_CTI)THEN
   WRITE(ILUOUT,*)'All pgd fields are prescribed                         '
   WRITE(ILUOUT,*)'Consequently, Gauss indexes are not calculated or read'
   WRITE(ILUOUT,*) '*****************************************************'
-  IF (LHOOK) CALL DR_HOOK('MODI_PGD_GAUSS_INDEX:PGD_GAUSS_INDEX',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('PGD_GAUSS_INDEX',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 !
@@ -229,7 +215,7 @@ IF(LSTOP_PGD)THEN
   WRITE(ILUOUT,*) '**************************************************************'
   STOP 'GAUSS_INDEX: Stop PGD after storage of gauss index as required'
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_GAUSS_INDEX:PGD_GAUSS_INDEX',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_GAUSS_INDEX',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

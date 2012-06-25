@@ -1,26 +1,4 @@
-!   ############################
-    MODULE MODI_PREP_HOR_TEB_FIELD
-!   ############################
-!
-INTERFACE
-!
-SUBROUTINE PREP_HOR_TEB_FIELD(HPROGRAM,HSURF,HATMFILE,HATMFILETYPE)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
-CHARACTER(LEN=28),  INTENT(IN)  :: HATMFILE    ! name of the Atmospheric file
-CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
-!
-END SUBROUTINE PREP_HOR_TEB_FIELD
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_HOR_TEB_FIELD
-!     #################################################################################
+!     #########
 SUBROUTINE PREP_HOR_TEB_FIELD(HPROGRAM,HSURF,HATMFILE,HATMFILETYPE)
 !     #################################################################################
 !
@@ -49,14 +27,14 @@ SUBROUTINE PREP_HOR_TEB_FIELD(HPROGRAM,HSURF,HATMFILE,HATMFILETYPE)
 !
 !
 USE MODD_PREP,     ONLY : CINGRID_TYPE, CINTERP_TYPE, XZS_LS, XLAT_OUT, XLON_OUT, &
-                           XX_OUT, XY_OUT, CMASK 
-USE MODD_PREP_TEB, ONLY : XGRID_ROOF, XGRID_ROAD, XGRID_WALL,                 &
-                           XWSNOW_ROOF, XRSNOW_ROOF, XTSNOW_ROOF, XASNOW_ROOF, &
-                           XWSNOW_ROAD, XRSNOW_ROAD, XTSNOW_ROAD, XASNOW_ROAD 
-USE MODD_TEB_n,     ONLY : XWS_ROAD, XWS_ROOF, XT_ROAD, XT_ROOF, XT_WALL, XTI_BLD, &
-                           XT_CANYON,XQ_CANYON,XD_ROAD,XD_WALL,XD_ROOF,            &
-                           NROAD_LAYER, NWALL_LAYER, NROOF_LAYER,                  &
-                           TSNOW_ROOF, TSNOW_ROAD, XTI_ROAD 
+                          XX_OUT, XY_OUT, CMASK
+USE MODD_PREP_TEB, ONLY : XGRID_ROOF, XGRID_ROAD, XGRID_WALL, LSNOW_IDEAL,    &
+                          XWSNOW_ROOF, XRSNOW_ROOF, XTSNOW_ROOF, XASNOW_ROOF, &
+                          XWSNOW_ROAD, XRSNOW_ROAD, XTSNOW_ROAD, XASNOW_ROAD
+USE MODD_TEB_n,     ONLY : TTIME, XWS_ROAD, XWS_ROOF, XT_ROAD, XT_ROOF, XT_WALL, XTI_BLD, &
+                          XT_CANYON,XQ_CANYON,XD_ROAD,XD_WALL,XD_ROOF,            &
+                          NROAD_LAYER, NWALL_LAYER, NROOF_LAYER,                  &
+                          TSNOW_ROOF, TSNOW_ROAD, XTI_ROAD
 USE MODD_TEB_GRID_n,ONLY:  XLAT, XLON
 !
 USE MODI_READ_PREP_TEB_CONF
@@ -68,11 +46,11 @@ USE MODI_HOR_INTERPOL
 USE MODI_PREP_HOR_SNOW_FIELDS
 USE MODI_GET_LUOUT
 USE MODI_PREP_TEB_EXTERN
-USE MODI_GET_GRID_COORD
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_ABOR1_SFX
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -87,6 +65,7 @@ CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
 !
 CHARACTER(LEN=6)              :: YFILETYPE ! type of input file
 CHARACTER(LEN=28)             :: YFILE     ! name of file
+REAL, DIMENSION(:), ALLOCATABLE :: ZSG1SNOW, ZSG2SNOW, ZHISTSNOW, ZAGESNOW
 REAL, POINTER, DIMENSION(:,:) :: ZFIELDIN  ! field to interpolate horizontally
 REAL, ALLOCATABLE, DIMENSION(:,:) :: ZFIELDOUT ! field interpolated   horizontally
 INTEGER                       :: ILUOUT    ! output listing logical unit
@@ -98,41 +77,68 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      1.     Reading of input file name and type
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_TEB_FIELD:PREP_HOR_TEB_FIELD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_TEB_FIELD',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 CALL READ_PREP_TEB_CONF(HPROGRAM,HSURF,YFILE,YFILETYPE,HATMFILE,HATMFILETYPE,ILUOUT,GUNIF)
 !
 CMASK = 'TOWN'
 !
-IF (YFILETYPE/='GRIB  ' .AND. YFILETYPE/='MESONH' .AND. YFILETYPE/='BUFFER' .AND. YFILETYPE/='LFI   ') THEN
-  IF (HSURF(1:2)/='ZS') WRITE(ILUOUT,*) 'NO FILE FOR FIELD ',HSURF, &
-                                         ': UNIFORM DEFAULT FIELD IS PRESCRIBED' 
-  GUNIF = .TRUE.
-END IF
 !-------------------------------------------------------------------------------------
 !
 !*      2.     Snow variables case?
 !
 IF (HSURF=='SN_ROOF') THEN
-  CALL READ_PREP_TEB_SNOW(HPROGRAM,TSNOW_ROOF%SCHEME,TSNOW_ROAD%SCHEME)
+  CALL READ_PREP_TEB_SNOW(HPROGRAM,TSNOW_ROOF%SCHEME,TSNOW_ROOF%NLAYER,&
+                                   TSNOW_ROAD%SCHEME,TSNOW_ROAD%NLAYER,&
+                                   YFILE,YFILETYPE)
+  IF (LEN_TRIM(YFILE)>0 .AND. LEN_TRIM(YFILETYPE)>0) GUNIF = .FALSE.                                   
+  ALLOCATE(ZSG1SNOW(SIZE(XWSNOW_ROOF)))
+  ALLOCATE(ZSG2SNOW(SIZE(XWSNOW_ROOF)))
+  ALLOCATE(ZHISTSNOW(SIZE(XWSNOW_ROOF)))
+  ALLOCATE(ZAGESNOW(SIZE(XWSNOW_ROOF)))                                 
   CALL PREP_HOR_SNOW_FIELDS(HPROGRAM,HSURF,              &
-                             YFILE,YFILETYPE,ILUOUT,GUNIF,&
-                             1,                           &
-                             SIZE(XLAT),TSNOW_ROOF,       &
-                             XWSNOW_ROOF, XRSNOW_ROOF,    &
-                             XTSNOW_ROOF, XASNOW_ROOF     ) 
-  IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_TEB_FIELD:PREP_HOR_TEB_FIELD',1,ZHOOK_HANDLE)
+                            YFILE,YFILETYPE,ILUOUT,GUNIF,&
+                            1,                           &
+                            SIZE(XLAT),TSNOW_ROOF, TTIME,&
+                            XWSNOW_ROOF, XRSNOW_ROOF,    &
+                            XTSNOW_ROOF, XASNOW_ROOF,    &
+                            LSNOW_IDEAL, ZSG1SNOW,       &
+                            ZSG2SNOW, ZHISTSNOW, ZAGESNOW )
+  DEALLOCATE(XWSNOW_ROOF)
+  DEALLOCATE(XRSNOW_ROOF)
+  DEALLOCATE(XTSNOW_ROOF)
+  DEALLOCATE(ZSG1SNOW)
+  DEALLOCATE(ZSG2SNOW)
+  DEALLOCATE(ZHISTSNOW)
+  DEALLOCATE(ZAGESNOW)                            
+  IF (LHOOK) CALL DR_HOOK('PREP_HOR_TEB_FIELD',1,ZHOOK_HANDLE)
   RETURN
 ELSE IF (HSURF=='SN_ROAD') THEN
-  CALL READ_PREP_TEB_SNOW(HPROGRAM,TSNOW_ROOF%SCHEME,TSNOW_ROAD%SCHEME)
+  CALL READ_PREP_TEB_SNOW(HPROGRAM,TSNOW_ROOF%SCHEME,TSNOW_ROOF%NLAYER,&
+                                   TSNOW_ROAD%SCHEME,TSNOW_ROAD%NLAYER,&
+                                   YFILE,YFILETYPE)
+  IF (LEN_TRIM(YFILE)>0 .AND. LEN_TRIM(YFILETYPE)>0) GUNIF = .FALSE.                                   
+  ALLOCATE(ZSG1SNOW(SIZE(XWSNOW_ROAD)))
+  ALLOCATE(ZSG2SNOW(SIZE(XWSNOW_ROAD)))
+  ALLOCATE(ZHISTSNOW(SIZE(XWSNOW_ROAD)))
+  ALLOCATE(ZAGESNOW(SIZE(XWSNOW_ROAD)))                                   
   CALL PREP_HOR_SNOW_FIELDS(HPROGRAM,HSURF,              &
-                             YFILE,YFILETYPE,ILUOUT,GUNIF,&
-                             1,                           &
-                             SIZE(XLAT),TSNOW_ROAD,       &
-                             XWSNOW_ROAD, XRSNOW_ROAD,    &
-                             XTSNOW_ROAD, XASNOW_ROAD     ) 
-  IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_TEB_FIELD:PREP_HOR_TEB_FIELD',1,ZHOOK_HANDLE)
+                            YFILE,YFILETYPE,ILUOUT,GUNIF,&
+                            1,                           &
+                            SIZE(XLAT),TSNOW_ROAD, TTIME,&
+                            XWSNOW_ROAD, XRSNOW_ROAD,    &
+                            XTSNOW_ROAD, XASNOW_ROAD,    &
+                            LSNOW_IDEAL, ZSG1SNOW,       &
+                            ZSG2SNOW, ZHISTSNOW, ZAGESNOW )
+  DEALLOCATE(XWSNOW_ROAD)
+  DEALLOCATE(XRSNOW_ROAD)
+  DEALLOCATE(XTSNOW_ROAD)
+  DEALLOCATE(ZSG1SNOW)
+  DEALLOCATE(ZSG2SNOW)
+  DEALLOCATE(ZHISTSNOW)
+  DEALLOCATE(ZAGESNOW)                               
+  IF (LHOOK) CALL DR_HOOK('PREP_HOR_TEB_FIELD',1,ZHOOK_HANDLE)
   RETURN
 END IF
 !
@@ -147,6 +153,8 @@ ELSE IF (YFILETYPE=='GRIB  ') THEN
   CALL PREP_TEB_EXTERN(HPROGRAM,HSURF,YFILE,YFILETYPE,ILUOUT,ZFIELDIN)
  ELSE IF (YFILETYPE=='BUFFER') THEN
   CALL PREP_TEB_BUFFER(HPROGRAM,HSURF,ILUOUT,ZFIELDIN)
+ ELSE
+  CALL ABOR1_SFX('PREP_HOR_TEB_FIELD: data file type not supported : '//YFILETYPE)
 END IF
 !
 !*      5.     Horizontal interpolation
@@ -196,7 +204,7 @@ END SELECT
 !
 DEALLOCATE(ZFIELDIN )
 DEALLOCATE(ZFIELDOUT)
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_TEB_FIELD:PREP_HOR_TEB_FIELD',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_TEB_FIELD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
@@ -220,7 +228,7 @@ REAL, DIMENSION(SIZE(PD2,1),SIZE(PD2,2)) :: ZD2 ! output grid
 REAL, DIMENSION(SIZE(PD2,1))             :: ZD  ! output total thickness
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_TEB_FIELD:INIT_FROM_REF_GRID',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INIT_FROM_REF_GRID',0,ZHOOK_HANDLE)
 ZD2(:,:) = 0.
 ZD (:)   = 0.
 !
@@ -234,7 +242,7 @@ DO JL=1,SIZE(PT1,2)
 END DO
 !
 CALL INTERP_GRID(ZD1,PT1,ZD2,PT2)
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_TEB_FIELD:INIT_FROM_REF_GRID',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INIT_FROM_REF_GRID',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE INIT_FROM_REF_GRID
 !-------------------------------------------------------------------------------------

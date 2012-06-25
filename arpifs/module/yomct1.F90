@@ -27,6 +27,7 @@ SAVE
 !     N1RES  :     "         "     "  RESTART WRITE-UP
 !     N1SFXHIS :   "         "     " SURFEX HISTORY WRITE-UP (0=FALSE)
 !     LRFILAF: .T. = CALL LFILAF : CATALOG FILE LFI
+!     LWRSPEC: .T. = write out spectral data on historical file
 
 INTEGER(KIND=JPIM) :: N1POS
 INTEGER(KIND=JPIM) :: N1HIS
@@ -42,6 +43,7 @@ INTEGER(KIND=JPIM) :: N1DHFD
 INTEGER(KIND=JPIM) :: N1CFU
 INTEGER(KIND=JPIM) :: N1SFXHIS
 LOGICAL :: LRFILAF
+LOGICAL :: LWRSPEC
 
 !     ------------------------------------------------------------------
 END MODULE YOMCT1

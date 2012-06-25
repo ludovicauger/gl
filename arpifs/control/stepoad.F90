@@ -18,7 +18,7 @@ SUBROUTINE STEPOAD(CDCONF)
 !   2 : configuration of ETRANSINVHAD inverse North/South Fourier tr. (LAM)
 !   3 : configuration of TRANSINVHAD  inverse Fourier transform
 !   3 : configuration of ETRANSINVHAD inverse East/West Fourier tr. (LAM)
-!   4 : configuration of GPCAD        grid point computations
+!   4 : configuration of SCAN2MAD     grid point computations
 !  (5 : configuration of POS          post processing           )
 !  (6 : configuration of OBS          grid point calculations for analysis)
 !   7 : configuration of TRANSDIRHAD  direct Fourier transform
@@ -49,18 +49,17 @@ SUBROUTINE STEPOAD(CDCONF)
 
 ! Modifications
 ! -------------
-!   C.Fischer: 01-03-14 merge Aladin with Arp/IFS version
-!   G. Radnoti: 01-03-15 Aladin spectral transform package
 !   J.Vivoda : 03-2002  PC schemes for NH dynamics (LPC_XXXX keys)
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
 !   K. Yessad (Sep 2010): organigramme simplification.
 !   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!   K. Yessad (Dec 2011): various contributions.
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCT0   , ONLY : NCONF     ,NSTART   ,NSTOP    ,LOPDIS   ,LELAM
+USE YOMCT0   , ONLY : LR2D     ,NSTART   ,NSTOP    ,LOPDIS   ,LELAM
 USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
@@ -83,7 +82,7 @@ CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
 TYPE(CONTROL_VECTOR) :: YL_ZVAGR
 INTEGER(KIND=JPIM) :: IJUM
 
-LOGICAL :: LLCPL, LL2D
+LOGICAL :: LLCPL
 
 REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -102,7 +101,7 @@ END INTERFACE
 #include "etransinvhad.intfb.h"
 #include "iopack.intfb.h"
 #include "opdis.intfb.h"
-#include "scan2had.intfb.h"
+#include "scan2mad.intfb.h"
 #include "spcmad.intfb.h"
 #include "spc2mad.intfb.h"
 #include "transdirhad.intfb.h"
@@ -133,8 +132,6 @@ IF (LOPDIS) THEN
   CALL OPDIS(CDCONF,'STEPOAD ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
 ENDIF
 
-LL2D= NCONF/100 == 2 .OR. NCONF/10 == 42 .OR. NCONF/10 == 52
-
 !        0.1   Define configurations for coupling LBC in LAM
 
 IF (LELAM) THEN
@@ -159,14 +156,15 @@ ENDIF
 !              ----------------------
 
 IF(CDCONF(9:9) /= '0')THEN
+
   IF (LELAM) THEN
-    IF (LL2D) THEN
+    IF (LR2D) THEN
       CALL ABOR1('STEPOAD : ESPC2MAD DOES NOT EXIST')
     ELSE
       CALL ESPCMAD(CDCONF(9:9))
     ENDIF
   ELSE
-    IF (LL2D) THEN
+    IF (LR2D) THEN
       CALL SPC2MAD(CDCONF(9:9))
     ELSE
       CALL SPCMAD(CDCONF(9:9))
@@ -205,7 +203,7 @@ ENDIF
 !             -----------------------
 
 IF(CDCONF(3:7) /= '00000') THEN
-  CALL SCAN2HAD(CDCONF)
+  CALL SCAN2MAD(CDCONF)
 ENDIF
 
 !     ------------------------------------------------------------------

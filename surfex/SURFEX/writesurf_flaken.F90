@@ -1,17 +1,4 @@
-!     ##########################
-      MODULE MODI_WRITESURF_FLAKE_n
-!     ##########################
-INTERFACE
-      SUBROUTINE WRITESURF_FLAKE_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-
-END SUBROUTINE WRITESURF_FLAKE_n
-!
-END INTERFACE
-END MODULE MODI_WRITESURF_FLAKE_n
-!
-!     ########################################
+!     #########
       SUBROUTINE WRITESURF_FLAKE_n(HPROGRAM)
 !     ########################################
 !
@@ -47,21 +34,22 @@ END MODULE MODI_WRITESURF_FLAKE_n
 !              ------------
 !
 USE MODD_FLAKE_n,  ONLY : XTS, TTIME    , &
-                           XT_SNOW       , &
-                           XT_ICE        , &
-                           XT_MNW        , &
-                           XT_WML        , &
-                           XT_BOT        , &
-                           XT_B1         , &
-                           XCT           , &
-                           XH_SNOW       , &
-                           XH_ICE        , &
-                           XH_ML         , &
-                           XH_B1         , &
-                           XZ0           , &
-                           XUSTAR 
+                            XT_SNOW       , &
+                            XT_ICE        , &
+                            XT_MNW        , &
+                            XT_WML        , &
+                            XT_BOT        , &
+                            XT_B1         , &
+                            XCT           , &
+                            XH_SNOW       , &
+                            XH_ICE        , &
+                            XH_ML         , &
+                            XH_B1         , &
+                            XZ0           , &
+                            XUSTAR  
 !
 USE MODI_WRITE_SURF
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -90,7 +78,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* water temperature
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_FLAKE_N:WRITESURF_FLAKE_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_FLAKE_N',0,ZHOOK_HANDLE)
 YRECFM='TS_WATER'
 YCOMMENT='TS_WATER (K)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XTS(:),IRESP,HCOMMENT=YCOMMENT)
@@ -157,7 +145,7 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XUSTAR(:),IRESP,HCOMMENT=YCOMMENT)
 YRECFM='DTCUR'
 YCOMMENT='s'
 CALL WRITE_SURF(HPROGRAM,YRECFM,TTIME,IRESP,HCOMMENT=YCOMMENT)
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_FLAKE_N:WRITESURF_FLAKE_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_FLAKE_N',1,ZHOOK_HANDLE)
 !
 
 !-------------------------------------------------------------------------------

@@ -1,7 +1,5 @@
 !     ######spl
-      SUBROUTINE COMPUTE_FRAC_ICE1D(HFRAC_ICE,PFRAC_ICE,PP,PT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      SUBROUTINE COMPUTE_FRAC_ICE1D(HFRAC_ICE,PFRAC_ICE,PT)
 !    ##########################################################
 !
 !
@@ -31,40 +29,50 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original         13/03/06
+!!      S. Riette        April 2011 optimisation
 !!
 !! --------------------------------------------------------------------------
 !       0. DECLARATIONS
 !          ------------
 !
-USE MODI_COMPUTE_FRAC_ICE3D
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+USE MODD_NEB, ONLY : XTMINMIX, XTMAXMIX
 !
 IMPLICIT NONE
 !
 !
 !*      0.1  declarations of arguments
 !
-CHARACTER*1         , INTENT(IN) :: HFRAC_ICE                                      
-REAL, DIMENSION(:), INTENT(IN) :: PP          ! Pressure
-REAL, DIMENSION(:), INTENT(IN) :: PT     ! theta(or theta tendency) to
-                                             ! transform into th (or tendency)
-REAL, DIMENSION(:), INTENT(INOUT) :: PFRAC_ICE                                             
-
-!               0.2  declaration of local variables
+CHARACTER*1       , INTENT(IN)    :: HFRAC_ICE  ! scheme to use
+REAL, DIMENSION(:), INTENT(IN)    :: PT         ! temperature
+REAL, DIMENSION(:), INTENT(INOUT) :: PFRAC_ICE  ! Ice fraction (1 for ice only, 0 for liquid only)
 !
+!               0.2  declaration of local variables
 ! 
-REAL, DIMENSION(1,1,SIZE(PT)) :: ZP,ZT,ZFRAC_ICE
-
-!------------------------------------------------------------------------
-!                1. INITIALISATION
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
+!               0.2  initialisation
+!
 IF (LHOOK) CALL DR_HOOK('COMPUTE_FRAC_ICE1D',0,ZHOOK_HANDLE)
-ZP(1,1,:)=PP(:)
-ZT(1,1,:)=PT(:)
-ZFRAC_ICE(1,1,:)=PFRAC_ICE(:)
-
-CALL COMPUTE_FRAC_ICE3D(HFRAC_ICE,ZFRAC_ICE,ZP,ZT)
-PFRAC_ICE(:)=ZFRAC_ICE(1,1,:)
+!
+!------------------------------------------------------------------------
+!                1. Compute FRAC_ICE
+!
+IF (HFRAC_ICE=='T') THEN !using Temperature
+  PFRAC_ICE(:) = ( XTMAXMIX - PT(:) ) / ( XTMAXMIX - XTMINMIX ) ! freezing interval
+  PFRAC_ICE(:) = MAX( 0., MIN(1., PFRAC_ICE(:) ) )
+ELSEIF (HFRAC_ICE=='N') THEN !No ice
+  PFRAC_ICE(:) = 0.
+ELSEIF (HFRAC_ICE=='S') THEN !Same as previous
+  !nothing to do
+ELSE
+  WRITE(*,*) ' STOP'
+  WRITE(*,*) ' INVALID OPTION IN COMPUTE_FRAC_ICE, HFRAC_ICE=',HFRAC_ICE
+  CALL ABORT
+  STOP
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('COMPUTE_FRAC_ICE1D',1,ZHOOK_HANDLE)
+
 END SUBROUTINE COMPUTE_FRAC_ICE1D

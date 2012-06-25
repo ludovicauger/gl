@@ -1,24 +1,4 @@
-!     #############################
-      MODULE MODI_READ_PREP_ISBA_CONF
-!     #############################
-INTERFACE
-      SUBROUTINE READ_PREP_ISBA_CONF(HPROGRAM,HVAR,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,OUNIF)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
-CHARACTER(LEN=7),  INTENT(IN)  :: HVAR     ! variable treated
-CHARACTER(LEN=28), INTENT(OUT) :: HFILE    ! file name
-CHARACTER(LEN=6),  INTENT(OUT) :: HFILETYPE! file type
-CHARACTER(LEN=28), INTENT(IN)  :: HATMFILE    ! atmospheric file name
-CHARACTER(LEN=6),  INTENT(IN)  :: HATMFILETYPE! atmospheric file type
-INTEGER,           INTENT(IN)  :: KLUOUT   ! logical unit of output listing
-LOGICAL,           INTENT(OUT) :: OUNIF    ! flag for prescribed uniform field
-!
-END SUBROUTINE READ_PREP_ISBA_CONF
-!
-END INTERFACE
-END MODULE MODI_READ_PREP_ISBA_CONF
-!
-!     #######################################################
+!     #########
       SUBROUTINE READ_PREP_ISBA_CONF(HPROGRAM,HVAR,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,OUNIF)
 !     #######################################################
 !
@@ -57,19 +37,22 @@ END MODULE MODI_READ_PREP_ISBA_CONF
 USE MODI_READ_PREP_SURF_ATM_CONF
 !
 USE MODN_PREP_ISBA
-USE MODD_PREP_ISBA,  ONLY : CFILE_ISBA, CTYPE, CFILE_HUG, CTYPE_HUG,            &
-                             CFILE_HUG_SURF, CFILE_HUG_ROOT, CFILE_HUG_DEEP,    &
-                             XHUG_SURF, XHUG_ROOT, XHUG_DEEP,                   &
-                             XHUGI_SURF, XHUGI_ROOT, XHUGI_DEEP,                &
-                             CFILE_TG, CTYPE_TG,                                &
-                             CFILE_TG_SURF, CFILE_TG_ROOT, CFILE_TG_DEEP,       &
-                             XTG_SURF, XTG_ROOT, XTG_DEEP 
-USE MODD_PREP_SNOW,  ONLY : XWSNOW, XTSNOW, XRSNOW, XASNOW
+USE MODD_PREP_ISBA,  ONLY : CFILE_ISBA, CTYPE, CFILE_HUG, CTYPE_HUG,           &
+                            CFILE_HUG_SURF, CFILE_HUG_ROOT, CFILE_HUG_DEEP,    &
+                            XHUG_SURF, XHUG_ROOT, XHUG_DEEP,                   &
+                            XHUGI_SURF, XHUGI_ROOT, XHUGI_DEEP,                &
+                            CFILE_TG, CTYPE_TG,                                &
+                            CFILE_TG_SURF, CFILE_TG_ROOT, CFILE_TG_DEEP,       &
+                            XTG_SURF, XTG_ROOT, XTG_DEEP,                      &  
+                            XWSNOW, XTSNOW, XRSNOW, XASNOW
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -89,18 +72,11 @@ LOGICAL,           INTENT(OUT) :: OUNIF       ! flag for prescribed uniform fiel
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears 
-                                    ! at the open of the file in LFI  routines 
-INTEGER           :: ILUNAM         ! Logical unit of namelist file
-!
-CHARACTER(LEN=28) :: YNAMELIST      ! namelist file
-!
-LOGICAL           :: GFOUND         ! Return code when searching namelist
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_ISBA_CONF:READ_PREP_ISBA_CONF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PREP_ISBA_CONF',0,ZHOOK_HANDLE)
 HFILE    = '                         '
 HFILETYPE    = '      '
 !
@@ -144,21 +120,24 @@ END IF
 SELECT CASE (HVAR)
   CASE ('WG     ','WGI    ')
     IF ( LEN_TRIM(CTYPE_HUG )>0       .AND. &
-          LEN_TRIM(CFILE_HUG_SURF)>0   .AND. &
-          LEN_TRIM(CFILE_HUG_ROOT)>0   .AND. &
-          LEN_TRIM(CFILE_HUG_DEEP)>0         ) THEN 
+           LEN_TRIM(CFILE_HUG_SURF)>0   .AND. &
+           LEN_TRIM(CFILE_HUG_ROOT)>0   .AND. &
+           LEN_TRIM(CFILE_HUG_DEEP)>0         ) THEN  
        HFILETYPE = CTYPE_HUG 
     END IF
     IF (HVAR=='WGI    ' .AND. HFILETYPE=='ASCLLV') THEN
        OUNIF = .TRUE.
-       IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_ISBA_CONF:READ_PREP_ISBA_CONF',1,ZHOOK_HANDLE)
+       IF (XHUGI_SURF==XUNDEF) XHUGI_SURF = 0.
+       IF (XHUGI_ROOT==XUNDEF) XHUGI_ROOT = 0.
+       IF (XHUGI_DEEP==XUNDEF) XHUGI_DEEP = 0.
+       IF (LHOOK) CALL DR_HOOK('READ_PREP_ISBA_CONF',1,ZHOOK_HANDLE)
        RETURN
     ENDIF
   CASE ('TG     ')
     IF ( LEN_TRIM(CTYPE_TG )>0       .AND. &
-          LEN_TRIM(CFILE_TG_SURF)>0   .AND. &
-          LEN_TRIM(CFILE_TG_ROOT)>0   .AND. &
-          LEN_TRIM(CFILE_TG_DEEP)>0         ) THEN 
+           LEN_TRIM(CFILE_TG_SURF)>0   .AND. &
+           LEN_TRIM(CFILE_TG_ROOT)>0   .AND. &
+           LEN_TRIM(CFILE_TG_DEEP)>0         ) THEN  
        HFILETYPE = CTYPE_TG 
     END IF
 END SELECT
@@ -169,7 +148,7 @@ END SELECT
 !  ------------------------------
 !
 SELECT CASE (HVAR)
-  CASE ('WG     ','WGI    ')
+  CASE ('WG     ')
     OUNIF = (XHUG_SURF/=XUNDEF) .OR. (XHUG_ROOT/=XUNDEF) .OR. (XHUG_DEEP/=XUNDEF)
     IF (OUNIF .AND. (XHUG_SURF==XUNDEF)) THEN
        WRITE(KLUOUT,*)'ONE OF XHUG_SURF, XHUG_ROOT OR XHUG_DEEP IS GIVEN'
@@ -184,6 +163,21 @@ SELECT CASE (HVAR)
        CALL ABOR1_SFX('READ_PREP_ISBA_CONF: XHUG_DEEP MUST BE SET')
     END IF
     !
+      CASE ('WGI    ')
+    OUNIF = (XHUGI_SURF/=XUNDEF) .OR. (XHUGI_ROOT/=XUNDEF) .OR. (XHUGI_DEEP/=XUNDEF)
+    IF (OUNIF .AND. (XHUGI_SURF==XUNDEF)) THEN
+       WRITE(KLUOUT,*)'ONE OF XHUGI_SURF, XHUGI_ROOT OR XHUGI_DEEP IS GIVEN'
+       CALL ABOR1_SFX('READ_PREP_ISBA_CONF: XHUGI_SURF MUST BE SET')
+    END IF
+    IF (OUNIF .AND. (XHUGI_ROOT==XUNDEF)) THEN
+       WRITE(KLUOUT,*)'ONE OF XHUGI_SURF, XHUGI_ROOT OR XHUGI_DEEP IS GIVEN'
+       CALL ABOR1_SFX('READ_PREP_ISBA_CONF: XHUGI_ROOT MUST BE SET')
+    END IF
+    IF (OUNIF .AND. (XHUGI_DEEP==XUNDEF)) THEN
+       WRITE(KLUOUT,*)'ONE OF XHUGI_SURF, XHUGI_ROOT OR XHUGI_DEEP IS GIVEN'
+       CALL ABOR1_SFX('READ_PREP_ISBA_CONF: XHUGI_DEEP MUST BE SET')
+    END IF
+   !
   CASE ('TG     ')
     OUNIF = (XTG_SURF/=XUNDEF)  .OR. (XTG_ROOT/=XUNDEF)  .OR. (XTG_DEEP/=XUNDEF)
     IF (OUNIF .AND. (XTG_SURF==XUNDEF)) THEN
@@ -199,27 +193,23 @@ SELECT CASE (HVAR)
        CALL ABOR1_SFX('READ_PREP_ISBA_CONF: XTG_DEEP MUST BE SET')
     END IF
     !
-!  CASE ('SN_VEG ')
-!    OUNIF = (XWSNOW/=XUNDEF) .OR. (XTSNOW/=XUNDEF) .OR. (XRSNOW/=XUNDEF) .OR. (XASNOW/=XUNDEF)
-!    IF (OUNIF .AND. (XWSNOW==XUNDEF)) THEN
-!       WRITE(KLUOUT,*)'ONE OF XWSNOW, XTSNOW, XRSNOW OR XASNOW IS GIVEN'
-!       CALL ABOR1_SFX('READ_PREP_ISBA_CONF: XWSNOW MUST BE SET')
-!    END IF
-!    IF (OUNIF .AND. (XTSNOW==XUNDEF)) THEN
-!       WRITE(KLUOUT,*)'ONE OF XWSNOW, XTSNOW, XRSNOW OR XASNOW IS GIVEN'
-!       CALL ABOR1_SFX('READ_PREP_ISBA_CONF: XTSNOW MUST BE SET')
-!    END IF
-!    IF (OUNIF .AND. (XRSNOW==XUNDEF)) THEN
-!       WRITE(KLUOUT,*)'ONE OF XWSNOW, XTSNOW, XRSNOW OR XASNOW IS GIVEN'
-!       CALL ABOR1_SFX('READ_PREP_ISBA_CONF: XRSNOW MUST BE SET')
-!    END IF
-!    IF (OUNIF .AND. (XASNOW==XUNDEF)) THEN
-!       WRITE(KLUOUT,*)'ONE OF XWSNOW, XTSNOW, XRSNOW OR XASNOW IS GIVEN'
-!       CALL ABOR1_SFX('READ_PREP_ISBA_CONF: XASNOW MUST BE SET')
-!    END IF
-    !
 END SELECT
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_ISBA_CONF:READ_PREP_ISBA_CONF',1,ZHOOK_HANDLE)
+!
+!-------------------------------------------------------------------------------
+!
+!* no file given ? nor specific value in namelist? One takes the default value.
+!
+IF (HFILETYPE=='      ' .AND. .NOT. OUNIF) THEN
+  IF (HVAR(1:2)/='ZS') WRITE(KLUOUT,*) 'NO FILE FOR FIELD ',HVAR, &
+                                        ': UNIFORM DEFAULT FIELD IS PRESCRIBED'
+  IF (HVAR(1:3)=='WGI') THEN
+    XHUGI_SURF = 0.
+    XHUGI_ROOT = 0.
+    XHUGI_DEEP = 0.
+  ENDIF                                     
+  OUNIF = .TRUE.
+END IF
+IF (LHOOK) CALL DR_HOOK('READ_PREP_ISBA_CONF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

@@ -1,19 +1,4 @@
-!     #############################
-      MODULE MODI_OPEN_NAMELIST_LFI
-!     #############################
-INTERFACE
-      SUBROUTINE OPEN_NAMELIST_LFI(HPROGRAM,KLUNAM,HFILE)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
-INTEGER,           INTENT(OUT) :: KLUNAM   ! logical unit of namelist
-CHARACTER(LEN=28), INTENT(IN)  :: HFILE ! FAII file to open
-!
-END SUBROUTINE OPEN_NAMELIST_LFI
-!
-END INTERFACE
-END MODULE MODI_OPEN_NAMELIST_LFI
-!
-!     #######################################################
+!     #########
       SUBROUTINE OPEN_NAMELIST_LFI(HPROGRAM,KLUNAM,HFILE)
 !     #######################################################
 !
@@ -48,8 +33,6 @@ END MODULE MODI_OPEN_NAMELIST_LFI
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODI_GET_LUOUT
-!
 USE MODI_OPEN_FILE_LFI
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -76,7 +59,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !* reading of namelist
 !  -------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_OPEN_NAMELIST_LFI:OPEN_NAMELIST_LFI',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('OPEN_NAMELIST_LFI',0,ZHOOK_HANDLE)
 IF (LEN_TRIM(HFILE)>0) THEN
   YNAM = HFILE
 ELSE
@@ -84,7 +67,7 @@ ELSE
 END IF
 !
 CALL OPEN_FILE_LFI(KLUNAM,YNAM,"FORMATTED  ","READ     ","      ","REWIND",IRESP)
-IF (LHOOK) CALL DR_HOOK('MODI_OPEN_NAMELIST_LFI:OPEN_NAMELIST_LFI',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('OPEN_NAMELIST_LFI',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE OPEN_NAMELIST_LFI

@@ -65,6 +65,8 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!      modified    20/07/2009 : E. Bazile Parameter for Wlcl XAW, XBW, for
 !!                         the temp. pert. and LSMOOTH. Default value are:
 !!                         XAW=0. XBW=1. XATPERT=0. XBTPERT=1. LSMOOTH=T
+!!      modified    30/01/2012 : F. Bouyssel. Remove Meso-Nh initialization
+!!                         inducing non-reproducibility under Open-MP
 !!
 !!    REFERENCE
 !!    ---------
@@ -231,7 +233,7 @@ ENDIF
 !             -------------------------------
 
   CALL INI_CONVPAR 
-  CALL INI_CONVPAR_SHAL
+!  CALL INI_CONVPAR_SHAL
   XA25=PA25
   XCRAD=PCRAD
   XCDEPTH=PCDEPTH

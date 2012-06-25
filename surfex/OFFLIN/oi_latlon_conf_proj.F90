@@ -1,6 +1,6 @@
 !      ###################################################
        SUBROUTINE OI_LATLON_CONF_PROJ(NDIM,PLAT0,PLON0,PRPK,PBETA,PLATOR,PLONOR, &
-                                      PX,PY,PLAT,PLON                       ) 
+                                       PX,PY,PLAT,PLON                       )  
 !      ###################################################
 !
 !!****  *LATLON_CONF_PROJ * - Routine to compute geographical coordinates
@@ -60,6 +60,7 @@
 !             ------------
 !
 USE MODD_CSTS,ONLY : XPI, XRADIUS
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -149,7 +150,7 @@ IF(PRPK /= 0.) THEN
   ZCLATOR = COS(ZRDSDG*ZLATOR)
   ZSLATOR = SIN(ZRDSDG*ZLATOR)
   ZRO0    = (XRADIUS/ZRPK)*(ABS(ZCLAT0))**(1.-ZRPK)     &
-           * ((1.+ZSLAT0)*ABS(ZCLATOR)/(1.+ZSLATOR))**ZRPK 
+            * ((1.+ZSLAT0)*ABS(ZCLATOR)/(1.+ZSLATOR))**ZRPK  
   ZGA0    = (ZRPK*(ZLONOR-ZLON0)-ZBETA)*ZRDSDG
   ZXP     = ZXBM0-ZRO0*SIN(ZGA0)
   ZYP     = ZYBM0+ZRO0*COS(ZGA0)
@@ -157,7 +158,7 @@ IF(PRPK /= 0.) THEN
 !*    2.2    Longitude
 !
   WHERE  (ABS(ZY(:)-ZYP) < ZEPSI    &
-      .AND.ABS(PX(:)-ZXP) < ZEPSI) 
+       .AND.ABS(PX(:)-ZXP) < ZEPSI)  
     ZATA(:) = 0.
   ELSEWHERE
     ZATA(:) = ATAN2(-(ZXP-PX(:)),(ZYP-ZY(:)))/ZRDSDG
@@ -169,7 +170,7 @@ IF(PRPK /= 0.) THEN
 !
   ZRO2(:) = (PX(:)-ZXP)**2+(ZY(:)-ZYP)**2
   ZT1     = (XRADIUS*(ABS(ZCLAT0))**(1.-ZRPK))**(2./ZRPK)   &
-           * (1+ZSLAT0)**2 
+            * (1+ZSLAT0)**2  
   ZT2(:)  = (ZRPK**2*ZRO2(:))**(1./ZRPK)
   !
   PLAT(:) = (XPI/2.-ACOS((ZT1-ZT2(:))/(ZT1+ZT2(:))))/ZRDSDG
@@ -199,7 +200,7 @@ ELSE
   ZYMI0(:) = PY(:)-ZYBM0
 !
   PLON(:) = (ZXMI0(:)*ZCGAM+ZYMI0(:)*ZSGAM)     &
-           / (ZRACLAT0*ZRDSDG)+PLONOR 
+            / (ZRACLAT0*ZRDSDG)+PLONOR  
 !
 !*  3.3       Latitude
 !

@@ -1,21 +1,4 @@
-!     #############################
-      MODULE MODI_READ_PREP_TEB_DATE_CONF
-!     #############################
-INTERFACE
-      SUBROUTINE READ_PREP_TEB_DATE_CONF(HPROGRAM,KLUOUT,TPTIME)
-!
-USE MODD_TYPE_DATE_SURF
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM    ! program calling TEB
-INTEGER,           INTENT(IN ) :: KLUOUT      ! logical unit of output listing
-TYPE (DATE_TIME),  INTENT(OUT) :: TPTIME      ! current date and time
-!
-END SUBROUTINE READ_PREP_TEB_DATE_CONF
-!
-END INTERFACE
-END MODULE MODI_READ_PREP_TEB_DATE_CONF
-!
-!     #######################################################
+!     #########
       SUBROUTINE READ_PREP_TEB_DATE_CONF(HPROGRAM,KLUOUT,TPTIME)
 !     #######################################################
 !
@@ -54,6 +37,7 @@ USE MODD_TYPE_DATE_SURF
 !
 USE MODN_PREP_TEB
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -65,6 +49,7 @@ IMPLICIT NONE
 CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM    ! program calling TEB
 INTEGER,           INTENT(IN)  :: KLUOUT      ! logical unit of output listing
 TYPE (DATE_TIME),  INTENT(OUT) :: TPTIME      ! current date and time
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 !
@@ -72,16 +57,15 @@ TYPE (DATE_TIME),  INTENT(OUT) :: TPTIME      ! current date and time
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_TEB_DATE_CONF:READ_PREP_TEB_DATE_CONF',0,ZHOOK_HANDLE)
 !
 TPTIME%TDATE%YEAR  = NYEAR
 TPTIME%TDATE%MONTH = NMONTH
 TPTIME%TDATE%DAY   = NDAY
+IF (LHOOK) CALL DR_HOOK('READ_PREP_TEB_DATE_CONF',0,ZHOOK_HANDLE)
 TPTIME%TIME       = XTIME
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_TEB_DATE_CONF:READ_PREP_TEB_DATE_CONF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PREP_TEB_DATE_CONF',1,ZHOOK_HANDLE)
 !
 !
 !------------------------------------------------------------------------------

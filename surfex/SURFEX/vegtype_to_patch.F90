@@ -1,23 +1,4 @@
-!#######################
-MODULE MODI_VEGTYPE_TO_PATCH
-!#######################
-!
-INTERFACE 
-!
-    FUNCTION VEGTYPE_TO_PATCH(IVEGTYPE,INPATCH ) RESULT(IPATCH_NB)
-!
-INTEGER,        INTENT(IN) :: IVEGTYPE !indices of vegetation type           
-INTEGER,        INTENT(IN) :: INPATCH  !total number of PATCHES used 
-INTEGER                    :: IPATCH_NB! PATCH index corresponding to the vegtype IVEGTYPE  
-!
-!
-   END FUNCTION VEGTYPE_TO_PATCH 
-
-END INTERFACE
-!
-END MODULE MODI_VEGTYPE_TO_PATCH
-!
-!   ####################################################
+!     #########
     FUNCTION VEGTYPE_TO_PATCH(IVEGTYPE,INPATCH ) RESULT(IPATCH_NB) 
 !   ####################################################
 !!
@@ -52,13 +33,16 @@ END MODULE MODI_VEGTYPE_TO_PATCH
 !               ------------
 !
 USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW,   &
-                                 NVT_C3, NVT_C4, NVT_IRR,      &
-                                 NVT_CONI, NVT_TREE, NVT_EVER, &
-                                 NVT_TROG, NVT_PARK, NVT_GRAS 
+                                  NVT_C3, NVT_C4, NVT_IRR,      &
+                                  NVT_CONI, NVT_TREE, NVT_EVER, &
+                                  NVT_TROG, NVT_PARK, NVT_GRAS  
+!
 !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -73,7 +57,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-----------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('MODI_VEGTYPE_TO_PATCH:VEGTYPE_TO_PATCH',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('VEGTYPE_TO_PATCH',0,ZHOOK_HANDLE)
 IF (INPATCH==1) THEN
 IPATCH_NB = 1 ! default case
 END IF
@@ -92,8 +76,8 @@ IF (INPATCH==3) THEN
    IF (IVEGTYPE== NVT_NO .OR. IVEGTYPE== NVT_ROCK .OR. IVEGTYPE== NVT_SNOW ) IPATCH_NB= 1
    IF (IVEGTYPE== NVT_TREE .OR. IVEGTYPE== NVT_CONI .OR. IVEGTYPE== NVT_EVER)  IPATCH_NB=2
    IF (IVEGTYPE== NVT_GRAS .OR. IVEGTYPE== NVT_TROG .OR. IVEGTYPE== NVT_PARK &
-   .OR. IVEGTYPE== NVT_C3   .OR. IVEGTYPE== NVT_C4   .OR. IVEGTYPE== NVT_IRR )&
-   IPATCH_NB=3 
+    .OR. IVEGTYPE== NVT_C3   .OR. IVEGTYPE== NVT_C4   .OR. IVEGTYPE== NVT_IRR )&
+    IPATCH_NB=3  
 END IF
 !
 !differenciation between irrigated crops and grassland and other low vegetation
@@ -101,7 +85,7 @@ IF (INPATCH==4) THEN
    IF (IVEGTYPE== NVT_NO .OR. IVEGTYPE== NVT_ROCK .OR. IVEGTYPE== NVT_SNOW ) IPATCH_NB= 1
    IF (IVEGTYPE== NVT_TREE .OR. IVEGTYPE== NVT_CONI .OR. IVEGTYPE== NVT_EVER)  IPATCH_NB=2
    IF (IVEGTYPE== NVT_GRAS .OR. IVEGTYPE== NVT_TROG .OR. &
-        IVEGTYPE== NVT_C3   .OR. IVEGTYPE== NVT_C4 )  IPATCH_NB=3 
+         IVEGTYPE== NVT_C3   .OR. IVEGTYPE== NVT_C4 )  IPATCH_NB=3  
    IF (IVEGTYPE ==  NVT_IRR .OR. IVEGTYPE ==  NVT_PARK)  IPATCH_NB=4
 END IF
 !
@@ -212,8 +196,7 @@ END IF
 IF (INPATCH>12) THEN
   CALL ABOR1_SFX('VEGTYPE_TO_PATCH: NPATCH BIGGER THAN 12 IS TOO LARGE')
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_VEGTYPE_TO_PATCH:VEGTYPE_TO_PATCH',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('VEGTYPE_TO_PATCH',1,ZHOOK_HANDLE)
 
 !
 END FUNCTION VEGTYPE_TO_PATCH
-

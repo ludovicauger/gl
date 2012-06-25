@@ -1,23 +1,4 @@
-!     ##########################
-      MODULE MODI_GET_MESH_DIM_LONLATVAL
-!     ##########################
-INTERFACE
-!
-      SUBROUTINE GET_MESH_DIM_LONLATVAL(KGRID_PAR,KL,PGRID_PAR,PDX,PDY)
-      
-!
-INTEGER,                         INTENT(IN)    :: KGRID_PAR ! size of PGRID_PAR
-INTEGER,                         INTENT(IN)    :: KL        ! number of points
-REAL,    DIMENSION(KGRID_PAR),   INTENT(IN)    :: PGRID_PAR ! grid parameters
-REAL,    DIMENSION(KL),          INTENT(OUT)   :: PDX       ! dimension in x dir. (meters)
-REAL,    DIMENSION(KL),          INTENT(OUT)   :: PDY       ! dimension in y dir. (meters)
-!
-END SUBROUTINE GET_MESH_DIM_LONLATVAL
-END INTERFACE
-END MODULE MODI_GET_MESH_DIM_LONLATVAL
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE GET_MESH_DIM_LONLATVAL(KGRID_PAR,KL,PGRID_PAR,PDX,PDY)
 !     ##############################################################
 !
@@ -51,6 +32,7 @@ USE MODD_CSTS, ONLY : XPI, XRADIUS
 !
 USE MODE_GRIDTYPE_LONLATVAL
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -78,7 +60,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_GET_MESH_DIM_LONLATVAL:GET_MESH_DIM_LONLATVAL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_MESH_DIM_LONLATVAL',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_LONLATVAL(PGRID_PAR,PX=ZX,PY=ZY,PDX=PDX,PDY=PDY      )
 !
 !---------------------------------------------------------------------------
@@ -95,7 +77,7 @@ CALL LATLON_LONLATVAL(ZX,ZY,ZLAT,ZLON)
 !
 PDX(:) = PDX(:) * (XPI / 180.) * XRADIUS * COS(ZLAT(:)*XPI/180.) 
 PDY(:) = PDY(:) * (XPI / 180.) * XRADIUS 
-IF (LHOOK) CALL DR_HOOK('MODI_GET_MESH_DIM_LONLATVAL:GET_MESH_DIM_LONLATVAL',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_MESH_DIM_LONLATVAL',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

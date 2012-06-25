@@ -1,127 +1,14 @@
-    MODULE MODI_DRAG 
-!
-!
-!
-INTERFACE
-!
-!
-    SUBROUTINE DRAG(HISBA, HSNOW_ISBA, HCPSURF,                        &
-                     PTG, PWG, PWGI,                                    &
-                     PEXNS, PEXNA, PTA, PVMOD, PQA, PRR, PSR,           &
-                     PPS, PRS, PVEG, PZ0, PZ0EFF, PZ0H,                 &
-                     PWFC, PWSAT, PPSNG, PPSNV, PZREF, PUREF,           &
-                     PDIRCOSZW, PDELTA, PRA,                            &
-                     PCH, PCD, PCDN, PRI, PHUG, PHUGI,                  &
-                     PHV, PHU, PCPS, PQS, PFFG, PFFV, PFF,              &
-                     PFFG_NOSNOW, PFFV_NOSNOW,                          &
-                     PLEG_DELTA, PLEGI_DELTA                            ) 
-!
-!
-!*      0.1    declarations of arguments 
-!
-!
-CHARACTER(LEN=*),     INTENT(IN)  :: HISBA      ! type of ISBA version:
-!                                               ! '2-L' (default)
-!                                               ! '3-L'
-!                                               ! 'DIF'
-CHARACTER(LEN=*),     INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow scheme
-!                                               !         (Douville et al. 1995)
-!                                               ! '3-L' = 3-L snow scheme (option)
-!                                               !         (Boone and Etchevers 2000)
-CHARACTER(LEN=*),     INTENT(IN)  :: HCPSURF    ! option for specific heat Cp:
-!                                               ! 'DRY' = dry Cp
-!                                               ! 'HUM' = Cp as a function of qs
-!
-REAL, DIMENSION(:), INTENT(IN)   :: PTG, PWG, PWGI, PEXNS
-!                                     PTG     = surface temperature
-!                                     PWG     = near-surface volumetric water content
-!                                     PWGI    = near-surface frozen volumetric water content
-!                                     PEXNS   = Exner function at the surface
-!
-REAL, DIMENSION(:), INTENT(IN)   :: PEXNA, PTA, PVMOD, PQA, PRR, PSR, PPS 
-!                                     near surface atmospheric variables
-!                                     PEXNA= Exner function
-!                                     PTA = 2m  temperature
-!                                     PVMOD = module of the horizontal wind
-!                                             NOTE it should be input as >= 1. (m)
-!                                     PQA = specific humidity
-!                                     PPS = surface pressure
-!                                     PRR = rain rate    
-!                                     PSR = snow rate
-!
-REAL, DIMENSION(:), INTENT(IN)   :: PRS, PVEG, PZ0, PZ0H, PZ0EFF
-REAL, DIMENSION(:), INTENT(IN)   :: PWFC, PWSAT, PPSNG, PPSNV, PZREF, PUREF
-!                                     PRS  = stomatal resistance
-!                                     PVEG = vegetation fraction
-!                                     PZ0  = roughness length for momentum
-!                                     PZ0H = roughness length for heat
-!                                     PZ0EFF= effective roughness length
-!                                     PWFC  = field capacity volumetric water content
-!                                     PWSAT = volumetric water content at saturation
-!                                     PPSNG = fraction of the bare ground covered
-!                                             by snow
-!                                     PPSNV = fraction of the vegetation covered
-!                                             by snow
-!                                     PZREF = reference height of the first
-!                                             atmospheric level 
-!                                     PUREF = reference height of the wind
-!                                             NOTE this is different from ZZREF
-!                                             ONLY in stand-alone/forced mode,
-!                                             NOT when coupled to a model (MesoNH)
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PDELTA
-!                                     PDELTA = fraction of the foliage covered
-!                                              by intercepted water
-REAL, DIMENSION(:), INTENT(IN)    :: PDIRCOSZW
-! Cosinus of the angle between the normal to the surface and the vertical
-REAL, DIMENSION(:), INTENT(INOUT) :: PRA
-!                                      aerodynamic surface resistance
-REAL, DIMENSION(:), INTENT(INOUT) :: PCPS
-!                                      specific heat at surface
-!
-REAL, DIMENSION(:), INTENT(OUT)  :: PCH, PCD, PCDN, PRI
-!                                     PCH = drag coefficient for heat
-!                                     PCD = drag coefficient for momentum
-!                                     PCDN= neutral drag coefficient for momentum
-!                                     PRI = Richardson number
-!
-REAL, DIMENSION(:), INTENT(OUT)  :: PHUG, PHUGI, PHV, PHU, PQS, PLEG_DELTA, PLEGI_DELTA
-!                                     PHUG  = ground relative humidity
-!                                     PHUGI = ground (ice) relative humidity
-!                                     PHV = Halstead coefficient
-!                                     PHU = relative humidity at the surface
-!                                     PQS = humidity at surface
-!                                     PLEG_DELTA  = soil evaporation delta fn
-!                                     PLEGI_DELTA = soil sublimation delta fn
-!
-REAL, DIMENSION(:), INTENT(IN)   :: PFFV, PFF, PFFG, PFFG_NOSNOW, PFFV_NOSNOW
-!                                   PFFG = Floodplain fraction over ground
-!                                   PFFV = Floodplain fraction over vegetation
-!                                   PFF  = Floodplain fraction at the surface
-!
-!
-END SUBROUTINE DRAG
-!
-!
-! 
-END INTERFACE
-!
-!
-!
-END MODULE MODI_DRAG
-!
-!
-!   ############################################################################
-    SUBROUTINE DRAG(HISBA, HSNOW_ISBA, HCPSURF,                        &
-                     PTG, PWG, PWGI,                                    &
-                     PEXNS, PEXNA, PTA, PVMOD, PQA, PRR, PSR,           &
-                     PPS, PRS, PVEG, PZ0, PZ0EFF, PZ0H,                 &
-                     PWFC, PWSAT, PPSNG, PPSNV, PZREF, PUREF,           &
-                     PDIRCOSZW, PDELTA, PRA,                            &
-                     PCH, PCD, PCDN, PRI, PHUG, PHUGI,                  &
-                     PHV, PHU, PCPS, PQS, PFFG, PFFV, PFF,              &
-                     PFFG_NOSNOW, PFFV_NOSNOW,                          &
-                     PLEG_DELTA, PLEGI_DELTA                            ) 
+!     #########
+    SUBROUTINE DRAG(HISBA, HSNOW_ISBA, HCPSURF,                          &
+                      PTG, PWG, PWGI,                                    &
+                      PEXNS, PEXNA, PTA, PVMOD, PQA, PRR, PSR,           &
+                      PPS, PRS, PVEG, PZ0, PZ0EFF, PZ0H,                 &
+                      PWFC, PW33, PWSAT, PPSNG, PPSNV, PZREF, PUREF,     &
+                      PDIRCOSZW, PDELTA, PF5, PRA,                       &
+                      PCH, PCD, PCDN, PRI, PHUG, PHUGI,                  &
+                      PHV, PHU, PCPS, PQS, PFFG, PFFV, PFF,              &
+                      PFFG_NOSNOW, PFFV_NOSNOW,                          &
+                      PLEG_DELTA, PLEGI_DELTA                            )  
 !   ############################################################################
 !
 !!****  *DRAG*  
@@ -182,15 +69,16 @@ END MODULE MODI_DRAG
 !!      (B.Decharme) 03/06/08 flooding scheme
 !!      (A.Boone)    03/15/10 Add delta fnctions to force LEG ans LEGI=0
 !!                            when hug(i)Qsat < Qa and Qsat > Qa
+!!      (A.Boone)    21/11/11 Add Rs_max limit for dry conditions with Etv
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
 !               ------------
 !
 USE MODD_CSTS,     ONLY : XPI, XCPD, XCPV
-USE MODD_ISBA_PAR, ONLY : XWGMIN
+USE MODD_ISBA_PAR, ONLY : XWGMIN, XRS_MAX
 USE MODD_SURF_ATM, ONLY : LDRAG_COEF_ARP, XRIMAX, LRRGUST_ARP, XRRSCALE,   &
-                           XRRGAMMA, XUTILGUST, LCPL_ARP 
+                            XRRGAMMA, XUTILGUST, LCPL_ARP  
 !
 USE MODI_SURFACE_RI
 USE MODI_SURFACE_AERO_COND
@@ -199,6 +87,7 @@ USE MODI_SURFACE_CDCH_1DARP
 USE MODI_WIND_THRESHOLD
 !
 USE MODE_THERMOS
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -238,13 +127,14 @@ REAL, DIMENSION(:), INTENT(IN)   :: PEXNA, PTA, PVMOD, PQA, PRR, PSR, PPS
 !                                     PSR = snow rate             
 !
 REAL, DIMENSION(:), INTENT(IN)   :: PRS, PVEG, PZ0, PZ0H, PZ0EFF
-REAL, DIMENSION(:), INTENT(IN)   :: PWFC, PWSAT, PPSNG, PPSNV, PZREF, PUREF
+REAL, DIMENSION(:), INTENT(IN)   :: PWFC, PW33, PWSAT, PPSNG, PPSNV, PZREF, PUREF
 !                                     PRS = stomatal resistance
 !                                     PVEG = vegetation fraction
 !                                     PZ0  = roughness length for momentum
 !                                     PZ0H = roughness length for heat
 !                                     PZ0EFF= effective roughness length
 !                                     PWFC = field capacity volumetric water content
+!                                     PW33 = volumetric water content at -0.33 bar
 !                                     PWSAT = volumetric water content at saturation
 !                                     PPSNG = fraction of the bare ground covered
 !                                             by snow
@@ -260,6 +150,8 @@ REAL, DIMENSION(:), INTENT(IN)   :: PWFC, PWSAT, PPSNG, PPSNV, PZREF, PUREF
 REAL, DIMENSION(:), INTENT(IN)    :: PDELTA
 !                                     PDELTA = fraction of the foliage covered
 !                                              by intercepted water
+REAL, DIMENSION(:), INTENT(IN)    :: PF5
+!                                     PF5 = water stress function for Hv
 REAL, DIMENSION(:), INTENT(IN)    :: PDIRCOSZW 
 ! Cosinus of the angle between the normal to the surface and the vertical
 REAL, DIMENSION(:), INTENT(INOUT) :: PRA
@@ -295,24 +187,26 @@ REAL, DIMENSION(:), INTENT(IN)   :: PFFV, PFF, PFFG, PFFG_NOSNOW, PFFV_NOSNOW
 !
 REAL, DIMENSION(SIZE(PTG)) :: ZQSAT,           &
 !                                              ZQSAT = specific humidity at saturation
-                                ZAC,            &
+                                 ZAC,            &
 !                                              ZAC = aerodynamical conductance
-                                ZWFC,           &
+                                 ZWFC, ZWFC0,    &
 !                                              ZWFC = field capacity in presence of ice
-                                ZVMOD,          &
+                                 ZVMOD,          &
 !                                              ZVMOD = wind modulus with minimum threshold
-                                 ZFP,           &
+                                  ZFP,           &
 !                                              ZFP = working variable                               
-                                ZRRCOR 
+                                 ZZHV,           &
+!                                              ZZHV = condensation delta fn for Hv
+                                 ZRRCOR 
+!                                              ZRRCOR = correction of CD, CH, CDN due to moist-gustiness
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!                                              ZRRCOR = correction of CD, CH, CDN due to moist-gustiness                               
-
 !-------------------------------------------------------------------------------
 !
 !*       0.     Initialization:
 !               ---------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_DRAG:DRAG',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DRAG',0,ZHOOK_HANDLE)
 PCH(:)   =0.
 PCD(:)   =0.
 PHUG(:)  =0.
@@ -322,6 +216,7 @@ PHU(:)   =0.
 !
 ZQSAT(:)    =0.
 ZWFC(:)     =0.
+ZWFC0(:)    =0.
 PRI(:)      =0.
 !
 ZVMOD = WIND_THRESHOLD(PVMOD,PUREF)
@@ -335,12 +230,17 @@ ZVMOD = WIND_THRESHOLD(PVMOD,PUREF)
 !                                         the superficial soil moisture and the
 !                                         field capacity of the ground
 !
+IF(HISBA == 'DIF')THEN
+  ZWFC0(:)=PW33(:)
+ELSE
+  ZWFC0(:)=PWFC(:)
+ENDIF
 !
-ZWFC(:)  = PWFC(:)*(PWSAT(:)-PWGI(:))/PWSAT(:)
+ZWFC(:)  = ZWFC0(:)*(PWSAT(:)-PWGI(:))/PWSAT(:)
 !
 PHUG(:)  = 0.5 * ( 1.-COS(XPI*MIN((PWG(:)-XWGMIN) /ZWFC(:),1.)) )
 
-ZWFC(:)  = PWFC(:)*MAX(XWGMIN, PWSAT(:)-PWG(:))/PWSAT(:)
+ZWFC(:)  = ZWFC0(:)*MAX(XWGMIN, PWSAT(:)-PWG(:))/PWSAT(:)
 !
 PHUGI(:) = 0.5 * ( 1.-COS(XPI*MIN(PWGI(:)/ZWFC(:),1.)) )
 !
@@ -386,8 +286,11 @@ END WHERE
 !*       3.     HALSTEAD COEFFICIENT (RELATIVE HUMIDITY OF THE VEGETATION)
 !               ----------------------------------------------------------
 !
-PHV(:) = 1. - MAX(0.,SIGN(1.,ZQSAT(:)-PQA(:)))        &
-            *PRS(:)*(1.-PDELTA(:)) / (PRA(:)+PRS(:)) 
+ZZHV(:)       = MAX(0.,SIGN(1.,ZQSAT(:)-PQA(:))) ! condensation on foilage if = 1
+!
+PHV(:)        = PDELTA(:) + (1.- PDELTA(:))*                                    &
+                ( PRA(:) + PRS(:)*(1.0 - ZZHV(:)) )*                            &
+                ( (1/(PRA(:)+PRS(:))) - (ZZHV(:)*(1.-PF5(:))/(PRA(:)+XRS_MAX)) )
 !
 !-------------------------------------------------------------------------------
 !
@@ -399,20 +302,20 @@ IF(HSNOW_ISBA == '3-L' .OR. HSNOW_ISBA == 'CRO' .OR. HISBA == 'DIF')THEN
 ! For explicit snow, humidity HERE only over snow-free region:
 !
    PQS(:) =( (1.-PVEG(:))*(1.-PFFG_NOSNOW(:))*(PWG(:) /(PWG(:)+PWGI(:)))*PHUG (:)   &
-            + (1.-PVEG(:))*(1.-PFFG_NOSNOW(:))*(PWGI(:)/(PWG(:)+PWGI(:)))*PHUGI(:)   &
-            +     PVEG(:) *(1.-PFFV_NOSNOW(:))*    PHV(:)                            &
-            + ((1.-PVEG(:))*PFFG_NOSNOW(:)+PVEG(:)*PFFV_NOSNOW(:)))*ZQSAT(:)         &
-            +     PVEG(:) *(1.-PFFV_NOSNOW(:))*(1.-PHV(:))*PQA(:) 
+             + (1.-PVEG(:))*(1.-PFFG_NOSNOW(:))*(PWGI(:)/(PWG(:)+PWGI(:)))*PHUGI(:)   &
+             +     PVEG(:) *(1.-PFFV_NOSNOW(:))*    PHV(:)                            &
+             + ((1.-PVEG(:))*PFFG_NOSNOW(:)+PVEG(:)*PFFV_NOSNOW(:)))*ZQSAT(:)         &
+             +     PVEG(:) *(1.-PFFV_NOSNOW(:))*(1.-PHV(:))*PQA(:)  
 !
 ELSE
 !
    PQS(:) =( (1.-PVEG(:))*(1.-PPSNG(:)-PFFG(:))*(PWG(:) /(PWG(:)+PWGI(:)))*PHUG (:)  &
-            + (1.-PVEG(:))*(1.-PPSNG(:)-PFFG(:))*(PWGI(:)/(PWG(:)+PWGI(:)))*PHUGI(:)  &
-            + (1.-PVEG(:))*    PPSNG(:)                                               &
-            +     PVEG(:) *(1.-PPSNV(:)-PFFV(:))*PHV(:)                               &
-            +     PVEG(:) *    PPSNV(:)                                               &
-            +     PFF(:)                            )*ZQSAT(:)                        &
-            +     PVEG(:) *(1.-PPSNV(:)-PFFV(:))*(1.-PHV(:))*PQA(:) 
+             + (1.-PVEG(:))*(1.-PPSNG(:)-PFFG(:))*(PWGI(:)/(PWG(:)+PWGI(:)))*PHUGI(:)  &
+             + (1.-PVEG(:))*    PPSNG(:)                                               &
+             +     PVEG(:) *(1.-PPSNV(:)-PFFV(:))*PHV(:)                               &
+             +     PVEG(:) *    PPSNV(:)                                               &
+             +     PFF(:)                            )*ZQSAT(:)                        &
+             +     PVEG(:) *(1.-PPSNV(:)-PFFV(:))*(1.-PHV(:))*PQA(:)  
 !
 ENDIF
 !
@@ -435,7 +338,7 @@ ENDIF
 !               ----------------------------------------------
 !
 CALL SURFACE_RI(PTG, PQS, PEXNS, PEXNA, PTA, PQA,                    &
-                 PZREF, PUREF, PDIRCOSZW, PVMOD, PRI                  ) 
+                  PZREF, PUREF, PDIRCOSZW, PVMOD, PRI                  )  
 !
 !-------------------------------------------------------------------------------
 !
@@ -451,7 +354,7 @@ PRI(:) = MIN(PRI(:),XRIMAX)
 IF (LDRAG_COEF_ARP) THEN
 
    CALL SURFACE_CDCH_1DARP(PZREF, PZ0EFF, PZ0H, ZVMOD, PTA, PTG, &
-                            PQA, PQS, PCD, PCDN, PCH              ) 
+                             PQA, PQS, PCD, PCDN, PCH              )  
    PRA(:) = 1. / ( PCH(:) * ZVMOD(:) )
 
 ELSE
@@ -481,7 +384,7 @@ IF (LRRGUST_ARP) THEN
 
    ZFP(:)=MAX(0.0,PRR(:)+PSR(:))
    ZRRCOR(:)=SQRT(1.0+((((ZFP(:)/(ZFP(:)+XRRSCALE))**XRRGAMMA)*XUTILGUST)**2) &
-      /(PCD(:)*ZVMOD(:)**2)) 
+       /(PCD(:)*ZVMOD(:)**2))  
 
    PCD  = PCD  * ZRRCOR
    PCH  = PCH  * ZRRCOR
@@ -496,9 +399,11 @@ ENDIF
 !               ----------------------------------------------------------
 !
 !
-PHV(:) = 1. - MAX(0.,SIGN(1.,ZQSAT(:)-PQA(:)))        &
-            *PRS(:)*(1.-PDELTA(:)) / (PRA(:)+PRS(:)) 
-IF (LHOOK) CALL DR_HOOK('MODI_DRAG:DRAG',1,ZHOOK_HANDLE)
+PHV(:)        = PDELTA(:) + (1.- PDELTA(:))*                                       &
+                ( PRA(:) + PRS(:)*(1.0 - ZZHV(:)) )*                               &
+                ( (1/(PRA(:)+PRS(:))) - (ZZHV(:)*(1.-PF5(:))/(PRA(:)+XRS_MAX)) )
+!                
+IF (LHOOK) CALL DR_HOOK('DRAG',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

@@ -133,12 +133,15 @@ END MODULE MODI_AV_PGD
 !            -----------
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_DATA_COVER,     ONLY : XDATA_NATURE, XDATA_SEA, XDATA_WATER, XDATA_TOWN, &
-                                 XDATA_BLD, XDATA_GARDEN, XDATA_VEGTYPE 
+USE MODD_DATA_COVER,     ONLY : XDATA_SEA, XDATA_WATER, XDATA_VEGTYPE  
+USE MODD_DATA_COVER_n,   ONLY : XDATA_NATURE, XDATA_TOWN, XDATA_BLD, XDATA_GARDEN
 USE MODD_DATA_COVER_PAR, ONLY : NVT_TREE, NVT_CONI, NVT_EVER, XCDREF
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -228,15 +231,15 @@ DO JCOVER=1,ICOVER
        CASE('TRE')
          PFIELD(:)=0.
          ZWEIGHT=XDATA_NATURE(JCOVER) * (  XDATA_VEGTYPE(JCOVER,NVT_TREE) &
-                                          + XDATA_VEGTYPE(JCOVER,NVT_EVER) &
-                                          + XDATA_VEGTYPE(JCOVER,NVT_CONI) ) 
+                                           + XDATA_VEGTYPE(JCOVER,NVT_EVER) &
+                                           + XDATA_VEGTYPE(JCOVER,NVT_CONI) )  
 
        CASE('GRT')
          PFIELD(:)=0.
          ZWEIGHT=XDATA_TOWN(JCOVER) * XDATA_GARDEN(JCOVER) &
-                        * (  XDATA_VEGTYPE(JCOVER,NVT_TREE) &
-                           + XDATA_VEGTYPE(JCOVER,NVT_EVER) &
-                           + XDATA_VEGTYPE(JCOVER,NVT_CONI) ) 
+                         * (  XDATA_VEGTYPE(JCOVER,NVT_TREE) &
+                            + XDATA_VEGTYPE(JCOVER,NVT_EVER) &
+                            + XDATA_VEGTYPE(JCOVER,NVT_CONI) )  
 
        CASE DEFAULT
          CALL ABOR1_SFX('AV_PGD_1D: WEIGHTING FUNCTION NOT ALLOWED '//HSFTYPE)
@@ -410,15 +413,18 @@ END SUBROUTINE AV_PGD_1D
 !            -----------
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_DATA_COVER,     ONLY : XDATA_NATURE, XDATA_SEA, XDATA_WATER, XDATA_TOWN, &
-                                 XDATA_BLD, XDATA_GARDEN, XDATA_VEGTYPE, XDATA_VEG, XDATA_LAI 
+USE MODD_DATA_COVER,     ONLY : XDATA_SEA, XDATA_WATER, XDATA_VEGTYPE, XDATA_VEG, XDATA_LAI  
+USE MODD_DATA_COVER_n,   ONLY : XDATA_NATURE, XDATA_TOWN, XDATA_BLD, XDATA_GARDEN
 USE MODD_DATA_COVER_PAR, ONLY : NVT_TREE, NVT_CONI, NVT_EVER, NVEGTYPE, XCDREF
 !
 USE MODI_VEGTYPE_TO_PATCH 
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -494,8 +500,9 @@ END IF
 !
 PFIELD(:,:)=XUNDEF
 !
-ZWORK(:,:)=0.
-ZSUM_COVER_WEIGHT_PATCH(:,:)=0.
+ZWORK(:,:) = 0.
+ZWEIGHT(:,:) = 0.0
+ZSUM_COVER_WEIGHT_PATCH(:,:) = 0.
 !
 DO JVEGTYPE=1,NVEGTYPE
   PATCH_LIST(JVEGTYPE) = VEGTYPE_TO_PATCH (JVEGTYPE, IPATCH)
@@ -522,25 +529,37 @@ SELECT CASE (HSFTYPE)
    CASE('VEG')
      DO JVEGTYPE=1,NVEGTYPE
        ZWEIGHT(:,JVEGTYPE)=XDATA_NATURE(:)*XDATA_VEGTYPE(:,JVEGTYPE)*&
-                          XDATA_VEG(:,KDECADE,JVEGTYPE) 
+                           XDATA_VEG(:,KDECADE,JVEGTYPE)  
      END DO
 
    CASE('GRV')
      DO JVEGTYPE=1,NVEGTYPE  
        ZWEIGHT(:,JVEGTYPE)=XDATA_TOWN(:)*XDATA_GARDEN(:)*XDATA_VEGTYPE(:,JVEGTYPE)* &
-                            XDATA_VEG(:,KDECADE,JVEGTYPE) 
+                             XDATA_VEG(:,KDECADE,JVEGTYPE)  
      END DO
+
+   CASE('DVG') ! for diffusion scheme only
+     DO JVEGTYPE=1,NVEGTYPE
+       WHERE ( SUM(XDATA_LAI(:,:,JVEGTYPE),2) .GT. 0.0) &
+         ZWEIGHT(:,JVEGTYPE)=XDATA_NATURE(:)*XDATA_VEGTYPE(:,JVEGTYPE)
+     END DO     
+
+   CASE('GDV') ! for diffusion scheme only
+     DO JVEGTYPE=1,NVEGTYPE
+       WHERE ( SUM(XDATA_LAI(:,:,JVEGTYPE),2) .GT. 0.0) &
+         ZWEIGHT(:,JVEGTYPE)=XDATA_TOWN(:)*XDATA_GARDEN(:)*XDATA_VEGTYPE(:,JVEGTYPE)
+     END DO     
 
    CASE('LAI')
      DO JVEGTYPE=1,NVEGTYPE
        ZWEIGHT(:,JVEGTYPE)=XDATA_NATURE(:)*XDATA_VEGTYPE(:,JVEGTYPE)*&
-                          XDATA_LAI(:,KDECADE,JVEGTYPE) 
+                           XDATA_LAI(:,KDECADE,JVEGTYPE)  
      END DO
      
    CASE('GRL')
      DO JVEGTYPE=1,NVEGTYPE  
        ZWEIGHT(:,JVEGTYPE)=XDATA_TOWN(:)*XDATA_GARDEN(:)*XDATA_VEGTYPE(:,JVEGTYPE)* &
-                            XDATA_LAI(:,KDECADE,JVEGTYPE) 
+                             XDATA_LAI(:,KDECADE,JVEGTYPE)  
      END DO
 
     CASE('TRE')
@@ -636,7 +655,7 @@ DO JCOVER=1,ICOVER
           ZCOVER_WEIGHT(JJ,JVEGTYPE) =  PCOVER(JJ,JCOVER) * ZWEIGHT(JCOVER,JVEGTYPE)      
           ZSUM_COVER_WEIGHT_PATCH(JJ,JPATCH) =  ZSUM_COVER_WEIGHT_PATCH(JJ,JPATCH)+ ZCOVER_WEIGHT(JJ,JVEGTYPE)
           ZWORK(JJ,JPATCH)= ZWORK(JJ,JPATCH) + 1./(LOG(ZDZ(JJ,JPATCH)/ ZDATA(JVEGTYPE)))**2    &
-                             * ZCOVER_WEIGHT(JJ,JVEGTYPE) 
+                              * ZCOVER_WEIGHT(JJ,JVEGTYPE)  
         ENDDO
       END DO   
 !
@@ -779,12 +798,15 @@ END SUBROUTINE AV_PATCH_PGD_1D
 !            -----------
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_DATA_COVER,     ONLY : XDATA_NATURE, XDATA_SEA, XDATA_WATER, XDATA_TOWN, &
-                                 XDATA_BLD, XDATA_GARDEN, XDATA_VEGTYPE 
+USE MODD_DATA_COVER,     ONLY : XDATA_SEA, XDATA_WATER, XDATA_VEGTYPE  
+USE MODD_DATA_COVER_n,   ONLY : XDATA_NATURE, XDATA_TOWN, XDATA_BLD, XDATA_GARDEN                                  
 USE MODD_DATA_COVER_PAR, ONLY : NVT_TREE, NVT_CONI, NVT_EVER, XCDREF
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -874,15 +896,15 @@ DO JCOVER=1,ICOVER
        CASE('TRE')
          PFIELD(:,:)=0.
          ZWEIGHT=XDATA_NATURE(JCOVER) * (  XDATA_VEGTYPE(JCOVER,NVT_TREE) &
-                                          + XDATA_VEGTYPE(JCOVER,NVT_EVER) &
-                                          + XDATA_VEGTYPE(JCOVER,NVT_CONI) ) 
+                                           + XDATA_VEGTYPE(JCOVER,NVT_EVER) &
+                                           + XDATA_VEGTYPE(JCOVER,NVT_CONI) )  
 
        CASE('GRT')
          PFIELD(:,:)=0.
          ZWEIGHT=XDATA_TOWN (JCOVER) * XDATA_GARDEN(JCOVER)  &
-                         * (  XDATA_VEGTYPE(JCOVER,NVT_TREE)  &
-                            + XDATA_VEGTYPE(JCOVER,NVT_EVER)  &
-                            + XDATA_VEGTYPE(JCOVER,NVT_CONI) ) 
+                          * (  XDATA_VEGTYPE(JCOVER,NVT_TREE)  &
+                             + XDATA_VEGTYPE(JCOVER,NVT_EVER)  &
+                             + XDATA_VEGTYPE(JCOVER,NVT_CONI) )  
 
        CASE DEFAULT
          CALL ABOR1_SFX('AV_PGD: WEIGHTING FUNCTION NOT ALLOWED')
@@ -1056,15 +1078,18 @@ END SUBROUTINE AV_PGD
 !            -----------
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_DATA_COVER,     ONLY : XDATA_NATURE, XDATA_SEA, XDATA_WATER, XDATA_TOWN, &
-                                 XDATA_BLD, XDATA_GARDEN, XDATA_VEGTYPE, XDATA_VEG, XDATA_LAI 
+USE MODD_DATA_COVER,     ONLY : XDATA_SEA, XDATA_WATER, XDATA_VEGTYPE, XDATA_VEG, XDATA_LAI  
+USE MODD_DATA_COVER_n,   ONLY : XDATA_NATURE, XDATA_TOWN, XDATA_BLD, XDATA_GARDEN
 USE MODD_DATA_COVER_PAR, ONLY : NVT_TREE, NVT_CONI, NVT_EVER, NVEGTYPE, XCDREF
 !
 USE MODI_VEGTYPE_TO_PATCH 
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -1092,8 +1117,6 @@ INTEGER :: JCOVER  ! loop on cover classes
 INTEGER :: JVEGTYPE! loop on vegtype
 INTEGER :: IPATCH  ! number of patches
 INTEGER :: JPATCH  ! PATCH index
-!
-
 !
 REAL, DIMENSION(NVEGTYPE)                                    :: ZWEIGHT
 REAL, DIMENSION(SIZE(PCOVER,1),SIZE(PCOVER,2),NVEGTYPE)      :: ZCOVER_WEIGHT
@@ -1159,25 +1182,39 @@ DO JCOVER=1,ICOVER
      CASE('VEG')
        DO JVEGTYPE=1,NVEGTYPE  
          ZWEIGHT(JVEGTYPE)=XDATA_NATURE(JCOVER)*XDATA_VEGTYPE(JCOVER,JVEGTYPE)*&
-                            XDATA_VEG(JCOVER,KDECADE,JVEGTYPE) 
+                             XDATA_VEG(JCOVER,KDECADE,JVEGTYPE)  
        END DO
 
      CASE('GRV')
        DO JVEGTYPE=1,NVEGTYPE  
          ZWEIGHT(JVEGTYPE)=XDATA_TOWN(JCOVER)*XDATA_GARDEN(JCOVER)*XDATA_VEGTYPE(JCOVER,JVEGTYPE)*&
-                            XDATA_VEG(JCOVER,KDECADE,JVEGTYPE) 
+                             XDATA_VEG(JCOVER,KDECADE,JVEGTYPE)  
        END DO
+
+     CASE('DVG') ! average only on vegetated area
+       ZWEIGHT(:) = 0.0
+       DO JVEGTYPE=1,NVEGTYPE
+         IF ( SUM(XDATA_LAI(JCOVER,:,JVEGTYPE)).GT.0.) &
+           ZWEIGHT(JVEGTYPE)=XDATA_NATURE(JCOVER)*XDATA_VEGTYPE(JCOVER,JVEGTYPE)
+       END DO     
+
+     CASE('GDV') ! average only on vegetated area
+       ZWEIGHT(:) = 0.0             
+       DO JVEGTYPE=1,NVEGTYPE
+         IF ( SUM(XDATA_LAI(JCOVER,:,JVEGTYPE)).GT.0.) &
+           ZWEIGHT(JVEGTYPE)=XDATA_TOWN(JCOVER)*XDATA_GARDEN(JCOVER)*XDATA_VEGTYPE(JCOVER,JVEGTYPE)       
+       END DO     
 
      CASE('LAI')
        DO JVEGTYPE=1,NVEGTYPE  
          ZWEIGHT(JVEGTYPE)=XDATA_NATURE(JCOVER)*XDATA_VEGTYPE(JCOVER,JVEGTYPE)*&
-                            XDATA_LAI(JCOVER,KDECADE,JVEGTYPE) 
+                             XDATA_LAI(JCOVER,KDECADE,JVEGTYPE)  
        END DO
 
      CASE('GRL')
        DO JVEGTYPE=1,NVEGTYPE  
          ZWEIGHT(JVEGTYPE)=XDATA_TOWN(JCOVER)*XDATA_GARDEN(JCOVER)*XDATA_VEGTYPE(JCOVER,JVEGTYPE)*&
-                            XDATA_LAI(JCOVER,KDECADE,JVEGTYPE) 
+                             XDATA_LAI(JCOVER,KDECADE,JVEGTYPE)  
        END DO
 
       CASE('TRE')
@@ -1221,12 +1258,12 @@ DO JCOVER=1,ICOVER
  
   DO JVEGTYPE=1,NVEGTYPE
      ZCOVER_WEIGHT(:,:,JVEGTYPE) =  ZCOVER_WEIGHT(:,:,JVEGTYPE) +&
-                                     PCOVER(:,:,JCOVER) * ZWEIGHT(JVEGTYPE)   
+                                      PCOVER(:,:,JCOVER) * ZWEIGHT(JVEGTYPE)    
 
      JPATCH= VEGTYPE_TO_PATCH (JVEGTYPE, IPATCH)
     
      ZCOVER_WEIGHT_PATCH(:,:,JPATCH) =  ZCOVER_WEIGHT_PATCH(:,:,JPATCH)+   &
-                                         PCOVER(:,:,JCOVER) * ZWEIGHT(JVEGTYPE) 
+                                          PCOVER(:,:,JCOVER) * ZWEIGHT(JVEGTYPE)  
   END DO 
 
 !
@@ -1251,7 +1288,7 @@ DO JCOVER=1,ICOVER
       DO JVEGTYPE=1,NVEGTYPE
         JPATCH= VEGTYPE_TO_PATCH (JVEGTYPE,IPATCH)
         ZWORK(:,:,JPATCH) =  ZWORK(:,:,JPATCH) + ZDATA(JVEGTYPE)          &
-                                  * ZCOVER_WEIGHT(:,:,JVEGTYPE) 
+                                   * ZCOVER_WEIGHT(:,:,JVEGTYPE)  
       END DO
 !
 !-------------------------------------------------------------------------------
@@ -1264,7 +1301,7 @@ DO JCOVER=1,ICOVER
      DO JVEGTYPE=1,NVEGTYPE 
        JPATCH=VEGTYPE_TO_PATCH (JVEGTYPE,IPATCH)
        ZWORK(:,:,JPATCH)= ZWORK(:,:,JPATCH) + 1./ ZDATA(JVEGTYPE)     &
-                                * ZCOVER_WEIGHT(:,:,JVEGTYPE) 
+                                 * ZCOVER_WEIGHT(:,:,JVEGTYPE)  
      END DO    
 !
 !-------------------------------------------------------------------------------!
@@ -1278,7 +1315,7 @@ DO JCOVER=1,ICOVER
       DO JVEGTYPE=1,NVEGTYPE
         JPATCH=VEGTYPE_TO_PATCH (JVEGTYPE,IPATCH)
         ZWORK(:,:,JPATCH)= ZWORK(:,:,JPATCH) + 1./(LOG(ZDZ(:,:,JPATCH)/ ZDATA(JVEGTYPE)))**2    &
-                               * ZCOVER_WEIGHT(:,:,JVEGTYPE) 
+                                * ZCOVER_WEIGHT(:,:,JVEGTYPE)  
       END DO   
 !
 !-------------------------------------------------------------------------------
@@ -1381,12 +1418,7 @@ END SUBROUTINE AV_PATCH_PGD
 !
 USE MODD_TYPE_DATE_SURF
 USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
-USE MODD_DATA_COVER,     ONLY : XDATA_NATURE, XDATA_SEA, XDATA_WATER, XDATA_TOWN, &
-                                 XDATA_BLD, XDATA_VEGTYPE, XDATA_VEG, XDATA_LAI 
 USE MODD_DATA_COVER_PAR, ONLY : NVT_TREE, NVT_CONI, NVT_EVER, NVEGTYPE, XCDREF
-!
-USE MODI_VEGTYPE_TO_PATCH 
-!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -1464,10 +1496,10 @@ DO JP = 1, SIZE(PCOVER,1)
    END DO
 
 END DO
-IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:MAJOR_PATCH_PGD_1D',1,ZHOOK_HANDLE)
 
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:MAJOR_PATCH_PGD_1D',1,ZHOOK_HANDLE)
 CONTAINS
 
 SUBROUTINE DATE2DOY(TPDATA, KDOY)

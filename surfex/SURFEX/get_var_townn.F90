@@ -1,20 +1,4 @@
-!     ###########################
-      MODULE MODI_GET_VAR_TOWN_n
-!     ###########################
-INTERFACE
-      SUBROUTINE GET_VAR_TOWN_n(HPROGRAM,KI,PQS,PZ0,PZ0H)
-!
-CHARACTER(LEN=6),     INTENT(IN)     :: HPROGRAM
-INTEGER,              INTENT(IN)     :: KI      ! number of points
-REAL, DIMENSION(KI),  INTENT(OUT)    :: PQS     ! surface humidity
-REAL, DIMENSION(KI),  INTENT(OUT)    :: PZ0     ! surface roughness length
-REAL, DIMENSION(KI),  INTENT(OUT)    :: PZ0H    ! surface roughness length for heat
-!
-END SUBROUTINE GET_VAR_TOWN_n
-!
-END INTERFACE
-END MODULE MODI_GET_VAR_TOWN_n
-!     ###################################################
+!     #########
       SUBROUTINE GET_VAR_TOWN_n(HPROGRAM,KI,PQS,PZ0,PZ0H)
 !     ###################################################
 !
@@ -55,6 +39,7 @@ USE MODD_SURF_PAR,   ONLY   : XUNDEF
 !
 USE MODD_DIAG_TEB_n, ONLY   : XZ0, XZ0H, XQS, LSURF_VARS, LCOEF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -77,7 +62,7 @@ INTEGER :: ILUOUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODI_GET_VAR_TOWN_N:GET_VAR_TOWN_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_VAR_TOWN_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -93,7 +78,7 @@ IF (LCOEF) THEN
         PZ0      = XUNDEF      
         PZ0H     = XUNDEF
 ENDIF           
-IF (LHOOK) CALL DR_HOOK('MODI_GET_VAR_TOWN_N:GET_VAR_TOWN_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_VAR_TOWN_N',1,ZHOOK_HANDLE)
 !
 !==============================================================================
 !

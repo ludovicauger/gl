@@ -28,7 +28,7 @@ IMPLICIT NONE
 !
 !------------------------------------------------------------------------------     
 !
-INTEGER,PARAMETER     :: NDIMTAB = 100
+INTEGER,PARAMETER     :: NDIMTAB = 100     
 !      
 REAL, PARAMETER       :: X2 = 2.
 !
@@ -51,6 +51,8 @@ REAL, PARAMETER       :: X001 = 0.01
 REAL, PARAMETER       :: XMUREGP = 0.5
 !
 REAL, PARAMETER       :: XMUREGA = 0.2
+!
+REAL, PARAMETER       :: XHORT_DEPTH = 0.1
 !
 !--------------------------------------------------------------------------------
 !

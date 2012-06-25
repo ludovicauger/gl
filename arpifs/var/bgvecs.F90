@@ -41,6 +41,7 @@ subroutine bgvecs
 !    C.Cardinali  03-12-03 : Analysis Sensitivity to Observations
 !    M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!    H.Varella    21-06-11 : Write random background vectors to gribfull files with the key LWRIBVEC_FULL
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -49,7 +50,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFD2D    ,NS3D     ,NS2D     ,NSPEC2  
 USE YOMCT0   , ONLY : LFDBOP   ,LOBS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVA   , ONLY : YRSCALPSQRT
-USE YOMVAR   , ONLY : NBGVECS  ,MBGVEC   ,NOANEF    ,LTWBGV   ,LWRIBVEC ,&
+USE YOMVAR   , ONLY : NBGVECS  ,MBGVEC   ,NOANEF    ,LTWBGV   ,LWRIBVEC , LWRIBVEC_FULL, &
  & LBGTRUNC ,LBGM     ,NSSBGV_COUNT, LANOBS  , LMODERR
 USE YOMJG    , ONLY : JB_STRUCT ! LSUBBG, LCTLFG, NOFCEF, N_SPJB_VARS,
                                 ! SPJB_VARS_INFO, FCEBUF
@@ -146,7 +147,7 @@ IF (NBGVECS > 0) THEN
   endif
 
 !--- Take Bg to Fourier space.
-  IF(.NOT.(LBGM .OR. LTRAJGP)) THEN
+  IF ((.NOT.(LBGM .OR. LTRAJGP)).OR.LWRIBVEC_FULL) THEN
     CALL GSTATS(15,0)
     CALL get_traj_spec(SP5A3,SP5A2,ZDUM)
     CALL GSTATS(15,1)
@@ -254,6 +255,15 @@ IF (NBGVECS > 0) THEN
     ISEED=ISEED+1
     IF (.NOT. LBGM) NSTEP=0
     call STEPOTL('0AA00A000')
+
+!--- compute random background vectors in gribfull format
+
+    IF (LWRIBVEC_FULL) THEN
+      DO j=1,NSPEC2
+        SPA3(:,j,:)=SP5A3(:,j,:)+SPA3(:,j,:)
+      ENDDO
+      IF(NPSP==1) SPA2(:,1:NFD2D)=SP5A2(:,1:NFD2D)+SPA2(:,1:NFD2D)
+    ENDIF
 
 !--- write out vector
 

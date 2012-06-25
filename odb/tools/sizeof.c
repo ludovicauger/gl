@@ -1,6 +1,6 @@
 #include <stdio.h>
 
-#define PRT_SIZEOF(t) printf("sizeof(" #t ") = %d\n", sizeof(t))
+#define PRT_SIZEOF(t) printf("sizeof(" #t ") = %d\n", (int)sizeof(t))
 
 int main()
 {

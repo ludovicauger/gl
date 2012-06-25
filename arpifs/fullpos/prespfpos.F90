@@ -64,12 +64,13 @@ SUBROUTINE PRESPFPOS(CDCONF,LDVPP,LDHFP,LDRESP)
 !     R. El Khatib : 04-12-08 remove broken backup of upper-air gp fields
 !     R. El Khatib  25-Apr-2005 SPA* not saved if 1st part 927 (Only 1 scan)
 !        M.Hamrud      01-Jul-2006  Revised surface fields
+!      R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,LFPOS    ,NSTOP
+USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,NFPOS    ,NSTOP
 USE YOMSP    , ONLY : SPA2     ,SPA3
 USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   ,NS2D     ,NS3D
 USE SURFACE_FIELDS_MIX  , ONLY : SURF_STORE, SURF_RESTORE, YSP_RRD  ,SP_RR
@@ -85,6 +86,7 @@ LOGICAL           ,INTENT(INOUT) :: LDRESP
 !     ------------------------------------------------------------------
 
 LOGICAL,SAVE  :: LLFSCAN=.TRUE. ! LLFSCAN: .TRUE. if first scan of post-proc.
+LOGICAL :: LLKEEP
 
 REAL(KIND=JPRB) :: ZSPEC(NSPEC2,NFLEVL*NS3D+NS2D)
 
@@ -118,13 +120,16 @@ IF (LFPART2.OR.(NFPINCR /= 0)) THEN
   LLFSCAN=.TRUE.
 ENDIF
 
+LLKEEP=(NFPOS /= 0)
+
 !*       2.    PREPARE FOR POST-PROCESSING
 !              ---------------------------
 
-IF (LFPOS.OR.LDVPP) THEN
+IF (NFPOS /= 0 .OR. LDVPP) THEN
+! The use of NFPOS here is a bit suspicious ...REK.
 !       Read model spectral arrays ?  
   IF (CDCONF == 'A'.AND.LDRESP) THEN
-    CALL RDSPEC(LFPOS)
+    CALL RDSPEC(LLKEEP)
     IF (NSTOP > 0.AND.(.NOT.LFPART2).AND.LARPEGEF) THEN
       IF (YSP_RRD%NUMFLDS > 0) THEN
         CALL SURF_RESTORE
@@ -199,7 +204,7 @@ IF (LFPOS.OR.LDVPP) THEN
   ENDIF
 ELSEIF (CDCONF == 'A'.AND.LDRESP) THEN
   IF(.NOT.ASSOCIATED(SPA3)) CALL SUALSPA
-  CALL RDSPEC(LFPOS)
+  CALL RDSPEC(LLKEEP)
   LDRESP=.FALSE.
   LLFSCAN=.TRUE.
 ENDIF

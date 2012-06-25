@@ -1,211 +1,24 @@
 !     ######spl
-      MODULE MODI_ISBA_FLUXES
-!     #######################
-!
-!
-!
-INTERFACE
-!
-!
-!
-      SUBROUTINE ISBA_FLUXES(HISBA, HSNOW_ISBA, HSOILFRZ, OTEMP_ARP, PTSTEP,   &
-                           PSODELX,                                             &
-                           PCD, PVMOD, PSW_RAD, PLW_RAD, PTA, PQA,              &
-                           PVMODP, PRHOA, PEXNS, PEXNA, PCPS, PLVTT, PLSTT,     &
-                           PLAI, PVEG, PHUG, PHUI, PHV,                         &
-                           PLEG_DELTA, PLEGI_DELTA, PDELTA, PRA,                &
-                           PRS, PCS, PCG, PCT, PSNOWSWE, PT2M, PTSM,            &
-                           PPSN, PPSNV, PPSNG, PFROZEN1,                        &
-                           PTAUICE,                                             &
-                           PALBT, PEMIST, PQSAT, PDQSAT, PSNOW_THRUFAL,         &
-                           PRN, PH, PLE, PLEG, PLEGI, PLEV,                     &
-                           PLES, PLER, PLETR, PEVAP,                            &
-                           PGFLUX, PMELTADV, PMELT, PRESTORE,                   &
-                           PUSTAR, PTS_RAD,                                     &
-                           PDWGI1, PDWGI2, PDELTAT,                             &
-                           PSOILCONDZ, PSOILHCAPZ, PWSATZ, PMPOTSATZ,           &
-                           PBCOEFZ, PD_G, PTG, PWGI, PWG, PSR, PPSNV_A,         &
-                           PFFG, PFFV, PFF, PFFROZEN, PLE_FLOOD, PLEI_FLOOD,    &
-                           PSNOWTEMP      ) 
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=*),   INTENT(IN)   :: HISBA   ! type of soil (Force-Restore OR Diffusion)
-!                                           ! '2-L'
-!                                           ! '3-L'
-!                                           ! 'DIF'   ISBA-DF
-!
-CHARACTER(LEN=*), INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow scheme
-!                                           !         (Douville et al. 1995)
-!                                           ! '3-L' = 3-L snow scheme (option)
-!                                           !         (Boone and Etchevers 2001)
-!
-CHARACTER(LEN=*),   INTENT(IN) :: HSOILFRZ  ! soil freezing-physics option
-!                                           ! 'DEF'   Default (Boone et al. 2000; Giard and Bazile 2000)
-!                                           ! 'LWT'   phase changes as above, but relation between unfrozen 
-!                                                     water and temperature considered
-!
-LOGICAL, INTENT(IN)              :: OTEMP_ARP ! True  = time-varying force-restore soil temperature (as in ARPEGE)
-                                               ! False = No time-varying force-restore soil temperature (Default)
-!
-REAL, INTENT (IN)                :: PTSTEP ! model time step (s)
-!
-!
-REAL, DIMENSION(:), INTENT (IN)  ::  PSODELX  ! Pulsation for each layer (Only used if LTEMP_ARP=True)
-!
-REAL, DIMENSION(:), INTENT (IN)  :: PSW_RAD, PLW_RAD, PTA, PQA, PVMODP, PRHOA
-!                                     PSW_RAD = incoming solar radiation
-!                                     PLW_RAD = atmospheric infrared radiation
-!                                     PTA = near-ground air temperature
-!                                     PQA = near-ground air specific humidity
-!                                     PVMODP = near-ground wind speed
-!                                     PRHOA = near-ground air density
-!
-REAL, DIMENSION(:), INTENT(IN)   :: PEXNS, PEXNA
-REAL, DIMENSION(:), INTENT(IN)   :: PVEG, PLAI
-REAL, DIMENSION(:), INTENT(IN)   :: PHUG, PHUI, PHV, PDELTA, PRA, PRS
-REAL, DIMENSION(:), INTENT(IN)   :: PPSN, PPSNV, PPSNG, PFROZEN1, PTAUICE
-REAL, DIMENSION(:), INTENT(IN)   :: PALBT, PEMIST
-REAL, DIMENSION(:), INTENT(IN)   :: PQSAT, PDQSAT
-REAL, DIMENSION(:), INTENT(IN)   :: PLEG_DELTA, PLEGI_DELTA
-!                                     PVEG = fraction of vegetation
-!                                     PHUG = relative humidity of the soil
-!                                     PHV = Halstead coefficient
-!                                     PDELTA = fraction of the foliage covered
-!                                              by intercepted water
-!                                     PRA = aerodynamic surface resistance for
-!                                           heat transfers
-!                                     PRS = surface stomatal resistance
-!                                     PPSN = grid fraction covered by snow
-!                                     PPSNV = fraction of the vegetation covered
-!                                             by snow
-!                                     PPSNG = fraction of the ground covered by
-!                                             snow 
-!                                     PFROZEN1 = fraction of ice in near-surface
-!                                                ground
-!                                     PALBT = area averaged albedo
-!                                     PEMIST = area averaged emissivity
-!                                     PQSAT = stauration vapor humidity at 't'
-!                                     PDQSAT= stauration vapor humidity derivative at 't'
-!                                     PLAI  = Leaf Area Index (m2 m-2)
-!                                     PTAUICE = characteristic time scale for soil water
-!                                               phase changes (s)
-!                                     PLEG_DELTA = soil evaporation delta fn
-!                                     PLEGI_DELTA = soil evaporation delta fn
-!
-REAL, DIMENSION(:), INTENT (IN)  :: PCS, PCG, PCT, PT2M, PTSM, PSNOWSWE
-!                                     PCT    = area-averaged heat capacity (K m2 J-1)
-!                                     PCS    = heat capacity of the snow (K m2 J-1)
-!                                     PCG    = heat capacity of the soil (K m2 J-1)
-!                                     PT2M   = mean surface (or restore) temperature at start 
-!                                              of time step (K)
-!                                     PTSM   = surface temperature at start 
-!                                              of time step (K)
-!                                     PSNOWSWE = equivalent water content of
-!                                              the snow reservoir (kg m-2)
-!
-REAL, DIMENSION(:), INTENT(IN)   :: PCD, PVMOD
-!                                     PCD = drag coefficient for momentum
-!                                     PVMOD = module of the surface tangential
-!                                             wind
-!
-REAL, DIMENSION(:), INTENT(IN)   :: PSNOW_THRUFAL
-!                                     PSNOW_THRUFAL = rate that liquid water leaves snow pack: 
-!                                                ISBA-ES [kg/(m2 s)]
-REAL, DIMENSION(:), INTENT(IN)   :: PSR 
-!                                     PSR = snow precipitation rate [kg/(m2 s)]
-REAL, DIMENSION(:), INTENT(IN)   :: PPSNV_A
-!                                     PPSNV_A = vegetation covered by snow EBA scheme
-!
-REAL, DIMENSION(:), INTENT(OUT)  :: PRN, PH, PLE, PLEG, PLEV, PLES
-REAL, DIMENSION(:), INTENT(OUT)  :: PLER, PLETR, PEVAP, PGFLUX, PMELTADV, PMELT, PRESTORE
-!                                     PRN = net radiation at the surface
-!                                     PH = sensible heat flux
-!                                     PLE = latent heat flux
-!                                     PLEG = latent heat flux from the soil surface
-!                                     PLEV = latent heat flux from the vegetation
-!                                     PLES = latent heat flux from the snow
-!                                     PLER = direct evaporation from the fraction
-!                                            delta of the foliage
-!                                     PLETR = transpiration of the remaining
-!                                             part of the leaves
-!                                     PEVAP = total evaporative flux (kg/m2/s)
-!                                     PGFLUX = ground flux
-!                                     PMELTADV = heat advection by melting snow
-!                                                (acts to restore temperature to
-!                                                 melting point) (W/m2)
-!                                     PMELT = melting rate of snow (kg m-2 s-1)
-!                                     PRESTORE = surface restore flux (W m-2)
-!
-REAL, DIMENSION(:), INTENT(OUT)  :: PLEGI
-!                                     PLEGI = sublimation component of the 
-!                                             latent heat flux from the soil surface
-!
-REAL, DIMENSION(:), INTENT(OUT)  :: PUSTAR
-!                                     Friction velocity
-REAL, DIMENSION(:), INTENT(OUT)  :: PTS_RAD    ! effective radiative temperature 
-!                                                of the natural surface (K)
-!
-REAL, DIMENSION(:), INTENT(OUT) ::    PDWGI1, PDWGI2
-!                                     PDWGI1   = near-surface liquid water equivalent
-!                                                volumetric ice content tendency
-!                                     PDWGI2   = deep ground liquid water equivalent
-!                                                volumetric ice content tendency
-REAL, DIMENSION(:,:), INTENT(IN) ::   PDELTAT
-!                                      PDELTAT = change in temperature over the time
-!                                                step before adjustment owing to phase 
-!                                                changes (K)
-!
-REAL, DIMENSION(:,:), INTENT(IN)    :: PD_G, PWSATZ, PSOILHCAPZ,   &
-                                        PMPOTSATZ, PBCOEFZ, PSOILCONDZ 
-!                                      PD_G   = Depth of bottom of Soil layers (m)
-!                                      PWSATZ    = porosity (m3/m3)
-!                                      PMPOTSATZ = matric potential at saturation (m)
-!                                      PBCOEFZ   = slope of the water retention curve (-)
-!                                      PSOILHCAPZ=ISBA-DF Soil heat capacity profile [J/(m3 K)]
-!                                      PSOILCONDZ= ISBA-DF Soil conductivity profile  [W/(m K)]
-!
-REAL, DIMENSION(:), INTENT(IN)      :: PCPS
-!                                      PCPS  = specific heat at surface
-REAL, DIMENSION(:), INTENT(IN)      :: PLVTT, PLSTT
-!
-REAL, DIMENSION(:,:), INTENT(INOUT):: PWG, PWGI, PTG 
-!                                     PWGI   = soil frozen volumetric water content (m3/m3)
-!                                     PWG    = soil liquid volumetric water content (m3/m3)
-!                                     PTG    = soil temperature profile (K)
-!
-REAL, DIMENSION(:), INTENT(IN)   :: PFFV      !Floodplain fraction over vegetation
-REAL, DIMENSION(:), INTENT(IN)   :: PFF       !Floodplain fraction at the surface
-REAL, DIMENSION(:), INTENT(IN)   :: PFFG      !Efective floodplain fraction
-REAL, DIMENSION(:), INTENT(IN)   :: PFFROZEN  !fraction of frozen flood
-REAL, DIMENSION(:), INTENT(OUT)  :: PLE_FLOOD, PLEI_FLOOD !Floodplains latent heat flux           [W/m²]
-REAL, DIMENSION(:), INTENT(OUT)  :: PSNOWTEMP  ! snow layer temperatures (K)
-!
-END SUBROUTINE ISBA_FLUXES
-!
-END INTERFACE
-!
-END MODULE MODI_ISBA_FLUXES
-!     ######spl
-      SUBROUTINE ISBA_FLUXES(HISBA,HSNOW_ISBA,HSOILFRZ, OTEMP_ARP, PTSTEP,     &
-                           PSODELX,                                             &
-                           PCD, PVMOD, PSW_RAD, PLW_RAD, PTA, PQA,              &
-                           PVMODP, PRHOA, PEXNS, PEXNA, PCPS, PLVTT, PLSTT,     &
-                           PLAI, PVEG, PHUG, PHUI, PHV,                         &
-                           PLEG_DELTA, PLEGI_DELTA, PDELTA, PRA,                &
-                           PRS, PCS, PCG, PCT, PSNOWSWE, PT2M, PTSM,            &
-                           PPSN, PPSNV, PPSNG, PFROZEN1,                        &
-                           PTAUICE,                                             &
-                           PALBT, PEMIST, PQSAT, PDQSAT, PSNOW_THRUFAL,         &
-                           PRN, PH, PLE, PLEG, PLEGI, PLEV,                     &
-                           PLES, PLER, PLETR, PEVAP,                            &
-                           PGFLUX, PMELTADV, PMELT, PRESTORE,                   &
-                           PUSTAR, PTS_RAD,                                     &
-                           PDWGI1, PDWGI2, PDELTAT,                             &
-                           PSOILCONDZ, PSOILHCAPZ, PWSATZ, PMPOTSATZ,           &
-                           PBCOEFZ, PD_G, PTG, PWGI, PWG, PSR, PPSNV_A,         &
-                           PFFG, PFFV, PFF, PFFROZEN, PLE_FLOOD, PLEI_FLOOD,    &
-                           PSNOWTEMP      ) 
+      SUBROUTINE ISBA_FLUXES(HISBA, HSNOW_ISBA, HSOILFRZ, OTEMP_ARP,           &
+                          PTSTEP, PSODELX,                                     &
+                          PCD, PVMOD, PSW_RAD, PLW_RAD, PTA, PQA,              &
+                          PVMODP, PRHOA, PEXNS, PEXNA, PCPS, PLVTT, PLSTT,     &
+                          PLAI, PVEG, PHUG, PHUI, PHV,                         &
+                          PLEG_DELTA, PLEGI_DELTA, PDELTA, PRA,                &
+                          PF5, PRS, PCS, PCG, PCT, PSNOWSWE, PT2M, PTSM,       &
+                          PPSN, PPSNV, PPSNG, PFROZEN1,                        &
+                          PTAUICE, PWGI_EXCESS,                                &
+                          PALBT, PEMIST, PQSAT, PDQSAT, PSNOW_THRUFAL,         &
+                          PRN, PH, PLE, PLEG, PLEGI, PLEV,                     &
+                          PLES, PLER, PLETR, PEVAP,                            &
+                          PGFLUX, PMELTADV, PMELT, PRESTORE,                   &
+                          PUSTAR, PTS_RAD,                                     &
+                          PDWGI1, PDWGI2, PDELTAT,                             &
+                          PSOILCONDZ, PSOILHCAPZ, PWSATZ, PMPOTSATZ, PBCOEFZ,  &
+                          PD_G, PDZG, PTG, PWGI, PWG, KWG_LAYER,               &
+                          PSR, PPSNV_A,                                        &
+                          PFFG, PFFV, PFF, PFFROZEN, PLE_FLOOD, PLEI_FLOOD,    &
+                          PSNOWTEMP, PTDIURN                                   )
 !     ##########################################################################
 !
 !!****  *ISBA_FLUXES*  
@@ -271,19 +84,18 @@ END MODULE MODI_ISBA_FLUXES
 !!      (B. Decharme)09/2009  Close the energy budget with the D95 snow scheme
 !!      (A.Boone)    03/2010  Add delta fnctions to force LEG ans LEGI=0
 !!                            when hug(i)Qsat < Qa and Qsat > Qa
+!!      (A.Boone)    11/2011  Add RS_max limit to Etv
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
 !               ------------
 !
 USE MODD_CSTS,       ONLY : XSTEFAN, XCPD, XLSTT, XLVTT, XCL, XTT, XPI, XDAY, &
-                             XCI, XRHOLI, XLMTT, XRHOLW, XG, XCL, XCONDI 
+                            XCI, XRHOLI, XLMTT, XRHOLW, XG, XCL, XCONDI
 USE MODD_SURF_PAR,   ONLY : XUNDEF
-USE MODD_ISBA_PAR,   ONLY : XWGMIN, XSPHSOIL, XDRYWGHT
+USE MODD_ISBA_PAR,   ONLY : XWGMIN, XSPHSOIL, XDRYWGHT, XRS_MAX
 !
 USE MODE_THERMOS
-!
-USE MODE_SOIL ,      ONLY : WSAT_FUNC
 !
 USE MODI_ICE_SOILDIF              
 !
@@ -310,6 +122,7 @@ CHARACTER(LEN=*),   INTENT(IN) :: HSOILFRZ  ! soil freezing-physics option
 !                                           ! 'DEF'   Default (Boone et al. 2000; Giard and Bazile 2000)
 !                                           ! 'LWT'   phase changes as above, but relation between unfrozen 
 !                                                     water and temperature considered
+!
 LOGICAL, INTENT(IN)              :: OTEMP_ARP ! True  = time-varying force-restore soil temperature (as in ARPEGE)
                                                ! False = No time-varying force-restore soil temperature (Default)
 !
@@ -330,7 +143,7 @@ REAL, DIMENSION(:), INTENT (IN)  :: PSW_RAD, PLW_RAD, PTA, PQA, PVMODP, PRHOA
 !
 REAL, DIMENSION(:), INTENT(IN)   :: PEXNS, PEXNA
 REAL, DIMENSION(:), INTENT(IN)   :: PVEG, PLAI
-REAL, DIMENSION(:), INTENT(IN)   :: PHUG, PHUI, PHV, PDELTA, PRA, PRS
+REAL, DIMENSION(:), INTENT(IN)   :: PHUG, PHUI, PHV, PDELTA, PRA, PRS, PF5
 REAL, DIMENSION(:), INTENT(IN)   :: PPSN, PPSNV, PPSNG, PFROZEN1, PTAUICE
 REAL, DIMENSION(:), INTENT(IN)   :: PALBT, PEMIST
 REAL, DIMENSION(:), INTENT(IN)   :: PQSAT, PDQSAT
@@ -338,6 +151,7 @@ REAL, DIMENSION(:), INTENT(IN)   :: PLEG_DELTA, PLEGI_DELTA
 !                                     PVEG = fraction of vegetation
 !                                     PHUG = relative humidity of the soil
 !                                     PHV = Halstead coefficient
+!                                     PF5 = water stress numerical correction factor (based on F2)
 !                                     PDELTA = fraction of the foliage covered
 !                                              by intercepted water
 !                                     PRA = aerodynamic surface resistance for
@@ -424,14 +238,18 @@ REAL, DIMENSION(:,:), INTENT(IN) ::   PDELTAT
 !                                                step before adjustment owing to phase 
 !                                                changes (K)
 !
-REAL, DIMENSION(:,:), INTENT(IN)    :: PD_G, PWSATZ, PSOILHCAPZ,   &
-                                        PMPOTSATZ, PBCOEFZ, PSOILCONDZ 
+REAL, DIMENSION(:,:), INTENT(IN)    :: PD_G, PWSATZ, PSOILHCAPZ, PSOILCONDZ
 !                                      PD_G   = Depth of bottom of Soil layers (m)
 !                                      PWSATZ    = porosity (m3/m3)
-!                                      PMPOTSATZ = matric potential at saturation (m)
-!                                      PBCOEFZ   = slope of the water retention curve (-)
 !                                      PSOILHCAPZ=ISBA-DF Soil heat capacity profile [J/(m3 K)]
 !                                      PSOILCONDZ= ISBA-DF Soil conductivity profile  [W/(m K)]
+!
+REAL, DIMENSION(:,:), INTENT(IN)    :: PDZG
+!                                      PDZG   = Layer thickness (DIF option)
+!
+REAL, DIMENSION(:,:), INTENT(IN)    :: PMPOTSATZ, PBCOEFZ
+!                                      PMPOTSATZ = matric potential at saturation (m)
+!                                      PBCOEFZ   = slope of the water retention curve (-)
 !
 REAL, DIMENSION(:), INTENT(IN)      :: PCPS, PLVTT, PLSTT
 !                                      PCPS  = heat capacity at surface
@@ -441,12 +259,21 @@ REAL, DIMENSION(:,:), INTENT(INOUT):: PWG, PWGI, PTG
 !                                     PWG    = soil liquid volumetric water content (m3/m3)
 !                                     PTG    = soil temperature profile (K)
 !
+INTEGER, DIMENSION(:), INTENT(IN) :: KWG_LAYER  
+!                                    KWG_LAYER = Number of soil moisture layers (DIF option)
+!
 REAL, DIMENSION(:), INTENT(IN)   :: PFFV      !Floodplain fraction over vegetation
 REAL, DIMENSION(:), INTENT(IN)   :: PFF       !Floodplain fraction at the surface
 REAL, DIMENSION(:), INTENT(IN)   :: PFFG   !Efective floodplain fraction
 REAL, DIMENSION(:), INTENT(IN)   :: PFFROZEN  !fraction of frozen flood
 REAL, DIMENSION(:), INTENT(OUT)  :: PLE_FLOOD, PLEI_FLOOD !Floodplains latent heat flux           [W/m²]
 REAL, DIMENSION(:), INTENT(OUT)  :: PSNOWTEMP  ! snow layer temperatures (K)
+!
+REAL, DIMENSION(:), INTENT(OUT)     :: PTDIURN
+!                                      PTDIURN      = penetration depth for restore (m)
+!
+REAL, DIMENSION(:), INTENT(OUT)     :: PWGI_EXCESS
+!                                      PWGI_EXCESS = Soil ice excess water content
 !
 !*      0.2    declarations of local variables
 !
@@ -456,15 +283,16 @@ REAL, DIMENSION(SIZE(PLAI)) :: ZZHV,                  &
 !                                             for the calculation of the latent
 !                                             heat of evapotranspiration
 !
-                                ZTN 
+                               ZTN
 !                                             average temperature used in 
 !                                             the calculation of the 
 !                                             melting effect
 !
 REAL, DIMENSION(SIZE(PLAI)) ::   ZKSFC_FRZ, ZFREEZING, ZICE_MELT, ZWIM,       &
-                                  ZWIT, ZWGI1, ZWGI2, ZWM, ZSOILHEATCAP,       &
-                                  ZTDIURN, ZICEEFF, ZEFFIC, ZDT, ZKSFC_IVEG,   &
-                                  ZWGMIN, ZTGMAX, ZMATPOT 
+                                 ZWIT, ZWGI1, ZWGI2, ZWM, ZSOILHEATCAP,       &
+                                 ZICEEFF, ZEFFIC, ZDT, ZKSFC_IVEG,            &
+                                 ZWGMIN, ZTGMAX, ZMATPOT, ZDELTAT,            &
+                                 ZDELTATI, ZLEGI
 !                                ZKSFC_FRZ    = surface insolation coefficient (kg m-2 K-1)
 !                                ZKSFC_IVEG   = non-dimensional vegetation insolation coefficient
 !                                ZFREEZING    = rate for freezing soil water (kg m-2)
@@ -473,7 +301,6 @@ REAL, DIMENSION(SIZE(PLAI)) ::   ZKSFC_FRZ, ZFREEZING, ZICE_MELT, ZWIM,       &
 !                                ZWGI1,ZWGI2  = volumetric ice contents (m3 m-3)
 !                                ZWM          = available liquid water content (m3 m-3)
 !                                ZSOILHEATCAP = soil heat capacity (J  m-3 K-1)
-!                                ZTDIURN      = penetration depth for restore (m)
 !                                ZICEEFF      = effective soil ice penetration depth (m)
 !                                ZEFFIC       = phase change efficiency
 !                                ZDT          = initial temperature change over time step (K)
@@ -482,6 +309,9 @@ REAL, DIMENSION(SIZE(PLAI)) ::   ZKSFC_FRZ, ZFREEZING, ZICE_MELT, ZWIM,       &
 !                                               be unfrozen (if energy and mass available)(m3 m-3)
 !                                ZTGMAX       = temperature below which liquid water 
 !                                               can be frozen (if energy and mass available)(K)
+!                                ZDELTA       = Freezing or melting temperature depression (K) after 
+!                                               possible flux correction
+!                                ZDELTAI      = Initial Freezing or melting temperature depression (K)
 !
 REAL, DIMENSION(SIZE(PLAI)) ::  ZPSN, ZPSNV, ZPSNG, ZFRAC
 !                               ZPSN, ZPSNV, ZPSNG = snow fractions corresponding to
@@ -505,8 +335,6 @@ REAL, DIMENSION(SIZE(PLAI)) ::  ZCONDAVG, ZWSAT_AVGZ
 !
 !*      0.2    local arrays for EBA scheme
 !
-REAL, DIMENSION(:), ALLOCATABLE :: ZNSP
-!
 REAL                            :: ZEPS1
 !
 !*      0.3    declarations of local parameters
@@ -519,6 +347,18 @@ REAL, PARAMETER             :: ZTAU_SNOWMELT = 300.  ! (s)       Snow Melt times
 !                                                                prevent time step dependence of melt
 !                                                                when snow fraction < unity. 
 !
+REAL, PARAMETER             :: ZTWGHT     = 0.50 ! (-)   (0 < ZTWGHT <= 1/2)
+!                                                                Weight for averaging the actual and flux corrected
+!                                                                temperature depressions. Default is 1/2
+!                                                                If ZTWGHT=0, then flux correction is OFF.
+REAL, PARAMETER             :: ZEFFIC_MIN = 0.01 ! (-)   (0 <= ZEFFIC_MIN << 1)
+!                                                                This parameter ensures
+!                                                                a small minimum melt or freeze efficiency...
+!                                                                It is numerical. When it is small, it has
+!                                                                a only small impact on results, except
+!                                                                that it keeps very small values of ice from persisting
+!                                                                over long periods of time as they approach zero.
+!                                                                If it is zero, then this effect off.
 INTEGER         :: JJ
 REAL, DIMENSION(SIZE(PLAI))          :: ZWORK1, ZWORK2, ZWORK3
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -528,11 +368,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.     Initialization
 !               --------------
-IF (LHOOK) CALL DR_HOOK('MODI_ISBA_FLUXES:ISBA_FLUXES',0,ZHOOK_HANDLE)
-IF (HSNOW_ISBA == 'EBA') THEN
- ALLOCATE(ZNSP(SIZE(PLAI)))
- ZEPS1=1.0E-8
-ENDIF
+IF (LHOOK) CALL DR_HOOK('ISBA_FLUXES',0,ZHOOK_HANDLE)
+IF (HSNOW_ISBA == 'EBA') ZEPS1=1.0E-8
 !
 PMELT(:)        = 0.0
 PLER(:)         = 0.0 
@@ -547,7 +384,7 @@ ZICE_MELT(:)    = 0.0
 ZWGI1(:)        = 0.0
 ZWIM(:)         = 0.0
 ZSOILHEATCAP(:) = 0.0
-ZTDIURN(:)      = 0.0
+PTDIURN(:)      = 0.0
 ZWIT(:)         = 0.0
 ZWGI2(:)        = 0.0
 ZCONDAVG(:)     = 0.0
@@ -555,6 +392,8 @@ ZTGMAX(:)       = 0.0
 ZWGMIN(:)       = 0.0
 ZMATPOT(:)      = 0.0
 ZWSAT_AVGZ(:)   = XUNDEF
+!
+PWGI_EXCESS(:)  = 0.0
 !
 ! If ISBA-ES option in use, then snow covered surface
 ! fluxes calculated outside of this routine, so set
@@ -582,13 +421,13 @@ DO JJ=1,SIZE(PTG,1)
 !                                            net radiation
 !
   PRN(JJ)      = (1. - PALBT(JJ)) * PSW_RAD(JJ) + PEMIST(JJ) *      &
-               (PLW_RAD(JJ) - XSTEFAN * (PTSM(JJ)** 3)*(4.*PTG(JJ,1) - 3.*PTSM(JJ))) 
+              (PLW_RAD(JJ) - XSTEFAN * (PTSM(JJ)** 3)*(4.*PTG(JJ,1) - 3.*PTSM(JJ)))
 !
   PTS_RAD(JJ)=((PTSM(JJ)** 3)*(4.*PTG(JJ,1) - 3.*PTSM(JJ)))**0.25
 !                                            sensible heat flux
 !
   PH(JJ)       = PRHOA(JJ) * PCPS(JJ) * (PTG(JJ,1) - PTA(JJ)*PEXNS(JJ)/PEXNA(JJ)) &
-               / PRA(JJ) / PEXNS(JJ) 
+              / PRA(JJ) / PEXNS(JJ)
 !
   ZWORK1(JJ) = PRHOA(JJ) * (1.-PVEG(JJ))*(1.-ZPSNG(JJ)) / PRA(JJ)
   ZWORK2(JJ) = PQSAT(JJ)+PDQSAT(JJ)*ZDT(JJ) 
@@ -617,8 +456,9 @@ DO JJ=1,SIZE(PTG,1)
 !                                            latent heat of evapotranspiration
 !                                            
   ZZHV(JJ)     = MAX(0., SIGN(1.,PQSAT(JJ) - PQA(JJ)))
-  PLETR(JJ)    = ZZHV(JJ) * (1. - PDELTA(JJ)) * PLVTT(JJ) * PVEG(JJ)*(1-ZPSNV(JJ))   &
-               * ZWORK2(JJ) / (PRA(JJ) + PRS(JJ)) 
+  PLETR(JJ)    = ZZHV(JJ) * (1. - PDELTA(JJ)) * PLVTT(JJ) * PVEG(JJ)*(1-ZPSNV(JJ))          &
+               * ZWORK2(JJ) *( (1/(PRA(JJ) + PRS(JJ))) - ((1.-PF5(JJ))/(PRA(JJ) + XRS_MAX)) )
+!               
 !
   PLER(JJ)     = PLEV(JJ) - PLETR(JJ)
 !
@@ -685,7 +525,7 @@ ELSE
 !
   DO JJ=1,SIZE(PTG,1)
     ZCONDAVG(JJ) = (PD_G(JJ,1)*PSOILCONDZ(JJ,1) + (PD_G(JJ,2)-PD_G(JJ,1))*PSOILCONDZ(JJ,2))/     &
-                PD_G(JJ,2) 
+               PD_G(JJ,2)
 !
     PRESTORE(JJ) = 2.*ZCONDAVG(JJ)*(PTG(JJ,1)-PT2M(JJ))/PD_G(JJ,2)
   ENDDO
@@ -735,10 +575,9 @@ IF( (HSNOW_ISBA == 'D95' .OR. HSNOW_ISBA == 'EBA') .AND. HISBA /= 'DIF' )THEN
       ENDWHERE   
 !    
     ELSEIF (HSNOW_ISBA == 'EBA') THEN
-!   
-      ZNSP(:)= PSNOWSWE(:)/PTSTEP + PSR(:) - PLES(:)/PLSTT(:)
-!      
-      PMELT(:)=MIN( ZNSP(:) , MAX(0.0,(PTG(:,1)-XTT))  / MAX(ZEPS1,PCT*PTSTEP) / XLMTT )
+!    
+      PMELT(:)=MIN( PSNOWSWE(:)/PTSTEP + PSR(:) - PLES(:)/PLSTT(:) , &
+                    MAX(0.0,(PTG(:,1)-XTT))  / MAX(ZEPS1,PCT*PTSTEP) / XLMTT )
 !
     ENDIF
 !
@@ -762,7 +601,7 @@ ENDIF
 ! Giard and Bazile (2000), Mon. Wea. Rev.: they model the effect of insolation due to
 ! vegetation cover. This used by both 'DEF' (code blocks 3.-4.) and 'DIF' options.
 !
-WHERE(PLAI(:)/=XUNDEF)
+WHERE(PLAI(:)/=XUNDEF .AND. PVEG(:)/=0.)
     ZKSFC_IVEG(:) = (1.0-ZINSOLFRZ_VEG*PVEG(:)) * (1.0-(PLAI(:)/ZINSOLFRZ_LAI))
 ELSEWHERE
     ZKSFC_IVEG(:) = 1.0 ! No vegetation
@@ -773,11 +612,12 @@ IF (HISBA == 'DIF') THEN
 !
 ! Determine soil phase changes and ice evolution:
 !
+   ZLEGI(:) = (1.0-PPSNG(:)-PFFG(:))*PLEGI(:)
 !
-   CALL ICE_SOILDIF(PTSTEP, PTAUICE, ZKSFC_IVEG,                &
-                  PSOILHCAPZ, PWSATZ, PMPOTSATZ, PBCOEFZ,        &
-                  PTG, PWGI, PWG, PDELTAT                        ) 
-!
+   CALL ICE_SOILDIF(PTSTEP, PTAUICE, ZKSFC_IVEG, ZLEGI,     &
+                    PSOILHCAPZ, PWSATZ, PMPOTSATZ, PBCOEFZ, &
+                    PTG, PWGI, PWG, KWG_LAYER,              &
+                    PDELTAT,  PDZG,  PWGI_EXCESS            )
 !
 ELSE
 !
@@ -830,19 +670,37 @@ ELSE
     ZTGMAX(:)    = XTT
   ENDIF
 !
+!
+   ZDELTATI(:)  = PTG(:,1) - ZTGMAX(:) ! initial temperature depression 
+!
+! Limit phase change energy by energy actually available for phase changes:
+! (this has little effect generally but was found to prevent oscillations
+! between soil T and water/ice in rare circumstances, notably for large time steps).
+! We take an average of this flux-limited value and actual
+! (one could eventually put in a time dependence on the weights used in averaging,
+! perhaps giving larger weight to limited flux for larger time steps...for now
+! just a constant factor assumed)
+!
+   ZDELTAT(:)  = ZDELTATI(:)
+   ZDELTAT(:)  = MIN(ZDELTAT(:), MAX(0.0,ZDT(:)))
+   ZDELTAT(:)  = MAX(ZDELTAT(:), MIN(0.0,ZDT(:)))
+   ZDELTAT(:)  = ZTWGHT*ZDELTAT(:) + (1.0-ZTWGHT)*ZDELTATI(:)   
+   WHERE(ZDT(:)*ZDELTAT(:) < 0.0)ZDELTAT(:) = 0.0
+!
+
   DO JJ=1,SIZE(PTG,1)
 !    
     ZWORK2(JJ) = XRHOLW*PD_G(JJ,1)
-    ZEFFIC(JJ)    = (PWG(JJ,1)-XWGMIN)/ZWSAT_AVGZ(JJ)
-    ZFREEZING(JJ) = MIN( MAX(0.0,PWG(JJ,1)-ZWGMIN(JJ))*ZWORK2(JJ),      &
-                   ZKSFC_FRZ(JJ)*ZEFFIC(JJ)*MAX( ZTGMAX(JJ) - PTG(JJ,1) , 0.) ) 
+    ZEFFIC(JJ)    = MAX(ZEFFIC_MIN,(PWG(JJ,1)-XWGMIN)/ZWSAT_AVGZ(JJ))
+    ZFREEZING(JJ) = MIN( MAX(0.0,PWG(JJ,1)-ZWGMIN(JJ))*ZWORK2(JJ),    &  
+                  ZKSFC_FRZ(JJ)*ZEFFIC(JJ)*MAX( -ZDELTAT(JJ), 0.) )
 !
 !*       5.3    Ground Ice melt
 !               ---------------
 !
-    ZEFFIC(JJ)    = PWGI(JJ,1)/(ZWSAT_AVGZ(JJ)-XWGMIN)
+    ZEFFIC(JJ)    =  MAX(ZEFFIC_MIN,PWGI(JJ,1)/(ZWSAT_AVGZ(JJ)-XWGMIN))
     ZICE_MELT(JJ) = MIN( PWGI(JJ,1)*ZWORK2(JJ),                      &
-                   ZKSFC_FRZ(JJ)*ZEFFIC(JJ)*MAX( PTG(JJ,1) - ZTGMAX(JJ) , 0. ) ) 
+                  ZKSFC_FRZ(JJ)*ZEFFIC(JJ)*MAX( ZDELTAT(JJ), 0. ) )
 !
 !*       5.4    Ice reservoir evolution
 !               -----------------------
@@ -850,7 +708,7 @@ ELSE
 ! Melting of ice/freezing of water:
 !
     ZWGI1(JJ) = PWGI(JJ,1) + (PTSTEP/PTAUICE(JJ))*(1.0-ZPSNG(JJ))*        &
-               (ZFREEZING(JJ) - ZICE_MELT(JJ))/ZWORK2(JJ)  
+              (ZFREEZING(JJ) - ZICE_MELT(JJ))/ZWORK2(JJ) 
 !
 !
     ZWGI1(JJ)  = MAX( ZWGI1(JJ) , 0.             )
@@ -892,18 +750,20 @@ ELSE
 ! Total soil volumetric heat capacity [J/(m3 K)]:
 !
     ZSOILHEATCAP(JJ) = XCL*XRHOLW*PWG(JJ,2)  +                           &
-                      XCI*XRHOLI*PWGI(JJ,2) +                           &
-                      XSPHSOIL*XDRYWGHT*(1.0-ZWSAT_AVGZ(JJ))*(1.0-ZWSAT_AVGZ(JJ)) 
+                     XCI*XRHOLI*PWGI(JJ,2) +                           &
+                     XSPHSOIL*XDRYWGHT*(1.0-ZWSAT_AVGZ(JJ))*(1.0-ZWSAT_AVGZ(JJ))
 !
 ! Soil thickness which corresponds to T2 (m): 2 times the diurnal
 ! surface temperature wave penetration depth as T2 is the average
 ! temperature for this layer:
 !
-    ZTDIURN(JJ)   = MIN(PD_G(JJ,2), 4./(ZSOILHEATCAP(JJ)*PCG(JJ)))
+    PTDIURN(JJ)   = MIN(PD_G(JJ,2), 4./(ZSOILHEATCAP(JJ)*PCG(JJ)))
 !
 ! Effective soil ice penetration depth (m):
 !
     ZICEEFF(JJ)   = (PWGI(JJ,2)/(PWGI(JJ,2)+PWG(JJ,2)))*PD_G(JJ,2)
+!
+    ZDT(JJ)       = PTG(JJ,2) - PT2M(JJ) ! temperature depression (K)
 !
   ENDDO
 
@@ -927,7 +787,24 @@ ELSE
     ZWGMIN(:)    = XWGMIN
     ZTGMAX(:)    = XTT
   ENDIF
-
+!
+   ZDELTATI(:)  = PTG(:,2) - ZTGMAX(:) ! initial temperature depression 
+!
+! Limit phase change energy by energy actually available for phase changes:
+! (this has little effect generally but was found to prevent oscillations
+! between soil T and water/ice in rare circumstances, notably for large time steps).
+! We take an average of this flux-limited value and actual
+! (one could eventually put in a time dependence on the weights used in averaging,
+! perhaps giving larger weight to limited flux for larger time steps...for now
+! just a constant factor assumed)
+!
+   ZDELTAT(:)  = ZDELTATI(:)
+   ZDELTAT(:)  = MIN(ZDELTAT(:), MAX(0.0,ZDT(:)))
+   ZDELTAT(:)  = MAX(ZDELTAT(:), MIN(0.0,ZDT(:)))
+   ZDELTAT(:)  = ZTWGHT*ZDELTAT(:) + (1.0-ZTWGHT)*ZDELTATI(:)   
+   WHERE(ZDT(:)*ZDELTAT(:) < 0.0)ZDELTAT(:) = 0.0
+!
+! Allow freezing by T2 up to a certain depth so that
 ! T2 energy can not be used to freeze soil water
 ! at levels sufficiently deep in the soil.
 !
@@ -937,27 +814,27 @@ ELSE
     ZWORK2(JJ) = XRHOLW*(PD_G(JJ,2)-PD_G(JJ,1))
 
     ZFREEZING(JJ) = 0.0
-    IF (ZICEEFF(JJ) <= ZTDIURN(JJ)) THEN
+    IF (ZICEEFF(JJ) <= PTDIURN(JJ)) THEN
 !
-      ZEFFIC(JJ)    = MAX(0.0,ZWM(JJ) - XWGMIN)/ZWSAT_AVGZ(JJ)
+      ZEFFIC(JJ)    = MAX(ZEFFIC_MIN, MAX(0.0,ZWM(JJ) - XWGMIN)/ZWSAT_AVGZ(JJ))
       ZFREEZING(JJ) = MIN( MAX(0.0, ZWM(JJ) - ZWGMIN(JJ))* ZWORK2(JJ),            &
-                      ZKSOIL*ZEFFIC(JJ)*MAX( ZTGMAX(JJ) - PTG(JJ,2) , 0. ) ) 
+                     ZKSOIL*ZEFFIC(JJ)*MAX( -ZDELTAT(JJ) , 0. ) )
     ENDIF
 !
 !
 !*       6.4    Ground Ice melt
 !               ---------------
 !
-    ZEFFIC(JJ)    = ZWIM(JJ)/(ZWSAT_AVGZ(JJ)-XWGMIN)   
+    ZEFFIC(JJ)    = MAX(ZEFFIC_MIN, ZWIM(JJ)/(ZWSAT_AVGZ(JJ)-XWGMIN))
     ZICE_MELT(JJ) = MIN( ZWIM(JJ)*ZWORK2(JJ),             &
-                   ZKSOIL*ZEFFIC(JJ)*MAX( PTG(JJ,2) - ZTGMAX(JJ) , 0. ) ) 
+                  ZKSOIL*ZEFFIC(JJ)*MAX( ZDELTAT(JJ) , 0. ) )
 !
 !
 !*       6.5    Deep-part of deep-soil Ice reservoir evolution
 !               ----------------------------------------------
 !
     ZWIT(JJ)   = ZWIM(JJ) + (PTSTEP/PTAUICE(JJ))*(1.0-ZPSNG(JJ))*       &
-                ((ZFREEZING(JJ) - ZICE_MELT(JJ))/ ZWORK2(JJ)) 
+               ((ZFREEZING(JJ) - ZICE_MELT(JJ))/ ZWORK2(JJ))
 !
     ZWIT(JJ)   = MAX( ZWIT(JJ) , 0.             )
     ZWIT(JJ)   = MIN( ZWIT(JJ) , ZWSAT_AVGZ(JJ)-XWGMIN)
@@ -977,11 +854,7 @@ ELSE
   ENDDO
 ENDIF
 !
-IF (HSNOW_ISBA == 'EBA') THEN
-   DEALLOCATE(ZNSP)
-ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_ISBA_FLUXES:ISBA_FLUXES',1,ZHOOK_HANDLE)
-!
+IF (LHOOK) CALL DR_HOOK('ISBA_FLUXES',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 END SUBROUTINE ISBA_FLUXES
 

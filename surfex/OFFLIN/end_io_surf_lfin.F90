@@ -1,17 +1,4 @@
-!     #########################
-      MODULE MODI_END_IO_SURF_LFI_n
-!     #########################
-INTERFACE
-      SUBROUTINE END_IO_SURF_LFI_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
-!
-END SUBROUTINE END_IO_SURF_LFI_n
-!
-END INTERFACE
-END MODULE MODI_END_IO_SURF_LFI_n
-!
-!     #######################################################
+!     #########
       SUBROUTINE END_IO_SURF_LFI_n(HPROGRAM)
 !     #######################################################
 !
@@ -48,6 +35,7 @@ END MODULE MODI_END_IO_SURF_LFI_n
 !
 USE MODD_IO_SURF_LFI, ONLY : CLUOUT_LFI, CFILE_LFI, NFULL, CMASK
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -66,13 +54,13 @@ INTEGER :: IRET ! error code
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_END_IO_SURF_LFI_N:END_IO_SURF_LFI_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('END_IO_SURF_LFI_N',0,ZHOOK_HANDLE)
 NFULL = 0
 !
 CMASK = '      '
 !
 CALL FMCLOS(CFILE_LFI,'KEEP',CLUOUT_LFI,IRET)
-IF (LHOOK) CALL DR_HOOK('MODI_END_IO_SURF_LFI_N:END_IO_SURF_LFI_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('END_IO_SURF_LFI_N',1,ZHOOK_HANDLE)
 
 !-------------------------------------------------------------------------------
 !

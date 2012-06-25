@@ -1,24 +1,4 @@
-!     #############################
-      MODULE MODI_READ_PREP_SEAFLUX_CONF
-!     #############################
-INTERFACE
-      SUBROUTINE READ_PREP_SEAFLUX_CONF(HPROGRAM,HVAR,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,OUNIF)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
-CHARACTER(LEN=7),  INTENT(IN)  :: HVAR     ! variable treated
-CHARACTER(LEN=28), INTENT(OUT) :: HFILE    ! file name
-CHARACTER(LEN=6),  INTENT(OUT) :: HFILETYPE! file type
-CHARACTER(LEN=28), INTENT(IN)  :: HATMFILE    ! atmospheric file name
-CHARACTER(LEN=6),  INTENT(IN)  :: HATMFILETYPE! atmospheric file type
-INTEGER,           INTENT(IN)  :: KLUOUT   ! logical unit of output listing
-LOGICAL,           INTENT(OUT) :: OUNIF    ! flag for prescribed uniform field
-!
-END SUBROUTINE READ_PREP_SEAFLUX_CONF
-!
-END INTERFACE
-END MODULE MODI_READ_PREP_SEAFLUX_CONF
-!
-!     #######################################################
+!     #########
       SUBROUTINE READ_PREP_SEAFLUX_CONF(HPROGRAM,HVAR,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,OUNIF)
 !     #######################################################
 !
@@ -66,8 +46,11 @@ USE MODD_OCEAN_n, ONLY : LMERCATOR
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -98,7 +81,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_SEAFLUX_CONF:READ_PREP_SEAFLUX_CONF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PREP_SEAFLUX_CONF',0,ZHOOK_HANDLE)
 HFILE = '                         '
 HFILETYPE = '      '
 !
@@ -134,9 +117,11 @@ END IF
 !* If no file and no uniform field is prescribed: error
 !  ---------------------------------------------
 !
-IF (HVAR=='DATE   ' .OR. HVAR=='ZS     ' .AND. LHOOK) &
-        CALL DR_HOOK('MODI_READ_PREP_SEAFLUX_CONF:READ_PREP_SEAFLUX_CONF',1,ZHOOK_HANDLE)
-IF (HVAR=='DATE   ' .OR. HVAR=='ZS     ') RETURN
+IF (HVAR=='DATE   ' .OR. HVAR=='ZS     ') THEN
+  OUNIF = (HFILETYPE=='      ')
+  IF (LHOOK) CALL DR_HOOK('READ_PREP_SEAFLUX_CONF',1,ZHOOK_HANDLE)
+  RETURN
+END IF
 !
 IF (LEN_TRIM(HFILETYPE)==0 .AND. .NOT. OUNIF) THEN
    CALL ABOR1_SFX('READ_PREP_SEAFLUX_CONF: AN INPUT VALUE IS REQUIRED FOR '//HVAR)
@@ -151,9 +136,8 @@ IF (LMERCATOR) THEN
   WRITE(KLUOUT,*) 'LMERCATOR=T : initializing oceanic vertical grid'
   CALL OCEAN_MERCATORVERGRID
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_SEAFLUX_CONF:READ_PREP_SEAFLUX_CONF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PREP_SEAFLUX_CONF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE READ_PREP_SEAFLUX_CONF
-

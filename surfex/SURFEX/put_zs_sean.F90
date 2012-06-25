@@ -38,6 +38,7 @@ USE MODI_GET_LUOUT
 !
 USE MODD_SEAFLUX_n,     ONLY : XZS
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -66,7 +67,7 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 IF ( SIZE(PZS) /= SIZE(XZS) ) THEN
   WRITE(ILUOUT,*) 'try to get ZS field from atmospheric model, but size is not correct'
   WRITE(ILUOUT,*) 'size of field expected by the atmospheric model (PZS) :', SIZE(PZS)
-  WRITE(ILUOUT,*) 'size of field over nature                       (XZS) :', SIZE(XZS)
+  WRITE(ILUOUT,*) 'size of field over sea                          (XZS) :', SIZE(XZS)
   STOP
 ELSE
   XZS = PZS

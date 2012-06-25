@@ -35,6 +35,7 @@ SUBROUTINE SUSPECTCFOU
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K.Yessad (Feb 2010): use YM_RADTC and RFORADTC
+!      K.Yessad (Nov 2010): bugfix for ZW (LAM geometry).
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -203,10 +204,15 @@ IF (LLIOPROC) THEN
   ZFOACG(1:(NFLEVG+1)*(NFLEVG+1),1:2*NTCMAX,1:NDGLG)=0.0_JPRB
 
 ! * computes the average:
-  DO JGLG=IGLN,IGLX
-    ZW(JGLG)=4._JPRB*RSTRET*RSTRET*YRCSGLEG%RW(JGLG)&
-     & /((RC2P1+YRCSGLEG%RMU(JGLG)*RC2M1)*(RC2P1+YRCSGLEG%RMU(JGLG)*RC2M1))  
-  ENDDO
+  IF (LELAM) THEN
+    ! horizontal variations of the mapping factor are neglected.
+    ZW(IGLN:IGLX)=1.0_JPRB
+  ELSE
+    DO JGLG=IGLN,IGLX
+      ZW(JGLG)=4._JPRB*RSTRET*RSTRET*YRCSGLEG%RW(JGLG)&
+       & /((RC2P1+YRCSGLEG%RMU(JGLG)*RC2M1)*(RC2P1+YRCSGLEG%RMU(JGLG)*RC2M1))  
+    ENDDO
+  ENDIF
   ZNUM(1:(NFLEVG+1)*(NFLEVG+1))=0.0_JPRB
   ZDEN=0._JPRB
   DO JGLG=IGLN,IGLX

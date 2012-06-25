@@ -1,22 +1,4 @@
-!     #############################
-      MODULE MODI_AVERAGE1_MESH
-!     #############################
-INTERFACE
-      SUBROUTINE AVERAGE1_MESH(KLUOUT,PLAT,PLON,PVALUE)
-      
-!
-INTEGER,                 INTENT(IN)    :: KLUOUT
-REAL, DIMENSION(:),      INTENT(IN)    :: PLAT    ! latitude of the point to add
-REAL, DIMENSION(:),      INTENT(IN)    :: PLON    ! longitude of the point to add
-REAL, DIMENSION(:),      INTENT(IN)    :: PVALUE  ! value of the point to add
-
-!
-END SUBROUTINE AVERAGE1_MESH
-END INTERFACE
-END MODULE MODI_AVERAGE1_MESH
-!
-!
-!     #######################################################
+!     #########
       SUBROUTINE AVERAGE1_MESH(KLUOUT,PLAT,PLON,PVALUE)
 !     #######################################################
 !
@@ -61,6 +43,7 @@ USE MODI_GET_MESH_INDEX
 USE MODD_POINT_OVERLAY
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -87,18 +70,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    1.     Get position
 !            ------------
 ! 
-IF (LHOOK) CALL DR_HOOK('MODI_AVERAGE1_MESH:AVERAGE1_MESH',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('AVERAGE1_MESH',0,ZHOOK_HANDLE)
 IF (ALLOCATED(XNUM)) DEALLOCATE(XNUM)
-IF (ALLOCATED(XNUM0)) DEALLOCATE(XNUM0)
 ALLOCATE(XNUM(SIZE(PLAT)))
-ALLOCATE(XNUM0(SIZE(PLAT)))
 !
-XNUM(:)=0
-XNUM0(:)=1
+XNUM(:)=1
 !
-DO WHILE(MAXVAL(XNUM).NE.MAXVAL(XNUM0))
+DO WHILE(MAXVAL(XNUM).NE.0)
 !
-  XNUM0(:)=0
   CALL GET_MESH_INDEX(KLUOUT,PLAT,PLON,IINDEX)
 !
 !*    2.     Loop on all input data points
@@ -130,7 +109,7 @@ DO WHILE(MAXVAL(XNUM).NE.MAXVAL(XNUM0))
 !
   ENDDO
 END DO
-IF (LHOOK) CALL DR_HOOK('MODI_AVERAGE1_MESH:AVERAGE1_MESH',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('AVERAGE1_MESH',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

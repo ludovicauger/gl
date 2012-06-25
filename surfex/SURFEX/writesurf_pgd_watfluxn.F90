@@ -1,20 +1,5 @@
-!     ##########################
-      MODULE MODI_WRITESURF_PGD_WATFLUX_n
-!     ##########################
-INTERFACE
-      SUBROUTINE WRITESURF_PGD_WATFLUX_n(HPROGRAM,HWRITE)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-CHARACTER(LEN=3),  INTENT(IN)  :: HWRITE   ! 'PGD' : only physiographic fields are written
-!                                          ! 'ALL' : all fields are written
-
-END SUBROUTINE WRITESURF_PGD_WATFLUX_n
-!
-END INTERFACE
-END MODULE MODI_WRITESURF_PGD_WATFLUX_n
-!
-!     ###################################################
-      SUBROUTINE WRITESURF_PGD_WATFLUX_n(HPROGRAM,HWRITE)
+!     #########
+      SUBROUTINE WRITESURF_PGD_WATFLUX_n(HPROGRAM)
 !     ###################################################
 !
 !!****  *WRITESURF_PGD_WATFLUX_n* - writes WATFLUX fields
@@ -43,6 +28,7 @@ END MODULE MODI_WRITESURF_PGD_WATFLUX_n
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2003 
+!!      B. Decharme 07/2011 : delete argument HWRITE
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -56,6 +42,7 @@ USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 USE MODI_WRITE_SURF
 USE MODI_WRITE_GRID
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -65,9 +52,6 @@ IMPLICIT NONE
 !              -------------------------
 !
 CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-CHARACTER(LEN=3),  INTENT(IN)  :: HWRITE   ! 'PGD' : only physiographic fields are written
-!                                          ! 'ALL' : all fields are written
-
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -86,21 +70,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* cover classes
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_PGD_WATFLUX_N:WRITESURF_PGD_WATFLUX_N',0,ZHOOK_HANDLE)
-YRECFM='COVER'
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_WATFLUX_N',0,ZHOOK_HANDLE)
+YRECFM='COVER_LIST'
 YCOMMENT='(LOGICAL LIST)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,LCOVER(:),IRESP,HCOMMENT=YCOMMENT,HDIR='-')
 !
-DO JCOVER=1,JPCOVER
-  WRITE(YRECFM,'(A5,I3.3)') 'COVER',JCOVER
-  YCOMMENT='X_Y_'//YRECFM
-
-  IF (LCOVER(JCOVER)) THEN
-     CALL WRITE_SURF(HPROGRAM,YRECFM,XCOVER(:,JCOVER),IRESP,HCOMMENT=YCOMMENT)
-  END IF
-
-END DO
-!
+YCOMMENT='COVER FIELDS'
+CALL WRITE_SURF(HPROGRAM,'COVER',XCOVER(:,:),LCOVER,IRESP,HCOMMENT=YCOMMENT)
 !
 !* orography
 !
@@ -111,7 +87,7 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XZS(:),IRESP,HCOMMENT=YCOMMENT)
 !* latitude, longitude
 !
 CALL WRITE_GRID(HPROGRAM,CGRID,XGRID_PAR,XLAT,XLON,XMESH_SIZE,IRESP)
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_PGD_WATFLUX_N:WRITESURF_PGD_WATFLUX_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_WATFLUX_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

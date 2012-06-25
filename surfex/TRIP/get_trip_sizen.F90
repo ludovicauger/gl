@@ -1,19 +1,4 @@
-!     ###########################
-      MODULE MODI_GET_TRIP_SIZE_n
-!     ###########################
-INTERFACE
-      SUBROUTINE GET_TRIP_SIZE_n(KX,KY)
-!
-!
-INTEGER,           INTENT(OUT)   :: KX       ! number of X points of this surface type
-INTEGER,           INTENT(OUT)   :: KY       ! number of Y points of this surface type
-!
-END SUBROUTINE GET_TRIP_SIZE_n
-!
-END INTERFACE
-END MODULE MODI_GET_TRIP_SIZE_n
-!
-!     #####################################################
+!     #########
       SUBROUTINE GET_TRIP_SIZE_n(KX,KY)
 !     #####################################################
 !
@@ -43,6 +28,7 @@ END MODULE MODI_GET_TRIP_SIZE_n
 !
 USE MODD_TRIP_GRID_n, ONLY : XAREA
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -61,10 +47,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_GET_TRIP_SIZE_N:GET_TRIP_SIZE_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_TRIP_SIZE_N',0,ZHOOK_HANDLE)
 KX = SIZE(XAREA,1)
 KY = SIZE(XAREA,2)
-IF (LHOOK) CALL DR_HOOK('MODI_GET_TRIP_SIZE_N:GET_TRIP_SIZE_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_TRIP_SIZE_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

@@ -162,6 +162,7 @@ USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
 USE YOMPHY0  , ONLY :     GCVADS   ,GDDEVA   ,GDDSDE   ,&
  & RCIN     ,TDDGP  
 USE YOMPHY2  , ONLY : TSPHY
+USE YOMLSFORC, ONLY : LMUSCLFA,IMUSCLFA
 
 ! -----------------------------------------------------------------------
 
@@ -245,6 +246,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -----------------------------------------------------------------------
 
+#include "wrscmr.intfb.h"
+
 #include "fcttrm.h"
 
 ! -----------------------------------------------------------------------
@@ -267,6 +270,8 @@ ZRVMD=RV-RD
 ZCPVMD=RCPV-RCPD
 ZCPVMW=RCPV-RCW
 ZCPVMS=RCPV-RCS
+
+zform=0.
 
 ! *
 ! ------------------------------------------------------------------
@@ -1251,6 +1256,11 @@ IF(ITOP < KLEV) THEN
 ! RETOUR DU PSEUDO-RETURN D'APRES LA BOUCLE 580.
 ! RETURN FROM THE PSEUDO-RETURN SITUATED AFTER LOOP 580.
 
+ENDIF
+
+IF(LMUSCLFA) THEN
+  ZFORM(:,:)=ZFORM(:,:)/TSPHY/RG
+  CALL WRSCMR(IMUSCLFA,'FLUX_MASSE_CV_DD',ZFORM,KLON,KLEV+1)
 ENDIF
 
 ! -----------------------------------------------------------------------

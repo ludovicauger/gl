@@ -73,7 +73,7 @@ REAL,SAVE :: XALPI,XBETAI,XGAMI ! Constants for saturation vapor
                                 !  pressure  function over solid ice
 REAL, SAVE        :: XTH00      ! reference value  for the potential
                                 ! temperature
-REAL,SAVE :: XRHOLI             ! Volumic mass of liquid water
+REAL,SAVE :: XRHOLI             ! Volumic mass of ice
 REAL,SAVE :: XCONDI             ! thermal conductivity of ice (W m-1 K-1)
 !
 INTEGER, SAVE :: NDAYSEC        ! Number of seconds in a day

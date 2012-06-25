@@ -1,23 +1,4 @@
-!     ##########################
-      MODULE MODI_GET_MESH_DIM_CARTESIAN
-!     ##########################
-INTERFACE
-!
-      SUBROUTINE GET_MESH_DIM_CARTESIAN(KGRID_PAR,KL,PGRID_PAR,PDX,PDY)
-      
-!
-INTEGER,                         INTENT(IN)    :: KGRID_PAR ! size of PGRID_PAR
-INTEGER,                         INTENT(IN)    :: KL        ! number of points
-REAL,    DIMENSION(KGRID_PAR),   INTENT(IN)    :: PGRID_PAR ! grid parameters
-REAL,    DIMENSION(KL),          INTENT(OUT)   :: PDX       ! dimension in x dir. (meters)
-REAL,    DIMENSION(KL),          INTENT(OUT)   :: PDY       ! dimension in y dir. (meters)
-!
-END SUBROUTINE GET_MESH_DIM_CARTESIAN
-END INTERFACE
-END MODULE MODI_GET_MESH_DIM_CARTESIAN
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE GET_MESH_DIM_CARTESIAN(KGRID_PAR,KL,PGRID_PAR,PDX,PDY)
 !     ##############################################################
 !
@@ -49,6 +30,7 @@ END MODULE MODI_GET_MESH_DIM_CARTESIAN
 !
 USE MODE_GRIDTYPE_CARTESIAN
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -69,9 +51,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !----------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_GET_MESH_DIM_CARTESIAN:GET_MESH_DIM_CARTESIAN',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_MESH_DIM_CARTESIAN',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_CARTESIAN(PGRID_PAR,PDX=PDX,PDY=PDY)
-IF (LHOOK) CALL DR_HOOK('MODI_GET_MESH_DIM_CARTESIAN:GET_MESH_DIM_CARTESIAN',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_MESH_DIM_CARTESIAN',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

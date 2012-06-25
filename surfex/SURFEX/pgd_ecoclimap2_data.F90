@@ -30,7 +30,6 @@
 !!
 !!    Original    15/12/97
 !!    F.solmon    01/06/00 adaptation for patch approach
-!!    P.Marguinaud 22/11/2010 no threadprivate in a namelist
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -39,7 +38,7 @@
 USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
 !
 USE MODD_DATA_COVER,     ONLY : TDATA_SEED, TDATA_REAP, XDATA_WATSUP, XDATA_IRRIG,&
-                                 LDATA_IRRIG, XDATA_VEGTYPE, NYEAR, LCLIM_LAI_G => LCLIM_LAI 
+                                  LDATA_IRRIG, XDATA_VEGTYPE, NYEAR, LCLIM_LAI  
 
 !
 
@@ -53,8 +52,13 @@ USE MODI_CLOSE_FILE
 !
 USE MODE_POS_SURF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
+!
+USE MODI_ECOCLIMAP2_LAI
 !
 IMPLICIT NONE
 !
@@ -84,7 +88,6 @@ INTEGER, DIMENSION(:), ALLOCATABLE   :: IVALUE   ! value of a record of data poi
 CHARACTER(LEN=28)        :: YIRRIG   ! file name for irrigation
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                                        
-LOGICAL :: LCLIM_LAI 
 NAMELIST/NAM_ECOCLIMAP2/  YIRRIG, LCLIM_LAI
 !-------------------------------------------------------------------------------
 
@@ -108,12 +111,7 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
 !
 CALL POSNAM(ILUNAM,'NAM_ECOCLIMAP2',GFOUND,ILUOUT)
-IF (GFOUND) THEN
-  LCLIM_LAI=LCLIM_LAI_G
-  READ(UNIT=ILUNAM,NML=NAM_ECOCLIMAP2)
-  LCLIM_LAI_G=LCLIM_LAI
-ENDIF
-
+IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_ECOCLIMAP2)
 !
 CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !
@@ -153,8 +151,8 @@ DO JCOVER=301,JPCOVER
   ENDIF
   !
   IF (XDATA_VEGTYPE(JCOVER,NVT_IRR).NE.0 .AND. &
-     (IVALUE(2).EQ.0 .OR. IVALUE(3).EQ.0 .OR. IVALUE(4).EQ.0 .OR. &
-     IVALUE(5).EQ.0 .OR. IVALUE(6).EQ.0 .OR. IVALUE(7).EQ.0)) THEN   
+      (IVALUE(2).EQ.0 .OR. IVALUE(3).EQ.0 .OR. IVALUE(4).EQ.0 .OR. &
+      IVALUE(5).EQ.0 .OR. IVALUE(6).EQ.0 .OR. IVALUE(7).EQ.0)) THEN    
       WRITE(ILUOUT,*)'**************************************************'
       WRITE(ILUOUT,*)'* error, missing data in ',YIRRIG,' for          *'
       WRITE(ILUOUT,*)'* the class ',JCOVER,'.                          *'
@@ -162,8 +160,8 @@ DO JCOVER=301,JPCOVER
      IERR=1
    ENDIF
    IF (XDATA_VEGTYPE(JCOVER,NVT_IRR).EQ.0 .AND. &
-     (IVALUE(2).NE.0 .OR. IVALUE(3).NE.0 .OR. IVALUE(4).NE.0 .OR. &
-     IVALUE(5).NE.0 .OR. IVALUE(6).NE.0 .OR. IVALUE(7).NE.0)) THEN   
+      (IVALUE(2).NE.0 .OR. IVALUE(3).NE.0 .OR. IVALUE(4).NE.0 .OR. &
+      IVALUE(5).NE.0 .OR. IVALUE(6).NE.0 .OR. IVALUE(7).NE.0)) THEN    
       WRITE(ILUOUT,*)'**************************************************'
       WRITE(ILUOUT,*)'* error, too many data in ',YIRRIG,' for         *'
       WRITE(ILUOUT,*)'* the class ',JCOVER,'.                          *'

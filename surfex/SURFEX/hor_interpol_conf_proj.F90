@@ -1,36 +1,16 @@
-!   #########################
-    MODULE MODI_HOR_INTERPOL_CONF_PROJ
-!   #########################
-!
-INTERFACE
-!
-SUBROUTINE HOR_INTERPOL_CONF_PROJ(KLUOUT,PFIELDIN,PFIELDOUT)
-!
-!*      0.1    declarations of arguments
-!
-INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-REAL, POINTER, DIMENSION(:,:)   :: PFIELDIN  ! field to interpolate horizontally
-REAL, DIMENSION(:,:), INTENT(OUT)   :: PFIELDOUT ! interpolated field
-!
-END SUBROUTINE HOR_INTERPOL_CONF_PROJ
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_HOR_INTERPOL_CONF_PROJ
-!     #################################################################################
+!     #########
 SUBROUTINE HOR_INTERPOL_CONF_PROJ(KLUOUT,PFIELDIN,PFIELDOUT)
 !     #################################################################################
 !
 !
 USE MODD_PREP,           ONLY : XLAT_OUT, XLON_OUT, LINTERP
 USE MODD_GRID_CONF_PROJ, ONLY : XX, XY, NX, NY, XLAT0, XLON0, XLATORI, &
-                                 XLONORI, XRPK, XBETA 
+                                  XLONORI, XRPK, XBETA  
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 USE MODE_GRIDTYPE_CONF_PROJ
 USE MODI_BILIN
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -59,7 +39,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      1.    Allocations
 !
-IF (LHOOK) CALL DR_HOOK('MODI_HOR_INTERPOL_CONF_PROJ:HOR_INTERPOL_CONF_PROJ',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_CONF_PROJ',0,ZHOOK_HANDLE)
 INO = SIZE(XLAT_OUT)
 !
 ALLOCATE(ZX      (INO))
@@ -68,7 +48,7 @@ ALLOCATE(ZY      (INO))
 !*      2.    Transformation of latitudes/longitudes into metric coordinates of output grid
 !
 CALL XY_CONF_PROJ(XLAT0,XLON0,XRPK,XBETA,XLATORI,XLONORI, &
-                   ZX,ZY,XLAT_OUT,XLON_OUT          ) 
+                    ZX,ZY,XLAT_OUT,XLON_OUT          )  
 !
 !*      3.    Put input field on its squared grid
 !
@@ -94,7 +74,7 @@ END DO
 DEALLOCATE(ZX)
 DEALLOCATE(ZY)
 DEALLOCATE(ZFIELDIN)
-IF (LHOOK) CALL DR_HOOK('MODI_HOR_INTERPOL_CONF_PROJ:HOR_INTERPOL_CONF_PROJ',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_CONF_PROJ',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 END SUBROUTINE HOR_INTERPOL_CONF_PROJ

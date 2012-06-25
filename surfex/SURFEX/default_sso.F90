@@ -1,20 +1,5 @@
-!     #############################
-      MODULE MODI_DEFAULT_SSO
-!     #############################
-INTERFACE
-      SUBROUTINE DEFAULT_SSO(HROUGH,PFRACZ0)
-!
-!
-CHARACTER(LEN=4), INTENT(OUT) :: HROUGH
-REAL, INTENT(OUT) :: PFRACZ0
-
-END SUBROUTINE DEFAULT_SSO
-!
-END INTERFACE
-
-END MODULE MODI_DEFAULT_SSO      
-!     ########################################################################
-      SUBROUTINE DEFAULT_SSO(HROUGH,PFRACZ0)
+  !     ########################################################################
+      SUBROUTINE DEFAULT_SSO(HROUGH,PFRACZ0,PCOEFBE)
 !     ########################################################################
 !
 !!****  *DEFAULT_ISBA* - routine to set default values for 
@@ -49,16 +34,24 @@ END MODULE MODI_DEFAULT_SSO
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 CHARACTER(LEN=4), INTENT(OUT) :: HROUGH
 REAL, INTENT(OUT) :: PFRACZ0
+REAL, INTENT(OUT) :: PCOEFBE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.1   Declarations of arguments
 !-------------------------------------------------------------------------------
 !
 ! General switch
 !
-HROUGH = "NONE"
-PFRACZ0=2.
+IF (LHOOK) CALL DR_HOOK('DEFAULT_SSO',0,ZHOOK_HANDLE)
+HROUGH = "BE04"
+PFRACZ0 = 2.
+PCOEFBE = 2.
+IF (LHOOK) CALL DR_HOOK('DEFAULT_SSO',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE DEFAULT_SSO

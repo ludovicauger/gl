@@ -1,12 +1,12 @@
 !     #############################################################
       SUBROUTINE INIT_SEA_n(HPROGRAM,HINIT,                            &
-                             KI,KSV,KSW,                                &
-                             HSV,PCO2,PRHOA,                            &
-                             PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
-                             PEMIS,PTSRAD,                              &
-                             KYEAR, KMONTH,KDAY, PTIME,                 &
-                             HATMFILE,HATMFILETYPE,                     &
-                             HTEST                                      ) 
+                              KI,KSV,KSW,                                &
+                              HSV,PCO2,PRHOA,                            &
+                              PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
+                              PEMIS,PTSRAD,                              &
+                              KYEAR, KMONTH,KDAY, PTIME,                 &
+                              HATMFILE,HATMFILETYPE,                     &
+                              HTEST                                      )  
 !     #############################################################
 !
 !!****  *INIT_SEA_n* - routine to initialize SEA
@@ -44,8 +44,13 @@ USE MODD_SURF_ATM_n, ONLY : CSEA
 USE MODD_CSTS,       ONLY : XTT
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_INIT_IDEAL_FLUX
+!
+USE MODI_INIT_SEAFLUX_n
 !
 IMPLICIT NONE
 !
@@ -95,14 +100,14 @@ IF (CSEA=='NONE  ') THEN
   PTSRAD  =XTT
 ELSE IF (CSEA=='FLUX  ') THEN
   CALL INIT_IDEAL_FLUX(HPROGRAM,HINIT,KI,KSV,KSW,HSV,PCO2,PRHOA,     &
-                          PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,  &
-                          PEMIS,PTSRAD,'OK'                           ) 
+                           PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,  &
+                           PEMIS,PTSRAD,'OK'                           )  
 ELSE IF (CSEA=='SEAFLX') THEN
   CALL INIT_SEAFLUX_n(HPROGRAM,HINIT,KI,KSV,KSW,HSV,PCO2,PRHOA,     &
-                       PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,    &
-                       PEMIS,PTSRAD,                                 &
-                       KYEAR,KMONTH,KDAY,PTIME,HATMFILE,HATMFILETYPE,&
-                       'OK'                                          ) 
+                        PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,    &
+                        PEMIS,PTSRAD,                                 &
+                        KYEAR,KMONTH,KDAY,PTIME,HATMFILE,HATMFILETYPE,&
+                        'OK'                                          )  
 END IF
 IF (LHOOK) CALL DR_HOOK('INIT_SEA_N',1,ZHOOK_HANDLE)
 !

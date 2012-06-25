@@ -1,16 +1,4 @@
-!     ##########################
-      MODULE MODI_WRITE_DIAG_MISC_TEB_n
-!     ##########################
-INTERFACE
-      SUBROUTINE WRITE_DIAG_MISC_TEB_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-END SUBROUTINE WRITE_DIAG_MISC_TEB_n
-!
-END INTERFACE
-END MODULE MODI_WRITE_DIAG_MISC_TEB_n
-!
-!     #################################
+!     #########
       SUBROUTINE WRITE_DIAG_MISC_TEB_n(HPROGRAM)
 !     #################################
 !
@@ -43,22 +31,23 @@ USE MODI_WRITE_SURF
 USE MODI_END_IO_SURF_n
 USE MODD_TEB_n,ONLY : XZ0_TOWN, XTI_BLD
 USE MODD_DIAG_MISC_TEB_n,ONLY : LSURF_MISC_BUDGET, LSURF_BUDGETC,              &
-                                 XQF_BLD,XFLX_BLD,                              &
-                                 XQF_TOWN, XDQS_TOWN,XTI_BLD_EQ,XQF_BLDWFR,     &
-                                 XTI_BLDWFR,                                    &
-                                 XRN_ROAD, XH_ROAD, XLE_ROAD, XGFLUX_ROAD,      &
-                                 XRN_WALL, XH_WALL, XGFLUX_WALL,                &
-                                 XRN_ROOF, XH_ROOF, XLE_ROOF, XGFLUX_ROOF,      &
-                                 XRUNOFF, XRUNOFFC,                             &
-                                 XRN_GARDEN,XH_GARDEN,XLE_GARDEN,XGFLUX_GARDEN, &
-                                 XRN_BLT,XH_BLT,XLE_BLT,XGFLUX_BLT,             &
-                                 XABS_SW_ROOF ,XABS_SW_SNOW_ROOF,               &
-                                 XABS_LW_ROOF ,XABS_LW_SNOW_ROOF,               &
-                                 XABS_SW_ROAD ,XABS_SW_SNOW_ROAD,               &
-                                 XABS_LW_ROAD ,XABS_LW_SNOW_ROAD,               &
-                                 XABS_SW_WALL ,                                 &
-                                 XABS_LW_WALL ,                                 &
-                                 XABS_SW_GARDEN, XABS_LW_GARDEN 
+                                  XQF_BLD,XFLX_BLD,                              &
+                                  XQF_TOWN, XDQS_TOWN,XTI_BLD_EQ,XQF_BLDWFR,     &
+                                  XTI_BLDWFR,                                    &
+                                  XRN_ROAD, XH_ROAD, XLE_ROAD, XGFLUX_ROAD,      &
+                                  XRN_WALL, XH_WALL, XGFLUX_WALL,                &
+                                  XRN_ROOF, XH_ROOF, XLE_ROOF, XGFLUX_ROOF,      &
+                                  XRUNOFF, XRUNOFFC,                             &
+                                  XRN_GARDEN,XH_GARDEN,XLE_GARDEN,XGFLUX_GARDEN, &
+                                  XRN_BLT,XH_BLT,XLE_BLT,XGFLUX_BLT,             &
+                                  XABS_SW_ROOF ,XABS_SW_SNOW_ROOF,               &
+                                  XABS_LW_ROOF ,XABS_LW_SNOW_ROOF,               &
+                                  XABS_SW_ROAD ,XABS_SW_SNOW_ROAD,               &
+                                  XABS_LW_ROAD ,XABS_LW_SNOW_ROAD,               &
+                                  XABS_SW_WALL ,                                 &
+                                  XABS_LW_WALL ,                                 &
+                                  XABS_SW_GARDEN, XABS_LW_GARDEN  
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -82,7 +71,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !         Initialisation for IO
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_MISC_TEB_N:WRITE_DIAG_MISC_TEB_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_MISC_TEB_N',0,ZHOOK_HANDLE)
 CALL INIT_IO_SURF_n(HPROGRAM,'TOWN  ','TEB   ','WRITE')
 !
 !-------------------------------------------------------------------------------
@@ -315,6 +304,6 @@ ENDIF
 !         End of IO
 !
 CALL END_IO_SURF_n(HPROGRAM)
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_MISC_TEB_N:WRITE_DIAG_MISC_TEB_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_MISC_TEB_N',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE WRITE_DIAG_MISC_TEB_n

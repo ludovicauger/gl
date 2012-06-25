@@ -1,20 +1,5 @@
-!     ################
-      MODULE MODI_RMC01_SURF
-!     ################
-INTERFACE
-      SUBROUTINE RMC01_SURF(PZ, PLMO, PLK, PLEPS)
-!
-REAL, DIMENSION(:,:),   INTENT(IN)  :: PZ   ! altitude of full levels
-REAL, DIMENSION(:),     INTENT(IN)  :: PLMO ! Monin Obuhkov length
-REAL, DIMENSION(:,:),   INTENT(OUT) :: PLK  ! Mixing length
-REAL, DIMENSION(:,:),   INTENT(OUT) :: PLEPS! Dissipative length
-
-END SUBROUTINE RMC01_SURF
-END INTERFACE
-END MODULE MODI_RMC01_SURF
-!
-!     ##############################################################
-      SUBROUTINE RMC01_SURF(PZ, PLMO, PLK, PLEPS)
+!     #########
+      SUBROUTINE RMC01_SURF(PZ, PLMO, PLK, PLEPS, ONEUTRAL)
 !     ##############################################################
 !
 !!****  *RMC01_SURF* -
@@ -58,6 +43,7 @@ USE MODD_CANOPY_TURB, ONLY : XALPSBL, XCMFS, XCED
 !
 USE MODE_SBLS
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -67,12 +53,15 @@ IMPLICIT NONE
 !              ------------------------
 !
 REAL, DIMENSION(:,:),   INTENT(IN)  :: PZ   ! altitude of full levels
-REAL, DIMENSION(:),     INTENT(IN)  :: PLMO ! Monin Obuhkov length
+REAL, DIMENSION(:,:),   INTENT(IN)  :: PLMO ! Monin Obuhkov length
 REAL, DIMENSION(:,:),   INTENT(OUT) :: PLK  ! Mixing length
 REAL, DIMENSION(:,:),   INTENT(OUT) :: PLEPS! Dissipative length
+LOGICAL, OPTIONAL,      INTENT(IN)  :: ONEUTRAL
 !
 !*       0.2   Declaration of local variables
 !              ------------------------------
+!
+LOGICAL :: GNEUTRAL
 !
 INTEGER :: JK        ! loop counter
 !
@@ -81,57 +70,77 @@ REAL, DIMENSION(SIZE(PZ,1),SIZE(PZ,2)) :: ZPHIM    ! MO function
                                                    ! for stress
 REAL, DIMENSION(SIZE(PZ,1),SIZE(PZ,2)) :: ZPHIE    ! MO function
                                                    ! for TKE
-REAL, DIMENSION(SIZE(PZ,1),SIZE(PZ,2)) :: ZL       ! SBL length
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
+!
+GNEUTRAL = .FALSE.
+IF (PRESENT(ONEUTRAL)) GNEUTRAL = ONEUTRAL
 !
 !*     1. MO quantities
 !         -------------
 !
 ! z/LMO
-IF (LHOOK) CALL DR_HOOK('MODI_RMC01_SURF:RMC01_SURF',0,ZHOOK_HANDLE)
-DO JK=1,SIZE(PZ,2)
-  WHERE (PLMO(:)==XUNDEF)
-    ZZ_O_LMO(:,JK)=0.
-  ELSEWHERE
-    ZZ_O_LMO(:,JK)=PZ(:,JK)/PLMO(:)
-  END WHERE
-END DO
-ZZ_O_LMO(:,:) = MAX(ZZ_O_LMO(:,:),-10.)
-ZZ_O_LMO(:,:) = MIN(ZZ_O_LMO(:,:), 10.)
-!
-!
-! MO function for stress
-ZPHIM(:,:) = BUSINGER_PHIM(ZZ_O_LMO)
-!
-! MO function for TKE
-ZPHIE(:,:) = BUSINGER_PHIE(ZZ_O_LMO)
+IF (LHOOK) CALL DR_HOOK('RMC01_SURF',0,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
 !*     2. Modification of the mixing length
 !         ---------------------------------
 !
-PLK(:,:) =  XKARMAN/SQRT(XALPSBL)/XCMFS &
-           * PZ(:,:)/(ZPHIM(:,:)**2*SQRT(ZPHIE(:,:))) 
+PLK  (:,:) = XKARMAN/SQRT(XALPSBL)/XCMFS * PZ(:,:)  
 !
 !-------------------------------------------------------------------------------
 !
 !*     3. Modification of the dissipative length
 !         --------------------------------------
 !
-ZL = PLK * (XALPSBL**(3./2.)*XKARMAN*XCED) &
-          / (XKARMAN/SQRT(XALPSBL)/XCMFS) 
+PLEPS(:,:) = XKARMAN*(XALPSBL**1.5)*XCED * PZ(:,:)
 !
-WHERE (ZZ_O_LMO<0.)
-  ZL = ZL/(1.-1.9*ZZ_O_LMO)
+!-------------------------------------------------------------------------------
+!
+IF (GNEUTRAL) THEN
+  IF (LHOOK) CALL DR_HOOK('RMC01_SURF',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
+!
+!-------------------------------------------------------------------------------
+!
+WHERE (PLMO(:,:)==XUNDEF)
+  ZZ_O_LMO(:,:)=0.
 ELSEWHERE
-  ZL = ZL/(1.-0.3*SQRT(ZZ_O_LMO))
+  ZZ_O_LMO(:,:)=PZ(:,:)/PLMO(:,:)
+END WHERE
+ZZ_O_LMO(:,:) = MAX(ZZ_O_LMO(:,:),-10.)
+ZZ_O_LMO(:,:) = MIN(ZZ_O_LMO(:,:), 10.)
+!
+!
+! MO function for stress
+ZPHIM(:,:) = BUSINGER_PHIM(ZZ_O_LMO(:,:))
+!
+! MO function for TKE
+ZPHIE(:,:) = BUSINGER_PHIE(ZZ_O_LMO(:,:))
+!
+!-------------------------------------------------------------------------------
+!
+!*     2. Modification of the mixing length
+!         ---------------------------------
+!
+PLK  (:,:) = PLK  (:,:) / (ZPHIM(:,:)**2*SQRT(ZPHIE(:,:)))  
+!
+!-------------------------------------------------------------------------------
+!
+!*     3. Modification of the dissipative length
+!         --------------------------------------
+!
+PLEPS(:,:) = PLEPS(:,:) / (ZPHIM(:,:)**2*SQRT(ZPHIE(:,:))) 
+!
+WHERE (ZZ_O_LMO(:,:)<0.)
+  PLEPS(:,:) = PLEPS(:,:)/(1.-1.9*ZZ_O_LMO(:,:))
+ELSEWHERE
+  PLEPS(:,:) = PLEPS(:,:)/(1.-0.3*SQRT(ZZ_O_LMO(:,:)))
 ENDWHERE
 !
-PLEPS(:,:)=ZL(:,:)
-IF (LHOOK) CALL DR_HOOK('MODI_RMC01_SURF:RMC01_SURF',1,ZHOOK_HANDLE)
-!
+IF (LHOOK) CALL DR_HOOK('RMC01_SURF',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE RMC01_SURF

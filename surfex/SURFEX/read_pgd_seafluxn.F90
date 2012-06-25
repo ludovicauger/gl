@@ -1,17 +1,4 @@
-!     ##########################
-      MODULE MODI_READ_PGD_SEAFLUX_n
-!     ##########################
-INTERFACE
-      SUBROUTINE READ_PGD_SEAFLUX_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
-!
-END SUBROUTINE READ_PGD_SEAFLUX_n
-!
-END INTERFACE
-END MODULE MODI_READ_PGD_SEAFLUX_n
-!
-!     #########################################
+!     #########
       SUBROUTINE READ_PGD_SEAFLUX_n(HPROGRAM)
 !     #########################################
 !
@@ -61,8 +48,11 @@ USE MODI_READ_LCOVER
 USE MODI_READ_PGD_SEAFLUX_PAR_n
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_GET_TYPE_DIM_n
 !
 IMPLICIT NONE
 !
@@ -78,9 +68,6 @@ INTEGER           :: IRESP          ! Error code after redding
 !
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !
-!
-INTEGER :: JCOVER  ! loop counter on cover types
-!
 INTEGER           :: IVERSION   ! surface version
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -88,7 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* 1D physical dimension
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_SEAFLUX_N:READ_PGD_SEAFLUX_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PGD_SEAFLUX_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_SEA'
 CALL GET_TYPE_DIM_n('SEA   ',NDIM)
 !
@@ -102,16 +89,7 @@ ALLOCATE(LCOVER(JPCOVER))
 CALL READ_LCOVER(HPROGRAM,LCOVER)
 !
 ALLOCATE(XCOVER(NDIM,JPCOVER))
-!
-XCOVER=0.
-!
-DO JCOVER=1,JPCOVER
-  WRITE(YRECFM,'(A5,I3.3)') 'COVER',JCOVER
-!
-  IF (LCOVER(JCOVER)) THEN
-      CALL READ_SURF(HPROGRAM,YRECFM,XCOVER(:,JCOVER),IRESP)
-   ENDIF
-END DO
+CALL READ_SURF(HPROGRAM,'COVER',XCOVER(:,:),LCOVER,IRESP)
 !
 !* orography
 !
@@ -150,7 +128,7 @@ ELSE
 END IF
 !
 IF (LSST_DATA) CALL READ_PGD_SEAFLUX_PAR_n(HPROGRAM)
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_SEAFLUX_N:READ_PGD_SEAFLUX_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PGD_SEAFLUX_N',1,ZHOOK_HANDLE)
 !
 !------------------------------------------------------------------------------!
 END SUBROUTINE READ_PGD_SEAFLUX_n

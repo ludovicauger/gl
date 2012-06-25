@@ -38,8 +38,11 @@ USE MODI_GET_LUOUT
 !
 USE MODE_GRIDTYPE_LONLAT_REG
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -92,7 +95,7 @@ CALL READ_SURF(HPROGRAM,'REG_LAT',ZLAT,KRESP)
 !              --------------------------------------------------
 !
 CALL PUT_GRIDTYPE_LONLAT_REG(ZGRID_PAR,ZLONMIN,ZLONMAX,               &
-                              ZLATMIN,ZLATMAX,ILON,ILAT,KLU,ZLON,ZLAT  ) 
+                               ZLATMIN,ZLATMAX,ILON,ILAT,KLU,ZLON,ZLAT  )  
 !
 !---------------------------------------------------------------------------
 IF (OREAD) THEN

@@ -36,8 +36,11 @@
 !
 USE MODI_GET_LUOUT
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -62,8 +65,8 @@ IF (HWATER=='FLAKE ') THEN
 ELSE
    CALL PUT_ZS_WATFLX_n
 END IF
-IF (LHOOK) CALL DR_HOOK('PUT_ZS_INLAND_WATER_N',1,ZHOOK_HANDLE)
 !
+IF (LHOOK) CALL DR_HOOK('PUT_ZS_INLAND_WATER_N',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !------------------------------------------------------------------------------
@@ -74,6 +77,7 @@ SUBROUTINE PUT_ZS_WATFLX_n
 USE MODD_WATFLUX_n,     ONLY : XZS
 !
 !-------------------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('PUT_ZS_WATFLX_N',0,ZHOOK_HANDLE)
@@ -100,6 +104,7 @@ SUBROUTINE PUT_ZS_FLAKE_n
 USE MODD_FLAKE_n,     ONLY : XZS
 !
 !-------------------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('PUT_ZS_FLAKE_N',0,ZHOOK_HANDLE)

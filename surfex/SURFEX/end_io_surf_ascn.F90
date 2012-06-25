@@ -1,17 +1,4 @@
-!     #########################
-      MODULE MODI_END_IO_SURF_ASC_n
-!     #########################
-INTERFACE
-      SUBROUTINE END_IO_SURF_ASC_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
-!
-END SUBROUTINE END_IO_SURF_ASC_n
-!
-END INTERFACE
-END MODULE MODI_END_IO_SURF_ASC_n
-!
-!     #######################################################
+!     #########
       SUBROUTINE END_IO_SURF_ASC_n(HPROGRAM)
 !     #######################################################
 !
@@ -46,7 +33,8 @@ END MODULE MODI_END_IO_SURF_ASC_n
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_IO_SURF_ASC, ONLY : NUNIT, NFULL, CMASK
+USE MODD_IO_SURF_ASC, ONLY : NUNIT, NFULL, CMASK, LOPEN_READ
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -65,13 +53,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_END_IO_SURF_ASC_N:END_IO_SURF_ASC_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('END_IO_SURF_ASC_N',0,ZHOOK_HANDLE)
+!
+IF (LOPEN_READ) CLOSE(NUNIT)
+!
 NFULL = 0
 !
 NUNIT = 0
 !
 CMASK = '      '
-IF (LHOOK) CALL DR_HOOK('MODI_END_IO_SURF_ASC_N:END_IO_SURF_ASC_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('END_IO_SURF_ASC_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

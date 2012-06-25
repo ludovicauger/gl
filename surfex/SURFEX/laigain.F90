@@ -1,33 +1,5 @@
-!##################
-MODULE MODI_LAIGAIN
-!##################
-!
-INTERFACE
-!
-    SUBROUTINE LAIGAIN(OMASK,PBIOMASS,PLAI,PBSLAI,PLAIMIN,PANDAY,PVEG)
-!
-!
-LOGICAL,DIMENSION(:),INTENT(IN):: OMASK    ! where solar time since midnight (s)
-!
-REAL,DIMENSION(:),INTENT(IN)   :: PBSLAI   ! ratio of biomass to LAI
-REAL,DIMENSION(:),INTENT(IN)   :: PLAIMIN  ! minimum LAI
-REAL,DIMENSION(:),INTENT(INOUT):: PANDAY   ! daily net CO2 assimilation
-REAL,DIMENSION(:),INTENT(IN)   :: PVEG     ! vegetation fraction
-!
-REAL,DIMENSION(:),INTENT(INOUT):: PLAI     ! LAI as a function of time:
-!                                            ! as a function of growth,
-!                                            ! decay, assimilation.
-REAL,DIMENSION(:),INTENT(INOUT):: PBIOMASS ! total dry canopy biomass 
-!
-END SUBROUTINE LAIGAIN
-!
-END INTERFACE
-!
-END MODULE MODI_LAIGAIN
-!
-!
-!   ######################################################################
-    SUBROUTINE LAIGAIN(OMASK,PBIOMASS,PLAI,PBSLAI,PLAIMIN,PANDAY,PVEG)
+!     #########
+    SUBROUTINE LAIGAIN(PBSLAI, PLAIMIN, PVEG, PBIOMASS, PLAI, PANDAY)
 !   ######################################################################
 !!****  *LAIGAIN*  
 !!
@@ -66,12 +38,14 @@ END MODULE MODI_LAIGAIN
 !!      Original    27/10/97 
 !!      V. Masson   01/03/03 daily assimilation.
 !!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
+!!      S Lafont    03/2011 PANDAY calcul move to lailoss, nitro_decline
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
 !               ------------
 !
 USE MODD_CO2V_PAR, ONLY : XMC, XMCO2, XPCCO2
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -80,20 +54,17 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-LOGICAL,DIMENSION(:),INTENT(IN):: OMASK    ! where solar time since midnight (s)
-!
 REAL,DIMENSION(:),INTENT(IN)   :: PBSLAI   ! ratio of biomass to LAI
 REAL,DIMENSION(:),INTENT(IN)   :: PLAIMIN  ! minimum LAI
-REAL,DIMENSION(:),INTENT(INOUT):: PANDAY   ! daily net CO2 assimilation (kgCO2 m-2)
 REAL,DIMENSION(:),INTENT(IN)   :: PVEG     ! vegetation fraction
 !
+REAL,DIMENSION(:),INTENT(INOUT):: PANDAY   ! daily net CO2 assimilation (kgCO2 m-2)
 REAL,DIMENSION(:),INTENT(INOUT):: PLAI     ! LAI as a function of time:
-!                                            ! as a function of growth,
-!                                            ! decay, assimilation.
+!                                          ! as a function of growth,
+!                                          ! decay, assimilation.
 REAL,DIMENSION(:),INTENT(INOUT):: PBIOMASS ! total dry canopy biomass 
 !
 !*      0.2    declarations of local variables
-!
 !
 REAL :: ZBMCOEF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -101,21 +72,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-----------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_LAIGAIN:LAIGAIN',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LAIGAIN',0,ZHOOK_HANDLE)
 ZBMCOEF     = XMC/(XMCO2*XPCCO2)
 !
 !
 ! Once a day (at midnight), adjust biomass:
 ! ----------------------------------------
 !
-! compute time for signaling end of day:
-!
-WHERE( OMASK(:) .AND.(PVEG(:)>0) )
+WHERE( (PVEG(:)>0) )
 !
 ! change biomass in time due to assimilation of CO2:
+! 2011 :this computation have been move to lailoss and nitro_decline
 !
-!
-  PBIOMASS(:) = PBIOMASS(:) + PANDAY(:)*ZBMCOEF
+!  PBIOMASS(:) = PBIOMASS(:) + PANDAY(:)*ZBMCOEF
 !
 ! make sure biomass doesn't fall below minimum threshold:
 !
@@ -130,9 +99,7 @@ WHERE( OMASK(:) .AND.(PVEG(:)>0) )
   PANDAY(:)   = 0.
 !
 END WHERE
-IF (LHOOK) CALL DR_HOOK('MODI_LAIGAIN:LAIGAIN',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LAIGAIN',1,ZHOOK_HANDLE)
 !
 !
 END SUBROUTINE LAIGAIN
-
-

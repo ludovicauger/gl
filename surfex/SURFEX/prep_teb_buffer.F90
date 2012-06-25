@@ -1,27 +1,4 @@
-!     ######spl
-    MODULE MODI_PREP_TEB_BUFFER
-!   #########################
-!
-INTERFACE
-!
-SUBROUTINE PREP_TEB_BUFFER(HPROGRAM,HSURF,KLUOUT,PFIELD)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
-INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-REAL, POINTER, DIMENSION(:,:)   :: PFIELD    ! field to interpolate horizontally
-!
-END SUBROUTINE PREP_TEB_BUFFER
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_TEB_BUFFER
-!-----------------------------------------------------------------
-!     ######spl
+!     #########
 SUBROUTINE PREP_TEB_BUFFER(HPROGRAM,HSURF,KLUOUT,PFIELD)
 !     #################################################################################
 !
@@ -59,6 +36,7 @@ USE MODD_GRID_BUFFER,  ONLY : NNI
 USE MODD_PREP_TEB,   ONLY : XGRID_ROAD, XGRID_WALL, XGRID_ROOF, XTI_BLD, XTI_ROAD
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -85,7 +63,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*      1.     Reading of grid
 !              ---------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_BUFFER:PREP_TEB_BUFFER',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_TEB_BUFFER',0,ZHOOK_HANDLE)
 CALL PREP_BUFFER_GRID(KLUOUT,YINMODEL,TZTIME_BUF)
 !
 !---------------------------------------------------------------------------------------
@@ -193,11 +171,11 @@ END SELECT
 !              --------------------
 !
 CINTERP_TYPE='BUFFER'
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_BUFFER:PREP_TEB_BUFFER',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_TEB_BUFFER',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !-------------------------------------------------------------------------------------
@@ -211,14 +189,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
 !* interpolation on fine vertical grid
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_BUFFER:TEB_PROFILE_BUFFER',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('TEB_PROFILE_BUFFER',0,ZHOOK_HANDLE)
 ALLOCATE(PFIELD(SIZE(ZFIELD,1),SIZE(PGRID)))
 CALL INTERP_GRID(ZD,ZFIELD,PGRID,PFIELD)
 !
 !* end
 DEALLOCATE(ZFIELD)
 DEALLOCATE(ZD)
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_BUFFER:TEB_PROFILE_BUFFER',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('TEB_PROFILE_BUFFER',1,ZHOOK_HANDLE)
 
 END SUBROUTINE TEB_PROFILE_BUFFER
 !

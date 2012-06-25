@@ -45,6 +45,8 @@ SUBROUTINE SUPARAR(KULOUT)
 !     07-Aug-2009 A.Alias: replace NSHISTS by NSFXHISTS
 !     Dec-2010 A.Alias: MLSM added when LMSE is used
 !     2011-06: M. Jerczynski - some cleaning to meet norms
+!     Fev. 2012: S. Riette, CSEDIM=EULE changed to CSEDIM=SPLI according to MNH
+!     Fev. 2012: Y. Seity, ass LMNHLEV option
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -59,7 +61,7 @@ USE YOMPARAR   ,ONLY : NRR      ,NRRL     ,NRRI     ,NSWB_MNH ,NGPAR    , &
  &          NPRINTFR ,LDIAGWMAX,NDIAGWMAX,NDTCHEM  ,LAROBU_ENABLE,&
  &          MRAIN    ,MSNOW    ,MGZ0     ,MGZ0H    ,MVQS, MLSM,&
  &          CMF_UPDRAFT,CMF_CLOUD,LMIXUV ,CMICRO   ,CSEDIM,&
- &          VSIGQSAT 
+ &          VSIGQSAT ,XLINI, LMNHLEV
 USE YOMPHY    ,ONLY : LRAYFM   ,LRAYFM15
 USE YOMDIM    ,ONLY : NUNDEFLD
 USE YOMARPHY  ,ONLY : LMPA     ,LMSE
@@ -136,6 +138,11 @@ LMIXUV= .TRUE.
 NDTCHEM=1_JPIM
 ! default value for Budget
 LAROBU_ENABLE=.FALSE.
+! default value for vertical levels 
+LMNHLEV=.TRUE.
+
+! for turbulence scheme
+XLINI=0. ! 0.1 in Meso-NH
 
 !      2.read namelist for parametrisations and consistency checks
 CALL POSNAM(NULNAM,'NAMPARAR')
@@ -149,7 +156,7 @@ ENDIF
 IF ( CMICRO == 'ICE4' .AND. .NOT.YH%LACTIVE ) THEN
   CALL ABOR1("ICE4 microphysics requires activation of YH in NAMGFL")
 ENDIF
-IF ( CSEDIM /= 'EULE' .AND. CSEDIM /= 'STAT' ) THEN
+IF ( CSEDIM /= 'SPLI' .AND. CSEDIM /= 'STAT' ) THEN
     CALL ABOR1("AROME Microphysics sedimentation must be EULE or STAT")
 ENDIF
 IF ( CSUBG_AUCV /= 'SIGM' .AND. CSUBG_AUCV /= 'CLFR' ) THEN
@@ -264,6 +271,8 @@ WRITE(UNIT=KULOUT,FMT='( &
 WRITE(UNIT=KULOUT,FMT='('' CMF_UPDRAFT = '',A4, &
  & '' CMF_CLOUD  = '',A4)')&
  & CMF_UPDRAFT,CMF_CLOUD
+WRITE(UNIT=KULOUT,FMT='('' XLINI = '',f6.2)') XLINI
+WRITE(UNIT=KULOUT,FMT='('' LMNHLEV = '',L5)') LMNHLEV
 
 
 ! -----------------------------------------------------------------------

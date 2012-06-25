@@ -49,6 +49,7 @@ SUBROUTINE EUVTVD(KM,KMLOC,KFIELD,KFLDPTR,PU,PV,PVOR,PDIV,PSPMEANU,PSPMEANV)
 !        03-03-03 : G. Radnoti: b-level conform mean-wind distribution
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        F. Vana + NEC 28-Apr-2009 MPI-OpenMP fix
+!        D. Degrauwe  (Feb 2012): Alternative extension zone (E')
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -62,6 +63,8 @@ USE TPMALD_DISTR
 USE MPL_MODULE
 USE SET2PE_MOD
 USE ABORT_TRANS_MOD
+USE TPMALD_DIM
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), INTENT(IN) :: KFIELD, KM, KMLOC
@@ -90,7 +93,7 @@ ZKM=REAL(KM,JPRB)*GALD%EXWN
 DO J=1,KFIELD
   IR=2*J-1
   II=IR+1
-  DO JN=1,R%NDGL
+  DO JN=1,R%NDGL+R%NNOEXTZG
     PDIV(JN,IR)=-ZKM*PU(JN,II)
     PDIV(JN,II)= ZKM*PU(JN,IR)
     PVOR(JN,IR)=-ZKM*PV(JN,II)

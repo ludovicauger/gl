@@ -1,49 +1,9 @@
-!      #############################
-MODULE MODI_READ_NAM_PGD_GAUSS_INDEX
-!      #############################
-!
-INTERFACE
-!
+!     #########
       SUBROUTINE READ_NAM_PGD_GAUSS_INDEX(HPROGRAM,OINDEX_STORE,HINDEX_1KM,HINDEX_10KM,  &
-                                           HINDEX_100KM,HCOVER,HZS,HCLAY,HSAND,HCTI,      &
-                                           OIMP_COVER,OIMP_ZS,OIMP_CLAY,OIMP_SAND,        &
-                                           OIMP_CTI,OUNIF_COVER,OUNIF_ZS,OUNIF_SAND,      &
-                                           OUNIF_CLAY,OUNIF_CTI,OSTOP_PGD                 ) 
-!
-CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     
-LOGICAL,             INTENT(OUT)   :: OINDEX_STORE
-CHARACTER(LEN=28),   INTENT(OUT)   :: HINDEX_1KM
-CHARACTER(LEN=28),   INTENT(OUT)   :: HINDEX_10KM
-CHARACTER(LEN=28),   INTENT(OUT)   :: HINDEX_100KM
-CHARACTER(LEN=28),   INTENT(OUT)   :: HCOVER
-CHARACTER(LEN=28),   INTENT(OUT)   :: HZS
-CHARACTER(LEN=28),   INTENT(OUT)   :: HCLAY
-CHARACTER(LEN=28),   INTENT(OUT)   :: HSAND
-CHARACTER(LEN=28),   INTENT(OUT)   :: HCTI
-LOGICAL,             INTENT(OUT)   :: OIMP_COVER
-LOGICAL,             INTENT(OUT)   :: OIMP_ZS
-LOGICAL,             INTENT(OUT)   :: OIMP_CLAY
-LOGICAL,             INTENT(OUT)   :: OIMP_SAND
-LOGICAL,             INTENT(OUT)   :: OIMP_CTI
-LOGICAL,             INTENT(OUT)   :: OUNIF_COVER
-LOGICAL,             INTENT(OUT)   :: OUNIF_ZS 
-LOGICAL,             INTENT(OUT)   :: OUNIF_SAND
-LOGICAL,             INTENT(OUT)   :: OUNIF_CLAY
-LOGICAL,             INTENT(OUT)   :: OUNIF_CTI
-LOGICAL,             INTENT(OUT)   :: OSTOP_PGD
-!
-END SUBROUTINE READ_NAM_PGD_GAUSS_INDEX
-!
-END INTERFACE
-!
-END MODULE MODI_READ_NAM_PGD_GAUSS_INDEX
-!
-!     ####################################################################################
-      SUBROUTINE READ_NAM_PGD_GAUSS_INDEX(HPROGRAM,OINDEX_STORE,HINDEX_1KM,HINDEX_10KM,  &
-                                           HINDEX_100KM,HCOVER,HZS,HCLAY,HSAND,HCTI,      &
-                                           OIMP_COVER,OIMP_ZS,OIMP_CLAY,OIMP_SAND,        &
-                                           OIMP_CTI,OUNIF_COVER,OUNIF_ZS,OUNIF_SAND,      &
-                                           OUNIF_CLAY,OUNIF_CTI,OSTOP_PGD                 ) 
+                                            HINDEX_100KM,HCOVER,HZS,HCLAY,HSAND,HCTI,      &
+                                            OIMP_COVER,OIMP_ZS,OIMP_CLAY,OIMP_SAND,        &
+                                            OIMP_CTI,OUNIF_COVER,OUNIF_ZS,OUNIF_SAND,      &
+                                            OUNIF_CLAY,OUNIF_CTI,OSTOP_PGD                 )  
 !     ####################################################################################
 !!
 !!    PURPOSE
@@ -92,9 +52,13 @@ USE MODE_POS_SURF
 USE MODI_READ_NAM_PGD_COVER
 USE MODI_READ_NAM_PGD_OROGRAPHY
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_ABOR1_SFX
+!
+USE MODI_READ_NAM_PGD_ISBA
 IMPLICIT NONE
 !
 !*    0.1    Declaration of dummy arguments
@@ -159,7 +123,6 @@ CHARACTER(LEN=6)         :: YZSFILETYPE ! data file type
 REAL                     :: XUNIF_ZS    ! uniform orography
 CHARACTER(LEN=3)         :: COROGTYPE   ! orogpraphy type 
 REAL                     :: XENV        ! parameter for enveloppe orography:
-INTEGER                  :: NZSFILTER   ! number of orographic spatial filter iterations
 LOGICAL                  :: LIMP_ZS     ! Imposed orography from another PGD file
 !
 !*    0.5    Declaration of Nature namelist
@@ -168,7 +131,9 @@ LOGICAL                  :: LIMP_ZS     ! Imposed orography from another PGD fil
 INTEGER                  :: NPATCH           ! number of patches
 INTEGER                  :: NGROUND_LAYER    ! number of soil layers
 CHARACTER(LEN=3)         :: CISBA            ! ISBA option
+CHARACTER(LEN=4)         :: CPEDOTF          !
 CHARACTER(LEN=3)         :: CPHOTO           ! photosynthesis option
+LOGICAL                  :: GTR_ML           ! new radiative transfert
 CHARACTER(LEN=28)        :: YSAND            ! file name for sand fraction
 CHARACTER(LEN=28)        :: YCLAY            ! file name for clay fraction
 CHARACTER(LEN=28)        :: YCTI             ! file name for topographic index
@@ -186,6 +151,15 @@ REAL                     :: XUNIF_SAND       ! uniform value of sand fraction
 REAL                     :: XUNIF_CLAY       ! uniform value of clay fraction
 REAL                     :: XUNIF_RUNOFFB    ! uniform value of subgrid runoff coefficient
 REAL                     :: XUNIF_WDRAIN     ! uniform value of subgrid drainage coefficient
+REAL, DIMENSION(150)     :: ZSOILGRID        ! Soil layer thickness for DIF
+!
+! Not yet implemented
+!
+CHARACTER(LEN=28)        :: YSOM_TOP      ! file name for organic matter
+CHARACTER(LEN=28)        :: YSOM_SUB      ! file name for organic matter
+CHARACTER(LEN=6)         :: YSOMFILETYPE  ! organic matter data file type
+REAL                     :: XUNIF_SOM     ! uniform value of organic matter (%)
+LOGICAL                  :: LIMP_SOM      ! Imposed maps of organic matter
 !
 !*    0.6    Declaration of gauss namelist
 !            -----------------------------
@@ -205,7 +179,7 @@ NAMELIST/NAM_GAUSS_INDEX/ LINDEX_STORE, LSTOP_PGD, YINDEX_1KM, YINDEX_10KM, YIND
 !*    1.      Initializations
 !             ---------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_NAM_PGD_GAUSS_INDEX:READ_NAM_PGD_GAUSS_INDEX',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_NAM_PGD_GAUSS_INDEX',0,ZHOOK_HANDLE)
 LINDEX_STORE    = .TRUE.
 LSTOP_PGD       = .FALSE.
 !
@@ -237,24 +211,26 @@ CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 ! Cover
 !
 CALL READ_NAM_PGD_COVER(HPROGRAM, YCOVER, YCOVERFILETYPE, XUNIF_COVER,  &
-                         XRM_COVER, XRM_COAST, XRM_LAKE, XRM_SEA,        &
-                         LORCA_GRID, XLAT_ANT, LIMP_COVER                ) 
+                          XRM_COVER, XRM_COAST, XRM_LAKE, XRM_SEA,        &
+                          LORCA_GRID, XLAT_ANT, LIMP_COVER                )  
 !
 ! Orography
 !
 CALL READ_NAM_PGD_OROGRAPHY(HPROGRAM, YZS, YZSFILETYPE, XUNIF_ZS, &
-                             COROGTYPE, XENV, NZSFILTER, LIMP_ZS   ) 
+                              COROGTYPE, XENV, LIMP_ZS   )  
 !
 ! Nature field
 !
 IF(CNATURE=='ISBA')THEN
 !
-   CALL READ_NAM_PGD_ISBA(HPROGRAM,NPATCH, NGROUND_LAYER, CISBA, CPHOTO, &
-                           YCLAY, YCLAYFILETYPE, XUNIF_CLAY, LIMP_CLAY,   &
-                           YSAND, YSANDFILETYPE, XUNIF_SAND, LIMP_SAND,   &
-                           YCTI, YCTIFILETYPE, LIMP_CTI,                  &
-                           YRUNOFFB, YRUNOFFBFILETYPE, XUNIF_RUNOFFB,     &
-                           YWDRAIN,  YWDRAINFILETYPE , XUNIF_WDRAIN       ) 
+   CALL READ_NAM_PGD_ISBA(HPROGRAM, NPATCH, NGROUND_LAYER, CISBA, CPEDOTF,             &
+                            CPHOTO, GTR_ML,                                            &
+                            YCLAY, YCLAYFILETYPE, XUNIF_CLAY, LIMP_CLAY,               &
+                            YSAND, YSANDFILETYPE, XUNIF_SAND, LIMP_SAND,               &
+                            YSOM_TOP, YSOM_SUB, YSOMFILETYPE, XUNIF_SOM, LIMP_SOM,     &
+                            YCTI, YCTIFILETYPE, LIMP_CTI,                              &
+                            YRUNOFFB, YRUNOFFBFILETYPE, XUNIF_RUNOFFB,                 &
+                            YWDRAIN,  YWDRAINFILETYPE , XUNIF_WDRAIN, ZSOILGRID        )  
 !
 ENDIF
 !
@@ -305,7 +281,7 @@ OUNIF_ZS    = (XUNIF_ZS/=XUNDEF)
 OUNIF_SAND  = (XUNIF_SAND/=XUNDEF)
 OUNIF_CLAY  = (XUNIF_CLAY/=XUNDEF)
 OUNIF_CTI   = (LEN_TRIM(YCTI)==0)
-IF (LHOOK) CALL DR_HOOK('MODI_READ_NAM_PGD_GAUSS_INDEX:READ_NAM_PGD_GAUSS_INDEX',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_NAM_PGD_GAUSS_INDEX',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

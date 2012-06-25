@@ -1,67 +1,9 @@
-!     ######################
-      MODULE MODI_HYDRO_DT92
-!     ######################
-!
-!
-!
-INTERFACE
-!
-!
-!
+!     #########
       SUBROUTINE HYDRO_DT92(PTSTEP,                                 &
-                             PRUNOFFB, PWWILT,                       &
-                             PRUNOFFD, PWSAT,                        &
-                             PWG2, PWGI2,                            &
-                             PPG, PRUISDT                            ) 
-!
-!
-!*      0.1    declarations of arguments
-!
-!
-!
-REAL, INTENT(IN)                  :: PTSTEP
-!                                    timestep of the integration (s)
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PWWILT   ! the wilting point volumetric
-!                                             ! water content (m3 m-3)
-REAL, DIMENSION(:), INTENT(IN)    :: PRUNOFFB ! slope of the runoff curve (-)
-!
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PRUNOFFD, PWSAT
-!                                    PRUNOFFD = soil depth over which degree of saturation
-!                                               used for runoff calculation (m)
-!                                    PWSAT    = saturation volumetric water content
-!                                               of the soil (m3 m-3)
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PWG2, PWGI2
-!                                    PWG2 = bulk root-soil moisture at 't+dt' (m3 m-3)
-!                                    PWGI2 = bulk deep-soil ice at 't+dt' (m3 m-3)
-!
-REAL, DIMENSION(:), INTENT(INOUT) :: PPG       
-!                                    PPG = enters as rainfall/Canopy drip/snowmelt 
-!                                          throughfall rate, leaves as infiltration
-!                                          rate for Force-Restore method, and potential
-!                                          infiltration rate for diffusion method (kg m-2 s-1)
-REAL, DIMENSION(:), INTENT(OUT)   :: PRUISDT
-!                                    PRUISDT = sub-grid surface runoff rate (kg m-2 s-1)
-!
-!
-!
-END SUBROUTINE HYDRO_DT92
-!
-!
-!
-END INTERFACE
-!
-!
-!
-END MODULE MODI_HYDRO_DT92
-!     ######spl
-      SUBROUTINE HYDRO_DT92(PTSTEP,                                 &
-                             PRUNOFFB, PWWILT,                       &
-                             PRUNOFFD, PWSAT,                        &
-                             PWG2, PWGI2,                            &
-                             PPG, PRUISDT                            ) 
+                              PRUNOFFB, PWWILT,                       &
+                              PRUNOFFD, PWSAT,                        &
+                              PWG2, PWGI2,                            &
+                              PPG, PRUISDT                            )  
 !     #####################################################################
 !
 !!****  *HYDRO_DT92*  
@@ -115,6 +57,7 @@ END MODULE MODI_HYDRO_DT92
 !
 USE MODD_CSTS,ONLY : XRHOLW
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -161,7 +104,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_HYDRO_DT92:HYDRO_DT92',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('HYDRO_DT92',0,ZHOOK_HANDLE)
 ZPAS(:)    = 0.
 ZPG_INI(:) = 0.
 ZWG2(:)    = 0.
@@ -181,7 +124,7 @@ ZWG2(:)   = MIN(PWSAT(:), PWG2(:) + PWGI2(:))
 ! Setting the expression below to 0 and solving for PG yields the critical throughfall rate:
 !
 ZPAS(:)   = (1.- (ZWG2(:)-PWWILT(:))/(PWSAT(:)-PWWILT(:)) )**(1./ (1.+PRUNOFFB(:)) ) -   &
-               PPG(:)*PTSTEP/(XRHOLW*PRUNOFFD(:) )/( (1. + PRUNOFFB(:))* (PWSAT(:)-PWWILT(:)) ) 
+                PPG(:)*PTSTEP/(XRHOLW*PRUNOFFD(:) )/( (1. + PRUNOFFB(:))* (PWSAT(:)-PWWILT(:)) )  
 !
 ZPAS(:)   = MAX(0.0, ZPAS(:))  ! Limit it to within a physical range:
 !
@@ -190,7 +133,7 @@ ZPAS(:)   = MAX(0.0, ZPAS(:))  ! Limit it to within a physical range:
 ! collapses into a saturated bucket type model.
 !
 PRUISDT(:)  = PPG(:)*PTSTEP/(XRHOLW*PRUNOFFD(:) ) - ( PWSAT(:)-ZWG2(:) ) &
-                + (PWSAT(:)-PWWILT(:))* ( ZPAS(:)**(1.+PRUNOFFB(:)) ) 
+                 + (PWSAT(:)-PWWILT(:))* ( ZPAS(:)**(1.+PRUNOFFB(:)) )  
 !
 PRUISDT(:) = MAX(0.0, PRUISDT(:))
 !
@@ -212,7 +155,7 @@ WHERE (ZWG2(:)<=PWWILT(:))
   PRUISDT(:) = 0.
   PPG(:)     = ZPG_INI(:)
 END WHERE
-IF (LHOOK) CALL DR_HOOK('MODI_HYDRO_DT92:HYDRO_DT92',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('HYDRO_DT92',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

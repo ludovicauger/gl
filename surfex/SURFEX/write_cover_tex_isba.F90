@@ -1,18 +1,4 @@
-MODULE MODI_WRITE_COVER_TEX_ISBA
-!
-INTERFACE
-!
-      SUBROUTINE WRITE_COVER_TEX_ISBA(KPATCH,KLAYER,HISBA)
-INTEGER,          INTENT(IN) :: KPATCH! number of patch
-INTEGER,          INTENT(IN) :: KLAYER! number of soil layers
-CHARACTER(LEN=*), INTENT(IN) :: HISBA ! type of soil (Force-Restore OR Diffusion)
-END SUBROUTINE WRITE_COVER_TEX_ISBA
-!
-END INTERFACE
-!
-END MODULE MODI_WRITE_COVER_TEX_ISBA
-!
-!     ##########################
+!     #########
       SUBROUTINE WRITE_COVER_TEX_ISBA(KPATCH,KLAYER,HISBA)
 !     ##########################
 !
@@ -56,14 +42,15 @@ USE MODE_WRITE_COVER_TEX
 USE MODD_WRITE_COVER_TEX,ONLY : NTEX, CNAME, CLANG, NLINES
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_DATA_COVER,     ONLY : XDATA_NATURE,                            &
-                                 XDATA_VEGTYPE, XDATA_H_TREE, XDATA_LAI,  &
-                                 XDATA_ROOT_DEPTH, XDATA_GROUND_DEPTH 
+                                  XDATA_VEGTYPE, XDATA_H_TREE, XDATA_LAI,  &
+                                  XDATA_ROOT_DEPTH, XDATA_GROUND_DEPTH  
 
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER, NVEGTYPE, NVT_ROCK, NVT_SNOW, &
-                                 NVT_NO, NVT_GRAS, NVT_TROG, NVT_PARK,  &
-                                 NVT_C3, NVT_C4, NVT_IRR, NVT_TREE,     &
-                                 NVT_CONI, NVT_EVER 
+                                  NVT_NO, NVT_GRAS, NVT_TROG, NVT_PARK,  &
+                                  NVT_C3, NVT_C4, NVT_IRR, NVT_TREE,     &
+                                  NVT_CONI, NVT_EVER  
 
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -103,8 +90,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_COVER_TEX_ISBA:WRITE_COVER_TEX_ISBA',0,ZHOOK_HANDLE)
-IF (NTEX==0 .AND. LHOOK) CALL DR_HOOK('MODI_WRITE_COVER_TEX_ISBA:WRITE_COVER_TEX_ISBA',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_ISBA',0,ZHOOK_HANDLE)
+IF (NTEX==0 .AND. LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_ISBA',1,ZHOOK_HANDLE)
 IF (NTEX==0) RETURN
 GLINE=.FALSE.
 !
@@ -154,11 +141,11 @@ DO
       END DO
 
       WRITE(NTEX, FMT=*) &
-         I,' & ',CNAME(I),' & ',YDATA_VEGTYPE(1),' & ',YDATA_VEGTYPE(2),' & ', &
-         YDATA_VEGTYPE(3),' & ',YDATA_VEGTYPE(4),' & ',YDATA_VEGTYPE(5),' & ', &
-         YDATA_VEGTYPE(6),' & ',YDATA_VEGTYPE(7),' & ',YDATA_VEGTYPE(8),' & ', &
-         YDATA_VEGTYPE(9),' & ',YDATA_VEGTYPE(10),' & ',YDATA_VEGTYPE(11),' & ',&
-         YDATA_VEGTYPE(12),' \\' 
+          I,' & ',CNAME(I),' & ',YDATA_VEGTYPE(1),' & ',YDATA_VEGTYPE(2),' & ', &
+          YDATA_VEGTYPE(3),' & ',YDATA_VEGTYPE(4),' & ',YDATA_VEGTYPE(5),' & ', &
+          YDATA_VEGTYPE(6),' & ',YDATA_VEGTYPE(7),' & ',YDATA_VEGTYPE(8),' & ', &
+          YDATA_VEGTYPE(9),' & ',YDATA_VEGTYPE(10),' & ',YDATA_VEGTYPE(11),' & ',&
+          YDATA_VEGTYPE(12),' \\'  
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
     END IF
@@ -347,31 +334,31 @@ DO JVEGTYPE=1,NVEGTYPE
   IF (I==JPCOVER) EXIT
   !
   IF (JVEGTYPE==NVT_ROCK) YPATCH = (/ 'rocks                        ',   &
-                                       'les rochers                  ' /) 
+                                        'les rochers                  ' /)  
   IF (JVEGTYPE==NVT_SNOW) THEN
      YPATCH(1) = 'permanent snow and ice       '
      YPATCH(2) = "les neiges \'eternelles     "
   END IF
   IF (JVEGTYPE==NVT_NO  ) YPATCH = (/ 'bare soil                    ',   &
-                                       'le sol nu                    ' /) 
+                                        'le sol nu                    ' /)  
   IF (JVEGTYPE==NVT_GRAS) YPATCH = (/ 'grasslands                   ',   &
-                                       'les prairies                 ' /) 
+                                        'les prairies                 ' /)  
   IF (JVEGTYPE==NVT_TROG) YPATCH = (/ 'tropical grasslands          ',   &
-                                       'les prairies tropicales      ' /) 
+                                        'les prairies tropicales      ' /)  
   IF (JVEGTYPE==NVT_PARK) THEN
      YPATCH(1) = 'irrigated grass              '
      YPATCH(2) = "les pelouses irrigu\'ees    "
   END IF
   IF (JVEGTYPE==NVT_C3)   YPATCH = (/ 'C3 crops                     ',   &
-                                       'les cultures C3              ' /) 
+                                        'les cultures C3              ' /)  
   IF (JVEGTYPE==NVT_C4)   YPATCH = (/ 'C4 crops                     ',   &
-                                       'les cultures C4              ' /) 
+                                        'les cultures C4              ' /)  
   IF (JVEGTYPE==NVT_IRR ) THEN
     YPATCH(1) = 'irrigated crops              '
     YPATCH(2) = "les cultures irrigu\'ees    "
   END IF
   IF (JVEGTYPE==NVT_TREE) YPATCH = (/ 'broadleaf trees             ',   &
-                                       'les feuillus                ' /) 
+                                        'les feuillus                ' /)  
   IF (JVEGTYPE==NVT_CONI) THEN
      YPATCH(1) = 'coniferous trees             '
      YPATCH(2) = "les conif\`eres             "
@@ -466,21 +453,21 @@ DO JVEGTYPE=1,NVEGTYPE
 
       IF (JVEGTYPE==NVT_TREE .OR. JVEGTYPE==NVT_CONI .OR. JVEGTYPE==NVT_EVER) THEN
         WRITE(NTEX, FMT=*) &
-           I,' & ',CNAME(I),' & ',YDATA_MONTH(1), ' & ',YDATA_MONTH(2), ' & ', &
-             YDATA_MONTH(3),' & ',YDATA_MONTH(4), ' & ',YDATA_MONTH(5), ' & ', &
-             YDATA_MONTH(6),' & ',YDATA_MONTH(7), ' & ',YDATA_MONTH(8), ' & ', &
-             YDATA_MONTH(9),' & ',YDATA_MONTH(10),' & ',YDATA_MONTH(11),' & ', &
-             YDATA_MONTH(12),' & ',YDATA_VEGPARAM(1),' & ',YDATA_VEGPARAM(2),' & ',YDATA_VEGPARAM(3),' \\' 
+            I,' & ',CNAME(I),' & ',YDATA_MONTH(1), ' & ',YDATA_MONTH(2), ' & ', &
+              YDATA_MONTH(3),' & ',YDATA_MONTH(4), ' & ',YDATA_MONTH(5), ' & ', &
+              YDATA_MONTH(6),' & ',YDATA_MONTH(7), ' & ',YDATA_MONTH(8), ' & ', &
+              YDATA_MONTH(9),' & ',YDATA_MONTH(10),' & ',YDATA_MONTH(11),' & ', &
+              YDATA_MONTH(12),' & ',YDATA_VEGPARAM(1),' & ',YDATA_VEGPARAM(2),' & ',YDATA_VEGPARAM(3),' \\'  
       ELSE IF (JVEGTYPE==NVT_ROCK .OR. JVEGTYPE==NVT_SNOW .OR. JVEGTYPE==NVT_NO) THEN
         WRITE(NTEX, FMT=*) &
-           I,' & ',CNAME(I),' & ',YDATA_VEGPARAM(1),' & ',YDATA_VEGPARAM(2),' \\' 
+            I,' & ',CNAME(I),' & ',YDATA_VEGPARAM(1),' & ',YDATA_VEGPARAM(2),' \\'  
       ELSE
         WRITE(NTEX, FMT=*) &
-           I,' & ',CNAME(I),' & ',YDATA_MONTH(1), ' & ',YDATA_MONTH(2), ' & ', &
-             YDATA_MONTH(3),' & ',YDATA_MONTH(4), ' & ',YDATA_MONTH(5), ' & ', &
-             YDATA_MONTH(6),' & ',YDATA_MONTH(7), ' & ',YDATA_MONTH(8), ' & ', &
-             YDATA_MONTH(9),' & ',YDATA_MONTH(10),' & ',YDATA_MONTH(11),' & ', &
-             YDATA_MONTH(12),' & ',YDATA_VEGPARAM(1),' & ',YDATA_VEGPARAM(2),' \\' 
+            I,' & ',CNAME(I),' & ',YDATA_MONTH(1), ' & ',YDATA_MONTH(2), ' & ', &
+              YDATA_MONTH(3),' & ',YDATA_MONTH(4), ' & ',YDATA_MONTH(5), ' & ', &
+              YDATA_MONTH(6),' & ',YDATA_MONTH(7), ' & ',YDATA_MONTH(8), ' & ', &
+              YDATA_MONTH(9),' & ',YDATA_MONTH(10),' & ',YDATA_MONTH(11),' & ', &
+              YDATA_MONTH(12),' & ',YDATA_VEGPARAM(1),' & ',YDATA_VEGPARAM(2),' \\'  
       END IF
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
@@ -497,7 +484,7 @@ DO JVEGTYPE=1,NVEGTYPE
  !
 !-------------------------------------------------------------------------------
 END DO
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_COVER_TEX_ISBA:WRITE_COVER_TEX_ISBA',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_ISBA',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE WRITE_COVER_TEX_ISBA

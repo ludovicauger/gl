@@ -22,6 +22,7 @@
 !!      (V.Masson)     05/10/98+ add XCDZ0EFF, XRHOSMIN, XRHOSMAX
 !!      (V.Masson)     15/03/99 add number of layers
 !!      (A.Boone)      02/05/02 add ISBA-ES parameters
+!!      (A.Boone)      21/11/11 add Rsmax
 !-------------------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
@@ -46,6 +47,10 @@ REAL, PARAMETER       :: XCDZ0EFF = 0.8
 ! VEG and low LAI, such as wintertime)
 !
 REAL, PARAMETER       :: XVEGMIN   = 0.95
+!
+! Maximum stomatal resistance (s m-1)
+!
+REAL, PARAMETER       :: XRS_MAX   = 5000. 
 !
 !--------------------------------------------------------------------------------
 ! Soil:
@@ -85,6 +90,14 @@ REAL, PARAMETER       :: XRED_EDGE = 0.0000007  ! (m)   0.7 micro-m
 ! Wavelength between visible and UV parts of the solar spectra
 !
 REAL, PARAMETER       :: XUV_EDGE  = 0.00000025 ! (m)   0.1 micro-m
+!
+!--------------------------------------------------------------------------------
+! Soil geometry if DF option
+!--------------------------------------------------------------------------------
+!
+INTEGER,                      PARAMETER :: NOPTIMLAYER=14
+REAL, DIMENSION(NOPTIMLAYER), PARAMETER :: XOPTIMGRID = & 
+      (/0.01,0.04,0.10,0.20,0.40,0.60,0.80,1.00,1.50,2.00,3.00,5.00,8.00,12.0/)
 !
 !--------------------------------------------------------------------------------
 !

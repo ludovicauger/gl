@@ -1,34 +1,6 @@
-!######################
-MODULE MODI_CH_AER_DEP 
-  !######################
-  !
-  INTERFACE
-     !
-     !#############################################################
+!     #########
      SUBROUTINE CH_AER_DEP (PSVT, PFSVT,  PUSTAR, &
-                     PRESA, PTA, PRHODREF) 
-     !#############################################################
-       !
-       !
-       REAL, DIMENSION(:,:),   INTENT(IN)     :: PSVT       ! friction velocity
-       REAL, DIMENSION(:,:),   INTENT(INOUT)  :: PFSVT      ! flux
-       REAL, DIMENSION(:),     INTENT(IN)  :: PUSTAR       ! friction velocity
-       REAL, DIMENSION(:),     INTENT(IN)  :: PRESA        ! aerodynamical resistance
-       REAL, DIMENSION(:),     INTENT(IN)  :: PTA          ! theta
-       REAL, DIMENSION(:),     INTENT(IN)  :: PRHODREF     ! air density
-       !
-       !
-     END SUBROUTINE CH_AER_DEP
-     !
-  END INTERFACE
-  !
-END MODULE MODI_CH_AER_DEP
-!
-!
-!
-!###########################################################
-     SUBROUTINE CH_AER_DEP (PSVT, PFSVT,  PUSTAR, &
-                     PRESA, PTA, PRHODREF) 
+                      PRESA, PTA, PRHODREF)  
 !###########################################################
   !
   !!                   
@@ -56,6 +28,7 @@ END MODULE MODI_CH_AER_DEP
   USE MODI_CH_AER_VELGRAV1D
   USE MODD_CHS_AEROSOL
   !
+!
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   USE PARKIND1  ,ONLY : JPRB
 !
@@ -91,9 +64,9 @@ END MODULE MODI_CH_AER_DEP
   REAL, DIMENSION(SIZE(PSVT,1), SIZE(PSVT,2)) :: ZSVT
   REAL, DIMENSION(SIZE(PSVT,1))        :: ZSUM
   REAL, DIMENSION(NSP+NCARB+NSOA)      :: ZRHOI
-  INTEGER :: JJ, JSV, JN
+  INTEGER :: JT, JJ, JSV, JN
   INTEGER :: M6I, M6J
-  REAL :: ZDEN2MOL, ZG
+  REAL :: ZDEN2MOL, ZG, ZTMP1, ZTMP2, ZTMP3, ZTMP4
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
@@ -105,7 +78,7 @@ END MODULE MODI_CH_AER_DEP
   !Default values
   !--------------
 ! Cf Ackermann (all to black carbon except water)
-IF (LHOOK) CALL DR_HOOK('MODI_CH_AER_DEP:CH_AER_DEP',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CH_AER_DEP',0,ZHOOK_HANDLE)
 ZRHOI(:) = 1.8e3
 ZRHOI(JP_AER_H2O) = 1.0e3   ! water
 
@@ -172,23 +145,43 @@ END DO
 Stn(:,:) =0.
 ZVD(:,:) = 0.
 ZWORK(:,:) = 0.
+DO JT=1,SIZE(PSVT,1)
+ IF (ZUSTAR(JT).GE.1.E-10) THEN
   DO  JN=1,JPIN
-     Stn(:,JN)= zvsg(:,JN)*ZUSTAR(:)**2/(ZG*ZNU(:))
-     ZRD(:,JN) = (Sc(:,JN)**(-2./3.)+ 10**(-3./Stn(:,JN)))&
-          * (1 + 0.24 * WCn(:)**2 /ZUSTAR(:)**2) &
-          * ZUSTAR(:) 
-     ZRD(:,JN) = ZUSTAR(:) * (Sc(:,JN)**(-2./3.)+ &
-                               10**(-3./Stn(:,JN)))  
-     ZRD(:,JN) = MAX(ZRD(:,JN),1.E-10) 
-     ZRD(:,JN) = 1. / ZRD(:,JN) 
-     ZWORK(:,JN)= ZRESA(:) + ZRD(:,JN) +&
-      ZRESA(:)*ZRD(:,JN)*zvs(:,JN) 
-     ZWORK(:,JN)= MAX(ZWORK(:,JN), 1.E-10)
-     ZWORK(:,JN)= zvs(:,JN) + 1./ ZWORK(:,JN)
+     ZTMP1=0.
+     ZTMP2=0.
+     ZTMP3=0.
+     ZTMP4=0.  
+     Stn(JT,JN)= zvsg(JT,JN)*ZUSTAR(JT)**2/(ZG*ZNU(JT))
+     ZTMP1=Sc(JT,JN)**(-2./3.)
+     ZTMP2=(-3./Stn(JT,JN))
+     IF (ZTMP2.gt.-10) then
+       ZTMP3=10.**(ZTMP2)
+     ELSE
+       ZTMP3=0.
+     ENDIF
+     ZTMP4=ZTMP1+ZTMP3
+     
+     !ZRD(:,JN) = (Sc(:,JN)**(-2./3.)+ 10**(-3./Stn(:,JN)))&
+     !      * (1 + 0.24 * WCn(:)**2 /ZUSTAR(:)**2) &
+     !      * ZUSTAR(:)  
+     !ZRD(:,JN) = ZUSTAR(:) * (Sc(:,JN)**(-2./3.)+ &
+     !                           10**(-3./Stn(:,JN)))   
+     ZRD(JT,JN) = ZUSTAR(JT) * ZTMP4                                
+     ZRD(JT,JN) = MAX(ZRD(JT,JN),1.E-10) 
+     ZRD(JT,JN) = 1. / ZRD(JT,JN) 
+     ZWORK(JT,JN)= ZRESA(JT) + ZRD(JT,JN) + ZRESA(JT)*ZRD(JT,JN)*zvs(JT,JN)  
+     ZWORK(JT,JN)= MAX(ZWORK(JT,JN), 1.E-10)
+     ZWORK(JT,JN)= zvs(JT,JN) + 1./ ZWORK(JT,JN)
         !         deposition velocity for each cover type
         !         ----------------------------------------
-     ZVD(:,JN) = ZVD(:,JN) + ZWORK(:,JN)
+     ZVD(JT,JN) = ZVD(JT,JN) + ZWORK(JT,JN)
   END DO
+ ELSE
+  ZVD(JT,JN)=0.
+ END IF
+ENDDO  
+
 
 
   M6I=0
@@ -213,7 +206,7 @@ ZWORK(:,:) = 0.
   ! m6 deposition J
   JSV = SIZE(PSVT,2)
   IF (LVARSIGJ) PFSVT(:,JSV) = PFSVT(:,JSV) - PSVT(:,JSV)  * ZVD(:,6)
-  IF (LHOOK) CALL DR_HOOK('MODI_CH_AER_DEP:CH_AER_DEP',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CH_AER_DEP',1,ZHOOK_HANDLE)
 !							       	       
 !---------------------------------------------------------------------
 !

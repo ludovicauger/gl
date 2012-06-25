@@ -35,7 +35,9 @@
 !            -----------
 !
 USE MODD_PGDWORK,       ONLY : NSIZE, XSUMVAL, XSUMVAL2, XSUMVAL3, &
-                                XMEAN_WORK, XSTD_WORK, XSKEW_WORK 
+                                 XMEAN_WORK, XSTD_WORK, XSKEW_WORK, &
+                                 XMIN_WORK, XMAX_WORK 
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -71,7 +73,11 @@ WHERE (NSIZE(:)>=36)
 !*    2.     Standard deviation
 !            ------------------
 !
-  XSTD_WORK(:)=SQRT( MAX(0.,XSUMVAL2(:)/NSIZE(:) - XMEAN_WORK(:)*XMEAN_WORK(:)) )
+  WHERE (XMAX_WORK(:)-XMIN_WORK(:)>=1.0) 
+    XSTD_WORK(:)=SQRT( MAX(0.,XSUMVAL2(:)/NSIZE(:) - XMEAN_WORK(:)*XMEAN_WORK(:)) )
+  ELSEWHERE
+    XSTD_WORK(:)=0.0
+  END WHERE
 !
 !-------------------------------------------------------------------------------
 !
@@ -81,7 +87,7 @@ WHERE (NSIZE(:)>=36)
   WHERE(XSTD_WORK(:)>0.0)
 !          
         XSKEW_WORK(:)=XSUMVAL3(:)-ZSIZE(:)*XMEAN_WORK(:)*XMEAN_WORK(:)*XMEAN_WORK(:) &
-                      -3.0*ZSIZE(:)*XMEAN_WORK(:)*XSTD_WORK(:)*XSTD_WORK(:) 
+                       -3.0*ZSIZE(:)*XMEAN_WORK(:)*XSTD_WORK(:)*XSTD_WORK(:)  
 !
         XSKEW_WORK(:)=XSKEW_WORK(:)/(ZSIZE(:)*XSTD_WORK(:)*XSTD_WORK(:)*XSTD_WORK(:))
 !

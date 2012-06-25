@@ -31,7 +31,6 @@
 IMPLICIT NONE
 !
 !-----------------------------------------------------------------------------------------------------
-LOGICAL    :: LNOWRITE_COVERS  ! flag used to avoid writing of covers fields in OUTPUT file 
 LOGICAL    :: LNOWRITE_CANOPY  ! flag used to avoid writing of canopy fields in OUTPUT file
 LOGICAL    :: LNOWRITE_TEXFILE ! flag used to avoid writing of tex file describing parameters
 !-----------------------------------------------------------------------------------------------------

@@ -238,7 +238,7 @@ static filecache_t *get_filecache(const char *name, int *alloc)
       *alloc = 1;
     }
   }
-  if (debug) fprintf(stderr,"get_filecache(name='%s', *alloc=%s) --> 0x%x\n",
+  if (debug) fprintf(stderr,"get_filecache(name='%s', *alloc=%s) --> %p\n",
 		     name, alloc ? (*alloc ? "1" : "0") : NIL,
 		     pthis);
   return pthis;
@@ -414,7 +414,7 @@ close_cache(colcache_t *pc)
     int iret;
     if (!extract) {
       if (debug) fprintf(stderr,
-			 "close_cache(0x%x): Closing file '%s', CMA I/O-unit = %d\n",
+			 "close_cache(%p): Closing file '%s', CMA I/O-unit = %d\n",
 			 pc, pc->fc->cache_file, pc->fc->cache_unit);
       cma_close_(&pc->fc->cache_unit, &iret);
     }
@@ -469,7 +469,7 @@ open_cache(colcache_t *pc)
     }
 
     if (debug) fprintf(stderr,
-		       "open_cache(0x%x): Opening file '%s', mode='%s', seekpos = %llu\n",
+		       "open_cache(%p): Opening file '%s', mode='%s', seekpos = %llu\n",
 		       pc, pc->fc->cache_file, mode, pc->fc->cache_seekpos);
 
     cma_open_(&pc->fc->cache_unit, pc->fc->cache_file, mode, &iret, len, modelen);
@@ -652,7 +652,7 @@ write_cache2(colcache_t *pc, int j, void *data, int nrows,
 "       -f dd_input_file\n" \
 "       -l dbname\n" \
 "       [-p starting_pool_number]\n" \
-"       [-o output_file_prefix] (a special case: if set to %s, then use the prevailing tablename)\n" \
+"       [-o output_file_prefix] (a special case: if set to %%s, then use the prevailing tablename)\n" \
 "       ODB_table_data_file(s) > Direct_Column_Access_file\n"
 
 static void set_cache_disk()

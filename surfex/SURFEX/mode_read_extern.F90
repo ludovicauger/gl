@@ -2,6 +2,12 @@
 MODULE MODE_READ_EXTERN
 !     #####################
 !-------------------------------------------------------------------
+!
+USE MODI_READ_LECOCLIMAP
+!
+USE MODI_PUT_ON_ALL_VEGTYPES
+USE MODI_OLD_NAME
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -10,7 +16,8 @@ CONTAINS
 !---------------------------------------------------------------------------------------
 !
 !     #######################
-      SUBROUTINE READ_EXTERN_DEPTH(HPROGRAM,KLUOUT,HISBA,KNI,KLAYER,KPATCH,PDEPTH)
+      SUBROUTINE READ_EXTERN_DEPTH(HPROGRAM,KLUOUT,HISBA,HNAT,KNI,KLAYER, &
+                                   KPATCH,PSOILGRID,PDEPTH,KVERSION       )
 !     #######################
 !
 USE MODD_SURF_PAR,       ONLY : NUNDEF, XUNDEF
@@ -18,6 +25,7 @@ USE MODD_DATA_COVER_PAR, ONLY : JPCOVER, NVEGTYPE
 !
 USE MODI_READ_SURF
 USE MODI_CONVERT_COVER_ISBA
+USE MODI_GARDEN_SOIL_DEPTH
 !
 IMPLICIT NONE
 !
@@ -27,9 +35,12 @@ IMPLICIT NONE
 CHARACTER(LEN=6),     INTENT(IN)    :: HPROGRAM  ! program calling surf. schemes
 INTEGER,              INTENT(IN)    :: KLUOUT    ! logical unit of output listing
 CHARACTER(LEN=3),     INTENT(IN)    :: HISBA     ! type of ISBA soil scheme
+CHARACTER(LEN=3),     INTENT(IN)    :: HNAT      ! type of surface (nature, gardens)
 INTEGER,              INTENT(IN)    :: KNI       ! number of points
 INTEGER,              INTENT(IN)    :: KLAYER    ! number of layers
 INTEGER,              INTENT(IN)    :: KPATCH    ! number of patch
+INTEGER,              INTENT(IN)    :: KVERSION  ! surface version
+REAL, DIMENSION(:),   INTENT(IN)    :: PSOILGRID
 REAL, DIMENSION(:,:,:), POINTER     :: PDEPTH    ! middle depth of each layer
 !
 !
@@ -42,22 +53,33 @@ INTEGER           :: ILAYER         ! number of soil layers
 INTEGER           :: JLAYER         ! loop counter
 INTEGER           :: JPATCH         ! loop counter
 !
-CHARACTER(LEN=3)                     :: YISBA
 LOGICAL, DIMENSION(JPCOVER)          :: GCOVER ! flag to read the covers
 REAL,    DIMENSION(:,:), ALLOCATABLE :: ZCOVER ! cover fractions
-INTEGER                              :: JCOVER ! loop on covers
 REAL,  DIMENSION(:,:,:), ALLOCATABLE :: ZD     ! depth of each inter-layer
 REAL,  DIMENSION(:,:,:), ALLOCATABLE :: ZDG    ! depth of each inter-layer
 REAL,  DIMENSION(:,:,:), ALLOCATABLE :: ZDEPTH ! middle of each layer for each patch
 REAL,  DIMENSION(:,:),   ALLOCATABLE :: ZWORK  ! work array
+REAL,  DIMENSION(KNI)                :: ZHVEG  ! high vegetation fraction
+REAL,  DIMENSION(KNI)                :: ZLVEG  ! low  vegetation fraction
+REAL,  DIMENSION(KNI)                :: ZNVEG  ! no   vegetation fraction
+CHARACTER(LEN=4)                     :: YHVEG  ! type of high vegetation
+CHARACTER(LEN=4)                     :: YLVEG  ! type of low  vegetation
+CHARACTER(LEN=4)                     :: YNVEG  ! type of no   vegetation
 LOGICAL                              :: GECOCLIMAP ! T if ecoclimap is used
+LOGICAL                              :: GPAR_GARDEN! T if garden data are used
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_EXTERN:READ_EXTERN_DEPTH',0,ZHOOK_HANDLE)
-CALL READ_LECOCLIMAP(HPROGRAM,GECOCLIMAP)
+!
+IF (HNAT=='NAT') THEN
+  CALL READ_LECOCLIMAP(HPROGRAM,GECOCLIMAP)
+ELSE
+  CALL READ_SURF(HPROGRAM,'PAR_GARDEN',GPAR_GARDEN,IRESP)
+  GECOCLIMAP = .NOT. GPAR_GARDEN
+END IF
 !
 !------------------------------------------------------------------------------
 !
@@ -67,38 +89,48 @@ IF (GECOCLIMAP) THEN
   !
   !* reading of the cover to obtain the depth of inter-layers
   !
-  YRECFM='COVER'
+  CALL OLD_NAME(HPROGRAM,'COVER_LIST      ',YRECFM)
   CALL READ_SURF(HPROGRAM,YRECFM,GCOVER(:),IRESP,HDIR='-')
   !
   ALLOCATE(ZCOVER(KNI,JPCOVER))
-  ZCOVER=0.
-  DO JCOVER=1,JPCOVER
-    WRITE(YRECFM,'(A5,I3.3)') 'COVER',JCOVER
-    IF (GCOVER(JCOVER)) THEN
-      CALL READ_SURF(HPROGRAM,YRECFM,ZCOVER(:,JCOVER),IRESP,HDIR='A')
-    ENDIF
-  END DO
+  YRECFM='COVER'
+  CALL READ_SURF(HPROGRAM,YRECFM,ZCOVER(:,:),GCOVER(:),IRESP,HDIR='A')  
   !
   !* computes soil layers
-  !
-  CALL CONVERT_COVER_ISBA(HISBA,NUNDEF,ZCOVER,'   ','NAT',PDG=ZDG)
+  !  
+  CALL CONVERT_COVER_ISBA(HISBA,NUNDEF,ZCOVER,'   ',HNAT,PSOILGRID=PSOILGRID,PDG=ZDG)
   !
   DEALLOCATE(ZCOVER)
-!-------------------------------------------------------------------
-ELSE
   !
-  !* directly read soil layers in the file
+!-------------------------------------------------------------------
+ELSE IF (HNAT=='NAT') THEN
+  !
+  !* directly read soil layers in the file for nature ISBA soil layers
   !
   ALLOCATE(ZWORK(KNI,KPATCH))
   DO JLAYER=1,KLAYER
-    IF (JLAYER<10)  WRITE(YRECFM,FMT='(A11,I1.1)') 'DATA_DG',JLAYER
-    IF (JLAYER>=10) WRITE(YRECFM,FMT='(A11,I2.2)') 'DATA_DG',JLAYER
+    IF (JLAYER<10)  WRITE(YRECFM,FMT='(A4,I1.1)') 'D_DG',JLAYER
+    IF (JLAYER>=10) WRITE(YRECFM,FMT='(A4,I2.2)') 'D_DG',JLAYER
     CALL READ_SURF(HPROGRAM,YRECFM,ZWORK,IRESP,HDIR='A')
     DO JPATCH=1,KPATCH
       ZDG(:,JLAYER,JPATCH) = ZWORK(:,JPATCH)
     END DO
   END DO
   DEALLOCATE(ZWORK)
+!-------------------------------------------------------------------
+ELSE IF (HNAT=='GRD') THEN
+  !
+  !* computes soil layers from vegetation fractions read in the file
+  !
+  CALL READ_SURF(HPROGRAM,'D_TYPE_HVEG',YHVEG,IRESP)
+  CALL READ_SURF(HPROGRAM,'D_TYPE_LVEG',YLVEG,IRESP)
+  CALL READ_SURF(HPROGRAM,'D_TYPE_NVEG',YNVEG,IRESP)
+  CALL READ_SURF(HPROGRAM,'D_FRAC_HVEG',ZHVEG,IRESP,HDIR='A')
+  CALL READ_SURF(HPROGRAM,'D_FRAC_LVEG',ZLVEG,IRESP,HDIR='A')
+  CALL READ_SURF(HPROGRAM,'D_FRAC_NVEG',ZNVEG,IRESP,HDIR='A')
+  ! Ground layers
+  CALL GARDEN_SOIL_DEPTH(YNVEG,YLVEG,YHVEG,ZNVEG,ZLVEG,ZHVEG,ZDG)
+  !
 END IF
 !
 !-------------------------------------------------------------------
@@ -142,10 +174,10 @@ ALLOCATE(ZDEPTH    (KNI,ILAYER,KPATCH))
 ZDEPTH = XUNDEF
 DO JPATCH=1,KPATCH
   WHERE(ZD(:,1,JPATCH)/=XUNDEF) &
-   ZDEPTH    (:,1,JPATCH)=ZD(:,1,JPATCH)/2. 
+    ZDEPTH    (:,1,JPATCH)=ZD(:,1,JPATCH)/2.  
   DO JLAYER=2,ILAYER
     WHERE(ZD(:,1,JPATCH)/=XUNDEF) &
-     ZDEPTH    (:,JLAYER,JPATCH) = (ZD(:,JLAYER-1,JPATCH) + ZD(:,JLAYER,JPATCH))/2. 
+      ZDEPTH    (:,JLAYER,JPATCH) = (ZD(:,JLAYER-1,JPATCH) + ZD(:,JLAYER,JPATCH))/2.  
   END DO
 END DO
 DEALLOCATE(ZD)
@@ -154,6 +186,7 @@ DEALLOCATE(ZD)
 ALLOCATE(PDEPTH    (KNI,ILAYER,NVEGTYPE))
 CALL PUT_ON_ALL_VEGTYPES(KNI,ILAYER,KPATCH,NVEGTYPE,ZDEPTH,PDEPTH)
 DEALLOCATE(ZDEPTH)
+
 IF (LHOOK) CALL DR_HOOK('MODE_READ_EXTERN:READ_EXTERN_DEPTH',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------
 !
@@ -181,7 +214,7 @@ IMPLICIT NONE
 CHARACTER(LEN=6),     INTENT(IN)    :: HPROGRAM  ! program calling surf. schemes
 INTEGER,              INTENT(IN)    :: KLUOUT    ! logical unit of output listing
 INTEGER,              INTENT(IN)    :: KNI       ! number of points
-CHARACTER(LEN=6),     INTENT(IN)    :: HFIELD    ! field name
+CHARACTER(LEN=7),     INTENT(IN)    :: HFIELD    ! field name
 REAL, DIMENSION(:,:,:), POINTER       :: PFIELD    ! field to initialize
 REAL, DIMENSION(:,:,:), POINTER       :: PDEPTH    ! middle depth of each layer
 !
@@ -192,6 +225,8 @@ REAL, DIMENSION(:,:,:), POINTER       :: PDEPTH    ! middle depth of each layer
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 CHARACTER(LEN=4)  :: YLVL
 CHARACTER(LEN=3)  :: YISBA          ! type of ISBA soil scheme
+CHARACTER(LEN=3)  :: YNAT           ! type of surface (nature, garden)
+CHARACTER(LEN=4)  :: YPEDOTF        ! type of pedo-transfert function
 INTEGER           :: IRESP          ! reading return code
 INTEGER           :: ILAYER         ! number of layers
 INTEGER           :: JLAYER         ! loop counter
@@ -208,8 +243,11 @@ REAL,  DIMENSION(:),   ALLOCATABLE   :: ZSAND     ! sand fraction
 REAL,  DIMENSION(:),   ALLOCATABLE   :: ZWWILT    ! wilting point
 REAL,  DIMENSION(:),   ALLOCATABLE   :: ZWFC      ! field capacity
 REAL,  DIMENSION(:),   ALLOCATABLE   :: ZWSAT     ! saturation
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL,  DIMENSION(:),   ALLOCATABLE   :: ZSOILGRID
 !
+INTEGER :: IVERSION   ! surface version
+!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MODE_READ_EXTERN:READ_EXTERN_ISBA',0,ZHOOK_HANDLE)
 WRITE  (KLUOUT,*) ' | Reading ',HFIELD,' in externalized file'
@@ -219,17 +257,54 @@ WRITE  (KLUOUT,*) ' | Reading ',HFIELD,' in externalized file'
 !* Read number of soil layers
 !
 YRECFM='GROUND_LAYER'
+IF (HFIELD(1:3)=='TWN') YRECFM='TWN_LAYER'
 CALL READ_SURF(HPROGRAM,YRECFM,ILAYER,IRESP)
 !
 !* number of tiles
 !
-YRECFM='PATCH_NUMBER'
-CALL READ_SURF(HPROGRAM,YRECFM,IPATCH,IRESP)
+IPATCH=1
+IF (HFIELD(1:3)/='TWN') THEN
+  YRECFM='PATCH_NUMBER'
+  CALL READ_SURF(HPROGRAM,YRECFM,IPATCH,IRESP)
+END IF
 !
 !* soil scheme
 !
 YRECFM='ISBA'
+IF (HFIELD(1:3)=='TWN') YRECFM='TWN_ISBA'
 CALL READ_SURF(HPROGRAM,YRECFM,YISBA,IRESP)
+!
+YRECFM='VERSION'
+CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
+!
+IF (IVERSION>=7) THEN
+  !
+  !* Pedo-transfert function
+  !
+  YRECFM='PEDOTF'
+  IF (HFIELD(1:3)=='TWN') YRECFM='TWN_PEDOTF'
+  CALL READ_SURF(HPROGRAM,YRECFM,YPEDOTF,IRESP)
+  !
+ELSE
+  YPEDOTF = 'CH78'
+ENDIF
+!
+!Only Brook and Corey with Force-Restore scheme
+IF(YISBA/='DIF')THEN
+  YPEDOTF='CH78'
+ENDIF
+!
+!* Reference grid for DIF
+!
+IF(YISBA=='DIF') THEN
+  ALLOCATE(ZSOILGRID(ILAYER))
+  ZSOILGRID=XUNDEF
+  YRECFM='SOILGRID'
+  IF (HFIELD(1:3)=='TWN') YRECFM='TWN_SOILGRID'
+  CALL READ_SURF(HPROGRAM,YRECFM,ZSOILGRID,IRESP,HDIR='-')
+ELSE
+  ALLOCATE(ZSOILGRID(0))
+ENDIF
 !
 !* Allocate soil variable profile
 !  ------------------------------
@@ -254,7 +329,7 @@ DEALLOCATE(ZWORK)
 ! *.  Read soil grid
 !     --------------
 !
-IF (HFIELD=='TG    ' .AND. (YISBA=='2-L' .OR. YISBA=='3-L')) THEN
+IF ((HFIELD=='TG    ' .OR. HFIELD=='TWN_TG') .AND. (YISBA=='2-L' .OR. YISBA=='3-L')) THEN
   ALLOCATE(PDEPTH    (KNI,ILAYER,NVEGTYPE))
   DO JVEGTYPE=1,NVEGTYPE
     PDEPTH(:,1,JVEGTYPE) = 0.
@@ -262,8 +337,12 @@ IF (HFIELD=='TG    ' .AND. (YISBA=='2-L' .OR. YISBA=='3-L')) THEN
     IF (ILAYER==3) PDEPTH(:,3,JVEGTYPE) = 3.
   END DO
 ELSE
-  CALL READ_EXTERN_DEPTH(HPROGRAM,KLUOUT,YISBA,KNI,ILAYER,IPATCH,PDEPTH)
+  YNAT='NAT'
+  IF (HFIELD(1:3)=='TWN') YNAT='GRD'
+  CALL READ_EXTERN_DEPTH(HPROGRAM,KLUOUT,YISBA,YNAT,KNI,ILAYER,IPATCH,ZSOILGRID,PDEPTH,IVERSION)
 END IF
+!
+DEALLOCATE(ZSOILGRID)
 !
 !-------------------------------------------------------------------------------
 !
@@ -272,6 +351,7 @@ END IF
 !
 ALLOCATE(ZCLAY(KNI))
 YRECFM='CLAY'
+IF (HFIELD(1:3)=='TWN') YRECFM='TWN_CLAY'
 CALL READ_SURF(HPROGRAM,YRECFM,ZCLAY(:),IRESP,HDIR='A')
 !
 !-------------------------------------------------------------------------------
@@ -281,6 +361,7 @@ CALL READ_SURF(HPROGRAM,YRECFM,ZCLAY(:),IRESP,HDIR='A')
 !
 ALLOCATE(ZSAND(KNI))
 YRECFM='SAND'
+IF (HFIELD(1:3)=='TWN') YRECFM='TWN_SAND'
 CALL READ_SURF(HPROGRAM,YRECFM,ZSAND(:),IRESP,HDIR='A')
 !
 !-------------------------------------------------------------------------------
@@ -289,7 +370,8 @@ CALL READ_SURF(HPROGRAM,YRECFM,ZSAND(:),IRESP,HDIR='A')
 !     ------------------------------------------------
 !
 !* In case of force-restore ISBA, adds one layer at bottom of surface layer
-IF ((HFIELD=='WG    ' .OR. HFIELD=='WGI   ') .AND. (YISBA=='2-L' .OR. YISBA=='3-L')) THEN
+IF ((HFIELD=='WG    ' .OR. HFIELD=='TWN_WG  ' .OR. HFIELD=='TWN_WGI ' .OR. HFIELD=='WGI   ') &
+     .AND. (YISBA=='2-L' .OR. YISBA=='3-L')) THEN
   ALLOCATE(ZFIELD(KNI,ILAYER,IPATCH))
   ZFIELD(:,:,:) = ZVAR(:,:,:)
   DEALLOCATE(ZVAR)
@@ -312,7 +394,8 @@ END IF
 ALLOCATE(ZFIELD(KNI,ILAYER,IPATCH))
 ZFIELD = ZVAR
 !
-IF (HFIELD=='WG    ' .OR. HFIELD=='WGI   ') THEN
+IF (HFIELD=='WG    ' .OR. HFIELD=='WGI   ' &
+  .OR. HFIELD=='TWN_WG  ' .OR. HFIELD=='TWN_WGI ') THEN
   !
   ! Compute ISBA model constants
   !
@@ -320,16 +403,16 @@ IF (HFIELD=='WG    ' .OR. HFIELD=='WGI   ') THEN
   ALLOCATE (ZWWILT(KNI))
   ALLOCATE (ZWSAT (KNI))
   !
-  ZWSAT (:) = WSAT_FUNC(ZSAND(:))
-  ZWWILT(:) = WWILT_FUNC(ZCLAY(:))
-  ZWFC  (:) = WFC_FUNC(ZCLAY(:))
+  ZWSAT (:) = WSAT_FUNC (ZCLAY(:),ZSAND(:),YPEDOTF)
+  ZWWILT(:) = WWILT_FUNC(ZCLAY(:),ZSAND(:),YPEDOTF)
+  ZWFC  (:) = WFC_FUNC  (ZCLAY(:),ZSAND(:),YPEDOTF)
   !
   DEALLOCATE (ZSAND)
   DEALLOCATE (ZCLAY)
 
   ZFIELD(:,:,:) = XUNDEF
   !
-  IF (HFIELD=='WG    ') THEN
+  IF (HFIELD=='WG    '.OR. HFIELD=='TWN_WG  ') THEN
     DO JPATCH=1,IPATCH
       DO JLAYER=1,ILAYER
         WHERE(ZVAR(:,JLAYER,JPATCH)/=XUNDEF)
@@ -339,11 +422,11 @@ IF (HFIELD=='WG    ' .OR. HFIELD=='WGI   ') THEN
         END WHERE
       END DO
     END DO
-  ELSE IF (HFIELD=='WGI   ') THEN
+  ELSE IF (HFIELD=='WGI   '.OR. HFIELD=='TWN_WGI ') THEN
     DO JPATCH=1,IPATCH
       DO JLAYER=1,ILAYER
         WHERE(ZVAR(:,JLAYER,JPATCH)/=XUNDEF) &
-         ZFIELD(:,JLAYER,JPATCH) = ZVAR(:,JLAYER,JPATCH) / ZWSAT(:) 
+          ZFIELD(:,JLAYER,JPATCH) = ZVAR(:,JLAYER,JPATCH) / ZWSAT(:)  
       END DO
     END DO
   END IF

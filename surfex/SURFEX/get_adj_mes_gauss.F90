@@ -1,25 +1,4 @@
-!     ##########################
-      MODULE MODI_GET_ADJ_MES_GAUSS
-!     ##########################
-INTERFACE
-!
-      SUBROUTINE GET_ADJ_MES_GAUSS(KGRID_PAR,KL,PGRID_PAR,KLEFT,KRIGHT,KTOP,KBOTTOM)
-      
-!
-INTEGER,                         INTENT(IN)    :: KGRID_PAR ! size of PGRID_PAR
-INTEGER,                         INTENT(IN)    :: KL        ! number of points
-REAL,    DIMENSION(KGRID_PAR),   INTENT(IN)    :: PGRID_PAR ! grid parameters
-INTEGER, DIMENSION(KL),          INTENT(OUT)   :: KLEFT     ! left   mesh index
-INTEGER, DIMENSION(KL),          INTENT(OUT)   :: KRIGHT    ! right  mesh index
-INTEGER, DIMENSION(KL),          INTENT(OUT)   :: KTOP      ! top    mesh index
-INTEGER, DIMENSION(KL),          INTENT(OUT)   :: KBOTTOM   ! bottom mesh index
-!
-END SUBROUTINE GET_ADJ_MES_GAUSS
-END INTERFACE
-END MODULE MODI_GET_ADJ_MES_GAUSS
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE GET_ADJ_MES_GAUSS(KGRID_PAR,KL,PGRID_PAR,KLEFT,KRIGHT,KTOP,KBOTTOM)
 !     ##############################################################
 !
@@ -50,6 +29,7 @@ END MODULE MODI_GET_ADJ_MES_GAUSS
 !            -----------
 !
 USE MODE_GRIDTYPE_GAUSS
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -84,7 +64,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !----------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_GET_ADJ_MES_GAUSS:GET_ADJ_MES_GAUSS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_ADJ_MES_GAUSS',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,INLATI,ZLAPO,ZLOPO,ZCODIL)
 !
 ALLOCATE(INLOPA(INLATI))
@@ -119,7 +99,7 @@ IF (IL==KL) THEN
 END IF
 !
 DEALLOCATE(INLOPA)
-IF (LHOOK) CALL DR_HOOK('MODI_GET_ADJ_MES_GAUSS:GET_ADJ_MES_GAUSS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_ADJ_MES_GAUSS',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

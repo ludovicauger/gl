@@ -1,12 +1,12 @@
 !     #############################################################
       SUBROUTINE INIT_TEB_n     (HPROGRAM,HINIT,                            &
-                                  KI,KSV,KSW,                                &
-                                  HSV,PCO2,PRHOA,                            &
-                                  PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
-                                  PEMIS,PTSRAD,                              &
-                                  KYEAR, KMONTH,KDAY, PTIME,                 &
-                                  HATMFILE,HATMFILETYPE,                     &
-                                  HTEST                                      ) 
+                                   KI,KSV,KSW,                                &
+                                   HSV,PCO2,PRHOA,                            &
+                                   PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
+                                   PEMIS,PTSRAD,                              &
+                                   KYEAR, KMONTH,KDAY, PTIME,                 &
+                                   HATMFILE,HATMFILETYPE,                     &
+                                   HTEST                                      )  
 !     #############################################################
 !
 !!****  *INIT_TEB_n* - routine to initialize TEB
@@ -45,34 +45,34 @@ USE MODD_SNOW_PAR, ONLY : XEMISSN
 USE MODD_READ_NAMELIST, ONLY : LNAM_READ
 !
 USE MODD_TEB_n,           ONLY: XTSTEP, XOUT_TSTEP, TTIME, XCOVER,                       &
-                                 XH_TRAFFIC, XLE_TRAFFIC, XH_INDUSTRY, XLE_INDUSTRY,      &
-                                 XZ0_TOWN, XBLD, XGARDEN, XVEG_ROOF,                      &
-                                 XROAD, XBLD_HEIGHT, XWALL_O_HOR,                         &
-                                 XCAN_HW_RATIO,                                           &
-                                 XALB_ROOF, XEMIS_ROOF, XHC_ROOF,XTC_ROOF, XD_ROOF,       &
-                                 XALB_ROAD, XEMIS_ROAD, XHC_ROAD,XTC_ROAD, XD_ROAD,       &
-                                 XALB_WALL, XEMIS_WALL, XHC_WALL,XTC_WALL, XD_WALL,       &
-                                 XSVF_ROAD, XSVF_GARDEN, XSVF_WALL,                       &
-                                 TSNOW_ROOF, TSNOW_ROAD,                                  &
-                                 NROOF_LAYER, NROAD_LAYER, NWALL_LAYER,                   &
-                                 XT_ROOF, XT_ROAD, XT_WALL, LECOCLIMAP, CZ0H,             &
-                                 XT_CANYON, XQ_CANYON,                                    &
-                                 XAC_ROOF, XAC_ROAD, XAC_WALL, XAC_TOP,                   &
-                                 XAC_ROOF_WAT, XAC_ROAD_WAT,                              &
-                                 XQSAT_ROOF, XQSAT_ROAD, XDELT_ROOF, XDELT_ROAD,          &
-                                 LGARDEN 
+                                  XH_TRAFFIC, XLE_TRAFFIC, XH_INDUSTRY, XLE_INDUSTRY,      &
+                                  XZ0_TOWN, XBLD, XGARDEN, XVEG_ROOF,                      &
+                                  XROAD, XBLD_HEIGHT, XWALL_O_HOR,                         &
+                                  XCAN_HW_RATIO,                                           &
+                                  XALB_ROOF, XEMIS_ROOF, XHC_ROOF,XTC_ROOF, XD_ROOF,       &
+                                  XALB_ROAD, XEMIS_ROAD, XHC_ROAD,XTC_ROAD, XD_ROAD,       &
+                                  XALB_WALL, XEMIS_WALL, XHC_WALL,XTC_WALL, XD_WALL,       &
+                                  XSVF_ROAD, XSVF_GARDEN, XSVF_WALL,                       &
+                                  TSNOW_ROOF, TSNOW_ROAD,                                  &
+                                  NROOF_LAYER, NROAD_LAYER, NWALL_LAYER,                   &
+                                  XT_ROOF, XT_ROAD, XT_WALL, CZ0H,                         &
+                                  XT_CANYON, XQ_CANYON,                                    &
+                                  XAC_ROOF, XAC_ROAD, XAC_WALL, XAC_TOP,                   &
+                                  XAC_ROOF_WAT, XAC_ROAD_WAT,                              &
+                                  XQSAT_ROOF, XQSAT_ROAD, XDELT_ROOF, XDELT_ROAD,          &
+                                  LGARDEN 
 USE MODD_CH_TEB_n,        ONLY: XDEP, CCH_DRY_DEP, CSV, CCH_NAMES,                       &
-                                 NBEQ, NSV_CHSBEG, NSV_CHSEND,                            &
-                                 NAEREQ, NSV_AERBEG, NSV_AEREND, CAER_NAMES,              &
-                                 NSV_DSTBEG, NSV_DSTEND, NDSTEQ, CDSTNAMES,               &
-                                 NSV_SLTBEG, NSV_SLTEND, NSLTEQ, CSLTNAMES 
+                                  NBEQ, NSV_CHSBEG, NSV_CHSEND,                            &
+                                  NAEREQ, NSV_AERBEG, NSV_AEREND, CAER_NAMES,              &
+                                  NSV_DSTBEG, NSV_DSTEND, NDSTEQ, CDSTNAMES,               &
+                                  NSV_SLTBEG, NSV_SLTEND, NSLTEQ, CSLTNAMES  
 USE MODD_CHS_AEROSOL,     ONLY: LVARSIGI, LVARSIGJ
 USE MODD_DST_SURF,        ONLY: LVARSIG, CDSTYN, NDSTMDE, NDST_MDEBEG, LRGFIX_DST 
 USE MODD_SLT_SURF,        ONLY: LVARSIG_SLT, CSLTYN, NSLTMDE, NSLT_MDEBEG, LRGFIX_SLT
 USE MODD_DIAG_TEB_n,      ONLY: N2M, LSURF_BUDGET, LRAD_BUDGET, XDIAG_TSTEP,             &
-                                 LPGD, LPGD_FIX, L2M_MIN_ZS, LCOEF, LSURF_VARS 
+                                  LPGD, LPGD_FIX, L2M_MIN_ZS, LCOEF, LSURF_VARS  
 USE MODD_DIAG_MISC_TEB_n, ONLY: LSURF_MISC_BUDGET, LSURF_BUDGETC, LRESET_BUDGETC,        &
-                                 LSURF_DIAG_ALBEDO, LSURF_EVAP_BUDGET 
+                                  LSURF_DIAG_ALBEDO, LSURF_EVAP_BUDGET  
 USE MODD_SURF_PAR,        ONLY: XUNDEF, NUNDEF
 !
 !
@@ -85,8 +85,7 @@ USE MODI_READ_TEB_CONF_n
 USE MODI_PREP_CTRL_TEB
 USE MODI_READ_TEB_n
 USE MODI_READ_PGD_TEB_n
-USE MODI_CONVERT_COVER_TEB
-USE MODI_INIT_FROM_DATA_TEB_n
+USE MODI_CONVERT_PATCH_TEB
 USE MODI_INIT_SNOW_LW
 USE MODI_AVERAGED_TSRAD_TEB
 USE MODI_AVERAGED_ALBEDO_TEB
@@ -96,20 +95,27 @@ USE MODI_GET_LUOUT
 USE MODI_READ_SURF
 USE MODI_READ_PREP_TEB_SNOW
 USE MODI_READ_TEB_DATE
-USE MODI_READ_NAMELIST_PREP_TEB_n
+USE MODI_READ_TEB_CANOPY_n
+USE MODI_READ_NAM_PREP_TEB_n
 USE MODI_CH_INIT_NAMES
 USE MODI_DST_INIT_NAMES
 USE MODI_DST_INIT_MODES
 USE MODI_SLT_INIT_NAMES
 USE MODI_SLT_INIT_MODES
-USE MODI_ALLOCATE_TEB_GARDEN
-USE MODI_ALLOCATE_GR_SNOW
 USE MODI_GARDEN_PROPERTIES
 !
 USE MODI_INIT_TEB_GARDEN_n
 !
+USE MODI_SET_SURFEX_FILEIN
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
+!
+USE MODI_READ_COVER_GARDEN
+!
+USE MODI_WRITE_COVER_TEX_TEB
 !
 IMPLICIT NONE
 !
@@ -163,13 +169,6 @@ REAL, DIMENSION(KI)             :: ZEMIS_GARDEN     ! emissivity
 REAL, DIMENSION(KI)             :: ZALB_GARDEN      ! albedo
 REAL, DIMENSION(KI)             :: ZTS_GARDEN       ! radiative temperature
 !
-INTEGER                         :: KLU
-INTEGER                         :: KVEGTYPE
-INTEGER                         :: KGROUND_LAYER
-INTEGER                         :: KPATCH
-INTEGER                         :: KLW
-INTEGER                         :: KSNOW_LAYER
-INTEGER                         :: KDIMTAB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
@@ -190,8 +189,6 @@ PSCA_ALB = XUNDEF
 PEMIS    = XUNDEF
 PTSRAD   = XUNDEF
 !
-CALL INI_DATA_COVER(HPROGRAM)
-!
 LSURF_DIAG_ALBEDO = .FALSE.
 LSURF_EVAP_BUDGET = .FALSE.
 IF (LNAM_READ) THEN
@@ -204,7 +201,7 @@ IF (LNAM_READ) THEN
  CALL DEFAULT_TEB(CZ0H,XTSTEP,XOUT_TSTEP)
  CALL DEFAULT_CH_DEP(CCH_DRY_DEP)
  CALL DEFAULT_DIAG_TEB(N2M,LSURF_BUDGET,LSURF_MISC_BUDGET,LSURF_BUDGETC,LPGD,     &
-                        LPGD_FIX,LRAD_BUDGET,XDIAG_TSTEP,LRESET_BUDGETC) 
+                         LPGD_FIX,LRAD_BUDGET,XDIAG_TSTEP,LRESET_BUDGETC)  
 !
 !
 ENDIF
@@ -222,7 +219,8 @@ CALL READ_TEB_CONF_n(HPROGRAM)
 !* initialization of snow scheme
 !
 IF (HINIT=='PRE') THEN
-  CALL READ_PREP_TEB_SNOW(HPROGRAM,TSNOW_ROOF%SCHEME,TSNOW_ROAD%SCHEME)
+  CALL READ_PREP_TEB_SNOW(HPROGRAM,TSNOW_ROOF%SCHEME,TSNOW_ROOF%NLAYER, &
+                                   TSNOW_ROAD%SCHEME,TSNOW_ROAD%NLAYER)
 ENDIF
 ! 
 !
@@ -240,8 +238,8 @@ SELECT CASE (HINIT)
 
   CASE ('PRE')
     CALL PREP_CTRL_TEB(N2M,LSURF_BUDGET,L2M_MIN_ZS,LRAD_BUDGET,LCOEF,LSURF_VARS,&
-                        LSURF_EVAP_BUDGET,LSURF_MISC_BUDGET,LSURF_BUDGETC,ILUOUT )          
-    IF (LNAM_READ) CALL READ_NAMELIST_PREP_TEB_n(HPROGRAM)   
+                         LSURF_EVAP_BUDGET,LSURF_MISC_BUDGET,LSURF_BUDGETC,ILUOUT )           
+    IF (LNAM_READ) CALL READ_NAM_PREP_TEB_n(HPROGRAM)   
     CALL READ_TEB_DATE(HPROGRAM,HINIT,ILUOUT,HATMFILE,HATMFILETYPE,KYEAR,KMONTH,KDAY,PTIME,TTIME)
 
   CASE DEFAULT
@@ -250,14 +248,26 @@ SELECT CASE (HINIT)
     CALL END_IO_SURF_n(HPROGRAM)
 END SELECT
 !
+!-----------------------------------------------------------------------------------------------------
+! READ PGD FILE
+!-----------------------------------------------------------------------------------------------------
+!
 !         Initialisation for IO
 !
+CALL SET_SURFEX_FILEIN(HPROGRAM,'PGD ') ! change input file name to pgd name
 CALL INIT_IO_SURF_n(HPROGRAM,'TOWN  ','TEB   ','READ ')
 !
 !         Reading of the fields
 !
 CALL READ_COVER_GARDEN(HPROGRAM,LGARDEN)
 CALL READ_PGD_TEB_n(HPROGRAM)
+!
+CALL END_IO_SURF_n(HPROGRAM)
+CALL SET_SURFEX_FILEIN(HPROGRAM,'PREP') ! restore input file name
+!
+!-----------------------------------------------------------------------------------------------------
+! END READ PGD FILE
+!-----------------------------------------------------------------------------------------------------
 !
 ILU = SIZE(XCOVER,1)
 !
@@ -283,7 +293,6 @@ ALLOCATE(XH_TRAFFIC   (ILU))
 ALLOCATE(XLE_TRAFFIC  (ILU))
 ALLOCATE(XH_INDUSTRY  (ILU))
 ALLOCATE(XLE_INDUSTRY (ILU))
-!
 ALLOCATE(XHC_ROOF     (ILU,NROOF_LAYER))
 ALLOCATE(XTC_ROOF     (ILU,NROOF_LAYER))
 ALLOCATE(XD_ROOF      (ILU,NROOF_LAYER))
@@ -297,39 +306,22 @@ ALLOCATE(XD_WALL      (ILU,NWALL_LAYER))
 XGARDEN(:) = 0.
 XROAD  (:) = 0.
 !
-IF (LECOCLIMAP) THEN
-  CALL CONVERT_COVER_TEB(XCOVER,                         &
-                      XZ0_TOWN,                           &
-                      XALB_ROOF,                          &
-                      XEMIS_ROOF,XHC_ROOF,XTC_ROOF,       &
-                      XD_ROOF,                            &
-                      XALB_ROAD,                          &
-                      XEMIS_ROAD,XHC_ROAD,XTC_ROAD,       &
-                      XD_ROAD,                            &
-                      XALB_WALL,                          &
-                      XEMIS_WALL,XHC_WALL,XTC_WALL,       &
-                      XD_WALL,                            &
-                      XBLD_HEIGHT,                        &
-                      XWALL_O_HOR,XBLD,                   &
-                      XH_TRAFFIC,  XLE_TRAFFIC,           &
-                      XH_INDUSTRY, XLE_INDUSTRY           ) 
-ELSE
-  CALL INIT_FROM_DATA_TEB_n(XZ0_TOWN,                    &
-                      XALB_ROOF,                          &
-                      XEMIS_ROOF,XHC_ROOF,XTC_ROOF,       &
-                      XD_ROOF,                            &
-                      XALB_ROAD,                          &
-                      XEMIS_ROAD,XHC_ROAD,XTC_ROAD,       &
-                      XD_ROAD,                            &
-                      XALB_WALL,                          &
-                      XEMIS_WALL,XHC_WALL,XTC_WALL,       &
-                      XD_WALL,                            &
-                      XBLD_HEIGHT,                        &
-                      XWALL_O_HOR,XBLD,                   &
-                      XGARDEN,XVEG_ROOF,                  &
-                      XH_TRAFFIC,  XLE_TRAFFIC,           &
-                      XH_INDUSTRY, XLE_INDUSTRY           ) 
-END IF
+CALL CONVERT_PATCH_TEB(XCOVER,       &
+                      PZ0_TOWN=XZ0_TOWN,                   &
+                      PALB_ROOF=XALB_ROOF,                 &
+                      PEMIS_ROOF=XEMIS_ROOF,PHC_ROOF=XHC_ROOF,PTC_ROOF=XTC_ROOF, &
+                      PD_ROOF=XD_ROOF,                     &
+                      PALB_ROAD=XALB_ROAD,                 &
+                      PEMIS_ROAD=XEMIS_ROAD,PHC_ROAD=XHC_ROAD,PTC_ROAD=XTC_ROAD, &
+                      PD_ROAD=XD_ROAD,                     &
+                      PALB_WALL=XALB_WALL,                 &
+                      PEMIS_WALL=XEMIS_WALL,PHC_WALL=XHC_WALL,PTC_WALL=XTC_WALL, &
+                      PD_WALL=XD_WALL,                    &
+                      PBLD_HEIGHT=XBLD_HEIGHT,            &
+                      PWALL_O_HOR=XWALL_O_HOR,PBLD=XBLD,  &
+                      PGARDEN=XGARDEN, PVEG_ROOF=XVEG_ROOF, &
+                      PH_TRAFFIC=XH_TRAFFIC, PLE_TRAFFIC=XLE_TRAFFIC,          &
+                      PH_INDUSTRY=XH_INDUSTRY, PLE_INDUSTRY=XLE_INDUSTRY  )
 !
 !
 !*      4.      Case of Urban green areas
@@ -338,9 +330,9 @@ END IF
 !
 IF (LGARDEN) THEN
  CALL INIT_TEB_GARDEN_n(HPROGRAM,HINIT,KI,KSV,KSW,HSV,PCO2,PRHOA,  &
-                         PSW_BANDS,ZDIR_ALB_GARDEN,ZSCA_ALB_GARDEN, &
-                         ZEMIS_GARDEN,ZTS_GARDEN,                   &
-                         HATMFILE,HATMFILETYPE,HTEST                ) 
+                          PSW_BANDS,ZDIR_ALB_GARDEN,ZSCA_ALB_GARDEN, &
+                          ZEMIS_GARDEN,ZTS_GARDEN,                   &
+                          HATMFILE,HATMFILETYPE,HTEST                )  
 ELSE
   ZEMIS_GARDEN  = XUNDEF
   ZTS_GARDEN    = XUNDEF
@@ -387,12 +379,16 @@ ENDWHERE
 CALL WRITE_COVER_TEX_TEB
 !
 IF (HINIT/='ALL') THEN
-  CALL END_IO_SURF_n(HPROGRAM)
   IF (LHOOK) CALL DR_HOOK('INIT_TEB_N',1,ZHOOK_HANDLE)
   RETURN
 END IF
 !
 !-------------------------------------------------------------------------------
+!
+!
+!         Initialisation for IO
+!
+CALL INIT_IO_SURF_n(HPROGRAM,'TOWN  ','TEB   ','READ ')
 !
 !*       6.     Prognostic fields:
 !               -----------------
@@ -431,7 +427,7 @@ IF (LGARDEN) THEN
   ZDIR_SW=0. ! night as first guess for albedo computation
   ZSCA_SW=0. !
   CALL GARDEN_PROPERTIES(ZDIR_SW, ZSCA_SW, PSW_BANDS, KSW,     &
-                          ZTS_GARDEN, ZEMIS_GARDEN, ZALB_GARDEN ) 
+                           ZTS_GARDEN, ZEMIS_GARDEN, ZALB_GARDEN )  
 ELSE
   ZALB_GARDEN = XUNDEF
   ZEMIS_GARDEN= XUNDEF
@@ -442,15 +438,15 @@ END IF
 !* averaged albedo, emissivity and radiative temperature
 !
 CALL AVERAGED_TSRAD_TEB(XEMIS_ROOF,XT_ROOF(:,1), &
-                         XEMIS_ROAD,XT_ROAD(:,1), &
-                         XEMIS_WALL,XT_WALL(:,1), &
-                         ZEMIS_GARDEN, ZTS_GARDEN,&
-                         TSNOW_ROOF,TSNOW_ROAD,   &
-                         XROAD, XGARDEN,          &
-                         XBLD,XWALL_O_HOR,        &
-                         XSVF_ROAD,XSVF_WALL,     &
-                         XSVF_GARDEN,             &
-                         PEMIS,PTSRAD             ) 
+                          XEMIS_ROAD,XT_ROAD(:,1), &
+                          XEMIS_WALL,XT_WALL(:,1), &
+                          ZEMIS_GARDEN, ZTS_GARDEN,&
+                          TSNOW_ROOF,TSNOW_ROAD,   &
+                          XROAD, XGARDEN,          &
+                          XBLD,XWALL_O_HOR,        &
+                          XSVF_ROAD,XSVF_WALL,     &
+                          XSVF_GARDEN,             &
+                          PEMIS,PTSRAD             )  
 !
 !
 !*       9.     Visible and near-infra-red Radiative fields:
@@ -460,14 +456,14 @@ ALLOCATE(ZDIR_ALB(ILU))
 ALLOCATE(ZSCA_ALB(ILU))
 !
 CALL AVERAGED_ALBEDO_TEB(PZENITH,                                  &
-                      XBLD, XGARDEN, XROAD,                         &
-                      XWALL_O_HOR, XCAN_HW_RATIO,                   &
-                      XALB_ROOF,                                    &
-                      XALB_ROAD, XSVF_ROAD,                         &
-                      XALB_WALL, XSVF_WALL,                         &
-                      ZALB_GARDEN, XSVF_GARDEN,                     &
-                      TSNOW_ROOF, TSNOW_ROAD,                       &
-                      ZDIR_ALB, ZSCA_ALB                            ) 
+                       XBLD, XGARDEN, XROAD,                         &
+                       XWALL_O_HOR, XCAN_HW_RATIO,                   &
+                       XALB_ROOF,                                    &
+                       XALB_ROAD, XSVF_ROAD,                         &
+                       XALB_WALL, XSVF_WALL,                         &
+                       ZALB_GARDEN, XSVF_GARDEN,                     &
+                       TSNOW_ROOF, TSNOW_ROAD,                       &
+                       ZDIR_ALB, ZSCA_ALB                            )  
 !
 ISWB=SIZE(PSW_BANDS)
 DO JSWB=1,ISWB
@@ -485,9 +481,9 @@ DEALLOCATE(ZSCA_ALB)
 IF (KSV /= 0) THEN
   ALLOCATE(CSV(KSV))
   CALL CH_INIT_NAMES(ILUOUT,HSV,NBEQ,NAEREQ,CSV,&
-                      NSV_CHSBEG,NSV_CHSEND, &
-                      NSV_AERBEG, NSV_AEREND,&
-                      LVARSIGI, LVARSIGJ) 
+                       NSV_CHSBEG,NSV_CHSEND, &
+                       NSV_AERBEG, NSV_AEREND,&
+                       LVARSIGI, LVARSIGJ)  
 
   IF (NBEQ > 0 ) THEN
     ALLOCATE(CCH_NAMES(NBEQ))
@@ -504,52 +500,52 @@ IF (KSV /= 0) THEN
   END IF
 
    CALL DST_INIT_NAMES(         &
-         ILUOUT,                   &!I [idx] index of writing unit
-         HSV,                     &!I [char] list of scalar variables
-         NDSTEQ,                  &!O [nbr] number of dust related tracers
-         NSV_DSTBEG,              &!O [idx] first dust related scalar variable
-         NSV_DSTEND,              &!O [idx] last dust related scalar variable
-         LVARSIG,                 &!O type of standard deviation (fixed or variable)
-         LRGFIX_DST,              &!O type of mean radius (fixed or variable)
-         CDSTYN                  &!O [char] Y/N, are dust related scalars present?
-         ) 
+          ILUOUT,                   &!I [idx] index of writing unit
+          HSV,                     &!I [char] list of scalar variables
+          NDSTEQ,                  &!O [nbr] number of dust related tracers
+          NSV_DSTBEG,              &!O [idx] first dust related scalar variable
+          NSV_DSTEND,              &!O [idx] last dust related scalar variable
+          LVARSIG,                 &!O type of standard deviation (fixed or variable)
+          LRGFIX_DST,              &!O type of mean radius (fixed or variable)
+          CDSTYN                  &!O [char] Y/N, are dust related scalars present?
+          )  
 
     IF (NDSTEQ >=1) THEN
    CALL DST_INIT_MODES(         &
-         NDSTEQ,                   &!I [nbr] number of dust related variables in scalar list
-         NSV_DSTBEG,              &!I [idx] index of first dust related variable in scalar list
-         NSV_DSTEND,              &!I [idx] index of last dust related variable in scalar list
-         LVARSIG,                 &!I type of standard deviation (fixed or variable)
-         LRGFIX_DST,              &!I type of mean radius (fixed or variable)
-         NDST_MDEBEG,             &!O [idx] index of mass for first mode in scalar list
-         NDSTMDE                 &!O [nbr] number of modes to be transported
-         ) 
+          NDSTEQ,                   &!I [nbr] number of dust related variables in scalar list
+          NSV_DSTBEG,              &!I [idx] index of first dust related variable in scalar list
+          NSV_DSTEND,              &!I [idx] index of last dust related variable in scalar list
+          LVARSIG,                 &!I type of standard deviation (fixed or variable)
+          LRGFIX_DST,              &!I type of mean radius (fixed or variable)
+          NDST_MDEBEG,             &!O [idx] index of mass for first mode in scalar list
+          NDSTMDE                 &!O [nbr] number of modes to be transported
+          )  
      IF(.NOT. ASSOCIATED(CDSTNAMES)) ALLOCATE (CDSTNAMES(NDSTEQ))
      CDSTNAMES(:) = HSV(NSV_DSTBEG:NSV_DSTEND)
     END IF
 
 
    CALL SLT_INIT_NAMES(         &
-         ILUOUT,                   &!I [idx] index of writing unit
-         HSV,                     &!I [char] list of scalar variables
-         NSLTEQ,                  &!O [nbr] number of sea salt related tracers
-         NSV_SLTBEG,              &!O [idx] first sea salt related scalar variable
-         NSV_SLTEND,              &!O [idx] last sea salt related scalar variable
-         LVARSIG_SLT,             &!O type of standard deviation (fixed or variable)
-         LRGFIX_SLT,              &!O type of mean radius (fixed or variable)
-         CSLTYN                  &!O [char] Y/N, are sea salt related scalars present?
-         ) 
+          ILUOUT,                   &!I [idx] index of writing unit
+          HSV,                     &!I [char] list of scalar variables
+          NSLTEQ,                  &!O [nbr] number of sea salt related tracers
+          NSV_SLTBEG,              &!O [idx] first sea salt related scalar variable
+          NSV_SLTEND,              &!O [idx] last sea salt related scalar variable
+          LVARSIG_SLT,             &!O type of standard deviation (fixed or variable)
+          LRGFIX_SLT,              &!O type of mean radius (fixed or variable)
+          CSLTYN                  &!O [char] Y/N, are sea salt related scalars present?
+          )  
 
     IF (NSLTEQ >=1) THEN
    CALL SLT_INIT_MODES(         &
-         NSLTEQ,                   &!I [nbr] number of sea salt related variables in scalar list
-         NSV_SLTBEG,              &!I [idx] index of first sea salt related variable in scalar list
-         NSV_SLTEND,              &!I [idx] index of last sea salt related variable in scalar list
-         LVARSIG_SLT,             &!I type of standard deviation (fixed or variable)
-         LRGFIX_SLT,              &!I type of mean radius (fixed or variable)
-         NSLT_MDEBEG,             &!O [idx] index of mass for first mode in scalar list
-         NSLTMDE                 &!O [nbr] number of modes to be transported
-         ) 
+          NSLTEQ,                   &!I [nbr] number of sea salt related variables in scalar list
+          NSV_SLTBEG,              &!I [idx] index of first sea salt related variable in scalar list
+          NSV_SLTEND,              &!I [idx] index of last sea salt related variable in scalar list
+          LVARSIG_SLT,             &!I type of standard deviation (fixed or variable)
+          LRGFIX_SLT,              &!I type of mean radius (fixed or variable)
+          NSLT_MDEBEG,             &!O [idx] index of mass for first mode in scalar list
+          NSLTMDE                 &!O [nbr] number of modes to be transported
+          )  
      IF(.NOT. ASSOCIATED(CSLTNAMES)) ALLOCATE (CSLTNAMES(NSLTEQ))
      CSLTNAMES(:) = HSV(NSV_SLTBEG:NSV_SLTEND)
     END IF

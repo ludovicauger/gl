@@ -1,17 +1,4 @@
-!     #############################
-      MODULE MODI_READ_SURF_ATM_CONF
-!     #############################
-INTERFACE
-      SUBROUTINE READ_SURF_ATM_CONF(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling GROUND
-!
-END SUBROUTINE READ_SURF_ATM_CONF
-!
-END INTERFACE
-END MODULE MODI_READ_SURF_ATM_CONF
-!
-!     #######################################################
+!     #########
       SUBROUTINE READ_SURF_ATM_CONF(HPROGRAM)
 !     #######################################################
 !
@@ -55,6 +42,7 @@ USE MODN_CHS_ORILAM
 USE MODN_SURF_ATM
 USE MODN_WRITE_SURF_ATM
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -77,7 +65,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* get output listing file logical unit
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF_ATM_CONF:READ_SURF_ATM_CONF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_SURF_ATM_CONF',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !* open namelist file
@@ -100,7 +88,7 @@ IF (GFOUND) READ(UNIT=INAM,NML=NAM_WRITE_SURF_ATM)
 !* close namelist file
 !
 CALL CLOSE_NAMELIST(HPROGRAM,INAM)
-IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF_ATM_CONF:READ_SURF_ATM_CONF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_SURF_ATM_CONF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

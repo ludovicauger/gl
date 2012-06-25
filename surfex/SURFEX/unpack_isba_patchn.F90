@@ -1,21 +1,4 @@
-!############################
-MODULE MODI_UNPACK_ISBA_PATCH_n
-!############################
-!
-INTERFACE
-!
-SUBROUTINE UNPACK_ISBA_PATCH_n(KMASK,KSIZE,KPATCH)
-!
-INTEGER, INTENT(IN)               :: KSIZE, KPATCH
-INTEGER, DIMENSION(:), INTENT(IN) :: KMASK
-!
-END SUBROUTINE UNPACK_ISBA_PATCH_n
-!
-END INTERFACE
-!
-END MODULE MODI_UNPACK_ISBA_PATCH_n
-!
-!##############################################
+!     #########
 SUBROUTINE UNPACK_ISBA_PATCH_n(KMASK,KSIZE,KPATCH)
 !##############################################
 !
@@ -48,58 +31,62 @@ SUBROUTINE UNPACK_ISBA_PATCH_n(KMASK,KSIZE,KPATCH)
 !!
 !!------------------------------------------------------------------
 !
-USE MODD_PACK_ISBA, ONLY : XP_Z0_O_Z0H, XP_EMIS, XP_Z0,                                      &
-                            XP_WRMAX_CF, XP_GAMMA, XP_ALBNIR, XP_ALBVIS, XP_ALBUV,            &
-                            XP_CV, XP_RGL, XP_VEGTYPE_PATCH, XP_DG, XP_RUNOFFD, XP_RUNOFFB,   &
-                            XP_WDRAIN, XP_TAUICE, XP_Z0REL, XP_GAMMAT,                        &
-                            XP_C1SAT, XP_C2REF, XP_C3, XP_C4B, XP_C4REF, XP_ACOEF, XP_PCOEF,  &
-                            XP_WFC, XP_WWILT, XP_WSAT, XP_BCOEF, XP_WR, XP_TG, XP_WG, XP_WGI, &
-                            XP_LAI, XP_RESA, XP_VEG, XP_TDEEP, XP_ROOTFRAC,                   &
-                            XP_CONDSAT, XP_MPOTSAT, XP_CGSAT, XP_HCAPSOIL,                    &
-                            XP_CONDDRY, XP_CONDSLD, XP_RSMIN, XP_BSLAI, XP_LAIMIN,            &
-                            XP_SEFOLD, XP_H_TREE, XP_ANF, XP_ANMAX, XP_FZERO, XP_EPSO,        &
-                            XP_GAMM, XP_QDGAMM, XP_GMES, XP_RE25, XP_QDGMES, XP_T1GMES,       &
-                            XP_T2GMES, XP_TAU_WOOD,                                           &
-                            XP_AMAX, XP_QDAMAX, XP_T1AMAX, XP_T2AMAX, XP_AN, XP_ANFM,         &
-                            XP_LE, LP_STRESS, XP_F2I, XP_GC, XP_AH, XP_BH, XP_DMAX,           &
-                            XP_ANDAY, XP_Z0EFFIP,XP_Z0EFFIM,XP_Z0EFFJP,XP_Z0EFFJM,            &
-                            XP_AOSIP,XP_AOSIM,XP_AOSJP,XP_AOSJM,                              &
-                            XP_HO2IP,XP_HO2IM,XP_HO2JP,XP_HO2JM,XP_SSO_SLOPE,                 &
-                            XP_SNOWSWE, XP_SNOWRHO, XP_SNOWHEAT, XP_SNOWEMIS, XP_SNOWALB,     &
-                            XP_SNOWGRAN1, XP_SNOWGRAN2,  XP_SNOWHIST, XP_SNOWAGE,             &
-                            XP_ALBNIR_VEG, XP_ALBVIS_VEG, XP_ALBUV_VEG,                       &
-                            XP_ALBNIR_DRY, XP_ALBVIS_DRY, XP_ALBUV_DRY,                       &
-                            XP_ALBNIR_WET, XP_ALBVIS_WET, XP_ALBUV_WET,                       &
-                            XP_ALBNIR_SOIL, XP_ALBVIS_SOIL, XP_ALBUV_SOIL,                    &
-                            XP_CLAY, XP_SAND, XP_LAT,                                         &
-                            XP_BIOMASS, XP_RESP_BIOMASS,                                      &
-                            XP_LITTER, XP_SOILCARB, XP_LIGNIN_STRUC,                          &
-                            XP_CE_NITRO, XP_CF_NITRO, XP_CNA_NITRO, XP_BSLAI_NITRO,           &
-                            TP_SEED,TP_REAP,XP_IRRIG,XP_WATSUP,XP_LIRRIDAY,XP_THRESHOLD,      &
-                            XP_LIRRIGATE, XP_D_ICE,XP_KSAT_ICE,XP_MUF,XP_FSAT,                &
-                            XP_FFLOOD, XP_Z0FLOOD, XP_PIFLOOD,  XP_INCREASE, XP_TURNOVER,     &
-                            XP_PSN, XP_PSNG, XP_PSNV, XP_PSNV_A, XP_FF, XP_FFG, XP_FFV,       &
-                            XP_CPS, XP_LVTT, XP_LSTT, XP_DIR_ALB_WITH_SNOW,                   &
-                            XP_SCA_ALB_WITH_SNOW, XP_ALBF, XP_EMISF, XP_ICE_STO, XP_FFROZEN 
+USE MODD_PACK_ISBA, ONLY :   LBLOCK_SIMPLE, LBLOCK_0, TBLOCK_SIMPLE, TBLOCK_0, XBLOCK_SIMPLE,  &
+                             XBLOCK_GROUND, XBLOCK_VEGTYPE, XBLOCK_TG, XBLOCK_SNOW, XBLOCK_ALB,&
+                             XBLOCK_2, XBLOCK_BIOMASS, XBLOCK_SOILCARB, XBLOCK_LITTLEVS,       &
+                             XBLOCK_LITTER, XBLOCK_0, XBLOCK_00, XBLOCK_000, XBLOCK_01,        &
+                             NBLOCK_SIMPLE, NBLOCK_0,                                          &
+                             XP_Z0_O_Z0H, XP_EMIS, XP_Z0,                                      &
+                             XP_WRMAX_CF, XP_GAMMA, XP_ALBNIR, XP_ALBVIS, XP_ALBUV,            &
+                             XP_CV, XP_RGL, XP_VEGTYPE_PATCH, XP_DG, XP_RUNOFFD, XP_RUNOFFB,   &
+                             XP_WDRAIN, XP_TAUICE, XP_Z0REL, XP_GAMMAT, NK_WG_LAYER,           &
+                             XP_C1SAT, XP_C2REF, XP_C3, XP_C4B, XP_C4REF, XP_ACOEF, XP_PCOEF,  &
+                             XP_WFC, XP_W33, XP_WWILT, XP_WSAT, XP_BCOEF, XP_WR, XP_TG, XP_WG, &
+                             XP_WGI, XP_LAI, XP_RESA, XP_VEG, XP_TDEEP, XP_ROOTFRAC, XP_DZG,   &
+                             XP_DZDIF, XP_CONDSAT, XP_MPOTSAT, XP_CGSAT, XP_HCAPSOIL,          &
+                             XP_CONDDRY, XP_CONDSLD, XP_RSMIN, XP_BSLAI, XP_LAIMIN,            &
+                             XP_SEFOLD, XP_H_TREE, XP_ANF, XP_ANMAX, XP_FZERO, XP_EPSO,        &
+                             XP_GAMM, XP_QDGAMM, XP_GMES, XP_RE25, XP_QDGMES, XP_T1GMES,       &
+                             XP_T2GMES, XP_TAU_WOOD, XP_SOILWGHT,                              &
+                             XP_FAPARC, XP_FAPIRC, XP_LAI_EFFC, XP_MUS,                        &
+                             XP_AMAX, XP_QDAMAX, XP_T1AMAX, XP_T2AMAX, XP_AN, XP_ANFM,         &
+                             XP_LE, LP_STRESS, XP_F2I, XP_GC, XP_AH, XP_BH, XP_DMAX,           &
+                             XP_ANDAY, XP_Z0EFFIP,XP_Z0EFFIM,XP_Z0EFFJP,XP_Z0EFFJM,            &
+                             XP_AOSIP,XP_AOSIM,XP_AOSJP,XP_AOSJM,                              &
+                             XP_HO2IP,XP_HO2IM,XP_HO2JP,XP_HO2JM,XP_SSO_SLOPE,                 &
+                             XP_SNOWSWE, XP_SNOWRHO, XP_SNOWHEAT, XP_SNOWEMIS, XP_SNOWALB,     &
+                             XP_SNOWGRAN1, XP_SNOWGRAN2,  XP_SNOWHIST, XP_SNOWAGE,             &
+                             XP_ALBNIR_VEG, XP_ALBVIS_VEG, XP_ALBUV_VEG,                       &
+                             XP_ALBNIR_DRY, XP_ALBVIS_DRY, XP_ALBUV_DRY,                       &
+                             XP_ALBNIR_WET, XP_ALBVIS_WET, XP_ALBUV_WET,                       &
+                             XP_ALBNIR_SOIL, XP_ALBVIS_SOIL, XP_ALBUV_SOIL,                    &
+                             XP_CLAY, XP_SAND, XP_LAT, XP_LON,                                 &
+                             XP_BIOMASS, XP_RESP_BIOMASS,                                      &
+                             XP_LITTER, XP_SOILCARB, XP_LIGNIN_STRUC,                          &
+                             XP_CE_NITRO, XP_CF_NITRO, XP_CNA_NITRO, XP_BSLAI_NITRO,           &
+                             TP_SEED,TP_REAP,XP_IRRIG,XP_WATSUP,XP_LIRRIDAY,XP_THRESHOLD,      &
+                             XP_LIRRIGATE, XP_D_ICE,XP_KSAT_ICE,XP_MUF,XP_FSAT,                &
+                             XP_FFLOOD, XP_Z0FLOOD, XP_PIFLOOD,  XP_INCREASE, XP_TURNOVER,     &
+                             XP_PSN, XP_PSNG, XP_PSNV, XP_PSNV_A, XP_FF, XP_FFG, XP_FFV,       &
+                             XP_CPS, XP_LVTT, XP_LSTT, XP_DIR_ALB_WITH_SNOW,                   &
+                             XP_SCA_ALB_WITH_SNOW, XP_ALBF, XP_EMISF, XP_ICE_STO, XP_FFROZEN
 
 USE MODD_AGRI,     ONLY :  LAGRIP
 USE MODD_AGRI_n,   ONLY :  LIRRIDAY
 
-USE MODD_ISBA_n,   ONLY : TSNOW, XWR, XTG, XWG, XWGI, XRESA, XLAI, XAN, XANFM,        &
-                           XLE, XANDAY, CPHOTO, XALBNIR, XALBVIS, XALBUV,              &
-                           XALBNIR_VEG, XALBVIS_VEG, XALBUV_VEG, LGLACIER,             &
-                           XZ0EFFIP, XZ0EFFIM, XZ0EFFJP, XZ0EFFJM,                     &
-                           XVEG, XZ0, XEMIS, XALBNIR_SOIL, XALBVIS_SOIL, XALBUV_SOIL,  &
-                           NPATCH, NNBIOMASS, NNLITTER, NNLITTLEVS, NNSOILCARB,        &
-                           XBIOMASS, XRESP_BIOMASS, XINCREASE, XTURNOVER,              &
-                           CRESPSL, XLITTER, XSOILCARB, XLIGNIN_STRUC,                 &
-                           XCE_NITRO, XCF_NITRO, XCNA_NITRO, XBSLAI_NITRO,             &
-                           LFLOOD, XZ0_FLOOD, XPCPS, XPLVTT, XPLSTT, XICE_STO 
-
-
-USE MODD_ISBA_GRID_n, ONLY : XLAT                          
+USE MODD_ISBA_n,   ONLY : TSNOW, XWR, XTG, XWG, XWGI, XRESA, XLAI, XAN, XANFM,          &
+                            XLE, XANDAY, CPHOTO, XALBNIR, XALBVIS, XALBUV,              &
+                            XALBNIR_VEG, XALBVIS_VEG, XALBUV_VEG, LGLACIER, LTR_ML,     &
+                            XZ0EFFIP, XZ0EFFIM, XZ0EFFJP, XZ0EFFJM, XLAI_EFFC, XMUS,    &
+                            XVEG, XZ0, XEMIS, XALBNIR_SOIL, XALBVIS_SOIL, XALBUV_SOIL,  &
+                            NPATCH, NNBIOMASS, NNLITTER, NNLITTLEVS, NNSOILCARB,        &
+                            XBIOMASS, XRESP_BIOMASS, XINCREASE, XTURNOVER, XFAPARC,     &
+                            CRESPSL, XLITTER, XSOILCARB, XLIGNIN_STRUC, XFAPIRC,        &
+                            XCE_NITRO, XCF_NITRO, XCNA_NITRO, XBSLAI_NITRO,             &
+                            LFLOOD, XZ0_FLOOD, XPCPS, XPLVTT, XPLSTT, XICE_STO
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -115,37 +102,44 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_UNPACK_ISBA_PATCH_N:UNPACK_ISBA_PATCH_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('UNPACK_ISBA_PATCH_N',0,ZHOOK_HANDLE)
 IF (NPATCH==1) THEN
-   TSNOW%WSNOW     (:, :, 1) = XP_SNOWSWE    (:, :)
-   TSNOW%RHO       (:, :, 1) = XP_SNOWRHO    (:, :)
-   TSNOW%ALB       (:, 1)    = XP_SNOWALB    (:)
-   XWR             (:, 1)    = XP_WR         (:)
-   XTG             (:, :, 1) = XP_TG         (:, :)
-   XWG             (:, :, 1) = XP_WG         (:, :)
-   XWGI            (:, :, 1) = XP_WGI        (:, :)
-   XRESA           (:, 1)    = XP_RESA       (:) 
-   XPCPS           (:, 1)    = XP_CPS        (:) 
-   XPLVTT          (:, 1)    = XP_LVTT       (:) 
-   XPLSTT          (:, 1)    = XP_LSTT       (:) 
-   XALBNIR         (:, 1)    = XP_ALBNIR     (:) 
-   XALBVIS         (:, 1)    = XP_ALBVIS     (:) 
-   XALBUV          (:, 1)    = XP_ALBUV      (:) 
-   XALBNIR_VEG     (:, 1)    = XP_ALBNIR_VEG (:) 
-   XALBVIS_VEG     (:, 1)    = XP_ALBVIS_VEG (:) 
-   XALBUV_VEG      (:, 1)    = XP_ALBUV_VEG  (:) 
-   XALBNIR_SOIL    (:, 1)    = XP_ALBNIR_SOIL(:) 
-   XALBVIS_SOIL    (:, 1)    = XP_ALBVIS_SOIL(:) 
-   XALBUV_SOIL     (:, 1)    = XP_ALBUV_SOIL (:) 
-   XEMIS           (:, 1)    = XP_EMIS       (:) 
-   XLAI            (:, 1)    = XP_LAI        (:) 
-   XVEG            (:, 1)    = XP_VEG        (:) 
-   XZ0             (:, 1)    = XP_Z0         (:) 
-   XZ0EFFIP        (:, 1)    = XP_Z0EFFIP    (:) 
-   XZ0EFFIM        (:, 1)    = XP_Z0EFFIM    (:) 
-   XZ0EFFJP        (:, 1)    = XP_Z0EFFJP    (:) 
-   XZ0EFFJM        (:, 1)    = XP_Z0EFFJM    (:) 
-   XLE             (:, 1)    = XP_LE         (:)
+  TSNOW%WSNOW     (:, :, 1) = XP_SNOWSWE    (:, :)
+  TSNOW%RHO       (:, :, 1) = XP_SNOWRHO    (:, :)
+  TSNOW%ALB       (:, 1)    = XP_SNOWALB    (:)
+  XWR             (:, 1)    = XP_WR         (:)
+  XTG             (:, :, 1) = XP_TG         (:, :)
+  XWG             (:, :, 1) = XP_WG         (:, :)
+  XWGI            (:, :, 1) = XP_WGI        (:, :)
+  XRESA           (:, 1)    = XP_RESA       (:) 
+  XPCPS           (:, 1)    = XP_CPS        (:) 
+  XPLVTT          (:, 1)    = XP_LVTT       (:) 
+  XPLSTT          (:, 1)    = XP_LSTT       (:) 
+  XALBNIR         (:, 1)    = XP_ALBNIR     (:) 
+  XALBVIS         (:, 1)    = XP_ALBVIS     (:) 
+  XALBUV          (:, 1)    = XP_ALBUV      (:) 
+  XALBNIR_VEG     (:, 1)    = XP_ALBNIR_VEG (:) 
+  XALBVIS_VEG     (:, 1)    = XP_ALBVIS_VEG (:) 
+  XALBUV_VEG      (:, 1)    = XP_ALBUV_VEG  (:) 
+  XALBNIR_SOIL    (:, 1)    = XP_ALBNIR_SOIL(:) 
+  XALBVIS_SOIL    (:, 1)    = XP_ALBVIS_SOIL(:) 
+  XALBUV_SOIL     (:, 1)    = XP_ALBUV_SOIL (:) 
+  XEMIS           (:, 1)    = XP_EMIS       (:) 
+  XLAI            (:, 1)    = XP_LAI        (:) 
+  XVEG            (:, 1)    = XP_VEG        (:) 
+  XZ0             (:, 1)    = XP_Z0         (:) 
+  XZ0EFFIP        (:, 1)    = XP_Z0EFFIP    (:) 
+  XZ0EFFIM        (:, 1)    = XP_Z0EFFIM    (:) 
+  XZ0EFFJP        (:, 1)    = XP_Z0EFFJP    (:) 
+  XZ0EFFJM        (:, 1)    = XP_Z0EFFJM    (:) 
+  XLE             (:, 1)    = XP_LE         (:)
+  !
+  IF (LTR_ML) THEN
+    XFAPARC         (:, 1)    = XP_FAPARC     (:)
+    XFAPIRC         (:, 1)    = XP_FAPIRC     (:)
+    XLAI_EFFC       (:, 1)    = XP_LAI_EFFC   (:)
+    XMUS            (:, 1)    = XP_MUS        (:)
+  ENDIF   
   !
   IF (CPHOTO/='NON') THEN
      XAN             (:, 1)    = XP_AN         (:)
@@ -190,7 +184,7 @@ IF (NPATCH==1) THEN
      XZ0_FLOOD       (:,1)     = XP_Z0FLOOD    (:)
   END IF
   !
-  IF(LGLACIER.AND.TSNOW%SCHEME=='D95')THEN
+  IF(LGLACIER)THEN
      XICE_STO        (:,1)     = XP_ICE_STO    (:)
   ENDIF
 !
@@ -232,6 +226,7 @@ ELSE
       XTG             (JI, JK, KPATCH) = XP_TG         (JJ, JK)
     ENDDO
   ENDDO
+!  
   DO JK=1,SIZE(XWG,2)
     DO JJ=1,KSIZE
       JI                      =    KMASK(JJ)
@@ -239,6 +234,7 @@ ELSE
       XWGI            (JI, JK, KPATCH) = XP_WGI        (JJ, JK)
     ENDDO
   ENDDO
+!  
   DO JK=1,SIZE(XP_SNOWSWE,2)
     DO JJ=1,KSIZE
       JI                      =    KMASK(JJ)
@@ -246,6 +242,16 @@ ELSE
       TSNOW%RHO       (JI, JK, KPATCH) = XP_SNOWRHO    (JJ, JK)
     ENDDO
   ENDDO
+  !
+  IF (LTR_ML) THEN
+    DO JJ=1,KSIZE
+      JI                      =    KMASK(JJ)          
+      XFAPARC         (JI, KPATCH)    = XP_FAPARC     (JJ)
+      XFAPIRC         (JI, KPATCH)    = XP_FAPIRC     (JJ)
+      XLAI_EFFC       (JI, KPATCH)    = XP_LAI_EFFC   (JJ)
+      XMUS            (JI, KPATCH)    = XP_MUS        (JJ)
+    ENDDO
+  ENDIF  
   !
   IF (CPHOTO/='NON') THEN
     DO JJ=1,KSIZE
@@ -347,7 +353,7 @@ ELSE
     END DO
   END IF  
   !
-  IF(LGLACIER.AND.TSNOW%SCHEME=='D95')THEN
+  IF(LGLACIER)THEN
     DO JJ=1,KSIZE
        JI                   = KMASK     (JJ)
        XICE_STO(JI, KPATCH) = XP_ICE_STO(JJ)
@@ -358,173 +364,220 @@ END IF
 !
 !------------------------------------------------------------------
 !
-DEALLOCATE(XP_Z0_O_Z0H     )
-DEALLOCATE(XP_ALBNIR       )
-DEALLOCATE(XP_ALBVIS       )
-DEALLOCATE(XP_ALBUV        )
-DEALLOCATE(XP_ALBNIR_VEG   )
-DEALLOCATE(XP_ALBVIS_VEG   )
-DEALLOCATE(XP_ALBUV_VEG    )
-DEALLOCATE(XP_ALBNIR_DRY   )
-DEALLOCATE(XP_ALBVIS_DRY   )
-DEALLOCATE(XP_ALBUV_DRY    )
-DEALLOCATE(XP_ALBNIR_WET   )
-DEALLOCATE(XP_ALBVIS_WET   )
-DEALLOCATE(XP_ALBUV_WET    )
-DEALLOCATE(XP_ALBNIR_SOIL  )
-DEALLOCATE(XP_ALBVIS_SOIL  )
-DEALLOCATE(XP_ALBUV_SOIL   )
-DEALLOCATE(XP_EMIS         )
-DEALLOCATE(XP_CLAY         ) 
-DEALLOCATE(XP_SAND         ) 
-DEALLOCATE(XP_Z0           ) 
-DEALLOCATE(XP_WRMAX_CF     )
-DEALLOCATE(XP_GAMMA        )
-DEALLOCATE(XP_CV           )
-DEALLOCATE(XP_RGL          )
-DEALLOCATE(XP_VEGTYPE_PATCH)
-DEALLOCATE(XP_DG           )
-DEALLOCATE(XP_RUNOFFD      )
-DEALLOCATE(XP_RUNOFFB      )
-DEALLOCATE(XP_WDRAIN       )
-DEALLOCATE(XP_TAUICE       )
-DEALLOCATE(XP_Z0REL        )
-DEALLOCATE(XP_AOSIP        )
-DEALLOCATE(XP_AOSIM        )
-DEALLOCATE(XP_AOSJP        )
-DEALLOCATE(XP_AOSJM        )
-DEALLOCATE(XP_HO2IP        )
-DEALLOCATE(XP_HO2IM        )
-DEALLOCATE(XP_HO2JP        )
-DEALLOCATE(XP_HO2JM        )
-DEALLOCATE(XP_Z0EFFIP      )
-DEALLOCATE(XP_Z0EFFIM      )
-DEALLOCATE(XP_Z0EFFJP      )
-DEALLOCATE(XP_Z0EFFJM      )
-DEALLOCATE(XP_SSO_SLOPE    )
-DEALLOCATE(XP_GAMMAT       )
-DEALLOCATE(XP_C1SAT        ) 
-DEALLOCATE(XP_C2REF        ) 
-DEALLOCATE(XP_C3           ) 
-DEALLOCATE(XP_C4B          ) 
-DEALLOCATE(XP_C4REF        ) 
-DEALLOCATE(XP_ACOEF        ) 
-DEALLOCATE(XP_PCOEF        )
-DEALLOCATE(XP_WFC          )
-DEALLOCATE(XP_WWILT        )
-DEALLOCATE(XP_WSAT         )
-DEALLOCATE(XP_BCOEF        )
-DEALLOCATE(XP_WR           ) 
-DEALLOCATE(XP_TG           )
-DEALLOCATE(XP_WG           )
-DEALLOCATE(XP_WGI          )
-DEALLOCATE(XP_LAI          ) 
-DEALLOCATE(XP_RESA         ) 
-DEALLOCATE(XP_VEG          ) 
-DEALLOCATE(XP_TDEEP        ) 
-DEALLOCATE(XP_SNOWSWE      )
-DEALLOCATE(XP_SNOWRHO      )
-DEALLOCATE(XP_SNOWALB      ) 
-DEALLOCATE(XP_SNOWEMIS     ) 
+XP_Z0_O_Z0H     => NULL()
+XP_EMIS         => NULL()
+XP_ALBNIR       => NULL()
+XP_ALBVIS       => NULL()
+XP_ALBUV        => NULL()
+XP_ALBNIR_VEG   => NULL()
+XP_ALBVIS_VEG   => NULL()
+XP_ALBUV_VEG    => NULL()
+XP_ALBNIR_SOIL  => NULL()
+XP_ALBVIS_SOIL  => NULL()
+XP_ALBUV_SOIL   => NULL()
+XP_Z0           => NULL()
+XP_WRMAX_CF     => NULL()
+XP_GAMMA        => NULL()
+XP_CV           => NULL()
+XP_RGL          => NULL()
+XP_RUNOFFD      => NULL()
+XP_Z0EFFIP      => NULL()
+XP_Z0EFFIM      => NULL()
+XP_Z0EFFJP      => NULL()
+XP_Z0EFFJM      => NULL()
+XP_WR           => NULL() 
+XP_LAI          => NULL() 
+XP_RESA         => NULL()
+XP_CPS          => NULL()
+XP_LVTT         => NULL()
+XP_LSTT         => NULL()
+XP_VEG          => NULL()
+XP_SNOWALB      => NULL()
+XP_LE           => NULL() 
+XP_PSN          => NULL()
+XP_PSNG         => NULL()
+XP_PSNV         => NULL()
+XP_ALBNIR_DRY   => NULL()
+XP_ALBVIS_DRY   => NULL()
+XP_ALBUV_DRY    => NULL()
+XP_ALBNIR_WET   => NULL()
+XP_ALBVIS_WET   => NULL()
+XP_ALBUV_WET    => NULL()
+XP_RUNOFFB      => NULL()
+XP_WDRAIN       => NULL()
+XP_TAUICE       => NULL()
+XP_Z0REL        => NULL()
+XP_AOSIP        => NULL()
+XP_AOSIM        => NULL()
+XP_AOSJP        => NULL()
+XP_AOSJM        => NULL()
+XP_HO2IP        => NULL()
+XP_HO2IM        => NULL()
+XP_HO2JP        => NULL()
+XP_HO2JM        => NULL()
+XP_SSO_SLOPE    => NULL()
+XP_GAMMAT       => NULL()
+XP_TDEEP        => NULL() 
 !
-DEALLOCATE(XP_SNOWHEAT     )
+XP_CLAY         => NULL() 
+XP_SAND         => NULL() 
+XP_WFC          => NULL()
+XP_W33          => NULL()
+XP_WWILT        => NULL()
+XP_WSAT         => NULL()
+XP_CONDSAT      => NULL()
+XP_DG           => NULL()
+XP_WG           => NULL()
+XP_WGI          => NULL()
 !
-DEALLOCATE(XP_SNOWGRAN1    )
-DEALLOCATE(XP_SNOWGRAN2    )
-DEALLOCATE(XP_SNOWHIST     )
-DEALLOCATE(XP_SNOWAGE      )
+XP_KSAT_ICE     => NULL()
+XP_D_ICE        => NULL()
 !
-DEALLOCATE(XP_ROOTFRAC     )
-DEALLOCATE(XP_CONDSAT      )
-DEALLOCATE(XP_MPOTSAT      )
-DEALLOCATE(XP_CGSAT        ) 
-DEALLOCATE(XP_HCAPSOIL     )
-DEALLOCATE(XP_CONDDRY      )
-DEALLOCATE(XP_CONDSLD      )
+XP_VEGTYPE_PATCH=> NULL()
 !
-DEALLOCATE(XP_RSMIN        )
+XP_TG           => NULL()
 !
-DEALLOCATE(XP_BSLAI        )
-DEALLOCATE(XP_LAIMIN       )
-DEALLOCATE(XP_SEFOLD       )
-DEALLOCATE(XP_H_TREE       )
-DEALLOCATE(XP_ANF          )
-DEALLOCATE(XP_ANMAX        )
-DEALLOCATE(XP_FZERO        )
-DEALLOCATE(XP_EPSO         )
-DEALLOCATE(XP_GAMM         )
-DEALLOCATE(XP_QDGAMM       )
-DEALLOCATE(XP_GMES         )
-DEALLOCATE(XP_QDGMES       )
-DEALLOCATE(XP_T1GMES       )
-DEALLOCATE(XP_T2GMES       )
-DEALLOCATE(XP_TAU_WOOD     )
-DEALLOCATE(XP_RE25         )
-DEALLOCATE(XP_AMAX         )
-DEALLOCATE(XP_QDAMAX       )
-DEALLOCATE(XP_T1AMAX       )
-DEALLOCATE(XP_T2AMAX       )
-DEALLOCATE(XP_AN           ) 
-DEALLOCATE(XP_ANDAY        ) 
-DEALLOCATE(XP_ANFM         ) 
-DEALLOCATE(XP_LE           ) 
-DEALLOCATE(XP_CPS          )
-DEALLOCATE(XP_LVTT         )
-DEALLOCATE(XP_LSTT         )
-DEALLOCATE(XP_LAT          )
+XP_SNOWSWE      => NULL()
+XP_SNOWRHO      => NULL()
 !
-DEALLOCATE(LP_STRESS       )
-DEALLOCATE(XP_F2I          )
-DEALLOCATE(XP_GC           )
-DEALLOCATE(XP_AH           )
-DEALLOCATE(XP_BH           )
-DEALLOCATE(XP_DMAX         )
+XP_DIR_ALB_WITH_SNOW=> NULL()
+XP_SCA_ALB_WITH_SNOW=> NULL()
 !
-DEALLOCATE(XP_CE_NITRO     )
-DEALLOCATE(XP_CF_NITRO     )
-DEALLOCATE(XP_CNA_NITRO    )
-DEALLOCATE(XP_BSLAI_NITRO  )
-DEALLOCATE(XP_BIOMASS      )
-DEALLOCATE(XP_RESP_BIOMASS )
-DEALLOCATE(XP_INCREASE     )
-DEALLOCATE(XP_LITTER       )
-DEALLOCATE(XP_SOILCARB     )
-DEALLOCATE(XP_LIGNIN_STRUC )
-DEALLOCATE(XP_TURNOVER     )
+XP_FFLOOD       => NULL()
+XP_PIFLOOD      => NULL()
+XP_Z0FLOOD      => NULL()
+XP_FF           => NULL()
+XP_FFG          => NULL()
+XP_FFV          => NULL()
+XP_FFROZEN      => NULL()
+XP_ALBF         => NULL()
+XP_EMISF        => NULL()
 !
-DEALLOCATE(TP_SEED)
-DEALLOCATE(TP_REAP)
-DEALLOCATE(XP_IRRIG)
-DEALLOCATE(XP_WATSUP)
-DEALLOCATE(XP_THRESHOLD)
-DEALLOCATE(XP_LIRRIDAY)
-DEALLOCATE(XP_LIRRIGATE)
+XP_PSNV_A       => NULL()
 !
-DEALLOCATE(XP_D_ICE)
-DEALLOCATE(XP_KSAT_ICE)
-DEALLOCATE(XP_MUF)
-DEALLOCATE(XP_FSAT)
+XP_SNOWHEAT     => NULL()
+XP_SNOWEMIS     => NULL() 
 !
-DEALLOCATE(XP_FFLOOD )
-DEALLOCATE(XP_Z0FLOOD)
-DEALLOCATE(XP_PIFLOOD)
+XP_SNOWGRAN1    => NULL()
+XP_SNOWGRAN2    => NULL()
+XP_SNOWHIST     => NULL()
+XP_SNOWAGE      => NULL()
 !
-DEALLOCATE(XP_PSN   )
-DEALLOCATE(XP_PSNG  )
-DEALLOCATE(XP_PSNV  )
-DEALLOCATE(XP_PSNV_A)
-DEALLOCATE(XP_FF    )
-DEALLOCATE(XP_FFG   )
-DEALLOCATE(XP_FFV   )
-DEALLOCATE(XP_FFROZEN)
-DEALLOCATE(XP_ALBF  )
-DEALLOCATE(XP_EMISF )
+XP_ICE_STO      => NULL()
 !
-DEALLOCATE(XP_DIR_ALB_WITH_SNOW)
-DEALLOCATE(XP_SCA_ALB_WITH_SNOW)
+XP_HCAPSOIL     => NULL()
 !
-DEALLOCATE(XP_ICE_STO)
-IF (LHOOK) CALL DR_HOOK('MODI_UNPACK_ISBA_PATCH_N:UNPACK_ISBA_PATCH_N',1,ZHOOK_HANDLE)
+XP_CONDDRY      => NULL()
+XP_CONDSLD      => NULL()
+!
+XP_C4B          => NULL() 
+XP_ACOEF        => NULL() 
+XP_PCOEF        => NULL()
+XP_CGSAT        => NULL() 
+XP_C1SAT        => NULL() 
+XP_C2REF        => NULL() 
+XP_C4REF        => NULL()
+XP_C3           => NULL() 
+!
+XP_MPOTSAT      => NULL()
+XP_BCOEF        => NULL()
+!
+XP_ROOTFRAC     => NULL()
+XP_DZG          => NULL()
+XP_DZDIF        => NULL()
+NK_WG_LAYER     => NULL()
+XP_SOILWGHT     => NULL()
+!
+XP_RSMIN        => NULL()
+!
+XP_BSLAI        => NULL()
+XP_LAIMIN       => NULL()
+XP_SEFOLD       => NULL()
+XP_H_TREE       => NULL()
+XP_ANF          => NULL()
+XP_ANMAX        => NULL()
+XP_FZERO        => NULL()
+XP_EPSO         => NULL()
+XP_GAMM         => NULL()
+XP_QDGAMM       => NULL()
+XP_GMES         => NULL()
+XP_RE25         => NULL()
+XP_QDGMES       => NULL()
+XP_T1GMES       => NULL()
+XP_T2GMES       => NULL()
+XP_AMAX         => NULL()
+XP_QDAMAX       => NULL()
+XP_T1AMAX       => NULL()
+XP_T2AMAX       => NULL()
+XP_FAPARC       => NULL()
+XP_FAPIRC       => NULL()
+XP_LAI_EFFC     => NULL()
+XP_MUS          => NULL()
+XP_AN           => NULL() 
+XP_ANDAY        => NULL() 
+XP_ANFM         => NULL() 
+XP_GC           => NULL()
+XP_LAT          => NULL()
+XP_LON          => NULL()
+XP_BIOMASS      => NULL()
+XP_RESP_BIOMASS => NULL()
+!
+LP_STRESS       => NULL()
+XP_F2I          => NULL()
+XP_AH           => NULL()
+XP_BH           => NULL()
+XP_DMAX         => NULL()
+!
+TP_SEED         => NULL()
+TP_REAP         => NULL()
+XP_IRRIG        => NULL()
+XP_WATSUP       => NULL()
+!
+XP_LIRRIDAY     => NULL()
+XP_THRESHOLD    => NULL()
+XP_LIRRIGATE    => NULL()
+!
+XP_CE_NITRO     => NULL()
+XP_CF_NITRO     => NULL()
+XP_CNA_NITRO    => NULL()
+XP_BSLAI_NITRO  => NULL()
+!
+XP_INCREASE     => NULL()
+XP_TAU_WOOD     => NULL()
+!
+XP_LITTER       => NULL()
+XP_SOILCARB     => NULL()
+XP_LIGNIN_STRUC => NULL()
+XP_TURNOVER     => NULL()
+!
+XP_FSAT=> NULL()
+!
+XP_MUF=> NULL()
+!
+!
+DEALLOCATE(LBLOCK_SIMPLE)
+DEALLOCATE(LBLOCK_0)
+DEALLOCATE(NBLOCK_SIMPLE)
+DEALLOCATE(NBLOCK_0)
+DEALLOCATE(TBLOCK_SIMPLE)
+DEALLOCATE(TBLOCK_0)
+DEALLOCATE(XBLOCK_SIMPLE)
+DEALLOCATE(XBLOCK_GROUND)
+DEALLOCATE(XBLOCK_VEGTYPE)
+DEALLOCATE(XBLOCK_TG)
+DEALLOCATE(XBLOCK_SNOW)
+DEALLOCATE(XBLOCK_ALB)
+DEALLOCATE(XBLOCK_2)
+DEALLOCATE(XBLOCK_BIOMASS)
+DEALLOCATE(XBLOCK_SOILCARB)
+DEALLOCATE(XBLOCK_LITTLEVS)
+DEALLOCATE(XBLOCK_LITTER)
+DEALLOCATE(XBLOCK_0)
+DEALLOCATE(XBLOCK_00)
+DEALLOCATE(XBLOCK_000)
+DEALLOCATE(XBLOCK_01)
+!
+IF (LHOOK) CALL DR_HOOK('UNPACK_ISBA_PATCH_N',1,ZHOOK_HANDLE)
 !------------------------------------------------------------------
 !
 END SUBROUTINE UNPACK_ISBA_PATCH_n

@@ -1,19 +1,4 @@
-!     ###################
-      MODULE MODI_INI_CSTS
-!     ###################
-!
-INTERFACE
-!
-SUBROUTINE INI_CSTS
-END SUBROUTINE INI_CSTS 
-!
-END INTERFACE
-!
-END MODULE MODI_INI_CSTS
-!
-!
-!
-!     ##################
+!     #########
       SUBROUTINE INI_CSTS 
 !     ##################
 !
@@ -65,8 +50,15 @@ END MODULE MODI_INI_CSTS
 !
 USE MODD_CSTS
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_INI_CTURBS
+!
+USE MODI_INI_OCEAN_CSTS
+!
+USE MODI_INI_SURF_CSTS
 !
 IMPLICIT NONE
 !  
@@ -75,9 +67,10 @@ IMPLICIT NONE
 !*	 1.     FUNDAMENTAL CONSTANTS
 !	        ---------------------
 !
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('MODI_INI_CSTS:INI_CSTS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INI_CSTS',0,ZHOOK_HANDLE)
 XPI         = 2.*ASIN(1.)
 XKARMAN     = 0.4
 XLIGHTSPEED = 299792458.
@@ -168,7 +161,7 @@ CALL INI_OCEAN_CSTS
 !	        -----------------
 !
 CALL INI_SURF_CSTS
-IF (LHOOK) CALL DR_HOOK('MODI_INI_CSTS:INI_CSTS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INI_CSTS',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

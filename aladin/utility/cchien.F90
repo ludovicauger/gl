@@ -37,15 +37,17 @@ SUBROUTINE CCHIEN(CDNOMA,KFILE,KINF)
 !       JD. GRIL    : 05-05-12 add Mercator Rotated/Tilted case
 !       R. El Khatib 13-Sept-2006 Debug, cleanings
 !       K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!       R. El Khatib 10-Aug-2011 NIOLEVG management
 ! End Modifications
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NMSMAX   ,NSMAX    ,&
+USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NIOLEVG   ,NMSMAX   ,NSMAX    ,&
  & NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG  
 USE YOMLUN   , ONLY : NULOUT
+USE YOMOP    , ONLY : VALHIO, VBHIO
 USE YOMGEM   , ONLY : YRVAB
 USE YEMDIM   , ONLY : NBZONG   ,NBZONL   ,NEDOM
 USE YEMGEO   , ONLY : ERPK     ,ELONC    ,ELATC    ,ELON1    ,ELAT1    ,&
@@ -163,7 +165,7 @@ ENDIF
 ZEPS=1.E-6_JPRB
 IINF = MAX(KINF,-1)
 CALL ECHIEN(CLNOMA,NMSMAX,LMAP,NSMAX,NDGLG,NDLON,I2NLOP,Z2SINLA,&
- & NFLEVG,YRVAB%VP00,YRVAB%VALH,YRVAB%VBH,IINF,ZEPS,NULOUT)  
+ & NIOLEVG,YRVAB%VP00,VALHIO,VBHIO,IINF,ZEPS,NULOUT)  
 
 !-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CCHIEN',1,ZHOOK_HANDLE)

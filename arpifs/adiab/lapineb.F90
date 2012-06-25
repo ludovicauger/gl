@@ -102,15 +102,6 @@ SUBROUTINE LAPINEB( &
 
 ! Modifications
 ! -------------
-!   Modified 01-06-26 by K. YESSAD:
-!    - cleanings (remove useless variables),
-!      update or correct some comments, especially in the context of the
-!      introduction of thin layer hypothesis relaxation ("(a/rs)*winds"
-!      are interpolated and no longer winds if lvercor=true).
-!    - Relaxation of thin layer hypothesis.
-!    - Restore options using Hermite vertical interpolations.
-!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!   D.Salmond (15-10-01) FULLIMP mods
 !   Modified 02-03-08 by K. YESSAD:
 !    - Relaxation of thin layer hypothesis for l2tlff=true.
 !   J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
@@ -144,6 +135,7 @@ SUBROUTINE LAPINEB( &
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !   G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !   G. Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM, TCSGEOM and TOROG
+!   K. Yessad (Dec 2011): Use GPHPRE.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -258,15 +250,6 @@ REAL(KIND=JPRB) ,ALLOCATABLE :: ZUP9(:,:), ZVP9(:,:)
 ! * t+dt quantities used only if lvercor=.true.:
 REAL(KIND=JPRB),ALLOCATABLE :: ZPREHYD1H(:,:)    ! "prehyd" on interlayers.
 REAL(KIND=JPRB),ALLOCATABLE :: ZPREHYD1F(:,:)    ! "prehyd" on layers.
-REAL(KIND=JPRB),ALLOCATABLE :: ZDELP1(:,:)       ! "delta prehyd" on layers.
-REAL(KIND=JPRB),ALLOCATABLE :: ZRDELP1(:,:)      ! "1/(delta prehyd)" on layers
-REAL(KIND=JPRB),ALLOCATABLE :: ZLNPR1(:,:)       ! "delta" on layers.
-REAL(KIND=JPRB),ALLOCATABLE :: ZALPH1(:,:)       ! "alpha" on layers.
-REAL(KIND=JPRB),ALLOCATABLE :: ZRTGR1(:,:)       ! pressure gradient term
-!                                                  on layers.
-REAL(KIND=JPRB),ALLOCATABLE :: ZRPRE1(:,:)       ! "1/prehyd" on layers.
-REAL(KIND=JPRB),ALLOCATABLE :: ZRPP1(:,:)        ! "1/(prehyd[lbar]
-!                                                   *prehyd[lbar-1])".
 REAL(KIND=JPRB),ALLOCATABLE :: ZVCRS1(:,:,:)     ! "a/rs", "rs/a".
 REAL(KIND=JPRB),ALLOCATABLE :: ZRDLR1(:,:,:)     ! "a/r", "r/a". 
 ! * rssavnabla(orog) used only for NH model with lgwadv=true or lrdbbc=true:
@@ -312,11 +295,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "elarche.intfb.h"
 #include "gnhdlra.intfb.h"
 #include "gnhgw2svd.intfb.h"
-#include "gppref.intfb.h"
-#include "gppreh.intfb.h"
+#include "gphpre.intfb.h"
 #include "gpuvs.intfb.h"
 #include "gpvcrs.intfb.h"
-#include "gpxyb.intfb.h"
 #include "lacone.intfb.h"
 #include "larche.intfb.h"
 #include "larcinb.intfb.h"
@@ -395,13 +376,6 @@ ENDIF
 IF (LLNEED_RS1) THEN
   ALLOCATE (ZPREHYD1H(NPROMVC,0:NFLEVG))
   ALLOCATE (ZPREHYD1F(NPROMVC,NFLEVG))
-  ALLOCATE (ZDELP1(NPROMVC,NFLEVG))
-  ALLOCATE (ZRDELP1(NPROMVC,NFLEVG))
-  ALLOCATE (ZLNPR1(NPROMVC,NFLEVG))
-  ALLOCATE (ZALPH1(NPROMVC,NFLEVG))
-  ALLOCATE (ZRTGR1(NPROMVC,NFLEVG))
-  ALLOCATE (ZRPRE1(NPROMVC,NFLEVG))
-  ALLOCATE (ZRPP1(NPROMVC,NFLEVG))
   ALLOCATE (ZVCRS1(NPROMVC,0:NFLEVG,YYTVC1%NDIM))
 ENDIF
 
@@ -704,12 +678,8 @@ IF (LLNEED_RS1) THEN
   DO JROF=KST,KPROF
     ZPREHYD1H(JROF,NFLEVG)=EXP(PGMVT1S(JROF,YT1%MSP))
   ENDDO
-  ! * compute "prehyd"(t+dt) on interlayers:
-  CALL GPPREH(NPROMVC,KST,KPROF,NFLEVG,YRVAB%VAH,YRVAB%VBH,ZPREHYD1H)
-  ! * compute "prehyd"(t+dt) on layers:
-  CALL GPXYB(NPROMVC,KST,KPROF,NFLEVG,YRVAB%VDELB,YRVAB%VC,&
-   & ZPREHYD1H,ZDELP1,ZRDELP1,ZLNPR1,ZALPH1,ZRTGR1,ZRPRE1,ZRPP1)  
-  CALL GPPREF(NPROMVC,KST,KPROF,NFLEVG,ZALPH1,ZPREHYD1H,ZPREHYD1F)
+  ! * compute "prehyd"(t+dt):
+  CALL GPHPRE(NPROMVC,NFLEVG,KST,KPROF,YRVAB,ZPREHYD1H,PRESF=ZPREHYD1F)
   ! * compute "rs/a" quantities at t+dt:
   CALL GPVCRS(NPROMVC,KST,KPROF,NFLEVG,ZPREHYD1F,ZPREHYD1H,ZVCRS1)
 ENDIF
@@ -1429,16 +1399,8 @@ ENDIF
 IF (ALLOCATED (ZDBBC9)) DEALLOCATE (ZDBBC9)
 IF (ALLOCATED (ZDPHI9)) DEALLOCATE (ZDPHI9)
 IF (ALLOCATED (ZGWS9))  DEALLOCATE (ZGWS9)
-
 IF (ALLOCATED (ZPREHYD1H)) DEALLOCATE (ZPREHYD1H)
 IF (ALLOCATED (ZPREHYD1F)) DEALLOCATE (ZPREHYD1F)
-IF (ALLOCATED (ZDELP1))    DEALLOCATE (ZDELP1)
-IF (ALLOCATED (ZRDELP1))   DEALLOCATE (ZRDELP1)
-IF (ALLOCATED (ZLNPR1))    DEALLOCATE (ZLNPR1)
-IF (ALLOCATED (ZALPH1))    DEALLOCATE (ZALPH1)
-IF (ALLOCATED (ZRTGR1))    DEALLOCATE (ZRTGR1)
-IF (ALLOCATED (ZRPRE1))    DEALLOCATE (ZRPRE1)
-IF (ALLOCATED (ZRPP1))     DEALLOCATE (ZRPP1)
 IF (ALLOCATED (ZVCRS1))    DEALLOCATE (ZVCRS1)
 IF (ALLOCATED (ZRDLR1))    DEALLOCATE (ZRDLR1)
 

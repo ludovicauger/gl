@@ -33,6 +33,8 @@ IMPLICIT NONE
 !
 CHARACTER(LEN=28) :: CFILE_TEB      ! input file name
 CHARACTER(LEN=6)  :: CTYPE          ! input file type
+CHARACTER(LEN=28) :: CFILE_SNOW     ! input file name for Snow
+CHARACTER(LEN=6)  :: CTYPE_SNOW     ! input file type for Snow
 CHARACTER(LEN=28) :: CFILE_WS       ! input file name for Ws
 CHARACTER(LEN=6)  :: CTYPE_WS       ! input file type for Ws
 CHARACTER(LEN=28) :: CFILE_TS       ! input file name for Ts
@@ -56,14 +58,16 @@ REAL              :: XTI_BLD_DEF    ! default uniform building interior T(K)
 !
 ! Snow variables
 !
-REAL              :: XWSNOW_ROOF      ! snow reservoir   for roofs
-REAL              :: XTSNOW_ROOF      ! snow density     for roofs
-REAL              :: XRSNOW_ROOF      ! snow temperature for roofs
+LOGICAL :: LSNOW_IDEAL 
+!
+REAL, DIMENSION(:), POINTER :: XWSNOW_ROOF      ! snow reservoir   for roofs
+REAL, DIMENSION(:), POINTER :: XTSNOW_ROOF      ! snow density     for roofs
+REAL, DIMENSION(:), POINTER :: XRSNOW_ROOF      ! snow temperature for roofs
 REAL              :: XASNOW_ROOF      ! snow albedo      for roofs
 !
-REAL              :: XWSNOW_ROAD      ! snow reservoir   for roads
-REAL              :: XTSNOW_ROAD      ! snow temperature for roads
-REAL              :: XRSNOW_ROAD      ! snow density     for roads
+REAL, DIMENSION(:), POINTER :: XWSNOW_ROAD      ! snow reservoir   for roads
+REAL, DIMENSION(:), POINTER :: XTSNOW_ROAD      ! snow temperature for roads
+REAL, DIMENSION(:), POINTER :: XRSNOW_ROAD      ! snow density     for roads
 REAL              :: XASNOW_ROAD      ! snow albedo      for roads
 !
 !--------------------------------------------------------------------------

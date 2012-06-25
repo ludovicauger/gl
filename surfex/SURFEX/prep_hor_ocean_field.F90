@@ -1,35 +1,7 @@
-!   ################################
-    MODULE MODI_PREP_HOR_OCEAN_FIELD
-!   ################################
-!
-INTERFACE
-!
+!     #########
 SUBROUTINE PREP_HOR_OCEAN_FIELD( HPROGRAM,                       &
-                                  HFILE,HFILETYPE,KLUOUT,OUNIF,   &
-                                  HSURF,HNCVARNAME                ) 
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=28),  INTENT(IN)  :: HFILE     ! file name
-CHARACTER(LEN=6),   INTENT(IN)  :: HFILETYPE ! file type
-INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-LOGICAL,            INTENT(IN)  :: OUNIF     ! flag for prescribed uniform field
-CHARACTER(LEN=8)                :: HSURF   ! type of field
-CHARACTER(LEN=28),  INTENT(IN), OPTIONAL :: HNCVARNAME!var to read 
-!
-END SUBROUTINE PREP_HOR_OCEAN_FIELD
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_HOR_OCEAN_FIELD
-!     #######################################################
-!
-SUBROUTINE PREP_HOR_OCEAN_FIELD( HPROGRAM,                       &
-                                  HFILE,HFILETYPE,KLUOUT,OUNIF,   &
-                                  HSURF,HNCVARNAME                ) 
+                                 HFILE,HFILETYPE,KLUOUT,OUNIF,   &
+                                 HSURF,HNCVARNAME                )
 !     #######################################################
 !
 !!****  *PREP_HOR_OCEAN_FIELD* -reads, interpolates and prepares oceanic fields
@@ -53,21 +25,24 @@ SUBROUTINE PREP_HOR_OCEAN_FIELD( HPROGRAM,                       &
 !!      Original    01/2008
 !!------------------------------------------------------------------
 !
-!
 USE MODD_CSTS,           ONLY : XTT
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_OCEAN_GRID_n  , ONLY : NOCKMIN,NOCKMAX
 USE MODD_OCEAN_n,        ONLY : XSEAT, XSEAS, XSEAU, XSEAV, LCURRENT
 USE MODD_PREP,           ONLY : CINGRID_TYPE, CINTERP_TYPE, XLAT_OUT, XLON_OUT,&
-                                 XX_OUT, XY_OUT 
+                                XX_OUT, XY_OUT
 USE MODD_SEAFLUX_GRID_n, ONLY : XLAT, XLON
 !
 USE MODI_PREP_OCEAN_UNIF
 USE MODI_PREP_OCEAN_NETCDF
-!USE MODI_PREP_OCEAN_GRIB
-!USE MODI_PREP_OCEAN_EXTERN
 !
 USE MODI_HOR_INTERPOL
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
+IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
@@ -88,21 +63,21 @@ REAL, ALLOCATABLE, DIMENSION(:,:,:)::ZFIELDOUT!field interpolated horizontally
 !
 INTEGER                       :: JLEV    ! loop on oceanic vertical level
 INTEGER                       :: IK1
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !*      1.     Does the field exist?
 !
 !*      2.     Reading of input  configuration (Grid and interpolation type)
 !
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_OCEAN_FIELD',0,ZHOOK_HANDLE)
 IF (OUNIF) THEN
   WRITE(KLUOUT,*) '*****warning*****: you ask for uniform oceanic variables'
   CALL PREP_OCEAN_UNIF(KLUOUT,HSURF,ZFIELDIN)
 ELSE IF (HFILETYPE=='NETCDF') THEN
   CALL PREP_OCEAN_NETCDF(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,&
-                          HNCVARNAME,ZFIELDIN) 
-ELSE IF (HFILETYPE=='GRIB  ') THEN
-  WRITE(KLUOUT,*) '*****warning*****: no oceanic field in ',HFILETYPE,'file type'
-ELSE IF (HFILETYPE=='MESONH') THEN
-  WRITE(KLUOUT,*) '*****warning*****: no oceanic field in ',HFILETYPE,'file type'
+                         HNCVARNAME,ZFIELDIN)
+ELSE
+  CALL ABOR1_SFX('PREP_OCEAN_HOR_FIELD: data file type not supported : '//HFILETYPE)
 END IF
 !
 !-------------------------------------------------------------------------------
@@ -156,5 +131,6 @@ END SELECT
 !
 DEALLOCATE(ZFIELD   )
 DEALLOCATE(ZFIELDOUT)
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_OCEAN_FIELD',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE PREP_HOR_OCEAN_FIELD

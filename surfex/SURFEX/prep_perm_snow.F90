@@ -1,28 +1,4 @@
-!   #########################
-    MODULE MODI_PREP_PERM_SNOW
-!   #########################
-!
-INTERFACE
-!
-SUBROUTINE PREP_PERM_SNOW(TPSNOW,PTG,PPERM_SNOW_FRAC,KSNOW)
-!
-!*      0.1    declarations of arguments
-!
-USE MODD_TYPE_SNOW
-!
-TYPE(SURF_SNOW), INTENT(INOUT) :: TPSNOW            ! snow mantel characteristics
-REAL, DIMENSION(:,:),  INTENT(IN):: PTG             ! soil temperature for patch KSNOW
-REAL, DIMENSION(:,:),  INTENT(IN):: PPERM_SNOW_FRAC ! fraction of permanent snow for patch KSNOW
-INTEGER,               INTENT(IN):: KSNOW           ! patch number where permanent snow is
-!
-END SUBROUTINE PREP_PERM_SNOW
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_PERM_SNOW
-!          ################################################
+!     #########
 SUBROUTINE PREP_PERM_SNOW(TPSNOW,PTG,PPERM_SNOW_FRAC,KSNOW)
 !          ################################################
 !
@@ -55,13 +31,13 @@ USE MODD_TYPE_SNOW
 USE MODD_CSTS,           ONLY : XTT
 USE MODD_DATA_COVER_PAR, ONLY : NVT_SNOW
 USE MODD_SNOW_PAR,       ONLY : XRHOSMAX, XANSMAX, XANSMIN, &
-                                 XAGLAMAX, XAGLAMIN, XHGLA 
+                                XAGLAMAX, XAGLAMIN, XHGLA
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 !
 USE MODD_ISBA_PAR,       ONLY : XWGMIN
 USE MODD_ISBA_n,         ONLY : CISBA,XWG,XWGI,XWSAT,   &
-                                 NGROUND_LAYER,LGLACIER, &
-                                 XICE_STO,TTIME 
+                                NGROUND_LAYER,LGLACIER, &
+                                TTIME
 !
 USE MODI_SNOW_HEAT_TO_T_WLIQ
 USE MODI_SNOW_T_WLIQ_TO_HEAT
@@ -71,6 +47,8 @@ USE MODE_SNOW3L
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_GREGODSTRATI
 !
 IMPLICIT NONE
 !
@@ -107,7 +85,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !  The snow fraction is computed as Wsnow/(Wsnow+XWCRN)
 !
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_PERM_SNOW:PREP_PERM_SNOW',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_PERM_SNOW',0,ZHOOK_HANDLE)
 ALLOCATE(ZPSN(SIZE(PTG,1)))
 ZPSN(:) = MIN ( PPERM_SNOW_FRAC(:,NVT_SNOW) , 0.999 )
 !
@@ -115,7 +93,7 @@ ZPSN(:) = MIN ( PPERM_SNOW_FRAC(:,NVT_SNOW) , 0.999 )
 !
 IF (ALL(ZPSN(:)==0.)) THEN
   DEALLOCATE(ZPSN) 
-  IF (LHOOK) CALL DR_HOOK('MODI_PREP_PERM_SNOW:PREP_PERM_SNOW',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('PREP_PERM_SNOW',1,ZHOOK_HANDLE)
   RETURN
 END IF
 !
@@ -179,33 +157,32 @@ DO JLAYER=1,TPSNOW%NLAYER
 END DO
 !
 IF (TPSNOW%SCHEME=='CRO') THEN
-
-  CALL GREGODSTRATI(TTIME%TDATE%YEAR,TTIME%TDATE%MONTH,TTIME%TDATE%DAY,   &
-                      TTIME%TIME,ZAGE_NOW) 
-  DO JLAYER=1,TPSNOW%NLAYER/4
-    WHERE(LWORK(:))
+CALL GREGODSTRATI(TTIME%TDATE%YEAR,TTIME%TDATE%MONTH,TTIME%TDATE%DAY,   &
+                     TTIME%TIME,ZAGE_NOW)
+DO JLAYER=1,TPSNOW%NLAYER/4
+  WHERE(LWORK(:))
             !TPSNOW%RHO(:,JLAYER,KSNOW) = XRHOSMAX*         &
             !      (1.+ FLOAT(JLAYER)/FLOAT(TPSNOW%NLAYER)) 
            TPSNOW%GRAN1(:,JLAYER,KSNOW) = MIN(-1.,-99.*     &
-                   (1.-4*FLOAT(JLAYER)/FLOAT(TPSNOW%NLAYER)))  
+                  (1.-4*FLOAT(JLAYER)/FLOAT(TPSNOW%NLAYER))) 
            TPSNOW%GRAN2(:,JLAYER,KSNOW) = 50. 
            TPSNOW%HIST(:,JLAYER,KSNOW) = 0 
            TPSNOW%AGE(:,JLAYER,KSNOW) = ZAGE_NOW-365.*FLOAT(JLAYER-1)/ &
-                                         FLOAT(TPSNOW%NLAYER) 
-    END WHERE
-  END DO
-  DO JLAYER=1+TPSNOW%NLAYER/4,TPSNOW%NLAYER
-    WHERE(LWORK(:))
+                                        FLOAT(TPSNOW%NLAYER)
+  END WHERE
+END DO
+DO JLAYER=1+TPSNOW%NLAYER/4,TPSNOW%NLAYER
+  WHERE(LWORK(:))
            !TPSNOW%RHO(:,JLAYER,KSNOW) = XRHOSMAX*         &
            !       (1.+ FLOAT(JLAYER)/FLOAT(TPSNOW%NLAYER)) 
            TPSNOW%GRAN1(:,JLAYER,KSNOW) = 99. 
            TPSNOW%GRAN2(:,JLAYER,KSNOW) = 0.0003 
            TPSNOW%HIST(:,JLAYER,KSNOW) = 0 
            TPSNOW%AGE(:,JLAYER,KSNOW) = ZAGE_NOW-3650.*FLOAT(JLAYER-1)/ &
-                                         FLOAT(TPSNOW%NLAYER)  
-    END WHERE
-  END DO
-ENDIF
+                                        FLOAT(TPSNOW%NLAYER) 
+  END WHERE
+END DO
+END IF
 !
 !-------------------------------------------------------------------------------------
 !
@@ -321,10 +298,6 @@ IF(LGLACIER)THEN
      END WHERE
   ENDDO
 !
-  IF(TPSNOW%SCHEME=='D95')THEN
-     XICE_STO(:,KSNOW)= 0.0 
-  ENDIF
-!
 ENDIF
 !
 DEALLOCATE(ZPSN)
@@ -335,7 +308,7 @@ DEALLOCATE(ZPSN)
 !              ------------------------------
 !
 CALL MKFLAG_SNOW(TPSNOW)
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_PERM_SNOW:PREP_PERM_SNOW',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_PERM_SNOW',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !

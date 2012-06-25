@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE TM06_H(KKB,KKE,PTSTEP,PZZ,PFLXZ,PBL_DEPTH)
+      SUBROUTINE TM06_H(KKB,KKTB,KKTE,PTSTEP,PZZ,PFLXZ,PBL_DEPTH)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
@@ -47,8 +47,10 @@ IMPLICIT NONE
 !
 !*      0.1  declarations of arguments
 !
-INTEGER,                INTENT(IN)    :: KKB       ! first physical level
-INTEGER,                INTENT(IN)    :: KKE       ! upper physical level
+INTEGER,                INTENT(IN)    :: KKB       ! index of 1st physical level
+                                                   ! close to ground 
+INTEGER,                INTENT(IN)    :: KKTB      ! first physical level in k
+INTEGER,                INTENT(IN)    :: KKTE      ! last physical level in k
 REAL,                   INTENT(IN)    :: PTSTEP    ! Double time step
 REAL, DIMENSION(:,:,:), INTENT(IN)    :: PZZ       ! altitude of flux levels
 REAL, DIMENSION(:,:,:), INTENT(IN)    :: PFLXZ     ! heat flux
@@ -78,14 +80,14 @@ WHERE(ZBL_DEPTH(:,:)==XUNDEF) ZBL_DEPTH(:,:)=0.
 PBL_DEPTH(:,:) = XUNDEF
 ZFLXZMIN (:,:) = PFLXZ(:,:,KKB)
 !
-DO JK=KKB,KKE
+DO JK=KKTB,KKTE
   WHERE (PFLXZ(:,:,KKB)>0. .AND. PFLXZ(:,:,JK)<ZFLXZMIN(:,:))
     PBL_DEPTH(:,:) = PZZ  (:,:,JK) - PZZ(:,:,KKB)
     ZFLXZMIN (:,:) = PFLXZ(:,:,JK)
   END WHERE
 END DO
 !
-WHERE(PBL_DEPTH(:,:)/=XUNDEF) PBL_DEPTH(:,:)=MIN(PBL_DEPTH(:,:),ZBL_DEPTH(:,:)+ZGROWTH*PTSTEP/2.)
+WHERE(PBL_DEPTH(:,:)/=XUNDEF) PBL_DEPTH(:,:)=MIN(PBL_DEPTH(:,:),ZBL_DEPTH(:,:)+ZGROWTH*PTSTEP)
 !
 !----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TM06_H',1,ZHOOK_HANDLE)

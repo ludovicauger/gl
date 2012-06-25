@@ -1,23 +1,4 @@
-!     ##########################
-      MODULE MODI_GET_MESH_DIM_LONLAT_REG
-!     ##########################
-INTERFACE
-!
-      SUBROUTINE GET_MESH_DIM_LONLAT_REG(KGRID_PAR,KL,PGRID_PAR,PDX,PDY)
-      
-!
-INTEGER,                         INTENT(IN)    :: KGRID_PAR ! size of PGRID_PAR
-INTEGER,                         INTENT(IN)    :: KL        ! number of points
-REAL,    DIMENSION(KGRID_PAR),   INTENT(IN)    :: PGRID_PAR ! grid parameters
-REAL,    DIMENSION(KL),          INTENT(OUT)   :: PDX       ! dimension in x dir. (meters)
-REAL,    DIMENSION(KL),          INTENT(OUT)   :: PDY       ! dimension in y dir. (meters)
-!
-END SUBROUTINE GET_MESH_DIM_LONLAT_REG
-END INTERFACE
-END MODULE MODI_GET_MESH_DIM_LONLAT_REG
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE GET_MESH_DIM_LONLAT_REG(KGRID_PAR,KL,PGRID_PAR,PDX,PDY)
 !     ##############################################################
 !
@@ -51,6 +32,7 @@ USE MODD_CSTS, ONLY : XPI, XRADIUS
 !
 USE MODE_GRIDTYPE_LONLAT_REG
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -83,9 +65,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.    Get grid information
 !              --------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_GET_MESH_DIM_LONLAT_REG:GET_MESH_DIM_LONLAT_REG',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_MESH_DIM_LONLAT_REG',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,ZLONMIN,ZLONMAX,                    &
-                              ZLATMIN,ZLATMAX,ILON,ILAT,PLON=ZLON,PLAT=ZLAT ) 
+                               ZLATMIN,ZLATMAX,ILON,ILAT,PLON=ZLON,PLAT=ZLAT )  
 !
 !-----------------------------------------------------------------------------
 !
@@ -94,7 +76,7 @@ CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,ZLONMIN,ZLONMAX,                    &
 !
 PDX(:) = (ZLONMAX-ZLONMIN)/FLOAT(ILON) * (XPI / 180.) * XRADIUS * COS(ZLAT(:)*XPI/180.)
 PDY(:) = (ZLATMAX-ZLATMIN)/FLOAT(ILAT) * (XPI / 180.) * XRADIUS
-IF (LHOOK) CALL DR_HOOK('MODI_GET_MESH_DIM_LONLAT_REG:GET_MESH_DIM_LONLAT_REG',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_MESH_DIM_LONLAT_REG',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

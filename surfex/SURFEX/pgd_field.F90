@@ -1,30 +1,5 @@
-!     #####################
-      MODULE MODI_PGD_FIELD
-!     #####################
-INTERFACE
-      SUBROUTINE PGD_FIELD(HPROGRAM,HFIELD,HAREA,HFILE,HFILETYPE,PUNIF,PFIELD)
-      
-!
-CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM  ! Type of program
-CHARACTER(LEN=*),  INTENT(IN) :: HFIELD    ! field name for prints
-CHARACTER(LEN=3),  INTENT(IN) :: HAREA     ! area where field is defined
-!                                          ! 'ALL' : everywhere
-!                                          ! 'NAT' : on nature
-!                                          ! 'TWN' : on town
-!                                          ! 'SEA' : on sea
-!                                          ! 'WAT' : on inland waters
-CHARACTER(LEN=28), INTENT(IN) :: HFILE     ! data file name
-CHARACTER(LEN=6),  INTENT(IN) :: HFILETYPE ! data file type
-REAL,              INTENT(IN) :: PUNIF     ! prescribed uniform value for field
-REAL, DIMENSION(:),INTENT(OUT):: PFIELD    ! physiographic field
-!
-END SUBROUTINE PGD_FIELD
-END INTERFACE
-END MODULE MODI_PGD_FIELD
-!
-!
-!     #############################################################
-      SUBROUTINE PGD_FIELD(HPROGRAM,HFIELD,HAREA,HFILE,HFILETYPE,PUNIF,PFIELD)
+!     #########
+      SUBROUTINE PGD_FIELD(HPROGRAM,HFIELD,HAREA,HFILE,HFILETYPE,PUNIF,PFIELD,OPRESENT)
 !     ##############################################################
 !
 !!**** *PGD_FIELD* monitor for averaging and interpolations of ISBA physiographic fields
@@ -54,6 +29,8 @@ END MODULE MODI_PGD_FIELD
 !!    ------------
 !!
 !!    Original    10/12/97
+!!    09/2010 (E. Kourzeneva):   interpolation of the lake depth 
+!!                               is not allowed and not necessary
 !!
 !----------------------------------------------------------------------------
 !
@@ -66,14 +43,19 @@ USE MODD_PGDWORK,        ONLY : XSUMVAL, NSIZE
 USE MODD_SURF_ATM_n,     ONLY : XNATURE, XSEA, XTOWN, XWATER
 !
 USE MODI_GET_LUOUT
-USE MODI_OPEN_NAMELIST
-USE MODI_CLOSE_NAMELIST
 USE MODI_TREAT_FIELD
 USE MODI_INTERPOL_FIELD
 USE MODI_PACK_SAME_RANK
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
+!
+USE MODI_GET_SURF_MASK_n
+!
+USE MODI_GET_TYPE_DIM_n
 !
 IMPLICIT NONE
 !
@@ -92,6 +74,7 @@ CHARACTER(LEN=28), INTENT(IN) :: HFILE     ! data file name
 CHARACTER(LEN=6),  INTENT(IN) :: HFILETYPE ! data file type
 REAL,              INTENT(IN) :: PUNIF     ! prescribed uniform value for field
 REAL, DIMENSION(:),INTENT(OUT):: PFIELD    ! physiographic field
+LOGICAL, OPTIONAL, INTENT(OUT) :: OPRESENT
 !
 !
 !*    0.2    Declaration of local variables
@@ -112,8 +95,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    1.      Initializations
 !             ---------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_FIELD:PGD_FIELD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_FIELD',0,ZHOOK_HANDLE)
 ZFIELD(:) = XUNDEF
+IF (PRESENT(OPRESENT)) OPRESENT=.TRUE.
 !-------------------------------------------------------------------------------
 !
 !*    2.      Output listing logical unit
@@ -127,7 +111,7 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !             --------------
 !
 IF (LEN_TRIM(HFILE)/=0) THEN
-!        
+!       
 !-------------------------------------------------------------------------------
 !
 !*    4.      Averages the field
@@ -143,7 +127,7 @@ IF (LEN_TRIM(HFILE)/=0) THEN
   YFIELD = HFIELD(1:MIN(LEN(HFIELD),20))
 !
   CALL TREAT_FIELD(HPROGRAM,'SURF  ',HFILETYPE,'A_MESH',HFILE,   &
-                    YFIELD,ZFIELD,HAREA                           ) 
+                   YFIELD,ZFIELD,HAREA                           )  
 !
 !-------------------------------------------------------------------------------
 !
@@ -161,7 +145,6 @@ IF (LEN_TRIM(HFILE)/=0) THEN
       WHERE (XSEA   (:)==0. .AND. NSIZE(:)==0 ) NSIZE(:) = -1
     CASE ('WAT')
       WHERE (XWATER (:)==0. .AND. NSIZE(:)==0 ) NSIZE(:) = -1
-
   END SELECT
 !
 !-------------------------------------------------------------------------------
@@ -169,7 +152,13 @@ IF (LEN_TRIM(HFILE)/=0) THEN
 !*    5.      Interpolation if some points are not initialized (no data for these points)
 !             ------------------------------------------------
 !
-  CALL INTERPOL_FIELD(ILUOUT,NSIZE,ZFIELD(:),HFIELD,PDEF=PUNIF)
+  IF(HFIELD.NE."water depth") THEN
+    IF (PUNIF/=XUNDEF) THEN
+      CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE,ZFIELD(:),HFIELD,PDEF=PUNIF)
+    ELSE
+      CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE,ZFIELD(:),HFIELD)
+    END IF          
+  END IF
 !
   DEALLOCATE(NSIZE    )
   DEALLOCATE(XSUMVAL  )
@@ -184,6 +173,12 @@ ELSEIF (PUNIF/=XUNDEF) THEN
   ZFIELD(:) = PUNIF
 !
 ELSE
+!
+  IF (PRESENT(OPRESENT)) THEN
+    OPRESENT=.FALSE.
+    IF (LHOOK) CALL DR_HOOK('PGD_FIELD',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
 !
   WRITE(ILUOUT,*) ' '
   WRITE(ILUOUT,*) '***********************************************************'
@@ -212,7 +207,7 @@ SELECT CASE (HAREA)
           YMASK = 'WATER '
   CASE DEFAULT
           PFIELD(:) = ZFIELD(:)
-          IF (LHOOK) CALL DR_HOOK('MODI_PGD_FIELD:PGD_FIELD',1,ZHOOK_HANDLE)
+          IF (LHOOK) CALL DR_HOOK('PGD_FIELD',1,ZHOOK_HANDLE)
           RETURN
 END SELECT
 
@@ -227,7 +222,7 @@ ILU=0
 CALL GET_SURF_MASK_n(YMASK,IDIM,IMASK,ILU,ILUOUT)
 CALL PACK_SAME_RANK(IMASK,ZFIELD(:),PFIELD(:))
 DEALLOCATE(IMASK)
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_FIELD:PGD_FIELD',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_FIELD',1,ZHOOK_HANDLE)
 
 !
 !-------------------------------------------------------------------------------

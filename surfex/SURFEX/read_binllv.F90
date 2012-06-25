@@ -1,21 +1,4 @@
-!     ########################
-      MODULE MODI_READ_BINLLV
-!     ########################
-INTERFACE
-      SUBROUTINE READ_BINLLV(HPROGRAM,HSUBROUTINE,HFILENAME)
-      
-!
-CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM      ! Type of program
-CHARACTER(LEN=6),  INTENT(IN) :: HSUBROUTINE   ! Name of the subroutine to call
-CHARACTER(LEN=28), INTENT(IN) :: HFILENAME     ! Name of the field file.
-!
-!
-END SUBROUTINE READ_BINLLV
-END INTERFACE
-END MODULE MODI_READ_BINLLV
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE READ_BINLLV(HPROGRAM,HSUBROUTINE,HFILENAME)
 !     ##############################################################
 !
@@ -48,6 +31,7 @@ USE MODI_CLOSE_FILE
 USE MODI_PT_BY_PT_TREATMENT
 USE MODI_GET_LUOUT
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -78,7 +62,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    1.      Open the file
 !             -------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_BINLLV:READ_BINLLV',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_BINLLV',0,ZHOOK_HANDLE)
 CALL OPEN_FILE(HPROGRAM,IGLB,HFILENAME,'UNFORMATTED',HACTION='READ')
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
@@ -112,7 +96,7 @@ DO
 !            ----------------------------------------------------------
 !     
   CALL PT_BY_PT_TREATMENT(ILUOUT,  (/ ZLAT /) , (/ ZLON /) , (/ ZVALUE /) , &
-                           HSUBROUTINE                                       ) 
+                            HSUBROUTINE                                       )  
 !
 !-------------------------------------------------------------------------------
 ENDDO
@@ -122,8 +106,9 @@ ENDDO
 !*    8.    Closing of the data file
 !           ------------------------
 !
-99 CALL CLOSE_FILE (HPROGRAM,IGLB)
-      IF (LHOOK) CALL DR_HOOK('MODI_READ_BINLLV:READ_BINLLV',1,ZHOOK_HANDLE)
+99 CONTINUE
+CALL CLOSE_FILE (HPROGRAM,IGLB)
+IF (LHOOK) CALL DR_HOOK('READ_BINLLV',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

@@ -11,6 +11,16 @@ SUBROUTINE SUEHDF
 !     ----------
 !        *CALL* *SUEHDF
 
+!         Some remarks:
+!          - The code of suehdf.F90 is valid for LAM models.
+!          - Several options are available for the vertical profile (NPROFILEHD=1, 2 or 3).
+!          - One option is currently available for the horizontal function:
+!            * LRDISPE_EC=F: uses BDISPE and is designed for MF and all partners using LAM model.
+!            * LRDISPE_EC=T: is currently not implemented in LAM models.
+!          - For GFL variables, the old passive scalars are now considered
+!            as obsolete features, and there are not any longer diffused;
+!            GFL variables other than "q" and "O3" are not diffused.
+
 !        Explicit arguments :
 !        --------------------
 
@@ -24,8 +34,6 @@ SUBROUTINE SUEHDF
 !     Externals.
 !     ----------
 
-!        None
-
 !     Reference.
 !     ----------
 !        ARPEGE/ALADIN DOCUMENTATION
@@ -37,8 +45,6 @@ SUBROUTINE SUEHDF
 
 !     Modifications.
 !     --------------
-!      M. Szczech 01-03-15 thermodynamical ozone
-!      R. El Khatib : 01-08-07 Pruning options
 !      F. Vana      : 03-08-25 new vertical profile of diffusion
 !      G. Radnoti    : 03-09-23 GFL introduction
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
@@ -50,67 +56,75 @@ SUBROUTINE SUEHDF
 !      F. Vana      : 08-Feb-2005 splitting of the global LSLHD key.
 !      F. Vana      : 13-Jan-2009 removing argument + LSLHD_STATIC
 !      F. Vana + NEC: 28-Apr-2009 OpenMP
+!      K. Yessad (Jan 2012): shallow-water code removed, more flexibility in vert profiles.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVG   ,NMSMAX   ,NSMAX    ,NUMP     ,LSPT
-USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_T  ,LSLHD_SVD ,LSLHD_SPD  ,&
+USE YOMCT0   , ONLY : LNHDYN   ,NPROC
+USE YOMDYNA  , ONLY : LSLHD_W   ,LSLHD_T  ,LSLHD_SVD ,LSLHD_SPD,&
  & LSLHD_STATIC ,LSLHD
 USE YOMDYN   , ONLY : REXPDH   ,HRDIRVOR ,HRDIRDIV ,HRDIRT    ,&
  & HRDIRQ    ,HRDIRO3   ,HRDIRPD   ,HRDIRVD   ,HRDIRSP   ,&
- & FRANDH   ,SLEVDH   ,SLEVDH3  ,&
- & SDRED    ,REXPDHS  ,HRDSRVOR ,HRDSRDIV  ,HRDSRVD ,SLEVDHS
+ & FRANDH   ,REXPDHS  ,HRDSRVOR ,HRDSRDIV  ,HRDSRVD  ,&
+ & NPROFILEHD,SLEVDH1,SLEVDHS1,SLEVDH2,SLEVDHS2,LRDISPE_EC
 USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    , RDIGFLE    ,&
  & RDIPDE   ,RDIVDE   ,RDISPE   ,RDSVORE  ,RDSDIVE, RDSVDE
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NCPLM    ,NPME
-USE YOMCT0   , ONLY : LNHDYN
-USE YOMGEM   , ONLY : YRVAB
-USE YOMSTA   , ONLY : STPRE
-USE YOMLUN   , ONLY : NULOUT
+USE YEMDIM   , ONLY : NSECPLG
 USE YOM_YGFL , ONLY : YQ       ,YO3       ,YQ_NL   ,YO3_NL
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: Z_PDILEV(NFLEVG)
+REAL(KIND=JPRB) :: Z_PDILEV_SLD(NFLEVG)
+REAL(KIND=JPRB) :: Z_PDILEVS(NFLEVG)
+REAL(KIND=JPRB) :: ZX, ZEFOLV, ZEFOLD
 
-!     ------------------------------------------------------------------
+INTEGER(KIND=JPIM) :: INSHDI(NFLEVG),INSHDS(NFLEVG)
+INTEGER(KIND=JPIM) :: INMSHDI(NFLEVG),INMSHDS(NFLEVG)
 
-INTEGER(KIND=JPIM) :: IM, IN, JLEV, JMLOC, JN
+INTEGER(KIND=JPIM) :: IM, IN, IL, JLEV, JMLOC, JN, ISTDV2
 
-REAL(KIND=JPRB) :: ZEPS, ZP1DH, ZPKDH, ZPRESCR, Z_PDILEV, ZP1DHS, &
-                & ZPKDH_REF, ZPKDH_SLHD
-
-LOGICAL ::  LLSLHD_W  ,LLSLHD_T  ,LLSLHD_Q  ,LLSLHD_O3 ,&
-        & LLSLHD_SVD ,LLSLHD_SPD
+LOGICAL :: LLSLHD, LLSLHD_W ,LLSLHD_T ,LLSLHD_Q ,LLSLHD_O3 ,LLSLHD_SVD ,LLSLHD_SPD
+LOGICAL :: LLMESO
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
+#include "suhdvp.intfb.h"
+#include "suehdvpn.intfb.h"
 
 !     ------------------------------------------------------------------
 
-! * FUNCTIONS:
-#include "fchdif.h"
+! * FUNCTIONS AND FUNCTION ARGUMENTS:
+REAL(KIND=JPRB) :: BDISPE
+INTEGER(KIND=JPIM) :: KNSMAX, KNMSMAX, KN, KM
+REAL(KIND=JPRB) :: PEXPDH
+
+! * HORIZONTAL DIFFUSION SHAPE FUNCTIONS:
+BDISPE(KM,KN,KNMSMAX,KNSMAX,PEXPDH)=MAX(0.0_JPRB,( ( SQRT( &
+ & REAL(KM,JPRB)**2/MAX(0.5_JPRB,REAL(KNMSMAX,JPRB))**2 &
+ & + REAL(KN,JPRB)**2/MAX(0.5_JPRB,REAL(KNSMAX,JPRB))**2)&
+ &- FRANDH )/( 1.0_JPRB-FRANDH ) ) )**PEXPDH
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUEHDF',0,ZHOOK_HANDLE)
-
 !     ------------------------------------------------------------------
 
-!*       1.    INITIALIZE HORIZONTAL DIFFUSION.
-!              --------------------------------
+!*       1.    PRELIMINARY INITIALISATIONS AND VERTICAL PROFILES.
+!              --------------------------------------------------
 
-IF(ALLOCATED(RDIGFLE)) RDIGFLE(:,:,:) = 0.0_JPRB
+! * 1.1: Initialization of SLHD keys
 
-! * 1.0: Initialization of SLHD keys
-
+LLSLHD    = (.NOT.LSLHD_STATIC) .AND. LSLHD
 LLSLHD_W  = (.NOT.LSLHD_STATIC) .AND. LSLHD_W
 LLSLHD_T  = (.NOT.LSLHD_STATIC) .AND. LSLHD_T
 LLSLHD_Q  = (.NOT.LSLHD_STATIC) .AND. YQ_NL%LSLHD
@@ -118,190 +132,47 @@ LLSLHD_O3 = (.NOT.LSLHD_STATIC) .AND. YO3_NL%LSLHD
 LLSLHD_SVD= (.NOT.LSLHD_STATIC) .AND. LSLHD_SVD
 LLSLHD_SPD= (.NOT.LSLHD_STATIC) .AND. LSLHD_SPD
 
-! * 1.1: 3D variables.
+! * 1.2: Vertical profiles Z_PDILEV..
 
-IF(NFLEVG == 1) THEN
+CALL SUHDVP(Z_PDILEV,Z_PDILEV_SLD,Z_PDILEVS,LLMESO,ISTDV2)
 
-  ! * 2D model (SLHD scheme not implemented, computation of RDI[X] only).
+! * 1.3: Vertical profiles INSHD. and INMSHD..
 
-!ocl noeval, nopreex
-  DO JMLOC=1,NUMP
-    IM=MYMS(JMLOC)
-#ifdef NECSX
-!cdir NOVECTOR
-#endif
-    DO JN  =0,NCPLM(IM)-1
-      IN=NPME(IM)+JN
-
-      ! * vorticity:
-      RDIVORE(1,IN)=BDISPE(IM,JN,REXPDH)*HRDIRVOR
-
-      ! * divergence:
-      RDIDIVE(1,IN)=BDISPE(IM,JN,REXPDH)*HRDIRDIV
-
-      ! * temperature:
-      IF (LSPT) THEN
-        RDITE(1,IN)=BDISPE(IM,JN,REXPDH)*HRDIRT
-      ENDIF
-
-      ! -- GFL variables:
-
-      ! * specific humidity:
-      IF (YQ%LSP) THEN
-        RDIGFLE(1,IN,YQ%MPSP)=BDISPE(IM,JN,REXPDH)*HRDIRQ
-      ENDIF
-
-      ! * ozone:
-      IF (YO3%LSP) THEN
-        RDIGFLE(1,IN,YO3%MPSP)=BDISPE(IM,JN,REXPDH)*HRDIRO3
-      ENDIF
-
-      ! * other GFL variables: they are currently not diffused.
-
-      ! -- end of GFL variables:
-
-      ! * NH pressure departure variable:
-      IF(LNHDYN) THEN
-        RDIPDE(1,IN)=BDISPE(IM,JN,REXPDH)*HRDIRPD
-      ENDIF
-
-      ! * NH vertical divergence variable:
-      IF(LNHDYN) THEN
-        RDIVDE(1,IN)=BDISPE(IM,JN,REXPDH)*HRDIRVD
-      ENDIF
-
-    ENDDO
-  ENDDO
-
+WRITE(NULOUT,'(A)')
+WRITE(NULOUT,'(A)') ' --- SUEHDVPN:'
+WRITE(NULOUT,'(A)') ' VERTICAL PROFILES N(l) AND Nm(l) FOR HORIZONTAL DIFFUSION: HDI'
+CALL SUEHDVPN(REXPDH,SLEVDH1,SLEVDH2,INSHDI,INMSHDI)
+IF (LLSLHD) THEN
+  WRITE(NULOUT,'(A)') ' VERTICAL PROFILES N(l) AND Nm(l) FOR HORIZONTAL DIFFUSION: HDS'
+  CALL SUEHDVPN(REXPDHS,SLEVDHS1,SLEVDHS2,INSHDS,INMSHDS)
 ELSE
+  ! not used in this case.
+  INSHDS(:)=NSMAX
+  INMSHDS(:)=NMSMAX
+ENDIF
 
-  ! * 3D model:
+!     ------------------------------------------------------------------
 
-  ! * Computation of RDI[X]:
+!*       2.    MAIN HORIZONTAL DIFFUSION.
+!              --------------------------
 
-  ZEPS=1.E-6_JPRB
-  ZP1DH=MAX(2.0_JPRB*ZEPS,SLEVDH*YRVAB%VP00)
-  ZPRESCR=0.0_JPRB
+IF(ALLOCATED(RDIGFLE)) RDIGFLE(:,:,:) = 0.0_JPRB
 
-!$OMP PARALLEL DO &
-!$OMP& PRIVATE(JLEV,JMLOC,IM,JN,IN,ZPKDH,Z_PDILEV,ZPKDH_REF,ZPKDH_SLHD)
-  DO JLEV=1,NFLEVG
+!*       2.1   Computation of RDI[X]E at ECMWF:
+!nyc IF (LRDISPE_EC) THEN
+!nyc   not yet implemented in LAM models.
+!nyc ENDIF
 
-    DO JMLOC=1,NUMP
-      IM=MYMS(JMLOC)
+!*       2.2   Computation of RDI[X]E for METEO-FRANCE type set-up:
 
-#ifdef NECSX
-!cdir NOVECTOR
-#else
-!ocl noeval, nopreex
-#endif
-      DO JN=0,NCPLM(IM)-1
+IF (.NOT.LRDISPE_EC) THEN
 
-        IN=NPME(IM)+JN
-        ZPKDH=BDISPE(IM,JN,REXPDH)
+  IF (NPROFILEHD == 1 .OR. NPROFILEHD == 2 .OR. NPROFILEHD == 3) THEN
 
-        IF(STPRE(JLEV) >= ZP1DH) THEN
-          !* Low layer (below SLEVDH) :
-          Z_PDILEV=1.0_JPRB
-        ELSE
-          !* High layer (above SLEVDH) :
-          Z_PDILEV=ZP1DH/STPRE(JLEV)
-          Z_PDILEV=MIN(Z_PDILEV,1.0_JPRB/SLEVDH3)
-        ENDIF
-
-        ZPKDH_REF=ZPKDH*Z_PDILEV
-        ! * Diffusion reduction in case of SLHD:
-        IF (LSLHD.AND.(.NOT.LSLHD_STATIC)) THEN
-          ZPKDH_SLHD=ZPKDH*(Z_PDILEV - SDRED)
-        ELSE
-          ZPKDH_SLHD=ZPKDH_REF
-        ENDIF
-
-        ! * vorticity and divergence
-        IF (LLSLHD_W) THEN
-          ZPKDH=ZPKDH_SLHD
-        ELSE
-          ZPKDH=ZPKDH_REF
-        ENDIF
-
-        ! * vorticity:
-        RDIVORE(JLEV,IN)=ZPKDH*HRDIRVOR
-
-        ! * divergence:
-        RDIDIVE(JLEV,IN)=ZPKDH*HRDIRDIV
-
-
-        ! * temperature:
-        IF (LLSLHD_T) THEN
-          ZPKDH=ZPKDH_SLHD
-        ELSE
-          ZPKDH=ZPKDH_REF
-        ENDIF
-        IF (LSPT) THEN
-          RDITE(JLEV,IN)=ZPKDH*HRDIRT
-        ENDIF
-
-        ! -- GFL variables:
-
-        ! * specific humidity:
-        IF (LLSLHD_Q) THEN
-          ZPKDH=ZPKDH_SLHD
-        ELSE
-          ZPKDH=ZPKDH_REF
-        ENDIF
-        IF (YQ%LSP) THEN
-          RDIGFLE(JLEV,IN,YQ%MPSP)=ZPKDH*HRDIRQ
-        ENDIF
-
-        ! * ozone:
-        IF (LLSLHD_O3) THEN
-          ZPKDH=ZPKDH_SLHD
-        ELSE
-          ZPKDH=ZPKDH_REF
-        ENDIF
-        IF (YO3%LSP) THEN
-          RDIGFLE(JLEV,IN,YO3%MPSP)=ZPKDH*HRDIRO3
-        ENDIF
-
-        ! * other GFL variables: they are currently not diffused.
-
-        ! -- end of GFL variables:
-
-        ! * NH pressure departure variable:
-        IF (LLSLHD_SPD) THEN
-          ZPKDH=ZPKDH_SLHD
-        ELSE
-          ZPKDH=ZPKDH_REF
-        ENDIF
-        IF(LNHDYN) THEN
-          RDIPDE(JLEV,IN)=ZPKDH*HRDIRPD
-        ENDIF
-
-        ! * NH vertical divergence variable:
-        IF (LLSLHD_SVD) THEN
-          ZPKDH=ZPKDH_SLHD
-        ELSE
-          ZPKDH=ZPKDH_REF
-        ENDIF
-        IF(LNHDYN) THEN
-          RDIVDE(JLEV,IN)=ZPKDH*HRDIRVD
-        ENDIF
-
-      ENDDO
-    ENDDO
-  ENDDO
-!$OMP END PARALLEL DO
-
-  ! * Computation of RDS[X]:
-
-  IF (LLSLHD_W .OR. LLSLHD_SVD) THEN
-
-    ZEPS=1.E-6_JPRB
-    ZP1DHS=MAX(2.0_JPRB*ZEPS,SLEVDHS*YRVAB%VP00)
-    ZPRESCR=0.0_JPRB
+    !*       2.2.1 3D variables:
 
 !$OMP PARALLEL DO &
-!$OMP& PRIVATE(JLEV,JMLOC,IM,JN,IN,ZPKDH,Z_PDILEV)
+!$OMP& PRIVATE(JLEV,JMLOC,JN,IM,IN)
     DO JLEV=1,NFLEVG
 
       DO JMLOC=1,NUMP
@@ -315,65 +186,177 @@ ELSE
         DO JN=0,NCPLM(IM)-1
 
           IN=NPME(IM)+JN
-          ZPKDH=BDISPE(IM,JN,REXPDHS)
 
-          IF(STPRE(JLEV) >= ZP1DHS) THEN
-            !* Low layer (below SLEVDHS) :
-            Z_PDILEV=1.0_JPRB
-          ELSE
-            !* High layer (above SLEVDHS) :
-            Z_PDILEV=ZP1DHS/STPRE(JLEV)
-            Z_PDILEV=MIN(Z_PDILEV,1.0_JPRB/SLEVDH3)
-          ENDIF
-          ZPKDH=ZPKDH*Z_PDILEV
-
+          ! * vorticity
           IF (LLSLHD_W) THEN
-            ! * vorticity:
-            RDSVORE(JLEV,IN)=ZPKDH*HRDSRVOR
+            RDIVORE(JLEV,IN)=Z_PDILEV_SLD(JLEV)*BDISPE(IM,JN,INMSHDI(JLEV),INSHDI(JLEV),REXPDH)*HRDIRVOR
+          ELSE
+            RDIVORE(JLEV,IN)=Z_PDILEV(JLEV)*BDISPE(IM,JN,INMSHDI(JLEV),INSHDI(JLEV),REXPDH)*HRDIRVOR
+          ENDIF
 
-            ! * divergence: 
-            RDSDIVE(JLEV,IN)=ZPKDH*HRDSRDIV
+          ! * divergence:
+          IF (LLSLHD_W) THEN
+            RDIDIVE(JLEV,IN)=Z_PDILEV_SLD(JLEV)*BDISPE(IM,JN,INMSHDI(JLEV),INSHDI(JLEV),REXPDH)*HRDIRDIV
+          ELSE
+            RDIDIVE(JLEV,IN)=Z_PDILEV(JLEV)*BDISPE(IM,JN,INMSHDI(JLEV),INSHDI(JLEV),REXPDH)*HRDIRDIV
+          ENDIF
+
+          ! * temperature:
+          IF (LSPT) THEN
+            IF (LLSLHD_T) THEN
+              RDITE(JLEV,IN)=Z_PDILEV_SLD(JLEV)*BDISPE(IM,JN,INMSHDI(JLEV),INSHDI(JLEV),REXPDH)*HRDIRT
+            ELSE
+              RDITE(JLEV,IN)=Z_PDILEV(JLEV)*BDISPE(IM,JN,INMSHDI(JLEV),INSHDI(JLEV),REXPDH)*HRDIRT
+            ENDIF
+          ENDIF
+
+          ! * NH pressure departure variable:
+          IF(LNHDYN) THEN
+            IF (LLSLHD_SPD) THEN
+              RDIPDE(JLEV,IN)=Z_PDILEV_SLD(JLEV)*BDISPE(IM,JN,INMSHDI(JLEV),INSHDI(JLEV),REXPDH)*HRDIRPD
+            ELSE
+              RDIPDE(JLEV,IN)=Z_PDILEV(JLEV)*BDISPE(IM,JN,INMSHDI(JLEV),INSHDI(JLEV),REXPDH)*HRDIRPD
+            ENDIF
           ENDIF
 
           ! * NH vertical divergence variable:
-          IF(LNHDYN.AND.LLSLHD_SVD) THEN
-            RDSVDE(JLEV,IN)=ZPKDH*HRDSRVD
+          IF(LNHDYN) THEN
+            IF (LLSLHD_SVD) THEN
+              RDIVDE(JLEV,IN)=Z_PDILEV_SLD(JLEV)*BDISPE(IM,JN,INMSHDI(JLEV),INSHDI(JLEV),REXPDH)*HRDIRVD
+            ELSE
+              RDIVDE(JLEV,IN)=Z_PDILEV(JLEV)*BDISPE(IM,JN,INMSHDI(JLEV),INSHDI(JLEV),REXPDH)*HRDIRVD
+            ENDIF
           ENDIF
 
-        ENDDO
-      ENDDO
-    ENDDO
+          ! -- GFL variables:
+
+          ! * specific humidity:
+          IF (YQ%LSP) THEN
+            IF (LLSLHD_Q) THEN
+              RDIGFLE(JLEV,IN,YQ%MPSP)=Z_PDILEV_SLD(JLEV)*BDISPE(IM,JN,INMSHDI(JLEV),INSHDI(JLEV),REXPDH)*HRDIRQ
+            ELSE
+              RDIGFLE(JLEV,IN,YQ%MPSP)=Z_PDILEV(JLEV)*BDISPE(IM,JN,INMSHDI(JLEV),INSHDI(JLEV),REXPDH)*HRDIRQ
+            ENDIF
+          ENDIF
+
+          ! * ozone:
+          IF (YO3%LSP) THEN
+            IF (LLSLHD_O3) THEN
+              RDIGFLE(JLEV,IN,YO3%MPSP)=Z_PDILEV_SLD(JLEV)*BDISPE(IM,JN,INMSHDI(JLEV),INSHDI(JLEV),REXPDH)*HRDIRO3
+            ELSE
+              RDIGFLE(JLEV,IN,YO3%MPSP)=Z_PDILEV(JLEV)*BDISPE(IM,JN,INMSHDI(JLEV),INSHDI(JLEV),REXPDH)*HRDIRO3
+            ENDIF
+          ENDIF
+
+          ! * other GFL variables: they are currently not diffused.
+
+          ! -- end of GFL variables:
+
+        ENDDO ! JN
+      ENDDO ! JMLOC
+    ENDDO ! JLEV
 !$OMP END PARALLEL DO
 
-  ENDIF
+    !*       2.2.2 2D variables:
 
-ENDIF
+    ! Remark: no diffusion is generally done on this variable,
+    ! so the SLHD scheme has not been implemented.
 
-! * 1.2: 2D variables.
-
-IF (HRDIRSP /= 0.0_JPRB) THEN
-  WRITE(NULOUT,*) 'SUEHDF:    ****WARNING****               '
-  WRITE(NULOUT,*) 'DIFFUSING SURFACE PRESSURE IS DANGEROUS -'
-  WRITE(NULOUT,*) 'IT IS BETTER TO ABORT YOUR TRIAL: IF YOU '
-  WRITE(NULOUT,*) 'REALLY WISH IT, MODIFY SUEHDF ON YOUR OWN'
-  WRITE(NULOUT,*) 'RISK AND DO NOT COMPLAIN ABOUT RESULTS ! '
-  CALL ABOR1('SUEHDF : SOMETHING WRONG WITH SURFACE PRESSURE DIFFUSION')
-ENDIF
-DO JMLOC=1,NUMP
-  IM=MYMS(JMLOC)
+    DO JMLOC=1,NUMP
+      IM=MYMS(JMLOC)
 #ifdef NECSX
 !cdir NOVECTOR
 #else
 !ocl noeval, nopreex
 #endif
-  DO JN  =0,NCPLM(IM)-1
-    IN=NPME(IM)+JN
-    RDISPE (IN)     =BDISPE(IM,JN,REXPDH)*HRDIRSP
+      DO JN=0,NCPLM(IM)-1
+        IN=NPME(IM)+JN
+        RDISPE(IN)=BDISPE(IM,JN,NMSMAX,NSMAX,REXPDH)*HRDIRSP
+      ENDDO ! JN
+    ENDDO ! JMLOC
+
+  ELSEIF (NPROFILEHD == 4) THEN
+
+    ! not implemented in LAM models.
+
+  ENDIF ! NPROFILEHD
+
+ENDIF ! .NOT.LRDISPE_EC
+
+!*       2.3   Computation of RDS[X]E for VOR,DIV,VD for METEO-FRANCE type set-up:
+
+IF ((.NOT.LRDISPE_EC).AND.(LLSLHD_W.OR.LLSLHD_SVD)) THEN
+
+  IF (NPROFILEHD == 1 .OR. NPROFILEHD == 2 .OR. NPROFILEHD == 3) THEN
+
+!$OMP PARALLEL DO &
+!$OMP& PRIVATE(JLEV,JMLOC,JN,IM,IN)
+    DO JLEV=1,NFLEVG
+    
+      DO JMLOC=1,NUMP
+        IM=MYMS(JMLOC)
+
+#ifdef NECSX
+!cdir NOVECTOR
+#else 
+!ocl noeval, nopreex
+#endif
+        DO JN=0,NCPLM(IM)-1
+
+          IN=NPME(IM)+JN
+
+          ! * vorticity and divergence:
+          IF (LLSLHD_W) THEN
+            RDSVORE(JLEV,IN)=Z_PDILEVS(JLEV)*BDISPE(IM,JN,INMSHDS(JLEV),INSHDS(JLEV),REXPDHS)*HRDSRVOR
+            RDSDIVE(JLEV,IN)=Z_PDILEVS(JLEV)*BDISPE(IM,JN,INMSHDS(JLEV),INSHDS(JLEV),REXPDHS)*HRDSRDIV
+          ENDIF
+
+          ! * NH vertical divergence variable:
+          IF(LNHDYN.AND.LLSLHD_SVD) THEN
+            RDSVDE(JLEV,IN)=Z_PDILEVS(JLEV)*BDISPE(IM,JN,INMSHDS(JLEV),INSHDS(JLEV),REXPDHS)*HRDSRVD
+          ENDIF
+
+        ENDDO ! JN
+      ENDDO ! JMLOC
+    ENDDO ! JLEV
+!$OMP END PARALLEL DO
+
+  ELSEIF (NPROFILEHD == 4) THEN
+
+    ! not implemented in LAM models but obsolescent.
+
+  ENDIF ! NPROFILEHD
+
+ENDIF ! .NOT.LRDISPE_EC
+
+!*       2.4   Diagnostic of e-folding time:
+
+! Printings are done for (m,n) giving the maximum for RDI[X].
+! Printings are done for NPROC=1 only because RDI[X] is DM-local (no DM-global RDI[X]G available).
+IF (NPROC == 1) THEN
+  WRITE(NULOUT,*) ' '
+  DO JLEV=NFLEVG,1,-1
+    IL=JLEV
+    IF (IL <= ISTDV2) THEN
+      ZX=MAXVAL(RDIVORE(JLEV,1:NSECPLG))
+      IF(ZX > 1E-7_JPRB) THEN
+        ZEFOLV=1.0_JPRB/(ZX*3600._JPRB)
+      ELSE
+        ZEFOLV=0._JPRB
+      ENDIF
+      ZX=MAXVAL(RDIDIVE(JLEV,1:NSECPLG))
+      IF(ZX > 1E-7_JPRB) THEN
+        ZEFOLD=1.0_JPRB/(ZX*3600._JPRB)
+      ELSE
+        ZEFOLD=0._JPRB
+      ENDIF
+      WRITE(NULOUT,*) '  E-FOLDING TIME FOR VORTICITY=',ZEFOLV,' AND FOR DIVERGENCE=',ZEFOLD,' HOURS AT LEVEL ',IL
+    ENDIF
   ENDDO
-ENDDO
+  WRITE(NULOUT,*) ' '
+ENDIF
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUEHDF',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEHDF
 

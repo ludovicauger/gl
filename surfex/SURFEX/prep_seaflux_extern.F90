@@ -1,28 +1,4 @@
-!   #########################
-    MODULE MODI_PREP_SEAFLUX_EXTERN
-!   #########################
-!
-INTERFACE
-!
-SUBROUTINE PREP_SEAFLUX_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,PFIELD)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
-CHARACTER(LEN=28),  INTENT(IN)  :: HFILE     ! name of file
-CHARACTER(LEN=6),   INTENT(IN)  :: HFILETYPE ! type of input file
-INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-REAL, POINTER, DIMENSION(:,:) :: PFIELD    ! field to interpolate horizontally
-!
-END SUBROUTINE PREP_SEAFLUX_EXTERN
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_SEAFLUX_EXTERN
-!     #################################################################################
+!     #########
 SUBROUTINE PREP_SEAFLUX_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,PFIELD)
 !     #################################################################################
 !
@@ -67,8 +43,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !  These points will not be used during the horizontal interpolation step.
 !  Their value must be defined as XUNDEF.
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_SEAFLUX_EXTERN:PREP_SEAFLUX_EXTERN',0,ZHOOK_HANDLE)
-CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'FULL  ')
+IF (LHOOK) CALL DR_HOOK('PREP_SEAFLUX_EXTERN',0,ZHOOK_HANDLE)
+CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'SEA   ')
 !
 !-------------------------------------------------------------------------------------
 !
@@ -105,7 +81,7 @@ END SELECT
 !              ---------
 !
 CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_SEAFLUX_EXTERN:PREP_SEAFLUX_EXTERN',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_SEAFLUX_EXTERN',1,ZHOOK_HANDLE)
 !
 !---------------------------------------------------------------------------------------
 !

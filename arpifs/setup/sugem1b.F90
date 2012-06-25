@@ -7,6 +7,12 @@ SUBROUTINE SUGEM1B
 !           Initialize geometry
 !           Fills some quantities in YOMGEM
 
+!        Initialize some quantities of YOMGEM:
+!         * part 1: R4JP,RC2P1,RC2M1,RCOR0,RCOR1
+!         * part 2: NLOEN,NMEN,NMENTC
+!         * part 3: NSTAGP,NTSTAGP
+!         * Part 4: TEQK,TEQC,TEQK.
+
 !**   Interface.
 !     ----------
 !        *CALL* *SUGEM1B
@@ -44,6 +50,7 @@ SUBROUTINE SUGEM1B
 !      G. Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGEOM and TCSGLEG
 !      K. Yessad (jul 2011): move YRGSGEOM and YRCSGEOM calculations in SUGEM2.
 !      K. Yessad (jul 2011): reorder calculations for better consistency LAM/global model.
+!      K. Yessad (dec 2011): ensure consistency with LAM model (comments); rm useless RCOR2.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -53,7 +60,7 @@ USE YOMCST   , ONLY : RPI      ,RA
 USE YOMDIM   , ONLY : NDGLG    ,NDGLL    ,NDGSAL   ,NDGENL   ,NTCMAX   ,NDLON
 USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,&
  & NMEN     ,NMENTC   ,NMENG    ,NSTAGP   ,RMUCEN   ,RSTRET   ,&
- & R4JP     ,RC2P1    ,RC2M1    ,RCOR0    ,RCOR1    ,RCOR2    ,&
+ & R4JP     ,RC2P1    ,RC2M1    ,RCOR0    ,RCOR1    ,&
  & REFLCAPE ,REFLKUO  ,REFLRHC  ,TEQC     ,TEQK     ,TEQH
 USE YOMCT0   , ONLY : NPRINTLEV,LOUTPUT  ,LALLOPR  ,LRETCFOU ,LWRTCFOU   
 USE YOMLUN   , ONLY : NULOUT
@@ -76,45 +83,36 @@ IF (LHOOK) CALL DR_HOOK('SUGEM1B',0,ZHOOK_HANDLE)
 !*       1.     Initialize constants
 !                --------------------
 
-! ky: LAM counterpart of these calculations is in part 4 of SUEGEO1.
+! ky: LAM counterpart of these calculations is in part 1 of SUEGEM1B.
 
 R4JP=(4._JPRB*REAL(NDGLG,JPRB)+2)/(4._JPRB*RPI)
 ZC=RSTRET
 RC2P1=ZC*ZC+1.0_JPRB
 RC2M1=ZC*ZC-1.0_JPRB
-! f/(2*omega) = sin(latP) *(a*mu+b)/(a+b*mu)
-!             + cos(latP) *cos(lon) *sqrt(1-mu*mu)/(a+b*mu)
-!             # RCOR0 +RCOR1*sqrt(3)*mu +RCOR2*sqrt(3/2)*sqrt(1-mu*mu)*2cos(lon)
 ! if c > 1. :
 ! RCOR0/sin(latP)= a/b + (1-(a/b)**2)*ln(sqrt((a+b)/(a-b)))
 ! RCOR1/sin(latP)= sqrt(3)* (1-(a/b)**2) * (1-(a/b)*ln(sqrt((a+b)/(a-b))) )
-! RCOR2/cos(latP)= sqrt(3/2)/2b * (a/b+(1-(a/b)**2)*ln(sqrt((a+b)/(a-b)))
 ! if c = 1. :
 ! RCOR0= 0
 ! RCOR1= sin(latP)/sqrt(3)
-! RCOR2= cos(latP)/sqrt(3/2)/2
 ! a=(c+1/c)/2 ; b=(c-1/c)/2 ; latP = latitude of the pole on the real sphere
 IF (ABS(RSTRET-1.0_JPRB) < 1.E-14_JPRB) THEN
   RCOR0=0._JPRB
   RCOR1=RMUCEN/SQRT(3._JPRB)
-  RCOR2=SQRT(1.0_JPRB-RMUCEN*RMUCEN)/SQRT(3._JPRB/2.0_JPRB)/2.0_JPRB
 ELSE
   ZX=RC2P1/RC2M1
   RCOR0=RMUCEN*(ZX+(1.0_JPRB-ZX*ZX)*LOG(ZC))
   RCOR1=RMUCEN*SQRT(3._JPRB)*(1.0_JPRB-ZX*ZX)*(1.0_JPRB-ZX*LOG(ZC))
-  RCOR2=SQRT(1.0_JPRB-RMUCEN*RMUCEN)*ZC*SQRT(3._JPRB/2.0_JPRB)/RC2M1 &
-   & *(ZX+(1.0_JPRB-ZX*ZX)*LOG(ZC))
 ENDIF
-WRITE(UNIT=NULOUT,FMT='('' CORIOLIS EXPANSION : (N,M)= '',&
- & ''(0,0) : '',E13.7,''  (1,0) : '',E13.7,''  (1,1) : '',E13.7)')&
- & RCOR0,RCOR1,RCOR2
+WRITE(UNIT=NULOUT,FMT='('' CORIOLIS EXPANSION : '',&
+ & ''RCOR0 = '',E13.7,''  RCOR1 = '',E13.7)') RCOR0,RCOR1
 
 !     ------------------------------------------------------------------
 
 !*       2.    Initialize NLOEN, NMEN, NMENTC.
 !              -------------------------------
 
-! ky: LAM counterpart of these calculations is in part 1 of SUEGEO2.
+! ky: LAM counterpart of these calculations is in part 2 of SUEGEM1B.
 
 ISTAL=1
 IENDL=NDGLL
@@ -122,8 +120,8 @@ IENDL=NDGLL
 ! * Compute NMEN and NLOEN:
 DO JGL=ISTAL,IENDL
   IGLGLO = NPTRLS(MYSETW)+JGL-1
-  NMEN(JGL) = NMENG(IGLGLO)
-  NLOEN(JGL) = NLOENG(IGLGLO)
+  NMEN(JGL)=NMENG(IGLGLO)
+  NLOEN(JGL)=NLOENG(IGLGLO)
 ENDDO
 
 ! * Compute NMENTC:
@@ -162,7 +160,7 @@ ENDIF
 !*       3.     Compute NSTAGP
 !               --------------
 
-! ky: LAM counterpart of these calculations is in part 2 of SUEGEO2.
+! ky: LAM counterpart of these calculations is in part 3 of SUEGEM1B.
 
 ISTALAT=NDGSAL
 IENDLAT=NDGENL
@@ -192,19 +190,15 @@ ENDIF
 !*       4.     Compute TEQK,TEQC,TEQH
 !               ----------------------
 
-! ky: LAM counterpart of these calculations is in part 10 of SUEBIG.
+! ky: LAM counterpart of these calculations is in part 4 of SUEGEM1B.
+!     In case of modification consistency must be checked between SUEGEM1B and SUGEM1B.
 
-!     Constant TEQC, TEQK, TEQH used as a threshold in the physics for
-!     inhibating convection.
-!     WARNING: THIS EXPRESSION OF TEQC, TEQK, TEQH  IS INITIALIZED IN THE
-!     PRESENT ROUTINE FOR ARPEGE-IFS AND IN SUEBIG FOR ALADIN.
-!     IN CASE OF MODIFICATION YOU HAVE TO CONTROL CONSISTENCY
-!     BETWEEN THE TWO EXPRESSIONS.
+!     Constant TEQC, TEQK, TEQH used as a threshold in the physics for inhibating convection.
 TEQK=REFLKUO*NDLON/(2.0_JPRB*RPI*RA)
 TEQC=REFLCAPE*NDLON/(2.0_JPRB*RPI*RA)
 TEQH=REFLRHC*NDLON/(2.0_JPRB*RPI*RA)
 
-WRITE(UNIT=NULOUT,FMT='(4(A,E16.7))')&
+WRITE(UNIT=NULOUT,FMT='(6(A,E16.7))')&
  & ' REFLKUO= ',REFLKUO,' TEQK= ',TEQK,&
  & ' REFLCAPE= ',REFLCAPE,' TEQC= ',TEQC,&
  & ' REFLRHC= ',REFLRHC,' TEQH= ',TEQH

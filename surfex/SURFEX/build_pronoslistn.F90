@@ -1,23 +1,4 @@
-!!    ############################
-      MODULE MODI_BUILD_PRONOSLIST_n
-!!    ############################
-!!
-!
-INTERFACE
-  SUBROUTINE BUILD_PRONOSLIST_n(TPEMISS,TPPRONOS,KCH,KLUOUT,KVERB)
-  USE MODD_TYPE_EFUTIL
-  IMPLICIT NONE
-  TYPE(EMISSVAR_T), DIMENSION(:),INTENT(IN)  :: TPEMISS
-  TYPE(PRONOSVAR_T),             POINTER     :: TPPRONOS
-  INTEGER,                       INTENT(IN)  :: KCH     ! logical unit of input chemistry file
-  INTEGER,                       INTENT(IN)  :: KLUOUT  ! output listing channel
-  INTEGER,                       INTENT(IN)  :: KVERB
-  END SUBROUTINE BUILD_PRONOSLIST_n
-END INTERFACE
-!!
-END MODULE MODI_BUILD_PRONOSLIST_n
-!!
-!!    #######################################################################
+!     #########
       SUBROUTINE BUILD_PRONOSLIST_n(TPEMISS,TPPRONOS,KCH,KLUOUT,KVERB)
 !!    #######################################################################
 !!
@@ -54,8 +35,11 @@ USE MODD_SV_n,  ONLY: NBEQ,  CSV, NSV_CHSBEG, NSV_CHSEND,NSV_AERBEG, NSV_AEREND
 !
 !*       0.   DECLARATIONS
 !        -----------------
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -87,7 +71,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    EXECUTABLE STATEMENTS
 !     ---------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_BUILD_PRONOSLIST_N:BUILD_PRONOSLIST_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('BUILD_PRONOSLIST_N',0,ZHOOK_HANDLE)
 IF (KVERB >= 6) THEN
   WRITE(KLUOUT,*) '********     SUBROUTINE (CHIMIE): BUILD_PRONOSLIST     ********'
 END IF
@@ -138,7 +122,7 @@ DO
   END DO
   IF (.NOT. GFOUND) THEN
     WRITE(KLUOUT,*) 'BUILD_PRONOSLIST ERROR : ',TRIM(YPRO_NAME),&
-           ' not found in pronostic variables list !' 
+            ' not found in pronostic variables list !'  
     CALL ABOR1_SFX('CH_BUILDPRONOSN: VARIABLE NOT FOUND')
   END IF
 !
@@ -172,7 +156,7 @@ DO
     INBCOEFF = INBCOEFF+1
     IF (INBCOEFF > JPNBCOEFFMAX) THEN
       WRITE(KLUOUT,*) 'FATAL ERROR : Number of aggregation coefficients for ',&
-            TRIM(YPRO_NAME),' exceeds constant JPNBCOEFFMAX = ',JPNBCOEFFMAX 
+             TRIM(YPRO_NAME),' exceeds constant JPNBCOEFFMAX = ',JPNBCOEFFMAX  
       WRITE(KLUOUT,*) '=> You should increase the JPNBCOEFFMAX value in modd_type_efutil.f90'
       CALL ABOR1_SFX('CH_BUILDPRONOSN: NUMBER OF AGGREGATION COEFFICIENTS TOO BIG')
     END IF
@@ -194,7 +178,7 @@ DO
     END DO
     IF (.NOT. GFOUND) THEN
       WRITE(KLUOUT,*) 'ERROR : ',TRIM(YEMIS_NAME),&
-             ' not found in emission variables list !' 
+              ' not found in emission variables list !'  
       CALL ABOR1_SFX('CH_BUILDPRONOSN: UNKNOWN EMISSION VARIABLE')
     END IF
   END DO
@@ -210,7 +194,7 @@ IF (KVERB >= 6) THEN
   CURRENT=>HEAD
   DO WHILE(ASSOCIATED(CURRENT))
     WRITE(KLUOUT,*) 'BUILD_PRONOSLIST: Species ',TRIM(CNAMES(CURRENT%NAMINDEX)),' (index ',&
-           CURRENT%NAMINDEX,' in CNAMES)' 
+            CURRENT%NAMINDEX,' in CNAMES)'  
     DO JI=1,CURRENT%NBCOEFF
       WRITE(KLUOUT,*) CURRENT%XCOEFF(JI),TPEMISS(CURRENT%NEFINDEX(JI))%CNAME
     END DO
@@ -218,8 +202,8 @@ IF (KVERB >= 6) THEN
   END DO
   WRITE(KLUOUT,*) '******** END SUBROUTINE (CHIMIE): BUILD_PRONOSLIST     ********'
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_BUILD_PRONOSLIST_N:BUILD_PRONOSLIST_N',1,ZHOOK_HANDLE)
 
+IF (LHOOK) CALL DR_HOOK('BUILD_PRONOSLIST_N',1,ZHOOK_HANDLE)
 CONTAINS 
 !!
 !!    ###########################
@@ -269,11 +253,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    EXECUTABLE STATEMENTS
 !     ---------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_BUILD_PRONOSLIST_N:TAB2SPACE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('TAB2SPACE',0,ZHOOK_HANDLE)
 DO JI=1,LEN_TRIM(HTEXT)
   IF (HTEXT(JI:JI) == YPTAB) HTEXT(JI:JI) = ' '
 END DO
-IF (LHOOK) CALL DR_HOOK('MODI_BUILD_PRONOSLIST_N:TAB2SPACE',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('TAB2SPACE',1,ZHOOK_HANDLE)
 END SUBROUTINE TAB2SPACE
 
 END SUBROUTINE BUILD_PRONOSLIST_n

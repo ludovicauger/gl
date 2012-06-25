@@ -25,8 +25,6 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    11/08/97                      
-!!      17/10/2011 : P.Marguinaud : Initialize date structures
-!!                   to avoid endless loop in add_forecast_to_date_surf.F90
 !-------------------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
@@ -36,13 +34,13 @@
 IMPLICIT NONE
 !
 TYPE DATE
-INTEGER :: YEAR   = 0
-INTEGER :: MONTH  = 0
-INTEGER :: DAY    = 0
+INTEGER :: YEAR = 0
+INTEGER :: MONTH = 0
+INTEGER :: DAY = 0
 END TYPE DATE
 !
 TYPE DATE_TIME
-TYPE (DATE) :: TDATE 
+TYPE (DATE) :: TDATE
 REAL :: TIME = 0.
 END TYPE DATE_TIME 
 !

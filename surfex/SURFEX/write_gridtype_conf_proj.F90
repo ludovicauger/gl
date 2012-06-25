@@ -1,5 +1,5 @@
 !     #################################################################
-      SUBROUTINE WRITE_GRIDTYPE_CONF_PROJ(HPROGRAM,KLU,KGRID_PAR,PGRID_PAR,KRESP)
+      SUBROUTINE WRITE_GRIDTYPE_CONF_PROJ(HPROGRAM,KLU,KGRID_PAR,PGRID_PAR,KRESP,HDIR)
 !     #################################################################
 !
 !!****  *WRITE_GRIDTYPE_CONF_PROJ* - routine to write the horizontal grid
@@ -37,6 +37,7 @@ USE MODI_WRITE_SURF
 !
 USE MODE_GRIDTYPE_CONF_PROJ
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -50,6 +51,12 @@ INTEGER,                    INTENT(IN)  :: KLU        ! number of points
 INTEGER,                    INTENT(IN)  :: KGRID_PAR  ! size of PGRID_PAR
 REAL, DIMENSION(KGRID_PAR), INTENT(IN)  :: PGRID_PAR  ! parameters defining this grid
 INTEGER,                    INTENT(OUT) :: KRESP      ! error return code
+CHARACTER(LEN=1), OPTIONAL, INTENT(IN)  :: HDIR       ! type of field :
+                                            ! 'H' : field with
+                                            !       horizontal spatial dim.
+                                            ! 'A' : (complete) field with
+                                            !       horizontal spatial dim.
+                                            ! '-' : no horizontal dim.
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -86,8 +93,8 @@ ALLOCATE(ZDX(KLU))
 ALLOCATE(ZDY(KLU))
 !
 CALL GET_GRIDTYPE_CONF_PROJ(PGRID_PAR,ZLAT0,ZLON0,ZRPK,ZBETA,&
-                             ZLATORI,ZLONORI,IIMAX,IJMAX,     &
-                             ZX,ZY,ZDX,ZDY                    ) 
+                              ZLATORI,ZLONORI,IIMAX,IJMAX,     &
+                              ZX,ZY,ZDX,ZDY                    )  
 !
 !---------------------------------------------------------------------------
 !
@@ -103,10 +110,17 @@ CALL WRITE_SURF(HPROGRAM,'LATORI',ZLATORI,KRESP,YCOMMENT)
 CALL WRITE_SURF(HPROGRAM,'LONORI',ZLONORI,KRESP,YCOMMENT)
 CALL WRITE_SURF(HPROGRAM,'IMAX ',IIMAX, KRESP,YCOMMENT)
 CALL WRITE_SURF(HPROGRAM,'JMAX ',IJMAX, KRESP,YCOMMENT)
-CALL WRITE_SURF(HPROGRAM,'XX',ZX,KRESP,YCOMMENT)
-CALL WRITE_SURF(HPROGRAM,'YY',ZY,KRESP,YCOMMENT)
-CALL WRITE_SURF(HPROGRAM,'DX',ZDX,KRESP,YCOMMENT)
-CALL WRITE_SURF(HPROGRAM,'DY',ZDY,KRESP,YCOMMENT)
+IF (PRESENT(HDIR)) THEN
+  CALL WRITE_SURF(HPROGRAM,'XX',ZX,KRESP,YCOMMENT,HDIR)
+  CALL WRITE_SURF(HPROGRAM,'YY',ZY,KRESP,YCOMMENT,HDIR)
+  CALL WRITE_SURF(HPROGRAM,'DX',ZDX,KRESP,YCOMMENT,HDIR)
+  CALL WRITE_SURF(HPROGRAM,'DY',ZDY,KRESP,YCOMMENT,HDIR)
+ELSE
+  CALL WRITE_SURF(HPROGRAM,'XX',ZX,KRESP,YCOMMENT)
+  CALL WRITE_SURF(HPROGRAM,'YY',ZY,KRESP,YCOMMENT)
+  CALL WRITE_SURF(HPROGRAM,'DX',ZDX,KRESP,YCOMMENT)
+  CALL WRITE_SURF(HPROGRAM,'DY',ZDY,KRESP,YCOMMENT)
+END IF
 !
 !---------------------------------------------------------------------------
 DEALLOCATE(ZX)

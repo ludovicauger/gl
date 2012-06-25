@@ -1,17 +1,4 @@
-!     ##########################
-      MODULE MODI_READ_PGD_WATFLUX_n
-!     ##########################
-INTERFACE
-      SUBROUTINE READ_PGD_WATFLUX_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
-!
-END SUBROUTINE READ_PGD_WATFLUX_n
-!
-END INTERFACE
-END MODULE MODI_READ_PGD_WATFLUX_n
-!
-!     #########################################
+!     #########
       SUBROUTINE READ_PGD_WATFLUX_n(HPROGRAM)
 !     #########################################
 !
@@ -57,8 +44,11 @@ USE MODI_READ_SURF
 USE MODI_READ_GRID
 USE MODI_READ_LCOVER
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_GET_TYPE_DIM_n
 !
 IMPLICIT NONE
 !
@@ -74,14 +64,12 @@ INTEGER           :: IRESP          ! Error code after redding
 ! 
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !
-!
-INTEGER :: JCOVER  ! loop counter on cover types
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !* 1D physical dimension
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_WATFLUX_N:READ_PGD_WATFLUX_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PGD_WATFLUX_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_WATER'
 CALL GET_TYPE_DIM_n('WATER ',NDIM)
 !
@@ -96,16 +84,7 @@ ALLOCATE(LCOVER(JPCOVER))
 CALL READ_LCOVER(HPROGRAM,LCOVER)
 !
 ALLOCATE(XCOVER(NDIM,JPCOVER))
-!
-XCOVER=0.
-!
-DO JCOVER=1,JPCOVER
-  WRITE(YRECFM,'(A5,I3.3)') 'COVER',JCOVER
-!
-  IF (LCOVER(JCOVER)) THEN
-      CALL READ_SURF(HPROGRAM,YRECFM,XCOVER(:,JCOVER),IRESP)
-   ENDIF
-END DO
+CALL READ_SURF(HPROGRAM,'COVER',XCOVER(:,:),LCOVER,IRESP)
 !
 !* orography
 !
@@ -119,17 +98,8 @@ ALLOCATE(XLAT      (NDIM))
 ALLOCATE(XLON      (NDIM))
 ALLOCATE(XMESH_SIZE(NDIM))
 CALL READ_GRID(HPROGRAM,CGRID,XGRID_PAR,XLAT,XLON,XMESH_SIZE,IRESP)
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_WATFLUX_N:READ_PGD_WATFLUX_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PGD_WATFLUX_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE READ_PGD_WATFLUX_n
-
-
-
-
-
-
-
-
-

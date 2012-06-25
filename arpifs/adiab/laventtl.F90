@@ -1,5 +1,5 @@
-SUBROUTINE LAVENTTL(KST,KPROF,LD2TLFF1,PSGRTL,PSGRTM,PDTS2,PRCORI, &
- & PRDELP,PEVEL,PGMV,PB1,PB2,PRDELP5,PEVEL5)
+SUBROUTINE LAVENTTL(KST,KPROF,LD2TLFF1,PDTS2, &
+ & PRDELP,PEVEL,PATND,PGMV,PB1,PB2,PRDELP5,PEVEL5)
 
 !**** *LAVENTTL* Semi-Lagrangian scheme.  (tangent-linear version)
 !                Computation of wind components necessary 
@@ -25,16 +25,13 @@ SUBROUTINE LAVENTTL(KST,KPROF,LD2TLFF1,PSGRTL,PSGRTM,PDTS2,PRCORI, &
 !          LD2TLFF1- .T./.F.: Refined treatement of (2*Omega Vec r) at
 !                    the origin point when there is t-dt (or t in SL2TL)
 !                    physics / Other cases.
-!          PSGRTL  - zonal component of the pressure force
-!                    (grad(phi)+RT grad(p)).
-!          PSGRTM  - meridian component of the pressure force.
 !          PDTS2   - 0.5*(time step) for the first time-integration step of
 !                    a leap-frog scheme or all time-integration steps of
 !                    a two-time level scheme; time step for the following
 !                    time-integration steps of a leap-frog scheme.
-!          PRCORI  - Coriolis parameter.
 !          PRDELP  - 1/(delta prehyd) at full levels.
 !          PEVEL   - "etadot (d prehyd/d eta)" at t.
+!          PATND   - adiabatic Lagrangian tendencies.
 
 !        INPUT/OUTPUT:
 !          PGMV    - GMV variables at t-dt and t.
@@ -76,6 +73,7 @@ SUBROUTINE LAVENTTL(KST,KPROF,LD2TLFF1,PSGRTL,PSGRTM,PDTS2,PRCORI, &
 !        + loop optimisation and other cleanings.
 !      K.Yessad (Aug 2009): remove NTRSLTYPE/=2 cases
 !      K. Yessad Nov 2009: rm case (lsettlst,lpc_nesct)=(f,f) for sl2tl
+!      K. Yessad (Nov 2011): use PATND for RHS of wind equation.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -92,6 +90,7 @@ USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1UR0 ,MSLB1VR0 ,MSLB1WR0 ,&
  & MSLB1UR9 ,MSLB1VR9
 USE PTRSLB2  , ONLY : MSLB2URL ,MSLB2VRL ,MSLB2WRL
+USE INTDYN_MOD,ONLY : YYTTND
 
 !     ------------------------------------------------------------------
 
@@ -100,12 +99,10 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 LOGICAL           ,INTENT(IN)    :: LD2TLFF1 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTL(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS2 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PATND(NPROMA,NFLEVG,YYTTND%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NPROMA,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(NPROMA,NFLDSLB2)
@@ -159,12 +156,12 @@ IF (LTWOTL.AND.LELTRA) THEN
 
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
-      PB1(JROF,MSLB1UR0+JLEV-NFLSA)=PGMV(JROF,JLEV,YT0%MU)-PDTS2*&
-       & (-PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MV)+PSGRTL(JROF,JLEV)) &
-       & + 0.5_JPRB*PB1(JROF,MSLB1U9+JLEV-NFLSA)
-      PB1(JROF,MSLB1VR0+JLEV-NFLSA)=PGMV(JROF,JLEV,YT0%MV)-PDTS2*&
-       & (PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MU)+PSGRTM(JROF,JLEV)) &
-       & + 0.5_JPRB*PB1(JROF,MSLB1V9+JLEV-NFLSA)
+      PB1(JROF,MSLB1UR0+JLEV-NFLSA)= &
+       & PGMV(JROF,JLEV,YT0%MU)+0.5_JPRB*PB1(JROF,MSLB1U9+JLEV-NFLSA) &
+       & +PDTS2*PATND(JROF,JLEV,YYTTND%M_TNDU)
+      PB1(JROF,MSLB1VR0+JLEV-NFLSA)= &
+       & PGMV(JROF,JLEV,YT0%MV)+0.5_JPRB*PB1(JROF,MSLB1V9+JLEV-NFLSA) &
+       & +PDTS2*PATND(JROF,JLEV,YYTTND%M_TNDV)
       PB1(JROF,MSLB1WR0+JLEV-NFLSA)=ZWRL0(JROF,JLEV)
       PB2(JROF,MSLB2URL+JLEV-1)=PB1(JROF,MSLB1UR0+JLEV-NFLSA)
       PB2(JROF,MSLB2VRL+JLEV-1)=PB1(JROF,MSLB1VR0+JLEV-NFLSA)

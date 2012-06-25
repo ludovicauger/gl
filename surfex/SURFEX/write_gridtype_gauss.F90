@@ -37,6 +37,7 @@ USE MODI_WRITE_SURF
 !
 USE MODE_GRIDTYPE_GAUSS
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -80,7 +81,7 @@ CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,INLATI)
 !
 ALLOCATE(INLOPA(INLATI))
 CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,INLATI,ZLAPO,ZLOPO,ZCODIL,INLOPA(:),IL,&
-                         ZLAT,ZLON,ZLAT_XY,ZLON_XY,ZMESH_SIZE) 
+                          ZLAT,ZLON,ZLAT_XY,ZLON_XY,ZMESH_SIZE)  
 !
 !---------------------------------------------------------------------------
 !

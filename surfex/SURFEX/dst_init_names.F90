@@ -1,32 +1,4 @@
-
-!!    ################################ 
-      MODULE MODI_DST_INIT_NAMES
-!!    ################################ 
-!!
-INTERFACE
-!!
-SUBROUTINE DST_INIT_NAMES (KLUOUT,HSV,KDSTEQ,KSV_DSTBEG,KSV_DSTEND,OVARSIG,ORGFIX,HDSTYN)
-
-IMPLICIT NONE
-!!
-
-INTEGER,                         INTENT(IN)  :: KLUOUT   ! output listing channel
-CHARACTER(LEN=*), DIMENSION(:),  INTENT(IN)  :: HSV      ! name of chemical species
-                                                         ! with character # for chemistry
-INTEGER,                         INTENT(OUT) :: KDSTEQ     ! number of chemical variables
-INTEGER,                         INTENT(OUT) :: KSV_DSTBEG  ! first dust related var.
-INTEGER,                         INTENT(OUT) :: KSV_DSTEND  ! last  dust related var.
-LOGICAL,                         INTENT(OUT) :: OVARSIG  !type of standard deviation
-LOGICAL,                         INTENT(OUT) :: ORGFIX   !type of mean radius
-CHARACTER(LEN=*), INTENT(OUT), OPTIONAL      :: HDSTYN      ! Y/N dust related variables
-!!
-END SUBROUTINE DST_INIT_NAMES
-!!
-END INTERFACE
-!!
-END MODULE MODI_DST_INIT_NAMES
-!!
-!!    ###########################################
+!     #########
 SUBROUTINE DST_INIT_NAMES (KLUOUT,HSV,KDSTEQ,KSV_DSTBEG,KSV_DSTEND,OVARSIG,ORGFIX,HDSTYN)
 !!    ###########################################
 !!
@@ -60,6 +32,7 @@ SUBROUTINE DST_INIT_NAMES (KLUOUT,HSV,KDSTEQ,KSV_DSTBEG,KSV_DSTEND,OVARSIG,ORGFI
 !               ------------
 USE MODD_DST_SURF, ONLY : JPMODE_DST
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -86,7 +59,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 
 !Initialize output variables
-IF (LHOOK) CALL DR_HOOK('MODI_DST_INIT_NAMES:DST_INIT_NAMES',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DST_INIT_NAMES',0,ZHOOK_HANDLE)
 KDSTEQ = 0
 KSV_DSTBEG=0
 KSV_DSTEND=0
@@ -124,7 +97,7 @@ ELSE IF (ORGFIX) THEN
 ELSE
  JPMODE_DST = INT((KSV_DSTEND - KSV_DSTBEG +1) / 2.)
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_DST_INIT_NAMES:DST_INIT_NAMES',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DST_INIT_NAMES',1,ZHOOK_HANDLE)
 
 
 END SUBROUTINE DST_INIT_NAMES

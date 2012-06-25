@@ -1,31 +1,4 @@
-!     ###############################
-      MODULE MODI_INTERPOL_SPLINES
-!     ###############################
-INTERFACE
-
-      SUBROUTINE INTERPOL_SPLINES(KLUOUT,KCODE,PX,PY,PFIELD,KREP)
-
-!
-INTEGER,                 INTENT(IN)   :: KLUOUT   ! output listing logical unit
-INTEGER,DIMENSION(:),    INTENT(INOUT):: KCODE    ! code for each point
-                                                  ! >0 point used for interpolation
-                                                  !  0 point to interpolate
-                                                  ! -1 point not used
-                                                  ! -2 point not used
-!                                                 ! -3 if spline is no computed
-!                                                 ! for this point
-REAL,   DIMENSION(:),    INTENT(IN)   :: PX       ! x of each grid mesh.
-REAL,   DIMENSION(:),    INTENT(IN)   :: PY       ! y of each grid mesh.
-REAL,   DIMENSION(:,:),  INTENT(INOUT):: PFIELD   ! pgd field on grid mesh
-INTEGER,                 INTENT(OUT)  :: KREP     ! error flag
-!
-END SUBROUTINE INTERPOL_SPLINES
-END INTERFACE
-END MODULE MODI_INTERPOL_SPLINES
-!
-!
-!     #########################################################
-!     ######spl
+!     #########
       SUBROUTINE INTERPOL_SPLINES(KLUOUT,KCODE,PX,PY,PFIELD,KREP)
 !     #########################################################
 !
@@ -82,8 +55,12 @@ END MODULE MODI_INTERPOL_SPLINES
 !
 USE MODD_SURF_PAR,    ONLY : XUNDEF
 !
+USE MODE_SPLINES
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -106,6 +83,7 @@ INTEGER,               INTENT(OUT)    :: KREP     ! error flag
 !*    0.2    Declaration of local variables
 !            ------------------------------
 !
+INTEGER, PARAMETER      :: ND = 2                !
 INTEGER                 :: IOPT     ! 0: splines recomputed
 !                                   ! 1: splines deduced from W and IW
 INTEGER                 :: JK                   ! loop control
@@ -121,7 +99,7 @@ INTEGER, PARAMETER      :: ISDMAX = 20          ! maximum number of subdomain in
 !                                               ! MODIFY ndmax in all splines.f routines
 INTEGER, PARAMETER      :: IMMAX = 3            ! maximum number of monomes (order 2)
 INTEGER                 :: IDATA                ! total number of data
-REAL, DIMENSION(2,2)               :: ZXDOM     ! coordinates of the limits of the domain
+REAL, DIMENSION(2,ND)             :: ZXDOM     ! coordinates of the limits of the domain
 REAL, DIMENSION(:,:), ALLOCATABLE  :: ZXDATA    ! coordinates of the available data
 REAL, DIMENSION(:),   ALLOCATABLE  :: ZDATA     ! available data
 INTEGER,DIMENSION(ISDMAX,ISDMAX)   :: NDOMDATA  ! number of data in a subdomain
@@ -135,33 +113,35 @@ REAL                               :: ZMAXVAL   ! maximum value of the field
 !*    0.3    Declaration for f77 routines
 !            ----------------------------
 !
-INTEGER, PARAMETER    :: IORDER =2                  ! order of the spline
+INTEGER, PARAMETER    :: IORDER = 2                 ! order of the spline
 INTEGER, PARAMETER    :: IM = (IORDER*(IORDER+1))/2 ! number of monomes
 INTEGER               :: ISDI,ISDJ                  ! number of subdomains in each
 !                                                   ! direction for spline computation
+INTEGER               :: IIORDER
+INTEGER               :: IIM
 INTEGER               :: JSDI,JSDJ                  ! loop controls on subdomains
 INTEGER               :: IINTER                     ! inverse ratio of the intersection of
 !                                                   ! 2 subdomains over one of the subdomain
-REAL, DIMENSION(2,2)  :: ZG                         ! matrix of correspondance between
+REAL, DIMENSION(ND,ND)  :: ZG                         ! matrix of correspondance between
 !                                                   ! x and y units
-REAL                  :: ZP
+REAL                  :: ZP, ZS2
 !
 REAL,    DIMENSION(:,:,:), ALLOCATABLE :: ZC        ! coefficients of the spline
 REAL,    DIMENSION(IDATAMAX+3*IMMAX)   :: ZWE       ! work array
 !
-REAL,    DIMENSION(5*IDATAMAX*IDATAMAX)   :: W
-INTEGER, DIMENSION(2,IM)   :: IW
+!INTEGER, DIMENSION(2,IM)   :: IW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !*    1.     Miscellaneous Initializations
 !            -----------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_SPLINES:INTERPOL_SPLINES',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INTERPOL_SPLINES',0,ZHOOK_HANDLE)
 IFIELD=SIZE(PFIELD,2)
 !
-W = 0.
-IW = 0
+!IW = 0
+IIORDER=IORDER
+IIM=IM
 !-------------------------------------------------------------------------------
 !
 !*    2.     Splines initializations
@@ -172,7 +152,7 @@ IW = 0
 !            --------------------------------
 !
 IDATA=COUNT(KCODE>0)
-ALLOCATE(ZXDATA(2,IDATA))
+ALLOCATE(ZXDATA(ND,IDATA))
 ALLOCATE(ZDATA(IDATA))
 !
 ZXDATA(1,:)=PACK(PX(:),MASK=(KCODE(:)>0))
@@ -190,7 +170,7 @@ ZXDOM(2,2)=MAXVAL(PY(:),MASK=KCODE(:)>=0)
 !            -----------------------------------------
 !
 IOUT=COUNT(KCODE==0)
-ALLOCATE(ZXOUT(2,IOUT))
+ALLOCATE(ZXOUT(ND,IOUT))
 ALLOCATE(ZVALOUT(IOUT))
 !
 ZXOUT(1,:)=PACK(PX(:),MASK=(KCODE(:)==0))
@@ -219,11 +199,11 @@ subdomains: DO
   DO JSDI=1,ISDI
     DO JSDJ=1,ISDJ
       NDOMDATA(JSDI,JSDJ)= COUNT( (KCODE(:)>0) .AND.                                          &
-        (      ( PX(:) >= ZXDOM(1,1) + (JSDI-1-0.5/(IINTER-1))*(ZXDOM(2,1)-ZXDOM(1,1))/ISDI)   &
-        .AND.  ( PX(:) <= ZXDOM(1,1) + (JSDI  +0.5/(IINTER-1))*(ZXDOM(2,1)-ZXDOM(1,1))/ISDI)   &
-        .AND.  ( PY(:) >= ZXDOM(1,2) + (JSDJ-1-0.5/(IINTER-1))*(ZXDOM(2,2)-ZXDOM(1,2))/ISDJ)   &
-        .AND.  ( PY(:) <= ZXDOM(1,2) + (JSDJ  +0.5/(IINTER-1))*(ZXDOM(2,2)-ZXDOM(1,2))/ISDJ) )            &
-                                                          ) 
+         (      ( PX(:) >= ZXDOM(1,1) + (JSDI-1-0.5/(IINTER-1))*(ZXDOM(2,1)-ZXDOM(1,1))/ISDI)   &
+         .AND.  ( PX(:) <= ZXDOM(1,1) + (JSDI  +0.5/(IINTER-1))*(ZXDOM(2,1)-ZXDOM(1,1))/ISDI)   &
+         .AND.  ( PY(:) >= ZXDOM(1,2) + (JSDJ-1-0.5/(IINTER-1))*(ZXDOM(2,2)-ZXDOM(1,2))/ISDJ)   &
+         .AND.  ( PY(:) <= ZXDOM(1,2) + (JSDJ  +0.5/(IINTER-1))*(ZXDOM(2,2)-ZXDOM(1,2))/ISDJ) )            &
+                                                           )  
     END DO
   END DO
   IF ( (ISDI<ISDMAX) .AND. (ISDJ<ISDMAX) .AND. ANY(NDOMDATA(1:ISDI,1:ISDJ) > IDATAMAX/2) ) THEN
@@ -257,7 +237,7 @@ WRITE(KLUOUT,*) '----------------------------------'
     DO JSDI=1,ISDI
       DO JSDJ=1,ISDJ
         WRITE(KLUOUT,*) '  domain sdi=',JSDI,' sdj=',JSDJ,' : ',     &
-                          NDOMDATA(JSDI,JSDJ),' data points available' 
+                           NDOMDATA(JSDI,JSDJ),' data points available'  
       END DO
     END DO
   END IF
@@ -300,9 +280,11 @@ WRITE(KLUOUT,*) '----------------------------------'
 !
 !
       ZP = 0.
+      ZS2 = 0.
 !
-      CALL SPLB2C(IDATA,ZXDATA,ZG,ZDATA,0,0.,ZP,IORDER,IM,IOPT,ISDI,ISDJ,IINTER,ZXDOM, &
-                   ZC,KREP,IW,W) 
+      CALL SPLB2C(IIORDER,IIM,ZXDATA,ZG,ZDATA,ZS2,ZP,0,IOPT,ISDI,ISDJ,IINTER,ZXDOM,ZC,KREP)
+!      CALL SPLB2C(IDATA,ZXDATA,ZG,ZDATA,0,0.,ZP,IORDER,IM,IOPT,ISDI,ISDJ,IINTER,ZXDOM, &
+!                   ZC,KREP,IW,W) 
 !
       IOPT=1
 !
@@ -314,7 +296,7 @@ WRITE(KLUOUT,*) '----------------------------------'
         IF (ALLOCATED(ZC))      DEALLOCATE(ZC)
         IF (ALLOCATED(ZVALOUT)) DEALLOCATE(ZVALOUT)
         IF (ALLOCATED(ZXOUT))   DEALLOCATE(ZXOUT)
-        IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_SPLINES:INTERPOL_SPLINES',1,ZHOOK_HANDLE)
+        IF (LHOOK) CALL DR_HOOK('INTERPOL_SPLINES',1,ZHOOK_HANDLE)
         RETURN
       END IF
 !
@@ -326,7 +308,8 @@ WRITE(KLUOUT,*) '----------------------------------'
       ZVALOUT(:)=XUNDEF
     !
       IF (IVERB>=7) WRITE(KLUOUT,*) ' splines evaluations'
-      CALL SPLB2E(IORDER,IM,ZG,ISDI,ISDJ,ZC,IOUT,ZXOUT,ZVALOUT,ZWE,IW,W)
+      !CALL SPLB2E(IORDER,IM,ZG,ISDI,ISDJ,ZC,IOUT,ZXOUT,ZVALOUT,ZWE,IW,W)
+      CALL SPLB2E(IIORDER,IIM,ISDI,ISDJ,ZG,ZC,ZXOUT,ZVALOUT)
 !
 !-------------------------------------------------------------------------------
     END IF
@@ -356,7 +339,7 @@ IF (ALLOCATED(ZDATA))   DEALLOCATE(ZDATA)
 IF (ALLOCATED(ZC))      DEALLOCATE(ZC)
 IF (ALLOCATED(ZVALOUT)) DEALLOCATE(ZVALOUT)
 IF (ALLOCATED(ZXOUT))   DEALLOCATE(ZXOUT)
-IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_SPLINES:INTERPOL_SPLINES',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INTERPOL_SPLINES',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

@@ -93,6 +93,7 @@ SUBROUTINE CPG_END( &
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
 !   K. Yessad (Nov 2009): prune lpc_old.
 !   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!   K. Yessad (Nov 2011): new GPMPFC.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -100,7 +101,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOEPHY   , ONLY : LAGPHY
 USE YOMCT0   , ONLY : NSTOP    ,LTWOTL   ,LPC_FULL
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMGEM   , ONLY : RSTRET
 USE YOMGPPB  , ONLY : GPARBUF
@@ -146,7 +147,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "gpmpfc.intfb.h"
-#include "gpmpfc_gmvs.intfb.h"
 #include "sc2wrg.intfb.h"
 #include "wrphtrsf.intfb.h"
 
@@ -170,8 +170,7 @@ LLSTR=(ABS(RSTRET-1.0_JPRB)>ZEPS)
 ! NO TIME-STEPPING FOR SURFACE FIELDS IF ADIABATIC CALL OR NNMI ITERATION OR
 ! NHS ITERATION.
 IF (NCURRENT_ITER == 0) THEN
-  IF ((.NOT.LDLADNMI) &
-     & .AND.(CDCONF /= 'M').AND.(CDCONF /= 'X').AND.LDLDIAB) THEN  
+  IF ((.NOT.LDLADNMI).AND.(CDCONF /= 'X').AND.LDLDIAB) THEN  
     IF (LTWOTL) THEN
       CALL GPPOPER('SET0TO1', KBL=KBL)
     ELSE
@@ -194,32 +193,8 @@ ENDIF
 !           -------------------------
 
 IF (LLSTR.AND.(.NOT.LAGPHY).AND.(.NOT.LDLADNMI)) THEN
-
   IFLAG=1
-
-  CALL GPMPFC(&
-   ! --- INPUT ---------------------------------------------------------
-   & KST,KEND,IFLAG,PGM,&
-   ! --- INPUT/OUTPUT --------------------------------------------------
-   & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MDIV),&
-   & PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),&
-   & PGMV(1,1,YT0%MSPDL),PGMV(1,1,YT0%MSPDM),&
-   & PGMV(1,1,YT0%MSVDL),PGMV(1,1,YT0%MSVDM),PGMV(1,1,YT0%MNHXL),&
-   & PGMV(1,1,YT0%MNHXM),&
-   & PGMV(1,1,YT9%MU)   ,PGMV(1,1,YT9%MV)   ,PGMV(1,1,YT9%MDIV),&
-   & PGMV(1,1,YT9%MTL)  ,PGMV(1,1,YT9%MTM)  ,PGMV(1,1,YT9%MSPDL),&
-   & PGMV(1,1,YT9%MSPDM),PGMV(1,1,YT9%MSVDL),PGMV(1,1,YT9%MSVDM),&
-   & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),PGMV(1,1,YT0%MVOR),&
-   & PGMV(1,1,YT9%MUL),PGMV(1,1,YT9%MVL),PGMV(1,1,YT9%MVOR),&
-   & PGFL)
-
-  CALL GPMPFC_GMVS(&
-   ! --- INPUT ---------------------------------------------------------
-   & KST,KEND,IFLAG,PGM,&
-   ! --- INPUT/OUTPUT --------------------------------------------------
-   & PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
-   & PGMVS(1,YT9%MSPL),PGMVS(1,YT9%MSPM))
-
+  CALL GPMPFC(NPROMA,NFLEVG,KST,KEND,IFLAG,PGM,PGMV,PGMVS,PGFL)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -228,7 +203,6 @@ ENDIF
 !           -------------------------------------
 
 IF (LTWOTL.AND.LTENC) THEN
-! CALL ABOR1('CPG_END : THIS MAY NOT BE CORRECT SPT9 ARRAYS /GFL')
   PGMVS(KST:KEND,YT9%MSP)=PGMVS(KST:KEND,YT0%MSP)
   PGMVS(KST:KEND,YT9%MSPL)=PGMVS(KST:KEND,YT0%MSPL)
   PGMVS(KST:KEND,YT9%MSPM)=PGMVS(KST:KEND,YT0%MSPM)

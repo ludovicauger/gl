@@ -1,19 +1,4 @@
-!     #########################
-      MODULE MODI_OPEN_AUX_IO_SURF
-!     #########################
-INTERFACE
-      SUBROUTINE OPEN_AUX_IO_SURF(HFILE,HFILETYPE,HMASK)
-!
-CHARACTER(LEN=28), INTENT(IN)  :: HFILE     ! file name
-CHARACTER(LEN=6),  INTENT(IN)  :: HFILETYPE ! main program
-CHARACTER(LEN=6),  INTENT(IN)  :: HMASK
-!
-END SUBROUTINE OPEN_AUX_IO_SURF
-!
-END INTERFACE
-END MODULE MODI_OPEN_AUX_IO_SURF
-!
-!     #######################################################
+!     #########
       SUBROUTINE OPEN_AUX_IO_SURF(HFILE,HFILETYPE,HMASK)
 !     #######################################################
 !
@@ -50,8 +35,25 @@ END MODULE MODI_OPEN_AUX_IO_SURF
 !              ------------
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+#ifdef ASC
+USE MODI_OPEN_AUX_IO_SURF_ASC
+#endif
+!
+#ifdef FA
+USE MODI_OPEN_AUX_IO_SURF_FA
+#endif
+!
+#ifdef LFI
+USE MODI_OPEN_AUX_IO_SURF_LFI
+#endif
+!
+#ifdef OL
+USE MODI_OPEN_AUX_IO_SURF_OL
+#endif
 !
 IMPLICIT NONE
 !
@@ -68,31 +70,43 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_OPEN_AUX_IO_SURF:OPEN_AUX_IO_SURF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('OPEN_AUX_IO_SURF',0,ZHOOK_HANDLE)
 IF (HFILETYPE=='MESONH') THEN
+#ifdef MNH
   CALL MNHOPEN_AUX_IO_SURF(HFILE,HFILETYPE,HMASK)
+#endif
 END IF
 !
 IF (HFILETYPE=='OFFLIN' ) THEN
-  CALL OPEN_AUX_IO_SURF_OL(HFILE,HFILETYPE,HMASK)
+#ifdef OL
+  CALL OPEN_AUX_IO_SURF_OL
+#endif
 ENDIF
 !
 IF (HFILETYPE=='ASCII ' ) THEN
+#ifdef ASC
   CALL OPEN_AUX_IO_SURF_ASC(HFILE,HFILETYPE,HMASK)
+#endif
 ENDIF
 !
 IF (HFILETYPE=='AROME ' ) THEN
+#ifdef ARO
   CALL AROOPEN_AUX_IO_SURF(HFILE,HFILETYPE,HMASK)
+#endif
 ENDIF
 !
 IF (HFILETYPE=='FA    ' ) THEN
+#ifdef FA
   CALL OPEN_AUX_IO_SURF_FA(HFILE,HFILETYPE,HMASK)
+#endif
 ENDIF
 !
 IF (HFILETYPE=='LFI   ' ) THEN
+#ifdef LFI
   CALL OPEN_AUX_IO_SURF_LFI(HFILE,HFILETYPE,HMASK)
+#endif
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_OPEN_AUX_IO_SURF:OPEN_AUX_IO_SURF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('OPEN_AUX_IO_SURF',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------

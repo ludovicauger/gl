@@ -1,19 +1,4 @@
-!     #######################
-      MODULE MODI_WRITE_SEAFLUX_n
-!     #######################
-INTERFACE
-      SUBROUTINE WRITE_SEAFLUX_n(HPROGRAM,HWRITE)
-!
-CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=3),    INTENT(IN)  :: HWRITE    ! 'PGD' : only physiographic fields are written
-!                                             ! 'ALL' : all fields are written
-
-END SUBROUTINE WRITE_SEAFLUX_n
-!
-END INTERFACE
-END MODULE MODI_WRITE_SEAFLUX_n
-!
-!     ####################################
+!     #########
       SUBROUTINE WRITE_SEAFLUX_n(HPROGRAM,HWRITE)
 !     ####################################
 !
@@ -43,21 +28,20 @@ END MODULE MODI_WRITE_SEAFLUX_n
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2003
-!!      Modified    06/2007, P.LeMoigne: do not write pgd fields in
-!!                                       historical files
+!!      B. Decharme 07/2011 : Suppress pgd output
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_WRITE_SURF_ATM, ONLY : LNOWRITE_CANOPY, LNOWRITE_COVERS
+USE MODD_WRITE_SURF_ATM, ONLY : LNOWRITE_CANOPY
 USE MODD_DIAG_SURF_ATM_n, ONLY: LSELECT
 USE MODI_INIT_IO_SURF_n
 USE MODI_WRITESURF_SEAFLUX_CONF_n
 USE MODI_WRITESURF_SEAFLUX_n
-USE MODI_WRITESURF_PGD_SEAFLUX_n
 USE MODI_WRITESURF_SEAFLUX_SBL_n
 USE MODI_END_IO_SURF_n
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -68,40 +52,33 @@ IMPLICIT NONE
 !              -------------------------
 !
 CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=3),    INTENT(IN)  :: HWRITE    ! 'PGD' : only physiographic fields are written
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+CHARACTER(LEN=3),    INTENT(IN)  :: HWRITE    ! 'PREP' : does not write SBL XUNDEF fields
 !                                             ! 'ALL' : all fields are written
-!
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !
 !         Initialisation for IO
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SEAFLUX_N:WRITE_SEAFLUX_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITE_SEAFLUX_N',0,ZHOOK_HANDLE)
 CALL INIT_IO_SURF_n(HPROGRAM,'SEA   ','SEAFLX','WRITE')
 !
 !*       1.     Selection of surface scheme
 !               ---------------------------
 !
-IF (HWRITE/='PGD') THEN
-   !
-   CALL WRITESURF_SEAFLUX_CONF_n(HPROGRAM)
-   CALL WRITESURF_SEAFLUX_n(HPROGRAM)
-   !
-   IF ((.NOT.LNOWRITE_CANOPY).OR.LSELECT) CALL WRITESURF_SEAFLUX_SBL_n(HPROGRAM)
-   !
-ENDIF
+CALL WRITESURF_SEAFLUX_CONF_n(HPROGRAM)
+CALL WRITESURF_SEAFLUX_n(HPROGRAM)
 !
-IF ((.NOT.LNOWRITE_COVERS).OR.LSELECT) CALL WRITESURF_PGD_SEAFLUX_n(HPROGRAM,HWRITE)
+IF ((.NOT.LNOWRITE_CANOPY).OR.LSELECT) CALL WRITESURF_SEAFLUX_SBL_n(HPROGRAM,HWRITE)
 !
 !-------------------------------------------------------------------------------
 !
 !         End of IO
 !
 CALL END_IO_SURF_n(HPROGRAM)
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SEAFLUX_N:WRITE_SEAFLUX_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITE_SEAFLUX_N',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE WRITE_SEAFLUX_n

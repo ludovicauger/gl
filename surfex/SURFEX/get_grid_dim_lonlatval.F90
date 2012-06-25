@@ -1,22 +1,4 @@
-!     ##########################
-      MODULE MODI_GET_GRID_DIM_LONLATVAL
-!     ##########################
-INTERFACE
-!
-      SUBROUTINE GET_GRID_DIM_LONLATVAL(KGRID_PAR,PGRID_PAR,ORECT,KDIM1,KDIM2)
-!
-INTEGER,                         INTENT(IN)    :: KGRID_PAR ! size of PGRID_PAR
-REAL,    DIMENSION(KGRID_PAR),   INTENT(IN)    :: PGRID_PAR ! grid parameters
-LOGICAL,                         INTENT(OUT)   :: ORECT     ! T if rectangular grid
-INTEGER,                         INTENT(OUT)   :: KDIM1     ! 1st dimension
-INTEGER,                         INTENT(OUT)   :: KDIM2     ! 2nd dimension
-!
-END SUBROUTINE GET_GRID_DIM_LONLATVAL
-END INTERFACE
-END MODULE MODI_GET_GRID_DIM_LONLATVAL
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE GET_GRID_DIM_LONLATVAL(KGRID_PAR,PGRID_PAR,ORECT,KDIM1,KDIM2)
 !     ##############################################################
 !
@@ -48,6 +30,7 @@ END MODULE MODI_GET_GRID_DIM_LONLATVAL
 !
 USE MODE_GRIDTYPE_LONLATVAL
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -70,7 +53,7 @@ INTEGER:: JX, JY, IL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_GET_GRID_DIM_LONLATVAL:GET_GRID_DIM_LONLATVAL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_GRID_DIM_LONLATVAL',0,ZHOOK_HANDLE)
 ORECT = .TRUE.
 !
 CALL GET_GRIDTYPE_LONLATVAL(PGRID_PAR,KL=IL)
@@ -104,7 +87,7 @@ KDIM2=SUM(V0)
 DEALLOCATE(ZX)
 DEALLOCATE(ZY)
 DEALLOCATE(V0)
-IF (LHOOK) CALL DR_HOOK('MODI_GET_GRID_DIM_LONLATVAL:GET_GRID_DIM_LONLATVAL',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_GRID_DIM_LONLATVAL',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

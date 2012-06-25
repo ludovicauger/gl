@@ -2,9 +2,10 @@ C   Internal function FMI
 C   Stability function for momentum in the unstable regime (ilmo<0)
 c   Reference: Delage Y. and Girard C. BLM 58 (19-31) Eq. 19
 c
-      REAL FUNCTION FMI(Z2,Z02,LZZ02,ILMO2,X,X0)
+      FUNCTION FMI(Z2,Z02,LZZ02,ILMO2,X,X0)
 #include "impnone.h"
 C
+      REAL              ::  FMI
       REAL, INTENT(IN ) :: Z2,Z02,LZZ02,ILMO2
       REAL, INTENT(OUT) :: X,X0
 c
@@ -22,9 +23,10 @@ C   Internal function FHI
 C   Stability function for heat and moisture in the unstable regime (ilmo<0)
 c   Reference: Delage Y. and Girard C. BLM 58 (19-31) Eq. 17
 c
-      REAL FUNCTION FHI(Z2,Z0T2,LZZ0T2,ILMO2,Y,Y0)
+      FUNCTION FHI(Z2,Z0T2,LZZ0T2,ILMO2,Y,Y0)
 #include "impnone.h"
 C
+      REAL              :: FHI
       REAL, INTENT(IN ) :: Z2,Z0T2,LZZ0T2,ILMO2
       REAL, INTENT(OUT) :: Y,Y0
 c
@@ -40,9 +42,10 @@ C   Internal function psi
 C   Stability function for momentum in the stable regime (unsl>0)
 c   Reference :  Y. Delage, BLM, 82 (p23-48) (Eqs.33-37)
 c
-      REAL FUNCTION PSI(Z2,HI2,ILMO2)
+      FUNCTION PSI(Z2,HI2,ILMO2)
 #include "impnone.h"
 C
+      REAL :: PSI
       REAL a,b,c,d
       REAL, INTENT(IN ) :: ILMO2,Z2,HI2
 c

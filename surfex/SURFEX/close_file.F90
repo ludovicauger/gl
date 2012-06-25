@@ -1,18 +1,4 @@
-!     #########################
-      MODULE MODI_CLOSE_FILE
-!     #########################
-INTERFACE
-      SUBROUTINE CLOSE_FILE(HPROGRAM,KUNIT)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
-INTEGER,           INTENT(IN)  :: KUNIT    ! logical unit of file
-!
-END SUBROUTINE CLOSE_FILE
-!
-END INTERFACE
-END MODULE MODI_CLOSE_FILE
-!
-!     #######################################################
+!     #########
       SUBROUTINE CLOSE_FILE(HPROGRAM,KUNIT)
 !     #######################################################
 !
@@ -47,6 +33,19 @@ END MODULE MODI_CLOSE_FILE
 !*       0.    DECLARATIONS
 !              ------------
 !
+#ifdef ASC
+USE MODI_CLOSE_FILE_ASC
+#endif
+#ifdef FA
+USE MODI_CLOSE_FILE_FA
+#endif
+#ifdef OL
+USE MODI_CLOSE_FILE_OL
+#endif
+#ifdef LFI
+USE MODI_CLOSE_FILE_LFI
+#endif
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -64,19 +63,29 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_CLOSE_FILE:CLOSE_FILE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CLOSE_FILE',0,ZHOOK_HANDLE)
 IF (HPROGRAM=='MESONH') THEN
+#ifdef MNH
   CALL CLOSE_FILE_MNH(HPROGRAM,KUNIT)
+#endif
 ELSE IF (HPROGRAM=='OFFLIN') THEN
+#ifdef OL
   CALL CLOSE_FILE_OL(HPROGRAM,KUNIT)
+#endif
 ELSE IF (HPROGRAM=='ASCII ') THEN
+#ifdef ASC
   CALL CLOSE_FILE_ASC(HPROGRAM,KUNIT)
+#endif
 ELSE IF (HPROGRAM=='FA    ') THEN
+#ifdef FA
   CALL CLOSE_FILE_FA(HPROGRAM,KUNIT)
+#endif
 ELSE IF (HPROGRAM=='LFI   ') THEN
+#ifdef LFI
   CALL CLOSE_FILE_LFI(HPROGRAM,KUNIT)
+#endif
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_CLOSE_FILE:CLOSE_FILE',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CLOSE_FILE',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

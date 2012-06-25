@@ -17,28 +17,23 @@
 !!    EXTERNAL
 !!    --------
 !!
-!!     
-!!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
-!!
 !!
 !!    REFERENCE
 !!    ---------
 !!
-!!
 !!    AUTHOR
 !!    ------
-!!
 !!      V. MASSON      *METEO-FRANCE*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!
 !!      original                                                     18/08/97
 !!      05/2008 A.Alias      Add read date and time for a FA initsurfex file
 !!      07/2010 P.Marguinaud use cache + cleaning
 !!      P.Marguinaud 09/2010 Broadcast small parameters
+!!      P.Marguinaud 07/2011 Use YSURFEX_CACHE_IN + cleaning
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -47,9 +42,10 @@
 USE MODI_FMREAD
 !
 USE MODD_IO_SURF_ARO,     ONLY : COUT, CFILE , NLUOUT, CFILETYPE,               &
-                               & NBLOCK, SURFEX_FIELD_BUF_ADD,MYPROC,           &
-                               & SURFEX_FIELD_BUF_GET, SURFEX_SETUP_MPI_XCHG,   &
-                               & SURFEX_FIELD_BUF_EXIST
+                               & NBLOCK, SURFEX_FIELD_BUF_ADD, MYPROC,          &
+                               & SURFEX_FIELD_BUF_GET, SURFEX_MPI_XCHG,         &
+                               & SURFEX_FIELD_BUF_EXIST, YSURFEX_CACHE_IN
+USE MODE_READ_SURF_FA
 !
 !
 IMPLICIT NONE
@@ -71,25 +67,22 @@ INTEGER           :: ILENCH         ! ILENCH : length of comment string
 INTEGER           :: ILEN
 !
 CHARACTER(LEN=16)              :: YRECFM    ! Name of the article to be written
-CHARACTER(LEN=2)               :: YFILETYPE ! MESONH file type
 INTEGER, DIMENSION(3)  :: ITDATE
 LOGICAL :: LLNOREAD
 !-------------------------------------------------------------------------------
-!
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_SURFT0_ARO',0,ZHOOK_HANDLE)
 
 LLNOREAD = NBLOCK > 1
-IF (.NOT.LLNOREAD) LLNOREAD = SURFEX_FIELD_BUF_EXIST(HREC)
+IF (.NOT.LLNOREAD) LLNOREAD = SURFEX_FIELD_BUF_EXIST(YSURFEX_CACHE_IN,HREC)
 
 IF (LLNOREAD) THEN
-  CALL SURFEX_FIELD_BUF_GET(KYEAR,KMONTH,KDAY,PTIME, HREC)
+  CALL SURFEX_FIELD_BUF_GET(YSURFEX_CACHE_IN,KYEAR,KMONTH,KDAY,PTIME,HREC)
   KRESP = 0
   IF (LHOOK) CALL DR_HOOK('READ_SURFT0_ARO',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
-
 
 IF (MYPROC == 1) THEN
 
@@ -109,20 +102,19 @@ IF (MYPROC == 1) THEN
     CALL ERROR_READ(NLUOUT,HREC,KRESP)
   
   ELSEIF (CFILETYPE=='FA') THEN
-    CALL READ_SURFT0_FA(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
+    CALL READ_SURFT_FA(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
     CALL ERROR_READ(NLUOUT,HREC,KRESP)
   END IF
 
 ENDIF
 
-CALL SURFEX_SETUP_MPI_XCHG (KYEAR)
-CALL SURFEX_SETUP_MPI_XCHG (KMONTH)
-CALL SURFEX_SETUP_MPI_XCHG (KDAY)
-CALL SURFEX_SETUP_MPI_XCHG (PTIME)
+CALL SURFEX_MPI_XCHG (KYEAR)
+CALL SURFEX_MPI_XCHG (KMONTH)
+CALL SURFEX_MPI_XCHG (KDAY)
+CALL SURFEX_MPI_XCHG (PTIME)
 
-CALL SURFEX_FIELD_BUF_ADD(KYEAR,KMONTH,KDAY,PTIME, HREC)
+CALL SURFEX_FIELD_BUF_ADD(YSURFEX_CACHE_IN,KYEAR,KMONTH,KDAY,PTIME,HREC)
 
 IF (LHOOK) CALL DR_HOOK('READ_SURFT0_ARO',1,ZHOOK_HANDLE)
 
 END SUBROUTINE READ_SURFT0_ARO
-

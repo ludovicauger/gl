@@ -1,6 +1,6 @@
 SUBROUTINE ESPNHSI_GEOGW(&
  ! --- INPUT -----------------------------------------------------------------
- & CDCONF,KM,KMLOC,KSTA,KEND,LDONEM,&
+ & KM,KMLOC,KSTA,KEND,LDONEM,&
  ! --- INOUT -----------------------------------------------------------------
  & PSPVORG,PSPDIVG,PSPTG,PSPSPG,PSPSPDG,PSPSVDG)  
 
@@ -30,7 +30,6 @@ SUBROUTINE ESPNHSI_GEOGW(&
 !        Explicit arguments :
 !        --------------------
 !         INPUT:
-!          CDCONF    - configuration of work (see doc.)
 !          KM        - Zonal wavenumber
 !          KMLOC     - Zonal wavenumber (DM-local numbering)
 !          KSTA      - first column processed
@@ -63,6 +62,7 @@ SUBROUTINE ESPNHSI_GEOGW(&
 !     --------------
 !       Original: Dec 2007 
 !       I. Santos, I. Martinez: (Mar 2010). Variable map factor for RTM.
+!       K. Yessad (Feb 2012): tests on CDCONF and LL3D in the caller, simplifications.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -72,22 +72,20 @@ USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
 USE YEMDIM   , ONLY : NISNAX
 USE YOMCST   , ONLY : RD       ,RG       ,RCVD     ,RCPD
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
 USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIFACI   ,&
  & SIVP     ,SIHEG    ,SIHEG2   ,SITR     ,SITRA    ,&
- & TDT      ,BETADT   ,VESL     ,&
- & XIDT     ,LIMPF
-USE YEMDYN   , ONLY : ESCGMAP  ,LESIDG
+ & TDT      ,RBTS2    ,LIMPF
+USE YEMDYN   , ONLY : LESIDG
 USE YOMLAP   , ONLY : NVALUE   ,NSE0L 
 USE YEMLAP   , ONLY : RLEPDIM  ,RLEPINM  ,NPME     ,MVALUE
 USE YOMGEM   , ONLY : RSTRET
 USE YOMCVER  , ONLY : LVFE_DBCS,LVFE_DBCT,LVFE_DERIB
+USE SPGEOM_MOD, ONLY : ESCGMAP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMLOC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
@@ -134,8 +132,6 @@ INTEGER(KIND=JPIM) :: IM, IN, IOFF, ISP, ISPCOL, JLEV, JSP, &
 REAL(KIND=JPRB) :: ZBDT, ZBDT2
 REAL(KIND=JPRB) :: ZCOEF, ZCOEG
 
-LOGICAL :: LL3D,LLDOSI
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -158,11 +154,6 @@ IF (LHOOK) CALL DR_HOOK('ESPNHSI_GEOGW',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-LL3D=(NCONF == 1.OR.NCONF == 131.OR.NCONF == 302.OR.NCONF == 401 &
- & .OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801)
-LLDOSI=LL3D.AND.(CDCONF == 'A'.OR.CDCONF == 'I'.OR.&
- & CDCONF == 'S' .OR. CDCONF == 'T')
-
 ! LESIDG: like LSIDG but for ALADIN in the case where:
 !  - large domain where the variations of the mapping factor M are large.
 !  - type of projections where M is quasi constant on a latitude and
@@ -175,76 +166,129 @@ IF (LIMPF) CALL ABOR1(' ESPNHSI_GEOGW: LIMPF=T not yet available in ALADIN')
 !*       1.    MEMORY TRANSFER.
 !              ----------------
 
-IF (LL3D) THEN
-  IF (LIMPF) ZZSPVORG(1:NFLEVG,KSTA:KEND)=&
-   & PSPVORG(1:NFLEVG,KSTA:KEND)
-  ZZSPDIVG(1:NFLEVG,KSTA:KEND)=PSPDIVG(1:NFLEVG,KSTA:KEND)
-  ZZSPTG  (1:NFLEVG,KSTA:KEND)=PSPTG  (1:NFLEVG,KSTA:KEND)
-  ZZSPSPG (         KSTA:KEND)=PSPSPG (         KSTA:KEND)
-  ZZSPSPDG(1:NFLEVG,KSTA:KEND)=PSPSPDG(1:NFLEVG,KSTA:KEND)
-  ZZSPSVDG(1:NFLEVG,KSTA:KEND)=PSPSVDG(1:NFLEVG,KSTA:KEND)
-ENDIF
+IF (LIMPF) ZZSPVORG(1:NFLEVG,KSTA:KEND)=PSPVORG(1:NFLEVG,KSTA:KEND)
+ZZSPDIVG(1:NFLEVG,KSTA:KEND)=PSPDIVG(1:NFLEVG,KSTA:KEND)
+ZZSPTG  (1:NFLEVG,KSTA:KEND)=PSPTG  (1:NFLEVG,KSTA:KEND)
+ZZSPSPG (         KSTA:KEND)=PSPSPG (         KSTA:KEND)
+ZZSPSPDG(1:NFLEVG,KSTA:KEND)=PSPSPDG(1:NFLEVG,KSTA:KEND)
+ZZSPSVDG(1:NFLEVG,KSTA:KEND)=PSPSVDG(1:NFLEVG,KSTA:KEND)
 
 !     ------------------------------------------------------------------
 
 !*       2.    SEMI-IMPLICIT SPECTRAL COMPUTATIONS.
 !              ------------------------------------
 
-IF (LLDOSI) THEN
+!*        2.1  Preliminary initialisations.
  
-  !*        2.1  Preliminary initialisations.
- 
-  IF (LDONEM) THEN
-    IOFF=NPTRSVF(MYSETV)-1
+IF (LDONEM) THEN
+  IOFF=NPTRSVF(MYSETV)-1
+ELSE
+  IOFF=NPTRSV(MYSETV)-1
+ENDIF
+ISPCOL=KEND-KSTA+1
+
+ZBDT=RBTS2*TDT
+ZBDT2=(ZBDT*RSTRET)**2
+
+!*        2.2  Set up helper arrays for implicit Coriolis case.
+
+! LIMPF=T not yet coded in ALADIN.
+
+!*        2.3  Computes right-hand side of Helmholtz equation.
+
+!        Compute (sivderi+1) ZZSPTG, (sivderi+1) ZZSPSPDG,
+!        sivderi(sivderi+1) ZZSPSPDG.
+
+! Constant upper BC; constant lower BC.
+ZIN(1:NFLEVG,KSTA:KEND)=ZZSPTG(1:NFLEVG,KSTA:KEND)
+ZIN(0,KSTA:KEND)=ZIN(1,KSTA:KEND)
+ZIN(NFLEVG+1,KSTA:KEND)=ZIN(NFLEVG,KSTA:KEND)
+CALL SIVDERI(ISPCOL,1,LDVDERIB=LVFE_DERIB,LDBCS=LVFE_DBCS,LDBCT=LVFE_DBCT, &
+ & PSPIN=ZIN,PSPOUT=ZW1)
+
+! Constant upper BC; lower BC=0 (OK at least for (NPDVAR,NVDVAR)=(3,5)).
+! k.y.: I don't know what lower BC to put if (NPDVAR,NVDVAR)/=(3,5).
+ZIN(1:NFLEVG,KSTA:KEND)=ZZSPSPDG(1:NFLEVG,KSTA:KEND)
+ZIN(0,KSTA:KEND)=ZIN(1,KSTA:KEND)
+ZIN(NFLEVG+1,KSTA:KEND)=0.0_JPRB
+CALL SIVDERI(ISPCOL,1,LDVDERIB=LVFE_DERIB,LDBCS=LVFE_DBCS,LDBCT=LVFE_DBCT, &
+ & PSPIN=ZIN,PSPOUT=ZW2)
+
+! Constant upper BC; lower BC=0 (OK at least for (NPDVAR,NVDVAR)=(3,5)).
+! k.y.: I don't know what lower BC to put if (NPDVAR,NVDVAR)/=(3,5).
+ZIN(1:NFLEVG,KSTA:KEND)=ZW2(1:NFLEVG,KSTA:KEND)
+ZIN(0,KSTA:KEND)=ZIN(1,KSTA:KEND)
+ZIN(NFLEVG+1,KSTA:KEND)=0.0_JPRB
+CALL SIVDERI(ISPCOL,0,LDVDERIB=LVFE_DERIB,LDBCS=LVFE_DBCS,LDBCT=LVFE_DBCT, &
+ & PSPIN=ZIN,PSPOUT=ZW3)
+
+!        Compute D'** and g*W**.
+
+DO JLEV=1,NFLEVG
+!cdir nodep
+  DO JSP=KSTA,KEND
+    IN=NVALUE(JSP+IOFF)
+    IM=MVALUE(JSP+IOFF)
+    ISP=NPME(IM)+IN
+    ZD_STST(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)-ZBDT*RLEPDIM(ISP)* &
+     & (RD*SITR*ZZSPSPG(JSP)+RD*ZZSPTG(JLEV,JSP)+ZW2(JLEV,JSP))
+    ZGW_STST(JLEV,JSP)=ZZSPSVDG(JLEV,JSP)+ZBDT*(RG*RG/(RD*SITRA))* &
+     & (RD*ZW1(JLEV,JSP)+ZW3(JLEV,JSP))
+  ENDDO
+ENDDO
+  
+!        Compute the RHS
+
+! BC OK at least for (NPDVAR,NVDVAR)=(3,5), for term ZZSPSVDG.
+! k.y.: I don't know what lower BC to put if (NPDVAR,NVDVAR)/=(3,5).
+ZIN(1:NFLEVG,KSTA:KEND)=ZGW_STST(1:NFLEVG,KSTA:KEND)
+ZIN(0,KSTA:KEND)=ZZSPSVDG(1,KSTA:KEND)+ZBDT*(RG*RG/SITRA)*ZZSPTG(1,KSTA:KEND)
+ZIN(NFLEVG+1,KSTA:KEND)=ZBDT*(RG*RG/SITRA)*ZZSPTG(NFLEVG,KSTA:KEND)
+CALL SIVDERI(ISPCOL,0,LDVDERIB=LVFE_DERIB,LDBCS=LVFE_DBCS,LDBCT=LVFE_DBCT, &
+ & PSPIN=ZIN,PSPOUT=ZW1)
+
+ZCOEF=((RD*SITR)/(RCVD*SITRA))+1.0_JPRB
+DO JLEV=1,NFLEVG
+!cdir nodep
+  DO JSP=KSTA,KEND
+    ZW2(JLEV,JSP)=ZBDT*(ZCOEF*ZW1(JLEV,JSP)+ZGW_STST(JLEV,JSP))
+  ENDDO
+ENDDO
+  
+CALL MXMAOP(SIFACI,1,NFLEVG,ZW2(1:NFLEVG,KSTA:KEND),1,NFLEVG,ZSDIV,1,NFLEVG, &
+ & NFLEVG,NFLEVG,ISPCOL)
+
+IF (LESIDG) THEN
+  !  km such as "n always >0": zsdiv=rlepinm*zd_stst-zbdt*zsdiv
+  !  km such as "n can be 0": zsdiv=zd_stst-zbdt*rlepdim*zsdiv
+  IF (KM > 0) THEN
+    DO JLEV=1,NFLEVG
+      DO JSP=KSTA,KEND
+        IN=NVALUE(JSP+IOFF)
+        IM=MVALUE(JSP+IOFF)
+        ISP=NPME(IM)+IN
+        ZSDIV(JLEV,JSP)=RLEPINM(ISP)*ZD_STST(JLEV,JSP)&
+         & -ZBDT*ZSDIV(JLEV,JSP)
+      ENDDO
+    ENDDO
   ELSE
-    IOFF=NPTRSV(MYSETV)-1
+    DO JLEV=1,NFLEVG
+      DO JSP=KSTA,KEND
+        IN=NVALUE(JSP+IOFF)
+        IM=MVALUE(JSP+IOFF)
+        ISP=NPME(IM)+IN
+        ZSDIV(JLEV,JSP)=ZD_STST(JLEV,JSP)&
+         & -ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
+      ENDDO
+    ENDDO
   ENDIF
-  ISPCOL=KEND-KSTA+1
+  DO JN=0,NSMAX
+    ZPD(JN)=ESCGMAP(1)
+    ZPE(JN)=ESCGMAP(2)
+    ZPF(JN)=ESCGMAP(3)
+  ENDDO
 
-  IF (LSLAG) THEN
-    IF (LTWOTL) THEN
-      ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*BETADT*(1.0_JPRB+XIDT)
-    ELSE
-      ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*BETADT
-    ENDIF
-  ELSE
-    ZBDT=0.5_JPRB*TDT*BETADT
-  ENDIF
-  ZBDT2=(ZBDT*RSTRET)**2
-
-  !*        2.2  Set up helper arrays for implicit Coriolis case.
-
-  ! LIMPF=T not yet coded in ALADIN.
-
-  !*        2.3  Computes right-hand side of Helmholtz equation.
-
-  !        Compute (sivderi+1) ZZSPTG, (sivderi+1) ZZSPSPDG,
-  !        sivderi(sivderi+1) ZZSPSPDG.
-
-  ! Constant upper BC; constant lower BC.
-  ZIN(1:NFLEVG,KSTA:KEND)=ZZSPTG(1:NFLEVG,KSTA:KEND)
-  ZIN(0,KSTA:KEND)=ZIN(1,KSTA:KEND)
-  ZIN(NFLEVG+1,KSTA:KEND)=ZIN(NFLEVG,KSTA:KEND)
-  CALL SIVDERI(ISPCOL,1,LDVDERIB=LVFE_DERIB,LDBCS=LVFE_DBCS,LDBCT=LVFE_DBCT, &
-   & PSPIN=ZIN,PSPOUT=ZW1)
-
-  ! Constant upper BC; lower BC=0 (OK at least for (NPDVAR,NVDVAR)=(3,5)).
-  ! k.y.: I don't know what lower BC to put if (NPDVAR,NVDVAR)/=(3,5).
-  ZIN(1:NFLEVG,KSTA:KEND)=ZZSPSPDG(1:NFLEVG,KSTA:KEND)
-  ZIN(0,KSTA:KEND)=ZIN(1,KSTA:KEND)
-  ZIN(NFLEVG+1,KSTA:KEND)=0.0_JPRB
-  CALL SIVDERI(ISPCOL,1,LDVDERIB=LVFE_DERIB,LDBCS=LVFE_DBCS,LDBCT=LVFE_DBCT, &
-   & PSPIN=ZIN,PSPOUT=ZW2)
-
-  ! Constant upper BC; lower BC=0 (OK at least for (NPDVAR,NVDVAR)=(3,5)).
-  ! k.y.: I don't know what lower BC to put if (NPDVAR,NVDVAR)/=(3,5).
-  ZIN(1:NFLEVG,KSTA:KEND)=ZW2(1:NFLEVG,KSTA:KEND)
-  ZIN(0,KSTA:KEND)=ZIN(1,KSTA:KEND)
-  ZIN(NFLEVG+1,KSTA:KEND)=0.0_JPRB
-  CALL SIVDERI(ISPCOL,0,LDVDERIB=LVFE_DERIB,LDBCS=LVFE_DBCS,LDBCT=LVFE_DBCT, &
-   & PSPIN=ZIN,PSPOUT=ZW3)
-
-  !        Compute D'** and g*W**.
+ELSE
 
   DO JLEV=1,NFLEVG
 !cdir nodep
@@ -252,65 +296,73 @@ IF (LLDOSI) THEN
       IN=NVALUE(JSP+IOFF)
       IM=MVALUE(JSP+IOFF)
       ISP=NPME(IM)+IN
-      ZD_STST(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)-ZBDT*RLEPDIM(ISP)* &
-       & (RD*SITR*ZZSPSPG(JSP)+RD*ZZSPTG(JLEV,JSP)+ZW2(JLEV,JSP))
-      ZGW_STST(JLEV,JSP)=ZZSPSVDG(JLEV,JSP)+ZBDT*(RG*RG/(RD*SITRA))* &
-       & (RD*ZW1(JLEV,JSP)+ZW3(JLEV,JSP))
+      ZSDIV(JLEV,JSP)=ZD_STST(JLEV,JSP)-ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
     ENDDO
   ENDDO
-  
-  !        Compute the RHS
 
-  ! BC OK at least for (NPDVAR,NVDVAR)=(3,5), for term ZZSPSVDG.
-  ! k.y.: I don't know what lower BC to put if (NPDVAR,NVDVAR)/=(3,5).
-  ZIN(1:NFLEVG,KSTA:KEND)=ZGW_STST(1:NFLEVG,KSTA:KEND)
-  ZIN(0,KSTA:KEND)=ZZSPSVDG(1,KSTA:KEND)+ZBDT*(RG*RG/SITRA)*ZZSPTG(1,KSTA:KEND)
-  ZIN(NFLEVG+1,KSTA:KEND)=ZBDT*(RG*RG/SITRA)*ZZSPTG(NFLEVG,KSTA:KEND)
-  CALL SIVDERI(ISPCOL,0,LDVDERIB=LVFE_DERIB,LDBCS=LVFE_DBCS,LDBCT=LVFE_DBCT, &
-   & PSPIN=ZIN,PSPOUT=ZW1)
+ENDIF
 
-  ZCOEF=((RD*SITR)/(RCVD*SITRA))+1.0_JPRB
-  DO JLEV=1,NFLEVG
-!cdir nodep
-    DO JSP=KSTA,KEND
-      ZW2(JLEV,JSP)=ZBDT*(ZCOEF*ZW1(JLEV,JSP)+ZGW_STST(JLEV,JSP))
-    ENDDO
-  ENDDO
-  
-  CALL MXMAOP(SIFACI,1,NFLEVG,ZW2(1:NFLEVG,KSTA:KEND),1,NFLEVG,ZSDIV,1,NFLEVG, &
-   & NFLEVG,NFLEVG,ISPCOL)
+! some LIMPF=T code here: LIMPF=T not yet coded in ALADIN.
 
-  IF (LESIDG) THEN
-    !  km such as "n always >0": zsdiv=rlepinm*zd_stst-zbdt*zsdiv
-    !  km such as "n can be 0": zsdiv=zd_stst-zbdt*rlepdim*zsdiv
-    IF (KM > 0) THEN
-      DO JLEV=1,NFLEVG
-        DO JSP=KSTA,KEND
-          IN=NVALUE(JSP+IOFF)
-          IM=MVALUE(JSP+IOFF)
-          ISP=NPME(IM)+IN
-          ZSDIV(JLEV,JSP)=RLEPINM(ISP)*ZD_STST(JLEV,JSP)&
-           & -ZBDT*ZSDIV(JLEV,JSP)
-        ENDDO
-      ENDDO
-    ELSE
-      DO JLEV=1,NFLEVG
-        DO JSP=KSTA,KEND
-          IN=NVALUE(JSP+IOFF)
-          IM=MVALUE(JSP+IOFF)
-          ISP=NPME(IM)+IN
-          ZSDIV(JLEV,JSP)=ZD_STST(JLEV,JSP)&
-           & -ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
-        ENDDO
-      ENDDO
-    ENDIF
-    DO JN=0,NSMAX
-      ZPD(JN)=ESCGMAP(1)
-      ZPE(JN)=ESCGMAP(2)
-      ZPF(JN)=ESCGMAP(3)
-    ENDDO
+!*        2.4  Solve Helmholtz equation
 
+!        Current space --> vertical eigenmodes space.
+
+CALL MXMAOP(SIMI,1,NFLEVG,ZSDIV,1,NFLEVG,ZSDIVP,1,NFLEVG,&
+ & NFLEVG,NFLEVG,ISPCOL)
+
+IF (LESIDG) THEN
+  ! - memory transfer zsdivp -> zsdivpl
+  ! - km such as "n always >0": call to MXTURS, result in zspdivpl
+  ! - km such as "n can be 0": two calls to MXTURE, result in zspdivpl
+  ! - memory transfer zspdivpl -> zspdivp
+  IS0=NSE0L(KMLOC)
+  IS02=0
+  IF (KM == 0) THEN
+    II = 2
   ELSE
+    II = 4
+  ENDIF
+  ZSDIVPL(:,:,:)=0.0_JPRB
+  ZSPDIVPL(:,:,:)=0.0_JPRB
+
+  DO JN=0,NISNAX(KM)
+    ISE=KSTA+4*JN
+    ZSDIVPL(:,JN,1:4)=ZSDIVP(:,ISE:ISE+3)
+  ENDDO
+  IF (KM > 0) THEN
+
+    !               Inversion of a symmetric matrix.
+
+    CALL MXTURS(NISNAX(KM)+1,NFLEVG,NFLEVG,II,&
+     & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
+     & ZSDIVPL,ZSPDIVPL)
+  ELSE
+
+    !               Inversion of a non-symmetric matrix.
+
+    CALL MXTURE(NISNAX(KM)+1,NFLEVG,NFLEVG,II,-2,.TRUE.,&
+     & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
+     & ZSDIVPL,ZSPDIVPL)
+    CALL MXTURE(NISNAX(KM)+1,NFLEVG,NFLEVG,II,3,.FALSE.,&
+     & SIHEG(1,IS0+1,1),SIHEG2(1,IS02+1,2),&
+     & SIHEG2(1,IS02+1,3),ZSDIVPL,ZSPDIVPL)
+  ENDIF
+
+  DO JN=0,NISNAX(KM)
+    ISE=KSTA+4*JN
+    ZSPDIVP(:,ISE:ISE+3)=ZSPDIVPL(:,JN,1:4)
+  ENDDO
+ELSE
+
+  !             Case with NO Stretching :
+
+  IF (LIMPF) THEN
+    ! LIMPF not yet coded in ALADIN.
+  ELSE
+
+    !                 Inversion of a diagonal system (Helmholtz equation)
+    !                 --> (SIMI*DIVprim(t+dt)).
 
     DO JLEV=1,NFLEVG
 !cdir nodep
@@ -318,235 +370,156 @@ IF (LLDOSI) THEN
         IN=NVALUE(JSP+IOFF)
         IM=MVALUE(JSP+IOFF)
         ISP=NPME(IM)+IN
-        ZSDIV(JLEV,JSP)=ZD_STST(JLEV,JSP)-ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
+        ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
+         & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
       ENDDO
     ENDDO
-
   ENDIF
+ENDIF
 
-  ! some LIMPF=T code here: LIMPF=T not yet coded in ALADIN.
+!           Vertical eigenmodes space --> current space.
 
-  !*        2.4  Solve Helmholtz equation
+CALL MXMAOP(SIMO,1,NFLEVG,ZSPDIVP,1,NFLEVG,ZZSPDIVG,1,&
+ & NFLEVG,NFLEVG,NFLEVG,ISPCOL)
 
-  !        Current space --> vertical eigenmodes space.
+IF (LESIDG) THEN
+  ! - set zsdivpl and zspdivpl to zero.
+  ! - memory transfer zzspdivg -> zsdivpl
+  ! - call to MXPTMA: zspdivpl=(M**2)*zsdivpl
+  ! - zhelp=zsdivpl
+  ZSDIVPL(:,:,:)=0.0_JPRB
+  ZSPDIVPL(:,:,:)=0.0_JPRB
 
-  CALL MXMAOP(SIMI,1,NFLEVG,ZSDIV,1,NFLEVG,ZSDIVP,1,NFLEVG,&
-   & NFLEVG,NFLEVG,ISPCOL)
+  !           Reorganisation of ZSDIVP (Back to the USSR)
 
-  IF (LESIDG) THEN
-    ! - memory transfer zsdivp -> zsdivpl
-    ! - km such as "n always >0": call to MXTURS, result in zspdivpl
-    ! - km such as "n can be 0": two calls to MXTURE, result in zspdivpl
-    ! - memory transfer zspdivpl -> zspdivp
-    IS0=NSE0L(KMLOC)
-    IS02=0
-    IF (KM == 0) THEN
-      II = 2
-    ELSE
-      II = 4
-    ENDIF
-    ZSDIVPL(:,:,:)=0.0_JPRB
-    ZSPDIVPL(:,:,:)=0.0_JPRB
+  DO JN=0,NISNAX(KM)
+    ISE=KSTA+4*JN
+    ZSDIVPL(:,JN,1:4)=ZZSPDIVG(:,ISE:ISE+3)
+  ENDDO
 
-    DO JN=0,NISNAX(KM)
-      ISE=KSTA+4*JN
-      ZSDIVPL(:,JN,1:4)=ZSDIVP(:,ISE:ISE+3)
-    ENDDO
-    IF (KM > 0) THEN
+  !        ZSPDIV=(DIVprim(t+dt)) --> ZPSPDIVG=(GMBAR**2 * DIVprim(t+dt)).
 
-      !               Inversion of a symmetric matrix.
+  CALL MXPTMA(NISNAX(KM)+1,NFLEVG,NFLEVG,II,&
+   & ZPD, ZPE,ZPF, ZPE,ZPF,&
+   & ZSDIVPL,ZSPDIVPL)
 
-      CALL MXTURS(NISNAX(KM)+1,NFLEVG,NFLEVG,II,&
-       & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
-       & ZSDIVPL,ZSPDIVPL)
-    ELSE
+  !           Reorganisation of ZSPDIVPL
 
-      !               Inversion of a non-symmetric matrix.
+  DO JN=0,NISNAX(KM)
+    ISE=KSTA+4*JN
+    ZHELP(:,ISE:ISE+3)=ZSPDIVPL(:,JN,1:4)
+  ENDDO
 
-      CALL MXTURE(NISNAX(KM)+1,NFLEVG,NFLEVG,II,-2,.TRUE.,&
-       & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
-       & ZSDIVPL,ZSPDIVPL)
-      CALL MXTURE(NISNAX(KM)+1,NFLEVG,NFLEVG,II,3,.FALSE.,&
-       & SIHEG(1,IS0+1,1),SIHEG2(1,IS02+1,2),&
-       & SIHEG2(1,IS02+1,3),ZSDIVPL,ZSPDIVPL)
-    ENDIF
+ELSE
 
-    DO JN=0,NISNAX(KM)
-      ISE=KSTA+4*JN
-      ZSPDIVP(:,ISE:ISE+3)=ZSPDIVPL(:,JN,1:4)
-    ENDDO
-  ELSE
-
-    !             Case with NO Stretching :
-
-    IF (LIMPF) THEN
-      ! LIMPF not yet coded in ALADIN.
-    ELSE
-
-      !                 Inversion of a diagonal system (Helmholtz equation)
-      !                 --> (SIMI*DIVprim(t+dt)).
-
-      DO JLEV=1,NFLEVG
-!cdir nodep
-        DO JSP=KSTA,KEND
-          IN=NVALUE(JSP+IOFF)
-          IM=MVALUE(JSP+IOFF)
-          ISP=NPME(IM)+IN
-          ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
-           & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
-        ENDDO
-      ENDDO
-    ENDIF
-  ENDIF
-
-  !           Vertical eigenmodes space --> current space.
-
-  CALL MXMAOP(SIMO,1,NFLEVG,ZSPDIVP,1,NFLEVG,ZZSPDIVG,1,&
-   & NFLEVG,NFLEVG,NFLEVG,ISPCOL)
-
-  IF (LESIDG) THEN
-    ! - set zsdivpl and zspdivpl to zero.
-    ! - memory transfer zzspdivg -> zsdivpl
-    ! - call to MXPTMA: zspdivpl=(M**2)*zsdivpl
-    ! - zhelp=zsdivpl
-    ZSDIVPL(:,:,:)=0.0_JPRB
-    ZSPDIVPL(:,:,:)=0.0_JPRB
-
-    !           Reorganisation of ZSDIVP (Back to the USSR)
-
-    DO JN=0,NISNAX(KM)
-      ISE=KSTA+4*JN
-      ZSDIVPL(:,JN,1:4)=ZZSPDIVG(:,ISE:ISE+3)
-    ENDDO
-
-    !        ZSPDIV=(DIVprim(t+dt)) --> ZPSPDIVG=(GMBAR**2 * DIVprim(t+dt)).
-
-    CALL MXPTMA(NISNAX(KM)+1,NFLEVG,NFLEVG,II,&
-     & ZPD, ZPE,ZPF, ZPE,ZPF,&
-     & ZSDIVPL,ZSPDIVPL)
-
-    !           Reorganisation of ZSPDIVPL
-
-    DO JN=0,NISNAX(KM)
-      ISE=KSTA+4*JN
-      ZHELP(:,ISE:ISE+3)=ZSPDIVPL(:,JN,1:4)
-    ENDDO
-
-  ELSE
-
-    !       ZZSPDIVG=(DIVprim(t+dt)) --> ZHELP=(GMBAR**2 * DIVprim(t+dt)) .
-    !       where GMBAR=max(M)
-
-    DO JLEV=1,NFLEVG
-!cdir nodep
-      DO JSP=KSTA,KEND
-        ZHELP(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)*RSTRET*RSTRET
-      ENDDO
-    ENDDO
-
-  ENDIF
-
-  !*       2.5  Increment g*w.
-
-  CALL SITNU(1,NFLEVG,ZHELP,ZST,ZSP,ISPCOL)
+  !       ZZSPDIVG=(DIVprim(t+dt)) --> ZHELP=(GMBAR**2 * DIVprim(t+dt)) .
+  !       where GMBAR=max(M)
 
   DO JLEV=1,NFLEVG
 !cdir nodep
     DO JSP=KSTA,KEND
-      ZW1(JLEV,JSP)=ZSP(JSP)-(RCPD/(RD*SITR))*ZST(JLEV,JSP)
+      ZHELP(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)*RSTRET*RSTRET
     ENDDO
   ENDDO
-
-  ! Upper BC: ZST=0; lower BC: ZW1=0.
-  ZIN(1:NFLEVG,KSTA:KEND)=ZW1(1:NFLEVG,KSTA:KEND)
-  ZIN(0,KSTA:KEND)=ZSP(KSTA:KEND)
-  ZIN(NFLEVG+1,KSTA:KEND)=0.0_JPRB
-  CALL SIVDERI(ISPCOL,2,LDVDERIB=LVFE_DERIB,LDBCS=LVFE_DBCS,LDBCT=LVFE_DBCT, &
-   & PSPIN=ZIN,PSPOUT=ZW3)
-
-  ! Constant upper BC; constant lower BC.
-  ZIN(1:NFLEVG,KSTA:KEND)=ZHELP(1:NFLEVG,KSTA:KEND)
-  ZIN(0,KSTA:KEND)=ZIN(1,KSTA:KEND)
-  ZIN(NFLEVG+1,KSTA:KEND)=ZIN(NFLEVG,KSTA:KEND)
-  CALL SIVDERI(ISPCOL,1,LDVDERIB=LVFE_DERIB,LDBCS=LVFE_DBCS,LDBCT=LVFE_DBCT, &
-   & PSPIN=ZIN,PSPOUT=ZW2)
-
-  ZCOEF=(RG*RG*RD*SITR)/(RCVD*SITRA)
-  ZCOEG=(RG*RG*SITR)/SITRA
-  DO JLEV=1,NFLEVG
-!cdir nodep
-    DO JSP=KSTA,KEND
-      ZW2(JLEV,JSP)=ZGW_STST(JLEV,JSP) &
-       & -ZBDT*ZBDT*(ZCOEF*ZW2(JLEV,JSP)-ZCOEG*ZW3(JLEV,JSP))
-    ENDDO
-  ENDDO
-
-  CALL MXMAOP(SIFACI,1,NFLEVG,ZW2(1:NFLEVG,KSTA:KEND),1,NFLEVG, &
-   & ZZSPSVDG,1,NFLEVG,NFLEVG,NFLEVG,ISPCOL)
-
-  !*       2.6  Increment Phi.
-
-  DO JLEV=1,NFLEVG
-!cdir nodep
-    DO JSP=KSTA,KEND
-      ZZSPSPDG(JLEV,JSP)=ZZSPSPDG(JLEV,JSP) &
-       & +ZBDT*(ZZSPSVDG(JLEV,JSP)+RD*SITR*ZW1(JLEV,JSP))
-    ENDDO
-  ENDDO
-
-  !*       2.7  Increment Temperature.
-
-  ! Constant upper BC; lower BC=0 (OK at least for (NPDVAR,NVDVAR)=(3,5)).
-  ! k.y.: I don't know what lower BC to put if (NPDVAR,NVDVAR)/=(3,5).
-  ZIN(1:NFLEVG,KSTA:KEND)=ZZSPSVDG(1:NFLEVG,KSTA:KEND)
-  ZIN(0,KSTA:KEND)=ZIN(1,KSTA:KEND)
-  ZIN(NFLEVG+1,KSTA:KEND)=0.0_JPRB
-  CALL SIVDERI(ISPCOL,1,LDVDERIB=LVFE_DERIB,LDBCS=LVFE_DBCS,LDBCT=LVFE_DBCT, &
-   & PSPIN=ZIN,PSPOUT=ZST)
-
-  ZCOEF=RD*SITR/RCVD
-  ZCOEG=1.0_JPRB/(RD*SITRA)
-  DO JLEV=1,NFLEVG
-!cdir nodep
-    DO JSP=KSTA,KEND
-      ZST(JLEV,JSP)=ZCOEF*(ZHELP(JLEV,JSP)-ZCOEG*ZST(JLEV,JSP))
-    ENDDO
-  ENDDO
-
-  DO JLEV=1,NFLEVG
-!cdir nodep
-    DO JSP=KSTA,KEND
-      ZZSPTG(JLEV,JSP)=ZZSPTG(JLEV,JSP)-ZBDT*ZST(JLEV,JSP)
-    ENDDO
-  ENDDO
-
-  !*       2.8  Increment surface pressure.
-
-!cdir nodep
-  DO JSP=KSTA,KEND
-    ZZSPSPG(JSP)=ZZSPSPG(JSP)-ZBDT*ZSP(JSP)
-  ENDDO
-
-  !*       2.9  Increment vorticity
-
-  ! LIMPF=T not yet coded in ALADIN.
 
 ENDIF
+
+!*       2.5  Increment g*w.
+
+CALL SITNU(1,NFLEVG,ZHELP,ZST,ZSP,ISPCOL)
+
+DO JLEV=1,NFLEVG
+!cdir nodep
+  DO JSP=KSTA,KEND
+    ZW1(JLEV,JSP)=ZSP(JSP)-(RCPD/(RD*SITR))*ZST(JLEV,JSP)
+  ENDDO
+ENDDO
+
+! Upper BC: ZST=0; lower BC: ZW1=0.
+ZIN(1:NFLEVG,KSTA:KEND)=ZW1(1:NFLEVG,KSTA:KEND)
+ZIN(0,KSTA:KEND)=ZSP(KSTA:KEND)
+ZIN(NFLEVG+1,KSTA:KEND)=0.0_JPRB
+CALL SIVDERI(ISPCOL,2,LDVDERIB=LVFE_DERIB,LDBCS=LVFE_DBCS,LDBCT=LVFE_DBCT, &
+ & PSPIN=ZIN,PSPOUT=ZW3)
+
+! Constant upper BC; constant lower BC.
+ZIN(1:NFLEVG,KSTA:KEND)=ZHELP(1:NFLEVG,KSTA:KEND)
+ZIN(0,KSTA:KEND)=ZIN(1,KSTA:KEND)
+ZIN(NFLEVG+1,KSTA:KEND)=ZIN(NFLEVG,KSTA:KEND)
+CALL SIVDERI(ISPCOL,1,LDVDERIB=LVFE_DERIB,LDBCS=LVFE_DBCS,LDBCT=LVFE_DBCT, &
+ & PSPIN=ZIN,PSPOUT=ZW2)
+
+ZCOEF=(RG*RG*RD*SITR)/(RCVD*SITRA)
+ZCOEG=(RG*RG*SITR)/SITRA
+DO JLEV=1,NFLEVG
+!cdir nodep
+  DO JSP=KSTA,KEND
+    ZW2(JLEV,JSP)=ZGW_STST(JLEV,JSP) &
+     & -ZBDT*ZBDT*(ZCOEF*ZW2(JLEV,JSP)-ZCOEG*ZW3(JLEV,JSP))
+  ENDDO
+ENDDO
+
+CALL MXMAOP(SIFACI,1,NFLEVG,ZW2(1:NFLEVG,KSTA:KEND),1,NFLEVG, &
+ & ZZSPSVDG,1,NFLEVG,NFLEVG,NFLEVG,ISPCOL)
+
+!*       2.6  Increment Phi.
+
+DO JLEV=1,NFLEVG
+!cdir nodep
+  DO JSP=KSTA,KEND
+    ZZSPSPDG(JLEV,JSP)=ZZSPSPDG(JLEV,JSP) &
+     & +ZBDT*(ZZSPSVDG(JLEV,JSP)+RD*SITR*ZW1(JLEV,JSP))
+  ENDDO
+ENDDO
+
+!*       2.7  Increment Temperature.
+
+! Constant upper BC; lower BC=0 (OK at least for (NPDVAR,NVDVAR)=(3,5)).
+! k.y.: I don't know what lower BC to put if (NPDVAR,NVDVAR)/=(3,5).
+ZIN(1:NFLEVG,KSTA:KEND)=ZZSPSVDG(1:NFLEVG,KSTA:KEND)
+ZIN(0,KSTA:KEND)=ZIN(1,KSTA:KEND)
+ZIN(NFLEVG+1,KSTA:KEND)=0.0_JPRB
+CALL SIVDERI(ISPCOL,1,LDVDERIB=LVFE_DERIB,LDBCS=LVFE_DBCS,LDBCT=LVFE_DBCT, &
+ & PSPIN=ZIN,PSPOUT=ZST)
+
+ZCOEF=RD*SITR/RCVD
+ZCOEG=1.0_JPRB/(RD*SITRA)
+DO JLEV=1,NFLEVG
+!cdir nodep
+  DO JSP=KSTA,KEND
+    ZST(JLEV,JSP)=ZCOEF*(ZHELP(JLEV,JSP)-ZCOEG*ZST(JLEV,JSP))
+  ENDDO
+ENDDO
+
+DO JLEV=1,NFLEVG
+!cdir nodep
+  DO JSP=KSTA,KEND
+    ZZSPTG(JLEV,JSP)=ZZSPTG(JLEV,JSP)-ZBDT*ZST(JLEV,JSP)
+  ENDDO
+ENDDO
+
+!*       2.8  Increment surface pressure.
+
+!cdir nodep
+DO JSP=KSTA,KEND
+  ZZSPSPG(JSP)=ZZSPSPG(JSP)-ZBDT*ZSP(JSP)
+ENDDO
+
+!*       2.9  Increment vorticity
+
+! LIMPF=T not yet coded in ALADIN.
 
 !     ------------------------------------------------------------------
 
 !*       3.    MEMORY TRANSFER.
 !              ----------------
 
-IF (LL3D) THEN
-  IF (LIMPF) PSPVORG(1:NFLEVG,KSTA:KEND)=&
-   & ZZSPVORG(1:NFLEVG,KSTA:KEND)
-  PSPDIVG(1:NFLEVG,KSTA:KEND)=ZZSPDIVG(1:NFLEVG,KSTA:KEND)
-  PSPTG  (1:NFLEVG,KSTA:KEND)=ZZSPTG  (1:NFLEVG,KSTA:KEND)
-  PSPSPG (         KSTA:KEND)=ZZSPSPG (         KSTA:KEND)
-  PSPSPDG(1:NFLEVG,KSTA:KEND)=ZZSPSPDG(1:NFLEVG,KSTA:KEND)
-  PSPSVDG(1:NFLEVG,KSTA:KEND)=ZZSPSVDG(1:NFLEVG,KSTA:KEND)
-ENDIF
+IF (LIMPF) PSPVORG(1:NFLEVG,KSTA:KEND)=ZZSPVORG(1:NFLEVG,KSTA:KEND)
+PSPDIVG(1:NFLEVG,KSTA:KEND)=ZZSPDIVG(1:NFLEVG,KSTA:KEND)
+PSPTG  (1:NFLEVG,KSTA:KEND)=ZZSPTG  (1:NFLEVG,KSTA:KEND)
+PSPSPG (         KSTA:KEND)=ZZSPSPG (         KSTA:KEND)
+PSPSPDG(1:NFLEVG,KSTA:KEND)=ZZSPSPDG(1:NFLEVG,KSTA:KEND)
+PSPSVDG(1:NFLEVG,KSTA:KEND)=ZZSPSVDG(1:NFLEVG,KSTA:KEND)
 
 !     ------------------------------------------------------------------
 

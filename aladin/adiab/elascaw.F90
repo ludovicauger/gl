@@ -168,13 +168,14 @@ SUBROUTINE ELASCAW(&
 !        R. El Khatib 07-08-2009 Optimisation directive for NEC
 !        F. Vana  23-Feb-2011: Horizontal turbulence + diff of phys. tend.
 !        G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!        Y. Seity  20-Jan-2012: activation of SLHD in Preditor in case LPC_CHEAP
 ! End Modifications
 !-------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMCT0   , ONLY : NPROC
+USE YOMCT0   , ONLY : NPROC    ,LPC_CHEAP
 USE YOMDYN   , ONLY : NSITER   ,NCURRENT_ITER
 USE YOMDYNA  , ONLY : LSLHD    ,LSLHDQUAD
 USE YOMMP    , ONLY : NFRSTLOFF
@@ -303,8 +304,8 @@ LLSLHD=LDSLHD.AND.(KWIS==103.OR.KWIS==104.OR.KWIS==105.OR.KWIS==203)
 LLSLHDQUAD=LDSLHDQUAD.AND.(KWIS==103.OR.KWIS==104.OR.KWIS==105.OR.KWIS==203)
 LL3DTURB=LD3DTURB.AND.(KWIS==103.OR.KWIS==104.OR.KWIS==105)
 
-! iterative schemes: SLHD is active only in the last iteration
-IF (NSITER > 0) THEN
+! iterative schemes with lpc_cheap=false: SLHD is active only in the last iteration
+IF (NSITER > 0 .AND. .NOT.LPC_CHEAP) THEN
   LLSLHD    =LLSLHD    .AND.(NCURRENT_ITER==NSITER)
   LLSLHDQUAD=LLSLHDQUAD.AND.(NCURRENT_ITER==NSITER)
 ENDIF

@@ -40,8 +40,10 @@ SUBROUTINE INIT_TRIP_n (HPROGRAM,KYEAR,KMONTH,ORESTART)
 !               ------------
 !
 USE MODD_TRIP_PAR
-USE MODD_TRIP_GRID_n, ONLY : XGRID_TRIP, XAREA
+USE MODD_TRIP_GRID_n, ONLY : XGRID_TRIP, XAREA, GMASK
 USE MODD_TRIP_n
+!
+USE MODD_READ_NAMELIST,  ONLY : LNAM_READ
 !
 USE MODE_GRID_TRIP
 USE MODE_TRIP_INIT
@@ -55,6 +57,7 @@ USE MODI_READ_NAM_GRID_TRIP
 USE MODI_READ_TRIP_CONF_n
 USE MODI_INIT_DIAG_TRIP_n
 USE MODI_INIT_RESTART_TRIP_n
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -128,15 +131,31 @@ WRITE(ILUOUT,*)''
 !
 !-------------------------------------------------------------------------------
 !        
+IF (LNAM_READ) THEN
+!        
 ! * default values for the TRIP configuration
 !
-CALL DEFAULT_TRIP(CGROUNDW,CVIT,LFLOODT,LDIAG_CPL,LTRIP_DIAG_MISC, &
-                   LNCPRINT,LPRINT_TRIP,XTSTEP_COUPLING,XTRIP_TSTEP,&
-                   XDATA_TAUG,XCVEL,XRATMED                         ) 
+  CALL DEFAULT_TRIP(CGROUNDW,CVIT,LFLOODT,LDIAG_CPL,LTRIP_DIAG_MISC, &
+                    LNCPRINT,LPRINT_TRIP,XTSTEP_COUPLING,XTRIP_TSTEP,&
+                    XDATA_TAUG,XCVEL,XRATMED                         )  
+!
+ENDIF
 !
 ! * TRIP general options
 !
-CALL READ_TRIP_CONF_n(HPROGRAM)
+  CALL READ_TRIP_CONF_n(HPROGRAM)
+!
+! * Read TRIP grid configuration
+!
+CALL READ_NAM_GRID_TRIP(HPROGRAM)
+!
+! * Store TRIP grid configuration
+!
+CALL GET_GRID_TRIP(XGRID_TRIP,ZLONMIN,ZLONMAX,ZLATMIN,ZLATMAX,ZGRID_RES,ILON,ILAT)
+!
+!-------------------------------------------------------------------------------
+! * Check options
+!-------------------------------------------------------------------------------
 !
 IF(CVIT == 'VAR')THEN
    IF(XCVEL/=0.5)THEN
@@ -144,6 +163,11 @@ IF(CVIT == 'VAR')THEN
       WRITE(ILUOUT,*)'! ATTENTION : You use the velocity scheme and XCVEL is not 0.5 m/s !!!'
       WRITE(ILUOUT,*)'! ATTENTION : XCVEL put at 0.5 m/s !!!'
   ENDIF
+ELSE
+   IF(XCVEL<0.1)THEN
+      WRITE(ILUOUT,*)'!!! ATTENTION : XCVEL < 0.1 m/s !!! Not good !!!'
+      STOP
+  ENDIF     
 ENDIF      
 !
 IF(LFLOODT)THEN
@@ -169,22 +193,14 @@ IF(MOD(XTSTEP_COUPLING,XTRIP_TSTEP)/=0.)THEN
   STOP
 ENDIF
 !
-!-------------------------------------------------------------------------------
-! * Read TRIP grid configuration
-!-------------------------------------------------------------------------------
-!  
-CALL READ_NAM_GRID_TRIP(HPROGRAM)
-CALL GET_GRID_TRIP(XGRID_TRIP,ZLONMIN,ZLONMAX,ZLATMIN,ZLATMAX,ZGRID_RES,ILON,ILAT)
+WRITE(ILUOUT,*)'! ',ZGRID_RES,'° TRIP run !!!'  
 !
-WRITE(ILUOUT,*)'! 1° by 1° TRIP run !!!'  
-!
-IF(ZGRID_RES==0.5)THEN
-!
-  WRITE(ILUOUT,*)'! 0.5° by 0.5° TRIP run !!!' 
+IF(ZGRID_RES/=1.0)THEN
 !
   IF(XRATMED==1.4)THEN
-     WRITE(ILUOUT,*)'! meandering ratio is the same than at 1° resolution   !!!'   
-     WRITE(ILUOUT,*)'! if you want another value change XRATMED in namelist !!!' 
+     WRITE(ILUOUT,*)'! meandering ratio is 1.4 at 0.5° or 1° resolution !!!'   
+     WRITE(ILUOUT,*)'! for other resolution change XRATMED in namelist  !!!' 
+     IF(ZGRID_RES<0.5)STOP
   ENDIF 
 !
 ENDIF
@@ -217,8 +233,7 @@ IF(LFLOODT)THEN
   ALLOCATE(XFLOOD_LEN  (ILON,ILAT))
   ALLOCATE(XHFLOOD     (ILON,ILAT))
   ALLOCATE(XFFLOOD     (ILON,ILAT))
-  ALLOCATE(XFFLOOD_C   (ILON,ILAT))
-  ALLOCATE(XPIFLOOD_C  (ILON,ILAT))
+  ALLOCATE(XPIFLOOD    (ILON,ILAT))  
 ELSE
   ALLOCATE(XN_FLOOD  (0,0))      
   ALLOCATE(XHC_BED   (0,0))
@@ -227,8 +242,7 @@ ELSE
   ALLOCATE(XFLOOD_LEN(0,0))
   ALLOCATE(XHFLOOD   (0,0))
   ALLOCATE(XFFLOOD   (0,0))
-  ALLOCATE(XFFLOOD_C (0,0))
-  ALLOCATE(XPIFLOOD_C(0,0))
+  ALLOCATE(XPIFLOOD  (0,0))  
 ENDIF
 !
 IF(CVIT=='VAR')THEN
@@ -253,6 +267,12 @@ YVAR ='FLOWDIR'
 CALL READ_TRIP(ILUOUT,YFILE_PARAM,YVAR,ZREAD)
 WHERE(ZREAD==XTRIP_UNDEF)ZREAD=0.0
 IGRCN(:,:)=INT(ZREAD(:,:))
+!
+IF(.NOT.ASSOCIATED(GMASK))THEN
+  ALLOCATE(GMASK(ILON,ILAT))
+  GMASK(:,:)=.TRUE.
+  WHERE(IGRCN(:,:)==0)GMASK(:,:)=.FALSE.
+ENDIF
 !
 ! * Rriver sequence
 !
@@ -279,7 +299,7 @@ CALL SETAREA(ILAT,ZLATMIN,ZGRID_RES,XAREA)
 !
 YVAR ='RIVLEN'
 CALL READ_TRIP(ILUOUT,YFILE_PARAM,YVAR,XLEN)
-WHERE(XLEN==XTRIP_UNDEF)XLEN=0.0
+WHERE(.NOT.GMASK(:,:))XLEN(:,:)=0.0
 !
 ! * Variable velocity schemes variables
 !
@@ -294,7 +314,7 @@ IF(CVIT == 'VAR')THEN
   YVAR ='SLOPERIV'
   CALL READ_TRIP(ILUOUT,YFILE_PARAM,YVAR,XSLOPEBED)
 !  
-  WHERE(XLEN==0.0)
+  WHERE(ISEQ(:,:)==0.OR.XWIDTH>=XTRIP_UNDEF-1.0)
         XSLOPEBED= 0.0      
         XWIDTH   = 0.0      
         XN       = 0.0
@@ -309,7 +329,7 @@ IF(CGROUNDW/='DEF')THEN
   YVAR ='TAUG'
   CALL READ_TRIP(ILUOUT,YFILE_PARAM,YVAR,XTAUG)
 !
-  WHERE(XLEN==0.0)
+  WHERE(ISEQ(:,:)==0)
         XTAUG=0.0
   ELSEWHERE
         XTAUG=XTAUG*XDAY_T
@@ -332,6 +352,8 @@ IF(LFLOODT)THEN
     XN_FLOOD = 0.0
   ENDWHERE
 !
+  ALLOCATE(ITABMAX(ILON,ILAT)) 
+!
   ALLOCATE(XTAB_F (ILON,ILAT,NTRIPTAB))      
   ALLOCATE(XTAB_H (ILON,ILAT,NTRIPTAB))      
   ALLOCATE(XTAB_VF(ILON,ILAT,NTRIPTAB))      
@@ -344,6 +366,15 @@ IF(LFLOODT)THEN
 !
   YVAR ='TABVF'
   CALL READ_TRIP(ILUOUT,YFILE_PARAM,YVAR,XTAB_VF)
+!
+  ITABMAX(:,:)=NTRIPTAB-COUNT(XTAB_H(:,:,:)>=XTRIP_UNDEF-1.0,3)  
+!
+ELSE
+!
+  ALLOCATE(ITABMAX(0,0  ))  
+  ALLOCATE(XTAB_F (0,0,0))      
+  ALLOCATE(XTAB_H (0,0,0))      
+  ALLOCATE(XTAB_VF(0,0,0))      
 !
 ENDIF
 !
@@ -380,8 +411,11 @@ IF(CVIT == 'VAR')THEN
 !        
   ALLOCATE(ZHSTREAM(ILON,ILAT))
 !
-  WHERE(XLEN(:,:)>0.0)ZHSTREAM(:,:)=XSURF_STO(:,:)/(XRHOLW_T*XLEN(:,:)*XWIDTH(:,:))
-  ZHSTREAM(:,:)=MAX(0.0,ZHSTREAM(:,:))
+  WHERE(XWIDTH(:,:)>0.0)
+        ZHSTREAM(:,:)=MAX(0.0,XSURF_STO(:,:)/(XRHOLW_T*XLEN(:,:)*XWIDTH(:,:)))
+  ELSEWHERE
+        ZHSTREAM(:,:)=0.0
+  ENDWHERE
 !
 ENDIF
 !
@@ -393,21 +427,16 @@ IF(LFLOODT)THEN
 !        
   WHERE(XLEN(:,:)/=0.0)
         XFLOOD_LEN(:,:) = XRATMED*SQRT(XFFLOOD(:,:)*XAREA(:,:))
+        XPIFLOOD  (:,:) = XFLOOD_STO(:,:)        
   ELSEWHERE
         XFLOOD_LEN(:,:) = 0.0
         XWFLOOD   (:,:) = 0.0
         XFFLOOD   (:,:) = 0.0
         XHFLOOD   (:,:) = 0.0
         XFLOOD_STO(:,:) = 0.0
+        XPIFLOOD  (:,:) = 0.0        
   ENDWHERE
 !
-  WHERE(XFFLOOD(:,:)>=0.01)
-        XFFLOOD_C (:,:)=XFFLOOD(:,:)
-        XPIFLOOD_C(:,:)=XFLOOD_STO(:,:)/(XAREA(:,:)*XTSTEP_COUPLING)
-  ELSEWHERE
-        XFFLOOD_C (:,:)=0.0
-        XPIFLOOD_C(:,:)=0.0
-  ENDWHERE
 !
   WHERE(XFFLOOD(:,:)>0.0)
         XWFLOOD(:,:) = XAREA(:,:) * XFFLOOD(:,:) / XFLOOD_LEN(:,:)
@@ -430,41 +459,41 @@ WRITE(ILUOUT,*)'Sequence max :                 ',ISEQMAX
 WRITE(ILUOUT,*)''
 WRITE(ILUOUT,*)'MEANDERING RATIO FIXED TO      ',XRATMED
 WRITE(ILUOUT,*)'CELL LENGTH MIN, MAX (km):     ',MINVAL(XLEN/1.E3, XLEN>0.0),  &
-                                                  MAXVAL(XLEN/1.E3, XLEN>0.0)                                
+                                                   MAXVAL(XLEN/1.E3, XLEN>0.0)                                 
 WRITE(ILUOUT,*)'CELL AREA MIN, MAX (km²):      ',MINVAL(XAREA/1.E6,XLEN>0.0),  &
-                                                  MAXVAL(XAREA/1.E6,XLEN>0.0) 
+                                                   MAXVAL(XAREA/1.E6,XLEN>0.0)  
 WRITE(ILUOUT,*)''
 IF(CGROUNDW/='DEF')THEN
   WRITE(ILUOUT,*)''
   WRITE(ILUOUT,*)'Ground transf. time MIN, MAX : ',MINVAL(XTAUG/XDAY_T,XLEN>0.0),  &
-                                                    MAXVAL(XTAUG/XDAY_T,XLEN>0.0) 
+                                                     MAXVAL(XTAUG/XDAY_T,XLEN>0.0)  
 ENDIF
 IF(CVIT == 'VAR')THEN
-  WRITE(ILUOUT,*)'WIDTH_RIVER MIN, MAX :         ',MINVAL(XWIDTH,    XLEN>0.0),  &
-                                                    MAXVAL(XWIDTH,    XLEN>0.0) 
-  WRITE(ILUOUT,*)'N MANNING COEF MIN, MAX :      ',MINVAL(XN,        XLEN>0.0),  &
-                                                    MAXVAL(XN,        XLEN>0.0) 
+  WRITE(ILUOUT,*)'WIDTH_RIVER MIN, MAX :         ',MINVAL(XWIDTH,    XWIDTH>0.0),  &
+                                                   MAXVAL(XWIDTH,    XWIDTH>0.0)
+  WRITE(ILUOUT,*)'N MANNING COEF MIN, MAX :      ',MINVAL(XN,        XWIDTH>0.0),  &
+                                                   MAXVAL(XN,        XWIDTH>0.0)
   WRITE(ILUOUT,*)'RIVER SLOPE MIN, MAX :         ',MINVAL(XSLOPEBED, XN  >0.0),  &
-                                                    MAXVAL(XSLOPEBED, XN  >0.0) 
+                                                     MAXVAL(XSLOPEBED, XN  >0.0)  
   WRITE(ILUOUT,*)''
-  WRITE(ILUOUT,*)'Initial river depth          : ',MINVAL(ZHSTREAM,  XLEN>0.0),  &
-                                                    MAXVAL(ZHSTREAM,  XLEN>0.0) 
+  WRITE(ILUOUT,*)'Initial river depth          : ',MINVAL(ZHSTREAM,  XWIDTH>0.0),  &
+                                                   MAXVAL(ZHSTREAM,  XWIDTH>0.0)  
   DEALLOCATE(ZHSTREAM)
 ENDIF
 WRITE(ILUOUT,*)''
 WRITE(ILUOUT,*)'Initial river storage        : ',MINVAL(XSURF_STO, XLEN>0.0),  &
-                                                  MAXVAL(XSURF_STO, XLEN>0.0) 
+                                                   MAXVAL(XSURF_STO, XLEN>0.0)  
 IF(CGROUNDW/='DEF')THEN                                                 
   WRITE(ILUOUT,*)''
   WRITE(ILUOUT,*)'Initial ground storage       : ',MINVAL(XGROUND_STO,XLEN>0.0),  &
-                                                    MAXVAL(XGROUND_STO,XLEN>0.0) 
+                                                     MAXVAL(XGROUND_STO,XLEN>0.0)  
 ENDIF
 WRITE(ILUOUT,*)''
 
 IF(LFLOODT)THEN 
   WRITE(ILUOUT,*)'N FLOOD FIXED TO               ',MINVAL(XN_FLOOD,  XHC_BED>0.0)
   WRITE(ILUOUT,*)'RIVER DEPTH MIN, MAX :         ',MINVAL(XHC_BED,   XHC_BED>0.0),  &
-                                                    MAXVAL(XHC_BED,   XHC_BED>0.0) 
+                                                     MAXVAL(XHC_BED,   XHC_BED>0.0)  
   WRITE(ILUOUT,*)''
   WRITE(ILUOUT,*)'Number of potential flood cell : ',IWORK,'on',INI
   WRITE(ILUOUT,*)'          %                      ',100.0*(FLOAT(IWORK)/FLOAT(INI))
@@ -473,15 +502,15 @@ IF(LFLOODT)THEN
   WRITE(ILUOUT,*)'% of flooded area in the domain :',SUM(XFFLOOD*XAREA)/SUM(XAREA)
   WRITE(ILUOUT,*)''
   WRITE(ILUOUT,*)'Initial flood depth (m) :      ',MINVAL(XHFLOOD,    XHC_BED>0.0), &
-                                                    MAXVAL(XHFLOOD,    XHC_BED>0.0) 
+                                                     MAXVAL(XHFLOOD,    XHC_BED>0.0)  
   WRITE(ILUOUT,*)'Initial flood fraction :       ',MINVAL(XFFLOOD,    XHC_BED>0.0), &
-                                                    MAXVAL(XFFLOOD,    XHC_BED>0.0) 
+                                                     MAXVAL(XFFLOOD,    XHC_BED>0.0)  
   WRITE(ILUOUT,*)'Initial flood volume m3/1E9 :  ',MINVAL(XFLOOD_STO/(XRHOLW_T*1.E9),XHC_BED>0.0), &
-                                                    MAXVAL(XFLOOD_STO/(XRHOLW_T*1.E9),XHC_BED>0.0)  
+                                                     MAXVAL(XFLOOD_STO/(XRHOLW_T*1.E9),XHC_BED>0.0)   
   WRITE(ILUOUT,*)'Initial flood length (km):     ',MINVAL(XFLOOD_LEN/1.E3, XHC_BED>0.0),  &
-                                                    MAXVAL(XFLOOD_LEN/1.E3, XHC_BED>0.0)                          
+                                                     MAXVAL(XFLOOD_LEN/1.E3, XHC_BED>0.0)                           
   WRITE(ILUOUT,*)'Initial flood WIDTH (km) :     ',MINVAL(XWFLOOD/1.E3,    XHC_BED>0.0), &
-                                                    MAXVAL(XWFLOOD/1.E3,    XHC_BED>0.0)     
+                                                     MAXVAL(XWFLOOD/1.E3,    XHC_BED>0.0)      
   WRITE(ILUOUT,*)''
 ENDIF
 !

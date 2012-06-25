@@ -8,6 +8,7 @@ static void msg(const char *routine)
   exit(1);
 #endif
 }
+void mpi_type_size_() { msg("mpi_type_size"); }
 void MPI_Initialized() { msg("MPI_Initialized"); }
 void MPI_Comm_rank() { msg("MPI_Comm_rank"); }
 void MPI_Get_processor_name() { msg("MPI_Get_processor_name"); }

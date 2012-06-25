@@ -44,13 +44,15 @@ SUBROUTINE SUECT0(KULOUT)
 !      R. Radu    : 07-07-04  Optional spectral coupling 
 !      K. Yessad (Jan 2010): remove useless variables.
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!        O. Vignes  : 11-05-09  Added LSMIXBC option
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
-USE YEMCT0   , ONLY : LEQLIMSAT
+USE YOMCT0   , ONLY : NCONF
+USE YEMCT0   , ONLY : LEQLIMSAT, LSMIXBC  ,ERESBC   ,VEXPLSMIX
 
 !      ----------------------------------------------------------------
 
@@ -79,6 +81,11 @@ IF (LHOOK) CALL DR_HOOK('SUECT0',0,ZHOOK_HANDLE)
 
 LEQLIMSAT = .FALSE.
 
+! Large scale mixing of boundary fields (in Canari)
+LSMIXBC=.FALSE.
+ERESBC=0.15
+VEXPLSMIX=2.0
+
 !      ----------------------------------------------------------------
 
 !*       2.    Modifies default values.
@@ -86,7 +93,7 @@ LEQLIMSAT = .FALSE.
 
 CALL POSNAM(NULNAM,'NEMCT0')
 READ(NULNAM,NEMCT0)
-
+LSMIXBC = LSMIXBC.AND.NCONF==701
 !      -----------------------------------------------------------
 
 !*       3.    Print final values.
@@ -94,7 +101,11 @@ READ(NULNAM,NEMCT0)
 
 WRITE(UNIT=KULOUT,FMT='('' MODULE YEMCT0 '')')
 WRITE(UNIT=KULOUT,FMT='('' LEQLIMSAT = '',L2)') LEQLIMSAT
-
+WRITE(KULOUT,*) 'LSMIXBC = ',LSMIXBC
+IF (LSMIXBC) THEN
+  WRITE(KULOUT,*) 'ERESBC = ',ERESBC
+  WRITE(KULOUT,*) 'VEXPLSMIX = ',VEXPLSMIX
+ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUECT0',1,ZHOOK_HANDLE)

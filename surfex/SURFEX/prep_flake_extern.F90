@@ -1,28 +1,4 @@
-!   #########################
-    MODULE MODI_PREP_FLAKE_EXTERN
-!   #########################
-!
-INTERFACE
-!
-SUBROUTINE PREP_FLAKE_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,PFIELD)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
-CHARACTER(LEN=28),  INTENT(IN)  :: HFILE     ! name of file
-CHARACTER(LEN=6),   INTENT(IN)  :: HFILETYPE ! type of input file
-INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-REAL, POINTER, DIMENSION(:,:) :: PFIELD    ! field to interpolate horizontally
-!
-END SUBROUTINE PREP_FLAKE_EXTERN
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_FLAKE_EXTERN
-!     #################################################################################
+!     #########
 SUBROUTINE PREP_FLAKE_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,PFIELD)
 !     #################################################################################
 !
@@ -32,6 +8,8 @@ USE MODI_PREP_GRID_EXTERN
 USE MODI_READ_SURF
 USE MODI_OPEN_AUX_IO_SURF
 USE MODI_CLOSE_AUX_IO_SURF
+USE MODI_ABOR1_SFX
+USE MODI_GET_LUOUT
 !
 USE MODD_PREP,       ONLY : CINGRID_TYPE, CINTERP_TYPE
 USE MODD_SURF_PAR,   ONLY : XUNDEF
@@ -55,9 +33,11 @@ REAL,DIMENSION(:,:), POINTER    :: PFIELD    ! field to interpolate horizontally
 !
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 INTEGER           :: IRESP          ! reading return code
+INTEGER           :: ILUOUT
 !
 INTEGER           :: INI            ! total 1D dimension
 CHARACTER(LEN=6)  :: YWATER         ! lake scheme
+INTEGER           :: IDIM_WATER     ! number of water points
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
@@ -69,8 +49,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !  These points will not be used during the horizontal interpolation step.
 !  Their value must be defined as XUNDEF.
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_FLAKE_EXTERN:PREP_FLAKE_EXTERN',0,ZHOOK_HANDLE)
-CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'FULL  ')
+IF (LHOOK) CALL DR_HOOK('PREP_FLAKE_EXTERN',0,ZHOOK_HANDLE)
+CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'WATER ')
 !
 CALL READ_SURF(HFILETYPE,'WATER',YWATER,IRESP)
 !-------------------------------------------------------------------------------------
@@ -80,6 +60,16 @@ CALL READ_SURF(HFILETYPE,'WATER',YWATER,IRESP)
 !
 CALL PREP_GRID_EXTERN(HFILETYPE,KLUOUT,CINGRID_TYPE,CINTERP_TYPE,INI)
 !
+CALL READ_SURF(HFILETYPE,'DIM_WATER',IDIM_WATER,IRESP)
+IF (IDIM_WATER==0) THEN
+  CALL GET_LUOUT(HPROGRAM,ILUOUT)
+  WRITE(ILUOUT,*) ' '
+  WRITE(ILUOUT,*) 'No inland water data available in input file ',HFILE
+  WRITE(ILUOUT,*) 'Please change your input file '
+  WRITE(ILUOUT,*) '             or '
+  WRITE(ILUOUT,*) 'specify inland water temperature XTS_WATER_UNIF'
+  CALL ABOR1_SFX('PREP_FLAKE_EXTERN: No inland water data available in input file')
+END IF
 !
 !---------------------------------------------------------------------------------------
 SELECT CASE(HSURF)
@@ -173,7 +163,7 @@ END IF
 !              ---------
 !
 CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_FLAKE_EXTERN:PREP_FLAKE_EXTERN',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_FLAKE_EXTERN',1,ZHOOK_HANDLE)
 !
 !---------------------------------------------------------------------------------------
 !

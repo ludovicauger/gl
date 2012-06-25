@@ -1,27 +1,4 @@
-!     ######spl
-      MODULE MODI_INIT_DIAG_TRIP_n
-!     ######################
-!
-!
-INTERFACE
-!
-!
-      SUBROUTINE INIT_DIAG_TRIP_n (KLUOUT,HFILE,KLON,KLAT,HTITLE,HTIMEUNIT,OTIME)
-!
-CHARACTER(LEN=*), INTENT(IN) :: HFILE, HTITLE, HTIMEUNIT
-!
-INTEGER, INTENT(IN)          :: KLUOUT, KLON, KLAT
-!
-LOGICAL, INTENT(IN)          :: OTIME
-!
-END SUBROUTINE INIT_DIAG_TRIP_n
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_INIT_DIAG_TRIP_n
-!     ######spl
+!     #########
       SUBROUTINE INIT_DIAG_TRIP_n (KLUOUT,HFILE,KLON,KLAT,HTITLE,HTIMEUNIT,OTIME)
 !     #######################################################################
 !
@@ -54,8 +31,11 @@ USE MODD_TRIP_PAR, ONLY : XTRIP_UNDEF
 !
 USE MODD_DIAG_TRIP_n
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_GET_LONLAT_TRIP
 !
 IMPLICIT NONE
 !
@@ -89,7 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 ! * Number of output variable
 !
-IF (LHOOK) CALL DR_HOOK('MODI_INIT_DIAG_TRIP_N:INIT_DIAG_TRIP_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INIT_DIAG_TRIP_N',0,ZHOOK_HANDLE)
 INUM   = 0
 INDIAG = 2
 IF(LTRIP_DIAG_MISC) INDIAG = INDIAG + 1
@@ -320,13 +300,8 @@ DEALLOCATE(YVLNAME )
 DEALLOCATE(YUNIT   )
 DEALLOCATE(ZLON    )
 DEALLOCATE(ZLAT    )
-IF (LHOOK) CALL DR_HOOK('MODI_INIT_DIAG_TRIP_N:INIT_DIAG_TRIP_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INIT_DIAG_TRIP_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 END SUBROUTINE INIT_DIAG_TRIP_n
-
-
-
-
-

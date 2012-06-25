@@ -1,18 +1,4 @@
-!     #############################
-      MODULE MODI_DEFAULT_CH_BIO_FLUX
-!     #############################
-INTERFACE
-      SUBROUTINE DEFAULT_CH_BIO_FLUX(OCH_BIO_FLUX)
-!
-!
-LOGICAL,  INTENT(OUT) :: OCH_BIO_FLUX  ! flag for the calculation of biogenic fluxes
-!
-END SUBROUTINE DEFAULT_CH_BIO_FLUX
-!
-END INTERFACE
-END MODULE MODI_DEFAULT_CH_BIO_FLUX
-!
-!     ########################################################################
+!     #########
       SUBROUTINE DEFAULT_CH_BIO_FLUX(OCH_BIO_FLUX)
 !     ########################################################################
 !
@@ -49,6 +35,7 @@ END MODULE MODI_DEFAULT_CH_BIO_FLUX
 !              ------------
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -67,9 +54,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_CH_BIO_FLUX:DEFAULT_CH_BIO_FLUX',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DEFAULT_CH_BIO_FLUX',0,ZHOOK_HANDLE)
 OCH_BIO_FLUX= .FALSE.
-IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_CH_BIO_FLUX:DEFAULT_CH_BIO_FLUX',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DEFAULT_CH_BIO_FLUX',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

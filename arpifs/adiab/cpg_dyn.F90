@@ -3,15 +3,13 @@
 #endif
 SUBROUTINE CPG_DYN( &
  ! --- INPUT ----------------------------------------------------------
- & CDCONF,KST,KEND,KSTGLO,LDLADNMI,PDT, &
+ & KST,KEND,KSTGLO,LDLADNMI,PBETADT,PDT, &
  & PSLHDA,PSLHDD0, &
- & PGM,PGNORDL,PGNORDM,PRCORI,PRCORIC,PGOMVRL,PGOMVRM,PRATATX,PRATATH, &
- & POROG,POROGL,POROGM, &
+ & YDCSGEOM,YDGSGEOM,YDOROG,POROGL,POROGM, &
  & PRE0,PRDELP0, &
  & PUVH0, &
  & PHI0,PHIF0,PRCP0, &
  & PCTY0,PKENE0, &
- & PSGRTL,PSGRTM, &
  & PVCRS0,PVCW0F,PWDLW0F, &
  & PVCRSSA9F,PRDLR0,PRDLR9, &
  & PLSM,PTSOL,PQSOL, &
@@ -41,46 +39,30 @@ SUBROUTINE CPG_DYN( &
 
 !     INPUT:
 !     ------
-!        CDCONF    : configuration.
 !        KST       : first element of work.
 !        KEND      : last element of work.
 !        KSTGLO    : global offset.
 !        LDLADNMI  : .T. if adiabatic NNMI iteration.
+!        PBETADT   : BETADT or 0 according to configuration.
 !        PDT       : For a leap-frog scheme (three time level scheme):
 !                     'dt' at the first time-step, '2 dt' otherwise.
 !                    For a 2TL SL scheme: timestep 'dt'.
 !        PSLHDA    : Scaling factor of the deformation in f(d) function
 !                    (including the model resolution correction)
 !        PSLHDD0   :  Treshold for deformation tensor enhancement
-!        PGM       : mapping factor.
-!        PGNORDL   : zonal component ("Gnordl") of the unit vector
-!                    directed towards the true North pole.
-!        PGNORDM   : meridian component ("Gnordm") of the unit vector
-!                    directed towards the true North pole.
-!        PRCORI    : Coriolis parameter "f = 2 Omega sin(theta)".
-!        PRCORIC   : 2 Omega cos(theta).
-!        PGOMVRL   : zonal component of "2 Omega vec a k".
-!        PGOMVRM   : meridian component of "2 Omega vec a k".
-!        PRATATX   : spherical geometry: zero
-!                    plane geometry: 2 S (sin(theta) - K_L)/(a cos(theta))
-!                    Used for curvature terms.
-!        PRATATH   : spherical geometry: 2 tan(theta_bne)/a
-!                    (theta_bne = tilted but not stretched sphere latitude)
-!                    plane geometry: 2 C (sin(theta) - K_L)/(a cos(theta))
-!                    Used for curvature terms.
-!        POROG     : surface orography.
+!        YDCSGEOM  : structure for computational sphere horizontal geometry
+!        YDGSGEOM  : structure for geographical sphere horizontal geometry
+!        YDOROG    : structure for orography
 !        POROGL    : zonal component of "rssavnabla(surf orography)"
 !        POROGM    : meridian component of "rssavnabla(surf orography)"
 !        PRE0      : hydrostatic pressure "prehyd" at half levels at time t.
 !        PRDELP0   : 1/(hydrostatic pressure depth of layers) at t.
-!        PUVH0   : horizontal wind at time t at half levels.
+!        PUVH0     : horizontal wind at time t at half levels.
 !        PHI0      : geopotential height "gz" at t at half levels.
 !        PHIF0     : geopotential height "gz" at t at full levels.
 !        PRCP0     : contains "cp", "R" and "Kap=R/Cp" at t.
 !        PCTY0     : contains vertical velocities, vertical integral of divergence at t.
 !        PKENE0    : kinetic energy at t.
-!        PSGRTL    : semi-reduced zonal component of the pressure force grad.
-!        PSGRTM    : semi-reduced merid. component of the pressure force grad.
 !        PVCRS0    : array containing quantities for LVERCOR=T (for ex. rs/a) at t.
 !        PVCW0F    : pseudo-vertical velocity " W = Drs/Dt " at full levels at t.
 !        PWDLW0F   : vertical velocity " w = Dr/Dt " at full levels at t.
@@ -172,6 +154,7 @@ SUBROUTINE CPG_DYN( &
 !   K. Yessad (Dec 2009): deep-layer NH dynamics for LGWADV=F.
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !   E. Bazile  19-01-2011 : Modified CP_FORCING input.
+!   K. Yessad (Nov 2011): various contributions, call CP_FORCING moved in CPG_GP.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -179,12 +162,12 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 USE YOEPHY   , ONLY : LEPHYS
-USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LPC_FULL ,LSFORC
+USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LPC_FULL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NPROMA   ,NPROMNH  ,NPROMVC  ,NPROMDLW ,NPROMDLR ,&
  & NFLEVG   ,NFLSA
 USE YOMDYN   , ONLY : NCURRENT_ITER
-USE YOM_YGFL , ONLY : YGFL , YQ, YFORC
+USE YOM_YGFL , ONLY : YGFL , YQ
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMTRSL  , ONLY : NTRSLTYPE
 USE YOPHLC   , ONLY : LSPHLC
@@ -197,30 +180,25 @@ USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,MSLB1GFL9 ,MSLB1C9  ,&
 USE PTRSLB2  , ONLY : MSLB2URL ,MSLB2VRL ,MSLB2WRL ,MSLB2KAPPA
 USE PAR_RDLR , ONLY : JP_DIMR0 ,JP_DIMR9
 USE YOMMDDH  , ONLY : NDIMSIGMV
+USE YOMGC    , ONLY : TGSGEOM  ,TOROG
+USE YOMGEM   , ONLY : TCSGEOM
 USE INTDYN_MOD,ONLY : YYTVC0   ,YYTTND   ,YYTHW0   ,YYTCTY0  ,YYTRCP0
 
 !    ------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 LOGICAL           ,INTENT(IN)    :: LDLADNMI 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBETADT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDA(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDD0(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDL(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDM(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORIC(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGOMVRL(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGOMVRM(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRATATX(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRATATH(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
+TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+TYPE(TOROG)       ,INTENT(IN)    :: YDOROG
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE0(NPROMA,0:NFLEVG) 
@@ -231,8 +209,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIF0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRCP0(NPROMA,NFLEVG,YYTRCP0%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCTY0(NPROMA,0:NFLEVG,YYTCTY0%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKENE0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTL(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRS0(NPROMVC,0:NFLEVG,YYTVC0%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCW0F(NPROMVC,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWDLW0F(NPROMDLW,NFLEVG) 
@@ -263,13 +239,12 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVTNDSI(NPROMA,NFLEVG,NDIMSIGMV)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IBLK,INBGFL
+INTEGER(KIND=JPIM) :: IBLK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 #include "cpeuldyn.intfb.h"
-#include "cp_forcing.intfb.h"
 #include "lacdyn.intfb.h"
 #include "vdiflcz.intfb.h"
 
@@ -290,31 +265,16 @@ IF(LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
 
   CALL LACDYN(&
    ! --- INPUT ----------------------------------------------------------------
-   & CDCONF,KST,KEND,PDT,&
-   & PSLHDA,PSLHDD0, &
-   & PGM,PGNORDL,PGNORDM,PRCORI,PRCORIC,PGOMVRL,PGOMVRM,POROG,POROGL,POROGM,&
+   & KST,KEND,PBETADT,PDT,PSLHDA,PSLHDD0, &
+   & YDGSGEOM,YDOROG,POROGL,POROGM,&
    & PVCRSSA9F,PNHXT9,PVCRS0,PVCW0F,PWDLW0F,PRDLR0,PRDLR9,PNHXT0,&
-   & PRE0,PRDELP0,PCTY0,PSGRTL,PSGRTM,PUVH0,&
+   & PRE0,PRDELP0,PCTY0,PUVH0,&
    & PATND,PDBBC,PRDPHI,PGWT0,PGWT9,PGFL,&
    ! --- INPUT/OUTPUT ---------------------------------------------------------
    & PGMV(1,1,1),PGMVS(1,1),PB1(1,1),PB2(1,1),PGMVT1(1,1,1),PGMVT1S(1,1),PGWS,&
    & PGMVTNDSI(1,1,1))
 
-!*       2.2   Add large scale forcing for SCUM (Single Column Unified Model)
-
-  ! A centered scheme is used for SL3TL and an uncentered scheme is used for
-  ! SL2TL (RHS at time "t" for predictor step, provisional "t+dt" step for
-  ! corrector step).
-  IF (LSFORC) THEN
-    INBGFL = YGFL%NUMFLDS
-    CALL CP_FORCING(KST,KEND,PDT,PGFL(1,1,YFORC(1)%MP), &
-     & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),&
-     & PGMV(1,1,YT0%MT),PGFL(1,1,YQ%MP),&
-     & PGMVT1(1,1,YT1%MU), PGMVT1(1,1,YT1%MV),&
-     & PGMVT1(1,1,YT1%MT),PGFLT1(1,1,YQ%MP))
-  ENDIF
-
-!*       2.3   Simple physics.
+!*       2.2   Simple physics.
 
   IF ((.NOT.LDLADNMI).AND.(.NOT.(LMPHYS.OR.LEPHYS)).AND.LSPHLC) THEN
     IF (LTWOTL) THEN
@@ -347,28 +307,16 @@ IF (.NOT.LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)))
 
   CALL CPEULDYN(&
    ! --- INPUT ----------------------------------------------------
-   & CDCONF,KST,KEND,PDT,&
-   & POROG,PGNORDL,PGNORDM,PRCORI,PRCORIC,PGM,PRATATH,PRATATX, &
-   & PGFL,PTSOL,PQSOL,PNHXT0,PKENE0,PCTY0,PSGRTL,PSGRTM,&
-   & PVCRS0,PVCW0F,PRDLR0,PWDLW0F,PRE0,PRDELP0,PATND,PNHXT9,&
+   & KST,KEND,LDLADNMI,PBETADT,PDT,&
+   & YDCSGEOM,YDGSGEOM,YDOROG, &
+   & PGFL,PTSOL,PQSOL,PNHXT0,PKENE0,PCTY0,&
+   & PVCRS0,PRDLR0,PRE0,PRDELP0,PATND,PNHXT9,&
    ! --- INPUT/OUTPUT ---------------------------------------------
    & PGFLT1,PGMVT1(1,1,1),PGMVT1S(1,1),PGFLPC,PGMV(1,1,1),PGMVS(1,1),&
    ! --- OUTPUT ---------------------------------------------------
    & PB2(1,1))
 
-!*       3.2   Add large scale forcing for SCUM (Single Column Unified Model)
-
-  ! A centered scheme is used for EUL.
-  IF (LSFORC) THEN
-    INBGFL = YGFL%NUMFLDS
-    CALL CP_FORCING(KST,KEND,PDT,PGFL(1,1,YFORC(1)%MP), &
-     & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),&
-     & PGMV(1,1,YT0%MT),PGFL(1,1,YQ%MP),&
-     & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),&
-     & PGMVT1(1,1,YT1%MT),PGFLT1(1,1,YQ%MP))
-  ENDIF
-
-!*       3.3   Simple physics.
+!*       3.2   Simple physics.
 
   IF ((.NOT.LDLADNMI).AND.(.NOT.(LMPHYS.OR.LEPHYS)).AND.LSPHLC) THEN
     CALL VDIFLCZ (KST,KEND,NPROMA,NFLEVG,PDT,PLSM,&

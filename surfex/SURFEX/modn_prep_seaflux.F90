@@ -45,7 +45,7 @@ LOGICAL           :: LOCEAN_CURRENT   ! initial ocean state with current
                                       !   (if false ucur=0, vcur=0)
 !
 NAMELIST/NAM_PREP_SEAFLUX/CFILE_SEAFLX, CTYPE, XSST_UNIF,       &
-                           NYEAR, NMONTH, NDAY, XTIME, LSEA_SBL, &
-                           LOCEAN_MERCATOR, LOCEAN_CURRENT 
+                            NYEAR, NMONTH, NDAY, XTIME, LSEA_SBL, &
+                            LOCEAN_MERCATOR, LOCEAN_CURRENT  
 !
 END MODULE MODN_PREP_SEAFLUX

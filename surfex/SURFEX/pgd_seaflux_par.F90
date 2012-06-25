@@ -1,18 +1,4 @@
-!     ########################
-      MODULE MODI_PGD_SEAFLUX_PAR
-!     ########################
-INTERFACE
-      SUBROUTINE PGD_SEAFLUX_PAR(HPROGRAM,OSST_DATA)
-      
-!
-CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
-LOGICAL         ,    INTENT(OUT)   :: OSST_DATA
-END SUBROUTINE PGD_SEAFLUX_PAR
-END INTERFACE
-END MODULE MODI_PGD_SEAFLUX_PAR
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE PGD_SEAFLUX_PAR(HPROGRAM,OSST_DATA)
 !     ##############################################################
 !
@@ -65,8 +51,11 @@ USE MODI_PGD_FIELD
 !
 USE MODE_POS_SURF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -107,13 +96,13 @@ CHARACTER(LEN=6),  DIMENSION(NTIME_MAX)   :: CFTYP_SST        ! sea surface temp
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 NAMELIST/NAM_DATA_SEAFLUX/NTIME, LSST_DATA, XUNIF_SST, CFNAM_SST, CFTYP_SST, &
-                           NYEAR_SST, NMONTH_SST, NDAY_SST, XTIME_SST 
+                            NYEAR_SST, NMONTH_SST, NDAY_SST, XTIME_SST  
 !-------------------------------------------------------------------------------
 !
 !*    1.      Initializations
 !             ---------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_SEAFLUX_PAR:PGD_SEAFLUX_PAR',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_SEAFLUX_PAR',0,ZHOOK_HANDLE)
 NTIME             = 12
 XUNIF_SST (:)     = XUNDEF ! sea surface temperature
 !
@@ -141,7 +130,7 @@ IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_DATA_SEAFLUX)
 CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !
 OSST_DATA         = LSST_DATA
-IF (.NOT. LSST_DATA .AND. LHOOK) CALL DR_HOOK('MODI_PGD_SEAFLUX_PAR:PGD_SEAFLUX_PAR',1,ZHOOK_HANDLE)
+IF (.NOT. LSST_DATA .AND. LHOOK) CALL DR_HOOK('PGD_SEAFLUX_PAR',1,ZHOOK_HANDLE)
 IF (.NOT. LSST_DATA) RETURN
 !
 IF (NTIME > NTIME_MAX) THEN
@@ -160,7 +149,7 @@ CATYPE = 'ARI'
 !
 DO JTIME=1,NTIME
   CALL PGD_FIELD(HPROGRAM,'SST: sea surface temperature','SEA',CFNAM_SST(JTIME),   &
-                  CFTYP_SST(JTIME),XUNIF_SST(JTIME),XDATA_SST(:,JTIME)) 
+                   CFTYP_SST(JTIME),XUNIF_SST(JTIME),XDATA_SST(:,JTIME))  
 !                 
   TDATA_SST(JTIME)%TDATE%YEAR  = NYEAR_SST(JTIME)
   TDATA_SST(JTIME)%TDATE%MONTH = NMONTH_SST(JTIME)
@@ -168,7 +157,7 @@ DO JTIME=1,NTIME
   TDATA_SST(JTIME)%TIME        = XTIME_SST(JTIME)
 !  
 END DO
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_SEAFLUX_PAR:PGD_SEAFLUX_PAR',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_SEAFLUX_PAR',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

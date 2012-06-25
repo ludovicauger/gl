@@ -26,19 +26,20 @@ SUBROUTINE DEALLOC_WATFLUX_n
 
 !
 USE MODD_WATFLUX_n,      ONLY : LCOVER, XCOVER, XZS, XTS, XZ0, &
-                                 XEMIS, XDIR_ALB, XSCA_ALB,     &
-                                 XCPL_WATER_WIND,               &
-                                 XCPL_WATER_FWSU,               &
-                                 XCPL_WATER_FWSV,               &
-                                 XCPL_WATER_SNET,               &
-                                 XCPL_WATER_HEAT,               &
-                                 XCPL_WATER_EVAP,               &
-                                 XCPL_WATER_RAIN,               &
-                                 XCPL_WATER_SNOW 
+                                  XEMIS, XDIR_ALB, XSCA_ALB,     &
+                                  XCPL_WATER_WIND,               &
+                                  XCPL_WATER_FWSU,               &
+                                  XCPL_WATER_FWSV,               &
+                                  XCPL_WATER_SNET,               &
+                                  XCPL_WATER_HEAT,               &
+                                  XCPL_WATER_EVAP,               &
+                                  XCPL_WATER_RAIN,               &
+                                  XCPL_WATER_SNOW  
 USE MODD_WATFLUX_GRID_n, ONLY : XGRID_PAR, XLAT, XLON, XMESH_SIZE
 USE MODD_CH_WATFLUX_n,   ONLY : XDEP, CCH_NAMES, CSV
 
 
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -51,6 +52,7 @@ IMPLICIT NONE
 !
 !-------------------------------------------------------------------------------------
 !
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('DEALLOC_WATFLUX_N',0,ZHOOK_HANDLE)

@@ -1,17 +1,4 @@
-!     ##########################
-      MODULE MODI_READ_FLAKE_n
-!     ##########################
-INTERFACE
-      SUBROUTINE READ_FLAKE_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
-!
-END SUBROUTINE READ_FLAKE_n
-!
-END INTERFACE
-END MODULE MODI_READ_FLAKE_n
-!
-!     #########################################
+!     #########
       SUBROUTINE READ_FLAKE_n(HPROGRAM)
 !     #########################################
 !
@@ -48,26 +35,29 @@ END MODULE MODI_READ_FLAKE_n
 !              ------------
 !
 USE MODD_FLAKE_n,      ONLY : XTS, &
-                               XT_SNOW, &
-                               XT_ICE , &
-                               XT_MNW , &
-                               XT_WML , &
-                               XT_BOT , &
-                               XT_B1  , &
-                               XCT    , &
-                               XH_SNOW, &
-                               XH_ICE , &
-                               XH_ML  , &
-                               XH_B1  , &
-                               XZ0    , &
-                               XUSTAR 
+                                XT_SNOW, &
+                                XT_ICE , &
+                                XT_MNW , &
+                                XT_WML , &
+                                XT_BOT , &
+                                XT_B1  , &
+                                XCT    , &
+                                XH_SNOW, &
+                                XH_ICE , &
+                                XH_ML  , &
+                                XH_B1  , &
+                                XZ0    , &
+                                XUSTAR  
 
 
 !
 USE MODI_READ_SURF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_GET_TYPE_DIM_n
 !
 IMPLICIT NONE
 !
@@ -90,7 +80,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* 1D physical dimension
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_FLAKE_N:READ_FLAKE_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_FLAKE_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_WATER'
 CALL GET_TYPE_DIM_n('WATER ',ILU)
 !
@@ -157,7 +147,7 @@ YRECFM='H_B1'
  YRECFM='USTAR_WATER'
  XUSTAR(:) = 0.
  CALL READ_SURF(HPROGRAM,YRECFM,XUSTAR(:),IRESP)
- IF (LHOOK) CALL DR_HOOK('MODI_READ_FLAKE_N:READ_FLAKE_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_FLAKE_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 

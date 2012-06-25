@@ -17,24 +17,18 @@
 !!    EXTERNAL
 !!    --------
 !!
-!!     
-!!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
-!!
 !!
 !!    REFERENCE
 !!    ---------
 !!
-!!
 !!    AUTHOR
 !!    ------
-!!
 !!      S.Malardel      *METEO-FRANCE*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!
 !!      original                                                     01/08/03
 !----------------------------------------------------------------------------
 !
@@ -45,7 +39,8 @@ USE MODI_FMWRIT
 !
 USE MODD_SURF_PAR,     ONLY : XUNDEF
 !
-USE MODD_IO_SURF_ARO, ONLY : COUT, COUTFILE , CMASK, NLUOUT, NIU, NJU, NIB, NJB, NIE, NJE
+USE MODD_IO_SURF_ARO, ONLY : COUT, COUTFILE, NLUOUT, NIU, NJU, NIB, NJB, NIE, NJE, &
+                           & LLMSESAVE
 
 USE MODI_UNPACK_1D_1D
 !
@@ -69,28 +64,16 @@ INTEGER           :: IGRID          ! IGRID : grid indicator
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK  ! work array read in the file
 !-------------------------------------------------------------------------------
 !
-!
-!
 !*       1.    On traite d'abord des cas particuliers (pour conformite avec fichiers MNH)
 !              --------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X2',0,ZHOOK_HANDLE)
-IF(  CMASK /= 'FULL  ' .AND. (                          &
-           HREC(1:MIN(LEN(HREC),5))=='COVER'            &
-      .OR. HREC=='LAT'                                  &
-      .OR. HREC=='LON'                                  &
-      .OR. HREC=='MESH_SIZE'                            &
-      .OR. HREC=='ZS'                                   &
-      .OR. HREC=='XX'                                   &
-      .OR. HREC=='YY'                                   &
-      .OR. HREC=='DX'                                   &
-      .OR. HREC=='DY'                             )      )  THEN 
-        IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X2',1,ZHOOK_HANDLE)
-        RETURN
-      ENDIF
 
-!
+IF (.NOT. LLMSESAVE (HREC)) THEN
+  IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X2',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 IF (HREC=='DX' .OR. HREC=='DY')  THEN 
   IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X2',1,ZHOOK_HANDLE)
@@ -117,20 +100,23 @@ DO JJ=1,NJE-NJB+1
 END DO
 !
 IGRID=4
+
 CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,ZWORK(:,:),IGRID,LEN(HCOMMENT),HCOMMENT,KRESP)
 CALL ERROR_WRITE(NLUOUT,HREC,KRESP)
 !
 DEALLOCATE(ZWORK)
 !
 !----------------------------------------------------------------------------
-!----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X2',1,ZHOOK_HANDLE)
 CONTAINS
-!----------------------------------------------------------------------------
 !----------------------------------------------------------------------------
 
 !----------------------------------------------------------------------------
 SUBROUTINE WRITE_IN_LFI_XYCOOR
+!----------------------------------------------------------------------------
+
+#include "xxyy2lfi.h"
+
 !----------------------------------------------------------------------------
 !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZWORK1D! 1D work array read in the file
@@ -152,34 +138,7 @@ CHARACTER(LEN=20)   :: YREC
     ILEN = NJU
   END IF
 
-  ZWORK1D(:) = 0.
-  SELECT CASE(HREC)
-    CASE('XX              ')
-      IF (NIB==NIE) THEN
-        ZWORK1D(1) = PFIELD(1,1) - 1.5  ! 1D case : horizontal grid mesh set equal to 1m
-        ZWORK1D(2) = PFIELD(1,1) - 0.5
-        ZWORK1D(3) = PFIELD(1,1) + 0.5
-      ELSE
-        ZWORK1D(NIB+1:NIE) = 0.5 * PFIELD(1:SIZE(PFIELD,1)-1,1) + 0.5 * PFIELD(2:SIZE(PFIELD,1),1)
-        ZWORK1D(NIB)       = 1.5 * PFIELD(1                 ,1) - 0.5 * PFIELD(2               ,1)
-        ZWORK1D(1)   = 2. * ZWORK1D(2)   - ZWORK1D(3)
-        ZWORK1D(NIU) = 2. * ZWORK1D(NIU-1) - ZWORK1D(NIU-2)
-      END IF
-
-    CASE('YY              ')
-      IF (NJB==NJE) THEN
-        ZWORK1D(1) = PFIELD(1,1) - 1.5  ! 1D case : horizontal grid mesh set equal to 1m
-        ZWORK1D(2) = PFIELD(1,1) - 0.5
-        ZWORK1D(3) = PFIELD(1,1) + 0.5
-      ELSE
-        ZWORK1D(NJB+1:NJE) = 0.5 * PFIELD(1,1:SIZE(PFIELD,2)-1) + 0.5 * PFIELD(1,2:SIZE(PFIELD,2))
-        ZWORK1D(NJB)       = 1.5 * PFIELD(1,1                 ) - 0.5 * PFIELD(1,2               )
-        ZWORK1D(1)   = 2. * ZWORK1D(2)   - ZWORK1D(3)
-        ZWORK1D(NJU) = 2. * ZWORK1D(NJU-1) - ZWORK1D(NJU-2)
-      END IF
-
-  END SELECT
-
+  CALL XXYY2LFI (PFIELD, ZWORK1D, HREC, NIB, NIE, NIU, NJB, NJE, NJU)
 !
   CALL FMWRIT(COUTFILE,YREC,COUT,ILEN,ZWORK1D(:),4,LEN(HCOMMENT),HCOMMENT,KRESP)
   CALL ERROR_WRITE(NLUOUT,HREC,KRESP)

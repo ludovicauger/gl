@@ -1,22 +1,4 @@
-!     #############################
-      MODULE MODI_READ_PREP_SURF_ATM_CONF
-!     #############################
-INTERFACE
-      SUBROUTINE READ_PREP_SURF_ATM_CONF(HPROGRAM,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM    ! program calling ISBA
-CHARACTER(LEN=28), INTENT(OUT) :: HFILE       ! file name
-CHARACTER(LEN=6),  INTENT(OUT) :: HFILETYPE   ! file type
-CHARACTER(LEN=28), INTENT(IN)  :: HATMFILE    ! atmospheric file name
-CHARACTER(LEN=6),  INTENT(IN)  :: HATMFILETYPE! atmospheric file type
-INTEGER,           INTENT(IN)  :: KLUOUT      ! logical unit of output listing
-!
-END SUBROUTINE READ_PREP_SURF_ATM_CONF
-!
-END INTERFACE
-END MODULE MODI_READ_PREP_SURF_ATM_CONF
-!
-!     #######################################################
+!     #########
       SUBROUTINE READ_PREP_SURF_ATM_CONF(HPROGRAM,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT)
 !     #######################################################
 !
@@ -54,9 +36,6 @@ END MODULE MODI_READ_PREP_SURF_ATM_CONF
 !              ------------
 !
 USE MODE_POS_SURF
-USE MODI_TEST_NAM_VAR_SURF
-USE MODI_OPEN_NAMELIST
-USE MODI_CLOSE_NAMELIST
 !
 USE MODN_PREP_SURF_ATM
 !
@@ -93,8 +72,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_SURF_ATM_CONF:READ_PREP_SURF_ATM_CONF',0,ZHOOK_HANDLE)
 !
+IF (LHOOK) CALL DR_HOOK('READ_PREP_SURF_ATM_CONF',0,ZHOOK_HANDLE)
 HFILE     = CFILE
 HFILETYPE = CFILETYPE
 !
@@ -105,7 +84,7 @@ ENDIF
 IF (LEN_TRIM(HFILETYPE)==0 .AND. LEN_TRIM(HATMFILETYPE)>0 ) THEN
    HFILETYPE = HATMFILETYPE 
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_SURF_ATM_CONF:READ_PREP_SURF_ATM_CONF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PREP_SURF_ATM_CONF',1,ZHOOK_HANDLE)
 
 !
 !------------------------------------------------------------------------------

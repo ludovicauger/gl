@@ -1,7 +1,7 @@
 
 !     ###################################################################
       SUBROUTINE OI_HOR_EXTRAPOL_SURF(NDIM,PLAT_IN,PLON_IN,PFIELD_IN, &
-                                       PLAT,PLON,PFIELD,PZS,OINTERP)
+                                         PLAT,PLON,PFIELD,PZS,OINTERP)  
 !     ###################################################################
 !
 !!**** *OI_HOR_EXTRAPOL_SURF* extrapolate a surface field
@@ -40,8 +40,10 @@
 !*    0.     DECLARATION
 !            -----------
 !
+!
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_CSTS,       ONLY : XPI
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -72,24 +74,22 @@ REAL     :: ZNDIST  ! smallest distance to valid point
 REAL     :: ZCOSLA  ! cosine of latitude
 REAL     :: ZZS_OUT ! altitude of nearest grid point
 !
-INTEGER  :: JI      ! loop index on points
-INTEGER  :: JISC    ! loop index on valid points
+INTEGER  :: JI    ! loop index on points
+INTEGER  :: JISC  ! loop index on valid points
 !
 REAL     :: ZLONSC, ZDLAT, ZDLON, ZCONV, ZR_EARTH
-!REAL     :: ZA, ZLONSC, ZDLAT, ZDLON, ZCONV, ZR_EARTH
-!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('OI_HOR_EXTRAPOL_SURF',0,ZHOOK_HANDLE)
 !
 ! Earth radius
 !
+IF (LHOOK) CALL DR_HOOK('OI_HOR_EXTRAPOL_SURF',0,ZHOOK_HANDLE)
 ZR_EARTH = 6371598.0 
 !
 ! Angle conversion factor
 !  
 ZCONV = XPI/180.0
 !-------------------------------------------------------------------------------
+!
 !*    3.     No data point
 !            -------------
 !
@@ -97,8 +97,10 @@ IF (COUNT(PFIELD_IN(:)/=XUNDEF)==0 .AND. LHOOK) CALL DR_HOOK('OI_HOR_EXTRAPOL_SU
 IF (COUNT(PFIELD_IN(:)/=XUNDEF)==0) RETURN
 !
 !-------------------------------------------------------------------------------
+!
 !*      4.   Loop on points to define
 !            ------------------------
+!
 !
 DO JI=1,NDIM
   IF (PFIELD(JI)/=XUNDEF) CYCLE
@@ -112,7 +114,7 @@ DO JI=1,NDIM
   ZLON=PLON(JI)
   ZFIELD=PFIELD(JI)
   ZCOSLA=COS(ZLAT*ZCONV)
-  ZZS_OUT=PZS(JI)
+  ZZS_OUT=PZS(JI)  
 !
 !*      4.2  extrapolation with nearest valid point
 !            --------------------------------------
@@ -124,21 +126,19 @@ DO JI=1,NDIM
       IF (ZLONSC-ZLON<-180.) ZLONSC = ZLONSC + 360.0
       ZDLAT = (PLAT_IN(JISC)-ZLAT)*ZCONV
       ZDLON = (ZLONSC-ZLON)*ZCONV
-!      ZA = SIN(0.5*ZDLAT)**2+COS(PLAT_IN(JISC)*ZCONV)*COS(ZLAT*ZCONV)*SIN(0.5*ZDLON)**2
-!      ZDIST = 2.0*ZR_EARTH*ATAN2(SQRT(ZA),SQRT(1.0-ZA))
       ZDIST = ZDLAT*ZDLAT + ZDLON*ZDLON*ZCOSLA*ZCOSLA
       IF (ZDIST<=ZNDIST) THEN
         ZFIELD=PFIELD_IN(JISC)
-        ZZS_OUT=PZS(JISC)
+        ZZS_OUT=PZS(JISC)        
         ZNDIST=ZDIST
       END IF
     END IF
   END DO
-  PFIELD(JI) = ZFIELD + (ZZS_OUT - PZS(JI))*0.0065
+  PFIELD(JI) = ZFIELD + (ZZS_OUT - PZS(JI))*0.0065  
 
 END DO
+IF (LHOOK) CALL DR_HOOK('OI_HOR_EXTRAPOL_SURF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('OI_HOR_EXTRAPOL_SURF',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE OI_HOR_EXTRAPOL_SURF

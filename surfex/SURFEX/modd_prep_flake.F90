@@ -32,12 +32,12 @@ IMPLICIT NONE
 !--------------------------------------------------------------------------
 !
 CHARACTER(LEN=28) :: CFILE_FLAKE   ! input file name
-CHARACTER(LEN=6)  :: CTYPE          ! input file type
+CHARACTER(LEN=6)  :: CTYPE         ! input file type
 !
-REAL              :: XTS_WATER_UNIF   !  uniform prescribed 
-                                      !  surface temperature for inland water
+REAL              :: XTS_UNIF   !  uniform prescribed 
+                                !  surface temperature for inland water
 ! Uniform prescribed of FLake variables:
-REAL              :: XUNIF_T_SNOW    !   
+REAL              :: XUNIF_T_SNOW    
 REAL              :: XUNIF_T_ICE        
 REAL              :: XUNIF_T_MNW        
 REAL              :: XUNIF_T_WML        
@@ -47,8 +47,9 @@ REAL              :: XUNIF_CT
 REAL              :: XUNIF_H_SNOW       
 REAL              :: XUNIF_H_ICE        
 REAL              :: XUNIF_H_ML            
-REAL              :: XUNIF_H_B1            
+REAL              :: XUNIF_H_B1      
 !
+LOGICAL           :: LCLIM_LAKE ! Do we want to use lake climate data? T if yes.
 !
 !--------------------------------------------------------------------------
 !

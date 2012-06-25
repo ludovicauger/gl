@@ -1267,7 +1267,7 @@ int ODBI_fetchfile(void *vq,
 	fflush(outfp);
 
 	if (filesize > 0) fp = fopen(fname, "r");
-	fprintf(dbgfp,"fname = '%s', open fp = 0x%x,%d [outfp = 0x%x,%d]\n", 
+	fprintf(dbgfp,"fname = '%s', open fp = %p,%d [outfp = %p,%d]\n", 
 		fname, fp, fileno(fp), outfp, fileno(outfp));
 
 	if (fp) {

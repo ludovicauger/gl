@@ -44,7 +44,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cabane.intfb.h"
 #include "cagade.intfb.h"
-#include "caissedm.intfb.h"
+#include "caisse.intfb.h"
 #include "canape.intfb.h"
 #include "canife.intfb.h"
 #include "caohis.intfb.h"
@@ -81,7 +81,7 @@ IF ( LAESTU ) THEN
       CALL MPL_BROADCAST(KREP1,ITAG,1,CDSTRING='CALIFE:')
     ENDIF
     IF (KREP1 == 1) THEN
-      CALL CAISSEDM (IGUESS)
+      CALL CAISSE (IGUESS)
       IF (MYPROC <= NSTRIN) CALL FAIRME (IREP,NULASE,'UNKNOWN')
     ENDIF
   ENDIF

@@ -1,27 +1,4 @@
-!     ######spl
-    MODULE MODI_PREP_WATFLUX_BUFFER
-!   #########################
-!
-INTERFACE
-!
-SUBROUTINE PREP_WATFLUX_BUFFER(HPROGRAM,HSURF,KLUOUT,PFIELD)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
-INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-REAL, POINTER, DIMENSION(:,:)   :: PFIELD    ! field to interpolate horizontally
-!
-END SUBROUTINE PREP_WATFLUX_BUFFER
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_WATFLUX_BUFFER
-!-----------------------------------------------------------------
-!     ######spl
+!     #########
 SUBROUTINE PREP_WATFLUX_BUFFER(HPROGRAM,HSURF,KLUOUT,PFIELD)
 !     #################################################################################
 !
@@ -56,6 +33,7 @@ USE MODI_PREP_BUFFER_GRID
 USE MODD_PREP,       ONLY : CINTERP_TYPE
 USE MODD_GRID_BUFFER,  ONLY : NNI
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -80,7 +58,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*      1.     Reading of grid
 !              ---------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_WATFLUX_BUFFER:PREP_WATFLUX_BUFFER',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_WATFLUX_BUFFER',0,ZHOOK_HANDLE)
 CALL PREP_BUFFER_GRID(KLUOUT,YINMODEL,TZTIME_BUF)
 
 !
@@ -122,7 +100,7 @@ END SELECT
 !              --------------------
 !
 CINTERP_TYPE='BUFFER'
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_WATFLUX_BUFFER:PREP_WATFLUX_BUFFER',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_WATFLUX_BUFFER',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------------

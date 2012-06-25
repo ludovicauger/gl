@@ -1,23 +1,4 @@
-!     ##########################
-      MODULE MODI_GET_MESH_DIM_CONF_PROJ
-!     ##########################
-INTERFACE
-!
-      SUBROUTINE GET_MESH_DIM_CONF_PROJ(KGRID_PAR,KL,PGRID_PAR,PDX,PDY)
-      
-!
-INTEGER,                         INTENT(IN)    :: KGRID_PAR ! size of PGRID_PAR
-INTEGER,                         INTENT(IN)    :: KL        ! number of points
-REAL,    DIMENSION(KGRID_PAR),   INTENT(IN)    :: PGRID_PAR ! grid parameters
-REAL,    DIMENSION(KL),          INTENT(OUT)   :: PDX       ! dimension in x dir. (meters)
-REAL,    DIMENSION(KL),          INTENT(OUT)   :: PDY       ! dimension in y dir. (meters)
-!
-END SUBROUTINE GET_MESH_DIM_CONF_PROJ
-END INTERFACE
-END MODULE MODI_GET_MESH_DIM_CONF_PROJ
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE GET_MESH_DIM_CONF_PROJ(KGRID_PAR,KL,PGRID_PAR,PDX,PDY)
 !     ##############################################################
 !
@@ -48,6 +29,7 @@ END MODULE MODI_GET_MESH_DIM_CONF_PROJ
 !            -----------
 !
 USE MODE_GRIDTYPE_CONF_PROJ
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -86,10 +68,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_GET_MESH_DIM_CONF_PROJ:GET_MESH_DIM_CONF_PROJ',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_MESH_DIM_CONF_PROJ',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_CONF_PROJ(PGRID_PAR,ZLAT0,ZLON0,ZRPK,ZBETA,&
-                             ZLATOR,ZLONOR,                   &
-                             PX=ZX,PY=ZY,PDX=PDX,PDY=PDY      ) 
+                              ZLATOR,ZLONOR,                   &
+                              PX=ZX,PY=ZY,PDX=PDX,PDY=PDY      )  
 !
 !---------------------------------------------------------------------------
 !
@@ -107,7 +89,7 @@ CALL MAP_FACTOR_CONF_PROJ(ZLAT0,ZRPK,ZLAT,ZMAP)
 !
 PDX(:) = PDX(:) / ZMAP(:)
 PDY(:) = PDY(:) / ZMAP(:)
-IF (LHOOK) CALL DR_HOOK('MODI_GET_MESH_DIM_CONF_PROJ:GET_MESH_DIM_CONF_PROJ',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_MESH_DIM_CONF_PROJ',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

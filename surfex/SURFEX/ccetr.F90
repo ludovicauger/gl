@@ -1,41 +1,4 @@
-!     ######spl
-MODULE MODI_CCETR
-!   ################
-!
-INTERFACE
-!
-SUBROUTINE CCETR(PXIA,PIA,PXMUS,PABC,PLAI)
-!
-!
-REAL, INTENT(IN)               :: PABC
-!                              PABC    = abscissa needed for integration
-!                                       of net assimilation and stomatal 
-!                                       conductance over canopy depth
-!
-REAL, DIMENSION(:), INTENT(IN) :: PIA,PXMUS,PLAI
-!	                           PIA   = absorbed PAR
-!                              PXMUS = cosine of solar zenith angle
-!                              PLAI  = leaf area index
-!
-REAL, DIMENSION(:), INTENT(OUT):: PXIA
-!                              PXIA  = incident radiation after diffusion
-!
-!*      0.2    declarations of local variables
-!
-REAL, DIMENSION(SIZE(PIA,1))   :: ZXFD,ZXSLAI,ZXIDF,ZXIDR
-!                              ZXFD   = fraction of diffusion
-!                              ZXSLAI = LAI of upper layer 
-!                              ZXIDF  = interception of diffusion
-!                              ZXIDR  = direct interception
-!
-END SUBROUTINE CCETR
-!
-END INTERFACE
-!
-END MODULE MODI_CCETR
-!
-!     ######
-!
+!     #########
    SUBROUTINE CCETR(PXIA,PIA,PXMUS,PABC,PLAI)
 !
 !!***	*CCETR* ***
@@ -77,6 +40,7 @@ USE MODD_CO2V_PAR, ONLY : XDIFRACF, XXGT, XXBOMEGA
 !*       0.     DECLARATIONS
 !               ------------
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -108,7 +72,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
  !----------------------------------------------------------------------
   !
-   IF (LHOOK) CALL DR_HOOK('MODI_CCETR:CCETR',0,ZHOOK_HANDLE)
+   IF (LHOOK) CALL DR_HOOK('CCETR',0,ZHOOK_HANDLE)
    PXIA(:) = 0.
    !
    WHERE (PIA(:)>0.)
@@ -130,14 +94,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
    ! direct interception
    !
      ZXIDR(:)  = (1.0-ZXFD(:))*(1.0-EXP(                       &
-                   -XXGT*ZXSLAI(:)*XXBOMEGA/PXMUS(:)))    
+                    -XXGT*ZXSLAI(:)*XXBOMEGA/PXMUS(:)))     
    !
    ! Adjusted radiation:
    !
      PXIA(:)   = PIA(:)*(1.0-ZXIDF(:)-ZXIDR(:)) 
    !
    END WHERE
-   IF (LHOOK) CALL DR_HOOK('MODI_CCETR:CCETR',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CCETR',1,ZHOOK_HANDLE)
  !
 END SUBROUTINE CCETR
- 

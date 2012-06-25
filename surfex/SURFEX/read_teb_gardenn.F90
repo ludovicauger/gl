@@ -1,17 +1,4 @@
-!     ##########################
-      MODULE MODI_READ_TEB_GARDEN_n
-!     ##########################
-INTERFACE
-      SUBROUTINE READ_TEB_GARDEN_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
-!
-END SUBROUTINE READ_TEB_GARDEN_n
-!
-END INTERFACE
-END MODULE MODI_READ_TEB_GARDEN_n
-!
-!     ##################################
+!     #########
       SUBROUTINE READ_TEB_GARDEN_n(HPROGRAM)
 !     ##################################
 !
@@ -54,11 +41,11 @@ END MODULE MODI_READ_TEB_GARDEN_n
 !
 USE MODD_CO2V_PAR,       ONLY : XANFMINIT, XCONDCTMIN
 USE MODD_TEB_GARDEN_n,   ONLY : NGROUND_LAYER, NPATCH,              &
-                                 CPHOTO, CISBA, CRESPSL,             &
-                                 XTG, XWG, XWGI, XWR, XLAI, TSNOW,   &
-                                 XRESA, XANFM, XAN, XLE, XANDAY,     &
-                                 XBSLAI, XBIOMASS, XRESP_BIOMASS,    &
-                                 XLITTER, XSOILCARB, XLIGNIN_STRUC 
+                                  CPHOTO, CISBA, CRESPSL,             &
+                                  XTG, XWG, XWGI, XWR, XLAI, TSNOW,   &
+                                  XRESA, XANFM, XAN, XLE, XANDAY,     &
+                                  XBSLAI, XBIOMASS, XRESP_BIOMASS,    &
+                                  XLITTER, XSOILCARB, XLIGNIN_STRUC  
 !                                
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_SNOW_PAR,       ONLY : XZ0SN
@@ -69,8 +56,11 @@ USE MODI_READ_GR_SNOW
 !
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_GET_TYPE_DIM_n
 !
 IMPLICIT NONE
 !
@@ -93,7 +83,7 @@ REAL, DIMENSION(:,:),ALLOCATABLE  :: ZWORK      ! 2D array to write data in file
 !
 INTEGER :: IWORK   ! Work integer
 !
-INTEGER :: JLAYER, JNBIOMASS, JNLITTER, JNSOILCARB, JNLITTLEVS  ! loop counter on layers
+INTEGER :: JLAYER  ! loop counter on layers
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
@@ -101,7 +91,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* 1D physical dimension
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_TEB_GARDEN_N:READ_TEB_GARDEN_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_TEB_GARDEN_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_TOWN'
 CALL GET_TYPE_DIM_n('TOWN  ',ILU)
 !
@@ -210,10 +200,8 @@ ENDIF
 !
 !
 DEALLOCATE(ZWORK)
-IF (LHOOK) CALL DR_HOOK('MODI_READ_TEB_GARDEN_N:READ_TEB_GARDEN_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_TEB_GARDEN_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE READ_TEB_GARDEN_n
-
-

@@ -32,9 +32,12 @@
 !!      P.Marguinaud 08/2010 More arguments to goto_surfex
 !------------------------------------------------------------------
 !
+USE MODD_SURF_PAR, ONLY : XUNDEF
 USE MODD_IO_SURF_ARO, ONLY : LCOUNTW, LWRITE, XGPGW, NGPTOT, NCOUNTW_TOT, &
-                             NCOUNT_TAG, NCOUNTW, NGPTOTLS,               &
-                             LREAD, NBLOCK
+                           & NCOUNT_TAG, NCOUNTW, NGPTOTLS,               &
+                           & LREAD, NBLOCK, YSURFEX_CACHE_OUT, LFMWRIT,   &
+                           & SURFEX_FIELD_BUF_PREALLOC,                   &
+                           & SURFEX_FIELD_BUF_SET_RECORD
 !
 !
 IMPLICIT NONE
@@ -57,6 +60,9 @@ IF (LHOOK) CALL DR_HOOK('PREP_SURF_ARO',0,ZHOOK_HANDLE)
 YATMFILE='                            '
 YATMFILETYPE='BUFFER'
 !
+IF (.NOT. LFMWRIT) &
+& CALL SURFEX_FIELD_BUF_SET_RECORD (YSURFEX_CACHE_OUT, .FALSE.)
+
 NBLOCK=1
 CALL GOTO_SURFEX(NBLOCK,.TRUE.)
 !
@@ -70,14 +76,22 @@ NCOUNTW_TOT=0
 NCOUNT_TAG=0
 NCOUNTW=0
 !
-CALL WRITE_SURF_ATM_n('AROME ','ALL')
-ALLOCATE(XGPGW(NGPTOT,NCOUNTW_TOT))
+CALL WRITE_SURF_ATM_n('AROME ','ALL',.FALSE.)
+
+IF (LFMWRIT) THEN
+  ALLOCATE(XGPGW(NGPTOT,NCOUNTW_TOT))
+  XGPGW = XUNDEF
+ELSE
+  CALL SURFEX_FIELD_BUF_PREALLOC (YSURFEX_CACHE_OUT)
+  CALL SURFEX_FIELD_BUF_SET_RECORD (YSURFEX_CACHE_OUT, .TRUE.)
+ENDIF
+
 LWRITE=.TRUE.
 LCOUNTW=.FALSE.
-CALL WRITE_SURF_ATM_n('AROME ','ALL')
+CALL WRITE_SURF_ATM_n('AROME ','ALL',.FALSE.)
 !
 CALL CLOSE_PREP_SURFEX_ARO
-DEALLOCATE(XGPGW)
+IF (LFMWRIT) DEALLOCATE(XGPGW)
 !
 !----------------------------------------------------------
 !

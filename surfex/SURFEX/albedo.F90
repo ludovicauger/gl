@@ -6,10 +6,10 @@ INTERFACE ALBEDO
 !
 !
       SUBROUTINE ALBEDO_1D(HALBEDO,                                      &
-                            PALBVIS_VEG,PALBNIR_VEG,PALBUV_VEG,PVEG,      &
-                            PALBVIS_SOIL,PALBNIR_SOIL,PALBUV_SOIL,        &
-                            PALBVIS_ECO ,PALBNIR_ECO, PALBUV_ECO,         &
-                            PSNOW, OMASK                                  ) 
+                             PALBVIS_VEG,PALBNIR_VEG,PALBUV_VEG,PVEG,      &
+                             PALBVIS_SOIL,PALBNIR_SOIL,PALBUV_SOIL,        &
+                             PALBVIS_ECO ,PALBNIR_ECO, PALBUV_ECO,         &
+                             PSNOW, OMASK                                  )  
 !
 !
 !*      0.1    declarations of arguments
@@ -40,10 +40,10 @@ END SUBROUTINE ALBEDO_1D
 !
 !
       SUBROUTINE ALBEDO_1D_PATCH(HALBEDO,                                &
-                            PALBVIS_VEG,PALBNIR_VEG,PALBUV_VEG,PVEG,      &
-                            PALBVIS_SOIL,PALBNIR_SOIL,PALBUV_SOIL,        &
-                            PALBVIS_ECO ,PALBNIR_ECO, PALBUV_ECO,         &
-                            PVEGTYPE, OMASK                               ) 
+                             PALBVIS_VEG,PALBNIR_VEG,PALBUV_VEG,PVEG,      &
+                             PALBVIS_SOIL,PALBNIR_SOIL,PALBUV_SOIL,        &
+                             PALBVIS_ECO ,PALBNIR_ECO, PALBUV_ECO,         &
+                             PVEGTYPE, OMASK                               )  
 !
 !
 !*      0.1    declarations of arguments
@@ -79,10 +79,10 @@ END MODULE MODI_ALBEDO
 !
 !     ####################################################################
       SUBROUTINE ALBEDO_1D(HALBEDO,                                      &
-                            PALBVIS_VEG,PALBNIR_VEG,PALBUV_VEG,PVEG,      &
-                            PALBVIS_SOIL,PALBNIR_SOIL,PALBUV_SOIL,        &
-                            PALBVIS_ECO ,PALBNIR_ECO, PALBUV_ECO,         &
-                            PSNOW, OMASK                                  ) 
+                             PALBVIS_VEG,PALBNIR_VEG,PALBUV_VEG,PVEG,      &
+                             PALBVIS_SOIL,PALBNIR_SOIL,PALBUV_SOIL,        &
+                             PALBVIS_ECO ,PALBNIR_ECO, PALBUV_ECO,         &
+                             PSNOW, OMASK                                  )  
 !     ####################################################################
 !
 !!****  *ALBEDO*  
@@ -123,6 +123,7 @@ END MODULE MODI_ALBEDO
 !               ------------
 !
 USE MODD_SNOW_PAR, ONLY : XANSMAX
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -173,19 +174,19 @@ IF (PRESENT(PSNOW)) ZSNOW(:) = PSNOW(:)
 !
 WHERE (GMASK(:)) 
   PALBVIS_ECO (:) = ( (1.-PVEG(:)) * PALBVIS_SOIL(:) &
-                      +    PVEG(:)  * PALBVIS_VEG (:))&
-                    * (1-ZSNOW(:))                    &
-                   + XANSMAX  * ZSNOW(:)   
+                       +    PVEG(:)  * PALBVIS_VEG (:))&
+                     * (1-ZSNOW(:))                    &
+                    + XANSMAX  * ZSNOW(:)    
 !
   PALBNIR_ECO (:) = ( (1.-PVEG(:)) * PALBNIR_SOIL(:) &
-                      +    PVEG(:)  * PALBNIR_VEG (:))&
-                    * (1-ZSNOW(:))                    &
-                   + XANSMAX  * ZSNOW(:)   
+                       +    PVEG(:)  * PALBNIR_VEG (:))&
+                     * (1-ZSNOW(:))                    &
+                    + XANSMAX  * ZSNOW(:)    
 !
   PALBUV_ECO (:)  = ( (1.-PVEG(:)) * PALBUV_SOIL(:)  &
-                      +    PVEG(:)  * PALBUV_VEG (:)) &
-                    * (1-ZSNOW(:))                    &
-                   + XANSMAX  * ZSNOW(:)   
+                       +    PVEG(:)  * PALBUV_VEG (:)) &
+                     * (1-ZSNOW(:))                    &
+                    + XANSMAX  * ZSNOW(:)    
 END WHERE
 IF (LHOOK) CALL DR_HOOK('MODI_ALBEDO:ALBEDO_1D',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
@@ -194,10 +195,10 @@ END SUBROUTINE ALBEDO_1D
 !
 !     ####################################################################
       SUBROUTINE ALBEDO_1D_PATCH(HALBEDO,                                &
-                            PALBVIS_VEG,PALBNIR_VEG,PALBUV_VEG,PVEG,      &
-                            PALBVIS_SOIL,PALBNIR_SOIL,PALBUV_SOIL,        &
-                            PALBVIS_ECO ,PALBNIR_ECO, PALBUV_ECO,         &
-                            PVEGTYPE, OMASK                               ) 
+                             PALBVIS_VEG,PALBNIR_VEG,PALBUV_VEG,PVEG,      &
+                             PALBVIS_SOIL,PALBNIR_SOIL,PALBUV_SOIL,        &
+                             PALBVIS_ECO ,PALBNIR_ECO, PALBUV_ECO,         &
+                             PVEGTYPE, OMASK                               )  
 !     ####################################################################
 !
 !!****  *ALBEDO*  
@@ -244,6 +245,7 @@ USE MODD_SURF_PAR,       ONLY : XUNDEF
 !
 USE MODI_VEGTYPE_TO_PATCH
 USE MODI_SURF_PATCH
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -323,19 +325,19 @@ DO JPATCH=1,IPATCH
   WHERE (GMASK(:) .AND. PVEG(:,JPATCH)/=XUNDEF)
 
     PALBVIS_ECO (:,JPATCH) =(  (1.-PVEG(:,JPATCH)) * PALBVIS_SOIL(:,JPATCH)  &
-          +    PVEG(:,JPATCH)  * PALBVIS_VEG (:,JPATCH))                      &
-          * (1-ZSNOWPATCH(:,JPATCH))                                          &
-          + XANSMAX  * ZSNOWPATCH(:,JPATCH)  
+           +    PVEG(:,JPATCH)  * PALBVIS_VEG (:,JPATCH))                      &
+           * (1-ZSNOWPATCH(:,JPATCH))                                          &
+           + XANSMAX  * ZSNOWPATCH(:,JPATCH)   
     !
     PALBNIR_ECO (:,JPATCH) =(  (1.-PVEG(:,JPATCH)) * PALBNIR_SOIL(:,JPATCH)  &
-          +      PVEG(:,JPATCH)  * PALBNIR_VEG (:,JPATCH))                    &
-          * (1-ZSNOWPATCH(:,JPATCH))                                          &
-          + XANSMAX  * ZSNOWPATCH(:,JPATCH)  
+           +      PVEG(:,JPATCH)  * PALBNIR_VEG (:,JPATCH))                    &
+           * (1-ZSNOWPATCH(:,JPATCH))                                          &
+           + XANSMAX  * ZSNOWPATCH(:,JPATCH)   
     !
     PALBUV_ECO  (:,JPATCH) =(  (1.-PVEG(:,JPATCH)) * PALBUV_SOIL (:,JPATCH)  &
-          +      PVEG(:,JPATCH)  * PALBUV_VEG  (:,JPATCH))                    &
-          * (1-ZSNOWPATCH(:,JPATCH))                                          &
-          + XANSMAX  * ZSNOWPATCH(:,JPATCH)  
+           +      PVEG(:,JPATCH)  * PALBUV_VEG  (:,JPATCH))                    &
+           * (1-ZSNOWPATCH(:,JPATCH))                                          &
+           + XANSMAX  * ZSNOWPATCH(:,JPATCH)   
   END WHERE
 END DO
 IF (LHOOK) CALL DR_HOOK('MODI_ALBEDO:ALBEDO_1D_PATCH',1,ZHOOK_HANDLE)

@@ -4,9 +4,11 @@
 !
 INTERFACE
 !
-      SUBROUTINE TM06(KKB,PTHVREF,PBL_DEPTH,PZZ,PSFTH,PMWTH,PMTH2)
+      SUBROUTINE TM06(KKA,KKU,KKL,PTHVREF,PBL_DEPTH,PZZ,PSFTH,PMWTH,PMTH2)
 !
-INTEGER,                INTENT(IN) :: KKB        ! first physical level
+INTEGER,                INTENT(IN)   :: KKA           !near ground array index  
+INTEGER,                INTENT(IN)   :: KKU           !uppest atmosphere array index
+INTEGER,                INTENT(IN)   :: KKL           !vert. levels type 1=MNH -1=ARO
 REAL, DIMENSION(:,:,:), INTENT(IN) :: PTHVREF    ! reference potential temperature
 REAL, DIMENSION(:,:),   INTENT(IN) :: PBL_DEPTH ! boundary layer height
 REAL, DIMENSION(:,:,:), INTENT(IN) :: PZZ        ! altitude of flux levels

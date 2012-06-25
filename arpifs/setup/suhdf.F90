@@ -5,7 +5,7 @@
 !OCL  NOUNROLL,NOPREEX,NOEVAL
 SUBROUTINE SUHDF
 
-!**** *SUHDF*   - Initialize horizontal diffusion
+!**** *SUHDF*   - Initialize horizontal diffusion for 3D models (NFLEVG>1).
 
 !     Purpose.
 !     --------
@@ -14,21 +14,25 @@ SUBROUTINE SUHDF
 !          (copied from *SUDYN* without any change)
 
 !         Some remarks:
-!          - The code of suhdf.F90 is valid for ARPEGE, the corresponding
-!            code for ALADIN is computed in suehdf.F90 (project ALD).
-!          - the vertical profile computed in Z_PDILEV and Z_PDILEV_VOR
-!            is significantly different between ECMWF and METEO-FRANCE.
-!            Z_PDILEV_VOR is not used at ECMWF (because in this case
-!            it is always equal to Z_PDILEV, so only Z_PDILEV is used in
-!            this case).
-!          - There are some differences between the way of computing
-!            Z_PDILEV and Z_PDILEV_VOR between ARPEGE and ALADIN: in ALADIN 
-!            there is only a subset of options available, which match
-!            Z_PDILEV=Z_PDILEV_VOR, so Z_PDILEV is used (in suehdf.F90) but
-!            not Z_PDILEV_VOR.
+!          - The code of suhdf.F90 is valid for ARPEGE/IFS, the corresponding
+!            code for LAM models is computed in suehdf.F90 (project ALD).
+!          - Several options are available for the vertical profile:
+!            * NPROFILEHD=1 is designed for ECMWF, but in theory it can be used if LECMWF=F too.
+!            * NPROFILEHD=2 and 3 are designed for LECMWF=F, but they must work for LECMWF=T too.
+!            * NPROFILEHD=4 saves an old code which can be nearly reproduced by NPROFILEHD=3.
+!              Users (especially MF climate team) must switch on NPROFILEHD=3.
+!              This obsolescent code must disappear in the future.
+!              It is not available in LAM model.
+!          - Two options are available for the horizontal function:
+!            * LRDISPE_EC=T: uses PDISPEL, PDISPEE, PDISPE and PDISPEX and is designed for ECMWF.
+!              But in theory it must work for LECMWF=F too.
+!            * LRDISPE_EC=F: uses PDISPE and PDISPVOR and is designed for MF.
+!              But in theory it must work for LECMWF=T too.
 !          - For GFL variables, the old passive scalars are now considered
 !            as obsolete features, and there are not any longer diffused;
 !            GFL variables other than "q" and "O3" are not diffused.
+!          - The equivalent code for 2D models (shallow-water and vorticity models)
+!            is now in suhdf2.F90: LAM version is not coded.
 
 !**   Interface.
 !     ----------
@@ -58,7 +62,6 @@ SUBROUTINE SUHDF
 
 !     Modifications.
 !     --------------
-!      R. El Khatib : 01-08-07 Pruning options
 !      M.Hamrud     : 03-08-01 GFL introduction
 !      F. Vana and K. YESSAD: 03-08-25 new vertical profile of diffusion
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
@@ -75,6 +78,7 @@ SUBROUTINE SUHDF
 !      N. Wedi (Nov 2007): adapt HD for NH model at ECMWF
 !      F. Vana  13-Jan-2009 : removed argument + recognized LSLHD_STATIC
 !      F. Vana  22-Feb-2011 : SLHD extensnion to LECMWF=.T. code
+!      K. Yessad (Jan 2012): shallow-water code moved in SUHDF2, more flexibility in vert profiles.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -84,7 +88,6 @@ USE YOMDIM   , ONLY : NDLON    ,NFLEVL   ,NFLEVG   ,NSMAX   ,LSPT
 USE YOMGEM   , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LNHDYN
-USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYNA  , ONLY : LSLHD_W   ,LSLHD_T  ,LSLHD_SVD ,LSLHD_SPD,&
  & LSLHD_STATIC ,LSLHD
 USE YOMDYN   , ONLY : RDIVOR    ,RDIDIV   ,RDITG    ,RDIGFL   ,&
@@ -93,8 +96,9 @@ USE YOMDYN   , ONLY : RDIVOR    ,RDIDIV   ,RDITG    ,RDIGFL   ,&
  & HDIRQ    ,HDIRO3   ,HDIRPD   ,HDIRSP   ,&
  & HRDIRVOR ,HRDIRDIV ,HRDIRT   ,&
  & HRDIRQ   ,HRDIRO3  ,HRDIRPD  ,HRDIRVD  ,HRDIRSP  ,&
- & FRANDH   ,SLEVDH   ,SLEVDH2  ,SLEVDH3  ,&
- & HRDSRVOR ,HRDSRDIV ,HRDSRVD  ,REXPDHS  ,SLEVDHS  ,SLEVDHS2 ,SDRED
+ & FRANDH   ,SLEVDH   ,SLEVDH1  ,SLEVDH2  ,SLEVDH3  ,&
+ & HRDSRVOR ,HRDSRDIV ,HRDSRVD  ,REXPDHS  ,SLEVDHS  ,SLEVDHS1 ,&
+ & SLEVDHS2 ,SDRED    ,NPROFILEHD,LRDISPE_EC
 USE YOMSTA   , ONLY : STPRE
 USE YOMMP    , ONLY : MYLEVS
 USE YOM_YGFL , ONLY : YQ        ,YO3      ,YQ_NL    ,YO3_NL
@@ -103,22 +107,29 @@ USE YOM_YGFL , ONLY : YQ        ,YO3      ,YQ_NL    ,YO3_NL
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB) :: ZPRESH(0:NFLEVG)
-REAL(KIND=JPRB) :: Z_PDILEV_VOR(NFLEVG)
 REAL(KIND=JPRB) :: Z_PDILEV(NFLEVG)
 REAL(KIND=JPRB) :: Z_PDILEV_SLD(NFLEVG)
+REAL(KIND=JPRB) :: Z_PDILEVS(NFLEVG)
+REAL(KIND=JPRB) :: Z_PDILEV_VOR(NFLEVG)
+
+INTEGER(KIND=JPIM) :: INSHDI(NFLEVG),INSHDS(NFLEVG)
 
 INTEGER(KIND=JPIM) :: IL, ILEV, INSDH, ISTDV2, JL, JLEV, JLEVG, JN
 
-LOGICAL :: LLGRID, LLMESO, LLSLHD_W  ,LLSLHD_T  ,LLSLHD_Q  ,LLSLHD_O3 ,&
- & LLSLHD_SVD ,LLSLHD_SPD ,LLSLHD
+LOGICAL :: LLSLHD_W ,LLSLHD_T ,LLSLHD_Q ,LLSLHD_O3 ,LLSLHD_SVD ,LLSLHD_SPD ,LLSLHD
+LOGICAL :: LLGRID, LLMESO
 
-REAL(KIND=JPRB) :: ZBDH, ZBDHVOR,&
- & ZDILEV, ZEFOLD, ZEFOLV, ZENSTDF, ZEPS, ZP1DH, &
- & ZP2DH, ZPKDH, ZPKDH_REF, ZPKDH_SLHD, &
- & ZPKDHVOR, ZPKDHVOR_REF, ZPKDHVOR_SLHD, ZPRES, ZLSL
+REAL(KIND=JPRB) :: ZEPS, ZP1DH
+REAL(KIND=JPRB) :: ZBDH, ZBDHVOR, ZP2DH
+REAL(KIND=JPRB) :: ZEFOLD, ZEFOLV, ZLSL
+REAL(KIND=JPRB) :: ZPKDH, ZPKDH_REF, ZPKDH_SLHD, ZPKDHVOR, ZPKDHVOR_REF, ZPKDHVOR_SLHD
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+#include "suhdvp.intfb.h"
+#include "suhdvpn.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -167,13 +178,11 @@ PDISPEX_L91(KN,KMAX,PEXPDH,KL)=&
  & *MAX(11._JPRB-KL,0.0_JPRB)
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUHDF',0,ZHOOK_HANDLE)
-
 !     ------------------------------------------------------------------
 
-!*       1.    PRELIMINARY INITIALISATIONS.
-!              ----------------------------
+!*       1.    PRELIMINARY INITIALISATIONS AND VERTICAL PROFILES.
+!              --------------------------------------------------
 
 ! * 1.1: Initialization of SLHD keys
 
@@ -185,50 +194,22 @@ LLSLHD_O3 = (.NOT.LSLHD_STATIC) .AND. YO3_NL%LSLHD
 LLSLHD_SVD= (.NOT.LSLHD_STATIC) .AND. LSLHD_SVD
 LLSLHD_SPD= (.NOT.LSLHD_STATIC) .AND. LSLHD_SPD
 
+! * 1.2: Vertical profiles Z_PDILEV..
 
-! * 1.2: Vertical profiles for ECMWF
+CALL SUHDVP(Z_PDILEV,Z_PDILEV_SLD,Z_PDILEVS,LLMESO,ISTDV2)
 
-IF (LECMWF) THEN
-  IF(NFLEVG == 19) THEN
-    ZENSTDF=2._JPRB
-    ISTDV2=6
-  ELSE
-    ZENSTDF=1.3_JPRB
-    ISTDV2=MIN(9,NFLEVG)
-    !     ZENSTDF=SQRT(2.)
-    !     ISTDV2=MIN(10,NFLEVG)
-  ENDIF
-  LLMESO=0.5_JPRB*YRVAB%VAH(1) <= 10.5_JPRB
-  IF(LLMESO) THEN
-    ! * Remark: this piece of code is fully consistent with
-    !   lvertfe=F, ndlnpr=0, laprxpk=T
-    !   where prehyd(l)=0.5*prehyd(lbar-1)+0.5*prehyd(lbar)
-    !   and not completely consistent with the other cases
-    !   for lvertfe,ndlnpr,laprxpk.
-    WRITE(NULOUT,*) ' SUHDF: ',' Z_PDILEV COMPUTED AS FUNCTION OF PRESSURE: '
-    ! FOR MODELS WITH TOP ABOVE 0.105hPa PDILEV INCREASES LINEARLY 
-    ! IN LOG10(PRESSURE) FROM 1. AT 10hPa TO 16. AT 0.1hPa.
-    ZPRESH(0)=YRVAB%VAH(0)+YRVAB%VBH(0)*YRVAB%VP00
-    DO JLEV=1,NFLEVG
-      ZPRESH(JLEV)=YRVAB%VAH(JLEV)+YRVAB%VBH(JLEV)*YRVAB%VP00
-      ZPRES=0.5_JPRB*(ZPRESH(JLEV)+ZPRESH(JLEV-1))
-      ZDILEV=1.0_JPRB+7.5_JPRB*(3._JPRB-LOG10(ZPRES))
-      Z_PDILEV(JLEV)=MAX(1.0_JPRB,ZDILEV)
-      Z_PDILEV_SLD(JLEV)=MAX(MAX(0.0_JPRB,1.0_JPRB-SDRED),ZDILEV)
-    ENDDO
-    WRITE(NULOUT,'(A/(5E24.14))') ' Z_PDILEV: ',(Z_PDILEV(JLEV),JLEV=1,NFLEVG)
-  ELSE
-    DO JLEV=1,NFLEVG
-      Z_PDILEV(JLEV)=MIN(16._JPRB,ZENSTDF**MAX(0,ISTDV2-JLEV))
-      Z_PDILEV_SLD(JLEV)=MIN(16._JPRB,MAX(0.0_JPRB,ZENSTDF**MAX(0,ISTDV2-JLEV) -SDRED))
-    ENDDO
-  ENDIF
+! * 1.3: Vertical profiles INSHD..
+
+WRITE(NULOUT,'(A)')
+WRITE(NULOUT,'(A)') ' --- SUHDVPN:'
+WRITE(NULOUT,'(A)') ' VERTICAL PROFILES N(l) FOR HORIZONTAL DIFFUSION: HDI'
+CALL SUHDVPN(REXPDH,SLEVDH1,SLEVDH2,INSHDI)
+IF (LLSLHD) THEN
+  WRITE(NULOUT,'(A)') ' VERTICAL PROFILES N(l) FOR HORIZONTAL DIFFUSION: HDS'
+  CALL SUHDVPN(REXPDHS,SLEVDHS1,SLEVDHS2,INSHDS)
 ELSE
-  LLMESO=.FALSE.
-  ! * provisional value of PDILEV (the final value is computed later).
-  DO JLEV=1,NFLEVG
-    Z_PDILEV(JLEV)=1.0_JPRB
-  ENDDO
+  ! not used in this case.
+  INSHDS(:)=NSMAX
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -240,9 +221,9 @@ LLGRID=NSMAX > (NDLON+3)/3
 WRITE(NULOUT,*) ' SUHDF, LLGRID=',LLGRID,' NSMAX=',NSMAX,' NDLON=',NDLON
 IF(ALLOCATED(RDIGFL)) RDIGFL(:,:,:) = 0.0_JPRB
 
-!*       2.1   Computation of RDI[X] at ECMWF:
+!*       2.1   Computation of RDI[X] and RDS[X] for ECMWF type set-up:
 
-IF(LECMWF) THEN
+IF(LRDISPE_EC) THEN
 
   WAVE_LOOP_EC : DO JN=0,NSMAX
 
@@ -250,121 +231,105 @@ IF(LECMWF) THEN
 
     LEVEL_LOOP1_EC : DO JLEV=1,NFLEVL
       ILEV=MYLEVS(JLEV)
-      IF (NFLEVG > 1) THEN
-        IF (LLSLHD_W) THEN
+      IF (LLSLHD_W) THEN
+        ZLSL=1._JPRB
+      ELSE
+        ZLSL=0._JPRB
+      ENDIF
+      IF(HDIRVOR > 1.0_JPRB) THEN
+        RDIVOR(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV,ZLSL)/HDIRVOR
+      ELSE
+        RDIVOR(JLEV,JN)=0.0_JPRB
+      ENDIF
+      IF(HDIRDIV > 1.0_JPRB) THEN
+        IF(LLMESO) THEN
+          IF(NFLEVG >= 91) THEN
+            RDIDIV(JLEV,JN)=(PDISPEL(JN,NSMAX,REXPDH,ILEV,ZLSL)+&
+             & PDISPEX_L91(JN,NSMAX,REXPDH,ILEV))/HDIRDIV  
+          ELSE
+            IF(NSMAX > 200) THEN
+              RDIDIV(JLEV,JN)=(PDISPEL(JN,NSMAX,REXPDH,ILEV,ZLSL)+&
+               & PDISPEX(JN,NSMAX,REXPDH,ILEV))/HDIRDIV
+            ELSE
+              RDIDIV(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV,ZLSL)/HDIRDIV
+            ENDIF  
+          ENDIF
+        ELSE
+          RDIDIV(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV,ZLSL)/HDIRDIV
+        ENDIF
+      ELSE
+        IF(LLMESO) THEN
+          IF(NFLEVG >= 91) THEN
+            RDIDIV(JLEV,JN)=(PDISPEE(JN,NSMAX,REXPDH,ILEV)+&
+             & PDISPEX_L91(JN,NSMAX,REXPDH,ILEV))/HDIRVOR  
+          ELSE
+            IF(NSMAX > 200) THEN
+              RDIDIV(JLEV,JN)=(PDISPEE(JN,NSMAX,REXPDH,ILEV)+&
+               & PDISPEX(JN,NSMAX,REXPDH,ILEV))/HDIRVOR
+            ELSE
+              RDIDIV(JLEV,JN)=PDISPEE(JN,NSMAX,REXPDH,ILEV)/HDIRVOR              
+            ENDIF
+          ENDIF
+        ELSE
+          RDIDIV(JLEV,JN)=PDISPEE(JN,NSMAX,REXPDH,ILEV)/HDIRVOR
+        ENDIF
+      ENDIF
+      IF (YQ%LSP) THEN
+        IF(HDIRQ  > 1.0_JPRB) THEN
+          IF (LLSLHD_Q) THEN
+            RDIGFL(JLEV,JN,YQ%MPSP)= &
+             & Z_PDILEV_SLD(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRQ
+          ELSE
+            RDIGFL(JLEV,JN,YQ%MPSP)= &
+             & Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRQ
+          ENDIF
+        ENDIF
+      ENDIF
+      IF (YO3%LSP) THEN
+        IF(HDIRO3 > 1.0_JPRB) THEN
+          IF (LLSLHD_O3) THEN
+            RDIGFL(JLEV,JN,YO3%MPSP)= &
+             & Z_PDILEV_SLD(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRO3
+          ELSE
+            RDIGFL(JLEV,JN,YO3%MPSP)= &
+             & Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRO3
+          ENDIF
+        ENDIF
+      ENDIF
+      IF(LNHDYN) THEN
+        !ori IF(HDIRPD > 1.0_JPRB) THEN
+        !ori   RDIPD(JLEV,JN)=Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRPD
+        !ori ELSE
+        !ori   RDIPD(JLEV,JN)=0.0_JPRB
+        !ori ENDIF
+        IF (LLSLHD_SPD) THEN
           ZLSL=1._JPRB
         ELSE
           ZLSL=0._JPRB
         ENDIF
-        IF(HDIRVOR > 1.0_JPRB) THEN
-          RDIVOR(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV,ZLSL)/HDIRVOR
+        IF(HDIRPD > 1.0_JPRB) THEN
+          RDIPD(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV,ZLSL)/HDIRPD
         ELSE
-          RDIVOR(JLEV,JN)=0.0_JPRB
+          RDIPD(JLEV,JN)=0.0_JPRB
         ENDIF
-        IF(HDIRDIV > 1.0_JPRB) THEN
-          IF(LLMESO) THEN
-            IF(NFLEVG >= 91) THEN
-              RDIDIV(JLEV,JN)=(PDISPEL(JN,NSMAX,REXPDH,ILEV,ZLSL)+&
-               & PDISPEX_L91(JN,NSMAX,REXPDH,ILEV))/HDIRDIV  
-            ELSE
-              IF(NSMAX > 200) THEN
-                RDIDIV(JLEV,JN)=(PDISPEL(JN,NSMAX,REXPDH,ILEV,ZLSL)+&
-                 & PDISPEX(JN,NSMAX,REXPDH,ILEV))/HDIRDIV
-              ELSE
-                RDIDIV(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV,ZLSL)/HDIRDIV
-              ENDIF  
-            ENDIF
-          ELSE
-            RDIDIV(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV,ZLSL)/HDIRDIV
-          ENDIF
-        ELSE
-          IF(LLMESO) THEN
-            IF(NFLEVG >= 91) THEN
-              RDIDIV(JLEV,JN)=(PDISPEE(JN,NSMAX,REXPDH,ILEV)+&
-               & PDISPEX_L91(JN,NSMAX,REXPDH,ILEV))/HDIRVOR  
-            ELSE
-              IF(NSMAX > 200) THEN
-                RDIDIV(JLEV,JN)=(PDISPEE(JN,NSMAX,REXPDH,ILEV)+&
-                 & PDISPEX(JN,NSMAX,REXPDH,ILEV))/HDIRVOR
-              ELSE
-                RDIDIV(JLEV,JN)=PDISPEE(JN,NSMAX,REXPDH,ILEV)/HDIRVOR              
-              ENDIF
-            ENDIF
-          ELSE
-            RDIDIV(JLEV,JN)=PDISPEE(JN,NSMAX,REXPDH,ILEV)/HDIRVOR
-          ENDIF
-        ENDIF
-        IF (YQ%LSP) THEN
-          IF(HDIRQ  > 1.0_JPRB) THEN
-            IF (LLSLHD_Q) THEN
-              RDIGFL(JLEV,JN,YQ%MPSP)= &
-               & Z_PDILEV_SLD(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRQ
-            ELSE
-              RDIGFL(JLEV,JN,YQ%MPSP)= &
-               & Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRQ
-            ENDIF
-          ENDIF
-        ENDIF
-        IF (YO3%LSP) THEN
-          IF(HDIRO3 > 1.0_JPRB) THEN
-            IF (LLSLHD_O3) THEN
-              RDIGFL(JLEV,JN,YO3%MPSP)= &
-               & Z_PDILEV_SLD(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRO3
-            ELSE
-              RDIGFL(JLEV,JN,YO3%MPSP)= &
-               & Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRO3
-            ENDIF
-          ENDIF
-        ENDIF
-        IF(LNHDYN) THEN
-          !ori IF(HDIRPD > 1.0_JPRB) THEN
-          !ori   RDIPD(JLEV,JN)=Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRPD
-          !ori ELSE
-          !ori   RDIPD(JLEV,JN)=0.0_JPRB
-          !ori ENDIF
-          IF (LLSLHD_SPD) THEN
-            ZLSL=1._JPRB
-          ELSE
-            ZLSL=0._JPRB
-          ENDIF
-          IF(HDIRPD > 1.0_JPRB) THEN
-            RDIPD(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV,ZLSL)/HDIRPD
-          ELSE
-            RDIPD(JLEV,JN)=0.0_JPRB
-          ENDIF
-          !ori IF(HDIRVD > 1.0_JPRB) THEN
-          !ori   RDIVD(JLEV,JN)=Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRVD
-          !ori ELSE
-          !ori   RDIVD(JLEV,JN)=0.0_JPRB
-          !ori ENDIF
-          ! This is not very nice with respect to SLHD as it implicitly
-          !   assumes LSLHD_W=LSLHD_SVD (which is in a way the most logical
-          !   option but still bypassing totally the setup.
-          RDIVD(JLEV,JN)=RDIDIV(JLEV,JN)
-        ENDIF
-        ! Supporting diffusion when SLHD
-        !  here only complying with the modern setup
-        IF (LLSLHD_W) THEN
-          RDSVOR(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDHS,ILEV,0._JPRB)*HRDSRVOR
-          RDSDIV(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDHS,ILEV,0._JPRB)*HRDSRDIV
-        ENDIF
-        IF (LLSLHD_SVD) THEN
-          RDSVD(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDHS,ILEV,0._JPRB)*HRDSRVD
-        ENDIF
-      ELSE
-        ! --- Code for shallow-water equations:
-        !      (SLHD not available)
-        IF(HDIRVOR > 1.0_JPRB) THEN
-          RDIVOR(JLEV,JN)=Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRVOR
-        ELSE
-          RDIVOR(JLEV,JN)=0.0_JPRB
-        ENDIF
-        IF(HDIRDIV > 1.0_JPRB) THEN
-          RDIDIV(JLEV,JN)=Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRDIV
-        ELSE
-          RDIDIV(JLEV,JN)=0.0_JPRB
-        ENDIF
-        ! --- end of code for shallow-water equations
+        !ori IF(HDIRVD > 1.0_JPRB) THEN
+        !ori   RDIVD(JLEV,JN)=Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRVD
+        !ori ELSE
+        !ori   RDIVD(JLEV,JN)=0.0_JPRB
+        !ori ENDIF
+        ! This is not very nice with respect to SLHD as it implicitly
+        !   assumes LSLHD_W=LSLHD_SVD (which is in a way the most logical
+        !   option but still bypassing totally the setup.
+        RDIVD(JLEV,JN)=RDIDIV(JLEV,JN)
+      ENDIF
+      ! Supporting diffusion when SLHD
+      !  here only complying with the modern setup
+      IF (LLSLHD_W) THEN
+        RDSVOR(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDHS,ILEV,0._JPRB)*HRDSRVOR
+        RDSDIV(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDHS,ILEV,0._JPRB)*HRDSRDIV
+      ENDIF
+      IF (LLSLHD_SVD) THEN
+        RDSVD(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDHS,ILEV,0._JPRB)*HRDSRVD
       ENDIF
     ENDDO LEVEL_LOOP1_EC
 
@@ -391,25 +356,121 @@ IF(LECMWF) THEN
 
   ENDDO WAVE_LOOP_EC
 
-ENDIF
+ENDIF ! LRDISPE_EC=T
 
-!*       2.2   Computation of RDI[X] at METEO-FRANCE:
+!*       2.2   Computation of RDI[X] for METEO-FRANCE type set-up:
 
-IF (.NOT.LECMWF) THEN
+IF (.NOT.LRDISPE_EC) THEN
 
-  WAVE_LOOP_HDI : DO JN=0,NSMAX
+  IF (NPROFILEHD == 1 .OR. NPROFILEHD == 2 .OR. NPROFILEHD == 3) THEN
 
-    !*       2.2.1 3D variables:
+    DO JN=0,NSMAX
 
-    !   * GMV variables (other than T for numerical diffusion),
-    !     and GFL variables.
+      !*       2.2.1 3D variables:
 
-    LEVEL_LOOP3_HDI : DO JLEV=1,NFLEVL
+      !   * GMV variables (other than T for numerical diffusion), and GFL variables.
 
-      !     All "RDI..." arrays dimensioned with NFLEVL.
+      DO JLEV=1,NFLEVL
 
-      ILEV=MYLEVS(JLEV)
-      IF (NFLEVG > 1) THEN
+        !     All "RDI..." arrays dimensioned with NFLEVL.
+
+        ILEV=MYLEVS(JLEV)
+
+        ! * vorticity
+        IF (LLSLHD_W) THEN
+          RDIVOR(JLEV,JN)=Z_PDILEV_SLD(ILEV)*PDISPVOR(JN,INSHDI(ILEV),REXPDH)*HRDIRVOR
+        ELSE
+          RDIVOR(JLEV,JN)=Z_PDILEV(ILEV)*PDISPVOR(JN,INSHDI(ILEV),REXPDH)*HRDIRVOR
+        ENDIF
+
+        ! * divergence
+        IF (LLSLHD_W) THEN
+          RDIDIV(JLEV,JN)=Z_PDILEV_SLD(ILEV)*PDISPE(JN,INSHDI(ILEV),REXPDH)*HRDIRDIV
+        ELSE
+          RDIDIV(JLEV,JN)=Z_PDILEV(ILEV)*PDISPE(JN,INSHDI(ILEV),REXPDH)*HRDIRDIV
+        ENDIF
+
+        ! * NH pressure departure variable:
+        IF(LNHDYN) THEN
+          IF (LLSLHD_SPD) THEN
+            RDIPD(JLEV,JN)=Z_PDILEV_SLD(ILEV)*PDISPE(JN,INSHDI(ILEV),REXPDH)*HRDIRPD
+          ELSE
+            RDIPD(JLEV,JN)=Z_PDILEV(ILEV)*PDISPE(JN,INSHDI(ILEV),REXPDH)*HRDIRPD
+          ENDIF
+        ENDIF
+
+        ! * NH vertical divergence variable:
+        IF(LNHDYN) THEN
+          IF (LLSLHD_SVD) THEN
+            RDIVD(JLEV,JN)=Z_PDILEV_SLD(ILEV)*PDISPE(JN,INSHDI(ILEV),REXPDH)*HRDIRVD
+          ELSE
+            RDIVD(JLEV,JN)=Z_PDILEV(ILEV)*PDISPE(JN,INSHDI(ILEV),REXPDH)*HRDIRVD
+          ENDIF
+        ENDIF
+
+        ! -- GFL variables:
+
+        ! * specific humidity:
+        IF (YQ%LSP) THEN
+          IF (LLSLHD_Q) THEN
+            RDIGFL(JLEV,JN,YQ%MPSP)=Z_PDILEV_SLD(ILEV)*PDISPE(JN,INSHDI(ILEV),REXPDH)*HRDIRQ
+          ELSE
+            RDIGFL(JLEV,JN,YQ%MPSP)=Z_PDILEV(ILEV)*PDISPE(JN,INSHDI(ILEV),REXPDH)*HRDIRQ
+          ENDIF
+        ENDIF
+
+        ! * ozone:
+        IF (YO3%LSP) THEN
+          IF (LLSLHD_O3) THEN
+            RDIGFL(JLEV,JN,YO3%MPSP)=Z_PDILEV_SLD(ILEV)*PDISPE(JN,INSHDI(ILEV),REXPDH)*HRDIRO3
+          ELSE
+            RDIGFL(JLEV,JN,YO3%MPSP)=Z_PDILEV(ILEV)*PDISPE(JN,INSHDI(ILEV),REXPDH)*HRDIRO3
+          ENDIF
+        ENDIF
+
+        ! * other GFL variables: they are currently not diffused.
+
+        ! -- end of GFL variables:
+
+      ENDDO ! JLEV
+
+      ! * Temperature for numerical diffusion:
+
+      IF (LSPT) THEN
+
+        DO JLEVG=1,NFLEVG
+          !     All "RDI..." arrays dimensioned with NFLEVG.
+          IF (LLSLHD_T) THEN
+            RDITG(JLEVG,JN)=Z_PDILEV_SLD(JLEVG)*PDISPE(JN,INSHDI(JLEVG),REXPDH)*HRDIRT
+          ELSE
+            RDITG(JLEVG,JN)=Z_PDILEV(JLEVG)*PDISPE(JN,INSHDI(JLEVG),REXPDH)*HRDIRT
+          ENDIF
+        ENDDO ! JLEVG
+
+      ENDIF ! LSPT
+
+      !*       2.2.2 2D variables:
+
+      ! Remark: no diffusion is generally done on this variable,
+      ! so the SLHD scheme has not been implemented.
+
+      RDISP(JN)=PDISPE(JN,NSMAX,REXPDH)*HRDIRSP
+
+    ENDDO ! JN
+
+  ELSEIF (NPROFILEHD == 4) THEN
+
+    DO JN=0,NSMAX
+
+      !*       2.2.3 3D variables:
+
+      !   * GMV variables (other than T for numerical diffusion), and GFL variables.
+
+      DO JLEV=1,NFLEVL
+
+        !     All "RDI..." arrays dimensioned with NFLEVL.
+
+        ILEV=MYLEVS(JLEV)
 
         ZEPS=1.E-6_JPRB
 
@@ -417,9 +478,7 @@ IF (.NOT.LECMWF) THEN
         ZP2DH=MIN(MAX(ZEPS,SLEVDH2*YRVAB%VP00),ZP1DH-ZEPS)
         INSDH=MIN(NSREFDH,NSMAX)
         IF(STPRE(ILEV) >= ZP1DH) THEN
-          ! * LOW LAYER (BELOW SLEVDH) :
-          !   THE DIFFUSION COEFFICIENT IS A(JN)
-          !   AND THE TRUNCATION IS NSMAX.
+          ! * LOW LAYER (BELOW SLEVDH): THE DIFFUSION COEFFICIENT IS A(JN) AND THE TRUNCATION IS NSMAX.
           Z_PDILEV_VOR(ILEV)=1.0_JPRB
           Z_PDILEV(ILEV)=1.0_JPRB
           ZPKDHVOR_REF=PDISPVOR(JN,NSMAX,REXPDH)
@@ -432,8 +491,7 @@ IF (.NOT.LECMWF) THEN
             ZPKDH_SLHD=ZPKDH_REF
           ENDIF
         ELSEIF(STPRE(ILEV) >= ZP2DH) THEN
-          ! * MEDIUM LAYER :
-          ! THE DIFFUSION COEFFICIENT IS A(JN)/(PRESSURE-B(JN))
+          ! * MEDIUM LAYER: THE DIFFUSION COEFFICIENT IS A(JN)/(PRESSURE-B(JN))
           ZBDHVOR=ZP2DH*ZP1DH*&
            & (PDISPVOR(JN,INSDH,REXPDH)-PDISPVOR(JN,NSMAX,REXPDH))&
            & /MAX(ZEPS,ZP1DH*PDISPVOR(JN,INSDH,REXPDH)&
@@ -449,17 +507,14 @@ IF (.NOT.LECMWF) THEN
           ZPKDHVOR_REF=PDISPVOR(JN,NSMAX,REXPDH)*Z_PDILEV_VOR(ILEV)
           ZPKDH_REF=PDISPE(JN,NSMAX,REXPDH)*Z_PDILEV(ILEV)
           IF (LLSLHD) THEN
-            ZPKDHVOR_SLHD=PDISPVOR(JN,NSMAX,REXPDH) &
-             & *MAX(0.0_JPRB,Z_PDILEV_VOR(ILEV)-SDRED)
+            ZPKDHVOR_SLHD=PDISPVOR(JN,NSMAX,REXPDH)*MAX(0.0_JPRB,Z_PDILEV_VOR(ILEV)-SDRED)
             ZPKDH_SLHD=PDISPE(JN,NSMAX,REXPDH)*MAX(0.0_JPRB,Z_PDILEV(ILEV)-SDRED)
           ELSE
             ZPKDHVOR_SLHD=ZPKDHVOR_REF
             ZPKDH_SLHD=ZPKDH_REF
           ENDIF
         ELSE
-          ! * HIGH LAYER (ABOVE SLEVDH2) :
-          ! THE DIFFUSION COEFFICIENT IS A(JN)/PRESSURE
-          ! AND THE TRUNCATION IS MIN(NSMAX,NSREFDH)
+          ! * HIGH LAYER (ABOVE SLEVDH2): THE DIFFUSION COEFFICIENT IS A(JN)/PRESSURE AND THE TRUNCATION IS MIN(NSMAX,NSREFDH)
           Z_PDILEV_VOR(ILEV)=ZP1DH/STPRE(ILEV)
           Z_PDILEV_VOR(ILEV)=MIN(Z_PDILEV_VOR(ILEV),1.0_JPRB/SLEVDH3)
           Z_PDILEV(ILEV)=ZP1DH/STPRE(ILEV)
@@ -467,8 +522,7 @@ IF (.NOT.LECMWF) THEN
           ZPKDHVOR_REF=PDISPVOR(JN,INSDH,REXPDH)*Z_PDILEV_VOR(ILEV)
           ZPKDH_REF=PDISPE(JN,INSDH,REXPDH)*Z_PDILEV(ILEV)
           IF (LLSLHD) THEN
-            ZPKDHVOR_SLHD=PDISPVOR(JN,INSDH,REXPDH) &
-             & *MAX(0.0_JPRB,Z_PDILEV_VOR(ILEV)-SDRED)
+            ZPKDHVOR_SLHD=PDISPVOR(JN,INSDH,REXPDH)*MAX(0.0_JPRB,Z_PDILEV_VOR(ILEV)-SDRED)
             ZPKDH_SLHD=PDISPE(JN,INSDH,REXPDH)*MAX(0.0_JPRB,Z_PDILEV(ILEV)-SDRED)
           ELSE
             ZPKDHVOR_SLHD=ZPKDHVOR_REF
@@ -476,86 +530,72 @@ IF (.NOT.LECMWF) THEN
           ENDIF
         ENDIF
 
-      ELSE
-        ! * 2D model (SLHD scheme not implemented)
-        ZPKDHVOR_REF=PDISPVOR(JN,NSMAX,REXPDH)
-        ZPKDH_REF=PDISPE(JN,NSMAX,REXPDH)
-        ZPKDHVOR_SLHD=ZPKDHVOR_REF
-        ZPKDH_SLHD=ZPKDH_REF
-      ENDIF
+        ! * vorticity and divergence
+        IF (LLSLHD_W) THEN
+          ZPKDHVOR=ZPKDHVOR_SLHD
+          ZPKDH=ZPKDH_SLHD
+        ELSE
+          ZPKDHVOR=ZPKDHVOR_REF
+          ZPKDH=ZPKDH_REF
+        ENDIF
+        RDIVOR(JLEV,JN)=ZPKDHVOR*HRDIRVOR
+        RDIDIV(JLEV,JN)=ZPKDH*HRDIRDIV
 
-      ! * vorticity and divergence
-      IF (LLSLHD_W) THEN
-        ZPKDHVOR=ZPKDHVOR_SLHD
-        ZPKDH=ZPKDH_SLHD
-      ELSE
-        ZPKDHVOR=ZPKDHVOR_REF
-        ZPKDH=ZPKDH_REF
-      ENDIF
+        ! * NH pressure departure variable:
+        IF (LLSLHD_SPD) THEN
+          ZPKDH=ZPKDH_SLHD
+        ELSE
+          ZPKDH=ZPKDH_REF
+        ENDIF
+        IF(LNHDYN) THEN
+          RDIPD(JLEV,JN)=ZPKDH*HRDIRPD
+        ENDIF
 
-      ! * vorticity:
-      RDIVOR(JLEV,JN)=ZPKDHVOR*HRDIRVOR
+        ! * NH vertical divergence variable:
+        IF (LLSLHD_SVD) THEN
+          ZPKDH=ZPKDH_SLHD
+        ELSE
+          ZPKDH=ZPKDH_REF
+        ENDIF
+        IF(LNHDYN) THEN
+          RDIVD(JLEV,JN)=ZPKDH*HRDIRVD
+        ENDIF
 
-      ! * divergence:
-      RDIDIV(JLEV,JN)=ZPKDH*HRDIRDIV
+        ! -- GFL variables:
 
-      ! * NH pressure departure variable:
-      IF (LLSLHD_SPD) THEN
-        ZPKDH=ZPKDH_SLHD
-      ELSE
-        ZPKDH=ZPKDH_REF
-      ENDIF
-      IF(LNHDYN) THEN
-        RDIPD (JLEV,JN)=ZPKDH*HRDIRPD
-      ENDIF
+        ! * specific humidity:
+        IF (LLSLHD_Q) THEN
+          ZPKDH=ZPKDH_SLHD
+        ELSE
+          ZPKDH=ZPKDH_REF
+        ENDIF
+        IF (YQ%LSP) THEN
+          RDIGFL(JLEV,JN,YQ%MPSP)=ZPKDH*HRDIRQ
+        ENDIF
 
-      ! * NH vertical divergence variable:
-      IF (LLSLHD_SVD) THEN
-        ZPKDH=ZPKDH_SLHD
-      ELSE
-        ZPKDH=ZPKDH_REF
-      ENDIF
-      IF(LNHDYN) THEN
-        RDIVD (JLEV,JN)=ZPKDH*HRDIRVD
-      ENDIF
+        ! * ozone:
+        IF (LLSLHD_O3) THEN
+          ZPKDH=ZPKDH_SLHD
+        ELSE
+          ZPKDH=ZPKDH_REF
+        ENDIF
+        IF (YO3%LSP) THEN
+          RDIGFL(JLEV,JN,YO3%MPSP)=ZPKDH*HRDIRO3
+        ENDIF
 
-      ! -- GFL variables:
+        ! * other GFL variables: they are currently not diffused.
 
-      ! * specific humidity:
-      IF (LLSLHD_Q) THEN
-        ZPKDH=ZPKDH_SLHD
-      ELSE
-        ZPKDH=ZPKDH_REF
-      ENDIF
-      IF (YQ%LSP) THEN
-        RDIGFL(JLEV,JN,YQ%MPSP)=ZPKDH*HRDIRQ
-      ENDIF
+        ! -- end of GFL variables:
 
-      ! * ozone:
-      IF (LLSLHD_O3) THEN
-        ZPKDH=ZPKDH_SLHD
-      ELSE
-        ZPKDH=ZPKDH_REF
-       ENDIF
-      IF (YO3%LSP) THEN
-        RDIGFL(JLEV,JN,YO3%MPSP)=ZPKDH*HRDIRO3
-      ENDIF
+      ENDDO ! JLEV
 
-      ! * other GFL variables: they are currently not diffused.
+      ! * Temperature for numerical diffusion:
 
-      ! -- end of GFL variables:
+      IF (LSPT) THEN
 
-    ENDDO LEVEL_LOOP3_HDI
+        DO JLEVG=1,NFLEVG
 
-    ! * Temperature for numerical diffusion:
-
-    IF (LSPT) THEN
-
-      LEVEL_LOOP4_HDI : DO JLEVG=1,NFLEVG
-
-        !     All "RDI..." arrays dimensioned with NFLEVG.
-
-        IF (NFLEVG > 1) THEN
+          !     All "RDI..." arrays dimensioned with NFLEVG.
 
           ZEPS=1.E-6_JPRB
 
@@ -563,9 +603,7 @@ IF (.NOT.LECMWF) THEN
           ZP2DH=MIN(MAX(ZEPS,SLEVDH2*YRVAB%VP00),ZP1DH-ZEPS)
           INSDH=MIN(NSREFDH,NSMAX)
           IF(STPRE(JLEVG) >= ZP1DH) THEN
-            ! * LOW LAYER (BELOW SLEVDH) :
-            !   THE DIFFUSION COEFFICIENT IS A(JN)
-            !   AND THE TRUNCATION IS NSMAX
+            ! * LOW LAYER (BELOW SLEVDH): THE DIFFUSION COEFFICIENT IS A(JN) AND THE TRUNCATION IS NSMAX.
             Z_PDILEV(JLEVG)=1.0_JPRB
             IF (LLSLHD_T) THEN
               ZPKDH=PDISPE(JN,NSMAX,REXPDH)*MAX(0.0_JPRB,1.0_JPRB-SDRED)
@@ -573,8 +611,7 @@ IF (.NOT.LECMWF) THEN
               ZPKDH=PDISPE(JN,NSMAX,REXPDH)
             ENDIF
           ELSEIF(STPRE(JLEVG) >= ZP2DH) THEN
-            ! * MEDIUM LAYER :
-            !   THE DIFFUSION COEFFICIENT IS A(JN)/(PRESSURE-B(JN))
+            ! * MEDIUM LAYER: THE DIFFUSION COEFFICIENT IS A(JN)/(PRESSURE-B(JN))
             ZBDH=ZP2DH*ZP1DH*&
              & (PDISPE(JN,INSDH,REXPDH)-PDISPE(JN,NSMAX,REXPDH))/&
              & MAX(ZEPS,ZP1DH*PDISPE(JN,INSDH,REXPDH)&
@@ -587,9 +624,7 @@ IF (.NOT.LECMWF) THEN
               ZPKDH=PDISPE(JN,NSMAX,REXPDH)*Z_PDILEV(JLEVG)
             ENDIF
           ELSE
-            ! * HIGH LAYER (ABOVE SLEVDH2) :
-            !   THE DIFFUSION COEFFICIENT IS A(JN)/PRESSURE
-            !   AND THE TRUNCATION IS MIN(NSMAX,NSREFDH)
+            ! * HIGH LAYER (ABOVE SLEVDH2): THE DIFFUSION COEFFICIENT IS A(JN)/PRESSURE AND THE TRUNCATION IS MIN(NSMAX,NSREFDH)
             Z_PDILEV(JLEVG)=ZP1DH/STPRE(JLEVG)
             Z_PDILEV(JLEVG)=MIN(Z_PDILEV(JLEVG),1.0_JPRB/SLEVDH3)
             IF (LLSLHD_T) THEN
@@ -599,40 +634,61 @@ IF (.NOT.LECMWF) THEN
             ENDIF
           ENDIF
 
-        ELSE
-          ! * 2D model (SLHD scheme not implemented)
-          ZPKDH=PDISPE(JN,NSMAX,REXPDH)
+          RDITG  (JLEVG,JN)=ZPKDH*HRDIRT
+
+        ENDDO ! JLEV
+
+      ENDIF
+
+      !*       2.2.4 2D variables:
+
+      ! Remark: no diffusion is generally done on this variable,
+      ! so the SLHD scheme has not been implemented.
+
+      RDISP(JN)=PDISPE(JN,NSMAX,REXPDH)*HRDIRSP
+
+    ENDDO ! JN
+
+  ENDIF ! NPROFILEHD
+
+ENDIF ! .NOT.LRDISPE_EC
+
+!*       2.3   Computation of RDS[X] for VOR,DIV,VD for METEO-FRANCE type set-up:
+
+IF ((.NOT.LRDISPE_EC).AND.(LLSLHD_W.OR.LLSLHD_SVD)) THEN
+
+  IF (NPROFILEHD == 1 .OR. NPROFILEHD == 2 .OR. NPROFILEHD == 3) THEN
+
+    DO JN=0,NSMAX
+
+      DO JLEV=1,NFLEVL
+
+        !     All "RDS..." arrays dimensioned with NFLEVL.
+
+        ILEV=MYLEVS(JLEV)
+
+        ! * vorticity and divergence:
+        IF (LLSLHD_W) THEN
+          RDSVOR(JLEV,JN)=Z_PDILEVS(ILEV)*PDISPVOR(JN,INSHDS(ILEV),REXPDHS)*HRDSRVOR
+          RDSDIV(JLEV,JN)=Z_PDILEVS(ILEV)*PDISPE(JN,INSHDS(ILEV),REXPDHS)*HRDSRDIV
         ENDIF
 
-        RDITG  (JLEVG,JN)=ZPKDH*HRDIRT
+        ! * NH vertical divergence variable:
+        IF(LNHDYN.AND.LLSLHD_SVD) RDSVD(JLEV,JN)=Z_PDILEVS(ILEV)*PDISPE(JN,INSHDS(ILEV),REXPDHS)*HRDSRVD
 
-      ENDDO LEVEL_LOOP4_HDI
+      ENDDO ! JLEV
 
-    ENDIF
+    ENDDO ! JN
 
-    !*       2.2.2 2D variables:
+  ELSEIF (NPROFILEHD == 4) THEN
 
-    ! Remark: no diffusion is generally done on this variable,
-    ! so the SLHD scheme has not been implemented.
+    DO JN=0,NSMAX
 
-    RDISP(JN)=PDISPE(JN,NSMAX,REXPDH)*HRDIRSP
+      DO JLEV=1,NFLEVL
 
-  ENDDO WAVE_LOOP_HDI
+        !     All "RDS..." arrays dimensioned with NFLEVL.
 
-ENDIF
-
-!*       2.3   Computation of RDS[X] for VOR,DIV (METEO-FRANCE):
-
-IF ((.NOT.LECMWF).AND.LLSLHD_W.AND.(NFLEVG > 1)) THEN
-
-  WAVE_LOOP_HDS : DO JN=0,NSMAX
-
-    LEVEL_LOOP3_HDS : DO JLEV=1,NFLEVL
-
-      !     All "RDS..." arrays dimensioned with NFLEVL.
-
-      ILEV=MYLEVS(JLEV)
-      IF (NFLEVG > 1) THEN
+        ILEV=MYLEVS(JLEV)
 
         ZEPS=1.E-6_JPRB
 
@@ -640,16 +696,13 @@ IF ((.NOT.LECMWF).AND.LLSLHD_W.AND.(NFLEVG > 1)) THEN
         ZP2DH=MIN(MAX(ZEPS,SLEVDHS2*YRVAB%VP00),ZP1DH-ZEPS)
         INSDH=MIN(NSREFDH,NSMAX)
         IF(STPRE(ILEV) >= ZP1DH) THEN
-          ! * LOW LAYER (BELOW SLEVDH) :
-          !   THE DIFFUSION COEFFICIENT IS A(JN)
-          !   AND THE TRUNCATION IS NSMAX.
+          ! * LOW LAYER (BELOW SLEVDH): THE DIFFUSION COEFFICIENT IS A(JN) AND THE TRUNCATION IS NSMAX.
           Z_PDILEV_VOR(ILEV)=1.0_JPRB
           Z_PDILEV(ILEV)=1.0_JPRB
-          ZPKDHVOR=PDISPVOR(JN,NSMAX,REXPDH)
-          ZPKDH=PDISPE(JN,NSMAX,REXPDH)
+          ZPKDHVOR=PDISPVOR(JN,NSMAX,REXPDHS)
+          ZPKDH=PDISPE(JN,NSMAX,REXPDHS)
         ELSEIF(STPRE(ILEV) >= ZP2DH) THEN
-          ! * MEDIUM LAYER :
-          !   THE DIFFUSION COEFFICIENT IS A(JN)/(PRESSURE-B(JN))
+          ! * MEDIUM LAYER: THE DIFFUSION COEFFICIENT IS A(JN)/(PRESSURE-B(JN))
           ZBDHVOR=ZP2DH*ZP1DH*&
            & (PDISPVOR(JN,INSDH,REXPDHS)-PDISPVOR(JN,NSMAX,REXPDHS))&
            & /MAX(ZEPS,ZP1DH*PDISPVOR(JN,INSDH,REXPDHS)&
@@ -662,61 +715,55 @@ IF ((.NOT.LECMWF).AND.LLSLHD_W.AND.(NFLEVG > 1)) THEN
           Z_PDILEV_VOR(ILEV)=MIN(Z_PDILEV_VOR(ILEV),1.0_JPRB/SLEVDH3)
           Z_PDILEV(ILEV)=(ZP1DH-ZBDH)/(STPRE(ILEV)-ZBDH)
           Z_PDILEV(ILEV)=MIN(Z_PDILEV(ILEV),1.0_JPRB/SLEVDH3)
-          ZPKDHVOR=PDISPVOR(JN,NSMAX,REXPDH)*Z_PDILEV_VOR(ILEV)
-          ZPKDH=PDISPE(JN,NSMAX,REXPDH)*Z_PDILEV(ILEV)
+          ZPKDHVOR=PDISPVOR(JN,NSMAX,REXPDHS)*Z_PDILEV_VOR(ILEV)
+          ZPKDH=PDISPE(JN,NSMAX,REXPDHS)*Z_PDILEV(ILEV)
         ELSE
-          ! * HIGH LAYER (ABOVE SLEVDHS2) :
-          !   THE DIFFUSION COEFFICIENT IS A(JN)/PRESSURE
-          !   AND THE TRUNCATION IS MIN(NSMAX,NSREFDH)
+          ! * HIGH LAYER (ABOVE SLEVDH2): THE DIFFUSION COEFFICIENT IS A(JN)/PRESSURE AND THE TRUNCATION IS MIN(NSMAX,NSREFDH)
           Z_PDILEV_VOR(ILEV)=ZP1DH/STPRE(ILEV)
           Z_PDILEV_VOR(ILEV)=MIN(Z_PDILEV_VOR(ILEV),1.0_JPRB/SLEVDH3)
           Z_PDILEV(ILEV)=ZP1DH/STPRE(ILEV)
           Z_PDILEV(ILEV)=MIN(Z_PDILEV(ILEV),1.0_JPRB/SLEVDH3)
-          ZPKDHVOR=PDISPVOR(JN,INSDH,REXPDH)*Z_PDILEV_VOR(ILEV)
-          ZPKDH=PDISPE(JN,INSDH,REXPDH)*Z_PDILEV(ILEV)
+          ZPKDHVOR=PDISPVOR(JN,INSDH,REXPDHS)*Z_PDILEV_VOR(ILEV)
+          ZPKDH=PDISPE(JN,INSDH,REXPDHS)*Z_PDILEV(ILEV)
         ENDIF
 
-      ENDIF
+        ! * vorticity and divergence:
+        IF (LLSLHD_W) THEN
+          RDSVOR(JLEV,JN)=ZPKDHVOR*HRDSRVOR
+          RDSDIV(JLEV,JN)=ZPKDH   *HRDSRDIV
+        ENDIF
 
-      ! * vorticity:
-      RDSVOR(JLEV,JN)=ZPKDHVOR*HRDSRVOR
+        ! * NH vertical divergence variable:
+        IF (LNHDYN.AND.LLSLHD_SVD) RDSVD(JLEV,JN)=ZPKDH*HRDSRVD
 
-      ! * divergence:
-      RDSDIV(JLEV,JN)=ZPKDH   *HRDSRDIV
+      ENDDO ! JLEV
 
-      ! * NH vertical divergence variable:
-      IF(LNHDYN) THEN
-        RDSVD(JLEV,JN)=ZPKDH*HRDSRVD
-      ENDIF
+    ENDDO ! JN
 
-    ENDDO LEVEL_LOOP3_HDS
+  ENDIF ! NPROFILEHD
 
-  ENDDO WAVE_LOOP_HDS
-
-ENDIF
+ENDIF ! .NOT.LRDISPE_EC
 
 !*       2.4   Diagnostic of e-folding time:
 
-IF(LECMWF) THEN
-  DO JL=NFLEVL,1,-1
-    IL=MYLEVS(JL)
-    IF (IL <= ISTDV2) THEN
-      IF(RDIVOR(JL,NSMAX) > 1E-7_JPRB) THEN
-        ZEFOLV=1.0_JPRB/RDIVOR(JL,NSMAX)/3600._JPRB
-      ELSE
-        ZEFOLV=0._JPRB
-      ENDIF
-      IF(RDIDIV(JL,NSMAX) > 1E-7_JPRB) THEN
-        ZEFOLD=1.0_JPRB/RDIDIV(JL,NSMAX)/3600._JPRB
-      ELSE
-        ZEFOLD=0._JPRB
-      ENDIF
-      WRITE(NULOUT,*) '  E-FOLDING TIME FOR VORTICITY=',ZEFOLV,&
-       & ' HOURS AT LEVEL ',IL  
-      WRITE(NULOUT,*) '    FOR DIVERGENCE=',ZEFOLD
+WRITE(NULOUT,*) ' '
+DO JL=NFLEVL,1,-1
+  IL=MYLEVS(JL)
+  IF (IL <= ISTDV2) THEN
+    IF(RDIVOR(JL,NSMAX) > 1E-7_JPRB) THEN
+      ZEFOLV=1.0_JPRB/RDIVOR(JL,NSMAX)/3600._JPRB
+    ELSE
+      ZEFOLV=0._JPRB
     ENDIF
-  ENDDO
-ENDIF
+    IF(RDIDIV(JL,NSMAX) > 1E-7_JPRB) THEN
+      ZEFOLD=1.0_JPRB/RDIDIV(JL,NSMAX)/3600._JPRB
+    ELSE
+      ZEFOLD=0._JPRB
+    ENDIF
+    WRITE(NULOUT,*) '  E-FOLDING TIME FOR VORTICITY=',ZEFOLV,' AND FOR DIVERGENCE=',ZEFOLD,' HOURS AT LEVEL ',IL  
+  ENDIF
+ENDDO
+WRITE(NULOUT,*) ' '
 
 !     ------------------------------------------------------------------
 

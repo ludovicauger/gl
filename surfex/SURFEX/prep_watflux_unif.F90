@@ -1,25 +1,4 @@
-!   #########################
-    MODULE MODI_PREP_WATFLUX_UNIF
-!   #########################
-!
-INTERFACE
-!
-SUBROUTINE PREP_WATFLUX_UNIF(KLUOUT,HSURF,PFIELD)
-!
-!*      0.1    declarations of arguments
-!
-INTEGER,            INTENT(IN)  :: KLUOUT    ! output listing logical unit
-CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
-REAL, POINTER, DIMENSION(:,:)   :: PFIELD    ! field to interpolate horizontally
-!
-END SUBROUTINE PREP_WATFLUX_UNIF
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_WATFLUX_UNIF
-!     #################################################################################
+!     #########
 SUBROUTINE PREP_WATFLUX_UNIF(KLUOUT,HSURF,PFIELD)
 !     #################################################################################
 !
@@ -48,6 +27,7 @@ SUBROUTINE PREP_WATFLUX_UNIF(KLUOUT,HSURF,PFIELD)
 USE MODD_PREP,       ONLY : CINTERP_TYPE
 USE MODD_PREP_WATFLUX,   ONLY : XTS_WATER_UNIF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -65,7 +45,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_WATFLUX_UNIF:PREP_WATFLUX_UNIF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_WATFLUX_UNIF',0,ZHOOK_HANDLE)
 SELECT CASE(HSURF)
 !
 !*      3.0    Orography
@@ -86,7 +66,7 @@ END SELECT
 !              --------------------
 !
 CINTERP_TYPE='UNIF  '
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_WATFLUX_UNIF:PREP_WATFLUX_UNIF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_WATFLUX_UNIF',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------------

@@ -24,6 +24,7 @@ PROGRAM Bator
 !          17/04/2010 R. El Khatib       : dynamic allocations
 !          15/10/2010 P. Marguinaud      : read number of procs on more than 2 chars
 !          31/10/2010 R. El Khatib       : DEBUG printouts
+!          07/07/2011 F. Guillaume       : call to ReadGpssolWhiteList
 !***************************************************************************************************
 
 USE PARKIND1,           ONLY : jpim, jprb, jpib
@@ -90,7 +91,6 @@ IF (iretodb /=0) CALL Abor1('** ERROR - BATOR : odb_init() failed')
 
 CALL Bufr_Alloc
 CALL Bator_Initloc
-CALL ReadBufrConfig
 
 ! 02 parametres d'execution
 !--------------------------
@@ -116,7 +116,20 @@ LAMFLAG = (TRIM(cl_env) == '1')
 
 ! 03 lecture du contenu de refdata, controles de coherences et init complementaires
 !----------------------------------------------------------------------------------
+IF (INBSLOT > 0) THEN
+  ALLOCATE(CenterSlots(INBSLOT,3),STAT=iretalloc)
+  IF (iretalloc /= 0 ) CALL Abor1('** ERROR - BATOR : cannot allocate memory for CenterSlots(:)')
+  ALLOCATE(IT_DATE_SLOT(0:INBSLOT,2),STAT=iretalloc)
+  IF (iretalloc /= 0) CALL Abor1('** ERROR - BATOR : cannot allocate memory for IT_DATE_SLOT(:,:)')
+  CALL bator_initdate
+ELSE
+  CALL Abor1('** ERROR - BATOR : BATOR_NBSLOT not defined or = 0.')
+ENDIF
+
+CALL ReadBufrConfig
+CALL ReadGpssolWhiteList(INbAllowedGpssol,TS_Gpssol,GpssolMethod)
 CALL Bator_LecRefdata(inbfic) 
+
 IF (inbfic < nproc) THEN
   WRITE (cl_error,FMT='("** ERROR - BATOR : nbproc=",I2," > nbfic=",I2)') nproc,inbfic
   CALL Abor1(TRIM(cl_error)) 
@@ -210,14 +223,6 @@ ENDIF
 
 ! 06 lecture  des donnees - reajustement INBOBS 
 !----------------------------------------------
-IF (INBSLOT > 0) THEN
-  ALLOCATE(IT_DATE_SLOT(0:INBSLOT,2),STAT=iretalloc)
-  IF (iretalloc /= 0) CALL Abor1('** ERROR - BATOR : cannot allocate memory for IT_DATE_SLOT(:,:)')
-  CALL bator_initdate
-ELSE
-  IDATDEB = 0 
-  IDATFIN = 900000000
-ENDIF
 ALLOCATE(ITNBDATA(INBPOOL,JPNOTP,6),STAT=iretalloc)
 IF (iretalloc /= 0) CALL Abor1('** ERROR - BATOR : cannot allocate memory for ITNBDATA(:,:,:)')
 jobs = 0 

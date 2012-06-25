@@ -1,18 +1,4 @@
-!     #######################
-      MODULE MODI_CO2_TEB_GARDEN_INIT_n
-!     #######################
-INTERFACE
-!
-      SUBROUTINE CO2_TEB_GARDEN_INIT_n(PCO2)
-
-REAL, DIMENSION(:), INTENT(IN) :: PCO2  ! air CO2 concentration (kg/kg)
-!
-END SUBROUTINE CO2_TEB_GARDEN_INIT_n
-!
-END INTERFACE
-END MODULE MODI_CO2_TEB_GARDEN_INIT_n
-!
-!     #####################
+!     #########
       SUBROUTINE CO2_TEB_GARDEN_INIT_n(PCO2)
 !     #####################
 !
@@ -58,15 +44,16 @@ END MODULE MODI_CO2_TEB_GARDEN_INIT_n
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_TEB_GARDEN_n,   ONLY : XVEGTYPE, XVEGTYPE_PATCH, NNBIOMASS,  &
-                                 NPATCH, NSIZE_NATURE_P, NR_NATURE_P,  &
-                                 XGMES, XGC, XDMAX, XABC, XPOI, XANMAX,&
-                                 XFZERO, XEPSO, XGAMM, XQDGAMM,        &
-                                 XQDGMES, XT1GMES, XT2GMES, XAMAX,     &
-                                 XQDAMAX, XT1AMAX, XT2AMAX, XAH, XBH,  &
-                                 XTAU_WOOD, XINCREASE, XTURNOVER 
+                                  NPATCH, NSIZE_NATURE_P, NR_NATURE_P,  &
+                                  XGMES, XGC, XDMAX, XABC, XPOI, XANMAX,&
+                                  XFZERO, XEPSO, XGAMM, XQDGAMM,        &
+                                  XQDGMES, XT1GMES, XT2GMES, XAMAX,     &
+                                  XQDAMAX, XT1AMAX, XT2AMAX, XAH, XBH,  &
+                                  XTAU_WOOD, XINCREASE, XTURNOVER  
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
 !
 USE MODI_COTWOINIT_n
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -113,7 +100,7 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZP_POI            !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_CO2_TEB_GARDEN_INIT_N:CO2_TEB_GARDEN_INIT_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CO2_TEB_GARDEN_INIT_N',0,ZHOOK_HANDLE)
 ILU = SIZE(XVEGTYPE,1)
 !
 ALLOCATE(XANMAX        (ILU,NPATCH))
@@ -140,19 +127,19 @@ DO JP=1,NPATCH
      CALL PACK_CO2_INIT(NR_NATURE_P(:,JP),NSIZE_NATURE_P(JP),JP)
 !
      CALL COTWOINIT_n(ZP_VEGTYPE_PATCH,ZP_GMES,ZP_CO2,ZP_GC,  &
-           ZP_DMAX,ZP_ABC,ZP_POI,ZP_ANMAX, ZP_FZERO,           &
-           ZP_EPSO,ZP_GAMM,ZP_QDGAMM,ZP_QDGMES,ZP_T1GMES,      &
-           ZP_T2GMES,ZP_AMAX,ZP_QDAMAX,ZP_T1AMAX,              &
-           ZP_T2AMAX,ZP_AH,ZP_BH,ZP_TAU_WOOD                   ) 
+            ZP_DMAX,ZP_ABC,ZP_POI,ZP_ANMAX, ZP_FZERO,           &
+            ZP_EPSO,ZP_GAMM,ZP_QDGAMM,ZP_QDGMES,ZP_T1GMES,      &
+            ZP_T2GMES,ZP_AMAX,ZP_QDAMAX,ZP_T1AMAX,              &
+            ZP_T2AMAX,ZP_AH,ZP_BH,ZP_TAU_WOOD                   )  
 
      ZP_INCREASE = 0.
      ZP_TURNOVER = 0.
 !
      CALL UNPACK_CO2_INIT(NR_NATURE_P(:,JP),NSIZE_NATURE_P(JP),JP)
 ENDDO
-IF (LHOOK) CALL DR_HOOK('MODI_CO2_TEB_GARDEN_INIT_N:CO2_TEB_GARDEN_INIT_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CO2_TEB_GARDEN_INIT_N',1,ZHOOK_HANDLE)
 CONTAINS
 !-------------------------------------------------------------------------------
 SUBROUTINE PACK_CO2_INIT(KMASK,KSIZE,KPATCH)
@@ -163,7 +150,7 @@ INTEGER, DIMENSION(:), INTENT(IN) :: KMASK
 INTEGER JJ, JI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
-IF (LHOOK) CALL DR_HOOK('MODI_CO2_TEB_GARDEN_INIT_N:PACK_CO2_INIT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PACK_CO2_INIT',0,ZHOOK_HANDLE)
 ALLOCATE(ZP_VEGTYPE_PATCH(KSIZE,NVEGTYPE))
 ALLOCATE(ZP_GMES         (KSIZE))
 ALLOCATE(ZP_CO2          (KSIZE))
@@ -201,7 +188,7 @@ DO JJ=1,KSIZE
   ZP_GC           (JJ)   =    XGC           (JI,KPATCH)
   ZP_DMAX         (JJ)   =    XDMAX         (JI,KPATCH)
 END DO
-IF (LHOOK) CALL DR_HOOK('MODI_CO2_TEB_GARDEN_INIT_N:PACK_CO2_INIT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PACK_CO2_INIT',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 END SUBROUTINE PACK_CO2_INIT
 !-------------------------------------------------------------------------------
@@ -213,7 +200,7 @@ INTEGER, DIMENSION(:), INTENT(IN) :: KMASK
 INTEGER JJ, JI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
-IF (LHOOK) CALL DR_HOOK('MODI_CO2_TEB_GARDEN_INIT_N:UNPACK_CO2_INIT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('UNPACK_CO2_INIT',0,ZHOOK_HANDLE)
 XANMAX  (:,KPATCH) = XUNDEF
 XFZERO  (:,KPATCH) = XUNDEF
 XEPSO   (:,KPATCH) = XUNDEF
@@ -282,7 +269,7 @@ DEALLOCATE(ZP_INCREASE     )
 DEALLOCATE(ZP_TURNOVER     )
 DEALLOCATE(ZP_ABC          )
 DEALLOCATE(ZP_POI          )
-IF (LHOOK) CALL DR_HOOK('MODI_CO2_TEB_GARDEN_INIT_N:UNPACK_CO2_INIT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('UNPACK_CO2_INIT',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 END SUBROUTINE UNPACK_CO2_INIT
 !-------------------------------------------------------------------------------

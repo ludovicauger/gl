@@ -1,22 +1,4 @@
-!     ########################
-      MODULE MODI_OROGRAPHY_FILTER
-!     ########################
-INTERFACE
-      SUBROUTINE OROGRAPHY_FILTER(HGRID,PGRID_PAR,PSEA,KZSFILTER,PZS)
-      
-!
-CHARACTER(LEN=10),    INTENT(IN)    :: HGRID    ! type of grid
-REAL, DIMENSION(:),   POINTER       :: PGRID_PAR! lits of parameters used to define the grid
-REAL, DIMENSION(:),   INTENT(IN)    :: PSEA     ! sea  fraction
-INTEGER,              INTENT(IN)    :: KZSFILTER! number of filter iteration
-REAL, DIMENSION(:),   INTENT(INOUT) :: PZS      ! orography
-!
-END SUBROUTINE OROGRAPHY_FILTER
-END INTERFACE
-END MODULE MODI_OROGRAPHY_FILTER
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE OROGRAPHY_FILTER(HGRID,PGRID_PAR,PSEA,KZSFILTER,PZS)
 !     ##############################################################
 !
@@ -56,6 +38,7 @@ END MODULE MODI_OROGRAPHY_FILTER
 USE MODI_GET_GRID_DIM
 USE MODI_ZSFILTER
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -87,7 +70,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    1.     Gets the geometry of the grid
 !            -----------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_OROGRAPHY_FILTER:OROGRAPHY_FILTER',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('OROGRAPHY_FILTER',0,ZHOOK_HANDLE)
 CALL GET_GRID_DIM(HGRID,SIZE(PGRID_PAR),PGRID_PAR,GRECT,IX,IY)
 !
 !-------------------------------------------------------------------------------
@@ -95,10 +78,10 @@ CALL GET_GRID_DIM(HGRID,SIZE(PGRID_PAR),PGRID_PAR,GRECT,IX,IY)
 !*    2.     If grid is not rectangular, nothing is done
 !            -------------------------------------------
 !
-IF (.NOT. GRECT .AND. LHOOK) CALL DR_HOOK('MODI_OROGRAPHY_FILTER:OROGRAPHY_FILTER',1,ZHOOK_HANDLE)
+IF (.NOT. GRECT .AND. LHOOK) CALL DR_HOOK('OROGRAPHY_FILTER',1,ZHOOK_HANDLE)
 IF (.NOT. GRECT) RETURN
 !
-IF (SIZE(PZS) /= IX * IY .AND. LHOOK) CALL DR_HOOK('MODI_OROGRAPHY_FILTER:OROGRAPHY_FILTER',1,ZHOOK_HANDLE)
+IF (SIZE(PZS) /= IX * IY .AND. LHOOK) CALL DR_HOOK('OROGRAPHY_FILTER',1,ZHOOK_HANDLE)
 IF (SIZE(PZS) /= IX * IY) RETURN
 !
 !-------------------------------------------------------------------------------
@@ -136,7 +119,7 @@ END DO
 !
 DEALLOCATE(ZZS )
 DEALLOCATE(ZSEA)
-IF (LHOOK) CALL DR_HOOK('MODI_OROGRAPHY_FILTER:OROGRAPHY_FILTER',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('OROGRAPHY_FILTER',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

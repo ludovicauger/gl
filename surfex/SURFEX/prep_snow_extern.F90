@@ -1,29 +1,5 @@
-!   #########################
-    MODULE MODI_PREP_SNOW_EXTERN
-!   #########################
-!
-INTERFACE
-!
-SUBROUTINE PREP_SNOW_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,PFIELD)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=8),   INTENT(IN)  :: HSURF     ! type of field
-CHARACTER(LEN=28),  INTENT(IN)  :: HFILE     ! name of file
-CHARACTER(LEN=6),   INTENT(IN)  :: HFILETYPE ! type of file
-INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-REAL, POINTER, DIMENSION(:,:,:) :: PFIELD    ! field to interpolate horizontally
-!
-END SUBROUTINE PREP_SNOW_EXTERN
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_SNOW_EXTERN
-!     #################################################################################
-SUBROUTINE PREP_SNOW_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,PFIELD)
+!     #########
+SUBROUTINE PREP_SNOW_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,PFIELD,OSNOW_IDEAL,KLAYER)
 !     #################################################################################
 !
 !
@@ -47,16 +23,21 @@ USE MODD_CSTS,           ONLY : XTT
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_PUT_ON_ALL_VEGTYPES
+USE MODI_ABOR1_SFX
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
 CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=8),   INTENT(IN)  :: HSURF     ! type of field
+CHARACTER(LEN=10),  INTENT(IN)  :: HSURF     ! type of field
 CHARACTER(LEN=28),  INTENT(IN)  :: HFILE     ! name of file
 CHARACTER(LEN=6),   INTENT(IN)  :: HFILETYPE ! type of file
 INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-REAL,DIMENSION(:,:,:), POINTER    :: PFIELD    ! field to interpolate horizontally
+REAL,DIMENSION(:,:,:), POINTER  :: PFIELD    ! field to interpolate horizontally
+LOGICAL,            INTENT(IN)  :: OSNOW_IDEAL
+INTEGER,            INTENT(IN)  :: KLAYER
 !
 !*      0.2    declarations of local variables
 !
@@ -78,9 +59,28 @@ INTEGER                           :: INI
 CHARACTER(LEN=4)                  :: YAREA          ! area treated ('ROOF','ROAD','VEG ')
 INTEGER                           :: IPATCH         ! number of input patch
 INTEGER                           :: JPATCH         ! loop on patch
+CHARACTER(LEN=6)                  :: YMASK          ! type of tile mask
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
+!
+!*      3.     Area being treated
+!              ------------------
+!
+IF (LHOOK) CALL DR_HOOK('PREP_SNOW_EXTERN',0,ZHOOK_HANDLE)
+!
+!-------------------------------------------------------------------------------------
+!
+YAREA = HSURF(7:10)
+!
+IF (YAREA=='VEG ') THEN
+  IVEGTYPE = NVEGTYPE
+  YMASK = 'NATURE'
+ELSE
+  IVEGTYPE = 1
+  YMASK    = 'TOWN  '
+  IPATCH   = 1
+END IF
 !
 !*      1.     Preparation of IO for reading in the file
 !              -----------------------------------------
@@ -89,8 +89,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !  These points will not be used during the horizontal interpolation step.
 !  Their value must be defined as XUNDEF.
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_SNOW_EXTERN:PREP_SNOW_EXTERN',0,ZHOOK_HANDLE)
-CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'FULL  ')
+CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,YMASK)
+!
+IF (YAREA=='VEG ') THEN
+  YRECFM = 'PATCH_NUMBER'
+  CALL READ_SURF(HFILETYPE,YRECFM,IPATCH,IRESP)
+END IF
 !
 !-------------------------------------------------------------------------------------
 !
@@ -101,42 +105,36 @@ CALL PREP_GRID_EXTERN(HFILETYPE,KLUOUT,CINGRID_TYPE,CINTERP_TYPE,INI)
 !
 !-------------------------------------------------------------------------------------
 !
-!*      3.     Area being treated
-!              ------------------
-!
-YAREA = HSURF(5:8)
-!
-IF (YAREA=='VEG ') THEN
-  IVEGTYPE = NVEGTYPE
-  YRECFM = 'PATCH_NUMBER'
-  CALL READ_SURF(HFILETYPE,YRECFM,IPATCH,IRESP)
-ELSE
-  IVEGTYPE = 1
-  IPATCH   = 1
-END IF
-!
-!-------------------------------------------------------------------------------------
-!
 !*      4.     Reading of snow data
 !              ---------------------
 !
 CALL READ_GR_SNOW(HFILETYPE,TRIM(YAREA),INI,IPATCH,TZSNOW,HDIR='A')
+!
+IF (TZSNOW%NLAYER.LT.KLAYER) THEN
+  CALL ABOR1_SFX("PREP_SNOW_EXTERN: SNOW NLAYER IN EXTERN FILE MUST BE GROWER THAN CURRENT NLAYER")
+ENDIF
 !
 !-------------------------------------------------------------------------------------
 !
 !*      5.     Total snow content
 !              ------------------
 !
-SELECT CASE (HSURF(1:1))
-  CASE ('W')
-    ALLOCATE(ZFIELD(INI,1,IPATCH))
-    ZFIELD = 0.
-    DO JLAYER=1,TZSNOW%NLAYER
-      ZFIELD(:,1,:) = ZFIELD(:,1,:) + TZSNOW%WSNOW(:,JLAYER,:)
-    END DO
-    !
-    ALLOCATE(PFIELD(INI,1,IVEGTYPE))
-    CALL PUT_ON_ALL_VEGTYPES(INI,1,IPATCH,IVEGTYPE,ZFIELD,PFIELD)
+SELECT CASE (HSURF(1:3))
+  CASE ('WWW')
+    IF (OSNOW_IDEAL) THEN
+      ALLOCATE(ZFIELD(INI,KLAYER,IPATCH))
+      ZFIELD(:,:,:) = TZSNOW%WSNOW(:,1:KLAYER,:)
+      ALLOCATE(PFIELD(INI,KLAYER,IVEGTYPE))
+      CALL PUT_ON_ALL_VEGTYPES(INI,KLAYER,IPATCH,IVEGTYPE,ZFIELD,PFIELD)
+    ELSE
+      ALLOCATE(ZFIELD(INI,1,IPATCH))
+      ZFIELD = 0.
+      DO JLAYER=1,TZSNOW%NLAYER
+        ZFIELD(:,1,:) = ZFIELD(:,1,:) + TZSNOW%WSNOW(:,JLAYER,:)
+      END DO
+      ALLOCATE(PFIELD(INI,1,IVEGTYPE))
+      CALL PUT_ON_ALL_VEGTYPES(INI,1,IPATCH,IVEGTYPE,ZFIELD,PFIELD)
+    ENDIF
     DEALLOCATE(ZFIELD)
 !
 !-------------------------------------------------------------------------------------
@@ -144,7 +142,7 @@ SELECT CASE (HSURF(1:1))
 !*      6.     Albedo
 !              ------
 !
-  CASE ('A')
+  CASE ('ALB')
     ALLOCATE(ZFIELD(INI,1,IPATCH))
     ZFIELD(:,1,:) = TZSNOW%ALB(:,:)
     !
@@ -157,19 +155,26 @@ SELECT CASE (HSURF(1:1))
 !*      7.     Total depth
 !              -----------
 !
-  CASE ('D')
-    ALLOCATE(ZDEPTH(INI,1,IPATCH))
-    ZDEPTH = 0.
-    DO JPATCH=1,IPATCH
-      DO JLAYER=1,TZSNOW%NLAYER
-        ZDEPTH(:,1,JPATCH) = ZDEPTH(:,1,JPATCH) + &
-                              TZSNOW%WSNOW(:,JLAYER,JPATCH)/TZSNOW%RHO(:,JLAYER,JPATCH) 
+  CASE ('DEP')
+    IF (OSNOW_IDEAL) THEN
+      ALLOCATE(ZDEPTH(INI,KLAYER,IPATCH))
+      ZDEPTH(:,:,:) = TZSNOW%WSNOW(:,1:KLAYER,:)/TZSNOW%RHO(:,1:KLAYER,:)
+      WHERE(TZSNOW%WSNOW(:,1:KLAYER,:)==XUNDEF) ZDEPTH(:,:,:)=XUNDEF
+      ALLOCATE(PFIELD(INI,KLAYER,IVEGTYPE))
+      CALL PUT_ON_ALL_VEGTYPES(INI,KLAYER,IPATCH,IVEGTYPE,ZDEPTH,PFIELD)
+    ELSE
+      ALLOCATE(ZDEPTH(INI,1,IPATCH))
+      ZDEPTH = 0.
+      DO JPATCH=1,IPATCH
+        DO JLAYER=1,TZSNOW%NLAYER
+          ZDEPTH(:,1,JPATCH) = ZDEPTH(:,1,JPATCH) + &
+                               TZSNOW%WSNOW(:,JLAYER,JPATCH)/TZSNOW%RHO(:,JLAYER,JPATCH)
+        END DO
+        WHERE(TZSNOW%WSNOW(:,1,JPATCH)==XUNDEF) ZDEPTH(:,1,JPATCH)=XUNDEF
       END DO
-      WHERE(TZSNOW%WSNOW(:,1,JPATCH)==XUNDEF) ZDEPTH(:,1,JPATCH)=XUNDEF
-    END DO
-    !
-    ALLOCATE(PFIELD(INI,1,IVEGTYPE))
-    CALL PUT_ON_ALL_VEGTYPES(INI,1,IPATCH,IVEGTYPE,ZDEPTH,PFIELD)
+      ALLOCATE(PFIELD(INI,1,IVEGTYPE))
+      CALL PUT_ON_ALL_VEGTYPES(INI,1,IPATCH,IVEGTYPE,ZDEPTH,PFIELD)
+    ENDIF
     DEALLOCATE(ZDEPTH)
 !
 !-------------------------------------------------------------------------------------
@@ -177,12 +182,12 @@ SELECT CASE (HSURF(1:1))
 !*      8.     Density or heat profile
 !              -----------------------
 !
-  CASE ('R','H')
+  CASE ('RHO','HEA')
     ALLOCATE(ZFIELD     (INI,TZSNOW%NLAYER,IPATCH))
-    ALLOCATE(ZFIELD_FINE(INI,NGRID_LEVEL,IPATCH))
 
     SELECT CASE (TZSNOW%SCHEME)
       CASE ('D95','1-L','EBA')
+        ALLOCATE(ZFIELD_FINE(INI,NGRID_LEVEL,IPATCH))      
         !* computes output physical variable
         IF (HSURF(1:1)=='R') ZFIELD(:,1,:) = TZSNOW%RHO(:,1,:)
         IF (HSURF(1:1)=='H') THEN
@@ -199,65 +204,88 @@ SELECT CASE (HSURF(1:1))
         DO JLAYER=1,NGRID_LEVEL
           ZFIELD_FINE(:,JLAYER,:) = ZFIELD(:,1,:)
         END DO
-
+        ALLOCATE(PFIELD(INI,NGRID_LEVEL,IVEGTYPE))
+        CALL PUT_ON_ALL_VEGTYPES(INI,NGRID_LEVEL,IPATCH,IVEGTYPE,ZFIELD_FINE,PFIELD)
 
       CASE ('3-L','CRO')
         !* input physical variable
         IF (HSURF(1:1)=='R') ZFIELD(:,:,:) = TZSNOW%RHO (:,:,:)
         IF (HSURF(1:1)=='H') ZFIELD(:,:,:) = TZSNOW%HEAT(:,:,:)
         !
-        !* total depth
-        ALLOCATE(ZD(INI,IPATCH))
-        ZD = 0.
-        DO JLAYER=1,TZSNOW%NLAYER
-          ZD(:,:) = ZD(:,:) + TZSNOW%WSNOW(:,JLAYER,:)/TZSNOW%RHO(:,JLAYER,:)
-        END DO
-        !* input snow layer thickness
-        ALLOCATE(ZDEPTH(INI,TZSNOW%NLAYER,IPATCH))
-        DO JPATCH=1,IPATCH
-          CALL SNOW3LGRID(ZDEPTH(:,:,JPATCH),ZD(:,JPATCH))
-        END DO
-        !* input normalized grid
-        ALLOCATE(ZGRID(INI,TZSNOW%NLAYER,IPATCH))
-        WHERE(ZD(:,:)>0.)
-          ZGRID(:,1,:) = 0.5 * ZDEPTH(:,1,:) / ZD(:,:)
-        ELSEWHERE
-          ZGRID(:,1,:) = 0.5 / FLOAT(TZSNOW%NLAYER)
-        END WHERE
-        DO JLAYER = 2,TZSNOW%NLAYER
-          WHERE (ZD(:,:)>0.)
-            ZGRID(:,JLAYER,:) = ZGRID(:,JLAYER-1,:)                     &
-                                + 0.5 * ZDEPTH(:,JLAYER-1,:) / ZD(:,:)   &
-                                + 0.5 * ZDEPTH(:,JLAYER  ,:) / ZD(:,:) 
+        IF (OSNOW_IDEAL) THEN
+          ALLOCATE(ZFIELD_FINE(INI,KLAYER,IPATCH))
+          IF (HSURF(1:1)=='R') ZFIELD_FINE(:,:,:) = ZFIELD(:,1:KLAYER,:)
+          IF (HSURF(1:1)=='H') ZFIELD_FINE(:,:,:) = ZFIELD(:,1:KLAYER,:)
+          ALLOCATE(PFIELD(INI,KLAYER,IVEGTYPE))
+          CALL PUT_ON_ALL_VEGTYPES(INI,KLAYER,IPATCH,IVEGTYPE,ZFIELD_FINE,PFIELD)
+        ELSE
+          ALLOCATE(ZFIELD_FINE(INI,NGRID_LEVEL,IPATCH))      
+          !* total depth
+          ALLOCATE(ZD(INI,IPATCH))
+          ZD = 0.
+          DO JLAYER=1,TZSNOW%NLAYER
+            ZD(:,:) = ZD(:,:) + TZSNOW%WSNOW(:,JLAYER,:)/TZSNOW%RHO(:,JLAYER,:)
+          END DO
+          !* input snow layer thickness
+          ALLOCATE(ZDEPTH(INI,TZSNOW%NLAYER,IPATCH))
+          DO JPATCH=1,IPATCH
+            CALL SNOW3LGRID(ZDEPTH(:,:,JPATCH),ZD(:,JPATCH))
+          END DO
+          !* input normalized grid
+          ALLOCATE(ZGRID(INI,TZSNOW%NLAYER,IPATCH))
+          WHERE(ZD(:,:)>0.)
+            ZGRID(:,1,:) = 0.5 * ZDEPTH(:,1,:) / ZD(:,:)
           ELSEWHERE
-            ZGRID(:,JLAYER,:) = (FLOAT(JLAYER)-0.5) / FLOAT(TZSNOW%NLAYER)
+            ZGRID(:,1,:) = 0.5 / FLOAT(KLAYER)
           END WHERE
-        END DO
-        DEALLOCATE(ZD)
-        DEALLOCATE(ZDEPTH)
-        !* interpolation of profile onto fine normalized snow grid
-        DO JPATCH=1,IPATCH
-          CALL INTERP_GRID(ZGRID(:,:,JPATCH),ZFIELD(:,:,JPATCH),    &
-                            XGRID_SNOW(:),    ZFIELD_FINE(:,:,JPATCH)) 
-        END DO
-        DEALLOCATE(ZGRID)
-    END SELECT
+          DO JLAYER = 2,TZSNOW%NLAYER
+            WHERE (ZD(:,:)>0.)
+              ZGRID(:,JLAYER,:) = ZGRID(:,JLAYER-1,:)                     &
+                                 + 0.5 * ZDEPTH(:,JLAYER-1,:) / ZD(:,:)   &
+                                 + 0.5 * ZDEPTH(:,JLAYER  ,:) / ZD(:,:)
+            ELSEWHERE
+              ZGRID(:,JLAYER,:) = (FLOAT(JLAYER)-0.5) / FLOAT(KLAYER)
+            END WHERE
+          END DO
+          DEALLOCATE(ZD)
+          DEALLOCATE(ZDEPTH)
+          !* interpolation of profile onto fine normalized snow grid
+          DO JPATCH=1,IPATCH
+            CALL INTERP_GRID(ZGRID(:,:,JPATCH),ZFIELD(:,:,JPATCH),    &
+                             XGRID_SNOW(:),    ZFIELD_FINE(:,:,JPATCH))
+          END DO
+          DEALLOCATE(ZGRID)
+          ALLOCATE(PFIELD(INI,NGRID_LEVEL,IVEGTYPE))
+          CALL PUT_ON_ALL_VEGTYPES(INI,NGRID_LEVEL,IPATCH,IVEGTYPE,ZFIELD_FINE,PFIELD)
+        ENDIF
+      END SELECT
     !
     !* put field form patch to all vegtypes
-    ALLOCATE(PFIELD(INI,NGRID_LEVEL,IVEGTYPE))
-    CALL PUT_ON_ALL_VEGTYPES(INI,NGRID_LEVEL,IPATCH,IVEGTYPE,ZFIELD_FINE,PFIELD)
     DEALLOCATE(ZFIELD)
     DEALLOCATE(ZFIELD_FINE)
 !
-!-------------------------------------------------------------------------------------
+!*      9.     Crocus specific fields
+!              -----------------------
+!
+  CASE ('SG1','SG2','HIS','AGE')
+    ALLOCATE(ZFIELD(INI,KLAYER,IPATCH))
+    IF (HSURF(1:3)=='SG1') ZFIELD(:,:,:) = TZSNOW%GRAN1(:,1:KLAYER,:)
+    IF (HSURF(1:3)=='SG2') ZFIELD(:,:,:) = TZSNOW%GRAN2(:,1:KLAYER,:)
+    IF (HSURF(1:3)=='HIS') ZFIELD(:,:,:) = TZSNOW%HIST(:,1:KLAYER,:)
+    IF (HSURF(1:3)=='AGE') ZFIELD(:,:,:) = TZSNOW%AGE(:,1:KLAYER,:)
+    ALLOCATE(PFIELD(INI,KLAYER,IVEGTYPE))
+    CALL PUT_ON_ALL_VEGTYPES(INI,KLAYER,IPATCH,IVEGTYPE,ZFIELD,PFIELD)
+    DEALLOCATE(ZFIELD)
+  !    
 END SELECT
+!
 !-------------------------------------------------------------------------------------
 !
 !*      9.     End of IO
 !              ---------
 !
 CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_SNOW_EXTERN:PREP_SNOW_EXTERN',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_SNOW_EXTERN',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 END SUBROUTINE PREP_SNOW_EXTERN

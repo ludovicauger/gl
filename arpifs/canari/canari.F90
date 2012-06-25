@@ -29,15 +29,18 @@ SUBROUTINE CANARI
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !        F.Taillefer   10-Aug-2009 Blacklisting of the duplicated SHIPs
 !        F.Taillefer   12-Nov-2009 Use LOBS to run without any obs file
-!        K. Yessad (Jan 2010): revised code for obs interpolator (first draft)
-!        L. Berre  (Mar 2011): introduce optional call to inflation_pert
-!        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!        K. Yessad        Jan 2010 Revised code for obs interpolator (first draft)
+!        L. Berre         Mar 2011 Introduce optional call to inflation_pert
+!        R. El Khatib  11-Aug-2011 More robust dimensionnings
+!        G.Mozdzynski     Feb 2011 OOPS cleaning, use of derived type TGSGEOM
+!        C. Soci          Feb 2012 Orog +lsm part for Mesan corr fct.
 !---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARDIMO  , ONLY : JPNOTP
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMCMA   , ONLY : LECFIO
 USE YOMDB
 USE YOMCT0   , ONLY : NTASKS   ,LCASIG   ,LOBS ,LINFLAT
@@ -47,14 +50,13 @@ USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : YRGSGEOM_NB
 USE YOMANCS  , ONLY : RDEGREES
 USE SURFACE_FIELDS_MIX, ONLY : SP_CI, YSP_CI
-USE QAPABL   , ONLY : JP3KSE
-USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
+USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG   ,RZDOROG , RZDLSMG
 USE QADIAG   , ONLY : RCATSL   ,RCARES   ,RCASIG
 USE QACTEX   , ONLY : LAEINC   ,LAEOMF   ,&
  & LAEOMN   ,LAECHK   ,LAEPDS   ,LAEUVT   ,LAEHUM   ,&
  & LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,&
  & LAEICS   ,LAECDS   ,LAESTA   ,LAEWIO   ,LAERFO   ,&
- & LVERAL   ,NAEINC   ,RCLISST
+ & LVERAL   ,LAEICS_SX,NAEINC   ,RCLISST
 USE QAIMPO   , ONLY : LAVISO   ,LAVOLO   ,LAVORO   ,LAVOCQ   ,LAVOAN   ,&
  & NBSYVO   ,NBAIVO   ,NBSBVO   ,NBDRVO   ,NBTPVO   ,&
  & NBPLVO   ,NBSTVO
@@ -65,6 +67,7 @@ USE YOMPHY   , ONLY : LSOLV
 USE YOMSC2   , ONLY : NFLDOBB1,NFLDOBB
 USE MODULE_OBB1_MIX,ONLY : SUOBB
 USE GOMS_MIX , ONLY : YGOM
+USE QALORI   , ONLY : LMESCAN
 
 !---------------------------------------------------------------------------
 
@@ -108,6 +111,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "spnorm.intfb.h"
 #include "stepo.intfb.h"
 #include "updtim.intfb.h"
+#include "canari_sx_ics.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -121,7 +125,7 @@ IF ( LAEINC ) THEN
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A27)') CLTIM(1:2),':',CLTIM(3:4), &
-   & ':',CLTIM(5:6),'         Debut maj ebauche '  
+   & ':',CLTIM(5:6),'         Debut maj ebauche '
 
   IF (LINFLAT) THEN
     CALL INFLATION_PERT
@@ -131,7 +135,7 @@ IF ( LAEINC ) THEN
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A17)') CLTIM(1:2),':', &
-   & CLTIM(3:4),':',CLTIM(5:6),' Fin maj ebauche '  
+   & CLTIM(3:4),':',CLTIM(5:6),' Fin maj ebauche '
 
   CALL FLUSH(NULOUT)
 ENDIF
@@ -142,7 +146,7 @@ ENDIF
 
 CALL DATE_AND_TIME (CLDAT,CLTIM)
 WRITE(NULERR,'(A2,A1,A2,A1,A2,A29)') CLTIM(1:2),':',CLTIM(3:4), &
- & ':',CLTIM(5:6),'         Debut stat. ebauche '  
+ & ':',CLTIM(5:6),'         Debut stat. ebauche '
 
 IREPO=0
 IREPN=0
@@ -150,7 +154,7 @@ CALL CALIFE(IREPO,IREPN)
 
 CALL DATE_AND_TIME (CLDAT,CLTIM)
 WRITE(NULERR,'(A2,A1,A2,A1,A2,A19)') CLTIM(1:2),':', &
- & CLTIM(3:4),':',CLTIM(5:6),' Fin stat. ebauche '  
+ & CLTIM(3:4),':',CLTIM(5:6),' Fin stat. ebauche '
 
 CALL FLUSH(NULOUT)
 
@@ -161,7 +165,7 @@ CALL FLUSH(NULOUT)
 IF (LOBS) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A33)') CLTIM(1:2),':',CLTIM(3:4), &
-   & ':',CLTIM(5:6),'         Initialisations sur obs.'  
+   & ':',CLTIM(5:6),'         Initialisations sur obs.'
 
   CALL CASINO
   CALL CAMELO
@@ -171,7 +175,7 @@ IF (LOBS) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A29)') CLTIM(1:2),':', &
    & CLTIM(3:4),':',CLTIM(5:6), &
-   & ' Fin initialisation sur obs. '  
+   & ' Fin initialisation sur obs. '
 ENDIF
 
 IF ( LAVOLO ) THEN
@@ -198,7 +202,7 @@ ENDIF
 
 !  - 4.3 -  Fabrication du champ de rappel climatologique de SST
 
-IF (RCLISST>0.0_JPRB) CALL CACLSST
+IF (RCLISST > 0.0_JPRB) CALL CACLSST
 
 !  - 4.4 -  Mise a jour du masque d'analyse
 
@@ -221,7 +225,7 @@ IF (LANMASK) THEN
       IOFF=IOFF+1
       ZTLON=(ZLON(IOFF)-ALONWB)*(ZLON(IOFF)-ALONEB)*ZDLON
       IF (ZTLON > 0.0_JPRB .OR. ZLAT(IOFF) > ALATNB .OR. ZLAT(IOFF) < ALATSB) &
-       & SP_CI(JL,YSP_CI%YCI(3)%MP0,IBLK)=0.0_JPRB  
+       & SP_CI(JL,YSP_CI%YCI(3)%MP0,IBLK)=0.0_JPRB
     ENDDO
   ENDDO
   IF (ALLOCATED(ZLON)) DEALLOCATE(ZLON)
@@ -236,7 +240,7 @@ ENDIF
 IF ( LAEOMF ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4), &
-   & ':',CLTIM(5:6),'         1er calcul des residus '  
+   & ':',CLTIM(5:6),'         1er calcul des residus '
 
   NRESECR = 1
   IF ( NAEINC == 2 ) NRESECR = 2
@@ -252,7 +256,7 @@ IF ( LAEOMF ) THEN
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A24)') CLTIM(1:2),':', &
-   & CLTIM(3:4),':',CLTIM(5:6),' Fin 1er calcul residus '  
+   & CLTIM(3:4),':',CLTIM(5:6),' Fin 1er calcul residus '
 
   IF ( LAVORO ) THEN
     CALL CAVISO (NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
@@ -267,7 +271,7 @@ ENDIF
 
 LLANA = LAEPDS .OR. LAEUVT .OR. LAEHUM .OR. LAET2M .OR. &
  & LAEH2M .OR. LAEV1M .OR. LAESNM .OR. LAESST .OR. &
- & LAEICS .OR. LAECDS  
+ & LAEICS .OR. LAECDS
 IF ( LLANA ) THEN
   IDLON = NPROMA
 ELSE
@@ -278,10 +282,16 @@ IF ( LAECHK .OR. LLANA ) THEN
   WRITE (NULOUT,*) '  '
   ALLOCATE(NINSELG(JPNOTP,IDLON,NTASKS))
   WRITE(NULOUT,9990) 'NINSELG   ', SIZE(NINSELG), SHAPE(NINSELG)
-  ALLOCATE(NIASELG(JP3KSE,IDLON,NTASKS))
+  ALLOCATE(NIASELG(NOBTOTG,IDLON,NTASKS))
   WRITE(NULOUT,9990) 'NIASELG   ', SIZE(NIASELG), SHAPE(NIASELG)
-  ALLOCATE(RZDSELG(JP3KSE,IDLON,NTASKS))
+  ALLOCATE(RZDSELG(NOBTOTG,IDLON,NTASKS))
   WRITE(NULOUT,9990) 'RZDSELG   ', SIZE(RZDSELG), SHAPE(RZDSELG)
+  IF (LMESCAN) THEN
+    ALLOCATE(RZDOROG(NOBTOTG,IDLON,NTASKS))
+    WRITE(NULOUT,9990) 'RZDOROG  ', SIZE(RZDOROG), SHAPE(RZDOROG)
+    ALLOCATE(RZDLSMG(NOBTOTG,IDLON,NTASKS))
+    WRITE(NULOUT,9990) 'RZDLSMG  ', SIZE(RZDLSMG), SHAPE(RZDLSMG)
+  ENDIF
 ENDIF
 
 !---------------------------------------------------------------------------
@@ -293,7 +303,7 @@ ENDIF
 IF ( LAECHK ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4), &
-   & ':',CLTIM(5:6),'         Debut controle qualite '  
+   & ':',CLTIM(5:6),'         Debut controle qualite '
 
   WRITE (NULOUT,602)
   CALL CAVODK
@@ -302,7 +312,7 @@ IF ( LAECHK ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A22)') CLTIM(1:2),':', &
    & CLTIM(3:4),':',CLTIM(5:6),&
-   & ' Fin controle qualite '  
+   & ' Fin controle qualite '
 
 ELSE
   WRITE (NULOUT,601)
@@ -322,15 +332,15 @@ CALL FLUSH(NULOUT)
 
 601 FORMAT(/,/,3X,'**********************************',/, &
  & 3X,'*   pas de controle de qualite   *',/, &
- & 3X,'**********************************')  
+ & 3X,'**********************************')
 
 602 FORMAT(/,/,3X,'************************************',/, &
  & 3X,'*   debut du controle de qualite   *',/, &
- & 3X,'************************************',/)  
+ & 3X,'************************************',/)
 
 603 FORMAT(/,3X,'**********************************',/, &
  & 3X,'*   fin du controle de qualite   *',/, &
- & 3X,'**********************************')  
+ & 3X,'**********************************')
 
 !---------------------------------------------------------------------------
 !  - 7 -  Analyses
@@ -339,7 +349,7 @@ CALL FLUSH(NULOUT)
 IF ( LLANA ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A24)') CLTIM(1:2),':',CLTIM(3:4), &
-   & ':',CLTIM(5:6),'         Debut analyses '  
+   & ':',CLTIM(5:6),'         Debut analyses '
 
   WRITE (NULOUT,701)
   ALLOCATE(RCATSL(NPROMA,NFLEVG,NTASKS))
@@ -361,7 +371,7 @@ IF ( LLANA ) THEN
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A18)') CLTIM(1:2),':', &
-   & CLTIM(3:4),':',CLTIM(5:6),' Fin analyses ! '  
+   & CLTIM(3:4),':',CLTIM(5:6),' Fin analyses ! '
 
   IF ( LAVOAN ) THEN
     CALL CAVISO (NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
@@ -378,18 +388,20 @@ ENDIF
 IF (ALLOCATED(NINSELG)) DEALLOCATE(NINSELG)
 IF (ALLOCATED(NIASELG)) DEALLOCATE(NIASELG)
 IF (ALLOCATED(RZDSELG)) DEALLOCATE(RZDSELG)
+IF (ALLOCATED(RZDOROG)) DEALLOCATE(RZDOROG)
+IF (ALLOCATED(RZDLSMG)) DEALLOCATE(RZDLSMG)
 
 701 FORMAT(/,3X,'**********************',/, &
  & 3X,'*   debut analyses   *',/, &
- & 3X,'**********************',/)  
+ & 3X,'**********************',/)
 
 702 FORMAT(/,3X,'********************',/, &
  & 3X,'*   fin analyses   *',/, &
- & 3X,'********************',/)  
+ & 3X,'********************',/)
 
 !---------------------------------------------------------------------------
 !  - 8 -  Smoothing of SWI changing of Wp
-!      -------------------------------
+!         -------------------------------
 
 IF (L_SM_WP) CALL CASMSWI
 
@@ -407,7 +419,7 @@ ENDIF
 
 !---------------------------------------------------------------------------
 !  - 10 -  Gestion des ecart-types d'erreur d'analyse
-!         ------------------------------------------
+!          ------------------------------------------
 
 IF ( LAESTA ) THEN
   IF (IREPN /= 1) CALL CAOHIS(.TRUE.,IREPN)
@@ -423,13 +435,13 @@ ENDIF
 IF ( LAEICS .AND. LISSEW ) CALL CAEINCW
 
 !---------------------------------------------------------------------------
-!  - 12 -  Second calcul des residus 
+!  - 12 -  Second calcul des residus
 !          -------------------------
 
 IF ( LAEOMN ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4), &
-   & ':',CLTIM(5:6),'         Debut residus analyses '  
+   & ':',CLTIM(5:6),'         Debut residus analyses '
 
   NRESECR = 2
   LRESCPL = .NOT.LAEOMF
@@ -441,7 +453,7 @@ IF ( LAEOMN ) THEN
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A22)') CLTIM(1:2),':', &
-   & CLTIM(3:4),':',CLTIM(5:6),' Fin residus analyses '  
+   & CLTIM(3:4),':',CLTIM(5:6),' Fin residus analyses '
 
   CALL FLUSH(NULOUT)
 ENDIF
@@ -461,6 +473,12 @@ ENDIF
 
 IF ( LAERFO .AND. LECFIO ) CALL CARCFO
 CALL FLUSH(NULOUT)
+
+!---------------------------------------------------------------------------
+!  - 15-   Mise a jour des champs de surface par SURFEX
+!          --------------------------------------------
+
+IF (LAEICS_SX) CALL CANARI_SX_ICS
 
 !---------------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

@@ -1,20 +1,4 @@
-!-----------------------------------------------------------------
-!     #######################
-      MODULE MODI_DIAG_TEB_GARDEN_INIT_n
-!     #######################
-INTERFACE
-!
-      SUBROUTINE DIAG_TEB_GARDEN_INIT_n(HPROGRAM,KLU,KSW)
-
-INTEGER, INTENT(IN)              :: KLU       ! size of arrays
-INTEGER, INTENT(IN)              :: KSW       ! spectral bands
-CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM  ! program calling surf
-END SUBROUTINE DIAG_TEB_GARDEN_INIT_n
-!
-END INTERFACE
-END MODULE MODI_DIAG_TEB_GARDEN_INIT_n
-!
-!     #####################
+!     #########
       SUBROUTINE DIAG_TEB_GARDEN_INIT_n(HPROGRAM,KLU,KSW)
 !     #####################
 !
@@ -60,23 +44,21 @@ USE MODD_AGRI_GARDEN,       ONLY : LAGRIP
 USE MODD_DIAG_SURF_ATM_n,   ONLY : LREAD_BUDGETC
 USE MODD_DIAG_TEB_n,        ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS
 USE MODD_DIAG_MISC_TEB_n,   ONLY : LSURF_EVAP_BUDGET, LSURF_BUDGETC,                &
-                                    LRESET_BUDGETC, LSURF_MISC_BUDGET 
+                                     LRESET_BUDGETC, LSURF_MISC_BUDGET  
 USE MODD_DIAG_TEB_GARDEN_n, ONLY : XRN, XH, XGFLUX, XLEI, XRI, XCD, XCDN, XCH, XCE, &
-                                    XTS, XTSRAD,                                     &
-                                    XZ0_WITH_SNOW, XZ0H_WITH_SNOW, XZ0EFF, XQS,      &
-                                    XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, XFMU, XFMV,&
-                                    XLEG, XLEGI, XLEV, XLES, XLER, XLETR, XEVAP,     &
-                                    XDRAIN, XRUNOFF, XHORT, XDRIP, XMELT,            &
-                                    XRRVEG, XHV,  XSWI, XTSWI, XTWSNOW,              &
-                                    XTDSNOW, XSEUIL, XGPP, XRESP_AUTO, XRESP_ECO,    &
-                                    XALBT, XEMIST, XSNOWFREE_ALB,                    &
-                                    XSNOWFREE_ALB_VEG, XSNOWFREE_ALB_SOIL, XALBT,    &
-                                    XCG, XC1, XC2, XWGEQ, XCT, XRS, XHU, XHUG,       &
-                                    XRESTORE, XUSTAR,                                &
-                                    XSNOWTEMP, XSNOWLIQ, XSNOWDZ, XSNOWHMASS,        &
-                                    XMELTADV, XIACAN 
-!
-USE MODI_READ_SURF
+                                     XTS, XTSRAD,                                     &
+                                     XZ0_WITH_SNOW, XZ0H_WITH_SNOW, XZ0EFF, XQS,      &
+                                     XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, XFMU, XFMV,&
+                                     XLEG, XLEGI, XLEV, XLES, XLER, XLETR, XEVAP,     &
+                                     XDRAIN, XRUNOFF, XHORT, XDRIP, XMELT,            &
+                                     XRRVEG, XHV,  XSWI, XTSWI, XTWSNOW,              &
+                                     XTDSNOW, XSEUIL, XGPP, XRESP_AUTO, XRESP_ECO,    &
+                                     XALBT, XEMIST, XSNOWFREE_ALB,                    &
+                                     XSNOWFREE_ALB_VEG, XSNOWFREE_ALB_SOIL, XALBT,    &
+                                     XCG, XC1, XC2, XWGEQ, XCT, XRS, XHU, XHUG,       &
+                                     XRESTORE, XUSTAR,                                &
+                                     XSNOWTEMP, XSNOWLIQ, XSNOWDZ, XSNOWHMASS,        &
+                                     XMELTADV, XIACAN  
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -99,7 +81,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_DIAG_TEB_GARDEN_INIT_N:DIAG_TEB_GARDEN_INIT_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIAG_TEB_GARDEN_INIT_N',0,ZHOOK_HANDLE)
 XCG         = XUNDEF
 XC1         = XUNDEF
 XC2         = XUNDEF
@@ -235,7 +217,7 @@ ENDIF
   ALLOCATE(XSEUIL(KLU))
   !
   XSEUIL         = XUNDEF
-  IF (LHOOK) CALL DR_HOOK('MODI_DIAG_TEB_GARDEN_INIT_N:DIAG_TEB_GARDEN_INIT_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIAG_TEB_GARDEN_INIT_N',1,ZHOOK_HANDLE)
 !END IF
 !
 !

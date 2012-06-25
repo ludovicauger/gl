@@ -16,6 +16,7 @@
 !!    ------------
 !!
 !!    Original    12/09/95
+!!    J.Escobar  22/10/2011 : reintroduce optimisation for JI/JJ number of lines computation
 !!
 !----------------------------------------------------------------------------
 !
@@ -23,9 +24,10 @@
 !            -----------
 !
 USE MODD_GET_MESH_INDEX_CONF_PROJ, ONLY : XLAT0, XLON0, XRPK, XBETA,    &
-                                           XLATOR, XLONOR, NIMAX, NJMAX, &
-                                           XXLIM, XYLIM 
+                                            XLATOR, XLONOR, NIMAX, NJMAX, &
+                                            XXLIM, XYLIM  
 USE MODE_GRIDTYPE_CONF_PROJ
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -54,6 +56,8 @@ REAL, DIMENSION(:), ALLOCATABLE   :: ZX       ! X conformal coordinate
 REAL, DIMENSION(:), ALLOCATABLE   :: ZY       ! Y conformal coordinate
 REAL, DIMENSION(:), ALLOCATABLE   :: ZDX      ! X grid mesh size
 REAL, DIMENSION(:), ALLOCATABLE   :: ZDY      ! Y grid mesh size
+REAL                              :: ZDXLIM   ! X grid mesh size
+REAL                              :: ZDYLIM   ! Y grid mesh size
 !
 INTEGER                           :: JI       ! loop counter in x
 INTEGER                           :: JJ       ! loop counter in y
@@ -68,7 +72,7 @@ IF (.NOT. ALLOCATED(XXLIM)) THEN
 !            -----------------------------
 !
   CALL GET_GRIDTYPE_CONF_PROJ(PGRID_PAR,XLAT0,XLON0,XRPK,XBETA,&
-                               XLATOR,XLONOR,NIMAX,NJMAX        ) 
+                                XLATOR,XLONOR,NIMAX,NJMAX        )  
 !
   ALLOCATE(ZX (NIMAX*NJMAX))
   ALLOCATE(ZY (NIMAX*NJMAX))
@@ -76,7 +80,7 @@ IF (.NOT. ALLOCATED(XXLIM)) THEN
   ALLOCATE(ZDY(NIMAX*NJMAX))
 !
   CALL GET_GRIDTYPE_CONF_PROJ(PGRID_PAR,                       &
-                               PX=ZX,PY=ZY,PDX=ZDX,PDY=ZDY      ) 
+                                PX=ZX,PY=ZY,PDX=ZDX,PDY=ZDY      )  
 !
 !*    2.     Limits of grid meshes in x and y
 !            --------------------------------
@@ -95,7 +99,7 @@ IF (.NOT. ALLOCATED(XXLIM)) THEN
     JL = 1 + (JJ-1) * NIMAX
     XYLIM(JJ) = ZY(JL) - (ZDY(JL-NIMAX)+ZDY(JL))/4.
   END DO
-  XYLIM(NJMAX+1) = ZY(1+(NIMAX-1)*NJMAX) + ZDY(1+(NIMAX-1)*NJMAX)/2.
+  XYLIM(NJMAX+1) = ZY(1+(NJMAX-1)*NIMAX) + ZDY(1+(NJMAX-1)*NIMAX)/2.
 !
 !
   DEALLOCATE(ZX )
@@ -103,6 +107,9 @@ IF (.NOT. ALLOCATED(XXLIM)) THEN
   DEALLOCATE(ZDX)
   DEALLOCATE(ZDY)
 END IF
+!
+ZDXLIM = XXLIM(2) - XXLIM(1)
+ZDYLIM = XYLIM(2) - XYLIM(1)
 !
 !*    2.     Reshifts the longitudes with respect to projection reference point
 !            ------------------------------------------------------------------
@@ -116,7 +123,7 @@ ALLOCATE(ZX (SIZE(PLAT)))
 ALLOCATE(ZY (SIZE(PLAT)))
 !
 CALL XY_CONF_PROJ(XLAT0,XLON0,XRPK,XBETA,XLATOR,XLONOR, &
-                   ZX,ZY,PLAT,ZLON                       ) 
+                    ZX,ZY,PLAT,ZLON                       )  
 !
 !
 !
@@ -125,7 +132,7 @@ CALL XY_CONF_PROJ(XLAT0,XLON0,XRPK,XBETA,XLATOR,XLONOR, &
 !
 DO JL=1,SIZE(PLON)
   IF (     ZX(JL)<XXLIM(1) .OR. ZX(JL)>XXLIM(NIMAX+1) &
-       .OR. ZY(JL)<XYLIM(1) .OR. ZY(JL)>XYLIM(NJMAX+1) ) THEN 
+        .OR. ZY(JL)<XYLIM(1) .OR. ZY(JL)>XYLIM(NJMAX+1) ) THEN  
     KINDEX(JL) = 0
     IF (KSSO/=0) THEN
       KISSOX(JL) = 0
@@ -133,8 +140,9 @@ DO JL=1,SIZE(PLON)
     END IF
     CYCLE
   END IF
-  JI = COUNT (ZX(JL)>=XXLIM(:))
-  JJ = COUNT (ZY(JL)>=XYLIM(:))
+  JI = MIN(INT( (ZX(JL) - XXLIM(1))/ZDXLIM+1),NIMAX)
+  JJ = MIN(INT( (ZY(JL) - XYLIM(1))/ZDYLIM+1),NJMAX)
+
   KINDEX(JL) = (JJ-1) * NIMAX + JI
 !
 !

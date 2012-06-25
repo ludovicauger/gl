@@ -17,12 +17,13 @@
 ***S/P  FLXSURF3
 *
       SUBROUTINE FLXSURF3BX(CMU, CTU, RIB, FTEMP, FVAP, ILMO,
-     X                    UE, FCOR, TA , QA , ZU, ZT, VA,
-     Y                    TG , QG , H , Z0 , Z0T,
-     %                    LZZ0, LZZ0T, FM, FH, N )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-
+     1                   UE, FCOR, TA , QA , ZU, ZT, VA,
+     1                   TG , QG , H , Z0 , Z0T,
+     1                   LZZ0, LZZ0T, FM, FH, N )
+!
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+      USE PARKIND1  ,ONLY : JPRB
+!
 #include "impnone.h"
       INTEGER N
       REAL CMU(N),CTU(N),RIB(N),FCOR(N),ILMO(N)
@@ -52,11 +53,11 @@
 *                   - Change iteration scheme for stable case
 *                   - Introduce log-linear profile for near-neutral stable cases
 *                   - set VAMIN inside flxsurf and initialise ILMO and H
-*                   - Put stability functions into local functions via stabfunc.cdk
+*                   - Put stability functions into local functions via stabfunc.h
 * 013      Y. Delage (Sep 04) - Input of wind and temperature/humidity
 *                                at different levels
 * 014      R. McTaggart-Cowan and B. Bilodeau (May 2006) -
-*             Clean up stabfunc.cdk
+*             Clean up stabfunc.h
 * 015      L. Spacek (Dec 07) - Correction of the log-linear profile
 *                               Double precision for rib calculations
 *
@@ -110,6 +111,7 @@
       REAL ZB,DD,ILMOX
       REAL DF,ZZ,betsasx
       REAL aa,bb,cc
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
       SAVE HMAX,CORMIN,EPSLN
       SAVE ITMAX
       SAVE VAMIN
@@ -118,13 +120,12 @@
       DATA ITMAX / 3  /
       DATA VAMIN /0.1/
       DATA EPSLN / 1.0e-05 /
-*
-      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+*      
       DF(ZZ)=(1-ZZ*hi)*sqrt(1+4*AS*BETA*unsl*ZZ/(1-ZZ*hi))
-
-      IF (LHOOK) CALL DR_HOOK('FLXSURF3BX',0,ZHOOK_HANDLE)
       CS=AS*2.5
       betsasx=1./asx
+*
+      IF (LHOOK) CALL DR_HOOK('FLXSURF3BX',0,ZHOOK_HANDLE)
 *
       DO J=1,N
         LZZ0 (J)=1+ZU(J)/Z0(J)
@@ -150,7 +151,7 @@
         IF(RIB(J).GT.0.)  THEN
            FM(J)=LZZ0(J)+CS*RIB(J)/max(2*z0(j),1.0)
            FH(J)=BETA*(LZZ0T(J)+CS*RIB(J))/
-     1           max(sqrt(z0(j)*z0t(j)),1.0)
+     1          max(sqrt(z0(j)*z0t(j)),1.0)
            ILMO(J)=RIB(J)*FM(J)*FM(J)/(ZP*FH(J))
            F=MAX(ABS(FCOR(J)),CORMIN)
            H(J)=BS*sqrt(KARMAN*u/(ILMO(J)*F*fm(j)))
@@ -179,10 +180,10 @@
         fm(J)=LZZ0(J)+psi(ZU(J)+Z0(J),hi,ilmo(j))-psi(Z0(J),hi,ilmo(j))
 *CDIR IEXPAND
         fh(J)=BETA*(LZZ0T(J)+psi(ZT(J)+Z0(J),hi,ilmo(j))-psi(Z0T(J),hi,
-     1        ilmo(j)))
+     1       ilmo(j)))
         unsl=ILMO(J)
         DG=-ZP*FH(J)/(FM(J)*FM(J))*(1+beta*(DF(ZT(J)+Z0(J))-DF(Z0T(J)))/
-     1      (2*FH(J))-(DF(ZU(J)+Z0(J))-DF(Z0(J)))/FM(J))
+     1     (2*FH(J))-(DF(ZU(J)+Z0(J))-DF(Z0(J)))/FM(J))
 *----------------------------------------------------------------------
 *  UNSTABLE CASE
       ELSE
@@ -192,7 +193,7 @@
 *CDIR IEXPAND
         FH(J)=fhi(zt(j)+z0(j),z0t(j),lzz0t(j),ilmo(j),yy,yy0)
          DG=-ZP*FH(J)/(FM(J)*FM(J))*(1+beta/FH(J)*(1/YY-1/YY0)-2/FM(J)*
-     %                (1/XX-1/XX0))
+     1               (1/XX-1/XX0))
       ENDIF
 *----------------------------------------------------------------------
       IF(IT.LT.ITMAX) THEN
@@ -212,7 +213,7 @@
         zb=zu(j)/(zt(j)+z0(j)-z0t(j))
 *  DISCRIMINANT
         dd=(beta*lzz0t(j)*zb)**2-4*rib(j)*asx*lzz0(j)*
-     1        (beta*lzz0t(j)*zb-lzz0(j))
+     1       (beta*lzz0t(j)*zb-lzz0(j))
         if(rib(j).gt.0..and.rib(j).lt.betsasx.and.dd.ge.0.) then           
 *  COEFFICIENTS
            aa=asx*asx*rib(j)-asx
@@ -221,7 +222,7 @@
 *  SOLUTION
            if(bb>=0)then
               ilmox=(-bb-sqrt(dd))
-     1          /(2*zu(j)*aa)
+     1         /(2*zu(j)*aa)
            else
               ilmox=2*cc/(zu(j)*(-bb+sqrt(dd)))
            endif
@@ -251,8 +252,6 @@
         FVAP(J)=-CTU(J)*(QA(J)-QG(J))
    80 CONTINUE
       IF (LHOOK) CALL DR_HOOK('FLXSURF3BX',1,ZHOOK_HANDLE)
-      RETURN
-      IF (LHOOK) CALL DR_HOOK('FLXSURF3BX',1,ZHOOK_HANDLE)
       CONTAINS
 #include "stabfunc2.h"
-      END
+      END SUBROUTINE FLXSURF3BX

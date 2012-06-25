@@ -1,17 +1,4 @@
-!     #############################
-      MODULE MODI_WRITESURF_TEB_CONF_n
-!     #############################
-INTERFACE
-      SUBROUTINE WRITESURF_TEB_CONF_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM ! program calling TEB
-!
-END SUBROUTINE WRITESURF_TEB_CONF_n
-!
-END INTERFACE
-END MODULE MODI_WRITESURF_TEB_CONF_n
-!
-!     ######################################################
+!     #########
       SUBROUTINE WRITESURF_TEB_CONF_n(HPROGRAM)
 !     ######################################################
 !
@@ -50,6 +37,7 @@ USE MODN_TEB_n
 !
 USE MODI_GET_DEFAULT_NAM_n
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -69,29 +57,23 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_TEB_CONF_N:WRITESURF_TEB_CONF_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_TEB_CONF_N',0,ZHOOK_HANDLE)
 CALL GET_DEFAULT_NAM_n(HPROGRAM,'WRITE',ILUDES)
 !
-IF (ILUDES==0 .AND. LHOOK) CALL DR_HOOK('MODI_WRITESURF_TEB_CONF_N:WRITESURF_TEB_CONF_N',1,ZHOOK_HANDLE)
+IF (ILUDES==0 .AND. LHOOK) CALL DR_HOOK('WRITESURF_TEB_CONF_N',1,ZHOOK_HANDLE)
 IF (ILUDES==0) RETURN
 !
 !-------------------------------------------------------------------------------
 !
+CALL INIT_NAM_TEBn
+CALL INIT_NAM_DIAG_TEBn
 CALL INIT_NAM_CH_TEBn
 !
+WRITE(UNIT=ILUDES,NML=NAM_TEBn)
+WRITE(UNIT=ILUDES,NML=NAM_DIAG_TEBn)
 WRITE(UNIT=ILUDES,NML=NAM_CH_TEBn)
 !
-!-------------------------------------------------------------------------------
-!
-CALL INIT_NAM_DIAG_TEBn
-!
-WRITE(UNIT=ILUDES,NML=NAM_DIAG_TEBn)
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_TEB_CONF_N:WRITESURF_TEB_CONF_N',1,ZHOOK_HANDLE)
-!
+IF (LHOOK) CALL DR_HOOK('WRITESURF_TEB_CONF_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE WRITESURF_TEB_CONF_n
-
-
-
-

@@ -1,26 +1,4 @@
-!   ############################
-    MODULE MODI_PREP_HOR_TEB_GARDEN_FIELD
-!   ############################
-!
-INTERFACE
-!
-SUBROUTINE PREP_HOR_TEB_GARDEN_FIELD(HPROGRAM,HSURF,HATMFILE,HATMFILETYPE)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
-CHARACTER(LEN=28),  INTENT(IN)  :: HATMFILE    ! name of the Atmospheric file
-CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
-!
-END SUBROUTINE PREP_HOR_TEB_GARDEN_FIELD
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_HOR_TEB_GARDEN_FIELD
-!     #################################################################################
+!     #########
 SUBROUTINE PREP_HOR_TEB_GARDEN_FIELD(HPROGRAM,HSURF,HATMFILE,HATMFILETYPE)
 !     #################################################################################
 !
@@ -51,15 +29,16 @@ SUBROUTINE PREP_HOR_TEB_GARDEN_FIELD(HPROGRAM,HSURF,HATMFILE,HATMFILETYPE)
 !
 !
 USE MODD_PREP,            ONLY : CINGRID_TYPE, CINTERP_TYPE, XZS_LS,       &
-                                  XLAT_OUT, XLON_OUT, XX_OUT, XY_OUT,       &
-                                  LINTERP, CMASK 
+                                 XLAT_OUT, XLON_OUT, XX_OUT, XY_OUT,       &
+                                 LINTERP, CMASK
 
 USE MODD_PREP_TEB_GARDEN, ONLY : XGRID_SOIL, NGRID_LEVEL,                  &
-                                  XWSNOW, XRSNOW, XTSNOW, XASNOW 
+                                 XWSNOW, XRSNOW, XTSNOW, XASNOW, LSNOW_IDEAL
+USE MODD_TEB_n,           ONLY : TTIME
 USE MODD_TEB_GARDEN_n,    ONLY : XWG, XWGI, XTG, XWR, XLAI,                &
-                                  NGROUND_LAYER, NPATCH,                    &
-                                  XVEGTYPE_PATCH, XDG, XWWILT, XWFC, XPATCH,&
-                                  CISBA, XROOTFRAC, XWSAT, TSNOW, XVEGTYPE 
+                                 NGROUND_LAYER, NPATCH,                    &
+                                 XVEGTYPE_PATCH, XDG, XWWILT, XWFC, XPATCH,&
+                                 CISBA, XROOTFRAC, XWSAT, TSNOW, XVEGTYPE
 USE MODD_TEB_GRID_n,      ONLY : XLAT, XLON
 USE MODD_ISBA_PAR,        ONLY : XWGMIN
 USE MODD_DATA_COVER_PAR,  ONLY : NVEGTYPE
@@ -72,15 +51,15 @@ USE MODI_PREP_TEB_GARDEN_GRIB
 USE MODI_PREP_TEB_GARDEN_UNIF
 USE MODI_PREP_TEB_GARDEN_BUFFER
 USE MODI_HOR_INTERPOL
-USE MODI_VEGT_TO_PATCH_GRID_GRDN
+USE MODI_VEGTYPE_GRID_TO_PATCH_GRID
 USE MODI_PREP_HOR_SNOW_FIELDS
 USE MODI_GET_LUOUT
 USE MODI_PREP_TEB_GARDEN_EXTERN
-USE MODI_GET_GRID_COORD
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_ABOR1_SFX
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -101,44 +80,53 @@ REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZFIELDOUT ! field interpolated   horizont
 REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZW        ! work array (x, fine   soil grid, npatch)
 REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZF        ! work array (x, output soil grid, npatch)
 REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZDG       ! out T grid (x, output soil grid, npatch)
+REAL, ALLOCATABLE, DIMENSION(:)     :: ZSG1SNOW, ZSG2SNOW, ZHISTSNOW, ZAGESNOW
 INTEGER                             :: ILUOUT    ! output listing logical unit
 !
 LOGICAL                             :: GUNIF     ! flag for prescribed uniform field
 INTEGER                             :: JPATCH    ! loop on patches
 INTEGER                             :: JVEGTYPE  ! loop on vegtypes
-INTEGER                             :: JJ, IWORK ! Work integer
+INTEGER                             :: IWORK     ! Work integer
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
 !
 !*      1.     Reading of input file name and type
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_TEB_GARDEN_FIELD:PREP_HOR_TEB_GARDEN_FIELD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_TEB_GARDEN_FIELD',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 CALL READ_PREP_TEB_GARDEN_CONF(HPROGRAM,HSURF,YFILE,YFILETYPE,HATMFILE,HATMFILETYPE,ILUOUT,GUNIF)
 !
 CMASK = 'TOWN  '
 !
-IF (YFILETYPE/='GRIB  ' .AND. YFILETYPE/='MESONH' .AND. &
-     YFILETYPE/='BUFFER' .AND. YFILETYPE/='ASCLLV' .AND. YFILETYPE/='LFI   '      ) THEN 
-  IF (HSURF(1:2)/='ZS') WRITE(ILUOUT,*) 'NO FILE FOR FIELD ',HSURF, &
-                                         ': UNIFORM DEFAULT FIELD IS PRESCRIBED' 
-  GUNIF = .TRUE.
-END IF
 !-------------------------------------------------------------------------------------
 !
 !*      2.     Snow variables case?
 !
 IF (HSURF=='SN_VEG ') THEN
-  CALL READ_PREP_GARDEN_SNOW(HPROGRAM,TSNOW%SCHEME,TSNOW%NLAYER)
+  CALL READ_PREP_GARDEN_SNOW(HPROGRAM,TSNOW%SCHEME,TSNOW%NLAYER,YFILE,YFILETYPE)
+  IF (LEN_TRIM(YFILE)>0 .AND. LEN_TRIM(YFILETYPE)>0) GUNIF = .FALSE.  
+  ALLOCATE(ZSG1SNOW(SIZE(XWSNOW)))
+  ALLOCATE(ZSG2SNOW(SIZE(XWSNOW)))
+  ALLOCATE(ZHISTSNOW(SIZE(XWSNOW)))
+  ALLOCATE(ZAGESNOW(SIZE(XWSNOW)))
   CALL PREP_HOR_SNOW_FIELDS(HPROGRAM,HSURF,                 &
-                             YFILE,YFILETYPE,ILUOUT,GUNIF,   &
-                             NPATCH,                         &
-                             SIZE(XLAT),TSNOW,               &
-                             XWSNOW, XRSNOW, XTSNOW, XASNOW, &
-                             XPATCH                          ) 
-  IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_TEB_GARDEN_FIELD:PREP_HOR_TEB_GARDEN_FIELD',1,ZHOOK_HANDLE)
+                            YFILE,YFILETYPE,ILUOUT,GUNIF,   &
+                            NPATCH,                         &
+                            SIZE(XLAT),TSNOW, TTIME,        &
+                            XWSNOW, XRSNOW, XTSNOW, XASNOW, &
+                            LSNOW_IDEAL, ZSG1SNOW,          &
+                            ZSG2SNOW, ZHISTSNOW, ZAGESNOW,  &
+                            XVEGTYPE_PATCH, XPATCH          )
+  DEALLOCATE(XWSNOW)
+  DEALLOCATE(XRSNOW)
+  DEALLOCATE(XTSNOW)
+  DEALLOCATE(ZSG1SNOW)
+  DEALLOCATE(ZSG2SNOW)
+  DEALLOCATE(ZHISTSNOW)
+  DEALLOCATE(ZAGESNOW)                            
+  IF (LHOOK) CALL DR_HOOK('PREP_HOR_TEB_GARDEN_FIELD',1,ZHOOK_HANDLE)
   RETURN
 END IF
 !
@@ -156,6 +144,8 @@ ELSE IF (YFILETYPE=='MESONH' .OR. YFILETYPE=='ASCII ' .OR. YFILETYPE=='LFI   ') 
    CALL PREP_TEB_GARDEN_EXTERN(HPROGRAM,HSURF,YFILE,YFILETYPE,ILUOUT,ZFIELDIN)
 ELSE IF (YFILETYPE=='BUFFER') THEN
    CALL PREP_TEB_GARDEN_BUFFER(HPROGRAM,HSURF,ILUOUT,ZFIELDIN)
+ELSE
+   CALL ABOR1_SFX('PREP_HOR_TEB_GARDEN_FIELD: data file type not supported : '//YFILETYPE)
 END IF
 !
 !-------------------------------------------------------------------------------------
@@ -182,8 +172,7 @@ ALLOCATE(ZW (SIZE(ZFIELDOUT,1),SIZE(ZFIELDOUT,2),NPATCH))
 !
 ZW = 0.
 IF (SIZE(ZFIELDOUT,3)==NVEGTYPE) THEN
-!  CALL VEGTYPE_GRID_TO_PATCH_GRID(ZFIELDOUT,ZW)
-  CALL VEGT_TO_PATCH_GRID_GRDN(ZFIELDOUT,ZW)
+  CALL VEGTYPE_GRID_TO_PATCH_GRID(NPATCH,XVEGTYPE_PATCH,XPATCH,ZFIELDOUT,ZW)
 END IF
 !
 !-------------------------------------------------------------------------------------
@@ -277,7 +266,7 @@ DEALLOCATE(ZW)
 !
 DEALLOCATE(ZFIELDIN )
 DEALLOCATE(ZFIELDOUT)
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_TEB_GARDEN_FIELD:PREP_HOR_TEB_GARDEN_FIELD',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_TEB_GARDEN_FIELD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
@@ -296,7 +285,7 @@ REAL, DIMENSION(:),     INTENT(IN)  :: PGRID1 ! normalized grid
 REAL, DIMENSION(:,:,:), INTENT(IN)  :: PD2    ! output layer thickness
 REAL, DIMENSION(:,:,:), INTENT(OUT) :: PT2    ! variable profile
 !
-INTEGER                                  :: JL  ! loop counter
+INTEGER                                  :: JI, JL  ! loop counter
 REAL, DIMENSION(SIZE(PT1,1),SIZE(PT1,2)) :: ZD1 ! input grid
 REAL, DIMENSION(SIZE(PD2,1),SIZE(PD2,2)) :: ZD2 ! output grid
 !
@@ -305,7 +294,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_TEB_GARDEN_FIELD:INIT_FROM_REF_GRID',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INIT_FROM_REF_GRID',0,ZHOOK_HANDLE)
 IF (SIZE(PT1,2)==3) THEN
 !
 !* 1. case with only 3 input levels (typically coming from 'UNIF')
@@ -330,9 +319,30 @@ IF (SIZE(PT1,2)==3) THEN
          ENDDO
       ENDIF
     END DO
-    IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_TEB_GARDEN_FIELD:INIT_FROM_REF_GRID',1,ZHOOK_HANDLE)
+    IF (LHOOK) CALL DR_HOOK('INIT_FROM_REF_GRID',1,ZHOOK_HANDLE)
     RETURN
-  END IF
+!    
+  ELSEIF(CISBA=='DIF')THEN
+    DO JPATCH=1,NPATCH
+       !surface layer (generally 0.01m imposed)
+       PT2(:,1,JPATCH) = PT1(:,1,JPATCH) 
+       !deep layers
+       DO JL=2,NGROUND_LAYER
+          PT2(:,JL,JPATCH) = PT1(:,3,JPATCH)
+       END DO
+       !if root layers
+       DO JI=1,SIZE(PT1,1)
+          DO JL=2,NGROUND_LAYER
+             IF(XROOTFRAC(JI,JL,JPATCH)>=1.0)THEN 
+                PT2(JI,JL,JPATCH) = PT1(JI,2,JPATCH)
+                EXIT
+             ENDIF
+          END DO
+       END DO 
+    END DO 
+    RETURN
+  END IF    
+!
 END IF
 !
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -352,21 +362,9 @@ DO JPATCH=1,NPATCH
     ZD1(:,JL) = PGRID1(JL)
   END DO
   !
-  !* particular case for uniform initialization (case 'UNIF')
-  !
-  IF (CISBA=='DIF' .AND. SIZE(PT1,2)==3) THEN
-    !* Warning, particular case: input grid is defined from output soil characteristics
-    ZD1(:,1) = 0.
-    ZD1(:,3) = ZD2(:,SIZE(ZD2,2))
-    DO JL=1,NGROUND_LAYER
-      WHERE (XROOTFRAC(:,JL,JPATCH)>0.) ZD1(:,2) = ZD2(:,JL)
-    END DO
-    ZD1(:,2) = MIN(0.99*ZD2(:,SIZE(ZD2,2)),ZD1(:,2))
-  END IF
-  !
   CALL INTERP_GRID(ZD1,PT1(:,:,JPATCH),ZD2,PT2(:,:,JPATCH))
 END DO
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_TEB_GARDEN_FIELD:INIT_FROM_REF_GRID',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INIT_FROM_REF_GRID',1,ZHOOK_HANDLE)
 !
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 END SUBROUTINE INIT_FROM_REF_GRID

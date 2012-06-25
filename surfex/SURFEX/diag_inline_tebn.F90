@@ -1,61 +1,10 @@
-!####################
-MODULE MODI_DIAG_INLINE_TEB_n
-!####################
-!
-INTERFACE
-!
+!     #########
        SUBROUTINE DIAG_INLINE_TEB_n (PTA, PTS, PQA, PPA, PPS, PRHOA, PZONA, PMERA, PHT, PHW, &
-                                      PCD, PCDN, PRI, PCH, PZ0,                               &
-                                      PTRAD, PEMIS, PDIR_ALB, PSCA_ALB,                       &
-                                      PLW, PDIR_SW, PSCA_SW,                                  &
-                                      PSFTH, PSFTQ, PSFZON, PSFMER,                           &
-                                      PRN, PH, PLE, PGFLUX                                    ) 
-!
-REAL, DIMENSION(:), INTENT(IN)       :: PTA      ! atmospheric temperature
-REAL, DIMENSION(:), INTENT(IN)       :: PTS      ! surface temperature
-REAL, DIMENSION(:), INTENT(IN)       :: PQA      ! atmospheric specific humidity
-REAL, DIMENSION(:), INTENT(IN)       :: PPA      ! atmospheric level pressure
-REAL, DIMENSION(:), INTENT(IN)       :: PPS      ! surface pressure
-REAL, DIMENSION(:), INTENT(IN)       :: PRHOA    ! air density
-REAL, DIMENSION(:), INTENT(IN)       :: PZONA    ! zonal wind
-REAL, DIMENSION(:), INTENT(IN)       :: PMERA    ! meridian wind
-REAL, DIMENSION(:), INTENT(IN)       :: PHT      ! atmospheric level height
-REAL, DIMENSION(:), INTENT(IN)       :: PHW      ! atmospheric level height for wind
-REAL, DIMENSION(:), INTENT(IN)       :: PCD      ! drag coefficient for momentum
-REAL, DIMENSION(:), INTENT(IN)       :: PCDN     ! neutral drag coefficient
-REAL, DIMENSION(:), INTENT(IN)       :: PSFZON   ! zonal friction
-REAL, DIMENSION(:), INTENT(IN)       :: PSFMER   ! meridian friction
-REAL, DIMENSION(:), INTENT(IN)       :: PSFTH    ! heat flux  (W/m2)
-REAL, DIMENSION(:), INTENT(IN)       :: PSFTQ    ! water flux (kg/m2)
-REAL, DIMENSION(:), INTENT(IN)       :: PRI      ! Richardson number
-REAL, DIMENSION(:), INTENT(IN)       :: PCH      ! drag coefficient for heat
-REAL, DIMENSION(:), INTENT(IN)       :: PZ0      ! roughness length for momentum
-REAL, DIMENSION(:), INTENT(IN)       :: PRN      ! net radiation
-REAL, DIMENSION(:), INTENT(IN)       :: PH       ! sensible heat flux
-REAL, DIMENSION(:), INTENT(IN)       :: PLE      ! latent heat flux
-REAL, DIMENSION(:), INTENT(IN)       :: PGFLUX   ! storage flux
-REAL, DIMENSION(:,:),INTENT(IN)      :: PDIR_SW  ! direct  solar radiation (on horizontal surf.)
-!                                                !                                       (W/m2)
-REAL, DIMENSION(:,:),INTENT(IN)      :: PSCA_SW  ! diffuse solar radiation (on horizontal surf.)
-!                                                !                                       (W/m2)
-REAL, DIMENSION(:), INTENT(IN)       :: PLW      ! longwave radiation (on horizontal surf.)
-REAL, DIMENSION(:), INTENT(IN)       :: PTRAD    ! radiative temperature                 (K)
-REAL, DIMENSION(:,:),INTENT(IN)      :: PDIR_ALB ! direct albedo for each spectral band  (-)
-REAL, DIMENSION(:,:),INTENT(IN)      :: PSCA_ALB ! diffuse albedo for each spectral band (-)
-REAL, DIMENSION(:), INTENT(IN)       :: PEMIS    ! emissivity                            (-)
-!
-END SUBROUTINE DIAG_INLINE_TEB_n
-!
-END INTERFACE
-!
-END MODULE MODI_DIAG_INLINE_TEB_n
-!     ###############################################################################
-       SUBROUTINE DIAG_INLINE_TEB_n (PTA, PTS, PQA, PPA, PPS, PRHOA, PZONA, PMERA, PHT, PHW, &
-                                      PCD, PCDN, PRI, PCH, PZ0,                               &
-                                      PTRAD, PEMIS, PDIR_ALB, PSCA_ALB,                       &
-                                      PLW, PDIR_SW, PSCA_SW,                                  &
-                                      PSFTH, PSFTQ, PSFZON, PSFMER,                           &
-                                      PRN, PH, PLE, PGFLUX                                    ) 
+                                       PCD, PCDN, PRI, PCH, PZ0,                               &
+                                       PTRAD, PEMIS, PDIR_ALB, PSCA_ALB,                       &
+                                       PLW, PDIR_SW, PSCA_SW,                                  &
+                                       PSFTH, PSFTQ, PSFZON, PSFMER,                           &
+                                       PRN, PH, PLE, PGFLUX                                    )  
 !     ###############################################################################!
 !!****  *DIAG_INLINE_TEB_n * - Computes diagnostics during TEB time-step
 !!
@@ -84,10 +33,10 @@ END MODULE MODI_DIAG_INLINE_TEB_n
 !
 USE MODD_TEB_n,      ONLY : XT_CANYON, XQ_CANYON
 USE MODD_DIAG_TEB_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS, &
-                             XT2M, XQ2M, XHU2M, XZON10M, XMER10M,  &
-                             XRN, XH, XLE, XGFLUX, XRI, XCD, XCH,  &
-                             XCE, XZ0, XZ0H, XQS, XSWD, XSWU, XLWD,&
-                             XLWU, XSWBD, XSWBU, XFMU, XFMV 
+                              XT2M, XQ2M, XHU2M, XZON10M, XMER10M,  &
+                              XRN, XH, XLE, XGFLUX, XRI, XCD, XCH,  &
+                              XCE, XZ0, XZ0H, XQS, XSWD, XSWU, XLWD,&
+                              XLWU, XSWBD, XSWBU, XFMU, XFMV  
 !
 USE MODI_CLS_WIND
 USE MODI_PARAM_CLS
@@ -95,6 +44,7 @@ USE MODI_DIAG_SURF_BUDGET_TEB
 !
 USE MODE_THERMOS
 ! 
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -142,13 +92,13 @@ REAL, DIMENSION(SIZE(PTA))           :: ZH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_DIAG_INLINE_TEB_N:DIAG_INLINE_TEB_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_TEB_N',0,ZHOOK_HANDLE)
 ZZ0_O_Z0H = 200.
 !
 IF (N2M==1) THEN
   CALL PARAM_CLS(PTA, PTS, PQA, PPA, PRHOA, PZONA, PMERA, PHT, PHW, &
-                  PSFTH, PSFTQ, PSFZON, PSFMER,                       &
-                  XT2M, XQ2M, XHU2M, XZON10M, XMER10M                ) 
+                   PSFTH, PSFTQ, PSFZON, PSFMER,                       &
+                   XT2M, XQ2M, XHU2M, XZON10M, XMER10M                )  
   !
   !* erases temperature and humidity 2m above roof level bu canyon air values
   !
@@ -162,8 +112,8 @@ IF (N2M==1) THEN
 ELSE IF (N2M==2) THEN
   ZH(:)=10.
   CALL CLS_WIND(PZONA, PMERA, PHW,  &
-                 PCD, PCDN, PRI, ZH, &
-                 XZON10M, XMER10M    ) 
+                  PCD, PCDN, PRI, ZH, &
+                  XZON10M, XMER10M    )  
   XT2M  = XT_CANYON
   XQ2M  = XQ_CANYON
   XRI   = PRI
@@ -174,8 +124,8 @@ END IF
 IF (LSURF_BUDGET) THEN
    !
    CALL DIAG_SURF_BUDGET_TEB(PDIR_SW, PSCA_SW, PDIR_ALB, PSCA_ALB,  &
-                              PLW, PEMIS, PTRAD,                     &
-                              XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU   ) 
+                               PLW, PEMIS, PTRAD,                     &
+                               XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU   )  
    !                             
    XRN    = PRN
    XH     = PH
@@ -197,7 +147,7 @@ END IF
 IF (LSURF_VARS) THEN
   XQS    = XQ_CANYON
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_DIAG_INLINE_TEB_N:DIAG_INLINE_TEB_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_TEB_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------------
 !
 END SUBROUTINE DIAG_INLINE_TEB_n

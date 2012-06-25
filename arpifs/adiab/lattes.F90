@@ -1,5 +1,5 @@
 SUBROUTINE LATTES(KST,KPROF,PDTS2,PBDT,PESGP,PESGM,&
- & PVCRS0,PRDLR0,POROG,POROGL,POROGM,&
+ & PVCRS0,PRDLR0,YDOROG,POROGL,POROGM,&
  & PSDIV0,PSDIV9,PSDVBC,PRES0,PGMVS,&
  & PGMV,PGMVT1S,PB1,PB2)
 
@@ -50,12 +50,12 @@ SUBROUTINE LATTES(KST,KPROF,PDTS2,PBDT,PESGP,PESGM,&
 !                        divergence, zbt*(c**2/GM**2) if semi-implicit
 !                        scheme with reduced divergence, where zbt
 !                        is equal to PDTS2*BETADT (BETADT is in YOMDYN) or zero
-!                        according to the value of CDCONF.
+!                        according to the value of configuration.
 !          PESGP       - (1 + uncentering factor).
 !          PESGM       - (1 - uncentering factor).
 !          PVCRS0      - array containing quantities for LVERCOR=T (for ex. rs/a) at t.
 !          PRDLR0      - array containing "r/a", "a/r", "grad(r/a)" at t.
-!          POROG       - surface orography.
+!          YDOROG      - structure for orography
 !          POROGL      - zonal component of "rssavnabla(surf orography)"
 !          POROGM      - meridian component of "rssavnabla(surf orography)"
 !          PSDIV0      - SI term at time t for continuity equation (Nu*D).
@@ -95,12 +95,6 @@ SUBROUTINE LATTES(KST,KPROF,PDTS2,PBDT,PESGP,PESGM,&
 
 ! Modifications
 ! -------------
-!   Modified 01-06-22 by K. YESSAD:
-!    - relaxation of thin layer hypothesis.
-!    - correct false or ambiguous comments.
-!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!   R. El Khatib : 01-08-07 Pruning options
-!   D.Salmond (15-10-01) FULLIMP mods
 !   J.Vivoda (03-2002)
 !    - rationalization, PC schemes for NH dynamics (LPC_XXXX keys)
 !   12-Oct-2002 J. Masek   PC bugfix
@@ -124,6 +118,7 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMDIM   , ONLY : NPROMA   ,NPROMVC  ,NPROMDLR ,NFLEVG   ,NFLSA
 USE YOMGEM   , ONLY : YRVAB    ,YRVETA
+USE YOMGC    , ONLY : TOROG
 USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT0      ,YT1      ,YT9
 USE YOMDYNA  , ONLY : LRWSDLR
 USE YOMDYN   , ONLY : NVLAG    ,XIDT     ,RCMSLP0  ,LSETTLS  ,LSLINLC1 , &
@@ -147,7 +142,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGM 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRS0(NPROMVC,0:NFLEVG,YYTVC0%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDLR0(NPROMDLR,0:NFLEVG,JP_DIMR0)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
+TYPE(TOROG)       ,INTENT(IN)    :: YDOROG
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDIV0(NPROMA) 
@@ -491,8 +486,8 @@ IF (LTWOTL) THEN
     IF(NVLAG == 2 .OR. NVLAG == 3)THEN
       DO JROF=KST,KPROF
         PB1(JROF,MSLB1SP9)=PB1(JROF,MSLB1SP9)+PGMVS(JROF,YT0%MSP) &
-         & +ZCMSLP*POROG(JROF)
-        PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP)-ZCMSLP*POROG(JROF)
+         & +ZCMSLP*YDOROG%OROG(JROF)
+        PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP)-ZCMSLP*YDOROG%OROG(JROF)
       ENDDO
     ENDIF
 
@@ -559,11 +554,11 @@ IF (LTWOTL) THEN
     IF (.NOT.LLCTC) THEN
       DO JROF=KST,KPROF
         PB1(JROF,MSLB1SP9)=PB1(JROF,MSLB1SP9)+PGMVS(JROF,YT9%MSP) &
-         & +ZCMSLP*POROG(JROF)
+         & +ZCMSLP*YDOROG%OROG(JROF)
       ENDDO
     ENDIF
     DO JROF=KST,KPROF
-      PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP)-ZCMSLP*POROG(JROF)
+      PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP)-ZCMSLP*YDOROG%OROG(JROF)
     ENDDO
 
   ENDIF
@@ -627,8 +622,8 @@ ELSE
 
     DO JROF=KST,KPROF
       PB1(JROF,MSLB1SP9)=PB1(JROF,MSLB1SP9)+PGMVS(JROF,YT9%MSP) &
-       & +ZCMSLP*POROG(JROF)
-      PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP)-ZCMSLP*POROG(JROF) &
+       & +ZCMSLP*YDOROG%OROG(JROF)
+      PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP)-ZCMSLP*YDOROG%OROG(JROF) &
        & -PESGP*PB2(JROF,MSLB2SPSI)
       PB2(JROF,MSLB2SPSI)=PESGP*PB2(JROF,MSLB2SPSI)
     ENDDO

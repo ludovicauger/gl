@@ -1,20 +1,4 @@
-!     ########################
-      MODULE MODI_PGD_TEB_GARDEN
-!     ########################
-INTERFACE
-      SUBROUTINE PGD_TEB_GARDEN(HPROGRAM,OECOCLIMAP)
-      
-!
-CHARACTER(LEN=6), INTENT(IN)  :: HPROGRAM   ! Type of program
-LOGICAL,          INTENT(IN)  :: OECOCLIMAP ! T if parameters are computed with ecoclimap
-!                                           ! F if all parameters must be specified
-!
-END SUBROUTINE PGD_TEB_GARDEN
-END INTERFACE
-END MODULE MODI_PGD_TEB_GARDEN
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE PGD_TEB_GARDEN(HPROGRAM,OECOCLIMAP)
 !     ##############################################################
 !
@@ -54,32 +38,30 @@ END MODULE MODI_PGD_TEB_GARDEN
 USE MODD_PGD_GRID,       ONLY : NL
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
 USE MODD_TEB_n,          ONLY : XCOVER, LCOVER, XZS
-USE MODD_TEB_GARDEN_n,   ONLY : NPATCH, NGROUND_LAYER, NNBIOMASS,      &
-                                 CISBA, CPHOTO, XCLAY, XSAND, XRUNOFFB, &
-                                 XWDRAIN,                               &
-                                 XZ0EFFJPDIR,                           &
-                                 XAOSIP, XAOSIM, XAOSJP, XAOSJM,        &
-                                 XHO2IP, XHO2IM, XHO2JP, XHO2JM,        &
-                                 XSSO_SLOPE, LECOCLIMAP 
+USE MODD_TEB_GARDEN_n,   ONLY : NPATCH, NGROUND_LAYER, NNBIOMASS,        &
+                                  CISBA, CPHOTO, CPEDOTF, LTR_ML,        &
+                                  XCLAY, XSAND, XRUNOFFB, XWDRAIN,       &
+                                  XZ0EFFJPDIR,                           &
+                                  XAOSIP, XAOSIM, XAOSJP, XAOSJM,        &
+                                  XHO2IP, XHO2IM, XHO2JP, XHO2JM,        &
+                                  XSSO_SLOPE, XSOILGRID  
 USE MODD_TEB_GRID_n,     ONLY : CGRID, XGRID_PAR, XLAT, XLON, XMESH_SIZE, NDIM
 USE MODD_DATA_TEB_GARDEN_n, ONLY : NTIME
 !
+USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
+USE MODD_ISBA_PAR,       ONLY : NOPTIMLAYER, XOPTIMGRID
 !
 USE MODI_GET_LUOUT
 USE MODI_READ_NAM_PGD_ISBA
 USE MODI_PGD_FIELD
 USE MODI_TEST_NAM_VAR_SURF
 !
-USE MODI_GET_AOS_n
-USE MODI_GET_SSO_n
-USE MODI_GET_SURF_SIZE_n
 USE MODI_PGD_TEB_GARDEN_PAR
-!
-USE MODI_PGD_TEB_PAR
-!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -96,17 +78,6 @@ LOGICAL,          INTENT(IN)  :: OECOCLIMAP ! T if parameters are computed with 
 !
 INTEGER                           :: ILUOUT    ! output listing logical unit
 INTEGER                           :: JLAYER    ! loop counter
-REAL, DIMENSION(NL)               :: ZZS       ! zs     on all surface points
-REAL, DIMENSION(NL)               :: ZAOSIP    ! A/S i+ on all surface points
-REAL, DIMENSION(NL)               :: ZAOSIM    ! A/S i- on all surface points
-REAL, DIMENSION(NL)               :: ZAOSJP    ! A/S j+ on all surface points
-REAL, DIMENSION(NL)               :: ZAOSJM    ! A/S j- on all surface points
-REAL, DIMENSION(NL)               :: ZHO2IP    ! h/2 i+ on all surface points
-REAL, DIMENSION(NL)               :: ZHO2IM    ! h/2 i- on all surface points
-REAL, DIMENSION(NL)               :: ZHO2JP    ! h/2 j+ on all surface points
-REAL, DIMENSION(NL)               :: ZHO2JM    ! h/2 j- on all surface points
-REAL, DIMENSION(NL)               :: ZSSO_SLOPE! subgrid slope on all surface points
-INTEGER                  :: IRESP       ! error code
 !
 !*    0.3    Declaration of namelists
 !            ------------------------
@@ -114,7 +85,9 @@ INTEGER                  :: IRESP       ! error code
 INTEGER                  :: IPATCH           ! number of patches
 INTEGER                  :: IGROUND_LAYER    ! number of soil layers
 CHARACTER(LEN=3)         :: YISBA            ! ISBA option
+CHARACTER(LEN=4)         :: YPEDOTF          ! Pedo-transfert function for DIF
 CHARACTER(LEN=3)         :: YPHOTO           ! photosynthesis option
+LOGICAL                  :: GTR_ML           ! new radiative transfert
 CHARACTER(LEN=28)        :: YSAND            ! file name for sand fraction
 CHARACTER(LEN=28)        :: YCLAY            ! file name for clay fraction
 CHARACTER(LEN=28)        :: YCTI             ! file name for topographic index
@@ -132,11 +105,20 @@ REAL                     :: XUNIF_WDRAIN     ! uniform subgrid drainage paramete
 LOGICAL                  :: LIMP_SAND        ! Imposed maps of Sand
 LOGICAL                  :: LIMP_CLAY        ! Imposed maps of Clay
 LOGICAL                  :: LIMP_CTI         ! Imposed maps of topographic index statistics
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL, DIMENSION(150)     :: ZSOILGRID        ! Soil layer thickness for DIF
 !
+! Not used in TEB garden
+!
+CHARACTER(LEN=28)        :: YSOM_TOP      ! file name for organic matter
+CHARACTER(LEN=28)        :: YSOM_SUB      ! file name for organic matter
+CHARACTER(LEN=6)         :: YSOMFILETYPE  ! organic matter data file type
+REAL                     :: XUNIF_SOM     ! uniform value of organic matter (%)
+LOGICAL                  :: LIMP_SOM      ! Imposed maps of organic matter
+!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_TEB_GARDEN:PGD_TEB_GARDEN',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_TEB_GARDEN',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !-------------------------------------------------------------------------------
@@ -147,19 +129,24 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 NPATCH        = 0
 NGROUND_LAYER = 0
 CISBA         = '   '
+CPEDOTF       = '   '
 CPHOTO        = '   '
 !
-CALL READ_NAM_PGD_ISBA(HPROGRAM, IPATCH, IGROUND_LAYER, YISBA, YPHOTO,                         &
-                        YCLAY, YCLAYFILETYPE, XUNIF_CLAY, LIMP_CLAY,    &
-                        YSAND, YSANDFILETYPE, XUNIF_SAND, LIMP_SAND,    &
-                        YCTI, YCTIFILETYPE, LIMP_CTI,                   &
-                        YRUNOFFB, YRUNOFFBFILETYPE, XUNIF_RUNOFFB,      &
-                        YWDRAIN,  YWDRAINFILETYPE , XUNIF_WDRAIN        ) 
+CALL READ_NAM_PGD_ISBA(HPROGRAM, IPATCH, IGROUND_LAYER,                         &
+                       YISBA, YPEDOTF, YPHOTO,  GTR_ML,                         &
+                       YCLAY, YCLAYFILETYPE, XUNIF_CLAY, LIMP_CLAY,             &
+                       YSAND, YSANDFILETYPE, XUNIF_SAND, LIMP_SAND,             &
+                       YSOM_TOP, YSOM_SUB, YSOMFILETYPE, XUNIF_SOM, LIMP_SOM,   &
+                       YCTI, YCTIFILETYPE, LIMP_CTI,                            &
+                       YRUNOFFB, YRUNOFFBFILETYPE, XUNIF_RUNOFFB,               &
+                       YWDRAIN,  YWDRAINFILETYPE , XUNIF_WDRAIN, ZSOILGRID      )  
 !
 NPATCH        = IPATCH
 NGROUND_LAYER = IGROUND_LAYER
 CISBA         = YISBA
+CPEDOTF       = YPEDOTF
 CPHOTO        = YPHOTO
+LTR_ML        = GTR_ML
 !
 !-------------------------------------------------------------------------------
 !
@@ -167,27 +154,67 @@ CPHOTO        = YPHOTO
 !             --------------------
 !
   CALL TEST_NAM_VAR_SURF(ILUOUT,'CISBA',CISBA,'2-L','3-L','DIF')
+  CALL TEST_NAM_VAR_SURF(ILUOUT,'CPEDOTF',CPEDOTF,'CH78','CO84')  
   CALL TEST_NAM_VAR_SURF(ILUOUT,'CPHOTO',CPHOTO,'NON','AGS','LAI','AST','LST','NIT','NCB')
 !
   SELECT CASE (CISBA)
+!  
     CASE ('2-L')
+!            
       NGROUND_LAYER = 2
+      CPEDOTF       ='CH78'       
       WRITE(ILUOUT,*) '*****************************************'
-      WRITE(ILUOUT,*) '* With option CISBA = ',CISBA,'               *'
+      WRITE(ILUOUT,*) '* With option CISBA = ',CISBA,'         *'
       WRITE(ILUOUT,*) '* the number of soil layers is set to 2 *'
+      WRITE(ILUOUT,*) '* theta(psi) function = Brook and Corey *'
+      WRITE(ILUOUT,*) '* Pedo transfert function = CH78        *'          
       WRITE(ILUOUT,*) '*****************************************'
+!      
     CASE ('3-L')
+!            
       NGROUND_LAYER = 3
+      CPEDOTF       ='CH78'         
       WRITE(ILUOUT,*) '*****************************************'
-      WRITE(ILUOUT,*) '* With option CISBA = ',CISBA,'               *'
+      WRITE(ILUOUT,*) '* With option CISBA = ',CISBA,'         *'
       WRITE(ILUOUT,*) '* the number of soil layers is set to 3 *'
+      WRITE(ILUOUT,*) '* theta(psi) function = Brook and Corey *'
+      WRITE(ILUOUT,*) '* Pedo transfert function = CH78        *'        
       WRITE(ILUOUT,*) '*****************************************'
+!
     CASE ('DIF')
-      NGROUND_LAYER = MAX(NGROUND_LAYER,3)
-      WRITE(ILUOUT,*) '*****************************************'
-      WRITE(ILUOUT,*) '* With option CISBA = ',CISBA,'               *'
-      WRITE(ILUOUT,*) '* the number of soil layers is set to ', NGROUND_LAYER
-      WRITE(ILUOUT,*) '*****************************************'
+!
+    IF(NGROUND_LAYER==NUNDEF)THEN
+      IF(OECOCLIMAP)THEN
+        NGROUND_LAYER=NOPTIMLAYER
+      ELSE
+        WRITE(ILUOUT,*) '****************************************'
+        WRITE(ILUOUT,*) '* Number of ground layer not specified *'
+        WRITE(ILUOUT,*) '****************************************'
+        CALL ABOR1_SFX('PGD_TEB_GARDEN: NGROUND_LAYER MUST BE DONE IN NAM_ISBA')
+      ENDIF
+    ENDIF
+! 
+    ALLOCATE(XSOILGRID(NGROUND_LAYER))
+    XSOILGRID(:)=XUNDEF
+    XSOILGRID(:)=ZSOILGRID(1:NGROUND_LAYER) 
+    IF(ALL(ZSOILGRID(:)==XUNDEF))THEN
+      IF(OECOCLIMAP) XSOILGRID(1:NGROUND_LAYER)=XOPTIMGRID(1:NGROUND_LAYER)
+    ELSEIF(COUNT(XSOILGRID/=XUNDEF)/=NGROUND_LAYER)THEN
+      WRITE(ILUOUT,*) '********************************************************'
+      WRITE(ILUOUT,*) '* Soil grid reference values /= number of ground layer *'
+      WRITE(ILUOUT,*) '********************************************************'
+      CALL ABOR1_SFX('PGD_TEB_GARDEN: XSOILGRID must be coherent with NGROUND_LAYER in NAM_ISBA')            
+    ENDIF
+!
+    WRITE(ILUOUT,*) '*****************************************'
+    WRITE(ILUOUT,*) '* Option CISBA            = ',CISBA
+    WRITE(ILUOUT,*) '* Pedo transfert function = ',CPEDOTF    
+    WRITE(ILUOUT,*) '* Number of soil layers   = ',NGROUND_LAYER
+    IF(OECOCLIMAP)THEN
+      WRITE(ILUOUT,*) '* Soil layers grid (m)    = ',XSOILGRID(1:NGROUND_LAYER)
+    ENDIF
+    WRITE(ILUOUT,*) '*****************************************'
+!      
   END SELECT
 !
   SELECT CASE (CPHOTO)
@@ -264,7 +291,7 @@ END DO
 !
 ALLOCATE(XRUNOFFB(NDIM))
 CALL PGD_FIELD                                                                              &
-      (HPROGRAM,'subgrid runoff','TWN',YRUNOFFB,YRUNOFFBFILETYPE,XUNIF_RUNOFFB,XRUNOFFB(:)) 
+       (HPROGRAM,'subgrid runoff','TWN',YRUNOFFB,YRUNOFFBFILETYPE,XUNIF_RUNOFFB,XRUNOFFB(:))  
 !
 !-------------------------------------------------------------------------------
 !
@@ -273,7 +300,7 @@ CALL PGD_FIELD                                                                  
 !
 ALLOCATE(XWDRAIN(NDIM))
 CALL PGD_FIELD                                                                              &
-      (HPROGRAM,'subgrid drainage','TWN',YWDRAIN,YWDRAINFILETYPE,XUNIF_WDRAIN,XWDRAIN(:)) 
+       (HPROGRAM,'subgrid drainage','TWN',YWDRAIN,YWDRAINFILETYPE,XUNIF_WDRAIN,XWDRAIN(:))  
 !
 !-------------------------------------------------------------------------------
 !
@@ -307,12 +334,10 @@ XSSO_SLOPE (:) = 0.
 !*    8.      ISBA specific fields
 !             --------------------
 !
-LECOCLIMAP = OECOCLIMAP
-IF (.NOT. OECOCLIMAP) THEN
- NTIME = 12
- CALL PGD_TEB_GARDEN_PAR(HPROGRAM)
-ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_TEB_GARDEN:PGD_TEB_GARDEN',1,ZHOOK_HANDLE)
+NTIME = 12
+CALL PGD_TEB_GARDEN_PAR(HPROGRAM)
+!
+IF (LHOOK) CALL DR_HOOK('PGD_TEB_GARDEN',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------

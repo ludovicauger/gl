@@ -37,9 +37,12 @@
 !
 USE MODD_SURF_ATM_n,       ONLY : CWATER
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_PGD_FLAKE
+USE MODI_PGD_WATFLUX
 IMPLICIT NONE
 !
 !*    0.1    Declaration of dummy arguments

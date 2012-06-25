@@ -24,6 +24,8 @@ MODULE MODD_GET_MESH_INDEX_LONLAT_REG
 !!    -------------
 !!      Original       10/2006
 !
+IMPLICIT NONE
+!
 !*       0.   DECLARATIONS
 !             ------------
 !

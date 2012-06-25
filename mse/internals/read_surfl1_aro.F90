@@ -17,29 +17,24 @@
 !!    EXTERNAL
 !!    --------
 !!
-!!     
-!!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
-!!
 !!
 !!    REFERENCE
 !!    ---------
 !!
-!!
 !!    AUTHOR
 !!    ------
-!!
 !!      S.Malardel      *METEO-FRANCE*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!
 !!      original                                                     01/08/03
 !!     05/2008 A.Alias       Adding read for a FA file
 !!     07/2010 P.Marguinaud  surfex field cache + cleaning
 !!     09/2010 P.Marguinaud  Broadcast small parameters
 !!     02/2011 A.ALias       Moved call to error_read                                      
+!!     07/2011 P.Marguinaud  Use YSURFEX_CACHE_IN + cleaning
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -49,9 +44,10 @@ USE MODI_FMREAD
 !
 USE MODD_IO_SURF_ARO,     ONLY : COUT, CFILE , NLUOUT, CFILETYPE,               &
                                & NBLOCK, SURFEX_FIELD_BUF_ADD,MYPROC,           &
-                               & SURFEX_FIELD_BUF_GET, SURFEX_SETUP_MPI_XCHG,   &
-                               & SURFEX_FIELD_BUF_EXIST
+                               & SURFEX_FIELD_BUF_GET, SURFEX_MPI_XCHG,         &
+                               & SURFEX_FIELD_BUF_EXIST, YSURFEX_CACHE_IN
 USE MODD_DATA_COVER_PAR,     ONLY : JPCOVER
+USE MODE_READ_SURF_FA
 !
 !
 IMPLICIT NONE
@@ -82,10 +78,10 @@ IF (LHOOK) CALL DR_HOOK('READ_SURFL1_ARO',0,ZHOOK_HANDLE)
 
 
 LLNOREAD = NBLOCK > 1
-IF (.NOT.LLNOREAD) LLNOREAD = SURFEX_FIELD_BUF_EXIST(HREC)
+IF (.NOT.LLNOREAD) LLNOREAD = SURFEX_FIELD_BUF_EXIST(YSURFEX_CACHE_IN,HREC)
 
 IF (LLNOREAD) THEN
-  CALL SURFEX_FIELD_BUF_GET(OPFIELD, HREC)
+  CALL SURFEX_FIELD_BUF_GET(YSURFEX_CACHE_IN,OPFIELD,HREC)
   OFIELD = OPFIELD
   KRESP = 0
   IF (LHOOK) CALL DR_HOOK('READ_SURFL0_ARO',1,ZHOOK_HANDLE)
@@ -99,19 +95,16 @@ IF (HDIR/='-') CALL ABOR1 ('UNEXPECTED PARAMETER IN READ_SURFL1_ARO')
   IF (CFILETYPE=='LFI') THEN
     CALL FMREAD(CFILE,HREC,COUT,ILEN,OFIELD(:),IGRID,ILENCH,HCOMMENT,KRESP)
   ELSEIF (CFILETYPE=='FA') THEN
-    CALL READ_SURFL1_FA(HREC,JPCOVER,OFIELD(:),KRESP,HCOMMENT,HDIR)
+    CALL READ_SURFN_FA(HREC,JPCOVER,OFIELD(:),KRESP,HCOMMENT,HDIR)
   END IF
   CALL ERROR_READ(NLUOUT,HREC,KRESP) 
 ENDIF
 
-CALL SURFEX_SETUP_MPI_XCHG (OFIELD)
+CALL SURFEX_MPI_XCHG (OFIELD)
 
-CALL SURFEX_FIELD_BUF_ADD(OFIELD, HREC)
-
+CALL SURFEX_FIELD_BUF_ADD(YSURFEX_CACHE_IN,OFIELD,HREC)
 
 
 IF (LHOOK) CALL DR_HOOK('READ_SURFL1_ARO',1,ZHOOK_HANDLE)
 
 END SUBROUTINE READ_SURFL1_ARO
-
-

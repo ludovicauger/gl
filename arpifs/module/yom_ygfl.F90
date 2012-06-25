@@ -1,13 +1,13 @@
 MODULE YOM_YGFL
 
-USE PARKIND1  ,ONLY : JPIM     
+USE PARKIND1  ,ONLY : JPIM
 USE TYPE_GFLS ,ONLY : TYPE_GFLD,TYPE_GFL_COMP,TYPE_GFL_NAML
 
 IMPLICIT NONE
 SAVE
 
 !-------------------------------------------------------------------------
-! Contains the descriptors of GFL arrays 
+! Contains the descriptors of GFL arrays
 
 ! YGFL  : GFL general descriptor, for info about content see comments
 !         in type declaration module : type_gfls.F90
@@ -21,19 +21,19 @@ SAVE
 ! JPUVP : Number of output from UV processor
 ! JPTRAC : Number of tracers for diagnostics
 ! JPERA40 : Number of ERA40 diagnostic fields
-! JPCH4S  : Number of added fields related to methane 
+! JPCH4S  : Number of added fields related to methane
 ! JPNOGW  : Number of diagnostic fields for NORO GWD SCHEME
 ! JPSLDIA : Number of SL dynamics diagnostic fields
 !-------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM),PARAMETER :: JPGFL=320
+INTEGER(KIND=JPIM),PARAMETER :: JPGFL=450
 INTEGER(KIND=JPIM),PARAMETER :: JPNAMED_GFL=27
 INTEGER(KIND=JPIM),PARAMETER :: JPGHG=3
 INTEGER(KIND=JPIM),PARAMETER :: JPTRAC=10
 INTEGER(KIND=JPIM),PARAMETER :: JPGRG=5       ! naj data assimilation code still assumes JPGRG=5 , to be replaced with JPGRGVAR
 INTEGER(KIND=JPIM),PARAMETER :: JPGRGVAR=5
 INTEGER(KIND=JPIM),PARAMETER :: JPAERO=15
-INTEGER(KIND=JPIM),PARAMETER :: JPFORC=50
+INTEGER(KIND=JPIM),PARAMETER :: JPFORC=180
 INTEGER(KIND=JPIM),PARAMETER :: JPERA40=14
 INTEGER(KIND=JPIM),PARAMETER :: JPSLDIA=7
 INTEGER(KIND=JPIM),PARAMETER :: JPEZDIAG=50
@@ -75,6 +75,10 @@ TYPE(TYPE_GFL_COMP), TARGET  :: YGFLC(JPGFL)    ! General descriptor of all comp
 TYPE(TYPE_GFL_COMP),POINTER  :: YQ          => NULL() ! Specific humidity
 TYPE(TYPE_GFL_COMP),POINTER  :: YI          => NULL() ! Ice water
 TYPE(TYPE_GFL_COMP),POINTER  :: YL          => NULL() ! Liquid water
+TYPE(TYPE_GFL_COMP),POINTER  :: YLCONV      => NULL() ! Liquid water (CONV. PART)
+TYPE(TYPE_GFL_COMP),POINTER  :: YICONV      => NULL() ! Ice    water (CONV. PART)
+TYPE(TYPE_GFL_COMP),POINTER  :: YRCONV      => NULL() ! Rain         (CONV. PART)
+TYPE(TYPE_GFL_COMP),POINTER  :: YSCONV      => NULL() ! Snow         (CONV. PART)
 TYPE(TYPE_GFL_COMP),POINTER  :: YIRAD       => NULL() ! Radiative cloud Ice water
 TYPE(TYPE_GFL_COMP),POINTER  :: YLRAD       => NULL() ! Radiative cloud Liquid water
 TYPE(TYPE_GFL_COMP),POINTER  :: YS          => NULL() ! Snow
@@ -85,7 +89,7 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YTKE        => NULL() ! Turbulent Kinetic Energy
 TYPE(TYPE_GFL_COMP),POINTER  :: YA          => NULL() ! Cloud fraction
 TYPE(TYPE_GFL_COMP),POINTER  :: YO3         => NULL() ! Ozone
 TYPE(TYPE_GFL_COMP),POINTER  :: YSRC        => NULL() ! Second-order flux for AROME
-                                                      ! s'rc'/2Sigma_s2 
+                                                      ! s'rc'/2Sigma_s2
                                                       ! multiplied by Lambda_3
 TYPE(TYPE_GFL_COMP),POINTER  :: YCPF        => NULL() ! Convective precipitation flux
 TYPE(TYPE_GFL_COMP),POINTER  :: YSPF        => NULL() ! Stratiform precipitation flux
@@ -107,8 +111,8 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YAEROUT(:)  => NULL() ! Aerosol outputs
 TYPE(TYPE_GFL_COMP),POINTER  :: YUVP(:)     => NULL() ! UV-processor output
 
 TYPE(TYPE_GFL_COMP),POINTER  :: YSDSAT      => NULL() ! Standard Deviation of the
-                                                      ! SATuration Depression (Sigma_s) 
-TYPE(TYPE_GFL_COMP),POINTER  :: YCVV        => NULL() ! Convective Vertical Velocity 
+                                                      ! SATuration Depression (Sigma_s)
+TYPE(TYPE_GFL_COMP),POINTER  :: YCVV        => NULL() ! Convective Vertical Velocity
 TYPE(TYPE_GFL_COMP),POINTER  :: YRKTH       => NULL() ! Rasch-Kristjansson H tendency
 TYPE(TYPE_GFL_COMP),POINTER  :: YRKTQV      => NULL() ! Rasch-Kristjansson Qv tendency
 TYPE(TYPE_GFL_COMP),POINTER  :: YRKTQC      => NULL() ! Rasch-Kristjansson Qc tendency
@@ -121,13 +125,17 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YDAL        => NULL() ! Downdraught mesh fractio
 TYPE(TYPE_GFL_COMP),POINTER  :: YUEN        => NULL() ! Updraught entrainment
 TYPE(TYPE_GFL_COMP),POINTER  :: YUNEBH      => NULL() ! pseudo-historic convective
 
-! Extra fields 
+! Extra fields
 
 TYPE(TYPE_GFL_COMP),POINTER  :: YEXT(:)     => NULL() ! Extra fields
 
 TYPE(TYPE_GFL_NAML)  :: YQ_NL                 ! Specific humidity
 TYPE(TYPE_GFL_NAML)  :: YI_NL                 ! Ice water
 TYPE(TYPE_GFL_NAML)  :: YL_NL                 ! Liquid water
+TYPE(TYPE_GFL_NAML)  :: YLCONV_NL             ! Liquid water (CONV. PART)
+TYPE(TYPE_GFL_NAML)  :: YICONV_NL             ! Ice    water (CONV. PART)
+TYPE(TYPE_GFL_NAML)  :: YRCONV_NL             ! Rain         (CONV. PART)
+TYPE(TYPE_GFL_NAML)  :: YSCONV_NL             ! Snow         (CONV. PART)
 TYPE(TYPE_GFL_NAML)  :: YIRAD_NL              ! Radiative cloud Ice water
 TYPE(TYPE_GFL_NAML)  :: YLRAD_NL              ! Radiative cloud Liquid water
 TYPE(TYPE_GFL_NAML)  :: YS_NL                 ! Snow
@@ -161,11 +169,11 @@ TYPE(TYPE_GFL_NAML)  :: YRKTH_NL              ! Rasch-Kristjansson H tendency
 TYPE(TYPE_GFL_NAML)  :: YRKTQV_NL             ! Rasch-Kristjansson Qv tendency
 TYPE(TYPE_GFL_NAML)  :: YRKTQC_NL             ! Rasch-Kristjansson Qc tendency
 
-! Extra fields 
+! Extra fields
 
 TYPE(TYPE_GFL_NAML)  :: YSDSAT_NL             ! Standard Deviation of the
-                                              ! SATuration Depression (Sigma_s) 
-TYPE(TYPE_GFL_NAML)  :: YCVV_NL               ! Convective Vertical Velocity 
+                                              ! SATuration Depression (Sigma_s)
+TYPE(TYPE_GFL_NAML)  :: YCVV_NL               ! Convective Vertical Velocity
 TYPE(TYPE_GFL_NAML)  :: YFORC_NL(JPFORC)      ! Forcing precursor
 TYPE(TYPE_GFL_NAML)  :: YEZDIAG_NL(JPEZDIAG)  ! Easy diagnostics
 TYPE(TYPE_GFL_NAML)  :: YEXT_NL(JPGFL-JPNAMED_GFL-JPGHG-JPGRG-JPFORC-JPEZDIAG-JPAERO-JPTRAC-JPERA40-&

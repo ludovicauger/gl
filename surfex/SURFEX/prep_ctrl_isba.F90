@@ -1,34 +1,7 @@
-!     #############################
-      MODULE MODI_PREP_CTRL_ISBA
-!     #############################
-INTERFACE
+!     #########
       SUBROUTINE PREP_CTRL_ISBA(K2M,OSURF_BUDGET,O2M_MIN_ZS,ORAD_BUDGET,OCOEF,OSURF_VARS,&
-                                 OSURF_EVAP_BUDGET,OSURF_MISC_BUDGET,OSURF_BUDGETC,       &
-                                 OWOOD_SPIN,OSOILCARB_SPIN,KLUOUT) 
-!
-!
-INTEGER,  INTENT(INOUT) :: K2M                ! flag for 2m parameters
-LOGICAL,  INTENT(INOUT) :: OSURF_BUDGET       ! flag for surface budget
-LOGICAL,  INTENT(INOUT) :: O2M_MIN_ZS         ! flag for 2m parameters at min zs
-LOGICAL,  INTENT(INOUT) :: ORAD_BUDGET        ! flag for radiative budget
-LOGICAL,  INTENT(INOUT) :: OCOEF              ! flag for turbulent coefficients
-LOGICAL,  INTENT(INOUT) :: OSURF_VARS         ! flag for other surface variables
-LOGICAL,  INTENT(INOUT) :: OSURF_BUDGETC      ! flag for cumulated surface budget
-LOGICAL,  INTENT(INOUT) :: OSURF_EVAP_BUDGET  ! flag for surface evaporation budget
-LOGICAL,  INTENT(INOUT) :: OSURF_MISC_BUDGET  ! flag for surface miscellaneous budget
-LOGICAL,  INTENT(INOUT) :: OWOOD_SPIN         ! flag for wood spinup
-LOGICAL,  INTENT(INOUT) :: OSOILCARB_SPIN     ! flag for soil carbon spinup
-INTEGER,  INTENT(IN)    :: KLUOUT             ! unit number
-!
-END SUBROUTINE PREP_CTRL_ISBA
-!
-END INTERFACE
-END MODULE MODI_PREP_CTRL_ISBA
-!
-!     #################################################################################################################
-      SUBROUTINE PREP_CTRL_ISBA(K2M,OSURF_BUDGET,O2M_MIN_ZS,ORAD_BUDGET,OCOEF,OSURF_VARS,&
-                                 OSURF_EVAP_BUDGET,OSURF_MISC_BUDGET,OSURF_BUDGETC,       &
-                                 OWOOD_SPIN,OSOILCARB_SPIN,KLUOUT) 
+                                  OSURF_EVAP_BUDGET,OSURF_MISC_BUDGET,OSURF_BUDGETC,     &
+                                  OPATCH_BUDGET,OWOOD_SPIN,OSOILCARB_SPIN,KLUOUT)  
 !     #################################################################################################################
 !
 !!****  *PREP_CTRL_ISBA* - routine to check that diagnostics are switched off
@@ -66,6 +39,7 @@ END MODULE MODI_PREP_CTRL_ISBA
 !
 USE MODI_TEST_NAM_VAR_SURF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -81,9 +55,10 @@ LOGICAL,  INTENT(INOUT) :: O2M_MIN_ZS         ! flag for 2m parameters at min zs
 LOGICAL,  INTENT(INOUT) :: ORAD_BUDGET        ! flag for radiative budget
 LOGICAL,  INTENT(INOUT) :: OCOEF              ! flag for turbulent coefficients
 LOGICAL,  INTENT(INOUT) :: OSURF_VARS         ! flag for other surface variables
-LOGICAL,  INTENT(INOUT) :: OSURF_BUDGETC      ! flag for cumulated surface budget
 LOGICAL,  INTENT(INOUT) :: OSURF_EVAP_BUDGET  ! flag for surface evaporation budget
 LOGICAL,  INTENT(INOUT) :: OSURF_MISC_BUDGET  ! flag for surface miscellaneous budget
+LOGICAL,  INTENT(INOUT) :: OSURF_BUDGETC      ! flag for cumulated surface budget
+LOGICAL,  INTENT(INOUT) :: OPATCH_BUDGET      ! flaf for surface budget by patch
 LOGICAL,  INTENT(INOUT) :: OWOOD_SPIN         ! flag for wood spinup
 LOGICAL,  INTENT(INOUT) :: OSOILCARB_SPIN     ! flag for soil carbon spinup
 INTEGER,  INTENT(IN)    :: KLUOUT             ! unit number
@@ -94,7 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_CTRL_ISBA:PREP_CTRL_ISBA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_CTRL_ISBA',0,ZHOOK_HANDLE)
 K2M = 0
 !
 OSURF_BUDGET  = .FALSE.
@@ -104,13 +79,14 @@ OCOEF         = .FALSE.
 OSURF_VARS    = .FALSE.
 !
 OSURF_BUDGETC     = .FALSE.
+OPATCH_BUDGET     = .FALSE.
 OSURF_EVAP_BUDGET = .FALSE.
 OSURF_MISC_BUDGET = .FALSE.
 OWOOD_SPIN        = .FALSE.
 OSOILCARB_SPIN    = .FALSE.
 !
 WRITE(KLUOUT,*)'ISBA DIAGNOSTICS DESACTIVATED'
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_CTRL_ISBA:PREP_CTRL_ISBA',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_CTRL_ISBA',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE PREP_CTRL_ISBA

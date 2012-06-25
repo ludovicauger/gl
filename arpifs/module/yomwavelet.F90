@@ -27,6 +27,10 @@ MODULE YOMWAVELET
 !         LJBWSTATS      =  .T. => calculate and output covariance
 !                           matrices, rather than reading them. 
 !         L_IN_WAVELET_STATS_CALC = .true. when under SUJBWAVSTATS, .false. otherwise
+!         LJBWFDMEM      =  .T. => read forecast differences once and store
+!                           in memory. .F. => reduce memory at the expense
+!                           of more I/O.
+!         LJBWHYB        =  .T. => calculate an hybrid Jb term
 !         CINBGSTATES    =  file name prefix for input background states
 !         N_BGDATES      =  number of states per member for the input analysis ensemble
 !         N_BGMEMBERS    =  number of members in the input analysis ensemble
@@ -86,6 +90,8 @@ MODULE YOMWAVELET
 
 !  Modified:
 !    M.Fisher   17-Mar-2004 : Wavelet Jb control vector in grid space(s)
+!    H.Varella  15-Nov-2011 : Option LJBWFDMEM included
+!    h.Varella  04-Jan-2012 : Option LJBWHYB for an hybrid Jb term
 
 !     ------------------------------------------------------------------
 
@@ -102,6 +108,8 @@ PUBLIC :: TYPE_WAVELETJB_CONFIG, TYPE_WAVELETJB_DATA, &
 TYPE TYPE_WAVELETJB_CONFIG
   LOGICAL              :: LJBWAVELET
   LOGICAL              :: LJBWSTATS
+  LOGICAL              :: LJBWFDMEM
+  LOGICAL              :: LJBWHYB
   INTEGER(KIND=JPIM)   :: N_WAVELET_SCALES
   INTEGER(KIND=JPIM)   :: N_BGMEMBERS
   INTEGER(KIND=JPIM)   :: N_BGDATES

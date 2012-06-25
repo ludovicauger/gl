@@ -37,10 +37,6 @@ IMPLICIT NONE
 ! Snow on the ground: Given in ini_surf_csts and/or in NAM_SURF_CSTS
 !--------------------------------------------------------------------------------
 !
-! Flag to calculate maximum liquid water holding capacity based on
-! Crocus formulation : 
-LOGICAL                :: LSNOW_NTEL
-!
 ! Snow emissivity:
 !
 REAL, SAVE       :: XEMISSN
@@ -63,6 +59,14 @@ REAL, SAVE       :: XHGLA
 !
 REAL, SAVE       :: XWSNV
 !
+! Roughness length of pure snow surface (m)
+!
+REAL, SAVE       :: XZ0SN  
+!
+! Roughness length for heat of pure snow surface (m)
+!
+REAL, SAVE       :: XZ0HSN
+!
 !--------------------------------------------------------------------------------
 ! Snow on the ground: PARAMETER
 !--------------------------------------------------------------------------------
@@ -71,6 +75,7 @@ REAL, SAVE       :: XWSNV
 ! of the snow reservoir for snow fractional coverage and albedo computations
 !
 REAL, PARAMETER       :: XWCRN = 10.0   ! (kg m-2) Veg (default value)
+REAL, PARAMETER       :: XWCRN_EXPL =  1.0   ! (kg m-2) Veg explicit
 REAL, PARAMETER       :: XWCRN_ROOF =  1.0   ! (kg m-2)  Roofs 
 REAL, PARAMETER       :: XWCRN_ROAD =  1.0   ! (kg m-2)  Roads
 REAL, PARAMETER       :: XWCRN_VEG  =  1.0   ! (kg m-2)  Urban veg
@@ -79,14 +84,6 @@ REAL, PARAMETER       :: XWCRN_VEG  =  1.0   ! (kg m-2)  Urban veg
 ! Critical value of snow emissivity
 !
 REAL, PARAMETER       :: XEMCRIN = 0.98
-!
-! Roughness length of pure snow surface 
-!
-REAL, PARAMETER       :: XZ0SN = 0.001  ! (m)
-!
-! Roughness length for heat of pure snow surface 
-!
-REAL, PARAMETER       :: XZ0HSN = 0.0001! (m)
 !
 ! Minimum and maximum values of the albedo of snow:
 !

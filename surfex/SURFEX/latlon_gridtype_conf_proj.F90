@@ -38,6 +38,7 @@ USE MODD_CSTS,     ONLY : XPI
 USE MODE_GRIDTYPE_CONF_PROJ
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -87,8 +88,8 @@ ALLOCATE(ZDX(SIZE(PLAT)))
 ALLOCATE(ZDY(SIZE(PLAT)))
 !
 CALL GET_GRIDTYPE_CONF_PROJ(PGRID_PAR,ZLAT0,ZLON0,ZRPK,ZBETA,&
-                             ZLATOR,ZLONOR,                   &
-                             PX=ZX,PY=ZY,PDX=ZDX,PDY=ZDY      ) 
+                              ZLATOR,ZLONOR,                   &
+                              PX=ZX,PY=ZY,PDX=ZDX,PDY=ZDY      )  
 !
 !---------------------------------------------------------------------------
 !

@@ -147,7 +147,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVBH(0:KFLEV)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KQUAD 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KINF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPS 
-LOGICAL           ,INTENT(INOUT) :: LDFICP 
+LOGICAL           ,INTENT(OUT)   :: LDFICP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 
 !     ------------------------------------------------------------------

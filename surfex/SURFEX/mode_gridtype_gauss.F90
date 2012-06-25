@@ -5,8 +5,11 @@ MODULE MODE_GRIDTYPE_GAUSS
 !############################################################################
 !############################################################################
 !############################################################################
+!
       USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       USE PARKIND1  ,ONLY : JPRB
+!
+      USE MODI_ABOR1_SFX
 !
       IMPLICIT NONE
 CONTAINS
@@ -15,7 +18,7 @@ CONTAINS
 !############################################################################
 !     ####################################################################
       SUBROUTINE PUT_GRIDTYPE_GAUSS(PGRID_PAR,KNLATI, PLAPO,PLOPO,PCODIL,KNLOPA, &
-                                     KL,PLAT,PLON,PLAT_XY,PLON_XY,PMESH_SIZE      ) 
+                                      KL,PLAT,PLON,PLAT_XY,PLON_XY,PMESH_SIZE      )  
 !     ####################################################################
 !
 !!****  *PUT_GRIDTYPE_GAUSS* - routine to store in PGRID_PAR the horizontal grid
@@ -86,8 +89,8 @@ END SUBROUTINE PUT_GRIDTYPE_GAUSS
 !############################################################################
 !     ####################################################################
       SUBROUTINE GET_GRIDTYPE_GAUSS(PGRID_PAR,KNLATI,                  &
-                                     PLAPO,PLOPO,PCODIL,KNLOPA,KL,      &
-                                     PLAT,PLON,PLAT_XY,PLON_XY,PMESH_SIZE) 
+                                      PLAPO,PLOPO,PCODIL,KNLOPA,KL,      &
+                                      PLAT,PLON,PLAT_XY,PLON_XY,PMESH_SIZE)  
 !     ####################################################################
 !
 !!****  *GET_GRIDTYPE_GAUSS* - routine to get from PGRID_PAR the horizontal grid
@@ -265,11 +268,11 @@ DO JP = 1,KL
 !
 ! calculation of the sine and cosine of the longitude
   ZSLO3=(COS(ZLAT2)*COS(ZLON2)*SIN(ZLATP)*SIN(ZLONP)&
-     +COS(ZLAT2)*SIN(ZLON2)*COS(ZLONP)&
-     +SIN(ZLAT2)*COS(ZLATP)*SIN(ZLONP)) / COS(ZLAT3) 
+      +COS(ZLAT2)*SIN(ZLON2)*COS(ZLONP)&
+      +SIN(ZLAT2)*COS(ZLATP)*SIN(ZLONP)) / COS(ZLAT3)  
   ZCLO3=(COS(ZLAT2)*COS(ZLON2)*SIN(ZLATP)*COS(ZLONP)&
-     -COS(ZLAT2)*SIN(ZLON2)*SIN(ZLONP)&
-     +SIN(ZLAT2)*COS(ZLATP)*COS(ZLONP)) / COS(ZLAT3) 
+      -COS(ZLAT2)*SIN(ZLON2)*SIN(ZLONP)&
+      +SIN(ZLAT2)*COS(ZLATP)*COS(ZLONP)) / COS(ZLAT3)  
 !
 ! Conversion from rectangular to polar to get the longitude
   ZR=SQRT(ZCLO3*ZCLO3+ZSLO3*ZSLO3)
@@ -488,7 +491,7 @@ END SUBROUTINE GAUSS_GRID_LIMITS
   !############################################################################
   !        ####################################################################
   SUBROUTINE XY_GAUSS(PLAPO,PLOPO,PCODIL, &
-                             PLAT,PLON,PLAT_XY,PLON_XY) 
+                              PLAT,PLON,PLAT_XY,PLON_XY)  
     !      ####################################################################
     !
     !!****  *LATLON_GAUSS * - Routine to compute coordinates on a transform sphere
@@ -581,14 +584,14 @@ END SUBROUTINE GAUSS_GRID_LIMITS
     PLON_XY = TZPTCO%LON / ZDR
     !
     IF (ABS(PLON_XY-360.)<1.E-4) PLON_XY = 0.
-    IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:XY_GAUSS',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:XY_GAUSS',1,ZHOOK_HANDLE)
     !---------------------------------------------------------------------------------
   END SUBROUTINE XY_GAUSS
   !---------------------------------------------------------------------------------
   !############################################################################
   !        ####################################################################
   SUBROUTINE MAP_FACTOR_GAUSS(PLAPO,PLOPO,PCODIL, &
-                                  PLAT,PLON,PMAP) 
+                                   PLAT,PLON,PMAP)  
     !      ####################################################################
     !
     !!****  *MAP_FACTOR_GAUSS * - Routine to compute map factor for points
@@ -661,7 +664,7 @@ END SUBROUTINE GAUSS_GRID_LIMITS
     !            ------
     !
     PMAP(:) = MAP_FAC(TZPOLE,PCODIL,TZPTCI)
-    IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:MAP_FACTOR_GAUSS',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:MAP_FACTOR_GAUSS',1,ZHOOK_HANDLE)
     !
     !-------------------------------------------------------------------------------
   END SUBROUTINE MAP_FACTOR_GAUSS
@@ -693,8 +696,8 @@ END SUBROUTINE GAUSS_GRID_LIMITS
   IMPLICIT NONE
 
   INTEGER,                       INTENT(IN)  :: N    ! number of latitudes (without pole)
-  REAL(KIND=8), DIMENSION (N/2), INTENT(OUT) :: XMU  ! Gauss abscissas
-  REAL(KIND=8), DIMENSION (N/2), INTENT(OUT) :: W    ! gaussian weights
+  REAL, DIMENSION (N/2), INTENT(OUT) :: XMU  ! Gauss abscissas
+  REAL, DIMENSION (N/2), INTENT(OUT) :: W    ! gaussian weights
 
   INTEGER                  :: JP1
   PARAMETER (JP1=20001)
@@ -728,7 +731,8 @@ END SUBROUTINE GAUSS_GRID_LIMITS
     XI(NN)=X(J-1)
     AS(NN)=G
     AI(NN)=H
- 12 H=G
+ 12 CONTINUE
+    H=G
   ENDDO
 
   IF(NN == N/2) GO TO 13
@@ -736,36 +740,42 @@ END SUBROUTINE GAUSS_GRID_LIMITS
  13 CONTINUE
   DO J=1,NN
    19 CONTINUE
-    IF(DABS(AS(J)) > DABS(AI(J))) GO TO 21
+    IF(DABS(AS(J)*1.D0) > DABS(AI(J)*1.D0)) GO TO 21
     XA=XS(J)
     GOTO 22
-   21 XA=XI(J)
-   22 ITER=0
+ 21 CONTINUE
+    XA=XI(J)
+ 22 CONTINUE
+    ITER=0
     DX=0.
-   23 ITER=ITER+1
+ 23 CONTINUE
+    ITER=ITER+1
     XA=XA-DX
     IF((XA-XI(J))*(XA-XS(J)) > 0.) GO TO 25
     CALL PDN(XA,G,DG,N)
     DX=G/DG
-    IF(DABS(DX) > 1.D-15) GO TO 24
+    IF(DABS(DX*1.D0) > 1.D-15) GO TO 24
     XB=XA-DX
     CALL PDN(XB,G,DG,N)
     XMU(NN+1-J)=XB
     W(NN+1-J)=2.D0/((1.D0-XB*XB)*DG*DG)
     CYCLE
-   25 XB=(XI(J)+XS(J))*0.5D0
+ 25 CONTINUE
+    XB=(XI(J)+XS(J))*0.5D0
     CALL PDN(XB,G,DG,N)
     IF(G*AS(J) < 0.) GO TO 26
     XS(J)=XB
     AS(J)=G
     GO TO 19
-   26 XI(J)=XB
+ 26 CONTINUE
+    XI(J)=XB
     AI(J)=G
     GO TO 19
-   24 IF(ITER < 30) GO TO 23
+ 24 CONTINUE
+    IF(ITER < 30) GO TO 23
   ENDDO
-
   IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:LATITUDES_GAUSS',1,ZHOOK_HANDLE)
+
   !-------------------------------------------------------------------------------
   END SUBROUTINE LATITUDES_GAUSS
 
@@ -803,15 +813,15 @@ END SUBROUTINE GAUSS_GRID_LIMITS
 
   P=PN(N)
   DP=AI*(X*P-PN(N-1))/(X*X-1.D0)
-
   IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:PDN',1,ZHOOK_HANDLE)
+
   !-------------------------------------------------------------------------------
   END SUBROUTINE PDN
 
   !############################################################################
   !##################################
   SUBROUTINE MESH_SIZE_GAUSS(KL,KNLATI,KNLOPA,PLAPO,PLOPO,PCODIL,&
-                              PLAT_XY,PLAT,PLON,PMESH_SIZE) 
+                               PLAT_XY,PLAT,PLON,PMESH_SIZE)  
   !##################################
   !
   !!****  *MESH_SIZE_GAUSS* - routine to compute the global mesh size

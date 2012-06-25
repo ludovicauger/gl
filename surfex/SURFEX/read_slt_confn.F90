@@ -1,17 +1,4 @@
-!     #############################
-      MODULE MODI_READ_SLT_CONF_n
-!     #############################
-INTERFACE
-      SUBROUTINE READ_SLT_CONF_n(HPROGRAM)
-!
-CHARACTER(LEN=6), INTENT(IN)  :: HPROGRAM ! program calling SLT
-!
-END SUBROUTINE READ_SLT_CONF_n
-!
-END INTERFACE
-END MODULE MODI_READ_SLT_CONF_n
-!
-!     #######################################################
+!     #########
       SUBROUTINE READ_SLT_CONF_n(HPROGRAM)
 !     #######################################################
 !
@@ -48,13 +35,13 @@ END MODULE MODI_READ_SLT_CONF_n
 !
 USE MODE_POS_SURF
 !
-USE MODI_TEST_NAM_VAR_SURF
 USE MODI_GET_LUOUT
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 !
 USE MODN_SLT
 USE MODD_SLT_SURF,     ONLY : CEMISPARAM_SLT
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -79,7 +66,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* get output listing file logical unit
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_SLT_CONF_N:READ_SLT_CONF_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_SLT_CONF_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !* open namelist file
@@ -95,7 +82,7 @@ IF (GFOUND) READ(UNIT=INAM,NML=NAM_SURF_SLT)
 !* close namelist file
 !
 CALL CLOSE_NAMELIST(HPROGRAM,INAM)
-IF (LHOOK) CALL DR_HOOK('MODI_READ_SLT_CONF_N:READ_SLT_CONF_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_SLT_CONF_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

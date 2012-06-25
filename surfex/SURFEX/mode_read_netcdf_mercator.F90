@@ -2,6 +2,9 @@ MODULE MODE_READ_NETCDF_MERCATOR
 !!!=============================================================================
 !-------------------------------------------------------------------------------
 !
+!
+USE MODI_ABOR1_SFX
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -9,25 +12,29 @@ CONTAINS
 !-------------------------------------------------------------------
 !-------------------------------------------------------------------
 !     ####################
-      SUBROUTINE HANDLE_ERR(status,line)
+      SUBROUTINE HANDLE_ERR_MER(status,line)
 !     ####################
+IMPLICIT NONE
 INTEGER, INTENT(IN)           :: status
 CHARACTER(LEN=80), INTENT(IN) :: line
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 include 'netcdf.inc'
 !
-IF (LHOOK) CALL DR_HOOK('MODE_READ_NETCDF_MERCATOR:HANDLE_ERR',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODE_READ_NETCDF_MERCATOR:HANDLE_ERR_MER',0,ZHOOK_HANDLE)
 IF (status /= NF_NOERR) THEN
-  CALL ABOR1_SFX('MODE_READ_NETCDF_MERCATOR: HANDLE_ERR')
+  CALL ABOR1_SFX('MODE_READ_NETCDF_MERCATOR: HANDLE_ERR_MER')
 END IF
-IF (LHOOK) CALL DR_HOOK('MODE_READ_NETCDF_MERCATOR:HANDLE_ERR',1,ZHOOK_HANDLE)
-END SUBROUTINE HANDLE_ERR
+IF (LHOOK) CALL DR_HOOK('MODE_READ_NETCDF_MERCATOR:HANDLE_ERR_MER',1,ZHOOK_HANDLE)
+END SUBROUTINE HANDLE_ERR_MER
 !-------------------------------------------------------------------
 !-------------------------------------------------------------------
 !     ####################
       SUBROUTINE GET1DCDF(KCDF_ID,IDVAR,PMISSVALUE,PVALU1D)
 !     ####################
+!
+IMPLICIT NONE
+!
 INTEGER,INTENT(IN) :: KCDF_ID !netcdf file identifiant
 INTEGER,INTENT(IN) :: IDVAR   !variable to read identifiant
 REAL, INTENT(OUT) ::  PMISSVALUE !undefined value
@@ -58,16 +65,16 @@ NVARDIMNAM(:)=' '
 !
 HACTION='get variable type'
 status=nf_inq_vartype(KCDF_ID,IDVAR,KVARTYPE)
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'variable type = ',KVARTYPE
 !
 HACTION='get variable dimensions name'
 status=nf_inq_dimname(KCDF_ID,IDVAR,NVARDIMNAM(NDIMS))
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !
 HACTION='get variable dimensions length'
 status=nf_inq_dimlen(KCDF_ID,IDVAR,NVARDIMLEN(NDIMS))
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'variable dimension ',NDIMS,' named ',NVARDIMNAM(NDIMS),&
 !     &'has a length of',NVARDIMLEN(NDIMS)
 !!
@@ -77,7 +84,7 @@ ZVALU1D=0.
 IF (KVARTYPE>=5) then
   HACTION='get variable values (1D)'
   status=nf_get_var_double(KCDF_ID,IDVAR,ZVALU1D(:))
-  if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+  if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 ENDIF
 PVALU1D(:)=ZVALU1D(:)
 IF (ALLOCATED(ZVALU1D  ))  DEALLOCATE(ZVALU1D)
@@ -88,9 +95,12 @@ END SUBROUTINE GET1DCDF
 !-------------------------------------------------------------------
 !     ####################
       SUBROUTINE GET2DCDF(KCDF_ID,IDVAR,PDIM1,HDIM1NAME,PDIM2,HDIM2NAME,&
-            PMISSVALUE,PVALU2D) 
+             PMISSVALUE,PVALU2D)  
 !     ####################
 USE MODD_SURF_PAR,         ONLY : XUNDEF
+!
+IMPLICIT NONE
+!
 INTEGER,INTENT(IN) :: KCDF_ID !netcdf file identifiant
 INTEGER,INTENT(IN) :: IDVAR   !variable to read identifiant
 REAL,DIMENSION(:),INTENT(OUT) :: PDIM1,PDIM2 !dimensions for PVALU2D array
@@ -104,7 +114,7 @@ integer,save :: NDIMS=2
 integer :: KVARTYPE
 integer,DIMENSION(:),ALLOCATABLE :: NVARDIMID,NVARDIMLEN
 character(len=80),DIMENSION(:),ALLOCATABLE :: NVARDIMNAM
-integer :: JLOOP2, JLOOP
+integer :: JLOOP2, JLOOP, J1, J2
 integer :: NGATTS   
 character(len=80),DIMENSION(:),ALLOCATABLE :: HNAME
 real :: ZMISS1,ZMISS2
@@ -124,28 +134,28 @@ NVARDIMNAM(:)=' '
 !
 HACTION='get variable type'
 status=nf_inq_vartype(KCDF_ID,IDVAR,KVARTYPE)
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'variable type = ',KVARTYPE
 !
 HACTION='get variable dimensions identifiant'
 status=nf_inq_vardimid(KCDF_ID,IDVAR,NVARDIMID)
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !
 HACTION='get attributs'
 status=nf_inq_natts(KCDF_ID,NGATTS)
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'number of attributes = ',NGATTS
 allocate(hname(1:NGATTS))
 !
 DO JLOOP=1,NGATTS
   status=nf_inq_attname(KCDF_ID,IDVAR,JLOOP,hname(JLOOP))
-  if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+  if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
   !write(0,*) 'attributes names = ', hname(JLOOP)
   if (TRIM(hname(JLOOP))=='missing_value') then
     !write(0,*) 'missing value search '
     HACTION='get missing value'
     status=nf_get_att_double(KCDF_ID,IDVAR,"missing_value",PMISSVALUE)
-    if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+    if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
     !write(0,*) 'missing value = ',PMISSVALUE
   endif
 ENDDO
@@ -154,10 +164,10 @@ ENDDO
 DO JLOOP2=1,NDIMS
   HACTION='get variable dimensions name'
   status=nf_inq_dimname(KCDF_ID,NVARDIMID(JLOOP2),NVARDIMNAM(JLOOP2))
-  if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+  if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
   HACTION='get variable dimensions length'
   status=nf_inq_dimlen(KCDF_ID,NVARDIMID(JLOOP2),NVARDIMLEN(JLOOP2))
-  if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+  if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
   !write(0,*) 'variable dimension ',JLOOP2,' named ',NVARDIMNAM(JLOOP2),&
   !     &'has a length of',NVARDIMLEN(JLOOP2)
 ENDDO
@@ -167,7 +177,7 @@ ZVALU2D=0.
 IF (KVARTYPE>=5) then
   HACTION='get variable values (2D)'
   status=nf_get_var_double(KCDF_ID,IDVAR,ZVALU2D(:,:))
-  if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+  if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 ENDIF
 PVALU2D(:,:)=XUNDEF
 DO J1=1,NVARDIMLEN(1)
@@ -188,9 +198,12 @@ END SUBROUTINE GET2DCDF
 !-------------------------------------------------------------------
 !     ####################
       SUBROUTINE GET3DCDF(KCDF_ID,IDVAR,PDIM1,HDIM1NAME,PDIM2,HDIM2NAME,&
-            PDIM3,HDIM3NAME,PMISSVALUE,PVALU3D) 
+             PDIM3,HDIM3NAME,PMISSVALUE,PVALU3D)  
 !     ####################
 USE MODD_SURF_PAR,         ONLY : XUNDEF
+!
+IMPLICIT NONE
+!
 INTEGER,INTENT(IN) :: KCDF_ID !netcdf file identifiant
 INTEGER,INTENT(IN) :: IDVAR   !variable to read identifiant
 REAL,DIMENSION(:),INTENT(OUT) :: PDIM1,PDIM2,PDIM3 !dimensions for PVALU2D array
@@ -225,29 +238,29 @@ NVARDIMNAM(:)=' '
 !
 HACTION='get variable type'
 status=nf_inq_vartype(KCDF_ID,IDVAR,KVARTYPE)
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'variable type = ',KVARTYPE
 !
 HACTION='get variable dimensions identifiant'
 status=nf_inq_vardimid(KCDF_ID,IDVAR,NVARDIMID)
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'variable dimension identifiant ',NVARDIMID
 !
 HACTION='get attributs'
 status=nf_inq_natts(KCDF_ID,NGATTS)
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'number of attributes = ',NGATTS
 allocate(hname(1:NGATTS))
 !
 DO JLOOP=1,NGATTS
   status=nf_inq_attname(KCDF_ID,IDVAR,JLOOP,hname(JLOOP))
-  if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+  if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
   !write(0,*) 'attributes names = ', hname(JLOOP)
   if (TRIM(hname(JLOOP))=='missing_value') then
     !write(0,*) 'missing value found '
     HACTION='get missing value'
     status=nf_get_att_double(KCDF_ID,IDVAR,"missing_value",PMISSVALUE)
-    if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+    if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
     !write(0,*) 'missing value = ',PMISSVALUE
     exit
   endif
@@ -257,10 +270,10 @@ ENDDO
 DO JLOOP2=1,NDIMS
   HACTION='get variable dimensions name'
   status=nf_inq_dimname(KCDF_ID,NVARDIMID(JLOOP2),NVARDIMNAM(JLOOP2))
-  if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+  if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
   HACTION='get variable dimensions length'
   status=nf_inq_dimlen(KCDF_ID,NVARDIMID(JLOOP2),NVARDIMLEN(JLOOP2))
-  if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+  if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
   !write(0,*) 'variable dimension ',JLOOP2,' named ',NVARDIMNAM(JLOOP2),&
   !     &'has a length of',NVARDIMLEN(JLOOP2)
 ENDDO
@@ -270,7 +283,7 @@ ZVALU3D=0.
 IF (KVARTYPE>=5) then
   HACTION='get variable values (2D)'
   status=nf_get_var_double(KCDF_ID,IDVAR,ZVALU3D(:,:,:))
-  if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+  if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 ENDIF
 PVALU3D(:,:,:)=XUNDEF
 DO J1=1,NVARDIMLEN(1)
@@ -298,6 +311,9 @@ END SUBROUTINE GET3DCDF
 !     ####################
        SUBROUTINE READ_DIM_CDF(HFILENAME,HNCVARNAME,KDIM)
 !     ####################
+!
+IMPLICIT NONE
+!
 CHARACTER(LEN=28), INTENT(IN) :: HFILENAME   ! Name of the field file.
 CHARACTER(LEN=28), INTENT(IN) :: HNCVARNAME  ! Name of variable to read in netcdf file
 INTEGER,           INTENT(OUT):: KDIM        ! value of dimension to get
@@ -322,7 +338,7 @@ HACTION='open netcdf'
 status=NF_OPEN(HFILENAME,nf_nowrite,kcdf_id)
 !write(0,*) 'identifiant de ',HFILENAME,'=',kcdf_id
 if (status/=NF_NOERR) then 
-  CALL HANDLE_ERR(status,HACTION)
+  CALL HANDLE_ERR_MER(status,HACTION)
 !else
 !  write(0,*) 'netcdf file opened: ',HFILENAME
 endif
@@ -333,7 +349,7 @@ endif
 !             ------------------------------------------
 HACTION='get number of variables'
 status=NF_INQ_NVARS(kcdf_id,NBVARS)
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'nb vars', NBVARS
 ALLOCATE(VARNAME(NBVARS))
 !
@@ -346,7 +362,7 @@ ID_VARTOGET2=0
 DO JLOOP1=1,NBVARS
   HACTION='get variables  names'
   status=NF_INQ_VARNAME(kcdf_id,JLOOP1,VARNAME(JLOOP1))
-  if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+  if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
   !write(0,*) 'var',JLOOP1,' name: ',VARNAME(JLOOP1)
   if (VARNAME(JLOOP1)==HNCVARNAME) then
     !write(0,*) 'var',JLOOP1,' corresponding to variable required'
@@ -354,7 +370,7 @@ DO JLOOP1=1,NBVARS
   endif
   if (VARNAME(JLOOP1)/=HNCVARNAME) then
     if((LGT(TRIM(VARNAME(JLOOP1)),TRIM(HNCVARNAME))).AND.&
-          (SCAN(TRIM(VARNAME(JLOOP1)),TRIM(HNCVARNAME))==1)) then 
+           (SCAN(TRIM(VARNAME(JLOOP1)),TRIM(HNCVARNAME))==1)) then  
       !write(0,*) 'var',JLOOP1,VARNAME(JLOOP1),' could correspond to variable required ?'
       !write(0,*) HNCVARNAME,' is variable required; only ',VARNAME(JLOOP1),' found'
       ID_VARTOGET2=JLOOP1
@@ -369,7 +385,7 @@ endif
 if (ID_VARTOGET==0) then
   HACTION='close netcdf'
   status=nf_close(kcdf_id)
-  if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+  if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
   CALL ABOR1_SFX('MODE_READ_NETCDF_MERCATOR: READ_DIM_CDF')
 endif
 !-----------
@@ -382,7 +398,7 @@ endif
 !
 HACTION='get variable dimensions number'
 status=nf_inq_varndims(kcdf_id,ID_VARTOGET,NVARDIMS)
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'variable dimensions number = ',NVARDIMS
 !
 !     4.2      get the variable dimensions length
@@ -392,7 +408,7 @@ SELECT CASE (NVARDIMS)
   CASE (1) 
     HACTION='get variable dimensions length'
     status=nf_inq_dimlen(kcdf_id,NVARDIMS,KDIM)
-    if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+    if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !
 !CAS 2D
   CASE (2)
@@ -400,7 +416,7 @@ SELECT CASE (NVARDIMS)
     DO JLOOP=1,NVARDIMS
       HACTION='get variable dimensions length'
       status=nf_inq_dimlen(kcdf_id,JLOOP,NLEN2D(JLOOP))
-      if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+      if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
       KDIM=KDIM*NLEN2D(JLOOP)
     ENDDO
 END SELECT
@@ -409,7 +425,7 @@ END SELECT
 !             ---------------------
 HACTION='close netcdf'
 status=nf_close(kcdf_id)
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'OK: netcdf file closed: ',HFILENAME
 !
 !-----------
@@ -427,6 +443,8 @@ END SUBROUTINE READ_DIM_CDF
 !
 USE MODD_GRID_LATLONREGUL
 USE MODD_SURF_PAR
+!
+IMPLICIT NONE
 !
 CHARACTER(LEN=28), INTENT(IN) :: HFILENAME   ! Name of the field file.
 CHARACTER(LEN=28), INTENT(IN) :: HNCVARNAME  ! Name of variable to read in netcdf file
@@ -464,7 +482,7 @@ HACTION='open netcdf'
 status=NF_OPEN(HFILENAME,nf_nowrite,kcdf_id)
 !write(0,*) 'identifiant de ',HFILENAME,'=',kcdf_id
 if (status/=NF_NOERR) then 
-  CALL HANDLE_ERR(status,HACTION)
+  CALL HANDLE_ERR_MER(status,HACTION)
 !else
 !  write(0,*) 'netcdf file opened: ',HFILENAME
 endif
@@ -475,7 +493,7 @@ endif
 !             ------------------------------------------
 HACTION='get number of variables'
 status=NF_INQ_NVARS(kcdf_id,NBVARS)
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'nb vars', NBVARS
 ALLOCATE(VARNAME(NBVARS))
 !
@@ -488,7 +506,7 @@ ID_VARTOGET2=0
 DO JLOOP1=1,NBVARS
   HACTION='get variables  names'
   status=NF_INQ_VARNAME(kcdf_id,JLOOP1,VARNAME(JLOOP1))
-  if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+  if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
   !write(0,*) 'var',JLOOP1,' name: ',VARNAME(JLOOP1)
   if (VARNAME(JLOOP1)==HNCVARNAME) then
     !write(0,*) 'var',JLOOP1,' corresponding to variable required'
@@ -496,7 +514,7 @@ DO JLOOP1=1,NBVARS
   endif
   if (VARNAME(JLOOP1)/=HNCVARNAME) then
     if((LGT(TRIM(VARNAME(JLOOP1)),TRIM(HNCVARNAME))).AND.&
-          (SCAN(TRIM(VARNAME(JLOOP1)),TRIM(HNCVARNAME))==1)) then 
+           (SCAN(TRIM(VARNAME(JLOOP1)),TRIM(HNCVARNAME))==1)) then  
       !write(0,*) 'var',JLOOP1,VARNAME(JLOOP1),' could correspond to variable required ?'
       !write(0,*) HNCVARNAME,' is variable required; only ',VARNAME(JLOOP1),' found'
       ID_VARTOGET2=JLOOP1
@@ -511,7 +529,7 @@ endif
 if (ID_VARTOGET==0) then
   HACTION='close netcdf'
   status=nf_close(kcdf_id)
-  if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+  if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
   IF (LHOOK) CALL DR_HOOK('MODE_READ_NETCDF_MERCATOR:PREP_NETCDF_GRID',1,ZHOOK_HANDLE)
   RETURN
 endif
@@ -526,12 +544,12 @@ NILENGTH=0
 !
 HACTION='get variable dimensions number'
 status=nf_inq_varndims(kcdf_id,ID_VARTOGET,NVARDIMS)
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'variable dimensions number = ',NVARDIMS
 ALLOCATE(NVARDIMID(NVARDIMS))
 HACTION='get variable dimensions identifiant'
 status=nf_inq_vardimid(kcdf_id,ID_VARTOGET,NVARDIMID)
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !
 !     4.2      get the variable dimensions length
 !              ----------------------------------
@@ -540,26 +558,26 @@ SELECT CASE (NVARDIMS)
   CASE (1) 
     HACTION='get variable dimensions length'
     status=nf_inq_dimlen(kcdf_id,NVARDIMS,IDIM)
-    if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+    if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !
 !CAS 2D,3D
   CASE (2,3)
     DO JLOOP=1,NVARDIMS
       HACTION='get variable dimensions length'
       status=nf_inq_dimlen(kcdf_id,NVARDIMID(JLOOP),NDIMLEN(JLOOP))
-      if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+      if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
       HACTION='get variable dimensions names'
       status=nf_inq_dimname(kcdf_id,NVARDIMID(JLOOP),NDIMNAM(JLOOP))
-      if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+      if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
       if ((NDIMNAM(JLOOP)=='lat').OR.(NDIMNAM(JLOOP)=='latitude')) then
         NINLAT=NDIMLEN(JLOOP)
-        allocate(XILATARRAY(NDIMLEN(JLOOP)))
-        allocate(NINLON(NINLAT))
+        if (.not.allocated(XILATARRAY)) allocate(XILATARRAY(NDIMLEN(JLOOP)))
+        if (.not.allocated(NINLON)) allocate(NINLON(NINLAT))
         CALL GET1DCDF(kcdf_id,NVARDIMID(JLOOP),ZZLAMISS,XILATARRAY(:))
       endif
       if ((NDIMNAM(JLOOP)=='lon').OR.(NDIMNAM(JLOOP)=='longitude')) then
         INLON=NDIMLEN(JLOOP)
-        allocate(XILONARRAY(NDIMLEN(JLOOP)))
+        if (.not.allocated(XILONARRAY)) allocate(XILONARRAY(NDIMLEN(JLOOP)))
         CALL GET1DCDF(kcdf_id,NVARDIMID(JLOOP),ZZLOMISS,XILONARRAY(:))
       endif
       if (NDIMNAM(JLOOP)=='depth') NINDEPTH=NDIMLEN(JLOOP)
@@ -571,7 +589,7 @@ END SELECT
 !             ---------------------
 HACTION='close netcdf'
 status=nf_close(kcdf_id)
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'OK: netcdf file closed: ',HFILENAME
 !
 !-----------
@@ -595,6 +613,9 @@ END SUBROUTINE PREP_NETCDF_GRID
 !     ####################
        SUBROUTINE READ_LATLONVAL_CDF(HFILENAME,HNCVARNAME,PLON,PLAT,PVAL)
 !     ####################
+!
+IMPLICIT NONE
+!
 CHARACTER(LEN=28), INTENT(IN) :: HFILENAME   ! Name of the field file.
 CHARACTER(LEN=28), INTENT(IN) :: HNCVARNAME  ! Name of variable to read in netcdf file
 REAL, DIMENSION(:), INTENT(OUT) :: PLON,PLAT ! Longitudes/latitudes in netcdf file 
@@ -635,7 +656,7 @@ status=NF_OPEN(HFILENAME,nf_nowrite,kcdf_id)
 !write(0,*) 'status=',status
 !write(0,*) 'identifiant de ',HFILENAME,'=',kcdf_id
 if (status/=NF_NOERR) then 
-  CALL HANDLE_ERR(status,HACTION)
+  CALL HANDLE_ERR_MER(status,HACTION)
 !else
 !  write(0,*) 'netcdf file opened: ',HFILENAME
 endif
@@ -646,7 +667,7 @@ endif
 !             ------------------------------------------
 HACTION='get number of variables'
 status=NF_INQ_NVARS(kcdf_id,NBVARS)
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'nb vars', NBVARS
 ALLOCATE(VARNAME(NBVARS))
 !
@@ -659,7 +680,7 @@ ID_VARTOGET2=0
 DO JLOOP1=1,NBVARS
   HACTION='get variables  names'
   status=NF_INQ_VARNAME(kcdf_id,JLOOP1,VARNAME(JLOOP1))
-  if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+  if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
   !write(0,*) 'var',JLOOP1,' name: ',VARNAME(JLOOP1)
   if (VARNAME(JLOOP1)==HNCVARNAME) then
     !write(0,*) 'var',JLOOP1,' corresponding to variable required'
@@ -667,7 +688,7 @@ DO JLOOP1=1,NBVARS
   endif
   if (VARNAME(JLOOP1)/=HNCVARNAME) then
     if((LGT(TRIM(VARNAME(JLOOP1)),TRIM(HNCVARNAME))).AND.&
-          (SCAN(TRIM(VARNAME(JLOOP1)),TRIM(HNCVARNAME))==1)) then 
+           (SCAN(TRIM(VARNAME(JLOOP1)),TRIM(HNCVARNAME))==1)) then  
       !write(0,*) 'var',JLOOP1,VARNAME(JLOOP1),' could correspond to variable required ?'
       !write(0,*) HNCVARNAME,' is variable required; only ',VARNAME(JLOOP1),' found'
       ID_VARTOGET2=JLOOP1
@@ -682,7 +703,7 @@ endif
 if (ID_VARTOGET==0) then
   HACTION='close netcdf'
   status=nf_close(kcdf_id)
-  if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+  if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
   CALL ABOR1_SFX('MODE_READ_NETCDF_MERCATOR: READ_LATLONVAL_CDF')
 endif
 !-----------
@@ -695,7 +716,7 @@ endif
 !
 HACTION='get variable dimensions number'
 status=nf_inq_varndims(kcdf_id,ID_VARTOGET,NVARDIMS)
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'variable dimensions number = ',NVARDIMS
 !
 !     4.2      get the variable dimensions length and values
@@ -705,7 +726,7 @@ SELECT CASE (NVARDIMS)
   CASE (1) 
     HACTION='get variable dimensions length'
     status=nf_inq_dimlen(kcdf_id,NVARDIMS,NLEN)
-    if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+    if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
     ALLOCATE(ZVALU(NLEN))
     !write(0,*) 'call GET1DCDF'
     CALL GET1DCDF(kcdf_id,ID_VARTOGET,ZMISS,ZVALU)
@@ -715,14 +736,14 @@ SELECT CASE (NVARDIMS)
     DO JLOOP=1,NVARDIMS
       HACTION='get variable dimensions length'
       status=nf_inq_dimlen(kcdf_id,JLOOP,NLEN2D(JLOOP))
-      if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+      if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
     ENDDO
     ALLOCATE(ZVALU2D(NLEN2D(1),NLEN2D(2)))
     ALLOCATE(ZDIM1(NLEN2D(1)))
     ALLOCATE(ZDIM2(NLEN2D(2)))
     !write(0,*) 'call GET2DCDF'
     CALL GET2DCDF(kcdf_id,ID_VARTOGET,ZDIM1,YDIM1NAME,ZDIM2,YDIM2NAME,&
-          ZMISS,ZVALU2D) 
+           ZMISS,ZVALU2D)  
     !write(0,*) 'YDIM1NAME: ',YDIM1NAME
     !write(0,*) 'YDIM2NAME: ',YDIM2NAME
     if ((YDIM1NAME=='lon').OR.(YDIM1NAME=='longitude')) ILONFOUND=1
@@ -765,7 +786,7 @@ END SELECT
 !             ---------------------
 HACTION='close netcdf'
 status=nf_close(kcdf_id)
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'OK: netcdf file closed: ',HFILENAME
 !
 !-----------
@@ -788,6 +809,8 @@ END SUBROUTINE READ_LATLONVAL_CDF
 !     ####################
        SUBROUTINE READ_LATLONDEPVAL_CDF(HFILENAME,HNCVARNAME,PLON,PLAT,PDEP,PVAL)
 !     ####################
+!
+IMPLICIT NONE
 !
 CHARACTER(LEN=28), INTENT(IN) :: HFILENAME   ! Name of the field file.
 CHARACTER(LEN=28), INTENT(IN) :: HNCVARNAME  ! Name of variable to read in netcdf file
@@ -826,7 +849,7 @@ include 'netcdf.inc'
 IF (LHOOK) CALL DR_HOOK('MODE_READ_NETCDF_MERCATOR:READ_LATLONDEPVAL_CDF',0,ZHOOK_HANDLE)
 HACTION='open netcdf'
 status=NF_OPEN(HFILENAME,nf_nowrite,kcdf_id)
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'netcdf file opened: ',HFILENAME
 !
 !-----------
@@ -835,7 +858,7 @@ if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
 !             ------------------------------------------
 HACTION='get number of variables'
 status=NF_INQ_NVARS(kcdf_id,NBVARS)
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'nb vars', NBVARS
 ALLOCATE(VARNAME(NBVARS))
 !
@@ -848,7 +871,7 @@ ID_VARTOGET2=0
 DO JLOOP1=1,NBVARS
   HACTION='get variables  names'
   status=NF_INQ_VARNAME(kcdf_id,JLOOP1,VARNAME(JLOOP1))
-  if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+  if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
   !write(0,*) 'var',JLOOP1,' name: ',VARNAME(JLOOP1)
   if (VARNAME(JLOOP1)==HNCVARNAME) then
     !write(0,*) 'var',JLOOP1,' corresponding to variable required'
@@ -856,7 +879,7 @@ DO JLOOP1=1,NBVARS
   endif
   if (VARNAME(JLOOP1)/=HNCVARNAME) then
     if((LGT(TRIM(VARNAME(JLOOP1)),TRIM(HNCVARNAME))).AND.&
-          (SCAN(TRIM(VARNAME(JLOOP1)),TRIM(HNCVARNAME))==1)) then 
+           (SCAN(TRIM(VARNAME(JLOOP1)),TRIM(HNCVARNAME))==1)) then  
       !write(0,*) 'var',JLOOP1,VARNAME(JLOOP1),' could correspond to variable required ?'
       !write(0,*) HNCVARNAME,' is variable required; only ',VARNAME(JLOOP1),' found'
       ID_VARTOGET2=JLOOP1
@@ -871,7 +894,7 @@ endif
 if (ID_VARTOGET==0) then
   HACTION='close netcdf'
   status=nf_close(kcdf_id)
-  if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+  if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
   CALL ABOR1_SFX('MODE_READ_NETCDF_MERCATOR: READ_LATLONDEPVAL_CDF')
 endif
 !-----------
@@ -884,12 +907,12 @@ endif
 !
 HACTION='get variable dimensions number'
 status=nf_inq_varndims(kcdf_id,ID_VARTOGET,NVARDIMS)
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'variable dimensions number = ',NVARDIMS
 ALLOCATE(NVARDIMID(NVARDIMS))
 HACTION='get variable dimensions identifiant'
 status=nf_inq_vardimid(kcdf_id,ID_VARTOGET,NVARDIMID)
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !
 !
 !     4.2      get the variable dimensions length and values
@@ -906,7 +929,7 @@ SELECT CASE (NVARDIMS)
     DO JLOOP=1,NVARDIMS
       HACTION='get variable dimensions length'
       status=nf_inq_dimlen(kcdf_id,NVARDIMID(JLOOP),NLEN3D(JLOOP))
-      if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+      if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
     ENDDO
     ALLOCATE(ZVALU3D(NLEN3D(1),NLEN3D(2),NLEN3D(3)))
     ALLOCATE(ZDIM1(NLEN3D(1)))
@@ -914,7 +937,7 @@ SELECT CASE (NVARDIMS)
     ALLOCATE(ZDIM3(NLEN3D(3)))
     !write(0,*) 'call GET3DCDF'
     CALL GET3DCDF(kcdf_id,ID_VARTOGET,ZDIM1,YDIM1NAME,ZDIM2,YDIM2NAME,&
-          ZDIM3,YDIM3NAME,ZMISS,ZVALU3D) 
+           ZDIM3,YDIM3NAME,ZMISS,ZVALU3D)  
     !write(0,*) 'YDIM1NAME: ',YDIM1NAME
     !write(0,*) 'YDIM2NAME: ',YDIM2NAME
     !write(0,*) 'YDIM3NAME: ',YDIM3NAME
@@ -1025,7 +1048,7 @@ END SELECT
 HACTION='close netcdf'
 !write(0,*) HACTION
 status=nf_close(kcdf_id)
-if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'OK: netcdf file closed: ',HFILENAME
 !
 !-----------
@@ -1041,8 +1064,8 @@ IF (ALLOCATED(ZDIM3       ))  DEALLOCATE(ZDIM3  )
 IF (ALLOCATED(NVARDIMID   ))  DEALLOCATE(NVARDIMID )
 IF (ALLOCATED(NVARDIMNAM  ))  DEALLOCATE(NVARDIMNAM)
 IF (ALLOCATED(NVARDIMLEN  ))  DEALLOCATE(NVARDIMLEN)
-IF (LHOOK) CALL DR_HOOK('MODE_READ_NETCDF_MERCATOR:READ_LATLONDEPVAL_CDF',1,ZHOOK_HANDLE)
 201   FORMAT(4(3X,F10.4))
+IF (LHOOK) CALL DR_HOOK('MODE_READ_NETCDF_MERCATOR:READ_LATLONDEPVAL_CDF',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_LATLONDEPVAL_CDF
 !------------------------------------------------------------------------------
 !==============================================================================
@@ -1055,10 +1078,11 @@ USE MODD_SURF_PAR,         ONLY : XUNDEF
 USE MODD_CSTS,             ONLY : XTT
 USE MODD_PREP,       ONLY : CINTERP_TYPE
 !
+IMPLICIT NONE
+!
 CHARACTER(LEN=28), INTENT(IN) :: HFILENAME   ! Name of the field file.
 CHARACTER(LEN=28), INTENT(IN) :: HNCVARNAME  ! Name of variable to read in netcdf file
 REAL, POINTER,DIMENSION(:) :: PFIELD      ! value to get
-!
 !
 REAL,DIMENSION(:), ALLOCATABLE :: ZLATI
 REAL,DIMENSION(:), ALLOCATABLE :: ZLONG
@@ -1110,9 +1134,9 @@ IF (ALLOCATED(ZLONG       ))  DEALLOCATE(ZLONG  )
 IF (ALLOCATED(ZLATI       ))  DEALLOCATE(ZLATI  )
 IF (ALLOCATED(ZDEPTH      ))  DEALLOCATE(ZDEPTH )
 IF (ALLOCATED(ZVAL        ))  DEALLOCATE(ZVAL   )
-IF (LHOOK) CALL DR_HOOK('MODE_READ_NETCDF_MERCATOR:READ_NETCDF_SST',1,ZHOOK_HANDLE)
 !
 202   FORMAT(3(3X,F10.4))
+IF (LHOOK) CALL DR_HOOK('MODE_READ_NETCDF_MERCATOR:READ_NETCDF_SST',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE READ_NETCDF_SST
 !------------------------------------------------------------------------------
@@ -1124,10 +1148,11 @@ END SUBROUTINE READ_NETCDF_SST
 USE MODD_GRID_LATLONREGUL, ONLY : NINLAT,NINLON,NINDEPTH,NILENGTH
 USE MODD_PREP,       ONLY : CINTERP_TYPE
 !
+IMPLICIT NONE
+!
 CHARACTER(LEN=28), INTENT(IN) :: HFILENAME   ! Name of the field file.
 CHARACTER(LEN=28), INTENT(IN) :: HNCVARNAME  ! Name of variable to read in netcdf file
 REAL, POINTER, DIMENSION(:)   :: PFIELD      ! value to get
-!
 !
 REAL,DIMENSION(:), ALLOCATABLE :: ZLATI
 REAL,DIMENSION(:), ALLOCATABLE :: ZLONG
@@ -1164,9 +1189,9 @@ endif
 IF (ALLOCATED(ZVALUE      ))  DEALLOCATE(ZVALUE )
 IF (ALLOCATED(ZLONG       ))  DEALLOCATE(ZLONG  )
 IF (ALLOCATED(ZLATI       ))  DEALLOCATE(ZLATI  )
-IF (LHOOK) CALL DR_HOOK('MODE_READ_NETCDF_MERCATOR:READ_NETCDF_ZS_SEA',1,ZHOOK_HANDLE)
 !
 202   FORMAT(3(3X,F10.4))
+IF (LHOOK) CALL DR_HOOK('MODE_READ_NETCDF_MERCATOR:READ_NETCDF_ZS_SEA',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE READ_NETCDF_ZS_SEA
 !------------------------------------------------------------------------------

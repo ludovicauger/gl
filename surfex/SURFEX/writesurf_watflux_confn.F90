@@ -1,17 +1,4 @@
-!     #############################
-      MODULE MODI_WRITESURF_WATFLUX_CONF_n
-!     #############################
-INTERFACE
-      SUBROUTINE WRITESURF_WATFLUX_CONF_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM ! program calling WATFLUX
-!
-END SUBROUTINE WRITESURF_WATFLUX_CONF_n
-!
-END INTERFACE
-END MODULE MODI_WRITESURF_WATFLUX_CONF_n
-!
-!     ######################################################
+!     #########
       SUBROUTINE WRITESURF_WATFLUX_CONF_n(HPROGRAM)
 !     ######################################################
 !
@@ -50,6 +37,7 @@ USE MODN_WATFLUX_n
 !
 USE MODI_GET_DEFAULT_NAM_n
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -69,10 +57,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_WATFLUX_CONF_N:WRITESURF_WATFLUX_CONF_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_WATFLUX_CONF_N',0,ZHOOK_HANDLE)
 CALL GET_DEFAULT_NAM_n(HPROGRAM,'WRITE',ILUDES)
 !
-IF (ILUDES==0 .AND. LHOOK) CALL DR_HOOK('MODI_WRITESURF_WATFLUX_CONF_N:WRITESURF_WATFLUX_CONF_N',1,ZHOOK_HANDLE)
+IF (ILUDES==0 .AND. LHOOK) CALL DR_HOOK('WRITESURF_WATFLUX_CONF_N',1,ZHOOK_HANDLE)
 IF (ILUDES==0) RETURN
 !
 !-------------------------------------------------------------------------------
@@ -82,7 +70,7 @@ CALL INIT_NAM_CH_WATFLUXn
 !
 WRITE(UNIT=ILUDES,NML=NAM_WATFLUXn)
 WRITE(UNIT=ILUDES,NML=NAM_CH_WATFLUXn)
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_WATFLUX_CONF_N:WRITESURF_WATFLUX_CONF_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_WATFLUX_CONF_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

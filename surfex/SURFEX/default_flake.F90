@@ -1,27 +1,6 @@
-!     #############################
-      MODULE MODI_DEFAULT_FLAKE
-!     #############################
-INTERFACE
-      SUBROUTINE DEFAULT_FLAKE(PTSTEP,POUT_TSTEP,OSEDIMENTS,HFLAKE_SNOW, &
-       OWATFLX ) 
-!
-!
-REAL,              INTENT(OUT) :: PTSTEP     ! time step for run
-REAL,              INTENT(OUT) :: POUT_TSTEP ! time step for writing
-!
-LOGICAL,          INTENT(OUT) :: OSEDIMENTS 
-LOGICAL,          INTENT(OUT) :: OWATFLX 
-CHARACTER(LEN=6), INTENT(OUT) :: HFLAKE_SNOW 
-!
-!
-END SUBROUTINE DEFAULT_FLAKE
-!
-END INTERFACE
-END MODULE MODI_DEFAULT_FLAKE
-!
-!     ########################################################################
-      SUBROUTINE DEFAULT_FLAKE(PTSTEP,POUT_TSTEP,OSEDIMENTS,HFLAKE_SNOW, &
-       OWATFLX) 
+!     #########
+      SUBROUTINE DEFAULT_FLAKE(PTSTEP,POUT_TSTEP,OSEDIMENTS,HSNOW_FLK, &
+        HFLK_FLUX,HFLK_ALB)  
 !     ########################################################################
 !
 !!****  *DEFAULT_FLAKE* - routine to set default values for the configuration for FLAKE scheme
@@ -57,6 +36,7 @@ END MODULE MODI_DEFAULT_FLAKE
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -70,8 +50,9 @@ REAL,              INTENT(OUT) :: PTSTEP     ! time step for run
 REAL,              INTENT(OUT) :: POUT_TSTEP ! time step for writing
 !
 LOGICAL,          INTENT(OUT) :: OSEDIMENTS 
-LOGICAL,          INTENT(OUT) :: OWATFLX 
-CHARACTER(LEN=6), INTENT(OUT) :: HFLAKE_SNOW 
+CHARACTER(LEN=3), INTENT(OUT) :: HSNOW_FLK
+CHARACTER(LEN=3), INTENT(OUT) :: HFLK_FLUX
+CHARACTER(LEN=4), INTENT(OUT) :: HFLK_ALB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
@@ -81,14 +62,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_FLAKE:DEFAULT_FLAKE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DEFAULT_FLAKE',0,ZHOOK_HANDLE)
 PTSTEP     = XUNDEF
 POUT_TSTEP = XUNDEF
 !
-OSEDIMENTS  = .TRUE.
-HFLAKE_SNOW = "NON"
-OWATFLX = .FALSE.
-IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_FLAKE:DEFAULT_FLAKE',1,ZHOOK_HANDLE)
+OSEDIMENTS  = .FALSE.
+HSNOW_FLK   = 'DEF'
+HFLK_FLUX   = 'DEF'
+HFLK_ALB    = 'UNIF'
+!
+IF (LHOOK) CALL DR_HOOK('DEFAULT_FLAKE',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE DEFAULT_FLAKE

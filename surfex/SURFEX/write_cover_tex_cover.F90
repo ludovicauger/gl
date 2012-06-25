@@ -45,6 +45,7 @@ USE MODD_DATA_COVER,     ONLY : XDATA_SEA, XDATA_WATER, XDATA_NATURE, XDATA_TOWN
 
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -131,8 +132,8 @@ DO
       END IF
 
       WRITE(NTEX, FMT=*) &
-         I,' & ',CNAME(I),' & ',YDATA_SURFTYPE(1),' & ',YDATA_SURFTYPE(2),' & ',&
-                 YDATA_SURFTYPE(3),' & ', YDATA_SURFTYPE(4), ' \\' 
+          I,' & ',CNAME(I),' & ',YDATA_SURFTYPE(1),' & ',YDATA_SURFTYPE(2),' & ',&
+                  YDATA_SURFTYPE(3),' & ', YDATA_SURFTYPE(4), ' \\'  
       GLINE=.TRUE.
       WRITE(NTEX,*) '\hline'
       CALL HLINE(NTEX,GLINE,I)

@@ -2,6 +2,13 @@ SUBROUTINE ETRANSCUB(PFPLA,PFPLO,KDLUX,KDGUX,PTLON,PTLA,KN,PRESLA,PRESLO)
 
 !     Subroutine doing ALADIN domain displacement: translation to move
 !     model hurricane centre to real hurricane centre.
+
+!     This subroutine moves ALADIN domain by a X and Y dependent translation,
+!     keeping boundaries unchanged.
+!     Translation function is F(X,Y) = T*((AX3+BX2)*(CY3+DY2))**KN,
+!     where T is the translation to apply to "model-forecast" hurricane centre,
+!     in order its position coincidates with the actual hurricane centre.
+
 !     (SOUS-PROGRAMME DE DEPLACEMENT DU DOMAINE ALADIN EN LAISSANT LES
 !     BORD FIXES PAR UNE TRANSLATION DEPENDANT DE X ET DE Y, DE LA FORME
 !     F(X,Y) = T*((AX3+BX2)*(CY3+DY2))**KN, T ETANT LA TRANSLATION

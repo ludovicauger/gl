@@ -1,17 +1,4 @@
-!     ##########################
-      MODULE MODI_WRITESURF_TEB_n
-!     ##########################
-INTERFACE
-      SUBROUTINE WRITESURF_TEB_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-
-END SUBROUTINE WRITESURF_TEB_n
-!
-END INTERFACE
-END MODULE MODI_WRITESURF_TEB_n
-!
-!     ####################################
+!     #########
       SUBROUTINE WRITESURF_TEB_n(HPROGRAM)
 !     ####################################
 !
@@ -48,17 +35,18 @@ END MODULE MODI_WRITESURF_TEB_n
 !
 !
 USE MODD_TEB_n,          ONLY : LGARDEN,                        &
-                                 NROOF_LAYER, XT_ROOF, XWS_ROOF, &
-                                 NROAD_LAYER, XT_ROAD, XWS_ROAD, &
-                                 NWALL_LAYER, XT_WALL,           &
-                                 XTI_BLD, XTI_ROAD,              &
-                                 TSNOW_ROOF, TSNOW_ROAD,         &
-                                 XT_CANYON, XQ_CANYON,           &
-                                 TTIME 
+                                  NROOF_LAYER, XT_ROOF, XWS_ROOF, &
+                                  NROAD_LAYER, XT_ROAD, XWS_ROAD, &
+                                  NWALL_LAYER, XT_WALL,           &
+                                  XTI_BLD, XTI_ROAD,              &
+                                  TSNOW_ROOF, TSNOW_ROAD,         &
+                                  XT_CANYON, XQ_CANYON,           &
+                                  TTIME  
 !
 USE MODI_WRITE_SURF
 USE MODI_WRITESURF_GR_SNOW
 USE MODI_WRITESURF_TEB_GARDEN_n
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -90,7 +78,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !* roof temperatures
 !
 
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_TEB_N:WRITESURF_TEB_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_TEB_N',0,ZHOOK_HANDLE)
 DO JLAYER=1,NROOF_LAYER
   WRITE(YRECFM,'(A6,I1.1,A8)') 'T_ROOF',JLAYER,'       '
   WRITE(YCOMMENT,'(A10,I1.1,A4)') 'X_Y_T_ROOF',JLAYER,' (K)'
@@ -145,9 +133,9 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XTI_ROAD(:),IRESP,HCOMMENT=YCOMMENT)
 !* snow mantel
 
 !
-CALL WRITESURF_GR_SNOW(HPROGRAM,'ROOF',1,TSNOW_ROOF  )
+CALL WRITESURF_GR_SNOW(HPROGRAM,'ROOF',TSNOW_ROOF  )
 !
-CALL WRITESURF_GR_SNOW(HPROGRAM,'ROAD',1,TSNOW_ROAD  )
+CALL WRITESURF_GR_SNOW(HPROGRAM,'ROAD',TSNOW_ROAD  )
 !
 !-------------------------------------------------------------------------------
 !
@@ -183,7 +171,7 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,TTIME,IRESP,HCOMMENT=YCOMMENT)
 !
 
 IF (LGARDEN) CALL WRITESURF_TEB_GARDEN_n(HPROGRAM)
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_TEB_N:WRITESURF_TEB_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_TEB_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

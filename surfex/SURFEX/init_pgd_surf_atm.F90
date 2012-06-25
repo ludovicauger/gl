@@ -1,6 +1,6 @@
 !     #################################################################################
 SUBROUTINE INIT_PGD_SURF_ATM(HPROGRAM,HINIT,HATMFILE,HATMFILETYPE, &
-                              KYEAR, KMONTH, KDAY, PTIME            ) 
+                               KYEAR, KMONTH, KDAY, PTIME            )  
 !     #################################################################################
 !
 !!****  *INIT_PGD_SURF_ATM* - Call surface initialization for PGD fields only
@@ -26,8 +26,11 @@ SUBROUTINE INIT_PGD_SURF_ATM(HPROGRAM,HINIT,HATMFILE,HATMFILETYPE, &
 !
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_INIT_SURF_ATM_n
 !
 IMPLICIT NONE
 !
@@ -61,13 +64,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !* initialization of PGD fields of output domain
 !
 IF (LHOOK) CALL DR_HOOK('INIT_PGD_SURF_ATM',0,ZHOOK_HANDLE)
-CALL INIT_SURF_ATM_n(HPROGRAM,HINIT,                            &
-                     0,0,1,                                     &
-                     YSV,ZCO2,ZRHOA,                            &
-                     ZZENITH,ZAZIM,ZSW_BANDS,ZDIR_ALB,ZSCA_ALB, &
-                     ZEMIS,ZTSRAD,                              &
-                     KYEAR, KMONTH, KDAY, PTIME,                &
-                     HATMFILE,HATMFILETYPE, 'OK'                ) 
+CALL INIT_SURF_ATM_n(HPROGRAM,HINIT,.FALSE.,                     &
+                      0,0,1,                                     &
+                      YSV,ZCO2,ZRHOA,                            &
+                      ZZENITH,ZAZIM,ZSW_BANDS,ZDIR_ALB,ZSCA_ALB, &
+                      ZEMIS,ZTSRAD,                              &
+                      KYEAR, KMONTH, KDAY, PTIME,                &
+                      HATMFILE,HATMFILETYPE, 'OK'                )  
 IF (LHOOK) CALL DR_HOOK('INIT_PGD_SURF_ATM',1,ZHOOK_HANDLE)
 
 !

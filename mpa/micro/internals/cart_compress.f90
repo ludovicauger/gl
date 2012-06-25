@@ -91,8 +91,11 @@ INTEGER                                          :: JJ,JK   ! loop indexes
 !
 !*	 1.     SOURCE TRANSFERT IN A LOCAL ARRAY 
 !	        ---------------------------------
-!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!JUAN
+IF (SIZE (PCOMPRESS) .EQ. 0 ) RETURN
+!JUAN
+!
 IF (LHOOK) CALL DR_HOOK('CART_COMPRESS',0,ZHOOK_HANDLE)
 ZVARS(1:NBUSIH-NBUSIL+1,1:NBUSJH-NBUSJL+1,1:NBUKH-NBUKL+1) = &
             PVARS(NBUSIL:NBUSIH,NBUSJL:NBUSJH,NBUKL:NBUKH)

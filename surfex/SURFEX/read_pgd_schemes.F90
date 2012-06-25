@@ -1,24 +1,4 @@
-!      ######################
-MODULE MODI_READ_PGD_SCHEMES
-!      ######################
-!
-INTERFACE
-
-      SUBROUTINE READ_PGD_SCHEMES(HPROGRAM,HNATURE,HSEA,HTOWN,HWATER)
-
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling READ_PGD
-CHARACTER(LEN=6),  INTENT(OUT) :: HNATURE  ! scheme for natural surfaces
-CHARACTER(LEN=6),  INTENT(OUT) :: HSEA     ! scheme for sea
-CHARACTER(LEN=6),  INTENT(OUT) :: HTOWN    ! scheme for towns
-CHARACTER(LEN=6),  INTENT(OUT) :: HWATER   ! scheme for inland water
-
-END SUBROUTINE READ_PGD_SCHEMES
-
-END INTERFACE
-
-END MODULE MODI_READ_PGD_SCHEMES
-!
-!     ######################################
+!     #########
       SUBROUTINE READ_PGD_SCHEMES(HPROGRAM,HNATURE,HSEA,HTOWN,HWATER)
 !     ######################################
 !!
@@ -64,6 +44,7 @@ USE MODN_PGD_SCHEMES
 !
 USE MODE_POS_SURF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -92,7 +73,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       1.    defaults
 ! 
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_SCHEMES:READ_PGD_SCHEMES',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PGD_SCHEMES',0,ZHOOK_HANDLE)
 CALL DEFAULT_SCHEMES(HPROGRAM,CNATURE,CSEA,CTOWN,CWATER)
 !
 !------------------------------------------------------------------------------
@@ -128,7 +109,7 @@ HWATER  = CWATER
 !*       5.    close namelist file
 ! 
 CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_SCHEMES:READ_PGD_SCHEMES',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PGD_SCHEMES',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

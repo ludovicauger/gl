@@ -1,34 +1,6 @@
-MODULE MODI_SSO_BELJAARS04
-
-INTERFACE
-
-SUBROUTINE SSO_BELJAARS04(KI,KLVL,PZ,PZF,PDZ,PDZF,PSSO_STDEV,PU,PTKE,         &
-                           PFORC_U,PDFORC_UDU) 
-!
-INTEGER,                  INTENT(IN)    :: KI        ! number of points
-INTEGER,                  INTENT(IN)    :: KLVL      ! number of levels in canopy
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PZ        ! heights of canopy levels              (m)
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PZF       ! heights of bottom of canopy levels    (m)
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PDZ       ! depth   of canopy levels              (m)
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PDZF      ! depth between canopy levels           (m)
-REAL, DIMENSION(KI),      INTENT(IN)    :: PSSO_STDEV! Subgrid scale orography standard dev. (m)
-
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PU        ! wind for each canopy layer            (m/s)
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PTKE      ! Tke  for each canopy layer            (m2/s2)
-!
-!
-REAL, DIMENSION(KI,KLVL), INTENT(INOUT)   :: PFORC_U   ! tendency of wind due to canopy drag   (m/s2)
-REAL, DIMENSION(KI,KLVL), INTENT(INOUT)   :: PDFORC_UDU! formal derivative of the tendency of
-!                                                    ! wind due to canopy drag               (1/s)
-!
-END SUBROUTINE SSO_BELJAARS04
-!
-END INTERFACE
-!
-END MODULE MODI_SSO_BELJAARS04
 !     ###########################################################################
 SUBROUTINE SSO_BELJAARS04(KI,KLVL,PZ,PZF,PDZ,PDZF,PSSO_STDEV,PU,PTKE,      &
-                           PFORC_U,PDFORC_UDU) 
+                          PFORC_U,PDFORC_UDU)
 !     ###############################################################################
 !
 !!****  *SSO_BELJAARS04_n * - prepares forcing for canopy air model
@@ -50,13 +22,9 @@ SUBROUTINE SSO_BELJAARS04(KI,KLVL,PZ,PZF,PDZ,PDZF,PSSO_STDEV,PU,PTKE,      &
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    07/2006
-!!
-!!      Modifications:
-!!      25.11.2010 M Homleid / T. Aspelien : Bugfix of C_CMD and C_COR
-!!
 !!---------------------------------------------------------------
 !
-!
+USE MODD_SURF_ATM_SSO_n, ONLY : XCOEFBE
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -102,11 +70,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SSO_BELJAARS04',0,ZHOOK_HANDLE)
 !
 !*      2.     Computations of wind tendency due to orographic drag
 !              ----------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SSO_BELJAARS04:SSO_BELJAARS04',0,ZHOOK_HANDLE)
 C_AVAR    = C_K1**(C_N1-C_N2) / (C_IH * C_KFLT**C_N1)   ! (unit: m^{1+C_N2}  =  m^-1.8)
 !
 !
@@ -117,8 +85,8 @@ C_AVAR    = C_K1**(C_N1-C_N2) / (C_IH * C_KFLT**C_N1)   ! (unit: m^{1+C_N2}  =  
 !
 ZSSO_DRAG = 0.
 DO JL=1,KLVL
-  ZSSO_DRAG (:,JL) = C_ALPHA * C_BETA * C_COR * C_CMD * 2.109 * EXP( -(PZ(:,JL)/1500.)**1.5) &
-     * C_AVAR * PSSO_STDEV(:)**2 * PZ(:,JL)**(-1.2) 
+  ZSSO_DRAG (:,JL) = XCOEFBE * C_ALPHA * C_BETA * C_COR * C_CMD * 2.109 * EXP( -(PZ(:,JL)/1500.)**1.5) &
+    * C_AVAR * PSSO_STDEV(:)**2 * PZ(:,JL)**(-1.2)
 END DO
 !
 !
@@ -130,8 +98,8 @@ END DO
 PFORC_U(:,:)    = PFORC_U(:,:)    -       ZSSO_DRAG (:,:) * PU(:,:)**2
 !
 PDFORC_UDU(:,:) = PDFORC_UDU(:,:) -  2. * ZSSO_DRAG (:,:) * PU(:,:)
-IF (LHOOK) CALL DR_HOOK('MODI_SSO_BELJAARS04:SSO_BELJAARS04',1,ZHOOK_HANDLE)
 !
+IF (LHOOK) CALL DR_HOOK('SSO_BELJAARS04',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------------
 !
 END SUBROUTINE SSO_BELJAARS04

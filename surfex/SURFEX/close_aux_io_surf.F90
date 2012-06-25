@@ -1,18 +1,4 @@
-!     #########################
-      MODULE MODI_CLOSE_AUX_IO_SURF
-!     #########################
-INTERFACE
-      SUBROUTINE CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
-!
-CHARACTER(LEN=28), INTENT(IN)  :: HFILE     ! file name
-CHARACTER(LEN=6),  INTENT(IN)  :: HFILETYPE ! main program
-!
-END SUBROUTINE CLOSE_AUX_IO_SURF
-!
-END INTERFACE
-END MODULE MODI_CLOSE_AUX_IO_SURF
-!
-!     #######################################################
+!     #########
       SUBROUTINE CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
 !     #######################################################
 !
@@ -49,8 +35,21 @@ END MODULE MODI_CLOSE_AUX_IO_SURF
 !              ------------
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+#ifdef ASC
+USE MODI_CLOSE_AUX_IO_SURF_ASC
+#endif
+!
+#ifdef LFI
+USE MODI_CLOSE_AUX_IO_SURF_LFI
+#endif
+!
+#ifdef OL
+USE MODI_CLOSE_AUX_IO_SURF_OL
+#endif
 !
 IMPLICIT NONE
 !
@@ -66,27 +65,37 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_CLOSE_AUX_IO_SURF:CLOSE_AUX_IO_SURF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CLOSE_AUX_IO_SURF',0,ZHOOK_HANDLE)
 IF (HFILETYPE=='MESONH') THEN
+#ifdef MNH
   CALL MNHCLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
+#endif
 END IF
 !
 IF (HFILETYPE=='OFFLIN' ) THEN
-  CALL CLOSE_AUX_IO_SURF_OL(HFILE,HFILETYPE)
+#ifdef OL
+  CALL CLOSE_AUX_IO_SURF_OL
+#endif
 ENDIF
 !
 IF (HFILETYPE=='ASCII ' ) THEN
+#ifdef ASC
   CALL CLOSE_AUX_IO_SURF_ASC(HFILE,HFILETYPE)
+#endif
 ENDIF
 !
 IF (HFILETYPE=='AROME ' ) THEN
+#ifdef ARO
   CALL AROCLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
+#endif
 ENDIF
 !
 IF (HFILETYPE=='LFI   ' ) THEN
+#ifdef LFI
   CALL CLOSE_AUX_IO_SURF_LFI(HFILE,HFILETYPE)
+#endif
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_CLOSE_AUX_IO_SURF:CLOSE_AUX_IO_SURF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CLOSE_AUX_IO_SURF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

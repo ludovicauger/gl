@@ -43,6 +43,22 @@ SAVE
 ! NCPLSIZE : size of compacting zone around the domain for coupling file compression
 ! NBITEXP  : number of bit for exponent coding for coupling file compression (must be <8)
 ! NBITMANT : number of bit for mantissa coding for coupling file compression (must be <23)
+! NFPNOEXTZL : alternative extension zone (E') zonal dimension
+! NFPNOEXTZG : alternative extension zone (E') meridional dimension
+
+!========== DEFINITION OF BOYD DOMAIN =============
+
+!     NFPBWX     : width of Boyd extension zone in x direction
+!     NFPBLX     : first point of Boyd domain in x dir.
+!     NFPBUX     : last point of Boyd domain in x dir.
+!     NFPBEX     : width of technical extension zone in x dir.
+!     NFPBMSMAX  : spectral truncation for Boyd in x direction
+!     NFPBWY     : width of Boyd extension zone in y direction
+!     NFPBLY     : first point of Boyd domain in y dir.
+!     NFPBUY     : last point of Boyd domain in y dir.
+!     NFPBEY     : width of technical extension zone in y dir.
+!     NFPBSMAX   : spectral truncation for Boyd in y direction
+!     RFPBSCAL   : scalar parameter for Boyd periodization ("L" in Boyd's paper)
 
 
 INTEGER(KIND=JPIM) :: NLAT(JPOSDOM)
@@ -67,5 +83,22 @@ LOGICAL         :: LWRITECOMPACT
 INTEGER(KIND=JPIM) :: NCPLSIZE
 INTEGER(KIND=JPIM) :: NBITEXP
 INTEGER(KIND=JPIM) :: NBITMANT
+
+INTEGER(KIND=JPIM) :: NFPBWX
+INTEGER(KIND=JPIM) :: NFPBWY
+INTEGER(KIND=JPIM) :: NFPBLX
+INTEGER(KIND=JPIM) :: NFPBEX
+INTEGER(KIND=JPIM) :: NFPBLY
+INTEGER(KIND=JPIM) :: NFPBUX
+INTEGER(KIND=JPIM) :: NFPBUY
+INTEGER(KIND=JPIM) :: NFPBEY
+INTEGER(KIND=JPIM) :: NFPBMSMAX
+INTEGER(KIND=JPIM) :: NFPBSMAX
+REAL(KIND=JPRB) :: RFPBSCAL
+
+
+INTEGER(KIND=JPIM) :: NFPNOEXTZL
+INTEGER(KIND=JPIM) :: NFPNOEXTZG
+
 !     ------------------------------------------------------------------
 END MODULE YOMFPD

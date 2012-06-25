@@ -1,23 +1,4 @@
-!     #######################
-      MODULE MODI_ALBEDO_FROM_NIR_VIS
-!     #######################
-INTERFACE
-!
-      SUBROUTINE ALBEDO_FROM_NIR_VIS(PSW_BANDS,PALBNIR,PALBVIS,PALBUV,PDIR_ALB,PSCA_ALB)
-
-REAL, DIMENSION(:),   INTENT(IN) :: PSW_BANDS ! mean wavelength of each shortwave band (m)
-REAL, DIMENSION(:),   INTENT(IN) :: PALBNIR   ! near infra-red albedo
-REAL, DIMENSION(:),   INTENT(IN) :: PALBVIS   ! visible albedo
-REAL, DIMENSION(:),   INTENT(IN) :: PALBUV    ! UV albedo
-REAL, DIMENSION(:,:), INTENT(OUT):: PDIR_ALB  ! direct  albedo for each wavelength
-REAL, DIMENSION(:,:), INTENT(OUT):: PSCA_ALB  ! diffuse albedo for each wavelength
-
-END SUBROUTINE ALBEDO_FROM_NIR_VIS
-!
-END INTERFACE
-END MODULE MODI_ALBEDO_FROM_NIR_VIS
-!
-!     ###########################################################################
+!     #########
       SUBROUTINE ALBEDO_FROM_NIR_VIS(PSW_BANDS,PALBNIR,PALBVIS,PALBUV,PDIR_ALB,PSCA_ALB)
 !     ###########################################################################
 !
@@ -57,6 +38,7 @@ END MODULE MODI_ALBEDO_FROM_NIR_VIS
 USE MODD_ISBA_PAR,   ONLY : XRED_EDGE, XUV_EDGE
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -80,7 +62,7 @@ INTEGER :: JSWB ! loop counter on number of SW spectral bands
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_ALBEDO_FROM_NIR_VIS:ALBEDO_FROM_NIR_VIS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ALBEDO_FROM_NIR_VIS',0,ZHOOK_HANDLE)
 ISWB = SIZE(PSW_BANDS)
 !
 PDIR_ALB(:,:) = XUNDEF
@@ -101,7 +83,7 @@ ELSE
 END IF
 !
 PSCA_ALB(:,:) = PDIR_ALB(:,:)
-IF (LHOOK) CALL DR_HOOK('MODI_ALBEDO_FROM_NIR_VIS:ALBEDO_FROM_NIR_VIS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ALBEDO_FROM_NIR_VIS',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE ALBEDO_FROM_NIR_VIS

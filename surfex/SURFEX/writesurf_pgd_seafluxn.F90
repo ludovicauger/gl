@@ -1,20 +1,5 @@
-!     ##########################
-      MODULE MODI_WRITESURF_PGD_SEAFLUX_n
-!     ##########################
-INTERFACE
-      SUBROUTINE WRITESURF_PGD_SEAFLUX_n(HPROGRAM,HWRITE)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-CHARACTER(LEN=3),  INTENT(IN)  :: HWRITE   ! 'PGD' : only physiographic fields are written
-!                                          ! 'ALL' : all fields are written
-
-END SUBROUTINE WRITESURF_PGD_SEAFLUX_n
-!
-END INTERFACE
-END MODULE MODI_WRITESURF_PGD_SEAFLUX_n
-!
-!     ###################################################
-      SUBROUTINE WRITESURF_PGD_SEAFLUX_n(HPROGRAM,HWRITE)
+!     #########
+      SUBROUTINE WRITESURF_PGD_SEAFLUX_n(HPROGRAM)
 !     ###################################################
 !
 !!****  *WRITE_SEAFLUX_n* - writes SEAFLUX fields
@@ -43,6 +28,7 @@ END MODULE MODI_WRITESURF_PGD_SEAFLUX_n
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2003 
+!!      B. Decharme 07/2011 : delete argument HWRITE
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -58,6 +44,7 @@ USE MODI_WRITE_SURF
 USE MODI_WRITE_GRID
 USE MODI_WRITESURF_PGD_SEAF_PAR_n
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -67,9 +54,6 @@ IMPLICIT NONE
 !              -------------------------
 !
 CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-CHARACTER(LEN=3),  INTENT(IN)  :: HWRITE   ! 'PGD' : only physiographic fields are written
-!                                          ! 'ALL' : all fields are written
-
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -77,7 +61,6 @@ CHARACTER(LEN=3),  INTENT(IN)  :: HWRITE   ! 'PGD' : only physiographic fields a
 INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 CHARACTER(LEN=100):: YCOMMENT       ! Comment string
-INTEGER           :: JCOVER         ! loop index
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
@@ -89,20 +72,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* cover classes
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_PGD_SEAFLUX_N:WRITESURF_PGD_SEAFLUX_N',0,ZHOOK_HANDLE)
-YRECFM='COVER'
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_SEAFLUX_N',0,ZHOOK_HANDLE)
+YRECFM='COVER_LIST'
 YCOMMENT='(LOGICAL LIST)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,LCOVER(:),IRESP,HCOMMENT=YCOMMENT,HDIR='-')
 !
-DO JCOVER=1,JPCOVER
-  WRITE(YRECFM,'(A5,I3.3)') 'COVER',JCOVER
-  YCOMMENT='X_Y_'//YRECFM
-
-  IF (LCOVER(JCOVER)) THEN
-     CALL WRITE_SURF(HPROGRAM,YRECFM,XCOVER(:,JCOVER),IRESP,HCOMMENT=YCOMMENT)
-  END IF
-
-END DO
+YCOMMENT='COVER FIELDS'
+CALL WRITE_SURF(HPROGRAM,'COVER',XCOVER(:,:),LCOVER,IRESP,HCOMMENT=YCOMMENT)
 !
 !
 !* orography
@@ -128,7 +104,7 @@ YCOMMENT='(LOGICAL)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,LSST_DATA,IRESP,HCOMMENT=YCOMMENT)
 !
 IF (LSST_DATA) CALL WRITESURF_PGD_SEAF_PAR_n(HPROGRAM)
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_PGD_SEAFLUX_N:WRITESURF_PGD_SEAFLUX_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_SEAFLUX_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

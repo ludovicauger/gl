@@ -1,39 +1,7 @@
-!     ######spl
-MODULE MODI_CARBON_SOIL
-!##################!
-INTERFACE
-!
+!     #########
 SUBROUTINE CARBON_SOIL (PTSTEP, PSAND,                                        &
-                         PSOILCARBON_INPUT, PCONTROL_TEMP, PCONTROL_MOIST,     &
-                         PSOILCARB, PRESP_HETERO_SOIL) 
-
-! time step in s
-REAL, INTENT(IN)                                                  :: PTSTEP
-! sand fraction (between 0 and 1)
-REAL, DIMENSION(:), INTENT(IN)                                    :: PSAND
-! quantity of carbon going into carbon pools from litter decomposition
-!   (gC/m**2/day)
-REAL, DIMENSION(:,:), INTENT(IN)                                  :: PSOILCARBON_INPUT
-! temperature control of heterotrophic respiration
-REAL, DIMENSION(:,:), INTENT(IN)                                  :: PCONTROL_TEMP
-! moisture control of heterotrophic respiration
-REAL, DIMENSION(:,:), INTENT(IN)                                  :: PCONTROL_MOIST
-
-! carbon pool: active, slow, or passive (gC/m**2)
-REAL, DIMENSION(:,:), INTENT(INOUT)                               :: PSOILCARB
-
-! soil heterotrophic respiration (in gC/day/m**2)
-REAL, DIMENSION(:), INTENT(OUT)                                   :: PRESP_HETERO_SOIL
-
-END SUBROUTINE CARBON_SOIL
-
-END INTERFACE
-!
-END MODULE MODI_CARBON_SOIL
-!
-SUBROUTINE CARBON_SOIL (PTSTEP, PSAND,                                        &
-                         PSOILCARBON_INPUT, PCONTROL_TEMP, PCONTROL_MOIST,     &
-                         PSOILCARB, PRESP_HETERO_SOIL) 
+                          PSOILCARBON_INPUT, PCONTROL_TEMP, PCONTROL_MOIST,     &
+                          PSOILCARB, PRESP_HETERO_SOIL)  
 
 !   ###############################################################
 !!**  CARBON_SOIL 
@@ -77,6 +45,7 @@ SUBROUTINE CARBON_SOIL (PTSTEP, PSAND,                                        &
 !
 USE MODD_CO2V_PAR,       ONLY : XTAU_SOILCARB
 USE MODD_CSTS,           ONLY : XDAY
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -142,7 +111,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       1.1 dimensions
 !
-IF (LHOOK) CALL DR_HOOK('MODI_CARBON_SOIL:CARBON_SOIL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CARBON_SOIL',0,ZHOOK_HANDLE)
 INSOILCARB = SIZE(PSOILCARB,2)
 
 !
@@ -194,7 +163,7 @@ PSOILCARB(:,:) = PSOILCARB(:,:) + PSOILCARBON_INPUT(:,:) * ZDT
 !     diagonal elements of frac_carb are zero
 
 ZFRAC_RESP(:,:) = 1. - ZFRAC_CARB(:,:,1) - ZFRAC_CARB(:,:,2) - &
-                  ZFRAC_CARB(:,:,3)  
+                   ZFRAC_CARB(:,:,3)   
 
 !
 !*       3.2 calculate fluxes
@@ -208,7 +177,7 @@ DO K = 1, INSOILCARB
   ! determine total flux out of pool
 
   ZFLUXTOT(:,K) = PTSTEP/XTAU_SOILCARB(K) * PSOILCARB(:,K) * &
-                  PCONTROL_MOIST(:,2) * PCONTROL_TEMP(:,2) 
+                   PCONTROL_MOIST(:,2) * PCONTROL_TEMP(:,2)  
 
   IF ( K .EQ. 1 ) THEN
     ZFLUXTOT(:,K) = ZFLUXTOT(:,K) * ( 1. - .75 * (1.-PSAND(:)) )
@@ -229,16 +198,16 @@ ENDDO
 !*       3.2.2 respiration
 
 PRESP_HETERO_SOIL(:) = &
-      ( ZFRAC_RESP(:,1) * ZFLUXTOT(:,1) + &
-        ZFRAC_RESP(:,2) * ZFLUXTOT(:,2) + &
-        ZFRAC_RESP(:,3) * ZFLUXTOT(:,3)  ) / ZDT 
+       ( ZFRAC_RESP(:,1) * ZFLUXTOT(:,1) + &
+         ZFRAC_RESP(:,2) * ZFLUXTOT(:,2) + &
+         ZFRAC_RESP(:,3) * ZFLUXTOT(:,3)  ) / ZDT  
 
 !*       3.2.3 add fluxes to active, slow, and passive pools
 
 DO K = 1, INSOILCARB
   PSOILCARB(:,K) = PSOILCARB(:,K) + &
-                   ZFLUX(:,1,K) + ZFLUX(:,3,K) + ZFLUX(:,2,K) 
+                    ZFLUX(:,1,K) + ZFLUX(:,3,K) + ZFLUX(:,2,K)  
 ENDDO
-IF (LHOOK) CALL DR_HOOK('MODI_CARBON_SOIL:CARBON_SOIL',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CARBON_SOIL',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE CARBON_SOIL

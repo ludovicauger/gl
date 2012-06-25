@@ -1,25 +1,4 @@
-!     ######spl
-    MODULE MODI_WRITE_DIAG_SEAFLUX_n
-!   ############################
-!
-INTERFACE
-!
-SUBROUTINE WRITE_DIAG_SEAFLUX_n(HPROGRAM,HWRITE)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM ! program calling surf. schemes
-CHARACTER(LEN=3),   INTENT(IN)  :: HWRITE   ! 'PGD' : only physiographic fields are written
-!                                           ! 'ALL' : all fields are written
-!
-END SUBROUTINE WRITE_DIAG_SEAFLUX_n
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_WRITE_DIAG_SEAFLUX_n
-!     ###############################################################################
+!     #########
 SUBROUTINE WRITE_DIAG_SEAFLUX_n(HPROGRAM,HWRITE)
 !     ###############################################################################
 !
@@ -54,6 +33,7 @@ USE MODD_DIAG_SEAFLUX_n, ONLY : XDIAG_TSTEP
 USE MODI_WRITE_DIAG_SEB_SEAFLUX_n
 USE MODI_WRITE_DIAG_SEB_OCEAN_n
 ! 
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -70,7 +50,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_SEAFLUX_N:WRITE_DIAG_SEAFLUX_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SEAFLUX_N',0,ZHOOK_HANDLE)
 IF (HWRITE/='PGD') THEN
 !        
    IF (XDIAG_TSTEP==XUNDEF .OR. ABS(NINT(TTIME%TIME/XDIAG_TSTEP)*XDIAG_TSTEP-TTIME%TIME)<1.E-3 ) THEN
@@ -79,7 +59,7 @@ IF (HWRITE/='PGD') THEN
    END IF
 !        
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_SEAFLUX_N:WRITE_DIAG_SEAFLUX_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SEAFLUX_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------------
 !
 END SUBROUTINE WRITE_DIAG_SEAFLUX_n

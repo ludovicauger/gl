@@ -16,8 +16,7 @@ SUBROUTINE JBCHVARIAD (PSPT,PGP3)
 
 !     Modifications:
 !     --------------
-!       20-Oct-2008   ORIGINAL     :   Modularized by separating out from JGNRIAD.
-!     End Modifications
+!     ORIGINAL 08-10-20       Modularized by separating out from JGNRIAD.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -28,10 +27,9 @@ USE YOMCST   , ONLY :       RV       ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RGAMD
-USE YOMJG    , ONLY : JB_STRUCT ! LJB_NONLINEAR_CVHUM
+USE YOMJG    , ONLY : JB_STRUCT, TYPE_JBCHVAR ! LJB_NONLINEAR_CVHUM
                                 !,LJB_NONLINEAR_CVO3
                                 !,N_SPJB_VARS, SPJB_VARS_INFO, JBCHVAR
-USE YOMJBCHVAR_FUNCTIONS , ONLY : FQSIGMA, FQTBAL, FO3SIGMA
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES   ,&
  & R5LES    ,R5IES   ,R5ALVCP  ,R5ALSCP  ,RALVDCP  ,RALSDCP ,&
  & RTWAT    ,RTICE   ,RTICECU  ,RTWAT_RTICE_R, RTWAT_RTICECU_R  
@@ -67,7 +65,7 @@ INTERFACE
 END INTERFACE
 #include "fcttre.h"
 #include "fcttrm.h"
-!#include "fjbchvar.h"
+#include "fjbchvar.h"
 #include "abor1.intfb.h"
 #include "pregprh.intfb.h"
 ! -------------------------------------------------------------------

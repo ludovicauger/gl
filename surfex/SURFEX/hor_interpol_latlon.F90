@@ -1,25 +1,4 @@
-!   #########################
-    MODULE MODI_HOR_INTERPOL_LATLON
-!   #########################
-!
-INTERFACE
-!
-SUBROUTINE HOR_INTERPOL_LATLON(KLUOUT,PFIELDIN,PFIELDOUT)
-!
-!*      0.1    declarations of arguments
-!
-INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-REAL, POINTER, DIMENSION(:,:)   :: PFIELDIN  ! field to interpolate horizontally
-REAL, DIMENSION(:,:), INTENT(OUT)  :: PFIELDOUT ! interpolated field
-!
-END SUBROUTINE HOR_INTERPOL_LATLON
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_HOR_INTERPOL_LATLON
-!     #################################################################################
+!     #########
 SUBROUTINE HOR_INTERPOL_LATLON(KLUOUT,PFIELDIN,PFIELDOUT)
 !     #################################################################################
 !
@@ -48,11 +27,10 @@ SUBROUTINE HOR_INTERPOL_LATLON(KLUOUT,PFIELDIN,PFIELDOUT)
 !
 USE MODD_PREP,       ONLY : XLAT_OUT, XLON_OUT, LINTERP
 USE MODD_GRID_LATLONREGUL, ONLY : XILAT1, XILON1, XILAT2, XILON2,&
-                                   NINLAT, NINLON, NILENGTH,XILATARRAY 
+                                    NINLAT, NINLON, NILENGTH,XILATARRAY  
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 USE MODI_ADAPT_HORIBL_SURF
-USE MODI_HOR_EXTRAPOL_SURF
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -76,7 +54,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !*      1.    Allocations
 !
-IF (LHOOK) CALL DR_HOOK('MODI_HOR_INTERPOL_LATLON:HOR_INTERPOL_LATLON',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_LATLON',0,ZHOOK_HANDLE)
 INO = SIZE(XLAT_OUT)
 !
 ALLOCATE(IMASKIN (NILENGTH))
@@ -98,14 +76,14 @@ DO JL=1,SIZE(PFIELDIN,2)
 !*      4.    Interpolation with horibl
 !
   CALL ADAPT_HORIBL_SURF(XILATARRAY,XILAT1,XILON1,XILAT2,XILON2,NINLAT,NINLON,NILENGTH, &
-                          PFIELDIN(:,JL),INO,XLON_OUT,XLAT_OUT,PFIELDOUT(:,JL),.FALSE.,  &
-                          KLUOUT,LINTERP,IMASKIN,IMASKOUT) 
+                           PFIELDIN(:,JL),INO,XLON_OUT,XLAT_OUT,PFIELDOUT(:,JL),.FALSE.,  &
+                           KLUOUT,LINTERP,IMASKIN,IMASKOUT)  
 END DO
 !
 !*      6.    Deallocations
 !
 IF (ALLOCATED(IMASKIN )) DEALLOCATE(IMASKIN )
 IF (ALLOCATED(IMASKOUT)) DEALLOCATE(IMASKOUT)
-IF (LHOOK) CALL DR_HOOK('MODI_HOR_INTERPOL_LATLON:HOR_INTERPOL_LATLON',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_LATLON',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 END SUBROUTINE HOR_INTERPOL_LATLON

@@ -27,7 +27,8 @@
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    10/2007 
+!!      Original    10/2007
+!!      07/2011     add maximum domain dimension for output (B. Decharme)
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -35,11 +36,14 @@
 !
 USE MODI_READ_SURF
 USE MODI_GET_LUOUT
+USE MODI_GET_XYALL_IGN
 !
 USE MODE_GRIDTYPE_IGN
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -64,6 +68,10 @@ REAL, DIMENSION(KLU)              :: ZY       ! Y  Lambert coordinate of grid me
 REAL, DIMENSION(KLU)              :: ZDX      ! X grid mesh size
 REAL, DIMENSION(KLU)              :: ZDY      ! Y grid mesh size
 !
+REAL, DIMENSION(KLU)              :: ZXALL    ! maximum domain X coordinate of grid mesh
+REAL, DIMENSION(KLU)              :: ZYALL    ! maximum domain Y coordinate of grid mesh
+INTEGER                           :: IDIMX    ! maximum domain length in X
+INTEGER                           :: IDIMY    ! maximum domain length in Y
 INTEGER                           :: ILUOUT
 !---------------------------------------------------------------------------
 REAL, DIMENSION(:),   POINTER     :: ZGRID_PAR
@@ -89,10 +97,18 @@ CALL READ_SURF(HPROGRAM,'DY',ZDY,KRESP)
 !
 !---------------------------------------------------------------------------
 !
+!*       7.    maximum domain lengths
+!              ----------------------
+!
+CALL GET_XYALL_IGN(ZX,ZY,ZDX,ZDY,ZXALL,ZYALL,IDIMX,IDIMY)
+!
+!--------------------------------------------------------------------------
+!
 !*       4.    All this information stored into pointer PGRID_PAR
 !              --------------------------------------------------
 !
-CALL PUT_GRIDTYPE_IGN(ZGRID_PAR,ILAMBERT,ZX,ZY,ZDX,ZDY)
+CALL PUT_GRIDTYPE_IGN(ZGRID_PAR,ILAMBERT,ZX,ZY,ZDX,ZDY,        &
+                      IDIMX,IDIMY,ZXALL(1:IDIMX),ZYALL(1:IDIMY))
 !
 !---------------------------------------------------------------------------
 IF (OREAD) THEN

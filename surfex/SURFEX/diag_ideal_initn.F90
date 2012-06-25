@@ -1,19 +1,4 @@
-!     #######################
-      MODULE MODI_DIAG_IDEAL_INIT_n
-!     #######################
-INTERFACE
-!
-      SUBROUTINE DIAG_IDEAL_INIT_n(KLU,KSW)
-
-INTEGER, INTENT(IN) :: KLU   ! size of arrays
-INTEGER, INTENT(IN) :: KSW   ! spectral bands
-
-END SUBROUTINE DIAG_IDEAL_INIT_n
-!
-END INTERFACE
-END MODULE MODI_DIAG_IDEAL_INIT_n
-!
-!     #####################
+!     #########
       SUBROUTINE DIAG_IDEAL_INIT_n(KLU,KSW)
 !     #####################
 !
@@ -50,12 +35,13 @@ END MODULE MODI_DIAG_IDEAL_INIT_n
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_DIAG_IDEAL_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS, &
-                             XRN, XH, XLE, XGFLUX, XRI,            &
-                             XCD, XCH, XCE, XZ0, XZ0H,             &
-                             XT2M, XQ2M, XHU2M,                    &
-                             XZON10M, XMER10M, XQS,                &
-                             XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, &
-                             XFMU, XFMV 
+                              XRN, XH, XLE, XGFLUX, XRI,            &
+                              XCD, XCH, XCE, XZ0, XZ0H,             &
+                              XT2M, XQ2M, XHU2M,                    &
+                              XZON10M, XMER10M, XQS,                &
+                              XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, &
+                              XFMU, XFMV  
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -76,7 +62,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* surface energy budget
 !
-IF (LHOOK) CALL DR_HOOK('MODI_DIAG_IDEAL_INIT_N:DIAG_IDEAL_INIT_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIAG_IDEAL_INIT_N',0,ZHOOK_HANDLE)
 IF (LSURF_BUDGET) THEN
   ALLOCATE(XRN     (KLU))
   ALLOCATE(XH      (KLU))
@@ -147,7 +133,7 @@ IF (LSURF_VARS) THEN
   !
   XQS      = XUNDEF
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_DIAG_IDEAL_INIT_N:DIAG_IDEAL_INIT_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIAG_IDEAL_INIT_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

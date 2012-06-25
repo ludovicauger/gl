@@ -35,7 +35,6 @@ SUBROUTINE SUESCAL
 
 !     Modifications.
 !     --------------
-!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !      Modified : 02-03-13 C. Fischer merge ecain* into cain*
 !      Modified : 03-04-07 C. Fischer adapt to control_vector + q-norm for 801
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
@@ -55,7 +54,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NUMP     ,NFLEVL   ,NSPEC2
-USE YOMDYN   , ONLY : SIDELP   ,REFGEO   ,SITR     ,SIRPRG   ,SIRPRN 
+USE YOMDYN   , ONLY : SIDELP   ,SITR     ,SIRPRG   ,SIRPRN 
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR3
 USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LNHDYN   ,LBACKG
 USE YOMCT0B  , ONLY : LECMWF
@@ -86,7 +85,7 @@ INTEGER(KIND=JPIM) :: IESCA, IM, IN, INM, JLEV, JMLOC, JN, ILEV, II, &
     & ISIZE
 INTEGER(KIND=JPIM) :: JF, JG, JJ, JL, JS
 
-REAL(KIND=JPRB) :: ZMFACT, ZRGEO, ZSIQR, ZQFACT, ZFRAC, ZPRES
+REAL(KIND=JPRB) :: ZMFACT, ZSIQR, ZQFACT, ZFRAC, ZPRES
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -119,7 +118,6 @@ IF (LNHDYN) THEN
 ENDIF
 
 JB_STRUCT%JB_DATA%SPJB=1.0_JPRB
-
 
 !!!  got some strange compilation mistake here. not used further => commented 
 !IF (LMODERR) THEN
@@ -171,62 +169,23 @@ IF((NCONF == 131 .AND..NOT.LGUESS).OR.&
         ILEV=MYLEVS(JLEV)
         JB_STRUCT%JB_DATA%SPJB%VOR(JLEV,INM)=-ZMFACT*(RLEPINM(NPME(IM)+JN/4)*SIDELP(ILEV)/2.0_JPRB)
         JB_STRUCT%JB_DATA%SPJB%DIV(JLEV,INM)=-ZMFACT*(RLEPINM(NPME(IM)+JN/4)*SIDELP(ILEV)/2.0_JPRB)
-        ! ==========================================================
-        ! Obsolete (d0,P0) NH code, (d4,P2) NH code not yet coded.
-        ! Use JB_STRUCT%JB_DATA%SPJB%SVD now instead of SPSVDJB
-        !obsolete IF (LNHDYN) THEN
-        !obsolete   SPSVDJB(JLEV,INM)=ZMFACT &
-        !obsolete    & *(RD*RD*SITR*SITR*SIDELP(ILEV)*SIDELP(ILEV)&
-        !obsolete    & /(RG*RG*SITLAF(ILEV)*SITLAF(ILEV)))*&
-        !obsolete    & SIDELP(ILEV)/2.0_JPRB  
-        !obsolete ENDIF
-        ! ==========================================================
         IF(NCONF == 601) THEN
           IF(NLANNORM == 1) THEN
             JB_STRUCT%JB_DATA%SPJB%TEM(JLEV,INM)=ZMFACT*RCPD*SIDELP(ILEV)/SITR/2.0_JPRB
             JB_STRUCT%JB_DATA%SPJB%HUM(JLEV,INM)=COEQTERM*ZMFACT &
              & *( (RLVTT**2)/(RCPD*SITR) )&
              & *SIDELP(ILEV)/2.0_JPRB  
-            ! =================================================================
-            ! Obsolete (d0,P0) NH code, (d4,P2) NH code not yet coded.
-            ! Use JB_STRUCT%JB_DATA%SPJB%SPD now instead of SPSPDJB
-            !obsolete IF (LNHDYN) THEN
-            !obsolete   SPSPDJB(JLEV,INM)=ZMFACT*(RD*RD*SITR/RCPD)*SIDELP(ILEV)/2.0_JPRB
-            !obsolete ENDIF
-            ! =================================================================
           ELSEIF(NLANNORM == 2) THEN
             JB_STRUCT%JB_DATA%SPJB%TEM(JLEV,INM)=0.0_JPRB
             JB_STRUCT%JB_DATA%SPJB%HUM(JLEV,INM)=0.0_JPRB
-            ! ==========================================================
-            ! Obsolete (d0,P0) NH code, (d4,P2) NH code not yet coded.
-            ! Use JB_STRUCT%JB_DATA%SPJB%SPD now instead of SPSPDJB
-            !obsolete IF (LNHDYN) THEN
-            !obsolete   SPSPDJB(JLEV,INM)=0.0_JPRB
-            !obsolete ENDIF
-            ! ==========================================================
           ELSEIF(NLANNORM == 3) THEN
             JB_STRUCT%JB_DATA%SPJB%VOR(JLEV,INM)=ZMFACT*SIDELP(ILEV)/2.0_JPRB
             JB_STRUCT%JB_DATA%SPJB%DIV(JLEV,INM)=0.0_JPRB
             JB_STRUCT%JB_DATA%SPJB%TEM(JLEV,INM)=0.0_JPRB
             JB_STRUCT%JB_DATA%SPJB%HUM(JLEV,INM)=0.0_JPRB
-            ! ==========================================================
-            ! Obsolete (d0,P0) NH code, (d4,P2) NH code not yet coded.
-            ! Use (JB_STRUCT%JB_DATA%SPJB%SVD,JB_STRUCT%JB_DATA%SPJB%SPD) now instead of (SPSVDJB,SPSPDJB)
-            !obsolete IF (LNHDYN) THEN
-            !obsolete   SPSVDJB(JLEV,INM)=0.0_JPRB
-            !obsolete   SPSPDJB(JLEV,INM)=0.0_JPRB
-            !obsolete ENDIF
-            ! ==========================================================
           ENDIF
         ELSEIF(NCONF == 801) THEN
           JB_STRUCT%JB_DATA%SPJB%TEM(JLEV,INM)=ZMFACT*RCPD*SIDELP(ILEV)/SITR/2.0_JPRB
-          ! ===================================================================
-          ! Obsolete (d0,P0) NH code, (d4,P2) NH code not yet coded.
-          ! Use JB_STRUCT%JB_DATA%SPJB%SPD now instead of SPSPDJB
-          !obsolete IF (LNHDYN) THEN
-          !obsolete   SPSPDJB(JLEV,INM)=ZMFACT*(RD*RD*SITR/RCPD)*SIDELP(ILEV)/2.0_JPRB
-          !obsolete ENDIF
-          ! ===================================================================
           ZQFACT=0.0_JPRB
           ZFRAC =0.8
           ZPRES=YRVAB%VAH(ILEV)+YRVAB%VBH(ILEV)*1013.0E2
@@ -243,13 +202,6 @@ IF((NCONF == 131 .AND..NOT.LGUESS).OR.&
            & *SIDELP(ILEV)/2.0_JPRB  
         ELSE
           JB_STRUCT%JB_DATA%SPJB%TEM(JLEV,INM)=ZMFACT*RCPD*SIDELP(ILEV)/SITR/2.0_JPRB
-          ! ===================================================================
-          ! Obsolete (d0,P0) NH code, (d4,P2) NH code not yet coded.
-          ! Use JB_STRUCT%JB_DATA%SPJB%SPD now instead of SPSPDJB
-          !obsolete IF (LNHDYN) THEN
-          !obsolete   SPSPDJB(JLEV,INM)=ZMFACT*(RD*RD*SITR/RCPD)*SIDELP(ILEV)/2.0_JPRB
-          !obsolete ENDIF
-          ! ===================================================================
           JB_STRUCT%JB_DATA%SPJB%HUM(JLEV,INM)=ZMFACT*RLVTT*SIDELP(ILEV)/ZSIQR/2.0_JPRB
         ENDIF
       ENDDO
@@ -293,40 +245,10 @@ IF( NCONF == 801 .AND. LBACKG) THEN
   JB_STRUCT%JB_DATA%SPJB%HUM(:,:)=COEQTERM*JB_STRUCT%JB_DATA%SPJB%HUM(:,:)
 ENDIF
 
-!*       1.2   VORTICITY EQUATION MODEL
+!*       1.2   VORTICITY EQUATION MODEL (not coded for LAM models)
 !           (SCALAR PRODUCT ENSTROPHY OR ENERGY)
 
-IF(ANY(SPREAD(NCONF,1,3) == (/202,422,522/)))THEN
-  DO JMLOC=1,NUMP
-    IM=MYMS(JMLOC)
-    DO JN=0,NCPL4M(IM)-1
-      INM=NESM0(IM)+JN
-      IN=INT(JN/4)
-      ZMFACT=REAL(2**(MIN(1,IM)),JPRB)*REAL(2**(MIN(1,IN)),JPRB)
-      JB_STRUCT%JB_DATA%SPJB%VOR(1,INM)=-ZMFACT*(RLEPINM(NPME(IM)+JN/4)/2.0_JPRB)
-      JB_STRUCT%JB_DATA%SPJB%DIV(1,INM)=0.0_JPRB
-      IF (NPSP == 1) JB_STRUCT%JB_DATA%SPJB%SPR (  INM)=0.0_JPRB
-    ENDDO
-  ENDDO
-ENDIF
-
-!*       1.3   SHALLOW-WATER
-
-IF(ANY(SPREAD(NCONF,1,3) == (/201,421,521/)))THEN
-!        --- SCALAR PRODUCT ENERGY ---
-  ZRGEO=REFGEO
-  DO JMLOC=1,NUMP
-    IM=MYMS(JMLOC)
-    DO JN=0,NCPL4M(IM)-1
-      INM=NESM0(IM)+JN
-      IN=INT(JN/4)
-      ZMFACT=REAL(2**(MIN(1,IM)),JPRB)*REAL(2**(MIN(1,IN)),JPRB)
-      JB_STRUCT%JB_DATA%SPJB%VOR(1,INM)=-ZMFACT*(RLEPINM(NPME(JN)+IM/4)*ZRGEO/2.0_JPRB)
-      JB_STRUCT%JB_DATA%SPJB%DIV(1,INM)=-ZMFACT*(RLEPINM(NPME(JN)+IM/4)*ZRGEO/2.0_JPRB)
-      IF (NPSP == 1) JB_STRUCT%JB_DATA%SPJB%SPR (  INM)= ZMFACT/2.0_JPRB
-    ENDDO
-  ENDDO
-ENDIF
+!*       1.3   SHALLOW-WATER MODEL (not coded for LAM models)
 
 !*       1.4   3-D VARIATIONAL JOB
 

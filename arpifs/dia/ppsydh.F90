@@ -62,6 +62,8 @@ SUBROUTINE PPSYDH (KDOM,KTRDDH,KTX,PDHSFD, &
 !        S. Serrar :    07-09-2006 initial values for FS variables saved in
 !                      PDDHFSVI (ZBUFFER dimension changed in dresddh) 
 !   2006-08-22, J.M. Piriou: write DDH on LFA files: new arrays PDDHCV_TOT and PDDHCS_TOT.
+!   2011      , F. Voitus: flexible surface diagnostics.
+!   2011-10-28, J.M. Piriou: bug corr. initialize PDDHFSVI to 0..
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -106,7 +108,7 @@ INTEGER(KIND=JPIM) :: IPLVAR,IPLEND,IPLVAS,IPLENS
 
 IF (LHOOK) CALL DR_HOOK('PPSYDH',0,ZHOOK_HANDLE)
 
-CALL GSTATS(1912,0)
+!CALL GSTATS(1912,0)
 
 IF ( LHDLIST ) THEN
   WRITE (NULOUT,*) ' '
@@ -154,7 +156,10 @@ DO JCS = 1, IPLVAS1
   PDDHCS(JCS) = 0.0_JPRB
 ENDDO
 
-IF(.NOT.ALLOCATED(PDDHFSVI)) ALLOCATE(PDDHFSVI(NDHVFS))
+IF(.NOT.ALLOCATED(PDDHFSVI)) THEN
+   ALLOCATE(PDDHFSVI(NDHVFS))
+   PDDHFSVI(:)=0.0_JPRB
+ENDIF
 
 ZDDHCSI(:) = 0.0_JPRB
 
@@ -323,11 +328,11 @@ ELSE
   IOFF=IOFF+NDHCSSU+NDHVS+NDHVFS
   ZBUFFER(IOFF+1)=PDHSFD
 
-  CALL GSTATS(1912,2)
+!  CALL GSTATS(1912,2)
 
   CALL DRESDDH(ZBUFFER,KTID,KMASK)
 
-  CALL GSTATS(1912,3)
+!  CALL GSTATS(1912,3)
  
   IF(MYPROC == 1) THEN
     IOFF=0
@@ -389,6 +394,9 @@ IF(MYPROC == 1) THEN
      DO JCS=1,IPLVAS1
        PDDHCS_TOT(KDOM+KDIMDOM*(JCS-1))=PDDHCS(JCS)
      ENDDO
+
+     !gol!!! contournement de bug des DDH de surface, ne pas entrer dans le cycle perenne!
+     PDDHFSVI(1:IPLVFS)=0._JPRB
 
      PDDHFSVI(1:IPLVFS)=PDDHFSVI(1:IPLVFS)*ZUSFC
 
@@ -460,7 +468,7 @@ IF(MYPROC == 1) THEN
   ENDIF
 ENDIF
 
-CALL GSTATS(1912,1)
+!CALL GSTATS(1912,1)
 
 IF (LHOOK) CALL DR_HOOK('PPSYDH',1,ZHOOK_HANDLE)
 END SUBROUTINE PPSYDH

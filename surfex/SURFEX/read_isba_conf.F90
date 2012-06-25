@@ -1,17 +1,4 @@
-!     #############################
-      MODULE MODI_READ_ISBA_CONF
-!     #############################
-INTERFACE
-      SUBROUTINE READ_ISBA_CONF(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
-!
-END SUBROUTINE READ_ISBA_CONF
-!
-END INTERFACE
-END MODULE MODI_READ_ISBA_CONF
-!
-!     #######################################################
+!     #########
       SUBROUTINE READ_ISBA_CONF(HPROGRAM)
 !     #######################################################
 !
@@ -45,6 +32,7 @@ END MODULE MODI_READ_ISBA_CONF
 !!      P Le Moigne 09/2005 CSNOWRES option
 !!      Modified by P. Le Moigne (06/2006): seeding and irrigation
 !!      Modified by P. Le Moigne (05/2008): deep soil characteristics
+!!      Modified by P. Aumond    (07/2011): tree drag replaced by grass
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -60,11 +48,9 @@ USE MODI_CLOSE_NAMELIST
 USE MODN_ASSIM
 USE MODN_AGRI
 USE MODN_DEEPSOIL
+USE MODN_TREEDRAG
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
-!
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARKIND1  ,ONLY : JPRB
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -89,7 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* get output listing file logical unit
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_ISBA_CONF:READ_ISBA_CONF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_ISBA_CONF',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !* open namelist file
@@ -105,15 +91,17 @@ CALL POSNAM(INAM,'NAM_AGRI',GFOUND,ILUOUT)
 IF (GFOUND) READ(UNIT=INAM,NML=NAM_AGRI)
 CALL POSNAM(INAM,'NAM_DEEPSOIL',GFOUND,ILUOUT)
 IF (GFOUND) READ(UNIT=INAM,NML=NAM_DEEPSOIL)
+CALL POSNAM(INAM,'NAM_TREEDRAG',GFOUND,ILUOUT)
+IF (GFOUND) READ(UNIT=INAM,NML=NAM_TREEDRAG)
 !
 CALL TEST_NAM_VAR_SURF(ILUOUT,'CASSIM',CASSIM,'PLUS ','2DVAR','AVERA')
 !
 !* close namelist file
 !
 CALL CLOSE_NAMELIST(HPROGRAM,INAM)
+IF (LHOOK) CALL DR_HOOK('READ_ISBA_CONF',1,ZHOOK_HANDLE)
 !
 ! 
-IF (LHOOK) CALL DR_HOOK('MODI_READ_ISBA_CONF:READ_ISBA_CONF',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 !* surface time-step forced by the atmosphere

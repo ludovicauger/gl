@@ -1,20 +1,5 @@
-!     ##########################
-      MODULE MODI_WRITESURF_PGD_TEB_n
-!     ##########################
-INTERFACE
-      SUBROUTINE WRITESURF_PGD_TEB_n(HPROGRAM,HWRITE)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-CHARACTER(LEN=3),  INTENT(IN)  :: HWRITE   ! 'PGD' : only physiographic fields are written
-!                                          ! 'ALL' : all fields are written
-
-END SUBROUTINE WRITESURF_PGD_TEB_n
-!
-END INTERFACE
-END MODULE MODI_WRITESURF_PGD_TEB_n
-!
-!     ###############################################
-      SUBROUTINE WRITESURF_PGD_TEB_n(HPROGRAM,HWRITE)
+!     #########
+      SUBROUTINE WRITESURF_PGD_TEB_n(HPROGRAM)
 !     ###############################################
 !
 !!****  *WRITE_PGD_TEB_n* - writes TEB fields
@@ -43,6 +28,7 @@ END MODULE MODI_WRITESURF_PGD_TEB_n
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2003 
+!!      B. Decharme 07/2011 : delete argument HWRITE
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -50,27 +36,28 @@ END MODULE MODI_WRITESURF_PGD_TEB_n
 !
 !
 USE MODD_TEB_n,          ONLY : NROOF_LAYER, NROAD_LAYER, NWALL_LAYER, &
-                                 XZS,XCOVER, LCOVER, LECOCLIMAP, LGARDEN 
+                                  XZS,XCOVER, LCOVER, LECOCLIMAP, LGARDEN  
 USE MODD_TEB_GRID_n,     ONLY : XLAT, XLON, XMESH_SIZE, CGRID, XGRID_PAR
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
-USE MODD_TEB_GARDEN_n,   ONLY : CISBA, CPHOTO, NGROUND_LAYER, NNBIOMASS, &
-                                 XCLAY, XSAND, XRUNOFFB, XWDRAIN 
+USE MODD_TEB_GARDEN_n,   ONLY : CISBA, CPEDOTF, CPHOTO,  LTR_ML, &
+                                NGROUND_LAYER, NNBIOMASS, &
+                                XCLAY, XSAND, XRUNOFFB,   &
+                                XWDRAIN, XSOILGRID  
 !
 USE MODI_WRITE_SURF
 USE MODI_WRITE_GRID
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_WRITESURF_PGD_TEB_PAR_n
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
 CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-CHARACTER(LEN=3),  INTENT(IN)  :: HWRITE   ! 'PGD' : only physiographic fields are written
-!                                          ! 'ALL' : all fields are written
-
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -79,7 +66,6 @@ INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 !
-INTEGER           :: JCOVER         ! loop index
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
@@ -90,7 +76,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* number of roof layers
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_PGD_TEB_N:WRITESURF_PGD_TEB_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_TEB_N',0,ZHOOK_HANDLE)
 YRECFM='ROOF_LAYER'
 YCOMMENT=YRECFM
 CALL WRITE_SURF(HPROGRAM,YRECFM,NROOF_LAYER,IRESP,HCOMMENT=YCOMMENT)
@@ -126,17 +112,37 @@ YRECFM='TWN_ISBA'
 YCOMMENT=YRECFM
 CALL WRITE_SURF(HPROGRAM,YRECFM,CISBA,IRESP,HCOMMENT=YCOMMENT)
 !
+!* Pedo-transfert function
+!
+YRECFM='TWN_PEDOTF'
+YCOMMENT=YRECFM
+CALL WRITE_SURF(HPROGRAM,YRECFM,CPEDOTF,IRESP,HCOMMENT=YCOMMENT)
+!
 !* type of photosynthesis
 !
 YRECFM='TWN_PHOTO'
 YCOMMENT=YRECFM
 CALL WRITE_SURF(HPROGRAM,YRECFM,CPHOTO,IRESP,HCOMMENT=YCOMMENT)
 !
+!* new radiative transfert
+!
+YRECFM='TWN_TR_ML'
+YCOMMENT=YRECFM
+CALL WRITE_SURF(HPROGRAM,YRECFM,LTR_ML,IRESP,HCOMMENT=YCOMMENT)
+!
 !* number of soil layers
 !
 YRECFM='TWN_LAYER'
 YCOMMENT=YRECFM
 CALL WRITE_SURF(HPROGRAM,YRECFM,NGROUND_LAYER,IRESP,HCOMMENT=YCOMMENT)
+!
+!* Reference grid for DIF
+!
+IF(CISBA=='DIF') THEN
+  YRECFM='TWN_SOILGRID'
+  YCOMMENT=YRECFM
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XSOILGRID,IRESP,HCOMMENT=YCOMMENT,HDIR='-')
+ENDIF
 !
 !* number of biomass pools
 !
@@ -177,20 +183,12 @@ ENDIF
 !
 !* cover classes
 !
-YRECFM='COVER'
+YRECFM='COVER_LIST'
 YCOMMENT='(LOGICAL LIST)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,LCOVER(:),IRESP,HCOMMENT=YCOMMENT,HDIR='-')
 !
-DO JCOVER=1,JPCOVER
-  WRITE(YRECFM,'(A5,I3.3)') 'COVER',JCOVER
-  YCOMMENT='X_Y_'//YRECFM
-
-  IF (LCOVER(JCOVER)) THEN
-     CALL WRITE_SURF(HPROGRAM,YRECFM,XCOVER(:,JCOVER),IRESP,HCOMMENT=YCOMMENT)
-  END IF
-
-END DO
-!
+YCOMMENT='COVER FIELDS'
+CALL WRITE_SURF(HPROGRAM,'COVER',XCOVER(:,:),LCOVER,IRESP,HCOMMENT=YCOMMENT)
 !
 !* orography
 !
@@ -203,8 +201,9 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XZS(:),IRESP,HCOMMENT=YCOMMENT)
 CALL WRITE_GRID(HPROGRAM,CGRID,XGRID_PAR,XLAT,XLON,XMESH_SIZE,IRESP)
 !
 !-------------------------------------------------------------------------------
-IF (.NOT. LECOCLIMAP) CALL WRITESURF_PGD_TEB_PAR_n(HPROGRAM)
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_PGD_TEB_N:WRITESURF_PGD_TEB_N',1,ZHOOK_HANDLE)
+CALL WRITESURF_PGD_TEB_PAR_n(HPROGRAM)
+!
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_TEB_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE WRITESURF_PGD_TEB_n

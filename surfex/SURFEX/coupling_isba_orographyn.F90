@@ -1,13 +1,13 @@
 !     ###############################################################################
 SUBROUTINE COUPLING_ISBA_OROGRAPHY_n(HPROGRAM, HCOUPLING,                                  &
-                PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PZENITH2, &
-                PAZIM, PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,          &
-                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
-                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
-                PPEW_A_COEF, PPEW_B_COEF,                                                   &
-                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
-                HTEST                                                                       ) 
+                 PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PZENITH2, &
+                 PAZIM, PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,          &
+                 PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
+                 PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+                 PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+                 PPEW_A_COEF, PPEW_B_COEF,                                                   &
+                 PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+                 HTEST                                                                       )  
 !     ###############################################################################
 !
 !!****  *COUPLING_ISBA_OROGRAPHY_n * - Parameterizes effects of subgrid 
@@ -42,8 +42,11 @@ USE MODD_SURF_ATM, ONLY : LNOSOF, LVERTSHIFT
 !
 USE MODI_FORCING_VERT_SHIFT
 ! 
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_COUPLING_ISBA_CANOPY_n
 !
 IMPLICIT NONE
 !
@@ -126,7 +129,7 @@ REAL, DIMENSION(SIZE(PSFTH))    :: Z3D_TOT_SURF ! ratio between actual surface
 REAL, DIMENSION(SIZE(PSFTH))    :: ZSFTH   ! surface temperature flux per m2 of actual surface
 REAL, DIMENSION(SIZE(PSFTQ))    :: ZSFTQ   ! surface water vapor flux per m2 of actual surface
 REAL, DIMENSION(SIZE(PSFTS,1),SIZE(PSFTS,2)) &
-                                 :: ZSFTS   ! surface scalar flux per m2 of actual surface 
+                                  :: ZSFTS   ! surface scalar flux per m2 of actual surface  
 REAL, DIMENSION(SIZE(PSFCO2))   :: ZSFCO2  ! surface CO2 flux per m2 of actual surface
 REAL, DIMENSION(SIZE(PDIR_SW,1),SIZE(PSW_BANDS))::ZDIR_SW ! incoming direct SW radiation
 !                                                         ! per m2 of actual surface
@@ -227,7 +230,7 @@ END DO
 ! correction for LW flux.
 !
 ZLW(:) =  PLW(:)                                *     1./Z3D_TOT_SURF(:)&
-         + XSTEFAN*XEMIS_NAT(:)*XTSRAD_NAT(:)**4 * (1.-1./Z3D_TOT_SURF(:)) 
+          + XSTEFAN*XEMIS_NAT(:)*XTSRAD_NAT(:)**4 * (1.-1./Z3D_TOT_SURF(:))  
 !
 !-------------------------------------------------------------------------------------
 !
@@ -248,16 +251,16 @@ ZSNOW(:) = PSNOW(:) / Z3D_TOT_SURF(:)
 !              ------------
 !
 CALL COUPLING_ISBA_CANOPY_n(HPROGRAM, HCOUPLING,                                           &
-              PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                           &
-              KI, KSV, KSW,                                                                 &
-              PTSUN, PZENITH, PZENITH2, PAZIM,                                              &
-              PZREF, PUREF, PZS, PU, PV, ZQA, ZTA, ZRHOA, PSV, PCO2, HSV,                   &
-              ZRAIN, ZSNOW, ZLW, ZDIR_SW, ZSCA_SW, PSW_BANDS, ZPS, ZPA,                     &
-              ZSFTQ, ZSFTH, ZSFTS, ZSFCO2, PSFU, PSFV,                                      &
-              PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                             &
-              PPEW_A_COEF, PPEW_B_COEF,                                                     &
-              PPET_A_COEF, PPEQ_A_COEF, ZPET_B_COEF, ZPEQ_B_COEF,                           &
-              'OK'                                                                          ) 
+               PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                           &
+               KI, KSV, KSW,                                                                 &
+               PTSUN, PZENITH, PZENITH2, PAZIM,                                              &
+               PZREF, PUREF, PZS, PU, PV, ZQA, ZTA, ZRHOA, PSV, PCO2, HSV,                   &
+               ZRAIN, ZSNOW, ZLW, ZDIR_SW, ZSCA_SW, PSW_BANDS, ZPS, ZPA,                     &
+               ZSFTQ, ZSFTH, ZSFTS, ZSFCO2, PSFU, PSFV,                                      &
+               PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                             &
+               PPEW_A_COEF, PPEW_B_COEF,                                                     &
+               PPET_A_COEF, PPEQ_A_COEF, ZPET_B_COEF, ZPEQ_B_COEF,                           &
+               'OK'                                                                          )  
 !
 !-------------------------------------------------------------------------------------
 !

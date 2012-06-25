@@ -27,6 +27,7 @@ SAVE
 !        C.Payan       Feb-2011 37t1 SIGMAO_COEF defined now by obstype
 !        P. Lopez      07-Oct-2010 Added ln(rain+1) variable
 !        A. Geer       22-Nov-2010 Event summary table 
+!        C.Payan       06-Mar-2012 37t1_bf.04/38_main LSCATT_UPWDFLAG added
 
 !*
 
@@ -114,11 +115,14 @@ INTEGER(KIND=JPIM) , DIMENSION(JPXVAR  ,JPNOTP  ) :: NOTVAR
 !     LQSCATT     L    .T.=>Scatterometer cost is quadratic.
 !                      Only the ambiguous wind nearer the
 !                      high resolution first guess is used.
+!     LSCATT_UPWDFLAG     L    .T.=>depar2big flag updated at each trajectory!
+!                        Useful for Jo and other diagnostics (trHK,...)
+!                        default value .F. in defrun
 !     WSCAT5_FAC  R    reduction factor for NSCAT5 (Qscat data),used in hjo 
 !                      default (historical) value WSCAT5_FAC=0.25_jprb in defrun
 !     WSCAT6_FAC  R    reduction factor for NSCAT6 (Qscat data),used in hjo 
 !                      default (historical) value WSCAT6_FAC=0.25_jprb in defrun
-LOGICAL :: LQSCATT
+LOGICAL :: LQSCATT ,LSCATT_UPWDFLAG
 REAL(KIND=JPRB) :: WSCAT5_FAC,WSCAT6_FAC
 
 !* Generalized Cross Validation

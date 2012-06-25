@@ -1,18 +1,5 @@
-!     ##########################
-      MODULE MODI_WRITESURF_WATFLUX_SBL_n
-!     ##########################
-INTERFACE
-      SUBROUTINE WRITESURF_WATFLUX_SBL_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-
-END SUBROUTINE WRITESURF_WATFLUX_SBL_n
-!
-END INTERFACE
-END MODULE MODI_WRITESURF_WATFLUX_SBL_n
-!
-!     ####################################
-      SUBROUTINE WRITESURF_WATFLUX_SBL_n(HPROGRAM)
+!     #########
+      SUBROUTINE WRITESURF_WATFLUX_SBL_n(HPROGRAM,HWRITE)
 !     ####################################
 !
 !!****  *WRITE_WATFLUX_n* - writes WATFLUX fields
@@ -41,6 +28,7 @@ END MODULE MODI_WRITESURF_WATFLUX_SBL_n
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2003 
+!!      E. Martin   01/2012 avoid write of XUNDEF fields
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -48,10 +36,11 @@ END MODULE MODI_WRITESURF_WATFLUX_SBL_n
 !
 !
 !
-USE MODD_WATFLUX_n,          ONLY : LSBL
+USE MODD_WATFLUX_n,       ONLY : LSBL
 USE MODD_WATFLUX_SBL_n,   ONLY : NLVL, XZ, XU, XT, XQ, XTKE, XLMO, XP
 !
 USE MODI_WRITE_SURF
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -62,7 +51,8 @@ IMPLICIT NONE
 !              -------------------------
 !
 CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-
+CHARACTER(LEN=3),  INTENT(IN)  :: HWRITE   ! 'PREP' : does not write SBL XUNDEF fields
+!                                          ! 'ALL' : all fields are written
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -80,12 +70,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* flag to define if SBL is computed
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_WATFLUX_SBL_N:WRITESURF_WATFLUX_SBL_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_WATFLUX_SBL_N',0,ZHOOK_HANDLE)
 YRECFM='WAT_SBL'
 YCOMMENT='flag to use SBL levels'
 CALL WRITE_SURF(HPROGRAM,YRECFM,LSBL,IRESP,HCOMMENT=YCOMMENT)
 !
-IF (.NOT. LSBL .AND. LHOOK) CALL DR_HOOK('MODI_WRITESURF_WATFLUX_SBL_N:WRITESURF_WATFLUX_SBL_N',1,ZHOOK_HANDLE)
+IF (.NOT. LSBL .AND. LHOOK) CALL DR_HOOK('WRITESURF_WATFLUX_SBL_N',1,ZHOOK_HANDLE)
 IF (.NOT. LSBL) RETURN
 !
 !* number of levels
@@ -102,52 +92,56 @@ DO JLAYER=1,NLVL
   CALL WRITE_SURF(HPROGRAM,YRECFM,XZ(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
 END DO
 !
-!* wind in SBL
+IF (HWRITE/='PRE') THEN
+  !
+  !* wind in SBL
+  !
+  DO JLAYER=1,NLVL
+    WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_U',JLAYER,'    '
+    YCOMMENT='wind at SBL levels (m/s)'
+    CALL WRITE_SURF(HPROGRAM,YRECFM,XU(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
+  END DO
+  !
+  !* temperature in SBL
+  !
+  DO JLAYER=1,NLVL
+    WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_T',JLAYER,'    '
+    YCOMMENT='temperature at SBL levels (K)'
+    CALL WRITE_SURF(HPROGRAM,YRECFM,XT(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
+  END DO
+  !
+  !* humidity in SBL
+  !
+  DO JLAYER=1,NLVL
+    WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_Q',JLAYER,'    '
+    YCOMMENT='humidity at SBL levels (kg/m3)'
+    CALL WRITE_SURF(HPROGRAM,YRECFM,XQ(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
+  END DO
+  !
+  !* Tke in SBL
+  !
+  DO JLAYER=1,NLVL
+    WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_E',JLAYER,'    '
+    YCOMMENT='Tke at SBL levels (m2/s2)'
+    CALL WRITE_SURF(HPROGRAM,YRECFM,XTKE(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
+  END DO
+  !
+  !* Monin-Obhukov length
+  !
+  YRECFM='WAT_SBL_LMO     '
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XLMO(:),IRESP,HCOMMENT=YCOMMENT)
+  !
+  !* Air pressure in SBL
+  !
+  DO JLAYER=1,NLVL
+    WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_P',JLAYER,'    '
+    YCOMMENT='Pressure at SBL levels (Pa)'
+    CALL WRITE_SURF(HPROGRAM,YRECFM,XP(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
+  END DO
+  !
+ENDIF
 !
-DO JLAYER=1,NLVL
-  WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_U',JLAYER,'    '
-  YCOMMENT='wind at SBL levels (m/s)'
-  CALL WRITE_SURF(HPROGRAM,YRECFM,XU(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
-END DO
-!
-!* temperature in SBL
-!
-DO JLAYER=1,NLVL
-  WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_T',JLAYER,'    '
-  YCOMMENT='temperature at SBL levels (K)'
-  CALL WRITE_SURF(HPROGRAM,YRECFM,XT(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
-END DO
-!
-!* humidity in SBL
-!
-DO JLAYER=1,NLVL
-  WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_Q',JLAYER,'    '
-  YCOMMENT='humidity at SBL levels (kg/m3)'
-  CALL WRITE_SURF(HPROGRAM,YRECFM,XQ(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
-END DO
-!
-!* Tke in SBL
-!
-DO JLAYER=1,NLVL
-  WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_E',JLAYER,'    '
-  YCOMMENT='Tke at SBL levels (m2/s2)'
-  CALL WRITE_SURF(HPROGRAM,YRECFM,XTKE(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
-END DO
-!
-!* Monin-Obhukov length
-!
-YRECFM='WAT_SBL_LMO     '
-CALL WRITE_SURF(HPROGRAM,YRECFM,XLMO(:),IRESP,HCOMMENT=YCOMMENT)
-!
-!* Air pressure in SBL
-!
-DO JLAYER=1,NLVL
-  WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_P',JLAYER,'    '
-  YCOMMENT='Pressure at SBL levels (Pa)'
-  CALL WRITE_SURF(HPROGRAM,YRECFM,XP(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
-END DO
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_WATFLUX_SBL_N:WRITESURF_WATFLUX_SBL_N',1,ZHOOK_HANDLE)
-!
+IF (LHOOK) CALL DR_HOOK('WRITESURF_WATFLUX_SBL_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

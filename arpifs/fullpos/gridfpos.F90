@@ -39,13 +39,13 @@ SUBROUTINE GRIDFPOS(LDCFU,LDXFU,LDLAG)
 
 !     MODIFICATIONS.
 !     --------------
-!      R. El Khatib : 01-08-07 Pruning options
 !      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !      R. El Khatib : 03-04-17 Fullpos improvemnts
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib : 05-03-23 Option to subcontract surface field transformation to SURFEX
 !      K. Yessad : 28-02-2007 DM-features optimisations in FULL-POS
 !      K. Yessad (oct 2010): multi-linear interpolations.
+!      K. Yessad (dec 2011): call directly SCAN2M.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -106,7 +106,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fpmodxfu.intfb.h"
 #include "maxgpfv.intfb.h"
 #include "pregpfpos.intfb.h"
-#include "scan2h.intfb.h"
+#include "scan2m.intfb.h"
 #include "sufpsc2b.intfb.h"
 #include "sufpsuw.intfb.h"
 #include "wrhfp.intfb.h"
@@ -273,8 +273,8 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
       WRITE(NULOUT,9990) 'NSTAGFPB ',SIZE(NSTAGFPB),SHAPE(NSTAGFPB)
       WRITE(NULOUT,9990) 'GFPBUF   ',SIZE(GFPBUF),SHAPE(GFPBUF)
     ENDIF
-    WRITE(NULOUT,'('' NSTEP ='',I6,'' SCAN2H  '',A5)') NSTEP,CLCONF(3:7)
-    CALL SCAN2H(CLCONF)
+    WRITE(NULOUT,'('' NSTEP ='',I6,'' SCAN2M  '',A5)') NSTEP,CLCONF(3:7)
+    CALL SCAN2M(CLCONF)
 
 !*       5.3 Biperiodicizations
 
@@ -350,8 +350,8 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
       WRITE(NULOUT,9990) 'NSTAHFPB ',SIZE(NSTAHFPB),SHAPE(NSTAHFPB)
       WRITE(NULOUT,9990) 'HFPBUF   ',SIZE(HFPBUF),SHAPE(HFPBUF)
     ENDIF
-    WRITE(NULOUT,'('' NSTEP ='',I6,'' SCAN2H  '',A5)') NSTEP,CLCONF(3:7)
-    CALL SCAN2H(CLCONF)
+    WRITE(NULOUT,'('' NSTEP ='',I6,'' SCAN2M  '',A5)') NSTEP,CLCONF(3:7)
+    CALL SCAN2M(CLCONF)
   
 !*       6.3 Biperiodicization
 

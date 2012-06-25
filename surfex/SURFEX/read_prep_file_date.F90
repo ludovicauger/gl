@@ -1,29 +1,4 @@
-!   #########################
-    MODULE MODI_READ_PREP_FILE_DATE
-!   #########################
-!
-INTERFACE
-!
-SUBROUTINE READ_PREP_FILE_DATE(HPROGRAM,HFILE,HFILETYPE,TPTIME,KLUOUT)
-!
-!*      0.1    declarations of arguments
-!
-USE MODD_TYPE_DATE_SURF
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=28),  INTENT(IN)  :: HFILE     ! name of file
-CHARACTER(LEN=6),   INTENT(IN)  :: HFILETYPE ! file type
-TYPE (DATE_TIME),   INTENT(OUT) :: TPTIME    ! grib date and time
-INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-!
-END SUBROUTINE READ_PREP_FILE_DATE
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_READ_PREP_FILE_DATE
-!     #################################################################################
+!     #########
 SUBROUTINE READ_PREP_FILE_DATE(HPROGRAM,HFILE,HFILETYPE,TPTIME,KLUOUT)
 !     #################################################################################
 !
@@ -51,12 +26,14 @@ SUBROUTINE READ_PREP_FILE_DATE(HPROGRAM,HFILE,HFILETYPE,TPTIME,KLUOUT)
 !
 !
 USE MODD_TYPE_DATE_SURF
+USE MODD_IO_BUFF_n, ONLY : CREC, NREC
 !
 USE MODI_PREP_GRIB_GRID
 USE MODI_READ_BUFFER
 USE MODI_OPEN_AUX_IO_SURF
 USE MODI_READ_SURF
 USE MODI_CLOSE_AUX_IO_SURF
+!
 !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -74,6 +51,8 @@ INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
 !
 !*      0.2    declarations of local variables
 !
+CHARACTER(LEN=16), DIMENSION(3000) :: HREC   ! list of records already read/written
+INTEGER                            :: IREC
 CHARACTER(LEN=6)              :: YINMODEL  ! model from which GRIB file originates
 CHARACTER(LEN=10)             :: YGRIDTYPE ! Grid type
 INTEGER                       :: IRESP     ! Error code after redding
@@ -84,16 +63,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*      1.     Reading date in a grib file
 !              --------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_FILE_DATE:READ_PREP_FILE_DATE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PREP_FILE_DATE',0,ZHOOK_HANDLE)
 IF(HFILETYPE=='GRIB  ') THEN
 !
   CALL PREP_GRIB_GRID(HFILE,KLUOUT,YINMODEL,YGRIDTYPE,TPTIME)
 !
-ELSE IF(HFILETYPE=='MESONH' .OR. HFILETYPE=='LFI   ') THEN
+ELSE IF(HFILETYPE=='MESONH' .OR. HFILETYPE=='LFI   ' .OR. HFILETYPE=='ASCII ') THEN
 !
+  HREC = CREC
+  IREC = NREC
   CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'FULL  ')
   CALL READ_SURF(HFILETYPE,'DTCUR           ',TPTIME,IRESP)
   CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
+  CREC = HREC
+  NREC = IREC
 !
 ELSE IF(HFILETYPE=='BUFFER') THEN
 !
@@ -108,7 +91,7 @@ ELSE
   WRITE(UNIT=KLUOUT,  FMT='("FILETYPE =",A6,"NOT SUPPORTED")') HFILETYPE 
 !
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_FILE_DATE:READ_PREP_FILE_DATE',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PREP_FILE_DATE',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 END SUBROUTINE READ_PREP_FILE_DATE

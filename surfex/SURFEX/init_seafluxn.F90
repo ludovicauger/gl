@@ -1,12 +1,12 @@
 !     #############################################################
       SUBROUTINE INIT_SEAFLUX_n(HPROGRAM,HINIT,                            &
-                                 KI,KSV,KSW,                                &
-                                 HSV,PCO2,PRHOA,                            &
-                                 PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
-                                 PEMIS,PTSRAD,                              &
-                                 KYEAR, KMONTH,KDAY, PTIME,                 &
-                                 HATMFILE,HATMFILETYPE,                     &
-                                 HTEST                                      ) 
+                                  KI,KSV,KSW,                                &
+                                  HSV,PCO2,PRHOA,                            &
+                                  PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
+                                  PEMIS,PTSRAD,                              &
+                                  KYEAR, KMONTH,KDAY, PTIME,                 &
+                                  HATMFILE,HATMFILETYPE,                     &
+                                  HTEST                                      )  
 !     #############################################################
 !
 !!****  *INIT_SEAFLUX_n* - routine to initialize SEAFLUX
@@ -38,6 +38,7 @@
 !!      Modified    01/2006 : sea flux parameterization.
 !!                  01/2008 : coupling with 1D ocean
 !!      B. Decharme 08/2009 : specific treatment for sea/ice in the Earth System Model 
+!!      B. Decharme 07/2011 : read pgd+prep 
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -49,28 +50,27 @@ USE MODD_READ_NAMELIST,  ONLY : LNAM_READ
 USE MODD_CSTS,           ONLY : XTTS
 USE MODD_SNOW_PAR,       ONLY : XZ0HSN
 USE MODD_SEAFLUX_n,      ONLY : XCOVER, XDIR_ALB, XSCA_ALB,    &
-                                 XEMIS, XSST, XTICE, CSEA_FLUX, &
-                                 CSEA_ALB, LPWG,LPRECIP,LPWEBB, &
-                                 XTSTEP, XOUT_TSTEP, TTIME,     &
-                                 NGRVWAVES, XSST_INI, LSBL,     &
-                                 XZ0, XZ0H, XUMER, XVMER,       &
-                                 XICHCE, CINTERPOL_SST,         &
-                                 LINTERPOL_SST, XICE_ALB 
+                                  XEMIS, XSST, XTICE, CSEA_FLUX, &
+                                  CSEA_ALB, LPWG,LPRECIP,LPWEBB, &
+                                  XTSTEP, XOUT_TSTEP, TTIME,     &
+                                  NGRVWAVES, XSST_INI, LSBL,     &
+                                  XZ0, XZ0H, XUMER, XVMER,       &
+                                  XICHCE, CINTERPOL_SST,         &
+                                  LINTERPOL_SST, XICE_ALB  
 USE MODD_OCEAN_n,        ONLY : LPROGSST,NTIME_COUPLING,LMERCATOR,LCURRENT
 USE MODD_DIAG_SEAFLUX_n, ONLY : N2M, LSURF_BUDGET, LRAD_BUDGET, XDIAG_TSTEP, L2M_MIN_ZS, &
-                                 LCOEF, LSURF_VARS, LSURF_BUDGETC, LRESET_BUDGETC 
+                                  LCOEF, LSURF_VARS, LSURF_BUDGETC, LRESET_BUDGETC  
 USE MODD_DIAG_OCEAN_n,   ONLY : LDIAG_OCEAN
 USE MODD_CH_SEAFLUX_n,   ONLY : XDEP, CCH_DRY_DEP, CSV, CCH_NAMES, &
-                                 NBEQ, NSV_CHSBEG, NSV_CHSEND,  &
-                                 NAEREQ, NSV_AERBEG, NSV_AEREND, CAER_NAMES,&
-                                 NSV_DSTBEG, NSV_DSTEND, NDSTEQ, CDSTNAMES,&
-                                 NSV_SLTBEG, NSV_SLTEND, NSLTEQ, CSLTNAMES 
+                                  NBEQ, NSV_CHSBEG, NSV_CHSEND,  &
+                                  NAEREQ, NSV_AERBEG, NSV_AEREND, CAER_NAMES,&
+                                  NSV_DSTBEG, NSV_DSTEND, NDSTEQ, CDSTNAMES,&
+                                  NSV_SLTBEG, NSV_SLTEND, NSLTEQ, CSLTNAMES  
 USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
 USE MODD_CHS_AEROSOL,    ONLY: LVARSIGI, LVARSIGJ
 USE MODD_DST_SURF,       ONLY: LVARSIG, CDSTYN, NDSTMDE, NDST_MDEBEG, LRGFIX_DST
 USE MODD_SLT_SURF,       ONLY: LVARSIG_SLT, CSLTYN, NSLTMDE, NSLT_MDEBEG, LRGFIX_SLT
 !
-USE MODI_ALBEDO_TA96
 USE MODI_INIT_IO_SURF_n
 USE MODI_DEFAULT_SLT_n
 USE MODI_DEFAULT_CH_DEP
@@ -86,7 +86,7 @@ USE MODI_END_IO_SURF_n
 USE MODI_GET_LUOUT
 USE MODI_READ_SURF
 USE MODI_READ_SEAFLUX_DATE
-USE MODI_READ_NAMELIST_PREP_SEAFLUX_n
+USE MODI_READ_NAM_PREP_SEAFLUX_n
 USE MODI_CH_INIT_NAMES
 USE MODI_DST_INIT_NAMES
 USE MODI_DST_INIT_MODES
@@ -94,9 +94,14 @@ USE MODI_SLT_INIT_NAMES
 USE MODI_SLT_INIT_MODES
 USE MODI_PREP_CTRL_SEAFLUX
 USE MODI_UPDATE_RAD_SEAWAT
+USE MODI_READ_SEAFLUX_SBL_n
+USE MODI_ABOR1_SFX
+!
+USE MODI_SET_SURFEX_FILEIN
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
 !
 IMPLICIT NONE
 !
@@ -156,8 +161,6 @@ PSCA_ALB = XUNDEF
 PEMIS    = XUNDEF
 PTSRAD   = XUNDEF
 !
-CALL INI_DATA_COVER(HPROGRAM)
-!
 LMERCATOR = .FALSE.
 LCURRENT  = .FALSE.
 !
@@ -170,14 +173,14 @@ IF (LNAM_READ) THEN
  !      
  
  CALL DEFAULT_SEAFLUX(XTSTEP,XOUT_TSTEP,CSEA_ALB,CSEA_FLUX,LPWG,       &
-                       LPRECIP,LPWEBB,NGRVWAVES,LPROGSST,NTIME_COUPLING,&
-                       XICHCE,CINTERPOL_SST          ) 
+                        LPRECIP,LPWEBB,NGRVWAVES,LPROGSST,NTIME_COUPLING,&
+                        XICHCE,CINTERPOL_SST          )  
  !                     
  CALL DEFAULT_CH_DEP(CCH_DRY_DEP) 
  CALL DEFAULT_SLT_n
  !            
  CALL DEFAULT_DIAG_SEAFLUX(N2M,LSURF_BUDGET,LRAD_BUDGET,XDIAG_TSTEP, &
-                            LSURF_BUDGETC,LRESET_BUDGETC              ) 
+                             LSURF_BUDGETC,LRESET_BUDGETC              )  
 
 ENDIF
 !
@@ -212,8 +215,8 @@ SELECT CASE (HINIT)
 
   CASE ('PRE')
     CALL PREP_CTRL_SEAFLUX(N2M,LSURF_BUDGET,L2M_MIN_ZS,LRAD_BUDGET,LCOEF,LSURF_VARS,&
-                            LDIAG_OCEAN,ILUOUT,LSURF_BUDGETC )
-    IF (LNAM_READ) CALL READ_NAMELIST_PREP_SEAFLUX_n(HPROGRAM)      
+                             LDIAG_OCEAN,ILUOUT,LSURF_BUDGETC ) 
+    IF (LNAM_READ) CALL READ_NAM_PREP_SEAFLUX_n(HPROGRAM)      
     CALL READ_SEAFLUX_DATE(HPROGRAM,HINIT,ILUOUT,HATMFILE,HATMFILETYPE,KYEAR,KMONTH,KDAY,PTIME,TTIME)
 
   CASE DEFAULT
@@ -222,25 +225,35 @@ SELECT CASE (HINIT)
     CALL END_IO_SURF_n(HPROGRAM)
 END SELECT
 !
+!-----------------------------------------------------------------------------------------------------
+! READ PGD FILE
+!-----------------------------------------------------------------------------------------------------
+!
 !         Initialisation for IO
 !
+CALL SET_SURFEX_FILEIN(HPROGRAM,'PGD ') ! change input file name to pgd name
 CALL INIT_IO_SURF_n(HPROGRAM,'SEA   ','SEAFLX','READ ')
 !
 !         Reading of the fields
 !
 CALL READ_PGD_SEAFLUX_n(HPROGRAM)
 !
+CALL END_IO_SURF_n(HPROGRAM)
+CALL SET_SURFEX_FILEIN(HPROGRAM,'PREP') ! restore input file name
 !-------------------------------------------------------------------------------
 !
 !* if only physiographic fields are to be initialized, stop here.
 !
 IF (HINIT/='ALL') THEN
-  CALL END_IO_SURF_n(HPROGRAM)
   IF (LHOOK) CALL DR_HOOK('INIT_SEAFLUX_N',1,ZHOOK_HANDLE)
   RETURN
 END IF
 !
 !-------------------------------------------------------------------------------
+!
+!         Initialisation for IO
+!
+CALL INIT_IO_SURF_n(HPROGRAM,'SEA   ','SEAFLX','READ ')
 !
 !*       2.     Prognostic fields:
 !               ----------------
@@ -304,7 +317,7 @@ XSCA_ALB = 0.0
 XEMIS    = 0.0
 !
 CALL UPDATE_RAD_SEAWAT(CSEA_ALB,XSST,PZENITH,XTTS,XEMIS,XDIR_ALB,&
-                        XSCA_ALB,PDIR_ALB,PSCA_ALB,PEMIS,PTSRAD   ) 
+                         XSCA_ALB,PDIR_ALB,PSCA_ALB,PEMIS,PTSRAD   )  
 !
 !-------------------------------------------------------------------------------
 !
@@ -321,9 +334,9 @@ CALL READ_SEAFLUX_SBL_n(HPROGRAM)
 IF (KSV /= 0) THEN
   ALLOCATE(CSV(KSV))
   CALL CH_INIT_NAMES(ILUOUT,HSV,NBEQ,NAEREQ,CSV,&
-                      NSV_CHSBEG,NSV_CHSEND, &
-                      NSV_AERBEG, NSV_AEREND,&
-                      LVARSIGI, LVARSIGJ) 
+                       NSV_CHSBEG,NSV_CHSEND, &
+                       NSV_AERBEG, NSV_AEREND,&
+                       LVARSIGI, LVARSIGJ)  
 
   IF (NBEQ > 0 ) THEN
     ALLOCATE(CCH_NAMES(NBEQ))
@@ -340,52 +353,52 @@ IF (KSV /= 0) THEN
   END IF
 
    CALL DST_INIT_NAMES(         &
-         ILUOUT,                   &!I [idx] index of writing unit
-         HSV,                     &!I [char] list of scalar variables
-         NDSTEQ,                  &!O [nbr] number of dust related tracers
-         NSV_DSTBEG,              &!O [idx] first dust related scalar variable
-         NSV_DSTEND,              &!O [idx] last dust related scalar variable
-         LVARSIG,                 &!O type of standard deviation (fixed or variable)
-         LRGFIX_DST,              &!O type of mean radius (fixed or variable)        
-         CDSTYN                  &!O [char] Y/N, are dust related scalars present?
-         ) 
+          ILUOUT,                   &!I [idx] index of writing unit
+          HSV,                     &!I [char] list of scalar variables
+          NDSTEQ,                  &!O [nbr] number of dust related tracers
+          NSV_DSTBEG,              &!O [idx] first dust related scalar variable
+          NSV_DSTEND,              &!O [idx] last dust related scalar variable
+          LVARSIG,                 &!O type of standard deviation (fixed or variable)
+          LRGFIX_DST,              &!O type of mean radius (fixed or variable)        
+          CDSTYN                  &!O [char] Y/N, are dust related scalars present?
+          )  
 
     IF (NDSTEQ >=1) THEN
    CALL DST_INIT_MODES(         &
-         NDSTEQ,                   &!I [nbr] number of dust related variables in scalar list
-         NSV_DSTBEG,              &!I [idx] index of first dust related variable in scalar list
-         NSV_DSTEND,              &!I [idx] index of last dust related variable in scalar list
-         LVARSIG,                 &!I type of standard deviation (fixed or variable)
-         LRGFIX_DST,              &!I type of mean radius (fixed or variable)        
-         NDST_MDEBEG,             &!O [idx] index of mass for first mode in scalar list
-         NDSTMDE                 &!O [nbr] number of modes to be transported
-         ) 
+          NDSTEQ,                   &!I [nbr] number of dust related variables in scalar list
+          NSV_DSTBEG,              &!I [idx] index of first dust related variable in scalar list
+          NSV_DSTEND,              &!I [idx] index of last dust related variable in scalar list
+          LVARSIG,                 &!I type of standard deviation (fixed or variable)
+          LRGFIX_DST,              &!I type of mean radius (fixed or variable)        
+          NDST_MDEBEG,             &!O [idx] index of mass for first mode in scalar list
+          NDSTMDE                 &!O [nbr] number of modes to be transported
+          )  
      IF(.NOT. ASSOCIATED(CDSTNAMES)) ALLOCATE (CDSTNAMES(NDSTEQ))
      CDSTNAMES(:) = HSV(NSV_DSTBEG:NSV_DSTEND)
     END IF
 
 
    CALL SLT_INIT_NAMES(         &
-         ILUOUT,                   &!I [idx] index of writing unit
-         HSV,                     &!I [char] list of scalar variables
-         NSLTEQ,                  &!O [nbr] number of sea salt related tracers
-         NSV_SLTBEG,              &!O [idx] first sea salt related scalar variable
-         NSV_SLTEND,              &!O [idx] last sea salt related scalar variable
-         LVARSIG_SLT,             &!O type of standard deviation (fixed or variable)
-         LRGFIX_SLT,              &!O type of mean radius (fixed or variable)        
-         CSLTYN                  &!O [char] Y/N, are sea salt related scalars present?
-         ) 
+          ILUOUT,                   &!I [idx] index of writing unit
+          HSV,                     &!I [char] list of scalar variables
+          NSLTEQ,                  &!O [nbr] number of sea salt related tracers
+          NSV_SLTBEG,              &!O [idx] first sea salt related scalar variable
+          NSV_SLTEND,              &!O [idx] last sea salt related scalar variable
+          LVARSIG_SLT,             &!O type of standard deviation (fixed or variable)
+          LRGFIX_SLT,              &!O type of mean radius (fixed or variable)        
+          CSLTYN                  &!O [char] Y/N, are sea salt related scalars present?
+          )  
 
     IF (NSLTEQ >=1) THEN
    CALL SLT_INIT_MODES(         &
-         NSLTEQ,                   &!I [nbr] number of sea salt related variables in scalar list
-         NSV_SLTBEG,              &!I [idx] index of first sea salt related variable in scalar list
-         NSV_SLTEND,              &!I [idx] index of last sea salt related variable in scalar list
-         LVARSIG_SLT,             &!I type of standard deviation (fixed or variable)
-         LRGFIX_SLT,              &!I type of mean radius (fixed or variable)        
-         NSLT_MDEBEG,             &!O [idx] index of mass for first mode in scalar list
-         NSLTMDE                 &!O [nbr] number of modes to be transported
-         ) 
+          NSLTEQ,                   &!I [nbr] number of sea salt related variables in scalar list
+          NSV_SLTBEG,              &!I [idx] index of first sea salt related variable in scalar list
+          NSV_SLTEND,              &!I [idx] index of last sea salt related variable in scalar list
+          LVARSIG_SLT,             &!I type of standard deviation (fixed or variable)
+          LRGFIX_SLT,              &!I type of mean radius (fixed or variable)        
+          NSLT_MDEBEG,             &!O [idx] index of mass for first mode in scalar list
+          NSLTMDE                 &!O [nbr] number of modes to be transported
+          )  
      IF(.NOT. ASSOCIATED(CSLTNAMES)) ALLOCATE (CSLTNAMES(NSLTEQ))
      CSLTNAMES(:) = HSV(NSV_SLTBEG:NSV_SLTEND)
     END IF

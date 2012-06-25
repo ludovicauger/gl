@@ -5,6 +5,7 @@
 !############################################################################
 !############################################################################
 !############################################################################
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -14,7 +15,7 @@ CONTAINS
 !############################################################################
 !     ####################################################################
       SUBROUTINE PUT_GRIDTYPE_CARTESIAN(PGRID_PAR,PLAT0,PLON0,         &
-                                         KIMAX,KJMAX,PX,PY,PDX,PDY      ) 
+                                          KIMAX,KJMAX,PX,PY,PDX,PDY      )  
 !     ####################################################################
 !
 !!****  *PUT_GRIDTYPE_CARTESIAN* - routine to store in PGRID_PAR the horizontal grid
@@ -73,7 +74,7 @@ END SUBROUTINE PUT_GRIDTYPE_CARTESIAN
 !############################################################################
 !     ####################################################################
       SUBROUTINE GET_GRIDTYPE_CARTESIAN(PGRID_PAR,PLAT0,PLON0,           &
-                                         KIMAX,KJMAX,PX,PY,PDX,PDY,KL     ) 
+                                          KIMAX,KJMAX,PX,PY,PDX,PDY,KL     )  
 !     ####################################################################
 !
 !!****  *GET_GRIDTYPE_CARTESIAN* - routine to get from PGRID_PAR the horizontal grid

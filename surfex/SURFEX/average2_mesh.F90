@@ -1,18 +1,4 @@
-!     #########################
-      MODULE MODI_AVERAGE2_MESH
-!     #########################
-INTERFACE
-      SUBROUTINE AVERAGE2_MESH(PPGDARRAY)
-      
-!
-REAL,    DIMENSION(:), INTENT(INOUT) :: PPGDARRAY ! Mesonh field
-!
-END SUBROUTINE AVERAGE2_MESH
-END INTERFACE
-END MODULE MODI_AVERAGE2_MESH
-!
-!
-!     #########################################
+!     #########
       SUBROUTINE AVERAGE2_MESH(PPGDARRAY)
 !     #########################################
 !
@@ -41,6 +27,7 @@ END MODULE MODI_AVERAGE2_MESH
 USE MODD_PGDWORK,        ONLY : NSIZE, XSUMVAL, CATYPE
 USE MODD_DATA_COVER_PAR, ONLY : XCDREF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -57,7 +44,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_AVERAGE2_MESH:AVERAGE2_MESH',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('AVERAGE2_MESH',0,ZHOOK_HANDLE)
 SELECT CASE (CATYPE)
 
   CASE ('ARI')
@@ -76,7 +63,7 @@ SELECT CASE (CATYPE)
   ENDWHERE
 
 END SELECT
-IF (LHOOK) CALL DR_HOOK('MODI_AVERAGE2_MESH:AVERAGE2_MESH',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('AVERAGE2_MESH',1,ZHOOK_HANDLE)
 
 !-------------------------------------------------------------------------------
 !

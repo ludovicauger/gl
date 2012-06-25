@@ -29,7 +29,11 @@ SUBROUTINE FPHOR12(KFLD,KST,KEND,PROW,KFLDROW,KFPROMA,KORR,PSEA,&
 !        - option 6 is usually for normed fields :
 !                   The output field is filtered in order to remain between
 !                   a minimum value and a maximum value.
-
+!        - option 7 is usually for snow cover :
+!                   The output field is filtered in order to remain above
+!                   zero.Then it is reset to zero over sea, but contradictory to 
+!                   option 2 no threshold on surface temperature is used.
+!
 !**   INTERFACE.
 !     ----------
 !       *CALL* *FPHOR12*
@@ -79,6 +83,7 @@ SUBROUTINE FPHOR12(KFLD,KST,KEND,PROW,KFLDROW,KFPROMA,KORR,PSEA,&
 !     --------------
 !      R. El Khatib 03-04-23 merge KCOR=10, 8 and 3 => new KCOR=3 + remove KORR=9
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        T. Aspelien  11-04-11 Added option 7 for snow
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -138,6 +143,10 @@ CASE (5)
 CASE (6)
   DO JFP=KST,KEND
     PROW(JFP,KFLD)=MIN(PMAX(JFP),MAX(PMIN(JFP),PROW(JFP,KFLD)))
+  ENDDO
+CASE (7)
+  DO JFP=KST,KEND
+    PROW(JFP,KFLD) = PSCAL(JFP)*MAX(0.0_JPRB,PROW(JFP,KFLD))*PLSM(JFP)
   ENDDO
 CASE DEFAULT
   CALL ABOR1(' FPHOR12 : INTERNAL ERROR ON KORR')

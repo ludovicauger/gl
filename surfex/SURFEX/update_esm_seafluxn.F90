@@ -37,9 +37,10 @@
 !
 USE MODD_CSTS,           ONLY : XTTS
 USE MODD_SEAFLUX_n,      ONLY : XDIR_ALB, XSCA_ALB,   &
-                                 XEMIS, XSST, CSEA_ALB 
+                                  XEMIS, XSST, CSEA_ALB  
 !
 USE MODI_UPDATE_RAD_SEAWAT
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -73,7 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('UPDATE_ESM_SEAFLUX_N',0,ZHOOK_HANDLE)
 CALL UPDATE_RAD_SEAWAT(CSEA_ALB,XSST,PZENITH,XTTS,XEMIS,XDIR_ALB,&
-                        XSCA_ALB,PDIR_ALB,PSCA_ALB,PEMIS,PTSRAD   ) 
+                         XSCA_ALB,PDIR_ALB,PSCA_ALB,PEMIS,PTSRAD   )  
 IF (LHOOK) CALL DR_HOOK('UPDATE_ESM_SEAFLUX_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------

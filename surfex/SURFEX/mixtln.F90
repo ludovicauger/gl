@@ -1,19 +1,4 @@
-MODULE MODI_MIXTL_n
-  INTERFACE 
-    SUBROUTINE MIXTL_n(PFSOL,PFNSOL,PSFTEAU,PSFU,PSFV,PSEATEMP)
-!
-REAL, DIMENSION(:)  ,INTENT(IN)       :: PFSOL   ! solar flux (W/m2)
-REAL, DIMENSION(:)  ,INTENT(IN)       :: PFNSOL  ! non solar flux (W/m2)
-REAL, DIMENSION(:)  ,INTENT(IN)       :: PSFTEAU ! fresh water flux(kg/m2/s)
-REAL, DIMENSION(:)  ,INTENT(IN)       :: PSFU    ! zonal stress (Pa)
-REAL, DIMENSION(:)  ,INTENT(IN)       :: PSFV    ! meridian stress (Pa)
-!
-REAL, DIMENSION(:)  ,INTENT(OUT)    :: PSEATEMP! sea surface temperature (K)
-!
-    END SUBROUTINE MIXTL_n
-  END INTERFACE 
-END MODULE MODI_MIXTL_n
-!############################################################################
+!     #########
     SUBROUTINE MIXTL_n(PFSOL,PFNSOL,PSFTEAU,PSFU,PSFV,PSEATEMP)
 !     #######################################################################
 !
@@ -58,6 +43,7 @@ USE MODD_OCEAN_n
 USE MODD_OCEAN_GRID_n
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
+!
 !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -110,16 +96,16 @@ REAL :: ZT1, ZT2, ZT3, ZS1, ZS2
 !
 INTEGER :: BINF,BSUP
 INTEGER :: J,JJ,JPT,JIN,IKHML
-!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
 !----------------------------------------------------------------------------
 !       1.     Initializations
 !__________________________________________________________________________
 !Take account of an horizontale advection
-IF (LHOOK) CALL DR_HOOK('MODI_MIXTL_N:MIXTL_N',0,ZHOOK_HANDLE)
 
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MIXTL_N',0,ZHOOK_HANDLE)
 BINF=NOCKMIN+1
 BSUP=NOCKMAX
 !
@@ -155,17 +141,17 @@ DO JPT=1,SIZE(PFSOL)
   ZF=4.*XPI*SIN(ZLAT*XPI/180.)/86400.
 
   ZSEAHMO=0.
-  DO J=BINF,BSUP
+  DO J=BINF-1,BSUP
     ZSEAT(J)=XSEAT(JPT,J)
     ZSEAS(J)=XSEAS(JPT,J)
     ZSEAU(J)=XSEAU(JPT,J)
     ZSEAV(J)=XSEAV(JPT,J)    
     ZSEAE(J)=XSEAE(JPT,J)
-    IF (ZSEAE(J)>=(ZEMIN*SQRT(2.))) ZSEAHMO=ZSEAHMO-XDZ1(J)
+    IF (J>=BINF .AND. ZSEAE(J)>=(ZEMIN*SQRT(2.))) ZSEAHMO=ZSEAHMO-XDZ1(J)
   ENDDO
 
  !precalculation of DRHO
-  DO J=BINF,BSUP
+  DO J=BINF-1,BSUP
     ZU(J)=0.
     ZV(J)=0.
     ZT(J)=0.
@@ -195,7 +181,6 @@ DO JPT=1,SIZE(PFSOL)
     IF ((ZTEST==0.).AND.(ZSEAE(J)>=ZSEUIL)) THEN
       IKHML=J
       ZTEST=1.
-      EXIT
     ENDIF
   ENDDO
   DO J=IKHML,BSUP-1
@@ -300,7 +285,7 @@ DO JPT=1,SIZE(PFSOL)
   ZYS(BINF)=ZSEAS(BINF) + XOCEAN_TSTEP * ( ZSEAS(BINF)*ZSFTEAU      / XDZ2(BINF) + ADVS(BINF)) 
   ZUC(BINF,1)=ZSEAU(BINF)*(1.,0.)+ZSEAV(BINF)*(0.,1.)
   ZYU(BINF)=ZUC(BINF,1) + XOCEAN_TSTEP * ( ZUC(BINF,1) * ZF*(1-XGAMA) * (0.,-1.) - &
-            (ZSFU*(1.,0.) + ZSFV*(0.,1.))/XDZ2(BINF)/XRHOSW + ADVU(BINF)*(1.,0.) + ADVV(BINF)*(0.,1.) )
+             (ZSFU*(1.,0.) + ZSFV*(0.,1.))/XDZ2(BINF)/XRHOSW + ADVU(BINF)*(1.,0.) + ADVV(BINF)*(0.,1.) ) 
 !wt, ws, wu from OMT, OMS, OMU, ZY
   ZWT(BINF) = ZOMT(BINF)*ZYT(BINF)
   ZWS(BINF) = ZOMS(BINF)*ZYS(BINF)
@@ -320,8 +305,8 @@ DO JPT=1,SIZE(PFSOL)
   ZOME(BINF) = 1./ZB2(BINF)
 !Y3 coef at NOCKMIN
   ZYE(BINF)=ZSEAE(BINF) + XOCEAN_TSTEP * &
-            (0.5 * (ZSEAE(BINF)**2/ZLE(BINF)/XZCE + ZPTH(BINF) + ZPDY(BINF)) &
-            + ZEWS/XDZ1(BINF) + ADVE(BINF))
+             (0.5 *ZSEAE(BINF)**2/ZLE(BINF)/XZCE &
+             + ZEWS/XDZ1(BINF) + ADVE(BINF)) + ZPTH(BINF) + ZPDY(BINF) 
 !WE from OME and Y3
   ZWE(BINF) = ZOME(BINF)*ZYE(BINF)
 
@@ -368,7 +353,7 @@ DO JPT=1,SIZE(PFSOL)
     ZB2(J)    = 1. - ZA2(J) - ZC2(J) + XOCEAN_TSTEP * ZSEAE(J) * (1./ZLE(J)/XZCE + 1./ZTRELAX)
 
     ZOME(J)   = 1. / (ZB2(J) - ZA2(J)*ZOME(J-1)*ZC2(J-1)) 
-    ZYE(J)    = ZSEAE(J) + XOCEAN_TSTEP * (0.5 * (ZSEAE(J)**2/ZLE(J)/XZCE + ZPTH(J) + ZPDY(J)) + ADVE(J))
+    ZYE(J)    = ZSEAE(J) + XOCEAN_TSTEP * (0.5 * ZSEAE(J)**2/ZLE(J)/XZCE + ADVE(J)) + ZPTH(J) + ZPDY(J)
     ZWE(J)    = ZOME(J) * (ZYE(J) - ZA2(J)*ZWE(J-1))
   ENDDO
 !
@@ -394,7 +379,7 @@ DO JPT=1,SIZE(PFSOL)
   ZA2(BSUP)= 0.
   ZB2(BSUP)=1. - ZA2(BSUP) + XOCEAN_TSTEP * ZSEAE(BSUP)/ZLE(BSUP)/XZCE
   ZOME(BSUP)=1./(ZB2(BSUP)-ZA2(BSUP)*ZOME(BSUP-1)*ZC2(BSUP-1))
-  ZYE(BSUP)    = ZSEAE(BSUP) + XOCEAN_TSTEP * (0.5 * (ZSEAE(BSUP)**2/ZLE(BSUP)/XZCE + ZPTH(BSUP)+ZPDY(BSUP)) + ADVE(BSUP)) 
+  ZYE(BSUP)    = ZSEAE(BSUP) + XOCEAN_TSTEP * (0.5 * ZSEAE(BSUP)**2/ZLE(BSUP)/XZCE + ADVE(BSUP)) + ZPTH(BSUP)+ZPDY(BSUP) 
   ZWE(BSUP)=ZOME(BSUP)*(ZYE(BSUP)-ZA(BSUP)*ZWE(BSUP-1))
 !
 !---------------------------------------------------------------------------------------------------
@@ -467,12 +452,21 @@ DO JPT=1,SIZE(PFSOL)
     XKMELM(JPT,J)=ZKMELM(J)
   ENDDO
 
+  DO J=BINF-1,BSUP
+    XSEAT(JPT,J)=ZSEAT(J)
+    XSEAS(JPT,J)=ZSEAS(J)
+    XSEAU(JPT,J)=ZSEAU(J)
+    XSEAV(JPT,J)=ZSEAV(J)    
+    XSEAE(JPT,J)=ZSEAE(J)
+  ENDDO
+
 ENDDO
+!  
+IF (LHOOK) CALL DR_HOOK('MIXTL_N',1,ZHOOK_HANDLE)
 !
 !!-------------------------------------------------------------------------------
 !!
 !ENDDO !end of iterations on sea surfex grid points
-IF (LHOOK) CALL DR_HOOK('MODI_MIXTL_N:MIXTL_N',1,ZHOOK_HANDLE)
 !!------------------------------------------------------------------------------
 !
 END SUBROUTINE MIXTL_n

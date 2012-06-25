@@ -20,16 +20,16 @@
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
 USE MODD_SURF_ATM, ONLY : XCISMIN, XVMODMIN, LALDTHRES, &
-                           LDRAG_COEF_ARP, LALDZ0H,      &
-                           LNOSOF, LRW_PRECIP,           &
-                           XEDB, XEDC, XEDD, XEDK,       &
-                           XUSURIC, XUSURID, XUSURICL,   &
-                           XVCHRNK, XVZ0CM, XDELTA_MAX,  &
-                           XRIMAX, LVERTSHIFT,           &
-                           LVZIUSTAR0_ARP, LRRGUST_ARP,  &
-                           XVZIUSTAR0,XRZHZ0M,           &
-                           XRRSCALE, XRRGAMMA,           &
-                           XUTILGUST,LCPL_ARP, LQVNPLUS 
+                            LDRAG_COEF_ARP, LALDZ0H,      &
+                            LNOSOF, LRW_PRECIP,           &
+                            XEDB, XEDC, XEDD, XEDK,       &
+                            XUSURIC, XUSURID, XUSURICL,   &
+                            XVCHRNK, XVZ0CM, XDELTA_MAX,  &
+                            XRIMAX, LVERTSHIFT,           &
+                            LVZIUSTAR0_ARP, LRRGUST_ARP,  &
+                            XVZIUSTAR0,XRZHZ0M,           &
+                            XRRSCALE, XRRGAMMA,           &
+                            XUTILGUST,LCPL_ARP, LQVNPLUS  
 !!
 !-----------------------------------------------------------------------------
 !
@@ -38,16 +38,16 @@ USE MODD_SURF_ATM, ONLY : XCISMIN, XVMODMIN, LALDTHRES, &
 IMPLICIT NONE
 SAVE
 NAMELIST /NAM_SURF_ATM/XCISMIN, XVMODMIN, LALDTHRES, &
-                        LDRAG_COEF_ARP, LALDZ0H,      &
-                        LNOSOF, LRW_PRECIP,           &
-                        XEDB, XEDC, XEDD, XEDK,       &
-                        XUSURIC, XUSURID, XUSURICL,   &
-                        XVCHRNK, XVZ0CM, XDELTA_MAX,  &
-                        XRIMAX, LVERTSHIFT,           &
-                        LVZIUSTAR0_ARP, LRRGUST_ARP,  &
-                        XVZIUSTAR0,XRZHZ0M,           &
-                        XRRSCALE, XRRGAMMA,           &
-                        XUTILGUST, LCPL_ARP, LQVNPLUS 
+                         LDRAG_COEF_ARP, LALDZ0H,      &
+                         LNOSOF, LRW_PRECIP,           &
+                         XEDB, XEDC, XEDD, XEDK,       &
+                         XUSURIC, XUSURID, XUSURICL,   &
+                         XVCHRNK, XVZ0CM, XDELTA_MAX,  &
+                         XRIMAX, LVERTSHIFT,           &
+                         LVZIUSTAR0_ARP, LRRGUST_ARP,  &
+                         XVZIUSTAR0,XRZHZ0M,           &
+                         XRRSCALE, XRRGAMMA,           &
+                         XUTILGUST, LCPL_ARP, LQVNPLUS  
 
 !
 END MODULE MODN_SURF_ATM

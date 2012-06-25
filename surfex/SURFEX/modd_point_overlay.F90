@@ -25,7 +25,7 @@
 !
 IMPLICIT NONE 
 !
-INTEGER, DIMENSION(:),ALLOCATABLE  :: XNUM, XNUM0 ! number of indexes for overlain points
+INTEGER, DIMENSION(:),ALLOCATABLE  :: XNUM ! number of indexes for overlain points
 !
 END MODULE MODD_POINT_OVERLAY
 

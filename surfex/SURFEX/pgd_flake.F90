@@ -1,18 +1,4 @@
-!     ########################
-      MODULE MODI_PGD_FLAKE
-!     ########################
-INTERFACE
-      SUBROUTINE PGD_FLAKE(HPROGRAM)
-      
-!
-CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
-!
-END SUBROUTINE PGD_FLAKE
-END INTERFACE
-END MODULE MODI_PGD_FLAKE
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE PGD_FLAKE(HPROGRAM)
 !     ##############################################################
 !
@@ -49,17 +35,19 @@ END MODULE MODI_PGD_FLAKE
 !*    0.     DECLARATION
 !            -----------
 !
+USE MODD_DATA_LAKE,      ONLY : CLAKELDB, CSTATUSLDB
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_FLAKE_n,        ONLY : XCOVER, LCOVER, XZS, &
-                                 XWATER_DEPTH  , &
-                                 XWATER_FETCH  , &
-                                 XT_BS         , &
-                                 XDEPTH_BS     , &
-                                 XEXTCOEF_WATER   
+                                  XWATER_DEPTH  , &
+                                  XWATER_FETCH  , &
+                                  XT_BS         , &
+                                  XDEPTH_BS     , &
+                                  XEXTCOEF_WATER    
  
 USE MODD_FLAKE_GRID_n,  ONLY : CGRID, XGRID_PAR, XLAT, XLON, XMESH_SIZE, NDIM
 !
+USE MODI_ABOR1_SFX
 USE MODI_GET_LUOUT
 USE MODI_PGD_FIELD
 
@@ -68,12 +56,16 @@ USE MODI_PACK_PGD
 !
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
-
+!
+USE MODI_TREAT_GLOBAL_LAKE_DEPTH
+!
 USE MODE_POS_SURF
-
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_WRITE_COVER_TEX_WATER
 !
 IMPLICIT NONE
 !
@@ -90,11 +82,13 @@ CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
 INTEGER                           :: ILUOUT    ! output listing logical unit
 INTEGER                           :: ILUNAM    ! namelist file logical unit
 LOGICAL                           :: GFOUND    ! flag when namelist is present
-
+INTEGER,DIMENSION(:),ALLOCATABLE  :: IWATER_STATUS
+!
 !*    0.3    Declaration of namelists
 !            ------------------------
 !
 CHARACTER(LEN=28)        :: YWATER_DEPTH  ! file name for water depth
+CHARACTER(LEN=28)        :: YWATER_DEPTH_STATUS  ! file name for water depth status
 CHARACTER(LEN=28)        :: YWATER_FETCH
 CHARACTER(LEN=28)        :: YT_BS
 CHARACTER(LEN=28)        :: YDEPTH_BS
@@ -113,14 +107,14 @@ REAL                     :: XUNIF_DEPTH_BS
 REAL                     :: XUNIF_EXTCOEF_WATER
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
-NAMELIST/NAM_DATA_FLAKE/ YWATER_DEPTH, YWATER_DEPTHFILETYPE, XUNIF_WATER_DEPTH,     &
-                     YWATER_FETCH, YWATER_FETCHFILETYPE, XUNIF_WATER_FETCH,          &
-                     YT_BS, YT_BSFILETYPE, XUNIF_T_BS,                               &
-                     YDEPTH_BS, YDEPTH_BSFILETYPE, XUNIF_DEPTH_BS,                   &
-                     YEXTCOEF_WATER, YEXTCOEF_WATERFILETYPE, XUNIF_EXTCOEF_WATER 
+NAMELIST/NAM_DATA_FLAKE/ YWATER_DEPTH, YWATER_DEPTH_STATUS, YWATER_DEPTHFILETYPE,     &
+                         XUNIF_WATER_DEPTH, YWATER_FETCH, YWATER_FETCHFILETYPE,       &
+                         XUNIF_WATER_FETCH, YT_BS, YT_BSFILETYPE, XUNIF_T_BS,         &
+                         YDEPTH_BS, YDEPTH_BSFILETYPE, XUNIF_DEPTH_BS,                &
+                         YEXTCOEF_WATER, YEXTCOEF_WATERFILETYPE, XUNIF_EXTCOEF_WATER  
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_FLAKE:PGD_FLAKE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_FLAKE',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !-------------------------------------------------------------------------------
@@ -134,11 +128,12 @@ XUNIF_T_BS         = 286.
 XUNIF_DEPTH_BS     = 1.
 XUNIF_EXTCOEF_WATER= 3.
 !
-YWATER_DEPTH   = '                          '
-YWATER_FETCH   = '                          '
-YT_BS          = '                          '
-YDEPTH_BS      = '                          '
-YEXTCOEF_WATER = '                          '
+YWATER_DEPTH        = '                          '
+YWATER_DEPTH_STATUS = '                          '
+YWATER_FETCH        = '                          '
+YT_BS               = '                          '
+YDEPTH_BS           = '                          '
+YEXTCOEF_WATER      = '                          '
 !
 YWATER_DEPTHFILETYPE   = '      '
 YWATER_FETCHFILETYPE   = '      '
@@ -179,9 +174,9 @@ ALLOCATE(XLON       (NDIM))
 ALLOCATE(XMESH_SIZE (NDIM))
 !
 CALL PACK_PGD(HPROGRAM, 'WATER ',                    &
-               CGRID,  XGRID_PAR,                     &
-               LCOVER, XCOVER, XZS,                   &
-               XLAT, XLON, XMESH_SIZE                 ) 
+                CGRID,  XGRID_PAR,                     &
+                LCOVER, XCOVER, XZS,                   &
+                XLAT, XLON, XMESH_SIZE                 )  
 !
 !-------------------------------------------------------------------------------
 !
@@ -190,7 +185,25 @@ CALL PACK_PGD(HPROGRAM, 'WATER ',                    &
 !
 ALLOCATE(XWATER_DEPTH  (NDIM)) 
 !
-CALL PGD_FIELD(HPROGRAM,'water depth','WAT',YWATER_DEPTH,YWATER_DEPTHFILETYPE,XUNIF_WATER_DEPTH,XWATER_DEPTH(:))
+IF (TRIM(YWATER_DEPTH)==TRIM(CLAKELDB) .AND. TRIM(YWATER_DEPTHFILETYPE)=='DIRECT') THEN
+  !      
+  IF (TRIM(YWATER_DEPTH_STATUS)=='') THEN
+     WRITE(ILUOUT,*)'Depth Status file name not initialized'
+     WRITE(ILUOUT,*)'add YWATER_DEPTH_STATUS="GlobalLakeStatus" in NAM_DATA_FLAKE'
+     CALL ABOR1_SFX('PGD_FLAKE: STATUS INPUT FILE NAME NOT SET')
+  ELSEIF (TRIM(YWATER_DEPTH_STATUS)==TRIM(CSTATUSLDB)) THEN
+     ALLOCATE(IWATER_STATUS  (NDIM))       
+     CALL TREAT_GLOBAL_LAKE_DEPTH(HPROGRAM,XWATER_DEPTH(:),IWATER_STATUS(:))
+  ELSE
+     WRITE(ILUOUT,*)'Wrong name for Depth Status file :',' expected: ',TRIM(CSTATUSLDB),' input: ',TRIM(YWATER_DEPTH_STATUS)
+     CALL ABOR1_SFX('PGD_FLAKE: WRONG STATUS INPUT FILE NAME')
+  ENDIF
+  !
+ELSE
+  !
+  CALL PGD_FIELD(HPROGRAM,'water depth','WAT',YWATER_DEPTH,YWATER_DEPTHFILETYPE,XUNIF_WATER_DEPTH,XWATER_DEPTH(:))
+  !
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !
@@ -227,8 +240,8 @@ CALL PGD_FIELD(HPROGRAM,'depth of sediments layer','WAT',YDEPTH_BS,YDEPTH_BSFILE
 ALLOCATE(XEXTCOEF_WATER(NDIM)) 
 !
 CALL PGD_FIELD(HPROGRAM,'water extinction coefficient','WAT', &
-                YEXTCOEF_WATER,YEXTCOEF_WATERFILETYPE,XUNIF_EXTCOEF_WATER, &
-                XEXTCOEF_WATER(:)) 
+                 YEXTCOEF_WATER,YEXTCOEF_WATERFILETYPE,XUNIF_EXTCOEF_WATER, &
+                 XEXTCOEF_WATER(:))  
 !
 !-------------------------------------------------------------------------------
 !
@@ -236,7 +249,7 @@ CALL PGD_FIELD(HPROGRAM,'water extinction coefficient','WAT', &
 !            ----------------------------------------
 !
 CALL WRITE_COVER_TEX_WATER
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_FLAKE:PGD_FLAKE',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_FLAKE',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE PGD_FLAKE

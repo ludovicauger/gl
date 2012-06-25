@@ -35,10 +35,11 @@ SUBROUTINE SURAYFRIC
 !        K. Yessad (CNRM/GMAP), after some code previously in SUHDF
 !         (coded at ECMWF by A. Untch).
 !        This is the old part 3 of SUHDF.
+!        Original : August 2005.
 
 !     Modifications.
 !     --------------
-!        Original : August 2005.
+!      K. Yessad (Nov 2011): use RRFTAU.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,7 +49,7 @@ USE YOMDIM   , ONLY : NFLEVG
 USE YOMGEM   , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LRFRIC
-USE YOMDYN   , ONLY : RKRF, NMAXLEVRF, RRFPLM, RRFZ1
+USE YOMDYN   , ONLY : RKRF     ,NMAXLEVRF,RRFPLM   ,RRFZ1    ,RRFTAU
 
 !     ------------------------------------------------------------------
 
@@ -81,7 +82,7 @@ IF(LRFRIC) THEN
 ! Reference height for profile now set by namelist input
   ZRFZ1=RRFZ1
   ZRFH =7.7_JPRB
-  ZRFTAU=3._JPRB*86400._JPRB
+  ZRFTAU=RRFTAU
 
 ! Rayleigh friction only for p < RRFPLM, set by namelist
   ZRFPLM=RRFPLM
@@ -92,7 +93,7 @@ IF(LRFRIC) THEN
     DO JLEV=1,NFLEVG
       ZPRESH(JLEV)=YRVAB%VAH(JLEV)+YRVAB%VBH(JLEV)*YRVAB%VP00
       ZPRS=0.5_JPRB*(ZPRESH(JLEV)+ZPRESH(JLEV-1))
-      IF(ZPRS < ZRFPLM) then
+      IF(ZPRS < ZRFPLM) THEN
         NMAXLEVRF=JLEV
         RKRF(JLEV)=(1.0_JPRB-TANH((ZRFZ1-ZRFHH*LOG(ZRFP0/ZPRS))/ZRFH))/ZRFTAU
       ENDIF
@@ -107,6 +108,11 @@ IF(LRFRIC) THEN
   WRITE(NULOUT,'(A)') ' --- SURAYFRIC:'
   WRITE(NULOUT,'(A)') ' RAYLEIGH FRICTION: RKRF(JLEV)'
   WRITE(NULOUT,'(5E24.14)')  (RKRF(JLEV),JLEV=1,NFLEVG)
+  WRITE(NULOUT,'(A)')
+  WRITE(NULOUT,FMT='('' RRFTAU  = '',E20.14)') RRFTAU
+  WRITE(NULOUT,FMT='('' RRFZ1   = '',E20.14)') RRFZ1
+  WRITE(NULOUT,FMT='('' RRFPLM  = '',E20.14)') RRFPLM
+  WRITE(NULOUT,FMT='('' NMAXLEVRF  = '',I4)') NMAXLEVRF
 ENDIF
 
 !     ------------------------------------------------------------------

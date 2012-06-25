@@ -175,7 +175,7 @@ IODCA_getpos(const char *file,
       int thesame = strequ(iodca->file,file);
       if (DCA_DEBUG(0x1)) {
 	fprintf(stderr,
-		"IODCA_getpos[file='%s' for %s@%s, pool#%d, cur.off=%d, off:len=%d:%d, chain=0x%x]\n",
+		"IODCA_getpos[file='%s' for %s@%s, pool#%d, cur.off=%d, off:len=%d:%d, chain=%p]\n",
 		file,
 		colname,tblname,poolno,iodca->offset,
 		offset,length,pchain);
@@ -266,7 +266,7 @@ DCA_alloc(int handle,
 
   if (DCA_DEBUG(0x1)) {
     fprintf(stderr, 
-	    "DCA_alloc(pchain=0x%x, handle=%d, dbname='%s', tblname='%s' : dcafile='%s')\n",
+	    "DCA_alloc(pchain=%p, handle=%d, dbname='%s', tblname='%s' : dcafile='%s')\n",
 	    pchain, handle, 
 	    dbname ? dbname : NIL,
 	    tblname ? tblname : NIL,
@@ -564,7 +564,7 @@ DCA_alloc(int handle,
 		  len);
     FREEX(at_tblname);
     if (DCA_DEBUG(0x1)) {
-      fprintf(stderr, ">DCA_alloc(pchain=0x%x : Ncols=%d)\n", pchain, Ncols);
+      fprintf(stderr, ">DCA_alloc(pchain=%p : Ncols=%d)\n", pchain, Ncols);
     }
     if (Ncols > 0) {
       pchain->handle = handle;
@@ -578,7 +578,7 @@ DCA_alloc(int handle,
   }
   if (retcode) *retcode = rc;
   if (DCA_DEBUG(0x1)) {
-    fprintf(stderr, ">DCA_alloc(pchain=0x%x : rc=%d)\n", pchain, rc);
+    fprintf(stderr, ">DCA_alloc(pchain=%p : rc=%d)\n", pchain, rc);
   }
   DRHOOK_END(0);
   return (rc > 0) ? pchain : NULL;
@@ -600,7 +600,7 @@ DCA_free(int handle)
       while (pchain) {
 	if (pchain->handle == handle) {
 	  if (DCA_DEBUG(0x8)) {
-	    fprintf(stderr,"DCA_free: Freeing handle=%d, chain=0x%x\n",handle,pchain);
+	    fprintf(stderr,"DCA_free: Freeing handle=%d, chain=%p\n",handle,pchain);
 	  }
 	  IODCA_close(pchain->iodca);
 	  FREE(pchain->iodca);
@@ -661,7 +661,7 @@ DCA_getsize(int handle,
     }
     if (DCA_DEBUG(0x64)) {
       fprintf(stderr, 
-	      "DCA_getsize(handle=%d,dbname='%s',tblname='%s',poolno=%d) : pchain=0x%x\n",
+	      "DCA_getsize(handle=%d,dbname='%s',tblname='%s',poolno=%d) : pchain=%p\n",
 	      handle, dbname?dbname:NIL, tblname?tblname:NIL,
 	      poolno, pchain);
     }
@@ -802,7 +802,7 @@ Fetch_Raw_Data(const char *dbname,
     if (allocated_filename) { /* for the next time */
       char *refname = STRDUP(pdca->filename);
       /*
-      fprintf(stderr,"Fetch_Raw_Data(pchain=0x%x,pdca=0x%x):",pchain,pdca);
+      fprintf(stderr,"Fetch_Raw_Data(pchain=%p,pdca=%p):",pchain,pdca);
       fprintf(stderr," filename (truename) ='%s', refname='%s'\n",filename,refname);
       */
       /* do the favor for every file that has the same char. string in pdca->filename */
@@ -840,7 +840,7 @@ swap_nothing(void *v, const int *vlen) { }
     nonfpe_type *d = NULL; \
     if (sizeof(type) != sizeof(nonfpe_type)) { \
       fprintf(stderr,"***Programming error: sizeof(%s) = %d not equal to sizeof(%s) = %d\n", \
-                     #type, sizeof(type), #nonfpe_type, sizeof(nonfpe_type)); \
+	      #type, (int)sizeof(type), #nonfpe_type, (int)sizeof(nonfpe_type)); \
       RAISE(SIGABRT); \
     } \
     ALLOC(d,idxlen); \
@@ -1152,7 +1152,7 @@ DCA_fetch(int handle,
 	      if (DCA_DEBUG(0x2)) {
 		fprintf(stderr,
 			"IsConst[db=%s, var=%s:%s%s%s, pool#%d, value=%.14g, "
-			"nrows=%d, idx=0x%x, idxlen=%d] : ptr=0x%x (dtnum=0x%x)\n",
+			"nrows=%d, idx=%p, idxlen=%d] : ptr=%p (dtnum=0x%x)\n",
 			dbname,
 			pdca->dtname, pdca->colname,
 			(pchain && pchain->tblname) ? "@" : "",
@@ -1267,7 +1267,7 @@ DCA_fetch(int handle,
 			double *dptr = vptr;
 			int jj, jjmax = MIN(3,Nrows);
 			fprintf(stderr,
-				"Start of vptr[]@0x%x (cma@0x%x) follows for %s:%s@%s at pool#%d "
+				"Start of vptr[]@%p (cma@%p) follows for %s:%s@%s at pool#%d "
 				"(REAL8:dtnum=0x%x): nrows=%d, idxlen=%d\n\tvptr[jj]/swap=",
 				vptr, cma,
 				pdca->dtname,pdca->colname,pchain->tblname,pdca->poolno,
@@ -1284,7 +1284,7 @@ DCA_fetch(int handle,
 			int *dptr = vptr;
 			int jj, jjmax = MIN(3,Nrows);
 			fprintf(stderr,
-				"Start of vptr[]@0x%x (cma@0x%x) follows for %s:%s@%s at pool#%d "
+				"Start of vptr[]@%p (cma@%p) follows for %s:%s@%s at pool#%d "
 				"(INT4:dtnum=0x%x): nrows=%d, idxlen=%d\n\tvptr[jj]/swap=",
 				vptr, cma,
 				pdca->dtname,pdca->colname,pchain->tblname,pdca->poolno,

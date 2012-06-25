@@ -1,43 +1,6 @@
-!     ###################
-      MODULE MODI_TRIDIAG_SURF
-!     ###################
-INTERFACE
-!
+!     #########
        SUBROUTINE TRIDIAG_SURF(PVARM,PF,PDFDDTDZ,PEXT,PDEXTDV,PTSTEP,  &
-                                  PDZZ,PDZM,PVARP,OIMPL,PALFA,PBETA     ) 
-!
-REAL, DIMENSION(:,:), INTENT(IN) :: PVARM   ! variable at t-1      at mass point
-REAL, DIMENSION(:,:), INTENT(IN) :: PF      ! flux in dV/dt=-dF/dz at flux point
-REAL, DIMENSION(:,:), INTENT(IN) :: PDFDDTDZ! dF/d(dV/dz)          at flux point
-REAL, DIMENSION(:,:), INTENT(IN) :: PEXT    ! External forces in dT/dt=Ext
-!                                           !                      at mass point
-REAL, DIMENSION(:,:), INTENT(IN) :: PDEXTDV ! dExt/dV 
-!                                           !                      at mass point
-REAL,                 INTENT(IN) :: PTSTEP  ! time step
-REAL, DIMENSION(:,:), INTENT(IN) :: PDZZ    ! Dz                   at flux point
-REAL, DIMENSION(:,:), INTENT(IN) :: PDZM    ! Dz                   at mass point
-!
-REAL, DIMENSION(:,:), INTENT(OUT):: PVARP   ! variable at t+1      at mass point
-LOGICAL, OPTIONAL,    INTENT(IN) :: OIMPL   ! true if implicit coupling
-!                                           ! information between lvl 1 and
-!                                           ! surface flux scheme must be
-!                                           ! returned.
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PALFA  ! V+(1) = alfa F(1) + beta
-REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PBETA  ! V+(1) = alfa F(1) + beta
-
-!
-END SUBROUTINE TRIDIAG_SURF
-!
-END INTERFACE
-!
-END MODULE MODI_TRIDIAG_SURF 
-!
-!
-!
-
-!      #################################################
-       SUBROUTINE TRIDIAG_SURF(PVARM,PF,PDFDDTDZ,PEXT,PDEXTDV,PTSTEP,  &
-                                  PDZZ,PDZM,PVARP,OIMPL,PALFA,PBETA     ) 
+                                   PDZZ,PDZM,PVARP,OIMPL,PALFA,PBETA     )  
 !      #################################################
 !
 !
@@ -156,6 +119,7 @@ END MODULE MODI_TRIDIAG_SURF
 !
 !*       0. DECLARATIONS
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -205,7 +169,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*      1.  Preliminaries
 !           -------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_TRIDIAG_SURF:TRIDIAG_SURF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('TRIDIAG_SURF',0,ZHOOK_HANDLE)
 ZIMPL = 1
 !
 IK = SIZE(PF,2)
@@ -227,24 +191,24 @@ END IF
 !           ---------------------------
 !
 ZY(:,1) = PDZM(:,1)*PVARM(:,1)/PTSTEP              &
-     - PF(:,2)        &
-     + PF(:,1)        &
-     - ZDZ_DFDDTDZ_O_DZ2(:,1) * ZIMPL * PVARM(:,1)&
-     + ZDZ_DFDDTDZ_O_DZ2(:,2) * ZIMPL * PVARM(:,2)&
-     - ZDZ_DFDDTDZ_O_DZ2(:,2) * ZIMPL * PVARM(:,1)&
-     + PDZM(:,1)*PEXT(:,1)                        &
-     - PDZM(:,1)*PDEXTDV(:,1) * ZIMPL * PVARM(:,1) 
+      - PF(:,2)        &
+      + PF(:,1)        &
+      - ZDZ_DFDDTDZ_O_DZ2(:,1) * ZIMPL * PVARM(:,1)&
+      + ZDZ_DFDDTDZ_O_DZ2(:,2) * ZIMPL * PVARM(:,2)&
+      - ZDZ_DFDDTDZ_O_DZ2(:,2) * ZIMPL * PVARM(:,1)&
+      + PDZM(:,1)*PEXT(:,1)                        &
+      - PDZM(:,1)*PDEXTDV(:,1) * ZIMPL * PVARM(:,1)  
 !
 DO JK=2,IK-1
   ZY(:,JK) = PDZM(:,JK)*PVARM(:,JK)/PTSTEP               &
-     - PF(:,JK+1)          &
-     + PF(:,JK  )          &
-     + ZDZ_DFDDTDZ_O_DZ2(:,JK+1) * ZIMPL * PVARM(:,JK+1)  &
-     - ZDZ_DFDDTDZ_O_DZ2(:,JK+1) * ZIMPL * PVARM(:,JK  )  &
-     - ZDZ_DFDDTDZ_O_DZ2(:,JK  ) * ZIMPL * PVARM(:,JK  )  &
-     + ZDZ_DFDDTDZ_O_DZ2(:,JK  ) * ZIMPL * PVARM(:,JK-1)  &
-     + PDZM(:,JK)*PEXT(:,JK)                              &
-     - PDZM(:,JK)*PDEXTDV(:,JK) * ZIMPL * PVARM(:,JK) 
+      - PF(:,JK+1)          &
+      + PF(:,JK  )          &
+      + ZDZ_DFDDTDZ_O_DZ2(:,JK+1) * ZIMPL * PVARM(:,JK+1)  &
+      - ZDZ_DFDDTDZ_O_DZ2(:,JK+1) * ZIMPL * PVARM(:,JK  )  &
+      - ZDZ_DFDDTDZ_O_DZ2(:,JK  ) * ZIMPL * PVARM(:,JK  )  &
+      + ZDZ_DFDDTDZ_O_DZ2(:,JK  ) * ZIMPL * PVARM(:,JK-1)  &
+      + PDZM(:,JK)*PEXT(:,JK)                              &
+      - PDZM(:,JK)*PDEXTDV(:,JK) * ZIMPL * PVARM(:,JK)  
 END DO
 !
 !* upper level is fixed (atmospheric forcing)
@@ -252,8 +216,8 @@ END DO
 !  other terms are kept
 !
 ZY(:,IK) = PDZM(:,IK)*PVARM(:,IK)/PTSTEP                 &
-     + PDZM(:,IK)*PEXT(:,IK)                              &
-     - PDZM(:,IK)*PDEXTDV(:,IK) * ZIMPL * PVARM(:,IK) 
+      + PDZM(:,IK)*PEXT(:,IK)                              &
+      - PDZM(:,IK)*PDEXTDV(:,IK) * ZIMPL * PVARM(:,IK)  
 !
 !
 !*       3.  INVERSION OF THE TRIDIAGONAL SYSTEM
@@ -264,17 +228,17 @@ ZY(:,IK) = PDZM(:,IK)*PVARM(:,IK)/PTSTEP                 &
 !            --------------
 !
   ZB(:,1) =   PDZM(:,1)/PTSTEP                   &
-             - ZDZ_DFDDTDZ_O_DZ2(:,1) * ZIMPL     &
-             - ZDZ_DFDDTDZ_O_DZ2(:,2) * ZIMPL     &
-             - PDZM(:,1)*PDEXTDV(:,1) 
+              - ZDZ_DFDDTDZ_O_DZ2(:,1) * ZIMPL     &
+              - ZDZ_DFDDTDZ_O_DZ2(:,2) * ZIMPL     &
+              - PDZM(:,1)*PDEXTDV(:,1)  
   ZC(:,1) =   ZDZ_DFDDTDZ_O_DZ2(:,2) * ZIMPL
 
   DO JK=2,IK-1
     ZA(:,JK) =   ZDZ_DFDDTDZ_O_DZ2(:,JK  ) * ZIMPL
     ZB(:,JK) =   PDZM(:,JK)/PTSTEP                   &
-                  - ZDZ_DFDDTDZ_O_DZ2(:,JK+1) * ZIMPL &
-                  - ZDZ_DFDDTDZ_O_DZ2(:,JK  ) * ZIMPL &
-                  - PDZM(:,JK)*PDEXTDV(:,JK) 
+                   - ZDZ_DFDDTDZ_O_DZ2(:,JK+1) * ZIMPL &
+                   - ZDZ_DFDDTDZ_O_DZ2(:,JK  ) * ZIMPL &
+                   - PDZM(:,JK)*PDEXTDV(:,JK)  
     ZC(:,JK) =   ZDZ_DFDDTDZ_O_DZ2(:,JK+1) * ZIMPL
   END DO
 
@@ -283,7 +247,7 @@ ZY(:,IK) = PDZM(:,IK)*PVARM(:,IK)/PTSTEP                 &
   !  other terms are kept
   ZA(:,IK) =   0.
   ZB(:,IK) =   PDZM(:,IK)/PTSTEP                   &
-                 - PDZM(:,IK)*PDEXTDV(:,IK) 
+                  - PDZM(:,IK)*PDEXTDV(:,IK)  
 !
 !*       3.2 going down
 !            ----------
@@ -328,7 +292,7 @@ ELSE
   PBETA=ZVARP(:,1)
   PVARP=PVARM
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_TRIDIAG_SURF:TRIDIAG_SURF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('TRIDIAG_SURF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

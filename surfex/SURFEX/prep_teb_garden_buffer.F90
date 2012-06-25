@@ -1,24 +1,4 @@
-    MODULE MODI_PREP_TEB_GARDEN_BUFFER
-!   #########################
-!
-INTERFACE
-!
-SUBROUTINE PREP_TEB_GARDEN_BUFFER(HPROGRAM,HSURF,KLUOUT,PFIELD)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
-INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-REAL, POINTER, DIMENSION(:,:,:)   :: PFIELD    ! field to interpolate horizontally
-!
-END SUBROUTINE PREP_TEB_GARDEN_BUFFER
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_TEB_GARDEN_BUFFER
+!     #########
 SUBROUTINE PREP_TEB_GARDEN_BUFFER(HPROGRAM,HSURF,KLUOUT,PFIELD)
 !     #################################################################################
 !
@@ -58,6 +38,7 @@ USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_GRID_BUFFER,    ONLY : NNI
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -85,7 +66,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*      1.     Reading of grid
 !              ---------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_GARDEN_BUFFER:PREP_TEB_GARDEN_BUFFER',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_TEB_GARDEN_BUFFER',0,ZHOOK_HANDLE)
 CALL PREP_BUFFER_GRID(KLUOUT,YINMODEL,TZTIME_BUF)
 
 !
@@ -154,12 +135,12 @@ END SELECT
 !              --------------------
 !
 CINTERP_TYPE='BUFFER'
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_GARDEN_BUFFER:PREP_TEB_GARDEN_BUFFER',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_TEB_GARDEN_BUFFER',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !-------------------------------------------------------------------------------------
@@ -174,7 +155,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
      !
      !* interpolation on fine vertical grid
-     IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_GARDEN_BUFFER:SOIL_PROFILE_BUFFER',0,ZHOOK_HANDLE)
+     IF (LHOOK) CALL DR_HOOK('SOIL_PROFILE_BUFFER',0,ZHOOK_HANDLE)
      ALLOCATE(ZOUT  (SIZE(ZFIELD,1),SIZE(XGRID_SOIL)))
      CALL INTERP_GRID(ZD,ZFIELD,XGRID_SOIL,ZOUT)
      !
@@ -187,7 +168,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
      DEALLOCATE(ZOUT)
      DEALLOCATE(ZFIELD)
      DEALLOCATE(ZD)
-     IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_GARDEN_BUFFER:SOIL_PROFILE_BUFFER',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SOIL_PROFILE_BUFFER',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SOIL_PROFILE_BUFFER
 !

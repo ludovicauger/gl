@@ -379,7 +379,7 @@ run_askodb(const askodb_t *ask, int rawform, int dorun,
     fflush(stdout);
     fp = popen(cmd,"r");
     pipefd = fileno(fp);
-    if (verbose) fprintf(stderr,"%s: pipe fp=0x%x, fd=%d\n",Server,fp,pipefd);
+    if (verbose) fprintf(stderr,"%s: pipe fp=%p, fd=%d\n",Server,fp,pipefd);
     if (fp) {
       int errno_save = 0;
       char buf[ODBCS_MAXLINE];

@@ -1,17 +1,4 @@
-!     ##########################
-      MODULE MODI_READ_ISBA_n
-!     ##########################
-INTERFACE
-      SUBROUTINE READ_ISBA_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
-!
-END SUBROUTINE READ_ISBA_n
-!
-END INTERFACE
-END MODULE MODI_READ_ISBA_n
-!
-!     ##################################
+!     #########
       SUBROUTINE READ_ISBA_n(HPROGRAM)
 !     ##################################
 !
@@ -58,16 +45,17 @@ END MODULE MODI_READ_ISBA_n
 !
 USE MODD_CO2V_PAR,       ONLY : XANFMINIT, XCONDCTMIN
 USE MODD_ISBA_n,         ONLY : NGROUND_LAYER, NPATCH, NNBIOMASS,   &
-                                 NNLITTER, NNLITTLEVS, NNSOILCARB,   &
-                                 CPHOTO, CISBA, CRESPSL, XTSRAD_NAT, &
-                                 XTG, XWG, XWGI, XWR, XLAI, TSNOW,   &
-                                 XRESA, XANFM, XAN, XLE, XANDAY,     &
-                                 XBSLAI, XBIOMASS, XRESP_BIOMASS,    &
-                                 XLITTER, XSOILCARB, XLIGNIN_STRUC,  &
-                                 LFLOOD, XZ0_FLOOD, LTEMP_ARP,       &
-                                 NTEMPLAYER_ARP, LGLACIER, XICE_STO 
+                                  NNLITTER, NNLITTLEVS, NNSOILCARB,   &
+                                  CPHOTO, CISBA, CRESPSL, XTSRAD_NAT, &
+                                  XTG, XWG, XWGI, XWR, XLAI, TSNOW,   &
+                                  XRESA, XANFM, XAN, XLE, XANDAY,     &
+                                  XBSLAI, XBIOMASS, XRESP_BIOMASS,    &
+                                  XLITTER, XSOILCARB, XLIGNIN_STRUC,  &
+                                  LFLOOD, XZ0_FLOOD, LTEMP_ARP,       &
+                                  NTEMPLAYER_ARP, LGLACIER, XICE_STO, &
+                                  NWG_LAYER  
 !                                
-USE MODD_SURF_PAR,       ONLY : XUNDEF
+USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
 USE MODD_SNOW_PAR,       ONLY : XZ0SN
 !
 USE MODI_READ_SURF
@@ -76,8 +64,11 @@ USE MODI_READ_GR_SNOW
 !
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_GET_TYPE_DIM_n
 !
 IMPLICIT NONE
 !
@@ -92,8 +83,6 @@ INTEGER           :: ILU          ! 1D physical dimension
 !
 INTEGER           :: IRESP          ! Error code after redding
 !
-INTEGER           :: IVERSION       ! surface version
-!
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !
 CHARACTER(LEN=4)  :: YLVL
@@ -102,7 +91,11 @@ REAL, DIMENSION(:,:),ALLOCATABLE  :: ZWORK      ! 2D array to write data in file
 !
 INTEGER :: IWORK   ! Work integer
 !
-INTEGER :: JLAYER, JNBIOMASS, JNLITTER, JNSOILCARB, JNLITTLEVS, JPATCH  ! loop counter on layers
+INTEGER :: JP, JL, JNBIOMASS, JNLITTER, JNSOILCARB, JNLITTLEVS  ! loop counter on layers
+!
+INTEGER           :: IVERSION       ! surface version
+INTEGER           :: IBUGFIX
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
@@ -110,7 +103,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* 1D physical dimension
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_ISBA_N:READ_ISBA_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_ISBA_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_NATURE'
 CALL GET_TYPE_DIM_n('NATURE',ILU)
 !
@@ -129,34 +122,40 @@ ENDIF
 !
 ALLOCATE(XTG(ILU,IWORK,NPATCH))
 !
-DO JLAYER=1,IWORK
-  WRITE(YLVL,'(I4)') JLAYER
+DO JL=1,IWORK
+  WRITE(YLVL,'(I4)') JL
   YRECFM='TG'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
   CALL READ_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP)
-  XTG(:,JLAYER,:)=ZWORK
+  XTG(:,JL,:)=ZWORK
 END DO
 !
 !
-!* soil liquid water content
+!* soil liquid and ice water contents
 !
-ALLOCATE(XWG(ILU,NGROUND_LAYER,NPATCH))
-!
-DO JLAYER=1,NGROUND_LAYER
-  WRITE(YLVL,'(I4)') JLAYER
-  YRECFM='WG'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
-  CALL READ_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP)
-  XWG(:,JLAYER,:)=ZWORK
-END DO
-!
-!* soil ice water content
-!
+ALLOCATE(XWG (ILU,NGROUND_LAYER,NPATCH))
 ALLOCATE(XWGI(ILU,NGROUND_LAYER,NPATCH))
 !
-DO JLAYER=1,NGROUND_LAYER
-  WRITE(YLVL,'(I4)') JLAYER
+XWG (:,:,:)=XUNDEF
+XWGI(:,:,:)=XUNDEF
+!
+IF(CISBA=='DIF')THEN
+  IWORK=MAXVAL(NWG_LAYER(:,:),NWG_LAYER(:,:)/=NUNDEF)
+ELSE
+  IWORK=NGROUND_LAYER
+ENDIF
+!
+DO JL=1,IWORK
+  WRITE(YLVL,'(I4)') JL
+  YRECFM='WG'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+   CALL READ_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP)
+   XWG(:,JL,:)=ZWORK
+END DO
+!
+DO JL=1,IWORK
+  WRITE(YLVL,'(I4)') JL
   YRECFM='WGI'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
   CALL READ_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP)
-  XWGI(:,JLAYER,:)=ZWORK
+  XWGI(:,JL,:)=ZWORK
 END DO
 !
 !* water intercepted on leaves
@@ -185,11 +184,20 @@ END IF
 !
 CALL READ_GR_SNOW(HPROGRAM,'VEG',ILU,NPATCH,TSNOW  )
 !
+YRECFM='VERSION'
+CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
+!
+YRECFM='BUG'
+CALL READ_SURF(HPROGRAM,YRECFM,IBUGFIX,IRESP)
 !
 IF(LGLACIER)THEN
   ALLOCATE(XICE_STO(ILU,NPATCH))
-  YRECFM = 'ICE_STO'
-  CALL READ_SURF(HPROGRAM,YRECFM,XICE_STO(:,:),IRESP)
+  IF (IVERSION>7 .OR. IVERSION==7 .AND. IBUGFIX>=2) THEN
+    YRECFM = 'ICE_STO'
+    CALL READ_SURF(HPROGRAM,YRECFM,XICE_STO(:,:),IRESP)
+  ELSE
+    XICE_STO(:,:) = 0.0
+  ENDIF
 ENDIF
 !
 !-------------------------------------------------------------------------------
@@ -213,21 +221,17 @@ END IF
 !
 !* aerodynamical resistance
 !
-!
 YRECFM = 'RESA'
 XRESA(:,:) = 100.
 CALL READ_SURF(HPROGRAM,YRECFM,XRESA(:,:),IRESP)
 !
 !* patch averaged radiative temperature (K)
 !
-YRECFM='VERSION'
-CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
-!
 ALLOCATE(XTSRAD_NAT(ILU))
 IF (IVERSION<6) THEN
   XTSRAD_NAT(:)=0.
-  DO JPATCH=1,NPATCH
-    XTSRAD_NAT(:)=XTSRAD_NAT(:)+XTG(:,1,JPATCH)
+  DO JP=1,NPATCH
+    XTSRAD_NAT(:)=XTSRAD_NAT(:)+XTG(:,1,JP)
   ENDDO
   XTSRAD_NAT(:)=XTSRAD_NAT(:)/NPATCH
 ELSE
@@ -346,7 +350,7 @@ ENDIF
 !
 !
 DEALLOCATE(ZWORK)
-IF (LHOOK) CALL DR_HOOK('MODI_READ_ISBA_N:READ_ISBA_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_ISBA_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

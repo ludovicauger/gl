@@ -1,25 +1,4 @@
-!   #########################
-    MODULE MODI_PREP_TEB_GARDEN_UNIF
-!   #########################
-!
-INTERFACE
-!
-SUBROUTINE PREP_TEB_GARDEN_UNIF(KLUOUT,HSURF,PFIELD)
-!
-!*      0.1    declarations of arguments
-!
-INTEGER,            INTENT(IN)  :: KLUOUT    ! output listing logical unit
-CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
-REAL, POINTER, DIMENSION(:,:,:) :: PFIELD    ! field to interpolate horizontally
-!
-END SUBROUTINE PREP_TEB_GARDEN_UNIF
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_TEB_GARDEN_UNIF
-!     #################################################################################
+!     #########
 SUBROUTINE PREP_TEB_GARDEN_UNIF(KLUOUT,HSURF,PFIELD)
 !     #################################################################################
 !
@@ -49,9 +28,10 @@ USE MODD_PREP,           ONLY : CINTERP_TYPE
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_PREP_TEB_GARDEN,ONLY : XHUG_SURF, XHUG_ROOT, XHUG_DEEP,       &
-                                 XHUGI_SURF, XHUGI_ROOT, XHUGI_DEEP,  &
-                                 XTG_SURF, XTG_ROOT, XTG_DEEP,        &
-                                 XWR_DEF 
+                                  XHUGI_SURF, XHUGI_ROOT, XHUGI_DEEP,  &
+                                  XTG_SURF, XTG_ROOT, XTG_DEEP,        &
+                                  XWR_DEF  
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -71,7 +51,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_GARDEN_UNIF:PREP_TEB_GARDEN_UNIF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_TEB_GARDEN_UNIF',0,ZHOOK_HANDLE)
 SELECT CASE(HSURF)
 !
 !*      3.0    Orography
@@ -127,7 +107,7 @@ END SELECT
 !              --------------------
 !
 CINTERP_TYPE='UNIF  '
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_GARDEN_UNIF:PREP_TEB_GARDEN_UNIF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_TEB_GARDEN_UNIF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 END SUBROUTINE PREP_TEB_GARDEN_UNIF

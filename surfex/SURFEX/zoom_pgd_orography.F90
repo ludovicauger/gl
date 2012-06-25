@@ -1,22 +1,4 @@
-!      ###################
-MODULE MODI_ZOOM_PGD_OROGRAPHY
-!      ###################
-!
-INTERFACE
-!
-      SUBROUTINE ZOOM_PGD_OROGRAPHY(HPROGRAM,PSEA,PWATER,HINIFILE,HINIFILETYPE)
-CHARACTER(LEN=6),     INTENT(IN)  :: HPROGRAM    ! program calling
-REAL, DIMENSION(:),   INTENT(IN)  :: PSEA        ! sea fraction
-REAL, DIMENSION(:),   INTENT(IN)  :: PWATER      ! inland water fraction
-CHARACTER(LEN=28),    INTENT(IN)  :: HINIFILE    ! input atmospheric file name
-CHARACTER(LEN=6),     INTENT(IN)  :: HINIFILETYPE! input atmospheric file type
-END SUBROUTINE ZOOM_PGD_OROGRAPHY
-!
-END INTERFACE
-!
-END MODULE MODI_ZOOM_PGD_OROGRAPHY
-!
-!     ###########################################################
+!     #########
       SUBROUTINE ZOOM_PGD_OROGRAPHY(HPROGRAM,PSEA,PWATER,HINIFILE,HINIFILETYPE)
 !     ###########################################################
 
@@ -57,9 +39,9 @@ USE MODD_DATA_COVER_PAR,   ONLY : JPCOVER
 USE MODD_SURF_ATM_n,       ONLY : XZS
 USE MODD_SURF_ATM_GRID_n,  ONLY : XLAT, XLON, CGRID, XGRID_PAR
 USE MODD_SURF_ATM_SSO_n,   ONLY : XSSO_STDEV, XAVG_ZS, XSIL_ZS, XMIN_ZS, XMAX_ZS,&
-                                   XSSO_ANIS, XSSO_DIR, XSSO_SLOPE,               &
-                                   XAOSIP, XAOSIM, XAOSJP, XAOSJM,                &
-                                   XHO2IP, XHO2IM, XHO2JP, XHO2JM 
+                                    XSSO_ANIS, XSSO_DIR, XSSO_SLOPE,               &
+                                    XAOSIP, XAOSIM, XAOSJP, XAOSJM,                &
+                                    XHO2IP, XHO2IM, XHO2JP, XHO2JM  
 USE MODD_PREP,             ONLY : CINGRID_TYPE, CINTERP_TYPE, LINTERP
 USE MODD_SURF_PAR,         ONLY : XUNDEF
 !
@@ -70,9 +52,13 @@ USE MODI_PREP_GRID_EXTERN
 USE MODI_HOR_INTERPOL
 USE MODI_PREP_OUTPUT_GRID
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_CLEAN_PREP_OUTPUT_GRID
+!
+USE MODI_GET_LUOUT
 IMPLICIT NONE
 !
 !*    0.1    Declaration of dummy arguments
@@ -112,7 +98,7 @@ REAL, DIMENSION(:), POINTER :: ZHO2JM
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODI_ZOOM_PGD_OROGRAPHY:ZOOM_PGD_OROGRAPHY',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_OROGRAPHY',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*      1.     Preparation of IO for reading in the file
@@ -310,8 +296,8 @@ DEALLOCATE(ZHO2JP     )
 DEALLOCATE(ZHO2JM     )
 !_______________________________________________________________________________
 CALL CLEAN_PREP_OUTPUT_GRID
-IF (LHOOK) CALL DR_HOOK('MODI_ZOOM_PGD_OROGRAPHY:ZOOM_PGD_OROGRAPHY',1,ZHOOK_HANDLE)
 !_______________________________________________________________________________
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_OROGRAPHY',1,ZHOOK_HANDLE)
 CONTAINS
 !
 SUBROUTINE ZOOM(KLUOUT,PFIELDIN,PFIELDOUT)
@@ -321,7 +307,7 @@ REAL, DIMENSION(:), INTENT(OUT) :: PFIELDOUT
 REAL, DIMENSION(:,:), POINTER   :: ZFIELDIN
 REAL, DIMENSION(:,:), POINTER   :: ZFIELDOUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('MODI_ZOOM_PGD_OROGRAPHY:ZOOM',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ZOOM',0,ZHOOK_HANDLE)
 ALLOCATE(ZFIELDIN (SIZE(PFIELDIN, 1),1))
 ALLOCATE(ZFIELDOUT(SIZE(PFIELDOUT,1),1))
 ZFIELDIN(:,1) = PFIELDIN(:)
@@ -329,7 +315,7 @@ CALL HOR_INTERPOL(KLUOUT,ZFIELDIN,ZFIELDOUT)
 PFIELDOUT(:) = ZFIELDOUT(:,1)
 DEALLOCATE(ZFIELDIN )
 DEALLOCATE(ZFIELDOUT)
-IF (LHOOK) CALL DR_HOOK('MODI_ZOOM_PGD_OROGRAPHY:ZOOM',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ZOOM',1,ZHOOK_HANDLE)
 
 END SUBROUTINE ZOOM
 !

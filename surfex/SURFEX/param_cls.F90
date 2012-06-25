@@ -1,43 +1,7 @@
-!####################
-MODULE MODI_PARAM_CLS
-!####################
-!
-INTERFACE
-!
+!     #########
        SUBROUTINE PARAM_CLS(PTA, PTS, PQA, PPA, PRHOA, PZONA, PMERA, PH, PHW, &
-                             PSFTH, PSFTQ, PSFZON, PSFMER,                      &
-                             PT2M, PQ2M, PHU2M, PZON10M, PMER10M               ) 
-!
-REAL, DIMENSION(:), INTENT(IN)       :: PTA    ! atmospheric temperature
-REAL, DIMENSION(:), INTENT(IN)       :: PTS    ! surface temperature
-REAL, DIMENSION(:), INTENT(IN)       :: PQA    ! atmospheric specific humidity
-REAL, DIMENSION(:), INTENT(IN)       :: PPA    ! atmospheric level pressure
-REAL, DIMENSION(:), INTENT(IN)       :: PRHOA  ! air density
-REAL, DIMENSION(:), INTENT(IN)       :: PZONA  ! zonal wind
-REAL, DIMENSION(:), INTENT(IN)       :: PMERA  ! meridian wind
-REAL, DIMENSION(:), INTENT(IN)       :: PH     ! atmospheric level height
-REAL, DIMENSION(:), INTENT(IN)       :: PHW    ! atmospheric level height for wind
-REAL, DIMENSION(:), INTENT(IN)       :: PSFZON ! zonal friction
-REAL, DIMENSION(:), INTENT(IN)       :: PSFMER ! meridian friction
-REAL, DIMENSION(:), INTENT(IN)       :: PSFTH  ! heat flux  (W/m2)
-REAL, DIMENSION(:), INTENT(IN)       :: PSFTQ  ! vapor flux (kg/m2/s)
-!
-REAL, DIMENSION(:), INTENT(OUT)      :: PT2M   ! temperature at 2 meters
-REAL, DIMENSION(:), INTENT(OUT)      :: PQ2M   ! specific humidity at 2 meters
-REAL, DIMENSION(:), INTENT(OUT)      :: PHU2M  ! relative humidity at 2 meters
-REAL, DIMENSION(:), INTENT(OUT)      :: PZON10M! zonal wind component at 10 meters
-REAL, DIMENSION(:), INTENT(OUT)      :: PMER10M! meridian wind component at 10 meters
-!
-END SUBROUTINE PARAM_CLS
-!
-END INTERFACE
-!
-END MODULE MODI_PARAM_CLS
-!
-!     #####################################################################
-       SUBROUTINE PARAM_CLS(PTA, PTS, PQA, PPA, PRHOA, PZONA, PMERA, PH, PHW, &
-                             PSFTH, PSFTQ, PSFZON, PSFMER,                      &
-                             PT2M, PQ2M, PHU2M, PZON10M, PMER10M               ) 
+                              PSFTH, PSFTQ, PSFZON, PSFMER,                      &
+                              PT2M, PQ2M, PHU2M, PZON10M, PMER10M               )  
 !     #####################################################################
 !
 !!****  *PARAMCLS*  interpolates wind at 10m and temperature/humidity at 2m
@@ -89,6 +53,7 @@ USE MODD_CSTS,       ONLY : XKARMAN, XRD, XCPD, XP00, XRV, XG
 !
 USE MODE_SBLS
 USE MODE_THERMOS
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -142,7 +107,7 @@ REAL                       :: ZLMOMIN    ! Minimum value of ZLMO for unstable ca
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PARAM_CLS:PARAM_CLS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PARAM_CLS',0,ZHOOK_HANDLE)
 Z10M = 10.
 Z2M  = 2.
 !
@@ -210,29 +175,29 @@ PMER10M(:) = XUNDEF
 WHERE(PHW(:)>=Z10M)
 WHERE (PSFZON(:)>=0.) 
   PZON10M(:) = PZONA(:) - SQRT( PSFZON(:))/XKARMAN *(   LOG ( Z10M/PHW)           &
-                                                       - PAULSON_PSIM(Z10M_O_LMO)  &
-                                                       + PAULSON_PSIM(ZH_O_LMO)    ) 
+                                                        - PAULSON_PSIM(Z10M_O_LMO)  &
+                                                        + PAULSON_PSIM(ZH_O_LMO)    )  
   PZON10M(:) = MIN ( 0., PZON10M(:) )
 END WHERE
 !
 WHERE (PSFZON(:)< 0.) 
   PZON10M(:) = PZONA(:) + SQRT(-PSFZON(:))/XKARMAN *(   LOG ( Z10M/PHW)           &
-                                                       - PAULSON_PSIM(Z10M_O_LMO)  &
-                                                       + PAULSON_PSIM(ZH_O_LMO)    ) 
+                                                        - PAULSON_PSIM(Z10M_O_LMO)  &
+                                                        + PAULSON_PSIM(ZH_O_LMO)    )  
   PZON10M(:) = MAX ( 0., PZON10M(:) )
 END WHERE
 !
 WHERE (PSFMER(:)>=0.) 
   PMER10M(:) = PMERA(:) - SQRT( PSFMER(:))/XKARMAN *(   LOG ( Z10M/PHW)           &
-                                                       - PAULSON_PSIM(Z10M_O_LMO)  &
-                                                       + PAULSON_PSIM(ZH_O_LMO)    ) 
+                                                        - PAULSON_PSIM(Z10M_O_LMO)  &
+                                                        + PAULSON_PSIM(ZH_O_LMO)    )  
   PMER10M(:) = MIN ( 0., PMER10M(:) )
 END WHERE
 !
 WHERE (PSFMER(:)< 0.) 
   PMER10M(:) = PMERA(:) + SQRT(-PSFMER(:))/XKARMAN *(   LOG ( Z10M/PHW)           &
-                                                       - PAULSON_PSIM(Z10M_O_LMO)  &
-                                                       + PAULSON_PSIM(ZH_O_LMO)    ) 
+                                                        - PAULSON_PSIM(Z10M_O_LMO)  &
+                                                        + PAULSON_PSIM(ZH_O_LMO)    )  
   PMER10M(:) = MAX ( 0., PMER10M(:) )
 END WHERE
 END WHERE
@@ -252,8 +217,8 @@ ZTSTAR(:) = - ZWT(:) / MAX(ZUSTAR,0.01)
 !* Potential Temperature at 2m
 !
 ZTH2M(:) = ZTH(:) + 0.74 * ZTSTAR(:)/XKARMAN *(  LOG ( Z2M/PH)             &
-                                                - PAULSON_PSIH(Z2M_O_LMO)   &
-                                                + PAULSON_PSIH(ZH_O_LMO)    ) 
+                                                 - PAULSON_PSIH(Z2M_O_LMO)   &
+                                                 + PAULSON_PSIH(ZH_O_LMO)    )  
 !
 !* Pressure at 2m
 !
@@ -278,8 +243,8 @@ ZQSTAR(:) = - ZWQ(:) / MAX(ZUSTAR,0.01)
 !* Specific humidity at 2m
 !
 PQ2M(:) = PQA(:) + 0.74 * ZQSTAR(:)/XKARMAN *(  LOG ( Z2M/PH)             &
-                                               - PAULSON_PSIH(Z2M_O_LMO)   &
-                                               + PAULSON_PSIH(ZH_O_LMO)    ) 
+                                                - PAULSON_PSIH(Z2M_O_LMO)   &
+                                                + PAULSON_PSIH(ZH_O_LMO)    )  
 !
 !* must be below saturation
 !
@@ -287,7 +252,7 @@ ZQSAT2M(:) = QSAT(PT2M(:),ZP2M(:))
 PQ2M(:) = MIN (ZQSAT2M(:),PQ2M(:))
 !
 PHU2M(:) = PQ2M(:) / ZQSAT2M(:)
-IF (LHOOK) CALL DR_HOOK('MODI_PARAM_CLS:PARAM_CLS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PARAM_CLS',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

@@ -1,47 +1,7 @@
-MODULE MODI_ECUME_FLUX
-  INTERFACE
+!     #########
     SUBROUTINE ECUME_FLUX(PZ0SEA,PTA,PEXNA,PRHOA,PSST,PEXNS,PQA,PVMOD,&
-                           PZREF,PUREF,PPS,PQSAT,PSFTH,PSFTQ,PUSTAR,   &
-                           PCD,PCDN,PCH,PCE,PRI,PRESA,PRAIN,PZ0HSEA    ) 
-!
-! common with water flux
-REAL, DIMENSION(:), INTENT(IN)    :: PTA        ! air temperature at atm. level (K)
-REAL, DIMENSION(:), INTENT(IN)    :: PQA        ! air specific hum. at atm. level (kg/kg)
-REAL, DIMENSION(:), INTENT(IN)    :: PRHOA      ! air density at atm. level (kg/m3)
-REAL, DIMENSION(:), INTENT(IN)    :: PVMOD      ! module of wind at atm. wind level (m/s)
-REAL, DIMENSION(:), INTENT(IN)    :: PZREF      ! atm. level for temp. and humidity (m)
-REAL, DIMENSION(:), INTENT(IN)    :: PUREF      ! atm. level for wind (m)
-REAL, DIMENSION(:), INTENT(IN)    :: PSST       ! Sea Surface Temperature (K)
-REAL, DIMENSION(:), INTENT(IN)    :: PPS        ! air pressure at sea surface (Pa)
-REAL, DIMENSION(:), INTENT(IN)    :: PRAIN      ! precipitation rate (kg/s/m2)
-REAL, DIMENSION(:), INTENT(IN)    :: PEXNA      ! Exner function at atm. level
-REAL, DIMENSION(:), INTENT(IN)    :: PEXNS      ! Exner function at sea surface
-!
-REAL, DIMENSION(:), INTENT(INOUT) :: PZ0SEA     ! roughness length over the ocean
-!
-! surface fluxes : latent heat, sensible heat, friction fluxes
-REAL, DIMENSION(:), INTENT(OUT)   :: PSFTH      ! heat flux (W/m2)
-REAL, DIMENSION(:), INTENT(OUT)   :: PSFTQ      ! water flux (kg/m2/s)
-REAL, DIMENSION(:), INTENT(OUT)   :: PUSTAR     ! friction velocity (m/s)
-!
-! diagnostics
-REAL, DIMENSION(:), INTENT(OUT)   :: PQSAT      ! sea surface specific humidity (kg/kg)
-REAL, DIMENSION(:), INTENT(OUT)   :: PCD        ! transfer coef. for momentum
-REAL, DIMENSION(:), INTENT(OUT)   :: PCH        ! transfer coef. for temperature
-REAL, DIMENSION(:), INTENT(OUT)   :: PCE        ! transfer coef. for humidity
-REAL, DIMENSION(:), INTENT(OUT)   :: PCDN       ! neutral transfer coef. for momentum
-REAL, DIMENSION(:), INTENT(OUT)   :: PRESA      ! aerodynamical resistance
-REAL, DIMENSION(:), INTENT(OUT)   :: PRI        ! Richardson number
-REAL, DIMENSION(:), INTENT(OUT)   :: PZ0HSEA    ! heat roughness length
-!
-    END SUBROUTINE ECUME_FLUX
-  END INTERFACE
-END MODULE MODI_ECUME_FLUX
-!!
-!###############################################################################
-    SUBROUTINE ECUME_FLUX(PZ0SEA,PTA,PEXNA,PRHOA,PSST,PEXNS,PQA,PVMOD,&
-                           PZREF,PUREF,PPS,PQSAT,PSFTH,PSFTQ,PUSTAR,   &
-                           PCD,PCDN,PCH,PCE,PRI,PRESA,PRAIN,PZ0HSEA    ) 
+                            PZREF,PUREF,PPS,PQSAT,PSFTH,PSFTQ,PUSTAR,   &
+                            PCD,PCDN,PCH,PCE,PRI,PRESA,PRAIN,PZ0HSEA    )  
 !###############################################################################
 !!
 !!****  *ECUME_FLUX*
@@ -91,7 +51,7 @@ END MODULE MODI_ECUME_FLUX
 !            ------------
 
 USE MODD_CSTS,       ONLY : XKARMAN, XG, XSTEFAN, XRD, XRV, &
-                             XLVTT, XCL, XCPD, XCPV, XRHOLW, XTT,XP00 
+                              XLVTT, XCL, XCPD, XCPV, XRHOLW, XTT,XP00  
 USE MODD_SEAFLUX_n
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_SNOW_PAR,   ONLY : XZ0SN, XZ0HSN
@@ -101,13 +61,14 @@ USE MODD_SURF_ATM,   ONLY : XRIMAX
 !
 USE MODI_WIND_THRESHOLD
 USE MODI_SURFACE_RI
-USE MODI_SURFACE_CD
-USE MODI_SURFACE_AERO_COND
-
+!
 USE MODE_THERMOS
-!!
+!
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 
@@ -178,7 +139,7 @@ REAL    :: ZLMOU,ZLMOT     ! Obukhovs stability param. z/l for U, T/Q
 REAL    :: ZPSI_U,ZPSI_T   ! PSI funct. for U, T/Q
 REAL    :: ZLMOMIN,ZLMOMAX ! min/max value of Obukhovs stability parameter z/l
 REAL    :: ZCHIC,ZCHIK,ZEPS,ZLOGHS10,ZLOGTS10,ZPI,ZPIS2,ZPSIC,ZPSIK, &
-            ZSQR3,ZZDQ,ZZDTH 
+             ZSQR3,ZZDQ,ZZDTH  
 
 REAL    :: ZALFAC,ZCPLW,ZDQSDT,ZDTMP,ZDWAT,ZP00,ZTAC,ZWW
                                 ! to compute rainfall impact & Webb correction
@@ -189,7 +150,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODI_ECUME_FLUX:ECUME_FLUX',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ECUME_FLUX',0,ZHOOK_HANDLE)
 NITERFL = 6
 
 IF(LPWG) THEN
@@ -282,15 +243,15 @@ DO JJ=1,NITERFL
 
     IF (ZDELTAU10N(JLON) <= 16.8) THEN
       PCDN(JLON) = 1.3013E-03                          &
-                 + (-1.2719E-04 * ZDELTAU10N(JLON)   ) &
-                 + (+1.3067E-05 * ZDELTAU10N(JLON)**2) &
-                 + (-2.2261E-07 * ZDELTAU10N(JLON)**3) 
+                  + (-1.2719E-04 * ZDELTAU10N(JLON)   ) &
+                  + (+1.3067E-05 * ZDELTAU10N(JLON)**2) &
+                  + (-2.2261E-07 * ZDELTAU10N(JLON)**3)  
     ELSEIF (ZDELTAU10N(JLON) <= 50.0) THEN
       PCDN(JLON) = 1.3633E-03                          &
-                 + (-1.3056E-04 * ZDELTAU10N(JLON)   ) &
-                 + (+1.6212E-05 * ZDELTAU10N(JLON)**2) &
-                 + (-4.8208E-07 * ZDELTAU10N(JLON)**3) &
-                 + (+4.2684E-09 * ZDELTAU10N(JLON)**4) 
+                  + (-1.3056E-04 * ZDELTAU10N(JLON)   ) &
+                  + (+1.6212E-05 * ZDELTAU10N(JLON)**2) &
+                  + (-4.8208E-07 * ZDELTAU10N(JLON)**3) &
+                  + (+4.2684E-09 * ZDELTAU10N(JLON)**4)  
     ELSE
       PCDN(JLON) = 1.7828E-03
     ENDIF
@@ -299,11 +260,11 @@ DO JJ=1,NITERFL
 
     IF (ZDELTAU10N(JLON) <= 33.0) THEN
       ZCHN(JLON) = 1.2536E-03                          &
-                 + (-1.2455E-04 * ZDELTAU10N(JLON)   ) &
-                 + (+1.6038E-05 * ZDELTAU10N(JLON)**2) &
-                 + (-4.3701E-07 * ZDELTAU10N(JLON)**3) &
-                 + (+3.4517E-09 * ZDELTAU10N(JLON)**4) &
-                 + (+3.5763E-12 * ZDELTAU10N(JLON)**5) 
+                  + (-1.2455E-04 * ZDELTAU10N(JLON)   ) &
+                  + (+1.6038E-05 * ZDELTAU10N(JLON)**2) &
+                  + (-4.3701E-07 * ZDELTAU10N(JLON)**3) &
+                  + (+3.4517E-09 * ZDELTAU10N(JLON)**4) &
+                  + (+3.5763E-12 * ZDELTAU10N(JLON)**5)  
     ELSE
       ZCHN(JLON) = 3.1374E-03
     ENDIF
@@ -312,14 +273,14 @@ DO JJ=1,NITERFL
 
     IF (ZDELTAU10N(JLON) <= 29.0) THEN
       ZCEN(JLON) = 1.2687E-03                          &
-                 + (-1.1384E-04 * ZDELTAU10N(JLON)   ) &
-                 + (+1.1467E-05 * ZDELTAU10N(JLON)**2) &
-                 + (-3.9144E-07 * ZDELTAU10N(JLON)**3) &
-                 + (+5.0864E-09 * ZDELTAU10N(JLON)**4) 
+                  + (-1.1384E-04 * ZDELTAU10N(JLON)   ) &
+                  + (+1.1467E-05 * ZDELTAU10N(JLON)**2) &
+                  + (-3.9144E-07 * ZDELTAU10N(JLON)**3) &
+                  + (+5.0864E-09 * ZDELTAU10N(JLON)**4)  
     ELSEIF (ZDELTAU10N(JLON) <= 33.0) THEN
       ZCEN(JLON) = -1.3526E-03                         &
-                 + (+1.8229E-04 * ZDELTAU10N(JLON)   ) &
-                 + (-2.6995E-06 * ZDELTAU10N(JLON)**2) 
+                  + (+1.8229E-04 * ZDELTAU10N(JLON)   ) &
+                  + (-2.6995E-06 * ZDELTAU10N(JLON)**2)  
     ELSE
       ZCEN(JLON) = 1.7232E-03
     ENDIF
@@ -339,7 +300,7 @@ DO JJ=1,NITERFL
 
 ! For U
     ZLMOU = PUREF(JLON)*XG*XKARMAN*(ZTSR(JLON)/(PTA(JLON)) &
-      +ZETV*ZQSR(JLON)/(1.0+ZETV*PQA(JLON)))/MAX(ZUSR(JLON),ZEPS)**2 
+       +ZETV*ZQSR(JLON)/(1.0+ZETV*PQA(JLON)))/MAX(ZUSR(JLON),ZEPS)**2  
 ! For T/Q
     ZLMOT = ZLMOU*PZREF(JLON)/PUREF(JLON)
     ZLMOU = MAX(MIN(ZLMOU,ZLMOMAX),ZLMOMIN)
@@ -356,12 +317,12 @@ DO JJ=1,NITERFL
     ELSE
       ZCHIK  = (1.0-16.0*ZLMOU)**0.25
       ZPSIK  = 2.0*LOG((1.0+ZCHIK)/2.0) &
-               +LOG((1.0+ZCHIK**2)/2.0) &
-               -2.0*ATAN(ZCHIK)+ZPIS2 
+                +LOG((1.0+ZCHIK**2)/2.0) &
+                -2.0*ATAN(ZCHIK)+ZPIS2  
       ZCHIC  = (1.0-12.87*ZLMOU)**(1.0/3.0)     !for very unstable conditions
       ZPSIC  = 1.5*LOG((ZCHIC**2+ZCHIC+1.0)/3.0)  &
-               -ZSQR3*ATAN((2.0*ZCHIC+1.0)/ZSQR3) &
-               +ZPI/ZSQR3 
+                -ZSQR3*ATAN((2.0*ZCHIC+1.0)/ZSQR3) &
+                +ZPI/ZSQR3  
       ZPSI_U = ZPSIC+(ZPSIK-ZPSIC)/(1.0+ZLMOU**2)
                                                 !match Kansas & free-conv. forms
     ENDIF
@@ -375,8 +336,8 @@ DO JJ=1,NITERFL
       ZPSIK  = 2.0*LOG((1.0+ZCHIK**2)/2.0)
       ZCHIC  = (1.0-12.87*ZLMOT)**(1.0/3.0)     !for very unstable conditions
       ZPSIC  = 1.5*LOG((ZCHIC**2+ZCHIC+1.0)/3.0)  &
-               -ZSQR3*ATAN((2.0*ZCHIC+1.0)/ZSQR3) &
-               +ZPI/ZSQR3 
+                -ZSQR3*ATAN((2.0*ZCHIC+1.0)/ZSQR3) &
+                +ZPI/ZSQR3  
       ZPSI_T = ZPSIC+(ZPSIK-ZPSIC)/(1.0+ZLMOT**2)
                                                 !match Kansas & free-conv. forms
     ENDIF
@@ -403,11 +364,11 @@ DO JLON=1,SIZE(PTA)
 !       4.1. Exchange coefficients PCD, PCH, PCE
 
   ZZDTH = 0.5* &
-          ((1.0+SIGN(1.0,ZDTH(JLON)))*MAX(ZDTH(JLON),ZEPS) &
-          +(1.0-SIGN(1.0,ZDTH(JLON)))*MIN(ZDTH(JLON),-ZEPS)) 
+           ((1.0+SIGN(1.0,ZDTH(JLON)))*MAX(ZDTH(JLON),ZEPS) &
+           +(1.0-SIGN(1.0,ZDTH(JLON)))*MIN(ZDTH(JLON),-ZEPS))  
   ZZDQ  = 0.5* &
-          ((1.0+SIGN(1.0,ZDQ(JLON)))*MAX(ZDQ(JLON),ZEPS)   &
-          +(1.0-SIGN(1.0,ZDQ(JLON)))*MIN(ZDQ(JLON),-ZEPS)) 
+           ((1.0+SIGN(1.0,ZDQ(JLON)))*MAX(ZDQ(JLON),ZEPS)   &
+           +(1.0-SIGN(1.0,ZDQ(JLON)))*MIN(ZDQ(JLON),-ZEPS))  
   PCD(JLON) = (ZUSR(JLON)/ZDUWG(JLON))**2
   PCH(JLON) = ZUSR(JLON)*ZTSR(JLON)/(ZDUWG(JLON)*ZZDTH)
   PCE(JLON) = ZUSR(JLON)*ZQSR(JLON)/(ZDUWG(JLON)*ZZDQ)
@@ -444,16 +405,16 @@ IF(LPRECIP) THEN
 ! wet-bulb factor (Eq.11 in GoF95).
     ZTAC   = PTA(JLON)-XTT
     ZCPLW  = 4224.8482+ZTAC*(-4.707+ZTAC*(0.08499 &
-             +ZTAC*(1.2826E-03+ZTAC*(4.7884E-05   &
-             -2.0027E-06*ZTAC)))) 
+              +ZTAC*(1.2826E-03+ZTAC*(4.7884E-05   &
+              -2.0027E-06*ZTAC))))  
     ZDWAT  = 2.11E-05*(ZP00/ZPA(JLON)) &
-             *(PTA(JLON)/XTT)**1.94 
+              *(PTA(JLON)/XTT)**1.94  
     ZDTMP  = (1.0+3.309E-03*ZTAC-1.44E-06*ZTAC**2) &
-             *0.02411/(PRHOA(JLON)*XCPD) 
+              *0.02411/(PRHOA(JLON)*XCPD)  
     ZDQSDT = ZQSATA(JLON)*ZLR(JLON)/(XRD*PTA(JLON)**2)
     ZALFAC = 1.0/(1.0+ZDQSDT*(ZLR(JLON)*ZDWAT)/(ZDTMP*XCPD))
     ZRF(JLON) = ZCPLW*PRAIN(JLON)*ZALFAC*((PSST(JLON)-PTA(JLON)) &
-                +(PQSAT(JLON)-PQA(JLON))*(ZLR(JLON)*ZDWAT)/(ZDTMP*XCPD)) 
+                 +(PQSAT(JLON)-PQA(JLON))*(ZLR(JLON)*ZDWAT)/(ZDTMP*XCPD))  
 
   ENDDO
 ENDIF
@@ -467,8 +428,8 @@ ENDIF
 IF (LPWEBB) THEN
   DO JLON=1,SIZE(PTA)
     ZWW = -(1.0+ZETV)*(PCE(JLON)*ZDUWG(JLON)*ZDQ(JLON)) &
-          -(1.0+(1.0+ZETV)*PQA(JLON))*              &
-          (PCH(JLON)*ZDUWG(JLON)*ZDTH(JLON))/(PTA(JLON)) 
+           -(1.0+(1.0+ZETV)*PQA(JLON))*              &
+           (PCH(JLON)*ZDUWG(JLON)*ZDTH(JLON))/(PTA(JLON))  
     ZEFWEBB(JLON) = PRHOA(JLON)*ZWW*ZLV(JLON)*PQA(JLON)
   ENDDO
 ENDIF
@@ -481,7 +442,7 @@ ENDIF
 !       7.1. Richardson number
 
 CALL SURFACE_RI(PSST,PQSAT,PEXNS,PEXNA,PTA,ZQSATA, &
-                PZREF, PUREF, ZDIRCOSZW,ZVMOD,PRI) 
+                 PZREF, PUREF, ZDIRCOSZW,ZVMOD,PRI)  
 !
 PRI(:) = MIN(PRI(:),XRIMAX)
 !
@@ -503,7 +464,7 @@ PSFTQ(:)=(ZEF(:)+ZEFWEBB(:))/ZLV(:)
 !       7.5. Z0H over water
 
 PZ0HSEA(:)=PZ0SEA(:)
-IF (LHOOK) CALL DR_HOOK('MODI_ECUME_FLUX:ECUME_FLUX',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ECUME_FLUX',1,ZHOOK_HANDLE)
 
 !-------------------------------------------------------------------------------
 

@@ -75,11 +75,6 @@ INTEGER,SAVE      :: NVERB       ! Level of informations on output-listing
                                  ! 10 for maximum of prints 
 CHARACTER (LEN=5),SAVE :: CEXP   !  Experiment name
 CHARACTER (LEN=5),SAVE :: CSEG   ! name of segment
-CHARACTER (LEN=2),SAVE :: CSTORAGE_TYPE ! storage type for the informations 
-                                 ! written in the FM files ( 'TT' if the MesoNH 
-                                 ! prognostic fields are at the same instant;
-                                 ! 'MT' if they are taken at two instants in
-                                 ! succession; 'PG' for PGD files informations )
 LOGICAL,SAVE :: LFORCING         ! Logical for forcing sources
                                  ! .TRUE.  = add forcing sources
                                  ! .FALSE. = no forcing fields
@@ -114,5 +109,7 @@ CHARACTER (LEN=5),SAVE :: CINIT_LG ! to reinitialize LG variables at every outpu
 LOGICAL,SAVE      :: LNOMIXLG    ! to use turbulence for lagrangian variables
 !
 LOGICAL,SAVE      :: LNEUTRAL ! True if ref. theta field is uniform
+!
+LOGICAL,SAVE      :: LCPL_AROME  ! true if coupling file are issued from AROME
 !
 END MODULE MODD_CONF

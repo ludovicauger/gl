@@ -1,26 +1,4 @@
-!     ##########################
-      MODULE MODI_GET_ADJACENT_MESHES
-!     ##########################
-INTERFACE
-!
-      SUBROUTINE GET_ADJACENT_MESHES(HGRID,KGRID_PAR,KL,PGRID_PAR,KLEFT,KRIGHT,KTOP,KBOTTOM)
-      
-!
-CHARACTER(LEN=10),               INTENT(IN)    :: HGRID     ! grid type
-INTEGER,                         INTENT(IN)    :: KGRID_PAR ! size of PGRID_PAR
-INTEGER,                         INTENT(IN)    :: KL        ! number of points
-REAL,    DIMENSION(KGRID_PAR),   INTENT(IN)    :: PGRID_PAR ! grid parameters
-INTEGER, DIMENSION(KL),          INTENT(OUT)   :: KLEFT     ! left   mesh index
-INTEGER, DIMENSION(KL),          INTENT(OUT)   :: KRIGHT    ! right  mesh index
-INTEGER, DIMENSION(KL),          INTENT(OUT)   :: KTOP      ! top    mesh index
-INTEGER, DIMENSION(KL),          INTENT(OUT)   :: KBOTTOM   ! bottom mesh index
-!
-END SUBROUTINE GET_ADJACENT_MESHES
-END INTERFACE
-END MODULE MODI_GET_ADJACENT_MESHES
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE GET_ADJACENT_MESHES(HGRID,KGRID_PAR,KL,PGRID_PAR,KLEFT,KRIGHT,KTOP,KBOTTOM)
 !     ##############################################################
 !
@@ -51,9 +29,16 @@ END MODULE MODI_GET_ADJACENT_MESHES
 !*    0.     DECLARATION
 !            -----------
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_GET_ADJ_MES_CART
+USE MODI_GET_ADJ_MES_CONF_PROJ
+USE MODI_GET_ADJ_MES_GAUSS
+USE MODI_GET_ADJ_MES_IGN
+USE MODI_GET_ADJ_MES_LONLAT_REG
+USE MODI_GET_ADJ_MES_LONLATVAL
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -74,7 +59,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !----------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_GET_ADJACENT_MESHES:GET_ADJACENT_MESHES',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_ADJACENT_MESHES',0,ZHOOK_HANDLE)
 SELECT CASE (HGRID)
 !     
   CASE("CONF PROJ ")
@@ -102,7 +87,7 @@ SELECT CASE (HGRID)
     KBOTTOM(:) = 0
 
 END SELECT
-IF (LHOOK) CALL DR_HOOK('MODI_GET_ADJACENT_MESHES:GET_ADJACENT_MESHES',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_ADJACENT_MESHES',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

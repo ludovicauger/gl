@@ -1,24 +1,4 @@
-!      #####################
-MODULE MODI_DETECT_FIELD
-!      #####################
-!
-INTERFACE
-!
-      SUBROUTINE DETECT_FIELD(HPROGRAM,PFIELD,OITSHERE)
-!
-CHARACTER (LEN=6),  INTENT(IN) :: HPROGRAM   ! program
-!
-REAL, DIMENSION(:,:), INTENT(IN)::PFIELD ! array containing the data field
-!
-LOGICAL    , INTENT(OUT)         :: OITSHERE  ! T --> PFIELD is non zero somewhere
-!
-END SUBROUTINE DETECT_FIELD
-!
-END INTERFACE
-!
-END MODULE MODI_DETECT_FIELD
-!
-!     ######spl
+!     #########
       SUBROUTINE DETECT_FIELD(HPROGRAM,PFIELD,OITSHERE)
 !     ################################################
 !
@@ -58,6 +38,7 @@ END MODULE MODI_DETECT_FIELD
 !
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -79,22 +60,26 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_DETECT_FIELD:DETECT_FIELD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DETECT_FIELD',0,ZHOOK_HANDLE)
 IF (HPROGRAM=='MESONH') THEN
 !
+#ifdef MNH
   CALL DETECT_FIELD_MNH(HPROGRAM,SIZE(PFIELD,1),SIZE(PFIELD,2),PFIELD,OITSHERE)
+#endif
 !
-ELSEIF (HPROGRAM=='OFFLIN' .OR. HPROGRAM=='ASCII ' .OR. HPROGRAM=='TEXTE ' .OR. &
-        HPROGRAM=='FA    ' .OR. HPROGRAM=='BINARY' .OR. HPROGRAM=='LFI   ') THEN
+ELSEIF (HPROGRAM=='OFFLIN' .OR. HPROGRAM=='ASCII ' .OR. HPROGRAM=='TEXTE ' &
+   .OR. HPROGRAM=='FA    ' .OR. HPROGRAM=='BINARY' .OR. HPROGRAM=='LFI   ') THEN
 !
   OITSHERE = .TRUE.
 !
 ELSEIF (HPROGRAM=='AROME ') THEN
 !
+#ifdef ARO
   CALL DETECT_FIELD_ARO(HPROGRAM,SIZE(PFIELD,1),SIZE(PFIELD,2),PFIELD,OITSHERE)
+#endif
 !
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_DETECT_FIELD:DETECT_FIELD',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DETECT_FIELD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

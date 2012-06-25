@@ -1,16 +1,4 @@
-!     ##########################
-      MODULE MODI_WRITESURF_COVER_n
-!     ##########################
-INTERFACE
-      SUBROUTINE WRITESURF_COVER_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-END SUBROUTINE WRITESURF_COVER_n
-!
-END INTERFACE
-END MODULE MODI_WRITESURF_COVER_n
-!
-!     #################################
+!     #########
       SUBROUTINE WRITESURF_COVER_n(HPROGRAM)
 !     #################################
 !
@@ -41,7 +29,8 @@ END MODULE MODI_WRITESURF_COVER_n
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_SURF_ATM_n,     ONLY : XCOVER,LCOVER, XZS
+USE MODD_SURF_ATM_n,     ONLY : XSEA, XWATER, XNATURE, XTOWN, XCOVER, LCOVER, &
+                                XZS, LECOCLIMAP
 !
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 !
@@ -60,7 +49,6 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-INTEGER           :: JCOVER         ! loop counter
 INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 CHARACTER(LEN=100):: YCOMMENT       ! Comment string
@@ -71,20 +59,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.     Cover classes :
 !               -------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_COVER_N:WRITESURF_COVER_N',0,ZHOOK_HANDLE)
-YRECFM='COVER'
+IF (LHOOK) CALL DR_HOOK('WRITESURF_COVER_N',0,ZHOOK_HANDLE)
+!
+YCOMMENT = '(-)'
+CALL WRITE_SURF(HPROGRAM,'FRAC_SEA   ',XSEA,   IRESP,HCOMMENT=YCOMMENT)
+CALL WRITE_SURF(HPROGRAM,'FRAC_NATURE',XNATURE,IRESP,HCOMMENT=YCOMMENT)
+CALL WRITE_SURF(HPROGRAM,'FRAC_WATER ',XWATER, IRESP,HCOMMENT=YCOMMENT)
+CALL WRITE_SURF(HPROGRAM,'FRAC_TOWN  ',XTOWN,  IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='COVER_LIST'
 YCOMMENT='(LOGICAL LIST)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,LCOVER(:),IRESP,HCOMMENT=YCOMMENT,HDIR='-')
 !
-DO JCOVER=1,JPCOVER
-  WRITE(YRECFM,'(A5,I3.3)') 'COVER',JCOVER
-  YCOMMENT='X_Y_'//YRECFM
-
-  IF (LCOVER(JCOVER)) THEN
-     CALL WRITE_SURF(HPROGRAM,YRECFM,XCOVER(:,JCOVER),IRESP,HCOMMENT=YCOMMENT)
-  END IF
-
-END DO
+YCOMMENT='COVER FIELDS'
+CALL WRITE_SURF(HPROGRAM,'COVER',XCOVER(:,:),LCOVER,IRESP,HCOMMENT=YCOMMENT)
 !
 !-------------------------------------------------------------------------------
 !
@@ -94,7 +82,8 @@ END DO
 YRECFM='ZS'
 YCOMMENT='X_Y_ZS (M)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XZS(:),IRESP,HCOMMENT=YCOMMENT)
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_COVER_N:WRITESURF_COVER_N',1,ZHOOK_HANDLE)
+!
+IF (LHOOK) CALL DR_HOOK('WRITESURF_COVER_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

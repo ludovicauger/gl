@@ -4,42 +4,54 @@
 !
 INTERFACE
 !
-FUNCTION DZF_MF(KL,PA)  RESULT(PDZF)
-INTEGER,              INTENT(IN)       :: KL     ! +1 if grid goes from ground to atmosphere top, -1 otherwise
+FUNCTION DZF_MF(KKA,KKU,KKL,PA)  RESULT(PDZF)
+INTEGER,              INTENT(IN)       :: KKA, KKU ! near ground and uppest atmosphere array indexes
+INTEGER,              INTENT(IN)       :: KKL    ! +1 if grid goes from ground to atmosphere top, -1 otherwise
 REAL, DIMENSION(:,:), INTENT(IN)       :: PA     ! variable at flux
                                                  !  side
 REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: PDZF   ! result at mass
                                                  ! localization 
 END FUNCTION DZF_MF
 !
-FUNCTION DZM_MF(KL,PA)  RESULT(PDZM)
-INTEGER,              INTENT(IN)       :: KL     ! +1 if grid goes from ground to atmosphere top, -1 otherwise
+FUNCTION DZM_MF(KKA,KKU,KKL,PA)  RESULT(PDZM)
+INTEGER,              INTENT(IN)       :: KKA, KKU ! near ground and uppest atmosphere array indexes
+INTEGER,              INTENT(IN)       :: KKL    ! +1 if grid goes from ground to atmosphere top, -1 otherwise
 REAL, DIMENSION(:,:), INTENT(IN)       :: PA     ! variable at mass
                                                  ! localization
 REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: PDZM   ! result at flux
                                                  ! side
 END FUNCTION DZM_MF
 !
-FUNCTION MZF_MF(KL,PA)  RESULT(PMZF)
-INTEGER,              INTENT(IN)       :: KL     ! +1 if grid goes from ground to atmosphere top, -1 otherwise
+FUNCTION MZF_MF(KKA,KKU,KKL,PA)  RESULT(PMZF)
+INTEGER,              INTENT(IN)       :: KKA, KKU ! near ground and uppest atmosphere array indexes
+INTEGER,              INTENT(IN)       :: KKL    ! +1 if grid goes from ground to atmosphere top, -1 otherwise
 REAL, DIMENSION(:,:), INTENT(IN)       :: PA     ! variable at flux
                                                  !  side
 REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: PMZF   ! result at mass
                                                  ! localization 
 END FUNCTION MZF_MF
 !
-FUNCTION MZM_MF(KL,PA)  RESULT(PMZM)
-INTEGER,              INTENT(IN)       :: KL     ! +1 if grid goes from ground to atmosphere top, -1 otherwise
+FUNCTION MZM_MF(KKA,KKU,KKL,PA)  RESULT(PMZM)
+INTEGER,              INTENT(IN)       :: KKA, KKU ! near ground and uppest atmosphere array indexes
+INTEGER,              INTENT(IN)       :: KKL    ! +1 if grid goes from ground to atmosphere top, -1 otherwise
 REAL, DIMENSION(:,:), INTENT(IN)       :: PA     ! variable at mass localization
 REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: PMZM   ! result at flux localization 
 END FUNCTION MZM_MF
+!
+FUNCTION GZ_M_W_MF(KKA,KKU,KKL,PY,PDZZ) RESULT(PGZ_M_W)
+INTEGER,              INTENT(IN)       :: KKA, KKU ! near ground and uppest atmosphere array indexes
+INTEGER,              INTENT(IN)  :: KKL  ! +1 if grid goes from ground to atmosphere top, -1 otherwise
+REAL, DIMENSION(:,:), INTENT(IN)  :: PDZZ ! Metric coefficient d*zz
+REAL, DIMENSION(:,:), INTENT(IN)  :: PY   ! variable at mass localization
+REAL, DIMENSION(SIZE(PY,1),SIZE(PY,2)) :: PGZ_M_W  ! result at flux side
+END FUNCTION GZ_M_W_MF
 !
 END INTERFACE
 !
 END MODULE MODI_SHUMAN_MF
 !
 !     ###############################
-      FUNCTION MZF_MF(KL,PA)  RESULT(PMZF)
+      FUNCTION MZF_MF(KKA,KKU,KKL,PA)  RESULT(PMZF)
 !     ###############################
 !
 !!****  *MZF* -  SHUMAN_MF operator : mean operator in z direction for a 
@@ -54,7 +66,7 @@ END MODULE MODI_SHUMAN_MF
 !!**  METHOD
 !!    ------ 
 !!        The result PMZF(:,:,k) is defined by 0.5*(PA(:,:,k)+PA(:,:,k+1))
-!!        At k=size(PA,3), PMZF(:,:,k) is defined by -999.
+!!        At k=size(PA,3), PMZF(:,:,k) is defined by PA(:,:,k).
 !!    
 !!
 !!    EXTERNAL
@@ -68,7 +80,7 @@ END MODULE MODI_SHUMAN_MF
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation of Meso-NH (SHUMAN_MF operators)
-!!      Technical specifications Report of The Meso-NH (chapters 3)  
+!!      Technical specifications Report of The Meso-NH (chapters 3)
 !!
 !!
 !!    AUTHOR
@@ -79,6 +91,7 @@ END MODULE MODI_SHUMAN_MF
 !!    -------------
 !!      Original    04/07/94 
 !!                   optimisation                 20/08/00 J. Escobar
+!!      S. Riette, Jan 2012: Simplification and suppression of array overflow
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -89,7 +102,8 @@ IMPLICIT NONE
 !*       0.1   Declarations of argument and result
 !              ------------------------------------
 !
-INTEGER,              INTENT(IN)       :: KL     ! +1 if grid goes from ground to atmosphere top, -1 otherwise
+INTEGER,              INTENT(IN)       :: KKA, KKU ! near ground and uppest atmosphere array indexes
+INTEGER,              INTENT(IN)       :: KKL    ! +1 if grid goes from ground to atmosphere top, -1 otherwise
 REAL, DIMENSION(:,:), INTENT(IN)       :: PA     ! variable at flux
                                                  !  side
 REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: PMZF   ! result at mass
@@ -99,11 +113,6 @@ REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: PMZF   ! result at mass
 !              -------------------------------
 !
 INTEGER :: JK             ! Loop index in z direction
-INTEGER :: IKU          ! upper bound in z direction of PA 
-!     
-INTEGER :: IIU
-INTEGER :: JIJ
-INTEGER :: JIJK,JIJKOR,JIJKEND
 !            
 !
 !-------------------------------------------------------------------------------
@@ -111,43 +120,17 @@ INTEGER :: JIJK,JIJKOR,JIJKEND
 !*       1.    DEFINITION OF MZF
 !              ------------------
 !
-IIU = SIZE(PA,1)
-IKU = SIZE(PA,2)
-!
-JIJKOR  = 1 + IIU
-JIJKEND = IIU*IKU
-!
-IF (KL==1) THEN  ! vertical grid from bottom to top of atmosphere
-!CDIR NODEP
-!OCL NOVREC
-DO JIJK=JIJKOR , JIJKEND
-   PMZF(JIJK-IIU,1) = 0.5*( PA(JIJK-IIU,1)+PA(JIJK,1) )
+DO JK=2,SIZE(PA,2)-1
+  PMZF(:,JK) = 0.5*( PA(:,JK)+PA(:,JK+KKL) )
 END DO
-!
-!CDIR NODEP
-!OCL NOVREC
-DO JIJ=1,IIU
-   PMZF(JIJ,IKU)    = -999.
-END DO
-ELSE ! vertical grid from top to bottom of atmosphere
-!CDIR NODEP
-!OCL NOVREC
-DO JIJK=JIJKOR , JIJKEND
-   PMZF(JIJK,1) = 0.5*( PA(JIJK,1)+PA(JIJK-IIU,1) )
-END DO
-!
-!CDIR NODEP
-!OCL NOVREC
-DO JIJ=1,IIU
-   PMZF(JIJ,1)    = -999.
-END DO
-END IF
+PMZF(:,KKA) = 0.5*( PA(:,KKA)+PA(:,KKA+KKL) )
+PMZF(:,KKU) = PA(:,KKU)
 !
 !-------------------------------------------------------------------------------
 !
 END FUNCTION MZF_MF
 !     ###############################
-      FUNCTION MZM_MF(KL,PA)  RESULT(PMZM)
+      FUNCTION MZM_MF(KKA,KKU,KKL,PA)  RESULT(PMZM)
 !     ###############################
 !
 !!****  *MZM* -  SHUMAN_MF operator : mean operator in z direction for a 
@@ -162,7 +145,7 @@ END FUNCTION MZF_MF
 !!**  METHOD
 !!    ------ 
 !!        The result PMZM(:,:,k) is defined by 0.5*(PA(:,:,k)+PA(:,:,k-1))
-!!        At k=1, PMZM(:,:,1) is defined by -999.
+!!        At k=1, PMZM(:,:,1) is defined by PA(:,:,1).
 !!    
 !!
 !!    EXTERNAL
@@ -187,6 +170,7 @@ END FUNCTION MZF_MF
 !!    -------------
 !!      Original    04/07/94 
 !!                   optimisation                 20/08/00 J. Escobar
+!!      S. Riette, Jan 2012: Simplification and suppression of array overflow
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -197,7 +181,8 @@ IMPLICIT NONE
 !*       0.1   Declarations of argument and result
 !              ------------------------------------
 !
-INTEGER,              INTENT(IN)       :: KL     ! +1 if grid goes from ground to atmosphere top, -1 otherwise
+INTEGER,              INTENT(IN)       :: KKA, KKU ! near ground and uppest atmosphere array indexes
+INTEGER,              INTENT(IN)       :: KKL    ! +1 if grid goes from ground to atmosphere top, -1 otherwise
 REAL, DIMENSION(:,:), INTENT(IN)       :: PA     ! variable at mass localization
 REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: PMZM   ! result at flux localization 
 !
@@ -205,11 +190,6 @@ REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: PMZM   ! result at flux localization
 !              -------------------------------
 !
 INTEGER :: JK             ! Loop index in z direction
-INTEGER :: IKU            ! upper bound in z direction of PA
-!           
-INTEGER :: IIU
-INTEGER :: JIJ,JI
-INTEGER :: JIJK,JIJKOR,JIJKEND
 !           
 !
 !-------------------------------------------------------------------------------
@@ -217,38 +197,17 @@ INTEGER :: JIJK,JIJKOR,JIJKEND
 !*       1.    DEFINITION OF MZM
 !              ------------------
 !
-IIU = SIZE(PA,1)
-IKU = SIZE(PA,2)
-!
-JIJKOR  = 1 + IIU
-JIJKEND = IIU*IKU
-!
-IF (KL==1) THEN  ! vertical grid from bottom to top of atmosphere
-DO JIJK=2,SIZE(PA,2)
-  PMZM(:,JIJK) = 0.5*( PA(:,JIJK)+PA(:,JIJK-1) )
+DO JK=2,SIZE(PA,2)-1
+  PMZM(:,JK) = 0.5*( PA(:,JK)+PA(:,JK-KKL) )
 END DO
-PMZM(:,1)    = -999.
-!
-
-ELSE ! vertical grid from top to bottom of atmosphere
-!CDIR NODEP
-!OCL NOVREC
-DO JIJK=JIJKOR , JIJKEND
-   PMZM(JIJK-IIU,1) = 0.5*( PA(JIJK,1)+PA(JIJK-IIU,1) )
-END DO
-!
-!CDIR NODEP
-!OCL NOVREC
-DO JIJ=1,IIU
-   PMZM(JIJ,IKU)    = -999.
-END DO
-END IF
+PMZM(:,KKA) = PA(:,KKA)
+PMZM(:,KKU) = 0.5*( PA(:,KKU)+PA(:,KKU-KKL) )
 !
 !-------------------------------------------------------------------------------
 !
 END FUNCTION MZM_MF
 !     ###############################
-      FUNCTION DZF_MF(KL,PA)  RESULT(PDZF)
+      FUNCTION DZF_MF(KKA,KKU,KKL,PA)  RESULT(PDZF)
 !     ###############################
 !
 !!****  *DZF* -  SHUMAN_MF operator : finite difference operator in z direction
@@ -263,7 +222,7 @@ END FUNCTION MZM_MF
 !!**  METHOD
 !!    ------ 
 !!        The result PDZF(:,:,k) is defined by (PA(:,:,k+1)-PA(:,:,k))
-!!        At k=size(PA,3), PDZF(:,:,k) is defined by -999.
+!!        At k=size(PA,3), PDZF(:,:,k) is defined by 0.
 !!    
 !!
 !!    EXTERNAL
@@ -288,6 +247,7 @@ END FUNCTION MZM_MF
 !!    -------------
 !!      Original    05/07/94 
 !!                   optimisation                 20/08/00 J. Escobar
+!!      S. Riette, Jan 2012: Simplification and suppression of array overflow
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -298,7 +258,8 @@ IMPLICIT NONE
 !*       0.1   Declarations of argument and result
 !              ------------------------------------
 !
-INTEGER,              INTENT(IN)       :: KL     ! +1 if grid goes from ground to atmosphere top, -1 otherwise
+INTEGER,              INTENT(IN)       :: KKA, KKU ! near ground and uppest atmosphere array indexes
+INTEGER,              INTENT(IN)       :: KKL    ! +1 if grid goes from ground to atmosphere top, -1 otherwise
 REAL, DIMENSION(:,:), INTENT(IN)       :: PA     ! variable at flux
                                                  !  side
 REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: PDZF   ! result at mass
@@ -308,55 +269,23 @@ REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: PDZF   ! result at mass
 !              -------------------------------
 !
 INTEGER :: JK           ! Loop index in z direction
-INTEGER :: IKU          ! upper bound in z direction of PA 
-!
-!           
-INTEGER :: IIU
-INTEGER :: JIJ
-INTEGER :: JIJK,JIJKOR,JIJKEND
 !         
 !-------------------------------------------------------------------------------
 !
 !*       1.    DEFINITION OF DZF
 !              ------------------
 !
-IIU = SIZE(PA,1)
-IKU = SIZE(PA,2)
-!
-JIJKOR  = 1 + IIU
-JIJKEND = IIU*IKU
-!
-IF (KL==1) THEN  ! vertical grid from bottom to top of atmosphere
-!CDIR NODEP
-!OCL NOVREC
-DO JIJK=JIJKOR , JIJKEND
-   PDZF(JIJK-IIU,1)     = PA(JIJK,1)-PA(JIJK-IIU,1)
+DO JK=2,SIZE(PA,2)-1
+  PDZF(:,JK) = PA(:,JK+KKL) - PA(:,JK)
 END DO
-!
-!CDIR NODEP
-!OCL NOVREC
-DO JIJ=1,IIU
-   PDZF(JIJ,IKU)    = -999.
-END DO
-ELSE ! vertical grid from top to bottom of atmosphere
-!CDIR NODEP
-!OCL NOVREC
-DO JIJK=JIJKOR , JIJKEND
-   PDZF(JIJK,1)     = PA(JIJK-IIU,1)-PA(JIJK,1)
-END DO
-!
-!CDIR NODEP
-!OCL NOVREC
-DO JIJ=1,IIU
-   PDZF(JIJ,1)    = -999.
-END DO
-END IF
+PDZF(:,KKA) = PA(:,KKA+KKL) - PA(:,KKA)
+PDZF(:,KKU) = 0.
 !
 !-------------------------------------------------------------------------------
 !
 END FUNCTION DZF_MF
 !     ###############################
-      FUNCTION DZM_MF(KL,PA)  RESULT(PDZM)
+      FUNCTION DZM_MF(KKA,KKU,KKL,PA)  RESULT(PDZM)
 !     ###############################
 !
 !!****  *DZM* -  SHUMAN_MF operator : finite difference operator in z direction
@@ -371,7 +300,7 @@ END FUNCTION DZF_MF
 !!**  METHOD
 !!    ------ 
 !!        The result PDZM(:,j,:) is defined by (PA(:,:,k)-PA(:,:,k-1))
-!!        At k=1, PDZM(:,:,k) is defined by -999.
+!!        At k=1, PDZM(:,:,k) is defined by 0.
 !!    
 !!
 !!    EXTERNAL
@@ -396,6 +325,7 @@ END FUNCTION DZF_MF
 !!    -------------
 !!      Original    05/07/94 
 !!                   optimisation                 20/08/00 J. Escobar
+!!      S. Riette, Jan 2012: Simplification and suppression of array overflow
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -406,7 +336,8 @@ IMPLICIT NONE
 !*       0.1   Declarations of argument and result
 !              ------------------------------------
 !
-INTEGER,              INTENT(IN)       :: KL     ! +1 if grid goes from ground to atmosphere top, -1 otherwise
+INTEGER,              INTENT(IN)       :: KKA, KKU ! near ground and uppest atmosphere array indexes
+INTEGER,              INTENT(IN)       :: KKL    ! +1 if grid goes from ground to atmosphere top, -1 otherwise
 REAL, DIMENSION(:,:), INTENT(IN)       :: PA     ! variable at mass
                                                  ! localization
 REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: PDZM   ! result at flux
@@ -416,50 +347,95 @@ REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: PDZM   ! result at flux
 !              -------------------------------
 !
 INTEGER :: JK            ! Loop index in z direction
-INTEGER :: IKU           ! upper bound in z direction of PA
-!
-!         
-INTEGER :: IIU
-INTEGER :: JIJ
-INTEGER :: JIJK,JIJKOR,JIJKEND
 !           
 !-------------------------------------------------------------------------------
 !
 !*       1.    DEFINITION OF DZM
 !              ------------------
 !
-IIU = SIZE(PA,1)
-IKU = SIZE(PA,2)
-!
-JIJKOR  = 1 + IIU
-JIJKEND = IIU*IKU
-!
-IF (KL==1) THEN  ! vertical grid from bottom to top of atmosphere
-!CDIR NODEP
-!OCL NOVREC
-  DO JIJK=JIJKOR , JIJKEND
-     PDZM(JIJK,1) = PA(JIJK,1)-PA(JIJK-IIU,1)
-  END DO
-!
-!CDIR NODEP
-!OCL NOVREC
-  DO JIJ=1,IIU
-     PDZM(JIJ,1)    = -999.
-  END DO
-ELSE ! vertical grid from top to bottom of atmosphere
-!CDIR NODEP
-!OCL NOVREC
-  DO JIJK=JIJKOR , JIJKEND
-     PDZM(JIJK-IIU,1) = PA(JIJK-IIU,1)-PA(JIJK,1)
-  END DO
-!
-!CDIR NODEP
-!OCL NOVREC
-  DO JIJ=1,IIU
-     PDZM(JIJ,IKU)    = -999.
-  END DO
-END IF
+DO JK=2,SIZE(PA,2)-1
+  PDZM(:,JK) = PA(:,JK) - PA(:,JK-KKL)
+END DO
+PDZM(:,KKA) = 0.
+PDZM(:,KKU) = PA(:,KKU) - PA(:,KKU-KKL)
 !
 !-------------------------------------------------------------------------------
 !
 END FUNCTION DZM_MF
+
+!     ###############################
+      FUNCTION GZ_M_W_MF(KKA,KKU,KKL,PY,PDZZ) RESULT(PGZ_M_W)
+!     ###############################
+!
+!!****  *GZ_M_W * - Compute the gradient along z direction for a
+!!       variable localized at a mass point
+!!
+!!    PURPOSE
+!!    -------
+!
+!!**  METHOD
+!!    ------
+!                    dzm(PY)
+!       PGZ_M_W =    -------
+!                     d*zz
+!!
+!!
+!!    EXTERNAL
+!!    --------
+!!      NONE
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!      NONE
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!    S.Riette moving of code previously in compute_mf_cloud code
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    25 Aug 2011
+!!      S. Riette, Jan 2012: Simplification and suppression of array overflow
+!!
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+!!
+!
+!-------------------------------------------------------------------------------
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of argument and result
+!              ------------------------------------
+!
+INTEGER,              INTENT(IN)  :: KKA, KKU ! near ground and uppest atmosphere array indexes
+INTEGER,              INTENT(IN)  :: KKL  ! +1 if grid goes from ground to atmosphere top, -1 otherwise
+REAL, DIMENSION(:,:), INTENT(IN)  :: PDZZ ! Metric coefficient d*zz
+REAL, DIMENSION(:,:), INTENT(IN)  :: PY   ! variable at mass localization
+REAL, DIMENSION(SIZE(PY,1),SIZE(PY,2)) :: PGZ_M_W  ! result at flux side
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER  JK
+!-------------------------------------------------------------------------------
+!
+!*       1.    COMPUTE THE GRADIENT ALONG Z
+!              -----------------------------
+!
+DO JK=2,SIZE(PY,2)-1
+  PGZ_M_W(:,JK) = (PY(:,JK) - PY(:,JK-KKL)) / PDZZ(:,JK)
+END DO
+PGZ_M_W(:,KKA) = 0.
+PGZ_M_W(:,KKU) = (PY(:,KKU) - PY(:,KKU-KKL)) / PDZZ(:,KKU)
+!
+!-------------------------------------------------------------------------------
+!
+END FUNCTION GZ_M_W_MF

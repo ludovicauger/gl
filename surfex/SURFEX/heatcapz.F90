@@ -1,23 +1,4 @@
-!####################
-MODULE MODI_HEATCAPZ
-!####################
-!
-INTERFACE
-!
-    SUBROUTINE HEATCAPZ(PSANDZ,PWSATZ,PHCAPSOIL)
-!
-REAL,   DIMENSION(:,:), INTENT(IN) :: PSANDZ     ! soil sand fraction (%)
-REAL,   DIMENSION(:,:), INTENT(IN) :: PWSATZ     ! soil porosity (m3/m3)
-!
-REAL,   DIMENSION(:,:), INTENT(OUT):: PHCAPSOIL ! soil heat capacity [J/(K m3)] 
-!
-!
-END SUBROUTINE HEATCAPZ
-!
-END INTERFACE
-!
-END MODULE MODI_HEATCAPZ
-!   ###############################################################
+!     #########
     SUBROUTINE HEATCAPZ(PSANDZ,PWSATZ,PHCAPSOIL)
 !   ###############################################################
 !!****  *HEATCAPZ*  
@@ -61,7 +42,7 @@ END MODULE MODI_HEATCAPZ
 !!    -------------
 !!      Original    25/03/99
 !!                  18/02/00    2D for veritcal profiles
-!!                  2008/03     P. LeMoigne, split thrmconz subroutine
+!!                  2008/03     P. LeMoigne, ###it thrmconz subroutine
 !!
 !-------------------------------------------------------------------------------
 !
@@ -70,6 +51,7 @@ END MODULE MODI_HEATCAPZ
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_ISBA_PAR,   ONLY : XDRYWGHT, XSPHSOIL
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -85,13 +67,12 @@ REAL,   DIMENSION(:,:), INTENT(OUT):: PHCAPSOIL ! soil heat capacity (J K-1 m-3)
 !
 !*      0.2    declarations of local variables
 !
-REAL,    DIMENSION(SIZE(PSANDZ,1),SIZE(PSANDZ,2)) :: ZQUARTZ, ZGAMMAD
+REAL,    DIMENSION(SIZE(PSANDZ,1),SIZE(PSANDZ,2)) :: ZGAMMAD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-----------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_HEATCAPZ:HEATCAPZ',0,ZHOOK_HANDLE)
-ZQUARTZ(:,:)   = XUNDEF
+IF (LHOOK) CALL DR_HOOK('HEATCAPZ',0,ZHOOK_HANDLE)
 ZGAMMAD(:,:)   = XUNDEF
 PHCAPSOIL(:,:) = XUNDEF
 !
@@ -99,8 +80,6 @@ PHCAPSOIL(:,:) = XUNDEF
 ! Quartz content estimated from sand fraction:
 !
 WHERE(PSANDZ(:,:)/=XUNDEF)
-!
-   ZQUARTZ(:,:)   = 0.038 + 0.95*PSANDZ(:,:)
 !
 ! Note, ZGAMMAD (soil dry density) can be supplied from obs, but
 ! for mesoscale modeling, we use the following approximation
@@ -110,6 +89,6 @@ WHERE(PSANDZ(:,:)/=XUNDEF)
    PHCAPSOIL(:,:) = XSPHSOIL*ZGAMMAD(:,:)
 !
 END WHERE
-IF (LHOOK) CALL DR_HOOK('MODI_HEATCAPZ:HEATCAPZ',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('HEATCAPZ',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE HEATCAPZ

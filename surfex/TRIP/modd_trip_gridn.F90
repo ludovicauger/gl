@@ -43,8 +43,7 @@ TYPE TRIP_GRID_t
   REAL, POINTER, DIMENSION(:,:)    :: XAREA       ! 2d grid area [m*m]
 !
 !
-  LOGICAL, POINTER, DIMENSION(:,:) :: GMASK       !Logical Mask for 1D to 2D
-!                                                  or 2D to 1D conversion
+  LOGICAL, POINTER, DIMENSION(:,:) :: GMASK       !Logical Mask for TRIP grid
 !
 !-------------------------------------------------------------------------------
 !

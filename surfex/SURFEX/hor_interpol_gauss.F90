@@ -1,25 +1,4 @@
-!   #########################
-    MODULE MODI_HOR_INTERPOL_GAUSS
-!   #########################
-!
-INTERFACE
-!
-SUBROUTINE HOR_INTERPOL_GAUSS(KLUOUT,PFIELDIN,PFIELDOUT)
-!
-!*      0.1    declarations of arguments
-!
-INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-REAL, POINTER, DIMENSION(:,:)   :: PFIELDIN  ! field to interpolate horizontally
-REAL, DIMENSION(:,:), INTENT(OUT)  :: PFIELDOUT ! interpolated field
-!
-END SUBROUTINE HOR_INTERPOL_GAUSS
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_HOR_INTERPOL_GAUSS
-!     #################################################################################
+!     #########
 SUBROUTINE HOR_INTERPOL_GAUSS(KLUOUT,PFIELDIN,PFIELDOUT)
 !     #################################################################################
 !
@@ -48,11 +27,12 @@ SUBROUTINE HOR_INTERPOL_GAUSS(KLUOUT,PFIELDIN,PFIELDOUT)
 !
 USE MODD_PREP,       ONLY : XLAT_OUT, XLON_OUT, LINTERP
 USE MODD_GRID_GAUSS, ONLY : XILA1, XILO1, XILA2, XILO2, NINLA, NINLO, NILEN, LROTPOLE, &
-                             XLAP, XLOP, XCOEF 
+                              XLAP, XLOP, XCOEF  
 USE MODD_GRID_GRIB,  ONLY : NNI
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 USE MODI_HORIBL_SURF
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -79,7 +59,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      1.    Allocations
 !
-IF (LHOOK) CALL DR_HOOK('MODI_HOR_INTERPOL_GAUSS:HOR_INTERPOL_GAUSS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_GAUSS',0,ZHOOK_HANDLE)
 INO = SIZE(XLAT_OUT)
 !
 ALLOCATE(IMASKIN (NNI))
@@ -110,7 +90,7 @@ WHERE(PFIELDIN(:,JL)==XUNDEF) IMASKIN = 0.
 !*      4.    Interpolation with horibl
 !
   CALL HORIBL_SURF(XILA1,XILO1,XILA2,XILO2,NINLA,NINLO,NNI,PFIELDIN(:,JL),INO,ZLON,ZLAT,PFIELDOUT(:,JL), &
-               .FALSE.,KLUOUT,LINTERP,IMASKIN,IMASKOUT) 
+                .FALSE.,KLUOUT,LINTERP,IMASKIN,IMASKOUT)  
 END DO
 !
 !
@@ -120,10 +100,10 @@ DEALLOCATE(ZLAT)
 DEALLOCATE(ZLON)
 DEALLOCATE(IMASKIN )
 DEALLOCATE(IMASKOUT)
-IF (LHOOK) CALL DR_HOOK('MODI_HOR_INTERPOL_GAUSS:HOR_INTERPOL_GAUSS',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_GAUSS',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !     ##########################################################################
@@ -212,7 +192,7 @@ SUBROUTINE ARPEGE_STRETCH_A(KN,PLAP,PLOP,PCOEF,PLAR,PLOR,PLAC,PLOC)
   INTEGER                          :: JLOOP1        ! Dummy loop counter
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
-  IF (LHOOK) CALL DR_HOOK('MODI_HOR_INTERPOL_GAUSS:ARPEGE_STRETCH_A',0,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('ARPEGE_STRETCH_A',0,ZHOOK_HANDLE)
   ZSINSTRETCHLA = SIN(PLAP*XPI/180.)
   ZCOSSTRETCHLA = COS(PLAP*XPI/180.)
   ZSINSTRETCHLO = SIN(PLOP*XPI/180.)
@@ -266,7 +246,7 @@ SUBROUTINE ARPEGE_STRETCH_A(KN,PLAP,PLOP,PCOEF,PLAR,PLOR,PLAC,PLOC)
   ENDDO
   PLOC(:) = PLOC(:) * 180. / XPI
   PLAC(:) = PLAC(:) * 180. / XPI
-  IF (LHOOK) CALL DR_HOOK('MODI_HOR_INTERPOL_GAUSS:ARPEGE_STRETCH_A',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ARPEGE_STRETCH_A',1,ZHOOK_HANDLE)
 END SUBROUTINE ARPEGE_STRETCH_A
 !-------------------------------------------------------------------------------
 END SUBROUTINE HOR_INTERPOL_GAUSS

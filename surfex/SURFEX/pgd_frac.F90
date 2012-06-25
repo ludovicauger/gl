@@ -1,19 +1,4 @@
-!     ########################
-      MODULE MODI_PGD_FRAC
-!     ########################
-INTERFACE
-      SUBROUTINE PGD_FRAC(HPROGRAM,OECOCLIMAP)
-      
-!
-CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
-LOGICAL,             INTENT(OUT)   :: OECOCLIMAP   ! F if fractions prescribed by user
-!                                                  ! T if fractions will be computed from ecoclimap
-END SUBROUTINE PGD_FRAC
-END INTERFACE
-END MODULE MODI_PGD_FRAC
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE PGD_FRAC(HPROGRAM,OECOCLIMAP)
 !     ##############################################################
 !
@@ -52,14 +37,14 @@ END MODULE MODI_PGD_FRAC
 !            -----------
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_PGD_GRID,       ONLY : NL
+USE MODD_PGD_GRID,       ONLY : NL, CGRID
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
-USE MODD_SURF_ATM_n,     ONLY : XNATURE, XSEA, XTOWN, XWATER,           &
-                                 XCOVER, LCOVER,                         &
-                                 NSIZE_NATURE, NSIZE_SEA,                &
-                                 NSIZE_TOWN, NSIZE_WATER,NSIZE_FULL,     &
-                                 NDIM_NATURE, NDIM_SEA,                  &
-                                 NDIM_TOWN,NDIM_WATER,NDIM_FULL 
+USE MODD_SURF_ATM_n,     ONLY : XNATURE, XSEA, XTOWN, XWATER,             &
+                                  XCOVER, LCOVER,                         &
+                                  NSIZE_NATURE, NSIZE_SEA,                &
+                                  NSIZE_TOWN, NSIZE_WATER,NSIZE_FULL,     &
+                                  NDIM_NATURE, NDIM_SEA,                  &
+                                  NDIM_TOWN,NDIM_WATER  
 !
 USE MODD_PGDWORK,        ONLY : CATYPE
 !
@@ -67,11 +52,15 @@ USE MODI_GET_LUOUT
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 USE MODI_PGD_FIELD
+USE MODI_SUM_ON_ALL_PROCS
 !
 USE MODE_POS_SURF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -81,7 +70,6 @@ IMPLICIT NONE
 CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
 LOGICAL,             INTENT(OUT)   :: OECOCLIMAP   ! F if fractions prescribed by user
 !                                                  ! T if fractions will be computed from ecoclimap
-!
 !
 !*    0.2    Declaration of local variables
 !            ------------------------------
@@ -116,19 +104,23 @@ CHARACTER(LEN=6)      :: CFTYP_SEA    ! type of sea    file
 CHARACTER(LEN=6)      :: CFTYP_WATER  ! type of water  file
 CHARACTER(LEN=6)      :: CFTYP_NATURE ! type of nature file
 CHARACTER(LEN=6)      :: CFTYP_TOWN   ! type of town   file
+!
+INTEGER               :: ICOVER       ! 0 if cover is not present, >1 if present somewhere
+!                                     ! (even on another processor)
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
-NAMELIST/NAM_FRAC/ LECOCLIMAP,                                       &
-                    XUNIF_SEA, XUNIF_WATER, XUNIF_NATURE, XUNIF_TOWN, &
-                    CFNAM_SEA, CFNAM_WATER, CFNAM_NATURE, CFNAM_TOWN, &
-                    CFTYP_SEA, CFTYP_WATER, CFTYP_NATURE, CFTYP_TOWN 
+NAMELIST/NAM_FRAC/ LECOCLIMAP,                                         &
+                     XUNIF_SEA, XUNIF_WATER, XUNIF_NATURE, XUNIF_TOWN, &
+                     CFNAM_SEA, CFNAM_WATER, CFNAM_NATURE, CFNAM_TOWN, &
+                     CFTYP_SEA, CFTYP_WATER, CFTYP_NATURE, CFTYP_TOWN  
 !-------------------------------------------------------------------------------
 !
 !*    1.      Initializations
 !             ---------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_FRAC:PGD_FRAC',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_FRAC',0,ZHOOK_HANDLE)
 XUNIF_SEA      = XUNDEF
 XUNIF_WATER    = XUNDEF
 XUNIF_NATURE   = XUNDEF
@@ -145,8 +137,6 @@ CFTYP_TOWN  (:)= '      '
 !
 OECOCLIMAP = .TRUE.
 !
-ALLOCATE(XCOVER (NL,JPCOVER))
-!
 !-------------------------------------------------------------------------------
 !
 !*    2.      Input file for cover types
@@ -162,131 +152,142 @@ CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !
 !-------------------------------------------------------------------------------
 !
-!*    3.      No prescription of fractions
-!             ----------------------------
+IF ((LEN_TRIM(CFNAM_SEA)/=0 .OR. XUNIF_SEA/=XUNDEF) .AND. (LEN_TRIM(CFNAM_WATER)/=0 .OR. XUNIF_WATER/=XUNDEF) .AND. &
+    (LEN_TRIM(CFNAM_NATURE)/=0 .OR. XUNIF_NATURE/=XUNDEF) .AND. (LEN_TRIM(CFNAM_TOWN)/=0 .OR. XUNIF_TOWN/=XUNDEF)) THEN
 !
-IF (LECOCLIMAP .AND. LHOOK) CALL DR_HOOK('MODI_PGD_FRAC:PGD_FRAC',1,ZHOOK_HANDLE)
-IF (LECOCLIMAP) RETURN
+  ALLOCATE(XSEA   (NL))
+  ALLOCATE(XWATER (NL))
+  ALLOCATE(XNATURE(NL))
+  ALLOCATE(XTOWN  (NL))
 !
-!-------------------------------------------------------------------------------
-!
-!*    4.      Uniform fractions are prescribed
+!*    3.      Uniform fractions are prescribed
 !             --------------------------------
 !
-ALLOCATE(XSEA   (NL))
-ALLOCATE(XWATER (NL))
-ALLOCATE(XNATURE(NL))
-ALLOCATE(XTOWN  (NL))
+  IF (XUNIF_SEA/=XUNDEF .AND. XUNIF_WATER/=XUNDEF .AND. XUNIF_NATURE/=XUNDEF .AND.  XUNIF_TOWN/=XUNDEF) THEN
 !
-IF (XUNIF_SEA/=XUNDEF .AND. XUNIF_WATER/=XUNDEF .AND. XUNIF_NATURE/=XUNDEF .AND.  XUNIF_TOWN/=XUNDEF) THEN
-!
-!*    4.1     Verification of the total input cover fractions
+!*    3.1     Verification of the total input cover fractions
 !             -----------------------------------------------
 !
-  IF (ABS(XUNIF_SEA+XUNIF_WATER+XUNIF_NATURE+XUNIF_TOWN-1.)>1.E-6) THEN
-    WRITE(ILUOUT,*) ' '
-    WRITE(ILUOUT,*) '*********************************************************'
-    WRITE(ILUOUT,*) '* Error in fractions preparation                        *'
-    WRITE(ILUOUT,*) '* The prescribed fractions do not fit                   *'
-    WRITE(ILUOUT,*) '* The sum of all 4 fractions must be equal to 1 exactly *'
-    WRITE(ILUOUT,*) '*********************************************************'
-    WRITE(ILUOUT,*) ' '
-    CALL ABOR1_SFX('PGD_FRAC: SUM OF ALL FRACTIONS MUST BE 1.')
+    IF (ABS(XUNIF_SEA+XUNIF_WATER+XUNIF_NATURE+XUNIF_TOWN-1.)>1.E-6) THEN
+      WRITE(ILUOUT,*) ' '
+      WRITE(ILUOUT,*) '*********************************************************'
+      WRITE(ILUOUT,*) '* Error in fractions preparation                        *'
+      WRITE(ILUOUT,*) '* The prescribed fractions do not fit                   *'
+      WRITE(ILUOUT,*) '* The sum of all 4 fractions must be equal to 1 exactly *'
+      WRITE(ILUOUT,*) '*********************************************************'
+      WRITE(ILUOUT,*) ' '
+      CALL ABOR1_SFX('PGD_FRAC: SUM OF ALL FRACTIONS MUST BE 1.')
 !
-!*    4.2     Use of the presribed cover fractions
+!*    3.2     Use of the presribed cover fractions
 !             ------------------------------------
 !
-  ELSE
-    XSEA    = XUNIF_SEA    / (XUNIF_SEA+XUNIF_WATER+XUNIF_NATURE+XUNIF_TOWN)
-    XWATER  = XUNIF_WATER  / (XUNIF_SEA+XUNIF_WATER+XUNIF_NATURE+XUNIF_TOWN)
-    XNATURE = XUNIF_NATURE / (XUNIF_SEA+XUNIF_WATER+XUNIF_NATURE+XUNIF_TOWN)
-    XTOWN   = XUNIF_TOWN   / (XUNIF_SEA+XUNIF_WATER+XUNIF_NATURE+XUNIF_TOWN)
-  END IF
+    ELSE
 !
-!*    4.3     No data
+      XSEA    = XUNIF_SEA 
+      XWATER  = XUNIF_WATER
+      XNATURE = XUNIF_NATURE
+      XTOWN   = XUNIF_TOWN
+
+    END IF
+!
+!*    3.3     No data
 !             -------
 !
+  ELSE
+
+    CATYPE = 'ARI'
+    IF (XUNIF_SEA==XUNDEF) THEN
+      CALL PGD_FIELD(HPROGRAM,'XSEA: sea fraction      ','ALL', CFNAM_SEA   , &
+                    CFTYP_SEA   , XUNIF_SEA   , XSEA(:)   )  
+    ELSE                 
+      XSEA(:) = XUNIF_SEA
+    ENDIF
+    IF (XUNIF_WATER==XUNDEF) THEN
+      CALL PGD_FIELD(HPROGRAM,'XWATER: water fraction  ','ALL', CFNAM_WATER , &
+                    CFTYP_WATER , XUNIF_WATER , XWATER(:) )  
+    ELSE                    
+      XWATER(:) = XUNIF_WATER
+    ENDIF
+    IF (XUNIF_NATURE==XUNDEF) THEN
+      CALL PGD_FIELD(HPROGRAM,'XNATURE: nature fraction','ALL', CFNAM_NATURE, &
+                    CFTYP_NATURE, XUNIF_NATURE, XNATURE(:))  
+    ELSE                    
+      XNATURE(:) = XUNIF_NATURE
+    ENDIF
+    IF (XUNIF_TOWN==XUNDEF) THEN
+      CALL PGD_FIELD(HPROGRAM,'XTOWN: town fraction    ','ALL', CFNAM_TOWN  , &
+                    CFTYP_TOWN  , XUNIF_TOWN  , XTOWN(:)  )  
+    ELSE                    
+      XTOWN(:) = XUNIF_TOWN
+    ENDIF
+  ENDIF
+
 ELSE
+!
+!*    4.      No prescription of fractions
+!             ----------------------------
+!
+  IF (LHOOK) CALL DR_HOOK('PGD_FRAC',1,ZHOOK_HANDLE)
+  RETURN
+!
+ENDIF
+!-------------------------------------------------------------------------------
+!         consistency check
+!         ------------------
+!
+ZSUM(:) = XSEA(:) + XNATURE(:) + XWATER(:) + XTOWN(:)
 
-  CATYPE = 'ARI'
-  IF (XUNIF_SEA==XUNDEF) THEN
-     CALL PGD_FIELD(HPROGRAM,'XSEA: sea fraction      ','ALL', CFNAM_SEA   , &
-                     CFTYP_SEA   , XUNIF_SEA   , XSEA(:)   ) 
-  ELSE                    
-     XSEA(:) = XUNIF_SEA
-  ENDIF
-  IF (XUNIF_WATER==XUNDEF) THEN
-     CALL PGD_FIELD(HPROGRAM,'XWATER: water fraction  ','ALL', CFNAM_WATER , &
-                     CFTYP_WATER , XUNIF_WATER , XWATER(:) ) 
-  ELSE                    
-     XWATER(:) = XUNIF_WATER
-  ENDIF
-  IF (XUNIF_NATURE==XUNDEF) THEN
-     CALL PGD_FIELD(HPROGRAM,'XNATURE: nature fraction','ALL', CFNAM_NATURE, &
-                     CFTYP_NATURE, XUNIF_NATURE, XNATURE(:)) 
-  ELSE                    
-     XNATURE(:) = XUNIF_NATURE
-  ENDIF
-  IF (XUNIF_TOWN==XUNDEF) THEN
-     CALL PGD_FIELD(HPROGRAM,'XTOWN: town fraction    ','ALL', CFNAM_TOWN  , &
-                     CFTYP_TOWN  , XUNIF_TOWN  , XTOWN(:)  ) 
-  ELSE                    
-     XTOWN(:) = XUNIF_TOWN
-  ENDIF
-
-
-  ZSUM(:) = XSEA(:) + XNATURE(:) + XWATER(:) + XTOWN(:)
-
-  XSEA(:)    = XSEA(:)    / ZSUM(:)
-  XNATURE(:) = XNATURE(:) / ZSUM(:)
-  XWATER(:)  = XWATER(:)  / ZSUM(:)
-  XTOWN(:)   = XTOWN(:)   / ZSUM(:)
+XSEA(:)    = XSEA(:)    / ZSUM(:)
+XNATURE(:) = XNATURE(:) / ZSUM(:)
+XWATER(:)  = XWATER(:)  / ZSUM(:)
+XTOWN(:)   = XTOWN(:)   / ZSUM(:)
 !
 !-------------------------------------------------------------------------------
-END IF
 
 WRITE(ILUOUT,*) ' '
 !-------------------------------------------------------------------------------
 !
+OECOCLIMAP = LECOCLIMAP
+!
 !*    5.      List of cover present
 !             ---------------------
 !
-XCOVER(:,:) =0.
-XCOVER(:,1) = XSEA(:)
-XCOVER(:,2) = XWATER(:)
-XCOVER(:,4) = XNATURE(:)
-XCOVER(:,254) = XTOWN(:)
+IF (.NOT.LECOCLIMAP) THEN
+
+  ALLOCATE(XCOVER (NL,JPCOVER))
+
+  XCOVER(:,:) =0.
+  XCOVER(:,1) = XSEA(:)
+  XCOVER(:,2) = XWATER(:)
+  XCOVER(:,4) = XNATURE(:)
+  XCOVER(:,254) = XTOWN(:)
 !
-ALLOCATE(LCOVER(JPCOVER))
-LCOVER = .FALSE.
-DO JCOVER=1,JPCOVER
-  IF (ANY(XCOVER(:,JCOVER)/=0.)) LCOVER(JCOVER)=.TRUE. 
-END DO
+ ALLOCATE(LCOVER(JPCOVER))
+  LCOVER = .FALSE.
+ DO JCOVER=1,JPCOVER
+    ICOVER = SUM_ON_ALL_PROCS(HPROGRAM,CGRID,XCOVER(:,JCOVER)/=0. ,'COV')
+    IF (ICOVER>0) LCOVER(JCOVER)=.TRUE. 
+ END DO  
+!
 !
 !-------------------------------------------------------------------------------
 !
 !*    6.      Land - sea fractions
 !             --------------------
 !
-OECOCLIMAP = .FALSE.
-! 
-! When the model runs in multiproc, NSIZE* represents the number of points
-! on a proc, and NDIM* the total number of points on all procs.
-! The following definition of NDIM* won't be correct any more when the PGD
-! runs in multiproc.
+  NSIZE_NATURE    = COUNT(XNATURE(:) > 0.0)
+  NSIZE_WATER     = COUNT(XWATER (:) > 0.0)
+  NSIZE_SEA       = COUNT(XSEA   (:) > 0.0)
+  NSIZE_TOWN      = COUNT(XTOWN  (:) > 0.0)
+  NSIZE_FULL      = NL
 !
-NSIZE_NATURE    = COUNT(XNATURE(:) > 0.0)
-NSIZE_WATER     = COUNT(XWATER (:) > 0.0)
-NSIZE_SEA       = COUNT(XSEA   (:) > 0.0)
-NSIZE_TOWN      = COUNT(XTOWN  (:) > 0.0)
-NSIZE_FULL      = NL
-!
-NDIM_NATURE    = COUNT(XNATURE(:) > 0.0)
-NDIM_WATER     = COUNT(XWATER (:) > 0.0)
-NDIM_SEA       = COUNT(XSEA   (:) > 0.0)
-NDIM_TOWN      = COUNT(XTOWN  (:) > 0.0)
-NDIM_FULL      = NL
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_FRAC:PGD_FRAC',1,ZHOOK_HANDLE)
+  NDIM_NATURE    = SUM_ON_ALL_PROCS(HPROGRAM,CGRID,XNATURE(:) > 0.0, 'DIM')
+  NDIM_WATER     = SUM_ON_ALL_PROCS(HPROGRAM,CGRID,XWATER (:) > 0.0, 'DIM')
+  NDIM_SEA       = SUM_ON_ALL_PROCS(HPROGRAM,CGRID,XSEA   (:) > 0.0, 'DIM')
+  NDIM_TOWN      = SUM_ON_ALL_PROCS(HPROGRAM,CGRID,XTOWN  (:) > 0.0, 'DIM')
+!  
+ENDIF
+IF (LHOOK) CALL DR_HOOK('PGD_FRAC',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE PGD_FRAC

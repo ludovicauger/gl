@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE  ARO_TURB_MNH( KLON,KLEV, KRR, KRRL, KRRI,KSV,        &
+      SUBROUTINE  ARO_TURB_MNH( KLON,KLEV,KKA,KKU,KKL,KRR,KRRL,KRRI,KSV, &
                 KTCOUNT, PTSTEP,                                      &
                 PZZ, PZZF,                                            &
                 PRHODJ, PTHVREF,PRHODREF,HINST_SFU,                   &
@@ -58,6 +58,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    10/03/03
+!!      2012-02 Y. Seity,  add possibility to run with reversed vertical levels
 !!                                  
 !-------------------------------------------------------------------------------
 !
@@ -77,8 +78,11 @@ IMPLICIT NONE
 !
 !
 !
-INTEGER,                  INTENT(IN)   :: KLON     !NPROMA under CPG
-INTEGER,                  INTENT(IN)   :: KLEV     !Number of vertical levels 
+INTEGER,                  INTENT(IN)   :: KLON  !NPROMA under CPG
+INTEGER,                  INTENT(IN)   :: KLEV  !Number of vertical levels
+INTEGER,                  INTENT(IN)   :: KKA   !Index of point near ground  
+INTEGER,                  INTENT(IN)   :: KKU   !Index of point near top
+INTEGER,                  INTENT(IN)   :: KKL   !vert. levels type 1=MNH -1=ARO
 INTEGER,                  INTENT(IN)   :: KRR      ! Number of moist variables 
 INTEGER,                  INTENT(IN)   :: KRRL      ! Number of liquide water variables 
 INTEGER,                  INTENT(IN)   :: KRRI      ! Number of ice variables 
@@ -155,16 +159,19 @@ INTEGER :: IJB           !
 INTEGER :: IJE           !
 INTEGER :: IKB           !
 INTEGER :: IKE           !
+INTEGER :: IKTB          !
+INTEGER :: IKTE          !
+INTEGER :: IKT           !
 INTEGER :: JL, JK
 !
 INTEGER ::II
 !
 !
-INTEGER       :: KMI           ! model index number 
+INTEGER       :: IMI           ! model index number
 
 CHARACTER(LEN=4),DIMENSION(2)  :: HLBCX, HLBCY  ! X- and Y-direc LBC
 
-INTEGER       :: KSPLIT        ! number of time-splitting
+INTEGER       :: ISPLIT        ! number of time-splitting
 
 LOGICAL       ::  OCLOSE_OUT   ! Conditional closure of 
                                                    ! the OUTPUT FM-file
@@ -178,26 +185,28 @@ CHARACTER*4   ::  HTURBDIM     ! dimensionality of the
                                ! turbulence scheme
 CHARACTER*4   ::  HTURBLEN     ! kind of mixing length
 
-REAL          ::  PIMPL        ! degree of implicitness
+REAL          ::  ZIMPL        ! degree of implicitness
 
 CHARACTER(LEN=4)   ::  HFMFILE      ! Name of the output
                                     ! FM-file
 CHARACTER(LEN=4)   ::  HLUOUT       ! Output-listing name for
                                     ! model n
 !
-REAL, DIMENSION(size(PRHODJ,1),1,size(PRHODJ,3))   :: PDXX,PDYY,PDZZ,PDZX,PDZY
+REAL, DIMENSION(size(PRHODJ,1),1,size(PRHODJ,3))   :: ZDXX,ZDYY,ZDZZ,ZDZX,ZDZY
                                         ! metric coefficients
-REAL, DIMENSION(size(PRHODJ,1),1)     ::  PDIRCOSXW, PDIRCOSYW, PDIRCOSZW
+REAL, DIMENSION(size(PRHODJ,1),1)     ::  ZDIRCOSXW, ZDIRCOSYW, ZDIRCOSZW
 ! Director Cosinus along x, y and z directions at surface w-point
-REAL, DIMENSION(size(PRHODJ,1),1)     ::  PCOSSLOPE       ! cosinus of the angle
+REAL, DIMENSION(size(PRHODJ,1),1)     ::  ZCOSSLOPE       ! cosinus of the angle
                                  ! between i and the slope vector
-REAL, DIMENSION(size(PRHODJ,1),1)     ::  PSINSLOPE       ! sinus of the angle
+REAL, DIMENSION(size(PRHODJ,1),1)     ::  ZSINSLOPE       ! sinus of the angle
                                  ! between i and the slope vector
 
 REAL,DIMENSION(KLON,1,KLEV+2)         :: ZCEI
 REAL                                  :: ZCEI_MIN,ZCEI_MAX,ZCOEF_AMPL_SAT
-REAL, DIMENSION(size(PSFSV,1),size(PSFSV,2),size(PSFSV,3))   :: ZSFSV
 REAL, DIMENSION(:,:), ALLOCATABLE  :: ZBL_DEPTH, ZSBL_DEPTH
+REAL,DIMENSION(KLON,1,KLEV+2)         :: ZWTH       ! heat flux
+REAL,DIMENSION(KLON,1,KLEV+2)         :: ZWRC       ! cloud water flux
+REAL,DIMENSION(KLON,1,KLEV+2,KSV)     :: ZWSV       ! scalar flux
 !
 !  
 !------------------------------------------------------------------------------
@@ -211,8 +220,11 @@ IIB=1+JPHEXT
 IIE=SIZE(PZZ,1) - JPHEXT
 IJB=1+JPHEXT
 IJE=SIZE(PZZ,2) - JPHEXT
-IKB=1+JPVEXT
-IKE=SIZE(PZZ,3) - JPVEXT
+IKTB=1+JPVEXT
+IKT=SIZE(PZZ,3)
+IKTE=IKT - JPVEXT
+IKB=KKA+JPVEXT*KKL
+IKE=KKU-JPVEXT*KKL
 
 !
 !  
@@ -222,18 +234,18 @@ IKE=SIZE(PZZ,3) - JPVEXT
 ! 
 !  	      ---------------------------------   
 ! Numero du modele si grid nestind, toujours egal a 1
-KMI=1
+IMI=1
 
-! Type de condition à la limite. En 1D, sans importance. A etudier en 3D.
+! Type de condition ï¿½ la limite. En 1D, sans importance. A etudier en 3D.
 HLBCX(1)='CYCL'
 HLBCX(2)='CYCL'
 HLBCY(1)='CYCL'
 HLBCY(2)='CYCL'
 
 ! en dur a 1 dans MNH
-KSPLIT=1
+ISPLIT=1
 
-! pour ecriture et diagnostic dans mesoNH, à priori les switches toujours à .F.
+! pour ecriture et diagnostic dans mesoNH, ï¿½ priori les switches toujours ï¿½ .F.
 OCLOSE_OUT=.FALSE.
 HFMFILE=' '
 HLUOUT= ' '
@@ -256,34 +268,35 @@ ENDIF
 HTURBDIM='1DIM'
 HTURBLEN='BL89'
 
-PIMPL=1.
+ZIMPL=1.
 
 
-! tableaux qui devront etre initialisés plus en amont dans Aladin 3D s'il n'existent pas déja.
+! tableaux qui devront etre initialisï¿½s plus en amont dans Aladin 3D s'il n'existent pas dï¿½ja.
 
-PDXX(:,:,:)=1.
-PDYY(:,:,:)=1.
-PDZX(:,:,:)=0.
-PDZY(:,:,:)=0.
+ZDXX(:,:,:)=1.
+ZDYY(:,:,:)=1.
+ZDZX(:,:,:)=0.
+ZDZY(:,:,:)=0.
 
 ! tableau a recalculer a chaque pas de temps
-! attention, PDZZ est l'altitude entre deux niveaux (et pas l'épaisseur de la couche)
+! attention, ZDZZ est l'altitude entre deux niveaux (et pas l'ï¿½paisseur de la couche)
 
 DO JL = IIB,IIE
-   DO JK = IKB , IKE+1
-      PDZZ(JL,1,JK)=PZZF(JL,1,JK)-PZZF(JL,1,JK-1)
+   DO JK = IKTB , IKTE
+      ZDZZ(JL,1,JK)=PZZF(JL,1,JK)-PZZF(JL,1,JK-KKL)
    ENDDO
-   PDZZ(JL,1,1)=-999.
+   ZDZZ(JL,1,KKU)=PZZF(JL,1,KKU)-PZZF(JL,1,KKU-KKL)
+   ZDZZ(JL,1,KKA)=-999.
 ENDDO
 
-! tableaux qui devront etre initialisés plus en amont dans Aladin s'il
-! n'existent pas déja. Dans le cas du 1D, il n'y a pas de relief,
+! tableaux qui devront etre initialisï¿½s plus en amont dans Aladin s'il
+! n'existent pas dï¿½ja. Dans le cas du 1D, il n'y a pas de relief,
 !  ils ont donc des valeurs triviales.
-PDIRCOSXW(:,:)=1.
-PDIRCOSYW(:,:)=1.
-PDIRCOSZW(:,:)=1.
-PCOSSLOPE(:,:)=1.
-PSINSLOPE(:,:)=0.
+ZDIRCOSXW(:,:)=1.
+ZDIRCOSYW(:,:)=1.
+ZDIRCOSZW(:,:)=1.
+ZCOSSLOPE(:,:)=1.
+ZSINSLOPE(:,:)=0.
 
 !
 !  
@@ -333,30 +346,29 @@ ZCEI_MIN=0.0
 ZCEI=0.0
 ZCOEF_AMPL_SAT=0.0
  
-CALL TURB (KMI, KRR, KRRL, KRRI, HLBCX, HLBCY, KSPLIT,KMI, &
+CALL TURB (KKA,KKU,KKL,IMI, KRR, KRRL, KRRI, HLBCX, HLBCY, ISPLIT,IMI, &
      OCLOSE_OUT,OTURB_FLX,OTURB_DIAG,OSUBG_COND,ORMC01,    &
-     HTURBDIM,HTURBLEN,'NONE','NONE', HINST_SFU,PIMPL,     &
-     2*PTSTEP, HFMFILE,HLUOUT,                             &
-     PDXX,PDYY,PDZZ,PDZX,PDZY,PZZ,                         &
-     PDIRCOSXW,PDIRCOSYW,PDIRCOSZW,PCOSSLOPE,PSINSLOPE,    &
+     HTURBDIM,HTURBLEN,'NONE','NONE', HINST_SFU,ZIMPL,     &
+     2*PTSTEP, 2*PTSTEP, 2*PTSTEP,                         &
+     HFMFILE,HLUOUT,ZDXX,ZDYY,ZDZZ,ZDZX,ZDZY,PZZ,          &
+     ZDIRCOSXW,ZDIRCOSYW,ZDIRCOSZW,ZCOSSLOPE,ZSINSLOPE,    &
      PRHODJ,PTHVREF,PRHODREF,                              &
      PSFTH,PSFRV,PSFSV,PSFU,PSFV,                          &
      PPABSM,PUM,PVM,PWM,PTKEM,PSVM,PSRCM,                  &
      ZBL_DEPTH,ZSBL_DEPTH,                                 &
-     PUT,PVT,PWT,ZCEI,ZCEI_MIN,ZCEI_MAX,ZCOEF_AMPL_SAT,PTHM,PRM, &
+     PUT,PVT,PWT,ZCEI,ZCEI_MIN,ZCEI_MAX,ZCOEF_AMPL_SAT,    &
+     PTHM,PRM, &
      PRUS,PRVS,PRWS,PRTHS,PRRS,PRSVS,PRTKES,PSIGS,         &
      PDRUS_TURB,PDRVS_TURB,                                &
      PDRTHLS_TURB,PDRRTS_TURB,PDRSVS_TURB,                 &
-     PFLXZTHVMF                             )
-
-
+     PFLXZTHVMF,ZWTH,ZWRC,ZWSV                             )
 !
 !  
 !------------------------------------------------------------------------------
 !
 !
 !*       5.   DIVISION PAR RHODJ DES TERMES SOURCES DE MESONH
-!             (on obtient des termes homogènes à des tendances)
+!             (on obtient des termes homogï¿½nes ï¿½ des tendances)
 ! 
 !  	      -----------------------------------------------
 
@@ -372,10 +384,13 @@ PDRRTS_TURB(:,:,:)=PDRRTS_TURB(:,:,:)/PRHODJ(:,:,:)
 DO JRR=1,KRR
   PRRS(:,:,:,JRR) = PRRS(:,:,:,JRR)/PRHODJ(:,:,:)
 END DO
-DO JSV=1,SIZE(PRSVS,4)
-  PDRSVS_TURB(:,:,:,JSV) = PDRSVS_TURB(:,:,:,JSV)/PRHODJ(:,:,:) 
-  PRSVS(:,:,:,JSV) = PRSVS(:,:,:,JSV)/PRHODJ(:,:,:)
-END DO
+
+IF (SIZE(PRSVS,4) /= 0) THEN
+  DO JSV=1,SIZE(PRSVS,4)
+    PDRSVS_TURB(:,:,:,JSV) = PDRSVS_TURB(:,:,:,JSV)/PRHODJ(:,:,:) 
+    PRSVS(:,:,:,JSV) = PRSVS(:,:,:,JSV)/PRHODJ(:,:,:)
+  END DO
+ENDIF
 
 PRTKES(:,:,:)=PRTKES(:,:,:)/PRHODJ(:,:,:)
 

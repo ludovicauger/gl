@@ -24,18 +24,16 @@ SUBROUTINE PREGPRH (KNUMB,PT,PQ,PSP,PQP,PRSH,PRSF,PES,PQRH,KLTROP)
 
 !     Modifications:
 !     --------------
-!       10-Jul-2006  ORIGINAL:  Used by JBCHVAR* change of control variable.
-!       14-Dec-2007  E. Holm :  Include tropopause calculation and
+!     ORIGINAL     06-07-10   Used by JBCHVAR* change of control variable.
+!     E. Holm      07-12-14   Include tropopause calculation and
 !                             modify relative humidity in stratosphere
-!     END MODIFICATIONS
 !     ------------------------------------------------------------------
 
 USE PARKIND1   , ONLY : JPIM     ,JPRB
 USE YOMHOOK    , ONLY : LHOOK    ,DR_HOOK
 USE YOMDIM     , ONLY : NFLEVG   ,NPROMA
 USE YOMGEM     , ONLY : YRVAB
-USE YOMJG      , ONLY : JB_STRUCT ! LJB_SUPSAT, JBCHVAR
-USE YOMJBCHVAR_FUNCTIONS , ONLY : FQT
+USE YOMJG      , ONLY : JB_STRUCT, TYPE_JBCHVAR ! LJB_SUPSAT, JBCHVAR
 USE YOMCST     , ONLY : RETV
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN) :: KNUMB
@@ -46,13 +44,12 @@ REAL(KIND=JPRB), INTENT(OUT)  :: PQP(NPROMA,NFLEVG), PES(NPROMA,NFLEVG),&
                                & PRSF(NPROMA,NFLEVG)
 
 INTEGER(KIND=JPIM) :: IST, IEND, JROF, JLEV, JLEVM
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZQSSTR, ZQSTRO, ZQSMIX, ZRHMAX
 
 #include "gppre.intfb.h"
 #include "troplev.intfb.h"
 #include "qneglim.intfb.h"
-!#include "fjbchvar.h"
+#include "fjbchvar.h"
 #include "gprh.intfb.h"
 !     ------------------------------------------------------------------
 

@@ -1,5 +1,5 @@
-SUBROUTINE CPEULDYNTL(CDCONF,KST,KPROF,PDT,&
- & PRCORI,PGM,PRATATH,PRATATX,PGFL,PKENE,PCTY0,PSGRTL,PSGRTM,&
+SUBROUTINE CPEULDYNTL(KST,KPROF,PBETADT,PDT,&
+ & YDCSGEOM,YDGSGEOM,PGFL,PKENE,PCTY0,&
  & PRES0,PRDELP,PATND,&
  & PGFLT1,PGMVT1,PGMVT1S,PGMV,PGMVS,&
  & PB2,&
@@ -26,19 +26,15 @@ SUBROUTINE CPEULDYNTL(CDCONF,KST,KPROF,PDT,&
 !        --------------------
 
 !        INPUT (OTHER THAN "...5" VARIABLES):
-!          CDCONF  - "stepo" configuration for grid-point calculations.
 !          KST     - first element of work.
 !          KPROF   - depth of work.
+!          PBETADT - BETADT or 0 according to configuration.
 !          PDT     - SL2TL or first timestep: timestep; otherwise 2*timestep.
-!          PRCORI  - Coriolis parameter 2.OMEGA .
-!          PGM     - mapping factor.
-!          PRATATH - curvature term Cy = dm/dy (used when plane).
-!          PRATATX - curvature term Cx = dm/dx (used when plane).
+!          YDCSGEOM  - structure for computational sphere horizontal geometry
+!          YDGSGEOM  - structure for geographical sphere horizontal geometry
 !          PGFL    - GFL variables at t and t-dt.
-!          PKENE   - cinetic energy.
+!          PKENE   - kinetic energy.
 !          PCTY0   - contains vertical velocities, vertical integral of divergence at t.
-!          PSGRTL  - zonal component of the pressure force (grad(phi)+RT grad(p)).
-!          PSGRTM  - meridian component of the pressure force.
 !          PRES0   - pressure on an interlayer at t.
 !          PRDELP  - 1/(pressure depth of layers) at t.
 !          PATND   - adiabatic Lagrangian tendencies.
@@ -76,12 +72,10 @@ SUBROUTINE CPEULDYNTL(CDCONF,KST,KPROF,PDT,&
 !     Author.
 !     -------
 !      Mats Hamrud and Philippe Courtier  *ECMWF*
-!      Original : 90-03-22 (name = CPDYNTL)
+!      Original : 90-03-22 (initial name = CPDYNTL)
 
 !     Modifications.
 !     --------------
-!   Modified 01-01-17 by C. Temperton : add LSPRT option
-!   R. El Khatib : 01-08-07 Pruning options
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   -- name = CPEULDYNTL --
 !   K.Yessad     : 20-03-2006: update according to the direct code
@@ -91,6 +85,7 @@ SUBROUTINE CPEULDYNTL(CDCONF,KST,KPROF,PDT,&
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
 !   K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP_TL.
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!   K. Yessad (Nov 2011): various contributions.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -98,10 +93,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG  ,NPROMA
 USE YOMSC2   , ONLY : NFLDSLB2
-USE YOMCT0   , ONLY : LRFRIC  ,LSPRT   ,LRUBC    ,LNHDYN   ,LPC_FULL
+USE YOMCT0   , ONLY : LSPRT   ,LRUBC    ,LNHDYN   ,LPC_FULL
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMDYN   , ONLY : BETADT  ,RKRF    ,LIMPF    ,LSIDG    ,LDRY_ECMWF
-USE YOMGEM   , ONLY : RSTRET
+USE YEMDYN   , ONLY : LESIDG
+USE YOMDYN   , ONLY : LIMPF    ,LSIDG    ,LDRY_ECMWF
+USE YOMGEM   , ONLY : TCSGEOM  ,RSTRET
+USE YOMGC    , ONLY : TGSGEOM
 USE YOMCST   , ONLY : RD       ,RV      ,RETV
 USE YOMPHY   , ONLY : NDPSFI
 USE YOM_YGFL , ONLY : YGFL    ,YGFLC    ,YQ
@@ -113,19 +110,15 @@ USE INTDYN_MOD,ONLY : YYTTND   ,YYTCTY5  ,YYTCTY0
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBETADT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRATATH(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRATATX(NPROMA) 
+TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKENE(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCTY0(NPROMA,0:NFLEVG,YYTCTY0%NDIM)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTL(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PATND(NPROMA,NFLEVG,YYTTND%NDIM)
@@ -159,7 +152,7 @@ REAL(KIND=JPRB) :: ZTT0M (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZTT5L (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZTT5M (NPROMA,NFLEVG)
 
-REAL(KIND=JPRB) :: ZFM, ZBDT, ZED, ZED5
+REAL(KIND=JPRB) :: ZFM, ZED, ZED5
 
 INTEGER(KIND=JPIM) :: IPROFS, JLEV, JROF,JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -402,24 +395,21 @@ DO JLEV=1,NFLEVG
   DO JROF=KST,KPROF
 
     PGMVT1(JROF,JLEV,YT1%MU)=PGMVT1(JROF,JLEV,YT1%MU)&
-     & +PDT* ((PGMV5(JROF,JLEV,YT5%MVOR)+PRCORI(JROF))*PGMV(JROF,JLEV,YT0%MV)&
+     & +PDT*( PGMV5(JROF,JLEV,YT5%MVOR)*PGMV(JROF,JLEV,YT0%MV)&
      & +PGMV(JROF,JLEV,YT0%MVOR)*PGMV5(JROF,JLEV,YT5%MV)&
      & -PGMV5(JROF,JLEV,YT5%MV)*PGMV(JROF,JLEV,YT0%MVL)&
      & -PGMV(JROF,JLEV,YT0%MV)*PGMV5(JROF,JLEV,YT5%MVL)&
      & -PGMV5(JROF,JLEV,YT5%MU)*PGMV(JROF,JLEV,YT0%MUL)&
      & -PGMV(JROF,JLEV,YT0%MU)*PGMV5(JROF,JLEV,YT5%MUL)&
-     & +PKENE(JROF,JLEV)*PRATATX(JROF)&
      & )  
 
     PGMVT1(JROF,JLEV,YT1%MV)=PGMVT1(JROF,JLEV,YT1%MV)&
      & +PDT* (-PGMV5(JROF,JLEV,YT5%MDIV)*PGMV(JROF,JLEV,YT0%MV)&
      & -PGMV(JROF,JLEV,YT0%MDIV)*PGMV5(JROF,JLEV,YT5%MV)&
-     & -PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MU)&
      & -PGMV5(JROF,JLEV,YT5%MU)*PGMV(JROF,JLEV,YT0%MVL)&
      & -PGMV(JROF,JLEV,YT0%MU)*PGMV5(JROF,JLEV,YT5%MVL)&
      & +PGMV5(JROF,JLEV,YT5%MV)*PGMV(JROF,JLEV,YT0%MUL)&
      & +PGMV(JROF,JLEV,YT0%MV)*PGMV5(JROF,JLEV,YT5%MUL)&
-     & -PKENE(JROF,JLEV)*PRATATH(JROF)&
      & )  
 
     PGMVT1(JROF,JLEV,YT1%MT)=PGMVT1(JROF,JLEV,YT1%MT)&
@@ -454,13 +444,6 @@ ENDDO
 ! ky: part 5 is purely linear and normally should be identical to part 5
 !     of cpeuldyn.F90, for the blocks which are not under LSPRT.
 
-ZBDT=0.0_JPRB
-IF(CDCONF == 'A')THEN
-  ZBDT=BETADT
-ELSEIF(CDCONF == 'E')THEN
-  ZBDT=0.0_JPRB
-ENDIF
-
 !        5.1     Prepare input arrays for SI calculations
 
 ! * GMV variables:
@@ -470,11 +453,17 @@ DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
       ZSID(JROF,JLEV)=PGMV(JROF,JLEV,YT9%MDIV)-2.0_JPRB*PGMV(JROF,JLEV,YT0%MDIV)
     ENDDO
+  ELSEIF (LESIDG) THEN
+    DO JROF=KST,KPROF
+      ZSID(JROF,JLEV)= &
+       & (PGMV(JROF,JLEV,YT9%MDIV)-2.0_JPRB*PGMV(JROF,JLEV,YT0%MDIV))&
+       & *YDGSGEOM%GMAPPA(JROF)/(YDGSGEOM%GM(JROF)*YDGSGEOM%GM(JROF))  
+    ENDDO
   ELSE
     DO JROF=KST,KPROF
       ZSID(JROF,JLEV)= &
        & (PGMV(JROF,JLEV,YT9%MDIV)-2.0_JPRB*PGMV(JROF,JLEV,YT0%MDIV))&
-       & *RSTRET*RSTRET/(PGM(JROF)*PGM(JROF))  
+       & *RSTRET*RSTRET/(YDGSGEOM%GM(JROF)*YDGSGEOM%GM(JROF))  
     ENDDO
   ENDIF
   DO JROF=KST,KPROF
@@ -500,9 +489,9 @@ IF (LIMPF) THEN
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
       ZSIDL(JROF,JLEV)=ZSIDL(JROF,JLEV) &
-       & -PRCORI(JROF)*(PGMV(JROF,JLEV,YT9%MV)-2.0_JPRB*PGMV(JROF,JLEV,YT0%MV))
+       & -YDGSGEOM%RCORI(JROF)*(PGMV(JROF,JLEV,YT9%MV)-2.0_JPRB*PGMV(JROF,JLEV,YT0%MV))
       ZSIDM(JROF,JLEV)=ZSIDM(JROF,JLEV) &
-       & +PRCORI(JROF)*(PGMV(JROF,JLEV,YT9%MU)-2.0_JPRB*PGMV(JROF,JLEV,YT0%MU))
+       & +YDGSGEOM%RCORI(JROF)*(PGMV(JROF,JLEV,YT9%MU)-2.0_JPRB*PGMV(JROF,JLEV,YT0%MU))
     ENDDO
   ENDDO
 ENDIF
@@ -522,14 +511,14 @@ ENDIF
 
 DO JLEV=1,NFLEVG
   DO JROF=KST,KPROF
-    PB2(JROF,MSLB2USI-1+JLEV)=-ZBDT*ZSIDL(JROF,JLEV)*PDT*ZFM
-    PB2(JROF,MSLB2VSI-1+JLEV)=-ZBDT*ZSIDM(JROF,JLEV)*PDT*ZFM
-    PB2(JROF,MSLB2TSI-1+JLEV)=-ZBDT*ZSIT(JROF,JLEV)*PDT*ZFM
+    PB2(JROF,MSLB2USI-1+JLEV)=-PBETADT*ZSIDL(JROF,JLEV)*PDT*ZFM
+    PB2(JROF,MSLB2VSI-1+JLEV)=-PBETADT*ZSIDM(JROF,JLEV)*PDT*ZFM
+    PB2(JROF,MSLB2TSI-1+JLEV)=-PBETADT*ZSIT(JROF,JLEV)*PDT*ZFM
   ENDDO
 ENDDO
 
 DO JROF=KST,KPROF
-  PB2(JROF,MSLB2SPSI)= -ZBDT*ZSISP(JROF)*PDT*ZFM
+  PB2(JROF,MSLB2SPSI)= -PBETADT*ZSISP(JROF)*PDT*ZFM
 ENDDO
 
 !     ------------------------------------------------------------------
@@ -547,24 +536,24 @@ ENDDO
 !*       7+8.  Non linear tendency at time "t" and temporal advance.
 !              -----------------------------------------------------
 
+! * Momentum equation.
 DO JLEV=1,NFLEVG
   DO JROF=KST,KPROF
-    PGMVT1(JROF,JLEV,YT1%MU)=PGMVT1(JROF,JLEV,YT1%MU)-PDT*PSGRTL(JROF,JLEV)
-    PGMVT1(JROF,JLEV,YT1%MV)=PGMVT1(JROF,JLEV,YT1%MV)-PDT*PSGRTM(JROF,JLEV)
+    PGMVT1(JROF,JLEV,YT1%MU)=PGMVT1(JROF,JLEV,YT1%MU)+PDT*PATND(JROF,JLEV,YYTTND%M_TNDU) &
+     & +PDT*(PKENE(JROF,JLEV)*YDCSGEOM%RATATX(JROF))
+    PGMVT1(JROF,JLEV,YT1%MV)=PGMVT1(JROF,JLEV,YT1%MV)+PDT*PATND(JROF,JLEV,YYTTND%M_TNDV) &
+     & -PDT*(PKENE(JROF,JLEV)*YDCSGEOM%RATATH(JROF))
+  ENDDO
+ENDDO
+
+! * Temperature equation.
+DO JLEV=1,NFLEVG
+  DO JROF=KST,KPROF
     PGMVT1(JROF,JLEV,YT1%MT)=PGMVT1(JROF,JLEV,YT1%MT)+PDT*PATND(JROF,JLEV,YYTTND%M_TNDT)
   ENDDO
 ENDDO
 
-! * Rayleigh friction:
-IF(LRFRIC) THEN
-  DO JLEV=1,NFLEVG
-    DO JROF=KST,KPROF
-      PGMVT1(JROF,JLEV,YT1%MU)=PGMVT1(JROF,JLEV,YT1%MU) &
-       & -PDT*RKRF(JLEV)*PGMV(JROF,JLEV,YT0%MU)
-    ENDDO
-  ENDDO
-ENDIF
-
+! * Continuity equation.
 PGMVT1S(KST:KPROF,YT1%MSP)=PGMVT1S(KST:KPROF,YT1%MSP)&
  & -PDT*PCTY0(KST:KPROF,NFLEVG,YYTCTY0%M_PSDVBC)/PRES5(KST:KPROF,NFLEVG)&
  & +PDT*PCTY5(KST:KPROF,NFLEVG,YYTCTY5%M_PSDVBC)*PRES0(KST:KPROF,NFLEVG)&

@@ -10,7 +10,7 @@ SAVE
 !PUBLIC TGSGEOM, DEALLO_TGSGEOM
 
 !     ------------------------------------------------------------------
-!*    Grid point geometry 
+!*    Grid point horizontal geometry: structure TGSGEOM
 
 ! RCORI      : Coriolis parameter "f = 2 Omega sin(theta)".
 ! RCORIC     : 2 Omega cos(theta).
@@ -21,19 +21,14 @@ SAVE
 ! GECLO      : cosine of geographic longitude "cos(lambda)".
 ! GESLO      : sine of geographic longitude "sin(lambda)".
 ! GM         : mapping factor "M".
+! GMAPPA     : approximation of M**2 or RSTRET**2 according to model geometry.
 ! GOMVRL     : zonal component of vector "2 vec(Omega) wedge a vec(k)".
 ! GOMVRM     : meridian component of vector "2 vec(Omega) wedge a vec(k)".
-! GNORDL     : zonal component "gnordl" of unit vector directed towards
-!              the geographic Northern pole.
-! GNORDM     : meridian component "gnordm" of unit vector directed towards
-!              the geographic Northern pole.
+! GNORDL     : zonal component "gnordl" of unit vector directed towards the geographic Northern pole.
+! GNORDM     : meridian component "gnordm" of unit vector directed towards the geographic Northern pole.
 ! GNORDLCL   : zonal component of vector "rssavnabla gnordl".
 ! GNORDMCL   : zonal component of vector "rssavnabla gnordm".
 ! GNORDMCM   : meridian component of vector "rssavnabla gnordm".
-! OROG       : grid-point surface orography "Phi_s".
-! OROGL      : zonal component of "vnabla' Phi_s".
-! OROGM      : zonal component of "vnabla' Phi_s".
-! OROGLL,OROGMM,OROGLM: second-order reduced derivatives of surface orography. 
 ! GAW        : Gaussian weight.
 ! NGPLAT     : DM-global number of the Gaussian grid latitude.
 ! NUNIQUEGP  : pointer array (see computation in sugem2.F90).
@@ -48,6 +43,7 @@ TYPE TGSGEOM
   REAL(KIND=JPRB),POINTER :: GECLO(:)     => NULL()
   REAL(KIND=JPRB),POINTER :: GESLO(:)     => NULL()
   REAL(KIND=JPRB),POINTER :: GM(:)        => NULL()
+  REAL(KIND=JPRB),POINTER :: GMAPPA(:)    => NULL()
   REAL(KIND=JPRB),POINTER :: GOMVRL(:)    => NULL()
   REAL(KIND=JPRB),POINTER :: GOMVRM(:)    => NULL()
   REAL(KIND=JPRB),POINTER :: GNORDL(:)    => NULL()
@@ -71,6 +67,23 @@ TYPE(TGSGEOM)         :: YRGSGEOM_NB
 ! the non-blocked structure YRGSGEOMAD_NB
 TYPE(TGSGEOM),POINTER :: YRGSGEOMAD(:) => NULL()
 TYPE(TGSGEOM)         :: YRGSGEOMAD_NB
+
+!     ------------------------------------------------------------------
+!*    Other horizontal geometry quantities:
+
+! SLHDP   :    Factor of the actual model resolution, i.e.
+!              - for plane geometry: = sqrt( (ELX/NMSMAX)^2 + (ELY/NSMAX)^2 )
+!              - for spherical geometry: = 2 Pi sqrt( a**2 / (NSMAX*(NSMAX+1)) )
+
+REAL(KIND=JPRB) :: SLHDP
+
+!     ------------------------------------------------------------------
+!*    Orography: structure TOROG
+
+! OROG       : grid-point surface orography "Phi_s".
+! OROGL      : zonal component of "grad Phi_s".
+! OROGM      : meridian component of "grad Phi_s".
+! OROGLL,OROGMM,OROGLM: second-order reduced derivatives of surface orography.
 
 TYPE TOROG
   REAL(KIND=JPRB),POINTER :: OROG(:)      => NULL()
@@ -102,6 +115,7 @@ IF(ASSOCIATED(YDGSGEOM))THEN
     NULLIFY(YDGSGEOM(J)%GECLO    )
     NULLIFY(YDGSGEOM(J)%GESLO    )
     NULLIFY(YDGSGEOM(J)%GM       )
+    NULLIFY(YDGSGEOM(J)%GMAPPA   )
     NULLIFY(YDGSGEOM(J)%GOMVRL   )
     NULLIFY(YDGSGEOM(J)%GOMVRM   )
     NULLIFY(YDGSGEOM(J)%GNORDL   )
@@ -128,6 +142,7 @@ IF(ASSOCIATED(YDGSGEOM%GELAT    )) DEALLOCATE(YDGSGEOM%GELAT    )
 IF(ASSOCIATED(YDGSGEOM%GECLO    )) DEALLOCATE(YDGSGEOM%GECLO    )
 IF(ASSOCIATED(YDGSGEOM%GESLO    )) DEALLOCATE(YDGSGEOM%GESLO    )
 IF(ASSOCIATED(YDGSGEOM%GM       )) DEALLOCATE(YDGSGEOM%GM       )
+IF(ASSOCIATED(YDGSGEOM%GMAPPA   )) DEALLOCATE(YDGSGEOM%GMAPPA   )
 IF(ASSOCIATED(YDGSGEOM%GOMVRL   )) DEALLOCATE(YDGSGEOM%GOMVRL   )
 IF(ASSOCIATED(YDGSGEOM%GOMVRM   )) DEALLOCATE(YDGSGEOM%GOMVRM   )
 IF(ASSOCIATED(YDGSGEOM%GNORDL   )) DEALLOCATE(YDGSGEOM%GNORDL   )

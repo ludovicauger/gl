@@ -18,6 +18,7 @@ USE ESPNSDEAD_MOD
 USE ELEINVAD_MOD
 USE EASRE1BAD_MOD
 
+USE EXTPER_MOD
 
 !**** *ELTINVAD* - Inverse Legendre transform
 
@@ -68,6 +69,7 @@ USE EASRE1BAD_MOD
 !        Original : 00-02-01 From LTINVAD in IFS CY22R1
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        01-Dec-2004   A. Deckmyn    add KMLOC to EVDTUVAD call
+!        D. Degrauwe  (Feb 2012): Alternative extension zone (E')
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -96,9 +98,10 @@ INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KFLDPTRSC(:)
 EXTERNAL  FSPGL_PROC
 OPTIONAL  FSPGL_PROC
 
-REAL(KIND=JPRB) :: ZIA(RALD%NDGLSUR,KLEI2)
+REAL(KIND=JPRB) :: ZIA(RALD%NDGLSUR+R%NNOEXTZG,KLEI2)
+REAL(KIND=JPRB) :: ZIA2(KLEI2,RALD%NDGLSUR+R%NNOEXTZG)
 
-INTEGER(KIND=JPIM) :: IFC, ISTA
+INTEGER(KIND=JPIM) :: IFC, ISTA, INDEX(2*KF_OUT_LT), JF, JDIM
 INTEGER(KIND=JPIM) :: IVORL,IVORU,IDIVL,IDIVU,IUL,IUU,IVL,IVU,ISL,ISU,IDL,IDU
 INTEGER(KIND=JPIM) :: ILAST,IFIRST,IDIM1,IDIM3,J3
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -131,6 +134,22 @@ ENDIF
 CALL EASRE1BAD(KF_OUT_LT,KM,KMLOC,ZIA(:,ISTA:ISTA+IFC-1))
 
 !     ------------------------------------------------------------------
+
+IF(R%NNOEXTZG>0) THEN
+  !  Periodization of fields in "y" direction
+  DO JF = 1,IFC
+    DO JDIM = 1,R%NDGL
+      ZIA2(JF,JDIM)=ZIA(JDIM,JF)
+    ENDDO
+  ENDDO
+  INDEX(1)=0
+  CALL EXTPER(ZIA2(:,:),R%NDGL+R%NNOEXTZG,1,R%NDGL,IFC,1,INDEX,0)
+  DO JF = 1,IFC
+    DO JDIM = 1,R%NDGL+R%NNOEXTZG
+      ZIA(JDIM,JF) = ZIA2(JF,JDIM)
+    ENDDO
+  ENDDO
+ENDIF
 
 !*       4.    INVERSE LEGENDRE TRANSFORM.
 !              ---------------------------

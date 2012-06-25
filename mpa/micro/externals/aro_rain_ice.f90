@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE  ARO_RAIN_ICE(KLON,KLEV,  KRR, KTCOUNT, KSPLITR,        &
+      SUBROUTINE  ARO_RAIN_ICE(KKA,KKU,KKL,KLON,KLEV,  KRR, KTCOUNT, KSPLITR,&
                                   OSUBG_COND, CSUBG_AUCV,OSEDIC, CSEDIM, &
                                   PTSTEP, PZZ, PRHODJ, PRHODREF, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS, &
@@ -70,6 +70,7 @@
 !!      Original    10/03/03
 !!      15/05/05 T. Kovacic, budgets for negative correction 
 !!      29/09/08 Y. Seity, add PEVAP for chemistry
+!!      2012-02 Y. Seity,  add possibility to run with reversed vertical levels
 !!                                  
 !-------------------------------------------------------------------------------
 !
@@ -82,7 +83,6 @@ USE MODD_PARAMETERS
 USE MODD_RAIN_ICE_DESCR
 !
 USE MODD_BUDGET
-USE MODDB_BUDGET
 USE MODI_BUDGET
 !
 USE MODI_RAIN_ICE
@@ -94,6 +94,9 @@ IMPLICIT NONE
 !
 
 !
+INTEGER,                  INTENT(IN)   :: KKA  !near ground array index  
+INTEGER,                  INTENT(IN)   :: KKU  !uppest atmosphere array index
+INTEGER,                  INTENT(IN)   :: KKL  !vert. levels type 1=MNH -1=ARO
 INTEGER,                  INTENT(IN)   :: KLON     !NPROMA under CPG
 INTEGER,                  INTENT(IN)   :: KLEV     !Number of vertical levels 
 INTEGER,                  INTENT(IN)   :: KRR      ! Number of moist variables 
@@ -173,8 +176,8 @@ REAL  :: ZRATIO                     ! ZMASSTOT / ZMASSCOR
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ARO_RAIN_ICE',0,ZHOOK_HANDLE)
-IKB=1+JPVEXT
-IKE=SIZE(PZZ,3) - JPVEXT
+IKB=KKA+JPVEXT*KKL
+IKE=KKU-JPVEXT*KKL
 IF (KRR==7) THEN
   HCLOUD='ICE4'
 ELSE
@@ -194,18 +197,18 @@ PINPRH=0.
 !
 !  complete the vertical boundaries
 !
-PTHS(:,:,IKB-1) = PTHS(:,:,IKB)
-PTHS(:,:,IKE+1) = PTHS(:,:,IKE)
+PTHS(:,:,KKA) = PTHS(:,:,IKB)
+PTHS(:,:,KKU) = PTHS(:,:,IKE)
 !
-PRS(:,:,IKB-1,1) = PRS(:,:,IKB,1)
-PRS(:,:,IKE+1,1) = PRS(:,:,IKE,1)
-PRS(:,:,IKB-1,2:) = 0.0
-PRS(:,:,IKE+1,2:) = 0.0
+PRS(:,:,KKA,1) = PRS(:,:,IKB,1)
+PRS(:,:,KKU,1) = PRS(:,:,IKE,1)
+PRS(:,:,KKA,2:) = 0.0
+PRS(:,:,KKU,2:) = 0.0
 !
-PRT(:,:,IKB-1,1) = PRT(:,:,IKB,1)
-PRT(:,:,IKB-1,1) = PRT(:,:,IKB,1)
-PRT(:,:,IKE+1,2:) = 0.0
-PRT(:,:,IKE+1,2:) = 0.0
+PRT(:,:,KKA,1) = PRT(:,:,IKB,1)
+PRT(:,:,KKU,1) = PRT(:,:,IKE,1)
+PRT(:,:,KKA,2:) = 0.0
+PRT(:,:,KKU,2:) = 0.0
 !
 !
 ! personal comment:  tranfering these variables to the
@@ -323,7 +326,7 @@ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)  * PRHODJ(:,:,:), 4,'NEGA_BU_RTH')
 !
 IF (KRR==7) THEN
     CALL RAIN_ICE( OSEDIC=OSEDIC, HSEDIM=CSEDIM, HSUBG_AUCV=CSUBG_AUCV,&
-                 &  OWARM=OWARM, KSPLITR=KSPLITR, &
+                 &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
                  &  PTSTEP=2*PTSTEP, &
                  &  KMI=KMI, KRR=KRR,                              &
                  &  PZZ=PZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF, PEXNREF=PEXNREF,&
@@ -341,7 +344,7 @@ IF (KRR==7) THEN
                  &  PRHS=PRS(:,:,:,7), PINPRH=PINPRH    )
 ELSE
       CALL RAIN_ICE ( OSEDIC=OSEDIC, HSEDIM=CSEDIM, HSUBG_AUCV=CSUBG_AUCV, &
-                 &  OWARM=OWARM, KSPLITR=KSPLITR, &
+                 &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
                  &  PTSTEP=2*PTSTEP, &
                  &  KMI=KMI, KRR=KRR,                              &
                  &  PZZ=PZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF,PEXNREF=PEXNREF,&

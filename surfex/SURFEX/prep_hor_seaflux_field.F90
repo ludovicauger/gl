@@ -1,26 +1,4 @@
-!   ############################
-    MODULE MODI_PREP_HOR_SEAFLUX_FIELD
-!   ############################
-!
-INTERFACE
-!
-SUBROUTINE PREP_HOR_SEAFLUX_FIELD(HPROGRAM,HSURF,HATMFILE,HATMFILETYPE)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
-CHARACTER(LEN=28),  INTENT(IN)  :: HATMFILE    ! name of the Atmospheric file
-CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
-!
-END SUBROUTINE PREP_HOR_SEAFLUX_FIELD
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_HOR_SEAFLUX_FIELD
-!     #################################################################################
+!     #########
 SUBROUTINE PREP_HOR_SEAFLUX_FIELD(HPROGRAM,HSURF,HATMFILE,HATMFILETYPE)
 !     #################################################################################
 !
@@ -51,7 +29,7 @@ SUBROUTINE PREP_HOR_SEAFLUX_FIELD(HPROGRAM,HSURF,HATMFILE,HATMFILETYPE)
 !
 !
 USE MODD_PREP,           ONLY : CINGRID_TYPE, CINTERP_TYPE, XZS_LS, XLAT_OUT, XLON_OUT, &
-                                 XX_OUT, XY_OUT, CMASK 
+                                XX_OUT, XY_OUT, CMASK
 USE MODD_SEAFLUX_n,      ONLY : XSST
 USE MODD_OCEAN_n,        ONLY : LMERCATOR
 USE MODD_DATA_SEAFLUX_n, ONLY : LSST_DATA
@@ -65,7 +43,6 @@ USE MODI_PREP_SEAFLUX_NETCDF
 USE MODI_HOR_INTERPOL
 USE MODI_GET_LUOUT
 USE MODI_PREP_SEAFLUX_EXTERN
-USE MODI_GET_GRID_COORD
 USE MODI_PREP_SST_INIT
 !
 USE MODI_PREP_HOR_OCEAN_FIELDS
@@ -73,6 +50,7 @@ USE MODI_PREP_HOR_OCEAN_FIELDS
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_ABOR1_SFX
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -98,18 +76,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      1.     Reading of input file name and type
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_SEAFLUX_FIELD:PREP_HOR_SEAFLUX_FIELD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_SEAFLUX_FIELD',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 CALL READ_PREP_SEAFLUX_CONF(HPROGRAM,HSURF,YFILE,YFILETYPE,HATMFILE,HATMFILETYPE,ILUOUT,GUNIF)
 !
 CMASK = 'SEA'
-IF (YFILETYPE/='GRIB  ' .AND. YFILETYPE/='MESONH' .AND. YFILETYPE/='BUFFER' &
-                         .AND. YFILETYPE/='NETCDF' .AND. YFILETYPE/='LFI   ') THEN 
-  IF (HSURF(1:2)/='ZS') WRITE(ILUOUT,*) 'NO FILE FOR FIELD ',HSURF, &
-                                         ': UNIFORM DEFAULT FIELD IS PRESCRIBED' 
-  GUNIF = .TRUE.
-END IF
 !-------------------------------------------------------------------------------------
 !
 !*      2.     Reading of input  configuration (Grid and interpolation type)
@@ -124,6 +96,8 @@ ELSE IF (YFILETYPE=='BUFFER') THEN
    CALL PREP_SEAFLUX_BUFFER(HPROGRAM,HSURF,ILUOUT,ZFIELDIN)
 ELSE IF (YFILETYPE=='NETCDF') THEN
   CALL PREP_SEAFLUX_NETCDF(HPROGRAM,HSURF,YFILE,ILUOUT,ZFIELDIN)
+ELSE
+  CALL ABOR1_SFX('PREP_HOR_SEAFLUX_FIELD: data file type not supported : '//YFILETYPE)
 END IF
 !
 !
@@ -156,7 +130,7 @@ END SELECT
 !
 DEALLOCATE(ZFIELDIN )
 DEALLOCATE(ZFIELDOUT)
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_SEAFLUX_FIELD:PREP_HOR_SEAFLUX_FIELD',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_SEAFLUX_FIELD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !

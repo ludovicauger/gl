@@ -57,9 +57,9 @@ IMPLICIT NONE
 !
 !         1.1 Constant for dissipation of Tke
 !
-!XCED  = 0.70
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('INI_CTURB',0,ZHOOK_HANDLE)
+!XCED  = 0.70
 XCED  = 0.85
 !       Redelsperger-Sommeria (1981) = 0.70
 !       Schmidt-Schumann      (1989) = 0.845
@@ -197,7 +197,8 @@ XASBL   = 0.5*( XALPSBL**(3./2.)*XKARMAN*XCED + XKARMAN/SQRT(XALPSBL)/XCMFS )
 !
 XTKEMIN=1.E-6
 !
-XLINI=10.   ! BL mixing length
+!XLINI=10.   ! BL mixing length
+XLINI=0.1   ! BL mixing length
 XLINF=1.E-10! to prevent division by zero
 !
 !

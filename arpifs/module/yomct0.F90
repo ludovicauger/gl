@@ -56,6 +56,11 @@ SAVE
 !                  932 : interpolates the sea-ice concentration field from
 !                        satellite data to the ARPEGE grid (CSEAICE).
 
+! LR3D       : 3D model (currently NCONF in 1,131,302,401,501,601,801)
+! LR2D       : 2D shallow water or vorticity model
+! LRSHW      : 2D shallow water model
+! LRVEQ      : 2D vorticity model
+
 ! ----- ???:
 ! NTASKS     : ??? (no comment provided, currently used in CANARI only).
 
@@ -73,17 +78,20 @@ SAVE
 ! LARPEGEF_RDGP_INIT     : .T. = use grid-point ARPEGE files
 ! LARPEGEF_RDGP_TRAJHR   : .T. = use grid-point ARPEGE files for HR trajectory
 ! LARPEGEF_RDGP_TRAJBG   : .T. = use grid-point ARPEGE files for background
+! LARPEGEF_WRGP_HIST     : .T. = write grid-point ARPEGE files
 ! CNDISPP    : directory of display files
 
 ! ----- variables linked to post-processing:
-! LFPOS      : .T. = use of Full-POS rather than POS
+! NFPOS      : = 0   <=> Fullpos inactive
+! NFPOS      : = 1   <=> Fullpos active, standard backend post-processing
+! NFPOS      : = 2   <=> Fullpos active, configuration for model geometry changes (new style)
+! NFPOS      : = 927 <=> Fullpos active, configuration for model geometry changes (old style)
+! LECFPOS    : if .TRUE., restrict the usage of Fullpos outputs to an alternative to model ones
 ! CFPNCF     : name of Full-POS control file (pseudo-configuration 927)
 ! LFPART2    : .T. = second part of interpolations for changing geometry
 !              (pseudo-configuration 927)
 ! CFDIRLST   : path of postprocessing listing file
 ! CNPPATH    : directory of postprocessing namelist files
-!     LFPSPEC: =.T. if pp. dyn. fields are written out as spectral coefficients
-!              =.F. if pp. dyn. fields are written out as grid point values.
 
 ! ----- use of transmission coefficients stored in Fourier or spectral space:
 ! LRETCFOU   : .T. = reading Fourier transmission coefficients on file
@@ -113,6 +121,8 @@ SAVE
 ! LSPBSBAL   : Read Jb Balance constraint files and apply Omega and non-linear
 !              balance to SPBS vorticity perturbations
 ! LMINIM     : ???
+! LIOLEVG    : .F. to enable the number of vertical levels in the model to be
+!               less than the number of vertical levels in the files headers.
 
 !========== MODEL SWITCHES ====================================================
 ! Remark: this section containes some dynamical variables which cannot be
@@ -323,10 +333,16 @@ INTEGER(KIND=JPIM), PARAMETER :: JPNPST=960
 
 ! * Technical switches:
 INTEGER(KIND=JPIM) :: NCONF
+INTEGER(KIND=JPIM) :: NFPOS
+LOGICAL :: LR3D
+LOGICAL :: LR2D
+LOGICAL :: LRSHW
+LOGICAL :: LRVEQ
 INTEGER(KIND=JPIM) :: NTASKS ! ??????
 LOGICAL :: LALLOPR
 INTEGER(KIND=JPIM) :: NPRINTLEV
 LOGICAL :: LFDBOP
+LOGICAL :: LECFPOS
 LOGICAL :: LGRBOP
 LOGICAL :: LFBDAP
 LOGICAL :: LARPEGEF
@@ -335,9 +351,8 @@ LOGICAL :: LARPEGEF_TRAJBG
 LOGICAL :: LARPEGEF_RDGP_INIT
 LOGICAL :: LARPEGEF_RDGP_TRAJHR
 LOGICAL :: LARPEGEF_RDGP_TRAJBG
+LOGICAL :: LARPEGEF_WRGP_HIST
 CHARACTER (LEN = 120) ::  CNDISPP
-LOGICAL :: LFPOS
-LOGICAL :: LFPSPEC
 CHARACTER (LEN = 128) ::  CFPNCF
 LOGICAL :: LFPART2
 CHARACTER (LEN = 120) ::  CFDIRLST
@@ -356,6 +371,7 @@ CHARACTER (LEN = 2) ::  CTYPE
 LOGICAL :: LBACKG
 LOGICAL :: LSPBSBAL
 LOGICAL :: LMINIM
+LOGICAL :: LIOLEVG
 
 ! * Model switches:
 LOGICAL :: LSLAG

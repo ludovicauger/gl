@@ -1,50 +1,7 @@
-!     ################
-      MODULE MODI_SOILSTRESS
-!     ################
-!
-!
-INTERFACE
-!
-!
-SUBROUTINE SOILSTRESS( HISBA, PF2,                                 &
-                 PROOTFRAC, PWSAT, PWFC, PWWILT,                    &
-                 PWG, PWGI, PF2WGHT                                 ) 
-
-!
-!
-!*      0.1    declarations of arguments
-!
-!
-CHARACTER(LEN=*),     INTENT(IN)   :: HISBA   ! type of soil (Force-Restore OR Diffusion)
-!                                             ! '2-L'
-!                                             ! '3-L'
-!                                             ! 'DIF'   ISBA-DF
-!
-REAL, DIMENSION(:,:), INTENT(IN) :: PROOTFRAC, PWSAT, PWFC, PWWILT,       &
-                                     PWG, PWGI 
-!                                     PROOTFRAC = cumulative root fraction (-)
-!                                     PWFC      = field capacity profile (m3/m3)
-!                                     PWWILT    = wilting point profile (m3/m3)
-!                                     PWSAT     = porosity profile (m3/m3)
-!                                     PWG       = soil liquid volumetric water content (m3/m3)
-!                                     PWGI      = soil frozen volumetric water content (m3/m3)
-!
-REAL, DIMENSION(:), INTENT(OUT)  :: PF2      ! water stress coefficient
-!
-REAL, DIMENSION(:,:), INTENT(OUT):: PF2WGHT  ! water stress coefficient profile (ISBA-DF)
-!
-END SUBROUTINE SOILSTRESS
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_SOILSTRESS
-!     ####################################################################
-
-SUBROUTINE SOILSTRESS( HISBA, PF2,                                 &
-                 PROOTFRAC, PWSAT, PWFC, PWWILT,                    &
-                 PWG, PWGI, PF2WGHT                                 ) 
+!     #########
+SUBROUTINE SOILSTRESS( HISBA, PF2,                                   &
+                  PROOTFRAC, PWSAT, PWFC, PWWILT,                    &
+                  PWG, PWGI, KWG_LAYER, PF2WGHT, PF5                 )  
 !     ####################################################################
 !
 !!****  *SOILSTRESS*  
@@ -93,6 +50,7 @@ SUBROUTINE SOILSTRESS( HISBA, PF2,                                 &
 !*       0.     DECLARATIONS
 !               ------------
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -107,7 +65,7 @@ CHARACTER(LEN=*),     INTENT(IN)   :: HISBA   ! type of soil (Force-Restore OR D
 !                                             ! 'DIF'   ISBA-DF
 !
 REAL, DIMENSION(:,:), INTENT(IN) :: PROOTFRAC, PWSAT, PWFC, PWWILT,       &
-                                     PWG, PWGI 
+                                      PWG, PWGI  
 !                                     PROOTFRAC = cumulative root fraction (-)
 !                                     PWFC      = field capacity profile (m3/m3)
 !                                     PWWILT    = wilting point profile (m3/m3)
@@ -115,7 +73,13 @@ REAL, DIMENSION(:,:), INTENT(IN) :: PROOTFRAC, PWSAT, PWFC, PWWILT,       &
 !                                     PWG       = soil liquid volumetric water content (m3/m3)
 !                                     PWGI      = soil frozen volumetric water content (m3/m3)
 !
+INTEGER, DIMENSION(:), INTENT(IN) :: KWG_LAYER  
+!                                    KWG_LAYER = Number of soil moisture layers (DIF option)
+!
 REAL, DIMENSION(:), INTENT(OUT)  :: PF2      ! water stress coefficient
+!
+REAL, DIMENSION(:), INTENT(OUT)  :: PF5      ! water stress coefficient for Hv (based on F2):
+!                                            ! Verify that Etv=>0 as F2=>0
 !
 REAL, DIMENSION(:,:), INTENT(OUT):: PF2WGHT  ! water stress coefficient profile (ISBA-DF)
 !
@@ -130,13 +94,15 @@ REAL, DIMENSION(SIZE(PWFC,1)) ::  ZWFC_AVGZ, ZWSAT_AVGZ, ZWWILT_AVGZ
 !
 ! ISBA-DF:
 !
-INTEGER                        :: JLAYER        ! loop control
+REAL, DIMENSION(SIZE(PWG,1)) :: ZWSAT, ZWFC, ZWWILT
+!                               ZWSAT     = ice-adjusted porosity profile (m3/m3)
+!                               ZWFC      = ice-adjusted field capacity profile (m3/m3)
+!                               ZWWILT    = ice-adjusted wilting point profile (m3/m3)
 !
-REAL, DIMENSION(SIZE(PWG,1),SIZE(PWG,2)) :: ZWSAT, ZWFC, ZWWILT, ZROOTFRACN
-!                                     ZWSAT     = ice-adjusted porosity profile (m3/m3)
-!                                     ZWFC      = ice-adjusted field capacity profile (m3/m3)
-!                                     ZWWILT    = ice-adjusted wilting point profile (m3/m3)
-!                                     ZROOTFRACN = Normalized root fraction weights
+REAL    :: ZROOTFRACN
+!          ZROOTFRACN = Normalized root fraction weights
+!
+INTEGER :: INI, INL, JJ, JL, IDEPTH
 !
 !
 !*      0.3    declarations of local parameters:
@@ -149,11 +115,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       0.     Initialization of variables:
 !               ----------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SOILSTRESS:SOILSTRESS',0,ZHOOK_HANDLE)
-ZWSAT(:,:)      = 0.0
-ZWFC(:,:)       = 0.0
-ZWWILT(:,:)     = 0.0
-ZROOTFRACN(:,:) = 0.0
+IF (LHOOK) CALL DR_HOOK('SOILSTRESS',0,ZHOOK_HANDLE)
+!
+INI=SIZE(PWG,1)
+INL=MAXVAL(KWG_LAYER(:))
+!
+PF2    (:)      = 0.0
 PF2WGHT(:,:)    = 0.0
 !
 ZWFC_AVGZ(:)    = 0.
@@ -180,41 +147,66 @@ IF(HISBA =='DIF')THEN
 ! If using the diffusion option, then calculate transpiration weights
 ! and the mean root-zone soil water stress factor F2:
 !
-! Due to the presence of ice, modify soil parameters:
+!---------------------------------------------------------
+! First layer
+!---------------------------------------------------------
 !
-   ZWSAT(:,:)  = PWSAT(:,:) - PWGI(:,:)
-   ZWFC(:,:)   = PWFC(:,:)  *ZWSAT(:,:)/PWSAT(:,:)
-   ZWWILT(:,:) = PWWILT(:,:)*ZWSAT(:,:)/PWSAT(:,:)
+! Due to the presence of ice, modify soil parameters:
+  ZWSAT (:) = PWSAT (:,1) - PWGI(:,1)
+  ZWFC  (:) = PWFC  (:,1) * ZWSAT(:)/PWSAT(:,1)
+  ZWWILT(:) = PWWILT(:,1) * ZWSAT(:)/PWSAT(:,1)
 !
 ! Calculate the soil water stress factor for each layer:
-!
-   PF2WGHT(:,:) = ( (PWG(:,:)-ZWWILT(:,:))/(ZWFC(:,:)-ZWWILT(:,:)) )
-!
-   PF2WGHT(:,:) = MIN( 1.0, MAX( ZDENOM_MIN,PF2WGHT(:,:) ) ) 
-!
-! Calculate normalized root fraction weights:
-!
-   ZROOTFRACN(:,1) = PROOTFRAC(:,1)
-   DO JLAYER=2,SIZE(PROOTFRAC,2)
-     ZROOTFRACN(:,JLAYER) = PROOTFRAC(:,JLAYER) - PROOTFRAC(:,JLAYER-1)
-   END DO
+  PF2WGHT(:,1) = (PWG(:,1)-ZWWILT(:))/(ZWFC(:)-ZWWILT(:))
+  PF2WGHT(:,1) = MIN( 1.0, MAX( ZDENOM_MIN,PF2WGHT(:,1) ) ) 
 !
 ! Normalize the transpiration weights by root fraction:
-!                                                
-   PF2WGHT(:,:) = ZROOTFRACN(:,:)*PF2WGHT(:,:)
+  PF2WGHT(:,1) = PROOTFRAC(:,1)*PF2WGHT(:,1)
 !
 ! Net soil water stress for entire root zone:
+  PF2(:) = PF2WGHT(:,1)
 !
-   PF2(:) = 0.
-   DO JLAYER=1,SIZE(PF2WGHT,2)
-     PF2(:) = PF2(:) + PF2WGHT(:,JLAYER)
-   END DO
+! Make sure weights stress factor is within limits
+  PF2WGHT(:,1) = MAX(PF2WGHT(:,1),ZDENOM_MIN*PROOTFRAC(:,1))
 !
-! Make sure weights and average stress factors are within limits
+!---------------------------------------------------------
+! Other layers
+!---------------------------------------------------------
 !
-   PF2(:)       = MAX(ZDENOM_MIN, MIN(1.0, PF2(:)))
-   PF2WGHT(:,:) = MAX( PF2WGHT(:,:),ZDENOM_MIN *ZROOTFRACN(:,:))
+  DO JL=2,INL
+     DO JJ=1,INI
 !
+      IDEPTH=KWG_LAYER(JJ)
+      IF(JL<=IDEPTH)THEN
+!
+!       Due to the presence of ice, modify soil parameters:
+        ZWSAT (JJ) = PWSAT (JJ,JL) - PWGI(JJ,JL)
+        ZWFC  (JJ) = PWFC  (JJ,JL) * ZWSAT(JJ)/PWSAT(JJ,JL)
+        ZWWILT(JJ) = PWWILT(JJ,JL) * ZWSAT(JJ)/PWSAT(JJ,JL)
+!
+!       Calculate the soil water stress factor for each layer:
+        PF2WGHT(JJ,JL) = (PWG(JJ,JL)-ZWWILT(JJ))/(ZWFC(JJ)-ZWWILT(JJ))
+        PF2WGHT(JJ,JL) = MIN( 1.0, MAX( ZDENOM_MIN,PF2WGHT(JJ,JL) ) ) 
+!
+!       Calculate normalized root fraction weights:
+        ZROOTFRACN = PROOTFRAC(JJ,JL) - PROOTFRAC(JJ,JL-1)
+!
+!       Normalize the transpiration weights by root fraction:                                                
+        PF2WGHT(JJ,JL) = ZROOTFRACN*PF2WGHT(JJ,JL)
+!
+!       Net soil water stress for entire root zone:
+        PF2(JJ) = PF2(JJ) + PF2WGHT(JJ,JL)
+!
+!       Make sure weights stress factor is within limits
+        PF2WGHT(JJ,JL) = MAX(PF2WGHT(JJ,JL),ZDENOM_MIN*ZROOTFRACN)
+!        
+      ENDIF
+!
+     ENDDO
+  ENDDO
+!
+! Make sure average stress factor is within limits
+  PF2(:) = MAX(ZDENOM_MIN, MIN(1.0, PF2(:)))
 !
 ELSE
 !
@@ -236,7 +228,14 @@ ELSE
 !
 !
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_SOILSTRESS:SOILSTRESS',1,ZHOOK_HANDLE)
+!
+! Function to cause Etv to approach 0 as F2 goes to 0:
+! (to lessen the effect, one could use
+!  f5 = f2**a (where  0 < a < 1)
+!
+PF5(:) = PF2(:)
+!
+IF (LHOOK) CALL DR_HOOK('SOILSTRESS',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

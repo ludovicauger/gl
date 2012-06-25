@@ -1,34 +1,8 @@
-!     ########################
-      MODULE MODI_PACK_PGD_ISBA
-!     ########################
-INTERFACE
+!     #########
       SUBROUTINE PACK_PGD_ISBA(HPROGRAM,                                    &
-                                PAOSIP, PAOSIM, PAOSJP, PAOSJM,              &
-                                PHO2IP, PHO2IM, PHO2JP, PHO2JM,              &
-                                PSSO_SLOPE                                   ) 
-      
-!
-CHARACTER(LEN=6),        INTENT(IN) :: HPROGRAM  ! Type of program
-REAL,    DIMENSION(:),   INTENT(IN) :: PAOSIP    ! A/S i+ on all surface points
-REAL,    DIMENSION(:),   INTENT(IN) :: PAOSIM    ! A/S i- on all surface points
-REAL,    DIMENSION(:),   INTENT(IN) :: PAOSJP    ! A/S j+ on all surface points
-REAL,    DIMENSION(:),   INTENT(IN) :: PAOSJM    ! A/S j- on all surface points
-REAL,    DIMENSION(:),   INTENT(IN) :: PHO2IP    ! h/2 i+ on all surface points
-REAL,    DIMENSION(:),   INTENT(IN) :: PHO2IM    ! h/2 i- on all surface points
-REAL,    DIMENSION(:),   INTENT(IN) :: PHO2JP    ! h/2 j+ on all surface points
-REAL,    DIMENSION(:),   INTENT(IN) :: PHO2JM    ! h/2 j- on all surface points
-REAL,    DIMENSION(:),   INTENT(IN) :: PSSO_SLOPE! subgrid slope on all surface points
-!
-END SUBROUTINE PACK_PGD_ISBA
-END INTERFACE
-END MODULE MODI_PACK_PGD_ISBA
-!
-!
-!     ##############################################################
-      SUBROUTINE PACK_PGD_ISBA(HPROGRAM,                                    &
-                                PAOSIP, PAOSIM, PAOSJP, PAOSJM,              &
-                                PHO2IP, PHO2IM, PHO2JP, PHO2JM,              &
-                                PSSO_SLOPE                                   ) 
+                                 PAOSIP, PAOSIM, PAOSJP, PAOSJM,              &
+                                 PHO2IP, PHO2IM, PHO2JP, PHO2JM,              &
+                                 PSSO_SLOPE                                   )  
 !     ##############################################################
 !
 !!**** *PACK_PGD_ISBA* packs ISBA physiographic fields from all surface points to ISBA points
@@ -66,17 +40,20 @@ END MODULE MODI_PACK_PGD_ISBA
 !            -----------
 !
 USE MODD_ISBA_n,          ONLY :XAOSIP, XAOSIM, XAOSJP, XAOSJM, &
-                                 XHO2IP, XHO2IM, XHO2JP, XHO2JM, &
-                                 XSSO_SLOPE 
+                                  XHO2IP, XHO2IM, XHO2JP, XHO2JM, &
+                                  XSSO_SLOPE  
 USE MODD_ISBA_GRID_n,     ONLY : NDIM, CGRID, XGRID_PAR
 !
 USE MODI_PACK_SAME_RANK
-USE MODI_PACK_GRID
-USE MODI_LATLON_GRID
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_GET_SURF_MASK_n
+!
+USE MODI_GET_TYPE_DIM_n
+!
+USE MODI_GET_LUOUT
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -104,7 +81,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PACK_PGD_ISBA:PACK_PGD_ISBA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PACK_PGD_ISBA',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*    1.      Number of points and packing
@@ -139,7 +116,7 @@ CALL PACK_SAME_RANK(IMASK,PHO2IM(:),XHO2IM(:))
 CALL PACK_SAME_RANK(IMASK,PHO2JP(:),XHO2JP(:))
 CALL PACK_SAME_RANK(IMASK,PHO2JM(:),XHO2JM(:))
 CALL PACK_SAME_RANK(IMASK,PSSO_SLOPE(:),XSSO_SLOPE(:))
-IF (LHOOK) CALL DR_HOOK('MODI_PACK_PGD_ISBA:PACK_PGD_ISBA',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PACK_PGD_ISBA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

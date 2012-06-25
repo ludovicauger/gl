@@ -1,22 +1,4 @@
-!     ########################
-      MODULE MODI_READ_NETCDF
-!     ########################
-INTERFACE
-      SUBROUTINE READ_NETCDF(HPROGRAM,HSUBROUTINE,HFILENAME,HNCVARNAME)
-      
-!
-CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM      ! Type of program
-CHARACTER(LEN=6),  INTENT(IN) :: HSUBROUTINE   ! Name of the subroutine to call
-CHARACTER(LEN=28), INTENT(IN) :: HFILENAME     ! Name of the field file.
-CHARACTER(LEN=28), INTENT(IN) :: HNCVARNAME    ! Name of the variable in netcdf file
-!
-!
- END SUBROUTINE READ_NETCDF
-END INTERFACE
-END MODULE MODI_READ_NETCDF
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE READ_NETCDF(HPROGRAM,HSUBROUTINE,HFILENAME,HNCVARNAME)
 !     ##############################################################
 !
@@ -46,9 +28,11 @@ USE MODD_PGD_GRID,   ONLY : LLATLONMASK
 USE MODI_PT_BY_PT_TREATMENT
 USE MODE_READ_CDF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_GET_LUOUT
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -79,7 +63,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
                                            ! and ZLON arrays
 !----------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_NETCDF:READ_NETCDF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_NETCDF',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !
@@ -120,14 +104,14 @@ DO JLOOP=1,SIZE(ZVALU)
 !            ----------------------------------------------------------
 ! 
   CALL PT_BY_PT_TREATMENT(ILUOUT,  (/ ZLAT /) , (/ ZLON /) , (/ ZVALUE /) , &
-                           HSUBROUTINE                                       ) 
+                            HSUBROUTINE                                       )  
 !
 !-------------------------------------------------------------------------------
 ENDDO
 IF (ALLOCATED(ZVALU       ))  DEALLOCATE(ZVALU  )
 IF (ALLOCATED(ZLONG       ))  DEALLOCATE(ZLONG  )
 IF (ALLOCATED(ZLATI       ))  DEALLOCATE(ZLATI  )
-IF (LHOOK) CALL DR_HOOK('MODI_READ_NETCDF:READ_NETCDF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_NETCDF',1,ZHOOK_HANDLE)
 !
 !----------------------------------------------------------------------------
 !

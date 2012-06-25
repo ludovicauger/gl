@@ -55,22 +55,21 @@ SUBROUTINE SYMTRANSIN(PST5,PGFLT5,PSPS5,PST7,PGFLT7,PSPS7)
 
 !     Modifications.
 !     --------------
-!      15-Avr-2003  Original  : 
-!      01-Aug-2003  M.Hamrud  :   GFL introduction
-!      01-Oct-2003  M.Hamrud  :   CY28 Cleaning
-!      23-Jan-2004  Elias Holm:   Added ozone
-!      21-Dec-2004  Elias Holm:   Change between RH (trop) and q(strat)
-!                                 vertical geometry independent 
-!      04-Avr-2005  Elias Holm:   Spindown reduction via capping of positive
-!                                 RH increments for RH_b>0.8 and CAPE>125,
-!                                 CAPE calucaleted in CUANCAPE.
-!      11-Jul-2006  Elias Holm:   Tropopause level calculation moved to
-!                                 TROPLEV and tropopause transition simplified
-!                                 with function FQT.
-!      12-Nov-2008  Elias Holm:   Move pressure and tropopause calculation into
-!                                 PREGPRH. Added background and modified inversion.
-!                                 Remove CUANCAPE. Simplify inversion.
-!     End Modifications
+!        Original  : 03-04-15.
+!        M.Hamrud  : 03-08-01  GFL introduction
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Elias Holm: 04-01-23 Added ozone
+!        Elias Holm: 04-12-21 Change between RH (trop) and q(strat)
+!                             vertical geometry independent 
+!        Elias Holm: 05-04-04 Spindown reduction via capping of positive
+!                             RH increments for RH_b>0.8 and CAPE>125,
+!                             CAPE calucaleted in CUANCAPE.
+!        Elias Holm: 06-07-11 Tropopause level calculation moved to
+!                             TROPLEV and tropopause transition simplified
+!                             with function FQT.
+!        Elias Holm: 08-11-12 Move pressure and tropopause calculation into
+!                             PREGPRH. Added background and modified inversion.
+!                             Remove CUANCAPE. Simplify inversion.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -90,9 +89,8 @@ USE YOMGEM   , ONLY : NGPTOT
 USE YOMMP    , ONLY : NBSETLEV
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YO3
-USE YOMJG    , ONLY : JB_STRUCT ! LJB_NONLINEAR_CVHUM,
+USE YOMJG    , ONLY : JB_STRUCT, TYPE_JBCHVAR ! LJB_NONLINEAR_CVHUM,
                                 ! LJB_NONLINEAR_CVO3, JBCHVAR
-USE YOMJBCHVAR_FUNCTIONS , ONLY : FQMIN, FQMAX
 
 IMPLICIT NONE
 
@@ -115,11 +113,12 @@ REAL(KIND=JPRB) :: ZRHMAX,ZRHMIN,ZDQMIN,ZDQMAX,ZDQ,ZQS
 INTEGER(KIND=JPIM) :: IBL, ICEND, JKGLO, JROF, JLEV
 INTEGER(KIND=JPIM) :: ILTROP0(NPROMA)
 ! INTEGER(KIND=JPIM) :: ILTROPM(NPROMA), ILTROP5(NPROMA)
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttrm.h"
 #include "fcttre.h"
-!#include "fjbchvar.h"
+#include "fjbchvar.h"
 
 INTERFACE
 #include "inv_trans.h"

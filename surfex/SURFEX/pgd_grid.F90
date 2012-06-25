@@ -1,26 +1,4 @@
-!      ######################
-MODULE MODI_PGD_GRID
-!      ######################
-!
-INTERFACE
-
-      SUBROUTINE PGD_GRID(HPROGRAM,HFILE,HFILETYPE,OGRID,HGRID,KGRID_PAR,PGRID_PAR)
-
-CHARACTER(LEN=6),  INTENT(IN)   :: HPROGRAM   ! program calling the surface
-CHARACTER(LEN=28), INTENT(IN)   :: HFILE      ! atmospheric file name
-CHARACTER(LEN=6),  INTENT(IN)   :: HFILETYPE  ! atmospheric file type
-LOGICAL,           INTENT(IN)   :: OGRID      ! .true. if grid is imposed by atm. model
-CHARACTER(LEN=10), INTENT(OUT)  :: HGRID      ! grid type
-INTEGER,           INTENT(OUT)  :: KGRID_PAR  ! size of PGRID_PAR
-REAL, DIMENSION(:), POINTER     :: PGRID_PAR  ! parameters defining this grid
-
-END SUBROUTINE PGD_GRID
-
-END INTERFACE
-
-END MODULE MODI_PGD_GRID
-!
-!     ##########################################################
+!     #########
       SUBROUTINE PGD_GRID(HPROGRAM,HFILE,HFILETYPE,OGRID,HGRID,KGRID_PAR,PGRID_PAR)
 !     ##########################################################
 !!
@@ -60,6 +38,7 @@ END MODULE MODI_PGD_GRID
 USE MODD_PGD_GRID,       ONLY : NL, XGRID_PAR, NGRID_PAR, XMESHLENGTH
 USE MODN_PGD_GRID
 USE MODD_SURF_ATM_GRID_n, ONLY : XLAT, XLON, XMESH_SIZE, XJPDIR
+USE MODD_SURF_ATM_n,     ONLY : NDIM_FULL
 USE MODD_CSTS,           ONLY : XPI, XRADIUS
 !
 USE MODI_DEFAULT_GRID
@@ -73,8 +52,11 @@ USE MODI_LATLON_GRID
 !
 USE MODE_POS_SURF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -106,7 +88,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    1.      Defaults
 !             --------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_GRID:PGD_GRID',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_GRID',0,ZHOOK_HANDLE)
 CALL DEFAULT_GRID(HPROGRAM,CGRID)
 !
 YINIFILE  = '                         '
@@ -148,8 +130,8 @@ END IF
 !              ----------------------------------
 ! 
 CALL TEST_NAM_VAR_SURF(ILUOUT,'CGRID',CGRID,'CONF PROJ ','NONE      ','LONLAT REG','CARTESIAN ','GAUSS     ',&
-         'IGN       ','LONLATVAL ') 
-CALL TEST_NAM_VAR_SURF(ILUOUT,'YFILETYPE',YFILETYPE,'      ','MESONH')
+          'IGN       ','LONLATVAL ')  
+CALL TEST_NAM_VAR_SURF(ILUOUT,'YFILETYPE',YFILETYPE,'      ','MESONH','LFI   ','ASCII ')
 !
 !
 !------------------------------------------------------------------------------
@@ -161,7 +143,7 @@ CALL TEST_NAM_VAR_SURF(ILUOUT,'YFILETYPE',YFILETYPE,'      ','MESONH')
 !             -----------------
 !
 IF (LEN_TRIM(YFILETYPE)>0 .AND. LEN_TRIM(YINIFILE)>0 ) THEN
-  IF (YFILETYPE=='MESONH') THEN
+  IF (YFILETYPE=='MESONH' .OR. YFILETYPE=='LFI   ' .OR. YFILETYPE=='ASCII ') THEN
     CALL GRID_FROM_FILE(HPROGRAM,YINIFILE,YFILETYPE,OGRID,CGRID,NGRID_PAR,XGRID_PAR,NL)
   ELSE
     CALL ABOR1_SFX('PGD_GRID: FILE TYPE NOT SUPPORTED '//HFILETYPE//' FOR FILE '//HFILE)
@@ -188,6 +170,7 @@ ELSE
 END IF
 !
 HGRID     = CGRID
+NDIM_FULL = NL
 !
 KGRID_PAR = NGRID_PAR
 ALLOCATE(PGRID_PAR(KGRID_PAR))
@@ -214,7 +197,7 @@ XMESHLENGTH = SUM ( SQRT(XMESH_SIZE) ) / NL
 !
 !* in degrees (of latitude)
 XMESHLENGTH = XMESHLENGTH *180. / XPI / XRADIUS
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_GRID:PGD_GRID',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_GRID',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

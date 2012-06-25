@@ -1,17 +1,4 @@
-!     ##########################
-      MODULE MODI_WRITE_DIAG_PGD_ISBA_n
-!     ##########################
-INTERFACE
-      SUBROUTINE WRITE_DIAG_PGD_ISBA_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-
-END SUBROUTINE WRITE_DIAG_PGD_ISBA_n
-!
-END INTERFACE
-END MODULE MODI_WRITE_DIAG_PGD_ISBA_n
-!
-!     #########################################
+!     #########
       SUBROUTINE WRITE_DIAG_PGD_ISBA_n(HPROGRAM)
 !     #########################################
 !
@@ -48,22 +35,25 @@ END MODULE MODI_WRITE_DIAG_PGD_ISBA_n
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_SURF_PAR,   ONLY : XUNDEF
-USE MODD_ISBA_n,     ONLY : NPATCH, CPHOTO,          &
-                             XLAI, XVEG, XZ0,XALBNIR_SOIL,XALBVIS_SOIL,XALBUV_SOIL,&
-                             XRSMIN, XGAMMA, XRGL, XCV, XEMIS, XDG, XWRMAX_CF,     &
-                             XZ0REL, XVEGTYPE_PATCH, XALBNIR, XALBVIS, XALBUV,     &
-                             XPATCH, XWATSUP, TSEED, TREAP, XIRRIG 
+USE MODD_SURF_PAR,   ONLY : XUNDEF, NUNDEF
+USE MODD_ISBA_n,     ONLY : NPATCH, CPHOTO, CHORT, CISBA,                           &
+                              XLAI, XVEG, XZ0,XALBNIR_SOIL,XALBVIS_SOIL,XALBUV_SOIL,&
+                              XRSMIN, XGAMMA, XRGL, XCV, XEMIS, XDG, XWRMAX_CF,     &
+                              XZ0REL, XVEGTYPE_PATCH, XALBNIR, XALBVIS, XALBUV,     &
+                              XPATCH, XWATSUP, TSEED, TREAP, XIRRIG, XD_ICE,        &
+                              XROOTFRAC, NWG_LAYER, XDROOT, XDG2,                   &
+                              XWSAT, XWFC, XWWILT, XW33, XRUNOFFD   
 USE MODD_AGRI,       ONLY : LAGRIP
 !
 USE MODD_DIAG_MISC_ISBA_n,ONLY : LSURF_DIAG_ALBEDO
 !
-USE MODD_IO_SURF_FA, ONLY : LNOCOMPRESS
+USE MODD_IO_SURF_FA, ONLY : LFANOCOMPACT, LPREP
 !
 USE MODD_CH_ISBA_n,  ONLY : XSOILRC_SO2, XSOILRC_O3, CCH_DRY_DEP, NBEQ
 USE MODI_INIT_IO_SURF_n
 USE MODI_WRITE_SURF
 USE MODI_END_IO_SURF_n
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -78,19 +68,20 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
+REAL, DIMENSION(SIZE(XDG,1),SIZE(XDG,3)) :: ZWORK ! Work array
+!
 INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 CHARACTER(LEN=2)  :: YLVLV, YPAS
 !
-INTEGER           :: JL, JP
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK
+INTEGER           :: JJ, JL, JP, ILAYER
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !         Initialisation for IO
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_PGD_ISBA_N:WRITE_DIAG_PGD_ISBA_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_PGD_ISBA_N',0,ZHOOK_HANDLE)
 CALL INIT_IO_SURF_n(HPROGRAM,'NATURE','ISBA  ','WRITE')
 !
 !-------------------------------------------------------------------------------
@@ -134,16 +125,118 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XPATCH(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
 !* Soil depth for each patch
 !
-ALLOCATE(ZWORK(SIZE(XDG,1),SIZE(XDG,3)))
 DO JL=1,SIZE(XDG,2)
-  WRITE(YRECFM,FMT='(A2,I1)') 'DG',JL
+  IF (JL<10) THEN
+    WRITE(YRECFM,FMT='(A2,I1)') 'DG',JL
+  ELSE
+    WRITE(YRECFM,FMT='(A2,I2)') 'DG',JL          
+  ENDIF
   YCOMMENT='soil depth'//' (M)'
-  DO JP=1,SIZE(XDG,3)
-    ZWORK(:,JP) = XDG(:,JL,JP)
-  END DO
-  CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK,IRESP,HCOMMENT=YCOMMENT)
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XDG(:,JL,:),IRESP,HCOMMENT=YCOMMENT)
 END DO
-DEALLOCATE(ZWORK)
+!-------------------------------------------------------------------------------
+!
+IF(CISBA=='DIF')THEN
+!
+!* Root depth
+!
+  YRECFM='DROOT_DIF'
+  YCOMMENT='Root depth in ISBA-DIF'
+!
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XDROOT(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+  YRECFM='DG2_DIF'
+  YCOMMENT='DG2 depth in ISBA-DIF'
+!
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XDG2(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+!* Runoff depth
+!
+  YRECFM='RUNOFFD'
+  YCOMMENT='Runoff deph in ISBA-DIF'
+!
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XRUNOFFD(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+!* Total soil depth for mositure
+!
+  ZWORK(:,:)=XUNDEF
+  DO JP=1,SIZE(XDG,3)
+     DO JJ=1,SIZE(XDG,1)
+        JL=NWG_LAYER(JJ,JP)
+        IF(JL/=NUNDEF)THEN
+          ZWORK(JJ,JP)=XDG(JJ,JL,JP)
+        ENDIF
+     ENDDO
+  ENDDO
+  YRECFM='DTOT_DIF'
+  YCOMMENT='Total soil depth for moisture in ISBA-DIF'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+!* Root fraction for each patch
+!
+  DO JL=1,SIZE(XROOTFRAC,2)
+     IF (JL<10) THEN
+       WRITE(YRECFM,FMT='(A8,I1)') 'ROOTFRAC',JL
+     ELSE
+       WRITE(YRECFM,FMT='(A8,I2)') 'ROOTFRAC',JL          
+     ENDIF  
+     YCOMMENT='root fraction by layer (-)'
+     ZWORK(:,:)=XUNDEF
+     DO JJ=1,SIZE(XDG,1)
+        WHERE(JL<=NWG_LAYER(JJ,:).AND.NWG_LAYER(JJ,:)/=NUNDEF)
+              ZWORK(JJ,:)=XROOTFRAC(JJ,JL,:)
+        ENDWHERE
+     ENDDO
+     CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP,HCOMMENT=YCOMMENT)
+  END DO
+!
+! Moisture threshold for bare soil evaporation
+!
+  YRECFM='W33'
+  YCOMMENT='moisture threshold for bare soil evaporation (m3/m3)'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XW33(:,1),IRESP,HCOMMENT=YCOMMENT)
+!
+ENDIF        
+!
+!-------------------------------------------------------------------------------
+!
+DO JL=1,SIZE(XDG,2)
+   IF (JL<10) THEN
+     WRITE(YRECFM,FMT='(A4,I1)') 'WSAT',JL
+   ELSE
+     WRITE(YRECFM,FMT='(A4,I2)') 'WSAT',JL          
+   ENDIF  
+  YCOMMENT='soil porosity by layer (m3/m3)'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XWSAT(:,JL),IRESP,HCOMMENT=YCOMMENT)
+ENDDO
+!
+DO JL=1,SIZE(XDG,2)
+   IF (JL<10) THEN
+     WRITE(YRECFM,FMT='(A3,I1)') 'WFC',JL
+   ELSE
+     WRITE(YRECFM,FMT='(A3,I2)') 'WFC',JL          
+   ENDIF  
+  YCOMMENT='field capacity by layer (m3/m3)'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XWFC(:,JL),IRESP,HCOMMENT=YCOMMENT)
+ENDDO
+!
+DO JL=1,SIZE(XDG,2)
+   IF (JL<10) THEN
+     WRITE(YRECFM,FMT='(A5,I1)') 'WWILT',JL
+   ELSE
+     WRITE(YRECFM,FMT='(A5,I2)') 'WWILT',JL          
+   ENDIF  
+  YCOMMENT='wilting point by layer (m3/m3)'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XWWILT(:,JL),IRESP,HCOMMENT=YCOMMENT)
+ENDDO     
+!
+!-------------------------------------------------------------------------------
+! For Earth System Model
+IF(LFANOCOMPACT.AND..NOT.LPREP)THEN
+  CALL END_IO_SURF_n(HPROGRAM)
+  IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_PGD_ISBA_N',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !
@@ -153,28 +246,26 @@ YCOMMENT='orography roughness length (M)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XZ0REL(:),IRESP,HCOMMENT=YCOMMENT)
 !
 !-------------------------------------------------------------------------------
-! For Earth System Model
-IF(LNOCOMPRESS)THEN
-   CALL END_IO_SURF_n(HPROGRAM)
-   IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_PGD_ISBA_N:WRITE_DIAG_PGD_ISBA_N',1,ZHOOK_HANDLE)
-   RETURN
+!
+!* Runoff soil ice depth for each patch
+!
+IF(CHORT=='SGH')THEN
+  YRECFM='DICE'
+  YCOMMENT='soil ice depth for runoff (m)'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XD_ICE(:,:),IRESP,HCOMMENT=YCOMMENT)
 ENDIF
+!
 !-------------------------------------------------------------------------------
 !
 !* Fraction of each vegetation type for each patch
 !
-ALLOCATE(ZWORK(SIZE(XVEGTYPE_PATCH,1),SIZE(XVEGTYPE_PATCH,3)))
 DO JL=1,SIZE(XVEGTYPE_PATCH,2)
   WRITE(YPAS,'(I2)') JL 
   YLVLV=ADJUSTL(YPAS(:LEN_TRIM(YPAS)))
   WRITE(YRECFM,FMT='(A11)') 'VEGTYPE_P'//YLVLV
   YCOMMENT='fraction of each vegetation type for each patch'//' (-)'
-  DO JP=1,SIZE(XVEGTYPE_PATCH,3)
-    ZWORK(:,JP) = XVEGTYPE_PATCH(:,JL,JP)
-  END DO
-  CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK,IRESP,HCOMMENT=YCOMMENT)
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XVEGTYPE_PATCH(:,JL,:),IRESP,HCOMMENT=YCOMMENT)
 END DO
-DEALLOCATE(ZWORK)
 !-------------------------------------------------------------------------------
 !
 !* other surface parameters
@@ -302,8 +393,7 @@ ENDIF
 !         End of IO
 !
 CALL END_IO_SURF_n(HPROGRAM)
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_PGD_ISBA_N:WRITE_DIAG_PGD_ISBA_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_PGD_ISBA_N',1,ZHOOK_HANDLE)
 !
 !
 END SUBROUTINE WRITE_DIAG_PGD_ISBA_n
-

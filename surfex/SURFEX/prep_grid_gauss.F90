@@ -1,18 +1,4 @@
-!     #################################
-      MODULE MODI_PREP_GRID_GAUSS
-!     #################################
-INTERFACE
-SUBROUTINE PREP_GRID_GAUSS(HFILETYPE,HINTERP_TYPE,KNI)
-!
-CHARACTER(LEN=6),  INTENT(IN)    :: HFILETYPE    ! file type
-CHARACTER(LEN=6),  INTENT(OUT)   :: HINTERP_TYPE ! Grid type
-INTEGER,           INTENT(OUT)   :: KNI          ! number of points
-
-END SUBROUTINE PREP_GRID_GAUSS
-!
-END INTERFACE
-END MODULE MODI_PREP_GRID_GAUSS
-!     ##########################################################################
+!     #########
       SUBROUTINE PREP_GRID_GAUSS(HFILETYPE,HINTERP_TYPE,KNI)
 !     ##########################################################################
 !
@@ -52,6 +38,7 @@ USE MODI_READ_SURF
 !
 USE MODD_GRID_GAUSS, ONLY : XILA1, XILO1, XILA2, XILO2, NINLA, NINLO, NILEN, LROTPOLE, XCOEF, XLAP, XLOP
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -87,7 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*   1 Projection
 !      ----------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_GRID_GAUSS:PREP_GRID_GAUSS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_GRID_GAUSS',0,ZHOOK_HANDLE)
 YRECFM = 'LAPO'
 CALL READ_SURF(HFILETYPE,YRECFM,ZLAPO,IRESP)
 YRECFM = 'LOPO'
@@ -130,7 +117,7 @@ XILO2=360.*(INLOPA(1)-1.)/INLOPA(1)
 !
 !-----------------------------------------------------------------------
 HINTERP_TYPE = 'HORIBL'
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_GRID_GAUSS:PREP_GRID_GAUSS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_GRID_GAUSS',1,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 !
 END SUBROUTINE PREP_GRID_GAUSS

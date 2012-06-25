@@ -1,6 +1,6 @@
 SUBROUTINE ESPCSIAD(&
  ! --- INPUT -----------------------------------------------------------------
- & CDCONF,KM,KSTA,KEND,LDONEM,&
+ & KM,KSTA,KEND,LDONEM,&
  ! --- INOUT -----------------------------------------------------------------
  & PSPVORG,PSPDIVG,PSPTG,PSPSPG)
 
@@ -31,7 +31,6 @@ SUBROUTINE ESPCSIAD(&
 !        Explicit arguments :
 !        --------------------
 !         INPUT:
-!          CDCONF    - configuration of work (see doc.)
 !          KM        - Zonal wavenumber
 !          KSTA      - first column processed
 !          KEND      - last column processed
@@ -63,7 +62,7 @@ SUBROUTINE ESPCSIAD(&
 !     --------------
 !        K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
 !        K. Yessad (Aug 2009): remove LSITRIC option.
-
+!        K. Yessad (Feb 2012): tests on CDCONF and LL3D in the caller, simplifications.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -71,9 +70,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
-USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIVP     ,&
- & TDT      ,BETADT   ,VESL     ,XIDT     ,LIMPF
+USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIVP     ,TDT      ,RBTS2    ,LIMPF
 USE YOMLAP   , ONLY : NVALUE
 USE YEMLAP   , ONLY : RLEPDIM  ,NPME     ,MVALUE
 USE YOMGEM   , ONLY : RSTRET
@@ -82,7 +79,6 @@ USE YOMGEM   , ONLY : RSTRET
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
@@ -105,7 +101,7 @@ INTEGER(KIND=JPIM) :: IM, IN, IOFF, ISP, ISPCOL, JLEV, JSP
                                                                                 
 REAL(KIND=JPRB) :: ZBDT, ZBDT2
                                                                                 
-LOGICAL :: LL3D,LLDOSI,LLESIDG
+LOGICAL :: LLESIDG
                                                                                 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -125,11 +121,6 @@ IF (LHOOK) CALL DR_HOOK('ESPCSIAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-LL3D=(NCONF == 1.OR.NCONF == 131.OR.NCONF == 401 &
- & .OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801)
-LLDOSI=LL3D.AND.(CDCONF == 'A'.OR.CDCONF == 'I'.OR.&
- & CDCONF == 'S' .OR. CDCONF == 'T')
-
 ! future LESIDG: like LSIDG but for ALADIN in the case where:
 !  - large domain where the variations of the mapping factor M are large.
 !  - type of projections where M is quasi constant on a latitude and
@@ -148,156 +139,144 @@ IF (LIMPF) CALL ABOR1(' ESPCSIAD: LIMPF=T not yet available in ALADIN')
 !*       2.    SEMI-IMPLICIT SPECTRAL COMPUTATIONS.
 !              ------------------------------------
                                                                                 
-IF (LLDOSI) THEN
+!*        2.1  Preliminary initialisations.
                                                                                 
-  !*        2.1  Preliminary initialisations.
+IF (LDONEM) THEN
+  IOFF=NPTRSVF(MYSETV)-1
+ELSE
+  IOFF=NPTRSV(MYSETV)-1
+ENDIF
+ISPCOL=KEND-KSTA+1
                                                                                 
-  IF (LDONEM) THEN
-    IOFF=NPTRSVF(MYSETV)-1
-  ELSE
-    IOFF=NPTRSV(MYSETV)-1
-  ENDIF
-  ISPCOL=KEND-KSTA+1
-                                                                                
-  IF (LSLAG) THEN
-    IF (LTWOTL) THEN
-      ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*BETADT*(1.0_JPRB+XIDT)
-    ELSE
-      ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*BETADT
-    ENDIF
-  ELSE
-    ZBDT=0.5_JPRB*TDT*BETADT
-  ENDIF
-  ZBDT2=(ZBDT*RSTRET)**2
+ZBDT=RBTS2*TDT
+ZBDT2=(ZBDT*RSTRET)**2
 
-  ZHELP = 0.0_JPRB
-  ZST   = 0.0_JPRB
-  ZSP   = 0.0_JPRB
-  ZSDIV = 0.0_JPRB
+ZHELP = 0.0_JPRB
+ZST   = 0.0_JPRB
+ZSP   = 0.0_JPRB
+ZSDIV = 0.0_JPRB
 
-  ! Set up helper arrays for implicit Coriolis case
-  IF (LIMPF) THEN
-    ! LIMPF=T not yet coded in ALADIN.
-  ENDIF
-
-  !*       2.6  Increment vorticity
-                                                                                
+! Set up helper arrays for implicit Coriolis case
+IF (LIMPF) THEN
   ! LIMPF=T not yet coded in ALADIN.
+ENDIF
 
-  !*       2.5  Increment Temperature and surface pressure
+!*       2.6  Increment vorticity
+                                                                                
+! LIMPF=T not yet coded in ALADIN.
 
-  DO JSP=KSTA,KEND
-    ZSP(JSP)=ZSP(JSP)-ZBDT*PSPSPG(JSP)
+!*       2.5  Increment Temperature and surface pressure
+
+DO JSP=KSTA,KEND
+  ZSP(JSP)=ZSP(JSP)-ZBDT*PSPSPG(JSP)
+ENDDO
+DO JSP=KSTA,KEND
+  DO JLEV=1,NFLEVG
+    ZST(JLEV,JSP)=ZST(JLEV,JSP)-ZBDT*PSPTG(JLEV,JSP)
   ENDDO
+ENDDO
+
+!*        2.4  Solve Helmholtz equation
+
+!       If LESIDG, adjoint of:
+!         (GM**2 * DIVprim(t+dt)) --> [ tau * (GM**2 * DIVprim(t+dt)) ]
+!                                 and [  nu * (GM**2 * DIVprim(t+dt)) ]
+!       or if not LESIDG, adjoint of:
+!         (GMBAR**2 * DIVprim(t+dt)) --> [ tau * (GMBAR**2 * DIVprim(t+dt)) ]
+!                                    and [  nu * (GMBAR**2 * DIVprim(t+dt)) ]
+!         where GMBAR=max(M)
+                                                                                
+CALL SITNUAD(1,NFLEVG,ZHELP,ZST,ZSP,ISPCOL)
+
+IF (LLESIDG) THEN
+  ! LESIDG not yet coded.
+  ! Adjoint of the following operations:
+  ! - set zsdivpl and zspdivpl to zero.
+  ! - memory transfer zzspdivg -> zsdivpl
+  ! - call to MXPTMA: zspdivpl=(M**2)*zsdivpl
+  ! - zhelp=zsdivpl
+ELSE
+                                                                                
+  !       PSPDIVG=(DIVprim(t+dt)) --> ZHELP=(GMBAR**2 * DIVprim(t+dt)) .
+  !       where GMBAR=max(M)
+                                                                                
   DO JSP=KSTA,KEND
     DO JLEV=1,NFLEVG
-      ZST(JLEV,JSP)=ZST(JLEV,JSP)-ZBDT*PSPTG(JLEV,JSP)
+      PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP)+ZHELP(JLEV,JSP)*RSTRET*RSTRET
     ENDDO
   ENDDO
-
-  !*        2.4  Solve Helmholtz equation
-
-  !       If LESIDG, adjoint of:
-  !         (GM**2 * DIVprim(t+dt)) --> [ tau * (GM**2 * DIVprim(t+dt)) ]
-  !                                 and [  nu * (GM**2 * DIVprim(t+dt)) ]
-  !       or if not LESIDG, adjoint of:
-  !         (GMBAR**2 * DIVprim(t+dt)) --> [ tau * (GMBAR**2 * DIVprim(t+dt)) ]
-  !                                    and [  nu * (GMBAR**2 * DIVprim(t+dt)) ]
-  !         where GMBAR=max(M)
                                                                                 
-  CALL SITNUAD(1,NFLEVG,ZHELP,ZST,ZSP,ISPCOL)
+ENDIF
 
-  IF (LLESIDG) THEN
-    ! LESIDG not yet coded.
-    ! Adjoint of the following operations:
-    ! - set zsdivpl and zspdivpl to zero.
-    ! - memory transfer zzspdivg -> zsdivpl
-    ! - call to MXPTMA: zspdivpl=(M**2)*zsdivpl
-    ! - zhelp=zsdivpl
-  ELSE
-                                                                                
-    !       PSPDIVG=(DIVprim(t+dt)) --> ZHELP=(GMBAR**2 * DIVprim(t+dt)) .
-    !       where GMBAR=max(M)
-                                                                                
-    DO JSP=KSTA,KEND
-      DO JLEV=1,NFLEVG
-        PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP)+ZHELP(JLEV,JSP)*RSTRET*RSTRET
-      ENDDO
-    ENDDO
-                                                                                
-  ENDIF
+!        Vertical eigenmodes space --> current space.
 
-  !        Vertical eigenmodes space --> current space.
+CALL MXMAOP(SIMO,NFLEVG,1,PSPDIVG(:,KSTA:KEND),1,NFLEVG,ZSPDIVP,1,NFLEVG,&
+ & NFLEVG,NFLEVG,ISPCOL)
 
-  CALL MXMAOP(SIMO,NFLEVG,1,PSPDIVG(:,KSTA:KEND),1,NFLEVG,ZSPDIVP,1,NFLEVG,&
-   & NFLEVG,NFLEVG,ISPCOL)
+IF (LLESIDG) THEN
+  ! LESIDG not yet coded.
+  ! Adjoint of the following operations:
+  ! - memory transfer zsdivp -> zsdivpl
+  ! - km such as "n always >0": call to MXTURS, result in zspdivpl
+  ! - km such as "n can be 0": two calls to MXTURE, result in zspdivpl
+  ! - memory transfer zspdivpl -> zspdivp
+ELSE
 
-  IF (LLESIDG) THEN
-    ! LESIDG not yet coded.
-    ! Adjoint of the following operations:
-    ! - memory transfer zsdivp -> zsdivpl
-    ! - km such as "n always >0": call to MXTURS, result in zspdivpl
-    ! - km such as "n can be 0": two calls to MXTURE, result in zspdivpl
-    ! - memory transfer zspdivpl -> zspdivp
+  !             Case with NO Stretching :
+
+  IF (LIMPF) THEN
+    ! LIMPF not yet coded in ALADIN.
   ELSE
 
-    !             Case with NO Stretching :
+    !                 Inversion of a diagonal system (Helmholtz equation)
+    !                 --> (SIMI*DIVprim(t+dt)).
 
-    IF (LIMPF) THEN
-      ! LIMPF not yet coded in ALADIN.
-    ELSE
-
-      !                 Inversion of a diagonal system (Helmholtz equation)
-      !                 --> (SIMI*DIVprim(t+dt)).
-
-      DO JLEV=1,NFLEVG
+    DO JLEV=1,NFLEVG
 !cdir nodep
-        DO JSP=KSTA,KEND
-          IN=NVALUE(JSP+IOFF)
-          IM=MVALUE(JSP+IOFF)
-          ISP=NPME(IM)+IN
-          ZSDIVP(JLEV,JSP)=ZSPDIVP(JLEV,JSP)&
-           & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
-        ENDDO
-      ENDDO
-    ENDIF
-  ENDIF
-
-  !        Current space --> vertical eigenmodes space.
-
-  CALL MXMAOP(SIMI,NFLEVG,1,ZSDIVP,1,NFLEVG,ZSDIV,1,NFLEVG,&
-   & NFLEVG,NFLEVG,ISPCOL)
-
-  !*        2.3  Computes right-hand side of Helmholtz equation.
-
-  ! some LIMPF=T code here: LIMPF=T not yet coded in ALADIN.
-
-  IF (LLESIDG) THEN
-    ! LESIDG not yet coded.
-    ! Adjoint of the following operations:
-    !  km such as "n always >0": zsdiv=rlepinm*zzspdivg-zbdt*zsdiv
-    !  km such as "n can be 0": zsdiv=zzspdivg-zbdt*rlepdim*zsdiv
-  ELSE
-
-    DO JSP=KSTA,KEND
-      DO JLEV=1,NFLEVG
+      DO JSP=KSTA,KEND
         IN=NVALUE(JSP+IOFF)
         IM=MVALUE(JSP+IOFF)
         ISP=NPME(IM)+IN
-        PSPDIVG(JLEV,JSP)=ZSDIV(JLEV,JSP)
-        ZSDIV(JLEV,JSP)=-ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
+        ZSDIVP(JLEV,JSP)=ZSPDIVP(JLEV,JSP)&
+         & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
       ENDDO
     ENDDO
-
   ENDIF
+ENDIF
 
-  CALL SIGAMAD(1,NFLEVG,ZSDIV,PSPTG(:,KSTA:KEND),PSPSPG(KSTA:KEND),ISPCOL,NFLEVG)
+!        Current space --> vertical eigenmodes space.
 
-  !*        2.2  Set up helper arrays for implicit Coriolis case.
-                                                                                
-  ! LIMPF=T not yet coded in ALADIN.
+CALL MXMAOP(SIMI,NFLEVG,1,ZSDIVP,1,NFLEVG,ZSDIV,1,NFLEVG,&
+ & NFLEVG,NFLEVG,ISPCOL)
+
+!*        2.3  Computes right-hand side of Helmholtz equation.
+
+! some LIMPF=T code here: LIMPF=T not yet coded in ALADIN.
+
+IF (LLESIDG) THEN
+  ! LESIDG not yet coded.
+  ! Adjoint of the following operations:
+  !  km such as "n always >0": zsdiv=rlepinm*zzspdivg-zbdt*zsdiv
+  !  km such as "n can be 0": zsdiv=zzspdivg-zbdt*rlepdim*zsdiv
+ELSE
+
+  DO JSP=KSTA,KEND
+    DO JLEV=1,NFLEVG
+      IN=NVALUE(JSP+IOFF)
+      IM=MVALUE(JSP+IOFF)
+      ISP=NPME(IM)+IN
+      PSPDIVG(JLEV,JSP)=ZSDIV(JLEV,JSP)
+      ZSDIV(JLEV,JSP)=-ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
+    ENDDO
+  ENDDO
 
 ENDIF
+
+CALL SIGAMAD(1,NFLEVG,ZSDIV,PSPTG(:,KSTA:KEND),PSPSPG(KSTA:KEND),ISPCOL,NFLEVG)
+
+!*        2.2  Set up helper arrays for implicit Coriolis case.
+                                                                                
+! LIMPF=T not yet coded in ALADIN.
 
 !     ------------------------------------------------------------------
 

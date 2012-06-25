@@ -1,548 +1,5 @@
-!-----------------------------------------------------------------
-!--------------- special set of characters for RCS information
-!-----------------------------------------------------------------
-! $Source$ $Revision$ $Date$
-!-----------------------------------------------------------------
-!-----------------------------------------------------------------
-!--------------- special set of characters for RCS information
-!-----------------------------------------------------------------
-! $Source$ $Revision$ $Date$
-!-----------------------------------------------------------------
 !
-!     ###############################
-      FUNCTION DXF(PA)  RESULT(PDXF)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-!     ###############################
-!
-!!****  *DXF* -  Shuman operator : finite difference operator in x direction
-!!                                  for a variable at a flux side
-!!
-!!    PURPOSE
-!!    -------
-!       The purpose of this function  is to compute a finite difference 
-!     along the x direction (I index) for a field PA localized at a x-flux
-!     point (u point). The result is localized at a mass point.
-!
-!!**  METHOD
-!!    ------ 
-!!        The result PDXF(i,:,:) is defined by (PA(i+1,:,:)-PA(i,:,:))
-!!        At i=size(PA,1), PDXF(i,:,:) are replaced by the values of PDXF,
-!!    which are the right values in the x-cyclic case
-!!    
-!!
-!!    EXTERNAL
-!!    --------
-!!      NONE
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!      Module MODD_PARAMETERS: declaration of parameter variables
-!!        JPHEXT: define the number of marginal points out of the 
-!!        physical domain along the horizontal directions.
-!!
-!!    REFERENCE
-!!    ---------
-!!      Book2 of documentation of Meso-NH (SHUMAN operators)
-!!      Technical specifications Report of The Meso-NH (chapters 3)  
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!	V. Ducrocq       * Meteo France *
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!      Original    05/07/94 
-!!      Modification to include the periodic case 13/10/94 J.Stein 
-!-------------------------------------------------------------------------------
-!
-!*       0.    DECLARATIONS
-!              ------------
-!
-USE MODD_PARAMETERS
-!
-IMPLICIT NONE
-!
-!*       0.1   Declarations of argument and result
-!              ------------------------------------
-!
-REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at flux
-                                                            !  side
-REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PDXF   ! result at mass
-                                                            ! localization 
-!
-!*       0.2   Declarations of local variables
-!              -------------------------------
-!
-INTEGER :: JI             ! Loop index in x direction
-INTEGER :: IIU            ! upper bound in x direction of PA 
-!
-!-------------------------------------------------------------------------------
-!
-!*       1.    DEFINITION OF DXF
-!              ------------------
-!
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DXF',0,ZHOOK_HANDLE)
-IIU = SIZE(PA,1)
-!
-DO JI=1,IIU-1
-  PDXF(JI,:,:)          = PA(JI+1,:,:) -  PA(JI,:,:) 
-END DO
-!
-!PDXF(IIU,:,:)    = PDXF(2*JPHEXT,:,:)
-!
-!-------------------------------------------------------------------------------
-!
-IF (LHOOK) CALL DR_HOOK('DXF',1,ZHOOK_HANDLE)
-END FUNCTION DXF
-!
-!
-!     ###############################
-      FUNCTION DXM(PA)  RESULT(PDXM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-!     ###############################
-!
-!!****  *DXM* -  Shuman operator : finite difference operator in x direction
-!!                                  for a variable at a mass localization
-!!
-!!    PURPOSE
-!!    -------
-!       The purpose of this function  is to compute a finite difference 
-!     along the x direction (I index) for a field PA localized at a mass
-!     point. The result is localized at a x-flux point (u point).
-!
-!!**  METHOD
-!!    ------ 
-!!        The result PDXM(i,:,:) is defined by (PA(i,:,:)-PA(i-1,:,:))
-!!    At i=1, PDXM(1,:,:) are replaced by the values of PDXM,
-!!    which are the right values in the x-cyclic case. 
-!!    
-!!
-!!    EXTERNAL
-!!    --------
-!!      NONE
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!      Module MODD_PARAMETERS: declaration of parameter variables
-!!        JPHEXT: define the number of marginal points out of the 
-!!        physical domain along the horizontal directions.
-!!
-!!    REFERENCE
-!!    ---------
-!!      Book2 of documentation of Meso-NH (SHUMAN operators)
-!!      Technical specifications Report of The Meso-NH (chapters 3)  
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!	V. Ducrocq       * Meteo France *
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!      Original    05/07/94 
-!!      Modification to include the periodic case 13/10/94 J.Stein 
-!-------------------------------------------------------------------------------
-!
-!*       0.    DECLARATIONS
-!              ------------
-!
-USE MODD_PARAMETERS
-!
-IMPLICIT NONE
-!
-!*       0.1   Declarations of argument and result
-!              ------------------------------------
-!
-REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at mass
-                                                            ! localization
-REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PDXM   ! result at flux
-                                                            ! side
-!
-!*       0.2   Declarations of local variables
-!              -------------------------------
-!
-INTEGER :: JI             ! Loop index in x direction
-INTEGER :: IIU            ! Size of the array in the x direction
-!
-!-------------------------------------------------------------------------------
-!
-!*       1.    DEFINITION OF DXM
-!              ------------------
-!
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DXM',0,ZHOOK_HANDLE)
-IIU = SIZE(PA,1)
-!
-DO JI=2,IIU
-  PDXM(JI,:,:)          = PA(JI,:,:) -  PA(JI-1,:,:) 
-END DO
-!
-PDXM(1,:,:)    =  PDXM(IIU-2*JPHEXT+1,:,:)
-!
-!-------------------------------------------------------------------------------
-!
-IF (LHOOK) CALL DR_HOOK('DXM',1,ZHOOK_HANDLE)
-END FUNCTION DXM
-!
-!
-!     ###############################
-      FUNCTION DYF(PA)  RESULT(PDYF)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-!     ###############################
-!
-!!****  *DYF* -  Shuman operator : finite difference operator in y direction
-!!                                  for a variable at a flux side
-!!
-!!    PURPOSE
-!!    -------
-!       The purpose of this function  is to compute a finite difference 
-!     along the y direction (J index) for a field PA localized at a y-flux
-!     point (v point). The result is localized at a mass point.
-!
-!!**  METHOD
-!!    ------ 
-!!        The result PDYF(:,j,:) is defined by (PA(:,j+1,:)-PA(:,j,:))
-!!        At j=size(PA,2), PDYF(:,j,:) are replaced by the values of PDYM,
-!!    which are the right values in the y-cyclic case
-!!    
-!!
-!!    EXTERNAL
-!!    --------
-!!      NONE
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!      Module MODD_PARAMETERS: declaration of parameter variables
-!!        JPHEXT: define the number of marginal points out of the 
-!!        physical domain along the horizontal directions.
-!!
-!!    REFERENCE
-!!    ---------
-!!      Book2 of documentation of Meso-NH (SHUMAN operators)
-!!      Technical specifications Report of The Meso-NH (chapters 3)  
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!	V. Ducrocq       * Meteo France *
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!      Original    05/07/94 
-!!      Modification to include the periodic case 13/10/94 J.Stein 
-!-------------------------------------------------------------------------------
-!
-!*       0.    DECLARATIONS
-!              ------------
-!
-USE MODD_PARAMETERS
-!
-IMPLICIT NONE
-!
-!*       0.1   Declarations of argument and result
-!              ------------------------------------
-!
-REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at flux
-                                                            !  side
-REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PDYF   ! result at mass
-                                                            ! localization 
-!
-!*       0.2   Declarations of local variables
-!              -------------------------------
-!
-INTEGER :: JJ            ! Loop index in y direction
-INTEGER :: IJU           ! upper bound in y direction of PA 
-!
-!-------------------------------------------------------------------------------
-!
-!*       1.    DEFINITION OF DYF
-!              ------------------
-!
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DYF',0,ZHOOK_HANDLE)
-IJU = SIZE(PA,2)
-!
-DO JJ=1,IJU-1
-  PDYF(:,JJ,:)          = PA(:,JJ+1,:) -  PA(:,JJ,:) 
-END DO
-!
-!PDYF(:,IJU,:)    = PDYF(:,2*JPHEXT,:)
-!
-!-------------------------------------------------------------------------------
-!
-IF (LHOOK) CALL DR_HOOK('DYF',1,ZHOOK_HANDLE)
-END FUNCTION DYF
-!
-!
-!     ###############################
-      FUNCTION DYM(PA)  RESULT(PDYM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-!     ###############################
-!
-!!****  *DYM* -  Shuman operator : finite difference operator in y direction
-!!                                  for a variable at a mass localization
-!!
-!!    PURPOSE
-!!    -------
-!       The purpose of this function  is to compute a finite difference 
-!     along the y direction (J index) for a field PA localized at a mass
-!     point. The result is localized at a y-flux point (v point).
-!
-!!**  METHOD
-!!    ------ 
-!!        The result PDYM(:,j,:) is defined by (PA(:,j,:)-PA(:,j-1,:))
-!!    At j=1, PDYM(:,1,:) are replaced by the values of PDYM,
-!!    which are the right values in the y-cyclic case. 
-!!    
-!!
-!!    EXTERNAL
-!!    --------
-!!      NONE
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!      Module MODD_PARAMETERS: declaration of parameter variables
-!!        JPHEXT: define the number of marginal points out of the 
-!!        physical domain along the horizontal directions.
-!!
-!!    REFERENCE
-!!    ---------
-!!      Book2 of documentation of Meso-NH (SHUMAN operators)
-!!      Technical specifications Report of The Meso-NH (chapters 3)  
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!	V. Ducrocq       * Meteo France *
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!      Original    05/07/94 
-!!      Modification to include the periodic case 13/10/94 J.Stein 
-!-------------------------------------------------------------------------------
-!
-!*       0.    DECLARATIONS
-!              ------------
-!
-USE MODD_PARAMETERS
-!
-IMPLICIT NONE
-!
-!*       0.1   Declarations of argument and result
-!              ------------------------------------
-!
-REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at mass
-                                                            ! localization
-REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PDYM   ! result at flux
-                                                            ! side
-!
-!*       0.2   Declarations of local variables
-!              -------------------------------
-!
-INTEGER :: JJ             ! Loop index in y direction
-INTEGER :: IJU            ! Size of the array in the y direction
-!
-!-------------------------------------------------------------------------------
-!
-!*       1.    DEFINITION OF DYM
-!              ------------------
-!
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DYM',0,ZHOOK_HANDLE)
-IJU=SIZE(PA,2)
-!
-DO JJ=2,IJU
-  PDYM(:,JJ,:)          = PA(:,JJ,:) -  PA(:,JJ-1,:) 
-END DO
-!
-PDYM(:,1,:)    =  PDYM(:,IJU-2*JPHEXT+1,:)
-!
-!-------------------------------------------------------------------------------
-!
-IF (LHOOK) CALL DR_HOOK('DYM',1,ZHOOK_HANDLE)
-END FUNCTION DYM
-!
-!
-!     ###############################
-      FUNCTION DZF(PA)  RESULT(PDZF)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-!     ###############################
-!
-!!****  *DZF* -  Shuman operator : finite difference operator in z direction
-!!                                  for a variable at a flux side
-!!
-!!    PURPOSE
-!!    -------
-!       The purpose of this function  is to compute a finite difference 
-!     along the z direction (K index) for a field PA localized at a z-flux
-!     point (w point). The result is localized at a mass point.
-!
-!!**  METHOD
-!!    ------ 
-!!        The result PDZF(:,:,k) is defined by (PA(:,:,k+1)-PA(:,:,k))
-!!        At k=size(PA,3), PDZF(:,:,k) is defined by -999.
-!!    
-!!
-!!    EXTERNAL
-!!    --------
-!!      NONE
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!      NONE
-!!
-!!    REFERENCE
-!!    ---------
-!!      Book2 of documentation of Meso-NH (SHUMAN operators)
-!!      Technical specifications Report of The Meso-NH (chapters 3)  
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!	V. Ducrocq       * Meteo France *
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!      Original    05/07/94 
-!-------------------------------------------------------------------------------
-!
-!*       0.    DECLARATIONS
-!              ------------
-!
-IMPLICIT NONE
-!
-!*       0.1   Declarations of argument and result
-!              ------------------------------------
-!
-REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at flux
-                                                            !  side
-REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PDZF   ! result at mass
-                                                            ! localization 
-!
-!*       0.2   Declarations of local variables
-!              -------------------------------
-!
-INTEGER :: JK           ! Loop index in z direction
-INTEGER :: IKU          ! upper bound in z direction of PA 
-!
-!-------------------------------------------------------------------------------
-!
-!*       1.    DEFINITION OF DZF
-!              ------------------
-!
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DZF',0,ZHOOK_HANDLE)
-IKU = SIZE(PA,3)
-!write(15,*)'IKU dans DZF',IKU
-!write(15,*)'PA',PA
-DO JK=1,IKU-1
-!write(15,*)'JK dans boucle PDZF',JK
-!write(15,*)'PA(JK) dans boucle PDZF',PA(:,:,JK) 
-!write(15,*)'PA(JK+1) dans boucle PDZF',PA(:,:,JK+1) 
 
-  PDZF(:,:,JK)          = PA(:,:,JK+1) -  PA(:,:,JK) 
-
-!write(15,*)'PDZF(JK) dans boucle1 PDZF',PDZF(:,:,JK)
-END DO
-PDZF(:,:,IKU)    = -999.
-
-!DO JK=1,IKU
-!write(15,*)'PDZF(JK) dans boucle2 PDZF',JK,PDZF(:,:,JK) 
-!END DO
-!
-!-------------------------------------------------------------------------------
-!
-IF (LHOOK) CALL DR_HOOK('DZF',1,ZHOOK_HANDLE)
-END FUNCTION DZF
-!
-!
-!     ###############################
-      FUNCTION DZM(PA)  RESULT(PDZM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-!     ###############################
-!
-!!****  *DZM* -  Shuman operator : finite difference operator in z direction
-!!                                  for a variable at a mass localization
-!!
-!!    PURPOSE
-!!    -------
-!       The purpose of this function  is to compute a finite difference 
-!     along the z direction (K index) for a field PA localized at a mass
-!     point. The result is localized at a z-flux point (w point).
-!
-!!**  METHOD
-!!    ------ 
-!!        The result PDZM(:,j,:) is defined by (PA(:,:,k)-PA(:,:,k-1))
-!!        At k=1, PDZM(:,:,k) is defined by -999.
-!!    
-!!
-!!    EXTERNAL
-!!    --------
-!!      NONE
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!      NONE
-!!
-!!    REFERENCE
-!!    ---------
-!!      Book2 of documentation of Meso-NH (SHUMAN operators)
-!!      Technical specifications Report of The Meso-NH (chapters 3)  
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!	V. Ducrocq       * Meteo France *
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!      Original    05/07/94 
-!-------------------------------------------------------------------------------
-!
-!*       0.    DECLARATIONS
-!              ------------
-!
-IMPLICIT NONE
-!
-!*       0.1   Declarations of argument and result
-!              ------------------------------------
-!
-REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at mass
-                                                            ! localization
-REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PDZM   ! result at flux
-                                                            ! side
-!
-!*       0.2   Declarations of local variables
-!              -------------------------------
-!
-INTEGER :: JK            ! Loop index in z direction
-!
-!-------------------------------------------------------------------------------
-!
-!*       1.    DEFINITION OF DZM
-!              ------------------
-!
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DZM',0,ZHOOK_HANDLE)
-DO JK=2,SIZE(PA,3)
-  PDZM(:,:,JK)          = PA(:,:,JK) -  PA(:,:,JK-1) 
-END DO
-PDZM(:,:,1)    =  -999.
-!
-!-------------------------------------------------------------------------------
-!
-IF (LHOOK) CALL DR_HOOK('DZM',1,ZHOOK_HANDLE)
-END FUNCTION DZM
-!
-!
 !     ###############################
       FUNCTION MXF(PA)  RESULT(PMXF)
       USE PARKIND1, ONLY : JPRB
@@ -920,7 +377,7 @@ END FUNCTION MYM
 !
 !
 !     ###############################
-      FUNCTION MZF(PA)  RESULT(PMZF)
+      FUNCTION MZF(KKA,KKU,KL,PA)  RESULT(PMZF)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
@@ -971,6 +428,8 @@ IMPLICIT NONE
 !*       0.1   Declarations of argument and result
 !              ------------------------------------
 !
+INTEGER,              INTENT(IN)                  :: KKA, KKU ! near ground and uppest atmosphere array indexes
+INTEGER,              INTENT(IN)                  :: KL     ! +1 if grid goes from ground to atmosphere top, -1 otherwise
 REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at flux
                                                             !  side
 REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PMZF   ! result at mass
@@ -980,7 +439,7 @@ REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PMZF   ! result at mass
 !              -------------------------------
 !
 INTEGER :: JK             ! Loop index in z direction
-INTEGER :: IKU          ! upper bound in z direction of PA 
+INTEGER :: IKT          ! upper bound in z direction of PA 
 !
 !-------------------------------------------------------------------------------
 !
@@ -989,11 +448,12 @@ INTEGER :: IKU          ! upper bound in z direction of PA
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MZF',0,ZHOOK_HANDLE)
-IKU = SIZE(PA,3)
-DO JK=1,IKU-1
-  PMZF(:,:,JK) = 0.5*( PA(:,:,JK)+PA(:,:,JK+1) )
+IKT = SIZE(PA,3)
+DO JK=2,IKT-1
+  PMZF(:,:,JK) = 0.5*( PA(:,:,JK)+PA(:,:,JK+KL) )
 END DO
-PMZF(:,:,IKU)    = -999.
+PMZF(:,:,KKU) = -999.
+PMZF(:,:,KKA) = 0.5*( PA(:,:,KKA)+PA(:,:,KKA+KL) )
 !
 !-------------------------------------------------------------------------------
 !
@@ -1002,7 +462,7 @@ END FUNCTION MZF
 !
 !
 !     ###############################
-      FUNCTION MZM(PA)  RESULT(PMZM)
+      FUNCTION MZM(KKA,KKU,KL,PA)  RESULT(PMZM)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
@@ -1053,6 +513,8 @@ IMPLICIT NONE
 !*       0.1   Declarations of argument and result
 !              ------------------------------------
 !
+INTEGER,              INTENT(IN)                  :: KKA, KKU ! near ground and uppest atmosphere array indexes
+INTEGER,              INTENT(IN)                  :: KL     ! +1 if grid goes from ground to atmosphere top, -1 otherwise
 REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at mass localization
 REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PMZM   ! result at flux localization 
 !
@@ -1068,12 +530,541 @@ INTEGER :: JK             ! Loop index in z direction
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MZM',0,ZHOOK_HANDLE)
-DO JK=2,SIZE(PA,3)
-  PMZM(:,:,JK) = 0.5*( PA(:,:,JK)+PA(:,:,JK-1) )
+DO JK=2,SIZE(PA,3)-1
+  PMZM(:,:,JK) = 0.5*( PA(:,:,JK)+PA(:,:,JK-KL) )
 END DO
-PMZM(:,:,1)    = -999.
+PMZM(:,:,KKA)    = -999.
+PMZM(:,:,KKU) = 0.5*( PA(:,:,KKU)+PA(:,:,KKU-KL) )
 !
 !-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('MZM',1,ZHOOK_HANDLE)
 END FUNCTION MZM
+!     ###############################
+      FUNCTION DXF(PA)  RESULT(PDXF)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+!     ###############################
+!
+!!****  *DXF* -  Shuman operator : finite difference operator in x direction
+!!                                  for a variable at a flux side
+!!
+!!    PURPOSE
+!!    -------
+!       The purpose of this function  is to compute a finite difference 
+!     along the x direction (I index) for a field PA localized at a x-flux
+!     point (u point). The result is localized at a mass point.
+!
+!!**  METHOD
+!!    ------ 
+!!        The result PDXF(i,:,:) is defined by (PA(i+1,:,:)-PA(i,:,:))
+!!        At i=size(PA,1), PDXF(i,:,:) are replaced by the values of PDXF,
+!!    which are the right values in the x-cyclic case
+!!    
+!!
+!!    EXTERNAL
+!!    --------
+!!      NONE
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!      Module MODD_PARAMETERS: declaration of parameter variables
+!!        JPHEXT: define the number of marginal points out of the 
+!!        physical domain along the horizontal directions.
+!!
+!!    REFERENCE
+!!    ---------
+!!      Book2 of documentation of Meso-NH (SHUMAN operators)
+!!      Technical specifications Report of The Meso-NH (chapters 3)  
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Ducrocq       * Meteo France *
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    05/07/94 
+!!      Modification to include the periodic case 13/10/94 J.Stein 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_PARAMETERS
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of argument and result
+!              ------------------------------------
+!
+REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at flux
+                                                            !  side
+REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PDXF   ! result at mass
+                                                            ! localization 
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER :: JI             ! Loop index in x direction
+INTEGER :: IIU            ! upper bound in x direction of PA 
+!
+!-------------------------------------------------------------------------------
+!
+!*       1.    DEFINITION OF DXF
+!              ------------------
+!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DXF',0,ZHOOK_HANDLE)
+IIU = SIZE(PA,1)
+!
+DO JI=1,IIU-1
+  PDXF(JI,:,:)          = PA(JI+1,:,:) -  PA(JI,:,:) 
+END DO
+!
+!PDXF(IIU,:,:)    = PDXF(2*JPHEXT,:,:)
+!
+!-------------------------------------------------------------------------------
+!
+IF (LHOOK) CALL DR_HOOK('DXF',1,ZHOOK_HANDLE)
+END FUNCTION DXF
+!
+!
+!     ###############################
+      FUNCTION DXM(PA)  RESULT(PDXM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+!     ###############################
+!
+!!****  *DXM* -  Shuman operator : finite difference operator in x direction
+!!                                  for a variable at a mass localization
+!!
+!!    PURPOSE
+!!    -------
+!       The purpose of this function  is to compute a finite difference 
+!     along the x direction (I index) for a field PA localized at a mass
+!     point. The result is localized at a x-flux point (u point).
+!
+!!**  METHOD
+!!    ------ 
+!!        The result PDXM(i,:,:) is defined by (PA(i,:,:)-PA(i-1,:,:))
+!!    At i=1, PDXM(1,:,:) are replaced by the values of PDXM,
+!!    which are the right values in the x-cyclic case. 
+!!    
+!!
+!!    EXTERNAL
+!!    --------
+!!      NONE
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!      Module MODD_PARAMETERS: declaration of parameter variables
+!!        JPHEXT: define the number of marginal points out of the 
+!!        physical domain along the horizontal directions.
+!!
+!!    REFERENCE
+!!    ---------
+!!      Book2 of documentation of Meso-NH (SHUMAN operators)
+!!      Technical specifications Report of The Meso-NH (chapters 3)  
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Ducrocq       * Meteo France *
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    05/07/94 
+!!      Modification to include the periodic case 13/10/94 J.Stein 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_PARAMETERS
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of argument and result
+!              ------------------------------------
+!
+REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at mass
+                                                            ! localization
+REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PDXM   ! result at flux
+                                                            ! side
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER :: JI             ! Loop index in x direction
+INTEGER :: IIU            ! Size of the array in the x direction
+!
+!-------------------------------------------------------------------------------
+!
+!*       1.    DEFINITION OF DXM
+!              ------------------
+!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DXM',0,ZHOOK_HANDLE)
+IIU = SIZE(PA,1)
+!
+DO JI=2,IIU
+  PDXM(JI,:,:)          = PA(JI,:,:) -  PA(JI-1,:,:) 
+END DO
+!
+PDXM(1,:,:)    =  PDXM(IIU-2*JPHEXT+1,:,:)
+!
+!-------------------------------------------------------------------------------
+!
+IF (LHOOK) CALL DR_HOOK('DXM',1,ZHOOK_HANDLE)
+END FUNCTION DXM
+!
+!
+!     ###############################
+      FUNCTION DYF(PA)  RESULT(PDYF)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+!     ###############################
+!
+!!****  *DYF* -  Shuman operator : finite difference operator in y direction
+!!                                  for a variable at a flux side
+!!
+!!    PURPOSE
+!!    -------
+!       The purpose of this function  is to compute a finite difference 
+!     along the y direction (J index) for a field PA localized at a y-flux
+!     point (v point). The result is localized at a mass point.
+!
+!!**  METHOD
+!!    ------ 
+!!        The result PDYF(:,j,:) is defined by (PA(:,j+1,:)-PA(:,j,:))
+!!        At j=size(PA,2), PDYF(:,j,:) are replaced by the values of PDYM,
+!!    which are the right values in the y-cyclic case
+!!    
+!!
+!!    EXTERNAL
+!!    --------
+!!      NONE
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!      Module MODD_PARAMETERS: declaration of parameter variables
+!!        JPHEXT: define the number of marginal points out of the 
+!!        physical domain along the horizontal directions.
+!!
+!!    REFERENCE
+!!    ---------
+!!      Book2 of documentation of Meso-NH (SHUMAN operators)
+!!      Technical specifications Report of The Meso-NH (chapters 3)  
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Ducrocq       * Meteo France *
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    05/07/94 
+!!      Modification to include the periodic case 13/10/94 J.Stein 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_PARAMETERS
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of argument and result
+!              ------------------------------------
+!
+REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at flux
+                                                            !  side
+REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PDYF   ! result at mass
+                                                            ! localization 
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER :: JJ            ! Loop index in y direction
+INTEGER :: IJU           ! upper bound in y direction of PA 
+!
+!-------------------------------------------------------------------------------
+!
+!*       1.    DEFINITION OF DYF
+!              ------------------
+!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DYF',0,ZHOOK_HANDLE)
+IJU = SIZE(PA,2)
+!
+DO JJ=1,IJU-1
+  PDYF(:,JJ,:)          = PA(:,JJ+1,:) -  PA(:,JJ,:) 
+END DO
+!
+!PDYF(:,IJU,:)    = PDYF(:,2*JPHEXT,:)
+!
+!-------------------------------------------------------------------------------
+!
+IF (LHOOK) CALL DR_HOOK('DYF',1,ZHOOK_HANDLE)
+END FUNCTION DYF
+!
+!
+!     ###############################
+      FUNCTION DYM(PA)  RESULT(PDYM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+!     ###############################
+!
+!!****  *DYM* -  Shuman operator : finite difference operator in y direction
+!!                                  for a variable at a mass localization
+!!
+!!    PURPOSE
+!!    -------
+!       The purpose of this function  is to compute a finite difference 
+!     along the y direction (J index) for a field PA localized at a mass
+!     point. The result is localized at a y-flux point (v point).
+!
+!!**  METHOD
+!!    ------ 
+!!        The result PDYM(:,j,:) is defined by (PA(:,j,:)-PA(:,j-1,:))
+!!    At j=1, PDYM(:,1,:) are replaced by the values of PDYM,
+!!    which are the right values in the y-cyclic case. 
+!!    
+!!
+!!    EXTERNAL
+!!    --------
+!!      NONE
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!      Module MODD_PARAMETERS: declaration of parameter variables
+!!        JPHEXT: define the number of marginal points out of the 
+!!        physical domain along the horizontal directions.
+!!
+!!    REFERENCE
+!!    ---------
+!!      Book2 of documentation of Meso-NH (SHUMAN operators)
+!!      Technical specifications Report of The Meso-NH (chapters 3)  
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Ducrocq       * Meteo France *
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    05/07/94 
+!!      Modification to include the periodic case 13/10/94 J.Stein 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_PARAMETERS
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of argument and result
+!              ------------------------------------
+!
+REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at mass
+                                                            ! localization
+REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PDYM   ! result at flux
+                                                            ! side
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER :: JJ             ! Loop index in y direction
+INTEGER :: IJU            ! Size of the array in the y direction
+!
+!-------------------------------------------------------------------------------
+!
+!*       1.    DEFINITION OF DYM
+!              ------------------
+!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DYM',0,ZHOOK_HANDLE)
+IJU=SIZE(PA,2)
+!
+DO JJ=2,IJU
+  PDYM(:,JJ,:)          = PA(:,JJ,:) -  PA(:,JJ-1,:) 
+END DO
+!
+PDYM(:,1,:)    =  PDYM(:,IJU-2*JPHEXT+1,:)
+!
+!-------------------------------------------------------------------------------
+!
+IF (LHOOK) CALL DR_HOOK('DYM',1,ZHOOK_HANDLE)
+END FUNCTION DYM
+!
+!
+!     ###############################
+      FUNCTION DZF(KKA,KKU,KL,PA)  RESULT(PDZF)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+!     ###############################
+!
+!!****  *DZF* -  Shuman operator : finite difference operator in z direction
+!!                                  for a variable at a flux side
+!!
+!!    PURPOSE
+!!    -------
+!       The purpose of this function  is to compute a finite difference 
+!     along the z direction (K index) for a field PA localized at a z-flux
+!     point (w point). The result is localized at a mass point.
+!
+!!**  METHOD
+!!    ------ 
+!!        The result PDZF(:,:,k) is defined by (PA(:,:,k+1)-PA(:,:,k))
+!!        At k=size(PA,3), PDZF(:,:,k) is defined by -999.
+!!    
+!!
+!!    EXTERNAL
+!!    --------
+!!      NONE
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!      NONE
+!!
+!!    REFERENCE
+!!    ---------
+!!      Book2 of documentation of Meso-NH (SHUMAN operators)
+!!      Technical specifications Report of The Meso-NH (chapters 3)  
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Ducrocq       * Meteo France *
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    05/07/94 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of argument and result
+!              ------------------------------------
+!
+INTEGER,              INTENT(IN)                  :: KKA, KKU ! near ground and uppest atmosphere array indexes
+INTEGER,              INTENT(IN)                  :: KL     ! +1 if grid goes from ground to atmosphere top, -1 otherwise
+REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at flux
+                                                            !  side
+REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PDZF   ! result at mass
+                                                            ! localization 
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER :: JK           ! Loop index in z direction
+INTEGER :: IKT          ! upper bound in z direction of PA 
+!
+!-------------------------------------------------------------------------------
+!
+!*       1.    DEFINITION OF DZF
+!              ------------------
+!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DZF',0,ZHOOK_HANDLE)
+IKT = SIZE(PA,3)
+DO JK=2,IKT-1
+  PDZF(:,:,JK)          = PA(:,:,JK+KL) -  PA(:,:,JK) 
+END DO
+PDZF(:,:,KKA)    = PA(:,:,KKA+KL) -  PA(:,:,KKA) 
+PDZF(:,:,KKU)    = -999.
+!
+!-------------------------------------------------------------------------------
+!
+IF (LHOOK) CALL DR_HOOK('DZF',1,ZHOOK_HANDLE)
+END FUNCTION DZF
+!
+!
+!     ###############################
+      FUNCTION DZM(KKA,KKU,KL,PA)  RESULT(PDZM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+!     ###############################
+!
+!!****  *DZM* -  Shuman operator : finite difference operator in z direction
+!!                                  for a variable at a mass localization
+!!
+!!    PURPOSE
+!!    -------
+!       The purpose of this function  is to compute a finite difference 
+!     along the z direction (K index) for a field PA localized at a mass
+!     point. The result is localized at a z-flux point (w point).
+!
+!!**  METHOD
+!!    ------ 
+!!        The result PDZM(:,j,:) is defined by (PA(:,:,k)-PA(:,:,k-1))
+!!        At k=1, PDZM(:,:,k) is defined by -999.
+!!    
+!!
+!!    EXTERNAL
+!!    --------
+!!      NONE
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!      NONE
+!!
+!!    REFERENCE
+!!    ---------
+!!      Book2 of documentation of Meso-NH (SHUMAN operators)
+!!      Technical specifications Report of The Meso-NH (chapters 3)  
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Ducrocq       * Meteo France *
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    05/07/94 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of argument and result
+!              ------------------------------------
+!
+INTEGER,              INTENT(IN)                  :: KKA, KKU ! near ground and uppest atmosphere array indexes
+INTEGER,              INTENT(IN)                  :: KL     ! +1 if grid goes from ground to atmosphere top, -1 otherwise
+REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at mass
+                                                            ! localization
+REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PDZM   ! result at flux
+                                                            ! side
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER :: JK            ! Loop index in z direction
+!
+!-------------------------------------------------------------------------------
+!
+!*       1.    DEFINITION OF DZM
+!              ------------------
+!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DZM',0,ZHOOK_HANDLE)
+DO JK=2,SIZE(PA,3)-1
+  PDZM(:,:,JK)          = PA(:,:,JK) -  PA(:,:,JK-KL) 
+END DO
+PDZM(:,:,KKA)    =  -999.
+PDZM(:,:,KKU)    = PA(:,:,KKU) -  PA(:,:,KKU-KL) 
+!
+!-------------------------------------------------------------------------------
+!
+IF (LHOOK) CALL DR_HOOK('DZM',1,ZHOOK_HANDLE)
+END FUNCTION DZM
+!
+!

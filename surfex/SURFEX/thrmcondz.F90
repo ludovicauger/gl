@@ -1,26 +1,4 @@
-!####################
-MODULE MODI_THRMCONDZ
-!####################
-!
-INTERFACE
-!
-    SUBROUTINE THRMCONDZ(PSANDZ,PWSATZ,PCONDDRY,PCONDSLD)
-!
-REAL,   DIMENSION(:,:), INTENT(IN) :: PSANDZ     ! soil sand fraction (%)
-REAL,   DIMENSION(:,:), INTENT(IN) :: PWSATZ     ! soil porosity (m3/m3)
-!
-REAL,   DIMENSION(:,:), INTENT(OUT):: PCONDDRY  ! soil dry thermal conductivity
-!                                                 [W/(m K)] 
-REAL,   DIMENSION(:,:), INTENT(OUT):: PCONDSLD  ! soil solids thermal
-!                                                 conductivity [W/(m K)]
-!
-!
-END SUBROUTINE THRMCONDZ
-!
-END INTERFACE
-!
-END MODULE MODI_THRMCONDZ
-!   ###############################################################
+!     #########
     SUBROUTINE THRMCONDZ(PSANDZ,PWSATZ,PCONDDRY,PCONDSLD)
 !   ###############################################################
 !!****  *THRMCONDZ*  
@@ -73,6 +51,7 @@ END MODULE MODI_THRMCONDZ
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_ISBA_PAR,   ONLY : XDRYWGHT, XSPHSOIL, XCONDQRTZ, XCONDOTH1, XCONDOTH2
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -95,7 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-----------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_THRMCONDZ:THRMCONDZ',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('THRMCONDZ',0,ZHOOK_HANDLE)
 ZQUARTZ(:,:)   = XUNDEF
 ZGAMMAD(:,:)   = XUNDEF
 PCONDSLD(:,:)  = XUNDEF
@@ -120,20 +99,20 @@ END WHERE
 !
 WHERE(ZQUARTZ >  0.20 .AND. PSANDZ(:,:)/=XUNDEF)
    PCONDSLD(:,:)  = (XCONDQRTZ**ZQUARTZ(:,:))*                        &
-                   (XCONDOTH1**(1.0-ZQUARTZ(:,:))) 
+                    (XCONDOTH1**(1.0-ZQUARTZ(:,:)))  
 END WHERE
 WHERE(ZQUARTZ <= 0.20 .AND. PSANDZ(:,:)/=XUNDEF)
    PCONDSLD(:,:)  = (XCONDQRTZ**ZQUARTZ(:,:))*                        &
-                   (XCONDOTH2**(1.0-ZQUARTZ(:,:))) 
+                    (XCONDOTH2**(1.0-ZQUARTZ(:,:)))  
 ENDWHERE
 !
 ! Soil dry conductivity:
 !
 WHERE(PSANDZ(:,:)/=XUNDEF)
    PCONDDRY(:,:)     = (0.135*ZGAMMAD(:,:) + 64.7)/                   &
-                        (XDRYWGHT - 0.947*ZGAMMAD(:,:)) 
+                         (XDRYWGHT - 0.947*ZGAMMAD(:,:))  
 END WHERE
-IF (LHOOK) CALL DR_HOOK('MODI_THRMCONDZ:THRMCONDZ',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('THRMCONDZ',1,ZHOOK_HANDLE)
 !
 !
 !

@@ -1,26 +1,6 @@
-!     ########################
-      MODULE MODI_READ_NAM_PGD_DUMMY
-!     ########################
-INTERFACE
+!     #########
       SUBROUTINE READ_NAM_PGD_DUMMY(HPROGRAM, KDUMMY_NBR, HDUMMY_NAME, HDUMMY_AREA, &
-                                     HDUMMY_ATYPE, HDUMMY_FILE, HDUMMY_FILETYPE      ) 
-
-CHARACTER(LEN=6),                   INTENT(IN)   :: HPROGRAM
-INTEGER,                            INTENT(OUT)  :: KDUMMY_NBR
-CHARACTER(LEN=20), DIMENSION(1000), INTENT(OUT)  :: HDUMMY_NAME
-CHARACTER(LEN=3),  DIMENSION(1000), INTENT(OUT)  :: HDUMMY_AREA
-CHARACTER(LEN=3),  DIMENSION(1000), INTENT(OUT)  :: HDUMMY_ATYPE
-CHARACTER(LEN=28), DIMENSION(1000), INTENT(OUT)  :: HDUMMY_FILE
-CHARACTER(LEN=6),  DIMENSION(1000), INTENT(OUT)  :: HDUMMY_FILETYPE
-!
-END SUBROUTINE READ_NAM_PGD_DUMMY
-END INTERFACE
-END MODULE MODI_READ_NAM_PGD_DUMMY
-!
-!
-!     ##############################################################
-      SUBROUTINE READ_NAM_PGD_DUMMY(HPROGRAM, KDUMMY_NBR, HDUMMY_NAME, HDUMMY_AREA, &
-                                     HDUMMY_ATYPE, HDUMMY_FILE, HDUMMY_FILETYPE      ) 
+                                      HDUMMY_ATYPE, HDUMMY_FILE, HDUMMY_FILETYPE      )  
 !     ##############################################################
 !
 !!**** *READ_NAM_PGD_DUMMY* reads namelist NAM_DUMMY_PGD
@@ -61,6 +41,7 @@ USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 !
 USE MODE_POS_SURF
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -122,13 +103,13 @@ CHARACTER(LEN=6),  DIMENSION(1000)  :: CDUMMY_FILETYPE ! type of these files
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 NAMELIST/NAM_DUMMY_PGD/ NDUMMY_NBR, CDUMMY_NAME, CDUMMY_AREA,       &
-                         CDUMMY_ATYPE, CDUMMY_FILE, CDUMMY_FILETYPE 
+                          CDUMMY_ATYPE, CDUMMY_FILE, CDUMMY_FILETYPE  
 !-------------------------------------------------------------------------------
 !
 !*    1.      Initializations of defaults
 !             ---------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_NAM_PGD_DUMMY:READ_NAM_PGD_DUMMY',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_NAM_PGD_DUMMY',0,ZHOOK_HANDLE)
 NDUMMY_NBR = 0
 !
 CDUMMY_NAME     = "                    "
@@ -162,7 +143,7 @@ HDUMMY_AREA(:)     = CDUMMY_AREA(:)
 HDUMMY_ATYPE(:)    = CDUMMY_ATYPE(:)
 HDUMMY_FILE(:)     = CDUMMY_FILE(:)
 HDUMMY_FILETYPE(:) = CDUMMY_FILETYPE(:)
-IF (LHOOK) CALL DR_HOOK('MODI_READ_NAM_PGD_DUMMY:READ_NAM_PGD_DUMMY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_NAM_PGD_DUMMY',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

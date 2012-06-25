@@ -97,7 +97,7 @@ INTEGER(KIND=JPIM), PARAMETER :: jpmxnqc = NQCPARMS ! max number of quality cont
 
 ! Table for settings by sensor/channel
 ! ------------------------------------
-TYPE type_config
+TYPE, PUBLIC :: type_config
   INTEGER(KIND=JPIM) :: nparam            ! number of parameters
   INTEGER(KIND=JPIM) :: npredcs(jpmxnp)   ! list of predictors
   LOGICAL            :: llconst(jpmxnp)   ! flags for constant parameters

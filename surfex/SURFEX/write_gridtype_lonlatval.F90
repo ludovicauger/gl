@@ -37,6 +37,7 @@ USE MODI_WRITE_SURF
 !
 USE MODE_GRIDTYPE_LONLATVAL
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -73,7 +74,7 @@ ALLOCATE(ZDX(KLU))
 ALLOCATE(ZDY(KLU))
 !
 CALL GET_GRIDTYPE_LONLATVAL(PGRID_PAR, &
-                       PX=ZX,PY=ZY,PDX=ZDX,PDY=ZDY  ) 
+                        PX=ZX,PY=ZY,PDX=ZDX,PDY=ZDY  )  
 !
 !---------------------------------------------------------------------------
 !

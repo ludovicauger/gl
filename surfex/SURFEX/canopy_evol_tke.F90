@@ -1,45 +1,8 @@
-MODULE MODI_CANOPY_EVOL_TKE
-!
-INTERFACE
-!
+!     #########
       SUBROUTINE CANOPY_EVOL_TKE(KI,KLVL,PTSTEP,PRHOA,             &
-                                  PZ,PZF,PDZ,PDZF,                  &
-                                  PFORC_E,PDFORC_EDE,               &
-                                  PU,PTH,PUW,PWTH,PWQ,PLEPS,PTKE    ) 
-
-INTEGER,                  INTENT(IN)    :: KI        ! number of horizontal points
-INTEGER,                  INTENT(IN)    :: KLVL      ! number of levels in canopy
-REAL,                     INTENT(IN)    :: PTSTEP    ! time-step                             (s)
-REAL, DIMENSION(KI),      INTENT(IN)    :: PRHOA     ! Air density                           (kg/m3)
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PZ        ! Z at full levels                      (m)
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PZF       ! Z at half levels                      (m)
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PDZ       ! deltaZ between canopy half levels,
-!                                                    ! located at full levels                (m)
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PDZF      ! deltaZ between canopy (full) levels,
-!                                                    ! located at half levels                (m)
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PFORC_E   ! tendency of wind due to canopy drag   (m2/s3)
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PDFORC_EDE! formal derivative of the tendency of
-!                                                    ! wind due to canopy drag               (1/s)
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PU        ! wind speed at canopy levels           (m/s)
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PTH       ! pot. temp. at canopy levels           (K)
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PUW       ! turbulent flux (at half levels)       (m2/s2)
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PWTH      ! w'Th' flux (at half levels)           (mK/s)
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PWQ       ! w'q'  flux (at half levels)           (kg/m2/s)
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PLEPS     ! dissipative length (full levels)      (m)
-REAL, DIMENSION(KI,KLVL), INTENT(INOUT) :: PTKE      ! TKE at canopy levels                  (m2/s2)
-
-END SUBROUTINE CANOPY_EVOL_TKE
-!
-END INTERFACE
-!
-END MODULE MODI_CANOPY_EVOL_TKE
-
-
-!     #########################################
-      SUBROUTINE CANOPY_EVOL_TKE(KI,KLVL,PTSTEP,PRHOA,             &
-                                  PZ,PZF,PDZ,PDZF,                  &
-                                  PFORC_E,PDFORC_EDE,               &
-                                  PU,PTH,PUW,PWTH,PWQ,PLEPS,PTKE    ) 
+                                   PZ,PZF,PDZ,PDZF,                  &
+                                   PFORC_E,PDFORC_EDE,               &
+                                   PU,PTH,PUW,PWTH,PWQ,PLEPS,PTKE    )  
 !     #########################################
 !
 !!****  *CANOPY_EVOL_TKE* - evolution of wind in canopy 
@@ -77,6 +40,7 @@ END MODULE MODI_CANOPY_EVOL_TKE
 USE MODI_TRIDIAG_SURF
 USE MODD_CANOPY_TURB, ONLY : XCED, XTKEMIN
 USE MODD_CSTS,        ONLY : XG, XRD, XRV
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -138,7 +102,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* external forces
 !
-IF (LHOOK) CALL DR_HOOK('MODI_CANOPY_EVOL_TKE:CANOPY_EVOL_TKE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CANOPY_EVOL_TKE',0,ZHOOK_HANDLE)
 ZEXT = 0.
 ZDEXTDV = 0.
 !
@@ -169,7 +133,7 @@ ZDP(:,1) = - PUW(:,2) * ZDUDZ(:,2) * (PZF(:,2)/PZ(:,1))
 ! other levels
 DO JLAYER=2,KLVL-1
   ZDP(:,JLAYER) = - 0.5 * (PUW(:,JLAYER)   * ZDUDZ(:,JLAYER)  ) &
-                   - 0.5 * (PUW(:,JLAYER+1) * ZDUDZ(:,JLAYER+1)) 
+                    - 0.5 * (PUW(:,JLAYER+1) * ZDUDZ(:,JLAYER+1))  
 END DO
 !
 !* upper level using an extrapolation using a 1/z law
@@ -189,7 +153,7 @@ ZTP(:,:) = -999.
 ! other levels
 DO JLAYER=1,KLVL-1
   ZTP(:,JLAYER) = XG/PTH(:,JLAYER) * 0.5 * ( (PWTH(:,JLAYER)+ PWTH(:,JLAYER+1))          &
-                                  + (XRV/XRD-1) * (PWQ(:,JLAYER) + PWQ(:,JLAYER)   )/PRHOA(:) ) 
+                                   + (XRV/XRD-1) * (PWQ(:,JLAYER) + PWQ(:,JLAYER)   )/PRHOA(:) )  
 END DO
 !
 !* upper level
@@ -228,7 +192,7 @@ ZDEXTDV = ZDEXTDV + PDFORC_EDE(:,:)
 !* note that dissipation is implicited
 !
 CALL TRIDIAG_SURF(PTKE,ZF,ZDFDDVDZ,ZEXT,ZDEXTDV,PTSTEP, &
-                   PDZF,PDZ,ZTKE                         ) 
+                    PDZF,PDZ,ZTKE                         )  
 !
 !-------------------------------------------------------------------------------
 !
@@ -243,7 +207,7 @@ PTKE(:,:) = ZTKE(:,:)
 !        ----------------------
 !
 PTKE(:,:) = MAX(PTKE,XTKEMIN)
-IF (LHOOK) CALL DR_HOOK('MODI_CANOPY_EVOL_TKE:CANOPY_EVOL_TKE',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CANOPY_EVOL_TKE',1,ZHOOK_HANDLE)
 !
 !----------------------------------------------------------------
 !

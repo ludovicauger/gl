@@ -157,14 +157,14 @@ C Calcul du nombre de mots (64 bits) de la partie GRIB
 C On ajoute l'enrobage FA et les eventuelles donnees non compactees
         ILONGD=ILONGD+ILONGFA
         IF (ILONGD.GT.ILCHAM+2) THEN
-          WRITE (FA%NULOUT,*)
-     S    '///// FACINE:  the packing of article ',CDNOMA,
-     S    ' is not done because it will generate'
-          WRITE (FA%NULOUT,*)
-     S    '         a size ( ',ILONGD,' words ) bigger than',
-     S    ' the one ( ',ILCHAM+2,' words ) obtained without packing.'
+C          WRITE (FA%NULOUT,*)
+C     S    '///// FACINE:  the packing of article ',CDNOMA,
+C     S    ' is not done because it will generate'
+C          WRITE (FA%NULOUT,*)
+C     S    '         a size ( ',ILONGD,' words ) bigger than',
+C     S    ' the one ( ',ILCHAM+2,' words ) obtained without packing.'
           IVALC1=0
-          WRITE (FA%NULOUT,*)
+C          WRITE (FA%NULOUT,*)
         ENDIF
       ENDIF
 C

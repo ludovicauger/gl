@@ -38,6 +38,7 @@ USE MODD_CSTS,     ONLY : XPI
 USE MODE_GRIDTYPE_CARTESIAN
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -73,7 +74,7 @@ ALLOCATE(ZDX(SIZE(PLAT)))
 ALLOCATE(ZDY(SIZE(PLAT)))
 !
 CALL GET_GRIDTYPE_CARTESIAN(PGRID_PAR,ZLAT0,ZLON0, &
-                             PDX=ZDX,PDY=ZDY        ) 
+                              PDX=ZDX,PDY=ZDY        )  
 !
 !---------------------------------------------------------------------------
 !

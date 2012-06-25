@@ -1,10 +1,9 @@
 SUBROUTINE LACDYN( &
  ! --- INPUT ------------------------------------------------------------------
- & CDCONF,KST,KPROF,PDT,&
- & PSLHDA,PSLHDD0, &
- & PGM,PGNORDL,PGNORDM,PRCORI,PRCORIC,PGOMVRL,PGOMVRM,POROG,POROGL,POROGM,&
+ & KST,KPROF,PBETADT,PDT,PSLHDA,PSLHDD0, &
+ & YDGSGEOM,YDOROG,POROGL,POROGM,&
  & PVCRSSA9F,PNHXT9,PVCRS0,PVCW0F,PWDLW0F,PRDLR0,PRDLR9,PNHXT0,&
- & PRES0,PRDELP0,PCTY0,PSGRTL,PSGRTM,PUVH0,&
+ & PRES0,PRDELP0,PCTY0,PUVH0,&
  & PATND,PDBBC,PRDPHI,PGWT0,PGWT9,PGFL,&
  ! --- INPUT/OUTPUT -----------------------------------------------------------
  & PGMV,PGMVS,PB1,PB2,PGMVT1,PGMVT1S,PGWS,PGMVTNDSI)
@@ -49,25 +48,17 @@ SUBROUTINE LACDYN( &
 !        --------------------
 
 !        INPUT:
-!          CDCONF      - configuration.
 !          KST         - first element of work.
 !          KPROF       - depth of work.
+!          PBETADT     - BETADT or 0 according to configuration.
 !          PDT         - For a leap-frog scheme (three time level scheme):
 !                         'dt' at the first time-step, '2 dt' otherwise.
 !                        For a 2TL SL scheme: timestep 'dt'.
 !          PSLHDA      - Scaling factor of the deformation in f(d) function
 !                        (including the model resolution correction)
 !          PSLHDD0     - Treshold for deformation tensor enhancement
-!          PGM         - mapping factor.
-!          PGNORDL     - zonal component ("Gnordl") of the unit vector
-!                        directed towards the true North pole.
-!          PGNORDM     - meridian component ("Gnordm") of the unit vector
-!                        directed towards the true North pole.
-!          PRCORI      - Coriolis parameter "f = 2 Omega sin(theta)".
-!          PRCORIC     - 2 Omega cos(theta).
-!          PGOMVRL     - zonal component of "2 Omega vec a k".
-!          PGOMVRM     - meridian component of "2 Omega vec a k".
-!          POROG       - surface orography.
+!          YDGSGEOM    - structure for geographical sphere horizontal geometry
+!          YDOROG      - structure for orography
 !          POROGL      - zonal component of the orography semi-reduced gradient
 !          POROGM      - merid component of the orography semi-reduced gradient
 !          PVCRSSA9F   - "rs/a" at full levels at t-dt.
@@ -81,8 +72,6 @@ SUBROUTINE LACDYN( &
 !          PRES0       - hydrostatic pressure "prehyd" at half levels at t.
 !          PRDELP0     - 1/(pressure depth of layers) at t.
 !          PCTY0       - contains vertical velocities, vertical integral of divergence at t.
-!          PSGRTL      - semi-reduced zonal comp. of the pressure force grad.
-!          PSGRTM      - semi-reduced merid. comp. of the pressure force grad.
 !          PUVH0       - horizontal wind at time t at half levels.
 !          PATND       - adiabatic Lagrangian tendencies.
 !          PDBBC       - [D (r**2/a**2) (Gw)_surf / Dt]_adiab if lrwsdlr.and.lrwsdlr2=T.
@@ -126,11 +115,6 @@ SUBROUTINE LACDYN( &
 
 ! Modifications
 ! -------------
-!   Modified 01-06-22 by K. YESSAD:
-!    - relaxation of thin layer hypothesis.
-!    - correct false or ambiguous comments.
-!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!   R. El Khatib : 01-08-07 Pruning options
 !   J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
 !   P.Smolikova 02-09-30 : variable d4 in NH
 !   Modified 08-2002 C. Smith : use "w" as prognostic variable in the
@@ -160,6 +144,7 @@ SUBROUTINE LACDYN( &
 !   K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP.
 !   K. Yessad (Nov 2009): prune lpc_old.
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!   K. Yessad (Dec 2011): various contributions.
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -176,26 +161,21 @@ USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOM_YGFL , ONLY : YGFL
 USE PAR_RDLR , ONLY : JP_DIMR0 ,JP_DIMR9
 USE YOMMDDH  , ONLY : NDIMSIGMV
+USE YOMGC    , ONLY : TGSGEOM  ,TOROG
 USE INTDYN_MOD,ONLY : YYTVC0   ,YYTTND   ,YYTHW0   ,YYTCTY0
 
 !   ---------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBETADT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDA(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDD0(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDL(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDM(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORIC(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGOMVRL(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGOMVRM(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA)
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+TYPE(TOROG)       ,INTENT(IN)    :: YDOROG
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRSSA9F(NPROMVC,NFLEVG) 
@@ -209,8 +189,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHXT0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCTY0(NPROMA,0:NFLEVG,YYTCTY0%NDIM)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTL(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUVH0(NPROMA,0:NFLEVG,YYTHW0%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PATND(NPROMA,NFLEVG,YYTTND%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDBBC(NPROMNH)
@@ -230,7 +208,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVTNDSI(NPROMA,NFLEVG,NDIMSIGMV)
 !     ------------------------------------------------------------------
 
 ! * computed in LASURE:
-REAL(KIND=JPRB) :: ZBETA, ZBT, ZDTS2, ZESGM, ZESGP
+REAL(KIND=JPRB) :: ZBT, ZDTS2, ZESGM, ZESGP
 REAL(KIND=JPRB) :: ZREDIV(NPROMA)
 ! * computed in LASSIE or LANHSI:
 REAL(KIND=JPRB) :: ZBDT(NPROMA)
@@ -277,8 +255,8 @@ IF( LNHDYN.AND.LGWADV.AND.(.NOT.LTWOTL) ) ALLOCATE( ZDPD9(NPROMNH,NFLEVG) )
 !*       1.    PRELIMINARY INITIALISATIONS:
 !              ----------------------------
 
-CALL LASURE(CDCONF,KST,KPROF,PDT,PGM,&
- & ZDTS2,ZBETA,ZBT,LL2TLFF1,ZBDT,ZREDIV,ZESGP,ZESGM)  
+CALL LASURE(KST,KPROF,PBETADT,PDT,YDGSGEOM,&
+ & ZDTS2,ZBT,LL2TLFF1,ZBDT,ZREDIV,ZESGP,ZESGM)  
 
 !     ------------------------------------------------------------------
 
@@ -286,15 +264,15 @@ CALL LASURE(CDCONF,KST,KPROF,PDT,PGM,&
 !              ---------------------------------------------------------
 
 IF (LNHDYN.AND.LNH_PDVD) THEN
-  CALL LANHSI(KST,KPROF,LGWADV,PRCORI,ZREDIV,PGMV,PGMVS,PGFL,&
+  CALL LANHSI(KST,KPROF,LGWADV,YDGSGEOM%RCORI,ZREDIV,PGMV,PGMVS,PGFL,&
    & ZSDIV0,ZSDIV9,ZTOD0,ZTOD9,ZGAGT0L,ZGAGT0M,ZGAGT9L,ZGAGT9M,&
    & ZSPDS0,ZSPDS9,ZLPD0,ZLPD9,ZDPD0,ZDPD9)  
 ELSEIF (LNHDYN.AND.LNH_GEOGW) THEN
-  CALL LANHSI_GEOGW(KST,KPROF,PRCORI,ZREDIV,PGMV,PGMVS,PGFL,&
+  CALL LANHSI_GEOGW(KST,KPROF,YDGSGEOM%RCORI,ZREDIV,PGMV,PGMVS,PGFL,&
    & ZSDIV0,ZSDIV9,ZTOD0,ZTOD9,ZGAGT0L,ZGAGT0M,ZGAGT9L,ZGAGT9M,&
    & ZSPDS0,ZSPDS9,ZLPD0,ZLPD9)  
 ELSE
-  CALL LASSIE(KST,KPROF,PRCORI,PGMV,PGMVS,PGFL,&
+  CALL LASSIE(KST,KPROF,YDGSGEOM%RCORI,PGMV,PGMVS,PGFL,&
    & ZSDIV0,ZSDIV9,ZTOD0,ZTOD9,ZGAGT0L,ZGAGT0M,ZGAGT9L,ZGAGT9M)  
 ENDIF
 
@@ -306,9 +284,8 @@ ENDIF
 IF ((NCURRENT_ITER == 0).OR. &
  & (NCURRENT_ITER > 0 .AND. LPC_FULL .AND.(.NOT.LPC_CHEAP) )) THEN
 
-  CALL LAVENT(KST,KPROF,LL2TLFF1,&
-   & PVCRS0,PRDLR0,PSGRTL,PSGRTM,ZDTS2,PRCORI,PRCORIC,PGNORDL,PGNORDM,&
-   & PRDELP0,PCTY0(1,0,YYTCTY0%M_EVEL),PVCW0F,PWDLW0F,PGMV,PB1,PB2)
+  CALL LAVENT(KST,KPROF,LL2TLFF1,PVCRS0,PRDLR0,ZDTS2,PRDELP0,PCTY0(1,0,YYTCTY0%M_EVEL),PATND,&
+   & PGMV,PB1,PB2)
 
 ENDIF
 
@@ -320,11 +297,11 @@ ENDIF
 !        4.1:  general case:
 
 CALL LATTEX(KST,KPROF,ZDTS2,ZBT,ZBDT,ZESGP,ZESGM,&
- & PGNORDL,PGNORDM,PRCORI,PRCORIC,PGOMVRL,PGOMVRM,POROG,POROGL,POROGM,&
+ & YDGSGEOM,YDOROG,POROGL,POROGM,&
  & PVCRS0,PVCRSSA9F,PRDLR0,PRDLR9,PVCW0F,PWDLW0F,&
  & ZGAGT0L,ZGAGT0M,ZTOD0,ZSPDS0,ZLPD0,ZDPD0,&
  & ZGAGT9L,ZGAGT9M,ZTOD9,ZSPDS9,ZLPD9,ZDPD9,&
- & PSGRTL,PSGRTM,PRDELP0,PCTY0(1,0,YYTCTY0%M_EVEL),PATND,&
+ & PRDELP0,PCTY0(1,0,YYTCTY0%M_EVEL),PATND,&
  & PNHXT0,PGWT0,PNHXT9,PGWT9,PGFL,&
  & PGMV,PGMVT1,PGMVTNDSI,PB1,PB2)
 
@@ -346,7 +323,7 @@ ENDIF
 !              ------------------------------------------------------
 
 CALL LATTES(KST,KPROF,ZDTS2,ZBDT,ZESGP,ZESGM,&
- & PVCRS0,PRDLR0,POROG,POROGL,POROGM,&
+ & PVCRS0,PRDLR0,YDOROG,POROGL,POROGM,&
  & ZSDIV0,ZSDIV9,PCTY0(1,0,YYTCTY0%M_PSDVBC),PRES0,PGMVS,&
  & PGMV,PGMVT1S,PB1,PB2)
 
@@ -380,7 +357,7 @@ ENDIF
 IF (LNH_PDVD.AND.LGWADV)THEN
 
   LLGWADV=.FALSE.
-  CALL LANHSI(KST,KPROF,LLGWADV,PRCORI,ZREDIV,PGMV,PGMVS,PGFL,&
+  CALL LANHSI(KST,KPROF,LLGWADV,YDGSGEOM%RCORI,ZREDIV,PGMV,PGMVS,PGFL,&
    & ZSDIV0,ZSDIV9,ZTOD0,ZTOD9,ZGAGT0L,ZGAGT0M,ZGAGT9L,ZGAGT9M,&
    & ZSPDS0,ZSPDS9,ZLPD0,ZLPD9,ZDPD0,ZDPD9)  
 

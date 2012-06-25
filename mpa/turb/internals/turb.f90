@@ -1,9 +1,10 @@
 !     ######spl
-      SUBROUTINE TURB(KMI,KRR,KRRL,KRRI,HLBCX,HLBCY,KSPLIT,KMODEL_CL, &
+      SUBROUTINE TURB(KKA,KKU,KKL,KMI,KRR,KRRL,KRRI,HLBCX,HLBCY,      &
+                KSPLIT,KMODEL_CL,                                     &
                 OCLOSE_OUT,OTURB_FLX,OTURB_DIAG,OSUBG_COND,ORMC01,    &
                 HTURBDIM,HTURBLEN,HTOM,HTURBLEN_CL,HINST_SFU,PIMPL,   &
-                PTSTEP, HFMFILE,HLUOUT,                               &
-                PDXX,PDYY,PDZZ,PDZX,PDZY,PZZ,                         &
+                PTSTEP_UVW, PTSTEP_MET,PTSTEP_SV,                     &
+                HFMFILE,HLUOUT,PDXX,PDYY,PDZZ,PDZX,PDZY,PZZ,          &
                 PDIRCOSXW,PDIRCOSYW,PDIRCOSZW,PCOSSLOPE,PSINSLOPE,    &
                 PRHODJ,PTHVREF,PRHODREF,                              &
                 PSFTH,PSFRV,PSFSV,PSFU,PSFV,                          &
@@ -14,8 +15,7 @@
                 PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,PRTKES,PSIGS,        &
                 PDRUS_TURB,PDRVS_TURB,                                &
                 PDRTHLS_TURB,PDRRTS_TURB,PDRSVS_TURB,                 &
-                PFLXZTHVMF                             )
-!                PFLXZTHVMF,PWTH,PWRC,PWSV                             )
+                PFLXZTHVMF,PWTH,PWRC,PWSV                             )
 
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -199,7 +199,13 @@
 !!                     Sept.2006 (I.Sandu): Modification of the stability criterion for
 !!                                 DEAR (theta_v -> theta_l)
 !!                     Oct 2007 (J.Pergaud) Add MF contribution for vert. turb. transport
-!!
+!!                     Oct.2009  (C.Lac) Introduction of different PTSTEP according to the
+!!                              advection schemes
+!!                     October 2009 (G. Tanguy) add ILENCH=LEN(YCOMMENT) after
+!!                                              change of YCOMMENT
+!!                     06/2011 (J.escobar ) Bypass Bug with ifort11/12 on  HLBCX,HLBC
+!!                     2012-02 Y. Seity,  add possibility to run with reversed
+!!                                          vertical levels
 !! --------------------------------------------------------------------------
 !       
 !*      0. DECLARATIONS
@@ -241,11 +247,14 @@ IMPLICIT NONE
 !
 !
 !
+INTEGER,                INTENT(IN)   :: KKA           !near ground array index  
+INTEGER,                INTENT(IN)   :: KKU           !uppest atmosphere array index
+INTEGER,                INTENT(IN)   :: KKL           !vert. levels type 1=MNH -1=ARO
 INTEGER,                INTENT(IN)   :: KMI           ! model index number  
 INTEGER,                INTENT(IN)   :: KRR           ! number of moist var.
 INTEGER,                INTENT(IN)   :: KRRL          ! number of liquid water var.
 INTEGER,                INTENT(IN)   :: KRRI          ! number of ice water var.
-CHARACTER(LEN=4),DIMENSION(2),INTENT(IN):: HLBCX, HLBCY  ! X- and Y-direc LBC
+CHARACTER(LEN=*),DIMENSION(:),INTENT(IN):: HLBCX, HLBCY  ! X- and Y-direc LBC
 INTEGER,                INTENT(IN)   :: KSPLIT        ! number of time-splitting
 INTEGER,                INTENT(IN)   :: KMODEL_CL     ! model number for cloud mixing length
 LOGICAL,                INTENT(IN)   ::  OCLOSE_OUT   ! switch for syncronous
@@ -265,8 +274,9 @@ CHARACTER*4           , INTENT(IN)   ::  HTURBLEN_CL  ! kind of cloud mixing len
 CHARACTER*1           , INTENT(IN)   ::  HINST_SFU    ! temporal location of the
                                                       ! surface friction flux
 REAL,                   INTENT(IN)   ::  PIMPL        ! degree of implicitness
-REAL,                   INTENT(IN)   ::  PTSTEP       ! Double timestep except 
-                                                      ! for the first time step (single one)
+REAL,                   INTENT(IN)   ::  PTSTEP_UVW   ! Dynamical timestep 
+REAL,                   INTENT(IN)   ::  PTSTEP_MET   ! Timestep for meteorological variables                        
+REAL,                   INTENT(IN)   ::  PTSTEP_SV    ! Timestep for tracer variables
 CHARACTER(LEN=*),       INTENT(IN)   ::  HFMFILE      ! Name of the output
                                                       ! FM-file
 CHARACTER(LEN=*),       INTENT(IN)   ::  HLUOUT       ! Output-listing name for
@@ -338,9 +348,9 @@ REAL, DIMENSION(:,:,:,:), INTENT(OUT)   ::  PDRSVS_TURB  ! evolution of rhoJ*Sv 
 REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PFLXZTHVMF 
 !                                           MF contribution for vert. turb. transport
 !                                           used in the buoy. prod. of TKE
-!REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PWTH       ! heat flux
-!REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PWRC       ! cloud water flux
-!REAL, DIMENSION(:,:,:,:),INTENT(OUT) :: PWSV       ! scalar flux
+REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PWTH       ! heat flux
+REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PWRC       ! cloud water flux
+REAL, DIMENSION(:,:,:,:),INTENT(OUT) :: PWSV       ! scalar flux
 !
 !
 !-------------------------------------------------------------------------------
@@ -387,7 +397,8 @@ REAL                :: ZRVORD       ! RV/RD
 !
 INTEGER             :: IKB,IKE      ! index value for the
 ! Beginning and the End of the physical domain for the mass points
-INTEGER             :: IKU          ! array size in k direction
+INTEGER             :: IKT          ! array size in k direction
+INTEGER             :: IKTB,IKTE    ! start, end of k loops in physical domain 
 INTEGER             :: JRR,JK,JSV   ! loop counters
 INTEGER             :: JI,JJ        ! loop counters
 INTEGER             :: IRESP        ! Return code of FM routines
@@ -409,14 +420,15 @@ REAL :: ZTIME1, ZTIME2
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TURB',0,ZHOOK_HANDLE)
-IKU=SIZE(PTHLM,3)          
-IKB=1+JPVEXT              
-IKE=IKU-JPVEXT   
+IKT=SIZE(PTHLM,3)          
+IKTB=1+JPVEXT              
+IKTE=IKT-JPVEXT
+IKB=KKA+JPVEXT*KKL
+IKE=KKU-JPVEXT*KKL
 !
 ZEXPL = 1.- PIMPL
 ZRVORD= XRV / XRD
 !
-ILENCH=10   !! provisory
 !
 ZTHLM(:,:,:) = PTHLM(:,:,:)
 ZRM(:,:,:,:) = PRM(:,:,:,:)
@@ -496,11 +508,13 @@ IF (KRRL >=1) THEN
     YRECFM  ='ATHETA'
     YCOMMENT='X_Y_Z_ATHETA (M)'
     IGRID   = 1
+    ILENCH=LEN(YCOMMENT)
     CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',ZATHETA,IGRID,ILENCH,YCOMMENT,IRESP)
 ! 
     YRECFM  ='AMOIST'
     YCOMMENT='X_Y_Z_AMOIST (M)'
     IGRID   = 1
+    ILENCH=LEN(YCOMMENT)
     CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',ZAMOIST,IGRID,ILENCH,YCOMMENT,IRESP)
   END IF
 !
@@ -548,9 +562,7 @@ SELECT CASE (HTURBLEN)
 !           ------------------
 
   CASE ('BL89')
-    CALL BL89(PZZ,PDZZ,PTHVREF,ZTHLM,KRR,ZRM,PTKEM,ZLM)
-! AROME
-!    CALL BL89(PZZ,PDZZ,PTHVREF,ZTHLM,KRR,ZRM,PTKEM,HTOM,ZLM)
+    CALL BL89(KKA,KKU,KKL,PZZ,PDZZ,PTHVREF,ZTHLM,KRR,ZRM,PTKEM,ZLM)
 !
 !*      3.2 Delta mixing length
 !           -------------------
@@ -573,13 +585,14 @@ SELECT CASE (HTURBLEN)
 
    ZALPHA=0.5**(-1.5)
    !
-   DO JK=IKB,IKE
-     ZLM(:,:,JK) = ( 0.5*(PZZ(:,:,JK)+PZZ(:,:,JK+1)) - PZZ(:,:,IKB) ) * PDIRCOSZW(:,:)
+   DO JK=IKTB,IKTE
+     ZLM(:,:,JK) = ( 0.5*(PZZ(:,:,JK)+PZZ(:,:,JK+KKL)) - &
+     & PZZ(:,:,KKA+JPVEXT*KKL) ) * PDIRCOSZW(:,:)
      ZLM(:,:,JK) = ZALPHA  * ZLM(:,:,JK) * ZL0 / ( ZL0 + ZALPHA*ZLM(:,:,JK) )
    END DO
 !
-   ZLM(:,:,IKB-1) = ZLM(:,:,IKB)
-   ZLM(:,:,IKE+1) = ZLM(:,:,IKE)
+   ZLM(:,:,IKTB-1) = ZLM(:,:,IKTB)
+   ZLM(:,:,IKTE+1) = ZLM(:,:,IKTE)
 !
 !
 !
@@ -600,6 +613,7 @@ ZLEPS=ZLM
 !*      3.7 Correction in the Surface Boundary Layer (Redelsperger 2001)
 !           ----------------------------------------
 !
+ZLMO=XUNDEF
 IF (ORMC01) THEN
   ZUSTAR=(PSFU**2+PSFV**2)**(0.25)
   IF (KRR>0) THEN
@@ -609,7 +623,7 @@ IF (ORMC01) THEN
     ZSFRV=0.
     ZLMO=LMO(ZUSTAR,ZTHLM(:,:,IKB),ZRVM,PSFTH,ZSFRV)
   END IF
-  CALL RMC01(HTURBLEN,PZZ,PDXX,PDYY,PDZZ,PDIRCOSZW,PSBL_DEPTH,ZLMO,ZLM,ZLEPS)
+  CALL RMC01(HTURBLEN,KKA,KKU,KKL,PZZ,PDXX,PDYY,PDZZ,PDIRCOSZW,PSBL_DEPTH,ZLMO,ZLM,ZLEPS)
 END IF
 !
 !*      3.8 Mixing length in external points (used if HTURBDIM="3DIM")
@@ -630,11 +644,10 @@ END IF
 IF ( HINST_SFU == 'T' ) THEN
 !
 !
-!!!AJOUT AROME
-ZUSLOPE=PUM(:,:,1)
-ZVSLOPE=PVM(:,:,1)
-
-  IF (CPROGRAM/='AROME ') THEN
+  IF (CPROGRAM=='AROME ') THEN
+    ZUSLOPE=PUM(:,:,KKA)
+    ZVSLOPE=PVM(:,:,KKA)
+  ELSE
 !    CALL ROTATE_WIND(PUT,PVT,PWT,                       &
 !                     PDIRCOSXW, PDIRCOSYW, PDIRCOSZW,   &
 !                     PCOSSLOPE,PSINSLOPE,               &
@@ -668,8 +681,8 @@ ELSE
 !*      4.4 rotate the wind at time t-delta t
 !
   IF (CPROGRAM=='AROME ') THEN
-    ZUSLOPE=PUM(:,:,1)
-    ZVSLOPE=PVM(:,:,1)
+    ZUSLOPE=PUM(:,:,KKA)
+    ZVSLOPE=PVM(:,:,KKA)
   ELSE
 !
 !    CALL ROTATE_WIND(PUM,PVM,PWM,                       &
@@ -690,10 +703,10 @@ END IF
 !
 !*       4.6 compute the surface tangential fluxes
 !
-ZTAU11M(:,:) =2./3.*(  (1.+ (PZZ (:,:,IKB+1)-PZZ (:,:,IKB))  &
-                           /(PDZZ(:,:,IKB+1)+PDZZ(:,:,IKB))  &
+ZTAU11M(:,:) =2./3.*(  (1.+ (PZZ (:,:,IKB+KKL)-PZZ (:,:,IKB))  &
+                           /(PDZZ(:,:,IKB+KKL)+PDZZ(:,:,IKB))  &
                        )   *PTKEM(:,:,IKB)                   &
-                     -0.5  *PTKEM(:,:,IKB+1)                 &
+                     -0.5  *PTKEM(:,:,IKB+KKL)                 &
                     )
 ZTAU12M(:,:) =0.0
 ZTAU22M(:,:) =ZTAU11M(:,:)
@@ -709,34 +722,34 @@ ZMTH2 = 0.     ! w'th'2
 ZMR2  = 0.     ! w'r'2
 ZMTHR = 0.     ! w'th'r'
 
-IF (HTOM=='TM06') CALL TM06(IKB,PTHVREF,PBL_DEPTH,PZZ,PSFTH,ZMWTH,ZMTH2)
+IF (HTOM=='TM06') CALL TM06(KKA,KKU,KKL,PTHVREF,PBL_DEPTH,PZZ,PSFTH,ZMWTH,ZMTH2)
 !
-ZFWTH = -GZ_M_W(ZMWTH,PDZZ)    ! -d(w'2th' )/dz
-ZFWR  = -GZ_M_W(ZMWR, PDZZ)    ! -d(w'2r'  )/dz
-ZFTH2 = -GZ_W_M(ZMTH2,PDZZ)    ! -d(w'th'2 )/dz
-ZFR2  = -GZ_W_M(ZMR2, PDZZ)    ! -d(w'r'2  )/dz
-ZFTHR = -GZ_W_M(ZMTHR,PDZZ)    ! -d(w'th'r')/dz
+ZFWTH = -GZ_M_W(KKA,KKU,KKL,ZMWTH,PDZZ)    ! -d(w'2th' )/dz
+ZFWR  = -GZ_M_W(KKA,KKU,KKL,ZMWR, PDZZ)    ! -d(w'2r'  )/dz
+ZFTH2 = -GZ_W_M(KKA,KKU,KKL,ZMTH2,PDZZ)    ! -d(w'th'2 )/dz
+ZFR2  = -GZ_W_M(KKA,KKU,KKL,ZMR2, PDZZ)    ! -d(w'r'2  )/dz
+ZFTHR = -GZ_W_M(KKA,KKU,KKL,ZMTHR,PDZZ)    ! -d(w'th'r')/dz
 !
-ZFWTH(:,:,IKE:) = 0.
-ZFWTH(:,:,:IKB) = 0.
-ZFWR (:,:,IKE:) = 0.
-ZFWR (:,:,:IKB) = 0.
-ZFTH2(:,:,IKE:) = 0.
-ZFTH2(:,:,:IKB) = 0.
-ZFR2 (:,:,IKE:) = 0.
-ZFR2 (:,:,:IKB) = 0.
-ZFTHR(:,:,IKE:) = 0.
-ZFTHR(:,:,:IKB) = 0.
+ZFWTH(:,:,IKTE:) = 0.
+ZFWTH(:,:,:IKTB) = 0.
+ZFWR (:,:,IKTE:) = 0.
+ZFWR (:,:,:IKTB) = 0.
+ZFTH2(:,:,IKTE:) = 0.
+ZFTH2(:,:,:IKTB) = 0.
+ZFR2 (:,:,IKTE:) = 0.
+ZFR2 (:,:,:IKTB) = 0.
+ZFTHR(:,:,IKTE:) = 0.
+ZFTHR(:,:,:IKTB) = 0.
 !
 !----------------------------------------------------------------------------
 !
 !*      5. TURBULENT SOURCES
 !          -----------------
 !
-CALL TURB_VER(KRR, KRRL, KRRI,                           &
+CALL TURB_VER(KKA,KKU,KKL,KRR, KRRL, KRRI,               &
           OCLOSE_OUT,OTURB_FLX,                          &
           HTURBDIM,HTOM,PIMPL,ZEXPL,                     &
-          PTSTEP,                                        &
+          PTSTEP_UVW, PTSTEP_MET, PTSTEP_SV,             &
           HFMFILE,HLUOUT,                                &
           PDXX,PDYY,PDZZ,PDZX,PDZY,PDIRCOSZW,PZZ,        &
           PCOSSLOPE,PSINSLOPE,                           &
@@ -749,9 +762,7 @@ CALL TURB_VER(KRR, KRRL, KRRI,                           &
           ZFWTH,ZFWR,ZFTH2,ZFR2,ZFTHR,PBL_DEPTH,         &
           PSBL_DEPTH,ZLMO,                               &
           PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,              &
-          ZDP,ZTP,PSIGS                   )
-! MODIF AROME
-!          ZDP,ZTP,PSIGS,PWTH,PWRC,PWSV                   )
+          ZDP,ZTP,PSIGS,PWTH,PWRC,PWSV                   )
 !
 
 IF (LBUDGET_U) CALL BUDGET (PRUS,1,'VTURB_BU_RU')
@@ -786,8 +797,8 @@ IF (LBUDGET_RI) CALL BUDGET (PRRS(:,:,:,4),9,'VTURB_BU_RRI')
 !
 IF (HTURBDIM=='3DIM') THEN
 !!!!MODIF AROME
-!  CALL TURB_HOR_SPLT(KSPLIT, KRR, KRRL, KRRI, PTSTEP,          &
-!          HLBCX,HLBCY,                                         &
+!  CALL TURB_HOR_SPLT(KSPLIT, KRR, KRRL, KRRI, PTSTEP_UVW,      &
+!          PTSTEP_MET, PTSTEP_SV, HLBCX,HLBCY,                  &
 !          OCLOSE_OUT,OTURB_FLX,OSUBG_COND,                     &
 !          HFMFILE,HLUOUT,                                      &
 !          PDXX,PDYY,PDZZ,PDZX,PDZY,PZZ,                        &
@@ -842,13 +853,13 @@ IF (LBUDGET_RI) CALL BUDGET (PRRS(:,:,:,4),9,'HTURB_BU_RRI')
 !  6.1 Contribution of mass-flux in the TKE buoyancy production if 
 !      cloud computation is not statistical 
 
-       ZTP = ZTP + XG / PTHVREF * MZF( PFLXZTHVMF )
+       ZTP = ZTP + XG / PTHVREF * MZF(KKA,KKU,KKL, PFLXZTHVMF )
 
 !  6.2 TKE evolution equation
 
-CALL TKE_EPS_SOURCES(KMI,PTKEM,ZLM,ZLEPS,ZDP,ZTRH,                   &
+CALL TKE_EPS_SOURCES(KKA,KKU,KKL,KMI,PTKEM,ZLM,ZLEPS,ZDP,ZTRH,       &
                      PRHODJ,PDZZ,PDXX,PDYY,PDZX,PDZY,PZZ,            &
-                     PTSTEP,PIMPL,ZEXPL,                             &
+                     PTSTEP_MET,PIMPL,ZEXPL,                         &
                      HTURBLEN,HTURBDIM,                              &
                      HFMFILE,HLUOUT,OCLOSE_OUT,OTURB_DIAG,           &
                      ZTP,PRTKES,PRTHLS,ZCOEF_DISS                    )
@@ -875,6 +886,7 @@ IF ( OTURB_DIAG .AND. OCLOSE_OUT ) THEN
   YRECFM  ='LM'
   YCOMMENT='X_Y_Z_LM (M)'
   IGRID   = 1
+  ILENCH=LEN(YCOMMENT)
   CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',ZLM,IGRID,ILENCH,YCOMMENT,IRESP)
 !
   IF (KRR /= 0) THEN
@@ -884,6 +896,7 @@ IF ( OTURB_DIAG .AND. OCLOSE_OUT ) THEN
     YRECFM  ='THLM'
     YCOMMENT='X_Y_Z_THLM (KELVIN)'
     IGRID   = 1
+    ILENCH=LEN(YCOMMENT)
     CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',PTHLM,IGRID,ILENCH,YCOMMENT,IRESP)
 !
 ! stores the conservative mixing ratio
@@ -891,6 +904,7 @@ IF ( OTURB_DIAG .AND. OCLOSE_OUT ) THEN
     YRECFM  ='RNPM'
     YCOMMENT='X_Y_Z_RNPM (KG/KG)'
     IGRID   = 1
+    ILENCH=LEN(YCOMMENT)
     CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',PRM(:,:,:,1),IGRID,ILENCH,       &
                                                                YCOMMENT,IRESP)
    END IF
@@ -963,13 +977,14 @@ IF (LLES_CALL) THEN
     CALL LES_MEAN_SUBGRID(2./3.*PTKEM,X_LES_SUBGRID_U2)
     CALL LES_MEAN_SUBGRID(2./3.*PTKEM,X_LES_SUBGRID_V2)
     CALL LES_MEAN_SUBGRID(2./3.*PTKEM,X_LES_SUBGRID_W2)
-    CALL LES_MEAN_SUBGRID(2./3.*PTKEM*MZF(GZ_M_W(PTHLM,PDZZ)),X_LES_RES_ddz_Thl_SBG_W2)
+    CALL LES_MEAN_SUBGRID(2./3.*PTKEM*MZF(KKA,KKU,KKL,&
+               & GZ_M_W(KKA,KKU,KKL,PTHLM,PDZZ)),X_LES_RES_ddz_Thl_SBG_W2)
     IF (KRR>=1) &
-    CALL LES_MEAN_SUBGRID(2./3.*PTKEM*MZF(GZ_M_W(PRM(:,:,:,1),PDZZ)), &
-                             X_LES_RES_ddz_Rt_SBG_W2)
+    CALL LES_MEAN_SUBGRID(2./3.*PTKEM*MZF(KKA,KKU,KKL,&
+               & GZ_M_W(KKA,KKU,KKL,PRM(:,:,:,1),PDZZ)),X_LES_RES_ddz_Rt_SBG_W2)
     DO JSV=1,NSV
-      CALL LES_MEAN_SUBGRID(2./3.*PTKEM*MZF(GZ_M_W(PSVM(:,:,:,JSV),PDZZ)), &
-                             X_LES_RES_ddz_Sv_SBG_W2(:,:,:,JSV))
+      CALL LES_MEAN_SUBGRID(2./3.*PTKEM*MZF(KKA,KKU,KKL,&
+ & GZ_M_W(KKA,KKU,KKL,PSVM(:,:,:,JSV),PDZZ)),X_LES_RES_ddz_Sv_SBG_W2(:,:,:,JSV))
     END DO
   END IF
 
@@ -1190,10 +1205,11 @@ REAL                :: ZD           ! distance to the surface
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TURB:DELT',0,ZHOOK_HANDLE)
-DO JK = 1,IKU-1 ! 1D turbulence scheme
-  PLM(:,:,JK) = PZZ(:,:,JK+1) - PZZ(:,:,JK)
+DO JK = IKTB,IKTE ! 1D turbulence scheme
+  PLM(:,:,JK) = PZZ(:,:,JK+KKL) - PZZ(:,:,JK)
 END DO
-PLM(:,:,IKU) = PLM(:,:,IKU-1)
+PLM(:,:,KKU) = PLM(:,:,IKE)
+PLM(:,:,KKA) = PZZ(:,:,IKB) - PZZ(:,:,KKA)
 IF ( HTURBDIM /= '1DIM' ) THEN  ! 3D turbulence scheme
   IF ( L2D) THEN
     PLM(:,:,:) = SQRT( PLM(:,:,:)*MXF(PDXX(:,:,:)) ) 
@@ -1210,10 +1226,10 @@ IF (.NOT. ORMC01) THEN
   !
   DO JJ=1,SIZE(PUM,2)
     DO JI=1,SIZE(PUM,1)
-      DO JK=IKB,IKE
-        ZD=ZALPHA*(0.5*(PZZ(JI,JJ,JK)+PZZ(JI,JJ,JK+1))-PZZ(JI,JJ,IKB)) &
-          *PDIRCOSZW(JI,JJ)
-        IF ( ZLM(JI,JJ,JK)>ZD) THEN
+      DO JK=IKTB,IKTE
+        ZD=ZALPHA*(0.5*(PZZ(JI,JJ,JK)+PZZ(JI,JJ,JK+KKL))&
+        -PZZ(JI,JJ,IKB)) *PDIRCOSZW(JI,JJ)
+        IF ( PLM(JI,JJ,JK)>ZD) THEN
           PLM(JI,JJ,JK)=ZD
         ELSE
           EXIT
@@ -1223,8 +1239,8 @@ IF (.NOT. ORMC01) THEN
   END DO
 END IF
 !
-PLM(:,:,IKB-1) = PLM(:,:,IKB  )
-PLM(:,:,IKU  ) = PLM(:,:,IKU-1)
+PLM(:,:,KKA) = PLM(:,:,IKB  )
+PLM(:,:,KKU  ) = PLM(:,:,IKE)
 !
 IF (LHOOK) CALL DR_HOOK('TURB:DELT',1,ZHOOK_HANDLE)
 END SUBROUTINE DELT
@@ -1271,10 +1287,11 @@ REAL, DIMENSION(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)) ::     &
 !   initialize the mixing length with the mesh grid
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TURB:DEAR',0,ZHOOK_HANDLE)
-DO JK = 1,IKU-1 ! 1D turbulence scheme
-  PLM(:,:,JK) = PZZ(:,:,JK+1) - PZZ(:,:,JK)
+DO JK = IKTB,IKTE ! 1D turbulence scheme
+  PLM(:,:,JK) = PZZ(:,:,JK+KKL) - PZZ(:,:,JK)
 END DO
-PLM(:,:,IKU) = PLM(:,:,IKU-1)
+PLM(:,:,KKU) = PLM(:,:,IKE)
+PLM(:,:,KKA) = PZZ(:,:,IKB) - PZZ(:,:,KKA)
 IF ( HTURBDIM /= '1DIM' ) THEN  ! 3D turbulence scheme
   IF ( L2D) THEN
     PLM(:,:,:) = SQRT( PLM(:,:,:)*MXF(PDXX(:,:,:)) )
@@ -1289,22 +1306,22 @@ ALLOCATE(ZWORK2D(SIZE(PUM,1),SIZE(PUM,2)))
 ZETHETA(:,:,:) = ETHETA(KRR,KRRI,PTHLM,PRM,ZLOCPEXNM,ZATHETA,PSRCM)
 ZEMOIST(:,:,:) = EMOIST(KRR,KRRI,PTHLM,PRM,ZLOCPEXNM,ZAMOIST,PSRCM)
 !
-DO JK = IKB+1,IKE-1
-      ZDTHLDZ(:,:,JK)= 0.5*((PTHLM(:,:,JK+1)-PTHLM(:,:,JK))/PDZZ(:,:,JK+1)+      &
-                         (PTHLM(:,:,JK)-PTHLM(:,:,JK-1))/PDZZ(:,:,JK))
-      ZDRTDZ(:,:,JK)= 0.5*((PRM(:,:,JK+1,1)-PRM(:,:,JK,1))/PDZZ(:,:,JK+1)+      &
-                         (PRM(:,:,JK,1)-PRM(:,:,JK-1,1))/PDZZ(:,:,JK))
+DO JK = IKTB+1,IKTE-1
+      ZDTHLDZ(:,:,JK)= 0.5*((PTHLM(:,:,JK+KKL)-PTHLM(:,:,JK))/PDZZ(:,:,JK+KKL)+      &
+                         (PTHLM(:,:,JK)-PTHLM(:,:,JK-KKL))/PDZZ(:,:,JK))
+      ZDRTDZ(:,:,JK)= 0.5*((PRM(:,:,JK+KKL,1)-PRM(:,:,JK,1))/PDZZ(:,:,JK+KKL)+      &
+                         (PRM(:,:,JK,1)-PRM(:,:,JK-KKL,1))/PDZZ(:,:,JK))
        ZWORK2D(:,:)=XG/PTHVREF(:,:,JK)*                                           &
             (ZETHETA(:,:,JK)*ZDTHLDZ(:,:,JK)+ZEMOIST(:,:,JK)*ZDRTDZ(:,:,JK))
   !
   WHERE(ZWORK2D(:,:)>0.)
-    PLM(:,:,JK)=MAX(1.E-10,MIN(ZLM(:,:,JK),                &
+    PLM(:,:,JK)=MAX(1.E-10,MIN(PLM(:,:,JK),                &
                     0.76* SQRT(PTKEM(:,:,JK)/ZWORK2D(:,:))))
   END WHERE
 END DO
 !  special case near the surface 
-ZDTHLDZ(:,:,IKB)=(PTHLM(:,:,IKB+1)-PTHLM(:,:,IKB))/PDZZ(:,:,IKB+1)
-ZDRTDZ(:,:,IKB)=(PRM(:,:,IKB+1,1)-PRM(:,:,IKB,1))/PDZZ(:,:,IKB+1)
+ZDTHLDZ(:,:,IKB)=(PTHLM(:,:,IKB+KKL)-PTHLM(:,:,IKB))/PDZZ(:,:,IKB+KKL)
+ZDRTDZ(:,:,IKB)=(PRM(:,:,IKB+KKL,1)-PRM(:,:,IKB,1))/PDZZ(:,:,IKB+KKL)
 !
 ZWORK2D(:,:)=XG/PTHVREF(:,:,IKB)*                                           &
             (ZETHETA(:,:,IKB)*ZDTHLDZ(:,:,IKB)+ZEMOIST(:,:,IKB)*ZDRTDZ(:,:,IKB))
@@ -1322,11 +1339,11 @@ IF (.NOT. ORMC01) THEN
   !
   DO JJ=1,SIZE(PUM,2)
     DO JI=1,SIZE(PUM,1)
-      DO JK=IKB,IKE
-        ZD=ZALPHA*(0.5*(PZZ(JI,JJ,JK)+PZZ(JI,JJ,JK+1))-PZZ(JI,JJ,IKB)) &
+      DO JK=IKTB,IKTE
+        ZD=ZALPHA*(0.5*(PZZ(JI,JJ,JK)+PZZ(JI,JJ,JK+KKL))-PZZ(JI,JJ,IKB)) &
           *PDIRCOSZW(JI,JJ)
-        IF ( ZLM(JI,JJ,JK)>ZD) THEN
-          ZLM(JI,JJ,JK)=ZD
+        IF ( PLM(JI,JJ,JK)>ZD) THEN
+          PLM(JI,JJ,JK)=ZD
         ELSE
           EXIT
         ENDIF
@@ -1335,9 +1352,9 @@ IF (.NOT. ORMC01) THEN
   END DO
 END IF
 !
-ZLM(:,:,IKB-1) = ZLM(:,:,IKB  )
-ZLM(:,:,IKE  ) = ZLM(:,:,IKE-1)
-ZLM(:,:,IKU  ) = ZLM(:,:,IKU-1)
+PLM(:,:,KKA) = PLM(:,:,IKB  )
+PLM(:,:,IKE  ) = PLM(:,:,IKE-KKL)
+PLM(:,:,KKU  ) = PLM(:,:,KKU-KKL)
 !
 IF (LHOOK) CALL DR_HOOK('TURB:DEAR',1,ZHOOK_HANDLE)
 END SUBROUTINE DEAR
@@ -1401,8 +1418,6 @@ REAL, DIMENSION(SIZE(PUM,1),SIZE(PUM,2),SIZE(PUM,3)) :: ZCOEF_AMPL
                           ! when the instability criterium is verified 
 REAL, DIMENSION(SIZE(PUM,1),SIZE(PUM,2),SIZE(PUM,3)) :: ZLM_CLOUD
                           ! Turbulent mixing length in the clouds
-!AROME
-!CHARACTER*4  ::  YTOM     ! kind of Third Order Moment
 !
 !-------------------------------------------------------------------------------
 !
@@ -1442,9 +1457,7 @@ ELSE
 !*         3.1 BL89 mixing length
 !           ------------------
   CASE ('BL89')
-    CALL BL89(PZZ,PDZZ,PTHVREF,ZTHLM,KRR,ZRM,PTKEM,ZLM_CLOUD)
-! AROME
-!    CALL BL89(PZZ,PDZZ,PTHVREF,ZTHLM,KRR,ZRM,PTKEM,YTOM,ZLM_CLOUD)
+    CALL BL89(KKA,KKU,KKL,PZZ,PDZZ,PTHVREF,ZTHLM,KRR,ZRM,PTKEM,ZLM_CLOUD)
 !
 !*         3.2 Delta mixing length
 !           -------------------

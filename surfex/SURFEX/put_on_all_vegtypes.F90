@@ -4,6 +4,7 @@
 !
 USE MODI_VEGTYPE_TO_PATCH
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -17,8 +18,8 @@ INTEGER, INTENT(IN) :: KNI      ! number of points
 INTEGER, INTENT(IN) :: KLAYER   ! number of layers
 INTEGER, INTENT(IN) :: KPATCH   ! number of patch
 INTEGER, INTENT(IN) :: KVEGTYPE ! number of vegtypes
-REAL, DIMENSION(KNI,KLAYER,KPATCH  ) :: PFIELD_PATCH   ! field for each patch
-REAL, DIMENSION(KNI,KLAYER,KVEGTYPE) :: PFIELD_VEGTYPE ! field for each vegtype
+REAL, DIMENSION(KNI,KLAYER,KPATCH  ),INTENT(IN) :: PFIELD_PATCH   ! field for each patch
+REAL, DIMENSION(KNI,KLAYER,KVEGTYPE), INTENT(OUT) :: PFIELD_VEGTYPE ! field for each vegtype
 !
 !
 !* local variables

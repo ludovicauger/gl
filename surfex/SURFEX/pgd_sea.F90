@@ -1,18 +1,4 @@
-!     #######################
-      MODULE MODI_PGD_SEA
-!     #######################
-INTERFACE
-      SUBROUTINE PGD_SEA(HPROGRAM)
-!
-!
-CHARACTER(LEN=6),                INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-!
-END SUBROUTINE PGD_SEA
-!
-END INTERFACE
-END MODULE MODI_PGD_SEA
-!
-!     #############################################################
+!     #########
       SUBROUTINE PGD_SEA(HPROGRAM)
 !     #############################################################
 !
@@ -50,6 +36,7 @@ USE MODD_SURF_ATM_n, ONLY : CSEA
 !
 USE MODI_PGD_SEAFLUX
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -71,17 +58,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       2.     Selection of surface scheme
 !               ---------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_SEA:PGD_SEA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_SEA',0,ZHOOK_HANDLE)
 IF (CSEA=='NONE  ') THEN
-  IF (LHOOK) CALL DR_HOOK('MODI_PGD_SEA:PGD_SEA',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('PGD_SEA',1,ZHOOK_HANDLE)
   RETURN
 ELSE IF (CSEA=='FLUX  ') THEN
-  IF (LHOOK) CALL DR_HOOK('MODI_PGD_SEA:PGD_SEA',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('PGD_SEA',1,ZHOOK_HANDLE)
   RETURN
 ELSE IF (CSEA=='SEAFLX') THEN
   CALL PGD_SEAFLUX(HPROGRAM)
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_SEA:PGD_SEA',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_SEA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

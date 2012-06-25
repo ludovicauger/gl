@@ -1,20 +1,4 @@
-!##########################
-MODULE MODI_PREP_SST_INIT
-!##########################
-!
-INTERFACE
-!
-    SUBROUTINE PREP_SST_INIT(PSST)
-!
-REAL,   DIMENSION(:), INTENT(INOUT) :: PSST    ! sst
-!
-!
-END SUBROUTINE PREP_SST_INIT
-!
-END INTERFACE
-!
-END MODULE MODI_PREP_SST_INIT
-!   ###############################################################
+!     #########
     SUBROUTINE PREP_SST_INIT(PSST)
 !   ###############################################################
 !!****  *SST_UPDATE*
@@ -55,10 +39,11 @@ END MODULE MODI_PREP_SST_INIT
 !               ------------
 !
 USE MODD_TYPE_DATE_SURF
-USE MODD_SEAFLUX_n, ONLY : XSST_INI, TTIME
+USE MODD_SEAFLUX_n, ONLY : XSST_INI, TTIME, JSX
 USE MODD_DATA_SEAFLUX_n, ONLY : NTIME, XDATA_SST, TDATA_SST
 USE MODI_TEMPORAL_DISTS
 USE MODI_TEMPORAL_LTS
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -74,7 +59,7 @@ REAL,   DIMENSION(:), INTENT(INOUT) :: PSST    ! sst
 !
 INTEGER                                  :: IDECADE  ! decade of simulation
 INTEGER                                  :: JTIME    ! decade of simulation
-INTEGER, SAVE                            :: JSX , JI
+INTEGER, SAVE                            :: JI
 INTEGER                                  :: JXP
 REAL, DIMENSION(SIZE(PSST))              :: ZSST
 REAL, SAVE                               :: ZSDTJX
@@ -83,7 +68,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------
 !
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_SST_INIT:PREP_SST_INIT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_SST_INIT',0,ZHOOK_HANDLE)
 LOOP: DO JI = NTIME-1,1,-1
          JSX = JI
          IF (.NOT.TEMPORAL_LTS(TTIME,TDATA_SST(JSX))) EXIT LOOP
@@ -96,16 +81,16 @@ ELSE IF ( .NOT. TEMPORAL_LTS ( TTIME, TDATA_SST(NTIME) ) ) THEN
 ELSE
 
    CALL TEMPORAL_DISTS ( TDATA_SST(JSX+1)%TDATE%YEAR,TDATA_SST(JSX+1)%TDATE%MONTH,   &
-                          TDATA_SST(JSX+1)%TDATE%DAY ,TDATA_SST(JSX+1)%TIME,          &
-                          TDATA_SST(JSX)%TDATE%YEAR,TDATA_SST(JSX)%TDATE%MONTH,       &
-                          TDATA_SST(JSX)%TDATE%DAY ,TDATA_SST(JSX)%TIME,              &
-                          ZSDTJX                                                      ) 
+                           TDATA_SST(JSX+1)%TDATE%DAY ,TDATA_SST(JSX+1)%TIME,          &
+                           TDATA_SST(JSX)%TDATE%YEAR,TDATA_SST(JSX)%TDATE%MONTH,       &
+                           TDATA_SST(JSX)%TDATE%DAY ,TDATA_SST(JSX)%TIME,              &
+                           ZSDTJX                                                      )  
 
    CALL TEMPORAL_DISTS ( TTIME%TDATE%YEAR   ,TTIME%TDATE%MONTH,                      &
-                          TTIME%TDATE%DAY    ,TTIME%TIME,                             &
-                          TDATA_SST(JSX)%TDATE%YEAR,TDATA_SST(JSX)%TDATE%MONTH,       &
-                          TDATA_SST(JSX)%TDATE%DAY ,TDATA_SST(JSX)%TIME,              &
-                          ZDT                                                         ) 
+                           TTIME%TDATE%DAY    ,TTIME%TIME,                             &
+                           TDATA_SST(JSX)%TDATE%YEAR,TDATA_SST(JSX)%TDATE%MONTH,       &
+                           TDATA_SST(JSX)%TDATE%DAY ,TDATA_SST(JSX)%TIME,              &
+                           ZDT                                                         )  
 !
     ZALPHA = ZDT / ZSDTJX
 !
@@ -114,7 +99,7 @@ ELSE
 END IF
 
 PSST(:) = ZSST(:)
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_SST_INIT:PREP_SST_INIT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_SST_INIT',1,ZHOOK_HANDLE)
 !
 !-----------------------------------------------------------------
 !

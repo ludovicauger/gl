@@ -37,7 +37,7 @@ SUBROUTINE SUEHEG
 
 !     Modifications.
 !     --------------
-
+!      K. Yessad and A. Mary (Feb 2012): new SPGEOM_MOD; optimisations.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -45,14 +45,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSPEC    ,NUMP
 USE YEMDIM   , ONLY : NISNAX
-USE YOMCT0   , ONLY : LNHDYN   ,LSLAG    ,LTWOTL
+USE YOMCT0   , ONLY : LNHDYN
 USE YOMDYNA  , ONLY : LNH_GEOGW
-USE YOMDYN   , ONLY : SIVP     ,SIHEG    ,SIHEG2   ,&
- & TDT      ,BETADT   ,SITIME   ,VESL     ,XIDT
-USE YEMDYN   , ONLY : LESIDG  ,ESCGMAP
+USE YOMDYN   , ONLY : SIVP     ,SIHEG    ,SIHEG2   ,TDT      ,RBTS2    ,SITIME
+USE YEMDYN   , ONLY : LESIDG
 USE YOMLAP   , ONLY : NSE0L    ,MYMS
 USE YEMLAP   , ONLY : RLEPDIM  ,RLEPINM  ,NPME
 USE YOMLUN   , ONLY : NULOUT
+USE SPGEOM_MOD, ONLY : ESCGMAP
 
 !     ------------------------------------------------------------------
 
@@ -67,7 +67,7 @@ LOGICAL :: LLCOMPSIHEG
 
 INTEGER(KIND=JPIM) :: ILUX, IS0, JL, JN, JSE, IM, JMLOC
 
-REAL(KIND=JPRB) :: ZBETADT
+REAL(KIND=JPRB) :: ZBDT2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
@@ -103,16 +103,7 @@ IF(LLCOMPSIHEG)THEN
 !              -------------------------------------
 
   ILUX=NSPEC
-
-  IF (LSLAG) THEN
-    IF (LTWOTL) THEN
-      ZBETADT=(1.0_JPRB+VESL)*(1.0_JPRB+XIDT)*BETADT
-    ELSE
-      ZBETADT=(1.0_JPRB+VESL)*BETADT
-    ENDIF
-  ELSE
-    ZBETADT=BETADT
-  ENDIF
+  ZBDT2=(RBTS2*SITIME)**2
 
   DO JL=1,NFLEVG
     DO JSE=1,ILUX
@@ -138,20 +129,15 @@ IF(LLCOMPSIHEG)THEN
       IS0=NSE0L(JMLOC)
       DO JL=1,NFLEVG
         DO JN=0,NISNAX(IM)
-          ZD(JL,JN)=1.0_JPRB &
-           & -SIVP(JL)*RLEPDIM(NPME(IM)+JN)*ESCGMAP(1)*(ZBETADT*SITIME*0.5_JPRB)**2  
+          ZD(JL,JN)=1.0_JPRB-ZBDT2*SIVP(JL)*RLEPDIM(NPME(IM)+JN)*ESCGMAP(1)
         ENDDO
         DO JN=0,NISNAX(IM)-1
-          ZE(JL,JN)=-SIVP(JL)*RLEPDIM(NPME(IM)+JN+1)*ESCGMAP(2)&
-           & *(ZBETADT*SITIME*0.5_JPRB)**2  
-          ZES(JL,JN)=-SIVP(JL)*RLEPDIM(NPME(IM)+JN)*ESCGMAP(2)&
-           & *(ZBETADT*SITIME*0.5_JPRB)**2  
+          ZE(JL,JN)=-ZBDT2*SIVP(JL)*RLEPDIM(NPME(IM)+JN+1)*ESCGMAP(2)
+          ZES(JL,JN)=-ZBDT2*SIVP(JL)*RLEPDIM(NPME(IM)+JN)*ESCGMAP(2)
         ENDDO
         DO JN=0,NISNAX(IM)-2
-          ZF(JL,JN)=-SIVP(JL)*RLEPDIM(NPME(IM)+JN+2)*ESCGMAP(3)&
-           & *(ZBETADT*SITIME*0.5_JPRB)**2  
-          ZFS(JL,JN)=-SIVP(JL)*RLEPDIM(NPME(IM)+JN)*ESCGMAP(3)&
-           & *(ZBETADT*SITIME*0.5_JPRB)**2  
+          ZF(JL,JN)=-ZBDT2*SIVP(JL)*RLEPDIM(NPME(IM)+JN+2)*ESCGMAP(3)
+          ZFS(JL,JN)=-ZBDT2*SIVP(JL)*RLEPDIM(NPME(IM)+JN)*ESCGMAP(3)
         ENDDO
       ENDDO
       CALL SUHER(NISNAX(IM)+1,NFLEVG,NFLEVG,ZD(1,0),ZE(1,0),ZES(1,0),&
@@ -163,10 +149,9 @@ IF(LLCOMPSIHEG)THEN
       IS0=NSE0L(JMLOC)
       DO JL=1,NFLEVG
         DO JN=0,NISNAX(IM)
-          ZD(JL,JN)=RLEPINM(NPME(IM)+JN)&
-           & -SIVP(JL)*ESCGMAP(1)*(ZBETADT*SITIME*0.5_JPRB)**2  
-          ZE(JL,JN)=-SIVP(JL)*ESCGMAP(2)*(ZBETADT*SITIME*0.5_JPRB)**2
-          ZF(JL,JN)=-SIVP(JL)*ESCGMAP(3)*(ZBETADT*SITIME*0.5_JPRB)**2
+          ZD(JL,JN)=RLEPINM(NPME(IM)+JN)-ZBDT2*SIVP(JL)*ESCGMAP(1)
+          ZE(JL,JN)=-ZBDT2*SIVP(JL)*ESCGMAP(2)
+          ZF(JL,JN)=-ZBDT2*SIVP(JL)*ESCGMAP(3)
         ENDDO
       ENDDO
       CALL SUHES(NISNAX(IM)+1,NFLEVG,NFLEVG,ZD(1,0),ZE(1,0),ZF(1,0),&

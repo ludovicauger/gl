@@ -1,0 +1,168 @@
+!OCL  NOEVAL
+SUBROUTINE GP_TNDLAGADIAB_UV_GEOGW(KST,KPROF,PRCORI,PGNORDL,PGNORDM,&
+ & PSGRTL,PSGRTM,PGMV,PTNDU,PTNDV,PTNDU_NOC,PTNDV_NOC,PTNDASRU,PTNDASRV)
+
+!**** *GP_TNDLAGADIAB_UV_GEOGW*   Compute adiabatic Lagrangian tendency of horizontal wind.
+! Version of CPG_GPB_NHGEOGW without deep-layer effects for NH-GEOGW model.
+
+!     Purpose.
+!     --------
+!          Compute adiabatic Lagrangian tendency of horizontal wind, with the
+!          following assumptions:
+!          - explicit representation of Coriolis term.
+!          - no curvature term.
+!          - Rayleigh friction taken into account.
+!          - pressure gradient term taken into account.
+
+!**   Interface.
+!     ----------
+!        *CALL* *GP_TNDLAGADIAB_UV_GEOGW(..)
+
+!        Explicit arguments :
+!        --------------------
+
+!        INPUT:
+!          KST       - first element of work.
+!          KPROF     - depth of work.
+!          PRCORI    - Coriolis parameter "f = 2 Omega sin(theta)".
+!          PGNORDL   - zonal component ("Gnordl") of the unit vector
+!                      directed towards the true North pole.
+!          PGNORDM   - meridian component ("Gnordm") of the unit vector
+!                      directed towards the true North pole.
+!          PSGRTL    - zonal component of the pressure force grad.
+!          PSGRTM    - merid component of the pressure force grad.
+!          PGMV      - GMV variables at t-dt and t.
+
+!        OUTPUT:
+!          PTNDU     - Tendency for U-wind.
+!          PTNDV     - Tendency for V-wind.
+!          PTNDU_NOC - Tendency for U-wind without Coriolis term.
+!          PTNDV_NOC - Tendency for V-wind without Coriolis term.
+!          PTNDASRU  - Tendency for (a/r)*U-wind.
+!          PTNDASRV  - Tendency for (a/r)*V-wind.
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+!           none
+
+!     Reference.
+!     ----------
+!             Arpege documentation about model equations.
+
+!     Author.
+!     -------
+!        K. YESSAD (METEO FRANCE/CNRM/GMAP)
+!         after some code present in LAVENT, CPEULDYN, LATTEX.
+!        Original : SEPT 2010.
+
+! Modifications
+! -------------
+!  K. Yessad (Nov 2011): more flexible Rayleigh friction, and adaptations.
+! End Modifications
+!------------------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
+
+USE YOMCT0   , ONLY : LRPLANE  ,LRFRIC
+USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
+USE YOMDYNA  , ONLY : LRFRICISOTR
+USE YOMDYN   , ONLY : RKRF
+USE YOMGEM   , ONLY : NSTTYP
+USE YOEPHY   , ONLY : LEGWWMS
+USE YOMGMV   , ONLY : NDIMGMV  ,YT0
+
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDL(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDM(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTL(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV(NPROMA,NFLEVG,NDIMGMV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTNDU(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTNDV(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTNDU_NOC(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTNDV_NOC(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTNDASRU(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTNDASRV(NPROMA,NFLEVG)
+
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) ::JROF, JLEV
+REAL(KIND=JPRB) :: ZKRFU(NFLEVG),ZKRFV(NFLEVG)
+REAL(KIND=JPRB) :: ZTNDU_RF(NPROMA,NFLEVG),ZTNDV_RF(NPROMA,NFLEVG)
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GP_TNDLAGADIAB_UV_GEOGW',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+! * tendency due to Rayleigh friction:
+IF ((LRFRIC .AND. .NOT.LEGWWMS).AND.LRFRICISOTR) THEN
+  ! isotropic Rayleigh friction:
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
+      ZTNDU_RF(JROF,JLEV)=-RKRF(JLEV)*PGMV(JROF,JLEV,YT0%MU)
+      ZTNDV_RF(JROF,JLEV)=-RKRF(JLEV)*PGMV(JROF,JLEV,YT0%MV)
+    ENDDO
+  ENDDO
+ELSEIF ((LRFRIC .AND. .NOT.LEGWWMS).AND..NOT.LRFRICISOTR) THEN
+  ! non-isotropic Rayleigh friction:
+  IF (.NOT.LRPLANE .AND. NSTTYP==1) THEN
+    ! not tilted spherical geometry (gnordl=0, gnordm=1 everywhere):
+    DO JLEV=1,NFLEVG
+      DO JROF=KST,KPROF
+        ZTNDU_RF(JROF,JLEV)=-RKRF(JLEV)*PGMV(JROF,JLEV,YT0%MU)
+        ZTNDV_RF(JROF,JLEV)=0._JPRB
+      ENDDO
+    ENDDO
+  ELSE
+    ! tilted spherical geometry or plane projection:
+    ZKRFU(1:NFLEVG)=RKRF(1:NFLEVG)
+    ZKRFV(1:NFLEVG)=0._JPRB
+    ! what follows is also valid with any value of ZKRFV different from ZKRFU:
+    DO JLEV=1,NFLEVG
+      DO JROF=KST,KPROF
+        ZTNDU_RF(JROF,JLEV)= &
+         & -(ZKRFU(JLEV)*PGNORDM(JROF)*PGNORDM(JROF)+ZKRFV(JLEV)*PGNORDL(JROF)*PGNORDL(JROF))*PGMV(JROF,JLEV,YT0%MU) &
+         & + (ZKRFU(JLEV)-ZKRFV(JLEV))*PGNORDM(JROF)*PGNORDL(JROF)*PGMV(JROF,JLEV,YT0%MV)
+        ZTNDV_RF(JROF,JLEV)= &
+         & (ZKRFU(JLEV)-ZKRFV(JLEV))*PGNORDM(JROF)*PGNORDL(JROF)*PGMV(JROF,JLEV,YT0%MU) &
+         & -(ZKRFU(JLEV)*PGNORDL(JROF)*PGNORDL(JROF)+ZKRFV(JLEV)*PGNORDM(JROF)*PGNORDM(JROF))*PGMV(JROF,JLEV,YT0%MV)
+      ENDDO
+    ENDDO
+  ENDIF
+ELSE
+  ! no Rayleigh friction:
+  ZTNDU_RF(KST:KPROF,1:NFLEVG)=0._JPRB
+  ZTNDV_RF(KST:KPROF,1:NFLEVG)=0._JPRB
+ENDIF
+
+! * total tendency:
+DO JLEV=1,NFLEVG
+  DO JROF=KST,KPROF
+    PTNDU_NOC(JROF,JLEV)=-PSGRTL(JROF,JLEV)+ZTNDU_RF(JROF,JLEV)
+    PTNDU(JROF,JLEV)=PTNDU_NOC(JROF,JLEV)+PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MV)
+    PTNDASRU(JROF,JLEV)=PTNDU(JROF,JLEV)
+    PTNDV_NOC(JROF,JLEV)=-PSGRTM(JROF,JLEV)+ZTNDV_RF(JROF,JLEV)
+    PTNDV(JROF,JLEV)=PTNDV_NOC(JROF,JLEV)-PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MU)
+    PTNDASRV(JROF,JLEV)=PTNDV(JROF,JLEV)
+  ENDDO
+ENDDO
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GP_TNDLAGADIAB_UV_GEOGW',1,ZHOOK_HANDLE)
+END SUBROUTINE GP_TNDLAGADIAB_UV_GEOGW

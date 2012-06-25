@@ -1,12 +1,12 @@
 !     #############################################################
       SUBROUTINE INIT_TOWN_n    (HPROGRAM,HINIT,                            &
-                                  KI,KSV,KSW,                                &
-                                  HSV,PCO2,PRHOA,                            &
-                                  PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
-                                  PEMIS,PTSRAD,                              &
-                                  KYEAR, KMONTH,KDAY, PTIME,                 &
-                                  HATMFILE,HATMFILETYPE,                     &
-                                  HTEST                                      ) 
+                                   KI,KSV,KSW,                                &
+                                   HSV,PCO2,PRHOA,                            &
+                                   PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
+                                   PEMIS,PTSRAD,                              &
+                                   KYEAR, KMONTH,KDAY, PTIME,                 &
+                                   HATMFILE,HATMFILETYPE,                     &
+                                   HTEST                                      )  
 !     #############################################################
 !
 !!****  *INIT_TOWN_n* - chooses initialization routine for towns
@@ -47,8 +47,13 @@ USE MODD_SURF_ATM_n, ONLY : CTOWN
 USE MODD_CSTS,       ONLY : XTT
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_INIT_IDEAL_FLUX
+!
+USE MODI_INIT_TEB_n
 !
 IMPLICIT NONE
 !
@@ -100,15 +105,15 @@ IF (CTOWN=='NONE  ') THEN
   PTSRAD  =XTT
 ELSE IF (CTOWN=='FLUX  ') THEN
   CALL INIT_IDEAL_FLUX(HPROGRAM,HINIT,KI,KSV,KSW,HSV,PCO2,PRHOA,     &
-                          PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,  &
-                          PEMIS,PTSRAD,'OK'                           ) 
+                           PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,  &
+                           PEMIS,PTSRAD,'OK'                           )  
 ELSE IF (CTOWN=='TEB   ') THEN
   CALL INIT_TEB_n(HPROGRAM,HINIT,                               &
-                   KI,KSV,KSW,HSV,PCO2,PRHOA,                    &
-                   PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,    &
-                   PEMIS,PTSRAD,                                 &
-                   KYEAR,KMONTH,KDAY,PTIME,HATMFILE,HATMFILETYPE,&
-                   'OK'                                          ) 
+                    KI,KSV,KSW,HSV,PCO2,PRHOA,                    &
+                    PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,    &
+                    PEMIS,PTSRAD,                                 &
+                    KYEAR,KMONTH,KDAY,PTIME,HATMFILE,HATMFILETYPE,&
+                    'OK'                                          )  
 END IF
 IF (LHOOK) CALL DR_HOOK('INIT_TOWN_N',1,ZHOOK_HANDLE)
 !

@@ -76,12 +76,12 @@ SUBROUTINE SUNHBMAT
 !     --------------
 !   Original : 09-12-2004
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Feb 2012): use RBTS2.
 !     ------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : NFLEVG   
 USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIB      ,SIFAC    ,SIFACI   ,&
- & BETADT   ,SITR    ,SITRA    ,SITIME   ,VESL     ,XIDT
-USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   
+ & RBTS2    ,SITR    ,SITRA    ,SITIME
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RCVD
 USE YOMGEM   , ONLY : YRVAB
 
@@ -94,7 +94,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: JL1, JL2, IFIRST
 
-REAL(KIND=JPRB) :: ZBETADT, ZBT, ZBT2
+REAL(KIND=JPRB) :: ZBT2
 REAL(KIND=JPRB) :: ZCOEF, ZDET, ZEPS
 REAL(KIND=JPRB) :: ZC2, ZH, ZH2, ZN2
 REAL(KIND=JPRB) :: ZD(NFLEVG,NFLEVG)
@@ -138,17 +138,7 @@ ZH2=ZH*ZH
 ZN2=(RG*RG)/(RCPD*SITR)
 
 ! * Compute ZBT2 = (1+epsilon_uncentering)**2 * BETADT**2 * TSTEP**2:
-IF (LSLAG) THEN
-  IF (LTWOTL) THEN
-    ZBETADT=(1.0_JPRB+VESL)*(1.0_JPRB+XIDT)*BETADT
-  ELSE
-    ZBETADT=(1.0_JPRB+VESL)*BETADT
-  ENDIF
-ELSE
-  ZBETADT=BETADT
-ENDIF
-ZBT=ZBETADT*SITIME*0.5_JPRB
-ZBT2=ZBT*ZBT
+ZBT2=(RBTS2*SITIME)**2
 
 ! * In the case where prehyd_top=0, a particular treatment
 !   is applied to some quantities at the first full level;

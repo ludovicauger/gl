@@ -1,12 +1,12 @@
 !    ------------------------------------------------------------------
 NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,LECMWF,LARPEGEF,LARPEGEF_TRAJHR,LARPEGEF_TRAJBG,LSMSSIG &
-              &,LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR,LARPEGEF_RDGP_TRAJBG &
+              &,LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR,LARPEGEF_RDGP_TRAJBG,LARPEGEF_WRGP_HIST &
               &,CFPNCF,CNMEXP,CFCLASS,CTYPE,CNPPATH,CFDIRLST &
               &,NCONF &
               &,LSLAG,LAPRXPK,LTWOTL &
               &,LSCMEC &
-              &,LFPOS,LFPSPEC &
+              &,NFPOS &
               &,NSTOP ,N2DINI &
               &,NSPPR, N3DINI &
               &,NFRPOS,NFRISP,NFRHIS,NFRSFXHIS,NPOSTS,NPISPS,NHISTS,NSFXHISTS &
@@ -15,7 +15,7 @@ NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,NDHFGTS,NDHFZTS,NDHFDTS &
               &,NDHPTS ,NPRINTLEV &
               &,NFRMASSCON,NMASSCONS &
-              &,CFPATH &
+              &,CFPATH, LIOLEVG &
               &,LGUESS,LOBS,LOBSC1,LSIMOB,LNOBGON &
               &,LSCREEN,L_SPLIT_SCREEN,L_SCREEN_CALL, LSCREEN_OPENMP &
               &,LINFLAT,LINFLP9,LINFLF1 &

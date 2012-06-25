@@ -48,7 +48,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN
            
 INTEGER(KIND=JPIM) :: i,I_K                  ! loops
 REAL(KIND=JPRB) :: Z_ROC                     ! radius of curvature
-REAL(KIND=JPRB) :: Z_FRAC,Z_FRAC1,Z_FRAC2,Z_FRAC3    ! fractional errors
+REAL(KIND=JPRB) :: Z_FRAC,Z_FRAC1,Z_FRAC2,Z_FRAC3,Z_FRAC4    ! fractional errors
 REAL(KIND=JPRB) :: zed                       ! impact height
 REAL(KIND=JPRB) :: Z_OBERROR                 ! ob error value
 REAL(KIND=JPRB) :: Z_ALPHA,Z_A               ! observed bending angle and impact parameter
@@ -63,12 +63,16 @@ Z_FRAC1 = 0.2_JPRB
 Z_FRAC2 = 0.01_JPRB
 IF (.NOT.(LECMWF)) THEN
    ! for MF:
-   ! use 6% near the surface
-   ! use 2% above 10km
-   ! use 3% above 15km
-   Z_FRAC1 = 0.06_JPRB
-   Z_FRAC2 = 0.02_JPRB
-   Z_FRAC3 = 0.03_JPRB
+   ! NSR : modify sigma_o
+   ! use 4% near the surface
+   ! use 1.6% above 10km
+   ! use 2.4% above 15km
+   ! use 3% above 28 km
+   ! note that these values are then multiplied by 0.9 (Desroziers coeff)
+   Z_FRAC1 = 0.04_JPRB
+   Z_FRAC2 = 0.016_JPRB
+   Z_FRAC3 = 0.024_JPRB
+   Z_FRAC4 = 0.03_JPRB
 ENDIF
 
 DO i = 1, klen
@@ -106,14 +110,19 @@ DO i = 1, klen
       
       IF ( zed > 1.0E4_JPRB) THEN
  
-         IF ( .NOT.(LECMWF) .AND. zed > 1.5E4_JPRB ) THEN
+         IF ( .NOT.(LECMWF) .AND. zed > 2.8E4_JPRB ) THEN
 
-         ! 4% error above 15 km
+         ! 3% error above 15 km
+            Z_FRAC = Z_FRAC4
+
+         ELSEIF ( .NOT.(LECMWF) .AND. zed > 1.5E4_JPRB ) THEN
+
+         ! 2.4% error above 15km
             Z_FRAC = Z_FRAC3
 
          ELSE
       
-! 1% error above 10 km
+         ! 1.6% error above 10 km
             Z_FRAC = Z_FRAC2
 
          ENDIF

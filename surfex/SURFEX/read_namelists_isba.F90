@@ -1,16 +1,4 @@
-MODULE MODI_READ_NAMELISTS_ISBA
-!
-INTERFACE
-!
-        SUBROUTINE READ_NAMELISTS_ISBA(HPROGRAM)
-                CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM    ! program calling surf. schemes
-        END SUBROUTINE READ_NAMELISTS_ISBA
-!
-END INTERFACE
-!
-END MODULE MODI_READ_NAMELISTS_ISBA
-!
-!     #######################################################
+!     #########
 SUBROUTINE READ_NAMELISTS_ISBA(HPROGRAM)
 !     #######################################################
 !
@@ -27,6 +15,7 @@ USE MODI_READ_ISBA_CONF
 !
 !--------------------------------------------
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -37,7 +26,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !---------------------------------------------------
 !                  
-IF (LHOOK) CALL DR_HOOK('MODI_READ_NAMELISTS_ISBA:READ_NAMELISTS_ISBA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_NAMELISTS_ISBA',0,ZHOOK_HANDLE)
 CALL DEFAULT_ASSIM(LASSIM,CASSIM)
 !                   
 CALL DEFAULT_AGRI(LAGRIP)
@@ -45,7 +34,7 @@ CALL DEFAULT_AGRI(LAGRIP)
 CALL DEFAULT_DEEPSOIL(LDEEPSOIL,LPHYSDOMC)
 !
 CALL READ_ISBA_CONF(HPROGRAM)
-IF (LHOOK) CALL DR_HOOK('MODI_READ_NAMELISTS_ISBA:READ_NAMELISTS_ISBA',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_NAMELISTS_ISBA',1,ZHOOK_HANDLE)
 !
 !---------------------------------------------------------
 !

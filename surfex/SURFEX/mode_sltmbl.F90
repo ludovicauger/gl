@@ -15,6 +15,7 @@ MODULE MODE_SLTMBL
   !AUTHOR (or rather "code modifyer")
   !Alf Grini <alf.grini@cnrm.meteo.fr>
 
+!
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   USE PARKIND1  ,ONLY : JPRB
 !
@@ -24,17 +25,17 @@ MODULE MODE_SLTMBL
 contains
 
   subroutine saltflux_get(          &
-        PUSTAR,                     &!I [m/s] Wind friction speed 
-        PRHOA,                     &!I [kg/m3] air density at 2m height 
-        PWG,                       &!I [m3/m3] volumetric water content 
-        PZ0,                       &!I [m] roughness length of surface
-        PWSAT,                     &!I [m3 m-3] saturation liquid water content
-        PCLAY,                     &!I [frc] mass fraction clay
-        PSAND,                     &!I [frc] mass fraction sand
-        PWIND10M,                  &!I [m/s] wind at 10m altitude
-        PSFSLT,                    &!O [kg/m2/sec] Vertical salt flux
-        KSIZE                     &!I [nbr] number of points for calculation
-        ) 
+         PUSTAR,                     &!I [m/s] Wind friction speed 
+         PRHOA,                     &!I [kg/m3] air density at 2m height 
+         PWG,                       &!I [m3/m3] volumetric water content 
+         PZ0,                       &!I [m] roughness length of surface
+         PWSAT,                     &!I [m3 m-3] saturation liquid water content
+         PCLAY,                     &!I [frc] mass fraction clay
+         PSAND,                     &!I [frc] mass fraction sand
+         PWIND10M,                  &!I [m/s] wind at 10m altitude
+         PSFSLT,                    &!O [kg/m2/sec] Vertical salt flux
+         KSIZE                     &!I [nbr] number of points for calculation
+         )  
 
 
     implicit none
@@ -129,7 +130,7 @@ contains
     deallocate (mbl_bsn_fct)
     deallocate (dst_slt_flx_rat_ttl)
     deallocate (ZCLAY)
-    IF (LHOOK) CALL DR_HOOK('MODE_SLTMBL:SALTFLUX_GET',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('MODE_SLTMBL:SALTFLUX_GET',1,ZHOOK_HANDLE)
 
   end subroutine saltflux_get
 

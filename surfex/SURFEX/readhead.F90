@@ -1,32 +1,6 @@
-!     ####################
-      MODULE MODI_READHEAD
-!     ####################
-INTERFACE
+!     #########
       SUBROUTINE READHEAD(KGLB,PGLBLATMIN,PGLBLATMAX,PGLBLONMIN,PGLBLONMAX,&
-                          KNBLAT,KNBLON,PCUTVAL,PDLAT,PDLON,PLAT,PLON,KERR) 
-!      
-INTEGER,           INTENT(IN)  :: KGLB        ! logical unit of the file
-REAL,              INTENT(OUT) :: PGLBLATMIN  ! min latitude  of the file.
-REAL,              INTENT(OUT) :: PGLBLATMAX  ! max latitude  of the file.
-REAL,              INTENT(OUT) :: PGLBLONMIN  ! min longitude of the file.
-REAL,              INTENT(OUT) :: PGLBLONMAX  ! min longitude of the file.
-INTEGER,           INTENT(OUT) :: KNBLAT      ! number of latitude  rows in file
-INTEGER,           INTENT(OUT) :: KNBLON      ! number of longitude rows in file
-REAL,              INTENT(OUT) :: PCUTVAL     ! special value in data file
-REAL,              INTENT(OUT) :: PDLAT       ! latitude  mesh in the data file
-REAL,              INTENT(OUT) :: PDLON       ! longitude mesh in the data file
-REAL, DIMENSION(:), POINTER    :: PLAT        ! latitude  of data points
-REAL, DIMENSION(:), POINTER    :: PLON        ! longitude of data points
-INTEGER,           INTENT(OUT) :: KERR        ! return code
-!
-END SUBROUTINE READHEAD
-END INTERFACE
-END MODULE MODI_READHEAD
-!
-!
-!     ################################################################
-      SUBROUTINE READHEAD(KGLB,PGLBLATMIN,PGLBLATMAX,PGLBLONMIN,PGLBLONMAX,&
-                          KNBLAT,KNBLON,PCUTVAL,PDLAT,PDLON,PLAT,PLON,KERR) 
+                           KNBLAT,KNBLON,PCUTVAL,PDLAT,PDLON,PLAT,PLON,KERR)  
 !     ################################################################
 !
 !!**** *READHEAD* writes the head a the local 'latlon' file.
@@ -74,6 +48,7 @@ END MODULE MODI_READHEAD
 !*    0.     DECLARATION
 !            -----------
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -120,7 +95,7 @@ CHARACTER(LEN=10)          :: YINTERNALFORMAT ! format to read YVAL in real ZVAL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READHEAD:READHEAD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READHEAD',0,ZHOOK_HANDLE)
 KERR=0
 !
 !*         1.    Line of comments
@@ -222,9 +197,10 @@ ALLOCATE(PLON(KNBLON))
 PLAT(:)=(/ (PGLBLATMAX-(JLAT-0.5)*PDLAT, JLAT=1,KNBLAT) /)
 PLON(:)=(/ (PGLBLONMIN+(JLON-0.5)*PDLON, JLON=1,KNBLON) /)
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READHEAD:READHEAD',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READHEAD',1,ZHOOK_HANDLE)
 RETURN
-99 KERR=-1
-      IF (LHOOK) CALL DR_HOOK('MODI_READHEAD:READHEAD',1,ZHOOK_HANDLE)
+99 CONTINUE
+KERR=-1
+IF (LHOOK) CALL DR_HOOK('READHEAD',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 END SUBROUTINE READHEAD

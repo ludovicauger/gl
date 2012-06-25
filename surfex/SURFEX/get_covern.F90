@@ -1,20 +1,4 @@
-!     #######################
-      MODULE MODI_GET_COVER_n
-!     #######################
-INTERFACE
-      SUBROUTINE GET_COVER_n(HPROGRAM,KI,KCOVER,PCOVER)
-!
-CHARACTER(LEN=6),           INTENT(IN)  :: HPROGRAM
-INTEGER,                    INTENT(IN)  :: KI      ! horizontal dim. of cover
-INTEGER,                    INTENT(IN)  :: KCOVER  ! number of covers
-REAL, DIMENSION(KI,KCOVER), INTENT(OUT) :: PCOVER  ! cover types
-!
-END SUBROUTINE GET_COVER_n
-!
-END INTERFACE
-END MODULE MODI_GET_COVER_n
-!
-!     ########################################
+!     #########
       SUBROUTINE GET_COVER_n(HPROGRAM,KI,KCOVER,PCOVER)
 !     ########################################
 !
@@ -53,8 +37,11 @@ USE MODI_GET_LUOUT
 !
 USE MODD_SURF_ATM_n,     ONLY : XCOVER
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -74,7 +61,7 @@ INTEGER :: ILUOUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODI_GET_COVER_N:GET_COVER_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_COVER_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -86,7 +73,7 @@ IF ( SIZE(PCOVER) /= SIZE(XCOVER) ) THEN
 ELSE
   PCOVER=XCOVER
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_GET_COVER_N:GET_COVER_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_COVER_N',1,ZHOOK_HANDLE)
 !
 !==============================================================================
 !

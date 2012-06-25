@@ -9,7 +9,8 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG, NFD2D    ,NFLSUR   ,NSPEC2   , &
  &                    NS3D  
 USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,LSTRHD   ,LSIDG    , &
- &                    NCURRENT_ITER
+ &                    NCURRENT_ITER      ,LRHDI_LASTITERPC
+USE YEMDYN   , ONLY : LESIDG
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMINI   , ONLY : LSCRINI
@@ -120,6 +121,7 @@ END INTERFACE
 #include "reast.intfb.h"
 #include "obsv.intfb.h"
 #include "stepo.intfb.h"
+#include "sueheg.intfb.h"
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
 #include "sunhsi.intfb.h"
@@ -289,7 +291,7 @@ DO JSTEP=ISTART,ISTOP
       CALL DIGFIL(JST,KDIGLST,ISUB,SPA3,SPD2D,SPA1,LDIAB,PGFLGPQ)  
   ELSE
       CALL DIGFIL(JST,KDIGLST,ISUB,SPA3,SPD2D,SPA1,LDIAB)
-  END IF
+  ENDIF
     PSPA3(1:NFLEVL,:,:)=PSPA3(1:NFLEVL,:,:) + RACCSPA3(1:NFLEVL,:,:,1)
     IF (MYSETV  ==  NBSETSP) THEN
      PSPA2(:,:)=PSPA2(:,:) + RACCSPA2(:,:,1)
@@ -334,6 +336,8 @@ DO JSTEP=ISTART,ISTOP
     ! * SI scheme
     IF (LNHDYN) THEN
       CALL SUNHSI(NULOUT,.FALSE.)
+    ELSE
+      IF (LESIDG) CALL SUEHEG
     ENDIF
   ELSE
     ! * SI scheme
@@ -377,21 +381,26 @@ DO JSTEP=ISTART,ISTOP
     ! Non-hydrostatic or RUBC or predictor-corrector time-step
 
     NCURRENT_ITER=0
-    CLCONF(9:9)='T'
+    IF (LRHDI_LASTITERPC) THEN
+      CLCONF(9:9)='I'
+    ELSE
+      CLCONF(9:9)=CL9
+    ENDIF
     CALL STEPO(CLCONF)
     CLCONF(1:1)=CL1
     CLCONF(6:6)=CL6
 
     DO JSITER=1,NSITER-1
       NCURRENT_ITER=JSITER
-      !!obsolete CLCONF(4:4)='S'
-      CLCONF(4:4)='A'
-      CLCONF(9:9)='S'
+      IF (LRHDI_LASTITERPC) THEN
+        CLCONF(9:9)='I'
+      ELSE
+        CLCONF(9:9)=CL9
+      ENDIF
       CALL STEPO(CLCONF)
     ENDDO
 
     NCURRENT_ITER=NSITER
-    !!obsolete CLCONF(4:4)='S'
     CLCONF(4:4)='A'
     CLCONF(9:9)=CL9
     CALL STEPO(CLCONF)

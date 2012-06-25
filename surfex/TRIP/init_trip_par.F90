@@ -1,19 +1,4 @@
-!########################
-MODULE MODI_INIT_TRIP_PAR
-!########################
-!
-INTERFACE
-!
-SUBROUTINE INIT_TRIP_PAR
-END SUBROUTINE INIT_TRIP_PAR
-!
-END INTERFACE
-!
-END MODULE MODI_INIT_TRIP_PAR
-!
-!
-!
-!     ########################
+!     #########
       SUBROUTINE INIT_TRIP_PAR 
 !     ########################
 !
@@ -42,14 +27,16 @@ END MODULE MODI_INIT_TRIP_PAR
 !
 USE MODD_TRIP_PAR
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('MODI_INIT_TRIP_PAR:INIT_TRIP_PAR',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INIT_TRIP_PAR',0,ZHOOK_HANDLE)
 XTRIP_UNDEF = 1.0E20
 NTRIPTAB    = 1000
 !
@@ -62,20 +49,8 @@ XYEAR_T     = 365.0
 !
 XRAD_T      = 6371229.
 XPI_T       = 2.*ASIN(1.)
-IF (LHOOK) CALL DR_HOOK('MODI_INIT_TRIP_PAR:INIT_TRIP_PAR',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INIT_TRIP_PAR',1,ZHOOK_HANDLE)
 !
 !--------------------------------------------------------------------------------
 !
 END SUBROUTINE INIT_TRIP_PAR
-
-
-
-
-
-
-
-
-
-
-
-

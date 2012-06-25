@@ -5,6 +5,7 @@
 !############################################################################
 !############################################################################
 !############################################################################
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -184,7 +185,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
       PLON(:)=PX(:)
 !   
       PLAT(:)=PY(:)
-      IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_LONLATVAL:LATLON_LONLATVAL',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_LONLATVAL:LATLON_LONLATVAL',1,ZHOOK_HANDLE)
 !
 !---------------------------------------------------------------------------------
 END SUBROUTINE LATLON_LONLATVAL

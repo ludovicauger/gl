@@ -1,19 +1,4 @@
-!     #######################
-      MODULE MODI_WRITE_SEA_n
-!     #######################
-INTERFACE
-      SUBROUTINE WRITE_SEA_n(HPROGRAM,HWRITE)
-!
-CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=3),    INTENT(IN)  :: HWRITE    ! 'PGD' : only physiographic fields are written
-!                                             ! 'ALL' : all fields are written
-
-END SUBROUTINE WRITE_SEA_n
-!
-END INTERFACE
-END MODULE MODI_WRITE_SEA_n
-!
-!     ####################################
+!     #########
       SUBROUTINE WRITE_SEA_n(HPROGRAM,HWRITE)
 !     ####################################
 !
@@ -52,6 +37,7 @@ USE MODD_SURF_ATM_n, ONLY : CSEA
 !
 USE MODI_WRITE_SEAFLUX_n
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -61,9 +47,9 @@ IMPLICIT NONE
 !              -------------------------
 !
 CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=3),    INTENT(IN)  :: HWRITE    ! 'PGD' : only physiographic fields are written
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+CHARACTER(LEN=3),    INTENT(IN)  :: HWRITE    ! 'PREP' : does not write SBL XUNDEF fields
 !                                             ! 'ALL' : all fields are written
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -73,11 +59,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.     Selection of surface scheme
 !               ---------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SEA_N:WRITE_SEA_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITE_SEA_N',0,ZHOOK_HANDLE)
 IF (CSEA=='SEAFLX') THEN
   CALL WRITE_SEAFLUX_n(HPROGRAM,HWRITE)
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SEA_N:WRITE_SEA_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITE_SEA_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

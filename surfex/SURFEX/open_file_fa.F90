@@ -1,22 +1,4 @@
-!     #########################
-      MODULE MODI_OPEN_FILE_FA
-!     #########################
-INTERFACE
-      SUBROUTINE OPEN_FILE_FA(KUNIT,HFILE,HFORM,HACTION,HACCESS,KRECL)
-!
-INTEGER,           INTENT(OUT):: KUNIT    ! logical unit
-CHARACTER(LEN=28), INTENT(IN) :: HFILE    ! file to open
-CHARACTER(LEN=11), INTENT(IN) :: HFORM    ! type of file
-CHARACTER(LEN=9),  INTENT(IN) :: HACTION  ! action
-CHARACTER(LEN=6),  INTENT(IN) :: HACCESS  ! access type
-INTEGER,           INTENT(IN) :: KRECL    ! record length
-!
-END SUBROUTINE OPEN_FILE_FA
-!
-END INTERFACE
-END MODULE MODI_OPEN_FILE_FA
-!
-!     #######################################################
+!     #########
       SUBROUTINE OPEN_FILE_FA(KUNIT,HFILE,HFORM,HACTION,HACCESS,KRECL)
 !     #######################################################
 !
@@ -52,8 +34,11 @@ END MODULE MODI_OPEN_FILE_FA
 !              ------------
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -74,26 +59,27 @@ INTEGER :: ILUOUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_OPEN_FILE_FA:OPEN_FILE_FA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('OPEN_FILE_FA',0,ZHOOK_HANDLE)
 KUNIT = 20
 !
 IF (HFORM=='FORMATTED') THEN
   OPEN(UNIT=KUNIT,FILE=HFILE,ACTION=HACTION,   &
-        FORM=HFORM, ERR=100                     ) 
+         FORM=HFORM, ERR=100                     )  
 ELSE 
   IF (HACCESS=='DIRECT') THEN
     OPEN(UNIT=KUNIT,FILE=HFILE,ACTION=HACTION,                       &
-                  FORM=HFORM,ACCESS=HACCESS,RECL=KRECL, ERR=100       ) 
+                   FORM=HFORM,ACCESS=HACCESS,RECL=KRECL, ERR=100       )  
   ELSE
     OPEN(UNIT=KUNIT,FILE=HFILE,ACTION=HACTION, &
-          FORM=HFORM, ERR=100           ) 
+           FORM=HFORM, ERR=100           )  
   END IF
 END IF
 !
-IF (LHOOK) CALL DR_HOOK('MODI_OPEN_FILE_FA:OPEN_FILE_FA',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('OPEN_FILE_FA',1,ZHOOK_HANDLE)
 RETURN
-100 CALL ABOR1_SFX('OPEN_FILE_FA: ERROR WHEN OPENING FILE '//HFILE)
-      IF (LHOOK) CALL DR_HOOK('MODI_OPEN_FILE_FA:OPEN_FILE_FA',1,ZHOOK_HANDLE)
+100 CONTINUE
+CALL ABOR1_SFX('OPEN_FILE_FA: ERROR WHEN OPENING FILE '//HFILE)
+IF (LHOOK) CALL DR_HOOK('OPEN_FILE_FA',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE OPEN_FILE_FA

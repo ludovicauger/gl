@@ -1,45 +1,4 @@
-MODULE MODI_CANOPY_EVOL_WIND
-
-INTERFACE
-
-      SUBROUTINE CANOPY_EVOL_WIND(KI,KLVL,PTSTEP,KIMPL,PWIND,PK,PDKDDVDZ,        &
-                                   PSFLUX_U,PFORC_U,PDFORC_UDU,PDZ,PDZF,PU,PUW,   &
-                                   PALFA,PBETA                                    ) 
-
-INTEGER,                  INTENT(IN)    :: KI        ! number of horizontal points
-INTEGER,                  INTENT(IN)    :: KLVL      ! number of levels in canopy
-REAL,                     INTENT(IN)    :: PTSTEP    ! time-step                             (s)
-INTEGER,                  INTENT(IN)    :: KIMPL     ! implicitation code: 
-!                                                    ! 1 : computes only alfa and beta coupling
-!                                                    !     coefficients for all variables
-!                                                    ! 2 : computes temporal evolution of the
-!                                                    !     variables
-REAL, DIMENSION(KI),      INTENT(IN)    :: PWIND     ! wind at forcing level                 (m/s)
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PK        ! mixing exchange coefficient           (m2/s)
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PDKDDVDZ  ! derivative of mixing coefficient as a
-!                                                    ! function of vertical gradient of wind
-!                                                    ! (at mid levels)                       (m2)
-REAL, DIMENSION(KI),      INTENT(IN)    :: PSFLUX_U  ! Surface flux u'w'                     (m2/s2)
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PFORC_U   ! tendency of wind due to canopy drag   (m/s2)
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PDFORC_UDU! formal derivative of the tendency of
-!                                                    ! wind due to canopy drag               (1/s)
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PDZ       ! deltaZ between canopy half levels,
-!                                                    ! located at full levels                (m)
-REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PDZF      ! deltaZ between canopy (full) levels,
-!                                                    ! located at half levels                (m)
-REAL, DIMENSION(KI,KLVL), INTENT(INOUT) :: PU        ! wind speed at canopy levels           (m/s)
-REAL, DIMENSION(KI,KLVL), INTENT(OUT)   :: PUW       ! turbulent flux (at half levels)       (m2/s2)
-REAL, DIMENSION(KI),      INTENT(OUT)   :: PALFA     !  V+(1) = alfa u'w' + beta
-REAL, DIMENSION(KI),      INTENT(OUT)   :: PBETA     !  V+(1) = alfa u'w' + beta
-
-END SUBROUTINE CANOPY_EVOL_WIND
-!
-END INTERFACE
-!
-END MODULE MODI_CANOPY_EVOL_WIND
-
-
-!     #########################################
+!     #########
       SUBROUTINE CANOPY_EVOL_WIND(KI,KLVL,PTSTEP,KIMPL,PWIND,PK,PDKDDVDZ,        &
                                    PSFLUX_U,PFORC_U,PDFORC_UDU,PDZ,PDZF,PU,PUW,   &
                                    PALFA,PBETA                                    ) 
@@ -77,7 +36,7 @@ END MODULE MODI_CANOPY_EVOL_WIND
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODI_TRIDIAG_SURF
+USE MODI_CANOPY_EVOL_FIELD
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -131,6 +90,7 @@ REAL, DIMENSION(KI,KLVL)   :: ZDEXTDV  ! derivative of external forcing as a
 REAL, DIMENSION(KI,KLVL)   :: ZU       ! work variable : wind at futur instant 
 !                                       ! (or past at the end of the routine) 
 REAL, DIMENSION(KI)         :: ZDUADT   ! dUa/dt   at forcing level
+LOGICAL                     :: LIMPL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
@@ -141,53 +101,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* external forces
 !
-IF (LHOOK) CALL DR_HOOK('MODI_CANOPY_EVOL_WIND:CANOPY_EVOL_WIND',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CANOPY_EVOL_WIND',0,ZHOOK_HANDLE)
 ZEXT = 0.
 ZDEXTDV = 0.
-!
-!* turbulent flux
-!
-ZF       = 0.
-ZDFDDVDZ = 0.
 !
 !* coupling coefficient with the surface
 !
 PALFA(:)=0.
 PBETA(:)=PU(:,1)
-!-------------------------------------------------------------------------------
-!
-!*    2. wind vertical derivative mid layers (at half levels below full levels)
-!        ------------------------
-!
-ZDUDZ(:,:) = -999.
-DO JLAYER=2,KLVL
-  ZDUDZ(:,JLAYER) = (PU(:,JLAYER) - PU(:,JLAYER-1)) / PDZF(:,JLAYER)
-END DO
-!
-!-------------------------------------------------------------------------------
-!
-!*    3. Turbulent flux
-!        --------------
-!
-!* surface flux
-ZF(:,1)  = PSFLUX_U(:)
-!
-!* flux at other levels
-DO JLAYER=2,KLVL
-  ZF(:,JLAYER) = -PK (:,JLAYER) * ZDUDZ(:,JLAYER)
-END DO
-!
-!-------------------------------------------------------------------------------
-!
-!*    4. formal derivative of turbulent flux for variable X=(dU/dz)
-!        ----------------------------------------------------------
-!
-ZDFDDVDZ(:,1) = 0.
-!
-!* other levels (at half levels below full levels)
-!
-ZDFDDVDZ(:,2:KLVL) = - PK(:,2:KLVL) - PDKDDVDZ(:,2:KLVL) * ZDUDZ(:,2:KLVL)
-!
 !
 !-------------------------------------------------------------------------------
 !
@@ -229,33 +150,9 @@ END DO
 !* evolution of forcing layer forced by forcing...
 ZEXT(:,KLVL) = ZDUADT(:)
 !
-!-------------------------------------------------------------------------------
-!
-!*    7. adds Forces & divergence of turbulent flux to dU/dt (at full levels)
-!        ---------------------------------------------------
-!
-CALL TRIDIAG_SURF(PU,ZF,ZDFDDVDZ,ZEXT,ZDEXTDV,PTSTEP, &
-                   PDZF,PDZ,ZU,KIMPL==1,PALFA,PBETA    ) 
-!
-!-------------------------------------------------------------------------------
-!
-!*    8. updated turbulent flux (at half levels below full levels)
-!        ----------------------
-!
-PUW(:,:) = -999.
-PUW(:,1) = ( PFORC_U(:,1) + PDFORC_UDU(:,1) * (ZU(:,1)-PU(:,1)) ) * PDZ(:,1)
-
-DO JLAYER=2,KLVL
-  PUW(:,JLAYER) = -PK (:,JLAYER) * (ZU(:,JLAYER) - ZU(:,JLAYER-1)) / PDZF(:,JLAYER)
-END DO
-!
-!-------------------------------------------------------------------------------
-!
-!*    9. New value of U (at full levels)
-!        --------------
-!
-!* temporal evolution
-PU(:,:) = ZU(:,:)
+CALL  CANOPY_EVOL_FIELD(KI, KLVL, PTSTEP, KIMPL, PK, PDKDDVDZ, &
+                        PSFLUX_U, PFORC_U, PDFORC_UDU, PDZ, PDZF,     &
+                        ZEXT, ZDEXTDV, PU, PUW, PALFA, PBETA          ) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -263,7 +160,7 @@ PU(:,:) = ZU(:,:)
 !        ----------------------
 !
 PU(:,:) = MAX(PU,0.)
-IF (LHOOK) CALL DR_HOOK('MODI_CANOPY_EVOL_WIND:CANOPY_EVOL_WIND',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CANOPY_EVOL_WIND',1,ZHOOK_HANDLE)
 !
 !----------------------------------------------------------------
 !

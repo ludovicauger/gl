@@ -1,45 +1,4 @@
-!     ########################
-      MODULE MODI_SOIL_TEMP_ARP
-!     ########################
-!
-!
-INTERFACE
-!
-!
-      SUBROUTINE SOIL_TEMP_ARP(PTSTEP,PA,PB,PC,PGAMMAT,PTDEEP,PSODELX,PTG)
-!
-!
-!*      0.1    declarations of arguments
-!
-REAL, INTENT(IN)                   :: PTSTEP ! Model time step (s)
-!
-REAL, DIMENSION(:), INTENT(IN)     :: PA,PB,PC ! terms for the linearization of Ts(t)
-!
-REAL, DIMENSION(:), INTENT(IN)     :: PTDEEP, PGAMMAT
-!                                     PTDEEP   = Deep soil temperature (prescribed)
-!                                                which models heating/cooling from
-!                                                below the diurnal wave penetration
-!                                               (surface temperature) depth.
-!                                      PGAMMAT  = Deep soil heat transfer coefficient:
-!                                                assuming homogeneous soil so that
-!                                                this can be prescribed in units of 
-!                                                (1/days): associated time scale with
-!                                                PTDEEP.
-REAL, DIMENSION(:), INTENT (IN)     ::  PSODELX   ! Pulsation for each layer (Only used if LTEMP_ARP=True)
-!
-REAL, DIMENSION(:,:), INTENT(INOUT) :: PTG
-!                                      PTG    = soil temperature (K)
-!
-!
-END SUBROUTINE SOIL_TEMP_ARP
-!
-!
-END INTERFACE
-!
-!
-!
-END MODULE MODI_SOIL_TEMP_ARP
-!     ############################################################
+!     #########
       SUBROUTINE SOIL_TEMP_ARP(PTSTEP,PA,PB,PC,PGAMMAT,PTDEEP,PSODELX,PTG)
 !     ############################################################
 !
@@ -103,6 +62,7 @@ USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 USE MODI_TRIDIAG_GROUND
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -133,27 +93,18 @@ REAL, DIMENSION(:,:), INTENT(INOUT) :: PTG
 !
 INTEGER                             :: JJ ! Loop counter
 !
-INTEGER                             :: INI, INLVLD ! Number of points and grid layers
+INTEGER                             :: INLVLD ! Number of points and grid layers
 !
-REAL, DIMENSION(:,:),ALLOCATABLE    :: ZTGM, ZFRCV, ZAMTRX, ZBMTRX,     &
-                                        ZCMTRX, ZLAMBDA, ZALPHA 
+REAL, DIMENSION(SIZE(PTG,1),SIZE(PTG,2))  :: ZTGM, ZFRCV, ZAMTRX, ZBMTRX,     &
+                                             ZCMTRX, ZLAMBDA, ZALPHA  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 ! Initialize local variables:
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SOIL_TEMP_ARP:SOIL_TEMP_ARP',0,ZHOOK_HANDLE)
-INI    = SIZE(PTG(:,:),1)
+IF (LHOOK) CALL DR_HOOK('SOIL_TEMP_ARP',0,ZHOOK_HANDLE)
 INLVLD = SIZE(PTG(:,:),2)
-!
-ALLOCATE(ZTGM   (INI,INLVLD))
-ALLOCATE(ZFRCV  (INI,INLVLD))
-ALLOCATE(ZAMTRX (INI,INLVLD))
-ALLOCATE(ZBMTRX (INI,INLVLD))
-ALLOCATE(ZCMTRX (INI,INLVLD))
-ALLOCATE(ZALPHA (INI,INLVLD))
-ALLOCATE(ZLAMBDA(INI,INLVLD))
 !
 ZTGM(:,:)      = PTG(:,:)
 !
@@ -220,18 +171,8 @@ CALL TRIDIAG_GROUND(ZAMTRX,ZBMTRX,ZCMTRX,ZFRCV,ZTGM)
 !
 PTG(:,:) = ZTGM(:,:)
 !
-!-------------------------------------------------------------------------------
-!
-DEALLOCATE(ZTGM   )
-DEALLOCATE(ZFRCV  )
-DEALLOCATE(ZAMTRX )
-DEALLOCATE(ZBMTRX )
-DEALLOCATE(ZCMTRX )
-DEALLOCATE(ZALPHA )
-DEALLOCATE(ZLAMBDA)
-IF (LHOOK) CALL DR_HOOK('MODI_SOIL_TEMP_ARP:SOIL_TEMP_ARP',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SOIL_TEMP_ARP',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE SOIL_TEMP_ARP
-

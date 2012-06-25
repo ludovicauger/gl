@@ -1,21 +1,4 @@
-!     ########################
-      MODULE MODI_PGD_TEB
-!     ########################
-INTERFACE
-      SUBROUTINE PGD_TEB(HPROGRAM,OECOCLIMAP,OGARDEN)
-      
-!
-CHARACTER(LEN=6), INTENT(IN)  :: HPROGRAM   ! Type of program
-LOGICAL,          INTENT(IN)  :: OECOCLIMAP ! T if parameters are computed with ecoclimap
-!                                           ! F if all parameters must be specified
-LOGICAL,          INTENT(IN)  :: OGARDEN    ! T if urban green areas
-!
-END SUBROUTINE PGD_TEB
-END INTERFACE
-END MODULE MODI_PGD_TEB
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE PGD_TEB(HPROGRAM,OECOCLIMAP,OGARDEN)
 !     ##############################################################
 !
@@ -54,8 +37,8 @@ END MODULE MODI_PGD_TEB
 !
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 USE MODD_TEB_n,          ONLY : XCOVER, LCOVER, XZS,                  &
-                                 NROAD_LAYER, NWALL_LAYER, NROOF_LAYER, &
-                                 LECOCLIMAP, LGARDEN 
+                                  NROAD_LAYER, NWALL_LAYER, NROOF_LAYER, &
+                                  LECOCLIMAP, LGARDEN  
 USE MODD_TEB_GRID_n,     ONLY : CGRID, XGRID_PAR, XLAT, XLON, XMESH_SIZE, NDIM
 !
 USE MODI_GET_SURF_SIZE_n
@@ -63,8 +46,11 @@ USE MODI_PACK_PGD
 USE MODI_PGD_TEB_PAR
 USE MODI_PGD_TEB_GARDEN
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_WRITE_COVER_TEX_TEB
 !
 IMPLICIT NONE
 !
@@ -81,6 +67,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    0.2    Declaration of local variables
 !            ------------------------------
 !
+!
 !*    0.3    Declaration of namelists
 !            ------------------------
 !
@@ -89,7 +76,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    1.      Initializations of defaults
 !             ---------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_TEB:PGD_TEB',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_TEB',0,ZHOOK_HANDLE)
+
 NROOF_LAYER = 3
 NROAD_LAYER = 3
 NWALL_LAYER = 3
@@ -119,9 +107,9 @@ ALLOCATE(XLON       (NDIM))
 ALLOCATE(XMESH_SIZE (NDIM))
 !
 CALL PACK_PGD(HPROGRAM, 'TOWN  ',                    &
-               CGRID,  XGRID_PAR,                     &
-               LCOVER, XCOVER, XZS,                   &
-               XLAT, XLON, XMESH_SIZE                 ) 
+                CGRID,  XGRID_PAR,                     &
+                LCOVER, XCOVER, XZS,                   &
+                XLAT, XLON, XMESH_SIZE                 )  
 !
 !-------------------------------------------------------------------------------
 !
@@ -129,7 +117,7 @@ CALL PACK_PGD(HPROGRAM, 'TOWN  ',                    &
 !             -------------------
 !
 LECOCLIMAP = OECOCLIMAP
-IF (.NOT. OECOCLIMAP) CALL PGD_TEB_PAR(HPROGRAM,NROOF_LAYER,NROAD_LAYER,NWALL_LAYER,OGARDEN)
+CALL PGD_TEB_PAR(HPROGRAM,NROOF_LAYER,NROAD_LAYER,NWALL_LAYER,OGARDEN)
 !
 !-------------------------------------------------------------------------------
 !
@@ -146,7 +134,7 @@ IF (OECOCLIMAP) CALL WRITE_COVER_TEX_TEB
 LGARDEN       = OGARDEN
 !
 IF (OGARDEN) CALL PGD_TEB_GARDEN(HPROGRAM,OECOCLIMAP)
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_TEB:PGD_TEB',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_TEB',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

@@ -1,28 +1,4 @@
-!   #########################
-    MODULE MODI_PREP_ISBA_EXTERN
-!   #########################
-!
-INTERFACE
-!
-SUBROUTINE PREP_ISBA_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,PFIELD)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
-CHARACTER(LEN=28),  INTENT(IN)  :: HFILE     ! name of file
-CHARACTER(LEN=6),   INTENT(IN)  :: HFILETYPE ! type of input file
-INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-REAL, POINTER, DIMENSION(:,:,:) :: PFIELD    ! field to interpolate horizontally
-!
-END SUBROUTINE PREP_ISBA_EXTERN
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_ISBA_EXTERN
-!     #################################################################################
+!     #########
 SUBROUTINE PREP_ISBA_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,PFIELD)
 !     #################################################################################
 !
@@ -67,6 +43,8 @@ USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_PUT_ON_ALL_VEGTYPES
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -102,8 +80,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !  These points will not be used during the horizontal interpolation step.
 !  Their value must be defined as XUNDEF.
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_ISBA_EXTERN:PREP_ISBA_EXTERN',0,ZHOOK_HANDLE)
-CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'FULL  ')
+IF (LHOOK) CALL DR_HOOK('PREP_ISBA_EXTERN',0,ZHOOK_HANDLE)
+CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'NATURE')
 !
 !------------------------------------------------------------------------------
 !
@@ -182,7 +160,7 @@ END SELECT
 !              ---------
 !
 CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_ISBA_EXTERN:PREP_ISBA_EXTERN',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_ISBA_EXTERN',1,ZHOOK_HANDLE)
 !
 !---------------------------------------------------------------------------
 !---------------------------------------------------------------------------

@@ -1,8 +1,8 @@
 !     ######spl
-      SUBROUTINE TURB_VER(KRR, KRRL, KRRI,                          &
+      SUBROUTINE TURB_VER(KKA,KKU,KKL,KRR,KRRL,KRRI,                &
                       OCLOSE_OUT,OTURB_FLX,                         &
                       HTURBDIM,HTOM,PIMPL,PEXPL,                    & 
-                      PTSTEP,                                       &
+                      PTSTEP_UVW,PTSTEP_MET, PTSTEP_SV,             &
                       HFMFILE,HLUOUT,                               &
                       PDXX,PDYY,PDZZ,PDZX,PDZY,PDIRCOSZW,PZZ,       &
                       PCOSSLOPE,PSINSLOPE,                          &
@@ -15,7 +15,7 @@
                       PFWTH,PFWR,PFTH2,PFR2,PFTHR,PBL_DEPTH,        &
                       PSBL_DEPTH,PLMO,                              &
                       PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,             &
-                      PDP,PTP,PSIGS                                 )
+                      PDP,PTP,PSIGS,PWTH,PWRC,PWSV                  )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################
@@ -195,6 +195,10 @@
 !!                     July     2005 (S. Tomas, V. Masson)
 !!                                               Add 3rd order moments and
 !!                                               implicitation of PHI3, PSI3
+!!                     Oct.2009  (C.Lac) Introduction of different PTSTEP according to the
+!!                              advection schemes
+!!                     Feb. 2012  (Y. Seity) add possibility to run with
+!!                                 reversed vertical levels
 !!--------------------------------------------------------------------------
 !       
 !*      0. DECLARATIONS
@@ -230,6 +234,9 @@ IMPLICIT NONE
 !
 !
 !
+INTEGER,                INTENT(IN)   :: KKA           !near ground array index  
+INTEGER,                INTENT(IN)   :: KKU           !uppest atmosphere array index
+INTEGER,                INTENT(IN)   :: KKL           !vert. levels type 1=MNH -1=ARO
 INTEGER,                INTENT(IN)   :: KRR           ! number of moist var.
 INTEGER,                INTENT(IN)   :: KRRL          ! number of liquid water var.
 INTEGER,                INTENT(IN)   :: KRRI          ! number of ice water var.
@@ -241,7 +248,9 @@ CHARACTER*4,            INTENT(IN)   ::  HTURBDIM     ! dimensionality of the
                                                       ! turbulence scheme
 CHARACTER*4,            INTENT(IN)   ::  HTOM         ! type of Third Order Moment
 REAL,                   INTENT(IN)   ::  PIMPL, PEXPL ! Coef. for temporal disc.
-REAL,                   INTENT(IN)   ::  PTSTEP       ! Double Time Step
+REAL,                   INTENT(IN)   ::  PTSTEP_UVW   ! Dynamical timestep 
+REAL,                   INTENT(IN)   ::  PTSTEP_MET   ! Timestep for meteorological variables                        
+REAL,                   INTENT(IN)   ::  PTSTEP_SV    ! Timestep for tracer variables
 CHARACTER(LEN=*),       INTENT(IN)   ::  HFMFILE      ! Name of the output
                                                       ! FM-file 
 CHARACTER(LEN=*),       INTENT(IN)   ::  HLUOUT       ! Output-listing name for
@@ -309,6 +318,10 @@ REAL, DIMENSION(:,:,:,:), INTENT(INOUT) ::  PRSVS,PRRS
 REAL, DIMENSION(:,:,:), INTENT(OUT)  ::  PDP,PTP   ! Dynamic and thermal
                                                    ! TKE production terms
 REAL, DIMENSION(:,:,:), INTENT(OUT)  ::  PSIGS     ! Vert. part of Sigma_s at t
+REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PWTH      ! heat flux
+REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PWRC      ! cloud water flux
+REAL, DIMENSION(:,:,:,:),INTENT(OUT) :: PWSV       ! scalar flux
+
 !
 !
 !
@@ -350,7 +363,6 @@ CHARACTER (LEN=16)  :: YRECFM       ! Name of the desired field in LFIFM file
 LOGICAL :: GUSERV    ! flag to use water vapor
 INTEGER :: IKB,IKE   ! index value for the Beginning
                      ! and the End of the physical domain for the mass points
-INTEGER :: IKU       ! array size in k directions
 INTEGER :: JSV       ! loop counter on scalar variables
 REAL    :: ZTIME1
 REAL    :: ZTIME2
@@ -364,15 +376,15 @@ IF (LHOOK) CALL DR_HOOK('TURB_VER',0,ZHOOK_HANDLE)
 PTP (:,:,:) = 0.
 PDP (:,:,:) = 0.
 !
-IKU=SIZE(PTHLM,3)
-IKB=1+JPVEXT              
-IKE=IKU-JPVEXT   
+IKB=KKA+JPVEXT*KKL
+IKE=KKU-JPVEXT*KKL
+
 !
 !
 ! 3D Redelsperger numbers
 !
 !
-CALL PRANDTL(KRR,KRRI,OCLOSE_OUT,OTURB_FLX,        &
+CALL PRANDTL(KKA,KKU,KKL,KRR,KRRI,OCLOSE_OUT,OTURB_FLX,        &
              HTURBDIM,                             &
              HFMFILE,HLUOUT,                       &
              PDXX,PDYY,PDZZ,PDZX,PDZY,             &
@@ -383,7 +395,6 @@ CALL PRANDTL(KRR,KRRI,OCLOSE_OUT,OTURB_FLX,        &
              ZREDS1,ZRED2THS, ZRED2RS,             &
              ZBLL_O_E,                             &
              ZETHETA, ZEMOIST                      )
-!
 ! Buoyancy coefficient
 !
 ZBETA = XG/PTHVREF
@@ -394,9 +405,9 @@ ZSQRT_TKE = SQRT(PTKEM)
 !
 ! gradients of mean quantities at previous time-step
 !
-ZDTH_DZ = GZ_M_W(PTHLM(:,:,:),PDZZ)
+ZDTH_DZ = GZ_M_W(KKA,KKU,KKL,PTHLM(:,:,:),PDZZ)
 ZDR_DZ  = 0.
-IF (KRR>0) ZDR_DZ  = GZ_M_W(PRM(:,:,:,1),PDZZ)
+IF (KRR>0) ZDR_DZ  = GZ_M_W(KKA,KKU,KKL,PRM(:,:,:,1),PDZZ)
 !
 !
 ! Denominator factor in 3rd order terms
@@ -441,10 +452,10 @@ END IF
 !             ----------------------------------------------------------------
 !
 !
-  CALL  TURB_VER_THERMO_FLUX(KRR, KRRL, KRRI,                         &
+  CALL  TURB_VER_THERMO_FLUX(KKA,KKU,KKL,KRR,KRRL,KRRI,               &
                         OCLOSE_OUT,OTURB_FLX,HTURBDIM,HTOM,           &
                         PIMPL,PEXPL,                                  &
-                        PTSTEP,                                       &
+                        PTSTEP_MET,                                   &
                         HFMFILE,HLUOUT,                               &
                         PDXX,PDYY,PDZZ,PDZX,PDZY,PDIRCOSZW,PZZ,       &
                         PRHODJ,PTHVREF,                               &
@@ -456,12 +467,11 @@ END IF
                         ZRED2R3, ZRED2THR3, ZBLL_O_E, ZETHETA,        &
                         ZEMOIST, ZREDTH1, ZREDR1, ZPHI3, ZPSI3, ZD,   &
                         PFWTH,PFWR,PFTH2,PFR2,PFTHR,PBL_DEPTH,ZWTHV,  &
-                        PRTHLS,PRRS,ZTHLP,ZRP,PTP                     )
+                        PRTHLS,PRRS,ZTHLP,ZRP,PTP,PWTH,PWRC           )
 !
-  CALL  TURB_VER_THERMO_CORR(KRR, KRRL, KRRI,                         &
+  CALL  TURB_VER_THERMO_CORR(KKA,KKU,KKL,KRR,KRRL,KRRI,               &
                         OCLOSE_OUT,OTURB_FLX,HTURBDIM,HTOM,           &
                         PIMPL,PEXPL,                                  &
-                        PTSTEP,                                       &
                         HFMFILE,HLUOUT,                               &
                         PDXX,PDYY,PDZZ,PDZX,PDZY,PDIRCOSZW,           &
                         PRHODJ,PTHVREF,                               &
@@ -488,10 +498,10 @@ END IF
 !*       7.   DIAGNOSTIC COMPUTATION OF THE 1D <W W> VARIANCE
 !             -----------------------------------------------
 !
-CALL  TURB_VER_DYN_FLUX(                                            &
+CALL  TURB_VER_DYN_FLUX(KKA,KKU,KKL,                                &
                       OCLOSE_OUT,OTURB_FLX,KRR,                     &
                       HTURBDIM,PIMPL,PEXPL,                         &
-                      PTSTEP,                                       &
+                      PTSTEP_UVW,                                   &
                       HFMFILE,HLUOUT,                               &
                       PDXX,PDYY,PDZZ,PDZX,PDZY,PDIRCOSZW,PZZ,       &
                       PCOSSLOPE,PSINSLOPE,                          &
@@ -509,21 +519,21 @@ CALL  TURB_VER_DYN_FLUX(                                            &
 !             -----------------------------------
 !
 IF (SIZE(PSVM,4)>0)                                                 &
-CALL  TURB_VER_SV_FLUX(                                             &
+CALL  TURB_VER_SV_FLUX(KKA,KKU,KKL,                                 &
                       OCLOSE_OUT,OTURB_FLX,HTURBDIM,                &
                       PIMPL,PEXPL,                                  &
-                      PTSTEP,                                       &
+                      PTSTEP_SV,                                    &
                       HFMFILE,HLUOUT,                               &
                       PDZZ,PDIRCOSZW,                               &
                       PRHODJ,PWM,                                   &
                       PSFSVM,PSFSVP,                                &
                       PSVM,                                         &
                       PTKEM,PLM,ZPSI_SV,                            &
-                      PRSVS                                         )
+                      PRSVS,PWSV                                    )
 !
 !
 IF (SIZE(PSVM,4)>0 .AND. LLES_CALL)                                 &
-CALL  TURB_VER_SV_CORR(KRR,KRRL,KRRI,                               &
+CALL  TURB_VER_SV_CORR(KKA,KKU,KKL,KRR,KRRL,KRRI,                               &
                       PDZZ,                                         &
                       PTHLM,PRM,PTHVREF,                            &
                       PLOCPEXNM,PATHETA,PAMOIST,PSRCM,ZPHI3,ZPSI3,  &

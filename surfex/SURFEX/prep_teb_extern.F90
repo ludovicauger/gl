@@ -1,28 +1,4 @@
-!   #########################
-    MODULE MODI_PREP_TEB_EXTERN
-!   #########################
-!
-INTERFACE
-!
-SUBROUTINE PREP_TEB_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,PFIELD)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
-CHARACTER(LEN=28),  INTENT(IN)  :: HFILE     ! name of file
-CHARACTER(LEN=6),   INTENT(IN)  :: HFILETYPE ! type of input file
-INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-REAL, POINTER, DIMENSION(:,:) :: PFIELD    ! field to interpolate horizontally
-!
-END SUBROUTINE PREP_TEB_EXTERN
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_TEB_EXTERN
-!     #################################################################################
+!     #########
 SUBROUTINE PREP_TEB_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,PFIELD)
 !     #################################################################################
 !
@@ -35,10 +11,11 @@ USE MODI_INTERP_GRID
 USE MODI_OPEN_AUX_IO_SURF
 USE MODI_CLOSE_AUX_IO_SURF
 USE MODI_TOWN_PRESENCE
+USE MODI_OLD_NAME
 !
 USE MODD_PREP,       ONLY : CINGRID_TYPE, CINTERP_TYPE
 USE MODD_PREP_TEB,   ONLY : XGRID_ROAD, XGRID_WALL, XGRID_ROOF, &
-                             XTI_BLD, XWS_ROOF, XWS_ROAD 
+                            XTI_BLD, XWS_ROOF, XWS_ROAD
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -72,7 +49,6 @@ INTEGER           :: INI            ! total 1D dimension
 !
 LOGICAL, DIMENSION(JPCOVER)          :: GCOVER ! flag to read the covers
 REAL,    DIMENSION(:,:), ALLOCATABLE :: ZCOVER ! cover fractions
-INTEGER                              :: JCOVER ! loop on covers
 LOGICAL                              :: GTEB      ! flag if TEB fields are present
 INTEGER                              :: IPATCH    ! number of soil temperature patches
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -85,8 +61,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !  These points will not be used during the horizontal interpolation step.
 !  Their value must be defined as XUNDEF.
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_EXTERN:PREP_TEB_EXTERN',0,ZHOOK_HANDLE)
-CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'FULL  ')
+IF (LHOOK) CALL DR_HOOK('PREP_TEB_EXTERN',0,ZHOOK_HANDLE)
+CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'TOWN  ')
 !
 !-------------------------------------------------------------------------------------
 !
@@ -140,17 +116,12 @@ ELSE
     END DO
     !
     !* reading of the cover to obtain the thickness of layers
-    YRECFM='COVER'
+    CALL OLD_NAME(HFILETYPE,'COVER_LIST      ',YRECFM)
     CALL READ_SURF(HFILETYPE,YRECFM,GCOVER(:),IRESP,HDIR='-')
     !
     ALLOCATE(ZCOVER(INI,JPCOVER))
-    ZCOVER=0.
-    DO JCOVER=1,JPCOVER
-     WRITE(YRECFM,'(A5,I3.3)') 'COVER',JCOVER
-     IF (GCOVER(JCOVER)) THEN
-       CALL READ_SURF(HFILETYPE,YRECFM,ZCOVER(:,JCOVER),IRESP,HDIR='A')
-     ENDIF
-    END DO
+    YRECFM='COVER'
+    CALL READ_SURF(HFILETYPE,YRECFM,ZCOVER(:,:),GCOVER,IRESP,HDIR='A')
     !
     ALLOCATE(ZD(INI,ILAYER))
     IF (HSURF=='T_ROAD') CALL CONVERT_COVER_TEB(ZCOVER,PD_ROAD=ZD)
@@ -271,7 +242,7 @@ END IF
 !              ---------
 !
 CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_EXTERN:PREP_TEB_EXTERN',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_TEB_EXTERN',1,ZHOOK_HANDLE)
 !
 !---------------------------------------------------------------------------------------
 !

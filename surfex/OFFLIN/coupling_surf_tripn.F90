@@ -1,7 +1,7 @@
 !######
 SUBROUTINE COUPLING_SURF_TRIP_n (HPROGRAM,KI,KSW,ORESTART,KYEAR,KMONTH,KTRIP, &
-                                  PTIME,PDURATION,PZENITH,PSW_BANDS,PEMIS,     &
-                                  PTSRAD,PDIR_ALB,PSCA_ALB                     ) 
+                                   PTIME,PDURATION,PZENITH,PSW_BANDS,PEMIS,     &
+                                   PTSRAD,PDIR_ALB,PSCA_ALB                     )  
 !###################################################################
 !
 !!****  *COUPLING_SURF_TRIP_n*  
@@ -27,17 +27,21 @@ SUBROUTINE COUPLING_SURF_TRIP_n (HPROGRAM,KI,KSW,ORESTART,KYEAR,KMONTH,KTRIP, &
 !*       0.     DECLARATIONS
 !               ------------
 !
-USE MODE_CONVERT
-USE MODE_COUPLING_VAR_ISBA_TRIP
+USE MODD_TRIP_GRID_n, ONLY : GMASK
+USE MODE_COUPLING_VAR_SFX_TRIP
 !
 USE MODI_GET_LUOUT
-USE MODI_GET_SURF_SIZE_n
 USE MODI_GET_CONF_ISBA_n
 USE MODI_GET_CONF_TRIP_n
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_TRIP_INTERFACE
+USE MODI_UPDATE_ESM_SURF_ATM_n
+!
+USE MODI_ABOR1_SFX
+USE MODI_GET_TRIP_SIZE_n
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -64,34 +68,16 @@ REAL,             DIMENSION(KI),  INTENT(OUT) :: PTSRAD    ! radiative temperatu
 !
 !*      0.2    declarations of local variables
 !
-LOGICAL, DIMENSION(:,:), ALLOCATABLE :: LMASK    ! Mask to convert TRIP variables into ISBA variables or the inverse
-!
-REAL, DIMENSION(:,:), ALLOCATABLE    :: ZDRAIN   ! Drainage for TRIP      
-REAL, DIMENSION(:,:), ALLOCATABLE    :: ZRUNOFF  ! Runoff for TRIP      
-REAL, DIMENSION(:,:), ALLOCATABLE    :: ZIFLOOD  ! Flood infiltration for TRIP      
-REAL, DIMENSION(:,:), ALLOCATABLE    :: ZEFLOOD ! Flood evaporation for TRIP       
-REAL, DIMENSION(:,:), ALLOCATABLE    :: ZPFLOOD  ! Flood interception for TRIP
-REAL, DIMENSION(:,:), ALLOCATABLE    :: ZTRIP_FFLOOD ! TRIP flooded fraction
-REAL, DIMENSION(:,:), ALLOCATABLE    :: ZTRIP_PIFLOOD! TRIP potential infiltration
-!
-REAL, DIMENSION(:), ALLOCATABLE      :: ZFFLOOD     ! Flooded fraction for ISBA
-REAL, DIMENSION(:), ALLOCATABLE      :: ZPIFLOOD    ! Flood potential infiltration for ISBA
-REAL, DIMENSION(:), ALLOCATABLE      :: ZCPL_DRAIN  ! Cumulative drainage from/to ISBA
-REAL, DIMENSION(:), ALLOCATABLE      :: ZCPL_RUNOFF ! Cumulative Runoff from/to ISBA
-REAL, DIMENSION(:), ALLOCATABLE      :: ZCPL_IFLOOD ! Cumulative infiltration from/to ISBA
-REAL, DIMENSION(:), ALLOCATABLE      :: ZCPL_EFLOOD! Cumulative evaporation from/to ISBA
-REAL, DIMENSION(:), ALLOCATABLE      :: ZCPL_PFLOOD ! Cumulative interception from/to ISBA
-!
 LOGICAL :: LTRIP
 LOGICAL :: LFLOOD
 !
 REAL    :: ZTSTEP_COUPLING
 !
-INTEGER :: INI
-INTEGER :: ILON
-INTEGER :: ILAT
-INTEGER :: ILUOUT
+INTEGER :: ILON  !TRIP lon dimension
+INTEGER :: ILAT  !TRIP lat dimension
+INTEGER :: INI   !TRIP total dimension
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER :: ILUOUT
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
@@ -108,132 +94,197 @@ IF (.NOT.LTRIP) RETURN
 !
 CALL GET_CONF_TRIP_n(PTSTEP_COUPLING=ZTSTEP_COUPLING)
 !
+!-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
+!
 IF(LTRIP.AND.MOD(PTIME,ZTSTEP_COUPLING) == 0)THEN
+!
+!-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 !
   KTRIP = KTRIP + 1
 !
-  CALL GET_SURF_SIZE_n('NATURE',INI)
   CALL GET_TRIP_SIZE_n(ILON,ILAT)
 !
-! * 2. Initialyse local variables
+  INI = ILON*ILAT
 !
-  ALLOCATE(LMASK   (ILON,ILAT))
-  ALLOCATE(ZDRAIN  (ILON,ILAT))
-  ALLOCATE(ZRUNOFF (ILON,ILAT))
-  ALLOCATE(ZIFLOOD (ILON,ILAT))
-  ALLOCATE(ZEFLOOD(ILON,ILAT))
-  ALLOCATE(ZPFLOOD (ILON,ILAT))  
-  ALLOCATE(ZCPL_DRAIN    (INI))
-  ALLOCATE(ZCPL_RUNOFF   (INI))
-  ZDRAIN      = 0.0
-  ZRUNOFF     = 0.0
-  ZIFLOOD     = 0.0
-  ZEFLOOD    = 0.0
-  ZPFLOOD     = 0.0
-  ZCPL_DRAIN  = 0.0
-  ZCPL_RUNOFF = 0.0
+  CALL COUPLING_SURF_TRIP_DIM(ILON,ILAT)
 !
-  IF(LFLOOD)THEN
-    ALLOCATE(ZTRIP_FFLOOD (ILON,ILAT))
-    ALLOCATE(ZTRIP_PIFLOOD(ILON,ILAT))
-    ALLOCATE(ZFFLOOD     (INI))
-    ALLOCATE(ZPIFLOOD    (INI))
-    ALLOCATE(ZCPL_IFLOOD (INI))
-    ALLOCATE(ZCPL_EFLOOD(INI))
-    ALLOCATE(ZCPL_PFLOOD (INI))
-    ZTRIP_FFLOOD  = 0.0
-    ZTRIP_PIFLOOD = 0.0
-    ZPIFLOOD      = 0.0
-    ZFFLOOD       = 0.0
-    ZCPL_IFLOOD   = 0.0
-    ZCPL_EFLOOD  = 0.0
-    ZCPL_PFLOOD   = 0.0
-  ELSE
-    ALLOCATE(ZTRIP_FFLOOD (0,0))
-    ALLOCATE(ZTRIP_PIFLOOD(0,0))
-    ALLOCATE(ZFFLOOD     (0))
-    ALLOCATE(ZPIFLOOD    (0))
-    ALLOCATE(ZCPL_IFLOOD (0))
-    ALLOCATE(ZCPL_EFLOOD(0))
-    ALLOCATE(ZCPL_PFLOOD (0))
-  ENDIF
+!-------------------------------------------------------------------------------
 !
-! * 3. Get ISBA variables for TRIP
+! * 2. Put TRIP variables into SURFEX if flooding scheme
 !
-  CALL GET_COUPLING_MASK_ISBA_TRIP_n(LMASK)
+  IF(LFLOOD) CALL COUPLING_SURF_TRIP_FLOOD(INI)
 !
-  CALL GET_COUPLING_VAR_ISBA_n(PDRAIN=ZCPL_DRAIN,PRUNOFF=ZCPL_RUNOFF)
-!
-  CALL CONVERT(ZCPL_RUNOFF,LMASK,ZRUNOFF)
-  CALL CONVERT(ZCPL_DRAIN ,LMASK,ZDRAIN )
-!
-  IF(LFLOOD)THEN
-!        
-    CALL GET_COUPLING_VAR_ISBA_n(PEFLOOD=ZCPL_EFLOOD,PPFLOOD=ZCPL_PFLOOD,PIFLOOD=ZCPL_IFLOOD)
-!  
-    CALL CONVERT(ZCPL_EFLOOD,LMASK,ZEFLOOD)
-    CALL CONVERT(ZCPL_PFLOOD ,LMASK,ZPFLOOD)
-    CALL CONVERT(ZCPL_IFLOOD ,LMASK,ZIFLOOD)
-!
-  ENDIF
-!
-! * 4. Call Trip coupling
-!
-  CALL TRIP_INTERFACE(ILUOUT,ILON,ILAT,ORESTART,KYEAR,KMONTH,KTRIP,    &
-                       PDURATION,ZRUNOFF,ZDRAIN,ZEFLOOD,ZPFLOOD,ZIFLOOD) 
-!
-! * 5. Put TRIP variables in ISBA dimenssion and reset cumulatives variables
-!
-  ZCPL_DRAIN  = 0.0
-  ZCPL_RUNOFF = 0.0
-!
-  CALL PUT_COUPLING_VAR_ISBA_n(PDRAIN=ZCPL_DRAIN,PRUNOFF=ZCPL_RUNOFF)
-!  
-  IF(LFLOOD)THEN
-!        
-    ZCPL_EFLOOD = 0.0
-    ZCPL_PFLOOD  = 0.0
-    ZCPL_IFLOOD  = 0.0
-!    
-    CALL GET_COUPLING_VAR_TRIP_n(ZTRIP_FFLOOD,ZTRIP_PIFLOOD)
-!
-    CALL UN_CONVERT(ZTRIP_FFLOOD ,LMASK,ZFFLOOD )
-    CALL UN_CONVERT(ZTRIP_PIFLOOD,LMASK,ZPIFLOOD)
-!
-    CALL PUT_COUPLING_VAR_ISBA_n(PFFLOOD=ZFFLOOD,       &
-                                  PPIFLOOD=ZPIFLOOD,     &
-                                  PEFLOOD=ZCPL_EFLOOD,   &
-                                  PPFLOOD=ZCPL_PFLOOD,   &
-                                  PIFLOOD=ZCPL_IFLOOD    ) 
-!
-! * 6. Update radiative properties with flooding
-!
-    CALL UPDATE_ESM_SURF_ATM_n(HPROGRAM, KI, KSW, PZENITH, PSW_BANDS,   &
-                                PTSRAD, PDIR_ALB, PSCA_ALB, PEMIS        ) 
-!
-  ENDIF
-!
-! * 5. Deallocate local variables
-!
-  DEALLOCATE(LMASK        )
-  DEALLOCATE(ZDRAIN       )
-  DEALLOCATE(ZRUNOFF      )
-  DEALLOCATE(ZCPL_DRAIN   )
-  DEALLOCATE(ZCPL_RUNOFF  )
-  DEALLOCATE(ZIFLOOD      )
-  DEALLOCATE(ZEFLOOD     )
-  DEALLOCATE(ZPFLOOD      )
-  DEALLOCATE(ZTRIP_FFLOOD )
-  DEALLOCATE(ZTRIP_PIFLOOD)
-  DEALLOCATE(ZFFLOOD      )
-  DEALLOCATE(ZPIFLOOD     )
-  DEALLOCATE(ZCPL_IFLOOD  )
-  DEALLOCATE(ZCPL_EFLOOD )
-  DEALLOCATE(ZCPL_PFLOOD  )
+!-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 !
 ENDIF
+!
 IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_TRIP_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
+CONTAINS
+!
+SUBROUTINE COUPLING_SURF_TRIP_DIM(KLON,KLAT)
+!
+INTEGER, INTENT(IN) :: KLON
+INTEGER, INTENT(IN) :: KLAT
+!
+! 2D LAT/LON Dimension
+!
+REAL, DIMENSION(KLON,KLAT)    :: Z2D_DRAIN       ! Drainage for TRIP (kg/m2)      
+REAL, DIMENSION(KLON,KLAT)    :: Z2D_RUNOFF      ! Runoff for TRIP (kg/m2)   
+REAL, DIMENSION(KLON,KLAT)    :: Z2D_SRC_FLOOD   ! Flood source budget for TRIP (kg/m2)
+!
+! 1D TRIP Dimension
+!
+REAL, DIMENSION(KLON*KLAT)    :: ZTRIP_DRAIN     ! Cumulative drainage for TRIP (kg)
+REAL, DIMENSION(KLON*KLAT)    :: ZTRIP_RUNOFF    ! Cumulative Runoff for TRIP (kg)
+REAL, DIMENSION(KLON*KLAT)    :: ZTRIP_SRC_FLOOD ! Cumulative flood budget for TRIP (kg)
+!
+! 1D SFX Dimension
+!
+REAL, DIMENSION(KI)    :: ZSFX_DRAIN     ! Cumulative drainage from ISBA (kg)
+REAL, DIMENSION(KI)    :: ZSFX_RUNOFF    ! Cumulative Runoff from ISBA (kg)
+REAL, DIMENSION(KI)    :: ZSFX_SRC_FLOOD ! Cumulative flood budget from ISBA (kg)
+!
+INTEGER :: I,J,ICOUNT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
+IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_TRIP_N:COUPLING_SURF_TRIP_DIM',0,ZHOOK_HANDLE)
+!
+!-------------------------------------------------------------------------------  
+!
+! * 1. Initialyse local variables
+!
+! 2D LAT/LON Dimension
+!
+Z2D_DRAIN    (:,:) = 0.0
+Z2D_RUNOFF   (:,:) = 0.0
+Z2D_SRC_FLOOD(:,:) = 0.0
+!
+! 1D TRIP Dimension
+! 
+ZTRIP_DRAIN    (:) = 0.0
+ZTRIP_RUNOFF   (:) = 0.0
+ZTRIP_SRC_FLOOD(:) = 0.0
+! 
+ZSFX_DRAIN    (:) = 0.0
+ZSFX_RUNOFF   (:) = 0.0
+ZSFX_SRC_FLOOD(:) = 0.0
+!
+!-------------------------------------------------------------------------------
+!
+! * 2. Get SURFEX variables for TRIP in kg
+!
+CALL GET_COUPLING_VAR_SFX_n(LFLOOD,ZSFX_DRAIN(:),ZSFX_RUNOFF(:),ZSFX_SRC_FLOOD(:))
+!
+!-------------------------------------------------------------------------------
+!
+! * 3. Interpolation from SFX grid to TRIP grid (kg)
+!
+IF(KI==INI)THEN
+  ZTRIP_RUNOFF   (:)=ZSFX_RUNOFF   (:)
+  ZTRIP_DRAIN    (:)=ZSFX_DRAIN    (:)
+  IF(LFLOOD)THEN
+    ZTRIP_SRC_FLOOD(:)=ZSFX_SRC_FLOOD(:)   
+  ENDIF
+ELSE
+  CALL ABOR1_SFX('COUPLING_SURF_TRIPN: TRIP and SFX are not on the same grid')
+ENDIF
+!
+! 2d lat/lon TRIP grid array
+!
+ICOUNT=0
+DO J=1,KLAT
+  DO I=1,KLON
+    ICOUNT=ICOUNT+1
+      IF(.NOT.GMASK(I,J))CYCLE
+      Z2D_RUNOFF   (I,J)= ZTRIP_RUNOFF   (ICOUNT)
+      Z2D_DRAIN    (I,J)= ZTRIP_DRAIN    (ICOUNT)
+   ENDDO
+ENDDO
+!
+IF(LFLOOD)THEN
+  ICOUNT=0
+  DO J=1,KLAT
+    DO I=1,KLON
+      ICOUNT=ICOUNT+1
+      IF(.NOT.GMASK(I,J))CYCLE
+      Z2D_SRC_FLOOD(I,J)= ZTRIP_SRC_FLOOD(ICOUNT)
+    ENDDO
+  ENDDO
+ENDIF
+!
+! Mass conservation
+!
+!
+!-------------------------------------------------------------------------------
+!
+! * 5. Call Trip coupling
+!
+CALL TRIP_INTERFACE(ILUOUT,ILON,ILAT,ORESTART,KYEAR,KMONTH,KTRIP,PDURATION,&
+                      Z2D_RUNOFF(:,:),Z2D_DRAIN(:,:),Z2D_SRC_FLOOD(:,:)      )
+!
+IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_TRIP_N:COUPLING_SURF_TRIP_DIM',1,ZHOOK_HANDLE)
+!
+END SUBROUTINE COUPLING_SURF_TRIP_DIM
+!
+!
+SUBROUTINE COUPLING_SURF_TRIP_FLOOD(KNI)
+!
+INTEGER, INTENT(IN) :: KNI
+!
+REAL, DIMENSION(KNI) :: ZTRIP_FFLOOD       ! Flooded fraction from TRIP (-)
+REAL, DIMENSION(KNI) :: ZTRIP_PIFLOOD     ! Flood potential infiltration from TRIP (kg)
+!
+REAL, DIMENSION(KI)    :: ZSFX_FFLOOD    ! Flooded fraction for ISBA (-)
+REAL, DIMENSION(KI)    :: ZSFX_PIFLOOD   ! Flood potential infiltration for ISBA (kg)
+!    
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
+IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_TRIP_N:COUPLING_SURF_TRIP_FLOOD',0,ZHOOK_HANDLE)
+!
+ZTRIP_PIFLOOD      (:) = 0.0
+ZTRIP_FFLOOD       (:) = 0.0
+!
+ZSFX_FFLOOD   (:) = 0.0
+ZSFX_PIFLOOD  (:) = 0.0
+!   
+!   TRIP dimension INI in kg
+CALL GET_COUPLING_VAR_TRIP_n(ZTRIP_FFLOOD(:),ZTRIP_PIFLOOD(:))
+!
+!   Interpolation from TRIP grid to SFX grid in kg
+IF(KI==KNI)THEN
+  ZSFX_FFLOOD (:) = ZTRIP_FFLOOD (:)
+  ZSFX_PIFLOOD(:) = ZTRIP_PIFLOOD(:)
+ELSE
+  CALL ABOR1_SFX('COUPLING_SURF_TRIPN: TRIP and SFX are not on the same grid')
+ENDIF
+!
+!   Mass conservation
+!   
+!
+!   Put into SFX
+!
+WHERE(ZSFX_FFLOOD (:)<0.01)
+  ZSFX_FFLOOD (:)=0.0
+  ZSFX_PIFLOOD(:)=0.0
+ENDWHERE
+!
+CALL PUT_COUPLING_VAR_SFX_n(ZSFX_FFLOOD,ZSFX_PIFLOOD)
+!
+!-------------------------------------------------------------------------------
+!
+! * 8. Update radiative properties with flooding
+!
+CALL UPDATE_ESM_SURF_ATM_n(HPROGRAM, KI, KSW, PZENITH, PSW_BANDS,   &
+                           PTSRAD, PDIR_ALB, PSCA_ALB, PEMIS        )
+!
+IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_TRIP_N:COUPLING_SURF_TRIP_FLOOD',1,ZHOOK_HANDLE)
+!
+END SUBROUTINE COUPLING_SURF_TRIP_FLOOD
+!
 !-------------------------------------------------------------------------------
 END SUBROUTINE COUPLING_SURF_TRIP_n

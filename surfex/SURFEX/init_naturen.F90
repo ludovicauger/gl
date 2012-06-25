@@ -1,12 +1,12 @@
 !     #############################################################
-      SUBROUTINE INIT_NATURE_n  (HPROGRAM,HINIT,                            &
-                                  KI,KSV,KSW,                                &
-                                  HSV,PCO2,PRHOA,                            &
-                                  PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
-                                  PEMIS,PTSRAD,                              &
-                                  KYEAR, KMONTH,KDAY, PTIME,                 &
-                                  HATMFILE,HATMFILETYPE,                     &
-                                  HTEST                                      ) 
+      SUBROUTINE INIT_NATURE_n  (HPROGRAM,HINIT,OLAND_USE,                    &
+                                   KI,KSV,KSW,                                &
+                                   HSV,PCO2,PRHOA,                            &
+                                   PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
+                                   PEMIS,PTSRAD,                              &
+                                   KYEAR, KMONTH,KDAY, PTIME,                 &
+                                   HATMFILE,HATMFILETYPE,                     &
+                                   HTEST                                      )  
 !     #############################################################
 !
 !!****  *INIT_NATURE_n* - routine to choose initialization of vegetation scheme
@@ -47,8 +47,13 @@ USE MODD_SURF_ATM_n, ONLY : CNATURE
 USE MODD_CSTS,       ONLY : XTT
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_INIT_IDEAL_FLUX
+!
+USE MODI_INIT_ISBA_n
 !
 IMPLICIT NONE
 !
@@ -58,6 +63,7 @@ IMPLICIT NONE
 !
 CHARACTER(LEN=6),                 INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
 CHARACTER(LEN=3),                 INTENT(IN)  :: HINIT     ! choice of fields to initialize
+LOGICAL,                          INTENT(IN)  :: OLAND_USE ! 
 INTEGER,                          INTENT(IN)  :: KI        ! number of points
 INTEGER,                          INTENT(IN)  :: KSV       ! number of scalars
 INTEGER,                          INTENT(IN)  :: KSW       ! number of short-wave spectral bands
@@ -99,14 +105,14 @@ IF (CNATURE=='NONE  ') THEN
   PTSRAD  =XTT
 ELSE IF (CNATURE=='FLUX  ') THEN
   CALL INIT_IDEAL_FLUX(HPROGRAM,HINIT,KI,KSV,KSW,HSV,PCO2,PRHOA,     &
-                          PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,  &
-                          PEMIS,PTSRAD,'OK'                           ) 
+                           PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,  &
+                           PEMIS,PTSRAD,'OK'                           )  
 ELSE IF (CNATURE=='ISBA  ' .OR. CNATURE=='TSZ0') THEN
-  CALL INIT_ISBA_n(HPROGRAM,HINIT,KI,KSV,KSW,HSV,PCO2,PRHOA,     &
-                    PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,    &
-                    PEMIS,PTSRAD,                                 &
-                    KYEAR,KMONTH,KDAY,PTIME,HATMFILE,HATMFILETYPE,&
-                    'OK'                                          ) 
+  CALL INIT_ISBA_n(HPROGRAM,HINIT,OLAND_USE,KI,KSV,KSW,HSV,PCO2,PRHOA,     &
+                     PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,    &
+                     PEMIS,PTSRAD,                                 &
+                     KYEAR,KMONTH,KDAY,PTIME,HATMFILE,HATMFILETYPE,&
+                     'OK'                                          )  
 END IF
 IF (LHOOK) CALL DR_HOOK('INIT_NATURE_N',1,ZHOOK_HANDLE)
 !

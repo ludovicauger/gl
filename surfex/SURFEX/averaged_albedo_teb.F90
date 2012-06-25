@@ -1,55 +1,13 @@
-!     #####################################
-      MODULE MODI_AVERAGED_ALBEDO_TEB
-!     #####################################
-INTERFACE
+!     #########
       SUBROUTINE AVERAGED_ALBEDO_TEB(PZENITH,                      &
-                      PBLD, PGARDEN, PROAD,                         &
-                      PWALL_O_HOR, PCAN_HW_RATIO,                   &
-                      PALB_ROOF,                                    &
-                      PALB_ROAD, PSVF_ROAD,                         &
-                      PALB_WALL, PSVF_WALL,                         &
-                      PALB_GARDEN, PSVF_GARDEN,                     &
-                      TSNOW_ROOF, TSNOW_ROAD,                       &
-                      PDIR_ALB_TOWN, PSCA_ALB_TOWN                  ) 
-!
-USE MODD_TYPE_SNOW
-
-REAL, DIMENSION(:), INTENT(IN) :: PZENITH      ! zenithal solar angle
-!
-REAL, DIMENSION(:), INTENT(IN) :: PBLD         ! building fraction
-REAL, DIMENSION(:), INTENT(IN) :: PGARDEN      ! grenn area fraction
-REAL, DIMENSION(:), INTENT(IN) :: PROAD        ! road fraction
-REAL, DIMENSION(:), INTENT(IN) :: PWALL_O_HOR  ! vertical surf. / horizontal surf.
-REAL, DIMENSION(:), INTENT(IN) :: PSVF_ROAD    ! sky-view-factor from roads
-REAL, DIMENSION(:), INTENT(IN) :: PSVF_WALL    ! sky-view-factor from walls
-REAL, DIMENSION(:), INTENT(IN) :: PSVF_GARDEN  ! sky-view-factor from green areas
-REAL, DIMENSION(:), INTENT(IN) :: PCAN_HW_RATIO! canyon height/width ratio
-!
-REAL, DIMENSION(:), INTENT(IN) :: PALB_ROOF    ! roof albedo
-REAL, DIMENSION(:), INTENT(IN) :: PALB_ROAD    ! road albedo
-REAL, DIMENSION(:), INTENT(IN) :: PALB_WALL    ! wall albedo
-REAL, DIMENSION(:), INTENT(IN) :: PALB_GARDEN  ! green area albedo
-TYPE(SURF_SNOW),    INTENT(IN) :: TSNOW_ROOF   ! snow on roofs
-TYPE(SURF_SNOW),    INTENT(IN) :: TSNOW_ROAD   ! snow on roads
-!
-REAL, DIMENSION(:), INTENT(OUT):: PDIR_ALB_TOWN ! direct albedo
-REAL, DIMENSION(:), INTENT(OUT):: PSCA_ALB_TOWN ! diffuse albedo
-!
-!
-END SUBROUTINE AVERAGED_ALBEDO_TEB
-END INTERFACE
-END MODULE MODI_AVERAGED_ALBEDO_TEB
-!
-!     ###################################################
-      SUBROUTINE AVERAGED_ALBEDO_TEB(PZENITH,                      &
-                      PBLD, PGARDEN, PROAD,                         &
-                      PWALL_O_HOR, PCAN_HW_RATIO,                   &
-                      PALB_ROOF,                                    &
-                      PALB_ROAD, PSVF_ROAD,                         &
-                      PALB_WALL, PSVF_WALL,                         &
-                      PALB_GARDEN, PSVF_GARDEN,                     &
-                      TSNOW_ROOF, TSNOW_ROAD,                       &
-                      PDIR_ALB_TOWN, PSCA_ALB_TOWN                  ) 
+                       PBLD, PGARDEN, PROAD,                         &
+                       PWALL_O_HOR, PCAN_HW_RATIO,                   &
+                       PALB_ROOF,                                    &
+                       PALB_ROAD, PSVF_ROAD,                         &
+                       PALB_WALL, PSVF_WALL,                         &
+                       PALB_GARDEN, PSVF_GARDEN,                     &
+                       TSNOW_ROOF, TSNOW_ROAD,                       &
+                       PDIR_ALB_TOWN, PSCA_ALB_TOWN                  )  
 !     ###################################################
 !
 !!**** *AVERAGED_ALBEDO_TEB* computes averaged albedo for TEB scheme
@@ -88,6 +46,7 @@ USE MODD_TYPE_SNOW
 !
 USE MODI_URBAN_SOLAR_ABS
 USE MODE_SURF_SNOW_FRAC
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -151,7 +110,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !* snow fractions
 !  --------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_AVERAGED_ALBEDO_TEB:AVERAGED_ALBEDO_TEB',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('AVERAGED_ALBEDO_TEB',0,ZHOOK_HANDLE)
 GMASK(:) = .FALSE.
 CALL SNOW_FRAC_ROAD(TSNOW_ROAD%WSNOW(:,1,1),GMASK,ZDN_ROAD,ZDF_ROAD)
 CALL SNOW_FRAC_ROOF(TSNOW_ROOF%WSNOW(:,1,1),GMASK,ZDN_ROOF,ZDF_ROOF)
@@ -164,22 +123,22 @@ ZDIR_SW=1.
 ZSCA_SW=1.
 !
 CALL URBAN_SOLAR_ABS(ZDIR_SW, ZSCA_SW, PZENITH,                    &
-                      PBLD, PGARDEN, PROAD,                         &
-                      PWALL_O_HOR, PCAN_HW_RATIO,                   &
-                      PALB_ROOF,                                    &
-                      PALB_ROAD, PSVF_ROAD, PALB_WALL, PSVF_WALL,   &
-                      PALB_GARDEN, PSVF_GARDEN,                     &
-                      TSNOW_ROOF%ALB(:,1), TSNOW_ROAD%ALB(:,1),     &
-                      ZDN_ROOF, ZDF_ROOF, ZDN_ROAD, ZDF_ROAD,       &
-                      ZABS_SW_ROOF, ZABS_SW_ROAD, ZABS_SW_WALL,     &
-                      ZABS_SW_GARDEN,                               &
-                      ZABS_SW_SNOW_ROOF, ZABS_SW_SNOW_ROAD,         &
-                      ZREC_SW_ROAD,  ZREC_SW_SNOW_ROAD,             &
-                      ZREC_SW_WALL,                                 &
-                      ZREC_SW_GARDEN,                               &
-                      PDIR_ALB_TOWN, PSCA_ALB_TOWN,                 &
-                      ZSW_RAD_GARDEN                                ) 
-IF (LHOOK) CALL DR_HOOK('MODI_AVERAGED_ALBEDO_TEB:AVERAGED_ALBEDO_TEB',1,ZHOOK_HANDLE)
+                       PBLD, PGARDEN, PROAD,                         &
+                       PWALL_O_HOR, PCAN_HW_RATIO,                   &
+                       PALB_ROOF,                                    &
+                       PALB_ROAD, PSVF_ROAD, PALB_WALL, PSVF_WALL,   &
+                       PALB_GARDEN, PSVF_GARDEN,                     &
+                       TSNOW_ROOF%ALB(:,1), TSNOW_ROAD%ALB(:,1),     &
+                       ZDN_ROOF, ZDF_ROOF, ZDN_ROAD, ZDF_ROAD,       &
+                       ZABS_SW_ROOF, ZABS_SW_ROAD, ZABS_SW_WALL,     &
+                       ZABS_SW_GARDEN,                               &
+                       ZABS_SW_SNOW_ROOF, ZABS_SW_SNOW_ROAD,         &
+                       ZREC_SW_ROAD,  ZREC_SW_SNOW_ROAD,             &
+                       ZREC_SW_WALL,                                 &
+                       ZREC_SW_GARDEN,                               &
+                       PDIR_ALB_TOWN, PSCA_ALB_TOWN,                 &
+                       ZSW_RAD_GARDEN                                )  
+IF (LHOOK) CALL DR_HOOK('AVERAGED_ALBEDO_TEB',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

@@ -1,26 +1,4 @@
-MODULE MODI_INIT_IO_SURF_TXT_n
-
-INTERFACE 
-
-!######################
-SUBROUTINE INIT_IO_SURF_TXT_n(HMASK,HACTION)
-!######################
-!
-IMPLICIT NONE
-CHARACTER(LEN=6),  INTENT(IN)  :: HMASK    
-CHARACTER(LEN=5),  INTENT(IN)  :: HACTION
-
-END SUBROUTINE INIT_IO_SURF_TXT_n
-
-   END INTERFACE
-
-END MODULE MODI_INIT_IO_SURF_TXT_n
-
-!---------------------------------------------------
-!---------------------------------------------------
-!---------------------------------------------------
-!---------------------------------------------------
-!     ######################
+!     #########
       SUBROUTINE INIT_IO_SURF_TXT_n(HMASK,HACTION)
 !     ######################
 !
@@ -53,40 +31,38 @@ END MODULE MODI_INIT_IO_SURF_TXT_n
 !             ------------
 !
 !
-USE MODD_IO_SURF_TXT,ONLY:NMASK, NFULL, CMASK
+USE MODD_IO_SURF_TXT, ONLY : NMASK, NFULL, CMASK
 USE MODI_GET_LUOUT
-USE MODI_READ_SURF
+USE MODI_INIT_IO_SURF_MASK_n
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_GET_DIM_FULL_n
+!
+USE MODI_GET_TYPE_DIM_n
 !
 IMPLICIT NONE
 !
 CHARACTER(LEN=6),  INTENT(IN)  :: HMASK    
 CHARACTER(LEN=5),  INTENT(IN)  :: HACTION    
 !
-INTEGER, DIMENSION(:),POINTER  :: IMASK
 INTEGER                        :: ILU,IRET, IL, ILUOUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !------------------------------------------------------------------------------
-!
-IF (LHOOK) CALL DR_HOOK('MODI_INIT_IO_SURF_TXT_N:INIT_IO_SURF_TXT_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_TXT_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT('TEXTE ',ILUOUT)
-
+!
 CALL GET_DIM_FULL_n(NFULL)
-
+!
 IL = NFULL
-
+!
 CALL GET_TYPE_DIM_n(HMASK,IL)
-ALLOCATE(IMASK(IL))
-CALL GET_SURF_MASK_n(HMASK,IL,IMASK,NFULL,ILUOUT)
-
-ALLOCATE(NMASK(SIZE(IMASK)))
-NMASK(:)=IMASK(:)
-DEALLOCATE(IMASK)
+!
+CALL INIT_IO_SURF_MASK_n(HMASK, IL, ILUOUT, NFULL, NMASK)
 !
 CMASK = HMASK
-IF (LHOOK) CALL DR_HOOK('MODI_INIT_IO_SURF_TXT_N:INIT_IO_SURF_TXT_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_TXT_N',1,ZHOOK_HANDLE)
 !------------------------------------------------------------------------------
 !
 END SUBROUTINE INIT_IO_SURF_TXT_n

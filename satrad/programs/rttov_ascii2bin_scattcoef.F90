@@ -132,6 +132,7 @@ PROGRAM rttov_ascii2bin_scattcoef
   If( io_status /= 0 ) Then
      Write( errMessage, '( "write IO error")' )
      Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
+     Call abort
   Else
      Write( errMessage, '( "end of write scatt coefficient")' ) 
      Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)

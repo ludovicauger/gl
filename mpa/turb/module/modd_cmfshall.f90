@@ -52,6 +52,9 @@ REAL,SAVE          :: XTAUSIGMF
 REAL,SAVE          :: XPRES_UV    ! coefficient for pressure term in wind
                                   ! mixing
 
+REAL,SAVE          :: XALPHA_MF   ! coefficient for cloudy fraction
+REAL,SAVE          :: XSIGMA_MF   ! coefficient for sigma computation
+
 REAL,SAVE          :: XFRAC_UP_MAX! maximum Updraft fraction
 !
 END MODULE MODD_CMFSHALL

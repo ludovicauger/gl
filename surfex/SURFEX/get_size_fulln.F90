@@ -1,19 +1,4 @@
-!     #########################
-      MODULE MODI_GET_SIZE_FULL_n
-!     #########################
-INTERFACE
-      SUBROUTINE GET_SIZE_FULL_n(HPROGRAM,KDIM_FULL,KSIZE_FULL)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
-INTEGER         ,  INTENT(IN)  :: KDIM_FULL  ! total number of points
-INTEGER         ,  INTENT(OUT) :: KSIZE_FULL ! total number of points on this proc
-!
-END SUBROUTINE GET_SIZE_FULL_n
-!
-END INTERFACE
-END MODULE MODI_GET_SIZE_FULL_n
-!
-!     #######################################################
+!     #########
       SUBROUTINE GET_SIZE_FULL_n(HPROGRAM,KDIM_FULL,KSIZE_FULL)
 !     #######################################################
 !
@@ -48,6 +33,8 @@ END MODULE MODI_GET_SIZE_FULL_n
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE MODD_SURF_PAR,   ONLY : NUNDEF
+USE MODD_SURF_ATM_n, ONLY : NSIZE_FULL
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -67,19 +54,29 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_GET_SIZE_FULL_N:GET_SIZE_FULL_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_SIZE_FULL_N',0,ZHOOK_HANDLE)
 IF (HPROGRAM=='MESONH') THEN
+#ifdef MNH
   CALL MNHGET_SIZE_FULL_n(HPROGRAM,KDIM_FULL,KSIZE_FULL)
+#endif
 END IF
 !
 IF (HPROGRAM=='OFFLIN' .OR. HPROGRAM=='ASCII ' .OR. HPROGRAM=='FA    ' .OR. HPROGRAM=='LFI   ') THEN
-   KSIZE_FULL = KDIM_FULL
+#ifdef OL
+  IF (NSIZE_FULL/=NUNDEF .AND. NSIZE_FULL/=0) THEN
+    KSIZE_FULL = NSIZE_FULL
+  ELSE
+    KSIZE_FULL = KDIM_FULL
+  END IF
+#endif
 ENDIF
 !
 IF (HPROGRAM=='AROME ' ) THEN
+#ifdef ARO
   CALL AROGET_SIZE_FULL_n(HPROGRAM,KDIM_FULL,KSIZE_FULL)
+#endif
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_GET_SIZE_FULL_N:GET_SIZE_FULL_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_SIZE_FULL_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

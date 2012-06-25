@@ -1,6 +1,6 @@
-SUBROUTINE LACDYNTL(CDCONF,KST,KPROF,PDT,&
- & PSLHDA,PSLHDD0,PGM,PRCORI,POROG,POROGL,POROGM,&
- & PGFL,PRE0,PRDELP0,PCTY0,PSGRTL,PSGRTM,PATND,&
+SUBROUTINE LACDYNTL(KST,KPROF,PBETADT,PDT,PSLHDA,PSLHDD0,&
+ & YDGSGEOM,YDOROG,POROGL,POROGM,&
+ & PGFL,PRE0,PRDELP0,PCTY0,PATND,&
  & PGMV,PGMVS,PB1,PB2,PGMVT1,PGMVT1S, &
  & PGFL5,PRE5,PRDELP5,PCTY5,PGMV5,PGMV5S,PB15)  
 
@@ -30,26 +30,23 @@ SUBROUTINE LACDYNTL(CDCONF,KST,KPROF,PDT,&
 !        --------------------
 
 !        INPUT:      ('5' for corresponding trajectory variables)
-!          CDCONF  - configuration.
 !          KST     - first element of work.
 !          KPROF   - depth of work.
+!          PBETADT - BETADT or 0 according to configuration.
 !          PDT     - For a leap-frog scheme (three time level scheme):
 !                     'dt' at the first time-step, '2 dt' otherwise.
 !                    For a 2TL SL scheme: timestep 'dt'.
 !          PSLHDA  - Scaling factor of the deformation in f(d) function
 !                    (including the model resolution correction)
 !          PSLHDD0 - Treshold for deformation tensor enhancement
-!          PGM     - mapping factor.
-!          PRCORI  - Coriolis parameter "f = 2 Omega sin(theta)".
-!          POROG   - surface orography.
+!          YDGSGEOM  - structure for geographical sphere horizontal geometry
+!          YDOROG    - structure for orography
 !          POROGL  - zonal component of the orography gradient.
 !          POROGM  - meridian component of the orography gradient.
 !          PGFL    - GFL variables at full levels.
 !          PRE0    - hydrostatic pressure "prehyd" at half levels at t.
 !          PRDELP0 - 1/(pressure depth of layers) at t.
 !          PCTY0   - contains vertical velocities, vertical integral of divergence at t.
-!          PSGRTL  - zonal component of the pressure force term (grad(phi)+RT grad(p)).
-!          PSGRTM  - meridian component of the pressure force term.
 !          PATND   - adiabatic Lagrangian tendencies.
 
 !        INPUT/OUTPUT:   ('5' for corresponding trajectory variables)
@@ -83,8 +80,6 @@ SUBROUTINE LACDYNTL(CDCONF,KST,KPROF,PDT,&
 
 !     Modifications.
 !     --------------
-!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!   R. El Khatib : 01-08-07 Pruning options
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   K.Yessad      19-Aug-2004 Correct some intent attributes (PDT,PGFL).
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
@@ -93,6 +88,7 @@ SUBROUTINE LACDYNTL(CDCONF,KST,KPROF,PDT,&
 !   K.Yessad (Aug 2009): remove NTRSLTYPE/=2 cases
 !   K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP_TL.
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!   K. Yessad (Dec 2011): various contributions.
 !  ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -103,29 +99,27 @@ USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFLSA    ,NFLEN
 USE YOMSC2   , ONLY : NFLDSLB2 ,NFLDSLB1 ,NFLDSLB15
 USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT5      ,YT1
 USE YOM_YGFL , ONLY : YGFL
+USE YOMGC    , ONLY : TGSGEOM  ,TOROG
 USE INTDYN_MOD,ONLY : YYTTND   ,YYTCTY5  ,YYTCTY0
 
 !  ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBETADT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDA(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDD0(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA)
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+TYPE(TOROG)       ,INTENT(IN)    :: YDOROG
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCTY0(NPROMA,0:NFLEVG,YYTCTY0%NDIM)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTL(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PATND(NPROMA,NFLEVG,YYTTND%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
@@ -153,7 +147,7 @@ REAL(KIND=JPRB) :: ZSDIV0(NPROMA)
 
 LOGICAL :: LL2TLFF1
 
-REAL(KIND=JPRB) :: ZBETA, ZBT, ZDTS2, ZESGM, ZESGP
+REAL(KIND=JPRB) :: ZBT, ZDTS2, ZESGM, ZESGP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -177,15 +171,15 @@ IF (LHOOK) CALL DR_HOOK('LACDYNTL',0,ZHOOK_HANDLE)
 
 ! Remark: T/L of LASURE is not needed
 
-CALL LASURE(CDCONF,KST,KPROF,PDT,PGM,&
- & ZDTS2,ZBETA,ZBT,LL2TLFF1,ZBDT,ZREDIV,ZESGP,ZESGM)  
+CALL LASURE(KST,KPROF,PBETADT,PDT,YDGSGEOM,&
+ & ZDTS2,ZBT,LL2TLFF1,ZBDT,ZREDIV,ZESGP,ZESGM)  
 
 !     ------------------------------------------------------------------
 
 !*       2.    COMPUTATION OF THE LINEAR TERMS FOR SEMI-IMPLICIT SCHEME.
 !              ---------------------------------------------------------
 
-CALL LASSIETL(KST,KPROF,PRCORI,PGMV,PGMVS,PGFL, &
+CALL LASSIETL(KST,KPROF,YDGSGEOM%RCORI,PGMV,PGMVS,PGFL, &
  & ZSDIV0,ZTOD0,ZGAGT0L,ZGAGT0M,PGMV5,PGFL5)  
 
 !     ------------------------------------------------------------------
@@ -193,8 +187,8 @@ CALL LASSIETL(KST,KPROF,PRCORI,PGMV,PGMVS,PGFL, &
 !*       3.    COMPUTATION OF THE WIND COMPONENTS NECESSARY FOR SL TRAJECTORY.
 !              ---------------------------------------------------------------
 
-CALL LAVENTTL(KST,KPROF,LL2TLFF1,PSGRTL,PSGRTM,ZDTS2,PRCORI,&
- & PRDELP0,PCTY0(1,0,YYTCTY0%M_EVEL),PGMV,PB1,PB2,PRDELP5,PCTY5(1,0,YYTCTY5%M_EVEL))
+CALL LAVENTTL(KST,KPROF,LL2TLFF1,ZDTS2,&
+ & PRDELP0,PCTY0(1,0,YYTCTY0%M_EVEL),PATND,PGMV,PB1,PB2,PRDELP5,PCTY5(1,0,YYTCTY5%M_EVEL))
 
 !     ------------------------------------------------------------------
 
@@ -202,8 +196,8 @@ CALL LAVENTTL(KST,KPROF,LL2TLFF1,PSGRTL,PSGRTM,ZDTS2,PRCORI,&
 !              ------------------------------------------------------
 
 CALL LATTEXTL(KST,KPROF,ZDTS2,ZBT,ZBDT,ZESGP,ZESGM,&
- & PRCORI,POROG,POROGL,POROGM,&
- & ZGAGT0L,ZGAGT0M,ZTOD0,PSGRTL,PSGRTM,PRDELP0,PCTY0(1,0,YYTCTY0%M_EVEL),&
+ & YDGSGEOM,YDOROG,POROGL,POROGM,&
+ & ZGAGT0L,ZGAGT0M,ZTOD0,PRDELP0,PCTY0(1,0,YYTCTY0%M_EVEL),&
  & PGFL,PATND,PGMV,PGMVT1,PB1,PB2,&
  & PRDELP5,PCTY5(1,0,YYTCTY5%M_EVEL))
 
@@ -213,7 +207,7 @@ CALL LATTEXTL(KST,KPROF,ZDTS2,ZBT,ZBDT,ZESGP,ZESGM,&
 !              ------------------------------------------------------
 
 CALL LATTESTL(KST,KPROF,ZDTS2,ZBDT,ZESGP,ZESGM,&
- & POROG,POROGL,POROGM,ZSDIV0,PCTY0(1,0,YYTCTY0%M_PSDVBC),PRE0,PGMVS,&
+ & POROGL,POROGM,ZSDIV0,PCTY0(1,0,YYTCTY0%M_PSDVBC),PRE0,PGMVS,&
  & PGMV,PGMVT1S,PB1,PB2, &
  & PCTY5(1,0,YYTCTY5%M_PSDVBC),PRE5,PGMV5,PGMV5S)
 

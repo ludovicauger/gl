@@ -1,23 +1,4 @@
-!     ########################
-      MODULE MODI_PGD_OROGRAPHY
-!     ########################
-INTERFACE
-      SUBROUTINE PGD_OROGRAPHY(HPROGRAM,PSEA,PWATER,HFILE,HFILETYPE,OZS)
-      
-!
-CHARACTER(LEN=6),     INTENT(IN)  :: HPROGRAM ! program calling
-REAL, DIMENSION(:),   INTENT(IN)  :: PSEA     ! sea  fraction
-REAL, DIMENSION(:),   INTENT(IN)  :: PWATER   ! lake fraction
-CHARACTER(LEN=28),    INTENT(IN)  :: HFILE    ! atmospheric file name
-CHARACTER(LEN=6),     INTENT(IN)  :: HFILETYPE! atmospheric file type
-LOGICAL,              INTENT(IN)  :: OZS      ! .true. if orography is imposed by atm. model
-!
-END SUBROUTINE PGD_OROGRAPHY
-END INTERFACE
-END MODULE MODI_PGD_OROGRAPHY
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE PGD_OROGRAPHY(HPROGRAM,PSEA,PWATER,HFILE,HFILETYPE,OZS)
 !     ##############################################################
 !
@@ -59,9 +40,9 @@ USE MODD_PGD_GRID,       ONLY : NL, CGRID, XGRID_PAR
 USE MODD_PGDWORK,        ONLY : XSUMVAL, XSUMVAL2, NSIZE, XSSQO, LSSQO, NSSO
 USE MODD_SURF_ATM_n,     ONLY : XZS
 USE MODD_SURF_ATM_SSO_n, ONLY : XSSO_STDEV, XAVG_ZS, XSIL_ZS, XMIN_ZS, XMAX_ZS,&
-                                 XSSO_ANIS, XSSO_DIR, XSSO_SLOPE,               &
-                                 XAOSIP, XAOSIM, XAOSJP, XAOSJM,                &
-                                 XHO2IP, XHO2IM, XHO2JP, XHO2JM 
+                                  XSSO_ANIS, XSSO_DIR, XSSO_SLOPE,               &
+                                  XAOSIP, XAOSIM, XAOSJP, XAOSJM,                &
+                                  XHO2IP, XHO2IM, XHO2JP, XHO2JM  
 USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
 !
 USE MODI_GET_LUOUT
@@ -74,17 +55,25 @@ USE MODI_INTERPOL_FIELD
 USE MODI_INI_SSOWORK
 USE MODI_SSO
 USE MODI_SUBSCALE_AOS
-USE MODI_OROGRAPHY_FILTER
 USE MODI_GET_SIZE_FULL_n
 !
 USE MODI_READ_SSO_n
 USE MODI_INIT_IO_SURF_n
 USE MODI_END_IO_SURF_n
+#ifdef ASC
 USE MODD_IO_SURF_ASC, ONLY : CFILEIN
-USE MODD_IO_SURF_FA,  ONLY : CFILEIN_TXT, CFILEIN_FA
+#endif
+#ifdef FA
+USE MODD_IO_SURF_FA,  ONLY : CFILEIN_FA
+#endif
+#ifdef LFI
+USE MODD_IO_SURF_LFI, ONLY : CFILEIN_LFI
+#endif
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -126,7 +115,6 @@ CHARACTER(LEN=3)         :: COROGTYPE   ! orogpraphy type
 !                                       ! 'ENV' : enveloppe orography
 REAL                     :: XENV        ! parameter for enveloppe orography:
 !                                       ! zs = avg_zs + XENV * SSO_STEDV
-INTEGER                  :: NZSFILTER   ! number of orographic spatial filter iterations
 LOGICAL                  :: LIMP_ZS     ! Imposed orography from another PGD file
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -135,7 +123,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    1.      Initializations
 !             ---------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_OROGRAPHY:PGD_OROGRAPHY',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_OROGRAPHY',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !-------------------------------------------------------------------------------
@@ -144,7 +132,7 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !             -------------------
 !
 CALL READ_NAM_PGD_OROGRAPHY(HPROGRAM, YZS, YFILETYPE, XUNIF_ZS, &
-                             COROGTYPE, XENV, NZSFILTER, LIMP_ZS ) 
+                              COROGTYPE, XENV, LIMP_ZS )  
 !
 !-------------------------------------------------------------------------------
 !
@@ -255,7 +243,7 @@ IF (OZS) THEN
   DEALLOCATE(XSUMVAL  )
   DEALLOCATE(XSUMVAL2 )
 
-  IF (LHOOK) CALL DR_HOOK('MODI_PGD_OROGRAPHY:PGD_OROGRAPHY',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('PGD_OROGRAPHY',1,ZHOOK_HANDLE)
   RETURN
 
 !
@@ -286,7 +274,7 @@ ELSE IF (XUNIF_ZS/=XUNDEF) THEN
   DEALLOCATE(XSUMVAL  )
   DEALLOCATE(XSUMVAL2 )
 
-  IF (LHOOK) CALL DR_HOOK('MODI_PGD_OROGRAPHY:PGD_OROGRAPHY',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('PGD_OROGRAPHY',1,ZHOOK_HANDLE)
   RETURN
 !
 !*    5.3     No data
@@ -306,9 +294,15 @@ ELSEIF(LIMP_ZS)THEN !LIMP_ZS (impose topo from input file at the same resolution
   IF(YFILETYPE=='NETCDF')THEN
      CALL ABOR1_SFX('Use another format than netcdf for topo input file with LIMP_ZS')
   ELSE
+#ifdef ASC
      CFILEIN     = ADJUSTL(ADJUSTR(YZS)//'.txt')
-     CFILEIN_TXT = ADJUSTL(ADJUSTR(YZS)//'.txt')
+#endif
+#ifdef FA
      CFILEIN_FA  = ADJUSTL(ADJUSTR(YZS)//'.fa')
+#endif
+#ifdef LFI
+     CFILEIN_LFI = ADJUSTL(YZS)
+#endif
      CALL INIT_IO_SURF_n(YFILETYPE,'FULL  ','SURF  ','READ ')
   ENDIF     
 !   
@@ -321,7 +315,7 @@ ELSEIF(LIMP_ZS)THEN !LIMP_ZS (impose topo from input file at the same resolution
   DEALLOCATE(XSUMVAL  )
   DEALLOCATE(XSUMVAL2 )
 !
-  IF (LHOOK) CALL DR_HOOK('MODI_PGD_OROGRAPHY:PGD_OROGRAPHY',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('PGD_OROGRAPHY',1,ZHOOK_HANDLE)
   RETURN
 !
 END IF
@@ -333,7 +327,7 @@ END IF
 !             ------------------
 !
 CALL TREAT_FIELD(HPROGRAM,'SURF  ',YFILETYPE,'A_OROG',YZS,  &
-                  'ZS                  '                     ) 
+                   'ZS                  '                     )  
 !
 DEALLOCATE(XSUMVAL  )
 DEALLOCATE(XSUMVAL2 )
@@ -350,16 +344,17 @@ WHERE (PSEA(:)==1. .AND. NSIZE(:)==0) NSIZE(:) = -1
 !*    8.      Interpolation if some points are not initialized (no data for these points)
 !             ------------------------------------------------
 !
+! note that if no orography data exists near points that need to be defined,
+! these points are probably small isolated islands, and a default value of 1m is assumed.
 !
-CALL INTERPOL_FIELD(ILUOUT,NSIZE,XAVG_ZS,   'average orography')
-CALL INTERPOL_FIELD(ILUOUT,NSIZE,XSIL_ZS,   'silhouette orography')
-CALL INTERPOL_FIELD(ILUOUT,NSIZE,XMIN_ZS,   'minimum orography')
-CALL INTERPOL_FIELD(ILUOUT,NSIZE,XMAX_ZS,   'maximum orography')
+CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE,XAVG_ZS,   'average orography',PDEF=1.)
+CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE,XSIL_ZS,   'silhouette orography',PDEF=1.)
+CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE,XMIN_ZS,   'minimum orography',PDEF=1.)
+CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE,XMAX_ZS,   'maximum orography',PDEF=1.)
 !
 IFLAG(:) = NSIZE(:)
 WHERE (NSIZE(:)==1) IFLAG(:) = 0 ! only 1 data point was not enough for standard deviation
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XSSO_STDEV,'standard deviation of orography',PDEF=0.)
-!
+CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,IFLAG,XSSO_STDEV,'standard deviation of orography',PDEF=0.)
 !
 !-------------------------------------------------------------------------------
 !
@@ -414,13 +409,6 @@ END SELECT
 !
 !-------------------------------------------------------------------------------
 !
-!*   11.      Filtering of orography
-!             ----------------------
-!
-CALL OROGRAPHY_FILTER(CGRID, XGRID_PAR, PSEA, NZSFILTER, XZS)
-!
-!-------------------------------------------------------------------------------
-!
 !*   12.      Subgrid scale orography characteristics
 !             ---------------------------------------
 !
@@ -430,14 +418,14 @@ IFLAG(:) = NSIZE(:)
 WHERE(.NOT. GSSO(:))                 IFLAG(:) = 0
 WHERE(PSEA(:)==1. .AND. IFLAG(:)==0) IFLAG(:) = -1
 !
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XSSO_DIR,  'subgrid orography direction',PDEF=0.)
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XSSO_SLOPE,'subgrid orography slope',PDEF=0.)
+CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,IFLAG,XSSO_DIR,  'subgrid orography direction',PDEF=0.)
+CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,IFLAG,XSSO_SLOPE,'subgrid orography slope',PDEF=0.)
 !
 IFLAG(:) = NSIZE(:)
 WHERE(.NOT. GSSO_ANIS(:))            IFLAG(:) = 0
 WHERE(PSEA(:)==1. .AND. IFLAG(:)==0) IFLAG(:) = -1
 !
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XSSO_ANIS, 'subgrid orography anisotropy',PDEF=0.)
+CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,IFLAG,XSSO_ANIS, 'subgrid orography anisotropy',PDEF=0.)
 !
 WHERE (PSEA(:)==1.)
   XSSO_ANIS (:) = XUNDEF
@@ -461,18 +449,18 @@ CALL SUBSCALE_AOS(GZ0EFFI,GZ0EFFJ,PSEA)
 IFLAG(:) = NSIZE(:)
 WHERE(.NOT. GZ0EFFI(:))              IFLAG(:) = 0
 WHERE(PSEA(:)==1. .AND. IFLAG(:)==0) IFLAG(:) = -1
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XAOSIP, 'subgrid orography A/S, direction i+',PDEF=0.)
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XAOSIM, 'subgrid orography A/S, direction i-',PDEF=0.)
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XHO2IP, 'subgrid orography h/2, direction i+',PDEF=0.)
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XHO2IM, 'subgrid orography h/2, direction i-',PDEF=0.)
+CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,IFLAG,XAOSIP, 'subgrid orography A/S, direction i+',PDEF=0.)
+CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,IFLAG,XAOSIM, 'subgrid orography A/S, direction i-',PDEF=0.)
+CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,IFLAG,XHO2IP, 'subgrid orography h/2, direction i+',PDEF=0.)
+CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,IFLAG,XHO2IM, 'subgrid orography h/2, direction i-',PDEF=0.)
 !
 IFLAG(:) = NSIZE(:)
 WHERE(.NOT. GZ0EFFJ(:))              IFLAG(:) = 0
 WHERE(PSEA(:)==1. .AND. IFLAG(:)==0) IFLAG(:) = -1
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XAOSJP, 'subgrid orography A/S, direction j+',PDEF=0.)
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XAOSJM, 'subgrid orography A/S, direction j-',PDEF=0.)
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XHO2JP, 'subgrid orography h/2, direction j+',PDEF=0.)
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XHO2JM, 'subgrid orography h/2, direction j-',PDEF=0.)
+CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,IFLAG,XAOSJP, 'subgrid orography A/S, direction j+',PDEF=0.)
+CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,IFLAG,XAOSJM, 'subgrid orography A/S, direction j-',PDEF=0.)
+CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,IFLAG,XHO2JP, 'subgrid orography h/2, direction j+',PDEF=0.)
+CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,IFLAG,XHO2JM, 'subgrid orography h/2, direction j-',PDEF=0.)
 !
 WHERE (PSEA(:)==1.)
   XHO2IP(:) = XUNDEF
@@ -497,8 +485,7 @@ WHERE (PWATER(:)==1.)
 END WHERE
 !-------------------------------------------------------------------------------
 DEALLOCATE(NSIZE    )
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_OROGRAPHY:PGD_OROGRAPHY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_OROGRAPHY',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE PGD_OROGRAPHY
-

@@ -38,6 +38,7 @@ USE MODD_CSTS,     ONLY : XPI, XRADIUS
 USE MODE_GRIDTYPE_LONLATVAL
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -97,7 +98,7 @@ ZDLAT = ZDY
 ZDLON = ZDX
 !
 PMESH_SIZE(:) = XRADIUS**2 * XPI/180.*(ZDLON(:))              &
-      * (SIN((PLAT(:)+ZDLAT(:)/2.)*XPI/180.)-SIN((PLAT(:)-ZDLAT(:)/2.)*XPI/180.)) 
+       * (SIN((PLAT(:)+ZDLAT(:)/2.)*XPI/180.)-SIN((PLAT(:)-ZDLAT(:)/2.)*XPI/180.))  
 !
 !-----------------------------------------------------------------------------
 !

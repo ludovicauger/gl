@@ -1,21 +1,21 @@
 SUBROUTINE INIT_SLT_n(HPROGRAM  &! Program calling unit
-      ) 
+       )  
 
 USE MODD_SLT_n
 USE MODD_SLT_SURF
-USE MODI_DEFAULT_SLT_n
 USE MODD_ISBA_n, ONLY:          &
-      NSIZE_NATURE_P              &! Number of nature points in a patch
-      ,NR_NATURE_P                &! Mask from patch --> nature vectors
-      ,NPATCH                     &! Maximum number of patches
-      ,XVEGTYPE_PATCH              ! fraction (in a nature point) of a vegtype for a patch 
-USE MODI_READ_SLT_CONF_n          !module to read sea salt configuration from namelist
+       NSIZE_NATURE_P              &! Number of nature points in a patch
+       ,NR_NATURE_P                &! Mask from patch --> nature vectors
+       ,NPATCH                     &! Maximum number of patches
+       ,XVEGTYPE_PATCH              ! fraction (in a nature point) of a vegtype for a patch  
 USE MODD_DATA_COVER_PAR, ONLY: NVT_NO, NVT_ROCK
 USE MODD_SURF_ATM_n, ONLY: NSIZE_NATURE   ! Number of nature points
 
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_GET_LUOUT
 IMPLICIT NONE
 
 !PASSED VARIABLES
@@ -58,7 +58,7 @@ DO JMODE=1,NSLTMDE
    XEMISSIG_SLT(JMODE)=XEMISSIG_INI_SLT(JMODE_IDX)
 IF (CRGUNITS=="MASS") THEN
    XEMISRADIUS_SLT(JMODE) =  XEMISRADIUS_INI_SLT(JMODE_IDX)  *&
-              EXP(-3.d0 * (LOG(XEMISSIG_INI_SLT(JMODE_IDX)))**2) 
+               EXP(-3.d0 * (LOG(XEMISSIG_INI_SLT(JMODE_IDX)))**2)  
 ELSE
    XEMISRADIUS_SLT(JMODE) =  XEMISRADIUS_INI_SLT(JMODE_IDX)    
 ENDIF

@@ -18,7 +18,7 @@ SUBROUTINE STEPO(CDCONF)
 !   2 : configuration of ETRANSINVH inverse North/South Fourier tr. (LAM)
 !   3 : configuration of TRANSINVH  inverse Fourier transform
 !   3 : configuration of ETRANSINVH inverse East/West Fourier tr. (LAM)
-!   4 : configuration of CPG        grid point computations   (under SCAN2M*)
+!   4 : configuration of SCAN2M     grid point computations   (under SCAN2M*)
 !   5 : configuration of POS        post processing           (under SCAN2M*)
 !   6 : configuration of OBS        comparison to observations(under SCAN2M*)
 !   7 : configuration of TRANSDIRH  direct Fourier transform
@@ -49,10 +49,6 @@ SUBROUTINE STEPO(CDCONF)
 
 ! Modifications
 ! -------------
-!   R. El Khatib : 01-04-10 More cleaning conf. (9:9)
-!   C. Fischer   : 01-03-14 merge Aladin with Arp/IFS version
-!   G. Radnoti   : 01-03-15 Aladin spectral transform package
-!   R. El Khatib : 01-08-07 Pruning options
 !   J.Vivoda     : 03-2002  PC schemes for NH dynamics (LPC_XXXX keys)
 !   V.Guidard&C.Fischer: 02-09-30 3dfgat coupling switched on for Aladin
 !   R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
@@ -71,6 +67,8 @@ SUBROUTINE STEPO(CDCONF)
 !   K. Yessad (Sep 2010): organigramme simplification.
 !   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !   R. El Khatib 27-02-2011 Prepare for automatic alloc of arrays needed for spectral nudging
+!   K. Yessad (Dec 2011): various contributions.
+!      R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -82,8 +80,8 @@ USE YOMFPDIM , ONLY : NFPAUXB  ,NFPDYNB
 USE YOMFPSC2 , ONLY : NFPROMA  ,NFPBLOCS
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LALLOPR  ,&
- & LFPOS    ,LOPDIS  ,LCANARI  ,LOBS     ,LRPLANE  ,&
+USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NSTART   ,NSTOP    ,LALLOPR  ,&
+ & LR2D     ,NFPOS    ,LOPDIS  ,LCANARI  ,LOBS     ,LRPLANE  ,&
  & LOBSC1   ,LOBSREF  ,LELAM    ,LRUBC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP  
@@ -104,12 +102,17 @@ USE YOMSPSDT , ONLY : LSPSDT, YSPSDT_AR1, YGPSDT, LWRITE_ARP,&
      & LWRPATTRUN_SDT, COPATTRUN_SDT, NSTEP_PATTRUN, COPATSP_SDT, COPATGP_SDT, &
      & NSEED_SDT, LRESETSEED_SDT, LUSESETRAN_SDT
 USE YOMMP    , ONLY : NSPEC2V  ,NSPEC2VF
-USE YOMDIM   , ONLY : NSPEC2
+USE YOMDIM   , ONLY : NSPEC2   ,NPROMA   ,NFLEVG
 USE SPECTRAL_ARP_MOD ,    ONLY : EVOLVE_ARP, SUM_ARPS, SET_SEED_ARP
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=) ,SPECTRAL_NORM
 USE GRIDPOINT_FIELDS_MIX, ONLY : ASSIGNMENT(=), GRIDPOINT_FIELD, CLIP_GRID
 USE ELBC0A_MOD,ONLY : NECRIPL  ,NECOTL   ,LESPCPL  ,NEFRSPCPL
 USE ELBC0B_MOD,ONLY : LECOBI
+USE SPNG_MOD , ONLY : LNSPONGE
+USE YOMGFL   , ONLY : GFL
+USE YOMGEM   , ONLY : NGPTOT
+USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL   ,LFINDVSEP
+USE MPL_MODULE, ONLY : MPL_ALLREDUCE
 
 !      -----------------------------------------------------------
 
@@ -122,15 +125,16 @@ CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
 INTEGER(KIND=JPIM) :: ISPEC2, ISPEC2V
 INTEGER(KIND=JPIM) :: IJUM
 INTEGER(KIND=JPIM) :: ISEED, ISEEDX
+INTEGER(KIND=JPIM) :: JKGLO,ICEND,IBL
 
 LOGICAL :: LLESPCL
-LOGICAL :: LLFGAT, LLHFP, LLVPP, LLCPL, LLCALL_POSDDH, LL2D
+LOGICAL :: LLFGAT, LLHFP, LLVPP, LLCPL, LLCALL_POSDDH
 LOGICAL,SAVE :: LLRESP=.FALSE.
 
 REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
 REAL(KIND=JPRB), DIMENSION(YGPSDT%NG2D) :: ZMIN2D, ZMAX2D
 
-CHARACTER(LEN=1) :: CLCONF,CLCONF9
+CHARACTER(LEN=1) :: CLCONF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
@@ -145,6 +149,7 @@ END INTERFACE
 #include "espfp.intfb.h"
 #include "etransdirh.intfb.h"
 #include "etransinvh.intfb.h"
+#include "gpnspng.intfb.h"
 #include "fpezo2h.intfb.h"
 #include "gridpoint_norm.intfb.h"
 #include "iopack.intfb.h"
@@ -153,7 +158,7 @@ END INTERFACE
 #include "opdis.intfb.h"
 #include "posddh.intfb.h"
 #include "prespfpos.intfb.h"
-#include "scan2h.intfb.h"
+#include "scan2m.intfb.h"
 #include "setran.intfb.h"
 #include "spec2grid.intfb.h"
 #include "spcm.intfb.h"
@@ -164,6 +169,7 @@ END INTERFACE
 #include "updobs.intfb.h"
 #include "write_grid_grib.intfb.h"
 #include "write_spec_grib.intfb.h"
+#include "zeroddh.intfb.h"
 
 !      -----------------------------------------------------------
 
@@ -200,20 +206,16 @@ LLVPP=(CDCONF(5:5) == 'B').OR.(CDCONF(5:5) == 'H')&
 LLHFP=(CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'I')
 LLFGAT=(NCONF == 1.OR.NCONF == 302).AND.(NSTOP <= 1).AND.(YECVAR%NTSLOTNO > 1).AND.LOBSC1
 
-LL2D= NCONF/100 == 2 .OR. NCONF/10 == 42 .OR. NCONF/10 == 52
-
 !        0.1   Define configurations for coupling LBC in LAM
 
 IF (LELAM) THEN
-  LLCPL = (LECOBI.AND.NECRIPL == 1.AND.&
-   & .NOT.(LRUBC.AND.CDCONF(9:9) /= 'T')) .AND.&
+  LLCPL = (LECOBI.AND.NECRIPL == 1.AND..NOT.LRUBC) .AND.&
    & ((CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
    & CDCONF(6:6) == '1').AND.CDCONF(5:5) == '0') .AND.&
    & (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 302.OR.&
    & NCONF/100 == 7.OR.NCONF == 801.OR.&
    & ((NCONF/100==1).AND.(NSTOP>0)).OR.&
-   & (NECOTL < 0.AND.(NCONF == 401.OR.&
-   & NCONF == 501.OR.NCONF == 601)))  
+   & (NECOTL < 0.AND.(NCONF == 401.OR.NCONF == 501.OR.NCONF == 601)) )  
 ELSE
   LLCPL=.FALSE.
 ENDIF
@@ -242,7 +244,7 @@ IF (ALLOCATED(HEFPBUF)) THEN
 ENDIF
 
 !     Prepare for post-processing
-IF (LFPOS.OR.LLVPP.OR.LLRESP) THEN
+IF (NFPOS /= 0 .OR.LLVPP.OR.LLRESP) THEN
   CALL PRESPFPOS(CDCONF(2:2),LLVPP,LLHFP,LLRESP)
 ENDIF
 
@@ -314,7 +316,18 @@ IF(CDCONF(3:7) /= '00000') THEN
   ENDIF
   CALL GSTATS(1980,1)
 
-  CALL SCAN2H(CDCONF)
+  ! ===  former SCAN2H ===========
+  IF (NCONF == 1.OR.NCONF==302) THEN
+    IF (LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP) CALL ZERODDH
+  ENDIF
+  CALL SCAN2M(CDCONF)
+  IF (NPROC > 1.AND.LFINDVSEP) THEN
+    CALL GSTATS(521,0)
+    CALL MPL_ALLREDUCE(NVSEPC,'MAX',CDSTRING='STEPO:')
+    CALL MPL_ALLREDUCE(NVSEPL,'MAX',CDSTRING='STEPO:')
+    CALL GSTATS(521,1)
+  ENDIF
+  ! ===  end of former SCAN2H =====
 
   IF (LLHFP.AND.ALLOCATED_GRIDPOINT_BUFFER(GAUXBUF)) THEN
     CALL DEALLOCATE_GRIDPOINT_BUFFER(GAUXBUF)
@@ -372,7 +385,7 @@ ENDIF
 
 LLCALL_POSDDH=(NCONF == 1.OR.NCONF == 302)&
  &.AND.(CDCONF(4:4) /= '0').AND.(CDCONF(4:4) /= 'E')&
- &.AND.(CDCONF(4:4) /= 'M').AND.(CDCONF(4:4) /= 'X')&
+ &.AND.(CDCONF(4:4) /= 'X')&
  &.AND.(LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP)&
  &.AND.(NCURRENT_ITER == 0 .AND. NPHYINT == 0)
 IF (LLCALL_POSDDH) CALL POSDDH
@@ -401,7 +414,7 @@ IF (CDCONF(9:9) /= '0') THEN
 
   !*    standard spectral computations
   IF (LELAM) THEN
-    IF (LL2D) THEN
+    IF (LR2D) THEN
       CALL ABOR1('STEPO : ESPC2M DOES NOT EXIST')
     ELSE
       LLESPCL=LESPCPL.AND.MOD(NSTEP,NEFRSPCPL)==0
@@ -415,15 +428,27 @@ IF (CDCONF(9:9) /= '0') THEN
       CALL ESPCM(CDCONF(9:9),LLESPCL,ISPEC2,ISPEC2V)
     ENDIF
   ELSE
-    IF (LL2D) THEN
+    IF (LR2D) THEN
       CALL SPC2M(CDCONF(9:9))
     ELSE
       CALL SPCM(CDCONF(9:9))
     ENDIF
   ENDIF
 
-  CLCONF9=CDCONF(9:9)
-  IF (LSPSDT.AND.CLCONF9 == 'A') THEN
+  ! new sponge for 2D and 3D models (grid-point GFL only).
+  ! in all cases must be done after "scan2m" transfer GFL=GFLT1.
+  ! for coupled fields in LAM models must be done after coupling.
+  IF (LNSPONGE) THEN
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,IBL)
+    DO JKGLO=1,NGPTOT,NPROMA
+      IBL=(JKGLO-1)/NPROMA+1
+      ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+      CALL GPNSPNG(NPROMA,NFLEVG,1,ICEND,GFL(:,:,:,IBL))
+    ENDDO
+!$OMP END PARALLEL DO
+  ENDIF
+
+  IF (LSPSDT.AND.CDCONF(9:9) == 'A') THEN
     IF (LRESETSEED_SDT) THEN
       ISEEDX=NSEED_SDT+NSTEP*256
       IF (LUSESETRAN_SDT) THEN
@@ -446,7 +471,7 @@ ENDIF
 !*       10.    FULLPOS RESIDUAL COMPUTATIONS
 !               -----------------------------
 
-IF (LFPOS .AND. CDCONF(5:5) /= '0') THEN
+IF (CDCONF(5:5) /= '0') THEN
   IF (CFPFMT == 'MODEL') THEN
     IF (LRPLANE) THEN
       CALL ESPFP

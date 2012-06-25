@@ -1,18 +1,5 @@
-!     ##########################
-      MODULE MODI_WRITESURF_ISBA_CANOPY_n
-!     ##########################
-INTERFACE
-      SUBROUTINE WRITESURF_ISBA_CANOPY_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-
-END SUBROUTINE WRITESURF_ISBA_CANOPY_n
-!
-END INTERFACE
-END MODULE MODI_WRITESURF_ISBA_CANOPY_n
-!
-!     ####################################
-      SUBROUTINE WRITESURF_ISBA_CANOPY_n(HPROGRAM)
+!     #########
+      SUBROUTINE WRITESURF_ISBA_CANOPY_n(HPROGRAM,HWRITE)
 !     ####################################
 !
 !!****  *WRITE_ISBA_n* - writes ISBA fields
@@ -41,6 +28,7 @@ END MODULE MODI_WRITESURF_ISBA_CANOPY_n
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2003 
+!!      E. Martin   01/2012 avoid write of XUNDEF fields
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -53,6 +41,7 @@ USE MODD_ISBA_CANOPY_n,   ONLY : NLVL, XZ, XU, XT, XQ, XTKE, XLMO, XP
 !
 USE MODI_WRITE_SURF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -62,8 +51,8 @@ IMPLICIT NONE
 !              -------------------------
 !
 CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-
-!
+CHARACTER(LEN=3),    INTENT(IN)  :: HWRITE ! 'PREP' : does not write SBL XUNDEF fields
+!                                          ! 'ALL' : all fields are written
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
@@ -80,12 +69,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* flag to define if canopy is computed
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_ISBA_CANOPY_N:WRITESURF_ISBA_CANOPY_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_ISBA_CANOPY_N',0,ZHOOK_HANDLE)
 YRECFM='ISBA_CANOPY'
 YCOMMENT='flag to use canopy levels'
 CALL WRITE_SURF(HPROGRAM,YRECFM,LCANOPY,IRESP,HCOMMENT=YCOMMENT)
 !
-IF (.NOT. LCANOPY .AND. LHOOK) CALL DR_HOOK('MODI_WRITESURF_ISBA_CANOPY_N:WRITESURF_ISBA_CANOPY_N',1,ZHOOK_HANDLE)
+IF (.NOT. LCANOPY .AND. LHOOK) CALL DR_HOOK('WRITESURF_ISBA_CANOPY_N',1,ZHOOK_HANDLE)
 IF (.NOT. LCANOPY) RETURN
 !
 !* number of levels
@@ -102,52 +91,56 @@ DO JLAYER=1,NLVL
   CALL WRITE_SURF(HPROGRAM,YRECFM,XZ(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
 END DO
 !
-!* wind in canopy
+IF (HWRITE/='PRE') THEN
+  !
+  !* wind in canopy
+  !
+  DO JLAYER=1,NLVL
+    WRITE(YRECFM,'(A10,I2.2,A4)') 'ISBA_CAN_U',JLAYER,'    '
+    YCOMMENT='wind at canopy levels (m/s)'
+    CALL WRITE_SURF(HPROGRAM,YRECFM,XU(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
+  END DO
+  !
+  !* temperature in canopy
+  !
+  DO JLAYER=1,NLVL
+    WRITE(YRECFM,'(A10,I2.2,A4)') 'ISBA_CAN_T',JLAYER,'    '
+    YCOMMENT='temperature at canopy levels (K)'
+    CALL WRITE_SURF(HPROGRAM,YRECFM,XT(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
+  END DO
+  !
+  !* humidity in canopy
+  !
+  DO JLAYER=1,NLVL
+    WRITE(YRECFM,'(A10,I2.2,A4)') 'ISBA_CAN_Q',JLAYER,'    '
+    YCOMMENT='humidity at canopy levels (kg/m3)'
+    CALL WRITE_SURF(HPROGRAM,YRECFM,XQ(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
+  END DO
+  !
+  !* Tke in canopy
+  !
+  DO JLAYER=1,NLVL
+    WRITE(YRECFM,'(A10,I2.2,A4)') 'ISBA_CAN_E',JLAYER,'    '
+    YCOMMENT='Tke at canopy levels (m2/s2)'
+    CALL WRITE_SURF(HPROGRAM,YRECFM,XTKE(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
+  END DO
+  !
+  !* Monin-Obhukov length
+  !
+  YRECFM='ISBA_CAN_LMO    '
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XLMO(:),IRESP,HCOMMENT=YCOMMENT)
+  !
+  !* Air pressure in canopy
+  !
+  DO JLAYER=1,NLVL
+    WRITE(YRECFM,'(A10,I2.2,A4)') 'ISBA_CAN_P',JLAYER,'    '
+    YCOMMENT='Pressure at canopy levels (Pa)'
+    CALL WRITE_SURF(HPROGRAM,YRECFM,XP(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
+  END DO
+  !
+ENDIF
 !
-DO JLAYER=1,NLVL
-  WRITE(YRECFM,'(A10,I2.2,A4)') 'ISBA_CAN_U',JLAYER,'    '
-  YCOMMENT='wind at canopy levels (m/s)'
-  CALL WRITE_SURF(HPROGRAM,YRECFM,XU(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
-END DO
-!
-!* temperature in canopy
-!
-DO JLAYER=1,NLVL
-  WRITE(YRECFM,'(A10,I2.2,A4)') 'ISBA_CAN_T',JLAYER,'    '
-  YCOMMENT='temperature at canopy levels (K)'
-  CALL WRITE_SURF(HPROGRAM,YRECFM,XT(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
-END DO
-!
-!* humidity in canopy
-!
-DO JLAYER=1,NLVL
-  WRITE(YRECFM,'(A10,I2.2,A4)') 'ISBA_CAN_Q',JLAYER,'    '
-  YCOMMENT='humidity at canopy levels (kg/m3)'
-  CALL WRITE_SURF(HPROGRAM,YRECFM,XQ(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
-END DO
-!
-!* Tke in canopy
-!
-DO JLAYER=1,NLVL
-  WRITE(YRECFM,'(A10,I2.2,A4)') 'ISBA_CAN_E',JLAYER,'    '
-  YCOMMENT='Tke at canopy levels (m2/s2)'
-  CALL WRITE_SURF(HPROGRAM,YRECFM,XTKE(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
-END DO
-!
-!* Monin-Obhukov length
-!
-YRECFM='ISBA_CAN_LMO     '
-CALL WRITE_SURF(HPROGRAM,YRECFM,XLMO(:),IRESP,HCOMMENT=YCOMMENT)
-!
-!* Air pressure in canopy
-!
-DO JLAYER=1,NLVL
-  WRITE(YRECFM,'(A10,I2.2,A4)') 'ISBA_CAN_P',JLAYER,'    '
-  YCOMMENT='Pressure at canopy levels (Pa)'
-  CALL WRITE_SURF(HPROGRAM,YRECFM,XP(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
-END DO
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_ISBA_CANOPY_N:WRITESURF_ISBA_CANOPY_N',1,ZHOOK_HANDLE)
-!
+IF (LHOOK) CALL DR_HOOK('WRITESURF_ISBA_CANOPY_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

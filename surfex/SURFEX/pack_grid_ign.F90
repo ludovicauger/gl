@@ -22,12 +22,13 @@
 !!    ------------
 !!
 !!    Original    10/2007
-!!
+!!      07/2011     add maximum domain dimension for output (B. Decharme)
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
 !            -----------
 !
+USE MODI_GET_XYALL_IGN
 USE MODI_PACK_SAME_RANK
 USE MODE_GRIDTYPE_IGN
 !
@@ -59,7 +60,12 @@ REAL, DIMENSION(:), ALLOCATABLE   :: ZX2      ! X conformal coordinate of grid m
 REAL, DIMENSION(:), ALLOCATABLE   :: ZY2      ! Y conformal coordinate of grid mesh
 REAL, DIMENSION(:), ALLOCATABLE   :: ZDX2     ! X grid mesh size
 REAL, DIMENSION(:), ALLOCATABLE   :: ZDY2     ! Y grid mesh size
-
+!
+REAL, DIMENSION(:), ALLOCATABLE   :: ZXALL    ! maximum domain X coordinate of grid mesh
+REAL, DIMENSION(:), ALLOCATABLE   :: ZYALL    ! maximum domain Y coordinate of grid mesh
+INTEGER                           :: IDIMX    ! maximum domain length in X
+INTEGER                           :: IDIMY    ! maximum domain length in Y
+!
 INTEGER                           :: IL1        ! number of points of input grid
 REAL, DIMENSION(:), POINTER       :: ZGRID_PAR2 ! parameters of output grid
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -82,6 +88,8 @@ ALLOCATE(ZX2 (KMASK_SIZE))
 ALLOCATE(ZY2 (KMASK_SIZE))
 ALLOCATE(ZDX2(KMASK_SIZE))
 ALLOCATE(ZDY2(KMASK_SIZE))
+ALLOCATE(ZXALL(KMASK_SIZE))
+ALLOCATE(ZYALL(KMASK_SIZE))
 !
 CALL PACK_SAME_RANK(KMASK,ZX1 ,ZX2 )
 CALL PACK_SAME_RANK(KMASK,ZY1 ,ZY2 )
@@ -93,7 +101,13 @@ DEALLOCATE(ZY1 )
 DEALLOCATE(ZDX1)
 DEALLOCATE(ZDY1)
 !
-CALL PUT_GRIDTYPE_IGN(ZGRID_PAR2,ILAMBERT,ZX2,ZY2,ZDX2,ZDY2)
+CALL GET_XYALL_IGN(ZX2,ZY2,ZDX2,ZDY2,ZXALL,ZYALL,IDIMX,IDIMY)
+!
+CALL PUT_GRIDTYPE_IGN(ZGRID_PAR2,ILAMBERT,ZX2,ZY2,ZDX2,ZDY2,   &
+                      IDIMX,IDIMY,ZXALL(1:IDIMX),ZYALL(1:IDIMY))
+!
+DEALLOCATE(ZXALL)
+DEALLOCATE(ZYALL)
 !
 IF (OPACK) THEN
   PGRID_PAR2(:) = ZGRID_PAR2(:)

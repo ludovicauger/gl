@@ -2,6 +2,7 @@
 MODULE MODE_GRID_TRIP
 !##############################
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -22,7 +23,7 @@ CONTAINS
 !############################################################################
 !     ####################################################################
       SUBROUTINE PUT_GRID_TRIP(PGRID_TRIP,PLONMIN,PLONMAX,PLATMIN, &
-                                PLATMAX,PRES,KLON,KLAT,PLON,PLAT    ) 
+                                 PLATMAX,PRES,KLON,KLAT,PLON,PLAT    )  
 !     ####################################################################
 !
 !!****  *PUT_GRID_TRIP* - routine to store in PGRID_TRIP the horizontal grid
@@ -80,7 +81,7 @@ END SUBROUTINE PUT_GRID_TRIP
 !############################################################################
 !     ####################################################################
       SUBROUTINE GET_GRID_TRIP(PGRID_TRIP,PLONMIN,PLONMAX,PLATMIN, &
-                                PLATMAX,PRES,KLON,KLAT,PLON,PLAT    ) 
+                                 PLATMAX,PRES,KLON,KLAT,PLON,PLAT    )  
 !     ####################################################################
 !
 !!****  *GET_GRID_TRIP* - routine to get from PGRID_TRIP the horizontal grid

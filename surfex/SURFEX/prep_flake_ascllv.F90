@@ -1,27 +1,4 @@
-!   #########################
-    MODULE MODI_PREP_FLAKE_ASCLLV
-!   #########################
-!
-INTERFACE
-!
-SUBROUTINE PREP_FLAKE_ASCLLV(HPROGRAM,HSURF,KLUOUT,PFIELD)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
-INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-REAL, POINTER, DIMENSION(:,:)   :: PFIELD    ! field to interpolate horizontally
-!
-!
-END SUBROUTINE PREP_FLAKE_ASCLLV
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_FLAKE_ASCLLV
-!     #################################################################################
+!     #########
 SUBROUTINE PREP_FLAKE_ASCLLV(HPROGRAM,HSURF,KLUOUT,PFIELD)
 !     #################################################################################
 !
@@ -55,8 +32,11 @@ USE MODD_PREP_FLAKE,     ONLY : CTYPE, CFILE_FLAKE
 USE MODI_PGD_FIELD
 USE MODI_GET_LATLONMASK_n
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_GET_TYPE_DIM_n
 !
 IMPLICIT NONE
 !
@@ -76,7 +56,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_FLAKE_ASCLLV:PREP_FLAKE_ASCLLV',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_FLAKE_ASCLLV',0,ZHOOK_HANDLE)
 CATYPE = 'ARI'
 !
 !*      1.    get full dimension of grid
@@ -102,7 +82,7 @@ SELECT CASE(HSURF)
   CASE('TS     ')
 
     CALL PGD_FIELD(HPROGRAM,'TS_WATER: temperature','WAT',CFILE_FLAKE,   &
-                       CTYPE,XUNDEF,ZFIELD(:)) 
+                        CTYPE,XUNDEF,ZFIELD(:))  
 
     ALLOCATE(PFIELD(IL,1))
     PFIELD(:,1) = ZFIELD(:)
@@ -114,7 +94,7 @@ END SELECT
 !
 CINTERP_TYPE='NONE  '
 DEALLOCATE(ZFIELD)
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_FLAKE_ASCLLV:PREP_FLAKE_ASCLLV',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_FLAKE_ASCLLV',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 END SUBROUTINE PREP_FLAKE_ASCLLV

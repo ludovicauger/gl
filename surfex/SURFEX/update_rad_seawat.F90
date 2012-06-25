@@ -1,39 +1,6 @@
-!   ######spl
-    MODULE MODI_UPDATE_RAD_SEAWAT
-!   #######################################
-!
-INTERFACE
-!
-SUBROUTINE UPDATE_RAD_SEAWAT(HALB,PSST,PZENITH,PTT  ,PEMIS,PDIR_ALB,PSCA_ALB, &
-                              PDIR_ALB_ATMOS,PSCA_ALB_ATMOS,PEMIS_ATMOS,PTRAD  ) 
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=4),       INTENT(IN)   :: HALB
-!
-REAL, DIMENSION(:),     INTENT(IN)   :: PSST      ! Sea surface temperature
-REAL, DIMENSION(:),     INTENT(IN)   :: PZENITH   ! Zenithal angle at t+1
-REAL,                   INTENT(IN)   :: PTT       ! Sea/ice transition temperature (different according to sea or inland water)
-!
-REAL, DIMENSION(:),     INTENT(INOUT):: PDIR_ALB  ! Direct albedo at t+1
-REAL, DIMENSION(:),     INTENT(INOUT):: PSCA_ALB  ! Diffuse albedo at t+1
-REAL, DIMENSION(:),     INTENT(OUT)  :: PEMIS     ! emissivity (soil+vegetation) at t+1
-!
-REAL, DIMENSION(:,:),   INTENT(OUT)  :: PDIR_ALB_ATMOS ! Direct albedo at t+1 for the atmosphere
-REAL, DIMENSION(:,:),   INTENT(OUT)  :: PSCA_ALB_ATMOS ! Diffuse albedo at t+1 for the atmosphere
-REAL, DIMENSION(:),     INTENT(OUT)  :: PEMIS_ATMOS    ! Emissivity at t+1 for the atmosphere
-REAL, DIMENSION(:),     INTENT(OUT)  :: PTRAD          ! radiative temp at t+1 for the atmosphere
-!
-END SUBROUTINE UPDATE_RAD_SEAWAT
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_UPDATE_RAD_SEAWAT
-!     #######################################################################
-SUBROUTINE UPDATE_RAD_SEAWAT(HALB,PSST,PZENITH,PTT  ,PEMIS,PDIR_ALB,PSCA_ALB,     &
-                              PDIR_ALB_ATMOS,PSCA_ALB_ATMOS,PEMIS_ATMOS,PTRAD) 
+!     #########
+SUBROUTINE UPDATE_RAD_SEAWAT(HALB,PSST,PZENITH,PTT,PEMIS,PDIR_ALB,PSCA_ALB,     &
+                               PDIR_ALB_ATMOS,PSCA_ALB_ATMOS,PEMIS_ATMOS,PTRAD)  
 !     #######################################################################
 !
 !!****  *UPDATE_RAD_SEAWAT * - update the radiative properties at time t+1 (see by the atmosphere) 
@@ -57,6 +24,7 @@ SUBROUTINE UPDATE_RAD_SEAWAT(HALB,PSST,PZENITH,PTT  ,PEMIS,PDIR_ALB,PSCA_ALB,   
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    09/2009
+!!      Modified    03/2011 : E. Bazile (MK10) albedo from Marat Khairoutdinov
 !!------------------------------------------------------------------
 !
 USE MODD_WATER_PAR
@@ -64,6 +32,7 @@ USE MODD_CSTS,       ONLY : XTT
 USE MODD_SURF_ATM,   ONLY : LCPL_ESM
 !
 USE MODI_ALBEDO_TA96
+USE MODI_ALBEDO_MK10
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -94,7 +63,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_UPDATE_RAD_SEAWAT:UPDATE_RAD_SEAWAT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('UPDATE_RAD_SEAWAT',0,ZHOOK_HANDLE)
 IF(LCPL_ESM)THEN !Earth System Model
 !
 !Sea and/or ice albedo already given by oceanic model
@@ -108,17 +77,16 @@ IF(LCPL_ESM)THEN !Earth System Model
     PEMIS   (:) = XEMISWATICE
   END WHERE
   !
-  IF (HALB=='TA96') THEN
-  !* Taylor et al 1996
-    WHERE (PSST(:)>=PTT  )
+  IF (HALB=='TA96' .OR. HALB=='MK10') THEN
+    !* Taylor et al 1996
     !* open water
-      PDIR_ALB  (:) = ALBEDO_TA96(PZENITH(:))
-      PSCA_ALB  (:) = XALBSCA_WAT
-    END WHERE
+    IF (HALB=='TA96') WHERE (PSST(:)>=PTT  ) PDIR_ALB  (:) = ALBEDO_TA96(PZENITH(:))
+    IF (HALB=='MK10') WHERE (PSST(:)>=PTT  ) PDIR_ALB  (:) = ALBEDO_MK10(PZENITH(:))
+    WHERE (PSST(:)>=PTT ) PSCA_ALB  (:) = XALBSCA_WAT
   ENDIF
-!
+  !
 ELSE
-!
+  !
   IF (HALB=='UNIF') THEN
   !* uniform albedo
     WHERE (PSST(:)>=PTT  )
@@ -133,11 +101,13 @@ ELSE
       PEMIS   (:) = XEMISWATICE
     END WHERE
   !
-  ELSE IF (HALB=='TA96') THEN
-  !* Taylor et al 1996
-    WHERE (PSST(:)>=PTT  )
+  ELSE IF (HALB=='TA96' .OR. HALB=='MK10') THEN
+    !* Taylor et al 1996
+    IF (HALB=='TA96') WHERE (PSST(:)>=PTT  ) PDIR_ALB  (:) = ALBEDO_TA96(PZENITH(:))
+    IF (HALB=='MK10') WHERE (PSST(:)>=PTT  ) PDIR_ALB  (:) = ALBEDO_MK10(PZENITH(:))
+    !
+    WHERE (PSST(:)>=PTT)
     !* open water
-      PDIR_ALB  (:) = ALBEDO_TA96(PZENITH(:))
       PSCA_ALB  (:) = XALBSCA_WAT
       PEMIS     (:) = XEMISWAT
     ELSEWHERE
@@ -146,8 +116,9 @@ ELSE
       PSCA_ALB(:) = XALBWATICE
       PEMIS   (:) = XEMISWATICE
     END WHERE
+    !
   ENDIF
-!
+  !
 ENDIF
 !
 !-------------------------------------------------------------------------------------
@@ -159,7 +130,7 @@ END DO
 !
 PEMIS_ATMOS(:) = PEMIS(:)
 PTRAD      (:) = PSST (:)
-IF (LHOOK) CALL DR_HOOK('MODI_UPDATE_RAD_SEAWAT:UPDATE_RAD_SEAWAT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('UPDATE_RAD_SEAWAT',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !

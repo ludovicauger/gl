@@ -1,35 +1,8 @@
-!############################
-MODULE MODI_UNPACK_DIAG_PATCH_n
-!############################
-!
-INTERFACE
-!
-SUBROUTINE UNPACK_DIAG_PATCH_n(KMASK,KSIZE,KNPATCH,KPATCH,  &
-                                PCPL_DRAIN,PCPL_RUNOFF,      &
-                                PCPL_EFLOOD,PCPL_PFLOOD,     &
-                                PCPL_IFLOOD,PCPL_ICEFLUX     ) 
-!
-INTEGER, INTENT(IN)                :: KSIZE, KPATCH, KNPATCH
-INTEGER, DIMENSION(:), INTENT(IN)  :: KMASK
-!
-REAL, DIMENSION(:,:),  INTENT(OUT) :: PCPL_DRAIN
-REAL, DIMENSION(:,:),  INTENT(OUT) :: PCPL_RUNOFF
-REAL, DIMENSION(:,:),  INTENT(OUT) :: PCPL_EFLOOD
-REAL, DIMENSION(:,:),  INTENT(OUT) :: PCPL_PFLOOD
-REAL, DIMENSION(:,:),  INTENT(OUT) :: PCPL_IFLOOD
-REAL, DIMENSION(:,:),  INTENT(OUT) :: PCPL_ICEFLUX
-!
-END SUBROUTINE UNPACK_DIAG_PATCH_n
-!
-END INTERFACE
-!
-END MODULE MODI_UNPACK_DIAG_PATCH_n
-!
-!##############################################
-SUBROUTINE UNPACK_DIAG_PATCH_n(KMASK,KSIZE,KNPATCH,KPATCH,  &
-                                PCPL_DRAIN,PCPL_RUNOFF,      &
-                                PCPL_EFLOOD,PCPL_PFLOOD,     &
-                                PCPL_IFLOOD,PCPL_ICEFLUX     ) 
+!     #########
+SUBROUTINE UNPACK_DIAG_PATCH_n(KMASK,KSIZE,KNPATCH,KPATCH,    &
+                                 PCPL_DRAIN,PCPL_RUNOFF,      &
+                                 PCPL_EFLOOD,PCPL_PFLOOD,     &
+                                 PCPL_IFLOOD,PCPL_ICEFLUX     )  
 !##############################################
 !
 !!****  *UNPACK_DIAG_PATCH_n* - unpacks ISBA diagnostics
@@ -61,44 +34,48 @@ SUBROUTINE UNPACK_DIAG_PATCH_n(KMASK,KSIZE,KNPATCH,KPATCH,  &
 !!------------------------------------------------------------------
 !
 USE MODD_PACK_ISBA,      ONLY : XP_LVTT, XP_LSTT
-USE MODD_PACK_DIAG_ISBA, ONLY : XP_RNSNOW, XP_HSNOW, XP_HPSNOW, XP_SMELTFLUX, &
-                                 XP_GFLUXSNOW, XP_USTARSNOW,                   &
-                                 XP_GRNDFLUX, XP_SRSFC, XP_RRSFC, XP_LESL,     &
-                                 XP_CDSNOW, XP_CHSNOW, XP_SNOWTEMP,            &
-                                 XP_SNOWLIQ, XP_SNOWDZ, XP_SNOWHMASS,          &
-                                 XP_RN_ISBA, XP_H_ISBA, XP_LEG_ISBA,           &
-                                 XP_LEGI_ISBA, XP_LEV_ISBA, XP_LETR_ISBA,      &
-                                 XP_USTAR_ISBA, XP_LER_ISBA,                   &
-                                 XP_LE_ISBA, XP_GFLUX_ISBA, XP_MELTADV,        &
-                                 XP_LEI_ISBA, XP_IACAN, XP_LEI,                &
-                                 XP_CH, XP_CD, XP_CDN, XP_RI, XP_HU, XP_HUG,   &
-                                 XP_RN, XP_H, XP_LEG, XP_LEGI, XP_LEV,         &
-                                 XP_LES, XP_LER, XP_LETR, XP_EVAP, XP_GFLUX,   &
-                                 XP_RESTORE, XP_DRAIN, XP_RUNOFF, XP_MELT,     &
-                                 XP_SNOWFREE_ALB, XP_Z0_WITH_SNOW,             &
-                                 XP_Z0H_WITH_SNOW, XP_Z0EFF,                   &
-                                 XP_CG, XP_C1, XP_C2, XP_WGEQ, XP_CT, XP_RS,   &
-                                 XP_T2M, XP_Q2M, XP_HU2M, XP_TS, XP_TSRAD,     &
-                                 XP_ZON10M, XP_MER10M, XP_HV,                  &
-                                 XP_SNOWFREE_ALB_VEG, XP_SNOWFREE_ALB_SOIL,    &
-                                 XP_SWI, XP_TSWI, XP_QS, XP_CE,                &
-                                 XP_TWSNOW, XP_TDSNOW,                         &
-                                 XP_SWD, XP_SWU, XP_SWBD, XP_SWBU,             &
-                                 XP_LWD, XP_LWU, XP_FMU, XP_FMV, XP_HORT,      &
-                                 XP_DRIP, XP_ALBT, XP_IFLOOD, XP_PFLOOD,       &
-                                 XP_LE_FLOOD, XP_LEI_FLOOD, XP_ICEFLUX,        &
-                                 XP_RRVEG, XP_GPP, XP_RESP_AUTO, XP_RESP_ECO 
-                                
-
-
-USE MODD_DIAG_ISBA_n,    ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS,         &
-                                 XRN, XH, XLEI, XGFLUX, XRI, XCD, XCH, XCE,    &
-                                 XT2M, XQ2M, XHU2M, XZON10M, XMER10M,          &
-                                 XZ0_WITH_SNOW, XZ0H_WITH_SNOW, XZ0EFF, XQS,   &
-                                 XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU,         &
-                                 XFMU, XFMV, XTS, XTSRAD, XWIND10M 
-
-USE MODD_ISBA_n,         ONLY : LTRIP, LFLOOD, TSNOW, LGLACIER
+USE MODD_PACK_DIAG_ISBA, ONLY :   XP_RNSNOW, XP_HSNOW, XP_HPSNOW, XP_SMELTFLUX, &
+                                  XP_GFLUXSNOW, XP_USTARSNOW,                   &
+                                  XP_GRNDFLUX, XP_SRSFC, XP_RRSFC, XP_LESL,     &
+                                  XP_CDSNOW, XP_CHSNOW, XP_SNOWTEMP,            &
+                                  XP_SNOWLIQ, XP_SNOWDZ, XP_SNOWHMASS,          &
+                                  XP_RN_ISBA, XP_H_ISBA, XP_LEG_ISBA,           &
+                                  XP_LEGI_ISBA, XP_LEV_ISBA, XP_LETR_ISBA,      &
+                                  XP_USTAR_ISBA, XP_LER_ISBA,                   &
+                                  XP_LE_ISBA, XP_GFLUX_ISBA, XP_MELTADV,        &
+                                  XP_LEI_ISBA, XP_IACAN, XP_LEI,                &
+                                  XP_CH, XP_CD, XP_CDN, XP_RI, XP_HU, XP_HUG,   &
+                                  XP_RN, XP_H, XP_LEG, XP_LEGI, XP_LEV,         &
+                                  XP_LES, XP_LER, XP_LETR, XP_EVAP, XP_GFLUX,   &
+                                  XP_RESTORE, XP_DRAIN, XP_RUNOFF, XP_MELT,     &
+                                  XP_SNOWFREE_ALB, XP_Z0_WITH_SNOW,             &
+                                  XP_Z0H_WITH_SNOW, XP_Z0EFF,                   &
+                                  XP_CG, XP_C1, XP_C2, XP_WGEQ, XP_CT, XP_RS,   &
+                                  XP_T2M, XP_Q2M, XP_HU2M, XP_TS, XP_TSRAD,     &
+                                  XP_ZON10M, XP_MER10M, XP_HV,                  &
+                                  XP_SNOWFREE_ALB_VEG, XP_SNOWFREE_ALB_SOIL,    &
+                                  XP_SWI, XP_TSWI, XP_QS, XP_CE,                &
+                                  XP_TWSNOW, XP_TDSNOW,                         &
+                                  XP_SWD, XP_SWU, XP_SWBD, XP_SWBU,             &
+                                  XP_LWD, XP_LWU, XP_FMU, XP_FMV, XP_HORT,      &
+                                  XP_DRIP, XP_ALBT, XP_IFLOOD, XP_PFLOOD,       &
+                                  XP_LE_FLOOD, XP_LEI_FLOOD, XP_ICEFLUX,        &
+                                  XP_RRVEG, XP_GPP, XP_RESP_AUTO, XP_RESP_ECO,  &
+                                  XP_FAPAR, XP_FAPIR, XP_FAPAR_BS, XP_FAPIR_BS, &
+                                  XBLOCK_SIMPLE, XBLOCK_GROUND, XBLOCK_SNOW,    &
+                                  XBLOCK_KSW, XBLOCK_ABC, XBLOCK_0, XBLOCK_00
+!
+USE MODD_DIAG_ISBA_n,    ONLY :   N2M, LSURF_BUDGET, LCOEF, LSURF_VARS,         &
+                                  XRN, XH, XLEI, XGFLUX, XRI, XCD, XCH, XCE,    &
+                                  XT2M, XQ2M, XHU2M, XZON10M, XMER10M,          &
+                                  XZ0_WITH_SNOW, XZ0H_WITH_SNOW, XZ0EFF, XQS,   &
+                                  XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU,         &
+                                  XFMU, XFMV, XTS, XTSRAD, XWIND10M  
+!
+USE MODD_GR_BIOG_n,      ONLY : XIACAN
+!
+USE MODD_ISBA_n,         ONLY : CPHOTO, LTRIP, LFLOOD, TSNOW, LGLACIER
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -120,8 +97,8 @@ INTEGER :: JJ, JI, JSW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('UNPACK_DIAG_PATCH_N',0,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('MODI_UNPACK_DIAG_PATCH_N:UNPACK_DIAG_PATCH_N',0,ZHOOK_HANDLE)
 IF (KNPATCH==1) THEN
   !
   XTS(:, KPATCH) = XP_TS(:)
@@ -188,6 +165,10 @@ IF (KNPATCH==1) THEN
   IF(TSNOW%SCHEME=='3-L' .OR. TSNOW%SCHEME=='CRO')THEN
     TSNOW%TEMP(:,:,KPATCH) = XP_SNOWTEMP(:,:)
     TSNOW%TS  (:,KPATCH)   = XP_SNOWTEMP(:,1)
+  ENDIF
+  !
+  IF (CPHOTO/='NON') THEN
+    XIACAN(:,:,KPATCH) = XP_IACAN(:,:)
   ENDIF
   !
 ELSE
@@ -285,111 +266,143 @@ ELSE
     END DO          
   ENDIF
   !  
+  IF (CPHOTO/='NON') THEN
+    DO JJ=1,KSIZE
+      JI                              = KMASK             (JJ)
+      XIACAN(JI,:,KPATCH) = XP_IACAN(JJ,:)
+    ENDDO
+  ENDIF
+  !
 ENDIF
 !
 !------------------------------------------------------------------------
 !
-DEALLOCATE(XP_RNSNOW       )
-DEALLOCATE(XP_HSNOW        )
-DEALLOCATE(XP_HPSNOW       )
-DEALLOCATE(XP_SMELTFLUX    )
-DEALLOCATE(XP_GFLUXSNOW    )
-DEALLOCATE(XP_USTARSNOW    )
-DEALLOCATE(XP_GRNDFLUX     )
-DEALLOCATE(XP_SRSFC        )
-DEALLOCATE(XP_RRSFC        )
-DEALLOCATE(XP_LESL         )
-DEALLOCATE(XP_CDSNOW       )
-DEALLOCATE(XP_CHSNOW       )
-DEALLOCATE(XP_SNOWTEMP     )
-DEALLOCATE(XP_SNOWLIQ      )
-DEALLOCATE(XP_SNOWDZ       )
-DEALLOCATE(XP_SNOWHMASS    )
-DEALLOCATE(XP_RN_ISBA      )
-DEALLOCATE(XP_H_ISBA       )
-DEALLOCATE(XP_LEG_ISBA     )
-DEALLOCATE(XP_LEGI_ISBA    )
-DEALLOCATE(XP_LEV_ISBA     )
-DEALLOCATE(XP_LETR_ISBA    )
-DEALLOCATE(XP_USTAR_ISBA   )
-DEALLOCATE(XP_LER_ISBA     )
-DEALLOCATE(XP_LE_ISBA      )
-DEALLOCATE(XP_LEI_ISBA     )
-DEALLOCATE(XP_GFLUX_ISBA   )
-DEALLOCATE(XP_MELTADV      )
-DEALLOCATE(XP_CH           )
-DEALLOCATE(XP_CE           )
-DEALLOCATE(XP_CD           )
-DEALLOCATE(XP_CDN          )
-DEALLOCATE(XP_RI           )
-DEALLOCATE(XP_HU           )
-DEALLOCATE(XP_HUG          )
-DEALLOCATE(XP_ALBT         )
-DEALLOCATE(XP_RN           )
-DEALLOCATE(XP_H            )
-DEALLOCATE(XP_LEG          )
-DEALLOCATE(XP_LEGI         )
-DEALLOCATE(XP_LEV          )
-DEALLOCATE(XP_LES          )
-DEALLOCATE(XP_LER          )
-DEALLOCATE(XP_LETR         )
-DEALLOCATE(XP_EVAP         )
-DEALLOCATE(XP_GFLUX        )
-DEALLOCATE(XP_LEI          )
-DEALLOCATE(XP_RESTORE      )
-DEALLOCATE(XP_DRAIN        )
-DEALLOCATE(XP_RUNOFF       )
-DEALLOCATE(XP_HORT         )
-DEALLOCATE(XP_DRIP         )
-DEALLOCATE(XP_RRVEG        )
-DEALLOCATE(XP_MELT         )
-DEALLOCATE(XP_SNOWFREE_ALB )
-DEALLOCATE(XP_SNOWFREE_ALB_VEG)
-DEALLOCATE(XP_SNOWFREE_ALB_SOIL)
-DEALLOCATE(XP_Z0_WITH_SNOW )
-DEALLOCATE(XP_Z0H_WITH_SNOW)
-DEALLOCATE(XP_Z0EFF        )
-DEALLOCATE(XP_IACAN        )
-DEALLOCATE(XP_CG           )
-DEALLOCATE(XP_C1           )
-DEALLOCATE(XP_C2           )
-DEALLOCATE(XP_WGEQ         )
-DEALLOCATE(XP_CT           )
-DEALLOCATE(XP_RS           )
-DEALLOCATE(XP_HV           )
+XP_CH           => NULL()
+XP_CE           => NULL()
+XP_CD           => NULL()
+XP_CDN          => NULL()
+XP_RI           => NULL()
+XP_HU           => NULL()
+XP_HUG          => NULL()
+XP_ALBT         => NULL()
+XP_RN           => NULL()
+XP_H            => NULL()
+XP_LEI          => NULL()
+XP_LEG          => NULL()
+XP_LEGI         => NULL()
+XP_LEV          => NULL()
+XP_LES          => NULL()
+XP_LER          => NULL()
+XP_LETR         => NULL()
+XP_GFLUX        => NULL()
+XP_EVAP         => NULL()
+XP_RESTORE      => NULL()
+XP_DRAIN        => NULL()
+XP_RUNOFF       => NULL()
+XP_MELT         => NULL()
+XP_MELTADV      => NULL()
+XP_SRSFC        => NULL()
+XP_RRSFC        => NULL()
+XP_SNOWFREE_ALB => NULL()
 !
-DEALLOCATE(XP_TS           )
-DEALLOCATE(XP_TSRAD        )
-DEALLOCATE(XP_T2M          )
-DEALLOCATE(XP_Q2M          )
-DEALLOCATE(XP_HU2M         )
-DEALLOCATE(XP_ZON10M       )
-DEALLOCATE(XP_MER10M       )
+XP_HORT         => NULL()
+XP_DRIP         => NULL()
+XP_RRVEG        => NULL()
 !
-DEALLOCATE(XP_SWI          )
-DEALLOCATE(XP_TSWI         )
-DEALLOCATE(XP_TWSNOW       )
-DEALLOCATE(XP_TDSNOW       )
-DEALLOCATE(XP_QS           )
-DEALLOCATE(XP_SWD          )
-DEALLOCATE(XP_SWU          )
-DEALLOCATE(XP_SWBD         )
-DEALLOCATE(XP_SWBU         )
-DEALLOCATE(XP_LWD          )
-DEALLOCATE(XP_LWU          )
-DEALLOCATE(XP_FMU          )
-DEALLOCATE(XP_FMV          )
+XP_SWBD         => NULL()
+XP_SWBU         => NULL()
 !
-DEALLOCATE(XP_GPP          )
-DEALLOCATE(XP_RESP_AUTO    )
-DEALLOCATE(XP_RESP_ECO     )
+XP_SWD          => NULL()
+XP_SWU          => NULL()
+XP_LWD          => NULL()
+XP_LWU          => NULL()
+XP_FMU          => NULL()
+XP_FMV          => NULL()
 !
-DEALLOCATE(XP_IFLOOD       )
-DEALLOCATE(XP_PFLOOD       )
-DEALLOCATE(XP_LE_FLOOD     )
-DEALLOCATE(XP_LEI_FLOOD    )
-DEALLOCATE(XP_ICEFLUX      )
-IF (LHOOK) CALL DR_HOOK('MODI_UNPACK_DIAG_PATCH_N:UNPACK_DIAG_PATCH_N',1,ZHOOK_HANDLE)
+XP_Z0_WITH_SNOW => NULL()
+XP_Z0H_WITH_SNOW=> NULL()
+XP_Z0EFF        => NULL()
+!
+XP_CG           => NULL()
+XP_C1           => NULL()
+XP_C2           => NULL()
+XP_WGEQ         => NULL()
+XP_CT           => NULL()
+XP_RS           => NULL()
+XP_HV           => NULL()
+XP_QS           => NULL()
+!
+XP_TS           => NULL()
+XP_TSRAD        => NULL()
+!
+XP_RESP_AUTO    => NULL()
+XP_RESP_ECO     => NULL()
+XP_GPP          => NULL()
+XP_FAPAR        => NULL()
+XP_FAPIR        => NULL()
+XP_FAPAR_BS     => NULL()
+XP_FAPIR_BS     => NULL()
+!
+XP_IFLOOD       => NULL()
+XP_PFLOOD       => NULL()
+XP_LE_FLOOD     => NULL()
+XP_LEI_FLOOD    => NULL()
+!
+XP_RNSNOW       => NULL()
+XP_HSNOW        => NULL()
+XP_HPSNOW       => NULL()
+XP_SMELTFLUX    => NULL()
+XP_GFLUXSNOW    => NULL()
+XP_USTARSNOW    => NULL()
+XP_GRNDFLUX     => NULL()
+XP_LESL         => NULL()
+XP_CDSNOW       => NULL()
+XP_CHSNOW       => NULL()
+XP_SNOWHMASS    => NULL()
+XP_RN_ISBA      => NULL()
+XP_H_ISBA       => NULL()
+XP_LEG_ISBA     => NULL()
+XP_LEGI_ISBA    => NULL()
+XP_LEV_ISBA     => NULL()
+XP_LETR_ISBA    => NULL()
+XP_USTAR_ISBA   => NULL()
+XP_LER_ISBA     => NULL()
+XP_LE_ISBA      => NULL()
+XP_LEI_ISBA     => NULL()
+XP_GFLUX_ISBA   => NULL()
+XP_SNOWLIQ      => NULL()
+XP_SNOWDZ       => NULL()
+!
+XP_SNOWTEMP     => NULL()
+!
+XP_SNOWFREE_ALB_VEG=> NULL()
+XP_SNOWFREE_ALB_SOIL=> NULL()
+!
+XP_IACAN        => NULL()
+!
+XP_T2M          => NULL()
+XP_Q2M          => NULL()
+XP_HU2M         => NULL()
+XP_ZON10M       => NULL()
+XP_MER10M       => NULL()
+!
+XP_SWI          => NULL()
+XP_TSWI         => NULL()
+XP_TWSNOW       => NULL()
+XP_TDSNOW       => NULL()
+!
+XP_ICEFLUX      => NULL()
+!
+!
+DEALLOCATE(XBLOCK_SIMPLE)
+DEALLOCATE(XBLOCK_GROUND)
+DEALLOCATE(XBLOCK_SNOW)
+DEALLOCATE(XBLOCK_KSW)
+DEALLOCATE(XBLOCK_ABC)
+DEALLOCATE(XBLOCK_0)
+DEALLOCATE(XBLOCK_00)
+!
+IF (LHOOK) CALL DR_HOOK('UNPACK_DIAG_PATCH_N',1,ZHOOK_HANDLE)
 !------------------------------------------------------------------------
 !
 END SUBROUTINE UNPACK_DIAG_PATCH_n

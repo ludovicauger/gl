@@ -25,6 +25,10 @@ SAVE
 !     NCAMNS   : Amplitude vers le bas du sus-dit lissage
 !     NCAPLS   : Amplitude vers le haut du sus-dit lissage
 !     LCORRF : New correlation function: ro12=exp(-r/2a), using switch
+!     LMESCAN  : usage of MESAN correlation function
+!     LVARSIGO : variable observation error
+!     LCORGRADT: correction with standard atmospheric lapse rate
+
 
 REAL(KIND=JPRB),ALLOCATABLE:: QCAGUE(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: QCAOBS(:,:), QCAOBSET(:,:)
@@ -34,7 +38,7 @@ REAL(KIND=JPRB) :: RCAPRP
 INTEGER(KIND=JPIM) :: NCAMNS
 INTEGER(KIND=JPIM) :: NCAPLS
 
-LOGICAL :: LCORRF
+LOGICAL :: LCORRF, LMESCAN, LVARSIGO, LCORGRADT
 
 !****-------------------------------------------------------------------
 END MODULE QALORI

@@ -4025,7 +4025,8 @@
       ! Lecture de l'autodocumentation.
       ! -------------------------------------------------
       !
-  100 READ(KUL,END=200) ITYPEESB,ILONGESB,ILNAESB &
+  100 CONTINUE
+      READ(KUL,END=200) ITYPEESB,ILONGESB,ILNAESB &
   ,(IASCIIESB(JNA),JNA=1,MIN(ILNAESB,JPNOMA))
       !
       ! -------------------------------------------------
@@ -7030,7 +7031,8 @@
             IULE=1
             OPEN(IULE,FILE=CLVALFIC,FORM='formatted')
             INOMAL=0
-  100       READ(IULE,FMT='(a)',END=200)
+  100       CONTINUE
+            READ(IULE,FMT='(a)',END=200)
             INOMAL=INOMAL+1
             GOTO 100
   200       CONTINUE

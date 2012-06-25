@@ -30,9 +30,15 @@
 IMPLICIT NONE
 !-------------------------------------------------------------------------------
 !
-REAL, ALLOCATABLE, DIMENSION(:)    :: XP_SOILRC_SO2 ! for SO2 deposition
-REAL, ALLOCATABLE, DIMENSION(:)    :: XP_SOILRC_O3  ! for SO2 deposition
+REAL, ALLOCATABLE, DIMENSION(:,:), TARGET :: XBLOCK_SIMPLE
+!$OMP THREADPRIVATE(XBLOCK_SIMPLE)
+!
+REAL, POINTER, DIMENSION(:)    :: XP_SOILRC_SO2 ! for SO2 deposition
+!$OMP THREADPRIVATE(XP_SOILRC_SO2)
+REAL, POINTER, DIMENSION(:)    :: XP_SOILRC_O3  ! for SO2 deposition
+!$OMP THREADPRIVATE(XP_SOILRC_O3)
 REAL, ALLOCATABLE, DIMENSION(:,:)  :: XP_DEP        ! deposition velocity
+!$OMP THREADPRIVATE(XP_DEP)
 !
 !-------------------------------------------------------------------------------
 !

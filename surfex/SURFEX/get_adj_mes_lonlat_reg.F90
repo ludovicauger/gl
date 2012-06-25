@@ -1,25 +1,4 @@
-!     ##########################
-      MODULE MODI_GET_ADJ_MES_LONLAT_REG
-!     ##########################
-INTERFACE
-!
-      SUBROUTINE GET_ADJ_MES_LONLAT_REG(KGRID_PAR,KL,PGRID_PAR,KLEFT,KRIGHT,KTOP,KBOTTOM)
-      
-!
-INTEGER,                         INTENT(IN)    :: KGRID_PAR ! size of PGRID_PAR
-INTEGER,                         INTENT(IN)    :: KL        ! number of points
-REAL,    DIMENSION(KGRID_PAR),   INTENT(IN)    :: PGRID_PAR ! grid parameters
-INTEGER, DIMENSION(KL),          INTENT(OUT)   :: KLEFT     ! left   mesh index
-INTEGER, DIMENSION(KL),          INTENT(OUT)   :: KRIGHT    ! right  mesh index
-INTEGER, DIMENSION(KL),          INTENT(OUT)   :: KTOP      ! top    mesh index
-INTEGER, DIMENSION(KL),          INTENT(OUT)   :: KBOTTOM   ! bottom mesh index
-!
-END SUBROUTINE GET_ADJ_MES_LONLAT_REG
-END INTERFACE
-END MODULE MODI_GET_ADJ_MES_LONLAT_REG
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE GET_ADJ_MES_LONLAT_REG(KGRID_PAR,KL,PGRID_PAR,KLEFT,KRIGHT,KTOP,KBOTTOM)
 !     ##############################################################
 !
@@ -51,6 +30,7 @@ END MODULE MODI_GET_ADJ_MES_LONLAT_REG
 !
 USE MODE_GRIDTYPE_LONLAT_REG
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -81,9 +61,9 @@ INTEGER :: JL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_GET_ADJ_MES_LONLAT_REG:GET_ADJ_MES_LONLAT_REG',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_ADJ_MES_LONLAT_REG',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,ZLONMIN,ZLONMAX, &
-                              ZLATMIN,ZLATMAX,ILON,ILAT  ) 
+                               ZLATMIN,ZLATMAX,ILON,ILAT  )  
 !
 KLEFT  (:) = 0
 KRIGHT (:) = 0
@@ -103,7 +83,7 @@ IF (ILON*ILAT==KL) THEN
     END DO
   END DO
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_GET_ADJ_MES_LONLAT_REG:GET_ADJ_MES_LONLAT_REG',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_ADJ_MES_LONLAT_REG',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

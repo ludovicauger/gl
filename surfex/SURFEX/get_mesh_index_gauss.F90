@@ -23,12 +23,15 @@
 !            -----------
 !
 USE MODD_GET_MESH_INDEX_GAUSS, ONLY : IINDEX_1KM,IINDEX_10KM,IINDEX_100KM, &
-                                       IISSOX_1KM,IISSOX_10KM,IISSOX_100KM, &
-                                       IISSOY_1KM,IISSOY_10KM,IISSOY_100KM, &
-                                       IMASK_GAUSS 
+                                        IISSOX_1KM,IISSOX_10KM,IISSOX_100KM, &
+                                        IISSOY_1KM,IISSOY_10KM,IISSOY_100KM, &
+                                        IMASK_GAUSS  
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !

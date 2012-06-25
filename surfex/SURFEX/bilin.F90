@@ -1,28 +1,4 @@
-!################
-MODULE MODI_BILIN
-!################
-!
-INTERFACE
-!
-     SUBROUTINE BILIN (KLUOUT,PX1,PY1,PFIELD1,PX2,PY2,PFIELD2,OINTERP)
-!
-INTEGER,              INTENT(IN)  :: KLUOUT  ! output listing logical unit
-REAL, DIMENSION(:),   INTENT(IN)  :: PX1     ! X coordinate of the regular input grid
-REAL, DIMENSION(:),   INTENT(IN)  :: PY1     ! Y coordinate of the regular input grid
-REAL, DIMENSION(:,:), INTENT(IN)  :: PFIELD1 ! FIELD on regular input grid
-REAL, DIMENSION(:),   INTENT(IN)  :: PX2     ! X coordinate of all points of output grid
-REAL, DIMENSION(:),   INTENT(IN)  :: PY2     ! Y coordinate of all points of output grid
-REAL, DIMENSION(:),   INTENT(OUT) :: PFIELD2 ! FIELD on model 2
-LOGICAL, DIMENSION(:),INTENT(IN)  :: OINTERP ! .true. where physical value is needed
-
-!
-END SUBROUTINE BILIN
-!
-END INTERFACE
-!
-END MODULE MODI_BILIN
-!
-!     #########################################################################
+!     #########
      SUBROUTINE BILIN (KLUOUT,PX1,PY1,PFIELD1,PX2,PY2,PFIELD2,OINTERP)
 !     #########################################################################
 !
@@ -105,6 +81,7 @@ USE MODI_HOR_EXTRAPOL_SURF
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -157,7 +134,7 @@ REAL                                 :: ZEPS=1.E-3
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_BILIN:BILIN',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('BILIN',0,ZHOOK_HANDLE)
 IIU=SIZE(PFIELD1,1)
 IJU=SIZE(PFIELD1,2)
 !
@@ -185,10 +162,12 @@ ALLOCATE(ZFIELD_X(IIU+1,IJU))
 !*       1.1    Standard case
 !               -------------
 !
+IF (IIU>1)                                                      &
 ZFIELD_X(2:IIU  ,:) =  (ZW_FIELD(1:IIU-1,:)+ZW_FIELD(2:IIU,:))  &
-                   / MAX(ZW      (1:IIU-1,:)+ZW      (2:IIU,:),ZEPS) 
+                    / MAX(ZW      (1:IIU-1,:)+ZW      (2:IIU,:),ZEPS)  
 ZFIELD_X(1      ,:) =         ZW_FIELD(1  ,:)
 ZFIELD_X(  IIU+1,:) =         ZW_FIELD(IIU,:)
+!
 !
 !*       1.2    FIELD type value is 0 in the grid mesh
 !               --------------------------------------
@@ -211,10 +190,12 @@ ALLOCATE(ZFIELD_Y(IIU,IJU+1))
 !*       2.1    Standard case
 !               -------------
 !
+IF (IJU>1)                                                     &
 ZFIELD_Y(:,2:IJU  ) =  (ZW_FIELD(:,1:IJU-1)+ZW_FIELD(:,2:IJU)) &
-                   / MAX(ZW      (:,1:IJU-1)+ZW      (:,2:IJU),ZEPS) 
+                    / MAX(ZW      (:,1:IJU-1)+ZW      (:,2:IJU),ZEPS)  
 ZFIELD_Y(:,1      ) =       ZW_FIELD(:,1      )
 ZFIELD_Y(:,  IJU+1) =       ZW_FIELD(:,  IJU  )
+!
 !
 !*       2.3    FIELD type value is 0 in the grid mesh
 !               --------------------------------------
@@ -237,34 +218,40 @@ ALLOCATE(ZFIELD_XY(IIU+1,IJU+1))
 !*       3.1    Standard case
 !               -------------
 !
+
+IF (IIU>1 .AND. IJU>1)                                       &
 ZFIELD_XY(2:IIU  ,2:IJU  ) =  (  ZW_FIELD(1:IIU-1,1:IJU-1)   &
-                                + ZW_FIELD(1:IIU-1,2:IJU  )   &
-                                + ZW_FIELD(2:IIU  ,1:IJU-1)   &
-                                + ZW_FIELD(2:IIU  ,2:IJU  ) ) &
-                          / MAX(  ZW      (1:IIU-1,1:IJU-1)   &
-                                + ZW      (1:IIU-1,2:IJU  )   &
-                                + ZW      (2:IIU  ,1:IJU-1)   &
-                                + ZW      (2:IIU  ,2:IJU  ) , ZEPS) 
+                                 + ZW_FIELD(1:IIU-1,2:IJU  )   &
+                                 + ZW_FIELD(2:IIU  ,1:IJU-1)   &
+                                 + ZW_FIELD(2:IIU  ,2:IJU  ) ) &
+                           / MAX(  ZW      (1:IIU-1,1:IJU-1)   &
+                                 + ZW      (1:IIU-1,2:IJU  )   &
+                                 + ZW      (2:IIU  ,1:IJU-1)   &
+                                 + ZW      (2:IIU  ,2:IJU  ) , ZEPS)  
 !
+IF (IJU>1)                                                   &
 ZFIELD_XY(1      ,2:IJU  ) = (  ZW_FIELD(1       ,1:IJU-1)   &
-                               + ZW_FIELD(1       ,2:IJU  ) ) &
-                         / MAX(  ZW      (1       ,1:IJU-1)   &
-                               + ZW      (1       ,2:IJU  ) , ZEPS) 
+                                + ZW_FIELD(1       ,2:IJU  ) ) &
+                          / MAX(  ZW      (1       ,1:IJU-1)   &
+                                + ZW      (1       ,2:IJU  ) , ZEPS)  
 !
+IF (IJU>1)                                                   &
 ZFIELD_XY(  IIU+1,2:IJU  ) = (  ZW_FIELD(IIU     ,1:IJU-1)   &
-                               + ZW_FIELD(IIU     ,2:IJU  ) ) &
-                         / MAX(  ZW      (IIU     ,1:IJU-1)   &
-                               + ZW      (IIU     ,2:IJU  ) , ZEPS) 
+                                + ZW_FIELD(IIU     ,2:IJU  ) ) &
+                          / MAX(  ZW      (IIU     ,1:IJU-1)   &
+                                + ZW      (IIU     ,2:IJU  ) , ZEPS)  
 !
+IF (IIU>1)                                                   &
 ZFIELD_XY(2:IIU  ,1      ) = (   ZW_FIELD(1:IIU-1,1      )   &
-                                + ZW_FIELD(2:IIU  ,1      ) ) &
-                         / MAX(   ZW      (1:IIU-1,1      )   &
-                                + ZW      (2:IIU  ,1      ) , ZEPS) 
+                                 + ZW_FIELD(2:IIU  ,1      ) ) &
+                          / MAX(   ZW      (1:IIU-1,1      )   &
+                                 + ZW      (2:IIU  ,1      ) , ZEPS)  
 !
+IF (IIU>1)                                                   &
 ZFIELD_XY(2:IIU  ,IJU+1  ) = (   ZW_FIELD(1:IIU-1,IJU    )   &
-                                + ZW_FIELD(2:IIU  ,IJU    ) ) &
-                         / MAX(   ZW      (1:IIU-1,IJU    )   &
-                                + ZW      (2:IIU  ,IJU    ) , ZEPS) 
+                                 + ZW_FIELD(2:IIU  ,IJU    ) ) &
+                          / MAX(   ZW      (1:IIU-1,IJU    )   &
+                                 + ZW      (2:IIU  ,IJU    ) , ZEPS)  
 !
 ZFIELD_XY(1      ,1      ) =       (   PFIELD1(1      ,1      ) )
 ZFIELD_XY(IIU+1  ,1      ) =       (   PFIELD1(IIU    ,1      ) )
@@ -295,12 +282,23 @@ END WHERE
 !*       4.     Coordinates of points between input grid points
 !               -----------------------------------------------
 !
-ZX(IIU+1) = 1.5*PX1(IIU)    -0.5*PX1(IIU-1)
-ZX(2:IIU) = 0.5*PX1(1:IIU-1)+0.5*PX1(2:IIU)
-ZX(1)     = 1.5*PX1(1)      -0.5*PX1(2)
-ZY(IJU+1) = 1.5*PY1(IJU)    -0.5*PY1(IJU-1)
-ZY(2:IJU) = 0.5*PY1(1:IJU-1)+0.5*PY1(2:IJU)
-ZY(1)     = 1.5*PY1(1)      -0.5*PY1(2)
+IF (IIU>1) THEN
+  ZX(IIU+1) = 1.5*PX1(IIU)    -0.5*PX1(IIU-1)
+  ZX(2:IIU) = 0.5*PX1(1:IIU-1)+0.5*PX1(2:IIU)
+  ZX(1)     = 1.5*PX1(1)      -0.5*PX1(2)
+ELSE
+  ZX(1)     = PX1(1) - 1.E6 ! uniform field in X direction if only 1 point is
+  ZX(2)     = PX1(1) + 1.E6 ! available. Arbitrary mesh length of 2000km assumed
+END IF
+!
+IF (IJU>1) THEN
+  ZY(IJU+1) = 1.5*PY1(IJU)    -0.5*PY1(IJU-1)
+  ZY(2:IJU) = 0.5*PY1(1:IJU-1)+0.5*PY1(2:IJU)
+  ZY(1)     = 1.5*PY1(1)      -0.5*PY1(2)
+ELSE
+  ZY(1)     = PY1(1) - 1.E6 ! uniform field in Y direction if only 1 point is
+  ZY(2)     = PY1(1) + 1.E6 ! available. Arbitrary mesh length of 2000km assumed
+END IF
 !
 !-------------------------------------------------------------------------------
 !
@@ -348,16 +346,16 @@ DO JL=1,SIZE(PFIELD2,1)
 !* interpolation
 !
   IF(PFIELD1(JI,JJ) /= XUNDEF)                       &
-      PFIELD2(JL) =                                   &
-           ZC1_Y * (   ZC1_X * ZFIELD_XY(JI  ,JJ  )   &
-                     + ZC2_X * ZFIELD_Y (JI  ,JJ  )   &
-                     + ZC3_X * ZFIELD_XY(JI+1,JJ  ) ) &
-         + ZC2_Y * (   ZC1_X * ZFIELD_X (JI  ,JJ  )   &
-                     + ZC2_X * PFIELD1  (JI  ,JJ  )   &
-                     + ZC3_X * ZFIELD_X (JI+1,JJ  ) ) &
-         + ZC3_Y * (   ZC1_X * ZFIELD_XY(JI  ,JJ+1)   &
-                     + ZC2_X * ZFIELD_Y (JI  ,JJ+1)   &
-                     + ZC3_X * ZFIELD_XY(JI+1,JJ+1) ) 
+       PFIELD2(JL) =                                   &
+            ZC1_Y * (   ZC1_X * ZFIELD_XY(JI  ,JJ  )   &
+                      + ZC2_X * ZFIELD_Y (JI  ,JJ  )   &
+                      + ZC3_X * ZFIELD_XY(JI+1,JJ  ) ) &
+          + ZC2_Y * (   ZC1_X * ZFIELD_X (JI  ,JJ  )   &
+                      + ZC2_X * PFIELD1  (JI  ,JJ  )   &
+                      + ZC3_X * ZFIELD_X (JI+1,JJ  ) ) &
+          + ZC3_Y * (   ZC1_X * ZFIELD_XY(JI  ,JJ+1)   &
+                      + ZC2_X * ZFIELD_Y (JI  ,JJ+1)   &
+                      + ZC3_X * ZFIELD_XY(JI+1,JJ+1) )  
 
 END DO
 !
@@ -379,11 +377,11 @@ WHERE(ABS(PFIELD2-XUNDEF)<1.E-6) PFIELD2=XUNDEF
 !           ---------------------------------------------------
 !
 !* no missing point
-IF (COUNT(PFIELD2(:)==XUNDEF .AND. OINTERP(:))==0 .AND. LHOOK) CALL DR_HOOK('MODI_BILIN:BILIN',1,ZHOOK_HANDLE)
+IF (COUNT(PFIELD2(:)==XUNDEF .AND. OINTERP(:))==0 .AND. LHOOK) CALL DR_HOOK('BILIN',1,ZHOOK_HANDLE)
 IF (COUNT(PFIELD2(:)==XUNDEF .AND. OINTERP(:))==0) RETURN
 !
 !* no data point
-IF (COUNT(PFIELD1(:,:)/=XUNDEF)==0 .AND. LHOOK) CALL DR_HOOK('MODI_BILIN:BILIN',1,ZHOOK_HANDLE)
+IF (COUNT(PFIELD1(:,:)/=XUNDEF)==0 .AND. LHOOK) CALL DR_HOOK('BILIN',1,ZHOOK_HANDLE)
 IF (COUNT(PFIELD1(:,:)/=XUNDEF)==0) RETURN
 !
 WRITE(KLUOUT,*) ' Remaining horizontal extrapolations'
@@ -410,7 +408,7 @@ CALL HOR_EXTRAPOL_SURF(KLUOUT,'XY  ',ZY1,ZX1,ZFIELD1,PY2,PX2,PFIELD2,OINTERP)
 DEALLOCATE(ZX1)
 DEALLOCATE(ZY1)
 DEALLOCATE(ZFIELD1)
-IF (LHOOK) CALL DR_HOOK('MODI_BILIN:BILIN',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('BILIN',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE BILIN

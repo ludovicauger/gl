@@ -1,26 +1,4 @@
-!######spl
-MODULE MODI_PREP_TRIP
-!################
-!
-!
-INTERFACE
-!
-!
-      SUBROUTINE PREP_TRIP (HPROGRAM)
-!
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),      INTENT(IN) :: HPROGRAM
-!
-END SUBROUTINE PREP_TRIP
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_TRIP
-!     ######spl
+!     #########
       SUBROUTINE PREP_TRIP (HPROGRAM)
 !     ###############################
 !
@@ -63,13 +41,15 @@ END MODULE MODI_PREP_TRIP
 USE MODD_TRIP_PAR
 USE MODD_TRIP_GRID_n
 USE MODD_TRIP_n,      ONLY : XSURF_STO, XGROUND_STO, XTAUG, XHC_BED, &
-                              XFLOOD_STO, XHFLOOD, XFFLOOD, XN,       &
-                              XSLOPEBED, XWIDTH, XTAB_F, XTAB_H,      &
-                              XTAB_VF, CGROUNDW, CVIT, LFLOODT,       &
-                              LDIAG_CPL, LNCPRINT,LPRINT_TRIP,        &
-                              XTSTEP_COUPLING, XTRIP_TSTEP,XLEN,      &
-                              LTRIP_DIAG_MISC, XDATA_TAUG,            &
-                              XN_FLOOD, XRATMED, XCVEL 
+                               XFLOOD_STO, XHFLOOD, XFFLOOD, XN,       &
+                               XSLOPEBED, XWIDTH, XTAB_F, XTAB_H,      &
+                               XTAB_VF, CGROUNDW, CVIT, LFLOODT,       &
+                               LDIAG_CPL, LNCPRINT,LPRINT_TRIP,        &
+                               XTSTEP_COUPLING, XTRIP_TSTEP,XLEN,      &
+                               LTRIP_DIAG_MISC, XDATA_TAUG,            &
+                               XN_FLOOD, XRATMED, XCVEL  
+!
+USE MODD_READ_NAMELIST,  ONLY : LNAM_READ
 !
 USE MODE_TRIP_INIT
 USE MODE_RW_TRIP
@@ -83,9 +63,11 @@ USE MODI_READ_NAM_GRID_TRIP
 USE MODI_READ_TRIP_CONF_n
 USE MODI_INIT_PARAM_TRIP_n
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_INIT_RESTART_TRIP_n
 IMPLICIT NONE
 !
 !-------------------------------------------------------------------------------
@@ -119,7 +101,7 @@ LOGICAL,DIMENSION(:,:),ALLOCATABLE   :: LMASK_NATURE
 !
 REAL,DIMENSION(:,:),ALLOCATABLE      :: ZSAND, ZCLAY, ZSILT, ZPERM
 REAL,DIMENSION(:,:),ALLOCATABLE      :: ZGRCN, ZSEQ, ZMASK, ZNUM_BAS, &
-                                         ZDR_AREA, ZELEV 
+                                          ZDR_AREA, ZELEV  
 !
 INTEGER,DIMENSION(:,:),ALLOCATABLE   :: IGRCN,INEXTX,INEXTY
 !
@@ -158,7 +140,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !Initilyse TRIP
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_TRIP:PREP_TRIP',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_TRIP',0,ZHOOK_HANDLE)
 CALL INIT_TRIP_PAR
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
@@ -169,11 +151,15 @@ WRITE(ILUOUT,*)''
 !
 !-------------------------------------------------------------------------------
 !        
+IF (LNAM_READ) THEN
+!        
 ! * default values for the TRIP configuration
 !
 CALL DEFAULT_TRIP(CGROUNDW,CVIT,LFLOODT,LDIAG_CPL,LTRIP_DIAG_MISC, &
-                   LNCPRINT,LPRINT_TRIP,XTSTEP_COUPLING,XTRIP_TSTEP,&
-                   XDATA_TAUG,XCVEL,XRATMED                         ) 
+                    LNCPRINT,LPRINT_TRIP,XTSTEP_COUPLING,XTRIP_TSTEP,&
+                    XDATA_TAUG,XCVEL,XRATMED                         )  
+!
+ENDIF
 !
 ! * TRIP general options
 !
@@ -181,7 +167,7 @@ CALL READ_TRIP_CONF_n(HPROGRAM)
 !
 IF(LFLOODT)THEN
   IF(CGROUNDW=='DEF') &
-     WRITE(ILUOUT,*)'! Attention, you use the flooding scheme without the groundwater scheme !!!'      
+      WRITE(ILUOUT,*)'! Attention, you use the flooding scheme without the groundwater scheme !!!'       
   IF(CVIT /= 'VAR')THEN
     WRITE(ILUOUT,*)'! You cannot use the flooding scheme without the variable velocity scheme !!!'
     STOP
@@ -506,13 +492,10 @@ IF(CVIT == 'VAR')THEN
   XWIDTH = ZREAD(ILON_DEB:ILON_END,ILAT_DEB:ILAT_END)
   CALL WRITE_TRIP(ILUOUT,YFILE_PARAM,YVAR,ZMASK,XWIDTH)
 !
-  YVAR ='ZDZRIV'
-  CALL READ_TRIP(ILUOUT,YFILE_READ,YVAR,ZREAD)
-  XSLOPEBED = ZREAD(ILON_DEB:ILON_END,ILAT_DEB:ILAT_END)
-  WHERE(ZMASK==1.0.AND.XSLOPEBED<XTRIP_UNDEF-1.0)XSLOPEBED=XSLOPEBED/XLEN
-  XSLOPEBED=MAX(XSLOPEBED,1.E-5)
   YVAR ='SLOPERIV'
-  CALL WRITE_TRIP(ILUOUT,YFILE_PARAM,YVAR,ZMASK,XSLOPEBED)
+  CALL READ_TRIP(ILUOUT,YFILE_READ,YVAR,ZREAD)
+  XSLOPEBED = MAX(ZREAD(ILON_DEB:ILON_END,ILAT_DEB:ILAT_END),1.E-5)
+  CALL WRITE_TRIP(ILUOUT,YFILE_PARAM,YVAR,ZMASK,XSLOPEBED)  
 !  
 ENDIF 
 !
@@ -535,6 +518,8 @@ IF(LFLOODT)THEN
   ALLOCATE(XTAB_H (ILON,ILAT,NTRIPTAB))      
   ALLOCATE(XTAB_VF(ILON,ILAT,NTRIPTAB))  
 !  
+  XTAB_F (:,:,:)= XTRIP_UNDEF
+  XTAB_H (:,:,:)= XTRIP_UNDEF
   XTAB_VF(:,:,:)= XTRIP_UNDEF
 !
   YVAR ='TABF'
@@ -550,13 +535,19 @@ IF(LFLOODT)THEN
 !
   IF(.NOT.ASSOCIATED(GMASK))THEN
     ALLOCATE(GMASK(ILON,ILAT))
-    GMASK=.TRUE.
-    WHERE(ZMASK==0.0)GMASK=.FALSE.
+    GMASK(:,:)=.TRUE.
+    WHERE(ZMASK(:,:)==0.0)GMASK(:,:)=.FALSE.
   ENDIF
   DO I=1,ILON
      DO J=1,ILAT
         IF(GMASK(I,J))THEN
           IF(COUNT(XTAB_H(I,J,:)<XTRIP_UNDEF-1.0)<2)THEN
+            XTAB_F (I,J,:)= XTRIP_UNDEF
+            XTAB_H (I,J,:)= XTRIP_UNDEF
+            XTAB_VF(I,J,:)= XTRIP_UNDEF
+            XHC_BED(I,J)  = XTRIP_UNDEF
+          ENDIF
+          IF(XTAB_F (I,J,2)>=0.98)THEN                  
             XTAB_F (I,J,:)= XTRIP_UNDEF
             XTAB_H (I,J,:)= XTRIP_UNDEF
             XTAB_VF(I,J,:)= XTRIP_UNDEF
@@ -618,12 +609,7 @@ DEALLOCATE(ZREAD)
 WRITE(ILUOUT,*)''
 WRITE(ILUOUT,*)'        END PREP TRIP            '
 WRITE(ILUOUT,*)''
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_TRIP:PREP_TRIP',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_TRIP',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 END SUBROUTINE PREP_TRIP
-
-
-
-
-

@@ -5,6 +5,7 @@ PROGRAM FACAT
 ! Usage : facat file1 file2 ... fileN file1+2+..+N
 !
 ! Author: Philippe Marguinaud, 31-May-2010
+! Modified : Ryad El Khatib 07-Feb-2012 Rewind files before concatenation
 !
 
 
@@ -45,6 +46,8 @@ DO I = 1, N-1
   
   CALL FAITOU(IREP,KLUNI,.TRUE.,TRIM(CFI),'OLD',.TRUE.,.FALSE.,2_JPIM,200_JPIM,INBARI,'CADRE.CLIM')
   TESTIREP("CANNOT OPEN "//TRIM(CFI))
+  CALL LFIPOS(IREP,KLUNI)
+  TESTIREP("CANNOT REWIND "//TRIM(CFI))
   
   IF (I == 1) THEN
     CALL FAITOU(IREP,KLUNO,.TRUE.,TRIM(CFO),'NEW',.TRUE.,.FALSE.,2_JPIM,200_JPIM,INBARI,'CADRE.CLIM')

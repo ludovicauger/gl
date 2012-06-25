@@ -1,24 +1,4 @@
-    MODULE MODI_PREP_SNOW_BUFFER
-!   #########################
-!
-INTERFACE
-!
-SUBROUTINE PREP_SNOW_BUFFER(HPROGRAM,HSURF,KLUOUT,PFIELD)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=8),   INTENT(IN)  :: HSURF     ! type of field
-INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-REAL, POINTER, DIMENSION(:,:,:) :: PFIELD    ! field to interpolate horizontally
-!
-END SUBROUTINE PREP_SNOW_BUFFER
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_PREP_SNOW_BUFFER
+!     #########
 SUBROUTINE PREP_SNOW_BUFFER(HPROGRAM,HSURF,KLUOUT,PFIELD)
 !     #################################################################################
 !
@@ -49,7 +29,6 @@ USE MODE_READ_BUFFER
 USE MODD_TYPE_DATE_SURF
 !
 USE MODI_PREP_BUFFER_GRID
-USE MODI_INTERP_GRID
 USE MODI_SNOW_T_WLIQ_TO_HEAT
 !
 USE MODD_PREP,           ONLY : CINTERP_TYPE
@@ -60,6 +39,7 @@ USE MODD_GRID_BUFFER,    ONLY : NNI
 USE MODD_SNOW_PAR,       ONLY : XANSMIN, XANSMAX, XRHOSMAX
 USE MODD_CSTS,           ONLY : XTT
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -68,7 +48,7 @@ IMPLICIT NONE
 !*      0.1    declarations of arguments
 !
 CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=8),   INTENT(IN)  :: HSURF     ! type of field
+CHARACTER(LEN=10),   INTENT(IN) :: HSURF     ! type of field
 INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
 REAL,DIMENSION(:,:,:), POINTER    :: PFIELD    ! field to interpolate horizontally
 !
@@ -88,7 +68,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*      1.     Reading of grid
 !              ---------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_SNOW_BUFFER:PREP_SNOW_BUFFER',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_SNOW_BUFFER',0,ZHOOK_HANDLE)
 CALL PREP_BUFFER_GRID(KLUOUT,YINMODEL,TZTIME_BUFFER)
 !
 !-------------------------------------------------------------------------------------
@@ -96,12 +76,12 @@ CALL PREP_BUFFER_GRID(KLUOUT,YINMODEL,TZTIME_BUFFER)
 !*      2.     Reading of the physical field for urban areas
 !              ---------------------------------------------
 !
-IF (HSURF(5:6)=='RO') THEN
+IF (HSURF(7:8)=='RO') THEN
   ! 
-  SELECT CASE(HSURF(1:1))
-    CASE('D','A','W')
+  SELECT CASE(HSURF(1:3))
+    CASE('DEP','ALB','WWW')
       ALLOCATE(PFIELD(NNI,1,1))
-    CASE('H','R')
+    CASE('HEA','RHO')
       ALLOCATE(PFIELD(NNI,SIZE(XGRID_SNOW),1))
   END SELECT
   !
@@ -114,11 +94,11 @@ IF (HSURF(5:6)=='RO') THEN
 !
 ELSE
 !
-  SELECT CASE(HSURF(1:1))
+  SELECT CASE(HSURF(1:3))
 !
 !*      3.1    Total snow content (kg/m2)
 !
-  CASE('W')
+  CASE('WWW')
      CALL READ_BUFFER_SNOW_VEG(KLUOUT,YINMODEL,ZFIELD1D)
      !
      ALLOCATE(PFIELD(NNI,1,NVEGTYPE))
@@ -130,7 +110,7 @@ ELSE
 !
 !*      3.2    Total snow depth (m)
 !
-  CASE('D')
+  CASE('DEP')
      CALL READ_BUFFER_SNOW_VEG_DEPTH(KLUOUT,YINMODEL,ZFIELD1D)
      !
      ALLOCATE(PFIELD(NNI,1,NVEGTYPE))
@@ -142,7 +122,7 @@ ELSE
 !
 !*      3.3    Profile of heat in the snow
 !
-  CASE('H')
+  CASE('HEA')
      !* read temperature
      CALL READ_BUFFER_TS(KLUOUT,YINMODEL,ZFIELD1D)
      WHERE (ZFIELD1D/=XUNDEF) ZFIELD1D(:) = MIN(ZFIELD1D,XTT)
@@ -165,13 +145,13 @@ ELSE
 !
 !*      3.4    Albedo
 !
-  CASE('A')    
+  CASE('ALB')    
     ALLOCATE(PFIELD(NNI,1,NVEGTYPE))
     PFIELD = 0.5 * ( XANSMIN + XANSMAX )
 !
 !*      3.5    Density
 !
-  CASE('R')    
+  CASE('RHO')    
     ALLOCATE(PFIELD(NNI,SIZE(XGRID_SNOW),NVEGTYPE))
     PFIELD = XRHOSMAX
 
@@ -185,7 +165,7 @@ END IF
 !              --------------------
 !
 CINTERP_TYPE='BUFFER'
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_SNOW_BUFFER:PREP_SNOW_BUFFER',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_SNOW_BUFFER',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 END SUBROUTINE PREP_SNOW_BUFFER

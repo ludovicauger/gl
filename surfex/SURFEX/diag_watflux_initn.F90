@@ -1,20 +1,4 @@
-!     #######################
-      MODULE MODI_DIAG_WATFLUX_INIT_n
-!     #######################
-INTERFACE
-!
-      SUBROUTINE DIAG_WATFLUX_INIT_n(HPROGRAM,KLU,KSW)
-
-INTEGER, INTENT(IN) :: KLU   ! size of arrays
-INTEGER, INTENT(IN) :: KSW   ! number of SW spectral bands
-CHARACTER(LEN=6), INTENT(IN):: HPROGRAM  ! program calling
-
-END SUBROUTINE DIAG_WATFLUX_INIT_n
-!
-END INTERFACE
-END MODULE MODI_DIAG_WATFLUX_INIT_n
-!
-!     #####################
+!     #########
       SUBROUTINE DIAG_WATFLUX_INIT_n(HPROGRAM,KLU,KSW)
 !     #####################
 !
@@ -53,27 +37,28 @@ USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_SURF_ATM,       ONLY : LCPL_ESM
 USE MODD_DIAG_SURF_ATM_n,ONLY : LREAD_BUDGETC
 USE MODD_DIAG_WATFLUX_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS, &
-                                 LSURF_BUDGETC, LRESET_BUDGETC,        &
-                                 XRN, XH, XLE, XLEI, XGFLUX, XRI,      &
-                                 XCD, XCH, XCE, XZ0, XZ0H,             &
-                                 XT2M, XQ2M, XHU2M, XT2M_MIN, XT2M_MAX,&
-                                 XZON10M, XMER10M, XQS,                &
-                                 XSWD, XSWU, XLWD, XLWU,               &
-                                 XSWBD, XSWBU, XFMU, XFMV,             &
-                                 XRNC, XHC, XLEC, XLEIC, XGFLUXC,      &
-                                 XSWDC, XSWUC, XLWDC, XLWUC, XFMUC,    &
-                                 XFMVC, XDIAG_TS, XHU2M_MIN, XHU2M_MAX,&
-                                 XWIND10M, XWIND10M_MAX 
+                                  LSURF_BUDGETC, LRESET_BUDGETC,        &
+                                  XRN, XH, XLE, XLEI, XGFLUX, XRI,      &
+                                  XCD, XCH, XCE, XZ0, XZ0H,             &
+                                  XT2M, XQ2M, XHU2M, XT2M_MIN, XT2M_MAX,&
+                                  XZON10M, XMER10M, XQS,                &
+                                  XSWD, XSWU, XLWD, XLWU,               &
+                                  XSWBD, XSWBU, XFMU, XFMV,             &
+                                  XRNC, XHC, XLEC, XLEIC, XGFLUXC,      &
+                                  XSWDC, XSWUC, XLWDC, XLWUC, XFMUC,    &
+                                  XFMVC, XDIAG_TS, XHU2M_MIN, XHU2M_MAX,&
+                                  XWIND10M, XWIND10M_MAX  
 !
 USE MODD_WATFLUX_n,      ONLY : XCPL_WATER_WIND,XCPL_WATER_EVAP,      &
-                                 XCPL_WATER_HEAT,XCPL_WATER_SNET,      &
-                                 XCPL_WATER_FWSU,XCPL_WATER_FWSV,      &
-                                 XCPL_WATER_RAIN,XCPL_WATER_SNOW,      &
-                                 XCPL_WATER_FWSM,                      &
-                                 XCPL_WATERICE_HEAT,XCPL_WATERICE_EVAP,&
-                                 XCPL_WATERICE_SNET 
+                                  XCPL_WATER_HEAT,XCPL_WATER_SNET,      &
+                                  XCPL_WATER_FWSU,XCPL_WATER_FWSV,      &
+                                  XCPL_WATER_RAIN,XCPL_WATER_SNOW,      &
+                                  XCPL_WATER_FWSM,                      &
+                                  XCPL_WATERICE_HEAT,XCPL_WATERICE_EVAP,&
+                                  XCPL_WATERICE_SNET  
 !
 USE MODI_READ_SURF
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -98,7 +83,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* surface energy budget
 !
-IF (LHOOK) CALL DR_HOOK('MODI_DIAG_WATFLUX_INIT_N:DIAG_WATFLUX_INIT_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIAG_WATFLUX_INIT_N',0,ZHOOK_HANDLE)
 ALLOCATE(XDIAG_TS(KLU))
 XDIAG_TS = XUNDEF
 !
@@ -282,7 +267,7 @@ IF(LCPL_ESM)THEN
   XCPL_WATERICE_EVAP(:) = 0.0
 !
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_DIAG_WATFLUX_INIT_N:DIAG_WATFLUX_INIT_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIAG_WATFLUX_INIT_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

@@ -1,22 +1,4 @@
-!     #################################
-      MODULE MODI_PREP_GRIB_GRID
-!     #################################
-INTERFACE
-SUBROUTINE PREP_GRIB_GRID(HGRIB,KLUOUT,HINMODEL,HGRIDTYPE,TPTIME_GRIB)
-!
-USE MODD_TYPE_DATE_SURF
-!
-CHARACTER(LEN=28),INTENT(IN)    :: HGRIB     ! Grib file name
-INTEGER,          INTENT(IN)    :: KLUOUT    ! logical unit of output listing
-CHARACTER(LEN=6), INTENT(OUT)   :: HINMODEL  ! Grib originating model
-CHARACTER(LEN=10), INTENT(OUT)  :: HGRIDTYPE ! Grid type
-TYPE (DATE_TIME)                :: TPTIME_GRIB    ! current date and time
-
-END SUBROUTINE PREP_GRIB_GRID
-!
-END INTERFACE
-END MODULE MODI_PREP_GRIB_GRID
-!     ##########################################################################
+!     #########
       SUBROUTINE PREP_GRIB_GRID(HGRIB,KLUOUT,HINMODEL,HGRIDTYPE,TPTIME_GRIB)
 !     ##########################################################################
 !
@@ -47,6 +29,8 @@ END MODULE MODI_PREP_GRIB_GRID
 !!    MODIFICATIONS
 !!    -------------
 !!      Original   06/2003
+!!      S. Faroux 01/2011 : to use library GRIB_API instead of GRIBEX (from
+!!                          read_all_data_grib_case)
 !-------------------------------------------------------------------------------
 !
 !*      0. DECLARATIONS
@@ -54,7 +38,7 @@ END MODULE MODI_PREP_GRIB_GRID
 !
 USE MODD_TYPE_DATE_SURF
 !
-USE MODI_READ_GRIB
+USE MODE_READ_GRIB
 !
 USE MODD_GRID_ROTLATLON
 USE MODD_GRID_GAUSS, ONLY : XILA1, XILO1, XILA2, XILO2, NINLA, NINLO, NILEN, LROTPOLE, XCOEF, XLAP, XLOP
@@ -66,12 +50,14 @@ USE MODD_CSTS,       ONLY : XPI
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+USE MODI_ABOR1_SFX
+!
 IMPLICIT NONE
 !
 !* 0.1. Declaration of arguments
 !       ------------------------
 !
-CHARACTER(LEN=28),INTENT(IN)    :: HGRIB     ! Grib file name
+CHARACTER(LEN=*),  INTENT(IN)   :: HGRIB     ! Grib file name
 INTEGER,          INTENT(IN)    :: KLUOUT    ! logical unit of output listing
 CHARACTER(LEN=6), INTENT(OUT)   :: HINMODEL  ! Grib originating model
 CHARACTER(LEN=10), INTENT(OUT)  :: HGRIDTYPE ! Grid type
@@ -81,103 +67,114 @@ TYPE (DATE_TIME)                :: TPTIME_GRIB    ! current date and time
 !* 0.2 Declaration of local variables
 !      ------------------------------
 ! General purpose variables
-INTEGER                            :: IRET          ! Return code from subroutines
+INTEGER(KIND=kindOfInt)                            :: IRET          ! Return code from subroutines
 !
 ! Variable involved in the task of reading the grib file
-INTEGER                            :: IPAR          ! Parameter identifier
-INTEGER                            :: ITYP          ! type of level (Grib code table 3)
-INTEGER                            :: ILEV1         ! level definition
-INTEGER                            :: ILEV2         ! level definition
-INTEGER, DIMENSION (1024)          :: ISEC1         ! Grib section 1 : product def.
-INTEGER, DIMENSION(1024)           :: ISEC2         !
- REAL,   DIMENSION(512)            :: ZSEC2         ! 
+INTEGER(KIND=kindOfInt)                            :: IMISSING
+INTEGER(KIND=kindOfInt)                            :: IUNIT
+INTEGER(KIND=kindOfInt)                            :: IGRIB
+INTEGER                            :: ICENTER       ! number of center
+CHARACTER(LEN=20)                  :: HGRID         ! type of grid
+INTEGER                            :: ISCAN, JSCAN
+INTEGER                            :: ILENX ! nb points in X
+INTEGER                            :: ILENY ! nb points in Y
+INTEGER                            :: ITIME
+INTEGER                            :: IUNITTIME,IP1
 !
 ! Grib Grid definition variables
 INTEGER                            :: JLOOP1        ! Dummy counter
+!JUAN
+INTEGER(KIND=kindOfInt), DIMENSION(:), ALLOCATABLE :: ININLO_GRIB
+!JUAN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !---------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_GRIB_GRID:PREP_GRIB_GRID',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PREP_GRIB_GRID',0,ZHOOK_HANDLE)
 WRITE (KLUOUT,'(A)') ' -- Grib reader started'
 !
-! Reset the values of grid definition section. These datas are used to avoid computing
-! the projection of the grib grid on Meso-NH domain for each field. The routine wich
-! performs the projection (READ_GRIB_FIELD) compares these parameters to the
-! defintion of the field being proceed to know if projection is needed.
-ISEC1(:) = 0
-ISEC2(:) = 0
-ZSEC2(:) = 0.
-! 
-!---------------------------------------------------------------------------------------
-!* 1.  Read orography
-!---------------------------------------------------------------------------------------
+! open grib file
+CALL GRIB_OPEN_FILE(IUNIT,HGRIB,'R',IRET)
+IF (IRET /= 0) THEN
+  CALL ABOR1_SFX('PREP_GRIB_GRID: Error opening the grib file '//HGRIB)
+END IF
 !
-! Try to read the field in one of the possible ID.
-!ITYP  = -1
-!ILEV1 = -1
-!ILEV2 = -1
+CALL GRIB_NEW_FROM_FILE(IUNIT,IGRIB,IRET)
+IF (IRET /= 0) THEN
+  CALL ABOR1_SFX('PREP_GRIB_GRID: Error in reading the grib file')
+END IF
 !
-IPAR = 129    ! CEP case  (or perhaps isba variable at Meteo-France)
-CALL READ_GRIB(HGRIB,KLUOUT,IPAR,IRET,              &
-                KSEC1=ISEC1,KSEC2=ISEC2,PSEC2=ZSEC2 ) 
-!               KLTYPE=ITYP,KLEV1=ILEV1,KLEV2=ILEV2              )
-IF (IRET /= 0) THEN
-  IPAR = 8    ! Arpege case
-  CALL READ_GRIB(HGRIB,KLUOUT,IPAR,IRET,              &
-                KSEC1=ISEC1,KSEC2=ISEC2,PSEC2=ZSEC2 ) 
-!               KLTYPE=ITYP,KLEV1=ILEV1,KLEV2=ILEV2              )
-END IF
-IF (IRET /= 0) THEN
-  IPAR = 6    ! Aladin case
-  CALL READ_GRIB(HGRIB,KLUOUT,IPAR,IRET,              &
-                KSEC1=ISEC1,KSEC2=ISEC2,PSEC2=ZSEC2 ) 
-!               KLTYPE=ITYP,KLEV1=ILEV1,KLEV2=ILEV2              )
-END IF
-IF (IRET /= 0) THEN
-  CALL ABOR1_SFX('PREP_GRIB_GRID: NO DEFINITION OF GRIB GRID (OROGRAPHY MISSING)')
-END IF
+! close the grib file
+CALL GRIB_CLOSE_FILE(IUNIT)
 !
 !---------------------------------------------------------------------------------------
 !* 2.  Fix originating center
 !---------------------------------------------------------------------------------------
 !
-SELECT CASE (ISEC1(2))
+CALL GRIB_GET(IGRIB,'centre',ICENTER,IRET)
+IF (IRET /= 0) THEN
+  CALL ABOR1_SFX('PREP_GRIB_GRID: Error in reading center')
+END IF
+!
+CALL GRIB_GET(IGRIB,'typeOfGrid',HGRID,IRET)
+IF (IRET /= 0) THEN
+  CALL ABOR1_SFX('PREP_GRIB_GRID: Error in reading type of grid')
+END IF
+!
+SELECT CASE (ICENTER)
 
   CASE (82,96)
-    WRITE (KLUOUT,'(A)') &
-         ' | Grib file from HIRLAM' 
+    WRITE (KLUOUT,'(A)') ' | Grib file from HIRLAM'  
     HINMODEL='HIRLAM'
+    HGRIDTYPE='ROTLATLON '
 
   CASE (98)
-    WRITE (KLUOUT,'(A)') &
-         ' | Grib file from European Center for Medium-range Weather Forecast' 
-    HINMODEL='ECMWF '
-    
+    WRITE (KLUOUT,'(A)') ' | Grib file from European Center for Medium-range Weather Forecast'
+    HINMODEL = 'ECMWF '
+    HGRIDTYPE= 'GAUSS     '
+
   CASE (85)
-    IF (ISEC2(1)==3) THEN
-      WRITE (KLUOUT,'(A)') ' | Grib file from French Weather Service - Aladin model'
-      HINMODEL='ALADIN'
-    ELSE IF (ISEC2(1)==34) THEN
-      WRITE (KLUOUT,'(A)') ' | Grib file from French Weather Service - Arpege model'
-      HINMODEL='ARPEGE'
-    ELSE IF (ISEC2(1)==4) THEN
-      WRITE (KLUOUT,'(A)') ' | Grib file from French Weather Service - Arpege model'
-      WRITE (KLUOUT,'(A)') 'but same grid as ECMWF model (unstretched)'
-      HINMODEL='ARPEGE'
-    ELSE IF (ISEC2(1)==0) THEN
-      WRITE (KLUOUT,'(A)') ' | Grib file from French Weather Service - Mocage model'
-      HINMODEL='MOCAGE'
-    ELSE IF (ISEC2(1)==1) THEN
-      WRITE (KLUOUT,'(A)') ' | Grib file from French Weather Service - Aladin Reunion model'
-      HINMODEL='ALADIN'
-    ENDIF
+    SELECT CASE (HGRID)  
+
+      CASE('regular_gg')
+        WRITE (KLUOUT,'(A)') ' | Grib file from French Weather Service - Arpege model'
+        WRITE (KLUOUT,'(A)') 'but same grid as ECMWF model (unstretched)'
+        HINMODEL = 'ARPEGE'
+        HGRIDTYPE= 'GAUSS     '
+
+      CASE('reduced_gg')  
+        WRITE (KLUOUT,'(A)') ' | Grib file from French Weather Service - Arpege model'
+        WRITE (KLUOUT,'(A)') 'but reduced grid'
+        HINMODEL = 'ARPEGE'
+        HGRIDTYPE= 'GAUSS     '
+
+      CASE('regular_ll')  
+        WRITE (KLUOUT,'(A)') ' | Grib file from French Weather Service - Mocage model'
+        HINMODEL = 'MOCAGE'
+        HGRIDTYPE= 'LATLON    '
+
+      CASE('unknown_PLPresent')
+        WRITE (KLUOUT,'(A)') ' | Grib file from French Weather Service - Arpege model'
+        HINMODEL = 'ARPEGE'
+        HGRIDTYPE= 'ROTGAUSS  '
+
+      CASE('lambert')
+        WRITE (KLUOUT,'(A)') ' | Grib file from French Weather Service - Aladin france model'
+        HINMODEL = 'ALADIN'
+        HGRIDTYPE= 'AROME     '
+
+      CASE('mercator')
+        WRITE (KLUOUT,'(A)') ' | Grib file from French Weather Service - Aladin reunion model'
+        HINMODEL = 'ALADIN'
+        HGRIDTYPE= 'MERCATOR  '
+
+    END SELECT
 
   CASE DEFAULT
     CALL ABOR1_SFX('PREP_GRIB_GRID: GRIB FILE FORMAT NOT SUPPORTED')
 
 END SELECT
-!
+
 !---------------------------------------------------------------------------------------
 !* 3. Number of points
 !---------------------------------------------------------------------------------------
@@ -188,36 +185,41 @@ NINLA = NUNDEF
 NILEN = NUNDEF
 IF (ALLOCATED(NINLO)) DEALLOCATE(NINLO)
 !
-SELECT CASE (ISEC2(1))
+SELECT CASE (HGRIDTYPE)
 
-     CASE (1,3)
+     CASE ('AROME    ','MERCATOR  ')
      ! 3.1 Lambert conformal projection (ALADIN files)
      ! or Mercator projection (ALADIN REUNION files)
-       NY = ISEC2(3) 
-       NX = ISEC2(2)
+       CALL GRIB_GET(IGRIB,'Nj',NY,IRET)
+       CALL GRIB_GET(IGRIB,'Ni',NX,IRET)
        NNI= NX * NY
      !
      !
-     CASE (0,4,34)
+     CASE ('GAUSS    ','ROTGAUSS  ','LATLON    ')
      ! 3.2 Usual or Gaussian lat,lon grid (ECMWF files)
      !
-       NINLA  = ISEC2(3)
+       CALL GRIB_GET(IGRIB,'Nj',NINLA,IRET)
        ALLOCATE (NINLO(NINLA))
-       IF (ISEC2(17) == 1) THEN
-         NILEN = 0
-         NINLO(1:NINLA) = ISEC2(23:22+NINLA)
+       ALLOCATE (ININLO_GRIB(NINLA))
+       NILEN = 0
+       CALL GRIB_IS_MISSING(IGRIB,'pl',IMISSING,IRET)
+       IF (IRET /= 0 .OR. IMISSING==1)  THEN !  regular
+         CALL GRIB_GET(IGRIB,'Ni',ININLO_GRIB(1),IRET)  
+         ININLO_GRIB(2:NINLA)=ININLO_GRIB(1)
+         NILEN=NINLA*ININLO_GRIB(1)
+       ELSE !  quasi-regular
+         CALL GRIB_GET(IGRIB,'pl',ININLO_GRIB)
          DO JLOOP1=1 ,NINLA
-           NILEN = NILEN + NINLO(JLOOP1)
+           NILEN = NILEN + ININLO_GRIB(JLOOP1)
          ENDDO
-       ELSE
-         NINLO(1:NINLA) = ISEC2(2)
-         NILEN          = NINLA * ISEC2(2)
        ENDIF
        NNI = NILEN
-     CASE (10)
-       NRY = ISEC2(3) 
-       NRX = ISEC2(2)
+       NINLO = ININLO_GRIB !JUAN 
+     CASE ('ROTLATLON')
+       CALL GRIB_GET(IGRIB,'Nj',NRY,IRET)
+       CALL GRIB_GET(IGRIB,'Ni',NRX,IRET) 
        NNI = NRX * NRY
+
      CASE DEFAULT
        CALL ABOR1_SFX('PREP_GRIB_GRID: GRID PROJECTION NOT SUPPORTED')
      !
@@ -237,124 +239,149 @@ LROTPOLE = .FALSE.
 XCOEF = XUNDEF
 XLAP  = XUNDEF
 XLOP  = XUNDEF
-!   
-SELECT CASE (ISEC2(1))
+   
+SELECT CASE (HGRIDTYPE)
 
-     CASE (3)  
+     CASE ('AROME     ')  
      ! 4.1 Lambert conformal projection (ALADIN files)
      !
-       HGRIDTYPE='AROME     '
-       XY = (ISEC2(3)-1)*ISEC2(10)
-       XX = (ISEC2(2)-1)*ISEC2(9)
-       
-       XLAT0 = ISEC2(14) / 1000.
-       XLON0 = ISEC2(7)  / 1000.
+       CALL GRIB_GET(IGRIB,'xDirectionGridLength',ILENX)
+       CALL GRIB_GET(IGRIB,'yDirectionGridLength',ILENY)       
+       XY = (NY-1)*ILENY
+       XX = (NX-1)*ILENX
+
+       CALL GRIB_GET(IGRIB,'Latin1InDegrees',XLAT0) 
+       CALL GRIB_GET(IGRIB,'LoVInDegrees',XLON0)      
        IF (XLON0 > 180.) XLON0 = XLON0 - 360.
-       XLATOR= ISEC2(4)  / 1000.
-       XLONOR= ISEC2(5)  / 1000.
+
+       CALL GRIB_GET(IGRIB,'latitudeOfFirstGridPointInDegrees',XLATOR)
+       CALL GRIB_GET(IGRIB,'longitudeOfFirstGridPointInDegrees',XLONOR)
        IF (XLONOR > 180.) XLONOR = XLONOR - 360.
 
        XRPK  = SIN(XLAT0/180.*XPI)
        XBETA = 0.
      !
-     CASE (0,4)
+     CASE ('GAUSS     ','LATLON    ')
+       HGRIDTYPE = 'GAUSS     '        
      ! 4.2 Usual or Gaussian lat,lon grid (ECMWF files)
      !     No projection - just stores the grid definition
      !
-       HGRIDTYPE='GAUSS     '
-       XILA1 = ISEC2(4) / 1000.
-       XILO1 = ISEC2(5) / 1000.
-       XILA2 = ISEC2(7) / 1000.
-       XILO2 = ISEC2(8) / 1000.
+       CALL GRIB_GET(IGRIB,'latitudeOfFirstGridPointInDegrees',XILA1)
+       CALL GRIB_GET(IGRIB,'longitudeOfFirstGridPointInDegrees',XILO1)
+       CALL GRIB_GET(IGRIB,'latitudeOfLastGridPointInDegrees',XILA2)
+       CALL GRIB_GET(IGRIB,'longitudeOfLastGridPointInDegrees',XILO2)
 
        LROTPOLE = .FALSE.
      !
-     CASE (10)
+     CASE ('ROTLATLON ')
      !
      ! 4.2.5 Rotated lat/lon grid (HIRLAM)
      !
-       HGRIDTYPE='ROTLATLON '
-       IF (ISEC2(11) == 0 ) THEN
-          XRILA1 = ISEC2(7) / 1000.
-          XRILO1 = ISEC2(5) / 1000.
-          XRILA2 = ISEC2(4) / 1000.
-          XRILO2 = ISEC2(8) / 1000.
-       ELSE
-          XRILA1 = ISEC2(4) / 1000.
-          XRILO1 = ISEC2(5) / 1000.
-          XRILA2 = ISEC2(7) / 1000.
-          XRILO2 = ISEC2(8) / 1000.
+       CALL GRIB_GET(IGRIB,'iScansNegatively',ISCAN)
+       CALL GRIB_GET(IGRIB,'jScansNegatively',JSCAN)
+
+       IF (ISCAN+JSCAN == 0 ) THEN
+         CALL GRIB_GET(IGRIB,'latitudeOfFirstGridPointInDegrees',XRILA2)  
+         CALL GRIB_GET(IGRIB,'longitudeOfFirstGridPointInDegrees',XRILO1)
+         CALL GRIB_GET(IGRIB,'latitudeOfLastGridPointInDegrees',XRILA1)         
+         CALL GRIB_GET(IGRIB,'longitudeOfLastGridPointInDegrees',XRILO2)
+       ELSEIF (ISCAN+JSCAN == 2) THEN
+         CALL GRIB_GET(IGRIB,'latitudeOfFirstGridPointInDegrees',XRILA1)   
+         CALL GRIB_GET(IGRIB,'longitudeOfFirstGridPointInDegrees',XRILO2)
+         CALL GRIB_GET(IGRIB,'latitudeOfLastGridPointInDegrees',XRILA2)                 
+         CALL GRIB_GET(IGRIB,'longitudeOfLastGridPointInDegrees',XRILO1)
+       ELSEIF (ISCAN == 1) THEN
+         CALL GRIB_GET(IGRIB,'latitudeOfFirstGridPointInDegrees',XRILA2)   
+         CALL GRIB_GET(IGRIB,'longitudeOfFirstGridPointInDegrees',XRILO2)
+         CALL GRIB_GET(IGRIB,'latitudeOfLastGridPointInDegrees',XRILA1)                 
+         CALL GRIB_GET(IGRIB,'longitudeOfLastGridPointInDegrees',XRILO1)
+       ELSEIF (JSCAN == 1) THEN
+         CALL GRIB_GET(IGRIB,'latitudeOfFirstGridPointInDegrees',XRILA1)   
+         CALL GRIB_GET(IGRIB,'longitudeOfFirstGridPointInDegrees',XRILO1)
+         CALL GRIB_GET(IGRIB,'latitudeOfLastGridPointInDegrees',XRILA2)                 
+         CALL GRIB_GET(IGRIB,'longitudeOfLastGridPointInDegrees',XRILO2)         
        ENDIF
-       XRLAP  = ISEC2(13)/1000.
-       XRLOP  = ISEC2(14)/1000.
-       XRDX   = FLOAT(ISEC2( 9))*.001
-       XRDY   = FLOAT(ISEC2(10))*.001
+
+       CALL GRIB_GET(IGRIB,'latitudeOfSouthernPoleInDegrees',XRLAP)                 
+       CALL GRIB_GET(IGRIB,'longitudeOfSouthernPoleInDegrees',XRLOP)
+
+       CALL GRIB_GET(IGRIB,'iDirectionIncrementInDegrees',XRDX)                 
+       CALL GRIB_GET(IGRIB,'jDirectionIncrementInDegrees',XRDY)
 
        WRITE(KLUOUT,*)'XRILA1,XRILO1',XRILA1,XRILO1
        WRITE(KLUOUT,*)'XRILA2,XRILO2',XRILA2,XRILO2
        WRITE(KLUOUT,*)'XRLAP,XRLOP',XRLAP,XRLOP
        WRITE(KLUOUT,*)'XRDX,XRDY',XRDX,XRDY
      !
-     CASE (34)
+     CASE ('ROTGAUSS  ')
      ! 4.3 Stretched lat,lon grid (Arpege files)
      !
-       HGRIDTYPE='GAUSS     '
-       XILA1 = ISEC2(4) / 1000.
-       XILO1 = ISEC2(5) / 1000.
-       XILA2 = ISEC2(7) / 1000.
-       XILO2 = ISEC2(8) / 1000.
-
+       HGRIDTYPE = 'GAUSS     '
+       CALL GRIB_GET(IGRIB,'latitudeOfFirstGridPointInDegrees',XILA1)
+       CALL GRIB_GET(IGRIB,'longitudeOfFirstGridPointInDegrees',XILO1)
+       CALL GRIB_GET(IGRIB,'latitudeOfLastGridPointInDegrees',XILA2)
+       CALL GRIB_GET(IGRIB,'longitudeOfLastGridPointInDegrees',XILO2)
+     
        LROTPOLE = .TRUE.
-       XCOEF = ZSEC2(2)
-       XLAP  = ISEC2(15)/1000.
-       XLOP  = ISEC2(16)/1000.
+       CALL GRIB_GET(IGRIB,'stretchingFactor',XCOEF)
+       CALL GRIB_GET(IGRIB,'latitudeOfStretchingPoleInDegrees',XLAP)
+       CALL GRIB_GET(IGRIB,'longitudeOfStretchingPoleInDegrees',XLOP)
      !
      
-     CASE (1)  
+     CASE ('MERCATOR  ')  
      ! 4.4 Mercator  projection (ALADIN Reunion files)
      !
-       HGRIDTYPE='AROME     '
-       XY = (ISEC2(3)-1)*ISEC2(14)
-       XX = (ISEC2(2)-1)*ISEC2(13)
-       
-       XLAT0 = ISEC2(9) / 1000.
+       HGRIDTYPE = 'AROME     '     
+       CALL GRIB_GET(IGRIB,'Dj',ILENY)     
+       CALL GRIB_GET(IGRIB,'Di',ILENX)
+       XY = (NY-1)*ILENY
+       XX = (NX-1)*ILENX
+
+       CALL GRIB_GET(IGRIB,'LaDInDegrees',XLAT0)       
        XLON0 = 0.
-       IF (XLON0 > 180.) XLON0 = XLON0 - 360.
-       XLATOR= ISEC2(4)  / 1000.
-       XLONOR= ISEC2(5)  / 1000.
+
+       CALL GRIB_GET(IGRIB,'latitudeOfFirstGridPointInDegrees',XLATOR)
+       CALL GRIB_GET(IGRIB,'longitudeOfFirstGridPointInDegrees',XLONOR)
        IF (XLONOR > 180.) XLONOR = XLONOR - 360.
 
        XRPK  = 0.
        XBETA = 0.
 
      CASE DEFAULT
-       WRITE (KLUOUT,'(A)') 'No such projection implemented in prep_grib_grid',ISEC2(1)
+       WRITE (KLUOUT,'(A)') 'No such projection implemented in prep_grib_grid ',HGRID
        CALL ABOR1_SFX('PREP_GRIB_GRID: UNKNOWN PROJECTION')
      !
 END SELECT
-!---------------------------------------------------------------------------------------
-
 !---------------------------------------------------------------------------------------
 !* 2.4 Read date
 !---------------------------------------------------------------------------------------
 !
 WRITE (KLUOUT,'(A)') ' | Reading date'
 !
-TPTIME_GRIB%TDATE%YEAR   = ISEC1(10) + 100*(ISEC1(21)-1)
-TPTIME_GRIB%TDATE%MONTH  = ISEC1(11)
-TPTIME_GRIB%TDATE%DAY    = ISEC1(12)
-TPTIME_GRIB%TIME         = ISEC1(13)*3600. + ISEC1(14)*60.
+CALL GRIB_GET(IGRIB,'year',TPTIME_GRIB%TDATE%YEAR,IRET)
+CALL GRIB_GET(IGRIB,'month',TPTIME_GRIB%TDATE%MONTH,IRET)
+CALL GRIB_GET(IGRIB,'day',TPTIME_GRIB%TDATE%DAY,IRET)
+CALL GRIB_GET(IGRIB,'time',ITIME,IRET)
+TPTIME_GRIB%TIME=INT(ITIME/100)*3600+(ITIME-INT(ITIME/100)*100)*60
 !  
-IF ( ISEC1(16)>0 ) THEN
-  SELECT CASE (ISEC1(15))       ! Time unit indicator
+CALL GRIB_GET(IGRIB,'P1',IP1,IRET)
+IF ( IP1>0 ) THEN
+  CALL GRIB_GET(IGRIB,'unitOfTimeRange',IUNITTIME,IRET)      
+  SELECT CASE (IUNITTIME)       ! Time unit indicator
     CASE (1)                    !hour
-      TPTIME_GRIB%TIME   = TPTIME_GRIB%TIME + ISEC1(16)*3600.
+      TPTIME_GRIB%TIME   = TPTIME_GRIB%TIME + IP1*3600.
     CASE (0)                    !minute
-      TPTIME_GRIB%TIME   = TPTIME_GRIB%TIME + ISEC1(16)*60.
+      TPTIME_GRIB%TIME   = TPTIME_GRIB%TIME + IP1*60.
   END SELECT
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_PREP_GRIB_GRID:PREP_GRIB_GRID',1,ZHOOK_HANDLE)
-
+!
+!---------------------------------------------------------------------------------------
+!
+CALL GRIB_RELEASE(IGRIB,IRET)
+IF (IRET /= 0) THEN
+  CALL ABOR1_SFX('PREP_GRIB_GRID: Error in releasing the grib message memory')
+END IF
+!
+IF (LHOOK) CALL DR_HOOK('PREP_GRIB_GRID',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE PREP_GRIB_GRID
-

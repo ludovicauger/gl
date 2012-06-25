@@ -16,26 +16,27 @@
 !              ------------
 !
 USE MODD_DIAG_SURF_ATM_n,ONLY : XRN_TILE, XH_TILE, XLE_TILE, XGFLUX_TILE,         &
-                                 XRI_TILE, XCD_TILE, XCH_TILE, XCE_TILE,           &
-                                 XT2M_TILE, XTS_TILE, XQ2M_TILE, XHU2M_TILE,       &
-                                 XZON10M_TILE, XMER10M_TILE, XLEI_TILE,            &
-                                 XZ0_TILE, XZ0H_TILE, XT2M_MIN_TILE, XT2M_MAX_TILE,&
-                                 XAVG_RN, XAVG_H, XAVG_LE, XAVG_LEI, XAVG_GFLUX,   &
-                                 XAVG_RI, XAVG_CD, XAVG_CH, XAVG_CE,               &
-                                 XAVG_T2M, XAVG_TS, XAVG_Q2M, XAVG_HU2M,           &
-                                 XAVG_T2M_MIN_ZS,XAVG_Q2M_MIN_ZS,XAVG_HU2M_MIN_ZS, &
-                                 XPS,XRHOA, XDIAG_TRAD, XDIAG_EMIS,                &
-                                 XAVG_ZON10M, XAVG_MER10M, XAVG_LEIC,              &
-                                 XAVG_Z0, XAVG_Z0H, XRW_RAIN, XRW_SNOW,  XAVG_RNC, &
-                                 XAVG_HC, XAVG_LEC, XAVG_GFLUXC, XAVG_SWDC,        &
-                                 XAVG_SWUC, XAVG_LWDC, XAVG_LWUC, XAVG_FMUC,       &
-                                 XAVG_FMVC, XRNC_TILE, XHC_TILE, XLEC_TILE,        &
-                                 XGFLUXC_TILE, XSWDC_TILE, XSWUC_TILE, XLWDC_TILE, &
-                                 XLWUC_TILE, XFMUC_TILE, XFMVC_TILE, XAVG_T2M_MIN, &
-                                 XAVG_T2M_MAX, XLEIC_TILE, XHU2M_MIN_TILE,         &
-                                 XAVG_HU2M_MIN, XHU2M_MAX_TILE, XAVG_HU2M_MAX,     &
-                                 XWIND10M_TILE, XAVG_WIND10M, XWIND10M_MAX_TILE,   &
-                                 XAVG_WIND10M_MAX 
+                                  XRI_TILE, XCD_TILE, XCH_TILE, XCE_TILE,           &
+                                  XT2M_TILE, XTS_TILE, XQ2M_TILE, XHU2M_TILE,       &
+                                  XZON10M_TILE, XMER10M_TILE, XLEI_TILE, XQS_TILE,  &
+                                  XZ0_TILE, XZ0H_TILE, XT2M_MIN_TILE, XT2M_MAX_TILE,&
+                                  XAVG_RN, XAVG_H, XAVG_LE, XAVG_LEI, XAVG_GFLUX,   &
+                                  XAVG_RI, XAVG_CD, XAVG_CH, XAVG_CE,               &
+                                  XAVG_T2M, XAVG_TS, XAVG_Q2M, XAVG_HU2M,           &
+                                  XAVG_T2M_MIN_ZS,XAVG_Q2M_MIN_ZS,XAVG_HU2M_MIN_ZS, &
+                                  XPS,XRHOA, XDIAG_TRAD, XDIAG_EMIS,                &
+                                  XAVG_ZON10M, XAVG_MER10M, XAVG_LEIC,              &
+                                  XAVG_Z0, XAVG_Z0H, XRW_RAIN, XRW_SNOW,  XAVG_RNC, &
+                                  XAVG_HC, XAVG_LEC, XAVG_GFLUXC, XAVG_SWDC,        &
+                                  XAVG_SWUC, XAVG_LWDC, XAVG_LWUC, XAVG_FMUC,       &
+                                  XAVG_FMVC, XRNC_TILE, XHC_TILE, XLEC_TILE,        &
+                                  XGFLUXC_TILE, XSWDC_TILE, XSWUC_TILE, XLWDC_TILE, &
+                                  XLWUC_TILE, XFMUC_TILE, XFMVC_TILE, XAVG_T2M_MIN, &
+                                  XAVG_T2M_MAX, XLEIC_TILE, XHU2M_MIN_TILE,         &
+                                  XAVG_HU2M_MIN, XHU2M_MAX_TILE, XAVG_HU2M_MAX,     &
+                                  XWIND10M_TILE, XAVG_WIND10M, XWIND10M_MAX_TILE,   &
+                                  XAVG_WIND10M_MAX  
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -51,6 +52,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 !
 !
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('DEALLOC_DIAG_SURF_ATM_N',0,ZHOOK_HANDLE)
@@ -58,6 +60,7 @@ DEALLOCATE(XRI_TILE     )
 DEALLOCATE(XCD_TILE     )
 DEALLOCATE(XCH_TILE     )
 DEALLOCATE(XCE_TILE     )
+DEALLOCATE(XQS_TILE     )
 DEALLOCATE(XZ0_TILE     )
 DEALLOCATE(XZ0H_TILE    )
 DEALLOCATE(XRN_TILE     )

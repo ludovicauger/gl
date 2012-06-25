@@ -32,12 +32,6 @@ SUBROUTINE SCAN2MTL(CDCONF)
 
 !     Modifications.
 !     --------------
-!      Modified 01-01-29 C. Temperton: Case LSPRT=.TRUE.
-!      C. Fischer   01-03-06: Merge LAM version into global code
-!      Modified 01-06-20 D.Salmond   : Introduce GP_MODEL_TL
-!      Modified 01-08-24 E. Holm     : Imported modified JGNR/I and
-!                                      unmodified EJGNRGG/I from SCAN2M
-!                                      because of new control variable for humidity
 !      Modified 02-09-30 P. Smolikova : Interface to SC2CGAP for d4 in NH
 !      C. Fischer 03-06-03 : use igpcomp/ngptot_cap in call to cobs for LAM/Jo
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning

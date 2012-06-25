@@ -85,14 +85,6 @@ SUBROUTINE LARMES(KST,KPROF,YDSL,KSTABUF,LDSETTLS,PB1,PB2,&
 
 !     Modifications.
 !     --------------
-!      Modified 01-06-26 by K. YESSAD:
-!       - cleanings (remove useless variables),
-!         update or correct some comments, especially in the context of the
-!         introduction of thin layer hypothesis relaxation ("(a/rs)*winds"
-!         are interpolated and no longer winds if lvercor=true).
-!       - relaxation of thin layer hypothesis.
-!       - Restore options with Hermite vertical interpolations.
-!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hortal      01-Dec-2003 Extra-fields from the dynamics
 !      Modified 05-01-11 by C. Temperton: streamlining.
@@ -112,6 +104,7 @@ SUBROUTINE LARMES(KST,KPROF,YDSL,KSTABUF,LDSETTLS,PB1,PB2,&
 !      F. Vana 21-Feb-2011: update of weights dimensions (hor. turbulence)
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
+!      K. Yessad (Nov 2011): introduce LRALTVDISP.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -124,7 +117,7 @@ USE YOMCVER   , ONLY : LSVTSM   ,RPRES_SVTSM
 USE YOMSTA    , ONLY : STPREH
 USE YOMDIM    , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN    ,NDGSAH   ,&
  & NDGENH   ,NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG   ,NRLEVX
-USE YOMDYNA   , ONLY : LRWSDLR  ,LSLDIA
+USE YOMDYNA   , ONLY : LRWSDLR  ,LSLDIA   ,LRALTVDISP,LRPRSLTRJ
 USE YOMDYN    , ONLY : NITMP    ,VMAX1    ,VMAX2    ,LELTRA   ,NCURRENT_ITER,&
  & VETAON   ,VETAOX
 USE YOMGEM    , ONLY : TCSGEOM  ,YRVETA
@@ -211,6 +204,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !    contracted
 REAL(KIND=JPRB) :: ZUN_KAPPA(1),ZUN_KAPPAM(1),ZUN_KAPPAH(1)
 
+REAL(KIND=JPRB) :: ZVDISP_1,ZZ,ZVDISP_2,ZVDISP
+REAL(KIND=JPRB) :: ZWF_2(NPROMA,NFLEVG),ZWO_2(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZHVETAON,ZHVETAOX
+
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
@@ -279,8 +276,8 @@ IF (ZNOR > ZVMAX2) THEN
     WRITE(NULERR,*) ' V WIND =',SQRT(ZNOR),' IS TOO STRONG, EXPLOSION.'
   ENDIF
   WRITE(NULERR,*) ' LEVEL= ',ILEVEXP,' POINT= ',IROFEXP
-  WRITE(NULERR,*) ' LON  = ',ACOS(YDCSGEOM%RCOLON(IROFEXP))*180._JPRB/RPI
-  WRITE(NULERR,*) ' LAT  = ',ASIN(YDGSGEOM%GEMU(IROFEXP))*180._JPRB/RPI
+  WRITE(NULERR,*) ' LON  = ',ACOS(YDCSGEOM%RCOLON(IROFEXP))*180._JPRB/RPI,' degrees'
+  WRITE(NULERR,*) ' LAT  = ',ASIN(YDGSGEOM%GEMU(IROFEXP))*180._JPRB/RPI,' degrees'
   IF (LVERCOR) THEN
     CALL ABOR1(' !(a/rs)*V WIND TOO STRONG, EXPLOSION!!!')
   ELSEIF (LRWSDLR) THEN
@@ -309,8 +306,8 @@ IF (ZEW > ZVMAX2) THEN
     WRITE(NULERR,*) ' U WIND =',SQRT(ZEW),' IS TOO STRONG, EXPLOSION.'
   ENDIF
   WRITE(NULERR,*) ' LEVEL= ',ILEVEXP,' POINT= ',IROFEXP
-  WRITE(NULERR,*) ' LON  = ',ACOS(YDCSGEOM%RCOLON(IROFEXP))*180._JPRB/RPI
-  WRITE(NULERR,*) ' LAT  = ',ASIN(YDGSGEOM%GEMU(IROFEXP))*180._JPRB/RPI
+  WRITE(NULERR,*) ' LON  = ',ACOS(YDCSGEOM%RCOLON(IROFEXP))*180._JPRB/RPI,' degrees'
+  WRITE(NULERR,*) ' LAT  = ',ASIN(YDGSGEOM%GEMU(IROFEXP))*180._JPRB/RPI,' degrees'
   IF (LVERCOR) THEN
     CALL ABOR1(' !(a/rs)*U WIND TOO STRONG, EXPLOSION!!!')
   ELSEIF (LRWSDLR) THEN
@@ -389,6 +386,10 @@ DO JITER=1,NITMP
   ZLEVB=YRVETA%VETAF(NFLEVG+1)
   ZVETAON=(1.0_JPRB-VETAON)*YRVETA%VETAH(0)+VETAON*YRVETA%VETAF(1)
   ZVETAOX=(1.0_JPRB-VETAOX)*YRVETA%VETAH(NFLEVG)+VETAOX*YRVETA%VETAF(NFLEVG)
+  IF (LRALTVDISP) THEN
+    ZHVETAON=0.5_JPRB*ZVETAON
+    ZHVETAOX=1.0_JPRB-0.5_JPRB*(1.0_JPRB-ZVETAOX)
+  ENDIF
   ZFAC=REAL(NRLEVX,JPRB)/(YRVETA%VETAF(NFLEVG+1)-YRVETA%VETAF(0))
   ISTEST(:)=0
   ISTESB(:)=0
@@ -415,13 +416,22 @@ DO JITER=1,NITMP
 
         ! * computations on a vertical.
 
-        IF(STPREH(JLEV) > RPRES_SVTSM .OR. (NCONF /= 1 .AND. NCONF /= 302) &
-         & .OR..NOT.LSVTSM) THEN
+        IF(STPREH(JLEV) > RPRES_SVTSM .OR. (NCONF /= 1 .AND. NCONF /= 302) .OR..NOT.LSVTSM) THEN
           ZWF(JROF,JLEV)=PB2(JROF,MSLB2WRL+JLEV-1)
         ELSE
           ZWF(JROF,JLEV)=ZWFASM(JROF,JLEV)
         ENDIF
-        ZLEVO=YRVETA%VETAF(JLEV)-RTDT*ZWF(JROF,JLEV)
+        IF (LRALTVDISP) THEN
+          ZVDISP_1=-RTDT*ZWF(JROF,JLEV)
+          ZZ=EXP(-RTDT*ZWF(JROF,JLEV)*(1.0_JPRB/(YRVETA%VETAF(JLEV)-ZHVETAON) &
+           & +1.0_JPRB/(ZHVETAOX-YRVETA%VETAF(JLEV)))) &
+           & *(YRVETA%VETAF(JLEV)-ZHVETAON)/(ZHVETAOX-YRVETA%VETAF(JLEV))
+          ZVDISP_2=(ZHVETAON+ZHVETAOX*ZZ)/(1.0_JPRB+ZZ)-YRVETA%VETAF(JLEV)
+          ZVDISP=SIGN(1.0_JPRB,ZVDISP_1)*MIN(ABS(ZVDISP_1),ABS(ZVDISP_2))
+          ZLEVO=YRVETA%VETAF(JLEV)+ZVDISP
+        ELSE
+          ZLEVO=YRVETA%VETAF(JLEV)-RTDT*ZWF(JROF,JLEV)
+        ENDIF
         ISTEST(JROF)=ISTEST(JROF)-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-0.5_JPRB)))
         ISTESB(JROF)=ISTESB(JROF)-MIN(0,MAX(-1,NINT(ZLEVB-ZLEVO-0.5_JPRB)))
         ZLEVO=MIN(ZVETAOX,MAX(ZVETAON,ZLEVO))
@@ -439,8 +449,9 @@ DO JITER=1,NITMP
     DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
 
-        ! * ZPU,ZPV are the coordinates of VM in the local repere
-        !   related to F.
+        ! * computations on horizontal plans.
+
+        !   ZPU,ZPV are the coordinates of VM in the local repere related to F.
 
         IF(LELTRA) THEN
           ZPU= PCCO(JROF,JLEV,YYTCCO%M_RQX)*PUF(JROF,JLEV)+PCCO(JROF,JLEV,YYTCCO%M_RQY)*PVF(JROF,JLEV)
@@ -454,12 +465,6 @@ DO JITER=1,NITMP
            & +PCCO(JROF,JLEV,YYTCCO%M_RQX)*PVF(JROF,JLEV)&
            & +PB2(JROF,MSLB2URL+JLEV-1)*YDGSGEOM%GNORDL(JROF)&
            & +PB2(JROF,MSLB2VRL+JLEV-1)*YDGSGEOM%GNORDM(JROF))  
-          IF(STPREH(JLEV) > RPRES_SVTSM .OR. (NCONF /= 1 .AND. NCONF /= 302) &
-           & .OR..NOT.LSVTSM) THEN
-            ZWF(JROF,JLEV)=0.5_JPRB*(ZWF(JROF,JLEV)+PB2(JROF,MSLB2WRL+JLEV-1))
-          ELSE
-            ZWF(JROF,JLEV)=0.5_JPRB*(ZWFSM(JROF,JLEV)+ZWFASM(JROF,JLEV))
-          ENDIF
         ELSE
           ! sl3tl
           ZPU= PCCO(JROF,JLEV,YYTCCO%M_RQX)*PUF(JROF,JLEV)+PCCO(JROF,JLEV,YYTCCO%M_RQY)*PVF(JROF,JLEV)
@@ -480,7 +485,41 @@ DO JITER=1,NITMP
 
         ! * computations on a vertical.
 
-        ZLEVO=YRVETA%VETAF(JLEV)-RTDT*ZWF(JROF,JLEV)
+        IF(LLO) THEN
+          IF(STPREH(JLEV) > RPRES_SVTSM .OR. (NCONF /= 1 .AND. NCONF /= 302) .OR..NOT.LSVTSM) THEN
+            IF (LRALTVDISP) THEN
+              ZWF_2(JROF,JLEV)=ZWF(JROF,JLEV)
+              ZWO_2(JROF,JLEV)=PB2(JROF,MSLB2WRL+JLEV-1)
+            ENDIF
+            ZWF(JROF,JLEV)=0.5_JPRB*(ZWF(JROF,JLEV)+PB2(JROF,MSLB2WRL+JLEV-1))
+          ELSE
+            IF (LRALTVDISP) THEN
+              ZWF_2(JROF,JLEV)=ZWFASM(JROF,JLEV)
+              ZWO_2(JROF,JLEV)=ZWFSM(JROF,JLEV)
+            ENDIF
+            ZWF(JROF,JLEV)=0.5_JPRB*(ZWFSM(JROF,JLEV)+ZWFASM(JROF,JLEV))
+          ENDIF
+        ENDIF
+
+        IF (LRALTVDISP) THEN
+          ZVDISP_1=-RTDT*ZWF(JROF,JLEV)
+          IF (LLO) THEN
+            ZZ=EXP(-0.5_JPRB*RTDT*ZWF_2(JROF,JLEV)*(1.0_JPRB/(YRVETA%VETAF(JLEV)-ZHVETAON) &
+             & +1.0_JPRB/(ZHVETAOX-YRVETA%VETAF(JLEV))) &
+             & -0.5_JPRB*RTDT*ZWO_2(JROF,JLEV)*(1.0_JPRB/(PLEV(JROF,JLEV)-ZHVETAON) &
+             & +1.0_JPRB/(ZHVETAOX-PLEV(JROF,JLEV)))) &
+             & *(YRVETA%VETAF(JLEV)-ZHVETAON)/(ZHVETAOX-YRVETA%VETAF(JLEV))
+          ELSE
+            ZZ=EXP(-RTDT*ZWF(JROF,JLEV)*(1.0_JPRB/(PLEV(JROF,JLEV)-ZHVETAON) &
+             & +1.0_JPRB/(ZHVETAOX-PLEV(JROF,JLEV)))) &
+             & *(YRVETA%VETAF(JLEV)-ZHVETAON)/(ZHVETAOX-YRVETA%VETAF(JLEV))
+          ENDIF
+          ZVDISP_2=(ZHVETAON+ZHVETAOX*ZZ)/(1.0_JPRB+ZZ)-YRVETA%VETAF(JLEV)
+          ZVDISP=SIGN(1.0_JPRB,ZVDISP_1)*MIN(ABS(ZVDISP_1),ABS(ZVDISP_2))
+          ZLEVO=YRVETA%VETAF(JLEV)+ZVDISP
+        ELSE
+          ZLEVO=YRVETA%VETAF(JLEV)-RTDT*ZWF(JROF,JLEV)
+        ENDIF
         ISTEST(JROF)=ISTEST(JROF)-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-0.5_JPRB)))
         ISTESB(JROF)=ISTESB(JROF)-MIN(0,MAX(-1,NINT(ZLEVB-ZLEVO-0.5_JPRB)))
         ZLEVO=MIN(ZVETAOX,MAX(ZVETAON,ZLEVO))
@@ -501,30 +540,30 @@ DO JITER=1,NITMP
   ENDIF
 
   IF( ANY( ISTEST /= ISTEST0 ) .AND. JITER == NITMP) THEN
-    WRITE(NULERR,'(A,I6,A)') ' MAX SMILAG TRAJECTORY OUT OF ATM ',&
-     & MAXVAL(ISTEST),' TIMES.'
+    WRITE(NULERR,'(A,I6,A)') ' SMILAG TRAJECTORY OUT OF ATM ',SUM(ISTEST(KST:KPROF)),' TIMES.'
     ! print statistics
-    DO JROF=KST,KPROF
-      IF( ISTEST(JROF) /= 0 ) THEN
-        WRITE(NULERR,*) ' POINT= ',JROF,' MAX VERTICAL VEL.= ',&
-         & MAXVAL(ZWF(JROF,:))
-        WRITE(NULERR,*) ' LON  = ',ACOS(YDCSGEOM%RCOLON(JROF))*180._JPRB/RPI
-        WRITE(NULERR,*) ' LAT  = ',ASIN(YDGSGEOM%GEMU(JROF))*180._JPRB/RPI
-      ENDIF
-    ENDDO
+    IF (LRPRSLTRJ) THEN
+      DO JROF=KST,KPROF
+        IF( ISTEST(JROF) /= 0 ) THEN
+          WRITE(NULERR,*) ' POINT= ',JROF,' MAX ETADOT VERTICAL VEL.= ',MAXVAL(ZWF(JROF,:))
+          WRITE(NULERR,*) ' LON  = ',ACOS(YDCSGEOM%RCOLON(JROF))*180._JPRB/RPI,' degrees'
+          WRITE(NULERR,*) ' LAT  = ',ASIN(YDGSGEOM%GEMU(JROF))*180._JPRB/RPI,' degrees'
+        ENDIF
+      ENDDO
+    ENDIF
   ENDIF
   IF( ANY( ISTESB /= ISTEST0 ) .AND. JITER == NITMP) THEN
-    WRITE(NULERR,'(A,I6,A)') ' MAX SMILAG TRAJECTORY UNDERGROUND ',&
-     & MAXVAL(ISTESB),' TIMES.'
+    WRITE(NULERR,'(A,I6,A)') ' SMILAG TRAJECTORY UNDERGROUND ',SUM(ISTESB(KST:KPROF)),' TIMES.'
     ! print statistics
-    DO JROF=KST,KPROF
-      IF(ISTESB(JROF) /= 0 ) THEN
-        WRITE(NULERR,*) ' POINT= ',JROF,' MAX VERTICAL VEL.= ', & 
-         & MAXVAL(ZWF(JROF,:))
-        WRITE(NULERR,*) ' LON  = ',ACOS(YDCSGEOM%RCOLON(JROF))*180._JPRB/RPI
-        WRITE(NULERR,*) ' LAT  = ',ASIN(YDGSGEOM%GEMU(JROF))*180._JPRB/RPI  
-      ENDIF
-    ENDDO
+    IF (LRPRSLTRJ) THEN
+      DO JROF=KST,KPROF
+        IF(ISTESB(JROF) /= 0 ) THEN
+          WRITE(NULERR,*) ' POINT= ',JROF,' MAX ETADOT VERTICAL VEL.= ',MAXVAL(ZWF(JROF,:))
+          WRITE(NULERR,*) ' LON  = ',ACOS(YDCSGEOM%RCOLON(JROF))*180._JPRB/RPI,' degrees'
+          WRITE(NULERR,*) ' LAT  = ',ASIN(YDGSGEOM%GEMU(JROF))*180._JPRB/RPI,' degrees'
+        ENDIF
+      ENDDO
+    ENDIF
   ENDIF
 
   !*       2.2   DETERMINATION OF THE "(a/rs)*wind" AT "M" OR "O".
@@ -559,6 +598,8 @@ ENDDO
 !              ------------------------------------------------
 
 IF (.NOT.(LLO.OR.LELTRA)) THEN
+  ! this case may occur only for SL3TL scheme.
+  IF (LTWOTL) CALL ABOR1(' LARMES 3 ')
 
   ZVETAON=(1.0_JPRB-VETAON)*YRVETA%VETAH(0)+VETAON*YRVETA%VETAF(1)
   ZVETAOX=(1.0_JPRB-VETAOX)*YRVETA%VETAH(NFLEVG)+VETAOX*YRVETA%VETAF(NFLEVG)

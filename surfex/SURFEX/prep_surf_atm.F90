@@ -33,9 +33,12 @@ USE MODI_PREP_SEA
 USE MODI_PREP_INLAND_WATER
 USE MODI_PREP_TOWN
 !
+USE MODE_READ_GRIB
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_SURF_VERSION
 !
 IMPLICIT NONE
 !
@@ -92,6 +95,9 @@ IF(NDIM_NATURE>0) CALL PREP_NATURE(HPROGRAM,YATMFILE,YATMFILETYPE)
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
 IF(NDIM_TOWN>0) CALL PREP_TOWN(HPROGRAM,YATMFILE,YATMFILETYPE)
+!
+CALL CLEAR_GRIB_INDEX
+!
 IF (LHOOK) CALL DR_HOOK('PREP_SURF_ATM',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------

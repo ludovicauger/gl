@@ -1,21 +1,4 @@
-!     ########################
-      MODULE MODI_PGD_TOPO_INDEX
-!     ########################
-INTERFACE
-      SUBROUTINE PGD_TOPO_INDEX(HPROGRAM,KLU,HCTI,HCTIFILETYPE,OIMP_CTI)      
-!
-CHARACTER(LEN=6),     INTENT(IN)  :: HPROGRAM     ! program calling
-INTEGER,              INTENT(IN)  :: KLU          ! number of nature points
-CHARACTER(LEN=28),    INTENT(IN)  :: HCTI         ! topographic index file name
-CHARACTER(LEN=6),     INTENT(IN)  :: HCTIFILETYPE ! topographic index file type
-LOGICAL,              INTENT(IN)  :: OIMP_CTI     ! .true. if topographic index statistics is imposed
-!
-END SUBROUTINE PGD_TOPO_INDEX
-END INTERFACE
-END MODULE MODI_PGD_TOPO_INDEX
-!
-!
-!     ##################################################################
+!     #########
       SUBROUTINE PGD_TOPO_INDEX(HPROGRAM,KLU,HCTI,HCTIFILETYPE,OIMP_CTI)
 !     ##################################################################
 !
@@ -57,13 +40,13 @@ USE MODD_PGD_GRID,       ONLY : NL
 USE MODD_SURF_ATM_n,     ONLY : XNATURE
 !
 USE MODD_PGDWORK,        ONLY : XSUMVAL, XSUMVAL2, NSIZE, &
-                                 XMIN_WORK, XMAX_WORK,     &
-                                 XMEAN_WORK, XSTD_WORK,    &
-                                 XSKEW_WORK, XSUMVAL3 
+                                  XMIN_WORK, XMAX_WORK,     &
+                                  XMEAN_WORK, XSTD_WORK,    &
+                                  XSKEW_WORK, XSUMVAL3  
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 !
-USE MODD_ISBA_n,         ONLY : XTI_MIN,XTI_MAX,XTI_MEAN,XTI_STD,XTI_SKEW
+USE MODD_ISBA_n,         ONLY : LCTI,XTI_MIN,XTI_MAX,XTI_MEAN,XTI_STD,XTI_SKEW
 !
 USE MODI_GET_LUOUT
 USE MODI_GET_GRID_COORD
@@ -74,11 +57,24 @@ USE MODI_INTERPOL_FIELD
 !
 USE MODI_INIT_IO_SURF_n
 USE MODI_END_IO_SURF_n
+#ifdef ASC
 USE MODD_IO_SURF_ASC, ONLY : CFILEIN
-USE MODD_IO_SURF_FA,  ONLY : CFILEIN_TXT, CFILEIN_FA
+#endif
+#ifdef FA
+USE MODD_IO_SURF_FA,  ONLY : CFILEIN_FA
+#endif
+#ifdef LFI
+USE MODD_IO_SURF_LFI, ONLY : CFILEIN_LFI
+#endif
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
+!
+USE MODI_GET_SURF_MASK_n
+!
+USE MODI_GET_TYPE_DIM_n
 !
 IMPLICIT NONE
 !
@@ -113,7 +109,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    1.      Initializations
 !             ---------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_TOPO_INDEX:PGD_TOPO_INDEX',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_TOPO_INDEX',0,ZHOOK_HANDLE)
 IF(LEN_TRIM(HCTI)==0)THEN
 !
   ALLOCATE(XTI_MIN (0))
@@ -125,6 +121,8 @@ IF(LEN_TRIM(HCTI)==0)THEN
 !-------------------------------------------------------------------------------
 ELSE
 !-------------------------------------------------------------------------------
+!
+  LCTI = .TRUE.
 !
 !*    2.      Find LUOUT
 !             ----------
@@ -192,9 +190,15 @@ ELSE
      IF(HCTIFILETYPE=='NETCDF')THEN
         CALL ABOR1_SFX('Use another format than netcdf for cti input file with LIMP_CTI')
      ELSE
+#ifdef ASC
        CFILEIN     = ADJUSTL(ADJUSTR(HCTI)//'.txt')
-       CFILEIN_TXT = ADJUSTL(ADJUSTR(HCTI)//'.txt')
+#endif
+#ifdef FA
        CFILEIN_FA  = ADJUSTL(ADJUSTR(HCTI)//'.fa')
+#endif
+#ifdef LFI
+       CFILEIN_LFI = ADJUSTL(HCTI)
+#endif
        CALL INIT_IO_SURF_n(YFILETYPE,'FULL  ','SURF  ','READ ')
      ENDIF     
 !   
@@ -244,6 +248,15 @@ ELSE
           NSIZE     (:) = 0
      ENDWHERE 
 !
+     WHERE(XNATURE(:)>0.0.AND.XSKEW_WORK(:)<=-8.0)
+          XMIN_WORK (:) = XUNDEF
+          XMAX_WORK (:) = XUNDEF
+          XMEAN_WORK(:) = XUNDEF
+          XSTD_WORK (:) = XUNDEF
+          XSKEW_WORK(:) = XUNDEF
+          NSIZE     (:) = 0
+     ENDWHERE             
+!
      WHERE(XNATURE(:)==0.)
           XMIN_WORK (:) = XUNDEF
           XMAX_WORK (:) = XUNDEF
@@ -277,11 +290,11 @@ ELSE
           NSIZE     (:) = -1
     ENDWHERE   
 !
-    CALL INTERPOL_FIELD(ILUOUT,NSIZE,XMIN_WORK (:),'TI_MIN ',XUNDEF)
-    CALL INTERPOL_FIELD(ILUOUT,NSIZE,XMAX_WORK (:),'TI_MAX ',XUNDEF)
-    CALL INTERPOL_FIELD(ILUOUT,NSIZE,XMEAN_WORK(:),'TI_MEAN',XUNDEF)
-    CALL INTERPOL_FIELD(ILUOUT,NSIZE,XSTD_WORK (:),'TI_STD ',XUNDEF)
-    CALL INTERPOL_FIELD(ILUOUT,NSIZE,XSKEW_WORK(:),'TI_SKEW ',XUNDEF)
+    CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE,XMIN_WORK (:),'TI_MIN ',PDEF=XUNDEF,KNPTS=1)
+    CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE,XMAX_WORK (:),'TI_MAX ',PDEF=XUNDEF,KNPTS=1)
+    CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE,XMEAN_WORK(:),'TI_MEAN',PDEF=XUNDEF,KNPTS=1)
+    CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE,XSTD_WORK (:),'TI_STD ',PDEF=XUNDEF,KNPTS=1)
+    CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE,XSKEW_WORK(:),'TI_SKEW ',PDEF=XUNDEF,KNPTS=1)
 !
     DEALLOCATE(NSIZE     )
     DEALLOCATE(XSUMVAL   )
@@ -301,6 +314,10 @@ ELSE
   CALL PACK_SAME_RANK(IMASK,XSTD_WORK ,XTI_STD)
   CALL PACK_SAME_RANK(IMASK,XSKEW_WORK,XTI_SKEW)
 !
+  WRITE(ILUOUT,*) '******************************'
+  WRITE(ILUOUT,*) 'End Comput Topographic indexes'
+  WRITE(ILUOUT,*) '******************************'
+!
 !-------------------------------------------------------------------------------
 !
   DEALLOCATE(XMIN_WORK )
@@ -311,8 +328,7 @@ ELSE
 !
 !-------------------------------------------------------------------------------
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_TOPO_INDEX:PGD_TOPO_INDEX',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_TOPO_INDEX',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE PGD_TOPO_INDEX
-

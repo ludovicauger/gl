@@ -65,7 +65,7 @@ SUBROUTINE SUPHY0(KULOUT)
 !                    P. Marquet : 2004-10-13 RAUTEFR for snow (ACMICRO).
 !                    P. Marquet : 2004-10-14 RAUTSBET for snow (ACMICRO).
 !                    A. Alias   : 2005-06-23 (param. for ACCVIMPGDY)
-!        E. Bazile & P. Marquet : 2006-04-11 AGRE1,AGRERICR,AJBUMIN,RCOFLM 
+!        E. Bazile & P. Marquet : 2006-04-11 AGRE1,AGRERICR,AJBUMIN,RCOFLM
 !                                  for LPBLE.
 !        F.Bouyssel : 2006-10-30 RQLCV,RQICVMAX,RQICVMIN,RHEVAP
 !        M. Bellus  : 03-Oct-2006 : ALARO-0 phasing (defaults for prognostic
@@ -91,7 +91,10 @@ SUBROUTINE SUPHY0(KULOUT)
 !        F. Bouyssel : 2011-01 Intro. GCVOMGE, GCVOMGQ
 !        F. Bouyssel : 2011-03 Intro. GCVOMGS, GCVOMGP
 !        O. Riviere  : 2011-06 Intro. RSMOOTHMELT
+!        J.M. Piriou : 2011-09-21 Introduce PCMT convection scheme parameters.
+!        JF. Gueremy : 2011-11 Dry Conv. Adj. (AJ1PEPS,AJ1MEPS,NAJITER)
 !        S.Martinez  : 2011-09 put writes related to "Alaro TOUCANS/pTKE scheme" under key LCOEFKTKE
+!        I. Bastak-Duran, F. Vana : 26-Jan-2012 Update of Toucans/pTKE setup
 ! ------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -101,8 +104,8 @@ USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMSIMPHL, ONLY : LSIMPH   ,LSMOOTHD ,LSMOOTHA
 USE YOMPHY   , ONLY : LCVCAS   ,LCVLIS   ,LCVRA    ,LMPHYS   ,LCONDWT  ,&
- & LPROCLD  ,LNEBCO   ,LNEBR    ,LECT     ,LNEBGR   ,LCVRAV3 ,L3MT ,&
- & LENTCH   ,LCOEFKTKE, LCOEFK_CCH02A
+ & LPROCLD  ,LNEBCO   ,LNEBR    ,LECT     ,LNEBGR   ,LCVRAV3 ,L3MT,&
+ & LENTCH   ,LCOEFK_CCH02A
 USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & AERCS5   ,ALMAV    ,BEDIFV   ,ECMNP    ,EDB      ,EDC      ,&
  & EDD      ,EVAP     ,FONT     ,GALP     ,GCCSV    ,GCOMOD   ,&
@@ -134,6 +137,7 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & A0ML_AU  ,A0ML_AT  ,A0ML_BU  ,A0ML_BT  ,VZIUSTAR0,&
  & TENTRVL  ,TRENTRV  ,&
  & AGRE2    ,AGREF    ,&
+ & AJ1PEPS  ,AJ1MEPS  ,NAJITER  ,&
  & ALFX     ,TCTC     ,TVFC     ,GAMAP1   ,RKDN      ,&
  & VVN      ,VVX      ,FENTRT   ,FQLIC    ,FNEBC    ,&
  & NUPTKE   ,TDDBU    ,RMULACVG ,&
@@ -145,19 +149,22 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & SENTR    ,SENTRX   ,NPEEXP0  ,NPEEXP1  ,&
  & TENTRD   ,RDPHIC   ,RWBF1    ,RWBF2    ,&
  & RSMDNEBX ,RSMDTX   ,NSMTPA   ,NSMTPB   ,&
- & SCLESPR  ,SCLESPS  ,HUCRED   ,FSPRAIN  ,EFFCOLL  ,& 
+ & SCLESPR  ,SCLESPS  ,HUCRED   ,FSPRAIN  ,EFFCOLL  ,&
  & FEVAPC   ,GCVHMIN  ,RLMLH1   ,&
  & TKEMULT  ,C_EPSILON,C3TKEFREE,ETKE_RIFC,ETKE_R   ,ETKE_LAM1,ETKE_LAM2  ,&
- & ETKE_LAM3,ETKE_LAM4,ETKE_CG0, ETKE_CG1,ETKE_CTHETA,ENT_LAMBDA,ETKE_RIFC_MAF,&
+ & ETKE_LAM3,ETKE_LAM4,ETKE_LAM8,ETKE_CTHETA,ENT_LAMBDA,ETKE_RIFC_MAF,&
+ & ETKE_KA2A3,ETKE_KA2A1,ETKE_CG01,ETKE_CG03,ETKE_BETA_EPS,ETKE_GAMMA_EPS,&
  & RPRTH    ,RKFBTAU  ,RKFBNBX  ,RFLCHCE ,WMXOV ,&
- & ECTMAX   ,GCVOMGE  ,GCVOMGQ  ,GCVOMGP  ,GCVOMGS, RSMOOTHMELT
+ & ECTMAX   ,GCVOMGE  ,GCVOMGQ  ,GCVOMGP  ,GCVOMGS,RSMOOTHMELT, &
+ & LGMT     ,LGDDD    ,LGCRUC   ,LGPSMI   ,NCVENTR   ,GCVENTRN , GCVENTR_MIN, &
+ & GCVENTRX ,ADOE,RFRAC_ENTR_N,RFRAC_ENTR_X,THPCMT
 
 ! ------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
-REAL(KIND=JPRB) :: ZNUPTKE4,ZLAMBDA,ZSF,ZLAMF_X,ZSM0,ZGAMMA_1
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
+REAL(KIND=JPRB) :: ZNUPTKE4,ZLAMBDA,ZSF,ZLAMF_X,ZSM0
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ------------------------------------------------------------------------
@@ -382,6 +389,22 @@ GDDEVF=0.5_JPRB
 GDDWPF=0._JPRB
 TENTRD=1.E-4_JPRB
 
+!-------------------------------------------------
+! PCMT convection scheme parameters.
+!-------------------------------------------------
+LGMT=.TRUE.
+LGDDD=.FALSE.
+LGCRUC=.FALSE.
+LGPSMI=.FALSE.
+NCVENTR=1
+GCVENTRN=1.2E-4_JPRB
+GCVENTRX=6.0E-4_JPRB
+GCVENTR_MIN=0._JPRB
+THPCMT=-1._JPRB
+ADOE=1.0_JPRB
+RFRAC_ENTR_N=1.E-4_JPRB
+RFRAC_ENTR_X=3.E-3_JPRB
+
 !     - - - - - - - -
 !     For TKE scheme :
 !     - - - - - - - -
@@ -427,6 +450,13 @@ AJBUMIN=0.005_JPRB
 ! The "Master Length" is equal to "RCOFLM*Z_PBL"
 RCOFLM=0.085_JPRB
 
+!     - - - - - - - - - - - - - - - -
+!     For dry conv. adjustment scheme :
+!     - - - - - - - - - - - - - - - -
+AJ1MEPS=0.99_JPRB
+AJ1PEPS=10.0_JPRB
+NAJITER=30
+
 !     - - - - - - - - - - - - - - - - - - - - - - -
 !     For Grenier (2000) top-PBL entrainment scheme :
 !     - - - - - - - - - - - - - - - - - - - - - - -
@@ -438,38 +468,41 @@ AGRERICR=50._JPRB
 ! Pseudo prognostic TKE scheme
 NUPTKE=0.52_JPRB
 ! tuning par for TKE-related mixing length
-TKEMULT=10.27_JPRB
+TKEMULT=1.0_JPRB
 ! TOUCANS scheme
 C_EPSILON =0.871_JPRB
 ETKE_CTHETA =1.0_JPRB
 ETKE_RIFC_MAF =0.5_JPRB
 ETKE_RIFC =0.186_JPRB
 ETKE_R    =0.367_JPRB
-ETKE_LAM1   =0.107_JPRB
-ETKE_LAM2   =0.00032_JPRB
-ETKE_LAM3    =0.0864_JPRB
-ETKE_LAM4    =0.1_JPRB
-ETKE_CG0    =1.0_JPRB
-ETKE_CG1    =1.0_JPRB
-ENT_LAMBDA    =5.87_JPRB
+ETKE_LAM1 =0.107_JPRB
+ETKE_LAM2 =0.00032_JPRB
+ETKE_LAM3 =0.0864_JPRB
+ETKE_LAM4 =0.1_JPRB
+ETKE_LAM8 =2.0_JPRB/3.0_JPRB/1.184_JPRB
 !  RV, RESTT and RCPD to be used from from YOMCST
 !ENT_LAMBDA=(3545._JPRB+RV*LOG(100000._JPRB/RESTT))/RCPD
+ENT_LAMBDA=5.87_JPRB
+ETKE_CG01 =1.0_JPRB
+ETKE_CG03 =1.0_JPRB
+ETKE_BETA_EPS =0.02_JPRB
+ETKE_GAMMA_EPS =1E-6_JPRB
 C3TKEFREE =1.184_JPRB
 
-!     - - - - - - -
-!     For ACCVIMPGY :
-!     - - - - - - -
+!     - - - - - - - - - - - - -
+!     For ACCVIMPGY and PCMT :
+!     - - - - - - - - - - - - -
 ALFX=10.E-02_JPRB
-TCTC=1.60E-04_JPRB
+TCTC=5.0E-04_JPRB
 TVFC=1._JPRB
 GAMAP1=1.5_JPRB
 RKDN=30.E-06_JPRB
-VVN=0.0_JPRB
-VVX=-45._JPRB
+VVN=-2.0_JPRB
+VVX=-38.0_JPRB
 FENTRT=2.5_JPRB
-FQLIC=2.5_JPRB
-FNEBC=25.0_JPRB
-FEVAPC=3.5_JPRB
+FQLIC=1.0_JPRB
+FNEBC=7.0_JPRB
+FEVAPC=4.0_JPRB
 
 !     For the "Lenderink & Holtslag" mixing Length : (ACNEBR)
 RLMLH1  = 0.4_JPRB
@@ -505,7 +538,7 @@ IF(.NOT.(LNEBCO.AND.(LNEBR.OR.LNEBGR.OR.LECT)) .AND.LCVRAV3) THEN
 ENDIF
 
 ! Computation of constants for TOUCANS scheme (Alaro physics)
-IF (LCOEFKTKE) THEN
+!IF (LPTKE) THEN
   ZNUPTKE4=NUPTKE**4
   ZSM0=ZNUPTKE4/2
   ZLAMF_X=sqrt(375.0_JPRB*C3TKEFREE**2*(C3TKEFREE**2+2*C3TKEFREE+1)*ZSM0**2 &
@@ -516,24 +549,28 @@ IF (LCOEFKTKE) THEN
   ETKE_LAM1=4.0_JPRB/15.0_JPRB*ZLAMBDA
   ETKE_LAM3=(14.0_JPRB*ZLAMBDA*ZSF+5.0_JPRB*ZLAMBDA)/75.0_JPRB
   ETKE_LAM2=(5.0_JPRB*ZLAMBDA-6.0_JPRB*ZLAMBDA*ZSF)/25.0_JPRB
-  
+
   IF(.not.LCOEFK_CCH02A) THEN
     ETKE_R=1.0_JPRB-2.0_JPRB*ZLAMBDA*(44.0_JPRB*ZSF**2+160.0_JPRB*ZSF-25.0_JPRB)/375.0_JPRB
     ETKE_LAM4=0.0_JPRB
-    ZGAMMA_1=(-15.0_JPRB*C3TKEFREE**2*(C3TKEFREE+1.0_JPRB)*ZSM0/(6.0_JPRB*ETKE_RIFC)+&
-    &           C3TKEFREE/3.0_JPRB+1.0_JPRB)
+    ETKE_LAM8=15.0_JPRB*C3TKEFREE*(C3TKEFREE+1.0_JPRB)*ZSM0/(6.0_JPRB*ETKE_RIFC)&
+    &          - 1.0_JPRB/3.0_JPRB
   ELSE
     ETKE_R=-4.0_JPRB*C3TKEFREE/75.0_JPRB*&
     &(88.0_JPRB*ZLAMBDA*ZSF**2+320.0_JPRB*ZLAMBDA*ZSF-50.0_JPRB*ZLAMBDA-375.0_JPRB)/&
     &(8.0_JPRB*ZLAMBDA*C3TKEFREE*ZSF+10.0_JPRB*ZLAMBDA*C3TKEFREE+20.0_JPRB*C3TKEFREE+15.0_JPRB)
     ETKE_LAM4=ZLAMBDA/4.0_JPRB
-    ZGAMMA_1=1.0_JPRB+C3TKEFREE/3.0_JPRB*(1.0_JPRB+ZLAMBDA*(1.0_JPRB/4.0_JPRB+&
-    & C3TKEFREE*(-1.0_JPRB-ZLAMBDA*(0.5_JPRB+2.0_JPRB/5.0_JPRB*ZSF))))&
-    & -2.5_JPRB*C3TKEFREE**3*ZSM0/ETKE_RIFC
+    ETKE_LAM8=2.5_JPRB*C3TKEFREE**2*ZSM0/ETKE_RIFC&
+    & - 1.0_JPRB/3.0_JPRB*(ETKE_LAM4+1.0_JPRB)&
+    & + 5.0_JPRB/12.0_JPRB*((12.0_JPRB*ETKE_LAM3+4.0_JPRB*ETKE_LAM2)*ETKE_LAM4&
+    & + 3.0_JPRB*ETKE_LAM1)*C3TKEFREE
   ENDIF
-    ETKE_CTHETA=C3TKEFREE*C_EPSILON/(3.0_JPRB*(1.0_JPRB-ZGAMMA_1))
+    ETKE_CTHETA=C_EPSILON/ETKE_LAM8
 
-ENDIF
+  ETKE_KA2A3 = 2.0_JPRB/ETKE_LAM8
+  ETKE_KA2A1 = (3.0_JPRB*ETKE_LAM3-ETKE_LAM2+ZLAMBDA)/(2.0_JPRB*ETKE_LAM8)
+
+!ENDIF
 !     ------------------------------------------------------------------
 
 !*       3.    Print final values.
@@ -597,7 +634,7 @@ WRITE(UNIT=KULOUT,FMT='('' USUPRC = '',E11.4,'' USURIC = '',E11.4 &
  & )')&
  & USUPRC,USURIC,QSNEBC,QSNEBS,QSSUSC,QSSUSS,QSSUSV,QSUSXC,QSUSXS,GCCSV,QXRAL &
  & ,QXRDEL,QXRHX,QXRR,QXRTGH,GWDLT,AHCLPV,GCVADS,GCVBETA,RICRLM,XBLM,XKLM,XMINLM &
- & ,XMAXLM,WMXOV  
+ & ,XMAXLM,WMXOV
 WRITE(UNIT=KULOUT,FMT='('' XWSALM = '',E11.4,'' XWSBLM = '',E11.4 &
  & ,'' GCVALFA= '',E11.4,'' GCVPSI = '',E11.4,'' GCVPSIE = '',E11.4 &
  & ,'' USURICL= '',E11.4,'' USURICE= '',E11.4,/ &
@@ -606,9 +643,9 @@ WRITE(UNIT=KULOUT,FMT='('' XWSALM = '',E11.4,'' XWSBLM = '',E11.4 &
  & ,'' UTILGUST= '',E11.4,'' RRGAMMA= '',E11.4,'' RRSCALE = '',E11.4 &
  & )')&
  & XWSALM,XWSBLM,GCVALFA,GCVPSI,GCVPSIE,USURICL,USURICE,USURID,USURIDE,GCVNU,GCVMLT,GPBLHK0 &
- & ,GPBLHRA,UTILGUST,RRGAMMA,RRSCALE  
+ & ,GPBLHRA,UTILGUST,RRGAMMA,RRSCALE
 WRITE(UNIT=KULOUT,FMT='('' RNEGAT == '',E11.4,'' RNLCURV = '',E11.4 &
- & )') RNEGAT,RNLCURV  
+ & )') RNEGAT,RNLCURV
 WRITE(UNIT=KULOUT,FMT='('' RDTFAC == '',E11.4,'' TRENTRV= '',E11.4 &
  &,'' TENTRVL= '',E11.4 )') RDTFAC,TRENTRV,TENTRVL
 WRITE(UNIT=KULOUT,FMT='(9(5(A,E11.4),/))') 'GCISMIN=',GCISMIN
@@ -671,9 +708,17 @@ WRITE(UNIT=KULOUT,FMT='('' AGRE1   = '',E11.4, &
  & )')&
  & AGRE1,    AGRE2,   AGREF, AGRERICR, RPRTH
 
-!     - - - - - - -
-!     For ACCVIMPGY :
-!     - - - - - - -
+!     - - - - - - - - - - - - - - - -
+!     For dry conv. adjustment scheme :                                -
+!     - - - - - - - - - - - - - - - -
+WRITE(UNIT=KULOUT,FMT='(&
+ & '' AJ1PEPS = '',E11.4,'' AJ1MEPS = '',E11.4,'' NAJITER = '',I3,8X &
+ & )')&
+ & AJ1PEPS, AJ1MEPS, NAJITER
+
+!     - - - - - - - - - - - - -
+!     For ACCVIMPGY and PCMT :
+!     - - - - - - - - - - - - -
 WRITE(UNIT=KULOUT,FMT='( '' ALFX    = '',E11.4  &
  &,'' TCTC    = '',E11.4,'' TVFC    = '',F11.6,/ &
  &,'' GAMAP1  = '',F11.6,'' RKDN    = '',E11.4,/ &
@@ -688,25 +733,26 @@ WRITE(UNIT=KULOUT,FMT='( '' ALFX    = '',E11.4  &
 !     - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 WRITE(UNIT=KULOUT,FMT='('' RLMLH1  = '',E10.4)') RLMLH1
 
-IF (LCOEFKTKE) THEN
-  WRITE(UNIT=KULOUT,FMT='(''  Alaro TOUCANS/pTKE scheme '')')
-  WRITE(UNIT=KULOUT,FMT='( '' NUPTKE = '',E11.4  &
-   & ,'' TKEMULT = '',E11.4,'' C_EPSILON = '',E11.4,'' ETKE_RIFC = '',E11.4 & 
-   & ,'' ETKE_LAM2 = '',E11.4,'' ETKE_LAM3 = '',E11.4,'' C3TKEFREE = '',E11.4,&
-   &'' ETKE_R = '',E11.4,'' ETKE_LAM4 = '',E11.4 ,'' ETKE_LAM1 = '',E11.4,&
-   &'' ETKE_CTHETA = '',E11.4,'' ETKE_CG0 = '',E11.4,'' ETKE_CG1 = '',E11.4,&
-   & '' ENT_LAMBDA = '',E11.4, '' ETKE_RIFC_MAF = '',E11.4)') &
-   & NUPTKE, TKEMULT, C_EPSILON, ETKE_RIFC, ETKE_LAM2, ETKE_LAM3, C3TKEFREE, &
-   & ETKE_R,ETKE_LAM4,ETKE_LAM1,ETKE_CTHETA,ETKE_CG0,ETKE_CG1,ENT_LAMBDA,&
-   & ETKE_RIFC_MAF
-  WRITE(UNIT=KULOUT,FMT='(''  Intermediate TOUCANS/pTKE constants '')')
-  WRITE(UNIT=KULOUT,FMT='( ''LAMBDA  = '',E11.4,  &
-   &'' F = '',E11.4,'' C4 = '',E11.4,'' gamma_1 = '',E11.4,'' Q = '',E11.4,'' SM0 = '',E11.4,&
-   & '' C_K = '',E11.4, '' C_H = '',E11.4, '' A/kappa = '',E11.4)') &
-   & ZLAMBDA,ZSF**2,3.0_JPRB*(1.0_JPRB-ZGAMMA_1),ZGAMMA_1,&
-   & 1.0_JPRB-3.0_JPRB*ETKE_LAM3+ETKE_LAM2,&
-   & ZSM0,ZNUPTKE4/C_EPSILON,ZNUPTKE4/C_EPSILON*C3TKEFREE,NUPTKE**3*C_EPSILON
-ENDIF
+WRITE(UNIT=KULOUT,FMT='(''  Alaro TOUCANS/pTKE scheme '')')
+WRITE(UNIT=KULOUT,FMT='( '' NUPTKE = '',E11.4  &
+ & ,'' TKEMULT = '',E11.4,'' C_EPSILON = '',E11.4,'' ETKE_RIFC = '',E11.4 & 
+ & ,'' ETKE_LAM2 = '',E11.4,'' ETKE_LAM3 = '',E11.4,'' C3TKEFREE = '',E11.4,&
+ &'' ETKE_R = '',E11.4,'' ETKE_LAM4 = '',E11.4 ,'' ETKE_LAM8 = '',E11.4,&
+ &'' ETKE_LAM1 = '',E11.4,&
+ &'' ETKE_CTHETA = '',E11.4,'' ETKE_KA2A1 = '',E11.4,'' ETKE_KA2A3 = '',E11.4,&
+ &'' ETKE_CG01 = '',E11.4,'' ETKE_CG03='',E11.4,'' ETKE_BETA_EPS='',E11.4,&
+ & '' ETKE_GAMMA_EPS = '',E11.4,&
+ & '' ENT_LAMBDA = '',E11.4, '' ETKE_RIFC_MAF = '',E11.4)') &
+ & NUPTKE, TKEMULT, C_EPSILON, ETKE_RIFC, ETKE_LAM2, ETKE_LAM3, C3TKEFREE, &
+ & ETKE_R,ETKE_LAM4,ETKE_LAM8,ETKE_LAM1,ETKE_CTHETA,ETKE_KA2A1,ETKE_KA2A3,&
+ & ETKE_CG01, ETKE_CG03,ETKE_BETA_EPS,ETKE_GAMMA_EPS,ENT_LAMBDA, ETKE_RIFC_MAF
+WRITE(UNIT=KULOUT,FMT='(''  Intermediate TOUCANS/pTKE constants '')')
+WRITE(UNIT=KULOUT,FMT='( ''LAMBDA  = '',E11.4,  &
+ &'' F = '',E11.4,'' C3.lambda_8 = '',E11.4,'' Q = '',E11.4,'' SM0 = '',E11.4,&
+ & '' C_K = '',E11.4, '' C_H = '',E11.4, '' A/kappa = '',E11.4)') &
+ & ZLAMBDA,ZSF**2,ETKE_LAM8*C3TKEFREE,&
+ & 1.0_JPRB-3.0_JPRB*ETKE_LAM3+ETKE_LAM2,&
+ & ZSM0,ZNUPTKE4/C_EPSILON,ZNUPTKE4/C_EPSILON*C3TKEFREE,NUPTKE**3*C_EPSILON
 
 WRITE(KULOUT,'(/'' PIL MICROPHYSICS : '')')
 WRITE(UNIT=KULOUT,FMT='('' RDPHIC = '',F8.2   &
@@ -744,6 +790,10 @@ WRITE(KULOUT,&
  &'' GDDDP='',G10.4,'' GDDFXM='',G10.4)')&
  & GDDEVF, GDDWPF, GDDBETA, GDDDP, GDDFXM
 WRITE(KULOUT,'('' GRRMINA ='',G10.4)') GRRMINA
+WRITE(KULOUT,FMT=*) 'LGMT=',LGMT,' LGDDD=',LGDDD,' LGCRUC=',LGCRUC,' NCVENTR=',NCVENTR
+WRITE(KULOUT,FMT='(A,L5,9(A,G10.4))') 'LGPSMI=',LGPSMI,' GCVENTRN=',GCVENTRN,' GCVENTRX=',GCVENTRX,' GCVENTR_MIN=',GCVENTR_MIN
+WRITE(KULOUT,FMT='(9(A,G10.4))') ' ADOE=',ADOE,' RFRAC_ENTR_N=',RFRAC_ENTR_N &
+ &,' RFRAC_ENTR_X=',RFRAC_ENTR_X,' THPCMT=',THPCMT
 !     ------------------------------------------------------------------
 
 !*       4.    Check consistency between logical and real namelist inputs.
@@ -753,7 +803,7 @@ IF (LMPHYS) THEN
 
   IF(LCVRA.AND.((TUDGP /= 0.0_JPRB.OR.TDDGP /= 0.0_JPRB).AND..NOT.LCVCAS)) THEN
     WRITE(UNIT=KULOUT,FMT='(A)') &
-     & 'INCONSISTENCY BETWEEN TUDGP, TDDGP AND LCVCAS!...'  
+     & 'INCONSISTENCY BETWEEN TUDGP, TDDGP AND LCVCAS!...'
     CALL ABOR1('TUDP<>0. OR TDDGP<>0. IMPLIES LCVCAS=T!...')
   ENDIF
 

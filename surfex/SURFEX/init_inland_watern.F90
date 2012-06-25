@@ -1,12 +1,12 @@
 !     #############################################################
       SUBROUTINE INIT_INLAND_WATER_n(HPROGRAM,HINIT,                        &
-                                  KI,KSV,KSW,                                &
-                                  HSV,PCO2,PRHOA,                            &
-                                  PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
-                                  PEMIS,PTSRAD,                              &
-                                  KYEAR, KMONTH,KDAY, PTIME,                 &
-                                  HATMFILE,HATMFILETYPE,                     &
-                                  HTEST                                      ) 
+                                   KI,KSV,KSW,                                &
+                                   HSV,PCO2,PRHOA,                            &
+                                   PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
+                                   PEMIS,PTSRAD,                              &
+                                   KYEAR, KMONTH,KDAY, PTIME,                 &
+                                   HATMFILE,HATMFILETYPE,                     &
+                                   HTEST                                      )  
 !     #############################################################
 !
 !!****  *INIT_INLAND_WATER_n* - routine to initialize inland water
@@ -44,8 +44,15 @@ USE MODD_SURF_ATM_n, ONLY : CWATER
 USE MODD_CSTS,       ONLY : XTT
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_INIT_FLAKE_n
+!
+USE MODI_INIT_IDEAL_FLUX
+!
+USE MODI_INIT_WATFLUX_n
 !
 IMPLICIT NONE
 !
@@ -95,20 +102,20 @@ IF (CWATER=='NONE  ') THEN
   PTSRAD  =XTT
 ELSE IF (CWATER=='FLUX  ') THEN
   CALL INIT_IDEAL_FLUX(HPROGRAM,HINIT,KI,KSV,KSW,HSV,PCO2,PRHOA,   &
-                        PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,  &
-                        PEMIS,PTSRAD,'OK'                           ) 
+                         PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,  &
+                         PEMIS,PTSRAD,'OK'                           )  
 ELSE IF (CWATER=='WATFLX') THEN
   CALL INIT_WATFLUX_n(HPROGRAM,HINIT,KI,KSV,KSW,HSV,PCO2,PRHOA,     &
-                       PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,    &
-                       PEMIS,PTSRAD,                                 &
-                       KYEAR,KMONTH,KDAY,PTIME,HATMFILE,HATMFILETYPE,&
-                       'OK'                                          ) 
+                        PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,    &
+                        PEMIS,PTSRAD,                                 &
+                        KYEAR,KMONTH,KDAY,PTIME,HATMFILE,HATMFILETYPE,&
+                        'OK'                                          )  
 ELSE IF (CWATER=='FLAKE ') THEN
   CALL INIT_FLAKE_n(HPROGRAM,HINIT,KI,KSV,KSW,HSV,PCO2,PRHOA,       &
-                       PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,    &
-                       PEMIS,PTSRAD,                                 &
-                       KYEAR,KMONTH,KDAY,PTIME,HATMFILE,HATMFILETYPE,&
-                       'OK')         
+                        PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,    &
+                        PEMIS,PTSRAD,                                 &
+                        KYEAR,KMONTH,KDAY,PTIME,HATMFILE,HATMFILETYPE,&
+                        'OK')          
 END IF
 IF (LHOOK) CALL DR_HOOK('INIT_INLAND_WATER_N',1,ZHOOK_HANDLE)
 !

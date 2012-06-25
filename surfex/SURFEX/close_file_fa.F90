@@ -1,18 +1,4 @@
-!     #############################
-      MODULE MODI_CLOSE_FILE_FA
-!     #############################
-INTERFACE
-      SUBROUTINE CLOSE_FILE_FA(HPROGRAM,KUNIT )
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
-INTEGER,           INTENT(IN)  :: KUNIT    ! logical unit of file
-!
-END SUBROUTINE CLOSE_FILE_FA
-!
-END INTERFACE
-END MODULE MODI_CLOSE_FILE_FA
-!
-!     #######################################################
+!     #########
       SUBROUTINE CLOSE_FILE_FA(HPROGRAM,KUNIT )
 !     #######################################################
 !
@@ -47,6 +33,7 @@ END MODULE MODI_CLOSE_FILE_FA
 !*       0.    DECLARATIONS
 !              ------------
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -67,9 +54,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !* closes the file
 !  -------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_CLOSE_FILE_FA:CLOSE_FILE_FA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CLOSE_FILE_FA',0,ZHOOK_HANDLE)
 CLOSE(KUNIT)
-IF (LHOOK) CALL DR_HOOK('MODI_CLOSE_FILE_FA:CLOSE_FILE_FA',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CLOSE_FILE_FA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

@@ -1,56 +1,6 @@
-!     #################
-      MODULE MODI_ISBA_SGH_UPDATE
-!     #################
-!
-!
-!
-INTERFACE
-!
-!
-!
+!     ###############################################################
       SUBROUTINE ISBA_SGH_UPDATE(HISBA,HRUNOFF,HRAIN,PRAIN,PMUF,PFSAT)
-!
-!*      0.1    declarations of arguments
-!
-CHARACTER(LEN=*), INTENT(IN)     :: HISBA  ! type of ISBA version:
-!                                          ! '2-L' (default)
-!                                          ! '3-L'
-!                                          ! 'DIF'
-!
-CHARACTER(LEN=*), INTENT(IN)     :: HRUNOFF! surface runoff formulation
-!                                          ! 'WSAT'
-!                                          ! 'DT92'
-!                                          ! 'SGH ' Topmodel
-!                                                     
-!
-CHARACTER(LEN=*), INTENT(IN)     :: HRAIN  ! Rainfall spatial distribution
-                                           ! 'DEF' = No rainfall spatial distribution
-                                           ! 'SGH' = Rainfall exponential spatial distribution
-! 
-REAL, DIMENSION(:), INTENT(IN)   :: PRAIN
-!                                   PRAIN   = rain rate (kg/m2/s)
-!
-REAL, DIMENSION(:), INTENT(OUT)  :: PMUF
-!                                   PMUF = fraction of the grid cell reached by the precipitation
-!
-REAL, DIMENSION(:), INTENT(OUT)  :: PFSAT
-!                                   PFSAT   = Topmodel satured fraction
-!
-!
-END SUBROUTINE ISBA_SGH_UPDATE
-!
-!
-!
-END INTERFACE
-!
-!
-!
-END MODULE MODI_ISBA_SGH_UPDATE
-!
-!
-!     ################################################################
-      SUBROUTINE ISBA_SGH_UPDATE(HISBA,HRUNOFF,HRAIN,PRAIN,PMUF,PFSAT)
-!     ################################################################
+!     ###############################################################
 !
 !!****  *SGH_UPDATE*  
 !!
@@ -85,6 +35,7 @@ END MODULE MODI_ISBA_SGH_UPDATE
 !!
 !!    MODIFICATIONS
 !!    -------------
+!!      07/2011 (B. Decharme) : Add fsat diag for dt92
 !!
 !-------------------------------------------------------------------------------
 !
@@ -92,14 +43,15 @@ END MODULE MODI_ISBA_SGH_UPDATE
 !*       0.     DECLARATIONS
 !               ------------
 !
-USE MODD_ISBA_n,      ONLY : NGROUND_LAYER, NPATCH, XPATCH, XWG, XWWILT, &
-                              XWSAT, XDG, XTAB_FSAT, XTAB_WTOP, XRUNOFFB, &
-                              XTI_MEAN 
+USE MODD_ISBA_n,      ONLY : NGROUND_LAYER, NPATCH, XPATCH, XWG, XWWILT,  &
+                             XWSAT, XTAB_FSAT, XTAB_WTOP,                 &
+                             XTI_MEAN, XSOILWGHT, XRUNOFFD,               &
+                             NSIZE_NATURE_P, NLAYER_DUN
 !
 USE MODD_ISBA_GRID_n, ONLY : XMESH_SIZE
 !
 USE MODD_SGH_PAR,     ONLY : NDIMTAB, XMTOKM, XSTOHR, X001,      &
-                              XMUREGP, XMUREGA 
+                             XMUREGP, XMUREGA
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
@@ -124,7 +76,7 @@ CHARACTER(LEN=*), INTENT(IN)     :: HRUNOFF! surface runoff formulation
 CHARACTER(LEN=*), INTENT(IN)     :: HRAIN  ! Rainfall spatial distribution
                                            ! 'DEF' = No rainfall spatial distribution
                                            ! 'SGH' = Rainfall exponential spatial distribution
-! 
+!
 REAL, DIMENSION(:), INTENT(IN)   :: PRAIN
 !                                   PRAIN   = rain rate (kg/m2/s)
 !
@@ -136,37 +88,35 @@ REAL, DIMENSION(:), INTENT(OUT)  :: PFSAT
 !
 !*      0.2    declarations of local variables
 !
-REAL, DIMENSION(:), ALLOCATABLE       :: ZDIST, ZBETA
+REAL, DIMENSION(SIZE(PRAIN))          :: ZDIST, ZBETA    ! HRAIN = SGH
 !                                        ZDIST  = the cell scale (in km)
 !                                        ZBETA  = cell scale dependency parameter
 !
-REAL, DIMENSION(:), ALLOCATABLE       :: ZW_TOP, ZD_TOP
+REAL, DIMENSION(SIZE(PRAIN))          :: ZD_TOP, ZW_TOP  ! HRUNOFF = SGH
 !                                        ZW_TOP = ative TOPMODEL-soil moisture at 't' (m3 m-3)
-!                                        ZD_TOP = Depth of the ative layer (m)
+!                                        ZD_TOP  = Topmodel active layer
 !
-REAL, DIMENSION(:,:), ALLOCATABLE     :: ZW_PATCH
-!                                        ZW_PATCH = used for the calculation of ZW_TOP
-!
-REAL, DIMENSION(:), ALLOCATABLE       :: ZCOMP
-!                                        ZCOMP = array for wt comparaison with wt_array
-!
-INTEGER, DIMENSION(:), ALLOCATABLE    :: IUP,IDOWN
+INTEGER, DIMENSION(SIZE(PRAIN))       :: IUP,IDOWN  ! HRUNOFF = SGH
 !                                        change in xsat (or fsat) index
 !
-LOGICAL, DIMENSION(:), ALLOCATABLE    :: LSEARCH
+INTEGER, DIMENSION(SIZE(PRAIN))       :: NMASK      ! indices correspondance between arrays
 !
-REAL                                  :: ZF_UP, ZF_DOWN, ZW_UP, ZW_DOWN, ZSLOPE
+REAL, DIMENSION(SIZE(PRAIN))          :: ZWSAT_AVG, ZWWILT_AVG
+!                                           Average soil properties content
 !
-INTEGER                               :: INI, I 
-!                                        INI      = nombre de mailles        
+REAL                                  :: ZF_UP, ZF_DOWN, ZW_UP, ZW_DOWN, ZSLOPEF
+!
+INTEGER                               :: INI, JJ, JI, JPATCH, JTAB, ICOUNT, &
+                                         JL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-!initialisation
+IF (LHOOK) CALL DR_HOOK('ISBA_SGH_UPDATE',0,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('MODI_ISBA_SGH_UPDATE:ISBA_SGH_UPDATE',0,ZHOOK_HANDLE)
-INI=SIZE(PRAIN)
+INI=SIZE(PRAIN,1)
+!
+PFSAT   (:) = 0.0
 !
 !*   1.0 Spatial distribution of precipitation
 !    ---------------------------------------------
@@ -178,15 +128,13 @@ IF(HRAIN=='SGH')THEN
   ELSEWHERE
         PMUF (:) =0.0
   ENDWHERE
-!  
-  ALLOCATE(ZDIST(INI))
-  ALLOCATE(ZBETA(INI))
+
 !        
 ! calculate the cell scale (in km)
 !
   ZDIST(:) = SQRT(XMESH_SIZE(:))/XMTOKM
 !
-  WHERE(ZDIST(:)>=10.0)
+  WHERE(ZDIST(:)>=15.0)
 !
 !       calculate beta for the mu calculation
 !         
@@ -198,113 +146,117 @@ IF(HRAIN=='SGH')THEN
 !
   ENDWHERE
 !
-  DEALLOCATE(ZDIST)
-  DEALLOCATE(ZBETA)
-!
 ENDIF
 !
-!*   2.0 Computation of the saturated fraction given by TOPMODEL
+!*   2.0 Computation of the saturated fraction given by TOPMODEL 
 !    -----------------------------------------------------------
 !
 IF(HRUNOFF=='SGH')THEN
 !
-  PFSAT (:) =0.0
-!
-  ALLOCATE(IUP  (1))
-  ALLOCATE(IDOWN(1))
-  ALLOCATE(ZW_TOP(INI))
-  ALLOCATE(ZD_TOP(INI))
-  ALLOCATE(LSEARCH(INI))
-  ALLOCATE(ZW_PATCH(INI,NPATCH))
-  ALLOCATE(ZCOMP(NDIMTAB))
-!
-! Calculation of the ative TOPMODEL-soil moisture at 't' (m3 m-3)
+! Calculation of the ative TOPMODEL-soil moisture at 't' (m)
 ! ---------------------------------------------------------------
+!  
+  ZW_TOP    (:) = 0.0
+  ZD_TOP    (:) = 0.0
+  ZWSAT_AVG (:) = 0.0
+  ZWWILT_AVG(:) = 0.0
 !
-  ZD_TOP(:) = 0.0
-  ZW_TOP(:) = 0.0
+  IF(HISBA=='DIF')THEN        
 !
-  IF(HISBA=='DIF')THEN
-!
-    ZW_PATCH(:,:) = XWG(:,1,:)*XDG(:,1,:)
-    DO I=2,NGROUND_LAYER-1
-       ZW_PATCH(:,:) = ZW_PATCH(:,:) + XWG(:,I,:)*(XDG(:,I,:)-XDG(:,I-1,:))
+    DO JPATCH=1,NPATCH
+      IF (NSIZE_NATURE_P(JPATCH) == 0 ) CYCLE
+      DO JL=1,NLAYER_DUN
+        DO JJ=1,INI
+          ZD_TOP    (JJ) = ZD_TOP    (JJ) + XPATCH(JJ,JPATCH)*XSOILWGHT(JJ,JL,JPATCH)
+          ZWSAT_AVG (JJ) = ZWSAT_AVG (JJ) + XPATCH(JJ,JPATCH)*XSOILWGHT(JJ,JL,JPATCH)*XWSAT (JJ,JL)
+          ZWWILT_AVG(JJ) = ZWWILT_AVG(JJ) + XPATCH(JJ,JPATCH)*XSOILWGHT(JJ,JL,JPATCH)*XWWILT(JJ,JL)
+          ZW_TOP    (JJ) = ZW_TOP    (JJ) + XPATCH(JJ,JPATCH)*XSOILWGHT(JJ,JL,JPATCH)*XWG(JJ,JL,JPATCH)
+        ENDDO
+      ENDDO
     ENDDO
 !
-    ZW_PATCH(:,:) = ZW_PATCH(:,:)/XDG(:,NGROUND_LAYER-1,:)
-!
-    DO I=1,NPATCH
-         ZD_TOP(:) = ZD_TOP(:)+XDG     (:,NGROUND_LAYER-1,I)*XPATCH(:,I)
-         ZW_TOP(:) = ZW_TOP(:)+ZW_PATCH(:                ,I)*XPATCH(:,I)
-    ENDDO
+    WHERE(ZD_TOP(:)>0.0)
+         ZWSAT_AVG (:) = ZWSAT_AVG (:)/ZD_TOP(:)
+         ZWWILT_AVG(:) = ZWWILT_AVG(:)/ZD_TOP(:)
+         ZW_TOP    (:) = ZW_TOP    (:)/ZD_TOP(:)
+    ENDWHERE
 !
   ELSE
-!          
-    ZW_PATCH(:,:) = XWG(:,2,:)*XDG(:,2,:)
 !    
-    DO I=1,NPATCH
-       ZD_TOP(:) = ZD_TOP(:)+XDG     (:,2,I)*XPATCH(:,I)
-       ZW_TOP(:) = ZW_TOP(:)+ZW_PATCH(:  ,I)*XPATCH(:,I)
+    DO JPATCH=1,NPATCH
+      IF (NSIZE_NATURE_P(JPATCH) == 0 ) CYCLE
+      DO JJ=1,INI
+        ZD_TOP(JJ) = ZD_TOP(JJ)+XRUNOFFD(JJ,JPATCH)*XPATCH(JJ,JPATCH)
+        ZW_TOP(JJ) = ZW_TOP(JJ)+XRUNOFFD(JJ,JPATCH)*XPATCH(JJ,JPATCH)*XWG(JJ,2,JPATCH)
+      ENDDO
     ENDDO
-!       
-  ENDIF
+!  
+    WHERE(ZD_TOP(:)>0.0)
+          ZW_TOP(:) = ZW_TOP(:) / ZD_TOP(:)
+    ENDWHERE
+!      
+    ZWSAT_AVG (:) = XWSAT (:,1)
+    ZWWILT_AVG(:) = XWWILT(:,1)
 !
-  ZW_TOP(:) = ZW_TOP(:)/ZD_TOP(:)
+  ENDIF
 !
 ! Find the boundary
 ! -----------------
 !
-  LSEARCH(:)=(XTI_MEAN(:)/=XUNDEF)
+  NMASK(:)=0
+  ICOUNT=0
+  DO JJ=1,INI  
+     IF((XTI_MEAN(JJ)/=XUNDEF.AND.ZW_TOP(JJ)<ZWSAT_AVG(JJ).AND.ZW_TOP(JJ)>ZWWILT_AVG(JJ)))THEN     
+       ICOUNT=ICOUNT+1
+       NMASK(ICOUNT)=JJ       
+     ENDIF
+     IF(ZW_TOP(JJ)>=ZWSAT_AVG(JJ))THEN
+        PFSAT (JJ) = 1.0
+     ENDIF
+  ENDDO
+!     
+! compare wt_array and WT
+! -----------------------
 !
-  WHERE(ZW_TOP(:)>=XWSAT(:,1))
-        PFSAT  (:) = 1.0
-        LSEARCH(:) = .FALSE.
-  ENDWHERE
-  WHERE(ZW_TOP(:)<=XWWILT(:,1))
-        PFSAT  (:) = 0.0
-        LSEARCH(:) = .FALSE.
-  ENDWHERE
-!
-!          
+  DO JTAB=1,NDIMTAB
+     DO JJ=1,ICOUNT
+        JI = NMASK(JJ)    
+        IF(XTAB_WTOP(JI,JTAB)>ZW_TOP(JI))THEN
+          IUP(JJ)=JTAB
+          IDOWN(JJ)=JTAB+1
+        ELSEIF(XTAB_WTOP(JI,JTAB)==ZW_TOP(JI))THEN
+          IUP(JJ)=JTAB
+          IDOWN(JJ)=JTAB
+        ENDIF
+     ENDDO    
+  ENDDO 
+!    
 ! calculate fsat
 ! --------------
-!
-  DO I=1,INI
-!
-     IF(.NOT.LSEARCH(I))CYCLE
-!
-!    compare wt_array and WT
-!
-     ZCOMP(:)=XTAB_WTOP(I,:)-ZW_TOP(I)
-!
-!    calculate array index
-     IUP  (:) = MINLOC(ZCOMP(:),ZCOMP(:)>=0.0)
-     IDOWN(:) = MAXLOC(ZCOMP(:),ZCOMP(:)<=0.0)
+!     
+  DO JJ=1,ICOUNT
+!  
+     JI = NMASK(JJ)
 !     
 !    new range
-     ZF_UP   = XTAB_FSAT(I,IUP  (1))
-     ZF_DOWN = XTAB_FSAT(I,IDOWN(1))
-     ZW_UP   = XTAB_WTOP(I,IUP  (1))
-     ZW_DOWN = XTAB_WTOP(I,IDOWN(1))
+     ZF_UP   = XTAB_FSAT(JI,IUP  (JJ))
+     ZF_DOWN = XTAB_FSAT(JI,IDOWN(JJ))
+     ZW_UP   = XTAB_WTOP(JI,IUP  (JJ))
+     ZW_DOWN = XTAB_WTOP(JI,IDOWN(JJ))
 !     
 !    Calculate new FSAT
-     ZSLOPE = 0.0
-     IF(IUP(1)/=IDOWN(1)) ZSLOPE = (ZF_UP-ZF_DOWN)/(ZW_UP-ZW_DOWN)
+     ZSLOPEF = 0.0
+     IF(IUP(JJ)/=IDOWN(JJ))THEN
+       ZSLOPEF = (ZF_UP-ZF_DOWN)/(ZW_UP-ZW_DOWN)
+     ENDIF
 !     
-     PFSAT(I) = ZF_DOWN+(ZW_TOP(I)-ZW_DOWN)*ZSLOPE
+     PFSAT(JI) = ZF_DOWN+(ZW_TOP(JI)-ZW_DOWN)*ZSLOPEF
 !     
-  ENDDO
-!
-  DEALLOCATE(IUP     )
-  DEALLOCATE(IDOWN   )
-  DEALLOCATE(ZW_TOP  )
-  DEALLOCATE(ZD_TOP  )
-  DEALLOCATE(ZW_PATCH)
-  DEALLOCATE(ZCOMP   )
-  DEALLOCATE(LSEARCH )
+  ENDDO 
 !
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_ISBA_SGH_UPDATE:ISBA_SGH_UPDATE',1,ZHOOK_HANDLE)
+!
+IF (LHOOK) CALL DR_HOOK('ISBA_SGH_UPDATE',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------
 !

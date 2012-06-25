@@ -1,62 +1,11 @@
-!####################
-MODULE MODI_DIAG_SURF_BUDGET_WATER
-!####################
-!
-INTERFACE
-!
-       SUBROUTINE DIAG_SURF_BUDGET_WATER(PTT  , PRHOA, PSFTH, PSFTQ,           &
-                                          PDIR_SW, PSCA_SW, PLW,                &
-                                          PDIR_ALB, PSCA_ALB, PEMIS, PTRAD,     &
-                                          PSFZON, PSFMER,                       &
-                                          PRN, PH, PLE, PLEI, PGFLUX,           &
-                                          PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU,  &
-                                          PFMU, PFMV                            ) 
-!
-REAL,               INTENT(IN) :: PTT       ! freezing temperature of water surface
-REAL, DIMENSION(:), INTENT(IN) :: PRHOA     ! air density
-REAL, DIMENSION(:), INTENT(IN) :: PSFTH     ! heat flux
-REAL, DIMENSION(:), INTENT(IN) :: PSFTQ     ! water flux
-REAL, DIMENSION(:,:),INTENT(IN):: PDIR_SW   ! direct  solar radiation (on horizontal surf.)
-!                                           !                                       (W/m2)
-REAL, DIMENSION(:,:),INTENT(IN):: PSCA_SW   ! diffuse solar radiation (on horizontal surf.)
-!                                           !                                       (W/m2)
-REAL, DIMENSION(:), INTENT(IN) :: PLW       ! longwave radiation (on horizontal surf.)
-REAL, DIMENSION(:), INTENT(IN) :: PTRAD     ! radiative temperature                 (K)
-REAL, DIMENSION(:,:),INTENT(IN):: PDIR_ALB  ! direct albedo for each spectral band  (-)
-REAL, DIMENSION(:,:),INTENT(IN):: PSCA_ALB  ! diffuse albedo for each spectral band (-)
-REAL, DIMENSION(:), INTENT(IN) :: PEMIS     ! emissivity                            (-)
-REAL, DIMENSION(:), INTENT(IN) :: PSFZON    ! zonal friction
-REAL, DIMENSION(:), INTENT(IN) :: PSFMER    ! meridional friction
-!
-REAL, DIMENSION(:), INTENT(OUT):: PRN       ! net radiation                         (W/m2)
-REAL, DIMENSION(:), INTENT(OUT):: PH        ! sensible heat flux                    (W/m2)
-REAL, DIMENSION(:), INTENT(OUT):: PLE       ! total latent heat flux                (W/m2)
-REAL, DIMENSION(:), INTENT(OUT):: PLEI      ! sublimation latent heat flux          (W/m2)
-REAL, DIMENSION(:), INTENT(OUT):: PGFLUX    ! storage flux                          (W/m2)
-!
-REAL, DIMENSION(:,:), INTENT(OUT):: PSWBD  ! incoming short wave radiation by spectral band (W/m2)
-REAL, DIMENSION(:,:), INTENT(OUT):: PSWBU  ! upward  short wave radiation by spectral band (W/m2)
-REAL, DIMENSION(:), INTENT(OUT):: PSWD     ! total incoming short wave radiation (W/m2)
-REAL, DIMENSION(:), INTENT(OUT):: PSWU     ! total upward short wave radiation (W/m2)
-REAL, DIMENSION(:), INTENT(OUT):: PLWD     ! Downward long wave radiation (W/m2)
-REAL, DIMENSION(:), INTENT(OUT):: PLWU     ! upward long wave radiation (W/m2)  
-!
-REAL, DIMENSION(:), INTENT(OUT):: PFMU     ! zonal friction
-REAL, DIMENSION(:), INTENT(OUT):: PFMV     ! meridional friction
-!
-END SUBROUTINE DIAG_SURF_BUDGET_WATER
-!
-END INTERFACE
-!
-END MODULE MODI_DIAG_SURF_BUDGET_WATER
-!     ###############################################################################
+!     #########
        SUBROUTINE DIAG_SURF_BUDGET_WATER (PTT  , PRHOA, PSFTH, PSFTQ,          &
-                                          PDIR_SW, PSCA_SW, PLW,                &
-                                          PDIR_ALB, PSCA_ALB, PEMIS, PTRAD,     &
-                                          PSFZON, PSFMER,                       &
-                                          PRN, PH, PLE, PLEI, PGFLUX,           &
-                                          PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU,  &
-                                          PFMU, PFMV                            ) 
+                                           PDIR_SW, PSCA_SW, PLW,                &
+                                           PDIR_ALB, PSCA_ALB, PEMIS, PTRAD,     &
+                                           PSFZON, PSFMER,                       &
+                                           PRN, PH, PLE, PLEI, PGFLUX,           &
+                                           PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU,  &
+                                           PFMU, PFMV                            )  
 !     ###############################################################################
 !
 !!****  *DIAG_SURF_BUDGET_WATER * - Computes diagnostics over water
@@ -86,6 +35,7 @@ END MODULE MODI_DIAG_SURF_BUDGET_WATER
 USE MODD_CSTS,           ONLY : XSTEFAN, XLSTT, XLVTT, XCPD
 !
 ! 
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -133,7 +83,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
 !
-IF (LHOOK) CALL DR_HOOK('MODI_DIAG_SURF_BUDGET_WATER:DIAG_SURF_BUDGET_WATER',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGET_WATER',0,ZHOOK_HANDLE)
 ISWB = SIZE(PDIR_SW,2)
 ! 
 !* total incoming and outgoing SW
@@ -182,7 +132,7 @@ PGFLUX = PRN - PH - PLE
 PFMU = PSFZON
 !
 PFMV = PSFMER
-IF (LHOOK) CALL DR_HOOK('MODI_DIAG_SURF_BUDGET_WATER:DIAG_SURF_BUDGET_WATER',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGET_WATER',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !

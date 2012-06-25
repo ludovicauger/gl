@@ -1,6 +1,6 @@
 !     ########################################
       SUBROUTINE GET_ISBA_CONF_n(KPATCH,KGROUND_LAYER,KSNOW_LAYER,KNBIOMASS,  &
-                                  KNLITTER, KNLITTLEVS, KNSOILCARB) 
+                                   KNLITTER, KNLITTLEVS, KNSOILCARB)  
 !     ########################################
 !
 !!****  *GET_ISBA_CONF_n* - routine to get some ISBA fields
@@ -37,7 +37,8 @@
 !              ------------
 !
 USE MODD_ISBA_n,     ONLY : NPATCH, NGROUND_LAYER, TSNOW, NNBIOMASS, &
-                             NNLITTER, NNLITTLEVS, NNSOILCARB 
+                              NNLITTER, NNLITTLEVS, NNSOILCARB  
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB

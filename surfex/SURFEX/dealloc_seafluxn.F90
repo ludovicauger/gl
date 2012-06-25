@@ -26,11 +26,12 @@ SUBROUTINE DEALLOC_SEAFLUX_n
 
 !
 USE MODD_SEAFLUX_n,      ONLY : LCOVER, XCOVER, XZS, XSST, XZ0, XZ0H, &
-                                 XSEABATHY, XEMIS, XDIR_ALB, XSCA_ALB 
+                                  XSEABATHY, XEMIS, XDIR_ALB, XSCA_ALB  
 USE MODD_SEAFLUX_GRID_n, ONLY : XGRID_PAR, XLAT, XLON, XMESH_SIZE
 USE MODD_CH_SEAFLUX_n,   ONLY : XDEP, CCH_NAMES, CSV
 
 
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -43,6 +44,7 @@ IMPLICIT NONE
 !
 !-------------------------------------------------------------------------------------
 !
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('DEALLOC_SEAFLUX_N',0,ZHOOK_HANDLE)

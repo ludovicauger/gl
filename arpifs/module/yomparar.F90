@@ -14,7 +14,7 @@ SAVE
 
 CHARACTER(LEN=4)   :: CMICRO      ! Microphysics scheme (ICE3 or ICE4)
 CHARACTER(LEN=4)   :: CSEDIM      ! Microphysics sedimentation scheme
-                                  ! (EULE or STAT)
+                                  ! (SPLI or STAT)
 INTEGER(KIND=JPIM) :: NSPLITR     ! Time splitting for Eulerian sedimentation
 INTEGER(KIND=JPIM) :: NRR, NRRL, NRRI   !number of microphysical species
 INTEGER(KIND=JPIM) :: NSV         !number of passiv variables in MesoNH,
@@ -81,6 +81,11 @@ INTEGER(KIND=JPIM) :: NDIAGWMAX ! frequency of preceding prints (in time step)
 INTEGER(KIND=JPIM) :: NDTCHEM
 !* for MNH budget anlysis
 LOGICAL :: LAROBU_ENABLE
+!* for MNH Levels
+LOGICAL :: LMNHLEV  ! T (default) if arrays pass to MNH physics are in MNH side
+                    ! F if thay are in ARPEGE side (1=top)
+!* for turbulence scheme
+REAL :: XLINI ! minimum bl89 mixing length
 
 !     ------------------------------------------------------------------
 END MODULE YOMPARAR

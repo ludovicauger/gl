@@ -518,20 +518,37 @@ endif
 !== Retrieval "CANACO"
 
 if (LLdbifs_METEO) then
-  do j=0,1
-    CALL next_context('CANACO', version=j, nviews=2)   ! French O/I quality control only
-    do it=1,inumt_actual
-      ctx(idctx,it)%replicate_PE = -1
-      ctx(idctx,it)%view(1)%name = 'canaco_robhdr'
-      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
-      ctx(idctx,it)%view(1)%mlnkh2b = 2
+  if (LLCCMA) then
+    do j=0,1
+      CALL next_context('CANACO', version=j, nviews=2)   ! French O/I quality control only
+      do it=1,inumt_actual
+        ctx(idctx,it)%replicate_PE = -1
+        ctx(idctx,it)%view(1)%name = 'canaco_robhdr_ccma'
+        ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+        ctx(idctx,it)%view(1)%mlnkh2b = 2
 
-      ctx(idctx,it)%view(2)%name = 'canaco_robody'
-      ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+        ctx(idctx,it)%view(2)%name = 'canaco_robody'
+        ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
 
-      if (j==0) ctx(idctx,it)%view(1:2)%putdb = .FALSE.
+        if (j==0) ctx(idctx,it)%view(1:2)%putdb = .FALSE.
+      enddo
     enddo
-  enddo
+  else
+    do j=0,1
+      CALL next_context('CANACO', version=j, nviews=2)   ! French O/I quality control only
+      do it=1,inumt_actual
+        ctx(idctx,it)%replicate_PE = -1
+        ctx(idctx,it)%view(1)%name = 'canaco_robhdr'
+        ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+        ctx(idctx,it)%view(1)%mlnkh2b = 2
+
+        ctx(idctx,it)%view(2)%name = 'canaco_robody'
+        ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+
+        if (j==0) ctx(idctx,it)%view(1:2)%putdb = .FALSE.
+      enddo
+    enddo
+  endif
 endif
 
 !== Retrieval "CAVODK"
@@ -1215,19 +1232,22 @@ endif
 if (LLtranslator .and. (LLECMA .or. LLECMASCR) .and. (.not.LECMWF)) then
   do j=1,size(tables)-knmxenkf-knmxfcdiag
     if (.not.tables(j)%obsort_mask) cycle
-    if (tables(j)%name == 'HDR') then
-      CALL next_context(obsortca_//tables(j)%name, version=tables(j)%version, nviews=2)
+    if (tables(j)%hdr2body_view /= ' ') then
+      CALL next_context(obsortca_//trim(tables(j)%name), version=tables(j)%version, nviews=2)
       do it=1,inumt_actual
         ctx(idctx,it)%PEvar     = '$pe'
-        ctx(idctx,it)%view(1)%name  = 'obsortca_hdr'
+        ctx(idctx,it)%view(1)%name  = 'obsortca_'//trim(tables(j)%viewname)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
-        ctx(idctx,it)%view(2)%name  = 'obsortca_hdr2body'
+        ctx(idctx,it)%view(2)%name  = 'obsortca_'//trim(tables(j)%hdr2body_view)
         ctx(idctx,it)%view(2)%ncase = JPCASE_SATHDR
+        if (tables(j)%name /= 'HDR') then
+          ctx(idctx,it)%view(2)%addview_abort = .FALSE. ! Be resilient to missing (satellite specific) SQLs
+        endif
         ctx(idctx,it)%view(1:2)%putdb = .FALSE.
       enddo
     else
       if (tables(j)%version /= 0) cycle
-      CALL next_context(obsortca_//tables(j)%name, version=tables(j)%version)
+      CALL next_context(obsortca_//trim(tables(j)%name), version=tables(j)%version)
       do it=1,inumt_actual
         ctx(idctx,it)%PEvar     = '$pe'
         ctx(idctx,it)%view(1)%name = obsortca_//tables(j)%viewname

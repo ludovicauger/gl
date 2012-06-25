@@ -41,13 +41,14 @@ USE MODD_SURF_CONF, ONLY : CPROGNAME
 USE MODD_WATER_PAR
 USE MODD_FLOOD_PAR
 USE MODD_SNOW_PAR,  ONLY : XEMISSN, XANSMIN, XANSMAX, &
-                            XAGLAMIN, XAGLAMAX, XHGLA, &
-                            XWSNV 
+                           XAGLAMIN, XAGLAMAX, XHGLA, &
+                           XWSNV, XZ0SN, XZ0HSN  
 !
 USE MODI_GET_LUOUT
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 USE MODE_POS_SURF
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -60,8 +61,9 @@ LOGICAL               :: GFOUND    ! true if namelist is found
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 NAMELIST/NAM_SURF_CSTS/ XEMISSN, XANSMIN, XANSMAX, XAGLAMIN, XAGLAMAX, &
-                         XALBWAT, XALBCOEF_TA96, XALBSCA_WAT, XEMISWAT, &
-                         XALBWATICE, XEMISWATICE, XHGLA, XWSNV, XCFFV 
+                        XALBWAT, XALBCOEF_TA96, XALBSCA_WAT, XEMISWAT, &
+                        XALBWATICE, XEMISWATICE, XHGLA, XWSNV, XCFFV,  &
+                        XZ0SN, XZ0HSN  
 !
 !-------------------------------------------------------------------------------
 !*	 1. Default values
@@ -117,6 +119,14 @@ XEMISWATICE = 1.0
 ! Coefficient for calculation of floodplain fraction over vegetation
 !
 XCFFV = 3.0
+!
+! Roughness length of pure snow surface (m)
+!
+XZ0SN = 0.001
+!
+! Roughness length for heat of pure snow surface (m)
+!
+XZ0HSN = 0.0001
 !
 !-------------------------------------------------------------------------------
 !*	 2. User values

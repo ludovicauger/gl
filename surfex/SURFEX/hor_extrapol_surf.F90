@@ -1,29 +1,6 @@
-!     #############################
-      MODULE MODI_HOR_EXTRAPOL_SURF
-!     #############################
-INTERFACE
+!     #########
       SUBROUTINE HOR_EXTRAPOL_SURF(KLUOUT,HCOORTYPE,PLAT_IN,PLON_IN,PFIELD_IN, &
-                                        PLAT,PLON,PFIELD,OINTERP) 
-      
-!
-INTEGER,               INTENT(IN)     :: KLUOUT   ! output listing logical unit
-CHARACTER(LEN=4),      INTENT(IN)     :: HCOORTYPE! type of coordinate
-REAL,   DIMENSION(:),  INTENT(IN)     :: PLAT_IN  ! input lat. of each grid mesh.
-REAL,   DIMENSION(:),  INTENT(IN)     :: PLON_IN  ! input lon. of each grid mesh.
-REAL,   DIMENSION(:),  INTENT(IN)     :: PFIELD_IN! input field on grid mesh
-REAL,   DIMENSION(:),  INTENT(IN)     :: PLAT     ! latitude of each grid mesh.
-REAL,   DIMENSION(:),  INTENT(IN)     :: PLON     ! longitude of each grid mesh.
-REAL,   DIMENSION(:),  INTENT(INOUT)  :: PFIELD   ! field on grid mesh
-LOGICAL,DIMENSION(:),  INTENT(IN)     :: OINTERP  ! .true. where physical value is needed
-!
-END SUBROUTINE HOR_EXTRAPOL_SURF
-END INTERFACE
-END MODULE MODI_HOR_EXTRAPOL_SURF
-!
-!
-!     ###################################################################
-      SUBROUTINE HOR_EXTRAPOL_SURF(KLUOUT,HCOORTYPE,PLAT_IN,PLON_IN,PFIELD_IN, &
-                                        PLAT,PLON,PFIELD,OINTERP) 
+                                         PLAT,PLON,PFIELD,OINTERP)  
 !     ###################################################################
 !
 !!**** *HOR_EXTRAPOL_SURF* extrapolate a surface field
@@ -65,6 +42,7 @@ END MODULE MODI_HOR_EXTRAPOL_SURF
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_CSTS,       ONLY : XPI
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -104,7 +82,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
                   !      false if metric coordinates
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_HOR_EXTRAPOL_SURF:HOR_EXTRAPOL_SURF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('HOR_EXTRAPOL_SURF',0,ZHOOK_HANDLE)
 INO = SIZE(PFIELD,1)
 !
 WHERE (.NOT. OINTERP(:)) PFIELD(:) = XUNDEF
@@ -120,7 +98,7 @@ GLALO = HCOORTYPE=='LALO'
 !*    3.     No data point
 !            -------------
 !
-IF (COUNT(PFIELD_IN(:)/=XUNDEF)==0 .AND. LHOOK) CALL DR_HOOK('MODI_HOR_EXTRAPOL_SURF:HOR_EXTRAPOL_SURF',1,ZHOOK_HANDLE)
+IF (COUNT(PFIELD_IN(:)/=XUNDEF)==0 .AND. LHOOK) CALL DR_HOOK('HOR_EXTRAPOL_SURF',1,ZHOOK_HANDLE)
 IF (COUNT(PFIELD_IN(:)/=XUNDEF)==0) RETURN
 !
 !-------------------------------------------------------------------------------
@@ -164,7 +142,7 @@ DO JI=1,INO
   PFIELD(JI) = ZFIELD
 
 END DO
-IF (LHOOK) CALL DR_HOOK('MODI_HOR_EXTRAPOL_SURF:HOR_EXTRAPOL_SURF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('HOR_EXTRAPOL_SURF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

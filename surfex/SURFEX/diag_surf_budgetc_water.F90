@@ -1,33 +1,6 @@
-!####################
-MODULE MODI_DIAG_SURF_BUDGETC_WATER
-!####################
-!
-INTERFACE
-!
+!     #########
        SUBROUTINE DIAG_SURF_BUDGETC_WATER(PTSTEP, PRN, PH, PLE, PLEI, PGFLUX, &
-                                           PSWD, PSWU, PLWD, PLWU, PFMU, PFMV  ) 
-!
-REAL,               INTENT(IN) :: PTSTEP    
-REAL, DIMENSION(:), INTENT(IN) :: PRN      ! net radiation                         (W/m2)
-REAL, DIMENSION(:), INTENT(IN) :: PH       ! sensible heat flux                    (W/m2)
-REAL, DIMENSION(:), INTENT(IN) :: PLE      ! total latent heat flux                (W/m2)
-REAL, DIMENSION(:), INTENT(IN) :: PLEI     ! sublimation latent heat flux          (W/m2)
-REAL, DIMENSION(:), INTENT(IN) :: PGFLUX   ! storage flux                          (W/m2)
-REAL, DIMENSION(:), INTENT(IN) :: PSWD     ! total incoming short wave radiation (W/m2)
-REAL, DIMENSION(:), INTENT(IN) :: PSWU     ! total upward short wave radiation (W/m2)
-REAL, DIMENSION(:), INTENT(IN) :: PLWD     ! Downward long wave radiation (W/m2)
-REAL, DIMENSION(:), INTENT(IN) :: PLWU     ! upward long wave radiation (W/m2)
-REAL, DIMENSION(:), INTENT(IN) :: PFMU     ! zonal wind stress
-REAL, DIMENSION(:), INTENT(IN) :: PFMV     ! meridian wind stress
-!
-END SUBROUTINE DIAG_SURF_BUDGETC_WATER
-!
-END INTERFACE
-!
-END MODULE MODI_DIAG_SURF_BUDGETC_WATER
-!     #########################################################################
-       SUBROUTINE DIAG_SURF_BUDGETC_WATER(PTSTEP, PRN, PH, PLE, PLEI, PGFLUX, &
-                                           PSWD, PSWU, PLWD, PLWU, PFMU, PFMV  ) 
+                                            PSWD, PSWU, PLWD, PLWU, PFMU, PFMV  )  
 !     #########################################################################
 !
 !!****  *DIAG_SURF_BUDGETC_WATER * - Computes cumulated diagnostics over water
@@ -52,8 +25,9 @@ END MODULE MODI_DIAG_SURF_BUDGETC_WATER
 !!------------------------------------------------------------------
 ! 
 USE MODD_DIAG_WATFLUX_n, ONLY : XRNC, XHC, XLEC, XGFLUXC, XSWDC,  &
-                                 XSWUC, XLWDC, XLWUC, XFMUC, XFMVC,&
-                                 XLEIC 
+                                  XSWUC, XLWDC, XLWUC, XFMUC, XFMVC,&
+                                  XLEIC  
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -82,7 +56,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* total incoming and outgoing SW
 !
-IF (LHOOK) CALL DR_HOOK('MODI_DIAG_SURF_BUDGETC_WATER:DIAG_SURF_BUDGETC_WATER',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGETC_WATER',0,ZHOOK_HANDLE)
 XSWDC(:) = XSWDC(:) + PSWD(:) * PTSTEP
 XSWUC(:) = XSWUC(:) + PSWU(:) * PTSTEP
 !
@@ -113,7 +87,7 @@ XGFLUXC(:) = XGFLUXC(:) + PGFLUX(:) * PTSTEP
 XFMUC(:) = XFMUC(:) + PFMU(:) * PTSTEP 
 !
 XFMVC(:) = XFMVC(:) + PFMV(:) * PTSTEP
-IF (LHOOK) CALL DR_HOOK('MODI_DIAG_SURF_BUDGETC_WATER:DIAG_SURF_BUDGETC_WATER',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGETC_WATER',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !

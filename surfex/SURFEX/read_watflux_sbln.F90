@@ -1,17 +1,4 @@
-!     ##########################
-      MODULE MODI_READ_WATFLUX_SBL_n
-!     ##########################
-INTERFACE
-      SUBROUTINE READ_WATFLUX_SBL_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
-!
-END SUBROUTINE READ_WATFLUX_SBL_n
-!
-END INTERFACE
-END MODULE MODI_READ_WATFLUX_SBL_n
-!
-!     #########################################
+!     #########
       SUBROUTINE READ_WATFLUX_SBL_n(HPROGRAM)
 !     #########################################
 !
@@ -42,16 +29,19 @@ END MODULE MODI_READ_WATFLUX_SBL_n
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2003 
+!!      E. Martin   01/2012 Add LSBL_COLD_START
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE MODD_SURF_PAR,        ONLY : XUNDEF
 USE MODD_WATFLUX_n,       ONLY : LSBL
 USE MODD_WATFLUX_SBL_n,   ONLY : NLVL, XZ, XU, XT, XQ, XTKE, XLMO, XDZ, XZF, XDZF, XP
 !
 USE MODI_READ_SURF
-!
+USE MODI_CANOPY_GRID
+USE MODI_GET_TYPE_DIM_n
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -67,29 +57,32 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-INTEGER           :: ILU          ! 1D physical dimension
-!
-INTEGER           :: IRESP          ! Error code after redding
-!
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
-!
+CHARACTER(LEN=3)  :: YREAD
 INTEGER :: JLAYER  ! loop counter on layers
+INTEGER :: ILU     ! 1D physical dimension
+INTEGER :: IRESP   ! Error code after redding
+INTEGER :: IVERSION, IBUGFIX   ! surface version
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
 !-------------------------------------------------------------------------------
 !
 !* 1D physical dimension
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_WATFLUX_SBL_N:READ_WATFLUX_SBL_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_WATFLUX_SBL_N',0,ZHOOK_HANDLE)
 CALL GET_TYPE_DIM_n('WATER ',ILU)
 !
-!
 !* flag to use or not SBL levels
+!
+YRECFM='VERSION'
+CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
+!
+YRECFM='BUG'
+CALL READ_SURF(HPROGRAM,YRECFM,IBUGFIX,IRESP)
 !
 YRECFM='WAT_SBL'
 CALL READ_SURF(HPROGRAM,YRECFM,LSBL,IRESP)
 !
-IF (.NOT. LSBL .AND. LHOOK) CALL DR_HOOK('MODI_READ_WATFLUX_SBL_N:READ_WATFLUX_SBL_N',1,ZHOOK_HANDLE)
+IF (.NOT. LSBL .AND. LHOOK) CALL DR_HOOK('READ_WATFLUX_SBL_N',1,ZHOOK_HANDLE)
 IF (.NOT. LSBL) RETURN
 !
 !* number of vertical levels
@@ -109,48 +102,64 @@ DO JLAYER=1,NLVL
   CALL READ_SURF(HPROGRAM,YRECFM,XZ(:,JLAYER),IRESP)
 END DO
 !
-!* wind in SBL
-!
-ALLOCATE(XU(ILU,NLVL))
-!
-DO JLAYER=1,NLVL
-  WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_U',JLAYER,'    '
-  CALL READ_SURF(HPROGRAM,YRECFM,XU(:,JLAYER),IRESP)
-END DO
-!
-!* theta in SBL
-!
-ALLOCATE(XT(ILU,NLVL))
-!
-DO JLAYER=1,NLVL
-  WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_T',JLAYER,'    '
-  CALL READ_SURF(HPROGRAM,YRECFM,XT(:,JLAYER),IRESP)
-END DO
-!
-!* humidity in SBL
-!
-ALLOCATE(XQ(ILU,NLVL))
-!
-DO JLAYER=1,NLVL
-  WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_Q',JLAYER,'    '
-  CALL READ_SURF(HPROGRAM,YRECFM,XQ(:,JLAYER),IRESP)
-END DO
-!
-!* Tke in SBL
-!
+ALLOCATE(XU  (ILU,NLVL))
+ALLOCATE(XT  (ILU,NLVL))
+ALLOCATE(XQ  (ILU,NLVL))
 ALLOCATE(XTKE(ILU,NLVL))
+ALLOCATE(XLMO(ILU)     )
+ALLOCATE(XP  (ILU,NLVL))
 !
-DO JLAYER=1,NLVL
-  WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_E',JLAYER,'    '
-  CALL READ_SURF(HPROGRAM,YRECFM,XTKE(:,JLAYER),IRESP)
-END DO
+IF (IVERSION>7 .OR. IVERSION==7 .AND.IBUGFIX>=2) THEN
+  YRECFM='STORAGETYPE'
+  CALL READ_SURF(HPROGRAM,YRECFM,YREAD,IRESP)
+ELSE
+  YREAD = 'ALL'
+ENDIF
 !
-!* Monin-Obhukov length
-!
-ALLOCATE(XLMO(ILU))
-!
-YRECFM='WAT_SBL_LMO     '
-CALL READ_SURF(HPROGRAM,YRECFM,XLMO(:),IRESP)
+IF(YREAD=='ALL') THEN
+  !
+  !* wind in SBL
+  DO JLAYER=1,NLVL
+    WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_U',JLAYER,'    '
+    CALL READ_SURF(HPROGRAM,YRECFM,XU(:,JLAYER),IRESP)
+  END DO
+  !
+  !* theta in SBL
+  DO JLAYER=1,NLVL
+    WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_T',JLAYER,'    '
+    CALL READ_SURF(HPROGRAM,YRECFM,XT(:,JLAYER),IRESP)
+  END DO
+  !
+  !* humidity in SBL
+  DO JLAYER=1,NLVL
+    WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_Q',JLAYER,'    '
+    CALL READ_SURF(HPROGRAM,YRECFM,XQ(:,JLAYER),IRESP)
+  END DO
+  !
+  !* Tke in SBL
+  DO JLAYER=1,NLVL
+    WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_E',JLAYER,'    '
+    CALL READ_SURF(HPROGRAM,YRECFM,XTKE(:,JLAYER),IRESP)
+  END DO
+  !
+  !* Monin-Obhukov length
+  YRECFM='WAT_SBL_LMO     '
+  CALL READ_SURF(HPROGRAM,YRECFM,XLMO(:),IRESP)
+  !
+  !* Pressure
+  DO JLAYER=1,NLVL
+    WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_P',JLAYER,'    '
+    CALL READ_SURF(HPROGRAM,YRECFM,XP(:,JLAYER),IRESP)
+  END DO
+  !
+ELSE
+  XU  (:,:) = XUNDEF
+  XT  (:,:) = XUNDEF
+  XQ  (:,:) = XUNDEF
+  XTKE(:,:) = XUNDEF
+  XLMO(:)   = XUNDEF
+  XP  (:,:) = XUNDEF
+ENDIF
 !
 !
 !* Grid characteristics
@@ -174,16 +183,7 @@ ALLOCATE(XZF (ILU,NLVL))
 ALLOCATE(XDZF(ILU,NLVL))
 CALL CANOPY_GRID(ILU,NLVL,XZ,XZF,XDZ,XDZF)
 !
-!
-!* Pressure
-!
-ALLOCATE(XP(ILU,NLVL))
-!
-DO JLAYER=1,NLVL
-  WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_P',JLAYER,'    '
-  CALL READ_SURF(HPROGRAM,YRECFM,XP(:,JLAYER),IRESP)
-END DO
-IF (LHOOK) CALL DR_HOOK('MODI_READ_WATFLUX_SBL_N:READ_WATFLUX_SBL_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_WATFLUX_SBL_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

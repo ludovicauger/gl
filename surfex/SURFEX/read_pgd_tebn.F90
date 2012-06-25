@@ -1,17 +1,4 @@
-!     ##########################
-      MODULE MODI_READ_PGD_TEB_n
-!     ##########################
-INTERFACE
-      SUBROUTINE READ_PGD_TEB_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
-!
-END SUBROUTINE READ_PGD_TEB_n
-!
-END INTERFACE
-END MODULE MODI_READ_PGD_TEB_n
-!
-!     #########################################
+!     #########
       SUBROUTINE READ_PGD_TEB_n(HPROGRAM)
 !     #########################################
 !
@@ -52,8 +39,8 @@ USE MODD_TYPE_DATE_SURF
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 !
 USE MODD_TEB_n,          ONLY : XCOVER, XZS,                           &
-                                 NROOF_LAYER, NROAD_LAYER, NWALL_LAYER, &
-                                 TTIME, LCOVER, LECOCLIMAP 
+                                  NROOF_LAYER, NROAD_LAYER, NWALL_LAYER, &
+                                  TTIME, LCOVER, LECOCLIMAP  
 USE MODD_TEB_GRID_n,     ONLY : XLAT, XLON, XMESH_SIZE, CGRID, XGRID_PAR, NDIM
 !
 !
@@ -62,8 +49,13 @@ USE MODI_READ_GRID
 USE MODI_READ_LCOVER
 USE MODI_READ_PGD_TEB_PAR_n
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_GET_TYPE_DIM_n
+!
+USE MODI_READ_LECOCLIMAP
 !
 IMPLICIT NONE
 !
@@ -79,16 +71,12 @@ INTEGER           :: IRESP          ! Error code after redding
 !
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !
-!
-!
-!
-INTEGER :: JCOVER  ! loop counter on cover types
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !* 1D physical dimension
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_TEB_N:READ_PGD_TEB_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_PGD_TEB_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_TOWN'
 CALL GET_TYPE_DIM_n('TOWN  ',NDIM)
 !
@@ -118,16 +106,7 @@ ALLOCATE(LCOVER(JPCOVER))
 CALL READ_LCOVER(HPROGRAM,LCOVER)
 !
 ALLOCATE(XCOVER(NDIM,JPCOVER))
-!
-XCOVER=0.
-!
-DO JCOVER=1,JPCOVER
-  WRITE(YRECFM,'(A5,I3.3)') 'COVER',JCOVER
-!
-  IF (LCOVER(JCOVER)) THEN
-      CALL READ_SURF(HPROGRAM,YRECFM,XCOVER(:,JCOVER),IRESP)
-   ENDIF
-END DO
+CALL READ_SURF(HPROGRAM,'COVER',XCOVER(:,:),LCOVER,IRESP)
 !
 !* orography
 !
@@ -151,8 +130,8 @@ CALL READ_GRID(HPROGRAM,CGRID,XGRID_PAR,XLAT,XLON,XMESH_SIZE,IRESP)
 !
 CALL READ_LECOCLIMAP(HPROGRAM,LECOCLIMAP)
 !
-IF (.NOT. LECOCLIMAP) CALL READ_PGD_TEB_PAR_n(HPROGRAM)
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_TEB_N:READ_PGD_TEB_N',1,ZHOOK_HANDLE)
+CALL READ_PGD_TEB_PAR_n(HPROGRAM,NDIM,'-')
+IF (LHOOK) CALL DR_HOOK('READ_PGD_TEB_N',1,ZHOOK_HANDLE)
 !
 !
 !------------------------------------------------------------------------------

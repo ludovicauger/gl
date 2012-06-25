@@ -1,18 +1,4 @@
-!     ########################
-      MODULE MODI_PGD_DUMMY
-!     ########################
-INTERFACE
-      SUBROUTINE PGD_DUMMY(HPROGRAM)
-      
-!
-CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
-!
-END SUBROUTINE PGD_DUMMY
-END INTERFACE
-END MODULE MODI_PGD_DUMMY
-!
-!
-!     ##############################################################
+!     #########
       SUBROUTINE PGD_DUMMY(HPROGRAM)
 !     ##############################################################
 !
@@ -58,6 +44,7 @@ USE MODI_GET_LUOUT
 USE MODI_PGD_FIELD
 USE MODI_READ_NAM_PGD_DUMMY
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -92,7 +79,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    1.      Initializations of defaults
 !             ---------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_DUMMY:PGD_DUMMY',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_DUMMY',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !-------------------------------------------------------------------------------
@@ -101,7 +88,7 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !             -------------------
 !
 CALL READ_NAM_PGD_DUMMY(HPROGRAM, IDUMMY_NBR, YDUMMY_NAME, YDUMMY_AREA, &
-                         CDUMMY_ATYPE, CDUMMY_FILE, CDUMMY_FILETYPE      ) 
+                          CDUMMY_ATYPE, CDUMMY_FILE, CDUMMY_FILETYPE      )  
 !
 NDUMMY_NBR     = IDUMMY_NBR
 CDUMMY_NAME(:) = YDUMMY_NAME(:)
@@ -122,10 +109,10 @@ ALLOCATE(XDUMMY_FIELDS(NL,NDUMMY_NBR))
 DO JNBR=1,NDUMMY_NBR
   CATYPE = CDUMMY_ATYPE(JNBR)
   CALL PGD_FIELD(HPROGRAM,CDUMMY_NAME(JNBR),CDUMMY_AREA(JNBR),CDUMMY_FILE(JNBR), &
-                  CDUMMY_FILETYPE(JNBR),XUNDEF,XDUMMY_FIELDS(:,JNBR)              ) 
+                   CDUMMY_FILETYPE(JNBR),XUNDEF,XDUMMY_FIELDS(:,JNBR)              )  
   CATYPE = 'ARI'
 END DO
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_DUMMY:PGD_DUMMY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_DUMMY',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

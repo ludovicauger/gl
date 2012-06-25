@@ -1,20 +1,5 @@
-MODULE MODI_WRITE_COVER_TEX_ISBA_PAR
-!
-INTERFACE
-!
-      SUBROUTINE WRITE_COVER_TEX_ISBA_PAR(KPATCH,KLAYER,HISBA,HPHOTO)
-INTEGER,          INTENT(IN) :: KPATCH! number of patch
-INTEGER,          INTENT(IN) :: KLAYER! number of soil layers
-CHARACTER(LEN=*), INTENT(IN) :: HISBA ! type of soil (Force-Restore OR Diffusion)
-CHARACTER(LEN=*), INTENT(IN) :: HPHOTO! type of photosynthesis
-END SUBROUTINE WRITE_COVER_TEX_ISBA_PAR
-!
-END INTERFACE
-!
-END MODULE MODI_WRITE_COVER_TEX_ISBA_PAR
-!
-!     ##########################
-      SUBROUTINE WRITE_COVER_TEX_ISBA_PAR(KPATCH,KLAYER,HISBA,HPHOTO)
+!     #########
+      SUBROUTINE WRITE_COVER_TEX_ISBA_PAR(KPATCH,KLAYER,HISBA,HPHOTO,PSOILGRID)
 !     ##########################
 !
 !!**** *WRITE_COVER_TEX* writes the ISBA data arrays into a tex file
@@ -65,6 +50,7 @@ USE MODD_CSTS,           ONLY : XDAY
 
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER, NVEGTYPE
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -77,6 +63,7 @@ INTEGER,          INTENT(IN) :: KPATCH! number of patch
 INTEGER,          INTENT(IN) :: KLAYER! number of soil layers
 CHARACTER(LEN=*), INTENT(IN) :: HISBA ! type of soil (Force-Restore OR Diffusion)
 CHARACTER(LEN=*), INTENT(IN) :: HPHOTO! type of photosynthesis
+REAL, DIMENSION(:),INTENT(IN) :: PSOILGRID ! reference grid for DIF
 !
 !*    0.2    Declaration of local variables
 !            ------------------------------
@@ -104,22 +91,25 @@ LOGICAL           :: GLINE ! flag to write an additional horizontal line
 REAL, DIMENSION(JPCOVER,JPCOVER     ) :: ZCOVER
 REAL, DIMENSION(JPCOVER,KPATCH, 12  ) :: ZVEG, ZLAI, ZZ0VEG, ZEMIS_ECO, ZF2I
 REAL, DIMENSION(JPCOVER,KPATCH      ) :: ZRSMIN,ZGAMMA,ZRGL,ZCV,             &
-                                          ZALBNIR_VEG,ZALBVIS_VEG,ZALBUV_VEG, &
-                                          ZGMES,ZBSLAI,ZLAIMIN,ZSEFOLD,       &
-                                          ZH_TREE, ZGC, ZZ0_O_Z0H,            &
-                                          ZWRMAX_CF, ZDMAX, ZRE25,            &
-                                          ZCE_NITRO, ZCF_NITRO, ZCNA_NITRO,   &
-                                          ZWATSUP, ZIRRIG 
+                                           ZALBNIR_VEG,ZALBVIS_VEG,ZALBUV_VEG, &
+                                           ZGMES,ZBSLAI,ZLAIMIN,ZSEFOLD,       &
+                                           ZH_TREE, ZGC, ZZ0_O_Z0H,            &
+                                           ZWRMAX_CF, ZDMAX, ZRE25,            &
+                                           ZCE_NITRO, ZCF_NITRO, ZCNA_NITRO,   &
+                                           ZWATSUP, ZIRRIG  
 TYPE(DATE_TIME), DIMENSION(JPCOVER,KPATCH)  :: TZSEED, TZREAP                                         
 REAL, DIMENSION(JPCOVER,NVEGTYPE    ) :: ZVEGTYPE
 REAL, DIMENSION(JPCOVER,KLAYER,KPATCH):: ZDG, ZROOTFRAC
+REAL, DIMENSION(JPCOVER,KPATCH)       :: ZDROOT
+REAL, DIMENSION(JPCOVER,KPATCH)       :: ZDG2
+INTEGER, DIMENSION(JPCOVER,KPATCH)    :: IWG_LAYER
 LOGICAL, DIMENSION(JPCOVER,KPATCH, 12   ) :: GSTRESS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_COVER_TEX_ISBA_PAR:WRITE_COVER_TEX_ISBA_PAR',0,ZHOOK_HANDLE)
-IF (NTEX==0 .AND. LHOOK) CALL DR_HOOK('MODI_WRITE_COVER_TEX_ISBA_PAR:WRITE_COVER_TEX_ISBA_PAR',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_ISBA_PAR',0,ZHOOK_HANDLE)
+IF (NTEX==0 .AND. LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_ISBA_PAR',1,ZHOOK_HANDLE)
 IF (NTEX==0) RETURN
 GLINE=.FALSE.
 !
@@ -130,24 +120,26 @@ END DO
 !
 !ocl scalar
 !
+CALL CONVERT_COVER_ISBA(HISBA,2,ZCOVER,HPHOTO, 'NAT',                    &
+                        PRSMIN=ZRSMIN,PGAMMA=ZGAMMA,PWRMAX_CF=ZWRMAX_CF, &
+                        PRGL=ZRGL,PCV=ZCV,PSOILGRID=PSOILGRID,           &
+                        PDG=ZDG,KWG_LAYER=IWG_LAYER,PDROOT=ZDROOT,       &
+                        PDG2=ZDG2,PZ0_O_Z0H=ZZ0_O_Z0H,                   &
+                        PALBNIR_VEG=ZALBNIR_VEG,PALBVIS_VEG=ZALBVIS_VEG, &
+                        PALBUV_VEG=ZALBUV_VEG,                           &
+                        PVEGTYPE=ZVEGTYPE,PROOTFRAC=ZROOTFRAC,           &
+                        PGMES=ZGMES,PBSLAI=ZBSLAI,PLAIMIN=ZLAIMIN,       &
+                        PSEFOLD=ZSEFOLD,PGC=ZGC,PDMAX=ZDMAX,             &
+                        PH_TREE=ZH_TREE,PRE25=ZRE25,PCE_NITRO=ZCE_NITRO, &
+                        PCF_NITRO=ZCF_NITRO,PCNA_NITRO=ZCNA_NITRO,       &
+                        TPSEED=TZSEED,TPREAP=TZREAP,PWATSUP=ZWATSUP,     &
+                        PIRRIG=ZIRRIG                                    )  
+!
 DO J=1,12
   CALL CONVERT_COVER_ISBA(HISBA,3*J-1,ZCOVER,HPHOTO, 'NAT',                &
-                           PVEG=ZVEG(:,:,J),                                &
-                           PLAI=ZLAI(:,:,J),PRSMIN=ZRSMIN,PGAMMA=ZGAMMA,    &
-                           PWRMAX_CF=ZWRMAX_CF,                             &
-                           PRGL=ZRGL,PCV=ZCV,PDG=ZDG,PZ0=ZZ0VEG(:,:,J),     &
-                           PZ0_O_Z0H=ZZ0_O_Z0H,                             &
-                           PALBNIR_VEG=ZALBNIR_VEG,PALBVIS_VEG=ZALBVIS_VEG, &
-                           PALBUV_VEG=ZALBUV_VEG,                           &
-                           PEMIS_ECO=ZEMIS_ECO(:,:,J),                      &
-                           PVEGTYPE=ZVEGTYPE,PROOTFRAC=ZROOTFRAC,           &
-                           PGMES=ZGMES,PBSLAI=ZBSLAI,PLAIMIN=ZLAIMIN,       &
-                           PSEFOLD=ZSEFOLD,PGC=ZGC,PDMAX=ZDMAX,             &
-                           PF2I=ZF2I(:,:,J),OSTRESS=GSTRESS(:,:,J),         &
-                           PH_TREE=ZH_TREE,PRE25=ZRE25,PCE_NITRO=ZCE_NITRO, &
-                           PCF_NITRO=ZCF_NITRO,PCNA_NITRO=ZCNA_NITRO,       &
-                           TPSEED=TZSEED,TPREAP=TZREAP,PWATSUP=ZWATSUP,     &
-                           PIRRIG=ZIRRIG                  ) 
+                            PVEG=ZVEG(:,:,J), PLAI=ZLAI(:,:,J),            &
+                            PZ0=ZZ0VEG(:,:,J), PEMIS_ECO=ZEMIS_ECO(:,:,J), &
+                            PF2I=ZF2I(:,:,J),OSTRESS=GSTRESS(:,:,J)        )  
 END DO
 !
 !-------------------------------------------------------------------------------
@@ -156,8 +148,8 @@ END DO
 DO JPATCH=1,KPATCH
 !
  IF (       (KPATCH>=2  .AND. JPATCH==1) &
-        .OR. (KPATCH>=7  .AND. JPATCH==2) &
-        .OR. (KPATCH>=10 .AND. JPATCH==3) ) CYCLE 
+         .OR. (KPATCH>=7  .AND. JPATCH==2) &
+         .OR. (KPATCH>=10 .AND. JPATCH==3) ) CYCLE  
 !
 !
 !
@@ -214,11 +206,11 @@ DO JPATCH=1,KPATCH
       END IF
 
       WRITE(NTEX, FMT=*) &
-         I,' & ',CNAME(I),' & ',YDATA_MONTH(1), ' & ',YDATA_MONTH(2), ' & ', &
-           YDATA_MONTH(3),' & ',YDATA_MONTH(4), ' & ',YDATA_MONTH(5), ' & ', &
-           YDATA_MONTH(6),' & ',YDATA_MONTH(7), ' & ',YDATA_MONTH(8), ' & ', &
-           YDATA_MONTH(9),' & ',YDATA_MONTH(10),' & ',YDATA_MONTH(11),' & ', &
-           YDATA_MONTH(12),' & ',YDATA_VEGPARAM(1),' & ',YDATA_VEGPARAM(2),' & ',YDATA_VEGPARAM(3),' \\' 
+          I,' & ',CNAME(I),' & ',YDATA_MONTH(1), ' & ',YDATA_MONTH(2), ' & ', &
+            YDATA_MONTH(3),' & ',YDATA_MONTH(4), ' & ',YDATA_MONTH(5), ' & ', &
+            YDATA_MONTH(6),' & ',YDATA_MONTH(7), ' & ',YDATA_MONTH(8), ' & ', &
+            YDATA_MONTH(9),' & ',YDATA_MONTH(10),' & ',YDATA_MONTH(11),' & ', &
+            YDATA_MONTH(12),' & ',YDATA_VEGPARAM(1),' & ',YDATA_VEGPARAM(2),' & ',YDATA_VEGPARAM(3),' \\'  
 
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
@@ -266,10 +258,10 @@ DO
       END DO
 
       WRITE(NTEX, FMT=*) &
-         I,' & ',CNAME(I),' & ',YDATA_LAYER(1), ' & ',YDATA_LAYER(2), ' & ', &
-           YDATA_LAYER(3),' & ',YDATA_LAYER(4), ' & ',YDATA_LAYER(5), ' & ', &
-           YDATA_LAYER(6),' & ',YDATA_LAYER(7), ' & ',YDATA_LAYER(8), ' & ', &
-           YDATA_LAYER(9),' & ',YDATA_LAYER(10),' \\' 
+          I,' & ',CNAME(I),' & ',YDATA_LAYER(1), ' & ',YDATA_LAYER(2), ' & ', &
+            YDATA_LAYER(3),' & ',YDATA_LAYER(4), ' & ',YDATA_LAYER(5), ' & ', &
+            YDATA_LAYER(6),' & ',YDATA_LAYER(7), ' & ',YDATA_LAYER(8), ' & ', &
+            YDATA_LAYER(9),' & ',YDATA_LAYER(10),' \\'  
 
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
@@ -311,17 +303,17 @@ DO
     YDATA_LAYER(:) = ' -  '
     IF (ZROOTFRAC(I,1,JPATCH)/=XUNDEF) THEN
       IP=IP+1
-      DO J=1,KLAYER
+      DO J=1,MIN(KLAYER,10)
         WRITE(YFMT,'(A2,I1,A1,I1,A1)') '(F',NBT(ZROOTFRAC(I,J,JPATCH),1),'.',DEC(ZROOTFRAC(I,J,JPATCH),1),')'
         WRITE(YSTRING6, FMT=YFMT) ZROOTFRAC(I,J,JPATCH)
         YDATA_LAYER(J) = YSTRING6
       END DO
 
       WRITE(NTEX, FMT=*) &
-         I,' & ',CNAME(I),' & ',YDATA_LAYER(1), ' & ',YDATA_LAYER(2), ' & ', &
-           YDATA_LAYER(3),' & ',YDATA_LAYER(4), ' & ',YDATA_LAYER(5), ' & ', &
-           YDATA_LAYER(6),' & ',YDATA_LAYER(7), ' & ',YDATA_LAYER(8), ' & ', &
-           YDATA_LAYER(9),' & ',YDATA_LAYER(10),' \\' 
+          I,' & ',CNAME(I),' & ',YDATA_LAYER(1), ' & ',YDATA_LAYER(2), ' & ', &
+            YDATA_LAYER(3),' & ',YDATA_LAYER(4), ' & ',YDATA_LAYER(5), ' & ', &
+            YDATA_LAYER(6),' & ',YDATA_LAYER(7), ' & ',YDATA_LAYER(8), ' & ', &
+            YDATA_LAYER(9),' & ',YDATA_LAYER(10),' \\'  
 
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
@@ -348,7 +340,7 @@ DO
     WRITE(NTEX,*) '{\bf vegetation fraction (over natural or agricultural areas)} (patch ',JPATCH,'/',KPATCH,') \\'
   ELSE
     WRITE(NTEX,*) "{\bf fraction de v\'eg\'etation (sur les surfaces naturelles ou cultiv\'ees)} (partition ", &
- JPATCH,'/',KPATCH,') \\' 
+  JPATCH,'/',KPATCH,') \\'  
   END IF
   WRITE(NTEX,*) '\medskip\'
   WRITE(NTEX,*) '\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c|c|c|c||}'
@@ -375,11 +367,11 @@ DO
       END DO
 
       WRITE(NTEX, FMT=*) &
-         I,' & ',CNAME(I),' & ',YDATA_MONTH(1), ' & ',YDATA_MONTH(2), ' & ', &
-           YDATA_MONTH(3),' & ',YDATA_MONTH(4), ' & ',YDATA_MONTH(5), ' & ', &
-           YDATA_MONTH(6),' & ',YDATA_MONTH(7), ' & ',YDATA_MONTH(8), ' & ', &
-           YDATA_MONTH(9),' & ',YDATA_MONTH(10),' & ',YDATA_MONTH(11),' & ', &
-           YDATA_MONTH(12),' \\' 
+          I,' & ',CNAME(I),' & ',YDATA_MONTH(1), ' & ',YDATA_MONTH(2), ' & ', &
+            YDATA_MONTH(3),' & ',YDATA_MONTH(4), ' & ',YDATA_MONTH(5), ' & ', &
+            YDATA_MONTH(6),' & ',YDATA_MONTH(7), ' & ',YDATA_MONTH(8), ' & ', &
+            YDATA_MONTH(9),' & ',YDATA_MONTH(10),' & ',YDATA_MONTH(11),' & ', &
+            YDATA_MONTH(12),' \\'  
 
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
@@ -428,11 +420,11 @@ DO
       END DO
 
       WRITE(NTEX, FMT=*) &
-         I,' & ',CNAME(I),' & ',YDATA_MONTH(1), ' & ',YDATA_MONTH(2), ' & ', &
-           YDATA_MONTH(3),' & ',YDATA_MONTH(4), ' & ',YDATA_MONTH(5), ' & ', &
-           YDATA_MONTH(6),' & ',YDATA_MONTH(7), ' & ',YDATA_MONTH(8), ' & ', &
-           YDATA_MONTH(9),' & ',YDATA_MONTH(10),' & ',YDATA_MONTH(11),' & ', &
-           YDATA_MONTH(12),' \\' 
+          I,' & ',CNAME(I),' & ',YDATA_MONTH(1), ' & ',YDATA_MONTH(2), ' & ', &
+            YDATA_MONTH(3),' & ',YDATA_MONTH(4), ' & ',YDATA_MONTH(5), ' & ', &
+            YDATA_MONTH(6),' & ',YDATA_MONTH(7), ' & ',YDATA_MONTH(8), ' & ', &
+            YDATA_MONTH(9),' & ',YDATA_MONTH(10),' & ',YDATA_MONTH(11),' & ', &
+            YDATA_MONTH(12),' \\'  
 
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
@@ -484,11 +476,11 @@ DO
       END DO
 
       WRITE(NTEX, FMT=*) &
-         I,' & ',CNAME(I),' & ',YDATA_MONTH(1), ' & ',YDATA_MONTH(2), ' & ', &
-           YDATA_MONTH(3),' & ',YDATA_MONTH(4), ' & ',YDATA_MONTH(5), ' & ', &
-           YDATA_MONTH(6),' & ',YDATA_MONTH(7), ' & ',YDATA_MONTH(8), ' & ', &
-           YDATA_MONTH(9),' & ',YDATA_MONTH(10),' & ',YDATA_MONTH(11),' & ', &
-           YDATA_MONTH(12),' \\' 
+          I,' & ',CNAME(I),' & ',YDATA_MONTH(1), ' & ',YDATA_MONTH(2), ' & ', &
+            YDATA_MONTH(3),' & ',YDATA_MONTH(4), ' & ',YDATA_MONTH(5), ' & ', &
+            YDATA_MONTH(6),' & ',YDATA_MONTH(7), ' & ',YDATA_MONTH(8), ' & ', &
+            YDATA_MONTH(9),' & ',YDATA_MONTH(10),' & ',YDATA_MONTH(11),' & ', &
+            YDATA_MONTH(12),' \\'  
 
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
@@ -520,7 +512,7 @@ DO
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) &
-   '&&$\alpha_{nir}$&$\alpha_{vis}$&$\alpha_{UV}$&$r_{s_{min}}$&$\gamma$&$rgl$&$C_{w_{r_{max}}}$&$z_0$/$z_{0_h}$&$C_v$\\' 
+    '&&$\alpha_{nir}$&$\alpha_{vis}$&$\alpha_{UV}$&$r_{s_{min}}$&$\gamma$&$rgl$&$C_{w_{r_{max}}}$&$z_0$/$z_{0_h}$&$C_v$\\'  
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   IP=0
@@ -556,12 +548,12 @@ DO
       WRITE(YDATA_CV, FMT=YFMT) 10000. *ZCV(I,JPATCH),' $10^{-4}$'
 
       WRITE(NTEX, FMT=*) &
-            I,' & ',CNAME(I),' & ', &
-                    YDATA_VEGPARAM(4),' & ',YDATA_VEGPARAM(5),' & ', &
-                    YDATA_VEGPARAM(6),' & ',YDATA_VEGPARAM(7),' & ', &
-                    YDATA_VEGPARAM(8),' & ',YDATA_VEGPARAM(9),' & ', &
-                    YDATA_VEGPARAM(10),' & ',YDATA_VEGPARAM(11),' & ', &
-                    YDATA_CV,' \\' 
+             I,' & ',CNAME(I),' & ', &
+                     YDATA_VEGPARAM(4),' & ',YDATA_VEGPARAM(5),' & ', &
+                     YDATA_VEGPARAM(6),' & ',YDATA_VEGPARAM(7),' & ', &
+                     YDATA_VEGPARAM(8),' & ',YDATA_VEGPARAM(9),' & ', &
+                     YDATA_VEGPARAM(10),' & ',YDATA_VEGPARAM(11),' & ', &
+                     YDATA_CV,' \\'  
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
     END IF
@@ -634,12 +626,12 @@ DO
       WRITE(YFMT,'(A2,I1,A1,I1,A5)') '(F',NB(10000000. *ZRE25(I,JPATCH)),'.',DEC(10000000. *ZRE25(I,JPATCH)),',A10)'
       WRITE(YDATA_RE25, FMT=YFMT) 10000000. *ZRE25(I,JPATCH),' $10^{-7}$'
       WRITE(NTEX, FMT=*) &
-            I,' & ',CNAME(I),' & ', &
-                    YDATA_VEGPARAM(1),' & ',YDATA_VEGPARAM(2),' & ', &
-                    YDATA_VEGPARAM(3),' & ',YDATA_VEGPARAM(4),' & ', &
-                    YDATA_CV,         ' & ',YDATA_VEGPARAM(5),' & ', &
-                    YDATA_VEGPARAM(6),' & ',                         &
-                    YDATA_STRESS ,' & ',YDATA_RE25,' \\' 
+             I,' & ',CNAME(I),' & ', &
+                     YDATA_VEGPARAM(1),' & ',YDATA_VEGPARAM(2),' & ', &
+                     YDATA_VEGPARAM(3),' & ',YDATA_VEGPARAM(4),' & ', &
+                     YDATA_CV,         ' & ',YDATA_VEGPARAM(5),' & ', &
+                     YDATA_VEGPARAM(6),' & ',                         &
+                     YDATA_STRESS ,' & ',YDATA_RE25,' \\'  
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
     END IF
@@ -655,7 +647,7 @@ DO
  END DO
 !
 END DO 
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_COVER_TEX_ISBA_PAR:WRITE_COVER_TEX_ISBA_PAR',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_ISBA_PAR',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

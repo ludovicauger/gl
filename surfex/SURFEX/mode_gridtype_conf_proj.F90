@@ -5,6 +5,7 @@
 !############################################################################
 !############################################################################
 !############################################################################
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -14,8 +15,8 @@ CONTAINS
 !############################################################################
 !     ####################################################################
       SUBROUTINE PUT_GRIDTYPE_CONF_PROJ(PGRID_PAR,PLAT0,PLON0,PRPK,PBETA,&
-                                         PLATOR,PLONOR,KIMAX,KJMAX,       &
-                                         PX,PY,PDX,PDY                    ) 
+                                          PLATOR,PLONOR,KIMAX,KJMAX,       &
+                                          PX,PY,PDX,PDY                    )  
 !     ####################################################################
 !
 !!****  *PUT_GRIDTYPE_CONF_PROJ* - routine to store in PGRID_PAR the horizontal grid
@@ -31,6 +32,8 @@ CONTAINS
 !
 !*       0.    DECLARATIONS
 !              ------------
+!
+USE MODD_SURF_PAR, ONLY : XUNDEF
 !
 IMPLICIT NONE
 !
@@ -61,12 +64,25 @@ REAL, DIMENSION(:), POINTER     :: PGRID_PAR! parameters defining this grid
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
+LOGICAL                         :: GFULL    ! T : entire grid is stored
 INTEGER                         :: IL       ! number of points
+INTEGER                         :: JJ       ! loop counter
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:PUT_GRIDTYPE_CONF_PROJ',0,ZHOOK_HANDLE)
+!
+GFULL = (KIMAX*KJMAX==SIZE(PX))
+!
 IL = SIZE(PX)
-ALLOCATE(PGRID_PAR(8+4*IL))
+!
+IF (GFULL) THEN
+  !* entire grid : one can store only X and Y cooridnate arrays in each direction
+  ALLOCATE(PGRID_PAR(12+KIMAX+KJMAX))
+ELSE
+  !* only some points are present : one store the coordinates of all points
+  ALLOCATE(PGRID_PAR(12+2*IL))
+END IF
+!
 PGRID_PAR(1) = PLAT0
 PGRID_PAR(2) = PLON0
 PGRID_PAR(3) = PRPK
@@ -75,10 +91,31 @@ PGRID_PAR(5) = PLATOR
 PGRID_PAR(6) = PLONOR
 PGRID_PAR(7) = FLOAT(KIMAX)
 PGRID_PAR(8) = FLOAT(KJMAX)
-PGRID_PAR(8     +1:8+  IL) = PX(:)
-PGRID_PAR(8+  IL+1:8+2*IL) = PY(:)
-PGRID_PAR(8+2*IL+1:8+3*IL) = PDX(:)
-PGRID_PAR(8+3*IL+1:8+4*IL) = PDY(:)
+IF (IL>0) THEN
+  PGRID_PAR(9) = PDX(1)
+  PGRID_PAR(10)= PDY(1)
+ELSE
+  PGRID_PAR(9) = XUNDEF
+  PGRID_PAR(10)= XUNDEF
+END IF
+PGRID_PAR(11) = SIZE(PX)
+IF (GFULL) THEN
+  PGRID_PAR(12) = 1
+ELSE
+  PGRID_PAR(12) = 0
+END IF
+!
+IF (GFULL) THEN
+  PGRID_PAR(12     +1:12+KIMAX) = PX(1:KIMAX)
+  DO JJ=1,KJMAX
+    PGRID_PAR(12+KIMAX+JJ) = PY(1+(JJ-1)*KIMAX)
+  END DO
+ELSE
+  IF (IL>0) THEN
+    PGRID_PAR(12     +1:12+  IL) = PX(:)
+    PGRID_PAR(12+  IL+1:12+2*IL) = PY(:)
+  END IF
+END IF
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:PUT_GRIDTYPE_CONF_PROJ',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 END SUBROUTINE PUT_GRIDTYPE_CONF_PROJ
@@ -87,8 +124,8 @@ END SUBROUTINE PUT_GRIDTYPE_CONF_PROJ
 !############################################################################
 !     ####################################################################
       SUBROUTINE GET_GRIDTYPE_CONF_PROJ(PGRID_PAR,PLAT0,PLON0,PRPK,PBETA,&
-                                         PLATOR,PLONOR,KIMAX,KJMAX,       &
-                                         PX,PY,PDX,PDY,KL                 ) 
+                                          PLATOR,PLONOR,KIMAX,KJMAX,       &
+                                          PX,PY,PDX,PDY,KL                 )  
 !     ####################################################################
 !
 !!****  *GET_GRIDTYPE_CONF_PROJ* - routine to get from PGRID_PAR the horizontal grid
@@ -135,40 +172,56 @@ INTEGER,            INTENT(OUT), OPTIONAL :: KL       ! number of points
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-INTEGER :: IL
+INTEGER :: IL, IIMAX, IJMAX
+INTEGER :: JI, JJ ! loop counters
+LOGICAL :: GFULL    ! T : entire grid is stored
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:GET_GRIDTYPE_CONF_PROJ',0,ZHOOK_HANDLE)
+!
+IL    = PGRID_PAR(11)
+IIMAX = NINT(PGRID_PAR(7))
+IJMAX = NINT(PGRID_PAR(8))
+!
 IF (PRESENT(PLAT0))  PLAT0 = PGRID_PAR(1)
 IF (PRESENT(PLON0))  PLON0 = PGRID_PAR(2)
 IF (PRESENT(PRPK ))  PRPK  = PGRID_PAR(3)
 IF (PRESENT(PBETA))  PBETA = PGRID_PAR(4)
 IF (PRESENT(PLATOR)) PLATOR= PGRID_PAR(5)
 IF (PRESENT(PLONOR)) PLONOR= PGRID_PAR(6)
-IF (PRESENT(KIMAX))  KIMAX = NINT(PGRID_PAR(7))
-IF (PRESENT(KJMAX))  KJMAX = NINT(PGRID_PAR(8))
+IF (PRESENT(KIMAX))  KIMAX = IIMAX
+IF (PRESENT(KJMAX))  KJMAX = IJMAX
+IF (PRESENT(PDX))    PDX(:)= PGRID_PAR(9)
+IF (PRESENT(PDY))    PDY(:)= PGRID_PAR(10)
+IF (PRESENT(KL))     KL    = IL
+!
+GFULL = (PGRID_PAR(12)==1)
 !
 IF (PRESENT(PX)) THEN
-  IL = SIZE(PX)
-  PX(:) = PGRID_PAR(8+1:8+IL)
+  IF (GFULL) THEN
+    DO JJ=1,IJMAX
+      DO JI=1,IIMAX
+        PX(JI+(JJ-1)*IIMAX) = PGRID_PAR(12+JI)
+      END DO
+    END DO
+  ELSE
+    PX(:) = PGRID_PAR(12+1:12+IL)
+  END IF        
 END IF
 
 IF (PRESENT(PY)) THEN
-  IL = SIZE(PY)
-  PY(:) = PGRID_PAR(8+IL+1:8+2*IL)
-END IF
-
-IF (PRESENT(PDX)) THEN
-  IL = SIZE(PDX)
-  PDX(:)= PGRID_PAR(8+2*IL+1:8+3*IL)
-END IF
-
-IF (PRESENT(PDY)) THEN
-  IL = SIZE(PDY)
-  PDY(:)= PGRID_PAR(8+3*IL+1:8+4*IL)
+  IF (GFULL) THEN
+    DO JJ=1,IJMAX
+      DO JI=1,IIMAX
+        PY(JI+(JJ-1)*IIMAX) = PGRID_PAR(12+IIMAX+JJ)
+      END DO
+    END DO
+  ELSE
+    PY(:) = PGRID_PAR(12+IL+1:12+2*IL)
+  END IF        
 END IF
 !
-IF (PRESENT(KL)) KL = (SIZE(PGRID_PAR)-8)/4
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:GET_GRIDTYPE_CONF_PROJ',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
@@ -178,7 +231,7 @@ END SUBROUTINE GET_GRIDTYPE_CONF_PROJ
 !############################################################################
 !      ###################################################
        SUBROUTINE LATLON_CONF_PROJ(PLAT0,PLON0,PRPK,PBETA,PLATOR,PLONOR, &
-                                    PX,PY,PLAT,PLON                       ) 
+                                     PX,PY,PLAT,PLON                       )  
 !      ###################################################
 !
 !!****  *LATLON_CONF_PROJ * - Routine to compute geographical coordinates
@@ -323,7 +376,7 @@ IF(PRPK /= 0.) THEN
   ZCLATOR = COS(ZRDSDG*ZLATOR)
   ZSLATOR = SIN(ZRDSDG*ZLATOR)
   ZRO0    = (XRADIUS/ZRPK)*(ABS(ZCLAT0))**(1.-ZRPK)     &
-           * ((1.+ZSLAT0)*ABS(ZCLATOR)/(1.+ZSLATOR))**ZRPK 
+            * ((1.+ZSLAT0)*ABS(ZCLATOR)/(1.+ZSLATOR))**ZRPK  
   ZGA0    = (ZRPK*(ZLONOR-ZLON0)-ZBETA)*ZRDSDG
   ZXP     = ZXBM0-ZRO0*SIN(ZGA0)
   ZYP     = ZYBM0+ZRO0*COS(ZGA0)
@@ -331,7 +384,7 @@ IF(PRPK /= 0.) THEN
 !*    2.2    Longitude
 !
   WHERE  (ABS(ZY(:)-ZYP) < ZEPSI    &
-      .AND.ABS(PX(:)-ZXP) < ZEPSI) 
+       .AND.ABS(PX(:)-ZXP) < ZEPSI)  
     ZATA(:) = 0.
   ELSEWHERE
     ZATA(:) = ATAN2(-(ZXP-PX(:)),(ZYP-ZY(:)))/ZRDSDG
@@ -343,7 +396,7 @@ IF(PRPK /= 0.) THEN
 !
   ZRO2(:) = (PX(:)-ZXP)**2+(ZY(:)-ZYP)**2
   ZT1     = (XRADIUS*(ABS(ZCLAT0))**(1.-ZRPK))**(2./ZRPK)   &
-           * (1+ZSLAT0)**2 
+            * (1+ZSLAT0)**2  
   ZT2(:)  = (ZRPK**2*ZRO2(:))**(1./ZRPK)
   !
   PLAT(:) = (XPI/2.-ACOS((ZT1-ZT2(:))/(ZT1+ZT2(:))))/ZRDSDG
@@ -373,7 +426,7 @@ ELSE
   ZYMI0(:) = PY(:)-ZYBM0
   !
   PLON(:) = (ZXMI0(:)*ZCGAM+ZYMI0(:)*ZSGAM)     &
-           / (ZRACLAT0*ZRDSDG)+PLONOR 
+            / (ZRACLAT0*ZRDSDG)+PLONOR  
 !
 !*  3.3       Latitude
 !
@@ -400,7 +453,7 @@ END SUBROUTINE LATLON_CONF_PROJ
 !
 !      ################################################
        SUBROUTINE XY_CONF_PROJ(PLAT0,PLON0,PRPK,PBETA,PLATOR,PLONOR, &
-                                PX,PY,PLAT,PLON                       ) 
+                                 PX,PY,PLAT,PLON                       )  
 !      ################################################
 !
 !!****  *XY_CONF_PROJ * - Routine to compute conformal coordinates
@@ -552,7 +605,7 @@ IF(PRPK  /=  0.) THEN
   ZCLATOR = COS(ZRDSDG*ZLATOR)
   ZSLATOR = SIN(ZRDSDG*ZLATOR)
   ZRO0    = (XRADIUS/ZRPK)*(ABS(ZCLAT0))**(1.-ZRPK)    &
-           * ((1.+ZSLAT0)*ABS(ZCLATOR)/(1.+ZSLATOR))**ZRPK 
+            * ((1.+ZSLAT0)*ABS(ZCLATOR)/(1.+ZSLATOR))**ZRPK  
   ZGA0    = (ZRPK*(ZLONOR-ZLON0)-ZBETA)*ZRDSDG
   ZXP     = ZXBM0-ZRO0*SIN(ZGA0)
   ZYP     = ZYBM0+ZRO0*COS(ZGA0)
@@ -562,7 +615,7 @@ IF(PRPK  /=  0.) THEN
   ZCLAT(:)  = COS(ZRDSDG*ZLAT(:))
   ZSLAT(:)  = SIN(ZRDSDG*ZLAT(:))
   ZRO(:)    = (XRADIUS/ZRPK)*(ABS(ZCLAT0))**(1.-ZRPK)    &
- 	      * ((1.+ZSLAT0)*ABS(ZCLAT(:))/(1.+ZSLAT(:)))**ZRPK 
+            * ((1.+ZSLAT0)*ABS(ZCLAT(:))/(1.+ZSLAT(:)))**ZRPK  
   ZGA(:)    = (ZRPK*(ZLON(:)-ZLON0)-ZBETA)*ZRDSDG
 !
   PX(:) = ZXP+ZRO(:)*SIN(ZGA(:))
@@ -586,9 +639,9 @@ ELSE
   ZSGAM    = SIN(-ZRDSDG*PBETA)
   ZRACLAT0 = XRADIUS*COS(ZRDSDG*PLAT0)
   ZXE      = ZXBM0*ZCGAM+ZYBM0*ZSGAM            &
- 	   - ZRACLAT0*(PLONOR-PLON0)*ZRDSDG   
+           - ZRACLAT0*(PLONOR-PLON0)*ZRDSDG    
   ZYE      =-ZXBM0*ZSGAM+ZYBM0*ZCGAM            &
- 	   - ZRACLAT0*LOG(TAN(XPI/4.+PLATOR*ZRDSDG/2.)) 
+           - ZRACLAT0*LOG(TAN(XPI/4.+PLATOR*ZRDSDG/2.))  
 !
 !*  3.2       Conformal coordinates
 !
@@ -716,7 +769,7 @@ IF (ABS(ZCLAT0)<1.E-10 .AND. (ABS(ZRPK-1.)<1.E-10)) THEN
 ELSE
   WHERE (ABS(COS(ZRDSDG*ZLAT(:)))>1.E-10)
     PMAP(:) = ((ZCLAT0/COS(ZRDSDG*ZLAT(:)))**(1.-ZRPK))      &
-             * ((1.+ZSLAT0)/(1.+SIN(ZRDSDG*ZLAT(:))))**ZRPK 
+              * ((1.+ZSLAT0)/(1.+SIN(ZRDSDG*ZLAT(:))))**ZRPK  
   ELSEWHERE
     PMAP(:) = (1.+ZSLAT0)/(1.+SIN(ZRDSDG*ZLAT(:)))
   ENDWHERE

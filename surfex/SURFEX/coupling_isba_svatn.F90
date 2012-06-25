@@ -1,13 +1,13 @@
 !     ###############################################################################
 SUBROUTINE COUPLING_ISBA_SVAT_n(HPROGRAM, HCOUPLING,                                       &
-                PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PZENITH2, &
-                PAZIM, PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,          &
-                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
-                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
-                PPEW_A_COEF, PPEW_B_COEF,                                                   &
-                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
-                HTEST                                                                       ) 
+                 PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PZENITH2, &
+                 PAZIM, PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,          &
+                 PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
+                 PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+                 PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+                 PPEW_A_COEF, PPEW_B_COEF,                                                   &
+                 PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+                 HTEST                                                                       )  
 !     ###############################################################################
 !
 !!****  *COUPLING_ISBA_SVAT_n * - Chooses the time method (explicit, 
@@ -32,6 +32,7 @@ SUBROUTINE COUPLING_ISBA_SVAT_n(HPROGRAM, HCOUPLING,                            
 !!      Original    01/2004
 !!     A. Bogatchev 09/2005 EBA snow option
 !!     A. Boone     11/2009 Exner correction for Offline T-B coef
+!!     B. Decharme  11/2009 Implicit coupling ok with all snow scheme
 !!-------------------------------------------------------------------
 !
 USE MODD_ISBA_n,     ONLY : XTSTEP, TSNOW
@@ -39,8 +40,13 @@ USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_CSTS,       ONLY : XP00, XRD, XCPD
 !
 ! 
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
+!
+USE MODI_COUPLING_ISBA_OROGRAPHY_n
 !
 IMPLICIT NONE
 !
@@ -120,7 +126,7 @@ REAL, DIMENSION(SIZE(PSFTH))    :: ZSFTH   ! surface temperature flux
 REAL, DIMENSION(SIZE(PSFTQ))    :: ZSFTQ   ! surface water vapor flux 
 REAL, DIMENSION(SIZE(PSFCO2))   :: ZSFCO2  ! surface CO2 flux 
 REAL, DIMENSION(SIZE(PSFTS,1),SIZE(PSFTS,2)) &
-                                 :: ZSFTS   ! surface scalar flux  
+                                  :: ZSFTS   ! surface scalar flux   
 REAL, DIMENSION(SIZE(PSFU))     :: ZSFU    ! zonal momentum flux
 REAL, DIMENSION(SIZE(PSFU))     :: ZSFV    ! meridian momentum flux
 REAL, DIMENSION(SIZE(PTRAD))    :: ZTRAD   ! surface radiative temperature
@@ -133,7 +139,6 @@ REAL, DIMENSION(SIZE(PSFTH))    :: ZPET_A_COEF
 REAL, DIMENSION(SIZE(PSFTH))    :: ZPEQ_A_COEF
 REAL, DIMENSION(SIZE(PSFTH))    :: ZPET_B_COEF
 REAL, DIMENSION(SIZE(PSFTH))    :: ZPEQ_B_COEF
-REAL, DIMENSION(SIZE(PPS))      :: ZEXNA
 !
 REAL, DIMENSION(SIZE(PTRAD))    :: ZWORK_LW  ! work array for mean upward longwave surface flux
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -164,31 +169,6 @@ ELSE
   ZTSTEP=PTSTEP/ZT
 ENDIF
 !
-!*      2.     initialization of implicit coefficients
-!              ---------------------------------------
-!
-IF (HCOUPLING=='I' .AND. TSNOW%SCHEME /= 'D95' .AND. TSNOW%SCHEME /= 'EBA') THEN
-   CALL ABOR1_SFX('COUPLING_ISBA_SVATN: IMPLICIT COUPLING ALLOWD ONLY WITH D95 OR EBA OPTION')
-ENDIF
-!
-ZEXNA(:) = (PPA(:)/XP00)**(XRD/XCPD)
-!
-IF (HCOUPLING=='I') THEN
-  ZPEW_A_COEF = PPEW_A_COEF
-  ZPEW_B_COEF = PPEW_B_COEF
-  ZPET_A_COEF = PPET_A_COEF
-  ZPEQ_A_COEF = PPEQ_A_COEF
-  ZPET_B_COEF = PPET_B_COEF
-  ZPEQ_B_COEF = PPEQ_B_COEF
-ELSE
-  ZPET_A_COEF =  0.
-  ZPET_B_COEF =  PTA / ZEXNA
-  ZPEQ_A_COEF =  0.
-  ZPEQ_B_COEF =  PQA
-  ZPEW_A_COEF =  0.
-  ZPEW_B_COEF =  SQRT(PU**2+PV**2)
-END IF
-!
 !*      3.     initialization of outputs
 !              -------------------------
 !
@@ -211,16 +191,16 @@ ZWORK_LW = 0.
 !
 DO JT=1,IT
   CALL COUPLING_ISBA_OROGRAPHY_n(HPROGRAM, HCOUPLING,                                      &
-                ZTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                         &
-                KI, KSV, KSW,                                                               &
-                PTSUN, PZENITH, PZENITH2, PAZIM,                                            &
-                PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
-                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
-                ZSFTQ, ZSFTH, ZSFTS, ZSFCO2, ZSFU, ZSFV,                                    &
-                ZTRAD, ZDIR_ALB, ZSCA_ALB, ZEMIS,                                           &
-                ZPEW_A_COEF, ZPEW_B_COEF,                                                   &
-                ZPET_A_COEF, ZPEQ_A_COEF, ZPET_B_COEF, ZPEQ_B_COEF,                         &
-                'OK'                                                                        ) 
+                 ZTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                         &
+                 KI, KSV, KSW,                                                               &
+                 PTSUN, PZENITH, PZENITH2, PAZIM,                                            &
+                 PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
+                 PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
+                 ZSFTQ, ZSFTH, ZSFTS, ZSFCO2, ZSFU, ZSFV,                                    &
+                 ZTRAD, ZDIR_ALB, ZSCA_ALB, ZEMIS,                                           &
+                 PPEW_A_COEF, PPEW_B_COEF,                                                   &
+                 PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+                 'OK'                                                                        )  
 !
   PSFTQ    = PSFTQ    + ZSFTQ    / ZT
   PSFTH    = PSFTH    + ZSFTH    / ZT

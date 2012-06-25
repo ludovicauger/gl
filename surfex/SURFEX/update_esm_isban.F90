@@ -39,11 +39,12 @@
 USE MODD_TYPE_SNOW
 USE MODD_SURF_PAR, ONLY : XUNDEF
 USE MODD_ISBA_n,   ONLY : NPATCH,XTG,TSNOW,XPSN,XVEG,XLAI,XZ0, &
-                           XALBNIR,XALBVIS,XALBUV,XEMIS,XPATCH, &
-                           LFLOOD,XFF,XEMISF,XEMIS_NAT,XTSRAD_NAT 
+                            XALBNIR,XALBVIS,XALBUV,XEMIS,XPATCH, &
+                            LFLOOD,XFF,XEMISF,XEMIS_NAT,XTSRAD_NAT  
 !
 USE MODI_AVERAGE_RAD
 USE MODI_UPDATE_RAD_ISBA_n
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -69,11 +70,11 @@ REAL,             DIMENSION(KI),    INTENT(OUT) :: PTSRAD    ! radiative tempera
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZDIR_ALB_PATCH
-REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZSCA_ALB_PATCH
-REAL, DIMENSION(:,:),   ALLOCATABLE :: ZEMIS_PATCH
-REAL, DIMENSION(:,:),   ALLOCATABLE :: ZTRAD_PATCH
-REAL, DIMENSION(:),     ALLOCATABLE :: ZEMIS     ! emissivity
+REAL, DIMENSION(KI,KSW,NPATCH) :: ZDIR_ALB_PATCH
+REAL, DIMENSION(KI,KSW,NPATCH) :: ZSCA_ALB_PATCH
+REAL, DIMENSION(KI,NPATCH)     :: ZEMIS_PATCH
+REAL, DIMENSION(KI,NPATCH)     :: ZTRAD_PATCH
+REAL, DIMENSION(KI)            :: ZEMIS     ! emissivity
 !
 INTEGER           :: JPATCH ! loop on patches
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -84,24 +85,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !               --------
 !
 IF (LHOOK) CALL DR_HOOK('UPDATE_ESM_ISBA_N',0,ZHOOK_HANDLE)
-ALLOCATE(ZDIR_ALB_PATCH(KI,KSW,NPATCH))
-ALLOCATE(ZSCA_ALB_PATCH(KI,KSW,NPATCH))
-ALLOCATE(ZEMIS_PATCH(KI,NPATCH))
-ALLOCATE(ZTRAD_PATCH(KI,NPATCH))
-ALLOCATE(ZEMIS      (KI))
 !
 ZDIR_ALB_PATCH = 0.0
 ZSCA_ALB_PATCH = 0.0
 ZEMIS_PATCH    = 0.0
 ZTRAD_PATCH    = 0.0
 !
-!
 !*       2.     Update nature albedo and emissivity
 !               -----------------------------------
 !
-CALL UPDATE_RAD_ISBA_n(TSNOW%SCHEME,PZENITH,PSW_BANDS,XVEG,XLAI,XZ0, &
-                        XALBNIR,XALBVIS,XALBUV,XEMIS,                 &
-                        ZDIR_ALB_PATCH,ZSCA_ALB_PATCH,ZEMIS_PATCH     ) 
+CALL UPDATE_RAD_ISBA_n(LFLOOD,TSNOW%SCHEME,PZENITH,PSW_BANDS,XVEG,XLAI,&
+                         XZ0,XALBNIR,XALBVIS,XALBUV,XEMIS,             &
+                         ZDIR_ALB_PATCH,ZSCA_ALB_PATCH,ZEMIS_PATCH     )  
 !
 !*       3.     radiative surface temperature
 !               -----------------------------
@@ -121,8 +116,8 @@ DO JPATCH=1,NPATCH
   ELSE IF (TSNOW%SCHEME=='3-L' .OR. TSNOW%SCHEME=='CRO') THEN
     WHERE (XEMIS(:,JPATCH)/=XUNDEF)
       ZTRAD_PATCH(:,JPATCH) =( ( (1.-XPSN(:,JPATCH))*ZEMIS     (:)       *XTG     (:,1,JPATCH)**4          &
-                                 +    XPSN(:,JPATCH) *TSNOW%EMIS(:,JPATCH)*TSNOW%TS(:,JPATCH)**4 ) )**0.25  &
-                              / ZEMIS_PATCH(:,JPATCH)**0.25 
+                                  +    XPSN(:,JPATCH) *TSNOW%EMIS(:,JPATCH)*TSNOW%TS(:,JPATCH)**4 ) )**0.25  &
+                               / ZEMIS_PATCH(:,JPATCH)**0.25  
     END WHERE
   END IF
 END DO
@@ -132,19 +127,12 @@ END DO
 !               ---------------
 !
 CALL AVERAGE_RAD(XPATCH,                                                   &
-                  ZDIR_ALB_PATCH, ZSCA_ALB_PATCH, ZEMIS_PATCH, ZTRAD_PATCH, &
-                  PDIR_ALB,       PSCA_ALB,       XEMIS_NAT,   XTSRAD_NAT   ) 
+                   ZDIR_ALB_PATCH, ZSCA_ALB_PATCH, ZEMIS_PATCH, ZTRAD_PATCH, &
+                   PDIR_ALB,       PSCA_ALB,       XEMIS_NAT,   XTSRAD_NAT   )  
 !
 PEMIS = XEMIS_NAT
 PTSRAD = XTSRAD_NAT
 !
-!-------------------------------------------------------------------------------
-!
-DEALLOCATE(ZDIR_ALB_PATCH)
-DEALLOCATE(ZSCA_ALB_PATCH)
-DEALLOCATE(ZEMIS_PATCH   )
-DEALLOCATE(ZTRAD_PATCH   )
-DEALLOCATE(ZEMIS         )
 IF (LHOOK) CALL DR_HOOK('UPDATE_ESM_ISBA_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------

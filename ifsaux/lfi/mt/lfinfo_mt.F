@@ -194,7 +194,7 @@ C
 C
       CLNSPR='LFINFO'
       WRITE (UNIT=CLMESS,FMT='(''KREP='',I4,'', KNUMER='',I3,
-     S       '', CDNOMA='''''',A,'''''', KLONG='',I7,'', KPOSEX='',I8)')
+     S       '', CDNOMA='''''',A,'''''', KLONG='',I7,'',KPOSEX='',I10)')
      S     KREP,KNUMER,CLNOMA(:ILCLNO),KLONG,KPOSEX
       CALL LFIEMS_MT (LFI, KNUMER,INIMES,IREP,LLFATA,
      S                CLMESS,CLNSPR,CLACTI)

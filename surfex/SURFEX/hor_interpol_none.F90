@@ -1,22 +1,4 @@
-!     #############################
-      MODULE MODI_HOR_INTERPOL_NONE
-!     #############################
-INTERFACE
-!
-      SUBROUTINE HOR_INTERPOL_NONE(KLUOUT,PFIELDIN,PFIELDOUT)
-!
-INTEGER,            INTENT(IN)    :: KLUOUT    ! logical unit of output listing
-REAL, POINTER, DIMENSION(:,:)     :: PFIELDIN  ! field to interpolate horizontally
-REAL, DIMENSION(:,:), INTENT(OUT) :: PFIELDOUT ! interpolated field
-!
-      END SUBROUTINE HOR_INTERPOL_NONE
-!
-!
-END INTERFACE
-!
-!
-END MODULE MODI_HOR_INTERPOL_NONE
-!     #################################################################################
+!     #########
 SUBROUTINE HOR_INTERPOL_NONE(KLUOUT,PFIELDIN,PFIELDOUT)
 !     #################################################################################
 !
@@ -50,8 +32,11 @@ USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 USE MODI_PACK_SAME_RANK
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_GET_SURF_MASK_n
 !
 IMPLICIT NONE
 !
@@ -71,7 +56,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      1.    Initialisation of the output mask
 !
-IF (LHOOK) CALL DR_HOOK('MODI_HOR_INTERPOL_NONE:HOR_INTERPOL_NONE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_NONE',0,ZHOOK_HANDLE)
 INO = SIZE(XLAT_OUT)
 ALLOCATE(IMASKOUT(INO))
 CALL GET_SURF_MASK_n(CMASK,INO,IMASKOUT,NNI,KLUOUT)
@@ -83,7 +68,7 @@ CALL PACK_SAME_RANK(IMASKOUT,PFIELDIN,PFIELDOUT)
 !*      6.    Deallocations
 !
 DEALLOCATE(IMASKOUT)
-IF (LHOOK) CALL DR_HOOK('MODI_HOR_INTERPOL_NONE:HOR_INTERPOL_NONE',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_NONE',1,ZHOOK_HANDLE)
 
 !-------------------------------------------------------------------------------------
 END SUBROUTINE HOR_INTERPOL_NONE

@@ -1,19 +1,4 @@
-!     ########################
-      MODULE MODI_PGD_CHEMISTRY
-!     ########################
-INTERFACE
-      SUBROUTINE PGD_CHEMISTRY(HPROGRAM,OCH_EMIS)
-      
-!
-CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
-LOGICAL,             INTENT(OUT)   :: OCH_EMIS     ! emission flag
-!
-END SUBROUTINE PGD_CHEMISTRY
-END INTERFACE
-END MODULE MODI_PGD_CHEMISTRY
-!
-      
-!     ##############################################################
+!     #########
       SUBROUTINE PGD_CHEMISTRY(HPROGRAM,OCH_EMIS)
 !     ##############################################################
 !
@@ -54,7 +39,7 @@ USE MODD_PGD_GRID,           ONLY : NL
 USE MODD_PGDWORK,            ONLY : CATYPE
 USE MODD_SURF_PAR,           ONLY : XUNDEF
 USE MODD_CH_EMIS_FIELD_n,    ONLY : JPEMISMAX, NEMIS_NBR, CEMIS_AREA, CEMIS_NAME, &
-                                    CEMIS_COMMENT, NEMIS_TIME, XEMIS_FIELDS 
+                                     CEMIS_COMMENT, NEMIS_TIME, XEMIS_FIELDS  
 USE MODD_SURF_ATM_n
 !
 USE MODI_GET_LUOUT
@@ -66,8 +51,13 @@ USE MODI_UNPACK_SAME_RANK
 !
 USE MODE_POS_SURF
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
+!
+USE MODI_GET_SURF_MASK_n
 !
 IMPLICIT NONE
 !
@@ -105,15 +95,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !
 NAMELIST/NAM_CH_EMIS_PGD/ NEMIS_PGD_NBR,CEMIS_PGD_NAME,NEMIS_PGD_TIME,&
-      CEMIS_PGD_COMMENT,CEMIS_PGD_AREA,CEMIS_PGD_ATYPE,CEMIS_PGD_FILE,&
-      CEMIS_PGD_FILETYPE 
+       CEMIS_PGD_COMMENT,CEMIS_PGD_AREA,CEMIS_PGD_ATYPE,CEMIS_PGD_FILE,&
+       CEMIS_PGD_FILETYPE  
 !-------------------------------------------------------------------------------
 !
 !*    1.      Initializations of defaults
 !             ---------------------------
 !
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_CHEMISTRY:PGD_CHEMISTRY',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_CHEMISTRY',0,ZHOOK_HANDLE)
 NEMIS_PGD_NBR = 0  
 CEMIS_PGD_NAME(:)    = '                           '
 NEMIS_PGD_TIME(:)    = 0
@@ -189,7 +179,7 @@ DO JNBR=1,NEMIS_NBR
   ALLOCATE(IMASK(IL))
   !*    4.1     Computes the field on the surface points where it is defined
   CALL PGD_FIELD(HPROGRAM,CEMIS_NAME(JNBR),CEMIS_AREA(JNBR),CEMIS_PGD_FILE(JNBR), &
-                  CEMIS_PGD_FILETYPE(JNBR),XUNDEF,ZEMIS_FIELD(:)             ) 
+                   CEMIS_PGD_FILETYPE(JNBR),XUNDEF,ZEMIS_FIELD(:)             )  
   CATYPE = 'ARI'
   
 !*    4.2     Expends field on all surface points
@@ -214,7 +204,7 @@ DO JNBR=1,NEMIS_NBR
   END SELECT
 END DO
 DEALLOCATE(ZEMIS_FIELDS)
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_CHEMISTRY:PGD_CHEMISTRY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_CHEMISTRY',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

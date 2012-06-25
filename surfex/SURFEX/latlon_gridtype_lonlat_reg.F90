@@ -38,6 +38,7 @@ USE MODD_CSTS,     ONLY : XPI, XRADIUS
 USE MODE_GRIDTYPE_LONLAT_REG
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -74,7 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('LATLON_GRIDTYPE_LONLAT_REG',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,ZLONMIN,ZLONMAX,                    &
-                              ZLATMIN,ZLATMAX,ILON,ILAT,PLON=PLON,PLAT=PLAT ) 
+                               ZLATMIN,ZLATMAX,ILON,ILAT,PLON=PLON,PLAT=PLAT )  
 !
 !-----------------------------------------------------------------------------
 !
@@ -85,7 +86,7 @@ ZDLAT = (ZLATMAX-ZLATMIN)/FLOAT(ILAT)
 ZDLON = (ZLONMAX-ZLONMIN)/FLOAT(ILON)
 !
 PMESH_SIZE(:) = XRADIUS**2 * XPI/180.*(ZDLON)              &
-      * (SIN((PLAT(:)+ZDLAT/2.)*XPI/180.)-SIN((PLAT(:)-ZDLAT/2.)*XPI/180.)) 
+       * (SIN((PLAT(:)+ZDLAT/2.)*XPI/180.)-SIN((PLAT(:)-ZDLAT/2.)*XPI/180.))  
 !
 !-----------------------------------------------------------------------------
 !

@@ -1,17 +1,4 @@
-!     ##############################
-      MODULE MODI_WRITESURF_PRECIP_n
-!     ##############################
-INTERFACE
-      SUBROUTINE WRITESURF_PRECIP_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
-!
-END SUBROUTINE WRITESURF_PRECIP_n
-!
-END INTERFACE
-END MODULE MODI_WRITESURF_PRECIP_n
-!
-!     #######################################
+!     #########
       SUBROUTINE WRITESURF_PRECIP_n(HPROGRAM)
 !     #######################################
 !
@@ -60,6 +47,7 @@ USE MODD_DIAG_SURF_ATM_n,    ONLY : XRW_RAIN, XRW_SNOW
 USE MODI_WRITE_SURF
 !
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -82,7 +70,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_PRECIP_N:WRITESURF_PRECIP_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PRECIP_N',0,ZHOOK_HANDLE)
 YCOMMENT='flag to store precip fields in restart file'
 CALL WRITE_SURF(HPROGRAM,'RW_PRECIP',LRW_PRECIP,IRESP,HCOMMENT=YCOMMENT)
 !
@@ -97,9 +85,8 @@ IF(LRW_PRECIP.AND.LSAVE_PRECIP)THEN
    CALL WRITE_SURF(HPROGRAM,YRECFM,XRW_SNOW(:),IRESP,HCOMMENT=YCOMMENT)
 !
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_PRECIP_N:WRITESURF_PRECIP_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PRECIP_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE WRITESURF_PRECIP_n
-

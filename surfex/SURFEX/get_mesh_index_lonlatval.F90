@@ -23,9 +23,10 @@
 !            -----------
 !
 USE MODD_GET_MESH_INDEX_LONLATVAL, ONLY : XXLIM, XYLIM, XX_MIN, XX_MAX, XY_MIN, &
-                                     XY_MAX, XDX, XDY 
+                                      XY_MAX, XDX, XDY  
 USE MODE_GRIDTYPE_LONLATVAL
 USE MODD_POINT_OVERLAY
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -53,6 +54,7 @@ INTEGER                           :: ILAMBERT ! Lambert type
 REAL, DIMENSION(:), ALLOCATABLE   :: ZX       ! X Lambert   coordinate
 REAL, DIMENSION(:), ALLOCATABLE   :: ZY       ! Y Lambert   coordinate
 !
+INTEGER                           :: IVAR
 INTEGER                           :: IL       ! Grid dimension
 INTEGER                           :: JL       ! loop counter in lambert grid
 INTEGER                           :: JI       ! loop counter on input points
@@ -115,40 +117,48 @@ KINDEX(:)=0.
 DO JI=1,SIZE(PLON)
 
   IF (     ZLON(JI)<XX_MIN .OR. ZLON(JI)>XX_MAX        &
-       .OR. PLAT(JI)<XY_MIN .OR. PLAT(JI)>XY_MAX ) THEN 
+        .OR. PLAT(JI)<XY_MIN .OR. PLAT(JI)>XY_MAX ) THEN  
      KINDEX(JI) = 0
     IF (KSSO/=0) THEN
       KISSOX(JI) = 0
       KISSOY(JI) = 0
     END IF
+    XNUM(JI)=0
     CYCLE
   END IF
-
-  DO JL=1,SIZE(XXLIM)
-  IF( ZLON(JI)> XXLIM(JL) .AND. ZLON(JI) < XXLIM(JL)+XDX(JL)   &
-      .AND. PLAT(JI) > XYLIM(JL) .AND. PLAT(JI) < XYLIM(JL)+XDY(JL) ) THEN 
-     !XNUM0 must reach the value of XNUM which is this of previous point in this location
-     IF (XNUM(JI)/=XNUM0(JI)) THEN
-       XNUM0(JI)=XNUM0(JI)+1
-       CYCLE
-     ENDIF
 !
-     KINDEX(JI) = JL
-     XNUM(JI)=XNUM(JI)+1
+  IVAR=XNUM(JI)
+!
+  IF (IVAR.NE.0) THEN
+          
+    DO JL=IVAR,SIZE(XXLIM)
+      IF( ZLON(JI)> XXLIM(JL) .AND. ZLON(JI) < XXLIM(JL)+XDX(JL)   &
+       .AND. PLAT(JI) > XYLIM(JL) .AND. PLAT(JI) < XYLIM(JL)+XDY(JL) ) THEN  
+!
+        KINDEX(JI) = JL
+        IVAR = JL+1
 !
 !*    6.     Localisation of the data points in the subgrid of this mesh
 !            -----------------------------------------------------------
 !
-         IF (KSSO/=0) THEN
-           KISSOX(JI) = 1 + INT( FLOAT(KSSO) *             &
-                          (ZLON(JI)-XXLIM(KINDEX(JI)))/XDX(KINDEX(JI)) ) 
-           KISSOY(JI) = 1 + INT( FLOAT(KSSO) *             &
-                          (PLAT(JI)-XYLIM(KINDEX(JI)))/XDY(KINDEX(JI)) ) 
-         END IF
-     CYCLE
-  ENDIF
- ENDDO
+        IF (KSSO/=0) THEN
+          KISSOX(JI) = 1 + INT( FLOAT(KSSO) *             &
+                           (ZLON(JI)-XXLIM(KINDEX(JI)))/XDX(KINDEX(JI)) )  
+          KISSOY(JI) = 1 + INT( FLOAT(KSSO) *             &
+                           (PLAT(JI)-XYLIM(KINDEX(JI)))/XDY(KINDEX(JI)) )  
+        END IF
+        EXIT
+      ENDIF
+    ENDDO
 
+    IF (IVAR.NE.XNUM(JI)) THEN
+      XNUM(JI)=IVAR
+    ELSE
+      XNUM(JI)=0
+    ENDIF
+ 
+  ENDIF 
+    
 END DO
 !
 !-------------------------------------------------------------------------------

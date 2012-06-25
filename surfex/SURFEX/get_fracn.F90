@@ -1,22 +1,4 @@
-!     #######################
-      MODULE MODI_GET_FRAC_n
-!     #######################
-INTERFACE
-      SUBROUTINE GET_FRAC_n(HPROGRAM,KI,PSEA,PWATER,PNATURE,PTOWN)
-!
-CHARACTER(LEN=6),     INTENT(IN)            :: HPROGRAM
-INTEGER,              INTENT(IN)            :: KI      ! number of points
-REAL, DIMENSION(KI),  INTENT(OUT)           :: PSEA    ! sea    fraction
-REAL, DIMENSION(KI),  INTENT(OUT)           :: PWATER  ! water  fraction
-REAL, DIMENSION(KI),  INTENT(OUT)           :: PNATURE ! nature fraction
-REAL, DIMENSION(KI),  INTENT(OUT)           :: PTOWN   ! town   fraction
-!
-END SUBROUTINE GET_FRAC_n
-!
-END INTERFACE
-END MODULE MODI_GET_FRAC_n
-!
-!     ########################################
+!     #########
       SUBROUTINE GET_FRAC_n(HPROGRAM,KI,PSEA,PWATER,PNATURE,PTOWN)
 !     ########################################
 !
@@ -55,8 +37,11 @@ USE MODI_GET_LUOUT
 !
 USE MODD_SURF_ATM_n,     ONLY : XSEA, XWATER, XNATURE, XTOWN
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -78,7 +63,7 @@ INTEGER :: ILUOUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODI_GET_FRAC_N:GET_FRAC_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_FRAC_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -93,7 +78,7 @@ ELSE
   PWATER  = XWATER
   PTOWN   = XTOWN
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_GET_FRAC_N:GET_FRAC_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GET_FRAC_N',1,ZHOOK_HANDLE)
 !
 !==============================================================================
 !

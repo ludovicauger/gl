@@ -1,20 +1,4 @@
-!     #######################
-      MODULE MODI_PGD_NATURE
-!     #######################
-INTERFACE
-      SUBROUTINE PGD_NATURE(HPROGRAM,OECOCLIMAP)
-!
-!
-CHARACTER(LEN=6), INTENT(IN)  :: HPROGRAM   ! program calling surf. schemes
-LOGICAL,          INTENT(IN)  :: OECOCLIMAP ! T if parameters are computed with ecoclimap
-!                                           ! F if all parameters must be specified
-!
-END SUBROUTINE PGD_NATURE
-!
-END INTERFACE
-END MODULE MODI_PGD_NATURE
-!
-!     #############################################################
+!     #########
       SUBROUTINE PGD_NATURE(HPROGRAM,OECOCLIMAP)
 !     #############################################################
 !
@@ -52,6 +36,7 @@ END MODULE MODI_PGD_NATURE
 USE MODD_SURF_ATM_n, ONLY : CNATURE
 !
 USE MODI_PGD_ISBA
+USE MODI_PGD_TSZ0_PAR
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -76,17 +61,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       2.     Selection of surface scheme
 !               ---------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_NATURE:PGD_NATURE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_NATURE',0,ZHOOK_HANDLE)
 IF (CNATURE=='NONE  ') THEN
-  IF (LHOOK) CALL DR_HOOK('MODI_PGD_NATURE:PGD_NATURE',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('PGD_NATURE',1,ZHOOK_HANDLE)
   RETURN
 ELSE IF (CNATURE=='FLUX  ') THEN
-  IF (LHOOK) CALL DR_HOOK('MODI_PGD_NATURE:PGD_NATURE',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('PGD_NATURE',1,ZHOOK_HANDLE)
   RETURN
 ELSE IF (CNATURE=='ISBA  ' .OR. CNATURE=='TSZ0') THEN
   CALL PGD_ISBA(HPROGRAM,OECOCLIMAP)
+  IF (CNATURE=='TSZ0') CALL PGD_TSZ0_PAR(HPROGRAM)
 END IF
-IF (LHOOK) CALL DR_HOOK('MODI_PGD_NATURE:PGD_NATURE',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PGD_NATURE',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

@@ -1,16 +1,4 @@
-!     ##########################
-      MODULE MODI_WRITE_DIAG_SEB_TEB_n
-!     ##########################
-INTERFACE
-      SUBROUTINE WRITE_DIAG_SEB_TEB_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-END SUBROUTINE WRITE_DIAG_SEB_TEB_n
-!
-END INTERFACE
-END MODULE MODI_WRITE_DIAG_SEB_TEB_n
-!
-!     #################################
+!     #########
       SUBROUTINE WRITE_DIAG_SEB_TEB_n(HPROGRAM)
 !     #################################
 !
@@ -42,19 +30,20 @@ END MODULE MODI_WRITE_DIAG_SEB_TEB_n
 !              ------------
 !
 USE MODD_DIAG_TEB_n,ONLY : N2M, LSURF_BUDGET, LRAD_BUDGET,          &
-                            LCOEF, LSURF_VARS,                       &
-                            XRN, XH, XLE, XGFLUX,                    &
-                            XRI, XCD, XCH, XCE, XZ0, XZ0H,           &
-                            XT2M, XQ2M, XHU2M,                       &
-                            XZON10M, XMER10M, XQS,                   &
-                            XSWD, XSWU, XSWBD, XSWBU,                &
-                            XLWD, XLWU, XFMU, XFMV 
+                             LCOEF, LSURF_VARS,                       &
+                             XRN, XH, XLE, XGFLUX,                    &
+                             XRI, XCD, XCH, XCE, XZ0, XZ0H,           &
+                             XT2M, XQ2M, XHU2M,                       &
+                             XZON10M, XMER10M, XQS,                   &
+                             XSWD, XSWU, XSWBD, XSWBU,                &
+                             XLWD, XLWU, XFMU, XFMV  
                            
 USE MODD_CH_TEB_n,  ONLY : XDEP, CCH_DRY_DEP, CCH_NAMES, NBEQ 
 !
 USE MODI_INIT_IO_SURF_n
 USE MODI_WRITE_SURF
 USE MODI_END_IO_SURF_n
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -80,7 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !         Initialisation for IO
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_SEB_TEB_N:WRITE_DIAG_SEB_TEB_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SEB_TEB_N',0,ZHOOK_HANDLE)
 CALL INIT_IO_SURF_n(HPROGRAM,'TOWN  ','TEB   ','WRITE')
 !
 !
@@ -269,7 +258,7 @@ ENDIF
 !         End of IO
 !
 CALL END_IO_SURF_n(HPROGRAM)
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_SEB_TEB_N:WRITE_DIAG_SEB_TEB_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SEB_TEB_N',1,ZHOOK_HANDLE)
 !
 !
 END SUBROUTINE WRITE_DIAG_SEB_TEB_n

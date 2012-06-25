@@ -1,20 +1,4 @@
-!     ################################
-      MODULE MODI_INTERPOL_SST_MTH
-!     ################################
-INTERFACE
-      SUBROUTINE INTERPOL_SST_MTH(KYEAR,KMONTH,KDAY,PSST)
-!
-INTEGER, INTENT(IN ) :: KYEAR  ! year of date
-INTEGER, INTENT(IN ) :: KMONTH ! month of date
-INTEGER, INTENT(IN ) :: KDAY   ! day of date
-!
-REAL, DIMENSION(:), INTENT(OUT) :: PSST   ! Sea surface temperature at time t 
-!
-END SUBROUTINE INTERPOL_SST_MTH
-END INTERFACE
-END MODULE MODI_INTERPOL_SST_MTH
-!
-!     #######################################################
+!     #########
       SUBROUTINE INTERPOL_SST_MTH(KYEAR,KMONTH,KDAY,PSST)
 !     #######################################################
 !
@@ -54,6 +38,7 @@ USE MODD_SEAFLUX_n,  ONLY : XSST_MTH, CINTERPOL_SST
 !
 USE MODI_INTERPOL_QUADRA
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -80,7 +65,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.    Number of days in a month
 !              -------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_SST_MTH:INTERPOL_SST_MTH',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INTERPOL_SST_MTH',0,ZHOOK_HANDLE)
 SELECT CASE (KMONTH)
     CASE(4,6,9,11)
       INDAYS=30
@@ -113,7 +98,7 @@ ELSE
   IMTH3=KMONTH+2
   CALL INTERPOL_QUADRA(ZDAT,ZNDAT,XSST_MTH(:,IMTH1),XSST_MTH(:,IMTH2),XSST_MTH(:,IMTH3),PSST)
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_SST_MTH:INTERPOL_SST_MTH',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INTERPOL_SST_MTH',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

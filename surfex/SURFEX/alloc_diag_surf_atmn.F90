@@ -20,34 +20,32 @@ USE MODD_SURF_ATM_n,     ONLY : NSIZE_FULL, TTIME
 USE MODD_DATA_COVER_PAR, ONLY : NTILESFC
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_DIAG_SURF_ATM_n,ONLY : XRN_TILE, XH_TILE, XLE_TILE, XGFLUX_TILE,         &
-                                 XLEI_TILE, XRI_TILE, XCD_TILE, XCH_TILE, XCE_TILE,&
-                                 XT2M_TILE, XTS_TILE, XQ2M_TILE, XHU2M_TILE,       &
-                                 XZON10M_TILE, XMER10M_TILE,                       &
-                                 XZ0_TILE, XZ0H_TILE, XT2M_MIN_TILE, XT2M_MAX_TILE,&
-                                 XSWD_TILE, XSWU_TILE, XSWBD_TILE, XSWBU_TILE,     &
-                                 XLWD_TILE,XLWU_TILE, XFMU_TILE, XFMV_TILE,        &
-                                 XAVG_RN, XAVG_H, XAVG_LE, XAVG_LEI,XAVG_GFLUX,    &
-                                 XAVG_LEIC, XAVG_RI, XAVG_CD, XAVG_CH, XAVG_CE,    &
-                                 XAVG_T2M, XAVG_TS, XAVG_Q2M, XAVG_HU2M,           &
-                                 XAVG_ZON10M, XAVG_MER10M,                         &
-                                 XAVG_T2M_MIN_ZS,XAVG_Q2M_MIN_ZS,XAVG_HU2M_MIN_ZS, &
-                                 XPS,XRHOA, XDIAG_TRAD, XDIAG_EMIS,                &
-                                 XAVG_Z0, XAVG_Z0H, XDIAG_UREF, XDIAG_ZREF,        &
-                                 XAVG_SWD, XAVG_SWU, XAVG_LWD, XAVG_LWU,           &
-                                 XAVG_SWBD, XAVG_SWBU, XAVG_FMU, XAVG_FMV,         &
-                                 TIME_BUDGETC, LSURF_BUDGETC, LRESET_BUDGETC,      &
-                                 LREAD_BUDGETC, XAVG_RNC, XAVG_HC, XAVG_LEC,       &
-                                 XAVG_GFLUXC, XAVG_SWDC, XAVG_SWUC, XAVG_LWDC,     &
-                                 XAVG_LWUC, XAVG_FMUC, XAVG_FMVC, XRNC_TILE,       &
-                                 XHC_TILE, XLEC_TILE, XGFLUXC_TILE, XSWDC_TILE,    &
-                                 XSWUC_TILE, XLWDC_TILE, XLWUC_TILE, XFMUC_TILE,   &
-                                 XFMVC_TILE, XAVG_T2M_MIN, XAVG_T2M_MAX,           &
-                                 XLEIC_TILE, XHU2M_MIN_TILE, XAVG_HU2M_MIN,        &
-                                 XHU2M_MAX_TILE, XAVG_HU2M_MAX, XWIND10M_TILE,     &
-                                 XAVG_WIND10M, XWIND10M_MAX_TILE, XAVG_WIND10M_MAX,&
-                                 XAVG_SWBD, XAVG_SWBU, XAVG_FMU, XAVG_FMV,         &
-                                 XSSO_FMU, XSSO_FMV                             
-
+                                XLEI_TILE, XRI_TILE, XCD_TILE, XCH_TILE, XCE_TILE,&
+                                XT2M_TILE, XTS_TILE, XQ2M_TILE, XHU2M_TILE,       &
+                                XZON10M_TILE, XMER10M_TILE, XQS_TILE,             &
+                                XZ0_TILE, XZ0H_TILE, XT2M_MIN_TILE, XT2M_MAX_TILE,&
+                                XSWD_TILE, XSWU_TILE, XSWBD_TILE, XSWBU_TILE,     &
+                                XLWD_TILE,XLWU_TILE, XFMU_TILE, XFMV_TILE,        &
+                                XAVG_RN, XAVG_H, XAVG_LE, XAVG_LEI,XAVG_GFLUX,    &
+                                XAVG_LEIC, XAVG_RI, XAVG_CD, XAVG_CH, XAVG_CE,    &
+                                XAVG_T2M, XAVG_TS, XAVG_Q2M, XAVG_HU2M,           &
+                                XAVG_ZON10M, XAVG_MER10M,                         &
+                                XAVG_T2M_MIN_ZS,XAVG_Q2M_MIN_ZS,XAVG_HU2M_MIN_ZS, &
+                                XPS,XRHOA, XDIAG_TRAD, XDIAG_EMIS, XAVG_QS,       &
+                                XAVG_Z0, XAVG_Z0H, XDIAG_UREF, XDIAG_ZREF,        &
+                                XAVG_SWD, XAVG_SWU, XAVG_LWD, XAVG_LWU,           &
+                                XAVG_SWBD, XAVG_SWBU, XAVG_FMU, XAVG_FMV,         &
+                                XSSO_FMU, XSSO_FMV,                               &
+                                TIME_BUDGETC, LSURF_BUDGETC, LRESET_BUDGETC,      &
+                                LREAD_BUDGETC, XAVG_RNC, XAVG_HC, XAVG_LEC,       &
+                                XAVG_GFLUXC, XAVG_SWDC, XAVG_SWUC, XAVG_LWDC,     &
+                                XAVG_LWUC, XAVG_FMUC, XAVG_FMVC, XRNC_TILE,       &
+                                XHC_TILE, XLEC_TILE, XGFLUXC_TILE, XSWDC_TILE,    &
+                                XSWUC_TILE, XLWDC_TILE, XLWUC_TILE, XFMUC_TILE,   &
+                                XFMVC_TILE, XAVG_T2M_MIN, XAVG_T2M_MAX,           &
+                                XLEIC_TILE, XHU2M_MIN_TILE, XAVG_HU2M_MIN,        &
+                                XHU2M_MAX_TILE, XAVG_HU2M_MAX, XWIND10M_TILE,     &
+                                XAVG_WIND10M, XWIND10M_MAX_TILE, XAVG_WIND10M_MAX
 
 !
 USE MODI_READ_SURF
@@ -94,6 +92,7 @@ ALLOCATE(XHU2M_MIN_TILE(NSIZE_FULL,NTILESFC))
 ALLOCATE(XHU2M_MAX_TILE(NSIZE_FULL,NTILESFC))
 ALLOCATE(XZON10M_TILE (NSIZE_FULL,NTILESFC))
 ALLOCATE(XMER10M_TILE (NSIZE_FULL,NTILESFC))
+ALLOCATE(XQS_TILE     (NSIZE_FULL,NTILESFC))
 ALLOCATE(XZ0_TILE     (NSIZE_FULL,NTILESFC))
 ALLOCATE(XZ0H_TILE    (NSIZE_FULL,NTILESFC))
 ALLOCATE(XSWD_TILE    (NSIZE_FULL,NTILESFC))
@@ -165,6 +164,7 @@ ALLOCATE(XAVG_Q2M_MIN_ZS    (NSIZE_FULL))
 ALLOCATE(XAVG_HU2M_MIN_ZS   (NSIZE_FULL))
 ALLOCATE(XPS                (NSIZE_FULL))
 ALLOCATE(XRHOA              (NSIZE_FULL))
+ALLOCATE(XAVG_QS     (NSIZE_FULL))
 ALLOCATE(XAVG_Z0     (NSIZE_FULL))
 ALLOCATE(XAVG_Z0H    (NSIZE_FULL))
 ALLOCATE(XAVG_SWD    (NSIZE_FULL))
@@ -209,6 +209,7 @@ XAVG_Q2M_MIN_ZS     = XUNDEF
 XAVG_HU2M_MIN_ZS    = XUNDEF
 XPS                 = XUNDEF
 XRHOA               = XUNDEF
+XAVG_QS      = XUNDEF
 XAVG_Z0      = XUNDEF
 XAVG_Z0H     = XUNDEF
 XAVG_SWD     = XUNDEF

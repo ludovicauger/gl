@@ -1,16 +1,4 @@
-!     ##########################
-      MODULE MODI_WRITE_DIAG_SEB_FLAKE_n
-!     ##########################
-INTERFACE
-      SUBROUTINE WRITE_DIAG_SEB_FLAKE_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-END SUBROUTINE WRITE_DIAG_SEB_FLAKE_n
-!
-END INTERFACE
-END MODULE MODI_WRITE_DIAG_SEB_FLAKE_n
-!
-!     #################################
+!     #########
       SUBROUTINE WRITE_DIAG_SEB_FLAKE_n(HPROGRAM)
 !     #################################
 !
@@ -41,18 +29,19 @@ END MODULE MODI_WRITE_DIAG_SEB_FLAKE_n
 !              ------------
 !
 USE MODD_DIAG_FLAKE_n,  ONLY : N2M, LSURF_BUDGET, LRAD_BUDGET,  LCOEF,   &
-                                LSURF_VARS, XRN, XH, XLE, XLEI, XGFLUX,   &
-                                XRI, XCD, XCH, XCE, XZ0, XZ0H,            &
-                                XT2M, XQ2M, XHU2M,                        &
-                                XZON10M, XMER10M, XQS,                    &
-                                XSWD, XSWU, XLWD, XLWU, XSWBD, XSWBU,     &
-                                XFMU, XFMV 
+                                 LSURF_VARS, XRN, XH, XLE, XLEI, XGFLUX,   &
+                                 XRI, XCD, XCH, XCE, XZ0, XZ0H,            &
+                                 XT2M, XQ2M, XHU2M,                        &
+                                 XZON10M, XMER10M, XQS,                    &
+                                 XSWD, XSWU, XLWD, XLWU, XSWBD, XSWBU,     &
+                                 XFMU, XFMV  
 
 USE MODD_CH_WATFLUX_n,  ONLY : XDEP, CCH_DRY_DEP, CCH_NAMES, NBEQ
 !
 USE MODI_INIT_IO_SURF_n
 USE MODI_WRITE_SURF
 USE MODI_END_IO_SURF_n
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -78,7 +67,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !         Initialisation for IO
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_SEB_FLAKE_N:WRITE_DIAG_SEB_FLAKE_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SEB_FLAKE_N',0,ZHOOK_HANDLE)
 CALL INIT_IO_SURF_n(HPROGRAM,'WATER ','FLAKE ','WRITE')
 !
 !
@@ -271,7 +260,7 @@ ENDIF
 !         End of IO
 !
 CALL END_IO_SURF_n(HPROGRAM)
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_SEB_FLAKE_N:WRITE_DIAG_SEB_FLAKE_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SEB_FLAKE_N',1,ZHOOK_HANDLE)
 !
 !
 END SUBROUTINE WRITE_DIAG_SEB_FLAKE_n

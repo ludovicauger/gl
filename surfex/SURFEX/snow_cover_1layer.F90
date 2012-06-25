@@ -1,99 +1,14 @@
-    MODULE MODI_SNOW_COVER_1LAYER
-!
-!
-!
-INTERFACE
-!
-!
+!     #########
     SUBROUTINE SNOW_COVER_1LAYER(PTSTEP, PANSMIN, PANSMAX, PTODRY,         &
-                                  PRHOSMIN, PRHOSMAX, PRHOFOLD, OALL_MELT,  &
-                                  PDRAIN_TIME, PWCRN, PZ0SN, PZ0HSN,        &
-                                  PTSNOW, PASNOW, PRSNOW, PWSNOW, PTS_SNOW, &
-                                  PESNOW,                                   &
-                                  PTG, PABS_SW, PLW1, PLW2,                 &
-                                  PTA, PQA, PVMOD, PPS, PRHOA, PSR,         &
-                                  PZREF, PUREF,                             &
-                                  PRNSNOW, PHSNOW, PLESNOW, PGSNOW, PMELT,  &
-                                  PDQS_SNOW, PABS_LW                        ) 
-!
-!
-!*      0.1    declarations of arguments 
-!
-!
-REAL,                 INTENT(IN)    :: PTSTEP   ! time step
-REAL,                 INTENT(IN)    :: PANSMIN  ! minimum snow albedo
-REAL,                 INTENT(IN)    :: PANSMAX  ! maximum snow albedo
-REAL,                 INTENT(IN)    :: PTODRY   ! snow albedo decreasing constant
-REAL,                 INTENT(IN)    :: PRHOSMIN ! minimum snow density
-REAL,                 INTENT(IN)    :: PRHOSMAX ! maximum snow density
-REAL,                 INTENT(IN)    :: PRHOFOLD ! snow density increasing constant
-LOGICAL,              INTENT(IN)    :: OALL_MELT! T --> all snow runs off if
-                                                ! lower surf. temperature is
-                                                ! positive
-REAL,                 INTENT(IN)    :: PDRAIN_TIME ! drainage folding time (days)
-REAL,                 INTENT(IN)    :: PWCRN    ! critical snow amount necessary
-                                                ! to cover the considered surface
-REAL,                 INTENT(IN)    :: PZ0SN    ! snow roughness length for momentum
-REAL,                 INTENT(IN)    :: PZ0HSN   ! snow roughness length for heat
-REAL, DIMENSION(:), INTENT(INOUT) :: PWSNOW   ! snow reservoir (kg/m2)
-REAL, DIMENSION(:), INTENT(INOUT) :: PTSNOW   ! snow temperature
-REAL, DIMENSION(:), INTENT(INOUT) :: PASNOW   ! snow albedo
-REAL, DIMENSION(:), INTENT(INOUT) :: PRSNOW   ! snow density
-REAL, DIMENSION(:), INTENT(INOUT) :: PTS_SNOW ! snow surface temperature
-REAL, DIMENSION(:), INTENT(INOUT) :: PESNOW   ! snow emissivity
-REAL, DIMENSION(:), INTENT(IN)    :: PTG      ! underlying ground temperature
-REAL, DIMENSION(:), INTENT(IN)    :: PABS_SW  ! absorbed SW energy (Wm-2)
-REAL, DIMENSION(:), INTENT(IN)    :: PLW1     ! LW coef independant of TSNOW
-                                              ! (Wm-2)     usually equal to:
-                                              !      emis_snow * LW_down
-                                              !
-REAL, DIMENSION(:), INTENT(IN)    :: PLW2     ! LW coef dependant   of TSNOW
-                                              ! (Wm-2 K-4) usually equal to:
-                                              ! -1 * emis_snow * stefan_constant
-                                              !
-REAL, DIMENSION(:), INTENT(IN)    :: PTA      ! temperature at the lowest level
-REAL, DIMENSION(:), INTENT(IN)    :: PQA      ! specific humidity
-                                                ! at the lowest level
-REAL, DIMENSION(:), INTENT(IN)    :: PVMOD    ! module of the horizontal wind
-REAL, DIMENSION(:), INTENT(IN)    :: PPS      ! pressure at the surface
-REAL, DIMENSION(:), INTENT(IN)    :: PRHOA    ! air density
-                                                ! at the lowest level
-REAL, DIMENSION(:), INTENT(IN)    :: PSR      ! snow rate
-REAL, DIMENSION(:), INTENT(IN)    :: PZREF    ! reference height of the first
-                                              ! atmospheric level (temperature)
-REAL, DIMENSION(:), INTENT(IN)    :: PUREF    ! reference height of the first
-                                              ! atmospheric level (wind)
-REAL, DIMENSION(:), INTENT(OUT)   :: PRNSNOW  ! net radiation over snow
-REAL, DIMENSION(:), INTENT(OUT)   :: PHSNOW   ! sensible heat flux over snow
-REAL, DIMENSION(:), INTENT(OUT)   :: PLESNOW  ! latent heat flux over snow
-REAL, DIMENSION(:), INTENT(OUT)   :: PGSNOW   ! flux under the snow
-REAL, DIMENSION(:), INTENT(OUT)   :: PMELT    ! snow melting rate (kg/m2/s)
-REAL, DIMENSION(:), INTENT(OUT)   :: PDQS_SNOW! heat storage inside snow
-REAL, DIMENSION(:), INTENT(OUT)   :: PABS_LW ! absorbed LW rad by snow (W/m2)
-!
-!
-END SUBROUTINE SNOW_COVER_1LAYER
-!
-!
-! 
-END INTERFACE
-!
-!
-!
-END MODULE MODI_SNOW_COVER_1LAYER
-!
-!
-!   ##########################################################################
-    SUBROUTINE SNOW_COVER_1LAYER(PTSTEP, PANSMIN, PANSMAX, PTODRY,         &
-                                  PRHOSMIN, PRHOSMAX, PRHOFOLD, OALL_MELT,  &
-                                  PDRAIN_TIME, PWCRN, PZ0SN, PZ0HSN,        &
-                                  PTSNOW, PASNOW, PRSNOW, PWSNOW, PTS_SNOW, &
-                                  PESNOW,                                   &
-                                  PTG,PABS_SW, PLW1, PLW2,                  &
-                                  PTA, PQA, PVMOD, PPS, PRHOA, PSR,         &
-                                  PZREF, PUREF,                             &
-                                  PRNSNOW, PHSNOW, PLESNOW, PGSNOW, PMELT,  &
-                                  PDQS_SNOW, PABS_LW                        ) 
+                                   PRHOSMIN, PRHOSMAX, PRHOFOLD, OALL_MELT,  &
+                                   PDRAIN_TIME, PWCRN, PZ0SN, PZ0HSN,        &
+                                   PTSNOW, PASNOW, PRSNOW, PWSNOW, PTS_SNOW, &
+                                   PESNOW,                                   &
+                                   PTG,PABS_SW, PLW1, PLW2,                  &
+                                   PTA, PQA, PVMOD, PPS, PRHOA, PSR,         &
+                                   PZREF, PUREF,                             &
+                                   PRNSNOW, PHSNOW, PLESNOW, PGSNOW, PMELT,  &
+                                   PDQS_SNOW, PABS_LW                        )  
 !   ##########################################################################
 !
 !!****  *SNOW_COVER_1LAYER*  
@@ -135,7 +50,6 @@ END MODULE MODI_SNOW_COVER_1LAYER
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    08/09/98 
-!!      R. El Khatib 18-Jan-2011 portability fix (where / end where statements)
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -149,6 +63,7 @@ USE MODE_THERMOS
 !
 USE MODI_SURFACE_RI
 USE MODI_SURFACE_AERO_COND
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -267,7 +182,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW_COVER_1LAYER:SNOW_COVER_1LAYER',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW_COVER_1LAYER',0,ZHOOK_HANDLE)
 ZB(:)=0.
 ZY(:)=0.
 ZMELT  (:) = 0.
@@ -382,7 +297,7 @@ ZQSAT(:) = QSATI(ZTS_SNOW(:), PPS(:) )
 !* computation occurs where snow is and/or falls.
 !
 CALL SURFACE_RI(ZTS_SNOW, ZQSAT, ZEXNS, ZEXNA, PTA, PQA, &
-                 PZREF, PUREF, ZDIRCOSZW, PVMOD, ZRI      ) 
+                  PZREF, PUREF, ZDIRCOSZW, PVMOD, ZRI      )  
 !
 !*      1.2.4  Aerodynamical conductance
 !              -------------------------
@@ -433,9 +348,7 @@ ENDDO
 !*      3.5    dqsat/ dT (Tsnow)
 !              -----------------
 !
-WHERE (GSNOWMASK(:) .AND. ZWSNOW(:)>=ZWSNOW_MIN)
-  ZDQSAT(:) = DQSATI(ZTS_SNOW(:), PPS(:), ZQSAT(:) )
-END WHERE
+WHERE (GSNOWMASK(:) .AND. ZWSNOW(:)>=ZWSNOW_MIN)  ZDQSAT(:) = DQSATI(ZTS_SNOW(:), PPS(:), ZQSAT(:) )
 !
 !*      3.1    coefficients from Temperature tendency
 !              --------------------------------------
@@ -545,9 +458,7 @@ PMELT(:) = ZMELT(:) * ZSNOW_D(:)
 !*      5.3    qsat (Tsnow)
 !              ------------
 !
-WHERE (GFLUXMASK(:))
-  ZQSAT(:) = QSATI(PTSNOW(:) , PPS(:) )
-END WHERE
+WHERE (GFLUXMASK(:))  ZQSAT(:) = QSATI(PTSNOW(:) , PPS(:) )
 !
 !*      5.1    net radiation (with Ts lin. extrapolation)
 !              -------------
@@ -659,11 +570,11 @@ DO JJ=1,JCOMPT_SNOW1
   IF (PMELT(JI) > 0. ) THEN
 !
     PASNOW(JI) = (PASNOW(JI)-PANSMIN)*EXP(-PRHOFOLD*PTSTEP/XDAY) + PANSMIN   &
-               + PSR(JI)*PTSTEP/PWCRN*PANSMAX 
+                + PSR(JI)*PTSTEP/PWCRN*PANSMAX  
 !
   ELSEIF (PMELT(JI)==0.) THEN 
     PASNOW(JI) = PASNOW(JI) - PTODRY*PTSTEP/XDAY                          &
-               + PSR(JI)*PTSTEP/PWCRN*PANSMAX 
+                + PSR(JI)*PTSTEP/PWCRN*PANSMAX  
 !
   ENDIF
 !
@@ -688,7 +599,7 @@ DO JJ = 1, JCOMPT_SNOW1
 !
     PRSNOW(JI) = (PRSNOW(JI)-PRHOSMAX)*EXP(-PRHOFOLD*PTSTEP/XDAY) + PRHOSMAX
     PRSNOW(JI) = ( (ZSR1(JI)-PSR(JI)*PTSTEP) * PRSNOW(JI)    &
-                 + (PSR(JI)*PTSTEP) * PRHOSMIN ) / ZSR1(JI) 
+                  + (PSR(JI)*PTSTEP) * PRHOSMIN ) / ZSR1(JI)  
   ENDIF
 !
 ENDDO
@@ -724,8 +635,8 @@ DO JJ=1,JCOMPT_SNOW3
     ZSR2(JI) = MIN( PWSNOW(JI) , PSR(JI) * PTSTEP )
 !
     PTSNOW(JI) =( ( PWSNOW(JI) - ZSR2(JI) ) *      PTSNOW(JI)        &
-             +                ZSR2(JI)   * MIN( PTA   (JI) ,XTT ))&
-               /(   PWSNOW(JI) ) 
+              +                ZSR2(JI)   * MIN( PTA   (JI) ,XTT ))&
+                /(   PWSNOW(JI) )  
   ENDIF
 !
 ENDDO
@@ -770,6 +681,7 @@ ELSEWHERE
   ZPEI_SNOW(:) = 0.
 END WHERE
 PDQS_SNOW(:) = (ZPEI_SNOW(:)-ZEI_SNOW(:))/PTSTEP
-IF (LHOOK) CALL DR_HOOK('MODI_SNOW_COVER_1LAYER:SNOW_COVER_1LAYER',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SNOW_COVER_1LAYER',1,ZHOOK_HANDLE)
+
 !------------------------------------------------------------------------------- !
 END SUBROUTINE SNOW_COVER_1LAYER

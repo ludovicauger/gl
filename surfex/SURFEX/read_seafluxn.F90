@@ -1,17 +1,4 @@
-!     ##########################
-      MODULE MODI_READ_SEAFLUX_n
-!     ##########################
-INTERFACE
-      SUBROUTINE READ_SEAFLUX_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
-!
-END SUBROUTINE READ_SEAFLUX_n
-!
-END INTERFACE
-END MODULE MODI_READ_SEAFLUX_n
-!
-!     #########################################
+!     #########
       SUBROUTINE READ_SEAFLUX_n(HPROGRAM)
 !     #########################################
 !
@@ -49,16 +36,16 @@ END MODULE MODI_READ_SEAFLUX_n
 !              ------------
 !
 USE MODD_SEAFLUX_n,      ONLY : XSST, XZ0, LINTERPOL_SST, &
-                                 CINTERPOL_SST, XSST_MTH, TTIME 
+                                  CINTERPOL_SST, XSST_MTH, TTIME  
 USE MODD_OCEAN_n,        ONLY : LMERCATOR
 !
-!
 USE MODI_READ_SURF
-USE MODI_READ_OCEAN_n
 USE MODI_INTERPOL_SST_MTH
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_GET_TYPE_DIM_n
 !
 IMPLICIT NONE
 !
@@ -85,7 +72,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* 1D physical dimension
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_SEAFLUX_N:READ_SEAFLUX_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_SEAFLUX_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_SEA'
 CALL GET_TYPE_DIM_n('SEA   ',ILU)
 !
@@ -132,7 +119,7 @@ ALLOCATE(XZ0(ILU))
 YRECFM='Z0SEA'
 XZ0(:) = 0.001
 CALL READ_SURF(HPROGRAM,YRECFM,XZ0(:),IRESP)
-IF (LHOOK) CALL DR_HOOK('MODI_READ_SEAFLUX_N:READ_SEAFLUX_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_SEAFLUX_N',1,ZHOOK_HANDLE)
 !
 !------------------------------------------------------------------------------
 END SUBROUTINE READ_SEAFLUX_n

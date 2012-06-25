@@ -1,16 +1,4 @@
-!     ##########################
-      MODULE MODI_WRITE_DIAG_SEB_SEAFLUX_n
-!     ##########################
-INTERFACE
-      SUBROUTINE WRITE_DIAG_SEB_SEAFLUX_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-END SUBROUTINE WRITE_DIAG_SEB_SEAFLUX_n
-!
-END INTERFACE
-END MODULE MODI_WRITE_DIAG_SEB_SEAFLUX_n
-!
-!     #################################
+!     #########
       SUBROUTINE WRITE_DIAG_SEB_SEAFLUX_n(HPROGRAM)
 !     #################################
 !
@@ -41,27 +29,28 @@ END MODULE MODI_WRITE_DIAG_SEB_SEAFLUX_n
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_DIAG_SURF_ATM_n,ONLY : LPROVAR_TO_DIAG
+USE MODD_DIAG_SURF_ATM_n,ONLY : LPROVAR_TO_DIAG, LRESET_BUDGETC
 !
 USE MODD_SEAFLUX_n,     ONLY : LINTERPOL_SST
 USE MODD_SURF_PAR,      ONLY : XUNDEF
 USE MODD_DIAG_SEAFLUX_n,ONLY : N2M, LRAD_BUDGET, LSURF_BUDGET,           &
-                                LCOEF, LSURF_VARS, XDIAG_SST,             &
-                                XRN, XH, XLE, XLEI, XGFLUX,               &
-                                XRI, XCD, XCH, XCE, XZ0, XZ0H,            &
-                                XT2M, XQ2M, XHU2M, XT2M_MIN, XT2M_MAX,    &
-                                XZON10M, XMER10M, XQS,                    &
-                                XSWD, XSWU, XLWD, XLWU, XSWBD, XSWBU,     &
-                                XFMU, XFMV, LSURF_BUDGETC,                &
-                                XRNC, XHC, XLEC, XLEIC, XGFLUXC, XSWDC,   &
-                                XSWUC, XLWDC, XLWUC, XFMUC, XFMVC,        &
-                                XHU2M_MIN, XHU2M_MAX, XWIND10M, XWIND10M_MAX 
+                                 LCOEF, LSURF_VARS, XDIAG_SST,             &
+                                 XRN, XH, XLE, XLEI, XGFLUX,               &
+                                 XRI, XCD, XCH, XCE, XZ0, XZ0H,            &
+                                 XT2M, XQ2M, XHU2M, XT2M_MIN, XT2M_MAX,    &
+                                 XZON10M, XMER10M, XQS,                    &
+                                 XSWD, XSWU, XLWD, XLWU, XSWBD, XSWBU,     &
+                                 XFMU, XFMV, LSURF_BUDGETC,                &
+                                 XRNC, XHC, XLEC, XLEIC, XGFLUXC, XSWDC,   &
+                                 XSWUC, XLWDC, XLWUC, XFMUC, XFMVC,        &
+                                 XHU2M_MIN, XHU2M_MAX, XWIND10M, XWIND10M_MAX  
 !                               
 USE MODD_CH_SEAFLUX_n,  ONLY : XDEP, CCH_DRY_DEP, CCH_NAMES, NBEQ
 !
 USE MODI_INIT_IO_SURF_n
 USE MODI_WRITE_SURF
 USE MODI_END_IO_SURF_n
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -88,7 +77,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !         Initialisation for IO
 !
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_SEB_SEAFLUX_N:WRITE_DIAG_SEB_SEAFLUX_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SEB_SEAFLUX_N',0,ZHOOK_HANDLE)
 CALL INIT_IO_SURF_n(HPROGRAM,'SEA   ','SEAFLX','WRITE')
 !
 !
@@ -212,7 +201,7 @@ YCOMMENT='X_Y_'//YRECFM//' (J/m2)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XGFLUXC(:),IRESP,HCOMMENT=YCOMMENT)
 !
-IF (LRAD_BUDGET) THEN
+IF (LRAD_BUDGET .OR. (LSURF_BUDGETC .AND. .NOT.LRESET_BUDGETC)) THEN
 !
    YRECFM='SWDC_SEA'
    YCOMMENT='X_Y_'//YRECFM//' (J/m2)'
@@ -391,7 +380,7 @@ ENDIF
 !         End of IO
 !
 CALL END_IO_SURF_n(HPROGRAM)
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_SEB_SEAFLUX_N:WRITE_DIAG_SEB_SEAFLUX_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SEB_SEAFLUX_N',1,ZHOOK_HANDLE)
 !
 !
 END SUBROUTINE WRITE_DIAG_SEB_SEAFLUX_n

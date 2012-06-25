@@ -25,6 +25,7 @@
 USE MODD_GET_MESH_INDEX_LONLAT_REG, ONLY : XLONLIM, XLATLIM, NLAT, NLON, XLON0
 USE MODE_GRIDTYPE_LONLAT_REG
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -69,7 +70,7 @@ IF (.NOT. ALLOCATED(XLATLIM)) THEN
 !            -----------------------------
 !
   CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,ZLONMIN,ZLONMAX, &
-                                ZLATMIN,ZLATMAX,NLON,NLAT  ) 
+                                 ZLATMIN,ZLATMAX,NLON,NLAT  )  
 !
 !----------------------------------------------------------------------------
 !
@@ -114,7 +115,7 @@ END IF
 !
 DO JL=1,SIZE(PLAT)
   IF (     ZLON(JL)<XLONLIM(1) .OR. ZLON(JL)>=XLONLIM(NLON+1) &
-       .OR. PLAT(JL)<XLATLIM(1) .OR. PLAT(JL)>=XLATLIM(NLAT+1) ) THEN 
+        .OR. PLAT(JL)<XLATLIM(1) .OR. PLAT(JL)>=XLATLIM(NLAT+1) ) THEN  
     KINDEX(JL) = 0
     IF (KSSO/=0) THEN
       KISSOX(JL) = 0

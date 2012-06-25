@@ -67,13 +67,15 @@ SUBROUTINE SUDYNA(KULOUT)
 !   K. Yessad (Nov 2009): prune lpc_old.
 !   K. Yessad (Dec 2009): LRWSDLW,LRWSDLR,LRWSDLG=T,T,T in NH model for LGWADV=F.
 !   F. Vana  22-Feb-2011: option L3DTURB
+!   K. Yessad (Nov 2011): introduce LRALTVDISP,LRPRSLTRJ,LCURVW,LRFRICISOTR
 ! End Modifications
 !------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0 , ONLY : LRUBC    ,LSLAG    ,LNHDYN   ,LTWOTL   ,LRPLANE
+USE YOMCT0 , ONLY : LRUBC    ,LSLAG    ,LNHDYN   ,LTWOTL   ,LRPLANE  ,&
+ & NPRINTLEV,LRFRIC   ,LVERCOR
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMLUN , ONLY : NULNAM
@@ -81,7 +83,8 @@ USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
  & LSLHD    ,LSLHD_W  ,LSLHD_T  ,LSLHD_SPD,LSLHD_SVD,LSLHD_OLD,&
  & LSLHD_STATIC       ,SLHDKMIN ,SLHDKMAX ,SLHDEPSH ,SLHDEPSV ,&
  & ND4SYS   ,LNHX     ,LNHXDER  ,LNH_PDVD ,LNH_GEOGW,LGWOPT1  ,&
- & LRWSDLW  ,LRWSDLR  ,LRWSDLR2 ,LRWSDLG  ,NGWADVSI, LSLDIA,L3DTURB
+ & LRWSDLW  ,LRWSDLR  ,LRWSDLR2 ,LRWSDLG  ,NGWADVSI, LSLDIA,L3DTURB,&
+ & LRALTVDISP,LRPRSLTRJ,LCURVW,LRFRICISOTR
 
 !------------------------------------------------------------------
 
@@ -151,6 +154,14 @@ LRWSDLG=.FALSE.
 LSLDIA=.FALSE.
 
 L3DTURB=.FALSE.
+LRALTVDISP=.FALSE.
+IF (LECMWF) THEN
+  LRPRSLTRJ=.TRUE.
+ELSE
+  LRPRSLTRJ=(NPRINTLEV > 0)
+ENDIF
+LCURVW=.FALSE.
+LRFRICISOTR=.FALSE.
 
 !     ------------------------------------------------------------------
 
@@ -163,9 +174,9 @@ CALL POSNAM(NULNAM,'NAMDYNA')
 READ(NULNAM,NAMDYNA)
 
 !*       2.2   Reset variables and test.
-!              If relevant, is the NH model a pressure departure + vertical
-!              divergence one or a Phi-gw one?
 
+! * If relevant, is the NH model a pressure departure + vertical
+!   divergence one or a Phi-gw one?
 IERR=0
 IF (LNHDYN) THEN
   IF ((NPDVAR == 3 .OR. NPDVAR == 4).AND. (NVDVAR == 5 .OR. NVDVAR == 6)) THEN
@@ -206,6 +217,22 @@ ELSE
   LSLHD_SVD = .FALSE.
   ND4SYS=1
   LGWOPT1=.FALSE.
+ENDIF
+
+! * Take account of W vec(V) curvature terms (deep-layer formulations)?
+IF (LVERCOR.OR.LRWSDLW) THEN
+  IF (.NOT.LSLAG) THEN
+    ! LCURVW should be T in this case (namelist value ignored).
+    LCURVW=.TRUE.
+  ENDIF 
+ELSE
+  ! LCURVW should be F in this case (namelist value ignored).
+  LCURVW=.FALSE.
+ENDIF
+
+! * Isotropic Rayleigh friction.
+IF (.NOT.LRFRIC) THEN
+  LRFRICISOTR=.FALSE.
 ENDIF
 
 !*       2.3   Provisional set up of model internal key LSLHD
@@ -352,6 +379,11 @@ IF (.NOT.(LSLAG.AND.LNHDYN.AND.(NVDVAR == 4)) .AND. (ND4SYS == 2)) THEN
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) '(LSLAG.AND.LNHDYN.AND.(NVDVAR == 4))=F: use ND4SYS=1.'
 ENDIF
+IF (.NOT.(ND4SYS == 1 .OR. ND4SYS == 2)) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' Allowed values for ND4SYS are 1 or 2.'
+ENDIF
 
 !* --- Tests on LVERTFE ---
 
@@ -412,6 +444,13 @@ IF( LSLDIA.AND.LRPLANE ) THEN
   WRITE(KULOUT,*) ' LSLDIA is not coded for LRPLANE=T.'
 ENDIF
 
+!* --- Tests on LRALTVDISP ---
+IF( LRALTVDISP.AND.(.NOT.LSLAG) ) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' LRALTVDISP must be F for Eulerian advection scheme.'
+ENDIF
+
 IF (IERR >= 1) THEN
   CALL FLUSH(KULOUT)
   CALL ABOR1(' SUDYNA: ABOR1 CALLED')
@@ -454,6 +493,10 @@ WRITE(UNIT=KULOUT,FMT='('' LRWSDLR2 = '',L2)') LRWSDLR2
 WRITE(UNIT=KULOUT,FMT='('' LRWSDLG = '',L2)') LRWSDLG
 WRITE(UNIT=KULOUT,FMT='('' LSLDIA = '',L2)') LSLDIA
 WRITE(UNIT=KULOUT,FMT='('' L3DTURB = '',L2)') L3DTURB
+WRITE(UNIT=KULOUT,FMT='('' LRALTVDISP = '',L2)') LRALTVDISP
+WRITE(UNIT=KULOUT,FMT='('' LRPRSLTRJ = '',L2)') LRPRSLTRJ
+WRITE(UNIT=KULOUT,FMT='('' LCURVW = '',L2)') LCURVW
+WRITE(UNIT=KULOUT,FMT='('' Rayleigh friction: LRFRICISOTR = '',L2)') LRFRICISOTR
 
 !     ------------------------------------------------------------------
 

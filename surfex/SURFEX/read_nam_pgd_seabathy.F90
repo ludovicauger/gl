@@ -1,28 +1,7 @@
-!     ########################
-      MODULE MODI_READ_NAM_PGD_SEABATHY
-!     ########################
-INTERFACE
+!     #########
       SUBROUTINE READ_NAM_PGD_SEABATHY(HPROGRAM, HSEABATHY,             &
-                                        HSEABATHYFILETYPE, HNCVARNAME,   &
-                                        PUNIF_SEABATHY) 
-CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM          ! Type of program
-CHARACTER(LEN=28),   INTENT(OUT)   :: HSEABATHY         ! file name for bathymetry
-CHARACTER(LEN=6),    INTENT(OUT)   :: HSEABATHYFILETYPE ! bathymetry data file type
-CHARACTER(LEN=28),   INTENT(OUT)   :: HNCVARNAME        ! variable to read in netcdf
-                                                        ! file
-REAL,                INTENT(OUT)   :: PUNIF_SEABATHY    ! uniform value of bathymetry
-!
-!
-!
-END SUBROUTINE READ_NAM_PGD_SEABATHY
-END INTERFACE
-END MODULE MODI_READ_NAM_PGD_SEABATHY
-!
-!
-!     ##############################################################
-      SUBROUTINE READ_NAM_PGD_SEABATHY(HPROGRAM, HSEABATHY,             &
-                                        HSEABATHYFILETYPE, HNCVARNAME,   &
-                                        PUNIF_SEABATHY) 
+                                         HSEABATHYFILETYPE, HNCVARNAME,   &
+                                         PUNIF_SEABATHY)  
 !     ##############################################################
 !
 !!**** *READ_NAM_PGD_SEABATHY* reads namelist for SEABATHY
@@ -61,7 +40,6 @@ END MODULE MODI_READ_NAM_PGD_SEABATHY
 USE MODD_SURF_PAR, ONLY : XUNDEF, NUNDEF
 !
 USE MODI_GET_LUOUT
-USE MODI_TEST_NAM_VAR_SURF
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 !
@@ -107,7 +85,7 @@ NAMELIST/NAM_SEABATHY/ YSEABATHY, YSEABATHYFILETYPE, YNCVARNAME, XUNIF_SEABATHY
 !*    1.      Initializations of defaults
 !             ---------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_NAM_PGD_SEABATHY:READ_NAM_PGD_SEABATHY',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_NAM_PGD_SEABATHY',0,ZHOOK_HANDLE)
 XUNIF_SEABATHY     = 300.
 YSEABATHY          = '                          '
 YSEABATHYFILETYPE  = '      '
@@ -133,7 +111,7 @@ HSEABATHY         = YSEABATHY         ! file name for bathymetry
 HSEABATHYFILETYPE = YSEABATHYFILETYPE ! bathymetry data file type
 HNCVARNAME        = YNCVARNAME        ! variable to read in netcdf
 PUNIF_SEABATHY    = XUNIF_SEABATHY    ! uniform value of bathymetry
-IF (LHOOK) CALL DR_HOOK('MODI_READ_NAM_PGD_SEABATHY:READ_NAM_PGD_SEABATHY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_NAM_PGD_SEABATHY',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

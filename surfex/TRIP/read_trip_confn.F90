@@ -1,17 +1,4 @@
-!     #############################
-      MODULE MODI_READ_TRIP_CONF_n
-!     #############################
-INTERFACE
-      SUBROUTINE READ_TRIP_CONF_n(HPROGRAM)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling TRIP
-!
-END SUBROUTINE READ_TRIP_CONF_n
-!
-END INTERFACE
-END MODULE MODI_READ_TRIP_CONF_n
-!
-!     #######################################################
+!     #########
       SUBROUTINE READ_TRIP_CONF_n(HPROGRAM)
 !     #######################################################
 !
@@ -46,7 +33,7 @@ END MODULE MODI_READ_TRIP_CONF_n
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODE_MODELN_SURFEX_HANDLER
+USE MODE_MODELN_TRIP_HANDLER
 !
 USE MODE_POS_SURF
 !
@@ -57,6 +44,7 @@ USE MODI_CLOSE_NAMELIST
 !
 USE MODD_READ_NAMELIST, ONLY : LNAM_READ
 USE MODN_TRIP_n
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -82,10 +70,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !* get output listing file logical unit
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_TRIP_CONF_N:READ_TRIP_CONF_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READ_TRIP_CONF_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
-IMI=GET_CURRENT_MODEL_INDEX_SURFEX()
+IMI=GET_CURRENT_MODEL_INDEX_TRIP()
 !
 IF (IMI.NE.-1 .AND. LNAM_READ) CALL INIT_NAM_TRIPn
 !
@@ -111,8 +99,8 @@ IF (LNAM_READ) THEN
 ENDIF
 !
 IF (IMI.NE.-1) CALL UPDATE_NAM_TRIPn
+IF (LHOOK) CALL DR_HOOK('READ_TRIP_CONF_N',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_TRIP_CONF_N:READ_TRIP_CONF_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

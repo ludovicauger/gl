@@ -1,18 +1,4 @@
-!     #############################
-      MODULE MODI_READ_PREP_ISBA_CARBON
-!     #############################
-INTERFACE
-      SUBROUTINE READ_PREP_ISBA_CARBON(HPROGRAM,HRESPSL)
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
-CHARACTER(LEN=3),  INTENT(OUT) :: HRESPSL  ! Soil respiration
-!
-END SUBROUTINE READ_PREP_ISBA_CARBON
-!
-END INTERFACE
-END MODULE MODI_READ_PREP_ISBA_CARBON
-!
-!     #######################################################
+!     #########
       SUBROUTINE READ_PREP_ISBA_CARBON(HPROGRAM,HRESPSL)
 !     #######################################################
 !
@@ -57,6 +43,7 @@ USE MODI_GET_LUOUT
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -75,12 +62,12 @@ CHARACTER(LEN=3),  INTENT(OUT) :: HRESPSL  ! Soil respiration
 LOGICAL           :: GFOUND         ! Return code when searching namelist
 INTEGER           :: ILUOUT         ! output file logical unit
 INTEGER           :: ILUNAM         ! namelist file logical unit
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !*       0.3  Declaration of namelists
 !             ------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 NAMELIST/NAM_PREP_ISBA_CARBON/CRESPSL
 !-------------------------------------------------------------------------------
@@ -88,11 +75,12 @@ NAMELIST/NAM_PREP_ISBA_CARBON/CRESPSL
 !* default
 !  -------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_ISBA_CARBON:READ_PREP_ISBA_CARBON',0,ZHOOK_HANDLE)
-CRESPSL = 'DEF'
+IF (LHOOK) CALL DR_HOOK('READ_PREP_ISBA_CARBON',0,ZHOOK_HANDLE)
 !
 IF (LNAM_READ) THEN
- !        
+ !   
+ CRESPSL = 'DEF'
+ ! 
  CALL GET_LUOUT(HPROGRAM,ILUOUT)
  CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
  !
@@ -109,8 +97,8 @@ IF (LNAM_READ) THEN
 ENDIF
 !
 HRESPSL = CRESPSL
+IF (LHOOK) CALL DR_HOOK('READ_PREP_ISBA_CARBON',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_ISBA_CARBON:READ_PREP_ISBA_CARBON',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE READ_PREP_ISBA_CARBON

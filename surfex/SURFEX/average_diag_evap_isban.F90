@@ -36,30 +36,29 @@ SUBROUTINE AVERAGE_DIAG_EVAP_ISBA_n
 !               ------------
 !
 USE MODD_ISBA_n,           ONLY : XPATCH, LGLACIER
-USE MODD_DIAG_EVAP_ISBA_n, ONLY : XRNC, XAVG_RNC, XHC, XAVG_HC,                &
-                                 XLEC, XAVG_LEC, XGFLUXC, XAVG_GFLUXC,          &
-                                 XLEIC, XAVG_LEIC,                              &
-                                 XLEG, XLEGC, XAVG_LEG, XAVG_LEGC,              &
-                                 XLEGI, XLEGIC, XAVG_LEGI, XAVG_LEGIC,          &
-                                 XLEV, XLEVC, XAVG_LEV, XAVG_LEVC,              &
-                                 XLES, XLESC, XAVG_LES, XAVG_LESC,              &
-                                 XLER, XLERC, XAVG_LER, XAVG_LERC,              &
-                                 XLETR, XLETRC, XAVG_LETR, XAVG_LETRC,          &
-                                 XEVAP, XEVAPC, XAVG_EVAP, XAVG_EVAPC,          &
-                                 XDRAIN, XDRAINC, XAVG_DRAIN, XAVG_DRAINC,      &
-                                 XRUNOFF, XRUNOFFC, XAVG_RUNOFF, XAVG_RUNOFFC,  &
-                                 XMELT, XMELTC, XAVG_MELT, XAVG_MELTC,          &
-                                 LSURF_EVAP_BUDGET, LSURF_BUDGETC,              &
-                                 XHORT, XHORTC, XAVG_HORT, XAVG_HORTC,          &
-                                 XDRIP, XDRIPC, XAVG_DRIP, XAVG_DRIPC,          &
-                                 XIFLOOD, XIFLOODC, XAVG_IFLOOD, XAVG_IFLOODC,   &
-                                 XPFLOOD, XPFLOODC, XAVG_PFLOOD, XAVG_PFLOODC,                                  &
-                                 XLE_FLOOD, XLE_FLOODC, XAVG_LE_FLOOD,          &
-                                 XAVG_LE_FLOODC, XLEI_FLOOD, XLEI_FLOODC,       &
-                                 XAVG_LEI_FLOOD, XAVG_LEI_FLOODC,               &
-                                 XICEFLUXC, XAVG_ICEFLUXC,                      &
-                                 XRRVEG, XRRVEGC, XAVG_RRVEG, XAVG_RRVEGC 
-
+USE MODD_DIAG_EVAP_ISBA_n, ONLY : XRNC, XAVG_RNC, XHC, XAVG_HC,                  &
+                                  XLEC, XAVG_LEC, XGFLUXC, XAVG_GFLUXC,          &
+                                  XLEIC, XAVG_LEIC,                              &
+                                  XLEG, XLEGC, XAVG_LEG, XAVG_LEGC,              &
+                                  XLEGI, XLEGIC, XAVG_LEGI, XAVG_LEGIC,          &
+                                  XLEV, XLEVC, XAVG_LEV, XAVG_LEVC,              &
+                                  XLES, XLESC, XAVG_LES, XAVG_LESC,              &
+                                  XLER, XLERC, XAVG_LER, XAVG_LERC,              &
+                                  XLETR, XLETRC, XAVG_LETR, XAVG_LETRC,          &
+                                  XEVAP, XEVAPC, XAVG_EVAP, XAVG_EVAPC,          &
+                                  XDRAIN, XDRAINC, XAVG_DRAIN, XAVG_DRAINC,      &
+                                  XRUNOFF, XRUNOFFC, XAVG_RUNOFF, XAVG_RUNOFFC,  &
+                                  XMELT, XMELTC, XAVG_MELT, XAVG_MELTC,          &
+                                  LSURF_EVAP_BUDGET, LSURF_BUDGETC,              &
+                                  XHORT, XHORTC, XAVG_HORT, XAVG_HORTC,          &
+                                  XDRIP, XDRIPC, XAVG_DRIP, XAVG_DRIPC,          &
+                                  XIFLOOD, XIFLOODC, XAVG_IFLOOD, XAVG_IFLOODC,  &
+                                  XPFLOOD, XPFLOODC, XAVG_PFLOOD, XAVG_PFLOODC,  &
+                                  XLE_FLOOD, XLE_FLOODC, XAVG_LE_FLOOD,          &
+                                  XAVG_LE_FLOODC, XLEI_FLOOD, XLEI_FLOODC,       &
+                                  XAVG_LEI_FLOOD, XAVG_LEI_FLOODC,               &
+                                  XICEFLUXC, XAVG_ICEFLUXC,                      &
+                                  XRRVEG, XRRVEGC, XAVG_RRVEG, XAVG_RRVEGC  
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -74,7 +73,7 @@ IMPLICIT NONE
 !
 INTEGER :: JPATCH ! tile loop counter
 INTEGER :: JJ
-REAL, DIMENSION(:), ALLOCATABLE :: ZSUMPATCH
+REAL, DIMENSION(SIZE(XPATCH,1)) :: ZSUMPATCH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
@@ -83,7 +82,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 IF (LHOOK) CALL DR_HOOK('AVERAGE_DIAG_EVAP_ISBA_N',0,ZHOOK_HANDLE)
-ALLOCATE(ZSUMPATCH(SIZE(XPATCH,1)))
 ZSUMPATCH(:) = 0.
 DO JPATCH=1,SIZE(XPATCH,2)
   ZSUMPATCH(:) = ZSUMPATCH(:) + XPATCH(:,JPATCH)
@@ -319,7 +317,6 @@ IF(LSURF_BUDGETC.AND.LGLACIER)THEN
 END IF
 !        
 !
-DEALLOCATE(ZSUMPATCH)
 IF (LHOOK) CALL DR_HOOK('AVERAGE_DIAG_EVAP_ISBA_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------

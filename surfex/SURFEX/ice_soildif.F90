@@ -1,54 +1,8 @@
-!     ######spl
-      MODULE MODI_ICE_SOILDIF
-!     #######################
-!
-!
-INTERFACE
-!
-!
-      SUBROUTINE ICE_SOILDIF(PTSTEP, PTAUICE, PKSFC_IVEG,                       &
-                           PSOILHCAPZ, PWSATZ, PMPOTSATZ, PBCOEFZ,               &
-                           PTG, PWGI, PWG, PDELTAT                               ) 
-                          
-!
-!
-!*      0.1    declarations of arguments
-!
-REAL, INTENT(IN)                    :: PTSTEP  ! Model time step (s)
-!
-REAL, DIMENSION(:), INTENT(IN)      :: PTAUICE, PKSFC_IVEG
-!                                      PKSFC_IVEG = effect of surface layer insolation on phase changes
-!                                                    Giard and Bazile (2000): non-dimensional
-!                                      PTAUICE    = soil phase change characteristic time scale (s)
-!
-REAL, DIMENSION(:,:), INTENT(IN)    :: PSOILHCAPZ, PWSATZ, PMPOTSATZ, PBCOEFZ, PDELTAT
-!                                      PSOILHCAPZ = soil heat capacity [J/(m3 K)]
-!                                      PWSATZ     = soil porosity (m3/m3)
-!                                      PMPOTSATZ  = matric potential at saturation (m)
-!                                      PBCOEFZ    = slope of the water retention curve (-)
-!                                      PDELTAT    = change in temperature over the time
-!                                                   step before adjustment owing to phase 
-!                                                   changes (K)
-!
-REAL, DIMENSION(:,:), INTENT(INOUT) :: PTG, PWGI, PWG
-!                                      PTG    = soil temperature (K)
-!                                      PWGI   = soil volumetric ice content (m3/m3)
-!                                      PWGI   = soil volumetric liquid water content (m3/m3)
-!
-!
-!
-END SUBROUTINE ICE_SOILDIF
-!
-!
-END INTERFACE
-!
-!
-!
-END MODULE MODI_ICE_SOILDIF
-!     ######spl
-      SUBROUTINE ICE_SOILDIF(PTSTEP, PTAUICE, PKSFC_IVEG,                      &
-                           PSOILHCAPZ, PWSATZ, PMPOTSATZ, PBCOEFZ,              &
-                           PTG, PWGI, PWG, PDELTAT                              ) 
+!     #########
+      SUBROUTINE ICE_SOILDIF(PTSTEP, PTAUICE, PKSFC_IVEG, PLEGI,                 &
+                            PSOILHCAPZ, PWSATZ, PMPOTSATZ, PBCOEFZ,              &
+                            PTG, PWGI, PWG, KWG_LAYER,                           &
+                            PDELTAT, PDZG, PWGI_EXCESS                           )  
 !     ##########################################################################
 !
 !!****  *ICE_SOILDIF*  
@@ -100,13 +54,17 @@ END MODULE MODI_ICE_SOILDIF
 !                              (avoids rare but possible oscillatory behavior)
 !                              Also, add minimum (numerical) melt/freeze efficieny to prevent
 !                              prolonged periods of small ice amounts approaching zero.
+!      Modified    05/2010     Decharme
+!                              Possibility to use Brook and Corey or Van Genuchten
 !
+!      Modified    08/2011     Decharme
+!                              Optimization
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
 !               ------------
 !
-USE MODD_CSTS,     ONLY : XLMTT, XTT, XG, XCI, XRHOLI, XRHOLW
+USE MODD_CSTS,     ONLY : XLMTT, XTT, XG, XCI, XRHOLI, XRHOLW, XLSTT 
 USE MODD_ISBA_PAR, ONLY : XWGMIN
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -116,155 +74,206 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-REAL, INTENT(IN)                    :: PTSTEP  ! Model time step (s)
+REAL, INTENT(IN)                   :: PTSTEP  ! Model time step (s)
 !
-REAL, DIMENSION(:), INTENT(IN)      :: PTAUICE, PKSFC_IVEG
+REAL, DIMENSION(:), INTENT(IN)      :: PTAUICE, PKSFC_IVEG, PLEGI
 !                                      PKSFC_IVEG = effect of surface layer insolation on phase changes
 !                                                    Giard and Bazile (2000): non-dimensional
 !                                      PTAUICE    = soil phase change characteristic time scale (s)
+!                                      PLEGI      = ice sublimation
 !
-REAL, DIMENSION(:,:), INTENT(IN)    :: PSOILHCAPZ, PWSATZ, PMPOTSATZ, PBCOEFZ, PDELTAT
+REAL, DIMENSION(:,:), INTENT(IN)    :: PSOILHCAPZ, PWSATZ, PDELTAT
 !                                      PSOILHCAPZ = soil heat capacity [J/(m3 K)]
 !                                      PWSATZ     = soil porosity (m3/m3)
-!                                      PMPOTSATZ  = matric potential at saturation (m)
-!                                      PBCOEFZ    = slope of the water retention curve (-)
 !                                      PDELTAT    = change in temperature over the time
 !                                                   step before adjustment owing to phase 
 !                                                   changes (K)
+!
+REAL, DIMENSION(:,:), INTENT(IN)    :: PDZG
+!                                      PDZG   = Layer thickness (DIF option)
+!
+REAL, DIMENSION(:,:), INTENT(IN)    :: PMPOTSATZ, PBCOEFZ
+!                                      PMPOTSATZ  = matric potential at saturation (m)
+!                                      PBCOEFZ    = slope of the water retention curve (-)
 !
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PTG, PWGI, PWG
 !                                      PTG    = soil temperature (K)
 !                                      PWGI   = soil volumetric ice content (m3/m3)
 !                                      PWGI   = soil volumetric liquid water content (m3/m3)
 !
+INTEGER, DIMENSION(:), INTENT(IN)   :: KWG_LAYER  
+!                                      KWG_LAYER = Number of soil moisture layers (DIF option)
+!
+REAL, DIMENSION(:), INTENT(OUT)     :: PWGI_EXCESS
+!                                      PWGI_EXCESS = Soil ice excess water content
 !
 !*      0.2    declarations of local variables
 !
-INTEGER                             :: JJ   ! loop control
+INTEGER                             :: JJ, JL   ! loop control
 !
-INTEGER                             :: INLVLD  ! Number of explicit soil layers
+INTEGER                             :: INI    ! Number of point
+INTEGER                             :: INL    ! Number of explicit soil layers
+INTEGER                             :: IDEPTH ! Total moisture soil depth
 !
-REAL, DIMENSION(SIZE(PTG,1),SIZE(PTG,2)) :: ZDELTAT, ZPHASE, ZTGM,            &
-                                             ZWGM, ZWGIM, ZEFFIC, ZK, ZTAUICE, &
-                                             ZDELTATI 
+REAL, DIMENSION(SIZE(PTG,1),SIZE(PTG,2)) :: ZK, ZEXCESSFC
 !
-REAL, DIMENSION(SIZE(PTG,1),SIZE(PTG,2)) :: ZWGMAX, ZPSIMAX
+REAL, DIMENSION(SIZE(PTG,1))             :: ZEXCESS
 !
-REAL, DIMENSION(SIZE(PTG,1),SIZE(PTG,2)) :: ZPHASEM, ZPHASEF, ZTGMAX, ZPSI
-!
-!*      0.3    declarations of local parameters
-!
-REAL, PARAMETER                          :: ZTWGHT     = 0.50 ! (-)   (0 < ZTWGHT <= 1/2)
-!                                                             ! Weight for averaging the actual and flux corrected
-!                                                             ! temperature depressions. Default is 1/2
-!                                                             ! If ZTWGHT=0, then flux correction is OFF.
-REAL, PARAMETER                          :: ZEFFIC_MIN = 0.01 ! (-)   (0 <= ZEFFIC_MIN << 1)
+REAL                                     :: ZWGMAX, ZPSIMAX, ZPSI, ZDELTAT,  &
+                                            ZPHASE, ZTGM, ZWGM, ZWGIM, ZLOG, &
+                                            ZEFFIC, ZPHASEM, ZPHASEF, ZWORK, &
+                                            ZAPPHEATCAP
+!                                            
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!                                                             ! This parameter ensures
-!                                                             ! a small minimum melt or freeze efficiency...
-!                                                             ! It is numerical. When it is small, it has
-!                                                             ! a only small impact on results, except
-!                                                             ! that it keeps very small values of ice from persisting
-!                                                             ! over long periods of time as they approach zero.
-!                                                             ! If it is zero, then this effect off.
 !-------------------------------------------------------------------------------
 !
 ! Initialization:
 ! ---------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_ICE_SOILDIF:ICE_SOILDIF',0,ZHOOK_HANDLE)
-ZWGIM(:,:) = PWGI(:,:)
-ZWGM(:,:)  = PWG(:,:)
-ZTGM(:,:)  = PTG(:,:)
+IF (LHOOK) CALL DR_HOOK('ICE_SOILDIF',0,ZHOOK_HANDLE)
 !
-INLVLD     = SIZE(PTG(:,:),2)
+INI = SIZE(PTG(:,:),1)
+INL = MAXVAL(KWG_LAYER(:))
+!
+ZEXCESSFC  (:,:)=0.0
+ZEXCESS    (:  )=0.0
+PWGI_EXCESS(:  )=0.0
 !
 !-------------------------------------------------------------------------------
 !
-! Eventually, could make PTAUICE a function of
-! texture (therefore possibly soil depth):
+! 1. Surface layer vegetation insulation coefficient (-)
+!    ---------------------------------------------------
 !
-DO JJ=1,INLVLD
-   ZTAUICE(:,JJ) = PTAUICE(:)
+ZK(:,:) = 1.0
+ZK(:,1) = PKSFC_IVEG(:)
+!
+! 2. Soil ice evolution computation:
+!    -------------------------------
+!
+DO JL=1,INL
+  DO JJ=1,INI                 
+    IDEPTH=KWG_LAYER(JJ)
+    IF(JL<=IDEPTH)THEN
+!
+      ZWGIM = PWGI(JJ,JL)
+      ZWGM  = PWG(JJ,JL)
+      ZTGM  = PTG(JJ,JL)
+
+!     The maximum liquid water content as
+!     as function of temperature (sub-freezing)
+!     based on Gibbs free energy (Fuchs et al., 1978):
+!
+      ZPSIMAX  = MIN(PMPOTSATZ(JJ,JL),XLMTT*(PTG(JJ,JL)-XTT)/(XG*PTG(JJ,JL)))
+!        
+      ZWORK  = ZPSIMAX/PMPOTSATZ(JJ,JL)
+      ZLOG   = LOG(ZWORK)/PBCOEFZ(JJ,JL)
+      ZWGMAX = PWSATZ(JJ,JL)*EXP(-ZLOG)
+!
+!     Calculate maximum temperature for ice based on Gibbs free energy: first
+!     compute soil water potential using Brook and Corey (1966) model:
+!
+      ZWORK = PWG(JJ,JL)/PWSATZ(JJ,JL)
+      ZLOG  = PBCOEFZ(JJ,JL)*LOG(ZWORK)
+      ZPSI  = PMPOTSATZ(JJ,JL)*EXP(-ZLOG)
+!
+      ZDELTAT = PTG(JJ,JL) - XLMTT*XTT/(XLMTT-XG*ZPSI)
+!
+!     Compute apparent heat capacity. This is considered
+!     only when there is available energy (cold) and liquid water
+!     available...freezing front.
+!     This also has the secondary effect of increasing numerical stability
+!     during freezing (as there is a strong temperature dependence) by
+!     i) potentially significantly increasing the "apparent" heat capacity and
+!     ii) this part is also treated implicitly herein.
+!
+      ZWORK = (XCI*XRHOLI/(XLMTT*XRHOLW))*ZK(JJ,JL)*MAX(0.0,-ZDELTAT)
+!        
+      ZAPPHEATCAP=0.0
+      IF(ZDELTAT<0.0.AND.ZWGM>=ZWGMAX.AND.ZWORK>=MAX(0.0,ZWGM-ZWGMAX))THEN
+        ZAPPHEATCAP = -(XTT*XRHOLW*XLMTT*XLMTT/XG)*ZWGMAX/(ZPSIMAX*PBCOEFZ(JJ,JL)*ZTGM*ZTGM)
+      ENDIF
+!
+!     *Melt* ice if energy and ice available:
+      ZPHASEM  = (PTSTEP/PTAUICE(JJ))*MIN(ZK(JJ,JL)*XCI*XRHOLI*MAX(0.,ZDELTAT),ZWGIM*XLMTT*XRHOLW)
+!
+!     *Freeze* liquid water if energy and water available:
+      ZPHASEF  = (PTSTEP/PTAUICE(JJ))*MIN(ZK(JJ,JL)*XCI*XRHOLI*MAX(0.0,-ZDELTAT),MAX(0.0,ZWGM-ZWGMAX)*XLMTT*XRHOLW)
+!
+!     Update heat content if melting or freezing
+      PTG(JJ,JL) = ZTGM + (ZPHASEF - ZPHASEM)/(PSOILHCAPZ(JJ,JL)+ZAPPHEATCAP)
+!
+!     Get estimate of actual total phase change (J/m3) for equivalent soil water changes:
+      ZPHASE = ZPHASEF - ZPHASEM - ZAPPHEATCAP*(PTG(JJ,JL)-ZTGM)
+!
+!     Adjust ice and liquid water conents (m3/m3) accordingly :
+      PWGI(JJ,JL) = ZWGIM + ZPHASE/(XLMTT*XRHOLW)     
+      PWG (JJ,JL) = ZWGM  - ZPHASE/(XLMTT*XRHOLW) 
+!
+    ENDIF
+  ENDDO
 ENDDO
 !
-! Surface layer vegetation insulation coefficient (-)
-! and effective heat capacity [J/(m3 K)]:
+! 3. Adjust surface soil ice content for sublimation
+!    -----------------------------------------------
 !
-ZK(:,1)        = PKSFC_IVEG(:)
-ZK(:,2:INLVLD) = 1.0
+PWGI(:,1) = PWGI(:,1) - PLEGI(:)*PTSTEP/(XLSTT*XRHOLW*PDZG(:,1))
 !
+! The remaining code in this block are merely constraints to ensure a highly
+! accurate water budget: most of the time this code will not have any
+! effect on the soil water profile.
+! If sublimation causes all of the remaining ice to be extracted, remove
+! some of the liquid (a correction): NOTE that latent heating already accounted
+! for in sublimation term, so no need to alter soil temperature.
 !
-! Begin soil ice evolution computations:
-! --------------------------------------
+ZEXCESS(:)  = MAX(0.0,  - PWGI(:,1))
+PWG (:,1)   = PWG (:,1) - ZEXCESS(:)
+PWGI(:,1)   = PWGI(:,1) + ZEXCESS(:)
+ZEXCESSFC(:,1)= ZEXCESSFC(:,1) - ZEXCESS(:)
 !
-! The maximum liquid water content as
-! as function of temperature (sub-freezing)
-! based on Gibbs free energy (Fuchs et al., 1978):
+! 4. Prevent some possible problems
+!    ------------------------------
 !
-ZPSIMAX(:,:) = MIN(PMPOTSATZ(:,:), XLMTT*(PTG(:,:)-XTT)/(XG*PTG(:,:)) )
-ZWGMAX(:,:)  = PWSATZ(:,:)*( (ZPSIMAX(:,:)/PMPOTSATZ(:,:))**(-1./PBCOEFZ(:,:)) )
+! If sublimation is negative (condensation), make sure ice does not
+! exceed maximum possible. If it does, then put excess ice into layer below:
+! This correction should rarely if ever cause any ice accumulation in the
+! sub-surface layer: this is especially true of deeper layers but it is
+! accounted for none-the-less.
 !
-! Calculate maximum temperature for ice based on Gibbs free energy: first
-! compute soil water potential using Clapp and Hornberger (1978) model:
-!
-ZPSI(:,:)     = PMPOTSATZ(:,:)*( (PWG(:,:)/PWSATZ(:,:))**(-PBCOEFZ(:,:)) )
-ZTGMAX(:,:)   = XLMTT*XTT/(XLMTT - XG*ZPSI(:,:))
-ZDELTATI(:,:) = PTG(:,:) - ZTGMAX(:,:)           ! initial temperature depression 
-!
-!
-! Limit phase change energy by energy actually available for phase changes:
-! (this has little effect generally but was found to prevent oscillations
-! between soil T and water/ice in rare circumstances, notably for large time steps).
-! We take an average of this flux-limited value and actual
-! (one could eventually put in a time dependence on the weights used in averaging,
-! perhaps giving larger weight to limited flux for larger time steps...for now
-! just a constant factor assumed)
-!
-ZDELTAT(:,:)  = ZDELTATI(:,:)
-ZDELTAT(:,:)  = MIN(ZDELTAT(:,:), MAX(0.0,PDELTAT(:,:)))
-ZDELTAT(:,:)  = MAX(ZDELTAT(:,:), MIN(0.0,PDELTAT(:,:)))
-ZDELTAT(:,:)  = ZTWGHT*ZDELTAT(:,:) + (1.0-ZTWGHT)*ZDELTATI(:,:)
-WHERE(PDELTAT(:,:)*ZDELTAT(:,:) < 0.0)ZDELTAT(:,:) = 0.0
-!
-! NOTE that making the terms ZEFFIC(:,:) ==> 1 (and ZK also) (below) has the effect of
-! reducing scatter about Fuch's T-depression curve. 
-!
-! *Melt* ice if energy and ice available:
-!
-ZEFFIC(:,:)   = MAX(ZEFFIC_MIN, MIN(1.0, ZWGIM(:,:)/(PWSATZ(:,:)-XWGMIN)))
-ZPHASEM(:,:)  = (PTSTEP/ZTAUICE(:,:))*MIN(ZK(:,:)*ZEFFIC(:,:)*XCI*XRHOLI*MAX(0.,ZDELTAT(:,:)),   &
-                   ZWGIM(:,:)*XLMTT*XRHOLW) 
-!
-! *Freeze* liquid water if energy and water available:
-!
-ZEFFIC(:,:)   = MAX(ZEFFIC_MIN, ZWGM(:,:)-XWGMIN)/PWSATZ(:,:)
-ZPHASEF(:,:)  = (PTSTEP/ZTAUICE(:,:))*MIN(ZK(:,:)*ZEFFIC(:,:)*XCI*XRHOLI*MAX(0.0,-ZDELTAT(:,:)), &
-                  MAX(0.0,ZWGM(:,:)-ZWGMAX(:,:))*XLMTT*XRHOLW) 
-!
-!
-! Update ice, liquid and heat content if melting or freezing
-!
-ZPHASE(:,:) = ZPHASEF(:,:)  - ZPHASEM(:,:)                   ! (J m-3)
-PWGI(:,:)   = ZWGIM(:,:)    + ZPHASE(:,:)/(XLMTT*XRHOLW)     ! (m3/m3)
-PWG(:,:)    = ZWGM(:,:)     - ZPHASE(:,:)/(XLMTT*XRHOLW)     ! (m3/m3)
-PTG(:,:)    = ZTGM(:,:)     + ZPHASE(:,:)/PSOILHCAPZ(:,:)    ! (K)
-!
-!    
+DO JL=1,INL
+  DO JJ=1,INI
+    IDEPTH=KWG_LAYER(JJ)
+    IF(JL<=IDEPTH)THEN
+      ZEXCESS(JJ)       = MAX(0.0, PWGI(JJ,JL) - (PWSATZ(JJ,JL)-XWGMIN) )
+      PWGI(JJ,JL)       = PWGI(JJ,JL)   - ZEXCESS(JJ)
+      ZEXCESSFC(JJ,JL)  = ZEXCESSFC(JJ,JL) + ZEXCESS(JJ)
+      IF(JL<IDEPTH)THEN
+        PWGI(JJ,JL+1)     = PWGI(JJ,JL+1) + ZEXCESS(JJ)*(PDZG(JJ,JL)/PDZG(JJ,JL+1))
+        ZEXCESSFC(JJ,JL+1)= ZEXCESSFC(JJ,JL+1) - ZEXCESS(JJ)*(PDZG(JJ,JL)/PDZG(JJ,JL+1))
+      ELSE
+        PWGI_EXCESS(JJ)      = ZEXCESS(JJ)*PDZG(JJ,IDEPTH)*XRHOLW/PTSTEP
+      ENDIF
+    ENDIF
+  ENDDO
+ENDDO
+!   
 ! Prevent keeping track of very small numbers for ice content: (melt it)
 ! and conserve energy:
 !
-WHERE(PWGI < 1.0E-10)
-   PWG(:,:)  = PWG(:,:) + PWGI(:,:)
-   PTG(:,:)  = PTG(:,:) - PWGI(:,:)*XLMTT*XRHOLW/PSOILHCAPZ(:,:)
-   PWGI(:,:) = 0.0
-END WHERE
-IF (LHOOK) CALL DR_HOOK('MODI_ICE_SOILDIF:ICE_SOILDIF',1,ZHOOK_HANDLE)
+DO JL=1,INL
+  DO JJ=1,INI 
+    IDEPTH=KWG_LAYER(JJ)  
+    IF(JL<=IDEPTH.AND.PWGI(JJ,JL)>0.0.AND.PWGI(JJ,JL)<1.0E-6)THEN
+      PWG      (JJ,JL) = PWG(JJ,JL) + PWGI(JJ,JL)
+      ZEXCESSFC(JJ,JL) = ZEXCESSFC(JJ,JL) + PWGI(JJ,JL)
+      PWGI     (JJ,JL) = 0.0
+    ENDIF
+    PTG (JJ,JL) = PTG(JJ,JL) - ZEXCESSFC(JJ,JL)*XLMTT*XRHOLW/PSOILHCAPZ(JJ,JL)           
+  ENDDO
+ENDDO
+!
+!
+IF (LHOOK) CALL DR_HOOK('ICE_SOILDIF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE ICE_SOILDIF
-
-
-
-

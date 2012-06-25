@@ -1,20 +1,4 @@
-!     ################################
-      MODULE MODI_INTERPOL_TS_WATER_MTH
-!     ################################
-INTERFACE
-      SUBROUTINE INTERPOL_TS_WATER_MTH(KYEAR,KMONTH,KDAY,PTS)
-!
-INTEGER, INTENT(IN ) :: KYEAR  ! year of date
-INTEGER, INTENT(IN ) :: KMONTH ! month of date
-INTEGER, INTENT(IN ) :: KDAY   ! day of date
-!
-REAL, DIMENSION(:), INTENT(OUT) :: PTS   ! Water surface temperature at time t 
-!
-END SUBROUTINE INTERPOL_TS_WATER_MTH
-END INTERFACE
-END MODULE MODI_INTERPOL_TS_WATER_MTH
-!
-!     #######################################################
+!     #########
       SUBROUTINE INTERPOL_TS_WATER_MTH(KYEAR,KMONTH,KDAY,PTS)
 !     #######################################################
 !
@@ -54,6 +38,7 @@ USE MODD_WATFLUX_n,  ONLY : XTS_MTH, CINTERPOL_TS
 !
 USE MODI_INTERPOL_QUADRA
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -80,7 +65,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.    Number of days in a month
 !              -------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_TS_WATER_MTH:INTERPOL_TS_WATER_MTH',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INTERPOL_TS_WATER_MTH',0,ZHOOK_HANDLE)
 SELECT CASE (KMONTH)
     CASE(4,6,9,11)
       INDAYS=30
@@ -113,7 +98,7 @@ ELSE
   IMTH3=KMONTH+2
   CALL INTERPOL_QUADRA(ZDAT,ZNDAT,XTS_MTH(:,IMTH1),XTS_MTH(:,IMTH2),XTS_MTH(:,IMTH3),PTS)
 ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_TS_WATER_MTH:INTERPOL_TS_WATER_MTH',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INTERPOL_TS_WATER_MTH',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !

@@ -1,10 +1,10 @@
 !     ######spl
-      SUBROUTINE  ARO_ADJUST(KLON,KLEV,  KRR, KTCOUNT,  &
+      SUBROUTINE  ARO_ADJUST(KKA,KKU,KKL,KLON,KLEV,  KRR, KTCOUNT,  &
                                   OSUBG_COND, OSIGMAS, &
                                   PTSTEP, PSIGQSAT, &
                                   PZZF, PRHODJ, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS, &
-                                  PMFCONV, PRC_MF, PCF_MF, &
+                                  PMFCONV, PRC_MF, PRI_MF, PCF_MF, &
                                   PTHS, PRS,  PSRCS, PCLDFR)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -68,6 +68,8 @@
 !!    -------------
 !!      Original    10/03/03
 !!      T. Kovacic  11-05-05, Call to budgets for NEGA1_
+!!      S. Riette ice for EDKF
+!!      2012-02 Y. Seity,  add possibility to run with reversed vertical levels
 !!                                  
 !-------------------------------------------------------------------------------
 !
@@ -79,7 +81,6 @@ USE MODD_CST
 USE MODD_PARAMETERS
 USE MODD_RAIN_ICE_DESCR
 USE MODD_BUDGET
-USE MODDB_BUDGET     !**** for AROME
 !
 USE MODI_ICE_ADJUST
 USE MODI_BUDGET
@@ -91,6 +92,9 @@ IMPLICIT NONE
 !
 
 !
+INTEGER,                  INTENT(IN)   :: KKA    !near ground array index  
+INTEGER,                  INTENT(IN)   :: KKU    !uppest atmosphere array index
+INTEGER,                  INTENT(IN)   :: KKL    !vert. levels type 1=MNH -1=ARO
 INTEGER,                  INTENT(IN)   :: KLON     !NPROMA under CPG
 INTEGER,                  INTENT(IN)   :: KLEV     !Number of vertical levels 
 INTEGER,                  INTENT(IN)   :: KRR      ! Number of moist variables 
@@ -113,7 +117,7 @@ REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PTHT    ! Theta at time t
 REAL, DIMENSION(KLON,1,KLEV+2,KRR), INTENT(INOUT) :: PRT     ! Moist variables at time t
 REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PSIGS   ! Sigma_s at time t
 REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PMFCONV ! convective mass flux
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PRC_MF,PCF_MF
+REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PRC_MF, PRI_MF, PCF_MF
 !
 !
 REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(INOUT) :: PTHS  ! Theta source
@@ -138,9 +142,6 @@ CHARACTER(LEN=4)          :: HLUOUT   ! Output-listing name for
 CHARACTER*4               :: HRAD     ! Radiation scheme name
 CHARACTER*4               :: HTURBDIM ! Dimensionality of the
                                                    ! turbulence scheme
-LOGICAL                   :: OCLOSE_OUT ! Conditional closure of 
-                                                   ! the OUTPUT FM-file
-
 !
 INTEGER :: JRR           ! Loop index for the moist and scalar variables             
 INTEGER :: IKB           ! Define the physical domain
@@ -165,15 +166,15 @@ REAL  :: ZRATIO                     ! ZMASSTOT / ZMASSCOR
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ARO_ADJUST',0,ZHOOK_HANDLE)
-IKB=1+JPVEXT
-IKE=SIZE(PZZF,3) - JPVEXT
+
+IKB=KKA+JPVEXT*KKL
+IKE=KKU-JPVEXT*KKL
 
 HCLOUD='ICE3'
 HFMFILE=' '
 HLUOUT= ' '
 HRAD='NONE'
 HTURBDIM='1DIM'
-OCLOSE_OUT=.FALSE.
 KMI=1
 
 
@@ -185,18 +186,18 @@ KMI=1
 !
 !  complete the vertical boundaries
 !
-PTHS(:,:,IKB-1) = PTHS(:,:,IKB)
-PTHS(:,:,IKE+1) = PTHS(:,:,IKE)
+PTHS(:,:,KKA) = PTHS(:,:,IKB)
+PTHS(:,:,KKU) = PTHS(:,:,IKE)
 !
-PRS(:,:,IKB-1,1) = PRS(:,:,IKB,1)
-PRS(:,:,IKE+1,1) = PRS(:,:,IKE,1)
-PRS(:,:,IKB-1,2:) = 0.0
-PRS(:,:,IKE+1,2:) = 0.0
+PRS(:,:,KKA,1) = PRS(:,:,IKB,1)
+PRS(:,:,KKU,1) = PRS(:,:,IKE,1)
+PRS(:,:,KKA,2:) = 0.0
+PRS(:,:,KKU,2:) = 0.0
 !
-PRT(:,:,IKB-1,1) = PRT(:,:,IKB,1)
-PRT(:,:,IKB-1,1) = PRT(:,:,IKB,1)
-PRT(:,:,IKE+1,2:) = 0.0
-PRT(:,:,IKE+1,2:) = 0.0
+PRT(:,:,KKA,1) = PRT(:,:,IKB,1)
+PRT(:,:,KKU,1) = PRT(:,:,IKE,1)
+PRT(:,:,KKA,2:) = 0.0
+PRT(:,:,KKU,2:) = 0.0
 !
 !
 ! personal comment:  tranfering these variables to the
@@ -314,26 +315,28 @@ END SELECT
 !
     ZZZ =  PZZF 
     IF (KRR==6) THEN
-      CALL ICE_ADJUST ( KRR=KRR,KMI= KMI,HFMFILE= HFMFILE, HLUOUT= HLUOUT, &
+      CALL ICE_ADJUST ( KKA=KKA,KKU=KKU,KKL=KKL,KRR=KRR,KMI= KMI,&
+        & HFMFILE= HFMFILE, HLUOUT= HLUOUT, &
         & HRAD=HRAD, HTURBDIM=HTURBDIM,    &
-        & OCLOSE_OUT=OCLOSE_OUT, OSUBG_COND=OSUBG_COND, OSIGMAS=OSIGMAS, &
+        & OSUBG_COND=OSUBG_COND, OSIGMAS=OSIGMAS, &
         & PTSTEP=2*PTSTEP,PSIGQSAT=PSIGQSAT, &
         & PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
         & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &
-        & PCF_MF=PCF_MF,PRC_MF=PRC_MF, &          
+        & PCF_MF=PCF_MF,PRC_MF=PRC_MF,PRI_MF=PRI_MF, &
         & PRVT=PRT(:,:,:,1), PRCT=PRT(:,:,:,2),  PRVS=PRS(:,:,:,1), &
         & PRCS=PRS(:,:,:,2), PTHS=PTHS,PSRCS=PSRCS, PCLDFR=PCLDFR, &
         & PRRT=PRT(:,:,:,3), PRRS=PRS(:,:,:,3), PRIT=PRT(:,:,:,4), &
         & PRIS=PRS(:,:,:,4), PRST=PRT(:,:,:,5), PRSS=PRS(:,:,:,5), &
         & PRGT=PRT(:,:,:,6), PRGS=PRS(:,:,:,6) )
     ELSE
-      CALL ICE_ADJUST ( KRR=KRR,KMI= KMI,HFMFILE= HFMFILE, HLUOUT= HLUOUT, &
+      CALL ICE_ADJUST ( KKA=KKA,KKU=KKU,KKL=KKL,KRR=KRR,KMI= KMI,&
+        & HFMFILE= HFMFILE, HLUOUT= HLUOUT, &
         & HRAD=HRAD, HTURBDIM=HTURBDIM,    &
-        & OCLOSE_OUT=OCLOSE_OUT, OSUBG_COND=OSUBG_COND, OSIGMAS=OSIGMAS, &
+        & OSUBG_COND=OSUBG_COND, OSIGMAS=OSIGMAS, &
         & PTSTEP=2*PTSTEP,PSIGQSAT=PSIGQSAT, &
         & PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
         & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &
-        & PCF_MF=PCF_MF,PRC_MF=PRC_MF, &          
+        & PCF_MF=PCF_MF,PRC_MF=PRC_MF,PRI_MF=PRI_MF, &
         & PRVT=PRT(:,:,:,1), PRCT=PRT(:,:,:,2),  PRVS=PRS(:,:,:,1), &
         & PRCS=PRS(:,:,:,2), PTHS=PTHS,PSRCS=PSRCS, PCLDFR=PCLDFR, &
         & PRRT=PRT(:,:,:,3), PRRS=PRS(:,:,:,3), PRIT=PRT(:,:,:,4), &

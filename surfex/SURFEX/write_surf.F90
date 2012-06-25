@@ -40,6 +40,18 @@ CHARACTER(LEN=1),OPTIONAL,INTENT(IN)  :: HDIR ! type of field :
 !
 END SUBROUTINE WRITE_SURFX2
 !
+      SUBROUTINE WRITE_SURFX2COV(HPROGRAM,HREC,PFIELD,OFLAG,KRESP,HCOMMENT,HDIR)
+CHARACTER(LEN=6),     INTENT(IN)  :: HPROGRAM ! calling program
+CHARACTER(LEN=*),     INTENT(IN)  :: HREC     ! name of the article to be read
+REAL, DIMENSION(:,:), INTENT(IN)  :: PFIELD   ! array containing the data field
+LOGICAL,DIMENSION(:), INTENT(IN)  :: OFLAG  ! mask for array filling
+INTEGER,              INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=100),   INTENT(IN)  :: HCOMMENT ! Comment string
+CHARACTER(LEN=1),OPTIONAL,INTENT(IN)  :: HDIR ! type of field :
+!                                             ! 'H' : field with
+!                                             !       horizontal spatial dim.
+!                                             ! '-' : no horizontal dim.
+END SUBROUTINE WRITE_SURFX2COV
 !
      SUBROUTINE WRITE_SURFN0(HPROGRAM,HREC,KFIELD,KRESP,HCOMMENT)
 CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM ! calling program
@@ -142,46 +154,30 @@ END MODULE MODI_WRITE_SURF
 !     #############################################################
 !
 !!****  *WRITEX0* - routine to write a real scalar
-!!
-!!    PURPOSE
-!!    -------
 !
-!       The purpose of WRITEX0 is
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!     
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!
-!!      S.Malardel      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!
-!!      original                                                     01/08/03
-!----------------------------------------------------------------------------
+USE MODI_TEST_RECORD_LEN
 !
-!*      0.    DECLARATIONS
-!             ------------
-!
-!
-!
-USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
-USE PARKIND1 ,ONLY : JPRB
+#ifdef OL
+USE MODE_WRITE_SURF_OL, ONLY: WRITE_SURF0_OL, WRITE_SURF0_TIME_OL
+#endif
+#ifdef ASC
+USE MODE_WRITE_SURF_ASC, ONLY: WRITE_SURF0_ASC
+#endif
+#ifdef TXT
+USE MODE_WRITE_SURF_TXT, ONLY: WRITE_SURF0_TXT
+#endif
+#ifdef BIN
+USE MODE_WRITE_SURF_BIN, ONLY: WRITE_SURF0_BIN
+#endif
+#ifdef FA
+USE MODE_WRITE_SURF_FA, ONLY: WRITE_SURF0_FA
+#endif
+#ifdef LFI
+USE MODE_WRITE_SURF_LFI, ONLY: WRITE_SURF0_LFI
+#endif
 !
 IMPLICIT NONE
 !
@@ -204,39 +200,59 @@ YREC = HREC
 !-------------------------------------------------------------------------------
 !
 CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
-IF(LNOWRITE.AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX0',1,ZHOOK_HANDLE)
+IF(LNOWRITE .AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX0',1,ZHOOK_HANDLE)
 IF(LNOWRITE)RETURN
 !
 IF (HPROGRAM=='MESONH') THEN
+#ifdef MNH
   CALL WRITE_SURFX0_MNH(YREC,PFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='OFFLIN') THEN
-  CALL WRITE_SURFX0_OL(YREC,PFIELD,KRESP,HCOMMENT)
+#ifdef OL
+  IF (YREC=='time') THEN
+    CALL WRITE_SURF0_TIME_OL(PFIELD,KRESP,HCOMMENT)
+  ELSE
+    CALL WRITE_SURF0_OL(YREC,PFIELD,KRESP,HCOMMENT)
+  ENDIF
+#endif
 ENDIF
 !
 IF (HPROGRAM=='ASCII ') THEN
-  CALL WRITE_SURFX0_ASC(YREC,PFIELD,KRESP,HCOMMENT)
+#ifdef ASC
+  CALL WRITE_SURF0_ASC(YREC,PFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='TEXTE ') THEN
-  CALL WRITE_SURFX0_TXT(YREC,PFIELD,KRESP,HCOMMENT)
+#ifdef TXT
+  CALL WRITE_SURF0_TXT(YREC,PFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='BINARY') THEN
-  CALL WRITE_SURFX0_BIN(YREC,PFIELD,KRESP,HCOMMENT)
+#ifdef BIN
+  CALL WRITE_SURF0_BIN(YREC,PFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='AROME ') THEN
+#ifdef ARO
   CALL WRITE_SURFX0_ARO(YREC,PFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='FA    ') THEN
-  CALL WRITE_SURFX0_FA(YREC,PFIELD,KRESP,HCOMMENT)
+#ifdef FA
+  CALL WRITE_SURF0_FA(YREC,PFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='LFI   ') THEN
-  CALL WRITE_SURFX0_LFI(YREC,PFIELD,KRESP,HCOMMENT)
+#ifdef LFI
+  CALL WRITE_SURF0_LFI(YREC,PFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX0',1,ZHOOK_HANDLE)
 !
@@ -248,45 +264,30 @@ END SUBROUTINE WRITE_SURFX0
 !     #############################################################
 !
 !!****  *WRITEX1* - routine to fill a real 1D array for the externalised surface 
-!!
-!!    PURPOSE
-!!    -------
 !
-!       The purpose of WRITE_SURFX1 is
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!     
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!
-!!      S.Malardel      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!
-!!      original                                                     01/08/03
-!----------------------------------------------------------------------------
+USE MODI_TEST_RECORD_LEN
 !
-!*      0.    DECLARATIONS
-!             ------------
-!
-!
-USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
-USE PARKIND1 ,ONLY : JPRB
+#ifdef OL
+USE MODE_WRITE_SURF_OL, ONLY: WRITE_SURFN_OL
+#endif
+#ifdef ASC
+USE MODE_WRITE_SURF_ASC, ONLY: WRITE_SURFN_ASC
+#endif
+#ifdef TXT
+USE MODE_WRITE_SURF_TXT, ONLY: WRITE_SURFN_TXT
+#endif
+#ifdef BIN
+USE MODE_WRITE_SURF_BIN, ONLY: WRITE_SURFN_BIN
+#endif
+#ifdef FA
+USE MODE_WRITE_SURF_FA, ONLY: WRITE_SURFN_FA
+#endif
+#ifdef LFI
+USE MODE_WRITE_SURF_LFI, ONLY: WRITE_SURFN_LFI
+#endif
 !
 IMPLICIT NONE
 !
@@ -317,45 +318,57 @@ IF (PRESENT(HDIR)) YDIR = HDIR
 IL = SIZE(PFIELD)
 !
 CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
-IF(LNOWRITE.AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX1',1,ZHOOK_HANDLE)
+IF(LNOWRITE .AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX1',1,ZHOOK_HANDLE)
 IF(LNOWRITE)RETURN
 !
 !-------------------------------------------------------------------------------
 !
 IF (HPROGRAM=='MESONH') THEN
+#ifdef MNH
   CALL WRITE_SURFX1_MNH(YREC,IL,PFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='OFFLIN') THEN
-  IF (YREC=='time') THEN
-    CALL WRITE_SURFX1_TIME_OL(YREC,IL,PFIELD,KRESP,HCOMMENT,YDIR)
-  ELSE
-    CALL WRITE_SURFX1_OL(YREC,IL,PFIELD,KRESP,HCOMMENT,YDIR)
-  ENDIF
+#ifdef OL
+  CALL WRITE_SURFN_OL(YREC,PFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='ASCII ') THEN
-  CALL WRITE_SURFX1_ASC(YREC,IL,PFIELD,KRESP,HCOMMENT,YDIR)
+#ifdef ASC
+  CALL WRITE_SURFN_ASC(YREC,PFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='TEXTE ') THEN
-  CALL WRITE_SURFX1_TXT(YREC,IL,PFIELD,KRESP,HCOMMENT,YDIR)
+#ifdef TXT
+  CALL WRITE_SURFN_TXT(YREC,PFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='BINARY') THEN
-  CALL WRITE_SURFX1_BIN(YREC,IL,PFIELD,KRESP,HCOMMENT,YDIR)
+#ifdef BIN
+  CALL WRITE_SURFN_BIN(YREC,PFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='AROME ') THEN
+#ifdef ARO
   CALL WRITE_SURFX1_ARO(YREC,IL,PFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='FA    ') THEN
-  CALL WRITE_SURFX1_FA(YREC,IL,PFIELD,KRESP,HCOMMENT,YDIR)
+#ifdef FA
+  CALL WRITE_SURFN_FA(YREC,IL,PFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='LFI   ') THEN
-  CALL WRITE_SURFX1_LFI(YREC,IL,PFIELD,KRESP,HCOMMENT,YDIR)
+#ifdef LFI
+  CALL WRITE_SURFN_LFI(YREC,PFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX1',1,ZHOOK_HANDLE)
 !
@@ -367,6 +380,124 @@ END SUBROUTINE WRITE_SURFX1
 !     #############################################################
 !
 !!****  *WRITEX2* - routine to fill a real 2D array for the externalised surface 
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_TEST_RECORD_LEN
+!
+#ifdef OL
+USE MODE_WRITE_SURF_OL, ONLY: WRITE_SURFN_OL
+#endif
+#ifdef ASC
+USE MODE_WRITE_SURF_ASC, ONLY: WRITE_SURFN_ASC
+#endif
+#ifdef TXT
+USE MODE_WRITE_SURF_TXT, ONLY: WRITE_SURFN_TXT
+#endif
+#ifdef BIN
+USE MODE_WRITE_SURF_BIN, ONLY: WRITE_SURFN_BIN
+#endif
+#ifdef FA
+USE MODE_WRITE_SURF_FA, ONLY: WRITE_SURFN_FA
+#endif
+#ifdef LFI
+USE MODE_WRITE_SURF_LFI, ONLY: WRITE_SURFN_LFI
+#endif
+!
+IMPLICIT NONE
+!
+!*      0.1   Declarations of arguments
+!
+CHARACTER(LEN=6),     INTENT(IN)  :: HPROGRAM ! calling program
+CHARACTER(LEN=*),     INTENT(IN)  :: HREC     ! name of the article to be written
+REAL, DIMENSION(:,:), INTENT(IN)  :: PFIELD   ! array containing the data field
+INTEGER,              INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=100),   INTENT(IN)  :: HCOMMENT ! Comment string
+CHARACTER(LEN=1),OPTIONAL,INTENT(IN)  :: HDIR ! type of field :
+!                                             ! 'H' : field with
+!                                             !       horizontal spatial dim.
+!                                             ! '-' : no horizontal dim.
+!
+!*      0.2   Declarations of local variables
+!
+CHARACTER(LEN=16)  :: YREC
+INTEGER            :: IL1
+INTEGER            :: IL2
+CHARACTER(LEN=1)   :: YDIR
+LOGICAL :: LNOWRITE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX2',0,ZHOOK_HANDLE)
+YREC = HREC
+YDIR = 'H'
+IF (PRESENT(HDIR)) YDIR = HDIR
+IL1  = SIZE(PFIELD,1)
+IL2  = SIZE(PFIELD,2)
+!
+CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
+IF(LNOWRITE .AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX2',1,ZHOOK_HANDLE)
+IF(LNOWRITE)RETURN
+!
+!-------------------------------------------------------------------------------
+!
+!
+IF (HPROGRAM=='MESONH') THEN
+#ifdef MNH
+  CALL WRITE_SURFX2_MNH(YREC,IL1,IL2,PFIELD,KRESP,HCOMMENT,YDIR)
+#endif
+ENDIF
+!
+IF (HPROGRAM=='OFFLIN') THEN
+#ifdef OL
+  CALL WRITE_SURFN_OL(YREC,PFIELD,KRESP,HCOMMENT,YDIR)
+#endif
+ENDIF
+!
+IF (HPROGRAM=='ASCII ') THEN
+#ifdef ASC
+  CALL WRITE_SURFN_ASC(YREC,PFIELD,KRESP,HCOMMENT,YDIR)
+#endif
+ENDIF
+!
+IF (HPROGRAM=='TEXTE ') THEN
+#ifdef TXT
+  CALL WRITE_SURFN_TXT(YREC,PFIELD,KRESP,HCOMMENT,YDIR)
+#endif
+ENDIF
+!
+IF (HPROGRAM=='BINARY') THEN
+#ifdef BIN
+  CALL WRITE_SURFN_BIN(YREC,PFIELD,KRESP,HCOMMENT,YDIR)
+#endif
+ENDIF
+!
+IF (HPROGRAM=='AROME ') THEN
+#ifdef ARO
+  CALL WRITE_SURFX2_ARO(YREC,IL1,IL2,PFIELD,KRESP,HCOMMENT,YDIR)
+#endif
+ENDIF
+!
+IF (HPROGRAM=='FA    ') THEN
+#ifdef FA
+  CALL WRITE_SURFN_FA(YREC,IL1,IL2,PFIELD,KRESP,HCOMMENT,YDIR)
+#endif
+ENDIF
+!
+IF (HPROGRAM=='LFI   ') THEN
+#ifdef LFI
+  CALL WRITE_SURFN_LFI(YREC,PFIELD,KRESP,HCOMMENT,YDIR)
+#endif
+ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX2',1,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
+END SUBROUTINE WRITE_SURFX2
+!
+!     #############################################################
+      SUBROUTINE WRITE_SURFX2COV(HPROGRAM,HREC,PFIELD,OFLAG,KRESP,HCOMMENT,HDIR)
+!     #############################################################
+!
+!!****  *READX2* - routine to fill a real 2D array for the externalised surface 
 !!
 !!    PURPOSE
 !!    -------
@@ -400,20 +531,39 @@ END SUBROUTINE WRITE_SURFX1
 !!      original                                                     01/08/03
 !----------------------------------------------------------------------------
 !
+#ifdef OL
+USE MODE_WRITE_SURF_OL, ONLY: WRITE_SURFN_OL
+#endif
+#ifdef ASC
+USE MODE_WRITE_SURF_ASC, ONLY: WRITE_SURFN_ASC
+#endif
+#ifdef TXT
+USE MODE_WRITE_SURF_TXT, ONLY: WRITE_SURFN_TXT
+#endif
+#ifdef BIN
+USE MODE_WRITE_SURF_BIN, ONLY: WRITE_SURFN_BIN
+#endif
+#ifdef FA
+USE MODE_WRITE_SURF_FA, ONLY: WRITE_SURFN_FA
+#endif
+#ifdef LFI
+USE MODE_WRITE_SURF_LFI, ONLY: WRITE_SURFN_LFI, WRITE_SURF0_LFI
+#endif
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !*      0.    DECLARATIONS
 !             ------------
 !
-!
-USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
-USE PARKIND1 ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
 !
 CHARACTER(LEN=6),     INTENT(IN)  :: HPROGRAM ! calling program
-CHARACTER(LEN=*),     INTENT(IN)  :: HREC     ! name of the article to be written
+CHARACTER(LEN=*),     INTENT(IN)  :: HREC     ! name of the article to be read
 REAL, DIMENSION(:,:), INTENT(IN)  :: PFIELD   ! array containing the data field
+LOGICAL,DIMENSION(:), INTENT(IN)  :: OFLAG  ! mask for array filling
 INTEGER,              INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=100),   INTENT(IN)  :: HCOMMENT ! Comment string
 CHARACTER(LEN=1),OPTIONAL,INTENT(IN)  :: HDIR ! type of field :
@@ -424,105 +574,113 @@ CHARACTER(LEN=1),OPTIONAL,INTENT(IN)  :: HDIR ! type of field :
 !*      0.2   Declarations of local variables
 !
 CHARACTER(LEN=16)  :: YREC
+CHARACTER(LEN=100) :: YCOMMENT
 INTEGER            :: IL1
 INTEGER            :: IL2
 CHARACTER(LEN=1)   :: YDIR
-LOGICAL :: LNOWRITE
+INTEGER            :: JCOVER
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX2',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX2L',0,ZHOOK_HANDLE)
 YREC = HREC
 YDIR = 'H'
 IF (PRESENT(HDIR)) YDIR = HDIR
 IL1  = SIZE(PFIELD,1)
 IL2  = SIZE(PFIELD,2)
-!
-CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
-IF(LNOWRITE.AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX2',1,ZHOOK_HANDLE)
-IF(LNOWRITE)RETURN
-!
 !-------------------------------------------------------------------------------
 !
 !
 IF (HPROGRAM=='MESONH') THEN
-  CALL WRITE_SURFX2_MNH(YREC,IL1,IL2,PFIELD,KRESP,HCOMMENT,YDIR)
-ENDIF
+#ifdef MNH        
+    CALL WRITE_SURFX2COV_MNH(YREC,IL1,IL2,PFIELD,OFLAG,KRESP,HCOMMENT,YDIR)
+#endif
+ELSE
+  !
+  IF (HPROGRAM=='LFI   ') THEN
+#ifdef LFI
+    YREC = 'COVER_PACKED'
+    CALL WRITE_SURF0_LFI(YREC,.FALSE.,KRESP,YCOMMENT)
+#endif
+  END IF
+  !
+  DO JCOVER=1,IL2
+    !
+    WRITE(YREC,'(A5,I3.3)') 'COVER',JCOVER
+    YCOMMENT='X_Y_'//YREC
+    IF (.NOT. OFLAG(JCOVER)) CYCLE
+    !
+    IF (HPROGRAM=='OFFLIN') THEN
+#ifdef OL        
+      CALL WRITE_SURFN_OL(YREC,PFIELD(:,JCOVER),KRESP,YCOMMENT,YDIR)
+#endif
+    ENDIF
+    !
+    IF (HPROGRAM=='ASCII ') THEN
+#ifdef ASC
+      CALL WRITE_SURFN_ASC(YREC,PFIELD(:,JCOVER),KRESP,YCOMMENT,YDIR)
+#endif
+    ENDIF
+    !
+    IF (HPROGRAM=='TEXTE ') THEN
+#ifdef TXT
+      CALL WRITE_SURFN_TXT(YREC,PFIELD(:,JCOVER),KRESP,YCOMMENT,YDIR)
+#endif
+    ENDIF
+    !
+    IF (HPROGRAM=='AROME ') THEN
+#ifdef ARO        
+      CALL WRITE_SURFX1_ARO(YREC,IL1,PFIELD(:,JCOVER),KRESP,YCOMMENT,YDIR)
+#endif  
+    ENDIF
+    !
+    IF (HPROGRAM=='FA    ') THEN
+#ifdef FA
+      CALL WRITE_SURFN_FA(YREC,IL1,PFIELD(:,JCOVER),KRESP,YCOMMENT,YDIR)
+#endif
+    ENDIF
+    !
+    IF (HPROGRAM=='LFI   ') THEN
+#ifdef LFI
+      CALL WRITE_SURFN_LFI(YREC,PFIELD(:,JCOVER),KRESP,YCOMMENT,YDIR)
+#endif
+    ENDIF
+    !
+  END DO
+END IF
 !
-IF (HPROGRAM=='OFFLIN') THEN
-  CALL WRITE_SURFX2_OL(YREC,IL1,IL2,PFIELD,KRESP,HCOMMENT,YDIR)
-ENDIF
-!
-IF (HPROGRAM=='ASCII ') THEN
-  CALL WRITE_SURFX2_ASC(YREC,IL1,IL2,PFIELD,KRESP,HCOMMENT,YDIR)
-ENDIF
-!
-IF (HPROGRAM=='TEXTE ') THEN
-  CALL WRITE_SURFX2_TXT(YREC,IL1,IL2,PFIELD,KRESP,HCOMMENT,YDIR)
-ENDIF
-!
-IF (HPROGRAM=='BINARY') THEN
-  CALL WRITE_SURFX2_BIN(YREC,IL1,IL2,PFIELD,KRESP,HCOMMENT,YDIR)
-ENDIF
-!
-IF (HPROGRAM=='AROME ') THEN
-  CALL WRITE_SURFX2_ARO(YREC,IL1,IL2,PFIELD,KRESP,HCOMMENT,YDIR)
-ENDIF
-!
-IF (HPROGRAM=='FA    ') THEN
-  CALL WRITE_SURFX2_FA(YREC,IL1,IL2,PFIELD,KRESP,HCOMMENT,YDIR)
-ENDIF
-!
-IF (HPROGRAM=='LFI   ') THEN
-  CALL WRITE_SURFX2_LFI(YREC,IL1,IL2,PFIELD,KRESP,HCOMMENT,YDIR)
-ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX2',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX2L',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
-END SUBROUTINE WRITE_SURFX2
+END SUBROUTINE WRITE_SURFX2COV
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFN0(HPROGRAM,HREC,KFIELD,KRESP,HCOMMENT)
 !     #############################################################
 !
 !!****  *WRITEN0* - routine to write an integer
-!!
-!!    PURPOSE
-!!    -------
 !
-!       The purpose of WRITEN0 is
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!     
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!
-!!      S.Malardel      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!
-!!      original                                                     01/08/03
-!----------------------------------------------------------------------------
+USE MODI_TEST_RECORD_LEN
 !
-!*      0.    DECLARATIONS
-!             ------------
-!
-!
-USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
-USE PARKIND1 ,ONLY : JPRB
+#ifdef OL
+USE MODE_WRITE_SURF_OL, ONLY: WRITE_SURF0_OL
+#endif
+#ifdef ASC
+USE MODE_WRITE_SURF_ASC, ONLY: WRITE_SURF0_ASC
+#endif
+#ifdef TXT
+USE MODE_WRITE_SURF_TXT, ONLY: WRITE_SURF0_TXT
+#endif
+#ifdef BIN
+USE MODE_WRITE_SURF_BIN, ONLY: WRITE_SURF0_BIN
+#endif
+#ifdef FA
+USE MODE_WRITE_SURF_FA, ONLY: WRITE_SURF0_FA
+#endif
+#ifdef LFI
+USE MODE_WRITE_SURF_LFI, ONLY: WRITE_SURF0_LFI
+#endif
 !
 IMPLICIT NONE
 !
@@ -544,41 +702,57 @@ IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFN0',0,ZHOOK_HANDLE)
 YREC = HREC
 !
 CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
-IF(LNOWRITE.AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFN0',1,ZHOOK_HANDLE)
+IF(LNOWRITE .AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFN0',1,ZHOOK_HANDLE)
 IF(LNOWRITE)RETURN
 !
 !-------------------------------------------------------------------------------
 !
 IF (HPROGRAM=='MESONH') THEN
+#ifdef MNH
   CALL WRITE_SURFN0_MNH(YREC,KFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='OFFLIN') THEN
-  CALL WRITE_SURFN0_OL(YREC,KFIELD,KRESP,HCOMMENT)
+#ifdef OL
+  CALL WRITE_SURF0_OL(YREC,KFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='ASCII ') THEN
-  CALL WRITE_SURFN0_ASC(YREC,KFIELD,KRESP,HCOMMENT)
+#ifdef ASC
+  CALL WRITE_SURF0_ASC(YREC,KFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='TEXTE ') THEN
-  CALL WRITE_SURFN0_TXT(YREC,KFIELD,KRESP,HCOMMENT)
+#ifdef TXT
+  CALL WRITE_SURF0_TXT(YREC,KFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='BINARY') THEN
-  CALL WRITE_SURFN0_BIN(YREC,KFIELD,KRESP,HCOMMENT)
+#ifdef BIN
+  CALL WRITE_SURF0_BIN(YREC,KFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='AROME ') THEN
+#ifdef ARO
   CALL WRITE_SURFN0_ARO(YREC,KFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='FA    ') THEN
-  CALL WRITE_SURFN0_FA(YREC,KFIELD,KRESP,HCOMMENT)
+#ifdef FA
+  CALL WRITE_SURF0_FA(YREC,KFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='LFI   ') THEN
-  CALL WRITE_SURFN0_LFI(YREC,KFIELD,KRESP,HCOMMENT)
+#ifdef LFI
+  CALL WRITE_SURF0_LFI(YREC,KFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFN0',1,ZHOOK_HANDLE)
 !
@@ -590,45 +764,30 @@ END SUBROUTINE WRITE_SURFN0
 !     #############################################################
 !
 !!****  *WRITEN0* - routine to write an integer
-!!
-!!    PURPOSE
-!!    -------
 !
-!       The purpose of WRITEN0 is
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!     
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!
-!!      S.Malardel      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!
-!!      original                                                     01/08/03
-!----------------------------------------------------------------------------
+USE MODI_TEST_RECORD_LEN
 !
-!*      0.    DECLARATIONS
-!             ------------
-!
-!
-USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
-USE PARKIND1 ,ONLY : JPRB
+#ifdef OL
+USE MODE_WRITE_SURF_OL, ONLY: WRITE_SURFN_OL
+#endif
+#ifdef ASC
+USE MODE_WRITE_SURF_ASC, ONLY: WRITE_SURFN_ASC
+#endif
+#ifdef TXT
+USE MODE_WRITE_SURF_TXT, ONLY: WRITE_SURFN_TXT
+#endif
+#ifdef BIN
+USE MODE_WRITE_SURF_BIN, ONLY: WRITE_SURFN_BIN
+#endif
+#ifdef FA
+USE MODE_WRITE_SURF_FA, ONLY: WRITE_SURFN_FA
+#endif
+#ifdef LFI
+USE MODE_WRITE_SURF_LFI, ONLY: WRITE_SURFN_LFI
+#endif
 !
 IMPLICIT NONE
 !
@@ -659,41 +818,57 @@ IF (PRESENT(HDIR)) YDIR = HDIR
 IL = SIZE(KFIELD)
 !
 CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
-IF(LNOWRITE.AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFN1',1,ZHOOK_HANDLE)
+IF(LNOWRITE .AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFN1',1,ZHOOK_HANDLE)
 IF(LNOWRITE)RETURN
 !
 !-------------------------------------------------------------------------------
 
 IF (HPROGRAM=='MESONH') THEN
+#ifdef MNH
   CALL WRITE_SURFN1_MNH(YREC,IL,KFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='OFFLIN') THEN
-  CALL WRITE_SURFN1_OL(YREC,IL,KFIELD,KRESP,HCOMMENT,YDIR)
+#ifdef OL
+  CALL WRITE_SURFN_OL(YREC,KFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='ASCII ') THEN
-  CALL WRITE_SURFN1_ASC(YREC,IL,KFIELD,KRESP,HCOMMENT,YDIR)
+#ifdef ASC
+  CALL WRITE_SURFN_ASC(YREC,KFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='TEXTE ') THEN
-  CALL WRITE_SURFN1_TXT(YREC,IL,KFIELD,KRESP,HCOMMENT,YDIR)
+#ifdef TXT
+  CALL WRITE_SURFN_TXT(YREC,KFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='BINARY') THEN
-  CALL WRITE_SURFN1_BIN(YREC,IL,KFIELD,KRESP,HCOMMENT,YDIR)
+#ifdef BIN
+  CALL WRITE_SURFN_BIN(YREC,KFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='AROME ') THEN
+#ifdef ARO
   CALL WRITE_SURFN1_ARO(YREC,IL,KFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='FA    ') THEN
-  CALL WRITE_SURFN1_FA(YREC,IL,KFIELD,KRESP,HCOMMENT,YDIR)
+#ifdef FA
+  CALL WRITE_SURFN_FA(YREC,IL,KFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='LFI   ') THEN
-  CALL WRITE_SURFN1_LFI(YREC,IL,KFIELD,KRESP,HCOMMENT,YDIR)
+#ifdef LFI
+  CALL WRITE_SURFN_LFI(YREC,KFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFN1',1,ZHOOK_HANDLE)
 !
@@ -706,45 +881,30 @@ END SUBROUTINE WRITE_SURFN1
 !     #############################################################
 !
 !!****  *WRITEC0* - routine to write an integer
-!!
-!!    PURPOSE
-!!    -------
 !
-!       The purpose of WRITEC0 is
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!     
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!
-!!      S.Malardel      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!
-!!      original                                                     01/08/03
-!----------------------------------------------------------------------------
+USE MODI_TEST_RECORD_LEN
 !
-!*      0.    DECLARATIONS
-!             ------------
-!
-!
-USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
-USE PARKIND1 ,ONLY : JPRB
+#ifdef OL
+USE MODE_WRITE_SURF_OL, ONLY: WRITE_SURF0_OL
+#endif
+#ifdef ASC
+USE MODE_WRITE_SURF_ASC, ONLY: WRITE_SURF0_ASC
+#endif
+#ifdef TXT
+USE MODE_WRITE_SURF_TXT, ONLY: WRITE_SURF0_TXT
+#endif
+#ifdef BIN
+USE MODE_WRITE_SURF_BIN, ONLY: WRITE_SURF0_BIN
+#endif
+#ifdef FA
+USE MODE_WRITE_SURF_FA, ONLY: WRITE_SURF0_FA
+#endif
+#ifdef LFI
+USE MODE_WRITE_SURF_LFI, ONLY: WRITE_SURF0_LFI
+#endif
 !
 IMPLICIT NONE
 !
@@ -769,40 +929,56 @@ YFIELD = "                                        "
 YFIELD(1:LEN(HFIELD)) = HFIELD
 !
 CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
-IF(LNOWRITE.AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFC0',1,ZHOOK_HANDLE)
+IF(LNOWRITE .AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFC0',1,ZHOOK_HANDLE)
 IF(LNOWRITE)RETURN
 !
 !-------------------------------------------------------------------------------
 IF (HPROGRAM=='MESONH') THEN
+#ifdef MNH
   CALL WRITE_SURFC0_MNH(YREC,YFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='OFFLIN') THEN
-  CALL WRITE_SURFC0_OL(YREC,YFIELD,KRESP,HCOMMENT)
+#ifdef OL
+  CALL WRITE_SURF0_OL(YREC,YFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='ASCII ') THEN
-  CALL WRITE_SURFC0_ASC(YREC,YFIELD,KRESP,HCOMMENT)
+#ifdef ASC
+  CALL WRITE_SURF0_ASC(YREC,YFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='TEXTE ') THEN
-  CALL WRITE_SURFC0_TXT(YREC,YFIELD,KRESP,HCOMMENT)
+#ifdef TXT
+  CALL WRITE_SURF0_TXT(YREC,YFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='BINARY') THEN
-  CALL WRITE_SURFC0_BIN(YREC,YFIELD,KRESP,HCOMMENT)
+#ifdef BIN
+  CALL WRITE_SURF0_BIN(YREC,YFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='AROME ') THEN
+#ifdef ARO
   CALL WRITE_SURFC0_ARO(YREC,YFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='FA    ') THEN
-  CALL WRITE_SURFC0_FA(YREC,YFIELD,KRESP,HCOMMENT)
+#ifdef FA
+  CALL WRITE_SURF0_FA(YREC,YFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='LFI   ') THEN
-  CALL WRITE_SURFC0_LFI(YREC,YFIELD,KRESP,HCOMMENT)
+#ifdef LFI
+  CALL WRITE_SURF0_LFI(YREC,YFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFC0',1,ZHOOK_HANDLE)
 !
@@ -814,45 +990,30 @@ END SUBROUTINE WRITE_SURFC0
 !     #############################################################
 !
 !!****  *WRITEL1* - routine to write a logical array
-!!
-!!    PURPOSE
-!!    -------
 !
-!       The purpose of WRITEL1 is
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!     
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!
-!!      S.Malardel      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!
-!!      original                                                     01/08/03
-!----------------------------------------------------------------------------
+USE MODI_TEST_RECORD_LEN
 !
-!*      0.    DECLARATIONS
-!             ------------
-!
-!
-USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
-USE PARKIND1 ,ONLY : JPRB
+#ifdef OL
+USE MODE_WRITE_SURF_OL, ONLY: WRITE_SURFN_OL
+#endif
+#ifdef ASC
+USE MODE_WRITE_SURF_ASC, ONLY: WRITE_SURFN_ASC
+#endif
+#ifdef TXT
+USE MODE_WRITE_SURF_TXT, ONLY: WRITE_SURFN_TXT
+#endif
+#ifdef BIN
+USE MODE_WRITE_SURF_BIN, ONLY: WRITE_SURFN_BIN
+#endif
+#ifdef FA
+USE MODE_WRITE_SURF_FA, ONLY: WRITE_SURFN_FA
+#endif
+#ifdef LFI
+USE MODE_WRITE_SURF_LFI, ONLY: WRITE_SURFN_LFI
+#endif
 !
 IMPLICIT NONE
 !
@@ -883,41 +1044,57 @@ IF (PRESENT(HDIR)) YDIR = HDIR
 IL   = SIZE(OFIELD)
 !
 CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
-IF(LNOWRITE.AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFL1',1,ZHOOK_HANDLE)
+IF(LNOWRITE .AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFL1',1,ZHOOK_HANDLE)
 IF(LNOWRITE)RETURN
 !
 !-------------------------------------------------------------------------------
 
 IF (HPROGRAM=='MESONH') THEN
+#ifdef MNH
   CALL WRITE_SURFL1_MNH(YREC,IL,OFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='OFFLIN') THEN
-  CALL WRITE_SURFL1_OL(YREC,IL,OFIELD,KRESP,HCOMMENT,YDIR)
+#ifdef OL
+  CALL WRITE_SURFN_OL(YREC,OFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='ASCII ') THEN
-  CALL WRITE_SURFL1_ASC(YREC,IL,OFIELD,KRESP,HCOMMENT,YDIR)
+#ifdef ASC
+  CALL WRITE_SURFN_ASC(YREC,OFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='TEXTE ') THEN
-  CALL WRITE_SURFL1_TXT(YREC,IL,OFIELD,KRESP,HCOMMENT,YDIR)
+#ifdef TXT
+  CALL WRITE_SURFN_TXT(YREC,OFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='BINARY') THEN
-  CALL WRITE_SURFL1_BIN(YREC,IL,OFIELD,KRESP,HCOMMENT,YDIR)
+#ifdef BIN
+  CALL WRITE_SURFN_BIN(YREC,OFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='AROME ') THEN
+#ifdef ARO
   CALL WRITE_SURFL1_ARO(YREC,IL,OFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='FA    ') THEN
-  CALL WRITE_SURFL1_FA(YREC,IL,OFIELD,KRESP,HCOMMENT,YDIR)
+#ifdef FA
+  CALL WRITE_SURFN_FA(YREC,IL,OFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='LFI   ') THEN
-  CALL WRITE_SURFL1_LFI(YREC,IL,OFIELD,KRESP,HCOMMENT,YDIR)
+#ifdef LFI
+  CALL WRITE_SURFN_LFI(YREC,OFIELD,KRESP,HCOMMENT,YDIR)
+#endif
 ENDIF
 IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFL1',1,ZHOOK_HANDLE)
 !
@@ -929,43 +1106,30 @@ END SUBROUTINE WRITE_SURFL1
 !     #############################################################
 !
 !!****  *WRITEL0* - routine to write a logical
-!!
-!!    PURPOSE
-!!    -------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!     
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!
-!!      S.Malardel      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!
-!!      original                                                     01/08/03
-!----------------------------------------------------------------------------
+USE MODI_TEST_RECORD_LEN
 !
-!*      0.    DECLARATIONS
-!             ------------
-!
-USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
-USE PARKIND1 ,ONLY : JPRB
+#ifdef OL
+USE MODE_WRITE_SURF_OL, ONLY: WRITE_SURF0_OL
+#endif
+#ifdef ASC
+USE MODE_WRITE_SURF_ASC, ONLY: WRITE_SURF0_ASC
+#endif
+#ifdef TXT
+USE MODE_WRITE_SURF_TXT, ONLY: WRITE_SURF0_TXT
+#endif
+#ifdef BIN
+USE MODE_WRITE_SURF_BIN, ONLY: WRITE_SURF0_BIN
+#endif
+#ifdef FA
+USE MODE_WRITE_SURF_FA, ONLY: WRITE_SURF0_FA
+#endif
+#ifdef LFI
+USE MODE_WRITE_SURF_LFI, ONLY: WRITE_SURF0_LFI
+#endif
 !
 IMPLICIT NONE
 !
@@ -987,40 +1151,56 @@ IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFL0',0,ZHOOK_HANDLE)
 YREC = HREC
 !
 CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
-IF(LNOWRITE.AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFL0',1,ZHOOK_HANDLE)
+IF(LNOWRITE .AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFL0',1,ZHOOK_HANDLE)
 IF(LNOWRITE)RETURN
 !
 !-------------------------------------------------------------------------------
 IF (HPROGRAM=='MESONH') THEN
+#ifdef MNH
   CALL WRITE_SURFL0_MNH(YREC,OFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='OFFLIN') THEN
-  CALL WRITE_SURFL0_OL(YREC,OFIELD,KRESP,HCOMMENT)
+#ifdef OL
+  CALL WRITE_SURF0_OL(YREC,OFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='ASCII ') THEN
-  CALL WRITE_SURFL0_ASC(YREC,OFIELD,KRESP,HCOMMENT)
+#ifdef ASC
+  CALL WRITE_SURF0_ASC(YREC,OFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='TEXTE ') THEN
-  CALL WRITE_SURFL0_TXT(YREC,OFIELD,KRESP,HCOMMENT)
+#ifdef TXT
+  CALL WRITE_SURF0_TXT(YREC,OFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='BINARY') THEN
-  CALL WRITE_SURFL0_BIN(YREC,OFIELD,KRESP,HCOMMENT)
+#ifdef BIN
+  CALL WRITE_SURF0_BIN(YREC,OFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='AROME ') THEN
+#ifdef ARO
   CALL WRITE_SURFL0_ARO(YREC,OFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='FA    ') THEN
-  CALL WRITE_SURFL0_FA(YREC,OFIELD,KRESP,HCOMMENT)
+#ifdef FA
+  CALL WRITE_SURF0_FA(YREC,OFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='LFI   ') THEN
-  CALL WRITE_SURFL0_LFI(YREC,OFIELD,KRESP,HCOMMENT)
+#ifdef LFI
+  CALL WRITE_SURF0_LFI(YREC,OFIELD,KRESP,HCOMMENT)
+#endif
 ENDIF
 IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFL0',1,ZHOOK_HANDLE)
 !
@@ -1031,46 +1211,33 @@ END SUBROUTINE WRITE_SURFL0
 !     #############################################################
 !
 !!****  *WRITET0* - routine to write a MESO-NH date_time scalar
-!!
-!!    PURPOSE
-!!    -------
-!
-!       The purpose of WRITET0 is
-!
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!     
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!
-!!      V. MASSON      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!
-!!      original                                                     18/08/97
-!----------------------------------------------------------------------------
-!
-!*      0.    DECLARATIONS
-!             ------------
 !
 USE MODD_TYPE_DATE_SURF
 !
-USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
-USE PARKIND1 ,ONLY : JPRB
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_TEST_RECORD_LEN
+!
+#ifdef OL
+USE MODE_WRITE_SURF_OL, ONLY: WRITE_SURFT_OL
+#endif
+#ifdef ASC
+USE MODE_WRITE_SURF_ASC, ONLY: WRITE_SURFT_ASC
+#endif
+#ifdef TXT
+USE MODE_WRITE_SURF_TXT, ONLY: WRITE_SURFT_TXT
+#endif
+#ifdef BIN
+USE MODE_WRITE_SURF_BIN, ONLY: WRITE_SURFT_BIN
+#endif
+#ifdef FA
+USE MODE_WRITE_SURF_FA, ONLY: WRITE_SURFT_FA
+#endif
+#ifdef LFI
+USE MODE_WRITE_SURF_LFI, ONLY: WRITE_SURFT_LFI
+#endif
 !
 IMPLICIT NONE
 !
@@ -1101,41 +1268,57 @@ IDAY   = TFIELD%TDATE%DAY
 ZTIME  = TFIELD%TIME
 !
 CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
-IF(LNOWRITE.AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFT0',1,ZHOOK_HANDLE)
+IF(LNOWRITE .AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFT0',1,ZHOOK_HANDLE)
 IF(LNOWRITE)RETURN
 !
 !-------------------------------------------------------------------------------
 !
 IF (HPROGRAM=='MESONH') THEN
+#ifdef MNH
   CALL WRITE_SURFT0_MNH(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='OFFLIN') THEN
-  CALL WRITE_SURFT0_OL(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#ifdef OL
+  CALL WRITE_SURFT_OL(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='ASCII ') THEN
-  CALL WRITE_SURFT0_ASC(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#ifdef ASC
+  CALL WRITE_SURFT_ASC(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='TEXTE ') THEN
-  CALL WRITE_SURFT0_TXT(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#ifdef TXT
+  CALL WRITE_SURFT_TXT(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='BINARY') THEN
-  CALL WRITE_SURFT0_BIN(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#ifdef BIN
+  CALL WRITE_SURFT_BIN(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='AROME ') THEN
+#ifdef ARO
   CALL WRITE_SURFT0_ARO(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='FA    ') THEN
-  CALL WRITE_SURFT0_FA(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#ifdef FA
+  CALL WRITE_SURFT_FA(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='LFI   ') THEN
-  CALL WRITE_SURFT0_LFI(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#ifdef LFI
+  CALL WRITE_SURFT_LFI(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#endif
 ENDIF
 IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFT0',1,ZHOOK_HANDLE)
 !
@@ -1148,48 +1331,22 @@ END SUBROUTINE WRITE_SURFT0
 !     #############################################################
 !
 !!****  *READT2* - routine to read a MESO-NH date_time array
-!!
-!!    PURPOSE
-!!    -------
-!
-!       The purpose of READT1 is
-!
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!     
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!
-!!      P. LE MOIGNE      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!
-!!      original                                                     18/08/97
-!!      G. TANGUY :  CALL WRITE_SURFT1_MNH                           03/03/09
-!! 
-!----------------------------------------------------------------------------
-!
-!*      0.    DECLARATIONS
-!             ------------
 !
 USE MODD_TYPE_DATE_SURF
 !
-USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
-USE PARKIND1 ,ONLY : JPRB
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
+USE MODI_TEST_RECORD_LEN
+!
+#ifdef ASC
+USE MODE_WRITE_SURF_ASC, ONLY: WRITE_SURFT_ASC
+#endif
+#ifdef LFI
+USE MODE_WRITE_SURF_LFI, ONLY: WRITE_SURFT_LFI
+#endif
 !
 IMPLICIT NONE
 !
@@ -1205,10 +1362,10 @@ CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! Comment string
 !
 CHARACTER(LEN=16)  :: YREC
 INTEGER :: IL1
-REAL , DIMENSION(:), ALLOCATABLE   :: ZTIME
-INTEGER, DIMENSION(:), ALLOCATABLE :: IDAY
-INTEGER, DIMENSION(:), ALLOCATABLE :: IMONTH
-INTEGER, DIMENSION(:), ALLOCATABLE :: IYEAR
+REAL ,   DIMENSION(SIZE(TFIELD,1)) :: ZTIME
+INTEGER, DIMENSION(SIZE(TFIELD,1)) :: IDAY
+INTEGER, DIMENSION(SIZE(TFIELD,1)) :: IMONTH
+INTEGER, DIMENSION(SIZE(TFIELD,1)) :: IYEAR
 LOGICAL :: LNOWRITE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
@@ -1217,18 +1374,13 @@ YREC = HREC
 !
 IL1  = SIZE(TFIELD,1)
 !
-ALLOCATE(ZTIME (IL1))
-ALLOCATE(IDAY  (IL1))
-ALLOCATE(IMONTH(IL1))
-ALLOCATE(IYEAR (IL1))
-!
 IYEAR (:) = TFIELD(:)%TDATE%YEAR
 IMONTH(:) = TFIELD(:)%TDATE%MONTH
 IDAY  (:) = TFIELD(:)%TDATE%DAY
 ZTIME (:) = TFIELD(:)%TIME
 !
 CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
-IF(LNOWRITE.AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFT1',1,ZHOOK_HANDLE)
+IF(LNOWRITE .AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFT1',1,ZHOOK_HANDLE)
 IF(LNOWRITE)RETURN
 !
 !-------------------------------------------------------------------------------
@@ -1236,7 +1388,9 @@ IF(LNOWRITE)RETURN
 IF (HPROGRAM=='MESONH') THEN
    !G .TANGUY 03/2009
    !CALL ABOR1_SFX('WRITE_SURFT1: NOT AVAILABLE FOR MESONH')
+#ifdef MNH
    CALL WRITE_SURFT1_MNH(YREC,IL1,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 !IF (HPROGRAM=='OFFLIN') THEN
@@ -1244,7 +1398,9 @@ ENDIF
 !ENDIF
 !
 IF (HPROGRAM=='ASCII ') THEN
-  CALL WRITE_SURFT1_ASC(YREC,IL1,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#ifdef ASC
+  CALL WRITE_SURFT_ASC(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 !plm IF (HPROGRAM=='TEXTE ') THEN
@@ -1252,7 +1408,9 @@ ENDIF
 !plm ENDIF
 !
 IF (HPROGRAM=='AROME ') THEN
-  CALL ABOR1_SFX('WRITE_SURFT1: NOT AVAILABLE FOR AROME')
+#ifdef ARO
+  CALL WRITE_SURFT1_ARO(YREC,IL1,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='FA    ') THEN
@@ -1260,13 +1418,11 @@ IF (HPROGRAM=='FA    ') THEN
 ENDIF
 !
 IF (HPROGRAM=='LFI   ') THEN
-  CALL ABOR1_SFX('WRITE_SURFT1: NOT AVAILABLE FOR LFI')
+#ifdef LFI
+  CALL WRITE_SURFT_LFI(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#endif        
 ENDIF
 !
-DEALLOCATE(ZTIME)
-DEALLOCATE(IDAY)
-DEALLOCATE(IMONTH)
-DEALLOCATE(IYEAR)
 IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFT1',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
@@ -1278,46 +1434,28 @@ END SUBROUTINE WRITE_SURFT1
 !     #############################################################
 !
 !!****  *WRITET2* - routine to write a MESO-NH date_time array
-!!
-!!    PURPOSE
-!!    -------
-!
-!       The purpose of WRITET2 is
-!
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!     
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!
-!!      P. LE MOIGNE      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!
-!!      original                                                     18/08/97
-!----------------------------------------------------------------------------
-!
-!*      0.    DECLARATIONS
-!             ------------
 !
 USE MODD_TYPE_DATE_SURF
 !
-USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
-USE PARKIND1 ,ONLY : JPRB
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ABOR1_SFX
+USE MODI_TEST_RECORD_LEN
+!
+#ifdef ASC
+USE MODE_WRITE_SURF_ASC, ONLY: WRITE_SURFT_ASC
+#endif
+#ifdef TXT
+USE MODE_WRITE_SURF_TXT, ONLY: WRITE_SURFT_TXT
+#endif
+#ifdef BIN
+USE MODE_WRITE_SURF_BIN, ONLY: WRITE_SURFT_BIN
+#endif
+#ifdef FA
+USE MODE_WRITE_SURF_FA, ONLY: WRITE_SURFT_FA
+#endif
 !
 IMPLICIT NONE
 !
@@ -1333,10 +1471,10 @@ CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! Comment string
 !
 CHARACTER(LEN=16)  :: YREC
 INTEGER :: IL1, IL2
-REAL , DIMENSION(:,:), ALLOCATABLE   :: ZTIME
-INTEGER, DIMENSION(:,:), ALLOCATABLE :: IDAY
-INTEGER, DIMENSION(:,:), ALLOCATABLE :: IMONTH
-INTEGER, DIMENSION(:,:), ALLOCATABLE :: IYEAR
+REAL ,   DIMENSION(SIZE(TFIELD,1),SIZE(TFIELD,2)) :: ZTIME
+INTEGER, DIMENSION(SIZE(TFIELD,1),SIZE(TFIELD,2)) :: IDAY
+INTEGER, DIMENSION(SIZE(TFIELD,1),SIZE(TFIELD,2)) :: IMONTH
+INTEGER, DIMENSION(SIZE(TFIELD,1),SIZE(TFIELD,2)) :: IYEAR
 LOGICAL :: LNOWRITE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
@@ -1346,18 +1484,13 @@ YREC = HREC
 IL1  = SIZE(TFIELD,1)
 IL2  = SIZE(TFIELD,2)
 !
-ALLOCATE(ZTIME (IL1,IL2))
-ALLOCATE(IDAY  (IL1,IL2))
-ALLOCATE(IMONTH(IL1,IL2))
-ALLOCATE(IYEAR (IL1,IL2))
-!
 IYEAR (:,:) = TFIELD(:,:)%TDATE%YEAR
 IMONTH(:,:) = TFIELD(:,:)%TDATE%MONTH
 IDAY  (:,:) = TFIELD(:,:)%TDATE%DAY
 ZTIME (:,:) = TFIELD(:,:)%TIME
 !
 CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
-IF(LNOWRITE.AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFT2',1,ZHOOK_HANDLE)
+IF(LNOWRITE .AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFT2',1,ZHOOK_HANDLE)
 IF(LNOWRITE)RETURN
 !
 !-------------------------------------------------------------------------------
@@ -1371,15 +1504,21 @@ ENDIF
 !ENDIF
 !
 IF (HPROGRAM=='ASCII ') THEN
-  CALL WRITE_SURFT2_ASC(YREC,IL1,IL2,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#ifdef ASC
+  CALL WRITE_SURFT_ASC(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='TEXTE ') THEN
-  CALL WRITE_SURFT2_TXT(YREC,IL1,IL2,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#ifdef TXT
+  CALL WRITE_SURFT_TXT(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='BINARY') THEN
-  CALL WRITE_SURFT2_BIN(YREC,IL1,IL2,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#ifdef BIN
+  CALL WRITE_SURFT_BIN(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='AROME ') THEN
@@ -1387,68 +1526,17 @@ IF (HPROGRAM=='AROME ') THEN
 ENDIF
 !
 IF (HPROGRAM=='FA    ') THEN
-  CALL WRITE_SURFT2_FA(YREC,IL1,IL2,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#ifdef FA
+  CALL WRITE_SURFT_FA(YREC,IL1,IL2,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+#endif
 ENDIF
 !
 IF (HPROGRAM=='LFI   ') THEN
   CALL ABOR1_SFX('WRITE_SURFT2: NOT AVAILABLE FOR LFI')
 ENDIF
 !
-DEALLOCATE(ZTIME)
-DEALLOCATE(IDAY)
-DEALLOCATE(IMONTH)
-DEALLOCATE(IYEAR)
 IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFT2',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE WRITE_SURFT2
-!
-!-------------------------------------------------------------------------------
-SUBROUTINE TEST_RECORD_LEN(HPROGRAM,HREC,ONOWRITE)
-!
-USE MODI_GET_LUOUT
-USE MODD_DIAG_SURF_ATM_n,  ONLY : LSELECT, CSELECT
-!
-USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
-USE PARKIND1 ,ONLY : JPRB
-!
-IMPLICIT NONE
-!
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM ! calling program
-CHARACTER(LEN=16),  INTENT(IN)  :: HREC     ! name of the article to be written
-LOGICAL,            INTENT(OUT) :: ONOWRITE ! flag for article to be written
-!
-INTEGER :: IFIELD,JFIELD
-INTEGER :: ILUOUT  ! listing logical unit
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:TEST_RECORD_LEN',0,ZHOOK_HANDLE)
-IF (LEN_TRIM(HREC)>12) THEN
-  CALL GET_LUOUT(HPROGRAM,ILUOUT)
-  WRITE(ILUOUT,*) '----------------------------------------------'
-  WRITE(ILUOUT,*) 'Error occured when writing a field            '
-  WRITE(ILUOUT,*) 'The name of the field is too long             '
-  WRITE(ILUOUT,*) 'The name must not be longer than 12 characters'
-  WRITE(ILUOUT,*) 'Please shorten the name of your field         '
-  WRITE(ILUOUT,FMT='(A32,A16,A1)') ' The field name currently is : "',HREC,'"'
-  WRITE(ILUOUT,*) '----------------------------------------------'
-  CALL ABOR1_SFX('TEST_RECORD_LEN: FIELD NAME TOO LONG --> '//HREC)
-END IF
-!
-! if output fields selection is active, test if this field is to be written
-IF (LSELECT)  THEN
-   IFIELD=COUNT(CSELECT /= '            ')
-   ONOWRITE=.TRUE.
-   DO JFIELD=1,IFIELD
-      IF ( TRIM(CSELECT(JFIELD))==TRIM(HREC) ) THEN
-         ONOWRITE=.FALSE.
-      ENDIF
-   ENDDO
-ELSE
-   ONOWRITE=.FALSE.
-ENDIF
-IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:TEST_RECORD_LEN',1,ZHOOK_HANDLE)
-!
-!-------------------------------------------------------------------------------
-END SUBROUTINE TEST_RECORD_LEN

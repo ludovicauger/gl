@@ -1,26 +1,4 @@
-MODULE MODI_INIT_IO_SURF_LFI_n
-
-INTERFACE 
-
-!######################
-SUBROUTINE INIT_IO_SURF_LFI_n(HMASK,HACTION)
-!######################
-!
-IMPLICIT NONE
-CHARACTER(LEN=6),  INTENT(IN)  :: HMASK    
-CHARACTER(LEN=5),  INTENT(IN)  :: HACTION
-
-END SUBROUTINE INIT_IO_SURF_LFI_n
-
-   END INTERFACE
-
-END MODULE MODI_INIT_IO_SURF_LFI_n
-
-!---------------------------------------------------
-!---------------------------------------------------
-!---------------------------------------------------
-!---------------------------------------------------
-!     ######################
+!     #########
       SUBROUTINE INIT_IO_SURF_LFI_n(HMASK,HACTION)
 !     ######################
 !
@@ -54,40 +32,42 @@ END MODULE MODI_INIT_IO_SURF_LFI_n
 !
 !
 USE MODD_SURF_PAR,   ONLY: NUNDEF
-USE MODD_IO_SURF_LFI,ONLY:CFILE_LFI, CFILEIN_LFI,CFILEOUT_LFI,  &
-                          NMASK,CLUOUT_LFI,NFULL,CMASK, NLUOUT,  &
-                          NFULL_SURF,                            &
-                          NIB, NIE, NJB, NJE, NIU, NJU,          &
-                          NIB_SURF, NIE_SURF, NJB_SURF, NJE_SURF,    &
-                          NIU_SURF, NJU_SURF 
-
+USE MODD_IO_SURF_LFI,ONLY: CFILE_LFI, CFILEIN_LFI,CFILEOUT_LFI,   &
+                           NMASK,CLUOUT_LFI,NFULL,CMASK, NLUOUT,  &
+                           NFULL_SURF,                            &
+                           NIB, NIE, NJB, NJE, NIU, NJU,          &
+                           NIB_SURF, NIE_SURF, NJB_SURF, NJE_SURF,&
+                           NIU_SURF, NJU_SURF  
+!
 USE MODI_GET_LUOUT
 USE MODI_READ_SURF
+USE MODI_INIT_IO_SURF_MASK_n
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_GET_DIM_FULL_n
+!
+USE MODI_GET_TYPE_DIM_n
 !
 IMPLICIT NONE
 !
 CHARACTER(LEN=6),  INTENT(IN)  :: HMASK    
 CHARACTER(LEN=5),  INTENT(IN)  :: HACTION    
 !
-INTEGER, DIMENSION(:),POINTER  :: IMASK
 INTEGER                        :: ILU,IRET, IL
 !
 INTEGER                :: INB ! number of articles in the file
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
 !------------------------------------------------------------------------------
-!
-IF (LHOOK) CALL DR_HOOK('MODI_INIT_IO_SURF_LFI_N:INIT_IO_SURF_LFI_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_LFI_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT('LFI   ',NLUOUT)
 !
 IF (HACTION=='GTMSK') THEN
    CALL FMOPEN(CFILEIN_LFI,'OLD',CLUOUT_LFI,0,1,1,INB,IRET)
    CFILE_LFI = CFILEIN_LFI
    CMASK = HMASK
-   IF (LHOOK) CALL DR_HOOK('MODI_INIT_IO_SURF_LFI_N:INIT_IO_SURF_LFI_N',1,ZHOOK_HANDLE)
+   IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_LFI_N',1,ZHOOK_HANDLE)
    RETURN
 ENDIF
 !
@@ -128,20 +108,14 @@ NJU = NJU_SURF
 END IF
 !------------------------------------------------------------------------------
 !
-!
 IL = NFULL
 CALL GET_TYPE_DIM_n(HMASK,IL)
-ALLOCATE(IMASK(IL))
-CALL GET_SURF_MASK_n(HMASK,IL,IMASK,NFULL,NLUOUT)
 !
-ALLOCATE(NMASK(SIZE(IMASK)))
-NMASK(:)=IMASK(:)
-DEALLOCATE(IMASK)
+CALL INIT_IO_SURF_MASK_n(HMASK, IL, NLUOUT, NFULL, NMASK)
 !
 !------------------------------------------------------------------------------
 CMASK = HMASK
-IF (LHOOK) CALL DR_HOOK('MODI_INIT_IO_SURF_LFI_N:INIT_IO_SURF_LFI_N',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_LFI_N',1,ZHOOK_HANDLE)
 !------------------------------------------------------------------------------
 !
 END SUBROUTINE INIT_IO_SURF_LFI_n
-
