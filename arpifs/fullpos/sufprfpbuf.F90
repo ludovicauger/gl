@@ -1,6 +1,6 @@
-SUBROUTINE SURFPBUF
+SUBROUTINE SUFPRFPBUF
 
-!**** *SURFPBUF*  - INITIALIZE BUFFER RFPBUF, WHICH CONTAINS THE THE OUTPUT
+!**** *SUFPRFPBUF*  - INITIALIZE BUFFER RFPBUF, WHICH CONTAINS THE THE OUTPUT
 !                   CLIMATOLOGY AND GEOMETRY
 
 !     PURPOSE.
@@ -10,7 +10,7 @@ SUBROUTINE SURFPBUF
 
 !**   INTERFACE.
 !     ----------
-!       *CALL* *SURFPBUF*
+!       *CALL* *SUFPRFPBUF*
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
@@ -113,7 +113,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SURFPBUF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SUFPRFPBUF',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -338,5 +338,5 @@ ENDIF
 ! ---------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-IF (LHOOK) CALL DR_HOOK('SURFPBUF',1,ZHOOK_HANDLE)
-END SUBROUTINE SURFPBUF
+IF (LHOOK) CALL DR_HOOK('SUFPRFPBUF',1,ZHOOK_HANDLE)
+END SUBROUTINE SUFPRFPBUF

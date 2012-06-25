@@ -1,5 +1,5 @@
 !OPTIONS NOOPT
-MODULE distio
+MODULE distio_mix
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
@@ -224,7 +224,7 @@ INTEGER(KIND=JPIM), intent(in), optional       :: unit
 character(len=*), intent(in), optional :: file
 
 !--   iostat: An error code from the latest I/O operation
-!             OR internal error from the DISTIO-routine (iostat < -10000)
+!             OR internal error from the DISTIO_MIX-routine (iostat < -10000)
 !     -10001 : Both file name AND unit number were not given
 !     -10002 : File is not read/only
 !     -10004 : Free format, textual direct access read not allowed
@@ -547,7 +547,7 @@ INTEGER(KIND=JPIM), intent(inout) , optional      :: unit
 character(len=*), intent(in) , optional:: file
 
 !--   iostat: An error code from the latest I/O operation
-!             OR internal error from the DISTIO-routine (iostat < -10000)
+!             OR internal error from the DISTIO_MIX-routine (iostat < -10000)
 !     -10016 : Neither unit number, nor ARRAY/IARRAY were supplied
 !     -10064 : File name was not given
 !     or combination of internal errors; find out via "mod(-ierr,10000)"
@@ -1063,7 +1063,7 @@ endif
 
 END SUBROUTINE mrfsfile
 
-END MODULE distio
+END MODULE distio_mix
 
 
 

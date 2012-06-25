@@ -1,6 +1,6 @@
-SUBROUTINE SPECFITADM
+SUBROUTINE SPECFITA
 
-!**** *SPECFITADM*  - spectral fit of dynamic fields from FA.
+!**** *SPECFITA*  - spectral fit of dynamic fields from FA.
 !                     and altitude correction on surface fields
 
 !     Purpose.
@@ -11,7 +11,7 @@ SUBROUTINE SPECFITADM
 
 !**   Interface.
 !     ----------
-!        *CALL* *SPECFITADM*
+!        *CALL* *SPECFITA*
 
 !        Explicit arguments :
 !        ------------------
@@ -39,7 +39,7 @@ SUBROUTINE SPECFITADM
 !     -------
 !        K. YESSAD *METEO-FRANCE* after routines
 !         SPECFITASM (prev. named SPECFITA) of RYAD EL KHATIB *METEO-FRANCE*
-!         SUSPECADM and WRMLPPADM of MPP VALPARAISO team (*METEO-FRANCE*)
+!         SUSPECADM and WRMLPPA of MPP VALPARAISO team (*METEO-FRANCE*)
 
 !     Modifications.
 !     --------------
@@ -69,7 +69,7 @@ USE YOMSTA   , ONLY : RDTDZ1
 USE YOMLUN   , ONLY : NULOUT
 USE YOMXFU   , ONLY : LXFU     ,LXCLS    ,LXTTCLS
 USE YOMDIM   , ONLY : NSPEC2   ,NFLEVG   ,NPROMA   ,NGPBLKS
-USE SURFACE_FIELDS, ONLY : SP_SB,  YSP_SB, SP_RR, YSP_RR, SD_VF, YSD_VF
+USE SURFACE_FIELDS_MIX, ONLY : SP_SB,  YSP_SB, SP_RR, YSP_RR, SD_VF, YSD_VF
 USE YOMCT0   , ONLY : LELAM    ,LSPRT, LAROME, NCONF, LSCREEN 
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMAFN   , ONLY : TFP_LNSP   ,TFP_FIS  ,TFP_U    ,TFP_V    ,TFP_T    ,TFP_WWS  ,&
@@ -135,7 +135,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "reespe.intfb.h"
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
-#include "specrtdm.intfb.h"
+#include "specrt.intfb.h"
 #include "speree.intfb.h"
 #include "sugrcfu.intfb.h"
 #include "sugridf.intfb.h"
@@ -148,7 +148,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.    SETUP DIMENSIONS AND ALLOCATE DESCRIPTORS ARRAYS
 !              ------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SPECFITADM',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SPECFITA',0,ZHOOK_HANDLE)
 
 IFLDGP=0
 DO JF=1,JPOSDYN
@@ -171,7 +171,7 @@ DO JF=1,JPOSDYN
   CASE (1) ! 2D primitive field for the post-processing
     IPPMP(JF)=IPT+1      
     IPT=IPT+1
-    IF (IPT > IFLDGP) CALL ABOR1('SPECFITADM : ERROR IPT')
+    IF (IPT > IFLDGP) CALL ABOR1('SPECFITA : ERROR IPT')
     CLPREF(IPT)=TFP_DYNDS(JF)%CLNAME(1:4)
     CLSUFF(IPT)=TFP_DYNDS(JF)%CLNAME(5:)
     ILEV  (IPT)=1
@@ -179,7 +179,7 @@ DO JF=1,JPOSDYN
     IPPMP(JF)=IPT+1      
     DO JL=1,NFLEVG
       IPT=IPT+1
-      IF (IPT > IFLDGP) CALL ABOR1('SPECFITADM : ERROR IPT')
+      IF (IPT > IFLDGP) CALL ABOR1('SPECFITA : ERROR IPT')
       CLPREF(IPT)='S   '
       CLSUFF(IPT)=TFP_DYNDS(JF)%CLNAME(1:12)
       ILEV  (IPT)=JL
@@ -314,7 +314,7 @@ DO JF=1,JPOSDYN
                 GFL(JI,JL,YGFLC(JGFL)%MP,JBLK)=ZGPFIELDS(JI+IOFF,IGFL)
               ENDDO
             ELSE
-              CALL ABOR1('SPECFITADM : GFL NEITHER SP NOR GP')
+              CALL ABOR1('SPECFITA : GFL NEITHER SP NOR GP')
             ENDIF
           ENDDO
         ENDDO
@@ -364,7 +364,7 @@ WRITE (NULOUT,FMT='(''MAXIMUM LOCAL DIFFERENCE BETWEEN FITTED AND '',&
 WRITE (NULOUT,FMT='('' ALLOWED DIFFERENCE : '',F9.2,'' J/kg '')') ZMAXPHI
 IF (ZDIFMAX > ZMAXPHI) THEN
   WRITE (NULOUT,FMT='('' TOO MUCH DIFFERENCE '')')
-  CALL ABOR1('SPECFITADM : ABOR1 CALLED')
+  CALL ABOR1('SPECFITA : ABOR1 CALLED')
 ENDIF
 DO JROF=1,NGPTOT
   ZDIFINT(JROF)=ZDTSGDZ*ZDIFINT(JROF)
@@ -382,7 +382,7 @@ WRITE (NULOUT,FMT='(''MAXIMUM LOCAL DIFFERENCE BETWEEN FITTED AND '',&
 WRITE (NULOUT,FMT='('' ALLOWED DIFFERENCE : '',F9.2,'' J/kg '')') ZMAXPHI
 IF (ZDIFMAX > ZMAXPHI) THEN
   WRITE (NULOUT,FMT='('' TOO MUCH DIFFERENCE '')')
-  CALL ABOR1('SPECFITADM : ABOR1 CALLED')
+  CALL ABOR1('SPECFITA : ABOR1 CALLED')
 ENDIF
 DO JROF=1,NGPTOT
   ZDIFOUT(JROF)=ZDTSGDZ*ZDIFOUT(JROF)
@@ -441,11 +441,11 @@ IF (LSPRT) THEN
   IF (LELAM) THEN
     CALL ESPECRT(0)
   ELSE
-    CALL SPECRTDM(0)
+    CALL SPECRT(0)
   ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SPECFITADM',1,ZHOOK_HANDLE)
-END SUBROUTINE SPECFITADM
+IF (LHOOK) CALL DR_HOOK('SPECFITA',1,ZHOOK_HANDLE)
+END SUBROUTINE SPECFITA

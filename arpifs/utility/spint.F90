@@ -1,13 +1,13 @@
-SUBROUTINE SUB_SPINT(PSPEC,KDIM,KSMAXI,KSMAXO)
+SUBROUTINE SPINT(PSPEC,KDIM,KSMAXI,KSMAXO)
 
-!**** *SUB_SPINT* - simple spectral interpolator
+!**** *SPINT* - simple spectral interpolator
 
 !     Purpose. "Interpolate" from low to high resolution by filling the
 !     --------  rest of the spectrum with zeros
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUB_SPINT(PSPEC,KDIM,KSMAXI,KSMAXO)*
+!        *CALL* *SPINT(PSPEC,KDIM,KSMAXI,KSMAXO)*
 
 !        Explicit arguments : PSPEC - spectral array
 !        -------------------- KDIM  - dimension of PSPEC
@@ -56,7 +56,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    1.    FILL WITH ZEROS
 !           ---------------
 
-IF (LHOOK) CALL DR_HOOK('SUB_SPINT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SPINT',0,ZHOOK_HANDLE)
 ISPECI=(KSMAXI+1)*(KSMAXI+2)/2
 ISPEC2I=ISPECI*2
 ISPECO=(KSMAXO+1)*(KSMAXO+2)/2
@@ -84,5 +84,5 @@ DO JM=0,ISMAX
   ENDDO
 ENDDO
 
-IF (LHOOK) CALL DR_HOOK('SUB_SPINT',1,ZHOOK_HANDLE)
-END SUBROUTINE SUB_SPINT
+IF (LHOOK) CALL DR_HOOK('SPINT',1,ZHOOK_HANDLE)
+END SUBROUTINE SPINT

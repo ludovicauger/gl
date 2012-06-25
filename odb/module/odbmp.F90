@@ -168,7 +168,7 @@ END FUNCTION ODBMP_locking
 
 
 SUBROUTINE ODBMP_abort(routine, s, code, really_abort)
-USE YOMOML, ONLY : OML_MY_THREAD
+USE OML_MOD, ONLY : OML_MY_THREAD
 implicit none
 character(len=*), intent(in) :: routine
 character(len=*), intent(in), optional :: s

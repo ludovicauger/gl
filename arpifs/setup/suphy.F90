@@ -33,7 +33,7 @@ USE YOMDYNCORE, ONLY: LAQUA, LDYNCORE
 !     SUPHEC
 !     SUPHMF
 !     SUHLPH
-!     SUPHYFP
+!     SUFPPHQ
 
 !     Reference.
 !     ----------

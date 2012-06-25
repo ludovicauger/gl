@@ -79,7 +79,7 @@ INTEGER(KIND=JPIM) :: ILEV, ILON, INLON, JAD, JLEV, JLON
 REAL(KIND=JPRB) :: ZDIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "seve.intfb.h"
+#include "siseve.intfb.h"
 #include "sigam.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -113,10 +113,10 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-!*       3.    SEVE ON PRNH, FINISH PDV.
+!*       3.    SISEVE ON PRNH, FINISH PDV.
 !              --------------------------
 
-CALL SEVE(ILEV,ILON,PRNH,ZW3D,INLON)
+CALL SISEVE(ILEV,ILON,PRNH,ZW3D,INLON)
 
 ZDIM = RG*RG/(RD*SITRA)
 DO JLEV = 1, NFLEVG

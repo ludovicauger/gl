@@ -77,7 +77,7 @@ SUBROUTINE SCAN2MAD(CDCONF)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib 04-05-24 Allocate MASK_SL1 anytime because it is argument of subroutine
 !        C Soci & C Fischer 04-06-18 GMVs set to zero up to NGPTOT for aladin/ifs compliency
-!        Y.Tremolet    01-Aug-2005 Number sections consistently with SCAN2MDM
+!        Y.Tremolet    01-Aug-2005 Number sections consistently with SCAN2M
 !        D Salmond 21-09-05 Fix for LSPRT=.true.
 !    -------------------------------------------------------------------
 
@@ -98,14 +98,14 @@ USE YOMMP    , ONLY : NASLB1   ,NSLSTA   ,NSLONL   ,NSLOFF   ,&
  & MYFRSTACTLAT,MYLSTACTLAT     ,NFRSTLOFF
 USE YOMTNEWT , ONLY : LIDMODEL
 USE YOMMASK  , ONLY : MASK_SL1
-USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_GRID
+USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_GRID
 USE YOMGMV , ONLY : GMV,GMVS,GMV5,GMV5S,GMVT1,GMVT1S,GMV_DEPART,GMVS_DEPART,&
  & YT0,YT1,YT5,NDIMGMV
 USE YOMGFL     , ONLY : GFL,GFL5,GFLT1,GFL_DEPART
 USE YOM_YGFL , ONLY : YGFL,YQ,YGFLC
-USE TESTVAR, ONLY: LTESTADJ
+USE TESTVAR_MIX, ONLY: LTESTADJ
 USE YOMVAR, ONLY: LMODERR
-USE MODEL_ERROR, ONLY: NTYPE_MODERR, GPMODERR
+USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, GPMODERR
 !    -------------------------------------------------------------------
 
 IMPLICIT NONE

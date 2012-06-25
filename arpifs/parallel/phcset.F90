@@ -130,7 +130,7 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !     Externals.
 !     ----------
 !      Calls PHRSET if NPROC > 1.
-!      Is called by SUEPHYPO.
+!      Is called by SUECPHYPO.
 
 !     Reference.
 !     ----------

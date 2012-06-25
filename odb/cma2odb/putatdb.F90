@@ -1,7 +1,7 @@
 SUBROUTINE putatdb(cdretr, kset, kinfo, kinfolen)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE yomoml
+USE oml_mod
 use odb_module
 USE yomdb
 USE YOMCOCTP, only : NGTHRB, NSCAT2, NSSMI, NSTRO3, NSATEM, &

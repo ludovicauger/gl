@@ -115,7 +115,7 @@
 !        Modification : 93-05-04  R El Khatib (KNOZPA NOT tested when KINF=-1)
 !        Modification : 97-07-22  R El Khatib (Deep cleanup)
 
-      USE SDL_MODULE   , ONLY : SDL_SRLABORT
+      USE SDL_MOD   , ONLY : SDL_SRLABORT
 
 !     ------------------------------------------------------------------
       IMPLICIT LOGICAL(L)

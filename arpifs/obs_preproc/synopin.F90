@@ -73,7 +73,7 @@ LOGICAL           ,INTENT(OUT)   :: LDTAKEN
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "lansyin.intfb.h"
+#include "lndsyin.intfb.h"
 #include "metarin.intfb.h"
 #include "pgpsin.intfb.h"
 #include "shipin.intfb.h"
@@ -104,7 +104,7 @@ ELSEIF(KCDTYP == NPGPS) THEN
    & KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
    & LDMESAGE,LDTAKEN)
 ELSE
-  CALL LANSYIN(KSYNP,&
+  CALL LNDSYIN(KSYNP,&
    & KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
    & LDMESAGE,LDTAKEN)  
 ENDIF

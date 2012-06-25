@@ -1,4 +1,4 @@
-SUBROUTINE EREAST(KDFI,KDIGLST,KDAT,KSSS,KDEC)
+SUBROUTINE REAST(KDFI,KDIGLST,KDAT,KSSS,KDEC)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -10,7 +10,7 @@ USE YOMDFI   , ONLY : HWREC    ,NORDFI   ,LRECURS
 
 #ifdef DOC
 
-!**** *EREAST * - Routine to adjust astronomy before each dfi session
+!**** *REAST * - Routine to adjust astronomy before each dfi session
 
 !     Purpose.
 !     --------
@@ -18,7 +18,7 @@ USE YOMDFI   , ONLY : HWREC    ,NORDFI   ,LRECURS
 
 !**   Interface.
 !     ----------
-!        *CALL* *EREAST(KDFI,KDIGLST,KDAT,KSSS,KDEC)*
+!        *CALL* *REAST(KDFI,KDIGLST,KDAT,KSSS,KDEC)*
 
 !        Explicit arguments :
 !        --------------------
@@ -75,7 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fcttim.h"
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EREAST',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('REAST',0,ZHOOK_HANDLE)
 LLCHANGE=.FALSE.
 
 !*             POTENTIAL SHIFT IN NSTEP.
@@ -137,5 +137,5 @@ ZTI=RTIME(IA,IM,ID,ISSS,RDAY)
 RTIMST=ZTI
 RTIMTR=ZTI
 
-IF (LHOOK) CALL DR_HOOK('EREAST',1,ZHOOK_HANDLE)
-END SUBROUTINE EREAST
+IF (LHOOK) CALL DR_HOOK('REAST',1,ZHOOK_HANDLE)
+END SUBROUTINE REAST

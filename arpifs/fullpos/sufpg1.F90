@@ -111,7 +111,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "dfltvv1.intfb.h"
+#include "sudefo_vv1.intfb.h"
 #include "posnam.intfb.h"
 #include "sugaw.intfb.h"
 #include "sunmen.intfb.h"
@@ -338,7 +338,7 @@ READ(NULNAM,NAMFPG)
 
 IF (NFPLEV /= NFLEVG) THEN
 !       Set a default value for FPVALH,FPVBH if possible
-  CALL DFLTVV1(LECMWF,NFPLEV,FPVALH,FPVBH,VP00)
+  CALL SUDEFO_VV1(LECMWF,NFPLEV,FPVALH,FPVBH,VP00)
 !       Posible modification of FPVALH,FPVBH from namelist
   CALL POSNAM(NULNAM,'NAMFPG')
   READ(NULNAM,NAMFPG)

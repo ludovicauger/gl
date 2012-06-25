@@ -1,6 +1,6 @@
-SUBROUTINE SEVEAD(KLEV,KLON,PV1,PV2,KNLON)
+SUBROUTINE SISEVEAD(KLEV,KLON,PV1,PV2,KNLON)
 
-!**** *SEVEAD* - SEcond VErtical derivative operator in Semi - Implicit
+!**** *SISEVEAD* - SEcond VErtical derivative operator in Semi - Implicit
 
 !     Purpose.
 !     --------
@@ -9,7 +9,7 @@ SUBROUTINE SEVEAD(KLEV,KLON,PV1,PV2,KNLON)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SEVEAD(KLEV,KLON,PV1,PV2,KNLON)
+!        *CALL* *SISEVEAD(KLEV,KLON,PV1,PV2,KNLON)
 
 !        Explicit arguments :
 !        --------------------
@@ -75,7 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.    INITIATE COEFFICIENTS OF OPERATOR L
 !              -----------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SEVEAD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SISEVEAD',0,ZHOOK_HANDLE)
 DO JLEV = 1, NFLEVG
   ZPRF(JLEV) = SIDELP(JLEV)/SILNPR(JLEV)
 ENDDO
@@ -120,5 +120,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SEVEAD',1,ZHOOK_HANDLE)
-END SUBROUTINE SEVEAD
+IF (LHOOK) CALL DR_HOOK('SISEVEAD',1,ZHOOK_HANDLE)
+END SUBROUTINE SISEVEAD

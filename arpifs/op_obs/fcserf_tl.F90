@@ -1,6 +1,6 @@
-SUBROUTINE gpserf_tl(PX,PX_PRIME,PERF_PRIME)
+SUBROUTINE fcserf_tl(PX,PX_PRIME,PERF_PRIME)
 
-!**** *gpserf_tl* - Operator routine for gps radio occultation observations.
+!**** *fcserf_tl* - Operator routine for gps radio occultation observations.
 
 !     S. Healy             ECMWF          2004/10/26
 
@@ -14,7 +14,7 @@ SUBROUTINE gpserf_tl(PX,PX_PRIME,PERF_PRIME)
 !    CALL gpsro_op(...)  
 
 !     
-!     gpserf_tl is called from gpscalc_alphatl
+!     fcserf_tl is called from gpscalc_alphatl
 
 !**   METHOD
 !     ------
@@ -43,7 +43,7 @@ REAL(KIND=JPRB), INTENT(OUT) :: PERF_PRIME
 REAL(KIND=JPRB) :: ZT,ZT_PRIME
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('GPSERF_TL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('FCSERF_TL',0,ZHOOK_HANDLE)
  
 
 ZT = 0.0_JPRB
@@ -86,7 +86,7 @@ ELSE
          
 ENDIF 
 
-IF (LHOOK) CALL DR_HOOK('GPSERF_TL',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('FCSERF_TL',1,ZHOOK_HANDLE)
 
       
-END SUBROUTINE gpserf_tl
+END SUBROUTINE fcserf_tl

@@ -50,7 +50,7 @@ USE MPL_MODULE,ONLY : MPL_BARRIER
 !      SUFA   - INITIALIZE GRIB packing options
 !      SUAFN  - INITIALIZE ARPEGE FIELD NAMES AND DESCRIPTORS
 !      SUNMI  - INITIALIZE COMMON YOMNMI FOR NORMAL MODE INITIALIZATION
-!      SUEINI - INITIALIZE COMMON YEMINI FOR FOR DIG. FIL. INI. AND ALADIN-NMI
+!      SUINI - INITIALIZE COMMON YEMINI FOR FOR DIG. FIL. INI. AND ALADIN-NMI
 !      SUCST  - INITIALIZE CONSTANTS
 !      SUTRAJP- INITIALIZE CONTROL OF THE ADJOINT PHYSICS
 !      SUNDDH - LECTURE NAMELIST DIAGNOSTICS DDH
@@ -134,7 +134,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sudyna.intfb.h"
 #include "suechk.intfb.h"
 #include "suect0.intfb.h"
-#include "sueini.intfb.h"
+#include "suini.intfb.h"
 #include "suello.intfb.h"
 #include "sufa.intfb.h"
 #include "sufpc.intfb.h"
@@ -220,7 +220,7 @@ CALL SURIP(NULOUT)
 
 !*    Initialize control of NMI and DFI
 WRITE(NULOUT,*) '------ Set up NMI/DFI initialization ',CLINE
-CALL SUEINI
+CALL SUINI
 CALL SUNMI
 
 !*    Initialize constants

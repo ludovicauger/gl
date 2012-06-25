@@ -130,7 +130,7 @@ USE YOMMP    , ONLY : MYPROC   ,NPRCIDS  ,LSPLIT   ,NAPSETS  ,&
  & NROSENDPOS ,NRORECVPOS ,NROSENDPTR ,NRORECVPTR ,&
  & NAROB1  ,NROPROCS ,NROSPT   ,NRORPT ,&
  & NROCOMM
-USE YOMOML   , ONLY : OML_MAX_THREADS
+USE OML_MOD   , ONLY : OML_MAX_THREADS
 USE YOMGC    , ONLY : GELAT    ,GELAM
 USE YOMLEG   , ONLY : RMU      ,RSQM2
 USE YOMSC2   , ONLY : &
@@ -233,7 +233,7 @@ END INTERFACE
 #include "srtm_init.intfb.h"
 #include "susrtcop.intfb.h"
 #include "su_aerw.intfb.h"
-#include "su_uvrad.intfb.h"
+#include "su_uvradi.intfb.h"
 #include "su_mcica.intfb.h"
 
 !      ----------------------------------------------------------------
@@ -1362,7 +1362,7 @@ WRITE(UNIT=KULOUT,FMT='('' NLW,NTSW,NSW SET EQUAL TO:'',3I3)') INBLW,NTSW,NSW
 !-- routine specific to the UV processor
 IF (LUVPROC) THEN
   NUVTIM = NUVTIM * 86400
-  CALL SU_UVRAD ( NUV )
+  CALL SU_UVRADI ( NUV )
 ENDIF
 
 !      ----------------------------------------------------------------

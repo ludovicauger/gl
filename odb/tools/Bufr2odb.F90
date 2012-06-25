@@ -50,7 +50,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
  USE bufr_module
  USE varindex_module
  USE getval_module
- USE yomoml, only : OML_LOCK_KIND, OML_MAX_THREADS, OML_MY_THREAD, &
+ USE oml_mod, only : OML_LOCK_KIND, OML_MAX_THREADS, OML_MY_THREAD, &
                   & OML_INIT_LOCK, OML_SET_LOCK, OML_UNSET_LOCK
  USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 

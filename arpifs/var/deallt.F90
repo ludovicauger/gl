@@ -1,6 +1,6 @@
-SUBROUTINE SUUNLT
+SUBROUTINE DEALLT
 
-!**** *SUUNLT * - Release additional space for trajectory.
+!**** *DEALLT * - Release additional space for trajectory.
 
 !     Purpose.
 !     --------
@@ -8,7 +8,7 @@ SUBROUTINE SUUNLT
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUUNLT*
+!        *CALL* *DEALLT*
 
 !     Explicit arguments :  None
 !     --------------------
@@ -49,7 +49,7 @@ USE YOMSP    , ONLY : SP5A3    ,SP5A2    ,SP5VOR   ,SP5DIV   ,&
  & SP5HV    ,SP5T     ,SP5Q     ,SP5O3    ,SP5W     ,&
  & SP5S     ,SP5SP    ,SP5GFL  
 USE YOMTRSL  , ONLY : TRAJSL
-USE TRAJECTORY, ONLY: deallocate_trajectory
+USE TRAJECTORY_MOD, ONLY: deallocate_trajectory
 USE YOMGMV   , ONLY : GMV_DEPART,GMVS_DEPART
 USE YOMGFL   , ONLY : GFL_DEPART
 
@@ -61,7 +61,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.    RELEASE SPACE FOR ARRAYS.
 !              -------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUUNLT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DEALLT',0,ZHOOK_HANDLE)
 CALL DEALLOCATE_TRAJECTORY
 
 !*       1.1   ALL FIELDS.
@@ -87,5 +87,5 @@ IF(ALLOCATED(TRAJSL)) DEALLOCATE(TRAJSL)
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUUNLT',1,ZHOOK_HANDLE)
-END SUBROUTINE SUUNLT
+IF (LHOOK) CALL DR_HOOK('DEALLT',1,ZHOOK_HANDLE)
+END SUBROUTINE DEALLT

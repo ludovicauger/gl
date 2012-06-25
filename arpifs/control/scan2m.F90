@@ -1,17 +1,17 @@
 #ifdef RS6K
 @PROCESS NOCHECK
 #endif
-SUBROUTINE SCAN2MDM(CDCONF)
+SUBROUTINE SCAN2M(CDCONF)
 
 !****-------------------------------------------------------------------
-!**** *SCAN2MDM* - Grid-point space computations
+!**** *SCAN2M* - Grid-point space computations
 !****-------------------------------------------------------------------
 !     Purpose.   Computations in grid-point space
 !     --------   
 
 !**   Interface.
 !     ----------
-!        *CALL* *SCAN2MDM (..)
+!        *CALL* *SCAN2M (..)
 
 !        Explicit arguments :  CDCONF - configuration of work (see doc.)
 !        --------------------  
@@ -168,16 +168,16 @@ USE QAGPSF   , ONLY : RSGPHI   ,RSGHUM
 USE QALORI   , ONLY : QCAGUE
 USE YOMMASK  , ONLY : NFIXSFLD, LSLONDEM_ACTIVE, MASK_SL2
 USE YOMSP    , ONLY : SPA3,   SPSP,   SPA1
-USE TRAJECTORY, ONLY: LTRAJSAVE, LTRAJCST, LTRAJHR, LREADGPTRAJ, &
+USE TRAJECTORY_MOD, ONLY: LTRAJSAVE, LTRAJCST, LTRAJHR, LREADGPTRAJ, &
  & LTRAJHR_ALTI,LTRAJHR_SURF, &
  & GET_TRAJ_GRID, &
  & STORE_TRAJ_MAIN, STORE_TRAJ_SFC, STORE_TRAJ_CST,  FORCE_SFC_TRAJ
-USE SURFACE_FIELDS, ONLY : YSP_SGD, SP_SG, YSP_RRD,SP_RR, YSD_VVD, SD_VV,&
+USE SURFACE_FIELDS_MIX, ONLY : YSP_SGD, SP_SG, YSP_RRD,SP_RR, YSD_VVD, SD_VV,&
  & YSD_VFD, SD_VF, YSP_CID,YSP_CI, SP_CI, YSP_X2D, SP_X2, YSP_SBD, SP_SB, &
  & YSD_VXD, SD_VX
 USE YOMLCZ   , ONLY : LFORCEWR ,GPFORCEU ,GPFORCEV ,GPFORCET ,&
  & GPFORCEQ ,GPFORCESP  
-USE TESTVAR, ONLY: LTESTINC
+USE TESTVAR_MIX, ONLY: LTESTINC
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ, YO3, YL, YI, YA,&
  & YS, YR, YG, YH, YTKE, YEXT, NGFL_EXT,YAERO, NAERO,&
  & YDAL, YDOM, YUAL, YUOM, YUEN, YUNEBH,&
@@ -185,7 +185,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ, YO3, YL, YI, YA,&
  & YTRAC,NTRAC, YERA40 , NERA40, YLRCH4, YCH4S
 USE YOMGMV , ONLY : GMV,GMVS,GMVT1,GMVT1S,YT0,YT1,YT5
 USE YOMVAR, ONLY: LMODERR
-USE MODEL_ERROR, ONLY: NTYPE_MODERR, GPMODERR
+USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, GPMODERR
 
 !     ------------------------------------------------------------------
 
@@ -244,7 +244,7 @@ END INTERFACE
 
 #include "abor1.intfb.h"
 #include "add_modbias.intfb.h"
-#include "allocuf.intfb.h"
+#include "suallocuf.intfb.h"
 #include "capotx.intfb.h"
 #include "cobs.intfb.h"
 #include "cobslag.intfb.h"
@@ -271,7 +271,7 @@ END INTERFACE
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SCAN2MDM',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SCAN2M',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 !*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
@@ -312,7 +312,7 @@ IPCT=1
 IF (.NOT. LFORCEWR) CALL GSTATS(8,0)
 
 IF (CDCONF(3:3) == 'C' .OR. CDCONF(3:3) == 'D') THEN
-  CALL ABOR1('SCAN2MDM: CDCONF(3:3)= C or D not supported')
+  CALL ABOR1('SCAN2M: CDCONF(3:3)= C or D not supported')
 ENDIF
 
 IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
@@ -359,7 +359,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
       DEALLOCATE(ZGMV5S)
       DEALLOCATE(ZGFL5)
     ENDIF
-    WRITE(NULOUT,*) 'NORMS IN SCAN2MDM AFTER HR TRAJECTORY FORCING'
+    WRITE(NULOUT,*) 'NORMS IN SCAN2M AFTER HR TRAJECTORY FORCING'
     CALL SPNORM(0)
     DO JGFL=1,YGFL%NUMFLDS
       IF(YGFLC(JGFL)%LGP) THEN
@@ -387,7 +387,7 @@ IF (LFORCEWR) THEN
       GPFORCESP(JL,IBL,0)    =GMVS(JL,YT0%MSP,IBL)
     ENDDO
   ENDDO
-  IF (LHOOK) CALL DR_HOOK('SCAN2MDM',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('SCAN2M',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 
@@ -595,7 +595,7 @@ IF (CDCONF(5:5) /= '0') THEN
       ENDDO
       CALL GSTATS(1435,0)
       IF (.NOT. LFPART2)   THEN
-        CALL ALLOCUF
+        CALL SUALLOCUF
         CALL FPINVTRCUF
       ENDIF
 
@@ -801,7 +801,7 @@ IF (CDCONF(5:5) /= '0') THEN
     IF (ALLOCATED(ZPARFP1)) DEALLOCATE(ZPARFP1)
     
   ELSE
-    CALL ABOR1('SCAN2MDM : UNKNOWN CONFIGURATION CDCONF(5:5)')
+    CALL ABOR1('SCAN2M : UNKNOWN CONFIGURATION CDCONF(5:5)')
   ENDIF
 ENDIF
 
@@ -833,7 +833,7 @@ IF (LLJGNR) THEN
        & GFLT1(1,1,YO3%MP1,IBL),&
        & GMVT1S(1,YT1%MSP,IBL))   
     ELSE
-      CALL ABOR1 ('SCAN2MDM: INVALID VALUE FOR CDCONF(6:6)')
+      CALL ABOR1 ('SCAN2M: INVALID VALUE FOR CDCONF(6:6)')
     ENDIF
   ENDDO
 ENDIF
@@ -1033,5 +1033,5 @@ IF (CDCONF(7:7) /= '0') THEN
 ENDIF
 IF (.NOT. LFPART2) CALL DEALLOCUF
 
-IF (LHOOK) CALL DR_HOOK('SCAN2MDM',1,ZHOOK_HANDLE)
-END SUBROUTINE SCAN2MDM
+IF (LHOOK) CALL DR_HOOK('SCAN2M',1,ZHOOK_HANDLE)
+END SUBROUTINE SCAN2M

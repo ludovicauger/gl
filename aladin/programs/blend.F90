@@ -54,7 +54,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 namelist/namblend/ CL_FNAME1,CL_FNAME2,CL_FNAME3,Z_NSIGN,L_SPEC_HYDRO,L_SPEC_NH,L_Q,L_Q_SPEC, &
                  & LOPEZ,LAROME,L_TKE,L_NOCHKDAT
 
-#include "setinidyncore.intfb.h"
+#include "sudyncore.intfb.h"
 #include "echien.intfb.h"
 #include "sucst.intfb.h"
 #include "updcal.intfb.h"
@@ -160,7 +160,7 @@ ENDIF
 IUDATE=IDATEF1(1)*10000+IDATEF1(2)*100+IDATEF1(3)
 
 OPEN (NULNAM,FILE='fort.4',STATUS='OLD',FORM='FORMATTED',ERR=904)
-CALL SETINIDYNCORE          ! yomdyncore
+CALL SUDYNCORE          ! yomdyncore
 CALL SUCST(NULOUT,IUDATE,IUSSSS,0)
 CLOSE(NULNAM)
 GO TO 500

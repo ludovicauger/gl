@@ -100,7 +100,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPPM
 USE YOMDIMO  , ONLY : NLSAT    ,NMXTCHU, NPNAV
-USE GOMS     , ONLY : YGOMS
+USE GOMS_MIX     , ONLY : YGOMS
 USE YOMCT0   , ONLY : LCANARI, L_SCREEN_CALL
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,RBETW    ,&
@@ -133,10 +133,10 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
 USE YOMNMEV  , ONLY : ND1EVENT ,NR1EVENT
 USE YOMDB
 USE YOMNNE   , ONLY : LNNBC 
-USE GEMS_PROFILES
+USE TYPE_GEMS_PROFILES
 USE YOMEMIS , ONLY : LATLAS_EMIS, LDYN_EMIS, LDYN_TSKIN, &
  & RLSTH, MEMIS_CHAN, MTSKIN_CHAN
-USE AEOLUS_PROCESSING, only: aeolus_getamd, aeolus_l2bp_wrapper
+USE AEOLUS_PROCESSING_MOD, only: aeolus_getamd, aeolus_l2bp_wrapper
 
 IMPLICIT NONE
 
@@ -351,7 +351,7 @@ INTERFACE
 END INTERFACE
 
 #include "abor1.intfb.h"
-!#include "aeolus_processing.intfb.h"
+!#include "aeolus_processing_mod.intfb.h"
 #include "aeolus_l2b_to_body.intfb.h"
 #include "amv_reassign.intfb.h"
 #include "ch4bcor.intfb.h"

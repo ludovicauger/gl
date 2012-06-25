@@ -113,9 +113,9 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSYRCD   ,NSHSCD   ,&
  & NABSCD   ,NSHRED   ,NATSHS   ,NDRIBU   ,NTEMP    ,&
  & NLDTCD   ,NROCOB   ,NSHTCD   ,NROCSH   ,NPILOT   ,&
  & NLDPCD   ,NWPPCD   ,NSHPCD   ,NRADOH  
-USE GOMS
+USE GOMS_MIX
 USE YOMDB
-USE YOMOBSHORCACHE
+USE OBSHOR_CACHE_MIX
 
 IMPLICIT NONE
 
@@ -398,7 +398,7 @@ ENDIF
 !*        3. INSERT INTERPOLATED VARIABLES IN GOMU ETC.
 !            ------------------------------------------
 
-! No worries : We quarantee at least one element allocation for IOB*() in YOMOBSHORCACHE !
+! No worries : We quarantee at least one element allocation for IOB*() in OBSHOR_CACHE_MIX !
 IF (LDMVO5) THEN
   CALL MPOBSEQ_PACK(KPROMB,KPROMBMP,IOBTYP,IOBNUM,IOBNUMA,LDMVO5,&
    & ZSLU     ,ZSLV     ,ZSLT     ,ZSLGFL   ,&

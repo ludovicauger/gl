@@ -185,7 +185,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "gprcp.intfb.h"
-#include "seve.intfb.h"
+#include "siseve.intfb.h"
 #include "sidd.intfb.h"
 #include "siptp.intfb.h"
 
@@ -231,7 +231,7 @@ ELSEIF (.NOT.LDGWADV) THEN
   CALL SIDD(KPROMA,1,PGAGT0M(KST,1),ZDUM(KST,1),&
    & PSPDT0M(KST,1),PTT0M(KST,1),PSPT0M(KST),IPROFS)  
   ! - Computation of SI terms for rescaled "pseudo" vertical divergence eqn.
-  CALL SEVE(KPROMA,1,PSPDT0(KST,1),PLPD0(KST,1),IPROFS)
+  CALL SISEVE(KPROMA,1,PSPDT0(KST,1),PLPD0(KST,1),IPROFS)
   DO JLEV=1,KFLEV
     DO JROF=KST,KPROF
       PLPD0(JROF,JLEV)=(RG*RG/(RD*SITRA))*PLPD0(JROF,JLEV)
@@ -276,7 +276,7 @@ IF (.NOT.LTWOTL) THEN
     CALL SIDD(KPROMA,1,PGAGT9M(KST,1),ZDUM(KST,1),&
      & PSPDT9M(KST,1),PTT9M(KST,1),PSPT9M(KST),IPROFS)  
     ! - Computation of SI terms for rescaled "pseudo" vertical divergence eqn.
-    CALL SEVE(KPROMA,1,PSPDT9(KST,1),PLPD9(KST,1),IPROFS)
+    CALL SISEVE(KPROMA,1,PSPDT9(KST,1),PLPD9(KST,1),IPROFS)
     DO JLEV=1,KFLEV
       DO JROF=KST,KPROF
         PLPD9(JROF,JLEV)=(RG*RG/(RD*SITRA))*PLPD9(JROF,JLEV)

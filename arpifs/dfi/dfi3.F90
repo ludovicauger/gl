@@ -1,4 +1,4 @@
-SUBROUTINE EDFI3(LDIAB,KDIGLST,KDFI,LDIFH,PTSTEP,LDMPHYS,LDEPHYS,&
+SUBROUTINE DFI3(LDIAB,KDIGLST,KDFI,LDIFH,PTSTEP,LDMPHYS,LDEPHYS,&
  & KNINDAT,KNSSSSS,PSPA3,PSPA2,PSPA1)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -18,7 +18,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMPHY   , ONLY : LMPHYS
 USE YOM_YGFL , ONLY : YGFL
 
-!**** *EDFI3*  - Controls integration for digital filter initialization
+!**** *DFI3*  - Controls integration for digital filter initialization
 !                   on lowest level
 
 !     Purpose.
@@ -27,7 +27,7 @@ USE YOM_YGFL , ONLY : YGFL
 
 !**   Interface.
 !     ----------
-!        *CALL* *EDFI3(...)*
+!        *CALL* *DFI3(...)*
 
 !        Explicit arguments :
 !        --------------------
@@ -123,10 +123,10 @@ END INTERFACE
 
 #include "abor1.intfb.h"
 #include "chkobtim.intfb.h"
-#include "edigfil.intfb.h"
-#include "edigp.intfb.h"
+#include "digfil.intfb.h"
+#include "digp.intfb.h"
 #include "elsrw.intfb.h"
-#include "ereast.intfb.h"
+#include "reast.intfb.h"
 #include "obsv.intfb.h"
 #include "stepo.intfb.h"
 #include "suhdu.intfb.h"
@@ -137,7 +137,7 @@ END INTERFACE
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EDFI3',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DFI3',0,ZHOOK_HANDLE)
 
 !* 0.  Allocate ZGFLGP array
 !      ---------------------------------
@@ -256,7 +256,7 @@ ELSEIF (KDFI == 6) THEN
   ENDIF
 
 ELSE
-  CALL ABOR1(' UNKNOWN OPTION FOR EDFI3')
+  CALL ABOR1(' UNKNOWN OPTION FOR DFI3')
 ENDIF
 IF (LDIFH) CLCONF(9:9)='A'
 
@@ -265,7 +265,7 @@ CL4=CLCONF(4:4)
 CL6=CLCONF(6:6)
 CL9=CLCONF(9:9)
 
-CALL EREAST(KDFI,KDIGLST,KNINDAT,KNSSSSS,IDEC)
+CALL REAST(KDFI,KDIGLST,KNINDAT,KNSSSSS,IDEC)
 
 !-----------------------------------------------------------------
 
@@ -290,11 +290,11 @@ DO JSTEP=ISTART,ISTOP
    & (KDFI == 2.AND.(LDIAB.OR.JSTEP > 0)) .OR.&
    & (KDFI == 3.AND.(LDIAB.OR.JSTEP > 0)) .OR.&
    & (KDFI == 4) .OR. (KDFI == 6) )&
-   & CALL  EDIGFIL(JST,KDIGLST,PSPA3,PSPA2,PSPA1,LDIAB)  
+   & CALL  DIGFIL(JST,KDIGLST,PSPA3,PSPA2,PSPA1,LDIAB)  
    
 !    Store GFLGP values at middle time 
    IF (JSTEP == ISTOP/2) then
-      CALL EDIGP(1,IGPP,ZGFLGP)
+      CALL DIGP(1,IGPP,ZGFLGP)
    ENDIF   
 
 !        2.2  Coupling
@@ -449,11 +449,11 @@ ENDIF
 !* 4.  Reset GFLGP to middle window values
 !      -----------------------------------
 
-CALL EDIGP(-1,IGPP,ZGFLGP)
+CALL DIGP(-1,IGPP,ZGFLGP)
 DEALLOCATE(ZGFLGP)
 NSTEP=0
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EDFI3',1,ZHOOK_HANDLE)
-END SUBROUTINE EDFI3
+IF (LHOOK) CALL DR_HOOK('DFI3',1,ZHOOK_HANDLE)
+END SUBROUTINE DFI3

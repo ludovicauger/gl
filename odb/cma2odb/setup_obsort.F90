@@ -15,9 +15,9 @@ USE YOMPARALLEL
 USE YOMSTDIN
 USE yomvirt
 USE YOMIOD   , ONLY : NOUT     ,NAMLIS   ,NSTDERR
-USE distio   , only : dist_open, dist_close
-USE strhandler, only : expand_string
-USE distio, only : GET_MRFSDIR, GET_DIST_MAXFILESIZE
+USE distio_mix   , only : dist_open, dist_close
+USE strhandler_mod, only : expand_string
+USE distio_mix, only : GET_MRFSDIR, GET_DIST_MAXFILESIZE
 USE MPL_MODULE
 
 

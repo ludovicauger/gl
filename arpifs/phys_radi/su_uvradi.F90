@@ -1,6 +1,6 @@
-SUBROUTINE SU_UVRAD ( KUV )
+SUBROUTINE SU_UVRADI ( KUV )
 
-!**** *SU_UVRAD*   - INITIALIZE COMMON YOE_UVRAD
+!**** *SU_UVRADI*   - INITIALIZE COMMON YOE_UVRAD
 
 !     PURPOSE.
 !     --------
@@ -9,7 +9,7 @@ SUBROUTINE SU_UVRAD ( KUV )
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *SU_UVRAD* FROM *SUECRAD*
+!        *CALL* *SU_UVRADI* FROM *SUECRAD*
 
 
 !        IMPLICIT ARGUMENTS :
@@ -69,7 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !#include "abor1.intfb.h"
 
 !     ----------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SU_UVRAD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SU_UVRADI',0,ZHOOK_HANDLE)
 
 ! multiplying factors for sensitivity studies
 
@@ -1049,9 +1049,9 @@ ELSE
 ENDIF
  
    
-WRITE(NULOUT,'("SU_UVRAD O3:",25I3)') (JCOP(J),J=1,KUV)
+WRITE(NULOUT,'("SU_UVRADI O3:",25I3)') (JCOP(J),J=1,KUV)
 DO J=1,KUV
-  WRITE(NULOUT,'("SU_UVRAD O3:",I3,5E12.5)') J,RK250(J),RTUV1(J),RTUV2(J),RSUVB0(J),RAYUVB(J)
+  WRITE(NULOUT,'("SU_UVRADI O3:",I3,5E12.5)') J,RK250(J),RTUV1(J),RTUV2(J),RSUVB0(J),RAYUVB(J)
 ENDDO
 DO J=1,4
   WRITE(NULOUT,'("CLOUDSLINGO:",I3,6E12.5)') J,RASA(J),RASB(J),RASC(J),RASD(J),RASE(J),RASF(J)
@@ -1071,8 +1071,8 @@ ENDDO
   
 !     ----------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SU_UVRAD',1,ZHOOK_HANDLE)
-END SUBROUTINE SU_UVRAD
+IF (LHOOK) CALL DR_HOOK('SU_UVRADI',1,ZHOOK_HANDLE)
+END SUBROUTINE SU_UVRADI
 
 
 

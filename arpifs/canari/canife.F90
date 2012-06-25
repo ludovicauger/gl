@@ -1,6 +1,6 @@
-SUBROUTINE CANIFEDM
+SUBROUTINE CANIFE
 !****-----------------------------------------------------------------------
-!****   CANIFEDM : SAUVEGARDE SUR FICHIER DES ECART-TYPES D'ERREUR DU GUESS.
+!****   CANIFE : SAUVEGARDE SUR FICHIER DES ECART-TYPES D'ERREUR DU GUESS.
 !****   --------
 !****     Auteur :      F. TAILLEFER  14/01/93
 !****-----------------------------------------------------------------------
@@ -10,7 +10,7 @@ SUBROUTINE CANIFEDM
 !**            12/10/95    desormais en coordonnees spectrales (et non plus
 !**                        en points de grille).
 !**         D. Giard     : 97-12-15  call to EREESPE
-!**         JF. Estrade  : 97-11     CANIFE --> CANIFESM et CANIFEDM
+!**         JF. Estrade  : 97-11     CANIFE --> CANIFESM et CANIFE
 !**         F. Taillefer : 98-02     debugging pour le MP
 !**         R. El Khatib : 98-02-13  DIWRSPE -> DIWRSPE+SPREORD
 !**     S. Ivatek-Sahdan : 01-03-20  call DIWRSPE -> call DIWRSPE0
@@ -43,7 +43,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !**   1.    Initialisations.
 !**         ---------------
 
-IF (LHOOK) CALL DR_HOOK('CANIFEDM',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CANIFE',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT,'(/,'' REMPLISSAGE FICHIER STATISTIQUE ANALYSE'')')
 WRITE(NULOUT,'('' --> alimentation par ecart-types'',&
@@ -86,5 +86,5 @@ DO JN = 1,IND
 ENDDO
 
 !**-------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CANIFEDM',1,ZHOOK_HANDLE)
-END SUBROUTINE CANIFEDM
+IF (LHOOK) CALL DR_HOOK('CANIFE',1,ZHOOK_HANDLE)
+END SUBROUTINE CANIFE

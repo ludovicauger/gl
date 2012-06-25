@@ -50,7 +50,7 @@ USE YOMANA   , ONLY : NANDAT   ,NANTIM
 USE YOMANCS  , ONLY : RDEGREES
 USE YOMSCC   , ONLY : LSCDPR
 USE YOMDB
-USE ecsort   , ONLY : keysort
+USE ecsort_mix   , ONLY : keysort
 
 IMPLICIT NONE
 

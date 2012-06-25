@@ -39,7 +39,7 @@ SUBROUTINE gpscalc_alpha2dad(kobs,   & ! no.of observations
 
 !**   EXTERNALS
 !     ---------
-!     1) gpserf calculates the Gaussian error function
+!     1) fcserf calculates the Gaussian error function
 
 !**   MODIFICATIONS
 !     -------------
@@ -86,7 +86,7 @@ REAL(KIND=JPRB) :: zkval_hat
 REAL(KIND=JPRB) :: zroot_halfpi
 REAL(KIND=JPRB) :: ztup(klev-1),ztlow(klev-1)
 REAL(KIND=JPRB) :: ztup_hat,ztlow_hat
-REAL(KIND=JPRB) :: gpserf,zdiff_erf(klev-1)
+REAL(KIND=JPRB) :: fcserf,zdiff_erf(klev-1)
 REAL(KIND=JPRB) :: zdiff_erf_hat
 REAL(KIND=JPRB) :: zdalpha(klev-1)
 REAL(KIND=JPRB) :: zdalpha_hat
@@ -116,7 +116,7 @@ REAL(KIND=JPRB) :: zerf_up_hat,zerf_low_hat
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
-#include "gpserf_ad.intfb.h"
+#include "fcserf_ad.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_ALPHA2DAD',0,ZHOOK_HANDLE)
 
@@ -343,11 +343,11 @@ DO in=kobs,1,-1
 
 ! this will handle the extrapolation above the model top
 
-           zdiff_erf(i) = 1.0_JPRB - gpserf(ztlow(i))  
+           zdiff_erf(i) = 1.0_JPRB - fcserf(ztlow(i))  
      
          ELSE    
 
-           zdiff_erf(i) = gpserf(ztup(i)) - gpserf(ztlow(i))
+           zdiff_erf(i) = fcserf(ztup(i)) - fcserf(ztlow(i))
      
          ENDIF 
 
@@ -560,7 +560,7 @@ DO in=kobs,1,-1
            zerf_low_hat = zerf_low_hat - zdiff_erf_hat
            zdiff_erf_hat = 0.0_JPRB 
      
-           CALL gpserf_ad(ztlow(i),ztlow_hat,zerf_low_hat)    
+           CALL fcserf_ad(ztlow(i),ztlow_hat,zerf_low_hat)    
  
          ELSE    
 
@@ -568,8 +568,8 @@ DO in=kobs,1,-1
            zerf_low_hat = zerf_low_hat - zdiff_erf_hat
            zdiff_erf_hat = 0.0_JPRB
 
-           CALL gpserf_ad(ztup(i),ztup_hat,zerf_up_hat)
-           CALL gpserf_ad(ztlow(i),ztlow_hat,zerf_low_hat) 
+           CALL fcserf_ad(ztup(i),ztup_hat,zerf_up_hat)
+           CALL fcserf_ad(ztlow(i),ztlow_hat,zerf_low_hat) 
  
 
          ENDIF 

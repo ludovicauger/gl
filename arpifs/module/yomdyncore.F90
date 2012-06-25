@@ -63,7 +63,7 @@ INTEGER(KIND=JPIM) :: NOISEVOR
 
 !     PARAMETER USED FOR AQUAPLANET
 
-! defined in GPSSTAQUA()
+! defined in GP_SSTAQUA()
 ! MSSTSCHEME: defines the prescribed SST distribution as described in
 ! Atmos. Sc. Letters (2001) Vol.1
 ! == 1 Control

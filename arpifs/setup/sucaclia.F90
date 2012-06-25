@@ -1,4 +1,4 @@
-SUBROUTINE SUCACLIADM(KDEB2,KFIN)
+SUBROUTINE SUCACLIA(KDEB2,KFIN)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -8,7 +8,7 @@ USE YOMDIM   , ONLY : NDGLG    ,NDLON, NPROMA
 USE YOMCST   , ONLY : RDAY
 USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG
 USE YOMCT0   , ONLY : CNMEXP
-USE SURFACE_FIELDS, ONLY : SD_VX, YSD_VXD, YSD_VX
+USE SURFACE_FIELDS_MIX, ONLY : SD_VX, YSD_VXD, YSD_VX
 USE QACLIM   , ONLY : LCLIM
 USE YOMOP    , ONLY : NAGDIO   ,MAXFIELD
 USE YOMMP    , ONLY : MYPROC
@@ -16,7 +16,7 @@ USE YOMRIP   , ONLY : NINDAT
 
 #ifdef DOC
 
-!**** *SUCACLIADM*  - Initialize the clim. gridpoint fields from *FA*
+!**** *SUCACLIA*  - Initialize the clim. gridpoint fields from *FA*
 !                      for CANARI        
 
 !     Purpose.
@@ -26,7 +26,7 @@ USE YOMRIP   , ONLY : NINDAT
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUCACLIADM(...)*
+!        *CALL* *SUCACLIA(...)*
 
 !        Explicit arguments : KDEB2 - first latitude to be read from filee
 !        ------------------   KFIN  - last latitude to be read from file
@@ -92,7 +92,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*      1.  INITIALISATIIONS.
 !           ----------------
 
-IF (LHOOK) CALL DR_HOOK('SUCACLIADM',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SUCACLIA',0,ZHOOK_HANDLE)
 INUM=0
 
 !*      1.1   Noms et descripteurs de fichier des fichiers clim
@@ -241,7 +241,7 @@ IF (LLEX(1).OR.LLEX(2)) THEN   ! LLEX(1).OR.LLEX(2)
             ENDDO
           ELSE
             WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
-            CALL ABOR1('SUCACLIADM : ABOR1 CALLED')
+            CALL ABOR1('SUCACLIA : ABOR1 CALLED')
           ENDIF
         ENDIF
       ENDDO
@@ -291,7 +291,7 @@ IF (LLEX(1).OR.LLEX(2)) THEN   ! LLEX(1).OR.LLEX(2)
             ENDDO
           ELSE
             WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
-            CALL ABOR1('SUCACLIADM : ABOR1 CALLED')
+            CALL ABOR1('SUCACLIA : ABOR1 CALLED')
           ENDIF
         ENDIF
       ENDDO
@@ -320,7 +320,7 @@ IF (LLEX(1).OR.LLEX(2)) THEN   ! LLEX(1).OR.LLEX(2)
           ENDDO
         ELSE
           WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
-          CALL ABOR1('SUCACLIADM : ABOR1 CALLED')
+          CALL ABOR1('SUCACLIA : ABOR1 CALLED')
         ENDIF
       ENDIF
     ENDDO
@@ -350,5 +350,5 @@ ELSE
 ENDIF   ! LLEX(1).OR.LLEX(2)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUCACLIADM',1,ZHOOK_HANDLE)
-END SUBROUTINE SUCACLIADM
+IF (LHOOK) CALL DR_HOOK('SUCACLIA',1,ZHOOK_HANDLE)
+END SUBROUTINE SUCACLIA

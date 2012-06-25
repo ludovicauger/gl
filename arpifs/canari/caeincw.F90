@@ -1,6 +1,6 @@
-SUBROUTINE CAEINCWDM
+SUBROUTINE CAEINCW
 !****--------------------------------------------------------------------------
-!****  CAEINCWDM : ECRITURE DES INCREMENTS DE CONTENU EN EAU DU SOL
+!****  CAEINCW : ECRITURE DES INCREMENTS DE CONTENU EN EAU DU SOL
 !****  --------- 
 !****   Auteur :      D. GIARD    09/96
 !****      Mod :      E. BAZILE   01/97 Ecriture du biais moyen de temperature
@@ -43,7 +43,7 @@ USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMCT0   , ONLY : CNMEXP
 USE YOMOP    , ONLY : CNMCA
 USE QACVEG   , ONLY : NLISSEW
-USE SURFACE_FIELDS, ONLY : SP_CI, YSP_CI, YSP_CID
+USE SURFACE_FIELDS_MIX, ONLY : SP_CI, YSP_CI, YSP_CID
 
 IMPLICIT NONE
 
@@ -65,7 +65,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !**   1.    Initialisations.
 !**         ---------------
 
-IF (LHOOK) CALL DR_HOOK('CAEINCWDM',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CAEINCW',0,ZHOOK_HANDLE)
 IFLD=5
 ISBA=YSP_CID%NUMFLDS-IFLD+1
 
@@ -174,5 +174,5 @@ IF ( MYPROC == IPROLEC ) THEN
 ENDIF
 
 !**----------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CAEINCWDM',1,ZHOOK_HANDLE)
-END SUBROUTINE CAEINCWDM
+IF (LHOOK) CALL DR_HOOK('CAEINCW',1,ZHOOK_HANDLE)
+END SUBROUTINE CAEINCW

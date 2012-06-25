@@ -1,6 +1,6 @@
-SUBROUTINE ALLPGO
+SUBROUTINE SUALPGO
 
-!**** *ALLPGO*  - DDH output : allocate space for pseudo-grib coding
+!**** *SUALPGO*  - DDH output : allocate space for pseudo-grib coding
 
 !     Purpose.
 !     --------
@@ -9,7 +9,7 @@ SUBROUTINE ALLPGO
 
 !**   Interface.
 !     ----------
-!        *CALL* *ALLPGO(..)*
+!        *CALL* *SUALPGO(..)*
 
 !        Explicit arguments :     None
 !        --------------------
@@ -55,7 +55,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.  ALLOCATE SPACE.
 !            ---------------
 
-IF (LHOOK) CALL DR_HOOK('ALLPGO',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SUALPGO',0,ZHOOK_HANDLE)
 ALLOCATE(REAPG (NLENREA))
 ALLOCATE(NINDPG(NLENIND))
 ALLOCATE(NINTPG(NLENINT))
@@ -65,8 +65,8 @@ IF (LALLOPR) THEN
   WRITE(NULOUT,9990) 'NINTPG    ',SIZE(NINTPG),SHAPE(NINTPG)
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK('ALLPGO',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SUALPGO',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-END SUBROUTINE ALLPGO
+END SUBROUTINE SUALPGO

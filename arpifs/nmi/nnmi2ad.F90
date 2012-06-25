@@ -18,7 +18,7 @@ USE YOMCT1   , ONLY : N1SDI
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMUL   , ONLY : N
 USE YOMVAR   , ONLY : LTRREF
-USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
+USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
 
 #ifdef DOC
 
@@ -53,7 +53,7 @@ USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 !                 SPNORM   - compute norms in spectral space (one level)
 !                 MVTENDAD - COPYING TENDENCIES TO ARGUMENTS OF MO3DPRJ
 !                 SUALLTT  - ALLOCATE SPACE FOR SPECTRAL TENDENCIES
-!                 SUUNLTT  - DESALLOCATE SPACE FOR SPECTRAL TENDENCIES
+!                 DEALLTT  - DESALLOCATE SPACE FOR SPECTRAL TENDENCIES
 !                 RDPINMI  - READ HELP ARRAYS FOR IMPLICIT NMI
 
 !     Reference.
@@ -125,7 +125,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "stepo.intfb.h"
 #include "stepoad.intfb.h"
 #include "sualltt.intfb.h"
-#include "suunltt.intfb.h"
+#include "dealltt.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -520,7 +520,7 @@ ITERATION_LOOP: DO JITER=ITERMAX,1,-1
 !* TRAJECTORY
 
     CALL STEPOAD(CLCONA)
-    IF (NTMAX > NSMAX) CALL SUUNLTT
+    IF (NTMAX > NSMAX) CALL DEALLTT
 
 !*      1.1   SAVE STATE VARIABLES. (SPxx --> Zxx)
 

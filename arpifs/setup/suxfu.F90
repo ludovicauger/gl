@@ -106,7 +106,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "posnam.intfb.h"
 #include "seapre.intfb.h"
-#include "suxfufp.intfb.h"
+#include "sufpxfu.intfb.h"
 
 #include "namxfu.h"
 !      ----------------------------------------------------------------
@@ -203,7 +203,7 @@ CALL POSNAM(NULNAM,'NAMXFU')
 READ(NULNAM,NAMXFU)
 
 IF (LFPOS) THEN
-  CALL SUXFUFP
+  CALL SUFPXFU
 ENDIF
 IF (LXFU .AND. .NOT.LMPHYS) THEN
   LXFU=.FALSE.

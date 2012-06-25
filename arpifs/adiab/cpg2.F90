@@ -71,7 +71,7 @@ USE YOMTRSL  , ONLY : NTRSLTYPE
 !     ----------
 !        Calls LACDYNSHD if SL scheme.
 !        Calls WRSLTRAJ if writing semi-Lagrangian trajectory.
-!        Is called by SCAN2MSM (if SM) or SCAN2MDM (if DM).
+!        Is called by SCAN2MSM (if SM) or SCAN2M (if DM).
 
 !     Reference.
 !     ----------

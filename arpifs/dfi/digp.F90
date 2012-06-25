@@ -1,4 +1,4 @@
-SUBROUTINE EDIGP(KDIR,KGPP,PGFLGP)
+SUBROUTINE DIGP(KDIR,KGPP,PGFLGP)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -8,7 +8,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 USE YOMGFL   , ONLY : GFL
 
 
-!**** *EDIGP*  - Save upper air grid point field
+!**** *DIGP*  - Save upper air grid point field
 
 !     Purpose.
 !     --------
@@ -16,7 +16,7 @@ USE YOMGFL   , ONLY : GFL
 
 !**   Interface.
 !     ----------
-!        *CALL* *EDIGP*
+!        *CALL* *DIGP*
 
 !        Explicit arguments :  
 !        ------------------
@@ -66,7 +66,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !        1.    Save GFL to buffer
 !              ------------------------
 
-IF (LHOOK) CALL DR_HOOK('EDIGP',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIGP',0,ZHOOK_HANDLE)
 
 IF (KDIR == 1) THEN
    DO JKGLO=1,NGPTOT,NPROMA
@@ -107,11 +107,11 @@ ELSEIF (KDIR == -1) THEN
      ENDDO
    ENDDO
 ELSE
-   CALL ABOR1(' EDIGP : Value not expected for kdir')
+   CALL ABOR1(' DIGP : Value not expected for kdir')
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK('EDIGP',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIGP',1,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
 
-END SUBROUTINE EDIGP
+END SUBROUTINE DIGP

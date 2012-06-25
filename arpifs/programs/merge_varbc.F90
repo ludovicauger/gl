@@ -57,7 +57,7 @@ REAL(KIND=JPRB)    :: zhook_handle
 
 #include "gtvarbc_groupid.intfb.h"
 #include "rdvarbc.intfb.h"
-#include "setinidyncore.intfb.h"
+#include "sudyncore.intfb.h"
 #include "suanct.intfb.h"
 #include "sucst.intfb.h"
 #include "sulun.intfb.h"
@@ -67,7 +67,7 @@ IF (lhook) CALL dr_hook('MERGE_VARBC',0,zhook_handle)
 
 CALL SULUN(NULOUT)
 OPEN (NULNAM,FILE='namel_mergevarbc',STATUS='OLD',FORM='FORMATTED',ERR=904)
-CALL SETINIDYNCORE          ! yomdyncore
+CALL SUDYNCORE          ! yomdyncore
 CALL SUCST(NULOUT,20000101,0,0)
 CLOSE(NULNAM)
 GO TO 500

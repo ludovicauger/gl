@@ -1,12 +1,12 @@
-SUBROUTINE SUSPQLIMDM(PFTDAT,PFQDAT,PSPGP,PDQREF,&
+SUBROUTINE SUSPQLIM(PFTDAT,PFQDAT,PSPGP,PDQREF,&
  & PDTREF,PQOLD,KLEVEL,KLEVI,PTMIN)  
 
-!**** *SUSPQLIMDM*  - Limit gridpoint Q to within 0-1 in relative humidity
+!**** *SUSPQLIM*  - Limit gridpoint Q to within 0-1 in relative humidity
 !                     after correction above 300 hPa.
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUSPQLIMDM(.....)*
+!        *CALL* *SUSPQLIM(.....)*
 
 !     Externals.  SPEREE - spectral to grid-point transform
 !     ----------
@@ -69,10 +69,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 !*       1.  RE-ORDER AND CONVERT TO GRIDPOINT SPACE.
 !            ---------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUSPQLIMDM',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SUSPQLIM',0,ZHOOK_HANDLE)
 IF(NPRGPEW > 1 ) THEN
   ! NPRGPEW > 1 has to be validated.
-  CALL ABOR1 ('SUSPQLIMDM:(NPRGPEW > 1')
+  CALL ABOR1 ('SUSPQLIM:(NPRGPEW > 1')
 ENDIF
 
 !*      1.1  TRANSFORM T, Q and Qold
@@ -151,5 +151,5 @@ ENDDO
 CALL REESPE(1,1,PFQDAT,ZREEQ)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUSPQLIMDM',1,ZHOOK_HANDLE)
-END SUBROUTINE SUSPQLIMDM
+IF (LHOOK) CALL DR_HOOK('SUSPQLIM',1,ZHOOK_HANDLE)
+END SUBROUTINE SUSPQLIM

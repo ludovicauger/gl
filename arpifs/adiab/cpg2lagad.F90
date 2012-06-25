@@ -1,4 +1,4 @@
-SUBROUTINE CPG2LGAD(CDCONF,KNUMB,&
+SUBROUTINE CPG2LAGAD(CDCONF,KNUMB,&
  & KSTGLO,KSLB2,PGMV,PGMVS,&
  & PGM,&
  & PUT1,PVT1,PSPT1)  
@@ -13,7 +13,7 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9
 
 #ifdef DOC
-!**** *CPG2LGAD* - Grid point calculations 2D lagged part .(ADJ.)
+!**** *CPG2LAGAD* - Grid point calculations 2D lagged part .(ADJ.)
 
 !     Purpose.
 !     --------
@@ -21,7 +21,7 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9
 
 !**   Interface.
 !     ----------
-!        *CALL* *CPG2LGAD(...)*
+!        *CALL* *CPG2LAGAD(...)*
 
 !        Explicit arguments :
 !        --------------------
@@ -106,7 +106,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.    PRELIMINARY COMPUTATIONS.
 !              -------------------------
 
-IF (LHOOK) CALL DR_HOOK('CPG2LGAD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CPG2LAGAD',0,ZHOOK_HANDLE)
 IST   = 1
 IEND  = KNUMB
 IF(NSTEP < NSTOP2-1) THEN
@@ -141,6 +141,6 @@ ELSE
    & 'GPTF1AD')  
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK('CPG2LGAD',1,ZHOOK_HANDLE)
-END SUBROUTINE CPG2LGAD
+IF (LHOOK) CALL DR_HOOK('CPG2LAGAD',1,ZHOOK_HANDLE)
+END SUBROUTINE CPG2LAGAD
 

@@ -113,7 +113,7 @@ INTERFACE
 #include "mxmaop.h"
 END INTERFACE
 
-#include "seve.intfb.h"
+#include "siseve.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -167,7 +167,7 @@ ENDIF
 !              --------------------------
 
 ! * Apply the tridiagonal "Laplacian" operator LLstar to ZD.
-CALL SEVE(1,NFLEVG,ZD,SIFAC,NFLEVG)
+CALL SISEVE(1,NFLEVG,ZD,SIFAC,NFLEVG)
 
 ! * Multiply by
 ! "-(1+epsilon_uncentering)**2 beta**2 (Delta t)**2 C**2 (SITR/SITRA) (1/H**2)"
@@ -240,7 +240,7 @@ DO JL1=IFIRST,NFLEVG
 ENDDO
 
 ! * Apply the tridiagonal operator LLstar:
-CALL SEVE(1,NFLEVG,ZSIBIN,ZSIBOUT,NFLEVG)
+CALL SISEVE(1,NFLEVG,ZSIBIN,ZSIBOUT,NFLEVG)
 
 ! * Add the identity matrix:
 DO JL1=1,NFLEVG

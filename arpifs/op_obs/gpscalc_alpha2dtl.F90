@@ -40,7 +40,7 @@ SUBROUTINE gpscalc_alpha2dtl(kobs,   & ! no.of observations
 
 !**   EXTERNALS
 !     ---------
-!     1) gpserf calculates the Gaussian error function
+!     1) fcserf calculates the Gaussian error function
 
 !**   MODIFICATIONS
 !     -------------
@@ -88,7 +88,7 @@ REAL(KIND=JPRB) :: zkval_prime
 REAL(KIND=JPRB) :: zroot_halfpi
 REAL(KIND=JPRB) :: ztup,ztlow
 REAL(KIND=JPRB) :: ztup_prime,ztlow_prime
-REAL(KIND=JPRB) :: gpserf,zdiff_erf
+REAL(KIND=JPRB) :: fcserf,zdiff_erf
 REAL(KIND=JPRB) :: zdiff_erf_prime
 REAL(KIND=JPRB) :: zdalpha
 REAL(KIND=JPRB) :: zdalpha_prime
@@ -118,7 +118,7 @@ REAL(KIND=JPRB) :: zds,zds_prime
 REAL(KIND=JPRB) :: zerf_up_prime,zerf_low_prime
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "gpserf_tl.intfb.h"
+#include "fcserf_tl.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_ALPHA2DTL',0,ZHOOK_HANDLE)
 
@@ -409,18 +409,18 @@ DO in=1,kobs
 
 ! this will handle the extrapolation above the model top
 
-           zdiff_erf = 1.0_JPRB - gpserf(ztlow)  
+           zdiff_erf = 1.0_JPRB - fcserf(ztlow)  
 
-           CALL gpserf_tl(ztlow,ztlow_prime,zerf_low_prime)
+           CALL fcserf_tl(ztlow,ztlow_prime,zerf_low_prime)
 
            zdiff_erf_prime = - zerf_low_prime 
 
          ELSE    
 
-           zdiff_erf = gpserf(ztup) - gpserf(ztlow)
+           zdiff_erf = fcserf(ztup) - fcserf(ztlow)
      
-           CALL gpserf_tl(ztup,ztup_prime,zerf_up_prime) 
-           CALL gpserf_tl(ztlow,ztlow_prime,zerf_low_prime)
+           CALL fcserf_tl(ztup,ztup_prime,zerf_up_prime) 
+           CALL fcserf_tl(ztlow,ztlow_prime,zerf_low_prime)
            zdiff_erf_prime = zerf_up_prime - zerf_low_prime
     
          ENDIF 

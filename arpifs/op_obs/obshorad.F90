@@ -57,8 +57,8 @@ USE YOMGLOBS , ONLY : NSTARECVAD,RLATRECVAD,&
  & RLONRECVAD,NGLOBKEYAD,LPREMPOBS  
 USE YOMDB
 USE YOMLUN   , ONLY : NULERR
-USE GOMS     , ONLY : NGOMGFL
-USE YOMOBSHORCACHE
+USE GOMS_MIX     , ONLY : NGOMGFL
+USE OBSHOR_CACHE_MIX
 
 IMPLICIT NONE
 
@@ -197,7 +197,7 @@ IOBNUMA => OBSHOR_CACHE(ITS)%ABNOB
 !*       2. TAKE INTERPOLATED VARIABLES FROM GOMU ETC.
 !           ------------------------------------------
 
-! No worries : We quarantee at least one element allocation for IOB*() in YOMOBSHORCACHE !
+! No worries : We quarantee at least one element allocation for IOB*() in OBSHOR_CACHE_MIX !
 
 !*      2.2  EXCHANGE OBS.EQ.
 

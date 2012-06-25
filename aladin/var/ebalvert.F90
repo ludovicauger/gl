@@ -55,7 +55,7 @@ USE YOMLAP   , ONLY : NVALUE
 USE YEMLAP   , ONLY : MVALUE
 USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM , N_SPJB_VARS, SPJB_VARS_INFO
 USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V, NPSP
-USE SPECTRAL_FIELDS
+USE SPECTRAL_FIELDS_MOD
 
 !     ------------------------------------------------------------------
 

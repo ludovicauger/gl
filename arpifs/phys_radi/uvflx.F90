@@ -17,7 +17,7 @@ SUBROUTINE UVFLX &
 !**   INTERFACE.
 !     ----------
 
-!          *UVFLX* IS CALLED FROM *UVRAD*.
+!          *UVFLX* IS CALLED FROM *UVRADI*.
 
 !        IMPLICIT ARGUMENTS :
 !        --------------------
@@ -166,7 +166,7 @@ DO JK = 1 , KLEV
   DO JL = KIDIA,KFDIA
 
 !-- introduction of T effect on O3 absorber amounts:
-!   now computed in *UVRAD* and included in PUD 
+!   now computed in *UVRADI* and included in PUD 
 
 !-- cumulative amount of O3 absorber from TOA
     ZRR0=1.0_JPRB/ZRMU0(JL,JK)

@@ -24,7 +24,7 @@
 
 !**************************************************************************
 
-MODULE PRISM_CONSTANTS_MOD
+MODULE YOMPRISM
 
 USE PARKIND1 , ONLY : JPIM , JPRB  
 IMPLICIT NONE
@@ -49,5 +49,5 @@ SAVE
    INTEGER(KIND=JPIM), PARAMETER :: PRISM_Double_Precision =  5
    INTEGER(KIND=JPIM), PARAMETER :: PRISM_Undefined = -65535
 
-END MODULE PRISM_CONSTANTS_MOD
+END MODULE YOMPRISM
 

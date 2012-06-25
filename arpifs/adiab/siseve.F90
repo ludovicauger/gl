@@ -1,6 +1,6 @@
-SUBROUTINE SEVE(KLEV,KLON,PV1,PV2,KNLON)
+SUBROUTINE SISEVE(KLEV,KLON,PV1,PV2,KNLON)
 
-!**** *SEVE* - SEcond VErtical derivative operator in Semi - Implicit
+!**** *SISEVE* - SEcond VErtical derivative operator in Semi - Implicit
 
 !     Purpose.
 !     --------
@@ -21,7 +21,7 @@ SUBROUTINE SEVE(KLEV,KLON,PV1,PV2,KNLON)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SEVE(KLEV,KLON,PV1,PV2,KNLON)
+!        *CALL* *SISEVE(KLEV,KLON,PV1,PV2,KNLON)
 
 !        Explicit arguments :
 !        --------------------
@@ -106,7 +106,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SEVE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SISEVE',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -239,5 +239,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SEVE',1,ZHOOK_HANDLE)
-END SUBROUTINE SEVE
+IF (LHOOK) CALL DR_HOOK('SISEVE',1,ZHOOK_HANDLE)
+END SUBROUTINE SISEVE

@@ -17,7 +17,7 @@ MODULE CONTROL_VECTORS
 !             are treated as an extra appended stripe to the control vector
 !             (addressed between ibgn_la and iend_la, as proposed by yannick).
 !             however, they do actually belong to the Aladin state vector as well,
-!             so that I decided to include them inside the spectral_fields
+!             so that I decided to include them inside the spectral_fields_mod
 !             f90 structure (spec%sp1d). this somewhat mixed situation looks
 !             uggly, but appears to me as the best compromise between 2 conflicting
 !             properties of these bloody dangerous coefficients: they are part
@@ -51,15 +51,15 @@ MODULE CONTROL_VECTORS
 !        Y.Tremolet    25-Jul-2004 Split and some clean-up
 ! ------------------------------------------------------------------
 
-USE CONTROL_VECTORS_BASE, ONLY: CONTROL_VECTOR, &
+USE CONTROL_VECTORS_BASE_MIX, ONLY: CONTROL_VECTOR, &
                               & ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC
 
-USE CONTROL_VECTORS_OPER, ONLY: ASSIGNMENT(=), INVERSE
+USE CONTROL_VECTORS_OPER_MOD, ONLY: ASSIGNMENT(=), INVERSE
 
-USE CONTROL_VECTORS_PARA, ONLY: DOT_PRODUCT, MAXVAL, MINVAL, SUM, &
+USE CONTROL_VECTORS_PARA_MOD, ONLY: DOT_PRODUCT, MAXVAL, MINVAL, SUM, &
                               & CTLVEC_SQNORM, CTLVEC_NORM
 
-USE CONTROL_VECTORS_DATA, ONLY: SETUP_CTLVEC
+USE CONTROL_VECTORS_DATA_MIX, ONLY: SETUP_CTLVEC
 
 IMPLICIT NONE
 PRIVATE

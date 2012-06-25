@@ -1,6 +1,6 @@
-SUBROUTINE WRCOEDM
+SUBROUTINE WRCOE
 
-!**** * WRCOEDM  * - ROUTINE TO WRITE THE COUPLED FIELDS
+!**** * WRCOE  * - ROUTINE TO WRITE THE COUPLED FIELDS
 
 !     PURPOSE.
 !     --------
@@ -42,7 +42,7 @@ SUBROUTINE WRCOEDM
 !                   95-10-11 T. Stockdale (proper unit numbers for pipes)
 !                   96-02-22 T. Stockdale (dimension of write statement, for SL)
 !                   96-03-20 G. Mozdzynski(support distributed memory)
-!                   98-07-20 T. Stockdale (merge of wrcoesm and wrcoedm)
+!                   98-07-20 T. Stockdale (merge of wrcoesm and wrcoe)
 !                   99-12-28 R. El Khatib (remove poles rows)
 !                   00-07-14 T. Stockdale (bugfix for calls to message passing)
 !                   00-08-18 T. Stockdale (bugfix for previous bugfix)
@@ -89,7 +89,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "orcvgpf.intfb.h"
 #include "osndgpf.intfb.h"
-#include "sugco0dm.intfb.h"
+#include "sugco0.intfb.h"
 
 !     -------------------------------------------------------------
 
@@ -97,12 +97,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              --------------
 !   WRCOE is called from end of CNT4, so different timekeeping
 
-IF (LHOOK) CALL DR_HOOK('WRCOEDM',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRCOE',0,ZHOOK_HANDLE)
 ISTEP=NSTEP
 IF(ISTEP <= 0) THEN
   WRITE(NULOUT,*) 'ERROR: WRCOE CALLED AT WRONG TIMESTEP'
   WRITE(NULOUT,*) 'NSTEP IS ',NSTEP
-  IF (LHOOK) CALL DR_HOOK('WRCOEDM',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('WRCOE',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 
@@ -309,9 +309,9 @@ ENDIF
 !              -------------
 
 !  At the next joint cycle, we should create a single SUGCO0
-CALL SUGCO0DM
+CALL SUGCO0
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('WRCOEDM',1,ZHOOK_HANDLE)
-END SUBROUTINE WRCOEDM
+IF (LHOOK) CALL DR_HOOK('WRCOE',1,ZHOOK_HANDLE)
+END SUBROUTINE WRCOE

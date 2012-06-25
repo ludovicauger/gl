@@ -1,4 +1,4 @@
-SUBROUTINE GPSPVAD( &
+SUBROUTINE GP_SPVAD( &
  ! - INPUT --------------------------------------------------------------
  & LDLADNMI,KST,KEND,&
  ! - INPUT-OUTPUT -------------------------------------------------------
@@ -18,7 +18,7 @@ USE YOMSIMPHL, ONLY : LSIMPH
 
 #ifdef DOC
 !------------------------------------------------------------------------------
-!**** *GPSPVAD* - 
+!**** *GP_SPVAD* - 
 
 ! Purpose
 ! -------
@@ -107,8 +107,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('GPSPVAD',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'GPSPVAD') CALL ABOR1('GPSPVAD: BAD NUMBER OF ARGUMENTS!')
+IF (LHOOK) CALL DR_HOOK('GP_SPVAD',0,ZHOOK_HANDLE)
+IF(CDLOCK /= 'GP_SPVAD') CALL ABOR1('GP_SPVAD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -141,5 +141,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPSPVAD',1,ZHOOK_HANDLE)
-END SUBROUTINE GPSPVAD
+IF (LHOOK) CALL DR_HOOK('GP_SPVAD',1,ZHOOK_HANDLE)
+END SUBROUTINE GP_SPVAD

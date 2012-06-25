@@ -1,4 +1,4 @@
-SUBROUTINE WRMLPPADM(CDCONF)
+SUBROUTINE WRMLPPA(CDCONF)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -13,7 +13,7 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLSUR   ,NPROMA   ,NSPEC2
 USE YOMGC    , ONLY : GM
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  
-USE SURFACE_FIELDS, ONLY : NSURFL,&
+USE SURFACE_FIELDS_MIX, ONLY : NSURFL,&
  & SP_SB, YSP_SBD, YSP_SB, SP_SG, YSP_SGD, YSP_SG, &
  & SP_RR, YSP_RRD, YSP_RR, SD_WS, YSD_WSD, YSD_WS, &
  & SD_WW, YSD_WWD, YSD_WW, &
@@ -39,7 +39,7 @@ USE YOM_YGFL , ONLY : YGFL
 
 !**   Interface.
 !     ----------
-!        *CALL* *WRMLPPADM(CDCONF)
+!        *CALL* *WRMLPPA(CDCONF)
 
 !        Explicit arguments :     CDCONF - configuration of call
 !        --------------------
@@ -147,18 +147,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "diwrgrid.intfb.h"
 #include "especrt.intfb.h"
 #include "inifaout.intfb.h"
-#include "specrtdm.intfb.h"
+#include "specrt.intfb.h"
 #include "spnh_conv_nhvar.intfb.h"
 #include "spnh_conv_prhs.intfb.h"
 #include "suarpio.intfb.h"
-#include "wrfudm.intfb.h"
+#include "wrfu.intfb.h"
 #include "wrgridua.intfb.h"
 #include "wrspeca.intfb.h"
-#include "wrxfudm.intfb.h"
+#include "wrxfu.intfb.h"
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('WRMLPPADM',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('WRMLPPA',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -175,7 +175,7 @@ ALLOCATE (ILNOMA(IMAXFL))
 ALLOCATE (ILONGD(IMAXFL))
 ALLOCATE (ZREALBUF(NGPTOT,IMAXFL))
 
-IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM NSTEP=',NSTEP
+IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPA NSTEP=',NSTEP
 
 CALL SUARPIO(2)
 
@@ -205,7 +205,7 @@ CASE (.TRUE.)
   CASE (.TRUE.)
     CALL ESPECRT(1)
   CASE DEFAULT
-    CALL SPECRTDM(1)
+    CALL SPECRT(1)
   END SELECT
 END SELECT
 
@@ -730,7 +730,7 @@ ENDIF
 
 IF (LXFU.AND.LFBDAP.AND.&
    & (CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'X'.OR.CDCONF == 'S')) THEN  
-  CALL WRXFUDM(NTRJSH)
+  CALL WRXFU(NTRJSH)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -740,7 +740,7 @@ ENDIF
 IF (LCUMFU.AND.LFBDAP.AND.&
    & (((CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'S').AND.(NSTEP > 0)).OR.&
    & (CDCONF == 'G'))) THEN  
-  CALL WRFUDM(NTRJSH)
+  CALL WRFU(NTRJSH)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -768,5 +768,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('WRMLPPADM',1,ZHOOK_HANDLE)
-END SUBROUTINE WRMLPPADM
+IF (LHOOK) CALL DR_HOOK('WRMLPPA',1,ZHOOK_HANDLE)
+END SUBROUTINE WRMLPPA

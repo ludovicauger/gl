@@ -46,7 +46,7 @@ SUBROUTINE gpscalc_alpha2d(kobs,   & ! no.of observations
 
 !**   EXTERNALS
 !     ---------
-!     1) gpserf calculates the Gaussian error function
+!     1) fcserf calculates the Gaussian error function
 
 !**   MODIFICATIONS
 !     -------------
@@ -88,7 +88,7 @@ INTEGER(KIND=JPIM) :: i,in,ibot,jbot,ikbot,iside,ik,ikp1
 INTEGER(KIND=JPIM) :: icen
 REAL(KIND=JPRB) :: zkval
 REAL(KIND=JPRB) :: zroot_halfpi
-REAL(KIND=JPRB) :: gpserf,zdiff_erf
+REAL(KIND=JPRB) :: fcserf,zdiff_erf
 REAL(KIND=JPRB) :: zdalpha
 REAL(KIND=JPRB) :: zdthi,zthi_up,zthi_low
 REAL(KIND=JPRB) :: zrad,zds
@@ -292,11 +292,11 @@ DO in=1,kobs
  
 ! this will handle the extrapolation above the model top
  
-           zdiff_erf = 1.0_JPRB - gpserf(ztlow)  
+           zdiff_erf = 1.0_JPRB - fcserf(ztlow)  
      
          ELSE    
 
-           zdiff_erf = gpserf(ztup) - gpserf(ztlow)
+           zdiff_erf = fcserf(ztup) - fcserf(ztlow)
 
          ENDIF 
  

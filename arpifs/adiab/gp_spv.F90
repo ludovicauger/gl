@@ -1,4 +1,4 @@
-SUBROUTINE GPSPV( &
+SUBROUTINE GP_SPV( &
  ! - INPUT --------------------------------------------------------------
  & LDLADNMI,LDTL,KST,KEND,&
  & PSPT0,PSPT0L,PSPT0M,PSPT9,PSPT9L,PSPT9M,&
@@ -16,14 +16,14 @@ USE YOMSIMPHL, ONLY : LSIMPH
 
 #ifdef DOC
 !     ------------------------------------------------------------------
-!**** *GPSPV* - 
+!**** *GP_SPV* - 
 
 !     Purpose.
 !     --------
 
 !**   Interface.
 !     ----------
-!        *CALL* *GPSPV(...)*
+!        *CALL* *GP_SPV(...)*
 
 !        Explicit arguments :
 !        --------------------
@@ -33,7 +33,7 @@ USE YOMSIMPHL, ONLY : LSIMPH
 !        INPUT:
 !        ------
 !        LDLADNMI           : .T.: adiabatic NMI
-!        LDTL               : true if gpspv is called from TL/AD models
+!        LDTL               : true if gp_spv is called from TL/AD models
 !        KST                : start of work
 !        KEND               : depth of work
 !        PSPT0,PSPT0L,PSPT0M: log(prehyds) and derivatives at t.
@@ -112,8 +112,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('GPSPV',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'GPSPV') CALL ABOR1('GPSPV: BAD NUMBER OF ARGUMENTS!')
+IF (LHOOK) CALL DR_HOOK('GP_SPV',0,ZHOOK_HANDLE)
+IF(CDLOCK /= 'GP_SPV') CALL ABOR1('GP_SPV: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -142,5 +142,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPSPV',1,ZHOOK_HANDLE)
-END SUBROUTINE GPSPV
+IF (LHOOK) CALL DR_HOOK('GP_SPV',1,ZHOOK_HANDLE)
+END SUBROUTINE GP_SPV

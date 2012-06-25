@@ -1,6 +1,6 @@
-SUBROUTINE SUWFPBUF
+SUBROUTINE SUFPWFPBUF
 
-!**** *SUWFPBUF*  - INITIALIZE BUFFER WFPBUF, WHICH CONTAINS THE WORKING FIELDS
+!**** *SUFPWFPBUF*  - INITIALIZE BUFFER WFPBUF, WHICH CONTAINS THE WORKING FIELDS
 !                   FOR HORIZONTAL INTERPOLATIONS : SIZE OF THE BOX, INDEXES
 !                   AND WEIGHTS
 
@@ -116,7 +116,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUWFPBUF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SUFPWFPBUF',0,ZHOOK_HANDLE)
 
 !-----------------------------------------------------------------------------
 
@@ -193,5 +193,5 @@ ENDIF
 
 !-----------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUWFPBUF',1,ZHOOK_HANDLE)
-END SUBROUTINE SUWFPBUF
+IF (LHOOK) CALL DR_HOOK('SUFPWFPBUF',1,ZHOOK_HANDLE)
+END SUBROUTINE SUFPWFPBUF

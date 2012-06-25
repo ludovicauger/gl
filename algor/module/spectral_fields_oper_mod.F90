@@ -1,4 +1,4 @@
-MODULE SPECTRAL_FIELDS_OPER
+MODULE SPECTRAL_FIELDS_OPER_MOD
 
 !   Purpose.
 !   --------
@@ -11,7 +11,7 @@ MODULE SPECTRAL_FIELDS_OPER
 !
 !   Modifications.
 !   -------------- 
-!     Original    22-Jul-2004 Created from SPECTRAL_FIELDS.
+!     Original    22-Jul-2004 Created from SPECTRAL_FIELDS_MOD.
 !     C. Fischer  20-May-2005 Updated for Aladin
 ! ------------------------------------------------------------------
 
@@ -474,4 +474,4 @@ ENDIF
 END SUBROUTINE SELF_MUL_SCAL
 ! ------------------------------------------------------------------
 
-END MODULE SPECTRAL_FIELDS_OPER
+END MODULE SPECTRAL_FIELDS_OPER_MOD

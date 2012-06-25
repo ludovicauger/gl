@@ -89,7 +89,7 @@
 !
 !     -----------------------------------------------------------------
 
-      USE ecsort   , ONLY : keysort
+      USE ecsort_mix   , ONLY : keysort
 
       implicit none
 

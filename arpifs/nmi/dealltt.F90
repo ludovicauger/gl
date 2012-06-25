@@ -1,6 +1,6 @@
-SUBROUTINE SUUNLTT
+SUBROUTINE DEALLTT
 
-!**** *SUUNLTT * - Release additional space for spectral tendencies.
+!**** *DEALLTT * - Release additional space for spectral tendencies.
 
 !     Purpose.
 !     --------
@@ -8,7 +8,7 @@ SUBROUTINE SUUNLTT
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUUNLTT*
+!        *CALL* *DEALLTT*
 
 !     Explicit arguments :  None
 !     --------------------
@@ -51,7 +51,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.    PREAMBLE.
 !              ---------
 
-IF (LHOOK) CALL DR_HOOK('SUUNLTT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DEALLTT',0,ZHOOK_HANDLE)
 WRITE(UNIT=NULOUT,FMT='(''  RELEASE SPACE FOR SPECTRAL TENDENCIES'')')
 
 !*       2.    DESALLOCATION.
@@ -71,5 +71,5 @@ DEALLOCATE(SPTSP)
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUUNLTT',1,ZHOOK_HANDLE)
-END SUBROUTINE SUUNLTT
+IF (LHOOK) CALL DR_HOOK('DEALLTT',1,ZHOOK_HANDLE)
+END SUBROUTINE DEALLTT

@@ -75,7 +75,7 @@ SUBROUTINE SLCOMM(KSLWIDE,KASLB1,KSLPROCS,KSLRPT,&
 !     Externals.
 !     ----------
 !        MPL_BARRIER, MPL_PROBE, MPL_SEND, MPL_RECV  - Communication Interface
-!        Is called by SCAN2MDM, SCAN2MTL, CPCLIMO, CPCLIMI, FPMODPREC
+!        Is called by SCAN2M, SCAN2MTL, CPCLIMO, CPCLIMI, FPMODPREC
 
 !     Reference.
 !     ----------

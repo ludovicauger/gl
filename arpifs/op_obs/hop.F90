@@ -151,9 +151,9 @@ USE YOMLIMB,   ONLY : Y_LIMBGRP_TABLE
 USE YOMCMBDY , ONLY : NCMDACBP ,NCMDACOC
 USE YOMDB
 USE YOMNNE   , ONLY : LNNWRI   ,LNNHC    ,BETA
-USE GOMS     , ONLY : YGOMEC
-USE TESTVAR  , ONLY : LTWINEXP
-USE GEMS_PROFILES
+USE GOMS_MIX     , ONLY : YGOMEC
+USE TESTVAR_MIX  , ONLY : LTWINEXP
+USE TYPE_GEMS_PROFILES
 USE YOM_YGFL , ONLY : NGRG,NAERO,YGRG_NL
 USE YOMTS    , ONLY : TSCVX5
 USE YOEPHY   , ONLY : LERAIN, LEMWAVE
@@ -421,7 +421,7 @@ ENDDO
 
 !      -------------------------------------------------
 !*          0.0  inicialization of new fields for radar
-!                should be removed when new GOMS are ready: removed now
+!                should be removed when new GOMS_MIX are ready: removed now
 
 !ZCSWF5(:,:)=0.0_JPRB
 !ZCGWF5(:,:)=0.0_JPRB

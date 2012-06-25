@@ -54,7 +54,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   
-USE ECSORT   , ONLY : KEYSORT
+USE ECSORT_MIX   , ONLY : KEYSORT
 
 USE YOMIASI, ONLY : S__Cloud_Detect_Setup, &
 &                   JP__Digital_Filter,    &

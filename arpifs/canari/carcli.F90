@@ -31,7 +31,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttim.h"
 
-#include "sugridvadm.intfb.h"
+#include "sugridva.intfb.h"
 
 !****-------------------------------------------------------------------
 
@@ -69,7 +69,7 @@ WRITE(UNIT=NULOUT,FMT='(&
  & '' ---------------------------------------------------'')')  
 IDEB=1
 IFIN=NDGLG
-CALL SUGRIDVADM(IDEB,IFIN)
+CALL SUGRIDVA(IDEB,IFIN)
 WRITE(UNIT=NULOUT,FMT='('' Mise a jour terminee '',/)')
 
 !****-------------------------------------------------------------------

@@ -1,6 +1,6 @@
 #if defined(NECSX) && defined(REALHUGE)
 
-MODULE quad_emu
+MODULE quad_emu_mod
 
 !        NEC 2007. Emulation of vectorized quadruple precision
 
@@ -149,7 +149,7 @@ USE PARKIND2  ,ONLY : JPRH
 RETURN
 END SUBROUTINE SQRTIVDV
 
-END MODULE quad_emu
+END MODULE quad_emu_mod
 
 
 
@@ -582,6 +582,6 @@ END MODULE quad_emu
 
       end
 #else
-MODULE quad_emu
-END MODULE quad_emu
+MODULE quad_emu_mod
+END MODULE quad_emu_mod
 #endif

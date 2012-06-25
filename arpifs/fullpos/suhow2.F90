@@ -83,7 +83,7 @@ SUBROUTINE SUHOW2(KDGSA,KDGEN,KFRSTLOFF,PLATIN,&
 !     ----------
 
 !        No external.
-!        Called by CPCLIMO and SUWFPBUF.
+!        Called by CPCLIMO and SUFPWFPBUF.
 
 !     Reference.
 !     ----------

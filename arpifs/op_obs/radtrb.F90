@@ -57,7 +57,7 @@ SUBROUTINE radtrb (kset, kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook,  ONLY : lhook, dr_hook
-USE YOMOML  , ONLY : OML_MY_THREAD
+USE OML_MOD  , ONLY : OML_MY_THREAD
 USE yomtvrad, ONLY : satgrp_table
 USE YOMVARBC, ONLY : YVARBC, JPMXNPRED, AOMF, ZBIN, &
                    & MPREDXHST_COMP, NBINS

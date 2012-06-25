@@ -48,7 +48,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMECTAB , ONLY : NTSLOTNO,NTSLTOB
 USE YOMDB
 USE YOMLUN   , ONLY : NULERR
-USE YOMOBSHORCACHE
+USE OBSHOR_CACHE_MIX
 
 IMPLICIT NONE
 
@@ -116,7 +116,7 @@ ENDDO
 !*       2. TAKE INTERPOLATED VARIABLES FROM GOMU ETC.
 !           ------------------------------------------
 
-! No worries : We quarantee at least one element allocation for IOB*() in YOMOBSHORCACHE !
+! No worries : We quarantee at least one element allocation for IOB*() in OBSHOR_CACHE_MIX !
 
 !*      2.2  EXCHANGE OBS.EQ.
 

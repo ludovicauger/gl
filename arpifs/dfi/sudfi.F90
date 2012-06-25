@@ -1,4 +1,4 @@
-SUBROUTINE SUEDFI
+SUBROUTINE SUDFI
 
 !     PURPOSE
 !     -------
@@ -6,7 +6,7 @@ SUBROUTINE SUEDFI
 
 !     INTERFACE
 !     ---------
-!     *CALL* SUEDFI*
+!     *CALL* SUDFI*
 
 !       EXPLICIT ARGUMENTS : None
 !       ------------------
@@ -26,13 +26,13 @@ SUBROUTINE SUEDFI
 !     -------------
 !     Original: 1992.12.24
 !     R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!     D. Giard     : 93-07-28 SUEFW called by SUEDFI now; option NEDFI=0
+!     D. Giard     : 93-07-28 SUFW called by SUDFI now; option NEDFI=0
 !     D. Giard     : 93-08-24 options NEDFI=7 and 8 ; recursive filters
 !     D. Giard     : 93-10-26 higher order recursive filters
 !     D. Giard     : 94-01-03 date in case of forward filtering
 !     D. Giard     : 94-10-18 adiabatic time-step
 !                             effective delay for recursive filters
-!     V. Ivanovici : 95-01-19 options for incremental init. moved to SUEINI
+!     V. Ivanovici : 95-01-19 options for incremental init. moved to SUINI
 !     D. Giard                backward-forward recursive filtering
 !     D. Giard     : 96-01-18 Dolph-Chebyshev filters
 !                             filter type defined by NTPDFI
@@ -41,7 +41,7 @@ SUBROUTINE SUEDFI
 !     D. Giard     : 98-08-27 Set-up through command line
 !     D. Giard     : 99-07-20 Set-up through command line for 4d-var
 !     D. Giard     : 99-10-22 Dolph window (from P. Gauthier)
-!     D. Giard     : 00-07-11 NSTOP reset to 0 in EDFI2 for finalisation
+!     D. Giard     : 00-07-11 NSTOP reset to 0 in DFI2 for finalisation
 !     Y. Tremolet  : 00-03-20 Removed test on NEINI (pb if LJCDFI)
 !     C. Moussy(jma) : 02-09-06 Abort with LTENC
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
@@ -82,7 +82,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
-#include "suefw.intfb.h"
+#include "sufw.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -90,7 +90,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUEDFI',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SUDFI',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 !       1. SET UP DEFAULT VALUES FOR NAMDFI
@@ -138,7 +138,7 @@ IF (NARGS /= 0) THEN
     IF (MOD(NSTOP,2) == 0) THEN
       NSTDFI = NSTOP/2
     ELSE
-      CALL ABOR1(' SUEDFI: JC-DFI : ODD NUMBER OF TIMESTEPS')
+      CALL ABOR1(' SUDFI: JC-DFI : ODD NUMBER OF TIMESTEPS')
     ENDIF
     ZSP = 2.0_JPRB*NSTDFI*RTDFI/ZH
     IF (NINT(ZSP) ==  6) TAUS = 3.0_JPRB*ZH
@@ -154,7 +154,7 @@ IF (LECMWF) THEN
   IF (MOD(NSTOP,2) == 0) THEN
     NSTDFI = NSTOP/2
   ELSE
-    CALL ABOR1(' SUEDFI: JC-DFI : ODD NUMBER OF TIMESTEPS')
+    CALL ABOR1(' SUDFI: JC-DFI : ODD NUMBER OF TIMESTEPS')
   ENDIF
   LDIVONLY = .TRUE.
 ELSE
@@ -170,36 +170,36 @@ READ(NULNAM,NAMDFI)
 !       3. CHECK NAMDFI
 !          ------------
 
-IF (RTDFI <= 0.0_JPRB) CALL ABOR1(' SUEDFI: TIME-STEP FOR DFI <= 0 !')
-IF (NSTDFI > 90) CALL ABOR1(' SUEDFI: TOO MANY DFI STEPS')
+IF (RTDFI <= 0.0_JPRB) CALL ABOR1(' SUDFI: TIME-STEP FOR DFI <= 0 !')
+IF (NSTDFI > 90) CALL ABOR1(' SUDFI: TOO MANY DFI STEPS')
 IF (NEDFI < 0.OR.NEDFI > 7) NEDFI=0
 IF (NEDFI > 0.AND.NEDFI < 6.AND.LRECURS)&
- & CALL ABOR1(' SUEDFI: PB WITH OPTION AND FILTER')  
+ & CALL ABOR1(' SUDFI: PB WITH OPTION AND FILTER')  
 IF ((NEDFI > 2.AND.NEDFI < 6) .AND. (LBIAS.OR.LINCR))&
- & CALL ABOR1(' SUEDFI: INCREMENTAL DFI NOT CODED FOR NEDFI=345')  
+ & CALL ABOR1(' SUDFI: INCREMENTAL DFI NOT CODED FOR NEDFI=345')  
 
 IF (LRECURS) THEN
-  IF (TAUC <= 0.0_JPRB) CALL ABOR1(' SUEDFI: CHECK CUT-OFF PERIOD !')
+  IF (TAUC <= 0.0_JPRB) CALL ABOR1(' SUDFI: CHECK CUT-OFF PERIOD !')
   IF (NTPDFI < 1.OR.NTPDFI > 3) NTPDFI=1
   IF (NORDFI < 1.OR.NORDFI > 20)&
-   & CALL ABOR1(' SUEDFI: INVALID ORDER FOR RECURSIVE FILTER')  
+   & CALL ABOR1(' SUDFI: INVALID ORDER FOR RECURSIVE FILTER')  
   IF (NORDFI /= 2.AND.NTPDFI == 2)&
-   & CALL ABOR1(' SUEDFI: ORDER 2 ONLY FOR FLAT-DELAY RECURSIVE FILTER')  
+   & CALL ABOR1(' SUDFI: ORDER 2 ONLY FOR FLAT-DELAY RECURSIVE FILTER')  
   IF (2*NSTDFI < NORDFI)&
-   & CALL ABOR1(' SUEDFI: NUMBER OF TIME-STEPS LOWER THAN ORDER !')  
+   & CALL ABOR1(' SUDFI: NUMBER OF TIME-STEPS LOWER THAN ORDER !')  
 
 ELSE
   IF (NTPDFI < 1.OR.NTPDFI > 5) NTPDFI=1
   IF (NTPDFI == 5) THEN
-    IF (TAUC <= 0.0_JPRB) CALL ABOR1(' SUEDFI: CHECK CUT-OFF PERIOD !')
+    IF (TAUC <= 0.0_JPRB) CALL ABOR1(' SUDFI: CHECK CUT-OFF PERIOD !')
     TAUS= NSTDFI*RTDFI
   ELSEIF (NTPDFI == 4) THEN
-    IF (TAUS <= 0.0_JPRB) CALL ABOR1(' SUEDFI: CHECK STOP-BAND PERIOD !')
+    IF (TAUS <= 0.0_JPRB) CALL ABOR1(' SUDFI: CHECK STOP-BAND PERIOD !')
     TAUC= 2.0_JPRB*TAUS
   ELSEIF (NTPDFI == 3) THEN
-    IF (NSTDFI >= 64)CALL ABOR1(' SUEDFI: TOO MANY DFI STEPS FOR OPTIMAL FILTER')
+    IF (NSTDFI >= 64)CALL ABOR1(' SUDFI: TOO MANY DFI STEPS FOR OPTIMAL FILTER')
     IF (TAUS <= 0.0_JPRB.OR.TAUP <= 0.0_JPRB.OR.TAUP < TAUS)&
-     & CALL ABOR1(' SUEDFI: CHECK STOP-BAND AND PASS-BAND PERIODS !')  
+     & CALL ABOR1(' SUDFI: CHECK STOP-BAND AND PASS-BAND PERIODS !')  
     TAUC= 2.0_JPRB/((1.0_JPRB/TAUS)+(1.0_JPRB/TAUP))
   ELSE
     TAUC= 2.0_JPRB*NSTDFI*RTDFI
@@ -211,32 +211,32 @@ IF (NEDFI == 1.OR.NEDFI == 6) THEN
   RTDFIA= RTDFI
   NSTDFIA= NSTDFI
 ELSE
-  IF (RTDFIA <= 0.0_JPRB) CALL ABOR1(' SUEDFI: ADIAB. TIME-STEP FOR DFI <= 0 !')
+  IF (RTDFIA <= 0.0_JPRB) CALL ABOR1(' SUDFI: ADIAB. TIME-STEP FOR DFI <= 0 !')
   RTDFIA= MIN(RTDFI,RTDFIA)
   NSTDFIA= NINT(ZSPAN/RTDFIA/2.0_JPRB)
   RTDFIA= ZSPAN/REAL(2*NSTDFIA,JPRB)
   IF (NEDFI == 4.OR.NEDFI == 5.OR.NEDFI == 7) THEN
-    IF (NSTDFIA > 90) CALL ABOR1(' SUEDFI: TOO MANY ADIAB. DFI STEPS')
+    IF (NSTDFIA > 90) CALL ABOR1(' SUDFI: TOO MANY ADIAB. DFI STEPS')
     IF (NSTDFIA >= 64.AND. (NTPDFI == 3.AND..NOT.LRECURS))&
-     & CALL ABOR1(' SUEDFI: TOO MANY ADIAB. DFI STEPS FOR OPTIMAL FILTER')  
+     & CALL ABOR1(' SUDFI: TOO MANY ADIAB. DFI STEPS FOR OPTIMAL FILTER')  
   ENDIF
 ENDIF
 
 ! bc. add LJCDFI so that the condition only refers to the variational part of 
 ! conf 131 (in FGAT a forecast is run before)
 IF (NARGS /= 0 .AND. NCONF/100 == 1 .AND. LJCDFI) THEN 
-  IF (RTDFI /= UTSTEP) CALL ABOR1(' SUEDFI: JC-DFI : TIMESTEPS DIFFER')
-  IF (2*NSTDFI /= NSTOP) CALL ABOR1(' SUEDFI: JC-DFI : SPANS DIFFER')
+  IF (RTDFI /= UTSTEP) CALL ABOR1(' SUDFI: JC-DFI : TIMESTEPS DIFFER')
+  IF (2*NSTDFI /= NSTOP) CALL ABOR1(' SUDFI: JC-DFI : SPANS DIFFER')
 ENDIF
 !          tendancy coupling not coded for this case
 IF (NEINI == 2.AND.NEDFI == 6.AND.LTENC) THEN
-  CALL ABOR1(' SUEDFI: bad DFI options with LTENC')
+  CALL ABOR1(' SUDFI: bad DFI options with LTENC')
 ENDIF
 
 !       4. COMPUTE FILTERING WEIGHTS
 !          -------------------------
 
-CALL SUEFW
+CALL SUFW
 
 !       5. PRINT
 !          -----
@@ -362,5 +362,5 @@ WRITE(NULOUT,'('' '')')
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUEDFI',1,ZHOOK_HANDLE)
-END SUBROUTINE SUEDFI
+IF (LHOOK) CALL DR_HOOK('SUDFI',1,ZHOOK_HANDLE)
+END SUBROUTINE SUDFI

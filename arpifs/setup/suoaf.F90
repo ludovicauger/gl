@@ -69,7 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sucma.intfb.h"
 #include "sucmoctp.intfb.h"
 #include "sucodes.intfb.h"
-#include "suevents.intfb.h"
+#include "su_events.intfb.h"
 #include "sufltxt.intfb.h"
 IF (LHOOK) CALL DR_HOOK('SUOAF',0,ZHOOK_HANDLE)
 CALL SUCMOCTP(NULOUT)
@@ -80,7 +80,7 @@ CALL SUCMA(LINCREM,LCANARI,NMDI)
 
 !*          2.    SETUP REPORT AND DATUM EVENTS
 
-CALL SUEVENTS(NULOUT)
+CALL SU_EVENTS(NULOUT)
 
 !*    ------------------------------------------------------------------
 

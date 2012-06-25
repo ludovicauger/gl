@@ -54,7 +54,7 @@ USE YOMMP    , ONLY : MYPROC   ,NUMVMO
 !                 SPNORM - compute norms in spectral space (one level)
 !                 MVTEND - COPYING TENDENCIES TO ARGUMENTS OF MO3DPRJ
 !                 SUALLTT- ALLOCATE SPACE FOR SPECTRAL TENDENCIES
-!                 SUUNLTT- DESALLOCATE SPACE FOR SPECTRAL TENDENCIES
+!                 DEALLTT- DESALLOCATE SPACE FOR SPECTRAL TENDENCIES
 !                 RDPINMI- READ HELP ARRAYS FOR IMPLICIT NMI
 !                 USER_CLOCK- timing
 
@@ -112,7 +112,7 @@ END INTERFACE
 #include "spnorm.intfb.h"
 #include "stepo.intfb.h"
 #include "sualltt.intfb.h"
-#include "suunltt.intfb.h"
+#include "dealltt.intfb.h"
 #include "trageo.intfb.h"
 #include "updtim.intfb.h"
 #include "vmodeenergy.intfb.h"
@@ -271,7 +271,7 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
       ENDDO
     ELSE
       CALL MVTEND(ZVORDI,ZDIVDI,ZSPDI,ZSPDI)
-      CALL SUUNLTT
+      CALL DEALLTT
     ENDIF
 
   ENDIF

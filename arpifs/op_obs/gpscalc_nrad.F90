@@ -38,7 +38,7 @@ SUBROUTINE gpscalc_nrAD(K_NLEV,P_ROC,P_LAT,P_ZG,P_ZG_HAT,P_REFRAC,P_REFRAC_HAT,P
 
 !**   EXTERNALS
 !     ---------
-!     1) gpserad calculates the radius used to convert geopotential to geometric height
+!     1) fcseradi calculates the radius used to convert geopotential to geometric height
 !     2) variation of gravity with latitude
 
 !**   MODIFICATIONS
@@ -75,8 +75,8 @@ REAL(KIND=JPRB) :: zed_hat(K_NLEV)      ! Adjoint geometric height
 REAL(KIND=JPRB) :: Z_RAD_HAT(K_NLEV)    ! Adjoint radius
 REAL(KIND=JPRB) :: Z_GRAT               ! Ratio of g(lat)/g0
 REAL(KIND=JPRB) :: Z_RADIUS             ! effective radius used by List
-REAL(KIND=JPRB) :: gpserad              ! function for calculating the effective radius
-REAL(KIND=JPRB) :: gpsglat              ! function for g value at latitude
+REAL(KIND=JPRB) :: fcseradi              ! function for calculating the effective radius
+REAL(KIND=JPRB) :: fcsglat              ! function for g value at latitude
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! initialse adjoint variables
@@ -88,8 +88,8 @@ zed_hat(:) = 0.0_JPRB
 ! calculate the radius and g values used in the geopotential/geometric height
 ! conversion.
 
-Z_GRAT   = gpsglat(P_LAT)/RG
-Z_RADIUS = gpserad(P_LAT)
+Z_GRAT   = fcsglat(P_LAT)/RG
+Z_RADIUS = fcseradi(P_LAT)
 
 ! calculate the geometric heights
 
