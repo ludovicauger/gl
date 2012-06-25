@@ -1,12 +1,10 @@
 !     #######################
       MODULE MODI_TREAT_FIELD
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
       SUBROUTINE TREAT_FIELD(HPROGRAM,HSCHEME,HFILETYPE,    &
-                            HSUBROUTINE,HFILENAME,HFIELD,   &
-                            PPGDARRAY,HSFTYPE               )
+                             HSUBROUTINE,HFILENAME,HFIELD,   &
+                             PPGDARRAY,HSFTYPE               ) 
       
 !
 CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM      ! Type of program
@@ -25,10 +23,8 @@ END MODULE MODI_TREAT_FIELD
 !
 !     ##############################################################
       SUBROUTINE TREAT_FIELD(HPROGRAM,HSCHEME,HFILETYPE,    &
-                            HSUBROUTINE,HFILENAME,HFIELD,   &
-                            PPGDARRAY,HSFTYPE               )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                             HSUBROUTINE,HFILENAME,HFIELD,   &
+                             PPGDARRAY,HSFTYPE               ) 
 !     ##############################################################
 !
 !!**** *TREAT_FIELD* chooses which treatment subroutine to use
@@ -62,6 +58,8 @@ END MODULE MODI_TREAT_FIELD
 !!    25/05/96    (V. Masson) remove useless case for HSUBROUTINE   
 !!    29/11/2002  (D. Gazen)  add HSFTYPE argument + call to read_binllvfast routine
 !!    03/2004     (V. MAsson) externalization
+!!    04/2009     (B. Decharme) Special treatement for gaussian grid
+!!    06/2009     (B. Decharme)  call Topographic index statistics calculation
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -69,11 +67,17 @@ END MODULE MODI_TREAT_FIELD
 !
 USE MODI_GET_LUOUT
 USE MODI_READ_DIRECT
+USE MODI_READ_DIRECT_GAUSS
 USE MODI_READ_LATLON
 USE MODI_READ_BINLLV
 USE MODI_READ_BINLLVFAST
 USE MODI_READ_ASCLLV
 USE MODI_AVERAGE2_MESH
+!
+USE MODD_SURF_ATM_GRID_n, ONLY : CGRID
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -93,10 +97,10 @@ CHARACTER(LEN=3),   INTENT(IN),    OPTIONAL :: HSFTYPE
 !            ------------------------------
 !
 INTEGER :: ILUOUT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('TREAT_FIELD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_TREAT_FIELD:TREAT_FIELD',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*    1.     Selection of type of reading (and point by point treatment)
@@ -105,7 +109,11 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 SELECT CASE (HFILETYPE)
 
    CASE ('DIRECT')
-         CALL READ_DIRECT(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME)
+         IF(CGRID=="GAUSS     ")THEN
+            CALL READ_DIRECT_GAUSS(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME,HFIELD)
+         ELSE
+            CALL READ_DIRECT(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME,HFIELD)
+         ENDIF
 
    CASE ('BINLLV')
        CALL READ_BINLLV(HPROGRAM,HSUBROUTINE,HFILENAME)
@@ -137,6 +145,9 @@ SELECT CASE (HSUBROUTINE)
   CASE ('A_OROG')
     CALL AVERAGE2_OROGRAPHY
 
+  CASE ('A_CTI ')
+    CALL AVERAGE2_CTI
+
   CASE ('A_MESH')
     IF (.NOT. PRESENT(PPGDARRAY)) THEN
       WRITE(ILUOUT,*) 'You asked to average a PGD field with A_MESH option,'
@@ -146,7 +157,7 @@ SELECT CASE (HSUBROUTINE)
     CALL AVERAGE2_MESH(PPGDARRAY)
 
 END SELECT
+IF (LHOOK) CALL DR_HOOK('MODI_TREAT_FIELD:TREAT_FIELD',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('TREAT_FIELD',1,ZHOOK_HANDLE)
 END SUBROUTINE TREAT_FIELD

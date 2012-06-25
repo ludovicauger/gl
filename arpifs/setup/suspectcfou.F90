@@ -28,18 +28,13 @@ SUBROUTINE SUSPECTCFOU
 
 !     Author.
 !     -------
-!        K. YESSAD (CNRM/GMAP). 
+!      K. YESSAD (CNRM/GMAP). 
+!      Original : FEB 1999
 
 !     Modifications.
 !     --------------
-!        Original : FEB 1999
-!        Modified 99-07-21 by K. YESSAD: replace the Curtis matrix by a
-!         horizontally constant field to be consistent with the new
-!         simplified physics, even if the file read has a horizontally
-!         variable one.
-!        Modified by G> Radnoti 99/11/07  ALADIN geometry
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.Yessad (Feb 2010): use YM_RADTC and RFORADTC
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.Yessad (Feb 2010): use YM_RADTC and RFORADTC
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

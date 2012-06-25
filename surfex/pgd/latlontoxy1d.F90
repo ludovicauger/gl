@@ -1,7 +1,5 @@
 !     ####################
       MODULE MODI_LATLONTOXY1D
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################
 !
 !
@@ -11,7 +9,7 @@
 !
 INTERFACE 
 SUBROUTINE LATLONTOXY1D(PLAT0,PLON0,PRPK,PBETA,PLATOR,PLONOR,  &
-                           PXHATM,PYHATM,PLAT,PLON,KN,PRADIUS)
+                            PXHATM,PYHATM,PLAT,PLON,KN,PRADIUS) 
 INTEGER,             INTENT(IN) :: KN
 REAL,                INTENT(IN) :: PLAT0
 REAL,                INTENT(IN) :: PLON0
@@ -29,9 +27,7 @@ END MODULE MODI_LATLONTOXY1D
 !-------------------------------------------------------------------------------
 !      ################################################
        SUBROUTINE LATLONTOXY1D(PLAT0,PLON0,PRPK,PBETA,PLATOR,PLONOR, &
-                               PXHATM,PYHATM,PLAT,PLON,KN,PRADIUS)
-       USE PARKIND1, ONLY : JPRB
-       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                PXHATM,PYHATM,PLAT,PLON,KN,PRADIUS) 
 !      ################################################
 !
 !!****  *SM_LATLONTOXY1D * - Routine to compute conformal coordinates
@@ -111,6 +107,9 @@ END MODULE MODI_LATLONTOXY1D
 !
 USE MODD_CSTS
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*     0.1    Declarations of arguments and results
@@ -136,6 +135,7 @@ REAL :: ZXP,ZYP,ZRACLAT0,ZXE,ZYE
 REAL :: ZRADIUS
 !
 REAL,DIMENSION(KN) :: ZCLAT,ZSLAT,ZRO,ZGA,ZXPR,ZYPR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !-------------------------------------------------------------------------------
@@ -143,8 +143,7 @@ REAL,DIMENSION(KN) :: ZCLAT,ZSLAT,ZRO,ZGA,ZXPR,ZYPR
 !*     1.     PRELIMINARY CALCULATION FOR ALL PROJECTIONS
 !             -------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('LATLONTOXY1D',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_LATLONTOXY1D:LATLONTOXY1D',0,ZHOOK_HANDLE)
 ZRDSDG = XPI/180.         ! Degree to radian conversion factor
 !
 ! By definition, (PLONOR,PLATOR) are the geographical 
@@ -196,7 +195,7 @@ IF(PRPK  /=  0.) THEN
   ZCLATOR = COS(ZRDSDG*ZLATOR)
   ZSLATOR = SIN(ZRDSDG*ZLATOR)
   ZRO0    = (ZRADIUS/ZRPK)*(ABS(ZCLAT0))**(1.-ZRPK)    &
-          * ((1.+ZSLAT0)*ABS(ZCLATOR)/(1.+ZSLATOR))**ZRPK
+           * ((1.+ZSLAT0)*ABS(ZCLATOR)/(1.+ZSLATOR))**ZRPK 
   ZGA0    = (ZRPK*(ZLONOR-ZLON0)-ZBETA)*ZRDSDG
   ZXP     = -ZRO0*SIN(ZGA0)
   ZYP     = ZRO0*COS(ZGA0)
@@ -206,7 +205,7 @@ IF(PRPK  /=  0.) THEN
   ZCLAT(:)  = COS(ZRDSDG*ZLAT(:))
   ZSLAT(:)  = SIN(ZRDSDG*ZLAT(:))
   ZRO(:)    = (ZRADIUS/ZRPK)*(ABS(ZCLAT0))**(1.-ZRPK)    &
-             * ((1.+ZSLAT0)*ABS(ZCLAT(:))/(1.+ZSLAT(:)))**ZRPK
+              * ((1.+ZSLAT0)*ABS(ZCLAT(:))/(1.+ZSLAT(:)))**ZRPK 
   ZGA(:)    = (ZRPK*(ZLON(:)-ZLON0)-ZBETA)*ZRDSDG
 !
   PXHATM(:) = ZXP+ZRO(:)*SIN(ZGA(:))
@@ -246,8 +245,7 @@ ELSE
 !             ----
 !
 END IF
-IF (LHOOK) CALL DR_HOOK('LATLONTOXY1D',1,ZHOOK_HANDLE)
-RETURN
+IF (LHOOK) CALL DR_HOOK('MODI_LATLONTOXY1D:LATLONTOXY1D',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 END SUBROUTINE LATLONTOXY1D
 !-------------------------------------------------------------------------------

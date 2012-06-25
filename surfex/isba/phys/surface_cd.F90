@@ -1,6 +1,4 @@
     MODULE MODI_SURFACE_CD
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -8,7 +6,7 @@ INTERFACE SURFACE_CD
 !
 !
     SUBROUTINE SURFACE_CD_1D(PRI, PZREF, PUREF, PZ0EFF, PZ0H, &
-                             PCD, PCDN)
+                              PCD, PCDN) 
 !
 !
 !*      0.1    declarations of arguments 
@@ -42,9 +40,7 @@ END MODULE MODI_SURFACE_CD
 !
 !   #################################################################
     SUBROUTINE SURFACE_CD_1D(PRI, PZREF, PUREF, PZ0EFF, PZ0H,   &
-                             PCD, PCDN)
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                              PCD, PCDN) 
 !   #################################################################
 !
 !!****  *SURFACE_CD*  
@@ -102,6 +98,9 @@ USE MODD_CSTS,ONLY : XKARMAN
 !
 USE MODE_THERMOS
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -124,8 +123,16 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PCDN     ! neutral drag coefficient for mom
 !*      0.2    declarations of local variables
 !
 !
-REAL, DIMENSION(SIZE(PRI)) :: ZZ0EFF, ZZ0H, ZMU,     &
-                              ZCMSTAR, ZPM, ZCM, ZFM
+REAL                       :: ZZ0EFF, ZZ0H, ZMU,     &
+                               ZCMSTAR, ZPM, ZCM, ZFM 
+INTEGER                    :: JJ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+! Functions :
+REAL :: X, CMSTAR, PM
+CMSTAR(X) = 6.8741 + 2.6933*X - 0.3601*X*X + 0.0154*X*X*X
+PM    (X) = 0.5233 - 0.0815*X + 0.0135*X*X - 0.0010*X*X*X
+
 !-------------------------------------------------------------------------------
 !
 !*       1.     Drag coefficient for momentum transfers
@@ -133,65 +140,32 @@ REAL, DIMENSION(SIZE(PRI)) :: ZZ0EFF, ZZ0H, ZMU,     &
 !
 
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SURFACE_CD_1D',0,ZHOOK_HANDLE)
-ZZ0EFF(:) = MIN(PZ0EFF(:),PUREF(:)*0.5)
-ZZ0H  (:) = MIN(ZZ0EFF(:),PZ0H(:))
+IF (LHOOK) CALL DR_HOOK('MODI_SURFACE_CD:SURFACE_CD_1D',0,ZHOOK_HANDLE)
+DO JJ=1,SIZE(PRI)
+  ZZ0EFF = MIN(PZ0EFF(JJ),PUREF(JJ)*0.5)
+  ZZ0H   = MIN(ZZ0EFF,PZ0H(JJ))
 !
-ZMU(:) = LOG( MIN(ZZ0EFF(:)/ZZ0H(:),200.) )
+  ZMU = LOG( MIN(ZZ0EFF/ZZ0H,200.) )
 !
-PCDN(:) = (XKARMAN/LOG(PUREF(:)/ZZ0EFF(:)))**2
+  PCDN(JJ) = (XKARMAN/LOG(PUREF(JJ)/ZZ0EFF))**2
 
-ZCMSTAR(:) = CMSTAR(ZMU(:))
-ZPM(:)     = PM(ZMU(:))
+  ZCMSTAR = CMSTAR(ZMU)
+  ZPM     = PM(ZMU)
 !
-ZCM(:) = 10.*ZCMSTAR(:)*PCDN(:)*( PUREF(:)/ZZ0EFF(:) )**ZPM(:)
+  ZCM = 10.*ZCMSTAR*PCDN(JJ)*( PUREF(JJ)/ZZ0EFF )**ZPM
 !
-WHERE( PRI > 0.0 )
-  ZFM(:) = 1. + 10.*PRI(:) / SQRT( 1.+5.*PRI(:) )
-  ZFM(:) = 1. / ZFM(:)
-ELSEWHERE
-  ZFM(:) = 1. - 10.*PRI(:) / ( 1.+ZCM(:)*SQRT(-PRI(:)) )
-END WHERE 
+  IF ( PRI(JJ) > 0.0 ) THEN
+    ZFM = 1. + 10.*PRI(JJ) / SQRT( 1.+5.*PRI(JJ) )
+    ZFM = 1. / ZFM
+  ELSE
+    ZFM = 1. - 10.*PRI(JJ) / ( 1.+ZCM*SQRT(-PRI(JJ)) )
+  ENDIF
 !
-PCD(:) = PCDN(:)*ZFM(:)
+  PCD(JJ) = PCDN(JJ)*ZFM
+!
+ENDDO
+IF (LHOOK) CALL DR_HOOK('MODI_SURFACE_CD:SURFACE_CD_1D',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-!
-!
-
-!
-IF (LHOOK) CALL DR_HOOK('SURFACE_CD_1D',1,ZHOOK_HANDLE)
-CONTAINS
-!
-!                                              functions used in the calculation
-!                                              the terms Cm
-!  
-  FUNCTION CMSTAR(X)
-  REAL, DIMENSION(:), INTENT(IN)     :: X
-  REAL, DIMENSION(SIZE(X))           :: CMSTAR
-  !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('SURFACE_CD_1D:CMSTAR',0,ZHOOK_HANDLE)
-  CMSTAR = 6.8741 + 2.6933*X - 0.3601*X*X + 0.0154*X*X*X
-  !
-  IF (LHOOK) CALL DR_HOOK('SURFACE_CD_1D:CMSTAR',1,ZHOOK_HANDLE)
-  END FUNCTION CMSTAR
-  !
-  !
-  FUNCTION PM(X)
-  REAL, DIMENSION(:), INTENT(IN)     :: X
-  REAL, DIMENSION(SIZE(X))           :: PM
-  !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('SURFACE_CD_1D:PM',0,ZHOOK_HANDLE)
-  PM = 0.5233 - 0.0815*X + 0.0135*X*X - 0.0010*X*X*X
-  !
-  IF (LHOOK) CALL DR_HOOK('SURFACE_CD_1D:PM',1,ZHOOK_HANDLE)
-  END FUNCTION PM
-                               
-!
-!-------------------------------------------------------------------------------
-!
 !
 END SUBROUTINE SURFACE_CD_1D

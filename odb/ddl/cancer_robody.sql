@@ -22,6 +22,8 @@ CREATE VIEW cancer_robody AS
 #endif
          fg_error,
          final_obs_error,
-         qc_l UPDATED
+         qc_l UPDATED,
+         qc_a@body UPDATED,
+         qc_pge@body UPDATED,
   FROM   index, hdr, body, errstat
 ;

@@ -30,24 +30,13 @@ SUBROUTINE SULCZ
 
 !     Authors.
 !     -------
-!        Roberto Buizza  *ECMWF*
+!      Roberto Buizza  *ECMWF*
+!      Original : 92-02-26
 
 !     Modifications.
 !     --------------
-!        Original : 92-02-26
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!                    R Buizza : 94-11-02 To avoid memory overwriting
-!                    F Bouttier 96-02-06 Manage LBACKG
-!                    R Buizza : 96-01-30 More norm choices (NLANNORM)
-!                    R Buizza : 96-02-15 Add possibility to have different
-!                                        norms at t0 and t1 by use of CN0
-!                    R Buizza : 96-03-05 Add weight for q-term if total
-!                                        energy norm is used
-!                    J Barkmeijer: 97-2-14 Add switch LJACDAV to run the
-!                                          Jacobi-Davidson scheme
-!             Jan Barkmeijer : 00-11-06  LFORCE for computing forcing SVs
-!             M. Leutbecher : 2003-06 LRENORMALIZE switch added
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M. Leutbecher : 2003-06 LRENORMALIZE switch added
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     -----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

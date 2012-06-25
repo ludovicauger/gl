@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_READ_PGD_SEAFLUX_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_PGD_SEAFLUX_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_READ_PGD_SEAFLUX_n
 !
 !     #########################################
       SUBROUTINE READ_PGD_SEAFLUX_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *READ_PGD_SEAFLUX_n* - routine to read SEAFLUX physiographic fields
@@ -65,6 +61,9 @@ USE MODI_READ_LCOVER
 USE MODI_READ_PGD_SEAFLUX_PAR_n
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -83,13 +82,13 @@ CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 INTEGER :: JCOVER  ! loop counter on cover types
 !
 INTEGER           :: IVERSION   ! surface version
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !* 1D physical dimension
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_PGD_SEAFLUX_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_SEAFLUX_N:READ_PGD_SEAFLUX_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_SEA'
 CALL GET_TYPE_DIM_n('SEA   ',NDIM)
 !
@@ -151,7 +150,7 @@ ELSE
 END IF
 !
 IF (LSST_DATA) CALL READ_PGD_SEAFLUX_PAR_n(HPROGRAM)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_SEAFLUX_N:READ_PGD_SEAFLUX_N',1,ZHOOK_HANDLE)
 !
 !------------------------------------------------------------------------------!
-IF (LHOOK) CALL DR_HOOK('READ_PGD_SEAFLUX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PGD_SEAFLUX_n

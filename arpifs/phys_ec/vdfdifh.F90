@@ -13,25 +13,6 @@ SUBROUTINE VDFDIFH(&
 
 !**   *VDFDIFH* - DOES THE IMPLICIT CALCULATION FOR DIFFUSION OF S. L.
 
-!     DERIVED FROM VDIFF (CY34) BY
-!     A.C.M. BELJAARS       E.C.M.W.F.    10-11-89
-
-!     OBUKHOV-L UPDATE      ACMB          26/03/90.
-!     SKIN T CLEANING       P. VITERBO    15-11-96.
-!     TILE BOUNDARY COND.   ACMB          20-11-98.
-!     Surface DDH for TILES P. Viterbo    17-05-2000.
-!     New tile coupling, 
-!     DDH moved to VDFMAIN  A. Beljaars   2-05-2003.
-!     Mass flux terms,
-!     Flux b.c. for SCM,
-!     Moist generalization  A. Beljaars/M. Ko"hler 3-12-2004.    
-!     Multiple mass fluxes  M. Ko"hler               05-2005.
-!     Removed option for linearized    P. Lopez   02/06/2005
-!     physics (now called separately)   
-!     Add lake tile                    G. Balsamo 18/04/2008
-!     Offline Jacobians EKF P.de Rosnay/G.Balsamo 07/03/2009
-!     Offline Jacobians EKF commented P.de Rosnay/G.Balsamo October 2009
-
 !     PURPOSE
 !     -------
 
@@ -124,6 +105,21 @@ SUBROUTINE VDFDIFH(&
 !     *VDFDIFH* CALLS:
 !         *SURFSEB*
 
+!     AUTHOR.
+!     -------
+!      DERIVED FROM VDIFF (CY34) BY A.C.M. BELJAARS       E.C.M.W.F.    10-11-89
+
+!     MODIFICATIONS.
+!     --------------
+!      DDH moved to VDFMAIN  A. Beljaars   2-05-2003.
+!      Mass flux terms,
+!      Flux b.c. for SCM,
+!      Moist generalization  A. Beljaars/M. Ko"hler 3-12-2004.    
+!      Multiple mass fluxes  M. Ko"hler               05-2005.
+!      Removed option for linearized physics (now called separately)  P. Lopez   02/06/2005
+!      Add lake tile                    G. Balsamo 18/04/2008
+!      Offline Jacobians EKF P.de Rosnay/G.Balsamo 07/03/2009
+!      Offline Jacobians EKF commented P.de Rosnay/G.Balsamo October 2009
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -132,16 +128,13 @@ USE YOEVDF   , ONLY : RVDIFTS
 USE YOMCST   , ONLY : RCPD     ,RG     ,RLSTT  ,RLVTT
 USE YOETHF   , ONLY : RVTMP2
 USE YOEPHY   , ONLY : LEOCWA   ,LEOCCO ,LEFLAKE
-USE YOMSEKF  , ONLY : N_SEKF_PT, LUSEKF_REF,LUSE_JATM
+!! USE YOMSEKF  , ONLY : N_SEKF_PT, LUSEKF_REF,LUSE_JATM
 
 IMPLICIT NONE
 
 INTERFACE
 #include "surfseb.h"
 END INTERFACE
-
-
-!*         0.1    GLOBAL VARIABLES
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
@@ -196,7 +189,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSLH(KLON,KTILES)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTR(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PG0(KLON,KTILES) 
 
-!*         0.2    LOCAL VARIABLES
 
 REAL(KIND=JPRB) ::    ZMFLX(KLON,0:KLEV), ZMSL(KLON,0:KLEV), ZMQT(KLON,0:KLEV)
 REAL(KIND=JPRB) ::    ZAA(KLON,KLEV) ,ZBB(KLON,KLEV) ,ZCC(KLON,KLEV) ,&

@@ -33,15 +33,12 @@ SUBROUTINE SUOBSORT
 
 !     Author.
 !     -------
-!        Heikki Jarvinen *ECMWF*
+!      Heikki Jarvinen *ECMWF*
+!      Original : 96-05-15
 
 !     Modifications.
 !     --------------
-!        Original : 96-05-15
-!        Modified : 
-!     Erik Andersson - 971007 - To be called from 4D-Var with time corr.
-!     Sami Saarinen  - 980803 - Fix the French CANARI problem with OBSORT
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

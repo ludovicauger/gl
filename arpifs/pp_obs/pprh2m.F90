@@ -14,10 +14,7 @@ SUBROUTINE PPRH2M(&
 
 !**   INTERFACE
 !     ---------
-!       *CALL* *PRH2M(
-!     C               KPROMA,KIDIA,KFDIA,NFLEVG,
-!     I               ZPRESF5(1,NFLEVG),ZQF5(1,NFLEVG),ZTF5(1,NFLEVG),
-!     O               PRH2)
+!       *CALL* *PRH2M(...)*
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
@@ -53,13 +50,12 @@ SUBROUTINE PPRH2M(&
 
 !     AUTHOR.
 !     -------
-!        CARLA CARDINALI *ECMWF*
+!      CARLA CARDINALI *ECMWF*
+!      ORIGINAL   : 92-05-22
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL   : 92-05-22
-!        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -77,8 +73,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PES(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRH2(KPROMA) 
-INTEGER(KIND=JPIM) :: JL
 
+INTEGER(KIND=JPIM) :: JL
 REAL(KIND=JPRB) :: ZEPHUM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

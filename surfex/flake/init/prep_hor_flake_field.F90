@@ -1,7 +1,5 @@
 !   ############################
     MODULE MODI_PREP_HOR_FLAKE_FIELD
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -24,8 +22,6 @@ END INTERFACE
 END MODULE MODI_PREP_HOR_FLAKE_FIELD
 !     #################################################################################
 SUBROUTINE PREP_HOR_FLAKE_FIELD(HPROGRAM,HSURF,HATMFILE,HATMFILETYPE)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_HOR_FLAKE_FIELD* - Reads, interpolates and prepares a water field
@@ -52,14 +48,15 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
+USE MODD_SURF_PAR,     ONLY : XUNDEF
 USE MODD_PREP,         ONLY : CINGRID_TYPE, CINTERP_TYPE, XZS_LS, XLAT_OUT, XLON_OUT, &
-                               XX_OUT, XY_OUT, CMASK
+                                XX_OUT, XY_OUT, CMASK 
 USE MODD_FLAKE_n,      ONLY : XZS, XTS, XT_SNOW, XT_ICE, XT_MNW, XT_WML, &
-                              XT_BOT, XT_B1, &  
-                              XCT, XH_SNOW, XH_ICE, XH_ML, XH_B1, &  
+                               XT_BOT, XT_B1,   &
+                               XCT, XH_SNOW, XH_ICE, XH_ML, XH_B1,   &
 ! Water depth is needed in order to compute XCT. 
 !salgado - check if XWATER_DEPTH is initialized during prep!
-                            XWATER_DEPTH
+                             XWATER_DEPTH 
 !
 USE MODD_FLAKE_GRID_n, ONLY : XLAT, XLON
 !
@@ -67,12 +64,16 @@ USE MODD_CSTS,       ONLY : XTT
 !
 USE MODI_READ_PREP_FLAKE_CONF
 USE MODI_PREP_FLAKE_GRIB
+USE MODI_PREP_FLAKE_ASCLLV
 USE MODI_PREP_FLAKE_UNIF
 USE MODI_PREP_FLAKE_BUFFER
 USE MODI_HOR_INTERPOL
 USE MODI_GET_LUOUT
 USE MODI_PREP_FLAKE_EXTERN
 USE MODI_GET_GRID_COORD
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -93,23 +94,26 @@ REAL, ALLOCATABLE, DIMENSION(:,:) :: ZFIELDOUT ! field interpolated   horizontal
 INTEGER                       :: ILUOUT    ! output listing logical unit
 !
 LOGICAL                       :: GUNIF     ! flag for prescribed uniform field
+LOGICAL                       :: GDEFAULT  ! flag for prescribed default field
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
 !
 !*      1.     Reading of input file name and type
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_HOR_FLAKE_FIELD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_FLAKE_FIELD:PREP_HOR_FLAKE_FIELD',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 CALL READ_PREP_FLAKE_CONF(HPROGRAM,HSURF,YFILE,YFILETYPE,HATMFILE,HATMFILETYPE,ILUOUT,GUNIF)
 !
 CMASK = 'WATER'
 !
-IF (HSURF(1:2)=='ZS' .AND. YFILETYPE/='GRIB  ' .AND. YFILETYPE/='MESONH' .AND. & 
-    YFILETYPE/='BUFFER')  GUNIF = .TRUE.
+IF (HSURF(1:2)=='ZS' .AND. YFILETYPE/='GRIB  ' .AND. YFILETYPE/='MESONH' .AND.  &
+     YFILETYPE/='BUFFER' .AND. YFILETYPE/='LFI   ' .AND. YFILETYPE/='ASCLLV')  GUNIF = .TRUE. 
 
-IF (YFILETYPE/='      ' .OR. GUNIF) THEN
+GDEFAULT = YFILETYPE=='      ' .AND. .NOT. GUNIF
+!
+IF (.NOT. GDEFAULT) THEN
 !
 !-------------------------------------------------------------------------------------
 !
@@ -117,6 +121,8 @@ IF (YFILETYPE/='      ' .OR. GUNIF) THEN
 !
   IF (GUNIF) THEN
     CALL PREP_FLAKE_UNIF(ILUOUT,HSURF,ZFIELDIN)
+  ELSE IF (YFILETYPE=='ASCLLV') THEN
+    CALL PREP_FLAKE_ASCLLV(HPROGRAM,HSURF,ILUOUT,ZFIELDIN)
   ELSE IF (YFILETYPE=='GRIB  ') THEN
     CALL PREP_FLAKE_GRIB(HPROGRAM,HSURF,YFILE,ILUOUT,ZFIELDIN)
   ELSE IF (YFILETYPE=='MESONH' .OR. YFILETYPE=='ASCII ' .OR. YFILETYPE=='LFI   ') THEN
@@ -128,7 +134,8 @@ IF (YFILETYPE/='      ' .OR. GUNIF) THEN
 !
 !*      4.     Horizontal interpolation
 !
-  ALLOCATE(ZFIELDOUT(SIZE(XLAT),SIZE(ZFIELDIN,2)))
+  !ALLOCATE(ZFIELDOUT(SIZE(XLAT),SIZE(ZFIELDIN,2)))
+  ALLOCATE(ZFIELDOUT(SIZE(XLAT),1))
 !
   CALL HOR_INTERPOL(ILUOUT,ZFIELDIN,ZFIELDOUT)
 !
@@ -174,15 +181,20 @@ IF (YFILETYPE/='      ' .OR. GUNIF) THEN
   END SELECT
 !*      6.     Deallocations
 !
+  IF (ALL(ZFIELDOUT==XUNDEF)) GDEFAULT = .TRUE.
+!
   DEALLOCATE(ZFIELDIN )
   DEALLOCATE(ZFIELDOUT)
 !
-ELSE  
+END IF
+
+!
+IF (GDEFAULT) THEN
 !
 !*      7.    Initial values of FLAKE variables are computed from TS
 !             when uniform values are not prescribed 
   IF (HSURF(1:2)/='ZS') WRITE(ILUOUT,*) 'NO FILE FOR FIELD ',HSURF, &
-                                        ': UNIFORM DEFAULT FIELD IS PRESCRIBED'
+                                         ': UNIFORM DEFAULT FIELD IS PRESCRIBED' 
   SELECT CASE (HSURF)
 !   CASE('T_WML  ')  !computed in the end of prep_flake.f90
 !    ALLOCATE(XT_WML(SIZE(XTS)))
@@ -221,10 +233,10 @@ ELSE
   END SELECT
   
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_FLAKE_FIELD:PREP_HOR_FLAKE_FIELD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_HOR_FLAKE_FIELD',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_HOR_FLAKE_FIELD

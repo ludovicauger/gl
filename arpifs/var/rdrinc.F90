@@ -29,16 +29,12 @@ SUBROUTINE RDRINC
 
 !     Author.
 !     -------
-!        J.N. Thepaut  from RDTRA *ECMWF*
+!      J.N. Thepaut  from RDTRA *ECMWF*  94-07-28
 
 !     Modifications.
 !     --------------
-!        Original : 94-07-28
-!        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
-!                   96-08-01 M.Fisher    Make I/O optional
-!                   99-07-15 M.Hamrud    Remove LIORINC=true
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

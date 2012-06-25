@@ -13,7 +13,7 @@ USE YOMDYNCORE, ONLY: LAQUA, LDYNCORE
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUPHY(KULOUT)
+!        *CALL* *SUPHY(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -30,39 +30,22 @@ USE YOMDYNCORE, ONLY: LAQUA, LDYNCORE
 !     Externals.
 !     ----------
 
-!     SUPHEC
-!     SUPHMF
-!     SUHLPH
-!     SUFPPHQ
-
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
-
 !        or
-
 !        Documentation ARPEGE (depending on which physics will be used)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
-!        J.-F. Geleyn for the ARPEGE rewriting.
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      J.-F. Geleyn for the ARPEGE rewriting.
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        ARPEGE extension 90-9-1
-!        ARPEGE modification 90-11-24
-!        Modified by M. Deque 91-02-28 (key for Ozone)
-!        Modified by M. Deque 91-03-18 (key for Negative humidity)
-!        Modified by M. Deque 91-04-01 (keys for cloudiness and wavedrag)
-!        Modified by J.-F. Geleyn 91-06-15 (call to SUPHMF and SUPHEC)
-!        Modified by J.-J. Morcrette 91-11-12
-!        Modified by K. YESSAD (MAY 2000): remove call to EC physics setup
-!         in a 2D model because some dimensionings are inconsistent and
-!         generate aborts, and because 2D models are purely adiabatic ones.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        B.Sass        01-June-2006 (call setup for HIRLAM physics)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      B.Sass        01-June-2006 (call setup for HIRLAM physics)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -79,11 +62,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sumts.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUPHY',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       0.    Set-up LL2D (2D model switch).
 !              ------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUPHY',0,ZHOOK_HANDLE)
 LLSHW=NCONF == 201.OR.NCONF == 421.OR.NCONF == 521
 LLVEQ=NCONF == 202.OR.NCONF == 422.OR.NCONF == 522
 LL2D=LLSHW.OR.LLVEQ

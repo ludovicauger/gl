@@ -1,13 +1,5 @@
-!-----------------------------------------------------------------
-!--------------- special set of characters for RCS information
-!-----------------------------------------------------------------
-! $Source: /sxturb1/data1/mesonh/CODELFI/LFIget_luout.f90,v $ $Revision: 1.2 $
-! MASDEV4_7 surfex 2006/05/18 13:07:25
-!-----------------------------------------------------------------
 !     #############################
       MODULE MODI_LFIGET_LUOUT
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE LFIGET_LUOUT(HPROGRAM,KLUOUT)
@@ -22,8 +14,6 @@ END MODULE MODI_LFIGET_LUOUT
 !
 !     #######################################################
       SUBROUTINE LFIGET_LUOUT(HPROGRAM,KLUOUT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *LFIGET_LUOUT* - get output listing logical unit
@@ -57,6 +47,9 @@ END MODULE MODI_LFIGET_LUOUT
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -69,14 +62,14 @@ INTEGER,           INTENT(OUT) :: KLUOUT   ! Logical unit of output listing
 !              -------------------------------
 !
 INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
                                     ! at the open of the file in LFI  routines 
 !
 !-------------------------------------------------------------------------------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('LFIGET_LUOUT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_LFIGET_LUOUT:LFIGET_LUOUT',0,ZHOOK_HANDLE)
 KLUOUT=10  ! This value is not used by FMATTR and FMOPEN routines, for which
+IF (LHOOK) CALL DR_HOOK('MODI_LFIGET_LUOUT:LFIGET_LUOUT',1,ZHOOK_HANDLE)
 !          ! logical unit start at number 11
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('LFIGET_LUOUT',1,ZHOOK_HANDLE)
 END SUBROUTINE LFIGET_LUOUT

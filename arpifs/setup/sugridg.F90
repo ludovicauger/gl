@@ -37,28 +37,20 @@ SUBROUTINE SUGRIDG(KFILE,LDSPOR,PBLH,PFIELD)
 
 !     Author.
 !     -------
-!        Mats Hamrud *ECMWF*
+!      Mats Hamrud *ECMWF*
+!      Original : 93-05-15  (from SUGRIDP and CPREP1)
 
 !     Modifications.
 !     --------------
-!        Original : 93-05-15  (from SUGRIDP and CPREP1)
-!        R. El Khatib : 95-01-31 new option KFILE=5
-!        Modified : 95-01-25 M.Hamrud (use PBGRIB instead of BUFFER IN)
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of obsolete arguments in 'CALL MODGRIN'.
-!    R. El Khatib : 99-12-28 remove poles rows
-!        Modified : 99-03-26 J. Teixeira (Surface tiling)
-!        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
-!        Modified : 00-10-26 M.Fisher : added optional argument PBLH
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        R.Buizza :    20-May-2005 Introduce KFILE=9, to read VAREPS file with acc fields
-!        M.Hamrud      01-Dec-2005 Generalized IO scheme
-!        JJMorcrette   09-05-2006  Dust climatol.surf.fields
-!        S. Serrar     05-06-23 CO2 surface fields GRIB identifiers defined
-!        JJMorcrette   20060715 MODIS albedo
-!        M.Hamrud      01-Jul-2006 Revised surface fields
-!        H.Hersbach    04-Dec-2009 Read VDIAG in trajectory
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      R.Buizza :    20-May-2005 Introduce KFILE=9, to read VAREPS file with acc fields
+!      M.Hamrud      01-Dec-2005 Generalized IO scheme
+!      JJMorcrette   09-05-2006  Dust climatol.surf.fields
+!      S. Serrar     05-06-23 CO2 surface fields GRIB identifiers defined
+!      JJMorcrette   20060715 MODIS albedo
+!      M.Hamrud      01-Jul-2006 Revised surface fields
+!      H.Hersbach    04-Dec-2009 Read VDIAG in trajectory
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -81,7 +73,6 @@ USE SURFACE_FIELDS_MIX, ONLY : GPOPER,TYPE_SFL_COMM,NSURFL,&
 
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
 LOGICAL           ,INTENT(OUT)   :: LDSPOR 
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(INOUT) :: PBLH(:) 

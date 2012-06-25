@@ -1,4 +1,4 @@
-SUBROUTINE EPAK3W (PGT3GMV,PGT3GMVS,PGT3GFL) 
+SUBROUTINE EPAK3W(PGT3GMV,PGT3GMVS,PGT3GFL) 
  
 !**** EPAK3W 
 !     ------- 
@@ -37,34 +37,27 @@ SUBROUTINE EPAK3W (PGT3GMV,PGT3GMVS,PGT3GFL)
  
 !     Author. 
 !     ------- 
-!        Alain Joly, CNRM/GMAP 
+!      Alain Joly, CNRM/GMAP 
+!      2/10/92, original 
  
 !     Modifications. 
 !     -------------- 
-!        2/10/92, original 
-!        Modified 96-05-22 : V.I. & L.D.  clean coupling 
-!        Modified 96-06-10 : L.D. -> AL06 rewrited 
-!        Modified 97-05-09 : D.Dvorak -> quadratic inerpolation of LBC 
-!        Modified 99-03-17 : C.Fischer - do some godam' cleaning 
-!        R. El Khatib 99-04-07 : spectral aspect + cleanups 
-!        Modified 02-09-06 : C. Moussy (JMA): tendency coupling 
-!        Modified 03-04-03 : P.Termonia -> Radnoti's new coupling design 
-!        Modifies 03-10-01 : C.Moussy  fill GMVCPL,GMVSCPL,GFLCPL instead 
-!                             of GT3BUF, and allocate and fill 
-!                  Z00GMV,Z00GFL, Z00GMVS
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified 02-09-06 : C. Moussy (JMA): tendency coupling 
+!      Modified 03-04-03 : P.Termonia -> Radnoti's new coupling design 
+!      Modified 03-10-01 : C.Moussy  fill GMVCPL,GMVSCPL,GFLCPL instead of
+!                          GT3BUF, and allocate and fill Z00GMV,Z00GFL, Z00GMVS
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      -------------------------------------------------------------------- 
  
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
  
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMCT0   , ONLY : LTENC   ,LALLTC 
-USE YEMGT3B  , ONLY : NEDLST  ,GMVCPL,  GMVSCPL, GFLCPL  
-USE YEMDYN   , ONLY : NEFRCL  ,NDIMCPL
-USE YEMCT0   , ONLY : LQCPL  ,NDD01 
-USE YEMCT3   , ONLY : LESWLS 
 USE YOMGMV   , ONLY : YT0 
+USE ELBC0A_MOD,ONLY : LTENC   ,LALLTC   ,LQCPL
+USE ELBC0B_MOD,ONLY : NEFRCL  ,NDIMCPL  ,NEDLST   ,GMVCPL   ,GMVSCPL  ,GFLCPL
+USE ELBC3_MOD, ONLY : LESWLS  ,NDD01
  
 !      -------------------------------------------------------------------- 
 

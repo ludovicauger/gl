@@ -1,7 +1,5 @@
 !     ##################################
       SUBROUTINE LATLONMASK_IGN(KGRID_PAR,PGRID_PAR,OLATLONMASK)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################################
 !
 !!**** *LATLONMASK* builds the latitude and longitude mask including the grid
@@ -46,6 +44,9 @@
 USE MODE_GRIDTYPE_IGN
 USE MODD_IGN, ONLY : XEXPAND
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -74,9 +75,9 @@ REAL, DIMENSION(:), ALLOCATABLE   :: ZDY      ! Grid dimension in Y
 INTEGER                           :: ILAMBERT ! Lambert projection type
 INTEGER                           :: IL       ! Number og grid points
 INTEGER                           :: JLAT, JLON
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('LATLONMASK_IGN',0,ZHOOK_HANDLE)
 OLATLONMASK(:,:) = .FALSE.
 !
@@ -128,7 +129,7 @@ ZLON_MASK(:,:)=ZLON_MASK(:,:)+NINT((-ZLON_MASK(:,:))/360.)*360.
 CALL GET_GRIDTYPE_IGN (PGRID_PAR, KLAMBERT=ILAMBERT)
 DO JLAT=1,SIZE(ZLAT_MASK,2)
   CALL XY_IGN(ILAMBERT,ZX_MASK(:,JLAT),ZY_MASK(:,JLAT),          &
-              ZLAT_MASK(:,JLAT),ZLON_MASK(:,JLAT)   )
+               ZLAT_MASK(:,JLAT),ZLON_MASK(:,JLAT)   ) 
 
 END DO
 !
@@ -136,10 +137,10 @@ END DO
 !            ----------------------------
 !
 WHERE (        ZX_MASK(:,:) >= ZXMIN .AND. ZX_MASK(:,:) <= ZXMAX   &
-         .AND. ZY_MASK(:,:) >= ZYMIN .AND. ZY_MASK(:,:) <= ZYMAX )
+          .AND. ZY_MASK(:,:) >= ZYMIN .AND. ZY_MASK(:,:) <= ZYMAX ) 
   OLATLONMASK(:,:) = .TRUE.
 END WHERE
+IF (LHOOK) CALL DR_HOOK('LATLONMASK_IGN',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('LATLONMASK_IGN',1,ZHOOK_HANDLE)
 END SUBROUTINE LATLONMASK_IGN

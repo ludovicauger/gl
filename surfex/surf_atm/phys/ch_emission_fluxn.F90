@@ -1,8 +1,6 @@
 !-----------------------------------------------------------------
 !     ##############################
       MODULE MODI_CH_EMISSION_FLUX_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################
 !    
 !
@@ -26,8 +24,6 @@ END MODULE MODI_CH_EMISSION_FLUX_n
 !
 !     ###################################################################### 
       SUBROUTINE CH_EMISSION_FLUX_n(HPROGRAM,PSIMTIME,PSFSV, PRHOA, PTSTEP)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################################################
 !!
 !!***  *CH_EMISSION_FLUX_n* - 
@@ -76,6 +72,9 @@ USE MODI_CH_AER_EMISSION
 !
 !*       0.   DECLARATIONS
 !        -----------------
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1  declaration of arguments
@@ -118,14 +117,14 @@ LOGICAL                          :: LIOINIT ! True if I/O init done
 INTEGER                          :: JW
 INTEGER                          :: ITIME
 LOGICAL                          :: GCO = .FALSE. ! switch if CO emission are available
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !------------------------------------------------------------------------------
 !
 !*    EXECUTABLE STATEMENTS
 !     ---------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CH_EMISSION_FLUX_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_CH_EMISSION_FLUX_N:CH_EMISSION_FLUX_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 LIOINIT = .FALSE.
 IVERB   = 5
@@ -176,9 +175,9 @@ DO JI=1,SIZE(TSEMISS)
       IF (ISIMTIME > TSEMISS(JI)%NETIMES(INBTS)) THEN 
 !       Tsim > T(INBTS)=Tmax
         ITPERIOD = (1+(TSEMISS(JI)%NETIMES(INBTS)-&
-             & TSEMISS(JI)%NETIMES(TSEMISS(JI)%NPX))/NDAYSEC)*NDAYSEC
+               TSEMISS(JI)%NETIMES(TSEMISS(JI)%NPX))/NDAYSEC)*NDAYSEC 
         ISIMTIME = MODULO(ISIMTIME-TSEMISS(JI)%NETIMES(TSEMISS(JI)%NPX),ITPERIOD)+&
-             & TSEMISS(JI)%NETIMES(TSEMISS(JI)%NPX)
+               TSEMISS(JI)%NETIMES(TSEMISS(JI)%NPX) 
         IF (IVERB >= 6) THEN
           WRITE(ILUOUT,*) '  ITPERIOD = ', ITPERIOD
           WRITE(ILUOUT,*) '  ISIMTIME modifie = ', ISIMTIME
@@ -228,8 +227,8 @@ DO JI=1,SIZE(TSEMISS)
         END IF
         YRECFM='EMIS_'//TRIM(TSEMISS(JI)%CNAME)
         IF (IVERB >= 6)&
-             &WRITE (ILUOUT,*) 'READ emission :',TRIM(YRECFM),&
-             &', SIZE(ZWORK)=',SIZE(ZWORK,1),SIZE(ZWORK,2)
+              WRITE (ILUOUT,*) 'READ emission :',TRIM(YRECFM),&
+              ', SIZE(ZWORK)=',SIZE(ZWORK,1),SIZE(ZWORK,2) 
         CALL READ_SURF(HPROGRAM,YRECFM,ZWORK(:,1:INBTS),IRESP)
 !
 ! Correction : Replace 999. with 0. value in the Emission FLUX
@@ -246,7 +245,7 @@ DO JI=1,SIZE(TSEMISS)
 !         ===== Periodic CASE =====
 !
           IF (IVERB >= 6)&
-               &WRITE (ILUOUT,*) 'Periodic CASE : NPX =',TSEMISS(JI)%NPX
+                WRITE (ILUOUT,*) 'Periodic CASE : NPX =',TSEMISS(JI)%NPX 
           IF (IWS <  (INBTS-TSEMISS(JI)%NPX+1)) THEN
 !           Window size is smaller then number of periodical times
 !
@@ -260,7 +259,7 @@ DO JI=1,SIZE(TSEMISS)
 !                               NDX    
 !
             TSEMISS(JI)%XEMISDATA(:,1:INBTS-TSEMISS(JI)%NTX+1) = &
-                 &ZWORK(:,TSEMISS(JI)%NTX:INBTS)
+                  ZWORK(:,TSEMISS(JI)%NTX:INBTS) 
 !
             IF (IVERB >= 6) THEN
               WRITE(ILUOUT,*) 'Window SIZE smaller than INBTS !'
@@ -271,7 +270,7 @@ DO JI=1,SIZE(TSEMISS)
             END IF
 !
             TSEMISS(JI)%XEMISDATA(:,INBTS-TSEMISS(JI)%NTX+2:IWS) = &
-                 &ZWORK(:,TSEMISS(JI)%NPX:TSEMISS(JI)%NPX+IWS-INBTS+TSEMISS(JI)%NTX-2)
+                  ZWORK(:,TSEMISS(JI)%NPX:TSEMISS(JI)%NPX+IWS-INBTS+TSEMISS(JI)%NTX-2) 
 !
             IF (IVERB >= 6) THEN
               DO JW=INBTS-TSEMISS(JI)%NTX+2,IWS
@@ -393,7 +392,7 @@ DO JI=1,SIZE(TSEMISS)
 !
     ZALPHA = (REAL(ISIMTIME) - ITIM1) / (ITIM2-ITIM1)
     TSEMISS(JI)%XFWORK(:) = ZALPHA*TSEMISS(JI)%XEMISDATA(:,INDX2) +&
-         & (1.-ZALPHA)*TSEMISS(JI)%XEMISDATA(:,INDX1)
+           (1.-ZALPHA)*TSEMISS(JI)%XEMISDATA(:,INDX1) 
     IF (IVERB >= 6) THEN
       WRITE(ILUOUT,*) '  Current time INDEX : ',TSEMISS(JI)%NTX
       WRITE(ILUOUT,*) '  TIME : ',ISIMTIME, ' (',ITIM1,',',ITIM2,')'
@@ -419,7 +418,7 @@ CURPRONOS=>TSPRONOSLIST
 DO WHILE(ASSOCIATED(CURPRONOS))
   IF (CURPRONOS%NAMINDEX > INEQ) THEN
     WRITE(ILUOUT,*) 'FATAL ERROR in CH_EMISSION_FLUXN : SIZE(ZEMIS,2) =',&
-         &INEQ,', INDEX bugge =',CURPRONOS%NAMINDEX
+          INEQ,', INDEX bugge =',CURPRONOS%NAMINDEX 
     CALL ABOR1_SFX('CH_EMISSION_FLUXN: FATAL ERROR')
   END IF
   
@@ -429,7 +428,7 @@ DO WHILE(ASSOCIATED(CURPRONOS))
   DO JI=1,CURPRONOS%NBCOEFF
 !   Compute agregated flux    
     ZEMIS(:,CURPRONOS%NAMINDEX) = ZEMIS(:,CURPRONOS%NAMINDEX)+&
-         & CURPRONOS%XCOEFF(JI)*TSEMISS(CURPRONOS%NEFINDEX(JI))%XFWORK(:)
+           CURPRONOS%XCOEFF(JI)*TSEMISS(CURPRONOS%NEFINDEX(JI))%XFWORK(:) 
   END DO
 !
   IF (IVERB >= 6) THEN
@@ -460,7 +459,7 @@ IF (ALLOCATED(ZFCO)) DEALLOCATE(ZFCO)
 IF (LIOINIT) CALL END_IO_SURF_n(HPROGRAM)
 !
 IF (IVERB >= 6) WRITE(ILUOUT,*) '******** END CH_EMISSION_FLUX  ********'
+IF (LHOOK) CALL DR_HOOK('MODI_CH_EMISSION_FLUX_N:CH_EMISSION_FLUX_N',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('CH_EMISSION_FLUX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_EMISSION_FLUX_n
 

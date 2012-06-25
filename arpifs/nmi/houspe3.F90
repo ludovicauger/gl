@@ -8,7 +8,7 @@ SUBROUTINE HOUSPE3(PFI,PVORO,PDIVO,PHGTO,KVMO,KM)
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *HOUSPE3(PFI,PVORO,PDIVO,PHGTO,KVMO,KM)*
+!        *CALL* *HOUSPE3(...)*
 
 !        EXPLICIT ARGUMENTS :  PFI - HOUGH COMPONENTS        - INPUT
 !                              PVORO- VORTICITY            \
@@ -26,7 +26,7 @@ SUBROUTINE HOUSPE3(PFI,PVORO,PDIVO,PHGTO,KVMO,KM)
 !               FIELDS ARE PUT INTO PVOR-PHGT.
 
 !     EXTERNALS.  REORDO3 - REORDER AND NORMALIZE FIELDS (TRUNCATION NXMAX)
-!     ----------  MIO...  - IO ROUTINES
+!     ----------
 !                 MXMAOP  - MATRIX MULTIPLY ( SGEMMX )
 
 !     REFERENCE.
@@ -35,16 +35,12 @@ SUBROUTINE HOUSPE3(PFI,PVORO,PDIVO,PHGTO,KVMO,KM)
 
 !     AUTHOR.
 !     -------
-!        BILL HECKLEY                       *ECMWF*
+!      BILL HECKLEY                       *ECMWF*
+!      ORIGINAL : 88-12-07
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 88-12-07
-!        CLIVE TEMPERTON : 90-01-14 : HOUSPE => HOUSPE3
-!        PASCAL MARQUET  : 91-02-15 : TRUNCATION "NXMAX"
-!        MATS  HAMRUD    : 93-02-08 : MULTITASKING, IO-SCHEME
-!        LARS  ISAKSEN   : 94-08-17 : MULTITASKING MOVED TO HIGHER LEVEL
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

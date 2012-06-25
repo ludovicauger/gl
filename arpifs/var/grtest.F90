@@ -47,18 +47,15 @@ SUBROUTINE GRTEST(SIMUL,SCAPR,YD_PX,PDXINI,KNBMAX,KOUT)
 !     -----------
 !  Comments in this source code.
 !  ECMWF Research Department documentation of the IFS
-!     Modifications :
-!     ---------------
-!  87-10-15 M.Hamrud and P.Courtier ECMWF : Original version
-!  95-11-30 F.Bouttier ECMWF : f90 rewriting to test quadraticity/convexity,
-!                              distinguish gradient and perturbation concepts,
-!                              do the test even if gradJ=0
-!  00-01-27 Y.Tremolet : Compute initial point inside the subroutine,
-!                        Deallocate arrays at the end.
-!  00-11-10 W.Sadiki   : ajouter condition (IBEST /= -1) lorsque (IBEST <= ITEST-2)
-!                        dans le test qualite du gradient.
-!  02-08-06 Y.Tremolet : Use control_vectors.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+
+!     AUTHOR.
+!     -------
+!      87-10-15 M.Hamrud and P.Courtier ECMWF : Original version
+
+!     MODIFICATIONS.
+!     --------------
+!      02-08-06 Y.Tremolet : Use control_vectors.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -70,14 +67,12 @@ USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-!       Interface
 EXTERNAL SIMUL,SCAPR
 TYPE(CONTROL_VECTOR),INTENT(IN)  :: YD_PX 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDXINI 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNBMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOUT 
 
-!       Main local variables
 TYPE(control_vector) :: YL_ZH ! test direction
 TYPE(control_vector) :: YL_ZY,YL_ZGY ! perturbed X, gradJ(X)
 REAL(KIND=JPRB) :: ZABUF(0:KNBMAX),ZFABUF(0:KNBMAX),ZDFABUF(0:KNBMAX)  ! test storage

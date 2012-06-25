@@ -1,23 +1,7 @@
 SUBROUTINE WVWG2RG(PIN,K_NWVFIELDS,KLORG,KLARG,PDXNS,K_IQGAUSS,&
 &                  POUT,KLAGG,KBIG,KPROMA)
 
-!*** *RGW2GG* - INTERPOLATES A FIELD FROM REGULAR TO GAUSSIAN GRID
-
-!     P. VITERBO      E.C.M.W.F.        6/04/89
-
-!     MODIFICATIONS:
-!     --------------
-!     P. VITERBO   ECMWF,  3/02/92:
-!                         CONSIDER REDUCED GRIB AND REMOVE WRAP AROUND.
-!     J. BIDLOT    ECMWF, 15/04/97:
-!                         ALLOW FOR IRREGULAR LAT-LON GRID FOR WAVE DATA.
-!     S. ABDALLA   ECMWF, 27/11/01
-!                         GENERALISE WAVE-ATM INTERFACE.
-!     J. BIDLOT    ECMWF, 20/11/03:
-!                         ONLY PERFORM THE INTERPOLATION FOR THE GRID
-!                         POINTS THAT ARE LOCAL. 
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        D.Salmond     22-Nov-2005 Mods for coarser/finer physics
+!*** *WVWG2RG* - INTERPOLATES A FIELD FROM REGULAR TO GAUSSIAN GRID
 
 !     PURPOSE.
 !     --------
@@ -33,8 +17,7 @@ SUBROUTINE WVWG2RG(PIN,K_NWVFIELDS,KLORG,KLARG,PDXNS,K_IQGAUSS,&
 !**   INTERFACE.
 !     ----------
 
-!           *CALL* *WVWG2RG(PIN,NWVFIELDS,KLORG,KLARG,PDXNS,IQGAUSS,
-!                           POUT,KLAGG,KBIG)*
+!           *CALL* *WVWG2RG(...)
 !           *RGW2GG* IS CALLED FROM *WCOUPLE*.
 !           PARAMETERS - *PIN* - INPUT FIELD IN LAT/LON GRID
 !                                    (LATITUDES SCANNED NORTH TO SOUTH)
@@ -64,12 +47,23 @@ SUBROUTINE WVWG2RG(PIN,K_NWVFIELDS,KLORG,KLARG,PDXNS,K_IQGAUSS,&
 !     EXTERNAL.
 !     ---------
 
-!        *GAUAW* - TO OBTAIN THE GAUSSIAN LATITUDES.
-
 !     REFERENCE.
 !     ----------
 
 !        NONE SO FAR.
+
+!     AUTHOR.
+!     -------
+!      P. VITERBO      E.C.M.W.F.        6/04/89
+
+!     MODIFICATIONS.
+!     --------------
+!      S. ABDALLA   ECMWF, 27/11/01: GENERALISE WAVE-ATM INTERFACE.
+!      J. BIDLOT    ECMWF, 20/11/03: ONLY PERFORM THE INTERPOLATION FOR THE GRID
+!                          POINTS THAT ARE LOCAL. 
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      D.Salmond     22-Nov-2005 Mods for coarser/finer physics
+!     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -83,6 +77,8 @@ USE YOMLEG   , ONLY : RLATIG
 USE YOMMP    , ONLY : MY_REGION_NS   ,MY_REGION_EW   ,NSTA     ,NONL     ,&
  & NPTRFRSTLAT,NFRSTLAT ,NLSTLAT  
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_NWVFIELDS 
@@ -95,6 +91,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: K_IQGAUSS
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT(KBIG,K_NWVFIELDS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLAGG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
+
+!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZLATNS(KLAGG), ZCONDX(KLARG)
 INTEGER(KIND=JPIM) :: INLON(KLARG)
@@ -111,8 +109,8 @@ REAL(KIND=JPRB) :: ZCONS1, ZCONS2, ZCONS4, ZDXMM, ZDXMP, ZDXPM,&
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('WVWG2RG',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 IF(KBIG < NWV_W2IWGHT ) THEN
   CALL ABOR1("WVWG2RG: PROBLEM: KBIG < NWV_W2IWGHT  !!! ")
@@ -274,5 +272,6 @@ ENDDO
 
 CALL GSTATS(1993,1)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WVWG2RG',1,ZHOOK_HANDLE)
 END SUBROUTINE WVWG2RG

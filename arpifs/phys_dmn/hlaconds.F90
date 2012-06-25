@@ -1,4 +1,4 @@
-! Library:phys $Id: hlaconds.F90 5126 2007-05-11 16:21:54Z towil $
+! Library:phys $Id: hlaconds.F90 8246 2010-06-23 11:41:36Z sami.saarinen $
 
 !options xopt(noeval)
 subroutine hlaconds(                             &
@@ -487,6 +487,6 @@ integer(kind=jpim)   ::   jl,  jk, jintt
     endif 
 !  ***********************************************************   
 
-    if (lhook) call dr_hook('hlconds',1,zhook_handle)
+    if (lhook) call dr_hook('hlaconds',1,zhook_handle)
 
 end subroutine hlaconds

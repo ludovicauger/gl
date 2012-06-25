@@ -27,21 +27,8 @@ SUBROUTINE PREINTSAD(KDLEN,KLEN,KSET,&
 !**   INTERFACE
 !     ---------
 
-!        CALL PREINTSAD(KDLEN,KLEN,KSET,
-!    1                  PRESH,
-!    2                  PUF,PVF,PTF,PQF,PQN,PTS
-!    3                  PU10N,PV10N,
-!    4                  PRF,
-!    5                  PLNPR,PALPH,
-!    6                  PCPTGZ,PCPTS,
-!    7                  PAPHI,PZ0,PWS,PVEG,PWL,PSN,
-!    8                  PRESH5,
-!    9                  PUF5,PVF5,PTF5,PQF5,PQN5,
-!    1                  PQS5,
-!    2                  PZ05,PWS5,PVEG5,PWL5,PSN5,PSLM5,
-!    3                  PTS5,PU05,PV05,PCHN5,
-!    4                  PLNPR5,PALPH5,
-!    5                  PAPHI5,PWET5,PRF5,PRI5)
+!        CALL PREINTSAD(...)
+
 !      WHERE KDLEN   =  FIRST DIMENSION (OBSERVATIONS)
 !            KLEN    =  ACTUAL NUMBER OF OBSERVATIONS
 !            KSET    =  NUMBER (NUMERO) OF THE OBS SET TO BE TREATED
@@ -104,15 +91,6 @@ SUBROUTINE PREINTSAD(KDLEN,KLEN,KSET,&
 
 !**   MODIFICATIONS
 !     -------------
-!     E.Andersson 96-02-01 : Incorporating Scat in SURFACEO
-!     L. Isaksen  96-02-20 : NFLEV --> NFLEVG
-!     M. Fisher   96-05-16 : Fill from GSTS5, etc. if in tangent linear
-!     P. MOLL     96-07-18 : ACHMT transplantation
-!                            (modification of surbound and exchco)
-!     E.Andersson 97-11-17 : Flexible GOM arrays. Model Z0 for SCAT.
-!     E.Andersson 97-12-17 : Use model's Z0.
-!     E. Gerard   99-05-05 : Interpolation of SATEM type obs.
-!     P. Moll     99-08-02 : ACHMT final transplantation
 !     H.Hersbach  08-07-04 : Add ocean current and wave Charnock
 !     H. Hersbach 09-12-04 : EXCHCO_VDFAD; neutral wind
 !     ------------------------------------------------------------------

@@ -21,10 +21,8 @@ SUBROUTINE NMIJCTL
 !               WE GO BACK INTO SPECTRAL SPACE AND STORE THE
 !               PROJECTED FIELDS.
 
-!     EXTERNALS.    STEPOTL   - COMPUTE THE TENDENCIES
-!     ----------    MO3DPRJ   - PROJECTION ON MODES
-!                   STEPOAD   - COMPUTE THE TENDENCIES (adjoint)
-!                   MO3DPRJAD - PROJECTION ON MODES (adjoint)
+!     EXTERNALS.
+!     ----------
 
 !     REFERENCE.
 !     ----------
@@ -32,22 +30,12 @@ SUBROUTINE NMIJCTL
 
 !     AUTHOR.
 !     -------
-!        JEAN-NOEL THEPAUT  *ECMWF*
-!        see NMIJC
+!      JEAN-NOEL THEPAUT  *ECMWF*  93-07-06
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL    : 93-07-06
-!        J-N THEPAUT : 94-01-10 - JCTL IS PERFORMED IN FINITE DIFFERENCE.
-!        L ISAKSEN   : 95-06-06 - Reordering of spectral arrays
-!        M.Hamrud    : 95-10-30 - Removed CLCONF
-!        F VEERSE    : 95-10-13 - NFLEV/NFLSUR bug correction
-!        L ISAKSEN   : 96-02-20 - Adapted for Message Passing
-!        M Hamrud    : 98-01-10 - Remove use of CAIN.. for temp. storing
-!        P. Gauthier : 99-03-05 - Option LUSEJCNMI has been added to make
-!                                 it possible to use Jc as a diagnostic
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -1,7 +1,5 @@
 !##################
 MODULE MODI_READ_SURF
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##################
 !
   INTERFACE READ_SURF
@@ -12,7 +10,7 @@ CHARACTER(LEN=6)          ,INTENT(IN) :: HPROGRAM ! calling program
 CHARACTER(LEN=*)          ,INTENT(IN) :: HREC   ! name of the article to be read
 
 REAL, &
-                         INTENT(INOUT):: PFIELD ! real scalar to be read
+                          INTENT(INOUT):: PFIELD ! real scalar to be read 
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears 
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -25,7 +23,7 @@ CHARACTER(LEN=6)         ,INTENT(IN)  ::HPROGRAM ! calling program
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
 
 REAL, DIMENSION(:), &
-                           INTENT(OUT)::PFIELD ! array containing the data field
+                            INTENT(OUT)::PFIELD ! array containing the data field 
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -44,7 +42,7 @@ CHARACTER(LEN=6)         ,INTENT(IN)  ::HPROGRAM ! calling program
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
 
 REAL, DIMENSION(:,:), &
-                           INTENT(OUT)::PFIELD ! array containing the data field
+                            INTENT(OUT)::PFIELD ! array containing the data field 
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -62,7 +60,7 @@ CHARACTER(LEN=6)         ,INTENT(IN)  ::HPROGRAM ! calling program
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
 
 REAL, DIMENSION(:,:,:), &
-                           INTENT(OUT)::PFIELD ! array containing the data field
+                            INTENT(OUT)::PFIELD ! array containing the data field 
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -80,7 +78,7 @@ CHARACTER(LEN=6)         ,INTENT(IN)  ::HPROGRAM ! calling program
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
 
 INTEGER, &
-                           INTENT(OUT)::KFIELD ! integer to be read
+                            INTENT(OUT)::KFIELD ! integer to be read 
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -94,7 +92,7 @@ CHARACTER(LEN=6)         ,INTENT(IN)  ::HPROGRAM ! calling program
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
 
 INTEGER, DIMENSION(:), &
-                           INTENT(OUT)::KFIELD ! integer to be read
+                            INTENT(OUT)::KFIELD ! integer to be read 
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -114,7 +112,7 @@ CHARACTER(LEN=6)         ,INTENT(IN)  :: HPROGRAM   ! calling program
 CHARACTER(LEN=*)          ,INTENT(IN) :: HREC       ! name of the article to be read
 
 CHARACTER(LEN=*), &
-                           INTENT(OUT):: HFIELD     ! caracter to be read
+                            INTENT(OUT):: HFIELD     ! caracter to be read 
 
 INTEGER                  ,INTENT(OUT) :: KRESP      ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -127,7 +125,7 @@ CHARACTER(LEN=6)       ,    INTENT(IN)::HPROGRAM ! calling program
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
 
 LOGICAL, DIMENSION(:), &
-                           INTENT(OUT)::OFIELD ! array containing the data field
+                            INTENT(OUT)::OFIELD ! array containing the data field 
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -159,7 +157,7 @@ CHARACTER(LEN=6)       ,  INTENT(IN)  :: HPROGRAM ! calling program
 
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
 TYPE (DATE_TIME), &
-                           INTENT(OUT)::TFIELD ! array containing the data field
+                            INTENT(OUT)::TFIELD ! array containing the data field 
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -174,7 +172,7 @@ CHARACTER(LEN=6)       ,  INTENT(IN)  :: HPROGRAM ! calling program
 
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
 TYPE (DATE_TIME), DIMENSION(:), &
-                           INTENT(OUT)::TFIELD ! array containing the data field
+                            INTENT(OUT)::TFIELD ! array containing the data field 
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -189,7 +187,7 @@ CHARACTER(LEN=6)       ,  INTENT(IN)  :: HPROGRAM ! calling program
 
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
 TYPE (DATE_TIME), DIMENSION(:,:), &
-                           INTENT(OUT)::TFIELD ! array containing the data field
+                            INTENT(OUT)::TFIELD ! array containing the data field 
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -202,8 +200,6 @@ END MODULE MODI_READ_SURF
 !
 !     #############################################################
       SUBROUTINE READ_SURFX0(HPROGRAM,HREC,PFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX0* - routine to read a real scalar
@@ -244,6 +240,9 @@ END MODULE MODI_READ_SURF
 !             ------------
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -253,7 +252,7 @@ CHARACTER(LEN=6)       ,  INTENT(IN)  :: HPROGRAM ! calling program
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
 
 REAL, &
-                           INTENT(OUT)::PFIELD ! the real scalar to be read
+                            INTENT(OUT)::PFIELD ! the real scalar to be read 
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -262,10 +261,10 @@ CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be 
 !
 CHARACTER(LEN=100) :: YCOMMENT
 CHARACTER(LEN=16)  :: YREC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFX0',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFX0',0,ZHOOK_HANDLE)
 YREC = HREC
 !
 IF (HPROGRAM=='MESONH') THEN
@@ -293,14 +292,12 @@ IF (HPROGRAM=='LFI   ') THEN
 ENDIF
 !-------------------------------------------------------------------------------
 IF (PRESENT(HCOMMENT)) HCOMMENT = YCOMMENT
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFX0',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFX0',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX0
 !
 !     #############################################################
       SUBROUTINE READ_SURFX1(HPROGRAM,HREC,PFIELD,KRESP,HCOMMENT,HDIR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX1* - routine to fill a real 1D array for the externalised surface 
@@ -341,6 +338,9 @@ END SUBROUTINE READ_SURFX0
 !             ------------
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -350,7 +350,7 @@ CHARACTER(LEN=6)       ,  INTENT(IN)  :: HPROGRAM ! calling program
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
 
 REAL, DIMENSION(:), &
-                           INTENT(OUT)::PFIELD ! array containing the data field
+                            INTENT(OUT)::PFIELD ! array containing the data field 
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -365,10 +365,10 @@ CHARACTER(LEN=100) :: YCOMMENT
 CHARACTER(LEN=16)  :: YREC
 CHARACTER(LEN=1)   :: YDIR
 INTEGER            :: IL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFX1',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFX1',0,ZHOOK_HANDLE)
 YREC = HREC
 YDIR = 'H'
 IF (PRESENT(HDIR)) YDIR = HDIR
@@ -402,14 +402,12 @@ IF (HPROGRAM=='LFI   ') THEN
 ENDIF
 !-------------------------------------------------------------------------------
 IF (PRESENT(HCOMMENT)) HCOMMENT = YCOMMENT
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFX1',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFX1',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX1
 !
 !     #############################################################
       SUBROUTINE READ_SURFX2(HPROGRAM,HREC,PFIELD,KRESP,HCOMMENT,HDIR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX2* - routine to fill a real 2D array for the externalised surface 
@@ -450,6 +448,9 @@ END SUBROUTINE READ_SURFX1
 !             ------------
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -459,7 +460,7 @@ CHARACTER(LEN=6)       ,  INTENT(IN)  :: HPROGRAM ! calling program
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
 
 REAL, DIMENSION(:,:), &
-                           INTENT(OUT)::PFIELD ! array containing the data field
+                            INTENT(OUT)::PFIELD ! array containing the data field 
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -474,10 +475,10 @@ CHARACTER(LEN=100) :: YCOMMENT
 CHARACTER(LEN=16)  :: YREC
 CHARACTER(LEN=1)   :: YDIR
 INTEGER            :: IL1, IL2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFX2',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFX2',0,ZHOOK_HANDLE)
 YREC = HREC
 YDIR = 'H'
 IF (PRESENT(HDIR)) YDIR = HDIR
@@ -514,14 +515,12 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 IF (PRESENT(HCOMMENT)) HCOMMENT = YCOMMENT
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFX2',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFX2',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX2
 !
 !     #############################################################
       SUBROUTINE READ_SURFX3(HPROGRAM,HREC,PFIELD,KRESP,HCOMMENT,HDIR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX3* - routine to fill a real 3D array for the externalised surface 
@@ -562,6 +561,9 @@ END SUBROUTINE READ_SURFX2
 !             ------------
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -571,7 +573,7 @@ CHARACTER(LEN=6)       ,  INTENT(IN)  :: HPROGRAM ! calling program
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
 
 REAL, DIMENSION(:,:,:), &
-                           INTENT(OUT)::PFIELD ! array containing the data field
+                            INTENT(OUT)::PFIELD ! array containing the data field 
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -586,10 +588,10 @@ CHARACTER(LEN=100) :: YCOMMENT
 CHARACTER(LEN=16)  :: YREC
 CHARACTER(LEN=1)   :: YDIR
 INTEGER            :: IL1, IL2, IL3
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFX3',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFX3',0,ZHOOK_HANDLE)
 YREC = HREC
 YDIR = 'H'
 IF (PRESENT(HDIR)) YDIR = HDIR
@@ -623,14 +625,12 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 IF (PRESENT(HCOMMENT)) HCOMMENT = YCOMMENT
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFX3',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFX3',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX3
 !
 !     #############################################################
       SUBROUTINE READ_SURFN0(HPROGRAM,HREC,KFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READN0* - routine to read an integer
@@ -671,6 +671,9 @@ END SUBROUTINE READ_SURFX3
 !             ------------
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -680,7 +683,7 @@ CHARACTER(LEN=6)       ,  INTENT(IN)  :: HPROGRAM ! calling program
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
 
 INTEGER, &
-                           INTENT(OUT)::KFIELD ! the integer to be read
+                            INTENT(OUT)::KFIELD ! the integer to be read 
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -690,10 +693,10 @@ CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be 
 !
 CHARACTER(LEN=100) :: YCOMMENT
 CHARACTER(LEN=16)  :: YREC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFN0',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFN0',0,ZHOOK_HANDLE)
 YREC = HREC
 !
 !-------------------------------------------------------------------------------
@@ -724,14 +727,12 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 IF (PRESENT(HCOMMENT)) HCOMMENT = YCOMMENT
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFN0',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFN0',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFN0
 !
 !     #############################################################
       SUBROUTINE READ_SURFN1(HPROGRAM,HREC,KFIELD,KRESP,HCOMMENT,HDIR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READN0* - routine to read an integer
@@ -772,6 +773,9 @@ END SUBROUTINE READ_SURFN0
 !             ------------
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -781,7 +785,7 @@ CHARACTER(LEN=6)       ,  INTENT(IN)  :: HPROGRAM ! calling program
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
 
 INTEGER, DIMENSION(:),&
-                           INTENT(OUT)::KFIELD ! the integer to be read
+                            INTENT(OUT)::KFIELD ! the integer to be read 
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -797,10 +801,10 @@ CHARACTER(LEN=100) :: YCOMMENT
 CHARACTER(LEN=16)  :: YREC
 CHARACTER(LEN=1)   :: YDIR
 INTEGER            :: IL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFN1',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFN1',0,ZHOOK_HANDLE)
 YREC = HREC
 YDIR = 'H'
 IF (PRESENT(HDIR)) YDIR = HDIR
@@ -834,14 +838,12 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 IF (PRESENT(HCOMMENT)) HCOMMENT = YCOMMENT
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFN1',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFN1',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFN1
 
 !     #############################################################
       SUBROUTINE READ_SURFC0(HPROGRAM,HREC,HFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READC0* - routine to read an integer
@@ -882,6 +884,9 @@ END SUBROUTINE READ_SURFN1
 !             ------------
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -891,7 +896,7 @@ CHARACTER(LEN=6)       ,  INTENT(IN)  :: HPROGRAM ! calling program
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
 
 CHARACTER(LEN=*), &
-                           INTENT(OUT)::HFIELD ! the integer to be read
+                            INTENT(OUT)::HFIELD ! the integer to be read 
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -901,10 +906,10 @@ CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be 
 CHARACTER(LEN=100) :: YCOMMENT
 CHARACTER(LEN=16)  :: YREC
 CHARACTER(LEN=40)  :: YFIELD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFC0',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFC0',0,ZHOOK_HANDLE)
 YREC = HREC
 !
 !-------------------------------------------------------------------------------
@@ -927,14 +932,12 @@ HFIELD = YFIELD(1:LEN(HFIELD))
 !
 !-------------------------------------------------------------------------------
 IF (PRESENT(HCOMMENT)) HCOMMENT = YCOMMENT
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFC0',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFC0',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFC0
 !
 !     #############################################################
       SUBROUTINE READ_SURFL1(HPROGRAM,HREC,OFIELD,KRESP,HCOMMENT,HDIR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READL1* - routine to read a logical array
@@ -975,6 +978,9 @@ END SUBROUTINE READ_SURFC0
 !             ------------
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -984,7 +990,7 @@ CHARACTER(LEN=6)       ,  INTENT(IN)  :: HPROGRAM ! calling program
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
 
 LOGICAL, DIMENSION(:), &
-                           INTENT(OUT)::OFIELD ! array containing the data field
+                            INTENT(OUT)::OFIELD ! array containing the data field 
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -999,10 +1005,10 @@ CHARACTER(LEN=100) :: YCOMMENT
 CHARACTER(LEN=16)  :: YREC
 CHARACTER(LEN=1)   :: YDIR
 INTEGER            :: IL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFL1',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFL1',0,ZHOOK_HANDLE)
 YREC = HREC
 YDIR = 'H'
 IF (PRESENT(HDIR)) YDIR = HDIR
@@ -1026,14 +1032,12 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 IF (PRESENT(HCOMMENT)) HCOMMENT = YCOMMENT
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFL1',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFL1',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFL1
 !
 !     #############################################################
       SUBROUTINE READ_SURFL0(HPROGRAM,HREC,OFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READL0* - routine to read a logical
@@ -1073,6 +1077,9 @@ END SUBROUTINE READ_SURFL1
 !             ------------
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -1090,10 +1097,10 @@ CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be 
 !
 CHARACTER(LEN=100) :: YCOMMENT
 CHARACTER(LEN=16)  :: YREC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFL0',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFL0',0,ZHOOK_HANDLE)
 YREC = HREC
 !
 !-------------------------------------------------------------------------------
@@ -1114,14 +1121,12 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 IF (PRESENT(HCOMMENT)) HCOMMENT = YCOMMENT
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFL0',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFL0',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFL0
 
 !     #############################################################
       SUBROUTINE READ_SURFT0(HPROGRAM,HREC,TFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READT0* - routine to read a MESO-NH date_time scalar
@@ -1164,6 +1169,9 @@ END SUBROUTINE READ_SURFL0
 USE MODI_GET_LUOUT
 USE MODD_TYPE_DATE_SURF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -1172,7 +1180,7 @@ CHARACTER(LEN=6)       ,  INTENT(IN)  :: HPROGRAM ! calling program
 
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
 TYPE (DATE_TIME), &
-                         INTENT(INOUT)::TFIELD ! array containing the data field
+                          INTENT(INOUT)::TFIELD ! array containing the data field 
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -1187,10 +1195,10 @@ REAL    :: ZTIME
 INTEGER :: IDAY
 INTEGER :: IMONTH
 INTEGER :: IYEAR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFT0',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFT0',0,ZHOOK_HANDLE)
 YREC = HREC
 !
 !-------------------------------------------------------------------------------
@@ -1224,15 +1232,13 @@ ELSE
 END IF
 !-------------------------------------------------------------------------------
 IF (PRESENT(HCOMMENT)) HCOMMENT = YCOMMENT
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFT0',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_SURFT0',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFT0
 
 !     #############################################################
       SUBROUTINE READ_SURFT1(HPROGRAM,HREC,TFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READT2* - routine to read a MESO-NH date_time 1d array
@@ -1276,6 +1282,9 @@ END SUBROUTINE READ_SURFT0
 USE MODI_GET_LUOUT
 USE MODD_TYPE_DATE_SURF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -1284,7 +1293,7 @@ CHARACTER(LEN=6)       ,  INTENT(IN)  :: HPROGRAM ! calling program
 
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
 TYPE (DATE_TIME), DIMENSION(:), &
-                         INTENT(INOUT)::TFIELD ! array containing the data field
+                          INTENT(INOUT)::TFIELD ! array containing the data field 
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -1300,11 +1309,11 @@ REAL , DIMENSION(:), ALLOCATABLE   :: ZTIME
 INTEGER, DIMENSION(:), ALLOCATABLE :: IDAY
 INTEGER, DIMENSION(:), ALLOCATABLE :: IMONTH
 INTEGER, DIMENSION(:), ALLOCATABLE :: IYEAR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFT1',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFT1',0,ZHOOK_HANDLE)
 YREC = HREC
 !
 IL1=SIZE(TFIELD,1)
@@ -1352,15 +1361,13 @@ DEALLOCATE(IYEAR)
 !
 !-------------------------------------------------------------------------------
 IF (PRESENT(HCOMMENT)) HCOMMENT = YCOMMENT
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFT1',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_SURFT1',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFT1
 
 !     #############################################################
       SUBROUTINE READ_SURFT2(HPROGRAM,HREC,TFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READT2* - routine to read a MESO-NH date_time 2d array
@@ -1403,6 +1410,9 @@ END SUBROUTINE READ_SURFT1
 USE MODI_GET_LUOUT
 USE MODD_TYPE_DATE_SURF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -1411,7 +1421,7 @@ CHARACTER(LEN=6)       ,  INTENT(IN)  :: HPROGRAM ! calling program
 
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
 TYPE (DATE_TIME), DIMENSION(:,:), &
-                         INTENT(INOUT)::TFIELD ! array containing the data field
+                          INTENT(INOUT)::TFIELD ! array containing the data field 
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -1427,11 +1437,11 @@ REAL , DIMENSION(:,:), ALLOCATABLE   :: ZTIME
 INTEGER, DIMENSION(:,:), ALLOCATABLE :: IDAY
 INTEGER, DIMENSION(:,:), ALLOCATABLE :: IMONTH
 INTEGER, DIMENSION(:,:), ALLOCATABLE :: IYEAR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFT2',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFT2',0,ZHOOK_HANDLE)
 YREC = HREC
 !
 IL1=SIZE(TFIELD,1)
@@ -1481,7 +1491,7 @@ DEALLOCATE(IYEAR)
 !
 !-------------------------------------------------------------------------------
 IF (PRESENT(HCOMMENT)) HCOMMENT = YCOMMENT
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF:READ_SURFT2',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_SURFT2',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFT2

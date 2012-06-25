@@ -33,31 +33,18 @@ SUBROUTINE SUFPG1(KFPRGP,LDSAME,LDEZO,LDESAME)
 
 !     AUTHOR.    RYAD EL KHATIB *METEO-FRANCE*
 !     -------
+!        970304 ORIGINAL from previous SUFPG+SUEFPG
+
 !     MODIFICATIONS.
 !     --------------
-!        970304 ORIGINAL from previous SUFPG+SUEFPG
-!        9703   K.YESSAD: parallelisation of FULL-POS.
-!        970717 R. El Khatib (compute LDSAME)
-!        97-31-10 R. El Khatib (Modify default values)
-!        98-03-17 P. Le Moigne (Non linear grid truncation)
-!        98-06    R. El Khatib LFPOLE=.FALSE. always!
-!        98-08-10 K. YESSAD: removal of LFPOLE option.
-!         - removal of LFPOLE in YOMFPG and in 'CALL SUNMEN'.
-!         - removal of LFPOLE calculation. 
-!        98-08-26 R. El Khatib case LMAP=.FALSE.
-!        98-10-01 R. El Khatib Remove NFPGP ; move computation of NFPSIZEG
-!                  from SUFPD to SUFPG1 ; compute LDEZO ;  LFPOSHOR=> LDSAME
-!        R. El Khatib : 99-03-09 Simplify fullpos control ; NFPSIZEL
-!        99-04-15 R. El Khatib translation in Aladin
-!        R. El Khatib : 00-01-31 Fix default value for FPNLGINC/NFPMEN
-!        M. Janousek : 01-04-13 New domain and projection definition
-!        R. El Khatib : 01-08-07 Pruning options + LDESAME
-!        R. El Khatib : 03-08-25 gfl
-!        R. El Khatib : 03-04-17 Fullpos improvments
-!        JD. Gril     : 05-02-08 Initialization of LFPMRT
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!        K.Yessad (Nov 2008): rename arp/SUGAW into arp/SUGAWA.
+!      M. Janousek : 01-04-13 New domain and projection definition
+!      R. El Khatib : 01-08-07 Pruning options + LDESAME
+!      R. El Khatib : 03-08-25 gfl
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      JD. Gril     : 05-02-08 Initialization of LFPMRT
+!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      K.Yessad (Nov 2008): rename arp/SUGAW into arp/SUGAWA.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

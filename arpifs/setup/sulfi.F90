@@ -34,17 +34,13 @@ SUBROUTINE SULFI(KULOUT,KNMAX,KNCMAX,PSTRET,LDIMST,KNIMES,KFACTD)
 
 !     Author / Auteur
 !     ---------------
-!        D. Giard  *METEO-FRANCE*
+!      D. Giard  *METEO-FRANCE*
+!      Original    : 92-12-08
 
 !     Modifications
 !     -------------
-!        Original    : 92-12-08
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!        D. Giard    : 94-07-26  separate factors for dilatation and rotation
-!                                one or several OPEN/CLOSE of matrix files
-!        K. YESSAD   : 99-04-13  adequate defaults for NFACTD and NFACTR
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

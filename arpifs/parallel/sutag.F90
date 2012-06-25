@@ -43,18 +43,15 @@ USE YOMTAG   , ONLY : MTAGLM   ,&
 
 !     Author.
 !     -------
-!        Lars Isaksen *ECMWF*
+!      Lars Isaksen *ECMWF*
+!      Original : 95-03-15
 
 !     Modifications.
 !     --------------
-!        Original : 95-03-15
-!        D. Paradis : 96-11-06 Addition of tag MTAGBRPR
-!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
-!        Modified 00-09-01 by D. Dent  : tags restricted to less than 32767
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        K.Yessad      27-02-2007  Add MTAGDISTGP_DEP.
-!        K. Yessad (Jan 2010): remove useless variables.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      K.Yessad      27-02-2007  Add MTAGDISTGP_DEP.
+!      K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

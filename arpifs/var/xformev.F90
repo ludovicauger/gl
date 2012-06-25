@@ -9,7 +9,7 @@ SUBROUTINE xformev(kmxvec,ldanerr)
 
 !   Interface.
 !   ----------
-!      CALL XFORMEV (kmxvec)
+!      CALL XFORMEV (...)
 
 !      Explicit arguments: kmxvec - Max number of vectors
 !                          ldanerr - Calculate analysis error variance?
@@ -19,16 +19,6 @@ SUBROUTINE xformev(kmxvec,ldanerr)
 
 !   Externals.
 !   ----------
-!              PRECOND
-!              CHAVARIN
-!              WRMLPP
-!              PPCLOSE
-!              PPFLUSH
-!              SETRAN
-!              SIM4D
-!              SCALEAE
-!              SAVMINI
-!              SAVMINI2
 
 !   Reference.
 !   ----------
@@ -36,29 +26,19 @@ SUBROUTINE xformev(kmxvec,ldanerr)
 
 !   Author.
 !   -------
-!       Mike Fisher  *ECMWF*
+!    Mike Fisher  *ECMWF*   94-04-29
 
 !   Modifications.
 !   --------------
-!       Original  94-04-29
-!       L.Isaksen   95-06-06 - Reordering of spectral arrays
-!       M.Fisher    95-06-06 - Output vectors in GRIB format
-!       E.Andersson 96-08-01 - Precalculated SQRT(SCALP)
-!       P. Unden    96-06-18 - Limit the alpha correction
-!       M. Fisher   96-08-01 - Vectors optionally in memory
-!       M. Fisher   96-11-26 - Use distributed_vectors_mix
-!       M.Hamrud    98-01-10 - Minimisation fully parallelized
-!       E.Andersson 98-05-19 - Sigma_b and BgQC for radiances
-!       Y.Tremolet  00-08-15 - use module TRAJECTORY
-!       G.Desroziers 02-09-16 - also treat Aladin mean wind trajectory
-!       Y.Tremolet  02-08-06 - Use control_vectors.
-!       M.Hamrud    01-Oct-2003 CY28 Cleaning
-!       C.Cardinali 03-12-03 - Analysis Sensitivity to Observations
-!       M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!       M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!       Y.Tremolet    24-Aug-2004 Model error diagnostics
-!       D.Salmond     18-Apr-2007 Use multiple processors for I/O
-!       T.Wilhelmsson 26-Aug-2009 Move multiprocessor I/O to SAVMINI2
+!    G.Desroziers 02-09-16 - also treat Aladin mean wind trajectory
+!    Y.Tremolet  02-08-06 - Use control_vectors.
+!    M.Hamrud    01-Oct-2003 CY28 Cleaning
+!    C.Cardinali 03-12-03 - Analysis Sensitivity to Observations
+!    M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!    M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!    Y.Tremolet    24-Aug-2004 Model error diagnostics
+!    D.Salmond     18-Apr-2007 Use multiple processors for I/O
+!    T.Wilhelmsson 26-Aug-2009 Move multiprocessor I/O to SAVMINI2
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -88,11 +68,15 @@ USE CONTROL_VECTORS
 USE YOMGETMINI, ONLY : MIOPROC, RZVAZX, NUM_IO_PROCS, NUM_PROCS_PER_IO_PROC
 USE OML_MOD, ONLY : OML_MAX_THREADS, OML_MY_THREAD
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
-!    DUMMY REAL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMXVEC 
 LOGICAL           ,INTENT(IN)    :: LDANERR 
+
+!-----------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZDUM(1,1)
 TYPE(control_vector), ALLOCATABLE, DIMENSION(:) :: YL_ZCGLWK
 TYPE(control_vector) :: YL_ZY
@@ -112,6 +96,8 @@ logical :: llfdbop,LLPPTSF,LL131TL,LLOBS
 CHARACTER :: CLFCGL*9
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "cainin.intfb.h"
 #include "chavarin.intfb.h"
@@ -129,9 +115,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrmlpp.intfb.h"
 #include "sualldfi.intfb.h"
 #include "dealldfi.intfb.h"
-!     ------------------------------------------------------------------
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('XFORMEV',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 
 !--- read eigenvalues of the preconditioner
 
@@ -542,6 +529,7 @@ DO ii=1,SIZE(YL_ZCGLWK)
 ENDDO
 DEALLOCATE (YL_ZCGLWK)
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('XFORMEV',1,ZHOOK_HANDLE)
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

@@ -2,16 +2,14 @@
 !-----------------------------------------------------------------
 !     ############################################################
 SUBROUTINE COUPLING_IDEAL_FLUX(HPROGRAM, HCOUPLING,                                        &
-               PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PAZIM,    &
-               PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
-               PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
-               PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-               PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
-               PPEW_A_COEF, PPEW_B_COEF,                                                   &
-               PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
-               HTEST                                                                       )
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PAZIM,    &
+                PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
+                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
+                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+                PPEW_A_COEF, PPEW_B_COEF,                                                   &
+                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+                HTEST                                                                       ) 
 !     ############################################################
 !
 !!****  *COUPLING_IDEAL_FLUX * - Computes the surface fluxes for the temperature, 
@@ -52,12 +50,15 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 USE MODD_CSTS,       ONLY : XRD, XCPD, XP00, XPI, XLVTT
 USE MODD_IDEAL_FLUX, ONLY : XSFTH, XSFTQ, XSFTS, XSFCO2, CUSTARTYPE, XUSTAR, &
-                            XZ0M, XALB, XEMIS, XTSRAD, XFREQ
+                             XZ0M, XALB, XEMIS, XTSRAD, XFREQ 
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_DIAG_IDEAL_n, ONLY : XH, XLE, XRN, XGFLUX
 !
 USE MODE_SBLS
 !
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -148,9 +149,9 @@ INTEGER                     :: JSV     ! loop on scalar variables
 LOGICAL                     :: GCALL_LMO ! flag in non-neutral case
 !
 INTEGER                     :: ILUOUT  ! output listing logical unit
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('COUPLING_IDEAL_FLUX',0,ZHOOK_HANDLE)
 IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('COUPLING_IDEAL_FLUX: FATAL ERROR DURING ARGUMENT TRANSFER')
@@ -285,8 +286,8 @@ XH  = PSFTH
 XLE = XLVTT * PSFTQ
 XRN = XH+XLE
 XGFLUX = 0.
+IF (LHOOK) CALL DR_HOOK('COUPLING_IDEAL_FLUX',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('COUPLING_IDEAL_FLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLING_IDEAL_FLUX

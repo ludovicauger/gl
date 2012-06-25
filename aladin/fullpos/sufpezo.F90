@@ -33,16 +33,14 @@ SUBROUTINE SUFPEZO(LDLAMBUF,PFPGM,PFPNORX,PFPNORY)
 
 !     AUTHOR.
 !     -------
-!        G. Radnoti
+!      G. Radnoti
+!      980909 ORIGINAL
 
 !     MODIFICATIONS.
 !     --------------
-!        980909 ORIGINAL
-!        R. El Khatib 99-02-18 Remove LMLEZO
-!        R. El Khatib 00-10-24 LDLAMBUF=>biperiodicisation of map factor
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        A. Stanesic   18-Apr-2008 Externalise biperiodicisation
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      A. Stanesic   18-Apr-2008 Externalise biperiodicisation
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

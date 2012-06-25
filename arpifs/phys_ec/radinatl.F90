@@ -75,17 +75,14 @@ SUBROUTINE RADINATL &
 !     ----------
 !        ECMWF RESEARCH DEPARTMENT DOCUMENTATION OF THE IFS
 
+!     AUTHOR.
+!     -------
+!      Original : 96-10-11 JJ MORCRETTE
+
 !     MODIFICATIONS.
 !     --------------
-!        Original : 96-10-11 JJ MORCRETTE
-!        Perturbations of constant arguments removed
-!        (96-10-16 J.F. MAHFOUF)
-!        Modified : 2000-02-25 M.Janiskova - adopted for revised
-!                                            aerosols as in radina
-!                   2000-11-21 M.Janiskova - safety checks modified
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!                   2008-03-18 M.Janiskova - commenting the computation
-!                                            of diagnostic quantities
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      2008-03-18 M.Janiskova - commenting the computation of diagnostic quantities
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -151,23 +148,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMTD(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRSO(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRSOD(KLON) 
+
 !-----------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS.
-!              ----------
-
-!- trajectory values
-
-!     ==== COMPUTED IN RADLSW ===
-
-!- perturbations
-
-!     ==== COMPUTED IN RADLSW ===
-
-!     ------------------------------------------------------------------
-
-!*       0.2   LOCAL ARRAYS.
-!              -------------
 
 REAL(KIND=JPRB) :: ZQAER5(KLON,6,KLEV) , ZQOZ5(KLON,KLEV)
 

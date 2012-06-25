@@ -56,20 +56,16 @@ SUBROUTINE SUVPOS(CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV,&
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!    R. El Khatib : 97-06-02  3 NH fields
-!    D.Dent       : 99-05-06  support for log surface pressure
-!    R. El Khatib : 00-08-18 derived type
-!    D. Dent      : 00-04-12  support for computation of Montgomery geopotential
-!    R. El Khatib : 01-05-07 control HUn,HUx
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-04-17 Fullpos improvments
-!    R. El Khatib : 03-11-13 Fix on QFPTYPE%ISPD
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 01-05-07 control HUn,HUx
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      R. El Khatib : 03-11-13 Fix on QFPTYPE%ISPD
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

@@ -2,13 +2,11 @@
 !-----------------------------------------------------------------
 !     ############################################################
       SUBROUTINE INIT_IDEAL_FLUX(HPROGRAM,HINIT,                            &
-                                 KI,KSV,KSW,                                &
-                                 HSV,PCO2,PRHOA,                            &
-                                 PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
-                                 PEMIS,PTSRAD,                              &
-                                 HTEST                                      )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                  KI,KSV,KSW,                                &
+                                  HSV,PCO2,PRHOA,                            &
+                                  PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
+                                  PEMIS,PTSRAD,                              &
+                                  HTEST                                      ) 
 !     ############################################################
 !
 !!****  *INIT_IDEAL_FLUX * - Prescription of the surface fluxes for the temperature, 
@@ -51,13 +49,19 @@
 !
 USE MODD_CSTS,       ONLY : XTT, XLVTT, XDAY
 USE MODD_IDEAL_FLUX, ONLY : XSFTH, XSFTQ, XSFTS, XSFCO2, CUSTARTYPE, XUSTAR, &
-                            XZ0M, XALB, XEMIS, XTSRAD, XFREQ, NFORC
+                             XZ0M, XALB, XEMIS, XTSRAD, XFREQ, NFORC 
+USE MODD_READ_NAMELIST, ONLY : LNAM_READ
+
 USE MODI_DIAG_IDEAL_INIT_n
-USE MODD_DIAG_IDEAL_n, ONLY : N2M, LSURF_BUDGET, L2M_MIN_ZS, LRAD_BUDGET, LCOEF, LSURF_VARS, XDIAG_TSTEP
+USE MODD_DIAG_IDEAL_n, ONLY : N2M, LSURF_BUDGET, L2M_MIN_ZS, LRAD_BUDGET, LCOEF      , &
+                               LSURF_VARS, XDIAG_TSTEP, LSURF_BUDGETC, LRESET_BUDGETC  
 USE MODI_READ_IDEAL_CONF_n
 USE MODI_READ_DEFAULT_IDEAL_n
 USE MODI_PREP_CTRL_IDEAL
 USE MODI_DEFAULT_DIAG_IDEAL
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -85,12 +89,12 @@ CHARACTER(LEN=2),                 INTENT(IN)  :: HTEST       ! must be equal to 
 !
 INTEGER           :: ISV    ! number of scalar variables
 INTEGER           :: ILUOUT ! unit of output listing file
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !         Initialisation for IO
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('INIT_IDEAL_FLUX',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
@@ -100,15 +104,15 @@ IF (HTEST/='OK') THEN
 END IF
 !
 !----------------------------------------------------------------------------------
-CALL INI_CSTS
-!----------------------------------------------------------------------------------
-!
-!*       0.1    defaults
-!               --------
-!
-print*,'0'
-CALL DEFAULT_DIAG_IDEAL(N2M,LSURF_BUDGET,LRAD_BUDGET,XDIAG_TSTEP)
-print*,'1'
+IF (LNAM_READ) THEN
+ !
+ !*       0.1    defaults
+ !               --------
+ !
+ CALL DEFAULT_DIAG_IDEAL(N2M,LSURF_BUDGET,LRAD_BUDGET,XDIAG_TSTEP,LSURF_BUDGETC,&
+                          LRESET_BUDGETC) 
+
+ENDIF
 !----------------------------------------------------------------------------------
 !
 !*       0.2    configuration
@@ -116,15 +120,14 @@ print*,'1'
 !
 CALL READ_DEFAULT_IDEAL_n(HPROGRAM)
 CALL READ_IDEAL_CONF_n(HPROGRAM)
-print*,'2'
 !----------------------------------------------------------------------------------
 !
 !*       0.3    control
 !               -------
 !
 IF (HINIT=='PRE') THEN
-   CALL PREP_CTRL_IDEAL(N2M,LSURF_BUDGET,L2M_MIN_ZS,LRAD_BUDGET,LCOEF,LSURF_VARS,ILUOUT)
-print*,'3'
+   CALL PREP_CTRL_IDEAL(N2M,LSURF_BUDGET,L2M_MIN_ZS,LRAD_BUDGET,LCOEF,LSURF_VARS,&
+                         ILUOUT,LSURF_BUDGETC) 
 ENDIF
 !----------------------------------------------------------------------------------
 !
@@ -401,8 +404,8 @@ PEMIS    = XEMIS
 !              ---------------------
 !
 CALL DIAG_IDEAL_INIT_n(KI,KSW)
+IF (LHOOK) CALL DR_HOOK('INIT_IDEAL_FLUX',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('INIT_IDEAL_FLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_IDEAL_FLUX

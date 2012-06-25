@@ -10,7 +10,7 @@ SUBROUTINE CPLEDNA(KN,KODD,PFN,PX,PDX,KFLAG,PW,PXN,PDXN,PXMOD)
 
 !**   Interface.
 !     ----------
-!        *CALL* *CPLEDNA(KN,KDBLE,PX,PDX,KFLAG,PW,PXN,PDXN,PXMOD)*
+!        *CALL* *CPLEDNA(...)*
 
 !        Explicit arguments :
 !        --------------------
@@ -44,14 +44,13 @@ SUBROUTINE CPLEDNA(KN,KODD,PFN,PX,PDX,KFLAG,PW,PXN,PDXN,PXMOD)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        Michel Rochas, 90-08-30 (Lobatto+cleaning)
-!        K. YESSAD (NOV 2008): make consistent arp/CPLEDNA and tfl/CPLEDN.
-!        Nils Wedi + Mats Hamrud, 2009-02-05 revised following Swarztrauber, 2002
+!      K. YESSAD (NOV 2008): make consistent arp/CPLEDNA and tfl/CPLEDN.
+!      Nils Wedi + Mats Hamrud, 2009-02-05 revised following Swarztrauber, 2002
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -32,16 +32,15 @@ SUBROUTINE CPREP4(CDCONF,LDOVER)
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        99-01-26 R. El Khatib LAM domain to global model ("bogussing") + NFPCT0
-!        R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,12 +60,9 @@ USE FDBSUBS_MOD
 
 IMPLICIT NONE
 
-! * DUMMY:
 CHARACTER(LEN=9)  ,INTENT(INOUT) :: CDCONF 
 LOGICAL           ,INTENT(OUT)   :: LDOVER 
 !     ------------------------------------------------------------------
-
-! * EXTERNAL INTEGER FUNCTIONS:
 
 CHARACTER (LEN = 16) ::  CLLEC
 

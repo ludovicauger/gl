@@ -72,22 +72,13 @@ SUBROUTINE FPHOR12(KFLD,KST,KEND,PROW,KFLDROW,KFPROMA,KORR,PSEA,&
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        Modified by K. YESSAD (MARCH 1997):
-!         - rewriting in a way more consistent with routine LAIDDI,
-!           using array KL0, prior to parallelisation.
-!         - parallelisation of FULL-POS.
-!         - some cleaning.
-!        R. El Khatib 98-02-13 PMIN and PMAX as arrays
-!        R. El Khatib 98-09-02 substantial rewrite
-!        P. Le Moigne 99-02-19 option KCOR=9 for Wpi
-!        D. Giard     99-02-26 option KCOR=10
-!        R. El Khatib 03-04-23 merge KCOR=10, 8 and 3 => new KCOR=3 + remove KORR=9
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib 03-04-23 merge KCOR=10, 8 and 3 => new KCOR=3 + remove KORR=9
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

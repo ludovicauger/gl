@@ -35,19 +35,16 @@ SUBROUTINE PREGPFPOS (LDBEFORE,LDPHY,LDXFU,LDCFU)
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 98-01-28 by R. El Khatib (from gridfpos)
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 98-01-28 by R. El Khatib (from gridfpos)
-
-!        Modified : 00-11-23 by R. Randriamampianina: 
-!                                  Skip process for empty buffers.
-!       R. El Khatib : 03-05-16 (Fix) parity array
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        M.Hamrud      01-Jul-2006  Revised surface fields
-!       R. El Khatib : 30-Jul-2009 Support of GRIB 1 encoding needs names
+!      R. El Khatib : 03-05-16 (Fix) parity array
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      M.Hamrud      01-Jul-2006  Revised surface fields
+!      R. El Khatib : 30-Jul-2009 Support of GRIB 1 encoding needs names
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

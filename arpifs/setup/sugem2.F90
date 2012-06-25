@@ -33,42 +33,16 @@ SUBROUTINE SUGEM2
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!        Radmila Bubnova 92-07-02: remove "set up" of the vertical
-!                                  system outside this subroutine.
-!        D. Giard : 93-04-30 : computation of R4JP,RC2P1,RC2M1,RCOR0,RCOR1,
-!                              (RCOR2) moved to SUGEM1 ; RCOR0,RCOR1,RCOR2
-!                              in YOMGEM now.
-!        P. Marquet : 96-09-18 : Unsigned modifs (15R2) of G. Mosdzynski
-!                            COUPLED DIAG. allocations moved from suallo
-!        K. YESSAD: (MARCH 1997): corrections of some bugs.
-!          - define NGPLAT for NSTTYP=2.
-!          - correct initialisation of geometrical quantities for
-!            extra-longitudes and polar and extra-polar latitudes if
-!            not distributed memory, correction of a array out of bounds
-!            for RW.
-!          - replace NLOEN by NLOENG, NDGSA by NDGSAG, NDGEN by NDGENG.
-!        V. CASSE: (SPRING 1997): F90 writing, removal of double precision
-!          computations.
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of LRPOLE in YOMCT0 and of the code under LRPOLE.
-!        Z. Bencetic Klaic: 98-10-21 ozone coefficients stored in 1d arrays 
-!              (NTOZ1D)
-!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
-!        Modified 00-08-07 by K. YESSAD:
-!          - relaxation of thin layer hypothesis: new geometric
-!            arrays RCORIC,GNORDLCL,GNORDMCL,GNORDMCM
-!        Modified 03-08-25 by F. Vana: Geographical correction for SLHD
-!        Modified 06-06-08 by F. Vana: Consistent setting of SLHDP with LAM
-!        Modified 05-09-12 by A. Alias : GMGEC modif. introduced
-!                     S. Tyteca  - new diagnostics
-!                     P. Marquet - Cloud Forcing diagnostics
+!      Modified 03-08-25 by F. Vana: Geographical correction for SLHD
+!      Modified 06-06-08 by F. Vana: Consistent setting of SLHDP with LAM
+!      Modified 05-09-12 by A. Alias : GMGEC modif. introduced
+!      S. Tyteca  - new diagnostics
+!      P. Marquet - Cloud Forcing diagnostics
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

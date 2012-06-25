@@ -724,6 +724,7 @@
 #define MDB_OROGRAPHY            o_(it)%mdb_orography
 #define MDB_SNOW_DEPTH           o_(it)%mdb_snow_depth
 #define MDB_T2M                  o_(it)%mdb_t2m
+#define MDB_TSFC                 o_(it)%mdb_tsfc
 #define MDB_WINDSPEED10M         o_(it)%mdb_windspeed10m
 
 !*AF auxiliary table

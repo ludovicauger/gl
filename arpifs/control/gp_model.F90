@@ -205,12 +205,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "slextpol.intfb.h"
 #include "onedvar_raintb_prc.intfb.h"
 #include "couplo4_exchange.intfb.h"
-
 #include "gpnorm1.intfb.h"
 #include "gppwc.intfb.h"
 #include "gppreh.intfb.h"
+#include "cuconvca.intfb.h"
 
-#include "sucuconv_ca.intfb.h"
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GP_MODEL',0,ZHOOK_HANDLE)
@@ -347,6 +346,15 @@ ALLOCATE( ZSMOS_ANGLE(NGPTOT,0:NPOL_MAX-1) )
 IF(LPC_FULL.AND.LTWOTL.AND.LEPHYS)THEN
   CALL DEFINE_POINTERS_MP9
 ENDIF
+
+!     ------------------------------------------------------------------
+!*        CELLULAR AUTOMATON SCHEME (FOR ALARO CONVECTION)
+!     ------------------------------------------------------------------
+
+!  (Must be called outside the SM-parallel region as it issues MPI comms.)
+
+IF(.NOT.((LEPHYS.OR.LAQUA.OR.LHELDSUAREZ) .AND. LAGPHY .AND. .NOT. LLADNMI) &
+ &  .AND. LCUCONV_CA) CALL CUCONVCA(NSTEP)
 
 !     ------------------------------------------------------------------
 !*       3.    DYNAMICS
@@ -601,8 +609,6 @@ ENDIF
 !     ------------------------------------------------------------------
 !*       6.    ECMWF Physics
 !     ------------------------------------------------------------------
-
-  IF ((LCUCONV_CA)) CALL SUCUCONV_CA(NSTEP) !update CA
 
   IF(((LEPHYS.OR.LAQUA.OR.LHELDSUAREZ) .AND. LAGPHY .AND. .NOT. LLADNMI)) THEN
     CLCONF=CDCONF(4:4)

@@ -33,20 +33,17 @@ SUBROUTINE EINCLIR
 
 !     AUTHORS.
 !     --------
-
-!         D. GIARD SEPT. 00 FROM INCLIR.
+!      D. GIARD SEPT. 00 FROM INCLIR.
 
 !     MODIFICATIONS.
 !     --------------
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-!        Modified 00-10-19 by D. Giard : modifications from R. Mladek (97)
-!                        CAUTION : scaling should be checked in this case!
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-! S. Ivatek-Sahdan: 04-11-30 Cleaning GOTO pre29
-!        D. Giard 05-04-07 new call to EBICLI
-!     A. Trojakova : 30/05/2006 new argument for ELISLAP
+!      R. El Khatib : 01-12-06 Cleaning sm variables
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      S. Ivatek-Sahdan: 04-11-30 Cleaning GOTO pre29
+!      D. Giard 05-04-07 new call to EBICLI
+!      A. Trojakova : 30/05/2006 new argument for ELISLAP
 !                    due to Bf for map factor addressing on multiproc
-! S. Ivatek-Sahdan: 06-07-10 map factor for ELISLAP just for (C+I)
+!      S. Ivatek-Sahdan: 06-07-10 map factor for ELISLAP just for (C+I)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

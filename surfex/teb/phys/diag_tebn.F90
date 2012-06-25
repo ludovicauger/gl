@@ -1,15 +1,13 @@
 !     ######spl
     MODULE MODI_DIAG_TEB_n
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
 !
 SUBROUTINE DIAG_TEB_n(HPROGRAM,                                               &
-                      PRN, PH, PLE, PGFLUX, PRI, PCD, PCH, PCE,               &
-                      PZ0, PZ0H, PT2M, PQ2M, PHU2M, PZON10M, PMER10M,         &
-                      PSWD, PSWU, PLWD, PLWU, PSWBD, PSWBU, PFMU, PFMV        )
+                       PRN, PH, PLE, PGFLUX, PRI, PCD, PCH, PCE,               &
+                       PZ0, PZ0H, PT2M, PQ2M, PHU2M, PZON10M, PMER10M,         &
+                       PSWD, PSWU, PLWD, PLWU, PSWBD, PSWBU, PFMU, PFMV        ) 
 !
 !*      0.1    declarations of arguments
 !
@@ -48,11 +46,9 @@ END INTERFACE
 END MODULE MODI_DIAG_TEB_n
 !     ###############################################################################
 SUBROUTINE DIAG_TEB_n(HPROGRAM,                                               &
-                      PRN, PH, PLE, PGFLUX, PRI, PCD, PCH, PCE,               &
-                      PZ0, PZ0H, PT2M, PQ2M, PHU2M, PZON10M, PMER10M,         &
-                      PSWD, PSWU, PLWD, PLWU, PSWBD, PSWBU, PFMU, PFMV        )
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                       PRN, PH, PLE, PGFLUX, PRI, PCD, PCH, PCE,               &
+                       PZ0, PZ0H, PT2M, PQ2M, PHU2M, PZON10M, PMER10M,         &
+                       PSWD, PSWU, PLWD, PLWU, PSWBD, PSWBU, PFMU, PFMV        ) 
 !     ###############################################################################
 !
 !!****  *DIAG_TEB_n * - diagnostics for TEB
@@ -80,10 +76,13 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_TEB_n,      ONLY : TTIME
 USE MODD_DIAG_TEB_n, ONLY : N2M, LSURF_BUDGET, LCOEF,                        &
-                            XRN, XH, XLE, XGFLUX, XRI, XCD, XCH, XCE,        &
-                            XZ0, XZ0H, XT2M, XQ2M, XHU2M, XZON10M, XMER10M,  &
-                            XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, XFMU, XFMV
+                             XRN, XH, XLE, XGFLUX, XRI, XCD, XCH, XCE,        &
+                             XZ0, XZ0H, XT2M, XQ2M, XHU2M, XZON10M, XMER10M,  &
+                             XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, XFMU, XFMV 
 ! 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -113,14 +112,14 @@ REAL, DIMENSION(:,:), INTENT(OUT) :: PSWBD  ! incoming short-wave radiation by s
 REAL, DIMENSION(:,:), INTENT(OUT) :: PSWBU  ! upward short-wave radiation by spectral band (W/m2)
 REAL, DIMENSION(:), INTENT(OUT) :: PFMU     ! zonal momentum flux (m2/s2)
 REAL, DIMENSION(:), INTENT(OUT) :: PFMV     ! meridian momentum flux (m2/s2)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !*      0.2    declarations of local variables
 !
 !-------------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DIAG_TEB_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_TEB_N:DIAG_TEB_N',0,ZHOOK_HANDLE)
 IF (LSURF_BUDGET) THEN
   PRN      = XRN
   PH       = XH
@@ -152,8 +151,8 @@ IF (LCOEF) THEN
   PZ0      = XZ0
   PZ0H     = XZ0H
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_TEB_N:DIAG_TEB_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DIAG_TEB_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_TEB_n

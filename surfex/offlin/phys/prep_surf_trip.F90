@@ -1,7 +1,5 @@
 !     #################################################################################
 SUBROUTINE PREP_SURF_TRIP(HPROGRAM)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_SURF_TRIP* - driver for TRIP fields preparation
@@ -30,6 +28,9 @@ USE MODI_GET_CONF_ISBA_n
 USE MODI_PREP_TRIP
 USE MODI_PREP_COUPLING_SURF_TRIP
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -44,9 +45,9 @@ CHARACTER(LEN=10) :: YGRID
 LOGICAL :: LTRIP,LFLOOD
 !
 INTEGER :: ILU, ILUOUT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PREP_SURF_TRIP',0,ZHOOK_HANDLE)
 CALL SURF_VERSION
 !-------------------------------------------------------------------------------------
@@ -78,8 +79,8 @@ ELSE
   CALL PREP_TRIP(HPROGRAM)
 !
 ENDIF
+IF (LHOOK) CALL DR_HOOK('PREP_SURF_TRIP',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_SURF_TRIP',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_SURF_TRIP

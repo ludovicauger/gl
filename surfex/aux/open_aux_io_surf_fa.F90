@@ -1,7 +1,5 @@
 !     #######################################################
       SUBROUTINE OPEN_AUX_IO_SURF_FA(HFILE,HFILETYPE,HMASK)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *OPEN_AUX_IO_SURF_ASC* - chooses the routine to OPENialize IO
@@ -39,6 +37,9 @@ USE MODD_IO_SURF_ASC,ONLY:NUNIT,CFILEIN,CFILEOUT,NMASK,NLUOUT,NFULL,CMASK
 USE MODI_GET_LUOUT
 USE MODI_READ_SURF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -53,9 +54,9 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HMASK
 !
 INTEGER, DIMENSION(:),POINTER  :: IMASK
 INTEGER                        :: ILU,IRET, IL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('OPEN_AUX_IO_SURF_FA',0,ZHOOK_HANDLE)
 CALL GET_LUOUT('ASCII ',NLUOUT)
 !
@@ -82,7 +83,7 @@ DEALLOCATE(IMASK)
 !
 !------------------------------------------------------------------------------
 CMASK = HMASK
+IF (LHOOK) CALL DR_HOOK('OPEN_AUX_IO_SURF_FA',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('OPEN_AUX_IO_SURF_FA',1,ZHOOK_HANDLE)
 END SUBROUTINE OPEN_AUX_IO_SURF_FA

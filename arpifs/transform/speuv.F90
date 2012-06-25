@@ -10,7 +10,7 @@ SUBROUTINE SPEUV(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SPEUV(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP)
+!        *CALL* *SPEUV(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -39,20 +39,12 @@ SUBROUTINE SPEUV(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP)
 
 !     Author.
 !     -------
-!        MPP Group *ECMWF*
+!      MPP Group *ECMWF*
+!      Original : 95-10-01 Based on SPEUV 
 
 !     Modifications.
 !     --------------
-!        Original : 95-10-01 Based on SPEUV 
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of dummy argument LDPOLE, and code under LDPOLE.
-!        =99-03-29= Deborah Salmond  JUMP in FTINV changed to 1
-!        Modified : 99-05-28  D.Salmond - Optimise copies in trltom/trmtol. 
-!        Modified : 04/06/99 D.Salmond : change order of AOA1 and SOA1
-!        Modified : 25/10/00 M.Hamrud  : TRANS package
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified : 00-01-25 P. Marquet : Dasux compliance.
-!                                        (ZETPSI+ZDIKHI for IM=0)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

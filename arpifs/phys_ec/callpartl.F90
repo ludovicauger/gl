@@ -270,36 +270,31 @@ SUBROUTINE CALLPARTL (KIDIA,KFDIA,KLON,KLEVS,KTILES,&
 
 !     Method. See documentaion.
 !     -------
-!     Modifications.
+
+!     AUTHOR.
+!     -------
+!      ORIGINAL 93-10-04 M.HAMRUD/P.VITERBO (FROM APLPAR)
+!      J.F. MAHFOUF        E.C.M.W.F.          13/12/95
+
+!     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!     J.F. MAHFOUF        E.C.M.W.F.          13/12/95
-
-!     Adapted from CALLPAR for TL and AD versions
-
-!     ORIGINAL 93-10-04 M.HAMRUD/P.VITERBO (FROM APLPAR)
-
-!     MODIFIED 2000-01-21 M. Janiskova (writting the trajectory
-!                            for phys.tendecies and radiation)
-
-!     Adapted to tile approach : 01/06/1999 (JFM)
-!              2002-10-31 M. Janiskova (new cloud scheme - cloudst)
-!        P. Viterbo  24-05-2004  Change surface units
-!        M.Janiskova 14-12-2005  Modified initialization of cloud variables
-!        P. Lopez + P. Bechtold 11-02-2006  Include different Tracers
-!        JJMorcrette 20060625 MODIS albedo
-!        G. Balsamo 20070115 Soil type 
-!        A. Geer     25-04-2008  Rainy 4D-Var for multiple sensors
-!        G. Balsamo  10-10-2008  Lake tile
-!        A. Geer     01-10-2008  Rainy 4D-Var: tidying, orography, compatability
-!        M.Janiskova 10-04-2008 Frequency of calling LW radiation
-!        H. Hersbach   04-Dec-2009 10-m neutral wind
-!        S. Boussetta/G.Balsamo  05-2009   Add variable LAI
-!        M.Janiskova 16-09-2009 Call to non-orographic gravity wave
-!        M.Janiskova 18-05-2010 Modified trajectory saving for LEMWAVE to avoid
-!                               re-computation in adjoint
-!        A. Geer     07-Apr-2010 cloud / precip fraction for all-sky
+!      2002-10-31 M. Janiskova (new cloud scheme - cloudst)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P. Viterbo  24-05-2004  Change surface units
+!      M.Janiskova 14-12-2005  Modified initialization of cloud variables
+!      P. Lopez + P. Bechtold 11-02-2006  Include different Tracers
+!      JJMorcrette 20060625 MODIS albedo
+!      G. Balsamo 20070115 Soil type 
+!      A. Geer     25-04-2008  Rainy 4D-Var for multiple sensors
+!      G. Balsamo  10-10-2008  Lake tile
+!      A. Geer     01-10-2008  Rainy 4D-Var: tidying, orography, compatability
+!      M.Janiskova 10-04-2008 Frequency of calling LW radiation
+!      H. Hersbach   04-Dec-2009 10-m neutral wind
+!      S. Boussetta/G.Balsamo  05-2009   Add variable LAI
+!      M.Janiskova 16-09-2009 Call to non-orographic gravity wave
+!      M.Janiskova 18-05-2010 Modified trajectory saving for LEMWAVE to avoid
+!                             re-computation in adjoint
+!      A. Geer     07-Apr-2010 cloud / precip fraction for all-sky
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -473,6 +468,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTLE1(KLON)
 !     Common arrays for rain/cloud MWave assimilation
 TYPE (MWAVE_RAD_TYPE), INTENT (INOUT) :: YD_MWAVE_RAD (KLON, N_SATSENS)
 
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZDIFTQ5(KLON,0:KLEV),ZDIFTS5(KLON,0:KLEV)
 
 REAL(KIND=JPRB) :: ZUSTRG5(KLON),ZVSTRG5(KLON)
@@ -480,9 +477,6 @@ REAL(KIND=JPRB) :: ZUSTRG(KLON),ZVSTRG(KLON)
 
 REAL(KIND=JPRB) :: ZUCFL5(KLON),ZVCFL5(KLON),ZTCFL5(KLON),ZQCFL5(KLON),ZDCFL5(KLON)
 REAL(KIND=JPRB) :: ZUCFL(KLON),ZVCFL(KLON),ZTCFL(KLON),ZQCFL(KLON),ZDCFL(KLON)
-
-!*
-!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: Z_PVDIS5 (KLON)
 REAL(KIND=JPRB) :: Z_PVDISG5(KLON)
@@ -552,9 +546,6 @@ REAL(KIND=JPRB) :: Z_PFRSOC(KLON,0:1),Z_PFRTHC(KLON,0:1)
 REAL(KIND=JPRB) :: Z_PEMTD (KLON,0:KLEV),Z_PTRSO (KLON,0:KLEV),Z_PSRSWD(KLON)
 REAL(KIND=JPRB) ::&
  & Z_PSRSWDCS5(KLON),Z_PSRSWD5(KLON)  
-
-!            0.2  LOCAL ARRAYS FOR ECMWF PHYSICS PACKAGE
-!                 --------------------------------------
 
 INTEGER(KIND=JPIM) :: ITOPC(KLON), IBASC(KLON)
 INTEGER(KIND=JPIM) :: ITYPE(KLON), ICBOT(KLON), ICTOP(KLON), IBOTSC(KLON)

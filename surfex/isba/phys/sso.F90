@@ -1,7 +1,5 @@
 !     ###############
       MODULE MODI_SSO
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############
 INTERFACE
       SUBROUTINE SSO(OSSO,OSSO_ANIS,PSEA)
@@ -22,8 +20,6 @@ END INTERFACE
 END MODULE MODI_SSO
 !     #########################
       SUBROUTINE SSO(OSSO,OSSO_ANIS,PSEA)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 !
 !!*SSO  computes the SSO anisotropy, direction and slope
@@ -56,6 +52,9 @@ USE MODD_PGDWORK,        ONLY : NSSO, XSSQO, LSSQO
 USE MODD_PGD_GRID,       ONLY : NL, CGRID, XGRID_PAR, NGRID_PAR
 USE MODD_SURF_ATM_GRID_n, ONLY : XMESH_SIZE
 USE MODD_SURF_ATM_SSO_n,  ONLY : XSSO_ANIS, XSSO_DIR, XSSO_SLOPE
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -117,14 +116,14 @@ REAL, DIMENSION(NL) :: ZHXX       ! topographic gradient correlation tensor: x,x
 REAL, DIMENSION(NL) :: ZHXY       ! topographic gradient correlation tensor: x,y
 REAL, DIMENSION(NL) :: ZHYY       ! topographic gradient correlation tensor: y,y
 REAL, DIMENSION(NL) :: ZK, ZL, ZM ! diagonalised terms of the tensor
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !----------------------------------------------------------------------------
 !
 !*    1.     Initializations
 !            ---------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SSO',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_SSO:SSO',0,ZHOOK_HANDLE)
 ZK=0.
 ZL=0.
 ZM=0.
@@ -232,7 +231,7 @@ DO JL=1,NL
         IMAXI = MIN(JISS+JNEXT-1,NSSO)
 !
         ZDZSDX(JISS:IMAXI,JJSS) = ( XSSQO(INEXT,JJSS,IL) - XSSQO(JISS,JJSS,JL)) &
-                                  / FLOAT(JNEXT) / ZDXEFF
+                                   / FLOAT(JNEXT) / ZDXEFF 
 !
         GDZSDX(JISS:IMAXI,JJSS) = .TRUE.
 !
@@ -257,7 +256,7 @@ DO JL=1,NL
 
           IF (.NOT. (JPREV>=NSSO+1 .OR. IL==0)) THEN
             ZDZSDX(1:JISS,JJSS) = ( XSSQO(JISS,JJSS,JL) - XSSQO(IPREV,JJSS,IL)) &
-                                  / FLOAT(JPREV) / ZDXEFF
+                                   / FLOAT(JPREV) / ZDXEFF 
 !
             GDZSDX(1:JISS,JJSS) = .TRUE.
           END IF
@@ -339,7 +338,7 @@ DO JL=1,NL
         IMAXJ = MIN(JJSS+JNEXT-1,NSSO)
 !
         ZDZSDY(JISS,JJSS:IMAXJ) = ( XSSQO(JISS,INEXT,IL) - XSSQO(JISS,JJSS,JL)) &
-                                  / FLOAT(JNEXT) / ZDYEFF
+                                   / FLOAT(JNEXT) / ZDYEFF 
 !
         GDZSDY(JISS,JJSS:IMAXJ) = .TRUE.
 !
@@ -364,7 +363,7 @@ DO JL=1,NL
 
           IF (.NOT. (JPREV>=NSSO+1 .OR. IL==0)) THEN
             ZDZSDY(JISS,1:JJSS) = ( XSSQO(JISS,JJSS,JL) - XSSQO(JISS,IPREV,IL)) &
-                                  / FLOAT(JPREV) / ZDYEFF
+                                   / FLOAT(JPREV) / ZDYEFF 
 !
             GDZSDY(JISS,1:JJSS) = .TRUE.
           END IF
@@ -409,19 +408,19 @@ DO JL=1,NL
 !            --------
 !
     ZHXX(JL) = SUM(ZDZSDX(:,:)*ZDZSDX(:,:),MASK=GDZSDX(:,:).AND.GDZSDY(:,:))&
-              /COUNT(GDZSDX(:,:).AND.GDZSDY(:,:))
+               /COUNT(GDZSDX(:,:).AND.GDZSDY(:,:)) 
 !
 !*    5.4    term Hyy
 !            --------
 !
     ZHYY(JL) = SUM(ZDZSDY(:,:)*ZDZSDY(:,:),MASK=GDZSDX(:,:).AND.GDZSDY(:,:))&
-              /COUNT(GDZSDX(:,:).AND.GDZSDY(:,:))
+               /COUNT(GDZSDX(:,:).AND.GDZSDY(:,:)) 
 !
 !*    5.5    term Hxy
 !            --------
 !
     ZHXY(JL) = SUM(ZDZSDX(:,:)*ZDZSDY(:,:),MASK=GDZSDX(:,:).AND.GDZSDY(:,:))&
-              /COUNT(GDZSDX(:,:).AND.GDZSDY(:,:))
+               /COUNT(GDZSDX(:,:).AND.GDZSDY(:,:)) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -482,8 +481,8 @@ END WHERE
 WHERE (OSSO_ANIS(:) .AND. (ZK+SQRT(ZL*ZL+ZM*ZM))==0. )
   XSSO_ANIS(:)=1.
 END WHERE
+IF (LHOOK) CALL DR_HOOK('MODI_SSO:SSO',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('SSO',1,ZHOOK_HANDLE)
 END SUBROUTINE SSO

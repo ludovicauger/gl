@@ -28,13 +28,12 @@ SUBROUTINE COMMFCE2(PEGRID,KNPTE,KNFLDS)
 
 !     Author.
 !     -------
-!        L. Isaksen  *ECMWF*
+!      L. Isaksen  *ECMWF*
+!      Original: 96-05-05 
 
 !     Modifications.
 !     --------------
-!        Original: 96-05-05 
-!        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

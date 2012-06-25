@@ -29,30 +29,15 @@ SUBROUTINE SQRTB(YDSPEC,YDCV)
 
 !     AUTHOR.
 !     -------
-
-!        W. HECKLEY    *ECMWF*
+!      W. HECKLEY    *ECMWF*   07:06:93
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL 07:06:93
-!        94-03-03 E. Andersson Multitasking spectral JG comp.
-!        94-11-01 M.Hamrud : new configurations for transform steps
-!        94-10-07 F. Bouttier  Change multitasking from N to M & interface
-!        94-10-xx M. Hamrud    Multitasking diagnostics
-!        96-05-05 L. Isaksen   Adapted for Message Passing
-!        96-12-18 J.Barkmeijer & F.Bouttier    total energy Jb
-!        97-05    G. Gregoric and S. Issara    3DVAR ALADIN
-!        97-10-06 D.Dent :  replace SECOND by USER_CLOCK
-!        97-11-26 Mike Fisher  Option for exact inverse of CVARU3I
-!        97-11-26 Mike Fisher  Zero m=n=0 component of SPVOR and SPDIV
-!        98-08-18 E.Andersson  TOVS control variable
-!        00-05-15 F.Bouttier   spectral q and o3 normalization
-!        00-01-13 C. Fischer   Gridpoint normalization in LAM
-!        01-09-14 E.Holm       Move forecast error division to STEPOTL
-!        02-08-05 Y.Tremolet   Use control_vectors.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Fisher      17-Mar-2004 Wavelet Jb
-!        L.Isaksen     01-July2004 Replace stepo call by cvargptl call
+!      01-09-14 E.Holm       Move forecast error division to STEPOTL
+!      02-08-05 Y.Tremolet   Use control_vectors.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Fisher      17-Mar-2004 Wavelet Jb
+!      L.Isaksen     01-July2004 Replace stepo call by cvargptl call
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -1,17 +1,5 @@
 SUBROUTINE SU0YOMA
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV, LMINIM   ,LELAM    ,NPROC&
-                    &,NCONF    ,LOBS
-USE ENKF_MIX , ONLY : SETUP_ENKF
-USE SATS_MIX , ONLY : SUSATS
-USE YOMCLMICST,ONLY : SETUP_CLMICST
-USE MPL_MODULE,ONLY : MPL_BARRIER
-
 !**** *SU0YOMA*  - INITIALIZE LEVEL 0 COMMONS AND SOME HIGHER (PART 1)
 
 !     PURPOSE.
@@ -21,8 +9,8 @@ USE MPL_MODULE,ONLY : MPL_BARRIER
 !        ALL THE PREPARATIONS NEEDED TO EXECUTE MODEL. THE TASK OF
 !        INITIALIZING THE COMMONS IS DIVIDED BETWEEN TWO ROUTINES
 !        (SU0YOMA AND SU0YOMB) TO AVOID PROBLEMS WITH USING POINTER
-!        ARRAYS WHOSE DIMENSIONS ARE NOT DEFINED UNTIL AFTER CALLING
-!        SUDIM.
+!        ARRAYS WHOSE DIMENSIONS ARE NOT DEFINED UNTIL AFTER CALLING SUDIM.
+
 !**   INTERFACE.
 !     ----------
 !        *CALL* *SU0YOMA*
@@ -41,38 +29,7 @@ USE MPL_MODULE,ONLY : MPL_BARRIER
 
 !     EXTERNALS.
 !     ----------
-!      SUMPINI- DETERMINE IF SHARED MEMORY OR DISTRIBUTED MEMORY IS USED
-!      SULUN  - INITIALIZE LOGICAL UNITS
-!      SUARG  - Get command line argument
-!      SUMP0  - INITIALIZE MESSAGE PASSING INTERFACE
-!      SURIP  - INITIALIZE MODEL TIME
-!      SUCT0  - INITIALIZE CONTROL COMMON BLOCK OF LEVEL 0
-!      SUDYNA - INITIALIZE DYNAMICS: PART A.
-!      SUVAR  - INITIALIZE CONTROL OF VARIATIONAL ASS.
-!      SUMTTH - Enable multitasking trace history.
-!      SUFA   - INITIALIZE GRIB packing options
-!      SUAFN  - INITIALIZE ARPEGE FIELD NAMES AND DESCRIPTORS
-!      SUNMI  - INITIALIZE COMMON YOMNMI FOR NORMAL MODE INITIALIZATION
-!      SUINI - INITIALIZE COMMON YEMINI FOR FOR DIG. FIL. INI. AND ALADIN-NMI
-!      SUCST  - INITIALIZE CONSTANTS
-!      SUCST_IFSAUX  - INITIALIZE CONSTANTS FOR XRD/IFSAUX LIBRARY
-!      SUTRAJP- INITIALIZE CONTROL OF THE ADJOINT PHYSICS
-!      SUNDDH - LECTURE NAMELIST DIAGNOSTICS DDH
-!      SUTIM  - INITIALIZE COMPUTER TIME
-!      SUVWRK - INITIALIZE SSD handling
-!      SUFPC  - INITIALIZE FULL POST PROCESSING (scientif. and techn. options)
-!      SUDIM  - INITIALIZE DIMENSIONS
-!      SUGFL  - INITIALIZE definition of unified_treatment grid-point fields
-!      SUFPD  - INITIALIZE FULL POST PROCESSING (horizontal domains)
-!      SUIOMI - INITIALIZE IO for minimization
-!      SUECHK - INITIALIZE GRIDPOINT EVOLUTION DIAGNOSTICS
-!      SUJB   - INITIALIZE Jb parameters
-!      SU0PHY - INITIALIZE Physics switches
-!      SUHLOPTION - INITIALIZE Physics switches
-!      SUGPPRP- INITIALIZE Relative pointers
-!      SUALLO - ALLOCATE SPACE FOR ARRAYS
-!      SUECT0   INITIALIZE CONTROL COMMON BLOCK OF LEVEL 0 FOR ALADIN
-!      SUELLO - ALLOCATE SPACE FOR ARRAYS FOR ALADIN
+!      see below
 
 !     REFERENCE.
 !     ----------
@@ -80,46 +37,41 @@ USE MPL_MODULE,ONLY : MPL_BARRIER
 
 !     AUTHOR.
 !     -------
-!        MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      ORIGINAL      :87-10-15
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL      :87-10-15
-!        BILL HECKLEY  :88-12-07  INTRODUCTION OF OPTION OF COMPUTING
-!                                NORMAL MODES LCONMO
-!        ALAIN JOLY    :90-08-10 INTRODUCTION INITIALISATION DDH
-!        D. VASILJEVIC :90-11-20 CHANGE TO YOMCOS SET-UP
-!        BILL HECKLEY  :91-06-06 First guess control - SUJG0
-!        J.J. MORCRETTE:91-11-12 Switches for Physics SU0PHY
-!        M. DEQUE      :92-09-20 Switches for climate version SUMCC
-!        R. El Khatib  :93-04-02 Initialize model time after leel 0
-!                                control common
-!        G. RADNOTI:92-12-24 Digital filter and gridpoint diagnostics setup
-!        R. El Khatib  :93-05-06 Set-up through command line
-!        R. El Khatib  :94-03-02 Full-POS set-up
-!        J.M. Piriou   :94-04-12 DDH set-up after dimensions set-up
-!        M.Hamrud      :95-01-10 Remove calls to Cray RNL.. routines
-!        MPPGroup ECMWF:95-10-01 Support for distributed memory
-!        F. Bouttier   :96-02-06 Replace sujg0 by sujb, improve listing look
-!        M. Deque      :96-07-01 Call to nudging set-up
-!        R. El Khatib  :98-10-12 Move suafpos into subfpos
-!        D.Dent        :99-05-06 More flexible FULL-POS post-processing options
-!        C.Jakob       :00-05-15 Add setup of character arrays for DDH-SUCDDH
-!        D.Dent        : 00-09-01  MPE to MPL conversion
-!        R. El Khatib  : 01-01-26 SUCDDH moved inside SUNDDH
-!        R. El Khatib  : 01-02-01 SUCFU/XFU moved to su0yomb after call susta
-!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!         semi-lag advection of vertical divergence in the NH model.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        C. Fischer    : 04-02-25 Merge Aladin into Arpege/IFS su0yoma
-!        T.Kovacic     :04-03-01 Diagnostics on physical tendencies setup
-!        R. El Khatib  : 04-08-05 suedim moved inside sudim2
-!        15-Mar-2005 R. El Khatib SUJFH
-!        C. Temperton  : 06-09-05 avoid calling SUJB if NCONF=201
-!        A. Fouilloux  : do not set up arrays for observations
-!        R. El Khatib  24-Jul-2009 Setup satellite sensors if .not.LOBS
-!        K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
-!        R. El Khatib  29-Mar-2010 suclmicst moved in the setup.
+!      R. El Khatib  : 01-01-26 SUCDDH moved inside SUNDDH
+!      R. El Khatib  : 01-02-01 SUCFU/XFU moved to su0yomb after call susta
+!      Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!       semi-lag advection of vertical divergence in the NH model.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      C. Fischer    : 04-02-25 Merge Aladin into Arpege/IFS su0yoma
+!      T.Kovacic     :04-03-01 Diagnostics on physical tendencies setup
+!      R. El Khatib  : 04-08-05 suedim moved inside sudim2
+!      15-Mar-2005 R. El Khatib SUJFH
+!      C. Temperton  : 06-09-05 avoid calling SUJB if NCONF=201
+!      A. Fouilloux  : do not set up arrays for observations
+!      R. El Khatib  24-Jul-2009 Setup satellite sensors if .not.LOBS
+!      K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
+!      R. El Khatib  29-Mar-2010 suclmicst moved in the setup.
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV, LMINIM   ,LELAM    ,NPROC&
+                    &,NCONF    ,LOBS
+USE ENKF_MIX , ONLY : SETUP_ENKF
+USE SATS_MIX , ONLY : SUSATS
+USE YOMCLMICST,ONLY : SETUP_CLMICST
+USE MPL_MODULE,ONLY : MPL_BARRIER
+USE ELBC0A_MOD,ONLY : SUELBC0A
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -206,10 +158,8 @@ CALL SUCT0(NULOUT)
 IF (LELAM)  CALL SUECT0(NULOUT)
 
 !*    Initialize Ensemble Kalman Filter options
-
 WRITE(NULOUT,*) '--- Set up ENKF options ---------',CLINE
 CALL SETUP_ENKF
-
 
 !     Initialize MASS VF Option
 WRITE(NULOUT,*) '--- Set up MASS VF Option ---------',CLINE
@@ -218,6 +168,10 @@ CALL SUJFH
 !*    Initialize dynamics: part A
 WRITE(NULOUT,*) '--- Set up dynamics part A ---------',CLINE
 CALL SUDYNA(NULOUT)
+
+!*    Initialize forcing by coarser model: part A
+WRITE(NULOUT,*) '--- Set up forcing by coarser model part A ---------',CLINE
+CALL SUELBC0A
 
 !*    Initialize message passing interface
 WRITE(NULOUT,*) '--- Set up message passing interface ',CLINE

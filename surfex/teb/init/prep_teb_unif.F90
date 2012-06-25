@@ -1,7 +1,5 @@
 !   #########################
     MODULE MODI_PREP_TEB_UNIF
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -23,8 +21,6 @@ END INTERFACE
 END MODULE MODI_PREP_TEB_UNIF
 !     #################################################################################
 SUBROUTINE PREP_TEB_UNIF(KLUOUT,HSURF,PFIELD)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_TEB_UNIF* - prepares TEB field from prescribed values
@@ -52,8 +48,11 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_PREP,       ONLY : CINTERP_TYPE
 USE MODD_PREP_TEB,   ONLY : XGRID_ROAD, XGRID_WALL, XGRID_ROOF,               &
-                            XWS_ROOF, XWS_ROAD, XTS_ROAD, XTS_ROOF, XTS_WALL, &
-                            XTI_BLD, XTI_ROAD, XT_CAN, XQ_CAN
+                             XWS_ROOF, XWS_ROAD, XTS_ROAD, XTS_ROOF, XTS_WALL, &
+                             XTI_BLD, XTI_ROAD, XT_CAN, XQ_CAN 
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -62,14 +61,14 @@ IMPLICIT NONE
 INTEGER,            INTENT(IN)  :: KLUOUT    ! output listing logical unit
 CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
 REAL, POINTER, DIMENSION(:,:)   :: PFIELD    ! field to interpolate horizontally
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      0.2    declarations of local variables
 !
 !
 !-------------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_TEB_UNIF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_UNIF:PREP_TEB_UNIF',0,ZHOOK_HANDLE)
 SELECT CASE(HSURF)
 !
 !*      3.0    Orography
@@ -128,11 +127,11 @@ END SELECT
 !              --------------------
 !
 CINTERP_TYPE='UNIF  '
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_UNIF:PREP_TEB_UNIF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_TEB_UNIF',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !-------------------------------------------------------------------------------------
@@ -150,13 +149,13 @@ REAL               :: ZTS! surface temperature
 REAL               :: ZTI! internal temperature
 REAL, DIMENSION(1,2) :: ZT ! temperature profile
 REAL, DIMENSION(1,2) :: ZD ! normalized depth profile
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 
 !* get surface temperature
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_TEB_UNIF:PUT_UNIF_ON_REF_GRID',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_UNIF:PUT_UNIF_ON_REF_GRID',0,ZHOOK_HANDLE)
 SELECT CASE(HSURFTYPE)
   CASE('ROOF')
     ZTS = XTS_ROOF
@@ -193,10 +192,10 @@ ZD(1,2) = 1.
 !* interpolate this field on the required grid
 !
 CALL INTERP_GRID(ZD,ZT,PGRID,PFIELD)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_UNIF:PUT_UNIF_ON_REF_GRID',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_TEB_UNIF:PUT_UNIF_ON_REF_GRID',1,ZHOOK_HANDLE)
 END SUBROUTINE PUT_UNIF_ON_REF_GRID
 !
 !-------------------------------------------------------------------------------------

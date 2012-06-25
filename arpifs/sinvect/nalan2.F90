@@ -8,7 +8,7 @@ SUBROUTINE NALAN2(KDIM,KITER,KINNER,KWEIG,PKAPA,PVATRA)
 
 !**   Interface.
 !     ----------
-!        *CALL* *NALAN2 (KDIM,KITER,KINNER,KWEIG,PKAPA,PVATRA)
+!        *CALL* *NALAN2 (...)
 
 !        Explicit arguments:
 !        -------------------
@@ -23,15 +23,12 @@ SUBROUTINE NALAN2(KDIM,KITER,KINNER,KWEIG,PKAPA,PVATRA)
 
 !     Author
 !     ------
-!        JAN BARKMEIJER *ECMWF*
+!      JAN BARKMEIJER *ECMWF*
 
 !     Remarks
 !     ------------
-
-!        J. Barkmeijer  : adapted from NALAN1 by R. Buizza
-!        Mike Fisher    : 97-11-26 - Distributed memory version
-!        Y.Tremolet     : 02-08-08 - Use control_vectors.
-!        M.Hamrud      01-May-2006 Generalized IO scheme
+!      Y.Tremolet     : 02-08-08 - Use control_vectors.
+!      M.Hamrud      01-May-2006 Generalized IO scheme
 !     -----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

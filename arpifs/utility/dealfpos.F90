@@ -32,38 +32,22 @@ SUBROUTINE DEALFPOS
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        Modified JUN 1997 by K. YESSAD: add missing deallocations.
-!        R. El Khatib : 97-06-02  3 NH fields
-!        R. El Khatib : 98-04-06  Tunable spectral packing + simplifications
-!        Modified JAN 1998 by K. YESSAD: report Lars ISAKSEN modifications
-!         relative to DM environnement arrays NFPSTLAT ,NFPSTLON ,NFPRSTLAT,
-!         NFPRSTLON which are replaced by others, now deallocated in DEALLO.
-!        R. El Khatib : 98-07-21 NFPRGPNUM, NFPRGPIND
-!        R. El Khatib : 98-08-27 cleanup adiabatic pp.
-!        G. Radnoti   : 98-09-10 EZONE arrays
-!        R. El Khatib : 98-10-07 Replace NFPROF by NFPINT
-!        R. El Khatib : 98-12-17 Replace NFPLOC for aladin
-!        R. El Khatib : 99-03-19 NFPNUMD
-!        R. El Khatib : 99-10-06  remove useless variable NOFPLEV
-!        D.Dent       : 00-01-10  add missing deallocates
-!        R. El Khatib : 00-07-27 GFPAUXBUF
-!        R. El Khatib : 00-08-18 derived type
-!        D. Dent      : 00-04-12 Support for computation of Montgomery geopot.
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad    : 28-02-2007 DM-features optimisations in FULL-POS
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad    : 28-02-2007 DM-features optimisations in FULL-POS
+!      K. Yessad (oct 2010): multi-linear interpolations.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMFPG   , ONLY : RFPLA    ,RFPLA_DEP,RFPLO    ,RFPLO_DEP,RFPMU    , &
- & RFPGM    ,RFPNORX  ,RFPNORY  ,NFPMEN   ,NFPNUMD_DEP
+ & RFPGM    ,RFPNORX  ,RFPNORY  ,NFPMEN   ,NFPNUMD_DEP,RFPGMS_DEP
 USE YOM4FPOS , ONLY : NCPHYFP  ,NAPHYFP  ,NIPHYFP  ,NOFPP    ,NOFPH    , &
  & NOFPS    ,NOFPPV   ,NOFPTH   ,NCPFP    ,NCHFP    ,NCTFP    , &
  & NCVFP    ,NCSFP    ,NAFPP    ,NAFPH    ,NAFPT    ,NAFPV    , &
@@ -85,7 +69,7 @@ USE YEMFPG   , ONLY : NFPLOC
 USE PTRFPB2  , ONLY : MFPVT0
 USE YOMRFPDS , ONLY : MFPVSO
 USE YOMWFPB  , ONLY : MLAT     ,MLON     ,MLOS     ,MLONN    ,MLOSS    , &
- & WSTD04   ,WSTD12  ,MWIC     ,MWIC_DEP
+ & WSTD04   ,WSTD12  ,WSTDML   ,MWIC     ,MWIC_DEP
 
 !     ------------------------------------------------------------------
 
@@ -107,6 +91,7 @@ IF (ALLOCATED(RFPLA)) DEALLOCATE(RFPLA)
 IF (ALLOCATED(RFPLA_DEP)) DEALLOCATE(RFPLA_DEP)
 IF (ALLOCATED(RFPLO)) DEALLOCATE(RFPLO)
 IF (ALLOCATED(RFPLO_DEP)) DEALLOCATE(RFPLO_DEP)
+IF (ALLOCATED(RFPGMS_DEP)) DEALLOCATE(RFPGMS_DEP)
 IF (ALLOCATED(RFPMU)) DEALLOCATE(RFPMU)
 IF (ALLOCATED(NFPMEN)) DEALLOCATE(NFPMEN)
 IF (ALLOCATED(RFPGM  )) DEALLOCATE(RFPGM  )
@@ -198,6 +183,7 @@ IF (ALLOCATED(MWIC)) DEALLOCATE(MWIC)
 IF (ALLOCATED(MWIC_DEP)) DEALLOCATE(MWIC_DEP)
 IF (ALLOCATED(WSTD04)) DEALLOCATE(WSTD04)
 IF (ALLOCATED(WSTD12)) DEALLOCATE(WSTD12)
+IF (ALLOCATED(WSTDML)) DEALLOCATE(WSTDML)
 
 !     ------------------------------------------------------------------
 

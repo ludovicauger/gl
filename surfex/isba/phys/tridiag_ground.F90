@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_TRIDIAG_GROUND
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 !
 INTERFACE TRIDIAG_GROUND
@@ -22,8 +20,6 @@ END INTERFACE
 END MODULE MODI_TRIDIAG_GROUND 
 !      #########################################
        SUBROUTINE TRIDIAG_GROUND_1D(PA,PB,PC,PY,PX)
-       USE PARKIND1, ONLY : JPRB
-       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      #########################################
 !
 !
@@ -82,6 +78,9 @@ END MODULE MODI_TRIDIAG_GROUND
 !
 !*       0. DECLARATIONS
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !
@@ -101,10 +100,10 @@ INTEGER           :: IN             ! number of vertical levels
 !
 REAL, DIMENSION(SIZE(PA,1)           ) :: ZDET ! work array
 REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: ZW   ! work array
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! ---------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('TRIDIAG_GROUND_1D',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_TRIDIAG_GROUND:TRIDIAG_GROUND_1D',0,ZHOOK_HANDLE)
 IN=SIZE(PX,2)
 !
 !*       1.  levels going up
@@ -135,10 +134,10 @@ END DO
 DO JK=IN-1,1,-1
   PX  (:,JK) = PX(:,JK) - ZW(:,JK+1)*PX(:,JK+1)
 END DO
+IF (LHOOK) CALL DR_HOOK('MODI_TRIDIAG_GROUND:TRIDIAG_GROUND_1D',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('TRIDIAG_GROUND_1D',1,ZHOOK_HANDLE)
 END SUBROUTINE TRIDIAG_GROUND_1D
 
 

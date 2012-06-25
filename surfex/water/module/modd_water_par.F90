@@ -28,14 +28,23 @@
 !
 IMPLICIT NONE
 !
-REAL, PARAMETER       :: XALBWAT =  0.135
-!                        water global albedo (option "UNIF")
-REAL, PARAMETER       :: XALBSCA_WAT =  0.06
-!                        water diffuse albedo
+REAL, SAVE       :: XALBWAT 
+!                   water global albedo (option "UNIF")
 !
-REAL, PARAMETER       :: XEMISWAT =  0.98
-!                        water emissivity
+REAL, SAVE       :: XALBSCA_WAT
+!                   water diffuse albedo
 !
+REAL, SAVE       :: XALBCOEF_TA96
+!                   water direct albedo coefficient (TA96 computation)
+!
+REAL, SAVE       :: XEMISWAT
+!                   water emissivity
+!
+REAL, SAVE       :: XALBWATICE 
+!                   sea ice global albedo
+!
+REAL, SAVE       :: XEMISWATICE 
+!                   sea ice emissivity
 !-------------------------------------------------------------------------------
 !
 END MODULE MODD_WATER_PAR

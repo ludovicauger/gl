@@ -1,7 +1,5 @@
 !     #######################################################
       SUBROUTINE IO_BUFF_n(HREC,HACTION,OKNOWN)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *IO_BUFF_n* - function to check if the field has already been read/written
@@ -37,6 +35,9 @@
 !
 USE MODD_IO_BUFF_n, ONLY : CREC, NREC
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -52,24 +53,22 @@ LOGICAL,            INTENT(OUT):: OKNOWN   ! T : field has already been read/wri
 !              -------------------------------
 !
 INTEGER :: JLOOP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('IO_BUFF_N',0,ZHOOK_HANDLE)
 IF (HACTION=='R' .OR. HACTION=='W') THEN
   OKNOWN=.FALSE.
   DO JLOOP=1,NREC
     OKNOWN=(HREC==CREC(JLOOP))
-    IF (OKNOWN)  THEN 
-      IF (LHOOK) CALL DR_HOOK('IO_BUFF_N',1,ZHOOK_HANDLE)
-      RETURN
-    ENDIF
+    IF (OKNOWN .AND. LHOOK) CALL DR_HOOK('IO_BUFF_N',1,ZHOOK_HANDLE)
+    IF (OKNOWN) RETURN
   END DO
   NREC=NREC+1
   CREC(NREC)=HREC
 END IF
+IF (LHOOK) CALL DR_HOOK('IO_BUFF_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('IO_BUFF_N',1,ZHOOK_HANDLE)
 END SUBROUTINE IO_BUFF_n

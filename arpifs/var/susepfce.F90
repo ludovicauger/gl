@@ -20,21 +20,18 @@ SUBROUTINE SUSEPFCE (KNUMB,KSTGLO,PGM,PFGMWNE)
 
 !     Modifications:
 !     --------------
-!       E. Holm   : 97-11-28 Included ozone
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      L.Berre       01-Jun-2010 Add test on LREDNMCQ
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMJG    , ONLY : L3DBGERR ,FCEMN3D  ,FCEMN2D, FCEIMN   ,NOFCEF   ,&
-                    & LRDQERR, SPJB_VARS_INFO, N_SPJB_VARS, LREDNMCQ,&
-                    & REDNMC_Q
+                    & LRDQERR, SPJB_VARS_INFO, N_SPJB_VARS, LREDNMCQ
 USE YOMFCEB  , ONLY : FCEBUF
 USE YOMGRB   , ONLY : NGRBVO, NGRBD, NGRBQ
-
 
 IMPLICIT NONE
 
@@ -68,22 +65,11 @@ DO JFIELD=1,N_SPJB_VARS
   IPTJB = SPJB_VARS_INFO(JFIELD)%IPTJB
 
   IF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE == NGRBQ) THEN
-    
-    IF (LRDQERR) THEN
-    
-      IF (LREDNMCQ) THEN
-    
-        DO JLEV=1,NFLEVG
-          ZFCE(IST:IEND,JLEV+IOFF) = ZFCE(IST:IEND,JLEV+IOFF)&
-              & *REDNMC_Q
-        ENDDO
-      ELSE 
-  
-        DO JLEV=1,NFLEVG
-          ZFCE(IST:IEND,JLEV+IOFF) = ZFCE(IST:IEND,JLEV+IOFF)&
-            & *FCEMN3D(JLEV,IPTJB)/FCEIMN(JLEV+IOFF)  
-        ENDDO
-      ENDIF
+    IF (LRDQERR.AND.(.NOT.LREDNMCQ)) THEN
+      DO JLEV=1,NFLEVG
+        ZFCE(IST:IEND,JLEV+IOFF) = ZFCE(IST:IEND,JLEV+IOFF)&
+         & *FCEMN3D(JLEV,IPTJB)/FCEIMN(JLEV+IOFF)  
+      ENDDO
     ENDIF
   ELSEIF (L3DBGERR) THEN
     IF (SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN

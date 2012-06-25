@@ -1,7 +1,5 @@
 !     ########################
       MODULE MODI_PGD_FRAC
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PGD_FRAC(HPROGRAM,OECOCLIMAP)
@@ -17,8 +15,6 @@ END MODULE MODI_PGD_FRAC
 !
 !     ##############################################################
       SUBROUTINE PGD_FRAC(HPROGRAM,OECOCLIMAP)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_FRAC* monitor for averaging and interpolations of cover fractions
@@ -59,11 +55,11 @@ USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_PGD_GRID,       ONLY : NL
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 USE MODD_SURF_ATM_n,     ONLY : XNATURE, XSEA, XTOWN, XWATER,           &
-                                XCOVER, LCOVER,                         &
-                                NSIZE_NATURE, NSIZE_SEA,                &
-                                NSIZE_TOWN, NSIZE_WATER,NSIZE_FULL,     &
-                                NDIM_NATURE, NDIM_SEA,                  &
-                                NDIM_TOWN,NDIM_WATER,NDIM_FULL
+                                 XCOVER, LCOVER,                         &
+                                 NSIZE_NATURE, NSIZE_SEA,                &
+                                 NSIZE_TOWN, NSIZE_WATER,NSIZE_FULL,     &
+                                 NDIM_NATURE, NDIM_SEA,                  &
+                                 NDIM_TOWN,NDIM_WATER,NDIM_FULL 
 !
 USE MODD_PGDWORK,        ONLY : CATYPE
 !
@@ -73,6 +69,9 @@ USE MODI_CLOSE_NAMELIST
 USE MODI_PGD_FIELD
 !
 USE MODE_POS_SURF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -117,19 +116,19 @@ CHARACTER(LEN=6)      :: CFTYP_SEA    ! type of sea    file
 CHARACTER(LEN=6)      :: CFTYP_WATER  ! type of water  file
 CHARACTER(LEN=6)      :: CFTYP_NATURE ! type of nature file
 CHARACTER(LEN=6)      :: CFTYP_TOWN   ! type of town   file
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 NAMELIST/NAM_FRAC/ LECOCLIMAP,                                       &
-                   XUNIF_SEA, XUNIF_WATER, XUNIF_NATURE, XUNIF_TOWN, &
-                   CFNAM_SEA, CFNAM_WATER, CFNAM_NATURE, CFNAM_TOWN, &
-                   CFTYP_SEA, CFTYP_WATER, CFTYP_NATURE, CFTYP_TOWN
+                    XUNIF_SEA, XUNIF_WATER, XUNIF_NATURE, XUNIF_TOWN, &
+                    CFNAM_SEA, CFNAM_WATER, CFNAM_NATURE, CFNAM_TOWN, &
+                    CFTYP_SEA, CFTYP_WATER, CFTYP_NATURE, CFTYP_TOWN 
 !-------------------------------------------------------------------------------
 !
 !*    1.      Initializations
 !             ---------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PGD_FRAC',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PGD_FRAC:PGD_FRAC',0,ZHOOK_HANDLE)
 XUNIF_SEA      = XUNDEF
 XUNIF_WATER    = XUNDEF
 XUNIF_NATURE   = XUNDEF
@@ -154,7 +153,7 @@ ALLOCATE(XCOVER (NL,JPCOVER))
 !             --------------------------
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
-CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
+CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
 !
 CALL POSNAM(ILUNAM,'NAM_FRAC',GFOUND,ILUOUT)
 IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_FRAC)
@@ -166,10 +165,8 @@ CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !*    3.      No prescription of fractions
 !             ----------------------------
 !
-IF (LECOCLIMAP)  THEN 
-  IF (LHOOK) CALL DR_HOOK('PGD_FRAC',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (LECOCLIMAP .AND. LHOOK) CALL DR_HOOK('MODI_PGD_FRAC:PGD_FRAC',1,ZHOOK_HANDLE)
+IF (LECOCLIMAP) RETURN
 !
 !-------------------------------------------------------------------------------
 !
@@ -214,25 +211,25 @@ ELSE
   CATYPE = 'ARI'
   IF (XUNIF_SEA==XUNDEF) THEN
      CALL PGD_FIELD(HPROGRAM,'XSEA: sea fraction      ','ALL', CFNAM_SEA   , &
-                    CFTYP_SEA   , XUNIF_SEA   , XSEA(:)   )
+                     CFTYP_SEA   , XUNIF_SEA   , XSEA(:)   ) 
   ELSE                    
      XSEA(:) = XUNIF_SEA
   ENDIF
   IF (XUNIF_WATER==XUNDEF) THEN
      CALL PGD_FIELD(HPROGRAM,'XWATER: water fraction  ','ALL', CFNAM_WATER , &
-                    CFTYP_WATER , XUNIF_WATER , XWATER(:) )
+                     CFTYP_WATER , XUNIF_WATER , XWATER(:) ) 
   ELSE                    
      XWATER(:) = XUNIF_WATER
   ENDIF
   IF (XUNIF_NATURE==XUNDEF) THEN
      CALL PGD_FIELD(HPROGRAM,'XNATURE: nature fraction','ALL', CFNAM_NATURE, &
-                    CFTYP_NATURE, XUNIF_NATURE, XNATURE(:))
+                     CFTYP_NATURE, XUNIF_NATURE, XNATURE(:)) 
   ELSE                    
      XNATURE(:) = XUNIF_NATURE
   ENDIF
   IF (XUNIF_TOWN==XUNDEF) THEN
      CALL PGD_FIELD(HPROGRAM,'XTOWN: town fraction    ','ALL', CFNAM_TOWN  , &
-                    CFTYP_TOWN  , XUNIF_TOWN  , XTOWN(:)  )
+                     CFTYP_TOWN  , XUNIF_TOWN  , XTOWN(:)  ) 
   ELSE                    
      XTOWN(:) = XUNIF_TOWN
   ENDIF
@@ -289,7 +286,7 @@ NDIM_WATER     = COUNT(XWATER (:) > 0.0)
 NDIM_SEA       = COUNT(XSEA   (:) > 0.0)
 NDIM_TOWN      = COUNT(XTOWN  (:) > 0.0)
 NDIM_FULL      = NL
+IF (LHOOK) CALL DR_HOOK('MODI_PGD_FRAC:PGD_FRAC',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PGD_FRAC',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_FRAC

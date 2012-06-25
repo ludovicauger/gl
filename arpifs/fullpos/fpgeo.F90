@@ -41,18 +41,14 @@ SUBROUTINE FPGEO(KST,KEND,KFPROMA,PGNXO,PGNYO,PGMO,KFIELDS,PROW,CDCONF)
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        R. El Khatib : 98-09-18 CDCONF rather than KFIELDS/KFIELDS
-!        R. El Khatib : Support for gusts ; remove bottom level wind ; no hard-coded names
-!        R. El Khatib : 00-08-07 conf 'G' for auxilary surface fields
-!        R. El Khatib : 00-08-18 derived types
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

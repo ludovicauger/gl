@@ -45,15 +45,10 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ, YL, YI, YR, YS, YG
 
 !     Author.
 !     -------
-!        Mats Hamrud  *ECMWF*
-!     --------
+!      Mats Hamrud  *ECMWF*
 
 !     Modifications.
 !     --------------
-!      Original : 95-03-02 (From CPGLAG)
-!      Modified 96-03 by A. Untch : grid-point prognostic ozone (EC)
-!      Modified 98-01-09 by E. Holm : changed order of ozone and 
-!                                     included spectral switch
 !      Modified 15-10-01 D.Salmond FULLIMP mods
 !      Modified 30-09-02 P.Smolikova : variable d4 in NH
 !      Modified 12-10-2002 by J. Masek: PC bugfix.

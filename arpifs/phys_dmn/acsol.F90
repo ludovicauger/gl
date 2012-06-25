@@ -101,10 +101,6 @@ SUBROUTINE ACSOL ( KIDIA,KFDIA,KLON,&
 ! -   ARGUMENTS IMPLICITES.
 !     ---------------------
 
-! COMMON/YOMPHY1/
-! COMMON/YOMPHY/
-! COMMON/YOMCST/
-
 !-----------------------------------------------------------------------
 
 !     Externes :  ACSOLW
@@ -115,27 +111,13 @@ SUBROUTINE ACSOL ( KIDIA,KFDIA,KLON,&
 
 !     Auteur.
 !     -------
-!        91-12, J. Noilhan.
+!      91-12, J. Noilhan.
 
 !     Modifications.
 !     --------------
-!     D. Giard   94/10/07  pour l'analyse : PC2REF en sortie, option LDHMT
-!                                   (calcul des champs aux hauteurs meteo)
-!                          constantes en namelist, restructuration
-!                          controle des coefficients d'inertie (LIMC,LIMW)
-!     M. Deque   94/11/14  coefficient C3
-!     H.Douville 95/01/13 Calcul du coefficient thermique Ct
-!     D. Giard   95-09-08 ajout de Ts pour le calcul de C1-option phase vapeur
-!     M. Deque   96-05-30 modification des fractions de neige
-!     E. Bazile  97-05-30 C1-option phase vapeur en Gaussienne
-!     M. Deque   97-04-11 utilisation de NTVGLA pour reperer la glace
-!     D. Giard   97-06-09 suppression de PC2REF (refonte de l'analyse)
-!     J.M.Piriou 97-08-20 PZx variables > Zx, introduce CDLOCK.
-!     E. Bazile  97-11-25 Introduction du gel de l'eau du sol
-!     D. Giard   98-03-15 Appel a ACSOLW
-!     R. El Khatib : 01-08-07 Pruning options
-!     M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

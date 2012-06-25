@@ -63,16 +63,17 @@ INTEGER                                :: NVT_PARK
 !
 !---------------------------------------------------------------------------------
 !
-! Ecosystem corresponding to bare soil
+! Ecosystem corresponding to bare soil or permanent snow
 !
 INTEGER                                :: NBARE_SOIL
 INTEGER                                :: NROCK
+INTEGER                                :: NPERMSNOW
 !--------------------------------------------------------------------------------- 
 !
 ! Free water bodies
 !
-INTEGER                                :: NSEA
-INTEGER                                :: NWATER
+INTEGER, DIMENSION(2)                  :: NSEA
+INTEGER, DIMENSION(3)                  :: NWATER
 !
 !---------------------------------------------------------------------------------
 !

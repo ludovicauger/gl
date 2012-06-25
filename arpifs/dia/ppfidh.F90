@@ -31,22 +31,15 @@ SUBROUTINE PPFIDH (PDHNOM,PDDHCV,PDDHCS,KNUM,PDDHCV_TOT,PDDHCS_TOT,KDIMDOM)
 
 !     MODIFICATIONS
 !     -------------
-!     91-12-11, J.M. Piriou: ajout du terme flux d'enthalpie du aux
-!               precipitations, dans le cas masse variable (NDPSFI=1).
-!     92-03-01, M. Janousek: diagnostic de l'entropie.
-!     92-06-01, M. Janousek: diagnostic du moment cinetique.
-!     92-06-01, J.M. Piriou: humidite relative et cumul du champ de masse.
-!     97-06-16. P.Viterbo : new style for surface DDH
-!     00-05-15. C.Jakob   : new surface DDH after introduction of tiles
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     05-06-20, F. Bouyssel: Lopez's prognostic scheme
-!   2005-04-16, T. Kovacic: AROME DDH.
-!     06-01-25, F. Bouyssel: Change name of Lopez's water fluxes
-!   2006-08-22, J.M. Piriou: write DDH on LFA files.
-!   01-oct-08 O.Riviere introduction of new ddh dataflow in Arome
-!                       removal of old one
-!     K. Yessad (Dec 2008): cleanings, remove tabulations.
-!   2008-01-05, J.M. Piriou: cleaning: suppress use of NPHY, correct LHDQLN bug.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      05-06-20, F. Bouyssel: Lopez's prognostic scheme
+!      2005-04-16, T. Kovacic: AROME DDH.
+!      06-01-25, F. Bouyssel: Change name of Lopez's water fluxes
+!      2006-08-22, J.M. Piriou: write DDH on LFA files.
+!      01-oct-08 O.Riviere introduction of new ddh dataflow in Arome; removal of old one
+!      K. Yessad (Dec 2008): cleanings, remove tabulations.
+!      2008-01-05, J.M. Piriou: cleaning: suppress use of NPHY, correct LHDQLN bug.
+!      2011-05-19, R. Brozkova: temporary fix of ALARO ddh.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -56,7 +49,7 @@ USE YOMCT0B  , ONLY : LECMWF
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT   ,NPODDH
 USE YOMCT0   , ONLY : NPRINTLEV
-USE YOMLDDH  , ONLY : LHDLFA   ,LHDHKS   ,LHDMCI   ,LHDENT   ,LHDLIST,LFLEXDIA
+USE YOMLDDH  , ONLY : LHDLFA   ,LHDHKS   ,LHDMCI   ,LHDENT   ,LHDLIST,LONLYVAR,LFLEXDIA
 USE YOMMDDH  , ONLY : NDHCS    ,NDHCV    ,NDHCVSU  ,NDHCSSU  ,&
  & NDHVV    ,NDHFVD   ,NDHVS    ,NDHFSD   ,NDHFSP   ,&
  & NDHFFS   ,NDHVFS   ,NDHVHK   ,NDHVMC   ,NDHAVD   ,&
@@ -65,13 +58,15 @@ USE YOMMDDH  , ONLY : NDHCS    ,NDHCV    ,NDHCVSU  ,NDHCSSU  ,&
  & NDHFTTS  ,NDHVTIS  ,NDHFTIS  ,NDHVSSS  ,NDHFSSS  ,&
  & NDHVIIS  ,NDHFIIS  ,NDHVWLS  ,NDHFWLS  ,&
  & NDHAMCD  ,NDHBMCD  ,NDHBMCP
-USE YOMSDDH  , ONLY : NHDQLNVA ,NHDPASVA ,LHDQLN   ,LHDADD   ,LHDPAS
+USE YOMSDDH  , ONLY : NHDQLNVA ,NHDPASVA ,LHDQLN   ,LHDPAS
 USE YOMCDDH  , ONLY : CADHTLS  ,CADHTSS  ,CADHTTS  ,CADHTIS  ,&
  & CADHSSS  ,CADHIIS ,CADHWLS  ,CADHFSS
 USE YOMDPHY   , ONLY : NCSI     ,NCSNEC   ,NTILES
 USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD
-USE YOMPHY   , ONLY : LCONDWT  ,LPROCLD
-USE DDH_MIX, ONLY: NTOTFIELD,RDDH_DESCR
+USE YOMPHY   , ONLY : LCONDWT  ,LPROCLD, NPHY, JPBP002, L3MT, LSTRAPRO
+USE DDH_MIX, ONLY: NTOTFIELD,RDDH_DESCR,NTOTSURF,RDDHSURF_DESCR,&
+& NTOTSVAR, NTOTSVFS
+USE YOMPHFT,  ONLY  : NDDHFT, YAPFT
 
 !-----------------------------------------------------------------------
 
@@ -93,7 +88,8 @@ REAL(KIND=JPRB) :: ZMAR0 , ZMAR1
 CHARACTER :: CLNOMA*16
 CHARACTER :: CL0*10, CL1*10, CL2*2, CLDIVOR*10, CLFLUVD*10
 CHARACTER :: CLFLUPL*10
-INTEGER(KIND=JPIM) :: IDHCS, IDHCV, INBCUMS, JJPASS, JLEV, IPOINT,IVAR
+INTEGER(KIND=JPIM) :: IDHCS, IDHCV, INBCUMS, JJPASS, JLEV, IPOINT,IVAR, JI
+INTEGER(KIND=JPIM) :: IPLFIS, IPLVAS, IPLVFS, IVARS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -147,10 +143,10 @@ ENDIF
 ! POUR TOUS LES DOMAINES. ON N'ECRIT DONC CI-DESSOUS
 ! L'ARTICLE SCIENTIFIQUE QUE SI LE DOMAINE COURANT EST LE DERNIER.
 
-IF (LFLEXDIA) THEN 
+IF(.NOT.LHDLFA .OR. KNUM == KDIMDOM) THEN 
 
+  IF (LFLEXDIA) THEN
 
-  IF(.NOT.LHDLFA .OR. KNUM == KDIMDOM) THEN
     IVAR=0
     DO JFIELD=1,NTOTFIELD
       IPOINT=JFIELD
@@ -178,13 +174,8 @@ IF (LFLEXDIA) THEN
 
       END SELECT
     ENDDO
-  ENDIF ! NOT LDHLFA OR KNUM==KDIMDOM
 
-
-ELSE !LFLEXDIA
-
-
-  IF(.NOT.LHDLFA .OR. KNUM == KDIMDOM) THEN
+  ELSE !LFLEXDIA
 
     !     ------------------------------------------------------------------
     !*    2.- ARTICLES DE VARIABLES
@@ -668,8 +659,23 @@ ELSE !LFLEXDIA
     !     ------------------------------------------------------------------
     !*    4.- FLUX ET TENDANCES PHYSIQUES
     
+    IF ( L3MT.OR.LSTRAPRO) NPHY=JPBP002
+
     IF ( LHDHKS ) THEN
       IDHCV=NDHVV+NDHFVD
+
+      SELECT CASE (NPHY)
+      CASE( JPBP002 )
+      IF(.NOT.LONLYVAR) THEN
+        DO JI= 1, NDDHFT 
+          WRITE (CLNOMA,5000) KNUM,YAPFT(JI)%CFT,YAPFT(JI)%CVAR,YAPFT(JI)%CNAME
+          IPOINT=IDHCV+JI
+          CALL WRIFDH(PDDHCV_TOT(1+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
+         & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(0,IPOINT),NFLEVG+1)
+        ENDDO
+      ENDIF
+      CASE DEFAULT
+
       WRITE (CLNOMA,5000) KNUM,'F','PP','SUMFPL    '
       IPOINT=IDHCV+1
       CALL WRIFDH(PDDHCV_TOT(1+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
@@ -875,7 +881,9 @@ ELSE !LFLEXDIA
         ENDIF
 
       ENDIF
-    ENDIF
+    END SELECT
+
+    ENDIF ! LHDHKS
 
     IF ( LHDMCI ) THEN
       IDHCV=NDHVV+NDHFVD+NDHAHKP
@@ -941,111 +949,6 @@ ELSE !LFLEXDIA
       IPOINT=IDHCV+3
       CALL WRIFDH(PDDHCV_TOT(2+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
        & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(1,IPOINT),NFLEVG)
-
-      !IF LHDADD: IF
-      IF(LHDADD) THEN
-        WRITE (CLNOMA,5000) KNUM,'T','QV','FORMPSTL  '
-        IPOINT=IDHCV+4
-        CALL WRIFDH(PDDHCV_TOT(2+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
-         & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(1,IPOINT),NFLEVG)
-
-        WRITE (CLNOMA,5000) KNUM,'T','CT','FORMPSTL  '
-        IPOINT=IDHCV+5
-        CALL WRIFDH(PDDHCV_TOT(2+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
-         & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(1,IPOINT),NFLEVG)
-
-        WRITE (CLNOMA,5000) KNUM,'T','QV','EVAPPSTL  '
-        IPOINT=IDHCV+6
-        CALL WRIFDH(PDDHCV_TOT(2+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
-         & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(1,IPOINT),NFLEVG)
-
-        WRITE (CLNOMA,5000) KNUM,'T','CT','EVAPPSTL  '
-        IPOINT=IDHCV+7
-        CALL WRIFDH(PDDHCV_TOT(2+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
-         & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(1,IPOINT),NFLEVG)
-
-        WRITE (CLNOMA,5000) KNUM,'T','QV','FORMPSTN  '
-        IPOINT=IDHCV+8
-        CALL WRIFDH(PDDHCV_TOT(2+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
-         & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(1,IPOINT),NFLEVG)
-
-        WRITE (CLNOMA,5000) KNUM,'T','CT','FORMPSTN  '
-        IPOINT=IDHCV+9
-        CALL WRIFDH(PDDHCV_TOT(2+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
-         & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(1,IPOINT),NFLEVG)
-
-        WRITE (CLNOMA,5000) KNUM,'T','QV','EVAPPSTN  '
-        IPOINT=IDHCV+10
-        CALL WRIFDH(PDDHCV_TOT(2+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
-         & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(1,IPOINT),NFLEVG)
-
-        WRITE (CLNOMA,5000) KNUM,'T','CT','EVAPPSTN  '
-        IPOINT=IDHCV+11
-        CALL WRIFDH(PDDHCV_TOT(2+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
-         & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(1,IPOINT),NFLEVG)
-
-        WRITE (CLNOMA,5000) KNUM,'T','QV','FONTPST   '
-        IPOINT=IDHCV+12
-        CALL WRIFDH(PDDHCV_TOT(2+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
-         & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(1,IPOINT),NFLEVG)
-
-        WRITE (CLNOMA,5000) KNUM,'T','CT','FONTPST   '
-        IPOINT=IDHCV+13
-        CALL WRIFDH(PDDHCV_TOT(2+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
-         & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(1,IPOINT),NFLEVG)
-
-        WRITE (CLNOMA,5000) KNUM,'T','QV','FORMPCOL  '
-        IPOINT=IDHCV+14
-        CALL WRIFDH(PDDHCV_TOT(2+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
-         & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(1,IPOINT),NFLEVG)
-
-        WRITE (CLNOMA,5000) KNUM,'T','CT','FORMPCOL  '
-        IPOINT=IDHCV+15
-        CALL WRIFDH(PDDHCV_TOT(2+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
-         & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(1,IPOINT),NFLEVG)
-
-        WRITE (CLNOMA,5000) KNUM,'T','QV','EVAPPCOL  '
-        IPOINT=IDHCV+16
-        CALL WRIFDH(PDDHCV_TOT(2+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
-         & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(1,IPOINT),NFLEVG)
-
-        WRITE (CLNOMA,5000) KNUM,'T','CT','EVAPPCOL  '
-        IPOINT=IDHCV+17
-        CALL WRIFDH(PDDHCV_TOT(2+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
-         & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(1,IPOINT),NFLEVG)
-
-        WRITE (CLNOMA,5000) KNUM,'T','QV','FORMPCON  '
-        IPOINT=IDHCV+18
-        CALL WRIFDH(PDDHCV_TOT(2+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
-         & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(1,IPOINT),NFLEVG)
-
-        WRITE (CLNOMA,5000) KNUM,'T','CT','FORMPCON  '
-        IPOINT=IDHCV+19
-        CALL WRIFDH(PDDHCV_TOT(2+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
-         & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(1,IPOINT),NFLEVG)
-
-        WRITE (CLNOMA,5000) KNUM,'T','QV','EVAPPCON  '
-        IPOINT=IDHCV+20
-        CALL WRIFDH(PDDHCV_TOT(2+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
-         & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(1,IPOINT),NFLEVG)
-
-        WRITE (CLNOMA,5000) KNUM,'T','CT','EVAPPCON  '
-        IPOINT=IDHCV+21
-        CALL WRIFDH(PDDHCV_TOT(2+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
-         & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(1,IPOINT),NFLEVG)
-
-        WRITE (CLNOMA,5000) KNUM,'T','QV','FONTPCO   '
-        IPOINT=IDHCV+22
-        CALL WRIFDH(PDDHCV_TOT(2+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
-         & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(1,IPOINT),NFLEVG)
-
-        WRITE (CLNOMA,5000) KNUM,'T','CT','FONTPCO   '
-        IPOINT=IDHCV+23
-        CALL WRIFDH(PDDHCV_TOT(2+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
-         & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(1,IPOINT),NFLEVG)
-      !IF LHDADD: ENDIF
-      ENDIF
-
     ENDIF
 
     IF ( LHDENT ) THEN
@@ -1080,6 +983,8 @@ ELSE !LFLEXDIA
       CALL WRIFDH(PDDHCV_TOT(2+(NFLEVG+1)*KDIMDOM*(IPOINT-1)), &
        & (NFLEVG+1)*KDIMDOM,NPODDH,CLNOMA,PDDHCV(1,IPOINT),NFLEVG)
     ENDIF
+
+  ENDIF !FLEXDIA
 
     !     ------------------------------------------------------------------
     !*    5.- SOL
@@ -1387,59 +1292,94 @@ ELSE !LFLEXDIA
         !-------------------------------------------------------------------------
 
       ELSE ! Case .NOT.LECMWF
+        
+        IF (LFLEXDIA) THEN
 
-        IDHCS = 0
+          IVARS=0
+          IPLVAS=NTOTSVAR
+          IPLVFS=NTOTSVFS
+          IPLFIS=NTOTSURF-NTOTSVAR-NTOTSVFS
 
-        !       ENSEMBLE DES VARIABLES INITIALES
-        DO JVAR=1,NDHVS
-          WRITE (CLNOMA,FMT='(I3.3,A,I2.2,A)') KNUM,'S',JVAR,'_0'
-          IPOINT=IDHCS+JVAR
-          CALL WRIFDH(PDDHCS_TOT(1+KDIMDOM*(IPOINT-1)), &
-           & KDIMDOM,NPODDH,CLNOMA,PDDHCS(IPOINT),NDHVS)
-        ENDDO
+          DO JFIELD=1,NTOTSURF
+            IPOINT=JFIELD
+            SELECT CASE(RDDHSURF_DESCR(JFIELD)%CFLUX)
+            CASE('V')
+              WRITE (CLNOMA,7000) KNUM,RDDHSURF_DESCR(JFIELD)%CNAME,'1 '
+              CALL WRIFDH( PDDHCS_TOT(1+KDIMDOM*(IPOINT-1)), &
+               & KDIMDOM,NPODDH,CLNOMA,PDDHCS(IPOINT),IPLVAS)
 
-        !       ENSEMBLE DES VARIABLES COURANTES
-        IDHCS = NDHCS
-        DO JVAR=1,NDHVS
-          WRITE (CLNOMA,FMT='(I3.3,A,I2.2,A)') KNUM,'S',JVAR,'_1'
-          IPOINT=IDHCS+JVAR
-          CALL WRIFDH(PDDHCS_TOT(1+KDIMDOM*(IPOINT-1)), &
-           & KDIMDOM,NPODDH,CLNOMA,PDDHCS(IPOINT),NDHVS)
-        ENDDO
+              WRITE (CLNOMA,7000) KNUM,RDDHSURF_DESCR(JFIELD)%CNAME,'0 '
+              IVARS=IVARS+1
+              IPOINT=IVARS+NTOTSURF
+              CALL WRIFDH( PDDHCS_TOT(1+KDIMDOM*(IPOINT-1)), &
+               & KDIMDOM,NPODDH,CLNOMA,PDDHCS(IPOINT),IPLVAS)
 
-        !       ENSEMBLE DES CUMULS
-        IDHCS = NDHVS + NDHVFS
-        DO JVAR=1,INBCUMS
-          WRITE (CLNOMA,FMT='(I3.3,A,I2.2)') KNUM,'G',JVAR
-          IPOINT=IDHCS+JVAR
-          CALL WRIFDH(PDDHCS_TOT(1+KDIMDOM*(IPOINT-1)), &
-           & KDIMDOM,NPODDH,CLNOMA,PDDHCS(IPOINT),INBCUMS)
-        ENDDO
+            CASE('S')
+              WRITE (CLNOMA,8000) KNUM,RDDHSURF_DESCR(JFIELD)%CNAME,' '
+              CALL WRIFDH( PDDHCS_TOT(1+KDIMDOM*(IPOINT-1)), &
+               & KDIMDOM,NPODDH,CLNOMA,PDDHCS(IPOINT),IPLVFS)
 
-        !       Set of free-style surface variables
-        IF (NDHVFS /= 0) THEN
-          IDHCS = NDHVS
-          DO JVAR=1,NDHVFS
-            WRITE (CLNOMA,FMT='(I3.3,A,I2.2)') KNUM,'SVGFS',JVAR
+            CASE('F')
+              WRITE (CLNOMA,9000) KNUM,RDDHSURF_DESCR(JFIELD)%CNAME,' '
+              CALL WRIFDH( PDDHCS_TOT(1+KDIMDOM*(IPOINT-1)), &
+               & KDIMDOM,NPODDH,CLNOMA,PDDHCS(IPOINT),IPLFIS)
+
+            END SELECT
+          ENDDO
+
+        ELSE !LFLEXDIA
+
+          IDHCS = 0
+ 
+          !       ENSEMBLE DES VARIABLES INITIALES
+          DO JVAR=1,NDHVS
+            WRITE (CLNOMA,FMT='(I3.3,A,I2.2,A)') KNUM,'S',JVAR,'_0'
             IPOINT=IDHCS+JVAR
             CALL WRIFDH(PDDHCS_TOT(1+KDIMDOM*(IPOINT-1)), &
-             & KDIMDOM,NPODDH,CLNOMA,PDDHCS(IPOINT),NDHVFS)
+             & KDIMDOM,NPODDH,CLNOMA,PDDHCS(IPOINT),NDHVS)
           ENDDO
-        ENDIF
 
-        !       Set of free-style surface fluxes
-        IF (NDHFFS /= 0) THEN
-          IDHCS = NDHVS + NDHVFS + NDHFSD + NDHFSP
-          DO JVAR=1,NDHFFS
-            WRITE (CLNOMA,FMT='(I3.3,A,I2.2)') KNUM,'SFGFS',JVAR
+          !       ENSEMBLE DES VARIABLES COURANTES
+          IDHCS = NDHCS
+          DO JVAR=1,NDHVS
+            WRITE (CLNOMA,FMT='(I3.3,A,I2.2,A)') KNUM,'S',JVAR,'_1'
             IPOINT=IDHCS+JVAR
             CALL WRIFDH(PDDHCS_TOT(1+KDIMDOM*(IPOINT-1)), &
-             & KDIMDOM,NPODDH,CLNOMA,PDDHCS(IPOINT),NDHFFS)
+             & KDIMDOM,NPODDH,CLNOMA,PDDHCS(IPOINT),NDHVS)
           ENDDO
-        ENDIF
 
+          !       ENSEMBLE DES CUMULS
+          IDHCS = NDHVS + NDHVFS
+          DO JVAR=1,INBCUMS
+            WRITE (CLNOMA,FMT='(I3.3,A,I2.2)') KNUM,'G',JVAR
+            IPOINT=IDHCS+JVAR
+            CALL WRIFDH(PDDHCS_TOT(1+KDIMDOM*(IPOINT-1)), &
+             & KDIMDOM,NPODDH,CLNOMA,PDDHCS(IPOINT),INBCUMS)
+          ENDDO
+
+          !       Set of free-style surface variables
+          IF (NDHVFS /= 0) THEN
+            IDHCS = NDHVS
+            DO JVAR=1,NDHVFS
+              WRITE (CLNOMA,FMT='(I3.3,A,I2.2)') KNUM,'SVGFS',JVAR
+              IPOINT=IDHCS+JVAR
+              CALL WRIFDH(PDDHCS_TOT(1+KDIMDOM*(IPOINT-1)), &
+               & KDIMDOM,NPODDH,CLNOMA,PDDHCS(IPOINT),NDHVFS)
+            ENDDO
+          ENDIF
+
+          !       Set of free-style surface fluxes
+          IF (NDHFFS /= 0) THEN
+            IDHCS = NDHVS + NDHVFS + NDHFSD + NDHFSP
+            DO JVAR=1,NDHFFS
+              WRITE (CLNOMA,FMT='(I3.3,A,I2.2)') KNUM,'SFGFS',JVAR
+              IPOINT=IDHCS+JVAR
+              CALL WRIFDH(PDDHCS_TOT(1+KDIMDOM*(IPOINT-1)), &
+               & KDIMDOM,NPODDH,CLNOMA,PDDHCS(IPOINT),NDHFFS)
+            ENDDO
+          ENDIF
+        ENDIF !LFLEXDIA
       ENDIF ! LECMWF
-
     ENDIF ! ( LHDHKS .AND. ((NDHVS /= 0) .OR. (NDHCS /= 0)) )
 
     IF ( LHDLIST ) THEN
@@ -1447,13 +1387,14 @@ ELSE !LFLEXDIA
        & ' IDHCS = ',IDHCS,' INBCUMS = ',INBCUMS
     ENDIF
 
-  ENDIF ! (.NOT.LHDLFA .OR. KNUM == KDIMDOM)
-
-ENDIF !LFLEXDIA
+ENDIF ! (.NOT.LHDLFA .OR. KNUM == KDIMDOM)
 
 4000 FORMAT (I3.3,A3,A9)
 5000 FORMAT (I3.3,A1,A2,A10)
 6000 FORMAT (I3.3,A11,A2)
+7000 FORMAT (I3.3,A4,A2)
+8000 FORMAT (I3.3,A5,A2)
+9000 FORMAT (I3.3,A9,A2)
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PPFIDH',1,ZHOOK_HANDLE)

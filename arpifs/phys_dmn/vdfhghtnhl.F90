@@ -4,13 +4,12 @@ SUBROUTINE VDFHGHTNHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, PTMST, KST
                    & PAPHM1  , PAPM1   , PGEOM1  , PGEOH  , &
                    & PKMFL   , PKHFL   , PKQFL   , PMFLX  , &
 ! DIAGNOSTIC OUTPUT
-                   & PEXTR2  , KFLDX2  , PEXTRA  , KLEVX  , KFLDX , &
 !                   
                    & PUUH    , PVUH    , PSLGUH  , PQTUH  , PTHTVUH, PFRACB, &
                    & PZPTOP  , KPTOP   , PZPLCL  , KPLCL  , KPLZB   , &
-                   & PWUAVG  , PRICUI  , PMCU    , &
+                   &  PRICUI  , &
                    & PFPLVL  , PFPLVN  , &
-                   & PBIR    , LDNODECP, LDRUNDRY, KPBLTYPE, PWQT, PWQT2,&
+                   & PBIR    , LDNODECP, LDRUNDRY, KPBLTYPE, &
                    & KGFL_EZDIAG, PEZDIAG )
                      
 !     ------------------------------------------------------------------
@@ -21,12 +20,9 @@ SUBROUTINE VDFHGHTNHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, PTMST, KST
 !     A.P. SIEBESMA                30/06/1999  Original (dry)
 !     M. Ko"hler                    3/12/2004  Moist Version
 !     Roel Neggers                 12/04/2005  Multiple updraft extension
-!     Wim de Rooy/Geert Lenderink  13/06/2008  Updates to combine TKE turbulence
-!                                              with dual_M EDMF. Detrainment according
-!                                              to de Rooy & Siebesma MWR 2008
-!                                              Also, include statistical cloud scheme
-!                                              (Lenderink & Siebesma 2000) just for the
-!                                              Mb closure of Roel Neggers et al. (MWR 2004)
+!     Wim de Rooy/Geert Lenderink  13/06/2008 and 21/09/2010 Updates to combine TKE turbulence
+!                                              with dual updraft EDMF. Lateral mixing according
+!                                              to de Rooy & Siebesma MWR 2008 and QJRMS 2010
 
 
 
@@ -133,7 +129,6 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
 USE YOEVDF   , ONLY : RKAP    
 USE YOECUMF  , ONLY : RTAUMEL
 
-USE YDUALM_TKE , ONLY :  RCCSTAT
 
 IMPLICIT NONE
 
@@ -173,21 +168,15 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTHTVUH(KLON,0:KLEV,KDRAFT)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRACB(KLON,KDRAFT) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZPLCL(KLON,KDRAFT) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZPTOP(KLON,KDRAFT) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWUAVG(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLVL(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLVN(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBIR(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRICUI(KLON)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMCU(KLON) 
 LOGICAL           ,INTENT(IN)    :: LDNODECP(KLON) 
 !ldrundry not used now
 LOGICAL           ,INTENT(IN)    :: LDRUNDRY(KLON) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KPBLTYPE(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWQT(KLON,0:KLEV),PWQT2(KLON,0:KLEV)
 
-!diagnostic output
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX2, KLEVX, KFLDX
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEXTR2(KLON,KFLDX2), PEXTRA(KLON,KLEVX,KFLDX)
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGFL_EZDIAG
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEZDIAG(KLON,KLEV,KGFL_EZDIAG) 
@@ -221,11 +210,10 @@ REAL(KIND=JPRB) ::    ZWU2H (KLON,0:KLEV,KDRAFT), ZWUH, &
                     & ZQCUH (KLON,0:KLEV,KDRAFT), ZQUH  (KLON,0:KLEV,KDRAFT), &
     & ZTUH  (KLON,0:KLEV,KDRAFT), ZEPS  (KLON,0:KLEV,KDRAFT), &
     & ZDETR (KLON,0:KLEV,KDRAFT), ZFRAC (KLON,0:KLEV,KDRAFT), &
-    & ZBUOF (KLON,KLEV,KDRAFT)  , ZMCLD (KLON)              , &
-                    & ZBUOH (KLON,0:KLEV,KDRAFT), &
+    & ZBUOF (KLON,KLEV,KDRAFT)  , &
                     & ZDELTAMINEPS(KLON,0:KLEV), ZQSATH(KLON,0:KLEV), &
                     & ZQSATH2(KLON,0:KLEV), ZESATH2(KLON,0:KLEV),&
-                    & ZRICUCRIT, ZCAPE1(KLON)
+                    &  ZCAPE1(KLON)
 
 REAL(KIND=JPRB) ::    ZQSATM, ZSATDEF, &
                     & ZUPFLXL(KLON,0:KLEV,KDRAFT), ZUPFLXN(KLON,0:KLEV,KDRAFT), &
@@ -235,14 +223,14 @@ REAL(KIND=JPRB) ::    ZQSATM, ZSATDEF, &
 REAL(KIND=JPRB) ::    ZFRACB(KLON,KDRAFT), ZMFLXB(KLON,KDRAFT)
       
 REAL(KIND=JPRB) ::    ZFRACMAX , ZFACMAXEXC , ZFRACTEST , ZFACTESTEXC , &
-                    & ZFACEXC(KLON,KDRAFT), ZDUMFRAC, ZDUMR, ZMASSCAPDEPTH
+                    & ZFACEXC(KLON,KDRAFT), ZDUMFRAC, ZDUMR
 
 LOGICAL ::            LLDONE(KLON,KDRAFT)
 
 
 INTEGER(KIND=JPIM) :: IS, JK, JL, JD
 
-INTEGER(KIND=JPIM) :: IKSTAR(KLON), IFIRSTTIME
+INTEGER(KIND=JPIM) :: IKSTAR(KLON)
 
 REAL(KIND=JPRB) ::    ZQEXC   , ZTEXC   , ZDZ     , &
                     & ZCONS10 , ZTVMEAN     , &
@@ -263,10 +251,8 @@ REAL(KIND=JPRB) :: ZTAUEPS_TEST
 
 INTEGER(KIND=JPIM) :: IZI(KLON,KDRAFT)
 
-REAL(KIND=JPRB) ::    ZGRAD
 
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
-LOGICAL :: LLDIAG
 
 
 INTERFACE
@@ -287,7 +273,6 @@ END INTERFACE
 
 IF (LHOOK) CALL DR_HOOK('VDFHGHTNHL',0,ZHOOK_HANDLE)
 
-LLDIAG = .FALSE.
 
 ZPRES_0 = 100000._JPRB     ! standard pressure consistent with vdfexcu
 ZKAPPA = RD / RCPD         ! consistent with vdfexcu
@@ -310,34 +295,18 @@ ZW2THRESH   = 0.0_JPRB
 
 ZCLDDEPTH   = 2000._JPRB   ! threshold cloud thickness for stcu/cu transition [m]
 
-ZCLDDEPTHDP = 100000._JPRB ! threshold cloud thickness used in shallow/deep decision [m]  
+ZCLDDEPTHDP = 4000._JPRB ! threshold cloud thickness used in shallow/deep decision [m]  
 
 ZSTABTHRESH = 20._JPRB     ! threshold stability (Klein & Hartmann criteria) [K]
 ZBIRTHRESH  = 0.1_JPRB     ! threshold BIR (TKE decoupling criteria) [1]
 
 CALL SURF_INQ(PREPUST=ZREPUST)
                  
-! switch for moist mass flux depth limiter - *experimental*            
-ZMASSCAPDEPTH = 4000._JPRB 
-
-! switch for flexible vertical structure of cloudy mass flux - *experimental*
-ZRICUCRIT    = 5.0_JPRB  !critical Richardson number of Cu inversion 
-
 ! optimization
 ZRG         = 1.0_JPRB/RG
 
-!  ccstat from t-1 is needed for (mini)statistical cloud scheme
-!  This cc is used for the Mb closure (Roel Neggers et al. MWR 2004)
-
-IF (.NOT. ALLOCATED(RCCSTAT))  ALLOCATE(RCCSTAT(KLON,0:KLEV))
-! set some stuff to zero
-IF (KSTEP == 0) THEN
-  ! to start shallow convection (exact value is unimportant)
-  RCCSTAT(:,:)=0.01_JPRB
-ENDIF
 
 DO JL=KIDIA,KFDIA
-  PWUAVG(JL)       = 0.0_JPRB
   KPBLTYPE(JL)     = -1           ! -1 means: yet unknown
   
   ZZI(JL)          = 0._JPRB      ! mixed layer scalings
@@ -345,10 +314,7 @@ DO JL=KIDIA,KFDIA
   
   PRICUI(JL)       = 1._JPRB      ! 1 / cumulus inversion Richardson number 
   ZCAPE1(JL)       = 0._JPRB
-  ZMCLD(JL)        = 0._JPRB
-  PMCU(JL)         = 0._JPRB      ! cloud-depth average moist updraft mass flux
   
-  PEXTR2(JL,24:49) = 0._JPRB
 ENDDO
   
 DO JD=1,KDRAFT
@@ -370,8 +336,6 @@ ENDDO
 
 DO JK=0,KLEV
   DO JL=KIDIA,KFDIA
-    PWQT(JL,JK)  = 0._JPRB  
-    PWQT2(JL,JK) = 0._JPRB  
     ZCHICRIT(JL,JK) = 0._JPRB  
   ENDDO
 ENDDO
@@ -411,15 +375,6 @@ DO JD=1,KDRAFT
   ENDDO
 ENDDO
 
-!--- reset output stuff ---
-IF (LLDIAG)  THEN
-  DO JK=1,KLEVX
-    DO JL=KIDIA,KFDIA
-      PEXTRA(JL,JK,49) = 0._JPRB
-      PEXTRA(JL,JK,50) = 0._JPRB
-    ENDDO
-  ENDDO
-ENDIF
 
 
 !     -----------------------------------------------------------------
@@ -503,15 +458,42 @@ ENDIF
          &      - ZQLENH(JL,JK) ) 
 
     ! initialize updraft thetav for dry and moist updraft with environment values
-    PTHTVUH(JL,JK,2)=ZTHTVENH(JL,JK)
-    PTHTVUH(JL,JK,3)=ZTHTVENH(JL,JK)
-    PQTUH(JL,JK,2)=ZQTENH(JL,JK)
-    PQTUH(JL,JK,3)=ZQTENH(JL,JK)
+           PTHTVUH(JL,JK,1)=ZTHTVENH(JL,JK)
+           PTHTVUH(JL,JK,2)=ZTHTVENH(JL,JK)
+           PTHTVUH(JL,JK,3)=ZTHTVENH(JL,JK)
+           PQTUH(JL,JK,1)=ZQTENH(JL,JK)
+           PQTUH(JL,JK,2)=ZQTENH(JL,JK)
+           PQTUH(JL,JK,3)=ZQTENH(JL,JK)
+           PUUH(JL,JK,1)=ZUENH(JL,JK)
+           PUUH(JL,JK,2)=ZUENH(JL,JK)
+           PUUH(JL,JK,3)=ZUENH(JL,JK)
+           PVUH(JL,JK,1)=ZVENH(JL,JK)
+           PVUH(JL,JK,2)=ZVENH(JL,JK)
+           PVUH(JL,JK,3)=ZVENH(JL,JK)
+           PSLGUH(JL,JK,1)=ZSLGENH(JL,JK)
+           PSLGUH(JL,JK,2)=ZSLGENH(JL,JK)
+           PSLGUH(JL,JK,3)=ZSLGENH(JL,JK)
+
+
                
     ZRHOH(JL,JK) = PAPHM1(JL,JK)/(RD*ZTENH(JL,JK))
     
   ENDDO
   ENDDO
+
+!
+!  Initialization lowest updraft level with environment like values
+!
+DO JD=1,KDRAFT
+    DO JL=KIDIA,KFDIA
+    PUUH(JL,KLEV,JD)  = PUUH(JL,KLEV-1,JD)
+    PVUH(JL,KLEV,JD)  =  PVUH(JL,KLEV-1,JD)
+    PSLGUH(JL,KLEV,JD)= PSLGUH(JL,KLEV-1,JD)
+    PQTUH(JL,KLEV,JD) = PQTUH(JL,KLEV-1,JD)
+    PTHTVUH(JL,KLEV,JD) =  PTHTVUH(JL,KLEV-1,JD)
+    ENDDO
+ENDDO
+
 
 
 !     -----------------------------------------------------------------
@@ -545,7 +527,8 @@ ENDIF
 
       ZWSIGMA(JL)      = 1.2_JPRB &
        & * ( ZUSTAR(JL)**3 &
-       & - 1.5_JPRB * RKAP * ZKHVFL(JL) * PGEOH(JL,KLEV-1) / PTM1(JL,KLEV-1) &
+       & - 1.5_JPRB * RKAP * ZKHVFL(JL) * (PGEOH(JL,KLEV-1)-PGEOH(JL,KLEV)) &
+       &  / PTM1(JL,KLEV-1) &
        & ) ** ( 1.0_JPRB/3._JPRB )                         ! Kolmogorov 1/3-power
 
 
@@ -577,14 +560,10 @@ ENDIF
   !* 3.4   Release the test updraft #1
   !*          - Mainly used to get a first guess of the heights of cloud base & inversion,
   !*            and to determine PBL type accordingly.
-  ! CGL for the moment a constant time scale testing testing
+
   ZTAUEPS(:) = 400.
 
-  ! iteration is done to increase the accuracy of the 
-  ! estimate of the inversion height (or cloud base height) zi
-  ! used in the parameterization of epsilon (entrainment)
   !
-  DO IFIRSTTIME=0,1
     CALL VDFPARCELHL (KIDIA  , KFDIA   , KLON    , KLEV   , KDRAFT, &
                 & PGEOH   , PGEOM1  , PAPHM1  , &
                 & PUM1    , PVM1    , ZQTM1   , ZSLGM1  , ZTVEN   , &
@@ -592,8 +571,7 @@ ENDIF
 & ZQUH    , ZTUH    , ZEPS    , &
 & PZPLCL  , KPLCL   , PZPTOP  , KPTOP  , KPLZB , &
 & JD      , ZUPGENL , ZUPGENN , &
-& ZTAUEPS , ZW2THRESH, LLDONE, KPBLTYPE, KSTEP, IFIRSTTIME ,ZFRACB)  
-  ENDDO
+& ZTAUEPS , ZW2THRESH, LLDONE, KPBLTYPE)  
 
 
 
@@ -686,7 +664,6 @@ ENDIF
       
      !--- Mixed layer convective velocity scale ---
       ZWSTAR(JL) = ( -ZKHVFL(JL) * RG * ZZI(JL) / ZTHVEN(JL,KLEV)  ) ** (1._JPRB/3._JPRB)
-      PEXTR2(JL,46) = ZWSTAR(JL)
      ! CGL for the moment revert back to old constant time scale 
       ZTAUEPS(JL) = 400._JPRB
 
@@ -725,7 +702,6 @@ ENDIF
 
       END SELECT !KPBLTYPE
       
-      PEXTR2(JL,45) = 100._JPRB*ZFRACB(JL,3)
 
     ENDIF !KPBLTYPE /=0
     
@@ -783,15 +759,8 @@ END SELECT
         ZQEXC            = - ZFACEXC(JL,JD) * PKQFL(JL) / ZWSIGMA(JL) 
       
 
-! CGL limit the updraft velocity. Gives instability near the surface.
-! only done for dry updraft, moist updraft Wu is not used for massflux
-! thus no problem
 
- IF (JD==2) THEN
-            ZWU2H(JL,KLEV-1,JD) = (        0.25_JPRB*ZWSIGMA(JL) )**2  
- ELSE   
             ZWU2H(JL,KLEV-1,JD) = (              ZWSIGMA(JL) )**2  
- ENDIF   
 
         ZTEXC            = MAX(ZTEXC, 0.0_JPRB)
         ZQEXC            = MAX(ZQEXC, 0.0_JPRB)
@@ -811,11 +780,7 @@ END SELECT
     
     
     !-- Release the updraft --
-    ! iteration is done to increase the accuracy of the 
-    ! estimate of the inversion height (or cloud base height) zi
-    ! used in the parameterization of epsilon (entrainment)
 
-    DO IFIRSTTIME=0,1
       CALL VDFPARCELHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, &
                 & PGEOH   , PGEOM1  , PAPHM1  , &
                 & PUM1    , PVM1    , ZQTM1   , ZSLGM1  , ZTVEN   , &
@@ -823,10 +788,8 @@ END SELECT
                 & ZQUH    , ZTUH    , ZEPS    , &
                 & PZPLCL  , KPLCL   , PZPTOP  , KPTOP  , KPLZB , &
                 & JD      , ZUPGENL , ZUPGENN , &
-                & ZTAUEPS , ZW2THRESH, LLDONE, KPBLTYPE, KSTEP, IFIRSTTIME, ZFRACB)
-    ENDDO
+                & ZTAUEPS , ZW2THRESH, LLDONE, KPBLTYPE)
 
-    !  do some consistency check; to be done    
 
   ENDDO !JD 
 
@@ -938,11 +901,10 @@ KPLCL(JL,3) = 0
   
   IF (JD == 3 .AND. JK .GE. KPLCL(JL,3) ) THEN
     ! do only below LCL !!
-            ! Now include a robust mini statistical cloud scheme (Lenderink & Siebesma 2000)
-            ! Use RCCSTAT that comes from t-1 timestep
 
-            PMFLX(JL,JK,JD)  = 0.3_JPRB * RCCSTAT(JL,KPLCL(JL,3))* ZWSTAR(JL) *  &
-     &                         ZRHOH(JL,JK)*PGEOH(JL,JK)/PGEOH(JL,KPLCL(JL,3))
+            PMFLX(JL,JK,JD)  = 0.3_JPRB * 0.1_JPRB * ZWSTAR(JL) *  &
+     &         ZRHOH(JL,JK)*(PGEOH(JL,JK)-PGEOH(JL,KLEV))/ &
+     &        (PGEOH(JL,KPLCL(JL,3))-PGEOH(JL,KLEV))
  
     !CGL cloud depth correction, if cloud thin then limit 
     ZDZCLOUD(JL) = MAX(PGEOH(JL,KPTOP(JL,3))*ZRG-PGEOH(JL,KPLCL(JL,3))*ZRG,0._JPRB)
@@ -970,8 +932,7 @@ KPLCL(JL,3) = 0
   ! Do computation for Chi critical dpendency 
   !First, determine chicritmean in lower half of the
   !                 cloud layer. chicritmean is used to determine
-  !                 the fractional detrainment coefficient for
-  !                 the lower half of the cloud layer according
+  !                 the fractional detrainment coefficient according 
   !                 to De Rooy & Siebesma MWR 2008. In the upper
   !                 half of the cloud layer a linear decreasing
   !                 mass flux to 0 at cloud layer top is prescribed.
@@ -979,7 +940,7 @@ KPLCL(JL,3) = 0
   DO JL=KIDIA,KFDIA
 
     ! In between; determine thetavup of dry updraft (2) 
-    ! This is used for the thetav flux contribution to TKE (only in AROME)
+    ! This can be used for the thetav flux contribution to TKE 
 
     DO JK=KLEV-1,1,-1
       IF (KPTOP(JL,2) <= JK .AND. KPBLTYPE(JL) > 0) THEN
@@ -991,7 +952,8 @@ KPLCL(JL,3) = 0
 
     IF (KPBLTYPE(JL) == 3   .OR. KPBLTYPE(JL) == 2 ) THEN
      
-      ZSTAR(JL) = (PGEOH(JL,KPTOP(JL,3))*ZRG+PGEOH(JL,KPLCL(JL,3))*ZRG)/2._JPRB 
+      ZSTAR(JL) = ((PGEOH(JL,KPTOP(JL,3))-PGEOH(JL,KLEV))*ZRG+ &
+     &            (PGEOH(JL,KPLCL(JL,3))-PGEOH(JL,KLEV))*ZRG)/2._JPRB 
       ZMINIMUM(JL) = 10000._JPRB
       ZMEANCHICRIT(JL) = 0._JPRB
   
@@ -1003,8 +965,8 @@ KPLCL(JL,3) = 0
       DO JK=KPLCL(JL,3),KPTOP(JL,3),-1
 
  
-        IF (ABS(PGEOH(JL,JK)*ZRG - ZSTAR(JL)) < ZMINIMUM(JL)) THEN
-          ZMINIMUM(JL) = ABS(PGEOH(JL,JK)*ZRG - ZSTAR(JL))
+        IF (ABS((PGEOH(JL,JK)-PGEOH(JL,KLEV))*ZRG - ZSTAR(JL)) < ZMINIMUM(JL)) THEN
+          ZMINIMUM(JL) = ABS((PGEOH(JL,JK)-PGEOH(JL,KLEV))*ZRG - ZSTAR(JL))
           IKSTAR(JL) = JK
         ENDIF
   
@@ -1077,13 +1039,14 @@ ZCHICRIT(JL,JK) =  MIN(ZCHICRIT(JL,JK),1._JPRB)
        
 
         ! Determine (constant) detrainment coefficient 
-        ! because of new eps=1/(z-zb+500) detr should be adapted
+        ! with new eps, detr should be adapted
         ! However we can also use original detr formulation as long as we also
         ! use eps=1/z in the mass flux calculation (the new eps is then only used
         ! for the updraft dilution)
-        ZDETRSHALLOW(JL)=LOG((PGEOH(JL,IKSTAR(JL))*ZRG)/(PGEOH(JL,KPLCL(JL,3))*ZRG &
-            &   *ZFRACMB(JL)))/(PGEOH(JL,IKSTAR(JL))*ZRG-PGEOH(JL,KPLCL(JL,3))*ZRG)
-        ! see below the new consistent formulation (if used also change at determination mass flux)
+        ZDETRSHALLOW(JL)=LOG(((PGEOH(JL,IKSTAR(JL))-PGEOH(JL,KLEV))*ZRG)/ &
+            &  ((PGEOH(JL,KPLCL(JL,3))-PGEOH(JL,KLEV))*ZRG &
+            &   *ZFRACMB(JL)))/((PGEOH(JL,IKSTAR(JL))-PGEOH(JL,KLEV))*ZRG- &
+            &  (PGEOH(JL,KPLCL(JL,3))-PGEOH(JL,KLEV))*ZRG)
       ELSE
         !  only for very shallow (less that 2 layers) cloud layers
         ZDETRSHALLOW(JL)=0.00275_JPRB 
@@ -1122,7 +1085,7 @@ ZCHICRIT(JL,JK) =  MIN(ZCHICRIT(JL,JK),1._JPRB)
 
               ! With changed eps formulation change zdeltamineps also
 
-              ZDELTAMINEPS(JL,JK+1) = (RG/PGEOH(JL,JK+1)-ZDETRSHALLOW(JL))
+              ZDELTAMINEPS(JL,JK+1) = RG/(PGEOH(JL,JK+1)-PGEOH(JL,KLEV))-ZDETRSHALLOW(JL)
 
            ELSE !upper half cloud layer
               ZDELTAMINEPS(JL,JK+1) = -1._JPRB/(PGEOH(JL,KPTOP(JL,3))*ZRG - &
@@ -1147,78 +1110,9 @@ ENDIF
   ENDDO !JK
   
   
-!           7.3b Mini statistical cloud scheme (according to Lenderink/Siebesma 2000)
 
-  DO JL=KIDIA,KFDIA
-    IF ( KPBLTYPE(JL)==3 .AND. ZFRACB(JL,3)> 0._JPRB .and.  &
-     & (KPLCL(JL,3)-KPTOP(JL,3)) .gt. 0) THEN
-      ZWSTCLD = 0._JPRB
-      DO JK=KPLCL(JL,3),KPTOP(JL,3),-1
-        ZWSTCLD=ZWSTCLD + (RG/(ZTHTENH(JL,JK))*PMFLX(JL,JK,3)*(ZTHTVUH(JL,JK)- &
-         &    ZTHTVENH(JL,JK))*(PGEOM1(JL,JK)*ZRG-PGEOM1(JL,JK+1)*ZRG))
-        ZDZFULL = (PGEOM1(JL,JK) - PGEOM1(JL,JK+1))*ZRG
-        ZDQDZ(JL,JK) = (ZQTM1(JL,JK)-ZQTM1(JL,JK+1))/ZDZFULL
-        ZRHOUP(JL,JK) = PAPHM1(JL,JK)/(RD*ZTHTVUH(JL,JK))
-        !-- Saturation of mean state T at half level--
-        ZQSATH(JL,JK) = FOEEWM(ZTENH(JL,JK))/PAPHM1(JL,JK)
-        ZQSATH(JL,JK) = MIN(0.5_JPRB,ZQSATH(JL,JK))
-        ZQSATH(JL,JK) = ZQSATH(JL,JK)/(1.0_JPRB-RETV*ZQSATH(JL,JK))
-        ZESATH2(JL,JK) = 0.61078_JPRB * EXP(17.2694_JPRB * &
-                      &  (ZTENH(JL,JK)-RTT)/(ZTENH(JL,JK)-35.86_JPRB))
-        ZQSATH2(JL,JK) = 0.622_JPRB * ZESATH2(JL,JK)/ &
-                      & ((PAPHM1(JL,JK)/1000._JPRB)-ZESATH2(JL,JK))
-      ENDDO
-      IF (ZWSTCLD > 0.) THEN
-        ZWSTCLD=ZWSTCLD**(1._JPRB/3._JPRB)
-      ELSE
-        ZWSTCLD=0.3_JPRB
-      ENDIF
-      DO JK=KPLCL(JL,3),KPTOP(JL,3),-1
-        ZVARQ(JL,JK)=PMFLX(JL,JK,3)*(PQTUH(JL,JK,3)-ZQTENH(JL,JK))*ZDZCLOUD(JL)*  &
-         &          ABS(ZDQDZ(JL,JK))/(ZWSTCLD*ZRHOUP(JL,JK))
-        IF (ZVARQ(JL,JK) <= 0._JPRB) THEN
-          IF (ZQTENH(JL,JK)-ZQSATH(JL,JK) < 0._JPRB) THEN
-            ZQ1(JL,JK) = -9._JPRB
-          ELSE
-            ZQ1(JL,JK) = 9._JPRB
-          ENDIF
-        ELSE
-          ZQ1(JL,JK) = (ZQTENH(JL,JK)-ZQSATH(JL,JK))/ &
-           &         ( SQRT(ZVARQ(JL,JK))+0.02_JPRB*ZQSATH(JL,JK))
-        ENDIF
-
-        RCCSTAT(JL,JK)=0.5_JPRB+0.36_JPRB*ATAN(1.55_JPRB*ZQ1(JL,JK))
-
-        IF (RCCSTAT(JL,JK) <= 0._JPRB) THEN
-          !  Watch out!
-          !  because the convective parameterization must be able to start up
-          !  again after a timestep with ccstat=0 we here prescribe a small minimum
-          !  value. Of course the "real" ccstat (used for radiation etc.)
-          !  should be put in a seperate array, however here ccstat is only used
-          !  in the Mb closure.
-
-          RCCSTAT(JL,JK) = 0.01_JPRB
-        ENDIF
-      ENDDO
-    ENDIF
-  ENDDO
   !*        7.4  Compute some fluxes used in the qt-variance budget in VDFMAIN.
   !*
-  DO JK=KLEV-1,1,-1
-    DO JL=KIDIA,KFDIA
-      
-      !-- calculate w'qt' at half levels --
-      PWQT(JL,JK) = PMFLX(JL,JK,3) * (PQTUH(JL,JK,3) - ZQTENH(JL,JK)) + &
-               & PMFLX(JL,JK,2) * (PQTUH(JL,JK,2) - ZQTENH(JL,JK))
-                 
-      !-- calculate w'qt'qt' at half levels --
-      PWQT2(JL,JK) =  PMFLX(JL,JK,3) * (PQTUH(JL,JK,3) - ZQTENH(JL,JK))**2._JPRB + &
-                  &  PMFLX(JL,JK,2) * (PQTUH(JL,JK,2) - ZQTENH(JL,JK))**2._JPRB
-
-    ENDDO !JL
-  ENDDO !JK
-
-
 
   !*        7.5  Mass flux limit according to CFL criterion
   !*              (reduce M profiles uniformly by maximum excess)
@@ -1253,69 +1147,18 @@ ENDIF
 
 
 
-  !*        7.6  Cloud-layer average moist updraft mass flux.
-  !*               (used in VDFEXCU for estimating entrainment-K at cumulus PBL top)  
-  DO JK=KLEV-1,1,-1
-    DO JL=KIDIA,KFDIA
-      !-- cloudy mass flux: use moist updraft M (depth average) --
-      IF ( ZQCUH(JL,JK,3)>0._JPRB .AND. PMFLX(JL,JK,3)>0._JPRB ) THEN  
-        ZMCLD(JL) = ZMCLD(JL) + PMFLX(JL,JK,3) * &
-                &     ZRG*( PGEOH(JL,JK-1) - PGEOH(JL,JK) )
-      ENDIF
-    ENDDO
-  ENDDO
-  
-  DO JL=KIDIA,KFDIA
-    IF (PZPTOP(JL,3)-PZPLCL(JL,3)>0._JPRB ) THEN  
-      PMCU(JL) = ZMFLXB(JL,3)
-    ENDIF
-    PEXTR2(JL,18) = PMCU(JL)
-  ENDDO
-
-
-    
-  !*        7.7  Scaling (see VDFEXCU)
-  !* 
-  ! In AROME NO SCALING!
-
-
 
 !     -----------------------------------------------------------------
 
 !*         8.     W-SCALE USED IN CLOUD VARIANCE DISSIPATION (VDFMAIN)
 !                 ----------------------------------------------------
 
-  DO JL=KIDIA,KFDIA
-    PWUAVG(JL) = ZWSTAR(JL)
-    
-    PEXTR2(JL,37) = PWUAVG(JL)
-    PEXTR2(JL,38) = SQRT ( ZWU2H(JL,KLEV-1,1) )
-  ENDDO
 
   !CGL fill this array at the end
   PFRACB = ZFRACB
 
 
   !---------------- some output ------------------------
-
-  DO JL=KIDIA,KFDIA
-
-    ! linear interpolation of buoyancy to compute half level mass flux buoyancy flux
-    DO JK=2,KLEV-1
-    DO JD = 2,KDRAFT
-       ZGRAD = (ZBUOF(JL,JK-1,JD) - ZBUOF(JL,JK,JD))/(PAPM1(JL,JK-1) - PAPM1(JL,JK))
-       ZBUOH(JL,JK-1,JD) = ZBUOF (JL,JK,JD) + ZGRAD * (PAPHM1(JL,JK-1) - PAPM1(JL,JK))
-    ENDDO
-    ENDDO
-
-    JK = KLEV-1
-    DO JD = 2,KDRAFT
-      ZBUOH(JL,JK,JD) = RG/PTM1(JL,JK) * &  !cstep for diagnostics
-         &            (PSLGUH (JL,JK,JD)/RCPD  * (1+RETV * PQTUH  (JL,JK,JD))-&
-         &             ZSLGENH (JL,JK) /RCPD  *  (1+RETV * ZQTENH (JL,JK)))  !assume no ql
-    ENDDO
-
-  ENDDO !JL
 
 IF (LHOOK) CALL DR_HOOK('VDFHGHTNHL',1,ZHOOK_HANDLE)
 

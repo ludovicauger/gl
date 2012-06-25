@@ -30,54 +30,35 @@ SUBROUTINE IOPACK(CDCONF)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
-!        David Dent                         *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      David Dent                         *ECMWF*
+!      Original : 88-08-02
 
 !     Modifications.
 !     --------------
-!        Original : 88-08-02
-!        Version 1: 92-04-06
-!        Modified 94-03-09 L.Labbe : CDCONF='V' read verification file (821)
-!        Modified 94-04-06 R. El Khatib Full-POS implementation
-!        Modified 94-05-10 M.Hamrud ( Move writing of restart files)
-!        Modified 94-07-28 J.N. Thepaut (IO on the increments : TL version of
-!                                        the incremental)
-!        Modified 94-10-27 J.N. Thepaut (Cleaning)
-!        Modified 95-07-21 A. Horanyi for ALADIN
-!        Modified 95-07-21 R. El Khatib Full-POS ALADIN
-!        Modified 95-12-20 J.N. Thepaut (introduction of Full Pos in incremental)
-!        Modified 96-09-25 F Ranier : CDCONF='V' read verification file (801)
-!        Modified 96-11    M.Janiskova (writing data for simpl.rad.scheme)
-!        Modified 97-08-04 G.Hello : read external files or traj (801)
-!        Modified 97-10-30 F.Veerse  (No call to WRTTL at DMN)
-!        Modified 97-05-23 L. Dragulanescu : ALADIN 3DVAR
-!        Modified 98-09-24 C. Fischer+C. Soci: read traj in core if NTRAJE=0
-!        Modified 98-10-14 R. El Khatib Full-POS Aladin extension zone
-!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
-!        Modified 99-01-11 R. El Khatib Remove wrsfpmio (old-fashionned) ;
-!                                       EZOBUF allocated/released here
-!                                       FPEZO2H called with CDCONF
-!                                       Simplify fullpos control
-!        Modified 00-08-09 Y.Tremolet   Cleaning
-!        K. YESSAD (10-2002): option lwrtcfou=T: allow to store a temporal
-!         average of transmission coefficients.
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-04-18 Move aladin fullpos computations into stepo.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Y.Seity      11-Jan-2008 add surfex output files (LLS)
-!        A.Alias      07-Aug-2009 modify LLA/LLR/LLS for surfex output files ('L'/'Q')
+!      K. YESSAD (10-2002): option lwrtcfou=T: allow to store a temporal
+!       average of transmission coefficients.
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 03-04-18 Move aladin fullpos computations into stepo.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Y.Seity      11-Jan-2008 add surfex output files (LLS)
+!      A.Alias      07-Aug-2009 modify LLA/LLR/LLS for surfex output files ('L'/'Q')
+!      K. Yessad: Sep 2010 : simplify organigramme.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LARPEGEF ,NCONF   ,NSTOP   ,LFDBOP  ,LELAM ,LWRTCFOU
+USE YOMCT0   , ONLY : LARPEGEF ,NCONF   ,NSTOP   ,LFDBOP  ,LELAM ,LWRTCFOU, &
+ & LGRBOP   ,LFPOS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVRTL  , ONLY : LTLINT
 USE YOMFPC   , ONLY : CFPFMT
 USE YOMMP    , ONLY : NOUTTYPE
 USE YOMSENS  , ONLY : NJROPT
 USE YOMVAR   , ONLY : LTRREF
+USE YOMDIM   , ONLY : NFLEVL
+USE YOMSP    , ONLY : SPA1
 
 !     ------------------------------------------------------------------
 
@@ -102,14 +83,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ecoptra.intfb.h"
 #include "rd801.intfb.h"
 #include "rdrinc.intfb.h"
-#include "suespe0.intfb.h"
 #include "suspe0.intfb.h"
 #include "wrhfp.intfb.h"
 #include "wrinc.intfb.h"
 #include "wrmlfp.intfb.h"
+#include "wrmlfpl.intfb.h"
 #include "wrmlpp.intfb.h"
 #include "wrmlppa.intfb.h"
-#include "wrmlppl.intfb.h"
+#include "wrmlpplg.intfb.h"
 #include "wrplfp.intfb.h"
 #include "wrpvlfp.intfb.h"
 #include "wrresf.intfb.h"
@@ -182,7 +163,7 @@ IF(LLV) THEN
         CALL ECOPTRA(CDCONF)
         CALL ADD3TO5
         CALL SUSPE0
-        CALL SUESPE0
+        SPA1(1:NFLEVL,1:2)=0.0_JPRB
       ENDIF
     ELSE
       CALL RD801
@@ -224,8 +205,12 @@ IF (LLA) THEN
 ENDIF
 
 IF (LLL) THEN
-  IF (.NOT.LARPEGEF) THEN
-    CALL WRMLPPL(CDCONF)
+  IF (.NOT.LARPEGEF .AND. LGRBOP) THEN
+    IF (LFPOS) THEN
+      CALL WRMLFPL(CDCONF)
+    ELSE
+      CALL WRMLPPLG(CDCONF)
+    ENDIF
   ELSE
     CALL ABOR1('IOPACK : CONFIGURATION ''L'' NOT EXPECTED')
   ENDIF

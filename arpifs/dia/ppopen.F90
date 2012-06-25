@@ -22,15 +22,15 @@ SUBROUTINE PPOPEN(CDLFN)
 
 !     Author.
 !     -------
-!        George Mozdzynski *ECMWF*
+!      George Mozdzynski *ECMWF*
+!      Original : 97-10-14 
 
 !     Modifications.
 !     --------------
-!       Original : 97-10-14 
-!       Modified : 00-12-08 G.Mozdzynski: MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!        P.Marguinaud  28-May-2010 Use SUMPIOH to test wether current proc
+!                                  will be doing IO
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -39,7 +39,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMMP    , ONLY : MYPROC   ,NSTROUT  ,NOUTTYPE
 USE YOMIO    , ONLY : NPPFILES ,LPPTSF   ,NPPBUFL  ,NPPBUFH  ,&
  & NPPBUFS  ,NPPBUF2  ,NPPBUFA  ,CPPLFN   ,NPPOUTTYPE  
-USE YOMCT0   , ONLY : CNMEXP
+USE YOMCT0   , ONLY : CNMEXP    ,NPROC
 USE YOMLUN   , ONLY : NULOUT
 USE MPL_MODULE
 
@@ -51,9 +51,11 @@ CHARACTER (LEN = 24) ::  CLFN
 INTEGER(KIND=JPIM) :: IBUF, IERR, IND, IOP, IU, J
 
 LOGICAL :: LLOPEN
+LOGICAL :: LLISIO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
+#include "sumpioh.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -61,7 +63,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('PPOPEN',0,ZHOOK_HANDLE)
 
-IF( MYPROC <= NSTROUT ) THEN
+CALL SUMPIOH(NPROC,NSTROUT,LDISIO=LLISIO,KMYPROC=MYPROC)
+
+IF( LLISIO ) THEN
 
 !     TRUNCATE FILENAME IF REQUIRED
 

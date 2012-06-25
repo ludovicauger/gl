@@ -5,16 +5,6 @@
  &  PTOTDFLUC,PTOTDFLUX,PTOTUFLUC,PTOTUFLUX,&
  &  PTAVEL,PTZ,PTBOUND,PFRAC,PSEMISS,PSEMISLW )  
 
-!     Reformatted for F90 by JJMorcrette, ECMWF, 980714
-!     Speed-up by D.Salmond, ECMWF, 9907
-!     Bug-fix by M.J. Iacono, AER, Inc., 9911
-!     Bug-fix by JJMorcrette, ECMWF, 991209 (RAT1, RAT2 initialization)
-!     Speed-up by D. Salmond, ECMWF, 9912
-!     Bug-fix by JJMorcrette, ECMWF, 0005 (extrapolation T<160K)
-!     Speed-up by D. Salmond, ECMWF, 000515
-!     McICA JJMorcrette       ECMWF, 20050110
-!        NEC           25-Oct-2007 Optimisations
-
 !-* This program calculates the upward fluxes, downward fluxes,
 !   and heating rates for an arbitrary atmosphere.  The input to
 !   this program is the atmospheric profile and all Planck function
@@ -24,6 +14,15 @@
 !   Consistent with McICA, cloud fraction is only 0 or 1 and the routine has 
 !   been cleaned of all calculations related to partial cloud cover.
 
+!     AUTHOR.
+!     -------
+!      JJMorcrette, ECMWF
+
+!     MODIFICATIONS.
+!     --------------
+!      McICA JJMorcrette       ECMWF, 20050110
+!      NEC           25-Oct-2007 Optimisations
+! ---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -33,8 +32,6 @@ USE YOERRTAB , ONLY : BPADE
 USE YOERRTWN , ONLY : TOTPLNK  ,DELWAVE
 USE YOERRTFTR, ONLY : NGB
 USE YOMJFH   , ONLY : N_VMASS
-
-
 USE YOMDIM , ONLY : NFLEVG
 
 IMPLICIT NONE
@@ -44,13 +41,11 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOLS
-
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDFRAC(KIDIA:KFDIA,KCOLS,NFLEVG) ! Cloud fraction
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAUCLD(KIDIA:KFDIA,NFLEVG,KCOLS) ! Spectral optical thickness
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PABSS1(KIDIA:KFDIA,JPGPT*NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POD(JPGPT,NFLEVG,KIDIA:KFDIA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAUSF1(KIDIA:KFDIA,JPGPT*NFLEVG) 
-
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTOTDFLUC(KIDIA:KFDIA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTOTDFLUX(KIDIA:KFDIA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTOTUFLUC(KIDIA:KFDIA,0:NFLEVG) 
@@ -61,9 +56,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTBOUND(KIDIA:KFDIA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRAC(KIDIA:KFDIA,JPGPT,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSEMISS(KIDIA:KFDIA,JPBAND) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSEMISLW(KIDIA:KFDIA) 
-!- from PROFILE             
-!- from SP             
-!- from SURFACE             
+
+! ---------------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: INDLAY(KIDIA:KFDIA,NFLEVG),INDLEV(KIDIA:KFDIA,0:NFLEVG)
 
 REAL(KIND=JPRB) :: ZBBU1(KIDIA:KFDIA,JPGPT*NFLEVG),ZBBUTOT1(KIDIA:KFDIA,JPGPT*NFLEVG)

@@ -1,13 +1,11 @@
 !     ########################
       MODULE MODI_PACK_PGD
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PACK_PGD(HPROGRAM, HSURF,              &
-                          HGRID,  PGRID_PAR,            &
-                          OCOVER, PCOVER, PZS,          &
-                          PLAT, PLON, PMESH_SIZE, PDIR  )
+                           HGRID,  PGRID_PAR,            &
+                           OCOVER, PCOVER, PZS,          &
+                           PLAT, PLON, PMESH_SIZE, PDIR  ) 
       
 !
 CHARACTER(LEN=6),        INTENT(IN) :: HPROGRAM  ! Type of program
@@ -30,11 +28,9 @@ END MODULE MODI_PACK_PGD
 !
 !     ##############################################################
       SUBROUTINE PACK_PGD(HPROGRAM, HSURF,                 &
-                          HGRID,  PGRID_PAR,               &
-                          OCOVER, PCOVER, PZS,             &
-                          PLAT, PLON, PMESH_SIZE, PDIR     )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                           HGRID,  PGRID_PAR,               &
+                           OCOVER, PCOVER, PZS,             &
+                           PLAT, PLON, PMESH_SIZE, PDIR     ) 
 !     ##############################################################
 !
 !!**** *PACK_PGD* packs ISBA physiographic fields from all surface points to ISBA points
@@ -82,6 +78,9 @@ USE MODI_PACK_SAME_RANK
 USE MODI_PACK_GRID
 USE MODI_LATLON_GRID
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -113,10 +112,10 @@ REAL,    DIMENSION(SIZE(PLAT)) :: ZDIR
 REAL, DIMENSION(NL,JPCOVER)    :: ZCOVER ! cover  on all surface points
 LOGICAL, DIMENSION(JPCOVER)    :: GCOVER ! list of existing cover
 REAL, DIMENSION(NL)            :: ZZS    ! zs     on all surface points
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PACK_PGD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PACK_PGD:PACK_PGD',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*    1.      Number of points and packing
@@ -165,8 +164,8 @@ CALL PACK_SAME_RANK(IMASK,ZZS(:),PZS(:))
 !-------------------------------------------------------------------------------
 !
 DEALLOCATE(IMASK)
+IF (LHOOK) CALL DR_HOOK('MODI_PACK_PGD:PACK_PGD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PACK_PGD',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_PGD

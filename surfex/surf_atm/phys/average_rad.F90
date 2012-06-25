@@ -1,6 +1,4 @@
 MODULE MODI_AVERAGE_RAD
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -8,8 +6,8 @@ INTERFACE
 !
 !
       SUBROUTINE AVERAGE_RAD(PFRAC_TILE,                                &
-                 PDIR_ALB_TILE, PSCA_ALB_TILE, PEMIS_TILE, PTRAD_TILE,  &
-                 PDIR_ALB, PSCA_ALB, PEMIS, PTRAD                       )
+                  PDIR_ALB_TILE, PSCA_ALB_TILE, PEMIS_TILE, PTRAD_TILE,  &
+                  PDIR_ALB, PSCA_ALB, PEMIS, PTRAD                       ) 
 !
 !
 !*      0.1    declarations of arguments
@@ -34,10 +32,8 @@ END INTERFACE
 END MODULE MODI_AVERAGE_RAD
 !     #################################################################
       SUBROUTINE AVERAGE_RAD(PFRAC_TILE,                              &
-                 PDIR_ALB_TILE, PSCA_ALB_TILE, PEMIS_TILE, PTRAD_TILE,  &
-                 PDIR_ALB, PSCA_ALB, PEMIS, PTRAD                       )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                  PDIR_ALB_TILE, PSCA_ALB_TILE, PEMIS_TILE, PTRAD_TILE,  &
+                  PDIR_ALB, PSCA_ALB, PEMIS, PTRAD                       ) 
 !     #################################################################
 !
 !
@@ -80,6 +76,9 @@ END MODULE MODI_AVERAGE_RAD
 !
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -104,6 +103,7 @@ REAL, DIMENSION(:),     INTENT(OUT):: PTRAD         ! surface radiative temp.
 INTEGER :: JSWB ! loop counter on number of SW spectral bands
 INTEGER :: JTILE! loop counter on tiles
 REAL, PARAMETER    :: ZEPS = 1.E-10
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !       1.     Grid-Box average surface temperatures, radiative properties
@@ -111,8 +111,7 @@ REAL, PARAMETER    :: ZEPS = 1.E-10
 !
 ! albedo:
 ! 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('AVERAGE_RAD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_AVERAGE_RAD:AVERAGE_RAD',0,ZHOOK_HANDLE)
 PDIR_ALB   (:,:) = 0.
 PSCA_ALB   (:,:) = 0.
 !
@@ -142,8 +141,8 @@ DO JTILE = 1, SIZE(PEMIS_TILE,2)
 END DO
 
 PTRAD(:) = ( PTRAD(:) / MAX(PEMIS(:),ZEPS) )**0.25
+IF (LHOOK) CALL DR_HOOK('MODI_AVERAGE_RAD:AVERAGE_RAD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('AVERAGE_RAD',1,ZHOOK_HANDLE)
 END SUBROUTINE AVERAGE_RAD

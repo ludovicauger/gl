@@ -49,17 +49,14 @@ SUBROUTINE SW1SAD &
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 96-10-21
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 96-10-21
-!        Modified : 99-05-17 M.Janiskova - code correction
-!                 2000-02-24 M.Janiskova - adopted for revised aerosols
-!                                          as in sw1s
-!                 2002-05-07 M.Janiskova - adopted for 6 spectral intervals
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!                 2008-03-18 M.Janiskova - code optimization
+!      2002-05-07 M.Janiskova - adopted for 6 spectral intervals
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      2008-03-18 M.Janiskova - code optimization
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -110,14 +107,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFD(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFU(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCD(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCU(KLON,KLEV+1) 
-!     ------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !     ------------------------------------------------------------------
-
-!              ------------
 
 INTEGER(KIND=JPIM) :: IIND(6)
 

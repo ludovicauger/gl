@@ -11,7 +11,7 @@ SUBROUTINE SUPHY2(KULOUT)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUPHY2(KULOUT)
+!        *CALL* *SUPHY2(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -34,29 +34,20 @@ SUBROUTINE SUPHY2(KULOUT)
 
 !     Author.
 !     -------
-!        J.-F. Geleyn .
-!        Original : 90-9-1
+!      J.-F. Geleyn .
+!      Original : 90-9-1
 
 !     Modifications.
 !     --------------
-!        R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!        J.-F. Geleyn : 93-08-19 New cloudiness diagnostics.
-!        J.-F. Geleyn : 95-04-10 Anti-fibril. Girard-Delage.
-!        P. Marquet   : 97-02-18 Value of VETAF=VAH/VP00+VBH.
-!        J.M. Piriou  : 97-04-17 XMULAF default value.
-!        E. Bazile    : 98-03-10 Introduce XMUCVPP.
-!        W. Owcarz    : 2000-03-27 Set a default value for TSPHY
-!        R. EL Khatib : 2000-06-13 RIPBLC
-!        R. EL Khatib : 2000-08-21 Turbulent gusts setup
-!        J.M. Piriou  : 2002-01-10 set default values to operational ones.
-!        Modified by R. EL Khatib : 02-03-29 Control XMULAF<0 ; add LMULAF
-!        Modified by D. Banciu    : 02-12-09 Introduction of XDAMP
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        E. Bazile    : 07-05-07 Allowed  XMULAF>=1 for TKE (LECT)
-!        F. Bouyssel  : 07-05-07 Remove control on XMULAF>0
-!        S. Riette    : 2009-03-25 HTKERAF is added
-!        E. Bazile    : 2009-07-20 LRAFTKE is added
-!        K. Yessad (Jan 2010): remove useless variables.
+!      J.M. Piriou  : 2002-01-10 set default values to operational ones.
+!      Modified by R. EL Khatib : 02-03-29 Control XMULAF<0 ; add LMULAF
+!      Modified by D. Banciu    : 02-12-09 Introduction of XDAMP
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      E. Bazile    : 07-05-07 Allowed  XMULAF>=1 for TKE (LECT)
+!      F. Bouyssel  : 07-05-07 Remove control on XMULAF>0
+!      S. Riette    : 2009-03-25 HTKERAF is added
+!      E. Bazile    : 2009-07-20 LRAFTKE is added
+!      K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -314,6 +314,7 @@ write(BATOUT,206) itdatdeb(:)
 OPEN (UNIT=BATNAM,FILE='namelist_rgb',STATUS='OLD',FORM='FORMATTED',IOSTAT=ierr)
 IF ( ierr.NE.0) THEN
   WRITE(BATOUT,*) 'BATOR_DECODGRIB:  ERROR , namelist_rgb file can not been opened'
+  IF (LHOOK) CALL DR_HOOK('BATOR_LGRIB_SEV',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 NMODEDES = -1

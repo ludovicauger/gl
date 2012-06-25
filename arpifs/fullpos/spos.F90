@@ -34,21 +34,19 @@ SUBROUTINE SPOS
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!       Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
-!       Modified : 97-06-09 K. YESSAD  - A-parallelisation, F90 rewriting.
-!       R. El Khatib : 00-08-18 derived types
-!       R. El Khatib : 01-04-10 Enable post-processing of filtered spectra + cleaning
-!       R. El Khatib : 01-08-07 Pruning options
-!       R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!       R. El Khatib : 03-04-17 Fullpos improvemnts
-!       R. El Khatib : 03-08-26 LFPMAT (bugfix)
-!       M.Hamrud     : 01-Oct-2003 CY28 Cleaning
-!       F. Taillefer : 06-04-01 called by ALADIN too (instead of ESPOS)
+!      R. El Khatib : 01-04-10 Enable post-processing of filtered spectra + cleaning
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      R. El Khatib : 03-08-26 LFPMAT (bugfix)
+!      M.Hamrud     : 01-Oct-2003 CY28 Cleaning
+!      F. Taillefer : 06-04-01 called by ALADIN too (instead of ESPOS)
+!      K. Yessad    : Nov 2010 new treatment for stretched geometry.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -59,10 +57,12 @@ USE YOMDIM   , ONLY : NSMAX    ,NUMP     ,NSPEC2
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,RLAPIN
 USE YOMFPSP  , ONLY : SPBFP
 USE YOMFPDIM , ONLY : NFPSPD
-USE YOMFPF   , ONLY : LFPFIL   ,RFPFIL   ,LFPMAT   ,RFPMAT   ,RFPEXPC
+USE YOMFPF   , ONLY : LFPFIL   ,RFPFIL   ,LFPMAT   ,RFPMAT   ,RFPEXPC  ,LSTRFPF
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
 USE YOMFPC   , ONLY : NFPDOM
 USE YOMCT0   , ONLY : LELAM
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -85,6 +85,8 @@ LOGICAL :: LLPSIKHI
 REAL(KIND=JPRB) :: ZB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "mxmaop.h"
 END INTERFACE
@@ -92,10 +94,12 @@ END INTERFACE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SPOS',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !*       1.    COMPUTATIONS FOR NON-DILATED OR NON-STRETCHED FIELDS
 !              ----------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SPOS',0,ZHOOK_HANDLE)
 IFPSPB=SIZE(SPBFP,DIM=1)
 
 ISPB=1
@@ -131,7 +135,7 @@ DO J=1,NFPOSDYN
             ENDDO
           CASE (3)
             IDOM=QFPTYPE%IDMP(JDOM,JL,IJ)
-            IF ((.NOT.LFPMAT).AND.LFPFIL(IDOM)) THEN
+            IF ((.NOT.(LFPMAT.OR.LSTRFPF)).AND.LFPFIL(IDOM)) THEN
               IF (LELAM) THEN
                 SPBFP(ISPB,:)=SPBFP(ISPB,:)*RFPFIL(:,IDOM)
               ELSE
@@ -151,10 +155,12 @@ DO J=1,NFPOSDYN
 ENDDO
 IF (ISPB-1 /= IFPSPB) CALL ABOR1('SPOS:INTERNAL ERROR IN ISPB')
 
+!     ------------------------------------------------------------------
+
 !*       2.    COMPUTATIONS FOR DILATED STRETCHED FIELDS
 !              -----------------------------------------
 
-IF (LFPMAT .AND. ANY(LFPFIL)) THEN
+IF ((LFPMAT.OR.LSTRFPF) .AND. ANY(LFPFIL)) THEN
 
   ISM=1
   DO JMLOC=1,NUMP
@@ -241,5 +247,6 @@ IF (LFPMAT .AND. ANY(LFPFIL)) THEN
 
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE SPOS

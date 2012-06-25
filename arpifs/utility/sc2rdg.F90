@@ -24,25 +24,23 @@ SUBROUTINE SC2RDG (YD_PGPBUF,KJUMP,KSTA,KEND,PGP,KFSTA,KFEND,KPROMA)
 !     Method.
 !     -------
 
-!     Externals. MIOREAD - read routine from MIO package
+!     Externals.
 !     ----------
 
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
-!        MIO documentation
 
 !     Author.
 !     -------
-!        Mats Hamrud  *ECMWF*
+!      Mats Hamrud  *ECMWF*
+!      Original : 92-08-01
 
 !     Modifications.
 !     --------------
-!        Original : 92-08-01
-!        M Fisher : 99-11-10  -  introduced the gridpoint_buffer type
-!        G Mozdzynski : 02-03-19 - support KFSTA, KFEND
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      G Mozdzynski : 02-03-19 - support KFSTA, KFEND
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,7 +59,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGP(NPROMA,YD_PGPBUF%IFIELDS)
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KFSTA 
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KFEND 
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KPROMA 
-! === END OF INTERFACE BLOCK ===
 
 INTEGER(KIND=JPIM) :: IBLOCKS, IJUMP, IPCKUNIT, ISTA, IWORDS, JF, J,&
  & ISTAGPB,II,I1,I2,IPROMA
@@ -71,11 +68,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "emptb.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SC2RDG',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    READ IN GRIDPOINT ARRAY.
 !              ------------------------
-
-IF (LHOOK) CALL DR_HOOK('SC2RDG',0,ZHOOK_HANDLE)
 
 IF(PRESENT(KPROMA))THEN
   IPROMA=KPROMA

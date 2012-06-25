@@ -30,19 +30,10 @@ SUBROUTINE OBADAT
 
 !**   MODIFICATIONS
 !     -------------
-
-!        D. VASILJEVIC 23/05/91 : INTRODUCTION OF PROPER TIME SLOTS
-!        H. JARVINEN   20/09/95 : NEW CMA- FILE FORMAT
-!        M. HAMRUD     20/09/95 : NEW CMA- FILE FORMAT
-!        Ph. Caille    10/03/96 : CANARI adaptation to CMA file new format
-!        H. JARVINEN   15/07/96 : INTRODUCE SSM/I DATA
-!        S. Saarinen   14/11/97 : Support for the new CMA I/O-library
-!        H. Jarvinen   14/01/98 : Support re-running IFS with used CMA
-!        E. Gerard     05/05/99 : LSSPASS can be .FALSE.
-!        S. Saarinen   19/06/02 : Call a new routine SUOBSADDR
-!        N. Bormann    23/12/04 : RARAD becomes LIMB
-!        C. Payan      13/04/07 : LMKCMARPL 2D array
-!        K. Yessad (Jan 2010): remove useless variables.
+!      S. Saarinen   19/06/02 : Call a new routine SUOBSADDR
+!      N. Bormann    23/12/04 : RARAD becomes LIMB
+!      C. Payan      13/04/07 : LMKCMARPL 2D array
+!      K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

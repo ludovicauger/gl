@@ -1,7 +1,5 @@
 !################
 MODULE MODI_BILIN
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################
 !
 INTERFACE
@@ -26,8 +24,6 @@ END MODULE MODI_BILIN
 !
 !     #########################################################################
      SUBROUTINE BILIN (KLUOUT,PX1,PY1,PFIELD1,PX2,PY2,PFIELD2,OINTERP)
-     USE PARKIND1, ONLY : JPRB
-     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################################################
 !
 !!****  *BILINEAR * - subroutine to interpolate surface FIELD
@@ -109,6 +105,9 @@ USE MODI_HOR_EXTRAPOL_SURF
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of dummy arguments :
@@ -155,10 +154,10 @@ INTEGER                              :: IIN       ! loop counter on all input po
 INTEGER                              :: JL        ! grid 2 index
 !
 REAL                                 :: ZEPS=1.E-3
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('BILIN',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_BILIN:BILIN',0,ZHOOK_HANDLE)
 IIU=SIZE(PFIELD1,1)
 IJU=SIZE(PFIELD1,2)
 !
@@ -187,7 +186,7 @@ ALLOCATE(ZFIELD_X(IIU+1,IJU))
 !               -------------
 !
 ZFIELD_X(2:IIU  ,:) =  (ZW_FIELD(1:IIU-1,:)+ZW_FIELD(2:IIU,:))  &
-                  / MAX(ZW      (1:IIU-1,:)+ZW      (2:IIU,:),ZEPS)
+                   / MAX(ZW      (1:IIU-1,:)+ZW      (2:IIU,:),ZEPS) 
 ZFIELD_X(1      ,:) =         ZW_FIELD(1  ,:)
 ZFIELD_X(  IIU+1,:) =         ZW_FIELD(IIU,:)
 !
@@ -213,7 +212,7 @@ ALLOCATE(ZFIELD_Y(IIU,IJU+1))
 !               -------------
 !
 ZFIELD_Y(:,2:IJU  ) =  (ZW_FIELD(:,1:IJU-1)+ZW_FIELD(:,2:IJU)) &
-                  / MAX(ZW      (:,1:IJU-1)+ZW      (:,2:IJU),ZEPS)
+                   / MAX(ZW      (:,1:IJU-1)+ZW      (:,2:IJU),ZEPS) 
 ZFIELD_Y(:,1      ) =       ZW_FIELD(:,1      )
 ZFIELD_Y(:,  IJU+1) =       ZW_FIELD(:,  IJU  )
 !
@@ -239,33 +238,33 @@ ALLOCATE(ZFIELD_XY(IIU+1,IJU+1))
 !               -------------
 !
 ZFIELD_XY(2:IIU  ,2:IJU  ) =  (  ZW_FIELD(1:IIU-1,1:IJU-1)   &
-                               + ZW_FIELD(1:IIU-1,2:IJU  )   &
-                               + ZW_FIELD(2:IIU  ,1:IJU-1)   &
-                               + ZW_FIELD(2:IIU  ,2:IJU  ) ) &
-                         / MAX(  ZW      (1:IIU-1,1:IJU-1)   &
-                               + ZW      (1:IIU-1,2:IJU  )   &
-                               + ZW      (2:IIU  ,1:IJU-1)   &
-                               + ZW      (2:IIU  ,2:IJU  ) , ZEPS)
+                                + ZW_FIELD(1:IIU-1,2:IJU  )   &
+                                + ZW_FIELD(2:IIU  ,1:IJU-1)   &
+                                + ZW_FIELD(2:IIU  ,2:IJU  ) ) &
+                          / MAX(  ZW      (1:IIU-1,1:IJU-1)   &
+                                + ZW      (1:IIU-1,2:IJU  )   &
+                                + ZW      (2:IIU  ,1:IJU-1)   &
+                                + ZW      (2:IIU  ,2:IJU  ) , ZEPS) 
 !
 ZFIELD_XY(1      ,2:IJU  ) = (  ZW_FIELD(1       ,1:IJU-1)   &
-                              + ZW_FIELD(1       ,2:IJU  ) ) &
-                        / MAX(  ZW      (1       ,1:IJU-1)   &
-                              + ZW      (1       ,2:IJU  ) , ZEPS)
+                               + ZW_FIELD(1       ,2:IJU  ) ) &
+                         / MAX(  ZW      (1       ,1:IJU-1)   &
+                               + ZW      (1       ,2:IJU  ) , ZEPS) 
 !
 ZFIELD_XY(  IIU+1,2:IJU  ) = (  ZW_FIELD(IIU     ,1:IJU-1)   &
-                              + ZW_FIELD(IIU     ,2:IJU  ) ) &
-                        / MAX(  ZW      (IIU     ,1:IJU-1)   &
-                              + ZW      (IIU     ,2:IJU  ) , ZEPS)
+                               + ZW_FIELD(IIU     ,2:IJU  ) ) &
+                         / MAX(  ZW      (IIU     ,1:IJU-1)   &
+                               + ZW      (IIU     ,2:IJU  ) , ZEPS) 
 !
 ZFIELD_XY(2:IIU  ,1      ) = (   ZW_FIELD(1:IIU-1,1      )   &
-                               + ZW_FIELD(2:IIU  ,1      ) ) &
-                        / MAX(   ZW      (1:IIU-1,1      )   &
-                               + ZW      (2:IIU  ,1      ) , ZEPS)
+                                + ZW_FIELD(2:IIU  ,1      ) ) &
+                         / MAX(   ZW      (1:IIU-1,1      )   &
+                                + ZW      (2:IIU  ,1      ) , ZEPS) 
 !
 ZFIELD_XY(2:IIU  ,IJU+1  ) = (   ZW_FIELD(1:IIU-1,IJU    )   &
-                               + ZW_FIELD(2:IIU  ,IJU    ) ) &
-                        / MAX(   ZW      (1:IIU-1,IJU    )   &
-                               + ZW      (2:IIU  ,IJU    ) , ZEPS)
+                                + ZW_FIELD(2:IIU  ,IJU    ) ) &
+                         / MAX(   ZW      (1:IIU-1,IJU    )   &
+                                + ZW      (2:IIU  ,IJU    ) , ZEPS) 
 !
 ZFIELD_XY(1      ,1      ) =       (   PFIELD1(1      ,1      ) )
 ZFIELD_XY(IIU+1  ,1      ) =       (   PFIELD1(IIU    ,1      ) )
@@ -349,16 +348,16 @@ DO JL=1,SIZE(PFIELD2,1)
 !* interpolation
 !
   IF(PFIELD1(JI,JJ) /= XUNDEF)                       &
-     PFIELD2(JL) =                                   &
-          ZC1_Y * (   ZC1_X * ZFIELD_XY(JI  ,JJ  )   &
-                    + ZC2_X * ZFIELD_Y (JI  ,JJ  )   &
-                    + ZC3_X * ZFIELD_XY(JI+1,JJ  ) ) &
-        + ZC2_Y * (   ZC1_X * ZFIELD_X (JI  ,JJ  )   &
-                    + ZC2_X * PFIELD1  (JI  ,JJ  )   &
-                    + ZC3_X * ZFIELD_X (JI+1,JJ  ) ) &
-        + ZC3_Y * (   ZC1_X * ZFIELD_XY(JI  ,JJ+1)   &
-                    + ZC2_X * ZFIELD_Y (JI  ,JJ+1)   &
-                    + ZC3_X * ZFIELD_XY(JI+1,JJ+1) )
+      PFIELD2(JL) =                                   &
+           ZC1_Y * (   ZC1_X * ZFIELD_XY(JI  ,JJ  )   &
+                     + ZC2_X * ZFIELD_Y (JI  ,JJ  )   &
+                     + ZC3_X * ZFIELD_XY(JI+1,JJ  ) ) &
+         + ZC2_Y * (   ZC1_X * ZFIELD_X (JI  ,JJ  )   &
+                     + ZC2_X * PFIELD1  (JI  ,JJ  )   &
+                     + ZC3_X * ZFIELD_X (JI+1,JJ  ) ) &
+         + ZC3_Y * (   ZC1_X * ZFIELD_XY(JI  ,JJ+1)   &
+                     + ZC2_X * ZFIELD_Y (JI  ,JJ+1)   &
+                     + ZC3_X * ZFIELD_XY(JI+1,JJ+1) ) 
 
 END DO
 !
@@ -380,16 +379,12 @@ WHERE(ABS(PFIELD2-XUNDEF)<1.E-6) PFIELD2=XUNDEF
 !           ---------------------------------------------------
 !
 !* no missing point
-IF (COUNT(PFIELD2(:)==XUNDEF .AND. OINTERP(:))==0)  THEN 
-  IF (LHOOK) CALL DR_HOOK('BILIN',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (COUNT(PFIELD2(:)==XUNDEF .AND. OINTERP(:))==0 .AND. LHOOK) CALL DR_HOOK('MODI_BILIN:BILIN',1,ZHOOK_HANDLE)
+IF (COUNT(PFIELD2(:)==XUNDEF .AND. OINTERP(:))==0) RETURN
 !
 !* no data point
-IF (COUNT(PFIELD1(:,:)/=XUNDEF)==0)  THEN 
-  IF (LHOOK) CALL DR_HOOK('BILIN',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (COUNT(PFIELD1(:,:)/=XUNDEF)==0 .AND. LHOOK) CALL DR_HOOK('MODI_BILIN:BILIN',1,ZHOOK_HANDLE)
+IF (COUNT(PFIELD1(:,:)/=XUNDEF)==0) RETURN
 !
 WRITE(KLUOUT,*) ' Remaining horizontal extrapolations'
 WRITE(KLUOUT,*) ' Total number of input data     : ',COUNT(PFIELD1(:,:)/=XUNDEF)
@@ -415,7 +410,7 @@ CALL HOR_EXTRAPOL_SURF(KLUOUT,'XY  ',ZY1,ZX1,ZFIELD1,PY2,PX2,PFIELD2,OINTERP)
 DEALLOCATE(ZX1)
 DEALLOCATE(ZY1)
 DEALLOCATE(ZFIELD1)
+IF (LHOOK) CALL DR_HOOK('MODI_BILIN:BILIN',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('BILIN',1,ZHOOK_HANDLE)
 END SUBROUTINE BILIN

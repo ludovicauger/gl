@@ -22,25 +22,15 @@ SUBROUTINE RTSETUP
 
 !     MODIFICATIONS
 !     -------------
-!     Erik Andersson : 920304 - DOCTORize and multi-task.
-!     Erik Andersson : 920818 - New version of RT-code
-!     Erik Andersson : 921216 - Remove regression extrapolation
-!     Erik Andersson : 930226 - Put regression extrapolation back as an option
-!     Roger Saunders : 961021 - Modified call to RTTVI                         
-!     Erik Andersson : 970220 - F90, simplify.
-!     Erik Andersson : 971125 - Introduce OZONE climatology.
-!     Roger Saunders : 981019 - Changed RTTVi interface
-!     F. Chevallier  : 000425 - Allow HIRS channels 16-19 computation
 !     G Kelly        : 031123 - Allow for rttov 8                               
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     N Bormann      : 060217 - METOP (except IASI)
 !     A Collard      : 061109 - Add IASI.  Allow setup of a subset of channels
 !     C O'Dell       : 150107 - Multiple Sensors for 1D-Var
 !     A Geer         : 140408 - Multiple sensors for 4D-Var
 !     N Bormann      : 070808 - RTTOV9
 !     V Guidard      : 070223 - Add IASI (after A Collard)
-!     N Bormann      : 081002 - Attempt to remove awful hardcoding of 
-!                               max channel numbers
+!     N Bormann      : 081002 - Attempt to remove awful hardcoding of max channel numbers
 !     V Guidard   02-Mar-2010 - Clean up AIRS neural network
 !     ------------------------------------------------------------------
 

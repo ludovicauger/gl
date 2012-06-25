@@ -37,14 +37,13 @@ SUBROUTINE STOCHADIATEN (KIDIA,KFDIA,KLON,KLEV,&
 
 !     AUTHOR.
 !     -------
-!     98-01-01 R Buizza-L Isaksen-M Miller
+!      98-01-01 R Buizza-L Isaksen-M Miller
 
 !     MODIFICATIONS.
 !     --------------
-!     98-06-01 R Buizza-C Jakob: supersaturation check
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Leutbecher  11-Feb-2009: spectral stochastic diabatic tendency scheme
-!        M.Leutbecher  18-Dec-2009: revised stochastic tendency scheme moved to sppten
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Leutbecher  11-Feb-2009: spectral stochastic diabatic tendency scheme
+!      M.Leutbecher  18-Dec-2009: revised stochastic tendency scheme moved to sppten
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

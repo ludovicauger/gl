@@ -44,16 +44,13 @@ SUBROUTINE RADACT &
 
 !     AUTHOR.
 !     -------
-!     J.-J. MORCRETTE  E.C.M.W.F.    91/03/15
+!      J.-J. MORCRETTE  E.C.M.W.F.    91/03/15
 
 !     MODIFICATIONS.
 !     --------------
-!     J.-J. MORCRETTE  E.C.M.W.F.    93/03/15   OPERATIONAL CLIMATOLOGY
-!     JJMorcrette 98-12-21 GISS volcanic aerosol climatology
-!     JJMorcrette 99-09    monthly climatology of tropospheric aerosols
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     JJMorcrette 20080206 revised use of GISS history of volcanic aerosols
-!     JJMorcrette 20080325 RH effect on new SO4 aerosol
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      JJMorcrette 20080206 revised use of GISS history of volcanic aerosols
+!      JJMorcrette 20080325 RH effect on new SO4 aerosol
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -95,15 +92,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KDLONP2,KLEV), PQS(KDLONP2,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PECPO3(KDLONP2,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAER(KDLON,6,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POZON(KDLON,KLEV) 
-!     -----------------------------------------------------------------
-
-!*       0.1   ARGUMENTS.
-!              ----------
 
 !     -----------------------------------------------------------------
-
-!*       0.2   LOCAL ARRAYS.
-!              -------------
 
 INTEGER(KIND=JPIM) :: IINLA1(KDLON), IINLA2(KDLON)
 INTEGER(KIND=JPIM) :: IINLO1(KDLON), IINLO2(KDLON)

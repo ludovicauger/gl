@@ -22,9 +22,7 @@ USE OML_MOD, ONLY : OML_SET_LOCK, OML_UNSET_LOCK
 !       INTERFACE.
 !      ------------
 
-!          CALL BIASCOR_ERA40 (LBC,NST,SPP,ST,STNBC,
-!     X                  CIDENT,IM,ID,IH,RLAT,RLON,IRSTYP,
-!     X                  IMISS,RMISS)
+!          CALL BIASCOR_ERA40(...)
 
 !        INPUT
 !         NST       NUMBER OF LEVELS (4 BYTE INTEGER)
@@ -75,20 +73,12 @@ USE OML_MOD, ONLY : OML_SET_LOCK, OML_UNSET_LOCK
 
 !       AUTHOR.
 !      ---------
-
 !        B. NORRIS       JULY  1991   APPLY CORRECTIONS TO AOF
 
 !       MODIFICATIONS.
 !      ----------------
-
-!        M. DRAGOSAVAC   APRIL 1993   IMPLEMENT IN PRE-PROCESSING
-!        B. NORRIS       JULY  1998   INTERFACE TO DATA ASSIMILATION
-!        K. ONOGI        MARCH 2000   MODIFIED FOR ERA-40
-!        K. ONOGI      OCTOBER 2000   MAKE NUMBER OF B.COR. CATEGORIES 8 TO 4
-!                                     AS SAME AS THE CORRECTION TABLE
-!        S. SAARINEN  NOVEMBER 2000   CLEANING UP PLUS IMPLICIT NONE
 !        M. Hamrud      01-Oct-2003   CY28 Cleaning
-!      L. Haimberger  NOVEMBER 2004   Allow use of tables from  radiosonde homogenization 
+!        L. Haimberger  NOVEMBER 2004   Allow use of tables from  radiosonde homogenization 
 !                                    (see ERA-40 Project report series 23)
 !        S. SAARINEN       MAY 2005   Removed standalone SAVE-stmt to allow Dr.Hook
 !-------------------------------------------------------------------

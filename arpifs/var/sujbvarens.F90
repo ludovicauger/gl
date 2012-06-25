@@ -13,6 +13,7 @@ SUBROUTINE SUJBVARENS
 !     --------------
 !      Original   09-
 !      Modified   09-11-25 S.Martinez - Fix norms violations
+!      Modified   11-01-06 L.Berre    - cleaning (e.g. use of IPTJBPS)
 
 !     ------------------------------------------------------------------
 
@@ -40,9 +41,9 @@ USE MPL_MODULE
  
 IMPLICIT NONE
  
-INTEGER(KIND=JPIM) :: j, j1, j2, JFIELD, JLEV, INM, IG, IM, JN, JFIE, &
-& IPTJB, ifl, jmember, jdate, infcdiffs, IGPBLKS, IOMASTER, JMLOC, JIR, IPTJBVO, IPTJBT,&
-& ITRUNC_PS
+INTEGER(KIND=JPIM) :: j, j2, JFIELD, JLEV, INM, IG, IM, JN, JFIE, &
+& IPTJB, jmember, jdate, IGPBLKS, IOMASTER, JMLOC, JIR, IPTJBVO, IPTJBT,&
+& IPTJBPS, ITRUNC_PS
 INTEGER(KIND=JPIM),ALLOCATABLE :: ITRUNC(:,:),ITRUNC_MODEL(:,:)
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: IVSETSC2(:)
@@ -59,7 +60,7 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZTRUNC_MODEL(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZPS(:),ZPSTD(:),ZPSSOURCE(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZFILT(:)
 REAL(KIND=JPRB) :: ZPREF
-REAL(KIND=JPRB) :: ZPA2JB(NSPEC2,NS2D)
+!REAL(KIND=JPRB) :: ZPA2JB(NSPEC2,NS2D)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
  CHARACTER (LEN = 16) ::  clfile
@@ -91,20 +92,18 @@ IF (LHOOK) CALL DR_HOOK('SUJBVARENS',0,ZHOOK_HANDLE)
 
 !       Allocate memory to store the vectors
 
-INFCDIFFS = N_BGMEMBERS-1
-
-ALLOCATE (ZSP3MEM_epsilon(NFLEVL,NSPEC2,NS3D,INFCDIFFS))
-ALLOCATE (ZSP2MEM_epsilon(NSPEC2,NS2D,INFCDIFFS))
+ALLOCATE (ZSP3MEM_epsilon(NFLEVL,NSPEC2,NS3D,N_BGMEMBERS))
+ALLOCATE (ZSP2MEM_epsilon(NSPEC2,NS2D,N_BGMEMBERS))
 
 ALLOCATE (ZSP3MEAN(NFLEVL,NSPEC2,NS3D))
 ALLOCATE (ZSP2MEAN(NSPEC2,NS2D))
 
 IGPBLKS=(NGPTOT-1)/NPROMA+1
 
-ALLOCATE(ZSP2MEMR_epsilon(NS2D,NSPEC2,INFCDIFFS))
+ALLOCATE(ZSP2MEMR_epsilon(NS2D,NSPEC2,N_BGMEMBERS))
 
-ALLOCATE(ZGP3MEM_epsilon(NPROMA,NFLEVL,NS3D,IGPBLKS,INFCDIFFS))
-ALLOCATE(ZGP2MEM_epsilon(NPROMA,NS2D,IGPBLKS,INFCDIFFS))
+ALLOCATE(ZGP3MEM_epsilon(NPROMA,NFLEVL,NS3D,IGPBLKS,N_BGMEMBERS))
+ALLOCATE(ZGP2MEM_epsilon(NPROMA,NS2D,IGPBLKS,N_BGMEMBERS))
 
 ALLOCATE(ZGP3VAR_epsilon(NPROMA,NFLEVL,NS3D,IGPBLKS))
 ALLOCATE(ZGP2VAR_epsilon(NPROMA,NS2D,IGPBLKS))
@@ -112,16 +111,25 @@ ALLOCATE(ZGP2VAR_epsilon(NPROMA,NS2D,IGPBLKS))
 ALLOCATE(ZSP3VAR_epsilon(NFLEVL,NSPEC2,NS3D))
 ALLOCATE(ZSP2VAR_epsilon(NS2D,NSPEC2))
 
+IPTJBPS = HUGE(IPTJBPS)
 IPTJBVO = HUGE(IPTJBVO)
 IPTJBT  = HUGE(IPTJBT)
 
 DO JFIELD=1,N_SPJB_VARS
-  IF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBVO) THEN
+  IF (SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
+    IPTJBPS = SPJB_VARS_INFO(JFIELD)%IPTJB
+  ELSEIF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBVO) THEN
     IPTJBVO = SPJB_VARS_INFO(JFIELD)%IPTJB
   ELSEIF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBT) THEN
     IPTJBT  = SPJB_VARS_INFO(JFIELD)%IPTJB
   ENDIF
 ENDDO
+
+! Using the index IPTJBPS is (sometimes) important to ensure that
+! significant calculations are applied only to Surface Pressure in SP2 arrays
+! (instead of applying them also to the "Orography part" of SP2 arrays)
+!
+WRITE (NULOUT,*) 'IPTJBPS=',IPTJBPS
 
 !       Calculate the background perturbations
 
@@ -134,7 +142,7 @@ SPJB = 0.0_JPRB
 ! ZPA2JB is always allocated while SPJB%SP2D is only present
 ! on procs that have surface pressure. It would be cleaner to
 ! do 2D work only on these procs... YT
-ZPA2JB(:,:) = 0.0_JPRB
+!ZPA2JB(:,:) = 0.0_JPRB
 
 ZSP3MEAN(:,:,:) = 0.0_JPRB
 ZSP2MEAN(:,:) = 0.0_JPRB
@@ -155,25 +163,18 @@ DO jmember=1,N_BGMEMBERS
         !   save current background state
         !   calculate ensemble mean
 
-  IF (jmember<N_BGMEMBERS) THEN
-    ifl = jmember
-    ZSP3MEM_epsilon(:,:,:,ifl) = SPJB%SP3D(:,:,:)
-    IF (NPSP==1) ZSP2MEM_epsilon(:,:,ifl)   = SPJB%SP2D(:,:)
-    ZSP3MEAN(:,:,:) = ZSP3MEAN(:,:,:) + ZSP3MEM_epsilon(:,:,:,ifl)
-    ZSP2MEAN(:,:) = ZSP2MEAN(:,:) + ZSP2MEM_epsilon(:,:,ifl)
-  ELSE
-    ZSP3MEAN(:,:,:) = ZSP3MEAN(:,:,:)/(N_BGMEMBERS-1)
-    ZSP2MEAN(:,:) = ZSP2MEAN(:,:)/(N_BGMEMBERS-1)
-  ENDIF
+    ZSP3MEM_epsilon(:,:,:,jmember) = SPJB%SP3D(:,:,:)
+    IF (NPSP==1) ZSP2MEM_epsilon(:,:,jmember)   = SPJB%SP2D(:,:)
+    ZSP3MEAN(:,:,:) = ZSP3MEAN(:,:,:) + ZSP3MEM_epsilon(:,:,:,jmember)/N_BGMEMBERS
+    ZSP2MEAN(:,IPTJBPS) = ZSP2MEAN(:,IPTJBPS) + ZSP2MEM_epsilon(:,IPTJBPS,jmember)/N_BGMEMBERS
 
 ENDDO
 
 ! Calculate differences to the mean
 
-DO j=1,INFCDIFFS
-  ifl = j
-  ZSP3MEM_epsilon(:,:,:,ifl) = ZSP3MEM_epsilon(:,:,:,ifl) - ZSP3MEAN(:,:,:)
-  ZSP2MEM_epsilon(:,:,ifl) = ZSP2MEM_epsilon(:,:,ifl) - ZSP2MEAN(:,:)
+DO jmember=1,N_BGMEMBERS
+  ZSP3MEM_epsilon(:,:,:,jmember) = ZSP3MEM_epsilon(:,:,:,jmember) - ZSP3MEAN(:,:,:)
+  ZSP2MEM_epsilon(:,IPTJBPS,jmember) = ZSP2MEM_epsilon(:,IPTJBPS,jmember) - ZSP2MEAN(:,IPTJBPS)
 
 ! to avoid aliasing pad with 0
 
@@ -183,15 +184,15 @@ DO j=1,INFCDIFFS
       DO JN=IM,NSMAX
         INM  = NASM0(IM)+(JN-IM)*2+JIR  
         IF (JN>NSMAXT) THEN
-          ZSP3MEM_epsilon(1:NFLEVL,INM,1:NS3D,ifl)=0.0_JPRB
-          ZSP2MEM_epsilon(INM,1:NS2D,ifl)=0.0_JPRB
+          ZSP3MEM_epsilon(1:NFLEVL,INM,1:NS3D,jmember)=0.0_JPRB
+          ZSP2MEM_epsilon(INM,1:NS2D,jmember)=0.0_JPRB
         ENDIF
       ENDDO
     ENDDO
   ENDDO
 
-  SPJB%SP3D(:,:,:) = ZSP3MEM_epsilon(:,:,:,ifl)
-  IF (NPSP==1) SPJB%SP2D(:,:) = ZSP2MEM_epsilon(:,:,ifl)
+  SPJB%SP3D(:,:,:) = ZSP3MEM_epsilon(:,:,:,jmember)
+  IF (NPSP==1) SPJB%SP2D(:,:) = ZSP2MEM_epsilon(:,:,jmember)
   
   !   Apply the TL balance operator
 
@@ -231,8 +232,8 @@ DO j=1,INFCDIFFS
     DEALLOCATE (ZZP)
   ENDIF
 
-  ZSP3MEM_epsilon(:,:,:,ifl) = SPJB%SP3D(:,:,:)
-  IF (NPSP==1) ZSP2MEM_epsilon(:,:,ifl) = SPJB%SP2D(:,:)
+  ZSP3MEM_epsilon(:,:,:,jmember) = SPJB%SP3D(:,:,:)
+  IF (NPSP==1) ZSP2MEM_epsilon(:,:,jmember) = SPJB%SP2D(:,:)
 
 ENDDO
 
@@ -258,16 +259,13 @@ DO JFIE=1,NS2D
   IG=IG+1
 ENDDO
 
-DO j=1,INFCDIFFS
-  ifl = j
-  DO j1=1,NS2D
-    DO j2=1,NSPEC2
-      ZSP2MEMR_epsilon(j1,j2,ifl)=ZSP2MEM_epsilon(j2,j1,ifl)
-    ENDDO
+DO jmember=1,N_BGMEMBERS
+  DO j2=1,NSPEC2
+    ZSP2MEMR_epsilon(IPTJBPS,j2,jmember)=ZSP2MEM_epsilon(j2,IPTJBPS,jmember)
   ENDDO
-  CALL INV_TRANS(PSPSC3A=ZSP3MEM_epsilon(:,:,:,ifl),PSPSC2=ZSP2MEMR_epsilon(:,:,ifl),&
-      & KPROMA=NPROMA,KVSETSC3A=NBSETLEV,KVSETSC2=IVSETSC2,PGP3A=ZGP3MEM_epsilon(:,:,:,:,ifl),&
-      & PGP2=ZGP2MEM_epsilon(:,:,:,ifl))
+  CALL INV_TRANS(PSPSC3A=ZSP3MEM_epsilon(:,:,:,jmember),PSPSC2=ZSP2MEMR_epsilon(:,:,jmember),&
+      & KPROMA=NPROMA,KVSETSC3A=NBSETLEV,KVSETSC2=IVSETSC2,PGP3A=ZGP3MEM_epsilon(:,:,:,:,jmember),&
+      & PGP2=ZGP2MEM_epsilon(:,:,:,jmember))
 ENDDO
 
 DEALLOCATE (ZSP3MEM_epsilon)
@@ -276,19 +274,18 @@ DEALLOCATE (ZSP2MEMR_epsilon)
  
 ! Calculate gridpoint variances
 
-DO jmember=1,INFCDIFFS
-  ifl = jmember
-  ZGP3VAR_epsilon(:,:,:,:)=ZGP3VAR_epsilon(:,:,:,:)+&
-& ZGP3MEM_epsilon(:,:,:,:,ifl)*ZGP3MEM_epsilon(:,:,:,:,ifl)
-  ZGP2VAR_epsilon(:,:,:)=ZGP2VAR_epsilon(:,:,:)+&
-& ZGP2MEM_epsilon(:,:,:,ifl)*ZGP2MEM_epsilon(:,:,:,ifl)
+DO jmember=1,N_BGMEMBERS
+  ZGP3VAR_epsilon(:,:,:,:)        =ZGP3VAR_epsilon(:,:,:,:)+&
+& ZGP3MEM_epsilon(:,:,:,:,jmember)*ZGP3MEM_epsilon(:,:,:,:,jmember)
+  ZGP2VAR_epsilon(:,:,:)          =ZGP2VAR_epsilon(:,:,:)+&
+& ZGP2MEM_epsilon(:,:,:,jmember)  *ZGP2MEM_epsilon(:,:,:,jmember)
 ENDDO
 
 DEALLOCATE (ZGP3MEM_epsilon)
 DEALLOCATE (ZGP2MEM_epsilon)
 
-ZGP3VAR_epsilon(:,:,:,:)=ZGP3VAR_epsilon(:,:,:,:)/REAL(N_BGMEMBERS-2,JPRB)
-ZGP2VAR_epsilon(:,:,:)=ZGP2VAR_epsilon(:,:,:)/REAL(N_BGMEMBERS-2,JPRB)
+ZGP3VAR_epsilon(:,:,:,:)=ZGP3VAR_epsilon(:,:,:,:)/REAL(N_BGMEMBERS-1,JPRB)
+ZGP2VAR_epsilon(:,:,:)  =ZGP2VAR_epsilon(:,:,:)  /REAL(N_BGMEMBERS-1,JPRB)
 
 ! Transform gridpoint variances to spectral space
 

@@ -10,7 +10,7 @@ subroutine setran (KCONSEED,YD_RANDOM_STREAM,KOUTSEED)
 !   Interface.
 !   ----------
 
-!      CALL SETRAN(KCONSEED)
+!      CALL SETRAN(...)
 
 !      INPUT: KCONSEED                   - integer to control the seeding
 !      OPTIONAL OUTPUT: YD_RANDOM_STREAM - initialized random number stream
@@ -18,7 +18,6 @@ subroutine setran (KCONSEED,YD_RANDOM_STREAM,KOUTSEED)
 
 !   Externals.
 !   ----------
-!      RANSET
 
 !   Method.
 !   -------
@@ -36,21 +35,15 @@ subroutine setran (KCONSEED,YD_RANDOM_STREAM,KOUTSEED)
 
 !   Author.
 !   -------
-!      Mike Fisher *ECMWF*
+!    Mike Fisher *ECMWF*   01/02/94
 
 !   Modifications.
 !   --------------
-!      Original      01/02/94
-!      M. Fisher     20/09/95  -  reduce chance of the same seed being
-!                                 repeated.
-!      M. Fisher     15/01/96  -  fortran 90
-!      R. Buizza     15/12/98  -  add input integer KCONSEED
-!      Jan Haseler   10/04/02  -  fix for too large numbers on p690
-!      M. Fisher     25/09/02  -  adapt for RANDOM_NUMBERS_MIX module
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!      M.Fisher      2004-05-06 - Added argument yd_random_stream
-
+!    Jan Haseler   10/04/02  -  fix for too large numbers on p690
+!    M. Fisher     25/09/02  -  adapt for RANDOM_NUMBERS_MIX module
+!    M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!    M.Fisher      2004-05-06 - Added argument yd_random_stream
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -71,7 +64,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttim.h"
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SETRAN',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
+
 iradix  = RADIX(ztim)
 idigits = DIGITS(ztim)
 zirr1 = 0.5_JPRB*(SQRT(5._JPRB)-1.0_JPRB)

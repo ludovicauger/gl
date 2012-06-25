@@ -79,19 +79,13 @@ SUBROUTINE SLEXTPOL(KSLWIDEN,KSLWIDES,KASLB1,KDGSAG,KDGENG,KDGSAL,KDGENL, &
 
 !     Author.
 !     -------
-!       Lars ISAKSEN (ECMWF), OCTOBER 1995.
+!      Lars ISAKSEN (ECMWF), OCTOBER 1995.
 
 !     Modifications.
 !     --------------
-!       K. YESSAD (JAN 1998): 
-!        - extension to any value of NDGSUR.
-!        - merge with FPEXTPOL: can now be used also for FULL-POS buffers. 
-!        - some cleaning.
-!       Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!       99-06-21  Remove !OCL SCALAR   D.SALMOND
-!       02-10-01  G.Mozdzynski     support for radiation on-demand comms
-!       M.Hamrud      01-Oct-2003 CY28 Cleaning
-!       K.Yessad  (Oct 2008) Unified version
+!      02-10-01  G.Mozdzynski     support for radiation on-demand comms
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.Yessad  (Oct 2008) Unified version
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

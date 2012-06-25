@@ -16,7 +16,7 @@ SUBROUTINE SPEIMPAD(PVOR,PDIV,PHGT,PVORM,PDIVM,PHGTM,KVMO,KM,KDIR)
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *SPEIMPAD(PVOR,PDIV,PHGT,PVORM,PDIVM,PHGTM,KVMO,KM,KDIR)
+!        *CALL* *SPEIMPAD(...)
 
 !        EXPLICIT ARGUMENTS :  PVOR  - VORTICITY     /
 !        --------------------  PDIV  - DIVERGENCE    / SPECTRAL ORG.
@@ -46,13 +46,12 @@ SUBROUTINE SPEIMPAD(PVOR,PDIV,PHGT,PVORM,PDIVM,PHGTM,KVMO,KM,KDIR)
 
 !     AUTHOR.
 !     -------
-!        FLORENCE RABIER                    *METEO FRANCE*
+!      FLORENCE RABIER                    *METEO FRANCE*
+!      ORIGINAL : 91-10-23
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 91-10-23
-!        L. Isaksen 95-01-11 Macro tasking over wavenumbers and modes
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

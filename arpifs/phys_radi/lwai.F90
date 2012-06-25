@@ -45,17 +45,15 @@ SUBROUTINE LWAI( KIDIA , KFDIA, KLON  , KLEV, PCLDLD, PCLDLU, PCLFR, P_AI, P_AIC
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 89-07-14
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 89-07-14
-!        JJ Morcrette         97-04-18   Cleaning
-!        F. Chevallier        99-05 ai extraction
-!        F. Chevallier        01-04 P. Raisanen overlap scheme
-!        M. Janiskova         01-11 included safety checks for pclfr
-!        D.Salmond & J.Hague  03-04 Optimisation
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      F. Chevallier        01-04 P. Raisanen overlap scheme
+!      M. Janiskova         01-11 included safety checks for pclfr
+!      D.Salmond & J.Hague  03-04 Optimisation
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -76,14 +74,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDLU(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLFR(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_AI(KLON,KLEV+1,KLEV+1,1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_AIC(KLON,KLEV+1) 
-!-----------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !-----------------------------------------------------------------------
-
-!              ------------
 
 REAL(KIND=JPRB) :: ZCLFR(KLON,KLEV)
 REAL(KIND=JPRB) :: ZCLEAR(KLON) , ZCLOUD(KLON),  ZCLM(KLON,KLEV+1,KLEV+1)

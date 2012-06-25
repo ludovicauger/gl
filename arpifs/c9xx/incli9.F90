@@ -28,25 +28,18 @@ SUBROUTINE INCLI9
 
 !     AUTHORS.
 !     --------
-
-!         D. GIARD  SEP 04 (from INCLIR modified by F. BOUYSSEL)
+!      D. GIARD  SEP 04 (from INCLIR modified by F. BOUYSSEL)
 
 !     MODIFICATIONS.
 !     --------------
-!        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
-!        Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
-!         - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN'
-!           (assumed to be F).
-!         - Call to POLADD and write poles on FA files is still made.
-!        Modified 00-09-12 by D. Giard : adapted to new 923, one month, DM
-!        Modified 00-10-19 by D. Giard : modifications from R. Mladek (97)
-!        Modified 03-10-01 by M.Hamrud : CY28 Cleaning
-!        Modified 04-06-15 by F. Bouyssel : change of format and scaling for input
-!          climatological data, AEROS.URBAN is renamed by AEROS.SOOT accordingly
-!        Modified 04-09-15 by D. Giard : new version renamed INCLI9 and phased
-!                                        INCLIR kept for older versions
-!        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!      Modified 03-10-01 by M.Hamrud : CY28 Cleaning
+!      Modified 04-06-15 by F. Bouyssel : change of format and scaling for input
+!        climatological data, AEROS.URBAN is renamed by AEROS.SOOT accordingly
+!      Modified 04-09-15 by D. Giard : new version renamed INCLI9 and phased
+!                                      INCLIR kept for older versions
+!      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 

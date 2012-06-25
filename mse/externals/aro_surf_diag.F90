@@ -1,5 +1,6 @@
 !     ######spl
-      SUBROUTINE ARO_SURF_DIAG( LDMPA, KSTOP,KSTEP, KFREQFS, KYPROC) 
+      SUBROUTINE ARO_SURF_DIAG( LDMPA, KSTOP,KSTEP, KFREQFS, KYPROC, KLON, &
+                                PINRAIN, PINSNOW )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###################################
@@ -35,31 +36,42 @@
 !!      Aug  2009 : A.Alias modifications in writing surface files in FA format at NSTOP
 !!                          adding arguments in aro_surf_diag
 !!      Oct  2009 : Y.Seity Remove writting of INPR* and ACPR* fields in surfex file
+!!      Jul  2010 : P. Marguinaud & R. El Khatib : I/O savings + V7 phasing
+!!      Aug  2010 : P.Marguinaud : More arguments to goto_surfex
+!      Dec  2010 : A.ALias : Modifications to deal with SURFEX file in FA for ALADIN
+!!                  SURFEX restart file added
 !-------------------------------------------------------------------------------
 
 USE MODD_SURF_PAR, ONLY : XUNDEF
 USE MODD_IO_SURF_ARO, ONLY : NCOUNT_TAG, COUT, COUTFILE, NMASDEV,    &
-     LGAUSS, NGPTOTG, &
+     NGPTOTG, &
      NIU, NJU, NIB, NJB, NIE, NJE, NI, NJ,                            &
      NEXTI, NEXTJ, NGPTOTMX, NPROMA, NBLOCK, LWRITE, NGPTOT, &
      NINDX1, NINDX2, NKPROMA, NBLOCKTOT, XGPGW, NCOUNTW, LWRITE, &
-     LCOUNTW, NCOUNTW_TOT, CFILETYPE, NGPTOT_CAP,XGPGR, &
-     LREAD, LCOUNTR, NCOUNTR, NCOUNTR_TOT, LEXIT_READ
+     LCOUNTW, NCOUNTW_TOT, CFILETYPE, NGPTOT_CAP, &
+     LEXIT_READ
 
+USE MODI_FLAG_UPDATE
 USE MODI_FMWRIT
-USE MODD_DIAG_ISBA_n, ONLY : LPGD_FIX
 USE MODD_IO_SURF_FA, ONLY : CFILEOUT_FA,CFILEOUT_TXT,NUNIT_FA,NUNIT_TXT, &
      CDNOMC, IVERBFA, CFILEIN_FA, LNOCOMPRESS
+USE MODD_SURF_ATM, ONLY : LSAVE_PRECIP
+USE MODI_RW_PRECIP_n
+USE MODD_DIAG_SURF_ATM_n,ONLY : LFRAC
+
 !
 IMPLICIT NONE
 !
-INTEGER, INTENT(IN)                :: KSTOP,KSTEP,KFREQFS,KYPROC
+INTEGER, INTENT(IN)                :: KSTOP,KSTEP,KFREQFS,KYPROC,KLON
 LOGICAL, INTENT(IN)                :: LDMPA    ! value of LMPA
+REAL, DIMENSION(KLON), INTENT(IN)  :: PINRAIN  ! liquid precipitation (kg/m2/s)
+REAL, DIMENSION(KLON), INTENT(IN)  :: PINSNOW  ! solid precipitation (kg/m2/s)
+
 !
 !
 CHARACTER (LEN=28) :: YFMFILE   ! name of the OUTPUT FM-file
 CHARACTER (LEN=5)  :: YNUMBER   ! character string for the OUTPUT FM-file number
-INTEGER            :: ILEN, JI, JJ, IYPROC
+INTEGER            :: ILEN
 INTEGER            :: IGRID          ! IGRID : grid indicator
 INTEGER            :: ILENCH         ! ILENCH : length of comment string 
 INTEGER            :: IGPCOMP
@@ -68,15 +80,14 @@ CHARACTER(LEN=16)  :: YRECFM         ! Name of the article to be written
 CHARACTER(LEN=100) :: YCOMMENT       ! Comment string
 CHARACTER(LEN=10)  :: YBIBUSER       ! user library
 CHARACTER(LEN=28)  :: YDADNAME       ! dad name
-CHARACTER (LEN=2)  :: YDIR           ! Type of the data field
 INTEGER            :: IRESP, ININAR, IOUT, INB
-LOGICAL            :: LLPGD_FIX
 INTEGER            :: IWORK
 ! Variables for FA files
 INTEGER            :: ITYPTR, ITRONC, INLATI, INXLON
 INTEGER, DIMENSION(:), ALLOCATABLE   :: INLOPA, INOZPA
 REAL               :: ZSLAPO, ZCLOPO, ZSLOPO, ZCODIL, ZREFER
 REAL   , DIMENSION(:), ALLOCATABLE :: ZSINLA, ZAHYBR, ZBHYBR
+REAL   , DIMENSION(KLON) :: ZRAIN, ZSNOW
 !
 !-------------------------------------------------------------------------------
 
@@ -84,7 +95,13 @@ REAL   , DIMENSION(:), ALLOCATABLE :: ZSINLA, ZAHYBR, ZBHYBR
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ARO_SURF_DIAG',0,ZHOOK_HANDLE)
+IF (CFILETYPE/='FA') THEN
+  CALL FLAG_UPDATE(.FALSE.,.FALSE.,.TRUE.,.FALSE.,.FALSE.)
+ENDIF
+
 NCOUNT_TAG=0
+ZRAIN=0.
+ZSNOW=0.
 !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 ! IF KYPROC is the writting PROC (KYPROC=1), then
@@ -204,9 +221,9 @@ IF (KYPROC == 1) THEN
 !
 END IF
 !
-LREAD=.FALSE.
 LWRITE=.FALSE.
 LNOCOMPRESS=.FALSE.
+LSAVE_PRECIP=.FALSE. 
 NCOUNTW_TOT = 0
 !
 IGPCOMP=MIN(NGPTOT,NGPTOT_CAP)
@@ -215,9 +232,9 @@ NBLOCKTOT = (IGPCOMP-1)/NPROMA + 1
 !
 !* computes surface diagnostics
 !
-IF (LDMPA.OR.(LGAUSS.AND.KSTEP==KSTOP)) THEN
+IF (LDMPA.OR.(CFILETYPE=='FA'.AND.KSTEP==KSTOP)) THEN
   DO NBLOCK = 1,NBLOCKTOT
-    CALL GOTO_SURFEX(NBLOCK)
+    CALL GOTO_SURFEX(NBLOCK,.TRUE.)
     CALL DIAG_SURF_ATM_n('AROME ')
   END DO
 ENDIF
@@ -230,11 +247,6 @@ DO NBLOCK = 0,NBLOCKTOT
   LCOUNTW=(NBLOCK==0)
   LWRITE =(NBLOCK==NBLOCKTOT)
   !
-  NCOUNTR    = 0
-  LCOUNTR    = (NBLOCK<=1)
-  LREAD      = (NBLOCK<=2)
-  IF (LCOUNTR) NCOUNTR_TOT = 0
-
   IWORK=MAX(1,NBLOCK)
   NINDX1=1+(IWORK-1)*NPROMA
   NINDX2=MIN(IWORK*NPROMA,IGPCOMP)
@@ -245,37 +257,19 @@ DO NBLOCK = 0,NBLOCKTOT
     XGPGW = XUNDEF
   END IF
 
-  IF (NBLOCK==2) THEN
-    !print*, 'aro_surf_diag.mnh, processor # ',IYPROC,' : total number of 2D fields to read is NCOUNTR_TOT=', NCOUNTR_TOT
-    ALLOCATE(XGPGR(NGPTOT_CAP,NCOUNTR_TOT))
-    XGPGR = XUNDEF
-  END IF
-
-  !
   IF (NBLOCK==0) THEN
-    CALL GOTO_SURFEX(1)
+    CALL GOTO_SURFEX(1,.TRUE.)
   ELSE
-    CALL GOTO_SURFEX(NBLOCK)
+    CALL GOTO_SURFEX(NBLOCK,.TRUE.)
   END IF
   !
-  !print*, 'NBLOCK/NBLOCK_TOT=',NBLOCK,'/',NBLOCKTOT,' NCOUNTW_TOT=', NCOUNTW_TOT, 'NCOUNTR_TOT=', NCOUNTR_TOT
-  IF (LGAUSS.AND.KSTEP==KSTOP) THEN
-    LLPGD_FIX=LPGD_FIX
-    LNOCOMPRESS=.TRUE.
-    LPGD_FIX=.TRUE. 
-  ENDIF
 
   CALL WRITE_SURF_ATM_n('AROME ','ALL')
   CALL WRITE_DIAG_SURF_ATM_n('AROME ','ALL')
 
-  IF (LGAUSS.AND.KSTEP==KSTOP) THEN
-    LNOCOMPRESS=.FALSE.
-    LPGD_FIX=LLPGD_FIX
-  ENDIF
 END DO
 !
 DEALLOCATE(XGPGW)
-IF (NBLOCKTOT > 1) DEALLOCATE(XGPGR)
 !
 !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -291,5 +285,61 @@ END IF
 !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !
+IF (KSTEP==KSTOP .AND. CFILETYPE=='FA') THEN
+  LNOCOMPRESS=.TRUE.
+  CFILEOUT_FA='SFX_RESTART.fa'
+  CFILEOUT_TXT='SFX_RESTART.txt'
+  IF (KYPROC == 1) THEN
+    OPEN(UNIT=NUNIT_TXT,FILE=CFILEOUT_TXT,FORM='FORMATTED')
+    CALL FLUSH(0)
+    CALL FAITOU(IRESP,NUNIT_FA,.TRUE.,CFILEOUT_FA,'UNKNOWN',.TRUE.,.FALSE.,IVERBFA,0,INB,CDNOMC)
+    CALL IO_BUFF_CLEAN_n
+  ENDIF
+  ZRAIN(1:KLON) = PINRAIN(1:KLON)
+  ZSNOW(1:KLON) = PINSNOW(1:KLON)
+  !
+  DO NBLOCK = 0,NBLOCKTOT
+
+    NCOUNTW=0
+    LCOUNTW=(NBLOCK==0)
+    LWRITE =(NBLOCK==NBLOCKTOT)
+    !
+    IWORK=MAX(1,NBLOCK)
+    NINDX1=1+(IWORK-1)*NPROMA
+    NINDX2=MIN(IWORK*NPROMA,IGPCOMP)
+    NKPROMA=NINDX2-NINDX1+1
+
+    IF (NBLOCK==1) THEN
+      ALLOCATE(XGPGW(IGPCOMP,NCOUNTW_TOT))
+      XGPGW = XUNDEF
+    END IF
+
+    IF (NBLOCK==0) THEN
+      CALL GOTO_SURFEX(1,.TRUE.)
+    ELSE
+      CALL GOTO_SURFEX(NBLOCK,.TRUE.)
+    END IF
+    !
+    LSAVE_PRECIP=.TRUE.
+    CALL RW_PRECIP_n('AROME ',ZRAIN(NINDX1:NINDX2),ZSNOW(NINDX1:NINDX2))
+    CALL FLAG_UPDATE(.FALSE.,.FALSE.,.TRUE.,.FALSE.,.FALSE.)
+    ! To write patch fraction in restart file
+    LFRAC=.TRUE.
+    !
+    CALL WRITE_SURF_ATM_n('AROME ','ALL')
+    CALL WRITE_DIAG_SURF_ATM_n('AROME ','PGD')
+    !
+  END DO
+  !
+  DEALLOCATE(XGPGW)
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+  !
+  IF (KYPROC == 1) THEN
+    CLOSE(NUNIT_TXT)
+    CALL FAIRME(IRESP,NUNIT_FA,'UNKNOWN')
+  END IF
+ENDIF
+!
+
 IF (LHOOK) CALL DR_HOOK('ARO_SURF_DIAG',1,ZHOOK_HANDLE)
 END SUBROUTINE ARO_SURF_DIAG

@@ -1,7 +1,5 @@
 !     ###############################
       MODULE MODI_INTERPOL_3PTS
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 INTERFACE
 !
@@ -27,8 +25,6 @@ END MODULE MODI_INTERPOL_3PTS
 !
 !     #########################################################
       SUBROUTINE INTERPOL_3PTS(KLUOUT,KCODE,PX,PY,PFIELD)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################################
 !
 !!**** *INTERPOL_3PTS* interpolates with spline f77 programs a 2D field
@@ -80,6 +76,9 @@ USE MODD_PGD_GRID,       ONLY : CGRID, XGRID_PAR, NGRID_PAR, NL
 !
 USE MODI_GET_NEAR_MESHES
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -115,10 +114,10 @@ INTEGER                          :: ISCAN          ! number of points to scan
 INTEGER, DIMENSION(:), ALLOCATABLE :: IINDEX       ! list of index to scan
 INTEGER                          :: ISCAN_ALL      ! number of data points
 INTEGER, DIMENSION(:), ALLOCATABLE :: IINDEX_ALL   ! list of all data points
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('INTERPOL_3PTS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_3PTS:INTERPOL_3PTS',0,ZHOOK_HANDLE)
 IL = SIZE(PFIELD,1)
 !
 ALLOCATE(IINDEX_ALL(IL))
@@ -166,7 +165,7 @@ DO JL=1,IL
     JD = IINDEX(JS)
     !
     ZDIST=  ( ( PX(JD)-PX(JL) ) ** 2 ) &
-          + ( ( PY(JD)-PY(JL) ) ** 2 )
+           + ( ( PY(JD)-PY(JL) ) ** 2 ) 
     IF (ZDIST>ZNDIST(3)) CYCLE
     IF (ZDIST>ZNDIST(2)) THEN
       ZNDIST(3)=ZDIST
@@ -187,18 +186,18 @@ DO JL=1,IL
   END DO
   ZNDIST(:)=SQRT(ZNDIST(:))
   PFIELD(JL,:)= ( ZNVAL(1,:)/ZNDIST(1)   &
-                 +ZNVAL(2,:)/ZNDIST(2)   &
-                 +ZNVAL(3,:)/ZNDIST(3) ) &
-             /  ( 1./ZNDIST(1)           &
-                 +1./ZNDIST(2)           &
-                 +1./ZNDIST(3)         )
+                  +ZNVAL(2,:)/ZNDIST(2)   &
+                  +ZNVAL(3,:)/ZNDIST(3) ) &
+              /  ( 1./ZNDIST(1)           &
+                  +1./ZNDIST(2)           &
+                  +1./ZNDIST(3)         ) 
 END DO
 WRITE(KLUOUT,*) ' Number of points interpolated with 3 nearest points: ', &
-                 COUNT(KCODE(:)==0)
+                  COUNT(KCODE(:)==0) 
 !
 DEALLOCATE(IINDEX_ALL)
 DEALLOCATE(IINDEX    )
+IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_3PTS:INTERPOL_3PTS',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('INTERPOL_3PTS',1,ZHOOK_HANDLE)
 END SUBROUTINE INTERPOL_3PTS

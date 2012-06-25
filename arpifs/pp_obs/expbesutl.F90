@@ -14,10 +14,7 @@ SUBROUTINE EXPBESUTL (KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
 !**   INTERFACE.
 !     ----------
 
-!        *CALL* *EXPBESU(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,
-!                        PZO,LDBELS,LDBLES,POROG,
-!                        PRESH,PT,
-!                        PPPP)
+!        *CALL* *EXPBESUTL(...)*
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
@@ -56,14 +53,12 @@ SUBROUTINE EXPBESUTL (KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
 
 !     AUTHOR.
 !     -------
-!        D. VASILJEVIC   *ECMWF*
-!        TANGENT LINEAR VERSION BY MIKE FISHER *ECMWF*
+!      D. VASILJEVIC   *ECMWF*
+!      TANGENT LINEAR VERSION BY MIKE FISHER *ECMWF*
 
 !     MODIFICATIONS.
 !     --------------
-!        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

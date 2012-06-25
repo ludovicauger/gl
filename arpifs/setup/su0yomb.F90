@@ -1,46 +1,5 @@
 SUBROUTINE SU0YOMB
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE PARKIND2  ,ONLY : JPRH
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGLG     ,NDGNH    ,NSMAX    ,&
- & NCMAX    ,NTMAX    ,NUNDEFLD,NDLSUR   ,NDGSAG   ,NDGENG  ,&
- &NPROMA,  NFLEVG, NGPBLKS
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LSPBSBAL, LFPART2  ,LELAM,&
- & LRETCFOU ,LWRTCFOU ,LOBS     ,LOBSC1, LSCREEN, LIFSTRAJ, LSFORC, LIFSMIN
-USE YOMGEM   , ONLY : RSTRET    ,NGPTOT
-USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
-USE YOMLDDH  , ONLY : LSDDH    ,LRDDHDYN
-USE YOMVAR   , ONLY : LMODERR  ,LVARBC   ,LJCDFI
-USE YOMJG    , ONLY : NJBVERB  ,LJBENER  ,LSPFCE
-USE YOMJQ    , ONLY : LSTATMERR
-USE YOMWAVELET , ONLY : LJBWAVELET, N_WAVELET_SCALES
-USE YOMSIMPHL, ONLY : LRAYSP
-USE YOMLCZ   , ONLY : L_SUBSPACE_SVS, LFORCEWR
-USE VARBC_SETUP, ONLY : VARBC_SETUP_MIN
-USE VARBC_PRED, ONLY : VARBC_PRED_SETUP
-USE YOMCVA   , ONLY : NVAPARAM
-USE TRAJECTORY_MOD, ONLY : LTRAJRESET, LTRAJHR, allocate_trajectory,&
- & READ_TRAJECTORY, GET_TRAJ_GRID, &
- & LREADGPTRAJ, LTRAJHR_ALTI
-
-USE YOMGFL     , ONLY : GFL5
-USE YOM_YGFL , ONLY : YGFL, YGFLC, NGRG
-USE YOMGMV , ONLY : YT5
-
-USE YEMJK    , ONLY : LEJK
-USE YOMCOAPHY, ONLY : NPHYINT
-USE YOMINI   , ONLY : NEINI
-USE STOPH_MIX, ONLY : LSTOPH
-USE YOMSPSDT,  ONLY : LSPSDT
-USE YOMSPJB  , ONLY : SPJB
-USE YOE_CUCONVCA, ONLY : INI_CUCONVCA
-USE YOMARPHY  ,ONLY : LMSE
-USE MODULE_RADTC_MIX, ONLY : YM_RADTC ,SUPTRTC
-USE YOMRCOEF , ONLY : LRCOEF
-
 !**** *SU0YOMB*  - INITIALIZE LEVEL 0 COMMONS AND SOME HIGHER (PART 2)
 
 !     PURPOSE.
@@ -50,8 +9,7 @@ USE YOMRCOEF , ONLY : LRCOEF
 !        ALL THE PREPARATIONS NEEDED TO EXECUTE MODEL. THE TASK OF
 !        INITIALIZING THE COMMONS IS DIVIDED BETWEEN TWO ROUTINES
 !        (SU0YOMA AND SU0YOMB) TO AVOID PROBLEMS WITH USING POINTER
-!        ARRAYS WHOSE DIMENSIONS ARE NOT DEFINED UNTIL AFTER CALLING
-!        SUDIM.
+!        ARRAYS WHOSE DIMENSIONS ARE NOT DEFINED UNTIL AFTER CALLING SUDIM.
 
 !     INTERFACE.
 !     ----------
@@ -71,68 +29,7 @@ USE YOMRCOEF , ONLY : LRCOEF
 
 !     EXTERNALS.
 !     ----------
-!      SUPP   - INITIALIZE POST-PROCESSING
-!      SUIOS  - INITIALIZE IO SCHEME
-!      SUMP   - INITIALIZE MESSAGE PASIING DISTRIBUTION
-!      SUALSPA- ALLOCATE SPECTRAL SPA3 ARRAYS
-!      SUALSPA1-ALLOCATE SPECTRAL SPA2 ARRAYS
-!      SUALSPAJB-ALLOCATE SPECTRAL SPAxJB ARRAYS
-!      SUALGES- ALLOCATE SPACE FOR JB COMPUTATIONS
-!      SUALCAN- ALLOCATE SPACE FOR CANARI GRID POINTS COMPUTATIONS
-!      SULAP  - INITIALIZE LAPLACE SPACE CONSTANTS COMMONS
-!      SUVERT - INITIALIZE VERTICAL GEOMETRY
-!      SUGEM1A- INITIALIZE GEOMETRY PART 1-a
-!      SUTRANS- INITIALIZE TRANSFORM PACKAGE
-!      SUETRANS -INITIALIZE ALADIN TRANSPACK
-!      SUGEM  - INITIALIZE GEOMETRY
-!      SUGEM2 - INITIALIZE GEOMETRY
-!      SULFI  - READ SOME FEATURES OF LFI FILES.
-!      MATOPEN- OPEN ROTATION, DILATATION AND CONTRACTION MATRIXES
-!      SUALDYN_DDH - ALLOCATE SPECTRAL AND GRIDPOINT ARRAYS FOR DYNAMICAL DDH
-!      SUMDDH - INITIALIZE DOMAINE AND MASKS FOR DDH
-!      SUSIMPR- INITIALIZE COMPUTATION OF THE WEIGHTS AS FOR DDH
-!      SUGRIB - INITIALIZE GRIB CODING PARAMETERS
-!      SUOPH  - INITIALISE INPUT/OUTPUT HANDLING
-!      SUDYN  - INITIALISE DYNAMICS
-!      SULSFORC  - INITIALISE LARGE SCALE FORCINGS
-!      SUMCC  - INITIALIZE SPECIAL KEYS FOR THE CLIMATE VERSION
-!      SUPHY  - INITIALISE PHYSICS
-!      SURES  - Initialize restart
-!      SUSC2A  - INITIALIZE Multitasking.
-!      SUSC2B  - INITIALIZE Multitasking.
-!      SUBFPOS- INITIALIZE FULL POST-PROCESSING (2nd part)
-!      SUALTDH- MEMORY ALLOCATION FOR CUMULATED DDH ARRAYS
-!      SUMODE3 - INITIALIZE HORIZONTAL NORMAL MODES
-!      SULCZ  - INITIALIZE LANCZOS VARIABLES
-!      SUJBCOV - INITIALIZE Jb ERROR COVARIANCE MODEL
-!      SUJBWAVELET - INITIALIZE Jb ERROR COVARIANCE MODEL FOR 'WAVELET JB'
-!      SUJBBAL - INITIALIZE Jb Balance operators
-!      SUINFCE - INITIALIZE Jb gridpoint background error standard deviations
-!      SUJBCHVAR - INITIALIZE coefficients for humidity change of variable
-!      SUSCAL - INITIALIZE SCALAR PRODUCT
-!      SUCFU  - INITIALIZE Cumulated diagnostics switches
-!      SUXFU  - INITIALIZE Instantaneous diagnostics switches
-!      SU_SUBSPACE - INITIALIZE subspace for singular vector computation
-!      SUEGEO1 - INITIALIZE HORIZONTAL GEOMETRY FOR ALADIN( first part)
-!      SUEMP - INITIALIZE MESSAGE PASSING DISTRIBUTION (for Aladin)
-!      SUEGEO2 - INITIALIZE HORIZONTAL GEOMETRY FOR ALADIN( second part)
-!      SUELAP  -INITIALIZE LAPLACE SPACE CONSTANTS COMMONS FOR ALADIN
-!      SUEFFT - INITIALIZE FFT'S (MERIDIONAL -FOR ALADIN)
-!      SUEBIG - INITIALIZE BIPERIODOCIZATION AND SPECTRAL FIT
-!      SUECUV - INITIALIZE CURVATURE TERMS FOR ALADIN
-!      SUEBICU- INITIALIZE RELAXATION COEFFICIENTS
-!      SUEOPH - INITIALISE INPUT/OUTPUT HANDLING FOR ALADIN
-!      SUEDYN - INITIALIZE DYNAMICS FOR ALADIN
-!      SUESC2 - INITIALIZE MULTITASKING OF SCAN2MSM (ALADIN PART)
-!      SUELCZ - INITIALIZE LANCZOS PARAMETERS AND CHECK WITH ALADIN GRID
-!      SUELGES - ALLOCATE SPACE FOR JB COMPUTATIONS (ALADIN PART)
-!      SUVAREPS - INITIALIZE VARIABLES FOR VAREPS SYSTEM         
-!      SUELLJK - ALLOCATE SPACE FOR JK COMPUTATIONS
-!      SUEJK    - INITIALIZE JK HANDLING
-!      SUEJKNORM- INITIALIZE JK NORM
-
-
-
+!      see below
 
 !     REFERENCE.
 !     ----------
@@ -141,53 +38,10 @@ USE YOMRCOEF , ONLY : LRCOEF
 !     AUTHOR.
 !     -------
 !        MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!        ORIGINAL      : 87-10-15
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL      : 87-10-15
-!        BILL HECKLEY  : 88-12-07  INTRODUCTION OF OPTION OF COMPUTING NORMAL
-!                        MODES LCONMO
-!        ALAIN  JOLY   : 10-08-90  1/91, INTRODUCTION DIAGNOSTICS DDH
-!        PASCAL MARQUET: 90-12-15  INTRODUCTION OF UNIT "NPINMI" IN SUMODE3
-!        PASCAL MARQUET: 90-04-01  CALL SUMODE3 without argument.
-!        BILL HECKLEY  : 91-02-20  COMPUTATION OF FIRST GUESS ERRORS
-!        BILL HECKLEY  : 91-06-05  NORMAL MODES COMPUTED ACCORDING TO LCONMO
-!        Roberto Buizza: 92-02-26  Unstable modes computation using Lanczos
-!        D. GIARD      : 92-01-16  tests of LCONMO suppressed, since :
-!                           - these tests are done in SUNMI or SUMODE3
-!                           - normal modes CAN be read from files in SUMODE3
-!        D. GIARD      : 92-03-09  SUMODE3 is not called if LNOINI
-!        Y. BOUTELOUP  : 92-04-15  SUMUL and SUSC2 are not called
-!                        if LMLTSK = FALSE
-!        J.M. PIRIOU   : 92-05-05  CALL SUALTDH moved after CALL SUSC2.
-!        P.Courtier    : 92-12-18  move sumul to allow multitasking of suleg
-!        D. Giard      : 92-12-08  call SULFI before SUROT or SUDIL
-!        D. Giard      : 92-12-08  call SULFI before SUROT or SUDIL
-!        Bill Heckley  : 93-05-19  call SUECGES after SUGERCO
-!        R. El Khatib  : 94-02-03  SULEG and SUGEM1 moved inside SUGEM
-!        K. YESSAD     : 93-07-30  SULEG not called in conf 911.
-!       Erik Andersson : 06:07:93  Non-separable structure functions
-!        Roberto Buizza: 93-10-27  Covariance matrix constraint when
-!                                  computing optimal perturbations
-!        R. El Khatib  : 94-03-03  Full-POS implementation
-!        R. El Khatib  : 94-04-18  More Full-POS implementation
-!        D. Giard      : 94-07-26  call to MATOPEN; SULFI changed
-!        L. Isaksen    : 95-06-06  Set-up for distributed memory version
-!        F. Bouttier   : 96-02-02  New Jb setup, Improve readability
-!        M.Hamrud      : 96-03-10  Remove call to SUMNFCE
-!        P. Le Moigne  : 96-03-18  SUSCAL not called if conf 9*
-!        M. Siroka     : 98-05-12  call SUELGES for ALADIN
-!        C. Fischer    : 98-04-22 call SUELCZ for aladin conf e601
-!        M. Janiskova  : 99-02-21  call SUSIMPR for simp.radiation
-!        K. YESSAD     : 99-02-17  options LRETCFOU, LWRTCFOU.
-!        K. YESSAD     : 99-04-13  adequate initialisation of granul. factors 
-!        R. El Khatib  : 99-04-22  NFPVT0 moved inside SUBFPOS ;
-!                                  SUFPG after SUOPH
-!        R. El Khatib  : 99-08-06  SUFPG moved inside SUBFPOS
-!        R. El Khatib  : 99-11-10  SUSC2 => SUSC2A + SUSC2B
-!        C. Temperton  : 00-04-12  SUPHY etc. avoided for shallow water model
-!        M. Fisher     : 00-10-26  Reorganize Jb setup
-!        D. Giard      : 00-09-15  SUSC2A/B called by configuration 923
 !        R. El Khatib  : 01-02-01  SUCFU/XFU moved from su0yoma to su0yomb
 !                        after calling susta
 !        P. Saez       : 00-12-12  SUSC2B, SUALSPA  not called by conf 901
@@ -223,7 +77,59 @@ USE YOMRCOEF , ONLY : LRCOEF
 !        K. Yessad (Aug 2009): add call to SUPPVI.
 !        K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
 !        K.Yessad (Feb 2010): use YM_RADTC and RFORADTC
-!        R. El Khatib 30-Apr-2010 Allocation of Surfex elementary surfaces
+!        R. El Khatib 13-Jul-2010 Move surfex allocations below suphmse
+!        R. El Khatib 13-Jul-2010 Move surfex allocations below suphmse
+!        K. Yessad (Sep 2010): organigramme simplification.
+!        K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!        P. Marguinaud 01-Jan-2011 IO server setup (send parameters with MPI)
+!        G. Kerdraon   : Feb 2011 Call SU_GRIB_API if NOT LELAM
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND2  ,ONLY : JPRH
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDGLG     ,NDGNH    ,NSMAX    ,&
+ & NCMAX    ,NTMAX    ,NUNDEFLD,NDLSUR   ,NDGSAG   ,NDGENG  ,&
+ &NPROMA,  NFLEVG, NGPBLKS
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LSPBSBAL, LFPART2  ,LELAM,&
+ & LRETCFOU ,LWRTCFOU ,LOBS     ,LOBSC1, LSCREEN, LIFSTRAJ, LSFORC, LIFSMIN
+USE YOMGEM   , ONLY : RSTRET    ,NGPTOT
+USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
+USE YOMLDDH  , ONLY : LSDDH    ,LRDDHDYN
+USE YOMVAR   , ONLY : LMODERR  ,LVARBC   ,LJCDFI
+USE YOMJG    , ONLY : LJBENER  ,LSPFCE
+USE YOMJQ    , ONLY : LSTATMERR
+USE YOMWAVELET , ONLY : LJBWAVELET, N_WAVELET_SCALES
+USE YOMSIMPHL, ONLY : LRAYSP
+USE YOMLCZ   , ONLY : L_SUBSPACE_SVS, LFORCEWR
+USE VARBC_SETUP, ONLY : VARBC_SETUP_MIN
+USE VARBC_PRED, ONLY : VARBC_PRED_SETUP
+USE YOMCVA   , ONLY : NVAPARAM
+USE TRAJECTORY_MOD, ONLY : LTRAJRESET, LTRAJHR, allocate_trajectory,&
+ & READ_TRAJECTORY, GET_TRAJ_GRID, &
+ & LREADGPTRAJ, LTRAJHR_ALTI
+
+USE YOMGFL     , ONLY : GFL5
+USE YOM_YGFL , ONLY : YGFL, YGFLC, NGRG
+USE YOMGMV , ONLY : YT5
+
+USE YEMJK    , ONLY : LEJK
+USE YOMCOAPHY, ONLY : NPHYINT
+USE YOMINI   , ONLY : NEINI
+USE STOPH_MIX, ONLY : LSTOPH
+USE YOMSPSDT,  ONLY : LSPSDT
+USE YOMSPJB  , ONLY : SPJB
+USE YOE_CUCONVCA, ONLY : INI_CUCONVCA
+USE YOMARPHY  ,ONLY : LMSE
+USE MODULE_RADTC_MIX, ONLY : YM_RADTC ,SUPTRTC
+USE YOMRCOEF , ONLY : LRCOEF
+USE YOMLEG   , ONLY : RLATIG
+USE IOSTREAM_MIX , ONLY : INI_IOSTREAM
+USE ELBC0B_MOD,ONLY : SUELBC0B
+USE YOMIO_SERV, ONLY : IO_SERV_C001
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -271,7 +177,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sucfu.intfb.h"
 #include "sudfi.intfb.h"
 #include "sudyn.intfb.h"
-#include "suebicu.intfb.h"
+#include "sudyn_setgflattr.intfb.h"
 #include "suebig.intfb.h"
 #include "suecges.intfb.h"
 #include "suecuv.intfb.h"
@@ -288,12 +194,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suelljk.intfb.h"
 #include "suemodjk.intfb.h"
 #include "suemp.intfb.h"
-#include "suesc2.intfb.h"
 #include "suescal.intfb.h"
 #include "suetrans.intfb.h"
 #include "suevargp.intfb.h"
-#include "sugem.intfb.h"
 #include "sugem1a.intfb.h"
+#include "sugem1b.intfb.h"
 #include "sugem2.intfb.h"
 #include "sugrib.intfb.h"
 #include "su_grib_api.intfb.h"
@@ -343,8 +248,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sulega.intfb.h"
 #include "suejbwavelet.intfb.h"
 #include "suejbwavelet_bmatrix.intfb.h"
+#include "io_serv_suiosctmpl.intfb.h"
+#include "sumpextra.intfb.h"
 
-#include "suallmse.h"
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SU0YOMB',0,ZHOOK_HANDLE)
@@ -396,7 +302,6 @@ IF (LELAM.AND.(ICONF == 1)) THEN
 ELSE
   LEJK=.FALSE.
 ENDIF
-
 
 !*    Initialize transform package
 WRITE(NULOUT,*) '------ Initialize transform package --',CLINE
@@ -498,13 +403,14 @@ WRITE(NULOUT,*) '---- Set up Laplace space constants -',CLINE
 CALL SULAP
 IF (LELAM) CALL SUELAP
 
-!*    Initialize geometry (first part)
+!*    Initialize geometry (first part) and Legendre polynomials
 WRITE(NULOUT,*) '---- Set up vertical geometry -------',CLINE
 CALL SUVERT
 IF (.NOT.LELAM) THEN
   WRITE(NULOUT,*) '---- Set up geometry, part 1b -------',CLINE
-  ! ky: content of SUGEM could be in-lined there
-  CALL SUGEM
+  WRITE(NULOUT,*) '---- Set up Legendre polynomials ----',CLINE
+  CALL SUGEM1B
+  CALL INI_IOSTREAM(PLATIG=RLATIG(1:NDGLG))
 ENDIF
 
 !*    Set up DFI (we need geometry for SSDFI)
@@ -559,19 +465,16 @@ IF (LELAM) THEN
   CALL SUECUV
 ENDIF
 
-!*    Initialize relaxation coefficients for coupling in Aladin
-IF (LELAM) THEN
-  WRITE(NULOUT,*) '-- Set up relax. coeff. in Aladin ---',CLINE
-  CALL SUEBICU
-ENDIF
-
-
 !     Initialize model:
 
 !*    Initialize Dynamics
 WRITE(NULOUT,*) '---- Set up model dynamics ----------',CLINE
 CALL SUDYN(NULOUT)
 IF (LELAM) CALL SUEDYN
+
+!*    Initialize GFL attributes
+WRITE(NULOUT,*) '---- Set up GFL attributes ----------',CLINE
+CALL SUDYN_SETGFLATTR
 
 !*    Initialize control of DFI: SUFW
 WRITE(NULOUT,*) '---- Set up DFI initialization: SUFW ',CLINE
@@ -596,13 +499,6 @@ IF (.NOT.LL2D) THEN
   CALL SUMCC(NULOUT)
 ENDIF
 
-IF (LMSE) THEN
-!*    Allocate Surfex elementary surfaces
-  WRITE(NULOUT,*) '------ Allocate Surfex elementary surfaces ---',CLINE
-  CALL  SUALLMSE(NGPBLKS)
-ENDIF
-
-
 !*    Initialize cumulated fluxes requests
 WRITE(NULOUT,*) '------ Set up cumulated fluxes diags ---',CLINE
 CALL SUCFU(NULOUT)
@@ -626,7 +522,12 @@ CALL SURES(NULOUT)
 !*    Initialize buffers for gridpoint scanning, part2
 WRITE(NULOUT,*) '---- Set up gridpoint scanning, part B ----',CLINE
 IF (NCONF /= 901) CALL SUSC2B
-IF (LELAM) CALL SUESC2
+
+!*    Initialize forcing by coarser model: part B
+IF (LELAM) THEN
+  WRITE(NULOUT,*) '--- Set up forcing by coarser model part B ---------',CLINE
+  CALL SUELBC0B
+ENDIF
 
 !*    Initialize domains and masks for DDH
 
@@ -655,8 +556,12 @@ WRITE(NULOUT,*) '- Set up F-post processing, part 2',CLINE
 CALL SUBFPOS
 
 !*    GRIB API
-WRITE(NULOUT,*) '- Set up GRIB API usage',CLINE
-CALL SU_GRIB_API
+IF (LELAM) THEN
+  WRITE(NULOUT,*) 'Call to SU_GRIB_API switched off if LELAM',CLINE
+ELSE
+  WRITE(NULOUT,*) '- Set up GRIB API usage',CLINE
+  CALL SU_GRIB_API
+ENDIF
 
 !*    Memory allocation for cumulated DDH arrays (horizontal domains diags)
 WRITE(NULOUT,*) '---- Set up DDH diags allocation --',CLINE
@@ -867,6 +772,12 @@ ENDIF
 IF (LSPSDT.AND.LSTOPH) THEN
   CALL ABOR1('LSPSDT.AND.LSTOPH==T is not allowed!')
 ENDIF
+
+!*    Create io server file templates
+WRITE(NULOUT,*) '---- Create io server file templates --',CLINE
+CALL IO_SERV_SUIOSCTMPL (IO_SERV_C001)
+
+CALL SUMPEXTRA
 
 WRITE(NULOUT,*) '-------------------------------------',CLINE
 WRITE(NULOUT,*) '------ END OF SETUPS at level 0 -----',CLINE

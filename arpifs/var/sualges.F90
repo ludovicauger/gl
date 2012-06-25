@@ -13,20 +13,9 @@ SUBROUTINE SUALGES
 
 !     Modifications:
 !     -------------
-!     PATRICK MOLL  LE 28/01/91
-!     BILL HECKLEY      3/06/91  - VERTICAL CORRELATIONS
-!     BILL HECKLEY     19/02/92  - Introduce mass field P and
-!                                  eigenvectors of vertical correlations
-!     BILL HECKLEY     17/03/93  - Arrays for defining error correlations
-!     Erik Andersson   06/07/93  - Non-separable structure functions
-!     L Isaksen        05/05/96  - Adapted for Message Passing
-!     John Derber      96/07/05  - implement statistical balance arrays
-!     John Derber      96/08/27  - implement (T,ps) covariances
-!     Elias Holm       97/10/29  - include ozone
-!     F. Taillefer     97/10/09  - add 1D-hor array for sigma guess in CANARI
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        M.Fisher      17-Mar-2004 Wavelet Jb
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M.Fisher      17-Mar-2004 Wavelet Jb
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB, JPIM

@@ -4,10 +4,9 @@
 SUBROUTINE LARCINB( &
  ! --- INPUT ----------------------------------------------------------
  & KST,KPROF,KHVI,LDSLPHY,LD2TLFF1,&
- & KL0,KLH0,PDLO,PCLO,PCLOSLD,&
- & PDLAT,PCLA,PCLASLD,KLEV,PDVER,PVINTW,PVINTWSLD,PVINTWS,PVDERW,PHVW,PB1,&
- ! --- INPUT/OUTPUT --------------------------------------------------
- & KVSEPC,KVSEPL,&
+ & KL0,KLH0,PLSCAW,PRSCAW,PB1,&
+ ! --- INOUT ----------------------------------------------------------
+ & PGMVTNDSL,PGFLTNDSL,PGMVTNDSI,&
  ! --- OUTPUT --------------------------------------------------------
  & PGMVF,PGMVF_SI,PDP,PGFLF,PCF,PCF_SI,&
  & PRSAF,PUFZ,PVFZ,PUPF,PVPF,PTPF,PGFLPF,PDBBCF,PDPHIF,PGWSF)
@@ -37,32 +36,14 @@ SUBROUTINE LARCINB( &
 !                        of the 16 points interpolation grid.
 !          KLH0        - second value of index of the four western points
 !                        of the 16 points interpolation grid if needed.
-!          PDLO        - distances for horizontal linear interpolations
-!                        in longitude (latitude rows 0, 1, 2, 3)
-!          PCLO        - weights for horizontal cubic interpolations in
-!                        longitude (latitude rows 1, 2)
-!          PCLOSLD     - weights for horizontal cubic interpolations in
-!                        longitude, SLHD case (latitude rows 1, 2)
-!          PDLAT       - distance for horizontal linear interpolations
-!                        in latitude
-!          PCLA        - weights for horizontal cubic interpolations
-!                        in latitude
-!          PCLASLD     - weights for horizontal cubic interpolations
-!                        in latitude, SLHD case
-!          KLEV        - lower level of the vertical interpolation
-!                        grid needed for vertical interpolations
-!          PDVER       - distance for vertical linear interpolation
-!          PVINTW      - vertical cubic interpolation weights
-!          PVINTWSLD   - vertical cubic interpolation weights, SLHD case
-!          PVINTWS     - vertical spline interpolation weights
-!          PVDERW      - weights to compute vertical derivatives necessary for
-!                        Hermite cubic vertical interpolation.
-!          PHVW        - Hermite vertical cubic interpolation weights.
+!          PLSCAW      - linear weights (distances) for interpolations.
+!          PRSCAW      - non-linear weights for interpolations.
 !          PB1         - "SLBUF1" buffer for interpolations.
 
-!        INPUT/OUTPUT:
-!          KVSEPC      - vertical separation (used in SL adj, cubic interp)
-!          KVSEPL      - vertical separation (used in SL adj, linear interp)
+!        INOUT:
+!          PGMVTNDSL   - cf. GMVTNDSL_DDH in YOMGPDDH
+!          PGFLTNDSL   - cf. GFLTNDSL_DDH in YOMGPDDH
+!          PGMVTNDSI   - cf. GMVTNDSI_DDH in YOMGPDDH
 
 !        OUTPUT:
 !          PGMVF       - Interpolated quantity at O for GMV.
@@ -106,98 +87,12 @@ SUBROUTINE LARCINB( &
 
 !     Author.
 !     -------
-!        K. YESSAD, after the subroutine LAGINT0 written by Maurice IMBARD
-!        Alain CRAPLET and Michel ROCHAS  METEO FRANCE/EERM/CRMD
+!      K. YESSAD, after the subroutine LAGINT0 written by Maurice IMBARD
+!      Alain CRAPLET and Michel ROCHAS  METEO FRANCE/EERM/CRMD
+!      Original : JUNE 1991.
 
 ! Modifications
 ! -------------
-!   Original : JUNE 1991.
-!   Modifications:
-!   K. YESSAD (METEO-FRANCE CNRM/GMAP): 21/11/1991.
-!   K. YESSAD: February 1992 (optimisation, consistency with IO scheme).
-!   M. HORTAL (ECMWF) and K. YESSAD (CNRM/GMAP): 04/11/1992.
-!          (possible use of an irregularly spaced vertical coordinate).
-!   K. YESSAD: December 1992 (non interpolating vertical scheme).
-!   Modified 93-12-14 by K. YESSAD: interpolations at medium point for
-!                                 semi-lagrangian temperature equation.
-!   Modified 93-12-21 by C. Temperton: interpolations at medium point for
-!                                 semi-lagrangian moisture equation.
-!   Modified 93-02-15 by K. YESSAD: replacing switch KWIS by KWISA and KXLAG.
-!   Modified 94-03-23 by M. Hortal: interpolations at medium point for
-!                                 semi-lagrangian momentum equations
-!   Modified 94-09-30 by M. Hortal: Quasi-monotone interpolations
-!   Modified 94-10-17 by M. Tolstykh: CUD-5 interpolation
-!   Modified JAN 1995 by M. Tolstykh and K. YESSAD:
-!          - CUD-5 interpolation for vertical interpolating scheme.
-!          - CUD-5 interpolation for liquid water, ice and cloudiness.
-!          - CUD-5 interpolation for options NVLAG=3, NWLAG=3, NTLAG=3.
-!          - Merge of routines LAICDN and LAICDSW into LAICDD for
-!            horizontal CUD-5 interpolations.
-!          - Harmonisation of conventions (notations, numbering of
-!            latitudes) in CUD-5 interpolations with 12 or 32 points
-!            interpolations routines.
-!          - Introduction of array PCUDWM for optimisations of CUD-5
-!            meridian derivatives.
-!          - Simplification of treatment of NVLAG=2 formulation of
-!            2D shallow-water continuity equation.
-!          - Remove of useless quantity KBFLDOP.
-!   Modified 95-01-17 by R. Bubnova:
-!          - Plane geometry after developments of M. Janousek.
-!   Modified by K. YESSAD (AUGUST 1995):
-!          - Accurate two-time level SL scheme (after Tolstykh/Janousek).
-!          - Second-order decentering in two-time level SL scheme.
-!          - DO loops updated according to F90 norms.
-!   Modified 95-10-01 by MPP Group *ECMWF* Distributed memory version
-!   K. YESSAD (MARCH 1996):
-!        - ZLON, ZLAT become dummy arguments PLON, PLAT.
-!   Modified 96-06-03 by M. Janousek and R. Bubnova:
-!          - non-hydrostatic dynamics and LCORAN option in plane geom.
-!   Modified 96-03 by A. Untch : grid-point prognostic ozone
-!   Modified 96-04-17 by C. Temperton:
-!     - Refined treatment of Coriolis term in 2TL scheme
-!   Modified by K. YESSAD (AUGUST 1996):
-!          - Hermite cubic vertical interpolations for passive scalars.
-!            Not yet coded for plane geometry.
-!            Not yet coded for CUD-5 scheme.
-!   Modified 97-05-14 by C. Temperton:
-!          - Options NVLAG=3 and NWLAG=3 added to SWE model
-!   Modified 97-05-19 by C. Temperton:
-!          - Strange quasi-monotone options removed from SWE model
-!          - and add switch for linear/cubic interp. to find trajectory.
-!   Modified 98-01-19 by C. Temperton:
-!            2D (SWE) options removed and transferred to LARCIN2
-!   Modified 98-09-01 by N. Wedi:
-!            split physics in semi-lagrangian mode
-!   Modified 98-03-20 by K. YESSAD: bug corrections.
-!   Modified 98-05-07 by K. YESSAD: adaptation of L2TLFF to LAGPHY=.F..
-!   Modified July 1998 by K. YESSAD: cleaning
-!          - removal of options NODEC=2, L2TLAW=T, L2TLAT=T
-!          - complete declaration of dummy arguments.
-!          - correction of false comments.
-!          - improvement of code readability (indentation and numbering
-!            of comments for ex.).
-!   Modified 98-05-27 by E. Holm: 
-!          - Changed order of ozone in call and inside routine.
-!   Modified 99-11-16 by C. Temperton: added KWISA(2)=4 option.
-!   Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
-!   Modified 99-09-21 by D.SALMOND: On Demand Semi-Lagrangian Comms
-!   Modified 00-02-07 by C. Temperton: removed redundant use of PX0
-!                                      when NVLAG=3.
-!   Modified 00-02-11 by C. Temperton: added computation of KVSEP
-!   Modified 00-06-15 by C. Temperton: KVSEP -> KVSEPC,KVSEPL.
-!                                      (and logic corrected!)
-!   Modified NOV 1999 by K. YESSAD:
-!    - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
-!      'krlatx', 'kindlat' and 'pdllat' become useless.
-!   K. YESSAD (Nov 1999): cleaning
-!    - recode SL3TL like SL2TL and eliminate useless interpolations
-!      in continuity equation.
-!   Modified 99-12-22 by C. Fischer: clean out call to elacudw
-!   Modified April 2000 by Malgorzata Szczech:
-!    - bug corrections for thermodynamical ozon.
-!    - add option "lhvo3" for thermodynamical ozon.
-!   Modified August 2000 by Deborah Salmond to split into _traj and _int
-!   Modified 00-11-23 by C. Temperton: renamed _TRAJ and _INT routines.
 !   Modified 01-06-26 by K. YESSAD:
 !    - cleanings (remove useless variables),
 !      update or correct some comments, especially in the context of the
@@ -231,6 +126,9 @@ SUBROUTINE LARCINB( &
 !   F. Vana  15-Oct-2009: option NSPLTHOI
 !   K. Yessad Nov 2009: rationalisation of dummy argument interfaces: PGMVF
 !   K. Yessad (Nov 2009): prune lpc_old.
+!   K. Yessad (Oct 2010): remove useless LFINDVSEP calculations.
+!   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!   F. Vana  21-Feb-2011: horiz. turbulence, gp diff to physics (NSPLTHOI=1), N[x]LAG=4 and LPHYLIN.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -239,17 +137,18 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LNHDYN   ,LVERCOR
 USE YOMCVER  , ONLY : LVFE_GW
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN    ,NFTHER
 USE YOMDYNA  , ONLY : LGWADV   ,LRDBBC   ,NVDVAR   ,LNH_PDVD ,LNH_GEOGW,&
- & LSLHD_W  ,LSLHD_T  ,LSLHD_SPD,LSLHD_SVD,LRWSDLW  ,LRWSDLR  ,ND4SYS
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC  ,YCVGQ
+ & LSLHD_W  ,LSLHD_T  ,LSLHD_SPD,LSLHD_SVD,LRWSDLW  ,LRWSDLR  ,ND4SYS   ,&
+ & L3DTURB
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 USE YOMDYN   , ONLY : NSITER   ,LSLINLC1 ,LSLINLC2 ,LSLINL   ,NCURRENT_ITER,&
  & LADVFW   ,NVLAG    ,NWLAG    ,NTLAG    ,NSPDLAG  ,NSVDLAG  ,&
  & LQMW     ,LQMHW    ,LQMT     ,LQMHT    ,LQMP     ,LQMHP    ,&
- & LQMPD    ,LQMHPD   ,LQMVD    ,LQMHVD   ,NSPLTHOI
+ & LQMPD    ,LQMHPD   ,LQMVD    ,LQMHVD   ,NSPLTHOI ,LSPLTHOIGFL, &
+ & NSLDIMK
 USE YOMMP    , ONLY : NASLB1
 USE YOMSC2   , ONLY : NFLDSLB1
-USE YOMSEP   , ONLY : LFINDVSEP
 USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,MSLB1GFL9,MSLB1GFLSP9,&
  & MSLB1PD9 ,MSLB1VD9 ,MSLB1UR9 ,MSLB1VR9 ,MSLB1U0  ,&
  & MSLB1V0  ,MSLB1T0  ,MSLB1PD0 ,MSLB1VD0 ,MSLB1C9  ,MSLB1C9_SI,MSLB1SP9 ,&
@@ -259,6 +158,11 @@ USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,MSLB1GFL9,MSLB1GFLSP9,&
  & MSLB1UF9 ,MSLB1VF9 ,MSLB1TF9 ,MSLB1GFLF9,MSLB1VDF9,MSLB1GFLSPF9
 USE YOMGMV_PTRS,ONLY: MGPGMV_U ,MGPGMV_V ,MGPGMV_T ,MGPGMV_SPD,MGPGMV_SVD,&
  & MGPGMV_NHX,NGPGMV
+USE YOMLDDH  , ONLY : LRSLDDH, LRSIDDH
+USE YOMMDDH  , ONLY : MSLDDH_U,MSLDDH_V,MSLDDH_T,MSLDDH_VD,MSLDDH_PD,&
+ & MSLDDH_NHX,MSIDDH_U0,MSIDDH_V0,MSIDDH_T0,MSIDDH_PD0,MSIDDH_VD0   ,&
+ & NDIMSIGMV
+USE INTDYN_MOD,ONLY : YYTRSCAW ,YYTLSCAW
 
 !     ------------------------------------------------------------------
 
@@ -271,22 +175,12 @@ LOGICAL           ,INTENT(IN)    :: LDSLPHY
 LOGICAL           ,INTENT(IN)    :: LD2TLFF1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(NPROMA,NFLEVG,0:3) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLH0(NPROMA,NFLEVG,0:3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(NPROMA,NFLEVG,0:3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO(NPROMA,NFLEVG,3,2)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOSLD(NPROMA,NFLEVG,3,2)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(NPROMA,NFLEVG,3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLASLD(NPROMA,NFLEVG,3) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(NPROMA,NFLEVG,3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD(NPROMA,NFLEVG,3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWS(NPROMA,NFLEVG,1:4) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVDERW(NPROMA,NFLEVG,2*KHVI,2*KHVI) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PHVW(NPROMA,NFLEVG,4*KHVI) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSCAW(NPROMA,NFLEVG,YYTLSCAW%NDIM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSCAW(NPROMA,NFLEVG,YYTRSCAW%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(NASLB1,NFLDSLB1)
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPC 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPL 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVTNDSL(NPROMA,NFLEVG,2+NFTHER)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLTNDSL(NPROMA,NFLEVG,YGFL%NUMFLDS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVTNDSI(NPROMA,NFLEVG,NDIMSIGMV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVF(NPROMA,NFLEVG,NGPGMV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVF_SI(NPROMA,NFLEVG,NGPGMV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDP(NPROMA,NFLEVG) 
@@ -306,13 +200,15 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWSF(NPROMA)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: ISEP (NPROMA)
 REAL(KIND=JPRB) :: ZGMVF(NPROMA,NFLEVG)
 REAL(KIND=JPRB),ALLOCATABLE :: ZGFLF(:,:)
+REAL(KIND=JPRB) :: ZWCLA(NPROMA,3),ZWCLO(NPROMA,3,2)
+REAL(KIND=JPRB) :: ZWDLO(NPROMA,0:3),ZWDLAT(NPROMA),ZWDVER(NPROMA)
 
-INTEGER(KIND=JPIM) :: JLEV, JROF, IMINSEP, IVSEP, JGFL  
+INTEGER(KIND=JPIM) :: JLEV, JROF, JGFL, JF 
+INTEGER(KIND=JPIM) :: IWK, IWNT, IWKM, IWKH, IWKGFL
 
-LOGICAL :: LLDONE
+LOGICAL :: LLPHYLIN,LLHORTURB
 LOGICAL :: LLNOSLHD, LLHOI2
 LOGICAL :: LL1,LL2,LL3
 
@@ -322,7 +218,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "laiddi.intfb.h"
 #include "laitli.intfb.h"
 #include "laitre_gmv.intfb.h"
@@ -340,55 +235,18 @@ IF (LHOOK) CALL DR_HOOK('LARCINB',0,ZHOOK_HANDLE)
 ! * switch for GMV fields where SLHD is not applied
 LLNOSLHD=.FALSE.
 
-! * calculation of KVSEPC and KVSEPL:
-IF (LFINDVSEP) THEN
-
-  IVSEP=KVSEPC-1
-  LLDONE=.FALSE.
-  DO WHILE (.NOT.LLDONE)
-    IVSEP=IVSEP+1
-    DO JROF=KST,KPROF
-      ISEP(JROF)=KLEV(JROF,IVSEP+1)-KLEV(JROF,1)
-    ENDDO
-    DO JLEV=2,NFLEVG-IVSEP
-      DO JROF=KST,KPROF
-        ISEP(JROF)=MIN(ISEP(JROF),(KLEV(JROF,JLEV+IVSEP)-KLEV(JROF,JLEV)))
-      ENDDO
-    ENDDO
-    IMINSEP=NFLEVG
-    DO JROF=KST,KPROF
-      IMINSEP=MIN(IMINSEP,ISEP(JROF))
-    ENDDO
-    LLDONE = IMINSEP >= 4 .OR. IVSEP == NFLEVG-1
-  ENDDO
-  IF (IMINSEP < 4) THEN
-    CALL ABOR1('LARCINB: UNABLE TO COMPUTE NVSEPC')
-  ENDIF
-  KVSEPC=MAX(KVSEPC,IVSEP)
-
-  IVSEP=KVSEPL-1
-  LLDONE=.FALSE.
-  DO WHILE (.NOT.LLDONE)
-    IVSEP=IVSEP+1
-    DO JROF=KST,KPROF
-      ISEP(JROF)=KLEV(JROF,IVSEP+1)-KLEV(JROF,1)
-    ENDDO
-    DO JLEV=2,NFLEVG-IVSEP
-      DO JROF=KST,KPROF
-        ISEP(JROF)=MIN(ISEP(JROF),(KLEV(JROF,JLEV+IVSEP)-KLEV(JROF,JLEV)))
-      ENDDO
-    ENDDO
-    IMINSEP=NFLEVG
-    DO JROF=KST,KPROF
-      IMINSEP=MIN(IMINSEP,ISEP(JROF))
-    ENDDO
-    LLDONE = IMINSEP >= 2 .OR. IVSEP == NFLEVG-1
-  ENDDO
-  IF (IMINSEP < 2) THEN
-    CALL ABOR1('LARCINB: UNABLE TO COMPUTE NVSEPL')
-  ENDIF
-  KVSEPL=MAX(KVSEPL,IVSEP)
-
+! * Pointers for interpolation weights controlling the horizontal part of 3D turbulence
+!   IWNT - for those quantities being never subject to 3D turb
+!   IWKM - momentum variables
+!   IWKH - heat variables (for the moment all scalar variables)
+IWNT=1
+IWKGFL=1
+IF (L3DTURB) THEN
+  IWKM=2
+  IWKH=3
+ELSE
+  IWKM=1
+  IWKH=1
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -399,24 +257,26 @@ ENDIF
 ! * U-Momentum equation:
 
 ! --- part of the RHS requiring a "high order" interpolation:
-CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
- & LSLHD_W,LQMW,LQMHW,&
- & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
- & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,IWKM,&
+ & LSLHD_W,LQMW,LQMHW,KL0,PLSCAW,PRSCAW, &
  & PB1(1,MSLB1U9),PGMVF(1,1,MGPGMV_U))
 
-IF (NSPLTHOI /= 0) THEN
-  ! --- part of the RHS requiring a "high order" interpolation
-  !     not affected by a diffusion
+IF (LRSLDDH) THEN
+  PGMVTNDSL(KST:KPROF,1:NFLEVG,MSLDDH_U)=PGMVTNDSL(KST:KPROF,1:NFLEVG,MSLDDH_U) &
+   & +PGMVF(KST:KPROF,1:NFLEVG,MGPGMV_U)
+ENDIF
+
+IF ((NSPLTHOI /= 0).AND.(NWLAG < 4)) THEN
+  ! --- part of the RHS requiring special "high order" interpolation
   IF (NSPLTHOI == 1) THEN
     LLHOI2=LLNOSLHD
+    IWK=NSLDIMK
   ELSE
     LLHOI2=LSLHD_W
+    IWK=IWKM
   ENDIF
-  CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-   & LLHOI2,LQMW,LQMHW,&
-   & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
-   & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+  CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,IWK,&
+   & LLHOI2,LQMW,LQMHW,KL0,PLSCAW,PRSCAW, &
    & PB1(1,MSLB1UF9),ZGMVF)
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
@@ -425,16 +285,14 @@ IF (NSPLTHOI /= 0) THEN
   ENDDO
 ENDIF
 
-IF(NWLAG == 3) THEN
+IF(NWLAG >= 3) THEN
 
   ! --- save U in some cases:
   IF (LD2TLFF1) THEN
     ! Interpolate U at the origin point and use PUFZ
     ! to store the interpolated quantities.
-    CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-     & LSLHD_W,LQMW,LQMHW,&
-     & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
-     & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+    CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,IWKM,&
+     & LSLHD_W,LQMW,LQMHW,KL0,PLSCAW,PRSCAW, &
      & PB1(1,MSLB1UR9),PUFZ)
   ELSE
     ! Save PGMVF(.,.,MGPGMV_U) in case of refined treatment of
@@ -443,8 +301,8 @@ IF(NWLAG == 3) THEN
   ENDIF
 
   ! --- part of the RHS requiring a trilinear interpolation:
-  CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
-   & NFLEN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+  CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
    & PB1(1,MSLB1U0),ZGMVF)  
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
@@ -452,17 +310,29 @@ IF(NWLAG == 3) THEN
     ENDDO
   ENDDO
 
+  IF (LRSIDDH) THEN
+    ! Linear terms interpolated separately for DDH.
+    CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
+     & PB1(1,MSLB1U9_SI),ZGMVF)
+    DO JLEV=1,NFLEVG
+      DO JROF=KST,KPROF
+        PGMVTNDSI(JROF,JLEV,MSIDDH_U0)=PGMVTNDSI(JROF,JLEV,MSIDDH_U0)+ZGMVF(JROF,JLEV)
+      ENDDO
+    ENDDO
+  ENDIF
+
   IF (LSLINL .AND. NCURRENT_ITER == 0) THEN
     ! Linear terms interpolated separately when required.
-    CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
-     & NFLEN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+    CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
      & PB1(1,MSLB1U9_SI),PGMVF_SI(1,1,MGPGMV_U))  
   ENDIF
 
   ! --- Split physics requiring a trilinear interpolation:
   IF(LDSLPHY) THEN
-    CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
-     & NFLEN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+    CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
      & PB1(1,MSLB1UP9),PUPF)                
   ENDIF
 
@@ -471,24 +341,26 @@ ENDIF
 ! * V-Momentum equation:
 
 ! --- part of the RHS requiring a "high order" interpolation:
-CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
- & LSLHD_W,LQMW,LQMHW,&
- & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
- & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,IWKM,&
+ & LSLHD_W,LQMW,LQMHW,KL0,PLSCAW,PRSCAW, &
  & PB1(1,MSLB1V9),PGMVF(1,1,MGPGMV_V))
 
-IF (NSPLTHOI /= 0) THEN
-  ! --- part of the RHS requiring a "high order" interpolation
-  !     not affected by a diffusion
+IF (LRSLDDH) THEN
+  PGMVTNDSL(KST:KPROF,1:NFLEVG,MSLDDH_V)=PGMVTNDSL(KST:KPROF,1:NFLEVG,MSLDDH_V) &
+   & +PGMVF(KST:KPROF,1:NFLEVG,MGPGMV_V)
+ENDIF
+
+IF ((NSPLTHOI /= 0).AND.(NWLAG < 4)) THEN
+  ! --- part of the RHS requiring special "high order" interpolation
   IF (NSPLTHOI == 1) THEN
     LLHOI2=LLNOSLHD
+    IWK=NSLDIMK
   ELSE
     LLHOI2=LSLHD_W
+    IWK=IWKM
   ENDIF
-  CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-   & LLHOI2,LQMW,LQMHW,&
-   & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
-   & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+  CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,IWK,&
+   & LLHOI2,LQMW,LQMHW,KL0,PLSCAW,PRSCAW, &
    & PB1(1,MSLB1VF9),ZGMVF)
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
@@ -497,18 +369,15 @@ IF (NSPLTHOI /= 0) THEN
   ENDDO
 ENDIF
 
-IF(NWLAG == 3) THEN
+IF(NWLAG >= 3) THEN
 
   ! --- save V in some cases:
   IF (LD2TLFF1) THEN
     ! Interpolate V at the origin point and use PVFZ
     ! to store the interpolated quantities.
-    CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-     & LSLHD_W,LQMW,LQMHW,&
-     & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
-     & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+    CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,IWKM,&
+     & LSLHD_W,LQMW,LQMHW,KL0,PLSCAW,PRSCAW, &
      & PB1(1,MSLB1VR9),PVFZ)
-
   ELSE
     ! Save PGMVF(.,.,MGPGMV_V) in case of refined treatment of
     ! Coriolis term and lagged physics in 2TL scheme:
@@ -516,8 +385,8 @@ IF(NWLAG == 3) THEN
   ENDIF
 
   ! --- part of the RHS requiring a trilinear interpolation:
-  CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
-   & NFLEN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+  CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
    & PB1(1,MSLB1V0),ZGMVF)  
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
@@ -525,17 +394,29 @@ IF(NWLAG == 3) THEN
     ENDDO
   ENDDO
 
+  IF (LRSIDDH) THEN
+    ! Linear terms interpolated separately for DDH.
+    CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
+     & PB1(1,MSLB1V9_SI),ZGMVF)
+    DO JLEV=1,NFLEVG
+      DO JROF=KST,KPROF
+        PGMVTNDSI(JROF,JLEV,MSIDDH_V0)=PGMVTNDSI(JROF,JLEV,MSIDDH_V0)+ZGMVF(JROF,JLEV)
+      ENDDO
+    ENDDO
+  ENDIF
+
   IF (LSLINL .AND. NCURRENT_ITER == 0) THEN
     ! Linear terms interpolated separately when required.
-    CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
-     & NFLEN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+    CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
      & PB1(1,MSLB1V9_SI),PGMVF_SI(1,1,MGPGMV_V))  
   ENDIF
 
   ! --- Split physics requiring a trilinear interpolation:
   IF(LDSLPHY) THEN
-    CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
-     & NFLEN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+    CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
      & PB1(1,MSLB1VP9),PVPF)                
   ENDIF
 
@@ -544,24 +425,26 @@ ENDIF
 ! * Temperature equation:
 
 ! --- part of the RHS requiring a "high order" interpolation:
-CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
- & LSLHD_T,LQMT,LQMHT,&
- & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
- & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,IWKH,&
+ & LSLHD_T,LQMT,LQMHT,KL0,PLSCAW,PRSCAW, &
  & PB1(1,MSLB1T9),PGMVF(1,1,MGPGMV_T))
 
-IF (NSPLTHOI /= 0) THEN
-  ! --- part of the RHS requiring a "high order" interpolation
-  !     not affected by a diffusion
+IF (LRSLDDH) THEN
+  PGMVTNDSL(KST:KPROF,1:NFLEVG,MSLDDH_T)=PGMVTNDSL(KST:KPROF,1:NFLEVG,MSLDDH_T) &
+   & +PGMVF(KST:KPROF,1:NFLEVG,MGPGMV_T)
+ENDIF
+
+IF ((NSPLTHOI /= 0).AND.(NTLAG < 4)) THEN
+  ! --- part of the RHS requiring special "high order" interpolation
   IF (NSPLTHOI == 1) THEN
     LLHOI2=LLNOSLHD
+    IWK=NSLDIMK
   ELSE
     LLHOI2=LSLHD_T
+    IWK=IWKH
   ENDIF
-  CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-   & LLHOI2,LQMT,LQMHT,&
-   & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
-   & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+  CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,IWK,&
+   & LLHOI2,LQMT,LQMHT,KL0,PLSCAW,PRSCAW, &
    & PB1(1,MSLB1TF9),ZGMVF)
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
@@ -570,11 +453,11 @@ IF (NSPLTHOI /= 0) THEN
   ENDDO
 ENDIF
 
-IF(NTLAG == 3) THEN
+IF(NTLAG >= 3) THEN
 
   ! --- part of the RHS requiring a trilinear interpolation:
-  CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
-   & NFLEN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+  CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
    & PB1(1,MSLB1T0),ZGMVF)  
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
@@ -582,17 +465,29 @@ IF(NTLAG == 3) THEN
     ENDDO
   ENDDO
 
+  IF (LRSIDDH) THEN
+    ! Linear terms interpolated separately for DDH.
+    CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
+     & PB1(1,MSLB1T9_SI),ZGMVF)
+    DO JLEV=1,NFLEVG
+      DO JROF=KST,KPROF
+        PGMVTNDSI(JROF,JLEV,MSIDDH_T0)=PGMVTNDSI(JROF,JLEV,MSIDDH_T0)+ZGMVF(JROF,JLEV)
+      ENDDO
+    ENDDO
+  ENDIF
+
   IF (LSLINL .AND. NCURRENT_ITER == 0) THEN
     ! Linear terms interpolated separately when required.
-    CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
-     & NFLEN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+    CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
      & PB1(1,MSLB1T9_SI),PGMVF_SI(1,1,MGPGMV_T))  
   ENDIF
 
   ! --- Split physics requiring a trilinear interpolation:
   IF(LDSLPHY) THEN
-    CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
-     & NFLEN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+    CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
      & PB1(1,MSLB1TP9),PTPF)  
   ENDIF
 
@@ -603,17 +498,28 @@ ENDIF
 IF (LNHDYN) THEN
 
   ! --- part of the RHS requiring a "high order" interpolation:
-  CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-   & LSLHD_SPD,LQMPD,LQMHPD,&
-   & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
-   & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+  CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,IWNT,&
+   & LSLHD_SPD,LQMPD,LQMHPD,KL0,PLSCAW,PRSCAW, &
    & PB1(1,MSLB1PD9),PGMVF(1,1,MGPGMV_SPD))
 
+  ! diabatic tendency is 0 for the time being in this equation;
+  ! some code must be activated here in the future when the non-zero
+  ! diabatic tendency will be coded.
+  !later IF (LRSLDDH) THEN
+  !later   PGMVTNDSL(KST:KPROF,1:NFLEVG,MSLDDH_PD)=PGMVTNDSL(KST:KPROF,1:NFLEVG,MSLDDH_PD) &
+  !later    & +PGMVF(KST:KPROF,1:NFLEVG,MGPGMV_SPD)
+  !later ENDIF
+
+  !later IF ((NSPLTHOI /= 0).AND.(NSPDLAG < 4)) THEN
+  !later   ...
+  !later ENDIF
+
+  !later IF(NSPDLAG >= 3) THEN
   IF(NSPDLAG == 3) THEN
 
     ! --- part of the RHS requiring a trilinear interpolation:
-    CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
-     & NFLEN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+    CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
      & PB1(1,MSLB1PD0),ZGMVF)  
     DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
@@ -621,10 +527,22 @@ IF (LNHDYN) THEN
       ENDDO
     ENDDO
 
+    IF (LRSIDDH) THEN
+      ! Linear terms interpolated separately for DDH.
+      CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+       & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
+       & PB1(1,MSLB1PD9_SI),ZGMVF)
+      DO JLEV=1,NFLEVG
+        DO JROF=KST,KPROF
+          PGMVTNDSI(JROF,JLEV,MSIDDH_PD0)=PGMVTNDSI(JROF,JLEV,MSIDDH_PD0)+ZGMVF(JROF,JLEV)
+        ENDDO
+      ENDDO
+    ENDIF
+
     IF (LSLINL .AND. NCURRENT_ITER == 0) THEN
       ! Linear terms interpolated separately when required.
-      CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
-       & NFLEN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+      CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+       & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
        & PB1(1,MSLB1PD9_SI),PGMVF_SI(1,1,MGPGMV_SPD))  
     ENDIF
 
@@ -646,25 +564,27 @@ IF (LNHDYN) THEN
 
   ! --- part of the RHS requiring a "high order" interpolation:
   IF (LL1.OR.LL2.OR.LNH_GEOGW) THEN
-    CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-     & LSLHD_SVD,LQMVD,LQMHVD,&
-     & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
-     & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+    CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,IWKM,&
+     & LSLHD_SVD,LQMVD,LQMHVD,KL0,PLSCAW,PRSCAW, &
      & PB1(1,MSLB1VD9),PGMVF(1,1,MGPGMV_SVD))
   ENDIF
 
-  IF (NSPLTHOI /= 0) THEN
-    ! --- part of the RHS requiring a "high order" interpolation
-    !     not affected by a diffusion
+  IF (LRSLDDH) THEN
+    PGMVTNDSL(KST:KPROF,1:NFLEVG,MSLDDH_VD) = &
+     & PGMVTNDSL(KST:KPROF,1:NFLEVG,MSLDDH_VD)+PGMVF(KST:KPROF,1:NFLEVG,MGPGMV_SVD)
+  ENDIF
+
+  IF ((NSPLTHOI /= 0).AND.(NSVDLAG < 4)) THEN
+    ! --- part of the RHS requiring special "high order" interpolation
     IF (NSPLTHOI == 1) THEN
       LLHOI2=LLNOSLHD
+      IWK=NSLDIMK
     ELSE
       LLHOI2=LSLHD_SVD
+      IWK=IWKM
     ENDIF
-    CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-     & LLHOI2,LQMVD,LQMHVD,&
-     & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
-     & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+    CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,IWK,&
+     & LLHOI2,LQMVD,LQMHVD,KL0,PLSCAW,PRSCAW, &
      & PB1(1,MSLB1VDF9),ZGMVF)
     DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
@@ -677,19 +597,22 @@ IF (LNHDYN) THEN
   !     present only if NVDVAR=4 (the SLHD interpolation is never
   !     applied to this quantity):
   IF ((LL1.OR.LL3).AND.(NVDVAR == 4)) THEN
-    CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-     & LLNOSLHD,LQMVD,LQMHVD,&
-     & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
-     & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+    CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,IWNT,&
+     & LLNOSLHD,LQMVD,LQMHVD,KL0,PLSCAW,PRSCAW, &
      & PB1(1,MSLB1NHX9),PGMVF(1,1,MGPGMV_NHX))
   ENDIF
 
-  IF(NSVDLAG == 3) THEN
+  IF (LRSLDDH) THEN
+    PGMVTNDSL(KST:KPROF,1:NFLEVG,MSLDDH_NHX) = &
+     & PGMVTNDSL(KST:KPROF,1:NFLEVG,MSLDDH_NHX)+PGMVF(KST:KPROF,1:NFLEVG,MGPGMV_NHX)
+  ENDIF
+
+  IF(NSVDLAG >= 3) THEN
 
     ! --- part of the RHS requiring a trilinear interpolation:
     IF(LL1.OR.LL2.OR.LNH_GEOGW) THEN
-      CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
-       & NFLEN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+      CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+       & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
        & PB1(1,MSLB1VD0),ZGMVF)  
       DO JLEV=1,NFLEVG
         DO JROF=KST,KPROF
@@ -698,10 +621,22 @@ IF (LNHDYN) THEN
       ENDDO
     ENDIF
 
+    IF (LRSIDDH) THEN
+      ! Linear terms interpolated separately when required.
+      CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+       & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
+       & PB1(1,MSLB1VD9_SI),ZGMVF)
+      DO JLEV=1,NFLEVG
+        DO JROF=KST,KPROF
+          PGMVTNDSI(JROF,JLEV,MSIDDH_VD0)=PGMVTNDSI(JROF,JLEV,MSIDDH_VD0)+ZGMVF(JROF,JLEV)
+        ENDDO
+      ENDDO
+    ENDIF
+
     IF (LSLINL .AND. NCURRENT_ITER == 0) THEN
       ! Linear terms interpolated separately when required.
-      CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
-       & NFLEN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+      CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+       & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
        & PB1(1,MSLB1VD9_SI),PGMVF_SI(1,1,MGPGMV_SVD))  
     ENDIF
 
@@ -715,26 +650,40 @@ ENDIF
 !              ----------------------------------------------
 
 ! * Allocation:
-IF (NSPLTHOI /= 0) ALLOCATE (ZGFLF(NPROMA,NFLEVG))
+IF ((NSPLTHOI /= 0).OR.LSPLTHOIGFL) ALLOCATE (ZGFLF(NPROMA,NFLEVG))
 
 ! * The interpolations are tri-dimensional ones.
 
 DO JGFL=1,YGFL%NUMFLDS
   IF(YGFLC(JGFL)%LADV) THEN
+
+    IF (L3DTURB) THEN
+      LLHORTURB=YGFLC(JGFL)%LHORTURB
+      IF(LLHORTURB) THEN
+        IWKGFL=IWKH
+        IF (TRIM(YGFLC(JGFL)%CNAME) == 'TKE' ) IWKGFL=IWKM
+      ELSE
+        IWKGFL=1
+      ENDIF
+    ELSE
+      IWKGFL=1
+    ENDIF
       
     ! --- part of the RHS requiring a "high order" interpolation:
-    CALL LAITRE_GFL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,KHVI, &
-     & YGFLC(JGFL)%CSLINT, &
-     & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
-     & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD,PVINTWS, &
-     & PVDERW,PHVW, &
+    CALL LAITRE_GFL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,KHVI,IWKGFL, &
+     & YGFLC(JGFL)%CSLINT,KL0,PLSCAW,PRSCAW, &
      & PB1(1,MSLB1GFL9+(YGFLC(JGFL)%MP_SL1-1)*(NFLEN-NFLSA+1)), &
      & PB1(1,MSLB1GFLSP9+(YGFLC(JGFL)%MP_SPL-1)*(NFLEN-NFLSA+1)), &
      & PGFLF(1,1,JGFL))
 
-    IF ((NSPLTHOI /= 0).AND.(YCVGQ%MP_SL1 /= YGFLC(JGFL)%MP_SL1)) THEN
-      ! --- part of the RHS requiring a "high order" interpolation
-      !     not affected by a diffusion
+    IF (LRSLDDH) THEN
+      PGFLTNDSL(KST:KPROF,1:NFLEVG,JGFL)=PGFLTNDSL(KST:KPROF,1:NFLEVG,JGFL) &
+       & +PGFLF(KST:KPROF,1:NFLEVG,JGFL)
+    ENDIF
+
+    LLPHYLIN=YGFLC(JGFL)%LPHYLIN
+    IF ((NSPLTHOI /= 0).AND.(.NOT.LLPHYLIN)) THEN
+      ! --- part of the RHS requiring special "high order" interpolation
       IF (NSPLTHOI == 1) THEN
         ! Deactivate SLHD in case it is active
         SELECT CASE (YGFLC(JGFL)%CSLINT)
@@ -747,14 +696,13 @@ DO JGFL=1,YGFL%NUMFLDS
           CASE DEFAULT
             CLINT=YGFLC(JGFL)%CSLINT
         END SELECT
+        IWK=NSLDIMK
       ELSE
         CLINT=YGFLC(JGFL)%CSLINT
+        IWK=IWKGFL
       ENDIF
-      CALL LAITRE_GFL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,KHVI, &
-       & CLINT, &
-       & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
-       & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD,PVINTWS, &
-       & PVDERW,PHVW, &
+      CALL LAITRE_GFL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,KHVI,IWK, &
+       & CLINT,KL0,PLSCAW,PRSCAW, &
        & PB1(1,MSLB1GFLF9+(YGFLC(JGFL)%MP_SL1-1)*(NFLEN-NFLSA+1)), &
        & PB1(1,MSLB1GFLSPF9+(YGFLC(JGFL)%MP_SPL-1)*(NFLEN-NFLSA+1)), &
        & ZGFLF)
@@ -771,9 +719,24 @@ DO JGFL=1,YGFL%NUMFLDS
       !  what is done in GPADDSLPHY and SUSLB.
       ! For the time being fields in interpolation buffer are counted even
       !  if they are useless.
-      CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
-       & NFLEN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+      CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+       & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
        & PB1(1,MSLB1GFLP9+(JGFL-1)*(NFLEN-NFLSA+1)),PGFLPF(1,1,JGFL))  
+    ENDIF
+
+    ! --- Split physics requiring a trilinear interpolation:
+    !  This time the same but for different purpose (and different physics). 
+    !  Unlike in previous case, here the useless computation is not performed.
+    LLPHYLIN=YGFLC(JGFL)%LPHYLIN
+    IF(LLPHYLIN) THEN
+      CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+       & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
+       & PB1(1,MSLB1GFLF9+(YGFLC(JGFL)%MP_SL1-1)*(NFLEN-NFLSA+1)),ZGFLF)
+      DO JLEV=1,NFLEVG
+        DO JROF=KST,KPROF
+          PGFLF(JROF,JLEV,JGFL)=PGFLF(JROF,JLEV,JGFL)+ZGFLF(JROF,JLEV)
+        ENDDO
+      ENDDO
     ENDIF
 
   ENDIF
@@ -796,21 +759,19 @@ IF (ALLOCATED(ZGFLF)) DEALLOCATE(ZGFLF)
 
 ! --- 3D part of the RHS requiring a "high order" interpolation:
 IF(NVLAG == 2) THEN
-  CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-   & LLNOSLHD,LQMP,LQMHP,&
-   & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
-   & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+  CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,IWNT,&
+   & LLNOSLHD,LQMP,LQMHP,KL0,PLSCAW,PRSCAW, &
    & PB1(1,MSLB1C9),PCF)
 ENDIF
 
 ! --- 3D part of the RHS requiring a trilinear interpolation:
 IF(NVLAG == 3) THEN
   CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-   & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
    & PB1(1,MSLB1C9),PCF)  
   IF (LSLINLC1.OR.(LSLINLC2.AND. NCURRENT_ITER == 0)) THEN
     CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-     & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
      & PB1(1,MSLB1C9_SI),PCF_SI)  
   ENDIF
 ENDIF
@@ -818,10 +779,12 @@ ENDIF
 ! --- 2D part of the RHS requiring a "high order" interpolation:
 IF(.NOT.LQMP.AND..NOT.LQMHP) THEN
   CALL LAIDDI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,0, &
-   & PCLA,PDLO,PCLO,KLH0(1,1,0),PB1(1,MSLB1SP9),PDP)
+   & PRSCAW(1,1,YYTRSCAW%M_WCLA(IWNT)),PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(IWNT)),KLH0,&
+   & PB1(1,MSLB1SP9),PDP)
 ELSE
   CALL LAIDDI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,1, &
-   & PCLA,PDLO,PCLO,KLH0(1,1,0),PB1(1,MSLB1SP9),PDP)
+   & PRSCAW(1,1,YYTRSCAW%M_WCLA(IWNT)),PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(IWNT)),KLH0,&
+   & PB1(1,MSLB1SP9),PDP)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -842,10 +805,8 @@ ENDIF
 !   It requires a "high order" interpolation.
 
 IF ((LVERCOR.OR.(LRWSDLW.AND.LRWSDLR)).AND.LADVFW) THEN
-  CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-   & LLNOSLHD,LQMW,LQMHW,&
-   & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
-   & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+  CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,IWNT,&
+   & LLNOSLHD,LQMW,LQMHW,KL0,PLSCAW,PRSCAW, &
    & PB1(1,MSLB1RSSA9),PRSAF)
 ENDIF
 
@@ -862,46 +823,50 @@ ENDIF
 
 IF (LNHDYN.AND.LRDBBC) THEN
 
+  DO JF=1,3
+    DO JROF=KST,KPROF
+      ZWCLA(JROF,JF)=PRSCAW(JROF,NFLEVG,YYTRSCAW%M_WCLA(IWNT)+JF-1)
+      ZWCLO(JROF,JF,1)=PRSCAW(JROF,NFLEVG,YYTRSCAW%M_WCLO(IWNT)+JF-1)
+      ZWCLO(JROF,JF,2)=PRSCAW(JROF,NFLEVG,YYTRSCAW%M_WCLO(IWNT)+JF+2)
+    ENDDO
+  ENDDO
+  DO JROF=KST,KPROF
+    ZWDLO(JROF,0)=PLSCAW(JROF,NFLEVG,YYTLSCAW%M_WDLO)
+    ZWDLO(JROF,1)=PLSCAW(JROF,NFLEVG,YYTLSCAW%M_WDLO+1)
+    ZWDLO(JROF,2)=PLSCAW(JROF,NFLEVG,YYTLSCAW%M_WDLO+2)
+    ZWDLO(JROF,3)=PLSCAW(JROF,NFLEVG,YYTLSCAW%M_WDLO+3)
+    ZWDLAT(JROF)=PLSCAW(JROF,NFLEVG,YYTLSCAW%M_WDLAT)
+    ZWDVER(JROF)=PLSCAW(JROF,NFLEVG,YYTLSCAW%M_WDVER)
+  ENDDO
+
   IF(.NOT.LQMHVD.AND..NOT.LQMVD) THEN
     CALL LAIDDI(NASLB1,NPROMA,KST,KPROF,1,NFLSA,NFLEN,0, &
-     & PCLA(1:NPROMA,NFLEVG,1:3),PDLO(1:NPROMA,NFLEVG,0:3), &
-     & PCLO(1:NPROMA,NFLEVG,1:3,1:2),KLH0(1:NPROMA,NFLEVG,0:3), &
+     & ZWCLA,ZWDLO,ZWCLO,KLH0(1:NPROMA,NFLEVG,0:3), &
      & PB1(1,MSLB1GWS9),PGWSF)
   ELSE
     CALL LAIDDI(NASLB1,NPROMA,KST,KPROF,1,NFLSA,NFLEN,1, &
-     & PCLA(1:NPROMA,NFLEVG,1:3),PDLO(1:NPROMA,NFLEVG,0:3), &
-     & PCLO(1:NPROMA,NFLEVG,1:3,1:2),KLH0(1:NPROMA,NFLEVG,0:3), &
+     & ZWCLA,ZWDLO,ZWCLO,KLH0(1:NPROMA,NFLEVG,0:3), &
      & PB1(1,MSLB1GWS9),PGWSF)
   ENDIF
 
   IF (NSVDLAG == 2) THEN
 
-    CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,1,NFLSA,NFLEN, &
-     & LLNOSLHD,LQMVD,LQMHVD, &
-     & KL0(1:NPROMA,NFLEVG,0:3),PDLO(1:NPROMA,NFLEVG,0:3), &
-     & PCLO(1:NPROMA,NFLEVG,1:3,1:2),PCLOSLD(1:NPROMA,NFLEVG,1:3,1:2), &
-     & PDLAT(1:NPROMA,NFLEVG), &
-     & PCLA(1:NPROMA,NFLEVG,1:3),PCLASLD(1:NPROMA,NFLEVG,1:3), &
-     & PVINTW(1:NPROMA,NFLEVG,1:3),PVINTWSLD(1:NPROMA,NFLEVG,1:3), &
+    CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,1,NFLSA,NFLEN,IWNT, &
+     & LLNOSLHD,LQMVD,LQMHVD,KL0(1:NPROMA,NFLEVG,0:3), &
+     & PLSCAW(1:NPROMA,NFLEVG,1:YYTLSCAW%NDIM),PRSCAW(1:NPROMA,NFLEVG,1:YYTRSCAW%NDIM), &
      & PB1(1,MSLB1DBBC9),PDBBCF)
-    CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,1,NFLSA,NFLEN, &
-     & LLNOSLHD,LQMVD,LQMHVD, &
-     & KL0(1:NPROMA,NFLEVG,0:3),PDLO(1:NPROMA,NFLEVG,0:3), &
-     & PCLO(1:NPROMA,NFLEVG,1:3,1:2),PCLOSLD(1:NPROMA,NFLEVG,1:3,1:2), &
-     & PDLAT(1:NPROMA,NFLEVG), &
-     & PCLA(1:NPROMA,NFLEVG,1:3),PCLASLD(1:NPROMA,NFLEVG,1:3), &
-     & PVINTW(1:NPROMA,NFLEVG,1:3),PVINTWSLD(1:NPROMA,NFLEVG,1:3), &
+    CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,1,NFLSA,NFLEN,IWNT, &
+     & LLNOSLHD,LQMVD,LQMHVD,KL0(1:NPROMA,NFLEVG,0:3), &
+     & PLSCAW(1:NPROMA,NFLEVG,1:YYTLSCAW%NDIM),PRSCAW(1:NPROMA,NFLEVG,1:YYTRSCAW%NDIM), &
      & PB1(1,MSLB1DPHI9),PDPHIF)
 
-  ELSEIF (NSVDLAG == 3) THEN
+  ELSEIF (NSVDLAG >= 3) THEN
 
-    CALL LAITLI(NASLB1,NPROMA,KST,KPROF,1,NFLSA,&
-     & NFLEN,PDLAT(1:NPROMA,NFLEVG),PDLO(1:NPROMA,NFLEVG,1:2),&
-     & KL0(1:NPROMA,NFLEVG,1:2),PDVER(1:NPROMA,NFLEVG),&
+    CALL LAITLI(NASLB1,NPROMA,KST,KPROF,1,NFLSA,NFLEN,&
+     & ZWDLAT,ZWDLO(1,1),KL0(1:NPROMA,NFLEVG,1:2),ZWDVER,&
      & PB1(1,MSLB1DBBC9),PDBBCF)  
-    CALL LAITLI(NASLB1,NPROMA,KST,KPROF,1,NFLSA,&
-     & NFLEN,PDLAT(1:NPROMA,NFLEVG),PDLO(1:NPROMA,NFLEVG,1:2),&
-     & KL0(1:NPROMA,NFLEVG,1:2),PDVER(1:NPROMA,NFLEVG),&
+    CALL LAITLI(NASLB1,NPROMA,KST,KPROF,1,NFLSA,NFLEN,&
+     & ZWDLAT,ZWDLO(1,1),KL0(1:NPROMA,NFLEVG,1:2),ZWDVER,&
      & PB1(1,MSLB1DPHI9),PDPHIF)  
 
   ENDIF

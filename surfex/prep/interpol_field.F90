@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_INTERPOL_FIELD
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE INTERPOL_FIELD
 !
@@ -43,8 +41,6 @@ END MODULE MODI_INTERPOL_FIELD
 !
 !     ##########################
       MODULE MODI_INTERPOL_FIELD2D
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
 !
@@ -69,11 +65,12 @@ END MODULE MODI_INTERPOL_FIELD2D
 !
 !     ################################################
       SUBROUTINE INTERPOL_FIELD1D(KLUOUT,KCODE,PFIELD,HFIELD,PDEF)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################
 !
 USE MODI_INTERPOL_FIELD2D
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -96,10 +93,10 @@ REAL, OPTIONAL,          INTENT(IN)   :: PDEF     ! default value if not enough 
 !            ------------------------------
 !
 REAL, DIMENSION(SIZE(PFIELD),1) :: ZFIELD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !----------------------------------------------------------------------------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('INTERPOL_FIELD1D',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_FIELD2D:INTERPOL_FIELD1D',0,ZHOOK_HANDLE)
 ZFIELD(:,1) = PFIELD(:)
 IF (PRESENT(PDEF)) THEN
   CALL INTERPOL_FIELD2D(KLUOUT,KCODE,ZFIELD,HFIELD,PDEF)
@@ -107,16 +104,14 @@ ELSE
   CALL INTERPOL_FIELD2D(KLUOUT,KCODE,ZFIELD,HFIELD)
 END IF
 PFIELD(:)   = ZFIELD(:,1)
+IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_FIELD2D:INTERPOL_FIELD1D',1,ZHOOK_HANDLE)
 !----------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('INTERPOL_FIELD1D',1,ZHOOK_HANDLE)
 END SUBROUTINE INTERPOL_FIELD1D
 !
 !
 !     ################################################
       SUBROUTINE INTERPOL_FIELD2D(KLUOUT,KCODE,PFIELD,HFIELD,PDEF)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################
 !
 !!**** *INTERPOL_FIELD* initializes coordinate system for spline interpolation
@@ -153,6 +148,9 @@ USE MODI_GET_GRID_COORD
 USE MODI_INTERPOL_SPLINES
 USE MODI_INTERPOL_3PTS
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -185,10 +183,10 @@ INTEGER                        :: JL             ! loop counter
 INTEGER                        :: IS             ! parameter to choose condition
 !                                                ! for splines computations
 LOGICAL                        :: G3PTS          ! flag to use 3points interpolation
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('INTERPOL_FIELD2D',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_FIELD2D:INTERPOL_FIELD2D',0,ZHOOK_HANDLE)
 ZDEF = XUNDEF
 IF (PRESENT(PDEF)) ZDEF = PDEF
 !
@@ -196,7 +194,7 @@ IF (PRESENT(PDEF)) ZDEF = PDEF
 !            ----------
 !
 IF ( COUNT(KCODE(:)==0) == 0 ) THEN
-  IF (LHOOK) CALL DR_HOOK('INTERPOL_FIELD2D',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_FIELD2D:INTERPOL_FIELD2D',1,ZHOOK_HANDLE)
   RETURN
 ELSEIF ( COUNT(KCODE(:)>0)==2 ) THEN
   ZFIELD(:) = 0.
@@ -231,7 +229,7 @@ IF ( COUNT(KCODE(:)>0)<3 ) THEN
   DO JL=1,SIZE(KCODE)
     PFIELD(JL,:) = ZFIELD(:)
   END DO
-  IF (LHOOK) CALL DR_HOOK('INTERPOL_FIELD2D',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_FIELD2D:INTERPOL_FIELD2D',1,ZHOOK_HANDLE)
   RETURN
 END IF
 !
@@ -273,8 +271,8 @@ ELSE
 END IF
 !
 IF (G3PTS) CALL INTERPOL_3PTS(KLUOUT,KCODE,ZX,ZY,PFIELD)
+IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_FIELD2D:INTERPOL_FIELD2D',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('INTERPOL_FIELD2D',1,ZHOOK_HANDLE)
 END SUBROUTINE INTERPOL_FIELD2D

@@ -68,17 +68,13 @@ USE YOMMASK  , ONLY : LSLONDEM
 
 !     Author.
 !     -------
-!       Lars ISAKSEN (ECMWF), OCTOBER 1995.
+!      Lars ISAKSEN (ECMWF), OCTOBER 1995.
 
 !     Modifications.
 !     --------------
-!       K. YESSAD (JAN 1998): 
-!        - adapt to new content of SLEXTPOL. 
-!       Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!       99-06-21  Remove !OCL SCALAR  D.SALMOND
-!       02-10-01  G.Mozdzynski     support for radiation on-demand comms
-!       M.Hamrud      01-Oct-2003 CY28 Cleaning
-!       K.Yessad (Dec 2008) Cleanings
+!      02-10-01  G.Mozdzynski     support for radiation on-demand comms
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.Yessad (Dec 2008) Cleanings
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

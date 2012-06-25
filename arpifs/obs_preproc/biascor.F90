@@ -12,9 +12,7 @@ SUBROUTINE BIASCOR (LD_LBC,K_NST,P_SPP,P_ST,P_STNBC,&
 !       INTERFACE.
 !      ------------
 
-!          CALL BIASCOR (LBC,NST,SPP,ST,STNBC,
-!     X                  CIDENT,IM,ID,IH,RLAT,RLONG,IRSTYP,
-!     X                  IMISS,RMISS)
+!          CALL BIASCOR(...)
 
 !        INPUT
 !         NST       NUMBER OF LEVELS
@@ -59,18 +57,13 @@ SUBROUTINE BIASCOR (LD_LBC,K_NST,P_SPP,P_ST,P_STNBC,&
 
 !       AUTHOR.
 !      ---------
-
 !        B. NORRIS       JULY  1991   APPLY CORRECTIONS TO AOF
 
 !       MODIFICATIONS.
 !      ----------------
-
-!        M. DRAGOSAVAC   APRIL 1993   IMPLEMENT IN PRE-PROCESSING
-!        B. NORRIS       JULY  1998   INTERFACE TO DATA ASSIMILATION
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning (attempt)
 !        S.Saarinen    16-Dec-2005 CY30R1+ OMP FLUSH(CL_CHECK)'s added
-
 !-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -9,7 +9,7 @@ SUBROUTINE UVSPE(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KOUTP)
 
 !**   Interface.
 !     ----------
-!        *CALL* *UVSPE(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KOUTP)
+!        *CALL* *UVSPE(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -38,16 +38,12 @@ SUBROUTINE UVSPE(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KOUTP)
 
 !     Author.
 !     -------
-!        MPP Group *ECMWF*
+!      MPP Group *ECMWF*
+!      Original : 97-06-11 Based on UVSPE
 
 !     Modifications.
 !     --------------
-!        Original : 97-06-11 Based on UVSPE
-!        =99-03-29= Deborah Salmond  JUMP in FTINV changed to 1
-!        Modified : 99-05-28  D.Salmond - Optimise copies in trltom/trmtol. 
-!        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
-!        Modified : 25/10/00 M.Hamrud  : TRANS package
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,7 +57,6 @@ USE YOMMP    , ONLY : MYSETV
 
 IMPLICIT NONE
 
-!     DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSUR 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELD 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PETPSI(KFLSUR,NSPEC2) 

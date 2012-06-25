@@ -39,13 +39,10 @@ SUBROUTINE SUHDIR
 !     Author.
 !     -------
 !        K. YESSAD (METEO-FRANCE/CNRM/GMAP).
+!        Original: APRIL 1996.
 
 !     Modifications.
 !     --------------
-!        Original: APRIL 1996.
-!        M. SZCZECH (April 2000): horizontal diffusion for thermodynamic ozon.
-!        K. YESSAD: update default values to make consistent with operational.
-!        P. Benard: new HD set-up 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        F. Vana and K. YESSAD (Dec 2003): rewriting the SLHD diffusion.
 !        F. Vana (29-Nov-2004): more flexibility in new HD set-up for M-F
@@ -74,11 +71,8 @@ USE YOMDYN   , ONLY : LNEWHD   ,&
  & RDAMPPD  ,RDAMPVD  ,RDAMPSP
 USE YOMGEM   , ONLY : RNLGINC
 USE YOMDIM   , ONLY : NSMAX    ,NDLON
-
 USE YOMCST   , ONLY : RA       ,RPI
-
 USE YOMCT0B  , ONLY : LECMWF
-
 USE PARKIND1  ,ONLY : JPRB     ,JPIB
 
 !     ------------------------------------------------------------------

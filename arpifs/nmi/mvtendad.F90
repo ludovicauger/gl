@@ -7,7 +7,7 @@ SUBROUTINE MVTENDAD(PVOR,PDIV,PT,PSP)
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *MVTENDAD(PVOR,PDIV,PT,PSP)*
+!        *CALL* *MVTENDAD(...)*
 
 !        EXPLICIT ARGUMENTS :  PVOR : ARRAY RECEIVING SPTVOR
 !        --------------------  PDIV : ..... ......... SPTDIV
@@ -23,15 +23,12 @@ SUBROUTINE MVTENDAD(PVOR,PDIV,PT,PSP)
 
 !     AUTHOR.
 !     -------
-!        D. Giard  * METEO-FRANCE *
+!      D. Giard  * METEO-FRANCE *
+!      ORIGINAL : 93-04-05
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 93-04-05
-!        D. GIARD : 93-05-13  tendencies up to NSMAX+1 for vor,div
-!      L. ISAKSEN : 95-06-06  Reordering of spectral arrays
-!      L. ISAKSEN : 96-02-20  NFLEV --> NFLEVL, cleaning
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !***********************************************************************
 
 

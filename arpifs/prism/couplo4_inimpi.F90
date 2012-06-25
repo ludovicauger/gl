@@ -63,16 +63,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! Get the enviroment variables
 
-
 CALL GETENV('OASIS4RUN',CLOASIS4)
-
-WRITE(*,'(2A)')'OASIS4 environment variable           : ',TRIM(CLOASIS4)
 
 LCOUPLO4_ENV=.FALSE.
 
 LCOUPLO4_ENV = (CLOASIS4 == 'yes') 
 
 IF ( LCOUPLO4_ENV ) THEN 
+  WRITE(*,'(2A)')'OASIS4 environment variable           : ',TRIM(CLOASIS4)
 ! to allow multiple openMP thread number for mpmd jobs
 !call jfh_bind()
 

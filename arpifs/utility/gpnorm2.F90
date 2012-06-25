@@ -30,17 +30,16 @@ SUBROUTINE GPNORM2(KFIELDS,KSTAF,PGP,CDLABEL)
 
 !     AUTHOR.
 !     -------
-
-!        L. Isaksen *ECMWF*
+!      L. Isaksen *ECMWF*
+!      Original : 96-07-07  Based on extgpf.F
 
 !     MODIFICATIONS.
 !     --------------
-!       Original : 96-07-07  Based on extgpf.F
-!       Y.Tremolet: 03-11-19 Special case when buffer not filled.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        M.Hamrud      01-Jul-2006 Revised surface fields
-!        G.Mozdzynski  19-Sept-2008 gpnorm optimisations
+!      Y.Tremolet: 03-11-19 Special case when buffer not filled.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      M.Hamrud      01-Jul-2006 Revised surface fields
+!      G.Mozdzynski  19-Sept-2008 gpnorm optimisations
 !     -----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -63,8 +62,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gpnorm1.intfb.h"
 
 !     -----------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('GPNORM2',0,ZHOOK_HANDLE)
+!     -----------------------------------------------------------------
 
 !--- LOOP OVER NPROMA PACKETS
 

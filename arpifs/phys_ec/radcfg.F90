@@ -19,25 +19,6 @@ SUBROUTINE RADCFG(KST,KEND,&
  & PAERO  & 
  & )  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMCT0   , ONLY : NSTART, LTWOTL
-USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : TDT
-USE YOMDYNA  , ONLY : LRWSDLR
-USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
-USE YOMRIP   , ONLY : RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR
-USE YOERIP   , ONLY : RCODECM  ,RSIDECM  ,RCOVSRM  ,RSIVSRM
-USE YOERAD   , ONLY : NTSW
-USE PTRSLB2  , ONLY : MSLB2VVEL
-USE SURFACE_FIELDS_MIX  , ONLY :  GPPOPER,&
- & YSP_SBD, YSP_SB, YSP_SGD, YSP_SG, &
- & YSP_RRD, YSP_RR,   &
- & YSD_VDD, YSD_VD, YSD_VFD, YSD_VF, &
- & YSD_VND, YSD_VN
-USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YA, YAERO, NAERO
-
 !**** *RADCFG* - Radiation calculations on fine grid
 
 !     Purpose.
@@ -96,22 +77,41 @@ USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YA, YAERO, NAERO
 
 !     Author.
 !     -------
-!        George Mozdzynski  *ECMWF*
+!      George Mozdzynski  *ECMWF*
+!      Original : 94-12-5
 
 !     Modifications.
 !     --------------
-!      Original : 94-12-5
-!      Modified : 99-03-26 P Viterbo: Tiling of the land-surface
 !      Modified : 01-10-10 JJMorcrette: CCNs
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        M.Hamrud      15-Jan-2005 Revised GPRCP
-!        M.Hamrud      01-Jul-2006 Revised surface fields
-!        JJMorcrette   20060511 MODIS albedo
-!        G. Balsamo    20070115 Soil type 
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!        S. Boussetta/G.Balsamo   May 2009   (Add variable LAI)
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      M.Hamrud      15-Jan-2005 Revised GPRCP
+!      M.Hamrud      01-Jul-2006 Revised surface fields
+!      JJMorcrette   20060511 MODIS albedo
+!      G. Balsamo    20070115 Soil type 
+!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      S. Boussetta/G.Balsamo   May 2009   (Add variable LAI)
+!      K. Yessad (Jan 2011): remove useless overdimension.
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+USE YOMCT0   , ONLY : NSTART, LTWOTL
+USE YOMCT3   , ONLY : NSTEP
+USE YOMDYN   , ONLY : TDT
+USE YOMDYNA  , ONLY : LRWSDLR
+USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
+USE YOMRIP   , ONLY : RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR
+USE YOERIP   , ONLY : RCODECM  ,RSIDECM  ,RCOVSRM  ,RSIVSRM
+USE YOERAD   , ONLY : NTSW
+USE PTRSLB2  , ONLY : MSLB2VVEL
+USE SURFACE_FIELDS_MIX  , ONLY :  GPPOPER,&
+ & YSP_SBD, YSP_SB, YSP_SGD, YSP_SG, YSP_RRD, YSP_RR,   &
+ & YSD_VDD, YSD_VD, YSD_VFD, YSD_VF, YSD_VND, YSD_VN
+USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YA, YAERO, NAERO
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -147,7 +147,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLCC(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMCC(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTCC(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDELP9(NPROMA,0:NFLEVG+1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDELP9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMIR(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMIW(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMIT(NPROMA) 
@@ -159,8 +159,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQLI(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQRAIN(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRAINT(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAERO(NPROMA,NFLEVG,NAERO) 
-
-!     POINTER BLOCKS
 
 !     ------------------------------------------------------------------
 
@@ -245,7 +243,7 @@ CALL GPPREH(NPROMA,IST,IEND,NFLEVG,VAH,VBH,PPRE9)
 
 !*       3.2   Compute auxiliary arrays related to the vertical
 CALL GPXYB(NPROMA,IST,IEND,NFLEVG,VDELB,VC,&
- & PPRE9,PDELP9(1,1),ZRDELP9,ZLNPR9,ZALPH9,ZDUM,&
+ & PPRE9,PDELP9,ZRDELP9,ZLNPR9,ZALPH9,ZDUM,&
  & ZDUM,ZDUM)  
 CALL GPPREF(NPROMA,IST,IEND,NFLEVG,ZALPH9,PPRE9,PPRE9F)
 
@@ -266,7 +264,7 @@ IF (LRWSDLR) THEN
   ZSPD9(IST:IEND,1:NFLEVG)=0.0_JPRB
   ! Transform "presim" quantities into "prehyd" quantities.
   CALL GNHDLRB(NPROMA,IST,IEND,.TRUE.,POROG,PTT9,ZR9,ZSPD9, &
-   & PPRE9F,PPRE9,PDELP9(1,1),ZRDELP9,ZLNPR9,ZALPH9)
+   & PPRE9F,PPRE9,PDELP9,ZRDELP9,ZLNPR9,ZALPH9)
   DEALLOCATE(ZSPD9)
   ! PSPT9 should not be used from now on.
 ENDIF

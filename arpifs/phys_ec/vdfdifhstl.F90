@@ -23,26 +23,6 @@ SUBROUTINE VDFDIFHSTL (KIDIA, KFDIA, KLON, KLEV, KTOP,KTILES,&
 !**   *VDFDIFHSTL* - DOES THE IMPLICIT CALCULATION FOR DIFFUSION OF S. L.
 !                    (Tangent linear)
 
-!     J.F. MAHFOUF       E.C.M.W.F.    02/10/95
-
-!     Modified TL code by
-
-!     M. Janiskova                     07/06/99 (TL for tile boundary
-!                                                cond. modifications)
-!     M. Janiskova                     14/08/03 (TL of new tile coupling)
-! -------------------------------------
-
-!     MODIFIED BY
-
-!     P.VITERBO          E.C.M.W.F.    29/11/96 (INTRODUCTION OF VDFTSK)
-!     ACMB               E.C.M.W.F.    20-11-98 (TILE BOUNDARY COND.)
-
-!     adapted from
-
-!     DERIVED FROM VDIFF (CY34) BY
-!     A.C.M. BELJAARS       E.C.M.W.F.    10-11-89
-!     OBUKHOV-L UPDATE      ACMB          26/03/90.
-
 !     PURPOSE
 !     -------
 
@@ -115,13 +95,19 @@ SUBROUTINE VDFDIFHSTL (KIDIA, KFDIA, KLON, KLEV, KTOP,KTILES,&
 !  PG05        PG0           Surface ground heat flux (solar radiation (W/m2)
 !                            leakage is not included in this term)
 
-
 !     METHOD
 !     ------
 
 !     *LU*-DECOMPOSITION AND BACK SUBSTITUTION IN ONE DOWNWARD SCAN
 !     AND ONE UPWARD SCAN.
 
+!     AUTHOR.
+!     -------
+!      J.F. MAHFOUF       E.C.M.W.F.    02/10/95
+
+!     MODIFICATIONS.
+!     --------------
+!      M. Janiskova                     14/08/03 (TL of new tile coupling)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -209,8 +195,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCPTSTIP1(KLON,KTILES)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQE(KLON,KLEV) 
 
-!*    LOCAL STORAGE
-!     ----- -------
 
 REAL(KIND=JPRB) :: ZTCOE5(KLON), ZEBSH5(KLON,KLEV)
 REAL(KIND=JPRB) :: ZTSRF5(KLON,KTILES),ZRHOCHU5(KLON,KTILES),&

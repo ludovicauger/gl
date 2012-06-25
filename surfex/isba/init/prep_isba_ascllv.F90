@@ -1,7 +1,5 @@
 !   #########################
     MODULE MODI_PREP_ISBA_ASCLLV
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -25,8 +23,6 @@ END INTERFACE
 END MODULE MODI_PREP_ISBA_ASCLLV
 !     #################################################################################
 SUBROUTINE PREP_ISBA_ASCLLV(HPROGRAM,HSURF,KLUOUT,PFIELD)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_ISBA_ASCLLV* - prepares ISBA field from prescribed values
@@ -57,11 +53,14 @@ USE MODD_PGDWORK,        ONLY : CATYPE
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_PREP_ISBA,      ONLY : CTYPE_HUG     , CTYPE_TG     , &
-                                CFILE_HUG_SURF, CFILE_TG_SURF, &
-                                CFILE_HUG_ROOT, CFILE_TG_ROOT, &
-                                CFILE_HUG_DEEP, CFILE_TG_DEEP
+                                 CFILE_HUG_SURF, CFILE_TG_SURF, &
+                                 CFILE_HUG_ROOT, CFILE_TG_ROOT, &
+                                 CFILE_HUG_DEEP, CFILE_TG_DEEP 
 USE MODI_PGD_FIELD
 USE MODI_GET_LATLONMASK_n
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -79,11 +78,11 @@ INTEGER :: JLAYER
 INTEGER :: IL
 !
 REAL, ALLOCATABLE, DIMENSION(:,:)     :: ZFIELD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_ISBA_ASCLLV',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_ISBA_ASCLLV:PREP_ISBA_ASCLLV',0,ZHOOK_HANDLE)
 CATYPE = 'ARI'
 !
 !*      1.    get full dimension of grid
@@ -109,11 +108,11 @@ SELECT CASE(HSURF)
   CASE('WG     ')
 
     CALL PGD_FIELD(HPROGRAM,'HUG_SURF: relative humidity','NAT',CFILE_HUG_SURF,   &
-                      CTYPE_HUG,XUNDEF,ZFIELD(:,1))
+                       CTYPE_HUG,XUNDEF,ZFIELD(:,1)) 
     CALL PGD_FIELD(HPROGRAM,'HUG_ROOT: relative humidity','NAT',CFILE_HUG_ROOT,   &
-                      CTYPE_HUG,XUNDEF,ZFIELD(:,2))
+                       CTYPE_HUG,XUNDEF,ZFIELD(:,2)) 
     CALL PGD_FIELD(HPROGRAM,'HUG_DEEP: relative humidity','NAT',CFILE_HUG_DEEP,   &
-                      CTYPE_HUG,XUNDEF,ZFIELD(:,3))
+                       CTYPE_HUG,XUNDEF,ZFIELD(:,3)) 
 
     ALLOCATE(PFIELD(IL,3,NVEGTYPE))
     DO JV=1,NVEGTYPE
@@ -127,11 +126,11 @@ SELECT CASE(HSURF)
   CASE('TG     ')
 
     CALL PGD_FIELD(HPROGRAM,'TG_SURF: temperature','NAT',CFILE_TG_SURF,   &
-                      CTYPE_TG,XUNDEF,ZFIELD(:,1))
+                       CTYPE_TG,XUNDEF,ZFIELD(:,1)) 
     CALL PGD_FIELD(HPROGRAM,'TG_ROOT: temperature','NAT',CFILE_TG_ROOT,   &
-                      CTYPE_TG,XUNDEF,ZFIELD(:,2))
+                       CTYPE_TG,XUNDEF,ZFIELD(:,2)) 
     CALL PGD_FIELD(HPROGRAM,'TG_DEEP: temperature','NAT',CFILE_TG_DEEP,   &
-                      CTYPE_TG,XUNDEF,ZFIELD(:,3))
+                       CTYPE_TG,XUNDEF,ZFIELD(:,3)) 
 
     ALLOCATE(PFIELD(IL,3,NVEGTYPE))
     DO JV=1,NVEGTYPE
@@ -147,7 +146,7 @@ END SELECT
 !
 CINTERP_TYPE='NONE  '
 DEALLOCATE(ZFIELD)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_ISBA_ASCLLV:PREP_ISBA_ASCLLV',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('PREP_ISBA_ASCLLV',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_ISBA_ASCLLV

@@ -9,7 +9,7 @@ SUBROUTINE SIM4D(KINDIC,KDPROB,YDVAZX,PZF,YDVAZG,KITER)
 
 !     Interface.
 !     ----------
-!        *CALL* *SIM4D(KINDIC,KDPROB,YDVAZX,PZF,YDVAZG,KITER)
+!        *CALL* *SIM4D(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -40,64 +40,22 @@ SUBROUTINE SIM4D(KINDIC,KDPROB,YDVAZX,PZF,YDVAZG,KITER)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        D. Vasiljevic 90-11-19
-!        Bill Heckley  90-11-20 : CVAR ETC
-!        F.Rabier and J.N Thepaut  91-01-15 : 4-d diagnostics
-!        Bill Heckley  91-02-20 : CHOICE OF CONTROL VARIABLE
-!                                             INITIALIZATION OF COST FNS
-!        Bill Heckley  91-06-06 : Jg optional
-!        P.C and J.N.T 91-09-24 : complete change of the design.
-!        Bill Heckley  91-10-10 : efficiency of NCNTVAR=2 see also COSJG & CNT3
-!        L. Labbe      93-04-15 : SIM4D used by sensitivity job
-!        F. Rabier     93-12-10 : Option to read trajectory from external file
-!                                 Option to write gradient w.r.t SCALP in.prod.
-!        F. Rabier     94-06-24 : Option to use full traj. from external file
-!                                 Option to use TL model for minimisation
-!        J.N. Thepaut           : move of the filter up to sim4d.
-!        F. Rabier     95-01-25 : Write-up of increments in sensitivity config.
-!        Mike Fisher            : alternative Jb calculation if LBEQLTL
-!        L. Isaksen             : Reordering of spectral arrays
-!        M. Hamrud     95-10-01 : Interface block for SUSPEC
-!        M. Hamrud     95-10-30 : New form of CLCONF
-!        F. Bouttier   96-01-11 : Secure consistency between KDPROB & NVADIM
-!        L. Isaksen    96-04-04 : Adapted for Message Passing
-!        J. Derber     96-14-17 : alternative Jb calculation if LSTABAL
-!        F. Bouttier : 96-01-11    : Secure consistency of KDPROB with NVADIM
-!        F. Bouttier : 96-05-30    : Print iteration index if given
-!        F. Rabier     96-09-25 : no alloc/dealloc of traj when TL option
-!        E. Andersson  97-05-21 : Make iter. counter available in /common/
-!        F. Bouttier   97-10-20 & M. Hamrud : Speed up Jb in cont.var space
-!        F. Bouttier   97-08-05 : add printouts and scrap RINCLJB
-!        E. Holm       97-12-01 : Ozone included
-!        F. Rabier     98-01-07 : add PPFLUSH  and bugfix in LGRASCAL
-!        M.Hamrud    : 98-01-10 : Minimisation parallelized
-!        T. Bergot     98-01    : pb alloc traj if L801TL=F (suallt / deallt)
-!        L. Dragulanescu97-05-23: 3DVAR ALADIN
-!        C. Fischer& C. Soci 98-03-25: modify call to ecain/cain in section 7
-!        R. El Khatib  98-04-02 : Cleanup 3DVAR ALADIN
-!        E. Andersson  98-08-18 : TOVS control variable
-!        C. Fischer& M. Siroka 98-12-16: aladin weights for metric term
-!        C. Fischer :  99-06-21 : nvarmax for global cost function (aladin)
-!        A. Horanyi    99-06-23 : Special treatment of mean wind for ALADIN
-!        R. El Khatib 99-02-05 ESPNORMSM => SPNORM
-!        F. Bouttier   99-12-13 : cater for cost-functions without a Jb
-!        J. Barkmeijer 00-11-06 : option LFORCE to use perturbed tendencies
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        Y.Tremolet    02-08-07 : Use control_vectors.
-!        P. Smolikova 02-09-30 : interface to SUSPEC for d4 in NH
-!        C. Fischer   03-09-30 : add zjblam to Jb and remove call to suellt
-!        D. Dee        03-11-25 : introduced AFJPCOST for parameter estimation
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        P.Burton :  29-09-04 LVARBC cleanup
-!        M.Hamrud      01-Dec-2005 Generalized IO scheme
-!        F. Vana, R. Brozkova 13-Jan-2009 : switching off M-F physics before
-!                                           variational computation
+!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!      Y.Tremolet    02-08-07 : Use control_vectors.
+!      P. Smolikova 02-09-30 : interface to SUSPEC for d4 in NH
+!      C. Fischer   03-09-30 : add zjblam to Jb and remove call to suellt
+!      D. Dee        03-11-25 : introduced AFJPCOST for parameter estimation
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      P.Burton :  29-09-04 LVARBC cleanup
+!      M.Hamrud      01-Dec-2005 Generalized IO scheme
+!      F. Vana, R. Brozkova 13-Jan-2009 : switching off M-F physics before
+!                                         variational computation
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -140,7 +98,6 @@ USE SPECTRAL_FIELDS_MOD
 
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM)               :: KINDIC ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KDPROB ! Argument NOT used
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZX 
@@ -155,7 +112,6 @@ INTEGER(KIND=JPIM) :: IANATS(0:NSIM4DL/NFRANA),IGRATS(0:NSIM4DL/NFRGRA)
 INTEGER(KIND=JPIM) :: IREFTS(0:NSTOP/NFRREF)
 INTEGER(KIND=JPIM) :: IHECPS(0:NSTOP)
 
-! * LOCAL TYPE "control_vector" VARIABLES:
 TYPE(control_vector) :: YL_ZWORK
 
 LOGICAL :: LLFIRST, LLINOR, llprt

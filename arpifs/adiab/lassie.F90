@@ -59,20 +59,16 @@ SUBROUTINE LASSIE(KST,KPROF,PRCORI,PGMV,PGMVS,PGFL,&
 
 !     Author.
 !     -------
-!        K. YESSAD (METEO FRANCE/CNRM/GMAP) after part 3.1 of LACDYN.
-!        Loops have been recoded according to F90 norms.
+!      K. YESSAD (METEO FRANCE/CNRM/GMAP) after part 3.1 of LACDYN.
+!      Loops have been recoded according to F90 norms.
+!      Original : AUGUST 1995.
 
 !     Modifications.
 !     --------------
-!        Original : AUGUST 1995.
-!        Modified NOV 1999 by K. YESSAD:
-!         - rewrite according the Eulerian code using SITNU and SIGAM.
-!         - additional cleaning.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified 04-02-06: Y. Seity : new arguments to GPRCP (rain, snow
-!         and graupel)
-!        M.Hamrud  15-Jan-2006  Revised GPRCP
-!        K. Yessad Aug 2008: rationalisation of dummy argument interfaces
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified 04-02-06: Y. Seity : new arguments to GPRCP (rain, snow and graupel)
+!      M.Hamrud  15-Jan-2006  Revised GPRCP
+!      K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

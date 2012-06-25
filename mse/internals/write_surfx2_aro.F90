@@ -38,6 +38,9 @@
 !!      original                                                     01/08/03
 !!      A.Alias  06/2007 Write a 2D field from a GAUSSian Grid
 !!      A.Alias  12/2008 Write a 2D field in a FA file
+!!      P.Marguinaud 08/2010 Cleaning
+!!      B.Decharme 02/2009 Update unpacking routine
+!!      A.Alias  06/2010 Write a 2D field in a FA file modified for ALADIN
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -49,9 +52,9 @@ USE MODD_IO_SURF_ARO, ONLY : COUT, COUTFILE , NLUOUT, NMASK, CMODE,             
                              NGPTOTG,                                                 &
                              NI, NJ, NEXTI, NEXTJ, NCOUNT_TAG, NGPTOT, MYPROC, NPROC, &
                              NGPTOTLS, NGPTOTMX, NPRCIDS, NTAG, CFILETYPE,            &
-                             NBLOCK, NPROMA, NINDX1, NINDX2, NKPROMA,                 &
-                             LWRITE, XGPGW, NCOUNTW, LCOUNTW, NCOUNTW_TOT, &
-      &                      NGPTOT_CAP
+                             NPROMA, NINDX1, NINDX2, NKPROMA,                         &
+                             LWRITE, XGPGW, NCOUNTW, LCOUNTW, NCOUNTW_TOT,            &
+                             NGPTOT_CAP, LGAUSS
 !
 !
 USE MODI_UNPACK_1D_1D
@@ -74,12 +77,13 @@ CHARACTER(LEN=1),         INTENT(IN)  :: HDIR     ! type of field :
 !
 !*      0.2   Declarations of local variables
 !
-INTEGER           :: ILEN, JI, JJ, JP, IGPTOT
+INTEGER           :: ILEN, J1, JI, JJ, JP, IGPTOT
 !
 INTEGER           :: IGRID          ! IGRID : grid indicator
 
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZWORK  ! work array read in the file
 REAL, DIMENSION(:,:),   ALLOCATABLE :: ZGPG   ! work array read in the file
+REAL, DIMENSION(:,:),   ALLOCATABLE :: ZGPGFA ! work array read in the file
 REAL, DIMENSION(:),     ALLOCATABLE :: ZGPTOT ! work array read in the file
 REAL, DIMENSION(:),     ALLOCATABLE :: ZGPTOTMX! work array read in the file
 !-------------------------------------------------------------------------------
@@ -136,9 +140,9 @@ IF (HDIR=='H') THEN
 !
 !ZGPTOT est un tableau de taille NGPTOT qui contient la zone
 !du champ total aladin associé au proc courant (et non masqué)
-     ALLOCATE(ZGPTOT(NGPTOT))
-     ZGPTOT = 0.
-    IF(CFILETYPE=='FA') THEN
+    ALLOCATE(ZGPTOT(NGPTOT))
+    ZGPTOT = 0.
+    IF(LGAUSS) THEN
 !     dimension du tableau 1D de la grille de GAUSS
       IGPTOT=NGPTOTG
     ELSE
@@ -153,7 +157,9 @@ IF (HDIR=='H') THEN
       ZGPTOT(1:NGPTOT_CAP) = XGPGW(1:NGPTOT_CAP,(JP-KL2)+NCOUNTW)
 
       NCOUNT_TAG=NCOUNT_TAG+1
-      CALL AROWRGP_SURF(CMODE,NGPTOT,ZGPTOT,IGPTOT,ZGPG(:,JP),NCOUNT_TAG,MYPROC,1,NPROC,NPRCIDS,NTAG,NGPTOTLS,NGPTOTMX,NLUOUT)
+      CALL AROWRGP_SURF2(CMODE,NGPTOT,ZGPTOT,IGPTOT,ZGPG(:,JP), &
+                       & NCOUNT_TAG,MYPROC,1,NPROC,NPRCIDS,NTAG, &
+                       & NGPTOTLS,NGPTOTMX,NLUOUT)
     END DO
 !
 !-------------------------------------------------------------------------------
@@ -164,12 +170,23 @@ IF (HDIR=='H') THEN
 !
     IF (MYPROC==1) THEN
       IF(CFILETYPE=='FA') THEN
-!
-!*      1.4   Field on a GAUSSian Grid (ARPEGE)
-!             ---------------------------------
-!
-        CALL WRITE_SURFX2_FA(HREC,IGPTOT,KL2,ZGPG,KRESP,HCOMMENT,HDIR)
+        IGPTOT=(MAX(NGPTOTG,NI*NJ))
+        ALLOCATE(ZGPGFA(IGPTOT,KL2))
+        IF(LGAUSS) THEN
+          ZGPGFA(:,:)=ZGPG(:,:)
+        ELSE
+!        Remove E Aladin zone
+         J1=0
+         DO JJ=1,NJ
+          DO JI=1,NI
+           ZGPGFA(JI+(NI*(JJ-1)),:)=ZGPG(J1+JI+(NI*(JJ-1)),:)
+          END DO
+          J1=J1+NEXTI
+          END DO
+        ENDIF
+        CALL WRITE_SURFX2_FA(HREC,IGPTOT,KL2,ZGPGFA,KRESP,HCOMMENT,HDIR)
         CALL ERROR_READ(NLUOUT,HREC,KRESP)
+        DEALLOCATE(ZGPGFA)
 
       ELSE
 

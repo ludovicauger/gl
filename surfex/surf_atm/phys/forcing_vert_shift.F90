@@ -1,13 +1,11 @@
 !     ##########################
       MODULE MODI_FORCING_VERT_SHIFT
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 !
 INTERFACE
 !
        SUBROUTINE FORCING_VERT_SHIFT(PZS_ATM,PZS_SURF,PTA_ATM,PQA_ATM,PPA_ATM,PRHOA_ATM, &
-                                     PTA_SURF,PQA_SURF,PPA_SURF,PRHOA_SURF               )
+                                      PTA_SURF,PQA_SURF,PPA_SURF,PRHOA_SURF               ) 
 !
 REAL,    DIMENSION(:), INTENT(IN)  :: PZS_ATM     ! orography of atmospheric grid
 REAL,    DIMENSION(:), INTENT(IN)  :: PZS_SURF    ! orography of surface     grid
@@ -27,9 +25,7 @@ END INTERFACE
 END MODULE MODI_FORCING_VERT_SHIFT 
 !      #########################################
        SUBROUTINE FORCING_VERT_SHIFT(PZS_ATM,PZS_SURF,PTA_ATM,PQA_ATM,PPA_ATM,PRHOA_ATM, &
-                                     PTA_SURF,PQA_SURF,PPA_SURF,PRHOA_SURF               )
-       USE PARKIND1, ONLY : JPRB
-       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                      PTA_SURF,PQA_SURF,PPA_SURF,PRHOA_SURF               ) 
 !      #########################################
 !
 !
@@ -69,6 +65,9 @@ USE MODD_ATM_CST, ONLY : XCLIM_T_GRAD
 !
 USE MODE_THERMOS
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !
@@ -91,11 +90,11 @@ REAL, DIMENSION(SIZE(PQA_ATM  )) :: ZQA_ATM    ! air humidity (kg/kg)
 REAL, DIMENSION(SIZE(PQA_ATM  )) :: ZQA_SURF   ! air humidity (kg/kg)
 REAL, DIMENSION(SIZE(PRHOA_ATM)) :: ZRHOA_ATM  ! approximated density
 REAL, DIMENSION(SIZE(PRHOA_ATM)) :: ZRHOA_SURF ! approximated density
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 ! ---------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('FORCING_VERT_SHIFT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_FORCING_VERT_SHIFT:FORCING_VERT_SHIFT',0,ZHOOK_HANDLE)
 ZQA_ATM = PQA_ATM / PRHOA_ATM
 !
 !*       1.  climatological gradient for temperature
@@ -109,7 +108,7 @@ PTA_SURF = PTA_ATM + XCLIM_T_GRAD * (PZS_SURF - PZS_ATM)
 !            -------------------------
 !
 PPA_SURF = PPA_ATM * EXP ( - XG/XRD/(0.5*(PTA_ATM+PTA_SURF)*( 1.+((XRV/XRD)-1.)*ZQA_ATM(:) )) &
-                            * (PZS_SURF-PZS_ATM)                                              )
+                             * (PZS_SURF-PZS_ATM)                                              ) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -134,8 +133,8 @@ PRHOA_SURF(:) = PRHOA_ATM(:) * ZRHOA_SURF(:) / ZRHOA_ATM (:)
 !            ---------------------
 !
 PQA_SURF = ZQA_SURF * PRHOA_ATM
+IF (LHOOK) CALL DR_HOOK('MODI_FORCING_VERT_SHIFT:FORCING_VERT_SHIFT',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('FORCING_VERT_SHIFT',1,ZHOOK_HANDLE)
 END SUBROUTINE FORCING_VERT_SHIFT

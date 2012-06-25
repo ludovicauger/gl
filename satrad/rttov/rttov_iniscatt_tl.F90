@@ -343,7 +343,7 @@ Subroutine rttov_iniscatt_tl (&
            errorstatus (:) = errorstatus_fatal
            Write( errMessage, '( "iniscatt : problem with user-defined pressure layering")' )
            Call Rttov_ErrorReport (errorstatus(iprof), errMessage, NameOfRoutine)
-           if (lhook) call dr_hook('RTTOV_INISCATT',1,zhook_handle)
+           if (lhook) call dr_hook('RTTOV_INISCATT_TL',1,zhook_handle)
            Return
         End If
 

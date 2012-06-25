@@ -11,8 +11,7 @@ SUBROUTINE PPTCC(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *PPTCC(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,
-!                      PCCF,PTCCPP)
+!        *CALL* *PPTCC(...)*
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
@@ -43,12 +42,11 @@ SUBROUTINE PPTCC(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
 
 !     AUTHOR.
 !     -------
-!        D. VASILJEVIC  *ECMWF*
+!      D. VASILJEVIC  *ECMWF*
 
 !     MODIFICATIONS.
 !     --------------
-!        Ad Stoffelen   Friday 13/08/93  Debugging!
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -66,10 +64,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLOLEV 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCF(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTCCPP(KPROMA,KLEVP) 
+
 REAL(KIND=JPRB) :: ZMAXTCC(KPROMA)
-
 INTEGER(KIND=JPIM) :: JL, JLEV
-
 REAL(KIND=JPRB) :: ZX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

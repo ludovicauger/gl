@@ -87,12 +87,6 @@ SUBROUTINE ACTSEC (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! -   IMPLICIT ARGUMENTS.
 !     -------------------
 
-! COMMON/YOMPHY /
-! COMMON/YOMCST /
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY1/
-! COMMON/FCTTRM /
-
 !-----------------------------------------------------------------------
 
 !     Externals.
@@ -103,21 +97,15 @@ SUBROUTINE ACTSEC (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Authors
 !     -------
-!        see subroutines ACHMT and ACCOEFK
+!      see subroutines ACHMT and ACCOEFK
 
 !     Modifications.
 !     --------------
-!        95-06 - combining subroutines ACHMT and ACCOEFK into one
-!             and leaving only necessary comput.for ACDIFSP - M.Janiskova
-!        97-08, introduce CDLOCK - J.M. Piriou.
-!        97-11, removed smoothing for trajectory - M. Janiskova
-!        98-11, adopted modifications for anti-fibrillation and
-!               shallow convection as in ACHMT,ACCOEFK - M.Janiskova
-!        03-12, introduction of USURID,USURIDE,USURICE,USURICL - C Loo
-!        03-12, remove of Girard-Delage anti-fibrillation - C Loo
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        04-06, introduction of EDK for Fm and Fh in stable case - F Bouyssel
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      03-12, introduction of USURID,USURIDE,USURICE,USURICL - C Loo
+!      03-12, remove of Girard-Delage anti-fibrillation - C Loo
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      04-06, introduction of EDK for Fm and Fh in stable case - F Bouyssel
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

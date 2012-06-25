@@ -136,20 +136,21 @@ SUBROUTINE CPTEND ( KPROMA, KSTART, KPROF, KFLEV,&
 !     02/01/92 E.BAZILE.
 !        Reunification de Cpaty,Cpdthp,Cpdup par E.Bazile.
 
-!        Modified 92-06-18 by C.Dreveton (ajout PFHP en argument)
-!        Modified 93-06-22 by E.BAZILE (ajout de l'eau liq. et sol.)
-!        Modified 04-01-16 by P. Marquet (Lopez and Gueremy schemes,
-!                          they both add PFPEVPP to PTENDQ, with
-!                          PFPFP and PFADVP only for Lopez) 
-!                          The signs of the fluxes PFPEVPP, PFPFP and 
-!                          PFADVP have changed in ADVPRC.
-!        2005-04-21 K. Yessad and Y.Seity: reformulation of "delta m=1".
-!        Modified 06-01-25 by F. Bouyssel Introduction of PFPEVPL/N, PTENDQS
-!        Modified 2006-05-02 by E. Bazile Introduction of TKE.
-!        Modified 2006-06-01 by B. Sass : treat additional HIRLAM options
-!        Modified 2007-02-25 by R. Brozkova : option "delta_m" and sensible
-!                                         heat due to precipitation.
-!        Modified 2009-08    by M. Deque : Relax. of Meso. Specific Humidity added (fix)
+! --- MODIFICATIONS.
+!     --------------
+!      Modified 04-01-16 by P. Marquet (Lopez and Gueremy schemes,
+!                        they both add PFPEVPP to PTENDQ, with
+!                        PFPFP and PFADVP only for Lopez) 
+!                        The signs of the fluxes PFPEVPP, PFPFP and 
+!                        PFADVP have changed in ADVPRC.
+!      2005-04-21 K. Yessad and Y.Seity: reformulation of "delta m=1".
+!      Modified 06-01-25 by F. Bouyssel Introduction of PFPEVPL/N, PTENDQS
+!      Modified 2006-05-02 by E. Bazile Introduction of TKE.
+!      Modified 2006-06-01 by B. Sass : treat additional HIRLAM options
+!      Modified 2007-02-25 by R. Brozkova : option "delta_m" and sensible
+!                                       heat due to precipitation.
+!      Modified 2009-08    by M. Deque : Relax. of Meso. Specific Humidity added (fix)
+!        Modified 2011-03    by D. Saint-Martin : Relax. of Meso. Specific Humidity (bugfix)
 !----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -292,6 +293,7 @@ ENDIF
      & (PDIFCQ (JROF,JLEV-1) - PDIFCQ (JROF,JLEV)) -&
      & (PFPEVPSL(JROF,JLEV-1) -PFPEVPSL(JROF,JLEV)) -&
      & (PFPEVPSN(JROF,JLEV-1) -PFPEVPSN(JROF,JLEV)) +&
+     & (PFRMQ  (JROF,JLEV-1) - PFRMQ (JROF,JLEV))  +&
      & (PFCCQL (JROF,JLEV-1) - PFCCQL (JROF,JLEV)) +&
      & (PFCCQN (JROF,JLEV-1) - PFCCQN (JROF,JLEV)) +&
      & (PFCSQL (JROF,JLEV-1) - PFCSQL (JROF,JLEV)) +&
@@ -302,7 +304,6 @@ ENDIF
      & (PFRSO (JROF,JLEV-1) - PFRSO (JROF,JLEV)) +&
      & (PFRTH (JROF,JLEV-1) - PFRTH (JROF,JLEV)) +&
      & (PFRMH (JROF,JLEV-1) - PFRMH (JROF,JLEV)) +&
-     & (PFRMQ (JROF,JLEV-1) - PFRMQ (JROF,JLEV)) +&
      & (PDIFTS(JROF,JLEV-1) - PDIFTS(JROF,JLEV)) +&
      & (PDIFCS(JROF,JLEV-1) - PDIFCS(JROF,JLEV)) +&
      & (PFHP  (JROF,JLEV-1) - PFHP  (JROF,JLEV)) )  

@@ -1,7 +1,5 @@
 !   ############################
     MODULE MODI_PREP_FLAKE
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -23,8 +21,6 @@ END INTERFACE
 END MODULE MODI_PREP_FLAKE
 !     #################################################################################
 SUBROUTINE PREP_FLAKE(HPROGRAM,HATMFILE,HATMFILETYPE)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_FLAKE* - prepares FLAKE fields
@@ -49,30 +45,29 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!      S. Riette   06/2009 PREP_FLAKE_SBL has no more argument
 !!------------------------------------------------------------------
 !
-
 !
-USE MODI_DEFAULT_PREP_FLAKE
 USE MODI_PREP_HOR_FLAKE_FIELD
 USE MODI_PREP_VER_FLAKE
 USE MODI_PREP_FLAKE_SBL
 USE MODI_PREP_OUTPUT_GRID
 USE MODI_GET_LUOUT
-USE MODI_OPEN_NAMELIST
-USE MODI_CLOSE_NAMELIST
 !
 USE MODN_PREP_FLAKE
 !
-USE MODD_SURF_ATM,     ONLY : LNOSOF
+USE MODD_READ_NAMELIST,ONLY : LNAM_READ
+USE MODD_SURF_ATM,     ONLY : LVERTSHIFT
 USE MODD_PREP,         ONLY : XZS_LS
 !
-USE MODD_FLAKE_n,      ONLY : XTS, XT_SNOW, XT_ICE, XT_MNW, XT_WML, XT_BOT, XT_B1, &  
-                              XCT, XH_SNOW, XH_ICE, XH_ML, XH_B1, &
-                              XWATER_DEPTH, LSBL, XZ0
+USE MODD_FLAKE_n,      ONLY : XTS, XT_SNOW, XT_ICE, XT_MNW, XT_WML, XT_BOT, XT_B1,   &
+                               XCT, XH_SNOW, XH_ICE, XH_ML, XH_B1, &
+                               XWATER_DEPTH, LSBL, XZ0, XUSTAR 
 !
 USE MODD_FLAKE_GRID_n, ONLY : CGRID, XGRID_PAR, XLAT, XLON
 USE MODD_CSTS,       ONLY : XTT
-USE MODE_POS_SURF
 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -87,13 +82,12 @@ CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
 INTEGER :: ILUOUT
 LOGICAL :: GFOUND         ! Return code when searching namelist
 INTEGER :: ILUNAM         ! logical unit of namelist file
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
 !*      1.     Default of configuration
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_FLAKE',0,ZHOOK_HANDLE)
-CALL DEFAULT_PREP_FLAKE
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_FLAKE:PREP_FLAKE',0,ZHOOK_HANDLE)
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
@@ -138,15 +132,17 @@ CALL CLEAN_PREP_OUTPUT_GRID
 ALLOCATE(XZ0(SIZE(XTS)))
 XZ0 = 0.001
 !
+!*      2.2    Friction velocity
+!
+ALLOCATE(XUSTAR(SIZE(XTS)))
+XUSTAR = 0.
+!
 !-------------------------------------------------------------------------------------
 
 !
 !*      3.     Vertical interpolations of all variables
 !
-IF(LNOSOF)THEN
-  WRITE(ILUOUT,*)'No vertical interpolations of all variables for FLAKE'
-  WRITE(ILUOUT,*)'      from atmospheric orography to surface orography'
-ELSE        
+IF (LVERTSHIFT)THEN    
    CALL PREP_VER_FLAKE
 ENDIF
 !
@@ -161,7 +157,7 @@ ALLOCATE(XT_WML(SIZE(XTS)))
 XT_WML(:) = MAX(XTS(:),XTT)
 !
 ALLOCATE(XCT(SIZE(XTS)))
-WHERE (XT_WML(:) /= XT_BOT(:))
+WHERE (XT_WML(:) /= XT_BOT(:) .AND. XH_ML(:) /= XWATER_DEPTH(:))
   XCT(:) =  (XT_WML(:)-XT_MNW(:))/(XT_WML(:)-XT_BOT(:))/(1.-XH_ML(:)/XWATER_DEPTH(:))
 !salgado: the following conditions may introduce some instability in initial
 !         profile. TO SEE later
@@ -182,24 +178,18 @@ END WHERE
 WHERE (XH_ICE >0 .AND. XT_MNW == XT_BOT)
   XCT(:) = 0.65
   XH_ML(:) = 3.  !salgado: to verify  
-  XT_MNW = XT_WML-XCT*(1.-XH_ML/XWATER_DEPTH)*(XT_WML-XT_BOT)
+  XT_MNW = MAX(XT_WML,XT_WML-XCT*(1.-XH_ML/XWATER_DEPTH)*(XT_WML-XT_BOT))
+  !plm add max in case depth < xh_ml
 END WHERE
 !
 !-------------------------------------------------------------------------------------
 !
 !*      6.     Preparation of SBL air variables
 !
-!
-LWAT_SBL = .FALSE.
-CALL OPEN_NAMELIST(HPROGRAM,'FLAKE ',ILUNAM)
-CALL POSNAM(ILUNAM,'NAM_PREP_FLAKE',GFOUND,ILUOUT)
-IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_FLAKE)
-CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
-!
 LSBL = LWAT_SBL
 IF (LSBL) CALL PREP_FLAKE_SBL()
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_FLAKE:PREP_FLAKE',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_FLAKE',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_FLAKE

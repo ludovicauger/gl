@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_READ_ISBA_CANOPY_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_ISBA_CANOPY_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_READ_ISBA_CANOPY_n
 !
 !     #########################################
       SUBROUTINE READ_ISBA_CANOPY_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *READ_ISBA_CANOPY_n* - reads ISBA fields
@@ -57,6 +53,9 @@ USE MODD_ISBA_CANOPY_n,   ONLY : NLVL, XZ, XU, XT, XQ, XTKE, XLMO, XDZ, XZF, XDZ
 USE MODI_READ_SURF
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -77,12 +76,12 @@ CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 INTEGER :: JLAYER  ! loop counter on layers
 !
 INTEGER           :: IVERSION   ! surface version
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !* 1D physical dimension
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_ISBA_CANOPY_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_ISBA_CANOPY_N:READ_ISBA_CANOPY_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_NATURE'
 CALL GET_TYPE_DIM_n('NATURE',ILU)
 !
@@ -100,10 +99,8 @@ ELSE
 END IF
 
 !
-IF (.NOT. LCANOPY)  THEN 
-  IF (LHOOK) CALL DR_HOOK('READ_ISBA_CANOPY_N',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (.NOT. LCANOPY .AND. LHOOK) CALL DR_HOOK('MODI_READ_ISBA_CANOPY_N:READ_ISBA_CANOPY_N',1,ZHOOK_HANDLE)
+IF (.NOT. LCANOPY) RETURN
 !
 !* number of vertical levels
 !
@@ -196,8 +193,8 @@ DO JLAYER=1,NLVL
   WRITE(YRECFM,'(A10,I2.2,A4)') 'ISBA_CAN_P',JLAYER,'    '
   CALL READ_SURF(HPROGRAM,YRECFM,XP(:,JLAYER),IRESP)
 END DO
+IF (LHOOK) CALL DR_HOOK('MODI_READ_ISBA_CANOPY_N:READ_ISBA_CANOPY_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_ISBA_CANOPY_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_ISBA_CANOPY_n

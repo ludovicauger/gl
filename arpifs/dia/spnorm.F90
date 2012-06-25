@@ -1,22 +1,5 @@
 SUBROUTINE SPNORM(KINDPP)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFTHER   ,&
- & NFD2D    ,NFC2D    ,NFLSUR   ,&
- & NUMP     ,NSPECG   ,NSPEC2
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPHV     ,&
- & SPSP     ,SPOR    ,SPGFL
-USE YOMCT0   , ONLY : NSTOP    ,NSPPR    ,NPROC    ,LNHDYN   ,&
- & LREFOUT  ,LREFGEN  ,LELAM  
-USE YOMCT3   , ONLY : NSTEP
-USE YOMLUN   , ONLY : NULOUT   ,NULREF
-USE YOMSPNRM , ONLY : AVNRMDIV
-USE YOMMP    , ONLY : MYPROC   ,NPSP
-USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YO3
-USE YOMDYNA  , ONLY : NPDVAR   ,NVDVAR   ,LRWSDLR
-
 !**** *SPNORM* - Compute norms in spectral space
 
 !     Purpose.
@@ -42,7 +25,7 @@ USE YOMDYNA  , ONLY : NPDVAR   ,NVDVAR   ,LRWSDLR
 
 !     Externals.
 !     ----------
-!      Calls SPNORMBL, SPNORMBE and PRTSPNO.
+!      Calls SPNORMBM, SPNORMBE and PRTSPNO.
 !      Called by CNT4 and many other routines.
 
 !     Reference.
@@ -51,27 +34,41 @@ USE YOMDYNA  , ONLY : NPDVAR   ,NVDVAR   ,LRWSDLR
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 88-02-17
 
 !     Modifications.
 !     --------------
-!   Original : 88-02-17
-!   MPP Group: 95-10-01 Support for Distributed Memory version
-!   L Isaksen: 97-02-02 Merge with message passing version
-!   G Mozdzynski: 97-10-01 Support reference output generation
-!                               and checking
-!   R. El Khatib 99-02-03 Harmonisation with Aladin.
-!   A Peuch  : 99-06-28 Ozone
 !   R. El Khatib : 03-05-19 Aladin B-level distribution
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   L.Isaksen     01-Feb-2005 Make it work for SPA3JB/SPA2JB arrays
 !   K.Yessad : Apr 2005 Update the printings for NH model, + bugfix.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad   : Sept 2010 : simplify modularisation.
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFTHER   ,&
+ & NFD2D    ,NFC2D    ,NFLSUR   ,NUMP     ,NSPECG   ,NSPEC2
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPHV     ,&
+ & SPSP     ,SPOR    ,SPGFL
+USE YOMCT0   , ONLY : NSTOP    ,NSPPR    ,NPROC    ,LNHDYN   ,&
+ & LREFOUT  ,LREFGEN  ,LELAM  
+USE YOMCT3   , ONLY : NSTEP
+USE YOMLUN   , ONLY : NULOUT   ,NULREF
+USE YOMSPNRM , ONLY : AVNRMDIV
+USE YOMMP    , ONLY : MYPROC   ,NPSP
+USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YO3
+USE YOMDYNA  , ONLY : NPDVAR   ,NVDVAR   ,LRWSDLR
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), INTENT(IN)    :: KINDPP
+
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZNVOR(NFLEVL,NUMP)
@@ -176,7 +173,7 @@ SAVE ZSPORNORM, ZSPORAVE
 #include "prtspno.intfb.h"
 #include "spnormave.intfb.h"
 #include "spnormbe.intfb.h"
-#include "spnormbl.intfb.h"
+#include "spnormbm.intfb.h"
 #include "suemetric.intfb.h"
 #include "sumetric.intfb.h"
 
@@ -288,24 +285,24 @@ ALLOCATE (ZMTHEDE(NFLEVL,NUMP,IFTHER))
 
 !*       2.1  COMPUTE NORMS OF BASIC FIELDS
 
-CALL SPNORMBL(SPVOR,ZNVOR,ZMVOR,ILEVX,ZMET1,NFLEVL,NFLSUR,LLNWAVE)
-CALL SPNORMBL(SPDIV,ZNDIV,ZMDIV,ILEVX,ZMET1,NFLEVL,NFLSUR,LLNWAVE)
+CALL SPNORMBM(SPVOR,ZNVOR,ZMVOR,ILEVX,ZMET1,NFLEVL,NFLSUR,LLNWAVE)
+CALL SPNORMBM(SPDIV,ZNDIV,ZMDIV,ILEVX,ZMET1,NFLEVL,NFLSUR,LLNWAVE)
 CALL SPNORMBE(SPVOR,SPDIV,ZNKE,ZMKE,ILEVX,ZMETKE,NFLEVL,NFLSUR,LLNWAVE)
 
 DO JVAR=1,IFTHER
-  CALL SPNORMBL(SPHV(:,:,JVAR),ZNTHE(:,:,JVAR),ZMTHE(:,:,JVAR),&
+  CALL SPNORMBM(SPHV(:,:,JVAR),ZNTHE(:,:,JVAR),ZMTHE(:,:,JVAR),&
    & ILEVX,ZMET1,NFLEVL,NFLSUR,LLNWAVE)  
   IF(LLPRTAL) THEN
-    CALL SPNORMBL(SPHV(:,:,JVAR),ZNTHEDE(:,:,JVAR),&
+    CALL SPNORMBM(SPHV(:,:,JVAR),ZNTHEDE(:,:,JVAR),&
      & ZMTHEDE(:,:,JVAR),ILEVX,ZMETDER,NFLEVL,NFLSUR,LLNWAVE)  
   ENDIF
 ENDDO
 
 DO JVAR=1,INUMSPFLDS
-  CALL SPNORMBL(SPGFL(:,:,JVAR),ZNGFL(:,:,JVAR),ZMGFL(:,:,JVAR),&
+  CALL SPNORMBM(SPGFL(:,:,JVAR),ZNGFL(:,:,JVAR),ZMGFL(:,:,JVAR),&
    & ILEVX,ZMET1,NFLEVL,NFLSUR,LLNWAVE)  
   IF(LLPRTAL) THEN
-    CALL SPNORMBL(SPGFL(:,:,JVAR),ZNGFLDE(:,:,JVAR),         &
+    CALL SPNORMBM(SPGFL(:,:,JVAR),ZNGFLDE(:,:,JVAR),         &
      & ZMGFLDE(:,:,JVAR),ILEVX,ZMETDER,NFLEVL,NFLSUR,LLNWAVE)  
   ENDIF
 ENDDO
@@ -313,16 +310,16 @@ ENDDO
 ALLOCATE(ZTMP(1,NSPEC2))
 IF(NFD2D > 0.AND.NPSP == 1)THEN
   ZTMP(1,:)=SPSP(:)
-  CALL SPNORMBL(ZTMP,ZNSP,ZMSP,1,ZMET1,1,1,LLNWAVE)
+  CALL SPNORMBM(ZTMP,ZNSP,ZMSP,1,ZMET1,1,1,LLNWAVE)
   IF(LLPRTAL) THEN
     ZTMP(1,:)=SPSP(:)
-    CALL SPNORMBL(ZTMP,ZNSPDE,ZMSPDE,1,ZMETDER,1,1,LLNWAVE)
+    CALL SPNORMBM(ZTMP,ZNSPDE,ZMSPDE,1,ZMETDER,1,1,LLNWAVE)
   ENDIF
 ENDIF
 
 IF(NFC2D > 0.AND.NPSP == 1.AND.LLCOROG)THEN
   ZTMP(1,:)=SPOR(:)
-  CALL SPNORMBL(ZTMP,ZNSPOR,ZMSPOR,1,ZMET1,1,1,LLNWAVE)
+  CALL SPNORMBM(ZTMP,ZNSPOR,ZMSPOR,1,ZMET1,1,1,LLNWAVE)
 ENDIF
 
 DEALLOCATE(ZTMP)

@@ -12,13 +12,13 @@ USE YOMAFN   , ONLY : GFP_XTCC ,GFP_X10U ,GFP_X10V ,GFP_X2T  ,GFP_X2SH , &
  & GFP_XTUQ ,GFP_XTUS ,GFP_XGDU ,GFP_XGDV ,GFP_XLSP ,GFP_XCAPE, &
  & GFP_XCP  ,GFP_XLSS ,GFP_XCSF ,GFP_XSSR ,GFP_XSTR ,GFP_X10FF, &
  & GFP_XTSR ,GFP_XTTR ,GFP_XX2HU,GFP_XN2HU,TFP_ASMC ,TFP_TX   , &
- & GFP_XLSG ,GFP_XCSG , &
+ & GFP_XLSG ,GFP_XCSG ,GFP_XXDIAGH, &
  & GFP_XLSH ,GFP_XCSH ,TFP_TN   ,TFP_CAPE ,TFP_HUN  ,TFP_HUX 
 USE YOMFPC   , ONLY : CFPXFU   ,NFPXFU   ,CFP2DF   ,NFP2DF   ,&
  & LMOCONVAR,LFPCAPEX
 USE YOMXFU   , ONLY : LXFU     ,LREAXFU  ,LXTRD    ,LXTRC    ,LXTTCLS  ,&
  & LXTRT    ,LXPLC    ,LXPLCG  ,LXPLCH   ,LXPLS    ,LXPLSG   ,LXPLSH   ,&
- & LXR      ,LXQCLS   ,LXICV    ,&
+ & LXR      ,LXQCLS   ,LXICV   ,LXXDIAGH , &
  & LXCLP    ,LXTGST   ,LXNEBTT  ,LXNEBPA  ,LXCLS    ,LXHHCLS   
 
 
@@ -54,19 +54,17 @@ USE YOMXFU   , ONLY : LXFU     ,LREAXFU  ,LXTRD    ,LXTRC    ,LXTTCLS  ,&
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!    R. El Khatib : 00-03-22 Support for convection indexes + PBL calculation out of the model
-!    R. El Khatib : 00-03-22 Remove redundant fields
-!    R. El Khatib : 01-04-23 LXQCLS, LXTTCLS,LXHHCLS
-!    R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!    Y. Seity     : 07-01-23 Add graupel and hail 
-!    F. Bouyssel  : 09-07-15 LFPCAPEX
+!      R. El Khatib : 01-04-23 LXQCLS, LXTTCLS,LXHHCLS
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Y. Seity     : 07-01-23 Add graupel and hail 
+!      F. Bouyssel  : 09-07-15 LFPCAPEX
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -122,6 +120,8 @@ IF (NFPXFU > 0) THEN
       LXNEBPA=.TRUE.
     ELSEIF (CFPXFU(JFLD) == GFP_XLCC%CLNAME) THEN
       LXNEBPA=.TRUE.
+    ELSEIF (CFPXFU(JFLD) == GFP_XXDIAGH%CLNAME) THEN
+      LXXDIAGH=.TRUE.
     ELSEIF (CFPXFU(JFLD) == GFP_XX2T%CLNAME) THEN
       LXTTCLS=.TRUE.
       LXCLS=.TRUE.

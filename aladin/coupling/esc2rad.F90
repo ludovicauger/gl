@@ -22,6 +22,7 @@ SUBROUTINE ESC2RAD(KTIMLEV,PGT3GMV,PGT3GMVS,PGT3GFL,KLON)
 !** Interface :
 !   ----------
 !     *CALL* *ESC2RAD(....)
+
 !   Explicit arguments :
 !   -------------------
 !           KTIMLEV: 0 or 1 if called from time t0 or t1 resp.
@@ -33,41 +34,43 @@ SUBROUTINE ESC2RAD(KTIMLEV,PGT3GMV,PGT3GMVS,PGT3GFL,KLON)
 
 !              Implicit arguments :  A few ...
 !              -------------------
+
 !     Method.
 !     ------
+
 !     Externals. None
 !     ---------
+
 !     Reference.
 !     ---------
 !     Gustafsson et al.: "Sensitivity of forecast errors to initial and
 !                         lateral boundary conditions"
 !     in Tellus, vol. 50A, pp 167-185, 1998
+
 !     Author.
 !     ------
-!        C. Fischer  *CNRM/GMAP*  METEO-FRANCE
+!      C. Fischer  *CNRM/GMAP*  METEO-FRANCE
+!      Original : 98-11-19 after the cleaned esc2r from cycle AL09
 
 !     Modifications.
 !     -------------
-!        Original : 98-11-19
-!                   after the cleaned esc2r from cycle AL09
-!        Claude Fischer 99-08-02 : phase to cy11t2 on ryad's modif in esc2r
-!        Cornel Soci 03-05-23 : pruning
-!        G. Radnoti  03-10-07 : adaptation to GMV/GFL
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Cornel Soci 03-05-23 : pruning
+!      G. Radnoti  03-10-07 : adaptation to GMV/GFL
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY :    NFLEVG
-USE YEMCT3   , ONLY : EWB1     ,EWB2     ,LESWLS
+USE YOMDIM   , ONLY : NFLEVG
 USE YOMCT0   , ONLY : NCONF
-USE YEMGT3B  , ONLY : GMVCPL, GMVSCPL, GFLCPL 
-USE YEMDYN   , ONLY : NEFRCL   ,NDIMCPL
 USE YOMDYN   , ONLY : TSTEP
 USE YOMINI   , ONLY : LBIAS
-USE YEMCT0   , ONLY : LQCPL
-USE YOMGMV   , ONLY:  YT0
+USE YOMGMV   , ONLY : YT0
+USE ELBC0A_MOD,ONLY : LQCPL
+USE ELBC0B_MOD,ONLY : NEFRCL   ,NDIMCPL  ,GMVCPL   ,GMVSCPL  ,GFLCPL
+USE ELBC3_MOD, ONLY : EWB1     ,EWB2     ,LESWLS
 
 !----------------------------------------------------------------------
 

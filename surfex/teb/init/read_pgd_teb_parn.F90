@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_READ_PGD_TEB_PAR_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_PGD_TEB_PAR_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_READ_PGD_TEB_PAR_n
 !
 !     ################################################
       SUBROUTINE READ_PGD_TEB_PAR_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################
 !
 !!****  *READ_PGD_TEB_PAR_n* - reads ISBA physiographic fields
@@ -52,18 +48,24 @@ END MODULE MODI_READ_PGD_TEB_PAR_n
 !              ------------
 !
 USE MODD_TEB_GRID_n, ONLY : NDIM
-USE MODD_TEB_n,      ONLY : NROOF_LAYER, NROAD_LAYER, NWALL_LAYER
-USE MODD_DATA_TEB_n, ONLY : XDATA_Z0_TOWN, XDATA_BLD, XDATA_ALB_ROOF,       &
-                            XDATA_EMIS_ROOF, XDATA_HC_ROOF, XDATA_TC_ROOF,  &
-                            XDATA_D_ROOF, XDATA_ALB_ROAD, XDATA_EMIS_ROAD,  &
-                            XDATA_HC_ROAD, XDATA_TC_ROAD, XDATA_D_ROAD,     &
-                            XDATA_ALB_WALL, XDATA_EMIS_WALL, XDATA_HC_WALL, &
-                            XDATA_TC_WALL, XDATA_D_WALL, XDATA_BLD_HEIGHT,  &
-                            XDATA_WALL_O_HOR,                               &
-                            XDATA_H_TRAFFIC, XDATA_LE_TRAFFIC,              &
-                            XDATA_H_INDUSTRY, XDATA_LE_INDUSTRY
+USE MODD_TEB_n,      ONLY : NROOF_LAYER, NROAD_LAYER, NWALL_LAYER,          &
+                             LGARDEN 
+USE MODD_DATA_TEB_n, ONLY : XDATA_Z0_TOWN, XDATA_BLD,                       &
+                             XDATA_GARDEN, XDATA_VEG_ROOF,                   &
+                             XDATA_ALB_ROOF,                                 &
+                             XDATA_EMIS_ROOF, XDATA_HC_ROOF, XDATA_TC_ROOF,  &
+                             XDATA_D_ROOF, XDATA_ALB_ROAD, XDATA_EMIS_ROAD,  &
+                             XDATA_HC_ROAD, XDATA_TC_ROAD, XDATA_D_ROAD,     &
+                             XDATA_ALB_WALL, XDATA_EMIS_WALL, XDATA_HC_WALL, &
+                             XDATA_TC_WALL, XDATA_D_WALL, XDATA_BLD_HEIGHT,  &
+                             XDATA_WALL_O_HOR,                               &
+                             XDATA_H_TRAFFIC, XDATA_LE_TRAFFIC,              &
+                             XDATA_H_INDUSTRY, XDATA_LE_INDUSTRY 
 !
 USE MODI_READ_SURF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -78,11 +80,12 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
 INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 INTEGER           :: JLAYER         ! loop index
+INTEGER           :: IVERSION       ! surface version
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_PGD_TEB_PAR_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_TEB_PAR_N:READ_PGD_TEB_PAR_N',0,ZHOOK_HANDLE)
 ALLOCATE(XDATA_Z0_TOWN     (NDIM))
 ALLOCATE(XDATA_ALB_ROOF    (NDIM))
 ALLOCATE(XDATA_EMIS_ROOF   (NDIM))
@@ -91,6 +94,8 @@ ALLOCATE(XDATA_EMIS_ROAD   (NDIM))
 ALLOCATE(XDATA_ALB_WALL    (NDIM))
 ALLOCATE(XDATA_EMIS_WALL   (NDIM))
 ALLOCATE(XDATA_BLD         (NDIM))
+ALLOCATE(XDATA_GARDEN      (NDIM))
+ALLOCATE(XDATA_VEG_ROOF    (NDIM))
 ALLOCATE(XDATA_BLD_HEIGHT  (NDIM))
 ALLOCATE(XDATA_WALL_O_HOR  (NDIM))
 ALLOCATE(XDATA_H_TRAFFIC   (NDIM))
@@ -114,6 +119,16 @@ CALL READ_SURF(HPROGRAM,YRECFM,XDATA_Z0_TOWN,IRESP)
 YRECFM='D_BLD'
 CALL READ_SURF(HPROGRAM,YRECFM,XDATA_BLD,IRESP)
 !
+YRECFM='VERSION'
+CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
+!
+IF (IVERSION>=6) THEN
+  YRECFM='D_GARDEN'
+  CALL READ_SURF(HPROGRAM,YRECFM,XDATA_GARDEN,IRESP)
+  !
+  YRECFM='D_VEG_ROOF'
+  CALL READ_SURF(HPROGRAM,YRECFM,XDATA_VEG_ROOF,IRESP)
+ENDIF
 !
 YRECFM='D_ALB_ROOF'
 CALL READ_SURF(HPROGRAM,YRECFM,XDATA_ALB_ROOF,IRESP)
@@ -198,8 +213,8 @@ CALL READ_SURF(HPROGRAM,YRECFM,XDATA_H_INDUSTRY,IRESP)
 !
 YRECFM='D_LE_IND'
 CALL READ_SURF(HPROGRAM,YRECFM,XDATA_LE_INDUSTRY,IRESP)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_TEB_PAR_N:READ_PGD_TEB_PAR_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_PGD_TEB_PAR_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PGD_TEB_PAR_n

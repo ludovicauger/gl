@@ -70,17 +70,12 @@ SUBROUTINE RADDIAG ( KGL1, KGL2, KPROMA, KLEV,&
 
 !     AUTHORS.
 !     --------
-!        ORIGINAL BY  GEORGE MOZDZYNSKI   *ECMWF*        94-12-21
-!        (ESSENTIALLY DIAGNOSTICS CODE EXTRACTED FROM RADINT)
+!      ORIGINAL BY  GEORGE MOZDZYNSKI   *ECMWF*        94-12-21
+!      (ESSENTIALLY DIAGNOSTICS CODE EXTRACTED FROM RADINT)
 
 !     MODIFICATIONS.
 !     --------------
-!        96-06    : Th. LAGARDE      KST AND KEND FOR 2 CALLS TO PHYSICS
-!        96-08: noticed by PhD: PEMTD and PEMTEC are now the LW fluxes    
-!        97-06: fix a bug in the tests on PMU0 leading to 10 W/m**2 in 
-!                the polar night (M. Deque after P. Raisanen)
-!        99-07    : JJMorcrette clear-sky fluxes
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -102,7 +97,6 @@ USE YOMMP    , ONLY : LSPLIT   ,MY_REGION_NS   ,MY_REGION_EW   ,NONL     ,&
 
 IMPLICIT NONE
 
-!     EXTERNAL REAL FUNCTIONS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGL1 
@@ -134,23 +128,11 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSWFT(KPROMA,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTH(KPROMA,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRSOC(KPROMA,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMTEC(KPROMA,KLEV+1) 
-REAL(KIND=JPRB), EXTERNAL :: RDOT
-REAL(KIND=JPRB), EXTERNAL :: RSUM
 
 !-----------------------------------------------------------------------
 
-!     -----------------------------------------------------------------
-
-!*       0.1   ARGUMENTS.
-!              ----------
-
-!     ==== COMPUTED IN RADITE ===
-!     ------------------------------------------------------------------
-
-!*       0.2   LOCAL ARRAYS.
-!              -------------
-
-!- DIAGNOSTICS
+REAL(KIND=JPRB), EXTERNAL :: RDOT
+REAL(KIND=JPRB), EXTERNAL :: RSUM
 
 REAL(KIND=JPRB) :: ZDIA(KPROMA)    , ZDIAC(3,16)  , ZDIAF(KPROMA,13)&
  & , ZDIAG(KLEV+1,12), ZDIAT(KLEV+1), ZDIA1(39)  

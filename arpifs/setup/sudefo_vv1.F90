@@ -36,13 +36,12 @@ SUBROUTINE SUDEFO_VV1(LDECMWF,KFLEV,PVALH,PVBH,PVP00)
 
 !     Author.
 !     -------
-!        R. El Khatib  *METEO-FRANCE*
+!      R. El Khatib  *METEO-FRANCE*
+!      Original   : 95-01-05
 
 !     Modifications.
 !     --------------
-!        Original   : 95-01-05
-!        L. Isaksen : 96-04-04  KFLEV=1 option added
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -57,14 +56,13 @@ LOGICAL           ,INTENT(IN)    :: LDECMWF
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVALH(0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVBH(0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVP00 
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
-!*         1. READ NAMELISTS.
-!          ------------------
-
 IF (LHOOK) CALL DR_HOOK('SUDEFO_VV1',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 IF (LDECMWF) THEN
   IF (KFLEV == 19) THEN
     PVALH(0)=0.0_JPRB

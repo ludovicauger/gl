@@ -1,18 +1,16 @@
 !####################
 MODULE MODI_DIAG_INLINE_SEAFLUX_n
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !####################
 !
 INTERFACE
 !
-       SUBROUTINE DIAG_INLINE_SEAFLUX_n (PTA, PTS, PQA, PPA, PPS, PRHOA, PZONA, PMERA,       &
-                                         PHT, PHW,                                           &
-                                         PCD, PCDN, PCH, PCE, PRI, PHU, PZ0, PZ0H, PQSAT,    &
-                                         PSFTH, PSFTQ, PSFZON, PSFMER,                       &
-                                         PDIR_SW, PSCA_SW, PLW,                              &
-                                         PDIR_ALB, PSCA_ALB, PEMIS, PTRAD                    )
+       SUBROUTINE DIAG_INLINE_SEAFLUX_n (PTSTEP, PTA, PTS, PQA, PPA, PPS, PRHOA, PZONA,      &
+                                          PMERA, PHT, PHW, PCD, PCDN, PCH, PCE, PRI, PHU,     &
+                                          PZ0, PZ0H, PQSAT, PSFTH, PSFTQ, PSFZON, PSFMER,     &
+                                          PDIR_SW, PSCA_SW, PLW, PDIR_ALB, PSCA_ALB, PEMIS,   &
+                                          PTRAD, PRAIN, PSNOW, PTICE, PSFTH_ICE, PSFTQ_ICE    ) 
 !
+REAL,               INTENT(IN) :: PTSTEP ! atmospheric time-step                 (s)
 REAL, DIMENSION(:), INTENT(IN) :: PTA    ! atmospheric temperature
 REAL, DIMENSION(:), INTENT(IN) :: PTS    ! surface temperature
 REAL, DIMENSION(:), INTENT(IN) :: PQA    ! atmospheric specific humidity
@@ -46,20 +44,23 @@ REAL, DIMENSION(:,:),INTENT(IN):: PDIR_ALB  ! direct albedo for each spectral ba
 REAL, DIMENSION(:,:),INTENT(IN):: PSCA_ALB  ! diffuse albedo for each spectral band (-)
 REAL, DIMENSION(:), INTENT(IN) :: PEMIS     ! emissivity                            (-)
 !
+REAL, DIMENSION(:), INTENT(IN) :: PRAIN     ! Rainfall (kg/m2/s)
+REAL, DIMENSION(:), INTENT(IN) :: PSNOW     ! Snowfall (kg/m2/s)
+REAL, DIMENSION(:), INTENT(IN) :: PSFTH_ICE ! heat flux  (W/m2)
+REAL, DIMENSION(:), INTENT(IN) :: PSFTQ_ICE ! water flux (kg/m2/s)
+REAL, DIMENSION(:), INTENT(IN) :: PTICE     ! Ice Surface Temperature
+!
 END SUBROUTINE DIAG_INLINE_SEAFLUX_n
 !
 END INTERFACE
 !
 END MODULE MODI_DIAG_INLINE_SEAFLUX_n
 !     #####################################################################################
-       SUBROUTINE DIAG_INLINE_SEAFLUX_n (PTA, PTS, PQA, PPA, PPS, PRHOA, PZONA, PMERA,    &
-                                         PHT, PHW,                                        &
-                                         PCD, PCDN, PCH, PCE, PRI, PHU, PZ0, PZ0H, PQSAT, &
-                                         PSFTH, PSFTQ, PSFZON, PSFMER,                    &
-                                         PDIR_SW, PSCA_SW, PLW,                           &
-                                         PDIR_ALB, PSCA_ALB, PEMIS, PTRAD                 )
-       USE PARKIND1, ONLY : JPRB
-       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+       SUBROUTINE DIAG_INLINE_SEAFLUX_n (PTSTEP, PTA, PTS, PQA, PPA, PPS, PRHOA, PZONA,      &
+                                          PMERA, PHT, PHW, PCD, PCDN, PCH, PCE, PRI, PHU,     &
+                                          PZ0, PZ0H, PQSAT, PSFTH, PSFTQ, PSFZON, PSFMER,     &
+                                          PDIR_SW, PSCA_SW, PLW, PDIR_ALB, PSCA_ALB, PEMIS,   &
+                                          PTRAD, PRAIN, PSNOW, PTICE, PSFTH_ICE, PSFTQ_ICE    ) 
 !     #####################################################################################
 !
 !!****  *DIAG_INLINE_SEAFLUX_n * - computes diagnostics during SEAFLUX time-step
@@ -82,6 +83,7 @@ END MODULE MODI_DIAG_INLINE_SEAFLUX_n
 !!    -------------
 !!      Original    01/2004
 !!      Modified    01/2006 : sea flux parameterization.
+!!      B. Decharme 08/2009 : Diag for Earth System Model Coupling
 !!      S. Riette   06/2009 CLS_2M becomes CLS_TQ, CLS_TQ and CLS_WIND have one
 !!                          more argument (height of diagnostic)
 !!------------------------------------------------------------------
@@ -89,24 +91,34 @@ END MODULE MODI_DIAG_INLINE_SEAFLUX_n
 
 !
 !
-USE MODD_CSTS,           ONLY : XTT
+USE MODD_CSTS,           ONLY : XTTS
 USE MODD_SURF_PAR,       ONLY : XUNDEF
+USE MODD_SURF_ATM,       ONLY : LCPL_ESM
 USE MODD_SEAFLUX_n,      ONLY : LSBL
 USE MODD_DIAG_SEAFLUX_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS,       &
-                                     XT2M, XQ2M, XHU2M, XZON10M, XMER10M,   &
-                                     XRN, XH, XLE, XGFLUX, XRI, XCD, XCH,   &
-                                     XCE, XZ0, XZ0H, XQS, XSWD, XSWU, XLWD, &
-                                     XLWU, XSWBD, XSWBU, XFMU, XFMV
+                                      XT2M, XQ2M, XHU2M, XZON10M, XMER10M,   &
+                                      XRN, XH, XLE, XGFLUX, XRI, XCD, XCH,   &
+                                      XCE, XZ0, XZ0H, XQS, XSWD, XSWU, XLWD, &
+                                      XLWU, XSWBD, XSWBU, XFMU, XFMV, XLEI,  &
+                                      LSURF_BUDGETC, XT2M_MIN, XT2M_MAX,     &
+                                      XDIAG_SST, XHU2M_MIN, XHU2M_MAX,       &
+                                      XWIND10M, XWIND10M_MAX 
 !
 USE MODI_PARAM_CLS
 USE MODI_CLS_TQ
 USE MODI_CLS_WIND
 USE MODI_DIAG_SURF_BUDGET_SEA
+USE MODI_DIAG_SURF_BUDGETC_SEA
+USE MODI_DIAG_CPL_ESM_SEA
 ! 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
+REAL,               INTENT(IN) :: PTSTEP ! atmospheric time-step                 (s)
 REAL, DIMENSION(:), INTENT(IN) :: PTA    ! atmospheric temperature
 REAL, DIMENSION(:), INTENT(IN) :: PTS    ! surface temperature
 REAL, DIMENSION(:), INTENT(IN) :: PQA    ! atmospheric specific humidity
@@ -140,41 +152,54 @@ REAL, DIMENSION(:,:),INTENT(IN):: PDIR_ALB  ! direct albedo for each spectral ba
 REAL, DIMENSION(:,:),INTENT(IN):: PSCA_ALB  ! diffuse albedo for each spectral band (-)
 REAL, DIMENSION(:), INTENT(IN) :: PEMIS     ! emissivity                            (-)
 !
+REAL, DIMENSION(:), INTENT(IN) :: PRAIN     ! Rainfall (kg/m2/s)
+REAL, DIMENSION(:), INTENT(IN) :: PSNOW     ! Snowfall (kg/m2/s)
+REAL, DIMENSION(:), INTENT(IN) :: PSFTH_ICE ! heat flux  (W/m2)
+REAL, DIMENSION(:), INTENT(IN) :: PSFTQ_ICE ! water flux (kg/m2/s)
+REAL, DIMENSION(:), INTENT(IN) :: PTICE     ! Ice Surface Temperature
+!
 !*      0.2    declarations of local variables
 !
 REAL, DIMENSION(SIZE(PTA)) :: ZH
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_SEAFLUX_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_INLINE_SEAFLUX_N:DIAG_INLINE_SEAFLUX_N',0,ZHOOK_HANDLE)
+XDIAG_SST(:) = PTS(:)
+!
 IF (.NOT. LSBL) THEN
 !
-  IF (N2M==1) THEN
-        
+  IF (N2M==1) THEN        
     CALL PARAM_CLS(PTA, PTS, PQA, PPA, PRHOA, PZONA, PMERA, PHT, PHW, &
-                   PSFTH, PSFTQ, PSFZON, PSFMER,                      & 
-                   XT2M, XQ2M, XHU2M, XZON10M, XMER10M                )
-    !
-    !* Richardson number
-    !
-    XRI = PRI
-    !
+                    PSFTH, PSFTQ, PSFZON, PSFMER,                       &
+                    XT2M, XQ2M, XHU2M, XZON10M, XMER10M                ) 
   ELSE IF (N2M==2) THEN
-    ZH(:)=2.
+    ZH(:)=2.          
     CALL CLS_TQ(PTA, PQA, PPA, PPS, PHT,         &
-                PCD, PCH, PRI,                   &
-                PTS, PHU, PZ0H, ZH,              &
-                XT2M, XQ2M, XHU2M                )
-    ZH(:)=10.
+                 PCD, PCH, PRI,                   &
+                 PTS, PHU, PZ0H, ZH,              &
+                 XT2M, XQ2M, XHU2M                ) 
+    ZH(:)=10.                
     CALL CLS_WIND(PZONA, PMERA, PHW,             &
-                  PCD, PCDN, PRI, ZH,            &
-                  XZON10M, XMER10M               )
+                   PCD, PCDN, PRI, ZH,            &
+                   XZON10M, XMER10M               ) 
+  END IF
+!
+  IF (N2M>=1) THEN
+    !
+    XT2M_MIN(:) = MIN(XT2M_MIN(:),XT2M(:))
+    XT2M_MAX(:) = MAX(XT2M_MAX(:),XT2M(:))
+    !
+    XHU2M_MIN(:) = MIN(XHU2M_MIN(:),XHU2M(:))
+    XHU2M_MAX(:) = MAX(XHU2M_MAX(:),XHU2M(:))
+    !
+    XWIND10M    (:) = SQRT(XZON10M**2+XMER10M**2)
+    XWIND10M_MAX(:) = MAX(XWIND10M_MAX(:),XWIND10M(:))
     !
     !* Richardson number
-    !
     XRI = PRI
     !
-  END IF
+  ENDIF
 !
 ELSE
   IF (N2M>=1) THEN
@@ -186,17 +211,23 @@ ELSE
     XRI     = PRI        
   ENDIF
 ENDIF
-IF (LSURF_BUDGET) THEN
+!
+IF (LSURF_BUDGET.OR.LSURF_BUDGETC) THEN
   !
-  CALL  DIAG_SURF_BUDGET_SEA   (XTT-2., PTS, PRHOA, PSFTH, PSFTQ,     &
-                                PDIR_SW, PSCA_SW, PLW,                &
-                                PDIR_ALB, PSCA_ALB, PEMIS, PTRAD,     &
-                                PSFZON, PSFMER,                       &
-                                XRN, XH, XLE, XGFLUX,                 &
-                                XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, &
-                                XFMU, XFMV                            )
+  CALL  DIAG_SURF_BUDGET_SEA   (XTTS, PTS, PRHOA, PSFTH, PSFTQ,       &
+                                 PDIR_SW, PSCA_SW, PLW,                &
+                                 PDIR_ALB, PSCA_ALB, PEMIS, PTRAD,     &
+                                 PSFZON, PSFMER,                       &
+                                 XRN, XH, XLE, XLEI, XGFLUX,           &
+                                 XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, &
+                                 XFMU, XFMV                            ) 
   !
 END IF
+!
+IF(LSURF_BUDGETC)THEN
+  CALL DIAG_SURF_BUDGETC_SEA(PTSTEP, XRN, XH, XLE, XLEI, XGFLUX, &
+                              XSWD, XSWU, XLWD, XLWU, XFMU, XFMV  ) 
+ENDIF
 !
 IF (LCOEF) THEN
   !
@@ -221,7 +252,18 @@ IF (LSURF_VARS) THEN
 !
 ENDIF
 !
+! Diag for Earth System Model coupling
+!
+IF (LCPL_ESM) THEN
+!
+  CALL DIAG_CPL_ESM_SEA(PTSTEP,XZON10M,XMER10M,XFMU,XFMV,  &
+                         XSWD,XSWU,XGFLUX,PSFTQ,PRAIN,      &
+                         PSNOW,PLW,PTICE,PSFTH_ICE,         &
+                         PSFTQ_ICE,PDIR_SW,PSCA_SW          )                         
+! 
+ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_INLINE_SEAFLUX_N:DIAG_INLINE_SEAFLUX_N',1,ZHOOK_HANDLE)
+!
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_SEAFLUX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_INLINE_SEAFLUX_n

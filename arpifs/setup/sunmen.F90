@@ -42,17 +42,12 @@ SUBROUTINE SUNMEN(KSMAX,KHTYP,KDGL,KLOEN,PSQM2,KDGSA,KDGEN,KMEN,PNLGINC)
 
 !     Author.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      Original : 94-04-29 from SUGEM1
 
 !     Modifications.
 !     --------------
-!        Original : 94-04-29 from SUGEM1
-!        Modified by M. Tolstykh: 94-08-31 Set-up for CUD interpolation
-!        Modified by K. YESSAD (MARCH 1995): Extra-latitudes computations
-!                 according to value of NDGSUR and LDPOLE only.
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of dummy argument LDPOLE and code under LDPOLE.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

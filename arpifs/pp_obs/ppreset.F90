@@ -31,14 +31,13 @@ SUBROUTINE PPRESET(KTIME,LDNOPPFIL,CDYFILE)
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE* & DAVID DENT *ECMWF*
+!      RYAD EL KHATIB *METEO-FRANCE* & DAVID DENT *ECMWF*
+!      ORIGINAL : 99-10-14 
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 99-10-14 
-!        Modified 00-01-10 : D.Dent : remove CALL SUDIM
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

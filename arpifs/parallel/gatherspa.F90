@@ -8,7 +8,7 @@ SUBROUTINE GATHERSPA(PGSPA3,PGSPA2,PLSPA3,PLSPA2)
 
 !**   Interface.
 !     ----------
-!        *CALL* *GATHERSPA(PGSPA3,PGSPA2,PLSPA3,PLSPA2)
+!        *CALL* *GATHERSPA(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -37,18 +37,15 @@ SUBROUTINE GATHERSPA(PGSPA3,PGSPA2,PLSPA3,PLSPA2)
 
 !     Author.
 !     -------
-!        Lars Isaksen *ECMWF*
+!      Lars Isaksen *ECMWF*
+!      Original  : 96-02-02
 
 !     Modifications.
 !     --------------
-!        Original  : 96-02-02
-!     Erik Andersson 98-07-06 : TOVS control variable
-!        D.Dent     : 00-09-01  MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Fisher      17-Mar-2004 Wavelet Jb
-!        O.Spaniel     22-02-2006 correction
-!        M.Fisher      01-10-2008 non-buffered sends, and remove TOVS cv
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Fisher      17-Mar-2004 Wavelet Jb
+!      O.Spaniel     22-02-2006 correction
+!      M.Fisher      01-10-2008 non-buffered sends, and remove TOVS cv
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

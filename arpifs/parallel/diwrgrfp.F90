@@ -50,20 +50,13 @@ SUBROUTINE DIWRGRFP(KTAGFP,KNFG,KDIMGP,KGPL,KGPLX,KNFL, &
 
 !     Author.
 !     -------
-!        Valaparaiso Team at Meteo France
+!      Valaparaiso Team at Meteo France
+!      Original : 98-04    
 
 !     Modifications.
 !     --------------
-!        Original : 98-04    
-!        Jean Latour : fusion from osndgpffp and orcvgpffp                   
-!                      distribution on several processors
-!        R. El Khatib 98-08-20 Cleanups
-!        G. Radnoti   98-10-17 rewriting: generalization (gp pointer come from
-!         dummy) fewer packets no need of counting messages 
-!        R. El Khatib 98-08-20 Cleanups ; only contigus distribution
-!        D.Dent     : 00-09-01  MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.Yessad   : 31-Jan-2007: cleaning, tag becomes dummy argument.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.Yessad   : 31-Jan-2007: cleaning, tag becomes dummy argument.
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

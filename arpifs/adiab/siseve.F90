@@ -21,7 +21,7 @@ SUBROUTINE SISEVE(KLEV,KLON,PV1,PV2,KNLON)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SISEVE(KLEV,KLON,PV1,PV2,KNLON)
+!        *CALL* *SISEVE(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -53,15 +53,14 @@ SUBROUTINE SISEVE(KLEV,KLON,PV1,PV2,KNLON)
 
 !     Author.
 !     -------
-!        Radmila Bubnova GMAP/COMPAS, stage MRE
+!      Radmila Bubnova GMAP/COMPAS, stage MRE
+!      Original : 93-03-21
 
 !     Modifications.
 !     --------------
-!        Original : 93-03-21
-!        L. Isaksen 96-05-05  Adapted for Message Passing
-!        M.Hamrud   01-Oct-2003 CY28 Cleaning
-!        K.Yessad   16-Mar-2005 Cleaning 
-!        J.Vivoda + KY  02-Mar-2006 VFE for NH model
+!      M.Hamrud   01-Oct-2003 CY28 Cleaning
+!      K.Yessad   16-Mar-2005 Cleaning 
+!      J.Vivoda + KY  02-Mar-2006 VFE for NH model
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

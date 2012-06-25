@@ -9,7 +9,7 @@ SUBROUTINE LOCMAXI(KLAT,KLON,PREL)
 !**   INTERFACE.
 !     ----------
 
-!     CALL LOCMAXI(KLAT,KLON,PREL)
+!     CALL LOCMAXI(...)
 !        KLAT  = number of latitudes
 !        KLON  = number of longitudes
 !        PREL  = input/output field
@@ -26,10 +26,11 @@ SUBROUTINE LOCMAXI(KLAT,KLON,PREL)
 
 !     AUTHORS.
 !     --------
-
 !     E. Cordoneanu 96-12-15 and D. Giard 97-03-13 from LOCMAX
-!     M. Deque      97-06-06 : epsilon smoothing to avoid staircase effect
-!     N.Pristov & M.El Abed : 30-11-98 Support not global grid (from E. Cordoneanu locmaxila)
+
+!     MODIFICATIONS.
+!     --------------
+! ---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

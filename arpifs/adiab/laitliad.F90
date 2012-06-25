@@ -75,17 +75,13 @@ SUBROUTINE LAITLIAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 
 !     Author.
 !     -------
-!        C. Temperton (ECMWF)                   
+!      C. Temperton (ECMWF)                   
+!      Original : 99/09/22
 
 !     Modifications.
 !     --------------
-!      Original : 99/09/22
-!      Modified 00-02-04 by C. Temperton: KINC array transposed.
-!      Modified 00-02-09 by C. Temperton: KSEP introduced.     
-!      Modified 00-02-17 by C. Temperton: more optimization....
-!      Modified 00-07-11 by G. Mozdzynski: bit reproducibility support
 !      Modified 01-02-27 by C. Temperton: LVECADIN option.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Modified 05-02-18 by C. Temperton: Removed redundant computation
 !                         and output of interpolated trajectory variable.
 !      Modified Nov 2009 by K. Yessad: renaming (formerly LAITLITLAD).

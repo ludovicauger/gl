@@ -20,7 +20,7 @@ SUBROUTINE FPINTDYN(KFIELDS,KGPST,KGPEND,PROW,PBUF,KL0,KFPROMA, &
 !         KGPEND   : last output point in row.
 !         PBUF     : buffer which contain the fields to interpolate.
 !         KL0      : indexes of the western points, from north to south :
-!                    4 points (n³13,7,9,15)
+!                    4 points (nr13,7,9,15)
 !         KFPROMA  : length of the output row.
 !         KFLDBUF  : number of fields in input buffer
 !         KBLOCK   : current NFPROMA_DEP-sized block
@@ -46,37 +46,30 @@ SUBROUTINE FPINTDYN(KFIELDS,KGPST,KGPEND,PROW,PBUF,KL0,KFPROMA, &
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        Modified by K. YESSAD (MARCH 1997):
-!         - rewriting in a way more consistent with semi-Lagrangian code,
-!           using array KL0, prior to parallelisation.
-!         - parallelisation of FULL-POS.
-!         - some cleaning.
-!        Ryad El Khatib : 98-08-02 Interpolations only (no corrections)
-!        J. Boutahar: 2000-03-01:
-!             - new treatment of the Lakes in Fullpos
-!             - Search of the nearst point, instead of the interpolation.
-!    R. El Khatib : 00-08-18 derived types
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad: 28-02-2007 DM-features optimisations in FULL-POS
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad: 28-02-2007 DM-features optimisations in FULL-POS
+!      K. Yessad (oct 2010): multi-linear interpolations.
 !     -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMFPC   , ONLY : NFPINDYN
+USE YOMLUN    ,ONLY : NULOUT
+
+USE YOMFPC   , ONLY : NFPINDYN ,LFPML_STD
 USE YOMWFPDS , ONLY : NFPWIDE  ,LWSTD12   ,LWSTD04
 USE YOMFPSC2 , ONLY : NFPBLOFF_DEP
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
 USE YOMAFN   , ONLY : TFP_DYNDS
 USE YOMMP    , ONLY : NAFPB1
-USE YOMWFPB  , ONLY : WSTD12   ,WSTD04
+USE YOMWFPB  , ONLY : WSTD12   ,WSTD04   ,WSTDML
 USE YOMFPG   , ONLY : NFPNUMD_DEP
 
 !     -----------------------------------------------------------------------
@@ -102,6 +95,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KBLOCK
 !     IDMP   : subdomain number for each field in input buffer (if relevent)
 
 LOGICAL :: LLMONO(KFIELDS), LLMNMX(KFIELDS), LLMASK(KFIELDS)
+LOGICAL :: LLML
 
 INTEGER(KIND=JPIM) :: JFLD, IJ, IPTR, INC, JL, JD, IDOM, IPTRBUF
 INTEGER(KIND=JPIM) :: ISTB, IENB
@@ -156,14 +150,17 @@ LLMONO(:)=.FALSE.
 
 !     Interpolate everything :
 LLMASK(:)=.FALSE.
+LLML=LFPML_STD
 ISTB=NFPBLOFF_DEP(KBLOCK)+1
 IENB=NFPBLOFF_DEP(KBLOCK)+KGPEND-KGPST+1
 IF (NFPINDYN == 12 .OR. (NFPINDYN == 0 .AND. LWSTD12)) THEN
-  CALL FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER,IDMP,LLMNMX,LLMONO,&
-   & NFPNUMD_DEP(ISTB:IENB),KL0,WSTD12(ISTB:IENB,1:12),LLMASK,PBUF,PROW)  
+  IF (KBLOCK==1) WRITE (NULOUT,*) ' FPINTDYN: FPINT12 STD is called'
+  CALL FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER,IDMP,LLML,LLMNMX,LLMONO,&
+   & NFPNUMD_DEP(ISTB:IENB),KL0,WSTD12(ISTB:IENB,1:12),WSTDML(ISTB:IENB,5:16),LLMASK,PBUF,PROW)  
 ELSEIF (LWSTD04) THEN
-  CALL FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER,IDMP,LLMNMX,&
-   & NFPNUMD_DEP(ISTB:IENB),KL0,WSTD04(ISTB:IENB,1:4),LLMASK,PBUF,PROW)  
+  IF (KBLOCK==1) WRITE (NULOUT,*) ' FPINTDYN: FPINT4 STD is called'
+  CALL FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER,IDMP,LLML,LLMNMX,&
+   & NFPNUMD_DEP(ISTB:IENB),KL0,WSTD04(ISTB:IENB,1:4),WSTDML(ISTB:IENB,5:16),LLMASK,PBUF,PROW)  
 ELSE
   CALL ABOR1('FPINTDYN : NO INTERPOLATOR FOUND !')
 ENDIF

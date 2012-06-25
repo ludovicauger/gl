@@ -8,7 +8,7 @@ SUBROUTINE OPM(YD_PX,YD_PY)
 
 !**   Interface.
 !     ----------
-!        *CALL* *OPM(PX,PY)
+!        *CALL* *OPM(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -33,15 +33,13 @@ SUBROUTINE OPM(YD_PX,YD_PY)
 
 !     Author.
 !     -------
-!        Roberto Buizza  *ECMWF*
+!      Roberto Buizza  *ECMWF*
+!      Original :       92-02-25
 
 !     Modifications.
 !     --------------
-!        Original :       92-02-25
-!        Jan Barkmeijer : 96-10-21 option to evaluate the Hessian
-!        M.Hamrud       : 98-01-10 Extend use of parallel vectors
-!        Y.Tremolet     : 02-08-08 control_vectors and clean up
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Y.Tremolet     : 02-08-08 control_vectors and clean up
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -1,7 +1,5 @@
 !   #########################
     MODULE MODI_PREP_SNOW_EXTERN
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -26,8 +24,6 @@ END INTERFACE
 END MODULE MODI_PREP_SNOW_EXTERN
 !     #################################################################################
 SUBROUTINE PREP_SNOW_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,PFIELD)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !
@@ -47,6 +43,9 @@ USE MODD_PREP_SNOW,      ONLY : XGRID_SNOW, NGRID_LEVEL
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_CSTS,           ONLY : XTT
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -79,6 +78,7 @@ INTEGER                           :: INI
 CHARACTER(LEN=4)                  :: YAREA          ! area treated ('ROOF','ROAD','VEG ')
 INTEGER                           :: IPATCH         ! number of input patch
 INTEGER                           :: JPATCH         ! loop on patch
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
@@ -89,8 +89,7 @@ INTEGER                           :: JPATCH         ! loop on patch
 !  These points will not be used during the horizontal interpolation step.
 !  Their value must be defined as XUNDEF.
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_SNOW_EXTERN',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_SNOW_EXTERN:PREP_SNOW_EXTERN',0,ZHOOK_HANDLE)
 CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'FULL  ')
 !
 !-------------------------------------------------------------------------------------
@@ -110,7 +109,7 @@ YAREA = HSURF(5:8)
 IF (YAREA=='VEG ') THEN
   IVEGTYPE = NVEGTYPE
   YRECFM = 'PATCH_NUMBER'
-  CALL READ_SURF(HPROGRAM,YRECFM,IPATCH,IRESP)
+  CALL READ_SURF(HFILETYPE,YRECFM,IPATCH,IRESP)
 ELSE
   IVEGTYPE = 1
   IPATCH   = 1
@@ -164,7 +163,7 @@ SELECT CASE (HSURF(1:1))
     DO JPATCH=1,IPATCH
       DO JLAYER=1,TZSNOW%NLAYER
         ZDEPTH(:,1,JPATCH) = ZDEPTH(:,1,JPATCH) + &
-                             TZSNOW%WSNOW(:,JLAYER,JPATCH)/TZSNOW%RHO(:,JLAYER,JPATCH)
+                              TZSNOW%WSNOW(:,JLAYER,JPATCH)/TZSNOW%RHO(:,JLAYER,JPATCH) 
       END DO
       WHERE(TZSNOW%WSNOW(:,1,JPATCH)==XUNDEF) ZDEPTH(:,1,JPATCH)=XUNDEF
     END DO
@@ -202,7 +201,7 @@ SELECT CASE (HSURF(1:1))
         END DO
 
 
-      CASE ('3-L')
+      CASE ('3-L','CRO')
         !* input physical variable
         IF (HSURF(1:1)=='R') ZFIELD(:,:,:) = TZSNOW%RHO (:,:,:)
         IF (HSURF(1:1)=='H') ZFIELD(:,:,:) = TZSNOW%HEAT(:,:,:)
@@ -228,8 +227,8 @@ SELECT CASE (HSURF(1:1))
         DO JLAYER = 2,TZSNOW%NLAYER
           WHERE (ZD(:,:)>0.)
             ZGRID(:,JLAYER,:) = ZGRID(:,JLAYER-1,:)                     &
-                               + 0.5 * ZDEPTH(:,JLAYER-1,:) / ZD(:,:)   &
-                               + 0.5 * ZDEPTH(:,JLAYER  ,:) / ZD(:,:)
+                                + 0.5 * ZDEPTH(:,JLAYER-1,:) / ZD(:,:)   &
+                                + 0.5 * ZDEPTH(:,JLAYER  ,:) / ZD(:,:) 
           ELSEWHERE
             ZGRID(:,JLAYER,:) = (FLOAT(JLAYER)-0.5) / FLOAT(TZSNOW%NLAYER)
           END WHERE
@@ -239,7 +238,7 @@ SELECT CASE (HSURF(1:1))
         !* interpolation of profile onto fine normalized snow grid
         DO JPATCH=1,IPATCH
           CALL INTERP_GRID(ZGRID(:,:,JPATCH),ZFIELD(:,:,JPATCH),    &
-                           XGRID_SNOW(:),    ZFIELD_FINE(:,:,JPATCH))
+                            XGRID_SNOW(:),    ZFIELD_FINE(:,:,JPATCH)) 
         END DO
         DEALLOCATE(ZGRID)
     END SELECT
@@ -258,9 +257,7 @@ END SELECT
 !              ---------
 !
 CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
-!
-CINTERP_TYPE='BILIN '
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_SNOW_EXTERN:PREP_SNOW_EXTERN',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('PREP_SNOW_EXTERN',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_SNOW_EXTERN

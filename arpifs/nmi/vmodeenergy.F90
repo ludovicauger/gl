@@ -38,13 +38,12 @@ SUBROUTINE VMODEENERGY(KIOMASTER,KVMOD,KVMODPP,KCMAX,KUMCP,&
 
 !     Author.
 !     -------
-!        Lars Isaksen *ECMWF*
+!      Lars Isaksen *ECMWF*
+!      Original  : 97-09-09
 
 !     Modifications.
 !     --------------
-!        Original  : 97-09-09
-!        Modified  : 00-09-01 D.Dent: convert from MPE to MPL
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

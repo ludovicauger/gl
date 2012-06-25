@@ -39,9 +39,7 @@ SUBROUTINE MO3DPRJ(KMODE,KSPACE,KVMOD,KVMODPP,KUMVMO,PVORDI,&
 !        See documentation
 
 !     Externals.
-!     ----------  VTRANM  - MACRO TASKING INTERFACE FOR VERTICAL TRANSFORMS
-!                 TRAGEO  - TRANSFORMS TO GEOGRAPHICAL SPHERE
-!                 MOPRJM  - MACRO TASKING INTERFACE FOR VERTICAL PROJECTIONS
+!     ----------
 
 !     Reference.
 !     ----------
@@ -49,29 +47,16 @@ SUBROUTINE MO3DPRJ(KMODE,KSPACE,KVMOD,KVMODPP,KUMVMO,PVORDI,&
 
 !     Author.
 !     -------
-!        F. Rabier      *Meteo France*
+!      F. Rabier      *Meteo France*
+!      Original : 91-08-28 (mixing between ex-FLTMODE and ex-NNMI3)
+!                 (authors: C. Temperton,B. Heckley,P.Marquet)
 
 !     Modifications.
 !     --------------
-!        Original : 91-08-28 (mixing between ex-FLTMODE and ex-NNMI3)
-!                   (authors: C. Temperton,B. Heckley,P.Marquet)
-!        Modified : Bill Heckley 27:02:92 Vertical projection made optional
-!        Modified : Bill Heckley 10:09:92 bug-fix in call to MOPRJ
-!        Modified : Bill Heckley 02:02:93 Vertical projection now always done.
-!                                Extra filtering control for variational
-!                                analysis under control of LFLTBAL.
-!        Modified : D. Giard 93-01-22  new solution for stretching
-!        Modified : D. Giard 93-03-19  NTMAX instead of NSMAX; call to VTRAN;
-!                        LTRANS checked in SUGEM1; diagnostics for increments
-!        Modified : D. Giard 93-04-08  ISPORTS=NSTTYP-1
-!        Modified : D. Giard 94-07-26  previous opening of matrixes or not
-!        Modified : L. Isaksen 94-11-11 Macro tasking over wavenumbers and modes
-!        Modified : L. Isaksen 95-01-20 Reproducible calculation of energy diagnostics
-!        Modified : L. Isaksen 95-06-06 Reordering of spectral arrays
-!        Modified : D. Giard   95-08-30 corrections 
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Aug 2009): prune TRAGEO.
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Aug 2009): prune TRAGEO.
+!      K. Yessad (Aug 2009): simplify organigramme.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -83,12 +68,12 @@ USE YOMGEM   , ONLY : NSTTYP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLAP   , ONLY : NACM0    ,MYMS     ,RLAPIN
 USE YOMDYN   , ONLY : SIVP
-USE YOMNMIA  , ONLY : NVMODM   ,NVMODJB  ,LNMIRQ   ,&
- & LFLTBAL  ,LTRANS   ,LRGENE  
+USE YOMNMIA  , ONLY : NVMODM   ,NVMODJB  ,LNMIRQ   ,LFLTBAL  ,LTRANS   ,LRGENE  
 USE YOMCT0   , ONLY : NPROC    ,NPRTRV
 USE YOMMUL   , ONLY : N
-USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NPTRCV   ,&
- & NVMODIST ,NCPEC2V  ,NTPEC2V
+USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NPTRCV   ,NVMODIST ,NCPEC2V
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -137,7 +122,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "trmtov.intfb.h"
 #include "trvtoh.intfb.h"
 #include "vmodeenergy.intfb.h"
-#include "vtranm.intfb.h"
+#include "vtran.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MO3DPRJ',0,ZHOOK_HANDLE)
@@ -178,7 +163,7 @@ ELSE
 
     !     vertical transform (on the current sphere)   :ZxxDIG-->ZVDTR1
 
-    CALL VTRANM(NCPEC2V,ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,&
+    CALL VTRAN(NCPEC2V,NCPEC2V,ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,&
      & ZVDTR1(1,1,1),ZVDTR1(1,1,2),ZVDTR1(1,1,3),&
      & KVMOD,-1,IMODE)  
 
@@ -193,7 +178,7 @@ ELSE
 
     !     vertical transform (on the current sphere)   :ZVDTR-->PxxDI
 
-    CALL VTRANM(NCPEC2,PVORDI,PDIVDI,PTDI,PSPDI,&
+    CALL VTRAN(NCPEC2,NCPEC2,PVORDI,PDIVDI,PTDI,PSPDI,&
      & ZVDTR(1,1,1),ZVDTR(1,1,2),ZVDTR(1,1,3),&
      & KVMOD,-1,IMODE)  
   ENDIF
@@ -308,7 +293,7 @@ IF (KSPACE /= 2) THEN
 
       !     vertical transform (on the current sphere)   :ZVDTR1-->ZVORDIG
 
-      CALL VTRANM(NCPEC2V,ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,&
+      CALL VTRAN(NCPEC2V,NCPEC2V,ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,&
        & ZVDTR1(1,1,1),ZVDTR1(1,1,2),ZVDTR1(1,1,3),&
        & KVMOD,+1,IMODE)  
 
@@ -322,7 +307,7 @@ IF (KSPACE /= 2) THEN
 
       !     vertical transform (on the current sphere)    :ZVDTR-->PxxDI
 
-      CALL VTRANM(NCPEC2,PVORDI,PDIVDI,PTDI,PSPDI,&
+      CALL VTRAN(NCPEC2,NCPEC2,PVORDI,PDIVDI,PTDI,PSPDI,&
        & ZVDTR(1,1,1),ZVDTR(1,1,2),ZVDTR(1,1,3),&
        & KVMOD,+1,IMODE)  
     ENDIF

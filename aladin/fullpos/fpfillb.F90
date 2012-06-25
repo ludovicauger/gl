@@ -32,19 +32,15 @@ SUBROUTINE FPFILLB(KST,KND,PGIN,KCOD,PCLI,PAUX,CDCONF,POUT)
 
 !     AUTHOR.
 !     -------
-!        G. Radnoti
+!      G. Radnoti
+!      980909 ORIGINAL
 
 !     MODIFICATIONS.
 !     --------------
-!        980909 ORIGINAL
-!        990315 D. Giard (Wdf,Wsf,ACSOLW)
-!        001109 D. Giard (cleaning)
-!       00-11-02 R. Randriamampianina remove one argument (KIOFP)
-!    R. El Khatib : 00-08-18 derived type
-!    R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

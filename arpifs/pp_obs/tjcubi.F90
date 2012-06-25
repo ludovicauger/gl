@@ -1,30 +1,5 @@
 SUBROUTINE TJCUBI (PX1,PY1,PX2,PY2,PX3,PY3,PX4,PY4,PXM,PYM,PXN,PYN,PENT,PEPS)
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-IMPLICIT NONE
-
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PX1 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PY1 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PX2 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PY2 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PX3 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PY3 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PX4 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PY4 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXM 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PYM 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXN 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PYN 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PENT 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPS 
-REAL(KIND=JPRB) :: Z_PX0, Z_PY0, ZA, ZA1, ZA2, ZA3, ZA4, ZB, ZB1,&
- & ZB2, ZB3, ZB4, ZC, ZC1, ZC2, ZC3, ZC4, ZD, &
- & ZD1, ZD2, ZD3, ZD4, ZDD, ZDELTA  
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-
 !**** *TJCUBI*  - POST-PROCESSING FOR AERONAUTICS
 
 !     PURPOSE.
@@ -75,20 +50,48 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     AUTHOR.
 !     -------
-!        F. Autones and V. Martin *METEO-FRANCE*
+!      F. Autones and V. Martin *METEO-FRANCE*
+!      ORIGINAL : 89-03-01
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 89-03-01
-!        Modified : 93-01-01 J.-Marie Carriere
-!        Modified : 94-11-01 X. RAGOT, R. El Khatib (adaptation to ARPEGE/IFS)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-!                    CALCULATION OF THE PARAMETERS
+USE PARKIND1  ,ONLY : JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PX1 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PY1 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PX2 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PY2 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PX3 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PY3 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PX4 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PY4 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXM 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PYM 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXN 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PYN 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PENT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPS 
+
+!     ------------------------------------------------------------------
+
+REAL(KIND=JPRB) :: Z_PX0, Z_PY0, ZA, ZA1, ZA2, ZA3, ZA4, ZB, ZB1,&
+ & ZB2, ZB3, ZB4, ZC, ZC1, ZC2, ZC3, ZC4, ZD, &
+ & ZD1, ZD2, ZD3, ZD4, ZDD, ZDELTA  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TJCUBI',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 ZA1=PX2**2*(PX3-PX4)-PX2*(PX3**2-PX4**2)+PX4*PX3**2-PX3*PX4**2
 ZA2=PY2*(PX3-PX4)-PX2*(PY3-PY4)+PX4*PY3-PX3*PY4
 ZA3=PY2*(PX3**2-PX4**2)-PX2**2*(PY3-PY4)+PX4**2*PY3-PX3**2*PY4
@@ -173,6 +176,7 @@ ELSE
   PYN=PY3
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TJCUBI',1,ZHOOK_HANDLE)
 END SUBROUTINE TJCUBI
 

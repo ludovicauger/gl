@@ -14,7 +14,7 @@ SUBROUTINE DFI
 !        Explicit arguments : None
 !        --------------------
 
-!        Implicit arguments : Common YEMDFI
+!        Implicit arguments :
 !        --------------------
 
 !     Method.
@@ -22,7 +22,6 @@ SUBROUTINE DFI
 
 !     Externals.
 !     ----------
-!        DFI1: next level DFI control routine
 
 !     Reference.
 !     ----------
@@ -30,60 +29,92 @@ SUBROUTINE DFI
 
 !     Author.
 !     -------
-!       Gabor Radnoti GMAP/MICECO
+!      Gabor Radnoti GMAP/MICECO
+!      Original : 92-12-24
 
 !     Modifications.
 !     --------------
-!        Original : 92-12-24
-!        D. Giard : 93-07-28 SUFW called by SUDFI now ; EINIBACK,EDIACORR,
-!                            EINIFIE replaced by COPSP and DIFSP
-!        D. Giard : 93-08-28 temporary allocation for recursive filter
-!        D. Giard : 93-10-15 simplification of recursive filter
-!        D. Giard : 94-10-18 adiabatic time-step
-!        D. Giard : 96-01-18 no more filtering of boundary fields
-!        D.Giard, J.Latour : 96-09-20 call to DFI1 changed (spectral arrays)
-!        D. Giard : 98-01-29 horizontal diffusion for adiabatic integrations
-!        D. Giard : 99-07-19 LINITER moved from YOMNMIA to YOMINI
-!        M.Hamrud   01-Oct-2003 CY28 Cleaning
+!      M.Hamrud   01-Oct-2003 CY28 Cleaning
+!      K.Yessad : Sep 2010 : simplify organigramme.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDFI   , ONLY : NEDFI    ,NSTDFI   ,NSTDFIA  ,RTDFI    ,&
- & RTDFIA   ,LADIFH  
+USE YOMDFI   , ONLY : NEDFI    ,NSTDFI   ,NSTDFIA  ,RTDFI    ,RTDFIA   ,LADIFH
 USE YOMINI   , ONLY : LINITER
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IDFITYP, ISTDFI, ISTDFIA
-
-LOGICAL :: LLDIFH
-
+LOGICAL :: LLDIFH, LLDCOR, LLDIAB
 REAL(KIND=JPRB) :: ZSTEP, ZSTEPA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "dfi1.intfb.h"
+!     ------------------------------------------------------------------
 
-!* Set up dummy argument values for DFI1
-!  --------------------------------------
+#include "dfi2.intfb.h"
+#include "dfi2mod.intfb.h"
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DFI',0,ZHOOK_HANDLE)
-IF (NEDFI == 0 .AND. LHOOK) CALL DR_HOOK('DFI',1,ZHOOK_HANDLE)
-IF (NEDFI == 0) RETURN
-IDFITYP= NEDFI
-ISTDFI = NSTDFI
-ZSTEP  = RTDFI
-ISTDFIA= NSTDFIA
-ZSTEPA = RTDFIA
-LLDIFH = LADIFH
+!     ------------------------------------------------------------------
 
-!* Call DFI1
-!  ----------
+IF (NEDFI /= 0) THEN
 
-LINITER=.TRUE.
-CALL DFI1(IDFITYP,ISTDFI,ZSTEP,ISTDFIA,ZSTEPA,LLDIFH)
-LINITER=.FALSE.
+  !* Set up dummy argument values for DFI2 and DFI2MOD
+  !  -------------------------------------------------
 
+  IDFITYP= NEDFI
+  ISTDFI = NSTDFI
+  ZSTEP  = RTDFI
+  ISTDFIA= NSTDFIA
+  ZSTEPA = RTDFIA
+  LLDIFH = LADIFH
+
+  !* Calls to DFI2 or DFI2MOD
+  !  ------------------------
+
+  LINITER=.TRUE.
+
+  !  First 3 DFI options: (IDFITYP=1...3)
+
+  IF (IDFITYP <= 3) THEN
+    LLDIAB=.TRUE.
+    IF (IDFITYP == 1) LLDIAB=.FALSE.
+    LLDCOR=.TRUE.
+    IF (IDFITYP == 2) LLDCOR=.FALSE.
+    CALL DFI2(IDFITYP,LLDIAB,LLDCOR,ISTDFI,ZSTEP,ISTDFIA,ZSTEPA,LLDIFH)
+  ENDIF
+
+  !  ADFI + DDFI (IDFITYP=4)
+
+  IF (IDFITYP == 4) THEN
+    LLDCOR=.TRUE.
+    LLDIAB=.FALSE.
+    CALL DFI2(IDFITYP,LLDIAB,LLDCOR,ISTDFI,ZSTEP,ISTDFIA,ZSTEPA,LLDIFH)
+    LLDIAB=.TRUE.
+    CALL DFI2(IDFITYP,LLDIAB,LLDCOR,ISTDFI,ZSTEP,ISTDFIA,ZSTEPA,LLDIFH)
+  ENDIF
+
+  !  Modified DFI (IDFITYP=5)
+
+  IF (IDFITYP == 5) CALL DFI2MOD(ISTDFI,ZSTEP,ISTDFIA,ZSTEPA,LLDIFH)
+
+  !  Forward or Backward+Forward DDFI (IDFITYP=6)
+
+  IF (IDFITYP >= 6) THEN
+    LLDCOR=.FALSE.
+    LLDIAB=.TRUE.
+    CALL DFI2(IDFITYP,LLDIAB,LLDCOR,ISTDFI,ZSTEP,ISTDFIA,ZSTEPA,LLDIFH)
+  ENDIF
+
+  LINITER=.FALSE.
+
+ENDIF
+
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DFI',1,ZHOOK_HANDLE)
 END SUBROUTINE DFI

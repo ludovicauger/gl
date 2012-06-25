@@ -10,12 +10,6 @@ SUBROUTINE CUDDRAFNTL &
 !          THIS ROUTINE CALCULATES CUMULUS DOWNDRAFT DESCENT
 !          (Tangent linear)
 
-!          J.F. MAHFOUF      E.C.M.W.F.    05/12/96
-
-!          Adapted from
-
-!          M.TIEDTKE         E.C.M.W.F.    12/86 MODIF. 12/89
-
 !          PURPOSE.
 !          --------
 !          TO PRODUCE THE VERTICAL PROFILES FOR CUMULUS DOWNDRAFTS
@@ -81,11 +75,13 @@ SUBROUTINE CUDDRAFNTL &
 !          ---------
 !          (TIEDTKE,1989)
 
-!          MODIFICATIONS
-!          -------------
-!             92-09-21 : Update to Cy44      J.-J. MORCRETTE
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     AUTHOR.
+!     -------
+!      J.F. MAHFOUF      E.C.M.W.F.    05/12/96
 
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -12,8 +12,9 @@ SUBROUTINE ACRADIN(KIDIA,KFDIA,KLON,KLEV,&
  & PEMTD , PEMTU , PTRSO,&
  & PFRTHC, PFRTH , PFRSOC, PFRSO,PSFSWDIR,PSFSWDIF,&
  & PFSDNN, PFSDNV, PCTRSO, PCEMTR, PTRSOD,&
+ & PTRSODIR, PTRSODIF,      &
  ! - LOCK ARGUMENTS .
- & PPIZA_DST,PCGA_DST,PTAUREL_DST)
+ & PPIZA_DST,PCGA_DST,PTAUREL_DST,PAERINDS)
 
 !**** *ACRADIN* - GESTION MEMOIRE POUR COMPATIBILITE AVEC FTN STANDARD.
 
@@ -43,44 +44,31 @@ SUBROUTINE ACRADIN(KIDIA,KFDIA,KLON,KLEV,&
 
 !     Externes.
 !     ---------
-!        CALL ATRADIN (test d'initialisation des variables)
-!        CALL ABOR1 (en cas de variable non initialisee)
-!        CALL RADINT (calcul des flux physiques)
-!        CALL RADINT15 (calcul des flux physiques : cycle 15 fige)
-!        CALL RFMR     (calcul des flux physiques : cycle 15 fige DM)
-!        CALL RADDIAG (diagnostics FMR)
-!        CALL RADDIAG15 (diagnostics FMR : version figee cycle 15)
 
 !     Methode.
 !     --------
 
 !     Auteur.
 !     -------
-!        94-01, M. Deque.
+!      94-01, M. Deque.
 
 !     Modifications.
 !     --------------
-!        94-09, Ph. Dandin - Passage de l'ozone.
-!        94-11, Ph. Dandin - Passage des aerosols.
-!        95-04, Ph. Dandin - Albedos diffus/direct.
-!        95-08, Ph. Dandin - Diagnostics FMR.
-!        95-12, Ph. Dandin - Decoupage RADINT/RADDIAG
-!        96-06, Th. Lagarde - KIDIA et KFDIA
-!        96-08, Ph. Dandin - Les emissivites contiennent les flux LW
-!        97-05, M. Deque (d'apres Ph. Dandin) gel de FMR               
-!        98-01, M. Deque - mise en place du verrou                     
-!        98-07, JPh. Piedelievre - memoire distribuee
 !      2003-04, M. Bellus - input argument LDLAND removed
-!                    while it is computed locally (not in APLPAR)
 !      2003-10-06 Y. Bouteloup : RECMWF interface to ecmwf radiation code
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        04-07, F. Bouyssel - Use 6 aerosols & NSW
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      04-07, F. Bouyssel - Use 6 aerosols & NSW
 !      2004-09-16 Y. Seity : 4 new arguments for AROME 
-!        04-07, F. Bouyssel - Use 6 aerosols & NSW
-!        05-10, F. Bouyssel - 3 New arguments PCTRSO,PCEMTR,PTRSOD
+!      04-07, F. Bouyssel - Use 6 aerosols & NSW
+!      05-10, F. Bouyssel - 3 New arguments PCTRSO,PCEMTR,PTRSOD
 !      2005-10-10 Y. Seity : 3 optional arguments for dust optical properties 
 !      2005-12, A. ALias - Use 6 aerosols in call RFMR
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      K.Yessad (Dec 2010): cleanings in FMR15
+!      2010-12, B. Decharme et A. Voldoire - SURFEX coupling
+!      2011-02, B. Decharme et A. Voldoire - cleanning and SURFEX coupling
+!      2010-02, A.Alias - Modification of the RFMR interface - 
+!                         Clear Sky radiative fluxes are now computed in radhead15
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -98,8 +86,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMODE 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLUX
-INTEGER(KIND=JPIM),INTENT(IN)    :: KRAD
+INTEGER(KIND=JPIM)               :: KFLUX ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KRAD  ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD(KLON,NSW) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP(KLON,NSW) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRS(KLON,KLEV+1) 
@@ -108,6 +96,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCO2
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEB(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQO3(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,KLEV,6) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAERINDS(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0(KLON) 
@@ -135,6 +124,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFSDNV(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCTRSO(KLON,2)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCEMTR(KLON,2)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRSOD(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRSODIR(KLON,NSW)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRSODIF(KLON,NSW) 
 
 !-----------------------------------------------------------------------
 ! - 2D (0:KLEV) FLUXES .
@@ -158,6 +149,19 @@ INTEGER(KIND=JPIM) :: JGL, JLON, JLEV
 INTEGER(KIND=JPIM) :: ITDIA_USELESS
 REAL(KIND=JPRB) :: ZAER(KLON,KLEV,6) 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+! - 2D (0:KLEV) FLUXES .
+! ZFRSO      : SHORTWAVE RADIATIVE FLUX.
+! ZFRTH      : LONGWAVE RADIATIVE FLUX.
+REAL(KIND=JPRB) :: ZFRSO(KLON,KLEV+1) 
+REAL(KIND=JPRB) :: ZFRTH(KLON,KLEV+1) 
+! - 2D (0:1)
+! ZFRSOC     : SHORTWAVE CLEAR SKY RADIATIVE FLUX
+! ZFRTHC     : LONGWAVE CLEAR SKY RADIATIVE FLUX
+REAL(KIND=JPRB) :: ZFRSOC(KLON,2)
+REAL(KIND=JPRB) :: ZFRTHC(KLON,2)
+REAL(KIND=JPRB) :: ZCTRSO(KLON,2)
+REAL(KIND=JPRB) :: ZCEMTR(KLON,2)
 
 !-----------------------------------------------------------------------
 
@@ -188,19 +192,31 @@ IF (LRAYFM) THEN
    & PEMTD  , PEMTU , PTRSO  ,&
    & ZTH    , PCTRSO, PCEMTR , PTRSOD,& 
    & PFRTHC , PFRTH , PFRSOC, PFRSO, PSFSWDIR, PSFSWDIF,&
-   & PFSDNN, PFSDNV ,&
-   & PPIZA_DST,PCGA_DST,PTAUREL_DST)
+   & PFSDNN, PFSDNV , PTRSODIR, PTRSODIF,&
+   & PPIZA_DST,PCGA_DST,PTAUREL_DST,PAERINDS)
 ELSEIF (LRAYFM15) THEN
+  DO JLEV=1,KLEV+1
+    DO JLON=KIDIA,KFDIA
+      PCEMTR(JLON,JLEV)=0.0_JPRB
+      PCTRSO(JLON,JLEV)=0.0_JPRB
+    ENDDO
+  ENDDO
   CALL RFMR &
-   & ( KIDIA  , KFDIA  , KLON , ITDIA_USELESS, KLEV,&
-   & KMODE  , KFLUX , KRAD,&
+   & ( KIDIA  , KFDIA  , KLON , KLEV,&
+   & KMODE  , &
    & PALBD  , PALBP , PAPRS , PAPRSF, PCCO2, PNEB,&
    & PQO3   , ZAER,&
    & PDELP  , PEMIS , PMU0  , PQ   , PQSAT,&
-   & PQICE  , PQLI  , PLSM  , PT    , PTS,&
+   & PQICE  , PQLI  , PT    , PTS,&
    & PEMTD  , PEMTU , PTRSO,&
-   & ZTH    , PCTRSO, PCEMTR, PTRSOD,&
-   & PFRTHC , PFRTH , PFRSOC, PFRSO)  
+   & ZTH    , ZCTRSO, ZCEMTR, PTRSOD,&
+   & ZFRTHC , ZFRTH , ZFRSOC, ZFRSO)  
+   DO JLON=KIDIA,KFDIA
+     PCEMTR(JLON,1) = ZCEMTR(JLON,1)
+     PCEMTR(JLON,KLEV+1) = ZCEMTR(JLON,2)
+     PCTRSO(JLON,1) = ZCTRSO(JLON,1)
+     PCTRSO(JLON,KLEV+1) = ZCTRSO(JLON,2)
+   ENDDO
 ENDIF
 
 !-----------------------------------------------------------------------

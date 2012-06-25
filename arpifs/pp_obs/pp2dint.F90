@@ -16,10 +16,7 @@ SUBROUTINE PP2DINT(KPROMA,KSTART,KPROF,KFLEV,&
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *PP2DINT(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,
-!                       KLEVB,KSLCT,
-!                       LDBELO,LDBLOW,PRPRESC,PRXP,PRXPD,
-!                       PFLDI,PFLDO)
+!        *CALL* *PP2DINT(...)*
 
 !        EXPLICIT ARGUMENTS :
 !        --------------------
@@ -74,13 +71,12 @@ SUBROUTINE PP2DINT(KPROMA,KSTART,KPROF,KFLEV,&
 
 !     AUTHOR.
 !     -------
-!        C. PERIARD A. JOLY, based on PPINTP
+!      C. PERIARD A. JOLY, based on PPINTP
+!      ORIGINAL : 27/5/92
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 27/5/92
-!        Modified : 95-11-13 R. El Khatib (cleanings)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -46,13 +46,10 @@ USE YOMSLPHY , ONLY : LSLPHY
 
 !     Author.
 !     -------
-!        Mats Hamrud  *ECMWF*
+!      Mats Hamrud  *ECMWF*
 
 !     Modifications.
 !     --------------
-!      Original : 95-03-02 (From CPGLAG)
-!      Modified 96-03 by A. Untch : grid-point prognostic ozone (EC)
-!      Modified 98-01-09 by E. Holm : Introduced spectral ozone
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad and D. Salmond (Feb 2006): adapt to LPC_FULL.
 !      N. Wedi and D. Salmond 06-05-01 : liquid water and ice split moved from callpar

@@ -17,8 +17,6 @@ SUBROUTINE CUASCN &
 !          THIS ROUTINE DOES THE CALCULATIONS FOR CLOUD ASCENTS
 !          FOR CUMULUS PARAMETERIZATION
 
-!          M.TIEDTKE         E.C.M.W.F.     7/86 MODIF. 12/89
-
 !          PURPOSE.
 !          --------
 !          TO PRODUCE CLOUD ASCENTS FOR CU-PARAMETRIZATION
@@ -120,17 +118,18 @@ SUBROUTINE CUASCN &
 !          ---------
 !          (TIEDTKE,1989)
 
-!          MODIFICATIONS
-!          -------------
-!             92-09-21 : Update to Cy44      J.-J. MORCRETTE
-!             99-06-14 : Optimisation        D.SALMOND
-!             01-05-22 : Modified flux limiter M.CULLEN
-!             02-08-14 : Allow for departure level =/ KLEV  P.BECHTOLD
-!             03-08-28 : Clean-up detrainment rates         P.BECHTOLD
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        J.Hague       08-Dec-2005 Tuning: LLFLAG indexing
-!             07-06-01 : Organized entrainment based on RH  P.BECHTOLD
+!     AUTHOR.
+!     -------
+!      M.TIEDTKE         E.C.M.W.F.     7/86 MODIF. 12/89
 
+!     MODIFICATIONS.
+!     --------------
+!      01-05-22 : Modified flux limiter M.CULLEN
+!      02-08-14 : Allow for departure level =/ KLEV  P.BECHTOLD
+!      03-08-28 : Clean-up detrainment rates         P.BECHTOLD
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      J.Hague       08-Dec-2005 Tuning: LLFLAG indexing
+!      07-06-01 : Organized entrainment based on RH  P.BECHTOLD
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

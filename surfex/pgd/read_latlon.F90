@@ -1,7 +1,5 @@
 !     ########################
       MODULE MODI_READ_LATLON
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE READ_LATLON(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME)
@@ -21,8 +19,6 @@ END MODULE MODI_READ_LATLON
 !
 !     #########################################################
       SUBROUTINE READ_LATLON(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################################
 !
 !!**** *READ_LATLON* reads a latlon file and call treatment subroutine
@@ -68,6 +64,9 @@ USE MODI_READHEAD
 USE MODI_INI_SSOWORK
 USE MODI_PT_BY_PT_TREATMENT
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -107,18 +106,18 @@ INTEGER :: JCOL                       ! index of column
 REAL, DIMENSION(:), ALLOCATABLE :: ZVALUE ! value of a record of data points
 REAL, DIMENSION(:), POINTER     :: ZLAT   ! latitude of data points
 REAL, DIMENSION(:), POINTER     :: ZLON   ! longitude of data points
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !----------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_LATLON',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_LATLON:READ_LATLON',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*    1.     Openning of header
 !            ------------------
 !
-CALL OPEN_NAMELIST(HPROGRAM,HSCHEME,IFILE,HFILENAME)
+CALL OPEN_NAMELIST(HPROGRAM,IFILE,HFILENAME)
 !
 !----------------------------------------------------------------------------
 !
@@ -129,7 +128,7 @@ CALL OPEN_NAMELIST(HPROGRAM,HSCHEME,IFILE,HFILENAME)
 !            -----------------
 !
 CALL READHEAD(IFILE,ZGLBLATMIN,ZGLBLATMAX,ZGLBLONMIN,ZGLBLONMAX, &
-              INBLINE,INBCOL,ZNODATA,ZDLAT,ZDLON,ZLAT,ZLON,IERR)
+               INBLINE,INBCOL,ZNODATA,ZDLAT,ZDLON,ZLAT,ZLON,IERR) 
 IF (IERR/=0) THEN
   CALL ABOR1_SFX('READ_LATLON: PROBLEM IN FILE HEADER')
 END IF
@@ -198,7 +197,7 @@ DO JLINE=1,INBLINE
 !            ----------------------------------------------------------
 !
     CALL PT_BY_PT_TREATMENT(ILUOUT,ZLAT(JLINE:JLINE),ZLON(JCOL:JCOL),ZVALUE(JCOL:JCOL),&
-                            HSUBROUTINE                                              )
+                             HSUBROUTINE                                              ) 
 !
 !-------------------------------------------------------------------------------
   END DO
@@ -219,8 +218,8 @@ DEALLOCATE(ZVALUE)
 !            ---------------
 !
 CALL CLOSE_FILE(HPROGRAM,IFILE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_LATLON:READ_LATLON',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_LATLON',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_LATLON

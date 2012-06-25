@@ -4,6 +4,7 @@
 NAMELIST/NAMPHYDS/&
                   &CEXTRP,  CVEXTRA,  CVEXTR2, &
                   &NEXTRPGB, NVEXTRAGB,NVEXTR2GB, &
-                  &EXTRPDF,  VEXTRADF, VEXTR2DF
+                  &EXTRPDF,  VEXTRADF, VEXTR2DF, &
+                  &NSFORC, NSFLUX
 
 

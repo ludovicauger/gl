@@ -30,23 +30,13 @@ SUBROUTINE SUJBSTD(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,&
 !     Externals: see below.
 !     ----------
 
-!     Author : Francois Bouttier *ECMWF*
+!     Author : Francois Bouttier *ECMWF*  96-02-07
 !     --------
 
 !     Modifications :
 !     ---------------
-!     96-02-07 F.Bouttier : write original
-!     96-07-18 F.Bouttier : Implement STABAL96 tricks
-!     96-08-01 M.Fisher   : calculate background errors for vorticity
-!     96-11-06 M.Fisher   : Added variance profiles for total Tps and z
-!     97-04-24 F.Bouttier : Support changing NFLEVG
-!     97-10-27 F.Bouttier : Bugfix rlapin bounds and adjust mass fudge factor
-!     97-09-25 E.Holm     : Included ozone
-!     00-09-01 D.Dent     : MPE to MPL conversion
-!     00-10-26 M.Fisher   : FCEMN is now a structure. SUECGES is now
-!                           called directly from SU0YOMB.
-!     01-08-07 R. El Khatib : Pruning options 
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      01-08-07 R. El Khatib : Pruning options 
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -72,7 +62,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOVP(KLEV,KLEV,0:KNUMB-1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOVD(KLEV,KLEV,0:KNUMB-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOVQ(KLEV,KLEV,0:KNUMB-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOVO3(KLEV,KLEV,0:KNUMB-1) 
-!        Arguments
+
 REAL(KIND=JPRB) :: ZVARP(NFLEVG),ZVARD(NFLEVG),ZVARQ(NFLEVG),ZVARO3(NFLEVG),&
  & ZVART(NFLEVG),ZVARTU(NFLEVG),ZVARSP,ZVARSPU  
 REAL(KIND=JPRB) :: ZVARVO(NFLEVG),ZVARU(NFLEVG)
@@ -89,7 +79,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "gppre.intfb.h"
 #include "suecges.intfb.h"
-
 
 !     -----------------------------------------------------------------
 

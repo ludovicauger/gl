@@ -142,7 +142,7 @@ C
               NQN=NQ(3)+N-1
               ZVAZY = R(NQ(3):NQN)
               CALL OPK(ZVAZY,ZVAZH)
-              CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, R(1:N))
+              CALL ALLGATHER_CTLVEC_LANCZOS(ZVAZH, N, R(1:N))
             ELSE
               CALL OPK_OBSCOR(N,R(NQ(3)),R)                       
             ENDIF
@@ -185,7 +185,7 @@ C
               ZVAZY = R(1:N)
               CALL OPM(ZVAZY,ZVAZH)
               NQN=NQ(4)+N-1
-              CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, R(NQ(4):NQN))
+              CALL ALLGATHER_CTLVEC_LANCZOS(ZVAZH, N, R(NQ(4):NQN))
               CALL DEALLOCATE_CTLVEC(ZVAZY)
               CALL DEALLOCATE_CTLVEC(ZVAZH)
             ELSE

@@ -28,14 +28,13 @@ SUBROUTINE WRTCFOU
 
 !     Author.
 !     -------
-!        K. YESSAD (CNRM/GMAP). 
+!      K. YESSAD (CNRM/GMAP). 
+!      Original : FEB 1999
 
 !     Modifications.
 !     --------------
-!        Original : FEB 1999
-!        Modified by G> Radnoti 99/11/07  ALADIN geometry
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.Yessad (Feb 2010): use YM_RADTC and RFORADTC
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.Yessad (Feb 2010): use YM_RADTC and RFORADTC
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

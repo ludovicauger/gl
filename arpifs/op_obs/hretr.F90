@@ -24,7 +24,7 @@ SUBROUTINE HRETR(KDLEN,KDBDY,KSET,KHORIZ,LDFLAG_DO_AEOLUS_L2BP)
 
 !**   INTERFACE
 !     ---------
-!     *CALL* *HRETR(KDLEN,KDBDY,KSET,KHORIZ,LDFLAG_DO_AEOLUS_L2BP)*
+!     *CALL* *HRETR(...)*
 !     WHERE KDLEN = First dimension: Max number of observations, this set
 !           KDBDY = Second dimension: Max number of bodies, this set
 !           KSET  = Number (numero) of the obs set to be treated (INPUT)
@@ -51,15 +51,12 @@ SUBROUTINE HRETR(KDLEN,KDBDY,KSET,KHORIZ,LDFLAG_DO_AEOLUS_L2BP)
 !        MEANUV_WEIGHTS- Weights for layer-mean winds
 !        CLOUD_DETECT - Cloud detection for AIRS and IASI
 
+!**   AUTHOR
+!     -------
+!     Erik Andersson  99/04/01 : Original
+
 !**   MODIFICATIONS
 !     -------------
-!     Erik Andersson  99/04/01 : Original
-!     E. Gerard       99/05/05 : Assimilation of SSM/I 10-m wind speed
-!     Pedro Viterbo   99/09/01 : Sea-ice fraction
-!     F. Chevallier   00/03/28 : Insertion of cloud processing
-!     F. Chevallier   00/06/23 : Insertion of CO2 slicing
-!     C. Kopken       00/10/17 : Pass ISATID to RAD1CEMIS for IR emissivity
-!     E. Holm         00/10/24 : Surface pressure into REO3 if needed
 !     N. Bormann      01/09/21 : AMV/SATOB height reassignment, preparations
 !                                for layer-mean observation operator
 !     A. Dethof       02/07/03 : Disable summing up of PWC layers for reo3 PWC
@@ -111,6 +108,8 @@ SUBROUTINE HRETR(KDLEN,KDBDY,KSET,KHORIZ,LDFLAG_DO_AEOLUS_L2BP)
 !     A. Fouilloux   31/03/10: use new codetype for MERIS data
 !     R. Eresmaa    27-Apr-2010 Save aerosol flags of AIRS and IASI
 !     V. Guidard    02-Mar-2010 Clean Up AIRS Neural Network
+!     C. Payan      27-Apr-2011 Fix the channels for AMSUB/MHS emissivity on sea-ice, base cy37_t1.03
+!                                 + cleaning LLQCATLAS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -327,7 +326,6 @@ INTEGER(KIND=JPIM) :: IOBDATE, IOBTIME, IYEAR, IMONTH, IDAY, IHOUR
 REAL(KIND=JPRB), ALLOCATABLE :: ZVAROUT(:,:,:)
 REAL(KIND=JPRB)  :: ZATLAS_EMIS, ZDUMMY_EMIS
 INTEGER (KIND=JPIM), ALLOCATABLE :: IC2I(:,:)
-LOGICAL, ALLOCATABLE :: LLQCATLAS(:)
 
 !   Effective skin temperature and surface emissivities (for dynam emis)
 REAL(KIND=JPRB)  :: ZEMIS_NEW, ZSKIN_NEW, ZEMIS_NEW2, ZDIFF_AMB
@@ -373,7 +371,7 @@ REAL(KIND=JPRB) :: ZTFG, ZMPS, ZSZA
 LOGICAL :: LLRAD1C,LL_TCWV,LL_AIREP,&
  & LLEXTLI,LL_SFC_OP,LL_RAD_OP,LLREO3, LL_WVMW, LL_MF
 LOGICAL :: LL_TCWV_OK, LL_MERIS_OK
-LOGICAL :: LLCHANMISS
+LOGICAL :: LLCHANMISS ,LLCHANOK
 LOGICAL :: LL_AEOLUS_SET, LL_DO_AEOLUS_L2BP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: ICLDTYPE,ICLDTYPEQF
@@ -1314,7 +1312,6 @@ IF(LLRAD1C) THEN
     ALLOCATE(ZOBS(KDLEN,IMXBDY))
     ALLOCATE(ZVAROUT(KDLEN,IMXBDY,4))
     ALLOCATE(IC2I(KDLEN,SATGRP_TABLE(IGRP)%nrtchannels)) 
-    ALLOCATE(LLQCATLAS(KDLEN))
 
     ZEM5(1:ILEN,:)=1.0_JPRB
     ZVPOBS = RMDI
@@ -1439,7 +1436,6 @@ IF(LLRAD1C) THEN
     !  * check if atlas emissivity is available for QC channel.
 
     IC2I(:,:) = -1
-    LLQCATLAS (1:ILEN) = .FALSE.
 
     ICOUNT(1:ILEN) = 0
     DO IBODY=1,MLNKH2B(ILEN+1)-1
@@ -1453,9 +1449,6 @@ IF(LLRAD1C) THEN
         ENDIF
         IF (ICHAN==IQC_CHAN) THEN
           ZATLAS_EMIS = SATBODY(IBODY,MDB_MWEMIS_ATLAS1)
-          IF (ZATLAS_EMIS > 0.01_JPRB .AND. ZATLAS_EMIS <= 1.00_JPRB) THEN
-            LLQCATLAS(JOBS) = .TRUE.
-          ENDIF
         ENDIF
       ENDIF
     ENDDO
@@ -1547,10 +1540,10 @@ IF(LLRAD1C) THEN
             ENDIF
 
           ENDIF !land/coast
-	           
+
 !  Dynamic emissivity option for sea ice
           IF ( (ZLS5(JOBS) < 0.1_JPRB) .AND. (LDYN_EMIS(ISENSOR)) .AND. &
-	  &  (LDYN_ICE(ISENSOR)) .AND. (ZTS5(JOBS) < 271.45_JPRB) ) THEN
+           &  (LDYN_ICE(ISENSOR)) .AND. (ZTS5(JOBS) < 271.45_JPRB) ) THEN
 
             ! get dynamic emissivity
             ZEMIS_NEW = RMDI
@@ -1561,36 +1554,34 @@ IF(LLRAD1C) THEN
               ENDIF
             ENDIF
 
-               ZDIFF_AMB = (ZOBS(JOBS,2)-ZOBS(JOBS,1)) / ZTS5(JOBS)
-
-               IF (ISENSOR==MSENSOR_AMSUB .OR. ISENSOR==MSENSOR_MHS) THEN
-
-                  SATBODY(IBODY,MDB_MWATMO_TRANS)=ZDIFF_AMB
-
-                  IF( ZEMIS_NEW > 0.01_JPRB .AND. ZEMIS_NEW <= 1.0_JPRB ) THEN
-		      IF (ZDIFF_AMB > 0) THEN
-			ZEMIS_NEW2 = ZEMIS_NEW + ZDIFF_AMB - 0.01
-		      ELSE
-		        ZEMIS_NEW2 = ZEMIS_NEW + ZDIFF_AMB - 0.02
-		      ENDIF
-
-                     IF( ZEMIS_NEW2 > 0.01_JPRB .AND. ZEMIS_NEW2 <= 1.0_JPRB ) THEN
-                        ! take dynamic emissivities 
-                        ROBODY(IBODY,MDBPER) = ZEMIS_NEW2
-                     ELSE
-                        ROBODY(IBODY,MDBPER) = ZEMIS_NEW
-                     ENDIF
-
+            IF (ANY(ISENSOR==(/MSENSOR_AMSUB,MSENSOR_MHS/))) THEN
+              ZDIFF_AMB=RMDI
+              IF (ICMBDY(JOBS)>=2) THEN
+                LLCHANOK=NINT(ROBODY(MLNKH2B(JOBS)  ,MDBPPP))==1.AND.&
+                 & NINT(ROBODY(MLNKH2B(JOBS)+1,MDBPPP))==2
+                IF (LLCHANOK .AND. ZOBS(JOBS,2)/=RMDI .AND. ZOBS(JOBS,1)/=RMDI) &
+                 & ZDIFF_AMB = (ZOBS(JOBS,2)-ZOBS(JOBS,1)) / ZTS5(JOBS)
+              ENDIF
+              IF (ZDIFF_AMB/=RMDI) THEN !continue only if ZDIFF_AMB/=RMDI
+                SATBODY(IBODY,MDB_MWATMO_TRANS)=ZDIFF_AMB
+                IF (ZEMIS_NEW > 0.01_JPRB .AND. ZEMIS_NEW <= 1.0_JPRB) THEN
+                  IF (ZDIFF_AMB > 0) THEN
+                    ZEMIS_NEW2 = ZEMIS_NEW + ZDIFF_AMB - 0.01_JPRB
+                  ELSE
+                    ZEMIS_NEW2 = ZEMIS_NEW + ZDIFF_AMB - 0.02_JPRB
                   ENDIF
-               ENDIF
+                  IF (ZEMIS_NEW2 > 0.01_JPRB .AND. ZEMIS_NEW2 <= 1.0_JPRB) THEN
+                    ROBODY(IBODY,MDBPER) = ZEMIS_NEW2 ! take dynamic emissivities 
+                  ELSE
+                    ROBODY(IBODY,MDBPER) = ZEMIS_NEW
+                  ENDIF
+                ENDIF
+              ENDIF
 
-               IF (ISENSOR==MSENSOR_AMSUA) THEN
-                     
-                 IF( ZEMIS_NEW > 0.01_JPRB .AND. ZEMIS_NEW <= 1.0_JPRB ) THEN
-                     ! take dynamic emissivities 
-                        ROBODY(IBODY,MDBPER) = ZEMIS_NEW
-                 ENDIF
-               ENDIF
+            ELSEIF (ISENSOR==MSENSOR_AMSUA) THEN
+              IF (ZEMIS_NEW > 0.01_JPRB .AND. ZEMIS_NEW <= 1.0_JPRB) &
+               & ROBODY(IBODY,MDBPER) = ZEMIS_NEW ! take dynamic emissivities 
+            ENDIF
             
           ENDIF
 
@@ -1620,7 +1611,7 @@ IF(LLRAD1C) THEN
             IF (ICHAN==ITSKIN_CHAN) THEN
               IF (ZLS5(JOBS)>0.8_JPRB) THEN
                 IF (SATBODY(IBODY,MDB_MWEMIS_ATLAS1) > 0.01_JPRB &
-                & .AND. SATBODY(IBODY,MDB_MWEMIS_ATLAS1) <= 1.0_JPRB) THEN
+                 & .AND. SATBODY(IBODY,MDB_MWEMIS_ATLAS1) <= 1.0_JPRB) THEN
                   IPOSM = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
                   IF (IC2I(JOBS,ITSKIN_CHAN)<1 .OR. IC2I(JOBS,ITSKIN_CHAN)>IMXBDY) THEN
                     CALL ABOR1('HRETR: Invalid array index')
@@ -1649,7 +1640,6 @@ IF(LLRAD1C) THEN
     IF (ALLOCATED(ZOBS)) DEALLOCATE(ZOBS)
     IF (ALLOCATED(ZVAROUT)) DEALLOCATE(ZVAROUT)
     IF (ALLOCATED(IC2I)) DEALLOCATE(IC2I)
-    IF (ALLOCATED(LLQCATLAS)) DEALLOCATE(LLQCATLAS)
 
   ENDIF ! IF (amsua, amsub, mhs, ssmi, ...) THEN ...
 
@@ -2395,7 +2385,6 @@ IF(ALLOCATED(ZEM5))DEALLOCATE(ZEM5)
 IF(ALLOCATED(ZOBS))DEALLOCATE(ZOBS)
 IF(ALLOCATED(ZVAROUT))DEALLOCATE(ZVAROUT)
 IF(ALLOCATED(IC2I))DEALLOCATE(IC2I)
-IF(ALLOCATED(LLQCATLAS))DEALLOCATE(LLQCATLAS)
 IF(ALLOCATED(ZCLDLEV))DEALLOCATE(ZCLDLEV)
 IF(ALLOCATED(ZOBSC))DEALLOCATE(ZOBSC)
 IF(ALLOCATED(ICLDFLG))DEALLOCATE(ICLDFLG)

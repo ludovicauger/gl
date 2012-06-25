@@ -9,9 +9,6 @@ SUBROUTINE PPOBSASTL(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KOBSTYPE,KCOUNT,PZ0SC,&
 
 !**** PPOBSAS - POST-PROCESSING SURFACE VARIABLES
 
-!     CARLA CARDINALI        ECMWF           92-18-03
-!     (Tangent linear version: Mike Fisher *ECMWF*)
-
 !     PURPOSE
 !     -------
 
@@ -20,14 +17,7 @@ SUBROUTINE PPOBSASTL(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KOBSTYPE,KCOUNT,PZ0SC,&
 !**   INTERFACE
 !     ---------
 
-!     CALL PPOBSASTL(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KOBSTYPE,KCOUNT,PZ0SC,
-!    I               PRESF,PUF,PVF,PTF,PQF,
-!    I               PCPTGZ,PCPTS,PAPHI,
-!    I               PBN,PBM,PBH,
-!    O               KDPP,PXPP,
-!    R               PRESF5,PUF5,PVF5,PTF5,PQF5,PU05,PV05,
-!    R               PCPTGZ5,PCPTS5,PAPHI5,PES5,
-!    R               PRI5,PBN5,PBM5,PBH5,PRH2M5)
+!     CALL PPOBSASTL(...)
 
 !     WHERE KDLEN   : FIRST DIMENSION (OBSERVATIONS)
 !           KLEN    : ACTUAL NUMBER OF OBSERVATIONS
@@ -67,14 +57,14 @@ SUBROUTINE PPOBSASTL(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KOBSTYPE,KCOUNT,PZ0SC,&
 !          PPUV10M : COMPUTE THE POST-PROCESSED 10M V-WIND COMPONENT
 !          PPT2M   : COMPUTE THE POST-PROCESSED 2M TEMPERATURE
 
-!**   MODIFICATIONS
-!     -------------
-!     E.Andersson 960201 : Incorporating Scat in SURFACEO
-!     E.Andersson 971117 : GOM-variables more flexible
-!     E.Andersson 980611 : Pass dimension as argument
-!     E.Gerard    990505 : If NSATEM U10 doesn't require LGSMU & LGSMV .T.
-!     H.Hersbach  080416 : Introduce neutral-wind operator for Scat
+!     AUTHOR.
+!     -------
+!      CARLA CARDINALI        ECMWF           92-18-03
+!      (Tangent linear version: Mike Fisher *ECMWF*)
 
+!     MODIFICATIONS.
+!     --------------
+!      H.Hersbach  080416 : Introduce neutral-wind operator for Scat
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

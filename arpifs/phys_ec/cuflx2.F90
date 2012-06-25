@@ -11,8 +11,6 @@ SUBROUTINE CUFLX2 &
  & PDMFUP,   PDMFDP,   PDPMEL,   PLGLAC,&
  & PMFLXR,   PMFLXS,   PRAIN )  
 
-!          M.TIEDTKE         E.C.M.W.F.     7/86 MODIF. 12/89
-
 !          PURPOSE
 !          -------
 
@@ -85,14 +83,16 @@ SUBROUTINE CUFLX2 &
 !          ---------
 !          NONE
 
-!          MODIFICATIONS
-!          -------------
-!             99-06-14 : Optimisation        D.SALMOND
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        P. Lopez      11-01-2007  Added switch LDRAIN
-!        P. Lopez      04-09-2007  Revision to match Tiedtke scheme
-!        A. Geer       01-10-2008  LDRAIN1D name change to relfect usage
+!     AUTHOR.
+!     -------
+!      M.TIEDTKE         E.C.M.W.F.     7/86 MODIF. 12/89
 
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P. Lopez      11-01-2007  Added switch LDRAIN
+!      P. Lopez      04-09-2007  Revision to match Tiedtke scheme
+!      A. Geer       01-10-2008  LDRAIN1D name change to relfect usage
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

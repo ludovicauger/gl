@@ -1,7 +1,5 @@
 !     ###############################
       MODULE MODI_WRITE_COVER_TEX_END
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 INTERFACE
 !
@@ -18,8 +16,6 @@ END MODULE MODI_WRITE_COVER_TEX_END
 
 !     ##########################
       SUBROUTINE WRITE_COVER_TEX_END(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 !
 !!**** *WRITE_COVER_TEX* closes the tex file
@@ -59,24 +55,25 @@ END MODULE MODI_WRITE_COVER_TEX_END
 !
 USE MODD_WRITE_COVER_TEX,ONLY : NTEX
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
 !            ------------------------
 !
 CHARACTER(LEN=6),                INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*    0.2    Declaration of local variables
 !            ------------------------------
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_END',0,ZHOOK_HANDLE)
-IF (NTEX==0)  THEN 
-  IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_END',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_COVER_TEX_END:WRITE_COVER_TEX_END',0,ZHOOK_HANDLE)
+IF (NTEX==0 .AND. LHOOK) CALL DR_HOOK('MODI_WRITE_COVER_TEX_END:WRITE_COVER_TEX_END',1,ZHOOK_HANDLE)
+IF (NTEX==0) RETURN
 !
 !* writing in the file
 !
@@ -96,7 +93,7 @@ ELSE
 END IF      
 !
 NTEX=0
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_COVER_TEX_END:WRITE_COVER_TEX_END',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_END',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_COVER_TEX_END

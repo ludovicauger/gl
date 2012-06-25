@@ -12,8 +12,7 @@ SUBROUTINE SUHIFCE(PLON0E,PDLONE,PLATE,KLATE,KLONE,&
 !**   INTERFACE.
 !     ----------
 
-!        *CALL* *SUHIFCE(PLON0E,PLATE,KLATE,KLONE,
-!                        PLON0M,PLATM,KLATM,KLONM,PFER,PFLDM)
+!        *CALL* *SUHIFCE(...)*
 
 !        INPUT:
 !           *PLON0E* - ARRAY CONTAINING LONGITUDE (RADIANS) OF THE FIRST
@@ -51,15 +50,11 @@ SUBROUTINE SUHIFCE(PLON0E,PDLONE,PLATE,KLATE,KLONE,&
 
 !     AUTHOR.
 !     -------
-
-!        M. Fisher  *ECMWF* 07:11:95
+!      M. Fisher  *ECMWF* 07:11:95
 
 !     MODIFICATIONS.
 !     --------------
-!        M. Fisher 96/04/17: Ungridded interpolation points
-!        M. Fisher 00/10/26: Added PDLONE to allow non-global grids
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -67,6 +62,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI
 USE YOMLUN   , ONLY : NULOUT
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -82,18 +79,27 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLONM(KNPTS)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATM(KNPTS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFER(KNDIM1,KNFLDS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLDM(KNPTS,KNFLDS) 
-INTEGER(KIND=JPIM), ALLOCATABLE :: INDER(:,:)
 LOGICAL, OPTIONAL, INTENT(IN)    :: LDNG
 INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN)    :: KMASK(KNPTS)
+
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM), ALLOCATABLE :: INDER(:,:)
 INTEGER(KIND=JPIM) :: I, ILATE, ILATN, ILATS, ILONE, ILONNE, ILONNW,&
  & ILONSE, ILONSW, IPT  
 LOGICAL :: LLNG
 REAL(KIND=JPRB) :: ZDLAT, ZDLONN, ZDLONS, ZLATM, ZLONMN, ZLONMS, ZLONNW, ZLONSW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: IMASK(KNPTS)
+
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUHIFCE',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 IMASK(:)=1
 IF (PRESENT(KMASK)) IMASK=KMASK
 ALLOCATE (INDER(MAXVAL(KLONE(1:KLATE)),KLATE))
@@ -201,5 +207,7 @@ DO IPT=1,KNPTS
 ENDDO
 
 DEALLOCATE (INDER)
+
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUHIFCE',1,ZHOOK_HANDLE)
 END SUBROUTINE SUHIFCE

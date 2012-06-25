@@ -30,6 +30,12 @@
 !!      Modified    12/03/04  by P LeMoigne: XFZERO taken from Calvet 98
 !!      Modified    18/10/04  by P LeMoigne: XFZERO splitted into 2
 !!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
+!       S. Lafont    03/2009 : change unit of EPSO GAMM ANMAX 
+!!      A.L. Gibelin 04/2009 : correction of some AGS parameters and suppress
+!!                             useless parameters
+!!      A.L. Gibelin 04/2009 : add parameters for PHOTO='NCB'
+!!      A.L. Gibelin 06/2009 : add parameters for RESPSL='CNT'
+!!
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -76,9 +82,8 @@ REAL, PARAMETER                      :: XXBOMEGA = 0.9442719
 !                                       Factor Assuming the albedo from simple diffusion 
 !                                       of the leaf (PAR) or 'omega'=0.2
 !
-REAL, PARAMETER                      :: XRDCF = 0.111111
+REAL, PARAMETER                      :: XRDCF = 1./9.
 !                                       Dark respiration factor/coefficient
-!                                       or (1/9)
 !
 REAL, PARAMETER                      :: XCONDCTMIN = 0.0002
 !                                       minimum canopy conductance
@@ -115,16 +120,16 @@ REAL, PARAMETER, DIMENSION(2) :: XTOPT   = (/25.0, 35.0/)
 !                                       compensation points
 !
 REAL, PARAMETER, DIMENSION(2) :: XFZERO1  = (/0.85, 0.50/)   ! AGS LAI
-REAL, PARAMETER, DIMENSION(2) :: XFZERO2  = (/0.95, 0.60/)   ! AST, LST, NIT 
+REAL, PARAMETER, DIMENSION(2) :: XFZERO2  = (/0.95, 0.60/)   ! AST, LST, NIT, NCB 
 !                                       ideal value of F, no photorespiration or 
 !                                       saturation deficit
 !
-REAL, PARAMETER, DIMENSION(2) :: XEPSO   = (/1.417E-8, 1.167E-8/)
+REAL, PARAMETER, DIMENSION(2) :: XEPSO   = (/0.017E-6,0.014E-6/) 
 !                                       maximum initial quantum use efficiency 
-!                                       (kgCO2 J-1 PAR m3 kgAir-1)
+!                                       (kgCO2 J-1 PAR )
 !
-REAL, PARAMETER, DIMENSION(2) :: XGAMM   = (/6.851E-5, 4.263E-6/)
-!                                       CO2 conpensation concentration (kgCO2 kgAir-1)
+REAL, PARAMETER, DIMENSION(2) :: XGAMM   = (/45.0, 2.8/)
+!                                       CO2 conpensation concentration (ppmv)
 !
 REAL, PARAMETER, DIMENSION(2) :: XQDGAMM = (/1.5, 1.5/)
 !                                       Q10 function for CO2 conpensation concentration
@@ -142,8 +147,9 @@ REAL, PARAMETER, DIMENSION(2) :: XT2GMES = (/36.0, 36.0/)
 !                                       concentration function for mesophyll conductance: 
 !                                       maximum temperature
 !
-REAL, PARAMETER, DIMENSION(2) :: XAMAX   = (/1.833E-6, 1.417E-6/)
-!                                       leaf photosynthetic capacity (kgCO2 kgAir-1 m s-1)
+
+REAL, PARAMETER, DIMENSION(2) :: XAMAX   = (/2.2E-6, 1.7E-6/)
+!                                       leaf photosynthetic capacity (kgCO2 m-2 s-1)
 !
 REAL, PARAMETER, DIMENSION(2) :: XQDAMAX = (/2.0, 2.0/)
 !                                       Q10 function for leaf photosynthetic capacity
@@ -166,28 +172,55 @@ REAL, PARAMETER, DIMENSION(2) :: XBH     = (/-0.6103, -0.8929/)
 !										for herbaceous plants
 !
 !
-! Nitrogen option (YPHOTO='NIT') parameters:
+! Nitrogen option (YPHOTO='NIT' OR YPHOTO='NCB') parameters:
 !
 REAL, PARAMETER               :: XRESPFACTOR_NIT = 1.16E-7
 !                                maintenance respiration rate (1% per day)
 !                                of structural biomass (Faurie, 1994) [s-1]
 !
-REAL, PARAMETER               :: XCNS_NIT = 0.8
-!                                Nitrogen concentration of structural biomass [%]
-!
-REAL, PARAMETER               :: XCA_1x_CO2_NIT = 0.38 
-REAL, PARAMETER               :: XCA_2x_CO2_NIT = 0.52  
-!                                rate of nitrogen dilution of above-ground
-!                                biomass at ambiant (1x) [CO2] (Calvet and Soussana 2001)
-!                                biomass at doubled (2x) [CO2] (Calvet and Soussana 2001)
+REAL, PARAMETER               :: XCA_NIT = 0.38 
+!                                rate of nitrogen dilution of above-ground biomass at all [CO2] 
+!                                (Calvet and Soussana 2001, Gibelin et al. 2006)
 !
 REAL, PARAMETER               :: XCC_NIT = 0.753846
 !                                Proportion of active biomass for 1t ha-1
 !                                of total above-ground biomass [-]
 !
-REAL, PARAMETER               :: XCO2_STD_NIT = 6.2E-4
-!                                Standard atmospheric concentration of
-!                                CO2 at present time (year 2000)  (kgCO2)
+!
+! Nitrogen option with allocation of carbon (YPHOTO='NCB') parameters:
+!
+REAL, PARAMETER               :: XCOEFF_MAINT_RESP_ZERO = 1.19E-4/86400.
+!                                value of coefficient for maintenance respiration at 0°C (g/g/s)
+!
+REAL, PARAMETER               :: XSLOPE_MAINT_RESP = 0.16
+!                                slope for maintenance respiration for temperature dependance (1/°C)
+!
+REAL, PARAMETER, DIMENSION(12) :: XTAU_WOOD = &
+            (/ 0., 0., 0., 40.*365.*86400., 50.*365.*86400., 30.*365.*86400., &
+               0., 0., 0., 0., 0., 0. /) 
+!                                 Residence time in woody pools (s) (YPHOTO='NCB')
+!
+!
+! Soil carbon (YPHOTO='NCB' and YRESPSL='CNT') parameters:
+!
+REAL, ALLOCATABLE, DIMENSION(:)      :: XCN
+!                                       Biomass Carbon/Nitrogen ratio
+!
+REAL, ALLOCATABLE, DIMENSION(:)      :: XLC
+!                                       Biomass Lignin/Carbon ratio
+!
+REAL, ALLOCATABLE, DIMENSION(:,:)    :: XFRAC_LITTER
+!                                       Fraction of biomass pools going into litter pools
+!
+REAL, ALLOCATABLE, DIMENSION(:)      :: XTAU_LITTER
+!                                       Residence times in litter pools (s)
+!
+REAL, ALLOCATABLE, DIMENSION(:,:,:)  :: XFRAC_SOILCARB
+!                                       Fraction of litter decomposition flux that goes into soil
+!
+REAL, ALLOCATABLE, DIMENSION(:)      :: XTAU_SOILCARB
+!                                       Residence times in carbon pools (s)
+!
 !
 END MODULE MODD_CO2V_PAR
 

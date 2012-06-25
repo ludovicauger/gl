@@ -45,19 +45,15 @@ SUBROUTINE SWR &
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 89-07-14
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 89-07-14
-!        Ph. DANDIN Meteo-France 05-96 : Effect of cloud layer
-!        JJMorcrette 990128 : sunshine duration
-!        JJMorcrette 001218 : 6 spectral intervals
-!        03-10-10 Deborah Salmond and Marta Janiskova Optimisation
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Y.Seity 06-09-09 : add modset from O.Thouron (MesoNH) under NOVLP tests
-!        M.Janiskova 08-03-27 : modifications for optimized TL/AD code
-!                               and cleaning
+!      03-10-10 Deborah Salmond and Marta Janiskova Optimisation
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Y.Seity 06-09-09 : add modset from O.Thouron (MesoNH) under NOVLP tests
+!      M.Janiskova 08-03-27 : modifications for optimized TL/AD code and cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -100,13 +96,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTR1(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTR2(KLON,KLEV)
 
 !     ------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
-
-!     ------------------------------------------------------------------
-
-!              ------------
 
 REAL(KIND=JPRB) :: ZC1I(KLON,KLEV+1) &
  & ,  ZCLEAR(KLON)         , ZCLOUD(KLON) &

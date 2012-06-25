@@ -1,7 +1,5 @@
 !     ######spl
       MODULE MODI_HYDRO
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################
 !
 !
@@ -10,25 +8,25 @@ INTERFACE
 !
 !
 !
-      SUBROUTINE HYDRO(HISBA, HSNOW_ISBA, HRUNOFF,                        &
-                       PTSTEP, PVEGTYPE,                                  &
-                       PRR, PSR, PLEV, PLETR, PLEG, PLES,                 &
-                       PRUNOFFB, PWDRAIN,                                 &
-                       PC1, PC2, PC3, PC4B, PC4REF, PWGEQ, PCT,           &
-                       PVEG, PWRMAX, PRUNOFFD, PMELT,                     &
-                       PDWGI1, PDWGI2, PLEGI,                             &
-                       PPSNV, PPSNG,                                      &
-                       PSNOW_THRUFAL, PEVAPCOR,                           &
-                       PWR,                                               &
-                       PSNOWSWE, PSNOWALB, PSNOWRHO,                      &
-                       PBCOEF, PWSAT, PCONDSAT, PMPOTSAT, PWFC,           &
-                       PWWILT, PF2WGHT, PF2, PD_G, PPS,                   &
-                       PWG, PWGI, PTG,                                    &
-                       PDRAIN, PRUNOFF,                                   &
-                       PIRRIG, PWATSUP, PTHRESHOLD, LIRRIDAY, LIRRIGATE,  &
-                       HKSAT, HRAIN, HHORT, PMUF, PFSAT, PKSAT_ICE,       &
-                       PD_ICE, PHORT, PDRIP, PFFG, PFFV , PFFLOOD,        &
-                       PIFLOOD, PPFLOOD                                   )
+      SUBROUTINE HYDRO(HISBA, HSNOW_ISBA, HRUNOFF, OGLACIER,              &
+                        PTSTEP, PVEGTYPE,                                  &
+                        PRR, PSR, PLEV, PLETR, PLEG, PLES,                 &
+                        PRUNOFFB, PWDRAIN,                                 &
+                        PC1, PC2, PC3, PC4B, PC4REF, PWGEQ, PCT,           &
+                        PVEG, PWRMAX, PRUNOFFD, PMELT,                     &
+                        PDWGI1, PDWGI2, PLEGI,                             &
+                        PPSNV, PPSNG,                                      &
+                        PSNOW_THRUFAL, PEVAPCOR,                           &
+                        PWR,                                               &
+                        PSNOWSWE, PSNOWALB, PSNOWRHO,                      &
+                        PBCOEF, PWSAT, PCONDSAT, PMPOTSAT, PWFC,           &
+                        PWWILT, PF2WGHT, PF2, PD_G, PPS,                   &
+                        PWG, PWGI, PTG,                                    &
+                        PDRAIN, PRUNOFF,                                   &
+                        PIRRIG, PWATSUP, PTHRESHOLD, LIRRIDAY, LIRRIGATE,  &
+                        HKSAT, HRAIN, HHORT, PMUF, PFSAT, PKSAT_ICE,       &
+                        PD_ICE, PHORT, PDRIP, PFFG, PFFV , PFFLOOD,        &
+                        PPIFLOOD, PIFLOOD, PPFLOOD, PRRVEG                 ) 
 !
 !
 !*      0.1    declarations of arguments
@@ -46,6 +44,10 @@ CHARACTER(LEN=*),     INTENT(IN)   :: HRUNOFF ! surface runoff formulation
 !                                             ! 'WSAT'
 !                                             ! 'DT92'
 !                                             ! 'SGH ' Topmodel
+LOGICAL, INTENT(IN)                :: OGLACIER ! True = Over permanent snow and ice, 
+!                                                   initialise WGI=WSAT,
+!                                                   Hsnow>=10m and allow 0.8<SNOALB<0.85
+                                              ! False = No specific treatment
 !
 REAL, INTENT(IN)                    :: PTSTEP
 !                                      timestep of the integration
@@ -103,7 +105,7 @@ REAL, DIMENSION(:), INTENT(IN)    :: PPS, PF2
 !                                    PF2  = total water stress factor (-)
 !
 REAL, DIMENSION(:,:), INTENT(IN)  :: PBCOEF, PWSAT, PCONDSAT, PMPOTSAT, PWFC,  &
-                                     PD_G, PF2WGHT, PWWILT
+                                      PD_G, PF2WGHT, PWWILT 
 !                                    PD_G   = Depth of bottom of Soil layers (m)
 !                                    PWFC     = field capacity profile (m3/m3)
 !                                    PWWILT   = wilting point profile (m3/m3)
@@ -164,11 +166,14 @@ REAL, DIMENSION(:),  INTENT(IN)    :: PFSAT    !Topmodel saturated fraction
 REAL, DIMENSION(:),  INTENT(OUT)   :: PHORT    !Horton runoff (kg/m2/s)
 !
 REAL, DIMENSION(:),  INTENT(OUT)   :: PDRIP    !Dripping from the vegetation (kg/m2/s)
-REAL, DIMENSION(:),  INTENT(IN)    :: PFFLOOD  !Floodplain fraction
+REAL, DIMENSION(:),  INTENT(OUT)   :: PRRVEG   !Precip. intercepted by vegetation (kg/m2/s)
 !
-REAL, DIMENSION(:), INTENT(INOUT)  :: PIFLOOD  !Floodplain real infiltration     [kg/m²/s]
-REAL, DIMENSION(:), INTENT(INOUT)  :: PPFLOOD  !Floodplain interception
-REAL, DIMENSION(:), INTENT(IN)     :: PFFG,PFFV
+REAL, DIMENSION(:),  INTENT(IN)    :: PFFG,PFFV
+REAL, DIMENSION(:),  INTENT(IN)    :: PFFLOOD  !Floodplain effective fraction
+REAL, DIMENSION(:),  INTENT(IN)    :: PPIFLOOD !Floodplain potential infiltration [kg/m²/s]
+!
+REAL, DIMENSION(:), INTENT(INOUT)  :: PIFLOOD  !Floodplain real infiltration      [kg/m²/s]
+REAL, DIMENSION(:), INTENT(INOUT)  :: PPFLOOD  !Floodplain interception           [kg/m²/s]
 !
 END SUBROUTINE HYDRO
 !
@@ -180,27 +185,25 @@ END INTERFACE
 !
 END MODULE MODI_HYDRO
 !     ######spl
-      SUBROUTINE HYDRO(HISBA, HSNOW_ISBA, HRUNOFF,                        &
-                       PTSTEP, PVEGTYPE,                                  &
-                       PRR, PSR, PLEV, PLETR, PLEG, PLES,                 &
-                       PRUNOFFB, PWDRAIN,                                 &
-                       PC1, PC2, PC3, PC4B, PC4REF, PWGEQ, PCT,           &
-                       PVEG, PWRMAX, PRUNOFFD, PMELT,                     &
-                       PDWGI1, PDWGI2, PLEGI,                             &
-                       PPSNV, PPSNG,                                      &
-                       PSNOW_THRUFAL, PEVAPCOR,                           &
-                       PWR,                                               &
-                       PSNOWSWE, PSNOWALB, PSNOWRHO,                      &
-                       PBCOEF, PWSAT, PCONDSAT, PMPOTSAT, PWFC,           &
-                       PWWILT, PF2WGHT, PF2, PD_G, PPS,                   &
-                       PWG, PWGI, PTG,                                    &
-                       PDRAIN, PRUNOFF,                                   &
-                       PIRRIG, PWATSUP, PTHRESHOLD, LIRRIDAY, LIRRIGATE,  &
-                       HKSAT, HRAIN, HHORT, PMUF, PFSAT, PKSAT_ICE,       &
-                       PD_ICE, PHORT, PDRIP, PFFG, PFFV , PFFLOOD,        &
-                       PIFLOOD, PPFLOOD                                   )                       
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      SUBROUTINE HYDRO(HISBA, HSNOW_ISBA, HRUNOFF, OGLACIER,              &
+                        PTSTEP, PVEGTYPE,                                  &
+                        PRR, PSR, PLEV, PLETR, PLEG, PLES,                 &
+                        PRUNOFFB, PWDRAIN,                                 &
+                        PC1, PC2, PC3, PC4B, PC4REF, PWGEQ, PCT,           &
+                        PVEG, PWRMAX, PRUNOFFD, PMELT,                     &
+                        PDWGI1, PDWGI2, PLEGI,                             &
+                        PPSNV, PPSNG,                                      &
+                        PSNOW_THRUFAL, PEVAPCOR,                           &
+                        PWR,                                               &
+                        PSNOWSWE, PSNOWALB, PSNOWRHO,                      &
+                        PBCOEF, PWSAT, PCONDSAT, PMPOTSAT, PWFC,           &
+                        PWWILT, PF2WGHT, PF2, PD_G, PPS,                   &
+                        PWG, PWGI, PTG,                                    &
+                        PDRAIN, PRUNOFF,                                   &
+                        PIRRIG, PWATSUP, PTHRESHOLD, LIRRIDAY, LIRRIGATE,  &
+                        HKSAT, HRAIN, HHORT, PMUF, PFSAT, PKSAT_ICE,       &
+                        PD_ICE, PHORT, PDRIP, PFFG, PFFV , PFFLOOD,        &
+                        PPIFLOOD, PIFLOOD, PPFLOOD, PRRVEG                 ) 
 !     #####################################################################
 !
 !!****  *HYDRO*  
@@ -251,6 +254,11 @@ END MODULE MODI_HYDRO
 !!                  19/07/05 (P. LeMoigne) bug in runoff computation if isba-2L
 !!                  10/10/05 (P. LeMoigne) bug in hydro-soil calling sequence
 !!                  25/05/08 (B. Decharme) Add floodplains
+!!                  27/11/09 (A. Boone)    Add possibility to do time-splitting when
+!!                                         calling hydro_soildif (DIF option only)
+!!                                         for *very* large time steps (30min to 1h+).
+!!                                         For *usual* sized time steps, time step
+!!                                         NOT split.
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -265,6 +273,9 @@ USE MODI_HYDRO_SNOW
 USE MODI_HYDRO_SOIL
 USE MODI_HYDRO_SOILDIF                                          
 USE MODI_HYDRO_SGH
+!
+!USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+!USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -283,6 +294,10 @@ CHARACTER(LEN=*),     INTENT(IN)   :: HRUNOFF ! surface runoff formulation
 !                                             ! 'WSAT'
 !                                             ! 'DT92'
 !                                             ! 'SGH ' Topmodel
+LOGICAL, INTENT(IN)                :: OGLACIER ! True = Over permanent snow and ice, 
+!                                                   initialise WGI=WSAT,
+!                                                   Hsnow>=10m and allow 0.8<SNOALB<0.85
+                                              ! False = No specific treatment
 !
 REAL, INTENT(IN)                    :: PTSTEP
 !                                      timestep of the integration
@@ -339,7 +354,7 @@ REAL, DIMENSION(:), INTENT(IN)    :: PPS, PF2
 !                                    PF2  = total water stress factor (-)
 !
 REAL, DIMENSION(:,:), INTENT(IN)  :: PBCOEF, PWSAT, PCONDSAT, PMPOTSAT, PWFC,  &
-                                     PD_G, PF2WGHT, PWWILT
+                                      PD_G, PF2WGHT, PWWILT 
 !                                    PD_G   = Depth of bottom of Soil layers (m)
 !                                    PWFC     = field capacity profile (m3/m3)
 !                                    PWWILT   = wilting point profile (m3/m3)
@@ -399,23 +414,29 @@ REAL, DIMENSION(:),  INTENT(IN)   :: PFSAT    !Topmodel saturated fraction
 REAL, DIMENSION(:),  INTENT(OUT)  :: PHORT    !Horton runoff (kg/m2/s)
 !
 REAL, DIMENSION(:),  INTENT(OUT)   :: PDRIP    !Dripping from the vegetation (kg/m2/s)
+REAL, DIMENSION(:),  INTENT(OUT)   :: PRRVEG   !Precip. intercepted by vegetation (kg/m2/s)
 !
-REAL, DIMENSION(:),  INTENT(IN)    :: PFFLOOD  !Floodplain fraction
-REAL, DIMENSION(:), INTENT(IN)     :: PFFG,PFFV
+REAL, DIMENSION(:),  INTENT(IN)    :: PFFG,PFFV
+REAL, DIMENSION(:),  INTENT(IN)    :: PFFLOOD  !Floodplain effective fraction
+REAL, DIMENSION(:),  INTENT(IN)    :: PPIFLOOD !Floodplain potential infiltration [kg/m²/s]
 !
-REAL, DIMENSION(:), INTENT(INOUT)  :: PIFLOOD  !Floodplain real infiltration     [kg/m²/s]
-REAL, DIMENSION(:), INTENT(INOUT)  :: PPFLOOD  !Floodplain interception
+REAL, DIMENSION(:), INTENT(INOUT)  :: PIFLOOD  !Floodplain real infiltration      [kg/m²/s]
+REAL, DIMENSION(:), INTENT(INOUT)  :: PPFLOOD  !Floodplain interception           [kg/m²/s]
+!
 !
 !*      0.2    declarations of local variables
 !
 !
 INTEGER                         :: JWRK  ! loop control                                       
-!
+INTEGER                         :: JNDT, JDT   ! Time splitting indicies
 INTEGER                         :: INLVLD ! Soil grid layers (ISBA-DF option)
 !
+REAL                            :: ZTSTEP      ! maximum time split time step (<= PTSTEP)
+!                                              ! ONLY used for DIF option.
+!
 REAL, DIMENSION(:), ALLOCATABLE :: ZWGI1M, ZWGI2M, ZPG, ZPG_MELT, ZRUISDT, ZDUNNE, &
-                                   ZLEV, ZLEG, ZLEGI, ZLETR, ZPSNV, ZRR, ZDG, ZWG, &
-                                   ZWSAT_AVG, ZWWILT_AVG, ZWFC_AVG
+                                    ZLEV, ZLEG, ZLEGI, ZLETR, ZPSNV, ZRR, ZDG, ZWG, &
+                                    ZWSAT_AVG, ZWWILT_AVG, ZWFC_AVG, ZDRAIN, ZRUNOFF 
 !                                      Prognostic variables of ISBA at 't-dt'
 !                                      ZWGI1M = surface-soil volumetric ice content
 !                                      ZWGI2M = deep-soil volumetric ice content
@@ -431,17 +452,26 @@ REAL, DIMENSION(:), ALLOCATABLE :: ZWGI1M, ZWGI2M, ZPG, ZPG_MELT, ZRUISDT, ZDUNN
 !                                      so set this to zero here for this option.
 !                                 ZWSAT_AVG, ZWWILT_AVG, ZWFC_AVG = Average water and ice content
 !                                      values over the soil depth D2 (for calculating surface runoff)
+!                                 ZDRAIN and ZRUNOFF are working variables only used for DIF option
 !
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZDZG ! ISBA-DIF: soil layer thicknesses
 !
 !
+!
+REAL, PARAMETER :: ZRICHARDSDTMAX = 1200. ! s  Maximum timescale for Richard's Eq. If the model
+!REAL(KIND=JPRB) :: ZHOOK_HANDLE
+                                          !    timestep exceeds this (rather large) value,
+                                          !    then time split used for Richard's Eq. (DIF option only)
 !-------------------------------------------------------------------------------
 !
 !*       0.     Initialization:
 !               ---------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('HYDRO',0,ZHOOK_HANDLE)
+!IF (LHOOK) CALL DR_HOOK('MODI_HYDRO:HYDRO',0,ZHOOK_HANDLE)
+JDT    = 0
+JNDT   = 0
+ZTSTEP = 0.0
+!
 ALLOCATE(ZWGI1M    (SIZE(PVEG)))
 ALLOCATE(ZWGI2M    (SIZE(PVEG)))
 ALLOCATE(ZPG       (SIZE(PVEG)))
@@ -485,7 +515,7 @@ PHORT(:)         = 0.
 ! Initialize evaporation components: variable definitions
 ! depend on snow scheme:
 !
-IF(HSNOW_ISBA == '3-L' .OR. HISBA == 'DIF')THEN
+IF(HSNOW_ISBA == '3-L' .OR. HSNOW_ISBA == 'CRO' .OR. HISBA == 'DIF')THEN
    ZLEV(:)          = (1.0-PPSNV(:)-PFFV(:)) * PLEV(:)
    ZLETR(:)         = (1.0-PPSNV(:)-PFFV(:)) * PLETR(:)
    ZLEG(:)          = (1.0-PPSNG(:)-PFFG(:)) * PLEG(:)
@@ -546,8 +576,8 @@ ENDIF
 !               --------------------------------------------
 !
 CALL HYDRO_VEG(HRAIN, PTSTEP, PMUF,                              &
-               ZRR, ZLEV, ZLETR, PVEG, ZPSNV,                    &
-               PWR, PWRMAX, ZPG, PDRIP                           )
+                ZRR, ZLEV, ZLETR, PVEG, ZPSNV,                    &
+                PWR, PWRMAX, ZPG, PDRIP, PRRVEG                  ) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -560,10 +590,10 @@ CALL HYDRO_VEG(HRAIN, PTSTEP, PMUF,                              &
 !*       4.     EVOLUTION OF SNOW DENSITY 
 !               -------------------------
 !
-CALL HYDRO_SNOW(HISBA, HSNOW_ISBA, PTSTEP, PVEGTYPE,  &
-                PSR, PLES, PMELT, PCT, PTG(:,1),      &
-                PSNOWSWE, PSNOWALB, PSNOWRHO,         &
-                ZPG_MELT, PSNOW_THRUFAL               )                
+CALL HYDRO_SNOW(HISBA, HSNOW_ISBA, OGLACIER, PTSTEP, PVEGTYPE,  &
+                 PSR, PLES, PMELT, PCT, PTG(:,1),      &
+                 PSNOWSWE, PSNOWALB, PSNOWRHO,         &
+                 ZPG_MELT, PSNOW_THRUFAL               )                 
 !-------------------------------------------------------------------------------
 !
 !*       5.     Sub Grid Hydrology
@@ -574,12 +604,13 @@ CALL HYDRO_SNOW(HISBA, HSNOW_ISBA, PTSTEP, PVEGTYPE,  &
 ! - Floodplains interception and infiltration
 !
 CALL HYDRO_SGH(HISBA,HRUNOFF,HRAIN,HHORT,       &
-               PTSTEP,PD_G,ZDZG,PWSAT,PWWILT,   &
-               PWG, PWGI, ZPG, ZPG_MELT, PMUF,  &
-               PCONDSAT(:,1),PBCOEF(:,1),       &
-               PMPOTSAT(:,1),PKSAT_ICE, PD_ICE, &
-               PFSAT, PHORT, ZDUNNE, PFFLOOD,   &
-               PIFLOOD,PPFLOOD,PRUNOFFB,PRUNOFFD)                
+                PTSTEP,PD_G,ZDZG,PWSAT,PWWILT,   &
+                PWG, PWGI, ZPG, ZPG_MELT, PMUF,  &
+                PCONDSAT(:,1),PBCOEF(:,1),       &
+                PMPOTSAT(:,1),PKSAT_ICE, PD_ICE, &
+                PFSAT, PHORT, ZDUNNE, PFFLOOD,   &
+                PPIFLOOD, PIFLOOD, PPFLOOD,      &
+                PRUNOFFB, PRUNOFFD               )                 
 !
 !-------------------------------------------------------------------------------
 !
@@ -600,26 +631,54 @@ CALL HYDRO_SGH(HISBA,HRUNOFF,HRAIN,HHORT,       &
 !
 IF (HISBA=='DIF') THEN                
    !
-   CALL HYDRO_SOILDIF(PTSTEP,                                       & 
-                PBCOEF, PWSAT, PCONDSAT, PMPOTSAT, PWFC,            & 
-                ZDZG, ZPG, ZLETR, ZLEG, ZLEGI, PF2WGHT,             & 
-                PWG, PWGI, PTG, PPS, PF2,                           & 
-                PWDRAIN, PDRAIN, PRUNOFF,                           &
-                HKSAT,PWWILT                                        )
+   ALLOCATE(ZDRAIN    (SIZE(PVEG)))
+   ALLOCATE(ZRUNOFF   (SIZE(PVEG)))
+
+! Time splitting for *very large time steps* since Richard's Eq is very
+! non-linear and for large throughfall (snowmelt, rainfall) with a thin
+! upper soil layer.
+! NOTE for NWP/GCM type applications, the time step is generally not split
+! (usually just for offline applications with a time step on order of 
+! 30 minutes to an hour for example)
+!
+   PDRAIN(:)  = 0.0
+   PRUNOFF(:) = 0.0
+   JNDT       = MAX(1,1+INT(PTSTEP/ZRICHARDSDTMAX))
+   ZTSTEP     = PTSTEP/JNDT
+   DO JDT     = 1,JNDT
+
+      CALL HYDRO_SOILDIF(ZTSTEP,                                     &
+                 PBCOEF, PWSAT, PCONDSAT, PMPOTSAT, PWFC,             &
+                 ZDZG, ZPG, ZLETR, ZLEG, ZLEGI, PF2WGHT,              &
+                 PWG, PWGI, PTG, PPS, PF2,                            &
+                 PWDRAIN, ZDRAIN, ZRUNOFF,                           &
+                 HKSAT,PWWILT                                        ) 
+
+      PDRAIN(:)  = PDRAIN(:)  + ZDRAIN(:)
+      PRUNOFF(:) = PRUNOFF(:) + ZRUNOFF(:)
+   ENDDO
+!
+! Compute average rate over non-split timestep:
+!
+   PDRAIN(:)  = PDRAIN(:) /JNDT
+   PRUNOFF(:) = PRUNOFF(:)/JNDT
+
+   DEALLOCATE(ZDRAIN )
+   DEALLOCATE(ZRUNOFF)
 !
 ELSE
 !
    CALL HYDRO_SOIL(HISBA,                                           &
-                 PTSTEP,                                            &
-                 ZLETR, ZLEG, ZPG, PEVAPCOR,                        &
-                 PWDRAIN,                                           &
-                 PC1, PC2, PC3, PC4B, PC4REF, PWGEQ,                &
-                 PD_G(:,2), ZDG, ZWSAT_AVG, ZWFC_AVG,               &
-                 PDWGI1, PDWGI2, ZLEGI, PD_G(:,1), PCT,             &
-                 PTG(:,1),                                          &
-                 PWG(:,1), PWG(:,2), ZWG,                           &
-                 PWGI(:,1), PWGI(:,2),                              &
-                 PDRAIN, HKSAT,ZWWILT_AVG                           )
+                  PTSTEP,                                            &
+                  ZLETR, ZLEG, ZPG, PEVAPCOR,                        &
+                  PWDRAIN,                                           &
+                  PC1, PC2, PC3, PC4B, PC4REF, PWGEQ,                &
+                  PD_G(:,2), ZDG, ZWSAT_AVG, ZWFC_AVG,               &
+                  PDWGI1, PDWGI2, ZLEGI, PD_G(:,1), PCT,             &
+                  PTG(:,1),                                          &
+                  PWG(:,1), PWG(:,2), ZWG,                           &
+                  PWGI(:,1), PWGI(:,2),                              &
+                  PDRAIN, HKSAT,ZWWILT_AVG                           ) 
 !
 ENDIF
 !
@@ -634,7 +693,7 @@ IF (HISBA=='2-L' .OR. HISBA=='3-L') THEN
 !
 ! runoff of second layer
   PRUNOFF(:) = MAX( 0., PWG(:,2)+ZWGI2M(:)-ZWSAT_AVG(:) )*      &
-               PD_G(:,2) * XRHOLW / PTSTEP
+                PD_G(:,2) * XRHOLW / PTSTEP 
 !
 ! now apply limits:
 !
@@ -648,7 +707,7 @@ IF (HISBA=='2-L' .OR. HISBA=='3-L') THEN
 
 !    runoff of third layer added to drainage
      PDRAIN(:) = PDRAIN(:) + MAX( 0., ZWG(:)-ZWSAT_AVG(:) )*   &
-                 (PD_G(:,3)-PD_G(:,2)) * XRHOLW / PTSTEP
+                  (PD_G(:,3)-PD_G(:,2)) * XRHOLW / PTSTEP 
      PWG(:,3) = MIN( ZWG(:)  , ZWSAT_AVG(:)           )
      PWG(:,3) = MAX( PWG(:,3), XWGMIN                 )
    END IF
@@ -678,10 +737,10 @@ DEALLOCATE(ZWSAT_AVG)
 DEALLOCATE(ZWWILT_AVG)
 DEALLOCATE(ZWFC_AVG)
 DEALLOCATE(ZDZG)
+!IF (LHOOK) CALL DR_HOOK('MODI_HYDRO:HYDRO',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('HYDRO',1,ZHOOK_HANDLE)
 END SUBROUTINE HYDRO
 
 

@@ -114,13 +114,6 @@ SUBROUTINE ACTSECAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! -   IMPLICIT ARGUMENTS.
 !     -------------------
 
-! COMMON/YOMPHY /
-! COMMON/YOMCST /
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY1/
-! COMMON/FCTTRM /
-! COMMON/FCTTRMAD/
-
 !-----------------------------------------------------------------------
 
 !     Externals.
@@ -131,21 +124,16 @@ SUBROUTINE ACTSECAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Authors
 !     -------
-!        95-10, M.Janiskova
+!      95-10, M.Janiskova
 
 !     Modifications.
 !     --------------
-!        97-08, introduce CDLOCK - J.M. Piriou.
-!        97-11, modified smoothing - M. Janiskova
-!        98-12, adopted modifications for anti-fibrilation
-!               and shallow convection - M. Janiskova
-!        99-01, code optimization - M. Janiskova
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        03-12, introduction of USURID,USURIDE,USURICE et USURICL - C Loo
-!        03-12, remove of "Girard-Delage" anti-fibrillation - C Loo
-!        04-06, introduction of EDK for Fm and Fh in stable case - F Bouyssel
-!        07-01, optimisation liee a LSMOOTHA - F Bouyssel - C Loo
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      03-12, introduction of USURID,USURIDE,USURICE et USURICL - C Loo
+!      03-12, remove of "Girard-Delage" anti-fibrillation - C Loo
+!      04-06, introduction of EDK for Fm and Fh in stable case - F Bouyssel
+!      07-01, optimisation liee a LSMOOTHA - F Bouyssel - C Loo
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

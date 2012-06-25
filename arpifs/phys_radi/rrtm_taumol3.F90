@@ -5,11 +5,15 @@ SUBROUTINE RRTM_TAUMOL3 (KIDIA,KFDIA,KLEV,P_TAU,&
 
 !     BAND 3:  500-630 cm-1 (low - H2O,CO2; high - H2O,CO2)
 
-! Modifications
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     AUTHOR.
+!     -------
+!      JJMorcrette, ECMWF
 
-!     D Salmond 2000-05-15 speed-up
-!        NEC           25-Oct-2007 Optimisations
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      NEC           25-Oct-2007 Optimisations
+! ---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -19,17 +23,10 @@ USE YOERRTWN , ONLY : NSPA   ,NSPB
 USE YOERRTA3 , ONLY : ABSA   ,ABSB   ,FRACREFA, FRACREFB,&
  & FORREF   ,SELFREF , ABSN2OA , STRRAT  , &
  & ABSN2OB  ,ETAREF  , H2OREF  , N2OREF  , CO2REF
-
-!  Input
-!#include "yoeratm.h"
-
-!      REAL TAUAER(NFLEVG)
-
 USE YOMDIM , ONLY : NFLEVG
 
 IMPLICIT NONE
 
-!  Output
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
@@ -52,13 +49,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P_SELFFAC(KIDIA:KFDIA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_SELFFRAC(KIDIA:KFDIA,NFLEVG) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_INDSELF(KIDIA:KFDIA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRAC(KIDIA:KFDIA,JPGPT,NFLEVG) 
-!- from AER
-!- from INTFAC      
-!- from INTIND
-!- from PRECISE             
-!- from PROFDATA             
-!- from SELF             
-!- from SP             
+
+! ---------------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IJS(NFLEVG)
 REAL(KIND=JPRB) :: ZFS(NFLEVG),Z_SPECCOMB(NFLEVG)
 INTEGER(KIND=JPIM) :: IND0(NFLEVG),IND1(NFLEVG),INDS(NFLEVG)
@@ -72,8 +65,6 @@ REAL(KIND=JPRB) :: Z_COLREF1, Z_COLREF2, Z_CURRN2O, &
 ! REAL(KIND=JPRB) ::  Z_FAC000, Z_FAC001, &
 ! & Z_FAC010, Z_FAC011, Z_FAC100, Z_FAC101, Z_FAC110, Z_FAC111
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!      EQUIVALENCE (TAUAERL(1,3),TAUAER)
 
 !     Compute the optical depth by interpolating in ln(pressure), 
 !     temperature, and appropriate species.  Below LAYTROP, the water

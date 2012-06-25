@@ -70,17 +70,11 @@ SUBROUTINE GPGEO(KPROMA,KSTART,KPROF,KFLEV,PHI,PHIF,PT,PR,PLNPR,PALPH)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
 
 !     Modifications.
 !     --------------
-!        Original : 88-02-04
-!        K. YESSAD (AUGUST 2000):
-!         - correct false comments (especially for NH model and option ndlnpr=1)
-!         - relaxation of thin layer hypothesis: no active code changed but
-!           correct ambiguous comments and terminology (replace "geopotential"
-!           by "geopotential height").
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

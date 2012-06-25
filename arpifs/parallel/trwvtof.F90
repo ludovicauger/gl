@@ -60,15 +60,14 @@ USE MPL_MODULE
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 99-02-05
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 99-02-05
-!        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R. El Ouaraini & R. El Khatib: 03-Oct-06: The received global spectral array is ordered in according to JM=0,1,2,3,4,...
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Ouaraini & R. El Khatib: 03-Oct-06: The received global spectral array is ordered in according to JM=0,1,2,3,4,...
 !     --------------------------------------------------------------------------
 
 IMPLICIT NONE

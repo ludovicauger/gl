@@ -1,6 +1,4 @@
     MODULE MODI_SURFACE_AERO_COND
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -8,7 +6,7 @@ INTERFACE SURFACE_AERO_COND
 !
 !
     SUBROUTINE SURFACE_AERO_COND_1D(PRI, PZREF, PUREF, PVMOD, PZ0,&
-                                    PZ0H, PAC, PRA, PCH           )
+                                     PZ0H, PAC, PRA, PCH           ) 
 !
 !
 !*      0.1    declarations of arguments 
@@ -43,9 +41,7 @@ END MODULE MODI_SURFACE_AERO_COND
 !
 !   ######################################################################
     SUBROUTINE SURFACE_AERO_COND_1D(PRI, PZREF, PUREF, PVMOD, PZ0,&
-                                    PZ0H, PAC, PRA, PCH           )
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                     PZ0H, PAC, PRA, PCH           ) 
 !   ######################################################################
 !
 !!****  *SURFACE_AERO_COND*  
@@ -103,6 +99,9 @@ USE MODI_WIND_THRESHOLD
 !
 USE MODE_THERMOS
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -127,82 +126,70 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PCH      ! drag coefficient for heat
 !
 !
 REAL, DIMENSION(SIZE(PRI)) :: ZZ0, ZZ0H, ZMU,          &
-                              ZFH, ZCHSTAR, ZPH, ZCDN, &
-                              ZSTA, ZDI, ZVMOD
+                               ZFH, ZCHSTAR, ZPH, ZCDN, &
+                               ZSTA, ZDI, ZWORK1, ZWORK2, ZWORK3 
+REAL, DIMENSION(SIZE(PRI)) :: ZVMOD
+!
+INTEGER                    :: JJ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
+! Functions:
+REAL :: X, CHSTAR, PH
+CHSTAR(X) = 3.2165 + 4.3431*X + 0.5360*X*X - 0.0781*X*X*X
+PH    (X) = 0.5802 - 0.1571*X + 0.0327*X*X - 0.0026*X*X*X
+!
 !-------------------------------------------------------------------------------
 !
 !*       4.     Surface aerodynamic resistance for heat transfers
 !               -------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SURFACE_AERO_COND_1D',0,ZHOOK_HANDLE)
-ZZ0(:) = MIN(PZ0(:),PUREF(:)*0.5)
-ZZ0H(:) = MIN(ZZ0(:),PZ0H(:))
-ZZ0H(:) = MIN(ZZ0H(:),PZREF(:)*0.5)
+IF (LHOOK) CALL DR_HOOK('MODI_SURFACE_AERO_COND:SURFACE_AERO_COND_1D',0,ZHOOK_HANDLE)
+ZVMOD(:) = WIND_THRESHOLD(PVMOD(:),PUREF(:))
 !
-ZMU(:) = MAX( LOG( ZZ0(:)/ZZ0H(:) ), 0.0 )
-ZFH(:) = LOG( PUREF(:)/ZZ0(:) )/ LOG( PZREF(:)/ ZZ0H(:) )
+DO JJ=1,SIZE(PRI)
+
+  ZZ0(JJ)  = MIN(PZ0(JJ),PUREF(JJ)*0.5)
+  ZZ0H(JJ) = MIN(ZZ0(JJ),PZ0H(JJ))
+  ZZ0H(JJ) = MIN(ZZ0H(JJ),PZREF(JJ)*0.5)
 !
-ZCHSTAR(:) = CHSTAR(ZMU(:))
-ZPH(:)     = PH(ZMU(:))
+  ZWORK1(JJ)=LOG( PUREF(JJ)/ZZ0(JJ) )
+  ZWORK2(JJ)=PZREF(JJ)/ZZ0H(JJ)
+  ZWORK3(JJ)=ZVMOD(JJ)*ZVMOD(JJ)
+
+  ZMU(JJ) = MAX( LOG( ZZ0(JJ)/ZZ0H(JJ) ), 0.0 )
+  ZFH(JJ) = ZWORK1(JJ) / LOG(ZWORK2(JJ))
+!
+  ZCHSTAR(JJ) = CHSTAR(ZMU(JJ))
+  ZPH(JJ)     = PH(ZMU(JJ))
 !
 ! 
-ZCDN (:) = (XKARMAN/LOG(PUREF(:)/ZZ0(:)))**2.
-ZVMOD(:) = WIND_THRESHOLD(PVMOD(:),PUREF(:))
-ZSTA (:) = PRI(:)*ZVMOD(:)*ZVMOD(:)
+  ZCDN(JJ) = (XKARMAN/ZWORK1(JJ))**2.
 !
 !
-WHERE ( PRI < 0.0 )
-  ZDI(:)= 1. / ( ZVMOD(:)                                           &
-                  +ZCHSTAR(:)*ZCDN(:)*15.                           &
-                               *(PZREF(:)/ZZ0H(:))**ZPH(:)        &
-                               *ZFH(:) * SQRT(-ZSTA(:))             &
-                 )
-  PAC(:) = ZCDN(:)*(ZVMOD(:)-15.* ZSTA(:)*ZDI(:))*ZFH(:)
+  ZSTA(JJ) = PRI(JJ)*ZWORK3(JJ)
+!
+!
+  IF ( PRI(JJ) < 0.0 ) THEN
+    ZDI(JJ) = 1. / ( ZVMOD(JJ)                                  &
+                   +ZCHSTAR(JJ)*ZCDN(JJ)*15.                         &
+                                *ZWORK2(JJ)**ZPH(JJ)  &
+                                *ZFH(JJ) * SQRT(-ZSTA(JJ))           &
+                  ) 
+    PAC(JJ) = ZCDN(JJ)*(ZVMOD(JJ)-15.* ZSTA(JJ)*ZDI(JJ))*ZFH(JJ)
 
-ELSEWHERE
-  ZDI(:) = SQRT(ZVMOD(:) * ZVMOD(:) + 5. * ZSTA(:) )
-  PAC(:) = ZCDN(:)*ZVMOD(:)/(1.+15.*ZSTA(:)*ZDI(:)  &
-           / ZVMOD(:) /ZVMOD(:) /ZVMOD(:) )*ZFH(:)
-END WHERE
+  ELSE
+    ZDI(JJ) = SQRT(ZWORK3(JJ) + 5. * ZSTA(JJ) )
+    PAC(JJ) = ZCDN(JJ)*ZVMOD(JJ)/(1.+15.*ZSTA(JJ)*ZDI(JJ)  &
+             / ZWORK3(JJ) /ZVMOD(JJ) )*ZFH(JJ)    
+  ENDIF
 !
-PRA(:) = 1. / PAC(:)
+  PRA(JJ) = 1. / PAC(JJ)
 !
-PCH(:) = 1. / (PRA(:) * ZVMOD(:))
+  PCH(JJ) = 1. / (PRA(JJ) * ZVMOD(JJ))
 !
-!-------------------------------------------------------------------------------
-!
-!
-!
-IF (LHOOK) CALL DR_HOOK('SURFACE_AERO_COND_1D',1,ZHOOK_HANDLE)
-CONTAINS
-!
-!                                              functions used in the calculation
-!                                              the terms Ch
-  FUNCTION CHSTAR(X)
-  REAL, DIMENSION(:), INTENT(IN)     :: X
-  REAL, DIMENSION(SIZE(X))           :: CHSTAR
-  !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('SURFACE_AERO_COND_1D:CHSTAR',0,ZHOOK_HANDLE)
-  CHSTAR = 3.2165 + 4.3431*X + 0.5360*X*X - 0.0781*X*X*X
-  !
-  IF (LHOOK) CALL DR_HOOK('SURFACE_AERO_COND_1D:CHSTAR',1,ZHOOK_HANDLE)
-  END FUNCTION CHSTAR
-  !
-  !
-  FUNCTION PH(X)
-  REAL, DIMENSION(:), INTENT(IN)     :: X
-  REAL, DIMENSION(SIZE(X))           :: PH
-  !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('SURFACE_AERO_COND_1D:PH',0,ZHOOK_HANDLE)
-  PH = 0.5802 - 0.1571*X + 0.0327*X*X - 0.0026*X*X*X
-  !
-  IF (LHOOK) CALL DR_HOOK('SURFACE_AERO_COND_1D:PH',1,ZHOOK_HANDLE)
-  END FUNCTION PH                          
+ENDDO
+IF (LHOOK) CALL DR_HOOK('MODI_SURFACE_AERO_COND:SURFACE_AERO_COND_1D',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-!
 !
 END SUBROUTINE SURFACE_AERO_COND_1D

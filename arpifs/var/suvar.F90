@@ -7,7 +7,7 @@ SUBROUTINE SUVAR(KULOUT)
 !           Initialize variational control common
 !**   Interface.
 !     ----------
-!        *CALL* *SUVAR(KULOUT)
+!        *CALL* *SUVAR(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -30,46 +30,25 @@ SUBROUTINE SUVAR(KULOUT)
 
 !     Authors.
 !     -------
-!        Philippe Courtier  and Jean-Noel Thepaut *DMN/ECMWF*
+!      Philippe Courtier  and Jean-Noel Thepaut *DMN/ECMWF*  90-12-01
 
 !     Modifications.
 !     --------------
-!        Original : 90-12-01
-!        modified by F.Rabier and J.N Thepaut : 91-01-15
-!        J.N Thepaut : 91-02-15  (JC management)
-!        J.N Thepaut : 91-08-22  (diagnostics 4D var with real obs.)
-!        Bill Heckley: 91-06-06  (Jg management)
-!        Bill Heckley and Ross Hoffman: 92-03-06  (RXMIN defined in SUVAR)
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!        Modified by J.N. Thepaut : 93-06-10 Lanczos parameters.
-!        Modified by F. Rabier : 95-01-25 Option LSTEP for sensitivity.
-!        Modified by Mike Fisher  : 95-01-20 CGL parameters
-!        Modified by Mike Fisher  : 95-09-20 setup for RCVGE
-!        Modified by F. Bouttier  : 96-01-12 replace .not.LOBSDIF by LOBSTL
-!        Modified by Mike Fisher  : 95-09-20 setup for RCVGE
-!        Modified by J.N. Thepaut : 95-01-10 Full-Pos parameters in variational.
-!        Modified by P. Gauthier  : 99-01-12 Parameters LJCDFI,LUSEJCDFI
-!                                            and LUSEJCNMI added
-!        Modified by E. Andersson : 98-06-18 Bg errors for radiances
-!        Modified by E. Andersson : 98-08-05 TOVS control variable
-!        Modified by M. Torki     : 99-02-20 N1CG1 (precond. CG) parameters
-!        Modified by Y. Tremolet  : 00-03-20 Added call to SUDFI and
-!                                            default switches for Jc-DFI.
-!        Modified by N. Bormann   : 01-09-21 Initialise lamv_reassign_passive
-!        Modified by A. Dethof    : 03-04240 Initialise lreo3_bcor
-!        Modified by D. Dee       : 03-10-17 Initialise lvarbc
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Y.Tremolet    01-Apr-2004 Setup model error stats
-!        G. Radnoti    03-12-2004 : initialize lproptl
-!        D. Tan        14-Mar-2005: Initialise laeolusamd, laeolusl2bp
-!        A. Benedetti  14-Mar-2005: Initialise laerod
-!        G. Desroziers and K. Yessad (sept 2005):
-!         - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
-!         - adapt option LTRAJHR to METEO-FRANCE configurations.
-!        Modified by R. Engelen    : Mar 2008 Initialise lch4_bcor
-!        G. Desroziers 28-Feb-2008: Possible computation of ensemble bg error variance
-!        Y.Tremolet    27-Nov-2008 Setup for long windows
-!        G. Desroziers 22-Dec-2008: Enable transf. of ARPEGE file in GRIB format (to be used in femars)
+!      Modified by N. Bormann   : 01-09-21 Initialise lamv_reassign_passive
+!      Modified by A. Dethof    : 03-04240 Initialise lreo3_bcor
+!      Modified by D. Dee       : 03-10-17 Initialise lvarbc
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Y.Tremolet    01-Apr-2004 Setup model error stats
+!      G. Radnoti    03-12-2004 : initialize lproptl
+!      D. Tan        14-Mar-2005: Initialise laeolusamd, laeolusl2bp
+!      A. Benedetti  14-Mar-2005: Initialise laerod
+!      G. Desroziers and K. Yessad (sept 2005):
+!       - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
+!       - adapt option LTRAJHR to METEO-FRANCE configurations.
+!      Modified by R. Engelen    : Mar 2008 Initialise lch4_bcor
+!      G. Desroziers 28-Feb-2008: Possible computation of ensemble bg error variance
+!      Y.Tremolet    27-Nov-2008 Setup for long windows
+!      G. Desroziers 22-Dec-2008: Enable transf. of ARPEGE file in GRIB format (to be used in femars)
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -104,7 +83,8 @@ USE YOMVAR   , ONLY : JPNRFT   ,NREFTS   ,NANATS   ,NGRATS   ,&
  & L_OPENMP_CV, N_DIAGS_CONVERGENCE, N_DIAGS_EIGENVECS, &
  & L_CHECK_GRADIENT, RTOL_CHECK_GRADIENT,&
  & LAEOLUSAMD, LAEOLUSL2BP, &
- & LBACKGE, LBACKGECV, LFEMARSF, LFEMARSD, LJBIMPACT, LJCIMPACT
+ & LBACKGE, LBACKGECV, LFEMARSF, LFEMARSD, LJBIMPACT, LJCIMPACT, &
+ & LWRISB_VPROF, LTOY42, LSUSPQLIM
 USE YOMVCGL  , ONLY : NSAVEEV, NSAVEPC
 USE YOMHCP   , ONLY : NHECP
 USE YOMSENS  , ONLY : LGRVOL   ,NJROPT   ,LMINI     ,LBSENS
@@ -358,6 +338,9 @@ IF (LECMWF) THEN
   RCVGE=0.03
   NITER_MIN=10
 ENDIF
+
+LTOY42 = .FALSE.
+LSUSPQLIM = .TRUE.
 
 !      ----------------------------------------------------------------
 

@@ -16,20 +16,11 @@ SUBROUTINE CALINCW
 
 !  MODIFICATIONS :
 !  -------------
-!     E. BAZILE   01/97  Lecture du biais moyen de temperature et d'humidite
-!     F.Taillefer 02/98  Utilisation GPPBUF pour stocker les champs lus
-!     F.Taillefer 02/98  Codage cas LMESSP=.T.
-!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!      - LRPOLE removed from YOMCT0 and 'CALL CHIEN'.
-!      - LLPOLE renamed into LLFICP.
-!      - ZREAL can still contain or not polar values according to LLFICP
-!        after reading the ARPEGE files, but these polar values are ignored
-!        after.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        M.Hamrud      01-Jul-2006 Revised surface fields
-!     K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
-!        R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!   M.Hamrud      01-Jul-2006 Revised surface fields
+!   K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!   R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
 !--------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

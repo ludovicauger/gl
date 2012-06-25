@@ -37,45 +37,13 @@ SUBROUTINE NNMI3
 
 !     AUTHOR.
 !     -------
-!        CLIVE TEMPERTON  *ECMWF*
-!        - BASED ON THE ROUTINE NNMI2 WRITTEN BY
-!        MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      CLIVE TEMPERTON  *ECMWF*
+!      - BASED ON THE ROUTINE NNMI2 WRITTEN BY
+!      MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      ORIGINAL : 90-01-14
 
 ! Modifications
 ! -------------
-!   ORIGINAL : 90-01-14
-!   PASCAL MARQUET : 90-12-15 : INTRODUCTION OF IMPLICIT NMI SCHEME
-!   PASCAL MARQUET : 91-02-15 : INTRODUCTION OF MIXED NMI SCHEME ON
-!                               THE GEOGRAPHIC SPHERE.
-!   PASCAL MARQUET : 91-07-07 : psi AND khi TRANSFORMATION FOR TRAGEO
-!   D. GIARD       : 92-05-12 : no test on vertical mode for LTIDEDG
-!   D. GIARD       : 92-05-22 : configuration '0' for IOPACK
-!                               new call to UPDTIM (time-step = 1.)
-!   D. GIARD       : 92-09-03 : calls to REMARK2
-!   D. GIARD       : 92-07-15 : additionnal NNMI step to test convergence
-!                               EMERAUDE diabatic scheme
-!   D. GIARD       : 92-11-26 : LRSPSL to restore Ps, final form
-!   ECMWF          : 93-??-?? : NVMOD --> NVMODM ; call to RDPINMI
-!   D. GIARD       : 92-12-23 : time-step = RTACUMT, instead of 1., for
-!                               total tendencies (EMERAUDE diab. scheme)
-!   D. GIARD       : 93-03-19 : in case of stretching, tendencies are
-!                               needed up to n=NTMAX, instead of NSMAX
-!   D. GIARD       : 93-04-08 : time-step for dynamical tendencies
-!   F RABIER       : 93-12-10 : write-up trajectory if LTRAJ
-!   C. TEMPERTON   : 93-11-01 : switch (LEULNMI) to use Eulerian
-!                               tendencies in the "Machenhauer" step
-!   M. Hamrud      : 93-11-09 : memory savings
-!   J.N. Thepaut   : 94-02-21 : tidying up of initialization of ps
-!   C. Temperton   : 95-02-06 : two-time-level scheme
-!   L. Isaksen     : 95-06-06 : Reordering of spectral arrays
-!   D. Giard       : 95-06-06 : time-step for semi-lag. tendencies
-!   D. Giard       : 95-08-30 : corrections
-!   M.Hamrud       : 95-10-30 : Changed CLCONF def.
-!   C. Temperton   : 96-01-09 : LASSI (adiabatic NMI at small scales
-!                               only)
-!   J.N. Thepaut   : 95-12-21 : exclusion of physical tendencies in nmi of
-!                               increments.
-!   D.Dent         : 97-10-03 : Changed SECOND to USER_CLOCK
 !   D.Salmond (15-10-01) FULLIMP mods
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   10-Jun-2004 J. Masek   NH cleaning (LFULLIMP)

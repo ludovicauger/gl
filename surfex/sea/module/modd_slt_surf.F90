@@ -1,9 +1,9 @@
 MODULE MODD_SLT_SURF
 
   USE MODD_CSTS, only :    &
-       XPI                & !Definition of pi
-       ,XMD               & ![kg/mol] molar weight of air
-       ,XAVOGADRO           ![molec/mol] avogadros number
+        XPI                 &!Definition of pi
+        ,XMD                &![kg/mol] molar weight of air
+        ,XAVOGADRO           ![molec/mol] avogadros number 
 
   IMPLICIT NONE
 

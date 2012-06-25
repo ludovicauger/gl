@@ -1,7 +1,5 @@
 !     ##########################
       SUBROUTINE WRITE_COVER_TEX_WATER
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 !
 !!**** *WRITE_COVER_TEX* writes the water data arrays into a tex file
@@ -51,6 +49,9 @@ USE MODD_DATA_COVER,     ONLY : XDATA_SEA, XDATA_WATER
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 USE MODD_WATER_PAR,      ONLY : XALBWAT, XALBSCA_WAT, XEMISWAT
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -73,28 +74,26 @@ LOGICAL           :: GLINE ! flag to write an additional horizontal line
 CHARACTER(LEN=6), DIMENSION(6) :: YDATA_WATER   ! water parameters
 REAL,             DIMENSION(1) :: ZZENITH       ! zenithal angle
 REAL,             DIMENSION(1) :: ZALBEDO       ! direct albedo
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_WATER',0,ZHOOK_HANDLE)
-IF (NTEX==0)  THEN 
-  IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_WATER',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (NTEX==0 .AND. LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_WATER',1,ZHOOK_HANDLE)
+IF (NTEX==0) RETURN
 !
 I=0
 DO 
   IF (I==JPCOVER) EXIT
   IF (CLANG=='EN') THEN
-    WRITE(NTEX,*) '{\\bf water parameters}\\\\'
+    WRITE(NTEX,*) '{\bf water parameters}\\'
   ELSE
-    WRITE(NTEX,*) '{\\bf param\`etres aquatiques}\\\\'
+    WRITE(NTEX,*) '{\bf param\`etres aquatiques}\\'
   END IF
-  WRITE(NTEX,*) '\medskip\\'
-  WRITE(NTEX,*) '\\begin{tabular}{||r|l||c|c|c|c||}'
+  WRITE(NTEX,*) '\medskip\'
+  WRITE(NTEX,*) '\begin{tabular}{||r|l||c|c|c|c||}'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
-  WRITE(NTEX,*) '&&$\\alpha$&$\\alpha_{dir}$&$\\alpha_{sca}$&$\epsilon$\\\\'
+  WRITE(NTEX,*) '&&$\alpha$&$\alpha_{dir}$&$\alpha_{sca}$&$\epsilon$\\'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   IP=0
@@ -124,10 +123,10 @@ DO
       YDATA_WATER(5) = YSTRING6
 
       WRITE(NTEX,FMT=*) &
-        I,' & ',CNAME(I),' & ',YDATA_WATER(1),' & ', &
-          YDATA_WATER(2),'-',YDATA_WATER(3),' & ', &
-          YDATA_WATER(4),' & ', &
-          YDATA_WATER(5),' \\\\'
+         I,' & ',CNAME(I),' & ',YDATA_WATER(1),' & ', &
+           YDATA_WATER(2),'-',YDATA_WATER(3),' & ', &
+           YDATA_WATER(4),' & ', &
+           YDATA_WATER(5),' \\' 
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
     END IF
@@ -140,7 +139,7 @@ DO
   WRITE(NTEX,*) '\clearpage'
 !
 ENDDO
+IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_WATER',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_WATER',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_COVER_TEX_WATER

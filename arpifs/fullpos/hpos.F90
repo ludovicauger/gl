@@ -47,39 +47,10 @@ SUBROUTINE HPOS(CDCONF,KNUMB,KSTGLO,PRCORI,PGM,POROG,PARFP1,PFPBUF1)
 !     AUTHOR.
 !     -------
 !        RYAD EL KHATIB *METEO-FRANCE*
+!        ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        Modified : 95-11-22 R. El Khatib (no poles rows)
-!        Modified : 96-02-07 R. El Khatib (use NLOSP )
-!        Modified : 96-02-07 R. El Khatib (interpolate Hollman wind times
-!                   map factor).
-!        Modified FEB 1997 by K. YESSAD:
-!         - PFPBUF1 and PFPBUF2 dimensioned with NPROMA, remove KPROMH.
-!         - parallelisation of FULL-POS.
-!        Modified OCT 1997 by K. YESSAD: correction of false comments
-!           and bad phasing features.
-!        R. El Khatib : 96-02-07 interpolate Hollman wind times map factor
-!        Modified : 97-07-29 Cristina Madeira (ISBA Fields in FULL-POS)
-!        Modified : 97-10-01 by Adam Dziedzic (ISBA schema Douville Fields)
-!        Modified : 97-12-16 by Dominique Giard (frozen deep soil water)
-!        R. El Khatib 98-03-12 interpolated orography in buffer 2
-!        Modified : 98-02-04 by K. YESSAD: IB1 and IB2 always = 1 for DM,
-!           due to removal of FPADD3P.
-!        Modified : 98-03-12 by R. El Khatib (cleanup adiabatic pp.)
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of LRPOLE in YOMCT0 and in 'CALL INIPEX'.
-!        Modified : 98-09-10 by R. El Khatib CVLANISO ; full case LFPOSHOR=.F.
-!        Modified : 99-03-15 by D. Giard (Wdf,Hu,Wsf,ACSOLW)
-!        Modified : 99-03-26 by J. Teixeira/P. Viterbo: Surface tiling
-!        Modified : 99-04-19 by J.M. Piriou (Moon radiation).
-!    R. El Khatib : 99-10-25 More flexibility for Ps/Log(Ps)
-!    R. El Khatib : 00-03-22 Support for new phys. fields
-!        Modified : 00-10-25 by D. Giard (als,alv)
-!    R. El Khatib : 00-07-24 debug Tx - Tn
-!    R. El Khatib : 00-07-28 Buffer 2 only if fields exists inside
-!    R. El Khatib : 00-08-07 conf 'G' for auxilary surface fields
 !    R. El Khatib : 01-04-03 Derived type  - cleanings
 !    R. El Khatib : 01-05-04 Duration of total precipitations,HUn,HUx
 !    R. El Khatib : 01-08-07 Pruning options
@@ -90,9 +61,9 @@ SUBROUTINE HPOS(CDCONF,KNUMB,KSTGLO,PRCORI,PGM,POROG,PARFP1,PFPBUF1)
 !    M.Hamrud     : 01-Oct-2003 CY28 Cleaning
 !    F.Taillefer  : 23-Jun-2004 Add O3 and aerosols fields
 !    Y.Bouteloup  : 2004-03-26 introduction of MTS radiance
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!    M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !    A. Tompkins  : 11-02-04 TCLW,TCIW
-!        M.Hamrud      01-Jul-2006 Revised surface fields
+!    M.Hamrud      01-Jul-2006 Revised surface fields
 !    S.Serrar     : 26-09-2005  total column for CO2 and SF6
 !    A. Dethof    : 15-Dec_05 Add total column GRG fields
 !    S. Serrar    : 07-Sep-06 include tracers for diagnostics (GEMS)
@@ -155,7 +126,7 @@ USE PTRXFU   , ONLY : MXTRDU   ,MXTRDV   ,MXTRCU   ,MXTRCV   ,&
  & MXRSO    ,MXRTH    ,MXNEBT   ,MXUCLS   ,&
  & MXVCLS   ,MXTCLS   ,MXQCLS   ,MXRHCLS  ,MXTN     ,&
  & MXCAPE   ,MXMOCON  ,MXCLPH   ,MXUGST   ,MXVGST   ,&
- & MXHUX    ,MXHUN    ,&
+ & MXHUX    ,MXHUN    ,MXXDIAGH ,&
  & MXTX     ,MXNBCON  ,MXNBHAU  ,MXNBMOY  ,MXNBBAS  
 USE YOMAFN   , ONLY : TFP_DYNDS,TFP_SP   ,TFP_ABS  ,GFP_PHYDS , &
  & GFP_LSM  ,GFP_CVL  ,GFP_CVH  ,GFP_TVH  ,GFP_TVL  , &
@@ -172,7 +143,7 @@ USE YOMAFN   , ONLY : TFP_DYNDS,TFP_SP   ,TFP_ABS  ,GFP_PHYDS , &
  & GFP_TSR  ,GFP_TTR  ,GFP_EWSS ,GFP_NSSS ,GFP_E    ,GFP_TCWV , &
  & GFP_CCC  ,GFP_LCC  ,GFP_MCC  ,GFP_HCC  ,GFP_LGWS , &
  & GFP_MGWS ,GFP_GWD  ,GFP_MX2T ,GFP_MN2T ,GFP_MX2T6,GFP_MN2T6, &
- & GFP_RO   ,GFP_SRO  ,GFP_SSRO ,GFP_SSRC , &
+ & GFP_RO   ,GFP_SRO  ,GFP_SSRO ,GFP_SSRC ,GFP_XXDIAGH, &
  & GFP_ALB  ,GFP_IEWSS,GFP_INSSS,GFP_ISSHF,GFP_IE   ,GFP_CSMR , &
  & GFP_CSF  ,GFP_LSF  ,GFP_Z0F  ,GFP_LZ0H ,GFP_TCW  ,GFP_FDSW , &
  & GFP_PSRHU,GFP_PADOU,GFP_PADOV,GFP_PCAAG,GFP_PCAPG,GFP_FSSW , &
@@ -1451,6 +1422,8 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXNBMOY)
     ELSEIF (IC == GFP_XLCC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXNBBAS)
+    ELSEIF (IC == GFP_XXDIAGH%ICOD) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXXDIAGH)
     ELSEIF (IC == GFP_XX2T%ICOD.AND.LHMTO) THEN
       IF (IANO == 0) THEN
         PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXTX)

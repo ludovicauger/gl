@@ -70,8 +70,7 @@ SUBROUTINE GWPROFIL &
 
 !     MODIFICATIONS.
 !     --------------
-!     MIGRATION OF THE NEW GWDRAG TO I.F.S. (F. LOTT, 22/11/93)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -101,14 +100,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTAU(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDMOD(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSIG(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHSTD(KLON) 
-!-----------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !-----------------------------------------------------------------------
-
-!              ------------
 
 REAL(KIND=JPRB) :: ZDZ2 (KLON,KLEV) , ZNORM(KLON) , ZORO(KLON)
 REAL(KIND=JPRB) :: ZTAU (KLON,KLEV+1)

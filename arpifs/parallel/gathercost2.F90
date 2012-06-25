@@ -10,7 +10,7 @@ SUBROUTINE GATHERCOST2(PFSPALT,PFSPSUR,PSPALTG,PSPSURG)
 
 !**   Interface.
 !     ----------
-!        *CALL* *GATHERCOST2(PFSPALT,PFSPSUR,PSPALTG,PSPSURG)
+!        *CALL* *GATHERCOST2(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -37,16 +37,12 @@ SUBROUTINE GATHERCOST2(PFSPALT,PFSPSUR,PSPALTG,PSPSURG)
 
 !     Author.
 !     -------
-!        Lars Isaksen *ECMWF*
+!      Lars Isaksen *ECMWF*
+!      Original   : 96-04-04
 
 !     Modifications.
 !     --------------
-!        Original   : 96-04-04
-!        L. Isaksen : 96-07-07
-!        C. Fischer : 99-06-21 nvarmax for global cost function (aladin)
-!        G. Mozdzynski : 00-08-09 support use by dfi
-!        D.Dent     : 00-09-01  MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -66,7 +62,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFSPALT(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFSPSUR(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPALTG(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSURG(:,:) 
-! === END OF INTERFACE BLOCK ===
+
 REAL(KIND=JPRB),ALLOCATABLE :: ZCOMSEND(:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZCOMRECV(:)
 

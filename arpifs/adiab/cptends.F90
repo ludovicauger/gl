@@ -100,16 +100,8 @@ SUBROUTINE CPTENDS ( KPROMA, KSTART, KPROF, KFLEV, KCSS, PDT,&
 
 !     MODIFICATIONS:
 !     --------------
-!          95-01 Deux var. pronostiques supplementaires :
-!                albedo et densite de la neige - H. Douville.
-!          95-09 modif de l'interception foliaire - M. Deque
-!          95-12 modif de l'evolution albedo/densite neige - M. Deque
-!          97-02 soil inertia: PCT used also in .NOT.LSOLV case. - J.M. Piriou.
-!          97-12 Gel de l'eau du sol. - E. Bazile
-!          98-01 Gel de l'eau de surface: LFGELS. - E. Bazile.
-!              R. El Khatib : 01-08-07 Pruning options
-!          02-09 Schema de neige LVGSN. - E. Bazile.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      02-09 Schema de neige LVGSN. - E. Bazile.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

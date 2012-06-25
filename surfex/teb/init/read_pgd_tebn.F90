@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_READ_PGD_TEB_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_PGD_TEB_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_READ_PGD_TEB_n
 !
 !     #########################################
       SUBROUTINE READ_PGD_TEB_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *READ_PGD_TEB_n* - reads TEB physiographic fields
@@ -56,8 +52,8 @@ USE MODD_TYPE_DATE_SURF
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 !
 USE MODD_TEB_n,          ONLY : XCOVER, XZS,                           &
-                                NROOF_LAYER, NROAD_LAYER, NWALL_LAYER, &
-                                TTIME, LCOVER, LECOCLIMAP
+                                 NROOF_LAYER, NROAD_LAYER, NWALL_LAYER, &
+                                 TTIME, LCOVER, LECOCLIMAP 
 USE MODD_TEB_GRID_n,     ONLY : XLAT, XLON, XMESH_SIZE, CGRID, XGRID_PAR, NDIM
 !
 !
@@ -65,6 +61,9 @@ USE MODI_READ_SURF
 USE MODI_READ_GRID
 USE MODI_READ_LCOVER
 USE MODI_READ_PGD_TEB_PAR_n
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -84,12 +83,12 @@ CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !
 !
 INTEGER :: JCOVER  ! loop counter on cover types
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !* 1D physical dimension
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_PGD_TEB_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_TEB_N:READ_PGD_TEB_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_TOWN'
 CALL GET_TYPE_DIM_n('TOWN  ',NDIM)
 !
@@ -153,9 +152,9 @@ CALL READ_GRID(HPROGRAM,CGRID,XGRID_PAR,XLAT,XLON,XMESH_SIZE,IRESP)
 CALL READ_LECOCLIMAP(HPROGRAM,LECOCLIMAP)
 !
 IF (.NOT. LECOCLIMAP) CALL READ_PGD_TEB_PAR_n(HPROGRAM)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_TEB_N:READ_PGD_TEB_N',1,ZHOOK_HANDLE)
 !
 !
 !------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_PGD_TEB_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PGD_TEB_n

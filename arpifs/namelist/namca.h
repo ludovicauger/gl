@@ -27,9 +27,11 @@
 !***  NDXUNREAL: set X component of unreal wind
 !***  NDYUNREAL: set Y component of unreal wind
 !***  NSPINUP  : set number of spin-up cycles for global pattern
-!***
+!***  LCA_ADVTEST  : switch for advection test (CA only evolved first 5 steps)
+!***  LCA_EXTRACT : switch for extraction of CA fields (to plot output)
 !***---------------------------------------------------------------------
 #endif
 NAMELIST / NAMCA / LCUCONV_CA, LCA_ADVECT, LCA_GLOBAL, LCA_SMOOTH, LCA_TEST, &
  & CA_FORC, CA_WIND, CA_PROB, NFRCASEED, NLIVES, NFERTYRS, RCA_SEEDPROB, &
- & NTESTPROC,NTESTGP,NDXUNREAL,NDYUNREAL,NSPINUP,LCA_RANTROP
+ & NTESTPROC,NTESTGP,NDXUNREAL,NDYUNREAL,NSPINUP,LCA_RANTROP,LCA_ADVTEST, &
+ & LCA_EXTRACT

@@ -1,7 +1,5 @@
 !   ############################
     MODULE MODI_PREP_WATFLUX_SBL
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -20,8 +18,6 @@ END INTERFACE
 END MODULE MODI_PREP_WATFLUX_SBL
 !     #################################################################################
 SUBROUTINE PREP_WATFLUX_SBL()
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_WATFLUX_SBL* - prepares WATFLUX SBL fields
@@ -53,6 +49,9 @@ USE MODD_WATFLUX_SBL_n,   ONLY : NLVL, XZ, XU, XT, XQ, XTKE, XLMO, XP
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -63,6 +62,7 @@ IMPLICIT NONE
 INTEGER :: JLAYER
 !
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZZF ! altitudes at half levels
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
@@ -71,8 +71,7 @@ REAL, DIMENSION(:,:), ALLOCATABLE :: ZZF ! altitudes at half levels
 !*      1.    number of levels (MUST be at least equal to 2)
 !             ----------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_WATFLUX_SBL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_WATFLUX_SBL:PREP_WATFLUX_SBL',0,ZHOOK_HANDLE)
 NLVL = 6
 !NLVL = 13
 !
@@ -153,8 +152,8 @@ XLMO(:) = XUNDEF
 !
 ALLOCATE(XP(NDIM,NLVL))
 XP(:,:) = XUNDEF
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_WATFLUX_SBL:PREP_WATFLUX_SBL',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_WATFLUX_SBL',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_WATFLUX_SBL

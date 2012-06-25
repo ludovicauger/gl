@@ -1,39 +1,32 @@
 !      #############
 MODULE MODI_COTWORES
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      #############
 !
 INTERFACE
 !
-    SUBROUTINE COTWORES(CRESPSL,PTSTEP, PANF, PPSTF, PABC, PPOI, PAN, PPST, PANDAY, &
-               PANFM,PCSP, PTG, PT2, PWG1,                                          &
-               PSW_RAD, PRA, PQA, PQSAT, PLE, PPSNV, PDELTA, PF2,                   &
-               PLAI, PVEG, PRS, PZENITH, PCO2FLUX, PGC, PRHOA,                      &
-               PFZERO, PEPSO, PGAMM, PQDGAMM, PGMES, PQDGMES,                       &
-               PT1GMES, PT2GMES, PAMAX, PQDAMAX, PT1AMAX, PT2AMAX, PIACAN, PRE25,   &
-               PGPP, PRDK)
+SUBROUTINE COTWORES(PTSTEP, PANF, PABC, PPOI, PAN, PANDAY,                     &
+            PANFM, PCSP, PTG,                                                   &
+            PSW_RAD, PRA, PQA, PQSAT, PLE, PPSNV, PDELTA, PF2,                  &
+            PLAI, PRS, PZENITH, PGC, PRHOA,                                     &
+            PFZERO, PEPSO, PGAMM, PQDGAMM, PGMES, PQDGMES,                      &
+            PT1GMES, PT2GMES, PAMAX, PQDAMAX, PT1AMAX, PT2AMAX, PIACAN,         &
+            PGPP, PRESP_LEAF) 
 !
 !
-CHARACTER(LEN=*), INTENT(IN) :: CRESPSL    ! Soil Respiration
-!                                            ! 'DEF' = Norman 1992
-!                                            ! 'PRM' = Rivalland PhD Thesis (2003)
-REAL,              INTENT(IN)  :: PTSTEP     ! time-step
+REAL,              INTENT(IN)  :: PTSTEP     ! time step
 REAL, DIMENSION(:),INTENT(IN)  :: PABC       ! abscissa needed for integration
 !                                            ! of net assimilation and stomatal
 !                                            ! conductance over canopy depth
 REAL, DIMENSION(:),INTENT(IN)  :: PPOI       ! Gaussian weights (as above)
 !
-REAL,DIMENSION(:),INTENT(IN):: PCSP, PTG, PT2, PWG1, PF2, PSW_RAD, PRA
+REAL,DIMENSION(:),INTENT(IN):: PCSP, PTG, PF2, PSW_RAD, PRA
 !                                    PCSP  = atmospheric concentration of CO2
 !                                    PTG   = updated leaf temperature
-!                                    PT2   = root-zone temperature
-!                                    PWG1  = surface soil water content
 !                                    PF2   = normalized soil water stress factor
 !                                    PSW_RAD = incident solar radiation
 !                                    PRA   = aerodynamic resistance
 !
-REAL,DIMENSION(:),INTENT(IN):: PQA, PQSAT, PLE, PPSNV, PDELTA, PLAI, PVEG, PRHOA
+REAL,DIMENSION(:),INTENT(IN):: PQA, PQSAT, PLE, PPSNV, PDELTA, PLAI, PRHOA
 !                                    PQA   = atmospheric mixing ratio
 !                                    PQSAT = surface saturation mixing ratio
 !                                    PLE   = evapotranspiration (kgH2O kgAir-1 m s-1)
@@ -41,7 +34,6 @@ REAL,DIMENSION(:),INTENT(IN):: PQA, PQSAT, PLE, PPSNV, PDELTA, PLAI, PVEG, PRHOA
 !                                    PDELTA= fraction of the foliage covered
 !                                        by intercepted water
 !                                    PLAI  = leaf area index
-!                                    PVEG  = vegetation fraction
 !                                    PRHOA = air density
 !
 REAL,DIMENSION(:),INTENT(IN):: PZENITH
@@ -50,13 +42,13 @@ REAL,DIMENSION(:),INTENT(IN):: PZENITH
 !                                    radiation: for CO2 model.
 !
 REAL,DIMENSION(:),INTENT(IN):: PFZERO, PEPSO, PGAMM, PQDGAMM, PGMES, PGC,           &
-                               PQDGMES, PT1GMES, PT2GMES, PAMAX, PQDAMAX,           &
-                               PT1AMAX, PT2AMAX, PRE25    
+                                PQDGMES, PT1GMES, PT2GMES, PAMAX, PQDAMAX,           &
+                                PT1AMAX, PT2AMAX 
 !                                    PFZERO    = ideal value of F, no photorespiration or 
 !                                                saturation deficit
 !                                    PEPSO     = maximum initial quantum use efficiency 
-!                                                (kgCO2 J-1 PAR m3 kgAir-1)
-!                                    PGAMM     = CO2 conpensation concentration (kgCO2 kgAir-1)
+!                                                (kgCO2 J-1 PAR)
+!                                    PGAMM     = CO2 conpensation concentration (ppmv)
 !                                    PQDGAMM   = Q10 function for CO2 conpensation 
 !                                                concentration
 !                                    PGMES     = mesophyll conductance (m s-1)
@@ -76,26 +68,22 @@ REAL,DIMENSION(:),INTENT(IN):: PFZERO, PEPSO, PGAMM, PQDGAMM, PGMES, PGC,       
 !                                    PT2AMAX   = reference temperature for computing 
 !                                                compensation concentration function for leaf 
 !                                                photosynthetic capacity: maximum temperature
-!                                    PRE25     =Ecosystem respiration parameter (kg/kg.m.s-1)
 !
-REAL,DIMENSION(:),INTENT(INOUT):: PAN, PPST, PANDAY, PRS, PANFM, PGPP, PRDK
+REAL,DIMENSION(:),INTENT(INOUT):: PAN, PANDAY, PRS, PANFM, PGPP
 !                                    PAN   = Net assimilation of CO2
-!                                    PPST  = Photosynthesis
-!                                    PANDAY= Daily Net assimilation of CO2
+!                                    PANDAY= cumulated daily net assimilation of CO2 (kgCO2/m2/day)
 !                                    PRS   = stomatal resistance
 !                                    PANFM = maximum leaf assimilation
 !                                    PGPP  = Gross Primary Production
-!                                    PRDK  = Dark Respiration
 !
-REAL,DIMENSION(:),INTENT(OUT):: PANF,PPSTF
+REAL,DIMENSION(:),INTENT(OUT):: PANF
 !	                             PANF  = total assimilation over canopy
-!	                             PPSTF  = total photosynthesis over canopy
-!
-REAL,DIMENSION(:),INTENT(OUT):: PCO2FLUX
-!	                             PCO2FLUX  = CO2 flux towards atmosphere
 !
 REAL, DIMENSION(:,:), INTENT(OUT) :: PIACAN ! PAR in the canopy at different gauss level
 
+REAL,DIMENSION(:),INTENT(OUT):: PRESP_LEAF
+!	                             PRESP_LEAF = dark respiration over canopy
+!
 END SUBROUTINE COTWORES
 !
 END INTERFACE
@@ -103,15 +91,13 @@ END INTERFACE
 END MODULE MODI_COTWORES
 !
 !     ######spl
-SUBROUTINE COTWORES(CRESPSL,PTSTEP, PANF, PPSTF,PABC, PPOI, PAN, PPST, PANDAY, &
-          PANFM,PCSP, PTG, PT2, PWG1,                                          &
-          PSW_RAD, PRA, PQA, PQSAT, PLE, PPSNV, PDELTA, PF2,                   &
-          PLAI, PVEG, PRS, PZENITH, PCO2FLUX, PGC, PRHOA,                      &
-          PFZERO, PEPSO, PGAMM, PQDGAMM, PGMES, PQDGMES,                       &
-          PT1GMES, PT2GMES, PAMAX, PQDAMAX, PT1AMAX, PT2AMAX, PIACAN, PRE25,   &
-          PGPP, PRDK)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+SUBROUTINE COTWORES(PTSTEP, PANF, PABC, PPOI, PAN, PANDAY,                     &
+           PANFM,PCSP, PTG,                                                     &
+           PSW_RAD, PRA, PQA, PQSAT, PLE, PPSNV, PDELTA, PF2,                   &
+           PLAI, PRS, PZENITH, PGC, PRHOA,                                      &
+           PFZERO, PEPSO, PGAMM, PQDGAMM, PGMES, PQDGMES,                       &
+           PT1GMES, PT2GMES, PAMAX, PQDAMAX, PT1AMAX, PT2AMAX, PIACAN,          &
+           PGPP, PRESP_LEAF) 
 !   #########################################################################
 !
 !!****  *COTWORES*  
@@ -159,11 +145,18 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!                             PAN et PPST in kgCO2 m-2 s-1 to be fully
 !!                              compatible with vegetation growth module (lailoss.f90)
 !!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
+!!      S. Lafont      03/09 : change units of EPSO GAMM ANDAY
+!!      A.L. Gibelin   06/09 : suppress evolution of [CO2] in canopy
+!!      A.L. Gibelin   06/09 : move calculations of some CO2 fluxes
+!!      A.L. Gibelin   06/09 : add RESP_LEAF
+!!      A.L. Gibelin   07/09 : ensure coherence between cotwores and cotworestress
+!!      A.L. Gibelin   07/09 : Suppress PPST and PPSTF as outputs, and diagnose GPP
+!!
 !-------------------------------------------------------------------------------
 !
 !
 USE MODD_CSTS,     ONLY : XMD, XTT, XRHOLW, XLVTT
-USE MODD_CO2V_PAR, ONLY : XPARCF,XRDCF, XRACCF, XCONDCTMIN, XDMAX_AGS
+USE MODD_CO2V_PAR, ONLY : XPARCF, XRDCF, XCONDCTMIN, XDMAX_AGS, XMCO2
 !
 USE MODI_CCETR
 USE MODI_COTWO
@@ -172,31 +165,29 @@ USE MODI_COTWO
 !*       0.     DECLARATIONS
 !               ------------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
 !
 !
-CHARACTER(LEN=*), INTENT(IN) :: CRESPSL    ! Soil Respiration
-!                                            ! 'DEF' = Norman 1992
-!                                            ! 'PRM' = Rivalland PhD Thesis (2003)
-REAL,              INTENT(IN)  :: PTSTEP     ! time-step
+REAL,              INTENT(IN)  :: PTSTEP     ! time step
 REAL, DIMENSION(:),INTENT(IN)  :: PABC       ! abscissa needed for integration
 !                                            ! of net assimilation and stomatal
 !                                            ! conductance over canopy depth
 REAL, DIMENSION(:),INTENT(IN)  :: PPOI       ! Gaussian weights (as above)
 !
-REAL,DIMENSION(:),INTENT(IN):: PCSP, PTG, PT2, PWG1, PF2, PSW_RAD, PRA 
+REAL,DIMENSION(:),INTENT(IN):: PCSP, PTG, PF2, PSW_RAD, PRA 
 !                                    PCSP  = atmospheric concentration of CO2
 !                                    PTG   = updated leaf temperature
-!                                    PT2   = root-zone temperature
-!                                    PWG1  = surface soil water content
 !                                    PF2   = normalized soil water stress factor
 !                                    PSW_RAD = incident solar radiation
 !                                    PRA   = aerodynamic resistance
 !
-REAL,DIMENSION(:),INTENT(IN):: PQA,  PQSAT, PLE, PPSNV, PDELTA, PLAI, PVEG, PRHOA
+REAL,DIMENSION(:),INTENT(IN):: PQA,  PQSAT, PLE, PPSNV, PDELTA, PLAI, PRHOA
 !                                    PQA   = atmospheric mixing ratio
 !                                    PQSAT = surface saturation mixing ratio
 !                                    PLE   = evapotranspiration (kgH2O kgAir-1 m s-1)
@@ -204,7 +195,6 @@ REAL,DIMENSION(:),INTENT(IN):: PQA,  PQSAT, PLE, PPSNV, PDELTA, PLAI, PVEG, PRHO
 !                                    PDELTA= fraction of the foliage covered
 !                                        by intercepted water
 !                                    PLAI  = leaf area index
-!                                    PVEG  = vegetation fraction
 !                                    PRHOA = air density
 !
 REAL,DIMENSION(:),INTENT(IN):: PZENITH
@@ -213,13 +203,13 @@ REAL,DIMENSION(:),INTENT(IN):: PZENITH
 !                                    radiation: for CO2 model.
 !
 REAL,DIMENSION(:),INTENT(IN):: PFZERO, PEPSO, PGAMM, PQDGAMM, PGMES, PGC,           &
-                               PQDGMES, PT1GMES, PT2GMES, PAMAX, PQDAMAX,           &
-                               PT1AMAX, PT2AMAX, PRE25    
+                                PQDGMES, PT1GMES, PT2GMES, PAMAX, PQDAMAX,           &
+                                PT1AMAX, PT2AMAX 
 !                                    PFZERO    = ideal value of F, no photorespiration or 
 !                                                saturation deficit
 !                                    PEPSO     = maximum initial quantum use efficiency 
-!                                                (kgCO2 J-1 PAR m3 kgAir-1)
-!                                    PGAMM     = CO2 conpensation concentration (kgCO2 kgAir-1)
+!                                                (kgCO2 J-1 PAR)
+!                                    PGAMM     = CO2 conpensation concentration (ppmv)
 !                                    PQDGAMM   = Q10 function for CO2 conpensation 
 !                                                concentration
 !                                    PGMES     = mesophyll conductance (m s-1)
@@ -239,25 +229,21 @@ REAL,DIMENSION(:),INTENT(IN):: PFZERO, PEPSO, PGAMM, PQDGAMM, PGMES, PGC,       
 !                                    PT2AMAX   = reference temperature for computing 
 !                                                compensation concentration function for leaf 
 !                                                photosynthetic capacity: maximum temperature
-!                                    PRE25     =Ecosystem respiration parameter (kg/kg.m.s-1)
 !
-REAL,DIMENSION(:),INTENT(INOUT):: PAN, PPST, PANDAY, PRS, PANFM, PGPP, PRDK
+REAL,DIMENSION(:),INTENT(INOUT):: PAN, PANDAY, PRS, PANFM, PGPP
 !                                    PAN   = Net assimilation of CO2
-!                                    PPST  = Photosynthesis
-!                                    PANDAY= Daily Net assimilation of CO2
+!                                    PANDAY= cumulated daily net assimilation of CO2 (kgCO2/m2/day)
 !                                    PRS   = stomatal resistance
 !                                    PANFM = maximum leaf assimilation
 !                                    PGPP  = Gross Primary Production
-!                                    PRDK  = Dark Respiration
 !
-REAL,DIMENSION(:),INTENT(OUT):: PANF,PPSTF
+REAL,DIMENSION(:),INTENT(OUT):: PANF
 !	                             PANF  = total assimilation over canopy
-!	                             PPSTF  = total photosynthesis over canopy
-!
-REAL,DIMENSION(:),INTENT(OUT):: PCO2FLUX
-!	                             PCO2FLUX  = CO2 flux towards atmosphere
 !
 REAL, DIMENSION(:,:), INTENT(OUT) :: PIACAN ! PAR in the canopy at different gauss level
+!
+REAL,DIMENSION(:),INTENT(OUT):: PRESP_LEAF
+!	                             PRESP_LEAF = dark respiration over canopy
 !
 !*      0.2    declarations of local variables
 !
@@ -268,36 +254,33 @@ REAL, PARAMETER                :: ZRS_MIN     = 1.E-4 ! minimum canopy resistanc
 !
 INTEGER                     :: JINT ! index for loops
 !
-REAL, DIMENSION(SIZE(PLAI)) :: ZGAMMT, ZDSP, ZCSP, ZANMAX, ZGMEST, ZDMAX
+REAL, DIMENSION(SIZE(PLAI)) :: ZGAMMT, ZDSP, ZANMAX, ZGMEST, ZDMAX
 !                                  ZGAMMT  = compensation point  
-!	                               ZDSP    = saturation deficit of atmosphere 
+!	                           ZDSP    = saturation deficit of atmosphere 
 !                                            verses the leaf surface (with correction)
-!                                  ZCSP    = aerodynamic resistance for CO2
 !
 !
-REAL, DIMENSION(SIZE(PLAI)) :: ZIA, ZTSPC, ZT2, ZXMUS, ZTAN, ZTPST, ZTGS,    &
-                               ZXIA, ZAN0, ZPST0, ZGS0, ZXTGS
+REAL, DIMENSION(SIZE(PLAI)) :: ZIA, ZTSPC, ZXMUS, ZTAN, ZTGS,    &
+                                ZXIA, ZAN0, ZGS0, ZXTGS, ZRDK 
 !	                                    ZIA   = absorbed PAR
 !                                           ZTSPC = temperature conversion (K to C) 
-!                                           ZT2 = temperature conversion (K to C) 
 !                                           ZXMUS = cosine of solar zenith angle
 !                                           ZTAN  = sum for integrated net assimilation 
-!                                           ZTPST = sum for integrated photosynthesis
 !                                           ZTGS  = sum for integrated leaf conductance
 !                                           ZXIA  = incident radiation after diffusion
 !                                           ZAN0  = net asimilation at each interval
 !                                                   in the canopy
-!                                           ZPST0 = Photosynthesis at each interval
 !                                                   in the canopy
 !                                           ZGS0  = leaf conductance at each interval
 !                                                   in the canopy        
 !                                           ZXTGS = total canopy conductance
+!                                           ZRDK = dark respiration
 !
-REAL, DIMENSION(SIZE(PLAI)) :: ZRSOIL
-!                                           ZRSOIL = soil CO2 respiration
-!
+REAL, DIMENSION(SIZE(PLAI)) :: ZCONVE1, ZEPSO
+!                                           ZEPSO conversion of PEPSO in kgCO2/kgair m/s
 !
 REAL ZABC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                                           ZABC    = abscissa needed for integration
 !                                                     of net assimilation and stomatal 
 !                                                     conductance over canopy depth 
@@ -305,91 +288,54 @@ REAL ZABC
 !-------------------------------------------------------------------------------
 !
 ! STOMATAL RESISTANCE: ENTRY VARIABLES TO CO2 ROUTINE:
-!   CS        = CO2 concentration (ppm) cs
-!   DSP       = specific humidity deficit (g kg-1) ds
+!   CS        = CO2 concentration (kgCO2 kgair-1) cs
+!   DSP       = specific humidity deficit (kgH2O kgair-1) ds
 !   TSM       = surface temperature (C) ts
 !   RG        = global radiation (W m-2) rg
 !
-! Initialization for current time step:
-!
-!
-!
+! initialisation: convert from ppm to mg/m-3
+
+IF (LHOOK) CALL DR_HOOK('MODI_COTWORES:COTWORES',0,ZHOOK_HANDLE)
+ZCONVE1(:) = XMCO2*PRHOA(:)/XMD
 !
 ! initialisation: convert from K to C
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('COTWORES',0,ZHOOK_HANDLE)
 ZTSPC(:)   = PTG(:) - XTT               
-ZT2(:)   = PT2(:) - XTT               
 !
 ! absorbed PAR
 !
 ZIA(:)     = PSW_RAD(:)*XPARCF               
 !
-! End of initialization block.
-!
+
 !    See (Varlet-Granchet C., M. Chartier, G. Gosse,  and R. Bonhomme, 1981: 
 !    Rayonnement utilise pour la photosynthese des vegetaux en
 !    conditions naturelles: caracterisation et variations. 
 !    Oecol. Plant. 2(16), 189-202.)
 !
 !
-! compensation point: temperature response
+! compensation point (ppm): temperature response
 !
 ZGAMMT(:) = PGAMM(:)*PQDGAMM(:)**(0.1*(ZTSPC(:)-25.0))
 !
 ! specific humidity deficit (kg kg-1)
 !
 ZDSP(:)   = MAX( 0.0, PQSAT(:) - PQA(:) - PLE(:)*PRA(:)/(PRHOA*XLVTT) )
-!
-! soil respiration for CO2 (from Norman et al 1992) 
-!
-IF(CRESPSL=='DEF') THEN
 
-ZRSOIL(:) = 3.667E-8*(13.5+5.4*PLAI(:))*PWG1(:) * 2.**(0.1*(ZT2(:)-25.0))
-!
-ELSEIF(CRESPSL=='PRM') THEN
-
-
-!
-! soil respiration Simple calibration on Bray Forest with Q10 (=2) model: for all
-! ecosystem : Rvegetation + Rsoil
-!ZRSOIL(:) = 1.412E-7*2.**(0.1*(ZTSPC(:)-25.0))
-!ZRSOIL(:) = 3.225E-6*2.2**(0.1*(ZTSPC(:)-25.0))
-!ZRSOIL(:) = 3.0E-7*2.**(0.1*(ZTSPC(:)-25.0))
-!ZRSOIL(:) = 4.0E-7*2.**(0.1*(ZTSPC(:)-25.0))
-!
-!Valeur de RE25 These V. RIVALLAND = 0.388mg/s = 3.2E-7 kg/kg.m.s-1
-
-!ZRSOIL(:) = 2.5E-7*2.**(0.1*(ZTSPC(:)-25.0))
-
-ZRSOIL(:) = PRE25(:)*2.**(0.1*(ZT2(:)-25.0))
-!
-END IF  
-
-! aerodynamic resistance for CO2
-!
-ZCSP(:)    =  PCSP(:)-                      &
-                 PRA(:)*XRACCF*(PAN(:)-ZRSOIL(:))
-! Avoid irrealistic concentrations due to high values of aerodynamic resistance   
-ZCSP(:)    =  MIN(ZCSP(:),4*PCSP(:))
-!
-! CO2 flux towards atmosphere
-!
 ! cosine of solar zenith angle 
 !
-ZXMUS(:) = MAX(COS(PZENITH),0.01)
+ZXMUS(:) = MAX(COS(PZENITH(:)),0.01)
 !
 !
 ! Compute temperature response functions:
 !
+! kg/m2/s
 ZANMAX(:) = ( PAMAX(:)*PQDAMAX(:)**(0.1*(ZTSPC(:)-25.0)) )    &
-               /( (1.0+EXP(0.3*(PT1AMAX(:)-ZTSPC(:))))*       &
-                  (1.0+EXP(0.3*(ZTSPC(:)-PT2AMAX(:)))) )
-!
+                /( (1.0+EXP(0.3*(PT1AMAX(:)-ZTSPC(:))))*       &
+                   (1.0+EXP(0.3*(ZTSPC(:)-PT2AMAX(:)))) ) 
+! m/s
 ZGMEST(:) = ( PGMES(:)*PQDGMES(:)**(0.1*(ZTSPC(:)-25.0)) )    &
-             /( (1.0+EXP(0.3*(PT1GMES(:)-ZTSPC(:))))*               &
-                (1.0+EXP(0.3*(ZTSPC(:)-PT2GMES(:)))) )
+              /( (1.0+EXP(0.3*(PT1GMES(:)-ZTSPC(:))))*               &
+                 (1.0+EXP(0.3*(ZTSPC(:)-PT2GMES(:)))) ) 
 !
 ! Add soil moisture stress effect to leaf conductance:
 !
@@ -400,8 +346,14 @@ ZGMEST(:) = ZGMEST(:)*PF2(:)
 ! are used to approximate the integral.
 !
 ZTAN(:) = 0.0
-ZTPST(:) = 0.0
 ZTGS(:) = 0.0
+!
+! Unit conversion
+! ZANMAX and ZEPSO from kgCO2/m2/s to kgCO2/kgair m/s by dividing by RHOA (kgair/m3)
+! ZGAMMT from ppm to kgCO2/kgair
+ZANMAX(:)=ZANMAX(:)/PRHOA(:)
+ZEPSO(:)=PEPSO(:)/PRHOA(:)
+ZGAMMT(:)=ZGAMMT(:)*XMCO2/XMD*1e-6
 !
 DO JINT = 1, SIZE(PABC)
 !
@@ -413,19 +365,18 @@ DO JINT = 1, SIZE(PABC)
 !
 !  PAR at different Gauss  level in micmolphot/m2/s
 !
-   PIACAN(:,JINT)= ZXIA(:) 
+   PIACAN(:,JINT)= ZXIA(:)
 !
 !  Compute conductance and assimilation of CO2: 
 !
    ZDMAX = XDMAX_AGS
 !
-   CALL COTWO(ZAN0,ZPST0,ZGS0,PGC,ZCSP,        &
-              ZDSP,ZDMAX,ZXIA,PF2,ZGAMMT,      &
-              PFZERO, ZGMEST, PEPSO, ZANMAX,   &
-              PGPP, PRDK   )
+   CALL COTWO(ZAN0, ZGS0, PGC, PCSP,                         &
+               ZDSP, ZDMAX, ZXIA, PF2, ZGAMMT,                &
+               PFZERO, ZGMEST, ZEPSO, ZANMAX, ZRDK            ) 
 !
+! kgCO2/kgair m/s
   ZTAN(:) = ZTAN(:) + ZAN0(:)*PPOI(JINT) 
-  ZTPST(:) = ZTPST(:) + ZPST0(:)*PPOI(JINT) 
   ZTGS(:) = ZTGS(:) + ZGS0(:)*PPOI(JINT) 
 
 END DO
@@ -436,22 +387,22 @@ END DO
 !
 PANF(:)= ZTAN(:)
 !
-!
-! Total photosynthesis
-!
-PPSTF(:)= ZTPST(:)
-!
 ! Net assimilation over canopy
 !
 PAN(:) = (1.0-PDELTA(:))*(1.0-PPSNV(:))*PANF(:)*PLAI(:)
 !
-! Net photosynthesis over canopy
+! Dark respiration over canopy (does not depend on radiation, 
+! no need to integrate over vertical dimension)
 !
-PPST(:) = (1.0-PDELTA(:))*(1.0-PPSNV(:))*PPSTF(:)*PLAI(:)
+PRESP_LEAF(:) = (1.0-PDELTA(:))*(1.0-PPSNV(:))*ZRDK(:)*PLAI(:)
 !
-! Daily Net assimilation over canopy (kgCO2 kgAir-1 m)
+! Gross primary production over canopy
 !
-PANDAY(:) = PANDAY(:) + PAN(:) * PTSTEP
+PGPP(:) = PAN(:) + PRESP_LEAF(:)
+!
+! Daily Net assimilation over canopy (kgCO2/m2/s)
+!
+PANDAY(:) = PANDAY(:) + PAN(:) * PTSTEP * PRHOA(:)
 !
 ! Adjust maximum leaf assimilation:
 !
@@ -465,14 +416,6 @@ ZXTGS(:) = ZTGS(:)*PLAI(:)
 !
 PRS(:) = MIN( 1.0/(ZXTGS(:)+ZDENOM_MIN), ZRS_MAX)
 PRS(:) = MAX( PRS(:), ZRS_MIN)
+IF (LHOOK) CALL DR_HOOK('MODI_COTWORES:COTWORES',1,ZHOOK_HANDLE)
 !
-! CO2 flux towards atmosphere
-!
-IF(CRESPSL=='DEF') THEN
-   PCO2FLUX(:) = ZRSOIL(:) - PVEG(:) * PAN(:)
-ELSEIF(CRESPSL=='PRM') THEN
-   PCO2FLUX(:) = ZRSOIL(:) - PVEG(:) * PPST(:)
-ENDIF        
-!
-IF (LHOOK) CALL DR_HOOK('COTWORES',1,ZHOOK_HANDLE)
 END SUBROUTINE COTWORES

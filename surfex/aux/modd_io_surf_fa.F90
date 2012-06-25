@@ -35,15 +35,15 @@ INTEGER                 :: NUNIT_FA =19   ! logical unit of surface file (FA par
 INTEGER                 :: NLUOUT         ! logical unit of output file
 INTEGER                 :: IVERBFA=0      ! amount of message from FA lib 
 !
-LOGICAL, SAVE           :: LNOCOMPRESS=.TRUE.      
+LOGICAL, SAVE           :: LNOCOMPRESS=.FALSE.      
 !      
 INTEGER, DIMENSION(:), POINTER :: NMASK     ! 1D mask to read only interesting
 CHARACTER(LEN=6)               :: CMASK     ! surface mask type
 INTEGER                        :: NFULL     ! total number of points of surface
 INTEGER                        :: NFULL_EXT ! total number of points including the extension zone (ALADIN)
 INTEGER                        :: NDGL,NDLON,NDLUX,NDGUX        ! dimensions of ALADIN domain
-REAL                           :: PERPK,PEBETA,PELON0,PELAT0, & ! grid projection parameters
-                                  PEDELX,PEDELY,PELON1,PELAT1   ! for the ALADIN domain
+REAL                           :: PERPK,PEBETA,PELON0,PELAT0,  &! grid projection parameters
+                                   PEDELX,PEDELY,PELON1,PELAT1   ! for the ALADIN domain 
 !
 LOGICAL                 :: LOPEN   ! flag to know if the file has been openned during the surface call
 CHARACTER(LEN=6), SAVE  :: CDNOMC ='header'     ! Name of the header

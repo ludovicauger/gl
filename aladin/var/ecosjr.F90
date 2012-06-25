@@ -31,22 +31,15 @@ SUBROUTINE ECOSJR
 
 !     Author.
 !     -------
-!         Liviu DRAGULANESCU  (based on COSJR of Arpege)
+!      Liviu DRAGULANESCU  (based on COSJR of Arpege)
+!      Original : 97-05-08
 
 !     Modifications.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!                   Original : 97-05-08
-!       Modified M.Janiskova : 97-06-24 Adapted for message passing
-!       Modified : 98-11-21 R. El Khatib set BACK NCPLM, NPME as global adresses
-!       Modified : 98-11-19 C.F.+C.S.+M.S. add missing SP5VB and SP7VB
-!       Modified : 99-06-21 C. Fischer update for cy21t2
-!       Modified : 99-11-05 C. Fischer phase with CY21T2_r5
-!       Modified : 00-04-06 C. Soci phase with CY22T1_r2
-!       02-04-23 : C. Fischer phase with cy25
-!       03-04-08 : C. Fischer phase with cy26
-!        V. Guidard    01-Apr-2004 bugfix on FUVB
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      02-04-23 : C. Fischer phase with cy25
+!      03-04-08 : C. Fischer phase with cy26
+!      V. Guidard    01-Apr-2004 bugfix on FUVB
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

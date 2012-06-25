@@ -14,12 +14,7 @@ SUBROUTINE PPT2M(&
 
 !**   INTERFACE
 !     ---------
-!       *CALL* *PPT2M(
-!     C               KPROMA,KIDIA,KFDIA,NFLEVG,
-!     I               ZQF5(1,NFLEVG),ZAPHI(1,NFLEVG),
-!     I               PCPTGZ,PCPTS,
-!     I               ZRI,ZBN,ZBH,
-!     O               PT2M)
+!       *CALL* *PPT2M(...)*
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
@@ -53,14 +48,12 @@ SUBROUTINE PPT2M(&
 
 !     AUTHOR.
 !     -------
-!        CARLA CARDINALI *ECMWF*
+!      CARLA CARDINALI *ECMWF*
+!      ORIGINAL   : 92-05-22
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL   : 92-05-22
-!        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
-!        E. Andersson 97-04-10  Change back from 15m to 2m.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -83,8 +76,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRI(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBN(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBH(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PT2M(KPROMA) 
-INTEGER(KIND=JPIM) :: JL
 
+INTEGER(KIND=JPIM) :: JL
 REAL(KIND=JPRB) :: ZCBN, ZCBS, ZCBU, ZH2M, ZRAT, ZRED
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

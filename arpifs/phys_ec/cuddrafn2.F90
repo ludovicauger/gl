@@ -13,8 +13,6 @@ SUBROUTINE CUDDRAFN2 &
 !          CUMULUS DOWNDRAFTS, PROFILES OF T,Q,U AND V VALUES,
 !          AND PROFILE OF Md(Z)/Md(LFS).
 
-!          M.TIEDTKE         E.C.M.W.F.    12/86 MODIF. 12/89
-
 !          PURPOSE.
 !          --------
 !          TO PRODUCE CUMULUS DOWNDRAFTS FOR THE
@@ -88,16 +86,17 @@ SUBROUTINE CUDDRAFN2 &
 !    ---------
 !    *CUADJTQ* FOR CALCULATING WET BULB T AND Q AT LFS
 
+!    AUTHOR.
+!    -------
+!     M.TIEDTKE         E.C.M.W.F.    12/86 MODIF. 12/89
+
 !    MODIFICATIONS
 !    -------------
-!      92-09-21 : Update to Cy44      J.-J. MORCRETTE
-!      99-06-04 : Optimisation        D.SALMOND 
-!      M.Hamrud     01-Oct-2003 CY28 Cleaning
-!      P. Lopez    11-01-2007  Added switch LDRAIN (1D-Var rain)
-!      P. Lopez    20-06-2007  Bug correction in latent heat ZOELHM
-!      P. Lopez    04-09-2007  Revision to improve match to Tiedtke scheme
-!      A. Geer     01-10-2008  LDRAIN1D name change to reflect usage
-
+!     M.Hamrud     01-Oct-2003 CY28 Cleaning
+!     P. Lopez    11-01-2007  Added switch LDRAIN (1D-Var rain)
+!     P. Lopez    20-06-2007  Bug correction in latent heat ZOELHM
+!     P. Lopez    04-09-2007  Revision to improve match to Tiedtke scheme
+!     A. Geer     01-10-2008  LDRAIN1D name change to reflect usage
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -143,7 +142,6 @@ LOGICAL           ,INTENT(INOUT) :: LDDRAF(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFDDE_RATE(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PERATED(KLON,KLEV)
 
-! local arrays 
 INTEGER(KIND=JPIM) :: IKHSMIN(KLON)
 
 REAL(KIND=JPRB) :: ZTENWB(KLON,KLEV),   ZQENWB(KLON,KLEV),&

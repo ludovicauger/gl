@@ -71,7 +71,7 @@ CACTION = HACTION
 !
 !*           initialisation of array dimensions
 ! 
-IF (CMODE/='PRE   ') CALL WHICHPROC(MYPROC)
+!CALL WHICHPROC(MYPROC)
 !
 !*           initialisation 1D physical dimension and mask
 ! 

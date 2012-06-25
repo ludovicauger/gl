@@ -1,29 +1,36 @@
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
 !################
 MODULE MODE_COVER
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################
 !
 USE MODD_TYPE_DATE_SURF
 !
 USE MODD_DATA_COVER,     ONLY : XDATA_TOWN, XDATA_NATURE, XDATA_SEA, XDATA_WATER, &
-                                XDATA_LAI, XDATA_VEGTYPE, XDATA_H_TREE,           &
-                                XDATA_GROUND_DEPTH, XDATA_ROOT_DEPTH,             &
-                                XDATA_Z0_TOWN, XDATA_Z0H_TOWN, XDATA_ALB_ROOF,    &
-                                XDATA_EMIS_ROOF, XDATA_HC_ROOF, XDATA_TC_ROOF,    &
-                                XDATA_D_ROOF, XDATA_ALB_ROAD, XDATA_EMIS_ROAD,    &
-                                XDATA_HC_ROAD, XDATA_TC_ROAD, XDATA_D_ROAD,       &
-                                XDATA_ALB_WALL, XDATA_EMIS_WALL, XDATA_HC_WALL,   &
-                                XDATA_TC_WALL, XDATA_D_WALL, XDATA_BLD_HEIGHT,    &
-                                XDATA_WALL_O_HOR, XDATA_BLD, XDATA_CAN_HW_RATIO,  &
-                                XDATA_H_TRAFFIC, XDATA_LE_TRAFFIC,                &
-                                XDATA_H_INDUSTRY, XDATA_LE_INDUSTRY,              &
-                                TDATA_SEED, TDATA_REAP, XDATA_WATSUP, XDATA_IRRIG
+                                 XDATA_LAI, XDATA_VEGTYPE, XDATA_H_TREE,           &
+                                 XDATA_GROUND_DEPTH, XDATA_ROOT_DEPTH,             &
+                                 XDATA_Z0_TOWN, XDATA_Z0H_TOWN, XDATA_ALB_ROOF,    &
+                                 XDATA_EMIS_ROOF, XDATA_HC_ROOF, XDATA_TC_ROOF,    &
+                                 XDATA_D_ROOF, XDATA_ALB_ROAD, XDATA_EMIS_ROAD,    &
+                                 XDATA_HC_ROAD, XDATA_TC_ROAD, XDATA_D_ROAD,       &
+                                 XDATA_ALB_WALL, XDATA_EMIS_WALL, XDATA_HC_WALL,   &
+                                 XDATA_TC_WALL, XDATA_D_WALL, XDATA_BLD_HEIGHT,    &
+                                 XDATA_WALL_O_HOR, XDATA_BLD, XDATA_CAN_HW_RATIO,  &
+                                 XDATA_GARDEN,                                     &
+                                 XDATA_H_TRAFFIC, XDATA_LE_TRAFFIC,                &
+                                 XDATA_H_INDUSTRY, XDATA_LE_INDUSTRY,              &
+                                 TDATA_SEED, TDATA_REAP, XDATA_WATSUP, XDATA_IRRIG 
 
 USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW, NVT_PARK, &
-                                NVT_TREE, NVT_CONI, NVT_EVER, NVT_C3, &
-                                NVT_C4, NVT_IRR, NVT_GRAS, NVT_TROG,  &
-                                NBARE_SOIL, NROCK, NSEA, NWATER
+                                 NVT_TREE, NVT_CONI, NVT_EVER, NVT_C3, &
+                                 NVT_C4, NVT_IRR, NVT_GRAS, NVT_TROG,  &
+                                 NBARE_SOIL, NROCK, NSEA, NWATER,      &
+                                 NPERMSNOW 
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -62,6 +69,7 @@ CONTAINS
 !!
 !!    Original    05/01/2000
 !!    (B. Decharme) Add free water bodies indexes
+!!    (B. Decharme) Add permanent snow indexes and 2 dim for sea
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -77,11 +85,11 @@ CONTAINS
 !            ------------------------------
 !
 INTEGER, PARAMETER :: ICOVER = 1                 ! class index
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
   IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER001_SEA',0,ZHOOK_HANDLE)
-  NSEA = ICOVER
+  NSEA(1) = ICOVER
 !-------------------------------------------------------------------------------
 !
 !*    1.1    artificial surfaces fraction
@@ -109,13 +117,17 @@ INTEGER, PARAMETER :: ICOVER = 1                 ! class index
 !            --------------------
 !
   XDATA_SEA  (ICOVER) =  1.
+  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER001_SEA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER001_SEA',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER001_SEA
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER002_INLAND_WATERS
 !     #################################
 !
@@ -166,11 +178,11 @@ END SUBROUTINE COVER001_SEA
 !            ------------------------------
 !
 INTEGER, PARAMETER :: ICOVER = 2                 ! class index
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
   IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER002_INLAND_WATERS',0,ZHOOK_HANDLE)
-  NWATER = ICOVER
+  NWATER(1) = ICOVER
 !-------------------------------------------------------------------------------
 !
 !*    1.1    artificial surfaces fraction
@@ -198,13 +210,17 @@ INTEGER, PARAMETER :: ICOVER = 2                 ! class index
 !            --------------------
 !
   XDATA_SEA  (ICOVER) =  0.
+  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER002_INLAND_WATERS',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER002_INLAND_WATERS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER002_INLAND_WATERS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER003_RIVERS
 !     #################################
 !
@@ -255,14 +271,18 @@ END SUBROUTINE COVER002_INLAND_WATERS
 !            ------------------------------
 !
 INTEGER, PARAMETER :: ICOVER = 3                 ! class index
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
+!-------------------------------------------------------------------------------
+  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER003_RIVERS',0,ZHOOK_HANDLE)
+  NWATER(2) = ICOVER
+!-------------------------------------------------------------------------------
 !
 !-------------------------------------------------------------------------------
 !
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER003_RIVERS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -285,13 +305,17 @@ INTEGER, PARAMETER :: ICOVER = 3                 ! class index
 !            --------------------
 !
   XDATA_SEA  (ICOVER) =  0.
+  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER003_RIVERS',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER003_RIVERS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER003_RIVERS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER004_BARE_LAND
 !     #############################
 !
@@ -340,9 +364,9 @@ END SUBROUTINE COVER003_RIVERS
 !            ------------------------------
 !
 INTEGER, PARAMETER :: ICOVER = 4                 ! class index
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
   IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER004_BARE_LAND',0,ZHOOK_HANDLE)
   NBARE_SOIL = ICOVER
 !-------------------------------------------------------------------------------
@@ -381,9 +405,9 @@ INTEGER, PARAMETER :: ICOVER = 4                 ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -406,13 +430,17 @@ INTEGER, PARAMETER :: ICOVER = 4                 ! class index
   XDATA_ROOT_DEPTH  (ICOVER,NVT_NO  ) = 0.5
 !
   XDATA_GROUND_DEPTH(ICOVER,NVT_NO  ) = 1.
+  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER004_BARE_LAND',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER004_BARE_LAND',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER004_BARE_LAND
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER005_ROCKS
 !     #########################
 !
@@ -461,10 +489,10 @@ END SUBROUTINE COVER004_BARE_LAND
 !            ------------------------------
 !
 INTEGER, PARAMETER :: ICOVER = 5                 ! class index
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !-------------------------------------------------------------------------------
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
   IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER005_ROCKS',0,ZHOOK_HANDLE)
   NROCK = ICOVER
 !-------------------------------------------------------------------------------
@@ -502,9 +530,9 @@ INTEGER, PARAMETER :: ICOVER = 5                 ! class index
 !            ---------------
 !
   XDATA_LAI (ICOVER,:,NVT_ROCK) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -528,13 +556,17 @@ INTEGER, PARAMETER :: ICOVER = 5                 ! class index
   XDATA_ROOT_DEPTH  (ICOVER,NVT_ROCK) = 0.2
 !
   XDATA_GROUND_DEPTH(ICOVER,NVT_ROCK) = 0.2
+  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER005_ROCKS',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER005_ROCKS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER005_ROCKS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER006_PERMANENT_SNOW
 !     ##################################
 !
@@ -583,15 +615,16 @@ END SUBROUTINE COVER005_ROCKS
 !            ------------------------------
 !
 INTEGER, PARAMETER :: ICOVER = 6                 ! class index
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
-!
+!-------------------------------------------------------------------------------
+  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER006_PERMANENT_SNOW',0,ZHOOK_HANDLE)
+  NPERMSNOW=ICOVER
 !-------------------------------------------------------------------------------
 !
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER006_PERMANENT_SNOW',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -622,9 +655,9 @@ INTEGER, PARAMETER :: ICOVER = 6                 ! class index
 !            ---------------
 !
   XDATA_LAI (ICOVER,:,NVT_SNOW) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -648,13 +681,17 @@ INTEGER, PARAMETER :: ICOVER = 6                 ! class index
   XDATA_ROOT_DEPTH  (ICOVER,NVT_SNOW) = 0.2
 !
   XDATA_GROUND_DEPTH(ICOVER,NVT_SNOW) = 0.2
+  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER006_PERMANENT_SNOW',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER006_PERMANENT_SNOW',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER006_PERMANENT_SNOW
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER007_URBAN
 !     #########################
 !
@@ -710,16 +747,14 @@ INTEGER, PARAMETER :: ICOVER = 7                 ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER007_URBAN',0,ZHOOK_HANDLE)
-  XDATA_TOWN   (ICOVER) =   0.6
+  XDATA_TOWN   (ICOVER) =   1.
 !
 !-------------------------------------------------------------------------------
 !
 !*    1.2    natural and cultivated surfaces fraction
 !            ----------------------------------------
 !
-  XDATA_NATURE (ICOVER) =   0.4
+  XDATA_NATURE (ICOVER) =   0.
 !
 !-------------------------------------------------------------------------------
 !
@@ -742,13 +777,13 @@ INTEGER, PARAMETER :: ICOVER = 7                 ! class index
 !            ---------------
 !
   XDATA_LAI (ICOVER,:,NVT_PARK) = (/ 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, &
-                                     1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, &
-                                     1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, &
-                                     1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5  /)
+                                      1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, &
+                                      1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, &
+                                      1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5  /) 
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0  /)
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -929,14 +964,14 @@ INTEGER, PARAMETER :: ICOVER = 7                 ! class index
 !*    3.9    building shape
 !            --------------
 !
-  XDATA_WALL_O_HOR(ICOVER) = 0.5
+  XDATA_WALL_O_HOR(ICOVER) = 0.3
 !
 !-------------------------------------------------------------------------------
 !
 !*    3.1   building fraction
 !            -----------------
 !
-  XDATA_BLD(ICOVER) =  0.5
+  XDATA_BLD(ICOVER) =  0.3
 !
 !-------------------------------------------------------------------------------
 !
@@ -944,6 +979,13 @@ INTEGER, PARAMETER :: ICOVER = 7                 ! class index
 !            ------------
 !
   XDATA_CAN_HW_RATIO(ICOVER) = 0.5 * XDATA_WALL_O_HOR(ICOVER) / (1.-XDATA_BLD (ICOVER))
+!
+!-------------------------------------------------------------------------------
+!
+!*    3.12  garden fraction
+!            --------------
+!
+  XDATA_GARDEN(ICOVER) = 0.4
 !
 !-------------------------------------------------------------------------------
 !
@@ -961,9 +1003,12 @@ INTEGER, PARAMETER :: ICOVER = 7                 ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER007_URBAN',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER007_URBAN
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER008_TROPICAL_UNDEFINED
 !     ######################################
 !
@@ -1020,8 +1065,6 @@ INTEGER, PARAMETER :: ICOVER = 8                 ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER008_TROPICAL_UNDEFINED',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -1052,14 +1095,14 @@ INTEGER, PARAMETER :: ICOVER = 8                 ! class index
 !            ---------------
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
-                                     1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
-                                     1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
-                                     1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0  /)
+                                      1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
+                                      1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
+                                      1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0  /)
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -1093,9 +1136,12 @@ INTEGER, PARAMETER :: ICOVER = 8                 ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER008_TROPICAL_UNDEFINED',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER008_TROPICAL_UNDEFINED
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER009_SUBPOLAR_UNDEFINED
 !     ######################################
 !
@@ -1152,8 +1198,6 @@ INTEGER, PARAMETER :: ICOVER = 9                 ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER009_SUBPOLAR_UNDEFINED',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -1184,13 +1228,13 @@ INTEGER, PARAMETER :: ICOVER = 9                 ! class index
 !            ---------------
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0  /)
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0  /) 
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -1223,9 +1267,12 @@ INTEGER, PARAMETER :: ICOVER = 9                 ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER009_SUBPOLAR_UNDEFINED',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER009_SUBPOLAR_UNDEFINED
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER010_PATAGONIA_CF
 !     ###############################################
 !
@@ -1282,8 +1329,6 @@ INTEGER, PARAMETER :: ICOVER = 10                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER010_PATAGONIA_CF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -1314,9 +1359,9 @@ INTEGER, PARAMETER :: ICOVER = 10                ! class index
 !            ---------------
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 4.9, 5.0, 4.9, 4.9, 4.8, 4.6, 4.5, 4.3, 3.7, &
-                                     3.0, 2.4, 2.3, 2.1, 2.0, 2.0, 2.1, 2.1, 2.2, &
-                                     2.3, 2.4, 2.5, 2.7, 2.8, 2.9, 3.1, 3.2, 3.3, &
-                                     3.4, 3.5, 3.8, 4.0, 4.3, 4.4, 4.5, 4.6, 4.7  /)
+                                      3.0, 2.4, 2.3, 2.1, 2.0, 2.0, 2.1, 2.1, 2.2, &
+                                      2.3, 2.4, 2.5, 2.7, 2.8, 2.9, 3.1, 3.2, 3.3, &
+                                      3.4, 3.5, 3.8, 4.0, 4.3, 4.4, 4.5, 4.6, 4.7  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -1345,9 +1390,12 @@ INTEGER, PARAMETER :: ICOVER = 10                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER010_PATAGONIA_CF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER010_PATAGONIA_CF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER011_TAIGA
 !     ###############################################
 !
@@ -1404,8 +1452,6 @@ INTEGER, PARAMETER :: ICOVER = 11                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER011_TAIGA',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -1437,9 +1483,9 @@ INTEGER, PARAMETER :: ICOVER = 11                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 2.0, 2.0, 2.1, 2.2, 2.3, 2.3, 2.4, 2.4, 2.4, &
-                                     2.4, 2.4, 2.9, 3.3, 3.8, 4.1, 4.3, 4.6, 4.7, &
-                                     4.9, 5.0, 4.8, 4.7, 4.5, 4.4, 4.2, 4.1, 3.8, &
-                                     3.5, 3.2, 2.9, 2.5, 2.2, 2.2, 2.1, 2.1, 2.1  /)
+                                      2.4, 2.4, 2.9, 3.3, 3.8, 4.1, 4.3, 4.6, 4.7, &
+                                      4.9, 5.0, 4.8, 4.7, 4.5, 4.4, 4.2, 4.1, 3.8, &
+                                      3.5, 3.2, 2.9, 2.5, 2.2, 2.2, 2.1, 2.1, 2.1  /) 
 !
 !
 !
@@ -1469,7 +1515,6 @@ INTEGER, PARAMETER :: ICOVER = 11                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER011_TAIGA',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER011_TAIGA
 !     ######spl
       SUBROUTINE  COVER012_CHINESE_CF
@@ -1528,8 +1573,6 @@ INTEGER, PARAMETER :: ICOVER = 12                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER012_CHINESE_CF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -1561,9 +1604,9 @@ INTEGER, PARAMETER :: ICOVER = 12                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 4.2, 4.1, 4.1, 4.0, 4.0, 4.0, 4.1, 4.1, 4.1, &
-                                     4.0, 4.0, 4.1, 4.1, 4.2, 4.3, 4.4, 4.5, 4.5, &
-                                     4.6, 4.6, 4.7, 4.8, 4.9, 4.9, 5.0, 5.0, 5.0, &
-                                     4.9, 4.9, 4.8, 4.8, 4.7, 4.6, 4.5, 4.4, 4.3  /)
+                                      4.0, 4.0, 4.1, 4.1, 4.2, 4.3, 4.4, 4.5, 4.5, &
+                                      4.6, 4.6, 4.7, 4.8, 4.9, 4.9, 5.0, 5.0, 5.0, &
+                                      4.9, 4.9, 4.8, 4.8, 4.7, 4.6, 4.5, 4.4, 4.3  /) 
 !
 !
 !
@@ -1593,9 +1636,12 @@ INTEGER, PARAMETER :: ICOVER = 12                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER012_CHINESE_CF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER012_CHINESE_CF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER013_AM_CONT_CF
 !     ###########################################################
 !
@@ -1652,8 +1698,6 @@ INTEGER, PARAMETER :: ICOVER = 13                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER013_AM_CONT_CF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -1685,9 +1729,9 @@ INTEGER, PARAMETER :: ICOVER = 13                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.2, &
-                                     2.5, 2.7, 3.0, 3.3, 3.6, 3.7, 3.9, 4.0, 4.0, &
-                                     4.0, 4.0, 4.0, 3.9, 3.9, 3.9, 3.9, 3.9, 3.7, &
-                                     3.5, 3.3, 2.9, 2.6, 2.2, 2.1, 2.1, 2.0, 2.0  /)
+                                      2.5, 2.7, 3.0, 3.3, 3.6, 3.7, 3.9, 4.0, 4.0, &
+                                      4.0, 4.0, 4.0, 3.9, 3.9, 3.9, 3.9, 3.9, 3.7, &
+                                      3.5, 3.3, 2.9, 2.6, 2.2, 2.1, 2.1, 2.0, 2.0  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -1716,9 +1760,12 @@ INTEGER, PARAMETER :: ICOVER = 13                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER013_AM_CONT_CF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER013_AM_CONT_CF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER014_SUBTROP_CF
 !     ###########################################################
 !
@@ -1775,8 +1822,6 @@ INTEGER, PARAMETER :: ICOVER = 14                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER014_SUBTROP_CF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -1808,9 +1853,9 @@ INTEGER, PARAMETER :: ICOVER = 14                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 3.1, 3.0, 3.0, 3.0, 3.0, 3.0, 3.1, 3.1, 3.2, &
-                                     3.3, 3.4, 3.6, 3.8, 4.0, 4.0, 4.0, 4.0, 4.0, &
-                                     4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, &
-                                     4.0, 4.0, 3.8, 3.7, 3.5, 3.5, 3.4, 3.4, 3.3  /)
+                                      3.3, 3.4, 3.6, 3.8, 4.0, 4.0, 4.0, 4.0, 4.0, &
+                                      4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, &
+                                      4.0, 4.0, 3.8, 3.7, 3.5, 3.5, 3.4, 3.4, 3.3  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -1838,9 +1883,12 @@ INTEGER, PARAMETER :: ICOVER = 14                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER014_SUBTROP_CF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER014_SUBTROP_CF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER015_RAIN_FOREST
 !     ###########################################################
 !
@@ -1897,8 +1945,6 @@ INTEGER, PARAMETER :: ICOVER = 15                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER015_RAIN_FOREST',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -1930,9 +1976,9 @@ INTEGER, PARAMETER :: ICOVER = 15                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 5.0, 5.0, 5.1, 5.1, 5.2, 5.2, 5.3, 5.3, 5.3, &
-                                     5.4, 5.4, 5.5, 5.5, 5.6, 5.7, 5.7, 5.8, 5.8, &
-                                     5.9, 5.9, 5.9, 6.0, 6.0, 5.9, 5.8, 5.7, 5.6, &
-                                     5.6, 5.5, 5.4, 5.3, 5.2, 5.2, 5.1, 5.1, 5.1  /)
+                                      5.4, 5.4, 5.5, 5.5, 5.6, 5.7, 5.7, 5.8, 5.8, &
+                                      5.9, 5.9, 5.9, 6.0, 6.0, 5.9, 5.8, 5.7, 5.6, &
+                                      5.6, 5.5, 5.4, 5.3, 5.2, 5.2, 5.1, 5.1, 5.1  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -1961,9 +2007,12 @@ INTEGER, PARAMETER :: ICOVER = 15                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER015_RAIN_FOREST',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER015_RAIN_FOREST
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER016_EQ_AFRICAN_FOREST
 !     ###########################################################
 !
@@ -2020,8 +2069,6 @@ INTEGER, PARAMETER :: ICOVER = 16                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER016_EQ_AFRICAN_FOREST',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -2053,9 +2100,9 @@ INTEGER, PARAMETER :: ICOVER = 16                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_EVER) = (/ 5.2, 5.2, 5.2, 5.2, 5.2, 5.3, 5.4, 5.5, 5.5, &
-                                     5.6, 5.6, 5.6, 5.6, 5.6, 5.5, 5.3, 5.2, 5.1, &
-                                     5.1, 5.0, 5.0, 5.1, 5.1, 5.3, 5.6, 5.8, 5.9, &
-                                     5.9, 6.0, 5.9, 5.8, 5.7, 5.6, 5.4, 5.3, 5.3  /)
+                                      5.6, 5.6, 5.6, 5.6, 5.6, 5.5, 5.3, 5.2, 5.1, &
+                                      5.1, 5.0, 5.0, 5.1, 5.1, 5.3, 5.6, 5.8, 5.9, &
+                                      5.9, 6.0, 5.9, 5.8, 5.7, 5.6, 5.4, 5.3, 5.3  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -2084,9 +2131,12 @@ INTEGER, PARAMETER :: ICOVER = 16                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER016_EQ_AFRICAN_FOREST',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER016_EQ_AFRICAN_FOREST
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER017_MADAGASCAR_FOREST
 !     ###########################################################
 !
@@ -2143,8 +2193,6 @@ INTEGER, PARAMETER :: ICOVER = 17                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER017_MADAGASCAR_FOREST',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -2176,9 +2224,9 @@ INTEGER, PARAMETER :: ICOVER = 17                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_EVER) = (/ 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, &
-                                     5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, &
-                                     5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, &
-                                     5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0  /)
+                                      5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, &
+                                      5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, &
+                                      5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -2206,9 +2254,12 @@ INTEGER, PARAMETER :: ICOVER = 17                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER017_MADAGASCAR_FOREST',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER017_MADAGASCAR_FOREST
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER018_EQ_OCEANIAN_FOREST
 !     ###########################################################
 !
@@ -2265,8 +2316,6 @@ INTEGER, PARAMETER :: ICOVER = 18                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER018_EQ_OCEANIAN_FOREST',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -2298,9 +2347,9 @@ INTEGER, PARAMETER :: ICOVER = 18                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_EVER) = (/ 5.4, 5.6, 5.7, 5.9, 6.0, 6.0, 6.0, 6.0, 6.0, &
-                                     6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, &
-                                     6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 5.8, &
-                                     5.5, 5.3, 5.3, 5.2, 5.2, 5.1, 5.1, 5.0, 5.2  /)
+                                      6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, &
+                                      6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 5.8, &
+                                      5.5, 5.3, 5.3, 5.2, 5.2, 5.1, 5.1, 5.0, 5.2  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -2329,9 +2378,12 @@ INTEGER, PARAMETER :: ICOVER = 18                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER018_EQ_OCEANIAN_FOREST',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER018_EQ_OCEANIAN_FOREST
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER019_MONSOON_FOREST
 !     ###########################################################
 !
@@ -2388,8 +2440,6 @@ INTEGER, PARAMETER :: ICOVER = 19                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER019_MONSOON_FOREST',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -2421,9 +2471,9 @@ INTEGER, PARAMETER :: ICOVER = 19                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_EVER) = (/ 5.7, 5.5, 5.4, 5.4, 5.3, 5.2, 5.1, 5.0, 5.0, &
-                                     5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, &
-                                     5.1, 5.1, 5.2, 5.2, 5.3, 5.3, 5.4, 5.4, 5.5, &
-                                     5.5, 5.6, 5.7, 5.7, 5.8, 5.9, 5.9, 6.0, 5.8  /)
+                                      5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, &
+                                      5.1, 5.1, 5.2, 5.2, 5.3, 5.3, 5.4, 5.4, 5.5, &
+                                      5.5, 5.6, 5.7, 5.7, 5.8, 5.9, 5.9, 6.0, 5.8  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -2451,9 +2501,12 @@ INTEGER, PARAMETER :: ICOVER = 19                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER019_MONSOON_FOREST',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER019_MONSOON_FOREST
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER020_TROP_OCEANIAN_FOREST
 !     ###########################################################
 !
@@ -2510,8 +2563,6 @@ INTEGER, PARAMETER :: ICOVER = 20                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER020_TROP_OCEANIAN_FOREST',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -2543,9 +2594,9 @@ INTEGER, PARAMETER :: ICOVER = 20                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_EVER) = (/ 5.4, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 6.0, 6.0, &
-                                     6.0, 6.0, 5.9, 5.8, 5.7, 5.5, 5.3, 5.1, 5.1, &
-                                     5.0, 5.0, 5.1, 5.3, 5.4, 5.6, 5.7, 5.9, 5.8, &
-                                     5.8, 5.7, 5.7, 5.6, 5.6, 5.5, 5.5, 5.4, 5.4  /)
+                                      6.0, 6.0, 5.9, 5.8, 5.7, 5.5, 5.3, 5.1, 5.1, &
+                                      5.0, 5.0, 5.1, 5.3, 5.4, 5.6, 5.7, 5.9, 5.8, &
+                                      5.8, 5.7, 5.7, 5.6, 5.6, 5.5, 5.5, 5.4, 5.4  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -2573,9 +2624,12 @@ INTEGER, PARAMETER :: ICOVER = 20                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER020_TROP_OCEANIAN_FOREST',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER020_TROP_OCEANIAN_FOREST
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER021_AMAZONIAN_FOREST
 !     ###########################################################
 !
@@ -2632,8 +2686,6 @@ INTEGER, PARAMETER :: ICOVER = 21                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER021_AMAZONIAN_FOREST',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -2665,9 +2717,9 @@ INTEGER, PARAMETER :: ICOVER = 21                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_EVER) = (/ 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, &
-                                     6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, &
-                                     6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, &
-                                     6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0  /)
+                                      6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, &
+                                      6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, &
+                                      6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -2695,9 +2747,12 @@ INTEGER, PARAMETER :: ICOVER = 21                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER021_AMAZONIAN_FOREST',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER021_AMAZONIAN_FOREST
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER022_NEW_ZEALAND_FOREST
 !     ###########################################################
 !
@@ -2754,8 +2809,6 @@ INTEGER, PARAMETER :: ICOVER = 22                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER022_NEW_ZEALAND_FOREST',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -2787,9 +2840,9 @@ INTEGER, PARAMETER :: ICOVER = 22                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_EVER) = (/ 5.8, 5.9, 5.9, 6.0, 6.0, 5.8, 5.6, 5.4, 5.3, &
-                                     5.1, 5.0, 5.1, 5.2, 5.3, 5.3, 5.3, 5.3, 5.4, &
-                                     5.5, 5.6, 5.6, 5.6, 5.6, 5.6, 5.5, 5.5, 5.5, &
-                                     5.6, 5.6, 5.6, 5.6, 5.6, 5.6, 5.7, 5.7, 5.8  /)
+                                      5.1, 5.0, 5.1, 5.2, 5.3, 5.3, 5.3, 5.3, 5.4, &
+                                      5.5, 5.6, 5.6, 5.6, 5.6, 5.6, 5.5, 5.5, 5.5, &
+                                      5.6, 5.6, 5.6, 5.6, 5.6, 5.6, 5.7, 5.7, 5.8  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -2817,9 +2870,12 @@ INTEGER, PARAMETER :: ICOVER = 22                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER022_NEW_ZEALAND_FOREST',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER022_NEW_ZEALAND_FOREST
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER023_PANAMERICAN_FOREST
 !     ###########################################################
 !
@@ -2876,8 +2932,6 @@ INTEGER, PARAMETER :: ICOVER = 23                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER023_PANAMERICAN_FOREST',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -2909,9 +2963,9 @@ INTEGER, PARAMETER :: ICOVER = 23                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_EVER) = (/ 6.0, 6.0, 5.9, 5.9, 5.8, 5.7, 5.7, 5.6, 5.5, &
-                                     5.4, 5.3, 5.2, 5.1, 5.0, 5.0, 5.1, 5.1, 5.1, &
-                                     5.2, 5.2, 5.3, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, &
-                                     5.8, 5.9, 5.9, 5.9, 5.9, 5.9, 5.9, 5.9, 5.9  /)
+                                      5.4, 5.3, 5.2, 5.1, 5.0, 5.0, 5.1, 5.1, 5.1, &
+                                      5.2, 5.2, 5.3, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, &
+                                      5.8, 5.9, 5.9, 5.9, 5.9, 5.9, 5.9, 5.9, 5.9  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -2939,9 +2993,12 @@ INTEGER, PARAMETER :: ICOVER = 23                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER023_PANAMERICAN_FOREST',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER023_PANAMERICAN_FOREST
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER024_DECIDUOUS_TAIGA
 !     ###########################################################
 !
@@ -2998,8 +3055,6 @@ INTEGER, PARAMETER :: ICOVER = 24                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER024_DECIDUOUS_TAIGA',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -3031,9 +3086,9 @@ INTEGER, PARAMETER :: ICOVER = 24                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 0.6, 0.7, 0.7, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, &
-                                     0.8, 0.8, 1.4, 2.1, 2.7, 3.3, 3.8, 4.4, 4.6, &
-                                     4.8, 5.0, 4.9, 4.9, 4.8, 4.4, 4.0, 3.6, 3.0, &
-                                     2.3, 1.7, 1.4, 1.1, 0.8, 0.7, 0.6, 0.5, 0.6  /)
+                                      0.8, 0.8, 1.4, 2.1, 2.7, 3.3, 3.8, 4.4, 4.6, &
+                                      4.8, 5.0, 4.9, 4.9, 4.8, 4.4, 4.0, 3.6, 3.0, &
+                                      2.3, 1.7, 1.4, 1.1, 0.8, 0.7, 0.6, 0.5, 0.6  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -3062,9 +3117,12 @@ INTEGER, PARAMETER :: ICOVER = 24                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER024_DECIDUOUS_TAIGA',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER024_DECIDUOUS_TAIGA
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER025_SUBAMAZONIAN_FOREST
 !     ###########################################################
 !
@@ -3121,8 +3179,6 @@ INTEGER, PARAMETER :: ICOVER = 25                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER025_SUBAMAZONIAN_FOREST',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -3154,9 +3210,9 @@ INTEGER, PARAMETER :: ICOVER = 25                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, &
-                                     4.9, 4.9, 4.9, 4.9, 4.9, 4.9, 4.9, 4.9, 4.9, &
-                                     4.9, 4.9, 4.6, 4.4, 4.1, 4.1, 4.0, 4.0, 4.1, &
-                                     4.2, 4.3, 4.5, 4.6, 4.8, 4.8, 4.9, 4.9, 4.9  /)
+                                      4.9, 4.9, 4.9, 4.9, 4.9, 4.9, 4.9, 4.9, 4.9, &
+                                      4.9, 4.9, 4.6, 4.4, 4.1, 4.1, 4.0, 4.0, 4.1, &
+                                      4.2, 4.3, 4.5, 4.6, 4.8, 4.8, 4.9, 4.9, 4.9  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -3185,9 +3241,12 @@ INTEGER, PARAMETER :: ICOVER = 25                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER025_SUBAMAZONIAN_FOREST',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER025_SUBAMAZONIAN_FOREST
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER026_AM_DECIDUOUS_FOREST
 !     ###########################################################
 !
@@ -3244,8 +3303,6 @@ INTEGER, PARAMETER :: ICOVER = 26                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER026_AM_DECIDUOUS_FOREST',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -3277,9 +3334,9 @@ INTEGER, PARAMETER :: ICOVER = 26                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 0.6, 0.6, 0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.8, &
-                                     1.2, 1.5, 2.3, 3.2, 4.0, 4.1, 4.3, 4.4, 4.4, &
-                                     4.4, 4.4, 4.4, 4.4, 4.4, 4.4, 4.5, 4.5, 4.2, &
-                                     3.8, 3.5, 2.8, 2.0, 1.3, 1.1, 0.9, 0.7, 0.7  /)
+                                      1.2, 1.5, 2.3, 3.2, 4.0, 4.1, 4.3, 4.4, 4.4, &
+                                      4.4, 4.4, 4.4, 4.4, 4.4, 4.4, 4.5, 4.5, 4.2, &
+                                      3.8, 3.5, 2.8, 2.0, 1.3, 1.1, 0.9, 0.7, 0.7  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -3308,9 +3365,12 @@ INTEGER, PARAMETER :: ICOVER = 26                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER026_AM_DECIDUOUS_FOREST',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER026_AM_DECIDUOUS_FOREST
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER027_YUCATAN_FOREST
 !     ###########################################################
 !
@@ -3367,8 +3427,6 @@ INTEGER, PARAMETER :: ICOVER = 27                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER027_YUCATAN_FOREST',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -3400,9 +3458,9 @@ INTEGER, PARAMETER :: ICOVER = 27                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, &
-                                     5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, &
-                                     5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, &
-                                     5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0  /)
+                                      5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, &
+                                      5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, &
+                                      5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -3430,9 +3488,12 @@ INTEGER, PARAMETER :: ICOVER = 27                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER027_YUCATAN_FOREST',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER027_YUCATAN_FOREST
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER028_BRAZIL_TROP_FOREST
 !     ###########################################################
 !
@@ -3489,8 +3550,6 @@ INTEGER, PARAMETER :: ICOVER = 28                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER028_BRAZIL_TROP_FOREST',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -3522,9 +3581,9 @@ INTEGER, PARAMETER :: ICOVER = 28                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 4.9, 4.9, 4.9, 4.9, 4.9, 4.9, 4.9, 4.9, 4.9, &
-                                     5.0, 5.0, 5.0, 4.9, 4.9, 4.7, 4.6, 4.4, 4.3, &
-                                     4.2, 4.1, 4.1, 4.0, 4.0, 4.0, 4.1, 4.1, 4.3, &
-                                     4.5, 4.7, 4.7, 4.8, 4.8, 4.8, 4.8, 4.8, 4.8  /)
+                                      5.0, 5.0, 5.0, 4.9, 4.9, 4.7, 4.6, 4.4, 4.3, &
+                                      4.2, 4.1, 4.1, 4.0, 4.0, 4.0, 4.1, 4.1, 4.3, &
+                                      4.5, 4.7, 4.7, 4.8, 4.8, 4.8, 4.8, 4.8, 4.8  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -3552,9 +3611,12 @@ INTEGER, PARAMETER :: ICOVER = 28                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER028_BRAZIL_TROP_FOREST',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER028_BRAZIL_TROP_FOREST
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER029_AF_DRY_MF
 !     ###########################################################
 !
@@ -3611,8 +3673,6 @@ INTEGER, PARAMETER :: ICOVER = 29                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER029_AF_DRY_MF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -3644,14 +3704,14 @@ INTEGER, PARAMETER :: ICOVER = 29                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 4.7, 4.8, 4.9, 4.9, 5.0, 5.0, 5.0, 5.0, 4.9, &
-                                     4.9, 4.8, 4.8, 4.7, 4.7, 4.6, 4.6, 4.5, 4.3, &
-                                     4.1, 3.9, 3.6, 3.4, 3.1, 3.1, 3.0, 3.0, 3.0, &
-                                     3.1, 3.1, 3.4, 3.6, 3.9, 4.1, 4.2, 4.4, 4.5  /)
+                                      4.9, 4.8, 4.8, 4.7, 4.7, 4.6, 4.6, 4.5, 4.3, &
+                                      4.1, 3.9, 3.6, 3.4, 3.1, 3.1, 3.0, 3.0, 3.0, &
+                                      3.1, 3.1, 3.4, 3.6, 3.9, 4.1, 4.2, 4.4, 4.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 4.7, 4.8, 4.9, 4.9, 5.0, 5.0, 5.0, 5.0, 4.9, &
-                                     4.9, 4.8, 4.8, 4.7, 4.7, 4.6, 4.6, 4.5, 4.3, &
-                                     4.1, 3.9, 3.6, 3.4, 3.1, 3.1, 3.0, 3.0, 3.0, &
-                                     3.1, 3.1, 3.4, 3.6, 3.9, 4.1, 4.2, 4.4, 4.5  /)
+                                      4.9, 4.8, 4.8, 4.7, 4.7, 4.6, 4.6, 4.5, 4.3, &
+                                      4.1, 3.9, 3.6, 3.4, 3.1, 3.1, 3.0, 3.0, 3.0, &
+                                      3.1, 3.1, 3.4, 3.6, 3.9, 4.1, 4.2, 4.4, 4.5  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -3686,9 +3746,12 @@ INTEGER, PARAMETER :: ICOVER = 29                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER029_AF_DRY_MF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER029_AF_DRY_MF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER030_PATAGONIA_MF
 !     ###########################################################
 !
@@ -3746,8 +3809,6 @@ INTEGER, PARAMETER :: ICOVER = 30                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER030_PATAGONIA_MF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -3779,14 +3840,14 @@ INTEGER, PARAMETER :: ICOVER = 30                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 4.8, 5.0, 4.9, 4.9, 4.8, 4.7, 4.5, 4.4, 3.5, &
-                                     2.7, 1.8, 1.6, 1.5, 1.3, 1.2, 1.1, 1.0, 1.1, &
-                                     1.3, 1.4, 1.6, 1.7, 1.9, 2.1, 2.2, 2.4, 2.6, &
-                                     2.8, 3.0, 3.2, 3.3, 3.5, 3.8, 4.1, 4.4, 4.6  /)
+                                      2.7, 1.8, 1.6, 1.5, 1.3, 1.2, 1.1, 1.0, 1.1, &
+                                      1.3, 1.4, 1.6, 1.7, 1.9, 2.1, 2.2, 2.4, 2.6, &
+                                      2.8, 3.0, 3.2, 3.3, 3.5, 3.8, 4.1, 4.4, 4.6  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 4.8, 5.0, 4.9, 4.9, 4.8, 4.7, 4.5, 4.4, 3.5, &
-                                     2.7, 1.8, 1.6, 1.5, 1.3, 1.2, 1.1, 1.0, 1.1, &
-                                     1.3, 1.4, 1.6, 1.7, 1.9, 2.1, 2.2, 2.4, 2.6, &
-                                     2.8, 3.0, 3.2, 3.3, 3.5, 3.8, 4.1, 4.4, 4.6  /)
+                                      2.7, 1.8, 1.6, 1.5, 1.3, 1.2, 1.1, 1.0, 1.1, &
+                                      1.3, 1.4, 1.6, 1.7, 1.9, 2.1, 2.2, 2.4, 2.6, &
+                                      2.8, 3.0, 3.2, 3.3, 3.5, 3.8, 4.1, 4.4, 4.6  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -3821,9 +3882,12 @@ INTEGER, PARAMETER :: ICOVER = 30                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER030_PATAGONIA_MF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER030_PATAGONIA_MF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER031_SUBPOLAR_MF
 !     ###########################################################
 !
@@ -3880,8 +3944,6 @@ INTEGER, PARAMETER :: ICOVER = 31                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER031_SUBPOLAR_MF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -3913,14 +3975,14 @@ INTEGER, PARAMETER :: ICOVER = 31                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.0, 1.0, 1.1, 1.3, 1.4, 1.4, 1.5, 1.5, 1.6, &
-                                     1.7, 1.8, 2.4, 2.9, 3.5, 3.8, 4.2, 4.5, 4.7, &
-                                     4.8, 5.0, 4.8, 4.7, 4.5, 4.3, 4.1, 3.9, 3.4, &
-                                     3.0, 2.5, 2.1, 1.8, 1.4, 1.3, 1.2, 1.1, 1.1  /)
+                                      1.7, 1.8, 2.4, 2.9, 3.5, 3.8, 4.2, 4.5, 4.7, &
+                                      4.8, 5.0, 4.8, 4.7, 4.5, 4.3, 4.1, 3.9, 3.4, &
+                                      3.0, 2.5, 2.1, 1.8, 1.4, 1.3, 1.2, 1.1, 1.1  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 1.0, 1.0, 1.1, 1.3, 1.4, 1.4, 1.5, 1.5, 1.6, &
-                                     1.7, 1.8, 2.4, 2.9, 3.5, 3.8, 4.2, 4.5, 4.7, &
-                                     4.8, 5.0, 4.8, 4.7, 4.5, 4.3, 4.1, 3.9, 3.4, &
-                                     3.0, 2.5, 2.1, 1.8, 1.4, 1.3, 1.2, 1.1, 1.1  /)
+                                      1.7, 1.8, 2.4, 2.9, 3.5, 3.8, 4.2, 4.5, 4.7, &
+                                      4.8, 5.0, 4.8, 4.7, 4.5, 4.3, 4.1, 3.9, 3.4, &
+                                      3.0, 2.5, 2.1, 1.8, 1.4, 1.3, 1.2, 1.1, 1.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -3956,9 +4018,12 @@ INTEGER, PARAMETER :: ICOVER = 31                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER031_SUBPOLAR_MF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER031_SUBPOLAR_MF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER032_SUBTROP_MF
 !     ###########################################################
 !
@@ -4015,8 +4080,6 @@ INTEGER, PARAMETER :: ICOVER = 32                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER032_SUBTROP_MF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -4048,14 +4111,14 @@ INTEGER, PARAMETER :: ICOVER = 32                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 2.1, 2.0, 2.0, 2.0, 2.0, 2.1, 2.3, 2.4, 2.9, &
-                                     3.5, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, &
-                                     4.0, 4.0, 3.9, 3.9, 3.8, 3.8, 3.8, 3.8, 3.8, &
-                                     3.8, 3.8, 3.5, 3.3, 3.0, 2.7, 2.5, 2.2, 2.1  /)
+                                      3.5, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, &
+                                      4.0, 4.0, 3.9, 3.9, 3.8, 3.8, 3.8, 3.8, 3.8, &
+                                      3.8, 3.8, 3.5, 3.3, 3.0, 2.7, 2.5, 2.2, 2.1  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 2.1, 2.0, 2.0, 2.0, 2.0, 2.1, 2.3, 2.4, 2.9, &
-                                     3.5, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, &
-                                     4.0, 4.0, 3.9, 3.9, 3.8, 3.8, 3.8, 3.8, 3.8, &
-                                     3.8, 3.8, 3.5, 3.3, 3.0, 2.7, 2.5, 2.2, 2.1  /)
+                                      3.5, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, &
+                                      4.0, 4.0, 3.9, 3.9, 3.8, 3.8, 3.8, 3.8, 3.8, &
+                                      3.8, 3.8, 3.5, 3.3, 3.0, 2.7, 2.5, 2.2, 2.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -4090,9 +4153,12 @@ INTEGER, PARAMETER :: ICOVER = 32                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER032_SUBTROP_MF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER032_SUBTROP_MF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER033_CONT_MF
 !     ###########################################################
 !
@@ -4149,8 +4215,6 @@ INTEGER, PARAMETER :: ICOVER = 33                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER033_CONT_MF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -4182,14 +4246,14 @@ INTEGER, PARAMETER :: ICOVER = 33                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.1, 1.1, 1.4, &
-                                     1.6, 1.9, 2.4, 2.9, 3.4, 3.6, 3.8, 4.0, 4.0, &
-                                     4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 3.8, &
-                                     3.6, 3.4, 2.8, 2.1, 1.5, 1.3, 1.2, 1.0, 1.0  /)
+                                      1.6, 1.9, 2.4, 2.9, 3.4, 3.6, 3.8, 4.0, 4.0, &
+                                      4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 3.8, &
+                                      3.6, 3.4, 2.8, 2.1, 1.5, 1.3, 1.2, 1.0, 1.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.1, 1.1, 1.4, &
-                                     1.6, 1.9, 2.4, 2.9, 3.4, 3.6, 3.8, 4.0, 4.0, &
-                                     4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 3.8, &
-                                     3.6, 3.4, 2.8, 2.1, 1.5, 1.3, 1.2, 1.0, 1.0  /)
+                                      1.6, 1.9, 2.4, 2.9, 3.4, 3.6, 3.8, 4.0, 4.0, &
+                                      4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 3.8, &
+                                      3.6, 3.4, 2.8, 2.1, 1.5, 1.3, 1.2, 1.0, 1.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -4225,9 +4289,12 @@ INTEGER, PARAMETER :: ICOVER = 33                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER033_CONT_MF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER033_CONT_MF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER034_SAHELIAN_WOODLAND
 !     ###########################################################
 !
@@ -4284,8 +4351,6 @@ INTEGER, PARAMETER :: ICOVER = 34                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER034_SAHELIAN_WOODLAND',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -4317,14 +4382,14 @@ INTEGER, PARAMETER :: ICOVER = 34                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_EVER) = (/ 2.1, 2.0, 2.0, 2.0, 2.0, 2.1, 2.2, 2.3, 2.4, &
-                                     2.4, 2.5, 2.8, 3.1, 3.4, 3.5, 3.5, 3.6, 3.6, &
-                                     3.6, 3.6, 3.7, 3.7, 3.8, 3.9, 3.9, 4.0, 4.0, &
-                                     3.9, 3.9, 3.7, 3.6, 3.4, 3.0, 2.7, 2.3, 2.2  /)
+                                      2.4, 2.5, 2.8, 3.1, 3.4, 3.5, 3.5, 3.6, 3.6, &
+                                      3.6, 3.6, 3.7, 3.7, 3.8, 3.9, 3.9, 4.0, 4.0, &
+                                      3.9, 3.9, 3.7, 3.6, 3.4, 3.0, 2.7, 2.3, 2.2  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 2.1, 2.0, 2.0, 2.0, 2.0, 2.1, 2.2, 2.3, 2.4, &
-                                     2.4, 2.5, 2.8, 3.1, 3.4, 3.5, 3.5, 3.6, 3.6, &
-                                     3.6, 3.6, 3.7, 3.7, 3.8, 3.9, 3.9, 4.0, 4.0, &
-                                     3.9, 3.9, 3.7, 3.6, 3.4, 3.0, 2.7, 2.3, 2.2  /)
+                                      2.4, 2.5, 2.8, 3.1, 3.4, 3.5, 3.5, 3.6, 3.6, &
+                                      3.6, 3.6, 3.7, 3.7, 3.8, 3.9, 3.9, 4.0, 4.0, &
+                                      3.9, 3.9, 3.7, 3.6, 3.4, 3.0, 2.7, 2.3, 2.2  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -4359,9 +4424,12 @@ INTEGER, PARAMETER :: ICOVER = 34                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER034_SAHELIAN_WOODLAND',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER034_SAHELIAN_WOODLAND
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER035_MER_AF_WOODLAND
 !     ###########################################################
 !
@@ -4418,8 +4486,6 @@ INTEGER, PARAMETER :: ICOVER = 35                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER035_MER_AF_WOODLAND',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -4451,14 +4517,14 @@ INTEGER, PARAMETER :: ICOVER = 35                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_EVER) = (/ 3.9, 4.0, 3.9, 3.9, 3.8, 3.8, 3.8, 3.8, 3.7, &
-                                     3.7, 3.6, 3.6, 3.5, 3.5, 3.3, 3.2, 3.0, 2.8, &
-                                     2.6, 2.4, 2.3, 2.2, 2.1, 2.1, 2.0, 2.0, 2.1, &
-                                     2.2, 2.3, 2.6, 3.0, 3.3, 3.4, 3.5, 3.6, 3.7  /)
+                                      3.7, 3.6, 3.6, 3.5, 3.5, 3.3, 3.2, 3.0, 2.8, &
+                                      2.6, 2.4, 2.3, 2.2, 2.1, 2.1, 2.0, 2.0, 2.1, &
+                                      2.2, 2.3, 2.6, 3.0, 3.3, 3.4, 3.5, 3.6, 3.7  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 3.9, 4.0, 3.9, 3.9, 3.8, 3.8, 3.8, 3.8, 3.7, &
-                                     3.7, 3.6, 3.6, 3.5, 3.5, 3.3, 3.2, 3.0, 2.8, &
-                                     2.6, 2.4, 2.3, 2.2, 2.1, 2.1, 2.0, 2.0, 2.1, &
-                                     2.2, 2.3, 2.6, 3.0, 3.3, 3.4, 3.5, 3.6, 3.7  /)
+                                      3.7, 3.6, 3.6, 3.5, 3.5, 3.3, 3.2, 3.0, 2.8, &
+                                      2.6, 2.4, 2.3, 2.2, 2.1, 2.1, 2.0, 2.0, 2.1, &
+                                      2.2, 2.3, 2.6, 3.0, 3.3, 3.4, 3.5, 3.6, 3.7  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -4494,9 +4560,12 @@ INTEGER, PARAMETER :: ICOVER = 35                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER035_MER_AF_WOODLAND',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER035_MER_AF_WOODLAND
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER036_EVERGREEN_WOODLAND
 !     ###########################################################
 !
@@ -4553,8 +4622,6 @@ INTEGER, PARAMETER :: ICOVER = 36                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER036_EVERGREEN_WOODLAND',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -4586,14 +4653,14 @@ INTEGER, PARAMETER :: ICOVER = 36                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_EVER) = (/ 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0  /)
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0  /)
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -4627,9 +4694,12 @@ INTEGER, PARAMETER :: ICOVER = 36                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER036_EVERGREEN_WOODLAND',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER036_EVERGREEN_WOODLAND
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER037_EQ_OCEANIAN_WOODLAND
 !     ###########################################################
 !
@@ -4686,8 +4756,6 @@ INTEGER, PARAMETER :: ICOVER = 37                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER037_EQ_OCEANIAN_WOODLAND',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -4719,14 +4787,14 @@ INTEGER, PARAMETER :: ICOVER = 37                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_EVER) = (/ 2.6, 2.7, 2.8, 2.8, 2.9, 3.0, 3.0, 3.1, 3.2, &
-                                     3.2, 3.3, 3.4, 3.4, 3.5, 3.5, 3.5, 3.5, 3.4, &
-                                     3.4, 3.3, 3.2, 3.0, 2.9, 2.9, 2.9, 2.9, 2.9, &
-                                     2.8, 2.8, 2.7, 2.6, 2.5, 2.5, 2.5, 2.5, 2.6  /)
+                                      3.2, 3.3, 3.4, 3.4, 3.5, 3.5, 3.5, 3.5, 3.4, &
+                                      3.4, 3.3, 3.2, 3.0, 2.9, 2.9, 2.9, 2.9, 2.9, &
+                                      2.8, 2.8, 2.7, 2.6, 2.5, 2.5, 2.5, 2.5, 2.6  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 2.6, 2.7, 2.8, 2.8, 2.9, 3.0, 3.0, 3.1, 3.2, &
-                                     3.2, 3.3, 3.4, 3.4, 3.5, 3.5, 3.5, 3.5, 3.4, &
-                                     3.4, 3.3, 3.2, 3.0, 2.9, 2.9, 2.9, 2.9, 2.9, &
-                                     2.8, 2.8, 2.7, 2.6, 2.5, 2.5, 2.5, 2.5, 2.6  /)
+                                      3.2, 3.3, 3.4, 3.4, 3.5, 3.5, 3.5, 3.5, 3.4, &
+                                      3.4, 3.3, 3.2, 3.0, 2.9, 2.9, 2.9, 2.9, 2.9, &
+                                      2.8, 2.8, 2.7, 2.6, 2.5, 2.5, 2.5, 2.5, 2.6  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -4760,9 +4828,12 @@ INTEGER, PARAMETER :: ICOVER = 37                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER037_EQ_OCEANIAN_WOODLAND',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER037_EQ_OCEANIAN_WOODLAND
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER038_MONSOON_WOODLAND
 !     ###########################################################
 !
@@ -4819,8 +4890,6 @@ INTEGER, PARAMETER :: ICOVER = 38                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER038_MONSOON_WOODLAND',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -4852,19 +4921,19 @@ INTEGER, PARAMETER :: ICOVER = 38                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_EVER) = (/ 5.7, 5.5, 5.4, 5.4, 5.3, 5.2, 5.1, 5.0, 5.0, &
-                                     5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, &
-                                     5.1, 5.1, 5.2, 5.2, 5.3, 5.3, 5.4, 5.4, 5.5, &
-                                     5.5, 5.6, 5.7, 5.7, 5.8, 5.9, 5.9, 6.0, 5.8  /)
+                                      5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, &
+                                      5.1, 5.1, 5.2, 5.2, 5.3, 5.3, 5.4, 5.4, 5.5, &
+                                      5.5, 5.6, 5.7, 5.7, 5.8, 5.9, 5.9, 6.0, 5.8  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 1.2, 1.0, 1.0, 0.9, 0.9, 0.9, 0.9, 0.9, 0.8, &
-                                     0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, &
-                                     0.5, 0.5, 0.7, 0.8, 1.0, 1.3, 1.7, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 1.9, 1.8, 1.7, 1.5  /)
+                                      0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, &
+                                      0.5, 0.5, 0.7, 0.8, 1.0, 1.3, 1.7, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 1.9, 1.8, 1.7, 1.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 1.2, 1.0, 1.0, 0.9, 0.9, 0.9, 0.9, 0.9, 0.8, &
-                                     0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, &
-                                     0.5, 0.5, 0.7, 0.8, 1.0, 1.3, 1.7, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 1.9, 1.8, 1.7, 1.5  /)
+                                      0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, &
+                                      0.5, 0.5, 0.7, 0.8, 1.0, 1.3, 1.7, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 1.9, 1.8, 1.7, 1.5  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -4904,9 +4973,12 @@ INTEGER, PARAMETER :: ICOVER = 38                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER038_MONSOON_WOODLAND',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER038_MONSOON_WOODLAND
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER039_CERRADAO
 !     ###########################################################
 !
@@ -4963,8 +5035,6 @@ INTEGER, PARAMETER :: ICOVER = 39                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER039_CERRADAO',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -4996,14 +5066,14 @@ INTEGER, PARAMETER :: ICOVER = 39                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_EVER) = (/ 3.0, 3.0, 3.0, 2.9, 2.9, 2.9, 2.9, 2.9, 2.8, &
-                                     2.8, 2.7, 2.7, 2.7, 2.7, 2.7, 2.6, 2.6, 2.6, &
-                                     2.5, 2.5, 2.4, 2.2, 2.1, 2.1, 2.0, 2.0, 2.1, &
-                                     2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.9  /)
+                                      2.8, 2.7, 2.7, 2.7, 2.7, 2.7, 2.6, 2.6, 2.6, &
+                                      2.5, 2.5, 2.4, 2.2, 2.1, 2.1, 2.0, 2.0, 2.1, &
+                                      2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.9  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 3.0, 3.0, 3.0, 2.9, 2.9, 2.9, 2.9, 2.9, 2.8, &
-                                     2.8, 2.7, 2.7, 2.7, 2.7, 2.7, 2.6, 2.6, 2.6, &
-                                     2.5, 2.5, 2.4, 2.2, 2.1, 2.1, 2.0, 2.0, 2.1, &
-                                     2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.9  /)
+                                      2.8, 2.7, 2.7, 2.7, 2.7, 2.7, 2.6, 2.6, 2.6, &
+                                      2.5, 2.5, 2.4, 2.2, 2.1, 2.1, 2.0, 2.0, 2.1, &
+                                      2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.9  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -5039,9 +5109,12 @@ INTEGER, PARAMETER :: ICOVER = 39                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER039_CERRADAO',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER039_CERRADAO
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER040_ARGENTINIAN_CERRADAO
 !     ###########################################################
 !
@@ -5098,8 +5171,6 @@ INTEGER, PARAMETER :: ICOVER = 40                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER040_ARGENTINIAN_CERRADAO',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -5131,19 +5202,19 @@ INTEGER, PARAMETER :: ICOVER = 40                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 3.3, 3.5, 3.5, 3.6, 3.6, 3.6, 3.5, 3.5, 3.5, &
-                                     3.4, 3.4, 3.2, 3.1, 2.9, 2.6, 2.3, 2.0, 2.0, &
-                                     1.9, 1.9, 1.9, 1.8, 1.8, 1.9, 1.9, 2.0, 2.3, &
-                                     2.6, 2.9, 2.9, 2.9, 2.9, 2.9, 3.0, 3.0, 3.2  /)
+                                      3.4, 3.4, 3.2, 3.1, 2.9, 2.6, 2.3, 2.0, 2.0, &
+                                      1.9, 1.9, 1.9, 1.8, 1.8, 1.9, 1.9, 2.0, 2.3, &
+                                      2.6, 2.9, 2.9, 2.9, 2.9, 2.9, 3.0, 3.0, 3.2  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 2.8, 2.9, 2.9, 3.0, 3.0, 3.0, 2.9, 2.9, 2.9, &
-                                     2.8, 2.8, 2.7, 2.5, 2.4, 2.2, 1.9, 1.7, 1.7, &
-                                     1.6, 1.6, 1.6, 1.5, 1.5, 1.6, 1.6, 1.7, 1.9, &
-                                     2.2, 2.4, 2.4, 2.4, 2.4, 2.4, 2.5, 2.5, 2.6  /)
+                                      2.8, 2.8, 2.7, 2.5, 2.4, 2.2, 1.9, 1.7, 1.7, &
+                                      1.6, 1.6, 1.6, 1.5, 1.5, 1.6, 1.6, 1.7, 1.9, &
+                                      2.2, 2.4, 2.4, 2.4, 2.4, 2.4, 2.5, 2.5, 2.6  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -5183,9 +5254,12 @@ INTEGER, PARAMETER :: ICOVER = 40                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER040_ARGENTINIAN_CERRADAO',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER040_ARGENTINIAN_CERRADAO
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER041_POLAR_WOODLAND
 !     ###########################################################
 !
@@ -5242,8 +5316,6 @@ INTEGER, PARAMETER :: ICOVER = 41                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER041_POLAR_WOODLAND',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -5275,14 +5347,14 @@ INTEGER, PARAMETER :: ICOVER = 41                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 0.6, 0.5, 0.6, 0.6, 0.7, 0.7, 0.7, 0.7, 0.7, &
-                                     0.8, 0.8, 1.2, 1.7, 2.1, 2.4, 2.8, 3.1, 3.2, &
-                                     3.4, 3.5, 3.4, 3.4, 3.3, 3.0, 2.6, 2.3, 2.1, &
-                                     1.8, 1.6, 1.3, 1.1, 0.8, 0.8, 0.7, 0.7, 0.6  /)
+                                      0.8, 0.8, 1.2, 1.7, 2.1, 2.4, 2.8, 3.1, 3.2, &
+                                      3.4, 3.5, 3.4, 3.4, 3.3, 3.0, 2.6, 2.3, 2.1, &
+                                      1.8, 1.6, 1.3, 1.1, 0.8, 0.8, 0.7, 0.7, 0.6  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.6, 0.5, 0.6, 0.6, 0.7, 0.7, 0.7, 0.7, 0.7, &
-                                     0.8, 0.8, 1.2, 1.7, 2.1, 2.4, 2.8, 3.1, 3.2, &
-                                     3.4, 3.5, 3.4, 3.4, 3.3, 3.0, 2.6, 2.3, 2.1, &
-                                     1.8, 1.6, 1.3, 1.1, 0.8, 0.8, 0.7, 0.7, 0.6  /)
+                                      0.8, 0.8, 1.2, 1.7, 2.1, 2.4, 2.8, 3.1, 3.2, &
+                                      3.4, 3.5, 3.4, 3.4, 3.3, 3.0, 2.6, 2.3, 2.1, &
+                                      1.8, 1.6, 1.3, 1.1, 0.8, 0.8, 0.7, 0.7, 0.6  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -5316,9 +5388,12 @@ INTEGER, PARAMETER :: ICOVER = 41                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER041_POLAR_WOODLAND',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER041_POLAR_WOODLAND
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER042_CONTINENTAL_WOODLAND
 !     ###########################################################
 !
@@ -5375,8 +5450,6 @@ INTEGER, PARAMETER :: ICOVER = 42                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER042_CONTINENTAL_WOODLAND',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -5408,14 +5481,14 @@ INTEGER, PARAMETER :: ICOVER = 42                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.1, 1.1, 1.4, &
-                                     1.6, 1.9, 2.4, 2.9, 3.4, 3.6, 3.8, 4.0, 4.0, &
-                                     4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 3.8, &
-                                     3.6, 3.4, 2.8, 2.1, 1.5, 1.3, 1.2, 1.0, 1.0  /)
+                                      1.6, 1.9, 2.4, 2.9, 3.4, 3.6, 3.8, 4.0, 4.0, &
+                                      4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 3.8, &
+                                      3.6, 3.4, 2.8, 2.1, 1.5, 1.3, 1.2, 1.0, 1.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.2, 0.1, 0.1, 0.1, 0.1, 0.2, 0.3, 0.4, 0.8, &
-                                     1.1, 1.5, 1.8, 2.2, 2.5, 2.7, 3.0, 3.2, 3.5, &
-                                     3.7, 4.0, 3.9, 3.9, 3.8, 3.7, 3.6, 3.5, 3.1, &
-                                     2.8, 2.4, 1.9, 1.3, 0.8, 0.7, 0.5, 0.4, 0.3  /)
+                                      1.1, 1.5, 1.8, 2.2, 2.5, 2.7, 3.0, 3.2, 3.5, &
+                                      3.7, 4.0, 3.9, 3.9, 3.8, 3.7, 3.6, 3.5, 3.1, &
+                                      2.8, 2.4, 1.9, 1.3, 0.8, 0.7, 0.5, 0.4, 0.3  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -5448,9 +5521,12 @@ INTEGER, PARAMETER :: ICOVER = 42                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER042_CONTINENTAL_WOODLAND',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER042_CONTINENTAL_WOODLAND
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER043_CHINESE_WOODLAND
 !     ###########################################################
 !
@@ -5507,8 +5583,6 @@ INTEGER, PARAMETER :: ICOVER = 43                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER043_CHINESE_WOODLAND',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -5540,14 +5614,14 @@ INTEGER, PARAMETER :: ICOVER = 43                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 4.2, 4.1, 4.1, 4.0, 4.0, 4.0, 4.1, 4.1, 4.1, &
-                                     4.0, 4.0, 4.1, 4.1, 4.2, 4.3, 4.4, 4.5, 4.5, &
-                                     4.6, 4.6, 4.7, 4.8, 4.9, 4.9, 5.0, 5.0, 5.0, &
-                                     4.9, 4.9, 4.8, 4.8, 4.7, 4.6, 4.5, 4.4, 4.3  /)
+                                      4.0, 4.0, 4.1, 4.1, 4.2, 4.3, 4.4, 4.5, 4.5, &
+                                      4.6, 4.6, 4.7, 4.8, 4.9, 4.9, 5.0, 5.0, 5.0, &
+                                      4.9, 4.9, 4.8, 4.8, 4.7, 4.6, 4.5, 4.4, 4.3  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.1, 0.1, 0.1, 0.1, 0.1, 0.3, 0.6, 0.8, 0.9, &
-                                     1.1, 1.2, 1.6, 2.1, 2.5, 2.7, 2.8, 3.0, 3.0, &
-                                     3.0, 3.0, 2.9, 2.7, 2.6, 2.5, 2.4, 2.3, 2.1, &
-                                     1.8, 1.6, 1.3, 1.0, 0.7, 0.5, 0.3, 0.1, 0.1  /)
+                                      1.1, 1.2, 1.6, 2.1, 2.5, 2.7, 2.8, 3.0, 3.0, &
+                                      3.0, 3.0, 2.9, 2.7, 2.6, 2.5, 2.4, 2.3, 2.1, &
+                                      1.8, 1.6, 1.3, 1.0, 0.7, 0.5, 0.3, 0.1, 0.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -5581,9 +5655,12 @@ INTEGER, PARAMETER :: ICOVER = 43                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER043_CHINESE_WOODLAND',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER043_CHINESE_WOODLAND
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER044_SEMI_ARID_WOODLAND
 !     ###########################################################
 !
@@ -5640,8 +5717,6 @@ INTEGER, PARAMETER :: ICOVER = 44                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER044_SEMI_ARID_WOODLAND',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -5673,20 +5748,20 @@ INTEGER, PARAMETER :: ICOVER = 44                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.4, 1.4, 1.4, 1.5, 1.5, 1.6, 1.8, 1.9, 2.0, &
-                                     2.1, 2.2, 2.3, 2.3, 2.4, 2.5, 2.7, 2.8, 2.9, &
-                                     3.0, 3.1, 3.1, 3.2, 3.2, 3.2, 3.2, 3.2, 3.1, &
-                                     2.9, 2.8, 2.5, 2.3, 2.0, 1.8, 1.7, 1.5, 1.5  /)
+                                      2.1, 2.2, 2.3, 2.3, 2.4, 2.5, 2.7, 2.8, 2.9, &
+                                      3.0, 3.1, 3.1, 3.2, 3.2, 3.2, 3.2, 3.2, 3.1, &
+                                      2.9, 2.8, 2.5, 2.3, 2.0, 1.8, 1.7, 1.5, 1.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 0.9, 0.9, 0.9, 1.0, 1.0, 1.1, 1.2, 1.3, 1.4, &
-                                     1.5, 1.6, 1.6, 1.7, 1.7, 1.8, 2.0, 2.1, 2.2, &
-                                     2.2, 2.3, 2.3, 2.4, 2.4, 2.4, 2.4, 2.4, 2.3, &
-                                     2.2, 2.1, 1.9, 1.6, 1.4, 1.3, 1.1, 1.0, 1.0  /)
+                                      1.5, 1.6, 1.6, 1.7, 1.7, 1.8, 2.0, 2.1, 2.2, &
+                                      2.2, 2.3, 2.3, 2.4, 2.4, 2.4, 2.4, 2.4, 2.3, &
+                                      2.2, 2.1, 1.9, 1.6, 1.4, 1.3, 1.1, 1.0, 1.0  /) 
 !
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -5726,9 +5801,12 @@ INTEGER, PARAMETER :: ICOVER = 44                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER044_SEMI_ARID_WOODLAND',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER044_SEMI_ARID_WOODLAND
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER045_ROCKIES_WOODLAND
 !     ###########################################################
 !
@@ -5785,8 +5863,6 @@ INTEGER, PARAMETER :: ICOVER = 45                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER045_ROCKIES_WOODLAND',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -5818,14 +5894,14 @@ INTEGER, PARAMETER :: ICOVER = 45                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 0.6, 0.5, 0.6, 0.6, 0.7, 0.8, 0.8, 0.9, 1.0, &
-                                     1.1, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 2.4, &
-                                     2.5, 2.5, 2.5, 2.4, 2.4, 2.4, 2.3, 2.3, 2.1, &
-                                     2.0, 1.8, 1.6, 1.3, 1.1, 1.0, 0.8, 0.7, 0.6  /)
+                                      1.1, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 2.4, &
+                                      2.5, 2.5, 2.5, 2.4, 2.4, 2.4, 2.3, 2.3, 2.1, &
+                                      2.0, 1.8, 1.6, 1.3, 1.1, 1.0, 0.8, 0.7, 0.6  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.6, 0.5, 0.6, 0.6, 0.7, 0.8, 0.8, 0.9, 1.0, &
-                                     1.1, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 2.4, &
-                                     2.5, 2.5, 2.5, 2.4, 2.4, 2.4, 2.3, 2.3, 2.1, &
-                                     2.0, 1.8, 1.6, 1.3, 1.1, 1.0, 0.8, 0.7, 0.6  /)
+                                      1.1, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 2.4, &
+                                      2.5, 2.5, 2.5, 2.4, 2.4, 2.4, 2.3, 2.3, 2.1, &
+                                      2.0, 1.8, 1.6, 1.3, 1.1, 1.0, 0.8, 0.7, 0.6  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -5859,9 +5935,12 @@ INTEGER, PARAMETER :: ICOVER = 45                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER045_ROCKIES_WOODLAND',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER045_ROCKIES_WOODLAND
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER046_PATAGONIAN_WOODLAND
 !     ###########################################################
 !
@@ -5918,8 +5997,6 @@ INTEGER, PARAMETER :: ICOVER = 46                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER046_PATAGONIAN_WOODLAND',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -5951,14 +6028,14 @@ INTEGER, PARAMETER :: ICOVER = 46                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 1.7, 1.7, 1.8, 1.9, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     1.9, 1.9, 1.8, 1.6, 1.5, 1.4, 1.2, 1.1, 1.1, &
-                                     1.0, 1.0, 1.0, 1.1, 1.1, 1.3, 1.5, 1.7, 1.7, &
-                                     1.7, 1.7, 1.7, 1.7, 1.7, 1.7, 1.7, 1.7, 1.7  /)
+                                      1.9, 1.9, 1.8, 1.6, 1.5, 1.4, 1.2, 1.1, 1.1, &
+                                      1.0, 1.0, 1.0, 1.1, 1.1, 1.3, 1.5, 1.7, 1.7, &
+                                      1.7, 1.7, 1.7, 1.7, 1.7, 1.7, 1.7, 1.7, 1.7  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.7, 1.7, 1.8, 1.9, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     1.9, 1.9, 1.8, 1.6, 1.5, 1.4, 1.2, 1.1, 1.1, &
-                                     1.0, 1.0, 1.0, 1.1, 1.1, 1.3, 1.5, 1.7, 1.7, &
-                                     1.7, 1.7, 1.7, 1.7, 1.7, 1.7, 1.7, 1.7, 1.7  /)
+                                      1.9, 1.9, 1.8, 1.6, 1.5, 1.4, 1.2, 1.1, 1.1, &
+                                      1.0, 1.0, 1.0, 1.1, 1.1, 1.3, 1.5, 1.7, 1.7, &
+                                      1.7, 1.7, 1.7, 1.7, 1.7, 1.7, 1.7, 1.7, 1.7  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -5992,9 +6069,12 @@ INTEGER, PARAMETER :: ICOVER = 46                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER046_PATAGONIAN_WOODLAND',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER046_PATAGONIAN_WOODLAND
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER047_SOUTH_US_WOODLAND
 !     ###########################################################
 !
@@ -6051,8 +6131,6 @@ INTEGER, PARAMETER :: ICOVER = 47                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER047_SOUTH_US_WOODLAND',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -6084,19 +6162,19 @@ INTEGER, PARAMETER :: ICOVER = 47                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 3.1, 3.0, 3.0, 3.0, 3.0, 3.0, 3.1, 3.1, 3.2, &
-                                     3.3, 3.4, 3.6, 3.8, 4.0, 4.0, 4.0, 4.0, 4.0, &
-                                     4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, &
-                                     4.0, 4.0, 3.8, 3.7, 3.5, 3.5, 3.4, 3.4, 3.3  /)
+                                      3.3, 3.4, 3.6, 3.8, 4.0, 4.0, 4.0, 4.0, 4.0, &
+                                      4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, &
+                                      4.0, 4.0, 3.8, 3.7, 3.5, 3.5, 3.4, 3.4, 3.3  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.6, 0.5, 0.6, 0.6, 0.7, 0.9, 1.0, 1.2, 1.3, &
-                                     1.3, 1.4, 2.1, 2.7, 3.4, 3.5, 3.5, 3.6, 3.7, &
-                                     3.9, 4.0, 3.8, 3.5, 3.3, 3.1, 3.0, 2.8, 2.6, &
-                                     2.3, 2.1, 1.9, 1.6, 1.4, 1.2, 1.1, 0.9, 0.8  /)
+                                      1.3, 1.4, 2.1, 2.7, 3.4, 3.5, 3.5, 3.6, 3.7, &
+                                      3.9, 4.0, 3.8, 3.5, 3.3, 3.1, 3.0, 2.8, 2.6, &
+                                      2.3, 2.1, 1.9, 1.6, 1.4, 1.2, 1.1, 0.9, 0.8  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 0.6, 0.5, 0.6, 0.6, 0.7, 0.9, 1.0, 1.2, 1.3, &
-                                     1.3, 1.4, 2.1, 2.7, 3.4, 3.5, 3.5, 3.6, 3.7, &
-                                     3.9, 4.0, 3.8, 3.5, 3.3, 3.1, 3.0, 2.8, 2.6, &
-                                     2.3, 2.1, 1.9, 1.6, 1.4, 1.2, 1.1, 0.9, 0.8  /)
+                                      1.3, 1.4, 2.1, 2.7, 3.4, 3.5, 3.5, 3.6, 3.7, &
+                                      3.9, 4.0, 3.8, 3.5, 3.3, 3.1, 3.0, 2.8, 2.6, &
+                                      2.3, 2.1, 1.9, 1.6, 1.4, 1.2, 1.1, 0.9, 0.8  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -6136,9 +6214,12 @@ INTEGER, PARAMETER :: ICOVER = 47                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER047_SOUTH_US_WOODLAND',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER047_SOUTH_US_WOODLAND
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER048_SUB_SAHARA_WG
 !     ###########################################################
 !
@@ -6195,8 +6276,6 @@ INTEGER, PARAMETER :: ICOVER = 48                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER048_SUB_SAHARA_WG',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -6228,19 +6307,19 @@ INTEGER, PARAMETER :: ICOVER = 48                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.7, 1.6, 1.5, 1.5, 1.4, 1.3, 1.1, 1.0, 0.9, &
-                                     0.7, 0.6, 0.7, 0.7, 0.8, 0.9, 0.9, 1.0, 1.4, &
-                                     1.8, 2.2, 2.6, 3.0, 3.4, 3.6, 3.8, 4.0, 3.8, &
-                                     3.6, 3.4, 3.1, 2.7, 2.4, 2.3, 2.1, 2.0, 1.9  /)
+                                      0.7, 0.6, 0.7, 0.7, 0.8, 0.9, 0.9, 1.0, 1.4, &
+                                      1.8, 2.2, 2.6, 3.0, 3.4, 3.6, 3.8, 4.0, 3.8, &
+                                      3.6, 3.4, 3.1, 2.7, 2.4, 2.3, 2.1, 2.0, 1.9  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 1.1, 1.0, 0.9, 0.9, 0.8, 0.7, 0.7, 0.6, 0.5, &
-                                     0.5, 0.4, 0.4, 0.5, 0.5, 0.5, 0.6, 0.6, 0.8, &
-                                     1.1, 1.3, 1.5, 1.8, 2.0, 2.1, 2.3, 2.4, 2.3, &
-                                     2.1, 2.0, 1.8, 1.6, 1.4, 1.3, 1.3, 1.2, 1.1  /)
+                                      0.5, 0.4, 0.4, 0.5, 0.5, 0.5, 0.6, 0.6, 0.8, &
+                                      1.1, 1.3, 1.5, 1.8, 2.0, 2.1, 2.3, 2.4, 2.3, &
+                                      2.1, 2.0, 1.8, 1.6, 1.4, 1.3, 1.3, 1.2, 1.1  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -6280,9 +6359,12 @@ INTEGER, PARAMETER :: ICOVER = 48                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER048_SUB_SAHARA_WG',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER048_SUB_SAHARA_WG
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER049_SAHELIAN_WG
 !     ###########################################################
 !
@@ -6339,8 +6421,6 @@ INTEGER, PARAMETER :: ICOVER = 49                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER049_SAHELIAN_WG',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -6372,19 +6452,19 @@ INTEGER, PARAMETER :: ICOVER = 49                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.7, 1.6, 1.5, 1.5, 1.4, 1.4, 1.4, 1.4, 1.5, &
-                                     1.5, 1.6, 1.9, 2.1, 2.4, 2.5, 2.7, 2.8, 2.9, &
-                                     3.1, 3.2, 3.3, 3.5, 3.6, 3.7, 3.9, 4.0, 4.0, &
-                                     4.0, 4.0, 3.7, 3.3, 3.0, 2.7, 2.3, 2.0, 1.9  /)
+                                      1.5, 1.6, 1.9, 2.1, 2.4, 2.5, 2.7, 2.8, 2.9, &
+                                      3.1, 3.2, 3.3, 3.5, 3.6, 3.7, 3.9, 4.0, 4.0, &
+                                      4.0, 4.0, 3.7, 3.3, 3.0, 2.7, 2.3, 2.0, 1.9  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 0.9, 0.8, 0.8, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, &
-                                     0.8, 0.8, 0.9, 1.1, 1.2, 1.3, 1.3, 1.4, 1.5, &
-                                     1.5, 1.6, 1.7, 1.7, 1.8, 1.9, 1.9, 2.0, 2.0, &
-                                     2.0, 2.0, 1.8, 1.7, 1.5, 1.3, 1.2, 1.0, 0.9  /)
+                                      0.8, 0.8, 0.9, 1.1, 1.2, 1.3, 1.3, 1.4, 1.5, &
+                                      1.5, 1.6, 1.7, 1.7, 1.8, 1.9, 1.9, 2.0, 2.0, &
+                                      2.0, 2.0, 1.8, 1.7, 1.5, 1.3, 1.2, 1.0, 0.9  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -6424,9 +6504,12 @@ INTEGER, PARAMETER :: ICOVER = 49                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER049_SAHELIAN_WG',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER049_SAHELIAN_WG
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER050_EQ_AFRICAN_WG
 !     ###########################################################
 !
@@ -6483,8 +6566,6 @@ INTEGER, PARAMETER :: ICOVER = 50                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER050_EQ_AFRICAN_WG',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -6516,14 +6597,14 @@ INTEGER, PARAMETER :: ICOVER = 50                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_EVER) = (/ 2.1, 2.0, 2.0, 2.0, 2.0, 2.1, 2.1, 2.2, 2.2, &
-                                     2.3, 2.3, 2.5, 2.8, 3.0, 2.9, 2.7, 2.6, 2.6, &
-                                     2.5, 2.5, 2.5, 2.4, 2.4, 2.6, 2.7, 2.9, 2.9, &
-                                     2.9, 2.9, 2.8, 2.7, 2.6, 2.5, 2.5, 2.4, 2.3  /)
+                                      2.3, 2.3, 2.5, 2.8, 3.0, 2.9, 2.7, 2.6, 2.6, &
+                                      2.5, 2.5, 2.5, 2.4, 2.4, 2.6, 2.7, 2.9, 2.9, &
+                                      2.9, 2.9, 2.8, 2.7, 2.6, 2.5, 2.5, 2.4, 2.3  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 2.1, 2.0, 2.0, 2.0, 2.0, 2.1, 2.1, 2.2, 2.2, &
-                                     2.3, 2.3, 2.5, 2.8, 3.0, 2.9, 2.7, 2.6, 2.6, &
-                                     2.5, 2.5, 2.5, 2.4, 2.4, 2.6, 2.7, 2.9, 2.9, &
-                                     2.9, 2.9, 2.8, 2.7, 2.6, 2.5, 2.5, 2.4, 2.3  /)
+                                      2.3, 2.3, 2.5, 2.8, 3.0, 2.9, 2.7, 2.6, 2.6, &
+                                      2.5, 2.5, 2.5, 2.4, 2.4, 2.6, 2.7, 2.9, 2.9, &
+                                      2.9, 2.9, 2.8, 2.7, 2.6, 2.5, 2.5, 2.4, 2.3  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -6558,9 +6639,12 @@ INTEGER, PARAMETER :: ICOVER = 50                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER050_EQ_AFRICAN_WG',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER050_EQ_AFRICAN_WG
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER051_SUBTROP_AF_WG
 !     ###########################################################
 !
@@ -6617,8 +6701,6 @@ INTEGER, PARAMETER :: ICOVER = 51                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER051_SUBTROP_AF_WG',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -6650,19 +6732,19 @@ INTEGER, PARAMETER :: ICOVER = 51                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 3.7, 4.0, 3.9, 3.9, 3.8, 3.7, 3.7, 3.6, 3.5, &
-                                     3.5, 3.4, 3.3, 3.1, 3.0, 2.8, 2.6, 2.4, 2.2, &
-                                     2.0, 1.8, 1.7, 1.5, 1.4, 1.3, 1.1, 1.0, 1.1, &
-                                     1.1, 1.2, 1.6, 2.0, 2.4, 2.7, 2.9, 3.2, 3.5  /)
+                                      3.5, 3.4, 3.3, 3.1, 3.0, 2.8, 2.6, 2.4, 2.2, &
+                                      2.0, 1.8, 1.7, 1.5, 1.4, 1.3, 1.1, 1.0, 1.1, &
+                                      1.1, 1.2, 1.6, 2.0, 2.4, 2.7, 2.9, 3.2, 3.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 1.9, 2.0, 2.0, 1.9, 1.9, 1.9, 1.8, 1.8, 1.8, &
-                                     1.7, 1.7, 1.6, 1.6, 1.5, 1.4, 1.3, 1.2, 1.1, &
-                                     1.0, 0.9, 0.8, 0.8, 0.7, 0.6, 0.6, 0.5, 0.5, &
-                                     0.6, 0.6, 0.8, 1.0, 1.2, 1.3, 1.5, 1.6, 1.7  /)
+                                      1.7, 1.7, 1.6, 1.6, 1.5, 1.4, 1.3, 1.2, 1.1, &
+                                      1.0, 0.9, 0.8, 0.8, 0.7, 0.6, 0.6, 0.5, 0.5, &
+                                      0.6, 0.6, 0.8, 1.0, 1.2, 1.3, 1.5, 1.6, 1.7  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -6702,9 +6784,12 @@ INTEGER, PARAMETER :: ICOVER = 51                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER051_SUBTROP_AF_WG',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER051_SUBTROP_AF_WG
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER052_AUSTRALIA_WG
 !     ###########################################################
 !
@@ -6761,8 +6846,6 @@ INTEGER, PARAMETER :: ICOVER = 52                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER052_AUSTRALIA_WG',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -6794,14 +6877,14 @@ INTEGER, PARAMETER :: ICOVER = 52                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.1, 1.1, 1.2, 1.2, 1.3, 1.4, 1.4, 1.5, 1.5, &
-                                     1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.4, 1.4, 1.4, &
-                                     1.4, 1.4, 1.4, 1.3, 1.3, 1.2, 1.2, 1.1, 1.1, &
-                                     1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.1, 1.1, 1.1  /)
+                                      1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.4, 1.4, 1.4, &
+                                      1.4, 1.4, 1.4, 1.3, 1.3, 1.2, 1.2, 1.1, 1.1, &
+                                      1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.1, 1.1, 1.1  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 1.1, 1.1, 1.2, 1.2, 1.3, 1.4, 1.4, 1.5, 1.5, &
-                                     1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.4, 1.4, 1.4, &
-                                     1.4, 1.4, 1.4, 1.3, 1.3, 1.2, 1.2, 1.1, 1.1, &
-                                     1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.1, 1.1, 1.1  /)
+                                      1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.4, 1.4, 1.4, &
+                                      1.4, 1.4, 1.4, 1.3, 1.3, 1.2, 1.2, 1.1, 1.1, &
+                                      1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.1, 1.1, 1.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -6835,9 +6918,12 @@ INTEGER, PARAMETER :: ICOVER = 52                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER052_AUSTRALIA_WG',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER052_AUSTRALIA_WG
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER053_ARID_AUSTRALIAN_WG
 !     ###########################################################
 !
@@ -6894,8 +6980,6 @@ INTEGER, PARAMETER :: ICOVER = 53                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER053_ARID_AUSTRALIAN_WG',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -6927,19 +7011,19 @@ INTEGER, PARAMETER :: ICOVER = 53                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0  /)
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
-                                     1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
-                                     1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
-                                     1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0  /)
+                                      1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
+                                      1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
+                                      1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -6979,9 +7063,12 @@ INTEGER, PARAMETER :: ICOVER = 53                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER053_ARID_AUSTRALIAN_WG',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER053_ARID_AUSTRALIAN_WG
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER054_NEW_ZEALAND_WG
 !     ###########################################################
 !
@@ -7038,8 +7125,6 @@ INTEGER, PARAMETER :: ICOVER = 54                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER054_NEW_ZEALAND_WG',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -7071,14 +7156,14 @@ INTEGER, PARAMETER :: ICOVER = 54                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 2.7, 2.7, 2.7, 2.7, 2.7, 2.7, 2.6, 2.6, 2.6, &
-                                     2.5, 2.5, 2.5, 2.5, 2.5, 2.4, 2.3, 2.2, 2.1, &
-                                     2.1, 2.0, 2.2, 2.3, 2.5, 2.5, 2.6, 2.6, 2.7, &
-                                     2.7, 2.8, 2.9, 2.9, 3.0, 2.9, 2.8, 2.7, 2.7  /)
+                                      2.5, 2.5, 2.5, 2.5, 2.5, 2.4, 2.3, 2.2, 2.1, &
+                                      2.1, 2.0, 2.2, 2.3, 2.5, 2.5, 2.6, 2.6, 2.7, &
+                                      2.7, 2.8, 2.9, 2.9, 3.0, 2.9, 2.8, 2.7, 2.7  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 2.7, 2.7, 2.7, 2.7, 2.7, 2.7, 2.6, 2.6, 2.6, &
-                                     2.5, 2.5, 2.5, 2.5, 2.5, 2.4, 2.3, 2.2, 2.1, &
-                                     2.1, 2.0, 2.2, 2.3, 2.5, 2.5, 2.6, 2.6, 2.7, &
-                                     2.7, 2.8, 2.9, 2.9, 3.0, 2.9, 2.8, 2.7, 2.7  /)
+                                      2.5, 2.5, 2.5, 2.5, 2.5, 2.4, 2.3, 2.2, 2.1, &
+                                      2.1, 2.0, 2.2, 2.3, 2.5, 2.5, 2.6, 2.6, 2.7, &
+                                      2.7, 2.8, 2.9, 2.9, 3.0, 2.9, 2.8, 2.7, 2.7  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -7112,9 +7197,12 @@ INTEGER, PARAMETER :: ICOVER = 54                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER054_NEW_ZEALAND_WG',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER054_NEW_ZEALAND_WG
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER055_FAR_EAST_WG
 !     ###########################################################
 !
@@ -7171,8 +7259,6 @@ INTEGER, PARAMETER :: ICOVER = 55                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER055_FAR_EAST_WG',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -7204,14 +7290,14 @@ INTEGER, PARAMETER :: ICOVER = 55                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 4.3, 4.1, 4.1, 4.0, 4.0, 4.0, 4.1, 4.1, 4.1, &
-                                     4.2, 4.2, 4.3, 4.4, 4.5, 4.5, 4.6, 4.6, 4.7, &
-                                     4.8, 4.9, 4.9, 5.0, 5.0, 5.0, 4.9, 4.9, 4.9, &
-                                     5.0, 5.0, 5.0, 4.9, 4.9, 4.8, 4.8, 4.7, 4.5  /)
+                                      4.2, 4.2, 4.3, 4.4, 4.5, 4.5, 4.6, 4.6, 4.7, &
+                                      4.8, 4.9, 4.9, 5.0, 5.0, 5.0, 4.9, 4.9, 4.9, &
+                                      5.0, 5.0, 5.0, 4.9, 4.9, 4.8, 4.8, 4.7, 4.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.1, 0.1, 0.1, 0.1, 0.1, 0.3, 0.6, 0.8, 0.9, &
-                                     1.1, 1.2, 1.6, 2.1, 2.5, 2.7, 2.8, 3.0, 3.0, &
-                                     3.0, 3.0, 2.9, 2.7, 2.6, 2.5, 2.4, 2.3, 2.1, &
-                                     1.8, 1.6, 1.3, 1.0, 0.7, 0.5, 0.3, 0.1, 0.1  /)
+                                      1.1, 1.2, 1.6, 2.1, 2.5, 2.7, 2.8, 3.0, 3.0, &
+                                      3.0, 3.0, 2.9, 2.7, 2.6, 2.5, 2.4, 2.3, 2.1, &
+                                      1.8, 1.6, 1.3, 1.0, 0.7, 0.5, 0.3, 0.1, 0.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -7245,9 +7331,12 @@ INTEGER, PARAMETER :: ICOVER = 55                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER055_FAR_EAST_WG',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER055_FAR_EAST_WG
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER056_CERRADO
 !     ###########################################################
 !
@@ -7304,8 +7393,6 @@ INTEGER, PARAMETER :: ICOVER = 56                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER056_CERRADO',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -7337,19 +7424,19 @@ INTEGER, PARAMETER :: ICOVER = 56                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 2.6, 2.6, 2.6, 2.6, 2.6, 2.7, 2.7, 2.8, 2.8, &
-                                     2.8, 2.8, 2.9, 2.9, 3.0, 2.9, 2.7, 2.6, 2.5, &
-                                     2.5, 2.4, 2.2, 2.0, 1.8, 1.7, 1.5, 1.4, 1.6, &
-                                     1.8, 2.0, 2.1, 2.3, 2.4, 2.5, 2.5, 2.6, 2.6  /)
+                                      2.8, 2.8, 2.9, 2.9, 3.0, 2.9, 2.7, 2.6, 2.5, &
+                                      2.5, 2.4, 2.2, 2.0, 1.8, 1.7, 1.5, 1.4, 1.6, &
+                                      1.8, 2.0, 2.1, 2.3, 2.4, 2.5, 2.5, 2.6, 2.6  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.4, 1.4, 1.4, &
-                                     1.4, 1.4, 1.4, 1.5, 1.5, 1.4, 1.4, 1.3, 1.3, &
-                                     1.2, 1.2, 1.1, 1.0, 0.9, 0.8, 0.8, 0.7, 0.8, &
-                                     0.9, 1.0, 1.1, 1.1, 1.2, 1.2, 1.3, 1.3, 1.3  /)
+                                      1.4, 1.4, 1.4, 1.5, 1.5, 1.4, 1.4, 1.3, 1.3, &
+                                      1.2, 1.2, 1.1, 1.0, 0.9, 0.8, 0.8, 0.7, 0.8, &
+                                      0.9, 1.0, 1.1, 1.1, 1.2, 1.2, 1.3, 1.3, 1.3  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -7389,9 +7476,12 @@ INTEGER, PARAMETER :: ICOVER = 56                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER056_CERRADO',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER056_CERRADO
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER057_COASTAL_CERRADO
 !     ###########################################################
 !
@@ -7448,8 +7538,6 @@ INTEGER, PARAMETER :: ICOVER = 57                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER057_COASTAL_CERRADO',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -7481,14 +7569,14 @@ INTEGER, PARAMETER :: ICOVER = 57                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_EVER) = (/ 5.8, 5.9, 5.9, 6.0, 6.0, 5.8, 5.6, 5.4, 5.3, &
-                                     5.1, 5.0, 5.1, 5.2, 5.3, 5.3, 5.3, 5.3, 5.4, &
-                                     5.5, 5.6, 5.6, 5.6, 5.6, 5.6, 5.5, 5.5, 5.5, &
-                                     5.6, 5.6, 5.6, 5.6, 5.6, 5.6, 5.7, 5.7, 5.8  /)
+                                      5.1, 5.0, 5.1, 5.2, 5.3, 5.3, 5.3, 5.3, 5.4, &
+                                      5.5, 5.6, 5.6, 5.6, 5.6, 5.6, 5.5, 5.5, 5.5, &
+                                      5.6, 5.6, 5.6, 5.6, 5.6, 5.6, 5.7, 5.7, 5.8  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0  /)
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -7522,9 +7610,12 @@ INTEGER, PARAMETER :: ICOVER = 57                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER057_COASTAL_CERRADO',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER057_COASTAL_CERRADO
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER058_SERTAO
 !     ###########################################################
 !
@@ -7581,8 +7672,6 @@ INTEGER, PARAMETER :: ICOVER = 58                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER058_SERTAO',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -7614,19 +7703,19 @@ INTEGER, PARAMETER :: ICOVER = 58                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.5, 1.6, 1.6, 1.6, 1.6, 1.7, 1.9, 2.0, 2.3, &
-                                     2.7, 3.0, 2.8, 2.6, 2.4, 2.0, 1.6, 1.2, 1.0, &
-                                     0.8, 0.6, 0.6, 0.6, 0.6, 0.7, 0.7, 0.8, 0.8, &
-                                     0.8, 0.8, 0.9, 1.1, 1.2, 1.2, 1.2, 1.2, 1.3  /)
+                                      2.7, 3.0, 2.8, 2.6, 2.4, 2.0, 1.6, 1.2, 1.0, &
+                                      0.8, 0.6, 0.6, 0.6, 0.6, 0.7, 0.7, 0.8, 0.8, &
+                                      0.8, 0.8, 0.9, 1.1, 1.2, 1.2, 1.2, 1.2, 1.3  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 0.9, 1.0, 1.0, 1.0, 1.0, 1.1, 1.1, 1.2, 1.4, &
-                                     1.6, 1.8, 1.7, 1.5, 1.4, 1.2, 0.9, 0.7, 0.6, &
-                                     0.5, 0.4, 0.4, 0.4, 0.4, 0.4, 0.5, 0.5, 0.5, &
-                                     0.5, 0.5, 0.6, 0.6, 0.7, 0.7, 0.7, 0.7, 0.8  /)
+                                      1.6, 1.8, 1.7, 1.5, 1.4, 1.2, 0.9, 0.7, 0.6, &
+                                      0.5, 0.4, 0.4, 0.4, 0.4, 0.4, 0.5, 0.5, 0.5, &
+                                      0.5, 0.5, 0.6, 0.6, 0.7, 0.7, 0.7, 0.7, 0.8  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -7666,9 +7755,12 @@ INTEGER, PARAMETER :: ICOVER = 58                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER058_SERTAO',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER058_SERTAO
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER059_POLAR_WG
 !     ###########################################################
 !
@@ -7725,8 +7817,6 @@ INTEGER, PARAMETER :: ICOVER = 59                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER059_POLAR_WG',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -7758,14 +7848,14 @@ INTEGER, PARAMETER :: ICOVER = 59                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.4, &
-                                     0.5, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.6, &
-                                     2.8, 3.0, 2.9, 2.9, 2.8, 2.5, 2.1, 1.8, 1.5, &
-                                     1.3, 1.0, 0.8, 0.7, 0.5, 0.4, 0.4, 0.3, 0.3  /)
+                                      0.5, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.6, &
+                                      2.8, 3.0, 2.9, 2.9, 2.8, 2.5, 2.1, 1.8, 1.5, &
+                                      1.3, 1.0, 0.8, 0.7, 0.5, 0.4, 0.4, 0.3, 0.3  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.4, &
-                                     0.5, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.6, &
-                                     2.8, 3.0, 2.9, 2.9, 2.8, 2.5, 2.1, 1.8, 1.5, &
-                                     1.3, 1.0, 0.8, 0.7, 0.5, 0.4, 0.4, 0.3, 0.3  /)
+                                      0.5, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.6, &
+                                      2.8, 3.0, 2.9, 2.9, 2.8, 2.5, 2.1, 1.8, 1.5, &
+                                      1.3, 1.0, 0.8, 0.7, 0.5, 0.4, 0.4, 0.3, 0.3  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -7804,9 +7894,12 @@ INTEGER, PARAMETER :: ICOVER = 59                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER059_POLAR_WG',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER059_POLAR_WG
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER060_CONTINENTAL_WG
 !     ###########################################################
 !
@@ -7863,8 +7956,6 @@ INTEGER, PARAMETER :: ICOVER = 60                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER060_CONTINENTAL_WG',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -7896,19 +7987,19 @@ INTEGER, PARAMETER :: ICOVER = 60                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.1, 1.1, 1.4, &
-                                     1.6, 1.9, 2.4, 2.9, 3.4, 3.6, 3.8, 4.0, 4.0, &
-                                     4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 3.8, &
-                                     3.6, 3.4, 2.8, 2.1, 1.5, 1.3, 1.2, 1.0, 1.0  /)
+                                      1.6, 1.9, 2.4, 2.9, 3.4, 3.6, 3.8, 4.0, 4.0, &
+                                      4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 3.8, &
+                                      3.6, 3.4, 2.8, 2.1, 1.5, 1.3, 1.2, 1.0, 1.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.2, 0.1, 0.1, 0.1, 0.1, 0.2, 0.3, 0.4, 0.8, &
-                                     1.1, 1.5, 1.8, 2.2, 2.5, 2.7, 3.0, 3.2, 3.5, &
-                                     3.7, 4.0, 3.9, 3.9, 3.8, 3.7, 3.6, 3.5, 3.1, &
-                                     2.8, 2.4, 1.9, 1.3, 0.8, 0.7, 0.5, 0.4, 0.3  /)
+                                      1.1, 1.5, 1.8, 2.2, 2.5, 2.7, 3.0, 3.2, 3.5, &
+                                      3.7, 4.0, 3.9, 3.9, 3.8, 3.7, 3.6, 3.5, 3.1, &
+                                      2.8, 2.4, 1.9, 1.3, 0.8, 0.7, 0.5, 0.4, 0.3  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 0.2, 0.1, 0.1, 0.1, 0.1, 0.2, 0.3, 0.4, 0.8, &
-                                     1.1, 1.5, 1.8, 2.2, 2.5, 2.7, 3.0, 3.2, 3.5, &
-                                     3.7, 4.0, 3.9, 3.9, 3.8, 3.7, 3.6, 3.5, 3.1, &
-                                     2.8, 2.4, 1.9, 1.3, 0.8, 0.7, 0.5, 0.4, 0.3  /)
+                                      1.1, 1.5, 1.8, 2.2, 2.5, 2.7, 3.0, 3.2, 3.5, &
+                                      3.7, 4.0, 3.9, 3.9, 3.8, 3.7, 3.6, 3.5, 3.1, &
+                                      2.8, 2.4, 1.9, 1.3, 0.8, 0.7, 0.5, 0.4, 0.3  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -7951,9 +8042,12 @@ INTEGER, PARAMETER :: ICOVER = 60                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER060_CONTINENTAL_WG',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER060_CONTINENTAL_WG
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER061_MONSOON_WG
 !     ###########################################################
 !
@@ -8010,8 +8104,6 @@ INTEGER, PARAMETER :: ICOVER = 61                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER061_MONSOON_WG',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -8043,19 +8135,19 @@ INTEGER, PARAMETER :: ICOVER = 61                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_EVER) = (/ 2.1, 2.0, 1.9, 1.8, 1.7, 1.6, 1.4, 1.3, 1.2, &
-                                     1.1, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
-                                     1.1, 1.1, 1.2, 1.3, 1.4, 1.8, 2.1, 2.5, 2.5, &
-                                     2.5, 2.5, 2.5, 2.5, 2.5, 2.4, 2.4, 2.3, 2.2  /)
+                                      1.1, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
+                                      1.1, 1.1, 1.2, 1.3, 1.4, 1.8, 2.1, 2.5, 2.5, &
+                                      2.5, 2.5, 2.5, 2.5, 2.5, 2.4, 2.4, 2.3, 2.2  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 2.1, 2.0, 1.9, 1.8, 1.7, 1.6, 1.4, 1.3, 1.2, &
-                                     1.1, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
-                                     1.1, 1.1, 1.2, 1.3, 1.4, 1.8, 2.1, 2.5, 2.5, &
-                                     2.5, 2.5, 2.5, 2.5, 2.5, 2.4, 2.4, 2.3, 2.2  /)
+                                      1.1, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
+                                      1.1, 1.1, 1.2, 1.3, 1.4, 1.8, 2.1, 2.5, 2.5, &
+                                      2.5, 2.5, 2.5, 2.5, 2.5, 2.4, 2.4, 2.3, 2.2  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 2.1, 2.0, 1.9, 1.8, 1.7, 1.6, 1.4, 1.3, 1.2, &
-                                     1.1, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
-                                     1.1, 1.1, 1.2, 1.3, 1.4, 1.8, 2.1, 2.5, 2.5, &
-                                     2.5, 2.5, 2.5, 2.5, 2.5, 2.4, 2.4, 2.3, 2.2  /)
+                                      1.1, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
+                                      1.1, 1.1, 1.2, 1.3, 1.4, 1.8, 2.1, 2.5, 2.5, &
+                                      2.5, 2.5, 2.5, 2.5, 2.5, 2.4, 2.4, 2.3, 2.2  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -8095,9 +8187,12 @@ INTEGER, PARAMETER :: ICOVER = 61                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER061_MONSOON_WG',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER061_MONSOON_WG
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER062_PANAMERICAN_WG
 !     ###########################################################
 !
@@ -8154,8 +8249,6 @@ INTEGER, PARAMETER :: ICOVER = 62                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER062_PANAMERICAN_WG',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -8187,14 +8280,14 @@ INTEGER, PARAMETER :: ICOVER = 62                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_EVER) = (/ 1.1, 1.1, 1.1, 1.1, 1.1, 1.2, 1.2, 1.3, 1.4, &
-                                     1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.9, 2.0, 2.0, &
-                                     1.9, 1.9, 1.9, 1.8, 1.8, 1.8, 1.7, 1.7, 1.7, &
-                                     1.6, 1.6, 1.5, 1.5, 1.4, 1.3, 1.1, 1.0, 1.0  /)
+                                      1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.9, 2.0, 2.0, &
+                                      1.9, 1.9, 1.9, 1.8, 1.8, 1.8, 1.7, 1.7, 1.7, &
+                                      1.6, 1.6, 1.5, 1.5, 1.4, 1.3, 1.1, 1.0, 1.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 1.1, 1.1, 1.1, 1.1, 1.1, 1.2, 1.2, 1.3, 1.4, &
-                                     1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.9, 2.0, 2.0, &
-                                     1.9, 1.9, 1.9, 1.8, 1.8, 1.8, 1.7, 1.7, 1.7, &
-                                     1.6, 1.6, 1.5, 1.5, 1.4, 1.3, 1.1, 1.0, 1.0  /)
+                                      1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.9, 2.0, 2.0, &
+                                      1.9, 1.9, 1.9, 1.8, 1.8, 1.8, 1.7, 1.7, 1.7, &
+                                      1.6, 1.6, 1.5, 1.5, 1.4, 1.3, 1.1, 1.0, 1.0  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -8229,9 +8322,12 @@ INTEGER, PARAMETER :: ICOVER = 62                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER062_PANAMERICAN_WG',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER062_PANAMERICAN_WG
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER063_SOUTH_US_WG
 !     ###########################################################
 !
@@ -8288,8 +8384,6 @@ INTEGER, PARAMETER :: ICOVER = 63                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER063_SOUTH_US_WG',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -8321,19 +8415,19 @@ INTEGER, PARAMETER :: ICOVER = 63                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 3.1, 3.0, 3.0, 3.0, 3.0, 3.0, 3.1, 3.1, 3.2, &
-                                     3.3, 3.4, 3.6, 3.8, 4.0, 4.0, 4.0, 4.0, 4.0, &
-                                     4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, &
-                                     4.0, 4.0, 3.8, 3.7, 3.5, 3.5, 3.4, 3.4, 3.3  /)
+                                      3.3, 3.4, 3.6, 3.8, 4.0, 4.0, 4.0, 4.0, 4.0, &
+                                      4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, &
+                                      4.0, 4.0, 3.8, 3.7, 3.5, 3.5, 3.4, 3.4, 3.3  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.6, 0.5, 0.6, 0.6, 0.7, 0.9, 1.0, 1.2, 1.3, &
-                                     1.3, 1.4, 2.1, 2.7, 3.4, 3.5, 3.5, 3.6, 3.7, &
-                                     3.9, 4.0, 3.8, 3.5, 3.3, 3.1, 3.0, 2.8, 2.6, &
-                                     2.3, 2.1, 1.9, 1.6, 1.4, 1.2, 1.1, 0.9, 0.8  /)
+                                      1.3, 1.4, 2.1, 2.7, 3.4, 3.5, 3.5, 3.6, 3.7, &
+                                      3.9, 4.0, 3.8, 3.5, 3.3, 3.1, 3.0, 2.8, 2.6, &
+                                      2.3, 2.1, 1.9, 1.6, 1.4, 1.2, 1.1, 0.9, 0.8  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 0.6, 0.5, 0.6, 0.6, 0.7, 0.9, 1.0, 1.2, 1.3, &
-                                     1.3, 1.4, 2.1, 2.7, 3.4, 3.5, 3.5, 3.6, 3.7, &
-                                     3.9, 4.0, 3.8, 3.5, 3.3, 3.1, 3.0, 2.8, 2.6, &
-                                     2.3, 2.1, 1.9, 1.6, 1.4, 1.2, 1.1, 0.9, 0.8  /)
+                                      1.3, 1.4, 2.1, 2.7, 3.4, 3.5, 3.5, 3.6, 3.7, &
+                                      3.9, 4.0, 3.8, 3.5, 3.3, 3.1, 3.0, 2.8, 2.6, &
+                                      2.3, 2.1, 1.9, 1.6, 1.4, 1.2, 1.1, 0.9, 0.8  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -8374,9 +8468,12 @@ INTEGER, PARAMETER :: ICOVER = 63                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER063_SOUTH_US_WG',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER063_SOUTH_US_WG
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER064_CORDILLERA_WG
 !     ###########################################################
 !
@@ -8433,8 +8530,6 @@ INTEGER, PARAMETER :: ICOVER = 64                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER064_CORDILLERA_WG',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -8466,19 +8561,19 @@ INTEGER, PARAMETER :: ICOVER = 64                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 1.9, 1.9, 1.9, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 1.8, 1.7, 1.5, 1.3, 1.0, 0.8, 0.8, &
-                                     0.7, 0.7, 0.7, 0.8, 0.8, 1.0, 1.3, 1.5, 1.5, &
-                                     1.6, 1.6, 1.6, 1.7, 1.7, 1.8, 1.8, 1.9, 1.9  /)
+                                      2.0, 2.0, 1.8, 1.7, 1.5, 1.3, 1.0, 0.8, 0.8, &
+                                      0.7, 0.7, 0.7, 0.8, 0.8, 1.0, 1.3, 1.5, 1.5, &
+                                      1.6, 1.6, 1.6, 1.7, 1.7, 1.8, 1.8, 1.9, 1.9  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.4, 1.4, 1.4, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, &
-                                     1.5, 1.5, 1.4, 1.2, 1.1, 0.9, 0.8, 0.6, 0.6, &
-                                     0.5, 0.5, 0.5, 0.6, 0.6, 0.8, 0.9, 1.1, 1.1, &
-                                     1.2, 1.2, 1.2, 1.3, 1.3, 1.3, 1.4, 1.4, 1.4  /)
+                                      1.5, 1.5, 1.4, 1.2, 1.1, 0.9, 0.8, 0.6, 0.6, &
+                                      0.5, 0.5, 0.5, 0.6, 0.6, 0.8, 0.9, 1.1, 1.1, &
+                                      1.2, 1.2, 1.2, 1.3, 1.3, 1.3, 1.4, 1.4, 1.4  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -8519,9 +8614,12 @@ INTEGER, PARAMETER :: ICOVER = 64                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER064_CORDILLERA_WG',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER064_CORDILLERA_WG
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER065_AMAZONIAN_WG
 !     ###########################################################
 !
@@ -8578,8 +8676,6 @@ INTEGER, PARAMETER :: ICOVER = 65                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER065_AMAZONIAN_WG',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -8611,14 +8707,14 @@ INTEGER, PARAMETER :: ICOVER = 65                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_EVER) = (/ 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0  /)
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0  /)
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -8652,9 +8748,12 @@ INTEGER, PARAMETER :: ICOVER = 65                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER065_AMAZONIAN_WG',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER065_AMAZONIAN_WG
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER066_MAGHREBIAN_WG
 !     ###########################################################
 !
@@ -8711,8 +8810,6 @@ INTEGER, PARAMETER :: ICOVER = 66                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER066_MAGHREBIAN_WG',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -8744,19 +8841,19 @@ INTEGER, PARAMETER :: ICOVER = 66                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 3.1, 3.2, 3.3, 3.4, 3.5, 3.7, 3.9, 4.1, 4.1, &
-                                     4.1, 4.1, 4.0, 3.9, 3.8, 3.6, 3.4, 3.2, 2.9, &
-                                     2.5, 2.2, 2.1, 2.1, 2.0, 1.9, 1.8, 1.7, 1.7, &
-                                     1.8, 1.8, 2.0, 2.3, 2.5, 2.6, 2.7, 2.8, 2.9  /)
+                                      4.1, 4.1, 4.0, 3.9, 3.8, 3.6, 3.4, 3.2, 2.9, &
+                                      2.5, 2.2, 2.1, 2.1, 2.0, 1.9, 1.8, 1.7, 1.7, &
+                                      1.8, 1.8, 2.0, 2.3, 2.5, 2.6, 2.7, 2.8, 2.9  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 2.4, 2.5, 2.6, 2.7, 2.8, 3.0, 3.1, 3.3, 3.3, &
-                                     3.3, 3.3, 3.2, 3.2, 3.1, 2.9, 2.7, 2.5, 2.2, &
-                                     2.0, 1.7, 1.7, 1.6, 1.6, 1.5, 1.4, 1.3, 1.4, &
-                                     1.4, 1.5, 1.7, 1.8, 2.0, 2.1, 2.2, 2.3, 2.4  /)
+                                      3.3, 3.3, 3.2, 3.2, 3.1, 2.9, 2.7, 2.5, 2.2, &
+                                      2.0, 1.7, 1.7, 1.6, 1.6, 1.5, 1.4, 1.3, 1.4, &
+                                      1.4, 1.5, 1.7, 1.8, 2.0, 2.1, 2.2, 2.3, 2.4  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -8796,9 +8893,12 @@ INTEGER, PARAMETER :: ICOVER = 66                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER066_MAGHREBIAN_WG',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER066_MAGHREBIAN_WG
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER067_ETHIOPIAN_CS
 !     ###########################################################
 !
@@ -8855,8 +8955,6 @@ INTEGER, PARAMETER :: ICOVER = 67                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER067_ETHIOPIAN_CS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -8888,19 +8986,19 @@ INTEGER, PARAMETER :: ICOVER = 67                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.3, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.1, &
-                                     1.1, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
-                                     1.0, 1.0, 1.2, 1.4, 1.6, 1.7, 1.9, 2.0, 2.0, &
-                                     2.0, 2.0, 1.9, 1.7, 1.6, 1.6, 1.6, 1.6, 1.5  /)
+                                      1.1, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
+                                      1.0, 1.0, 1.2, 1.4, 1.6, 1.7, 1.9, 2.0, 2.0, &
+                                      2.0, 2.0, 1.9, 1.7, 1.6, 1.6, 1.6, 1.6, 1.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 0.7, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, &
-                                     0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, &
-                                     0.5, 0.5, 0.6, 0.7, 0.8, 0.9, 0.9, 1.0, 1.0, &
-                                     1.0, 1.0, 0.9, 0.9, 0.8, 0.8, 0.8, 0.8, 0.7  /)
+                                      0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, &
+                                      0.5, 0.5, 0.6, 0.7, 0.8, 0.9, 0.9, 1.0, 1.0, &
+                                      1.0, 1.0, 0.9, 0.9, 0.8, 0.8, 0.8, 0.8, 0.7  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -8940,9 +9038,12 @@ INTEGER, PARAMETER :: ICOVER = 67                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER067_ETHIOPIAN_CS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER067_ETHIOPIAN_CS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER068_SAHELIAN_CS
 !     ###########################################################
 !
@@ -8999,8 +9100,6 @@ INTEGER, PARAMETER :: ICOVER = 68                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER068_SAHELIAN_CS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -9032,19 +9131,19 @@ INTEGER, PARAMETER :: ICOVER = 68                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.5, 1.4, 1.4, 1.4, 1.4, 1.4, 1.4, 1.4, 1.3, &
-                                     1.1, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.3, &
-                                     1.5, 1.8, 2.1, 2.5, 2.8, 2.9, 2.9, 3.0, 2.8, &
-                                     2.6, 2.4, 2.2, 2.0, 1.8, 1.8, 1.8, 1.8, 1.7  /)
+                                      1.1, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.3, &
+                                      1.5, 1.8, 2.1, 2.5, 2.8, 2.9, 2.9, 3.0, 2.8, &
+                                      2.6, 2.4, 2.2, 2.0, 1.8, 1.8, 1.8, 1.8, 1.7  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 0.8, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.6, &
-                                     0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.6, &
-                                     0.8, 0.9, 1.1, 1.2, 1.4, 1.4, 1.5, 1.5, 1.4, &
-                                     1.3, 1.2, 1.1, 1.0, 0.9, 0.9, 0.9, 0.9, 0.8  /)
+                                      0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.6, &
+                                      0.8, 0.9, 1.1, 1.2, 1.4, 1.4, 1.5, 1.5, 1.4, &
+                                      1.3, 1.2, 1.1, 1.0, 0.9, 0.9, 0.9, 0.9, 0.8  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -9084,9 +9183,12 @@ INTEGER, PARAMETER :: ICOVER = 68                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER068_SAHELIAN_CS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER068_SAHELIAN_CS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER069_AFRICAN_CS
 !     ###########################################################
 !
@@ -9143,8 +9245,6 @@ INTEGER, PARAMETER :: ICOVER = 69                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER069_AFRICAN_CS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -9176,19 +9276,19 @@ INTEGER, PARAMETER :: ICOVER = 69                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.8, 1.8, 1.8, 1.8, 1.8, 1.9, 1.9, 2.0, 2.0, &
-                                     2.0, 2.0, 1.9, 1.7, 1.6, 1.6, 1.6, 1.6, 1.6, &
-                                     1.6, 1.6, 1.5, 1.5, 1.4, 1.4, 1.4, 1.4, 1.4, &
-                                     1.4, 1.4, 1.5, 1.5, 1.6, 1.7, 1.7, 1.8, 1.8  /)
+                                      2.0, 2.0, 1.9, 1.7, 1.6, 1.6, 1.6, 1.6, 1.6, &
+                                      1.6, 1.6, 1.5, 1.5, 1.4, 1.4, 1.4, 1.4, 1.4, &
+                                      1.4, 1.4, 1.5, 1.5, 1.6, 1.7, 1.7, 1.8, 1.8  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 1.0, 1.0, 1.0, &
-                                     1.0, 1.0, 0.9, 0.9, 0.8, 0.8, 0.8, 0.8, 0.8, &
-                                     0.8, 0.8, 0.8, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, &
-                                     0.7, 0.7, 0.7, 0.8, 0.8, 0.8, 0.9, 0.9, 0.9  /)
+                                      1.0, 1.0, 0.9, 0.9, 0.8, 0.8, 0.8, 0.8, 0.8, &
+                                      0.8, 0.8, 0.8, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, &
+                                      0.7, 0.7, 0.7, 0.8, 0.8, 0.8, 0.9, 0.9, 0.9  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -9228,9 +9328,12 @@ INTEGER, PARAMETER :: ICOVER = 69                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER069_AFRICAN_CS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER069_AFRICAN_CS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER070_AUSTRALIAN_CS
 !     ###########################################################
 !
@@ -9287,8 +9390,6 @@ INTEGER, PARAMETER :: ICOVER = 70                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER070_AUSTRALIAN_CS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -9320,19 +9421,19 @@ INTEGER, PARAMETER :: ICOVER = 70                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.4, 1.4, 1.4, 1.4, 1.4, 1.4, 1.4, 1.4, 1.4, &
-                                     1.4, 1.4, 1.5, 1.7, 1.8, 1.8, 1.8, 1.8, 1.9, &
-                                     1.9, 2.0, 2.0, 2.0, 2.0, 1.9, 1.9, 1.8, 1.8, &
-                                     1.8, 1.8, 1.7, 1.7, 1.6, 1.5, 1.5, 1.4, 1.4  /)
+                                      1.4, 1.4, 1.5, 1.7, 1.8, 1.8, 1.8, 1.8, 1.9, &
+                                      1.9, 2.0, 2.0, 2.0, 2.0, 1.9, 1.9, 1.8, 1.8, &
+                                      1.8, 1.8, 1.7, 1.7, 1.6, 1.5, 1.5, 1.4, 1.4  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, &
-                                     0.7, 0.7, 0.8, 0.8, 0.9, 0.9, 0.9, 0.9, 0.9, &
-                                     1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.9, 0.9, 0.9, &
-                                     0.9, 0.9, 0.9, 0.8, 0.8, 0.8, 0.7, 0.7, 0.7  /)
+                                      0.7, 0.7, 0.8, 0.8, 0.9, 0.9, 0.9, 0.9, 0.9, &
+                                      1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.9, 0.9, 0.9, &
+                                      0.9, 0.9, 0.9, 0.8, 0.8, 0.8, 0.7, 0.7, 0.7  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -9372,9 +9473,12 @@ INTEGER, PARAMETER :: ICOVER = 70                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER070_AUSTRALIAN_CS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER070_AUSTRALIAN_CS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER071_SEMI_DESERTIC_CS
 !     ###########################################################
 !
@@ -9431,8 +9535,6 @@ INTEGER, PARAMETER :: ICOVER = 71                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER071_SEMI_DESERTIC_CS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -9464,19 +9566,19 @@ INTEGER, PARAMETER :: ICOVER = 71                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, &
-                                     1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, &
-                                     1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, &
-                                     1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2  /)
+                                      1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, &
+                                      1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, &
+                                      1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, &
-                                     0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, &
-                                     0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, &
-                                     0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5  /)
+                                      0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, &
+                                      0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, &
+                                      0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -9516,9 +9618,12 @@ INTEGER, PARAMETER :: ICOVER = 71                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER071_SEMI_DESERTIC_CS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER071_SEMI_DESERTIC_CS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER072_OCEANIAN_CS
 !     ###########################################################
 !
@@ -9575,8 +9680,6 @@ INTEGER, PARAMETER :: ICOVER = 72                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER072_OCEANIAN_CS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -9608,19 +9711,19 @@ INTEGER, PARAMETER :: ICOVER = 72                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 2.1, 2.0, 2.1, 2.1, 2.2, 2.4, 2.6, 2.8, 2.9, &
-                                     2.9, 3.0, 3.3, 3.5, 3.8, 3.8, 3.8, 3.8, 3.9, &
-                                     3.9, 4.0, 3.9, 3.7, 3.6, 3.6, 3.6, 3.6, 3.4, &
-                                     3.2, 3.0, 2.8, 2.6, 2.4, 2.3, 2.3, 2.2, 2.1  /)
+                                      2.9, 3.0, 3.3, 3.5, 3.8, 3.8, 3.8, 3.8, 3.9, &
+                                      3.9, 4.0, 3.9, 3.7, 3.6, 3.6, 3.6, 3.6, 3.4, &
+                                      3.2, 3.0, 2.8, 2.6, 2.4, 2.3, 2.3, 2.2, 2.1  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 1.0, 1.0, 1.0, 1.1, 1.1, 1.2, 1.3, 1.4, 1.4, &
-                                     1.5, 1.5, 1.6, 1.8, 1.9, 1.9, 1.9, 1.9, 1.9, &
-                                     2.0, 2.0, 1.9, 1.9, 1.8, 1.8, 1.8, 1.8, 1.7, &
-                                     1.6, 1.5, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1, 1.1  /)
+                                      1.5, 1.5, 1.6, 1.8, 1.9, 1.9, 1.9, 1.9, 1.9, &
+                                      2.0, 2.0, 1.9, 1.9, 1.8, 1.8, 1.8, 1.8, 1.7, &
+                                      1.6, 1.5, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1, 1.1  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -9660,9 +9763,12 @@ INTEGER, PARAMETER :: ICOVER = 72                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER072_OCEANIAN_CS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER072_OCEANIAN_CS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER073_SOUTH_AUSTRALIA_CS
 !     ###########################################################
 !
@@ -9719,8 +9825,6 @@ INTEGER, PARAMETER :: ICOVER = 73                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER073_SOUTH_AUSTRALIA_CS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -9752,19 +9856,19 @@ INTEGER, PARAMETER :: ICOVER = 73                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 2.2, 2.2, 2.1, 2.1, 2.0, 2.0, 2.0, 2.0, 2.1, &
-                                     2.1, 2.2, 2.3, 2.5, 2.6, 2.7, 2.7, 2.8, 2.9, &
-                                     3.1, 3.2, 3.3, 3.5, 3.6, 3.7, 3.7, 3.8, 3.9, &
-                                     3.9, 4.0, 3.6, 3.2, 2.8, 2.6, 2.4, 2.2, 2.2  /)
+                                      2.1, 2.2, 2.3, 2.5, 2.6, 2.7, 2.7, 2.8, 2.9, &
+                                      3.1, 3.2, 3.3, 3.5, 3.6, 3.7, 3.7, 3.8, 3.9, &
+                                      3.9, 4.0, 3.6, 3.2, 2.8, 2.6, 2.4, 2.2, 2.2  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 1.1, 1.1, 1.1, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
-                                     1.1, 1.1, 1.2, 1.2, 1.3, 1.3, 1.4, 1.4, 1.5, &
-                                     1.5, 1.6, 1.7, 1.7, 1.8, 1.8, 1.9, 1.9, 1.9, &
-                                     2.0, 2.0, 1.8, 1.6, 1.4, 1.3, 1.2, 1.1, 1.1  /)
+                                      1.1, 1.1, 1.2, 1.2, 1.3, 1.3, 1.4, 1.4, 1.5, &
+                                      1.5, 1.6, 1.7, 1.7, 1.8, 1.8, 1.9, 1.9, 1.9, &
+                                      2.0, 2.0, 1.8, 1.6, 1.4, 1.3, 1.2, 1.1, 1.1  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -9804,9 +9908,12 @@ INTEGER, PARAMETER :: ICOVER = 73                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER073_SOUTH_AUSTRALIA_CS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER073_SOUTH_AUSTRALIA_CS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER074_ASIAN_POLAR_CS
 !     ###########################################################
 !
@@ -9863,8 +9970,6 @@ INTEGER, PARAMETER :: ICOVER = 74                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER074_ASIAN_POLAR_CS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -9896,19 +10001,19 @@ INTEGER, PARAMETER :: ICOVER = 74                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 0.9, 0.8, 0.7, 0.7, 0.6, 0.6, 0.6, 0.6, 0.7, &
-                                     0.7, 0.8, 0.9, 1.1, 1.2, 1.7, 2.3, 2.8, 3.2, &
-                                     3.6, 4.0, 4.0, 4.0, 4.0, 3.5, 3.1, 2.6, 2.1, &
-                                     1.7, 1.2, 1.1, 1.1, 1.0, 1.0, 1.0, 1.0, 0.9  /)
+                                      0.7, 0.8, 0.9, 1.1, 1.2, 1.7, 2.3, 2.8, 3.2, &
+                                      3.6, 4.0, 4.0, 4.0, 4.0, 3.5, 3.1, 2.6, 2.1, &
+                                      1.7, 1.2, 1.1, 1.1, 1.0, 1.0, 1.0, 1.0, 0.9  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.4, 0.4, 0.4, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, &
-                                     0.4, 0.4, 0.5, 0.5, 0.6, 0.9, 1.1, 1.4, 1.6, &
-                                     1.8, 2.0, 2.0, 2.0, 2.0, 1.8, 1.5, 1.3, 1.1, &
-                                     0.8, 0.6, 0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5  /)
+                                      0.4, 0.4, 0.5, 0.5, 0.6, 0.9, 1.1, 1.4, 1.6, &
+                                      1.8, 2.0, 2.0, 2.0, 2.0, 1.8, 1.5, 1.3, 1.1, &
+                                      0.8, 0.6, 0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -9948,9 +10053,12 @@ INTEGER, PARAMETER :: ICOVER = 74                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER074_ASIAN_POLAR_CS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER074_ASIAN_POLAR_CS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER075_ASIAN_CONT_CS
 !     ###########################################################
 !
@@ -10007,8 +10115,6 @@ INTEGER, PARAMETER :: ICOVER = 75                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER075_ASIAN_CONT_CS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -10040,19 +10146,19 @@ INTEGER, PARAMETER :: ICOVER = 75                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 1.0, 1.0, 1.1, 1.1, 1.2, 1.4, 1.6, 1.8, 1.9, &
-                                     1.9, 2.0, 2.0, 2.0, 2.0, 1.9, 1.9, 1.8, 1.7, &
-                                     1.7, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.5, &
-                                     1.5, 1.4, 1.3, 1.3, 1.2, 1.1, 1.1, 1.0, 1.0  /)
+                                      1.9, 2.0, 2.0, 2.0, 2.0, 1.9, 1.9, 1.8, 1.7, &
+                                      1.7, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.5, &
+                                      1.5, 1.4, 1.3, 1.3, 1.2, 1.1, 1.1, 1.0, 1.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.5, 0.5, 0.5, 0.6, 0.6, 0.7, 0.8, 0.9, 0.9, &
-                                     1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.9, 0.9, 0.9, &
-                                     0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, &
-                                     0.7, 0.7, 0.7, 0.6, 0.6, 0.6, 0.5, 0.5, 0.5  /)
+                                      1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.9, 0.9, 0.9, &
+                                      0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, &
+                                      0.7, 0.7, 0.7, 0.6, 0.6, 0.6, 0.5, 0.5, 0.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -10092,9 +10198,12 @@ INTEGER, PARAMETER :: ICOVER = 75                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER075_ASIAN_CONT_CS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER075_ASIAN_CONT_CS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER076_MONSOON_CS
 !     ###########################################################
 !
@@ -10151,8 +10260,6 @@ INTEGER, PARAMETER :: ICOVER = 76                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER076_MONSOON_CS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -10184,19 +10291,19 @@ INTEGER, PARAMETER :: ICOVER = 76                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 2.5, 2.6, 2.5, 2.5, 2.4, 2.3, 2.3, 2.2, 2.0, &
-                                     1.8, 1.6, 1.5, 1.5, 1.4, 1.3, 1.1, 1.0, 1.0, &
-                                     1.0, 1.0, 1.3, 1.5, 1.8, 2.2, 2.6, 3.0, 2.9, &
-                                     2.9, 2.8, 2.7, 2.5, 2.4, 2.3, 2.3, 2.2, 2.3  /)
+                                      1.8, 1.6, 1.5, 1.5, 1.4, 1.3, 1.1, 1.0, 1.0, &
+                                      1.0, 1.0, 1.3, 1.5, 1.8, 2.2, 2.6, 3.0, 2.9, &
+                                      2.9, 2.8, 2.7, 2.5, 2.4, 2.3, 2.3, 2.2, 2.3  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 1.2, 1.3, 1.3, 1.2, 1.2, 1.2, 1.1, 1.1, 1.0, &
-                                     0.9, 0.8, 0.8, 0.7, 0.7, 0.6, 0.6, 0.5, 0.5, &
-                                     0.5, 0.5, 0.6, 0.8, 0.9, 1.1, 1.3, 1.5, 1.5, &
-                                     1.4, 1.4, 1.3, 1.3, 1.2, 1.2, 1.1, 1.1, 1.2  /)
+                                      0.9, 0.8, 0.8, 0.7, 0.7, 0.6, 0.6, 0.5, 0.5, &
+                                      0.5, 0.5, 0.6, 0.8, 0.9, 1.1, 1.3, 1.5, 1.5, &
+                                      1.4, 1.4, 1.3, 1.3, 1.2, 1.2, 1.1, 1.1, 1.2  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -10236,9 +10343,12 @@ INTEGER, PARAMETER :: ICOVER = 76                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER076_MONSOON_CS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER076_MONSOON_CS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER077_AM_POLAR_CS
 !     ###########################################################
 !
@@ -10295,8 +10405,6 @@ INTEGER, PARAMETER :: ICOVER = 77                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER077_AM_POLAR_CS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -10329,19 +10437,19 @@ INTEGER, PARAMETER :: ICOVER = 77                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, &
-                                     0.6, 0.6, 0.7, 0.7, 0.8, 1.5, 2.1, 2.8, 3.2, &
-                                     3.6, 4.0, 4.0, 4.0, 4.0, 3.6, 3.2, 2.8, 2.3, &
-                                     1.7, 1.2, 1.0, 0.8, 0.6, 0.6, 0.6, 0.6, 0.6  /)
+                                      0.6, 0.6, 0.7, 0.7, 0.8, 1.5, 2.1, 2.8, 3.2, &
+                                      3.6, 4.0, 4.0, 4.0, 4.0, 3.6, 3.2, 2.8, 2.3, &
+                                      1.7, 1.2, 1.0, 0.8, 0.6, 0.6, 0.6, 0.6, 0.6  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, &
-                                     0.3, 0.3, 0.3, 0.4, 0.4, 0.7, 1.1, 1.4, 1.6, &
-                                     1.8, 2.0, 2.0, 2.0, 2.0, 1.8, 1.6, 1.4, 1.1, &
-                                     0.9, 0.6, 0.5, 0.4, 0.3, 0.3, 0.3, 0.3, 0.3  /)
+                                      0.3, 0.3, 0.3, 0.4, 0.4, 0.7, 1.1, 1.4, 1.6, &
+                                      1.8, 2.0, 2.0, 2.0, 2.0, 1.8, 1.6, 1.4, 1.1, &
+                                      0.9, 0.6, 0.5, 0.4, 0.3, 0.3, 0.3, 0.3, 0.3  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -10382,9 +10490,12 @@ INTEGER, PARAMETER :: ICOVER = 77                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER077_AM_POLAR_CS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER077_AM_POLAR_CS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER078_ROCKIES_CS
 !     ###########################################################
 !
@@ -10441,8 +10552,6 @@ INTEGER, PARAMETER :: ICOVER = 78                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER078_ROCKIES_CS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -10474,24 +10583,24 @@ INTEGER, PARAMETER :: ICOVER = 78                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 1.5, 1.4, 1.4, 1.4, 1.4, 1.5, 1.7, 1.8, 1.9, &
-                                     2.1, 2.2, 2.3, 2.3, 2.4, 2.5, 2.5, 2.6, 2.6, &
-                                     2.6, 2.6, 2.5, 2.5, 2.4, 2.3, 2.3, 2.2, 2.1, &
-                                     2.1, 2.0, 2.0, 2.0, 2.0, 1.9, 1.7, 1.6, 1.5  /)
+                                      2.1, 2.2, 2.3, 2.3, 2.4, 2.5, 2.5, 2.6, 2.6, &
+                                      2.6, 2.6, 2.5, 2.5, 2.4, 2.3, 2.3, 2.2, 2.1, &
+                                      2.1, 2.0, 2.0, 2.0, 2.0, 1.9, 1.7, 1.6, 1.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.7, 0.7, 0.7, 0.7, 0.7, 0.8, 0.8, 0.9, 1.0, &
-                                     1.0, 1.1, 1.1, 1.2, 1.2, 1.2, 1.3, 1.3, 1.3, &
-                                     1.3, 1.3, 1.3, 1.2, 1.2, 1.2, 1.1, 1.1, 1.1, &
-                                     1.0, 1.0, 1.0, 1.0, 1.0, 0.9, 0.9, 0.8, 0.8  /)
+                                      1.0, 1.1, 1.1, 1.2, 1.2, 1.2, 1.3, 1.3, 1.3, &
+                                      1.3, 1.3, 1.3, 1.2, 1.2, 1.2, 1.1, 1.1, 1.1, &
+                                      1.0, 1.0, 1.0, 1.0, 1.0, 0.9, 0.9, 0.8, 0.8  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 0.7, 0.7, 0.7, 0.7, 0.7, 0.8, 0.8, 0.9, 1.0, &
-                                     1.0, 1.1, 1.1, 1.2, 1.2, 1.2, 1.3, 1.3, 1.3, &
-                                     1.3, 1.3, 1.3, 1.2, 1.2, 1.2, 1.1, 1.1, 1.1, &
-                                     1.0, 1.0, 1.0, 1.0, 1.0, 0.9, 0.9, 0.8, 0.8  /)
+                                      1.0, 1.1, 1.1, 1.2, 1.2, 1.2, 1.3, 1.3, 1.3, &
+                                      1.3, 1.3, 1.3, 1.2, 1.2, 1.2, 1.1, 1.1, 1.1, &
+                                      1.0, 1.0, 1.0, 1.0, 1.0, 0.9, 0.9, 0.8, 0.8  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -10537,9 +10646,12 @@ INTEGER, PARAMETER :: ICOVER = 78                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER078_ROCKIES_CS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER078_ROCKIES_CS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER079_MAGHREBIAN_CS
 !     ###########################################################
 !
@@ -10596,8 +10708,6 @@ INTEGER, PARAMETER :: ICOVER = 79                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER079_MAGHREBIAN_CS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -10629,19 +10739,19 @@ INTEGER, PARAMETER :: ICOVER = 79                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.5, 1.6, 1.6, 1.6, 1.6, 1.7, 1.7, 1.8, 1.9, &
-                                     1.9, 2.0, 1.9, 1.9, 1.8, 1.7, 1.5, 1.4, 1.3, &
-                                     1.1, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
-                                     1.0, 1.0, 1.1, 1.3, 1.4, 1.4, 1.4, 1.4, 1.5  /)
+                                      1.9, 2.0, 1.9, 1.9, 1.8, 1.7, 1.5, 1.4, 1.3, &
+                                      1.1, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
+                                      1.0, 1.0, 1.1, 1.3, 1.4, 1.4, 1.4, 1.4, 1.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.9, 0.9, 0.9, &
-                                     1.0, 1.0, 1.0, 0.9, 0.9, 0.8, 0.8, 0.7, 0.6, &
-                                     0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, &
-                                     0.5, 0.5, 0.6, 0.6, 0.7, 0.7, 0.7, 0.7, 0.7  /)
+                                      1.0, 1.0, 1.0, 0.9, 0.9, 0.8, 0.8, 0.7, 0.6, &
+                                      0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, &
+                                      0.5, 0.5, 0.6, 0.6, 0.7, 0.7, 0.7, 0.7, 0.7  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -10681,9 +10791,12 @@ INTEGER, PARAMETER :: ICOVER = 79                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER079_MAGHREBIAN_CS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER079_MAGHREBIAN_CS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER080_DESERTIC_OS
 !     ###########################################################
 !
@@ -10740,8 +10853,6 @@ INTEGER, PARAMETER :: ICOVER = 80                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER080_DESERTIC_OS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -10773,14 +10884,14 @@ INTEGER, PARAMETER :: ICOVER = 80                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, &
-                                     0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, &
-                                     0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, &
-                                     0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8  /)
+                                      0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, &
+                                      0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, &
+                                      0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -10807,9 +10918,12 @@ INTEGER, PARAMETER :: ICOVER = 80                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER080_DESERTIC_OS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER080_DESERTIC_OS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER081_SAHELIAN_SAVANNA
 !     ###########################################################
 !
@@ -10866,8 +10980,6 @@ INTEGER, PARAMETER :: ICOVER = 81                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER081_SAHELIAN_SAVANNA',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -10899,14 +11011,14 @@ INTEGER, PARAMETER :: ICOVER = 81                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 1.1, 1.0, 0.9, 0.9, 0.8, 0.8, 0.8, 0.8, 0.8, &
-                                     0.8, 0.8, 0.8, 0.8, 0.8, 0.7, 0.7, 0.6, 0.7, &
-                                     0.7, 0.8, 1.0, 1.2, 1.4, 1.5, 1.5, 1.6, 1.5, &
-                                     1.4, 1.3, 1.3, 1.2, 1.2, 1.2, 1.2, 1.2, 1.1  /)
+                                      0.8, 0.8, 0.8, 0.8, 0.8, 0.7, 0.7, 0.6, 0.7, &
+                                      0.7, 0.8, 1.0, 1.2, 1.4, 1.5, 1.5, 1.6, 1.5, &
+                                      1.4, 1.3, 1.3, 1.2, 1.2, 1.2, 1.2, 1.2, 1.1  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -10933,9 +11045,12 @@ INTEGER, PARAMETER :: ICOVER = 81                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER081_SAHELIAN_SAVANNA',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER081_SAHELIAN_SAVANNA
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER082_BUSHLAND
 !     ###########################################################
 !
@@ -10992,8 +11107,6 @@ INTEGER, PARAMETER :: ICOVER = 82                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER082_BUSHLAND',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -11025,14 +11138,14 @@ INTEGER, PARAMETER :: ICOVER = 82                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
-                                     1.0, 1.1, 1.2, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, &
-                                     1.7, 1.6, 1.5, 1.4, 1.3, 1.3, 1.3, 1.3, 1.3, &
-                                     1.3, 1.3, 1.3, 1.3, 1.3, 1.2, 1.2, 1.1, 1.0  /)
+                                      1.0, 1.1, 1.2, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, &
+                                      1.7, 1.6, 1.5, 1.4, 1.3, 1.3, 1.3, 1.3, 1.3, &
+                                      1.3, 1.3, 1.3, 1.3, 1.3, 1.2, 1.2, 1.1, 1.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -11059,9 +11172,12 @@ INTEGER, PARAMETER :: ICOVER = 82                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER082_BUSHLAND',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER082_BUSHLAND
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER083_BUSH_AND_PAMPA
 !     ###########################################################
 !
@@ -11118,8 +11234,6 @@ INTEGER, PARAMETER :: ICOVER = 83                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER083_BUSH_AND_PAMPA',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -11151,14 +11265,14 @@ INTEGER, PARAMETER :: ICOVER = 83                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, &
-                                     0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, &
-                                     0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, &
-                                     0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6  /)
+                                      0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, &
+                                      0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, &
+                                      0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -11185,9 +11299,12 @@ INTEGER, PARAMETER :: ICOVER = 83                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER083_BUSH_AND_PAMPA',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER083_BUSH_AND_PAMPA
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER084_MONSOON_OS
 !     ###########################################################
 !
@@ -11244,8 +11361,6 @@ INTEGER, PARAMETER :: ICOVER = 84                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER084_MONSOON_OS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -11277,14 +11392,14 @@ INTEGER, PARAMETER :: ICOVER = 84                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.0, 1.0, 1.0, 1.0, 1.0, 0.9, 0.9, 0.8, 0.8, &
-                                     0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, &
-                                     0.7, 0.7, 0.7, 0.7, 0.7, 0.8, 1.0, 1.1, 1.1, &
-                                     1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.0, 1.0, 1.0  /)
+                                      0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, &
+                                      0.7, 0.7, 0.7, 0.7, 0.7, 0.8, 1.0, 1.1, 1.1, &
+                                      1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.0, 1.0, 1.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -11311,9 +11426,12 @@ INTEGER, PARAMETER :: ICOVER = 84                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER084_MONSOON_OS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER084_MONSOON_OS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER085_POLAR_OS
 !     ###########################################################
 !
@@ -11370,8 +11488,6 @@ INTEGER, PARAMETER :: ICOVER = 85                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER085_POLAR_OS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -11403,14 +11519,14 @@ INTEGER, PARAMETER :: ICOVER = 85                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, &
-                                     0.2, 0.2, 0.2, 0.2, 0.2, 0.3, 0.4, 0.5, 0.7, &
-                                     1.0, 1.2, 1.2, 1.3, 1.3, 1.2, 1.1, 1.0, 0.8, &
-                                     0.7, 0.5, 0.4, 0.4, 0.3, 0.3, 0.3, 0.3, 0.3  /)
+                                      0.2, 0.2, 0.2, 0.2, 0.2, 0.3, 0.4, 0.5, 0.7, &
+                                      1.0, 1.2, 1.2, 1.3, 1.3, 1.2, 1.1, 1.0, 0.8, &
+                                      0.7, 0.5, 0.4, 0.4, 0.3, 0.3, 0.3, 0.3, 0.3  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -11437,9 +11553,12 @@ INTEGER, PARAMETER :: ICOVER = 85                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER085_POLAR_OS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER085_POLAR_OS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER086_SUBPOLAR_OS
 !     ###########################################################
 !
@@ -11496,8 +11615,6 @@ INTEGER, PARAMETER :: ICOVER = 86                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER086_SUBPOLAR_OS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -11529,14 +11646,14 @@ INTEGER, PARAMETER :: ICOVER = 86                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, &
-                                     0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.6, &
-                                     0.9, 1.3, 1.3, 1.4, 1.4, 1.2, 1.1, 0.9, 0.7, &
-                                     0.5, 0.3, 0.3, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2  /)
+                                      0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.6, &
+                                      0.9, 1.3, 1.3, 1.4, 1.4, 1.2, 1.1, 0.9, 0.7, &
+                                      0.5, 0.3, 0.3, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -11564,9 +11681,12 @@ INTEGER, PARAMETER :: ICOVER = 86                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER086_SUBPOLAR_OS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER086_SUBPOLAR_OS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER087_ROCKIES_OS
 !     ###########################################################
 !
@@ -11623,8 +11743,6 @@ INTEGER, PARAMETER :: ICOVER = 87                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER087_ROCKIES_OS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -11656,14 +11774,14 @@ INTEGER, PARAMETER :: ICOVER = 87                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 0.8, 0.7, 0.7, 0.7, 0.7, 0.8, 0.9, 1.0, 1.1, &
-                                     1.2, 1.3, 1.3, 1.3, 1.4, 1.5, 1.5, 1.6, 1.7, &
-                                     1.7, 1.6, 1.5, 1.5, 1.4, 1.3, 1.3, 1.3, 1.3, &
-                                     1.3, 1.3, 1.3, 1.3, 1.3, 1.2, 1.1, 1.0, 0.9  /)
+                                      1.2, 1.3, 1.3, 1.3, 1.4, 1.5, 1.5, 1.6, 1.7, &
+                                      1.7, 1.6, 1.5, 1.5, 1.4, 1.3, 1.3, 1.3, 1.3, &
+                                      1.3, 1.3, 1.3, 1.3, 1.3, 1.2, 1.1, 1.0, 0.9  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -11690,9 +11808,12 @@ INTEGER, PARAMETER :: ICOVER = 87                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER087_ROCKIES_OS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER087_ROCKIES_OS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER088_TROP_AF_GR
 !     ###########################################################
 !
@@ -11749,8 +11870,6 @@ INTEGER, PARAMETER :: ICOVER = 88                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER088_TROP_AF_GR',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -11782,9 +11901,9 @@ INTEGER, PARAMETER :: ICOVER = 88                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 2.1, 2.0, 2.0, 2.0, 2.0, 2.0, 2.1, 2.1, 2.1, &
-                                     2.2, 2.2, 2.3, 2.4, 2.5, 2.5, 2.4, 2.4, 2.4, &
-                                     2.3, 2.3, 2.4, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, &
-                                     2.9, 3.0, 2.9, 2.7, 2.6, 2.5, 2.4, 2.3, 2.2  /)
+                                      2.2, 2.2, 2.3, 2.4, 2.5, 2.5, 2.4, 2.4, 2.4, &
+                                      2.3, 2.3, 2.4, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, &
+                                      2.9, 3.0, 2.9, 2.7, 2.6, 2.5, 2.4, 2.3, 2.2  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -11806,9 +11925,12 @@ INTEGER, PARAMETER :: ICOVER = 88                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER088_TROP_AF_GR',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER088_TROP_AF_GR
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER089_ARID_AF_GR
 !     ###########################################################
 !
@@ -11865,8 +11987,6 @@ INTEGER, PARAMETER :: ICOVER = 89                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER089_ARID_AF_GR',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -11898,9 +12018,9 @@ INTEGER, PARAMETER :: ICOVER = 89                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 1.3, 1.2, 1.2, 1.1, 1.1, 1.0, 1.0, 0.9, 0.9, &
-                                     0.9, 0.9, 0.9, 1.0, 1.0, 0.8, 0.7, 0.5, 0.5, &
-                                     0.5, 0.5, 0.5, 0.5, 0.5, 0.6, 0.8, 0.9, 0.9, &
-                                     1.0, 1.0, 1.1, 1.2, 1.3, 1.4, 1.4, 1.5, 1.4  /)
+                                      0.9, 0.9, 0.9, 1.0, 1.0, 0.8, 0.7, 0.5, 0.5, &
+                                      0.5, 0.5, 0.5, 0.5, 0.5, 0.6, 0.8, 0.9, 0.9, &
+                                      1.0, 1.0, 1.1, 1.2, 1.3, 1.4, 1.4, 1.5, 1.4  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -11922,9 +12042,12 @@ INTEGER, PARAMETER :: ICOVER = 89                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER089_ARID_AF_GR',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER089_ARID_AF_GR
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER090_MER_AF_GR
 !     ###########################################################
 !
@@ -11981,8 +12104,6 @@ INTEGER, PARAMETER :: ICOVER = 90                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER090_MER_AF_GR',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -12014,9 +12135,9 @@ INTEGER, PARAMETER :: ICOVER = 90                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 1.9, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 1.9, &
-                                     1.7, 1.6, 1.5, 1.5, 1.4, 1.4, 1.3, 1.3, 1.3, &
-                                     1.2, 1.2, 1.2, 1.1, 1.1, 1.1, 1.0, 1.0, 1.0, &
-                                     1.0, 1.0, 1.2, 1.3, 1.5, 1.6, 1.6, 1.7, 1.8  /)
+                                      1.7, 1.6, 1.5, 1.5, 1.4, 1.4, 1.3, 1.3, 1.3, &
+                                      1.2, 1.2, 1.2, 1.1, 1.1, 1.1, 1.0, 1.0, 1.0, &
+                                      1.0, 1.0, 1.2, 1.3, 1.5, 1.6, 1.6, 1.7, 1.8  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -12038,9 +12159,12 @@ INTEGER, PARAMETER :: ICOVER = 90                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER090_MER_AF_GR',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER090_MER_AF_GR
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER091_COAST_EQ_GR
 !     ###########################################################
 !
@@ -12097,8 +12221,6 @@ INTEGER, PARAMETER :: ICOVER = 91                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER091_COAST_EQ_GR',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -12130,9 +12252,9 @@ INTEGER, PARAMETER :: ICOVER = 91                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 1.0, 1.0, 1.1, 1.1, 1.2, 1.3, 1.3, 1.4, 1.5, &
-                                     1.6, 1.7, 1.8, 1.9, 2.0, 2.0, 1.9, 1.9, 1.8, &
-                                     1.8, 1.7, 1.6, 1.6, 1.5, 1.4, 1.4, 1.3, 1.2, &
-                                     1.2, 1.1, 1.1, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0  /)
+                                      1.6, 1.7, 1.8, 1.9, 2.0, 2.0, 1.9, 1.9, 1.8, &
+                                      1.8, 1.7, 1.6, 1.6, 1.5, 1.4, 1.4, 1.3, 1.2, &
+                                      1.2, 1.1, 1.1, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -12154,9 +12276,12 @@ INTEGER, PARAMETER :: ICOVER = 91                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER091_COAST_EQ_GR',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER091_COAST_EQ_GR
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER092_DESERTIC_GR
 !     ###########################################################
 !
@@ -12213,8 +12338,6 @@ INTEGER, PARAMETER :: ICOVER = 92                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER092_DESERTIC_GR',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -12246,9 +12369,9 @@ INTEGER, PARAMETER :: ICOVER = 92                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
-                                     1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
-                                     1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
-                                     1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0  /)
+                                      1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
+                                      1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
+                                      1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -12270,9 +12393,12 @@ INTEGER, PARAMETER :: ICOVER = 92                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER092_DESERTIC_GR',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER092_DESERTIC_GR
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER093_NEW_ZEALAND_GR
 !     ###########################################################
 !
@@ -12329,8 +12455,6 @@ INTEGER, PARAMETER :: ICOVER = 93                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER093_NEW_ZEALAND_GR',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -12362,9 +12486,9 @@ INTEGER, PARAMETER :: ICOVER = 93                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 2.8, 2.8, 2.8, 2.7, 2.7, 2.7, 2.7, 2.7, 2.6, &
-                                     2.6, 2.5, 2.4, 2.4, 2.3, 2.1, 2.0, 1.8, 1.7, &
-                                     1.6, 1.5, 1.7, 1.9, 2.1, 2.2, 2.4, 2.5, 2.6, &
-                                     2.7, 2.8, 2.9, 2.9, 3.0, 3.0, 2.9, 2.9, 2.9  /)
+                                      2.6, 2.5, 2.4, 2.4, 2.3, 2.1, 2.0, 1.8, 1.7, &
+                                      1.6, 1.5, 1.7, 1.9, 2.1, 2.2, 2.4, 2.5, 2.6, &
+                                      2.7, 2.8, 2.9, 2.9, 3.0, 3.0, 2.9, 2.9, 2.9  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -12386,9 +12510,12 @@ INTEGER, PARAMETER :: ICOVER = 93                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER093_NEW_ZEALAND_GR',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER093_NEW_ZEALAND_GR
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER094_MONSOON_GR
 !     ###########################################################
 !
@@ -12445,8 +12572,6 @@ INTEGER, PARAMETER :: ICOVER = 94                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER094_MONSOON_GR',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -12478,9 +12603,9 @@ INTEGER, PARAMETER :: ICOVER = 94                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 2.2, 2.0, 1.9, 1.9, 1.8, 1.8, 1.7, 1.7, 1.6, &
-                                     1.6, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, &
-                                     1.6, 1.6, 1.6, 1.7, 1.7, 2.0, 2.3, 2.6, 2.7, &
-                                     2.8, 2.9, 2.9, 3.0, 3.0, 2.9, 2.7, 2.6, 2.4  /)
+                                      1.6, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, &
+                                      1.6, 1.6, 1.6, 1.7, 1.7, 2.0, 2.3, 2.6, 2.7, &
+                                      2.8, 2.9, 2.9, 3.0, 3.0, 2.9, 2.7, 2.6, 2.4  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -12501,9 +12626,12 @@ INTEGER, PARAMETER :: ICOVER = 94                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER094_MONSOON_GR',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER094_MONSOON_GR
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER095_VENEZUELIAN_GR
 !     ###########################################################
 !
@@ -12560,8 +12688,6 @@ INTEGER, PARAMETER :: ICOVER = 95                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER095_VENEZUELIAN_GR',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -12593,9 +12719,9 @@ INTEGER, PARAMETER :: ICOVER = 95                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 2.6, 2.4, 2.3, 2.1, 2.0, 2.0, 2.1, 2.1, 2.1, &
-                                     2.1, 2.1, 2.2, 2.3, 2.4, 2.4, 2.5, 2.5, 2.6, &
-                                     2.6, 2.7, 2.8, 2.9, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 2.8  /)
+                                      2.1, 2.1, 2.2, 2.3, 2.4, 2.4, 2.5, 2.5, 2.6, &
+                                      2.6, 2.7, 2.8, 2.9, 3.0, 3.0, 3.0, 3.0, 3.0, &
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 2.8  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -12616,9 +12742,12 @@ INTEGER, PARAMETER :: ICOVER = 95                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER095_VENEZUELIAN_GR',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER095_VENEZUELIAN_GR
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER096_SUB_AMAZONIAN_GR
 !     ###########################################################
 !
@@ -12675,8 +12804,6 @@ INTEGER, PARAMETER :: ICOVER = 96                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER096_SUB_AMAZONIAN_GR',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -12708,9 +12835,9 @@ INTEGER, PARAMETER :: ICOVER = 96                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TROG) = (/ 2.8, 2.9, 2.9, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     2.9, 2.9, 2.9, 2.9, 2.9, 2.8, 2.8, 2.7, 2.6, &
-                                     2.6, 2.5, 2.3, 2.1, 1.9, 1.8, 1.6, 1.5, 1.7, &
-                                     1.8, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7  /)
+                                      2.9, 2.9, 2.9, 2.9, 2.9, 2.8, 2.8, 2.7, 2.6, &
+                                      2.6, 2.5, 2.3, 2.1, 1.9, 1.8, 1.6, 1.5, 1.7, &
+                                      1.8, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -12731,9 +12858,12 @@ INTEGER, PARAMETER :: ICOVER = 96                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER096_SUB_AMAZONIAN_GR',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER096_SUB_AMAZONIAN_GR
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER097_PAMPA
 !     ###########################################################
 !
@@ -12790,8 +12920,6 @@ INTEGER, PARAMETER :: ICOVER = 97                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER097_PAMPA',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -12823,9 +12951,9 @@ INTEGER, PARAMETER :: ICOVER = 97                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.2, 1.2, 1.3, 1.3, 1.4, 1.4, 1.4, 1.4, 1.4, &
-                                     1.3, 1.3, 1.2, 1.1, 1.0, 0.9, 0.8, 0.7, 0.7, &
-                                     0.7, 0.7, 0.8, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, &
-                                     1.3, 1.4, 1.4, 1.5, 1.5, 1.4, 1.4, 1.3, 1.3  /)
+                                      1.3, 1.3, 1.2, 1.1, 1.0, 0.9, 0.8, 0.7, 0.7, &
+                                      0.7, 0.7, 0.8, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, &
+                                      1.3, 1.4, 1.4, 1.5, 1.5, 1.4, 1.4, 1.3, 1.3  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -12846,9 +12974,12 @@ INTEGER, PARAMETER :: ICOVER = 97                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER097_PAMPA',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER097_PAMPA
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER098_PATAGONIAN_GR
 !     ###########################################################
 !
@@ -12905,8 +13036,6 @@ INTEGER, PARAMETER :: ICOVER = 98                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER098_PATAGONIAN_GR',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -12938,9 +13067,9 @@ INTEGER, PARAMETER :: ICOVER = 98                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.4, &
-                                     1.2, 1.1, 0.9, 0.8, 0.6, 0.5, 0.4, 0.3, 0.3, &
-                                     0.3, 0.3, 0.4, 0.5, 0.6, 0.7, 0.7, 0.8, 0.9, &
-                                     1.0, 1.1, 1.2, 1.4, 1.5, 1.5, 1.5, 1.5, 1.5  /)
+                                      1.2, 1.1, 0.9, 0.8, 0.6, 0.5, 0.4, 0.3, 0.3, &
+                                      0.3, 0.3, 0.4, 0.5, 0.6, 0.7, 0.7, 0.8, 0.9, &
+                                      1.0, 1.1, 1.2, 1.4, 1.5, 1.5, 1.5, 1.5, 1.5  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -12961,9 +13090,12 @@ INTEGER, PARAMETER :: ICOVER = 98                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER098_PATAGONIAN_GR',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER098_PATAGONIAN_GR
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER099_CONTINENTAL_GR
 !     ###########################################################
 !
@@ -13020,8 +13152,6 @@ INTEGER, PARAMETER :: ICOVER = 99                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER099_CONTINENTAL_GR',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -13053,9 +13183,9 @@ INTEGER, PARAMETER :: ICOVER = 99                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.3, 0.3, 0.3, 0.4, 0.4, 0.5, 0.6, 0.7, 0.8, &
-                                     1.0, 1.1, 1.3, 1.5, 1.7, 1.8, 1.9, 2.0, 1.9, &
-                                     1.9, 1.8, 1.8, 1.7, 1.7, 1.7, 1.6, 1.6, 1.5, &
-                                     1.5, 1.4, 1.3, 1.1, 1.0, 0.8, 0.6, 0.4, 0.4  /)
+                                      1.0, 1.1, 1.3, 1.5, 1.7, 1.8, 1.9, 2.0, 1.9, &
+                                      1.9, 1.8, 1.8, 1.7, 1.7, 1.7, 1.6, 1.6, 1.5, &
+                                      1.5, 1.4, 1.3, 1.1, 1.0, 0.8, 0.6, 0.4, 0.4  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -13076,9 +13206,12 @@ INTEGER, PARAMETER :: ICOVER = 99                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER099_CONTINENTAL_GR',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER099_CONTINENTAL_GR
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER100_GRASS_TUNDRA
 !     ###########################################################
 !
@@ -13135,8 +13268,6 @@ INTEGER, PARAMETER :: ICOVER = 100                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER100_GRASS_TUNDRA',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -13168,9 +13299,9 @@ INTEGER, PARAMETER :: ICOVER = 100                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.3, 0.3, 0.3, 0.3, 0.3, 0.4, 0.4, 0.5, 0.5, &
-                                     0.6, 0.6, 0.8, 0.9, 1.1, 1.3, 1.5, 1.7, 1.8, &
-                                     1.9, 2.0, 2.0, 2.0, 2.0, 1.9, 1.8, 1.7, 1.5, &
-                                     1.2, 1.0, 0.9, 0.7, 0.6, 0.5, 0.5, 0.4, 0.4  /)
+                                      0.6, 0.6, 0.8, 0.9, 1.1, 1.3, 1.5, 1.7, 1.8, &
+                                      1.9, 2.0, 2.0, 2.0, 2.0, 1.9, 1.8, 1.7, 1.5, &
+                                      1.2, 1.0, 0.9, 0.7, 0.6, 0.5, 0.5, 0.4, 0.4  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -13191,9 +13322,12 @@ INTEGER, PARAMETER :: ICOVER = 100                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER100_GRASS_TUNDRA',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER100_GRASS_TUNDRA
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER101_EAST_ASIAN_GR
 !     ###########################################################
 !
@@ -13250,8 +13384,6 @@ INTEGER, PARAMETER :: ICOVER = 101                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER101_EAST_ASIAN_GR',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -13283,9 +13415,9 @@ INTEGER, PARAMETER :: ICOVER = 101                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.3, 0.3, 0.3, 0.4, 0.4, 0.5, 0.5, 0.6, 0.7, &
-                                     0.9, 1.0, 1.1, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, &
-                                     1.9, 2.0, 2.0, 1.9, 1.9, 1.9, 1.8, 1.8, 1.6, &
-                                     1.4, 1.2, 1.0, 0.8, 0.6, 0.5, 0.4, 0.3, 0.3  /)
+                                      0.9, 1.0, 1.1, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, &
+                                      1.9, 2.0, 2.0, 1.9, 1.9, 1.9, 1.8, 1.8, 1.6, &
+                                      1.4, 1.2, 1.0, 0.8, 0.6, 0.5, 0.4, 0.3, 0.3  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -13306,9 +13438,12 @@ INTEGER, PARAMETER :: ICOVER = 101                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER101_EAST_ASIAN_GR',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER101_EAST_ASIAN_GR
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER102_INDIAN_GR
 !     ###########################################################
 !
@@ -13365,8 +13500,6 @@ INTEGER, PARAMETER :: ICOVER = 102                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER102_INDIAN_GR',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -13398,9 +13531,9 @@ INTEGER, PARAMETER :: ICOVER = 102                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.2, &
-                                     1.0, 0.9, 0.9, 0.8, 0.8, 0.8, 0.7, 0.7, 0.7, &
-                                     0.8, 0.8, 0.9, 1.0, 1.1, 1.2, 1.4, 1.5, 1.5, &
-                                     1.5, 1.5, 1.4, 1.4, 1.3, 1.3, 1.3, 1.3, 1.3  /)
+                                      1.0, 0.9, 0.9, 0.8, 0.8, 0.8, 0.7, 0.7, 0.7, &
+                                      0.8, 0.8, 0.9, 1.0, 1.1, 1.2, 1.4, 1.5, 1.5, &
+                                      1.5, 1.5, 1.4, 1.4, 1.3, 1.3, 1.3, 1.3, 1.3  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -13422,9 +13555,12 @@ INTEGER, PARAMETER :: ICOVER = 102                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER102_INDIAN_GR',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER102_INDIAN_GR
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER103_ROCKIES_GR
 !     ###########################################################
 !
@@ -13481,8 +13617,6 @@ INTEGER, PARAMETER :: ICOVER = 103                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER103_ROCKIES_GR',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -13514,9 +13648,9 @@ INTEGER, PARAMETER :: ICOVER = 103                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.5, 0.5, 0.6, 0.7, 0.8, 0.9, 1.1, 1.2, 1.4, &
-                                     1.7, 1.9, 2.0, 2.0, 2.1, 2.2, 2.3, 2.4, 2.4, &
-                                     2.5, 2.5, 2.4, 2.4, 2.3, 2.2, 2.2, 2.1, 2.0, &
-                                     1.9, 1.8, 1.6, 1.5, 1.3, 1.1, 0.8, 0.6, 0.6  /)
+                                      1.7, 1.9, 2.0, 2.0, 2.1, 2.2, 2.3, 2.4, 2.4, &
+                                      2.5, 2.5, 2.4, 2.4, 2.3, 2.2, 2.2, 2.1, 2.0, &
+                                      1.9, 1.8, 1.6, 1.5, 1.3, 1.1, 0.8, 0.6, 0.6  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -13538,9 +13672,12 @@ INTEGER, PARAMETER :: ICOVER = 103                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER103_ROCKIES_GR',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER103_ROCKIES_GR
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER104_CHINESE_GR
 !     ###########################################################
 !
@@ -13597,8 +13734,6 @@ INTEGER, PARAMETER :: ICOVER = 104                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER104_CHINESE_GR',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -13630,9 +13765,9 @@ INTEGER, PARAMETER :: ICOVER = 104                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.6, 1.5, 1.5, 1.6, 1.6, 1.7, 1.7, 1.8, 1.9, &
-                                     1.9, 2.0, 2.1, 2.2, 2.3, 2.5, 2.7, 2.9, 2.9, &
-                                     3.0, 3.0, 3.0, 2.9, 2.9, 2.9, 2.8, 2.8, 2.7, &
-                                     2.6, 2.5, 2.4, 2.2, 2.1, 2.0, 1.8, 1.7, 1.6  /)
+                                      1.9, 2.0, 2.1, 2.2, 2.3, 2.5, 2.7, 2.9, 2.9, &
+                                      3.0, 3.0, 3.0, 2.9, 2.9, 2.9, 2.8, 2.8, 2.7, &
+                                      2.6, 2.5, 2.4, 2.2, 2.1, 2.0, 1.8, 1.7, 1.6  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -13654,9 +13789,12 @@ INTEGER, PARAMETER :: ICOVER = 104                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER104_CHINESE_GR',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER104_CHINESE_GR
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER105_NIL_VALLEY_CROPS
 !     ###########################################################
 !
@@ -13713,8 +13851,6 @@ INTEGER, PARAMETER :: ICOVER = 105                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER105_NIL_VALLEY_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -13746,14 +13882,14 @@ INTEGER, PARAMETER :: ICOVER = 105                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 1.5, 1.5, 1.4, 1.2, 1.1, 1.0, 1.0, 0.9, 0.8, &
-                                     0.6, 0.5, 0.6, 0.6, 0.7, 0.8, 0.8, 0.9, 1.0, &
-                                     1.2, 1.3, 1.4, 1.6, 1.7, 1.8, 1.9, 2.0, 1.9, &
-                                     1.8, 1.7, 1.6, 1.5, 1.4, 1.4, 1.5, 1.5, 1.5  /)
+                                      0.6, 0.5, 0.6, 0.6, 0.7, 0.8, 0.8, 0.9, 1.0, &
+                                      1.2, 1.3, 1.4, 1.6, 1.7, 1.8, 1.9, 2.0, 1.9, &
+                                      1.8, 1.7, 1.6, 1.5, 1.4, 1.4, 1.5, 1.5, 1.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 1.5, 1.5, 1.4, 1.2, 1.1, 1.0, 1.0, 0.9, 0.8, &
-                                     0.6, 0.5, 0.6, 0.6, 0.7, 0.8, 0.8, 0.9, 1.0, &
-                                     1.2, 1.3, 1.4, 1.6, 1.7, 1.8, 1.9, 2.0, 1.9, &
-                                     1.8, 1.7, 1.6, 1.5, 1.4, 1.4, 1.5, 1.5, 1.5  /)
+                                      0.6, 0.5, 0.6, 0.6, 0.7, 0.8, 0.8, 0.9, 1.0, &
+                                      1.2, 1.3, 1.4, 1.6, 1.7, 1.8, 1.9, 2.0, 1.9, &
+                                      1.8, 1.7, 1.6, 1.5, 1.4, 1.4, 1.5, 1.5, 1.5  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -13780,9 +13916,12 @@ INTEGER, PARAMETER :: ICOVER = 105                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER105_NIL_VALLEY_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER105_NIL_VALLEY_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER106_TROP_SAHELIAN_CROPS
 !     ###########################################################
 !
@@ -13839,8 +13978,6 @@ INTEGER, PARAMETER :: ICOVER = 106                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER106_TROP_SAHELIAN_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -13872,14 +14009,14 @@ INTEGER, PARAMETER :: ICOVER = 106                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 1.2, 1.0, 1.0, 0.9, 0.9, 0.9, 0.9, 0.9, 0.8, &
-                                     0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, &
-                                     0.5, 0.5, 0.7, 0.8, 1.0, 1.3, 1.7, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 1.9, 1.8, 1.7, 1.5  /)
+                                      0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, &
+                                      0.5, 0.5, 0.7, 0.8, 1.0, 1.3, 1.7, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 1.9, 1.8, 1.7, 1.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 1.2, 1.0, 1.0, 0.9, 0.9, 0.9, 0.9, 0.9, 0.8, &
-                                     0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, &
-                                     0.5, 0.5, 0.7, 0.8, 1.0, 1.3, 1.7, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 1.9, 1.8, 1.7, 1.5  /)
+                                      0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, &
+                                      0.5, 0.5, 0.7, 0.8, 1.0, 1.3, 1.7, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 1.9, 1.8, 1.7, 1.5  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -13906,9 +14043,12 @@ INTEGER, PARAMETER :: ICOVER = 106                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER106_TROP_SAHELIAN_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER106_TROP_SAHELIAN_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER107_TROP_AF_CROPS
 !     ###########################################################
 !
@@ -13965,8 +14105,6 @@ INTEGER, PARAMETER :: ICOVER = 107                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER107_TROP_AF_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -13998,14 +14136,14 @@ INTEGER, PARAMETER :: ICOVER = 107                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 2.6, 2.8, 2.8, 2.9, 2.9, 2.9, 3.0, 3.0, 2.9, &
-                                     2.7, 2.6, 2.5, 2.4, 2.3, 2.2, 2.1, 2.0, 1.8, &
-                                     1.6, 1.4, 1.3, 1.3, 1.2, 1.1, 1.1, 1.0, 1.1, &
-                                     1.1, 1.2, 1.4, 1.7, 1.9, 2.0, 2.2, 2.3, 2.5  /)
+                                      2.7, 2.6, 2.5, 2.4, 2.3, 2.2, 2.1, 2.0, 1.8, &
+                                      1.6, 1.4, 1.3, 1.3, 1.2, 1.1, 1.1, 1.0, 1.1, &
+                                      1.1, 1.2, 1.4, 1.7, 1.9, 2.0, 2.2, 2.3, 2.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 2.6, 2.8, 2.8, 2.9, 2.9, 2.9, 3.0, 3.0, 2.9, &
-                                     2.7, 2.6, 2.5, 2.4, 2.3, 2.2, 2.1, 2.0, 1.8, &
-                                     1.6, 1.4, 1.3, 1.3, 1.2, 1.1, 1.1, 1.0, 1.1, &
-                                     1.1, 1.2, 1.4, 1.7, 1.9, 2.0, 2.2, 2.3, 2.5  /)
+                                      2.7, 2.6, 2.5, 2.4, 2.3, 2.2, 2.1, 2.0, 1.8, &
+                                      1.6, 1.4, 1.3, 1.3, 1.2, 1.1, 1.1, 1.0, 1.1, &
+                                      1.1, 1.2, 1.4, 1.7, 1.9, 2.0, 2.2, 2.3, 2.5  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -14032,9 +14170,12 @@ INTEGER, PARAMETER :: ICOVER = 107                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER107_TROP_AF_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER107_TROP_AF_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER108_COAST_AF_CROPS
 !     ###########################################################
 !
@@ -14091,8 +14232,6 @@ INTEGER, PARAMETER :: ICOVER = 108                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER108_COAST_AF_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -14124,14 +14263,14 @@ INTEGER, PARAMETER :: ICOVER = 108                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 2.7, 2.9, 2.9, 3.0, 3.0, 3.0, 2.9, 2.9, 2.6, &
-                                     2.3, 2.0, 1.9, 1.8, 1.7, 1.6, 1.6, 1.5, 1.4, &
-                                     1.4, 1.3, 1.3, 1.2, 1.2, 1.1, 1.1, 1.0, 1.0, &
-                                     1.0, 1.0, 1.2, 1.5, 1.7, 1.9, 2.0, 2.2, 2.4  /)
+                                      2.3, 2.0, 1.9, 1.8, 1.7, 1.6, 1.6, 1.5, 1.4, &
+                                      1.4, 1.3, 1.3, 1.2, 1.2, 1.1, 1.1, 1.0, 1.0, &
+                                      1.0, 1.0, 1.2, 1.5, 1.7, 1.9, 2.0, 2.2, 2.4  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 2.7, 2.9, 2.9, 3.0, 3.0, 3.0, 2.9, 2.9, 2.6, &
-                                     2.3, 2.0, 1.9, 1.8, 1.7, 1.6, 1.6, 1.5, 1.4, &
-                                     1.4, 1.3, 1.3, 1.2, 1.2, 1.1, 1.1, 1.0, 1.0, &
-                                     1.0, 1.0, 1.2, 1.5, 1.7, 1.9, 2.0, 2.2, 2.4  /)
+                                      2.3, 2.0, 1.9, 1.8, 1.7, 1.6, 1.6, 1.5, 1.4, &
+                                      1.4, 1.3, 1.3, 1.2, 1.2, 1.1, 1.1, 1.0, 1.0, &
+                                      1.0, 1.0, 1.2, 1.5, 1.7, 1.9, 2.0, 2.2, 2.4  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -14158,9 +14297,12 @@ INTEGER, PARAMETER :: ICOVER = 108                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER108_COAST_AF_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER108_COAST_AF_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER109_SOUTH_AUSTRALIA_CROPS
 !     ###########################################################
 !
@@ -14217,8 +14359,6 @@ INTEGER, PARAMETER :: ICOVER = 109                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER109_SOUTH_AUSTRALIA_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -14250,9 +14390,9 @@ INTEGER, PARAMETER :: ICOVER = 109                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, &
-                                     1.0, 1.0, 1.2, 1.4, 1.6, 1.7, 1.8, 1.9, 2.1, &
-                                     2.3, 2.5, 2.7, 2.9, 3.1, 3.2, 3.4, 3.5, 3.7, &
-                                     3.8, 4.0, 3.6, 3.2, 2.8, 2.2, 1.6, 1.0, 1.0  /)
+                                      1.0, 1.0, 1.2, 1.4, 1.6, 1.7, 1.8, 1.9, 2.1, &
+                                      2.3, 2.5, 2.7, 2.9, 3.1, 3.2, 3.4, 3.5, 3.7, &
+                                      3.8, 4.0, 3.6, 3.2, 2.8, 2.2, 1.6, 1.0, 1.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -14273,9 +14413,12 @@ INTEGER, PARAMETER :: ICOVER = 109                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER109_SOUTH_AUSTRALIA_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER109_SOUTH_AUSTRALIA_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER110_PANAMERICAN_CROPS
 !     ###########################################################
 !
@@ -14332,8 +14475,6 @@ INTEGER, PARAMETER :: ICOVER = 110                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER110_PANAMERICAN_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -14365,9 +14506,9 @@ INTEGER, PARAMETER :: ICOVER = 110                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0  /)
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, &
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -14388,9 +14529,12 @@ INTEGER, PARAMETER :: ICOVER = 110                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER110_PANAMERICAN_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER110_PANAMERICAN_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER111_PARANA_PLAIN_CROPS
 !     ###########################################################
 !
@@ -14447,8 +14591,6 @@ INTEGER, PARAMETER :: ICOVER = 111                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER111_PARANA_PLAIN_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -14480,14 +14622,14 @@ INTEGER, PARAMETER :: ICOVER = 111                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 3.9, 3.9, 3.9, 4.0, 4.0, 3.9, 3.8, 3.7, 3.6, &
-                                     3.5, 3.4, 3.3, 3.1, 3.0, 2.7, 2.5, 2.2, 2.1, &
-                                     2.1, 2.0, 2.0, 2.1, 2.1, 2.3, 2.6, 2.8, 3.1, &
-                                     3.3, 3.6, 3.6, 3.7, 3.7, 3.7, 3.8, 3.8, 3.8  /)
+                                      3.5, 3.4, 3.3, 3.1, 3.0, 2.7, 2.5, 2.2, 2.1, &
+                                      2.1, 2.0, 2.0, 2.1, 2.1, 2.3, 2.6, 2.8, 3.1, &
+                                      3.3, 3.6, 3.6, 3.7, 3.7, 3.7, 3.8, 3.8, 3.8  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 3.9, 3.9, 3.9, 4.0, 4.0, 3.9, 3.8, 3.7, 3.6, &
-                                     3.5, 3.4, 3.3, 3.1, 3.0, 2.7, 2.5, 2.2, 2.1, &
-                                     2.1, 2.0, 2.0, 2.1, 2.1, 2.3, 2.6, 2.8, 3.1, &
-                                     3.3, 3.6, 3.6, 3.7, 3.7, 3.7, 3.8, 3.8, 3.8  /)
+                                      3.5, 3.4, 3.3, 3.1, 3.0, 2.7, 2.5, 2.2, 2.1, &
+                                      2.1, 2.0, 2.0, 2.1, 2.1, 2.3, 2.6, 2.8, 3.1, &
+                                      3.3, 3.6, 3.6, 3.7, 3.7, 3.7, 3.8, 3.8, 3.8  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -14514,9 +14656,12 @@ INTEGER, PARAMETER :: ICOVER = 111                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER111_PARANA_PLAIN_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER111_PARANA_PLAIN_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER112_SUB_AMAZONIAN_CROPS
 !     ###########################################################
 !
@@ -14573,8 +14718,6 @@ INTEGER, PARAMETER :: ICOVER = 112                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER112_SUB_AMAZONIAN_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -14606,9 +14749,9 @@ INTEGER, PARAMETER :: ICOVER = 112                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 3.5, 3.8, 3.8, 3.9, 3.9, 3.9, 4.0, 4.0, 3.9, &
-                                     3.9, 3.8, 3.7, 3.6, 3.5, 3.4, 3.2, 3.1, 2.9, &
-                                     2.8, 2.6, 2.3, 1.9, 1.6, 1.4, 1.2, 1.0, 1.4, &
-                                     1.7, 2.1, 2.3, 2.4, 2.6, 2.7, 2.9, 3.0, 3.3  /)
+                                      3.9, 3.8, 3.7, 3.6, 3.5, 3.4, 3.2, 3.1, 2.9, &
+                                      2.8, 2.6, 2.3, 1.9, 1.6, 1.4, 1.2, 1.0, 1.4, &
+                                      1.7, 2.1, 2.3, 2.4, 2.6, 2.7, 2.9, 3.0, 3.3  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -14629,9 +14772,12 @@ INTEGER, PARAMETER :: ICOVER = 112                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER112_SUB_AMAZONIAN_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER112_SUB_AMAZONIAN_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER113_TRANS_SIBERIAN_CROPS
 !     ###########################################################
 !
@@ -14688,8 +14834,6 @@ INTEGER, PARAMETER :: ICOVER = 113                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER113_TRANS_SIBERIAN_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -14721,9 +14865,9 @@ INTEGER, PARAMETER :: ICOVER = 113                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.1, 0.1, 0.1, 0.2, 0.2, 0.4, 0.5, 0.7, 1.0, &
-                                     1.2, 1.5, 2.0, 2.4, 2.9, 3.1, 3.3, 3.5, 3.7, &
-                                     3.8, 4.0, 3.9, 3.9, 3.8, 3.7, 3.6, 3.5, 2.8, &
-                                     2.2, 1.5, 1.2, 0.9, 0.6, 0.5, 0.3, 0.2, 0.2  /)
+                                      1.2, 1.5, 2.0, 2.4, 2.9, 3.1, 3.3, 3.5, 3.7, &
+                                      3.8, 4.0, 3.9, 3.9, 3.8, 3.7, 3.6, 3.5, 2.8, &
+                                      2.2, 1.5, 1.2, 0.9, 0.6, 0.5, 0.3, 0.2, 0.2  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -14744,9 +14888,12 @@ INTEGER, PARAMETER :: ICOVER = 113                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER113_TRANS_SIBERIAN_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER113_TRANS_SIBERIAN_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER114_MANDCHOURIAN_CROPS
 !     ###########################################################
 !
@@ -14803,8 +14950,6 @@ INTEGER, PARAMETER :: ICOVER = 114                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER114_MANDCHOURIAN_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -14836,14 +14981,14 @@ INTEGER, PARAMETER :: ICOVER = 114                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.1, 0.1, 0.1, 0.2, 0.2, 0.4, 0.5, 0.7, 1.0, &
-                                     1.2, 1.5, 2.0, 2.4, 2.9, 3.1, 3.3, 3.5, 3.7, &
-                                     3.8, 4.0, 3.9, 3.9, 3.8, 3.7, 3.6, 3.5, 2.8, &
-                                     2.2, 1.5, 1.2, 0.9, 0.6, 0.5, 0.3, 0.2, 0.2  /)
+                                      1.2, 1.5, 2.0, 2.4, 2.9, 3.1, 3.3, 3.5, 3.7, &
+                                      3.8, 4.0, 3.9, 3.9, 3.8, 3.7, 3.6, 3.5, 2.8, &
+                                      2.2, 1.5, 1.2, 0.9, 0.6, 0.5, 0.3, 0.2, 0.2  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 0.1, 0.1, 0.1, 0.2, 0.2, 0.4, 0.5, 0.7, 1.0, &
-                                     1.2, 1.5, 2.0, 2.4, 2.9, 3.1, 3.3, 3.5, 3.7, &
-                                     3.8, 4.0, 3.9, 3.9, 3.8, 3.7, 3.6, 3.5, 2.8, &
-                                     2.2, 1.5, 1.2, 0.9, 0.6, 0.5, 0.3, 0.2, 0.2  /)
+                                      1.2, 1.5, 2.0, 2.4, 2.9, 3.1, 3.3, 3.5, 3.7, &
+                                      3.8, 4.0, 3.9, 3.9, 3.8, 3.7, 3.6, 3.5, 2.8, &
+                                      2.2, 1.5, 1.2, 0.9, 0.6, 0.5, 0.3, 0.2, 0.2  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -14871,9 +15016,12 @@ INTEGER, PARAMETER :: ICOVER = 114                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER114_MANDCHOURIAN_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER114_MANDCHOURIAN_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER115_CHINESE_CROPS
 !     ###########################################################
 !
@@ -14930,8 +15078,6 @@ INTEGER, PARAMETER :: ICOVER = 115                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER115_CHINESE_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -14963,14 +15109,14 @@ INTEGER, PARAMETER :: ICOVER = 115                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.1, 0.1, 0.1, 0.1, 0.1, 0.3, 0.6, 0.8, 0.9, &
-                                     1.1, 1.2, 1.6, 2.1, 2.5, 2.7, 2.8, 3.0, 3.0, &
-                                     3.0, 3.0, 2.9, 2.7, 2.6, 2.5, 2.4, 2.3, 2.1, &
-                                     1.8, 1.6, 1.3, 1.0, 0.7, 0.5, 0.3, 0.1, 0.1  /)
+                                      1.1, 1.2, 1.6, 2.1, 2.5, 2.7, 2.8, 3.0, 3.0, &
+                                      3.0, 3.0, 2.9, 2.7, 2.6, 2.5, 2.4, 2.3, 2.1, &
+                                      1.8, 1.6, 1.3, 1.0, 0.7, 0.5, 0.3, 0.1, 0.1  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 0.1, 0.1, 0.1, 0.1, 0.1, 0.3, 0.6, 0.8, 0.9, &
-                                     1.1, 1.2, 1.6, 2.1, 2.5, 2.7, 2.8, 3.0, 3.0, &
-                                     3.0, 3.0, 2.9, 2.7, 2.6, 2.5, 2.4, 2.3, 2.1, &
-                                     1.8, 1.6, 1.3, 1.0, 0.7, 0.5, 0.3, 0.1, 0.1  /)
+                                      1.1, 1.2, 1.6, 2.1, 2.5, 2.7, 2.8, 3.0, 3.0, &
+                                      3.0, 3.0, 2.9, 2.7, 2.6, 2.5, 2.4, 2.3, 2.1, &
+                                      1.8, 1.6, 1.3, 1.0, 0.7, 0.5, 0.3, 0.1, 0.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -14997,9 +15143,12 @@ INTEGER, PARAMETER :: ICOVER = 115                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER115_CHINESE_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER115_CHINESE_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER116_COLD_CROPS
 !     ###########################################################
 !
@@ -15056,8 +15205,6 @@ INTEGER, PARAMETER :: ICOVER = 116                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER116_COLD_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -15089,14 +15236,14 @@ INTEGER, PARAMETER :: ICOVER = 116                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.1, 0.1, 0.1, 0.2, 0.2, 0.3, 0.5, 0.6, 0.8, &
-                                     0.9, 1.1, 1.5, 2.0, 2.4, 2.8, 3.1, 3.5, 3.7, &
-                                     3.8, 4.0, 3.9, 3.8, 3.7, 3.4, 3.2, 2.9, 2.6, &
-                                     2.3, 2.0, 1.5, 1.1, 0.6, 0.5, 0.3, 0.2, 0.2  /)
+                                      0.9, 1.1, 1.5, 2.0, 2.4, 2.8, 3.1, 3.5, 3.7, &
+                                      3.8, 4.0, 3.9, 3.8, 3.7, 3.4, 3.2, 2.9, 2.6, &
+                                      2.3, 2.0, 1.5, 1.1, 0.6, 0.5, 0.3, 0.2, 0.2  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 0.1, 0.1, 0.1, 0.2, 0.2, 0.3, 0.5, 0.6, 0.8, &
-                                     0.9, 1.1, 1.5, 2.0, 2.4, 2.8, 3.1, 3.5, 3.7, &
-                                     3.8, 4.0, 3.9, 3.8, 3.7, 3.4, 3.2, 2.9, 2.6, &
-                                     2.3, 2.0, 1.5, 1.1, 0.6, 0.5, 0.3, 0.2, 0.2  /)
+                                      0.9, 1.1, 1.5, 2.0, 2.4, 2.8, 3.1, 3.5, 3.7, &
+                                      3.8, 4.0, 3.9, 3.8, 3.7, 3.4, 3.2, 2.9, 2.6, &
+                                      2.3, 2.0, 1.5, 1.1, 0.6, 0.5, 0.3, 0.2, 0.2  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -15123,9 +15270,12 @@ INTEGER, PARAMETER :: ICOVER = 116                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER116_COLD_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER116_COLD_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER117_SUB_HIMALAYAN_CROPS
 !     ###########################################################
 !
@@ -15182,8 +15332,6 @@ INTEGER, PARAMETER :: ICOVER = 117                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER117_SUB_HIMALAYAN_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -15215,14 +15363,14 @@ INTEGER, PARAMETER :: ICOVER = 117                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 2.4, 2.5, 2.5, 2.4, 2.4, 2.4, 2.3, 2.3, 2.1, &
-                                     1.9, 1.7, 1.5, 1.2, 1.0, 1.0, 1.0, 1.0, 1.2, &
-                                     1.3, 1.5, 1.7, 1.9, 2.1, 2.4, 2.7, 3.0, 2.8, &
-                                     2.5, 2.3, 2.2, 2.1, 2.0, 2.1, 2.1, 2.2, 2.3  /)
+                                      1.9, 1.7, 1.5, 1.2, 1.0, 1.0, 1.0, 1.0, 1.2, &
+                                      1.3, 1.5, 1.7, 1.9, 2.1, 2.4, 2.7, 3.0, 2.8, &
+                                      2.5, 2.3, 2.2, 2.1, 2.0, 2.1, 2.1, 2.2, 2.3  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 2.4, 2.5, 2.5, 2.4, 2.4, 2.4, 2.3, 2.3, 2.1, &
-                                     1.9, 1.7, 1.5, 1.2, 1.0, 1.0, 1.0, 1.0, 1.2, &
-                                     1.3, 1.5, 1.7, 1.9, 2.1, 2.4, 2.7, 3.0, 2.8, &
-                                     2.5, 2.3, 2.2, 2.1, 2.0, 2.1, 2.1, 2.2, 2.3  /)
+                                      1.9, 1.7, 1.5, 1.2, 1.0, 1.0, 1.0, 1.0, 1.2, &
+                                      1.3, 1.5, 1.7, 1.9, 2.1, 2.4, 2.7, 3.0, 2.8, &
+                                      2.5, 2.3, 2.2, 2.1, 2.0, 2.1, 2.1, 2.2, 2.3  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -15249,9 +15397,12 @@ INTEGER, PARAMETER :: ICOVER = 117                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER117_SUB_HIMALAYAN_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER117_SUB_HIMALAYAN_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER118_GREAT_PLAINS_CROPS
 !     ###########################################################
 !
@@ -15308,8 +15459,6 @@ INTEGER, PARAMETER :: ICOVER = 118                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER118_GREAT_PLAINS_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -15341,14 +15490,14 @@ INTEGER, PARAMETER :: ICOVER = 118                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.2, 0.1, 0.1, 0.1, 0.1, 0.2, 0.3, 0.4, 0.8, &
-                                     1.1, 1.5, 1.8, 2.2, 2.5, 2.7, 3.0, 3.2, 3.5, &
-                                     3.7, 4.0, 3.9, 3.9, 3.8, 3.7, 3.6, 3.5, 3.1, &
-                                     2.8, 2.4, 1.9, 1.3, 0.8, 0.7, 0.5, 0.4, 0.3  /)
+                                      1.1, 1.5, 1.8, 2.2, 2.5, 2.7, 3.0, 3.2, 3.5, &
+                                      3.7, 4.0, 3.9, 3.9, 3.8, 3.7, 3.6, 3.5, 3.1, &
+                                      2.8, 2.4, 1.9, 1.3, 0.8, 0.7, 0.5, 0.4, 0.3  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 0.2, 0.1, 0.1, 0.1, 0.1, 0.2, 0.3, 0.4, 0.8, &
-                                     1.1, 1.5, 1.8, 2.2, 2.5, 2.7, 3.0, 3.2, 3.5, &
-                                     3.7, 4.0, 3.9, 3.9, 3.8, 3.7, 3.6, 3.5, 3.1, &
-                                     2.8, 2.4, 1.9, 1.3, 0.8, 0.7, 0.5, 0.4, 0.3  /)
+                                      1.1, 1.5, 1.8, 2.2, 2.5, 2.7, 3.0, 3.2, 3.5, &
+                                      3.7, 4.0, 3.9, 3.9, 3.8, 3.7, 3.6, 3.5, 3.1, &
+                                      2.8, 2.4, 1.9, 1.3, 0.8, 0.7, 0.5, 0.4, 0.3  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -15375,9 +15524,12 @@ INTEGER, PARAMETER :: ICOVER = 118                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER118_GREAT_PLAINS_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER118_GREAT_PLAINS_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER119_SOUTH_US_CROPS
 !     ###########################################################
 !
@@ -15434,8 +15586,6 @@ INTEGER, PARAMETER :: ICOVER = 119                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER119_SOUTH_US_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -15467,14 +15617,14 @@ INTEGER, PARAMETER :: ICOVER = 119                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.6, 0.5, 0.6, 0.6, 0.7, 0.9, 1.0, 1.2, 1.3, &
-                                     1.3, 1.4, 2.1, 2.7, 3.4, 3.5, 3.5, 3.6, 3.7, &
-                                     3.9, 4.0, 3.8, 3.5, 3.3, 3.1, 3.0, 2.8, 2.6, &
-                                     2.3, 2.1, 1.9, 1.6, 1.4, 1.2, 1.1, 0.9, 0.8  /)
+                                      1.3, 1.4, 2.1, 2.7, 3.4, 3.5, 3.5, 3.6, 3.7, &
+                                      3.9, 4.0, 3.8, 3.5, 3.3, 3.1, 3.0, 2.8, 2.6, &
+                                      2.3, 2.1, 1.9, 1.6, 1.4, 1.2, 1.1, 0.9, 0.8  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 0.6, 0.5, 0.6, 0.6, 0.7, 0.9, 1.0, 1.2, 1.3, &
-                                     1.3, 1.4, 2.1, 2.7, 3.4, 3.5, 3.5, 3.6, 3.7, &
-                                     3.9, 4.0, 3.8, 3.5, 3.3, 3.1, 3.0, 2.8, 2.6, &
-                                     2.3, 2.1, 1.9, 1.6, 1.4, 1.2, 1.1, 0.9, 0.8  /)
+                                      1.3, 1.4, 2.1, 2.7, 3.4, 3.5, 3.5, 3.6, 3.7, &
+                                      3.9, 4.0, 3.8, 3.5, 3.3, 3.1, 3.0, 2.8, 2.6, &
+                                      2.3, 2.1, 1.9, 1.6, 1.4, 1.2, 1.1, 0.9, 0.8  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -15501,9 +15651,12 @@ INTEGER, PARAMETER :: ICOVER = 119                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER119_SOUTH_US_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER119_SOUTH_US_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER120_CALIFORNIAN_CROPS
 !     ###########################################################
 !
@@ -15560,8 +15713,6 @@ INTEGER, PARAMETER :: ICOVER = 120                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER120_CALIFORNIAN_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -15593,9 +15744,9 @@ INTEGER, PARAMETER :: ICOVER = 120                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, &
-                                     0.2, 0.2, 0.3, 0.4, 0.5, 1.2, 1.8, 2.5, 3.0, &
-                                     3.5, 4.0, 4.0, 4.0, 4.0, 2.8, 1.7, 0.5, 0.4, &
-                                     0.3, 0.2, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1  /)
+                                      0.2, 0.2, 0.3, 0.4, 0.5, 1.2, 1.8, 2.5, 3.0, &
+                                      3.5, 4.0, 4.0, 4.0, 4.0, 2.8, 1.7, 0.5, 0.4, &
+                                      0.3, 0.2, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -15616,9 +15767,12 @@ INTEGER, PARAMETER :: ICOVER = 120                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER120_CALIFORNIAN_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER120_CALIFORNIAN_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER121_MAGHREBIAN_CROPS
 !     ###########################################################
 !
@@ -15675,8 +15829,6 @@ INTEGER, PARAMETER :: ICOVER = 121                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER121_MAGHREBIAN_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -15708,9 +15860,9 @@ INTEGER, PARAMETER :: ICOVER = 121                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 1.7, 1.9, 2.0, 2.1, 2.2, 2.4, 2.5, 2.7, 2.8, &
-                                     2.9, 3.0, 2.9, 2.7, 2.6, 2.2, 1.9, 1.5, 1.2, &
-                                     0.9, 0.6, 0.6, 0.5, 0.5, 0.4, 0.4, 0.3, 0.3, &
-                                     0.3, 0.3, 0.5, 0.8, 1.0, 1.1, 1.2, 1.3, 1.5  /)
+                                      2.9, 3.0, 2.9, 2.7, 2.6, 2.2, 1.9, 1.5, 1.2, &
+                                      0.9, 0.6, 0.6, 0.5, 0.5, 0.4, 0.4, 0.3, 0.3, &
+                                      0.3, 0.3, 0.5, 0.8, 1.0, 1.1, 1.2, 1.3, 1.5  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -15731,9 +15883,12 @@ INTEGER, PARAMETER :: ICOVER = 121                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER121_MAGHREBIAN_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER121_MAGHREBIAN_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER122_SOUTH_AFRICA_CROPS
 !     ###########################################################
 !
@@ -15790,8 +15945,6 @@ INTEGER, PARAMETER :: ICOVER = 122                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER122_SOUTH_AFRICA_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -15823,9 +15976,9 @@ INTEGER, PARAMETER :: ICOVER = 122                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.1, 0.1, 0.1, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, &
-                                     0.3, 0.3, 0.6, 0.9, 1.2, 1.5, 1.9, 2.2, 2.6, &
-                                     3.1, 3.5, 3.6, 3.7, 3.8, 3.9, 3.9, 4.0, 3.5, &
-                                     2.9, 2.4, 2.0, 1.6, 1.2, 0.9, 0.5, 0.2, 0.2  /)
+                                      0.3, 0.3, 0.6, 0.9, 1.2, 1.5, 1.9, 2.2, 2.6, &
+                                      3.1, 3.5, 3.6, 3.7, 3.8, 3.9, 3.9, 4.0, 3.5, &
+                                      2.9, 2.4, 2.0, 1.6, 1.2, 0.9, 0.5, 0.2, 0.2  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -15846,9 +15999,12 @@ INTEGER, PARAMETER :: ICOVER = 122                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER122_SOUTH_AFRICA_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER122_SOUTH_AFRICA_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER123_SPARSE_TUNDRA
 !     ###########################################################
 !
@@ -15905,8 +16061,6 @@ INTEGER, PARAMETER :: ICOVER = 123                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER123_SPARSE_TUNDRA',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -15938,14 +16092,14 @@ INTEGER, PARAMETER :: ICOVER = 123                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.0, 1.0, 0.8, 0.7, 0.5, 0.5, 0.5, 0.5, 0.5, &
-                                     0.5, 0.5, 0.7, 0.8, 1.0, 1.0, 1.0, 1.0, 1.2, &
-                                     1.3, 1.5, 1.7, 1.8, 2.0, 1.8, 1.7, 1.5, 1.3, &
-                                     1.2, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0  /)
+                                      0.5, 0.5, 0.7, 0.8, 1.0, 1.0, 1.0, 1.0, 1.2, &
+                                      1.3, 1.5, 1.7, 1.8, 2.0, 1.8, 1.7, 1.5, 1.3, &
+                                      1.2, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -15972,9 +16126,12 @@ INTEGER, PARAMETER :: ICOVER = 123                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER123_SPARSE_TUNDRA',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER123_SPARSE_TUNDRA
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER124_WARM_WETLANDS
 !     ###########################################################
 !
@@ -16031,8 +16188,6 @@ INTEGER, PARAMETER :: ICOVER = 124                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER124_WARM_WETLANDS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -16064,14 +16219,14 @@ INTEGER, PARAMETER :: ICOVER = 124                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_EVER) = (/ 2.2, 2.2, 2.2, 2.2, 2.2, 2.1, 2.1, 2.0, 2.0, &
-                                     2.0, 2.0, 2.1, 2.3, 2.4, 2.3, 2.3, 2.2, 2.1, &
-                                     2.1, 2.0, 2.1, 2.2, 2.3, 2.4, 2.6, 2.7, 2.8, &
-                                     2.9, 3.0, 2.9, 2.9, 2.8, 2.6, 2.5, 2.3, 2.3  /)
+                                      2.0, 2.0, 2.1, 2.3, 2.4, 2.3, 2.3, 2.2, 2.1, &
+                                      2.1, 2.0, 2.1, 2.2, 2.3, 2.4, 2.6, 2.7, 2.8, &
+                                      2.9, 3.0, 2.9, 2.9, 2.8, 2.6, 2.5, 2.3, 2.3  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_PARK) = (/ 2.2, 2.2, 2.2, 2.2, 2.2, 2.1, 2.1, 2.0, 2.0, &
-                                     2.0, 2.0, 2.1, 2.3, 2.4, 2.3, 2.3, 2.2, 2.1, &
-                                     2.1, 2.0, 2.1, 2.2, 2.3, 2.4, 2.6, 2.7, 2.8, &
-                                     2.9, 3.0, 2.9, 2.9, 2.8, 2.6, 2.5, 2.3, 2.3  /)
+                                      2.0, 2.0, 2.1, 2.3, 2.4, 2.3, 2.3, 2.2, 2.1, &
+                                      2.1, 2.0, 2.1, 2.2, 2.3, 2.4, 2.6, 2.7, 2.8, &
+                                      2.9, 3.0, 2.9, 2.9, 2.8, 2.6, 2.5, 2.3, 2.3  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -16105,9 +16260,12 @@ INTEGER, PARAMETER :: ICOVER = 124                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER124_WARM_WETLANDS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER124_WARM_WETLANDS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER125_POLAR_WETLANDS
 !     ###########################################################
 !
@@ -16164,8 +16322,6 @@ INTEGER, PARAMETER :: ICOVER = 125                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER125_POLAR_WETLANDS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -16197,14 +16353,14 @@ INTEGER, PARAMETER :: ICOVER = 125                ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, &
-                                     0.1, 0.1, 0.3, 0.6, 0.8, 1.2, 1.7, 2.1, 2.4, &
-                                     2.7, 3.0, 2.9, 2.9, 2.8, 2.5, 2.2, 1.9, 1.6, &
-                                     1.3, 1.0, 0.8, 0.5, 0.3, 0.3, 0.2, 0.2, 0.2  /)
+                                      0.1, 0.1, 0.3, 0.6, 0.8, 1.2, 1.7, 2.1, 2.4, &
+                                      2.7, 3.0, 2.9, 2.9, 2.8, 2.5, 2.2, 1.9, 1.6, &
+                                      1.3, 1.0, 0.8, 0.5, 0.3, 0.3, 0.2, 0.2, 0.2  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_PARK) = (/ 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, &
-                                     0.1, 0.1, 0.3, 0.6, 0.8, 1.2, 1.7, 2.1, 2.4, &
-                                     2.7, 3.0, 2.9, 2.9, 2.8, 2.5, 2.2, 1.9, 1.6, &
-                                     1.3, 1.0, 0.8, 0.5, 0.3, 0.3, 0.2, 0.2, 0.2  /)
+                                      0.1, 0.1, 0.3, 0.6, 0.8, 1.2, 1.7, 2.1, 2.4, &
+                                      2.7, 3.0, 2.9, 2.9, 2.8, 2.5, 2.2, 1.9, 1.6, &
+                                      1.3, 1.0, 0.8, 0.5, 0.3, 0.3, 0.2, 0.2, 0.2  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -16238,7 +16394,6 @@ INTEGER, PARAMETER :: ICOVER = 125                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER125_POLAR_WETLANDS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER125_POLAR_WETLANDS
 !
 !-------------------------------------------------------------------------------
@@ -16247,6 +16402,10 @@ END SUBROUTINE COVER125_POLAR_WETLANDS
 !-------------------------------------------------------------------------------
 !
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER151_URBAN
 !     #########################
 !
@@ -16302,16 +16461,14 @@ INTEGER, PARAMETER :: ICOVER = 151                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER151_URBAN',0,ZHOOK_HANDLE)
-  XDATA_TOWN   (ICOVER) =   0.9
+  XDATA_TOWN   (ICOVER) =   1.0
 !
 !-------------------------------------------------------------------------------
 !
 !*    1.2    natural and cultivated surfaces fraction
 !            ----------------------------------------
 !
-  XDATA_NATURE (ICOVER) =   0.1
+  XDATA_NATURE (ICOVER) =   0.
 !
 !-------------------------------------------------------------------------------
 !
@@ -16334,14 +16491,14 @@ INTEGER, PARAMETER :: ICOVER = 151                ! class index
 !            ---------------
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.0, 1.0, 1.1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, &
-                                     1.7, 1.8, 1.9, 1.9, 2.0, 2.0, 1.9, 1.9, 1.9, &
-                                     1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, &
-                                     1.7, 1.7, 1.6, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1  /)
+                                      1.7, 1.8, 1.9, 1.9, 2.0, 2.0, 1.9, 1.9, 1.9, &
+                                      1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, &
+                                      1.7, 1.7, 1.6, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_PARK) = (/ 1.0, 1.0, 1.1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, &
-                                     1.7, 1.8, 1.9, 1.9, 2.0, 2.0, 1.9, 1.9, 1.9, &
-                                     1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, &
-                                     1.7, 1.7, 1.6, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1  /)
+                                      1.7, 1.8, 1.9, 1.9, 2.0, 2.0, 1.9, 1.9, 1.9, &
+                                      1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, &
+                                      1.7, 1.7, 1.6, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -16522,14 +16679,14 @@ INTEGER, PARAMETER :: ICOVER = 151                ! class index
 !*    3.9    building shape
 !            --------------
 !
-  XDATA_WALL_O_HOR(ICOVER) = 1.
+  XDATA_WALL_O_HOR(ICOVER) = 0.9
 !
 !-------------------------------------------------------------------------------
 !
 !*    3.1   building fraction
 !            -----------------
 !
-  XDATA_BLD(ICOVER) =  0.5
+  XDATA_BLD(ICOVER) =  0.45
 !
 !-------------------------------------------------------------------------------
 !
@@ -16537,6 +16694,13 @@ INTEGER, PARAMETER :: ICOVER = 151                ! class index
 !            ------------
 !
   XDATA_CAN_HW_RATIO(ICOVER) = 0.5 * XDATA_WALL_O_HOR(ICOVER) / (1.-XDATA_BLD (ICOVER))
+!
+!-------------------------------------------------------------------------------
+!
+!*    3.12  garden fraction
+!           ---------------
+!
+  XDATA_GARDEN(ICOVER) = 0.1
 !
 !-------------------------------------------------------------------------------
 !
@@ -16554,12 +16718,15 @@ INTEGER, PARAMETER :: ICOVER = 151                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER151_URBAN',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER151_URBAN
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER152_WARM_SUBURBAN
 !     #########################
 !
@@ -16615,16 +16782,14 @@ INTEGER, PARAMETER :: ICOVER = 152                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER152_WARM_SUBURBAN',0,ZHOOK_HANDLE)
-  XDATA_TOWN   (ICOVER) =   0.6
+  XDATA_TOWN   (ICOVER) =   1.0
 !
 !-------------------------------------------------------------------------------
 !
 !*    1.2    natural and cultivated surfaces fraction
 !            ----------------------------------------
 !
-  XDATA_NATURE (ICOVER) =   0.4
+  XDATA_NATURE (ICOVER) =   0.
 !
 !-------------------------------------------------------------------------------
 !
@@ -16647,14 +16812,14 @@ INTEGER, PARAMETER :: ICOVER = 152                ! class index
 !            ---------------
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.5, 1.5, 1.6, 1.6, 1.7, 1.7, 1.8, 1.8, 1.8, &
-                                     1.9, 1.9, 1.9, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 1.9, 1.9, 1.9, 1.8, 1.8, 1.8, &
-                                     1.7, 1.7, 1.6, 1.6, 1.5, 1.5, 1.5, 1.5, 1.5  /)
+                                      1.9, 1.9, 1.9, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 1.9, 1.9, 1.9, 1.8, 1.8, 1.8, &
+                                      1.7, 1.7, 1.6, 1.6, 1.5, 1.5, 1.5, 1.5, 1.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_PARK) = (/ 1.5, 1.5, 1.6, 1.6, 1.7, 1.7, 1.8, 1.8, 1.8, &
-                                     1.9, 1.9, 1.9, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 1.9, 1.9, 1.9, 1.8, 1.8, 1.8, &
-                                     1.7, 1.7, 1.6, 1.6, 1.5, 1.5, 1.5, 1.5, 1.5  /)
+                                      1.9, 1.9, 1.9, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 1.9, 1.9, 1.9, 1.8, 1.8, 1.8, &
+                                      1.7, 1.7, 1.6, 1.6, 1.5, 1.5, 1.5, 1.5, 1.5  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -16835,14 +17000,14 @@ INTEGER, PARAMETER :: ICOVER = 152                ! class index
 !*    3.9    building shape
 !            --------------
 !
-  XDATA_WALL_O_HOR(ICOVER) = 0.5
+  XDATA_WALL_O_HOR(ICOVER) = 0.3
 !
 !-------------------------------------------------------------------------------
 !
 !*    3.1   building fraction
 !            -----------------
 !
-  XDATA_BLD(ICOVER) =  0.5
+  XDATA_BLD(ICOVER) =  0.3
 !
 !-------------------------------------------------------------------------------
 !
@@ -16850,6 +17015,13 @@ INTEGER, PARAMETER :: ICOVER = 152                ! class index
 !            ------------
 !
   XDATA_CAN_HW_RATIO(ICOVER) = 0.5 * XDATA_WALL_O_HOR(ICOVER) / (1.-XDATA_BLD (ICOVER))
+!
+!-------------------------------------------------------------------------------
+
+!*    3.12  garden fraction
+!           ---------------
+!
+  XDATA_GARDEN(ICOVER) = 0.4
 !
 !-------------------------------------------------------------------------------
 !
@@ -16867,12 +17039,15 @@ INTEGER, PARAMETER :: ICOVER = 152                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER152_WARM_SUBURBAN',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER152_WARM_SUBURBAN
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER153_TEMPERATE_SUBURBAN
 !     #########################
 !
@@ -16928,16 +17103,14 @@ INTEGER, PARAMETER :: ICOVER = 153                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER153_TEMPERATE_SUBURBAN',0,ZHOOK_HANDLE)
-  XDATA_TOWN   (ICOVER) =   0.6
+  XDATA_TOWN   (ICOVER) =   1.0
 !
 !-------------------------------------------------------------------------------
 !
 !*    1.2    natural and cultivated surfaces fraction
 !            ----------------------------------------
 !
-  XDATA_NATURE (ICOVER) =   0.4
+  XDATA_NATURE (ICOVER) =   0.
 !
 !-------------------------------------------------------------------------------
 !
@@ -16960,14 +17133,14 @@ INTEGER, PARAMETER :: ICOVER = 153                ! class index
 !            ---------------
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.0, 1.0, 1.1, 1.1, 1.2, 1.3, 1.3, 1.4, 1.5, &
-                                     1.5, 1.6, 1.7, 1.9, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     1.9, 1.9, 1.9, 1.9, 1.9, 1.9, 1.8, 1.8, 1.7, &
-                                     1.7, 1.6, 1.5, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1  /)
+                                      1.5, 1.6, 1.7, 1.9, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      1.9, 1.9, 1.9, 1.9, 1.9, 1.9, 1.8, 1.8, 1.7, &
+                                      1.7, 1.6, 1.5, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_PARK) = (/ 1.1, 1.0, 1.1, 1.3, 1.4, 1.5, 1.7, 1.8, 1.9, &
-                                     1.9, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 1.9, 1.9, 1.8, 1.6, 1.4, 1.2, 1.1  /)
+                                      1.9, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      2.0, 2.0, 1.9, 1.9, 1.8, 1.6, 1.4, 1.2, 1.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -17148,14 +17321,14 @@ INTEGER, PARAMETER :: ICOVER = 153                ! class index
 !*    3.9    building shape
 !            --------------
 !
-  XDATA_WALL_O_HOR(ICOVER) = 0.5
+  XDATA_WALL_O_HOR(ICOVER) = 0.3
 !
 !-------------------------------------------------------------------------------
 !
 !*    3.1   building fraction
 !            -----------------
 !
-  XDATA_BLD(ICOVER) =  0.5
+  XDATA_BLD(ICOVER) =  0.3
 !
 !-------------------------------------------------------------------------------
 !
@@ -17163,6 +17336,13 @@ INTEGER, PARAMETER :: ICOVER = 153                ! class index
 !            ------------
 !
   XDATA_CAN_HW_RATIO(ICOVER) = 0.5 * XDATA_WALL_O_HOR(ICOVER) / (1.-XDATA_BLD (ICOVER))
+!
+!-------------------------------------------------------------------------------
+!
+!*    3.12  garden fraction
+!           ---------------
+!
+  XDATA_GARDEN(ICOVER) = 0.4
 !
 !-------------------------------------------------------------------------------
 !
@@ -17180,12 +17360,15 @@ INTEGER, PARAMETER :: ICOVER = 153                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER153_TEMPERATE_SUBURBAN',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER153_TEMPERATE_SUBURBAN
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER154_COLD_SUBURBAN
 !     #########################
 !
@@ -17241,16 +17424,14 @@ INTEGER, PARAMETER :: ICOVER = 154                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER154_COLD_SUBURBAN',0,ZHOOK_HANDLE)
-  XDATA_TOWN   (ICOVER) =   0.6
+  XDATA_TOWN   (ICOVER) =   1.0
 !
 !-------------------------------------------------------------------------------
 !
 !*    1.2    natural and cultivated surfaces fraction
 !            ----------------------------------------
 !
-  XDATA_NATURE (ICOVER) =   0.4
+  XDATA_NATURE (ICOVER) =   0.
 !
 !-------------------------------------------------------------------------------
 !
@@ -17273,14 +17454,14 @@ INTEGER, PARAMETER :: ICOVER = 154                ! class index
 !            ---------------
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 0.5, 0.5, 0.5, 0.6, 0.6, 0.7, 0.7, 0.8, 0.9, &
-                                     0.9, 1.0, 1.2, 1.5, 1.7, 1.8, 1.9, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 1.9, 1.9, 1.8, 1.7, 1.6, 1.5, &
-                                     1.4, 1.3, 1.1, 1.0, 0.8, 0.7, 0.6, 0.5, 0.5  /)
+                                      0.9, 1.0, 1.2, 1.5, 1.7, 1.8, 1.9, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 1.9, 1.9, 1.8, 1.7, 1.6, 1.5, &
+                                      1.4, 1.3, 1.1, 1.0, 0.8, 0.7, 0.6, 0.5, 0.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_PARK) = (/ 0.5, 0.5, 0.5, 0.6, 0.6, 0.7, 0.7, 0.8, 0.9, &
-                                     0.9, 1.0, 1.2, 1.5, 1.7, 1.8, 1.9, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 1.9, 1.9, 1.8, 1.7, 1.6, 1.5, &
-                                     1.4, 1.3, 1.1, 1.0, 0.8, 0.7, 0.6, 0.5, 0.5  /)
+                                      0.9, 1.0, 1.2, 1.5, 1.7, 1.8, 1.9, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 1.9, 1.9, 1.8, 1.7, 1.6, 1.5, &
+                                      1.4, 1.3, 1.1, 1.0, 0.8, 0.7, 0.6, 0.5, 0.5  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -17461,14 +17642,14 @@ INTEGER, PARAMETER :: ICOVER = 154                ! class index
 !*    3.9    building shape
 !            --------------
 !
-  XDATA_WALL_O_HOR(ICOVER) = 0.5
+  XDATA_WALL_O_HOR(ICOVER) = 0.3
 !
 !-------------------------------------------------------------------------------
 !
 !*    3.1   building fraction
 !            -----------------
 !
-  XDATA_BLD(ICOVER) =  0.5
+  XDATA_BLD(ICOVER) =  0.3
 !
 !-------------------------------------------------------------------------------
 !
@@ -17476,6 +17657,13 @@ INTEGER, PARAMETER :: ICOVER = 154                ! class index
 !            ------------
 !
   XDATA_CAN_HW_RATIO(ICOVER) = 0.5 * XDATA_WALL_O_HOR(ICOVER) / (1.-XDATA_BLD (ICOVER))
+!
+!-------------------------------------------------------------------------------
+!
+!*    3.12  garden fraction
+!           ---------------
+!
+  XDATA_GARDEN(ICOVER) = 0.4
 !
 !-------------------------------------------------------------------------------
 !
@@ -17493,7 +17681,6 @@ INTEGER, PARAMETER :: ICOVER = 154                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER154_COLD_SUBURBAN',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER154_COLD_SUBURBAN
 !
 !-------------------------------------------------------------------------------
@@ -17501,6 +17688,10 @@ END SUBROUTINE COVER154_COLD_SUBURBAN
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER155_INDUSTRIES
 !     #########################
 !
@@ -17556,16 +17747,14 @@ INTEGER, PARAMETER :: ICOVER = 155                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER155_INDUSTRIES',0,ZHOOK_HANDLE)
-  XDATA_TOWN   (ICOVER) =   0.9
+  XDATA_TOWN   (ICOVER) =   1.0
 !
 !-------------------------------------------------------------------------------
 !
 !*    1.2    natural and cultivated surfaces fraction
 !            ----------------------------------------
 !
-  XDATA_NATURE (ICOVER) =   0.1
+  XDATA_NATURE (ICOVER) =   0.
 !
 !-------------------------------------------------------------------------------
 !
@@ -17588,9 +17777,9 @@ INTEGER, PARAMETER :: ICOVER = 155                ! class index
 !            ---------------
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -17758,14 +17947,14 @@ INTEGER, PARAMETER :: ICOVER = 155                ! class index
 !*    3.9    building shape
 !            --------------
 !
-  XDATA_WALL_O_HOR(ICOVER) = 0.5
+  XDATA_WALL_O_HOR(ICOVER) = 0.45
 !
 !-------------------------------------------------------------------------------
 !
 !*    3.1   building fraction
 !            -----------------
 !
-  XDATA_BLD(ICOVER) =  0.5
+  XDATA_BLD(ICOVER) =  0.45
 !
 !-------------------------------------------------------------------------------
 !
@@ -17773,6 +17962,13 @@ INTEGER, PARAMETER :: ICOVER = 155                ! class index
 !            ------------
 !
   XDATA_CAN_HW_RATIO(ICOVER) = 0.5 * XDATA_WALL_O_HOR(ICOVER) / (1.-XDATA_BLD (ICOVER))
+!
+!-------------------------------------------------------------------------------
+!
+!*    3.12  garden fraction
+!           ---------------
+!
+  XDATA_GARDEN(ICOVER) = 0.1
 !
 !-------------------------------------------------------------------------------
 !
@@ -17790,7 +17986,6 @@ INTEGER, PARAMETER :: ICOVER = 155                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER155_INDUSTRIES',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER155_INDUSTRIES
 !
 !-------------------------------------------------------------------------------
@@ -17798,6 +17993,10 @@ END SUBROUTINE COVER155_INDUSTRIES
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER156_ROAD_AND_RAIL
 !     #########################
 !
@@ -17853,16 +18052,14 @@ INTEGER, PARAMETER :: ICOVER = 156                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER156_ROAD_AND_RAIL',0,ZHOOK_HANDLE)
-  XDATA_TOWN   (ICOVER) =   0.9
+  XDATA_TOWN   (ICOVER) =   1.0
 !
 !-------------------------------------------------------------------------------
 !
 !*    1.2    natural and cultivated surfaces fraction
 !            ----------------------------------------
 !
-  XDATA_NATURE (ICOVER) =   0.1
+  XDATA_NATURE (ICOVER) =   0.
 !
 !-------------------------------------------------------------------------------
 !
@@ -17885,9 +18082,9 @@ INTEGER, PARAMETER :: ICOVER = 156                ! class index
 !            ---------------
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.0, 1.0, 1.1, 1.1, 1.2, 1.3, 1.3, 1.4, 1.5, &
-                                     1.6, 1.7, 1.8, 1.9, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     1.9, 1.9, 1.9, 1.9, 1.9, 1.9, 1.8, 1.8, 1.8, &
-                                     1.7, 1.7, 1.6, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1  /)
+                                      1.6, 1.7, 1.8, 1.9, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      1.9, 1.9, 1.9, 1.9, 1.9, 1.9, 1.8, 1.8, 1.8, &
+                                      1.7, 1.7, 1.6, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -18055,14 +18252,14 @@ INTEGER, PARAMETER :: ICOVER = 156                ! class index
 !*    3.9    building shape
 !            --------------
 !
-  XDATA_WALL_O_HOR(ICOVER) = 0.1
+  XDATA_WALL_O_HOR(ICOVER) = 0.09
 !
 !-------------------------------------------------------------------------------
 !
 !*    3.1   building fraction
 !            -----------------
 !
-  XDATA_BLD(ICOVER) =  0.1
+  XDATA_BLD(ICOVER) =  0.09
 !
 !-------------------------------------------------------------------------------
 !
@@ -18070,6 +18267,13 @@ INTEGER, PARAMETER :: ICOVER = 156                ! class index
 !            ------------
 !
   XDATA_CAN_HW_RATIO(ICOVER) = 0.5 * XDATA_WALL_O_HOR(ICOVER) / (1.-XDATA_BLD (ICOVER))
+!
+!-------------------------------------------------------------------------------
+!
+!*    3.12  garden fraction
+!           ---------------
+!
+  XDATA_GARDEN(ICOVER) = 0.1
 !
 !-------------------------------------------------------------------------------
 !
@@ -18087,12 +18291,15 @@ INTEGER, PARAMETER :: ICOVER = 156                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER156_ROAD_AND_RAIL',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER156_ROAD_AND_RAIL
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER157_PORT_FACILITIES
 !     #########################
 !
@@ -18148,16 +18355,14 @@ INTEGER, PARAMETER :: ICOVER = 157                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER157_PORT_FACILITIES',0,ZHOOK_HANDLE)
-  XDATA_TOWN   (ICOVER) =   0.9
+  XDATA_TOWN   (ICOVER) =   1.0
 !
 !-------------------------------------------------------------------------------
 !
 !*    1.2    natural and cultivated surfaces fraction
 !            ----------------------------------------
 !
-  XDATA_NATURE (ICOVER) =   0.1
+  XDATA_NATURE (ICOVER) =   0.
 !
 !-------------------------------------------------------------------------------
 !
@@ -18180,9 +18385,9 @@ INTEGER, PARAMETER :: ICOVER = 157                ! class index
 !            ---------------
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -18350,14 +18555,14 @@ INTEGER, PARAMETER :: ICOVER = 157                ! class index
 !*    3.9    building shape
 !            --------------
 !
-  XDATA_WALL_O_HOR(ICOVER) = 1.
+  XDATA_WALL_O_HOR(ICOVER) = 0.9
 !
 !-------------------------------------------------------------------------------
 !
 !*    3.1   building fraction
 !            -----------------
 !
-  XDATA_BLD(ICOVER) =  0.5
+  XDATA_BLD(ICOVER) =  0.45
 !
 !-------------------------------------------------------------------------------
 !
@@ -18365,6 +18570,13 @@ INTEGER, PARAMETER :: ICOVER = 157                ! class index
 !            ------------
 !
   XDATA_CAN_HW_RATIO(ICOVER) = 0.5 * XDATA_WALL_O_HOR(ICOVER) / (1.-XDATA_BLD (ICOVER))
+!
+!-------------------------------------------------------------------------------
+!
+!*    3.12  garden fraction
+!           ---------------
+!
+  XDATA_GARDEN(ICOVER) = 0.1
 !
 !-------------------------------------------------------------------------------
 !
@@ -18382,12 +18594,15 @@ INTEGER, PARAMETER :: ICOVER = 157                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER157_PORT_FACILITIES',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER157_PORT_FACILITIES
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER158_AIRPORTS
 !     #########################
 !
@@ -18443,8 +18658,6 @@ INTEGER, PARAMETER :: ICOVER = 158                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER158_AIRPORTS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.3
 !
 !-------------------------------------------------------------------------------
@@ -18475,9 +18688,9 @@ INTEGER, PARAMETER :: ICOVER = 158                ! class index
 !            ---------------
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.0, 1.0, 1.1, 1.1, 1.2, 1.3, 1.3, 1.4, 1.5, &
-                                     1.5, 1.6, 1.7, 1.9, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     1.9, 1.9, 1.9, 1.8, 1.8, 1.8, 1.7, 1.7, 1.7, &
-                                     1.6, 1.6, 1.5, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1  /)
+                                      1.5, 1.6, 1.7, 1.9, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      1.9, 1.9, 1.9, 1.8, 1.8, 1.8, 1.7, 1.7, 1.7, &
+                                      1.6, 1.6, 1.5, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -18677,12 +18890,15 @@ INTEGER, PARAMETER :: ICOVER = 158                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER158_AIRPORTS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER158_AIRPORTS
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER159_MINES
 !     #########################
 !
@@ -18738,8 +18954,6 @@ INTEGER, PARAMETER :: ICOVER = 159                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER159_MINES',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.1
 !
 !-------------------------------------------------------------------------------
@@ -18770,9 +18984,9 @@ INTEGER, PARAMETER :: ICOVER = 159                ! class index
 !            ---------------
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -18972,12 +19186,15 @@ INTEGER, PARAMETER :: ICOVER = 159                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER159_MINES',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER159_MINES
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER160_PARKS
 !     #########################
 !
@@ -19033,8 +19250,6 @@ INTEGER, PARAMETER :: ICOVER = 160                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER160_PARKS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.1
 !
 !-------------------------------------------------------------------------------
@@ -19065,14 +19280,14 @@ INTEGER, PARAMETER :: ICOVER = 160                ! class index
 !            ---------------
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.0, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.8, &
-                                     1.9, 2.1, 2.4, 2.6, 2.9, 2.9, 3.0, 3.0, 2.9, &
-                                     2.9, 2.8, 2.8, 2.8, 2.8, 2.7, 2.7, 2.6, 2.5, &
-                                     2.3, 2.2, 2.0, 1.8, 1.6, 1.4, 1.3, 1.1, 1.1  /)
+                                      1.9, 2.1, 2.4, 2.6, 2.9, 2.9, 3.0, 3.0, 2.9, &
+                                      2.9, 2.8, 2.8, 2.8, 2.8, 2.7, 2.7, 2.6, 2.5, &
+                                      2.3, 2.2, 2.0, 1.8, 1.6, 1.4, 1.3, 1.1, 1.1  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_PARK) = (/ 1.0, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.8, &
-                                     1.9, 2.1, 2.4, 2.6, 2.9, 2.9, 3.0, 3.0, 2.9, &
-                                     2.9, 2.8, 2.8, 2.8, 2.8, 2.7, 2.7, 2.6, 2.5, &
-                                     2.3, 2.2, 2.0, 1.8, 1.6, 1.4, 1.3, 1.1, 1.1  /)
+                                      1.9, 2.1, 2.4, 2.6, 2.9, 2.9, 3.0, 3.0, 2.9, &
+                                      2.9, 2.8, 2.8, 2.8, 2.8, 2.7, 2.7, 2.6, 2.5, &
+                                      2.3, 2.2, 2.0, 1.8, 1.6, 1.4, 1.3, 1.1, 1.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -19285,12 +19500,15 @@ INTEGER, PARAMETER :: ICOVER = 160                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER160_PARKS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER160_PARKS
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER161_LEISURE
 !     #########################
 !
@@ -19346,8 +19564,6 @@ INTEGER, PARAMETER :: ICOVER = 161                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER161_LEISURE',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.2
 !
 !-------------------------------------------------------------------------------
@@ -19378,14 +19594,14 @@ INTEGER, PARAMETER :: ICOVER = 161                ! class index
 !            ---------------
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.0, 1.0, 1.1, 1.1, 1.2, 1.3, 1.3, 1.4, 1.5, &
-                                     1.6, 1.7, 1.8, 1.9, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     1.9, 1.9, 1.9, 1.9, 1.9, 1.9, 1.8, 1.8, 1.8, &
-                                     1.7, 1.7, 1.6, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1  /)
+                                      1.6, 1.7, 1.8, 1.9, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      1.9, 1.9, 1.9, 1.9, 1.9, 1.9, 1.8, 1.8, 1.8, &
+                                      1.7, 1.7, 1.6, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_PARK) = (/ 1.0, 1.0, 1.1, 1.1, 1.2, 1.3, 1.3, 1.4, 1.5, &
-                                     1.6, 1.7, 1.8, 1.9, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     1.9, 1.9, 1.9, 1.9, 1.9, 1.9, 1.8, 1.8, 1.8, &
-                                     1.7, 1.7, 1.6, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1  /)
+                                      1.6, 1.7, 1.8, 1.9, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      1.9, 1.9, 1.9, 1.9, 1.9, 1.9, 1.8, 1.8, 1.8, &
+                                      1.7, 1.7, 1.6, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -19598,13 +19814,16 @@ INTEGER, PARAMETER :: ICOVER = 161                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER161_LEISURE',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER161_LEISURE
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER162_SPANISH_CROPS
 !     ###########################################################
 !
@@ -19661,8 +19880,6 @@ INTEGER, PARAMETER :: ICOVER = 162               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER162_SPANISH_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -19694,14 +19911,14 @@ INTEGER, PARAMETER :: ICOVER = 162               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.5, 0.5, 0.7, 0.9, 1.1, 1.3, 1.5, 1.7, 1.8, &
-                                     1.9, 2.0, 1.9, 1.9, 1.8, 1.7, 1.5, 1.4, 1.3, &
-                                     1.1, 1.0, 0.9, 0.9, 0.8, 0.8, 0.8, 0.8, 0.8, &
-                                     0.7, 0.7, 0.6, 0.6, 0.5, 0.5, 0.5, 0.5, 0.5  /)
+                                      1.9, 2.0, 1.9, 1.9, 1.8, 1.7, 1.5, 1.4, 1.3, &
+                                      1.1, 1.0, 0.9, 0.9, 0.8, 0.8, 0.8, 0.8, 0.8, &
+                                      0.7, 0.7, 0.6, 0.6, 0.5, 0.5, 0.5, 0.5, 0.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 0.5, 0.5, 0.7, 0.9, 1.1, 1.3, 1.5, 1.7, 1.8, &
-                                     1.9, 2.0, 1.9, 1.9, 1.8, 1.7, 1.5, 1.4, 1.3, &
-                                     1.1, 1.0, 0.9, 0.9, 0.8, 0.8, 0.8, 0.8, 0.8, &
-                                     0.7, 0.7, 0.6, 0.6, 0.5, 0.5, 0.5, 0.5, 0.5  /)
+                                      1.9, 2.0, 1.9, 1.9, 1.8, 1.7, 1.5, 1.4, 1.3, &
+                                      1.1, 1.0, 0.9, 0.9, 0.8, 0.8, 0.8, 0.8, 0.8, &
+                                      0.7, 0.7, 0.6, 0.6, 0.5, 0.5, 0.5, 0.5, 0.5  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -19728,9 +19945,12 @@ INTEGER, PARAMETER :: ICOVER = 162               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER162_SPANISH_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER162_SPANISH_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER163_ESTREMADURA_CROPS
 !     ###########################################################
 !
@@ -19787,8 +20007,6 @@ INTEGER, PARAMETER :: ICOVER = 163               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER163_ESTREMADURA_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -19820,14 +20038,14 @@ INTEGER, PARAMETER :: ICOVER = 163               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.6, 0.7, 0.8, 0.9, 1.0, 1.3, 1.7, 2.0, 1.8, &
-                                     1.7, 1.5, 1.4, 1.2, 1.1, 1.0, 0.9, 0.8, 0.7, &
-                                     0.7, 0.6, 0.6, 0.6, 0.6, 0.6, 0.5, 0.5, 0.5, &
-                                     0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.6  /)
+                                      1.7, 1.5, 1.4, 1.2, 1.1, 1.0, 0.9, 0.8, 0.7, &
+                                      0.7, 0.6, 0.6, 0.6, 0.6, 0.6, 0.5, 0.5, 0.5, &
+                                      0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.6  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 0.6, 0.7, 0.8, 0.9, 1.0, 1.3, 1.7, 2.0, 1.8, &
-                                     1.7, 1.5, 1.4, 1.2, 1.1, 1.0, 0.9, 0.8, 0.7, &
-                                     0.7, 0.6, 0.6, 0.6, 0.6, 0.6, 0.5, 0.5, 0.5, &
-                                     0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.6  /)
+                                      1.7, 1.5, 1.4, 1.2, 1.1, 1.0, 0.9, 0.8, 0.7, &
+                                      0.7, 0.6, 0.6, 0.6, 0.6, 0.6, 0.5, 0.5, 0.5, &
+                                      0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.6  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -19854,9 +20072,12 @@ INTEGER, PARAMETER :: ICOVER = 163               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER163_ESTREMADURA_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER163_ESTREMADURA_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER164_MEDITER_CROPS
 !     ###########################################################
 !
@@ -19913,8 +20134,6 @@ INTEGER, PARAMETER :: ICOVER = 164               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER164_MEDITER_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -19946,14 +20165,14 @@ INTEGER, PARAMETER :: ICOVER = 164               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.7, 0.8, 1.0, 1.1, 1.3, 1.5, 1.6, 1.8, 1.9, &
-                                     2.0, 2.1, 2.2, 2.4, 2.5, 2.1, 1.8, 1.4, 1.3, &
-                                     1.1, 1.0, 0.9, 0.9, 0.8, 0.8, 0.7, 0.7, 0.7, &
-                                     0.7, 0.7, 0.7, 0.6, 0.6, 0.6, 0.5, 0.5, 0.6  /)
+                                      2.0, 2.1, 2.2, 2.4, 2.5, 2.1, 1.8, 1.4, 1.3, &
+                                      1.1, 1.0, 0.9, 0.9, 0.8, 0.8, 0.7, 0.7, 0.7, &
+                                      0.7, 0.7, 0.7, 0.6, 0.6, 0.6, 0.5, 0.5, 0.6  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 0.7, 0.8, 1.0, 1.1, 1.3, 1.5, 1.6, 1.8, 1.9, &
-                                     2.0, 2.1, 2.2, 2.4, 2.5, 2.1, 1.8, 1.4, 1.3, &
-                                     1.1, 1.0, 0.9, 0.9, 0.8, 0.8, 0.7, 0.7, 0.7, &
-                                     0.7, 0.7, 0.7, 0.6, 0.6, 0.6, 0.5, 0.5, 0.6  /)
+                                      2.0, 2.1, 2.2, 2.4, 2.5, 2.1, 1.8, 1.4, 1.3, &
+                                      1.1, 1.0, 0.9, 0.9, 0.8, 0.8, 0.7, 0.7, 0.7, &
+                                      0.7, 0.7, 0.7, 0.6, 0.6, 0.6, 0.5, 0.5, 0.6  /) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -19981,9 +20200,12 @@ INTEGER, PARAMETER :: ICOVER = 164               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER164_MEDITER_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER164_MEDITER_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER165_ATLANTIC_CROPS
 !     ###########################################################
 !
@@ -20040,8 +20262,6 @@ INTEGER, PARAMETER :: ICOVER = 165               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER165_ATLANTIC_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -20073,14 +20293,14 @@ INTEGER, PARAMETER :: ICOVER = 165               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.6, 0.5, 0.8, 1.1, 1.4, 1.7, 2.1, 2.4, 2.6, &
-                                     2.7, 2.9, 2.9, 3.0, 3.0, 3.0, 3.0, 3.0, 2.9, &
-                                     2.9, 2.8, 2.8, 2.7, 2.7, 2.7, 2.7, 2.7, 2.4, &
-                                     2.2, 1.9, 1.6, 1.2, 0.9, 0.8, 0.8, 0.7, 0.6  /)
+                                      2.7, 2.9, 2.9, 3.0, 3.0, 3.0, 3.0, 3.0, 2.9, &
+                                      2.9, 2.8, 2.8, 2.7, 2.7, 2.7, 2.7, 2.7, 2.4, &
+                                      2.2, 1.9, 1.6, 1.2, 0.9, 0.8, 0.8, 0.7, 0.6  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 0.6, 0.5, 0.8, 1.1, 1.4, 1.7, 2.1, 2.4, 2.6, &
-                                     2.7, 2.9, 2.9, 3.0, 3.0, 3.0, 3.0, 3.0, 2.9, &
-                                     2.9, 2.8, 2.8, 2.7, 2.7, 2.7, 2.7, 2.7, 2.4, &
-                                     2.2, 1.9, 1.6, 1.2, 0.9, 0.8, 0.8, 0.7, 0.6  /)
+                                      2.7, 2.9, 2.9, 3.0, 3.0, 3.0, 3.0, 3.0, 2.9, &
+                                      2.9, 2.8, 2.8, 2.7, 2.7, 2.7, 2.7, 2.7, 2.4, &
+                                      2.2, 1.9, 1.6, 1.2, 0.9, 0.8, 0.8, 0.7, 0.6  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -20121,9 +20341,12 @@ INTEGER, PARAMETER :: ICOVER = 165               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER165_ATLANTIC_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER165_ATLANTIC_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER166_TEMPERATE_CROPS
 !     ###########################################################
 !
@@ -20180,8 +20403,6 @@ INTEGER, PARAMETER :: ICOVER = 166               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER166_TEMPERATE_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -20213,9 +20434,9 @@ INTEGER, PARAMETER :: ICOVER = 166               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.5, 0.5, 0.7, 0.9, 1.1, 1.3, 1.4, 1.6, 1.9, &
-                                     2.1, 2.4, 2.9, 3.3, 3.8, 3.9, 3.9, 4.0, 3.8, &
-                                     3.7, 3.5, 3.3, 3.1, 2.9, 2.8, 2.8, 2.7, 2.6, &
-                                     2.4, 2.3, 2.0, 1.8, 1.5, 1.2, 0.9, 0.6, 0.6  /)
+                                      2.1, 2.4, 2.9, 3.3, 3.8, 3.9, 3.9, 4.0, 3.8, &
+                                      3.7, 3.5, 3.3, 3.1, 2.9, 2.8, 2.8, 2.7, 2.6, &
+                                      2.4, 2.3, 2.0, 1.8, 1.5, 1.2, 0.9, 0.6, 0.6  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -20236,9 +20457,12 @@ INTEGER, PARAMETER :: ICOVER = 166               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER166_TEMPERATE_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER166_TEMPERATE_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER167_PO_PLAIN_CROPS
 !     ###########################################################
 !
@@ -20295,8 +20519,6 @@ INTEGER, PARAMETER :: ICOVER = 167               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER167_PO_PLAIN_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -20328,9 +20550,9 @@ INTEGER, PARAMETER :: ICOVER = 167               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.5, 0.5, 0.7, 0.8, 1.0, 1.4, 1.7, 2.1, 2.2, &
-                                     2.2, 2.3, 2.3, 2.4, 2.4, 2.7, 3.1, 3.4, 3.6, &
-                                     3.8, 4.0, 3.9, 3.7, 3.6, 3.3, 2.9, 2.6, 2.2, &
-                                     1.9, 1.5, 1.2, 0.8, 0.5, 0.5, 0.5, 0.5, 0.5  /)
+                                      2.2, 2.3, 2.3, 2.4, 2.4, 2.7, 3.1, 3.4, 3.6, &
+                                      3.8, 4.0, 3.9, 3.7, 3.6, 3.3, 2.9, 2.6, 2.2, &
+                                      1.9, 1.5, 1.2, 0.8, 0.5, 0.5, 0.5, 0.5, 0.5  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -20351,9 +20573,12 @@ INTEGER, PARAMETER :: ICOVER = 167               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER167_PO_PLAIN_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER167_PO_PLAIN_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER168_FRENCH_BALKAN_CROPS
 !     ###########################################################
 !
@@ -20410,8 +20635,6 @@ INTEGER, PARAMETER :: ICOVER = 168               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER168_FRENCH_BALKAN_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -20443,14 +20666,14 @@ INTEGER, PARAMETER :: ICOVER = 168               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.5, 0.5, 0.7, 1.0, 1.2, 1.5, 1.7, 2.0, 2.3, &
-                                     2.7, 3.0, 3.3, 3.7, 4.0, 3.9, 3.7, 3.6, 3.5, &
-                                     3.3, 3.2, 3.1, 2.9, 2.8, 2.8, 2.8, 2.8, 2.6, &
-                                     2.5, 2.3, 1.9, 1.4, 1.0, 0.9, 0.7, 0.6, 0.6  /)
+                                      2.7, 3.0, 3.3, 3.7, 4.0, 3.9, 3.7, 3.6, 3.5, &
+                                      3.3, 3.2, 3.1, 2.9, 2.8, 2.8, 2.8, 2.8, 2.6, &
+                                      2.5, 2.3, 1.9, 1.4, 1.0, 0.9, 0.7, 0.6, 0.6  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 0.5, 0.5, 0.7, 1.0, 1.2, 1.5, 1.7, 2.0, 2.3, &
-                                     2.7, 3.0, 3.3, 3.7, 4.0, 3.9, 3.7, 3.6, 3.5, &
-                                     3.3, 3.2, 3.1, 2.9, 2.8, 2.8, 2.8, 2.8, 2.6, &
-                                     2.5, 2.3, 1.9, 1.4, 1.0, 0.9, 0.7, 0.6, 0.6  /)
+                                      2.7, 3.0, 3.3, 3.7, 4.0, 3.9, 3.7, 3.6, 3.5, &
+                                      3.3, 3.2, 3.1, 2.9, 2.8, 2.8, 2.8, 2.8, 2.6, &
+                                      2.5, 2.3, 1.9, 1.4, 1.0, 0.9, 0.7, 0.6, 0.6  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -20491,9 +20714,12 @@ INTEGER, PARAMETER :: ICOVER = 168               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER168_FRENCH_BALKAN_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER168_FRENCH_BALKAN_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER169_UKRAINIAN_CROPS
 !     ###########################################################
 !
@@ -20550,8 +20776,6 @@ INTEGER, PARAMETER :: ICOVER = 169               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER169_UKRAINIAN_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -20583,14 +20807,14 @@ INTEGER, PARAMETER :: ICOVER = 169               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.3, 0.3, 0.4, 0.4, 0.5, 0.7, 0.9, 1.1, 1.5, &
-                                     1.8, 2.2, 2.8, 3.3, 3.9, 3.9, 4.0, 4.0, 3.9, &
-                                     3.8, 3.7, 3.6, 3.5, 3.4, 3.2, 2.9, 2.7, 2.5, &
-                                     2.2, 2.0, 1.8, 1.6, 1.4, 1.1, 0.7, 0.4, 0.4  /)
+                                      1.8, 2.2, 2.8, 3.3, 3.9, 3.9, 4.0, 4.0, 3.9, &
+                                      3.8, 3.7, 3.6, 3.5, 3.4, 3.2, 2.9, 2.7, 2.5, &
+                                      2.2, 2.0, 1.8, 1.6, 1.4, 1.1, 0.7, 0.4, 0.4  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 0.3, 0.3, 0.4, 0.4, 0.5, 0.7, 0.9, 1.1, 1.5, &
-                                     1.8, 2.2, 2.8, 3.3, 3.9, 3.9, 4.0, 4.0, 3.9, &
-                                     3.8, 3.7, 3.6, 3.5, 3.4, 3.2, 2.9, 2.7, 2.5, &
-                                     2.2, 2.0, 1.8, 1.6, 1.4, 1.1, 0.7, 0.4, 0.4  /)
+                                      1.8, 2.2, 2.8, 3.3, 3.9, 3.9, 4.0, 4.0, 3.9, &
+                                      3.8, 3.7, 3.6, 3.5, 3.4, 3.2, 2.9, 2.7, 2.5, &
+                                      2.2, 2.0, 1.8, 1.6, 1.4, 1.1, 0.7, 0.4, 0.4  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -20617,9 +20841,12 @@ INTEGER, PARAMETER :: ICOVER = 169               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER169_UKRAINIAN_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER169_UKRAINIAN_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER170_SUBPOLAR_CROPS
 !     ###########################################################
 !
@@ -20676,8 +20903,6 @@ INTEGER, PARAMETER :: ICOVER = 170               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER170_SUBPOLAR_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -20709,14 +20934,14 @@ INTEGER, PARAMETER :: ICOVER = 170               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.2, 0.3, 0.4, 0.4, 0.5, 0.7, 0.8, 1.0, 1.2, &
-                                     1.3, 1.5, 2.0, 2.5, 3.0, 3.3, 3.7, 4.0, 3.8, &
-                                     3.7, 3.5, 3.3, 3.2, 3.0, 2.8, 2.7, 2.5, 2.0, &
-                                     1.5, 1.0, 0.8, 0.7, 0.5, 0.4, 0.2, 0.1, 0.2  /)
+                                      1.3, 1.5, 2.0, 2.5, 3.0, 3.3, 3.7, 4.0, 3.8, &
+                                      3.7, 3.5, 3.3, 3.2, 3.0, 2.8, 2.7, 2.5, 2.0, &
+                                      1.5, 1.0, 0.8, 0.7, 0.5, 0.4, 0.2, 0.1, 0.2  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 0.2, 0.3, 0.4, 0.4, 0.5, 0.7, 0.8, 1.0, 1.2, &
-                                     1.3, 1.5, 2.0, 2.5, 3.0, 3.3, 3.7, 4.0, 3.8, &
-                                     3.7, 3.5, 3.3, 3.2, 3.0, 2.8, 2.7, 2.5, 2.0, &
-                                     1.5, 1.0, 0.8, 0.7, 0.5, 0.4, 0.2, 0.1, 0.2  /)
+                                      1.3, 1.5, 2.0, 2.5, 3.0, 3.3, 3.7, 4.0, 3.8, &
+                                      3.7, 3.5, 3.3, 3.2, 3.0, 2.8, 2.7, 2.5, 2.0, &
+                                      1.5, 1.0, 0.8, 0.7, 0.5, 0.4, 0.2, 0.1, 0.2  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -20743,9 +20968,12 @@ INTEGER, PARAMETER :: ICOVER = 170               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER170_SUBPOLAR_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER170_SUBPOLAR_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER171_MOUNTAIN_CROPS
 !     ###########################################################
 !
@@ -20802,8 +21030,6 @@ INTEGER, PARAMETER :: ICOVER = 171               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER171_MOUNTAIN_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -20835,9 +21061,9 @@ INTEGER, PARAMETER :: ICOVER = 171               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.6, 0.5, 0.7, 0.9, 1.1, 1.2, 1.2, 1.3, 1.4, &
-                                     1.6, 1.7, 2.1, 2.4, 2.8, 2.9, 2.9, 3.0, 2.9, &
-                                     2.9, 2.8, 2.7, 2.7, 2.6, 2.6, 2.5, 2.5, 2.4, &
-                                     2.2, 2.1, 1.9, 1.6, 1.4, 1.2, 1.0, 0.8, 0.7  /)
+                                      1.6, 1.7, 2.1, 2.4, 2.8, 2.9, 2.9, 3.0, 2.9, &
+                                      2.9, 2.8, 2.7, 2.7, 2.6, 2.6, 2.5, 2.5, 2.4, &
+                                      2.2, 2.1, 1.9, 1.6, 1.4, 1.2, 1.0, 0.8, 0.7  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -20858,9 +21084,12 @@ INTEGER, PARAMETER :: ICOVER = 171               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER171_MOUNTAIN_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER171_MOUNTAIN_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER172_CENTRAL_EUROPE_CROPS
 !     ###########################################################
 !
@@ -20917,8 +21146,6 @@ INTEGER, PARAMETER :: ICOVER = 172               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER172_CENTRAL_EUROPE_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -20950,14 +21177,14 @@ INTEGER, PARAMETER :: ICOVER = 172               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.4, 0.3, 0.5, 0.6, 0.8, 1.0, 1.3, 1.5, 1.7, &
-                                     1.9, 2.1, 2.5, 2.8, 3.2, 3.3, 3.4, 3.5, 3.5, &
-                                     3.4, 3.4, 3.3, 3.3, 3.2, 3.1, 3.1, 3.0, 2.7, &
-                                     2.4, 2.1, 1.8, 1.6, 1.3, 1.0, 0.8, 0.5, 0.4  /)
+                                      1.9, 2.1, 2.5, 2.8, 3.2, 3.3, 3.4, 3.5, 3.5, &
+                                      3.4, 3.4, 3.3, 3.3, 3.2, 3.1, 3.1, 3.0, 2.7, &
+                                      2.4, 2.1, 1.8, 1.6, 1.3, 1.0, 0.8, 0.5, 0.4  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 0.4, 0.3, 0.5, 0.6, 0.8, 1.0, 1.3, 1.5, 1.7, &
-                                     1.9, 2.1, 2.5, 2.8, 3.2, 3.3, 3.4, 3.5, 3.5, &
-                                     3.4, 3.4, 3.3, 3.3, 3.2, 3.1, 3.1, 3.0, 2.7, &
-                                     2.4, 2.1, 1.8, 1.6, 1.3, 1.0, 0.8, 0.5, 0.4  /)
+                                      1.9, 2.1, 2.5, 2.8, 3.2, 3.3, 3.4, 3.5, 3.5, &
+                                      3.4, 3.4, 3.3, 3.3, 3.2, 3.1, 3.1, 3.0, 2.7, &
+                                      2.4, 2.1, 1.8, 1.6, 1.3, 1.0, 0.8, 0.5, 0.4  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -20984,9 +21211,12 @@ INTEGER, PARAMETER :: ICOVER = 172               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER172_CENTRAL_EUROPE_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER172_CENTRAL_EUROPE_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER173_TURKISH_CROPS
 !     ###########################################################
 !
@@ -21043,8 +21273,6 @@ INTEGER, PARAMETER :: ICOVER = 173               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER173_TURKISH_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -21076,14 +21304,14 @@ INTEGER, PARAMETER :: ICOVER = 173               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 1.0, 1.0, 0.8, 0.7, 0.5, 0.6, 0.7, 0.8, 0.9, &
-                                     1.0, 1.1, 1.7, 2.2, 2.8, 2.9, 2.9, 3.0, 3.0, &
-                                     2.9, 2.9, 2.8, 2.8, 2.7, 2.6, 2.5, 2.4, 2.3, &
-                                     2.1, 2.0, 1.9, 1.9, 1.8, 1.5, 1.3, 1.0, 1.0  /)
+                                      1.0, 1.1, 1.7, 2.2, 2.8, 2.9, 2.9, 3.0, 3.0, &
+                                      2.9, 2.9, 2.8, 2.8, 2.7, 2.6, 2.5, 2.4, 2.3, &
+                                      2.1, 2.0, 1.9, 1.9, 1.8, 1.5, 1.3, 1.0, 1.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C4  ) = (/ 1.0, 1.0, 0.8, 0.7, 0.5, 0.6, 0.7, 0.8, 0.9, &
-                                     1.0, 1.1, 1.7, 2.2, 2.8, 2.9, 2.9, 3.0, 3.0, &
-                                     2.9, 2.9, 2.8, 2.8, 2.7, 2.6, 2.5, 2.4, 2.3, &
-                                     2.1, 2.0, 1.9, 1.9, 1.8, 1.5, 1.3, 1.0, 1.0  /)
+                                      1.0, 1.1, 1.7, 2.2, 2.8, 2.9, 2.9, 3.0, 3.0, &
+                                      2.9, 2.9, 2.8, 2.8, 2.7, 2.6, 2.5, 2.4, 2.3, &
+                                      2.1, 2.0, 1.9, 1.9, 1.8, 1.5, 1.3, 1.0, 1.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -21110,9 +21338,12 @@ INTEGER, PARAMETER :: ICOVER = 173               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER173_TURKISH_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER173_TURKISH_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER174_MEDITER_IRR_CROPS
 !     ###########################################################
 !
@@ -21169,8 +21400,6 @@ INTEGER, PARAMETER :: ICOVER = 174               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER174_MEDITER_IRR_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -21202,9 +21431,9 @@ INTEGER, PARAMETER :: ICOVER = 174               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_IRR ) = (/ 1.0, 1.0, 1.3, 1.6, 1.9, 2.1, 2.2, 2.4, 2.5, &
-                                     2.5, 2.6, 2.6, 2.7, 2.7, 2.7, 2.7, 2.7, 2.8, &
-                                     2.9, 3.0, 3.0, 2.9, 2.9, 2.8, 2.7, 2.6, 2.3, &
-                                     2.0, 1.7, 1.5, 1.2, 1.0, 1.0, 1.0, 1.0, 1.0  /)
+                                      2.5, 2.6, 2.6, 2.7, 2.7, 2.7, 2.7, 2.7, 2.8, &
+                                      2.9, 3.0, 3.0, 2.9, 2.9, 2.8, 2.7, 2.6, 2.3, &
+                                      2.0, 1.7, 1.5, 1.2, 1.0, 1.0, 1.0, 1.0, 1.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -21225,9 +21454,12 @@ INTEGER, PARAMETER :: ICOVER = 174               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER174_MEDITER_IRR_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER174_MEDITER_IRR_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER175_IRRIGATED_CROPS
 !     ###########################################################
 !
@@ -21284,8 +21516,6 @@ INTEGER, PARAMETER :: ICOVER = 175               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER175_IRRIGATED_CROPS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -21317,9 +21547,9 @@ INTEGER, PARAMETER :: ICOVER = 175               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_IRR ) = (/ 1.0, 1.0, 1.2, 1.3, 1.5, 1.8, 2.1, 2.4, 2.5, &
-                                     2.6, 2.7, 2.7, 2.8, 2.8, 2.5, 2.2, 1.9, 2.2, &
-                                     2.4, 2.7, 2.8, 2.9, 3.0, 3.0, 3.0, 3.0, 2.6, &
-                                     2.3, 1.9, 1.6, 1.4, 1.1, 1.1, 1.0, 1.0, 1.0  /)
+                                      2.6, 2.7, 2.7, 2.8, 2.8, 2.5, 2.2, 1.9, 2.2, &
+                                      2.4, 2.7, 2.8, 2.9, 3.0, 3.0, 3.0, 3.0, 2.6, &
+                                      2.3, 1.9, 1.6, 1.4, 1.1, 1.1, 1.0, 1.0, 1.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -21340,9 +21570,12 @@ INTEGER, PARAMETER :: ICOVER = 175               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER175_IRRIGATED_CROPS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER175_IRRIGATED_CROPS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER176_RICE_FIELDS
 !     ###########################################################
 !
@@ -21399,8 +21632,6 @@ INTEGER, PARAMETER :: ICOVER = 176               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER176_RICE_FIELDS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -21432,9 +21663,9 @@ INTEGER, PARAMETER :: ICOVER = 176               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_IRR ) = (/ 0.1, 0.1, 0.3, 0.4, 0.6, 0.7, 0.8, 0.9, 0.9, &
-                                     1.0, 1.0, 1.2, 1.3, 1.5, 2.1, 2.7, 3.3, 3.5, &
-                                     3.8, 4.0, 3.9, 3.9, 3.8, 3.5, 3.2, 2.9, 2.4, &
-                                     1.8, 1.3, 1.0, 0.6, 0.3, 0.3, 0.2, 0.2, 0.2  /)
+                                      1.0, 1.0, 1.2, 1.3, 1.5, 2.1, 2.7, 3.3, 3.5, &
+                                      3.8, 4.0, 3.9, 3.9, 3.8, 3.5, 3.2, 2.9, 2.4, &
+                                      1.8, 1.3, 1.0, 0.6, 0.3, 0.3, 0.2, 0.2, 0.2  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -21455,9 +21686,12 @@ INTEGER, PARAMETER :: ICOVER = 176               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER176_RICE_FIELDS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER176_RICE_FIELDS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER177_MEDITER_VINEYARDS
 !     ###########################################################
 !
@@ -21514,8 +21748,6 @@ INTEGER, PARAMETER :: ICOVER = 177               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER177_MEDITER_VINEYARDS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -21547,14 +21779,14 @@ INTEGER, PARAMETER :: ICOVER = 177               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.0, 1.0, 1.2, 1.4, 1.6, 1.7, 1.7, 1.8, 1.8, &
-                                     1.8, 1.8, 1.9, 1.9, 2.0, 1.9, 1.9, 1.8, 1.7, &
-                                     1.7, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6, &
-                                     1.6, 1.6, 1.4, 1.2, 1.0, 1.0, 1.0, 1.0, 1.0  /)
+                                      1.8, 1.8, 1.9, 1.9, 2.0, 1.9, 1.9, 1.8, 1.7, &
+                                      1.7, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6, &
+                                      1.6, 1.6, 1.4, 1.2, 1.0, 1.0, 1.0, 1.0, 1.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -21588,9 +21820,12 @@ INTEGER, PARAMETER :: ICOVER = 177               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER177_MEDITER_VINEYARDS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER177_MEDITER_VINEYARDS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER178_TEMPERATE_VINEYARDS
 !     ###########################################################
 !
@@ -21647,8 +21882,6 @@ INTEGER, PARAMETER :: ICOVER = 178               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER178_TEMPERATE_VINEYARDS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -21680,14 +21913,14 @@ INTEGER, PARAMETER :: ICOVER = 178               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.1, 1.0, 1.3, 1.7, 2.0, 2.1, 2.3, 2.4, 2.6, &
-                                     2.8, 3.0, 3.3, 3.7, 4.0, 4.0, 4.0, 4.0, 4.0, &
-                                     4.0, 4.0, 3.9, 3.9, 3.8, 3.8, 3.8, 3.8, 3.5, &
-                                     3.3, 3.0, 2.6, 2.2, 1.8, 1.6, 1.4, 1.2, 1.1  /)
+                                      2.8, 3.0, 3.3, 3.7, 4.0, 4.0, 4.0, 4.0, 4.0, &
+                                      4.0, 4.0, 3.9, 3.9, 3.8, 3.8, 3.8, 3.8, 3.5, &
+                                      3.3, 3.0, 2.6, 2.2, 1.8, 1.6, 1.4, 1.2, 1.1  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -21721,9 +21954,12 @@ INTEGER, PARAMETER :: ICOVER = 178               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER178_TEMPERATE_VINEYARDS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER178_TEMPERATE_VINEYARDS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER179_MEDITER_FRUIT_TREES
 !     ###########################################################
 !
@@ -21780,8 +22016,6 @@ INTEGER, PARAMETER :: ICOVER = 179               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER179_MEDITER_FRUIT_TREES',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -21813,14 +22047,14 @@ INTEGER, PARAMETER :: ICOVER = 179               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 2.0, 2.0, 2.3, 2.7, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 2.7, 2.5, 2.2, 2.1, &
-                                     2.1, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0  /)
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 2.7, 2.5, 2.2, 2.1, &
+                                      2.1, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -21854,9 +22088,12 @@ INTEGER, PARAMETER :: ICOVER = 179               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER179_MEDITER_FRUIT_TREES',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER179_MEDITER_FRUIT_TREES
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER180_TEMPERATE_FRUIT_TREES
 !     ###########################################################
 !
@@ -21913,8 +22150,6 @@ INTEGER, PARAMETER :: ICOVER = 180               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER180_TEMPERATE_FRUIT_TREES',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -21946,14 +22181,14 @@ INTEGER, PARAMETER :: ICOVER = 180               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.1, 1.0, 1.1, 1.3, 1.4, 1.5, 1.7, 1.8, 1.9, &
-                                     1.9, 2.0, 2.3, 2.7, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 2.9, 2.9, 2.8, 2.8, 2.8, 2.8, 2.6, &
-                                     2.4, 2.2, 2.1, 1.9, 1.8, 1.6, 1.4, 1.2, 1.1  /)
+                                      1.9, 2.0, 2.3, 2.7, 3.0, 3.0, 3.0, 3.0, 3.0, &
+                                      3.0, 3.0, 2.9, 2.9, 2.8, 2.8, 2.8, 2.8, 2.6, &
+                                      2.4, 2.2, 2.1, 1.9, 1.8, 1.6, 1.4, 1.2, 1.1  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.0, 1.0, 1.1, 1.1, 1.2, 1.3, 1.3, 1.4, 1.4, &
-                                     1.5, 1.5, 1.7, 1.8, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 1.9, 1.9, 1.9, 1.9, 1.9, 1.8, &
-                                     1.7, 1.6, 1.5, 1.5, 1.4, 1.3, 1.2, 1.1, 1.1  /)
+                                      1.5, 1.5, 1.7, 1.8, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 1.9, 1.9, 1.9, 1.9, 1.9, 1.8, &
+                                      1.7, 1.6, 1.5, 1.5, 1.4, 1.3, 1.2, 1.1, 1.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -21987,9 +22222,12 @@ INTEGER, PARAMETER :: ICOVER = 180               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER180_TEMPERATE_FRUIT_TREES',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER180_TEMPERATE_FRUIT_TREES
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER181_OLIVE_GROVES
 !     ###########################################################
 !
@@ -22046,8 +22284,6 @@ INTEGER, PARAMETER :: ICOVER = 181               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER181_OLIVE_GROVES',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -22079,14 +22315,14 @@ INTEGER, PARAMETER :: ICOVER = 181               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 2.5, 2.6, 2.7, 2.7, 2.8, 2.9, 2.9, 3.0, 3.0, &
-                                     3.0, 3.0, 2.9, 2.9, 2.8, 2.7, 2.5, 2.4, 2.3, &
-                                     2.3, 2.2, 2.1, 2.1, 2.0, 2.0, 2.0, 2.0, 2.1, &
-                                     2.1, 2.2, 2.2, 2.2, 2.2, 2.3, 2.3, 2.4, 2.5  /)
+                                      3.0, 3.0, 2.9, 2.9, 2.8, 2.7, 2.5, 2.4, 2.3, &
+                                      2.3, 2.2, 2.1, 2.1, 2.0, 2.0, 2.0, 2.0, 2.1, &
+                                      2.1, 2.2, 2.2, 2.2, 2.2, 2.3, 2.3, 2.4, 2.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -22120,9 +22356,12 @@ INTEGER, PARAMETER :: ICOVER = 181               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER181_OLIVE_GROVES',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER181_OLIVE_GROVES
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER182_NORTH_EUROPE_PASTURES
 !     ###########################################################
 !
@@ -22179,8 +22418,6 @@ INTEGER, PARAMETER :: ICOVER = 182               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER182_NORTH_EUROPE_PASTURES',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -22212,9 +22449,9 @@ INTEGER, PARAMETER :: ICOVER = 182               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.1, 1.0, 1.1, 1.3, 1.4, 1.5, 1.7, 1.8, 2.0, &
-                                     2.1, 2.3, 2.5, 2.8, 3.0, 3.0, 3.0, 3.0, 3.0, &
-                                     2.9, 2.9, 2.9, 2.8, 2.8, 2.8, 2.7, 2.7, 2.6, &
-                                     2.5, 2.4, 2.2, 2.0, 1.8, 1.6, 1.4, 1.2, 1.1  /)
+                                      2.1, 2.3, 2.5, 2.8, 3.0, 3.0, 3.0, 3.0, 3.0, &
+                                      2.9, 2.9, 2.9, 2.8, 2.8, 2.8, 2.7, 2.7, 2.6, &
+                                      2.5, 2.4, 2.2, 2.0, 1.8, 1.6, 1.4, 1.2, 1.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -22235,9 +22472,12 @@ INTEGER, PARAMETER :: ICOVER = 182               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER182_NORTH_EUROPE_PASTURES',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER182_NORTH_EUROPE_PASTURES
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER183_ATLANTIC_PASTURES
 !     ###########################################################
 !
@@ -22294,8 +22534,6 @@ INTEGER, PARAMETER :: ICOVER = 183               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER183_ATLANTIC_PASTURES',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -22327,9 +22565,9 @@ INTEGER, PARAMETER :: ICOVER = 183               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.6, 1.5, 1.6, 1.8, 1.9, 2.0, 2.2, 2.3, 2.5, &
-                                     2.6, 2.8, 2.9, 2.9, 3.0, 3.0, 2.9, 2.9, 2.9, &
-                                     2.8, 2.8, 2.8, 2.7, 2.7, 2.7, 2.7, 2.7, 2.6, &
-                                     2.6, 2.5, 2.3, 2.1, 1.9, 1.8, 1.8, 1.7, 1.6  /)
+                                      2.6, 2.8, 2.9, 2.9, 3.0, 3.0, 2.9, 2.9, 2.9, &
+                                      2.8, 2.8, 2.8, 2.7, 2.7, 2.7, 2.7, 2.7, 2.6, &
+                                      2.6, 2.5, 2.3, 2.1, 1.9, 1.8, 1.8, 1.7, 1.6  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -22350,9 +22588,12 @@ INTEGER, PARAMETER :: ICOVER = 183               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER183_ATLANTIC_PASTURES',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER183_ATLANTIC_PASTURES
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER184_EAST_EUROPE_PASTURES
 !     ###########################################################
 !
@@ -22409,8 +22650,6 @@ INTEGER, PARAMETER :: ICOVER = 184               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER184_EAST_EUROPE_PASTURES',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -22442,9 +22681,9 @@ INTEGER, PARAMETER :: ICOVER = 184               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.6, 0.6, 0.7, 0.8, 0.9, 1.0, 1.0, 1.1, 1.2, &
-                                     1.2, 1.3, 1.6, 1.9, 2.2, 2.3, 2.4, 2.5, 2.5, &
-                                     2.4, 2.4, 2.4, 2.3, 2.3, 2.2, 2.2, 2.1, 1.9, &
-                                     1.8, 1.6, 1.4, 1.3, 1.1, 0.9, 0.7, 0.5, 0.5  /)
+                                      1.2, 1.3, 1.6, 1.9, 2.2, 2.3, 2.4, 2.5, 2.5, &
+                                      2.4, 2.4, 2.4, 2.3, 2.3, 2.2, 2.2, 2.1, 1.9, &
+                                      1.8, 1.6, 1.4, 1.3, 1.1, 0.9, 0.7, 0.5, 0.5  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -22465,9 +22704,12 @@ INTEGER, PARAMETER :: ICOVER = 184               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER184_EAST_EUROPE_PASTURES',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER184_EAST_EUROPE_PASTURES
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER185_UKRAINIAN_PASTURES
 !     ###########################################################
 !
@@ -22524,8 +22766,6 @@ INTEGER, PARAMETER :: ICOVER = 185               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER185_UKRAINIAN_PASTURES',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -22557,9 +22797,9 @@ INTEGER, PARAMETER :: ICOVER = 185               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.6, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.3, &
-                                     1.4, 1.6, 1.9, 2.1, 2.4, 2.4, 2.5, 2.5, 2.5, &
-                                     2.4, 2.4, 2.4, 2.3, 2.3, 2.2, 2.2, 2.1, 1.9, &
-                                     1.8, 1.6, 1.5, 1.3, 1.2, 1.0, 0.9, 0.7, 0.6  /)
+                                      1.4, 1.6, 1.9, 2.1, 2.4, 2.4, 2.5, 2.5, 2.5, &
+                                      2.4, 2.4, 2.4, 2.3, 2.3, 2.2, 2.2, 2.1, 1.9, &
+                                      1.8, 1.6, 1.5, 1.3, 1.2, 1.0, 0.9, 0.7, 0.6  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -22580,9 +22820,12 @@ INTEGER, PARAMETER :: ICOVER = 185               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER185_UKRAINIAN_PASTURES',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER185_UKRAINIAN_PASTURES
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER186_SUBPOLAR_PASTURES
 !     ###########################################################
 !
@@ -22639,8 +22882,6 @@ INTEGER, PARAMETER :: ICOVER = 186               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER186_SUBPOLAR_PASTURES',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -22672,9 +22913,9 @@ INTEGER, PARAMETER :: ICOVER = 186               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.5, 0.5, 0.5, 0.6, 0.6, 0.7, 0.9, 1.0, 1.1, &
-                                     1.2, 1.3, 1.7, 2.0, 2.4, 2.6, 2.8, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 2.9, 2.9, 2.7, 2.6, 2.4, 2.1, &
-                                     1.9, 1.6, 1.4, 1.3, 1.1, 0.9, 0.7, 0.5, 0.5  /)
+                                      1.2, 1.3, 1.7, 2.0, 2.4, 2.6, 2.8, 3.0, 3.0, &
+                                      3.0, 3.0, 3.0, 2.9, 2.9, 2.7, 2.6, 2.4, 2.1, &
+                                      1.9, 1.6, 1.4, 1.3, 1.1, 0.9, 0.7, 0.5, 0.5  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -22695,9 +22936,12 @@ INTEGER, PARAMETER :: ICOVER = 186               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER186_SUBPOLAR_PASTURES',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER186_SUBPOLAR_PASTURES
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER187_SPANISH_COMPLEX
 !     ###########################################################
 !
@@ -22754,8 +22998,6 @@ INTEGER, PARAMETER :: ICOVER = 187               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER187_SPANISH_COMPLEX',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -22787,14 +23029,14 @@ INTEGER, PARAMETER :: ICOVER = 187               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.0, 1.0, 1.1, 1.3, 1.4, 1.4, 1.5, 1.5, 1.5, &
-                                     1.5, 1.5, 1.5, 1.4, 1.4, 1.4, 1.3, 1.3, 1.2, &
-                                     1.2, 1.1, 1.1, 1.1, 1.1, 1.1, 1.0, 1.0, 1.0, &
-                                     1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1  /)
+                                      1.5, 1.5, 1.5, 1.4, 1.4, 1.4, 1.3, 1.3, 1.2, &
+                                      1.2, 1.1, 1.1, 1.1, 1.1, 1.1, 1.0, 1.0, 1.0, &
+                                      1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 1.0, 1.0, 1.1, 1.3, 1.4, 1.4, 1.5, 1.5, 1.5, &
-                                     1.5, 1.5, 1.5, 1.4, 1.4, 1.4, 1.3, 1.3, 1.2, &
-                                     1.2, 1.1, 1.1, 1.1, 1.1, 1.1, 1.0, 1.0, 1.0, &
-                                     1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1  /)
+                                      1.5, 1.5, 1.5, 1.4, 1.4, 1.4, 1.3, 1.3, 1.2, &
+                                      1.2, 1.1, 1.1, 1.1, 1.1, 1.1, 1.0, 1.0, 1.0, &
+                                      1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -22828,9 +23070,12 @@ INTEGER, PARAMETER :: ICOVER = 187               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER187_SPANISH_COMPLEX',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER187_SPANISH_COMPLEX
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER188_MEDITER_COMPLEX
 !     ###########################################################
 !
@@ -22887,8 +23132,6 @@ INTEGER, PARAMETER :: ICOVER = 188               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER188_MEDITER_COMPLEX',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -22920,14 +23163,14 @@ INTEGER, PARAMETER :: ICOVER = 188               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.5, 1.5, 1.7, 1.8, 2.0, 2.2, 2.3, 2.5, 2.6, &
-                                     2.7, 2.8, 2.9, 2.9, 3.0, 2.7, 2.4, 2.1, 2.1, &
-                                     2.0, 2.0, 2.0, 1.9, 1.9, 1.9, 1.9, 1.9, 1.8, &
-                                     1.8, 1.7, 1.6, 1.6, 1.5, 1.5, 1.5, 1.5, 1.5  /)
+                                      2.7, 2.8, 2.9, 2.9, 3.0, 2.7, 2.4, 2.1, 2.1, &
+                                      2.0, 2.0, 2.0, 1.9, 1.9, 1.9, 1.9, 1.9, 1.8, &
+                                      1.8, 1.7, 1.6, 1.6, 1.5, 1.5, 1.5, 1.5, 1.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 1.5, 1.5, 1.7, 1.8, 2.0, 2.2, 2.3, 2.5, 2.6, &
-                                     2.7, 2.8, 2.9, 2.9, 3.0, 2.7, 2.4, 2.1, 2.1, &
-                                     2.0, 2.0, 2.0, 1.9, 1.9, 1.9, 1.9, 1.9, 1.8, &
-                                     1.8, 1.7, 1.6, 1.6, 1.5, 1.5, 1.5, 1.5, 1.5  /)
+                                      2.7, 2.8, 2.9, 2.9, 3.0, 2.7, 2.4, 2.1, 2.1, &
+                                      2.0, 2.0, 2.0, 1.9, 1.9, 1.9, 1.9, 1.9, 1.8, &
+                                      1.8, 1.7, 1.6, 1.6, 1.5, 1.5, 1.5, 1.5, 1.5  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -22961,9 +23204,12 @@ INTEGER, PARAMETER :: ICOVER = 188               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER188_MEDITER_COMPLEX',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER188_MEDITER_COMPLEX
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER189_TEMPERATE_COMPLEX
 !     ###########################################################
 !
@@ -23020,8 +23266,6 @@ INTEGER, PARAMETER :: ICOVER = 189               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER189_TEMPERATE_COMPLEX',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -23053,14 +23297,14 @@ INTEGER, PARAMETER :: ICOVER = 189               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 0.6, 0.5, 0.7, 0.9, 1.1, 1.3, 1.5, 1.7, 1.9, &
-                                     2.1, 2.3, 2.7, 3.0, 3.4, 3.4, 3.5, 3.5, 3.5, &
-                                     3.4, 3.4, 3.3, 3.3, 3.2, 3.1, 3.1, 3.0, 2.8, &
-                                     2.7, 2.5, 2.2, 1.9, 1.6, 1.3, 1.0, 0.7, 0.6  /)
+                                      2.1, 2.3, 2.7, 3.0, 3.4, 3.4, 3.5, 3.5, 3.5, &
+                                      3.4, 3.4, 3.3, 3.3, 3.2, 3.1, 3.1, 3.0, 2.8, &
+                                      2.7, 2.5, 2.2, 1.9, 1.6, 1.3, 1.0, 0.7, 0.6  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.6, 0.5, 0.7, 0.9, 1.1, 1.3, 1.5, 1.7, 1.9, &
-                                     2.1, 2.3, 2.7, 3.0, 3.4, 3.4, 3.5, 3.5, 3.5, &
-                                     3.4, 3.4, 3.3, 3.3, 3.2, 3.1, 3.1, 3.0, 2.8, &
-                                     2.7, 2.5, 2.2, 1.9, 1.6, 1.3, 1.0, 0.7, 0.6  /)
+                                      2.1, 2.3, 2.7, 3.0, 3.4, 3.4, 3.5, 3.5, 3.5, &
+                                      3.4, 3.4, 3.3, 3.3, 3.2, 3.1, 3.1, 3.0, 2.8, &
+                                      2.7, 2.5, 2.2, 1.9, 1.6, 1.3, 1.0, 0.7, 0.6  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -23094,9 +23338,12 @@ INTEGER, PARAMETER :: ICOVER = 189               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER189_TEMPERATE_COMPLEX',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER189_TEMPERATE_COMPLEX
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER190_FRENCH_COMPLEX
 !     ###########################################################
 !
@@ -23153,8 +23400,6 @@ INTEGER, PARAMETER :: ICOVER = 190               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER190_FRENCH_COMPLEX',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -23186,14 +23431,14 @@ INTEGER, PARAMETER :: ICOVER = 190               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.5, 1.5, 1.7, 1.8, 2.0, 2.3, 2.6, 2.9, 3.1, &
-                                     3.4, 3.6, 3.7, 3.9, 4.0, 3.9, 3.9, 3.8, 3.7, &
-                                     3.7, 3.6, 3.6, 3.5, 3.5, 3.4, 3.4, 3.3, 3.2, &
-                                     3.0, 2.9, 2.5, 2.2, 1.8, 1.7, 1.6, 1.5, 1.5  /)
+                                      3.4, 3.6, 3.7, 3.9, 4.0, 3.9, 3.9, 3.8, 3.7, &
+                                      3.7, 3.6, 3.6, 3.5, 3.5, 3.4, 3.4, 3.3, 3.2, &
+                                      3.0, 2.9, 2.5, 2.2, 1.8, 1.7, 1.6, 1.5, 1.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 1.5, 1.5, 1.7, 1.8, 2.0, 2.3, 2.6, 2.9, 3.1, &
-                                     3.4, 3.6, 3.7, 3.9, 4.0, 3.9, 3.9, 3.8, 3.7, &
-                                     3.7, 3.6, 3.6, 3.5, 3.5, 3.4, 3.4, 3.3, 3.2, &
-                                     3.0, 2.9, 2.5, 2.2, 1.8, 1.7, 1.6, 1.5, 1.5  /)
+                                      3.4, 3.6, 3.7, 3.9, 4.0, 3.9, 3.9, 3.8, 3.7, &
+                                      3.7, 3.6, 3.6, 3.5, 3.5, 3.4, 3.4, 3.3, 3.2, &
+                                      3.0, 2.9, 2.5, 2.2, 1.8, 1.7, 1.6, 1.5, 1.5  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -23227,9 +23472,12 @@ INTEGER, PARAMETER :: ICOVER = 190               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER190_FRENCH_COMPLEX',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER190_FRENCH_COMPLEX
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER191_BALKAN_COMPLEX
 !     ###########################################################
 !
@@ -23286,8 +23534,6 @@ INTEGER, PARAMETER :: ICOVER = 191               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER191_BALKAN_COMPLEX',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -23319,14 +23565,14 @@ INTEGER, PARAMETER :: ICOVER = 191               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 0.6, 0.5, 0.7, 1.0, 1.2, 1.3, 1.3, 1.4, 1.5, &
-                                     1.7, 1.8, 2.2, 2.5, 2.9, 2.9, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 2.9, 2.9, 2.9, 2.8, 2.8, 2.6, &
-                                     2.3, 2.1, 1.8, 1.6, 1.3, 1.1, 0.9, 0.7, 0.6  /)
+                                      1.7, 1.8, 2.2, 2.5, 2.9, 2.9, 3.0, 3.0, 3.0, &
+                                      3.0, 3.0, 3.0, 2.9, 2.9, 2.9, 2.8, 2.8, 2.6, &
+                                      2.3, 2.1, 1.8, 1.6, 1.3, 1.1, 0.9, 0.7, 0.6  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.6, 0.5, 0.7, 1.0, 1.2, 1.3, 1.3, 1.4, 1.5, &
-                                     1.7, 1.8, 2.2, 2.5, 2.9, 2.9, 3.0, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 2.9, 2.9, 2.9, 2.8, 2.8, 2.6, &
-                                     2.3, 2.1, 1.8, 1.6, 1.3, 1.1, 0.9, 0.7, 0.6  /)
+                                      1.7, 1.8, 2.2, 2.5, 2.9, 2.9, 3.0, 3.0, 3.0, &
+                                      3.0, 3.0, 3.0, 2.9, 2.9, 2.9, 2.8, 2.8, 2.6, &
+                                      2.3, 2.1, 1.8, 1.6, 1.3, 1.1, 0.9, 0.7, 0.6  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -23360,9 +23606,12 @@ INTEGER, PARAMETER :: ICOVER = 191               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER191_BALKAN_COMPLEX',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER191_BALKAN_COMPLEX
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER192_MEDITER_CW
 !     ###########################################################
 !
@@ -23419,8 +23668,6 @@ INTEGER, PARAMETER :: ICOVER = 192               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER192_MEDITER_CW',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -23452,14 +23699,14 @@ INTEGER, PARAMETER :: ICOVER = 192               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 2.1, 2.1, 2.2, 2.2, 2.3, 2.4, 2.4, 2.5, 2.6, &
-                                     2.6, 2.7, 3.1, 3.6, 4.0, 4.0, 3.9, 3.9, 3.8, &
-                                     3.8, 3.7, 3.7, 3.6, 3.6, 3.6, 3.5, 3.5, 3.4, &
-                                     3.3, 3.2, 2.9, 2.6, 2.3, 2.2, 2.1, 2.0, 2.0  /)
+                                      2.6, 2.7, 3.1, 3.6, 4.0, 4.0, 3.9, 3.9, 3.8, &
+                                      3.8, 3.7, 3.7, 3.6, 3.6, 3.6, 3.5, 3.5, 3.4, &
+                                      3.3, 3.2, 2.9, 2.6, 2.3, 2.2, 2.1, 2.0, 2.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.7, 0.8, 1.0, 1.1, 1.3, 1.5, 1.6, 1.8, 1.9, &
-                                     2.0, 2.1, 2.2, 2.4, 2.5, 2.1, 1.8, 1.4, 1.3, &
-                                     1.1, 1.0, 0.9, 0.9, 0.8, 0.8, 0.7, 0.7, 0.7, &
-                                     0.7, 0.7, 0.7, 0.6, 0.6, 0.6, 0.5, 0.5, 0.6  /)
+                                      2.0, 2.1, 2.2, 2.4, 2.5, 2.1, 1.8, 1.4, 1.3, &
+                                      1.1, 1.0, 0.9, 0.9, 0.8, 0.8, 0.7, 0.7, 0.7, &
+                                      0.7, 0.7, 0.7, 0.6, 0.6, 0.6, 0.5, 0.5, 0.6  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -23493,9 +23740,12 @@ INTEGER, PARAMETER :: ICOVER = 192               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER192_MEDITER_CW',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER192_MEDITER_CW
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER193_TEMPERATE_CW
 !     ###########################################################
 !
@@ -23552,8 +23802,6 @@ INTEGER, PARAMETER :: ICOVER = 193               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER193_TEMPERATE_CW',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -23585,14 +23833,14 @@ INTEGER, PARAMETER :: ICOVER = 193               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.1, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, &
-                                     2.5, 2.7, 3.3, 3.8, 4.4, 4.4, 4.5, 4.5, 4.5, &
-                                     4.4, 4.4, 4.3, 4.2, 4.1, 4.1, 4.0, 4.0, 3.8, &
-                                     3.5, 3.3, 3.0, 2.6, 2.3, 1.9, 1.6, 1.2, 1.1  /)
+                                      2.5, 2.7, 3.3, 3.8, 4.4, 4.4, 4.5, 4.5, 4.5, &
+                                      4.4, 4.4, 4.3, 4.2, 4.1, 4.1, 4.0, 4.0, 3.8, &
+                                      3.5, 3.3, 3.0, 2.6, 2.3, 1.9, 1.6, 1.2, 1.1  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.5, 0.5, 0.7, 0.9, 1.1, 1.3, 1.4, 1.6, 1.9, &
-                                     2.1, 2.4, 2.9, 3.3, 3.8, 3.9, 3.9, 4.0, 3.8, &
-                                     3.7, 3.5, 3.3, 3.1, 2.9, 2.8, 2.8, 2.7, 2.6, &
-                                     2.4, 2.3, 2.0, 1.8, 1.5, 1.2, 0.9, 0.6, 0.6  /)
+                                      2.1, 2.4, 2.9, 3.3, 3.8, 3.9, 3.9, 4.0, 3.8, &
+                                      3.7, 3.5, 3.3, 3.1, 2.9, 2.8, 2.8, 2.7, 2.6, &
+                                      2.4, 2.3, 2.0, 1.8, 1.5, 1.2, 0.9, 0.6, 0.6  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -23626,9 +23874,12 @@ INTEGER, PARAMETER :: ICOVER = 193               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER193_TEMPERATE_CW',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER193_TEMPERATE_CW
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER194_FRENCH_CW
 !     ###########################################################
 !
@@ -23685,8 +23936,6 @@ INTEGER, PARAMETER :: ICOVER = 194               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER194_FRENCH_CW',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -23718,14 +23967,14 @@ INTEGER, PARAMETER :: ICOVER = 194               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.6, 1.5, 1.7, 1.8, 2.0, 2.2, 2.5, 2.7, 3.0, &
-                                     3.2, 3.5, 3.7, 3.8, 4.0, 4.0, 3.9, 3.9, 3.9, &
-                                     3.8, 3.8, 3.7, 3.7, 3.6, 3.5, 3.5, 3.4, 3.4, &
-                                     3.3, 3.3, 2.9, 2.5, 2.1, 2.0, 1.9, 1.8, 1.7  /)
+                                      3.2, 3.5, 3.7, 3.8, 4.0, 4.0, 3.9, 3.9, 3.9, &
+                                      3.8, 3.8, 3.7, 3.7, 3.6, 3.5, 3.5, 3.4, 3.4, &
+                                      3.3, 3.3, 2.9, 2.5, 2.1, 2.0, 1.9, 1.8, 1.7  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.5, 0.5, 0.7, 1.0, 1.2, 1.5, 1.7, 2.0, 2.3, &
-                                     2.7, 3.0, 3.3, 3.7, 4.0, 3.9, 3.7, 3.6, 3.5, &
-                                     3.3, 3.2, 3.1, 2.9, 2.8, 2.8, 2.8, 2.8, 2.6, &
-                                     2.5, 2.3, 1.9, 1.4, 1.0, 0.9, 0.7, 0.6, 0.6  /)
+                                      2.7, 3.0, 3.3, 3.7, 4.0, 3.9, 3.7, 3.6, 3.5, &
+                                      3.3, 3.2, 3.1, 2.9, 2.8, 2.8, 2.8, 2.8, 2.6, &
+                                      2.5, 2.3, 1.9, 1.4, 1.0, 0.9, 0.7, 0.6, 0.6  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -23759,9 +24008,12 @@ INTEGER, PARAMETER :: ICOVER = 194               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER194_FRENCH_CW',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER194_FRENCH_CW
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER195_BALKAN_CW
 !     ###########################################################
 !
@@ -23818,8 +24070,6 @@ INTEGER, PARAMETER :: ICOVER = 195               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER195_BALKAN_CW',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -23851,14 +24101,14 @@ INTEGER, PARAMETER :: ICOVER = 195               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.0, 1.0, 1.1, 1.2, 1.3, 1.4, 1.6, 1.7, 1.8, &
-                                     1.8, 1.9, 2.6, 3.2, 3.9, 3.9, 4.0, 4.0, 4.0, &
-                                     3.9, 3.9, 3.9, 3.8, 3.8, 3.8, 3.7, 3.7, 3.4, &
-                                     3.2, 2.9, 2.5, 2.2, 1.8, 1.6, 1.3, 1.1, 1.1  /)
+                                      1.8, 1.9, 2.6, 3.2, 3.9, 3.9, 4.0, 4.0, 4.0, &
+                                      3.9, 3.9, 3.9, 3.8, 3.8, 3.8, 3.7, 3.7, 3.4, &
+                                      3.2, 2.9, 2.5, 2.2, 1.8, 1.6, 1.3, 1.1, 1.1  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.4, 0.3, 0.5, 0.6, 0.8, 1.0, 1.3, 1.5, 1.7, &
-                                     1.9, 2.1, 2.5, 2.8, 3.2, 3.3, 3.4, 3.5, 3.5, &
-                                     3.4, 3.4, 3.3, 3.3, 3.2, 3.1, 3.1, 3.0, 2.7, &
-                                     2.4, 2.1, 1.8, 1.6, 1.3, 1.0, 0.8, 0.5, 0.4  /)
+                                      1.9, 2.1, 2.5, 2.8, 3.2, 3.3, 3.4, 3.5, 3.5, &
+                                      3.4, 3.4, 3.3, 3.3, 3.2, 3.1, 3.1, 3.0, 2.7, &
+                                      2.4, 2.1, 1.8, 1.6, 1.3, 1.0, 0.8, 0.5, 0.4  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -23892,9 +24142,12 @@ INTEGER, PARAMETER :: ICOVER = 195               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER195_BALKAN_CW',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER195_BALKAN_CW
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER196_SPANISH_CW
 !     ###########################################################
 !
@@ -23951,8 +24204,6 @@ INTEGER, PARAMETER :: ICOVER = 196               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER196_SPANISH_CW',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -23984,14 +24235,14 @@ INTEGER, PARAMETER :: ICOVER = 196               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0  /)
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.5, 0.5, 0.7, 0.9, 1.1, 1.3, 1.5, 1.7, 1.8, &
-                                     1.9, 2.0, 1.9, 1.9, 1.8, 1.7, 1.5, 1.4, 1.3, &
-                                     1.1, 1.0, 0.9, 0.9, 0.8, 0.8, 0.8, 0.8, 0.8, &
-                                     0.7, 0.7, 0.6, 0.6, 0.5, 0.5, 0.5, 0.5, 0.5  /)
+                                      1.9, 2.0, 1.9, 1.9, 1.8, 1.7, 1.5, 1.4, 1.3, &
+                                      1.1, 1.0, 0.9, 0.9, 0.8, 0.8, 0.8, 0.8, 0.8, &
+                                      0.7, 0.7, 0.6, 0.6, 0.5, 0.5, 0.5, 0.5, 0.5  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -24025,9 +24276,12 @@ INTEGER, PARAMETER :: ICOVER = 196               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER196_SPANISH_CW',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER196_SPANISH_CW
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER197_BALTIC_CW
 !     ###########################################################
 !
@@ -24084,8 +24338,6 @@ INTEGER, PARAMETER :: ICOVER = 197               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER197_BALTIC_CW',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -24117,14 +24369,14 @@ INTEGER, PARAMETER :: ICOVER = 197               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 2.0, 2.0, 2.1, 2.3, 2.4, 2.5, 2.7, 2.8, 2.9, &
-                                     3.0, 3.1, 3.4, 3.8, 4.1, 4.3, 4.5, 4.7, 4.8, &
-                                     4.9, 5.0, 5.0, 4.9, 4.9, 4.8, 4.6, 4.5, 4.2, &
-                                     3.8, 3.5, 3.3, 3.0, 2.8, 2.5, 2.3, 2.0, 2.0  /)
+                                      3.0, 3.1, 3.4, 3.8, 4.1, 4.3, 4.5, 4.7, 4.8, &
+                                      4.9, 5.0, 5.0, 4.9, 4.9, 4.8, 4.6, 4.5, 4.2, &
+                                      3.8, 3.5, 3.3, 3.0, 2.8, 2.5, 2.3, 2.0, 2.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.2, 0.3, 0.4, 0.4, 0.5, 0.7, 0.8, 1.0, 1.2, &
-                                     1.3, 1.5, 2.0, 2.5, 3.0, 3.3, 3.7, 4.0, 3.8, &
-                                     3.7, 3.5, 3.3, 3.2, 3.0, 2.8, 2.7, 2.5, 2.0, &
-                                     1.5, 1.0, 0.8, 0.7, 0.5, 0.4, 0.2, 0.1, 0.2  /)
+                                      1.3, 1.5, 2.0, 2.5, 3.0, 3.3, 3.7, 4.0, 3.8, &
+                                      3.7, 3.5, 3.3, 3.2, 3.0, 2.8, 2.7, 2.5, 2.0, &
+                                      1.5, 1.0, 0.8, 0.7, 0.5, 0.4, 0.2, 0.1, 0.2  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -24158,9 +24410,12 @@ INTEGER, PARAMETER :: ICOVER = 197               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER197_BALTIC_CW',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER197_BALTIC_CW
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER198_AGRO_FORESTRY_AREAS
 !     ###########################################################
 !
@@ -24217,8 +24472,6 @@ INTEGER, PARAMETER :: ICOVER = 198               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER198_AGRO_FORESTRY_AREAS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -24250,19 +24503,19 @@ INTEGER, PARAMETER :: ICOVER = 198               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 2.2, 2.3, 2.3, 2.4, 2.4, 2.4, 2.5, 2.5, 2.3, &
-                                     2.2, 2.0, 1.9, 1.9, 1.8, 1.7, 1.7, 1.6, 1.5, &
-                                     1.4, 1.3, 1.2, 1.2, 1.1, 1.1, 1.0, 1.0, 1.2, &
-                                     1.4, 1.6, 1.7, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2  /)
+                                      2.2, 2.0, 1.9, 1.9, 1.8, 1.7, 1.7, 1.6, 1.5, &
+                                      1.4, 1.3, 1.2, 1.2, 1.1, 1.1, 1.0, 1.0, 1.2, &
+                                      1.4, 1.6, 1.7, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 2.2, 2.3, 2.3, 2.4, 2.4, 2.4, 2.5, 2.5, 2.3, &
-                                     2.2, 2.0, 1.9, 1.9, 1.8, 1.7, 1.7, 1.6, 1.5, &
-                                     1.4, 1.3, 1.2, 1.2, 1.1, 1.1, 1.0, 1.0, 1.2, &
-                                     1.4, 1.6, 1.7, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2  /)
+                                      2.2, 2.0, 1.9, 1.9, 1.8, 1.7, 1.7, 1.6, 1.5, &
+                                      1.4, 1.3, 1.2, 1.2, 1.1, 1.1, 1.0, 1.0, 1.2, &
+                                      1.4, 1.6, 1.7, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 2.2, 2.3, 2.3, 2.4, 2.4, 2.4, 2.5, 2.5, 2.3, &
-                                     2.2, 2.0, 1.9, 1.9, 1.8, 1.7, 1.7, 1.6, 1.5, &
-                                     1.4, 1.3, 1.2, 1.2, 1.1, 1.1, 1.0, 1.0, 1.2, &
-                                     1.4, 1.6, 1.7, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2  /)
+                                      2.2, 2.0, 1.9, 1.9, 1.8, 1.7, 1.7, 1.6, 1.5, &
+                                      1.4, 1.3, 1.2, 1.2, 1.1, 1.1, 1.0, 1.0, 1.2, &
+                                      1.4, 1.6, 1.7, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -24302,9 +24555,12 @@ INTEGER, PARAMETER :: ICOVER = 198               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER198_AGRO_FORESTRY_AREAS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER198_AGRO_FORESTRY_AREAS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER199_SPANISH_BF
 !     ###########################################################
 !
@@ -24361,8 +24617,6 @@ INTEGER, PARAMETER :: ICOVER = 199               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER199_SPANISH_BF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -24394,9 +24648,9 @@ INTEGER, PARAMETER :: ICOVER = 199               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.6, 1.5, 1.6, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, &
-                                     2.4, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.4, &
-                                     2.4, 2.3, 2.2, 2.2, 2.1, 2.1, 2.1, 2.1, 2.1, &
-                                     2.0, 2.0, 1.9, 1.8, 1.7, 1.7, 1.7, 1.7, 1.6  /)
+                                      2.4, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.4, &
+                                      2.4, 2.3, 2.2, 2.2, 2.1, 2.1, 2.1, 2.1, 2.1, &
+                                      2.0, 2.0, 1.9, 1.8, 1.7, 1.7, 1.7, 1.7, 1.6  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -24424,9 +24678,12 @@ INTEGER, PARAMETER :: ICOVER = 199               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER199_SPANISH_BF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER199_SPANISH_BF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER200_ESTREMADURA_BF
 !     ###########################################################
 !
@@ -24483,8 +24740,6 @@ INTEGER, PARAMETER :: ICOVER = 200               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER200_ESTREMADURA_BF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -24516,9 +24771,9 @@ INTEGER, PARAMETER :: ICOVER = 200               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 2.2, 2.2, 2.2, 2.3, 2.3, 2.4, 2.4, 2.5, 2.4, &
-                                     2.2, 2.1, 2.0, 1.9, 1.8, 1.8, 1.8, 1.8, 1.8, &
-                                     1.7, 1.7, 1.7, 1.6, 1.6, 1.6, 1.5, 1.5, 1.6, &
-                                     1.7, 1.8, 1.8, 1.9, 1.9, 2.0, 2.0, 2.1, 2.1  /)
+                                      2.2, 2.1, 2.0, 1.9, 1.8, 1.8, 1.8, 1.8, 1.8, &
+                                      1.7, 1.7, 1.7, 1.6, 1.6, 1.6, 1.5, 1.5, 1.6, &
+                                      1.7, 1.8, 1.8, 1.9, 1.9, 2.0, 2.0, 2.1, 2.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -24546,9 +24801,12 @@ INTEGER, PARAMETER :: ICOVER = 200               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER200_ESTREMADURA_BF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER200_ESTREMADURA_BF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER201_MEDITER_BF
 !     ###########################################################
 !
@@ -24605,8 +24863,6 @@ INTEGER, PARAMETER :: ICOVER = 201               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER201_MEDITER_BF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -24638,9 +24894,9 @@ INTEGER, PARAMETER :: ICOVER = 201               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 2.1, 2.1, 2.2, 2.2, 2.3, 2.4, 2.4, 2.5, 2.6, &
-                                     2.6, 2.7, 3.1, 3.6, 4.0, 4.0, 3.9, 3.9, 3.8, &
-                                     3.8, 3.7, 3.7, 3.6, 3.6, 3.6, 3.5, 3.5, 3.4, &
-                                     3.3, 3.2, 2.9, 2.6, 2.3, 2.2, 2.1, 2.0, 2.0  /)
+                                      2.6, 2.7, 3.1, 3.6, 4.0, 4.0, 3.9, 3.9, 3.8, &
+                                      3.8, 3.7, 3.7, 3.6, 3.6, 3.6, 3.5, 3.5, 3.4, &
+                                      3.3, 3.2, 2.9, 2.6, 2.3, 2.2, 2.1, 2.0, 2.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -24668,9 +24924,12 @@ INTEGER, PARAMETER :: ICOVER = 201               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER201_MEDITER_BF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER201_MEDITER_BF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER202_ATLANTIC_COAST_BF
 !     ###########################################################
 !
@@ -24727,8 +24986,6 @@ INTEGER, PARAMETER :: ICOVER = 202               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER202_ATLANTIC_COAST_BF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -24760,9 +25017,9 @@ INTEGER, PARAMETER :: ICOVER = 202               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.6, 1.5, 1.7, 1.8, 2.0, 2.2, 2.5, 2.7, 3.0, &
-                                     3.2, 3.5, 3.7, 3.8, 4.0, 4.0, 3.9, 3.9, 3.9, &
-                                     3.8, 3.8, 3.7, 3.7, 3.6, 3.5, 3.5, 3.4, 3.4, &
-                                     3.3, 3.3, 2.9, 2.5, 2.1, 2.0, 1.9, 1.8, 1.7  /)
+                                      3.2, 3.5, 3.7, 3.8, 4.0, 4.0, 3.9, 3.9, 3.9, &
+                                      3.8, 3.8, 3.7, 3.7, 3.6, 3.5, 3.5, 3.4, 3.4, &
+                                      3.3, 3.3, 2.9, 2.5, 2.1, 2.0, 1.9, 1.8, 1.7  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -24790,9 +25047,12 @@ INTEGER, PARAMETER :: ICOVER = 202               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER202_ATLANTIC_COAST_BF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER202_ATLANTIC_COAST_BF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER203_TEMPERATE_BF
 !     ###########################################################
 !
@@ -24849,8 +25109,6 @@ INTEGER, PARAMETER :: ICOVER = 203               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER203_TEMPERATE_BF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -24882,9 +25140,9 @@ INTEGER, PARAMETER :: ICOVER = 203               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.1, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, &
-                                     2.5, 2.7, 3.3, 3.8, 4.4, 4.4, 4.5, 4.5, 4.5, &
-                                     4.4, 4.4, 4.3, 4.2, 4.1, 4.1, 4.0, 4.0, 3.8, &
-                                     3.5, 3.3, 3.0, 2.6, 2.3, 1.9, 1.6, 1.2, 1.1  /)
+                                      2.5, 2.7, 3.3, 3.8, 4.4, 4.4, 4.5, 4.5, 4.5, &
+                                      4.4, 4.4, 4.3, 4.2, 4.1, 4.1, 4.0, 4.0, 3.8, &
+                                      3.5, 3.3, 3.0, 2.6, 2.3, 1.9, 1.6, 1.2, 1.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -24912,9 +25170,12 @@ INTEGER, PARAMETER :: ICOVER = 203               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER203_TEMPERATE_BF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER203_TEMPERATE_BF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER204_MOUNTAIN_BF
 !     ###########################################################
 !
@@ -24971,8 +25232,6 @@ INTEGER, PARAMETER :: ICOVER = 204               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER204_MOUNTAIN_BF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -25004,9 +25263,9 @@ INTEGER, PARAMETER :: ICOVER = 204               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.1, 1.0, 1.1, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, &
-                                     1.9, 2.0, 2.6, 3.1, 3.7, 3.8, 3.8, 3.9, 3.9, &
-                                     4.0, 4.0, 4.0, 3.9, 3.9, 3.8, 3.8, 3.7, 3.5, &
-                                     3.2, 3.0, 2.6, 2.3, 1.9, 1.7, 1.4, 1.2, 1.1  /)
+                                      1.9, 2.0, 2.6, 3.1, 3.7, 3.8, 3.8, 3.9, 3.9, &
+                                      4.0, 4.0, 4.0, 3.9, 3.9, 3.8, 3.8, 3.7, 3.5, &
+                                      3.2, 3.0, 2.6, 2.3, 1.9, 1.7, 1.4, 1.2, 1.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -25034,9 +25293,12 @@ INTEGER, PARAMETER :: ICOVER = 204               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER204_MOUNTAIN_BF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER204_MOUNTAIN_BF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER205_BALKAN_BF
 !     ###########################################################
 !
@@ -25093,8 +25355,6 @@ INTEGER, PARAMETER :: ICOVER = 205               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER205_BALKAN_BF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -25126,9 +25386,9 @@ INTEGER, PARAMETER :: ICOVER = 205               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.0, 1.0, 1.1, 1.2, 1.3, 1.4, 1.6, 1.7, 1.8, &
-                                     1.8, 1.9, 2.6, 3.2, 3.9, 3.9, 4.0, 4.0, 4.0, &
-                                     3.9, 3.9, 3.9, 3.8, 3.8, 3.8, 3.7, 3.7, 3.4, &
-                                     3.2, 2.9, 2.5, 2.2, 1.8, 1.6, 1.3, 1.1, 1.1  /)
+                                      1.8, 1.9, 2.6, 3.2, 3.9, 3.9, 4.0, 4.0, 4.0, &
+                                      3.9, 3.9, 3.9, 3.8, 3.8, 3.8, 3.7, 3.7, 3.4, &
+                                      3.2, 2.9, 2.5, 2.2, 1.8, 1.6, 1.3, 1.1, 1.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -25156,9 +25416,12 @@ INTEGER, PARAMETER :: ICOVER = 205               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER205_BALKAN_BF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER205_BALKAN_BF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER206_SUBPOLAR_BF
 !     ###########################################################
 !
@@ -25215,8 +25478,6 @@ INTEGER, PARAMETER :: ICOVER = 206               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER206_SUBPOLAR_BF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -25248,9 +25509,9 @@ INTEGER, PARAMETER :: ICOVER = 206               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 0.6, 0.7, 0.7, 0.8, 0.8, 0.9, 0.9, 1.0, 1.1, &
-                                     1.3, 1.4, 1.8, 2.3, 2.7, 3.1, 3.4, 3.8, 3.9, &
-                                     3.9, 4.0, 4.0, 3.9, 3.9, 3.6, 3.4, 3.1, 2.8, &
-                                     2.4, 2.1, 1.8, 1.5, 1.2, 1.0, 0.7, 0.5, 0.6  /)
+                                      1.3, 1.4, 1.8, 2.3, 2.7, 3.1, 3.4, 3.8, 3.9, &
+                                      3.9, 4.0, 4.0, 3.9, 3.9, 3.6, 3.4, 3.1, 2.8, &
+                                      2.4, 2.1, 1.8, 1.5, 1.2, 1.0, 0.7, 0.5, 0.6  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -25278,9 +25539,12 @@ INTEGER, PARAMETER :: ICOVER = 206               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER206_SUBPOLAR_BF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER206_SUBPOLAR_BF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER207_BLACK_SEA_BF
 !     ###########################################################
 !
@@ -25337,8 +25601,6 @@ INTEGER, PARAMETER :: ICOVER = 207               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER207_BLACK_SEA_BF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -25370,9 +25632,9 @@ INTEGER, PARAMETER :: ICOVER = 207               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.4, 1.3, 1.2, 1.1, 1.0, 1.1, 1.2, 1.3, 1.4, &
-                                     1.5, 1.6, 2.3, 3.0, 3.7, 3.8, 3.9, 4.0, 4.0, &
-                                     3.9, 3.9, 3.9, 3.9, 3.9, 3.8, 3.8, 3.7, 3.4, &
-                                     3.2, 2.9, 2.8, 2.6, 2.5, 2.2, 1.8, 1.5, 1.4  /)
+                                      1.5, 1.6, 2.3, 3.0, 3.7, 3.8, 3.9, 4.0, 4.0, &
+                                      3.9, 3.9, 3.9, 3.9, 3.9, 3.8, 3.8, 3.7, 3.4, &
+                                      3.2, 2.9, 2.8, 2.6, 2.5, 2.2, 1.8, 1.5, 1.4  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -25400,9 +25662,12 @@ INTEGER, PARAMETER :: ICOVER = 207               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER207_BLACK_SEA_BF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER207_BLACK_SEA_BF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER208_MEDITER_PINES
 !     ###########################################################
 !
@@ -25459,8 +25724,6 @@ INTEGER, PARAMETER :: ICOVER = 208               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER208_MEDITER_PINES',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -25492,9 +25755,9 @@ INTEGER, PARAMETER :: ICOVER = 208               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0  /)
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -25522,9 +25785,12 @@ INTEGER, PARAMETER :: ICOVER = 208               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER208_MEDITER_PINES',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER208_MEDITER_PINES
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER209_LANDES_FOREST
 !     ###########################################################
 !
@@ -25581,8 +25847,6 @@ INTEGER, PARAMETER :: ICOVER = 209               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER209_LANDES_FOREST',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -25614,9 +25878,9 @@ INTEGER, PARAMETER :: ICOVER = 209               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 2.0, 2.0, 2.1, 2.2, 2.3, 2.4, 2.6, 2.7, 2.9, &
-                                     3.0, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, &
-                                     3.9, 4.0, 4.0, 4.0, 4.0, 4.0, 3.9, 3.9, 3.7, &
-                                     3.4, 3.2, 2.9, 2.5, 2.2, 2.2, 2.1, 2.1, 2.1  /)
+                                      3.0, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, &
+                                      3.9, 4.0, 4.0, 4.0, 4.0, 4.0, 3.9, 3.9, 3.7, &
+                                      3.4, 3.2, 2.9, 2.5, 2.2, 2.2, 2.1, 2.1, 2.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -25644,9 +25908,12 @@ INTEGER, PARAMETER :: ICOVER = 209               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER209_LANDES_FOREST',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER209_LANDES_FOREST
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER210_MOUNTAIN_CF
 !     ###########################################################
 !
@@ -25703,8 +25970,6 @@ INTEGER, PARAMETER :: ICOVER = 210               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER210_MOUNTAIN_CF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -25736,9 +26001,9 @@ INTEGER, PARAMETER :: ICOVER = 210               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 2.0, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.6, &
-                                     2.7, 2.7, 2.9, 3.1, 3.3, 3.4, 3.4, 3.5, 3.5, &
-                                     3.5, 3.5, 3.5, 3.5, 3.5, 3.5, 3.5, 3.5, 3.4, &
-                                     3.3, 3.2, 3.0, 2.8, 2.6, 2.4, 2.3, 2.1, 2.1  /)
+                                      2.7, 2.7, 2.9, 3.1, 3.3, 3.4, 3.4, 3.5, 3.5, &
+                                      3.5, 3.5, 3.5, 3.5, 3.5, 3.5, 3.5, 3.5, 3.4, &
+                                      3.3, 3.2, 3.0, 2.8, 2.6, 2.4, 2.3, 2.1, 2.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -25766,9 +26031,12 @@ INTEGER, PARAMETER :: ICOVER = 210               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER210_MOUNTAIN_CF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER210_MOUNTAIN_CF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER211_TEMPERATE_CF
 !     ###########################################################
 !
@@ -25825,8 +26093,6 @@ INTEGER, PARAMETER :: ICOVER = 211               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER211_TEMPERATE_CF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -25858,9 +26124,9 @@ INTEGER, PARAMETER :: ICOVER = 211               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 2.0, 2.0, 2.2, 2.4, 2.6, 2.7, 2.8, 2.9, 3.0, &
-                                     3.1, 3.2, 3.5, 3.9, 4.2, 4.3, 4.4, 4.5, 4.5, &
-                                     4.4, 4.4, 4.3, 4.3, 4.2, 4.0, 3.8, 3.6, 3.7, &
-                                     3.9, 4.0, 3.6, 3.3, 2.9, 2.6, 2.3, 2.0, 2.0  /)
+                                      3.1, 3.2, 3.5, 3.9, 4.2, 4.3, 4.4, 4.5, 4.5, &
+                                      4.4, 4.4, 4.3, 4.3, 4.2, 4.0, 3.8, 3.6, 3.7, &
+                                      3.9, 4.0, 3.6, 3.3, 2.9, 2.6, 2.3, 2.0, 2.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -25888,9 +26154,12 @@ INTEGER, PARAMETER :: ICOVER = 211               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER211_TEMPERATE_CF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER211_TEMPERATE_CF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER212_SUBPOLAR_TAIGA
 !     ###########################################################
 !
@@ -25947,8 +26216,6 @@ INTEGER, PARAMETER :: ICOVER = 212               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER212_SUBPOLAR_TAIGA',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -25980,9 +26247,9 @@ INTEGER, PARAMETER :: ICOVER = 212               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 2.1, 2.2, 2.2, 2.2, 2.2, 2.3, 2.4, 2.5, 2.6, &
-                                     2.7, 2.8, 3.1, 3.3, 3.6, 3.9, 4.3, 4.6, 4.7, &
-                                     4.9, 5.0, 5.0, 4.9, 4.9, 4.7, 4.4, 4.2, 4.0, &
-                                     3.7, 3.5, 3.3, 3.0, 2.8, 2.5, 2.3, 2.0, 2.1  /)
+                                      2.7, 2.8, 3.1, 3.3, 3.6, 3.9, 4.3, 4.6, 4.7, &
+                                      4.9, 5.0, 5.0, 4.9, 4.9, 4.7, 4.4, 4.2, 4.0, &
+                                      3.7, 3.5, 3.3, 3.0, 2.8, 2.5, 2.3, 2.0, 2.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -26010,9 +26277,12 @@ INTEGER, PARAMETER :: ICOVER = 212               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER212_SUBPOLAR_TAIGA',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER212_SUBPOLAR_TAIGA
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER213_RUSSIAN_TAIGA
 !     ###########################################################
 !
@@ -26069,8 +26339,6 @@ INTEGER, PARAMETER :: ICOVER = 213               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER213_RUSSIAN_TAIGA',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -26102,9 +26370,9 @@ INTEGER, PARAMETER :: ICOVER = 213               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 2.0, 2.0, 2.1, 2.3, 2.4, 2.5, 2.7, 2.8, 2.9, &
-                                     3.0, 3.1, 3.4, 3.8, 4.1, 4.3, 4.5, 4.7, 4.8, &
-                                     4.9, 5.0, 5.0, 4.9, 4.9, 4.8, 4.6, 4.5, 4.2, &
-                                     3.8, 3.5, 3.3, 3.0, 2.8, 2.5, 2.3, 2.0, 2.0  /)
+                                      3.0, 3.1, 3.4, 3.8, 4.1, 4.3, 4.5, 4.7, 4.8, &
+                                      4.9, 5.0, 5.0, 4.9, 4.9, 4.8, 4.6, 4.5, 4.2, &
+                                      3.8, 3.5, 3.3, 3.0, 2.8, 2.5, 2.3, 2.0, 2.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -26132,9 +26400,12 @@ INTEGER, PARAMETER :: ICOVER = 213               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER213_RUSSIAN_TAIGA',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER213_RUSSIAN_TAIGA
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER214_TURKISH_CF
 !     ###########################################################
 !
@@ -26191,8 +26462,6 @@ INTEGER, PARAMETER :: ICOVER = 214               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER214_TURKISH_CF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -26224,9 +26493,9 @@ INTEGER, PARAMETER :: ICOVER = 214               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.3, 2.6, 2.9, 2.9, 3.0, 3.0, 3.0, &
-                                     2.9, 2.9, 2.9, 2.8, 2.8, 2.8, 2.7, 2.7, 2.6, &
-                                     2.5, 2.4, 2.4, 2.3, 2.3, 2.2, 2.1, 2.0, 2.0  /)
+                                      2.0, 2.0, 2.3, 2.6, 2.9, 2.9, 3.0, 3.0, 3.0, &
+                                      2.9, 2.9, 2.9, 2.8, 2.8, 2.8, 2.7, 2.7, 2.6, &
+                                      2.5, 2.4, 2.4, 2.3, 2.3, 2.2, 2.1, 2.0, 2.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -26254,9 +26523,12 @@ INTEGER, PARAMETER :: ICOVER = 214               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER214_TURKISH_CF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER214_TURKISH_CF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER215_MEDITER_MF
 !     ###########################################################
 !
@@ -26313,8 +26585,6 @@ INTEGER, PARAMETER :: ICOVER = 215               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER215_MEDITER_MF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -26346,14 +26616,14 @@ INTEGER, PARAMETER :: ICOVER = 215               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 2.1, 2.1, 2.2, 2.2, 2.3, 2.3, 2.4, 2.4, 2.4, &
-                                     2.5, 2.5, 2.7, 2.8, 3.0, 3.0, 2.9, 2.9, 2.9, &
-                                     2.9, 2.9, 2.9, 2.8, 2.8, 2.8, 2.8, 2.8, 2.7, &
-                                     2.7, 2.6, 2.4, 2.3, 2.1, 2.1, 2.0, 2.0, 2.0  /)
+                                      2.5, 2.5, 2.7, 2.8, 3.0, 3.0, 2.9, 2.9, 2.9, &
+                                      2.9, 2.9, 2.9, 2.8, 2.8, 2.8, 2.8, 2.8, 2.7, &
+                                      2.7, 2.6, 2.4, 2.3, 2.1, 2.1, 2.0, 2.0, 2.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 2.1, 2.1, 2.2, 2.2, 2.3, 2.3, 2.4, 2.4, 2.4, &
-                                     2.5, 2.5, 2.7, 2.8, 3.0, 3.0, 2.9, 2.9, 2.9, &
-                                     2.9, 2.9, 2.9, 2.8, 2.8, 2.8, 2.8, 2.8, 2.7, &
-                                     2.7, 2.6, 2.4, 2.3, 2.1, 2.1, 2.0, 2.0, 2.0  /)
+                                      2.5, 2.5, 2.7, 2.8, 3.0, 3.0, 2.9, 2.9, 2.9, &
+                                      2.9, 2.9, 2.9, 2.8, 2.8, 2.8, 2.8, 2.8, 2.7, &
+                                      2.7, 2.6, 2.4, 2.3, 2.1, 2.1, 2.0, 2.0, 2.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -26388,9 +26658,12 @@ INTEGER, PARAMETER :: ICOVER = 215               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER215_MEDITER_MF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER215_MEDITER_MF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER216_ATLANTIC_MF
 !     ###########################################################
 !
@@ -26447,8 +26720,6 @@ INTEGER, PARAMETER :: ICOVER = 216               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER216_ATLANTIC_MF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -26480,14 +26751,14 @@ INTEGER, PARAMETER :: ICOVER = 216               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 2.0, 2.0, 2.1, 2.3, 2.4, 2.6, 2.7, 2.9, 3.1, &
-                                     3.2, 3.4, 3.6, 3.8, 4.0, 4.0, 4.0, 4.0, 4.0, &
-                                     4.0, 4.0, 4.0, 3.9, 3.9, 3.9, 3.9, 3.9, 3.7, &
-                                     3.6, 3.4, 3.1, 2.7, 2.4, 2.3, 2.1, 2.0, 2.0  /)
+                                      3.2, 3.4, 3.6, 3.8, 4.0, 4.0, 4.0, 4.0, 4.0, &
+                                      4.0, 4.0, 4.0, 3.9, 3.9, 3.9, 3.9, 3.9, 3.7, &
+                                      3.6, 3.4, 3.1, 2.7, 2.4, 2.3, 2.1, 2.0, 2.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 2.0, 2.0, 2.1, 2.3, 2.4, 2.6, 2.7, 2.9, 3.1, &
-                                     3.2, 3.4, 3.6, 3.8, 4.0, 4.0, 4.0, 4.0, 4.0, &
-                                     4.0, 4.0, 4.0, 3.9, 3.9, 3.9, 3.9, 3.9, 3.7, &
-                                     3.6, 3.4, 3.1, 2.7, 2.4, 2.3, 2.1, 2.0, 2.0  /)
+                                      3.2, 3.4, 3.6, 3.8, 4.0, 4.0, 4.0, 4.0, 4.0, &
+                                      4.0, 4.0, 4.0, 3.9, 3.9, 3.9, 3.9, 3.9, 3.7, &
+                                      3.6, 3.4, 3.1, 2.7, 2.4, 2.3, 2.1, 2.0, 2.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -26523,9 +26794,12 @@ INTEGER, PARAMETER :: ICOVER = 216               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER216_ATLANTIC_MF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER216_ATLANTIC_MF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER217_SUBPOLAR_MF
 !     ###########################################################
 !
@@ -26582,8 +26856,6 @@ INTEGER, PARAMETER :: ICOVER = 217               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER217_SUBPOLAR_MF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -26615,14 +26887,14 @@ INTEGER, PARAMETER :: ICOVER = 217               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.0, 1.0, 1.1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, &
-                                     1.8, 1.9, 2.3, 2.6, 3.0, 3.3, 3.5, 3.8, 3.9, &
-                                     3.9, 4.0, 4.0, 3.9, 3.9, 3.7, 3.5, 3.3, 3.0, &
-                                     2.7, 2.4, 2.2, 1.9, 1.7, 1.5, 1.2, 1.0, 1.0  /)
+                                      1.8, 1.9, 2.3, 2.6, 3.0, 3.3, 3.5, 3.8, 3.9, &
+                                      3.9, 4.0, 4.0, 3.9, 3.9, 3.7, 3.5, 3.3, 3.0, &
+                                      2.7, 2.4, 2.2, 1.9, 1.7, 1.5, 1.2, 1.0, 1.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 1.0, 1.0, 1.1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, &
-                                     1.8, 1.9, 2.3, 2.6, 3.0, 3.3, 3.5, 3.8, 3.9, &
-                                     3.9, 4.0, 4.0, 3.9, 3.9, 3.7, 3.5, 3.3, 3.0, &
-                                     2.7, 2.4, 2.2, 1.9, 1.7, 1.5, 1.2, 1.0, 1.0  /)
+                                      1.8, 1.9, 2.3, 2.6, 3.0, 3.3, 3.5, 3.8, 3.9, &
+                                      3.9, 4.0, 4.0, 3.9, 3.9, 3.7, 3.5, 3.3, 3.0, &
+                                      2.7, 2.4, 2.2, 1.9, 1.7, 1.5, 1.2, 1.0, 1.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -26657,9 +26929,12 @@ INTEGER, PARAMETER :: ICOVER = 217               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER217_SUBPOLAR_MF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER217_SUBPOLAR_MF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER218_MOUNTAIN_MF
 !     ###########################################################
 !
@@ -26716,8 +26991,6 @@ INTEGER, PARAMETER :: ICOVER = 218               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER218_MOUNTAIN_MF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -26749,14 +27022,14 @@ INTEGER, PARAMETER :: ICOVER = 218               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 2.0, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, &
-                                     2.7, 2.8, 3.1, 3.5, 3.8, 3.9, 3.9, 4.0, 4.0, &
-                                     3.9, 3.9, 3.9, 3.8, 3.8, 3.8, 3.7, 3.7, 3.6, &
-                                     3.4, 3.3, 3.1, 2.9, 2.7, 2.5, 2.2, 2.0, 2.0  /)
+                                      2.7, 2.8, 3.1, 3.5, 3.8, 3.9, 3.9, 4.0, 4.0, &
+                                      3.9, 3.9, 3.9, 3.8, 3.8, 3.8, 3.7, 3.7, 3.6, &
+                                      3.4, 3.3, 3.1, 2.9, 2.7, 2.5, 2.2, 2.0, 2.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 2.0, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, &
-                                     2.7, 2.8, 3.1, 3.5, 3.8, 3.9, 3.9, 4.0, 4.0, &
-                                     3.9, 3.9, 3.9, 3.8, 3.8, 3.8, 3.7, 3.7, 3.6, &
-                                     3.4, 3.3, 3.1, 2.9, 2.7, 2.5, 2.2, 2.0, 2.0  /)
+                                      2.7, 2.8, 3.1, 3.5, 3.8, 3.9, 3.9, 4.0, 4.0, &
+                                      3.9, 3.9, 3.9, 3.8, 3.8, 3.8, 3.7, 3.7, 3.6, &
+                                      3.4, 3.3, 3.1, 2.9, 2.7, 2.5, 2.2, 2.0, 2.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -26791,9 +27064,12 @@ INTEGER, PARAMETER :: ICOVER = 218               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER218_MOUNTAIN_MF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER218_MOUNTAIN_MF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER219_EAST_EUROPE_MF
 !     ###########################################################
 !
@@ -26850,8 +27126,6 @@ INTEGER, PARAMETER :: ICOVER = 219               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER219_EAST_EUROPE_MF',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -26883,14 +27157,14 @@ INTEGER, PARAMETER :: ICOVER = 219               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.0, 1.0, 1.2, 1.3, 1.5, 1.6, 1.7, 1.8, 1.9, &
-                                     2.0, 2.1, 2.6, 3.0, 3.5, 3.7, 3.8, 4.0, 4.0, &
-                                     4.0, 4.0, 4.0, 3.9, 3.9, 3.8, 3.6, 3.5, 3.2, &
-                                     2.9, 2.6, 2.3, 2.0, 1.7, 1.5, 1.2, 1.0, 1.0  /)
+                                      2.0, 2.1, 2.6, 3.0, 3.5, 3.7, 3.8, 4.0, 4.0, &
+                                      4.0, 4.0, 4.0, 3.9, 3.9, 3.8, 3.6, 3.5, 3.2, &
+                                      2.9, 2.6, 2.3, 2.0, 1.7, 1.5, 1.2, 1.0, 1.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 1.0, 1.0, 1.2, 1.3, 1.5, 1.6, 1.7, 1.8, 1.9, &
-                                     2.0, 2.1, 2.6, 3.0, 3.5, 3.7, 3.8, 4.0, 4.0, &
-                                     4.0, 4.0, 4.0, 3.9, 3.9, 3.8, 3.6, 3.5, 3.2, &
-                                     2.9, 2.6, 2.3, 2.0, 1.7, 1.5, 1.2, 1.0, 1.0  /)
+                                      2.0, 2.1, 2.6, 3.0, 3.5, 3.7, 3.8, 4.0, 4.0, &
+                                      4.0, 4.0, 4.0, 3.9, 3.9, 3.8, 3.6, 3.5, 3.2, &
+                                      2.9, 2.6, 2.3, 2.0, 1.7, 1.5, 1.2, 1.0, 1.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -26925,9 +27199,12 @@ INTEGER, PARAMETER :: ICOVER = 219               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER219_EAST_EUROPE_MF',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER219_EAST_EUROPE_MF
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER220_MEDITER_GR
 !     ###########################################################
 !
@@ -26984,8 +27261,6 @@ INTEGER, PARAMETER :: ICOVER = 220               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER220_MEDITER_GR',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -27017,14 +27292,14 @@ INTEGER, PARAMETER :: ICOVER = 220               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.4, 1.4, 1.5, 1.5, 1.6, 1.7, 1.7, 1.8, 1.8, &
-                                     1.9, 1.9, 1.9, 1.9, 1.9, 1.8, 1.7, 1.6, 1.6, &
-                                     1.5, 1.5, 1.5, 1.4, 1.4, 1.4, 1.4, 1.4, 1.4, &
-                                     1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3  /)
+                                      1.9, 1.9, 1.9, 1.9, 1.9, 1.8, 1.7, 1.6, 1.6, &
+                                      1.5, 1.5, 1.5, 1.4, 1.4, 1.4, 1.4, 1.4, 1.4, &
+                                      1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -27051,9 +27326,12 @@ INTEGER, PARAMETER :: ICOVER = 220               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER220_MEDITER_GR',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER220_MEDITER_GR
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER221_ATLANTIC_GR
 !     ###########################################################
 !
@@ -27110,8 +27388,6 @@ INTEGER, PARAMETER :: ICOVER = 221               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER221_ATLANTIC_GR',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -27143,9 +27419,9 @@ INTEGER, PARAMETER :: ICOVER = 221               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.0, 1.0, 1.1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, &
-                                     1.7, 1.8, 2.1, 2.3, 2.6, 2.7, 2.8, 2.9, 2.9, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 2.9, 2.9, 2.8, &
-                                     2.6, 2.5, 2.2, 2.0, 1.7, 1.5, 1.3, 1.1, 1.1  /)
+                                      1.7, 1.8, 2.1, 2.3, 2.6, 2.7, 2.8, 2.9, 2.9, &
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 2.9, 2.9, 2.8, &
+                                      2.6, 2.5, 2.2, 2.0, 1.7, 1.5, 1.3, 1.1, 1.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -27166,9 +27442,12 @@ INTEGER, PARAMETER :: ICOVER = 221               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER221_ATLANTIC_GR',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER221_ATLANTIC_GR
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER222_BALKAN_GR
 !     ###########################################################
 !
@@ -27225,8 +27504,6 @@ INTEGER, PARAMETER :: ICOVER = 222               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER222_BALKAN_GR',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -27258,9 +27535,9 @@ INTEGER, PARAMETER :: ICOVER = 222               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.0, 1.0, 1.1, 1.2, 1.3, 1.3, 1.4, 1.4, 1.5, &
-                                     1.7, 1.8, 2.2, 2.5, 2.9, 2.9, 3.0, 3.0, 3.0, &
-                                     2.9, 2.9, 2.9, 2.8, 2.8, 2.8, 2.7, 2.7, 2.5, &
-                                     2.3, 2.1, 1.9, 1.7, 1.5, 1.3, 1.2, 1.0, 1.0  /)
+                                      1.7, 1.8, 2.2, 2.5, 2.9, 2.9, 3.0, 3.0, 3.0, &
+                                      2.9, 2.9, 2.9, 2.8, 2.8, 2.8, 2.7, 2.7, 2.5, &
+                                      2.3, 2.1, 1.9, 1.7, 1.5, 1.3, 1.2, 1.0, 1.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -27281,9 +27558,12 @@ INTEGER, PARAMETER :: ICOVER = 222               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER222_BALKAN_GR',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER222_BALKAN_GR
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER223_ESTREMADURA_GR
 !     ###########################################################
 !
@@ -27340,8 +27620,6 @@ INTEGER, PARAMETER :: ICOVER = 223               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER223_ESTREMADURA_GR',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -27373,14 +27651,14 @@ INTEGER, PARAMETER :: ICOVER = 223               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 2.8, 2.8, 2.9, 2.9, 3.0, 3.0, 3.0, 3.0, 2.9, &
-                                     2.7, 2.6, 2.5, 2.5, 2.4, 2.4, 2.4, 2.4, 2.3, &
-                                     2.3, 2.2, 2.1, 2.1, 2.0, 2.0, 2.0, 2.0, 2.1, &
-                                     2.3, 2.4, 2.5, 2.7, 2.8, 2.8, 2.8, 2.8, 2.8  /)
+                                      2.7, 2.6, 2.5, 2.5, 2.4, 2.4, 2.4, 2.4, 2.3, &
+                                      2.3, 2.2, 2.1, 2.1, 2.0, 2.0, 2.0, 2.0, 2.1, &
+                                      2.3, 2.4, 2.5, 2.7, 2.8, 2.8, 2.8, 2.8, 2.8  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -27407,9 +27685,12 @@ INTEGER, PARAMETER :: ICOVER = 223               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER223_ESTREMADURA_GR',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER223_ESTREMADURA_GR
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER224_SUBPOLAR_GR
 !     ###########################################################
 !
@@ -27466,8 +27747,6 @@ INTEGER, PARAMETER :: ICOVER = 224               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER224_SUBPOLAR_GR',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -27499,9 +27778,9 @@ INTEGER, PARAMETER :: ICOVER = 224               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.1, 1.1, 1.2, &
-                                     1.3, 1.4, 1.5, 1.7, 1.8, 2.1, 2.3, 2.6, 2.7, &
-                                     2.9, 3.0, 3.0, 3.0, 3.0, 2.9, 2.7, 2.6, 2.4, &
-                                     2.2, 2.0, 1.8, 1.7, 1.5, 1.3, 1.2, 1.0, 1.0  /)
+                                      1.3, 1.4, 1.5, 1.7, 1.8, 2.1, 2.3, 2.6, 2.7, &
+                                      2.9, 3.0, 3.0, 3.0, 3.0, 2.9, 2.7, 2.6, 2.4, &
+                                      2.2, 2.0, 1.8, 1.7, 1.5, 1.3, 1.2, 1.0, 1.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -27522,9 +27801,12 @@ INTEGER, PARAMETER :: ICOVER = 224               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER224_SUBPOLAR_GR',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER224_SUBPOLAR_GR
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER225_TUNDRA
 !     ###########################################################
 !
@@ -27581,8 +27863,6 @@ INTEGER, PARAMETER :: ICOVER = 225               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER225_TUNDRA',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -27614,14 +27894,14 @@ INTEGER, PARAMETER :: ICOVER = 225               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, &
-                                     0.5, 0.5, 0.5, 0.6, 0.6, 0.8, 0.9, 1.1, 1.2, &
-                                     1.2, 1.3, 1.3, 1.4, 1.4, 1.4, 1.3, 1.3, 1.1, &
-                                     1.0, 0.8, 0.8, 0.7, 0.7, 0.6, 0.5, 0.4, 0.4  /)
+                                      0.5, 0.5, 0.5, 0.6, 0.6, 0.8, 0.9, 1.1, 1.2, &
+                                      1.2, 1.3, 1.3, 1.4, 1.4, 1.4, 1.3, 1.3, 1.1, &
+                                      1.0, 0.8, 0.8, 0.7, 0.7, 0.6, 0.5, 0.4, 0.4  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -27648,9 +27928,12 @@ INTEGER, PARAMETER :: ICOVER = 225               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER225_TUNDRA',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER225_TUNDRA
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER226_TURKISH_MOORS
 !     ###########################################################
 !
@@ -27707,8 +27990,6 @@ INTEGER, PARAMETER :: ICOVER = 226               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER226_TURKISH_MOORS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -27740,19 +28021,19 @@ INTEGER, PARAMETER :: ICOVER = 226               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_C3  ) = (/ 0.4, 0.4, 0.5, 0.5, 0.6, 0.7, 0.9, 1.0, 1.1, &
-                                     1.2, 1.3, 1.7, 2.1, 2.5, 2.3, 2.0, 1.8, 1.5, &
-                                     1.2, 0.9, 0.7, 0.6, 0.4, 0.4, 0.4, 0.4, 0.4, &
-                                     0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4  /)
+                                      1.2, 1.3, 1.7, 2.1, 2.5, 2.3, 2.0, 1.8, 1.5, &
+                                      1.2, 0.9, 0.7, 0.6, 0.4, 0.4, 0.4, 0.4, 0.4, &
+                                      0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.3, 0.3, 0.4, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, &
-                                     0.9, 1.0, 1.3, 1.7, 2.0, 1.8, 1.6, 1.4, 1.2, &
-                                     0.9, 0.7, 0.6, 0.4, 0.3, 0.3, 0.3, 0.3, 0.3, &
-                                     0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3  /)
+                                      0.9, 1.0, 1.3, 1.7, 2.0, 1.8, 1.6, 1.4, 1.2, &
+                                      0.9, 0.7, 0.6, 0.4, 0.3, 0.3, 0.3, 0.3, 0.3, &
+                                      0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -27785,9 +28066,12 @@ INTEGER, PARAMETER :: ICOVER = 226               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER226_TURKISH_MOORS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER226_TURKISH_MOORS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER227_MEDITER_MOORS
 !     ###########################################################
 !
@@ -27844,8 +28128,6 @@ INTEGER, PARAMETER :: ICOVER = 227               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER227_MEDITER_MOORS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -27877,14 +28159,14 @@ INTEGER, PARAMETER :: ICOVER = 227               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.3, 1.3, 1.4, &
-                                     1.5, 1.6, 1.6, 1.7, 1.7, 1.7, 1.7, 1.7, 1.7, &
-                                     1.7, 1.7, 1.7, 1.6, 1.6, 1.6, 1.6, 1.6, 1.5, &
-                                     1.5, 1.4, 1.3, 1.3, 1.2, 1.2, 1.1, 1.1, 1.1  /)
+                                      1.5, 1.6, 1.6, 1.7, 1.7, 1.7, 1.7, 1.7, 1.7, &
+                                      1.7, 1.7, 1.7, 1.6, 1.6, 1.6, 1.6, 1.6, 1.5, &
+                                      1.5, 1.4, 1.3, 1.3, 1.2, 1.2, 1.1, 1.1, 1.1  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -27911,9 +28193,12 @@ INTEGER, PARAMETER :: ICOVER = 227               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER227_MEDITER_MOORS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER227_MEDITER_MOORS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER228_MOUNTAIN_MOORS
 !     ###########################################################
 !
@@ -27970,8 +28255,6 @@ INTEGER, PARAMETER :: ICOVER = 228               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER228_MOUNTAIN_MOORS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -28003,9 +28286,9 @@ INTEGER, PARAMETER :: ICOVER = 228               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.9, 0.8, 0.8, 0.8, 0.8, 1.1, 1.3, 1.6, 1.6, &
-                                     1.7, 1.7, 2.0, 2.2, 2.5, 2.6, 2.8, 2.9, 2.9, &
-                                     3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 2.9, 2.9, 2.7, &
-                                     2.5, 2.3, 2.0, 1.6, 1.3, 1.2, 1.1, 1.0, 0.9  /)
+                                      1.7, 1.7, 2.0, 2.2, 2.5, 2.6, 2.8, 2.9, 2.9, &
+                                      3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 2.9, 2.9, 2.7, &
+                                      2.5, 2.3, 2.0, 1.6, 1.3, 1.2, 1.1, 1.0, 0.9  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -28026,9 +28309,12 @@ INTEGER, PARAMETER :: ICOVER = 228               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER228_MOUNTAIN_MOORS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER228_MOUNTAIN_MOORS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER229_ATLANTIC_MOORS
 !     ###########################################################
 !
@@ -28085,8 +28371,6 @@ INTEGER, PARAMETER :: ICOVER = 229               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER229_ATLANTIC_MOORS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -28118,9 +28402,9 @@ INTEGER, PARAMETER :: ICOVER = 229               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 2.0, 2.0, 2.1, 2.1, 2.2, 2.3, 2.3, 2.4, 2.5, &
-                                     2.6, 2.7, 2.8, 2.9, 3.0, 3.1, 3.1, 3.2, 3.2, &
-                                     3.2, 3.2, 3.1, 3.1, 3.0, 2.9, 2.9, 2.8, 2.5, &
-                                     2.3, 2.0, 2.1, 2.1, 2.2, 2.1, 2.1, 2.0, 2.0  /)
+                                      2.6, 2.7, 2.8, 2.9, 3.0, 3.1, 3.1, 3.2, 3.2, &
+                                      3.2, 3.2, 3.1, 3.1, 3.0, 2.9, 2.9, 2.8, 2.5, &
+                                      2.3, 2.0, 2.1, 2.1, 2.2, 2.1, 2.1, 2.0, 2.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -28141,9 +28425,12 @@ INTEGER, PARAMETER :: ICOVER = 229               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER229_ATLANTIC_MOORS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER229_ATLANTIC_MOORS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER230_TURKISH_SHRUBLAND
 !     ###########################################################
 !
@@ -28200,8 +28487,6 @@ INTEGER, PARAMETER :: ICOVER = 230               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER230_TURKISH_SHRUBLAND',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -28233,19 +28518,19 @@ INTEGER, PARAMETER :: ICOVER = 230               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.6, &
-                                     1.7, 1.8, 2.2, 2.6, 3.0, 2.9, 2.8, 2.7, 2.6, &
-                                     2.5, 2.4, 2.2, 2.0, 1.8, 1.9, 2.0, 2.1, 1.9, &
-                                     1.7, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5  /)
+                                      1.7, 1.8, 2.2, 2.6, 3.0, 2.9, 2.8, 2.7, 2.6, &
+                                      2.5, 2.4, 2.2, 2.0, 1.8, 1.9, 2.0, 2.1, 1.9, &
+                                      1.7, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, &
-                                     0.6, 0.6, 0.7, 0.9, 1.0, 1.0, 0.9, 0.9, 0.9, &
-                                     0.8, 0.8, 0.7, 0.7, 0.6, 0.6, 0.7, 0.7, 0.6, &
-                                     0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5  /)
+                                      0.6, 0.6, 0.7, 0.9, 1.0, 1.0, 0.9, 0.9, 0.9, &
+                                      0.8, 0.8, 0.7, 0.7, 0.6, 0.6, 0.7, 0.7, 0.6, &
+                                      0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -28286,9 +28571,12 @@ INTEGER, PARAMETER :: ICOVER = 230               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER230_TURKISH_SHRUBLAND',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER230_TURKISH_SHRUBLAND
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER231_MEDITER_MAQUIS
 !     ###########################################################
 !
@@ -28345,8 +28633,6 @@ INTEGER, PARAMETER :: ICOVER = 231               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER231_MEDITER_MAQUIS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -28378,14 +28664,14 @@ INTEGER, PARAMETER :: ICOVER = 231               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
-                                     2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0  /)
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, &
+                                      2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -28419,9 +28705,12 @@ INTEGER, PARAMETER :: ICOVER = 231               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER231_MEDITER_MAQUIS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER231_MEDITER_MAQUIS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER232_MOUNTAIN_MAQUIS
 !     ###########################################################
 !
@@ -28478,8 +28767,6 @@ INTEGER, PARAMETER :: ICOVER = 232               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER232_MOUNTAIN_MAQUIS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -28511,14 +28798,14 @@ INTEGER, PARAMETER :: ICOVER = 232               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 2.1, 2.0, 2.1, 2.3, 2.4, 2.5, 2.5, 2.6, 2.7, &
-                                     2.7, 2.8, 2.8, 2.8, 2.8, 2.9, 2.9, 3.0, 2.9, &
-                                     2.9, 2.8, 2.7, 2.7, 2.6, 2.6, 2.6, 2.6, 2.6, &
-                                     2.6, 2.6, 2.6, 2.6, 2.6, 2.5, 2.5, 2.4, 2.3  /)
+                                      2.7, 2.8, 2.8, 2.8, 2.8, 2.9, 2.9, 3.0, 2.9, &
+                                      2.9, 2.8, 2.7, 2.7, 2.6, 2.6, 2.6, 2.6, 2.6, &
+                                      2.6, 2.6, 2.6, 2.6, 2.6, 2.5, 2.5, 2.4, 2.3  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -28551,9 +28838,12 @@ INTEGER, PARAMETER :: ICOVER = 232               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER232_MOUNTAIN_MAQUIS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER232_MOUNTAIN_MAQUIS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER233_SPANISH_WOODLAND
 !     ###########################################################
 !
@@ -28610,8 +28900,6 @@ INTEGER, PARAMETER :: ICOVER = 233               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER233_SPANISH_WOODLAND',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -28643,19 +28931,19 @@ INTEGER, PARAMETER :: ICOVER = 233               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.3, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.9, &
-                                     1.9, 1.9, 1.9, 1.9, 1.9, 1.9, 1.8, 1.8, 1.7, &
-                                     1.6, 1.5, 1.4, 1.4, 1.3, 1.3, 1.3, 1.3, 1.3, &
-                                     1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3  /)
+                                      1.9, 1.9, 1.9, 1.9, 1.9, 1.9, 1.8, 1.8, 1.7, &
+                                      1.6, 1.5, 1.4, 1.4, 1.3, 1.3, 1.3, 1.3, 1.3, &
+                                      1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.0, 1.0, 1.1, 1.2, 1.3, 1.4, 1.4, 1.5, 1.5, &
-                                     1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.4, 1.4, 1.3, &
-                                     1.3, 1.2, 1.1, 1.1, 1.0, 1.0, 1.0, 1.0, 1.0, &
-                                     1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0  /)
+                                      1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.4, 1.4, 1.3, &
+                                      1.3, 1.2, 1.1, 1.1, 1.0, 1.0, 1.0, 1.0, 1.0, &
+                                      1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -28695,9 +28983,12 @@ INTEGER, PARAMETER :: ICOVER = 233               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER233_SPANISH_WOODLAND',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER233_SPANISH_WOODLAND
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER234_MEDITER_WOODLAND
 !     ###########################################################
 !
@@ -28754,8 +29045,6 @@ INTEGER, PARAMETER :: ICOVER = 234               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER234_MEDITER_WOODLAND',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -28787,19 +29076,19 @@ INTEGER, PARAMETER :: ICOVER = 234               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.9, 1.9, 2.0, 2.0, 2.1, 2.2, 2.2, 2.3, 2.4, &
-                                     2.4, 2.5, 2.6, 2.8, 2.9, 2.8, 2.8, 2.7, 2.7, &
-                                     2.6, 2.6, 2.6, 2.5, 2.5, 2.5, 2.5, 2.5, 2.4, &
-                                     2.4, 2.3, 2.2, 2.0, 1.9, 1.9, 1.8, 1.8, 1.8  /)
+                                      2.4, 2.5, 2.6, 2.8, 2.9, 2.8, 2.8, 2.7, 2.7, &
+                                      2.6, 2.6, 2.6, 2.5, 2.5, 2.5, 2.5, 2.5, 2.4, &
+                                      2.4, 2.3, 2.2, 2.0, 1.9, 1.9, 1.8, 1.8, 1.8  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.6, 1.6, 1.7, 1.7, 1.8, 1.9, 1.9, 2.0, 2.0, &
-                                     2.1, 2.1, 2.2, 2.4, 2.5, 2.4, 2.4, 2.3, 2.3, &
-                                     2.2, 2.2, 2.2, 2.1, 2.1, 2.1, 2.1, 2.1, 2.1, &
-                                     2.0, 2.0, 1.9, 1.7, 1.6, 1.6, 1.5, 1.5, 1.5  /)
+                                      2.1, 2.1, 2.2, 2.4, 2.5, 2.4, 2.4, 2.3, 2.3, &
+                                      2.2, 2.2, 2.2, 2.1, 2.1, 2.1, 2.1, 2.1, 2.1, &
+                                      2.0, 2.0, 1.9, 1.7, 1.6, 1.6, 1.5, 1.5, 1.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -28839,9 +29128,12 @@ INTEGER, PARAMETER :: ICOVER = 234               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER234_MEDITER_WOODLAND',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER234_MEDITER_WOODLAND
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER235_TEMPERATE_WOODLAND
 !     ###########################################################
 !
@@ -28898,8 +29190,6 @@ INTEGER, PARAMETER :: ICOVER = 235               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER235_TEMPERATE_WOODLAND',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -28931,14 +29221,14 @@ INTEGER, PARAMETER :: ICOVER = 235               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.1, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, &
-                                     1.8, 1.9, 2.2, 2.4, 2.7, 2.8, 2.9, 3.0, 3.0, &
-                                     3.0, 3.0, 2.9, 2.9, 2.8, 2.8, 2.8, 2.8, 2.6, &
-                                     2.5, 2.3, 2.1, 1.8, 1.6, 1.5, 1.3, 1.2, 1.1  /)
+                                      1.8, 1.9, 2.2, 2.4, 2.7, 2.8, 2.9, 3.0, 3.0, &
+                                      3.0, 3.0, 2.9, 2.9, 2.8, 2.8, 2.8, 2.8, 2.6, &
+                                      2.5, 2.3, 2.1, 1.8, 1.6, 1.5, 1.3, 1.2, 1.1  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.1, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, &
-                                     1.8, 1.9, 2.2, 2.4, 2.7, 2.8, 2.9, 3.0, 3.0, &
-                                     3.0, 3.0, 2.9, 2.9, 2.8, 2.8, 2.8, 2.8, 2.6, &
-                                     2.5, 2.3, 2.1, 1.8, 1.6, 1.5, 1.3, 1.2, 1.1  /)
+                                      1.8, 1.9, 2.2, 2.4, 2.7, 2.8, 2.9, 3.0, 3.0, &
+                                      3.0, 3.0, 2.9, 2.9, 2.8, 2.8, 2.8, 2.8, 2.6, &
+                                      2.5, 2.3, 2.1, 1.8, 1.6, 1.5, 1.3, 1.2, 1.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -28972,9 +29262,12 @@ INTEGER, PARAMETER :: ICOVER = 235               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER235_TEMPERATE_WOODLAND',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER235_TEMPERATE_WOODLAND
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER236_SPARSE_VEGETATION
 !     ###########################################################
 !
@@ -29031,8 +29324,6 @@ INTEGER, PARAMETER :: ICOVER = 236               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER236_SPARSE_VEGETATION',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -29064,14 +29355,14 @@ INTEGER, PARAMETER :: ICOVER = 236               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 0.5, 0.5, 0.7, 0.8, 1.0, 1.2, 1.3, 1.5, 1.5, &
-                                     1.5, 1.5, 1.7, 1.8, 2.0, 2.2, 2.3, 2.5, 2.5, &
-                                     2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.3, &
-                                     2.2, 2.0, 1.7, 1.3, 1.0, 0.8, 0.7, 0.5, 0.5  /)
+                                      1.5, 1.5, 1.7, 1.8, 2.0, 2.2, 2.3, 2.5, 2.5, &
+                                      2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.3, &
+                                      2.2, 2.0, 1.7, 1.3, 1.0, 0.8, 0.7, 0.5, 0.5  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -29098,9 +29389,12 @@ INTEGER, PARAMETER :: ICOVER = 236               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER236_SPARSE_VEGETATION',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER236_SPARSE_VEGETATION
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER237_BURNT_AREAS
 !     ###########################################################
 !
@@ -29157,8 +29451,6 @@ INTEGER, PARAMETER :: ICOVER = 237               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER237_BURNT_AREAS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -29190,9 +29482,9 @@ INTEGER, PARAMETER :: ICOVER = 237               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -29213,9 +29505,12 @@ INTEGER, PARAMETER :: ICOVER = 237               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER237_BURNT_AREAS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER237_BURNT_AREAS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER238_TEMPERATE_WETLANDS
 !     ###########################################################
 !
@@ -29272,8 +29567,6 @@ INTEGER, PARAMETER :: ICOVER = 238               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER238_TEMPERATE_WETLANDS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -29305,14 +29598,14 @@ INTEGER, PARAMETER :: ICOVER = 238               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.0, 1.0, 1.1, 1.2, 1.3, 1.4, 1.4, 1.5, 1.5, &
-                                     1.6, 1.6, 2.0, 2.3, 2.7, 2.8, 2.9, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 2.9, 2.9, 2.8, 2.7, 2.6, 2.4, &
-                                     2.2, 2.0, 1.8, 1.6, 1.4, 1.3, 1.1, 1.0, 1.0  /)
+                                      1.6, 1.6, 2.0, 2.3, 2.7, 2.8, 2.9, 3.0, 3.0, &
+                                      3.0, 3.0, 3.0, 2.9, 2.9, 2.8, 2.7, 2.6, 2.4, &
+                                      2.2, 2.0, 1.8, 1.6, 1.4, 1.3, 1.1, 1.0, 1.0  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_PARK) = (/ 1.0, 1.0, 1.1, 1.2, 1.3, 1.4, 1.4, 1.5, 1.5, &
-                                     1.6, 1.6, 2.0, 2.3, 2.7, 2.8, 2.9, 3.0, 3.0, &
-                                     3.0, 3.0, 3.0, 2.9, 2.9, 2.8, 2.7, 2.6, 2.4, &
-                                     2.2, 2.0, 1.8, 1.6, 1.4, 1.3, 1.1, 1.0, 1.0  /)
+                                      1.6, 1.6, 2.0, 2.3, 2.7, 2.8, 2.9, 3.0, 3.0, &
+                                      3.0, 3.0, 3.0, 2.9, 2.9, 2.8, 2.7, 2.6, 2.4, &
+                                      2.2, 2.0, 1.8, 1.6, 1.4, 1.3, 1.1, 1.0, 1.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -29346,9 +29639,12 @@ INTEGER, PARAMETER :: ICOVER = 238               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER238_TEMPERATE_WETLANDS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER238_TEMPERATE_WETLANDS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER239_SUBPOLAR_WETLANDS
 !     ###########################################################
 !
@@ -29405,8 +29701,6 @@ INTEGER, PARAMETER :: ICOVER = 239               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER239_SUBPOLAR_WETLANDS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -29438,14 +29732,14 @@ INTEGER, PARAMETER :: ICOVER = 239               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_CONI) = (/ 0.2, 0.2, 0.3, 0.3, 0.4, 0.5, 0.5, 0.6, 0.8, &
-                                     0.9, 1.1, 1.4, 1.6, 1.9, 2.2, 2.5, 2.8, 2.9, &
-                                     2.9, 3.0, 3.0, 2.9, 2.9, 2.8, 2.6, 2.5, 2.2, &
-                                     1.9, 1.6, 1.3, 1.1, 0.8, 0.6, 0.3, 0.1, 0.1  /)
+                                      0.9, 1.1, 1.4, 1.6, 1.9, 2.2, 2.5, 2.8, 2.9, &
+                                      2.9, 3.0, 3.0, 2.9, 2.9, 2.8, 2.6, 2.5, 2.2, &
+                                      1.9, 1.6, 1.3, 1.1, 0.8, 0.6, 0.3, 0.1, 0.1  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_PARK) = (/ 0.2, 0.2, 0.3, 0.3, 0.4, 0.5, 0.5, 0.6, 0.8, &
-                                     0.9, 1.1, 1.4, 1.6, 1.9, 2.2, 2.5, 2.8, 2.9, &
-                                     2.9, 3.0, 3.0, 2.9, 2.9, 2.8, 2.6, 2.5, 2.2, &
-                                     1.9, 1.6, 1.3, 1.1, 0.8, 0.6, 0.3, 0.1, 0.1  /)
+                                      0.9, 1.1, 1.4, 1.6, 1.9, 2.2, 2.5, 2.8, 2.9, &
+                                      2.9, 3.0, 3.0, 2.9, 2.9, 2.8, 2.6, 2.5, 2.2, &
+                                      1.9, 1.6, 1.3, 1.1, 0.8, 0.6, 0.3, 0.1, 0.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -29479,9 +29773,12 @@ INTEGER, PARAMETER :: ICOVER = 239               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER239_SUBPOLAR_WETLANDS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER239_SUBPOLAR_WETLANDS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER240_PEAT_BOGS
 !     ###########################################################
 !
@@ -29538,8 +29835,6 @@ INTEGER, PARAMETER :: ICOVER = 240               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER240_PEAT_BOGS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -29571,9 +29866,9 @@ INTEGER, PARAMETER :: ICOVER = 240               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_PARK) = (/ 1.0, 1.0, 1.1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, &
-                                     1.8, 1.9, 2.1, 2.2, 2.4, 2.4, 2.5, 2.5, 2.5, &
-                                     2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.4, 2.4, 2.2, &
-                                     2.0, 1.8, 1.6, 1.5, 1.3, 1.2, 1.2, 1.1, 1.1  /)
+                                      1.8, 1.9, 2.1, 2.2, 2.4, 2.4, 2.5, 2.5, 2.5, &
+                                      2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.4, 2.4, 2.2, &
+                                      2.0, 1.8, 1.6, 1.5, 1.3, 1.2, 1.2, 1.1, 1.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -29594,9 +29889,12 @@ INTEGER, PARAMETER :: ICOVER = 240               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER240_PEAT_BOGS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER240_PEAT_BOGS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER241_SALT_MARSHES
 !     ###########################################################
 !
@@ -29653,8 +29951,6 @@ INTEGER, PARAMETER :: ICOVER = 241               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER241_SALT_MARSHES',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -29686,9 +29982,9 @@ INTEGER, PARAMETER :: ICOVER = 241               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_GRAS) = (/ 1.0, 1.0, 1.1, 1.1, 1.2, 1.3, 1.3, 1.4, 1.5, &
-                                     1.5, 1.6, 1.7, 1.7, 1.8, 1.8, 1.9, 1.9, 1.9, &
-                                     2.0, 2.0, 2.0, 1.9, 1.9, 1.8, 1.8, 1.7, 1.6, &
-                                     1.6, 1.5, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1, 1.1  /)
+                                      1.5, 1.6, 1.7, 1.7, 1.8, 1.8, 1.9, 1.9, 1.9, &
+                                      2.0, 2.0, 2.0, 1.9, 1.9, 1.8, 1.8, 1.7, 1.6, &
+                                      1.6, 1.5, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1, 1.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -29709,9 +30005,12 @@ INTEGER, PARAMETER :: ICOVER = 241               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER241_SALT_MARSHES',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER241_SALT_MARSHES
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER242_INTERTIDAL_FLATS
 !     ###########################################################
 !
@@ -29768,8 +30067,6 @@ INTEGER, PARAMETER :: ICOVER = 242               ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER242_INTERTIDAL_FLATS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -29801,9 +30098,9 @@ INTEGER, PARAMETER :: ICOVER = 242               ! class index
 !
 !
   XDATA_LAI (ICOVER,:,NVT_NO  ) = (/ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
-                                     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /)
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, &
+                                      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -29824,9 +30121,12 @@ INTEGER, PARAMETER :: ICOVER = 242               ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER242_INTERTIDAL_FLATS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER242_INTERTIDAL_FLATS
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER243_COASTAL_LAGOONS
 !     ###########################################################
 !
@@ -29876,15 +30176,18 @@ END SUBROUTINE COVER242_INTERTIDAL_FLATS
 !            ------------------------------
 !
 INTEGER, PARAMETER :: ICOVER = 243               ! class index
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
+!-------------------------------------------------------------------------------
+  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER243_COASTAL_LAGOONS',0,ZHOOK_HANDLE)
+  NSEA(2) = ICOVER
+!-------------------------------------------------------------------------------
 !
 !-------------------------------------------------------------------------------
 !
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER243_COASTAL_LAGOONS',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   0.0
 !
 !-------------------------------------------------------------------------------
@@ -29907,15 +30210,19 @@ INTEGER, PARAMETER :: ICOVER = 243               ! class index
 !            --------------------
 !
   XDATA_SEA  (ICOVER) =  1.
+  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER243_COASTAL_LAGOONS',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER243_COASTAL_LAGOONS',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER243_COASTAL_LAGOONS
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER254_TOWN_COVER
 !     #########################
 !
@@ -29971,8 +30278,6 @@ INTEGER, PARAMETER :: ICOVER = 254                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER254_TOWN_COVER',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   1. 
 !
 !-------------------------------------------------------------------------------
@@ -30178,12 +30483,15 @@ INTEGER, PARAMETER :: ICOVER = 254                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER254_TOWN_COVER',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER254_TOWN_COVER
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !     ######spl
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!option! -Nv -NO
       SUBROUTINE COVER255_MY_COVER
 !     #########################
 !
@@ -30239,8 +30547,6 @@ INTEGER, PARAMETER :: ICOVER = 255                ! class index
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER255_MY_COVER',0,ZHOOK_HANDLE)
   XDATA_TOWN   (ICOVER) =   1. 
 !
 !-------------------------------------------------------------------------------
@@ -30271,14 +30577,14 @@ INTEGER, PARAMETER :: ICOVER = 255                ! class index
 !            ---------------
 !
   XDATA_LAI (ICOVER,:,NVT_TREE) = (/ 1.0, 1.0, 1.1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, &
-                                     1.7, 1.8, 1.9, 1.9, 2.0, 2.0, 1.9, 1.9, 1.9, &
-                                     1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, &
-                                     1.7, 1.7, 1.6, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1  /)
+                                      1.7, 1.8, 1.9, 1.9, 2.0, 2.0, 1.9, 1.9, 1.9, &
+                                      1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, &
+                                      1.7, 1.7, 1.6, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1  /) 
 !
   XDATA_LAI (ICOVER,:,NVT_PARK) = (/ 1.0, 1.0, 1.1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, &
-                                     1.7, 1.8, 1.9, 1.9, 2.0, 2.0, 1.9, 1.9, 1.9, &
-                                     1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, &
-                                     1.7, 1.7, 1.6, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1  /)
+                                      1.7, 1.8, 1.9, 1.9, 2.0, 2.0, 1.9, 1.9, 1.9, &
+                                      1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, &
+                                      1.7, 1.7, 1.6, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1  /) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -30491,7 +30797,6 @@ INTEGER, PARAMETER :: ICOVER = 255                ! class index
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_COVER:COVER255_MY_COVER',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER255_MY_COVER
 !
 !-------------------------------------------------------------------------------

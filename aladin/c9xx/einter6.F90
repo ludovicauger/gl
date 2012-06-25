@@ -8,8 +8,7 @@ SUBROUTINE EINTER6(PZ0,KLAT0,KLON0,KNCH,PZI,KLAT,KLON,KNPT,&
 
 !**   INTERFACE.
 !     ----------
-!     CALL EINTER6(PZ0,KLAT0,KLON0,,KNCH,PZI,KLAT,KLON,KNPT,
-!    &             PDELX,PDELY,KPP,KNCO,KULOUT,PSEA0,PSEA,PSPCM)
+!     CALL EINTER6(...)
 
 !        PZ0   = initial field
 !        KLAT0 = number of latitudes  of the initial grid
@@ -45,23 +44,12 @@ SUBROUTINE EINTER6(PZ0,KLAT0,KLON0,KNCH,PZI,KLAT,KLON,KNPT,&
 
 !     AUTHORS.
 !     --------
-
-!         J.F. GELEYN  M. DEQUE  1 FEB 91.
+!      J.F. GELEYN  M. DEQUE  1 FEB 91.
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!     E. CORDO     92-04-01 : the final grid and the subgrid are regular grid
-!                             (geographical or in plan-progection)
-!     Checked      95-06-04 : F90-LD
-!     P. Le Moigne 95-11-24 : 4 pts interpolation weights modified (3 and 4)
-!     D. Giard     97-10-12 : PSEA1 (interpolated fraction of sea) suppressed.
-!                             -> ZWGT recomputed as in INTER6
-!     D. Giard     97-11-07 : PSEA1 suppressed
-!     L. Gerard   JUNE 1997 : Support not global grids.
-!     P. Le Moigne 98-06-11 : coordinate transform in one go (call eggrvs)
 !     M. Janousek 01-04-16: Replace EGGRVS by EGGPACK functions
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     JD. Gril 19-Nov-2004 Modifs for Mercator Rotated Tilted
 !         ---------------------------------------------------------------------
 

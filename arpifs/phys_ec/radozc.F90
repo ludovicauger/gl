@@ -40,13 +40,11 @@ SUBROUTINE RADOZC ( KIDIA , KFDIA , KLON , KLEV,&
 
 !     AUTHOR.
 !     -------
-!     J.-J. MORCRETTE  E.C.M.W.F.    95/01/25
+!      J.-J. MORCRETTE  E.C.M.W.F.    95/01/25
 
 !     MODIFICATIONS.
 !     --------------
-!          D.SALMOND   ECMWF    99-06-14   Optimisation
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -67,15 +65,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSHIFT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRS(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POZON(KDLON,KLEV) 
+
 !     -----------------------------------------------------------------
-
-!*       0.1   ARGUMENTS.
-!              ----------
-
-!     ----------------------------------------------------------------- 
-
-!*       0.2   LOCAL ARRAYS.
-!              -------------
 
 REAL(KIND=JPRB) :: ZOZLT(0:60) , ZOZON(KDLON,KLEV+1)
 REAL(KIND=JPRB) :: ZRRR(0:59)

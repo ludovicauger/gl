@@ -6,14 +6,6 @@ SUBROUTINE VDFDIFMS (KIDIA, KFDIA, KLON, KLEV, KTOP,&
 !**   *VDFDIFMS* - DOES THE IMPLICIT CALCULATION FOR MOMENTUM DIFFUSION
 !                  (Nonlinear version for trajectory in adjoint)
 
-!     J.F. MAHFOUF          E.C.M.W.F.    02/10/95
-
-!     adapted from
-
-!     DERIVED FROM VDIFF (CY34) BY
-!     A.C.M. BELJAARS       E.C.M.W.F.    10-11-89
-!     MODIFIED A BELJAARS   E.C.M.W.F.    17-11-02 Turb. Orogr. Drag  
-
 !     PURPOSE
 !     -------
 
@@ -56,18 +48,21 @@ SUBROUTINE VDFDIFMS (KIDIA, KFDIA, KLON, KLEV, KTOP,&
 !     *LU*-DECOMPOSITION AND BACK SUBSTITUTION IN ONE DOWNWARD SCAN
 !     AND ONE UPWARD SCAN.
 
-!     Modified by 
-!     -----------
+!     AUTHOR.
+!     -------
+!      J.F. MAHFOUF          E.C.M.W.F.    02/10/95
 
-!     P. LOPEZ    E.C.M.W.F.  25/02/05 (nonlinear version for 
-!                                       trajectory in adjoint)
-
+!     MODIFICATIONS.
+!     --------------
+!      P. LOPEZ    E.C.M.W.F.  25/02/05 (nonlinear version for trajectory in adjoint)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOEVDF   , ONLY : RVDIFTS
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -86,8 +81,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVOM(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVOL(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUDIF(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDIF(KLON,KLEV) 
-!*    LOCAL STORAGE
-!     ----- -------
+
+!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) ::  ZTCOE(KLON), ZEBSM(KLON,KLEV)
 
@@ -96,7 +91,10 @@ INTEGER(KIND=JPIM) :: ILEVM1, ITOPP1, JK, JL
 REAL(KIND=JPRB) :: ZDISC, ZDISCI, ZFAC, ZQDP, ZTPFAC2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('VDFDIFMS',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 ZTPFAC2 = 1.0_JPRB/RVDIFTS
 ILEVM1 = -1+KLEV
 ITOPP1 = 1+KTOP
@@ -159,6 +157,7 @@ DO JK = ILEVM1, KTOP, -1
   ENDDO
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('VDFDIFMS',1,ZHOOK_HANDLE)
 END SUBROUTINE VDFDIFMS
 

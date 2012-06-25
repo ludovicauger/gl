@@ -8,7 +8,7 @@ SUBROUTINE VTRAN(KSE,KSPEC2,PVORDI,PDIVDI,PTDI,PSPDI,PVOR,PDIV,PT,&
 
 !**   INTERFACE.
 !     ----------
-!      *CALL* *VTRAN(KSE,KSPEC2,PVORDI,PDIVDI,PTDI,PSPDI,PVOR,PDIV,PT,KSIGN,KMODE)
+!      *CALL* *VTRAN(...)
 
 !        EXPLICIT ARGUMENTS :  KSE    - NUMBER OF COLUMNS PROCESSED
 !        ------------------    KSPEC2 - "HORIZONTAL" DIMENSION OF ARRAYS
@@ -51,17 +51,12 @@ SUBROUTINE VTRAN(KSE,KSPEC2,PVORDI,PDIVDI,PTDI,PSPDI,PVOR,PDIV,PT,&
 
 !     AUTHOR.
 !     -------
-!        CLIVE TEMPERTON  *ECMWF*
+!      CLIVE TEMPERTON  *ECMWF*
+!      ORIGINAL : 90-01-14
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 90-01-14
-!        MODIFIED : 93-02-02 Bill Heckley - To allow flexibility of
-!                                           T, ln(ps) as input or "P".
-!        D. Giard : 93-03-19 "horizontal" dimension as argument
-!        L. Isaksen : 94-11-11 Number of columns processed an argument
-!        L. Isaksen : 95-06-06 Reordering of spectral arrays
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

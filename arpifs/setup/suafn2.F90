@@ -35,25 +35,10 @@ SUBROUTINE SUAFN2
 !     -------
 !        K. YESSAD and J. NICOLAU
 !        after routine SUAFN of RYAD EL KHATIB *METEO-FRANCE*
+!        ORIGINAL : 97-09-03
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 97-09-03
-!        Modified by K. YESSAD and R. EL KHAT0B (97-10-21):
-!         - add NH and ISBA fields already introduced in AL07.
-!        R. El Khatib : 98-04-06 simplifications
-!        D. Giard     : 99-03-15 superficial frozen water
-!        J.M. Piriou  : 99-04-19 Moon radiation.
-!        D.Dent       : 99-05-06 budget values   
-!        J. Teixeira  : 99-03-26  surface tiling
-!        D. Paradis   : 99-07-27 Introduce NB0TPG and NBITCS use
-!        R. El Khatib : 00-03-22 Support for new phys. fields
-!        D.Dent       : 00-01-10 correct entry for NGRBBV 
-!        A.Beljaars   : 00-03-06 3D extra fields to GRIB code 099-114
-!        R. El Khatib : 00-08-18 derived type for dynamic fields
-!        D. Dent      : 00-04-12 Introduce Montgomery geopotential
-!                                and pressure on THETA and PV surfaces
-!        D. Giard     : 00-10-25 Albedos for bare ground and vegetation
 !        R. El Khatib : 01-05-04 Duration of total precipitations, HUn, HUx
 !        R. El Khatib : 01-08-04 Montgomery potential on theta surfaces only
 !        R. El Khatib : 01-08-07 Pruning options
@@ -96,7 +81,6 @@ SUBROUTINE SUAFN2
 !        R. Forbes   01-Mar-2010 Added TCRW, TCSW diagnostics
 !        JJMorcrette 20100212 PP of CBASE, 0DEGL and VISIH 
 !        T. Wilhelmsson: 25-Mar-2010 Add 6 hourly min/max fields
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -698,6 +682,7 @@ CALL CTRL_GFP(I,IMAX,GFP_XVGST,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_XX2HU,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_XN2HU,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_XTHW,GFP_PHYDS)
+CALL CTRL_GFP(I,IMAX,GFP_XXDIAGH,GFP_PHYDS)
 
 
 IF (I < 1) THEN

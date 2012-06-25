@@ -12,12 +12,6 @@ SUBROUTINE CUDUDV2TL &
 !                  DOES GLOBAL DIAGNOSTIC OF DISSIPATION
 !                  (Tangent linear)
 
-!          J.F. MAHFOUF      E.C.M.W.F.     06/12/96
-
-!          Adapted from 
-
-!          M.TIEDTKE         E.C.M.W.F.     7/86 MODIF. 12/89
-
 !**   INTERFACE.
 !     ----------
 
@@ -73,12 +67,15 @@ SUBROUTINE CUDUDV2TL &
 !    *PTENU*        TENDENCY OF U-COMP. OF WIND                    M/S2
 !    *PTENV*        TENDENCY OF V-COMP. OF WIND                    M/S2
 
-!          MODIFICATIONS
-!          -------------
-!           1992-09-21 : Update to Cy44      J.-J. MORCRETTE
-!           2002-05-22 : Complete Tangent Linear  Ph. LOPEZ 
-!           2003-10-01 : CY28 Cleaning  M.Hamrud      
-!           2007-10-22 : Added implicit version  Ph. LOPEZ 
+!     AUTHOR.
+!     -------
+!      J.F. MAHFOUF      E.C.M.W.F.     06/12/96
+
+!     MODIFICATIONS.
+!     --------------
+!      2002-05-22 : Complete Tangent Linear  Ph. LOPEZ 
+!      2003-10-01 : CY28 Cleaning  M.Hamrud      
+!      2007-10-22 : Added implicit version  Ph. LOPEZ 
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -136,7 +133,6 @@ REAL(KIND=JPRB) :: ZZP5, ZP15, ZP25, ZDELP5
 REAL(KIND=JPRB) :: ZZP , ZP1 , ZP2 , ZDELP 
 REAL(KIND=JPRB) :: ZIMP, ZTSPHY
 
-! ALLOCATABLE ARAYS
 REAL(KIND=JPRB),   DIMENSION(:,:), ALLOCATABLE :: ZDUDT5, ZDVDT5, ZGDP5
 REAL(KIND=JPRB),   DIMENSION(:,:), ALLOCATABLE :: ZDUDT , ZDVDT , ZGDP
 REAL(KIND=JPRB),   DIMENSION(:,:), ALLOCATABLE :: ZB5,  ZR15,  ZR25

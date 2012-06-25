@@ -1,12 +1,10 @@
 !     #######################
       MODULE MODI_TREAT_BATHYFIELD
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
       SUBROUTINE TREAT_BATHYFIELD(HPROGRAM,HSCHEME,HFILETYPE,    &
-                            HSUBROUTINE,HFILENAME, HNCVARNAME,   &
-                            HFIELD, PPGDARRAY,HSFTYPE               )
+                             HSUBROUTINE,HFILENAME, HNCVARNAME,   &
+                             HFIELD, PPGDARRAY,HSFTYPE               ) 
       
 !
 CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM      ! Type of program
@@ -26,10 +24,8 @@ END MODULE MODI_TREAT_BATHYFIELD
 !
 !     ##############################################################
       SUBROUTINE TREAT_BATHYFIELD(HPROGRAM,HSCHEME,HFILETYPE,    &
-                            HSUBROUTINE,HFILENAME,HNCVARNAME,   &
-                            HFIELD, PPGDARRAY,HSFTYPE               )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                             HSUBROUTINE,HFILENAME,HNCVARNAME,   &
+                             HFIELD, PPGDARRAY,HSFTYPE               ) 
 !     ##############################################################
 !
 !!**** *TREAT_BATHYFIELD* chooses which treatment subroutine to use to read 
@@ -73,6 +69,11 @@ USE MODI_READ_ASCLLV
 USE MODI_READ_NETCDF
 USE MODI_AVERAGE2_MESH
 !
+USE MODD_SURF_ATM_GRID_n, ONLY : CGRID
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -92,10 +93,10 @@ CHARACTER(LEN=3),   INTENT(IN),    OPTIONAL :: HSFTYPE
 !            ------------------------------
 !
 INTEGER :: ILUOUT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('TREAT_BATHYFIELD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_TREAT_BATHYFIELD:TREAT_BATHYFIELD',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*    1.     Selection of type of reading (and point by point treatment)
@@ -104,8 +105,11 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 SELECT CASE (HFILETYPE)
 
    CASE ('DIRECT')
-         CALL READ_DIRECT(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME)
-
+         IF(CGRID=="GAUSS     ")THEN
+            CALL READ_DIRECT_GAUSS(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME,HFIELD)
+         ELSE
+            CALL READ_DIRECT(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME,HFIELD)
+         ENDIF
    CASE ('BINLLV')
        CALL READ_BINLLV(HPROGRAM,HSUBROUTINE,HFILENAME)
 
@@ -142,7 +146,7 @@ SELECT CASE (HSUBROUTINE)
     CALL AVERAGE2_MESH(PPGDARRAY)
 
 END SELECT
+IF (LHOOK) CALL DR_HOOK('MODI_TREAT_BATHYFIELD:TREAT_BATHYFIELD',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('TREAT_BATHYFIELD',1,ZHOOK_HANDLE)
 END SUBROUTINE TREAT_BATHYFIELD

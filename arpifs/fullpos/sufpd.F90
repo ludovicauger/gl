@@ -17,11 +17,6 @@ SUBROUTINE SUFPD
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
-!        YOMLUN
-!        PARDIM
-!        PARFPOS
-!        YOMFPD
-!        NAMFPD
 
 !     METHOD.
 !     -------
@@ -37,61 +32,46 @@ SUBROUTINE SUFPD
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        MODIFIED : 95-12-15 by P. Le Moigne: Aladin case included.
-!        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
-!        Modified : 97-31-10 R. El Khatib (Modify default values)
-!        Modified : 98-06-09 R. El Khatib (Set default latlon domain inside
-!                   aladin small enough to remain 2 rows within the model area
-!                   in order not to degenerate horizontal interpolations.
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - remove obsolete comments about poles.
-!         - remove poles from NFPD1 calculation for spherical geometry output.
-!        Modified : 98-07-07  R. El Khatib (Move computation of NFPD1 to SUFPG)
-!        Modified : 98-10-01  R. El Khatib (Move computation of NFPSIZEG to SUFPG1)
-!        Modified : 98-10-01  R. El Khatib (Remove NFPGP)
-!        Modified : 98-11-27 P. Le Moigne (bug correction)
-!        Modified : 99-01-14  R. El Khatib (Remove tests out of object)
-!        Modified : 01-03-26  R. El Khatib (More controls + modified default values for aladin)
-!        Modified : 01-04-13  M. Janousek (New domain definition)
-!        Modified : 01-05-25  J. Masek (RCORI_ACAD added to NEMGEO/YEMGEO)
-!        R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified : 04-07-08 S. Martinez (Introduce ATOUR05 domain)
-!        J-D Gril : 04-11-29  calls modif. for Mercator Rotated/tilted
-!        Modified : 05-11-09 S. Martinez (Introduce ATOURX05 domain)
-!        J-D Gril : 06-01-31 Initialization at 0,0 of ELAT0,ELON0
-!                   for latlon cases
-!        Modified : 09-11-16 S. Martinez (Introduce EURAT01 domain)
-!        J-D Gril : 06-01-31 Initialization at 0,0 of ELAT0,ELON0
-!                   for latlon cases
-!    R. El Khatib : 24-Aug-2009 preinitialisations for safety
-!        Modified : 09-11-16 S. Martinez (Introduce EURAT01 domain)
-!    K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!      Modified : 01-03-26  R. El Khatib (More controls + modified default values for aladin)
+!      Modified : 01-04-13  M. Janousek (New domain definition)
+!      Modified : 01-05-25  J. Masek (RCORI_ACAD added to NEMGEO/YEMGEO)
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified : 04-07-08 S. Martinez (Introduce ATOUR05 domain)
+!      J-D Gril : 04-11-29  calls modif. for Mercator Rotated/tilted
+!      Modified : 05-11-09 S. Martinez (Introduce ATOURX05 domain)
+!      J-D Gril : 06-01-31 Initialization at 0,0 of ELAT0,ELON0 for latlon cases
+!      Modified : 09-11-16 S. Martinez (Introduce EURAT01 domain)
+!      J-D Gril : 06-01-31 Initialization at 0,0 of ELAT0,ELON0 for latlon cases
+!      R. El Khatib : 24-Aug-2009 preinitialisations for safety
+!      Modified : 09-11-16 S. Martinez (Introduce EURAT01 domain)
+!      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!      K. Yessad (oct 2010): compute RFPMS, multi-linear interpolations.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
-USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUXG   ,NDLUXG   ,&
- & NDGUNG   ,NDLUNG
+USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUXG   ,NDLUXG   ,NDGUNG   ,NDLUNG
 USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,LTRACEFP 
-USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATC    ,RLONC    ,&
- & RDELX    ,RDELY    ,NFPLUX   ,&
- & NFPGUX   ,NCPLSIZE ,NBITEXP, NBITMANT,&
- & RLONW    ,RLONE    ,RLATS    ,RLATN  ,LWRITECOMPACT
-USE YEMGEO   , ONLY :       EDELX    ,EDELY    ,&
+USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATC    ,RLONC    ,RDELX    ,RDELY    ,&
+ & RFPMS    ,NFPLUX   ,NFPGUX   ,NCPLSIZE ,NBITEXP  ,NBITMANT,&
+ & RLONW    ,RLONE    ,RLATS    ,RLATN    ,LWRITECOMPACT
+USE YEMGEO   , ONLY : EDELX    ,EDELY    ,&
  & ELONC    ,ELATC    ,ELON0    ,ELAT0    ,RCORI_ACAD ,&
  & LMRT     ,LMAP , RLAT_ACAD, RLON_ACAD 
 USE YOMCT0   , ONLY : LFPART2  ,LELAM  ,LRPLANE ,LFPSPEC
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMARG   , ONLY : NARGS    ,UGEMU
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -131,17 +111,21 @@ ZDG2RD=RPI/180.0_JPRB
 !           -------------------
 
 IF (.NOT.LELAM.AND.(CFPFMT == 'GAUSS'.OR.CFPFMT == 'MODEL')) THEN
-!       Default values as the global model
+  ! * Arrival grid and departure grid are Gaussian grids
+  !   Default values as the global model
+  !   (RDELX,RDELY) is given in degrees.
   NLAT(1)=NDGLG
   NLON(1)=NDLON
   RLONC(1)=0.0_JPRB
   RLATC(1)=0.0_JPRB
-  RDELX(1)=10000._JPRB
-  RDELY(1)=10000._JPRB
+  RDELX(1)=180._JPRB/REAL(NDGLG,JPRB)
+  RDELY(1)=360._JPRB/REAL(NDLON,JPRB)
   NFPLUX=0
   NFPGUX=0
 ELSEIF (LELAM.AND.(CFPFMT == 'LELAM'.OR.CFPFMT == 'MODEL')) THEN
-!       Read namelist or command line, waiting for a cleanup
+  ! * Arrival grid = LELAM grid
+  !   (RDELX,RDELY) is given in metres.
+  !   Read namelist or command line, waiting for a cleanup
   CALL POSNAM(NULNAM,'NEMGEO')
   READ(NULNAM,NEMGEO)
   IF (NARGS /= 0.OR.LFPART2) THEN
@@ -155,7 +139,7 @@ ELSEIF (LELAM.AND.(CFPFMT == 'LELAM'.OR.CFPFMT == 'MODEL')) THEN
       EDELY=UGEMU(8)
     ENDIF
   ENDIF
-!       Default values as the LAM model
+  !     Default values as the LAM model
   NFPLUX=NDLUXG
   NFPGUX=NDGUXG
   IF (CFPFMT == 'MODEL'.OR.LFPSPEC) THEN
@@ -173,6 +157,8 @@ ELSEIF (LELAM.AND.(CFPFMT == 'LELAM'.OR.CFPFMT == 'MODEL')) THEN
   RDELX(1)=EDELX
   RDELY(1)=EDELY
 ELSEIF (.NOT.LELAM.AND.CFPFMT == 'LELAM') THEN
+  ! * Arrival grid = LELAM grid
+  !   (RDELX,RDELY) is given in metres.
   IF     (CFPDOM(1) == 'BELG') THEN
     RLONC(1)= 4.90727841961041_JPRB
     RLATC(1)= 50.44595488554766_JPRB
@@ -237,7 +223,7 @@ ELSEIF (.NOT.LELAM.AND.CFPFMT == 'LELAM') THEN
     NFPLUX=189
     NFPGUX=189
   ELSE
-!   Old domain ALADIN-FRANCE
+    ! Old domain ALADIN-FRANCE
     RLONC(1)= 2.57831063089259_JPRB
     RLATC(1)= 46.46884540633992_JPRB
     RDELX(1)= 12715.66736292664_JPRB
@@ -253,15 +239,20 @@ ELSEIF (.NOT.LELAM.AND.CFPFMT == 'LELAM') THEN
     NLAT(1)=NFPGUX
   ENDIF
 ELSEIF (LELAM.AND.CFPFMT == 'GAUSS') THEN
+  ! * Arrival grid = Gaussian grid
+  !   (RDELX,RDELY) is given in degrees.
   NLAT(1)=32
   NLON(1)=64
   RLONC(1)=0._JPRB
   RLATC(1)=0._JPRB
+  ! ky: right code seems to be RDELX(1)=180._JPRB/REAL(NLAT(1),JPRB); RDELY(1)=360._JPRB/REAL(NLON(1),JPRB)
   RDELX(1)=180._JPRB/REAL(NLAT(1)-1,JPRB)
   RDELY(1)=360._JPRB/REAL(NLON(1)-1,JPRB)
   NFPLUX=0
   NFPGUX=0
 ELSE
+  ! * Arrival grid = LALON grid
+  !   (RDELX,RDELY) is given in degrees.
   DO J=1, NFPDOM
     IF     (CFPDOM(J) == 'HENORD') THEN
       NLAT(J)=60
@@ -421,7 +412,7 @@ ELSE
       IF (LELAM) THEN
         NLON(J)=NDLUXG
         NLAT(J)=NDGUXG
-!       Find largest LALON domain included
+        ! Find largest LALON domain included
         IF (NARGS /= 0.OR.LFPART2) THEN
           ZLON0=UGEMU(3)
           ZLAT0=UGEMU(4)
@@ -468,7 +459,7 @@ ELSE
           ZBETA=0._JPRB
           ISOTRP=0_JPIM
           IGIVO=0_JPIM
-!         The next 4 ones are preinitialisation for safety:
+          ! The next 4 ones are preinitialisation for safety:
           ZLON1=0._JPRB
           ZLAT1=0._JPRB
           ZLON2=0._JPRB
@@ -541,6 +532,29 @@ IF (CFPFMT /= 'MODEL') THEN
     NFPLUX=0
     NFPGUX=0
   ENDIF
+ENDIF
+
+!     Compute RFPMS:
+IF (.NOT.LELAM.AND.(CFPFMT == 'MODEL')) THEN
+  ! * Arrival grid = departure grid = same Gaussian grid
+  RFPMS(1)=RPI*RA/REAL(NDGLG,JPRB)
+ELSEIF (.NOT.LELAM.AND.(CFPFMT == 'GAUSS')) THEN
+  ! * Arrival grid and departure grid are Gaussian grids
+  RFPMS(1)=RPI*RA/REAL(NLAT(1),JPRB)
+ELSEIF (LELAM.AND.(CFPFMT == 'LELAM'.OR.CFPFMT == 'MODEL')) THEN
+  ! * Arrival grid = LELAM grid
+  RFPMS(1)=SQRT(0.5_JPRB*(RDELX(1)*RDELX(1)+RDELY(1)*RDELY(1)))
+ELSEIF (.NOT.LELAM.AND.CFPFMT == 'LELAM') THEN
+  ! * Arrival grid = LELAM grid
+  RFPMS(1)=SQRT(0.5_JPRB*(RDELX(1)*RDELX(1)+RDELY(1)*RDELY(1)))
+ELSEIF (LELAM.AND.CFPFMT == 'GAUSS') THEN
+  ! * Arrival grid = Gaussian grid
+  RFPMS(1)=(RPI*RA/180._JPRB)*SQRT(0.5_JPRB*(RDELX(1)*RDELX(1)+RDELY(1)*RDELY(1)))
+ELSE
+  ! * Arrival grid = LALON grid
+  DO J=1, NFPDOM
+    RFPMS(J)=(RPI*RA/180._JPRB)*SQRT(0.5_JPRB*(RDELX(J)*RDELX(J)+RDELY(J)*RDELY(J)))
+  ENDDO
 ENDIF
 
 !     Calculate corners whenever appropriate
@@ -642,17 +656,17 @@ IF(LTRACEFP) THEN
     IF (CFPFMT == 'LALON') THEN
       WRITE(UNIT=NULOUT,FMT='('' &
        & ( J CFPDOM      RLATN   RLATS   RLONW   RLONE  NLAT NLON  RLONC  &
-       & RLATC      RDELX     RDELY)'')')  
+       & RLATC      RDELX     RDELY     RFPMS)'')')  
       DO J=1,NFPDOM
-        WRITE(UNIT=NULOUT,FMT='('' ('',I2,1X,A9,4F8.2,2I5,2F8.2,2F10.2'')'')')&
+        WRITE(UNIT=NULOUT,FMT='('' ('',I2,1X,A9,4F8.2,2I5,2F8.2,3F10.2'')'')')&
          & J,CFPDOM(J),RLATN(J),RLATS(J),RLONW(J),RLONE(J),NLAT(J),NLON(J),&
-         & RLONC(J),RLATC(J),RDELX(J),RDELY(J)  
+         & RLONC(J),RLATC(J),RDELX(J),RDELY(J),RFPMS(J)
       ENDDO
     ELSE
       WRITE(UNIT=NULOUT,FMT='('' &
-       & ( J CFPDOM      NLAT NLON   RLONC   RLATC      RDELX     RDELY)'')')  
-      WRITE(UNIT=NULOUT,FMT='('' ('',I2,1X,A9,2I5,2F8.2,2F10.2'')'')')&
-       & (J,CFPDOM(J),NLAT(J),NLON(J),RLONC(J),RLATC(J),RDELX(J),RDELY(J),&
+       & ( J CFPDOM      NLAT NLON   RLONC   RLATC      RDELX     RDELY     RFPMS)'')')  
+      WRITE(UNIT=NULOUT,FMT='('' ('',I2,1X,A9,2I5,2F8.2,3F10.2'')'')')&
+       & (J,CFPDOM(J),NLAT(J),NLON(J),RLONC(J),RLATC(J),RDELX(J),RDELY(J),RFPMS(J),&
        & J=1,NFPDOM)  
     ENDIF
     WRITE(UNIT=NULOUT,FMT='('' NFPLUX = '',I4,'' NFPGUX = '',I4)') &

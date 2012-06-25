@@ -82,6 +82,8 @@
 !        23/06/2010 entree de RAD_LIQUI,RAD_SOLID_WATER, CLOUD_FRACTI TKE niveau V
 !        10/08/2010 entree nouveaux iso zero  prefixe KB/KT 
 !         4/10/2010 rajout des champs mocage DYNSAL,BLACKC,PMANTH etc 
+!         2/2/2011  rajout SURF DIAGHAIL diagnostic de grele
+!         21/04/2011  Rajout modele AROME Reunion  attention stress TENS.TURB ZO et ME
 !------------------------------------------------------------------------------
 !     
          IMPLICIT NONE
@@ -457,6 +459,7 @@
 !				tension TURB ZONAL regroupement
                  KSEC1(6)=9999130
                  IF(KSEC1(3).EQ.204.OR.KSEC1(3).EQ.209.OR.
+     &              KSEC1(3).EQ.190.OR.
      &              KSEC1(3).EQ.210.OR.KSEC1(3).EQ.213) KSEC1(6)=130
 !                              pas de regroupement pour AROME
                  KFCC=16
@@ -476,6 +479,7 @@
 !				tension TURB MERIDIEN regroupement
                  KSEC1(6)=9999131
                  IF(KSEC1(3).EQ.204.OR.KSEC1(3).EQ.209.OR.
+     &              KSEC1(3).EQ.190.OR.
      &              KSEC1(3).EQ.210.OR.KSEC1(3).EQ.213) KSEC1(6)=131
 !                              pas de regroupement pour AROME
                  KFCC=16
@@ -618,6 +622,11 @@
                KSEC1(1)=159
                KFCC=16
 !    instantanee
+         ELSEIF(CDSUFF.EQ.'DIAGHAIL') THEN
+!      diagnostic de grele  kg/m2  ,  val max sur la derniere heure en fait 
+               KSEC1(6)=248
+               KSEC1(1)=159
+               KFCC=16
           ELSEIF(CDSUFF.EQ.'VERT.VELOC')THEN
 !           Vitesse verticale en m s-1 
                KSEC1(6)=40

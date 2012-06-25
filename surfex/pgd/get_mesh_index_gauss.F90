@@ -1,7 +1,5 @@
 !     ###############################################################
       SUBROUTINE GET_MESH_INDEX_GAUSS(KGRID_PAR,KL,PGRID_PAR,PLAT,PLON,KINDEX,KSSO,KISSOX,KISSOY)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################
 !
 !!**** *GET_MESH_INDEX_GAUSS* get the grid mesh where point (lat,lon) is located
@@ -12,22 +10,25 @@
 !!    AUTHOR
 !!    ------
 !!
-!!    V. Masson         Meteo-France
+!!    B. Decharme         Meteo-France
 !!
 !!    MODIFICATION
 !!    ------------
 !!
-!!    Original    12/09/95
+!!    Original    02/2010
 !!
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
 !            -----------
 !
-USE MODD_GET_MESH_INDEX_GAUSS, ONLY : XXCEN, XYCEN, XYINF, XYSUP, XXINF, XXSUP,&
-                                      NNLATI, NNLOPA, XLAPO, XLOPO, XCODIL
+USE MODD_GET_MESH_INDEX_GAUSS, ONLY : IINDEX_1KM,IINDEX_10KM,IINDEX_100KM, &
+                                       IISSOX_1KM,IISSOX_10KM,IISSOX_100KM, &
+                                       IISSOY_1KM,IISSOY_10KM,IISSOY_100KM, &
+                                       IMASK_GAUSS 
 !
-USE MODE_GRIDTYPE_GAUSS
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -47,94 +48,92 @@ INTEGER, DIMENSION(KL),        INTENT(OUT)   :: KISSOY    ! Y index of the subgr
 !*    0.2    Declaration of other local variables
 !            ------------------------------------
 !
+INTEGER                           :: JI          ! loop counter in x
+INTEGER                           :: JJ          ! loop counter in y
 !
+INTEGER                           :: INDIM
 !
-REAL, DIMENSION(KL)               :: ZX       ! pseudo longitude of input point
-REAL, DIMENSION(KL)               :: ZY       ! pseudo latitude  of input point
-INTEGER                           :: ILGRID   ! number of grid points
-!
-INTEGER                           :: JI       ! loop counter in x
-INTEGER                           :: JJ       ! loop counter in y
-INTEGER                           :: JL       ! loop counter on input points
-INTEGER                           :: JGRID    ! loop counter on grid  points
-!----------------------------------------------------------------------------
+INTEGER, DIMENSION(:), ALLOCATABLE :: IINDEX
+INTEGER, DIMENSION(:), ALLOCATABLE :: IISSOX
+INTEGER, DIMENSION(:), ALLOCATABLE :: IISSOY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
+!----------------------------------------------------------------------------
+!
 IF (LHOOK) CALL DR_HOOK('GET_MESH_INDEX_GAUSS',0,ZHOOK_HANDLE)
+INDIM=SIZE(IMASK_GAUSS)
+!
+ALLOCATE(IINDEX(INDIM))
+ALLOCATE(IISSOX(INDIM))
+ALLOCATE(IISSOY(INDIM))
+!
 KINDEX = -999
 KISSOX = -999
 KISSOY = -999
 !
-IF (.NOT. ALLOCATED(NNLOPA)) THEN
+IF (KSSO/=0) THEN
+!        
+   SELECT CASE (INDIM)
+       CASE (21600*43200)
+            IINDEX(:) = IINDEX_1KM(:)
+            IISSOX(:) = IISSOX_1KM(:)
+            IISSOY(:) = IISSOY_1KM(:)              
+       CASE (2160*4320)
+            IINDEX(:) = IINDEX_10KM(:)
+            IISSOX(:) = IISSOX_10KM(:)
+            IISSOY(:) = IISSOY_10KM(:)
+       CASE (216*432)
+            IINDEX(:) = IINDEX_100KM(:)
+            IISSOX(:) = IISSOX_100KM(:)
+            IISSOY(:) = IISSOY_100KM(:)
+       CASE DEFAULT
+            CALL ABOR1_SFX('GET_MESH_INDEX_GAUSS: RESOLUTION NOT KNOW')
+   END SELECT               
+!   
+ELSE
 !
-!*    1.     Gets parameters of the projection
-!            ---------------------------------
+   SELECT CASE (INDIM)
+       CASE (21600*43200)
+            IINDEX(:) = IINDEX_1KM(:)
+       CASE (2160*4320)
+            IINDEX(:) = IINDEX_10KM(:)
+       CASE (216*432)
+            IINDEX(:) = IINDEX_100KM(:)
+       CASE DEFAULT
+            CALL ABOR1_SFX('GET_MESH_INDEX_GAUSS: RESOLUTION NOT KNOW')
+   END SELECT               
+!   
+ENDIF
 !
-  CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,NNLATI,KL=ILGRID)
+IF(ALL(IMASK_GAUSS(:)==1))THEN
+!        
+  KINDEX=IINDEX
+  IF(KSSO/=0)THEN
+    KISSOX=IISSOX
+    KISSOY=IISSOY
+  ENDIF
+!  
+ELSE
 !
-  ALLOCATE(NNLOPA(NNLATI))
-  ALLOCATE(XXCEN(ILGRID))
-  ALLOCATE(XYCEN(ILGRID))
-  CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,NNLATI,XLAPO,XLOPO,XCODIL,NNLOPA(:), &
-                          ILGRID,PLAT_XY=XYCEN,PLON_XY=XXCEN             )
+  JJ=0
+  DO JI=1,INDIM
+     IF(IMASK_GAUSS(JI)==1)THEN
+        JJ=JJ+1
+        KINDEX(JJ)=IINDEX(JI)
+        IF(KSSO/=0)THEN
+           KISSOX(JJ)=IISSOX(JI)
+           KISSOY(JJ)=IISSOY(JI)
+        ENDIF
+     ENDIF
+  ENDDO
+! 
+ENDIF
 !
-!*    2.     Limits of grid meshes in x and y
-!            --------------------------------
-!
-  ALLOCATE(XXINF(ILGRID))
-  ALLOCATE(XYINF(ILGRID))
-  ALLOCATE(XXSUP(ILGRID))
-  ALLOCATE(XYSUP(ILGRID))
-!
-  CALL GAUSS_GRID_LIMITS(NNLATI,NNLOPA,XXINF,XXSUP,XYINF,XYSUP)
-END IF
-!
-!
-!*    3.     Projection of input points into pseudo coordinates
-!            --------------------------------------------------
-!
-CALL XY_GAUSS(XLAPO,XLOPO,XCODIL,PLAT,PLON,ZY,ZX)
-!
-!-------------------------------------------------------------------------------
-!* loop on input points
-DO JL=1,KL
-!-------------------------------------------------------------------------------
-!
-!*    5.     Localisation of the data points on (x,y) grid
-!            ---------------------------------------------
-!
-  JGRID = 0
-!* loop on grid points: latitude
-  DO JJ=1,NNLATI
-    !
-    !* input data point is not on this circle of latitude : go to the next one
-    IF (ZY(JL)<XYINF(JGRID+1) .OR. ZY(JL)>=XYSUP(JGRID+1)) THEN
-      JGRID = JGRID + NNLOPA(JJ)
-    ELSE
-    !* input data point is not on this circle of latitude
-    !* loop on longitudes
-      DO JI=1,NNLOPA(JJ)
-        JGRID = JGRID + 1
-        !*Reshifts the longitudes with respect to center of grid mesh
-        ZX(JL) = ZX(JL)+NINT((XXCEN(JGRID)-ZX(JL))/360.)*360.
-        !* imput point is in this grid mesh
-        IF (ZX(JL)>=XXINF(JGRID) .AND. ZX(JL)<XXSUP(JGRID)) THEN
-          KINDEX(JL) = JGRID
-!
-!
-!*    6.     Localisation of the data points on in the subgrid of this mesh
-!            --------------------------------------------------------------
-!
-          IF (KSSO/=0) THEN
-            KISSOX(JL) = 1 + INT( FLOAT(KSSO) * (ZX(JL)-XXINF(JGRID))/(XXSUP(JGRID)-XXINF(JGRID)) )
-            KISSOY(JL) = 1 + INT( FLOAT(KSSO) * (ZY(JL)-XYINF(JGRID))/(XYSUP(JGRID)-XYINF(JGRID)) )
-          END IF
-        END IF
-      END DO
-    END IF
-  END DO
-!-------------------------------------------------------------------------------
-END DO
-!-------------------------------------------------------------------------------
-!
+DEALLOCATE(IINDEX)
+DEALLOCATE(IISSOX)
+DEALLOCATE(IISSOY)
 IF (LHOOK) CALL DR_HOOK('GET_MESH_INDEX_GAUSS',1,ZHOOK_HANDLE)
+!
+!-------------------------------------------------------------------------------
+!
 END SUBROUTINE GET_MESH_INDEX_GAUSS

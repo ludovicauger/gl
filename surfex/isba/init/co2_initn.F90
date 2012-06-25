@@ -1,7 +1,5 @@
 !     #######################
       MODULE MODI_CO2_INIT_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
 !
@@ -16,8 +14,6 @@ END MODULE MODI_CO2_INIT_n
 !
 !     #####################
       SUBROUTINE CO2_INIT_n(PCO2)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################
 !
 !!****  *CO2_INIT_n* - routine to initialize ISBA-AGS variables
@@ -50,22 +46,30 @@ END MODULE MODI_CO2_INIT_n
 !!      P Le Moigne 11/2004 cotwoinit changed into cotwoinit_n
 !!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
 !!      S Lafont    09/2008 Add initialisation of POI and ABC (needed for TORI)
+!!      A.L. Gibelin 04/2009 : TAU_WOOD for NCB option 
+!!      A.L. Gibelin 04/2009 : Add carbon spinup
+!!      A.L. Gibelin 07/2009 : Suppress RDK and transform GPP as a diagnostic
+!!      A.L. Gibelin 07/2009 : Suppress PPST and PPSTF as outputs
+!!
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_ISBA_n,         ONLY : XVEGTYPE, XVEGTYPE_PATCH,             &
-                                NPATCH, NSIZE_NATURE_P, NR_NATURE_P,  &
-                                XGMES, XGC, XDMAX, XABC, XPOI, XANMAX,&
-                                XPST, XFZERO, XEPSO, XGAMM, XQDGAMM,  &
-                                XQDGMES, XT1GMES, XT2GMES, XAMAX,     &
-                                XQDAMAX, XT1AMAX, XT2AMAX, XAH, XBH,  &
-                                XGPP, XRDK
+USE MODD_ISBA_n,         ONLY : XVEGTYPE, XVEGTYPE_PATCH, NNBIOMASS,  &
+                                 NPATCH, NSIZE_NATURE_P, NR_NATURE_P,  &
+                                 XGMES, XGC, XDMAX, XABC, XPOI, XANMAX,&
+                                 XFZERO, XEPSO, XGAMM, XQDGAMM,        &
+                                 XQDGMES, XT1GMES, XT2GMES, XAMAX,     &
+                                 XQDAMAX, XT1AMAX, XT2AMAX, XAH, XBH,  &
+                                 XTAU_WOOD, XINCREASE, XTURNOVER 
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
 !
 USE MODI_COTWOINIT_n
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -88,7 +92,6 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZP_CO2            ! air CO2 concentration (
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_GC             !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_DMAX           !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_ANMAX          !
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_PST            !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_FZERO          !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_EPSO           !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_GAMM           !
@@ -102,18 +105,18 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZP_T1AMAX         !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_T2AMAX         !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_AH             !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_BH             !
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_GPP            !
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_RDK            !
+REAL, DIMENSION(:),   ALLOCATABLE :: ZP_TAU_WOOD       !
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZP_INCREASE       !
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZP_TURNOVER       !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_ABC            !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_POI            !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CO2_INIT_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_CO2_INIT_N:CO2_INIT_N',0,ZHOOK_HANDLE)
 ILU = SIZE(XVEGTYPE,1)
 !
 ALLOCATE(XANMAX        (ILU,NPATCH))
-ALLOCATE(XPST          (ILU,NPATCH))
 ALLOCATE(XFZERO        (ILU,NPATCH))
 ALLOCATE(XEPSO         (ILU,NPATCH))
 ALLOCATE(XGAMM         (ILU,NPATCH))
@@ -127,8 +130,9 @@ ALLOCATE(XT1AMAX       (ILU,NPATCH))
 ALLOCATE(XT2AMAX       (ILU,NPATCH))
 ALLOCATE(XAH           (ILU,NPATCH))
 ALLOCATE(XBH           (ILU,NPATCH))
-ALLOCATE(XGPP          (ILU,NPATCH))
-ALLOCATE(XRDK          (ILU,NPATCH))
+ALLOCATE(XTAU_WOOD     (ILU,NPATCH))
+ALLOCATE(XINCREASE     (ILU,NNBIOMASS,NPATCH))
+ALLOCATE(XTURNOVER     (ILU,NNBIOMASS,NPATCH))
 !
 DO JP=1,NPATCH
   IF (NSIZE_NATURE_P(JP) == 0 ) CYCLE
@@ -136,16 +140,19 @@ DO JP=1,NPATCH
      CALL PACK_CO2_INIT(NR_NATURE_P(:,JP),NSIZE_NATURE_P(JP),JP)
 !
      CALL COTWOINIT_n(ZP_VEGTYPE_PATCH,ZP_GMES,ZP_CO2,ZP_GC,  &
-          ZP_DMAX,ZP_ABC,ZP_POI,ZP_ANMAX,ZP_PST, ZP_FZERO,        &
-          ZP_EPSO,ZP_GAMM,ZP_QDGAMM,ZP_QDGMES,ZP_T1GMES,      &
-          ZP_T2GMES,ZP_AMAX,ZP_QDAMAX,ZP_T1AMAX,              &
-          ZP_T2AMAX,ZP_AH,ZP_BH,ZP_GPP,ZP_RDK                 )
+           ZP_DMAX,ZP_ABC,ZP_POI,ZP_ANMAX,ZP_FZERO,            &
+           ZP_EPSO,ZP_GAMM,ZP_QDGAMM,ZP_QDGMES,ZP_T1GMES,      &
+           ZP_T2GMES,ZP_AMAX,ZP_QDAMAX,ZP_T1AMAX,              &
+           ZP_T2AMAX,ZP_AH,ZP_BH,ZP_TAU_WOOD                   ) 
+
+     ZP_INCREASE = 0.
+     ZP_TURNOVER = 0.
 !
      CALL UNPACK_CO2_INIT(NR_NATURE_P(:,JP),NSIZE_NATURE_P(JP),JP)
 ENDDO
+IF (LHOOK) CALL DR_HOOK('MODI_CO2_INIT_N:CO2_INIT_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CO2_INIT_N',1,ZHOOK_HANDLE)
 CONTAINS
 !-------------------------------------------------------------------------------
 SUBROUTINE PACK_CO2_INIT(KMASK,KSIZE,KPATCH)
@@ -154,16 +161,15 @@ INTEGER, INTENT(IN)               :: KSIZE, KPATCH
 INTEGER, DIMENSION(:), INTENT(IN) :: KMASK
 !
 INTEGER JJ, JI
-!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CO2_INIT_N:PACK_CO2_INIT',0,ZHOOK_HANDLE)
+!
+IF (LHOOK) CALL DR_HOOK('MODI_CO2_INIT_N:PACK_CO2_INIT',0,ZHOOK_HANDLE)
 ALLOCATE(ZP_VEGTYPE_PATCH(KSIZE,NVEGTYPE))
 ALLOCATE(ZP_GMES         (KSIZE))
 ALLOCATE(ZP_CO2          (KSIZE))
 ALLOCATE(ZP_GC           (KSIZE))
 ALLOCATE(ZP_DMAX         (KSIZE))
 ALLOCATE(ZP_ANMAX        (KSIZE))
-ALLOCATE(ZP_PST          (KSIZE))
 ALLOCATE(ZP_FZERO        (KSIZE))
 ALLOCATE(ZP_EPSO         (KSIZE))
 ALLOCATE(ZP_GAMM         (KSIZE))
@@ -177,8 +183,9 @@ ALLOCATE(ZP_T1AMAX       (KSIZE))
 ALLOCATE(ZP_T2AMAX       (KSIZE))
 ALLOCATE(ZP_AH           (KSIZE))
 ALLOCATE(ZP_BH           (KSIZE))
-ALLOCATE(ZP_GPP          (KSIZE))
-ALLOCATE(ZP_RDK          (KSIZE))
+ALLOCATE(ZP_TAU_WOOD     (KSIZE))
+ALLOCATE(ZP_INCREASE     (KSIZE,NNBIOMASS))
+ALLOCATE(ZP_TURNOVER     (KSIZE,NNBIOMASS))
 !
 ! initialisation needed for TORI
 ALLOCATE(ZP_ABC(SIZE(XABC)))
@@ -194,8 +201,8 @@ DO JJ=1,KSIZE
   ZP_GC           (JJ)   =    XGC           (JI,KPATCH)
   ZP_DMAX         (JJ)   =    XDMAX         (JI,KPATCH)
 END DO
+IF (LHOOK) CALL DR_HOOK('MODI_CO2_INIT_N:PACK_CO2_INIT',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CO2_INIT_N:PACK_CO2_INIT',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_CO2_INIT
 !-------------------------------------------------------------------------------
 SUBROUTINE UNPACK_CO2_INIT(KMASK,KSIZE,KPATCH)
@@ -204,31 +211,30 @@ INTEGER, INTENT(IN)               :: KSIZE, KPATCH
 INTEGER, DIMENSION(:), INTENT(IN) :: KMASK
 !
 INTEGER JJ, JI
-!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CO2_INIT_N:UNPACK_CO2_INIT',0,ZHOOK_HANDLE)
-XANMAX  (:,KPATCH) = XUNDEF
-XPST    (:,KPATCH) = XUNDEF
-XFZERO  (:,KPATCH) = XUNDEF
-XEPSO   (:,KPATCH) = XUNDEF
-XGAMM   (:,KPATCH) = XUNDEF
-XQDGAMM (:,KPATCH) = XUNDEF
-XQDGMES (:,KPATCH) = XUNDEF
-XT1GMES (:,KPATCH) = XUNDEF
-XT2GMES (:,KPATCH) = XUNDEF
-XAMAX   (:,KPATCH) = XUNDEF
-XQDAMAX (:,KPATCH) = XUNDEF
-XT1AMAX (:,KPATCH) = XUNDEF
-XT2AMAX (:,KPATCH) = XUNDEF
-XAH     (:,KPATCH) = XUNDEF
-XBH     (:,KPATCH) = XUNDEF
-XGPP    (:,KPATCH) = XUNDEF
-XRDK    (:,KPATCH) = XUNDEF
+!
+IF (LHOOK) CALL DR_HOOK('MODI_CO2_INIT_N:UNPACK_CO2_INIT',0,ZHOOK_HANDLE)
+XANMAX     (:,KPATCH) = XUNDEF
+XFZERO     (:,KPATCH) = XUNDEF
+XEPSO      (:,KPATCH) = XUNDEF
+XGAMM      (:,KPATCH) = XUNDEF
+XQDGAMM    (:,KPATCH) = XUNDEF
+XQDGMES    (:,KPATCH) = XUNDEF
+XT1GMES    (:,KPATCH) = XUNDEF
+XT2GMES    (:,KPATCH) = XUNDEF
+XAMAX      (:,KPATCH) = XUNDEF
+XQDAMAX    (:,KPATCH) = XUNDEF
+XT1AMAX    (:,KPATCH) = XUNDEF
+XT2AMAX    (:,KPATCH) = XUNDEF
+XAH        (:,KPATCH) = XUNDEF
+XBH        (:,KPATCH) = XUNDEF
+XTAU_WOOD  (:,KPATCH) = XUNDEF
+XINCREASE  (:,:,KPATCH) = XUNDEF
+XTURNOVER  (:,:,KPATCH) = XUNDEF
 !
 DO JJ=1,KSIZE
    JI                              = KMASK         (JJ)
    XANMAX          (JI, KPATCH)    = ZP_ANMAX      (JJ)
-   XPST            (JI, KPATCH)    = ZP_PST        (JJ)
    XFZERO          (JI, KPATCH)    = ZP_FZERO      (JJ)
    XEPSO           (JI, KPATCH)    = ZP_EPSO       (JJ)
    XGAMM           (JI, KPATCH)    = ZP_GAMM       (JJ)
@@ -242,8 +248,9 @@ DO JJ=1,KSIZE
    XT2AMAX         (JI, KPATCH)    = ZP_T2AMAX     (JJ)
    XAH             (JI, KPATCH)    = ZP_AH         (JJ)
    XBH             (JI, KPATCH)    = ZP_BH         (JJ)
-   XGPP            (JI, KPATCH)    = ZP_GPP        (JJ)
-   XRDK            (JI, KPATCH)    = ZP_RDK        (JJ)
+   XTAU_WOOD       (JI, KPATCH)    = ZP_TAU_WOOD   (JJ)
+   XINCREASE       (JI, :, KPATCH) = ZP_INCREASE   (JJ, :)
+   XTURNOVER       (JI, :, KPATCH) = ZP_TURNOVER   (JJ, :)
 END DO
 ! 
 DO JJ=1,SIZE(XABC)
@@ -257,7 +264,6 @@ DEALLOCATE(ZP_CO2          )
 DEALLOCATE(ZP_GC           )
 DEALLOCATE(ZP_DMAX         )
 DEALLOCATE(ZP_ANMAX        )
-DEALLOCATE(ZP_PST          )
 DEALLOCATE(ZP_FZERO        )
 DEALLOCATE(ZP_EPSO         )
 DEALLOCATE(ZP_GAMM         )
@@ -271,12 +277,13 @@ DEALLOCATE(ZP_T1AMAX       )
 DEALLOCATE(ZP_T2AMAX       )
 DEALLOCATE(ZP_AH           )
 DEALLOCATE(ZP_BH           )
-DEALLOCATE(ZP_GPP          )
-DEALLOCATE(ZP_RDK          )
+DEALLOCATE(ZP_TAU_WOOD     )
+DEALLOCATE(ZP_INCREASE     )
+DEALLOCATE(ZP_TURNOVER     )
 DEALLOCATE(ZP_ABC          )
 DEALLOCATE(ZP_POI          )
+IF (LHOOK) CALL DR_HOOK('MODI_CO2_INIT_N:UNPACK_CO2_INIT',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CO2_INIT_N:UNPACK_CO2_INIT',1,ZHOOK_HANDLE)
 END SUBROUTINE UNPACK_CO2_INIT
 !-------------------------------------------------------------------------------
 !

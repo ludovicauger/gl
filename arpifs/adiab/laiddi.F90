@@ -53,7 +53,6 @@ SUBROUTINE LAIDDI(KPROMA,KPROMB,KST,KPROF,KFLEV, &
 
 ! Modifications :
 ! -------------
-!   ??-Jan-1993 K. Yessad  Set up interpolated term to 0 if useless.
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning.
 !   30-Jun-2008 J. Masek   High order interpolator fully driven by weights,
 !     computation of all weights moved to (E)LASCAW.

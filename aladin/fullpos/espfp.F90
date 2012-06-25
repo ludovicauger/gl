@@ -29,20 +29,16 @@ SUBROUTINE ESPFP
 
 !     AUTHOR.
 !     -------
-!        C. FISCHER *METEO-FRANCE*
+!      C. FISCHER *METEO-FRANCE*
+!      ORIGINAL : 98-01-14
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 98-01-14
-!        Modified : June 1998 by P. Le Moigne: call to sc2rdg and sc2wrg
-!                   00-11-02 R. Randriamampianina remove NIO... and LIO...
-!                             phasing sc2rdg ->sc2rdgfp ; sc2wrg -> sc2wrgfp
-!    R. El Khatib : 00-08-18 derived type
-!    M. Szczech   : 01-03-15 phasing - moving ESPFPDM into ESPFP (lmessp cleaning)
-!    R. El Khatib : 01-05-04 SPDFP replaced by SPBFP
-!    R. El Khatib : 03-04-17 Fullpos improvments, B-level distribution
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        O.Spaniel     Oct-2004 cleaning AL29
+!      M. Szczech   : 01-03-15 phasing - moving ESPFPDM into ESPFP (lmessp cleaning)
+!      R. El Khatib : 01-05-04 SPDFP replaced by SPBFP
+!      R. El Khatib : 03-04-17 Fullpos improvments, B-level distribution
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      O.Spaniel     Oct-2004 cleaning AL29
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

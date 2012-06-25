@@ -27,7 +27,7 @@ fprintf(stderr,"%s: %s (in %s:%d) : errno#%d\n",msg?msg:NIL,strerror(errno),__FI
 extern int snprintf(char *str, size_t size, const char *format, ...);
 #endif
 
-#if defined(NO_TRUNC) || defined(VPP)
+#if defined(NO_TRUNC) || defined(VPP) || defined(SV2)
 /* For systems without trunc() -function [an extension of ANSI-C, but usually available] */
 #define trunc(x) ((x) - fmod((x),1))
 #else
@@ -274,7 +274,7 @@ typedef unsigned char  uinteger1;
 /* short : Normally occupies 2 bytes */
 
 typedef short           integer2;
-#if !defined(RS6K) && !defined(LINUX) && !defined(HPPA) && !defined(VPP) && !defined(SUN4) && !defined(NECSX)
+#if !defined(RS6K) && !defined(LINUX) && !defined(HPPA) && !defined(VPP) && !defined(SUN4) && !defined(NECSX) && !defined(SV2)
 typedef unsigned short int ushort;
 #endif
 typedef unsigned short uinteger2;

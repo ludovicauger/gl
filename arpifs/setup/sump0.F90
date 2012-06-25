@@ -8,8 +8,10 @@ USE YOMCT0B  , ONLY : LECMWF
 USE YOMMP    , ONLY : NPRCIDS  ,LSPLIT    ,LSPLITOUT,NWRTOUT,&
  & NSTRIN   ,NSTROUT  ,NFLDIN   ,NSLPAD   ,NOUTTYPE ,&
  & NUMLL    ,NPSURF   ,LEQ_REGIONS ,&
- & NCOMBFLEN,LSYNC_SLCOM ,LSYNC_TRANS,&
- & M_BARRINC_DIWRGRID, L_GATHERV_WRGP
+ & NCOMBFLEN,LSYNC_SLCOM ,LSYNC_TRANS, &
+ & M_BARRINC_DIWRGRID, L_GATHERV_WRGP,&
+ & NDISTIO, LWRGRIDALLTOALL, LWRGRIDUNSCRAMBLE, &
+ & LUSEWRGRIDALL,LWRGRIDOPENMP
 USE YOMOMPDIST , ONLY : LOMPDIST
 USE YOMIO    , ONLY : NPPBUFLEN,NPPFILES ,LPPTSF
 USE YOMMASK  , ONLY : LSLONDEM, LSLONDEM_ACTIVE
@@ -23,7 +25,7 @@ USE YOMCPG   , ONLY : LCPG_SPLIT
 
 !**   Interface.
 !     ----------
-!        *call* *sump0a
+!        *call* *sump0*
 
 !        explicit arguments :
 !        --------------------
@@ -44,21 +46,20 @@ USE YOMCPG   , ONLY : LCPG_SPLIT
 
 !     author.
 !     -------
-!        MPP Group *ECMWF*
+!      MPP Group *ECMWF*
+!      original : 95-10-01
 
 !     modifications.
 !     --------------
-!        original : 95-10-01
-!        V. Saravanne : 98-01-14, default value for LSPLITIN and LSPLITOUT
-!                                                   NSTRIN and NPROC
-!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
-!        A. Bogatchev 03-04-13 : Removing protection of aladin LSPLIT 
-!                                after G.R. b-level work
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        R. El Khatib  11-May-2007 LSLONDEM=.T. as default
-!        Y. Seity      31-Aug-2007 LSYNC_SLCOM LSYNC_TRANS
-!        K. Yessad (Jan 2010): remove useless variables.
+!      A. Bogatchev 03-04-13 : Removing protection of aladin LSPLIT 
+!                              after G.R. b-level work
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      R. El Khatib  11-May-2007 LSLONDEM=.T. as default
+!      Y. Seity      31-Aug-2007 LSYNC_SLCOM LSYNC_TRANS
+!      K. Yessad (Jan 2010): remove useless variables.
+!        P. Marguinaud 18-May-2010 Add NDISTIO 
+!        P. Marguinaud 14-Jun-2010 Add a message about NDISTIO 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -138,9 +139,26 @@ nppfiles=0
 lompdist=.false.
 lsync_slcom=.false.
 lsync_trans=.false.
-
+ndistio=0
+ndistio=0
+lwrgridalltoall=.false.
+lwrgridunscramble=.false.
+lusewrgridall=.false.
+LWRGRIDOPENMP=.FALSE.
 call posnam(kulnam,'NAMPAR1')
 read(kulnam,nampar1)
+
+if (ndistio(1) /= 0 .and. ndistio(1) /=1 .and. ndistio(1) /= 2) then
+  WRITE(KULOUT,*) "NDISTIO(1) must be either 0, 1 or 2"
+  CALL FLUSH(KULOUT)
+  CALL ABOR1(' SUMP0: ABOR1 CALLED')
+endif
+
+WRITE(KULOUT, *) " NDISTIO(1) = ", NDISTIO(1)
+IF (NDISTIO(1) == 1) THEN
+  WRITE (KULOUT, '(I6," FILES WILL BE CREATED ON OUTPUT")') NSTROUT
+  WRITE (KULOUT, *)
+ENDIF
 
 ! * Test that LSPLIT=.F. when using option LWRTCFOU with DM.
 IF (LWRTCFOU.AND.LSPLIT) THEN

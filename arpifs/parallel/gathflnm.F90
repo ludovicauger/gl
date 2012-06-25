@@ -8,8 +8,7 @@ SUBROUTINE GATHFLNM(KIND,KTAG,KNFL,KDOM,CDNOMA,KNOMA,PVALCO,&
 
 !**   Interface.
 !     ----------
-!        *CALL* *GATHFLNM(KTAG,KNFL,KDOM,CDNOMA,KNOMA,PVALCO,KLONGA,KDIM,
-!                         PAVE,PMIN,PMAX,LDNORM)
+!        *CALL* *GATHFLNM(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -45,19 +44,13 @@ SUBROUTINE GATHFLNM(KIND,KTAG,KNFL,KDOM,CDNOMA,KNOMA,PVALCO,&
 
 !     Author.
 !     -------
-!        MPP Group Meteo-France
+!      MPP Group Meteo-France
+!      Original: 98-02-19
 
 !     Modifications.
 !     --------------
-!        Original: 98-02-19
-!        Optimized : 98-06  : Only one message sent or received,      
-!                             Introduce scatmsg and gathmsg
-!                             Add norms parameters to message (8 integers)
-!        Modified : 98-12-30 R. El Khatib several fields at once + simplifications
-!    R. El Khatib : 99-12-27 KPTR necessary if more than 1 subdomain
-!        D.Dent   : 00-09-01  MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R. El Khatib 28-Jul-2006 Porting to NEC
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib 28-Jul-2006 Porting to NEC
 !     ---------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

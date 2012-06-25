@@ -9,8 +9,6 @@ SUBROUTINE CUDDRAFN &
 
 !          THIS ROUTINE CALCULATES CUMULUS DOWNDRAFT DESCENT
 
-!          M.TIEDTKE         E.C.M.W.F.    12/86 MODIF. 12/89
-
 !          PURPOSE.
 !          --------
 !          TO PRODUCE THE VERTICAL PROFILES FOR CUMULUS DOWNDRAFTS
@@ -76,12 +74,14 @@ SUBROUTINE CUDDRAFN &
 !          ---------
 !          (TIEDTKE,1989)
 
-!          MODIFICATIONS
-!          -------------
-!             92-09-21 : Update to Cy44      J.-J. MORCRETTE
-!             03-08-28 : Clean-up detrainment rates   P. BECHTOLD
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     AUTHOR.
+!     -------
+!      M.TIEDTKE         E.C.M.W.F.    12/86 MODIF. 12/89
 
+!     MODIFICATIONS.
+!     --------------
+!      03-08-28 : Clean-up detrainment rates   P. BECHTOLD
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -99,13 +99,6 @@ SUBROUTINE ACNEBR ( KIDIA,KFDIA,KLON,KTDIAT,KTDIAN,KLEV,&
 ! -   ARGUMENTS IMPLICITES.
 !     ---------------------
 
-! COMMON/YOMPHY /
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY2/
-! COMMON/YOMPHY3/
-! COMMON/YOMCST /
-! COMMON/FCTTRM /
-
 !-----------------------------------------------------------------------
 
 !     Externes.
@@ -115,39 +108,28 @@ SUBROUTINE ACNEBR ( KIDIA,KFDIA,KLON,KTDIAT,KTDIAN,KLEV,&
 !     --------
 !        A STATISTICAL SCHEME FOR PREDICTING STRATIFORM CLOUDINESS AND
 !        CLOUDY LIQUID WATER CONTENT (J.L. RICARD).
+
 !     Auteur.
 !     -------
-!        92-01-13, CHRISTIAN CASTEJON ET ELISABETH GERARD.
+!      92-01-13, CHRISTIAN CASTEJON ET ELISABETH GERARD.
 
 !     Modifications.
 !     --------------
-!        96-09, Plus d'annulation de la nebulosite -  J.L. Ricard
-!        97-05, diagnostics - J.L. Ricard
-!        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
-!        98-02, Valeurs correctes pour PNBVNO     - I. Beau ; P. Marquet
-!        98-02, Valeurs correctes pour ZCTO,ZDD => ZTV,ZRIx - P. Marquet
-!        98-02, Correction pour ZDTL : "/PCP -> RKAPPA/PR" - J.L. Ricard
-!        98-02, La clef LRAYFM15 + NOVLP15                  - P. Marquet
-!        98-02, Utilise ACCOEFK au dessus de KTDIAN         - M. Deque
-!        98-02, Utilise un nouveau profil de long. de mlg.  - M. Deque
-!        98-02, Nouvelle nebulosite convective (extr ACNEBN)- M. Deque
-!        98-08, Nouvelle longueur de melange (LNEBCO+LNEBR) - V. Lorant 
-!        02-02, Changement de module pour QSUSX - F. Bouyssel
-!        02-10, Change definition of PQLI and PQICE: they become grid-size values - J.M. Piriou.
-!        03-03, Remplacement de QSUSX par QSUSXC - F. Bouyssel
-!        03-12, Modif ZKE pour cas tres stable (trop forts) - J.F. Gueremy
-!                (introduit dans le CY26T1_op4 par Y. Bouteloup)               
-!   2003-04-20, M. Bellus: new pseudo-historical arrays PPCCH and PPBLH
-!                  (previously contained in PNEBH), removed unused
-!                  arguments + cleaning
-!   2003-09, M. Tudor: PPCCH -> PFPLCH and dimensioning
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        05-03, Introduction de FONICE / fctdoi.h  - F. Bouyssel
-!   2007-02, R. Brozkova: externalisation du calcul des nebul. partielles
-!        07-10, Use of Louis scheme if ZRI >= ZRICRIT  - P. Marquet/A. Alias
-!               Remove KTURB argument - A. Alias
-!        08-02, include the code for LMLH - P. Marquet
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      02-02, Changement de module pour QSUSX - F. Bouyssel
+!      02-10, Change definition of PQLI and PQICE: they become grid-size values - J.M. Piriou.
+!      03-03, Remplacement de QSUSX par QSUSXC - F. Bouyssel
+!      03-12, Modif ZKE pour cas tres stable (trop forts) - J.F. Gueremy
+!              (introduit dans le CY26T1_op4 par Y. Bouteloup)               
+!      2003-04-20, M. Bellus: new pseudo-historical arrays PPCCH and PPBLH
+!              (previously contained in PNEBH), removed unused arguments + cleaning
+!      2003-09, M. Tudor: PPCCH -> PFPLCH and dimensioning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      05-03, Introduction de FONICE / fctdoi.h  - F. Bouyssel
+!      2007-02, R. Brozkova: externalisation du calcul des nebul. partielles
+!      07-10, Use of Louis scheme if ZRI >= ZRICRIT  - P. Marquet/A. Alias
+!             Remove KTURB argument - A. Alias
+!      08-02, include the code for LMLH - P. Marquet
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

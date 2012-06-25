@@ -8,9 +8,6 @@ SUBROUTINE PPOBSACTL(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KOBSTYPE,KCOUNT,&
  & PTS5,PWS5,PVEG5,PSN5,PSLM5,PZ05,PRH2M5)  
 !****-------------------------------------------------------------------
 !****  PPOBSACTL : CANARI SURFACE POST-PROCESSING (TL)
-!****  ---------
-!****   AUTHOR :      P.MOLL 08-92, DG 05/94
-!****                (Tangent linear version: F. Bouyssel 11-98)
 !****-------------------------------------------------------------------
 !***  PURPOSE : FIND OUT AN EQUIVALENT MODEL PARAMETER FOR A GIVEN OBSER
 !***  -------
@@ -47,16 +44,18 @@ SUBROUTINE PPOBSACTL(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KOBSTYPE,KCOUNT,&
 !     ------
 !**   EXTERNALS : ACHMTTL
 !     ---------
-!     MODIFIED
-!     --------
-!     F.Bouyssel  98-11-25 : Simplified ro run with PREINTS
-!     P.Moll      99-08-03 : implementation in cy21t1  
-!     P. Moll     99/10/15 : Put Apache and ACHMT in cy22 (for MF)
-!     W.Sadiki    00/11/10 : modif pour appels odb
-!     R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Jul-2006 Revised surface fields
-!     C. Payan   2008-11    : Neutral Wind
-!     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+
+!     AUTHOR.
+!     -------
+!      P.MOLL 08-92, DG 05/94
+!      (Tangent linear version: F. Bouyssel 11-98)
+
+!     MODIFICATIONS.
+!     --------------
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Jul-2006 Revised surface fields
+!      C. Payan   2008-11    : Neutral Wind
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

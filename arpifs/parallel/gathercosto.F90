@@ -31,15 +31,13 @@ SUBROUTINE GATHERCOSTO
 
 !     Author.
 !     -------
-!        Mats Hamrud ECMWF
+!      Mats Hamrud ECMWF
+!      Original  : 96-04-04
 
 !     Modifications.
 !     --------------
-!        Original  : 96-04-04
-!     D. Dent      : 00-09-01 MPE to MPL conversion
-!     E. Andersson : 00-11-14 Changes to Jo-table
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Y.Tremolet    29-May-2008 Print Jo table by bins
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Y.Tremolet    29-May-2008 Print Jo table by bins
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -54,7 +52,6 @@ USE YOMCMA   , ONLY : NMXOTP
 
 IMPLICIT NONE
 
-! === END OF INTERFACE BLOCK ===
 REAL(KIND=JPRB) :: ZCOMSEND(NJOTTSZ)
 REAL(KIND=JPRB),ALLOCATABLE :: ZCOMRECV(:)
 

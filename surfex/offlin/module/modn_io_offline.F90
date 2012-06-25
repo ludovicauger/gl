@@ -100,10 +100,10 @@ LOGICAL          :: LLIMIT_QAIR = .FALSE. ! .T. : Qair always <= Qsat(Tair)
 !              ---------
 !
 NAMELIST/NAM_IO_OFFLINE/CSURF_FILETYPE, CTIMESERIES_FILETYPE, CFORCING_FILETYPE, &
-                        CPGDFILE, CPREPFILE, CSURFFILE,                          &
-                        LPRINT, LRESTART, LINQUIRE,                              &
-                        XTSTEP_SURF, XTSTEP_OUTPUT,                              &
-                        LSET_FORC_ZS, LWRITE_COORD, LOUT_TIMENAME, LLIMIT_QAIR
+                         CPGDFILE, CPREPFILE, CSURFFILE,                          &
+                         LPRINT, LRESTART, LINQUIRE,                              &
+                         XTSTEP_SURF, XTSTEP_OUTPUT,                              &
+                         LSET_FORC_ZS, LWRITE_COORD, LOUT_TIMENAME, LLIMIT_QAIR 
 !
 !-------------------------------------------------------------------------------
 END MODULE MODN_IO_OFFLINE

@@ -4,10 +4,7 @@ SUBROUTINE SUEDYN
 !                          for ALADIN
 !     Purpose.
 !     --------
-!           Initialize YEMDYN, the common that controls the
-!           dynamics of the model, for the following items:
-!           - coupling.
-!           - upper boundary condition (LRUBC=T).
+!           Initialize YEMDYN.
 
 !**   Interface.
 !     ----------
@@ -34,27 +31,23 @@ SUBROUTINE SUEDYN
 
 !     Author.
 !     -------
-!        ALADIN/MICECO
+!      ALADIN/MICECO
+!      Original : 92-04-30
 
 !     Modifications.
 !     --------------
-!        Original : 92-04-30
-!        Modified : 92-07-06 V.Ducrocq : update frequency of lateral boundary
-!        Modified : 92-11-13 I.Ihasz   : initialise horizontal diffusion
-!        Modified : 94-05-10 R.Bubnova : filter post-processed fileds - coeff.
-!        Modified : 95-02-03 R.Bubnova : cleaning
-!        Modified : 99-04-22 R. El Khatib : HDRUBC
-!        Modified : 02-03-22 M. Jerczynski : removal of RBELL1 and RBELL2
-!        R. El Khatib : 01-08-07 Pruning options
-!        Modified : 02-04-11 A. Bogatchev : Adding TCDIS
-!        Modified : 03-10-01 C.Moussy : count the number of coupling fields
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        F. Vana and K. YESSAD: diffusion for SLHD + cleanings.
-!        K. YESSAD (Aug 2005): calls to SUEHDF and SUELDYNB moved in SUDYN.
-!        K. YESSAD (Aug 2005): call to SUEHEL has been removed, the SI scheme
-!         is now done like in ARPEGE (Helmholtz equation is solved in the
-!         normal mode space).
-!        K. Yessad (Jan 2010): remove useless variables.
+!      Modified : 02-03-22 M. Jerczynski : removal of RBELL1 and RBELL2
+!      R. El Khatib : 01-08-07 Pruning options
+!      Modified : 02-04-11 A. Bogatchev : Adding TCDIS
+!      Modified : 03-10-01 C.Moussy : count the number of coupling fields
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      F. Vana and K. YESSAD: diffusion for SLHD + cleanings.
+!      K. YESSAD (Aug 2005): calls to SUEHDF and SUELDYNB moved in SUDYN.
+!      K. YESSAD (Aug 2005): call to SUEHEL has been removed, the SI scheme
+!       is now done like in ARPEGE (Helmholtz equation is solved in the
+!       normal mode space).
+!      K. Yessad (Jan 2010): remove useless variables.
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -63,21 +56,20 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LRUBC
 USE YOMCST   , ONLY : RD       ,RCVD     ,RKAPPA   ,RPI
 USE YOMDIM   , ONLY : NSMAX
-USE YOMDYN   , ONLY : TSTEP    ,RTEMRB
-USE YEMDYN   , ONLY : NEFRCL   ,TEFRCL   ,XKCOEF   ,TCDIS, NDIMCPL
+USE YOMDYN   , ONLY : RTEMRB
+USE YEMDYN   , ONLY : XKCOEF   ,TCDIS
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMGEM   , ONLY : VBH      ,VAH      ,RSTRET
 USE YEMGEO   , ONLY : ELX      ,ELY
 USE YEMLAP   , ONLY : NCPLN    ,NPNE
-USE YOM_YGFL , ONLY : YGFL,YGFLC
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: JM, JN, ICPL, JFL
+INTEGER(KIND=JPIM) :: JM, JN
 
-REAL(KIND=JPRB) :: ZDELTA, ZDIV, ZEPS, ZJM, ZJN, ZPRETP, ZREM, ZXXX
+REAL(KIND=JPRB) :: ZDELTA, ZEPS, ZJM, ZJN, ZPRETP, ZXXX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -98,7 +90,6 @@ IF (LHOOK) CALL DR_HOOK('SUEDYN',0,ZHOOK_HANDLE)
 !*       1.    Set default values
 !        ------------------------
 
-TEFRCL=TSTEP
 TCDIS=0.5_JPRB
 
 !     ------------------------------------------------------------------
@@ -118,33 +109,6 @@ IF(TCDIS>1.0_JPRB.OR.TCDIS<0.0_JPRB) THEN
 ELSE
   WRITE(NULOUT,'('' TCDIS='',F8.2)') TCDIS
 ENDIF
-
-! * TEFRCL, NEFRCL:
-IF (TSTEP > ZEPS) THEN
-  ZDIV = TEFRCL/TSTEP
-  ZREM = ZDIV - REAL(NINT(ZDIV),JPRB)
-  ! 1 second/coupling-interval error is tolerated 
-  IF(ABS(ZREM) >= 1._JPRB/TSTEP) THEN
-    WRITE(UNIT=NULOUT,FMT='('' TEFRCL MUST BE A MULTIPLE '',''OF TSTEP'')')
-    CALL ABOR1('SUEDYN : TEFRCL MUST BE A MULTIPLE OF TSTEP')
-  ELSE
-    NEFRCL=NINT(TEFRCL/TSTEP)
-  ENDIF
-ELSE
-  NEFRCL=1
-ENDIF
-WRITE(UNIT=NULOUT,FMT='(''TEFRCL = '',F15.1)') TEFRCL
-WRITE(UNIT=NULOUT,FMT='(''NEFRCL = '',I4)') NEFRCL
-
-! * Test number coupling fields:
-ICPL=0
-DO JFL=1,YGFL%NUMFLDS
-  IF (YGFLC(JFL)%NCOUPLING==1.OR.YGFLC(JFL)%NCOUPLING==-1) THEN
-    ICPL=ICPL+1
-  ENDIF
-ENDDO
-NDIMCPL=ICPL
-WRITE(UNIT=NULOUT,FMT='(''NDIMCPL = '',I4)') NDIMCPL
 
 !     ------------------------------------------------------------------
 

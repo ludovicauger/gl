@@ -1,21 +1,14 @@
 !OCL  NOEVAL
 SUBROUTINE GNHGRGW(&
  ! --- INPUT -----------------------------------------------------------------
- & KPROMA,KFLEV,KD,KF, &
+ & KPROMA,KFLEV,KD,KF,LDGWFDER, &
  & PT,PTL,PTM,PDVER,PDVERL,PDVERM,PRNHPPI,PQCHAL,PQCHAM, &
- & PLNPR,PLNPRL,PLNPRM,PALPH,PALPHL,PALPHM, &
+ & PLNPR,PALPH,PXYBDER, &
  & PUS,PVS,PUS_L,PVS_L,PUS_M,PVS_M, &
  & POROGL,POROGM,POROGLM,POROGLL,POROGMM, &
  ! --- OUTPUT ----------------------------------------------------------------
  & PGWFL,PGWFM,PGWHL,PGWHM &
  & )
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RD
-USE YOMCVER  , ONLY : LVERTFE  ,LVFE_Z_TERM
-USE YOMGEM   , ONLY : VFE_RDETAH
 
 !**** *GNHGRGW* - Computes half and full level gradient of "gw"
 !                 ("g" times the vertical velocity "w").
@@ -46,6 +39,7 @@ USE YOMGEM   , ONLY : VFE_RDETAH
 !        KFLEV     : number of levels.
 !        KD        : start of work.
 !        KF        : working length.
+!        LDGWFDER  : compute (PGWFL,PGWFM) in all cases if T
 !        PT        : temperature T at full levels.
 !        PTL       : zonal comp. of grad(T) at full levels if lsprt=F.
 !                    zonal comp. of grad(Tv) at full levels if lsprt=T.
@@ -58,11 +52,8 @@ USE YOMGEM   , ONLY : VFE_RDETAH
 !        PQCHAL    : zonal comp. of grad(log(pre/prehyd)) at full levels.
 !        PQCHAM    : merid comp. of grad(log(pre/prehyd)) at full levels.
 !        PLNPR     : "delta" at full levels.
-!        PLNPRL    : zonal comp. of "grad(delta)" at full levels.
-!        PLNPRM    : merid comp. of "grad(delta)" at full levels.
 !        PALPH     : "alpha" at full levels.
-!        PALPHL    : zonal comp. of "grad(alpha)" at full levels.
-!        PALPHM    : merid comp. of "grad(alpha)" at full levels.
+!        PXYBDER   : contains grad(delta), grad(alpha), grad(alpha + log prehyd)
 !        PUS       : U-surface wind.
 !        PVS       : V-surface wind.
 !        PUS_L     : zonal comp. of grad(U-surface wind).
@@ -79,7 +70,7 @@ USE YOMGEM   , ONLY : VFE_RDETAH
 !         PRNHPPI is pre-computed in routine GNHPRE.
 !         PQCHAL and PQCHAM are pre-computed in routine GNHGRPRE.
 !         PLNPR and PALPH are pre-computed in routine GPXYB.
-!         PLNPRL, PLNPRM, PALPHL, PALPHM are pre-computed in routine GPGRXYB.
+!         PXYBDER is pre-computed in routine GPGRXYB.
 !         PUS to PVS_M are pre-computed in routine GNHUVS.
 
 !      * OUTPUT:
@@ -107,7 +98,20 @@ USE YOMGEM   , ONLY : VFE_RDETAH
 
 !     Modifications.
 !     --------------
-!        Original : 07-Dec-2004
+!       Original : 07-Dec-2004
+!       K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!       F. Vana 21-Feb-2011: FL computation of grad(gw) when L3DTURB
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCST   , ONLY : RD
+USE YOMCVER  , ONLY : LVERTFE  ,LVFE_Z_TERM
+USE YOMDYNA  , ONLY : L3DTURB
+USE YOMGEM   , ONLY : VFE_RDETAH
+USE INTDYN_MOD,ONLY : YYTXYBDER
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -116,6 +120,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KD 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KF 
+LOGICAL           ,INTENT(IN)    :: LDGWFDER
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTL(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM(KPROMA,KFLEV)
@@ -126,11 +131,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRNHPPI(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHAL(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHAM(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPRL(KPROMA,KFLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPRM(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHL(KPROMA,KFLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHM(KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXYBDER(KPROMA,KFLEV,YYTXYBDER%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUS(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVS(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUS_L(KPROMA)
@@ -209,12 +211,12 @@ IF(LVERTFE.AND.LVFE_Z_TERM) THEN
        & (-ZRDTL(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL) &
        & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PQCHAL(JROF,JL)*PDVER(JROF,JL) &
        & - ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVERL(JROF,JL) )*PLNPR(JROF,JL) &
-       & - ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL)*PLNPRL(JROF,JL) )
+       & - ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL)*PXYBDER(JROF,JL,YYTXYBDER%M_LNPRL) )
       ZINM(JROF,JL)=VFE_RDETAH(JL)*( &
        & (-ZRDTM(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL) &
        & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PQCHAM(JROF,JL)*PDVER(JROF,JL) &
        & - ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVERM(JROF,JL) )*PLNPR(JROF,JL) &
-       & - ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL)*PLNPRM(JROF,JL) )
+       & - ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL)*PXYBDER(JROF,JL,YYTXYBDER%M_LNPRM) )
     ENDDO
   ENDDO
   CALL VERINT(KPROMA,KD,KF,KFLEV,ZINL,ZGPHL,1)
@@ -237,34 +239,34 @@ ELSE
        & +(ZRDTL(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL) &
        & - ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PQCHAL(JROF,JL)*PDVER(JROF,JL) &
        & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVERL(JROF,JL) )*PLNPR(JROF,JL) &
-       & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL)*PLNPRL(JROF,JL)
+       & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL)*PXYBDER(JROF,JL,YYTXYBDER%M_LNPRL)
       PGWHM(JROF,JL-1)=PGWHM(JROF,JL) &
        & +(ZRDTM(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL) &
        & - ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PQCHAM(JROF,JL)*PDVER(JROF,JL) &
        & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVERM(JROF,JL) )*PLNPR(JROF,JL) &
-       & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL)*PLNPRM(JROF,JL)
+       & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL)*PXYBDER(JROF,JL,YYTXYBDER%M_LNPRM)
     ENDDO
   ENDDO
-
-  ! --- ky: (PGWFL,PGWFM) useless if .NOT.(LVERTFE.AND.LVFE_Z_TERM) ---
 
   ! * Calculation of "grad (gw)" at full levels.
   !   "alpha" and "grad alpha" terms contributions.
 
-  !! DO JL=1,KFLEV
-  !!   DO JROF=KD,KF
-  !!     PGWFL(JROF,JL)=PGWHL(JROF,JL) &
-  !!      & +(ZRDTL(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL) &
-  !!      & - ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PQCHAL(JROF,JL)*PDVER(JROF,JL) &
-  !!      & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVERL(JROF,JL) )*PALPH(JROF,JL) &
-  !!      & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL)*PALPHL(JROF,JL)
-  !!     PGWFM(JROF,JL)=PGWHM(JROF,JL) &
-  !!      & +(ZRDTM(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL) &
-  !!      & - ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PQCHAM(JROF,JL)*PDVER(JROF,JL) &
-  !!      & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVERM(JROF,JL) )*PALPH(JROF,JL) &
-  !!      & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL)*PALPHM(JROF,JL)
-  !!   ENDDO
-  !! ENDDO
+  IF (LDGWFDER) THEN
+    DO JL=1,KFLEV
+      DO JROF=KD,KF
+        PGWFL(JROF,JL)=PGWHL(JROF,JL) &
+         & +(ZRDTL(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL) &
+         & - ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PQCHAL(JROF,JL)*PDVER(JROF,JL) &
+         & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVERL(JROF,JL) )*PALPH(JROF,JL) &
+         & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL)*PXYBDER(JROF,JL,YYTXYBDER%M_ALPHL)
+        PGWFM(JROF,JL)=PGWHM(JROF,JL) &
+         & +(ZRDTM(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL) &
+         & - ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PQCHAM(JROF,JL)*PDVER(JROF,JL) &
+         & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVERM(JROF,JL) )*PALPH(JROF,JL) &
+         & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL)*PXYBDER(JROF,JL,YYTXYBDER%M_ALPHM)
+      ENDDO
+    ENDDO
+  ENDIF
 
 ENDIF
 

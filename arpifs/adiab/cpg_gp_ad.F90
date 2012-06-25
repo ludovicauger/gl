@@ -4,8 +4,7 @@
 SUBROUTINE CPG_GP_AD( &
  !---------------------------------------------------------------------
  ! - INPUT .
- & KST,KEND,LDLRSTEP,LDLADNMI,PTE, &
- & PGM, &
+ & KST,KEND,LDLRSTEP,LDLADNMI,PTE,PGM, &
  !---------------------------------------------------------------------
  ! - INPUT IN TL.
  & PGFL, &
@@ -14,51 +13,26 @@ SUBROUTINE CPG_GP_AD( &
  & PGMV,PGMVS, &
  !---------------------------------------------------------------------
  ! - OUTPUT IN TL.
- & PRE0,PRE0L,PRE0M,PRE0F,PDELP0,PRDELP0,PLNPR0,PALPH0, &
- !NYC-NH & PLHU0,PLHV0, &
- & PHI0,PHIF0,PCP0,PR0,PRTGR0,PKAP0, &
- & PEVEL0,PVVEL0,PSDVBC0,PKENE0, &
- & PSGRTL,PSGRTM, &
- & PSDIV0,PDIVP0,PRT0L,PRT0M, &
- & PRE9,PRE9F,PDELP9,PRDELP9,PLNPR9,PALPH9,PHI9,PHIF9,PCP9,PR9, &
- & PGPPC,PB2, &
- & PGMVT1,PGMVT1S,PGFLT1, &
- & PTNDT, &
+ & PRE0,PRE0L,PRE0M,PRE0F,PXYB0, &
+ !NYC-NH & PUVH0, &
+ & PHI0,PHIF0,PRCP0,PCTY0,PKENE0,PSGRTL,PSGRTM,PRT0L,PRT0M,&
+ & PRE9,PRE9F,PXYB9,PHI9,PHIF9,PRCP9, &
+ & PGPPC,PB2,PGMVT1,PGMVT1S,PGFLT1,PATND, &
  !---------------------------------------------------------------------
  ! - TRAJECTORY (INPUT) .
  & PGFL5,PGMV5,PGMV5S, &
- & PRE5,PRE5L,PRE5M,PRE5F,PDELP5,PRDELP5,PLNPR5,PALPH5,PCP5,PR5,PRTGR5,PKAP5, &
+ & PRE5,PRE5L,PRE5M,PRE5F,PXYB5,PRCP5,&
  !NYC-NH & PRRED5, &
- & PVVEL5,PSDIV5,PRT5,PRT5L,PRT5M, &
- !NYC-NH & PWW5, &
- & PRPRE5,PRPREF5,PRPP5, &
+ & PCTY5,PRT5,PRT5L,PRT5M,&
+ !NYC-NH & PUVH5, &
+ & PRPREF5, &
  !NYC-NH & PGPPC5,&
  !NYC-NH & PQCHA5L,PQCHA5M, &
- & PALPH5L,PALPH5M,PALPHPL5L,PALPHPL5M,PLNPR5L,PLNPR5M, &
- & PRNHPPI5,PHI5FL,PHI5FM, &
- & PCOEFD5,PCOEFA5,PCOEFAPL5, &
+ & PXYBDER5,PRNHPPI5,PHI5FL,PHI5FM, &
  !NYC-NH & PNH15L,PNH15M, &
- !NYC-NH & PUT95,PVT95, &
- & PTT95,PRE95,PRE95F,PDELP95,PRDELP95,PLNPR95,PALPH95,PR95, &
- & PRPRE95,PRPP95 &
+ & PGMVT95,PRE95,PXYB95,PRCP95 &
  !NYC-NH & PRRED95 &
  & )
-
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NFGPPC
-USE YOMDIMT  , ONLY : NPROMT
-USE YOMCT0   , ONLY : LNHDYN   ,LTWOTL   ,LSPRT    ,LPC_FULL
-USE YOMCST   , ONLY : RD       ,RV
-USE YOMDYN   , ONLY : NCURRENT_ITER  
-USE YOMGEM   , ONLY : VBH      ,VC       ,VDELB    ,RSTRET  
-USE YOMCVER  , ONLY : LVERTFE
-USE YOMSC2   , ONLY : NFLDSLB2
-USE YOMSIMPHL, ONLY : LSIMPH
-USE YOM_YGFL , ONLY : YGFL ,YQ
-USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9,YT5,YT1
-USE PTRSLB2  , ONLY : MSLB2VVEL
 
 !**** *CPG_GP_AD* - Adjoint of grid point calculations.
 !                   initial part of not lagged grid-point calculations.
@@ -104,110 +78,65 @@ USE PTRSLB2  , ONLY : MSLB2VVEL
 
 !     OUTPUT IN TL:
 !     -------------
-!        PRE0      : hydrostatic pressure "prehyd" on interlayers at time t.
-!        PRE0L     : zonal component of "rssavnabla prehyds" at t.
-!        PRE0M     : meridian component of "rssavnabla prehyds" at t.
-!        PRE0F     : hydrostatic pressure "prehyd" on layers at time t.
-!        PDELP0    : hydrostatic pressure depth of layers at t.
-!        PRDELP0   : 1/(hydrostatic pressure depth of layers) at t.
-!        PLNPR0    : "delta" on layers at time t.
-!        PALPH0    : "alpha" on layers at time t.
-!        PLHU0     : zonal wind time t on interlayers. (NYC-NH)
-!        PLHV0     : meridian wind time t on interlayers. (NYC-NH)
-!        PHI0      : geopotential height "gz" at t on interlayers.
-!        PHIF0     : geopotential height "gz" at t on layers.
-!        PCP0      : "cp" at t.
-!        PR0       : air constant "R" at t.
-!        PRTGR0    : scalar ratio of vectors "(rssavnabla prehyd)/prehyd" at t.
-!        PKAP0     : "kappa = R/cp" at t.
-!        PEVEL0    : "etadot d prehyd / d eta" at t.
-!                    On interlayers (resp. layers) if LVERTFE=F (resp. T).
-!        PVVEL0    : "omega/prehyd" on layers at t.
-!        PSDVBC0   : vertical integral of divergence computed in "gpcty",
-!                    including the "lrubc" and "delta m=1" contributions
-!                    of "etadot d prehyd / d eta".
+!        PRE0      : hydrostatic pressure "prehyd" at half levels at time t.
+!        PRE0L     : zonal component of "grad prehyds" at t.
+!        PRE0M     : meridian component of "grad prehyds" at t.
+!        PRE0F     : hydrostatic pressure "prehyd" at full levels at time t.
+!        PXYB0     : contains pressure depth, "delta", "alpha" at t.
+!        PUVH0     : horizontal wind at time t at half levels.
+!        PHI0      : geopotential height "gz" at t at half levels.
+!        PHIF0     : geopotential height "gz" at t at full levels.
+!        PRCP0     : contains "cp", "R" and "Kap=R/Cp" at t.
+!        PCTY0     : contains vertical velocities, vertical integral of divergence at t.
 !        PKENE0    : kinetic energy at t.
 !        PSGRTL    : semi-reduced zonal component of the pressure force grad.
 !        PSGRTM    : semi-reduced merid. component of the pressure force grad.
-!        PSDIV0    : vertical integral of divergence without
-!                   "lrubc" and "delta m=1" contributions.
-!        PDIVP0    : "rssavnabla( (rs/a) * vec(V) * (Delta prehyd) )" on layers
-!        PRT0L     : zonal component of "rssavnabla RT" on layers.
-!        PRT0M     : meridian component of "rssavnabla RT" on layers.
-!        PRE9      : hydrostatic pressure "prehyd" on interlayers at t-dt.
-!        PRE9F     : hydrostatic pressure "prehyd" on layers at time t-dt.
-!        PDELP9    : hydrostatic pressure depth of layers at t-dt.
-!        PRDELP9   : 1/(hydrostatic pressure depth of layers) at t-dt.
-!        PLNPR9    : "delta" on layers at time t-dt.
-!        PALPH9    : "alpha" on layers at time t-dt.
-!        PHI9      : geopotential height "gz" at t-dt on interlayers.
-!        PHIF9     : geopotential height "gz" at t-dt on layers.
-!        PCP9      : "cp" at t-dt.
-!        PR9       : air constant "R" at t-dt.
+!        PRT0L     : zonal component of "grad RT" at full levels.
+!        PRT0M     : meridian component of "grad RT" at full levels.
+!        PRE9      : hydrostatic pressure "prehyd" at half levels at t-dt.
+!        PRE9F     : hydrostatic pressure "prehyd" at full levels at time t-dt.
+!        PXYB9     : contains pressure depth, "delta", "alpha" at t-dt.
+!        PHI9      : geopotential height "gz" at t-dt at half levels.
+!        PHIF9     : geopotential height "gz" at t-dt at full levels.
+!        PRCP9     : contains "cp", "R" and "Kap=R/Cp" at t-dt.
 !        PGPPC     : buffer containing some fields used in the PC schemes.
 !        PB2       : "SLB2" buffer.
 !        PGMVT1    : upper air GMV variables at t+dt.
 !        PGMVT1S   : surface GMV variables at t+dt.
 !        PGFLT1    : GFL variables at t+dt.
-!        PTNDT     : [DT/Dt]_adiab
+!        PATND     : adiabatic Lagrangian tendencies.
 
 !     TRAJECTORY (INPUT):
 !     -------------------
 !        PGFL5     : unified_treatment grid-point fields at t.
 !        PGMV5     : upper air GMV variables at time t and t-dt.
 !        PGMV5S    : surface GMV variables at time t and t-dt.
-!        PRE5      : hydrostatic pressure "prehyd" on interlayers at time t.
-!        PRE5L     : zonal component of "rssavnabla prehyds" at t.
-!        PRE5M     : meridian component of "rssavnabla prehyds" at t.
-!        PRE5F     : hydrostatic pressure "prehyd" on layers at time t.
-!        PDELP5    : hydrostatic pressure depth of layers at t.
-!        PRDELP5   : 1/(hydrostatic pressure depth of layers) at t.
-!        PLNPR5    : "delta" on layers at time t.
-!        PALPH5    : "alpha" on layers at time t.
-!        PCP5      : "cp" at t.
-!        PR5       : air constant "R" at t.
-!        PRTGR5    : scalar ratio of vectors "(rssavnabla prehyd)/prehyd" at t.
-!        PKAP5     : "kappa = R/cp" at t.
+!        PRE5      : hydrostatic pressure "prehyd" at half levels at time t.
+!        PRE5L     : zonal component of "grad prehyds" at t.
+!        PRE5M     : meridian component of "grad prehyds" at t.
+!        PRE5F     : hydrostatic pressure "prehyd" at full levels at time t.
+!        PXYB5     : contains pressure depth, "delta", "alpha" at t.
+!        PRCP5     : contains "cp", "R" and "Kap=R/Cp" at t.
 !        PRRED5    : reduced gas constant by (1.+Prond) in NH at t. (NYC-NH)
-!        PVVEL5    : "omega/prehyd" on layers at t.
-!        PSDIV5    : vertical integral of divergence without
-!                   "lrubc" and "delta m=1" contributions.
-!        PRT5      : RT on layers at t.
-!        PRT5L     : zonal component of "rssavnabla RT" on layers at t.
-!        PRT5M     : meridian component of "rssavnabla RT" on layers at t.
-!        PWW5      : weights to compute (U,V) on interlayers. (NYC-NH)
-!        PRPRE5    : 1/PRE5.
+!        PCTY5     : contains vertical velocities, vertical integral of divergence at t.
+!        PRT5      : RT at full levels at t.
+!        PRT5L     : zonal component of "grad RT" at full levels at t.
+!        PRT5M     : meridian component of "grad RT" at full levels at t.
+!        PUVH5     : horizontal wind and weights at time t at half levels. (NYC-NH)
 !        PRPREF5   : 1/PRE5F.
-!        PRPP5     : 1/(PRE5(lbar-1)*PRE5(lbar)).
-!        PGPPC5    : buffer containing some fields used in the PC schemes. (NYC-NH)
+!        PGPPC5    : buffer containing some fields used only in the PC schemes. (NYC-NH)
 !        PQCHA5L   : zonal comp grad(log(pre/prehyd)). (NYC-NH)
 !        PQCHA5M   : merid comp grad(log(pre/prehyd)). (NYC-NH)
-!        PALPH5L   : cf. PALPHL in GPGRXYB (time t).
-!        PALPH5M   : cf. PALPHM in GPGRXYB (time t).
-!        PALPHPL5L : cf. PALPHPLL in GPGRXYB (time t)
-!        PALPHPL5M : cf. PALPHPLM in GPGRXYB (time t)
-!        PLNPR5L   : cf. PLNPRL in GPGRXYB (time t).
-!        PLNPR5M   : cf. PLNPRM in GPGRXYB (time t).
-!        PRNHPPI5  : "prehyd/pre" on layers (time t).
-!        PHI5FL    : zonal comp grad(gz) on layers
-!        PHI5FM    : merid comp grad(gz) on layers
-!        PCOEFD5   : coefficient to compute (PLNPR5L,PLNPR5M)
-!        PCOEFA5   : coefficient to compute (PALPH5L,PALPH5M)
-!        PCOEFAPL5 : coefficient to compute (PALPHPL5L,PALPHPL5M)
+!        PXYBDER5  : cf. PXYBDER in GPGRXYB (time t).
+!        PRNHPPI5  : "prehyd/pre" at full levels (time t).
+!        PHI5FL    : zonal comp grad(gz) at full levels
+!        PHI5FM    : merid comp grad(gz) at full levels
 !        PNH15L    : zonal comp of RT grad(log(prehyd/pre)) at full layers (NYC-NH)
 !        PNH15M    : merid comp of RT grad(log(prehyd/pre)) at full layers (NYC-NH)
-!        PUT95     : U-wind at time t-dt on layers. (NYC-NH)
-!        PVT95     : V-wind at time t-dt on layers. (NYC-NH)
-!        PTT95     : temperature at time t-dt on layers.
-!        PRE95     : hydrostatic pressure "prehyd" on interlayers at t-dt.
-!        PRE95F    : hydrostatic pressure "prehyd" on layers at time t-dt.
-!        PDELP95   : hydrostatic pressure depth of layers at t-dt.
-!        PRDELP95  : 1/(hydrostatic pressure depth of layers) at t-dt.
-!        PLNPR95   : "delta" on layers at time t-dt.
-!        PALPH95   : "alpha" on layers at time t-dt.
-!        PR95      : air constant "R" at t-dt.
-!        PRPRE95   : 1/PRE95.
-!        PRPP95    : 1/(PRE95(lbar-1)*PRE95(lbar)).
+!        PGMVT95   : GMV at time t-dt at full levels.
+!        PRE95     : hydrostatic pressure "prehyd" at half levels at t-dt.
+!        PXYB95    : contains pressure depth, "delta", "alpha" at t-dt.
+!        PRCP95    : contains "cp", "R" and "Kap=R/Cp" at t-dt.
 !        PRRED95   : reduced gas constant by (1.+Prond) in NH at t-dt. (NYC-NH)
 
 !        Implicit arguments :
@@ -240,8 +169,30 @@ USE PTRSLB2  , ONLY : MSLB2VVEL
 !   K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
 !   K. Yessad (Aug 2009): remove LPC_OLD in TL and AD codes.
 !   K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP_AD.
+!   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 ! End Modifications
-!------------------------------------------------------------------------------
+!     ------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NFGPPC
+USE YOMCT0   , ONLY : LNHDYN   ,LTWOTL   ,LSPRT    ,LPC_FULL
+USE YOMCST   , ONLY : RD       ,RV
+USE YOMDYN   , ONLY : NCURRENT_ITER
+USE YOMGEM   , ONLY : VBH      ,VC       ,VDELB    ,RSTRET
+USE YOMCVER  , ONLY : LVERTFE
+USE YOMSC2   , ONLY : NFLDSLB2
+USE YOMSIMPHL, ONLY : LSIMPH
+USE YOM_YGFL , ONLY : YGFL ,YQ
+USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9,YT5,YT1
+USE PTRSLB2  , ONLY : MSLB2VVEL
+USE INTDYN_MOD,ONLY : YYTTND  ,YYTCTY5  ,YYTCTY0  ,YYTXYBDER0,YYTXYBDER5, &
+ & YYTRCP5  ,YYTRCP95 ,YYTRCP0  ,YYTRCP9  ,YYTXYB5  ,YYTXYB95, YYTXYB0  ,YYTXYB9  ,&
+ & YYTGMVT95
+!NYC-NH ,YYTHW0   ,YYTHW9   ,YYTHW5
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -258,44 +209,29 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRE0(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRE0L(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRE0M(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRE0F(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDELP0(NPROMA,0:NFLEVG+1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRDELP0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLNPR0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALPH0(NPROMA,NFLEVG) 
-!NYC-NH REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLHU0(NPROMNH,0:NFLEVG) 
-!NYC-NH REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLHV0(NPROMNH,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXYB0(NPROMA,NFLEVG,YYTXYB0%NDIM) 
+!NYC-NH REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUVH0(NPROMNH,0:NFLEVG,YYTHW0%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHI0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHIF0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCP0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PR0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRTGR0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PKAP0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEVEL0(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVVEL0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSDVBC0(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRCP0(NPROMA,NFLEVG,YYTRCP0%NDIM)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCTY0(NPROMA,0:NFLEVG,YYTCTY0%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PKENE0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGRTL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGRTM(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSDIV0(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIVP0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRT0L(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRT0M(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRE9(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRE9F(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDELP9(NPROMA,0:NFLEVG+1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRDELP9(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLNPR9(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALPH9(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXYB9(NPROMA,NFLEVG,YYTXYB9%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHI9(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHIF9(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCP9(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PR9(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRCP9(NPROMA,NFLEVG,YYTRCP9%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPPC(NPROMA,NFGPPC+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(NPROMA,YT1%NDIMS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTNDT(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PATND(NPROMA,NFLEVG,YYTTND%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV5(NPROMA,NFLEVG,YT5%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV5S(NPROMA,YT5%NDIMS)
@@ -303,81 +239,44 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE5(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE5L(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE5M(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE5F(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP5(NPROMA,0:NFLEVG+1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCP5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PR5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTGR5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP5(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXYB5(NPROMA,NFLEVG,YYTXYB5%NDIM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCP5(NPROMA,NFLEVG,YYTRCP5%NDIM)
 !NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PRRED5(NPROMNH,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDIV5(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCTY5(NPROMA,0:NFLEVG,YYTCTY5%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT5L(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT5M(NPROMA,NFLEVG) 
-!NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PWW5(NPROMNH,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPRE5(NPROMA,NFLEVG)
+!NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PUVH5(NPROMNH,0:NFLEVG,YYTHW5%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPREF5(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPP5(NPROMA,NFLEVG)
 !NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPPC5(NPROMA,NFGPPC+1) 
 !NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHA5L(NPROMNH,NFLEVG)
 !NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHA5M(NPROMNH,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5L(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5M(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHPL5L(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHPL5M(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR5L(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR5M(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXYBDER5(NPROMA,NFLEVG,YYTXYBDER5%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRNHPPI5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHI5FL(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHI5FM(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOEFD5(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOEFA5(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOEFAPL5(NPROMA,NFLEVG)
 !NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PNH15L(NPROMA,NFLEVG)
 !NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PNH15M(NPROMA,NFLEVG)
-!NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT95(NPROMT,NFLEVG)
-!NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT95(NPROMT,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT95(NPROMT,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE95(NPROMT,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE95F(NPROMT,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP95(NPROMT,0:NFLEVG+1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP95(NPROMT,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR95(NPROMT,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH95(NPROMT,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PR95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPRE95(NPROMT,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPP95(NPROMT,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVT95(NPROMA,NFLEVG,YYTGMVT95%NDIM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE95(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXYB95(NPROMA,NFLEVG,YYTXYB95%NDIM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCP95(NPROMA,NFLEVG,YYTRCP95%NDIM)
 !NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PRRED95(NPROMNH,NFLEVG) 
 
 !     ------------------------------------------------------------------
 
-!NYC-NH REAL(KIND=JPRB) :: ZWW0(NPROMNH,NFLEVG)
 !NYC-NH REAL(KIND=JPRB) :: ZRRED0(NPROMNH,NFLEVG)
 REAL(KIND=JPRB) :: ZGPHL(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB) :: ZGPHM(NPROMA,0:NFLEVG)
 
 REAL(KIND=JPRB) :: ZRT0(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZRPRE0(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZRPRE0F(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZRPP0(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZRTGR9(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZRPRE9(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZRPP9(NPROMA,NFLEVG)
 !NYC-NH REAL(KIND=JPRB) :: ZRRED9(NPROMNH,NFLEVG)
 REAL(KIND=JPRB) :: ZDUM(NPROMA,NFLEVG)
-!NYC-NH REAL(KIND=JPRB) :: ZLHU9(NPROMNH,0:NFLEVG)
-!NYC-NH REAL(KIND=JPRB) :: ZLHV9(NPROMNH,0:NFLEVG)
+!NYC-NH REAL(KIND=JPRB) :: ZUVH9(NPROMNH,0:NFLEVG,YYTHW9%NDIM)
 
 !NYC-NH REAL(KIND=JPRB) :: ZRNHPPI0(NPROMNH,NFLEVG)
-REAL(KIND=JPRB) :: ZLNPR0L(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZLNPR0M(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZALPH0L(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZALPH0M(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZALPHPL0L(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZALPHPL0M(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZXYBDER0(NPROMA,NFLEVG,YYTXYBDER0%NDIM)
 
 !NYC-NH REAL(KIND=JPRB) :: ZSGRTSL(NPROMNH)
 !NYC-NH REAL(KIND=JPRB) :: ZSGRTSM(NPROMNH)
@@ -443,28 +342,17 @@ LLVERCOR=.FALSE.
 ZGPHL(KST:KEND,0:NFLEVG)=0.0_JPRB
 ZGPHM(KST:KEND,0:NFLEVG)=0.0_JPRB
 ZRT0(KST:KEND,1:NFLEVG)=0.0_JPRB
-ZRPRE0(KST:KEND,1:NFLEVG)=0.0_JPRB
 ZRPRE0F(KST:KEND,1:NFLEVG)=0.0_JPRB
-ZRPP0(KST:KEND,1:NFLEVG)=0.0_JPRB
-ZRTGR9(KST:KEND,1:NFLEVG)=0.0_JPRB
-ZRPRE9(KST:KEND,1:NFLEVG)=0.0_JPRB
-ZRPP9(KST:KEND,1:NFLEVG)=0.0_JPRB
-ZLNPR0L(KST:KEND,1:NFLEVG)=0.0_JPRB
-ZLNPR0M(KST:KEND,1:NFLEVG)=0.0_JPRB
-ZALPH0L(KST:KEND,1:NFLEVG)=0.0_JPRB
-ZALPH0M(KST:KEND,1:NFLEVG)=0.0_JPRB
-ZALPHPL0L(KST:KEND,1:NFLEVG)=0.0_JPRB
-ZALPHPL0M(KST:KEND,1:NFLEVG)=0.0_JPRB
+ZXYBDER0(KST:KEND,1:NFLEVG,1:YYTXYBDER0%NDIM)=0.0_JPRB
 Z_PHI0FL(KST:KEND,1:NFLEVG)=0.0_JPRB
 Z_PHI0FM(KST:KEND,1:NFLEVG)=0.0_JPRB
 IF (LNHDYN) THEN
   ! AD of NH not yet coded.
   ! To be restored when coding the AD of NH.
-  !NYC-NH ZWW0(KST:KEND,1:NFLEVG)=0.0_JPRB
+  !NYC-NH PUVH0(KST:KEND,1:NFLEVG,YYTHW0%M_WWI)=0.0_JPRB
   !NYC-NH ZRRED0(KST:KEND,1:NFLEVG)=0.0_JPRB
   !NYC-NH ZRRED9(KST:KEND,1:NFLEVG)=0.0_JPRB
-  !NYC-NH ZLHU9(KST:KEND,0:NFLEVG)=0.0_JPRB
-  !NYC-NH ZLHV9(KST:KEND,0:NFLEVG)=0.0_JPRB
+  !NYC-NH ZUVH9(KST:KEND,0:NFLEVG,1:YYTHW9%NDIM)=0.0_JPRB
   !NYC-NH ZRNHPPI0(KST:KEND,1:NFLEVG)=0.0_JPRB
   !NYC-NH ZSGRTSL(KST:KEND)=0.0_JPRB
   !NYC-NH ZSGRTSM(KST:KEND)=0.0_JPRB
@@ -490,7 +378,7 @@ ENDIF
 ! * Retrieve sensitivities from the PB2 buffer:
 IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
-  ! Deep layer equations (CALL GPINISLB2VC): not coded in the AD code.
+  ! Deep layer equations: not coded in the AD code.
   
   ! * Compute perturbation of vertical velocity (AD of some direct
   !   code which is in GPINISLB):
@@ -498,8 +386,8 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
     ILVVEL=MSLB2VVEL+JLEV-1
     DO JROF=KST,KEND
       PRE0F(JROF,JLEV)=PRE0F(JROF,JLEV)&
-       & +PVVEL5(JROF,JLEV)*PB2(JROF,ILVVEL)
-      PVVEL0(JROF,JLEV)=PVVEL0(JROF,JLEV)&
+       & +PCTY5(JROF,JLEV,YYTCTY5%M_VVEL)*PB2(JROF,ILVVEL)
+      PCTY0(JROF,JLEV,YYTCTY0%M_VVEL)=PCTY0(JROF,JLEV,YYTCTY0%M_VVEL)&
        & +PRE5F(JROF,JLEV)*PB2(JROF,ILVVEL)
       PB2(JROF,ILVVEL)=0.0_JPRB
     ENDDO
@@ -543,27 +431,27 @@ IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
     !NYC-NH CALL GPUVSAD(NFLEVG,NPROMA,KST,KEND,LLDER, &
     !NYC-NH  & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),ZUS9,ZVS9)
 
-    !NYC-NH CALL GPHLUVAD(NPROMA,KST,KEND,&
-    !NYC-NH  & PUT95,PVT95,PWW5,&
-    !NYC-NH  & ZWW0,PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),ZLHU9,ZLHV9)
+    !NYC-NH CALL GPHLUVAD(NPROMA,KST,KEND,PGMVT95(1,1,YYTGMVT95%M_U),PGMVT95(1,1,YYTGMVT95%M_V),PUVH5(1,1,YYTHW5%M_WWI),&
+    !NYC-NH  & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),ZUVH9)
+    !NYC-NH PUVH0(KST:KEND,1:NFLEVG,YYTHW0%M_WWI)=PUVH0(KST:KEND,1:NFLEVG,YYTHW0%M_WWI)+ZUVH9(KST:KEND,1:NFLEVG,YYTHW9%M_WWI)
 
   ENDIF
 
 !*       3.2.8 COMPUTES THE GEOPOTENTIAL HEIGHT "gz" AND ITS GRADIENT.
 
-  ! * "gz" on layers and interlayers.
+  ! * "gz" at full levels and half levels.
 
   IF(LNHDYN.AND.LSIMPH) THEN
     ! AD of NH not yet coded.
     ! To be restored when coding the AD of NH.
     !NYC-NH CALL GPGEOAD(NPROMA,KST,KEND,NFLEVG,PHI9,PHIF9,&
-    !NYC-NH  & PGMV(1,1,YT9%MT),ZRRED9,PLNPR9,PALPH9,&
-    !NYC-NH  & PTT95,PRRED95,PLNPR95,PALPH95)  
+    !NYC-NH  & PGMV(1,1,YT9%MT),ZRRED9,PXYB9(1,1,YYTXYB9%M_LNPR),PXYB9(1,1,YYTXYB9%M_ALPH),&
+    !NYC-NH  & PGMVT95(1,1,YYTGMVT95%M_T),PRRED95,PXYB95(1,1,YYTXYB95%M_LNPR),PXYB95(1,1,YYTXYB95%M_ALPH))  
     !NYC-NH PHI9(KST:KEND,NFLEVG)=0.0_JPRB
   ELSEIF ((.NOT.LNHDYN).AND.LSIMPH.AND.(.NOT.LDLADNMI)) THEN
     CALL GPGEOAD(NPROMA,KST,KEND,NFLEVG,PHI9,PHIF9,&
-     & PGMV(1,1,YT9%MT),PR9,PLNPR9,PALPH9,&
-     & PTT95,PR95,PLNPR95,PALPH95)  
+     & PGMV(1,1,YT9%MT),PRCP9(1,1,YYTRCP9%M_R),PXYB9(1,1,YYTXYB9%M_LNPR),PXYB9(1,1,YYTXYB9%M_ALPH),&
+     & PGMVT95(1,1,YYTGMVT95%M_T),PRCP95(1,1,YYTRCP95%M_R),PXYB95(1,1,YYTXYB95%M_LNPR),PXYB95(1,1,YYTXYB95%M_ALPH))  
     PHI9(KST:KEND,NFLEVG)=0.0_JPRB
   ENDIF
 
@@ -581,10 +469,10 @@ IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
 
   ! Not coded in the AD code.
 
-!*       3.2.3 COMPUTE "R", "cp" AND "kappa".
+!*       3.2.3 COMPUTE "R", "Cp" AND "Kap=R/Cp".
 
   IF(LSIMPH.AND..NOT.LDLADNMI) THEN
-    CALL GPRCPAD(NPROMA,KST,KEND,NFLEVG,PQ=PGFL(1,1,YQ%MP9),PCP=PCP9,PR=PR9)
+    CALL GPRCPAD(NPROMA,KST,KEND,NFLEVG,PQ=PGFL(1,1,YQ%MP9),PCP=PRCP9(1,1,YYTRCP9%M_CP),PR=PRCP9(1,1,YYTRCP9%M_R))
   ENDIF
 
 !*       3.2.2 COMPUTE AUXILIARY ARRAYS RELATED TO THE VERTICAL
@@ -593,12 +481,13 @@ IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
   ! * Case of finite elements: not done in the AD code (ZRPRE9F is useless).
 
   IF ((LSIMPH.AND..NOT.LDLADNMI).OR.LNHDYN) THEN
-    CALL GPPREFAD(NPROMA,KST,KEND,NFLEVG,PALPH9,PRE9,PRE9F,&
-     & PALPH95,PRE95)
+    CALL GPPREFAD(NPROMA,KST,KEND,NFLEVG,PXYB9(1,1,YYTXYB9%M_ALPH),PRE9,PRE9F,&
+     & PXYB95(1,1,YYTXYB95%M_ALPH),PRE95)
     CALL GPXYBAD(NPROMA,KST,KEND,NFLEVG,VDELB,VC,&
-     & PRE9,PDELP9(1,1),PRDELP9,PLNPR9,PALPH9,ZRTGR9,&
-     & ZRPRE9,ZRPP9,&
-     & PRE95,PDELP95(1,1),PRDELP95,PLNPR95,PRPRE95,PRPP95)
+     & PRE9,PXYB9(1,1,YYTXYB9%M_DELP),PXYB9(1,1,YYTXYB9%M_RDELP),PXYB9(1,1,YYTXYB9%M_LNPR),PXYB9(1,1,YYTXYB9%M_ALPH),&
+     & PXYB9(1,1,YYTXYB9%M_RTGR),PXYB9(1,1,YYTXYB9%M_RPRE),PXYB9(1,1,YYTXYB9%M_RPP),&
+     & PRE95,PXYB95(1,1,YYTXYB95%M_DELP),PXYB95(1,1,YYTXYB95%M_RDELP), &
+     & PXYB95(1,1,YYTXYB95%M_LNPR),PXYB95(1,1,YYTXYB95%M_RPRE),PXYB95(1,1,YYTXYB95%M_RPP))
   ENDIF
 
 !*       3.2.1 COMPUTE HALF-LAYER HYDROSTATIC PRESSURE.
@@ -618,55 +507,53 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
   DO JLEV=1,NFLEVG
     !NYC-NH IF (LNHDYN) THEN
     !NYC-NH   DO JROF=KST,KEND
-    !NYC-NH     ZRCV5=1.0_JPRB/(1.0_JPRB-PKAP5(JROF,JLEV)) -1.0_JPRB
-    !NYC-NH     ZRCV=ZRCV-PGMV5(JROF,JLEV,YT5%MT)*P3DIVG5(JROF,JLEV)*PTNDT(JROF,JLEV)
-    !NYC-NH     PGMV(JROF,JLEV,YT0%MT)=PGMV(JROF,JLEV,YT0%MT)-ZRCV5*P3DIVG5(JROF,JLEV)*PTNDT(JROF,JLEV)
-    !NYC-NH     P3DIVG(JROF,JLEV)=P3DIVG(JROF,JLEV)-ZRCV5*PGMV5(JROF,JLEV,YT5%MT)*PTNDT(JROF,JLEV)
-    !NYC-NH     PTNDT(JROF,JLEV)=0._JPRB
-    !NYC-NH     PKAP0(JROF,JLEV)=PKAP0(JROF,JLEV) &
-    !NYC-NH      & +1.0_JPRB/(1.0_JPRB-PKAP5(JROF,JLEV))**2 *ZRCV
+    !NYC-NH     ZRCV5=1.0_JPRB/(1.0_JPRB-PRCP5(JROF,JLEV,YYTRCP5%M_KAP)) -1.0_JPRB
+    !NYC-NH     ZRCV=ZRCV-PGMV5(JROF,JLEV,YT5%MT)*P3DIVG5(JROF,JLEV)*PATND(JROF,JLEV,YYTTND%M_TNDT)
+    !NYC-NH     PGMV(JROF,JLEV,YT0%MT)=PGMV(JROF,JLEV,YT0%MT)-ZRCV5*P3DIVG5(JROF,JLEV)*PATND(JROF,JLEV,YYTTND%M_TNDT)
+    !NYC-NH     P3DIVG(JROF,JLEV)=P3DIVG(JROF,JLEV)-ZRCV5*PGMV5(JROF,JLEV,YT5%MT)*PATND(JROF,JLEV,YYTTND%M_TNDT)
+    !NYC-NH     PATND(JROF,JLEV,YYTTND%M_TNDT)=0._JPRB
+    !NYC-NH     PRCP0(JROF,JLEV,YYTRCP0%M_KAP)=PRCP0(JROF,JLEV,YYTRCP0%M_KAP) &
+    !NYC-NH      & +1.0_JPRB/(1.0_JPRB-PRCP5(JROF,JLEV,YYTRCP5%M_KAP))**2 *ZRCV
     !NYC-NH     ZRCV=0._JPRB
     !NYC-NH   ENDDO
     !NYC-NH ELSE
       DO JROF=KST,KEND
-        PKAP0(JROF,JLEV)=PKAP0(JROF,JLEV) &
-         & +PGMV5(JROF,JLEV,YT5%MT)*PVVEL5(JROF,JLEV)*PTNDT(JROF,JLEV)
+        PRCP0(JROF,JLEV,YYTRCP0%M_KAP)=PRCP0(JROF,JLEV,YYTRCP0%M_KAP) &
+         & +PGMV5(JROF,JLEV,YT5%MT)*PCTY5(JROF,JLEV,YYTCTY5%M_VVEL)*PATND(JROF,JLEV,YYTTND%M_TNDT)
         PGMV(JROF,JLEV,YT0%MT)=PGMV(JROF,JLEV,YT0%MT) &
-         & +PKAP5(JROF,JLEV)*PVVEL5(JROF,JLEV)*PTNDT(JROF,JLEV)
-        PVVEL0(JROF,JLEV)=PVVEL0(JROF,JLEV) &
-         & +PKAP5(JROF,JLEV)*PGMV5(JROF,JLEV,YT5%MT)*PTNDT(JROF,JLEV)
-        PTNDT(JROF,JLEV)=0._JPRB
+         & +PRCP5(JROF,JLEV,YYTRCP5%M_KAP)*PCTY5(JROF,JLEV,YYTCTY5%M_VVEL)*PATND(JROF,JLEV,YYTTND%M_TNDT)
+        PCTY0(JROF,JLEV,YYTCTY0%M_VVEL)=PCTY0(JROF,JLEV,YYTCTY0%M_VVEL) &
+         & +PRCP5(JROF,JLEV,YYTRCP5%M_KAP)*PGMV5(JROF,JLEV,YT5%MT)*PATND(JROF,JLEV,YYTTND%M_TNDT)
+        PATND(JROF,JLEV,YYTTND%M_TNDT)=0._JPRB
       ENDDO
     !NYC-NH ENDIF
   ENDDO
+
+!*     3.1.20a COMPUTES [D V/Dt].
+
+! Pressure gradient term + explicit Coriolis + Rayleigh friction
+! GNH_TNDLAGADIAB_UV_AD not yet coded, expected later.
+! Code is currently in-lined in CPEULDYNAD and LATTEXAD.
 
 !*       3.1.12 COMPUTES THE PRESSURE FORCE FOR THE RHS OF MOMENTUM EQN.
 
   CALL GPGRPAD( &
    ! --- INPUT ----------------------------------------------------------------
-   & LLVERCOR, &
-   & NPROMA, &
-   !NYC_VC & IPROMVC, &
+   & LLVERCOR,NPROMA, &
+   !NYC-VC & IPROMVC, &
    & NPROMNH,KST,KEND,NFLEVG, &
    ! --- INPUT IN TL ----------------------------------------------------------
-   & ZRT0,PRT0L,PRT0M, &
-   !NYC-NH & PRDELP0, &
-   & PRE0L,PRE0M,PRTGR0, &
-   & PALPH0,ZALPHPL0L,ZALPHPL0M, &
+   & ZRT0,PRT0L,PRT0M,PRE0L,PRE0M,PXYB0,ZXYBDER0, &
    !NYC-NH & ZDELNHPRE0,ZLNNHPREF0L,ZLNNHPREF0M, &
    !NYC-NH & ZRNHPPI0,Z_PQCHA0L,Z_PQCHA0M, &
    & ZGPHL,ZGPHM,Z_PHI0FL,Z_PHI0FM, &
-   !NYC-VC & Z_PVCTS0F,ZVCTS0FL,ZVCTS0FM,Z_PVCMUS0F,ZVCMUS0FL,ZVCMUS0FM,&
+   !NYC-VC & Z_PVCTS0F,Z_PVCMUS0F,ZVCMUS0FL,ZVCMUS0FM,&
    ! --- OUTPUT IN TL ---------------------------------------------------------
    & PSGRTL,PSGRTM, &
    !NYC-NH & ZSGRTSL,ZSGRTSM, &
    ! --- INPUT-TRAJECTORY -----------------------------------------------------
-   & PRT5,PRT5L,PRT5M, &
-   !NYC-NH & PRDELP5, &
-   & PRE5L,PRE5M,PRTGR5, &
-   & PALPH5,PALPHPL5L,PALPHPL5M, &
-   !NYC-NH & PDELNHPRE5,PLNNHPREF5L,PLNNHPREF5M, &
-   !NYC-NH & PRNHPPI5,PQCHA5L,PQCHA5M, &
+   & PRT5,PRT5L,PRT5M,PRE5L,PRE5M,PXYB5,PXYBDER5, &
+   !NYC-NH & PDELNHPRE5,PLNNHPREF5L,PLNNHPREF5M,PRNHPPI5,PQCHA5L,PQCHA5M, &
    & PHI5FL,PHI5FM &
    & )
 
@@ -696,11 +583,11 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
     !NYC-NH  & PUS_L=ZUS0_L,PVS_L=ZVS0_L,PUS_M=ZUS0_M,PVS_M=ZVS0_M)
 
     !NYC-NH CALL GPHLUVAD(NPROMA,KST,KEND,&
-    !NYC-NH  & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PWW5,&
-    !NYC-NH  & ZWW0,PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PLHU0,PLHV0)
+    !NYC-NH  & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PUVH5(1,1,YYTHW5%M_WWI),&
+    !NYC-NH  & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PUVH0)
 
-    !NYC-NH CALL GPHLWIAD(NPROMA,KST,KEND,PLNPR5,PALPH5,&
-    !NYC-NH  & PLNPR0,PALPH0,ZWW0)
+    !NYC-NH CALL GPHLWIAD(NPROMA,KST,KEND,PXYB5(1,1,YYTXYB5%M_LNPR),PXYB5(1,1,YYTXYB5%M_ALPH),&
+    !NYC-NH  & PXYB0(1,1,YYTXYB0%M_LNPR),PXYB0(1,1,YYTXYB0%M_ALPH),PUVH0(1,1,YYTHW0%M_WWI))
 
   ENDIF
 
@@ -718,31 +605,31 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
 !*       3.1.8 COMPUTES THE GEOPOTENTIAL HEIGHT "gz" AND ITS GRADIENT.
 
-  ! * "rssavnabla gz" on layers and interlayers
+  ! * "grad gz" at full levels and half levels
   CALL GPGRGEOAD(LNHDYN,&
    & NPROMA,KST,KEND,NFLEVG,&
    !NYC-NH & ZRNHPPI0,&
-   & PGMV(1,1,YT0%MT),PR0,PRT0L,PRT0M,&
-   & PLNPR0,ZLNPR0L,ZLNPR0M,PALPH0,ZALPH0L,ZALPH0M,&
+   & PGMV(1,1,YT0%MT),PRCP0(1,1,YYTRCP0%M_R),PRT0L,PRT0M,&
+   & PXYB0(1,1,YYTXYB0%M_LNPR),PXYB0(1,1,YYTXYB0%M_ALPH),ZXYBDER0,&
    !NYC-NH & Z_PQCHA0L,Z_PQCHA0M,&
    & Z_PHI0FL,Z_PHI0FM,ZGPHL,ZGPHM,&
-   & PRNHPPI5,PGMV5(1,1,YT5%MT),PR5,PRT5L,PRT5M,&
-   & PLNPR5,PLNPR5L,PLNPR5M,PALPH5,PALPH5L,PALPH5M &
+   & PRNHPPI5,PGMV5(1,1,YT5%MT),PRCP5(1,1,YYTRCP5%M_R),PRT5L,PRT5M,&
+   & PXYB5(1,1,YYTXYB5%M_LNPR),PXYB5(1,1,YYTXYB5%M_ALPH),PXYBDER5 &
    !NYC-NH & PQCHA5L,PQCHA5M,PNH15L,PNH15M  &
    & )
 
-  ! * "gz" on layers and interlayers.
+  ! * "gz" at full levels and half levels.
 
   IF(LNHDYN) THEN
     ! AD of NH not yet coded.
     ! To be restored when coding the AD of NH.
     !NYC-NH CALL GPGEOAD(NPROMA,KST,KEND,NFLEVG,&
-    !NYC-NH  & PHI0,PHIF0,PGMV(1,1,YT0%MT),ZRRED0,PLNPR0,PALPH0,&
-    !NYC-NH  & PGMV5(1,1,YT5%MT),PRRED5,PLNPR5,PALPH5)
+    !NYC-NH  & PHI0,PHIF0,PGMV(1,1,YT0%MT),ZRRED0,PXYB0(1,1,YYTXYB0%M_LNPR),PXYB0(1,1,YYTXYB0%M_ALPH),&
+    !NYC-NH  & PGMV5(1,1,YT5%MT),PRRED5,PXYB5(1,1,YYTXYB5%M_LNPR),PXYB5(1,1,YYTXYB5%M_ALPH))
   ELSE
     CALL GPGEOAD(NPROMA,KST,KEND,NFLEVG,&
-     & PHI0,PHIF0,PGMV(1,1,YT0%MT),PR0,PLNPR0,PALPH0,&
-     & PGMV5(1,1,YT5%MT),PR5,PLNPR5,PALPH5)  
+     & PHI0,PHIF0,PGMV(1,1,YT0%MT),PRCP0(1,1,YYTRCP0%M_R),PXYB0(1,1,YYTXYB0%M_LNPR),PXYB0(1,1,YYTXYB0%M_ALPH),&
+     & PGMV5(1,1,YT5%MT),PRCP5(1,1,YYTRCP5%M_R),PXYB5(1,1,YYTXYB5%M_LNPR),PXYB5(1,1,YYTXYB5%M_ALPH))  
   ENDIF
   PHI0(KST:KEND,NFLEVG)=0.0_JPRB
 
@@ -753,11 +640,9 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
   CALL GPCTYAD(NPROMA,KST,KEND,NFLEVG,VDELB,VBH,&
    & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MDIV),&
-   & PDELP0(1,1),PRDELP0,PLNPR0,PALPH0,PRTGR0,PRE0L,PRE0M,&
-   & PEVEL0,PVVEL0,PSDIV0,PSDVBC0,PDIVP0,ZRPRE0F,&
+   & PXYB0,PRE0L,PRE0M,ZRPRE0F,PCTY0,&
    & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGMV5(1,1,YT5%MDIV),&
-   & PDELP5(1,1),PRDELP5,PLNPR5,PALPH5,PRTGR5,PRE5L,PRE5M,PSDIV5,PRPREF5 &
-   & )  
+   & PXYB5,PRE5L,PRE5M,PCTY5(1,0,YYTCTY5%M_PSDIV),PRPREF5)  
 
 !*       3.1.6 COMPUTE QUANTITIES FOR NH MODEL.
 
@@ -781,15 +666,16 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 !*       3.1.4 COMPUTES "RT" AND ITS GRADIENT.
 
   CALL GPRTAD(LSPRT,NPROMA,KST,KEND,NFLEVG,RD,RV,&
-   & PR5,PGMV5(1,1,YT5%MT),PGMV5(1,1,YT5%MTL),PGMV5(1,1,YT5%MTM),&
+   & PRCP5(1,1,YYTRCP5%M_R),PGMV5(1,1,YT5%MT),PGMV5(1,1,YT5%MTL),PGMV5(1,1,YT5%MTM),&
    & PGFL5(1,1,YQ%MP5L),PGFL5(1,1,YQ%MP5M),&
-   & PR0,PGMV(1,1,YT0%MT),PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),&
+   & PRCP0(1,1,YYTRCP0%M_R),PGMV(1,1,YT0%MT),PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),&
    & PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM),ZRT0,PRT0L,PRT0M)
 
-!*       3.1.3 COMPUTE "R", "cp" AND "kappa".
+!*       3.1.3 COMPUTE "R", "Cp" AND "Kap=R/Cp".
 
   CALL GPRCPAD(NPROMA,KST,KEND,NFLEVG,&
-   & PQ=PGFL(1,1,YQ%MP),PCP=PCP0,PR=PR0,PKAP=PKAP0,PCP5=PCP5,PR5=PR5)
+   & PQ=PGFL(1,1,YQ%MP),PCP=PRCP0(1,1,YYTRCP0%M_CP),PR=PRCP0(1,1,YYTRCP0%M_R),PKAP=PRCP0(1,1,YYTRCP0%M_KAP), &
+   & PCP5=PRCP5(1,1,YYTRCP5%M_CP),PR5=PRCP5(1,1,YYTRCP5%M_R))
 
 ENDIF
 
@@ -798,11 +684,8 @@ ENDIF
 
 IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
-  CALL GPGRXYBAD(NPROMA,KST,KEND,NFLEVG,VC,VBH,&
-   & PRE0L,PRE0M,PRDELP0,ZRPRE0,ZRPP0,PLNPR0,PALPH0,PRTGR0,&
-   & ZLNPR0L,ZLNPR0M,ZALPH0L,ZALPH0M,ZALPHPL0L,ZALPHPL0M,&
-   & PCOEFD5,PCOEFAPL5,PCOEFA5, &
-   & PRE5L,PRE5M,PRDELP5,PRPP5,PLNPR5,PALPH5,PRTGR5)
+  CALL GPGRXYBAD(NPROMA,KST,KEND,NFLEVG,VC,VBH,PRE0L,PRE0M,PXYB0,ZXYBDER0,&
+   & PRE5L,PRE5M,PXYB5,PXYBDER5)
 
   ! * Case of finite elements:
   IF(LVERTFE) THEN
@@ -816,12 +699,13 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
 ENDIF
 
-CALL GPPREFAD(NPROMA,KST,KEND,NFLEVG,PALPH0,PRE0,PRE0F,&
- & PALPH5,PRE5)
+CALL GPPREFAD(NPROMA,KST,KEND,NFLEVG,PXYB0(1,1,YYTXYB0%M_ALPH),PRE0,PRE0F,&
+ & PXYB5(1,1,YYTXYB5%M_ALPH),PRE5)
 CALL GPXYBAD(NPROMA,KST,KEND,NFLEVG,VDELB,VC,&
- & PRE0,PDELP0(1,1),PRDELP0,PLNPR0,PALPH0,PRTGR0,&
- & ZRPRE0,ZRPP0,&
- & PRE5,PDELP5(1,1),PRDELP5,PLNPR5,PRPRE5,PRPP5)
+ & PRE0,PXYB0(1,1,YYTXYB0%M_DELP),PXYB0(1,1,YYTXYB0%M_RDELP),PXYB0(1,1,YYTXYB0%M_LNPR),PXYB0(1,1,YYTXYB0%M_ALPH),&
+ & PXYB0(1,1,YYTXYB0%M_RTGR),PXYB0(1,1,YYTXYB0%M_RPRE),PXYB0(1,1,YYTXYB0%M_RPP),&
+ & PRE5,PXYB5(1,1,YYTXYB5%M_DELP),PXYB5(1,1,YYTXYB5%M_RDELP),PXYB5(1,1,YYTXYB5%M_LNPR),&
+ & PXYB5(1,1,YYTXYB5%M_RPRE),PXYB5(1,1,YYTXYB5%M_RPP))
 
 !*       3.1.1 COMPUTE HALF-LAYER HYDROSTATIC PRESSURE.
 

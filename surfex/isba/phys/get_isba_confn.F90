@@ -1,7 +1,6 @@
 !     ########################################
-      SUBROUTINE GET_ISBA_CONF_n(KPATCH,KGROUND_LAYER,KSNOW_LAYER)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      SUBROUTINE GET_ISBA_CONF_n(KPATCH,KGROUND_LAYER,KSNOW_LAYER,KNBIOMASS,  &
+                                  KNLITTER, KNLITTLEVS, KNSOILCARB) 
 !     ########################################
 !
 !!****  *GET_ISBA_CONF_n* - routine to get some ISBA fields
@@ -30,12 +29,18 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    04/2008
+!!      A.L. Gibelin 07/2009 : Dimensions for carbon options
+!!
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_ISBA_n,     ONLY : NPATCH, NGROUND_LAYER, TSNOW
+USE MODD_ISBA_n,     ONLY : NPATCH, NGROUND_LAYER, TSNOW, NNBIOMASS, &
+                             NNLITTER, NNLITTLEVS, NNSOILCARB 
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -45,6 +50,11 @@ IMPLICIT NONE
 INTEGER, INTENT(OUT) :: KPATCH        ! number of patchs
 INTEGER, INTENT(OUT) :: KGROUND_LAYER ! number of ground layers
 INTEGER, INTENT(OUT) :: KSNOW_LAYER   ! number of snow layers
+INTEGER, INTENT(OUT) :: KNBIOMASS     ! number of biomass pools
+INTEGER, INTENT(OUT) :: KNLITTER      ! number of litter pools
+INTEGER, INTENT(OUT) :: KNLITTLEVS    ! number of litter levels
+INTEGER, INTENT(OUT) :: KNSOILCARB    ! number of soil carbon pools
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !*       0.2   Declarations of local variables
@@ -52,13 +62,16 @@ INTEGER, INTENT(OUT) :: KSNOW_LAYER   ! number of snow layers
 !
 !
 !-------------------------------------------------------------------------------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GET_ISBA_CONF_N',0,ZHOOK_HANDLE)
 KPATCH = NPATCH
 KGROUND_LAYER = NGROUND_LAYER
 KSNOW_LAYER = TSNOW%NLAYER
+KNBIOMASS = NNBIOMASS
+KNLITTER = NNLITTER
+KNLITTLEVS = NNLITTLEVS
+KNSOILCARB = NNSOILCARB
+IF (LHOOK) CALL DR_HOOK('GET_ISBA_CONF_N',1,ZHOOK_HANDLE)
 !
 !==============================================================================
 !
-IF (LHOOK) CALL DR_HOOK('GET_ISBA_CONF_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_ISBA_CONF_n

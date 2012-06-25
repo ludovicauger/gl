@@ -55,11 +55,10 @@ SUBROUTINE CACOVA( KTASK , LDFLAI, KNLX  , PLAT  , PLON  , PRESS ,&
 !    lineaire, soit tel quel, soit allege si l'on souhaite effectuer
 !    une selection statistique (a l'aide de PCOREL).
 
-!  Modifications : LG 03/00  p.2.7 for snow added
-!  -------------   FT 11/00  CMAFOC --> ODB
-!                  LG 11/00  vertical part of the corr. for snow added
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      E. Sevault 18-May-2009 : optimisation of a short loop with a specific
+!  Modifications :
+!  -------------
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   E. Sevault 18-May-2009 : optimisation of a short loop with a specific
 !                          compiler directive on NEC
 !----------------------------------------------------------------------------
 

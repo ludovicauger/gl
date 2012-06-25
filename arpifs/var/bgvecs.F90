@@ -23,17 +23,6 @@ subroutine bgvecs
 
 !   Externals.
 !   ----------
-!              CHAVARIN
-!              SETRAN
-!              RANDOM_NUMBERS_MIX
-!              WRMLPP
-!              PPFLUSH
-!              PPCLOSE
-!              STEPO
-!              SC2RDG
-!              SC2WRG
-!              SCALEAE
-!              WRITESD
 
 !   Reference.
 !   ----------
@@ -41,23 +30,17 @@ subroutine bgvecs
 
 !   Author.
 !   -------
-!      Mike Fisher *ECMWF*
+!    Mike Fisher *ECMWF*
+!    Original  94-12-02
 
 !   Modifications.
 !   --------------
-!        Original  94-12-02
-!     L.Isaksen    95-06-06 : Reordering of spectral arrays
-!     M.Fisher     95-09-20 : Output vectors in GRIB format
-!     L.Isaksen    96-05-05 : Adapted for Message Passing
-!     E.Andersson  96-08-01 : Precalculated SQRT(SCALP)
-!     E.Andersson  98-02-04 : Sigma_b and BgQC for radiances
-!     Y.Tremolet   00-08-15 : module TRAJECTORY
-!     M.Fisher     02-09-30 : RANDOM_NUMBERS_MIX module
-!     G.Desroziers 02-09-16 : also treat Aladin mean wind trajectory
-!     Y.Tremolet   02-08-05 : Use control_vectors.
-!     C.Cardinali  03-12-03 : Analysis Sensitivity to Observations
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!    M.Fisher     02-09-30 : RANDOM_NUMBERS_MIX module
+!    G.Desroziers 02-09-16 : also treat Aladin mean wind trajectory
+!    Y.Tremolet   02-08-05 : Use control_vectors.
+!    C.Cardinali  03-12-03 : Analysis Sensitivity to Observations
+!    M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -89,7 +72,6 @@ USE SPECTRAL_FIELDS_MOD
 
 IMPLICIT NONE
 
-!    DUMMY REAL
 REAL(KIND=JPRB) :: ZDUM(1,1)
 REAL(KIND=JPRB) :: zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:),ZSPA2(:,:), zgfl(:,:,:,:)

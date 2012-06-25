@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_WRITESURF_SEAFLUX_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_SEAFLUX_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_WRITESURF_SEAFLUX_n
 !
 !     ########################################
       SUBROUTINE WRITESURF_SEAFLUX_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################
 !
 !!****  *WRITE_SEAFLUX_n* - writes SEAFLUX fields
@@ -50,10 +46,14 @@ END MODULE MODI_WRITESURF_SEAFLUX_n
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_SEAFLUX_n,      ONLY : XSST, XZ0, TTIME
+USE MODD_SEAFLUX_n,      ONLY : XSST, XZ0, TTIME,  &
+                                 LINTERPOL_SST, XSST_MTH 
 !
 USE MODI_WRITE_SURF
 USE MODI_WRITESURF_OCEAN_N
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -66,15 +66,18 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
+INTEGER           :: JMTH, INMTH
+CHARACTER(LEN=2 ) :: YMTH
+!
 INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 CHARACTER(LEN=100):: YCOMMENT       ! Comment string
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITESURF_SEAFLUX_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_SEAFLUX_N:WRITESURF_SEAFLUX_N',0,ZHOOK_HANDLE)
 CALL WRITESURF_OCEAN_n(HPROGRAM)
 !
 !*       3.     Prognostic fields:
@@ -82,9 +85,22 @@ CALL WRITESURF_OCEAN_n(HPROGRAM)
 !
 !* water temperature
 !
+IF(LINTERPOL_SST)THEN
+!
+  INMTH=SIZE(XSST_MTH,2)
+!
+  DO JMTH=1,INMTH
+     WRITE(YMTH,'(I2)') (JMTH-1)
+     YRECFM='SST_MTH'//ADJUSTL(YMTH(:LEN_TRIM(YMTH)))
+     YCOMMENT='SST month t'//ADJUSTL(YMTH(:LEN_TRIM(YMTH)))
+     CALL WRITE_SURF(HPROGRAM,YRECFM,XSST_MTH(:,JMTH),IRESP,HCOMMENT=YCOMMENT)
+  ENDDO
+!
+ENDIF
+!
 YRECFM='SST'
 YCOMMENT='SST'
-CALL WRITE_SURF(HPROGRAM,YRECFM,XSST(:),IRESP,HCOMMENT=YCOMMENT)
+CALL WRITE_SURF(HPROGRAM,YRECFM,XSST(:),IRESP,HCOMMENT=YCOMMENT)  
 !
 !-------------------------------------------------------------------------------
 !
@@ -105,9 +121,9 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XZ0(:),IRESP,HCOMMENT=YCOMMENT)
 YRECFM='DTCUR'
 YCOMMENT='s'
 CALL WRITE_SURF(HPROGRAM,YRECFM,TTIME,IRESP,HCOMMENT=YCOMMENT)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_SEAFLUX_N:WRITESURF_SEAFLUX_N',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITESURF_SEAFLUX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_SEAFLUX_n

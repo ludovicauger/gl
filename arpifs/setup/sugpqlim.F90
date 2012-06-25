@@ -29,18 +29,14 @@ SUBROUTINE SUGPQLIM
 
 !     Author.
 !     -------
-!        Erik Andersson based on SUGPQLIM by Per Unden 
-!        Mats Hamrud *ECMWF*
+!      Erik Andersson based on SUGPQLIM by Per Unden 
+!      Mats Hamrud *ECMWF*
+!      Original : 96-07-29
 
 !     Modifications.
 !     --------------
-!        Original : 96-07-29
-!        Per Unden: 97-03-04 Use Tetens formula with new constants
-!        Mats Hamrud : 98-06-01 Adapt to new output format of SPEREE
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of argument .FALSE. in 'CALL SPEREE'.
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

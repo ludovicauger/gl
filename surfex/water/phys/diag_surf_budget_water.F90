@@ -1,20 +1,18 @@
 !####################
 MODULE MODI_DIAG_SURF_BUDGET_WATER
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !####################
 !
 INTERFACE
 !
-       SUBROUTINE DIAG_SURF_BUDGET_WATER (PTICE, PRHOA, PSFTH, PSFTQ,          &
-                                         PDIR_SW, PSCA_SW, PLW,                &
-                                         PDIR_ALB, PSCA_ALB, PEMIS, PTRAD,     &
-                                         PSFZON, PSFMER,                       &
-                                         PRN, PH, PLE, PGFLUX,                 &
-                                         PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU, & 
-                                         PFMU, PFMV                            )
+       SUBROUTINE DIAG_SURF_BUDGET_WATER(PTT  , PRHOA, PSFTH, PSFTQ,           &
+                                          PDIR_SW, PSCA_SW, PLW,                &
+                                          PDIR_ALB, PSCA_ALB, PEMIS, PTRAD,     &
+                                          PSFZON, PSFMER,                       &
+                                          PRN, PH, PLE, PLEI, PGFLUX,           &
+                                          PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU,  &
+                                          PFMU, PFMV                            ) 
 !
-REAL,               INTENT(IN) :: PTICE     ! freezing temperature of water surface
+REAL,               INTENT(IN) :: PTT       ! freezing temperature of water surface
 REAL, DIMENSION(:), INTENT(IN) :: PRHOA     ! air density
 REAL, DIMENSION(:), INTENT(IN) :: PSFTH     ! heat flux
 REAL, DIMENSION(:), INTENT(IN) :: PSFTQ     ! water flux
@@ -32,7 +30,8 @@ REAL, DIMENSION(:), INTENT(IN) :: PSFMER    ! meridional friction
 !
 REAL, DIMENSION(:), INTENT(OUT):: PRN       ! net radiation                         (W/m2)
 REAL, DIMENSION(:), INTENT(OUT):: PH        ! sensible heat flux                    (W/m2)
-REAL, DIMENSION(:), INTENT(OUT):: PLE       ! latent heat flux                      (W/m2)
+REAL, DIMENSION(:), INTENT(OUT):: PLE       ! total latent heat flux                (W/m2)
+REAL, DIMENSION(:), INTENT(OUT):: PLEI      ! sublimation latent heat flux          (W/m2)
 REAL, DIMENSION(:), INTENT(OUT):: PGFLUX    ! storage flux                          (W/m2)
 !
 REAL, DIMENSION(:,:), INTENT(OUT):: PSWBD  ! incoming short wave radiation by spectral band (W/m2)
@@ -51,15 +50,13 @@ END INTERFACE
 !
 END MODULE MODI_DIAG_SURF_BUDGET_WATER
 !     ###############################################################################
-       SUBROUTINE DIAG_SURF_BUDGET_WATER (PTICE, PRHOA, PSFTH, PSFTQ,          &
-                                         PDIR_SW, PSCA_SW, PLW,                &
-                                         PDIR_ALB, PSCA_ALB, PEMIS, PTRAD,     &
-                                         PSFZON, PSFMER,                       &
-                                         PRN, PH, PLE, PGFLUX,                 &
-                                         PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU, & 
-                                         PFMU, PFMV                            )
-       USE PARKIND1, ONLY : JPRB
-       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+       SUBROUTINE DIAG_SURF_BUDGET_WATER (PTT  , PRHOA, PSFTH, PSFTQ,          &
+                                          PDIR_SW, PSCA_SW, PLW,                &
+                                          PDIR_ALB, PSCA_ALB, PEMIS, PTRAD,     &
+                                          PSFZON, PSFMER,                       &
+                                          PRN, PH, PLE, PLEI, PGFLUX,           &
+                                          PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU,  &
+                                          PFMU, PFMV                            ) 
 !     ###############################################################################
 !
 !!****  *DIAG_SURF_BUDGET_WATER * - Computes diagnostics over water
@@ -89,11 +86,14 @@ END MODULE MODI_DIAG_SURF_BUDGET_WATER
 USE MODD_CSTS,           ONLY : XSTEFAN, XLSTT, XLVTT, XCPD
 !
 ! 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-REAL,               INTENT(IN) :: PTICE     ! freezing temperature of water surface
+REAL,               INTENT(IN) :: PTT       ! freezing temperature of water surface
 REAL, DIMENSION(:), INTENT(IN) :: PRHOA     ! air density
 REAL, DIMENSION(:), INTENT(IN) :: PSFTH     ! heat flux
 REAL, DIMENSION(:), INTENT(IN) :: PSFTQ     ! water flux
@@ -111,7 +111,8 @@ REAL, DIMENSION(:), INTENT(IN) :: PSFMER    ! meridional friction
 !
 REAL, DIMENSION(:), INTENT(OUT):: PRN       ! net radiation                         (W/m2)
 REAL, DIMENSION(:), INTENT(OUT):: PH        ! sensible heat flux                    (W/m2)
-REAL, DIMENSION(:), INTENT(OUT):: PLE       ! latent heat flux                      (W/m2)
+REAL, DIMENSION(:), INTENT(OUT):: PLE       ! total latent heat flux                (W/m2)
+REAL, DIMENSION(:), INTENT(OUT):: PLEI      ! sublimation latent heat flux          (W/m2)
 REAL, DIMENSION(:), INTENT(OUT):: PGFLUX    ! storage flux                          (W/m2)
 !
 REAL, DIMENSION(:,:), INTENT(OUT):: PSWBD  ! incoming short wave radiation by spectral band (W/m2)
@@ -128,11 +129,11 @@ REAL, DIMENSION(:), INTENT(OUT):: PFMV     ! meridional friction
 !
 INTEGER                      :: ISWB ! number of SW bands
 INTEGER                      :: JSWB ! loop counter on number of SW bands
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGET_WATER',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_SURF_BUDGET_WATER:DIAG_SURF_BUDGET_WATER',0,ZHOOK_HANDLE)
 ISWB = SIZE(PDIR_SW,2)
 ! 
 !* total incoming and outgoing SW
@@ -164,10 +165,12 @@ PH     = PSFTH(:)
 !
 !* latent heat flux
 !
-WHERE (PTRAD<PTICE)
+WHERE (PTRAD<PTT  )
   PLE    = PSFTQ * XLSTT
+  PLEI   = PSFTQ * XLSTT
 ELSEWHERE
   PLE    = PSFTQ * XLVTT
+  PLEI   = 0.0
 END WHERE
 !
 !* storage flux
@@ -179,8 +182,8 @@ PGFLUX = PRN - PH - PLE
 PFMU = PSFZON
 !
 PFMV = PSFMER
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_SURF_BUDGET_WATER:DIAG_SURF_BUDGET_WATER',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGET_WATER',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_SURF_BUDGET_WATER

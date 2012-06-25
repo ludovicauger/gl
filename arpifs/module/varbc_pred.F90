@@ -24,7 +24,7 @@ USE yomct0    , ONLY : LIFSTRAJ
 USE yomobset  , ONLY : MLNSET, NSETOT
 USE yomancs   , ONLY : RMDI, RDEGREES 
 USE yomcst    , ONLY : RG, RPI
-USE yomvar    , ONLY : LREPRO4DVAR
+USE yomvar    , ONLY : LREPRO4DVAR, LTOY42
 USE yomlun    , ONLY : NULOUT
 USE mpl_module, ONLY : MPL_ALLREDUCE
 USE varbc_table, ONLY : NOBGROUP, JPMXNGROUP
@@ -343,19 +343,24 @@ DO ipf = 1, klen
   ! Interpolate geopotential to required levels
   ! (also extrapolates linearly if requested level below the surface,
   ! e.g., for z1000)
-  DO j = 1, SIZE(zplev)
-    ilev = klev
-    DO i = klev-1, 1, -1
-      IF (zp(i) > zplev(j)) THEN
-        ilev = i
-      ELSE
-        EXIT
-      ENDIF
-    ENDDO
-    zw1 = (zlplev(j)-zlp(ilev-1))/(zlp(ilev)-zlp(ilev-1))
-    zw2 = 1.0_JPRB-zw1
-    zzlev(j) = zw1*pzpp5(ipf,ilev) + zw2*pzpp5(ipf,ilev-1)
-  ENDDO
+  IF (.NOT. LTOY42) THEN
+     DO j = 1, SIZE(zplev)
+        ilev = klev
+        DO i = klev-1, 1, -1
+           IF (zp(i) > zplev(j)) THEN
+              ilev = i
+           ELSE
+              EXIT
+           ENDIF
+        ENDDO
+        zw1 = (zlplev(j)-zlp(ilev-1))/(zlp(ilev)-zlp(ilev-1))
+        zw2 = 1.0_JPRB-zw1
+        zzlev(j) = zw1*pzpp5(ipf,ilev) + zw2*pzpp5(ipf,ilev-1)
+     ENDDO
+  ELSE
+     zzlev(1:SIZE(zplev)) = 0.0_JPRB
+  ENDIF
+
 
   zdp(1:klev-1) = zp(2:klev) - zp(1:klev-1)
 

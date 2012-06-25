@@ -84,10 +84,6 @@ SUBROUTINE ACEVOLET (  KIDIA,  KFDIA,  KLON,  KTDIAT, KTDIAN, KLEV,&
 ! -   ARGUMENTS IMPLICITES.
 !     ---------------------
 
-! COMMON/YOMCST /
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY2/
-
 !-----------------------------------------------------------------------
 
 !     Externes.
@@ -99,28 +95,12 @@ SUBROUTINE ACEVOLET (  KIDIA,  KFDIA,  KLON,  KTDIAT, KTDIAN, KLEV,&
 !     Auteur.
 !     -------
 !      1993-02, P. Lacarrere (from PERIDOT-RECHERCHE)
-!              - - - - - - - - - - - - - - - - - - - - - - - - - - -
-!               This cade have been tested by C. Bossuet in
-!               1997/98 using an Eulerian T42 Arpege GCM, then 
-!               improved and tested by P. Marquet with the next 
-!               versions of Arpege GCM (semi-lagrangian, SCM,
-!               EUROCS Shallow convection case, with the use of
-!               the new ideas coming from Meso-NH developments).
-!              - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 !     Modifications.
 !     --------------
-!     (93-> 98, C. Bossuet   : developments in ACEVOLET)
-!      1998-01, C. Bossuet - Integration dans Arpege
-!      1999-01  P. Marquet - Nettoyage des arguments inutiles
-!      1999-01  P. Marquet - PFTKE en flux de 0 a KLEV (->CPTEND)
-!      1999-11  P. Marquet - Nouvelle Production Thermique "humide" ZD3
-!      1999-12  P. Marquet - Pas d'evolution entre KTDIAN et KTDIAT
-!      2000-05  P. Marquet - Nouvelle formulation de la diffusion avec
-!                  -d/dz(Rho*G*Ke*(de/dp)) -> -d/dp(Rho*G*Ke*(de/dz))
 !      2001-01  P. Marquet - Debug : ZDPHI in "low level resolution"
 !      2004-05  P. Marquet - Change KTDIAT into KTDIAN (at the end)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      2007-04  Y. Bouteloup - a debug for ZD2 computations
 !      2009-11  F. Bouyssel - Security value on TKE (ECTMAX)
 !      2009-11  E. Bazile - Use of PDELP for the flux computations

@@ -1,4 +1,4 @@
-SUBROUTINE SUMPFPOS_DEP(LDFPBUF,PLA,PLO,KNUMD)
+SUBROUTINE SUMPFPOS_DEP(LDFPBUF,PLA,PLO,PGM,KNUMD)
 
 !**** *SUMPFPOS_DEP*  - SET UP MESSAGE PASSING FOR FULL-POS
 
@@ -9,7 +9,7 @@ SUBROUTINE SUMPFPOS_DEP(LDFPBUF,PLA,PLO,KNUMD)
 !        departure geometry).
 
 !        Computes the following variables:
-!        RFPLA_DEP,RFPLO_DEP
+!        RFPLA_DEP,RFPLO_DEP,RFPGMS_DEP
 !        NFPRGPL_DEP,NFPRGPLX_DEP,NFPNUMD_DEP
 !        NUMPROCFP_DEP
 
@@ -22,7 +22,7 @@ SUBROUTINE SUMPFPOS_DEP(LDFPBUF,PLA,PLO,KNUMD)
 !         INPUT : 
 !         LDFPBUF      : .FALSE. if model and fullpos buffer have the same 
 !                        characteristics
-!         PLA, PLO     : global latitudes, longitudes
+!         PLA, PLO, PGM: global latitudes, longitudes, map factor
 !         KNUMD        : global domain index
 
 !        IMPLICIT ARGUMENTS
@@ -44,18 +44,16 @@ SUBROUTINE SUMPFPOS_DEP(LDFPBUF,PLA,PLO,KNUMD)
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE* (SUMPFPOS)
-!        K. Yessad (rename into SUMPFPOS_DEP)
+!      RYAD EL KHATIB *METEO-FRANCE* (SUMPFPOS)
+!      K. Yessad (rename into SUMPFPOS_DEP)
+!      Original : 98-10-05 from sufpg
 
 !     MODIFICATIONS.
 !     --------------
-!        Original : 98-10-05 from sufpg
-!        R. El Khatib 99-02-05 Get rid of LMESSP ; KNUMD
-!        D.Dent       00-01-10 test on NPRTRV /= 1
-!        R. El Khatib 00-10-20 map factor distributed unconditionnaly for vertical calculations
-!        R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.Yessad : 27-Feb-2007 Rename into SUMPFPOS_DEP, adapt, clean.
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.Yessad : 27-Feb-2007 Rename into SUMPFPOS_DEP, adapt, clean.
+!      K. Yessad (oct 2010): compute RFPGMS_DEP, multi-linear interpolations.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -63,24 +61,26 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPROC    ,LALLOPR
-USE YOMFPG   , ONLY : RFPLA_DEP,RFPLO_DEP,&
- & NFPRGPL_DEP,NFPRGPLX_DEP,NFPRGPG  ,NFPNUMD_DEP  
+USE YOMFPG   , ONLY : RFPLA_DEP,RFPLO_DEP,RFPGMS_DEP,&
+ & NFPRGPL_DEP,NFPRGPLX_DEP,NFPRGPG  ,NFPNUMD_DEP
 USE YOMFPGIND, ONLY : NFPRGPNUM_DEP,NFPRGPIND_DEP
 USE YOMMP    , ONLY : MYPROC   ,NUMPROCFP_DEP
 USE YOMFPC   , ONLY : LTRACEFP
+USE YOMFPD   , ONLY : RFPMS
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-LOGICAL           ,INTENT(IN)    :: LDFPBUF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLA(NFPRGPG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLO(NFPRGPG) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMD(NFPRGPG) 
+LOGICAL           ,INTENT(IN)    :: LDFPBUF
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLA(NFPRGPG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLO(NFPRGPG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NFPRGPG)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMD(NFPRGPG)
 
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IPL, JJPG, JROC, II, IPLP(NPROC), IROC
+INTEGER(KIND=JPIM) :: IPL, JJPG, II, IPLP(NPROC), IROC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -126,10 +126,6 @@ ELSE
 
   CALL SUPROCFP_DEP(LDFPBUF,PLA,PLO,NUMPROCFP_DEP)
 
-!!DO JROC=1,NPROC
-!!  NFPRGPNUM_DEP(JROC)=COUNT(NUMPROCFP_DEP  ==  JROC)
-!!ENDDO
-
   NFPRGPNUM_DEP=0
   DO II=1,NFPRGPG
     NFPRGPNUM_DEP(NUMPROCFP_DEP(II))=NFPRGPNUM_DEP(NUMPROCFP_DEP(II))+1
@@ -152,23 +148,12 @@ IF (NFPRGPLX_DEP > 0) THEN
       NFPRGPIND_DEP(JJPG,:)=JJPG
     ENDDO
   ELSE
-!!  DO JROC=1,NPROC
-!!    IPL=0
-!!    DO JJPG=1,NFPRGPG
-!!      IF (NUMPROCFP_DEP(JJPG) == JROC) THEN
-!!        IPL=IPL+1
-!!        NFPRGPIND_DEP(IPL,JROC)=JJPG
-!!      ENDIF
-!!    ENDDO
-!!  ENDDO
-
     IPLP(:)=0
     DO JJPG=1,NFPRGPG
       IROC=NUMPROCFP_DEP(JJPG)
       IPLP(IROC)=IPLP(IROC)+1
       NFPRGPIND_DEP(IPLP(IROC),IROC)=JJPG
     ENDDO
-
   ENDIF
 ENDIF
 
@@ -178,12 +163,14 @@ ENDIF
 IF (LDFPBUF) THEN
   ALLOCATE(RFPLA_DEP(NFPRGPL_DEP))
   ALLOCATE(RFPLO_DEP(NFPRGPL_DEP))
+  ALLOCATE(RFPGMS_DEP(NFPRGPL_DEP))
 ENDIF
 ALLOCATE(NFPNUMD_DEP(NFPRGPL_DEP))
 IF (LALLOPR) THEN
   IF (LDFPBUF) THEN
     WRITE(NULOUT,9990) 'RFPLA_DEP   ',SIZE(RFPLA_DEP),SHAPE(RFPLA_DEP)
     WRITE(NULOUT,9990) 'RFPLO_DEP   ',SIZE(RFPLO_DEP),SHAPE(RFPLO_DEP)
+    WRITE(NULOUT,9990) 'RFPGMS_DEP  ',SIZE(RFPGMS_DEP),SHAPE(RFPGMS_DEP)
   ENDIF
   WRITE(NULOUT,9990) 'NFPNUMD_DEP ',SIZE(NFPNUMD_DEP),SHAPE(NFPNUMD_DEP)
 ENDIF
@@ -196,6 +183,11 @@ IF (NFPRGPL_DEP > 0) THEN
       RFPLO_DEP(:)=PLO(:)
     ENDIF
     NFPNUMD_DEP(:)=KNUMD(:)
+    IF (LDFPBUF) THEN
+      DO JJPG=1,NFPRGPG
+        RFPGMS_DEP(JJPG)=RFPMS(NFPNUMD_DEP(JJPG))/PGM(JJPG)
+      ENDDO
+    ENDIF
   ELSE
     ! Actual distribution
     IPL=0
@@ -207,6 +199,9 @@ IF (NFPRGPL_DEP > 0) THEN
           RFPLO_DEP(IPL)=PLO(JJPG)
         ENDIF
         NFPNUMD_DEP(IPL)=KNUMD(JJPG)
+        IF (LDFPBUF) THEN
+          RFPGMS_DEP(IPL)=RFPMS(NFPNUMD_DEP(IPL))/PGM(IPL)
+        ENDIF
       ENDIF
     ENDDO
   ENDIF

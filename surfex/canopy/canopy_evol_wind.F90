@@ -1,12 +1,10 @@
 MODULE MODI_CANOPY_EVOL_WIND
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 INTERFACE
 
       SUBROUTINE CANOPY_EVOL_WIND(KI,KLVL,PTSTEP,KIMPL,PWIND,PK,PDKDDVDZ,        &
-                                  PSFLUX_U,PFORC_U,PDFORC_UDU,PDZ,PDZF,PU,PUW,   &
-                                  PALFA,PBETA                                    )
+                                   PSFLUX_U,PFORC_U,PDFORC_UDU,PDZ,PDZF,PU,PUW,   &
+                                   PALFA,PBETA                                    ) 
 
 INTEGER,                  INTENT(IN)    :: KI        ! number of horizontal points
 INTEGER,                  INTENT(IN)    :: KLVL      ! number of levels in canopy
@@ -43,10 +41,8 @@ END MODULE MODI_CANOPY_EVOL_WIND
 
 !     #########################################
       SUBROUTINE CANOPY_EVOL_WIND(KI,KLVL,PTSTEP,KIMPL,PWIND,PK,PDKDDVDZ,        &
-                                  PSFLUX_U,PFORC_U,PDFORC_UDU,PDZ,PDZF,PU,PUW,   &
-                                  PALFA,PBETA                                    )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                   PSFLUX_U,PFORC_U,PDFORC_UDU,PDZ,PDZF,PU,PUW,   &
+                                   PALFA,PBETA                                    ) 
 !     #########################################
 !
 !!****  *CANOPY_EVOL_WIND* - evolution of wind in canopy 
@@ -82,6 +78,9 @@ END MODULE MODI_CANOPY_EVOL_WIND
 !              ------------
 !
 USE MODI_TRIDIAG_SURF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -132,6 +131,7 @@ REAL, DIMENSION(KI,KLVL)   :: ZDEXTDV  ! derivative of external forcing as a
 REAL, DIMENSION(KI,KLVL)   :: ZU       ! work variable : wind at futur instant 
 !                                       ! (or past at the end of the routine) 
 REAL, DIMENSION(KI)         :: ZDUADT   ! dUa/dt   at forcing level
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
@@ -141,8 +141,7 @@ REAL, DIMENSION(KI)         :: ZDUADT   ! dUa/dt   at forcing level
 !
 !* external forces
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CANOPY_EVOL_WIND',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_CANOPY_EVOL_WIND:CANOPY_EVOL_WIND',0,ZHOOK_HANDLE)
 ZEXT = 0.
 ZDEXTDV = 0.
 !
@@ -236,7 +235,7 @@ ZEXT(:,KLVL) = ZDUADT(:)
 !        ---------------------------------------------------
 !
 CALL TRIDIAG_SURF(PU,ZF,ZDFDDVDZ,ZEXT,ZDEXTDV,PTSTEP, &
-                  PDZF,PDZ,ZU,KIMPL==1,PALFA,PBETA    )
+                   PDZF,PDZ,ZU,KIMPL==1,PALFA,PBETA    ) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -264,8 +263,8 @@ PU(:,:) = ZU(:,:)
 !        ----------------------
 !
 PU(:,:) = MAX(PU,0.)
+IF (LHOOK) CALL DR_HOOK('MODI_CANOPY_EVOL_WIND:CANOPY_EVOL_WIND',1,ZHOOK_HANDLE)
 !
 !----------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('CANOPY_EVOL_WIND',1,ZHOOK_HANDLE)
 END SUBROUTINE CANOPY_EVOL_WIND

@@ -1,7 +1,5 @@
 !     #################################
       MODULE MODI_PREP_GRIB_GRID
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################
 INTERFACE
 SUBROUTINE PREP_GRIB_GRID(HGRIB,KLUOUT,HINMODEL,HGRIDTYPE,TPTIME_GRIB)
@@ -20,8 +18,6 @@ END INTERFACE
 END MODULE MODI_PREP_GRIB_GRID
 !     ##########################################################################
       SUBROUTINE PREP_GRIB_GRID(HGRIB,KLUOUT,HINMODEL,HGRIDTYPE,TPTIME_GRIB)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  *PREP_GRIB_GRID* - reads GRIB grid.
@@ -67,6 +63,9 @@ USE MODD_GRID_GRIB,  ONLY : NNI
 USE MODD_SURF_PAR,   ONLY : XUNDEF, NUNDEF
 USE MODD_CSTS,       ONLY : XPI
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !* 0.1. Declaration of arguments
@@ -95,11 +94,11 @@ INTEGER, DIMENSION(1024)           :: ISEC2         !
 !
 ! Grib Grid definition variables
 INTEGER                            :: JLOOP1        ! Dummy counter
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !---------------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_GRIB_GRID',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_GRIB_GRID:PREP_GRIB_GRID',0,ZHOOK_HANDLE)
 WRITE (KLUOUT,'(A)') ' -- Grib reader started'
 !
 ! Reset the values of grid definition section. These datas are used to avoid computing
@@ -121,18 +120,18 @@ ZSEC2(:) = 0.
 !
 IPAR = 129    ! CEP case  (or perhaps isba variable at Meteo-France)
 CALL READ_GRIB(HGRIB,KLUOUT,IPAR,IRET,              &
-               KSEC1=ISEC1,KSEC2=ISEC2,PSEC2=ZSEC2 )
+                KSEC1=ISEC1,KSEC2=ISEC2,PSEC2=ZSEC2 ) 
 !               KLTYPE=ITYP,KLEV1=ILEV1,KLEV2=ILEV2              )
 IF (IRET /= 0) THEN
   IPAR = 8    ! Arpege case
   CALL READ_GRIB(HGRIB,KLUOUT,IPAR,IRET,              &
-               KSEC1=ISEC1,KSEC2=ISEC2,PSEC2=ZSEC2 )
+                KSEC1=ISEC1,KSEC2=ISEC2,PSEC2=ZSEC2 ) 
 !               KLTYPE=ITYP,KLEV1=ILEV1,KLEV2=ILEV2              )
 END IF
 IF (IRET /= 0) THEN
   IPAR = 6    ! Aladin case
   CALL READ_GRIB(HGRIB,KLUOUT,IPAR,IRET,              &
-               KSEC1=ISEC1,KSEC2=ISEC2,PSEC2=ZSEC2 )
+                KSEC1=ISEC1,KSEC2=ISEC2,PSEC2=ZSEC2 ) 
 !               KLTYPE=ITYP,KLEV1=ILEV1,KLEV2=ILEV2              )
 END IF
 IF (IRET /= 0) THEN
@@ -147,12 +146,12 @@ SELECT CASE (ISEC1(2))
 
   CASE (82,96)
     WRITE (KLUOUT,'(A)') &
-        ' | Grib file from HIRLAM'
+         ' | Grib file from HIRLAM' 
     HINMODEL='HIRLAM'
 
   CASE (98)
     WRITE (KLUOUT,'(A)') &
-        ' | Grib file from European Center for Medium-range Weather Forecast'
+         ' | Grib file from European Center for Medium-range Weather Forecast' 
     HINMODEL='ECMWF '
     
   CASE (85)
@@ -354,8 +353,8 @@ IF ( ISEC1(16)>0 ) THEN
       TPTIME_GRIB%TIME   = TPTIME_GRIB%TIME + ISEC1(16)*60.
   END SELECT
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_GRIB_GRID:PREP_GRIB_GRID',1,ZHOOK_HANDLE)
 
 !
-IF (LHOOK) CALL DR_HOOK('PREP_GRIB_GRID',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_GRIB_GRID
 

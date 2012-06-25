@@ -34,15 +34,14 @@ SUBROUTINE SURDI
 
 !     AUTHOR.
 !     -------
-!        Original  JEAN-JACQUES MORCRETTE  *ECMWF*
-!        Modified   P. Viterbo   99-03-26    Tiling of the land surface
-!        Modified   P. Viterbo   24-05-2004  surf library
+!      Original  JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 88-12-15
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 88-12-15
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        JJMorcrette   2004-10-07 Gas concentrations
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified   P. Viterbo   24-05-2004  surf library
+!      JJMorcrette   2004-10-07 Gas concentrations
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

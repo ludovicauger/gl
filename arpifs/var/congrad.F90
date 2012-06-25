@@ -11,14 +11,13 @@ subroutine CONGRAD (YD_PX,YD_PGRAD,YD_PLANC1,preduc,pkappa,kmaxit,kmaxevecs,&
 
 !   Interface.
 !   ----------
-!      CALL CONGRAD (px,pgrad,planc1,preduc,pkappa,kmaxit,pgolubu_inv,pgolubl_inv,&
-!                  & ldevecs,ldsolve)
+!      CALL CONGRAD (...)
 
 !      Explicit arguments: 
 
-!      Inputs: px           -- guess at the vector which minimizes the cost.
-!              pgrad        -- gradient of then cost function at initial 'px'.
-!              planc1       -- Initial Lanczos vector
+!      Inputs: yd_px        -- guess at the vector which minimizes the cost.
+!              yd_pgrad     -- gradient of then cost function at initial 'px'.
+!              yd_planc1    -- Initial Lanczos vector
 !              preduc       -- required reduction in gradient norm,
 !                              or dfi-per-iteration if ld_info_convergence.
 !              pkappa       -- required precision for eigenvectors.
@@ -32,7 +31,7 @@ subroutine CONGRAD (YD_PX,YD_PGRAD,YD_PLANC1,preduc,pkappa,kmaxit,kmaxevecs,&
 !              ldevecs      -- calculate eigenvectors?
 !              ldsolve      -- Solve the linear equation J"(x-x_0)=planc1.
 !                              To minimize the cost function, set planc1=-grad(J(x_0))
-!              lgolub       -- calculate bounds on d=N-(planc1)'(J'')^-1 planc1
+!              ld_lgolub    -- calculate bounds on d=N-(planc1)'(J'')^-1 planc1
 !                              and S=-(planc1)' log_2[(J'')^-1] planc1 /2 ?
 !              ld_info_convergence -- use information-based convergence
 !                              criterion. Convergence is deemed to have occured
@@ -42,9 +41,9 @@ subroutine CONGRAD (YD_PX,YD_PGRAD,YD_PLANC1,preduc,pkappa,kmaxit,kmaxevecs,&
 !                              solution vector is equal to the degrees of
 !                              freedom for signal.
 !              pzf          -- cost function at initial 'px'
-!      Outputs: px          -- improved guess at the vector which minimizes
+!      Outputs: yd_px       -- improved guess at the vector which minimizes
 !                              the cost.
-!               pgrad       -- estimate of the gradient of the cost function at final 'px'.
+!               yd_pgrad    -- estimate of the gradient of the cost function at final 'px'.
 !               preduc      -- achieved estimated reduction in gradient norm,
 !                              or dfi-per-iteration
 !               pgolubu_inv -- upper bound for: N - (planc1)' (J'')^-1 planc1
@@ -72,29 +71,20 @@ subroutine CONGRAD (YD_PX,YD_PGRAD,YD_PLANC1,preduc,pkappa,kmaxit,kmaxevecs,&
 
 !   Author.
 !   -------
-!       Mike Fisher  *ECMWF*
+!    Mike Fisher  *ECMWF*
+!    Original      94/04/19
 
 !   Modifications.
 !   --------------
-!       Original      94/04/19
-!       M. Fisher:    95/09/20   Reorganized code
-!       M. Fisher:    96/05/16   Orthogonalize every iteration
-!       M. Fisher:    96/08/01   Optionally keep vectors in memory
-!       E. Andersson  96/08/01   Pre-calculated SQRT(SCALP)
-!       M. Fisher:    97/08/05   Change orthogonalization and f90ize
-!       M. Fisher:    97/11/26   USE DISTRIBUTED_VECTORS_MIX
-!       M. Fisher:    99/01/12   Generalized Cross Validation
-!       Y.Tremolet:   02-08-05   Use control_vectors.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        M.Fisher     17-Mar-2004 Optimizations (OpenMP and loop unrolling)
-!        M.Fisher     04-Mar-2005 Added L_CHECK_GRADIENT
-!        Y.Tremolet   22-Feb-2008 Added YDCGLWK,pwork as arguments
-!        D.Dee        04-Mar-2008 Added VarBC gradient diagnostics
-!       R. El Khatib  19-Sep-2007 Add a missing PARALLEL directive for OMP
-!        C.Loo       21-Apr-2010 Quadratic cost function printed every iteration
-
-
+!    Y.Tremolet:   02-08-05   Use control_vectors.
+!    M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!    M.Fisher     17-Mar-2004 Optimizations (OpenMP and loop unrolling)
+!    M.Fisher     04-Mar-2005 Added L_CHECK_GRADIENT
+!    Y.Tremolet   22-Feb-2008 Added YDCGLWK,pwork as arguments
+!    D.Dee        04-Mar-2008 Added VarBC gradient diagnostics
+!    R. El Khatib  19-Sep-2007 Add a missing PARALLEL directive for OMP
+!    C.Loo       21-Apr-2010 Quadratic cost function printed every iteration
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -157,7 +147,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrevecs.intfb.h"
 #include "write_ctlvec_grib.intfb.h"
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CONGRAD',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
+
 write (NULOUT,*) '---- Lanczos Solver ----'
 
 idprob = YD_PX%nsizeg

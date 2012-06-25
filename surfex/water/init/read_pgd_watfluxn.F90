@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_READ_PGD_WATFLUX_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_PGD_WATFLUX_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_READ_PGD_WATFLUX_n
 !
 !     #########################################
       SUBROUTINE READ_PGD_WATFLUX_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *READ_PGD_WATFLUX_n* - read WATFLUX physiographic fields
@@ -61,6 +57,9 @@ USE MODI_READ_SURF
 USE MODI_READ_GRID
 USE MODI_READ_LCOVER
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -77,12 +76,12 @@ CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !
 !
 INTEGER :: JCOVER  ! loop counter on cover types
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !* 1D physical dimension
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_PGD_WATFLUX_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_WATFLUX_N:READ_PGD_WATFLUX_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_WATER'
 CALL GET_TYPE_DIM_n('WATER ',NDIM)
 !
@@ -120,10 +119,10 @@ ALLOCATE(XLAT      (NDIM))
 ALLOCATE(XLON      (NDIM))
 ALLOCATE(XMESH_SIZE(NDIM))
 CALL READ_GRID(HPROGRAM,CGRID,XGRID_PAR,XLAT,XLON,XMESH_SIZE,IRESP)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_WATFLUX_N:READ_PGD_WATFLUX_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_PGD_WATFLUX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PGD_WATFLUX_n
 
 

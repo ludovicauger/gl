@@ -1,14 +1,12 @@
 !     ########################
       MODULE MODI_SOIL_TEMP_ARP
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 !
 !
 INTERFACE
 !
 !
-      SUBROUTINE SOIL_TEMP_ARP(PTSTEP,PA,PB,PC,PGAMMAT,PTDEEP,PTG)
+      SUBROUTINE SOIL_TEMP_ARP(PTSTEP,PA,PB,PC,PGAMMAT,PTDEEP,PSODELX,PTG)
 !
 !
 !*      0.1    declarations of arguments
@@ -27,6 +25,7 @@ REAL, DIMENSION(:), INTENT(IN)     :: PTDEEP, PGAMMAT
 !                                                this can be prescribed in units of 
 !                                                (1/days): associated time scale with
 !                                                PTDEEP.
+REAL, DIMENSION(:), INTENT (IN)     ::  PSODELX   ! Pulsation for each layer (Only used if LTEMP_ARP=True)
 !
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PTG
 !                                      PTG    = soil temperature (K)
@@ -41,9 +40,7 @@ END INTERFACE
 !
 END MODULE MODI_SOIL_TEMP_ARP
 !     ############################################################
-      SUBROUTINE SOIL_TEMP_ARP(PTSTEP,PA,PB,PC,PGAMMAT,PTDEEP,PTG)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      SUBROUTINE SOIL_TEMP_ARP(PTSTEP,PA,PB,PC,PGAMMAT,PTDEEP,PSODELX,PTG)
 !     ############################################################
 !
 !!****  *SOIL_TEMP_ARP*  
@@ -81,7 +78,6 @@ END MODULE MODI_SOIL_TEMP_ARP
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
 !!
-!!    USE MODD_ISBA_n
 !!    USE MODD_SURF_PAR
 !!    USE MODI_TRIDIAG_GROUND
 !!      
@@ -105,9 +101,10 @@ USE MODD_CSTS,       ONLY : XPI, XDAY
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
-USE MODD_ISBA_n,     ONLY : XSODELX
-!
 USE MODI_TRIDIAG_GROUND
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -126,6 +123,7 @@ REAL, DIMENSION(:), INTENT(IN)     :: PTDEEP, PGAMMAT
 !                                                this can be prescribed in units of 
 !                                                (1/days): associated time scale with
 !                                                PTDEEP.
+REAL, DIMENSION(:), INTENT (IN)     ::  PSODELX   ! Pulsation for each layer (Only used if LTEMP_ARP=True)
 !
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PTG
 !                                      PTG    = soil temperature (K)
@@ -138,14 +136,14 @@ INTEGER                             :: JJ ! Loop counter
 INTEGER                             :: INI, INLVLD ! Number of points and grid layers
 !
 REAL, DIMENSION(:,:),ALLOCATABLE    :: ZTGM, ZFRCV, ZAMTRX, ZBMTRX,     &
-                                       ZCMTRX, ZLAMBDA, ZALPHA
+                                        ZCMTRX, ZLAMBDA, ZALPHA 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 ! Initialize local variables:
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SOIL_TEMP_ARP',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_SOIL_TEMP_ARP:SOIL_TEMP_ARP',0,ZHOOK_HANDLE)
 INI    = SIZE(PTG(:,:),1)
 INLVLD = SIZE(PTG(:,:),2)
 !
@@ -172,18 +170,18 @@ ZLAMBDA(:,:)   = 0.0
 !
 !
 DO JJ=1,INLVLD-1
-   ZALPHA (:,JJ) = XSODELX(JJ)*XDAY/(PTSTEP*XSODELX(1)*2.0*XPI)
-   ZLAMBDA(:,JJ) = 1.0/(XSODELX(1)*(XSODELX(JJ)+XSODELX(JJ+1)))
+   ZALPHA (:,JJ) = PSODELX(JJ)*XDAY/(PTSTEP*PSODELX(1)*2.0*XPI)
+   ZLAMBDA(:,JJ) = 1.0/(PSODELX(1)*(PSODELX(JJ)+PSODELX(JJ+1)))
 ENDDO
-ZALPHA(:,INLVLD) = XSODELX(INLVLD)*XDAY/(PTSTEP*XSODELX(1)*2.0*XPI)
+ZALPHA(:,INLVLD) = PSODELX(INLVLD)*XDAY/(PTSTEP*PSODELX(1)*2.0*XPI)
 !
 !-------------------------------------------------------------------------------
 !
 ! Upper BC
 !
 ZAMTRX(:,1) =  0.0
-ZBMTRX(:,1) =  PA(:)+(2.0*XPI/XDAY)*(1.0/(XSODELX(1)*(XSODELX(1)+XSODELX(2)))-1.0)
-ZCMTRX(:,1) = -2.0*XPI/(XDAY*XSODELX(1)*(XSODELX(1)+XSODELX(2)))
+ZBMTRX(:,1) =  PA(:)+(2.0*XPI/XDAY)*(1.0/(PSODELX(1)*(PSODELX(1)+PSODELX(2)))-1.0)
+ZCMTRX(:,1) = -2.0*XPI/(XDAY*PSODELX(1)*(PSODELX(1)+PSODELX(2)))
 ZFRCV (:,1) =  PB(:)*ZTGM(:,1)+PC(:)-2.0*XPI*ZTGM(:,2)/XDAY
 !
 !
@@ -231,9 +229,9 @@ DEALLOCATE(ZBMTRX )
 DEALLOCATE(ZCMTRX )
 DEALLOCATE(ZALPHA )
 DEALLOCATE(ZLAMBDA)
+IF (LHOOK) CALL DR_HOOK('MODI_SOIL_TEMP_ARP:SOIL_TEMP_ARP',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('SOIL_TEMP_ARP',1,ZHOOK_HANDLE)
 END SUBROUTINE SOIL_TEMP_ARP
 

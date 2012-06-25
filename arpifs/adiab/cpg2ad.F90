@@ -86,50 +86,17 @@ USE YOMGMV  , ONLY : NDIMGMV,NDIMGMVS
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 88-02-04
 
 !     Modifications.
 !     --------------
-!        Original : 88-02-04
-!        Modified by F. Rabier : 91-07-14
-!        Modified by JN Thepaut: 92-03-17 (IO scheme)
-!        Modified by D.Dent    : 92-06-25   Remove event logic
-!        Modified by V.Ducrocq : 92-07-08 (new curvature term)
-!        Modified by L.Labbe   : 93-04-15 (orography as trajectory and
-!                                          control variable)
-!        Modified MAR 1994 by K. YESSAD: semi-implicit computations
-!                   with not reduced divergence + harmonisation of
-!                   notations between eulerian and semi-lag computations
-!                   + correction of bugs.
-!        Modified 95-03-01 by M.Hamrud (F90 re-write)
-!        Modified (OCT 1995) by K. YESSAD: redimensioning of Z(X)NLT9 for
-!           2TL SL scheme.
-!        Modified 96-04-04 by L.Isaksen (Adapted for Message Passing)
-!        Modified 98-01-14 by E.Holm (ozone in calls to SC2RDT9/WRT9 
-!                                   and GPTF1AD/2AD)
-!        Modified 98-03-04 by C. Temperton (calling sequence changed to
-!                                         match that of CPG2TL)
-!        Modified 98-07-29 by C. Temperton (LIMPF option added).
-!        Modified 98-08-05 by K. YESSAD and C. TEMPERTON: cleanings.
-!          - change NFLEVG into "1"
-!          - add missing dummy arguments in CALL SC2WRT9/SC2RDT9.
-!          - Use PTRSLB1 and PTRSLB2 pointers.
-!          - Correction of false comments.
-!          - additional cleanings consistent to the CPG2 and CPG2TL ones.
-!        Modified 98-12-29 by C. Temperton (adjoint of semi-Lagrangian)
-!        Modified 99-03-30 by C. Temperton (bugfix for adjoint of s-L)
-!        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
-!        Modified 99-06-15 by C. Temperton (bugfix in map factor scaling)
-!        Modified 99-08-16 by C. Temperton (removed redundant RKROMA)
-!        Modified 99-10-13 by C. Temperton (removed redundant POROG5 arrays)
-!        Modified 99-11-19 by C. Temperton (bugfix, NSLB2 -> KSLB2)
-!        Modified 00-03-06 by C. Temperton (more bugfixes, following CPGAD)
-!        Modified 01-07-11 by K. YESSAD: relaxation of thin layer hyp for SL2TL.
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        Modified 03-2002  J.Vivoda  interface to SC2...9 routines
-!        Modified 02-09-30 by P. Smolikova (iterface to SC2...9 for d4 in NH)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!      Modified 01-07-11 by K. YESSAD: relaxation of thin layer hyp for SL2TL.
+!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!      Modified 03-2002  J.Vivoda  interface to SC2...9 routines
+!      Modified 02-09-30 by P. Smolikova (iterface to SC2...9 for d4 in NH)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

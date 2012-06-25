@@ -28,36 +28,24 @@ SUBROUTINE SUELLO
 
 !     Author.
 !     -------
-!        Sylvie Malardel and Andras Horanyi *COMPAS/GMAP MICECO*
+!      Sylvie Malardel and Andras Horanyi *COMPAS/GMAP MICECO*
+!      Original : 92-02-24
 
 !     Modifications.
 !     --------------
-!        Original : 92-02-24
-!        V. Ducrocq (92-07-06) allocate memory for coupling variables
-!        I. Ihasz   (92-11-12)
-!        R. Bubnova (95-02-04) NH variables and cleaning
-!        Modified : 95-05-31  F90-LD
-!        Modified : 96-02-01  A. Horanyi NESM0 for the reordering of spectral
-!                                        arrays
-!        Modified : 96-06-03 L.D. : ->AL06
-!        Modified : 97-06-20 P. Le Moigne : cleaning multitasking setup
-!        Modified : 97-11-10 A. Horanyi: allocation of MVALUE array
-!        Modified : 98-11-21 R. El Khatib remove NCPL2MG, NCPL4MG ;
-!                      set NCPLM, NCPL2M, NCPL4M, NPME as global adresses
-!        Modified : 98-04-01 R. El Khatib replace SPUFP, SPBFP by SPUB, SPVB
-!        Modified : 98-12-11 C.Fischer allocate NESPZERO for yemecain
-!        Modified : 01-03-14 M.Szczech Phasing ->AL15 ( + no more lmessp)
-!        Modified : 01-03-15 M. Szczech allocate RDIO3E (ozone) for yomdim 
-!        Modified : 02-04-09 A. Bogatchev cleaning of NFFTCR
-!        R. El Khatib : 01-12-06 Cleaning sm variables
-!        A. Bogatchev : 03-04-16 Cleaning of NFPXLEV
-!        C. Fischer:03-04-07 Modified dimensioning for nespzero (control_vector)
-!        C. Fischer:03-09-30 moved spa1 from suello to sualspa
-!        C. Moussy :03-10-15 removed NG3D3, NG2D3 
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        F. Vana and K. YESSAD: diffusion for SLHD + cleanings.
-!        K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
-!        K. Yessad (Jan 2010): remove useless variables.
+!      Modified : 01-03-14 M.Szczech Phasing ->AL15 ( + no more lmessp)
+!      Modified : 01-03-15 M. Szczech allocate RDIO3E (ozone) for yomdim 
+!      Modified : 02-04-09 A. Bogatchev cleaning of NFFTCR
+!      R. El Khatib : 01-12-06 Cleaning sm variables
+!      A. Bogatchev : 03-04-16 Cleaning of NFPXLEV
+!      C. Fischer:03-04-07 Modified dimensioning for nespzero (control_vector)
+!      C. Fischer:03-09-30 moved spa1 from suello to sualspa
+!      C. Moussy :03-10-15 removed NG3D3, NG2D3 
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      F. Vana and K. YESSAD: diffusion for SLHD + cleanings.
+!      K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
+!      K. Yessad (Jan 2010): remove useless variables.
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -66,13 +54,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LRUBC
 USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NSPEC2G  
-USE YEMDIM   , ONLY : NSECPLG  ,NGALFU   ,NGALEF
+USE YEMDIM   , ONLY : NSECPLG
 USE YEMDYN   , ONLY : XKCOEF  
 USE YEMLAP   , ONLY : NCPL2M   ,NCPL4M   ,&
  & NCPLM    ,NCPL2N   ,NCPL4N   ,NCPLN    ,RLEPDIN  ,&
  & RLEPINN  ,RLEPDIM  ,RLEPINM  ,NESM0    ,&
  & NESM0G   ,NPME     ,NPNE     ,MVALUE   ,NESPZERO  
-USE YEMBICU  , ONLY : REPA     ,NFALFA   ,NEAL     ,NNAL     ,NMAL
 
 !     ------------------------------------------------------------------
 
@@ -130,19 +117,6 @@ IF(LRUBC) THEN
   ALLOCATE(XKCOEF (NSECPLG))
   WRITE(NULOUT,9990) 'XKCOEF   ',SIZE(XKCOEF   ),SHAPE(XKCOEF   )
 ENDIF
-
-!*       1.3   Relaxation - YEMBICU
-
-ALLOCATE(NFALFA(NGALFU))
-WRITE(NULOUT,9990) 'NFALFA   ',SIZE(NFALFA   ),SHAPE(NFALFA   )
-ALLOCATE(NEAL   (NGALEF))
-WRITE(NULOUT,9990) 'NEAL     ',SIZE(NEAL     ),SHAPE(NEAL     )
-ALLOCATE(NNAL   (NGALEF))
-WRITE(NULOUT,9990) 'NNAL     ',SIZE(NNAL     ),SHAPE(NNAL     )
-ALLOCATE(NMAL   (NGALEF))
-WRITE(NULOUT,9990) 'NMAL     ',SIZE(NMAL     ),SHAPE(NMAL     )
-ALLOCATE(REPA   (NGALEF))
-WRITE(NULOUT,9990) 'REPA     ',SIZE(REPA     ),SHAPE(REPA     )
 
 !     ------------------------------------------------------------------
 

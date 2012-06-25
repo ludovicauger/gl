@@ -10,7 +10,7 @@ subroutine estsiga (cdtype)
 !   Interface.
 !   ----------
 
-!      CALL ESTSIGA (CDTYPE)
+!      CALL ESTSIGA (...)
 !      CHARACTER*2 CDTYPE
 
 !          CDTYPE == 'an'   ==> calculate analysis errors
@@ -26,15 +26,13 @@ subroutine estsiga (cdtype)
 
 !   Author.
 !   -------
-!      Mike Fisher *ECMWF*
+!    Mike Fisher *ECMWF*
+!    Original   97-02-24
 
 !   Modifications.
 !   --------------
-!      Original   97-02-24
-!     E. Andersson 98-06-22 : Radiance and tcw Bg errors.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-
+!    M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -56,7 +54,6 @@ USE YOM_YGFL   , ONLY : JPGHG, JPGRG
 
 IMPLICIT NONE
 
-! * PARAMETER INTEGER SCALARS:
 CHARACTER(LEN=2)  ,INTENT(IN)    :: CDTYPE 
 INTEGER(KIND=JPIM), PARAMETER :: JPVARS=8+JPGHG+JPGRG+JPAEROCV
 

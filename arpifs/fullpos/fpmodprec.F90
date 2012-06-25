@@ -40,36 +40,19 @@ SUBROUTINE FPMODPREC(KGP,YD_PGPBUF,KFLDPTP)
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 96-08-06
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 96-08-06
-!        K. YESSAD (APRIL 1997): parallelisation of FULL-POS.
-!        R. El Khatib 98-01-12 : Fullpos Aladin DM
-!        R. El Khatib 98-02-06 : Several changes.
-!        K. YESSAD (JAN 1998): merge of some FULL-POS and SL routines
-!          relative to the halo.
-!          - call to FPEXTPOL replaced by call to SLEXTPOL.
-!          - call to FPREAD+FPWRIT replaced by call to SLCOMM.
-!          - call to FPADD3P replaced by a simple memory transfer.
-!        R. El Khatib 98-07-24 : enable LSPLIT=.TRUE.
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - INIPEX looses one argument.
-!         - for SM INCR is now zero: of course ZREAL does not contain any
-!           polar value and non polar values are stored in the elements
-!           1 to NGPTOTG.
-!        R. El Khatib 98-12-15 : cleanups
-!    R. El Khatib : 99-12-28 remove poles rows
-!    R. El Khatib : 00-11-03 Optional communications in extgpf
-!    G.Mozdzynski : 02-10-01 support for radiation on-demand comms
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!   R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
-!   R. El Khatib  17-Oct-2008 bf for ALADIN fullpos with equal distribution
+!      G.Mozdzynski : 02-10-01 support for radiation on-demand comms
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
+!      R. El Khatib  17-Oct-2008 bf for ALADIN fullpos with equal distribution
 !                             of C+I+E (RDISTR_E=1.)
-!   K. Yessad Dec 2008: merge SLCOMM+SLCOMM1 -> SLCOMM.
-!   K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
+!      K. Yessad Dec 2008: merge SLCOMM+SLCOMM1 -> SLCOMM.
+!      K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
 !      E. Sevault 18-May-2009 : SX9 compiler workaround : optimisations
 !            "outerunroll" and "outerstrip" manually switched off to prevent
 !            unexpected numerical variations. Note that this workaround may

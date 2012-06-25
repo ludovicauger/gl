@@ -51,14 +51,12 @@ SUBROUTINE TRVTOH(KCPEC2,KCPEC2V,KPTRCV,KVMOD,KVMODPP,KUMVMO,&
 
 !     Author.
 !     -------
-!        MPP Group *ECMWF*
+!      MPP Group *ECMWF*
+!      Original: 95-10-01 
 
 !     Modifications.
 !     --------------
-!        Original: 95-10-01 
-!        L. Isaksen : 96-05-05 More flexible vertical mode handling
-!        D.Dent     : 00-09-01  MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

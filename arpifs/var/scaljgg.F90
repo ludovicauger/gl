@@ -29,20 +29,13 @@ SUBROUTINE SCALJGG
 
 !     AUTHOR.
 !     -------
-
-!        W. HECKLEY    *ECMWF*
-
+!      W. HECKLEY    *ECMWF*   91-02-01
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 91-02-01
-!        Modified : 91-10-15 Bill Heckley and Mats Hamrud ECMWF
-!                            Use of MIOLIB for IO on forecast error files
-!        MODIFIED W. HECKLEY 92-09-22 provision for NCNTVAR=3
-!        MODIFIED M. Hamrud  95-12-15 remove  NCNTVAR=3,cleaning
-!        Modified E. Holm    01-09-14 Move normalization to STEPOTL
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      Modified E. Holm    01-09-14 Move normalization to STEPOTL
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM,    JPRB

@@ -1,9 +1,10 @@
 !     #####################
 MODULE MODE_READ_GRIB
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################
 !-------------------------------------------------------------------
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 CONTAINS
 !-------------------------------------------------------------------
 !     ####################
@@ -23,9 +24,9 @@ INTEGER                           :: IRET      ! return code
 INTEGER                           :: ILEV      ! level
 INTEGER                           :: ILTYPE    ! leveltype
 REAL, DIMENSION(:), POINTER       :: ZFIELD    ! field read
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_LAND_MASK',0,ZHOOK_HANDLE)
 WRITE (KLUOUT,'(A)') ' | Reading land mask from ',HINMODEL
 SELECT CASE (HINMODEL)
@@ -51,8 +52,8 @@ ELSEWHERE
   PMASK = 0.
 END WHERE
 DEALLOCATE (ZFIELD)
-!
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_LAND_MASK',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE READ_GRIB_LAND_MASK
 !-------------------------------------------------------------------
 !     ############################
@@ -73,11 +74,11 @@ REAL, DIMENSION(:), POINTER       :: PFIELD    !
 INTEGER                           :: IRET      ! return code
 REAL, DIMENSION(:), POINTER       :: ZFIELD    ! field read
 REAL, DIMENSION(:), POINTER       :: ZMASK     ! land mask
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------
 !
 !* Read orography
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_ZS_LAND',0,ZHOOK_HANDLE)
 WRITE (KLUOUT,'(A)') ' | Reading orography from ',HINMODEL
 SELECT CASE (HINMODEL)
@@ -107,8 +108,8 @@ WHERE (ZMASK(:)==1.) PFIELD = ZFIELD
 !
 DEALLOCATE (ZFIELD)
 DEALLOCATE (ZMASK)
-!
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_ZS_LAND',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE READ_GRIB_ZS_LAND
 !-------------------------------------------------------------------
 !     ############################
@@ -129,11 +130,11 @@ REAL, DIMENSION(:), POINTER       :: PFIELD    !
 INTEGER                           :: IRET      ! return code
 REAL, DIMENSION(:), POINTER       :: ZFIELD    ! field read
 REAL, DIMENSION(:), POINTER       :: ZMASK     ! land mask
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------
 !
 !* Read orography
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_ZS_SEA',0,ZHOOK_HANDLE)
 WRITE (KLUOUT,'(A)') ' | Reading orography'
 SELECT CASE (HINMODEL)
@@ -162,8 +163,8 @@ WHERE (ZMASK(:)==0.) PFIELD = ZFIELD
 !
 DEALLOCATE (ZFIELD)
 DEALLOCATE (ZMASK)
-!
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_ZS_SEA',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE READ_GRIB_ZS_SEA
 !
 !-------------------------------------------------------------------
@@ -186,11 +187,11 @@ INTEGER                           :: ILEV1     ! level definition
 INTEGER                           :: IRET      ! return code
 REAL, DIMENSION(:), POINTER       :: ZFIELD    ! field read
 REAL, DIMENSION(:), POINTER       :: ZMASK     ! land mask
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------
 !
 !* Read surface temperature
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_TS',0,ZHOOK_HANDLE)
 WRITE (KLUOUT,'(A)') ' | Reading surface temperature'
 SELECT CASE (HINMODEL)
@@ -233,8 +234,8 @@ WHERE (ZMASK(:)==1.) PFIELD = ZFIELD
 !
 DEALLOCATE (ZFIELD)
 DEALLOCATE (ZMASK)
-!
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_TS',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE READ_GRIB_TS
 !
 !-------------------------------------------------------------------
@@ -257,11 +258,11 @@ INTEGER                           :: ILEV1     ! level definition
 INTEGER                           :: IRET      ! return code
 REAL, DIMENSION(:), POINTER       :: ZFIELD    ! field read
 REAL, DIMENSION(:), POINTER       :: ZMASK     ! land mask
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------
 !
 !* Read surface temperature
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_SST',0,ZHOOK_HANDLE)
 WRITE (KLUOUT,'(A)') ' | Reading surface temperature'
 SELECT CASE (HINMODEL)
@@ -302,8 +303,8 @@ WHERE (ZMASK(:)==0.) PFIELD = ZFIELD
 !
 DEALLOCATE (ZFIELD)
 DEALLOCATE (ZMASK)
-!
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_SST',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE READ_GRIB_SST
 !
 !-------------------------------------------------------------------
@@ -325,11 +326,11 @@ INTEGER                           :: ILTYPE    ! type of level (Grib code table 
 INTEGER                           :: IRET      ! return code
 REAL, DIMENSION(:), POINTER       :: ZFIELD    ! field read
 REAL, DIMENSION(:), POINTER       :: ZMASK     ! land mask
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------
 !
 !* Read surface temperature
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_T2',0,ZHOOK_HANDLE)
 WRITE (KLUOUT,'(A)') ' | Reading deep soil temperature'
 SELECT CASE (HINMODEL)
@@ -358,8 +359,8 @@ WHERE (ZMASK(:)==1.) PFIELD = ZFIELD
 !
 DEALLOCATE (ZFIELD)
 DEALLOCATE (ZMASK)
-!
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_T2',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE READ_GRIB_T2
 !
 !
@@ -430,10 +431,10 @@ REAL                              :: ZWWILT     ! ECMWF wilting point
 REAL                              :: ZWFC       ! ECMWF field capacity
 REAL                              :: ZWSAT      ! ECMWF saturation
 INTEGER                           :: JL         ! loop counter on layers
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !--------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_WG_HIRLAM',0,ZHOOK_HANDLE)
 WRITE  (KLUOUT,'(A)') ' | Reading soil moisture'
 WRITE  (KLUOUT,'(A)') ' | WARNING READING LOW VEGETATION TILE (NR 4) ONLY'
@@ -545,10 +546,10 @@ DO JL=1,SIZE(PFIELD,2)
   WHERE (ZMASK(:)/=1.) PFIELD(:,JL) = XUNDEF
 END DO
 DEALLOCATE (ZMASK)
+IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_WG_HIRLAM',1,ZHOOK_HANDLE)
 !
 !--------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_WG_HIRLAM',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIB_WG_HIRLAM
 !
 !
@@ -625,10 +626,10 @@ REAL,    DIMENSION(:), ALLOCATABLE:: ZWFC       ! ECMWF field capacity
 REAL                              :: ZWSAT      ! ECMWF saturation
 INTEGER                           :: JL         ! loop counter on layers
 INTEGER                           :: ISLT=6     ! number of soil types
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !--------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_WG_ECMWF',0,ZHOOK_HANDLE)
 WRITE  (KLUOUT,'(A)') ' | Reading soil moisture'
 !
@@ -930,10 +931,10 @@ DO JL=1,SIZE(PFIELD,2)
   WHERE (ZMASK(:)/=1.) PFIELD(:,JL) = XUNDEF
 END DO
 DEALLOCATE (ZMASK)
+IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_WG_ECMWF',1,ZHOOK_HANDLE)
 !
 !--------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_WG_ECMWF',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIB_WG_ECMWF
 !
 !-------------------------------------------------------------------
@@ -1002,13 +1003,13 @@ REAL,  DIMENSION(:),   ALLOCATABLE:: ZWWILT     ! wilting point
 REAL,  DIMENSION(:),   ALLOCATABLE:: ZWFC       ! field capacity
 REAL,  DIMENSION(:),   ALLOCATABLE:: ZWSAT      ! saturation
 INTEGER                           :: JL         ! layer loop counter
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 ! 1.  Search and read clay fraction if available
 !     ------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_WG_METEO_FRANCE',0,ZHOOK_HANDLE)
 ILTYPE  = -1
 ILEV1 = -1
@@ -1185,10 +1186,10 @@ DO JL=1,SIZE(PFIELD,2)
   WHERE (ZMASK(:)/=1.) PFIELD(:,JL) = XUNDEF
 END DO
 DEALLOCATE (ZMASK)
+IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_WG_METEO_FRANCE',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_WG_METEO_FRANCE',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIB_WG_METEO_FRANCE
 !
 !-------------------------------------------------------------------
@@ -1211,6 +1212,7 @@ CHARACTER(LEN=*),     INTENT(IN)    :: HGRIB     ! Grib file name
 INTEGER,              INTENT(IN)    :: KLUOUT    ! logical unit of output listing
 REAL, DIMENSION(:,:), POINTER       :: PFIELD    ! field to initialize
 REAL, DIMENSION(:,:), POINTER       :: PD        ! thickness of each layer
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !* local variables
@@ -1219,7 +1221,6 @@ REAL, DIMENSION(:,:), POINTER       :: PD        ! thickness of each layer
 !--------------------------------------------------------------------------------
 !
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_WGI_ECMWF',0,ZHOOK_HANDLE)
 ALLOCATE (PFIELD(NNI,2))
 ALLOCATE (PD    (NNI,2))
@@ -1227,10 +1228,10 @@ PFIELD(:,:) = 0.
 !
 PD    (:,1) = 0.
 PD    (:,2) = 1.
+IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_WGI_ECMWF',1,ZHOOK_HANDLE)
 !
 !--------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_WGI_ECMWF',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIB_WGI_ECMWF
 !
 !-------------------------------------------------------------------
@@ -1251,6 +1252,7 @@ CHARACTER(LEN=*),     INTENT(IN)    :: HGRIB     ! Grib file name
 INTEGER,              INTENT(IN)    :: KLUOUT    ! logical unit of output listing
 REAL, DIMENSION(:,:), POINTER       :: PFIELD    ! field to initialize
 REAL, DIMENSION(:,:), POINTER       :: PD        ! thickness of each layer
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !* local variables
@@ -1259,7 +1261,6 @@ REAL, DIMENSION(:,:), POINTER       :: PD        ! thickness of each layer
 !--------------------------------------------------------------------------------
 !
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_WGI_HIRLAM',0,ZHOOK_HANDLE)
 ALLOCATE (PFIELD(NNI,2))
 ALLOCATE (PD    (NNI,2))
@@ -1267,10 +1268,10 @@ PFIELD(:,:) = 0.
 !
 PD    (:,1) = 0.
 PD    (:,2) = 1.
+IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_WGI_HIRLAM',1,ZHOOK_HANDLE)
 !
 !--------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_WGI_HIRLAM',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIB_WGI_HIRLAM
 !
 !---------------------------------------------------------------------------------------
@@ -1338,13 +1339,13 @@ REAL,  DIMENSION(:),   ALLOCATABLE:: ZWWILT     ! wilting point
 REAL,  DIMENSION(:),   ALLOCATABLE:: ZWFC       ! field capacity
 REAL,  DIMENSION(:),   ALLOCATABLE:: ZWSAT      ! saturation
 INTEGER                           :: JL         ! layer loop counter
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 ! 1.  Search and read clay fraction if available
 !     ------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_WGI_METEO_FRANCE',0,ZHOOK_HANDLE)
 ILTYPE  = -1
 ILEV1 = -1
@@ -1525,10 +1526,10 @@ DO JL=1,SIZE(PFIELD,2)
   WHERE (ZMASK(:)/=1.) PFIELD(:,JL) = XUNDEF
 END DO
 DEALLOCATE (ZMASK)
+IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_WGI_METEO_FRANCE',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_WGI_METEO_FRANCE',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIB_WGI_METEO_FRANCE
 !
 !-------------------------------------------------------------------
@@ -1568,10 +1569,10 @@ REAL,    DIMENSION(:), POINTER    :: ZFIELD    ! field to read
 REAL,    DIMENSION(:), POINTER    :: ZMASK     ! land mask
 REAL,  DIMENSION(:,:), ALLOCATABLE:: ZTG       ! profile of soil temperature
 INTEGER                           :: JL         ! layer loop counter
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !--------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_TG_ECMWF',0,ZHOOK_HANDLE)
 WRITE  (KLUOUT,'(A)') ' | Reading soil temperature'
 !
@@ -1636,10 +1637,10 @@ DO JL=1,SIZE(PFIELD,2)
   WHERE (ZMASK(:)/=1.) PFIELD(:,JL) = XUNDEF
 END DO
 DEALLOCATE (ZMASK)
+IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_TG_ECMWF',1,ZHOOK_HANDLE)
 !
 !--------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_TG_ECMWF',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIB_TG_ECMWF
 !-------------------------------------------------------------------
 !---------------------------------------------------------------------------------------
@@ -1677,10 +1678,10 @@ REAL,    DIMENSION(:), POINTER    :: ZFIELD    ! field to read
 REAL,    DIMENSION(:), POINTER    :: ZMASK     ! land mask
 REAL,  DIMENSION(:,:), ALLOCATABLE:: ZTG       ! profile of soil temperature
 INTEGER                           :: JL         ! layer loop counter
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !--------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_TG_HIRLAM',0,ZHOOK_HANDLE)
 WRITE  (KLUOUT,'(A)') ' | Reading soil temperature'
 !
@@ -1748,10 +1749,10 @@ DO JL=1,SIZE(PFIELD,2)
   WHERE (ZMASK(:)/=1.) PFIELD(:,JL) = XUNDEF
 END DO
 DEALLOCATE (ZMASK)
+IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_TG_HIRLAM',1,ZHOOK_HANDLE)
 !
 !--------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_TG_HIRLAM',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIB_TG_HIRLAM
 !-------------------------------------------------------------------
 
@@ -1790,10 +1791,10 @@ REAL,    DIMENSION(:), POINTER    :: ZFIELD    ! field to read
 REAL,    DIMENSION(:), POINTER    :: ZMASK     ! land mask
 REAL,  DIMENSION(:,:), ALLOCATABLE:: ZTG       ! profile of soil temperature
 INTEGER                           :: JL         ! layer loop counter
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !--------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_TG_METEO_FRANCE',0,ZHOOK_HANDLE)
 WRITE  (KLUOUT,'(A)') ' | Reading soil temperature'
 !
@@ -1846,10 +1847,10 @@ DO JL=1,SIZE(PFIELD,2)
   WHERE (ZMASK(:)/=1.) PFIELD(:,JL) = XUNDEF
 END DO
 DEALLOCATE (ZMASK)
+IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_TG_METEO_FRANCE',1,ZHOOK_HANDLE)
 !
 !--------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_TG_METEO_FRANCE',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIB_TG_METEO_FRANCE
 !-------------------------------------------------------------------
 !---------------------------------------------------------------------------------------
@@ -1885,11 +1886,11 @@ INTEGER                           :: ILEV2     ! level definition
 INTEGER                           :: IRET      ! return code
 INTEGER                           :: IPAR      ! parameter number for field reading
 REAL,    DIMENSION(:), POINTER    :: ZMASK     ! land mask
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !
 !--------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_SNOW_VEG_DEPTH',0,ZHOOK_HANDLE)
 WRITE  (KLUOUT,'(A)') ' | Reading snow depth'
 !
@@ -1934,10 +1935,10 @@ CALL READ_GRIB_LAND_MASK(HGRIB,KLUOUT,HINMODEL,ZMASK)
 !
 WHERE (ZMASK(:)/=1.) PFIELD(:) = XUNDEF
 DEALLOCATE (ZMASK)
+IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_SNOW_VEG_DEPTH',1,ZHOOK_HANDLE)
 !
 !--------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_SNOW_VEG_DEPTH',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIB_SNOW_VEG_DEPTH
 !-------------------------------------------------------------------
 !-------------------------------------------------------------------
@@ -1974,11 +1975,11 @@ INTEGER                           :: ILEV2     ! level definition
 INTEGER                           :: IRET      ! return code
 INTEGER                           :: IPAR      ! parameter number for field reading
 REAL,    DIMENSION(:), POINTER    :: ZMASK     ! land mask
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !
 !--------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_SNOW_VEG',0,ZHOOK_HANDLE)
 WRITE  (KLUOUT,'(A)') ' | Reading snow content'
 !
@@ -2023,10 +2024,10 @@ CALL READ_GRIB_LAND_MASK(HGRIB,KLUOUT,HINMODEL,ZMASK)
 !
 WHERE (ZMASK(:)/=1.) PFIELD(:) = XUNDEF
 DEALLOCATE (ZMASK)
+IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_SNOW_VEG',1,ZHOOK_HANDLE)
 !
 !--------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_SNOW_VEG',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIB_SNOW_VEG
 !-------------------------------------------------------------------
 !-------------------------------------------------------------------
@@ -2059,10 +2060,10 @@ REAL, DIMENSION(:,:), POINTER       :: PD        ! normalized grid
 REAL,    DIMENSION(:), POINTER    :: ZFIELD    ! field to read
 REAL,    DIMENSION(:), POINTER    :: ZMASK     ! land mask
 INTEGER                           :: JL         ! layer loop counter
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !--------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_T_TEB',0,ZHOOK_HANDLE)
 WRITE  (KLUOUT,'(A)') ' | Reading temperature for buildings'
 !
@@ -2112,10 +2113,10 @@ DO JL=1,SIZE(PFIELD,2)
   WHERE (ZMASK(:)/=1.) PFIELD(:,JL) = XUNDEF
 END DO
 DEALLOCATE (ZMASK)
+IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_T_TEB',1,ZHOOK_HANDLE)
 !
 !--------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_T_TEB',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIB_T_TEB
 
 END MODULE MODE_READ_GRIB

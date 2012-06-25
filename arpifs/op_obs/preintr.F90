@@ -12,7 +12,7 @@ SUBROUTINE PREINTR(KDLEN,KLEN,KSET,PLS5,PCI5,PAL5,PTS5,PWS5,PSN5)
 !**   INTERFACE
 !     ---------
 
-!        CALL PREINTR(KDLEN,KLEN,KSET,PLS5,PCI5,PAL5,PTS5,PWS5,PSN5)
+!        CALL PREINTR(...)
 
 !        Where KDLEN   = First dimension (observations)
 !              KLEN    = Actual number of observations
@@ -34,8 +34,6 @@ SUBROUTINE PREINTR(KDLEN,KLEN,KSET,PLS5,PCI5,PAL5,PTS5,PWS5,PSN5)
 
 !**   MODIFICATIONS
 !     -------------
-!     E.Andersson 990104 : Original
-!     P.Viterbo   990901 : Sea-ice fraction
 !     C.Payan     0505?? : *GOMEC%ECCI controlled by NUSE_ECCI key
 !     ------------------------------------------------------------------
 

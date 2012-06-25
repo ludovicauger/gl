@@ -33,24 +33,13 @@ SUBROUTINE CNT3AD
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        Modified : 91-09-25 p.c and J.N.T - remove useless logic and prepare
-!                                            filter initial state adjoint
-!                                          - Jg and Jc are now called at this
-!                                            level.
-!        Modified : 91-10-10 W Heckley     - option to restict contributions
-!                                            to gradient to ROSSBY modes only
-!        Modified : 92-10-19 Bill Heckley - reduce gravity mode amplitude
-!                                           to aid 3/4DVAR conditioning
-!        Modified : 95-01-20 Mike Fisher  - don't call COSJG if LBEQLTL
-!        D. Giard : 99-07-19 LINITER moved from YOMNMIA to YOMINI
-!        Bouttier : 00-06-12 protect against clouds
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        G. Radnoti:   12-08-2004: fix Eulerian COSJC
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      G. Radnoti:   12-08-2004: fix Eulerian COSJC
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB

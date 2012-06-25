@@ -1,7 +1,5 @@
 !   #########################
     MODULE MODI_HOR_INTERPOL_AROME
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -23,8 +21,6 @@ END INTERFACE
 END MODULE MODI_HOR_INTERPOL_AROME
 !     #################################################################################
 SUBROUTINE HOR_INTERPOL_AROME(KLUOUT,PFIELDIN,PFIELDOUT)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *HOR_INTERPOL_AROME * - Interpolation from an AROME grid
@@ -58,6 +54,9 @@ USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODI_LATLONTOXY1D
 USE MODI_HORIBL_SURF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -75,13 +74,13 @@ INTEGER, DIMENSION(:), ALLOCATABLE :: IMASKOUT ! output mask
 INTEGER                         :: INO      ! output number of points
 INTEGER                         :: JL       ! loop counter
 INTEGER, DIMENSION(:), ALLOCATABLE  :: IX  ! number of points on each line
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
 !*      1.    Allocations
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_AROME',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_HOR_INTERPOL_AROME:HOR_INTERPOL_AROME',0,ZHOOK_HANDLE)
 INO = SIZE(XLAT_OUT)
 !
 ALLOCATE(IMASKIN (NNI))
@@ -96,7 +95,7 @@ IX=NX
 !*      2.    Transformation of latitudes/longitudes into metric coordinates of input grid
 !
 CALL LATLONTOXY1D(XLAT0,XLON0,XRPK,XBETA,XLATOR,XLONOR, &
-                  ZX,ZY,XLAT_OUT,XLON_OUT,INO           )
+                   ZX,ZY,XLAT_OUT,XLON_OUT,INO           ) 
 !
 !
 !*      3.    Input mask
@@ -109,7 +108,7 @@ DO JL=1,SIZE(PFIELDIN,2)
 !*      4.    Interpolation with horibl
 !
   CALL HORIBL_SURF(0.,0.,XY,XX,NY,IX,NNI,PFIELDIN(:,JL),INO,ZX,ZY,PFIELDOUT(:,JL), &
-                   .FALSE.,KLUOUT,LINTERP,IMASKIN,IMASKOUT)
+                    .FALSE.,KLUOUT,LINTERP,IMASKIN,IMASKOUT) 
 END DO
 !
 !*      5.    Deallocations
@@ -119,7 +118,7 @@ DEALLOCATE(IX)
 DEALLOCATE(ZY)
 DEALLOCATE(IMASKIN )
 DEALLOCATE(IMASKOUT)
+IF (LHOOK) CALL DR_HOOK('MODI_HOR_INTERPOL_AROME:HOR_INTERPOL_AROME',1,ZHOOK_HANDLE)
 
 !-------------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_AROME',1,ZHOOK_HANDLE)
 END SUBROUTINE HOR_INTERPOL_AROME

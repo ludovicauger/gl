@@ -40,42 +40,6 @@ SUBROUTINE VDFMAINSAD (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES,&
 
 !**   *VDFMAINSAD* - DOES THE VERTICAL EXCHANGE OF U,V,T,Q BY TURBULENCE.
 !                   (Adjoint)
-!     J.F. MAHFOUF     E.C.M.W.F.         09/05/96
-
-!     Modified AD code
-
-!     M. Janiskova                        11/06/99 (AD for surface tile)
-!     M. Janiskova                        13/10/03 (AD of new tile coupling)
-!     P. Viterbo                          24/05/2004 (Change surface units)
-!     M. Ko"hler                           3/12/2004 (adapted to moist 
-!                                                     advection-diffusion)
-!     P. Lopez                            02/06/2005 (new nonlinear version for
-!                                                     trajectory in adjoint)
-!     M. Janiskova                        04/07/05 (Rewritten for externalized
-!                                                   surface)
-!     A. Beljaars                         10/12/05  TOFD
-!     P. Lopez                            13/02/2006 (Added tracer diffusion)
-!     G. Balsamo                          15/01/2007 (Added soil type)
-!     G. Balsamo                          20/10/2008 (Added lake tile)
-
-!     H. Hersbach                         04/12/2009 (10-m neutral wind)
-!     S. Boussetta/G.Balsamo                May 2009 (Added variable LAI)
-
-! --------------------
-
-!     adapted from
-
-!     J.F.GELEYN       E.C.M.W.F.         20/04/82.
-!     MODIFIED BY
-!     C.A.BLONDIN      E.C.M.W.F.         18/12/86.
-!     IFS-VERSION (TECHNICAL REVISION OF *CY34*) BY
-!     A.C.M. BELJAARS  E.C.M.W.F.         20/10/89.
-
-!     OBUKHOV-L UPDATE      ACMB          26/03/90.
-
-!     MODIFIED BY
-
-!     A.C.M. BELJAARS  E.C.M.W.F.         30/09/98 (SURFACE TILES) 
 
 !     PURPOSE.
 !     --------
@@ -232,6 +196,23 @@ SUBROUTINE VDFMAINSAD (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES,&
 !          SEE VERTICAL DIFFUSION'S PART OF THE MODEL'S DOCUMENTATION
 !     FOR DETAILS ABOUT THE MATHEMATICS OF THIS ROUTINE.
 
+!     AUTHOR.
+!     -------
+!      J.F. MAHFOUF     E.C.M.W.F.         09/05/96
+
+!     MODIFICATIONS.
+!     --------------
+!      M. Janiskova              13/10/03 (AD of new tile coupling)
+!      P. Viterbo                24/05/2004 (Change surface units)
+!      M. Ko"hler                 3/12/2004 (adapted to moist advection-diffusion)
+!      P. Lopez                  02/06/2005 (new nonlinear version for trajectory in adjoint)
+!      M. Janiskova              04/07/05 (Rewritten for externalized surface)
+!      A. Beljaars               10/12/05  TOFD
+!      P. Lopez                  13/02/2006 (Added tracer diffusion)
+!      G. Balsamo                15/01/2007 (Added soil type)
+!      G. Balsamo                20/10/2008 (Added lake tile)
+!      H. Hersbach               04/12/2009 (10-m neutral wind)
+!      S. Boussetta/G.Balsamo      May 2009 (Added variable LAI)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -358,8 +339,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIFTQ(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSTRTU(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSTRTV(KLON,0:KLEV) 
 
-!*         0.     LOCAL VARIABLES.
-!                 ----- ----------
 
 REAL(KIND=JPRB) :: ZVDIS5(KLON)
 REAL(KIND=JPRB) :: ZCPTGZ5(KLON,KLEV), ZCFM5(KLON,KLEV)  , ZCFH5(KLON,KLEV)

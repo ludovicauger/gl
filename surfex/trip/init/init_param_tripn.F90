@@ -1,21 +1,16 @@
 !     ######spl
       MODULE MODI_INIT_PARAM_TRIP_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################
 !
 !
 INTERFACE
 !
 !
-      SUBROUTINE INIT_PARAM_TRIP_n (KLUOUT,HFILE,KLON,KLAT,PLONMIN,PLONMAX,&
-                                   PLATMIN,PLATMAX,HTITLE,HTIMEUNIT)
+      SUBROUTINE INIT_PARAM_TRIP_n (KLUOUT,HFILE,KLON,KLAT,HTITLE,HTIMEUNIT)
 !
 CHARACTER(LEN=*), INTENT(IN) :: HFILE, HTITLE, HTIMEUNIT
 !
 INTEGER, INTENT(IN)          :: KLUOUT, KLON, KLAT
-!
-REAL, INTENT(IN)             :: PLONMIN, PLONMAX, PLATMIN, PLATMAX
 !
 END SUBROUTINE INIT_PARAM_TRIP_n
 !
@@ -25,10 +20,7 @@ END INTERFACE
 !
 END MODULE MODI_INIT_PARAM_TRIP_n
 !     ######spl
-      SUBROUTINE INIT_PARAM_TRIP_n (KLUOUT,HFILE,KLON,KLAT,PLONMIN,PLONMAX,&
-                                   PLATMIN,PLATMAX,HTITLE,HTIMEUNIT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      SUBROUTINE INIT_PARAM_TRIP_n (KLUOUT,HFILE,KLON,KLAT,HTITLE,HTIMEUNIT)
 !     #######################################################################
 !
 !!****  *INIT_PARAM_TRIP_n*  
@@ -58,6 +50,9 @@ USE MODE_TRIP_NETCDF
 USE MODD_TRIP_n,   ONLY : CGROUNDW, CVIT, LFLOODT, LNCPRINT
 USE MODD_TRIP_PAR, ONLY : XTRIP_UNDEF, NTRIPTAB
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 include 'netcdf.inc'
@@ -68,8 +63,6 @@ include 'netcdf.inc'
 CHARACTER(LEN=*), INTENT(IN) :: HFILE, HTITLE, HTIMEUNIT
 !
 INTEGER, INTENT(IN)          :: KLUOUT, KLON, KLAT
-!
-REAL, INTENT(IN)             :: PLONMIN, PLONMAX, PLATMIN, PLATMAX
 !
 !*      0.2    declarations of output variables
 !
@@ -84,21 +77,19 @@ LOGICAL, DIMENSION(:), ALLOCATABLE ::  LZLEN
 REAL, DIMENSION(:), ALLOCATABLE ::  ZLON
 REAL, DIMENSION(:), ALLOCATABLE ::  ZLAT
 !
-REAL    :: ZRES, ZWORK
-!
-INTEGER :: I, INPARAM, INCID, INUM
+INTEGER :: INPARAM, INCID, INUM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
 ! * Number of output variable
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('INIT_PARAM_TRIP_N',0,ZHOOK_HANDLE)
-INPARAM = 4
+IF (LHOOK) CALL DR_HOOK('MODI_INIT_PARAM_TRIP_N:INIT_PARAM_TRIP_N',0,ZHOOK_HANDLE)
+INPARAM = 6
 IF(CGROUNDW/='DEF') INPARAM = INPARAM + 1
 IF(CVIT=='VAR')INPARAM = INPARAM + 3
-IF(LFLOODT)INPARAM = INPARAM + 4
+IF(LFLOODT)INPARAM = INPARAM + 5
 !
 ! * Allocate netcdf file attributs
 !
@@ -132,15 +123,25 @@ YVLNAME(4) = 'Trip basin reference number'
 YUNIT  (4) = '-                          '
 LZLEN  (4) = .FALSE.
 !
-INUM = 4
+YVNAME (5) = 'ELEV                       '
+YVLNAME(5) = 'Surface elevation along the river channel'
+YUNIT  (5) = 'm                          '
+LZLEN  (5) = .FALSE.
+!
+YVNAME (6) = 'DR_AREA                    '
+YVLNAME(6) = 'Trip drainage area         '
+YUNIT  (6) = 'm2                         '
+LZLEN  (6) = .FALSE.
+!
+INUM = 6
 !
 IF(CGROUNDW/='DEF')THEN
 !   
 INUM = INUM + 1
 !
 YVNAME (INUM) = 'TAUG                      '
-YVLNAME(INUM) = 'Groundwater transfert time'
-YUNIT  (INUM) = 's                         '
+YVLNAME(INUM) = 'Groundwater transfert time (0=permafrost area)'
+YUNIT  (INUM) = 'days                      '
 LZLEN  (INUM) = .FALSE.
 !
 ENDIF
@@ -176,6 +177,12 @@ YUNIT  (INUM) = 'm                         '
 LZLEN  (INUM) = .FALSE.
 !
 INUM = INUM + 1
+YVNAME (INUM) = 'NFLOOD                    '
+YVLNAME(INUM) = 'Manning coef for flood    '
+YUNIT  (INUM) = '-                         '
+LZLEN  (INUM) = .FALSE.
+!
+INUM = INUM + 1
 YVNAME (INUM) = 'TABF                      '
 YVLNAME(INUM) = 'Potential flood fraction  '
 YUNIT  (INUM) = '-                         '
@@ -201,22 +208,15 @@ YFILE     = HFILE(1:LEN_TRIM(HFILE))
 YTITLE    = HTITLE(1:LEN_TRIM(HTITLE))
 YTIMEUNIT = HTIMEUNIT(1:LEN_TRIM(HTIMEUNIT))
 !
-ZRES  = (PLONMAX-PLONMIN)/KLON
-ZWORK = PLONMIN-(ZRES/2.)
-DO I=1,KLON
-   ZWORK   = ZWORK + ZRES
-   ZLON(I) = ZWORK
-ENDDO
+CALL GET_LONLAT_TRIP(KLON,KLAT,ZLON,ZLAT)
 !
-ZRES = (PLATMAX-PLATMIN)/KLAT
-ZWORK =PLATMIN-(ZRES/2.)
-DO I=1,KLAT
-   ZWORK   = ZWORK + ZRES
-   ZLAT(I) = ZWORK
-ENDDO
-!
-CALL NCCREATE(KLUOUT,YFILE,YTITLE,YTIMEUNIT,YVNAME,YVLNAME,YUNIT,   &
-              ZLON,ZLAT,XTRIP_UNDEF,LNCPRINT,INCID,.FALSE.,NTRIPTAB,LZLEN)
+IF(ALL(.NOT.LZLEN(:)))THEN
+   CALL NCCREATE(KLUOUT,YFILE,YTITLE,YTIMEUNIT,YVNAME,YVLNAME,YUNIT,   &
+                  ZLON,ZLAT,XTRIP_UNDEF,LNCPRINT,INCID,.FALSE.) 
+ELSE
+   CALL NCCREATE(KLUOUT,YFILE,YTITLE,YTIMEUNIT,YVNAME,YVLNAME,YUNIT,   &
+                  ZLON,ZLAT,XTRIP_UNDEF,LNCPRINT,INCID,.FALSE.,NTRIPTAB,LZLEN) 
+ENDIF
 !
 CALL NCCLOSE(KLUOUT,LNCPRINT,YFILE,INCID)
 !
@@ -227,10 +227,10 @@ DEALLOCATE(YVLNAME )
 DEALLOCATE(YUNIT   )
 DEALLOCATE(ZLON    )
 DEALLOCATE(ZLAT    )
+IF (LHOOK) CALL DR_HOOK('MODI_INIT_PARAM_TRIP_N:INIT_PARAM_TRIP_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('INIT_PARAM_TRIP_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_PARAM_TRIP_n
 
 

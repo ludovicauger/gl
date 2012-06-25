@@ -49,23 +49,20 @@ SUBROUTINE GPXYB(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVC,&
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 88-02-04
 
 !     Modifications.
 !     --------------
-!        Original : 88-02-04
-!        Modified : 94-10-11 by Radmila Bubnova: correction in the case
-!                            of the other approximation of d (ln p).
-!        Modified : 99-06-04 Optimisation   D.SALMOND
-!        Modified : 02-03-08 K. YESSAD: consistent discretisations of
-!                    "alpha" (PALPH) and "prtgr" (PRTGR)
-!                    for finite element vertical discretisation
-!                    to allow model to run with MF-physics and DDH.
-!        Modified : 03-07-07 J. Hague:  Replace divides with reciprocal
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified : 15-Feb-2005 by K. YESSAD: ZTOPPRES becomes TOPPRES
-!        Modified : 09-Oct-2007 by K. YESSAD: possibility to have a specific
-!                   value (LVERTFE,NDLNPR)=(F,1) in the SI NH linear model.
+!      Modified : 02-03-08 K. YESSAD: consistent discretisations of
+!                  "alpha" (PALPH) and "prtgr" (PRTGR)
+!                  for finite element vertical discretisation
+!                  to allow model to run with MF-physics and DDH.
+!      Modified : 03-07-07 J. Hague:  Replace divides with reciprocal
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified : 15-Feb-2005 by K. YESSAD: ZTOPPRES becomes TOPPRES
+!      Modified : 09-Oct-2007 by K. YESSAD: possibility to have a specific
+!                 value (LVERTFE,NDLNPR)=(F,1) in the SI NH linear model.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

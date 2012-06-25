@@ -56,34 +56,19 @@ USE IOSTREAM_MIX , ONLY : INI_IOSTREAM
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!        modified by Radmila Bubnova 92-07-02 (set up vertical system
-!           in more complete way)
-!        Modified by K. YESSAD and M. HORTAL, NOV and DEC 1992:
-!           possible use of an irregularly spaced vertical coordinate ETA,
-!           non interpolating vertical semi-lag scheme.
-!        modified by Ryad El khatib 93-01-06 (common YOMVV1)
-!        Modified by L. Labbe 93-03-13 (Initialize Ai Bi for 2D models)
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!        Modified by R. El Khatib  :93-05-06 Set-up through command line
-!        Modified by R. El Khatib  :95-02-06 subroutine SUDEFO_VV1
-!        Modified by K. YESSAD (MARCH 1995): add test if correct value for
-!                       integer NRLEVX.
-!        Modified : 95-11-16 R. El Khatib (Fullpos LFPART2 without arguments)
-!        Modified by M. Hortal :2000-05 Setup of vertical finite element scheme
-!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!         semi-lag advection of vertical divergence in the NH model.
-!         => new arrays VCUICOH and NVAUTH.
-!        Modified : 04-11-15 by K. YESSAD: add printings for VAF and VBF.
-!   15-Feb-2005 K. Yessad  add variable TOPPRES.
-!   30-Jun-2008 J. Masek   Auxiliary quantities for SLHD interpolators.
-!   15-Sep-2008 K. Yessad  LREGETA -> LREGETA+LVFE_REGETA.
+!      Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!       semi-lag advection of vertical divergence in the NH model.
+!       => new arrays VCUICOH and NVAUTH.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified : 04-11-15 by K. YESSAD: add printings for VAF and VBF.
+!      15-Feb-2005 K. Yessad  add variable TOPPRES.
+!      30-Jun-2008 J. Masek   Auxiliary quantities for SLHD interpolators.
+!      15-Sep-2008 K. Yessad  LREGETA -> LREGETA+LVFE_REGETA.
 ! End Modifications
 !-------------------------------------------------------------------------------
 

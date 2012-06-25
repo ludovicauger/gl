@@ -10,8 +10,7 @@ SUBROUTINE EINTER10(PZ0,KLAT0,KLON0,KNCH,PZI,PZS,KLAT,KLON,KNPT,&
 
 !**   INTERFACE.
 !     ----------
-!     CALL EINTER10(PZ0,KLAT0,KLON0,KNCH,PZI,PZS,KLAT,KLON,KNPT,
-!    &      PDELX,PDELY,KPP,KNCO,KULOUT,PSEA0,PSEA1,PSEA2,PSEA3,PSPCM)
+!     CALL EINTER10(...)
 
 !        PZ0   = initial field
 !        KLAT0 = number of latitudes  of the initial grid
@@ -53,18 +52,12 @@ SUBROUTINE EINTER10(PZ0,KLAT0,KLON0,KNCH,PZI,PZS,KLAT,KLON,KNPT,&
 
 !     AUTHORS.
 !     --------
-
 !     A. Dziedzic (27 OCT 95.)
 !                 from INTRER10 (M. DEQUE 19 JULY 95.)
 !                 and  EINTRER7 (J.F. GELEYN, M. DEQUE 1 FEB 91.)
 
 !     MODIFICATION
 !     ------------
-!     L. Gerard JUNE 1997: support non global grids.
-!     D. Giard   97-11-10: some more tests
-!     E. Bazile  98-03-03: Some more tests and corrections in the
-!                          alternate research !!!
-!     P. Le Moigne 98-06-11: coordinate transform in one go (call eggrvs)
 !     M. Janousek 01-04-16: Replace EGGRVS by EGGPACK functions
 !     JD. Gril 19-Nov-2004 Modifs for Mercator Rotated Tilted
 !     --------------------------------------------------------------------

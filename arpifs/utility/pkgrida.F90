@@ -36,28 +36,17 @@ SUBROUTINE PKGRIDA (KFIELDG,YD_PGPBUF,KFLDPTP)
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 95-07-18
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 95-07-18
-!        M.Hamrud : 95-10-20 Interface block for EXTGPF
-!        K. YESSAD (APRIL 1997): parallelisation of FULL-POS.
-!        Modified by K. YESSAD (OCT 1997): residual bugs corrections in DM code
-!        Modified : 98-02-11 R. El Khatib Restructuration & actual DM version
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - ZREALG does not contain polar values any longer, and non polar
-!            values are stored from its element 1.
-!          - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
-!        Modified : 98-12-31 R. El Khatib Additive arguments to NEWFA
-!        Modified : 99-07-21 R. El Khatib less arguments to NEWFA
-!    R. El Khatib : 99-12-28 remove poles rows
-!    R. El Khatib : 00-11-03 Optional communications in extgpf
-!    R. El Khatib : 01-03-16 No I/O in packing
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!     Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
-!    R. El Khatib : 01-Apr-2010 Overhead reduction
+!      R. El Khatib : 01-03-16 No I/O in packing
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
+!      R. El Khatib : 01-Apr-2010 Overhead reduction
+!    P.Marguinaud : 28-05-2010 Change SUMPIOH interface
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -113,7 +102,7 @@ IF (LHOOK) CALL DR_HOOK('PKGRIDA',0,ZHOOK_HANDLE)
 !*       1.1 DISTRIBUTE FIELDS
 !            -----------------
 
-CALL SUMPIOH(KFIELDG,NPROC,NPROC,INFD,IFLDOFF)
+CALL SUMPIOH(NPROC,NPROC,KFIELDG,INFD,IFLDOFF)
 ICH=1
 
 !*       1.3 PACK DATA THROUGH WRITE AND READ

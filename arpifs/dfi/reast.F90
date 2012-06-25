@@ -8,7 +8,7 @@ SUBROUTINE REAST(KDFI,KDIGLST,KDAT,KSSS,KDEC)
 
 !**   Interface.
 !     ----------
-!        *CALL* *REAST(KDFI,KDIGLST,KDAT,KSSS,KDEC)*
+!        *CALL* *REAST(...)*
 
 !        Explicit arguments :
 !        --------------------
@@ -35,17 +35,13 @@ SUBROUTINE REAST(KDFI,KDIGLST,KDAT,KSSS,KDEC)
 
 !     Author.
 !     -------
-!       Gabor Radnoti GMAP/MICECO
+!      Gabor Radnoti GMAP/MICECO
+!      Original : 92-12-24
 
 !     Modifications.
 !     --------------
-!        Original : 92-12-24
-!        D. Giard : 94-01-03 case KDFI=5, recursive filfering
-!        D. Giard : 94-10-18 effective delay for recursive filters
-!        V. Ivanovici, D. Giard : 95-01-19 backward+forward filtering
-!        D. Giard : 98-08-27 modifications for finalisation
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Aug 2009): remove filters other than DOLFIL
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Aug 2009): remove filters other than DOLFIL
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

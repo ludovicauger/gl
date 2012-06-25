@@ -1,14 +1,12 @@
 !     #############################################################
       SUBROUTINE INIT_NATURE_n  (HPROGRAM,HINIT,                            &
-                                 KI,KSV,KSW,                                &
-                                 HSV,PCO2,PRHOA,                            &
-                                 PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
-                                 PEMIS,PTSRAD,                              &
-                                 KYEAR, KMONTH,KDAY, PTIME,                 &
-                                 HATMFILE,HATMFILETYPE,                     &
-                                 HTEST                                      )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                  KI,KSV,KSW,                                &
+                                  HSV,PCO2,PRHOA,                            &
+                                  PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
+                                  PEMIS,PTSRAD,                              &
+                                  KYEAR, KMONTH,KDAY, PTIME,                 &
+                                  HATMFILE,HATMFILETYPE,                     &
+                                  HTEST                                      ) 
 !     #############################################################
 !
 !!****  *INIT_NATURE_n* - routine to choose initialization of vegetation scheme
@@ -49,6 +47,9 @@ USE MODD_SURF_ATM_n, ONLY : CNATURE
 USE MODD_CSTS,       ONLY : XTT
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -79,6 +80,7 @@ REAL,                             INTENT(IN)  :: PTIME     ! current time since
 CHARACTER(LEN=28),                INTENT(IN)  :: HATMFILE    ! atmospheric file name
 CHARACTER(LEN=6),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
 CHARACTER(LEN=2),                 INTENT(IN)  :: HTEST       ! must be equal to 'OK'
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !*       0.2   Declarations of local variables
@@ -89,7 +91,6 @@ CHARACTER(LEN=2),                 INTENT(IN)  :: HTEST       ! must be equal to 
 !*       2.     Selection of surface scheme
 !               ---------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('INIT_NATURE_N',0,ZHOOK_HANDLE)
 IF (CNATURE=='NONE  ') THEN
   PDIR_ALB=0.
@@ -98,17 +99,17 @@ IF (CNATURE=='NONE  ') THEN
   PTSRAD  =XTT
 ELSE IF (CNATURE=='FLUX  ') THEN
   CALL INIT_IDEAL_FLUX(HPROGRAM,HINIT,KI,KSV,KSW,HSV,PCO2,PRHOA,     &
-                         PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,  &
-                         PEMIS,PTSRAD,'OK'                           )
+                          PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,  &
+                          PEMIS,PTSRAD,'OK'                           ) 
 ELSE IF (CNATURE=='ISBA  ' .OR. CNATURE=='TSZ0') THEN
   CALL INIT_ISBA_n(HPROGRAM,HINIT,KI,KSV,KSW,HSV,PCO2,PRHOA,     &
-                   PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,    &
-                   PEMIS,PTSRAD,                                 &
-                   KYEAR,KMONTH,KDAY,PTIME,HATMFILE,HATMFILETYPE,&
-                   'OK'                                          )
+                    PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,    &
+                    PEMIS,PTSRAD,                                 &
+                    KYEAR,KMONTH,KDAY,PTIME,HATMFILE,HATMFILETYPE,&
+                    'OK'                                          ) 
 END IF
+IF (LHOOK) CALL DR_HOOK('INIT_NATURE_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('INIT_NATURE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_NATURE_n

@@ -20,73 +20,27 @@ SUBROUTINE INCLI0
 
 !     EXTERNALS.
 !     ----------
-
-!      SUALCLIA , DEALCLIA
-!      INTER0 , EINTER0
-!      INCLI1 , EINCLI1
-!      INCLI2 , EINCLI2
-!      INCLI3 , EINCLI3
-!      INCLI4 , EINCLI4
-!      INCLI5 , EINCLI5
-!      INCLI6 , EINCLI6
-!      INCLI7 , EINCLI7
-!      INCLI8 , EINCLI8
-!      INCLI9 , EINCLI9
-!      INCLI10, EINCLI10
-!      INCLIB , EINCLIB
-!      INCLIR , EINCLIR
+!      see below
 
 !     AUTHORS.
 !     --------
-
-!       M. DEQUE   1 FEB 91.
+!      M. DEQUE   1 FEB 91.
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!      M. Deque     : 92-10-01 Inclusion of all climatic routines
-!      R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!      R. EL Khatib : 93-05-13 Defaults values for NPNPP or when stretching
-!      Y. Bouteloup : 93-08-26 New cost function controled by LNEWORO
-!      R. EL Khatib : 94-03-08 comdecks YOMCLA, YOMCLB, YOMCLC,
-!                              YOMCLS, YOMCLT, YOMCLP, YOMCLO
-!      M. Deque     : 94-08-26 comdeck YOMCLR
-!      P. Le Moigne : 95-01-18 New cost function controled by LNEWORO2
-!      P. Le Moigne : 95-01-18 comdeck YOMCLA: key LKEYF to activate
-!                              spectral fit of orog. in LAM case.
-!      M. Deque     : 95-01-02 comdeck YOMCLW and new INCLIS/INRESS
-!      P. Le Moigne : 95-10-11 comdeck YOMCLA: key LNLSM to import
-!                              new land sea mask.
-!      R. EL Khatib : 96-04-01 Set-up defaults controled by LECMWF+LMPHYS
-!      D. Giard     : 97-03-13 New 923 (LN923=.T., calls to (E)INCLIn, n=1-5)
-!                              calls to INCLICM , (E)INTER0 , VAL923
-!      D. Giard     : 97-09-12 call to (E)INCLI6
-!      D. Giard     : 97-10-16 modifications for ALADIN, from Luc Gerard
-!      D. Giard     : 97-10-24 call to INCLIE suppressed
-!                              (INCLIE suppressed  by ECMWF)
-!      D. Giard     : 98-11-03 check boundaries for Part 5 + new defaults
-!      D. Giard     : 98-12-08 NAMCLI read by (E)INCLIB instead of NAMCLB
-!      D. Giard     : 99-07-02 VAL923 called in SUPHY/SUPHMF now
-!      P.Marguinaud,Y.Moudden : 99-06-22 modified envelope 
-!      D. Giard     : 99-07-21 controls for modified envelope
-!      S. Kertesz   : 99-12-16 (E)INCLI7
-!      R. El Khatib : 00-06-29 Remove old conf. 923
-!      D. Giard     : 00-09-12 Restore INCLIR, further cleanings
-!                              Suppress spectral ozone coefficients
-!      D. Giard     : 00-09-15 Message passing
 !      D. Giard     : 01-11-15 LVGSN should be set to .TRUE. temporarily 
 !      D. Giard     : 01-11-16 add DEALCLIA to deallocate PTRSPOR if required
 !      D. Giard     : 01-11-26 new default values for orography
 !      D. Giard     : 01-11-29 changes in YOMCLA/NAMCLA: -NPNPP, NFLIS->NLISSZ
 !      R. El Khatib : 01-08-07 Pruning options
 !      Y. Bouteloup : 02-03-29 INCLI8 => add A,B and C for climatological ozone profile
-!      D. Giard     : 03-06-16 aqua-planet : (E)INCLI10
-!      D. Giard     : 04-09-15 update (parts 2-10)
 !      D. Giard     : 02-11-25 new formulation for extension zone
 !      D. Giard     : 02-12-16 LNEWORO3 -> LNEWENV
 !      D. Giard     : 02-12-16 spectral smoothing for orography
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      D. Giard     : 03-01-13 spectral smoothing for orography (tunings)
+!      D. Giard     : 03-06-16 aqua-planet : (E)INCLI10
+!      D. Giard     : 04-09-15 update (parts 2-10)
 !      D. Giard     : 05-04-04 semi-envelope and old ARPEGE cost functions
 !                              removed, polynomial cost function added, simple 
 !                              or no spectral fit for ARPEGE added 

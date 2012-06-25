@@ -15,7 +15,7 @@ USE YOMLAP   , ONLY : MYMS
 
 !**   Interface.
 !     ----------
-!        *CALL* *SPC2MAD(CDCONF)
+!        *CALL* *SPC2MAD(...)
 
 !        Explicit arguments :  CDCONF - configuration of work (see doc.)
 
@@ -34,14 +34,13 @@ USE YOMLAP   , ONLY : MYMS
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-11-24
 
 !     Modifications.
 !     --------------
-!        Original : 87-11-24
-!        Modified by K. YESSAD (MAR 1994): multitasking on zonal wave number.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

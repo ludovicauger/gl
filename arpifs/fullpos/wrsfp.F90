@@ -35,24 +35,21 @@ SUBROUTINE WRSFP(CDCONF)
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 98-08-03 R. El Khatib
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 98-08-03 R. El Khatib
-!        Modified : 99-01-06 Substantial rewrite from wrsfpsm/dm
-!        Modified : 00-01-10 D.Dent : pass first dimension to FPSPNORM
-!    R. El Khatib : 99-12-23 Change arg. to PREPACKA and GATHFLNM
-!    R. El Khatib : 01-03-16 IDATEF(10)=time of previous event ;
-!                   N3DINI for tests
-!    R. El Khatib : 01-04-10 Enable post-processing of filtered spectra
-!    R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!    R. El Khatib : 04-07-22 SPREORD moved inside PREPACKA
-!    R. El Khatib : 05-02-22 Change interface to SUPPDATE
-!    R. El Khatib : 05-03-03 Prints out limited with epsilon(1.)
-!    G. Kerdraon: 10-09-02 IDTIME: read date from model if L_READ_MODEL_DATE=.TRUE.
+!      R. El Khatib : 01-03-16 IDATEF(10)=time of previous event; N3DINI for tests
+!      R. El Khatib : 01-04-10 Enable post-processing of filtered spectra
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 04-07-22 SPREORD moved inside PREPACKA
+!      R. El Khatib : 05-02-22 Change interface to SUPPDATE
+!      R. El Khatib : 05-03-03 Prints out limited with epsilon(1.)
+!      G. Kerdraon: 10-09-02 IDTIME: read date from model if L_READ_MODEL_DATE=.TRUE.
+!    P.Marguinaud : 28-05-10 Change SUMPIOH interface
 !     -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -176,7 +173,7 @@ IF (INFG > 0) THEN
 
 !*      2.1 SETUP CONTIGUS DISTRIBUTION AMONG "I/O" PROCS (<=> INFL>0)
 
-  CALL SUMPIOH(INFG,NPROC,NSTROUT,INFD,IFLDOFF)
+  CALL SUMPIOH(NPROC,NSTROUT,INFG,INFD,IFLDOFF)
   INFL=INFD(MYPROC)
 
 !*      2.3 COMPUTE SPECTRAL NORMS AND SEND TO OUTPUT PROCESSOR

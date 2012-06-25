@@ -26,11 +26,8 @@ SUBROUTINE CAOHIS (LDACT,KREP)
 
 !  MODIFICATIONS:
 !  --------------
-!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!      - LRPOLE removed from YOMCT0 and 'CALL CHIEN'.
-!      - LLFPOL renamed into LLFICP.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !****--------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

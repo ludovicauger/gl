@@ -40,5 +40,7 @@ REAL    :: XLATORI! origin latitude
 REAL    :: XLONORI! origin longitude
 REAL    :: XRPK   ! projection parameter for the conformal projection
 REAL    :: XBETA  ! rotation   parameter for the conformal projection
+REAL    :: XLATC ! centre latitude
+REAL    :: XLONC ! centre longitude
 !
 END MODULE MODD_GRID_CONF_PROJ

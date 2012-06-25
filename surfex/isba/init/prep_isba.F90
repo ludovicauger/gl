@@ -1,7 +1,5 @@
 !   ############################
     MODULE MODI_PREP_ISBA
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -23,8 +21,6 @@ END INTERFACE
 END MODULE MODI_PREP_ISBA
 !     #################################################################################
 SUBROUTINE PREP_ISBA(HPROGRAM,HATMFILE,HATMFILETYPE)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_ISBA* - Prepares ISBA fields
@@ -52,47 +48,54 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!                                          temperature
 !!      Modified by B. Decharme  (03/2009): Consistency with Arpege permanent
 !!                                          snow/ice treatment
+!!      A.L. Gibelin 04/2009 : BIOMASS and RESP_BIOMASS arrays 
+!!      A.L. Gibelin 06/2009 : Soil carbon variables for CNT option
 !!      Modified by S. Riette    (06/2009): PREP_ISBA_CANOPY has no more arg.
+!!
 !!------------------------------------------------------------------
 !
 !
-USE MODI_DEFAULT_PREP_ISBA
 USE MODI_PREP_HOR_ISBA_FIELD
 USE MODI_PREP_VER_ISBA
 USE MODI_PREP_OUTPUT_GRID
 USE MODI_GET_LUOUT
 USE MODI_PREP_ISBA_CANOPY
-USE MODI_OPEN_NAMELIST
-USE MODI_CLOSE_NAMELIST
 !
-USE MODD_SURF_ATM,       ONLY : LNOSOF
+USE MODD_READ_NAMELIST,  ONLY : LNAM_READ
+USE MODD_SURF_ATM,       ONLY : LVERTSHIFT
 USE MODD_DATA_COVER_PAR, ONLY : NVT_SNOW
 !
-USE MODD_ISBA_n,      ONLY : TSNOW, XRESA, XLAI, CPHOTO,   &
-                            XAN, XANFM, XANDAY, XLE,       &
-                            XRESPBSTR, XRESPBSTR2,         &
-                            XBIOMASSTR2_LAST,XBIOMASSTR2,  &
-                            XBIOMASS_LAST,XBIOMASSTR_LAST, &
-                            XBSL_INIT_NITRO,NPATCH, XWSAT, &
-                            XWG, XWGI, CISBA, XTG, LCANOPY,&
-                            LFLOOD, XZ0_FLOOD, XPATCH,     &
-                            XVEGTYPE_PATCH
-!
+USE MODD_ISBA_n,      ONLY : TSNOW, XRESA, XTSRAD_NAT, XEMIS, XLAI, XVEG,  &
+                             XZ0, XALBNIR_VEG, XALBVIS_VEG, XALBUV_VEG,     &
+                             CPHOTO, CRESPSL, XAN, XANFM, XANDAY, XLE,      &
+                             NNBIOMASS, NNLITTER, NNLITTLEVS, NNSOILCARB,   &
+                             XBSLAI, XBSLAI_NITRO, XBIOMASS, XRESP_BIOMASS, &
+                             XLITTER, XSOILCARB, XLIGNIN_STRUC,             &
+                             NPATCH, XWSAT, XWG, XWGI, CISBA, XTG, LCANOPY, &
+                             LFLOOD, XZ0_FLOOD, XPATCH, CALBEDO,            &
+                             XVEGTYPE_PATCH, LGLACIER, XICE_STO,            &
+                             XPSN, XPSNG, XPSNV, XDIR_ALB_WITH_SNOW,        &
+                             XSCA_ALB_WITH_SNOW 
+!                           
 USE MODD_DEEPSOIL,    ONLY : LPHYSDOMC
 USE MODD_CSTS,        ONLY : XTT
-USE MODD_SNOW_PAR,    ONLY : XZ0SN
+USE MODD_SNOW_PAR,    ONLY : XZ0SN, XEMISSN
 USE MODD_ISBA_PAR,    ONLY : XWGMIN
 !
 USE MODD_ISBA_GRID_n, ONLY : CGRID, XGRID_PAR, XLAT, XLON
-USE MODD_CO2V_PAR,    ONLY : XANFMINIT
+USE MODD_CO2V_PAR,    ONLY : XANFMINIT, XCA_NIT, XCC_NIT
 USE MODD_SURF_PAR,    ONLY : XUNDEF
 USE MODD_PREP,        ONLY : XZS_LS
 !
 USE MODN_PREP_ISBA
-USE MODE_POS_SURF
 !
 USE MODI_VEGTYPE_TO_PATCH
 USE MODI_PREP_PERM_SNOW
+USE MODI_INIT_SNOW_LW
+USE MODI_AVERAGED_ALBEDO_EMIS_ISBA
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -111,15 +114,26 @@ LOGICAL :: GFOUND         ! Return code when searching namelist
 INTEGER :: ILUNAM         ! logical unit of namelist file
 INTEGER :: ISNOW          ! patch number where permanent snow is
 !
+REAL,             DIMENSION(1)   :: ZSW_BANDS ! middle wavelength of each band
+REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZDIR_ALB  ! direct albedo for each band
+REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZSCA_ALB  ! diffuse albedo for each band
+REAL,             DIMENSION(SIZE(XLAI,1))   :: ZEMIS     ! emissivity
+REAL,             DIMENSION(SIZE(XLAI,1))   :: ZZENITH   ! solar zenithal angle
+REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZALBNIR  ! near-infra-red albedo   (-)
+REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZALBVIS  ! visible albedo          (-)
+REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZALBUV   ! UV albedo               (-)
+REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZALBNIR_SOIL  ! soil near-infra-red albedo   (-)
+REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZALBVIS_SOIL  ! soil visible albedo          (-)
+REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZALBUV_SOIL   ! soil UV albedo               (-)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
 !-------------------------------------------------------------------------------------
 !
 !*      1.     Default of configuration
 !
 !*      1.1    Default
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_ISBA',0,ZHOOK_HANDLE)
-CALL DEFAULT_PREP_ISBA
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_ISBA:PREP_ISBA',0,ZHOOK_HANDLE)
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
@@ -197,10 +211,7 @@ ENDDO
 !
 !*      3.     Vertical interpolations of all variables
 !
-IF(LNOSOF)THEN
-  WRITE(ILUOUT,*)'No vertical interpolations of all variables for ISBA'
-  WRITE(ILUOUT,*)'     from atmospheric orography to surface orography'
-ELSE
+IF(LVERTSHIFT)THEN
   CALL PREP_VER_ISBA
 ENDIF
 !
@@ -209,8 +220,14 @@ DEALLOCATE(XZS_LS)
 !
 !*      4.     Treatment of permanent snow
 !
+IF(LGLACIER)THEN
+  ALLOCATE(XICE_STO(SIZE(XLAI,1),SIZE(XLAI,2)))
+  XICE_STO(:,:) = 0.0
+ENDIF
+!
 ISNOW = VEGTYPE_TO_PATCH(NVT_SNOW,NPATCH)
 CALL PREP_PERM_SNOW(TSNOW,XTG(:,:,ISNOW),XVEGTYPE_PATCH(:,:,ISNOW),ISNOW)
+CALL INIT_SNOW_LW(XEMISSN,TSNOW)
 !
 IF (LPHYSDOMC) THEN
    TSNOW%WSNOW(:,:,:)=0.
@@ -221,6 +238,38 @@ ENDIF
 !
 ALLOCATE(XRESA(SIZE(XLAI,1),SIZE(XLAI,2)))
 XRESA = 100.
+!
+ALLOCATE(XTSRAD_NAT(SIZE(XLAI,1)))
+ZALBNIR_SOIL(:,:)=0.
+ZALBVIS_SOIL(:,:)=0.
+ZALBUV_SOIL(:,:)=0.
+ZZENITH(:)=0.
+ZSW_BANDS(:)=0.
+ALLOCATE(XPSN (SIZE(XLAI,1),SIZE(XLAI,2)))
+ALLOCATE(XPSNG(SIZE(XLAI,1),SIZE(XLAI,2)))
+ALLOCATE(XPSNV(SIZE(XLAI,1),SIZE(XLAI,2)))
+XPSN  = 0.0
+XPSNG = 0.0
+XPSNV = 0.0
+ALLOCATE(XDIR_ALB_WITH_SNOW(SIZE(XLAI,1),1,SIZE(XLAI,2)))
+ALLOCATE(XSCA_ALB_WITH_SNOW(SIZE(XLAI,1),1,SIZE(XLAI,2)))
+XDIR_ALB_WITH_SNOW = 0.0
+XSCA_ALB_WITH_SNOW = 0.0
+CALL AVERAGED_ALBEDO_EMIS_ISBA(CALBEDO, ZZENITH,                       &
+                                XVEG,XZ0,XLAI,XTG(:,1,:),               &
+                                XPATCH, ZSW_BANDS,                      &
+                                XALBNIR_VEG,XALBVIS_VEG,XALBUV_VEG,     &
+                                ZALBNIR_SOIL,ZALBVIS_SOIL,ZALBUV_SOIL,  &
+                                XEMIS,                                  &
+                                TSNOW,                                  &
+                                ZALBNIR,ZALBVIS,ZALBUV,                 &
+                                ZDIR_ALB, ZSCA_ALB,                     &
+                                ZEMIS,XTSRAD_NAT                        ) 
+DEALLOCATE(XPSN)
+DEALLOCATE(XPSNG)
+DEALLOCATE(XPSNV)
+DEALLOCATE(XDIR_ALB_WITH_SNOW)
+DEALLOCATE(XSCA_ALB_WITH_SNOW)
 !
 !-------------------------------------------------------------------------------------
 !
@@ -242,31 +291,55 @@ IF (CPHOTO /= 'NON') THEN
 !
 ENDIF
 !
-IF (CPHOTO == 'NIT') THEN
+IF (CPHOTO == 'AGS' .OR. CPHOTO == 'AST') THEN
 !
-   ALLOCATE(XRESPBSTR(SIZE(XLAI,1),SIZE(XLAI,2)))
-   XRESPBSTR(:,:) = 0.
+   ALLOCATE(XBIOMASS(SIZE(XLAI,1),NNBIOMASS,SIZE(XLAI,2)))
+   XBIOMASS(:,1,:) = 0.
 !
-   ALLOCATE(XRESPBSTR2(SIZE(XLAI,1),SIZE(XLAI,2)))
-   XRESPBSTR2(:,:) = 0.
+   ALLOCATE(XRESP_BIOMASS(SIZE(XLAI,1),NNBIOMASS,SIZE(XLAI,2)))
+   XRESP_BIOMASS(:,:,:) = 0.
 !
-   ALLOCATE(XBIOMASSTR2(SIZE(XLAI,1),SIZE(XLAI,2)))
-   XBIOMASSTR2(:,:) = 0.
+ELSEIF (CPHOTO == 'LAI' .OR. CPHOTO == 'LST') THEN
 !
-   ALLOCATE(XBIOMASSTR2_LAST(SIZE(XLAI,1),SIZE(XLAI,2)))
-   XBIOMASSTR2_LAST(:,:) = 0.
+   ALLOCATE(XBIOMASS(SIZE(XLAI,1),NNBIOMASS,SIZE(XLAI,2)))
+   XBIOMASS(:,1,:) = XLAI(:,:) * XBSLAI(:,:)
 !
-   ALLOCATE(XBIOMASS_LAST(SIZE(XLAI,1),SIZE(XLAI,2)))
-   XBIOMASS_LAST(:,:) = XLAI(:,:) * XBSL_INIT_NITRO(:,:)
+   ALLOCATE(XRESP_BIOMASS(SIZE(XLAI,1),NNBIOMASS,SIZE(XLAI,2)))
+   XRESP_BIOMASS(:,:,:) = 0.
 !
-   ALLOCATE(XBIOMASSTR_LAST(SIZE(XLAI,1),SIZE(XLAI,2)))
-   XBIOMASSTR_LAST(:,:) = 0.
+ELSEIF (CPHOTO == 'NIT' .OR. CPHOTO == 'NCB') THEN
+!
+   ALLOCATE(XBIOMASS(SIZE(XLAI,1),NNBIOMASS,SIZE(XLAI,2)))
+   XBIOMASS(:,1,:) = XLAI(:,:) * XBSLAI_NITRO(:,:)
+   XBIOMASS(:,2,:) = MAX( 0., (XBIOMASS(:,1,:)/ (XCC_NIT/10.**XCA_NIT))  &
+                             **(1.0/(1.0-XCA_NIT)) - XBIOMASS(:,1,:) ) 
+   XBIOMASS(:,3:NNBIOMASS,:) = 0.
+!
+   ALLOCATE(XRESP_BIOMASS(SIZE(XLAI,1),NNBIOMASS,SIZE(XLAI,2)))
+   XRESP_BIOMASS(:,:,:) = 0.
 !
 ENDIF
 !
 !-------------------------------------------------------------------------------------
 !
-!*      7.     Floodplains scheme
+!*      7.     Isba-CC prognostic fields
+!
+IF (CRESPSL == 'CNT') THEN
+!
+   ALLOCATE(XLITTER(SIZE(XLAI,1),NNLITTER,NNLITTLEVS,SIZE(XLAI,2)))
+   XLITTER(:,:,:,:) = 0.
+!
+   ALLOCATE(XSOILCARB(SIZE(XLAI,1),NNSOILCARB,SIZE(XLAI,2)))
+   XSOILCARB(:,:,:) = 0.
+!
+   ALLOCATE(XLIGNIN_STRUC(SIZE(XLAI,1),NNLITTLEVS,SIZE(XLAI,2)))
+   XLIGNIN_STRUC(:,:,:) = 0.
+!
+ENDIF
+!
+!-------------------------------------------------------------------------------------
+!
+!*      8.     Floodplains scheme
 !
 IF(LFLOOD)THEN
   ALLOCATE(XZ0_FLOOD(SIZE(XLAI,1),SIZE(XLAI,2)))
@@ -275,19 +348,13 @@ ENDIF
 !
 !-------------------------------------------------------------------------------------
 !
-!*      8.     Preparation of canopy air variables
+!*      9.     Preparation of canopy air variables
 !
-!
-LISBA_CANOPY = .FALSE.
-CALL OPEN_NAMELIST(HPROGRAM,'ISBA   ',ILUNAM)
-CALL POSNAM(ILUNAM,'NAM_PREP_ISBA',GFOUND,ILUOUT)
-IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_ISBA)
-CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !
 LCANOPY = LISBA_CANOPY
 IF (LCANOPY) CALL PREP_ISBA_CANOPY()
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_ISBA:PREP_ISBA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_ISBA

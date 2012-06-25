@@ -22,17 +22,8 @@ SUBROUTINE PREINTAD(KDLEN,KLEN,KSET,&
 !**   INTERFACE
 !     ---------
 
-!    1   CALL PREINTAD(KDLEN,KLEN,KSET,
-!    2                 PRESH,PRESF,PGEOPH,PGEOPF,
-!    3                 PXP,PXPD,PXZ,PXZD,PCP,PRF,PKAP,
-!    4                 PUF,PVF,PTF,PQF,PO3F,PCLWF,PCIWF,PCCF,
-!    5                 PTSTAR,PT0,
-!    6                 PDELP,PRDELP,PLNPR,PALPH,PRTGR,
-!    7                 PRPRE,PRPP,
-!    1                 PRESH5,PRESF5,
-!    2                 PXP5,PXZ5,PXZD5,PCP5,PRF5,PTF5,
-!    3                 PDELP5,PRDELP5,PLNPR5,PALPH5,PRTGR5,
-!    4                 PRPRE5,PRPP5,YDGEMSPROF)
+!      CALL PREINTAD(...)
+
 !      WHERE KDLEN   = FIRST DIMENSION (OBSERVATIONS)
 !            KLEN    = ACTUAL NUMBER OF OBSERVATIONS
 !            KSET    = NUMBER (NUMERO) OF THE OBS SET TO BE TREATED
@@ -85,12 +76,6 @@ SUBROUTINE PREINTAD(KDLEN,KLEN,KSET,&
 
 !**   MODIFICATIONS
 !     -------------
-!     E.Andersson 92-06-22 : Introduce SATEM
-!     E.Andersson 96-02-07 : Introduce SCATT
-!     L.Isaksen   96-02-20 : NFLEV --> NFLEVG
-!     E.Andersson 96-07-08 : Fujitsu vectorisation
-!     E.Andersson 97-11-14 : GOM-variables more flexible
-!     E.Andersson 99-07-02 : Incorporate clouds
 !     R. El Khatib : 01-08-07 Pruning options
 !     S. Healy     : 04-10-27 Switch-off surface pressure increment for RARAD
 !     N. Bormann   : 04-12-23 RARAD becomes LIMB

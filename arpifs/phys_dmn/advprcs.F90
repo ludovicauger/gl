@@ -24,6 +24,7 @@ SUBROUTINE ADVPRCS (KIDIA, KFDIA, KLON, KTDIA, KFLEV,&
 ! This is very important. Each disparition process for a species must be treated as this
 !     2010-04-06, F. Bouyssel : Sedimentation speed for clouds
 !     2010-04-30, Y. Bouteloup : Freezing of rain + some cleaning and simplifications
+!     2010-12-03, F. Bouyssel : Removal of ZQFRZ=0=ZQFRZX
 ! ========================================================
 
 ! ---------------
@@ -496,9 +497,6 @@ IF (TSPHY > 0.0_JPRB) THEN
         
         ZQFRZ = MIN ( ZQFRZX , ZQPRTOT2 - ZTQEVAPPL ) 
         
-        ZQFRZX = 0.0_JPRB
-        ZQFRZ  = 0.0_JPRB
-   
       ENDIF
 
       

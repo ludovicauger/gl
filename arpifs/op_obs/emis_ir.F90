@@ -7,7 +7,7 @@ SUBROUTINE EMIS_IR(PLS,PTS,PSN,PWS,PEM)
 
 !     INTERFACE.
 !     ---------
-!     call emis_ir(PLS,PTS,PSN,PWS,PEM)
+!     call emis_ir(...)
 
 !     ARGUMENTS
 !     ---------
@@ -27,22 +27,19 @@ SUBROUTINE EMIS_IR(PLS,PTS,PSN,PWS,PEM)
 
 !     MODIFICATIONS
 !     -------------
-!     Christina Ko"pken - Nov 2000 : use of RTTOV-6 regression for IR emis
-!                                    calculations also for VTPR sensor 
 !     Christina Ko"pken -30/10/2001: add regression for GOES 8-12 IR emis
 !     Christina Ko"pken - Nov 2002 : add regression coefs for MET 1-4
 !     Matthew Szyndel   - Oct 2003 : add regression coefs for MET 8 and redesign
 !     Matthew Szyndel   - Mar 2005 : add regression coefs for MET 9, MTSAT-1R and FY-2C
 !     Vincent Guidard   - Jul 2009 : add NOAA 19
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     Niels Bormann     - Mar 2009 : Tidying: Use SSIREM (ISEM) in RTTOV
+!----------------------------------------------------------------------------------
 
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIMO   , ONLY : NMXTCH
-USE YOMLUN    , ONLY : NULERR
 
 IMPLICIT NONE
 
@@ -51,7 +48,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSN 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWS 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEM(NMXTCH) 
-
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

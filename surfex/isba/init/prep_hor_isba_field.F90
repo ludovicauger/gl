@@ -1,7 +1,5 @@
 !   ############################
     MODULE MODI_PREP_HOR_ISBA_FIELD
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -24,8 +22,6 @@ END INTERFACE
 END MODULE MODI_PREP_HOR_ISBA_FIELD
 !     #################################################################################
 SUBROUTINE PREP_HOR_ISBA_FIELD(HPROGRAM,HSURF,HATMFILE,HATMFILETYPE)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_HOR_ISBA_FIELD* - reads, interpolates and prepares an ISBA field
@@ -55,15 +51,16 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 USE MODD_PREP,     ONLY : CINGRID_TYPE, CINTERP_TYPE, XZS_LS, &
-                          XLAT_OUT, XLON_OUT, XX_OUT, XY_OUT, &
-                          LINTERP, CMASK
+                           XLAT_OUT, XLON_OUT, XX_OUT, XY_OUT, &
+                           LINTERP, CMASK 
 
-USE MODD_PREP_ISBA, ONLY : XGRID_SOIL, NGRID_LEVEL
+USE MODD_PREP_ISBA, ONLY : XGRID_SOIL, NGRID_LEVEL,           &
+                            XWSNOW, XRSNOW, XTSNOW, XASNOW 
 USE MODD_ISBA_n,     ONLY : XWG, XWGI, XTG, XWR, XLAI,               &
-                           NGROUND_LAYER, NPATCH,                    &
-                           XVEGTYPE_PATCH, XDG, XWWILT, XWFC, XPATCH,&
-                           CISBA, XROOTFRAC, XWSAT, TSNOW, XVEGTYPE, &
-                           LTEMP_ARP, NTEMPLAYER_ARP, XSODELX
+                            NGROUND_LAYER, NPATCH,                    &
+                            XVEGTYPE_PATCH, XDG, XWWILT, XWFC, XPATCH,&
+                            CISBA, XROOTFRAC, XWSAT, TSNOW, XVEGTYPE, &
+                            LTEMP_ARP, NTEMPLAYER_ARP, XSODELX 
 
 USE MODD_ISBA_GRID_n,     ONLY : XLAT, XLON
 USE MODD_ISBA_PAR,       ONLY : XWGMIN
@@ -71,6 +68,7 @@ USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 !
 USE MODI_READ_PREP_ISBA_CONF
+USE MODI_READ_PREP_ISBA_SNOW
 USE MODI_PREP_ISBA_ASCLLV
 USE MODI_PREP_ISBA_GRIB
 USE MODI_PREP_ISBA_UNIF
@@ -81,6 +79,9 @@ USE MODI_PREP_HOR_SNOW_FIELDS
 USE MODI_GET_LUOUT
 USE MODI_PREP_ISBA_EXTERN
 USE MODI_GET_GRID_COORD
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -108,13 +109,13 @@ LOGICAL                       :: GUNIF     ! flag for prescribed uniform field
 INTEGER                       :: JPATCH    ! loop on patches
 INTEGER                       :: JVEGTYPE  ! loop on vegtypes
 INTEGER                       :: JJ, IWORK ! Work integer
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
 !
 !*      1.     Reading of input file name and type
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_HOR_ISBA_FIELD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_ISBA_FIELD:PREP_HOR_ISBA_FIELD',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 CALL READ_PREP_ISBA_CONF(HPROGRAM,HSURF,YFILE,YFILETYPE,HATMFILE,HATMFILETYPE,ILUOUT,GUNIF)
@@ -122,9 +123,9 @@ CALL READ_PREP_ISBA_CONF(HPROGRAM,HSURF,YFILE,YFILETYPE,HATMFILE,HATMFILETYPE,IL
 CMASK = 'NATURE'
 !
 IF (YFILETYPE/='GRIB  ' .AND. YFILETYPE/='MESONH' .AND. &
-    YFILETYPE/='BUFFER' .AND. YFILETYPE/='ASCLLV'       ) THEN
+     YFILETYPE/='BUFFER' .AND. YFILETYPE/='ASCLLV' .AND. YFILETYPE/='LFI   '      ) THEN 
   IF (HSURF(1:2)/='ZS') WRITE(ILUOUT,*) 'NO FILE FOR FIELD ',HSURF, &
-                                        ': UNIFORM DEFAULT FIELD IS PRESCRIBED'
+                                         ': UNIFORM DEFAULT FIELD IS PRESCRIBED' 
   GUNIF = .TRUE.
 END IF
 !-------------------------------------------------------------------------------------
@@ -132,12 +133,14 @@ END IF
 !*      2.     Snow variables case?
 !
 IF (HSURF=='SN_VEG ') THEN
-  CALL PREP_HOR_SNOW_FIELDS(HPROGRAM,HSURF,              &
-                            YFILE,YFILETYPE,ILUOUT,GUNIF,&
-                            NPATCH,                      &
-                            SIZE(XLAT),TSNOW,            &
-                            XPATCH                       )
-  IF (LHOOK) CALL DR_HOOK('PREP_HOR_ISBA_FIELD',1,ZHOOK_HANDLE)
+  CALL READ_PREP_ISBA_SNOW(HPROGRAM,TSNOW%SCHEME,TSNOW%NLAYER)
+  CALL PREP_HOR_SNOW_FIELDS(HPROGRAM,HSURF,                 &
+                             YFILE,YFILETYPE,ILUOUT,GUNIF,   &
+                             NPATCH,                         &
+                             SIZE(XLAT),TSNOW,               &
+                             XWSNOW, XRSNOW, XTSNOW, XASNOW, &
+                             XPATCH                       ) 
+  IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_ISBA_FIELD:PREP_HOR_ISBA_FIELD',1,ZHOOK_HANDLE)
   RETURN
 END IF
 !
@@ -212,6 +215,8 @@ SELECT CASE (HSURF)
     XWG(:,:,JPATCH) = MAX(MIN(XWG(:,:,JPATCH),XWSAT),XWGMIN)
   END DO
   !
+  WHERE(ZF(:,:,:)==XUNDEF)XWG(:,:,:)=XUNDEF
+  !
   DEALLOCATE(ZF)
   !
   !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -228,6 +233,8 @@ SELECT CASE (HSURF)
     XWGI(:,:,JPATCH) = ZF(:,:,JPATCH) * XWSAT
     XWGI(:,:,JPATCH) = MAX(MIN(XWGI(:,:,JPATCH),XWSAT),0.)
   END DO
+  !
+  WHERE(ZF(:,:,:)==XUNDEF)XWGI(:,:,:)=XUNDEF
   !
   DEALLOCATE(ZF)
   !
@@ -289,11 +296,11 @@ DEALLOCATE(ZW)
 !
 DEALLOCATE(ZFIELDIN )
 DEALLOCATE(ZFIELDOUT)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_ISBA_FIELD:PREP_HOR_ISBA_FIELD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_HOR_ISBA_FIELD',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !-------------------------------------------------------------------------------------
@@ -313,11 +320,11 @@ REAL, DIMENSION(SIZE(PT1,1),SIZE(PT1,2)) :: ZD1 ! input grid
 REAL, DIMENSION(SIZE(PD2,1),SIZE(PD2,2)) :: ZD2 ! output grid
 !
 INTEGER :: ILAYER1, ILAYER2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_HOR_ISBA_FIELD:INIT_FROM_REF_GRID',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_ISBA_FIELD:INIT_FROM_REF_GRID',0,ZHOOK_HANDLE)
 IF (SIZE(PT1,2)==3) THEN
 !
 !* 1. case with only 3 input levels (typically coming from 'UNIF')
@@ -327,7 +334,7 @@ IF (SIZE(PT1,2)==3) THEN
     !* Possible LTEMP_ARP case
     IF(SIZE(PT2,2)>3)THEN
        ILAYER1=3
-       ILAYER2=SIZE(PT2,2)-3
+       ILAYER2=SIZE(PT2,2)
     ELSE
        ILAYER1=SIZE(PT2,2)
        ILAYER2=0
@@ -342,7 +349,7 @@ IF (SIZE(PT1,2)==3) THEN
          ENDDO
       ENDIF
     END DO
-    IF (LHOOK) CALL DR_HOOK('PREP_HOR_ISBA_FIELD:INIT_FROM_REF_GRID',1,ZHOOK_HANDLE)
+    IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_ISBA_FIELD:INIT_FROM_REF_GRID',1,ZHOOK_HANDLE)
     RETURN
   END IF
 END IF
@@ -378,9 +385,9 @@ DO JPATCH=1,NPATCH
   !
   CALL INTERP_GRID(ZD1,PT1(:,:,JPATCH),ZD2,PT2(:,:,JPATCH))
 END DO
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_ISBA_FIELD:INIT_FROM_REF_GRID',1,ZHOOK_HANDLE)
 !
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-IF (LHOOK) CALL DR_HOOK('PREP_HOR_ISBA_FIELD:INIT_FROM_REF_GRID',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_FROM_REF_GRID
 !-------------------------------------------------------------------------------------
 !

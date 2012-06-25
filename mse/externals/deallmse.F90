@@ -32,7 +32,6 @@ SUBROUTINE DEALLMSE
 !     Modifications.
 !     --------------
 !        ORIGINAL : 30-Apr-2010
-!
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

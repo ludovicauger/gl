@@ -125,20 +125,13 @@ SUBROUTINE PPWETPOINT ( KIDIA,KFDIA,KLON,PAPRS,PT,PQV,PQL,PQI,PWETPOINT )
 !     OBTAINED BY VERTICAL EXTRAPOLATION OF A LINEAR LOCAL APPROXIMATION
 !     OF THE MOIST ADIABATS.
 
-!     Auteur.
+!     AUTHOR.
 !     -------
-!        92-09, J.F. Geleyn.
+!      92-09, J.F. Geleyn.
 
-!     Modifications.
+!     MODIFICATIONS.
 !     --------------
-!        96-04, J. Calvo: Introduced a minimun in RH instead of a mini-
-!                         mun in PQV. Added a security threshold in the
-!                         calculation of the triple  point pressure
-!                         first guess.
-!      2000-12, J.M. Piriou: adapt the moist irreversible adiabatic
-!                            potential temperature computation
-!                            to the wetpoint one.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -162,6 +155,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQV(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQI(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWETPOINT(KLON) 
+
 REAL(KIND=JPRB) :: ZRT(KLON),ZCPT(KLON),ZRRT(KLON),ZS1(KLON),ZCONS(KLON)&
  & ,ZTITER(KLON),ZDEL(KLON),ZS2(KLON),ZFUNCT(KLON),ZPITER(KLON)  
 

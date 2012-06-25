@@ -33,18 +33,15 @@ SUBROUTINE SUEJBDAT96(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,&
 !                       v
 !    Author : G. Gregoric, based on SUJBCOV and SUNSFCE
 !    --------
+!     97-06-16 Original
 
 !    Modifications :
 !    ---------------
-!    97-06-16 Original
-!    98-04-20  M.Siroka : implementation of new Jb
-!    98-06-24  M.Siroka : checking domain params. (EDOG routine)
-!    99-06-11  C. Fischer: update for cy21t2
-!    02-03-26  M. Jerczynski: removal of LGSA
-!    03-01-22  C. Fischer: implement LCORCOSU
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!    04-10-07  C.Soci: CY29 cleaning
-!    09-sep_2008 B Chapnik introduces case where B stats truncature in file are =/= from working trunc. 
+!     02-03-26  M. Jerczynski: removal of LGSA
+!     03-01-22  C. Fischer: implement LCORCOSU
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     04-10-07  C.Soci: CY29 cleaning
+!     09-sep_2008 B Chapnik introduces case where B stats truncature in file are =/= from working trunc. 
 !    ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

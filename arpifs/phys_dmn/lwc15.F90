@@ -1,7 +1,6 @@
 !OPTIONS XOPT(NOEVAL)
 SUBROUTINE LWC15 ( KIDIA,KFDIA,KLON,KLEV,&
- & KLIM,&
- & PBINT,PBSUIN,PCLDLD,PCLDLU,PCNTRB,PCTS,PEMIS,PFDN,PFUP,&
+ & PBINT,PBSUIN,PCLDLD,PCLDLU,PCNTRB,PEMIS,PFDN,PFUP,&
  & PFLUX                                                 )  
 
 !**** *LWC15*   - LONGWAVE RADIATION, CLOUD EFFECTS
@@ -22,7 +21,6 @@ SUBROUTINE LWC15 ( KIDIA,KFDIA,KLON,KLEV,&
 ! PCLDLD : (KLON,KLEV)       ; DOWNWARD EFFECTIVE CLOUD FRACTION
 ! PCLDLU : (KLON,KLEV)       ; UPWARD EFFECTIVE CLOUD FRACTION
 ! PCNTRB : (KLON,KLEV+1,KLEV+1); CLEAR-SKY ENERGY EXCHANGE
-! PCTS   : (KLON,KLEV)       ; CLEAR-SKY LAYER COOLING-TO-SPACE
 ! PEMIS  : (KLON)            ; SURFACE EMISSIVITY
 ! PFDN   : (KLON,KLEV+1)     ; CLEAR-SKY DOWNWARD FLUX
 ! PFUP   : (KLON,KLEV+1)     ; CLEAR-SKY UPWARD FLUX
@@ -61,6 +59,7 @@ SUBROUTINE LWC15 ( KIDIA,KFDIA,KLON,KLEV,&
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (Dec 2010): cleanings
 
 !-----------------------------------------------------------------------
 
@@ -70,31 +69,25 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMRAD15 , ONLY : NOVLP15
 USE YOMRDU15 , ONLY : REPSC15  ,REPSEC15
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KLIM ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBINT(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBSUIN(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDLD(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDLU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCNTRB(KLON,KLEV+1,KLEV+1) 
-REAL(KIND=JPRB)                  :: PCTS(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFDN(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFUP(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLUX(KLON,2,KLEV+1) 
-!-----------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !-----------------------------------------------------------------------
-
-!              ------------
 
 INTEGER(KIND=JPIM) :: IMX(KLON), IMXP(KLON)
 
@@ -104,18 +97,18 @@ REAL(KIND=JPRB) :: ZCLEAR(KLON),ZCLOUD(KLON),ZDNF(KLON,KLEV+1,KLEV+1)&
 REAL(KIND=JPRB) :: ZCLM(KLON,KLEV+1,KLEV+1)
 
 INTEGER(KIND=JPIM) :: IMAXC, IMX1, IMX2, IMXM1, IMXP1, JCLOUD,&
- & JK, JK1, JK2, JKC, JKCP1, JKJ, JKM1, JKP1, &
- & JL  
+ & JK, JK1, JK2, JKC, JKCP1, JKJ, JKM1, JKP1, JL  
 
 REAL(KIND=JPRB) :: ZCFRAC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('LWC15',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 
 !*         1.     INITIALIZATION
 !                 --------------
 
-IF (LHOOK) CALL DR_HOOK('LWC15',0,ZHOOK_HANDLE)
 IMAXC = 0
 
 DO JL = KIDIA,KFDIA

@@ -64,16 +64,11 @@ SUBROUTINE EINCLI7
 
 !     AUTHORS
 !     -------
-
 !     S. Kertesz 16/12/1999 from EINCLI5
 
 !     MODIFICATIONS
 !     -------------
-!     D. Giard    00-01-18 taking into account the height of lakes 
-!     D. Giard    00-01-28 control of smoothing
-!     D. Giard    00-09-15 message passing
-!     S. Kertesz  00-04-26 bug in height correction
-!    R. El Khatib : 01-12-06 Cleaning sm variables
+!     R. El Khatib : 01-12-06 Cleaning sm variables
 !     M.Hamrud    03-10-01  CY28 Cleaning
 !     D. Giard    04-09-15  cleaning
 !     D. Giard    05-04-07 : no call to EBICLI

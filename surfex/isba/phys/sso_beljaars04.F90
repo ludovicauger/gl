@@ -1,11 +1,9 @@
 MODULE MODI_SSO_BELJAARS04
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 INTERFACE
 
 SUBROUTINE SSO_BELJAARS04(KI,KLVL,PZ,PZF,PDZ,PDZF,PSSO_STDEV,PU,PTKE,         &
-                          PFORC_U,PDFORC_UDU)
+                           PFORC_U,PDFORC_UDU) 
 !
 INTEGER,                  INTENT(IN)    :: KI        ! number of points
 INTEGER,                  INTENT(IN)    :: KLVL      ! number of levels in canopy
@@ -30,9 +28,7 @@ END INTERFACE
 END MODULE MODI_SSO_BELJAARS04
 !     ###########################################################################
 SUBROUTINE SSO_BELJAARS04(KI,KLVL,PZ,PZF,PDZ,PDZF,PSSO_STDEV,PU,PTKE,      &
-                          PFORC_U,PDFORC_UDU)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                           PFORC_U,PDFORC_UDU) 
 !     ###############################################################################
 !
 !!****  *SSO_BELJAARS04_n * - prepares forcing for canopy air model
@@ -54,8 +50,15 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    07/2006
+!!
+!!      Modifications:
+!!      25.11.2010 M Homleid / T. Aspelien : Bugfix of C_CMD and C_COR
+!!
 !!---------------------------------------------------------------
 !
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -83,8 +86,8 @@ REAL, DIMENSION(KI,KLVL), INTENT(INOUT)   :: PDFORC_UDU! formal derivative of th
 !
 REAL, PARAMETER :: C_ALPHA   = 12.
 REAL, PARAMETER :: C_BETA    = 1.
-REAL, PARAMETER :: C_CMD     = 0.6
-REAL, PARAMETER :: C_COR     = 0.5
+REAL, PARAMETER :: C_CMD     = 0.005
+REAL, PARAMETER :: C_COR     = 0.6
 REAL, PARAMETER :: C_IH      = 0.00102    !   (m-1)
 REAL, PARAMETER :: C_KFLT    = 0.00035    !   (m-1)
 REAL, PARAMETER :: C_K1      = 0.003      !   (m-1)
@@ -95,6 +98,7 @@ REAL            :: C_AVAR                 ! = C_K1**(C_N1-C_N2) / (C_IH * C_KFLT
 !
 INTEGER                  :: JL            ! loop counter on canopy heights
 REAL, DIMENSION(KI,KLVL) :: ZSSO_DRAG     ! drag due to subgrid-scale orogaphy
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
@@ -102,8 +106,7 @@ REAL, DIMENSION(KI,KLVL) :: ZSSO_DRAG     ! drag due to subgrid-scale orogaphy
 !*      2.     Computations of wind tendency due to orographic drag
 !              ----------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SSO_BELJAARS04',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_SSO_BELJAARS04:SSO_BELJAARS04',0,ZHOOK_HANDLE)
 C_AVAR    = C_K1**(C_N1-C_N2) / (C_IH * C_KFLT**C_N1)   ! (unit: m^{1+C_N2}  =  m^-1.8)
 !
 !
@@ -115,7 +118,7 @@ C_AVAR    = C_K1**(C_N1-C_N2) / (C_IH * C_KFLT**C_N1)   ! (unit: m^{1+C_N2}  =  
 ZSSO_DRAG = 0.
 DO JL=1,KLVL
   ZSSO_DRAG (:,JL) = C_ALPHA * C_BETA * C_COR * C_CMD * 2.109 * EXP( -(PZ(:,JL)/1500.)**1.5) &
-    * C_AVAR * PSSO_STDEV(:)**2 * PZ(:,JL)**(-1.2)
+     * C_AVAR * PSSO_STDEV(:)**2 * PZ(:,JL)**(-1.2) 
 END DO
 !
 !
@@ -127,8 +130,8 @@ END DO
 PFORC_U(:,:)    = PFORC_U(:,:)    -       ZSSO_DRAG (:,:) * PU(:,:)**2
 !
 PDFORC_UDU(:,:) = PDFORC_UDU(:,:) -  2. * ZSSO_DRAG (:,:) * PU(:,:)
+IF (LHOOK) CALL DR_HOOK('MODI_SSO_BELJAARS04:SSO_BELJAARS04',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('SSO_BELJAARS04',1,ZHOOK_HANDLE)
 END SUBROUTINE SSO_BELJAARS04

@@ -1,7 +1,5 @@
 !######
 MODULE MODI_TRIP_SURFACE_WATER_VELVAR
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################
 !
 !
@@ -9,10 +7,10 @@ INTERFACE
 !
 !
       SUBROUTINE TRIP_SURFACE_WATER_VELVAR (PTSTEP,KGRCN,KSEQ,KNEXTX,KNEXTY,KSEQMAX,      &
-                                            PLEN,PSLOPEBED,PWIDTH,PN,PRUNOFF,PSURF_STO,   &
-                                            PSURF_STO2,PGOUT,PSIN,PSOUT,PVEL,PHS,PAREA,   &
-                                            PSSTO_ALL,PSSTO2_ALL,PSIN_ALL,PDRUN_ALL,      &
-                                            PSOUT_ALL,PVEL_ALL,PHS_ALL                    )
+                                             PLEN,PSLOPEBED,PWIDTH,PN,PRUNOFF,PSURF_STO,   &
+                                             PSURF_STO2,PGOUT,PSIN,PSOUT,PVEL,PHS,PAREA,   &
+                                             PSSTO_ALL,PSSTO2_ALL,PSIN_ALL,PDRUN_ALL,      &
+                                             PSOUT_ALL,PVEL_ALL,PHS_ALL                    ) 
 !
 !
 !*      0.1    declarations of arguments
@@ -46,8 +44,8 @@ REAL,DIMENSION(:,:), INTENT(OUT)     :: PSOUT ! Outflow from the surface river r
 REAL,DIMENSION(:,:), INTENT(OUT)     :: PVEL  ! River channel velocity  [m/s]
 !
 REAL,                INTENT(OUT)     :: PSSTO_ALL,PSSTO2_ALL,PSIN_ALL,    &
-                                        PDRUN_ALL,PSOUT_ALL,PVEL_ALL,     &
-                                        PHS_ALL
+                                         PDRUN_ALL,PSOUT_ALL,PVEL_ALL,     &
+                                         PHS_ALL 
 !                                       Final budget variable
 !
 END SUBROUTINE TRIP_SURFACE_WATER_VELVAR
@@ -59,12 +57,10 @@ END INTERFACE
 END MODULE MODI_TRIP_SURFACE_WATER_VELVAR
 !     ######spl
       SUBROUTINE TRIP_SURFACE_WATER_VELVAR (PTSTEP,KGRCN,KSEQ,KNEXTX,KNEXTY,KSEQMAX,      &
-                                            PLEN,PSLOPEBED,PWIDTH,PN,PRUNOFF,PSURF_STO,   &
-                                            PSURF_STO2,PGOUT,PSIN,PSOUT,PVEL,PHS,PAREA,   &
-                                            PSSTO_ALL,PSSTO2_ALL,PSIN_ALL,PDRUN_ALL,      &
-                                            PSOUT_ALL,PVEL_ALL,PHS_ALL                    )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                             PLEN,PSLOPEBED,PWIDTH,PN,PRUNOFF,PSURF_STO,   &
+                                             PSURF_STO2,PGOUT,PSIN,PSOUT,PVEL,PHS,PAREA,   &
+                                             PSSTO_ALL,PSSTO2_ALL,PSIN_ALL,PDRUN_ALL,      &
+                                             PSOUT_ALL,PVEL_ALL,PHS_ALL                    ) 
 !     ################################################################
 !
 !!****  *TRIP_SURFACE_WATER_VELVAR*  
@@ -119,6 +115,9 @@ USE MODD_TRIP_PAR, ONLY : XRHOLW_T
 !
 USE MODE_TRIP_FUNCTION
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -152,8 +151,8 @@ REAL,DIMENSION(:,:), INTENT(OUT)     :: PSOUT ! Outflow from the surface river r
 REAL,DIMENSION(:,:), INTENT(OUT)     :: PVEL  ! River channel velocity  [m/s]
 !
 REAL,                 INTENT(OUT)    :: PSSTO_ALL,PSSTO2_ALL,PSIN_ALL,    &
-                                        PDRUN_ALL,PSOUT_ALL,PVEL_ALL,     &
-                                        PHS_ALL
+                                         PDRUN_ALL,PSOUT_ALL,PVEL_ALL,     &
+                                         PHS_ALL 
 !                                       Final budget variable
 !
 !*      0.2    declarations of local variables
@@ -161,18 +160,18 @@ REAL,                 INTENT(OUT)    :: PSSTO_ALL,PSSTO2_ALL,PSIN_ALL,    &
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZQIN
 !
 REAL    :: ZVELCOEF,ZQOUT,ZAREA, &
-           ZTSTEP,ZSTOMAX
+            ZTSTEP,ZSTOMAX 
 !
 REAL    :: ZS1,ZS2,ZS3
 REAL    :: ZK1,ZK2,ZK3,ZK4
 !
 INTEGER :: ILON, ILAT, I, J, ISEQ
-!
-!-------------------------------------------------------------------------------
-!-------------------------------------------------------------------------------
-!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('TRIP_SURFACE_WATER_VELVAR',0,ZHOOK_HANDLE)
+!
+!-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
+!
+IF (LHOOK) CALL DR_HOOK('MODI_TRIP_SURFACE_WATER_VELVAR:TRIP_SURFACE_WATER_VELVAR',0,ZHOOK_HANDLE)
 ILON = SIZE(PLEN,1)
 ILAT = SIZE(PLEN,2)
 !
@@ -214,13 +213,17 @@ DO ISEQ=1,KSEQMAX
            IF(PLEN(I,J)>0.0)THEN
 ! 
              PSIN(I,J)=ZQIN(I,J)
+!  
+             IF(PN(I,J)>0.0)THEN
+               ZVELCOEF=SQRT(PSLOPEBED(I,J))/PN(I,J)
+             ELSE
+               ZVELCOEF=0.0
+             ENDIF
 !
 !            ------------------------------------------------------------------
 !            Runge Kutta 4            
 !            ------------------------------------------------------------------
-!
-             ZVELCOEF = SQRT(PSLOPEBED(I,J))/(PN(I,J)*PLEN(I,J))
-!             
+!           
              ZTSTEP=PTSTEP/2.0
              ZK1=FUNCVEL(ZVELCOEF,PLEN(I,J),PWIDTH(I,J),PSURF_STO(I,J),PSIN(I,J))
              ZS1=PSURF_STO(I,J)+ZTSTEP*ZK1
@@ -251,12 +254,12 @@ DO ISEQ=1,KSEQMAX
              PSOUT(I,J) = MAX(ZQOUT,0.0)
 !             
              PSURF_STO2(I,J) = PSURF_STO2(I,J) + (PSOUT(I,J)-ZQOUT)  
-!
+!             
 !            ------------------------------------------------------------------
 !            river channel height and velocity diagnostic             
-             PVEL(I,J)=0.0
-             IF(PSURF_STO2(I,J)>0.0)PVEL(I,J)=PLEN(I,J)*PSOUT(I,J)/PSURF_STO2(I,J)
-             PHS(I,J)=PSURF_STO2(I,J)/(XRHOLW_T*PLEN(I,J)*PWIDTH(I,J))
+             PHS(I,J) =PSURF_STO2(I,J)/(XRHOLW_T*PLEN(I,J)*PWIDTH(I,J))
+!             
+             PVEL(I,J)=DIAGVEL(ZVELCOEF,PLEN(I,J),PWIDTH(I,J),PHS(I,J))
 !
 !            ------------------------------------------------------------------
 !            budget calculation
@@ -282,8 +285,8 @@ PVEL_ALL = PVEL_ALL / ZAREA
 PHS_ALL = PHS_ALL / ZAREA
 !
 DEALLOCATE(ZQIN)
+IF (LHOOK) CALL DR_HOOK('MODI_TRIP_SURFACE_WATER_VELVAR:TRIP_SURFACE_WATER_VELVAR',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('TRIP_SURFACE_WATER_VELVAR',1,ZHOOK_HANDLE)
 END SUBROUTINE TRIP_SURFACE_WATER_VELVAR

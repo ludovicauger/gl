@@ -9,8 +9,7 @@ SUBROUTINE MONIO(KPOSTS,KPISPS,KHISTS,KSFXHISTS,KGDITS,KSDITS,KDHFGTS,&
 
 !**   Interface.
 !     ----------
-!        *CALL* MONIO(KPOSTS,KPISPS,KHISTS,KSFXHISTS,KGDITS,KSDITS,KDHFGTS,KDHFZTS,
-!                     KDHFDTS,KDHPTS,KCFUTS,KRESTS)
+!        *CALL* MONIO(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -47,22 +46,17 @@ SUBROUTINE MONIO(KPOSTS,KPISPS,KHISTS,KSFXHISTS,KGDITS,KSDITS,KDHFGTS,&
 
 !     Author.
 !     -------
-!        Philippe Courtier  *EERM/CRMD*
+!      Philippe Courtier  *EERM/CRMD*
+!      Original    : 90-02-01
 
 !     Modifications.
 !     --------------
-!        Original    : 90-02-01
-!        D.Dent      : 90-06-25 restart parameters
-!        Y.Bouteloup : 95-12-11 Control of ISP (Animation !)
-!        R. El Khatib: 97-08-21 N1ISP, N1XFU, N1RES
-!        K. YESSAD   : 98-10-08 Modifs to allow tstep=0 or very small
-!                      without 'overflow abort'.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        G. Radnoti  : 25-Aug-2004 Allow tstep<0
-!        Y. Seity    : 11-Jan-2008 Add KSHISTS for surfex output files
-!        A. Alias    : 07-Aug-2009 List of arguments changed
-!                      KSHISTS/NSHISTS/NFSRHIS replaced by KSFXHISTS/NSFXHISTS/NFRSFXHIS 
-!                      N1SFXHIS added 
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      G. Radnoti  : 25-Aug-2004 Allow tstep<0
+!      Y. Seity    : 11-Jan-2008 Add KSHISTS for surfex output files
+!      A. Alias    : 07-Aug-2009 List of arguments changed
+!                    KSHISTS/NSHISTS/NFSRHIS replaced by KSFXHISTS/NSFXHISTS/NFRSFXHIS 
+!                    N1SFXHIS added 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

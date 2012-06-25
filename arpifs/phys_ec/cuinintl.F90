@@ -14,12 +14,6 @@ SUBROUTINE CUININTL &
  & PUU,      PVU,      PUD,      PVD,&
  & PLU  )  
 
-!          J.F. MAHFOUF      E.C.M.W.F.     06/12/96
-
-!          Adapted from 
-
-!          M.TIEDTKE         E.C.M.W.F.     12/89
-
 !          PURPOSE
 !          -------
 
@@ -108,12 +102,14 @@ SUBROUTINE CUININTL &
 !          ---------
 !          *CUADJTQTL* TO SPECIFY QS AT HALF LEVELS
 
-!          MODIFICATIONS
-!          -------------
-!             92-09-21 : Update to Cy44      J.-J. MORCRETTE
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!             05-02-11 : Optimisation (NJKT2) P. BECHTOLD
+!     AUTHOR.
+!     -------
+!      J.F. MAHFOUF      E.C.M.W.F.     06/12/96
 
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      05-02-11 : Optimisation (NJKT2) P. BECHTOLD
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

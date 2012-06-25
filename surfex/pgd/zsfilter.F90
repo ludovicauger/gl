@@ -1,7 +1,5 @@
 !     ####################
       MODULE MODI_ZSFILTER
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################
 INTERFACE
       SUBROUTINE ZSFILTER(PZS,PMASK,KZSFILTER)
@@ -17,8 +15,6 @@ END MODULE MODI_ZSFILTER
 !
 !     #############################################
       SUBROUTINE ZSFILTER(PZS,PMASK,KZSFILTER)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################
 !
 !!**** *ZSFILTER* add a Laplacian to filter orographic signal
@@ -58,6 +54,9 @@ END MODULE MODI_ZSFILTER
 !*    0.     DECLARATION
 !            -----------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -76,13 +75,13 @@ REAL,DIMENSION(0:SIZE(PZS,1)+1,0:SIZE(PZS,2)+1) :: ZMASK ! modified
                                                          ! orography
 INTEGER :: JI,JJ,JITER,IIU,IJU
 REAL    :: ZK                 ! filter efficiency coefficient (0.=< ZK =<1.)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
 !*       1.     Initialisations
 !               ---------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('ZSFILTER',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ZSFILTER:ZSFILTER',0,ZHOOK_HANDLE)
 IIU=SIZE(PZS,1)
 IJU=SIZE(PZS,2)
 ZK=1.
@@ -102,21 +101,21 @@ DO JITER=1,KZSFILTER
   DO JI=1,IIU
     DO JJ=1,IJU
       PZS(JI,JJ)= ZZS(JI,JJ)                          &
-         + ZK*0.125* ZMASK(JI,JJ)                     &
-          * (     ZMASK(JI-1,JJ)   * ZZS(JI-1,JJ)     &
-              +   ZMASK(JI+1,JJ)   * ZZS(JI+1,JJ)     &
-              +   ZMASK(JI,JJ-1)   * ZZS(JI,JJ-1)     &
-              +   ZMASK(JI,JJ+1)   * ZZS(JI,JJ+1)     &
-              - ( ZMASK(JI-1,JJ)                      &
-                 +ZMASK(JI+1,JJ)                      &
-                 +ZMASK(JI,JJ-1)                      &
-                 +ZMASK(JI,JJ+1) ) * ZZS(JI,JJ)       )
+          + ZK*0.125* ZMASK(JI,JJ)                     &
+           * (     ZMASK(JI-1,JJ)   * ZZS(JI-1,JJ)     &
+               +   ZMASK(JI+1,JJ)   * ZZS(JI+1,JJ)     &
+               +   ZMASK(JI,JJ-1)   * ZZS(JI,JJ-1)     &
+               +   ZMASK(JI,JJ+1)   * ZZS(JI,JJ+1)     &
+               - ( ZMASK(JI-1,JJ)                      &
+                  +ZMASK(JI+1,JJ)                      &
+                  +ZMASK(JI,JJ-1)                      &
+                  +ZMASK(JI,JJ+1) ) * ZZS(JI,JJ)       ) 
     ENDDO
   ENDDO
   ZZS(1:IIU,1:IJU)=PZS(:,:)
 ENDDO
+IF (LHOOK) CALL DR_HOOK('MODI_ZSFILTER:ZSFILTER',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('ZSFILTER',1,ZHOOK_HANDLE)
 END SUBROUTINE ZSFILTER

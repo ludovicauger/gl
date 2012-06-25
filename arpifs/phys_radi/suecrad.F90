@@ -37,17 +37,10 @@ SUBROUTINE SUECRAD (KULOUT, KLEV, PETAH )
 !     AUTHOR.
 !     -------
 !        JEAN-JACQUES MORCRETTE  *ECMWF*
+!        ORIGINAL : 88-12-15
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 88-12-15
-!        P.COURTIER AND M.HAMRUD NAME SURAD ALREADY USED
-!        Modified 93-11-15 by Ph. Dandin : FMR scheme with MF
-!        Modified 95-12 by PhD : Cloud overlapping hypothesis for FMR
-!        980317 JJMorcrette clean-up (NRAD, NFLUX)
-!        000118 JJMorcrette variable concentr. uniformly mixed gases
-!        990525 JJMorcrette GISS volcanic and new tropospheric aerosols
-!        990831 JJMorcrette RRTM
 !        R. El Khatib 01-02-02 proper initialization of NFRRC moved in SUCFU
 !        010129 JJMorcrette clean-up LERAD1H, NLNGR1H
 !        011105 GMozdzynski support new radiation grid

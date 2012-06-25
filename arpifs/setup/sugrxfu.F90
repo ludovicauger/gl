@@ -8,7 +8,7 @@ SUBROUTINE SUGRXFU(KFILE)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUGRXFU(....*
+!        *CALL* *SUGRXFU(....)*
 
 !        Explicit arguments : KFILE - indicator for which file is to be read
 !        ------------------   
@@ -22,8 +22,6 @@ SUBROUTINE SUGRXFU(KFILE)
 
 !     Externals.
 !     ----------
-!            OPENFA
-!            INCGPF
 
 !     Reference.
 !     ----------
@@ -32,15 +30,12 @@ SUBROUTINE SUGRXFU(KFILE)
 
 !     Author.
 !     -------
-!       R. El Khatib  *METEO-FRANCE*
+!      R. El Khatib  *METEO-FRANCE*
+!      Original : 97-12-05
 
 !     Modifications.
 !     --------------
-!        Original : 97-12-05
-!        Modified : 98-01-05 D. Giard (soil fluxes)
-!        Modified : 00-03-29 R. El Khatib (Unification SM/DM)
-!        Modified : 00-03 by R. El Khatib - derived types
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

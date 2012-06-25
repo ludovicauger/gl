@@ -4,10 +4,6 @@ SUBROUTINE CAPDGU( KX  , KY  , KZ  ,&
 !****----------------------------------------------------------------
 !****  DK CAPDGU : Calcul et  impression des  moyenne, ecart-type  et
 !****     ------   extrema d'un champ
-!****
-!****  Auteur                : Christian Blondin           03/06/91
-!****  Refonte generale      : Philippe Caille             02/01/92
-!****  Derniere modification : Vincent Casse                  05/92
 !****----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -52,6 +48,10 @@ USE YOMANCS  , ONLY : RDEGREES
 !*** ---------------
 !*** Algorithme : l'appel a un sous-programme est evite au prix de 2 "GOTO"
 !*** ----------
+
+!****  Auteur                : Christian Blondin           03/06/91
+
+! MODIFICATIONS:
 !****----------------------------------------------------------------
 
 IMPLICIT NONE

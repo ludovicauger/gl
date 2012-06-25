@@ -113,18 +113,15 @@ USE YOMGEM   , ONLY : RSTRET
 
 !     Author.
 !     -------
-!        C. Temperton after LACDYNSHW.
+!      C. Temperton after LACDYNSHW.
+!      Original : 98-12-30
 
 !     Modifications.
 !     --------------
-!   Original : 98-12-30
-!   Modified 99-01-06 by C.Temperton (NVLAG=1,2, NWLAG=2 added)
-!   Modified 99-01-06 by C.Temperton (LADVF option added)
-!   Modified 99-01-22 by C.Temperton (non-LELTRA options added)
-!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!   M.Hamrud      01-Oct-2003 CY28 Cleaning
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

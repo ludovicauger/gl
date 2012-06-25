@@ -47,15 +47,13 @@ SUBROUTINE BALSTAT(KFLEV,KSMAX,KASM0,KSPEC2,PVOR,PDIV,PZZP,PFACT1,PFACT2)
 
 !         This routine does step 1.  Step 2 is performed by BALVERT.
 
-!     Author.        John Derber, 1996
+!     Author.
 !     -------
+!      Original : 96-01-04 John Derber 
 
 !     Modifications.
 !     --------------
-!        Original : 96-01-04 John Derber 
-!        Modified   96-07-18 F.Bouttier   : doctorize & comment
-!        Modified   96-08-10 J.Derber     : multitask and split off balvert
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

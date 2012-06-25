@@ -91,18 +91,16 @@ SUBROUTINE LATTESAD(KST,KPROF,PDTS2,PBDT,PESGP,PESGM,&
 
 !     Author.
 !     -------
-!        C. Temperton (ECMWF)
+!      C. Temperton (ECMWF)
+!      Original : 99/10/12.
 
 !     Modifications.
 !     --------------
-!        Original : 99/10/12.
-!        A. Untch 2000-12: modifications for finite element scheme
-!                          in the vertical (LVERTFE)
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad Aug 2008: rationalisation of dummy argument interfaces
-!        K. Yessad May 2009: rewrite to match the current direct code.
+!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad Aug 2008: rationalisation of dummy argument interfaces
+!      K. Yessad May 2009: rewrite to match the current direct code.
 ! End Modifications
 !     ------------------------------------------------------------------
 

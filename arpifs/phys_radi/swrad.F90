@@ -50,17 +50,16 @@ SUBROUTINE SWRAD &
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 96-10-22
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 96-10-22
-!        Modified : 99-05-11 M.Janiskova - code corrections
-!        Modified : 2002-05-07 M.Janiskova - 6 spectral intervals and
-!                                            additional overlap assumption
-!        03-10-10 Deborah Salmond and Marta Janiskova Optimisation
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        08-03-27 M.Janiskova - code optimization and cleaning
+!      Modified : 2002-05-07 M.Janiskova - 6 spectral intervals and
+!                                          additional overlap assumption
+!      03-10-10 Deborah Salmond and Marta Janiskova Optimisation
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      08-03-27 M.Janiskova - code optimization and cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -117,14 +116,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRE15(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRE25(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTR15(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTR25(KLON,KLEV)
-!     ------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !     ------------------------------------------------------------------
-
-!              ------------
 
 REAL(KIND=JPRB) :: ZC1I5(KLON,KLEV+1)&
  & ,  ZCLEAR5(KLON,KLEV+1)  , ZCLOUD5(KLON,KLEV+1) &

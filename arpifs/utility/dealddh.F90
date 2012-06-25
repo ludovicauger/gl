@@ -30,14 +30,13 @@ SUBROUTINE DEALDDH
 
 !     Author.
 !     -------
-!        R. El Khatib *METEO-FRANCE*
+!      R. El Khatib *METEO-FRANCE*
+!      Original : 95-09-28
 
 !     Modifications.
 !     --------------
-!        Original : 95-09-28
-!        Modified JUN 1997 by K. YESSAD: add missing deallocations.
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -50,12 +49,14 @@ USE YOMTDDH  , ONLY : HDCVB0   ,HDCVB1   ,HDCS0    ,HDCS1
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!------------------------------------------------------
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DEALDDH',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*        1.    DEALLOCATE
 !               ----------
 
-IF (LHOOK) CALL DR_HOOK('DEALDDH',0,ZHOOK_HANDLE)
 IF (ALLOCATED(NDDHLA)) DEALLOCATE(NDDHLA)
 IF (ALLOCATED(NLRDDH)) DEALLOCATE(NLRDDH)
 IF (ALLOCATED(NLXDDH)) DEALLOCATE(NLXDDH)

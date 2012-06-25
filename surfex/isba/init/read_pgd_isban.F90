@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_READ_PGD_ISBA_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_PGD_ISBA_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_READ_PGD_ISBA_n
 !
 !     #########################################
       SUBROUTINE READ_PGD_ISBA_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *READ_PGD_ISBA_n* - routine to initialise ISBA physiographic variables 
@@ -47,6 +43,9 @@ END MODULE MODI_READ_PGD_ISBA_n
 !!      Original    01/2003 
 !!      P. Le Moigne  12/2004 : add type of photosynthesis
 !!      B. Decharme      2008 : add XWDRAIN
+!!      B. Decharme   06/2009 : add topographic index statistics
+!!      A.L. Gibelin 04/2009 : dimension NBIOMASS for ISBA-A-gs
+!!
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -56,11 +55,14 @@ USE MODD_TYPE_DATE_SURF
 !
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 USE MODD_ISBA_n, ONLY : NPATCH, TTIME, XCOVER, XZS, CISBA,         &
-                        CPHOTO, XCLAY, XSAND, NGROUND_LAYER,       &
-                        XAOSIP, XAOSIM, XAOSJP, XAOSJM,            &
-                        XHO2IP, XHO2IM, XHO2JP, XHO2JM,            &
-                        XSSO_SLOPE, XSSO_STDEV, XRUNOFFB, XWDRAIN, &
-                        XZ0EFFJPDIR, LCOVER, LECOCLIMAP
+                         CPHOTO, CRUNOFF, XCLAY, XSAND,             &
+                         NGROUND_LAYER, NNBIOMASS,                  &
+                         XAOSIP, XAOSIM, XAOSJP, XAOSJM,            &
+                         XHO2IP, XHO2IM, XHO2JP, XHO2JM,            &
+                         XSSO_SLOPE, XSSO_STDEV, XRUNOFFB,          &
+                         XZ0EFFJPDIR, LCOVER, LECOCLIMAP,           &
+                         XWDRAIN, XTI_MIN, XTI_MAX, XTI_MEAN,       &
+                         XTI_STD, XTI_SKEW  
 USE MODD_ISBA_GRID_n, ONLY : XLAT, XLON, XMESH_SIZE, CGRID, XGRID_PAR, NDIM
 USE MODD_GR_BIOG_n,   ONLY : XISOPOT, XMONOPOT
 USE MODD_CH_ISBA_n,   ONLY : LCH_BIO_FLUX
@@ -71,6 +73,9 @@ USE MODI_READ_LCOVER
 USE MODI_READ_PGD_ISBA_PAR_n
 USE MODD_SURF_PAR,   ONLY:XUNDEF
 !
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -91,13 +96,13 @@ CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 INTEGER :: JCOVER  ! loop counter on cover types
 INTEGER :: JLAYER  ! loop counter on layers
 INTEGER :: IVERSION   ! surface version
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !* 1D physical dimension
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_PGD_ISBA_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_ISBA_N:READ_PGD_ISBA_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_NATURE'
 CALL GET_TYPE_DIM_n('NATURE',NDIM)
 !
@@ -119,6 +124,16 @@ CALL READ_SURF(HPROGRAM,YRECFM,CPHOTO,IRESP)
 !
 YRECFM='GROUND_LAYER'
 CALL READ_SURF(HPROGRAM,YRECFM,NGROUND_LAYER,IRESP)
+!
+!* number of biomass pools
+!
+YRECFM='VERSION'
+CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
+!
+IF (IVERSION>=6) THEN
+  YRECFM='NBIOMASS'
+  CALL READ_SURF(HPROGRAM,YRECFM,NNBIOMASS,IRESP)
+ENDIF
 !
 !* number of tiles
 !
@@ -239,16 +254,47 @@ CALL READ_SURF(HPROGRAM,YRECFM,XRUNOFFB,IRESP)
 !
 !* subgrid drainage coefficient
 !
-
-YRECFM='VERSION'
-CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
-
 ALLOCATE(XWDRAIN(NDIM))
 IF (IVERSION<=3) THEN
   XWDRAIN = 0.
 ELSE
   YRECFM='WDRAIN'
   CALL READ_SURF(HPROGRAM,YRECFM,XWDRAIN,IRESP)
+ENDIF
+!
+!* topographic index statistics
+!
+IF(CRUNOFF=='SGH '.AND.IVERSION>=5) THEN 
+!
+  ALLOCATE(XTI_MIN(NDIM))
+  ALLOCATE(XTI_MAX(NDIM))
+  ALLOCATE(XTI_MEAN(NDIM))
+  ALLOCATE(XTI_STD(NDIM))
+  ALLOCATE(XTI_SKEW(NDIM))
+!
+  YRECFM='TI_MIN'
+  CALL READ_SURF(HPROGRAM,YRECFM,XTI_MIN,IRESP)
+!
+  YRECFM='TI_MAX'
+  CALL READ_SURF(HPROGRAM,YRECFM,XTI_MAX,IRESP)
+!
+  YRECFM='TI_MEAN'
+  CALL READ_SURF(HPROGRAM,YRECFM,XTI_MEAN,IRESP)
+!
+  YRECFM='TI_STD'
+  CALL READ_SURF(HPROGRAM,YRECFM,XTI_STD,IRESP)
+!
+  YRECFM='TI_SKEW'
+  CALL READ_SURF(HPROGRAM,YRECFM,XTI_SKEW,IRESP)
+!
+ELSE
+!
+  ALLOCATE(XTI_MIN(0))
+  ALLOCATE(XTI_MAX(0))
+  ALLOCATE(XTI_MEAN(0))
+  ALLOCATE(XTI_STD(0))
+  ALLOCATE(XTI_SKEW(0))
+!
 ENDIF
 !
 !-------------------------------------------------------------------------------
@@ -276,8 +322,8 @@ END IF
 CALL READ_LECOCLIMAP(HPROGRAM,LECOCLIMAP)
 !
 IF (.NOT. LECOCLIMAP) CALL READ_PGD_ISBA_PAR_n(HPROGRAM)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_ISBA_N:READ_PGD_ISBA_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_PGD_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PGD_ISBA_n

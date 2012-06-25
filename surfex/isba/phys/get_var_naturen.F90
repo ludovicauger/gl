@@ -1,10 +1,8 @@
 !     ############################
       MODULE MODI_GET_VAR_NATURE_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ############################
 INTERFACE
-      SUBROUTINE GET_VAR_NATURE_n(HPROGRAM,KI,PQS,PSNG,PSNV,PZ0EFF,PZ0,PZ0H)
+      SUBROUTINE GET_VAR_NATURE_n(HPROGRAM,KI,PQS,PSNG,PSNV,PZ0EFF,PZ0,PZ0H,PTWSNOW)
 !
 CHARACTER(LEN=6),     INTENT(IN)     :: HPROGRAM
 INTEGER,              INTENT(IN)     :: KI      ! number of points
@@ -14,15 +12,14 @@ REAL, DIMENSION(KI),  INTENT(OUT)    :: PSNV    ! snow fraction over vegetation
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PZ0EFF  ! effective roughness length (z0v+z0rel)
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PZ0     ! surface roughness length
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PZ0H    ! surface roughness length for heat
+REAL, DIMENSION(KI),  INTENT(OUT)    :: PTWSNOW ! Snow total reservoir
 !
 END SUBROUTINE GET_VAR_NATURE_n
 !
 END INTERFACE
 END MODULE MODI_GET_VAR_NATURE_n
 !     ######################################################################
-      SUBROUTINE GET_VAR_NATURE_n(HPROGRAM,KI,PQS,PSNG,PSNV,PZ0EFF,PZ0,PZ0H)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      SUBROUTINE GET_VAR_NATURE_n(HPROGRAM,KI,PQS,PSNG,PSNV,PZ0EFF,PZ0,PZ0H,PTWSNOW)
 !     ######################################################################
 !
 !!****  *GET_VAR_NATURE_n* - routine to get variables defined only over nature
@@ -52,6 +49,7 @@ END MODULE MODI_GET_VAR_NATURE_n
 !!    -------------
 !!      Original    02/2006
 !       M. Jidane   08/2008 Z0 and Z0H recovery from nature tiles
+!       S. Riette   06/2010 TWSNOW added
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -61,7 +59,7 @@ USE MODI_GET_LUOUT
 USE MODD_SURF_PAR,    ONLY   : XUNDEF
 !
 USE MODD_DIAG_ISBA_n,      ONLY   : XAVG_QS, LSURF_VARS, XAVG_Z0EFF, LCOEF, XAVG_Z0, XAVG_Z0H
-USE MODD_DIAG_MISC_ISBA_n, ONLY   : XAVG_PSNG, XAVG_PSNV, LSURF_MISC_BUDGET
+USE MODD_DIAG_MISC_ISBA_n, ONLY   : XAVG_PSNG, XAVG_PSNV, XAVG_TWSNOW, LSURF_MISC_BUDGET
 !
 IMPLICIT NONE
 !
@@ -76,6 +74,7 @@ REAL, DIMENSION(KI),  INTENT(OUT)    :: PSNV    ! snow fraction over vegetation
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PZ0EFF  ! effective roughness length (z0v+z0rel)
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PZ0     ! surface roughness length
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PZ0H    ! surface roughness length for heat
+REAL, DIMENSION(KI),  INTENT(OUT)    :: PTWSNOW ! Snow total reservoir
 !
 !
 !*       0.2   Declarations of local variables
@@ -84,8 +83,6 @@ REAL, DIMENSION(KI),  INTENT(OUT)    :: PZ0H    ! surface roughness length for h
 INTEGER :: ILUOUT
 !
 !-------------------------------------------------------------------------------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GET_VAR_NATURE_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -98,9 +95,11 @@ ENDIF
 IF (LSURF_MISC_BUDGET) THEN 
         PSNG     = XAVG_PSNG      
         PSNV     = XAVG_PSNV      
-   ELSE 
+        PTWSNOW  = XAVG_TWSNOW
+ELSE
         PSNG     = XUNDEF      
         PSNV     = XUNDEF      
+        PTWSNOW  = XUNDEF
 ENDIF           
 !
 IF (LCOEF) THEN
@@ -115,5 +114,4 @@ ENDIF
 !
 !==============================================================================
 !
-IF (LHOOK) CALL DR_HOOK('GET_VAR_NATURE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_VAR_NATURE_n

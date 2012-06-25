@@ -24,14 +24,12 @@ SUBROUTINE PPCLOSE
 
 !     Author.
 !     -------
-!        George Mozdzynski *ECMWF*
+!      George Mozdzynski *ECMWF*
+!      Original : 97-10-15 
 
 !     Modifications.
 !     --------------
-!       Original : 97-10-15 
-!       Modified : 00-12-08 G.Mozdzynski: MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

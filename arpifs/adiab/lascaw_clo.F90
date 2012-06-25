@@ -1,5 +1,5 @@
 SUBROUTINE LASCAW_CLO(KFLEV,KLEV1,KLEV2,&
- & KPROM,KST,KPROF,LDT_SLHD,PDLO,PKAPPA,PCLO,PCLOSLD)
+ & KPROM,KST,KPROF,LDT,PDLO,PKAPPA,PKHTURB,PCLO,PCLOSLD)
 
 !     ------------------------------------------------------------------
 
@@ -27,9 +27,10 @@ SUBROUTINE LASCAW_CLO(KFLEV,KLEV1,KLEV2,&
 !        KPROM    - horizontal dimension.
 !        KST      - first element of arrays where computations are performed.
 !        KPROF    - depth of work.
-!        LDT_SLHD - keys for SLHD.
+!        LDT      - keys for SLHD and horizontal turbulence.
 !        PDLO     - distances for horizontal linear interpolations in longitude.
 !        PKAPPA   - kappa function ("coefficient of SLHD").
+!        PKHTURB  - horizontal exchange coefficients for 3D turbulence.
 
 !        * OUTPUT:
 !        PCLO     - weights for horizontal cubic interpolations in longitude.
@@ -58,6 +59,7 @@ SUBROUTINE LASCAW_CLO(KFLEV,KLEV1,KLEV2,&
 
 !     Modifications.
 !     --------------
+!     F. Vana 22-Feb-2011: Horiz. turbulence and diff on phys. tendencies
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -74,9 +76,10 @@ INTEGER(KIND=JPIM), INTENT(IN)  :: KLEV2
 INTEGER(KIND=JPIM), INTENT(IN)  :: KPROM
 INTEGER(KIND=JPIM), INTENT(IN)  :: KST
 INTEGER(KIND=JPIM), INTENT(IN)  :: KPROF
-LOGICAL           , INTENT(IN)  :: LDT_SLHD(3)
+LOGICAL           , INTENT(IN)  :: LDT(4)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PDLO(KPROM,KLEV1:KLEV2)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PKAPPA(KPROM,0:KFLEV)
+REAL(KIND=JPRB)   , INTENT(IN)  :: PKHTURB(KPROM,0:KFLEV)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PCLO(KPROM,KLEV1:KLEV2,3)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PCLOSLD(KPROM,KLEV1:KLEV2,3)
 
@@ -110,9 +113,9 @@ FQUAD3(PD)=0.25_JPRB*PD*(PD-1.0_JPRB)
 IF (LHOOK) CALL DR_HOOK('LASCAW_CLO',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-LLSLHD=LDT_SLHD(1)
-LLSLHDQUAD=LDT_SLHD(2)
-LLSLHD_OLD=LDT_SLHD(3)
+LLSLHD=LDT(1)
+LLSLHDQUAD=LDT(2)
+LLSLHD_OLD=LDT(3)
 
 ! * Auxiliary quantity for Laplacian smoother:
 Z1M2EPSH=1.0_JPRB-2.0_JPRB*SLHDEPSH
@@ -172,6 +175,32 @@ DO JROF=KST,KPROF
 
 ENDDO
 ENDDO
+
+! In case of 3D turbulence apply also the horizontal Laplacian to
+!  both PCLO and PCLOSLD:
+IF (LDT(4)) THEN
+  DO JLEV=KLEV1,KLEV2
+  !CDIR NODEP
+  DO JROF=KST,KPROF
+    ZWDS1=(1._JPRB-2._JPRB*PKHTURB(JROF,JLEV))*PCLO(JROF,JLEV,1) &
+      &  +PKHTURB(JROF,JLEV)*PCLO(JROF,JLEV,2)
+    ZWDS2=(1._JPRB-2._JPRB*PKHTURB(JROF,JLEV))*PCLO(JROF,JLEV,2) &
+      &  +PKHTURB(JROF,JLEV)*PCLO(JROF,JLEV,1)
+    ZWDS3=PKHTURB(JROF,JLEV)*PCLO(JROF,JLEV,2)+PCLO(JROF,JLEV,3)
+    PCLO(JROF,JLEV,1)=ZWDS1
+    PCLO(JROF,JLEV,2)=ZWDS2
+    PCLO(JROF,JLEV,3)=ZWDS3
+    ZWDS1=(1._JPRB-2._JPRB*PKHTURB(JROF,JLEV))*PCLOSLD(JROF,JLEV,1) &
+      &  +PKHTURB(JROF,JLEV)*PCLOSLD(JROF,JLEV,2)
+    ZWDS2=(1._JPRB-2._JPRB*PKHTURB(JROF,JLEV))*PCLOSLD(JROF,JLEV,2) &
+      &  +PKHTURB(JROF,JLEV)*PCLOSLD(JROF,JLEV,1)
+    ZWDS3=PKHTURB(JROF,JLEV)*PCLOSLD(JROF,JLEV,2)+PCLOSLD(JROF,JLEV,3)
+    PCLOSLD(JROF,JLEV,1)=ZWDS1
+    PCLOSLD(JROF,JLEV,2)=ZWDS2
+    PCLOSLD(JROF,JLEV,3)=ZWDS3
+  ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LASCAW_CLO',1,ZHOOK_HANDLE)

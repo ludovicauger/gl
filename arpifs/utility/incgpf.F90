@@ -36,18 +36,13 @@ SUBROUTINE INCGPF(KFIELDS,YD_PGPBUF,KFLDPTP,PREAL)
 
 !     Author.
 !     -------
-!        R. El Khatib *METEO-FRANCE*
+!      R. El Khatib *METEO-FRANCE*
+!      Original : 95-07-19
 
 !     Modifications.
 !     --------------
-!        Original : 95-07-19
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         -> polar values are not computed and stored any longer, only
-!            non polar values are stored in the elements 1 to NGPTOTG of PREAL,
-!            only non polar values are written on PGPBUF.
-!        Modified 98-12-15 by R. El Khatib : Poles aspect fully removed
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -71,11 +66,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sc2wrg.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('INCGPF',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    COPY FROM LOCAL FIELD FORMAT TO NPROMA FORMAT
 !              ---------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('INCGPF',0,ZHOOK_HANDLE)
 IST=1
 DO JKGLO=1,NGPTOT,NPROMA
   IEND=MIN(NPROMA,NGPTOT-JKGLO+1)

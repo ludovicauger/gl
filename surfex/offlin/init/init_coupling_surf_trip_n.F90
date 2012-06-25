@@ -1,7 +1,7 @@
 !############################################################################
-SUBROUTINE INIT_COUPLING_SURF_TRIP_n(HPROGRAM,KNI,OFLOOD_ISBA,HGRID,KDIMTAB)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+SUBROUTINE INIT_COUPLING_SURF_TRIP_n(HPROGRAM, KI, KSW, OFLOOD_ISBA, HGRID, &
+                                      KDIMTAB, PZENITH, PSW_BANDS, PEMIS,    &
+                                      PTSRAD, PDIR_ALB, PSCA_ALB             ) 
 !############################################################################
 !
 !!****  *INIT_COUPLING_SURF_TRIP_n* - routine to test and initialyse the SURFACE-TRIP coupling
@@ -40,7 +40,6 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !              ------------
 !
 USE MODE_CONVERT
-!
 USE MODE_COUPLING_VAR_ISBA_TRIP
 !
 USE MODI_GET_LUOUT
@@ -49,6 +48,9 @@ USE MODI_GET_GRID_CONF_TRIP_n
 USE MODI_GET_CONF_TRIP_n
 !
 USE MODI_GET_SURF_VAR_n
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -59,7 +61,15 @@ CHARACTER(LEN=6),                 INTENT(IN)  :: HPROGRAM    ! program calling s
 CHARACTER(LEN=10),                INTENT(IN)  :: HGRID       
 LOGICAL,                          INTENT(IN)  :: OFLOOD_ISBA
 INTEGER,                          INTENT(IN)  :: KDIMTAB
-INTEGER,                          INTENT(IN)  :: KNI         ! Surfex grid dimension
+INTEGER,                          INTENT(IN)  :: KI         ! Surfex grid dimension
+INTEGER,                          INTENT(IN)  :: KSW        ! Number of spectral bands
+!
+REAL,             DIMENSION(KI),  INTENT(IN)  :: PZENITH   ! solar zenithal angle
+REAL,             DIMENSION(KSW), INTENT(IN)  :: PSW_BANDS ! middle wavelength of each band
+REAL,             DIMENSION(KI,KSW),INTENT(OUT) :: PDIR_ALB  ! direct albedo for each band
+REAL,             DIMENSION(KI,KSW),INTENT(OUT) :: PSCA_ALB  ! diffuse albedo for each band
+REAL,             DIMENSION(KI),  INTENT(OUT) :: PEMIS     ! emissivity
+REAL,             DIMENSION(KI),  INTENT(OUT) :: PTSRAD    ! radiative temperature
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -68,10 +78,10 @@ LOGICAL, DIMENSION(:,:), ALLOCATABLE :: LMASK
 !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZNATURE
 REAL, DIMENSION(:),   ALLOCATABLE :: ZFFLOOD
-REAL, DIMENSION(:),   ALLOCATABLE :: ZHFLOOD                                   
+REAL, DIMENSION(:),   ALLOCATABLE :: ZPIFLOOD
 !
 REAL, DIMENSION(:,:),   ALLOCATABLE :: ZFFLOOD_T
-REAL, DIMENSION(:,:),   ALLOCATABLE :: ZHFLOOD_T                                   
+REAL, DIMENSION(:,:),   ALLOCATABLE :: ZPIFLOOD_T
 !
 LOGICAL :: LFLOOD_TRIP
 !
@@ -96,10 +106,10 @@ INTEGER :: ILAT_ISBA
 INTEGER :: ILAT_TRIP
 !
 INTEGER :: ILUOUT, JL, K, I, J
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('INIT_COUPLING_SURF_TRIP_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
@@ -149,10 +159,10 @@ ENDIF
 !*       3.0   Mask lon/lat SURF - TRIP
 !              ------------------------
 !
-ALLOCATE(ZNATURE(KNI))
+ALLOCATE(ZNATURE(KI))
 ALLOCATE(LMASK(ILON_TRIP,ILAT_TRIP))
 !
-CALL GET_SURF_VAR_n(HPROGRAM,KNI,PNATURE=ZNATURE)
+CALL GET_SURF_VAR_n(HPROGRAM,KI,PNATURE=ZNATURE)
 !
 LMASK=.FALSE.
 K=0
@@ -173,28 +183,31 @@ DEALLOCATE(ZNATURE)
 IF(OFLOOD_ISBA.AND.LFLOOD_TRIP)THEN
 !
   ALLOCATE(ZFFLOOD      (JL))
-  ALLOCATE(ZHFLOOD      (JL))
+  ALLOCATE(ZPIFLOOD     (JL))
 !
   ALLOCATE(ZFFLOOD_T    (ILON_TRIP,ILAT_TRIP))
-  ALLOCATE(ZHFLOOD_T    (ILON_TRIP,ILAT_TRIP))
+  ALLOCATE(ZPIFLOOD_T   (ILON_TRIP,ILAT_TRIP))
 !  
-  CALL GET_COUPLING_VAR_TRIP_n(ZFFLOOD_T,ZHFLOOD_T)
+  CALL GET_COUPLING_VAR_TRIP_n(ZFFLOOD_T,ZPIFLOOD_T)
 !           
-  CALL UN_CONVERT(ZFFLOOD_T ,LMASK,ZFFLOOD)
-  CALL UN_CONVERT(ZHFLOOD_T ,LMASK,ZHFLOOD) 
+  CALL UN_CONVERT(ZFFLOOD_T ,LMASK,ZFFLOOD )
+  CALL UN_CONVERT(ZPIFLOOD_T,LMASK,ZPIFLOOD) 
 !   
-  CALL PUT_COUPLING_VAR_ISBA_n(PFFLOOD=ZFFLOOD,PHFLOOD=ZHFLOOD)
+  CALL PUT_COUPLING_VAR_ISBA_n(PFFLOOD=ZFFLOOD,PPIFLOOD=ZPIFLOOD,PTSTEP=ZT_COUPLING)
 ! 
   DEALLOCATE(ZFFLOOD     )
-  DEALLOCATE(ZHFLOOD     )
+  DEALLOCATE(ZPIFLOOD    )
 !
   DEALLOCATE(ZFFLOOD_T   )
-  DEALLOCATE(ZHFLOOD_T   )
+  DEALLOCATE(ZPIFLOOD_T  )
   DEALLOCATE(LMASK       )
 !
+  CALL UPDATE_ESM_SURF_ATM_n(HPROGRAM, KI, KSW, PZENITH, PSW_BANDS,   &
+                              PTSRAD, PDIR_ALB, PSCA_ALB, PEMIS        ) 
+!
 ENDIF
+IF (LHOOK) CALL DR_HOOK('INIT_COUPLING_SURF_TRIP_N',1,ZHOOK_HANDLE)
 !   
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('INIT_COUPLING_SURF_TRIP_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_COUPLING_SURF_TRIP_n      

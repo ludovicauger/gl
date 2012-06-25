@@ -1,0 +1,183 @@
+SUBROUTINE CPG_PT_ULP( KSTART, KPROF,LDGET,KFLDN,KFLDX,  &
+           &PTENDU, PTENDV, PTENDT, PTENDVD, &
+           &PTENDSP, PTENDGFL, & 
+           &PGFLPT, PGFLT1, PGFL, PGMV, PGMVS)
+
+! -----------------------------------------------------------------------------
+!     --------------------------------------------
+!**** *CPG_PT_ULP*  physics tendencies written to or extracted from GFLPT
+!     --------------------------------------------
+
+!     Purpose.
+!     --------
+!       Copy the physics tendencies calculated (for ex in predictor)
+!       to GFLPT to be retrieved and used during corrector
+!       Designed for unlagged physics packages (LAGPHY=F).
+!       May be used for non advected GFL too.
+
+!       This routine is called for lpc_full=true only.
+
+!**   Interface.
+!     ----------
+!        CALL CPG_PT_ULP(...)
+
+!     Input arguments
+!     ------------------
+!       KSTART  : start of horizontal loop
+!       KPROF   : end of horizontal loop
+!       LDGET   : T = get tendencies from buffers.
+!                 F = save tendencies in buffers.
+!       KFLDN,KFLDX: for second dimension of PTENDEXT.
+
+!     Input or Output according to LDGET
+!     ----------------------------------
+!       PTEND[X]: tendency of X variable from phy (advected variables).
+!       PGFLPT  : buffer for tendency of GFL variable from phy.
+!       PGFLT1  : tendency of X variable from phy (not advected variables).
+!       PGFL    : GFL variables.
+!       PGMV    : upper air GMV variables at time t.
+!       PGMVS   : surface GMV variables at time t.
+
+!     Implicit arguments
+!     --------------------
+
+!     Author.
+!     -------
+!      Martina Tudor + Karim Yessad
+!      Original : Jan 2011 (from CPG_PT)
+
+!     Modifications.
+!     --------------
+! -----------------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOM_YGFL , ONLY : YGFL, YGFLC, YCPF
+USE YOMCT0   , ONLY : LNHDYN
+USE YOMDIM   , ONLY : NPROMA, NFLEVG
+USE YOMGMV   , ONLY : YT9,NDIMGMV,NDIMGMVS
+
+! -----------------------------------------------------------------------------
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN) :: KSTART
+INTEGER(KIND=JPIM),INTENT(IN) :: KPROF
+LOGICAL,INTENT(IN)            :: LDGET
+INTEGER(KIND=JPIM),INTENT(IN) :: KFLDN
+INTEGER(KIND=JPIM),INTENT(IN) :: KFLDX
+REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PTENDU(NPROMA,KFLDN:KFLDX)
+REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PTENDV(NPROMA,KFLDN:KFLDX)
+REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PTENDT(NPROMA,KFLDN:KFLDX)
+REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PTENDVD(NPROMA,KFLDN:KFLDX)
+REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PTENDSP(NPROMA)
+REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PTENDGFL(NPROMA,KFLDN:KFLDX+(KFLDX-KFLDN+1)*(YGFL%NUMFLDS-1))
+REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PGFLPT(NPROMA,NFLEVG,YGFL%NDIMPT)
+REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1)
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
+REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
+REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
+
+! -----------------------------------------------------------------------------
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM) :: JGFL,IPT
+
+! -----------------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CPG_PT_ULP',0,ZHOOK_HANDLE)
+
+! -----------------------------------------------------------------------------
+
+!*       1.  PREDICTOR FOR LPC_FULL.
+!        ---------------------------
+
+IF (.NOT.LDGET) THEN
+
+  ! * GMV:
+  IF (PRESENT(PTENDU)) THEN
+    PGMV(KSTART:KPROF,1:NFLEVG,YT9%MCUPT)=PTENDU(KSTART:KPROF,1:NFLEVG)
+  ENDIF
+  IF (PRESENT(PTENDV)) THEN
+    PGMV(KSTART:KPROF,1:NFLEVG,YT9%MCVPT)=PTENDV(KSTART:KPROF,1:NFLEVG)
+  ENDIF
+  IF (PRESENT(PTENDT)) THEN
+    PGMV(KSTART:KPROF,1:NFLEVG,YT9%MCTPT)=PTENDT(KSTART:KPROF,1:NFLEVG)
+  ENDIF
+  IF (LNHDYN .AND. PRESENT(PTENDVD)) THEN
+    PGMV(KSTART:KPROF,1:NFLEVG,YT9%MCSVDPT)=PTENDVD(KSTART:KPROF,1:NFLEVG)
+  ENDIF
+
+  ! * GMVS:
+  IF (PRESENT(PTENDSP)) THEN
+    PGMVS(KSTART:KPROF,YT9%MCSPPT)=PTENDSP(KSTART:KPROF)
+  ENDIF
+
+  ! * GFL:
+  IF (PRESENT(PTENDGFL).AND.PRESENT(PGFLT1)) THEN
+    DO JGFL=1,YGFL%NUMFLDS
+      IF (YGFLC(JGFL)%LT1 .AND. YGFLC(JGFL)%LPT) THEN
+        IF (YGFLC(JGFL)%LADV) THEN
+          IPT=YGFLC(JGFL)%MP_SLX-KFLDN
+          PGFLPT(KSTART:KPROF,1:NFLEVG,YGFLC(JGFL)%MPPT)=PTENDGFL(KSTART:KPROF,IPT+1:IPT+NFLEVG)
+        ELSE
+          PGFLPT(KSTART:KPROF,1:NFLEVG,YGFLC(JGFL)%MPPT)=PGFLT1(KSTART:KPROF,1:NFLEVG,YGFLC(JGFL)%MP1)
+        ENDIF
+      ENDIF
+    ENDDO
+  ENDIF
+  ! IF (PRESENT(PGFLT1).AND.YCPF%LACTIVE) THEN
+  !   PGFL(KSTART:KPROF,1:NFLEVG,YCPF%MP)=PGFLT1(KSTART:KPROF,1:NFLEVG,YCPF%MP1)
+  ! ENDIF
+
+ENDIF
+
+! -----------------------------------------------------------------------------
+
+!*       2.  CORRECTOR FOR LPC_FULL.
+!        ---------------------------
+
+IF (LDGET) THEN
+
+  ! * GMV:
+  IF (PRESENT(PTENDU)) THEN
+    PTENDU(KSTART:KPROF,1:NFLEVG)=PGMV(KSTART:KPROF,1:NFLEVG,YT9%MCUPT)
+  ENDIF
+  IF (PRESENT(PTENDV)) THEN
+    PTENDV(KSTART:KPROF,1:NFLEVG)=PGMV(KSTART:KPROF,1:NFLEVG,YT9%MCVPT)
+  ENDIF
+  IF (PRESENT(PTENDT)) THEN
+    PTENDT(KSTART:KPROF,1:NFLEVG)=PGMV(KSTART:KPROF,1:NFLEVG,YT9%MCTPT)
+  ENDIF
+  IF (LNHDYN .AND. PRESENT(PTENDVD)) THEN
+    PTENDVD(KSTART:KPROF,1:NFLEVG)=PGMV(KSTART:KPROF,1:NFLEVG,YT9%MCSVDPT)
+  ENDIF
+
+  ! * GMVS:
+  IF (PRESENT(PTENDSP)) THEN
+    PTENDSP(KSTART:KPROF)=PGMVS(KSTART:KPROF,YT9%MCSPPT)
+  ENDIF
+
+  ! * GFL:
+  IF (PRESENT(PTENDGFL).AND.PRESENT(PGFLT1)) THEN
+    DO JGFL=1,YGFL%NUMFLDS
+      IF (YGFLC(JGFL)%LT1 .AND. YGFLC(JGFL)%LPT) THEN
+        IF (YGFLC(JGFL)%LADV) THEN
+          IPT=YGFLC(JGFL)%MP_SLX-KFLDN
+          PTENDGFL(KSTART:KPROF,IPT+1:IPT+NFLEVG)=PGFLPT(KSTART:KPROF,1:NFLEVG,YGFLC(JGFL)%MPPT)
+        ELSE
+          PGFLT1(KSTART:KPROF,1:NFLEVG,YGFLC(JGFL)%MP1)=PGFLPT(KSTART:KPROF,1:NFLEVG,YGFLC(JGFL)%MPPT)
+        ENDIF
+      ENDIF
+    ENDDO
+  ENDIF
+  IF (PRESENT(PGFLT1).AND.YCPF%LACTIVE) THEN
+    PGFLT1(KSTART:KPROF,1:NFLEVG,YCPF%MP1)=PGFL(KSTART:KPROF,1:NFLEVG,YCPF%MP)
+  ENDIF
+
+ENDIF
+
+! -----------------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CPG_PT_ULP',1,ZHOOK_HANDLE)
+END SUBROUTINE CPG_PT_ULP

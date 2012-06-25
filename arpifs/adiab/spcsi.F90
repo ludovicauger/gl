@@ -5,18 +5,6 @@ SUBROUTINE SPCSI(&
  & PSPVORG,PSPDIVG,PSPTG,PSPSPG, &
  & PSPTNDSI_VORG,PSPTNDSI_DIVG,PSPTNDSI_TG)
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
-USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
-
-USE YOMMP    , ONLY : MYSETV, NPTRSV, NPTRSVF, NSPEC2V, NSPEC2VF 
-USE YOMDIM   , ONLY : NFLEVG, NSMAX
-USE YOMCT0   , ONLY : NCONF, LSLAG, LTWOTL
-USE YOMDYN   , ONLY : SCGMAP, SIMO, SIMI, SIVP, SIHEG, SIHEG2, &
- & TDT, BETADT, VESL, LSIDG, XIDT, LIMPF  
-USE YOMLAP   , ONLY : NVALUE, NSE0L, RLAPDI, RLAPIN
-USE YOMGEM   , ONLY : RSTRET
-USE YOMLDDH  , ONLY : LRDDHDYN, LOPTSIDH
-
 !**** *SPCSI* - SPECTRAL SPACE SEMI-IMPLICIT COMPUTATIONS FOR HYD MODEL.
 
 !     Purpose.
@@ -52,40 +40,34 @@ USE YOMLDDH  , ONLY : LRDDHDYN, LOPTSIDH
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-11-24 (before 1997 spcsi.F was part of spc.F)
 
 !     Modifications.
 !     --------------
-!        Original : 87-11-24 (before 1997 spcsi.F was part of spc.F)
-!        Modified 91-05-21 by A.Lasserre-Bigorry (scalar variables)
-!        Modified DEC 1992 by K. YESSAD: decentering factor in semi-lag scheme.
-!        Modified JAN 1994 by D GIARD: CDCONF='I'.
-!        Modified JAN 1994 by K. YESSAD: semi-implicit computations
-!           with not reduced divergence + new formulation of variable
-!           mesh horizontal diffusion + multitasking on m instead of n.
-!        Modified 95-02-06 by C. Temperton: semi-implicit Coriolis term,
-!           real/imag parts stored in conventional order in work arrays
-!        K. YESSAD (MARCH 1995):
-!            - Optimisation of semi-implicit scheme if variable decentering
-!              and remove of IMSL routines.
-!            - Use new array NSE0 (of YOMLAP) to define IS0.
-!        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
-!        Modified 96-04-16 by C. Temperton: "alternative averaging" in  
-!                                           two-time-level scheme
-!        Modified 96-05-16 by C. Temperton: new semi-implicit solver
-!        Modified OCT 1996 by K. YESSAD: removal of variable uncentering.
-!        Modified 12/12/96 by L.Isaksen: Merged with message passing
-!                                        version. Renamed and recoded.
-!        C. Temperton 97-02-24: modified first timestep when XIDT>0
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        N.Wedi        08-Mar-2005 remove mass correction      
-!        K.Yessad 09-Dec-2004: move mass correction in SPCMASCOR + cleanings.
-!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!   K. Yessad (Aug 2009): remove LSITRIC option.
-!   F. Voitus: add DDH diagnostics.
-!   T.Wilhelmsson 09-09-25: Remove LFULLM requirement for LIMPF
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      N.Wedi        08-Mar-2005 remove mass correction      
+!      K.Yessad 09-Dec-2004: move mass correction in SPCMASCOR + cleanings.
+!      K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      K. Yessad (Aug 2009): remove LSITRIC option.
+!      F. Voitus: add DDH diagnostics.
+!      T.Wilhelmsson 09-09-25: Remove LFULLM requirement for LIMPF
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+
+USE YOMMP    , ONLY : MYSETV, NPTRSV, NPTRSVF, NSPEC2V, NSPEC2VF
+USE YOMDIM   , ONLY : NFLEVG, NSMAX
+USE YOMCT0   , ONLY : NCONF, LSLAG, LTWOTL
+USE YOMDYN   , ONLY : SCGMAP, SIMO, SIMI, SIVP, SIHEG, SIHEG2, &
+ & TDT, BETADT, VESL, LSIDG, XIDT, LIMPF
+USE YOMLAP   , ONLY : NVALUE, NSE0L, RLAPDI, RLAPIN
+USE YOMGEM   , ONLY : RSTRET
+USE YOMLDDH  , ONLY : LRSIDDH
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -120,7 +102,7 @@ REAL(KIND=JPRB) :: ZSPDIVPL(NFLEVG,KM:NSMAX,2)
 
 INTEGER(KIND=JPIM) :: II, IN, IOFF, IS0, IS02, ISE, ISPCOL, JLEV, JN, JSP  
 
-LOGICAL :: LL3D,LLDOSI,LLDDHSI,LLOPTDDH
+LOGICAL :: LL3D,LLDOSI
 
 REAL(KIND=JPRB) :: ZBDT, ZBDT2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -139,26 +121,22 @@ END INTERFACE
 #include "sitnu.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SPCSI',0,ZHOOK_HANDLE)
-
 !     ------------------------------------------------------------------
 
 LL3D=(NCONF == 1.OR.NCONF == 131.OR.NCONF == 302.OR.NCONF == 401 &
  & .OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801)
 LLDOSI=LL3D.AND.(CDCONF == 'A'.OR.CDCONF == 'I'.OR. &
  & CDCONF == 'S' .OR. CDCONF == 'T')
-LLDDHSI=LL3D.AND.LRDDHDYN
-LLOPTDDH=LLDDHSI.AND.LOPTSIDH
 
 !     ------------------------------------------------------------------
 
 !*       1.    MEMORY TRANSFER.
 !              ----------------
 
-IF (LLOPTDDH) THEN
-  IF (LIMPF) PSPTNDSI_VORG(1:NFLEVG,KSTA:KEND)=&
-    & - PSPVORG(1:NFLEVG,KSTA:KEND)
+IF (LL3D .AND. LRSIDDH) THEN
+  ! DDH memory transfer
+  IF (LIMPF) PSPTNDSI_VORG(1:NFLEVG,KSTA:KEND)=-PSPVORG(1:NFLEVG,KSTA:KEND)
   PSPTNDSI_DIVG(1:NFLEVG,KSTA:KEND)=-PSPDIVG(1:NFLEVG,KSTA:KEND)
   PSPTNDSI_TG  (1:NFLEVG,KSTA:KEND)=-PSPTG  (1:NFLEVG,KSTA:KEND)
   !the case of surface pressure has not been treated yet
@@ -403,10 +381,10 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       3.    MEMORY TRANSFER FOR DDH SI.
-!              ----------------
+!*       3.    COMPUTATION OF SI TERM AT t+dt FOR DDH.
+!              ---------------------------------------
 
-IF (LLDDHSI) THEN
+IF (LL3D .AND. LRSIDDH) THEN
   IF (LIMPF) PSPTNDSI_VORG(1:NFLEVG,KSTA:KEND)=&
    & PSPTNDSI_VORG(1:NFLEVG,KSTA:KEND) + PSPVORG(1:NFLEVG,KSTA:KEND)
   PSPTNDSI_DIVG(1:NFLEVG,KSTA:KEND)=PSPTNDSI_DIVG(1:NFLEVG,KSTA:KEND)&

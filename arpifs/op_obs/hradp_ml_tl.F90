@@ -18,12 +18,7 @@ SUBROUTINE HRADP_ML_TL(KDLEN,KLEN,KSET,&
 !**   INTERFACE
 !     ---------
 
-!        CALL HRADP_ML_TL(KDLEN,KLEN,KSET,&
-!    &PNVANG,PZEANG,KCOEF,&
-!    &PPRESH ,PPRESF ,PTF ,PQF ,&
-!    &PS ,PTS ,PT2M ,PQ2M ,&
-!    &PPRESH5,PPRESF5,PTF5,PQF5,&
-!    &PPS5,PTS5,PT2M5,PQ2M5)
+!        CALL HRADP_ML_TL(...)
 
 !        Where KDLEN   = First dimension (Number of observations)
 !              KLEN    = Actual number of observations
@@ -48,10 +43,12 @@ SUBROUTINE HRADP_ML_TL(KDLEN,KLEN,KSET,&
 !**   EXTERNALS
 !     ---------
 
+!**   AUTHOR
+!     -------
+!     E.Andersson 990104 : Original
+
 !**   MODIFICATIONS
 !     -------------
-!     E.Andersson 990104 : Original
-!     Xu Li       000523 : Add FOV defination for VTPR
 !     N. Bormann  010622 : Altered call to HSATANG
 !     N. Bormann  20071215 : Renamed and revamped for RTTOV-9
 !     ------------------------------------------------------------------

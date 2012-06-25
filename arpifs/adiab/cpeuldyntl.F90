@@ -1,11 +1,9 @@
-SUBROUTINE CPEULDYNTL(CDCONF,&
- & KST,KPROF,PDT,&
- & PGFL,&
- & PRCORI,PGM,PRATATH,PRATATX,PSDVBC,PKENE,PEVEL,PSGRTL,PSGRTM,&
- & PRES0,PRDELP,PTNDT,&
+SUBROUTINE CPEULDYNTL(CDCONF,KST,KPROF,PDT,&
+ & PRCORI,PGM,PRATATH,PRATATX,PGFL,PKENE,PCTY0,PSGRTL,PSGRTM,&
+ & PRES0,PRDELP,PATND,&
  & PGFLT1,PGMVT1,PGMVT1S,PGMV,PGMVS,&
  & PB2,&
- & PGMV5,PGFL5,PSDVBC5,PEVEL5,PRES5,PRDELP5)
+ & PGMV5,PGFL5,PCTY5,PRES5,PRDELP5)
 
 !**** *CPEULDYNTL* - tangent linear dynamic grid point calculations
 !                    for Eulerian model.
@@ -32,22 +30,18 @@ SUBROUTINE CPEULDYNTL(CDCONF,&
 !          KST     - first element of work.
 !          KPROF   - depth of work.
 !          PDT     - SL2TL or first timestep: timestep; otherwise 2*timestep.
-!          PGFL    - GFL variables at t and t-dt.
 !          PRCORI  - Coriolis parameter 2.OMEGA .
 !          PGM     - mapping factor.
 !          PRATATH - curvature term Cy = dm/dy (used when plane).
 !          PRATATX - curvature term Cx = dm/dx (used when plane).
-!          PSDVBC  - vertical integral of divergence which appears in the RHS
-!                    on continuity equation, including the "lrubc" and
-!                    "delta m=1" contribution of (ETADOT DP/DETA).
+!          PGFL    - GFL variables at t and t-dt.
 !          PKENE   - cinetic energy.
-!          PEVEL   - ETADOT dP/dETA at t.
-!          PSGRTL  - zonal component of the pressure force
-!                    (grad(phi)+RT grad(p)).
+!          PCTY0   - contains vertical velocities, vertical integral of divergence at t.
+!          PSGRTL  - zonal component of the pressure force (grad(phi)+RT grad(p)).
 !          PSGRTM  - meridian component of the pressure force.
 !          PRES0   - pressure on an interlayer at t.
 !          PRDELP  - 1/(pressure depth of layers) at t.
-!          PTNDT   - [DT/Dt]_adiab
+!          PATND   - adiabatic Lagrangian tendencies.
 
 !        INPUT/OUTPUT:
 !          PGFLT1  - t+dt term for the GFL equations. 
@@ -59,13 +53,10 @@ SUBROUTINE CPEULDYNTL(CDCONF,&
 !        OUTPUT:
 !          PB2     - "SLBUF2" buffer.
 
-!        INPUT "...5" VARIABLES:
-!          PGMV5   - GMV variables (trajectory).
-!          PGFL5   - GFL variables (trajectory).
-!          PSDVBC5 - vertical integral of divergence which appears in the RHS
-!                    on continuity equation, including the "lrubc" and
-!                    "delta m=1" contribution of (ETADOT DP/DETA).
-!          PEVEL5  - ETADOT dP/dETA (trajectory).
+!        INPUT "...5" VARIABLES (trajectory):
+!          PGMV5   - GMV variables.
+!          PGFL5   - GFL variables.
+!          PCTY5   - contains vertical velocities, vertical integral of divergence.
 !          PRES5   - pressure on an interlayer (trajectory).
 !          PRDELP5 - 1/(pressure depth of layers) (trajectory).
 
@@ -84,25 +75,11 @@ SUBROUTINE CPEULDYNTL(CDCONF,&
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 90-03-22 (name = CPDYNTL)
 
 !     Modifications.
 !     --------------
-!   -- name = CPDYNTL --
-!   Original : 90-03-22
-!   Modified : 91-11-01 F Rabier (U V Formulation)
-!   Modified : 92-07-08 V.Ducrocq (introduction of a new curvature term
-!    in the U equation and KGL1 KGL2 PRATATX in the call)
-!   Modified : MARCH 1994 by K. YESSAD: semi-implicit scheme with
-!              not reduced divergence.
-!   Modified : 96-02-02 L.Isaksen Message Passing option added
-!   Modified : 98-01-08 E. Holm (Ozone included)
-!   Modified 99-09-17 by C. Temperton : add LIMPF option
-!   Modified 99-11-15 by K. YESSAD:
-!    - replace "psdiv" by "psdvbc" already containing the "lrubc"
-!      and "delta m=1" contribution for term (ETADOT DP/DETA).
-!    - some cleaning (comments, put dummy arguments in a more logical way,
-!      remove useless dummy arguments).
 !   Modified 01-01-17 by C. Temperton : add LSPRT option
 !   R. El Khatib : 01-08-07 Pruning options
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
@@ -113,6 +90,7 @@ SUBROUTINE CPEULDYNTL(CDCONF,&
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
 !   K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP_TL.
+!   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -129,6 +107,7 @@ USE YOMPHY   , ONLY : NDPSFI
 USE YOM_YGFL , ONLY : YGFL    ,YGFLC    ,YQ
 USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9,YT5,YT1
 USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2SPSI
+USE INTDYN_MOD,ONLY : YYTTND   ,YYTCTY5  ,YYTCTY0
 
 !     ------------------------------------------------------------------
 
@@ -138,19 +117,18 @@ CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRATATH(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRATATX(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDVBC(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKENE(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCTY0(NPROMA,0:NFLEVG,YYTCTY0%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDT(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PATND(NPROMA,NFLEVG,YYTTND%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(NPROMA,YT1%NDIMS)
@@ -159,8 +137,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(NPROMA,NFLDSLB2)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV5(NPROMA,NFLEVG,YT5%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDVBC5(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL5(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCTY5(NPROMA,0:NFLEVG,YYTCTY5%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES5(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(NPROMA,NFLEVG) 
 
@@ -237,8 +214,8 @@ IPROFS=KPROF-KST+1
 
 DO JLEV=1,NFLEVG-1
   DO JROF=KST,KPROF
-    ZED=PDT*0.5_JPRB*PEVEL(JROF,JLEV)
-    ZED5=PDT*0.5_JPRB*PEVEL5(JROF,JLEV)
+    ZED=PDT*0.5_JPRB*PCTY0(JROF,JLEV,YYTCTY0%M_EVEL)
+    ZED5=PDT*0.5_JPRB*PCTY5(JROF,JLEV,YYTCTY5%M_EVEL)
 
     PGMVT1(JROF,JLEV,YT1%MU)=PGMVT1(JROF,JLEV,YT1%MU)+&
      & (PGMV(JROF,JLEV,YT0%MU)-PGMV(JROF,JLEV+1,YT0%MU))&
@@ -292,8 +269,8 @@ DO JGFL=1,YGFL%NUMFLDS
   IF(YGFLC(JGFL)%LADV) THEN
     DO JLEV=1,NFLEVG-1
       DO JROF=KST,KPROF
-        ZED=PDT*0.5_JPRB*PEVEL(JROF,JLEV)
-        ZED5=PDT*0.5_JPRB*PEVEL5(JROF,JLEV)
+        ZED=PDT*0.5_JPRB*PCTY0(JROF,JLEV,YYTCTY0%M_EVEL)
+        ZED5=PDT*0.5_JPRB*PCTY5(JROF,JLEV,YYTCTY5%M_EVEL)
         PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)=PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)&
          & +(PGFL(JROF,JLEV,YGFLC(JGFL)%MP)-PGFL(JROF,JLEV+1,YGFLC(JGFL)%MP))&
          & *ZED5*PRDELP5(JROF,JLEV)+(&
@@ -574,7 +551,7 @@ DO JLEV=1,NFLEVG
   DO JROF=KST,KPROF
     PGMVT1(JROF,JLEV,YT1%MU)=PGMVT1(JROF,JLEV,YT1%MU)-PDT*PSGRTL(JROF,JLEV)
     PGMVT1(JROF,JLEV,YT1%MV)=PGMVT1(JROF,JLEV,YT1%MV)-PDT*PSGRTM(JROF,JLEV)
-    PGMVT1(JROF,JLEV,YT1%MT)=PGMVT1(JROF,JLEV,YT1%MT)+PDT*PTNDT(JROF,JLEV)
+    PGMVT1(JROF,JLEV,YT1%MT)=PGMVT1(JROF,JLEV,YT1%MT)+PDT*PATND(JROF,JLEV,YYTTND%M_TNDT)
   ENDDO
 ENDDO
 
@@ -589,8 +566,8 @@ IF(LRFRIC) THEN
 ENDIF
 
 PGMVT1S(KST:KPROF,YT1%MSP)=PGMVT1S(KST:KPROF,YT1%MSP)&
- & -PDT*PSDVBC (KST:KPROF,NFLEVG)/PRES5(KST:KPROF,NFLEVG)&
- & +PDT*PSDVBC5(KST:KPROF,NFLEVG)*PRES0(KST:KPROF,NFLEVG)&
+ & -PDT*PCTY0(KST:KPROF,NFLEVG,YYTCTY0%M_PSDVBC)/PRES5(KST:KPROF,NFLEVG)&
+ & +PDT*PCTY5(KST:KPROF,NFLEVG,YYTCTY5%M_PSDVBC)*PRES0(KST:KPROF,NFLEVG)&
  & /(PRES5(KST:KPROF,NFLEVG)*PRES5(KST:KPROF,NFLEVG))  
 
 !     ------------------------------------------------------------------

@@ -27,33 +27,25 @@ SUBROUTINE OPK(YD_PVAZIN,YD_PVAZOUT)
 !     Externals.
 !     ----------
 
-!        CAININ, CMACTL, CAINAD, CMACAD, CAIN, CNT3TL, CNT3AD,
-!        (E)CHNORM,(E)SPTRLCZ
-
 !     Reference.
 !     ----------
 !        ECMWF research department documentation of the IFS
 
 !     Author.
 !     -------
-!        Joseph Tribbia & Roberto Buizza    *ECMWF*
+!      Joseph Tribbia & Roberto Buizza    *ECMWF*
+!      Original : 92-02-25
 
 !     Modifications.
 !     --------------
-!        Original : 92-02-25
-!        Roberto Buizza : 93-10-25 Covariance matrix constraint when
-!                                  computing optimal perturbations
-!        Roberto Buizza : 96-02-15 New op to re-define norm at t0
-!        Jan Barkmeijer : 96-10-21 option to run in control space
-!        Mike Fisher    : 97-12-03 spectral SCALP for NLANTYPE=5,6,8,9
-!        Jan Barkmeijer : 00-11-06 option LFORCE to compute forcing SVs
-!        Y. Tremolet    : 02-08-08 use control_vectors
-!        Claude Fischer : 02-09-11 merge Aladin LAM with global IFS version
-!                                  (only for nlantype=1 )
-!        Mike Fisher    : 01-05-15 Hankel Singular vectors (NLANTYPE=10,11)
-!        Mike Fisher    : 03-03-19 Stochastic Optimals, EOFs and balanced truncation
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M Leutbecher  12-May-2004 subspace singular vectors
+!      Mike Fisher    : 01-05-15 Hankel Singular vectors (NLANTYPE=10,11)
+!      Y. Tremolet    : 02-08-08 use control_vectors
+!      Claude Fischer : 02-09-11 merge Aladin LAM with global IFS version
+!                                (only for nlantype=1 )
+!      Mike Fisher    : 03-03-19 Stochastic Optimals, EOFs and balanced truncation
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M Leutbecher  12-May-2004 subspace singular vectors
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -77,13 +69,18 @@ USE YOMJG    , ONLY : LSUBBG
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 USE YOMSKF   , ONLY : LSKF
 USE YOMSP    , ONLY : SPQ
-USE YEMCT0   , ONLY : NECRIPL  ,NECOTL   ,NECOAD
+USE ELBC0A_MOD,ONLY : NECRIPL  ,NECOTL   ,NECOAD
 USE CONTROL_VECTORS
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR), INTENT(IN)   :: YD_PVAZIN
 TYPE(CONTROL_VECTOR), INTENT(INOUT)  :: YD_PVAZOUT
+
+!     ------------------------------------------------------------------
+
 TYPE(control_vector) :: YL_ZWEIGHTS, YL_ZZERO
 TYPE(control_vector) :: YL_ZVAZX, YL_ZVAZG, YL_ZVAZY, YL_ZVAZH
 

@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE LWVD15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER,&
+SUBROUTINE LWVD15 ( KIDIA,KFDIA,KLON,KLEV,KTRAER,&
  & PABCU,PDBDT,&
  & PGA,PGB,&
  & PCNTRB,PDISD,PDISU                              )  
@@ -52,6 +52,7 @@ SUBROUTINE LWVD15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER,&
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (Dec 2010): cleanings
 
 !-----------------------------------------------------------------------
 
@@ -60,13 +61,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLW15  , ONLY : NINT15   ,NTRA15   ,NUA15    ,NG1P115
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KUAER ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTRAER 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PABCU(KLON,NUA15,3*KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDBDT(KLON,NINT15,KLEV) 
@@ -75,14 +77,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGB(KLON,8,2,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCNTRB(KLON,KLEV+1,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDISD(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDISU(KLON,KLEV+1) 
-!-----------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !-----------------------------------------------------------------------
-
-!              ------------
 
 REAL(KIND=JPRB) :: ZGLAYD(KLON),ZGLAYU(KLON)&
  & ,  ZTT(KLON,NTRA15), ZTT1(KLON,NTRA15), ZTT2(KLON,NTRA15)  
@@ -94,8 +90,12 @@ INTEGER(KIND=JPIM) :: IJKL, IKD1, IKD2, IKJ, IKJP1, IKM1, IKN,&
 REAL(KIND=JPRB) :: ZDZXDG, ZDZXMG, ZWW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "lwttm15.intfb.h"
 
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('LWVD15',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 
 !*         1.    INITIALIZATION
@@ -104,7 +104,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*         1.1     INITIALIZE LAYER CONTRIBUTIONS
 !                  ------------------------------
 
-IF (LHOOK) CALL DR_HOOK('LWVD15',0,ZHOOK_HANDLE)
 DO JK = 1, KLEV+1
   DO JL = KIDIA,KFDIA
     PDISD(JL,JK) = 0.0_JPRB

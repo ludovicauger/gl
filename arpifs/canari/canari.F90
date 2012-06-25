@@ -30,6 +30,7 @@ SUBROUTINE CANARI
 !        F.Taillefer   10-Aug-2009 Blacklisting of the duplicated SHIPs
 !        F.Taillefer   12-Nov-2009 Use LOBS to run without any obs file
 !        K. Yessad (Jan 2010): revised code for obs interpolator (first draft)
+!        L. Berre  (Mar 2011): introduce optional call to inflation_pert
 !---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -38,7 +39,7 @@ USE PARDIMO  , ONLY : JPNOTP
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCMA   , ONLY : LECFIO
 USE YOMDB
-USE YOMCT0   , ONLY : NTASKS   ,LCASIG   ,LOBS
+USE YOMCT0   , ONLY : NTASKS   ,LCASIG   ,LOBS ,LINFLAT
 USE YOMLUN   , ONLY : NULOUT   ,NULASS   ,NULERR
 USE YOMMP    , ONLY : MYPROC   ,NSTROUT
 USE YOMGEM   , ONLY : NGPTOT
@@ -101,6 +102,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "caviso.intfb.h"
 #include "cavodk.intfb.h"
 #include "rdfpinc.intfb.h"
+#include "inflation_pert.intfb.h"
 #include "spnorm.intfb.h"
 #include "stepo.intfb.h"
 #include "updtim.intfb.h"
@@ -119,7 +121,11 @@ IF ( LAEINC ) THEN
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A27)') CLTIM(1:2),':',CLTIM(3:4), &
    & ':',CLTIM(5:6),'         Debut maj ebauche '  
 
-  CALL RDFPINC
+  IF (LINFLAT) THEN
+    CALL INFLATION_PERT
+  ELSE
+    CALL RDFPINC
+  ENDIF
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A17)') CLTIM(1:2),':', &

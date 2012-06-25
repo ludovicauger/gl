@@ -12,9 +12,7 @@ SUBROUTINE PPFLEV(KPROMA,KSTART,KPROF,KFLEV,KLEVP,&
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *PPFLEV(KPROMA,KSTART,KPROF,KFLEV,KLEVP,
-!                       PRPRES,PRPRESH,PRPRESF,
-!                       KLEVB,LDBELO,LDBELS,LDBLOW,LDBLES)
+!        *CALL* *PPFLEV(...)*
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
@@ -54,15 +52,13 @@ SUBROUTINE PPFLEV(KPROMA,KSTART,KPROF,KFLEV,KLEVP,&
 
 !     AUTHOR.
 !     -------
-!        MATS HAMRUD AND PHILIPRE COURTIER  *ECMWF*
+!      MATS HAMRUD AND PHILIPRE COURTIER  *ECMWF*
+!      ORIGINAL : 89-01-25
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 89-01-25
-!     Erik Andersson 97-10-20 : Change to using F90 ANY-intrinsic
-!     Mike O'Neill  98-03-16  Vectorised for Fujitsu VPP performance
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     R. El Khatib     25-Apr-2007 Optimization (reduce memory conflicts)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib     25-Apr-2007 Optimization (reduce memory conflicts)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

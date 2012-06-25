@@ -1,7 +1,5 @@
 !   ################################
     MODULE MODI_PREP_HOR_OCEAN_FIELDS
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ################################
 !
 INTERFACE
@@ -26,8 +24,6 @@ END INTERFACE
 END MODULE MODI_PREP_HOR_OCEAN_FIELDS
 !     #######################################################
 SUBROUTINE PREP_HOR_OCEAN_FIELDS(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,OUNIF)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !
@@ -61,6 +57,9 @@ USE MODD_OCEAN_n
 !
 USE MODI_PREP_HOR_OCEAN_FIELD
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -85,6 +84,7 @@ REAL, DIMENSION(SIZE(XSEABATHY)) :: ZRHOCMO
 INTEGER                             :: IL        ! number of points
 INTEGER                             :: IK1
 INTEGER                             :: J, JLEV   ! loop counters
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------------
 !
 !*      1.     Patch
@@ -92,8 +92,7 @@ INTEGER                             :: J, JLEV   ! loop counters
 !---------------------------------------------------------------------------
 !
 !*      3.     Treatment of oceanic temperature
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_HOR_OCEAN_FIELDS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_OCEAN_FIELDS:PREP_HOR_OCEAN_FIELDS',0,ZHOOK_HANDLE)
 YSURF='TEMP_OC'
 YNCVARNAME='temperature'
 CALL PREP_HOR_OCEAN_FIELD(HPROGRAM,HFILE,HFILETYPE,KLUOUT,OUNIF,YSURF,YNCVARNAME)
@@ -154,6 +153,6 @@ IF (IL/=0) THEN
 !
 !---------------------------------------------------------------------------
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_OCEAN_FIELDS:PREP_HOR_OCEAN_FIELDS',1,ZHOOK_HANDLE)
 !----------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('PREP_HOR_OCEAN_FIELDS',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_HOR_OCEAN_FIELDS

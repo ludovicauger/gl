@@ -1,19 +1,20 @@
 !     ##############################
       MODULE MODE_GRIDTYPE_LONLAT_REG
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################
 !
 !############################################################################
 !############################################################################
 !############################################################################
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 CONTAINS
 !############################################################################
 !############################################################################
 !############################################################################
 !     ####################################################################
       SUBROUTINE PUT_GRIDTYPE_LONLAT_REG(PGRID_PAR,PLONMIN,PLONMAX,             &
-                                         PLATMIN,PLATMAX,KLON,KLAT,KL,PLON,PLAT )
+                                          PLATMIN,PLATMAX,KLON,KLAT,KL,PLON,PLAT ) 
 !     ####################################################################
 !
 !!****  *PUT_GRIDTYPE_LONLAT_REG* - routine to store in PGRID_PAR the horizontal grid
@@ -46,13 +47,13 @@ INTEGER,            INTENT(IN)  :: KL       ! number of points used
 REAL, DIMENSION(:), INTENT(IN)  :: PLON     ! longitudes of all points
 REAL, DIMENSION(:), INTENT(IN)  :: PLAT     ! latitudes  of all points
 REAL,   DIMENSION(:),POINTER    :: PGRID_PAR! parameters defining this grid
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 !-------------------------------------------------------------------------------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_LONLAT_REG:PUT_GRIDTYPE_LONLAT_REG',0,ZHOOK_HANDLE)
 ALLOCATE(PGRID_PAR(7+2*KL))
 PGRID_PAR(1) = PLONMIN
@@ -64,16 +65,16 @@ PGRID_PAR(6) = FLOAT(KLAT)
 PGRID_PAR(7) = FLOAT(KL)
 PGRID_PAR(8:7+KL)      = PLON(:)
 PGRID_PAR(8+KL:7+2*KL) = PLAT(:)
-!-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_LONLAT_REG:PUT_GRIDTYPE_LONLAT_REG',1,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
 END SUBROUTINE PUT_GRIDTYPE_LONLAT_REG
 !############################################################################
 !############################################################################
 !############################################################################
 !     ####################################################################
       SUBROUTINE GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,PLONMIN,PLONMAX, &
-                                         PLATMIN,PLATMAX,KLON,KLAT, &
-                                         KL,PLON,PLAT               )
+                                          PLATMIN,PLATMAX,KLON,KLAT, &
+                                          KL,PLON,PLAT               ) 
 !     ####################################################################
 !
 !!****  *GET_GRIDTYPE_LONLAT_REG* - routine to get from PGRID_PAR the horizontal grid
@@ -113,8 +114,8 @@ REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PLAT     ! latitudes  of all points
 !
 INTEGER :: ILON, ILAT
 INTEGER :: IL
-!-------------------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_LONLAT_REG:GET_GRIDTYPE_LONLAT_REG',0,ZHOOK_HANDLE)
 ILON = NINT(PGRID_PAR(5))
 ILAT = NINT(PGRID_PAR(6))
@@ -129,15 +130,15 @@ IF (PRESENT(KLAT    )) KLAT    = ILAT
 IF (PRESENT(KL      )) KL      = IL
 IF (PRESENT(PLON    )) PLON(:) = PGRID_PAR(8:7+IL)
 IF (PRESENT(PLAT    )) PLAT(:) = PGRID_PAR(8+IL:7+2*IL)
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_LONLAT_REG:GET_GRIDTYPE_LONLAT_REG',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_LONLAT_REG:GET_GRIDTYPE_LONLAT_REG',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_GRIDTYPE_LONLAT_REG
 !---------------------------------------------------------------------------------
 !
 !      ###################################################
        SUBROUTINE LATLON_LONLAT_REG(PLONMIN,PLONMAX,PLATMIN,PLATMAX,&
-                                    KLON,KLAT,PLON,PLAT             )
+                                     KLON,KLAT,PLON,PLAT             ) 
 !      ###################################################
 !
 !!****  *LATLON_LONLAT_REG * - Routine to compute geographical coordinates
@@ -177,9 +178,9 @@ REAL, DIMENSION(:), INTENT(OUT) :: PLON,PLAT
 INTEGER :: JLON, JLAT
 INTEGER :: JL
 INTEGER :: JC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_LONLAT_REG:LATLON_LONLAT_REG',0,ZHOOK_HANDLE)
 JL = 0
 !
@@ -191,8 +192,8 @@ DO JLAT=1,KLAT
     PLAT(JL) = PLATMIN + (PLATMAX-PLATMIN) * (FLOAT(JLAT)-0.5) / FLOAT(KLAT)
   END DO
 END DO
-!---------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_LONLAT_REG:LATLON_LONLAT_REG',1,ZHOOK_HANDLE)
+!---------------------------------------------------------------------------------
 END SUBROUTINE LATLON_LONLAT_REG
 !---------------------------------------------------------------------------------
 !

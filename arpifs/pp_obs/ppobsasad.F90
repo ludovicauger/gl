@@ -8,8 +8,6 @@ SUBROUTINE PPOBSASAD(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KOBSTYPE,KCOUNT,PZ0SC,&
 
 !**** PPOBSASAD - ADJOINT OF POST-PROCESSING
 
-!     CARLA CARDINALI          ECMWF           92-18-03
-
 !     PURPOSE
 !     -------
 
@@ -18,13 +16,8 @@ SUBROUTINE PPOBSASAD(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KOBSTYPE,KCOUNT,PZ0SC,&
 !**   INTERFACE
 !     ---------
 
-!     CALL PPOBSASAD(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KOBSTYPE,KCOUNT,PZ0SC,
-!    O               PRESF,PUF,PVF,PTF,PQF,
-!    O               PCPTGZ,PCPTS,PAPHI,PBN,PBM,PBH,
-!    I               KDPP,PXPP,
-!    R               PRESF5,PUF5,PVF5,PTF5,PQF5,PU05,PV05,
-!    R               PAPHI5,PCPTGZ5,PCPTS5,PRH2M5,PES5,
-!    R               PRI5,PBN5,PBM5,PBH5)
+!     CALL PPOBSASAD(...)
+
 !     WHERE KDLEN   : FIRST DIMENSION (OBSERVATIONS)
 !           KLEN    : ACTUAL NUMBER OF OBSERVATIONS
 !           KDCOUNT : SECOND DIMENSION (Data)
@@ -69,14 +62,13 @@ SUBROUTINE PPOBSASAD(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KOBSTYPE,KCOUNT,PZ0SC,&
 !        PPUV10MAD  - ADJOINT OF PPUV10M
 !        PPRH2MAD   -      "     PPRH2M
 
-!**   MODIFICATIONS
-!     -------------
-!     L. Isaksen      96-02-20 : NFLEV --> NFLEVG
-!     Erik Andersson  97-11-17 : GOM-variables more flexible
-!     Erik Andersson  98-06-11 : Pass dimension as argument
-!     E.Gerard        99-05-05 : If NSATEM U10 doesn't require LGSMU & LGSMV .T.
-!     H.Hersbach  041201 : Introduce neutral-wind operator for Scat, include ocean current
+!     AUTHOR.
+!     -------
+!      CARLA CARDINALI          ECMWF           92-18-03
 
+!     MODIFICATIONS.
+!     --------------
+!      H.Hersbach  041201 : Introduce neutral-wind operator for Scat, include ocean current
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

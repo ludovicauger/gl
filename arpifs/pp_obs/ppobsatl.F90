@@ -8,9 +8,6 @@ SUBROUTINE PPOBSATL(KDLEN,KLEN,KDCOUNT,CDPAR,KCOUNT,PRESO,POROG,&
 
 !**** PPOBSATL - POST-PROCESSING
 
-!     D. VASILJEVIC          ECMWF           91-01-03
-!     (TANGENT LINEAR VERSION - MIKE FISHER ECMWF)
-
 !     PURPOSE
 !     -------
 
@@ -19,13 +16,7 @@ SUBROUTINE PPOBSATL(KDLEN,KLEN,KDCOUNT,CDPAR,KCOUNT,PRESO,POROG,&
 !**   INTERFACE
 !     ---------
 
-!        CALL PPOBSATL(KDLEN,KLEN,KDCOUNT,CDPAR,KCOUNT,PRESO,POROG,
-!    I                 PXP,PXPD,PUF,PVF,PTF,PQF,PO3F,
-!    I                 PCLWF,PCIWF,PCCF,PTSTAR,PT0,PLNPR,PALPH,
-!    O                 KDPP,PXPP,
-!    R                 PRESH5,PRESF5,PXP5,PXPD5,PUF5,PVF5,PTF5,PQF5,PO3F5,
-!    R                 PCLWF5,PCIWF5,PCCF5,PTSTAR5,PT05,PLNPR5,PALPH5,
-!                      YDGEMSPROF,YDGEMSPROF5,PNO2,PNO25)
+!        CALL PPOBSATL(...)
 
 !     WHERE KDLEN   : FIRST DIMENSION (Observations)
 !           KLEN    : ACTUAL NUMBER OF OBSERVATIONS
@@ -75,20 +66,16 @@ SUBROUTINE PPOBSATL(KDLEN,KLEN,KDCOUNT,CDPAR,KCOUNT,PRESO,POROG,&
 !        PPGEOPTL - Z         "
 !        GPRCPTL  - COMPUTE R, CP AND KAPPA
 
-!**   MODIFICATIONS
-!     -------------
-!     E.Andersson 92-06-22 : Introduce PWC
-!     E.Andersson 96-02-07 : Remove 'V'-option
-!     FV971113 - Correct PXPD,PXPD5 dimensions
-!     FV          97-04-27 :  Call to PPRHTL corrected
-!     E.Andersson 97-11-14 : GOM-variables more flexible
-!     E.Holm      98-05-08 : Introduce intrgrated ozone option (TO3)
-!     E.Andersson 98-06-11 : Pass dimension as argument
-!     E.Andersson 99-07-02 : Incorporate clouds
-!     N.Bormann   04-12-23 : New CDPAR-flavour 'RTL' for limb radiances
-!     M.Hamrud    15-Jan-2006  Revised GPRCP
-!     D.Tan       02-Mar-2007  Introduce HLoS (horizontal line-of-sight wind component)
+!     AUTHOR.
+!     -------
+!      D. VASILJEVIC          ECMWF           91-01-03
+!      (TANGENT LINEAR VERSION - MIKE FISHER ECMWF)
 
+!     MODIFICATIONS.
+!     --------------
+!      N.Bormann   04-12-23 : New CDPAR-flavour 'RTL' for limb radiances
+!      M.Hamrud    15-Jan-2006  Revised GPRCP
+!      D.Tan       02-Mar-2007  Introduce HLoS (horizontal line-of-sight wind component)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

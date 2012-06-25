@@ -31,14 +31,14 @@ SUBROUTINE FPFILTER
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        D. Giard : 94-12-22  gestion des fichiers de matrices
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R. El khatib 03-03-15 read/write filtering matrixes
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El khatib 03-03-15 read/write filtering matrixes
+!      K. Yessad (Nov 2010): minor cleanings
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -53,6 +53,8 @@ USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,RFPMAT   ,LFPRDFIL ,LFPWRFIL ,&
 USE YOMLFI   , ONLY : NIMES    ,NFACTD
 USE YOMLAP   , ONLY : MYMS
 USE YOMCT0   , ONLY : NPROC
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -78,6 +80,8 @@ LOGICAL :: LLEX, LLOP, LLOPEN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZHEADER(5), ZSCAL
 
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "mxmaop.h"
 END INTERFACE
@@ -86,13 +90,15 @@ END INTERFACE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('FPFILTER',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    COMPUTE FILTERING MATRIXES
 !              --------------------------
 
-!*    1.1   Allocate matrixes arrays
+WRITE(NULOUT,*) ' Entering FPFILTER'
 
-IF (LHOOK) CALL DR_HOOK('FPFILTER',0,ZHOOK_HANDLE)
+!*    1.1   Allocate matrixes arrays
 
 IF (LFPWRFIL .AND. NPROC > 1) THEN
   CALL ABOR1('FPFILTER: LFPWRFIL NOT READY FOR NPROC>1')
@@ -104,6 +110,7 @@ INAR=NSMAX+1
 
 ITMXSUR=2*((NSMAX+1)/2)+1
 
+! indices for array RFPMAT.
 IOFF(1)=0
 DO JMLOC=1,NUMP
   IM=MYMS(JMLOC)
@@ -112,8 +119,7 @@ ENDDO
 
 IDIMAT=2*(IOFF(NUMP+1)/2)+1
 ALLOCATE(RFPMAT(IDIMAT,NFPDOM))
-WRITE(NULOUT,9990) 'RFPMAT   ',SIZE(RFPMAT),SHAPE(RFPMAT)
-9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+WRITE(NULOUT,"(1X,'ARRAY ',A10,' ALLOCATED ',8I12)") 'RFPMAT   ',SIZE(RFPMAT),SHAPE(RFPMAT)
 
 !*    1.2.1   Open matrixes files and compute dimensions if filters not read
 
@@ -343,5 +349,6 @@ IF (LFPRDFIL.OR.LFPWRFIL) THEN
   ENDDO
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPFILTER',1,ZHOOK_HANDLE)
 END SUBROUTINE FPFILTER

@@ -17,15 +17,7 @@ SUBROUTINE PPT2MTL(&
 
 !**   INTERFACE
 !     ---------
-!       *CALL* *PPT2MTL(
-!     C               KPROMA,KIDIA,KFDIA,NFLEVG,
-!     I               PQF5(1,NFLEVG),PAPHI5(1,NFLEVG),
-!     I               PQF(1,NFLEVG),PAPHI(1,NFLEVG),
-!     I               PCPTGZ5,PCPTS5,
-!     I               PCPTGZ,PCPTS,
-!     I               PRI5,PBN5,PBH5,
-!     I               PBN,PBH,
-!     O               PT2M)
+!       *CALL* *PPT2MTL(...)*
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
@@ -59,13 +51,12 @@ SUBROUTINE PPT2MTL(&
 
 !     AUTHOR.
 !     -------
-!        CARLA CARDINALI *ECMWF*
+!      CARLA CARDINALI *ECMWF*
+!      ORIGINAL   : 92-05-22
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL   : 92-05-22
-!        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -94,8 +85,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PBH5(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBN(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBH(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PT2M(KPROMA) 
-INTEGER(KIND=JPIM) :: JL
 
+INTEGER(KIND=JPIM) :: JL
 REAL(KIND=JPRB) :: ZCBN, ZCBN5, ZCBS, ZCBS5, ZCBU, ZCBU5, ZH2M,&
  & ZH2M5, ZRAT, ZRAT5, ZRED, ZRED5  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

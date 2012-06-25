@@ -3,32 +3,6 @@ SUBROUTINE WVCOUPLE(PSTEP,KSTPW,LDSTOP,LDWRRE)
 !**** *WCOUPLE* - CALLS THE WAVE MODEL TO OBTAIN THE 
 !                 CHARNOCK "CONSTANT" FIELD
 
-!     P. VITERBO               E.C.M.W.F.      06/09/88
-!     P. VITERBO               E.C.M.W.F.       3/02/92
-!     P. VITERBO AND J. DOYLE  E.C.M.W.F.      13/06/96
-!     J. DOYLE                 E.C.M.W.F.      08/11/96
-
-!        (CY15R2 VERSION)
-
-!                            1.  U/V AT NLEV ENCODED
-!                            2.  U/V (GRIB) PASSED from ATM to WAVE
-!                            3.  BETA (LAT/LON WAVE) PASSED FROM WAVE TO ATM
-!                            4.  BETA interpolated from (LAT/LON WAVE) to RG
-!                            5.  BETA loaded in memory as extra-field 
-
-!        (CY16R1 VERSION)
-
-!     B. HANSEN                E.C.M.W.F.      01/04/97
-!                        6.  Restart and Stop signals passed through.
-
-!        (CY18R3 VERSION)
-!     J. BIDLOT                E.C.M.W.F.      07/01/98
-!                            7. deallocate unused wave model arrays
-
-!     S. Abdalla (ECMWF) 27/11/01: Generalized ATM-WAVE interface
-!     J. Bidlot  (ECMWF) 20/11/03: limit interpolation to local grid points
-!     G. Mozdzynski      14/01/05: Optimise coupling communications
-
 !     PURPOSE.
 !     --------
 
@@ -39,7 +13,7 @@ SUBROUTINE WVCOUPLE(PSTEP,KSTPW,LDSTOP,LDWRRE)
 !     INTERFACE.
 !     ----------
 
-!           *CALL* *WVCOUPLE(PSTEP,KSTPW,LDSTOP,LDWRRE)*.
+!           *CALL* *WVCOUPLE(...)*.
 
 !           *WVCOUPLE* IS CALLED FROM *CNT4*.
 
@@ -97,6 +71,17 @@ SUBROUTINE WVCOUPLE(PSTEP,KSTPW,LDSTOP,LDWRRE)
 !          WX  - POLE-EXTENDED WAVE MODEL GRID
 !          RG  - ATM REDUCED GAUSSIAN GRID
 
+!     AUTHOR.
+!     -------
+!      P. VITERBO               E.C.M.W.F.      06/09/88
+
+!     MODIFICATIONS.
+!     --------------
+!      S. Abdalla (ECMWF) 27/11/01: Generalized ATM-WAVE interface
+!      J. Bidlot  (ECMWF) 20/11/03: limit interpolation to local grid points
+!      G. Mozdzynski      14/01/05: Optimise coupling communications
+!     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -116,12 +101,17 @@ USE YOEWCOU  , ONLY : NLONW    ,NLATW    ,NLON1W   ,NLAT1W   ,&
  & RMISSW  ,LWFRSTIME,NADV_WAVE , IWV_LON, IWV_LAT
 USE SURFACE_FIELDS_MIX   ,ONLY : YSD_WSD,  YSD_WWD
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTEP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTPW 
 LOGICAL           ,INTENT(INOUT) :: LDSTOP
 LOGICAL           ,INTENT(INOUT) :: LDWRRE
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: I_NWVFIELDS ! NUMBER OF FIELDS RETURNED FROM WAM
 !                                   set with IVWV in SU_SURF_FLDS
 INTEGER(KIND=JPIM) :: I_NFIELDS   ! NUMBER OF FIELDS PASSED TO WAM
@@ -146,6 +136,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 LOGICAL :: LLFRSTIME
 INTEGER(KIND=JPIM) :: INADV
 
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "surf_inq.h"
 END INTERFACE
@@ -157,8 +149,8 @@ END INTERFACE
 DATA LLFRST/.TRUE./
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('WVCOUPLE',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 IGPTOTG=NGPTOTG
 IGPTOT=NGPTOT
@@ -392,6 +384,6 @@ IF (NSTEP > 0.AND. LWCOU) THEN
    & '----------------------------------- '        
 ENDIF
 
-
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WVCOUPLE',1,ZHOOK_HANDLE)
 END SUBROUTINE WVCOUPLE

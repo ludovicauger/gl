@@ -2,16 +2,12 @@ SUBROUTINE PPOBSN(KDLEN,KLEN,KDCOUNT,CDPAR,KCOUNT,PALTI,POROG,&
  & PTF5,PTSF5,KDPP,PXPP)  
 !****-------------------------------------------------------------------
 !****   PPOBSN : CANARI SURFACE POST-PROCESSING FOR SNOW
-!****   ------
-!****   AUTHOR :      B. URBAN 97-02-20
 !****-------------------------------------------------------------------
 !***  PURPOSE : FIND OUT AN EQUIVALENT MODEL PARAMETER FOR A GIVEN OBSER
 !***  -------
 !**   INTERFACE
 !**   ---------
-!**   CALL PPOBSN(KDLEN,CDPAR,PALTI,POROG,
-!**  &            PTF5,PTSF5,
-!**  &            KDPP,PXPP)
+!**   CALL PPOBSN(...)
 
 !     WHERE KDLEN   : FIRST DIMENSION (OBSERVATIONS)
 !           KLEN    : ACTUAL NUMBER OF OBSERVATIONS
@@ -34,14 +30,14 @@ SUBROUTINE PPOBSN(KDLEN,KLEN,KDCOUNT,CDPAR,KCOUNT,PALTI,POROG,&
 !**   EXTERNALS : NONE
 !     ---------
 
-!**   MODIFIED :   
-!     --------
-!        P. Moll         99/10/15  Put Apache and ACHMT in cy22 (for MF)
-!        L.Gaytandjieva  00/03/01  PXPP modif
-!        L.Gaytandjieva  00/11/01  Add PTSF5 as input param., ZTOBS - modified,
-!                                  PXPP rewritten as PXPP=ZPXPP1+ZPXPP2
-!        R. El Khatib : 01-08-07 Pruning options
-!        F. Taillefer : 30-04-10 Delete BU snow clim operator (for CY36T2)
+!     AUTHOR.
+!     -------
+!      B. URBAN 97-02-20
+
+!     MODIFICATIONS.
+!     --------------
+!      R. El Khatib : 01-08-07 Pruning options
+!      F. Taillefer : 30-04-10 Delete BU snow clim operator (for CY36T2)
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -49,10 +45,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCST   , ONLY : RG       ,RD       ,RTT
 USE YOMCT0   , ONLY : LCANARI
-USE YOMSTA   , ONLY : RDTDZ1
-USE YOMANCS  , ONLY : RMDI
 USE YOMDB
 USE GOMS_MIX , ONLY : YGOMS    ,YGOMCAN
 

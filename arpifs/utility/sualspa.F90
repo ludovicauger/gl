@@ -45,23 +45,18 @@ USE YOMSP_PTRS, ONLY : MSPTR_VOR, MSPTR_DIV, MSPTR_T, MSPTR_SPD,&
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-26
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-26
-!        Ryad El Khatib- 94/11/10 Non-hydrostatic variables
-!        L.Isaksen  95-06-06 Reordering of spectral arrays
-!        L.Isaksen  96-02-20 Adapted for Message Passing
-!     R. El Khatib  98-04-23 make the pointers point somewhere in any case for safety
-!        E.Holm     97-11-18 Ozone included
-!     R. El Khatib  01-08-20 make Ozone pointer point somewhere in any case for safety
-!        P.Smolikova 02-09-30 SPA3AUX allocation for d4 in NH
-!        M.Hamrud   03-08-01 GFL introduction
-!        C.Fischer  03-09-30 Aladin mean wind profiles spa1
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        G.Radnoti  04-03-19 nflevg becomes nflevl for Aladin B-level
-!        R.Brozkova 05-07-17 "X" part of div.: SPNHX to NFTHER (prev. SPVDAUX)
+!      R. El Khatib  01-08-20 make Ozone pointer point somewhere in any case for safety
+!      P.Smolikova 02-09-30 SPA3AUX allocation for d4 in NH
+!      M.Hamrud   03-08-01 GFL introduction
+!      C.Fischer  03-09-30 Aladin mean wind profiles spa1
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      G.Radnoti  04-03-19 nflevg becomes nflevl for Aladin B-level
+!      R.Brozkova 05-07-17 "X" part of div.: SPNHX to NFTHER (prev. SPVDAUX)
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

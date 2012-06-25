@@ -52,7 +52,7 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_CST,          ONLY : XPI
+USE MODD_CSTS,          ONLY : XPI
 !
 IMPLICIT NONE
 !

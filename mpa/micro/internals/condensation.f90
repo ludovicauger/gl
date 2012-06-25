@@ -1,6 +1,7 @@
 !     ######spl
     SUBROUTINE CONDENSATION( KIU, KJU, KKU, KIB, KIE, KJB, KJE, KKB, KKE,          &
-       PPABS, PZZ, PT, PRV, PRC, PRI, PSIGS, PMFCONV, PCLDFR, PSIGRC, OUSERI, OSIGMAS )
+       PPABS, PZZ, PT, PRV, PRC, PRI, PSIGS, PMFCONV, PCLDFR, PSIGRC, OUSERI,      &
+       OSIGMAS, PSIGQSAT )
     USE PARKIND1, ONLY : JPRB
     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ################################################################################
@@ -50,6 +51,7 @@
 !!     modified : 21.3.2002
 !!     S.Malardel : 05.2006 : Correction sur le calcul de la fonction de
 !!                                         Bougeault F2
+!!     S. Riette, 18 May 2010 : PSIGQSAT is added
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -80,6 +82,8 @@ LOGICAL, INTENT(IN)                         :: OUSERI ! logical switch to comput
                                                       ! or only solid condensate (OUSERI=.FALSE.)
 LOGICAL, INTENT(IN)                         :: OSIGMAS! use present global Sigma_s values
                                                       ! or that from turbulence scheme
+REAL, INTENT(IN)                            :: PSIGQSAT ! use an extra "qsat" variance contribution (OSIGMAS case)
+                                                        ! multiplied by PSIGQSAT
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(INOUT) :: PRC    ! grid scale r_c mixing ratio (kg/kg)
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(INOUT) :: PRI    ! grid scale r_i (kg/kg)
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PSIGS  ! Sigma_s from turbulence scheme
@@ -230,7 +234,11 @@ DO JK=KKB,KKE
 ! switch to take either present computed value of SIGMAS
 ! or that of Meso-NH turbulence scheme
       IF ( OSIGMAS ) THEN
-        ZSIGMA = 2*PSIGS(JI,JJ,JK)
+        IF (PSIGQSAT/=0.) THEN
+          ZSIGMA = SQRT((2*PSIGS(JI,JJ,JK))**2 + (PSIGQSAT*ZQSL*ZA)**2)
+        ELSE
+          ZSIGMA = 2*PSIGS(JI,JJ,JK)
+        END IF
       ELSE
 ! parameterize Sigma_s with first_order closure
         DZZ    =  PZZ(JI,JJ,JKP) - PZZ(JI,JJ,JKM)

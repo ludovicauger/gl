@@ -8,7 +8,7 @@ SUBROUTINE REESPE(KFLSUR,KFIELD,PSPEC,PREEL)
 
 !**   Interface.
 !     ----------
-!        *CALL* *REESPE(KFLSUR,KFIELD,PSPEC,PREEL)
+!        *CALL* *REESPE(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -34,17 +34,12 @@ SUBROUTINE REESPE(KFLSUR,KFIELD,PSPEC,PREEL)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        Modified : 95-07-07 G. Mozdzynski - support distributed memory
-!        =99-03-29= Deborah Salmond  JUMP in FTINV changed to 1
-!        Modified : 99-05-28  D.Salmond - Optimise copies in trltom/trmtol. 
-!        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
-!        Modified : 25/10/00 M.Hamrud  : TRANS package
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

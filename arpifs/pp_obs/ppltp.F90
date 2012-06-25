@@ -33,19 +33,16 @@ SUBROUTINE PPLTP(KPROMA,KSTART,KPROF,KFLEV,&
 
 !      AUTHOR.
 !      -------
-!           C. PERIARD        aviateur
+!       C. PERIARD
+!       ORIGINAL : 1992
 
-!     MODIFICATIONS.
-!     --------------
-!        ORIGINAL : 1992
-!        Modified : 95-01-05 Thierry bergot (search between the lowest level
-!                   and a given upper level
-!        A. Simmons :00-04-12 provide for an equatorial cap by means of
-!                   a minimum pressure of model level (namelist RFPVCAP)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R. El Khatib  20-Apr-2007 Optimisation.
-!        K.Maynard     17-Apr-2009 Optimisation in case of area folding and 
+!      MODIFICATIONS.
+!      --------------
+!       M.Hamrud      01-Oct-2003 CY28 Cleaning
+!       R. El Khatib  20-Apr-2007 Optimisation.
+!       K.Maynard     17-Apr-2009 Optimisation in case of area folding and 
 !                     stratospheric "bulbe" of potential vorticity.
+!        P.Marguinaud  15-Jun-2010 Inline ISRCHFGE & ISRCHFLTPV
 !      -----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -55,7 +52,6 @@ USE YOMFPC   , ONLY : RFPVCAP, NITERPV, LFPISOPV
 
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -68,9 +64,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCORIO(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRPRES(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRLNPRES(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCP2D(KPROMA) 
+#include "isrchfge.decl.h"
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHFGE
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHFLT
+#include "isrchfltpv.decl.h"
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHFLTPV
+
 
 REAL(KIND=JPRB) :: ZPVPLUS(KPROMA,KFLEV)
 
@@ -93,12 +92,43 @@ DO JLEV = 1, KFLEV
   ENDDO
 ENDDO
 
+
+! X   array name
+! LB1 lower bound for dimension 1
+! SZ1 size of dimension 1
+! I2  indice of dimension 2
+#define ARRAY(X,I,LB1,SZ1,I2)  X(1+MOD(I+LB1-2,SZ1),I2+(I+LB1-2)/(SZ1))
+
 IF (LDCP) THEN
   DO JL=KSTART,KPROF
-    ILEVSEC(JL)=ISRCHFGE(KFLEV,PRPRESF(JL,1),KPROMA,ZPMIN)
+#define ISRCHFGE_RESULT     ILEVSEC(JL)
+#define ISRCHFGE_N          KFLEV
+#define ISRCHFGE_INC        KPROMA
+#define ISRCHFGE_ARRAY(I)   ARRAY(PRPRESF,I,JL,KPROMA,1)
+#define ISRCHFGE_TARGET     ZPMIN
+#include "isrchfge.body.h"
+#undef ISRCHFGE_RESULT
+#undef ISRCHFGE_N
+#undef ISRCHFGE_INC
+#undef ISRCHFGE_ARRAY
+#undef ISRCHFGE_TARGET
+!   ILEVSEC(JL)=ISRCHFGE(KFLEV,PRPRESF(JL,1),KPROMA,ZPMIN)
     INBLEV(JL) = KFLEV - 1
     IF (LFPISOPV) THEN
-       ILEV(JL)=ISRCHFLTPV(INBLEV(JL),ZPVPLUS(JL,2),KPROMA,PXTOUP,NITERPV)
+#define ISRCHFLTPV_N             INBLEV(JL)
+#define ISRCHFLTPV_ARRAY(I)      ARRAY(ZPVPLUS,I,JL,KPROMA,2)
+#define ISRCHFLTPV_INC           KPROMA
+#define ISRCHFLTPV_TARGET        PXTOUP
+#define ISRCHFLTPV_NBITER        NITERPV
+#define ISRCHFLTPV_RESULT        ILEV(JL)
+#include "isrchfltpv.body.h"
+#undef ISRCHFLTPV_N    
+#undef ISRCHFLTPV_ARRAY
+#undef ISRCHFLTPV_INC 
+#undef ISRCHFLTPV_TARGET
+#undef ISRCHFLTPV_NBITER
+#undef ISRCHFLTPV_RESULT
+!      ILEV(JL)=ISRCHFLTPV(INBLEV(JL),ZPVPLUS(JL,2),KPROMA,PXTOUP,NITERPV)
     ELSE
        ILEV(JL)=ISRCHFLT(INBLEV(JL),ZPVPLUS(JL,2),KPROMA,PXTOUP)
     ENDIF
@@ -125,7 +155,18 @@ IF (LDCP) THEN
       PRLNPRES(JL)=LOG(PRPRES(JL))
     ENDIF
     ILEFLEV = MAX(1,KFLEV-ILEV(JL))
-    ILEV2=ISRCHFGE(ILEFLEV,ZPVPLUS(JL,ILEV(JL)),KPROMA,PXTOUP)
+#define ISRCHFGE_RESULT    ILEV2
+#define ISRCHFGE_N         ILEFLEV
+#define ISRCHFGE_INC       KPROMA
+#define ISRCHFGE_ARRAY(I)  ARRAY(ZPVPLUS,I,JL,KPROMA,ILEV(JL))
+#define ISRCHFGE_TARGET    PXTOUP
+#include "isrchfge.body.h"
+#undef ISRCHFGE_RESULT
+#undef ISRCHFGE_N
+#undef ISRCHFGE_INC
+#undef ISRCHFGE_ARRAY
+#undef ISRCHFGE_TARGET
+!   ILEV2=ISRCHFGE(ILEFLEV,ZPVPLUS(JL,ILEV(JL)),KPROMA,PXTOUP)
     IF (ILEV2 >= ILEFLEV+1) THEN
       PCP2D(JL)=0.0_JPRB
     ELSE
@@ -134,15 +175,39 @@ IF (LDCP) THEN
   ENDDO
 ELSE
   DO JL=KSTART,KPROF
-    ILEVSEC(JL)=ISRCHFGE(KFLEV,PRPRESF(JL,1),KPROMA,ZPMIN)
+#define ISRCHFGE_RESULT    ILEVSEC(JL)
+#define ISRCHFGE_N         KFLEV
+#define ISRCHFGE_INC       KPROMA
+#define ISRCHFGE_ARRAY(I)  ARRAY(PRPRESF,I,JL,KPROMA,1)
+#define ISRCHFGE_TARGET    ZPMIN
+#include "isrchfge.body.h"
+#undef ISRCHFGE_RESULT
+#undef ISRCHFGE_N
+#undef ISRCHFGE_INC
+#undef ISRCHFGE_ARRAY
+#undef ISRCHFGE_TARGET
+!   ILEVSEC(JL)=ISRCHFGE(KFLEV,PRPRESF(JL,1),KPROMA,ZPMIN)
   ENDDO
   DO JL=KSTART,KPROF
     INBLEV(JL) = KFLEV-ILEVSEC(JL)+1
   ENDDO
   IF (LFPISOPV) THEN
     DO JL=KSTART,KPROF
-       ILEV(JL)=ISRCHFLTPV(INBLEV(JL),ZPVPLUS(JL,ILEVSEC(JL)),KPROMA,PXTOUP,NITERPV)
-    ENDDO
+#define ISRCHFLTPV_N             INBLEV(JL)
+#define ISRCHFLTPV_ARRAY(I)      ARRAY(ZPVPLUS,I,JL,KPROMA,ILEVSEC(JL))
+#define ISRCHFLTPV_INC           KPROMA
+#define ISRCHFLTPV_TARGET        PXTOUP
+#define ISRCHFLTPV_NBITER        NITERPV
+#define ISRCHFLTPV_RESULT        ILEV(JL)
+#include "isrchfltpv.body.h"
+#undef ISRCHFLTPV_N    
+#undef ISRCHFLTPV_ARRAY
+#undef ISRCHFLTPV_INC 
+#undef ISRCHFLTPV_TARGET
+#undef ISRCHFLTPV_NBITER
+#undef ISRCHFLTPV_RESULT
+!      ILEV(JL)=ISRCHFLTPV(INBLEV(JL),ZPVPLUS(JL,ILEVSEC(JL)),KPROMA,PXTOUP,NITERPV)
+    ENDDO 
   ELSE
     DO JL=KSTART,KPROF
        ILEV(JL)=ISRCHFLT(INBLEV(JL),ZPVPLUS(JL,ILEVSEC(JL)),KPROMA,PXTOUP)
@@ -171,4 +236,5 @@ ENDIF
 
 IF (LHOOK) CALL DR_HOOK('PPLTP',1,ZHOOK_HANDLE)
 END SUBROUTINE PPLTP
+
 

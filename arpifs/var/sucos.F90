@@ -12,27 +12,21 @@ SUBROUTINE SUCOS
 !     Externals.
 !     ----------
 !        SUJC - INITIALISE JC
-!        SUJG - INITIALISE JG
-!        SUJO - INITIALISE JO
 !        SUJR - INITIALISE JR
+
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*  87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        Modified by D. Vasiljevic : 90-11-15
-!        Modified by W. Heckley    : 91-09-17
-!        Modified by L. Labbe      : 93-04-15 - Jref for S.W.
-!        Modified by L. Isaksen    : 96-04-04 - SUCOSJG --> SUCOSJB
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        V. Guidard and C. Fischer 05-11-03: introduction of LEJK
-!        Y.Tremolet    29-May-2008 Print Jo table by bins
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      V. Guidard and C. Fischer 05-11-03: introduction of LEJK
+!      Y.Tremolet    29-May-2008 Print Jo table by bins
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

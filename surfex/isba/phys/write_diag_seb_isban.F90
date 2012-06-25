@@ -1,7 +1,6 @@
+
 !     ##########################
       MODULE MODI_WRITE_DIAG_SEB_ISBA_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITE_DIAG_SEB_ISBA_n(HPROGRAM)
@@ -14,8 +13,6 @@ END MODULE MODI_WRITE_DIAG_SEB_ISBA_n
 !
 !     #################################
       SUBROUTINE WRITE_DIAG_SEB_ISBA_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################
 !
 !!****  *WRITE_DIAG_SEB_ISBA* - writes the ISBA diagnostic fields
@@ -38,55 +35,78 @@ END MODULE MODI_WRITE_DIAG_SEB_ISBA_n
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
+!!      B. Decharme 06/2009  key to write (or not) patch result
+!!      B. Decharme 08/2009  cumulative radiative budget
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_ISBA_n,     ONLY : NPATCH, XLE, LFLOOD, CHORT
-USE MODD_DIAG_ISBA_n,ONLY : N2M, LSURF_BUDGET, LRAD_BUDGET, LCOEF, LSURF_VARS,             & 
-                            XAVG_RN, XAVG_H, XAVG_LE, XAVG_GFLUX,             &
-                            XAVG_RI, XAVG_CD, XAVG_CH, XAVG_CE,               &
-                            XAVG_T2M, XAVG_Q2M, XAVG_HU2M,                    &
-                            XAVG_ZON10M, XAVG_MER10M, XAVG_Z0, XAVG_Z0H,      &
-                            XAVG_QS,                                          & 
-                            XAVG_SWD, XAVG_SWU, XAVG_SWBD, XAVG_SWBU,         & 
-                            XAVG_LWD, XAVG_LWU, XAVG_FMU, XAVG_FMV,           & 
-                            XRN, XH, XGFLUX,                                  &
-                            XRI, XT2M, XQ2M, XHU2M, XZON10M, XMER10M,         &
-                            XZ0_WITH_SNOW, XZ0H_WITH_SNOW, XQS,               &
-                            XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, XFMU, XFMV
+USE MODD_SURF_PAR,   ONLY : XUNDEF
+!
+USE MODD_CSTS,       ONLY : XRHOLW, XTT, XLMTT
+!
+USE MODD_DIAG_SURF_ATM_n,ONLY : LPROVAR_TO_DIAG
+!
+USE MODD_ISBA_n,     ONLY : NPATCH, XPATCH, LFLOOD, CISBA, CHORT,   &
+                             LGLACIER, NGROUND_LAYER, LTEMP_ARP,     &
+                             NTEMPLAYER_ARP, TSNOW, XLE, XDG, XTG,   &
+                             XWG, XWGI, XWR, XICE_STO 
+!                            
+USE MODD_DIAG_ISBA_n,ONLY : N2M, LSURF_BUDGET, LRAD_BUDGET, LCOEF,            &
+                             LSURF_VARS,LPATCH_BUDGET,                          &
+                             XAVG_RN, XAVG_H, XAVG_LE, XAVG_LEI, XAVG_GFLUX,   &
+                             XAVG_RI, XAVG_CD, XAVG_CH, XAVG_CE,               &
+                             XAVG_T2M, XAVG_Q2M, XAVG_HU2M,                    &
+                             XAVG_ZON10M, XAVG_MER10M, XAVG_Z0, XAVG_Z0H,      &
+                             XAVG_QS, XAVG_T2M_MIN, XAVG_T2M_MAX,               &
+                             XAVG_SWD, XAVG_SWU, XAVG_SWBD, XAVG_SWBU,          &
+                             XAVG_LWD, XAVG_LWU, XAVG_FMU, XAVG_FMV,            &
+                             XRN, XH, XGFLUX, XLEI,                            &
+                             XRI,XT2M, XQ2M, XHU2M, XZON10M, XMER10M,          &
+                             XZ0_WITH_SNOW, XZ0H_WITH_SNOW, XQS, XWIND10M,     &
+                             XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, XFMU, XFMV, &
+                             XSWDC, XSWUC, XLWDC, XLWUC, XFMUC, XFMVC,         &
+                             XAVG_SWDC, XAVG_SWUC, XAVG_LWDC, XAVG_LWUC,       &
+                             XAVG_FMUC, XAVG_FMVC, XAVG_HU2M_MIN,              &
+                             XAVG_HU2M_MAX, XAVG_WIND10M, XAVG_WIND10M_MAX 
+
 !
 USE MODI_INIT_IO_SURF_n
 USE MODI_WRITE_SURF
 USE MODI_END_IO_SURF_n
-USE MODD_DIAG_EVAP_ISBA_n,ONLY : TIME_BUDGETC, LSURF_EVAP_BUDGET, LSURF_BUDGETC,&
-                                 LRESET_BUDGETC,                                &
-                                 XRNC, XAVG_RNC, XHC, XAVG_HC,                  &
-                                 XLEC, XAVG_LEC, XGFLUXC, XAVG_GFLUXC,          &
-                                 XLEG, XLEGC, XAVG_LEG, XAVG_LEGC,              &
-                                 XLEGI, XLEGIC, XAVG_LEGI, XAVG_LEGIC,          &
-                                 XLEV, XLEVC, XAVG_LEV, XAVG_LEVC,              &
-                                 XLES, XLESC, XAVG_LES, XAVG_LESC,              &
-                                 XLER, XLERC, XAVG_LER, XAVG_LERC,              &
-                                 XLETR, XLETRC, XAVG_LETR, XAVG_LETRC,          &
-                                 XEVAP, XEVAPC, XAVG_EVAP, XAVG_EVAPC,          &
-                                 XDRAIN, XDRAINC, XAVG_DRAIN, XAVG_DRAINC,      &
-                                 XRUNOFF, XRUNOFFC, XAVG_RUNOFF, XAVG_RUNOFFC,  &
-                                 XHORT, XHORTC, XAVG_HORT, XAVG_HORTC,          &
-                                 XDRIP, XDRIPC, XAVG_DRIP, XAVG_DRIPC,          &
-                                 XMELT, XMELTC, XAVG_MELT, XAVG_MELTC,          &
-                                 XIFLOOD, XIFLOODC, XAVG_IFLOOD, XAVG_IFLOODC,  & 
-                                 XPFLOOD, XPFLOODC, XAVG_PFLOOD, XAVG_PFLOODC,  &                                
-                                 XLE_FLOOD, XLE_FLOODC, XAVG_LE_FLOOD,          &
-                                 XAVG_LE_FLOODC
+USE MODD_DIAG_EVAP_ISBA_n,ONLY : LSURF_EVAP_BUDGET, LSURF_BUDGETC,              &
+                                  XRNC, XAVG_RNC, XHC, XAVG_HC,                  &
+                                  XLEC, XAVG_LEC, XGFLUXC, XAVG_GFLUXC,          &
+                                  XLEIC, XAVG_LEIC,                              &
+                                  XLEG, XLEGC, XAVG_LEG, XAVG_LEGC,              &
+                                  XLEGI, XLEGIC, XAVG_LEGI, XAVG_LEGIC,          &
+                                  XLEV, XLEVC, XAVG_LEV, XAVG_LEVC,              &
+                                  XLES, XLESC, XAVG_LES, XAVG_LESC,              &
+                                  XLER, XLERC, XAVG_LER, XAVG_LERC,              &
+                                  XLETR, XLETRC, XAVG_LETR, XAVG_LETRC,          &
+                                  XEVAP, XEVAPC, XAVG_EVAP, XAVG_EVAPC,          &
+                                  XDRAIN, XDRAINC, XAVG_DRAIN, XAVG_DRAINC,      &
+                                  XRUNOFF, XRUNOFFC, XAVG_RUNOFF, XAVG_RUNOFFC,  &
+                                  XHORT, XHORTC, XAVG_HORT, XAVG_HORTC,          &
+                                  XDRIP, XDRIPC, XAVG_DRIP, XAVG_DRIPC,          &
+                                  XMELT, XMELTC, XAVG_MELT, XAVG_MELTC,          &
+                                  XIFLOOD, XIFLOODC, XAVG_IFLOOD, XAVG_IFLOODC,   &
+                                  XPFLOOD, XPFLOODC, XAVG_PFLOOD, XAVG_PFLOODC,                                  &
+                                  XLE_FLOOD, XLE_FLOODC, XAVG_LE_FLOOD,          &
+                                  XAVG_LE_FLOODC, XLEI_FLOOD, XLEI_FLOODC,       &
+                                  XAVG_LEI_FLOOD, XAVG_LEI_FLOODC,               &
+                                  XICEFLUXC, XAVG_ICEFLUXC,                       &
+                                  XRRVEG, XRRVEGC, XAVG_RRVEG, XAVG_RRVEGC 
 
 USE MODD_CH_ISBA_n,    ONLY : XDEP, CCH_DRY_DEP, LCH_BIO_FLUX, CCH_NAMES, NBEQ
 USE MODD_GR_BIOG_n,    ONLY : XFISO,XFMONO
 USE MODD_DST_n
 USE MODD_DST_SURF
-
 !
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -99,19 +119,24 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
 !              -------------------------------
 !
 INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
-CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
+CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be write
 CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 CHARACTER(LEN=2)  :: YNUM
+CHARACTER(LEN=4 ) :: YLVL
 !
 INTEGER           :: JSV, JSW
-INTEGER           :: JPATCH
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK
+INTEGER           :: JPATCH, JLAYER, IWORK
+REAL, DIMENSION(:,:), ALLOCATABLE   :: ZWORK_PATCH
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZDG
+!
+REAL, DIMENSION(:), ALLOCATABLE   :: ZWORK      ! 1D array to write data in file
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
 !-------------------------------------------------------------------------------
 !
 !         Initialisation for IO
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SEB_ISBA_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_SEB_ISBA_N:WRITE_DIAG_SEB_ISBA_N',0,ZHOOK_HANDLE)
 CALL INIT_IO_SURF_n(HPROGRAM,'NATURE','ISBA  ','WRITE')
 !
 !-------------------------------------------------------------------------------
@@ -144,9 +169,14 @@ YCOMMENT='Sensible heat flux over tile nature'//' (W/m2)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_H(:),IRESP,HCOMMENT=YCOMMENT)
 !
 YRECFM='LE_ISBA'
-YCOMMENT='latent heat flux over tile nature'//' (W/m2)'
+YCOMMENT='total latent heat flux over tile nature'//' (W/m2)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_LE(:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='LEI_ISBA'
+YCOMMENT='sublimation latent heat flux over tile nature'//' (W/m2)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_LEI(:),IRESP,HCOMMENT=YCOMMENT)
 !
 YRECFM='GFLUX_ISBA'
 YCOMMENT='Ground flux over tile nature'//' (W/m2)'
@@ -266,6 +296,11 @@ YCOMMENT='X_Y_'//YRECFM//' (Kg/m2/s)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_DRIP(:),IRESP,HCOMMENT=YCOMMENT)
 !
+YRECFM='RRVEG_ISBA'
+YCOMMENT='X_Y_'//YRECFM//' (Kg/m2/s)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_RRVEG(:),IRESP,HCOMMENT=YCOMMENT)
+!
 YRECFM='SNOMLT_ISBA'
 YCOMMENT='snow melting rate'//' (Kg/m2/s)'
 !
@@ -288,26 +323,19 @@ IF(LFLOOD)THEN
   !
   CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_LE_FLOOD(:),IRESP,HCOMMENT=YCOMMENT)
   !
+  YRECFM='LEIF_ISBA'
+  YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
+  !
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_LEI_FLOOD(:),IRESP,HCOMMENT=YCOMMENT)
+  !
 ENDIF
 !
 ENDIF
 !
-!*       5.    Cumulated Energy fluxes :(for each patch)
-!              ----------------------------------------
-!
-YRECFM='BUDC'
-YCOMMENT=YRECFM//' (-)'
-CALL WRITE_SURF(HPROGRAM,YRECFM,LSURF_BUDGETC,IRESP,HCOMMENT=YCOMMENT)
+!*       5.    Cumulated Energy fluxes
+!              -----------------------
 !
 IF (LSURF_BUDGETC) THEN
-!
-YRECFM='RESBUDC'
-YCOMMENT=YRECFM//' (-)'
-CALL WRITE_SURF(HPROGRAM,YRECFM,LRESET_BUDGETC,IRESP,HCOMMENT=YCOMMENT)
-!
-YRECFM='TIME_BUDC'
-YCOMMENT=YRECFM//' (date time)'
-CALL WRITE_SURF(HPROGRAM,YRECFM,TIME_BUDGETC,IRESP,HCOMMENT=YCOMMENT)
 !
 YRECFM='LEGC_ISBA'
 YCOMMENT='X_Y_'//YRECFM//' (J/m2)'
@@ -366,10 +394,24 @@ YCOMMENT='X_Y_'//YRECFM//' (Kg/m2)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_DRIPC(:),IRESP,HCOMMENT=YCOMMENT)
 !
+YRECFM='RRVEGC_ISBA'
+YCOMMENT='X_Y_'//YRECFM//' (Kg/m2)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_RRVEGC(:),IRESP,HCOMMENT=YCOMMENT)
+!
 YRECFM='SNOMLTC_ISBA'
 YCOMMENT='X_Y_'//YRECFM//' (Kg/m2)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_MELTC(:),IRESP,HCOMMENT=YCOMMENT)
+!
+IF(LGLACIER)THEN
+  !
+  YRECFM='ICE_FC_ISBA'
+  YCOMMENT='X_Y_'//YRECFM//' (Kg/m2)'
+  !
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_ICEFLUXC(:),IRESP,HCOMMENT=YCOMMENT)
+  !
+ENDIF
 !
 IF(LFLOOD)THEN
   !
@@ -388,6 +430,11 @@ IF(LFLOOD)THEN
   !
   CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_LE_FLOODC(:),IRESP,HCOMMENT=YCOMMENT)
   !
+  YRECFM='LEIFC_ISBA'
+  YCOMMENT='X_Y_'//YRECFM//' (J/m2)'
+  !
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_LEI_FLOODC(:),IRESP,HCOMMENT=YCOMMENT)
+  !
 ENDIF
 !
 YRECFM='RNC_ISBA'
@@ -405,29 +452,90 @@ YCOMMENT='X_Y_'//YRECFM//' (J/m2)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_LEC(:),IRESP,HCOMMENT=YCOMMENT)
 !
+YRECFM='LEIC_ISBA'
+YCOMMENT='X_Y_'//YRECFM//' (J/m2)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_LEIC(:),IRESP,HCOMMENT=YCOMMENT)
+!
 YRECFM='GFLUXC_ISBA'
 YCOMMENT='X_Y_'//YRECFM//' (J/m2)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_GFLUXC(:),IRESP,HCOMMENT=YCOMMENT)
+IF (LRAD_BUDGET) THEN
+   !
+   YRECFM='SWDC_ISBA'
+   YCOMMENT='X_Y_'//YRECFM//' (J/m2)'
+   !
+   CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_SWDC(:),IRESP,HCOMMENT=YCOMMENT)
+   YCOMMENT='X_Y_'//YRECFM//' (J/m2)'
+   !
+   YRECFM='SWUC_ISBA'
+   YCOMMENT='X_Y_'//YRECFM//' (J/m2)'
+   !
+   CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_SWUC(:),IRESP,HCOMMENT=YCOMMENT)
+   YCOMMENT='X_Y_'//YRECFM//' (J/m2)'
+   !
+   YRECFM='LWDC_ISBA'
+   YCOMMENT='X_Y_'//YRECFM//' (J/m2)'
+   !
+   CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_LWDC(:),IRESP,HCOMMENT=YCOMMENT)
+   YCOMMENT='X_Y_'//YRECFM//' (J/m2)'
+   !
+   YRECFM='LWUC_ISBA'
+   YCOMMENT='X_Y_'//YRECFM//' (J/m2)'
+   !
+   CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_LWUC(:),IRESP,HCOMMENT=YCOMMENT)
+   !
+ENDIF
+!
+YRECFM='FMUC_ISBA'
+YCOMMENT='X_Y_'//YRECFM//' (kg/ms)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_FMUC(:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='FMVC_ISBA'
+YCOMMENT='X_Y_'//YRECFM//' (kg/ms)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_FMVC(:),IRESP,HCOMMENT=YCOMMENT)
 !
 ENDIF
 !
 !*       6.     parameters at 2 and 10 meters :
-!               -----------------------------
+!               -------------------------------
 !
 IF (N2M>=1) THEN
-
+!
 YRECFM='T2M_ISBA'
 YCOMMENT='X_Y_'//YRECFM//' (K)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_T2M(:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='T2MMIN_ISBA'
+YCOMMENT='X_Y_'//YRECFM//' (K)'
+CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_T2M_MIN(:),IRESP,HCOMMENT=YCOMMENT)
+XAVG_T2M_MIN(:)=XUNDEF
+!
+YRECFM='T2MMAX_ISBA'
+YCOMMENT='X_Y_'//YRECFM//' (K)'
+CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_T2M_MAX(:),IRESP,HCOMMENT=YCOMMENT)
+XAVG_T2M_MAX(:)=0.0
 !
 YRECFM='Q2M_ISBA'
 YCOMMENT='X_Y_'//YRECFM//' (KG/KG)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_Q2M(:),IRESP,HCOMMENT=YCOMMENT)
 !
 YRECFM='HU2M_ISBA'
-YCOMMENT='X_Y_'//YRECFM//' (KG/KG)'
+YCOMMENT='X_Y_'//YRECFM//' (-)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_HU2M(:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='HU2MMIN_ISBA'
+YCOMMENT='X_Y_'//YRECFM//' (-)'
+CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_HU2M_MIN(:),IRESP,HCOMMENT=YCOMMENT)
+XAVG_HU2M_MIN(:)=XUNDEF
+!
+YRECFM='HU2MMAX_ISBA'
+YCOMMENT='X_Y_'//YRECFM//' (-)'
+CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_HU2M_MAX(:),IRESP,HCOMMENT=YCOMMENT)
+XAVG_HU2M_MAX(:)=-XUNDEF
 !
 YRECFM='ZON10M_ISBA'
 YCOMMENT='X_Y_'//YRECFM//' (M/S)'
@@ -436,6 +544,15 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_ZON10M(:),IRESP,HCOMMENT=YCOMMENT)
 YRECFM='MER10M_ISBA'
 YCOMMENT='X_Y_'//YRECFM//' (M/S)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_MER10M(:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='W10M_ISBA'
+YCOMMENT='X_Y_'//YRECFM//' (M/S)'
+CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_WIND10M(:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='W10MMAX_ISBA'
+YCOMMENT='X_Y_'//YRECFM//' (M/S)'
+CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_WIND10M_MAX(:),IRESP,HCOMMENT=YCOMMENT)
+XAVG_WIND10M_MAX(:)=0.0
 !
 END IF
 !----------------------------------------------------------------------------
@@ -488,12 +605,234 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_QS(:),IRESP,HCOMMENT=YCOMMENT)
 !
 ENDIF
 !
+!
+!----------------------------------------------------------------------------
+!
+!
+!*       9.     Diag of prognostic fields
+!               -------------------------
+!
+IF (LPROVAR_TO_DIAG)THEN
+!
+  ALLOCATE(ZWORK(SIZE(XTG,1)))
+  ALLOCATE(ZDG  (SIZE(XDG,1),SIZE(XDG,2),SIZE(XDG,3)))
+!
+! * soil temperatures (K)
+!
+  IF(LTEMP_ARP)THEN
+    IWORK=NTEMPLAYER_ARP
+  ELSEIF(CISBA/='DIFF')THEN
+    IWORK=NGROUND_LAYER-1
+  ELSE
+    IWORK=NGROUND_LAYER
+  ENDIF
+!
+  DO JLAYER=1,IWORK
+!
+    ZWORK(:)=0.0
+!
+    DO JPATCH=1,NPATCH
+       ZWORK(:) = ZWORK(:) + XPATCH(:,JPATCH) * XTG(:,JLAYER,JPATCH)
+    ENDDO
+!
+    WRITE(YLVL,'(I4)') JLAYER
+    YRECFM='TG'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+    YRECFM=YRECFM(:LEN_TRIM(YRECFM))//'_ISBA'
+    YCOMMENT='X_Y_'//YRECFM//' (K)'
+    CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK(:),IRESP,HCOMMENT=YCOMMENT)
+!    
+  END DO
+!
+! * soil soil thickness
+!
+  ZDG(:,1,:) = XDG(:,1,:)
+  IF(CISBA=='DIF')THEN
+    DO JLAYER=2,NGROUND_LAYER
+       ZDG(:,JLAYER,:) = XDG(:,JLAYER,:)-XDG(:,JLAYER-1,:)
+    ENDDO  
+  ELSE
+    ZDG(:,2,:) = XDG(:,2,:)
+    IF(CISBA=='3-L')THEN
+      ZDG(:,3,:) = XDG(:,3,:)-XDG(:,2,:)
+    ENDIF
+  ENDIF    
+!
+! * soil liquid water content (kg/m2)
+!
+  DO JLAYER=1,NGROUND_LAYER
+!
+    ZWORK(:)=0.0
+!
+    DO JPATCH=1,NPATCH
+       ZWORK(:) = ZWORK(:) + XPATCH(:,JPATCH) * XWG(:,JLAYER,JPATCH) * ZDG(:,JLAYER,JPATCH) * XRHOLW 
+    ENDDO
+!
+    WRITE(YLVL,'(I4)') JLAYER
+    YRECFM='WG'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+    YRECFM=YRECFM(:LEN_TRIM(YRECFM))//'_ISBA'
+    YCOMMENT='X_Y_'//YRECFM//' (kg/m2)'
+    CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK(:),IRESP,HCOMMENT=YCOMMENT)
+!  
+  END DO
+!
+! * soil ice water content (kg/m2)
+!
+  IF(CISBA/='DIFF')THEN
+    IWORK=NGROUND_LAYER-1 ! No ice in the FR 3-layers
+  ELSE
+    IWORK=NGROUND_LAYER
+  ENDIF
+!
+  DO JLAYER=1,IWORK
+!
+    ZWORK(:)=0.0
+!
+    DO JPATCH=1,NPATCH
+       ZWORK(:) = ZWORK(:) + XPATCH(:,JPATCH) * XWGI(:,JLAYER,JPATCH) * ZDG(:,JLAYER,JPATCH) * XRHOLW
+    ENDDO
+!
+    WRITE(YLVL,'(I4)') JLAYER
+    YRECFM='WGI'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+    YRECFM=YRECFM(:LEN_TRIM(YRECFM))//'_ISBA'
+    YCOMMENT='X_Y_'//YRECFM//' (kg/m2)'
+    CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK(:),IRESP,HCOMMENT=YCOMMENT)
+!  
+  END DO
+!
+! * water intercepted on leaves (kg/m2)
+!
+  ZWORK(:)=0.0
+!
+  DO JPATCH=1,NPATCH
+     ZWORK(:) = ZWORK(:) + XPATCH(:,JPATCH) * XWR(:,JPATCH)
+  ENDDO
+!
+  YRECFM='WR_ISBA'
+  YCOMMENT='X_Y_'//YRECFM//' (kg/m2)'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK(:),IRESP,HCOMMENT=YCOMMENT)
+!
+! * Glacier ice storage (semi-prognostic) (kg/m2)
+!
+  IF(LGLACIER)THEN
+    ZWORK(:)=0.0
+    DO JPATCH=1,NPATCH
+       ZWORK(:) = ZWORK(:) + XPATCH(:,JPATCH) * XICE_STO(:,JPATCH)
+    ENDDO    
+    YRECFM='ICE_STO_ISBA'
+    YCOMMENT='X_Y_'//YRECFM//' (kg/m2)'
+    CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK(:),IRESP,HCOMMENT=YCOMMENT)
+  ENDIF
+!
+! * Snow albedo (-) 
+!
+  ALLOCATE(ZWORK_PATCH(SIZE(TSNOW%WSNOW,1),SIZE(TSNOW%WSNOW,2)))
+  ZWORK_PATCH(:,1) = 0.0
+!
+  ZWORK(:)=0.0
+!
+  DO JPATCH=1,NPATCH
+     WHERE(TSNOW%ALB(:,JPATCH)/=XUNDEF)
+           ZWORK(:)         = ZWORK(:)         + XPATCH(:,JPATCH) * TSNOW%ALB(:,JPATCH)
+           ZWORK_PATCH(:,1) = ZWORK_PATCH(:,1) + XPATCH(:,JPATCH)
+     ENDWHERE
+  ENDDO
+!
+  WHERE(ZWORK_PATCH(:,1)>0.0)
+        ZWORK(:) = ZWORK(:) / ZWORK_PATCH(:,1)
+  ELSEWHERE
+        ZWORK(:) = XUNDEF
+  ENDWHERE
+!
+  YRECFM='ASNOW_ISBA'
+  YCOMMENT='X_Y_'//YRECFM//' (-)'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK(:),IRESP,HCOMMENT=YCOMMENT)
+!  
+  IF(TSNOW%SCHEME=='3-L' .OR. TSNOW%SCHEME=='CRO')THEN
 
+! * Snow reservoir (kg/m2) by layer
+!
+    DO JLAYER = 1,TSNOW%NLAYER
+!
+      ZWORK(:)=0.0
+!
+      DO JPATCH=1,NPATCH
+         ZWORK(:) = ZWORK(:) + XPATCH(:,JPATCH) * TSNOW%WSNOW(:,JLAYER,JPATCH)
+      ENDDO
+!
+      WRITE(YLVL,'(I4)') JLAYER
+      YRECFM='WSNOW_'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+      YRECFM=YRECFM(:LEN_TRIM(YRECFM))//'_ISBA'
+      YCOMMENT='X_Y_'//YRECFM//' (kg/m2)'
+      CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK(:),IRESP,HCOMMENT=YCOMMENT)
+!
+    ENDDO
+!
+! * Snow depth (m)
+!
+    DO JLAYER = 1,TSNOW%NLAYER
+!
+      ZWORK(:)=0.0
+!
+      DO JPATCH=1,NPATCH
+         ZWORK(:) = ZWORK(:) + XPATCH(:,JPATCH) * TSNOW%WSNOW(:,JLAYER,JPATCH)/TSNOW%RHO(:,JLAYER,JPATCH)
+      ENDDO
+!
+      WRITE(YLVL,'(I4)') JLAYER
+      YRECFM='DSNOW_'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+      YRECFM=YRECFM(:LEN_TRIM(YRECFM))//'_ISBA'
+      YCOMMENT='X_Y_'//YRECFM//' (kg/m2)'
+      CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK(:),IRESP,HCOMMENT=YCOMMENT)
+!
+    ENDDO
+!
+! * Snow temperature (k)
+!    
+    DO JLAYER = 1,TSNOW%NLAYER
+!
+       ZWORK(:)              = 0.0
+       ZWORK_PATCH(:,JLAYER) = 0.0
+!
+       DO JPATCH=1,NPATCH
+          WHERE(TSNOW%WSNOW(:,JLAYER,JPATCH)>0.)
+                ZWORK(:)              = ZWORK(:)              + XPATCH(:,JPATCH) * TSNOW%TEMP(:,JLAYER,JPATCH) 
+                ZWORK_PATCH(:,JLAYER) = ZWORK_PATCH(:,JLAYER) + XPATCH(:,JPATCH)
+          ENDWHERE
+       ENDDO
+!
+       WHERE(ZWORK_PATCH(:,JLAYER)>0.0)
+             ZWORK(:) = ZWORK(:) / ZWORK_PATCH(:,JLAYER)
+       ELSEWHERE
+             ZWORK(:) = XUNDEF
+       ENDWHERE
+!
+       WRITE(YLVL,'(I4)') JLAYER
+       YRECFM='TSNOW_'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+       YRECFM=YRECFM(:LEN_TRIM(YRECFM))//'_ISBA'
+       YCOMMENT='X_Y_'//YRECFM//' (K)'
+       CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK(:),IRESP,HCOMMENT=YCOMMENT)
+!
+    ENDDO
+!
+  ENDIF
+!
+   DEALLOCATE(ZWORK_PATCH)
+   DEALLOCATE(ZWORK      )
+   DEALLOCATE(ZDG        )
+!
+ENDIF
+!
+!----------------------------------------------------------------------------
+!
+!User want (or not) patch output
+IF(LPATCH_BUDGET)THEN
+!        
+!----------------------------------------------------------------------------
+!
 !----------------------------------------------------------------------------
 IF (NPATCH > 1) THEN
 !----------------------------------------------------------------------------
 !
-!*       9.     Richardson number (for each patch)
+!*      10.     Richardson number (for each patch)
 !               -----------------
 !
 IF (N2M>=1) THEN
@@ -505,7 +844,7 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XRI(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
 END IF
 !
-!*       10.     Energy fluxes :(for each patch)
+!*       11.     Energy fluxes :(for each patch)
 !                -------------
 !
 IF (LSURF_BUDGET) THEN
@@ -525,45 +864,54 @@ YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XLE(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
+YRECFM='LEI_PATCH'
+YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XLEI(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
 YRECFM='GFLUX_PATCH'
 YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XGFLUX(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
-YRECFM='SWD_PATCH'
-YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
-!
-CALL WRITE_SURF(HPROGRAM,YRECFM,XSWD(:,:),IRESP,HCOMMENT=YCOMMENT)
-!
-YRECFM='SWU_PATCH'
-YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
-!
-CALL WRITE_SURF(HPROGRAM,YRECFM,XSWU(:,:),IRESP,HCOMMENT=YCOMMENT)
-!
-YRECFM='LWD_PATCH'
-YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
-!
-CALL WRITE_SURF(HPROGRAM,YRECFM,XLWD(:,:),IRESP,HCOMMENT=YCOMMENT)
-!
-YRECFM='LWU_PATCH'
-YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
-!
-CALL WRITE_SURF(HPROGRAM,YRECFM,XLWU(:,:),IRESP,HCOMMENT=YCOMMENT)
-!
-DO JSW=1, SIZE(XSWBD,2)
-   YNUM=ACHAR(48+JSW)
+IF (LRAD_BUDGET) THEN
    !
-   YRECFM='SWD_PATCH'//YNUM
+   YRECFM='SWD_PATCH'
    YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
    !
-   CALL WRITE_SURF(HPROGRAM,YRECFM,XSWBD(:,JSW,:),IRESP,HCOMMENT=YCOMMENT)
+   CALL WRITE_SURF(HPROGRAM,YRECFM,XSWD(:,:),IRESP,HCOMMENT=YCOMMENT)
    !
-   YRECFM='SWU_PATCH'//YNUM
+   YRECFM='SWU_PATCH'
    YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
    !
-   CALL WRITE_SURF(HPROGRAM,YRECFM,XSWBU(:,JSW,:),IRESP,HCOMMENT=YCOMMENT)
+   CALL WRITE_SURF(HPROGRAM,YRECFM,XSWU(:,:),IRESP,HCOMMENT=YCOMMENT)
    !
-ENDDO
+   YRECFM='LWD_PATCH'
+   YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
+   !
+   CALL WRITE_SURF(HPROGRAM,YRECFM,XLWD(:,:),IRESP,HCOMMENT=YCOMMENT)
+   !
+   YRECFM='LWU_PATCH'
+   YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
+   !
+   CALL WRITE_SURF(HPROGRAM,YRECFM,XLWU(:,:),IRESP,HCOMMENT=YCOMMENT)
+   !
+   DO JSW=1, SIZE(XSWBD,2)
+      YNUM=ACHAR(48+JSW)
+      !
+      YRECFM='SWD_PATCH'//YNUM
+      YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
+      !
+      CALL WRITE_SURF(HPROGRAM,YRECFM,XSWBD(:,JSW,:),IRESP,HCOMMENT=YCOMMENT)
+      !
+      YRECFM='SWU_PATCH'//YNUM
+      YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
+      !
+      CALL WRITE_SURF(HPROGRAM,YRECFM,XSWBU(:,JSW,:),IRESP,HCOMMENT=YCOMMENT)
+      !
+   ENDDO
+!
+ENDIF
 !
 YRECFM='FMU_PATCH'
 YCOMMENT='X_Y_'//YRECFM//' (kg/ms2)'
@@ -577,7 +925,7 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XFMV(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
 END IF
 !
-!*       11.    Specific Energy fluxes :(for each patch)
+!*       12.    Specific Energy fluxes :(for each patch)
 !               ----------------------------------------
 !
 IF (LSURF_EVAP_BUDGET) THEN
@@ -639,6 +987,11 @@ YCOMMENT='X_Y_'//YRECFM//' (Kg/m2/s)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XDRIP(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
+YRECFM='RRVEG'
+YCOMMENT='X_Y_'//YRECFM//' (Kg/m2/s)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XRRVEG(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
 YRECFM='SNOMLT'
 YCOMMENT='X_Y_'//YRECFM//' (Kg/m2/s)'
 !
@@ -661,12 +1014,17 @@ IF(LFLOOD)THEN
   !
   CALL WRITE_SURF(HPROGRAM,YRECFM,XLE_FLOOD(:,:),IRESP,HCOMMENT=YCOMMENT)
   !
+  YRECFM='LEIF'
+  YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
+  !
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XLEI_FLOOD(:,:),IRESP,HCOMMENT=YCOMMENT)
+  !
 ENDIF
 !
 ENDIF
 !
-!*       12.     parameters at 2 and 10 meters (for each patch):
-!               -----------------------------
+!*       13.    surface temperature parameters at 2 and 10 meters (for each patch):
+!               -------------------------------------------------------------------
 !
 IF (N2M>=1) THEN
 !
@@ -695,13 +1053,18 @@ YCOMMENT='X_Y_'//YRECFM//' (M/S)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XMER10M(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
+YRECFM='W10M_PATCH'
+YCOMMENT='X_Y_'//YRECFM//' (M/S)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XWIND10M(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
 END IF
 !
 !----------------------------------------------------------------------------
 END IF
 !----------------------------------------------------------------------------
 !
-!*       13.    Cumulated Energy fluxes :(for each patch)
+!*       14.    Cumulated Energy fluxes :(for each patch)
 !               -----------------------------------------
 !
 IF (LSURF_BUDGETC) THEN
@@ -763,10 +1126,24 @@ YCOMMENT='X_Y_'//YRECFM//' (Kg/m2)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XDRIPC(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
+YRECFM='RRVEGC'
+YCOMMENT='X_Y_'//YRECFM//' (Kg/m2)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XRRVEGC(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
 YRECFM='SNOMLTC'
 YCOMMENT='X_Y_'//YRECFM//' (Kg/m2)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XMELTC(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+IF(LGLACIER)THEN
+  !
+  YRECFM='ICE_FC'
+  YCOMMENT='X_Y_'//YRECFM//' (Kg/m2)'
+  !
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XICEFLUXC(:,:),IRESP,HCOMMENT=YCOMMENT)
+  !
+ENDIF
 !
 IF(LFLOOD)THEN
   !        
@@ -785,6 +1162,11 @@ IF(LFLOOD)THEN
   !
   CALL WRITE_SURF(HPROGRAM,YRECFM,XLE_FLOODC(:,:),IRESP,HCOMMENT=YCOMMENT)
   !
+  YRECFM='LEIFC'
+  YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
+  !
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XLEI_FLOODC(:,:),IRESP,HCOMMENT=YCOMMENT)
+  !
 ENDIF
 !
 YRECFM='RNC'
@@ -802,27 +1184,71 @@ YCOMMENT='X_Y_'//YRECFM//' (J/m2)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XLEC(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
+YRECFM='LEIC'
+YCOMMENT='X_Y_'//YRECFM//' (J/m2)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XLEIC(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
 YRECFM='GFLUXC'
 YCOMMENT='X_Y_'//YRECFM//' (J/m2)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XGFLUXC(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
+IF (LRAD_BUDGET) THEN
+   !
+   YRECFM='SWDC'
+   YCOMMENT='X_Y_'//YRECFM//' (J/m2)'
+   !
+   CALL WRITE_SURF(HPROGRAM,YRECFM,XSWDC(:,:),IRESP,HCOMMENT=YCOMMENT)
+   !
+   YRECFM='SWUC'
+   YCOMMENT='X_Y_'//YRECFM//' (J/m2)'
+   !
+   CALL WRITE_SURF(HPROGRAM,YRECFM,XSWUC(:,:),IRESP,HCOMMENT=YCOMMENT)
+   !
+   YRECFM='LWDC'
+   YCOMMENT='X_Y_'//YRECFM//' (J/m2)'
+   !
+   CALL WRITE_SURF(HPROGRAM,YRECFM,XLWDC(:,:),IRESP,HCOMMENT=YCOMMENT)
+   !
+   YRECFM='LWUC'
+   YCOMMENT='X_Y_'//YRECFM//' (J/m2)'
+   !
+   CALL WRITE_SURF(HPROGRAM,YRECFM,XLWUC(:,:),IRESP,HCOMMENT=YCOMMENT)
+   !
 ENDIF
 !
-!*       14.     chemical diagnostics:
+YRECFM='FMUC'
+YCOMMENT='X_Y_'//YRECFM//' (kg/ms)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XFMUC(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='FMVC'
+YCOMMENT='X_Y_'//YRECFM//' (kg/ms)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XFMVC(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+ENDIF
+!   
+!-------------------------------------------------------------------------------
+ENDIF
+!User want (or not) patch output
+!-------------------------------------------------------------------------------
+!
+!*       15.     chemical diagnostics:
 !               --------------------
 !
 IF (NBEQ>0 .AND. CCH_DRY_DEP=="WES89 ") THEN
-  ALLOCATE(ZWORK(SIZE(XDEP,1),SIZE(XDEP,3)))
+  ALLOCATE(ZWORK_PATCH(SIZE(XDEP,1),SIZE(XDEP,3)))
   DO JSV = 1,SIZE(CCH_NAMES,1)
     YRECFM='DV_NAT_'//TRIM(CCH_NAMES(JSV))
     WRITE(YCOMMENT,'(A13,I3.3)')'(m/s) DV_NAT_',JSV
     DO JPATCH=1,NPATCH
-      ZWORK(:,JPATCH) = XDEP(:,JSV,JPATCH)
+      ZWORK_PATCH(:,JPATCH) = XDEP(:,JSV,JPATCH)
     END DO
-    CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK_PATCH(:,:),IRESP,HCOMMENT=YCOMMENT)
   END DO
-  DEALLOCATE(ZWORK)
+  DEALLOCATE(ZWORK_PATCH)
 ENDIF
 !
 IF (NBEQ>0 .AND. LCH_BIO_FLUX) THEN
@@ -839,24 +1265,24 @@ IF (NBEQ>0 .AND. LCH_BIO_FLUX) THEN
 ENDIF
 !    
 IF (CDSTYN=='Y')THEN
-  ALLOCATE(ZWORK(SIZE(XSFDST,1),SIZE(XSFDST,3)))
+  ALLOCATE(ZWORK_PATCH(SIZE(XSFDST,1),SIZE(XSFDST,3)))
   DO JSV = 1,NDSTMDE ! for all dust modes
     WRITE(YRECFM,'(A7,I3.3)')'FLX_DST',JSV
     YCOMMENT='X_Y_'//YRECFM//' (kg/m2/s)'
     DO JPATCH=1,NPATCH
-      ZWORK(:,JPATCH) = XSFDST(:,JSV,JPATCH)
+      ZWORK_PATCH(:,JPATCH) = XSFDST(:,JSV,JPATCH)
     END DO
-    CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK_PATCH(:,:),IRESP,HCOMMENT=YCOMMENT)
   END DO
-  DEALLOCATE(ZWORK)
+  DEALLOCATE(ZWORK_PATCH)
 ENDIF
-!    
+!
 !-------------------------------------------------------------------------------
 !
 !         End of IO
 !
 CALL END_IO_SURF_n(HPROGRAM)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_SEB_ISBA_N:WRITE_DIAG_SEB_ISBA_N',1,ZHOOK_HANDLE)
 !
 !
-IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SEB_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_DIAG_SEB_ISBA_n

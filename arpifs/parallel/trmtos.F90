@@ -65,27 +65,21 @@ SUBROUTINE TRMTOS(PSPVOR,PSPDIV,PSPT,PSPSPD,PSPSVD,PSPSNHX, &
 
 !     Author.
 !     -------
-!        MPP Group *ECMWF*
+!      MPP Group *ECMWF*
+!      Original       : 95-10-01 
 
 !     Modifications.
 !     --------------
-!        Original       : 95-10-01 
-!        L. Isaksen     : 96-02-20 NFLSURL,NFLSURG -> NFLSUR,NFLEVG
-!        L. Isaksen     : 96-05-05 Use for cvar-calculations too (KTYPE),
-!                                  interface block ,change data strucure
-!        L. Isaksen     : 96-12-12 New KTYPE added
-!        E. Holm        : 97-08-20 Ozone included
-!        D.Dent         : 00-09-01 MPE to MPL conversion
-!        D.Salmond      : 01-11-23 LIMP_NOOLAP Option for non-overlapping
-!                                  message passing and buffer packing
-!        M.Hamrud       : 03-10-01 CY28 Cleaning
-!        M.Hamrud       : 03-12-01 CY28R1 Cleaning
-!        K. Yessad      : 05-02-08 NH variables + cleaning
-!        L. Isaksen     : 04-09-01 Optional arguments, more flexible
-!        M. Fisher      : 05-08-22 Even more flexible (selected 2d,3d fields)
-!        G. Mozdzynski  : 08-01-01 Cleanup
-!        F. Vana + NEC  : 08-09-09 optimization
-!        T. Wilhelmsson : 09-09-22 Add auxiliary field
+!      D.Salmond      : 01-11-23 LIMP_NOOLAP Option for non-overlapping
+!                                message passing and buffer packing
+!      M.Hamrud       : 03-10-01 CY28 Cleaning
+!      M.Hamrud       : 03-12-01 CY28R1 Cleaning
+!      K. Yessad      : 05-02-08 NH variables + cleaning
+!      L. Isaksen     : 04-09-01 Optional arguments, more flexible
+!      M. Fisher      : 05-08-22 Even more flexible (selected 2d,3d fields)
+!      G. Mozdzynski  : 08-01-01 Cleanup
+!      F. Vana + NEC  : 08-09-09 optimization
+!      T. Wilhelmsson : 09-09-22 Add auxiliary field
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

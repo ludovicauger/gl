@@ -10,9 +10,7 @@ SUBROUTINE GPPREFTL(KPROMA,KSTART,KPROF,KFLEV,&
 
 !**   Interface.
 !     ----------
-!        *CALL* *GPPREFTL(KPROMA,KSTART,KPROF,KFLEV,
-!                       ,PALPH,PRESH,PRESF
-!                       ,PALPH5,PRESH5)
+!        *CALL* *GPPREFTL(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -58,17 +56,14 @@ SUBROUTINE GPPREFTL(KPROMA,KSTART,KPROF,KFLEV,&
 
 !     Author.
 !     -------
-!        Erik Andersson and Jean-Noel THEPAUT
+!      Erik Andersson and Jean-Noel THEPAUT
+!      Original : 92-11-23
 
 !     Modifications.
 !     --------------
-!        Original : 92-11-23
-!        Modified : 95-01-31 by Radmila Bubnova: correction in the case
-!                            of the other approximation of d (ln p).
-!        Modified : 2000-11 by Agathe Untch: vertical finite element scheme
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified : 04-11-15 by K. YESSAD: improve the hierarchy of tests
-!        Modified : 15-Feb-2005 by K. YESSAD: ZTOPPRES becomes TOPPRES
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified : 04-11-15 by K. YESSAD: improve the hierarchy of tests
+!      Modified : 15-Feb-2005 by K. YESSAD: ZTOPPRES becomes TOPPRES
 !     ---------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

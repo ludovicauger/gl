@@ -34,32 +34,18 @@ SUBROUTINE GRIDFPOS(LDCFU,LDXFU,LDLAG)
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!    R. El Khatib : 95-07-24 (off-line reproductibility)
-!        Modified : 95-10-30 by M.Hamrud (Changed CLCONF format)
-!    R. El Khatib : 95-11-21 (buffers for off-line reproductibility)
-!    R. El Khatib : 96-07-19 (clean up call to maxgpfv)
-!    R. El Khatib : 96-08-06 (preprocessing of precipitation fields)
-!        Modified : K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
-!        Modified : 97-08-15 by N. Wedi (LDLAG)
-!    R. El Khatib : 98-01-28 (Modularity : PREGPFPOS)
-!    R. El Khatib : 98-09-11 (modify fluxes only if LFPOSHOR)
-!        Modified : 98-09-16 by G. Radnoti   ezone computations
-!    R. El Khatib : 99-02-19 (HEFPBUF allocated/released here) ; 
-!                             FPEZO2H called with CLIOCONF
-!    R. El Khatib : 00-07-27 Compute and save aux. buffer anytime
-!                           Special conf 'G'
-!    R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!    R. El Khatib : 05-03-23 Option to subcontract surface field transformation
-!                            to SURFEX
-!       K. Yessad : 28-02-2007 DM-features optimisations in FULL-POS
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 05-03-23 Option to subcontract surface field transformation to SURFEX
+!      K. Yessad : 28-02-2007 DM-features optimisations in FULL-POS
+!      K. Yessad (oct 2010): multi-linear interpolations.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -77,7 +63,7 @@ USE YOMPFPB  , ONLY : NLENGFPB ,GFPBUF   ,NSTAGFPB ,NELENGFP ,GEFPBUF  , &
 USE YOMPHY   , ONLY : LMPHYS
 USE SURFACE_FIELDS_MIX  , ONLY : SP_SB, YSP_SB, SP_RR, YSP_RR
 USE YOMFPG   , ONLY : NFPRGPL_DEP,LFPOSHOR ,LFPEZO   ,RFPLA    ,RFPLO    , &
- & RFPLA_DEP,RFPLO_DEP,LFPOSBUF
+ & RFPLA_DEP,RFPLO_DEP,RFPGMS_DEP,LFPOSBUF
 USE YOMFPEZO , ONLY : NFPROMEL ,NFPEBLKS
 USE PTRFP4   , ONLY : YRQGFP
 USE TYPE_FPRQPHYS, ONLY : ALLOCATE_FPRQPHY,INQUIRE_FPRQPHY
@@ -88,7 +74,7 @@ USE TRAJECTORY_MOD, ONLY: LTRAJSAVE
 USE YOM4FPOS , ONLY : NCPHYFP  ,NAPHYFP  ,NIPHYFP  ,NFPOSPHY
 USE YOMAFN   , ONLY : GFP_PHYDS
 USE YOMFPDIM , ONLY : NFPBFIN  ,NFPBFOUT
-USE YOMWFPB  , ONLY : WLAN04   ,WLAN12   ,WSEA04   ,WSEA12
+USE YOMWFPB  , ONLY : WLAN04   ,WLAN12   ,WLANML   ,WSEA04   ,WSEA12   ,WSEAML
 USE YOMWFPDS , ONLY : LWLAN12  ,LWLAN04  ,LWSEA12  ,LWSEA04
 USE YOMFPCT0 , ONLY : NFPCT0
 
@@ -193,6 +179,12 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
         WRITE(NULOUT,9990) 'WLAN04   ',SIZE(WLAN04),SHAPE(WLAN04)
       ENDIF
     ENDIF
+    IF (LWLAN12.OR.LWLAN04) THEN
+      ALLOCATE(WLANML(NFPRGPL_DEP,5:16))
+      IF (LALLOPR) THEN
+        WRITE(NULOUT,9990) 'WLANML   ',SIZE(WLANML),SHAPE(WLANML)
+      ENDIF
+    ENDIF
     IF (LWSEA12) THEN
       ALLOCATE(WSEA12(NFPRGPL_DEP,12))
       IF (LALLOPR) THEN
@@ -205,18 +197,26 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
         WRITE(NULOUT,9990) 'WSEA04   ',SIZE(WSEA04),SHAPE(WSEA04)
       ENDIF
     ENDIF
+    IF (LWSEA12.OR.LWSEA04) THEN
+      ALLOCATE(WSEAML(NFPRGPL_DEP,5:16))
+      IF (LALLOPR) THEN
+        WRITE(NULOUT,9990) 'WSEAML   ',SIZE(WSEAML),SHAPE(WSEAML)
+      ENDIF
+    ENDIF
+
     LLALLOC=.FALSE.
     IF (LWLAN12.OR.LWLAN04.OR.LWSEA12.OR.LWSEA04) CALL SUFPSUW
   ENDIF
   IF (NSTOP == 0 .AND. NFPCT0 >= -1) THEN
     IF (LFPOSBUF) THEN
       DEALLOCATE(RFPLA,RFPLO)
-      DEALLOCATE(RFPLA_DEP,RFPLO_DEP)
+      DEALLOCATE(RFPLA_DEP,RFPLO_DEP,RFPGMS_DEP)
       IF (LALLOPR) THEN
         WRITE(NULOUT,9991) 'RFPLA     '
         WRITE(NULOUT,9991) 'RFPLO     '
         WRITE(NULOUT,9991) 'RFPLA_DEP '
         WRITE(NULOUT,9991) 'RFPLO_DEP '
+        WRITE(NULOUT,9991) 'RFPGMS_DEP'
       ENDIF
     ENDIF
   ENDIF
@@ -385,6 +385,12 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
         WRITE(NULOUT,9991) 'WLAN04   '
       ENDIF
     ENDIF
+    IF (ALLOCATED(WLANML)) THEN
+      DEALLOCATE(WLANML)
+      IF (LALLOPR) THEN
+        WRITE(NULOUT,9991) 'WLANML   '
+      ENDIF
+    ENDIF
     IF (LWSEA12) THEN
       DEALLOCATE(WSEA12)
       IF (LALLOPR) THEN
@@ -395,6 +401,12 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
       DEALLOCATE(WSEA04)
       IF (LALLOPR) THEN
         WRITE(NULOUT,9991) 'WSEA04   '
+      ENDIF
+    ENDIF
+    IF (ALLOCATED(WSEAML)) THEN
+      DEALLOCATE(WSEAML)
+      IF (LALLOPR) THEN
+        WRITE(NULOUT,9991) 'WSEAML   '
       ENDIF
     ENDIF
   ENDIF

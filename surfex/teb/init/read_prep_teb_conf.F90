@@ -1,7 +1,5 @@
 !     #############################
       MODULE MODI_READ_PREP_TEB_CONF
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE READ_PREP_TEB_CONF(HPROGRAM,HVAR,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,OUNIF)
@@ -22,8 +20,6 @@ END MODULE MODI_READ_PREP_TEB_CONF
 !
 !     #######################################################
       SUBROUTINE READ_PREP_TEB_CONF(HPROGRAM,HVAR,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,OUNIF)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *READ_PREP_TEB_CONF* - routine to read the configuration for TEB
@@ -59,18 +55,17 @@ END MODULE MODI_READ_PREP_TEB_CONF
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODE_POS_SURF
-USE MODI_TEST_NAM_VAR_SURF
-USE MODI_OPEN_NAMELIST
-USE MODI_CLOSE_NAMELIST
 USE MODI_READ_PREP_SURF_ATM_CONF
 !
 USE MODN_PREP_TEB
 USE MODD_PREP_TEB, ONLY : CFILE_TEB, CTYPE, CFILE_WS, CTYPE_WS, XWS_ROOF, XWS_ROAD, &
-                          XTS_ROOF, XTS_ROAD, XTS_WALL, XTI_BLD, XTI_ROAD,          &
-                          XT_CAN, XQ_CAN, XWS_ROOF_DEF, XWS_ROAD_DEF, XTI_BLD_DEF
+                           XTS_ROOF, XTS_ROAD, XTS_WALL, XTI_BLD, XTI_ROAD,          &
+                           XT_CAN, XQ_CAN, XWS_ROOF_DEF, XWS_ROAD_DEF, XTI_BLD_DEF 
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -97,36 +92,16 @@ INTEGER           :: ILUNAM         ! Logical unit of namelist file
 CHARACTER(LEN=28) :: YNAMELIST      ! namelist file
 !
 LOGICAL           :: GFOUND         ! Return code when searching namelist
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_PREP_TEB_CONF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_TEB_CONF:READ_PREP_TEB_CONF',0,ZHOOK_HANDLE)
 HFILE = '                            '
 HFILETYPE = '      '
 !
 OUNIF     = .FALSE.
 !
-XTI_BLD   = XUNDEF
-XTI_ROAD  = XUNDEF
-XWS_ROOF  = XUNDEF
-XWS_ROAD  = XUNDEF
-!
-!-------------------------------------------------------------------------------
-!
-!* reading of namelist
-!  -------------------
-!
-CALL OPEN_NAMELIST(HPROGRAM,'TEB   ',ILUNAM)
-!
-CALL POSNAM(ILUNAM,'NAM_PREP_TEB',GFOUND,KLUOUT)
-IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_TEB)
-!
-CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
-!
-CALL TEST_NAM_VAR_SURF(KLUOUT,'CTYPE',   CTYPE,   '      ','GRIB  ','MESONH','ASCII ')
-CALL TEST_NAM_VAR_SURF(KLUOUT,'CTYPE_WS',CTYPE_WS,'      ','GRIB  ','MESONH','ASCII ')
-CALL TEST_NAM_VAR_SURF(KLUOUT,'CTYPE_TS',CTYPE_TS,'      ','GRIB  ','MESONH','ASCII ')
 !-------------------------------------------------------------------------------
 !
 !* choice of input file
@@ -221,7 +196,7 @@ IF (LEN_TRIM(HFILETYPE)==0 .AND. .NOT. OUNIF) THEN
         CALL ABOR1_SFX('READ_PREP_TEB_CONF: AN INPUT VALUE IS REQUIRED FOR '//HVAR)
       END IF
     CASE ('DATE   ')
-      IF (LHOOK) CALL DR_HOOK('READ_PREP_TEB_CONF',1,ZHOOK_HANDLE)
+      IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_TEB_CONF:READ_PREP_TEB_CONF',1,ZHOOK_HANDLE)
       RETURN
     CASE ('SN_ROOF','SN_ROAD')
       OUNIF = .TRUE.
@@ -229,8 +204,8 @@ IF (LEN_TRIM(HFILETYPE)==0 .AND. .NOT. OUNIF) THEN
       CALL ABOR1_SFX('READ_PREP_TEB_CONF: AN INPUT FILE OR A UNIFORM VALUE IS REQUIRED FOR '//HVAR)
    END SELECT
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_TEB_CONF:READ_PREP_TEB_CONF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_PREP_TEB_CONF',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PREP_TEB_CONF

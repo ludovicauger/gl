@@ -1,5 +1,5 @@
 SUBROUTINE SHUFFLE_ODB(log_io, dbase_in, dbase_out,   &
-                     & force_writable, force_swapout, &
+                     & force_writable, force_swapout,force_all, &
                      & kandat, kantim, knmxupd,       &
                      & ktbmar, ktfmar,                &
                      & num_time_slots,                &
@@ -7,6 +7,7 @@ SUBROUTINE SHUFFLE_ODB(log_io, dbase_in, dbase_out,   &
                      & KWTMETHOD, LdWTINDEP, LdWTREMAP, LIFS) 
 
 !== The main driver to shuffle observational data using ODB software
+!  R. El Khatib 21-Jan-2011 Env.variable force_all <=> force selection of all observations
 
 USE PARKIND1  ,ONLY   : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY   : LHOOK,   DR_HOOK
@@ -59,15 +60,15 @@ INTEGER(KIND=JPIM), intent(in) :: log_io, kprocA, kprocB
 INTEGER(KIND=JPIM), intent(inout) :: kandat, kantim, num_time_slots  !XXX num_time_slots (out)
 INTEGER(KIND=JPIM), intent(in) :: ktbmar, ktfmar, knmxupd
 INTEGER(KIND=JPIM), intent(in) :: KWTMETHOD
-logical  , intent(in) :: force_writable, force_swapout, LdWTINDEP, LdWTREMAP, LIFS
+logical  , intent(in) :: force_writable, force_swapout,force_all, LdWTINDEP, LdWTREMAP, LIFS
 character(len=*), intent(in) :: dbase_in, dbase_out
 INTEGER(KIND=JPIM) :: iall, iret, npools, j, iuptra, imxupd
-INTEGER(KIND=JPIM) :: i_hour, i_min, i_sec, npoolmask_len
+INTEGER(KIND=JPIM) :: i_hour, i_min, i_sec
 INTEGER(KIND=JPIM) :: i_start_time, i_start_date, i_time_delta
 INTEGER(KIND=JPIM) :: i_yyyy,     i_mm,     i_day,     i_day_incr
 INTEGER(KIND=JPIM) :: i_yyyy_new, i_mm_new, i_day_new
 INTEGER(KIND=JPIM) :: ihandle, imxupd_db, imxenkf_db, inumtsl
-INTEGER(KIND=JPIM) :: init_ref_time, ioffset, i_end_time, i_end_date, iend_ref_time  !XXXX
+INTEGER(KIND=JPIM) :: init_ref_time, i_end_time, i_end_date, iend_ref_time  
 logical :: opened_here, is_writable, LLtransform, LLshuffle, LLddr_init, LLmake_tslotindex
 logical :: LLfeedback
 REAL(KIND=JPRB) :: ZINFO(0)
@@ -75,6 +76,7 @@ character(len=30) :: cltransmode
 character(len=64) ::  cdname
 character(len=100) :: env
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+integer(KIND=JPIM), allocatable :: itnumtsl(:)
 
 #include "openmp_obs.h"
 
@@ -98,7 +100,9 @@ write (log_io,*) 'shuffle_odb called with kandat=',kandat, &
 cltransmode = trim(dbase_in)//' --> '//trim(dbase_out)
 LLshuffle = (dbase_in /= dbase_out)
 iversion=0
-if (LECMWF) then
+if (force_all) then
+  iall = 1
+elseif (LECMWF) then
   iall = 0
   if (dbase_out == 'ECMA') iall = 1
 else
@@ -128,6 +132,8 @@ if (MYPROC == 1) write(0,*) 'Entering SHUFFLE_ODB for '//trim(cltransmode)
 
 iuptra = NUPTRA
 NUPTRA = -9999 ! Turn translator mode on
+write(6,*) 'PERSO TURN NUPTRA ',iuptra,NUPTRA; call flush(6)
+write(0,*) 'PERSO TURN NUPTRA ',iuptra,NUPTRA; call flush(0)
 
 j = isopendb(dbase_in)
 is_writable = force_writable
@@ -234,7 +240,10 @@ else ! .not.LECMWF
     kandat = int(ROBHDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
     kantim = int(ROBHDR(1, MDB_ANTIME_AT_DESC))
     if (num_time_slots <= 0) then
-      num_time_slots=int(maxval(ROBHDR(:, MDB_TIMESLOT_AT_TIMESLOT_INDEX)))
+!MTO  num_time_slots=int(maxval(ROBHDR(:, MDB_TIMESLOT_AT_TIMESLOT_INDEX))) !PB ???
+      allocate(itnumtsl(ubound(ROBHDR,1))) 
+        itnumtsl(:)=int(ROBHDR(:,MDB_TIMESLOT_AT_TIMESLOT_INDEX))
+        num_time_slots=maxval(itnumtsl) ; deallocate(itnumtsl)
       i_start_date=int(ROBHDR(1, MDB_INIDATE_AT_DESC))
       i_start_time=int(ROBHDR(1, MDB_INITIME_AT_DESC))
       CALL ref_time(i_start_date,i_start_time,init_ref_time)
@@ -416,6 +425,7 @@ if (LECMWF) then
   info(1) = 0  ! The actual no. of pools upon return
   CALL OPENDB(dbase_out, 'OLD', info, 1)
 else
+  if(.not.LIFS) info(1)=vnproc  ! MTO
   CALL OPENDB(dbase_out, 'NEW', info, 1)
 end if
 !!write(0,*)'SHUFFLE/DEBUG: info(1)=',info(1)

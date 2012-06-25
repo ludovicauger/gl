@@ -1,8 +1,7 @@
 SUBROUTINE SUALSPA1
 
 !**** *SUALSPA1 * - Routine to allocate space for arrays where
-!                   the local number of spectral coefficents need to be
-!                   known
+!                   the local number of spectral coefficents needs to be known
 
 !     Purpose.
 !     --------
@@ -36,6 +35,7 @@ SUBROUTINE SUALSPA1
 !        Original : 95-10-01
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad (Jan 2010): remove useless variables.
+!        K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -50,13 +50,14 @@ USE YOMLAP   , ONLY : NVALUE   ,NCVALUE  ,NTVALUE  ,NSTREL   ,NSPINDXG ,NSPNSUM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NSTTYP   ,RSTRET
 USE YOMJG    , ONLY : NGEOBAL  ,NGEOCOR
-USE YEMSPBC  , ONLY : SPEVELT9 ,SPEVELT0
 USE YOMGRB   , ONLY : NGRBLNSP, NGRBZ, NGRBSP2
-USE YOMSP_PTRS , ONLY : MSPTR_OR, MSPTR_SP
+USE YOMSP_PTRS,ONLY : MSPTR_OR, MSPTR_SP
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: ICONF, IU, JN, JF
+INTEGER(KIND=JPIM) :: ICONF, IU
 
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -70,11 +71,8 @@ IU = NULOUT
 
 ALLOCATE(SPA2(NSPEC2,NS2D))
 IF(LLP)WRITE(IU,9) 'SPA2     ',SIZE(SPA2     ),SHAPE(SPA2     )
-DO JN=1,NSPEC2
-  DO JF=1,NS2D
-    SPA2(JN,JF)=0.0_JPRB
-  ENDDO
-ENDDO
+SPA2(1:NSPEC2,1:NS2D)=0.0_JPRB
+
 IF (.NOT.ALLOCATED(NGRBSP2)) ALLOCATE(NGRBSP2(NS2D))
 IF(LLP)WRITE(IU,9) 'NGRBSP2',SIZE(NGRBSP2),SHAPE(NGRBSP2)
 IF(NFD2D > 0) THEN
@@ -85,10 +83,6 @@ IF(NFD2D > 0) THEN
   IF(LRUBC) THEN
     SPEVELT1  => SPA2(1:NSPEC2,2)
     SPEVELT1(:)=0.0_JPRB
-    ALLOCATE(SPEVELT0 (1:NSPEC2 ))
-    WRITE(IU,9) 'SPEVELT0',SIZE(SPEVELT0),SHAPE(SPEVELT0)
-    ALLOCATE(SPEVELT9 (1:NSPEC2 ))
-    WRITE(IU,9) 'SPEVELT9',SIZE(SPEVELT9),SHAPE(SPEVELT9)
   ELSE
     SPEVELT1  => SPA2(1:NSPEC2,1)
   ENDIF
@@ -126,4 +120,3 @@ IF(LLP)WRITE(IU,9) 'NSPNSUM  ',SIZE(NSPNSUM  ),SHAPE(NSPNSUM  )
 
 IF (LHOOK) CALL DR_HOOK('SUALSPA1',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALSPA1
-

@@ -41,29 +41,16 @@ SUBROUTINE RDCLIMO(LDEZON,PFIELDE,KGPE,PFIELD,KGP,KFIELDS,KCOD,KLI,LDMASK)
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        g radnoti : 95-02-28: aladin case
-!        K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
-!        R. El Khatib : 97-11-07 : cleanups
-!        R. El Khatib : 98-02-26 : LFPMOIS
-!        R. El Khatib : 98-07-23 : cleanups
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - remove LRPOLE in YOMCT0 and in 'CALL CHIEN'.
-!    G. Radnoti   : 98-09-09 : read EZONE arrays
-!    R. El Khatib : 98-10-16 : LDMASK (for DM efficiency) ; LFPOSBUF
-!    R. El Khatib : 98-12-31 use INI1WRFP
-!    R. El Khatib : 99-07-20 use OPENFPFA + SUPPDATE + INI3WRFP
-!    R. El Khatib : 99-12-27 remove IPTR0 from INI1WRFP
-!    R. El Khatib : 00-04-07 Bugfix on offset
-!    R. El Khatib : 01-03-16 IDATE(10)=time of the previous event ; LRFILAF
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!    R. El Khatib : 05-02-22 Change interface to SUPPDATE
-!    R. El Khatib : 05-03-15 Cleanings
+!      R. El Khatib : 01-03-16 IDATE(10)=time of the previous event ; LRFILAF
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 05-02-22 Change interface to SUPPDATE
+!      R. El Khatib : 05-03-15 Cleanings
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -108,7 +95,6 @@ CHARACTER (LEN = 1) :: CLCONF
 LOGICAL :: LLCOSP
 INTEGER(KIND=JPIM) :: IPTR(NFPDOM)
 
-!     Useless :
 LOGICAL :: LLDYN
 INTEGER(KIND=JPIM) :: IREC(NFPDOM), ISIZEG(NFPDOM), ISIZPK(NFPDOM)
 INTEGER(KIND=JPIM) :: IFIELDST, IBARP

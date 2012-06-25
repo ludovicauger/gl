@@ -9,8 +9,7 @@ SUBROUTINE EINTER1(PZ0,KLAT0,KLON0,KNPT0,KNCH,PZI,KLAT,KLON,KNPT,&
 !**   INTERFACE.
 !     ----------
 
-!     CALL EINTER1 (PZ0,KLAT0,KLON0,KNPT0,KNCH,PZI,KLAT,KLON,KNPT
-!    $            ,PDELX,PDELY,KPP,KNCO,KULOUT)
+!     CALL EINTER1 (...)
 
 !        PZ0   = initial fields
 !        KLAT0 = number of latitudes  of the initial grid
@@ -40,21 +39,10 @@ SUBROUTINE EINTER1(PZ0,KLAT0,KLON0,KNPT0,KNCH,PZI,KLAT,KLON,KNPT,&
 
 !     AUTHORS.
 !     --------
-
-!         J.F. GELEYN  M. DEQUE  1 FEB 91.
+!      J.F. GELEYN  M. DEQUE  1 FEB 91.
 
 !     MODIFICATION
 !     ------------
-
-!     E. CORDO 92-04-01:the final grid and also the subgrid are regular
-!                       (geographical or in plane-projection)
-!     Checked 95-06-04  F90-LD
-!     L. GERARD 97-06-09: Support not global grids (from E. Cordoneanu 's
-!                         einter1la)
-!     D. GIARD  97-11-10: Some more tests
-!     P. Le Moigne 98-06-11: coordinate transform in one go (call eggrvs)
-!     N. Pristov & M.EL ABED: not global grids (from E. Cordoneanu 's einter1la)
-!     P. Le Moigne 98-11-26: spare dynamical memory in case expensive grids.
 !     M. Janousek 01-04-16: Replace EGGRVS by EGGPACK functions
 !     JD. Gril 18-Nov-2004 Modifs for Mercator Rotated Tilted
 !     F. Taillefer May 2009 : correction in the longitude calculation for local data grid

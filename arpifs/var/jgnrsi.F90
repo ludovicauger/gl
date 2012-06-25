@@ -25,22 +25,11 @@ SUBROUTINE JGNRSI(YDSPEC)
 
 !     AUTHOR.
 !     -------
-
-!        W. HECKLEY    *ECMWF*
+!      W. HECKLEY    *ECMWF*   93-01-06
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!        ORIGINAL    93-01-06.
-!        F. Bouttier 94-10-10  Split JGNRS->JGNRS/JGNRSI,
-!                                     suppress JGNRSAD
-!        L. Isaksen  95-06-06  Reordering of spectral arrays
-!        Mats Hamrud 95-12-15  Remove NFGM .ne. 1, cleaning
-!        L. Isaksen  96-05-05  Adapted for Message Passing
-!        M. Fisher   01:08:96 - Normalize vorticity and divergence with
-!                               vorticity errors rather than wind errors
-!        E. Holm     97-08-20  Ozone included
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

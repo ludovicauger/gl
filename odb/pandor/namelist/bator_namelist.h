@@ -18,7 +18,8 @@
 
    NAMELIST / NADIRS / LLPRINT, NBSAUT, ECTERO, NFREQ_SEV, &
                      & LMKCMARPL, NLON_GRIB, NLAT_GRIB, ASCAT_RESOL,&
-                     & SIGMAO_COEF, INbTypeObs, &
+                     & SIGMAO_COEF, NSAMPL_RADAR, &
+                     & INbTypeObs, &
                      & TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_AMSUB, &
                      & TS_HIRS, TS_AIRS, TS_GEOWIND,nscawsolmax_dcdascat
 

@@ -364,7 +364,7 @@ DO ibd = 1, kmxcount
             WRITE(nulerr,*) myname//': group ', ix, ' parameter: ', ip, 'nobtot', nobtot
             CALL ABOR1(myname//': NPARAMS_COMP > NOBTOT')
           ENDIF
-          APARAMS_COMP(NPARAMS_COMP(ip,ix),ip,ix) = &
+          APARAMS_COMP(NINT(NPARAMS_COMP(ip,ix)),ip,ix) = &
             & pbias(ipf,ibd)*ppred(YVARBC(ix)%NPREDCS(ip),ipf)
         ENDIF
       ENDDO

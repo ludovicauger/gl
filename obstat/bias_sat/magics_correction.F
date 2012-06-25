@@ -42,7 +42,6 @@
 **
 **       MODIFIED:  P O'SULLIVAN (DATE on Y axis)
 **
-*include <pcomv.h>
 *
        CHARACTER*3 LINE,MINTIX,TITLE,TIPTIT,GRID
        CHARACTER TICPOS*13,ORIENT*10,STYL*10,LBLTYP*20,DMON*9,EMON*1
@@ -1028,7 +1027,6 @@ c              JNEWYR(IFILL+1)=IYSTAR
 **         P O SULLIVAN  18-1-01 (various mods)
 **
 *
-*include <pcomv.h>
 *
 *     NLABDM*  INTEGER   DIMENSION OF YLABEL CONTAINING USER DEF LABELS
 *     -----------------------------------------------------------------
@@ -1737,7 +1735,6 @@ c          ENDIF
 *
       CHARACTER*(*) DUNITS
       CHARACTER TEST*9,TEXT*9,COMP*5,LABPOS*10,DAYLAB*6,MINTIC*3,HRLAB*3
-*include <pcomv.h>
       TEST='SEPTEMBER'
 *
 *     CALCULATE ALLOWED WIDTH FOR ONE LABEL
@@ -1976,7 +1973,6 @@ c          ENDIF
 **               P O SULLIVAN  2-4-96 (YEARS > 1999)
 **
 *
-*include <pcomv.h>
       CHARACTER*10 LABPOS
       DIMENSION JNEWDY(IDIM),JNEWMN(IDIM),JNEWYR(IDIM)
 *

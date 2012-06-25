@@ -79,13 +79,6 @@ SUBROUTINE PREINT(KDLEN,KLEN,KSET,POROG,&
 
 !**   MODIFICATIONS
 !     -------------
-!     E.Andersson 92-06-22 : Introduce SATEM
-!     E.Andersson 96-02-07 : Introduce SCATT
-!     L. Isaksen  96-02-20 : NFLEV --> NFLEVG
-!     M. Fisher   96-05-16 : Fill from GOMU5, etc. if in tangent linear
-!     E.Andersson 97-11-14 : GOM-variables more flexible
-!     E.Andersson 99-07-02 : Incorporate clouds
-!     F.Chevallier00-03-24 : Initialisation of ozone for RTTOV
 !     R. El Khatib : 01-08-07 Pruning options
 !     M.Hamrud  15-Jan-2006  Revised GPRCP 
 !     E. Sevault 06-May-2009 workarounds for SX9 compiler (precomputation of

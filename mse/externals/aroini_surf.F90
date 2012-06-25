@@ -1,8 +1,15 @@
 !     ######spl
-      SUBROUTINE AROINI_SURF(KULOUT,KDIM,KGPTOT_CAP,KPROMA,KSV,KSWB,&
-                          KYEAR, KMONTH, KDAY, KSSSSS, KEXTI,KEXTJ,PCO2,&
-                          PGEMU, PGELAM, PSOVR, PSINDEL, PCOSDEL,         &
-                          PDIR_ALB,PSCA_ALB,PEMIS,PTSRAD,PSW_BANDS,KGPGLO,&
+      SUBROUTINE AROINI_SURF(CDSURFEX_FNAME,KULOUT,KPRINTLEV,&
+                          KDIM,KGPTOT_CAP,KPROMA,&
+                          KSV,KSWB,K_REGIONS_NS, K_REGIONS_EW, KDIMREGIONS,&
+                          K_REGIONS,KDGSAG, KDGENG,KPROC,&
+                          K_BARRINC_DIWRGRID,KTAGDISTGP,&
+                          KSTA,KONL,KPTRFRSTLAT,KFRSTLAT ,KLSTLAT,&
+                          KPRCIDS ,KGPSET2PE,KLOENG,KGPTOTL,&
+                          KDGLG,KDGUXG,KDLON,PDISTR_E,LD_GATHERV_WRGP,&
+                          KYEAR, KMONTH, KDAY, KSSSSS, KEXTI,KEXTJ,KYPROC,PCO2,&
+                          PMU0,&
+                          PDIR_ALB,PSCA_ALB,PEMIS,PTSRAD,PSW_BANDS,OMCC03,PITM,KGPGLO,&
                           PLOCEN,PSTRET )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -40,6 +47,13 @@
 !!      Y.Seity     09/2008 - modifications for DUSTS
 !!      A.Alias     04/2008 - init surface file is from now in FA format for a ARPEGE run
 !!      Y.Seity     10/2009 - Add missed deallocations
+!!     R. El Khatib 06/2010 - CDSURFEX_FNAME
+!!     P.Marguinaud 07/2010 - Read only for NBLOCK==1 and distribute on other procs
+!!     P.Marguinaud 08/2010 - Cleaning
+!!     P.Marguinaud 09/2010 - Broadcast small parameters
+!!     A.Voldoire   12/2010 - test on PLOCEN fixed and CALL FLUSH added
+!!     A.Alias      12/2010 - Modification to deal with FA file for ALADIN
+!!     B.Decharme   12/2010 - Put Earth System Model key into SURFEX
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -55,20 +69,32 @@ USE MODD_IO_SURF_ARO, ONLY :  COUT, NLUOUT, &
                               CMODE,                &
                               LGAUSS, NGPTOTG,      &
                               NIU, NJU, NIB, NJB, NIE, NJE, NI, NJ,&
-                              NEXTI, NEXTJ, NGPTOT, NPROMA, NBLOCK,&
-                              NBLOCKTOT, NINDX1, NINDX2, NKPROMA,  &
-                              NMASDEV, NCOUNTR_TOT, LREAD, LCOUNTR,&
-                              NCOUNTR, XGPGR,                      &
+                              NEXTI, NEXTJ, NGPTOT, NPROMA,        &
+                              NBLOCKTOT, NMASDEV,                  &
                               NDESINFM,NDESOUTFM,XLON0,XRPK,XBETA, &
-                              NGPTOT_CAP
+                              NGPTOT_CAP,MYPROC,NSTA,NONL,         &
+                              NPTRFRSTLAT,NFRSTLAT ,NLSTLAT  ,     &
+                              NPRCIDS ,NGPSET2PE,NLOENG,NGPTOTL,   &
+                              N_REGIONS,N_REGIONS_NS,N_REGIONS_EW,&
+                              NPRINTLEV,MTAGDISTGP,NGPTOTMX,  &
+                              NPROC,NDGLG,NDGUXG,NDLON,RDISTR_E,   & 
+                              L_GATHERV_WRGP,M_BARRINC_DIWRGRID,   &
+                              SURFEX_FIELD_BUF_RESET,              &
+                              SURFEX_FIELD_BUF_CLEAN,              &
+                              SURFEX_SETUP_MPI_SETUP,              &
+                              SURFEX_SETUP_MPI_CLEANUP,            &
+                              SURFEX_SETUP_MPI_XCHG
 USE MODD_IO_SURF_FA, ONLY : NUNIT_FA, IVERBFA, CDNOMC, CFILEIN_FA
-USE MODD_NSV,      ONLY   : CSV, NSV_CHEMBEG, NSV_CHEMEND, &
-                            NSV_AERBEG, NSV_AEREND,        &
-                            NSV_SLTBEG, NSV_SLTEND,        &
-                            NSV_DSTBEG, NSV_DSTEND,        &
-                            NSV_DSTDEPBEG, NSV_DSTDEPEND,  &
-                            NSV_CO2
-
+USE MODD_FROMMPA,  ONLY   : CSV_MSE, NSV_CHEMBEG_MSE, NSV_CHEMEND_MSE, &
+                            NSV_AERBEG_MSE, NSV_AEREND_MSE,        &
+                            NSV_SLTBEG_MSE, NSV_SLTEND_MSE,        &
+                            NSV_DSTBEG_MSE, NSV_DSTEND_MSE,        &
+                            NSV_DSTDEPBEG_MSE, NSV_DSTDEPEND_MSE,  &
+                            NSV_CO2_MSE
+USE MODD_SURF_ATM,   ONLY : LCPL_ESM
+USE MODI_GET_FRAC_n
+USE MODI_READ_ALL_NAMELISTS
+USE MODI_INI_CSTS
 !
 USE MODI_FMREAD
 USE MODI_FMWRIT
@@ -81,11 +107,41 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
+CHARACTER(LEN=*), INTENT(IN) :: CDSURFEX_FNAME ! Surfex file name (radical)
 INTEGER,  INTENT(IN)    :: KULOUT     ! Logical unit for the output
+INTEGER,  INTENT(IN)    :: KPRINTLEV  ! Verbosity level
 INTEGER,  INTENT(IN)    :: KDIM       ! DIM of array
 INTEGER,  INTENT(IN)    :: KGPTOT_CAP ! DIM of array excepted upper E aladin zone
 INTEGER,  INTENT(IN)    :: KPROMA     ! NPROMA
 INTEGER,  INTENT(IN)    :: KSWB       ! number of SW bands
+INTEGER,  INTENT(IN)    :: K_REGIONS_NS  ! number of NS slicing
+INTEGER,  INTENT(IN)    :: K_REGIONS_EW  ! number of EW slicing
+INTEGER,  INTENT(IN)    :: KDIMREGIONS   ! Size(K_REGIONS)
+INTEGER,  INTENT(IN)    :: K_REGIONS(KDIMREGIONS) !Number of partitions in each region
+INTEGER,  INTENT(IN)    :: KDGSAG ! NDGSAG in yomdim
+INTEGER,  INTENT(IN)    :: KDGENG ! NDGENG in yomdim
+INTEGER,  INTENT(IN)    :: KPROC  ! number of mpi tasks
+INTEGER,  INTENT(IN)    :: K_BARRINC_DIWRGRID !for use by diwrgrid*.F90 
+!routine(s) : Override this via nampar1.h
+INTEGER,  INTENT(IN)    :: KTAGDISTGP ! tag for communications done in
+! DISGRID DIWRGRID
+INTEGER,  INTENT(IN)    :: KSTA(KDGSAG:KDGENG+K_REGIONS_NS-1,K_REGIONS_EW) 
+! Position of first grid column for the latitudes on a processor.
+INTEGER,  INTENT(IN)    :: KONL(KDGSAG:KDGENG+K_REGIONS_NS-1,K_REGIONS_EW)
+! number of grid columns for the latitudes on a processor.
+
+INTEGER,  INTENT(IN)    :: KPTRFRSTLAT(K_REGIONS_NS) !pointer to the last latitude of each
+!             a-set in NSTA and NONL arrays
+INTEGER,  INTENT(IN)    :: KFRSTLAT(K_REGIONS_NS) ! first lat of each a-set 
+!in grid-point space
+INTEGER,  INTENT(IN)    :: KLSTLAT(K_REGIONS_NS) !  last lat of each a-set
+! in grid-point space
+INTEGER,  INTENT(IN)    :: KPRCIDS(KPROC) !array containing the process ids  
+INTEGER,  INTENT(IN)    :: KGPSET2PE(K_REGIONS_NS,K_REGIONS_EW) 
+INTEGER,  INTENT(IN)    :: KLOENG(KDGLG) !array containing the process ids  
+INTEGER,  INTENT(IN)    :: KGPTOTL(K_REGIONS_NS,K_REGIONS_EW) !number of points per region
+LOGICAL, INTENT(IN)     :: LD_GATHERV_WRGP
+
 INTEGER,  INTENT(IN)    :: KSV        ! number of passiv scalars 
                                       !for chemical scheme
 INTEGER,  INTENT(IN)    :: KDAY       ! Current Day 
@@ -94,19 +150,20 @@ INTEGER,  INTENT(IN)    :: KYEAR      ! Current Year
 INTEGER,  INTENT(IN)    :: KSSSSS     ! Number of seconds since 0 TU
 INTEGER,  INTENT(IN)    :: KEXTI      ! DIM of E zone along LONG axis
 INTEGER,  INTENT(IN)    :: KEXTJ      ! DIM of E zone along LAT  axis
-REAL,       INTENT(IN)  :: PCO2       ! CO2 concentration (kg/kg)
-!
-REAL, DIMENSION(KDIM),           INTENT(IN)   :: PGEMU      ! sin of latitude
-REAL, DIMENSION(KDIM),           INTENT(IN)   :: PGELAM     ! longitude (radians)
-!
-REAL,                           INTENT(IN)   :: PSOVR      ! true solar time
-REAL,                           INTENT(IN)   :: PSINDEL    ! sine of the solar declination angle
-REAL,                           INTENT(IN)   :: PCOSDEL    ! cosine of the solar declination angle
+INTEGER,  INTENT(IN)    :: KYPROC     ! Proc number
+INTEGER,  INTENT(IN)    :: KDGLG      ! number of rows of latitudes
+INTEGER,  INTENT(IN)    :: KDGUXG     ! last  row of the area of interest in LAM
+INTEGER,  INTENT(IN)    :: KDLON      ! length of a row of latitude
+REAL,     INTENT(IN)    :: PDISTR_E   ! fraction of E-zone distributed
+REAL,     INTENT(IN)    :: PCO2       ! CO2 concentration (kg/kg)
+REAL,             DIMENSION(KDIM),     INTENT(IN)  :: PMU0      ! cos of zenithal angle at t  +dt
 REAL,             DIMENSION(KDIM,KSWB),INTENT(OUT) :: PDIR_ALB  ! direct albedo for each band
 REAL,             DIMENSION(KDIM,KSWB),INTENT(OUT) :: PSCA_ALB  ! diffuse albedo for each band
 REAL,             DIMENSION(KDIM),  INTENT(OUT) :: PEMIS     ! emissivity
 REAL,             DIMENSION(KDIM),  INTENT(OUT) :: PTSRAD    ! radiative temperature
 REAL,             DIMENSION(KSWB),  INTENT(IN)  :: PSW_BANDS ! centers of spectral bands
+LOGICAL,                          INTENT(IN)    :: OMCC03    ! Oceanic variables are given by the coupler
+REAL, DIMENSION(KDIM),              INTENT(OUT) :: PITM      ! land-sea mask
 INTEGER,  OPTIONAL, INTENT(IN)                  :: KGPGLO    ! DIM of array excepted for Gaussian grid
 REAL,     OPTIONAL, INTENT(IN)                  :: PLOCEN    ! Longitude of the pole of stretching
 REAL,     OPTIONAL, INTENT(IN)                  :: PSTRET    ! Stretching factor
@@ -131,18 +188,18 @@ REAL, DIMENSION(:), ALLOCATABLE  :: ZCO2
 REAL, DIMENSION(:), ALLOCATABLE  :: ZRHODREF
 REAL, DIMENSION(:), ALLOCATABLE  :: ZZENITH
 REAL, DIMENSION(:), ALLOCATABLE  :: ZAZIM
+REAL, DIMENSION(:), ALLOCATABLE  :: ZSEA, ZTOWN, ZWATER, ZNATURE
 CHARACTER(LEN=6), DIMENSION(:) , ALLOCATABLE  :: YSV
-INTEGER :: JLAT,JLAYER,IYPROC
+INTEGER :: JLAT,JLAYER
 INTEGER :: IGPTOTG,INB,ITYPTR,ITRONC,KNLATI,KNXLON,INIVER
 INTEGER, DIMENSION(362)  :: INIP,INOZPA ! Revoir la dimension
 INTEGER, DIMENSION(11)    :: KDATEF
 REAL    :: ZSLAPO,ZCLOPO,ZSLOPO,ZFACDI,ZPREFR
 REAL, DIMENSION(362)     :: ZSINLA ! Revoir la dimension
 REAL, DIMENSION(1000)    :: ZAHYBR,ZBHYBR ! Revoir la dimension
-LOGICAL :: LLGARD
+LOGICAL :: LLGARD,LLFA
 !
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZW1, ZW2
-REAL, DIMENSION(:),   ALLOCATABLE :: ZW3, ZW4
+INTEGER :: IBLOCK
 !
 !-------------------------------------------------------------------------------
 
@@ -151,6 +208,53 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZW3, ZW4
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('AROINI_SURF',0,ZHOOK_HANDLE)
+
+!allocate
+ALLOCATE(NSTA(KDGSAG:KDGENG+K_REGIONS_NS-1,K_REGIONS_EW))
+ALLOCATE(NONL(KDGSAG:KDGENG+K_REGIONS_NS-1,K_REGIONS_EW))
+ALLOCATE(NPTRFRSTLAT(K_REGIONS_NS))
+ALLOCATE(NFRSTLAT(K_REGIONS_NS))
+ALLOCATE(NLSTLAT(K_REGIONS_NS))
+ALLOCATE(NPRCIDS(KPROC))
+ALLOCATE(NGPSET2PE(K_REGIONS_NS,K_REGIONS_EW))
+ALLOCATE(NLOENG(KDGLG))
+ALLOCATE(NGPTOTL(K_REGIONS_NS,K_REGIONS_EW))
+ALLOCATE(N_REGIONS(KDIMREGIONS))
+!init
+NSTA(:,:)=KSTA(:,:)
+NONL(:,:)=KONL(:,:) 
+NPTRFRSTLAT(:)=KPTRFRSTLAT(:)
+NFRSTLAT(:)=KFRSTLAT(:)
+NLSTLAT(:)=KLSTLAT(:)
+NPRCIDS(:)=KPRCIDS(:)
+NGPSET2PE(:,:)=KGPSET2PE(:,:)
+NLOENG(:)=KLOENG(:)
+NGPTOTL(:,:)=KGPTOTL(:,:)
+NGPTOTMX = MAXVAL(NGPTOTL)
+N_REGIONS(:)=K_REGIONS(:)
+N_REGIONS_NS=K_REGIONS_NS
+N_REGIONS_EW=K_REGIONS_EW
+NPRINTLEV=KPRINTLEV
+NPROC=KPROC
+MTAGDISTGP=KTAGDISTGP
+NDGLG=KDGLG
+NDGUXG=KDGUXG
+NDLON=KDLON
+RDISTR_E=PDISTR_E
+L_GATHERV_WRGP=LD_GATHERV_WRGP  
+M_BARRINC_DIWRGRID=K_BARRINC_DIWRGRID
+
+
+
+IGPCOMP=MIN(KDIM,KGPTOT_CAP)
+NBLOCKTOT = (IGPCOMP-1)/KPROMA + 1
+MYPROC=KYPROC
+
+CALL ALLOC_SURFEX(NBLOCKTOT)
+CALL READ_ALL_NAMELISTS('AROME ','ALL')
+
+CALL SURFEX_SETUP_MPI_SETUP ()
+
 CMODE='RUN   '
 !
 IF( PRESENT(KGPGLO) ) THEN
@@ -166,12 +270,19 @@ OPEN(UNIT=NLUOUT,FILE=COUT,FORM='FORMATTED')
 !
 !    Ouverture fichier FM-initial
 !
-IF(.NOT.LGAUSS) THEN
-  CFILE='TEST'
-  CALL FMOPEN('TEST','OLD',COUT,0,2,1,ININAR,IRESP)
-  CFILETYPE='LFI'
+LLFA=.FALSE.
+IF(CFILETYPE == 'FA') THEN
+  LLFA=.TRUE.
+ENDIF
+CFILE=CDSURFEX_FNAME
+! warning : CFILE 28 char only (too short !!)  while CDSURFEX_FNAME 128
+! REK
+
+IF(.NOT.LLFA) THEN
+  IF (KYPROC == 1) THEN
+    CALL FMOPEN(CFILE,'OLD',COUT,0,2,1,ININAR,IRESP)
+  ENDIF
 ELSE
-  CFILETYPE='FA'
   CDNOMC='INITSURF'
   CALL FAITOU(IRESP,NUNIT_FA,.TRUE.,CFILEIN_FA,'OLD',.TRUE.,.FALSE., &
      &       1,200,INB,CDNOMC)
@@ -180,11 +291,18 @@ ENDIF
 !
 !    Lecture dimensions dans fichier FM-initial
 !
-IF(.NOT.LGAUSS) THEN
-  YRECFM='IMAX'
-  CALL FMREAD(CFILE,YRECFM,COUT,ILEN,NIMAX_ll,IGRID,ILENCH,YCOMMENT,IRESP)
-  YRECFM='JMAX'
-  CALL FMREAD(CFILE,YRECFM,COUT,ILEN,NJMAX_ll,IGRID,ILENCH,YCOMMENT,IRESP)
+IF(.NOT.LLFA) THEN
+
+  IF (KYPROC == 1) THEN
+    YRECFM='IMAX'
+    CALL FMREAD(CFILE,YRECFM,COUT,ILEN,NIMAX_ll,IGRID,ILENCH,YCOMMENT,IRESP)
+    YRECFM='JMAX'
+    CALL FMREAD(CFILE,YRECFM,COUT,ILEN,NJMAX_ll,IGRID,ILENCH,YCOMMENT,IRESP)
+  ENDIF
+
+  CALL SURFEX_SETUP_MPI_XCHG (NIMAX_ll)
+  CALL SURFEX_SETUP_MPI_XCHG (NJMAX_ll)
+
 !
   NI=NIMAX_ll
   NJ=NJMAX_ll
@@ -198,15 +316,28 @@ IF(.NOT.LGAUSS) THEN
   NEXTJ=KEXTJ
 !
 !    Lecture de parametres de projection
-  CALL FMREAD(CFILE,'LON0',COUT,ILEN,XLON0,IGRID,ILENCH,YCOMMENT,IRESP)
-  CALL FMREAD(CFILE,'RPK',COUT,ILEN,XRPK,IGRID,ILENCH,YCOMMENT,IRESP)
-  CALL FMREAD(CFILE,'BETA',COUT,ILEN,XBETA,IGRID,ILENCH,YCOMMENT,IRESP)
+  IF (KYPROC == 1) THEN
+    CALL FMREAD(CFILE,'LON0',COUT,ILEN,XLON0,IGRID,ILENCH,YCOMMENT,IRESP)
+    CALL FMREAD(CFILE,'RPK',COUT,ILEN,XRPK,IGRID,ILENCH,YCOMMENT,IRESP)
+    CALL FMREAD(CFILE,'BETA',COUT,ILEN,XBETA,IGRID,ILENCH,YCOMMENT,IRESP)
+  ENDIF
+
+  CALL SURFEX_SETUP_MPI_XCHG (XLON0)
+  CALL SURFEX_SETUP_MPI_XCHG (XRPK)
+  CALL SURFEX_SETUP_MPI_XCHG (XBETA)
 !
 !    Lecture de la date and consistency checks
-  YRECFM='DTCUR%TDATE'
-  CALL FMREAD(CFILE,YRECFM,COUT,ILEN,IDATE,IGRID,ILENCH,YCOMMENT,IRESP)
-  YRECFM='DTCUR%TIME'
-  CALL FMREAD(CFILE,YRECFM,COUT,ILEN,ZTIME,IGRID,ILENCH,YCOMMENT,IRESP)
+  IF (KYPROC == 1) THEN
+    YRECFM='DTCUR%TDATE'
+    CALL FMREAD(CFILE,YRECFM,COUT,ILEN,IDATE,IGRID,ILENCH,YCOMMENT,IRESP)
+    YRECFM='DTCUR%TIME'
+    CALL FMREAD(CFILE,YRECFM,COUT,ILEN,ZTIME,IGRID,ILENCH,YCOMMENT,IRESP)
+  ENDIF
+
+  CALL SURFEX_SETUP_MPI_XCHG (IDATE)
+  CALL SURFEX_SETUP_MPI_XCHG (ZTIME)
+
+
   IF(KYEAR/=IDATE(1)) THEN
     WRITE(KULOUT,*) ' YEAR(surfex) =',IDATE(1),' MONTH(atm)=',KYEAR
     WRITE(KULOUT,*) 'AROINI_SURF : SURFEX and ATMOspheric Year different !!'
@@ -235,6 +366,7 @@ ELSE
   CALL FACIES(CDNOMC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZFACDI, &
      &        ITRONC,KNLATI,KNXLON,INIP(1),INOZPA(1),ZSINLA(1), &
      &        INIVER,ZPREFR,ZAHYBR,ZBHYBR,LLGARD)
+  IF (LGAUSS) THEN
   IF( PRESENT(KGPGLO) ) THEN
     IGPTOTG=0
     DO JLAT=1,KNLATI/2
@@ -251,8 +383,8 @@ ELSE
     CALL ABOR1_SFX('AROINI_SURF : Missing NGPTOTG in call to AROINI_SURF')
   ENDIF
   IF( PRESENT(PLOCEN) ) THEN
-    IF(ZSLOPO/=PLOCEN) THEN
-      WRITE(KULOUT,*) '     ---- LOPO(surfex)=',ZSLOPO,' RLOCEN(atm)=',PLOCEN
+    IF(ZSLOPO/=SIN(PLOCEN)) THEN
+      WRITE(KULOUT,*) '     ---- ZSLOPO(surfex)=',ZSLOPO,' SIN(RLOCEN(atm))=',SIN(PLOCEN)
       WRITE(KULOUT,*) 'AROINI_SURF : SURFEX grid and ATMOspheric grid different - Long. Pole'
       CALL ABOR1_SFX('AROINI_SURF : SURFEX grid and ATMOspheric grid different - Long. Pole')
     ENDIF
@@ -270,12 +402,26 @@ ELSE
     WRITE(KULOUT,*) 'AROINI_SURF : Missing RSTRET in call to AROINI_SURF'
     CALL  ABOR1_SFX('AROINI_SURF : Missing RSTRET in call to AROINI_SURF')
   ENDIF
+ ELSE
+  ! ALADIN
+  NI=KNXLON
+  NJ=KNLATI
+  NIU=NI
+  NJU=NJ
+  NIB=1
+  NJB=1
+  NIE=NI
+  NJE=NJ
+  NEXTI=KEXTI
+  NEXTJ=KEXTJ
+ ENDIF
+
 !
 !    Lecture de la date and consistency checks
   CALL FADIES(IRESP,NUNIT_FA,KDATEF)
   CALL FAIRME(IRESP,NUNIT_FA,'OLD')
   IF(KYEAR/=KDATEF(1)) THEN
-    WRITE(KULOUT,*) ' YEAR(surfex) =',KDATEF(1),' MONTH(atm)=',KYEAR
+    WRITE(KULOUT,*) ' YEAR(surfex) =',KDATEF(1),' YEAR(atm)=',KYEAR
     WRITE(KULOUT,*) 'AROINI_SURF : SURFEX and ATMOspheric Year different !!'
     CALL ABOR1_SFX('AROINI_SURF : SURFEX and ATMOspheric Year different !!')
   ENDIF
@@ -289,9 +435,8 @@ ELSE
     WRITE(KULOUT,*) 'AROINI_SURF : SURFEX and ATMOspheric Day different !!'
     CALL ABOR1_SFX('AROINI_SURF : SURFEX and ATMOspheric Day different !!')
   ENDIF
-  !add +- 60 because of CFU activation => surfex time increment at STEP 0 !
   ZTIME=KDATEF(7)*3600+KDATEF(4)*3600+KDATEF(5)*60
-  IF(KSSSSS>INT(ZTIME).OR.KSSSSS<(INT(ZTIME)-60)) THEN
+  IF(KSSSSS>INT(ZTIME)) THEN
     WRITE(KULOUT,*) ' TIME(surfex) =',INT(ZTIME),' TIME(atm)=',KSSSSS
     WRITE(KULOUT,*) 'AROINI_SURF : SURFEX and ATMOspheric Time different !!'
     CALL ABOR1_SFX('AROINI_SURF : SURFEX and ATMOspheric Time different !!')
@@ -304,10 +449,15 @@ NGPTOT=KDIM
 NGPTOT_CAP=KGPTOT_CAP
 NPROMA=KPROMA
 !
-IF(.NOT.LGAUSS) THEN
+IF(.NOT.LLFA) THEN
 !
 !    Lecture version Meso-NH origine fichier FM-initial
-  CALL FMREAD(CFILE,'MASDEV',COUT,ILEN,NMASDEV,IGRID,ILENCH,YCOMMENT,IRESP)
+  IF (KYPROC == 1) THEN
+    CALL FMREAD(CFILE,'MASDEV',COUT,ILEN,NMASDEV,IGRID,ILENCH,YCOMMENT,IRESP)
+  ENDIF
+
+  CALL SURFEX_SETUP_MPI_XCHG (NMASDEV)
+
 ENDIF
 !
 !    Ouverture fichiers FM-sortie
@@ -322,14 +472,8 @@ IF(.NOT.LGAUSS) THEN
   YDESFM=ADJUSTL(ADJUSTR(CFILE)//'.des')
   CALL FMLOOK(YDESFM, COUT,NDESINFM, IRESP)
 ENDIF
-!
-!
-!    Unité logique fichier .des sortie
-!
-!YDESFM=ADJUSTL(ADJUSTR(COUTFILE)//'.des')
-!CALL FMLOOK(YDESFM, COUT,NDESOUTFM, IRESP)
-!
-!
+
+
 ALLOCATE(YSV(KSV))
 
 ALLOCATE(ZCO2(KDIM))
@@ -345,68 +489,106 @@ ZCO2(:)=PCO2
 !
 ! Astronomic parameter initialisation
 !
-CALL INI_SUN(PGEMU, PGELAM,IDATE(1),IDATE(2),IDATE(3), ZTIME, &
-              PSOVR, PSINDEL, PCOSDEL,     &
-             ZZENITH, PAZIMSOL=ZAZIM)
-
-
+ZZENITH (:) = ACOS( PMU0 (:) )
 !
+ZAZIM   (:) = 0. !Azimuthal angle is not used in SURFEX
+!
+! Earth System Model key initialisation
+!
+IF(OMCC03)THEN
+   LCPL_ESM       = .TRUE.
+ENDIF
+
 ! Externalised Surface Initialisation
 !
-! fixed options : SIZE(CSV,1) passive scalar
+! fixed options : SIZE(CSV_MSE,1) passive scalar
 !                 6 short-wave spectral bands
 !
 IF (KSV > 0) THEN
   YSV(:) = "     "
-  DO JLAYER=1,SIZE(CSV,1)
-    YSV(JLAYER)(1:6) = CSV(JLAYER)(1:6)
+  DO JLAYER=1,SIZE(CSV_MSE,1)
+    YSV(JLAYER)(1:6) = CSV_MSE(JLAYER)(1:6)
   END DO
-  DO JLAYER=NSV_DSTBEG,NSV_DSTEND
-    YSV(JLAYER) = TRIM(CSV(JLAYER))
+  DO JLAYER=NSV_DSTBEG_MSE,NSV_DSTEND_MSE
+    YSV(JLAYER) = TRIM(CSV_MSE(JLAYER))
   END DO
-  DO JLAYER=NSV_DSTDEPBEG,NSV_DSTDEPEND
-    YSV(JLAYER) = TRIM(CSV(JLAYER))
+  DO JLAYER=NSV_DSTDEPBEG_MSE,NSV_DSTDEPEND_MSE
+    YSV(JLAYER) = TRIM(CSV_MSE(JLAYER))
   END DO
-  DO JLAYER=NSV_CHEMBEG,NSV_CHEMEND
-    YSV(JLAYER) = '#'//TRIM(CSV(JLAYER))
+  DO JLAYER=NSV_CHEMBEG_MSE,NSV_CHEMEND_MSE
+    YSV(JLAYER) = '#'//TRIM(CSV_MSE(JLAYER))
   END DO
-  DO JLAYER=NSV_AERBEG,NSV_AEREND
-    YSV(JLAYER) = '@'//TRIM(CSV(JLAYER))
+  DO JLAYER=NSV_AERBEG_MSE,NSV_AEREND_MSE
+    YSV(JLAYER) = '@'//TRIM(CSV_MSE(JLAYER))
   END DO
-  IF (NSV_CO2 > 0) YSV(NSV_CO2) = TRIM(CSV(NSV_CO2))
+  IF (NSV_CO2_MSE > 0) YSV(NSV_CO2_MSE) = TRIM(CSV_MSE(NSV_CO2_MSE))
 ENDIF
 
 !
 ! Model number initialisation (or later NPROMA bloc number)
-CALL WHICHPROC(IYPROC)
 !
-PDIR_ALB= XUNDEF
-PSCA_ALB= XUNDEF
-PEMIS= XUNDEF
-PTSRAD= XUNDEF
+PDIR_ALB = XUNDEF
+PSCA_ALB = XUNDEF
+PEMIS    = XUNDEF
+PTSRAD   = XUNDEF
+PITM     = 0.
+!
+ALLOCATE(ZSEA   (KDIM))
+ALLOCATE(ZNATURE(KDIM))
+ALLOCATE(ZWATER (KDIM))
+ALLOCATE(ZTOWN  (KDIM))
+!
+ZSEA    = 0.
+ZNATURE = 0.
+ZWATER  = 0.
+ZTOWN   = 0.
 
-!
-IGPCOMP=MIN(NGPTOT,NGPTOT_CAP)
-!
-NBLOCKTOT = (IGPCOMP-1)/NPROMA + 1
-!
-!
-NCOUNTR_TOT = 0 ! number of 2D fields to read
-!
-DO NBLOCK = 1, NBLOCKTOT
-  NCOUNTR     = 0
-  NINDX1=1+(NBLOCK-1)*NPROMA
-  NINDX2=MIN(NBLOCK*NPROMA,IGPCOMP)
-  NKPROMA=NINDX2-NINDX1+1
-  LCOUNTR=(NBLOCK==1)
-  LREAD  =(NBLOCK<=2)
 
-  IF (NBLOCK==2) THEN
-    ALLOCATE(XGPGR(IGPCOMP,NCOUNTR_TOT))
-    XGPGR = XUNDEF
-  END IF
+CALL PROCESS_SURFEX_BLOCK (1)
+CALL SURFEX_SETUP_MPI_CLEANUP ()
 
-  CALL GOTO_SURFEX(NBLOCK)
+DO IBLOCK = 2, NBLOCKTOT
+
+  CALL SURFEX_FIELD_BUF_RESET ()
+  CALL PROCESS_SURFEX_BLOCK (IBLOCK)
+
+END DO
+
+PITM(:) = ZNATURE(:) + ZTOWN(:)
+
+DEALLOCATE(YSV)
+
+DEALLOCATE(ZCO2)
+DEALLOCATE(ZRHODREF)
+DEALLOCATE(ZZENITH)
+DEALLOCATE(ZAZIM)
+DEALLOCATE(ZSEA          )
+DEALLOCATE(ZWATER        )
+DEALLOCATE(ZNATURE       )
+DEALLOCATE(ZTOWN         )
+
+
+CALL SURFEX_FIELD_BUF_CLEAN ()
+
+CALL GOTO_SURFEX(1,.TRUE.)
+
+IF (LHOOK) CALL DR_HOOK('AROINI_SURF',1,ZHOOK_HANDLE)
+
+CONTAINS
+
+SUBROUTINE PROCESS_SURFEX_BLOCK(IBLOCK)
+USE MODD_IO_SURF_ARO, ONLY :  NINDX1, NINDX2, NKPROMA, NBLOCK
+INTEGER, INTENT(IN) :: IBLOCK
+!
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZW1, ZW2
+REAL, DIMENSION(:),   ALLOCATABLE :: ZW3, ZW4
+
+  NBLOCK   = IBLOCK
+  NINDX1   = 1+(NBLOCK-1)*NPROMA
+  NINDX2   = MIN(NBLOCK*NPROMA,IGPCOMP)
+  NKPROMA  = NINDX2-NINDX1+1
+
+  CALL GOTO_SURFEX(NBLOCK,.TRUE.)
 
   ALLOCATE(ZW1(NKPROMA,KSWB))
   ALLOCATE(ZW2(NKPROMA,KSWB))
@@ -423,38 +605,24 @@ DO NBLOCK = 1, NBLOCKTOT
                        '                            ','      ',               &
                        'OK'                                                   )
 
-  DO JLAYER=1,KSWB
+  DO JLAYER =1, KSWB
     PDIR_ALB(NINDX1:NINDX2,JLAYER) = ZW1(:,JLAYER)
     PSCA_ALB(NINDX1:NINDX2,JLAYER) = ZW2(:,JLAYER)
   END DO
+
   PEMIS (NINDX1:NINDX2) = ZW3(:)
   PTSRAD(NINDX1:NINDX2) = ZW4(:)
 
+  CALL GET_FRAC_n('AROME ',NKPROMA,ZSEA   (NINDX1:NINDX2),ZWATER(NINDX1:NINDX2), &
+                                   ZNATURE(NINDX1:NINDX2),ZTOWN (NINDX1:NINDX2)  )
+
+  
   DEALLOCATE(ZW1)
   DEALLOCATE(ZW2)
   DEALLOCATE(ZW3)
   DEALLOCATE(ZW4)
-END DO
-!
-IF (NBLOCKTOT > 1) DEALLOCATE(XGPGR)
 
-DEALLOCATE(YSV)
+END SUBROUTINE PROCESS_SURFEX_BLOCK
 
-DEALLOCATE(ZCO2)
-DEALLOCATE(ZRHODREF)
-DEALLOCATE(ZZENITH)
-DEALLOCATE(ZAZIM)
-!
-!
-!-------------------------------------------------------------------------------
-!ALLOCATE(ZW3(NGPTOT))
-!ZW3 = 0.
-!CALL WHICHPROC(IYPROC)
-!CALL ARO_SURF_DIAG( 0, 1, IYPROC, NGPTOT,      &
-!                   ZW3, ZW3, ZW3, ZW3, ZW3, ZW3) 
-!DEALLOCATE(ZW3)
-!
-!-------------------------------------------------------------------------------
-!
-IF (LHOOK) CALL DR_HOOK('AROINI_SURF',1,ZHOOK_HANDLE)
 END SUBROUTINE AROINI_SURF
+

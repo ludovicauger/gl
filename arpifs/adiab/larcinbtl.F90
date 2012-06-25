@@ -1,8 +1,7 @@
 SUBROUTINE LARCINBTL(KST,KPROF,LD2TLFF1,KL0,KLH0,&
- & PDLO,PCLO,PCLOSLD,PDLAT,PCLA,PCLASLD,PDVER,PVINTW,PVINTWSLD,PB1,PB15,&
+ & PLSCAW,PRSCAW,PB1,PB15,&
  & PGMVF,PDP,PGFLF,PCF,PUFZ,PVFZ,&
- & PUF5,PVF5,PUFZ5,PVFZ5,&
- & PDLO5,PCLO5,PCLOSLD5,PDLAT5,PCLA5,PCLASLD5,PDVER5,PVINTW5,PVINTWSLD5)  
+ & PUF5,PVF5,PUFZ5,PVFZ5,PLSCAW5,PRSCAW5)  
 
 !**** *LARCINBTL - semi-LAgrangian scheme:(Interpolation)
 !                                            (tangent-linear version)
@@ -28,21 +27,8 @@ SUBROUTINE LARCINBTL(KST,KPROF,LD2TLFF1,KL0,KLH0,&
 !                    of the 16 points interpolation grid.
 !          KLH0    - second value of index of the four western points
 !                    of the 16 points interpolation grid if needed.
-!          PDLO    - distances for horizontal linear interpolations
-!                    in longitude (latitude rows 0, 1, 2, 3)
-!          PCLO    - weights for horizontal cubic interpolations in
-!                    longitude (latitude rows 1, 2)
-!          PCLOSLD - weights for horizontal cubic interpolations in
-!                    longitude, SLHD case (latitude rows 1, 2)
-!          PDLAT   - distance for horizontal linear interpolations
-!                    in latitude
-!          PCLA    - weights for horizontal cubic interpolations
-!                    in latitude
-!          PCLASLD - weights for horizontal cubic interpolations
-!                    in latitude, SLHD case
-!          PDVER   - distance for vertical linear interpolation
-!          PVINTW  - vertical cubic interpolation weights
-!          PVINTWSLD-vertical cubic interpolation weights, SLHD case
+!          PLSCAW  - linear weights (distances) for interpolations.
+!          PRSCAW  - non-linear weights for interpolations.
 !          PB1     - "SLBUF1" buffer for interpolations.
 !          PB15    - "SLBUF1" buffer for interpolations (trajectory).
 
@@ -62,15 +48,8 @@ SUBROUTINE LARCINBTL(KST,KPROF,LD2TLFF1,KL0,KLH0,&
 ! ----------------------------------------------------------------------------
 
 !        TRAJECTORY INPUT:
-!          PDLO5   - Trajectory for PDLO.
-!          PCLO5   - Trajectory for PCLO.
-!          PCLOSLD5- Trajectory for PCLOSLD.
-!          PDLAT5  - Trajectory for PDLAT.
-!          PCLA5   - Trajectory for PCLA.
-!          PCLASLD5- Trajectory for PCLASLD.
-!          PDVER5  - Trajectory for PDVER.
-!          PVINTW5 - Trajectory for PVINTW.
-!          PVINTWSLD5- Trajectory for PVINTWSLD.
+!          PLSCAW5 - linear weights (distances) for interpolations (trajectory).
+!          PRSCAW5 - non-linear weights for interpolations (trajectory).
 
 !        Implicit arguments :
 !        --------------------
@@ -90,26 +69,21 @@ SUBROUTINE LARCINBTL(KST,KPROF,LD2TLFF1,KL0,KLH0,&
 
 !     Author.
 !     -------
-!        C. Temperton (ECMWF)
+!      C. Temperton (ECMWF)
+!      Original: 99/07/12
 
 !     Modifications.
 !     --------------
-!        Original: 99/07/12
-!        Modified 00-02-07 by C. Temperton: removed redundant use of PX0
-!                                           when NVLAG=3.
-!        Modified 00-03-01 by C. Temperton: precompute functions for    
-!                                           cubic interpolation.
-!        Modified August 2000 by Deborah Salmond to split into _traj and _int
-!        Modified 00-11-23 by C. Temperton: renamed _TRAJ and _INT routines.
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        D.Salmond     22-Dec-2003 Karim's Larcin cleaning
-!        Modified 05-01-19 by C. Temperton: cleaning.
-!        Modified 19-Mar-2007 K. Yessad: reorder according to LARCINB.
-!        E.Holm      07/06/27: Option to advect without wind increments (LADV5)
-!        F.Vana   30-Jun-2008: Weights driven interpolation
-!        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
-!        K. Yessad Nov 2009: rationalisation of dummy argument interfaces: PGMVF
+!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      D.Salmond     22-Dec-2003 Karim's Larcin cleaning
+!      Modified 05-01-19 by C. Temperton: cleaning.
+!      Modified 19-Mar-2007 K. Yessad: reorder according to LARCINB.
+!      E.Holm      07/06/27: Option to advect without wind increments (LADV5)
+!      F.Vana   30-Jun-2008: Weights driven interpolation
+!      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!      K. Yessad Nov 2009: rationalisation of dummy argument interfaces: PGMVF
+!      K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -126,6 +100,7 @@ USE PTRSLB1  , ONLY : MSLB1UR9 ,MSLB1VR9 ,MSLB1SP9 ,MSLB1U9  ,MSLB1V9  ,&
 USE PTRSLB15 , ONLY : MSLB1UR95,MSLB1VR95,MSLB1SP95,MSLB1U95 ,MSLB1V95 ,&
  & MSLB1T95 ,MSLB1GFL95,MSLB1C95 ,MSLB1U05 ,MSLB1V05 ,MSLB1T05
 USE YOMGMV_PTRS,ONLY: MGPGMV_U ,MGPGMV_V ,MGPGMV_T ,NGPGMV
+USE INTDYN_MOD,ONLY : YYTRSCAW ,YYTLSCAW
 
 !     ------------------------------------------------------------------
 
@@ -136,15 +111,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
 LOGICAL           ,INTENT(IN)    :: LD2TLFF1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(NPROMA,NFLEVG,0:3) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLH0(NPROMA,NFLEVG,0:3)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(NPROMA,NFLEVG,0:3)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO(NPROMA,NFLEVG,3,2)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOSLD(NPROMA,NFLEVG,3,2)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(NPROMA,NFLEVG,3)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLASLD(NPROMA,NFLEVG,3)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(NPROMA,NFLEVG,3)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD(NPROMA,NFLEVG,3)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSCAW(NPROMA,NFLEVG,YYTLSCAW%NDIM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSCAW(NPROMA,NFLEVG,YYTRSCAW%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(NASLB1,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB15(NASLB1,NFLDSLB15)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVF(NPROMA,NFLEVG,NGPGMV)
@@ -157,15 +125,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUF5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVF5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUFZ5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVFZ5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO5(NPROMA,NFLEVG,0:3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO5(NPROMA,NFLEVG,3,2) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOSLD5(NPROMA,NFLEVG,3,2) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA5(NPROMA,NFLEVG,3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLASLD5(NPROMA,NFLEVG,3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW5(NPROMA,NFLEVG,3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD5(NPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSCAW5(NPROMA,NFLEVG,YYTLSCAW%NDIM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSCAW5(NPROMA,NFLEVG,YYTRSCAW%NDIM)
 
 !     ------------------------------------------------------------------
 
@@ -198,11 +159,7 @@ IF (LHOOK) CALL DR_HOOK('LARCINBTL',0,ZHOOK_HANDLE)
 ! --- part of the RHS requiring a "high order" interpolation:
 LLADV5=.FALSE.
 CALL LAITRE_GMV_TL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN, &
- & LSLHD_W,LLADV5, &
- & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
- & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
- & PDLO5,PCLO5,PCLOSLD5, &
- & PDLAT5,PCLA5,PCLASLD5,PVINTW5,PVINTWSLD5, &
+ & LSLHD_W,LLADV5,KL0,PLSCAW,PRSCAW,PLSCAW5,PRSCAW5, &
  & PB1(1,MSLB1U9),PB15(1,MSLB1U95),PGMVF(1,1,MGPGMV_U),PUF5)  
 
 IF(NWLAG == 3) THEN
@@ -212,11 +169,7 @@ IF(NWLAG == 3) THEN
     ! to store the interpolated quantities.
     LLADV5=.FALSE.
     CALL LAITRE_GMV_TL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN, &
-     & LSLHD_W,LLADV5, &
-     & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
-     & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
-     & PDLO5,PCLO5,PCLOSLD5, &
-     & PDLAT5,PCLA5,PCLASLD5,PVINTW5,PVINTWSLD5, &
+     & LSLHD_W,LLADV5,KL0,PLSCAW,PRSCAW,PLSCAW5,PRSCAW5, &
      & PB1(1,MSLB1UR9),PB15(1,MSLB1UR95),PUFZ,PUFZ5)  
   ELSE
     ! Save PGMVF(.,.,MGPGMV_U) in case of refined treatment of
@@ -227,8 +180,8 @@ IF(NWLAG == 3) THEN
 
   ! --- part of the RHS requiring a trilinear interpolation:
   CALL LAITLITL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-   & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-   & PDLAT5,PDLO5(1,1,1),PDVER5,&
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
+   & PLSCAW5(1,1,YYTLSCAW%M_WDLAT),PLSCAW5(1,1,YYTLSCAW%M_WDLO+1),PLSCAW5(1,1,YYTLSCAW%M_WDVER),&
    & PB1(1,MSLB1U0),PB15(1,MSLB1U05),ZGMVF,ZGMVF5)  
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
@@ -243,11 +196,7 @@ ENDIF
 ! --- part of the RHS requiring a "high order" interpolation:
 LLADV5=.FALSE.
 CALL LAITRE_GMV_TL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN, &
- & LSLHD_W,LLADV5, &
- & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
- & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
- & PDLO5,PCLO5,PCLOSLD5, &
- & PDLAT5,PCLA5,PCLASLD5,PVINTW5,PVINTWSLD5, &
+ & LSLHD_W,LLADV5,KL0,PLSCAW,PRSCAW,PLSCAW5,PRSCAW5, &
  & PB1(1,MSLB1V9),PB15(1,MSLB1V95),PGMVF(1,1,MGPGMV_V),PVF5)  
 
 IF(NWLAG == 3) THEN
@@ -257,11 +206,7 @@ IF(NWLAG == 3) THEN
     ! to store the interpolated quantities.
     LLADV5=.FALSE.
     CALL LAITRE_GMV_TL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN, &
-     & LSLHD_W,LLADV5, &
-     & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
-     & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
-     & PDLO5,PCLO5,PCLOSLD5, &
-     & PDLAT5,PCLA5,PCLASLD5,PVINTW5,PVINTWSLD5, &
+     & LSLHD_W,LLADV5,KL0,PLSCAW,PRSCAW,PLSCAW5,PRSCAW5, &
      & PB1(1,MSLB1VR9),PB15(1,MSLB1VR95),PVFZ,PVFZ5)  
   ELSE
     ! Save PGMVF(.,.,MGPGMV_V) in case of refined treatment of
@@ -272,8 +217,8 @@ IF(NWLAG == 3) THEN
 
   ! --- part of the RHS requiring a trilinear interpolation:
   CALL LAITLITL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-   & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-   & PDLAT5,PDLO5(1,1,1),PDVER5,&
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
+   & PLSCAW5(1,1,YYTLSCAW%M_WDLAT),PLSCAW5(1,1,YYTLSCAW%M_WDLO+1),PLSCAW5(1,1,YYTLSCAW%M_WDVER),&
    & PB1(1,MSLB1V0),PB15(1,MSLB1V05),ZGMVF,ZGMVF5)  
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
@@ -288,18 +233,14 @@ ENDIF
 ! --- part of the RHS requiring a "high order" interpolation:
 LLADV5=.FALSE.
 CALL LAITRE_GMV_TL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN, &
- & LSLHD_T,LLADV5, &
- & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
- & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
- & PDLO5,PCLO5,PCLOSLD5, &
- & PDLAT5,PCLA5,PCLASLD5,PVINTW5,PVINTWSLD5, &
+ & LSLHD_T,LLADV5,KL0,PLSCAW,PRSCAW,PLSCAW5,PRSCAW5, &
  & PB1(1,MSLB1T9),PB15(1,MSLB1T95),PGMVF(1,1,MGPGMV_T),ZDUM5)  
 
 IF(NTLAG == 3) THEN
   ! --- part of the RHS requiring a trilinear interpolation:
   CALL LAITLITL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-   & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-   & PDLAT5,PDLO5(1,1,1),PDVER5,&
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
+   & PLSCAW5(1,1,YYTLSCAW%M_WDLAT),PLSCAW5(1,1,YYTLSCAW%M_WDLO+1),PLSCAW5(1,1,YYTLSCAW%M_WDVER),&
    & PB1(1,MSLB1T0),PB15(1,MSLB1T05),ZGMVF,ZDUM5)  
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
@@ -322,11 +263,7 @@ DO JGFL=1,YGFL%NUMFLDS
     LLADV5=YGFLC(JGFL)%LADV5
     LLSLHD_GFL=( YGFLC(JGFL)%CSLINT == 'LAITRI(SLD) ' )
     CALL LAITRE_GMV_TL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN, &
-     & LLSLHD_GFL,LLADV5, &
-     & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
-     & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
-     & PDLO5,PCLO5,PCLOSLD5, &
-     & PDLAT5,PCLA5,PCLASLD5,PVINTW5,PVINTWSLD5, &
+     & LLSLHD_GFL,LLADV5,KL0,PLSCAW,PRSCAW,PLSCAW5,PRSCAW5, &
      & PB1(1,MSLB1GFL9+(YGFLC(JGFL)%MP_SL1-1)*(NFLEN-NFLSA+1)), &
      & PB15(1,MSLB1GFL95+(YGFLC(JGFL)%MP_SL1-1)*(NFLEN-NFLSA+1)),&
      & PGFLF(1,1,JGFL),ZDUM5)  
@@ -347,25 +284,22 @@ IF(NVLAG == 2) THEN
   LLADV5=.FALSE.
   LLSLHD_P=.FALSE.
   CALL LAITRE_GMV_TL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN, &
-   & LLSLHD_P,LLADV5, &
-   & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
-   & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
-   & PDLO5,PCLO5,PCLOSLD5, &
-   & PDLAT5,PCLA5,PCLASLD5,PVINTW5,PVINTWSLD5, &
+   & LLSLHD_P,LLADV5,KL0,PLSCAW,PRSCAW,PLSCAW5,PRSCAW5, &
    & PB1(1,MSLB1C9),PB15(1,MSLB1C95),PCF,ZDUM5)  
 ENDIF
 
 ! --- 3D part of the RHS requiring a trilinear interpolation:
 IF(NVLAG == 3) THEN
   CALL LAITLITL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-   & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-   & PDLAT5,PDLO5(1,1,1),PDVER5,&
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
+   & PLSCAW5(1,1,YYTLSCAW%M_WDLAT),PLSCAW5(1,1,YYTLSCAW%M_WDLO+1),PLSCAW5(1,1,YYTLSCAW%M_WDVER),&
    & PB1(1,MSLB1C9),PB15(1,MSLB1C95),PCF,ZDUM5)  
 ENDIF
 
 ! --- 2D part of the RHS requiring a "high order" interpolation:
 CALL LAIDDITL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
- & PCLA,PDLO,PCLO,PCLA5,PDLO5,PCLO5,KLH0(1,1,0),&
+ & PRSCAW(1,1,YYTRSCAW%M_WCLA(1)),PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(1)),&
+ & PRSCAW5(1,1,YYTRSCAW%M_WCLA(1)),PLSCAW5(1,1,YYTLSCAW%M_WDLO),PRSCAW5(1,1,YYTRSCAW%M_WCLO(1)),KLH0,&
  & PB1(1,MSLB1SP9),PB15(1,MSLB1SP95),PDP,ZDUM5)  
 
 !     ------------------------------------------------------------------

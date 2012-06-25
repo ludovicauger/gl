@@ -24,22 +24,15 @@ SUBROUTINE PRE_OBSHORAD
 !     ------
 !        Drasko Vasiljevic *ECMWF*
 
+!**   AUTHOR
+!     -------
+!     90-05-19 Original by D. Vasiljevic
+
 !     Modifications
 !     -------------
-!     90-05-19 Original by D. Vasiljevic
-!     92-12-01 JN.Thepaut  : change of name conventions.
-!     92-11-03 F.Bouttier  : Process just one obs for the E.K.F.
-!     94-09-18 M.Hamrud    : Multi-tasking change
-!     95-09-20 H.Jarvinen  : New CMA- file format
-!     95-12-07 F.Bouttier  : Add LDMVO5 option, clean Canari
-!     96-12-01 M.Hamrud    : Message passing including 4D-var
-!     97-05-27 F.Taillefer : Add DL and DM for the wind orientation
-!     97-11-17 E.Andersson : Introduce CIW and O3
-!     99-07-02 A. Horanyi  : Bug corrections for ALADIN 3DVAR in order to 
-!              avoid inconsistency between direct and adjoint code
 !     02-06-19 S.Saarinen  : CALL GETDB to get ABNOB, MAPOMM & OBSTYPE
 !     02-03-27 C. Fischer  : Modified correction of compas (adapted from P Moll)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

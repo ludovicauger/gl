@@ -13,29 +13,14 @@ SUBROUTINE TASKOB(CDOBJOB)
 !**         CDOBJOB: switch to select direct/TL/AD Jo computations
 !**         The common YOMOBSET is an implicit input of TASKOB
 
-!     EXTERNALS.  SURFACEO - JO FOR SURFACE OBS
-!     ----------  SURFACAD - JO FOR SURFACE OBS - ADJOINT
-!                 UPPERAIR - JO FOR UPPER AIR OBS
-!                 UPPERAAD - JO FOR UPPER AIR OBS - ADJOINT
-!                 SATEM    - JO FOR SATEM
-!                 SATEMAD  - JO FOR SATEM - ADJOINT
-!                 TOVCLR   - JO FOR TOVS CLOUD CLEARED RADIANCES
-!                 TOVCLRAD - JO FOR TOVS RADIANCES - ADJOINT
-!                 HRETR    - RETRIEVAL, IF SCREENING
-!                 HOP      - OBSERVATION OPERATOR, ALL TYPES
-!                 AEOLUS_L2BP_UNSETUP_EC - UN-SET-UP ROUTINE FOR AEOLUS
+!     EXTERNALS.
+!     ----------
 
 !     Author: Jean Pailleux
 !     Date  : 90-02-05
 
 !     MODIFICATIONS
 !     -------------
-!     Erik Andersson:  92-07-01 MAKE TOVS SETS LOOK LIKE ANY OTHER SETS
-!     Erik Andersson:  94-03-28 Make Jo accumulation reproducible
-!     Mike Fisher   :  95-01-04 Calls to SURFACAD, UPPERAAD, etc.
-!     F. Bouttier   :  95-12-28 Introduce CDOBJOB control to manage TL/AD
-!     Erik Andersson:  96-01-08 Prepare for RTOVS
-!     Erik Andersson:  99-04-01 Merging obs-operators into one routine
 !     M.Hamrud      :  01-Oct-2003 CY28 Cleaning
 !     Paul Burton   :  10-Sep-2004 Reproducible sat. bias parameters
 !     Sean Healy    :  14-03-2005 Changes for 2d operators
@@ -50,12 +35,10 @@ SUBROUTINE TASKOB(CDOBJOB)
 !     E. Sevault 18-May-2009 : SX9 compiler workaround : optimisations
 !            "outerunroll" and "outerstrip" manually switched off to prevent
 !            unexpected numerical variations. Note that this workaround may
-!            be irrelevent when the source code of this subroutine is deeply 
-!            re-written.
+!            be irrelevent when the source code of this subroutine is deeply re-written.
 !     G. Mozdzynski  03-Jun-2009 VarBC reproducibility rework
 !     A. Geer        07-Sep-2009 VarBC predictor covariances moved to varbc_pred
 !     T. Wilhelmsson 26-Feb-2010 More VarBC reproducibility rework
-
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB,    JPIB

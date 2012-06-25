@@ -37,24 +37,20 @@ SUBROUTINE CNT1
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!      J.N.Thepaut: 87-10-15  comparison to observations during forecast.
-!      H. Jarvinen: 95-09-15  observation screening.
-!      H. Jarvinen: 95-10-02  compress CMA file for assimilation.
-!      J.N.Thepaut: 95-12-18  disable setup of obs. in case of postpro.
-!     R. El Khatib: 02-11-12  Pruning LREFFP
+!      R. El Khatib: 02-11-12  Pruning LREFFP
 !      D. Dee     : 04-03-03  Variational bias correction
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        M.Fisher : 21-10-04  Perturb observations
-!        P.Burton :  29-09-04 P.Burton LVARBC cleanup
-!        Dick Dee : 01-03-08  New VarBC setup
-!        Y.Tremolet    17-Nov-2008 Jc-DFI diagnostics in outer loop
-!     R. El Khatib: 09-08-28  Disable call to  deallocate subroutines  when NFPCT0>0  
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M.Fisher : 21-10-04  Perturb observations
+!      P.Burton :  29-09-04 P.Burton LVARBC cleanup
+!      Dick Dee : 01-03-08  New VarBC setup
+!      Y.Tremolet    17-Nov-2008 Jc-DFI diagnostics in outer loop
+!      R. El Khatib: 09-08-28  Disable call to  deallocate subroutines  when NFPCT0>0  
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -169,7 +165,7 @@ IF(LOBSC1) THEN
 ENDIF
 IF (LOBSC1) THEN
   CALL SACMAC1 
-END IF
+ENDIF
 IF(LSCREEN.OR.LOBSC1) CALL GSTATS(46,1)
 
 !      -----------------------------------------------------------------

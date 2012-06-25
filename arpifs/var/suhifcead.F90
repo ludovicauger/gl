@@ -12,8 +12,7 @@ SUBROUTINE SUHIFCEAD(PLON0E,PDLONE,PLATE,KLATE,KLONE,&
 !***  INTERFACE.
 !     ----------
 
-!        *CALL* *SUHIFCEAD(PLON0E,PLATE,KLATE,KLONE,
-!                        PLON0M,PLATM,KLATM,KLONM,PFER,PFLDM)
+!        *CALL* *SUHIFCEAD(...)
 
 !        INPUT:
 !           *PLON0E* - ARRAY CONTAINING LONGITUDE (RADIANS) OF THE FIRST
@@ -37,6 +36,7 @@ SUBROUTINE SUHIFCEAD(PLON0E,PDLONE,PLATE,KLATE,KLONE,&
 !           *KMASK*  - OPTIONAL MASK FOR AD-INTERPOLATION TO BE DONE (1) OR NOT DONE(0)
 !        OUTPUT:
 !           *PFER*   - ARRAY OF FORECAST ERRORS ON THE ERROR GRID
+
 !     METHOD.
 !     -------
 !        Bilinear interpolation from the four nearest points.
@@ -51,15 +51,12 @@ SUBROUTINE SUHIFCEAD(PLON0E,PDLONE,PLATE,KLATE,KLONE,&
 
 !     AUTHOR.
 !     -------
-
-!        M. Fisher  *ECMWF* 07:11:95
+!      M. Fisher  *ECMWF* 07:11:95
 
 !     MODIFICATIONS.
 !     --------------
-!        M. Fisher 96/04/17: Ungridded interpolation points
-!        M. Fisher 00/10/26: Added PDLONE to allow non-global grids
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        G. Radnoti    16-Aug-2006 Adjoint
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      G. Radnoti    16-Aug-2006 Adjoint
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

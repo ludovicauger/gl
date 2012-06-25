@@ -39,25 +39,10 @@ SUBROUTINE EINCLI6
 
 !     AUTHORS.
 !     --------
-
-!          D. GIARD      SEPTEMBER 1997, from INCLI6
+!      D. GIARD      SEPTEMBER 1997, from INCLI6
 
 !     MODIFICATIONS.
 !     --------------
-!     D. Giard   97-11-07 : call to EGEO923
-!                           interpolation of SST with land-sea mask modified
-!                97-12-08 : relaxation fields equal to deep ones
-!                           YSP_SBD%NLEVS=1 for ISBA
-!                97-12-12 : call to ECHK923
-!     E. BAZILE  98-03-03 : Fraction of sea in the final grid
-!                           in EINTER10 and some corrections.
-!     P. LeMoigne 98-04-02 : Modify intersection between mask and domain.
-!     P. LeMoigne 98-05-14 : new way of reading binary data.
-!     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to the new
-!                              EBICLI subroutine for biperiodicisation & writing
-!     D. Giard   99-07-02 : case of hardly any land points   
-!     D. Giard   00-09-26 : correction of snow according to temperature/moisture
-!     R. Zaaboul 00-11-20 : limitation of soil moisture to field capacity
 !     D. Giard   01-11-12 : roughness lengths depending on sea-ice limit
 !                           use of allocatable arrays to save memory
 !     R. ElKhatib 01-12-06 : Cleaning sm variables

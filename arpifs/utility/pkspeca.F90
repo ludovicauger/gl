@@ -37,26 +37,22 @@ SUBROUTINE PKSPECA(PSPEC,KFIELDG)
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
-!        Modified : 98-02-11 R. El Khatib Restructuration & DM version
-!        Modified : 98-12-31 R. El Khatib Additive arguments to NEWFA
-!        Modified : 99-07-21 R. El Khatib less arguments to NEWFA
-!        Modified : 00-04-19 J.Vivoda do not call routine if LELAM and NGRSP=0
-!    R. El Khatib : 01-03-16 No I/O in packing ; (LELAM and NGRSP) moved to PRESPFPOS
-!        Modified : 01-03-20 S. Ivatek-Sahdan call DIWRSPE -> call DIWRSPE0
-!                                           & call DISSPEC -> call DISSPEC0
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 01-03-16 No I/O in packing ; (LELAM and NGRSP) moved to PRESPFPOS
+!      Modified : 01-03-20 S. Ivatek-Sahdan call DIWRSPE -> call DIWRSPE0
+!                                         & call DISSPEC -> call DISSPEC0
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
-!        R. El Khatib & O.Spaniel : B_level + fullpos inline, correction
-!        R. El Khatib, thanks to Alex Deckmin 12-Jan-2009 Bugfix for large
-!                      number of mpi tasks
-!        R. El Khatib 07-Aug-2009 Bugfix for GRIB 1 encoding
-!        R. El Khatib 25-Mar-2010 Reduce communications overhead
+!      R. El Khatib & O.Spaniel : B_level + fullpos inline, correction
+!      R. El Khatib, thanks to Alex Deckmin 12-Jan-2009 Bugfix for large
+!                    number of mpi tasks
+!      R. El Khatib 07-Aug-2009 Bugfix for GRIB 1 encoding
+!      R. El Khatib 25-Mar-2010 Reduce communications overhead
+!        P.Marguinaud 28-May-2010 Change SUMPIOH interface
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -99,8 +95,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ZSPECBUF : Spectral BUFFER array (NOT global but sized as global)
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('PKSPECA',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.1 DISTRIBUTE FIELDS
 !            -----------------
@@ -108,7 +104,7 @@ IF (LHOOK) CALL DR_HOOK('PKSPECA',0,ZHOOK_HANDLE)
 LLC=.FALSE.
 INUM=1
 
-CALL SUMPIOH(KFIELDG,NPRTRW,NPRTRW,INFD,IFLDOFF)
+CALL SUMPIOH(NPRTRW,NPRTRW,KFIELDG,INFD,IFLDOFF)
 
 !*       1.2 MAKE AN ARPEGE FILE ENVIRONMENT
 !            -------------------------------

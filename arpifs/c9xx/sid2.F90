@@ -8,7 +8,7 @@ SUBROUTINE SID2(KDUM,PU,PV)
 !            (with respect to the inner product).
 
 !**   Interface.
-!     *CALL* *SID2(KDUM,PU,PV)* (from M1QN3A)
+!     *CALL* *SID2(...)* (from M1QN3A)
 
 !        Explicit arguments :
 !        --------------------
@@ -35,17 +35,15 @@ SUBROUTINE SID2(KDUM,PU,PV)
 
 !     Author.
 !     -------
-!        Jean-Noel Thepaut *ECMWF*
+!      Jean-Noel Thepaut *ECMWF*
+!      Original : 91-09-19
 
 !     Modifications.
 !     --------------
-!        Original : 91-09-19
-!        E.Andersson : 96-08-01 - Use pre-calculated SQRT of SCALP
-!        M.Hamrud    : 98-01-10 - Minimisation parallelized
-!        M.Fisher    : 02-07-15 - Don't call PRECOND if LAVCGL.OR.LCONGRAD
-!        Y.Tremolet  : 02-08-05 - Use control_vectors.
-!        M.Hamrud    : 03-10-01 - CY28 Cleaning
-!        F.Taillefer : 05-04-06 - creation of SID2 (~ CTONB from CY15 with SCALP=1)
+!      M.Fisher    : 02-07-15 - Don't call PRECOND if LAVCGL.OR.LCONGRAD
+!      Y.Tremolet  : 02-08-05 - Use control_vectors.
+!      M.Hamrud    : 03-10-01 - CY28 Cleaning
+!      F.Taillefer : 05-04-06 - creation of SID2 (~ CTONB from CY15 with SCALP=1)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

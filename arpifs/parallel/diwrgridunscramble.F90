@@ -1,0 +1,90 @@
+SUBROUTINE DIWRGRIDUNSCRAMBLE(PGPG,KHDRS)
+
+! Reorder data after DIWRGRIDALLTOALL
+
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
+
+USE YOMMPEXTRA, ONLY : NGPTOTSUMBYPROC, NGPTOTBYPROC
+USE YOMMP,      ONLY : NSTA, NONL, NPTRFRSTLAT, NFRSTLAT, &
+                     & NLSTLAT, NPRCIDS, NGPSET2PE
+
+USE YOMGEM,     ONLY : NLOENG, NGPTOTG
+USE YOMCT0,     ONLY : N_REGIONS, N_REGIONS_NS 
+
+IMPLICIT NONE
+
+INTEGER (KIND=JPIM), INTENT(IN)            :: KHDRS
+REAL (KIND=JPRB),    INTENT(INOUT), TARGET :: PGPG(:,:)
+
+!     ------------------------------------------------------------------
+
+INTEGER (KIND=JPIM) :: IGL1, IGL2, IGLOFF, ILAST, IOFF, IRCV
+INTEGER (KIND=JPIM) :: JA, JB, JGL, J
+INTEGER (KIND=JPIM) :: IFLDTOT, IFLD
+INTEGER (KIND=JPIM) :: IPROC
+INTEGER (KIND=JPIM) :: II, JLON, ILOFF
+REAL (KIND=JPRB), ALLOCATABLE :: ZBUF(:,:)
+REAL (KIND=JPRB), POINTER     :: ZTMP(:,:)
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DIWRGRIDUNSCRAMBLE',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+IFLDTOT = SIZE (PGPG, 2)
+
+ALLOCATE (ZBUF (NGPTOTG, IFLDTOT))
+
+DO JA = 1, N_REGIONS_NS
+
+  IGLOFF = NPTRFRSTLAT (JA)
+  IGL1   = NFRSTLAT (JA)
+  IGL2   = NLSTLAT (JA)
+  IOFF   = 0
+
+  IF (JA > 1) THEN
+    IF (NLSTLAT (JA-1) == NFRSTLAT (JA)) THEN
+      ILAST = NLSTLAT (JA-1)-1
+    ELSE
+      ILAST = NLSTLAT (JA-1)
+    ENDIF
+    DO J = NFRSTLAT (1), ILAST
+      IOFF = IOFF + NLOENG (J)
+    ENDDO
+  ENDIF
+
+  DO JB = 1, N_REGIONS (JA)
+
+    IRCV  = NGPSET2PE (JA, JB)
+    IPROC = NPRCIDS (IRCV)
+  
+    DO IFLD = 1, IFLDTOT
+
+      ZTMP => PGPG (NGPTOTSUMBYPROC(IPROC)+1:NGPTOTSUMBYPROC(IPROC)+NGPTOTBYPROC(IPROC),:)
+
+      II    = 0
+      ILOFF = 0
+      DO JGL = IGL1, IGL2
+        DO JLON = 1, NONL (IGLOFF+JGL-IGL1, JB)
+          ZBUF (KHDRS+IOFF+ILOFF+NSTA(IGLOFF+JGL-IGL1,JB)+JLON-1,IFLD) = ZTMP (II+JLON,IFLD)
+        ENDDO
+        II    = II + NONL (IGLOFF+JGL-IGL1,JB)
+        ILOFF = ILOFF + NLOENG (JGL)
+      ENDDO
+  
+    ENDDO
+
+  ENDDO
+  
+ENDDO
+
+PGPG = ZBUF
+
+DEALLOCATE (ZBUF)
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DIWRGRIDUNSCRAMBLE',1,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+END SUBROUTINE DIWRGRIDUNSCRAMBLE

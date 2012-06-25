@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_WRITE_DIAG_SEB_FLAKE_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITE_DIAG_SEB_FLAKE_n(HPROGRAM)
@@ -14,8 +12,6 @@ END MODULE MODI_WRITE_DIAG_SEB_FLAKE_n
 !
 !     #################################
       SUBROUTINE WRITE_DIAG_SEB_FLAKE_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################
 !
 !!****  *WRITE_DIAG_SEB_FLAKE_n* - writes FLAKE diagnostics
@@ -44,20 +40,22 @@ END MODULE MODI_WRITE_DIAG_SEB_FLAKE_n
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_DIAG_FLAKE_n,ONLY : N2M, LSURF_BUDGET, LRAD_BUDGET,           &
-                               LCOEF, LSURF_VARS,                        &
-                               XRN, XH, XLE, XGFLUX,                     &
-                               XRI, XCD, XCH, XCE, XZ0, XZ0H,            &
-                               XT2M, XQ2M, XHU2M,                        &
-                               XZON10M, XMER10M, XQS,                    &
-                               XSWD, XSWU, XLWD, XLWU, XSWBD, XSWBU,     &
-                               XFMU, XFMV
+USE MODD_DIAG_FLAKE_n,  ONLY : N2M, LSURF_BUDGET, LRAD_BUDGET,  LCOEF,   &
+                                LSURF_VARS, XRN, XH, XLE, XLEI, XGFLUX,   &
+                                XRI, XCD, XCH, XCE, XZ0, XZ0H,            &
+                                XT2M, XQ2M, XHU2M,                        &
+                                XZON10M, XMER10M, XQS,                    &
+                                XSWD, XSWU, XLWD, XLWU, XSWBD, XSWBU,     &
+                                XFMU, XFMV 
 
 USE MODD_CH_WATFLUX_n,  ONLY : XDEP, CCH_DRY_DEP, CCH_NAMES, NBEQ
 !
 USE MODI_INIT_IO_SURF_n
 USE MODI_WRITE_SURF
 USE MODI_END_IO_SURF_n
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -75,12 +73,12 @@ CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 CHARACTER(LEN=2)  :: YNUM
 !
 INTEGER           :: JSV, JSW
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !         Initialisation for IO
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SEB_FLAKE_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_SEB_FLAKE_N:WRITE_DIAG_SEB_FLAKE_N',0,ZHOOK_HANDLE)
 CALL INIT_IO_SURF_n(HPROGRAM,'WATER ','FLAKE ','WRITE')
 !
 !
@@ -112,9 +110,14 @@ YCOMMENT='sensible heat flux for water'//' (W/m2)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XH(:),IRESP,HCOMMENT=YCOMMENT)
 !
 YRECFM='LE_WAT'
-YCOMMENT='latent heat flux for water'//' (W/m2)'
+YCOMMENT='total latent heat flux for water'//' (W/m2)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XLE(:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='LEI_WAT'
+YCOMMENT='sublimation latent heat flux for water-ice'//' (W/m2)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XLEI(:),IRESP,HCOMMENT=YCOMMENT)
 !
 YRECFM='GFLUX_WAT'
 YCOMMENT='conduction flux for water'//' (W/m2)'
@@ -268,7 +271,7 @@ ENDIF
 !         End of IO
 !
 CALL END_IO_SURF_n(HPROGRAM)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_SEB_FLAKE_N:WRITE_DIAG_SEB_FLAKE_N',1,ZHOOK_HANDLE)
 !
 !
-IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SEB_FLAKE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_DIAG_SEB_FLAKE_n

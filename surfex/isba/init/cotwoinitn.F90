@@ -1,16 +1,14 @@
 !      ##############
 MODULE MODI_COTWOINIT_n
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ##############
 !
 INTERFACE
 !
       SUBROUTINE COTWOINIT_n(PVEGTYPE,PGMES,PCO2,PGC,PDMAX,                 &
-                          PABC,PPOI,PANMAX, PPST,                           &
-                          PFZERO,PEPSO,PGAMM,PQDGAMM,PQDGMES,PT1GMES,       &
-                          PT2GMES,PAMAX,PQDAMAX,PT1AMAX,PT2AMAX,PAH,PBH,    &
-                          PGPP, PRDK                                        )
+                           PABC,PPOI,PANMAX,                                 &
+                           PFZERO,PEPSO,PGAMM,PQDGAMM,PQDGMES,PT1GMES,       &
+                           PT2GMES,PAMAX,PQDAMAX,PT1AMAX,PT2AMAX,PAH,PBH,    &
+                           PTAU_WOOD                                         ) 
 !
 !
 REAL,DIMENSION(:,:),INTENT(IN)   :: PVEGTYPE
@@ -33,13 +31,12 @@ REAL, DIMENSION(:), INTENT(OUT)  :: PABC, PPOI
 !                                     over canopy depth
 !                                     ZPOI      = Gaussian weights (as above)
 !
-REAL,DIMENSION(:),INTENT(OUT)  :: PANMAX, PPST
+REAL,DIMENSION(:),INTENT(OUT)  :: PANMAX
 !                                     PANMAX    = maximum net assimilation
-!                                     PPST      = maximum photosynthesis
 !
-REAL,DIMENSION(:),INTENT(OUT)  ::PFZERO, PEPSO, PGAMM, PQDGAMM, PQDGMES, & 
-                                 PT1GMES, PT2GMES, PAMAX, PQDAMAX,       &
-                                 PT1AMAX, PT2AMAX
+REAL,DIMENSION(:),INTENT(OUT)  ::PFZERO, PEPSO, PGAMM, PQDGAMM, PQDGMES,  &
+                                  PT1GMES, PT2GMES, PAMAX, PQDAMAX,       &
+                                  PT1AMAX, PT2AMAX, PTAU_WOOD 
 !                                     PFZERO    = ideal value of F, no photorespiration or 
 !                                                 saturation deficit
 !                                     PEPSO     = maximum initial quantum use efficiency 
@@ -62,14 +59,12 @@ REAL,DIMENSION(:),INTENT(OUT)  ::PFZERO, PEPSO, PGAMM, PQDGAMM, PQDGMES, &
 !                                     PT2AMAX   = reference temperature for computing 
 !                                                 compensation concentration function for leaf 
 !                                                 photosynthetic capacity: maximum temperature
+!                                     PTAU_WOOD = residence time in woody biomass (s)
 !
 REAL,DIMENSION(:),INTENT(OUT)  :: PAH, PBH
 !                                     PAH       = coefficient of universal relationship for herbaceous plants
 !                                     PBH       = coefficient of universal relationship for herbaceous plants
 !
-REAL,DIMENSION(:),INTENT(OUT)  :: PGPP, PRDK
-!                                     PGPP      = gross primary production
-!                                     PRDK      = dark respiration
 END SUBROUTINE COTWOINIT_n
 !
 END INTERFACE
@@ -79,12 +74,10 @@ END MODULE MODI_COTWOINIT_n
 !
 !     #######################################################################
       SUBROUTINE COTWOINIT_n(PVEGTYPE,PGMES,PCO2,PGC,PDMAX,                 &
-                          PABC,PPOI,PANMAX, PPST,                           &
-                          PFZERO,PEPSO,PGAMM,PQDGAMM,PQDGMES,PT1GMES,       &
-                          PT2GMES,PAMAX,PQDAMAX,PT1AMAX,PT2AMAX,PAH,PBH,    &
-                          PGPP, PRDK                                        )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                           PABC,PPOI,PANMAX,                                 &
+                           PFZERO,PEPSO,PGAMM,PQDGAMM,PQDGMES,PT1GMES,       &
+                           PT2GMES,PAMAX,PQDAMAX,PT1AMAX,PT2AMAX,PAH,PBH,    &
+                           PTAU_WOOD                                         ) 
 !     #######################################################################
 !
 !!****  *COTWOINIT*  
@@ -129,22 +122,29 @@ END MODULE MODI_COTWOINIT_n
 !!	(P. LeMoigne) 10/2004:   possibility of 2 different FZERO
 !!      (L. Jarlan)   10/2004:   initialization of DMAX
 !!      P Le Moigne   09/2005    AGS modifs of L. Jarlan
+!!      S. Lafont     03/2009    change unit of AMAX
+!!      A.L. Gibelin  04/2009    TAU_WOOD for NCB option 
+!!      A.L. Gibelin  04/2009    Suppress useless GPP and RDK arguments 
+!!      A.L. Gibelin  07/2009    Suppress PPST and PPSTF as outputs
 !!
 !-------------------------------------------------------------------------------
 !
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE, NVT_C4, NVT_IRR, NVT_TROG,            &
-                                NVT_TREE, NVT_CONI, NVT_EVER
+                                 NVT_TREE, NVT_CONI, NVT_EVER 
 USE MODD_CSTS,           ONLY : XMD
 USE MODD_CO2V_PAR,       ONLY : XTOPT, XFZERO1, XFZERO2, XEPSO, XGAMM, XQDGAMM, &
-                                XQDGMES, XT1GMES, XT2GMES, XAMAX,               &
-                                XQDAMAX, XT1AMAX, XT2AMAX, XAH, XBH,            &
-                                XDSPOPT, XIAOPT, XAW, XBW
+                                 XQDGMES, XT1GMES, XT2GMES, XAMAX,               &
+                                 XQDAMAX, XT1AMAX, XT2AMAX, XAH, XBH,            &
+                                 XDSPOPT, XIAOPT, XAW, XBW, XMCO2, XMC, XTAU_WOOD 
 ! 
 USE MODD_ISBA_n,         ONLY : CPHOTO
 USE MODI_COTWO  
 !
 !*       0.     DECLARATIONS
 !               ------------
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -159,7 +159,7 @@ REAL,DIMENSION(:,:),INTENT(IN)   :: PVEGTYPE
 !
 REAL,DIMENSION(:),INTENT(IN)  :: PGMES, PCO2
 !                                     PGMES     = mesophyll conductance (m s-1)
-!                                     PC02      = atmospheric CO2 concentration
+!                                     PCO2      = atmospheric CO2 concentration
 !
 REAL,DIMENSION(:),INTENT(IN)   :: PDMAX, PGC    
 !                                     PDMAX     = maximum air saturation deficit tolerate
@@ -172,13 +172,12 @@ REAL, DIMENSION(:), INTENT(OUT)  :: PABC, PPOI
 !                                     over canopy depth
 !                                     ZPOI      = Gaussian weights (as above)
 !
-REAL,DIMENSION(:),INTENT(OUT)  :: PANMAX, PPST
+REAL,DIMENSION(:),INTENT(OUT)  :: PANMAX
 !                                     PANMAX    = maximum net assimilation
-!                                     PPST      = maximum photosynthesis
 !
-REAL,DIMENSION(:),INTENT(OUT)  :: PFZERO, PEPSO, PGAMM, PQDGAMM, PQDGMES, & 
-                                  PT1GMES, PT2GMES, PAMAX, PQDAMAX,       &
-                                  PT1AMAX, PT2AMAX
+REAL,DIMENSION(:),INTENT(OUT)  :: PFZERO, PEPSO, PGAMM, PQDGAMM, PQDGMES,  &
+                                   PT1GMES, PT2GMES, PAMAX, PQDAMAX,       &
+                                   PT1AMAX, PT2AMAX, PTAU_WOOD 
 !                                     PFZERO    = ideal value of F, no photorespiration or 
 !                                                 saturation deficit
 !                                     PEPSO     = maximum initial quantum use efficiency 
@@ -201,26 +200,26 @@ REAL,DIMENSION(:),INTENT(OUT)  :: PFZERO, PEPSO, PGAMM, PQDGAMM, PQDGMES, &
 !                                     PT2AMAX   = reference temperature for computing 
 !                                                 compensation concentration function for leaf 
 !                                                 photosynthetic capacity: maximum temperature
+!                                     PTAU_WOOD = residence time in woody biomass (s)
 !
 REAL,DIMENSION(:),INTENT(OUT)  :: PAH, PBH
 !                                     PAH       = coeficient of universal relationship for herbaceous
 !                                     PBH       = coeficient of universal relationship for herbaceous
-!
-REAL,DIMENSION(:),INTENT(OUT)  :: PGPP, PRDK
-!                                     PGPP      = gross primary production
-!                                     PRDK      = dark respiration
 !
 !*      0.2    declaration of local variables
 !
 INTEGER                           :: JCLASS    ! indexes for loops
 INTEGER                           :: ICO2TYPE  ! type of CO2 vegetation
 !
-REAL, DIMENSION(SIZE(PANMAX))     :: ZGS, ZGAMMT, ZTOPT, ZANMAX, ZGMEST
+REAL, DIMENSION(SIZE(PANMAX))     :: ZGS, ZGAMMT, ZTOPT, ZANMAX, ZGMEST, ZGPP, ZRDK, ZEPSO
 !                                    ZTOPT     = optimum  temperature for compensation 
 !                                                point
 !                                    ZANMAX    = maximum photosynthesis rate
 !                                    ZGS       = leaf conductance
 !                                    ZGAMMT    = temperature compensation point
+!                                    ZGPP      = gross primary production
+!                                    ZRDK      = dark respiration
+!
 !
 REAL, DIMENSION(SIZE(PANMAX))     :: ZCO2INIT3, ZCO2INIT4, ZCO2INIT5
 !                                    working arrays for initializing surface 
@@ -228,12 +227,12 @@ REAL, DIMENSION(SIZE(PANMAX))     :: ZCO2INIT3, ZCO2INIT4, ZCO2INIT5
 !                                    optimum temperature for determining maximum 
 !                                    photosynthesis rate, and soil water stress (none)
 REAL, DIMENSION(SIZE(PDMAX))      :: ZDMAX
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                                    Local variable in order to initialise DMAX
 !                                    following Calvet, 2000 (AST or LST cases)
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('COTWOINIT_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_COTWOINIT_N:COTWOINIT_N',0,ZHOOK_HANDLE)
 ZTOPT  (:) = 0.
 PFZERO (:) = 0.
 PEPSO  (:) = 0.
@@ -246,10 +245,14 @@ PAMAX  (:) = 0.
 PQDAMAX(:) = 0.
 PT1AMAX(:) = 0.
 PT2AMAX(:) = 0.
+PTAU_WOOD(:) = 0.
 !
 PAH    (:) = 0.
 PBH    (:) = 0.
 !
+ZEPSO (:) = 0.
+ZGPP (:) = 0.
+ZRDK (:) = 0.
 ZGAMMT (:) = 0.
 ZANMAX (:) = 0.
 ZGMEST (:) = 0.
@@ -272,6 +275,7 @@ CALL GAULEG(0.0,1.0,PABC,PPOI,SIZE(PABC))
 ! as a function of CO2 vegetation class, C3=>1, C4=>2
 !
 DO JCLASS=1,NVEGTYPE
+  !
   IF (JCLASS==NVT_C4 .OR. JCLASS==NVT_IRR .OR. JCLASS==NVT_TROG) THEN
     ICO2TYPE = 2   ! C4 type
   ELSE
@@ -288,6 +292,7 @@ DO JCLASS=1,NVEGTYPE
         PFZERO (:) = PFZERO (:) + XFZERO2 (ICO2TYPE) * PVEGTYPE(:,JCLASS)
      ENDIF
   ENDIF
+  !
   PEPSO  (:) = PEPSO  (:) + XEPSO  (ICO2TYPE) * PVEGTYPE(:,JCLASS)
   PGAMM  (:) = PGAMM  (:) + XGAMM  (ICO2TYPE) * PVEGTYPE(:,JCLASS)
   PQDGAMM(:) = PQDGAMM(:) + XQDGAMM(ICO2TYPE) * PVEGTYPE(:,JCLASS)
@@ -300,6 +305,9 @@ DO JCLASS=1,NVEGTYPE
   PT2AMAX(:) = PT2AMAX(:) + XT2AMAX(ICO2TYPE) * PVEGTYPE(:,JCLASS)
   PAH    (:) = PAH    (:) + XAH    (ICO2TYPE) * PVEGTYPE(:,JCLASS)
   PBH    (:) = PBH    (:) + XBH    (ICO2TYPE) * PVEGTYPE(:,JCLASS)
+  !
+  PTAU_WOOD(:) = PTAU_WOOD(:) + XTAU_WOOD(JCLASS) * PVEGTYPE(:,JCLASS)
+  !
 END DO
 !
 !
@@ -312,12 +320,12 @@ END DO
 ZGAMMT(:) = PGAMM(:)*(PQDGAMM(:)**(0.1*(ZTOPT(:)-25.0)))
 !
 ZANMAX(:) = ( PAMAX(:)*PQDAMAX(:)**(0.1*(ZTOPT(:)-25.0)) )    &
-             /( (1.0+EXP(0.3*(PT1AMAX(:)-ZTOPT(:))))*         &
-                (1.0+EXP(0.3*(ZTOPT(:)-PT2AMAX(:)))) )
+              /( (1.0+EXP(0.3*(PT1AMAX(:)-ZTOPT(:))))*         &
+                 (1.0+EXP(0.3*(ZTOPT(:)-PT2AMAX(:)))) ) 
 !
 ZGMEST(:) = ( PGMES(:)*PQDGMES(:)**(0.1*(ZTOPT(:)-25.0)) )    &
-             /( (1.0+EXP(0.3*(PT1GMES(:)-ZTOPT(:))))*               &
-                (1.0+EXP(0.3*(ZTOPT(:)-PT2GMES(:)))) )
+              /( (1.0+EXP(0.3*(PT1GMES(:)-ZTOPT(:))))*               &
+                 (1.0+EXP(0.3*(ZTOPT(:)-PT2GMES(:)))) ) 
 !
 !
 ! initialize other variables: (using optimum values for some variables)
@@ -332,21 +340,29 @@ ZGMEST(:) = ZGMEST(:)*ZCO2INIT5(:)
 !
 ! Initialise DMAX following Calvet (2000) in the case of 'AST' or 'LST' photosynthesis option
 !
-IF((CPHOTO=='AST').OR.(CPHOTO=='LST').OR.(CPHOTO=='NIT')) THEN
+IF((CPHOTO=='AST').OR.(CPHOTO=='LST').OR.(CPHOTO=='NIT').OR.(CPHOTO=='NCB')) THEN
    ZDMAX(:) = EXP((LOG(ZGMEST(:)*1000.)-PAH(:))/PBH(:))/1000.
 ELSE
    ZDMAX(:) = PDMAX(:)
 ENDIF
 !
-! compute maximum/initial/optimum net assimilation of CO2:
+! Compute maximum/initial/optimum net assimilation of CO2:
 !
-CALL COTWO(PANMAX,PPST, ZGS,PGC,PCO2,                    &
-           ZCO2INIT3,ZDMAX,ZCO2INIT4,ZCO2INIT5,ZGAMMT,   &
-           PFZERO,ZGMEST,PEPSO,ZANMAX,PGPP,PRDK)                   
+! Unit conversion with a constant value of 1.2 for PRHOA as it is not known here
+! ZANMAX and ZEPSO from kgCO2/m2/s to kgCO2/kgair m/s by dividing by RHOA (kgair/m3)
+! ZGAMMT from ppm to kgCO2/kgair
+ZANMAX(:)=ZANMAX(:)/1.2
+ZEPSO(:)=PEPSO(:)/1.2
+ZGAMMT(:)=ZGAMMT(:)*XMCO2/XMD*1e-6
+!
+CALL COTWO(PANMAX, ZGS, PGC, PCO2,                           &
+            ZCO2INIT3, ZDMAX, ZCO2INIT4, ZCO2INIT5, ZGAMMT,   &
+            PFZERO, ZGMEST, ZEPSO, ZANMAX, ZRDK               )                    
+IF (LHOOK) CALL DR_HOOK('MODI_COTWOINIT_N:COTWOINIT_N',1,ZHOOK_HANDLE)
+! change by sebastien PEPSO change into ZEPSO for units consistency
 !
 !
 !
-IF (LHOOK) CALL DR_HOOK('COTWOINIT_N',1,ZHOOK_HANDLE)
 CONTAINS
    !
    !
@@ -424,14 +440,14 @@ CONTAINS
    INTEGER IM                                   ! 
    !
    REAL ZXM, ZXL, ZZ, ZP1, ZP2, ZP3, ZPP, ZZ1   ! dummy variables needed for 
+   REAL(KIND=JPRB) :: ZHOOK_HANDLE
    !                                              computation of the gaussian weights
    !
    !-------------------------------------------------------------------------------
    !
    !  calcul des poids et abscisses par la methode de quad de Gauss
    !
-   REAL(KIND=JPRB) :: ZHOOK_HANDLE
-   IF (LHOOK) CALL DR_HOOK('COTWOINIT_N:GAULEG',0,ZHOOK_HANDLE)
+   IF (LHOOK) CALL DR_HOOK('MODI_COTWOINIT_N:GAULEG',0,ZHOOK_HANDLE)
    IM  = (KN+1)/2
    ZXM = 0.50*(PX2+PX1)
    ZXL = 0.50*(PX2-PX1)
@@ -467,9 +483,9 @@ CONTAINS
       PW(JI)      = 2.0*ZXL/((1.0-ZZ*ZZ)*ZPP*ZPP)
       PW(KN+1-JI) = PW(JI)
    END DO IM_POINT_LOOP
+   IF (LHOOK) CALL DR_HOOK('MODI_COTWOINIT_N:GAULEG',1,ZHOOK_HANDLE)
    !
    !
-   IF (LHOOK) CALL DR_HOOK('COTWOINIT_N:GAULEG',1,ZHOOK_HANDLE)
    END SUBROUTINE GAULEG   
 !
 !

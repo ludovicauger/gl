@@ -1,14 +1,12 @@
 SUBROUTINE OI_ACSOLW (KST,KNBPT,&
 !-----------------------------------------------------------------------
 ! - INPUT  1D
-& PARG,PD2,PWS,PIVEG,PSAB,&
+  PARG,PD2,PWS,PIVEG,PSAB,&
 ! - INPUT  LOGIQUE
-& LDHMT,&
+  LDHMT,&
 ! - OUTPUT 1D .
-& PWFC,PWPMX,PWSAT,PWSMX,PWWILT)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-  
+  PWFC,PWPMX,PWSAT,PWSMX,PWWILT)
+
 
 !**** *ACSOLW  * - DETERMINATION DES CONTENUS EN EAU CARACTERISTIQUES DU SOL
 
@@ -101,11 +99,13 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
-!
 !  
 USE MODD_ASSIM, ONLY : NTVGLA, G1WSAT, G2WSAT, EWFC, GWFC, EWWILT, GWWILT, RD1, REPS2
 USE MODD_CSTS,  ONLY : XRHOLW
 USE MODD_SURF_PAR, ONLY : XUNDEF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !  
@@ -128,6 +128,10 @@ REAL    :: ZARG, ZSAB
 !
 LOGICAL    :: LDHMT
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('OI_ACSOLW',0,ZHOOK_HANDLE)
+!
 !  ** initialization of the parameters of the land surface part of
 !  ** the physics of the model
 !
@@ -139,8 +143,6 @@ LOGICAL    :: LDHMT
 !
 ! ** WFC , WWILT **
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('OI_ACSOLW',0,ZHOOK_HANDLE)
 DO JROF=KST,KNBPT
   IF ( PWS(JROF) == XUNDEF ) THEN
     PWWILT(JROF) = 0.0
@@ -152,10 +154,8 @@ DO JROF=KST,KNBPT
   ENDIF
 ENDDO
 !
-IF (LDHMT)  THEN 
-  IF (LHOOK) CALL DR_HOOK('OI_ACSOLW',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (LDHMT .AND. LHOOK) CALL DR_HOOK('OI_ACSOLW',1,ZHOOK_HANDLE)
+IF (LDHMT) RETURN
 !
 !     ------------------------------------------------------------------
 !     II - CALCUL DES AUTRES CHAMPS
@@ -187,6 +187,8 @@ DO JROF=KST,KNBPT
   PWSMX(JROF) = PWSAT(JROF)*RD1*XRHOLW
 !
 ENDDO
+!
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OI_ACSOLW',1,ZHOOK_HANDLE)
-RETURN
+!
 END SUBROUTINE OI_ACSOLW

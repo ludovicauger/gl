@@ -21,18 +21,13 @@ SUBROUTINE COBSLAG(KASLB1,LDMVO5,PB1)
 
 !     Author.
 !     ------
-!        Drasko Vasiljevic and Mats Hamrud  *ECMWF*
+!      Drasko Vasiljevic and Mats Hamrud  *ECMWF*
 
 !     Modifications.
 !     -------------
-!     92-03-21 : D.Vasiljevic and M.Hamrud  Original
-!     92-06-25 : D.Dent Remove event logic
-!     95-12-07 : F.Bouttier Introduce LDMVO5 in interfaces, remove CDCONF
-!     97-11-17 : E.Andersson Introduce CIW
-!     99-09-01 : P.Viterbo   Surface tiles
-!     M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     30-Jun-2008 J. Masek     Removed array IBUFP1 in call to OBSHOR.
-!     K. Yessad (Jan 2010): revised code (first draft)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      30-Jun-2008 J. Masek     Removed array IBUFP1 in call to OBSHOR.
+!      K. Yessad (Jan 2010): revised code (first draft)
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

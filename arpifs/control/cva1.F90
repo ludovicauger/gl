@@ -19,7 +19,7 @@ USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
  & LSTRA    ,LTHERMO  ,LVDIF    ,LNEBN    ,LCVPP   ,LCONDWT
 USE YOMPHY0  , ONLY : ECMNP    ,GWDCD    ,GWDSE,RHCRIT1,RHCRIT2
 USE YOMPHY2  , ONLY : XMULAF
-USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS,LSTRASP,LSTRASPN
+USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS,LSTRASP,LSTRASPN,RHCRIT1S,RHCRIT2S
 USE TRAJECTORY_MOD,ONLY : LTRAJSAVE, LPRTTRAJ
 USE YOMCST   , ONLY : RV, RD
 USE YOERAD   , ONLY : NTSW, NSW
@@ -55,57 +55,21 @@ USE YOM_YGFL , ONLY : YA, YL, YI, YR, YS
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        MODIFIED BY D. VASILJEVIC : 90-11-13
-!        MODIFIED BY F. RABIER AND J.N THEPAUT : 91-01-15 (diagnostics)
-!        MODIFIED BY D. VASILJEVIC : 90-11-13
-!        MODIFIED BY W. HECKLEY    : 91-02-20
-!        MODIFIED BY D. VASILJEVIC : 91-02-18
-!        MODIFIED BY D. VASILJEVIC : 91-05-23
-!        MODIFIED BY J.N THEPAUT : 91-09-16 (minimisation algorithms)
-!        Bill Heckley and Ross Hoffman: 92-03-06  (RXMIN defined in SUVAR)
-!        P.Courtier preconditioning (for cy9).
-!        P.Courtier LSIMOB cleaning (for cy10).
-!        J.N Thepaut : 94-07-12 - intro of TL incremental.
-!        Mike Fisher : 95-01-20 - options to minimize using CONGRAD and
-!                                 to generate random background vectors
-!        L. Isaksen  : 95-06-06 - Reordering of spectral arrays
-!        M. Hamrud   : 95-10-01 - Interface block for SUSPEC
-!        M. Fisher   : 95-09-20 - Determine convergence using RCVGE
-!        F. Bouttier : 96-01-11 - New GRTEST, cleaning, rm VATRA, call SUHESS
-!        P.Courtier  : 96-03-05 - Cleaning lsimob=.t.
-!        F.Rabier    : 96-10-15 - Move 'read ITBMIN' from getmini to suhess
-!        F.Veerse    : 97-06-04 - Call to GETMINI for cold start at DMN
-!        M.Janiskova : 97-06-12 - Set-up simplified phys.param.of Meteo-France
-!        J.Barkmeijer: 96-12-12 - option to compute SV's using 3D-Var Hessian
-!        F.Bouttier  : 97-07-28 - Clean & Protect gradient test against varQC
-!        E.Holm      : 97-12-01 - Ozone included
-!        M.Hamrud    : 98-01-10 - Minimisation parallelized
-!        M.Hamrud    : 98-03-06 - Moved GETMINI+ to SUVAZX
-!        F.Veerse    : 97-11-13 - LFREIN=.T. for DMN eulerian reference traj.
-!        M.Janiskova : 97-11-14 - changed set-up of MF low res. physics
-!        L.Dragulanescu:97-11-04- 3DVAR ALADIN
-!        R. El Khatib: 98-04-02 - Cleanup 3DVAR ALADIN
-!        J.N. Thepaut: 98-09-02 - tidy up LFREIN
-!        M. Torki    : 99-02-20 - option to minimize using N1CG1 (precond. CG)
-!        M. Torki    : 99-04-16 - introduction of Multi-incremental
-!        A. Horanyi  : 99-07-08 - call SUCOS before calling CNT2
-!        P.Moll      : 99-08-03 - previous call of SUCOS if MF  
-!        Y.Tremolet  : 00-06-16 - Split into CVA1, CVA2 and FORECAST_ERROR.
-!        C. Temperton: 00-11-06 - bugfix for ozone advection.
-!        C. Loo      : 03-12-03 - changed set-up of MF simplified physics 
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Y.Bouteloup : 28-Jan-2005 - Add the call to DEACT_CLOUD_GFL when french prognostic
-!                                    microphysics is used
-!        M.Janiskova : 14-Dec-2005 - Set cloud related perturbations to zero 
-!        C. Fischer  : 24-Nov-2005 - Do not DEACT_CLOUD_GFL if 3DVAR FGAT for ARP/ALD
-!        F. Bouyssel : 30-10-06 - changed set-up of MF simplified physics for GWD
-!        Y.Tremolet  : 17-Feb-2009 - Call SUVAZX inside SU1YOM
-!        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
+!      C. Loo      : 03-12-03 - changed set-up of MF simplified physics 
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Y.Bouteloup : 28-Jan-2005 - Add the call to DEACT_CLOUD_GFL when french prognostic
+!                                  microphysics is used
+!      M.Janiskova : 14-Dec-2005 - Set cloud related perturbations to zero 
+!      C. Fischer  : 24-Nov-2005 - Do not DEACT_CLOUD_GFL if 3DVAR FGAT for ARP/ALD
+!      F. Bouyssel : 30-10-06 - changed set-up of MF simplified physics for GWD
+!      Y.Tremolet  : 17-Feb-2009 - Call SUVAZX inside SU1YOM
+!      K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
+!        O.Riviere (Feb 2011) settings of RHCRIT1/2 for simp. phys
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -244,8 +208,8 @@ IF(NCONF == 131) THEN
        IF(LSTRASP) LCONDWT=.FALSE.
        IF(LSTRASPN) THEN
          LCONDWT=.TRUE.
-         RHCRIT1=0.8
-         RHCRIT2=0.95
+         RHCRIT1=RHCRIT1S
+         RHCRIT2=RHCRIT2S
        ENDIF
 
       ELSE

@@ -110,7 +110,7 @@ C
  
                  ZVAZY = Q(:)
                  CALL OPM(ZVAZY,ZVAZH)
-                 CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, QA(:))
+                 CALL ALLGATHER_CTLVEC_LANCZOS(ZVAZH, N, QA(:))
                ELSE
                  CALL OPM_OBSCOR(N,Q,QA)
                ENDIF
@@ -124,7 +124,7 @@ C
                IF (.NOT.LDOBSC) THEN
                  ZVAZY = R(:)
                  CALL OPM(ZVAZY,ZVAZH)
-                 CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, RA(:))
+                 CALL ALLGATHER_CTLVEC_LANCZOS(ZVAZH, N, RA(:))
 
                  CALL DEALLOCATE_CTLVEC(ZVAZY)
                  CALL DEALLOCATE_CTLVEC(ZVAZH)

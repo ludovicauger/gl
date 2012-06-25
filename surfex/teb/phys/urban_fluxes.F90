@@ -1,6 +1,4 @@
     MODULE MODI_URBAN_FLUXES
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -8,46 +6,42 @@ INTERFACE
 !
 !
     SUBROUTINE URBAN_FLUXES(                                                  &
-                     PTS_TOWN, PEMIS_TOWN,                                    &
-                     PT_CANYON, PQ_CANYON,                                    &
-                     PT_LOWCAN, PQ_LOWCAN,                                    &
-                     PTS_ROOF,PTS_ROAD,PTS_WALL,                              &
-                     PPEW_A_COEF, PPEW_B_COEF,                                &
-                     PEXNS, PEXNA, PTA, PQA, PRHOA,                           &
-                     PVMOD,                                                   &
-                     PH_TRAFFIC, PLE_TRAFFIC, PH_INDUSTRY, PLE_INDUSTRY,      &
-                     PBLD, PWALL_O_ROAD,                                      &
-                     PEMIS_ROOF,                                              &
-                     PESNOW_ROOF,                                             &
-                     PLW_RAD, PLW_S_TO_R, PLW_S_TO_W, PLW_S_TO_N,             & 
-                     PABS_SW_ROOF, PABS_LW_ROOF, PABS_SW_WALL, PABS_LW_WALL,  &
-                     PABS_SW_ROAD, PABS_LW_ROAD,                              &
-                     PABS_LW_SNOW_ROOF,                                       &
-                     PABS_LW_SNOW_ROAD,                                       &
-                     PAC_ROOF, PAC_ROOF_WAT,                                  &
-                     PAC_WALL, PAC_ROAD, PAC_ROAD_WAT, PAC_TOP, PCD,          &
-                     PQSAT_ROOF, PQSAT_ROAD,                                  &
-                     PDELT_ROOF, PDELT_ROAD,                                  &
-                     PROOF, PWALL, PROAD, PTOTS_O_HORS,                       &
-                     PDF_ROOF, PDN_ROOF, PDF_ROAD, PDN_ROAD,                  &
-                     PRN_ROOF, PH_ROOF, PLE_ROOF, PLES_ROOF, PGFLUX_ROOF,     &
-                     PRN_ROAD, PH_ROAD, PLE_ROAD, PLES_ROAD, PGFLUX_ROAD,     &
-                     PRN_WALL, PH_WALL, PLE_WALL, PGFLUX_WALL,                &
-                     PRNSNOW_ROOF, PHSNOW_ROOF, PLESNOW_ROOF, PGSNOW_ROOF,    &
-                     PRNSNOW_ROAD, PHSNOW_ROAD, PLESNOW_ROAD, PGSNOW_ROAD,    &
-                     PRN_TOWN, PH_TOWN, PLE_TOWN, PGFLUX_TOWN, PEVAP_TOWN,    &
-                     PUSTAR_TOWN, PDQS_WALL, PDQS_ROAD, PDQS_ROOF, PQF_BLD,   &
-                     PQF_BLDWFR, PDQS_TOWN, PQF_TOWN, PQF_WALL, PQF_ROOF,     &
-                     PFLX_BLD_WALL, PFLX_BLD_ROOF, PFLX_BLD                   )
+                      PT_CANYON, PQ_CANYON,                                    &
+                      PT_LOWCAN, PQ_LOWCAN,                                    &
+                      PTS_ROOF,PTS_ROAD,PTS_WALL,                              &
+                      PPEW_A_COEF, PPEW_B_COEF,                                &
+                      PEXNS, PEXNA, PTA, PQA, PRHOA,                           &
+                      PVMOD,                                                   &
+                      PH_TRAFFIC, PLE_TRAFFIC, PH_INDUSTRY, PLE_INDUSTRY,      &
+                      PBLD, PROAD, PWALL_O_HOR,                                &
+                      PEMIS_ROOF,                                              &
+                      PABS_SW_ROOF, PABS_LW_ROOF, PABS_SW_WALL, PABS_LW_WALL,  &
+                      PABS_SW_ROAD, PABS_LW_ROAD,                              &
+                      PAC_ROOF, PAC_ROOF_WAT,                                  &
+                      PAC_WALL, PAC_ROAD, PAC_ROAD_WAT,                        &
+                      PCD,                                                     &
+                      PQSAT_ROOF, PQSAT_ROAD,                                  &
+                      PDELT_ROOF, PDELT_ROAD,                                  &
+                      PROOF_FRAC, PWALL_FRAC, PROAD_FRAC,                      &
+                      PTOTS_O_HORS,                                            &
+                      PDF_ROOF, PDN_ROOF, PDF_ROAD, PDN_ROAD,                  &
+                      PRN_ROOF, PH_ROOF, PLE_ROOF, PLEW_ROOF, PGFLUX_ROOF,     &
+                      PRN_ROAD, PH_ROAD, PLE_ROAD, PLEW_ROAD, PGFLUX_ROAD,     &
+                      PRN_WALL, PH_WALL, PLE_WALL, PGFLUX_WALL,                &
+                      PRNSNOW_ROOF, PHSNOW_ROOF, PLESNOW_ROOF, PGSNOW_ROOF,    &
+                      PRNSNOW_ROAD, PHSNOW_ROAD, PLESNOW_ROAD, PGSNOW_ROAD,    &
+                      PRN_BLT,  PH_BLT,  PLE_BLT,  PGFLUX_BLT,                 &
+                      PUSTAR_TOWN, PDQS_WALL, PDQS_ROAD, PDQS_ROOF, PQF_BLD,   &
+                      PQF_BLDWFR, PDQS_TOWN, PQF_TOWN, PQF_WALL, PQF_ROOF,     &
+                      PFLX_BLD_WALL, PFLX_BLD_ROOF, PFLX_BLD, PMELT_ROOF,      &
+                      PDQS_SNOW_ROOF, PMELT_ROAD, PMELT_BLT                    ) 
 !
 !
 !*      0.1    declarations of arguments 
 !
 !
-REAL, DIMENSION(:), INTENT(OUT)   :: PTS_TOWN     ! town surface temperature
-REAL, DIMENSION(:), INTENT(OUT)   :: PEMIS_TOWN   ! town equivalent emissivity
-REAL, DIMENSION(:), INTENT(INOUT) :: PT_CANYON    ! canyon air temperature
-REAL, DIMENSION(:), INTENT(INOUT) :: PQ_CANYON    ! canyon air specific humidity
+REAL, DIMENSION(:), INTENT(IN)    :: PT_CANYON    ! canyon air temperature
+REAL, DIMENSION(:), INTENT(IN)    :: PQ_CANYON    ! canyon air specific humidity
 REAL, DIMENSION(:), INTENT(IN)    :: PT_LOWCAN    ! low canyon air temperature
 REAL, DIMENSION(:), INTENT(IN)    :: PQ_LOWCAN    ! low canyon air specific humidity
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_ROOF     ! roof surface temperature
@@ -74,25 +68,16 @@ REAL, DIMENSION(:), INTENT(IN)    :: PH_INDUSTRY  ! anthropogenic sensible
 REAL, DIMENSION(:), INTENT(IN)    :: PLE_INDUSTRY ! anthropogenic latent
 !                                                 ! heat fluxes due to factories
 REAL, DIMENSION(:), INTENT(IN)    :: PBLD         ! fraction of buildings
-REAL, DIMENSION(:), INTENT(IN)    :: PWALL_O_ROAD ! wall Surf. / road Surf.
+REAL, DIMENSION(:), INTENT(IN)    :: PROAD        ! fraction of roads
+REAL, DIMENSION(:), INTENT(IN)    :: PWALL_O_HOR  ! wall Surf. / (bld+road+green) Surf.
 REAL, DIMENSION(:), INTENT(IN)    :: PEMIS_ROOF   ! roof emissivity
 ! 
-REAL, DIMENSION(:), INTENT(IN)    :: PESNOW_ROOF  ! snow roof emissivity
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PLW_RAD      ! incoming longwave rad.
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PLW_S_TO_R   ! contribution of LW
-REAL, DIMENSION(:), INTENT(IN)    :: PLW_S_TO_W   ! from sky to Road,
-REAL, DIMENSION(:), INTENT(IN)    :: PLW_S_TO_N   ! walls, and road snow
-!
 REAL, DIMENSION(:), INTENT(IN)    :: PABS_SW_ROOF ! absorbed SW rad. by roof
 REAL, DIMENSION(:), INTENT(IN)    :: PABS_LW_ROOF ! absorbed LW rad. by roof
 REAL, DIMENSION(:), INTENT(IN)    :: PABS_SW_WALL ! absorbed SW rad. by wall
 REAL, DIMENSION(:), INTENT(IN)    :: PABS_LW_WALL ! absorbed LW rad. by wall
 REAL, DIMENSION(:), INTENT(IN)    :: PABS_SW_ROAD ! absorbed SW rad. by road
 REAL, DIMENSION(:), INTENT(IN)    :: PABS_LW_ROAD ! absorbed LW rad. by road
-REAL, DIMENSION(:), INTENT(IN)    :: PABS_LW_SNOW_ROOF ! abs. LW rad. by snow
-REAL, DIMENSION(:), INTENT(IN)    :: PABS_LW_SNOW_ROAD ! abs. LW rad. by snow
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PAC_ROOF     ! surface conductance
 !                                                 ! for heat transfers
@@ -109,17 +94,14 @@ REAL, DIMENSION(:), INTENT(IN)    :: PAC_ROAD     ! surface conductance
 REAL, DIMENSION(:), INTENT(IN)    :: PAC_ROAD_WAT ! surface conductance
 !                                                 ! for heat transfers
 !                                                 ! inside canyon (for water)
-REAL, DIMENSION(:), INTENT(IN)    :: PAC_TOP      ! aerodynamical conductance
-!                                                 ! between atmosphere and
-!                                                 ! canyon top
 REAL, DIMENSION(:), INTENT(IN)    :: PCD          ! drag coefficient
 REAL, DIMENSION(:), INTENT(IN)    :: PQSAT_ROOF   ! q_sat(Ts)
 REAL, DIMENSION(:), INTENT(IN)    :: PQSAT_ROAD   ! q_sat(Ts)
 REAL, DIMENSION(:), INTENT(IN)    :: PDELT_ROOF   ! water fraction on snow-free
 REAL, DIMENSION(:), INTENT(IN)    :: PDELT_ROAD   ! roof and roads
-REAL, DIMENSION(:), INTENT(IN)    :: PROOF        ! 
-REAL, DIMENSION(:), INTENT(IN)    :: PWALL        ! roof, wall and road
-REAL, DIMENSION(:), INTENT(IN)    :: PROAD        ! fractions of exchange surf.
+REAL, DIMENSION(:), INTENT(IN)    :: PROOF_FRAC   ! roof, wall,
+REAL, DIMENSION(:), INTENT(IN)    :: PWALL_FRAC   ! road, and green area
+REAL, DIMENSION(:), INTENT(IN)    :: PROAD_FRAC   ! fractions
 REAL, DIMENSION(:), INTENT(IN)    :: PTOTS_O_HORS ! total canyon+roof surface
 !                                                 ! over horizontal surface
 REAL, DIMENSION(:), INTENT(IN)    :: PDF_ROOF     ! snow-free    roof fraction
@@ -130,12 +112,12 @@ REAL, DIMENSION(:), INTENT(IN)    :: PDN_ROAD     ! snow-covered road fraction
 REAL, DIMENSION(:), INTENT(OUT)   :: PRN_ROOF     ! net radiation over roof
 REAL, DIMENSION(:), INTENT(OUT)   :: PH_ROOF      ! sensible heat flux over roof
 REAL, DIMENSION(:), INTENT(OUT)   :: PLE_ROOF     ! latent heat flux over roof
-REAL, DIMENSION(:), INTENT(OUT)   :: PLES_ROOF    ! latent heat flux of sublimation over roof
+REAL, DIMENSION(:), INTENT(OUT)   :: PLEW_ROOF    ! latent heat flux of snow-free roof
 REAL, DIMENSION(:), INTENT(OUT)   :: PGFLUX_ROOF  ! flux through the roof
 REAL, DIMENSION(:), INTENT(OUT)   :: PRN_ROAD     ! net radiation over road
 REAL, DIMENSION(:), INTENT(OUT)   :: PH_ROAD      ! sensible heat flux over road
 REAL, DIMENSION(:), INTENT(OUT)   :: PLE_ROAD     ! latent heat flux over road
-REAL, DIMENSION(:), INTENT(OUT)   :: PLES_ROAD    ! latent heat flux of sublimation over road
+REAL, DIMENSION(:), INTENT(OUT)   :: PLEW_ROAD    ! latent heat flux of snow-free road
 REAL, DIMENSION(:), INTENT(OUT)   :: PGFLUX_ROAD  ! flux through the road
 REAL, DIMENSION(:), INTENT(OUT)   :: PRN_WALL     ! net radiation over wall
 REAL, DIMENSION(:), INTENT(OUT)   :: PH_WALL      ! sensible heat flux over wall
@@ -151,11 +133,10 @@ REAL, DIMENSION(:), INTENT(IN)    :: PHSNOW_ROAD  ! sensible heat flux over snow
 REAL, DIMENSION(:), INTENT(IN)    :: PLESNOW_ROAD ! latent heat flux over snow
 REAL, DIMENSION(:), INTENT(IN)    :: PGSNOW_ROAD  ! flux under the snow
 !
-REAL, DIMENSION(:), INTENT(OUT)   :: PRN_TOWN     ! net radiation over town
-REAL, DIMENSION(:), INTENT(OUT)   :: PH_TOWN      ! sensible heat flux over town
-REAL, DIMENSION(:), INTENT(OUT)   :: PLE_TOWN     ! latent heat flux over town
-REAL, DIMENSION(:), INTENT(OUT)   :: PGFLUX_TOWN  ! flux through the ground
-REAL, DIMENSION(:), INTENT(OUT)   :: PEVAP_TOWN   ! evaporation (kg/m2/s)
+REAL, DIMENSION(:), INTENT(OUT)   :: PRN_BLT      ! net radiation over built covers
+REAL, DIMENSION(:), INTENT(OUT)   :: PH_BLT       ! sensible heat flux over built covers
+REAL, DIMENSION(:), INTENT(OUT)   :: PLE_BLT      ! latent heat flux over built covers
+REAL, DIMENSION(:), INTENT(OUT)   :: PGFLUX_BLT   ! flux through the built covers
 REAL, DIMENSION(:), INTENT(OUT)   :: PUSTAR_TOWN  ! friction velocity over town
 REAL, DIMENSION(:), INTENT(IN)    :: PDQS_ROOF    ! storage inside roofs
 REAL, DIMENSION(:), INTENT(IN)    :: PDQS_WALL    ! storage inside walls
@@ -169,6 +150,12 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PQF_BLDWFR   ! 2nd version of Qf
 REAL, DIMENSION(:), INTENT(OUT)   :: PFLX_BLD     ! heat flx from bld to its structure
 REAL, DIMENSION(:), INTENT(OUT)   :: PDQS_TOWN    ! storage inside town materials
 REAL, DIMENSION(:), INTENT(OUT)   :: PQF_TOWN     ! total anthropogenic heat
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PMELT_ROOF   ! snow melting on roof
+REAL, DIMENSION(:), INTENT(IN)    :: PMELT_ROAD   ! snow melting on road
+REAL, DIMENSION(:), INTENT(OUT)   :: PMELT_BLT    ! snow melting for town
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PDQS_SNOW_ROOF ! heat storage in roof snowpack
 !
 !
 END SUBROUTINE URBAN_FLUXES
@@ -184,39 +171,35 @@ END MODULE MODI_URBAN_FLUXES
 !
 !   ##########################################################################
     SUBROUTINE URBAN_FLUXES(                                                  &
-                     PTS_TOWN, PEMIS_TOWN,                                    &
-                     PT_CANYON, PQ_CANYON,                                    &
-                     PT_LOWCAN, PQ_LOWCAN,                                    &
-                     PTS_ROOF,PTS_ROAD,PTS_WALL,                              &
-                     PPEW_A_COEF, PPEW_B_COEF,                                &
-                     PEXNS, PEXNA, PTA, PQA, PRHOA,                           &
-                     PVMOD,                                                   &
-                     PH_TRAFFIC, PLE_TRAFFIC, PH_INDUSTRY, PLE_INDUSTRY,      &
-                     PBLD, PWALL_O_ROAD,                                      &
-                     PEMIS_ROOF,                                              &
-                     PESNOW_ROOF,                                             &
-                     PLW_RAD, PLW_S_TO_R, PLW_S_TO_W, PLW_S_TO_N,             & 
-                     PABS_SW_ROOF, PABS_LW_ROOF, PABS_SW_WALL, PABS_LW_WALL,  &
-                     PABS_SW_ROAD, PABS_LW_ROAD,                              &
-                     PABS_LW_SNOW_ROOF,                                       &
-                     PABS_LW_SNOW_ROAD,                                       &
-                     PAC_ROOF, PAC_ROOF_WAT,                                  &
-                     PAC_WALL, PAC_ROAD, PAC_ROAD_WAT, PAC_TOP, PCD,          &
-                     PQSAT_ROOF, PQSAT_ROAD,                                  &
-                     PDELT_ROOF, PDELT_ROAD,                                  &
-                     PROOF, PWALL, PROAD, PTOTS_O_HORS,                       &
-                     PDF_ROOF, PDN_ROOF, PDF_ROAD, PDN_ROAD,                  &
-                     PRN_ROOF, PH_ROOF, PLE_ROOF, PLES_ROOF, PGFLUX_ROOF,     &
-                     PRN_ROAD, PH_ROAD, PLE_ROAD, PLES_ROAD, PGFLUX_ROAD,     &
-                     PRN_WALL, PH_WALL, PLE_WALL, PGFLUX_WALL,                &
-                     PRNSNOW_ROOF, PHSNOW_ROOF, PLESNOW_ROOF, PGSNOW_ROOF,    &
-                     PRNSNOW_ROAD, PHSNOW_ROAD, PLESNOW_ROAD, PGSNOW_ROAD,    &
-                     PRN_TOWN, PH_TOWN, PLE_TOWN, PGFLUX_TOWN, PEVAP_TOWN,    &
-                     PUSTAR_TOWN, PDQS_WALL, PDQS_ROAD, PDQS_ROOF, PQF_BLD,   &
-                     PQF_BLDWFR, PDQS_TOWN, PQF_TOWN, PQF_WALL, PQF_ROOF,     &
-                     PFLX_BLD_WALL, PFLX_BLD_ROOF, PFLX_BLD                   )
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                      PT_CANYON, PQ_CANYON,                                    &
+                      PT_LOWCAN, PQ_LOWCAN,                                    &
+                      PTS_ROOF,PTS_ROAD,PTS_WALL,                              &
+                      PPEW_A_COEF, PPEW_B_COEF,                                &
+                      PEXNS, PEXNA, PTA, PQA, PRHOA,                           &
+                      PVMOD,                                                   &
+                      PH_TRAFFIC, PLE_TRAFFIC, PH_INDUSTRY, PLE_INDUSTRY,      &
+                      PBLD, PROAD, PWALL_O_HOR,                                &
+                      PEMIS_ROOF,                                              &
+                      PABS_SW_ROOF, PABS_LW_ROOF, PABS_SW_WALL, PABS_LW_WALL,  &
+                      PABS_SW_ROAD, PABS_LW_ROAD,                              &
+                      PAC_ROOF, PAC_ROOF_WAT,                                  &
+                      PAC_WALL, PAC_ROAD, PAC_ROAD_WAT,                        &
+                      PCD,                                                     &
+                      PQSAT_ROOF, PQSAT_ROAD,                                  &
+                      PDELT_ROOF, PDELT_ROAD,                                  &
+                      PROOF_FRAC, PWALL_FRAC, PROAD_FRAC,                      &
+                      PTOTS_O_HORS,                                            &
+                      PDF_ROOF, PDN_ROOF, PDF_ROAD, PDN_ROAD,                  &
+                      PRN_ROOF, PH_ROOF, PLE_ROOF, PLEW_ROOF, PGFLUX_ROOF,     &
+                      PRN_ROAD, PH_ROAD, PLE_ROAD, PLEW_ROAD, PGFLUX_ROAD,     &
+                      PRN_WALL, PH_WALL, PLE_WALL, PGFLUX_WALL,                &
+                      PRNSNOW_ROOF, PHSNOW_ROOF, PLESNOW_ROOF, PGSNOW_ROOF,    &
+                      PRNSNOW_ROAD, PHSNOW_ROAD, PLESNOW_ROAD, PGSNOW_ROAD,    &
+                      PRN_BLT,  PH_BLT,  PLE_BLT,  PGFLUX_BLT,                 &
+                      PUSTAR_TOWN, PDQS_WALL, PDQS_ROAD, PDQS_ROOF, PQF_BLD,   &
+                      PQF_BLDWFR, PDQS_TOWN, PQF_TOWN, PQF_WALL, PQF_ROOF,     &
+                      PFLX_BLD_WALL, PFLX_BLD_ROOF, PFLX_BLD, PMELT_ROOF,      &
+                      PDQS_SNOW_ROOF, PMELT_ROAD, PMELT_BLT                    ) 
 !   ##########################################################################
 !
 !!****  *URBAN_FLUXES* computes fluxes on urbanized surfaces  
@@ -263,19 +246,20 @@ END MODULE MODI_URBAN_FLUXES
 !*       0.     DECLARATIONS
 !               ------------
 !
-USE MODD_CSTS,ONLY : XCPD, XLVTT, XLSTT, XSTEFAN
+USE MODD_CSTS,ONLY : XCPD, XLVTT, XLSTT, XSTEFAN, XLMTT
 !
 USE MODI_URBAN_LW_COEF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
 !
-REAL, DIMENSION(:), INTENT(OUT)   :: PTS_TOWN     ! town surface temperature
-REAL, DIMENSION(:), INTENT(OUT)   :: PEMIS_TOWN   ! town equivalent emissivity
-REAL, DIMENSION(:), INTENT(INOUT) :: PT_CANYON    ! canyon air temperature
-REAL, DIMENSION(:), INTENT(INOUT) :: PQ_CANYON    ! canyon air specific humidity
+REAL, DIMENSION(:), INTENT(IN)    :: PT_CANYON    ! canyon air temperature
+REAL, DIMENSION(:), INTENT(IN)    :: PQ_CANYON    ! canyon air specific humidity
 REAL, DIMENSION(:), INTENT(IN)    :: PT_LOWCAN    ! low canyon air temperature
 REAL, DIMENSION(:), INTENT(IN)    :: PQ_LOWCAN    ! low canyon air specific humidity
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_ROOF     ! roof surface temperature
@@ -302,25 +286,16 @@ REAL, DIMENSION(:), INTENT(IN)    :: PH_INDUSTRY  ! anthropogenic sensible
 REAL, DIMENSION(:), INTENT(IN)    :: PLE_INDUSTRY ! anthropogenic latent
 !                                                 ! heat fluxes due to factories
 REAL, DIMENSION(:), INTENT(IN)    :: PBLD         ! fraction of buildings
-REAL, DIMENSION(:), INTENT(IN)    :: PWALL_O_ROAD ! wall Surf. / road Surf.
+REAL, DIMENSION(:), INTENT(IN)    :: PROAD        ! fraction of roads
+REAL, DIMENSION(:), INTENT(IN)    :: PWALL_O_HOR  ! wall Surf. / (bld+road+green) Surf.
 REAL, DIMENSION(:), INTENT(IN)    :: PEMIS_ROOF   ! roof emissivity
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PESNOW_ROOF  !snow  roof emissivity
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PLW_RAD      ! incoming longwave rad.
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PLW_S_TO_R   ! contribution of LW
-REAL, DIMENSION(:), INTENT(IN)    :: PLW_S_TO_W   ! from sky to Road,
-REAL, DIMENSION(:), INTENT(IN)    :: PLW_S_TO_N   ! walls, and road snow
-!
+! 
 REAL, DIMENSION(:), INTENT(IN)    :: PABS_SW_ROOF ! absorbed SW rad. by roof
 REAL, DIMENSION(:), INTENT(IN)    :: PABS_LW_ROOF ! absorbed LW rad. by roof
 REAL, DIMENSION(:), INTENT(IN)    :: PABS_SW_WALL ! absorbed SW rad. by wall
 REAL, DIMENSION(:), INTENT(IN)    :: PABS_LW_WALL ! absorbed LW rad. by wall
 REAL, DIMENSION(:), INTENT(IN)    :: PABS_SW_ROAD ! absorbed SW rad. by road
 REAL, DIMENSION(:), INTENT(IN)    :: PABS_LW_ROAD ! absorbed LW rad. by road
-REAL, DIMENSION(:), INTENT(IN)    :: PABS_LW_SNOW_ROOF ! abs. LW rad. by snow
-REAL, DIMENSION(:), INTENT(IN)    :: PABS_LW_SNOW_ROAD ! abs. LW rad. by snow
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PAC_ROOF     ! surface conductance
 !                                                 ! for heat transfers
@@ -337,17 +312,14 @@ REAL, DIMENSION(:), INTENT(IN)    :: PAC_ROAD     ! surface conductance
 REAL, DIMENSION(:), INTENT(IN)    :: PAC_ROAD_WAT ! surface conductance
 !                                                 ! for heat transfers
 !                                                 ! inside canyon (for water)
-REAL, DIMENSION(:), INTENT(IN)    :: PAC_TOP      ! aerodynamical conductance
-!                                                 ! between atmosphere and
-!                                                 ! canyon top
 REAL, DIMENSION(:), INTENT(IN)    :: PCD          ! drag coefficient
 REAL, DIMENSION(:), INTENT(IN)    :: PQSAT_ROOF   ! q_sat(Ts)
 REAL, DIMENSION(:), INTENT(IN)    :: PQSAT_ROAD   ! q_sat(Ts)
 REAL, DIMENSION(:), INTENT(IN)    :: PDELT_ROOF   ! water fraction on snow-free
 REAL, DIMENSION(:), INTENT(IN)    :: PDELT_ROAD   ! roof and roads
-REAL, DIMENSION(:), INTENT(IN)    :: PROOF        ! 
-REAL, DIMENSION(:), INTENT(IN)    :: PWALL        ! roof, wall and road
-REAL, DIMENSION(:), INTENT(IN)    :: PROAD        ! fractions of exchange surf.
+REAL, DIMENSION(:), INTENT(IN)    :: PROOF_FRAC   ! roof, wall,
+REAL, DIMENSION(:), INTENT(IN)    :: PWALL_FRAC   ! road, and green area
+REAL, DIMENSION(:), INTENT(IN)    :: PROAD_FRAC   ! fractions
 REAL, DIMENSION(:), INTENT(IN)    :: PTOTS_O_HORS ! total canyon+roof surface
 !                                                 ! over horizontal surface
 REAL, DIMENSION(:), INTENT(IN)    :: PDF_ROOF     ! snow-free    roof fraction
@@ -358,12 +330,12 @@ REAL, DIMENSION(:), INTENT(IN)    :: PDN_ROAD     ! snow-covered road fraction
 REAL, DIMENSION(:), INTENT(OUT)   :: PRN_ROOF     ! net radiation over roof
 REAL, DIMENSION(:), INTENT(OUT)   :: PH_ROOF      ! sensible heat flux over roof
 REAL, DIMENSION(:), INTENT(OUT)   :: PLE_ROOF     ! latent heat flux over roof
-REAL, DIMENSION(:), INTENT(OUT)   :: PLES_ROOF    ! latent heat flux of sublimation over roof
+REAL, DIMENSION(:), INTENT(OUT)   :: PLEW_ROOF    ! latent heat flux over snow-free roof
 REAL, DIMENSION(:), INTENT(OUT)   :: PGFLUX_ROOF  ! flux through the roof
 REAL, DIMENSION(:), INTENT(OUT)   :: PRN_ROAD     ! net radiation over road
 REAL, DIMENSION(:), INTENT(OUT)   :: PH_ROAD      ! sensible heat flux over road
 REAL, DIMENSION(:), INTENT(OUT)   :: PLE_ROAD     ! latent heat flux over road
-REAL, DIMENSION(:), INTENT(OUT)   :: PLES_ROAD    ! latent heat flux of sublimation over road
+REAL, DIMENSION(:), INTENT(OUT)   :: PLEW_ROAD    ! latent heat flux of snow-free road
 REAL, DIMENSION(:), INTENT(OUT)   :: PGFLUX_ROAD  ! flux through the road
 REAL, DIMENSION(:), INTENT(OUT)   :: PRN_WALL     ! net radiation over wall
 REAL, DIMENSION(:), INTENT(OUT)   :: PH_WALL      ! sensible heat flux over wall
@@ -379,11 +351,10 @@ REAL, DIMENSION(:), INTENT(IN)    :: PHSNOW_ROAD  ! sensible heat flux over snow
 REAL, DIMENSION(:), INTENT(IN)    :: PLESNOW_ROAD ! latent heat flux over snow
 REAL, DIMENSION(:), INTENT(IN)    :: PGSNOW_ROAD  ! flux under the snow
 !
-REAL, DIMENSION(:), INTENT(OUT)   :: PRN_TOWN     ! net radiation over town
-REAL, DIMENSION(:), INTENT(OUT)   :: PH_TOWN      ! sensible heat flux over town
-REAL, DIMENSION(:), INTENT(OUT)   :: PLE_TOWN     ! latent heat flux over town
-REAL, DIMENSION(:), INTENT(OUT)   :: PGFLUX_TOWN  ! flux through the ground
-REAL, DIMENSION(:), INTENT(OUT)   :: PEVAP_TOWN   ! evaporation (kg/m2/s)
+REAL, DIMENSION(:), INTENT(OUT)   :: PRN_BLT      ! net radiation over built covers
+REAL, DIMENSION(:), INTENT(OUT)   :: PH_BLT       ! sensible heat flux over built covers
+REAL, DIMENSION(:), INTENT(OUT)   :: PLE_BLT      ! latent heat flux over built covers
+REAL, DIMENSION(:), INTENT(OUT)   :: PGFLUX_BLT   ! flux through the built covers
 REAL, DIMENSION(:), INTENT(OUT)   :: PUSTAR_TOWN  ! friction velocity over town
 REAL, DIMENSION(:), INTENT(IN)    :: PDQS_ROOF    ! storage inside roofs
 REAL, DIMENSION(:), INTENT(IN)    :: PDQS_WALL    ! storage inside walls
@@ -398,35 +369,49 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PFLX_BLD     ! heat flx from bld to its str
 REAL, DIMENSION(:), INTENT(OUT)   :: PDQS_TOWN    ! storage inside town materials
 REAL, DIMENSION(:), INTENT(OUT)   :: PQF_TOWN     ! total anthropogenic heat
 !
+REAL, DIMENSION(:), INTENT(IN)    :: PMELT_ROOF   ! snow melting on roof
+REAL, DIMENSION(:), INTENT(IN)    :: PMELT_ROAD   ! snow melting on road
+REAL, DIMENSION(:), INTENT(OUT)   :: PMELT_BLT    ! snow melting for town
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PDQS_SNOW_ROOF ! heat storage in roof snowpack
+!
 !*      0.2    declarations of local variables
 !
-REAL, DIMENSION(SIZE(PLW_RAD))    :: ZLW_UP ! upwards radiations
-
+! local variables for built area seb
+!
+REAL, DIMENSION(SIZE(PTA))  :: ZTOTS_O_BLT
+REAL, DIMENSION(SIZE(PTA))  :: ZROOF_BLT
+REAL, DIMENSION(SIZE(PTA))  :: ZROAD_BLT
+REAL, DIMENSION(SIZE(PTA))  :: ZWALL_BLT
+!
+REAL, DIMENSION(SIZE(PTA))  :: ZH_ROOF_SNOWFREE
+REAL, DIMENSION(SIZE(PTA))  :: ZRN_ROOF_SNOWFREE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
 !-------------------------------------------------------------------------------
 !
-!*      8.     Fluxes at snow-free roofs
+!*      1.     Fluxes at snow-free roofs
 !              -------------------------
 !
 !                                            net radiation
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('URBAN_FLUXES',0,ZHOOK_HANDLE)
-PRN_ROOF(:) = PABS_SW_ROOF(:) + PABS_LW_ROOF(:)
+IF (LHOOK) CALL DR_HOOK('MODI_URBAN_FLUXES:URBAN_FLUXES',0,ZHOOK_HANDLE)
+ZRN_ROOF_SNOWFREE(:) = PABS_SW_ROOF(:) + PABS_LW_ROOF(:)
 !
 !                                            sensible heat flux
 !
-PH_ROOF(:) =(PTS_ROOF(:) - PTA(:) * PEXNS(:) / PEXNA(:)) &
-             * PAC_ROOF(:) * PRHOA(:) * XCPD / PEXNS(:)
+ZH_ROOF_SNOWFREE(:) =(PTS_ROOF(:) - PTA(:) * PEXNS(:) / PEXNA(:)) &
+                       * PAC_ROOF(:) * PRHOA(:) * XCPD / PEXNS(:) 
 !
 !                                            latent heat of evaporation from
-!                                            the ground
+!                                            the roof
 !
-PLE_ROOF(:) =(PQSAT_ROOF(:) - PQA(:))                     &
-              * PAC_ROOF_WAT(:) * PDELT_ROOF(:) * XLVTT * PRHOA(:)
+PLEW_ROOF(:) =(PQSAT_ROOF(:) - PQA(:))                     &
+              * PAC_ROOF_WAT(:) * PDELT_ROOF(:) * XLVTT * PRHOA(:) 
 !
 !-------------------------------------------------------------------------------
 !
-!*      9.     Fluxes at snow-free roads
+!*      2.     Fluxes at snow-free roads
 !              -------------------------
 !
 !                                            net radiation
@@ -435,19 +420,18 @@ PRN_ROAD(:) = PABS_SW_ROAD(:) + PABS_LW_ROAD(:)
 !
 !                                            sensible heat flux
 !
-PH_ROAD(:) =  (PTS_ROAD(:) - PT_LOWCAN(:) * PEXNS(:) / PEXNA(:))               &
-               * PAC_ROAD(:)  * XCPD * PRHOA(:) / PEXNS(:)
+PH_ROAD(:) =  (PTS_ROAD(:) - PT_LOWCAN(:) * PEXNS(:) / PEXNA(:))     &
+                * PAC_ROAD(:)  * XCPD * PRHOA(:) / PEXNS(:) 
 !
 !                                            latent heat of evaporation from
-!                                            the ground
+!                                            the road
 !
-PLE_ROAD(:) = ( PQSAT_ROAD(:) - PQ_LOWCAN(:) )                   &
-              *   PAC_ROAD_WAT(:) * PDELT_ROAD(:) * XLVTT * PRHOA(:)
-!
+PLEW_ROAD(:) = ( PQSAT_ROAD(:) - PQ_LOWCAN(:) )                   &
+              *   PAC_ROAD_WAT(:) * PDELT_ROAD(:) * XLVTT * PRHOA(:) 
 !
 !-------------------------------------------------------------------------------
 !
-!*     10.     Fluxes at walls
+!*      3.     Fluxes at walls
 !              ---------------
 !
 !                                            net radiation
@@ -456,8 +440,8 @@ PRN_WALL(:) = PABS_SW_WALL(:) + PABS_LW_WALL(:)
 !
 !                                            sensible heat flux
 !
-PH_WALL(:) =  (PTS_WALL(:) - PT_CANYON(:) * PEXNS(:) / PEXNA(:))              &
-               * PAC_WALL(:) * XCPD * PRHOA(:) / PEXNS(:)
+PH_WALL(:) =  (PTS_WALL(:) - PT_CANYON(:) * PEXNS(:) / PEXNA(:))     &
+                * PAC_WALL(:) * XCPD * PRHOA(:) / PEXNS(:) 
 !
 !                                            latent heat of evaporation from
 !                                            the ground
@@ -470,17 +454,17 @@ PGFLUX_WALL(:) = PRN_WALL(:) - PH_WALL(:) - PLE_WALL(:)
 !
 !-------------------------------------------------------------------------------
 !
-!*     12.     Snow-free and snow-covered surfaces averaging
+!*      4.     Snow-free and snow-covered surfaces averaging
 !              ---------------------------------------------
 !
-!*     12.1    roads
+!*      4.1    Roads
 !              -----
 !
 !                                            heat flux into the ground
 !
 !
-PGFLUX_ROAD (:) =  PDF_ROAD(:) * (PRN_ROAD(:) - PH_ROAD (:) - PLE_ROAD(:) ) &
-                 + PDN_ROAD(:) *  PGSNOW_ROAD(:)
+PGFLUX_ROAD (:) =  PDF_ROAD(:) * (PRN_ROAD(:) - PH_ROAD (:) - PLEW_ROAD(:) ) &
+                  + PDN_ROAD(:) *  PGSNOW_ROAD(:) 
 !
 !
 !                                            net radiation
@@ -491,154 +475,110 @@ PRN_ROAD(:) = PRN_ROAD(:) * PDF_ROAD(:) + PRNSNOW_ROAD(:) * PDN_ROAD(:)
 !
 PH_ROAD (:) = PH_ROAD (:) * PDF_ROAD(:) + PHSNOW_ROAD(:)  * PDN_ROAD(:)
 !
-!                                            latent heat of evaporation from
-!                                            the ground
+!                                            total latent heat of evaporation from
+!                                            the road (snow free + snow)
 !
-PLE_ROAD (:) = PLE_ROAD    (:) * PDF_ROAD(:)
-PLES_ROAD(:) = PLESNOW_ROAD(:) * PDN_ROAD(:)
+PLE_ROAD (:) = PLEW_ROAD    (:) * PDF_ROAD(:) +  PLESNOW_ROAD(:) * PDN_ROAD(:)
 !
-!*     12.2    roofs
+!*      4.2    Roofs
 !              -----
 !
 !                                            heat flux into the ground
 !
 !
-PGFLUX_ROOF (:) =  PDF_ROOF(:) * (PRN_ROOF(:) - PH_ROOF (:) - PLE_ROOF(:) ) &
-                 + PDN_ROOF(:) *  PGSNOW_ROOF(:)
+PGFLUX_ROOF (:) =  PDF_ROOF(:) * (ZRN_ROOF_SNOWFREE(:) - ZH_ROOF_SNOWFREE (:) - PLEW_ROOF(:) ) &
+                  + PDN_ROOF(:) *  PGSNOW_ROOF(:) 
 !
 !
 !                                            net radiation
 !
-PRN_ROOF(:) = PRN_ROOF(:) * PDF_ROOF(:) + PRNSNOW_ROOF(:) * PDN_ROOF(:)
+PRN_ROOF(:) = ZRN_ROOF_SNOWFREE(:) * PDF_ROOF(:) + PRNSNOW_ROOF(:) * PDN_ROOF(:)
 !
 !                                            sensible heat flux
 !
-PH_ROOF (:) = PH_ROOF (:) * PDF_ROOF(:) + PHSNOW_ROOF(:)  * PDN_ROOF(:)
+PH_ROOF (:) = ZH_ROOF_SNOWFREE (:) * PDF_ROOF(:) + PHSNOW_ROOF(:)  * PDN_ROOF(:)
 !
-!                                            latent heat of evaporation from
-!                                            the ground
+!                                            total latent heat of evaporation from
+!                                            the roof (snow free + snow)
 !
-PLE_ROOF (:) = PLE_ROOF    (:) * PDF_ROOF(:) 
-PLES_ROOF(:) = PLESNOW_ROOF(:) * PDN_ROOF(:)
+PLE_ROOF (:) = PLEW_ROOF   (:) * PDF_ROOF(:)  + PLESNOW_ROOF(:) * PDN_ROOF(:)
 !
 !-------------------------------------------------------------------------------
 !
-!*     13.     Momentum fluxes
+!*      5.     Momentum fluxes
 !              ---------------
-!
-!
-!PUSTAR_TOWN(:) = SQRT( PCD(:) * PVMOD(:)**2 )
 !
 PUSTAR_TOWN(:) = SQRT(  (PCD(:)*PVMOD(:)*PPEW_B_COEF(:))/                 &
-                        (1.0-PRHOA(:)*PCD(:)*PVMOD(:)*PPEW_A_COEF(:))     )
+                         (1.0-PRHOA(:)*PCD(:)*PVMOD(:)*PPEW_A_COEF(:))     ) 
+!
 !-------------------------------------------------------------------------------
 !
-!*     14.     Averaged fluxes
+!*      6.     Averaged fluxes
 !              ---------------
 !
-PRN_TOWN(:)= PROOF(:) * PRN_ROOF    (:) * PTOTS_O_HORS(:)  &
-           + PROAD(:) * PRN_ROAD    (:) * PTOTS_O_HORS(:)  &
-           + PWALL(:) * PRN_WALL    (:) * PTOTS_O_HORS(:)
+!*      6.1    Built fraction
+!              --------------
 !
-PH_TOWN (:)= PROOF(:) * PH_ROOF    (:) * PTOTS_O_HORS(:)  &
-           + PROAD(:) * PH_ROAD    (:) * PTOTS_O_HORS(:)  &
-           + PWALL(:) * PH_WALL    (:) * PTOTS_O_HORS(:)  &
-           + PH_TRAFFIC(:)                                &
-           + PH_INDUSTRY(:)
 !
-PLE_TOWN(:)= PROOF(:) * (PLE_ROOF(:)+PLESNOW_ROOF(:)) * PTOTS_O_HORS(:) &
-           + PROAD(:) * (PLE_ROAD(:)+PLESNOW_ROAD(:)) * PTOTS_O_HORS(:) &
-           + PWALL(:) *  PLE_WALL(:)                  * PTOTS_O_HORS(:) &
-           + PLE_TRAFFIC(:)                                             &
-           + PLE_INDUSTRY(:)
+WHERE (PBLD(:) .GT. 0. .OR. PROAD(:) .GT. 0.)
+ ZTOTS_O_BLT(:) = PWALL_O_HOR (:) / (PBLD(:)+PROAD(:)) + 1.
+ ZROOF_BLT(:)   = PBLD        (:) / (PBLD(:)+PROAD(:)) / ZTOTS_O_BLT(:)
+ ZROAD_BLT(:)   = PROAD       (:) / (PBLD(:)+PROAD(:)) / ZTOTS_O_BLT(:)
+ ZWALL_BLT(:)   = PWALL_O_HOR (:) / (PBLD(:)+PROAD(:)) / ZTOTS_O_BLT(:)
+ELSEWHERE
+ ZTOTS_O_BLT(:) = 0.
+ ZROOF_BLT(:)   = 0.
+ ZROAD_BLT(:)   = 0.
+ ZWALL_BLT(:)   = 0.
+ENDWHERE
 !
-PGFLUX_TOWN(:)= PROOF(:) * PGFLUX_ROOF(:) * PTOTS_O_HORS(:) &
-              + PROAD(:) * PGFLUX_ROAD(:) * PTOTS_O_HORS(:) &
-              + PWALL(:) * PGFLUX_WALL(:) * PTOTS_O_HORS(:)
+PRN_BLT (:)    =  ZROOF_BLT  (:) * PRN_ROOF    (:) * ZTOTS_O_BLT (:)  &
+                +  ZROAD_BLT  (:) * PRN_ROAD    (:) * ZTOTS_O_BLT (:)  &
+                +  ZWALL_BLT  (:) * PRN_WALL    (:) * ZTOTS_O_BLT (:) 
 !
-PDQS_TOWN(:)= PROOF(:) * PDQS_ROOF(:) * PTOTS_O_HORS(:) &
-            + PROAD(:) * PDQS_ROAD(:) * PTOTS_O_HORS(:) &
-            + PWALL(:) * PDQS_WALL(:) * PTOTS_O_HORS(:)
+PH_BLT  (:)    =  ZROOF_BLT  (:) * PH_ROOF    (:) * ZTOTS_O_BLT (:)   &
+                +  ZROAD_BLT  (:) * PH_ROAD    (:) * ZTOTS_O_BLT (:)   &
+                +  ZWALL_BLT  (:) * PH_WALL    (:) * ZTOTS_O_BLT (:)   &
+                +  PH_TRAFFIC(:)                                       &
+                +  PH_INDUSTRY(:) 
 !
-PQF_BLD(:)= PROOF(:) * ( PH_ROOF(:)+PLE_ROOF(:)+PDQS_ROOF(:)-PRN_ROOF(:) ) &
-          * PTOTS_O_HORS(:)                                                &
-          + PWALL(:) * ( PH_WALL(:)+PLE_WALL(:)+PDQS_WALL(:)-PRN_WALL(:) ) &
-          * PTOTS_O_HORS(:)
-!          
-PQF_BLDWFR(:)=(PROOF(:)*PQF_ROOF(:)+PWALL(:)*PQF_WALL(:))*PTOTS_O_HORS(:)
+PLE_BLT (:)    =  ZROOF_BLT  (:) * PLE_ROOF (:) * ZTOTS_O_BLT (:) &
+                +  ZROAD_BLT  (:) * PLE_ROAD (:) * ZTOTS_O_BLT (:) &
+                +  ZWALL_BLT  (:) * PLE_WALL (:) * ZTOTS_O_BLT (:) &
+                +  PLE_TRAFFIC(:)                                  &
+                +  PLE_INDUSTRY(:) 
+!
+PGFLUX_BLT (:) =  ZROOF_BLT  (:) * PGFLUX_ROOF (:) * ZTOTS_O_BLT (:)  &
+                +  ZROAD_BLT  (:) * PGFLUX_ROAD (:) * ZTOTS_O_BLT (:)  &
+                +  ZWALL_BLT  (:) * PGFLUX_WALL (:) * ZTOTS_O_BLT (:) 
+!
+PMELT_BLT (:) = PROOF_FRAC(:) * PMELT_ROOF(:) * PDN_ROOF(:) * PTOTS_O_HORS(:) &
+               + PROAD_FRAC(:) * PMELT_ROAD(:) * PDN_ROAD(:) * PTOTS_O_HORS(:) 
+!
+PDQS_TOWN(:)  = PROOF_FRAC (:) * PDQS_ROOF (:) * PTOTS_O_HORS(:)                    &
+               + PROAD_FRAC (:) * PDQS_ROAD (:) * PTOTS_O_HORS(:)                    &
+               + PWALL_FRAC (:) * PDQS_WALL (:) * PTOTS_O_HORS(:) 
+!
+!PQF_BLD(:)    = PROOF_FRAC(:) * ( PH_ROOF(:)+PLE_ROOF(:)+PDQS_ROOF(:)-PRN_ROOF(:) ) &
+!              * PTOTS_O_HORS(:)                                                     &
+!              + PWALL_FRAC(:) * ( PH_WALL(:)+PLE_WALL(:)+PDQS_WALL(:)-PRN_WALL(:) ) &
+!              * PTOTS_O_HORS(:)
+!
+PQF_BLD(:)= PROOF_FRAC(:) * PTOTS_O_HORS(:)                                                        &
+             * ( (ZH_ROOF_SNOWFREE(:)+PLEW_ROOF(:)+PDQS_ROOF(:)-ZRN_ROOF_SNOWFREE(:))*PDF_ROOF(:)   &
+               + (PDQS_ROOF(:)-PGSNOW_ROOF(:))*PDN_ROOF(:) )                                        &
+           + PWALL_FRAC(:) * PTOTS_O_HORS(:)                                                        &
+             * (PH_WALL(:)+PLE_WALL(:)+PDQS_WALL(:)-PRN_WALL(:)) 
+!
+PQF_BLDWFR(:)=(PROOF_FRAC(:)*PQF_ROOF(:)+PWALL_FRAC(:)*PQF_WALL(:))*PTOTS_O_HORS(:)
 !
 PQF_TOWN(:)=PQF_BLD(:)+PH_TRAFFIC(:)+PH_INDUSTRY(:)
 !
-PFLX_BLD(:)=(PROOF(:)*PFLX_BLD_ROOF(:)+ &
-                       PWALL(:)*PFLX_BLD_WALL(:))*PTOTS_O_HORS(:)              
+PFLX_BLD(:)=(PROOF_FRAC(:)*PFLX_BLD_ROOF(:)+ &
+              PWALL_FRAC(:)*PFLX_BLD_WALL(:))*PTOTS_O_HORS(:)               
+IF (LHOOK) CALL DR_HOOK('MODI_URBAN_FLUXES:URBAN_FLUXES',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-!*     15.     Infra-red Radiative properties
-!              ------------------------------
 !
-ZLW_UP(:) = PLW_RAD(:)                                  &
-          - ( PROOF(:)*PDF_ROOF(:)*PABS_LW_ROOF     (:) &
-             +PROOF(:)*PDN_ROOF(:)*PABS_LW_SNOW_ROOF(:) &
-             +PROAD(:)*PDF_ROAD(:)*PABS_LW_ROAD     (:) &
-             +PROAD(:)*PDN_ROAD(:)*PABS_LW_SNOW_ROAD(:) &
-             +PWALL(:)            *PABS_LW_WALL     (:) &
-            )*PTOTS_O_HORS(:)
-!
-!
-!* town emissivity
-!
-PEMIS_TOWN(:) =   PBLD(:)     *PDF_ROOF(:)*PEMIS_ROOF(:)                            &
-                + PBLD(:)     *PDN_ROOF(:)*PESNOW_ROOF(:)                           &
-                + (1.-PBLD(:))*PDF_ROAD(:)                           *PLW_S_TO_R(:) &
-                + (1.-PBLD(:))*PDN_ROAD(:)                           *PLW_S_TO_N(:) &
-                +              PWALL(:)*PTOTS_O_HORS(:)              *PLW_S_TO_W(:)
-!
-!
-!* town radiative surface temperature
-!
-PTS_TOWN(:)   = ((ZLW_UP(:) - PLW_RAD(:)*(1.-PEMIS_TOWN(:))) /PEMIS_TOWN(:)/XSTEFAN)**0.25
-!
-!-------------------------------------------------------------------------------
-!
-!*     16.     Averaged evaporative flux (kg/m2/s)
-!              -----------------------------------
-PEVAP_TOWN(:) = PROOF(:) * ((PLE_ROOF(:)/XLVTT)+(PLESNOW_ROOF(:)/XLSTT)) * PTOTS_O_HORS(:) &
-              + PROAD(:) * ((PLE_ROAD(:)/XLVTT)+(PLESNOW_ROAD(:)/XLSTT)) * PTOTS_O_HORS(:) &
-              + PWALL(:) *  (PLE_WALL(:)/XLVTT)                          * PTOTS_O_HORS(:) &
-              + (PLE_TRAFFIC(:) /XLVTT)                                                    &
-              + (PLE_INDUSTRY(:)/XLVTT)
-!
-!-------------------------------------------------------------------------------
-!
-!*     17.    Air canyon temperature at time t+dt
-!             -----------------------------------
-!
-PT_CANYON(:) = (  PTS_ROAD   (:)   * PAC_ROAD(:) * PDF_ROAD(:)        &
-                + PTS_WALL   (:)   * PAC_WALL(:) * PWALL_O_ROAD(:)    &
-                + PTA        (:)   * PAC_TOP (:)                      &
-                + PH_TRAFFIC (:)   / (1.-PBLD(:)) / PRHOA(:) / XCPD   &
-                + PHSNOW_ROAD(:)   * PDN_ROAD(:)  / PRHOA(:) / XCPD  )&
-             / (                     PAC_ROAD(:) * PDF_ROAD(:)        &
-                +                    PAC_WALL(:) * PWALL_O_ROAD(:)    &
-                +                    PAC_TOP (:)                     )
-!
-!-------------------------------------------------------------------------------
-!
-!*     18.     canyon air specific humidity
-!              ----------------------------
-!
-PQ_CANYON(:) = (  PQSAT_ROAD     (:) * PAC_ROAD_WAT(:) * PDF_ROAD(:) &
-                                                  * PDELT_ROAD(:)    &
-                + PQA            (:) * PAC_TOP(:)                    &
-                + PLE_TRAFFIC (:) / (1.-PBLD(:)) / PRHOA(:) / XLVTT  &
-                + PLESNOW_ROAD(:) * PDN_ROAD(:)  / PRHOA(:) / XLVTT )&
-             / (                       PAC_ROAD_WAT(:) * PDF_ROAD(:) &
-                                                  * PDELT_ROAD(:)    &
-                +                      PAC_TOP(:)                   )
-
-!
-!-------------------------------------------------------------------------------
-!
-IF (LHOOK) CALL DR_HOOK('URBAN_FLUXES',1,ZHOOK_HANDLE)
 END SUBROUTINE URBAN_FLUXES

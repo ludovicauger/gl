@@ -24,7 +24,7 @@ USE YOMGEM   , ONLY : RSTRET
 
 !**   Interface.
 !     ----------
-!        *CALL* *SPC2(CDCONF,KM)
+!        *CALL* *SPC2(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -45,38 +45,16 @@ USE YOMGEM   , ONLY : RSTRET
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-11-24
 
 !     Modifications.
 !     --------------
-!        Original : 87-11-24
-!        =91-08-05= F.Rabier u,v formulation
-!        =91-08-07= P.Courtier cleaning and optimisation
-!        Modified DEC 1992 by K. YESSAD: decentering factor in semi-lag scheme.
-!        Modified 93-04-15 L.labbe - NCONF=821 : 2D model
-!        Modified JAN 1994 by K. YESSAD: semi-implicit computations
-!           with not reduced divergence + new formulation of variable
-!           mesh horizontal diffusion + multitasking on m instead of n.
-!        K. YESSAD (APRIL 1994): Unified horizontal diffusion scheme.
-!        Modified 94-08-31 M.Tolstykh: modified decentering in semi-Lag scheme
-!        K. YESSAD (MARCH 1995):
-!            - Optimisation of semi-implicit scheme if variable decentering
-!              and remove of IMSL routines.
-!            - Real/imag parts stored in conventional order in work arrays
-!              as it is already made in SPC.
-!            - Use new array NSE0 (of YOMLAP) to define IS0.
-!        Modified 95-06-06 L.Isaksen: Reordering of spectral arrays
-!        K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
-!        Modified OCT 1996 by K. YESSAD: removal of variable uncentering.
-!        M. TOLSTYKH (OCT 1996): Fourier space horizontal diffusion.
-!        Modified 97-05-21 by C. Temperton: LIMPF option added
-!        Modified 98-01-19 by L. Isaksen: bugfix
-!        J.PADILLA-BARBOSA 2001-03-12 numerical component of Fourier
-!                                     Horizontal Diffusion removed.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.Yessad (Dec 2003): cleaning in horizontal diffusion
-!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
-
+!      J.PADILLA-BARBOSA 2001-03-12 numerical component of Fourier
+!                                   Horizontal Diffusion removed.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.Yessad (Dec 2003): cleaning in horizontal diffusion
+!      K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

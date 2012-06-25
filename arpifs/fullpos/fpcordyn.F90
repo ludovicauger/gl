@@ -51,19 +51,16 @@ USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 98-09-02 from FPINTDYN
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 98-09-02 from FPINTDYN
-!    R. El Khatib : 99-10-25 More flexibility for Ps/Log(Ps), LFPRH100
-!    R. El Khatib : 99-12-02 Control of O3
-!    R. El Khatib : 00-08-18 derived types
-!    R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!    R. El Khatib : 04-09-29 Fix on o3
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 04-09-29 Fix on o3
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

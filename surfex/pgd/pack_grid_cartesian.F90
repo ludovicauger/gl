@@ -1,7 +1,5 @@
 !     ##############################################################
       SUBROUTINE PACK_GRID_CARTESIAN(KMASK_SIZE,KMASK,KGRID_PAR1,PGRID_PAR1,KGRID_PAR2,OPACK,PGRID_PAR2)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PACK_GRID_CARTESIAN* packs the grid definition vector
@@ -32,6 +30,9 @@
 !
 USE MODI_PACK_SAME_RANK
 USE MODE_GRIDTYPE_CARTESIAN
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -64,12 +65,12 @@ REAL, DIMENSION(:), ALLOCATABLE   :: ZDY2     ! Y grid mesh size
 
 INTEGER                           :: IL1        ! number of points of input grid
 REAL, DIMENSION(:), POINTER       :: ZGRID_PAR2 ! parameters of output grid
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
 !*    2.     Computes grid parameters
 !            ------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PACK_GRID_CARTESIAN',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_CARTESIAN(PGRID_PAR1,KL=IL1)
 !
@@ -79,8 +80,8 @@ ALLOCATE(ZDX1(IL1))
 ALLOCATE(ZDY1(IL1))
 !
 CALL GET_GRIDTYPE_CARTESIAN(PGRID_PAR1,ZLAT0,ZLON0,           &
-                            IIMAX,IJMAX,                      &
-                            ZX1,ZY1,ZDX1,ZDY1                 )
+                             IIMAX,IJMAX,                      &
+                             ZX1,ZY1,ZDX1,ZDY1                 ) 
 !
 ALLOCATE(ZX2 (KMASK_SIZE))
 ALLOCATE(ZY2 (KMASK_SIZE))
@@ -98,8 +99,8 @@ DEALLOCATE(ZDX1)
 DEALLOCATE(ZDY1)
 !
 CALL PUT_GRIDTYPE_CARTESIAN(ZGRID_PAR2,ZLAT0,ZLON0,           &
-                            IIMAX,IJMAX,                      &
-                            ZX2,ZY2,ZDX2,ZDY2                 )
+                             IIMAX,IJMAX,                      &
+                             ZX2,ZY2,ZDX2,ZDY2                 ) 
 !
 IF (OPACK) THEN
   PGRID_PAR2(:) = ZGRID_PAR2(:)
@@ -112,7 +113,7 @@ DEALLOCATE(ZX2 )
 DEALLOCATE(ZY2 )
 DEALLOCATE(ZDX2)
 DEALLOCATE(ZDY2)
+IF (LHOOK) CALL DR_HOOK('PACK_GRID_CARTESIAN',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PACK_GRID_CARTESIAN',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_GRID_CARTESIAN

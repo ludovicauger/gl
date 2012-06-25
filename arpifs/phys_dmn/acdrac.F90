@@ -74,10 +74,6 @@ SUBROUTINE ACDRAC ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! -   ARGUMENTS IMPLICITES.
 !     ---------------------
 
-! COMMON/YOMCST /
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY2/
-
 !-----------------------------------------------------------------------
 
 !     Externes.
@@ -88,16 +84,14 @@ SUBROUTINE ACDRAC ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Auteur.
 !     -------
-!        93-01, D. Cariolle
+!      93-01, D. Cariolle
 
 !     Modifications.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
-!   2003-04-20, M. Bellus: new pseudo-historical arrays PSCCH and
-!        PBCCH (previously contained in PNEBH), cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      2003-04-20, M. Bellus: new pseudo-historical arrays PSCCH and
+!         PBCCH (previously contained in PNEBH), cleaning
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

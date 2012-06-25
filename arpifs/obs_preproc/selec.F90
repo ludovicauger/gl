@@ -35,9 +35,6 @@ SUBROUTINE SELEC
 
 !**   MODIFICATIONS
 !     -------------
-!     Per Unden       1997-10-23 : Use all non-duplicated levels
-!     Heikki Jarvinen 1998-08-20 : Bugfix for using significant levels
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -59,7 +56,6 @@ USE YOMVNMB  , ONLY : NVNUMB
 USE YOMDB
 
 IMPLICIT NONE
-
 
 INTEGER(KIND=JPIM) :: IFLAGS(5)
 

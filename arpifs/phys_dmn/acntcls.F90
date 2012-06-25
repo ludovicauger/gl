@@ -102,11 +102,6 @@ SUBROUTINE ACNTCLS ( KIDIA,KFDIA,KLON,KLEV,&
 ! -   ARGUMENTS IMPLICITES.
 !     ---------------------
 
-! COMMON/YOMPHY /
-! COMMON/YOMCST /
-! COMMON/YOMPHY0/
-! COMMON/FCTTRM /
-
 !-----------------------------------------------------------------------
 
 !     Externes.
@@ -117,15 +112,13 @@ SUBROUTINE ACNTCLS ( KIDIA,KFDIA,KLON,KLEV,&
 
 !     Auteur.
 !     -------
-!        92-05, J.F. Geleyn.
+!      92-05, J.F. Geleyn.
 
 !     Modifications.
 !     --------------
-!        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
-!        98-08, Pressure at HTQ                      - V. Lorant   
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      2008-11, C.Payan, Neutral Wind.
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !      2009-09, Correction of acntcls under LZ0HSREL - J.F. Gueremy
 !-----------------------------------------------------------------------
 

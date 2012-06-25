@@ -43,13 +43,12 @@ SUBROUTINE CTSTAR(KPROMA,KSTART,KPROF,PTB,PRESBH,PRESBF,POROG,PTSTAR,PT0)
 
 !     AUTHOR.
 !     -------
-!        MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      ORIGINAL : 89-05-02
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 89-05-02
-!      Modification : 93-06-01 M.Hamrud (Comment only, now T from NFLEVG-1)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -9,7 +9,7 @@ SUBROUTINE SPEHOU3AD(PVORI,PDIVI,PHGTI,PFO,KVMO,KM)
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *SPEHOU3AD(PVORI,PDIVI,PHGTI,PFO,KVMO,KM)
+!        *CALL* *SPEHOU3AD(...)
 
 !        EXPLICIT ARGUMENTS :  PVORI- VORTICITY         \
 !        --------------------  PDIVI- DIVERGENCE        \    - OUTPUT
@@ -27,7 +27,6 @@ SUBROUTINE SPEHOU3AD(PVORI,PDIVI,PHGTI,PFO,KVMO,KM)
 
 !     EXTERNALS.  REORDO3AD - REORDER AND NORMALIZE FIELDS
 !     ----------  MXMAOP    - MATRIX MULTIPLY ( using SGEMMX )
-!                 MIO..     - IO ROUTINES
 
 !     REFERENCE.
 !     ----------
@@ -35,14 +34,12 @@ SUBROUTINE SPEHOU3AD(PVORI,PDIVI,PHGTI,PFO,KVMO,KM)
 
 !     AUTHOR.
 !     -------
-!        JEAN-NOEL THEPAUT  *METEO FRANCE EERM/CRMD*
+!      JEAN-NOEL THEPAUT  *METEO FRANCE EERM/CRMD*
+!      ORIGINAL : 90-03-15
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 90-03-15
-!        MATS  HAMRUD    : 93-02-08 : MULTITASKING, IO-SCHEME
-!        LARS  ISAKSEN   : 95-01-11 : MULTITASKING MOVED TO HIGHER LEVEL
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

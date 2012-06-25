@@ -1,7 +1,6 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE LW15 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
- & KAER,KMODE,KFLUX,KRAD,&
- & PCCO2,PCLDLD,PCLDLU,PDP,PDT0,PEMIS,PPMB,PPSOL,PQOF,PTL,&
+SUBROUTINE LW15 ( KIDIA,KFDIA,KLON,KLEV,&
+ & PCCO2,PCLDLD,PCLDLU,PDP,PDT0,PEMIS,PPMB,PQOF,PTL,&
  & PAER,PTAVE,PVIEW,PWV,&
  & PCOLR,PCOLC,PFLUX,PFLUC             )  
 
@@ -10,8 +9,7 @@ SUBROUTINE LW15 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     PURPOSE.
 !     --------
-!           DEPENDING ON KMODE, COMPUTES LONGWAVE FLUXES AND/OR
-!           RADIANCES
+!           COMPUTES LONGWAVE FLUXES AND/OR RADIANCES
 
 !**   INTERFACE.
 !     ----------
@@ -28,14 +26,12 @@ SUBROUTINE LW15 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! PDT0   : (KLON)             ; SURFACE TEMPERATURE DISCONTINUITY  
 ! PEMIS  : (KLON)             ; SURFACE EMISSIVITY
 ! PPMB   : (KLON,KLEV+1)     ; HALF LEVEL PRESSURE
-! PPSOL  : (KLON)             ; SURFACE PRESSURE (Pa) 
 ! PQOF   : (KLON,KLEV)       ; CONCENTRATION IN OZONE (PA/PA)
 ! PTAVE  : (KLON,KLEV)       ; TEMPERATURE
 ! PTL    : (KLON,KLEV+1)     ; HALF LEVEL TEMPERATURE
 ! PVIEW  : (KLON)             ; COSECANT OF VIEWING ANGLE
 ! PWV    : (KLON,KLEV)       ; SPECIFIC HUMIDITY  (PA/PA)
 !     ==== OUTPUTS ===
-!  IF KMODE = 0, 1, 2
 ! PFLUX(KLON,2,KLEV)         ; RADIATIVE FLUXES :
 !                     1  ==>  UPWARD   FLUX TOTAL
 !                     2  ==>  DOWNWARD FLUX TOTAL
@@ -81,6 +77,7 @@ SUBROUTINE LW15 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Alias       16-Jan-2006 Change PAER to 6 aerosols
+!        K.Yessad (Dec 2010): cleanings
 
 !-----------------------------------------------------------------------
 
@@ -90,17 +87,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLW15  , ONLY : NUA15
 USE YOMRDU15 , ONLY : RCDAY15
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KAER ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KMODE ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KFLUX ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KRAD ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCO2 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDLD(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDLU(KLON,KLEV) 
@@ -108,7 +102,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDP(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT0(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PPMB(KLON,KLEV+1) 
-REAL(KIND=JPRB)                  :: PPSOL(KLON) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQOF(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTL(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,KLEV,6) 
@@ -119,14 +112,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOLR(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOLC(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLUX(KLON,2,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLUC(KLON,2,KLEV+1) 
-!-----------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !-----------------------------------------------------------------------
 
-!              ------------
 REAL(KIND=JPRB) :: ZABCU(KLON,NUA15,3*KLEV+1)&
  & ,  ZBINT(KLON,KLEV+1)&
  & ,  ZBSUI(KLON)&
@@ -139,23 +127,24 @@ INTEGER(KIND=JPIM) :: ILIM, JK, JKL, JL
 REAL(KIND=JPRB) :: ZDFNET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "lwbv15.intfb.h"
 #include "lwc15.intfb.h"
 #include "lwu15.intfb.h"
 
-!     ------------------------------------------------------------------
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('LW15',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 
 !*         1.    INITIALIZATION
 !                --------------
 
-!     ------------------------------------------------------------------
-
 !*         1.1   COMPUTES ABSORBER AMOUNTS
 !                -------------------------
 
-IF (LHOOK) CALL DR_HOOK('LW15',0,ZHOOK_HANDLE)
-CALL LWU15 ( KIDIA,KFDIA,KLON,KLEV,KAER,KMODE,KFLUX,KRAD,&
- & PAER,PCCO2,PDP,PPMB,PPSOL,PQOF,PTAVE,PVIEW,PWV,&
+CALL LWU15 ( KIDIA,KFDIA,KLON,KLEV,&
+ & PAER,PCCO2,PDP,PPMB,PQOF,PTAVE,PVIEW,PWV,&
  & ZABCU   )  
 
 !     ------------------------------------------------------------------
@@ -166,8 +155,8 @@ CALL LWU15 ( KIDIA,KFDIA,KLON,KLEV,KAER,KMODE,KFLUX,KRAD,&
 !                ---------------------------------
 
 CALL LWBV15( KIDIA,KFDIA,KLON,KLEV,&
- & KMODE,KFLUX,KRAD,ILIM,&
- & PDP,PDT0,PEMIS,PPMB,PTL,&
+ & ILIM,&
+ & PDP,PDT0,PEMIS,PTL,&
  & PTAVE,&
  & PCOLC,PFLUC,&
  & ZABCU,ZBINT,ZBSUI,ZCTS,ZCNTRB,ZFDN,ZFUP)  
@@ -178,8 +167,7 @@ CALL LWBV15( KIDIA,KFDIA,KLON,KLEV,&
 !                --------------------------------
 
 CALL LWC15 ( KIDIA,KFDIA,KLON,KLEV,&
- & ILIM,&
- & ZBINT,ZBSUI,PCLDLD,PCLDLU,ZCNTRB,ZCTS,PEMIS,ZFDN,ZFUP,&
+ & ZBINT,ZBSUI,PCLDLD,PCLDLU,ZCNTRB,PEMIS,ZFDN,ZFUP,&
  & PFLUX                                                )  
 
 DO JKL = 1 , KLEV

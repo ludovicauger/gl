@@ -5,19 +5,6 @@ SUBROUTINE CUADJTQ &
  & (KIDIA,    KFDIA,    KLON,    KLEV,     KK,&
  &  PSP,      PT,       PQ,      LDFLAG,   KCALL)  
 
-!          M.TIEDTKE         E.C.M.W.F.     12/89
-
-!          MODIFICATIONS
-!          -------------
-!          D.SALMOND         CRAY(UK))      12/8/91
-!          J.J. MORCRETTE    ECMWF          92-09-18   Update to Cy44
-!          J.F. MAHFOUF      ECMWF          96-06-11   Smoothing option
-!          D.SALMOND & M.HAMRUD ECMWF       99-06-04   Optimisation
-!          J.HAGUE                          03-01-13   MASS Vector Functions
-!          J.HAGUE                          03-07-07   More MASS V.F.
-!        M.Hamrud              01-Oct-2003 CY28 Cleaning
-!        J.Hague & D.Salmond   22-Nov-2005 Optimisations 
-
 !          PURPOSE.
 !          --------
 !          TO PRODUCE T,Q AND L VALUES FOR CLOUD ASCENT
@@ -66,6 +53,16 @@ SUBROUTINE CUADJTQ &
 !          FOR CONDENSATION CALCULATIONS.
 !          THE TABLES ARE INITIALISED IN *SUPHEC*.
 
+!     AUTHOR.
+!     -------
+!      M.TIEDTKE         E.C.M.W.F.     12/89
+
+!     MODIFICATIONS.
+!     --------------
+!      J.HAGUE               03-01-13   MASS Vector Functions
+!      J.HAGUE               03-07-07   More MASS V.F.
+!      M.Hamrud              01-Oct-2003 CY28 Cleaning
+!      J.Hague & D.Salmond   22-Nov-2005 Optimisations 
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

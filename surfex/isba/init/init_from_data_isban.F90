@@ -1,22 +1,20 @@
 !     #########################
       MODULE MODI_INIT_FROM_DATA_ISBA_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
 !
       SUBROUTINE INIT_FROM_DATA_ISBA_n(KDECADE, HPHOTO,                       &
-                                       PVEG,                                  &
-                                       PLAI,PRSMIN,PGAMMA,PWRMAX_CF,          &
-                                       PRGL,PCV,PDG,PZ0,PZ0_O_Z0H,            &
-                                       PALBNIR_VEG,PALBVIS_VEG,PALBUV_VEG,    &
-                                       PEMIS,                                 &
-                                       PVEGTYPE,PROOTFRAC,                    &
-                                       PGMES,PBSLAI,PLAIMIN,PSEFOLD,PGC,      &
-                                       PDMAX, PF2I, OSTRESS,                  &
-                                       PH_TREE, PRE25,                        &
-                                       PCE_NITRO, PCF_NITRO, PCNA_NITRO,      &
-                                       PALBNIR_SOIL,PALBVIS_SOIL,PALBUV_SOIL  )
+                                        PVEG,                                  &
+                                        PLAI,PRSMIN,PGAMMA,PWRMAX_CF,          &
+                                        PRGL,PCV,PDG,PZ0,PZ0_O_Z0H,            &
+                                        PALBNIR_VEG,PALBVIS_VEG,PALBUV_VEG,    &
+                                        PEMIS,                                 &
+                                        PVEGTYPE,PROOTFRAC,                    &
+                                        PGMES,PBSLAI,PLAIMIN,PSEFOLD,PGC,      &
+                                        PDMAX, PF2I, OSTRESS,                  &
+                                        PH_TREE, PRE25,                        &
+                                        PCE_NITRO, PCF_NITRO, PCNA_NITRO,      &
+                                        PALBNIR_SOIL,PALBVIS_SOIL,PALBUV_SOIL  ) 
 !
 INTEGER,              INTENT(IN)    :: KDECADE
 CHARACTER(LEN=*),     INTENT(IN)    :: HPHOTO  ! type of photosynthesis
@@ -66,19 +64,17 @@ END MODULE MODI_INIT_FROM_DATA_ISBA_n
 !
 !     ##############################################################
       SUBROUTINE INIT_FROM_DATA_ISBA_n(KDECADE, HPHOTO,                       &
-                                       PVEG,                                  &
-                                       PLAI,PRSMIN,PGAMMA,PWRMAX_CF,          &
-                                       PRGL,PCV,PDG,PZ0,PZ0_O_Z0H,            &
-                                       PALBNIR_VEG,PALBVIS_VEG,PALBUV_VEG,    &
-                                       PEMIS,                                 &
-                                       PVEGTYPE,PROOTFRAC,                    &
-                                       PGMES,PBSLAI,PLAIMIN,PSEFOLD,PGC,      &
-                                       PDMAX, PF2I, OSTRESS,                  &
-                                       PH_TREE, PRE25,                        &
-                                       PCE_NITRO, PCF_NITRO, PCNA_NITRO,      &
-                                       PALBNIR_SOIL,PALBVIS_SOIL,PALBUV_SOIL  )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                        PVEG,                                  &
+                                        PLAI,PRSMIN,PGAMMA,PWRMAX_CF,          &
+                                        PRGL,PCV,PDG,PZ0,PZ0_O_Z0H,            &
+                                        PALBNIR_VEG,PALBVIS_VEG,PALBUV_VEG,    &
+                                        PEMIS,                                 &
+                                        PVEGTYPE,PROOTFRAC,                    &
+                                        PGMES,PBSLAI,PLAIMIN,PSEFOLD,PGC,      &
+                                        PDMAX, PF2I, OSTRESS,                  &
+                                        PH_TREE, PRE25,                        &
+                                        PCE_NITRO, PCF_NITRO, PCNA_NITRO,      &
+                                        PALBNIR_SOIL,PALBVIS_SOIL,PALBUV_SOIL  ) 
 !     ##############################################################
 !
 !!**** *CONVERT_COVER* convert surface cover classes into secondary 
@@ -116,20 +112,23 @@ END MODULE MODI_INIT_FROM_DATA_ISBA_n
 !            -----------
 !
 USE MODD_DATA_ISBA_n,    ONLY : XDATA_LAI, XDATA_H_TREE, XDATA_VEGTYPE, &
-                                XDATA_VEG, XDATA_Z0, XDATA_Z0_O_Z0H,    &
-                                XDATA_EMIS, XDATA_GAMMA, XDATA_CV,      &
-                                XDATA_RGL, XDATA_RSMIN, XDATA_DG,       &
-                                XDATA_ALBNIR_VEG, XDATA_ALBVIS_VEG,     &
-                                XDATA_ALBUV_VEG,                        &
-                                XDATA_ALBNIR_SOIL, XDATA_ALBVIS_SOIL,   &
-                                XDATA_ALBUV_SOIL,                       &
-                                XDATA_GMES, XDATA_BSLAI, XDATA_LAIMIN,  &
-                                XDATA_SEFOLD, XDATA_GC, XDATA_WRMAX_CF, &
-                                XDATA_ROOTFRAC, LDATA_STRESS,           &
-                                XDATA_DMAX, XDATA_F2I, XDATA_RE25,      &
-                                XDATA_CE_NITRO, XDATA_CF_NITRO,         &
-                                XDATA_CNA_NITRO, NTIME
+                                 XDATA_VEG, XDATA_Z0, XDATA_Z0_O_Z0H,    &
+                                 XDATA_EMIS, XDATA_GAMMA, XDATA_CV,      &
+                                 XDATA_RGL, XDATA_RSMIN, XDATA_DG,       &
+                                 XDATA_ALBNIR_VEG, XDATA_ALBVIS_VEG,     &
+                                 XDATA_ALBUV_VEG,                        &
+                                 XDATA_ALBNIR_SOIL, XDATA_ALBVIS_SOIL,   &
+                                 XDATA_ALBUV_SOIL,                       &
+                                 XDATA_GMES, XDATA_BSLAI, XDATA_LAIMIN,  &
+                                 XDATA_SEFOLD, XDATA_GC, XDATA_WRMAX_CF, &
+                                 XDATA_ROOTFRAC, LDATA_STRESS,           &
+                                 XDATA_DMAX, XDATA_F2I, XDATA_RE25,      &
+                                 XDATA_CE_NITRO, XDATA_CF_NITRO,         &
+                                 XDATA_CNA_NITRO, NTIME 
 
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -181,13 +180,13 @@ REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PALBUV_SOIL
 !
 INTEGER :: ITIME
 INTEGER :: ILUOUT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !*    1.      TIME INITIALIZATION
 !             -------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('INIT_FROM_DATA_ISBA_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_INIT_FROM_DATA_ISBA_N:INIT_FROM_DATA_ISBA_N',0,ZHOOK_HANDLE)
 IF (NTIME==36) THEN    ! data every decade
   ITIME = KDECADE
 ELSE IF (NTIME==12) THEN    ! data every month
@@ -314,8 +313,8 @@ END IF
 IF (PRESENT(OSTRESS)) THEN
   IF (SIZE(OSTRESS)>0) OSTRESS = LDATA_STRESS
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_INIT_FROM_DATA_ISBA_N:INIT_FROM_DATA_ISBA_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('INIT_FROM_DATA_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_FROM_DATA_ISBA_n

@@ -1,20 +1,21 @@
 !     ##############################
       MODULE MODE_GRIDTYPE_CONF_PROJ
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################
 !
 !############################################################################
 !############################################################################
 !############################################################################
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 CONTAINS
 !############################################################################
 !############################################################################
 !############################################################################
 !     ####################################################################
       SUBROUTINE PUT_GRIDTYPE_CONF_PROJ(PGRID_PAR,PLAT0,PLON0,PRPK,PBETA,&
-                                        PLATOR,PLONOR,KIMAX,KJMAX,       &
-                                        PX,PY,PDX,PDY                    )
+                                         PLATOR,PLONOR,KIMAX,KJMAX,       &
+                                         PX,PY,PDX,PDY                    ) 
 !     ####################################################################
 !
 !!****  *PUT_GRIDTYPE_CONF_PROJ* - routine to store in PGRID_PAR the horizontal grid
@@ -61,8 +62,8 @@ REAL, DIMENSION(:), POINTER     :: PGRID_PAR! parameters defining this grid
 !              -------------------------------
 !
 INTEGER                         :: IL       ! number of points
-!-------------------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:PUT_GRIDTYPE_CONF_PROJ',0,ZHOOK_HANDLE)
 IL = SIZE(PX)
 ALLOCATE(PGRID_PAR(8+4*IL))
@@ -78,16 +79,16 @@ PGRID_PAR(8     +1:8+  IL) = PX(:)
 PGRID_PAR(8+  IL+1:8+2*IL) = PY(:)
 PGRID_PAR(8+2*IL+1:8+3*IL) = PDX(:)
 PGRID_PAR(8+3*IL+1:8+4*IL) = PDY(:)
-!-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:PUT_GRIDTYPE_CONF_PROJ',1,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
 END SUBROUTINE PUT_GRIDTYPE_CONF_PROJ
 !############################################################################
 !############################################################################
 !############################################################################
 !     ####################################################################
       SUBROUTINE GET_GRIDTYPE_CONF_PROJ(PGRID_PAR,PLAT0,PLON0,PRPK,PBETA,&
-                                        PLATOR,PLONOR,KIMAX,KJMAX,       &
-                                        PX,PY,PDX,PDY,KL                 )
+                                         PLATOR,PLONOR,KIMAX,KJMAX,       &
+                                         PX,PY,PDX,PDY,KL                 ) 
 !     ####################################################################
 !
 !!****  *GET_GRIDTYPE_CONF_PROJ* - routine to get from PGRID_PAR the horizontal grid
@@ -135,8 +136,8 @@ INTEGER,            INTENT(OUT), OPTIONAL :: KL       ! number of points
 !              -------------------------------
 !
 INTEGER :: IL
-!-------------------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:GET_GRIDTYPE_CONF_PROJ',0,ZHOOK_HANDLE)
 IF (PRESENT(PLAT0))  PLAT0 = PGRID_PAR(1)
 IF (PRESENT(PLON0))  PLON0 = PGRID_PAR(2)
@@ -168,16 +169,16 @@ IF (PRESENT(PDY)) THEN
 END IF
 !
 IF (PRESENT(KL)) KL = (SIZE(PGRID_PAR)-8)/4
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:GET_GRIDTYPE_CONF_PROJ',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:GET_GRIDTYPE_CONF_PROJ',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_GRIDTYPE_CONF_PROJ
 !############################################################################
 !############################################################################
 !############################################################################
 !      ###################################################
        SUBROUTINE LATLON_CONF_PROJ(PLAT0,PLON0,PRPK,PBETA,PLATOR,PLONOR, &
-                                   PX,PY,PLAT,PLON                       )
+                                    PX,PY,PLAT,PLON                       ) 
 !      ###################################################
 !
 !!****  *LATLON_CONF_PROJ * - Routine to compute geographical coordinates
@@ -270,13 +271,13 @@ REAL                      :: ZXBM0,ZYBM0,ZRO0,ZGA0
 REAL                      :: ZXP,ZYP,ZEPSI,ZT1,ZCGAM,ZSGAM,ZRACLAT0
 !
 REAL, DIMENSION(SIZE(PX)) :: ZATA,ZRO2,ZT2,ZXMI0,ZYMI0
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !--------------------------------------------------------------------------------
 !
 !*     1.     Preliminary calculations for all projections
 !             --------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:LATLON_CONF_PROJ',0,ZHOOK_HANDLE)
 ZRDSDG = XPI/180.         ! Degree to radian conversion factor
 ZEPSI  = 10.*EPSILON(1.)      ! A small number
@@ -322,7 +323,7 @@ IF(PRPK /= 0.) THEN
   ZCLATOR = COS(ZRDSDG*ZLATOR)
   ZSLATOR = SIN(ZRDSDG*ZLATOR)
   ZRO0    = (XRADIUS/ZRPK)*(ABS(ZCLAT0))**(1.-ZRPK)     &
-          * ((1.+ZSLAT0)*ABS(ZCLATOR)/(1.+ZSLATOR))**ZRPK
+           * ((1.+ZSLAT0)*ABS(ZCLATOR)/(1.+ZSLATOR))**ZRPK 
   ZGA0    = (ZRPK*(ZLONOR-ZLON0)-ZBETA)*ZRDSDG
   ZXP     = ZXBM0-ZRO0*SIN(ZGA0)
   ZYP     = ZYBM0+ZRO0*COS(ZGA0)
@@ -330,7 +331,7 @@ IF(PRPK /= 0.) THEN
 !*    2.2    Longitude
 !
   WHERE  (ABS(ZY(:)-ZYP) < ZEPSI    &
-     .AND.ABS(PX(:)-ZXP) < ZEPSI)
+      .AND.ABS(PX(:)-ZXP) < ZEPSI) 
     ZATA(:) = 0.
   ELSEWHERE
     ZATA(:) = ATAN2(-(ZXP-PX(:)),(ZYP-ZY(:)))/ZRDSDG
@@ -342,7 +343,7 @@ IF(PRPK /= 0.) THEN
 !
   ZRO2(:) = (PX(:)-ZXP)**2+(ZY(:)-ZYP)**2
   ZT1     = (XRADIUS*(ABS(ZCLAT0))**(1.-ZRPK))**(2./ZRPK)   &
-          * (1+ZSLAT0)**2
+           * (1+ZSLAT0)**2 
   ZT2(:)  = (ZRPK**2*ZRO2(:))**(1./ZRPK)
   !
   PLAT(:) = (XPI/2.-ACOS((ZT1-ZT2(:))/(ZT1+ZT2(:))))/ZRDSDG
@@ -372,7 +373,7 @@ ELSE
   ZYMI0(:) = PY(:)-ZYBM0
   !
   PLON(:) = (ZXMI0(:)*ZCGAM+ZYMI0(:)*ZSGAM)     &
-          / (ZRACLAT0*ZRDSDG)+PLONOR
+           / (ZRACLAT0*ZRDSDG)+PLONOR 
 !
 !*  3.3       Latitude
 !
@@ -389,7 +390,6 @@ ELSE
 END IF
 PLON(:)=PLON(:)+NINT((PLON0-PLON(:))/360.)*360.
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:LATLON_CONF_PROJ',1,ZHOOK_HANDLE)
-RETURN
 !---------------------------------------------------------------------------------
 END SUBROUTINE LATLON_CONF_PROJ
 !---------------------------------------------------------------------------------
@@ -400,7 +400,7 @@ END SUBROUTINE LATLON_CONF_PROJ
 !
 !      ################################################
        SUBROUTINE XY_CONF_PROJ(PLAT0,PLON0,PRPK,PBETA,PLATOR,PLONOR, &
-                               PX,PY,PLAT,PLON                       )
+                                PX,PY,PLAT,PLON                       ) 
 !      ################################################
 !
 !!****  *XY_CONF_PROJ * - Routine to compute conformal coordinates
@@ -493,6 +493,7 @@ REAL :: ZXBM0,ZYBM0,ZRO0,ZGA0
 REAL :: ZXP,ZYP,ZCGAM,ZSGAM,ZRACLAT0,ZXE,ZYE
 !
 REAL,DIMENSION(SIZE(PLAT)) :: ZCLAT,ZSLAT,ZRO,ZGA,ZXPR,ZYPR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !-------------------------------------------------------------------------------
@@ -500,7 +501,6 @@ REAL,DIMENSION(SIZE(PLAT)) :: ZCLAT,ZSLAT,ZRO,ZGA,ZXPR,ZYPR
 !*     1.     PRELIMINARY CALCULATION FOR ALL PROJECTIONS
 !             -------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:XY_CONF_PROJ',0,ZHOOK_HANDLE)
 ZRDSDG = XPI/180.         ! Degree to radian conversion factor
 !
@@ -552,7 +552,7 @@ IF(PRPK  /=  0.) THEN
   ZCLATOR = COS(ZRDSDG*ZLATOR)
   ZSLATOR = SIN(ZRDSDG*ZLATOR)
   ZRO0    = (XRADIUS/ZRPK)*(ABS(ZCLAT0))**(1.-ZRPK)    &
-          * ((1.+ZSLAT0)*ABS(ZCLATOR)/(1.+ZSLATOR))**ZRPK
+           * ((1.+ZSLAT0)*ABS(ZCLATOR)/(1.+ZSLATOR))**ZRPK 
   ZGA0    = (ZRPK*(ZLONOR-ZLON0)-ZBETA)*ZRDSDG
   ZXP     = ZXBM0-ZRO0*SIN(ZGA0)
   ZYP     = ZYBM0+ZRO0*COS(ZGA0)
@@ -562,7 +562,7 @@ IF(PRPK  /=  0.) THEN
   ZCLAT(:)  = COS(ZRDSDG*ZLAT(:))
   ZSLAT(:)  = SIN(ZRDSDG*ZLAT(:))
   ZRO(:)    = (XRADIUS/ZRPK)*(ABS(ZCLAT0))**(1.-ZRPK)    &
-	      * ((1.+ZSLAT0)*ABS(ZCLAT(:))/(1.+ZSLAT(:)))**ZRPK
+ 	      * ((1.+ZSLAT0)*ABS(ZCLAT(:))/(1.+ZSLAT(:)))**ZRPK 
   ZGA(:)    = (ZRPK*(ZLON(:)-ZLON0)-ZBETA)*ZRDSDG
 !
   PX(:) = ZXP+ZRO(:)*SIN(ZGA(:))
@@ -586,9 +586,9 @@ ELSE
   ZSGAM    = SIN(-ZRDSDG*PBETA)
   ZRACLAT0 = XRADIUS*COS(ZRDSDG*PLAT0)
   ZXE      = ZXBM0*ZCGAM+ZYBM0*ZSGAM            &
-	   - ZRACLAT0*(PLONOR-PLON0)*ZRDSDG  
+ 	   - ZRACLAT0*(PLONOR-PLON0)*ZRDSDG   
   ZYE      =-ZXBM0*ZSGAM+ZYBM0*ZCGAM            &
-	   - ZRACLAT0*LOG(TAN(XPI/4.+PLATOR*ZRDSDG/2.))
+ 	   - ZRACLAT0*LOG(TAN(XPI/4.+PLATOR*ZRDSDG/2.)) 
 !
 !*  3.2       Conformal coordinates
 !
@@ -605,7 +605,6 @@ ELSE
 !
 END IF
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:XY_CONF_PROJ',1,ZHOOK_HANDLE)
-RETURN
 !-------------------------------------------------------------------------------
 END SUBROUTINE XY_CONF_PROJ
 !-------------------------------------------------------------------------------
@@ -687,13 +686,13 @@ REAL                              :: ZCLAT0   ! cos(lat0)
 REAL                              :: ZSLAT0   ! sin(lat0)
 REAL                              :: ZRDSDG   ! pi/180
 LOGICAL                           :: GNORTHPROJ! T: projection from north pole
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !*     1.     PRELIMINARY CALCULATION FOR ALL PROJECTIONS
 !             -------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:MAP_FACTOR_CONF_PROJ',0,ZHOOK_HANDLE)
 ZRDSDG = XPI/180.         ! Degree to radian conversion factor
 !
@@ -717,14 +716,14 @@ IF (ABS(ZCLAT0)<1.E-10 .AND. (ABS(ZRPK-1.)<1.E-10)) THEN
 ELSE
   WHERE (ABS(COS(ZRDSDG*ZLAT(:)))>1.E-10)
     PMAP(:) = ((ZCLAT0/COS(ZRDSDG*ZLAT(:)))**(1.-ZRPK))      &
-            * ((1.+ZSLAT0)/(1.+SIN(ZRDSDG*ZLAT(:))))**ZRPK
+             * ((1.+ZSLAT0)/(1.+SIN(ZRDSDG*ZLAT(:))))**ZRPK 
   ELSEWHERE
     PMAP(:) = (1.+ZSLAT0)/(1.+SIN(ZRDSDG*ZLAT(:)))
   ENDWHERE
 END IF
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:MAP_FACTOR_CONF_PROJ',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:MAP_FACTOR_CONF_PROJ',1,ZHOOK_HANDLE)
 END SUBROUTINE MAP_FACTOR_CONF_PROJ
 !-------------------------------------------------------------------------------
 !

@@ -1,7 +1,5 @@
 !################################################################
 SUBROUTINE READ_GRIDTYPE_GAUSS(HPROGRAM,KGRID_PAR,KLU,OREAD,KSIZE,PGRID_PAR,KRESP)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################################################################
 !
 !!****  *READ_GRIDTYPE_GAUSS* - routine to initialise the horizontal grid
@@ -40,6 +38,9 @@ USE MODI_GET_LUOUT
 !
 USE MODE_GRIDTYPE_GAUSS
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -72,12 +73,12 @@ REAL,    DIMENSION(KLU) :: ZMESH_SIZE ! Mesh size
 INTEGER                 :: ILUOUT
 !---------------------------------------------------------------------------
 REAL, DIMENSION(:),   POINTER     :: ZGRID_PAR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------------
 !
 !*       1.    Reading of projection parameters
 !              --------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_GAUSS',0,ZHOOK_HANDLE)
 CALL READ_SURF(HPROGRAM,'LAPO',ZLAPO, KRESP)
 CALL READ_SURF(HPROGRAM,'LOPO',ZLOPO,KRESP)
@@ -102,7 +103,7 @@ CALL READ_SURF(HPROGRAM,'MESHGAUSS',ZMESH_SIZE(:),KRESP)
 !              --------------------------------------------------
 !
 CALL PUT_GRIDTYPE_GAUSS(ZGRID_PAR,INLATI,ZLAPO,ZLOPO,ZCODIL,INLOPA, &
-                        KLU,ZLAT,ZLON,ZLAT_XY,ZLON_XY,ZMESH_SIZE    )
+                         KLU,ZLAT,ZLON,ZLAT_XY,ZLON_XY,ZMESH_SIZE    ) 
 !
 DEALLOCATE(INLOPA)
 !---------------------------------------------------------------------------
@@ -120,7 +121,7 @@ ELSE
 END IF
 !
 DEALLOCATE(ZGRID_PAR)
+IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_GAUSS',1,ZHOOK_HANDLE)
 !---------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_GAUSS',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIDTYPE_GAUSS

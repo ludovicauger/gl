@@ -34,20 +34,17 @@ SUBROUTINE EINCLIB
 
 !     AUTHORS.
 !     --------
-
 !         Z.Bencetic Klaic, SEP 98
 !                from INCLIB (M. Deque, JAN 91)
 !                and EINCLI1 (L. Gerard, MAY 97)
 
 !     MODIFICATIONS.
 !     --------------
-!         D. Giard 98-12-08 YOMCLI instead of PARAMETER, new biper.
-!         D. Giard 00-09-12 storing as spectral fields suppressed
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-!         D. Giard 01-11-30 message passing : global variables
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R.ZAABOUL     08-Dec-2003 New arguments for EBICLI
-!         D. Giard 05-04-07 new call to EBICLI
+!      R. El Khatib : 01-12-06 Cleaning sm variables
+!      D. Giard 01-11-30 message passing : global variables
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R.ZAABOUL     08-Dec-2003 New arguments for EBICLI
+!      D. Giard 05-04-07 new call to EBICLI
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

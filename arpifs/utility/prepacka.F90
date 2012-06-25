@@ -54,16 +54,15 @@ SUBROUTINE PREPACKA(KDOM,PREAL,CDPREF,KLEV,CDSUFF,KFLDS,KDIMG,KMASK,LDCOSP, &
 
 !     Author.
 !     -------
-!         RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 98-12-18 from wrpxfa
 
 !     Modifications.
 !     --------------
-!        ORIGINAL : 98-12-18 from wrpxfa
-!    R. El Khatib 99-12-23 Fix : no possible shift in start pointers
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!    M.Hamrud      01-Oct-2003 CY28 Cleaning
-!    D. Paradis & R. El Khatib : 04-07-22 GRIBEX
-!    R. El Ouaraini : 03-Oct-06 GRIBEX: INGRIG is computed from KGRIB(NFPGRIB) instead of INGRIB(NVGRIB)
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
+!      R. El Ouaraini : 03-Oct-06 GRIBEX: INGRIG is computed from KGRIB(NFPGRIB) instead of INGRIB(NVGRIB)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -120,11 +119,11 @@ END INTERFACE
 #include "spreord.intfb.h"
 
 !      -----------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PREPACKA',0,ZHOOK_HANDLE)
+!      -----------------------------------------------------------
 
 !*    1.    SETUP PACKING ENVIRONMENT WITHOUT OPENING FILE
 !           ----------------------------------------------
-
-IF (LHOOK) CALL DR_HOOK('PREPACKA',0,ZHOOK_HANDLE)
 
 IGPTOTG=NLAT(1)*NLON(1)
 IF (.NOT. ALLOCATED(ZGP_PACK)) ALLOCATE(ZGP_PACK(IGPTOTG))

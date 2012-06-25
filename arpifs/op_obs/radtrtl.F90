@@ -53,21 +53,14 @@ SUBROUTINE RADTRTL(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,PRCH, &
 
 !     MODIFICATIONS
 !     -------------
-!     Erik Andersson : 970220 - F90, simplify code.
-!     Roger Saunders : 970811 - Include ozone, emissivity & cloud as 
-!                               variables
-!     Rose Munro     : 980108 - Include satellite view angle
-!     Rose Munro     : 980620 - Alter tests on max/min regr. prof. for new RT
-!     Roger Saunders : 980821 - Changes for RTTOV5 interface
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        V. Guidard    23-Feb-2007 Add arg KSENSOR and add IASI (after A.Collard)
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     V. Guidard    23-Feb-2007 Add arg KSENSOR and add IASI (after A.Collard)
 !     Niels Bromann  : 071003 - Updated for RTTOV-9
 !     Alan Geer      : 080718   Fix units for orography (IFS uses m^2 s^-2)
 !     Richard Engelen  090210 : More flexible interface between tracers and RTTOV input
 !     Vincent GUidard: 090224 - Add CO2-slicing for AIRS
 !     Vincent Guidard: 091208 - Add optional argument PTBTOT
 !*    ------------------------------------------------------------------
-
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -78,15 +71,12 @@ USE YOMDIMO  , ONLY :     NLSAT    ,NMXTCHU  ,&
 USE YOMTVRAD , ONLY : NJPPF    ,RADPRE    , MSENSOR_AIRS, MSENSOR_IASI, &
  & AIRSCHAN_BACK, IASICHAN_BACK
 USE SATS_MIX , ONLY : LCO2_DIAG_AIRS,LCO2_DIAG_IASI
-USE YOMLUN   , ONLY : NULOUT
 USE YOMANCS  , ONLY : RMDI, NMDI
 USE YOM_YGFL , ONLY : NGHG
 USE YOMCST   , ONLY : RG
 USE TYPE_GEMS_PROFILES
 
 IMPLICIT NONE
-
-!*    0.1  Global arrays
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZENANG(KDPROF)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDPROF 
@@ -299,8 +289,8 @@ PACKET_LOOP: DO JJPACK=1,IPACK
 
   PF_LOOP_S: DO JJPF=1,IEND
 
-    IF(PPSSAT5(JJPF+IDONE)/100._JPRB > 1080.0) PRINT*,'RADTRTL:',JJPF,IEND,IDONE,PPSSAT5(JJPF+IDONE)/100._JPRB, &
-      &PT2SAT5(JJPF+IDONE),minval(ZPROF5(:,5,JJPF)),maxval(ZPROF5(:,5,JJPF))
+!   IF(PPSSAT5(JJPF+IDONE)/100._JPRB > 1080.0) PRINT*,'RADTRTL:',JJPF,IEND,IDONE,PPSSAT5(JJPF+IDONE)/100._JPRB, &
+!     &PT2SAT5(JJPF+IDONE),minval(ZPROF5(:,5,JJPF)),maxval(ZPROF5(:,5,JJPF))
     ZPROFS5 (1,JJPF)=PT2SAT5(JJPF+IDONE)
     ZPROFS  (1,JJPF)=PT2SAT (JJPF+IDONE)
     ZPROFS5 (2,JJPF)=PH2SAT5(JJPF+IDONE)

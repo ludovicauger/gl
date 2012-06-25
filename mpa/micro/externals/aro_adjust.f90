@@ -1,7 +1,8 @@
 !     ######spl
       SUBROUTINE  ARO_ADJUST(KLON,KLEV,  KRR, KTCOUNT,  &
                                   OSUBG_COND, OSIGMAS, &
-                                  PTSTEP, PZZF, PRHODJ, PEXNREF,&
+                                  PTSTEP, PSIGQSAT, &
+                                  PZZF, PRHODJ, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS, &
                                   PMFCONV, PRC_MF, PCF_MF, &
                                   PTHS, PRS,  PSRCS, PCLDFR)
@@ -99,6 +100,7 @@ LOGICAL,                  INTENT(IN)   :: OSIGMAS  ! Switch for Sigma_s:
                                         ! use values computed in CONDENSATION
                                         ! or that from turbulence scheme
 REAL,                     INTENT(IN)   :: PTSTEP   ! Time step          
+REAL,                     INTENT(IN)   :: PSIGQSAT ! coeff applied to qsat variance contribution
 !
 !
 REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PZZF     ! Height (z)
@@ -315,7 +317,8 @@ END SELECT
       CALL ICE_ADJUST ( KRR=KRR,KMI= KMI,HFMFILE= HFMFILE, HLUOUT= HLUOUT, &
         & HRAD=HRAD, HTURBDIM=HTURBDIM,    &
         & OCLOSE_OUT=OCLOSE_OUT, OSUBG_COND=OSUBG_COND, OSIGMAS=OSIGMAS, &
-        & PTSTEP=2*PTSTEP,PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
+        & PTSTEP=2*PTSTEP,PSIGQSAT=PSIGQSAT, &
+        & PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
         & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &
         & PCF_MF=PCF_MF,PRC_MF=PRC_MF, &          
         & PRVT=PRT(:,:,:,1), PRCT=PRT(:,:,:,2),  PRVS=PRS(:,:,:,1), &
@@ -327,7 +330,8 @@ END SELECT
       CALL ICE_ADJUST ( KRR=KRR,KMI= KMI,HFMFILE= HFMFILE, HLUOUT= HLUOUT, &
         & HRAD=HRAD, HTURBDIM=HTURBDIM,    &
         & OCLOSE_OUT=OCLOSE_OUT, OSUBG_COND=OSUBG_COND, OSIGMAS=OSIGMAS, &
-        & PTSTEP=2*PTSTEP,PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
+        & PTSTEP=2*PTSTEP,PSIGQSAT=PSIGQSAT, &
+        & PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
         & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &
         & PCF_MF=PCF_MF,PRC_MF=PRC_MF, &          
         & PRVT=PRT(:,:,:,1), PRCT=PRT(:,:,:,2),  PRVS=PRS(:,:,:,1), &

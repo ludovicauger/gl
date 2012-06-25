@@ -1,9 +1,10 @@
-      SUBROUTINE ARO_GROUND_PARAM( KBL, KGPCOMP, LD_NBLOCKTOT, KLON, &
-           KST, KEND, KRR, KSW, KSV, LD_MPA, CCOUPLING, &
+      SUBROUTINE ARO_GROUND_PARAM( KBL, KGPCOMP, KLON, &
+           KST, KEND, KRR, KSW, KSV, KDGUNG, KDGUXG, KDLUNG, KDLUXG,&
+           LD_SURFEX_KFROM, LD_MPA, CCOUPLING, &
            KINDAT, PRHGMT, PSOVR, PCOSDEL, PSINDEL, &
            PINDX, PINDY, PUM, PVM, PTM, &
            PQVM, PSVM, PCCO2, PRHODREF,  &
-           PPABSM, PSURF,PTSTEP, PZZ, PZS, PMU0, PLON, PGEMU, PSW_BANDS, &
+           PPABSM, PSURF,PTSTEP, PZZ, PZS, PMU0,PMU0N, PLON, PGEMU, PSW_BANDS, &
            PINPRR, PINPRS, PINPRG, &
            PFRTHDS, PFRSOSCDS,PFRSODIDS, &
            PCFAQ, PCFATH, PCFAU, PCFBQ,PCFBTH, PCFBU, PCFBV, &
@@ -45,51 +46,47 @@
 !       L. Kraljevic 09/06 removed reshapings of arrays
 !       A. ALias 01-2007   :
 !            - Add test on KSV 
-!            - Do not go through LUSECHEM/LCH_SURFACE_FLUX as long as 
+!            - Do not go through LUSECHEM_MSE/LCH_SURFACE_FLUX_MSE as long as 
 !              they are not initialised
 !       Y. Seity   05/07 remove chemical fields conversions  
 !       F. Bouyssel 05/07 Implicit coupling for wind when CCOUPLING=E + Cleaning   
 !       F. Bouyssel 03/08 Cleaning for CCOUPLING=E,I,V
 !       Y. Seity   09/08 modification for DUSTS
+!       R. El Khatib 06/10 Resources savings
+!       P.Marguinaud 08/10 OpenMP + cleaning
 !       F. Bouyssel 05/10 Bug correction and use of PINDX, PINDY
+!       B. Decharme 12/10 bugfix Qair <0.0 and PMU0N added
+!       F. Bouyssel 05/11 Initialization of ZCFAQ
+
+
 !-------------------------------------------------------------------------------
 
 !*       0.     DECLARATIONS
 !               ------------
-
-USE YOMDIM,            ONLY : NDGUNG, NDGUXG, NDLUNG, NDLUXG
-
 USE MODD_CSTS,          ONLY : XP00, XCPD, XRD, XRV, XRHOLW, XDAY, XPI, XLVTT, XMD, XAVOGADRO, XSTEFAN
 
 USE MODD_SURF_PAR,     ONLY :  XUNDEF
 
-USE MODD_CONF,         ONLY : LCARTESIAN, CPROGRAM
-
-USE MODD_IO_SURF_ARO,  ONLY : NI,NJ,NPROMA,NBLOCK,NEXTI,NGPTOT,NBLOCKTOT,&
-                              NKPROMA,NINDX1,NINDX2, &
-                              XLON0,XBETA,XRPK,&
-                              XGPGR, NCOUNTR_TOT,NCOUNTR ,LREAD, LCOUNTR
-
-USE MODD_NSV,          ONLY : CSV, NSV_CHEMBEG, NSV_CHEMEND,&
-                              NSV_AERBEG, NSV_AEREND, &
-                              NSV_DSTBEG, NSV_DSTEND,       &
-                              NSV_DSTDEPBEG, NSV_DSTDEPEND, &
-                              NSV_CO2
-
-
-USE MODD_DUST,         ONLY : LDUST,LDEPOS_DST
+USE MODD_IO_SURF_ARO,  ONLY : XLON0,XBETA,XRPK,LGAUSS
+USE MODD_FROMMPA,      ONLY : LCARTESIAN_MSE, CPROGRAM_MSE,         &
+                              CSV_MSE, NSV_CHEMBEG_MSE, NSV_CHEMEND_MSE,&
+                              NSV_AERBEG_MSE, NSV_AEREND_MSE,       &
+                              NSV_DSTBEG_MSE, NSV_DSTEND_MSE,       &
+                              NSV_DSTDEPBEG_MSE, NSV_DSTDEPEND_MSE, &
+                              NSV_CO2_MSE,                      &  
+                              LDUST_MSE,LDEPOS_DST_MSE,LORILAM_MSE,     &
+                              LUSECHEM_MSE,              &
+                              LCH_SURFACE_FLUX_MSE
 USE MODD_DST_SURF,     ONLY : XMOLARWEIGHT_DUST
-USE MODD_CH_AEROSOL,   ONLY : LORILAM
-USE MODD_CH_MNHC_n,    ONLY : LUSECHEM, LCH_SURFACE_FLUX
-USE MODD_CH_M9,        ONLY : CNAMES
 
 USE MODI_GET_SURF_VAR_n
+
+use MODD_ISBA_n
 
 IMPLICIT NONE
 
 !*      0.1    declarations of arguments
  
-LOGICAL,          INTENT(IN):: LD_NBLOCKTOT
 INTEGER,          INTENT(IN):: KBL       ! NPROMA-packet number
 INTEGER,          INTENT(IN):: KGPCOMP
 INTEGER,          INTENT(IN):: KLON      ! horizontal dimension
@@ -98,7 +95,10 @@ INTEGER,          INTENT(IN):: KEND      ! end of physical values
 INTEGER,          INTENT(IN):: KRR       ! number of hydrometeors
 INTEGER,          INTENT(IN):: KSW       ! number of solar spectral band
 INTEGER,          INTENT(IN):: KSV       ! number of passive scalar
-LOGICAL,          INTENT(IN):: LD_MPA    ! LD_MPA from yomarphy
+INTEGER,          INTENT(IN):: KDGUNG, KDGUXG, KDLUNG, KDLUXG ! dim param
+                                         ! for E-zone
+LOGICAL,          INTENT(IN):: LD_SURFEX_KFROM  ! for communications
+LOGICAL,          INTENT(IN):: LD_MPA    ! LMPA from yomarphy
 CHARACTER (LEN=1),INTENT(IN):: CCOUPLING ! coupling mode 'E' or 'I' or 'V'
 
 !* date and angles
@@ -111,7 +111,6 @@ REAL,             INTENT(IN):: PSINDEL   ! sine of the solar declination angle
 
 !* Input fields
 !  ------------
-
 REAL, DIMENSION(KLON),    INTENT(IN)   :: PINDX     ! x coordinate on the plane
 REAL, DIMENSION(KLON),    INTENT(IN)   :: PINDY     ! y coordinate on the plane
 REAL, DIMENSION(KLON),    INTENT(IN)   :: PUM,PVM   ! wind components at the instant t-dt
@@ -125,7 +124,8 @@ REAL, DIMENSION(KLON),    INTENT(IN)   :: PSURF     ! surface pressure
 REAL,                     INTENT(IN)   :: PTSTEP    ! time-step of atmospheric model
 REAL, DIMENSION(KLON),    INTENT(IN)   :: PZZ       ! height of model intercouches
 REAL, DIMENSION(KLON),    INTENT(IN)   :: PZS       ! orography (of atmospheric model) 
-REAL, DIMENSION(KLON),    INTENT(IN)   :: PMU0      ! cos of zenithal angle
+REAL, DIMENSION(KLON),    INTENT(IN)   :: PMU0      ! cos of zenithal angle at t
+REAL, DIMENSION(KLON),    INTENT(IN)   :: PMU0N     ! cos of zenithal angle at t+dt
 REAL, DIMENSION(KLON),    INTENT(IN)   :: PLON      ! longitude in radian (!! in MesoNH, angle are usually in degre)
 REAL, DIMENSION(KLON),    INTENT(IN)   :: PGEMU     ! sin of latitude
 REAL, DIMENSION(KSW),     INTENT(IN)   :: PSW_BANDS ! solar spectral bands 
@@ -156,8 +156,8 @@ REAL, DIMENSION(KLON),     INTENT(OUT) :: PSFV      ! momentum in x and y direct
 
 REAL, DIMENSION(KLON,KSW), INTENT(OUT) :: PDIR_ALB  ! direct  albedo for each spectral band (-)
 REAL, DIMENSION(KLON,KSW), INTENT(OUT) :: PSCA_ALB  ! diffuse albedo for each spectral band (-)
-REAL, DIMENSION(KLON),     INTENT(OUT) :: PEMIS     ! surface emissivity                    (-)
-REAL, DIMENSION(KLON),     INTENT(OUT) :: PTSRAD    ! surface radiative temperature         (K)
+REAL, DIMENSION(KLON),     INTENT(INOUT) :: PEMIS     ! surface emissivity                    (-)
+REAL, DIMENSION(KLON),     INTENT(INOUT) :: PTSRAD    ! surface radiative temperature         (K)
 
 !-------------------------------------------------------------------------------
 
@@ -191,7 +191,8 @@ REAL, DIMENSION(KLON)    :: ZCO2    ! CO2 concentration (kg/kg)
 REAL, DIMENSION(KLON)    :: ZALFA   ! angle between the wind and the x axis
 
 REAL, DIMENSION(KLON)    :: ZSOLANG ! solar angle
-REAL, DIMENSION(KLON)    :: ZZENITH ! zenith angle (in rad)
+REAL, DIMENSION(KLON)    :: ZZENITH ! zenith angle at t(in rad)
+REAL, DIMENSION(KLON)    :: ZZENITH2! zenith angle at t+1 (in rad) 
 REAL, DIMENSION(KLON)    :: ZSINZEN ! sine of zenith
 REAL, DIMENSION(KLON)    :: ZSINAZI ! sine of azimuth
 REAL, DIMENSION(KLON)    :: ZCOSAZI ! cosine of azimuth
@@ -216,7 +217,7 @@ CHARACTER(LEN=6),DIMENSION(:), ALLOCATABLE      :: YSV     ! used for chemistry
 
 INTEGER :: JLAYER        ! loop counter
 INTEGER :: JSV,JI        ! loop counter
-INTEGER :: IBLOCN,IBLOCX ! first and last index in an NPROMA-packet
+INTEGER :: ILEN          ! horizontal dimension in usage for Surfex (ie : no useless extra-points)
 
 !* Other integer variables
 !  -----------------------
@@ -234,10 +235,16 @@ REAL :: ZDLUX            ! x dimension of C+I zone
 
 REAL, DIMENSION(KLON)    :: ZEMASK  ! E-zone mask
 
+
 !-------------------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ARO_GROUND_PARAM',0,ZHOOK_HANDLE)
+
+
+  CALL GOTO_SURFEX(KBL,LD_SURFEX_KFROM)
+
+
 PSFTH    = 0.
 PSFRV    = 0.
 PSFSV    = 0.
@@ -265,6 +272,7 @@ ZRAIN    = 0.
 ZSNOW    = 0.
 ZTSUN    = 0.
 ZZENITH  = 0.
+ZZENITH2 = 0.
 ZSINZEN  = 0.
 ZZREF    = 0.
 ZCO2     = 0.
@@ -272,7 +280,7 @@ ZCO2     = 0.
 ALLOCATE (YSV(KSV))
 
 IF (KSV > 0) THEN
-  YSV(:)(1:6)=CSV(:)(1:6)
+  YSV(:)(1:6)=CSV_MSE(:)(1:6)
 ENDIF
 
 !*       1.     CONVERSION OF THE ATMOSPHERIC VARIABLES
@@ -294,7 +302,7 @@ WHERE(ZALFA(:)<0.) ZALFA(:) = ZALFA(:) + 2. * XPI
 
 !* angle between North and wind (rad., clockwise)
 
-IF (.NOT. LCARTESIAN) THEN
+IF (.NOT. LCARTESIAN_MSE) THEN
   ZZ1 (KST:KEND) = PLON(KST:KEND)*(180./XPI)-XLON0
   ZZ2 (KST:KEND) = ZZ1(KST:KEND)-360.*MAX(0.,SIGN(1.,ZZ1(KST:KEND)-180.))
   ZDIR(KST:KEND) = (XRPK*ZZ2(KST:KEND) - XBETA ) * XPI/180. + ZALFA(KST:KEND)
@@ -360,7 +368,7 @@ ENDIF
 !        1.11.a   Solar time
 !               ----------
 
-IF (.NOT. LCARTESIAN) THEN
+IF (.NOT. LCARTESIAN_MSE) THEN
    ZTSUN(KST:KEND) = MOD(PSOVR +PLON(KST:KEND)* (180./XPI) *240., XDAY)
 ELSE
    ZTSUN(KST:KEND) = MOD(PSOVR +XLON0            *240., XDAY)
@@ -371,8 +379,10 @@ ZSOLANG(KST:KEND)=  ((ZTSUN(KST:KEND)/3600.)-12.0)*15.0*(XPI/180.)          ! ho
 !        1.11.b Zenithal angle
 !               --------------
 
-ZZENITH(KST:KEND) = ACOS( PMU0(KST:KEND) )
-ZSINZEN(KST:KEND) = SQRT(1.-PMU0(KST:KEND)**2)
+ZZENITH (KST:KEND) = ACOS( PMU0 (KST:KEND) )
+ZZENITH2(KST:KEND) = ACOS( PMU0N(KST:KEND) )
+ZSINZEN (KST:KEND) = SQRT(1.-PMU0(KST:KEND)**2)
+
 
 !        1.11.c Azimuthal angle
 !               --------------
@@ -409,8 +419,8 @@ ZZREF(KST:KEND) = PZZ(KST:KEND)
 !               -----------------
 
 ZCO2=0.
-IF (NSV_CO2 /= 0) THEN
-  ZCO2(KST:KEND) = 1E-6 * PSVM(KST:KEND,NSV_CO2) * PRHODREF(KST:KEND) * 44./28.8
+IF (NSV_CO2_MSE /= 0) THEN
+  ZCO2(KST:KEND) = 1E-6 * PSVM(KST:KEND,NSV_CO2_MSE) * PRHODREF(KST:KEND) * 44./28.8
 ELSE
   ZCO2(KST:KEND) = PCCO2 * PRHODREF(KST:KEND)
 END IF
@@ -419,17 +429,17 @@ END IF
 !chemical conversion : from part/part to molec./m3
 
 IF (KSV > 0) THEN
-   DO JLAYER=NSV_CHEMBEG,NSV_CHEMEND
+   DO JLAYER=NSV_CHEMBEG_MSE,NSV_CHEMEND_MSE
      ZSVM(KST:KEND,JLAYER) = PSVM(KST:KEND,JLAYER) * XAVOGADRO * PRHODREF(KST:KEND) / XMD
    END DO
-   DO JLAYER=NSV_AERBEG,NSV_AEREND
+   DO JLAYER=NSV_AERBEG_MSE,NSV_AEREND_MSE
      ZSVM(KST:KEND,JLAYER) = PSVM(KST:KEND,JLAYER) * XAVOGADRO * PRHODREF(KST:KEND) / XMD
    END DO
-   DO JLAYER=NSV_DSTBEG,NSV_DSTEND
+   DO JLAYER=NSV_DSTBEG_MSE,NSV_DSTEND_MSE
      ZSVM(KST:KEND,JLAYER) = PSVM(KST:KEND,JLAYER) * XMOLARWEIGHT_DUST*&
                              PRHODREF(KST:KEND) / XMD
    END DO
-   DO JLAYER=NSV_DSTDEPBEG,NSV_DSTDEPEND
+   DO JLAYER=NSV_DSTDEPBEG_MSE,NSV_DSTDEPEND_MSE
      ZSVM(KST:KEND,JLAYER) = 0.
    END DO
 ENDIF
@@ -438,64 +448,42 @@ ENDIF
 
 IF(.NOT.LD_MPA) THEN
   ZCFBUV(KST:KEND) = SQRT( PCFBU(KST:KEND)**2 + PCFBV(KST:KEND)**2 )
-  ZCFAQ (KST:KEND) = PCFAQ(KST:KEND) * ZRHOA(KST:KEND)
   ZCFBQ (KST:KEND) = PCFBQ(KST:KEND) * ZRHOA(KST:KEND)
+  ZCFAQ (KST:KEND) = PCFAQ(KST:KEND) * ZRHOA(KST:KEND)
+ELSE
+  ZCFBUV(KST:KEND) = 0._JPRB
+  ZCFBQ (KST:KEND) = 0._JPRB
+  ZCFAQ (KST:KEND) = PCFAQ(KST:KEND)
 ENDIF
 
 
 !*       2.     Call to surface monitor with 2D variables
 !               -----------------------------------------
 
-NBLOCKTOT = (KGPCOMP-1)/NPROMA + 1
- 
-IF (LD_NBLOCKTOT) THEN
-   IBLOCN=1
-   IBLOCX=NBLOCKTOT
-ELSE
-   IBLOCN=KBL
-   IBLOCX=KBL
-ENDIF
-
-DO NBLOCK = IBLOCN, IBLOCX 
-  IF (NBLOCK==1) NCOUNTR_TOT=0
-  NCOUNTR     = 0
-  NINDX1=1+(NBLOCK-1)*NPROMA
-  NINDX2=MIN(NBLOCK*NPROMA,KGPCOMP)
-  NKPROMA=NINDX2-NINDX1+1
-  LCOUNTR=(NBLOCK==1)
-  LREAD  =(NBLOCK<=2)
-
-  IF (NBLOCK==2) THEN
-    ALLOCATE(XGPGR(KGPCOMP,NCOUNTR_TOT))
-    XGPGR = XUNDEF
-  END IF
+ILEN=KEND-KST+1
 
 
-  CALL GOTO_SURFEX(NBLOCK)
 
-  CALL COUPLING_SURF_ATM_n(CPROGRAM, CCOUPLING,&
-     PTSTEP, IYEAR, IMONTH, IDAY, PRHGMT, NKPROMA, KSV, KSW,&
-     ZTSUN(1:NKPROMA), ZZENITH(1:NKPROMA), ZAZIM(1:NKPROMA),&
-     ZZREF(1:NKPROMA), ZZREF(1:NKPROMA), PZS(1:NKPROMA),&
-     ZU(1:NKPROMA), ZV(1:NKPROMA), ZQA(1:NKPROMA),&
-     ZTA(1:NKPROMA), ZRHOA(1:NKPROMA),ZSVM(1:NKPROMA,:),&
-     ZCO2(1:NKPROMA), YSV,&
-     ZRAIN(1:NKPROMA), ZSNOW(1:NKPROMA), PFRTHDS(1:NKPROMA),&
-     PFRSODIDS(1:NKPROMA,:), PFRSOSCDS(1:NKPROMA,:), PSW_BANDS,&
-     ZPS(1:NKPROMA), ZPA(1:NKPROMA),&
-     ZSFTQ(1:NKPROMA) , ZSFTH(1:NKPROMA),&
-     ZSFTS(1:NKPROMA,:),ZSFCO2(1:NKPROMA),& 
-     ZSFU(1:NKPROMA), ZSFV(1:NKPROMA),& 
-     PTSRAD(1:NKPROMA), PDIR_ALB(1:NKPROMA,:),&
-     PSCA_ALB(1:NKPROMA,:) , PEMIS(1:NKPROMA),&
-     PCFAU(1:NKPROMA), ZCFBUV(1:NKPROMA),&
-     PCFATH(1:NKPROMA), ZCFAQ(1:NKPROMA),&
-     PCFBTH(1:NKPROMA), ZCFBQ(1:NKPROMA),&
+
+  CALL COUPLING_SURF_ATM_n(CPROGRAM_MSE, CCOUPLING,&
+     PTSTEP, IYEAR, IMONTH, IDAY, PRHGMT, ILEN, KSV, KSW,&
+     ZTSUN(KST:KEND), ZZENITH(KST:KEND), ZZENITH2(KST:KEND), ZAZIM(KST:KEND),&
+     ZZREF(KST:KEND), ZZREF(KST:KEND), PZS(KST:KEND),&
+     ZU(KST:KEND), ZV(KST:KEND), ZQA(KST:KEND),&
+     ZTA(KST:KEND), ZRHOA(KST:KEND),ZSVM(KST:KEND,:),&
+     ZCO2(KST:KEND), YSV,&
+     ZRAIN(KST:KEND), ZSNOW(KST:KEND), PFRTHDS(KST:KEND),&
+     PFRSODIDS(KST:KEND,:), PFRSOSCDS(KST:KEND,:), PSW_BANDS,&
+     ZPS(KST:KEND), ZPA(KST:KEND),&
+     ZSFTQ(KST:KEND) , ZSFTH(KST:KEND),&
+     ZSFTS(KST:KEND,:),ZSFCO2(KST:KEND),& 
+     ZSFU(KST:KEND), ZSFV(KST:KEND),& 
+     PTSRAD(KST:KEND), PDIR_ALB(KST:KEND,:),&
+     PSCA_ALB(KST:KEND,:) , PEMIS(KST:KEND),&
+     PCFAU(KST:KEND), ZCFBUV(KST:KEND),&
+     PCFATH(KST:KEND), ZCFAQ(KST:KEND),&
+     PCFBTH(KST:KEND), ZCFBQ(KST:KEND),&
      'OK'                                                                           )
-
-  IF (NBLOCK==NBLOCKTOT .AND. NBLOCKTOT > 1) DEALLOCATE(XGPGR)
-
-ENDDO
 
 ! Friction of components along slope axes (U: largest local slope axis, V: zero slope axis)
 
@@ -544,7 +532,7 @@ ELSE
           ( 1.0 - ZSFMOD(KST:KEND) * PCFAU(KST:KEND) )
      END WHERE
   ELSE 
-     CALL ABOR1('ARO_GROUND_PARAM: CCOUPLING WRONG VALUE!')
+     CALL ABOR1_SFX('ARO_GROUND_PARAM: CCOUPLING WRONG VALUE!')
   ENDIF
 
   WHERE (ZSFTH(KST:KEND)/=XUNDEF)
@@ -557,27 +545,27 @@ ELSE
 
 ENDIF
 
-!  In E zone, pemis=0. so Tsrad -> +Inf. Initialisations for security for radiation
+IF (.NOT.LGAUSS) THEN
+  !  In E zone, pemis=0. so Tsrad -> +Inf. Initialisations for security for radiation
+  ZDGUN = REAL(KDGUNG)
+  ZDGUX = REAL(KDGUXG)
+  ZDLUN = REAL(KDLUNG)
+  ZDLUX = REAL(KDLUXG)
 
-ZDGUN = REAL(NDGUNG)
-ZDGUX = REAL(NDGUXG)
-ZDLUN = REAL(NDLUNG)
-ZDLUX = REAL(NDLUXG)
+  DO JI=KST,KEND
+    ZEMASK(JI)=MAX(0.0,SIGN(1.0,(PINDX(JI)-ZDLUN)*(ZDLUX-PINDX(JI))))&
+     & *MAX(0.0,SIGN(1.0,(PINDY(JI)-ZDGUN)*(ZDGUX-PINDY(JI))))  
+  ENDDO
 
-DO JI=KST,KEND
-  ZEMASK(JI)=MAX(0.0,SIGN(1.0,(PINDX(JI)-ZDLUN)*(ZDLUX-PINDX(JI))))&
-   & *MAX(0.0,SIGN(1.0,(PINDY(JI)-ZDGUN)*(ZDGUX-PINDY(JI))))  
-ENDDO
-
-DO JI= KST, KEND
-  IF (ZEMASK(JI)== 0.) THEN
-    PTSRAD  (JI)=288.
-    PEMIS   (JI)=0.99
-    PDIR_ALB(JI,:)=0.1
-    PSCA_ALB(JI,:)=0.1
-  ENDIF
-ENDDO
-
+  DO  JI= KST, KEND
+    IF (ZEMASK(JI)== 0.) THEN
+      PTSRAD  (JI)=288.
+      PEMIS   (JI)=0.99
+      PDIR_ALB(JI,:)=0.1
+      PSCA_ALB(JI,:)=0.1
+    ENDIF
+  ENDDO
+ENDIF
 !  conversion from scalar flux (kg/m2/s) to w'rsv'
 IF(KSV .GT. 0) THEN
   DO JSV=1,KSV
@@ -588,46 +576,46 @@ IF(KSV .GT. 0) THEN
 ENDIF
 
 !* conversion from chemistry flux (molec/m2/s) to (ppp.m.s-1)
-IF ((LUSECHEM).AND.(LCH_SURFACE_FLUX)) THEN
-   DO JSV=NSV_CHEMBEG,NSV_CHEMEND
+IF ((LUSECHEM_MSE).AND.(LCH_SURFACE_FLUX_MSE)) THEN
+   DO JSV=NSV_CHEMBEG_MSE,NSV_CHEMEND_MSE
     WHERE (ZSFTS(KST:KEND,JSV)/=XUNDEF)
     PSFSV(KST:KEND,JSV) = ZSFTS(KST:KEND,JSV) * XMD / ( XAVOGADRO * PRHODREF(KST:KEND))
     END WHERE
-    WRITE(20,*) 'FLUX ppp.m.s-1 : ',JSV-NSV_CHEMBEG+1,' =',&
+    WRITE(20,*) 'FLUX ppp.m.s-1 : ',JSV-NSV_CHEMBEG_MSE+1,' =',&
     MINVAL(PSFSV(KST:KEND,JSV)),&
     MAXVAL(PSFSV(KST:KEND,JSV))
    END DO
 ELSE
-    PSFSV(KST:KEND,NSV_CHEMBEG:NSV_CHEMEND) = 0.
+    PSFSV(KST:KEND,NSV_CHEMBEG_MSE:NSV_CHEMEND_MSE) = 0.
 END IF
 
 !* conversion from aerosol flux (molec/m2/s) to (ppp.m.s-1)
-IF (LORILAM) THEN
-  DO JSV=NSV_AERBEG,NSV_AEREND
+IF (LORILAM_MSE) THEN
+  DO JSV=NSV_AERBEG_MSE,NSV_AEREND_MSE
     WHERE (ZSFTS(KST:KEND,JSV)/=XUNDEF)
     PSFSV(KST:KEND,JSV) = ZSFTS(KST:KEND,JSV) * XMD / ( XAVOGADRO * PRHODREF(KST:KEND))
     END WHERE
   END DO
 ELSE
-    PSFSV(KST:KEND,NSV_AERBEG:NSV_AEREND) = 0.
+    PSFSV(KST:KEND,NSV_AERBEG_MSE:NSV_AEREND_MSE) = 0.
 END IF
 
 !* conversion from dust flux (kg/m2/s) to (ppp.m.s-1)
-IF (LDUST) THEN
-  DO JSV=NSV_DSTBEG,NSV_DSTEND
+IF (LDUST_MSE) THEN
+  DO JSV=NSV_DSTBEG_MSE,NSV_DSTEND_MSE
     WHERE (ZSFTS(KST:KEND,JSV)/=XUNDEF)
       PSFSV(KST:KEND,JSV) = ZSFTS(KST:KEND,JSV) * XMD &
             & / (XMOLARWEIGHT_DUST * PRHODREF(KST:KEND))
     END WHERE
   END DO
 ELSE
-    PSFSV(KST:KEND,NSV_DSTBEG:NSV_DSTEND) = 0.
+    PSFSV(KST:KEND,NSV_DSTBEG_MSE:NSV_DSTEND_MSE) = 0.
 END IF
-IF (LDEPOS_DST(1)) PSFSV(KST:KEND,NSV_DSTDEPBEG:NSV_DSTDEPEND) = 0.
+IF (LDEPOS_DST_MSE(1)) PSFSV(KST:KEND,NSV_DSTDEPBEG_MSE:NSV_DSTDEPEND_MSE) = 0.
 
 
 IF (LD_MPA) THEN
-  IF (NSV_CO2 /= 0) THEN
+  IF (NSV_CO2_MSE /= 0) THEN
   !* conversion from CO2 flux (kg/m2/s) to ppm.m.s-1
     PSFCO2(KST:KEND) = ZSFCO2(KST:KEND) / &
                      (PRHODREF(KST:KEND) * 1E-6 * 44./28.8)
@@ -642,4 +630,8 @@ ENDIF
 DEALLOCATE(YSV)
 
 IF (LHOOK) CALL DR_HOOK('ARO_GROUND_PARAM',1,ZHOOK_HANDLE)
+
 END SUBROUTINE ARO_GROUND_PARAM
+
+
+

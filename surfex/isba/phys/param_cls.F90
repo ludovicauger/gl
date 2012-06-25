@@ -1,14 +1,12 @@
 !####################
 MODULE MODI_PARAM_CLS
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !####################
 !
 INTERFACE
 !
        SUBROUTINE PARAM_CLS(PTA, PTS, PQA, PPA, PRHOA, PZONA, PMERA, PH, PHW, &
-                            PSFTH, PSFTQ, PSFZON, PSFMER,                     & 
-                            PT2M, PQ2M, PHU2M, PZON10M, PMER10M               )
+                             PSFTH, PSFTQ, PSFZON, PSFMER,                      &
+                             PT2M, PQ2M, PHU2M, PZON10M, PMER10M               ) 
 !
 REAL, DIMENSION(:), INTENT(IN)       :: PTA    ! atmospheric temperature
 REAL, DIMENSION(:), INTENT(IN)       :: PTS    ! surface temperature
@@ -38,10 +36,8 @@ END MODULE MODI_PARAM_CLS
 !
 !     #####################################################################
        SUBROUTINE PARAM_CLS(PTA, PTS, PQA, PPA, PRHOA, PZONA, PMERA, PH, PHW, &
-                            PSFTH, PSFTQ, PSFZON, PSFMER,                     & 
-                            PT2M, PQ2M, PHU2M, PZON10M, PMER10M               )
-       USE PARKIND1, ONLY : JPRB
-       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                             PSFTH, PSFTQ, PSFZON, PSFMER,                      &
+                             PT2M, PQ2M, PHU2M, PZON10M, PMER10M               ) 
 !     #####################################################################
 !
 !!****  *PARAMCLS*  interpolates wind at 10m and temperature/humidity at 2m
@@ -94,6 +90,9 @@ USE MODD_CSTS,       ONLY : XKARMAN, XRD, XCPD, XP00, XRV, XG
 USE MODE_SBLS
 USE MODE_THERMOS
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -140,10 +139,10 @@ REAL, DIMENSION(SIZE(PTA)) :: ZWT        ! potential temperature flux (Km/s)
 REAL, DIMENSION(SIZE(PTA)) :: ZWQ        ! water vapor flux           (kg/kg*m/s)
 REAL, DIMENSION(SIZE(PTA)) :: ZEXN       ! Exner function
 REAL                       :: ZLMOMIN    ! Minimum value of ZLMO for unstable cases
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PARAM_CLS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PARAM_CLS:PARAM_CLS',0,ZHOOK_HANDLE)
 Z10M = 10.
 Z2M  = 2.
 !
@@ -211,29 +210,29 @@ PMER10M(:) = XUNDEF
 WHERE(PHW(:)>=Z10M)
 WHERE (PSFZON(:)>=0.) 
   PZON10M(:) = PZONA(:) - SQRT( PSFZON(:))/XKARMAN *(   LOG ( Z10M/PHW)           &
-                                                      - PAULSON_PSIM(Z10M_O_LMO)  &
-                                                      + PAULSON_PSIM(ZH_O_LMO)    )
+                                                       - PAULSON_PSIM(Z10M_O_LMO)  &
+                                                       + PAULSON_PSIM(ZH_O_LMO)    ) 
   PZON10M(:) = MIN ( 0., PZON10M(:) )
 END WHERE
 !
 WHERE (PSFZON(:)< 0.) 
   PZON10M(:) = PZONA(:) + SQRT(-PSFZON(:))/XKARMAN *(   LOG ( Z10M/PHW)           &
-                                                      - PAULSON_PSIM(Z10M_O_LMO)  &
-                                                      + PAULSON_PSIM(ZH_O_LMO)    )
+                                                       - PAULSON_PSIM(Z10M_O_LMO)  &
+                                                       + PAULSON_PSIM(ZH_O_LMO)    ) 
   PZON10M(:) = MAX ( 0., PZON10M(:) )
 END WHERE
 !
 WHERE (PSFMER(:)>=0.) 
   PMER10M(:) = PMERA(:) - SQRT( PSFMER(:))/XKARMAN *(   LOG ( Z10M/PHW)           &
-                                                      - PAULSON_PSIM(Z10M_O_LMO)  &
-                                                      + PAULSON_PSIM(ZH_O_LMO)    )
+                                                       - PAULSON_PSIM(Z10M_O_LMO)  &
+                                                       + PAULSON_PSIM(ZH_O_LMO)    ) 
   PMER10M(:) = MIN ( 0., PMER10M(:) )
 END WHERE
 !
 WHERE (PSFMER(:)< 0.) 
   PMER10M(:) = PMERA(:) + SQRT(-PSFMER(:))/XKARMAN *(   LOG ( Z10M/PHW)           &
-                                                      - PAULSON_PSIM(Z10M_O_LMO)  &
-                                                      + PAULSON_PSIM(ZH_O_LMO)    )
+                                                       - PAULSON_PSIM(Z10M_O_LMO)  &
+                                                       + PAULSON_PSIM(ZH_O_LMO)    ) 
   PMER10M(:) = MAX ( 0., PMER10M(:) )
 END WHERE
 END WHERE
@@ -253,8 +252,8 @@ ZTSTAR(:) = - ZWT(:) / MAX(ZUSTAR,0.01)
 !* Potential Temperature at 2m
 !
 ZTH2M(:) = ZTH(:) + 0.74 * ZTSTAR(:)/XKARMAN *(  LOG ( Z2M/PH)             &
-                                               - PAULSON_PSIH(Z2M_O_LMO)   &
-                                               + PAULSON_PSIH(ZH_O_LMO)    )
+                                                - PAULSON_PSIH(Z2M_O_LMO)   &
+                                                + PAULSON_PSIH(ZH_O_LMO)    ) 
 !
 !* Pressure at 2m
 !
@@ -279,8 +278,8 @@ ZQSTAR(:) = - ZWQ(:) / MAX(ZUSTAR,0.01)
 !* Specific humidity at 2m
 !
 PQ2M(:) = PQA(:) + 0.74 * ZQSTAR(:)/XKARMAN *(  LOG ( Z2M/PH)             &
-                                              - PAULSON_PSIH(Z2M_O_LMO)   &
-                                              + PAULSON_PSIH(ZH_O_LMO)    )
+                                               - PAULSON_PSIH(Z2M_O_LMO)   &
+                                               + PAULSON_PSIH(ZH_O_LMO)    ) 
 !
 !* must be below saturation
 !
@@ -288,8 +287,8 @@ ZQSAT2M(:) = QSAT(PT2M(:),ZP2M(:))
 PQ2M(:) = MIN (ZQSAT2M(:),PQ2M(:))
 !
 PHU2M(:) = PQ2M(:) / ZQSAT2M(:)
+IF (LHOOK) CALL DR_HOOK('MODI_PARAM_CLS:PARAM_CLS',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PARAM_CLS',1,ZHOOK_HANDLE)
 END SUBROUTINE PARAM_CLS

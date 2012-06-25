@@ -1,7 +1,5 @@
 !   #########################
     MODULE MODI_PREP_WATFLUX_GRIB
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -25,8 +23,6 @@ END INTERFACE
 END MODULE MODI_PREP_WATFLUX_GRIB
 !     #################################################################################
 SUBROUTINE PREP_WATFLUX_GRIB(HPROGRAM,HSURF,HFILE,KLUOUT,PFIELD)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_WATFLUX_GRIB* - prepares WATFLUX field from operational GRIB
@@ -60,6 +56,9 @@ USE MODI_PREP_GRIB_GRID
 USE MODD_PREP,       ONLY : CINGRID_TYPE, CINTERP_TYPE
 USE MODD_GRID_GRIB,  ONLY : NNI
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -75,14 +74,14 @@ REAL,DIMENSION(:,:), POINTER    :: PFIELD    ! field to interpolate horizontally
 TYPE (DATE_TIME)                :: TZTIME_GRIB    ! current date and time
 CHARACTER(LEN=6)              :: YINMODEL ! model from which GRIB file originates
 REAL, DIMENSION(:), POINTER :: ZFIELD   ! field read
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
 !*      1.     Reading of grid
 !              ---------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_WATFLUX_GRIB',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_WATFLUX_GRIB:PREP_WATFLUX_GRIB',0,ZHOOK_HANDLE)
 CALL PREP_GRIB_GRID(HFILE,KLUOUT,YINMODEL,CINGRID_TYPE,TZTIME_GRIB)
 
 !
@@ -124,8 +123,8 @@ END SELECT
 !              --------------------
 !
 CINTERP_TYPE='HORIBL'
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_WATFLUX_GRIB:PREP_WATFLUX_GRIB',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('PREP_WATFLUX_GRIB',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_WATFLUX_GRIB

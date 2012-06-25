@@ -145,19 +145,16 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !     Author.
 !     -------
-!        C. Temperton (ECMWF)
+!      C. Temperton (ECMWF)
+!      Original : 98/06/09
 
 !     Modifications.
 !     --------------
-!     Original : 98/06/09
-!     Modified 98-12-15 by C.Temperton: Cleaning, following LARMES2.
-!     Modified 99-01-06 by C.Temperton: NVLAG=1 option added.
-!     Modified 99-06-16 by C.Temperton: L2TLFF option added.
-!     Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!     R. El Khatib : 01-08-07 Pruning options
-!     M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     K. Yessad (Sep 2008): update comments + cleanings.
-!     K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Sep 2008): update comments + cleanings.
+!      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

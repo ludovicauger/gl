@@ -9,8 +9,9 @@ SUBROUTINE GPINITHER(KST,KEND,PDHSF,KSTGLO)
 !     GOAL
 !     ----
 
-!     INPUT PARAMETERS
-!     ----------------
+!     EXPLICIT ARGUMENTS
+!     ------------------
+!     PDHSF(NPROMA) : DISTRIBUTION OF HORIZONTAL MEANS WEIGHTS
 
 !     ARGUMENTS IMPLICITES
 !     --------------------
@@ -24,13 +25,9 @@ SUBROUTINE GPINITHER(KST,KEND,PDHSF,KSTGLO)
 !     WRITTEN BY
 !     ----------
 
-!     MODIFIED
-!     --------
-!     99-02-15 M. Janiskova: adapted gpiniddh only for the computations
-!                            of the weights.
-
+!     MODIFICATIONS
+!     -------------
 !     ------------------------------------------------------------------
-!     PDHSF(NPROMA) : DISTRIBUTION OF HORIZONTAL MEANS WEIGHTS
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

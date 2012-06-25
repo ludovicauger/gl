@@ -35,27 +35,12 @@ SUBROUTINE FLTMODE(KVMOD,KVMODPP,KUMVMO)
 
 !     Author.
 !     -------
-!        BILL HECKLEY   *ECMWF*
+!      BILL HECKLEY   *ECMWF*
+!      Original : 90-06-12
 
 !     Modifications.
 !     --------------
-!        Original : 90-06-12
-!     P. MARQUET  : 91-04-01  MIXED NMI ON THE GEOGRAPHIC SPHERE (TRAGEO)
-!     P. MARQUET  : 91-07-07  psi AND khi TRANSFORMATION FOR TRAGEO
-!     F. Rabier   : 91-08-28  call to MO3DPRJ
-!     D. Giard    : 91-12-13  suppression of LLGEO and LLTRAGEO (useless)
-!     D. Giard    : 92-01-16  correction of CALL ABOR1
-!     D. Giard    : 92-01-20  read of help arrays for implicit nmi scheme
-!     D. Giard    : 92-09-03  call to REMARK2
-!     ECMWF       : 93-??-??  NVMOD --> NVMODM ; call to RDPINMI
-!     D. Giard    : 93-03-19  truncation NTMAX in call to MO3DPRJ
-!     M. Hamrud   : 93-11-09  memory savings
-!     L Isaksen   : 95-06-06  reordering of spectral arrays
-!     D. Giard    : 95-08-30  corrections
-!     L Isaksen   : 96-05-05  more flexible handling of normal modes
-!     E.Andersson : 96-07-08  Fujitsu vectorisation
-!     D. Giard    : 99-07-19  LINITER moved from YOMNMIA to YOMINI
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

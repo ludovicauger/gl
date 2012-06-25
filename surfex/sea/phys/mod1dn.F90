@@ -1,9 +1,7 @@
 MODULE MODI_MOD1D_n
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   INTERFACE 
     SUBROUTINE MOD1D_n(PTIME,PLW,PSCA_SW,PDIR_SW,&
-         &PSFTH,PSFTQ,PSFU,PSFV,PRAIN,PSST)
+          PSFTH,PSFTQ,PSFU,PSFV,PRAIN,PSST) 
 !
 REAL                ,INTENT(IN)       :: PTIME   ! current time since midnight in second
 REAL, DIMENSION(:)  ,INTENT(IN)       :: PLW     ! longwave radiation on horizontal surface (W/m2)
@@ -22,9 +20,7 @@ REAL, DIMENSION(:)  ,INTENT(INOUT)    :: PSST    ! sea surface temperature (K)
 END MODULE MODI_MOD1D_n
 !############################################################################
     SUBROUTINE MOD1D_n(PTIME,PLW,PSCA_SW,PDIR_SW,&
-         &PSFTH,PSFTQ,PSFU,PSFV,PRAIN,PSST)
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+          PSFTH,PSFTQ,PSFU,PSFV,PRAIN,PSST) 
 !     #######################################################################
 !
 !!****  *MOD1D_n*  
@@ -72,6 +68,9 @@ USE MODI_MIXTL_n
 USE MODI_DIAG_INLINE_OCEAN_n
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -100,11 +99,11 @@ REAL, DIMENSION(SIZE(PSFTH)) :: ZLV          !latent heat
 REAL, ALLOCATABLE, DIMENSION(:) :: ZSEATEMP     !surface temperature (K)
 !
 LOGICAL :: GCALLMIXT, GTIMEOK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('MOD1D_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_MOD1D_N:MOD1D_N',0,ZHOOK_HANDLE)
 ALLOCATE(ZSEATEMP(SIZE(PSFTH)))
 !
 ITIME=INT(PTIME)
@@ -153,7 +152,7 @@ IF (GTIMEOK) THEN
 ENDIF
 !
 DEALLOCATE(ZSEATEMP)
+IF (LHOOK) CALL DR_HOOK('MODI_MOD1D_N:MOD1D_N',1,ZHOOK_HANDLE)
 !!-------------------------------------------------------------------------------
 !!-----------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MOD1D_N',1,ZHOOK_HANDLE)
 END SUBROUTINE MOD1D_n

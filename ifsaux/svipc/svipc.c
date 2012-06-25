@@ -108,7 +108,7 @@ typedef enum { false = 0, true = 1 } Boolean;
 
 #define strequ(s1,s2)   (strcmp(s1,s2) == 0)
 
-#if (defined VPP5000) || defined(LINUX) || (defined SX4) || (defined NECSX)
+#if (defined VPP5000) || defined(LINUX) || (defined SX4) || (defined NECSX) || (defined SV2)
 
 #define MIN(a,b) ( ((a) < (b)) ? (a) : (b) )
 #define MAX(a,b) ( ((a) > (b)) ? (a) : (b) )
@@ -151,7 +151,7 @@ semcall(int semid, int op)
 }
 
 #ifndef DARWIN
-union semun {
+union ssemun {
   int val;
   struct semid_ds *buf;
   ushort *array;
@@ -329,7 +329,7 @@ svipc_open_(      integer4  *handle,
       /* Allocate SHM-segment(s) and write information to a file */
 
       int *shmid_vec;
-      union semun u;
+      union ssemun u;
 
       /* Check that file does not already exist */
 

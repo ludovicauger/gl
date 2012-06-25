@@ -1,20 +1,18 @@
 !######
 MODULE MODI_TRIP
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################
 !
 !
 INTERFACE
 !
       SUBROUTINE TRIP (KLUOUT,HGROUNDW,HVIT,OFLOOD,OPRINT,PTSTEP,       &
-                       KGRCN,KSEQ,KNEXTX,KNEXTY,KSEQMAX,PTAUG,PAREA,    &
-                       PLEN,PFLOOD_LEN,PSLOPEBED,PWIDTH,PN,PN_FLOOD,    &
-                       PHC_BED,PWFLOOD,PTAB_F,PTAB_H,PTAB_VF,PDRAIN,    &
-                       PRUNOFF,PSOURCE,PGROUND_STO,PSURF_STO,           &
-                       PFLOOD_STO,PSOUT,PGOUT,PHS,PHFLOOD,PVEL,         &
-                       PFFLOOD,PQFR,PQRF,PVFIN,PVFOUT,PMEX,PMDEF,       &
-                       PHSF,PSIN,KTRIP,KTSEPT,KTSTEP_END                )
+                        KGRCN,KSEQ,KNEXTX,KNEXTY,KSEQMAX,PTAUG,PAREA,    &
+                        PLEN,PFLOOD_LEN,PSLOPEBED,PWIDTH,PN,PN_FLOOD,    &
+                        PHC_BED,PWFLOOD,PTAB_F,PTAB_H,PTAB_VF,PDRAIN,    &
+                        PRUNOFF,PSOURCE,PGROUND_STO,PSURF_STO,           &
+                        PFLOOD_STO,PSOUT,PGOUT,PHS,PHFLOOD,PVEL,         &
+                        PFFLOOD,PQFR,PQRF,PVFIN,PVFOUT,                  &
+                        PHSF,PSIN,KTRIP,KTSEPT,KTSTEP_END                ) 
 !
 !*      0.1    declarations of arguments
 !
@@ -48,7 +46,7 @@ REAL,DIMENSION(:,:), INTENT(IN)      :: PHC_BED    ! River bed depth            
 REAL,DIMENSION(:,:), INTENT(IN)      :: PSOURCE    ! precip-infiltration-evaporation [kg/s]
 REAL,DIMENSION(:,:), INTENT(IN)      :: PAREA      ! Grid-cell area    [m²]
 REAL,DIMENSION(:,:), INTENT(IN)      :: PDRAIN     ! Subsurface runoff from ISBA [kg/s]
-REAL,DIMENSION(:,:), INTENT(IN)      :: PRUNOFF    ! Surface runoff from ISBA    [kg/s]
+REAL,DIMENSION(:,:), INTENT(INOUT)   :: PRUNOFF    ! Surface runoff from ISBA    [kg/s]
 !
 REAL,DIMENSION(:,:), INTENT(INOUT)   :: PHFLOOD    ! Floodplain water depth       [m]
 REAL,DIMENSION(:,:), INTENT(INOUT)   :: PWFLOOD    ! Floodplain width             [m]
@@ -68,8 +66,6 @@ REAL,DIMENSION(:,:), INTENT(OUT)     :: PQRF  ! River flow to floodplain
 !
 REAL,DIMENSION(:,:), INTENT(OUT)     :: PVFIN ! River flow to flood velocity [m/s]
 REAL,DIMENSION(:,:), INTENT(OUT)     :: PVFOUT! Flood flow to river velocity [m/s]
-REAL,DIMENSION(:,:), INTENT(OUT)     :: PMEX  ! River mass excess [kg]
-REAL,DIMENSION(:,:), INTENT(OUT)     :: PMDEF ! River mass deficit [kg]
 REAL,DIMENSION(:,:), INTENT(OUT)     :: PHSF  ! River-Floodplain depth comparison [m]
 !
 REAL,DIMENSION(:,:,:), INTENT(IN)    :: PTAB_F  ! Flood fraction array
@@ -83,15 +79,13 @@ END INTERFACE
 END MODULE MODI_TRIP
 !     ######spl
       SUBROUTINE TRIP (KLUOUT,HGROUNDW,HVIT,OFLOOD,OPRINT,PTSTEP,       &
-                       KGRCN,KSEQ,KNEXTX,KNEXTY,KSEQMAX,PTAUG,PAREA,    &
-                       PLEN,PFLOOD_LEN,PSLOPEBED,PWIDTH,PN,PN_FLOOD,    &
-                       PHC_BED,PWFLOOD,PTAB_F,PTAB_H,PTAB_VF,PDRAIN,    &
-                       PRUNOFF,PSOURCE,PGROUND_STO,PSURF_STO,           &
-                       PFLOOD_STO,PSOUT,PGOUT,PHS,PHFLOOD,PVEL,         &
-                       PFFLOOD,PQFR,PQRF,PVFIN,PVFOUT,PMEX,PMDEF,       &
-                       PHSF,PSIN,KTRIP,KTSEPT,KTSTEP_END                )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                        KGRCN,KSEQ,KNEXTX,KNEXTY,KSEQMAX,PTAUG,PAREA,    &
+                        PLEN,PFLOOD_LEN,PSLOPEBED,PWIDTH,PN,PN_FLOOD,    &
+                        PHC_BED,PWFLOOD,PTAB_F,PTAB_H,PTAB_VF,PDRAIN,    &
+                        PRUNOFF,PSOURCE,PGROUND_STO,PSURF_STO,           &
+                        PFLOOD_STO,PSOUT,PGOUT,PHS,PHFLOOD,PVEL,         &
+                        PFFLOOD,PQFR,PQRF,PVFIN,PVFOUT,                  &
+                        PHSF,PSIN,KTRIP,KTSEPT,KTSTEP_END                ) 
 !     ###################################################################
 !
 !!****  *TRIP*  
@@ -125,6 +119,9 @@ USE MODI_TRIP_GROUND_WATER
 USE MODI_TRIP_SURFACE_WATER
 USE MODI_TRIP_SURFACE_WATER_VELVAR
 USE MODI_TRIP_SURFACE_WATER_FLOOD
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -160,7 +157,7 @@ REAL,DIMENSION(:,:), INTENT(IN)      :: PHC_BED    ! River bed depth            
 REAL,DIMENSION(:,:), INTENT(IN)      :: PSOURCE    ! precip-infiltration-evaporation [kg/s]
 REAL,DIMENSION(:,:), INTENT(IN)      :: PAREA      ! Grid-cell area    [m²]
 REAL,DIMENSION(:,:), INTENT(IN)      :: PDRAIN     ! Subsurface runoff from ISBA [kg/s]
-REAL,DIMENSION(:,:), INTENT(IN)      :: PRUNOFF    ! Surface runoff from ISBA    [kg/s]
+REAL,DIMENSION(:,:), INTENT(INOUT)   :: PRUNOFF    ! Surface runoff from ISBA    [kg/s]
 !
 REAL,DIMENSION(:,:), INTENT(INOUT)   :: PHFLOOD    ! Floodplain water depth       [m]
 REAL,DIMENSION(:,:), INTENT(INOUT)   :: PWFLOOD    ! Floodplain width             [m]
@@ -180,8 +177,6 @@ REAL,DIMENSION(:,:), INTENT(OUT)     :: PQRF  ! River flow to floodplain
 !
 REAL,DIMENSION(:,:), INTENT(OUT)     :: PVFIN ! River flow to flood velocity [m/s]
 REAL,DIMENSION(:,:), INTENT(OUT)     :: PVFOUT! Flood flow to river velocity [m/s]
-REAL,DIMENSION(:,:), INTENT(OUT)     :: PMEX  ! River mass excess [kg]
-REAL,DIMENSION(:,:), INTENT(OUT)     :: PMDEF ! River mass deficit [kg]
 REAL,DIMENSION(:,:), INTENT(OUT)     :: PHSF  ! River-Floodplain depth comparison [m]
 !
 REAL,DIMENSION(:,:,:), INTENT(IN)    :: PTAB_F  ! Flood fraction array
@@ -195,17 +190,17 @@ REAL, DIMENSION(SIZE(PLEN,1),SIZE(PLEN,2)) :: ZGROUND_STO2! Groundwater storage 
 REAL, DIMENSION(SIZE(PLEN,1),SIZE(PLEN,2)) :: ZFLOOD_STO2 ! Floodplain water storage at t+1  [kg]   
 !
 REAL    :: ZGSTO_ALL, ZGSTO2_ALL, ZGIN_ALL, ZGOUT_ALL, ZFSTO_ALL,   &
-           ZFSTO2_ALL, ZSOURCE_ALL, ZSSTO_ALL, ZSSTO2_ALL, ZSIN_ALL,&
-           ZDRUN_ALL, ZSOUT_ALL, ZVEL_ALL, ZFIN_ALL, ZFOUT_ALL,     &
-           ZSFLOOD_ALL,ZHS_ALL,ZHF_ALL,ZFF_ALL
+            ZFSTO2_ALL, ZSOURCE_ALL, ZSSTO_ALL, ZSSTO2_ALL, ZSIN_ALL,&
+            ZDRUN_ALL, ZSOUT_ALL, ZVEL_ALL, ZFIN_ALL, ZFOUT_ALL,     &
+            ZSFLOOD_ALL,ZHS_ALL,ZHF_ALL,ZFF_ALL 
 !
 INTEGER :: ILON, ILAT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------!  
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('TRIP',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_TRIP:TRIP',0,ZHOOK_HANDLE)
 ILON = SIZE(PLEN,1)
 ILAT = SIZE(PLEN,2)
 !
@@ -238,7 +233,7 @@ ZFLOOD_STO2 = 0.0
 IF(HGROUNDW/='DEF')THEN
 !        
   CALL TRIP_GROUND_WATER(PTSTEP,PGROUND_STO,ZGROUND_STO2,PDRAIN,PTAUG, &
-                         PGOUT,ZGSTO_ALL,ZGSTO2_ALL,ZGIN_ALL,ZGOUT_ALL )
+                          PGOUT,ZGSTO_ALL,ZGSTO2_ALL,ZGIN_ALL,ZGOUT_ALL ) 
 !                         
   WHERE(PLEN>0.0)PGROUND_STO = ZGROUND_STO2    
 !
@@ -252,17 +247,17 @@ ENDIF
 !
 IF(OFLOOD)THEN
 !        
-   CALL TRIP_SURFACE_WATER_FLOOD(PTSTEP,KGRCN,KSEQ,KNEXTX,KNEXTY,KSEQMAX,      &
-                                 PLEN,PFLOOD_LEN,PSLOPEBED,PWIDTH,             &
-                                 PN,PN_FLOOD,PHC_BED,PHFLOOD,PRUNOFF,          &
-                                 PSURF_STO,ZSURF_STO2,PGOUT,PSOURCE,           &
-                                 PFLOOD_STO,ZFLOOD_STO2,PSOUT,PVEL,PHS,        &
-                                 PFFLOOD,PAREA,PQFR,PQRF,                      &
-                                 PVFIN,PVFOUT,PMEX,PMDEF,PHSF,PSIN,            &
-                                 ZSSTO_ALL,ZSSTO2_ALL,ZSIN_ALL,ZDRUN_ALL,      &
-                                 ZSOUT_ALL,ZVEL_ALL,ZFSTO_ALL,ZFSTO2_ALL,      &
-                                 ZSOURCE_ALL,ZFIN_ALL,ZFOUT_ALL,PWFLOOD,       &
-                                 ZSFLOOD_ALL,ZHS_ALL,PTAB_F,PTAB_H,PTAB_VF )
+   CALL TRIP_SURFACE_WATER_FLOOD(KLUOUT,PTSTEP,KGRCN,KSEQ,KNEXTX,KNEXTY,       &
+                                  KSEQMAX,PLEN,PFLOOD_LEN,PSLOPEBED,PWIDTH,     &
+                                  PN,PN_FLOOD,PHC_BED,PHFLOOD,PRUNOFF,          &
+                                  PSURF_STO,ZSURF_STO2,PGOUT,PSOURCE,           &
+                                  PFLOOD_STO,ZFLOOD_STO2,PSOUT,PVEL,PHS,        &
+                                  PFFLOOD,PAREA,PQFR,PQRF,                      &
+                                  PVFIN,PVFOUT,PHSF,PSIN,                       &
+                                  ZSSTO_ALL,ZSSTO2_ALL,ZSIN_ALL,ZDRUN_ALL,      &
+                                  ZSOUT_ALL,ZVEL_ALL,ZFSTO_ALL,ZFSTO2_ALL,      &
+                                  ZSOURCE_ALL,ZFIN_ALL,ZFOUT_ALL,PWFLOOD,       &
+                                  ZSFLOOD_ALL,ZHS_ALL,PTAB_F,PTAB_H,PTAB_VF ) 
 !           
    WHERE(PLEN(:,:)>0.0)
          PFLOOD_STO(:,:) = ZFLOOD_STO2(:,:) 
@@ -274,17 +269,17 @@ IF(OFLOOD)THEN
 ELSEIF(HVIT=='VAR')THEN
 !        
    CALL TRIP_SURFACE_WATER_VELVAR(PTSTEP,KGRCN,KSEQ,KNEXTX,KNEXTY,KSEQMAX,      &
-                                  PLEN,PSLOPEBED,PWIDTH,PN,PRUNOFF,PSURF_STO,   &
-                                  ZSURF_STO2,PGOUT,PSIN,PSOUT,PVEL,PHS,PAREA,   &
-                                  ZSSTO_ALL,ZSSTO2_ALL,ZSIN_ALL,ZDRUN_ALL,      &
-                                  ZSOUT_ALL,ZVEL_ALL,ZHS_ALL                    )
+                                   PLEN,PSLOPEBED,PWIDTH,PN,PRUNOFF,PSURF_STO,   &
+                                   ZSURF_STO2,PGOUT,PSIN,PSOUT,PVEL,PHS,PAREA,   &
+                                   ZSSTO_ALL,ZSSTO2_ALL,ZSIN_ALL,ZDRUN_ALL,      &
+                                   ZSOUT_ALL,ZVEL_ALL,ZHS_ALL                    ) 
 !
 ELSE
 !        
    CALL TRIP_SURFACE_WATER(PTSTEP,KGRCN,KSEQ,KNEXTX,KNEXTY,KSEQMAX, &
-                           PLEN,PRUNOFF,PGOUT,PSURF_STO,ZSURF_STO2, &
-                           PSIN,PSOUT,ZSSTO_ALL,ZSSTO2_ALL,ZSIN_ALL,&
-                           ZDRUN_ALL,ZSOUT_ALL)
+                            PLEN,PRUNOFF,PGOUT,PSURF_STO,ZSURF_STO2, &
+                            PSIN,PSOUT,ZSSTO_ALL,ZSSTO2_ALL,ZSIN_ALL,&
+                            ZDRUN_ALL,ZSOUT_ALL) 
 !
 ENDIF
 !
@@ -306,21 +301,21 @@ IF(OPRINT.AND.KTRIP==1.AND.KTSEPT==1)THEN
 ENDIF
 !
 IF(OPRINT) &
-  WRITE(KLUOUT,'(i3,1x,i3,3(2x,g8.2),f8.2,f8.2,7(2x,g8.2))')                 &
-  KTRIP,KTSEPT,                                                              &
+   WRITE(KLUOUT,'(i3,1x,i3,3(2x,g8.2),f8.2,f8.2,7(2x,g8.2))')                 &
+   KTRIP,KTSEPT,                                                              &
 ! surface budget S_err
-  (ZSSTO_ALL-ZSSTO2_ALL)+PTSTEP*(ZSIN_ALL-ZSOUT_ALL+ZSFLOOD_ALL),        &
+   (ZSSTO_ALL-ZSSTO2_ALL)+PTSTEP*(ZSIN_ALL-ZSOUT_ALL+ZSFLOOD_ALL),        &
 ! floodplains budget F_err
-  (ZFSTO_ALL-ZFSTO2_ALL)+PTSTEP*(ZSOURCE_ALL+ZFIN_ALL-ZFOUT_ALL),        &
+   (ZFSTO_ALL-ZFSTO2_ALL)+PTSTEP*(ZSOURCE_ALL+ZFIN_ALL-ZFOUT_ALL),        &
 ! ground budget G_err
-  (ZGSTO_ALL-ZGSTO2_ALL)+PTSTEP*(ZGIN_ALL-ZGOUT_ALL),                    &
+   (ZGSTO_ALL-ZGSTO2_ALL)+PTSTEP*(ZGIN_ALL-ZGOUT_ALL),                    &
 ! output flow to the sea, MR(mm/y) 
-  (ZSSTO_ALL-ZSSTO2_ALL +PTSTEP*ZDRUN_ALL)/XSEA_T*XYEAR_T*REAL(KTSTEP_END),&
+   (ZSSTO_ALL-ZSSTO2_ALL +PTSTEP*ZDRUN_ALL)/XSEA_T*XYEAR_T*REAL(KTSTEP_END),&
 ! mean flow velocity, Vel(m/s), and mean stream depth, Hs (m) 
 ! mean floddplains depth, Hf (m), and mean flood fraction, Ff (%) 
-  ZVEL_ALL,ZHS_ALL,ZHF_ALL,100.*ZFF_ALL
+   ZVEL_ALL,ZHS_ALL,ZHF_ALL,100.*ZFF_ALL 
+IF (LHOOK) CALL DR_HOOK('MODI_TRIP:TRIP',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('TRIP',1,ZHOOK_HANDLE)
 END SUBROUTINE TRIP

@@ -9,7 +9,7 @@ SUBROUTINE GATHERJCVERT(PLOCAL,PGLOBAL,KFIELDS,PSURF,KSURF)
 
 !**   Interface.
 !     ----------
-!        *CALL* *GATHERJCVERT(KFIELDS,PLOCAL,PGLOBAL,PSURF,KSURF)
+!        *CALL* *GATHERJCVERT(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -37,14 +37,12 @@ SUBROUTINE GATHERJCVERT(PLOCAL,PGLOBAL,KFIELDS,PSURF,KSURF)
 
 !     Author.
 !     -------
-!        Lars Isaksen *ECMWF*
+!      Lars Isaksen *ECMWF*
+!      Original   : 98-08-08
 
 !     Modifications.
 !     --------------
-!        Original   : 98-08-08
-!        G.Mozdzynski : 99-09-28 Add communication for surface field(s) 
-!        D.Dent     : 00-09-01  MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -1,8 +1,6 @@
 !     ################################################################
       SUBROUTINE GRID_MODIFICATION_CARTESIAN(KLUOUT,KLUNAM,KGRID_PAR,KL,PGRID_PAR, &
-                                             KGRID_PAR2,KL2,OMODIF,PGRID_PAR2      )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                              KGRID_PAR2,KL2,OMODIF,PGRID_PAR2      ) 
 !     ################################################################
 !
 !!****  *GRID_MODIFICATION_CARTESIAN* - routine to read in namelist the horizontal grid
@@ -40,6 +38,9 @@ USE MODD_SURF_PAR, ONLY : NUNDEF
 
 USE MODE_POS_SURF
 USE MODE_GRIDTYPE_CARTESIAN
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -91,6 +92,7 @@ INTEGER :: IXSIZE = -999       ! number of grid meshes in initial grid to be
 INTEGER :: IYSIZE = -999       ! covered by the modified grid
 INTEGER :: IDXRATIO = 1        ! resolution ratio between modified grid
 INTEGER :: IDYRATIO = 1        ! and initial grid
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 NAMELIST/NAM_INIFILE_CARTESIAN/IXOR,IYOR,IXSIZE,IYSIZE,IDXRATIO,IDYRATIO
@@ -100,7 +102,6 @@ NAMELIST/NAM_INIFILE_CARTESIAN/IXOR,IYOR,IXSIZE,IYSIZE,IDXRATIO,IDYRATIO
 !*       1.    Reading of projection parameters
 !              --------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GRID_MODIFICATION_CARTESIAN',0,ZHOOK_HANDLE)
 CALL POSNAM(KLUNAM,'NAM_INIFILE_CARTESIAN',GFOUND,KLUOUT)
 IF (GFOUND) READ(UNIT=KLUNAM,NML=NAM_INIFILE_CARTESIAN)
@@ -116,8 +117,8 @@ ALLOCATE(ZDX1(KL))
 ALLOCATE(ZDY1(KL))
 !
 CALL GET_GRIDTYPE_CARTESIAN(PGRID_PAR,ZLAT0,ZLON0,               &
-                            IIMAX1,IJMAX1,                       &
-                            ZX1,ZY1,ZDX1,ZDY1                    )
+                             IIMAX1,IJMAX1,                       &
+                             ZX1,ZY1,ZDX1,ZDY1                    ) 
 !
 !---------------------------------------------------------------------------
 !
@@ -145,10 +146,10 @@ ALLOCATE(ZDX2(IIMAX2*IJMAX2))
 ALLOCATE(ZDY2(IIMAX2*IJMAX2))
 !
 CALL REGULAR_GRID_SPAWN(KLUOUT,                               &
-                        KL, IIMAX1,IJMAX1,ZX1,ZY1,ZDX1,ZDY1,  &
-                        IXOR, IYOR, IDXRATIO, IDYRATIO,       &
-                        IXSIZE, IYSIZE,                       &
-                        KL2, IIMAX2,IJMAX2,ZX2,ZY2,ZDX2,ZDY2  ) 
+                         KL, IIMAX1,IJMAX1,ZX1,ZY1,ZDX1,ZDY1,  &
+                         IXOR, IYOR, IDXRATIO, IDYRATIO,       &
+                         IXSIZE, IYSIZE,                       &
+                         KL2, IIMAX2,IJMAX2,ZX2,ZY2,ZDX2,ZDY2  )  
 DEALLOCATE(ZX1)
 DEALLOCATE(ZY1)
 DEALLOCATE(ZDX1)
@@ -159,8 +160,8 @@ DEALLOCATE(ZDY1)
 !              --------------------------------------------------
 !
 CALL PUT_GRIDTYPE_CARTESIAN(ZGRID_PAR,ZLAT0,ZLON0,               &
-                            IIMAX2,IJMAX2,                       &
-                            ZX2,ZY2,ZDX2,ZDY2                    )
+                             IIMAX2,IJMAX2,                       &
+                             ZX2,ZY2,ZDX2,ZDY2                    ) 
 !
 !---------------------------------------------------------------------------
 DEALLOCATE(ZX2)
@@ -183,8 +184,8 @@ ELSE
 END IF
 !
 DEALLOCATE(ZGRID_PAR)
+IF (LHOOK) CALL DR_HOOK('GRID_MODIFICATION_CARTESIAN',1,ZHOOK_HANDLE)
 !
 !---------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('GRID_MODIFICATION_CARTESIAN',1,ZHOOK_HANDLE)
 END SUBROUTINE GRID_MODIFICATION_CARTESIAN

@@ -19,7 +19,11 @@ PROGRAM Bator
 !          06/05/2009 F. Guillaume       : Bugfix (missing allocation)
 !          17/04/2010 R. El Khatib       : dynamic allocations
 !          16/06/2010 F. Guillaume       : call to ABOR1() instead using STOP
+!          22/06/2010 M. Lindskog        : Allow for 9999 pools
 !          10/07/2010 F. Guillaume       : call to ReadBufrConfig
+!          17/04/2010 R. El Khatib       : dynamic allocations
+!          15/10/2010 P. Marguinaud      : read number of procs on more than 2 chars
+!          31/10/2010 R. El Khatib       : DEBUG printouts
 !***************************************************************************************************
 
 USE PARKIND1,           ONLY : jpim, jprb, jpib
@@ -38,6 +42,7 @@ USE CONTEXT,            ONLY : mctx_debug_proc
 USE PARDIMO,            ONLY : jpnotp
 USE MPL_MODULE
 USE ODB_MODULE
+USE BUFR_MODULE
 USE BUFR_MODULE
 
 IMPLICIT NONE
@@ -71,7 +76,8 @@ CHARACTER(LEN=3)  :: type_open
 CHARACTER(LEN=1)  :: cdname
 
 INTEGER(KIND=jpim) :: j, iw0, ilw, ilzw
-INTEGER(KIND=jpib) :: jw, kulnam
+INTEGER(KIND=jpib) :: jw
+REAL(KIND=JPRB) :: ZMEANZENT,ZMEANZWAGON
 
 REAL(KIND=jprb) :: zhook_handle
 
@@ -94,10 +100,10 @@ CALL getenv('TO_ODB_DEBUG',cl_env)
 L_debug = (TRIM(cl_env) == '1')
 CALL getenv('BATOR_NBSLOT',cl_env)
 INBSLOT = 0
-IF (cl_env /= ' ') READ(cl_env(1:2),'(i2)') INBSLOT
+IF (cl_env /= ' ') READ(cl_env,*) INBSLOT
 CALL getenv('BATOR_NBPOOL',cl_env)
 nbpooltot = 1
-IF (cl_env /= ' ') READ(cl_env(1:2),'(i2)') nbpooltot
+IF (cl_env /= ' ') READ(cl_env(1:4),'(i4)') nbpooltot
 call getenv('BATOR_BASE',cl_env)
 ipool0 = 0
 type_open = 'NEW'
@@ -252,6 +258,26 @@ IF (INBOBS > 0) THEN
 ENDIF
 WRITE(BATOUT,204) INBOBS,INBWTOT
 
+#ifdef DEBUG
+! Check data
+  WRITE(BATOUT,*) 'ZENT :MAXVAL/LOC MINVAL/LOC MEANVAL'
+  DO JI=1,SIZE(ZENT,1)
+    DO JJ=1,SIZE(ZENT,2)
+      ZMEANZENT=ZMEANZENT+ZENT(JI,JJ)
+    ENDDO
+  ENDDO
+  ZMEANZENT=ZMEANZENT/REAL(SIZE(ZENT,1)*SIZE(ZENT,2))
+  WRITE(BATOUT,*) MAXVAL(ZENT),MAXLOC(ZENT),MINVAL(ZENT),MINLOC(ZENT),ZMEANZENT
+  WRITE(BATOUT,*) 'ZWAGON :MAXVAL/LOC MINVAL/LOC MEANVAL'
+  DO JI=1,SIZE(ZWAGON,1)
+    DO JJ=1,SIZE(ZWAGON,2)
+      ZMEANZWAGON=ZMEANZWAGON+ZWAGON(JI,JJ)
+    ENDDO
+  ENDDO
+  ZMEANZWAGON=ZMEANZWAGON/REAL(SIZE(ZWAGON,1)*SIZE(ZWAGON,2))
+  WRITE(BATOUT,*) MAXVAL(ZWAGON),MAXLOC(ZWAGON),MINVAL(ZWAGON),MINLOC(ZWAGON),ZMEANZWAGON
+#endif
+
 nbobstot = INBOBS
 IF (nproc > 1) THEN
   IF (myproc == 1) THEN
@@ -308,7 +334,7 @@ DO jpool = 1, INBPOOL
   INBWAG = INT(SUM(ZDATALOC(j+1:j+ITNBOPO(jpool),1)))
   IF (INBWAG < 0 ) CALL Abor1('** ERROR - BATOR : nombre de wagon > 2147483647')
   ilzw = 3   ! dimensionnement du tableau de travail 
-  IF (ITNBDATA(jpool,NSCATT,1) > 0) ilzw = MAX(ilzw,15)
+  IF (ITNBDATA(jpool,NSCATT,1) > 0) ilzw = MAX(ilzw,16)
   IF (ITNBDATA(jpool,NRADAR,1) > 0) ilzw = MAX(ilzw,9) ! Claudia from 8 to 9 to save azimuth  03/12/07
   ALLOCATE(ZDATAWAG(INBWAG,ilzw),STAT=iretalloc)
   IF (iretalloc /=0) CALL Abor1('** ERROR - BATOR : cannot allocate memory for ZDATAWAG(:,:)')

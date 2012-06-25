@@ -1,7 +1,5 @@
 !     ######################
       MODULE MODI_HYDRO_DT92
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################
 !
 !
@@ -11,10 +9,10 @@ INTERFACE
 !
 !
       SUBROUTINE HYDRO_DT92(PTSTEP,                                 &
-                            PRUNOFFB, PWWILT,                       &
-                            PRUNOFFD, PWSAT,                        &
-                            PWG2, PWGI2,                            &
-                            PPG, PRUISDT                            )
+                             PRUNOFFB, PWWILT,                       &
+                             PRUNOFFD, PWSAT,                        &
+                             PWG2, PWGI2,                            &
+                             PPG, PRUISDT                            ) 
 !
 !
 !*      0.1    declarations of arguments
@@ -60,12 +58,10 @@ END INTERFACE
 END MODULE MODI_HYDRO_DT92
 !     ######spl
       SUBROUTINE HYDRO_DT92(PTSTEP,                                 &
-                            PRUNOFFB, PWWILT,                       &
-                            PRUNOFFD, PWSAT,                        &
-                            PWG2, PWGI2,                            &
-                            PPG, PRUISDT                            )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                             PRUNOFFB, PWWILT,                       &
+                             PRUNOFFD, PWSAT,                        &
+                             PWG2, PWGI2,                            &
+                             PPG, PRUISDT                            ) 
 !     #####################################################################
 !
 !!****  *HYDRO_DT92*  
@@ -119,6 +115,9 @@ END MODULE MODI_HYDRO_DT92
 !
 USE MODD_CSTS,ONLY : XRHOLW
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -156,13 +155,13 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PRUISDT
 !
 ! 
 REAL, DIMENSION(SIZE(PRUNOFFD))    :: ZPAS, ZPG_INI, ZWG2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                                     ZWG2   = Total vol. water content
 !                                              of layer for calculating runoff (m3 m-3)
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('HYDRO_DT92',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_HYDRO_DT92:HYDRO_DT92',0,ZHOOK_HANDLE)
 ZPAS(:)    = 0.
 ZPG_INI(:) = 0.
 ZWG2(:)    = 0.
@@ -182,7 +181,7 @@ ZWG2(:)   = MIN(PWSAT(:), PWG2(:) + PWGI2(:))
 ! Setting the expression below to 0 and solving for PG yields the critical throughfall rate:
 !
 ZPAS(:)   = (1.- (ZWG2(:)-PWWILT(:))/(PWSAT(:)-PWWILT(:)) )**(1./ (1.+PRUNOFFB(:)) ) -   &
-              PPG(:)*PTSTEP/(XRHOLW*PRUNOFFD(:) )/( (1. + PRUNOFFB(:))* (PWSAT(:)-PWWILT(:)) )
+               PPG(:)*PTSTEP/(XRHOLW*PRUNOFFD(:) )/( (1. + PRUNOFFB(:))* (PWSAT(:)-PWWILT(:)) ) 
 !
 ZPAS(:)   = MAX(0.0, ZPAS(:))  ! Limit it to within a physical range:
 !
@@ -191,7 +190,7 @@ ZPAS(:)   = MAX(0.0, ZPAS(:))  ! Limit it to within a physical range:
 ! collapses into a saturated bucket type model.
 !
 PRUISDT(:)  = PPG(:)*PTSTEP/(XRHOLW*PRUNOFFD(:) ) - ( PWSAT(:)-ZWG2(:) ) &
-               + (PWSAT(:)-PWWILT(:))* ( ZPAS(:)**(1.+PRUNOFFB(:)) )
+                + (PWSAT(:)-PWWILT(:))* ( ZPAS(:)**(1.+PRUNOFFB(:)) ) 
 !
 PRUISDT(:) = MAX(0.0, PRUISDT(:))
 !
@@ -213,8 +212,8 @@ WHERE (ZWG2(:)<=PWWILT(:))
   PRUISDT(:) = 0.
   PPG(:)     = ZPG_INI(:)
 END WHERE
+IF (LHOOK) CALL DR_HOOK('MODI_HYDRO_DT92:HYDRO_DT92',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('HYDRO_DT92',1,ZHOOK_HANDLE)
 END SUBROUTINE HYDRO_DT92

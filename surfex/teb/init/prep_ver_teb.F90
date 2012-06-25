@@ -1,7 +1,5 @@
 !   ############################
     MODULE MODI_PREP_VER_TEB
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -20,8 +18,6 @@ END INTERFACE
 END MODULE MODI_PREP_VER_TEB
 !     #################################################################################
 SUBROUTINE PREP_VER_TEB
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_VER_TEB* - change in TEB variables due to altitude change
@@ -48,12 +44,15 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !
 USE MODD_TEB_n,   ONLY : XZS, XT_CANYON, XQ_CANYON, XT_ROAD, XT_ROOF, XT_WALL, &
-                        TSNOW_ROOF, TSNOW_ROAD, XTI_ROAD, XD_WALL, XD_ROOF
+                         TSNOW_ROOF, TSNOW_ROAD, XTI_ROAD, XD_WALL, XD_ROOF 
 USE MODD_PREP,   ONLY : XZS_LS, XT_CLIM_GRAD
 USE MODD_CSTS,   ONLY : XRD, XG, XP00
 !
 USE MODE_THERMOS
 USE MODI_PREP_VER_SNOW
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -69,6 +68,7 @@ REAL, DIMENSION(:), ALLOCATABLE :: ZT_LS     ! temperature at XZS_LS
 REAL, DIMENSION(:), ALLOCATABLE :: ZP        ! estimated pressure at XZS
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZGRID   ! wall or roof grid
 REAL, DIMENSION(:),   ALLOCATABLE :: ZD      ! wall or roof total thickness
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
@@ -82,8 +82,7 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZD      ! wall or roof total thickness
 !
 !*      1.3    Road deep temperature
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_VER_TEB',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_VER_TEB:PREP_VER_TEB',0,ZHOOK_HANDLE)
 XTI_ROAD = XTI_ROAD  + XT_CLIM_GRAD  * (XZS - XZS_LS)
 !
 !*      1.4    Road Temperature profile
@@ -110,7 +109,7 @@ END DO
 !* shift is zero from internal wall to half of wall
 DO JL=1,SIZE(XT_WALL,2)
   XT_WALL(:,JL) = XT_WALL(:,JL) + XT_CLIM_GRAD  * (XZS - XZS_LS) &
-                                 * MAX(1.-2.*ZGRID(:,JL)/ZD(:),0.)
+                                  * MAX(1.-2.*ZGRID(:,JL)/ZD(:),0.) 
 END DO
 !
 DEALLOCATE(ZD)
@@ -134,7 +133,7 @@ END DO
 !* shift is zero from internal wall to half of wall
 DO JL=1,SIZE(XT_ROOF,2)
   XT_ROOF(:,JL) = XT_ROOF(:,JL) + XT_CLIM_GRAD  * (XZS - XZS_LS) &
-                                 * MAX(1.-2.*ZGRID(:,JL)/ZD(:),0.)
+                                  * MAX(1.-2.*ZGRID(:,JL)/ZD(:),0.) 
 END DO
 !
 DEALLOCATE(ZD)
@@ -182,8 +181,8 @@ DEALLOCATE(ZP_LS)
 DEALLOCATE(ZP   )
 DEALLOCATE(ZT0  )
 DEALLOCATE(ZT_LS)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_VER_TEB:PREP_VER_TEB',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_VER_TEB',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_VER_TEB

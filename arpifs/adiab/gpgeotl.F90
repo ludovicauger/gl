@@ -9,8 +9,7 @@ SUBROUTINE GPGEOTL(KPROMA,KSTART,KPROF,KFLEV,PHI,PHIF,PT,PR,PLNPR,&
 
 !**   Interface.
 !     ----------
-!        *CALL* *GPGEOTL(KPROMA,KSTART,KPROF,KFLEV,PHI,PHIF,PT,PR,PLNPR,PALPH,
-!                       PT5,PR5,PLNPR5,PALPH5)
+!        *CALL* *GPGEOTL(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -45,13 +44,11 @@ SUBROUTINE GPGEOTL(KPROMA,KSTART,KPROF,KFLEV,PHI,PHIF,PT,PR,PLNPR,&
 
 !     Author.
 !     -------
-!        Jean-Noel Thepaut METEO FRANCE/EERM/CRMD
+!      Jean-Noel Thepaut METEO FRANCE/EERM/CRMD
 
 !     Modifications.
 !     --------------
-!        Original : 89-12-12
-!        Modified 2000-11 by A. Untch: vertical finite element scheme
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

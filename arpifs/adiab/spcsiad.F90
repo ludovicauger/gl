@@ -51,36 +51,15 @@ USE YOMGEM   , ONLY : RSTRET
 
 !     Author.
 !     -------
-!        Mats Hamrud, Jean-Noel Thepaut and Philippe Courtier (ECMWF)
+!      Mats Hamrud, Jean-Noel Thepaut and Philippe Courtier (ECMWF)
+!      Original : 87-11-24 (in the good old days spcsiad.F was part of spcad.F)
 
 !     Modifications.
 !     --------------
-!        Original : 87-11-24 (in the good old days spcsiad.F was part 
-!                             of spcad.F)
-!        Adjoint of the semi-implicit part: 89-12-12
-!        K. YESSAD (03-1994): multitasking on zonal wave number.
-!                             semi-implicit scheme with not reduced divergence.
-!                             different coefficients for T and q diffusions.
-!                             unified horizontal diffusions.
-!                             CDCONF='I'.
-!                             content of SPHDGAD put into SPCAD.
-!        K. YESSAD (APRIL 1994): Unified horizontal diffusion scheme.
-!        K. YESSAD (MARCH 1995):
-!            - Real/imag parts stored in conventional order in work arrays
-!              as it is already made in SPC.
-!            - Use new array NSE0 (of YOMLAP) to define IS0.
-!        L. Isaksen 95-06-06  Reordering of spectral arrays
-!        K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
-!        L. Isaksen 96-05-05  NFLEV --> NFLEVG for consistency only
-!        M.Tolstykh 96-10-14 Fourier space horizontal diffusion
-!        L.Isaksen 96-12-12 Merged with message passing version.
-!                           Renamed and recoded.
-!        C. Temperton 97-02-24: modified first timestep when XIDT>0
-!        C. Temperton 99-09-20: LIMPF option added.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!        T.Wilhelmsson 09-09-30: Remove LFULLM requirement for LIMPF
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      T.Wilhelmsson 09-09-30: Remove LFULLM requirement for LIMPF
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

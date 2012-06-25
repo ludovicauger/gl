@@ -5,8 +5,6 @@ SUBROUTINE CUADJTQS &
 
 !**   *CUADJTQS* - SIMPLIFIED VERSION OF MOIST ADJUSTMENT
 
-!     J.F. MAHFOUF      ECMWF         
-
 !     PURPOSE.
 !     --------
 !     TO PRODUCE T,Q AND L VALUES FOR CLOUD ASCENT
@@ -52,11 +50,13 @@ SUBROUTINE CUADJTQS &
 !    *PT*           TEMPERATURE                                     K
 !    *PQ*           SPECIFIC HUMIDITY                             KG/KG
 
-!          MODIFICATIONS
-!          -------------
-!          D.SALMOND & M.HAMRUD ECMWF       99-06-04   Optimisation
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     AUTHOR.
+!     -------
+!      J.F. MAHFOUF      ECMWF         
 
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

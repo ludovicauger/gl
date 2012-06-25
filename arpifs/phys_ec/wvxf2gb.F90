@@ -9,8 +9,8 @@ SUBROUTINE WVXF2GB(K_NFIELDS, K_NC, K_NR, P_FCRANGE,&
 
 !**   Interface.
 !     ----------
-!        *CALL* *WVXF2GB(NFIELDS, NWVFIELDS, NC, NR, P_FCRANGE,
-!                        ISEC1, ISEC2, FIELDS)*
+!        *CALL* *WVXF2GB(...)
+
 !        Explicit arguments : 
 !        ------------------
 !            NFIELDS - Number of ATM fields to pass to WAVE
@@ -39,23 +39,18 @@ SUBROUTINE WVXF2GB(K_NFIELDS, K_NC, K_NR, P_FCRANGE,&
 
 !     Author.
 !     -------
-!        LARS ISAKSEN *ECMWF*
-!        JIM DOYLE
+!      LARS ISAKSEN *ECMWF*
+!      JIM DOYLE
 
 !     Modifications:
 !     --------------
-!        J. Bidlot   : 97-06-13: make use of the wave part of the work array.
-!        R. El Khatib: 99-12-28: remove poles rows.
-!        D.Dent      : 00-09-01: convert from MPE to MPL.
-!        S. Abdalla  : 01-11-27: Generalise the ATM-WAVE interface.
-!        M.Hamrud    : 02-01-10 Replaced call to MODNSEC with call to
-!                                new routine PREGRBENC
-!        D.Salmond   : 02-08-14  MPL_BROADCAST inserted instead of 
-!                                MPL_SEND / MPL_RECV
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        D.Salmond     22-Nov-2005 Mods for coarser/finer physics
-!        M.Hamrud      01-Jul-2006  Revised surface fields
+!      S. Abdalla  : 01-11-27: Generalise the ATM-WAVE interface.
+!      M.Hamrud    : 02-01-10 Replaced call to MODNSEC with call to new routine PREGRBENC
+!      D.Salmond   : 02-08-14  MPL_BROADCAST inserted instead of MPL_SEND / MPL_RECV
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      D.Salmond     22-Nov-2005 Mods for coarser/finer physics
+!      M.Hamrud      01-Jul-2006  Revised surface fields
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -78,6 +73,8 @@ USE YOMVAREPS, ONLY : NFCHO_TRUNC_INI, LVAREPS
 USE MPL_MODULE , ONLY : MPL_SEND, MPL_RECV, MPL_WAIT,&
  & JP_BLOCKING_STANDARD, JP_NON_BLOCKING_STANDARD
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_NFIELDS 
@@ -92,6 +89,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KGPTOTG
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPTOT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZFLOC(KGPTOT*K_NFIELDS)
 LOGICAL,INTENT(INOUT) :: LDWCOUNORMS
 INTEGER(KIND=JPIM) :: ISEC0(SIZE(NSEC0))
@@ -103,7 +102,6 @@ INTEGER(KIND=JPIM) :: I, J, JF, IEND, &
  & ISEC, IHOUR, IDAY
 
 LOGICAL :: LWVDEBUG=.false.
- 
 
 REAL(KIND=JPRB) :: ZDUMMY(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -114,11 +112,15 @@ INTEGER(KIND=JPIM),ALLOCATABLE :: ILOCALINDEX(:)
 INTEGER(KIND=JPIM),ALLOCATABLE :: IGLOBALPROC(:)
 INTEGER(KIND=JPIM) :: ISENDREQ(NPROC)
 
+!     ------------------------------------------------------------------
+
 #include "gathergpf.intfb.h"
 #include "pregrbenc.intfb.h"
 #include "abor1.intfb.h"
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WVXF2GB',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 CALL GSTATS_BARRIER(733)
 

@@ -18,7 +18,7 @@ SUBROUTINE SQRTBIN(YDCV,YDSPEC,PGP3,PGP2)
 !     EXTERNALS.
 !     ----------
 !             *CVARGPTL* - division by forecast errors - grid-point space
-!             *JGNRS* - division by forecast errors spectral space
+!             *JGNRSI* - division by forecast errors spectral space
 !             *JGCORI*- multiplication by SQRT of correlations (multitasked)
 
 !     REFERENCE.
@@ -28,28 +28,14 @@ SUBROUTINE SQRTBIN(YDCV,YDSPEC,PGP3,PGP2)
 
 !     AUTHOR.
 !     -------
-
-!        W. HECKLEY    *ECMWF*
+!      W. HECKLEY    *ECMWF*   93-07-06
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL 93-07-06
-!        94-03-03 E. Andersson Multitasking spectral JG comp.
-!        94-11-01 M.Hamrud : new configurations for transform steps
-!        94-10-07 F. Bouttier  Change multitasking from N to M & interface
-!        94-10-10 M. Hamrud    Multitasking diagnostics
-!        96-05-05 L. Isaksen   Adapted for Message Passing
-!        96-12-18 J.Barkmeijer & F.Bouttier    total energy Jb
-!        97-10-06 D.Dent :  replace SECOND by USER_CLOCK
-!        97-11-26 Mike Fisher  Zero m=n=0 component of SPVOR and SPDIV
-!        97-05    G. Gregoric and S. Issara    3DVAR ALADIN
-!        98-08-18 E.Andersson  TOVS control variable
-!        00-05-15 F.Bouttier   spectral q and o3 normalization
-!        00-01-13 C. Fischer   Gridpoint normalization in LAM
-!        01-09-14 E.Holm       Move forecast error division to STEPOTL
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Fisher      17-03-2004 Wavelet Jb
-!        Y.Bouteloup   28-02-2005 Change call to stepotl (see below for explanation)
+!      01-09-14 E.Holm       Move forecast error division to STEPOTL
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Fisher      17-03-2004 Wavelet Jb
+!      Y.Bouteloup   28-02-2005 Change call to stepotl (see below for explanation)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB

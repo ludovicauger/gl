@@ -1,7 +1,5 @@
 !      ######################
 MODULE MODI_GRID_MODIF
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ######################
 !
 INTERFACE
@@ -23,8 +21,6 @@ END MODULE MODI_GRID_MODIF
 !
 !     ##########################################################
       SUBROUTINE GRID_MODIF(KLUOUT,KLUNAM,HGRID,KGRID_PAR,PGRID_PAR,KL)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################
 !!
 !!    PURPOSE
@@ -60,6 +56,9 @@ END MODULE MODI_GRID_MODIF
 !*    0.     DECLARATION
 !            -----------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of dummy arguments
@@ -79,10 +78,10 @@ INTEGER,           INTENT(INOUT):: KL         ! number of points
 INTEGER                         :: IGRID_PAR ! modified grid vector size
 INTEGER                         :: IL        ! number of points in modified grid
 REAL, DIMENSION(:), ALLOCATABLE :: ZGRID_PAR ! modified grid vector
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GRID_MODIF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_GRID_MODIF:GRID_MODIF',0,ZHOOK_HANDLE)
 IGRID_PAR = 0
 ALLOCATE(ZGRID_PAR(0))
 CALL GRID_MODIFICATION(KLUOUT,KLUNAM,HGRID,KGRID_PAR,KL,PGRID_PAR,IGRID_PAR,IL,.FALSE.,ZGRID_PAR)
@@ -99,17 +98,17 @@ ALLOCATE(PGRID_PAR(KGRID_PAR))
 PGRID_PAR = ZGRID_PAR
 !
 DEALLOCATE(ZGRID_PAR)
+IF (LHOOK) CALL DR_HOOK('MODI_GRID_MODIF:GRID_MODIF',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('GRID_MODIF',1,ZHOOK_HANDLE)
 CONTAINS
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !     ##########################################################
       SUBROUTINE GRID_MODIFICATION(KLUOUT,KLUNAM,HGRID,KGRID_PAR,KL,PGRID_PAR, &
-                                   KGRID_PAR2,KL2,OMODIF,PGRID_PAR2            )
+                                    KGRID_PAR2,KL2,OMODIF,PGRID_PAR2            ) 
 !     ##########################################################
 !!
 !!    PURPOSE
@@ -166,11 +165,11 @@ REAL, DIMENSION(:), OPTIONAL, INTENT(OUT)   :: PGRID_PAR2 ! parameters defining 
 !
 INTEGER                         :: IGRID_PAR2
 REAL, DIMENSION(:), ALLOCATABLE :: ZGRID_PAR2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GRID_MODIF:GRID_MODIFICATION',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_GRID_MODIF:GRID_MODIFICATION',0,ZHOOK_HANDLE)
 IF (OMODIF) THEN
   IGRID_PAR2 = KGRID_PAR2
 ELSE
@@ -182,24 +181,24 @@ ALLOCATE(ZGRID_PAR2(IGRID_PAR2))
 SELECT CASE (HGRID)
   CASE("NONE      ","LONLAT REG","GAUSS     ")
     DEALLOCATE(ZGRID_PAR2)
-    IF (LHOOK) CALL DR_HOOK('GRID_MODIF:GRID_MODIFICATION',1,ZHOOK_HANDLE)
+    IF (LHOOK) CALL DR_HOOK('MODI_GRID_MODIF:GRID_MODIFICATION',1,ZHOOK_HANDLE)
     RETURN
 
   CASE ("CONF PROJ ")
     CALL GRID_MODIFICATION_CONF_PROJ(KLUOUT,KLUNAM,KGRID_PAR,KL,PGRID_PAR, &
-                                     KGRID_PAR2,KL2,OMODIF,ZGRID_PAR2      )
+                                      KGRID_PAR2,KL2,OMODIF,ZGRID_PAR2      ) 
 
   CASE ("CARTESIAN ")
     CALL GRID_MODIFICATION_CARTESIAN(KLUOUT,KLUNAM,KGRID_PAR,KL,PGRID_PAR, &
-                                     KGRID_PAR2,KL2,OMODIF,ZGRID_PAR2      )
+                                      KGRID_PAR2,KL2,OMODIF,ZGRID_PAR2      ) 
 
 END SELECT
 !
 IF (OMODIF) PGRID_PAR2 = ZGRID_PAR2
 !
 DEALLOCATE(ZGRID_PAR2)
+IF (LHOOK) CALL DR_HOOK('MODI_GRID_MODIF:GRID_MODIFICATION',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('GRID_MODIF:GRID_MODIFICATION',1,ZHOOK_HANDLE)
 END SUBROUTINE GRID_MODIFICATION
 !
 !-------------------------------------------------------------------------------

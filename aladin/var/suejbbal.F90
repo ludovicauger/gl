@@ -22,22 +22,17 @@ SUBROUTINE SUEJBBAL(CDJBTYPE)
 
 !     Author : Andras Horanyi *CNRM/GMAP/EXT*
 !     --------
+!      97-11-21 ORIGINAL
 
 !     Modifications :
 !     ---------------
-!     97-11-21 ORIGINAL
-!     98-04-20 Modified : M. Siroka - new Jb - reading bal files (beta,q)
-!     98-06-24 Modified : M. Siroka - checking domain params. (EDOG routine)
-!     99-06-10 C. Fischer - update for al11t2
-!     99-06-16 M. Siroka - clean 'NONSEP93'
-!     02-03-26 M. Jerczynski : removal of LGSA
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R.El Ouaraini 18-Feb-2004 Beta-plane balance for Aladin
-!        C.Soci        07-Oct-2004 CY29 cleaning 
-!        B.Chapnik     20-aug-2008 truncate statistics for minim 
-!                                  in reduced space.
-!        K. Yessad (Aug 2009): cleaning
-!        A. Bogatchev (Sep 2010) : cleaning KPRT
+!      02-03-26 M. Jerczynski : removal of LGSA
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R.El Ouaraini 18-Feb-2004 Beta-plane balance for Aladin
+!      C.Soci        07-Oct-2004 CY29 cleaning 
+!      B.Chapnik     20-aug-2008 truncate statistics for minim in reduced space.
+!      K. Yessad (Aug 2009): cleaning
+!      A. Bogatchev (Sep 2010) : cleaning KPRT
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

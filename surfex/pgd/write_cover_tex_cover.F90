@@ -1,7 +1,5 @@
 !     ##########################
       SUBROUTINE WRITE_COVER_TEX_COVER
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 !
 !!**** *WRITE_COVER_TEX* writes the cover data arrays into a tex file
@@ -47,6 +45,9 @@ USE MODD_DATA_COVER,     ONLY : XDATA_SEA, XDATA_WATER, XDATA_NATURE, XDATA_TOWN
 
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -66,15 +67,13 @@ CHARACTER(LEN=6)                      :: YSTRING6
 CHARACTER(LEN=200):: YFMT  ! fortran format
 !
 LOGICAL           :: GLINE ! flag to write an additional horizontal line
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_COVER',0,ZHOOK_HANDLE)
-IF (NTEX==0)  THEN 
-  IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_COVER',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (NTEX==0 .AND. LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_COVER',1,ZHOOK_HANDLE)
+IF (NTEX==0) RETURN
 GLINE = .FALSE.
 !
 !
@@ -83,16 +82,16 @@ DO
 
   IF (I==JPCOVER) EXIT
 
-  WRITE(NTEX,*) '\medskip\\'
-  WRITE(NTEX,*) '\\begin{tabular}{||r|l||c|c|c|c|c||}'
+  WRITE(NTEX,*) '\medskip\'
+  WRITE(NTEX,*) '\begin{tabular}{||r|l||c|c|c|c|c||}'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   IF (CLANG=='EN') THEN
-    WRITE(NTEX,*) '&& urban and & cultivated and &inland waters&seas and\\\\'
-    WRITE(NTEX,*) '&Cover Type& artificial areas & natural areas&&oceans\\\\'
+    WRITE(NTEX,*) '&& urban and & cultivated and &inland waters&seas and\\'
+    WRITE(NTEX,*) '&Cover Type& artificial areas & natural areas&&oceans\\'
   ELSE
-    WRITE(NTEX,*) "&& zones urbanis\'ees & zones cultiv\'ees &eaux int\'erieures& mers et\\\\"
-    WRITE(NTEX,*) "&Type de Surface& ou artificielles & ou naturelles &&oc\'eans\\\\"
+    WRITE(NTEX,*) "&& zones urbanis\'ees & zones cultiv\'ees &eaux int\'erieures& mers et\\"
+    WRITE(NTEX,*) "&Type de Surface& ou artificielles & ou naturelles &&oc\'eans\\"
   END IF
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
@@ -132,8 +131,8 @@ DO
       END IF
 
       WRITE(NTEX, FMT=*) &
-        I,' & ',CNAME(I),' & ',YDATA_SURFTYPE(1),' & ',YDATA_SURFTYPE(2),' & ',&
-                YDATA_SURFTYPE(3),' & ', YDATA_SURFTYPE(4), ' \\\\'
+         I,' & ',CNAME(I),' & ',YDATA_SURFTYPE(1),' & ',YDATA_SURFTYPE(2),' & ',&
+                 YDATA_SURFTYPE(3),' & ', YDATA_SURFTYPE(4), ' \\' 
       GLINE=.TRUE.
       WRITE(NTEX,*) '\hline'
       CALL HLINE(NTEX,GLINE,I)
@@ -149,8 +148,8 @@ DO
 !
 !
 ENDDO
+IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_COVER',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_COVER',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_COVER_TEX_COVER

@@ -32,17 +32,15 @@ SUBROUTINE DDHRCV(PRCV,KLEN,YD_IOSTREAM,YD_IOREQUEST)
 
 !     Author.
 !     -------
-!        MPP Group *ECMWF*
+!      MPP Group *ECMWF*
+!      Original : 96-08-27
 
 !     Modifications.
 !     --------------
-!        Original : 96-08-27
-!        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
-!        Modified : 02-06-10 by D.Dent - Additional file for GP fields
-!                            LFASTRES option and improved DDH handling
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      13-Oct-2008 Use IOSTREAM, one file per task, 
-!                                  only FASTRES supported
+!      Modified : 02-06-10 by D.Dent - Additional file for GP fields
+!                          LFASTRES option and improved DDH handling
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud  13-Oct-2008 Use IOSTREAM, one file per task, only FASTRES supported
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -36,14 +36,12 @@ SUBROUTINE DOLFIL(PTAU,PDT,KSTEP,LDWIND,PHW,PHW0)
 
 !     Author :        D. Giard  *CNRM/GMAP/MOD*
 !     ------
+!      Original : 96-01-18
 
 !     Modifications :
 !     -------------
-!        Original : 96-01-18
-!        P. Gauthier : 99-10-07 Option LDWIND
-!        D. Giard    : 99-10-22 LDPRINT removed, corrections
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        P. Termonia : 15-Dec-08 Modifs for SSDFI
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P. Termonia : 15-Dec-08 Modifs for SSDFI
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

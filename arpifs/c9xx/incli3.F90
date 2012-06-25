@@ -69,29 +69,19 @@ SUBROUTINE INCLI3
 
 !     AUTHORS.
 !     --------
-
-!          M. DEQUE      MARCH 1997
+!      M. DEQUE      MARCH 1997
 
 !     MODIFICATIONS.
 !     --------------
-!       D. Giard  16/04/1997 : relaxation fields, sea-ice, ...
-!       M. Deque   8/07/1997 : 2 fields for temperature (land and sea)
-!       D. Giard  22/10/1997 : call to INTER6 (one argument suppressed)
-!       D. Giard  21/11/1997 : YSP_SBD%NLEVS=1 for ISBA
-!       Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
-!       - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN' (assumed to be F)
-!       - The climatology read is still assumed to have poles.
-!       - Call to POLADD and write poles on FA files is still made.
-!       D. Giard  24/08/1998 : suppression of pole points (no pole written).
-!       D. Giard  21/12/1999 : case of lakes
-!       D. Giard  14/11/2001 : roughness length of sea-ice;  preparing the case 
-!         when the initial albedo does not fit the minimum sea-ice extension; 
-!         small corrections for fields headers; more allocatable arrays
-!       R. El Khatib 18/08/2003 : Roughness lengths not packed
-!       M.Hamrud  01/10/2003 : CY28 Cleaning
-!       D. Giard  15/09/2004 : cosmetic changes after automatic ones 
-!       K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!      D. Giard  14/11/2001 : roughness length of sea-ice;  preparing the case 
+!        when the initial albedo does not fit the minimum sea-ice extension; 
+!        small corrections for fields headers; more allocatable arrays
+!      R. El Khatib 18/08/2003 : Roughness lengths not packed
+!      M.Hamrud  01/10/2003 : CY28 Cleaning
+!      D. Giard  15/09/2004 : cosmetic changes after automatic ones 
+!      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 

@@ -1,7 +1,5 @@
 !   #########################
     MODULE MODI_DEFAULT_PREP_ISBA
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -21,8 +19,6 @@ END MODULE MODI_DEFAULT_PREP_ISBA
 
 !     ###########################
       SUBROUTINE DEFAULT_PREP_ISBA
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################
 !
 !!****  *DEFAULT_PREP_ISBA* - routine to set default values for the configuration for ISBA fields preparation
@@ -58,15 +54,23 @@ END MODULE MODI_DEFAULT_PREP_ISBA
 !              ------------
 !
 USE MODD_PREP_ISBA,  ONLY : CFILE_ISBA, CTYPE, CFILE_HUG, CTYPE_HUG,        &
-                            CFILE_HUG_SURF, CFILE_HUG_ROOT, CFILE_HUG_DEEP, &
-                            XHUG_SURF, XHUG_ROOT, XHUG_DEEP,                & 
-                            CFILE_TG, CTYPE_TG,                             &
-                            CFILE_TG_SURF, CFILE_TG_ROOT, CFILE_TG_DEEP,    &
-                            XTG_SURF, XTG_ROOT, XTG_DEEP,                   &
-                            XWR_DEF, XHUGI_DEF
-
-
+                             CFILE_HUG_SURF, CFILE_HUG_ROOT, CFILE_HUG_DEEP, &
+                             XHUG_SURF, XHUG_ROOT, XHUG_DEEP,                 &
+                             XHUGI_SURF, XHUGI_ROOT, XHUGI_DEEP,             &
+                             CFILE_TG, CTYPE_TG,                             &
+                             CFILE_TG_SURF, CFILE_TG_ROOT, CFILE_TG_DEEP,    &
+                             XTG_SURF, XTG_ROOT, XTG_DEEP,                   &
+                             XWR_DEF,                                        &
+                             XWSNOW, XTSNOW, XRSNOW, XASNOW 
+!
+USE MODN_PREP_ISBA,  ONLY : LISBA_CANOPY
+!
 USE MODD_SURF_PAR,   ONLY : XUNDEF
+USE MODD_SNOW_PAR,   ONLY : XANSMIN, XRHOSMAX
+USE MODD_CSTS,       ONLY : XTT
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -81,7 +85,8 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DEFAULT_PREP_ISBA',0,ZHOOK_HANDLE)
+
+IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_PREP_ISBA:DEFAULT_PREP_ISBA',0,ZHOOK_HANDLE)
 CFILE_ISBA = '                          '
 CTYPE      = 'GRIB  '
 CFILE_HUG  = '                          '
@@ -99,14 +104,24 @@ CFILE_TG_DEEP  = '                          '
 XHUG_SURF = XUNDEF
 XHUG_ROOT = XUNDEF
 XHUG_DEEP = XUNDEF
+XHUGI_SURF= 0.
+XHUGI_ROOT= 0.
+XHUGI_DEEP= 0.
 XTG_SURF  = XUNDEF
 XTG_ROOT  = XUNDEF
 XTG_DEEP  = XUNDEF
 !
 XWR_DEF   = 0.
-XHUGI_DEF = 0.
 !
+!Snow variables
+XWSNOW  = 0.
+XTSNOW  = XTT
+XRSNOW  = XRHOSMAX
+XASNOW  = XANSMIN
+
+LISBA_CANOPY = .FALSE. 
+
+IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_PREP_ISBA:DEFAULT_PREP_ISBA',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DEFAULT_PREP_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_PREP_ISBA

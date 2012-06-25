@@ -74,25 +74,11 @@ SUBROUTINE EINCLI2
 
 !     AUTHORS
 !     -------
-
 !     L. Gerard 30/05/97 from INCLI2, EINCLIA and EINCLIC
 
 !     MODIFICATIONS
 !     -------------
-!     D. Giard & G. Radnoti 04/09/97 : case of no missing data over the domain
-!     D. Giard 97-11-07 : call to EGEO923
-!     D. Giard 97-12-08 : maximum soil depth stored
-!     E. Bazile 98-03-03 : Use the final land sea mask in EINTER10
-!     P. Le Moigne 98-04-02 : Modify intersection between mask and domain.
-!     P. Le Moigne 98-04-24 : calling sequence to FAIENC.
-!     P. Le Moigne 98-05-14 : new way of reading binary data.
-!     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to
-!                     the new EBICLI subroutine for biperiodicisation & writing
-!     D. Giard 99-07-02 case of hardly any land
-!     D. Giard 99-12-21 more surface types allowed
-!     D. Giard 00-09-26 adjusting urbanisation to vegetation (if LSOLV=.T.)
-!     D. Giard 00-10-20 new name for bare-ground albedo (both names kept)
-!    R. El Khatib : 01-12-06 Cleaning sm variables
+!     R. El Khatib : 01-12-06 Cleaning sm variables
 !     D. Giard 01-11-13 more allocatable arrays to save memory
 !     M.Hamrud 03-10-01 CY28 Cleaning
 !     D. Giard 02-11-29 case of no water; mask checking depending on resolution

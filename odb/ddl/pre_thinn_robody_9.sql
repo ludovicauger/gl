@@ -14,6 +14,7 @@ CREATE VIEW pre_thinn_robody_9 AS
          datum_status@body  UPDATED,   // possibly updated (in ECMA)
          datum_event1@body  UPDATED,   // possibly updated (in ECMA)
          varno,                        // r/o
+         bg_layerno UPDATED,            // possibly updated
          surfemiss,                    // r/o
          vertco_reference_2,           // r/o
   FROM   timeslot_index, index, hdr, body

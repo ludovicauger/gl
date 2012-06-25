@@ -38,14 +38,13 @@ SUBROUTINE SPREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
 
 !     Author.
 !     -------
-!        Lars Isaksen *ECMWF*
+!      Lars Isaksen *ECMWF*
+!      Original : 95-06-10
 
 !     Modifications.
 !     --------------
-!        Original : 95-06-10
-!        R. El Khatib : 98-02-13 : direct and reverse order ; DM aspect.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R. El Khatib : 30-Mar-2010 : Optimisation (reverse arrays ordering)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 30-Mar-2010 : Optimisation (reverse arrays ordering)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -66,8 +65,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "spareord.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SPREORD',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 IF (LELAM) THEN
   CALL ESPAREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
 ELSE

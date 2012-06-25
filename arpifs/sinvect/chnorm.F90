@@ -29,14 +29,13 @@ SUBROUTINE CHNORM(YD_PVIN,YD_PVOUT)
 
 !     Author.
 !     -------
-!        Roberto Buizza                     *ECMWF*
+!      Roberto Buizza                     *ECMWF*
+!      Original : 96-03-07
 
 !     Modifications.
 !     --------------
-!        Original : 96-03-07
-!        L. Isaksen 96-05-05  Adapted for Message Passing
-!        Y.Tremolet 02-08-09  Use control_vectors.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Y.Tremolet 02-08-09  Use control_vectors.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

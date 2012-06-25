@@ -6,20 +6,7 @@ SUBROUTINE LAPINEA( &
  ! --- INPUT/OUTPUT -----------------------------------------------------------
  & KVSEPC,KVSEPL,&
  ! --- OUTPUT -----------------------------------------------------------------
- & PLON,PLAT,&
- & PQX,PQY,&
- & PUF,PVF,&
- & KL0,KLH0,&
- & PDLO,PCLO,PCLOSLD,&
- & PDLAT,PCLA,PCLASLD,&
- & KLEV,PDVER,&
- & PVINTW,PVINTWSLD,PVINTWS,&
- & KL0H,&
- & PDLOH,PCLOH,PCLOHSLD,&
- & PDLATH,PCLAH,PCLAHSLD,&
- & PDVERH,PVINTWH,PVINTWHSLD,&
- & PCOSCO,PSINCO,PCOPHI,PSINLA,&
- & PVDERW,PHVW,PGFLT1)
+ & PCCO,PUF,PVF,KL0,KLH0,PLSCAW,PRSCAW,KL0H,PLSCAWH,PRSCAWH,PSCO,PGFLT1)
 
 !**** *LAPINEA* - semi-LAgrangian scheme(Trajectory):
 !                Interface subroutine for interpolations and lagrangian
@@ -48,10 +35,8 @@ SUBROUTINE LAPINEA( &
 !          PGSQM2  - cos(geographical latitude).
 !          PGECLO  - cos(geographical longitude).
 !          PGESLO  - sin(geographical longitude).
-!          PGNORDL - zonal component of the vector directed towards the
-!                    true North pole.
-!          PGNORDM - meridian component of the vector directed towards the
-!                    true North pole.
+!          PGNORDL - zonal component of the vector directed towards the true North pole.
+!          PGNORDM - meridian component of the vector directed towards the true North pole.
 !          PINDX   - x coordinate on the plane.
 !          PINDY   - y coordinate on the plane.
 !          PB1     - SLBUF1-buffer for interpolations.
@@ -62,60 +47,21 @@ SUBROUTINE LAPINEA( &
 !          KVSEPL  - vertical separation (used in S/L adjoint, linear interp.)
 
 !        OUTPUT:
-!          PLON      - computational sphere longitude of interpolation point.
-!          PLAT      - computational sphere latitude of interpolation point.
-!          PQX       - first element of the wind displacement matrix (p,q).
-!          PQY       - second element of the wind displacement matrix (p,q).
-!          PUF       - U-comp of "(a/rs)*wind" necessary to
-!                      find the position of the origin point,
-!                      in a local repere linked to computational sphere.
-!          PVF       - V-comp of "(a/rs)*wind" necessary to
+
+!          PCCO      - information about comput. space position of interpol. point.
+!          PUF,PVF   - U-comp and V-comp of "(a/rs)*wind" necessary to
 !                      find the position of the origin point,
 !                      in a local repere linked to computational sphere.
 !          KL0       - index of the four western points
 !                      of the 16 points interpolation grid.
 !          KLH0      - second value of index of the four western points
 !                      of the 16 points interpolation grid if needed.
-!          PDLO      - distances for horizontal linear interpolations
-!                      in longitude (latitude rows 0, 1, 2, 3)
-!          PCLO      - weights for horizontal cubic interpolations in
-!                      longitude (latitude rows 1, 2)
-!          PCLOSLD   - weights for horizontal cubic interpolations in
-!                      longitude, SLHD case (latitude rows 1, 2)
-!          PDLAT     - distance for horizontal linear interpolations in latitude
-!          PCLA      - weights for horizontal cubic interpolations in latitude
-!          PCLASLD   - weights for horizontal cubic interpolations
-!                      in latitude, SLHD case
-!          KLEV      - lower level of the vertical interpolation
-!                      grid needed for vertical interpolations.
-!          PDVER     - distance for vertical linear interpolation
-!          PVINTW    - vertical cubic interpolation weights
-!          PVINTWSLD - vertical cubic interpolation weights, SLHD case
-!          PVINTWS   - Vertical spline interpolation weights.
+!          PLSCAW    - linear weights (distances) for interpolations.
+!          PRSCAW    - non-linear weights for interpolations.
 !          KL0H      - half-level KL0
-!          PDLOH     - half-level PDLO
-!          PCLOH     - half-level PCLO
-!          PCLOHSLD  - half-level PCLOSLD
-!          PDLATH    - half-level PDLAT
-!          PCLAH     - half-level PCLA
-!          PCLAHSLD  - half-level PCLASLD
-!          PDVERH    - half-level PDVER
-!          PVINTWH   - half-level PVINTW
-!          PVINTWHSLD- half-level PVINTWSLD
-!          PCOSCO    - cos(Longitude-Longitude(grid-point))*cos(Latitude)
-!                      of the interpolation point (geographical longitude
-!                      and latitude).
-!                      ! if LDPLANE: x - coordinate (fractional system).
-!          PSINCO    - sin(Longitude-Longitude(grid-point))*cos(Latitude)
-!                      of the interpolation point (geographical longitude
-!                      and latitude).
-!                      ! if LDPLANE: y - coordinate (fractional system).
-!          PSINLA    - sine of the interpolation point geographical latitude.
-!          PCOPHI    - cosine of the geographical angle between the
-!                      interpolation point and the grid-point.
-!          PVDERW    - weights to compute vertical derivatives necessary for
-!                      Hermite cubic vertical interpolation.
-!          PHVW      - Hermite vertical cubic interpolation weights.
+!          PLSCAWH   - linear weights (distances) for interpolations at half-levels.
+!          PRSCAWH   - non-linear weights for interpolations at half-levels.
+!          PSCO      - information about geographic position of interpol. point.
 !          PGFLT1    - t+dt unified_treatment grid-point fields (for SL diagn.)
 
 !        Implicit arguments :
@@ -137,120 +83,45 @@ SUBROUTINE LAPINEA( &
 !     -------
 !        K. YESSAD after the subroutine CPLGDY2 written by
 !        Maurice IMBARD   METEO FRANCE/EERM/CRMD
+!        Original : JUNE 1991.
 
 !     Modifications.
 !     --------------
-!        Original : JUNE 1991.
-!        Modifications:
-!        K. YESSAD (METEO-FRANCE CNRM/GMAP).  22/11/1991.
-!        K. YESSAD: FEBRUARY 1992.
-!        K. YESSAD: MAY 1992.
-!        M. HORTAL (ECMWF) and K. YESSAD (CNRM/GMAP): 04/11/1992.
-!        K. YESSAD: DECEMBER 1992 (non interpolating vertical scheme and
-!                   some cleaning, introduction of a decentering factor
-!                   in semi-implicit terms and terms averaged along the
-!                   semi-lagrangian trajectory).
-!        Modified 93-12-14 by K. YESSAD: interpolations at medium point for
-!                                      semi-lagrangian temperature equation.
-!        M.HAMRUD: 94-01-31 Memory savings (use of "work-space")
-!        Modified 94-03-23 by M. Hortal: interpolations at medium point for
-!                                      semi-lagrangian momentum equations.
-!        Modified 94-10-17 M. Tolstykh: CUD interpolation, variable decentering
-!        K. YESSAD (JAN 1995):
-!             - Introduction of array RCUDWM for optimisations of CUD-5
-!               meridian derivatives.
-!             - Constant part of decentering factor becomes VESLA for
-!               explicit terms and vertical residual advections.
-!        R. BUBNOVA (22 JAN 1995):
-!             - Plane geometry, after developments of Martin Janousek.
-!        K. YESSAD (AUGUST 1995):
-!             - Accurate two-time level SL scheme (after Tolstykh/Janousek).
-!             - Second-order decentering in two-time level SL scheme.
-!             - DO loops updated according to F90 norms.
-!        K. YESSAD (MARCH 1996):
-!             - New option LCORAN=.T. (analytical computation of 2*Omega*Vec*r).
-!        Modified 96-03 by A. Untch : grid-point prognostic ozone (EC)
-!        Modified 96-04-17 by C. Temperton:
-!             - Refined treatment of Coriolis term in 2TL scheme
-!        Modified by K. YESSAD (AUGUST 1996):
-!             - Hermite cubic vertical interpolations for passive scalars.
-!               Not yet coded for plane geometry.
-!               Not yet coded for CUD-5 scheme.
-!             - Removal of variable uncentering.
-!        Modified 96-10-23 by C. Temperton / M. Hortal:
-!             - Analytic treatment of Coriolis term in 2TL scheme for
-!               option L2TLFF=T.
-!        Modified 97-05-19 by C. Temperton: LCUTRA option added      
-!               (only used for 2D model)
-!        Modified by K. YESSAD (MAY 1998): adaptation of L2TLFF to LAGPHY=.F..
-!        Modified July 1998 by K. YESSAD: cleaning
-!             - removal of options NODEC=2, L2TLAW=T, L2TLAT=T
-!             - VESLA is replaced by VESL.
-!             - removal of useless dummy arguments.
-!             - complete declaration of dummy arguments.
-!             - correction of false comments.
-!             - replace NDGSA,NDGEN by NDGSAG,NDGENG
-!             - adaptation of L2TLFF to NSTTYP=2 (correction of residual bugs).
-!             - LRPLANE version of L2TLFF.
-!        Modified 98-05-27 by E. Holm: Order of ozone changed in call
-!               and in calls to LARMES and LAINOR.
-!        Modified 98-09-01 by N. Wedi, added parameters for SL-physics
-!        Modified 98-12-02 by K. YESSAD: new option LRADVTORO.
-!        Modified 98-12-18 by K. YESSAD and I. GOSPODINOV: option LELTRA.
-!        Modified 99-11-16 by C. Temperton: added LLADJO in call to LAINOR;
-!                                           allowed LSLAG+LSPO3.
-!        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
-!        Modified 00-02-07 by C. Temperton: removed redundant use of PDP0
-!                                           when NVLAG=3 (contained zero!)
-!        Modified 00-02-11 by C. Temperton: added KVSEP, LFINDVSEP
-!        Modified 00-06-15 by C. Temperton: NVSEP -> NVSEPC,NVSEPL.
-!        Modified NOV 1999 by K. YESSAD:
-!         - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
-!           'nrlatx', 'nindlat' and 'rdllat' become useless.
-!        K. YESSAD (Nov 1999): cleaning
-!         - recode SL3TL like SL2TL and eliminate useless interpolations
-!           in continuity equation.
-!           Remark: (PX0,PDP0) is now useless but has to be kept to make
-!           easier a test of a pure 2D formulation of continuity equation.
-!        Modified April 2000 by Malgorzata Szczech:
-!         - bug corrections for thermodynamical ozon.
-!         - add option "lhvo3" for thermodynamical ozon.
-!        Modified August 2000 by Deborah Salmond to split into _traj and _int
-!        Modified 00-11-07 by C. Temperton: streamlining.
-!        Modified 00-11-23 by C. Temperton: renamed _TRAJ and _INT routines.
-!        Modified 01-03-16 by M. Janousek: adaptation of on-demand s-L
-!                                          commun. for plane geometry
-!        Modified 01-06-26 by K. YESSAD:
-!         - cleanings (remove useless variables),
-!           update or correct some comments, especially in the context of the
-!           introduction of thin layer hypothesis relaxation ("(a/rs)*winds"
-!           are interpolated and no longer winds if lvercor=true).
-!         - relaxation of thin layer hypothesis.
-!         - restore options using Hermite vertical interpolations.
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        R. El Khatib : 01-08-07 Pruning options
-!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!         semi-lag advection of vertical divergence in the NH model.
-!        Modified 2003-08-19 by F. Vana: SL diffusion.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hortal      01-Dec-2003 Extra-fields coming from thwe dynamics
-!        D.Salmond     22-Dec-2003 Karim's Larcin cleaning
-!        A.Bogatchev   06-Oct-2004 Add PWRLA in call to ELARMES
-!        A.Trojakova   17-Oct-2004 phasing CY29 (fix PLON,PLAT)
-!        Modified 05-01-11 by C. Temperton: streamlining.
-!        Modified 05-01-14 by C. Temperton: transfer computations from
+!   Modified 01-03-16 by M. Janousek: adaptation of on-demand s-L
+!                                     commun. for plane geometry
+!   Modified 01-06-26 by K. YESSAD:
+!    - cleanings (remove useless variables),
+!      update or correct some comments, especially in the context of the
+!      introduction of thin layer hypothesis relaxation ("(a/rs)*winds"
+!      are interpolated and no longer winds if lvercor=true).
+!    - relaxation of thin layer hypothesis.
+!    - restore options using Hermite vertical interpolations.
+!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!   R. El Khatib : 01-08-07 Pruning options
+!   Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!    semi-lag advection of vertical divergence in the NH model.
+!   Modified 2003-08-19 by F. Vana: SL diffusion.
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   M.Hortal      01-Dec-2003 Extra-fields coming from thwe dynamics
+!   D.Salmond     22-Dec-2003 Karim's Larcin cleaning
+!   A.Bogatchev   06-Oct-2004 Add PWRLA in call to ELARMES
+!   A.Trojakova   17-Oct-2004 phasing CY29 (fix PLON,PLAT)
+!   Modified 05-01-11 by C. Temperton: streamlining.
+!   Modified 05-01-14 by C. Temperton: transfer computations from
 !                                start of LAIDEP to end of LARMES.
 !   ??-Nov-2004 F. Vana     3D spline interpolation
 !   22-Mar-2005 K. Yessad and J. Vivoda  adapt LGWADV for spherical geom.
 !   ??-May-2005 O. Spaniel  phasing al30
 !   07-Sep-2005 K. Yessad   Now calls directly LARCINA and LARCINHA.
-!        F.Vana  09-Jan-2007 new argument to LARCINA
-!        K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
-!        F. Vana   28-Aug-2007: removing 3D spline interpolation
+!   F.Vana  09-Jan-2007 new argument to LARCINA
+!   K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
+!   F. Vana   28-Aug-2007: removing 3D spline interpolation
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   30-Jun-2008 J. Masek    New dataflow for SLHD scheme.
 !   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !   K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
+!   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!   F. Vana 21-Feb-2011: Extended dimensions of weights for hor. turbulence
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -272,67 +143,45 @@ USE YOMSC2   , ONLY : NSLWIDE  ,NFLDSLB1 ,NFLDSLB2
 USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF,NASLB1
 USE YOMSEP   , ONLY : LFINDVSEP
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YSLDIA   ,YSLDIA_NL,NSLDIA   ,NSLDIAGP
-USE PTRSLB2  , ONLY : MSLB2KAPPA
+USE PTRSLB2  , ONLY : MSLB2KAPPA,MSLB2KAPPAM, MSLB2KAPPAH
+USE INTDYN_MOD,ONLY : YYTCCO   ,YYTSCO   ,YYTRSCAW,YYTRSCAWH,YYTLSCAWH,YYTLSCAW
 
 !    -------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDL(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDM(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDX(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDY(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(NASLB1,NFLDSLB1) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDL(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDM(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDX(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDY(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(NASLB1,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2(NPROMA,NFLDSLB2)
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPC 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPL 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQX(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQY(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUF(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF(NPROMA,NFLEVG) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(NPROMA,NFLEVG,0:3) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KLH0(NPROMA,NFLEVG,0:3) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLO(NPROMA,NFLEVG,0:3) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLO(NPROMA,NFLEVG,3,2) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLOSLD(NPROMA,NFLEVG,3,2) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLAT(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLA(NPROMA,NFLEVG,3)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLASLD(NPROMA,NFLEVG,3)
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KLEV(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVER(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTW(NPROMA,NFLEVG,3) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWSLD(NPROMA,NFLEVG,3) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWS(NPROMA,NFLEVG,1:4) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0H(NPROMA,0:NFLEVG-1,0:3) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLOH(NPROMA,0:NFLEVG-1,0:3) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLOH(NPROMA,0:NFLEVG-1,3,2)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLOHSLD(NPROMA,0:NFLEVG-1,3,2)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLATH(NPROMA,0:NFLEVG-1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLAH(NPROMA,0:NFLEVG-1,3)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLAHSLD(NPROMA,0:NFLEVG-1,3)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVERH(NPROMA,0:NFLEVG-1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWH(NPROMA,0:NFLEVG-1,3)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWHSLD(NPROMA,0:NFLEVG-1,3)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOSCO(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINCO(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOPHI(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINLA(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDERW(NPROMA,NFLEVG,2,2) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHVW(NPROMA,NFLEVG,4) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPC
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPL
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCCO(NPROMA,NFLEVG,YYTCCO%NDIM)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUF(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF(NPROMA,NFLEVG)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(NPROMA,NFLEVG,0:3)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KLH0(NPROMA,NFLEVG,0:3)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLSCAW(NPROMA,NFLEVG,YYTLSCAW%NDIM)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRSCAW(NPROMA,NFLEVG,YYTRSCAW%NDIM)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0H(NPROMA,0:NFLEVG-1,0:3)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLSCAWH(NPROMA,0:NFLEVG-1,YYTLSCAWH%NDIM)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRSCAWH(NPROMA,0:NFLEVG-1,YYTRSCAWH%NDIM)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSCO(NPROMA,NFLEVG,YYTSCO%NDIM)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1)
 !     ------------------------------------------------------------------
 
+INTEGER(KIND=JPIM) :: ILEV(NPROMA,NFLEVG)
 INTEGER(KIND=JPIM) :: IGLGLO
 INTEGER(KIND=JPIM) :: IHVI
 INTEGER(KIND=JPIM) :: IROT
@@ -417,17 +266,15 @@ IF (LRPLANE) THEN
 
   CALL ELARMES(KST,KPROF,ISTALAT,LLSETTLST,PINDX,PINDY,ZGMDTX,ZGMDTY,PB1,PB2,&
    & ZLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
-   & KVSEPC,KVSEPL,&
-   & PLON,PLAT,PCOSCO,PSINCO,PSINLA,PCOPHI,ZLEV,PQX,PQY,PUF,PVF,&
-   & KL0,KLH0,PDLO,PCLO,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS)  
+   & KVSEPC,KVSEPL,PSCO,ZLEV,PCCO,PUF,PVF,&
+   & KL0,KLH0,ILEV,PLSCAW,PRSCAW)  
 
 ELSE
 
   CALL LARMES(KST,KPROF,ISTALAT,LLSETTLST,PB1,PB2,&
    & ZLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,PGNORDL,PGNORDM,&
-   & KVSEPC,KVSEPL,&
-   & PLON,PLAT,PCOSCO,PSINCO,PSINLA,PCOPHI,ZLEV,PQX,PQY,PUF,PVF,ZWF,&
-   & KL0,KLH0,PDLO,PCLO,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS)
+   & KVSEPC,KVSEPL,PSCO,ZLEV,PCCO,PUF,PVF,ZWF,&
+   & KL0,KLH0,ILEV,PLSCAW,PRSCAW)
 
   ! diagnostics for semi-Lagrangian scheme
   IF( LSLDIA .AND. ( LPC_CHEAP.OR.(NCURRENT_ITER == NSITER) )) THEN
@@ -444,14 +291,14 @@ ELSE
       IF (YSLDIA_NL(JGFL)%CNAME == 'LAMBDA0         ') THEN
         DO JLEV=1,NFLEVG
           DO JROF=KST,KPROF     
-            PGFLT1(JROF,JLEV,YSLDIA(JGFL)%MP1)=SIN(PLON(JROF,JLEV))
+            PGFLT1(JROF,JLEV,YSLDIA(JGFL)%MP1)=SIN(PCCO(JROF,JLEV,YYTCCO%M_RLON))
           ENDDO
         ENDDO
       ENDIF
       IF (YSLDIA_NL(JGFL)%CNAME == 'THETA0          ') THEN     
         DO JLEV=1,NFLEVG
           DO JROF=KST,KPROF     
-            PGFLT1(JROF,JLEV,YSLDIA(JGFL)%MP1)=SIN(PLAT(JROF,JLEV))
+            PGFLT1(JROF,JLEV,YSLDIA(JGFL)%MP1)=SIN(PCCO(JROF,JLEV,YYTCCO%M_RLAT))
           ENDDO
         ENDDO
       ENDIF
@@ -482,21 +329,18 @@ LLINTV=.FALSE.
 CALL LARCINA(KST,KPROF,IHVI,ISTALAT,LFINDVSEP,LSLHD,LSLHDQUAD,LLINTV,&
  & ITIP,IROT,LRPLANE,ZLSDEPI,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
- & PCOSCO,PSINCO,PSINLA,PCOPHI,ZLEV,&
- & PB2(1,MSLB2KAPPA),ZURL0,ZVRL0,ZWRL0,&
- & KVSEPC,KVSEPL,&
- & PLON,PLAT,PQX,PQY,&
+ & PSCO,ZLEV,&
+ & PB2(1,MSLB2KAPPA),PB2(1,MSLB2KAPPAM),PB2(1,MSLB2KAPPAH),ZURL0,ZVRL0,ZWRL0,&
+ & KVSEPC,KVSEPL,PCCO,&
  & ZUF0,ZVF0,ZWF0,ZWFSM,&
- & KL0,KLH0,PDLO,PCLO,PCLOSLD,PDLAT,PCLA,PCLASLD,&
- & KLEV,PDVER,PVINTW,PVINTWSLD,PVINTWS,&
- & PVDERW,PHVW,IDEP)
+ & KL0,KLH0,ILEV,PLSCAW,PRSCAW,IDEP)
 
 IF (LRPLANE) THEN
-! * Use PSINLA and PCOPHI to transfer origin point coordinates to LAPINEB
+! * Use PSCO (SINLA and COPHI) to transfer origin point coordinates to LAPINEB
 !   for "2 Omega vectorial a k" recalculation.
   IF(LADVF) THEN
-    PSINLA(KST:KPROF,1:NFLEVG)=PLON(KST:KPROF,1:NFLEVG)
-    PCOPHI(KST:KPROF,1:NFLEVG)=PLAT(KST:KPROF,1:NFLEVG)
+    PSCO(KST:KPROF,1:NFLEVG,YYTSCO%M_SINLA)=PCCO(KST:KPROF,1:NFLEVG,YYTCCO%M_RLON)
+    PSCO(KST:KPROF,1:NFLEVG,YYTSCO%M_COPHI)=PCCO(KST:KPROF,1:NFLEVG,YYTCCO%M_RLAT)
   ENDIF
 ENDIF
 
@@ -510,9 +354,7 @@ IF (LNHDYN.AND.LNH_PDVD.AND.LGWADV.AND.(.NOT.LVFE_GW)) THEN
 
   CALL LARCINHA(KST,KPROF,IHVI,ISTALAT,ITIP,IROT,ZLSDEPI,&
    & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
-   & PCOSCO,PSINCO,PSINLA,PCOPHI,ZLEV,PB2(1,MSLB2KAPPA),&
-   & KL0H,PDLOH,PCLOH,PCLOHSLD,&
-   & PDLATH,PCLAH,PCLAHSLD,PDVERH,PVINTWH,PVINTWHSLD)
+   & PSCO,ZLEV,PB2(1,MSLB2KAPPA),PB2(1,MSLB2KAPPAM),PB2(1,MSLB2KAPPAH),KL0H,PLSCAWH,PRSCAWH)
 
 ENDIF
 

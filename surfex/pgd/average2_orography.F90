@@ -1,7 +1,5 @@
 !     #########################
       SUBROUTINE AVERAGE2_OROGRAPHY
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 !
 !!**** *AVERAGE2_OROGRAPHY* computes the cover fractions
@@ -39,6 +37,9 @@
 USE MODD_PGDWORK,       ONLY : NSIZE, XSUMVAL, XSUMVAL2, LSSQO, XSSQO, NSSO
 USE MODD_SURF_ATM_SSO_n, ONLY : XAVG_ZS, XSSO_STDEV, XSIL_ZS
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -53,13 +54,13 @@ REAL,    DIMENSION(NSSO) :: ZMAXX
 REAL,    DIMENSION(NSSO) :: ZMAXY
 LOGICAL, DIMENSION(NSSO) :: GSEGX
 LOGICAL, DIMENSION(NSSO) :: GSEGY
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !----------------------------------------------------------------------------
 !
 !*    1.     Mean orography
 !            --------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('AVERAGE2_OROGRAPHY',0,ZHOOK_HANDLE)
 WHERE (NSIZE(:)/=0)
   XAVG_ZS(:)=XSUMVAL(:)/NSIZE(:)
@@ -86,11 +87,11 @@ DO JL=1,SIZE(XSIL_ZS)
   ZMAXY(:) = MAXVAL(XSSQO(:,:,JL),DIM=1)
   GSEGY(:) = ANY   (LSSQO(:,:,JL),DIM=1)
   XSIL_ZS(JL) =0.5*(  SUM(ZMAXX(:),MASK=GSEGX(:)) / COUNT(GSEGX(:)) &
-                    + SUM(ZMAXY(:),MASK=GSEGY(:)) / COUNT(GSEGY(:)) )
+                     + SUM(ZMAXY(:),MASK=GSEGY(:)) / COUNT(GSEGY(:)) ) 
   
 END DO
+IF (LHOOK) CALL DR_HOOK('AVERAGE2_OROGRAPHY',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('AVERAGE2_OROGRAPHY',1,ZHOOK_HANDLE)
 END SUBROUTINE AVERAGE2_OROGRAPHY

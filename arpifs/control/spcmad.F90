@@ -9,7 +9,7 @@ SUBROUTINE SPCMAD(CDCONF)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SPCMAD(CDCONF)
+!        *CALL* *SPCMAD(...)
 
 !        Explicit arguments :  CDCONF - configuration of work (see doc.)
 
@@ -29,21 +29,16 @@ SUBROUTINE SPCMAD(CDCONF)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-11-24
 
 !     Modifications.
 !     --------------
-!        Original : 87-11-24
-!        Modified by K. YESSAD (MAR 1994): multitasking on zonal wave number.
-!        L. Isaksen 96-02-20 Adapted for Message Passing
-!        L. Isaksen 96-12-12 Merge Message Passing and SH-memory
-!        E. Holm    : 97-08-20 Call to trmtos/trstom includes ozone
-!        M. Szczech: 00-04-18 Add horizontal diffusion for thermodynamic ozon
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        08-Feb-2005 K. Yessad     NH in ARPEGE
-!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
-!        T.Wilhelmsson 09-09-30: Remove LFULLM requirement for LIMPF
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      08-Feb-2005 K. Yessad     NH in ARPEGE
+!      K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!      T.Wilhelmsson 09-09-30: Remove LFULLM requirement for LIMPF
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

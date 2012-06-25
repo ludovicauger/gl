@@ -7,7 +7,7 @@ SUBROUTINE REORD(PVOR,PDIV,PHGT,PVORA,PDIVA,PHGTA,KM,KDIR)
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *REORD(PVOR,PDIV,PHGT,PVORA,PDIVA,PHGTA,KM,KDIR)*
+!        *CALL* *REORD(...)*
 
 !        EXPLICIT ARGUMENTS :
 !        --------------------  PVOR  - VORTICITY    |
@@ -33,13 +33,12 @@ SUBROUTINE REORD(PVOR,PDIV,PHGT,PVORA,PDIVA,PHGTA,KM,KDIR)
 
 !     AUTHOR.
 !     -------
-!        LARS ISAKSEN  *ECMWF*
+!      LARS ISAKSEN  *ECMWF*
+!      ORIGINAL : 94-08-27
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-08-27
-!        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

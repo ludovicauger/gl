@@ -26,7 +26,7 @@
 !**   INTERFACE
 !     ---------
 
-!     ***CALL*NEW_THINN(KTSLOT)
+!     ***CALL*NEW_THINN(...)
 !     WHERE KTSLOT = TIME SLOT
 
 !        NEW_THINN IS CALLED BY SUBROUTINE DECIS
@@ -39,8 +39,6 @@
 
 !**   MODIFICATIONS
 !     -------------
-!     E.Gerard    150199 : SSMI PWC and WSP have their own thinning parameter
-!     E.Andersson 040200 : Introduced generic thinner routine
 !     A.Dethof    050804 : Introduced thinning for REO3 data
 !     M Szyndel   230305 : Added MTSAT and FY-2
 !     P Bauer, G Kelly, N Bormann  070206 : Added AMSRE, SSMIS, TMI

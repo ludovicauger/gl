@@ -33,16 +33,14 @@ SUBROUTINE EINTFAC(PUVAVG,KSIGN)
 
 !     Author.
 !     -------
-
-!       Gabor Radnoti GMAP/MICECO
+!      Gabor Radnoti GMAP/MICECO
+!      Original : 92-12-24
 
 !     Modifications.
 !     --------------
-!        Original : 92-12-24
-!        Checked  : 95-05-04  F90-LD
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        G.Radnoti: 04-03-19 nflevg becomes nflevl for Aladin B-level
+!      R. El Khatib : 01-12-06 Cleaning sm variables
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      G.Radnoti: 04-03-19 nflevg becomes nflevl for Aladin B-level
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

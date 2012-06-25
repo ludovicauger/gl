@@ -1,7 +1,5 @@
 !     ################################################################
       SUBROUTINE READ_NAM_GRIDTYPE_CONF_PROJ(HPROGRAM,KGRID_PAR,KL,PGRID_PAR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!****  *READ_NAM_GRIDTYPE_CONF_PROJ* - routine to read in namelist the horizontal grid
@@ -30,6 +28,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004 
+!!      A.Alias    10/2010 - XLATC/XLONC added to save the XLATCEN/XLONCEN values for FA
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -42,6 +41,10 @@ USE MODI_CLOSE_NAMELIST
 USE MODI_GET_LUOUT
 !
 USE MODE_GRIDTYPE_CONF_PROJ
+USE MODD_GRID_CONF_PROJ, ONLY : XLATC, XLONC
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -92,6 +95,7 @@ REAL    :: XDY      ! increment in Y direction (in meters)
 REAL, DIMENSION(:), POINTER :: ZGRID_PAR
 !
 LOGICAL :: GFOUND
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 NAMELIST/NAM_CONF_PROJ/XLAT0, XLON0, XRPK, XBETA
 NAMELIST/NAM_CONF_PROJ_GRID/NIMAX,NJMAX,XLATCEN,XLONCEN,XDX,XDY
@@ -100,11 +104,10 @@ NAMELIST/NAM_CONF_PROJ_GRID/NIMAX,NJMAX,XLATCEN,XLONCEN,XDX,XDY
 !
 !*       1.    opening of namelist
 ! 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE_CONF_PROJ',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
-CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
+CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
 !
 !---------------------------------------------------------------------------
 !
@@ -170,16 +173,18 @@ ZXOR = - FLOAT(NIMAX+1)/2.*XDX
 ZYOR = - FLOAT(NJMAX+1)/2.*XDY
 !
 CALL LATLON_CONF_PROJ(XLAT0,XLON0,XRPK,XBETA,XLATCEN,XLONCEN, &
-                      ZXOR,ZYOR,ZLATOR,ZLONOR                 )
+                       ZXOR,ZYOR,ZLATOR,ZLONOR                 ) 
 !
+XLATC=XLATCEN
+XLONC=XLONCEN
 !---------------------------------------------------------------------------
 !
 !*       8.    All this information stored into pointer PGRID_PAR
 !              --------------------------------------------------
 !
 CALL PUT_GRIDTYPE_CONF_PROJ(ZGRID_PAR,XLAT0,XLON0,XRPK,XBETA,    &
-                            ZLATOR(1),ZLONOR(1),NIMAX,NJMAX,     &
-                            ZX,ZY,ZDX,ZDY                        )
+                             ZLATOR(1),ZLONOR(1),NIMAX,NJMAX,     &
+                             ZX,ZY,ZDX,ZDY                        ) 
 !
 !---------------------------------------------------------------------------
 DEALLOCATE(ZX)
@@ -202,8 +207,8 @@ ELSE
 END IF
 !
 DEALLOCATE(ZGRID_PAR)
+IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE_CONF_PROJ',1,ZHOOK_HANDLE)
 !
 !---------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE_CONF_PROJ',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_NAM_GRIDTYPE_CONF_PROJ

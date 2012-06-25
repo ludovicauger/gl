@@ -1,5 +1,5 @@
 SUBROUTINE LATTEX_TNT(KST,KPROF,KXLAG,PESGP,PESGM,PXT9,PMOY1X,PXSI9,&
- & PXSI0,PXT1,PXL0,PXL9,PXLF9)  
+ & PXSI0,PXT1,PXL0,PXL9,PXLF9,PSIDDHXT1,PSIDDHXL0)
 
 !**** *LATTEX_TNT*   Semi-Lagrangian scheme.
 !                Computation of the t and t-dt useful quantities
@@ -28,15 +28,18 @@ SUBROUTINE LATTEX_TNT(KST,KPROF,KXLAG,PESGP,PESGM,PXT9,PMOY1X,PXSI9,&
 !                    [- (Delta t/2) "cursive" B]
 
 !        INPUT/OUTPUT:
-!          PXSI0   - semi-implicit linear model at time t
-!                    [- (Delta t/2) "cursive" B]
-!          PXT1    - t+dt term and other final point terms 
-!          PXL0    - second SL quantity to be interpolated (linearly) at O
-!                    if KXLAG=3
-!          PXL9    - SL quantity to be interpolated at O 
-!                    (if NSPLTHOI=1 with diffusive interpolation)
-!          PXLF9   - SL quantity to be interpolated at O with high order
-!                    interpolation (only meaningfull with NSPLTHOI /= 0)
+!          PXSI0      - semi-implicit linear model at time t
+!                       [- (Delta t/2) "cursive" B]
+!          PXT1       - t+dt term and other final point terms 
+!          PXL0       - second SL quantity to be interpolated (linearly) at O
+!                       if KXLAG>3
+!          PXL9       - SL quantity to be interpolated at O 
+!                       (if NSPLTHOI=1 with diffusive interpolation)
+!          PXLF9      - SL quantity to be interpolated at O with high order
+!                       interpolation (only meaningfull with NSPLTHOI /= 0)
+!          PSIDDHXT1  - semi-implicit  term at final point terms
+!          PSIDDHXL0  - second Semi-implicit linear quantity to be interpolated 
+!                       (linearly) at O if KXLAG>3
 
 !        Implicit arguments :
 !        --------------------
@@ -64,30 +67,34 @@ SUBROUTINE LATTEX_TNT(KST,KPROF,KXLAG,PESGP,PESGM,PXT9,PMOY1X,PXSI9,&
 !     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     K. Yessad Aug 2008: rationalisation of dummy arg interfaces + cleanings
 !     F. Vana   15-Oct-2009 : optin NSPLTHOI
+!     F. Vana   22-Feb-2011 : optin N[X]LAG=4
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFLSA    ,NFLEN
+USE YOMDIM    ,ONLY : NPROMA   ,NFLEVG   ,NFLSA    ,NFLEN
 USE YOMDYN    ,ONLY : NSPLTHOI
+USE YOMLDDH   ,ONLY : LRDDHDYN
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KXLAG 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGP 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGM 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXT9(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PMOY1X(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSI9(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXSI0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXT1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXL0(NPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXL9(NPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXLF9(NPROMA,NFLSA:NFLEN) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
+INTEGER(KIND=JPIM),INTENT(IN)    :: KXLAG
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGP
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGM
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXT9(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMOY1X(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSI9(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXSI0(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXT1(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXL0(NPROMA,NFLSA:NFLEN)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXL9(NPROMA,NFLSA:NFLEN)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXLF9(NPROMA,NFLSA:NFLEN)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSIDDHXT1(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSIDDHXL0(NPROMA,NFLSA:NFLEN)
 
 !     ------------------------------------------------------------------
 
@@ -124,18 +131,28 @@ DO JLEV=1,NFLEVG
          & +PESGM*ZMOYXNL(JROF)-PESGM*PXSI9(JROF,JLEV)
       ENDDO
     ENDIF
-  ELSEIF(KXLAG == 3) THEN
+  ELSEIF(KXLAG >= 3) THEN
     DO JROF=KST,KPROF
       PXL0(JROF,JLEV)=PXL0(JROF,JLEV)&
-       & +PESGM*ZMOYXNL(JROF)-PESGM*PXSI9(JROF,JLEV)  
+       & +PESGM*ZMOYXNL(JROF)-PESGM*PXSI9(JROF,JLEV)
       PXT1(JROF,JLEV)=PXT1(JROF,JLEV)&
-       & +PESGP*ZMOYXNL(JROF)-PESGP*PXSI0(JROF,JLEV)  
+       & +PESGP*ZMOYXNL(JROF)-PESGP*PXSI0(JROF,JLEV)
       PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT9(JROF,JLEV)
     ENDDO
   ENDIF
   PXSI0(KST:KPROF,JLEV)=PESGP*PXSI0(KST:KPROF,JLEV)
 
 ENDDO
+
+!     ------------------------------------------------------------------
+
+IF (LRDDHDYN) THEN
+  IF(KXLAG >= 3) THEN
+    PSIDDHXL0(KST:KPROF,1:NFLEVG)=PSIDDHXL0(KST:KPROF,1:NFLEVG)&
+     & +PESGM*PXSI0(KST:KPROF,1:NFLEVG)-PESGM*PXSI9(KST:KPROF,1:NFLEVG)
+  ENDIF
+  PSIDDHXT1(KST:KPROF,JLEV)=PSIDDHXT1(KST:KPROF,JLEV)+PESGP*PXSI0(KST:KPROF,JLEV)
+ENDIF
 
 !     ------------------------------------------------------------------
 

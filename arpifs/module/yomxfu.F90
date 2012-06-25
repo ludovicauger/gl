@@ -45,6 +45,7 @@ SAVE
 ! LXHHCLS = .T.  ===> Extreme relative moistures at 2 meters
 ! LXQCLS = .T.   ===> Specific moisture at 2 meters
 ! LXTHW = .T.    ==> Theta'w' surface flux
+! LXXDIAGH = .T. ==> Extreme value of hail diagnostic (AROME) 
 
 ! NFRXFU  : FREQUENCY OF WRITE UP OF FLUX DIAGNOSTICS
 ! NXFUTS  : ARRAY CONTAINING INSTANTANEOUS FLUX WRITE-UP STEPS
@@ -115,6 +116,7 @@ LOGICAL :: LXTGST
 LOGICAL :: LXXGST
 LOGICAL :: LXQCLS
 LOGICAL :: LXTHW
+LOGICAL :: LXXDIAGH
 
 !     ------------------------------------------------------------
 END MODULE YOMXFU

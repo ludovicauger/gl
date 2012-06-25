@@ -116,27 +116,14 @@ SUBROUTINE ACRADCOEF ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Auteur.
 !     -------
-!        89-12, J.F. Geleyn.
+!      89-12, J.F. Geleyn.
 
 !     Modifications.
 !     --------------
-!        92-04, nuages "glace" pour proprietes physiques - L. Labbe.
-!        92-05, ajout diagnostics - C. Dreveton.
-!        94-01, nettoyage (albedo, emissivite, ozone) - M. Deque
-! -----------
-!        96-02, only part of ACRANEB taken for computation of coefficients
-!               for solar radiation and computation of equivalent
-!               coefficients - M. Janiskova
-!        96-06, modification in thermal part of radiation for re-covering
-!               of Curtis matrix - M. Janiskova
-!        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
-!        99-02, computation of mean value of matrix for thermal radiation
-!               part - M. Janiskova
-!        05-01 Replace call to obsolete GATHERSUM with call to MPL_REDUCE
-!              - M.Hamrud
+!      05-01 M.Hamrud Replace call to obsolete GATHERSUM with call to MPL_REDUCE
 !      2002-10, Change definition of PQLI and PQICE: they become grid-size values - J.M. Piriou.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

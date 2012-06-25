@@ -3,8 +3,8 @@ SUBROUTINE SortScatIdx(kbdx,pdir,pmle,pmiss,kdxsort)
 !Author: christophe.payan@meteo.fr  April/2010
 
 !Purpose:
-! Wind scatt data ordered by the most likely solution, then the most opposite,
-!   then the rest by the most likely decreasing.
+! Wind scatt data ordered by the most likely solution (the lowest inversion residual,
+! positive sign), then the most opposite, then the rest by the most likely decreasing.
 ! kdxsort(size=jmxwind<=nbodies=size(pdir)=size(pmle)) is returned (the jmxwinds
 !   first winds supported)
 ! May be called from bator/arp/IFs/others. Called from bator (a/c cy36t2)
@@ -18,6 +18,8 @@ SUBROUTINE SortScatIdx(kbdx,pdir,pmle,pmiss,kdxsort)
 !       kdxsort(out)   : ordered index to return, size=isizekdx > 0
 
 !Modifications:
+!  cy37_bf.01 base, for 37t1 -   /02/2011 - C. Payan
+!    bf cleaning, stop 1 replaced by call Abor1, positive mle checking
 
 !---------------------------------------------------------------------------------
 
@@ -42,6 +44,8 @@ real(kind=jprb)    ,dimension(1:kbdx,1) :: zsort
 real(kind=jprb)      :: zmxopp
 real(kind=jprb)      :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+
 IF (LHOOK) CALL DR_HOOK('SORTSCATIDX',0,ZHOOK_HANDLE)
 
 iret=0
@@ -65,8 +69,12 @@ bodies_valid : DO j=1,inbodies
   zdirvalid(inbidx)=pdir(j)
 ENDDO bodies_valid
 IF (inbidx /= kbdx) THEN          ! no consistency nbwind/info(mle,dd)
-  WRITE(nulout,*) '**ERROR SortScatIdx:  no consistency nbwind/info(mle,dd)'
-  STOP 1           
+  CALL Abor1('**ERROR SortScatIdx:  no consistency nbwind/info(mle,dd)')
+ENDIF
+
+! positive sign for mle values checking
+IF (ANY(zmlevalid(:)<0._jprb)) THEN
+  CALL Abor1('**ERROR SortScatIdx:  some mle values are negative, check them!')
 ENDIF
 
 ! mle sort

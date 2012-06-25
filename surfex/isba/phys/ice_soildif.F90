@@ -1,7 +1,5 @@
 !     ######spl
       MODULE MODI_ICE_SOILDIF
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 !
 !
@@ -9,8 +7,8 @@ INTERFACE
 !
 !
       SUBROUTINE ICE_SOILDIF(PTSTEP, PTAUICE, PKSFC_IVEG,                       &
-                          PSOILHCAPZ, PWSATZ, PMPOTSATZ, PBCOEFZ,               &
-                          PTG, PWGI, PWG                                        )
+                           PSOILHCAPZ, PWSATZ, PMPOTSATZ, PBCOEFZ,               &
+                           PTG, PWGI, PWG, PDELTAT                               ) 
                           
 !
 !
@@ -23,11 +21,14 @@ REAL, DIMENSION(:), INTENT(IN)      :: PTAUICE, PKSFC_IVEG
 !                                                    Giard and Bazile (2000): non-dimensional
 !                                      PTAUICE    = soil phase change characteristic time scale (s)
 !
-REAL, DIMENSION(:,:), INTENT(IN)    :: PSOILHCAPZ, PWSATZ, PMPOTSATZ, PBCOEFZ
+REAL, DIMENSION(:,:), INTENT(IN)    :: PSOILHCAPZ, PWSATZ, PMPOTSATZ, PBCOEFZ, PDELTAT
 !                                      PSOILHCAPZ = soil heat capacity [J/(m3 K)]
 !                                      PWSATZ     = soil porosity (m3/m3)
 !                                      PMPOTSATZ  = matric potential at saturation (m)
 !                                      PBCOEFZ    = slope of the water retention curve (-)
+!                                      PDELTAT    = change in temperature over the time
+!                                                   step before adjustment owing to phase 
+!                                                   changes (K)
 !
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PTG, PWGI, PWG
 !                                      PTG    = soil temperature (K)
@@ -46,10 +47,8 @@ END INTERFACE
 END MODULE MODI_ICE_SOILDIF
 !     ######spl
       SUBROUTINE ICE_SOILDIF(PTSTEP, PTAUICE, PKSFC_IVEG,                      &
-                          PSOILHCAPZ, PWSATZ, PMPOTSATZ, PBCOEFZ,              &
-                          PTG, PWGI, PWG                                       )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                           PSOILHCAPZ, PWSATZ, PMPOTSATZ, PBCOEFZ,              &
+                           PTG, PWGI, PWG, PDELTAT                              ) 
 !     ##########################################################################
 !
 !!****  *ICE_SOILDIF*  
@@ -94,6 +93,13 @@ END MODULE MODI_ICE_SOILDIF
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    28/02/00   Boone
+!!      Modified    24/11/09   Boone
+!!                             Limit energy available for phase change by
+!                              local amount owing to diffusion. Has almost
+!                              no impact except under rare circumstances
+!                              (avoids rare but possible oscillatory behavior)
+!                              Also, add minimum (numerical) melt/freeze efficieny to prevent
+!                              prolonged periods of small ice amounts approaching zero.
 !
 !-------------------------------------------------------------------------------
 !
@@ -102,6 +108,9 @@ END MODULE MODI_ICE_SOILDIF
 !
 USE MODD_CSTS,     ONLY : XLMTT, XTT, XG, XCI, XRHOLI, XRHOLW
 USE MODD_ISBA_PAR, ONLY : XWGMIN
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -114,11 +123,14 @@ REAL, DIMENSION(:), INTENT(IN)      :: PTAUICE, PKSFC_IVEG
 !                                                    Giard and Bazile (2000): non-dimensional
 !                                      PTAUICE    = soil phase change characteristic time scale (s)
 !
-REAL, DIMENSION(:,:), INTENT(IN)    :: PSOILHCAPZ, PWSATZ, PMPOTSATZ, PBCOEFZ
+REAL, DIMENSION(:,:), INTENT(IN)    :: PSOILHCAPZ, PWSATZ, PMPOTSATZ, PBCOEFZ, PDELTAT
 !                                      PSOILHCAPZ = soil heat capacity [J/(m3 K)]
 !                                      PWSATZ     = soil porosity (m3/m3)
 !                                      PMPOTSATZ  = matric potential at saturation (m)
 !                                      PBCOEFZ    = slope of the water retention curve (-)
+!                                      PDELTAT    = change in temperature over the time
+!                                                   step before adjustment owing to phase 
+!                                                   changes (K)
 !
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PTG, PWGI, PWG
 !                                      PTG    = soil temperature (K)
@@ -133,19 +145,34 @@ INTEGER                             :: JJ   ! loop control
 INTEGER                             :: INLVLD  ! Number of explicit soil layers
 !
 REAL, DIMENSION(SIZE(PTG,1),SIZE(PTG,2)) :: ZDELTAT, ZPHASE, ZTGM,            &
-                                            ZWGM, ZWGIM, ZEFFIC, ZK, ZTAUICE
+                                             ZWGM, ZWGIM, ZEFFIC, ZK, ZTAUICE, &
+                                             ZDELTATI 
 !
 REAL, DIMENSION(SIZE(PTG,1),SIZE(PTG,2)) :: ZWGMAX, ZPSIMAX
 !
 REAL, DIMENSION(SIZE(PTG,1),SIZE(PTG,2)) :: ZPHASEM, ZPHASEF, ZTGMAX, ZPSI
 !
+!*      0.3    declarations of local parameters
+!
+REAL, PARAMETER                          :: ZTWGHT     = 0.50 ! (-)   (0 < ZTWGHT <= 1/2)
+!                                                             ! Weight for averaging the actual and flux corrected
+!                                                             ! temperature depressions. Default is 1/2
+!                                                             ! If ZTWGHT=0, then flux correction is OFF.
+REAL, PARAMETER                          :: ZEFFIC_MIN = 0.01 ! (-)   (0 <= ZEFFIC_MIN << 1)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!                                                             ! This parameter ensures
+!                                                             ! a small minimum melt or freeze efficiency...
+!                                                             ! It is numerical. When it is small, it has
+!                                                             ! a only small impact on results, except
+!                                                             ! that it keeps very small values of ice from persisting
+!                                                             ! over long periods of time as they approach zero.
+!                                                             ! If it is zero, then this effect off.
 !-------------------------------------------------------------------------------
 !
 ! Initialization:
 ! ---------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('ICE_SOILDIF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ICE_SOILDIF:ICE_SOILDIF',0,ZHOOK_HANDLE)
 ZWGIM(:,:) = PWGI(:,:)
 ZWGM(:,:)  = PWG(:,:)
 ZTGM(:,:)  = PTG(:,:)
@@ -181,25 +208,39 @@ ZWGMAX(:,:)  = PWSATZ(:,:)*( (ZPSIMAX(:,:)/PMPOTSATZ(:,:))**(-1./PBCOEFZ(:,:)) )
 ! Calculate maximum temperature for ice based on Gibbs free energy: first
 ! compute soil water potential using Clapp and Hornberger (1978) model:
 !
-ZPSI(:,:)    = PMPOTSATZ(:,:)*( (PWG(:,:)/PWSATZ(:,:))**(-PBCOEFZ(:,:)) )
-ZTGMAX(:,:)  = XLMTT*XTT/(XLMTT - XG*ZPSI(:,:))
-ZDELTAT(:,:) = PTG(:,:) - ZTGMAX(:,:)       ! temperature depression 
+ZPSI(:,:)     = PMPOTSATZ(:,:)*( (PWG(:,:)/PWSATZ(:,:))**(-PBCOEFZ(:,:)) )
+ZTGMAX(:,:)   = XLMTT*XTT/(XLMTT - XG*ZPSI(:,:))
+ZDELTATI(:,:) = PTG(:,:) - ZTGMAX(:,:)           ! initial temperature depression 
 !
+!
+! Limit phase change energy by energy actually available for phase changes:
+! (this has little effect generally but was found to prevent oscillations
+! between soil T and water/ice in rare circumstances, notably for large time steps).
+! We take an average of this flux-limited value and actual
+! (one could eventually put in a time dependence on the weights used in averaging,
+! perhaps giving larger weight to limited flux for larger time steps...for now
+! just a constant factor assumed)
+!
+ZDELTAT(:,:)  = ZDELTATI(:,:)
+ZDELTAT(:,:)  = MIN(ZDELTAT(:,:), MAX(0.0,PDELTAT(:,:)))
+ZDELTAT(:,:)  = MAX(ZDELTAT(:,:), MIN(0.0,PDELTAT(:,:)))
+ZDELTAT(:,:)  = ZTWGHT*ZDELTAT(:,:) + (1.0-ZTWGHT)*ZDELTATI(:,:)
+WHERE(PDELTAT(:,:)*ZDELTAT(:,:) < 0.0)ZDELTAT(:,:) = 0.0
 !
 ! NOTE that making the terms ZEFFIC(:,:) ==> 1 (and ZK also) (below) has the effect of
 ! reducing scatter about Fuch's T-depression curve. 
 !
 ! *Melt* ice if energy and ice available:
 !
-ZEFFIC(:,:)  = MIN(1.0, ZWGIM(:,:)/(PWSATZ(:,:)-XWGMIN))
-ZPHASEM(:,:) = (PTSTEP/ZTAUICE(:,:))*MIN(ZK(:,:)*ZEFFIC(:,:)*XCI*XRHOLI*MAX(0.,ZDELTAT(:,:)),   &
-                  ZWGIM(:,:)*XLMTT*XRHOLW)
+ZEFFIC(:,:)   = MAX(ZEFFIC_MIN, MIN(1.0, ZWGIM(:,:)/(PWSATZ(:,:)-XWGMIN)))
+ZPHASEM(:,:)  = (PTSTEP/ZTAUICE(:,:))*MIN(ZK(:,:)*ZEFFIC(:,:)*XCI*XRHOLI*MAX(0.,ZDELTAT(:,:)),   &
+                   ZWGIM(:,:)*XLMTT*XRHOLW) 
 !
 ! *Freeze* liquid water if energy and water available:
 !
-ZEFFIC(:,:)  = MAX(0.0, ZWGM(:,:)-XWGMIN)/PWSATZ(:,:)
-ZPHASEF(:,:) = (PTSTEP/ZTAUICE(:,:))*MIN(ZK(:,:)*ZEFFIC(:,:)*XCI*XRHOLI*MAX(0.0,-ZDELTAT(:,:)), &
-                MAX(0.0,ZWGM(:,:)-ZWGMAX(:,:))*XLMTT*XRHOLW)
+ZEFFIC(:,:)   = MAX(ZEFFIC_MIN, ZWGM(:,:)-XWGMIN)/PWSATZ(:,:)
+ZPHASEF(:,:)  = (PTSTEP/ZTAUICE(:,:))*MIN(ZK(:,:)*ZEFFIC(:,:)*XCI*XRHOLI*MAX(0.0,-ZDELTAT(:,:)), &
+                  MAX(0.0,ZWGM(:,:)-ZWGMAX(:,:))*XLMTT*XRHOLW) 
 !
 !
 ! Update ice, liquid and heat content if melting or freezing
@@ -218,10 +259,10 @@ WHERE(PWGI < 1.0E-10)
    PTG(:,:)  = PTG(:,:) - PWGI(:,:)*XLMTT*XRHOLW/PSOILHCAPZ(:,:)
    PWGI(:,:) = 0.0
 END WHERE
+IF (LHOOK) CALL DR_HOOK('MODI_ICE_SOILDIF:ICE_SOILDIF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('ICE_SOILDIF',1,ZHOOK_HANDLE)
 END SUBROUTINE ICE_SOILDIF
 
 

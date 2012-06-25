@@ -35,15 +35,12 @@ SUBROUTINE PRE_PRSTA(LDFIRST,KLEN)
 
 !     Author.
 !     -------
-!        Heikki Jarvinen *ECMWF*
+!      Heikki Jarvinen *ECMWF*
+!      Original : 95-03-15
 
 !     Modifications.
 !     --------------
-!        Original : 95-03-15
-!        Modified : 
-!        Elias Holm 20001009 : Use maximum variable number NVNUMAX for
-!                              dimensioning NDOBVA, NDEPEX, and NDEPNE
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

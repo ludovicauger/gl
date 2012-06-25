@@ -17,12 +17,6 @@ SUBROUTINE CUASCNAD &
 !          FOR CUMULUS PARAMETERIZATION
 !          (Adjoint)
 
-!          J.F. MAHFOUF      E.C.M.W.F.     16/01/97
-
-!          Adapted from
-
-!          M.TIEDTKE         E.C.M.W.F.     7/86 MODIF. 12/89
-
 !          PURPOSE.
 !          --------
 !          TO PRODUCE CLOUD ASCENTS FOR CU-PARAMETRIZATION
@@ -125,14 +119,13 @@ SUBROUTINE CUASCNAD &
 !          ---------
 !          (TIEDTKE,1989)
 
-!          MODIFICATIONS
-!          -------------
-!             92-09-21 : Update to Cy44      J.-J. MORCRETTE
-!             99-06-04 : Optimisation        D.SALMOND
-!           2000-04-11 : modified flux limiter 
-!                        as in nonlinear routine  - M. Janiskova
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     AUTHOR.
+!     -------
+!      J.F. MAHFOUF      E.C.M.W.F.     16/01/97
 
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -58,18 +58,17 @@ USE TYPE_FADS, ONLY : YSUFAD
 
 !     AUTHOR.
 !     -------
-!        D. Paradis  *METEO-FRANCE*
+!      D. Paradis  *METEO-FRANCE*
+!      ORIGINAL : 99-07-27
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 99-07-27
-!        Modified by D. Paradis 00-08-03: NVGRIB variable introduction
-!       R. El Khatib 01-01-25 Cleanings
-!       R. El Khatib 03-08-19
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!           M. Tudor 03-10-17 add YFACPF and YFASPF
-!       Y. Seity 04-11-16 define AROME fields name
-!       P. Termonia 04-09-01 add YFAFSPi, i=1,2,3,4,5
+!      R. El Khatib 01-01-25 Cleanings
+!      R. El Khatib 03-08-19
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M. Tudor 03-10-17 add YFACPF and YFASPF
+!      Y. Seity 04-11-16 define AROME fields name
+!      P. Termonia 04-09-01 add YFAFSPi, i=1,2,3,4,5
 !      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 !      Y. Bouteloup 05-01-20 add YFAR (atmospheric rain)
 !      F. Bouyssel 05-11-09 Change second descriptor of YSUFAD

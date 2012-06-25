@@ -620,13 +620,15 @@ SUBROUTINE bator_leclloc
 !--------------------------------------------------------------------------------------
 ! Modifications  
 !        F. Guillaume  18/06/2010 call Abor1 instead using STOP
+!        F. Guillaume 06/12/2010 nouvelle version de liste_loc avec lecture
+!                                du sous-centre producteur
 !--------------------------------------------------------------------------------------
 
   CHARACTER(LEN=180) :: chaine
   CHARACTER(LEN=1)   :: cc
   CHARACTER(LEN=3)   :: cvarno
   CHARACTER(LEN=250) :: chain0
-  INTEGER(KIND=JPIM) :: il,ivg,j
+  INTEGER(KIND=JPIM) :: il,ivg,j,iversion
   REAL(KIND=JPRB)    :: ZHOOK_HANDLE
  
   IF (LHOOK) CALL DR_HOOK('BATOR_LECLLOC',0,ZHOOK_HANDLE)
@@ -637,30 +639,40 @@ SUBROUTINE bator_leclloc
   DO j=1,20
     LN_LOC(:)%vref(j) = 0
   ENDDO
-  il = 0
+  il       = 0
+  ivg      = 0
+  iversion = 0
   OPEN (NULFLN,FILE='LISTE_LOC',FORM='FORMATTED',STATUS='OLD',IOSTAT=ivg)
 
   IF  (ivg /= 0) THEN
-    WRITE (BATOUT,801) 
+    WRITE (BATOUT,*) ' Warning : pas de fichier LISTE_LOC.' 
   ELSE
-    ligne : DO  ! lecture du fichier
-      READ (NULFLN,'(250a)',IOSTAT=ivg,END=1) chain0
-      IF ( ivg > 0 ) THEN
-        WRITE (BATOUT,802) ivg
-        CALL Abor1('')
+    DO WHILE (ivg == 0) ! lecture du fichier
+      READ (NULFLN,'(250a)',IOSTAT=ivg) chain0
+      IF ( ivg /= 0 ) CYCLE
+      IF (chain0(1:6) == 'LLOC V') THEN
+        WRITE(BATOUT,*) 'Lecture LISTE_LOC version >36t1_op2.'
+        READ(chain0(7:9),'(I3)') iversion
+        CYCLE
       ENDIF
       IF ((chain0(1:1)=="!").OR.(chain0(1:1)=="x")) CYCLE
       il = il+1
 ! lecture des donnees obligatoires
 !------------------------------------
-      READ (chain0,'(a1,i3,i4,a9,i4,1x,a3,1x,180a)',IOSTAT=ivg,END=1) cc,           &
-           & LN_LOC(il)%iotp,LN_LOC(il)%icodmes,LN_LOC(il)%cident,LN_LOC(il)%iprod, &
-           & cvarno, chaine  
+      SELECT CASE (iversion)
+      CASE (0)  ! ancienne version
+        READ (chain0,'(a1,i3,i4,a9,i4,1x,a3,1x,180a)',IOSTAT=ivg) cc, &
+             & LN_LOC(il)%iotp,LN_LOC(il)%icodmes,LN_LOC(il)%cident,LN_LOC(il)%iprod, &
+             & cvarno, chaine
+      CASE(1)   ! nouvelle version (36t1_op2)
+        READ (chain0,'(a1,i3,i4,a9,i4,i4,1x,a3,1x,180a)',IOSTAT=ivg) cc, &
+             & LN_LOC(il)%iotp,LN_LOC(il)%icodmes,LN_LOC(il)%cident,LN_LOC(il)%iprod,LN_LOC(il)%iprod_sec, &
+             & cvarno, chaine
+      CASE DEFAULT
+        CALL Abor1(' ERR : Unknown version for LISTE_LOC.')
+      END SELECT
+      IF (ivg /= 0) CYCLE
       IF (cvarno /= '   ') READ(cvarno,'(i3)') LN_LOC(il)%ivarno
-      IF (ivg > 0) THEN
-        WRITE (BATOUT,802) ivg
-        CALL Abor1('')
-      ENDIF
 ! lecture des donnees facultatives
 !----------------------------------------------
       SELECT CASE (cc)
@@ -675,20 +687,15 @@ SUBROUTINE bator_leclloc
           LN_LOC(il)%iaction = 1
           NBLNLOC(3)         = NBLNLOC(3)+1   ! forcage
       END SELECT
-      IF ((chaine(1:1) /= '').AND.(chaine(1:1) /= '!')) &
-         & CALL bator_leclnchaine(chaine,il,1)  
-    ENDDO ligne
+      IF ((chaine(1:1) /= '').AND.(chaine(1:1) /= '!')) CALL bator_leclnchaine(chaine,il,1)  
+    ENDDO 
+    IF ( ivg > 0 ) CALL Abor1(' ERR : pb de format sur LISTE_LOC.')
   ENDIF
-1 continue
   CLOSE(NULFLN)
   NBLOCMAX = il
 
   IF (LHOOK) CALL DR_HOOK('BATOR_LECLLOC',1,ZHOOK_HANDLE)
   RETURN
-
-!---------- Formats -------------------------------------------
-801 format(/,' Warning : pas de fichier LISTE_LOC ',/)
-802 format(/,' ERR : pb de format sur LISTE_LOC ',i10,/)
 
 END SUBROUTINE bator_leclloc
 
@@ -817,7 +824,7 @@ SUBROUTINE bator_lecrefdata(knbfic)
     NRESO = NRESO/10000
     knbfic = 1
   ELSE  ! possibilite plusieurs fichiers 
-    DO WHILE (iret == 0)
+    DO WHILE (iret == 0 .AND. j < SIZE(tref_ficobs))
       j = j+1
       READ(NULOBI,'(a8,1x,a8,1x,a16,1x,i8,1x,i2,1x,a200)',IOSTAT=iret) &
          & TREF_FICOBS(j)%nomfic,TREF_FICOBS(j)%format,TREF_FICOBS(j)%type, &
@@ -864,13 +871,14 @@ END SUBROUTINE bator_lecrefdata
 ! 
 !  elim  LAMFLAG et ZENT(jobs,15)==1  (idem zone)
 !        ou lecture LISTE_LOC (E)        
+!  F.Guillaume 14/12/2010 rajout du sous-centre producteur
 !=============================================================
 
 SUBROUTINE bator_elim
 
 #include "bator_fonction.h"
 
-  INTEGER(KIND=JPIM)                     :: jobs, iotp, icodmes, iprod, inlv, inbniv
+  INTEGER(KIND=JPIM)                     :: jobs, iotp, icodmes, iprod, iprod_sec, inlv, inbniv
   INTEGER(KIND=JPIM),DIMENSION(NBLOCMAX) :: itlnloc
   INTEGER(KIND=JPIM)                     :: ilnlocw, ivref, iovnm, ioecr
   INTEGER(KIND=JPIB)                     :: iwecr, iw0, jw
@@ -892,8 +900,9 @@ boucle_obs : DO jobs=1,INBOBS
     iotp = INT(ZENT(jobs,NCIOTP))
     icodmes = MOD( INT(ZENT(jobs,NCIOCH)) , 1000 )
     iprod = MOD( INT(ZENT(jobs,NCIOCH))/1000 , 1000 )
+    iprod_sec = INT(ZENT(jobs,NCIOCH))/1000000
     inlv  = INT(ZENT(jobs,NCINLV))  
-    CALL bator_saisielnloc(-1,iotp,icodmes,CLSID(jobs),iprod,itlnloc)
+    CALL bator_saisielnloc(-1,iotp,icodmes,CLSID(jobs),iprod,iprod_sec,itlnloc)
 
     IF (iotp == NSATEM) THEN
       ivref = INT(ZENTSUP(jobs,1))

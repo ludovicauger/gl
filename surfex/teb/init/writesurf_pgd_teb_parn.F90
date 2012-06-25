@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_WRITESURF_PGD_TEB_PAR_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_PGD_TEB_PAR_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_WRITESURF_PGD_TEB_PAR_n
 !
 !     ################################################
       SUBROUTINE WRITESURF_PGD_TEB_PAR_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################
 !
 !!****  *WRITESURF_PGD_TEB_PAR_n* - reads ISBA physiographic fields
@@ -51,18 +47,30 @@ END MODULE MODI_WRITESURF_PGD_TEB_PAR_n
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_TEB_n,      ONLY : NROOF_LAYER, NROAD_LAYER, NWALL_LAYER
-USE MODD_DATA_TEB_n, ONLY : XDATA_Z0_TOWN, XDATA_BLD, XDATA_ALB_ROOF,       &
-                            XDATA_EMIS_ROOF, XDATA_HC_ROOF, XDATA_TC_ROOF,  &
-                            XDATA_D_ROOF, XDATA_ALB_ROAD, XDATA_EMIS_ROAD,  &
-                            XDATA_HC_ROAD, XDATA_TC_ROAD, XDATA_D_ROAD,     &
-                            XDATA_ALB_WALL, XDATA_EMIS_WALL, XDATA_HC_WALL, &
-                            XDATA_TC_WALL, XDATA_D_WALL, XDATA_BLD_HEIGHT,  &
-                            XDATA_WALL_O_HOR,                               &
-                            XDATA_H_TRAFFIC, XDATA_LE_TRAFFIC,              &
-                            XDATA_H_INDUSTRY, XDATA_LE_INDUSTRY
+USE MODD_TEB_n,             ONLY : NROOF_LAYER, NROAD_LAYER, NWALL_LAYER,          &
+                                    LGARDEN 
+USE MODD_DATA_TEB_n,        ONLY : XDATA_Z0_TOWN, XDATA_BLD,                       &
+                                    XDATA_GARDEN, XDATA_VEG_ROOF,                   &
+                                    XDATA_ALB_ROOF,                                 &
+                                    XDATA_EMIS_ROOF, XDATA_HC_ROOF, XDATA_TC_ROOF,  &
+                                    XDATA_D_ROOF, XDATA_ALB_ROAD, XDATA_EMIS_ROAD,  &
+                                    XDATA_HC_ROAD, XDATA_TC_ROAD, XDATA_D_ROAD,     &
+                                    XDATA_ALB_WALL, XDATA_EMIS_WALL, XDATA_HC_WALL, &
+                                    XDATA_TC_WALL, XDATA_D_WALL, XDATA_BLD_HEIGHT,  &
+                                    XDATA_WALL_O_HOR,                               &
+                                    XDATA_H_TRAFFIC, XDATA_LE_TRAFFIC,              &
+                                    XDATA_H_INDUSTRY, XDATA_LE_INDUSTRY 
+USE MODD_TEB_GARDEN_n,      ONLY : CTYPE_HVEG, CTYPE_LVEG, CTYPE_NVEG
+USE MODD_DATA_TEB_GARDEN_n, ONLY : NTIME,                                          &
+                                    XDATA_FRAC_HVEG, XDATA_FRAC_LVEG,               &
+                                    XDATA_FRAC_NVEG,                                &
+                                    XDATA_LAI_HVEG , XDATA_LAI_LVEG ,               &
+                                    XDATA_H_HVEG 
 !
 USE MODI_WRITE_SURF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -78,11 +86,12 @@ INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 INTEGER           :: JLAYER         ! loop index
+INTEGER           :: JTIME          ! loop index
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_TEB_PAR_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_PGD_TEB_PAR_N:WRITESURF_PGD_TEB_PAR_N',0,ZHOOK_HANDLE)
 YRECFM='D_Z0_TOWN'
 YCOMMENT='X_Y_'//YRECFM//' (m)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XDATA_Z0_TOWN,IRESP,YCOMMENT)
@@ -90,6 +99,14 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XDATA_Z0_TOWN,IRESP,YCOMMENT)
 YRECFM='D_BLD'
 YCOMMENT='X_Y_'//YRECFM//' (-)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XDATA_BLD,IRESP,YCOMMENT)
+!
+YRECFM='D_GARDEN'
+YCOMMENT='X_Y_'//YRECFM//' (-)'
+CALL WRITE_SURF(HPROGRAM,YRECFM,XDATA_GARDEN,IRESP,YCOMMENT)
+!
+YRECFM='D_VEG_ROOF'
+YCOMMENT='X_Y_'//YRECFM//' (-)'
+CALL WRITE_SURF(HPROGRAM,YRECFM,XDATA_VEG_ROOF,IRESP,YCOMMENT)
 !
 !
 YRECFM='D_ALB_ROOF'
@@ -197,7 +214,62 @@ YRECFM='D_LE_IND'
 YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XDATA_LE_INDUSTRY,IRESP,YCOMMENT)
 !
+!
+IF (LGARDEN) THEN
+!
+! Type of high vegetation
+  YRECFM='D_TYPE_HVEG'
+  YCOMMENT='X_Y_TYPE_HVEG'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,CTYPE_HVEG,IRESP,HCOMMENT=YCOMMENT)
+!
+! Type of low vegetation
+  YRECFM='D_TYPE_LVEG'
+  YCOMMENT='X_Y_TYPE_LVEG'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,CTYPE_LVEG,IRESP,HCOMMENT=YCOMMENT)
+!
+! Type of bare soil (no vegetation)
+  YRECFM='D_TYPE_NVEG'
+  YCOMMENT='X_Y_TYPE_NVEG'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,CTYPE_NVEG,IRESP,HCOMMENT=YCOMMENT)
+!
+! Fraction of high vegetation
+  YRECFM='D_FRAC_HVEG'
+  YCOMMENT='X_Y_D_FRAC_HVEG'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XDATA_FRAC_HVEG(:),IRESP,HCOMMENT=YCOMMENT)
+!
+! Fraction of low vegetation
+  YRECFM='D_FRAC_LVEG'
+  YCOMMENT='X_Y_D_FRAC_LVEG'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XDATA_FRAC_LVEG(:),IRESP,HCOMMENT=YCOMMENT)
+!
+! Fraction of bare soil
+  YRECFM='D_FRAC_NVEG'
+  YCOMMENT='X_Y_D_FRAC_NVEG'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XDATA_FRAC_NVEG(:),IRESP,HCOMMENT=YCOMMENT)
+!
+! LAI of high vegetation
+  DO JTIME=1,NTIME
+    WRITE(YRECFM,FMT='(A10,I2.2)') 'D_LAI_HVEG',JTIME
+    YCOMMENT='X_Y_D_LAI_HVEG'
+    CALL WRITE_SURF(HPROGRAM,YRECFM,XDATA_LAI_HVEG(:,JTIME),IRESP,HCOMMENT=YCOMMENT)
+  END DO
+!
+! LAI of low vegetation
+  DO JTIME=1,NTIME
+    WRITE(YRECFM,FMT='(A10,I2.2)') 'D_LAI_LVEG',JTIME
+    YCOMMENT='X_Y_D_LAI_LVEG'
+    CALL WRITE_SURF(HPROGRAM,YRECFM,XDATA_LAI_LVEG(:,JTIME),IRESP,HCOMMENT=YCOMMENT)
+  END DO
+!
+! Height of trees
+  YRECFM='D_H_HVEG'
+  YCOMMENT='X_Y_DATA_H_HVEG'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XDATA_H_HVEG(:),IRESP,HCOMMENT=YCOMMENT)
+!
+ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_PGD_TEB_PAR_N:WRITESURF_PGD_TEB_PAR_N',1,ZHOOK_HANDLE)
+!
+!
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_TEB_PAR_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_PGD_TEB_PAR_n

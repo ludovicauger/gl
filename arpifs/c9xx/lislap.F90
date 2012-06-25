@@ -43,19 +43,12 @@ SUBROUTINE LISLAP(P,KINIP,KLATG,KLONG,KPDG,PCOS,PLAT,PFAC,POCE,PSPCM,&
 
 !     AUTHOR.
 !     -------
-
-!         M. DEQUE   1 FEB 91.
+!      M. DEQUE   1 FEB 91.
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!        Michel Deque 15 JUL 91 :suppression of the last rotation and
-!                    security on the weights (limitation to 0.25)
-!        Ryad el Khatib 26 Mars 93 : value of ZPCO increased to 15000.
-!        L. Gerard       5/06/1997 : value of ZPC0 decreased to 4000 for LAM
-!        D. Giard       19/10/2000 : LOG conversion outside of LISLAP 
-!                                    characteristic length as argument
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+! ---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

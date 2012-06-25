@@ -19,14 +19,22 @@ SUBROUTINE PHYS_NL (KLEV, KLON, &
    
 
 !* Physics part of the observation operator: Mass-flux convection & large scale precip: 
+
+!     AUTHOR.
+!     -------
 !*     Original (06/11/97) : J.-F. MAHFOUF
-!*     Modified (06/03/98) : New physical parameterisations, P. Lopez
+
+!     MODIFICATIONS.
+!     --------------
 !*     Modified (31/03/04) : New Interface w/ 1D-Var Obs. operator, clean-up. P.BAUER
 !*     Modified (01/10/08) : LLRAIN1D name change to reflect usage. AGEER
+!------------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK,   DR_HOOK
 USE YOMDYN  , ONLY: TSTEP
+
+!------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -39,7 +47,8 @@ REAL    (KIND=JPRB), INTENT (OUT),   DIMENSION (KLON,KLEV)   :: PRAIN3D, PSNOW3D
 REAL    (KIND=JPRB), INTENT (OUT),   DIMENSION (KLON,KLEV)   :: PDQL, PDQI, PDCC
 REAL    (KIND=JPRB), INTENT (OUT),   DIMENSION (KLON)        :: PFLS, PFLC
 
-!* Local
+!------------------------------------------------------------------------
+
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZU, ZV, ZW, ZTENU, ZTENV, ZQSAT, ZCAPE
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZGEOM1, ZMFUDE_RATE, ZMFDDE_RATE
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZLU, ZLUDE, ZMFU, ZMFD 
@@ -64,11 +73,15 @@ LOGICAL :: LLSLPHY, LLRAIN1D
       
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
+!------------------------------------------------------------------------
+
 #include "satur.intfb.h"
 #include "cucalln2.intfb.h"
 #include "cloudst.intfb.h"
 
+!------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PHYS_NL',0,ZHOOK_HANDLE)
+!------------------------------------------------------------------------
 
 IIDIA  =    1
 IFDIA  = KLON
@@ -157,5 +170,6 @@ DO JL = 1, KLON
     PFLS (JL) = ZFPLSL (JL,KLEV+1) + ZFPLSN (JL,KLEV+1)
 ENDDO
 
+!------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PHYS_NL',1,ZHOOK_HANDLE)
 END SUBROUTINE PHYS_NL      

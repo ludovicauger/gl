@@ -8,11 +8,7 @@ SUBROUTINE CAAPAR
 
 !  modifications :
 !  -------------
-!       V. Casse       08/93
-!       Ph. Caille     04/96
-!       D. Paradis     03/98  ajout du cas LMESSP=.T.
-!       F.Taillefer    12/00  CMAFOC --> ODB
-!       M.Hamrud    01/10/03  CY28 Cleaning
+!   M.Hamrud    01/10/03  CY28 Cleaning
 !--------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -1,9 +1,10 @@
 !     #####################
 MODULE MODE_READ_EXTERN
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################
 !-------------------------------------------------------------------
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 CONTAINS
 !
 !---------------------------------------------------------------------------------------
@@ -50,11 +51,11 @@ REAL,  DIMENSION(:,:,:), ALLOCATABLE :: ZDG    ! depth of each inter-layer
 REAL,  DIMENSION(:,:,:), ALLOCATABLE :: ZDEPTH ! middle of each layer for each patch
 REAL,  DIMENSION(:,:),   ALLOCATABLE :: ZWORK  ! work array
 LOGICAL                              :: GECOCLIMAP ! T if ecoclimap is used
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_EXTERN:READ_EXTERN_DEPTH',0,ZHOOK_HANDLE)
 CALL READ_LECOCLIMAP(HPROGRAM,GECOCLIMAP)
 !
@@ -80,7 +81,7 @@ IF (GECOCLIMAP) THEN
   !
   !* computes soil layers
   !
-  CALL CONVERT_COVER_ISBA(HISBA,NUNDEF,ZCOVER,'   ',PDG=ZDG)
+  CALL CONVERT_COVER_ISBA(HISBA,NUNDEF,ZCOVER,'   ','NAT',PDG=ZDG)
   !
   DEALLOCATE(ZCOVER)
 !-------------------------------------------------------------------
@@ -141,10 +142,10 @@ ALLOCATE(ZDEPTH    (KNI,ILAYER,KPATCH))
 ZDEPTH = XUNDEF
 DO JPATCH=1,KPATCH
   WHERE(ZD(:,1,JPATCH)/=XUNDEF) &
-  ZDEPTH    (:,1,JPATCH)=ZD(:,1,JPATCH)/2.
+   ZDEPTH    (:,1,JPATCH)=ZD(:,1,JPATCH)/2. 
   DO JLAYER=2,ILAYER
     WHERE(ZD(:,1,JPATCH)/=XUNDEF) &
-    ZDEPTH    (:,JLAYER,JPATCH) = (ZD(:,JLAYER-1,JPATCH) + ZD(:,JLAYER,JPATCH))/2.
+     ZDEPTH    (:,JLAYER,JPATCH) = (ZD(:,JLAYER-1,JPATCH) + ZD(:,JLAYER,JPATCH))/2. 
   END DO
 END DO
 DEALLOCATE(ZD)
@@ -153,9 +154,9 @@ DEALLOCATE(ZD)
 ALLOCATE(PDEPTH    (KNI,ILAYER,NVEGTYPE))
 CALL PUT_ON_ALL_VEGTYPES(KNI,ILAYER,KPATCH,NVEGTYPE,ZDEPTH,PDEPTH)
 DEALLOCATE(ZDEPTH)
+IF (LHOOK) CALL DR_HOOK('MODE_READ_EXTERN:READ_EXTERN_DEPTH',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_READ_EXTERN:READ_EXTERN_DEPTH',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_EXTERN_DEPTH
 !
 !
@@ -207,9 +208,9 @@ REAL,  DIMENSION(:),   ALLOCATABLE   :: ZSAND     ! sand fraction
 REAL,  DIMENSION(:),   ALLOCATABLE   :: ZWWILT    ! wilting point
 REAL,  DIMENSION(:),   ALLOCATABLE   :: ZWFC      ! field capacity
 REAL,  DIMENSION(:),   ALLOCATABLE   :: ZWSAT     ! saturation
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_EXTERN:READ_EXTERN_ISBA',0,ZHOOK_HANDLE)
 WRITE  (KLUOUT,*) ' | Reading ',HFIELD,' in externalized file'
 !
@@ -342,7 +343,7 @@ IF (HFIELD=='WG    ' .OR. HFIELD=='WGI   ') THEN
     DO JPATCH=1,IPATCH
       DO JLAYER=1,ILAYER
         WHERE(ZVAR(:,JLAYER,JPATCH)/=XUNDEF) &
-        ZFIELD(:,JLAYER,JPATCH) = ZVAR(:,JLAYER,JPATCH) / ZWSAT(:)
+         ZFIELD(:,JLAYER,JPATCH) = ZVAR(:,JLAYER,JPATCH) / ZWSAT(:) 
       END DO
     END DO
   END IF
@@ -363,10 +364,10 @@ DEALLOCATE(ZVAR)
 ALLOCATE(PFIELD(KNI,ILAYER,NVEGTYPE))
 CALL PUT_ON_ALL_VEGTYPES(KNI,ILAYER,IPATCH,NVEGTYPE,ZFIELD,PFIELD)
 DEALLOCATE(ZFIELD)
+IF (LHOOK) CALL DR_HOOK('MODE_READ_EXTERN:READ_EXTERN_ISBA',1,ZHOOK_HANDLE)
 !
 !------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_READ_EXTERN:READ_EXTERN_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_EXTERN_ISBA
 !
 !------------------------------------------------------------------------------

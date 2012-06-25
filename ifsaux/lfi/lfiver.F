@@ -1,36 +1,12 @@
+C Jan-2011 P. Marguinaud Interface to thread-safe LFI
       SUBROUTINE LFIVER ( PVEROU, CDSENS )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-#include "lficomt.h"
-C****
-C        CE S/P EST CHARGE, EN MODE MULTI-TASKING, DE TOUTES LES
-C        ACTIONS CONCERNANT LES "VERROUS" .
-C**
-C     ARGUMENTS : PVEROU ==> VERROU CONCERNE;
-C                 CDSENS ==> SUFFIXE DE L'ACTION SOUHAITEE.
-C                            ('ASGN','ON','OFF','REL')
-C
-#include "lficom0.h"
-#ifndef f77
-#include "precision.h"
-#endif
-#include "lficom1.h"
-C
+      USE LFIMOD, ONLY : LFICOM_DEFAULT,
+     S                   LFICOM_DEFAULT_INIT,
+     S                   NEW_LFI_DEFAULT
+      IMPLICIT NONE
       CHARACTER CDSENS*(*)
-C
-      INTEGER INUMER, IREP, INIMES
-C
       REAL PVEROU
-C
-        REAL(KIND=JPRB) :: ZHOOK_HANDLE
-        IF (LHOOK) CALL DR_HOOK('LFIVER',0,ZHOOK_HANDLE)
-        INUMER=JPNIL
-        INIMES=0
-        IREP=-3
-        LLFATA=NERFAG.NE.2
-        CLNSPR='LFIVER'
-        CALL LFIEMS (INUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,CLACTI)
-C
+      IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
+      CALL LFIVER_MT (LFICOM_DEFAULT, PVEROU, CDSENS )
+      END SUBROUTINE
 
-      IF (LHOOK) CALL DR_HOOK('LFIVER',1,ZHOOK_HANDLE)
-      END

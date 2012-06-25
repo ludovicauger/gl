@@ -12,7 +12,7 @@ SUBROUTINE NGEDSTA(KOBODY,KCOUNT,KDSTA)
 !**   INTERFACE
 !     ---------
 
-!     ***CALL NGEDSTA(PREPORT,KRLN,KSQN,KCOUNT,KDSTA)
+!     ***CALL NGEDSTA(...)
 !     WHERE PREPORT = THE WHOLE REPORT IN AN REAL ARRAY
 !           KRLN    = THE REPORT LENGTH
 !           KSQN    = SEQUENCE NUMBER OF THE DATUM
@@ -31,7 +31,6 @@ SUBROUTINE NGEDSTA(KOBODY,KCOUNT,KDSTA)
 
 !**   MODIFICATIONS
 !     -------------
-!        H. Jarvinen 12 Dec 1996 : A modified subroutine call
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -174,13 +174,6 @@ SUBROUTINE HLRADIA ( khor    , klev    , kstart  , kstop   , phybf   , &
 
 !     Modifications:
 !     --------------
-!     Nov-1992    Bent H.Sass       The Danish Meteorological Institute,
-!     Jan-1993                      Modified for operational use.
-!     Feb-1994    B.Sass (DMI),
-!                 L.Rontu (FMI)     Revisions.
-!     Dec-1998    C.Fortelius (FMI) 
-!     Jan-2000    K.Wyser (MISU)
-!     Oct-2000    P.Raisanen (DMUH)
 !     Jun-2002    C.Jones (SMHI)
 !     03-Jun-2005 S.Niemela         Version for ARPEGE/IFS/ALADIN
 

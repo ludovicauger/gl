@@ -57,12 +57,11 @@ SUBROUTINE LAITRI(KPROMA,KPROMB,KST,KPROF,KFLEV, &
 
 ! Modifications :
 ! -------------
-!   04-Nov-1992 M. Hortal (ECMWF) and K. Yessad (CNRM/GMAP)
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning.
 !   30-Jun-2008 J. Masek   High order interpolator fully driven by weights,
 !     computation of all weights moved to (E)LASCAW.
 !   03-Sep-2008 K. Yessad  Merge QM with not-QM version.
-!        R. El Khatib 07-08-2009 Optimisation directive for NEC
+!   R. El Khatib 07-08-2009 Optimisation directive for NEC
 !   09-Nov-2009 F. Vana Split to scalar and vector alternatives.
 !   26-Jan-2010 R. El Khatib Fix optimisation directives for NEC
 ! End Modifications

@@ -143,7 +143,8 @@ end interface
 
 !--------------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ODB2BUFR_FOS_001',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ODB2BUFR_FOS_110',0,ZHOOK_HANDLE)
+
 jbody       =  1
 jbufr       =  0
 bufr_offset = -1

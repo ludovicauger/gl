@@ -1,10 +1,12 @@
 SUBROUTINE OI_CAVEGI(VGAT1,VGAT2,VGAT3,VGBT1,VGBT2,VGBT3,VGCT1,VGCT2,       &
-&                    VGAH1,VGAH2,VGAH3,VGBH1,VGBH2,VGBH3,VGCH1,VGCH2,       &
-&                    SIGT2MP,SIGHP2,LSGOBS) 
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                     VGAH1,VGAH2,VGAH3,VGBH1,VGBH2,VGBH3,VGCH1,VGCH2,       &
+                     SIGT2MP,SIGHP2,LSGOBS)  
 !****------------------------------------------------------------------------
 USE MODD_ASSIM, ONLY : SIGHP1, SIGT2MR, SIGH2MR, SIGT2MO, SIGH2MO, REPS3
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 INTEGER :: J
@@ -18,6 +20,7 @@ REAL ,INTENT(OUT) :: VGCH1(24),VGCH2(24)
 REAL ,INTENT(OUT) :: SIGT2MP(24),SIGHP2(24)
 !
 LOGICAL :: LSGOBS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !**---------------------------------------------------------------------
 !**  1. Initialisation des polynomes bruts et des champs de reference.
@@ -25,18 +28,17 @@ LOGICAL :: LSGOBS
 !
 ! lecture des coefficients polynomiaux
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('OI_CAVEGI',0,ZHOOK_HANDLE)
 DO J=1,24
   READ(61,'(6X,8F10.4)') VGAT1(J),VGAT2(J),VGAT3(J),&
-   & VGBT1(J),VGBT2(J),VGBT3(J),&
-   & VGCT1(J),VGCT2(J)  
+     VGBT1(J),VGBT2(J),VGBT3(J),&
+     VGCT1(J),VGCT2(J)   
 ENDDO
 !
 DO J=1,24
   READ(61,'(6X,8F10.4)') VGAH1(J),VGAH2(J),VGAH3(J),&
-   & VGBH1(J),VGBH2(J),VGBH3(J),&
-   & VGCH1(J),VGCH2(J)  
+     VGBH1(J),VGBH2(J),VGBH3(J),&
+     VGCH1(J),VGCH2(J)   
 ENDDO
 !
 DO J = 1,24   
@@ -49,10 +51,9 @@ ENDDO
 !**     -------------------------------------
 !
 LSGOBS = SIGT2MO > 0.0 .AND. SIGH2MO > 0.0 .AND. &
- & (ABS(SIGH2MO-SIGH2MR) > REPS3 .OR. ABS(SIGT2MO-SIGT2MR) > REPS3)  
+   (ABS(SIGH2MO-SIGH2MR) > REPS3 .OR. ABS(SIGT2MO-SIGT2MR) > REPS3)   
 !
 IF (LHOOK) CALL DR_HOOK('OI_CAVEGI',1,ZHOOK_HANDLE)
-RETURN
 !**---------------------------------------------------------------------
 END SUBROUTINE OI_CAVEGI
 

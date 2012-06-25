@@ -4,15 +4,15 @@ SUBROUTINE CAPITO( KUNIT )
 !****  ------    (called by CAMELO)
 !****----------------------------------------------------------------
 
-!  Modifications :  - LG 03/00 rms for snow added
-!  -------------    - FT 08/00 CMAFOC --> ODB
-!                   - FT 01/01 suppression logiques sur observations
-!        O.Spaniel  : 03-04-15 cleaning a same named entity from modules
-!        M.Hamrud   : 03-10-01 CY28 Cleaning
-
 !  Argument d'entree :
 !  -----------------
 !    KUNIT  : unite logique du fichier pour les impressions
+
+!  Modifications :
+!  -------------
+!   FT 01/01 suppression logiques sur observations
+!   O.Spaniel  : 03-04-15 cleaning a same named entity from modules
+!   M.Hamrud   : 03-10-01 CY28 Cleaning
 !--------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

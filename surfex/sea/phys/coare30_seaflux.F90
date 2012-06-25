@@ -1,52 +1,44 @@
 MODULE MODI_COARE30_SEAFLUX
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   INTERFACE 
-    SUBROUTINE COARE30_SEAFLUX(PZ0SEA,PTA,PEXNA,PRHOA,PSST,PEXNS,PQA,     &
-         & PVMOD,PZREF,PUREF,PPS,PQSAT,PSFTH,PSFTQ,PUSTAR,PCD,PCDN,PCH, &
-         & PCE,PRI,PRESA,PRAIN,PSNOW,PZ0HSEA)
-!common with water flux
-REAL, DIMENSION(:), INTENT(INOUT)       :: PTA   ! air temperature at atm. level (K)
-REAL, DIMENSION(:), INTENT(INOUT)       :: PQA   ! air humidity at atm. level (kg/kg)
-REAL, DIMENSION(:), INTENT(INOUT)       :: PEXNA ! Exner function at atm. level
-REAL, DIMENSION(:), INTENT(INOUT)       :: PRHOA ! air density at atm. level (kg/m3)
-REAL, DIMENSION(:), INTENT(INOUT)       :: PVMOD ! module of wind at atm. wind level (m/s)
-REAL, DIMENSION(:), INTENT(INOUT)       :: PZREF ! atm. level for temp. and humidity (m)
-REAL, DIMENSION(:), INTENT(INOUT)       :: PUREF ! atm. level for wind (m)
-REAL, DIMENSION(:), INTENT(INOUT)       :: PSST  ! Sea Surface Temperature (K)
-REAL, DIMENSION(:), INTENT(INOUT)       :: PEXNS ! Exner function at sea surface
-REAL, DIMENSION(:), INTENT(INOUT)       :: PPS   ! air pressure at sea surface (Pa)
-REAL, DIMENSION(:), INTENT(INOUT)       :: PRAIN ! precipitation rate (kg/s/m2)
-REAL, DIMENSION(:), INTENT(INOUT)       :: PSNOW ! snow rate (kg/s/m2)
+    SUBROUTINE COARE30_SEAFLUX(PZ0SEA,PTA,PEXNA,PRHOA,PSST,PEXNS,PQA,  &
+                                PRAIN,PSNOW,PTT,PVMOD,PZREF,PUREF,PPS,  &
+                                PQSAT,PSFTH,PSFTQ,PUSTAR,PCD,PCDN,PCH,  &
+                                PCE,PRI,PRESA,PZ0HSEA)
 !
-REAL, DIMENSION(:), INTENT(INOUT)    :: PZ0SEA! roughness length over the ocean
-!                                         
-!  surface fluxes : latent heat, sensible heat, friction fluxes
-REAL, DIMENSION(:), INTENT(OUT)      :: PSFTH ! heat flux (W/m2)
-REAL, DIMENSION(:), INTENT(OUT)      :: PSFTQ ! water flux (kg/m2/s)
-REAL, DIMENSION(:), INTENT(OUT)      :: PUSTAR! friction velocity (m/s)
+    REAL, DIMENSION(:), INTENT(INOUT)    :: PTA   ! air temperature at atm. level (K)
+    REAL, DIMENSION(:), INTENT(INOUT)    :: PQA   ! air humidity at atm. level (kg/kg)
+    REAL, DIMENSION(:), INTENT(INOUT)    :: PEXNA ! Exner function at atm. level
+    REAL, DIMENSION(:), INTENT(INOUT)    :: PRHOA ! air density at atm. level
+    REAL, DIMENSION(:), INTENT(INOUT)    :: PVMOD ! module of wind at atm. wind level (m/s)
+    REAL, DIMENSION(:), INTENT(INOUT)    :: PZREF ! atm. level for temp. and humidity (m)
+    REAL, DIMENSION(:), INTENT(INOUT)    :: PUREF ! atm. level for wind (m)
+    REAL, DIMENSION(:), INTENT(INOUT)    :: PSST  ! Sea Surface Temperature (K)
+    REAL, DIMENSION(:), INTENT(INOUT)    :: PEXNS ! Exner function at sea surface
+    REAL, DIMENSION(:), INTENT(INOUT)    :: PPS   ! air pressure at sea surface (Pa)
+    REAL, DIMENSION(:), INTENT(INOUT)    :: PRAIN ! precipitation rate (kg/s/m2)
+    REAL, DIMENSION(:), INTENT(INOUT)    :: PSNOW ! snow rate (kg/s/m2)
+    REAL,               INTENT(IN)       :: PTT   ! temperature of freezing point
+    REAL, DIMENSION(:), INTENT(INOUT)    :: PZ0SEA! roughness length over the ocean
+    REAL, DIMENSION(:), INTENT(OUT)      :: PSFTH ! heat flux (W/m2)
+    REAL, DIMENSION(:), INTENT(OUT)      :: PSFTQ ! water flux (kg/m2/s)
+    REAL, DIMENSION(:), INTENT(OUT)      :: PUSTAR! friction velocity (m/s)
+    REAL, DIMENSION(:), INTENT(OUT)      :: PQSAT ! humidity at saturation
+    REAL, DIMENSION(:), INTENT(OUT)      :: PCD   ! heat drag coefficient
+    REAL, DIMENSION(:), INTENT(OUT)      :: PCDN  ! momentum drag coefficient
+    REAL, DIMENSION(:), INTENT(OUT)      :: PCH   ! neutral momentum drag coefficient
+    REAL, DIMENSION(:), INTENT(OUT)      :: PCE   !transfer coef. for latent heat flux
+    REAL, DIMENSION(:), INTENT(OUT)      :: PRI   ! Richardson number
+    REAL, DIMENSION(:), INTENT(OUT)      :: PRESA ! aerodynamical resistance
+    REAL, DIMENSION(:), INTENT(OUT)      :: PZ0HSEA ! heat roughness length
 !
-! diagnostics
-REAL, DIMENSION(:), INTENT(OUT)      :: PQSAT ! humidity at saturation
-REAL, DIMENSION(:), INTENT(OUT)      :: PCD   ! heat drag coefficient
-REAL, DIMENSION(:), INTENT(OUT)      :: PCDN  ! momentum drag coefficient
-REAL, DIMENSION(:), INTENT(OUT)      :: PCH   ! neutral momentum drag coefficient
-REAL, DIMENSION(:), INTENT(OUT)      :: PCE   !transfer coef. for latent heat flux
-REAL, DIMENSION(:), INTENT(OUT)      :: PRI   ! Richardson number
-REAL, DIMENSION(:), INTENT(OUT)      :: PRESA ! aerodynamical resistance
-REAL, DIMENSION(:), INTENT(OUT)      :: PZ0HSEA ! heat roughness length
-!
-!
-
     END SUBROUTINE COARE30_SEAFLUX
   END INTERFACE 
 END MODULE MODI_COARE30_SEAFLUX
 !     ########################################################################
-    SUBROUTINE COARE30_SEAFLUX(PZ0SEA,PTA,PEXNA,PRHOA,PSST,PEXNS,PQA,      &
-         & PVMOD,PZREF,PUREF,PPS,PQSAT,PSFTH,PSFTQ,PUSTAR,PCD,PCDN,PCH, &
-         & PCE,PRI,PRESA,PRAIN,PSNOW,PZ0HSEA)
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+    SUBROUTINE COARE30_SEAFLUX(PZ0SEA,PTA,PEXNA,PRHOA,PSST,PEXNS,PQA,  &
+                                PRAIN,PSNOW,PTT,PVMOD,PZREF,PUREF,PPS,  &
+                                PQSAT,PSFTH,PSFTQ,PUSTAR,PCD,PCDN,PCH,  &
+                                PCE,PRI,PRESA,PZ0HSEA) 
 !     #######################################################################
 !
 !
@@ -87,9 +79,11 @@ END MODULE MODI_COARE30_SEAFLUX
 !*       0.     DECLARATIONS
 !               ------------
 !!
-USE MODD_CSTS
 USE MODI_ICE_SEA_FLUX
 USE MODI_COARE30_FLUX
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -106,8 +100,9 @@ REAL, DIMENSION(:), INTENT(INOUT)    :: PUREF ! atm. level for wind (m)
 REAL, DIMENSION(:), INTENT(INOUT)    :: PSST  ! Sea Surface Temperature (K)
 REAL, DIMENSION(:), INTENT(INOUT)    :: PEXNS ! Exner function at sea surface
 REAL, DIMENSION(:), INTENT(INOUT)    :: PPS   ! air pressure at sea surface (Pa)
-REAL, DIMENSION(:), INTENT(INOUT)    :: PRAIN !precipitation rate (kg/s/m2)
-REAL, DIMENSION(:), INTENT(INOUT)    :: PSNOW !snow rate (kg/s/m2)
+REAL, DIMENSION(:), INTENT(INOUT)    :: PRAIN ! precipitation rate (kg/s/m2)
+REAL, DIMENSION(:), INTENT(INOUT)    :: PSNOW ! snow rate (kg/s/m2)
+REAL,               INTENT(IN)       :: PTT   ! temperature of freezing point
 !
 REAL, DIMENSION(:), INTENT(INOUT)    :: PZ0SEA! roughness length over the ocean
 !                                                                                 
@@ -165,15 +160,15 @@ INTEGER                              :: ISIZE_ICE,ISIZE_WATER ! number of points
 REAL, DIMENSION(SIZE(PSST))          :: ZMASK
 INTEGER, DIMENSION(:), ALLOCATABLE   :: IR_WATER, IR_ICE
 INTEGER                              :: J1,J2,JJ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !       1.     Create Masks for ice and water sea
 !              ------------------------------------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('COARE30_SEAFLUX',0,ZHOOK_HANDLE)
-ZMASK(:)=PSST(:)-XTT + 2.
-ISIZE_WATER=COUNT(ZMASK(:)>0.)
+IF (LHOOK) CALL DR_HOOK('MODI_COARE30_SEAFLUX:COARE30_SEAFLUX',0,ZHOOK_HANDLE)
+ZMASK(:)=PSST(:)-PTT
+ISIZE_WATER=COUNT(ZMASK(:)>=0.)
 ISIZE_ICE=SIZE(PSST(:))-ISIZE_WATER
 !
 ALLOCATE(IR_WATER(ISIZE_WATER))
@@ -185,7 +180,7 @@ J1=0
 J2=0
 !
 DO JJ=1,SIZE(PSST(:))
-  IF (ZMASK(JJ) >0.0 ) THEN
+  IF (ZMASK(JJ) >=0.0 ) THEN
     J1 = J1 + 1
     IR_WATER(J1)= JJ
   ELSE
@@ -202,8 +197,8 @@ IF (ISIZE_WATER > 0 ) THEN
   CALL PACK_SEA_ICE(ISIZE_WATER,IR_WATER)
 !
   CALL COARE30_FLUX(ZW_Z0SEA,ZW_TA,ZW_EXNA,ZW_RHOA,ZW_SST,ZW_EXNS,&
-       &ZW_QA,ZW_VMOD,ZW_ZREF,ZW_UREF,ZW_PS,ZW_QSAT,ZW_SFTH,ZW_SFTQ,ZW_USTAR,&
-       &ZW_CD,ZW_CDN,ZW_CH,ZW_CE,ZW_RI,ZW_RESA,ZW_RAIN,ZW_Z0HSEA)
+        ZW_QA,ZW_VMOD,ZW_ZREF,ZW_UREF,ZW_PS,ZW_QSAT,ZW_SFTH,ZW_SFTQ,ZW_USTAR,&
+        ZW_CD,ZW_CDN,ZW_CH,ZW_CE,ZW_RI,ZW_RESA,ZW_RAIN,ZW_Z0HSEA) 
   CALL UNPACK_SEA_ICE(ISIZE_WATER,IR_WATER)
 !
 END IF
@@ -216,24 +211,34 @@ END IF
 IF (ISIZE_ICE > 0 ) THEN 
   CALL PACK_SEA_ICE(ISIZE_ICE,IR_ICE)
 !
-  CALL ICE_SEA_FLUX(ZW_Z0SEA,ZW_TA,ZW_EXNA,ZW_RHOA,ZW_SST,ZW_EXNS,ZW_QA,ZW_RAIN, ZW_SNOW,  &
-       & ZW_VMOD,ZW_ZREF,ZW_UREF,ZW_PS,ZW_QSAT,ZW_SFTH,ZW_SFTQ,ZW_USTAR,ZW_CD, &
-       & ZW_CDN,ZW_CH,ZW_RI,ZW_RESA,ZW_Z0HSEA)
+  CALL ICE_SEA_FLUX(ZW_Z0SEA,ZW_TA,ZW_EXNA,ZW_RHOA,ZW_SST,ZW_EXNS,ZW_QA,ZW_RAIN,ZW_SNOW,  &
+         ZW_VMOD,ZW_ZREF,ZW_UREF,ZW_PS,ZW_QSAT,ZW_SFTH,ZW_SFTQ,ZW_USTAR,ZW_CD, &
+         ZW_CDN,ZW_CH,ZW_RI,ZW_RESA,ZW_Z0HSEA) 
 !
  CALL UNPACK_SEA_ICE(ISIZE_ICE,IR_ICE)
 !
 END IF
 !
-IF (LHOOK) CALL DR_HOOK('COARE30_SEAFLUX',1,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
+!
+!       4.      deallocation
+!              -------------
+!
+DEALLOCATE(IR_WATER)
+DEALLOCATE(IR_ICE)
+IF (LHOOK) CALL DR_HOOK('MODI_COARE30_SEAFLUX:COARE30_SEAFLUX',1,ZHOOK_HANDLE)
+!
+!-------------------------------------------------------------------------------
+!
 CONTAINS
 SUBROUTINE PACK_SEA_ICE(KSIZE,KMASK)
 INTEGER, INTENT(IN)               :: KSIZE
 INTEGER, INTENT(IN), DIMENSION(:) :: KMASK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 ! input arguments:
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('COARE30_SEAFLUX:PACK_SEA_ICE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_COARE30_SEAFLUX:PACK_SEA_ICE',0,ZHOOK_HANDLE)
 ALLOCATE (ZW_TA(KSIZE))
 ALLOCATE ( ZW_QA(KSIZE))
 ALLOCATE (ZW_EXNA(KSIZE))
@@ -285,16 +290,16 @@ DO JJ=1, KSIZE
   ZW_RESA(JJ) = PRESA(KMASK(JJ))
   ZW_Z0HSEA(JJ) = PZ0HSEA(KMASK(JJ))
 END DO
+IF (LHOOK) CALL DR_HOOK('MODI_COARE30_SEAFLUX:PACK_SEA_ICE',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('COARE30_SEAFLUX:PACK_SEA_ICE',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_SEA_ICE
 !
  SUBROUTINE UNPACK_SEA_ICE(KSIZE,KMASK)
 INTEGER, INTENT(IN)               :: KSIZE
 INTEGER, INTENT(IN), DIMENSION(:) :: KMASK
-! 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('COARE30_SEAFLUX:UNPACK_SEA_ICE',0,ZHOOK_HANDLE)
+! 
+IF (LHOOK) CALL DR_HOOK('MODI_COARE30_SEAFLUX:UNPACK_SEA_ICE',0,ZHOOK_HANDLE)
 DO JJ=1, KSIZE
   PTA(KMASK(JJ))   = ZW_TA(JJ)
   PQA(KMASK(JJ))   = ZW_QA(JJ) 
@@ -346,8 +351,8 @@ DEALLOCATE (ZW_CE)
 DEALLOCATE (ZW_RI)
 DEALLOCATE (ZW_RESA)
 DEALLOCATE (ZW_Z0HSEA)
+IF (LHOOK) CALL DR_HOOK('MODI_COARE30_SEAFLUX:UNPACK_SEA_ICE',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('COARE30_SEAFLUX:UNPACK_SEA_ICE',1,ZHOOK_HANDLE)
 END SUBROUTINE UNPACK_SEA_ICE
 !  
 END SUBROUTINE COARE30_SEAFLUX

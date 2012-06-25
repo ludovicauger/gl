@@ -44,23 +44,17 @@ SUBROUTINE SUBFPOS
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        R. El Khatib 98-10-08 Reorganisation SUFPSC2/SUFPSC2B/SUFPIOS/SUFPTR2
-!                              move suafpos into subfpos
-!        R. El Khatib  : 99-04-22 NFPVT0 moved inside from SU0YOMB
-!        R. El Khatib  : 99-08-06 SUFPG moved from SU0YOMB ; initialization 
-!                        of fullpos-related variables of YOMSC2 in SUFPWIDE
-!        R. El Khatib  : 00-07-31 Remove SUAFPDS
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     R. El Khatib     20-May-2005 NFPWIDE moved to YOMFPDS
-!        K. Yessad: 27-02-2007 Optimisation of distributed memory in FULL-POS
-!        K. Yessad Aug-2007: allow to relax the C1 constraint (NDLNPR=0) in NH
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib     20-May-2005 NFPWIDE moved to YOMFPDS
+!      K. Yessad: 27-02-2007 Optimisation of distributed memory in FULL-POS
+!      K. Yessad Aug-2007: allow to relax the C1 constraint (NDLNPR=0) in NH
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

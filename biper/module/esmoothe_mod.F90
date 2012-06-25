@@ -7,8 +7,8 @@ SUBROUTINE ESMOOTHE(KDLUN,KDLON,KDGUN,KDGL,KDLUX,KDGUX,KSTART,&
 !   --------
 !     To smooth the fields over the extension zone.
 
-!*    *CALL* *ESMOOTH(KDLUN,KDLON,KDGUN,KDGL,KDLUX,KDGUXKSTART,,KDLSM,
-!    S  KDGSA,KDGEN,KNUBI,PWORK,LDBIX,LDBIY)
+!*    *CALL* *ESMOOTHE*(...)
+
 !      externals :
 !      ----------
 !             None
@@ -44,14 +44,17 @@ SUBROUTINE ESMOOTHE(KDLUN,KDLON,KDGUN,KDGL,KDLUX,KDGUX,KSTART,&
 
 !      author :
 !      ------
-!          Michal Batka and Radmila Bubnova ( B & B )
-!      modification :
-!      Checked 95-06-04 :  F90-LD
+!       Michal Batka and Radmila Bubnova ( B & B )
+
+!      modifications :
+!      -------------
 !      R. El Khatib 03-05-05 Optimizations
-!      ----------------------------------------------
+!      --------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!      --------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -69,20 +72,20 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWORK(KSTART:KDLSM,KNUBI,KDGSA:KDGEN) 
 LOGICAL           ,INTENT(IN)    :: LDBIX 
 LOGICAL           ,INTENT(IN)    :: LDBIY 
-!      arrays :
-!     --------
-!     local arrays :
-!     ------------
+
+!      --------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZPRAC(KDLUN-1:KDLON+1,KDGUN-1:KDGL+1)
-
 INTEGER(KIND=JPIM) :: IEND, IENX1, IENX2, IENY1, IENY2, JFL, JLAT, JLL, JLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!      --------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ESMOOTHE',0,ZHOOK_HANDLE)
+!      --------------------------------------------------------------
 
 !*         1. Calculation.
 !             ------------
 
-IF (LHOOK) CALL DR_HOOK('ESMOOTHE',0,ZHOOK_HANDLE)
 IEND = MAX(KDLON-KDLUX,KDGL-KDGUX)
 IEND = (IEND+1)/2
 IENX1= KDLON
@@ -162,6 +165,7 @@ DO JFL = 1, KNUBI
 
 ENDDO
 
+!      --------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESMOOTHE',1,ZHOOK_HANDLE)
 END SUBROUTINE ESMOOTHE
 END MODULE ESMOOTHE_MOD

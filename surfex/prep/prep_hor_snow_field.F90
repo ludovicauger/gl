@@ -1,16 +1,16 @@
 !   ################################
     MODULE MODI_PREP_HOR_SNOW_FIELD
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ################################
 !
 INTERFACE
 !
 SUBROUTINE PREP_HOR_SNOW_FIELD( HPROGRAM,                       &
-                                HFILE,HFILETYPE,KLUOUT,OUNIF,   &
-                                HSNSURF,KPATCH,                 &
-                                KL,TPSNOW,PF,                   &
-                                PDEPTH,PPATCH                   )
+                                 HFILE,HFILETYPE,KLUOUT,OUNIF,   &
+                                 HSNSURF,KPATCH,                 &
+                                 KL,TPSNOW,                      &
+                                 PUNIF_WSNOW, PUNIF_RSNOW,       &
+                                 PUNIF_TSNOW, PUNIF_ASNOW,       &
+                                 PF,PDEPTH,PPATCH                ) 
 !
 USE MODD_TYPE_SNOW
 !
@@ -25,6 +25,10 @@ CHARACTER(LEN=8)                :: HSNSURF   ! type of field
 INTEGER,            INTENT(IN)  :: KPATCH    ! patch number for output scheme
 INTEGER,            INTENT(IN)  :: KL        ! number of points
 TYPE(SURF_SNOW)                 :: TPSNOW    ! snow fields
+REAL,               INTENT(IN)  :: PUNIF_WSNOW ! prescribed snow content (kg/m2)
+REAL,               INTENT(IN)  :: PUNIF_RSNOW ! prescribed density (kg/m3)
+REAL,               INTENT(IN)  :: PUNIF_TSNOW ! prescribed temperature (K)
+REAL,               INTENT(IN)  :: PUNIF_ASNOW ! prescribed albedo (-)
 REAL,DIMENSION(:,:),  INTENT(OUT),OPTIONAL :: PF     ! output field (x,kpatch)
 REAL,DIMENSION(:,:,:),INTENT(IN), OPTIONAL :: PDEPTH ! thickness of each snow layer
 REAL,DIMENSION(:,:),  INTENT(IN), OPTIONAL :: PPATCH ! fraction of each patch
@@ -39,12 +43,15 @@ END MODULE MODI_PREP_HOR_SNOW_FIELD
 !     #######################################################
 !
 SUBROUTINE PREP_HOR_SNOW_FIELD( HPROGRAM,                       &
-                                HFILE,HFILETYPE,KLUOUT,OUNIF,   &
-                                HSNSURF,KPATCH,                 &
-                                KL,TPSNOW,PF,                   &
-                                PDEPTH,PPATCH                   )
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                 HFILE,HFILETYPE,KLUOUT,OUNIF,   &
+                                 HSNSURF,KPATCH,                 &
+                                 KL,TPSNOW,                      &
+                                 PUNIF_WSNOW, PUNIF_RSNOW,       &
+                                 PUNIF_TSNOW, PUNIF_ASNOW,       &
+                                 PF,PDEPTH,PPATCH                ) 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 !     #######################################################
 !
 !!****  *PREP_HOR_SNOW_FIELD* - reads, interpolates and prepares a snow field
@@ -98,6 +105,10 @@ CHARACTER(LEN=8)                :: HSNSURF   ! type of field
 INTEGER,            INTENT(IN)  :: KPATCH    ! patch number for output scheme
 INTEGER,            INTENT(IN)  :: KL        ! number of points
 TYPE(SURF_SNOW)                 :: TPSNOW    ! snow fields
+REAL,               INTENT(IN)  :: PUNIF_WSNOW ! prescribed snow content (kg/m2)
+REAL,               INTENT(IN)  :: PUNIF_RSNOW ! prescribed density (kg/m3)
+REAL,               INTENT(IN)  :: PUNIF_TSNOW ! prescribed temperature (K)
+REAL,               INTENT(IN)  :: PUNIF_ASNOW ! prescribed albedo (-)
 REAL,DIMENSION(:,:),  INTENT(OUT),OPTIONAL :: PF     ! output field (x,kpatch)
 REAL,DIMENSION(:,:,:),INTENT(IN), OPTIONAL :: PDEPTH ! thickness of each snow layer
 REAL,DIMENSION(:,:),  INTENT(IN), OPTIONAL :: PPATCH ! fraction of each patch
@@ -121,19 +132,16 @@ INTEGER                       :: JLAYER    ! loop on layers
 !*      1.     Does the field exist?
 !
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_HOR_SNOW_FIELD',0,ZHOOK_HANDLE)
-IF (HSNSURF(1:1)=='H' .AND. TPSNOW%SCHEME=='D95')  THEN 
-  IF (LHOOK) CALL DR_HOOK('PREP_HOR_SNOW_FIELD',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (HSNSURF(1:1)=='H' .AND. TPSNOW%SCHEME=='D95') RETURN
 ! 
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
 !*      2.     Reading of input  configuration (Grid and interpolation type)
 !
 IF (OUNIF) THEN
-  CALL PREP_SNOW_UNIF(KLUOUT,HSNSURF,ZFIELDIN)
+  CALL PREP_SNOW_UNIF(KLUOUT,HSNSURF,ZFIELDIN, &
+                       PUNIF_WSNOW, PUNIF_RSNOW,&
+                       PUNIF_TSNOW, PUNIF_ASNOW ) 
 ELSE IF (HFILETYPE=='GRIB  ') THEN
   CALL PREP_SNOW_GRIB(HPROGRAM,HSNSURF,HFILE,KLUOUT,ZFIELDIN)
 ELSE IF (HFILETYPE=='MESONH' .OR. HFILETYPE=='ASCII ' .OR. HFILETYPE=='LFI   ') THEN
@@ -206,7 +214,7 @@ IF (PRESENT(PDEPTH)) THEN
     ZGRID(:,1,JPATCH) = 0.5 * PDEPTH(:,1,JPATCH)
     DO JLAYER=2,TPSNOW%NLAYER
       ZGRID(:,JLAYER,JPATCH) = ZGRID(:,JLAYER-1,JPATCH) + 0.5 * PDEPTH(:,JLAYER-1,JPATCH) &
-                                                        + 0.5 * PDEPTH(:,JLAYER  ,JPATCH)
+                                                         + 0.5 * PDEPTH(:,JLAYER  ,JPATCH) 
     END DO
   END DO
 !
@@ -276,7 +284,7 @@ SELECT CASE (HSNSURF(1:1))
   !
  CASE('H') 
   !
-  IF (TPSNOW%SCHEME=='3-L') THEN
+  IF (TPSNOW%SCHEME=='3-L' .OR. TPSNOW%SCHEME=='CRO') THEN
     !* interpolation of heat on snow levels
     CALL INIT_FROM_REF_GRID(XGRID_SNOW,ZW,ZGRID,TPSNOW%HEAT)
     !
@@ -320,7 +328,6 @@ DEALLOCATE(ZW       )
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_HOR_SNOW_FIELD',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !-------------------------------------------------------------------------------------
@@ -339,11 +346,11 @@ REAL, DIMENSION(SIZE(PT1,1),SIZE(PT1,2)) :: ZD1 ! input grid
 REAL, DIMENSION(SIZE(PD2,1),SIZE(PD2,2)) :: ZD2 ! output grid
 REAL, DIMENSION(SIZE(PD2,1))             :: ZDT  ! output total thickness
 INTEGER                       :: JPATCH    ! loop on patches
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_HOR_SNOW_FIELD:INIT_FROM_REF_GRID',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_SNOW_FIELD:INIT_FROM_REF_GRID',0,ZHOOK_HANDLE)
 DO JPATCH=1,KPATCH
   ZD2(:,:) = 0.
   ZDT (:)   = 0.
@@ -359,9 +366,9 @@ DO JPATCH=1,KPATCH
   !
   CALL INTERP_GRID(ZD1,PT1(:,:,JPATCH),ZD2,PT2(:,:,JPATCH))
 END DO
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_SNOW_FIELD:INIT_FROM_REF_GRID',1,ZHOOK_HANDLE)
 !
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-IF (LHOOK) CALL DR_HOOK('PREP_HOR_SNOW_FIELD:INIT_FROM_REF_GRID',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_FROM_REF_GRID
 !-------------------------------------------------------------------------------------
 !

@@ -21,16 +21,13 @@ SUBROUTINE SUALCLIA
 
 !     AUTHORS.
 !     --------
+!      M. DEQUE  1 FEB 91.
 
-!        M. DEQUE  1 FEB 91.
-!     Modified by R. EL Khatib : 94-03-08 comdeck PTRSPOR
-!     Modified : 95-12-22 M.Hamrud    Change of XREV,XPDS layout
-!     Modified : 99-06-22 P.Marguinaud,Y.Moudden modified envelope 
-!     Modified : 99-07-21 D. Giard  Add diagnostic array 
-!     Modified : 99-09-21 V. Ivanovici  Add diagnostic array for ALADIN 
-!     Modified : 01-03-08 S. Alexandru  Add XEXT for the extension zone
-!     Modified : 03-01-13 D. Giard      Add XPDL for spectral smoothing
-!     Modified : 05-04-04 D. Giard      Remove semi-envelope
+!     MODIFICATIONS.
+!     --------------
+!      Modified : 01-03-08 S. Alexandru  Add XEXT for the extension zone
+!      Modified : 03-01-13 D. Giard      Add XPDL for spectral smoothing
+!      Modified : 05-04-04 D. Giard      Remove semi-envelope
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

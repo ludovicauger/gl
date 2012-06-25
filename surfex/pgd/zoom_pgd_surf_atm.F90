@@ -1,7 +1,5 @@
 !     ###########################################################
       SUBROUTINE ZOOM_PGD_SURF_ATM(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################################################
 
 !!
@@ -39,19 +37,23 @@
 !
 USE MODD_SURF_ATM_GRID_n, ONLY : CGRID, XGRID_PAR, NGRID_PAR
 USE MODD_SURF_ATM_n,      ONLY : CNATURE, CSEA, CWATER, CTOWN, &
-                                 XSEA, XWATER,                 &
-                                 NDIM_NATURE, NDIM_SEA,        &
-                                 NDIM_TOWN,NDIM_WATER,         &
-                                 XNATURE, NDIM_FULL
+                                  XSEA, XWATER,                 &
+                                  NDIM_NATURE, NDIM_SEA,        &
+                                  NDIM_TOWN,NDIM_WATER,         &
+                                  XNATURE, NDIM_FULL 
 USE MODD_CH_SURF_n,       ONLY : LCH_EMIS, LRW_CH_EMIS
 USE MODD_DUMMY_SURF_FIELDS_n, ONLY : NDUMMY_NBR
 !
+USE MODI_READ_NAM_WRITE_COVER_TEX
 USE MODI_PGD_GRID
 USE MODI_OPEN_AUX_IO_SURF
 USE MODI_CLOSE_AUX_IO_SURF
 USE MODI_READ_SURF
 USE MODI_ZOOM_PGD_COVER
 USE MODI_ZOOM_PGD_OROGRAPHY
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -70,17 +72,18 @@ CHARACTER(LEN=6),     INTENT(IN)  :: HFILETYPE   ! output atmospheric file type
 !
 INTEGER :: IRESP
 LOGICAL :: GECOCLIMAP ! flag for use of ecoclimap
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !------------------------------------------------------------------------------
 !
 !*    1.      Set default constant values 
 !             ---------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_SURF_ATM',0,ZHOOK_HANDLE)
 CALL SURF_VERSION
 !
 CALL INI_CSTS
 !
+CALL READ_NAM_WRITE_COVER_TEX
 CALL INI_DATA_COVER(HPROGRAM)
 !
 !-------------------------------------------------------------------------------
@@ -116,29 +119,29 @@ CALL ZOOM_PGD_OROGRAPHY(HPROGRAM,XSEA,XWATER,HINIFILE,HINIFILETYPE)
 !*    5.      Additionnal fields for nature scheme
 !             ------------------------------------
 !
-IF (NDIM_NATURE>0) &                                
-CALL ZOOM_PGD_NATURE(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE,GECOCLIMAP)
+IF (NDIM_NATURE>0)                                 &
+ CALL ZOOM_PGD_NATURE(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE,GECOCLIMAP) 
 !_______________________________________________________________________________
 !
 !*    6.      Additionnal fields for town scheme
 !             ----------------------------------
 !
-IF (NDIM_TOWN>0) &                                
-CALL ZOOM_PGD_TOWN(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE,GECOCLIMAP)
+IF (NDIM_TOWN>0)                                 &
+ CALL ZOOM_PGD_TOWN(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE,GECOCLIMAP) 
 !_______________________________________________________________________________
 !
 !*    7.      Additionnal fields for inland water scheme
 !             ------------------------------------------
 !
-IF (NDIM_WATER>0) &                                
-CALL ZOOM_PGD_INLAND_WATER(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)
+IF (NDIM_WATER>0)                                 &
+ CALL ZOOM_PGD_INLAND_WATER(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE) 
 !_______________________________________________________________________________
 !
 !*    8.      Additionnal fields for sea scheme
 !             ---------------------------------
 !
-IF (NDIM_SEA>0) &                                
-CALL ZOOM_PGD_SEA(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)
+IF (NDIM_SEA>0)                                 &
+ CALL ZOOM_PGD_SEA(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE) 
 !
 !_______________________________________________________________________________
 !
@@ -153,7 +156,7 @@ NDUMMY_NBR = 0
 !
 LCH_EMIS = .FALSE.
 LRW_CH_EMIS = .FALSE.
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_SURF_ATM',1,ZHOOK_HANDLE)
 !_______________________________________________________________________________
 !
-IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_SURF_ATM',1,ZHOOK_HANDLE)
 END SUBROUTINE ZOOM_PGD_SURF_ATM

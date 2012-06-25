@@ -20,8 +20,6 @@ SUBROUTINE CUCALLN &
 !                     *CUCCDIA* (CUMULUS CLOUDS FOR RADIATION)
 !                     *CUSTRAT* (PBL_STRATOCUMULUS)
 
-!           M.TIEDTKE      E.C.M.W.F.     12/1989
-
 !**   PURPOSE.
 !     --------
 
@@ -129,15 +127,16 @@ SUBROUTINE CUCALLN &
 !          CUCCDIA
 !          CUSTRAT
 
-!          MODIFICATIONS
-!          -------------
-!             92-09-21 : Update to Cy44      J.-J. MORCRETTE
-!             96-09-20 : Modified to work with diagnostic
-!                        cloud scheme D.GREGORY
-!             15-10-01 : FULLIMP mods D.Salmond 
-!             11-02-04 : Enable tracer transport P. Bechtold
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        D.Salmond     22-Nov-2005 Mods for coarser/finer physics
+!     AUTHOR.
+!     -------
+!      M.TIEDTKE      E.C.M.W.F.     12/1989
+
+!     MODIFICATIONS.
+!     --------------
+!      15-10-01 : FULLIMP mods D.Salmond 
+!      11-02-04 : Enable tracer transport P. Bechtold
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      D.Salmond     22-Nov-2005 Mods for coarser/finer physics
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

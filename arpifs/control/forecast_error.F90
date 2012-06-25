@@ -36,6 +36,7 @@ SUBROUTINE FORECAST_ERROR
 !        G. Radnoti    03-Dec-2004 Backward tl propagation
 !        G.Desroziers  28-Feb-2008 Possible computation of ensemble bg error variance
 !        Y.Tremolet    17-Feb-2009 Added ADJOTEST
+!        L.Berre       03-Mar-2011 Calculation of ensemble inflation factor
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -53,6 +54,7 @@ USE YOMVAR   , ONLY : CFNSIGF  ,NSIM4D   ,NBGVECS  ,NITER    ,&
  & EVBCGL, LVARBC,  LPROPTL, L_ABS_CONVERGENCE, L_INFO_CONVERGENCE ,&
  & RTOL_CHECK_GRADIENT, LTSCV, LBACKGE, LMODERR, LJBIMPACT, &
  & LJCIMPACT, LBACKGECV
+USE YOMJG    , ONLY : LINFLATCALC
 USE YOMCMA   , ONLY : NRESUPD
 USE YOMCVA   , ONLY : YVAZX, YVAZG, YVAZ0, YSCALPSQRT, YRSCALPSQRT
 USE YOMJG    , ONLY : LCTLFG
@@ -108,6 +110,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "estsig.intfb.h"
 #include "estsiga.intfb.h"
 #include "grtest.intfb.h"
+#include "inflcalc.intfb.h"
 #include "savmini.intfb.h"
 #include "prt_ctlvec_norms.intfb.h"
 #include "scaas.intfb.h"
@@ -135,20 +138,26 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !            -------------------------------
 
 IF (LHOOK) CALL DR_HOOK('FORECAST_ERROR',0,ZHOOK_HANDLE)
+IF (LBACKGE) THEN
+  WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
+   & 'error variance of full variables from ensemble vectors ---'
+  CALL BGEVECS
+  IF(LWRISIGB)  CALL WRITESD('sigmab_ens_fullv','eb')
+ENDIF
+IF (LBACKGECV) THEN
+  WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
+   & 'error variance of control variables from ensemble vectors --'
+  CALL SUJBVARENS
+ENDIF
 IF (LBACKG) THEN
-  IF (LBACKGE) THEN
-    WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
-     & 'error variance from ensemble vectors ----------------------------'
-    CALL BGEVECS
-    IF (LBACKGECV) THEN
-     CALL SUJBVARENS
-    ENDIF
-  ELSE
-    WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
-     & 'error setup ----------------------------'  
-    CALL BGVECS
-  ENDIF
+  WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
+   & 'error setup ----------------------------'
+  LBACKGE=.FALSE.
+  CALL BGVECS
   IF(LWRISIGB)  CALL WRITESD(CFNSIGB,'eb')
+  IF (LINFLATCALC) THEN
+    CALL INFLCALC
+  ENDIF
 ENDIF
 
 IF (.NOT. LECMWF .AND. (NITER <= 1) ) THEN

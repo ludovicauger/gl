@@ -1,4 +1,4 @@
-SUBROUTINE ZEROACU(PSPA3,PSPD2D,PSPA1)
+SUBROUTINE ZEROACU(PSPA3,PSPD2D,PSPA1,PGFLGPQ)
 
 !**** *ZEROACU*  - Sets back accumulating arrays to zero
 
@@ -29,24 +29,22 @@ SUBROUTINE ZEROACU(PSPA3,PSPD2D,PSPA1)
 
 !     Author.
 !     -------
-
-!       Gabor Radnoti GMAP/MICECO
+!      Gabor Radnoti GMAP/MICECO
+!      Original : 92-12-24
 
 !     Modifications.
 !     --------------
-!        Original : 92-12-24
-!        D. Giard : 93-07-28 PHSUM suppressed
-!        D. Giard : 93-08-27 recursive filter -> NCHECK
-!        D. Giard : 93-10-15 simplification of recursive filter
-!        L. Isaksen : 95-06-06 reordering of spectral arrays
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D
+USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D, NFLEVG,&
+&NPROMA
 USE YOMMP    , ONLY : MYSETV   ,NBSETSP
+USE YOMGEM   , ONLY : NGPTOT
+USE YOM_YGFL , ONLY : YQ
 
 IMPLICIT NONE
 
@@ -55,6 +53,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPD2D(NSPEC2,NFD2D)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPA1(NFLEVL,2) 
 INTEGER(KIND=JPIM) :: JFD2, JFLS, JFRE, JLEV, JS3
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB),OPTIONAL,INTENT(OUT) :: PGFLGPQ(NGPTOT,NFLEVG)
+INTEGER(KIND=JPIM) :: JGFL, IGFL,  IOFF, JKGLO, IBL, IST, IEND, JROF
 
 
 !  Set arrays to zero
@@ -82,6 +82,18 @@ DO JS3=1,NS3D
     ENDDO
   ENDDO
 ENDDO
+IF ( YQ%LGP ) THEN
+   DO JKGLO=1,NGPTOT,NPROMA
+      IBL=(JKGLO-1)/NPROMA+1
+      IST=1
+      IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+      DO JLEV=1,NFLEVG
+         DO JROF=IST,IEND
+            PGFLGPQ(JROF+JKGLO-1,JLEV)=0._JPRB
+         ENDDO
+      ENDDO
+   ENDDO
+END IF
 
 IF (LHOOK) CALL DR_HOOK('ZEROACU',1,ZHOOK_HANDLE)
 END SUBROUTINE ZEROACU

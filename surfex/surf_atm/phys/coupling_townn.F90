@@ -1,15 +1,13 @@
 !     ###############################################################################
 SUBROUTINE COUPLING_TOWN_n(HPROGRAM, HCOUPLING,                                            &
-               PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PAZIM,    &
-               PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
-               PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
-               PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-               PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
-               PPEW_A_COEF, PPEW_B_COEF,                                                   &
-               PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
-               HTEST                                                                       )
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PAZIM,    &
+                PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
+                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
+                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+                PPEW_A_COEF, PPEW_B_COEF,                                                   &
+                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+                HTEST                                                                       ) 
 !     ###############################################################################
 !
 !!****  *COUPLING_TOWN_n * - Chooses the surface schemes for towns 
@@ -34,9 +32,12 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!------------------------------------------------------------------
 !
 USE MODD_SURF_ATM_n, ONLY : CTOWN
-USE MODD_CSTS,       ONLY : XTT
+USE MODD_CSTS,       ONLY : XTT, XCPD, XRD, XP00
 !
 ! 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -105,34 +106,64 @@ CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
 !
 !*      0.2    declarations of local variables
 !
+REAL, DIMENSION(SIZE(PSFTH))    :: ZPEW_A_COEF ! implicit coefficients
+REAL, DIMENSION(SIZE(PSFTH))    :: ZPEW_B_COEF ! needed if HCOUPLING='I'
+REAL, DIMENSION(SIZE(PSFTH))    :: ZPET_A_COEF
+REAL, DIMENSION(SIZE(PSFTH))    :: ZPEQ_A_COEF
+REAL, DIMENSION(SIZE(PSFTH))    :: ZPET_B_COEF
+REAL, DIMENSION(SIZE(PSFTH))    :: ZPEQ_B_COEF
+REAL, DIMENSION(SIZE(PPS))      :: ZEXNS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
 !-------------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!*      0.     initialization of implicit coefficients
+!              ---------------------------------------
+!
 IF (LHOOK) CALL DR_HOOK('COUPLING_TOWN_N',0,ZHOOK_HANDLE)
+ZEXNS(:) = (PPS(:)/XP00)**(XRD/XCPD)
+!
+!IF (HCOUPLING=='I') THEN
+!  ZPEW_A_COEF = PPEW_A_COEF
+!  ZPEW_B_COEF = PPEW_B_COEF
+!  ZPET_A_COEF = PPET_A_COEF
+!  ZPEQ_A_COEF = PPEQ_A_COEF
+!  ZPET_B_COEF = PPET_B_COEF
+!  ZPEQ_B_COEF = PPEQ_B_COEF
+!ELSE
+!  ZPET_A_COEF =  0.
+!  ZPET_B_COEF =  PTA / ZEXNS
+!  ZPEQ_A_COEF =  0.
+!  ZPEQ_B_COEF =  PQA
+!  ZPEW_A_COEF =  0.
+!  ZPEW_B_COEF =  SQRT(PU**2+PV**2)
+!END IF
+!
+!
 IF (CTOWN=='TEB   ') THEN 
   CALL COUPLING_TEB_OROGRAPHY_n(HPROGRAM, HCOUPLING,                                       &
-               PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                         &
-               KI, KSV, KSW,                                                               &
-               PTSUN, PZENITH, PAZIM,                                                      &
-               PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
-               PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
-               PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-               PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
-               PPEW_A_COEF, PPEW_B_COEF,                                                   &
-               PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
-               'OK'                                                                        )
+                PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                         &
+                KI, KSV, KSW,                                                               &
+                PTSUN, PZENITH, PAZIM,                                                      &
+                PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
+                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
+                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+                ZPEW_A_COEF, ZPEW_B_COEF,                                                   &
+                ZPET_A_COEF, ZPEQ_A_COEF, ZPET_B_COEF, ZPEQ_B_COEF,                         &
+                'OK'                                                                        ) 
 ELSE IF (CTOWN=='FLUX  ') THEN
   CALL COUPLING_IDEAL_FLUX(HPROGRAM, HCOUPLING,                                            &
-               PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                         &
-               KI, KSV, KSW,                                                               &
-               PTSUN, PZENITH, PAZIM,                                                      &
-               PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
-               PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
-               PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-               PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
-               PPEW_A_COEF, PPEW_B_COEF,                                                   &
-               PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
-               'OK'                                                                        )
+                PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                         &
+                KI, KSV, KSW,                                                               &
+                PTSUN, PZENITH, PAZIM,                                                      &
+                PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
+                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
+                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+                PPEW_A_COEF, PPEW_B_COEF,                                                   &
+                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+                'OK'                                                                        ) 
 ELSE IF (CTOWN=='NONE  ') THEN
   PSFTH = 0.
   PSFTQ = 0.
@@ -146,8 +177,8 @@ ELSE IF (CTOWN=='NONE  ') THEN
   PSCA_ALB = 0.
   PEMIS   = 1.
 END IF
+IF (LHOOK) CALL DR_HOOK('COUPLING_TOWN_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('COUPLING_TOWN_N',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLING_TOWN_n

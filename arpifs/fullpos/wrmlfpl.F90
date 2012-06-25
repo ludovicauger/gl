@@ -8,7 +8,7 @@ SUBROUTINE WRMLFPL(CDCONF)
 
 !**   Interface.
 !     ----------
-!        *CALL* *WRMLFP(CDCONF)
+!        *CALL* *WRMLFP(...)
 
 !        Explicit arguments :     CDCONF - configuration of call
 !        --------------------
@@ -32,31 +32,25 @@ SUBROUTINE WRMLFPL(CDCONF)
 
 !     Author.
 !     -------
-!        Nils Wedi *ECMWF*
+!      Nils Wedi *ECMWF*
+!      Original : 97-02-20 adapted from WRMLPPG,WRHFPG
 
 !     Modifications.
 !     --------------
-!       Original : 97-02-20 adapted from WRMLPPG,WRHFPG
-!       R. El Khatib 98-10-05 calling sequence to extfpf
-!       R. El Khatib : 99-03-09 Simplify fullpos control
-!       Modified : 99-03-26  J Teixeira    Surface tiling
-!       R. El Khatib : 99-12-28 remove poles rows
-!       D.Dent       : 00-09-01 convert from MPE to MPL
-!       R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!       A.TOmpkins: 11-02-04 add TCLW, TCIW
-!       P. Viterbo  : 24-05-2004   Change surface units
-!       S. Serrar   : 26-09-2005 total column CO2 and SF6 added for postprocessing
-!       A. Dethof   : 15-Dec-05    Add total column GRG fields
-!       R. Engelen   : 02-Jun-06  : CO2 replaced by generic GHG
-!       S. Serrar    : 07-Sep-06  : post-process in lagged mode total columns
-!                                   for a few tracers
-!       JJMorcrette : 20060630   : MODIS Albedo
-!       JJMorcrette : 20060715  Desert dust climatological fields
-!       P. Bechtold : 20070829   : CAPE
-!       H. Hersbach : 04-Dec-2009: 10m-neutral wind and friction velocity
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      A.TOmpkins: 11-02-04 add TCLW, TCIW
+!      P. Viterbo  : 24-05-2004   Change surface units
+!      S. Serrar   : 26-09-2005 total column CO2 and SF6 added for postprocessing
+!      A. Dethof   : 15-Dec-05    Add total column GRG fields
+!      R. Engelen   : 02-Jun-06  : CO2 replaced by generic GHG
+!      S. Serrar    : 07-Sep-06  : post-process in lagged mode total columns for a few tracers
+!      JJMorcrette : 20060630   : MODIS Albedo
+!      JJMorcrette : 20060715  Desert dust climatological fields
+!      P. Bechtold : 20070829   : CAPE
+!      H. Hersbach : 04-Dec-2009: 10m-neutral wind and friction velocity
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

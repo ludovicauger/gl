@@ -47,16 +47,10 @@ SUBROUTINE RADTRK(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,PRCH, &
 
 !     MODIFICATIONS
 !     -------------
-!     Erik Andersson : 970220 - F90, simplify code.
-!     Roger Saunders : 970811 - Include ozone, emissivity & cloud as 
-!                               variables
-!     Rose Munro     : 980108 - Include satellite view angle
-!     Rose Munro     : 980620 - Alter tests on max/min regr. prof. for new RT
-!     Roger Saunders : 980821 - Changes for RTTOV5 interface
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     Niels Bormann  : 071023 - Changes for RTTOV-9 interface (routine never tested)
 !     Alan Geer      : 080718   Fix units for orography (IFS uses m^2 s^-2)
-!        V.Guidard     23-Feb-2007 Add arg KSENSOR & add IASI
+!     V.Guidard     23-Feb-2007 Add arg KSENSOR & add IASI
 !*    ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

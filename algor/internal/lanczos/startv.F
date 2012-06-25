@@ -75,11 +75,11 @@ C
 C     ....    apply operator to put R in range (essential if M singular)
 C
            CALL OPK(ZVAZH,ZVAZY)
-           CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZY, N, R(1:N))
+           CALL ALLGATHER_CTLVEC_LANCZOS(ZVAZY, N, R(1:N))
 
            CALL OPM(ZVAZY,ZVAZH)
            NQN=NQ(3)+N-1
-           CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, R(NQ(3):NQN))
+           CALL ALLGATHER_CTLVEC_LANCZOS(ZVAZH, N, R(NQ(3):NQN))
 
            CALL DEALLOCATE_CTLVEC(ZVAZY)
            CALL DEALLOCATE_CTLVEC(ZVAZH)
@@ -109,7 +109,7 @@ C
                  ZVAZY = R(1:N)
                  CALL OPM(ZVAZY,ZVAZH)
                  NQN=NQ(3)+N-1
-                 CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, R(NQ(3):NQN))
+                 CALL ALLGATHER_CTLVEC_LANCZOS(ZVAZH, N, R(NQ(3):NQN))
 
                  CALL DEALLOCATE_CTLVEC(ZVAZY)
                  CALL DEALLOCATE_CTLVEC(ZVAZH)

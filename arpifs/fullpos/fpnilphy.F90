@@ -52,22 +52,15 @@ SUBROUTINE FPNILPHY(KFIELDS,KST,KEND,KFPROMA,KFLDAUX,LDINTER,PAUX,PROW,LDNIL)
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 98-09-03 (partially from FPINTPHY)
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 98-09-03 (partially from FPINTPHY)
-!      R. El Khatib 99-11-23 Enable extrapolations for ISBA clim. fields
-!                            when there have been no interpolations before
-!      R. El Khatib 00-04-11 Enable pseudo-interpolations for ISBA clim. fields
-!                            (ie: option "nearest point")
-!      Vanda Costa  00-10-20 Resistance to evapotranspiration and interception
-!                            content removed
-!        D. Giard   00-10-25 Two more fields for ISBA
 !      R. El Khatib 01-03-26 Modified test on KIND to prevent abort in Aladin E-zone
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad: 31-01-2007 Cleanings + optional calcul. of PROW,PAUX,LDNIL
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad: 31-01-2007 Cleanings + optional calcul. of PROW,PAUX,LDNIL
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

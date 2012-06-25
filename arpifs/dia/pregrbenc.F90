@@ -42,34 +42,28 @@ SUBROUTINE PREGRBENC(KGRIBCD,KLEV,CDREPR,CDLTYPE,&
 
 !     Author.
 !     -------
-!        Mats Hamrud *ECMWF*
+!      Mats Hamrud *ECMWF*
+!      Original : 93-10-18
 
 !     Modifications.
 !     --------------
-!       Original : 93-10-18
-!       Modified : 95-01-25 M.Hamrud (packing factors for clouds etc.)
-!       Modified : 95-10-03 N. Wedi ( new sections MSEC etc. )
-!       Modified : 98-10-31 D.Dent  ( MSTEPLPP changed to NSTEPLPP)
-! temporary version valid only for one subdomain 
-!       Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!        - removal of a commented part adding some polar values.
-!       Modified : 02-04-03 Y. Tremolet: Added arguments for resolution
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Y.Tremolet    10-Nov-2004 Option to force ECMWF local GRIB definition
-!        P.Viterbo     07-Jan-2005 Higher accuracy for FSR and SD
-!        R.Buizza : 10-03-2005 Change GRIB header for VAREPS
-!        Y.Tremolet    29-Mar-2005 Remove KSECLOC
-!        M.Fisher      03-Mar-2005 Allow different grid resolutions
-!        G. Desroziers and K. Yessad (sept 2005):
-!         - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
-!         - adapt option LTRAJHR to METEO-FRANCE configurations.
-!        S. Serrar     07-Sep-2006 scaling for a few tracers (table 210)
-!        S. Serrar : 22-03-2007 GRIB parameters for table 162 
-!        P. Lopez : 11-11-2008 Bitmap representation for ducting diagnostics
-!                              (table 228, codes 015 to 019)
-!        Y. Takaya : 29-01-2009 GRIB parameters for table 151
-!        P. Bechtold + Nils Wedi : 13-03-2009 Add extended 128 table 228
-!        T. Wilhelmsson : 25-Mar-10 Add 6 hourly min/max fields
+!      Modified : 02-04-03 Y. Tremolet: Added arguments for resolution
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Y.Tremolet    10-Nov-2004 Option to force ECMWF local GRIB definition
+!      P.Viterbo     07-Jan-2005 Higher accuracy for FSR and SD
+!      R.Buizza : 10-03-2005 Change GRIB header for VAREPS
+!      Y.Tremolet    29-Mar-2005 Remove KSECLOC
+!      M.Fisher      03-Mar-2005 Allow different grid resolutions
+!      G. Desroziers and K. Yessad (sept 2005):
+!       - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
+!       - adapt option LTRAJHR to METEO-FRANCE configurations.
+!      S. Serrar     07-Sep-2006 scaling for a few tracers (table 210)
+!      S. Serrar : 22-03-2007 GRIB parameters for table 162 
+!      P. Lopez : 11-11-2008 Bitmap representation for ducting diagnostics
+!                            (table 228, codes 015 to 019)
+!      Y. Takaya : 29-01-2009 GRIB parameters for table 151
+!      P. Bechtold + Nils Wedi : 13-03-2009 Add extended 128 table 228
+!      T. Wilhelmsson : 25-Mar-10 Add 6 hourly min/max fields
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

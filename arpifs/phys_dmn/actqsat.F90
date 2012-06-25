@@ -65,10 +65,6 @@ SUBROUTINE ACTQSAT ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! -   ARGUMENTS IMPLICITES.
 !     ---------------------
 
-! COMMON/YOMPHY /
-! COMMON/YOMCST /
-! COMMON/FCTTRM /
-
 !-----------------------------------------------------------------------
 
 !     Externes.
@@ -79,14 +75,12 @@ SUBROUTINE ACTQSAT ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Auteur.
 !     -------
-!        89-12, J.F. Geleyn.
+!      89-12, J.F. Geleyn.
 
 !     Modifications.
 !     --------------
-!        92-04, Diagnostic de l'humidite relative - J.M. Piriou.
-!        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

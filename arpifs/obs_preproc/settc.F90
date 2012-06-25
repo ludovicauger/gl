@@ -26,9 +26,7 @@ SUBROUTINE SETTC
 
 !**   MODIFICATIONS
 !     -------------
-!     Sami Saarinen 19980224 - Calls to the new (multi-)keysort added
 !     Sami Saarinen 20010206 - ZLOARR & ZGLARR transposed for faster access
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

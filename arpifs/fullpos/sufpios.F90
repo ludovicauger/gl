@@ -29,24 +29,17 @@ SUBROUTINE SUFPIOS
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
-!        Documentaion of the MIO package
 
 !     Author.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     Modifications.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        Modified : 95-11-08 R. El Khatib (NFPXFLD moved to YOMFPIOS)
-!        Modified : 95-11-08 R. El Khatib (Cray switch)
-!        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
-!        Modified : 98-09-09 G. Radnoti (I/O scheme for EZONE)
-!        R. El Khatib : 98-10-08 New purpose for SUFPSC2B
-!        D.Dent       : 00-01-10 Control printouts with LTRACEFP 
-!        R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

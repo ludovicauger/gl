@@ -14,45 +14,34 @@ SUBROUTINE ELSAC
 !              -------------------
 !     Method.
 !     ------
+
 !     Externals.
 !     ---------
-!            ELSIRF    : Read  data from Aladin files
-!            ELSIN     : Initialize data
-!            ELSWA3    : Write lateral boundary in GT3BUF
+
 !     Reference.
 !     ---------
 !     Documentation of ARPEGE/ALADIN
+
 !     Author.
 !     ------
-!        V. Ducrocq    *CNRM/GMAP*  METEO-FRANCE
+!      V. Ducrocq    *CNRM/GMAP*  METEO-FRANCE
+!      Original : 92-06-25
 
 !     Modifications.
 !     -------------
-!        Original : 92-06-25
-!        V. Ivanovici : 92-11-13
-!        R. Bubnova   : 95-02-09: Lateral boundary conditions differ
-!                                 in principle from the initial ones.
-!                                 Reading LBC forward (suppressed
-!                                 possibility to initialize LBC).
-!        modified : 96-01-08 R. El Khatib (dirty tempo trick LFPART2)
-!        R.B & G.R. 96-05-06 (Reading LBC only if NSTOP gt 0 or NEINI ne 0)
-!                   96-05-22 V.I & L.D  cleaning coupling
-!ms                 97-05-   M.Siroka: Incremental DFI for LELAM
-!                   97-05-09 D.Dvorak quadratic interpolation of LBC
-!                   98-12-02 C.Fischer read initial data only if desired
-!       R. El Khatib 99-04-07 ELSRWBUF => ELSWA3
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YEMDIM   , ONLY : LECOBI
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP  ,LOBSC1   ,LSCREEN
-USE YEMCT3   , ONLY : LESWLS
 USE YOMLUN   , ONLY : NULOUT   ,NEFLS    ,NEFLSS
 USE YOMINI   , ONLY : NEINI    ,LBIAS
-USE YEMCT0   , ONLY : LQCPL    ,NDD01    ,LEREADINI
+USE ELBC0A_MOD,ONLY : LQCPL    ,LEREADINI
+USE ELBC0B_MOD,ONLY : LECOBI
+USE ELBC3_MOD, ONLY : LESWLS   ,NDD01
 
 !     ----------------------------------------------------------------------
 

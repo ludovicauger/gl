@@ -43,21 +43,17 @@ SUBROUTINE SWCLRAD &
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 96-10-24
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 96-10-24
-!        Modified : 99-05-07 M.Janiskova - code corrections 
-!                 2000-02-24 M.Janiskova - adopted for revised aerosols
-!                                          as in swclr
-!                 2002-05-06 M.Janiskova - adopted for 6 spectral intervals
-!        03-10-10 Deborah Salmond and Marta Janiskova Optimisation
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        JJMorcrette 20051111 bug-fix to swclr from Alf Grini (Meteo-France)
-!        M. Janiskova 2005-11-14 bug correction on bug-fix
-!        M. Janiskova 2008-03-18 code optimization + cleaning
-
+!      2002-05-06 M.Janiskova - adopted for 6 spectral intervals
+!      03-10-10 Deborah Salmond and Marta Janiskova Optimisation
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      JJMorcrette 20051111 bug-fix to swclr from Alf Grini (Meteo-France)
+!      M. Janiskova 2005-11-14 bug correction on bug-fix
+!      M. Janiskova 2008-03-18 code optimization + cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -108,14 +104,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRMU0(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTAUAZ(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTRA1(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTRA2(KLON,KLEV+1) 
-!     ------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !     ------------------------------------------------------------------
-
-!              ------------
 
 REAL(KIND=JPRB) :: ZC0I5(KLON,KLEV+1)&
  & ,  ZCLEAR5(KLON,KLEV+1) &

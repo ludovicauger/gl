@@ -15,7 +15,6 @@ SUBROUTINE SUMP
 
 !        Implicit arguments :
 !        --------------------
-!              COMMON YOMMP
 
 !     Method.
 !     -------
@@ -30,35 +29,19 @@ SUBROUTINE SUMP
 
 !     Author.
 !     -------
-!        MPP Group *ECMWF*
+!      MPP Group *ECMWF*
+!      Original   : 95-10-01
 
 !     Modifications.
 !     --------------
-!        Original   : 95-10-01
-!        L. Isaksen : 96-02-20  NSPEC2MX added
-!        K. YESSAD (APRIL 1997): add NPROCGP.
-!        Modified : ??-??-?? J.Latour ?? tidied up by M.Hamrud
-!        Modified : ??-??-?? J.Latour optimised computation of NPROCGP
-!        Modified : 98-10-06 R. El Khatib move SUPROCGP etc to SUPROCFP
-!        Modified : 98-12-09 C.Fischer remove doubly used array nbsetlev 
-!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
-!        Modified : 99-07-05 D.Salmond NULTPP and NPTRLS replaced by
-!                            IULTPP and IPTRLS in first call to SUMPLAT
-!                            Dimension of IGPTOTL changed to NPRGPNS/EW
-!        Modified : 00-02-02 M.Hamrud Cleaning of parallel environment
-!                            Splitting of SUMPLAT into SUMPLAT and SUMPLATF
-!                            Removal of unused options NPHASE, LBIDIR, LAPPLE
-!        Modified : 00-04-11 C Fischer Put back ndlunl/ndluxl/ndgunl
-!                            from yomdim
-!        Modified : 00-11-01 M Hamrud : Intro of TRANS package
-!        Modified : 00-09-05 K. YESSAD: relaxation of thin layer hypothesis.
-!        R. El Khatib 01-08-24 Cleaning on the loop initializing NPTRMF
-!        Modified : 02-03-08 Y.Tremolet Setup distributed spectral field type.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        20-Feb-2005 J. Vivoda  GWADV scheme for PC_FULL (d3,d4)
-!        M.Hamrud      01-May-2006 Generalized IO scheme
-!        K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      R. El Khatib 01-08-24 Cleaning on the loop initializing NPTRMF
+!      Modified : 02-03-08 Y.Tremolet Setup distributed spectral field type.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      20-Feb-2005 J. Vivoda  GWADV scheme for PC_FULL (d3,d4)
+!      M.Hamrud      01-May-2006 Generalized IO scheme
+!      K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
+!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      K. Yessad (Jan 2011): remove NPROMT.
 !     End Modifications
 !     ------------------------------------------------------------------
 
@@ -75,7 +58,7 @@ USE YOMMP    , ONLY : LSPLIT   ,MYPROC   ,LEQ_REGIONS ,&
  & NSTA     ,NONL     ,NPTRFRSTLAT,NPTRLSTLAT,&
  & NPTRLAT  ,NFRSTLAT ,NLSTLAT  ,NBSETLEV ,&
  & LSPLITLAT,MYLATS   ,NVMODIST ,&
- & NSPEC2V  ,&
+ & NSPEC2V  ,NSPEC2VDDH,NSPEC2V_NH,NSPEC2V_NHX,&
  & NCPEC2V  ,NTPEC2V  ,NSPEC2VF ,NBSETSP  ,NFRSTLOFF,&
  & MYFRSTACTLAT,MYLSTACTLAT,NPTRFLOFF,NUMXPP,&
  & NGLOBALINDEX ,NGLOBALPROC ,NLOCALINDEX
@@ -91,16 +74,17 @@ USE YOMDIM   , ONLY :       NDGLG    ,&
  & NPROMDLW ,NPROMDLR ,NPROMDLR2,NPROMDLG ,&
  & LOPTPROMA,NMSMAX
 USE YOMPLDSW , ONLY : LOPT_SCALAR
-USE YOMDIMT  , ONLY : NPROMT
 USE YOMLAP   , ONLY : NASM0    ,NACM0    ,NATM0    ,MYMS
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NHTYP    ,NGPTOT   ,&
  & NGPTOTG  ,NGPTOTMX ,RMUCEN   ,RLOCEN   ,&
  & RSTRET   ,RNLGINC  ,NGPTOT_CAP,REFLRHC ,&
  & NGPTOTL  ,REFLCAPE ,REFLKUO   
-USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NPRINTLEV, &
+USE YOMCT0   , ONLY : LNHDYN   ,NCONF    ,NPROC    ,NPRINTLEV, &
  & NPRGPNS  ,NPRGPEW  ,NPRTRW   ,NPRTRNS  ,NPRTRV   ,LOUTPUT  ,LALLOPR  ,&
  & LWRTCFOU ,LELAM    ,N_REGIONS_NS ,N_REGIONS_EW ,N_REGIONS
+USE YOMDYNA  , ONLY : LNHX
+USE YOMLDDH  , ONLY : LRSIDDH  ,LRHDDDH
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,NVMODJB  ,NVMODJBPP
 USE YOMINI   , ONLY : NEINI
 USE YOMGRB   , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP
@@ -131,7 +115,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 LOGICAL :: LLBAL, LLDONMI, LLVAR
 
-!     INTEGER FUNCTIONS
 INTEGER(KIND=JPIM) :: ITHRMAX
 
 !      -----------------------------------------------------------------
@@ -452,6 +435,21 @@ NSPEC2V=NPTRSV(MYSETV+1)-NPTRSV(MYSETV)
 NCPEC2V=NPTRCV(MYSETV+1)-NPTRCV(MYSETV)
 NTPEC2V=NPTRTV(MYSETV+1)-NPTRTV(MYSETV)
 NSPEC2VF=NPTRSVF(MYSETV+1)-NPTRSVF(MYSETV)
+IF (LRHDDDH.OR.LRSIDDH) THEN
+  NSPEC2VDDH=MAX(NSPEC2V,NSPEC2VF)
+ELSE
+  NSPEC2VDDH=0
+ENDIF
+IF (LNHDYN) THEN
+  NSPEC2V_NH=MAX(NSPEC2V,NSPEC2VF)
+ELSE
+  NSPEC2V_NH=0
+ENDIF
+IF (LNHX) THEN
+  NSPEC2V_NHX=MAX(NSPEC2V,NSPEC2VF)
+ELSE
+  NSPEC2V_NHX=0
+ENDIF
 
 !  Adjust NPROMA to optimise for memory usage and vector length
 !  Only do this if LOPTPROMA is true
@@ -502,10 +500,6 @@ IF (LOPTPROMA) THEN
   IF( NPROMM > 0)THEN
     NPROMM=NPROMA
     IF (LOUTPUT) WRITE(NULOUT,'("SUMP: NPROMM OPTIMISED =",I6)') NPROMM
-  ENDIF
-  IF( NPROMT > 0)THEN
-    NPROMT=NPROMA
-    IF (LOUTPUT) WRITE(NULOUT,'("SUMP: NPROMT OPTIMISED =",I6)') NPROMT
   ENDIF
   IF( NPROMNH > 1)THEN
     NPROMNH=NPROMA
@@ -657,6 +651,9 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(NULOUT,'(5(1X,I6))')NSPEC, NSPEC2, NSPEC2MX, NSPEC2V,NSPEC2VF
   WRITE(NULOUT,'('' NTPEC2, NTPEC2V, NCPEC, NCPEC2, NCPEC2V'')')
   WRITE(NULOUT,'(5(1X,I6))')NTPEC2, NTPEC2V, NCPEC,NCPEC2, NCPEC2V
+  WRITE(NULOUT,*) ' NSPEC2VDDH = ',NSPEC2VDDH
+  WRITE(NULOUT,*) ' NSPEC2V_NH = ',NSPEC2V_NH
+  WRITE(NULOUT,*) ' NSPEC2V_NHX = ',NSPEC2V_NHX
   WRITE(NULOUT,'('' NDGLL,NDGSAL,NDGENL '')')
   WRITE(NULOUT,'(1X,3I4)') NDGLL, NDGSAL, NDGENL
   WRITE(NULOUT,'('' NDGLG,NDGSAG,NDGENG '')')

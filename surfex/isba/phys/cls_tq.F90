@@ -1,15 +1,13 @@
 !#################
 MODULE MODI_CLS_TQ
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#################
 !
 INTERFACE
 !
        SUBROUTINE CLS_TQ( PTA, PQA, PPA, PPS, PHT,    &
-                          PCD, PCH, PRI,              &
-                          PTS, PHU, PZ0H, PH,         &
-                          PTNM, PQNM, PHUNM           )
+                           PCD, PCH, PRI,              &
+                           PTS, PHU, PZ0H, PH,         &
+                           PTNM, PQNM, PHUNM           ) 
 
 REAL, DIMENSION(:), INTENT(IN)       :: PTA    ! atmospheric temperature
 REAL, DIMENSION(:), INTENT(IN)       :: PQA    ! atmospheric humidity (kg/kg)
@@ -36,11 +34,9 @@ END MODULE MODI_CLS_TQ
 !
 !     #####################################################################
        SUBROUTINE CLS_TQ( PTA, PQA, PPA, PPS, PHT,    &
-                          PCD, PCH, PRI,              &
-                          PTS, PHU, PZ0H, PH,         &
-                          PTNM, PQNM, PHUNM           )
-       USE PARKIND1, ONLY : JPRB
-       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                           PCD, PCH, PRI,              &
+                           PTS, PHU, PZ0H, PH,         &
+                           PTNM, PQNM, PHUNM           ) 
 !     #####################################################################
 !
 !!****  *PARAMCLS*  
@@ -88,6 +84,9 @@ USE MODD_SURF_PAR, ONLY : XUNDEF
 !
 USE MODE_THERMOS
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -118,11 +117,11 @@ REAL, DIMENSION(SIZE(PTA)) :: ZLOGS,ZCORS,ZIV
 REAL, DIMENSION(SIZE(PTA)) :: ZQSATA, ZHUA
 REAL, DIMENSION(SIZE(PTA)) :: ZQSATNM, ZPNM, ZQS, ZQSATS
 CHARACTER(LEN=2)           :: YHUMIDITY
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CLS_TQ',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_CLS_TQ:CLS_TQ',0,ZHOOK_HANDLE)
 PTNM (:) = XUNDEF
 PQNM(:)  = XUNDEF
 PHUNM(:) = XUNDEF
@@ -183,6 +182,7 @@ IF (YHUMIDITY=='Q ') THEN
   ZQSATS(:) = QSAT(PTS(:),PPS(:))
   ZQS(:)    = PHU(:)*ZQSATS(:)
   PQNM(:)   = ZQS(:)+ZIV(:)*(PQA(:)-ZQS(:))
+  PQNM(:)   = MIN (ZQSATNM(:),PQNM(:)) !must be below saturation
   PHUNM(:)  = PQNM(:) / ZQSATNM(:)
 !
 ELSE IF (YHUMIDITY=='HU') THEN
@@ -193,9 +193,9 @@ ELSE IF (YHUMIDITY=='HU') THEN
   PQNM(:)   = PHUNM(:) * ZQSATNM(:)
 !
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_CLS_TQ:CLS_TQ',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('CLS_TQ',1,ZHOOK_HANDLE)
 END SUBROUTINE CLS_TQ
 

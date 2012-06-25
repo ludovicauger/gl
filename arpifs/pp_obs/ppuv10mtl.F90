@@ -16,13 +16,7 @@ SUBROUTINE PPUV10MTL(&
 
 !**   INTERFACE
 !     ---------
-!       *CALL* *PPUV10MTL(
-!     C                 KPROMA,KIDIA,KFDIA,LDNEUTRAL,PINTH,
-!     R                 PUB5,PVB5,PAPHI5,
-!     I                 PUB,PVB,PAPHI,
-!     R                 PRI5,PBN5,ZBM5,
-!     I                 PBN,PBM,
-!     O                 PU10M,PV10M)
+!       *CALL* *PPUV10MTL(...)*
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
@@ -75,15 +69,13 @@ SUBROUTINE PPUV10MTL(&
 
 !     AUTHOR.
 !     -------
-!        CARLA CARDINALI *ECMWF*
+!      CARLA CARDINALI *ECMWF*
+!      ORIGINAL    : 92-05-22
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL    : 92-05-22
-!        L. Isaksen  : 96-02-20  NFLEV --> NFLEVG
-!        D. VASILEVIC: 99-02-08  INTRODUCTION OF INTERPOLATION HEIGHT
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        H.Hersbach  : 08-16-04  Option for neutral winds, include ocean current
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      H.Hersbach  : 08-16-04  Option for neutral winds, include ocean current
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -112,8 +104,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PU05(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PV05(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PU10M(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PV10M(KPROMA) 
-INTEGER(KIND=JPIM) :: JL
 
+INTEGER(KIND=JPIM) :: JL
 REAL(KIND=JPRB) :: ZCBN, ZCBN5, ZCBS, ZCBS5, ZCBU, ZCBU5, ZRAT, ZRAT5, ZRED, ZRED5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

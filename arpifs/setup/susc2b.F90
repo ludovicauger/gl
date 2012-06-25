@@ -1,5 +1,75 @@
 SUBROUTINE SUSC2B
 
+!**** *SUSC2B*  Initialize control of calc in gridpoint space
+
+!     Purpose.
+!     -------
+!           Initialize YOMSC2, the module that controls the
+!           grid - point calculations under SCAN2M.
+!           Also prepare memory buffers.
+
+!     Interface.
+!     ---------
+!        *CALL*  *SUSC2B*
+
+!        Explicit arguments : None
+!        ------------------
+!        Implicit arguments :
+!        ------------------
+!        see above "USE MODULE"
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!     Author.
+!     ------
+!        Mats Hamrud  * ECMWF *
+!        Original  : 91-01-15
+
+!     Modifications.
+!     -------------
+!        C.Temperton : 01-01-29 TL/AD of case LSPRT=.TRUE.
+!        C.Temperton : 01-01-25 Bit-reproducibility for NCONF=601,801
+!        G.Mozdzynski: 01-12-18 support radiation grid
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!        R. El Khatib : 01-08-07 Pruning options
+!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!         semi-lag advection of vertical divergence in the NH model.
+!        R. El Khatib : 02-21-20 Fullpos B-level distrib. + remove IO scheme
+!        M.Janiskova : 02-10-30 Cloud characteristics for new scheme for TL/AD (cloudst)
+!        G.Mozdzynski: 03-6-25 allow radiation interpolation when lslag=f
+!        M.Hamrud    : 03-08-01 GFL introduction
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Janiskova: 11-11-03 perturbation of skin temperature for lin.phys.
+!        M.Tudor       03-10-31 allocate GFLPT 
+!        R. El Khatib 04-05-24 Allocate MASK_SL1 anytime because it is argument of subroutine
+!        K. Yessad    04-07-06 Allocate GPNHBUF in susc2b instead of suesc2.
+!        K. Yessad    04-07-07 Compute NFGPNH and the pointers of PTRGPPC now in susc2b.
+!        20-Feb-2005 J. Vivoda 3TL Eul PC scheme (GFLPC)
+!        D.Salmond     22-Nov-2005 Mods for coarser/finer physics
+!        G. Desroziers 16-Mar-06 Reduced number of channels for sigmab random. if LECMWF=.F.
+!        G. Desroziers 02-June-06 Add SSMI channels for sigmab random. if LECMWF=.F.
+!        N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!        M. Janiskova  10-Apr-08 fields for the linearized LW radiation
+!        30-Jun-2008 J. Masek    Auxiliary quantities for SLHD interpolators.
+!        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein), rm lpc_xidt.
+!        13-Oct-2008 J. Masek    Fix for NUNDEFLD=1 case.
+!        K.Yessad (Aug 2009): remove NTRSLTYPE/=2 cases
+!        K. Yessad (Aug 2009): remove LPC_OLD in TL and AD codes.
+!        K. Yessad (Aug 2009): use RIPI, RSLD
+!        K. Yessad (Nov 2009): prune lpc_old.
+!        K. Yessad (Jan 2010): revised code for obs horiz interpolator (first draft)
+!	 H.Varella : 2010-04-20 Divergence included
+!        04-Dec-2009 H. Hersbach Add +2 to NFLDOBB1
+!        M. Janiskova  21-Sep-09 fields for TL/AD of non-orog.gravity wave
+!        O. Spaniel  27-Sep-10 fix the array allocation size for NSLCORE
+!        F. Vana  22-Feb-2011: Auxiliary quantities for horizontal turbulence.
+!     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -27,16 +97,13 @@ USE YOMGEM   , ONLY : NLOEN    ,RSTRET   ,NGPTOT   ,NGPTOTG  ,&
  & NMEN     ,NLOENG   ,NMENG    ,NGPTOT_CAP   
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMLEG   , ONLY : RLATIG   ,RLATI    ,RIPI0    ,RIPI1    ,RIPI2 ,RIPI ,&
- & RMU      ,RSQM2   ,RSLD1    ,RSLD2    ,RSLD3    ,RSLD     ,RSLDW
+ & RMU      ,RSQM2   ,RSLD1    ,RSLD2    ,RSLD3    ,RSLD     ,RSLDW ,R3DTW
 USE YOMDYN   , ONLY : TSTEP    ,VMAX1    ,VMAX2    ,LADVF    ,L2TLFF  
-USE YOMDYNA  , ONLY : LSLHD    ,LSLHDQUAD,SLHDEPSH
+USE YOMDYNA  , ONLY : LSLHD    ,LSLHDQUAD,SLHDEPSH ,L3DTURB
 USE YOMIOS   , ONLY : NPCKFCF  ,NPCKFXF  ,NPCKFGN  
-USE YOMNMIA  , ONLY : NVMODM   ,&
- & LRPIMP   ,LNOINI  
-USE YOMSC2   , ONLY : &
- & NSLWIDE  ,NFLDSLB1 ,NFLDSLB15,NFLDSLB2  ,&
- & NDIEND   ,NDIST    ,&
- & NCIEND   ,NCIST    ,NOBWIDE  ,NRIWIDEN  ,NRIWIDES
+USE YOMNMIA  , ONLY : NVMODM   ,LRPIMP   ,LNOINI  
+USE YOMSC2   , ONLY : NSLWIDE  ,NFLDSLB1 ,NFLDSLB15,NFLDSLB2  ,&
+ & NDIEND   ,NDIST    ,NCIEND   ,NCIST    ,NOBWIDE  ,NRIWIDEN  ,NRIWIDES
 USE YOMGFL , ONLY : GFL, GFLSLP,GFL5,GFLPT,GFLPC
 USE YOMSLREP , ONLY : LSLADREP
 USE YOMCFU   , ONLY : NFDCFU   ,LCUMFU
@@ -54,11 +121,8 @@ USE YOMANEB  , ONLY : ANEBUF    ,NANEBU   ,NANEBV   ,NANEBZ   ,NANEBR  ,&
  & NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANEBTO3 ,&
  & NANERADS ,NANERADL ,NANEBGHG ,NANEBGRG ,NANEBAERO
 USE YOMVAR   , ONLY : NBGVECS  ,NOANEF   ,LAVCGL   ,LBGOBS
-USE YOMTPHY  , ONLY : NLENGT95B,NLENGTT5B,NLENGTS5B,&
- & TRAJPHYS ,&
- & TRAJPHTE,TRAJPHSF  
-USE YOMTRSL  , ONLY : NLENGTSLB,TRAJSL   ,NTRSLTYPE ,&
- & NPCKSLTRAJ  
+USE YOMTPHY  , ONLY : NLENGT95B,NLENGTT5B,NLENGTS5B,TRAJPHYS ,TRAJPHTE,TRAJPHSF  
+USE YOMTRSL  , ONLY : NLENGTSLB,TRAJSL   ,NTRSLTYPE ,NPCKSLTRAJ  
 USE YOMTNH   , ONLY : NLENNH95B,TRAJNH
 USE YOMNCL   , ONLY : GPCLOUD5 ,GPCLOUDIN
 USE YOELWRAD , ONLY : RADLWM   ,RADLWM5
@@ -71,8 +135,7 @@ USE YOMSIMPHL, ONLY : LTRAJPS  ,LTRAJPST
 USE YOMRCOEF , ONLY : LRCOEF    ,NG3SR   ,&
  & NPCKFSR  ,NLENGSRB ,SOLRAD    ,NLENGTRB ,LGLOBRAD ,&
  & THERRAD  ,TRWEIGHT ,TRMATSUM   
-USE GRIDPOINT_BUFFERS_MIX , ONLY :  &
- & ALLOCATE_GRIDPOINT_BUFFER  
+USE GRIDPOINT_BUFFERS_MIX , ONLY : ALLOCATE_GRIDPOINT_BUFFER  
 USE YOMMASK  , ONLY : MASK_SL1
 USE YOPHNC   , ONLY : LETRAJP ,LETRAJPT ,LERADSW2 ,LERADN2 ,&
  & LERADLW2 ,LENCLD2  ,LEGWWMS2
@@ -93,171 +156,6 @@ USE YOMCOAPHY , ONLY : NPHYINT
 USE YOEWCOU  , ONLY : LWCOU
 USE YOMLDDH  , ONLY : LSDDH
 
-!**** *SUSC2B*  Initialize control of calc in gridpoint space
-
-!     Purpose.
-!     -------
-!           Initialize YOMSC2, the module that controls the
-!           grid - point calculations under SCAN2M.
-!           Also prepare memory buffers.
-
-!     Interface.
-!     ---------
-!        *CALL*  *SUSC2B*
-
-!        Explicit arguments : None
-!        ------------------
-!        Implicit arguments :
-!        ------------------
-!        see above "USE MODULE"
-
-!     Method.
-!     -------
-!        See documentation
-
-!     Externals.
-!     ----------
-!        SUSLB,SUSLB2,SLCSET
-
-!     Author.
-!     ------
-!        Mats Hamrud  * ECMWF *
-
-!     Modifications.
-!     -------------
-!        Original  : 91-01-15
-!        D. Giard  : 92-05-13 correction of NWFADT (acc. of diab. tend.)
-!        JM.Piriou : 92-05-13 initialize NDHTSK (horiz. diag. DDH)
-!        D. Giard  : 92-05-22 semi-lag. buffers added for NNMI
-!        D. Giard  : 92-05-25 accumulation of diabatic tendencies for ps
-!        D. Dent   : 92-06-25 NSLB1 buffer size for LSLAG
-!        M.H./D.G. : 92-08-04 I/O for diabatic tendencies corrected
-!        D. Giard  : 92-11-09 I/O for accumulation of diabatic tendencies
-!        J.N. T    : 92-11-26 introduction of a new buffer for observations
-!        K. Yessad : 92-12-18 Non interpolating vertical scheme.
-!        F.Bouttier: 92-11-27 SL1 buffers for E.K.F., too
-!        L.Labbe   : 93-04-15 new configuration 821
-!        R.ElKhatib: 93-05-10 Spectral "brake"
-!        M.Hamrud  : 93-06-01 Supress some fields from non-interpolating
-!                               vertical scheme
-!        M.Hamrud  : 93-11-18 Supress Fourier 2 buffer
-!        K.Yessad  : 93-12-14 Interpolations at medium point
-!                               semi-lagrangian temperature equation
-!        C.Temperton:93-12-20 interpolation at mid-point for
-!                               semi-Lagrangian moisture equation
-!        C.Temperton:94-01-12 compute revised values of VMAX1, VMAX2
-!        KY & REK  : 94-02-18 Harmonisation of enhanced diffusions (LFREIN)
-!        R.ElKhatib: 94-03-03 Full-POS inplementation
-!        M.Hortal  : 94-03-23 interpolation at mid-point for
-!                               semi-Lagrangian momentum equations
-!        J.N.Thepaut:94-08-23 logic for incremental
-!        C.Temperton:94-05-17 spectral RT option
-!        M.Hamrud  : 94-04-07 upper air gridpoint fields
-!        M.Tolstykh: 94-10-17 setup for CUD-5 interpolation
-!        K.Yessad  : 95-01    minor corrections for CUD-5
-!                               (remove useless quantities NBFLDO and NBFLDM)
-!        D. Giard  : 95-06-06 NFLDOBB1 : +4 for new surface analysis (OI)
-!        L.Isaksen : 95-06-06 NSTAPINB changed
-!        K.Yessad  : 95-10    optimisation of NSLWIDE for 2TL SL scheme
-!        R.ElKhatib: 95-11-20 safe-keeping gridpoint fields before
-!                               post-processing
-!        K. Yessad : 96-04    NSLWIDE computed according to NDGSUR.
-!        JP.Piedelievre:97-03 MPP for LCUMFU and LXFU. Length of buffers
-!        F.Taillefer:97-05    NFLDOBB1 +2 for DL and DM (wind interpolation)
-!        M.Janiskova:95-12-06 Trajectory at t-dt for TL and AD of simplified
-!                             physical parametrizations
-!        J.F. Mahfouf: 96-09-23 Trajectory at t-dt for TL and AD of physics
-!        Modified SEPT 1996 by K. YESSAD:
-!          - Spectral transforms for transmission coefficients.
-!        Modified FEB 1997 by K. YESSAD:
-!          - removal of NFPSUR.
-!          - parallelisation of FULL-POS, environment for variables
-!            using NFPWIDE.
-!        JPh. Piedelievre (March 1997) : MPP for LCUMFU and LXFU. Length of
-!          buffers.
-!        K. YESSAD (August 1997): cleaning for CY18, bug correction for
-!          computation of NSLBCT(5,.) to NSLBCT(8,.) for DM.
-!        F.Taillefer:97-10-08 NFLDOBB1 +2*NFLEVG+1 for sigma guess (CANARI)
-!        L. Dragulanescu: 97-05-25 801 ALADIN
-!        C.Fischer : 97-10-23 Call SUEFPCSET in Aladin case
-!        D. Giard  : 97-08    initialization of XFUBUF, GFUBUF
-!        F. Veerse 97-11-18 : Allocate NSLSTA,NSLONL,NSLOFF for conf. 131
-!        K. YESSAD (JAN 1998): merge of SLCSET and SUFPCSET into
-!         SLCSET + some optimisations of Lars Isaksen.
-!        C.Temperton: 98-01-19 2TL SL scheme for SWE model.
-!        C. Fischer: 98-06-17 remove calls to ESLCSET and SUEFPCSET (Ald)
-!        K. YESSAD: 98-08-05. Cleaning.
-!         - SUSLB split into SUSLB and SUSLB2.
-!         - removal of the 2TLSL options requiring an anterior point.
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of LRPOLE in YOMCT0.
-!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
-!        E.Andersson : 98-08-18 TOVS radiance background errors
-!        R. El Khatib 98-10-06 LFPOSBUF
-!        C.Temperton : 98-12-22 adjoint of 2TL SL scheme for SWE model.
-!        C.Temperton : 99-01-21 storage of trajectory for tangent-linear
-!           and adjoint of semi-Lagrangian (SWE only so far)
-!        R. El Khatib 98-10-06 LFPOSBUF
-!        V.Casse     98-11    NFLDOBB1
-!        D.Salmond and Bob Carruthers 99-05 NLTSGTB(MYSETA) changed to 
-!                                           NLTSGTB(MYSETW)
-!        M. Charron  99-02-01 non-hydrostatic trajectories
-!        M. Janiskova: 99-02-21 solar and thermal radiation coefficients
-!        D.Salmond  99-06  Optimisation of TRMTOL
-!        G.Mozdzynski 99-09 call slcset for observation halo 
-!        C.Temperton : 99-06-17 TL/AD of 2TL SL scheme for SWE model -
-!                      4 more fields stored to allow L2TLFF option
-!        R. El Khatib 99-08-13 Move NFPWIDE-related computations to SUFPWIDE
-!        D.Salmond  99-08  Removal of NSLBCT for LMESSP=.TRUE.
-!        J. Jerman & R. El Khatib 99-11-10 SUSC2 => SUSC2A + SUSC2B
-!        C.Temperton : 99-08-24 storage of trajectory for tangent-linear
-!           and adjoint of semi-Lagrangian (3D model)
-!        C.Temperton : 00-02-14 LSLAG and NCONF=601
-!        P.Viterbo  99-09  Surface tiles for observations
-!        M.Janiskova 2000-01 Trajectory for AD phys.tendencies
-!        Y.Tremolet  00-08-07 Remove GP5BUF
-!        G.Mozdzynski 2000-07 bit reproducibility support
-!        C.Temperton : 00-07-10 Allow NPCKSLTRAJ=2
-!        M.Janiskova : 00-12-18 renamed packing factor for phys.tendencies
-!        C.Temperton : 00-10-10 LSLAG and NCONF=801
-!        C.Temperton : 01-01-29 TL/AD of case LSPRT=.TRUE.
-!        C.Temperton : 01-01-25 Bit-reproducibility for NCONF=601,801
-!        G.Mozdzynski: 01-12-18 support radiation grid
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        R. El Khatib : 01-08-07 Pruning options
-!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!         semi-lag advection of vertical divergence in the NH model.
-!        R. El Khatib : 02-21-20 Fullpos B-level distrib. + remove IO scheme
-!        M.Janiskova : 02-10-30 Cloud characteristics for new scheme
-!                               for TL/AD (cloudst)
-!        G.Mozdzynski: 03-6-25 allow radiation interpolation when lslag=f
-!        M.Hamrud    : 03-08-01 GFL introduction
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Janiskova: 11-11-03 perturbation of skin temperature for lin.phys.
-!        M.Tudor       03-10-31 allocate GFLPT 
-!        R. El Khatib 04-05-24 Allocate MASK_SL1 anytime because it is argument
-!         of subroutine
-!        K. Yessad    04-07-06 Allocate GPNHBUF in susc2b instead of suesc2.
-!        K. Yessad    04-07-07 Compute NFGPNH and the pointers of PTRGPPC now
-!         in susc2b.
-!        20-Feb-2005 J. Vivoda 3TL Eul PC scheme (GFLPC)
-!        D.Salmond     22-Nov-2005 Mods for coarser/finer physics
-!        G. Desroziers 16-Mar-06 Reduced number of channels for sigmab random. if LECMWF=.F.
-!        G. Desroziers 02-June-06 Add SSMI channels for sigmab random. if LECMWF=.F.
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!        M. Janiskova  10-Apr-08 fields for the linearized LW radiation
-!        30-Jun-2008 J. Masek    Auxiliary quantities for SLHD interpolators.
-!        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein), rm lpc_xidt.
-!        13-Oct-2008 J. Masek    Fix for NUNDEFLD=1 case.
-!        K.Yessad (Aug 2009): remove NTRSLTYPE/=2 cases
-!        K. Yessad (Aug 2009): remove LPC_OLD in TL and AD codes.
-!        K. Yessad (Aug 2009): use RIPI, RSLD
-!        K. Yessad (Nov 2009): prune lpc_old.
-!        K. Yessad (Jan 2010): revised code for obs horiz interpolator (first draft)
-!	 H.Varella : 2010-04-20 Divergence included
-!        04-Dec-2009 H. Hersbach Add +2 to NFLDOBB1
-!        M. Janiskova  21-Sep-09 fields for TL/AD of non-orog.gravity wave
-!        O. Spaniel  27-Sep-10 fix the array allocation size for NSLCORE
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -640,6 +538,8 @@ IF(LLINTERPSL)THEN
   IF (LLP) WRITE(IU,9) 'RSLD3    ',SIZE(RSLD3),SHAPE(RSLD3)
   ALLOCATE(RSLDW(3,3,ILBRLATI:IUBRLATI))
   IF (LLP) WRITE(IU,9) 'RSLDW    ',SIZE(RSLDW),SHAPE(RSLDW)
+  ALLOCATE(R3DTW(3,3,ILBRLATI:IUBRLATI))
+  IF (LLP) WRITE(IU,9) 'R3DTW    ',SIZE(R3DTW),SHAPE(R3DTW)
 
   ! set-up:
   DO JGL= ILBRLATI,IUBRLATI
@@ -690,6 +590,23 @@ IF(LLINTERPSL)THEN
       ELSE
         ! put an absurd value in this array which should not be used in this case.
         RSLDW(:,:,:)=-9999._JPRB
+      ENDIF
+      IF (L3DTURB) THEN
+        ! this array is not used in ELASCAW, where corresponding
+        ! weights are hardcoded for higher efficiency. Still they
+        ! are correctly initialized here even for LELAM case.
+        R3DTW(1,1,JGL)=0.0_JPRB
+        R3DTW(1,2,JGL)=0.5_JPRB
+        R3DTW(1,3,JGL)=0.0_JPRB
+        R3DTW(2,1,JGL)=0.5_JPRB
+        R3DTW(2,2,JGL)=0.0_JPRB
+        R3DTW(2,3,JGL)=0.0_JPRB
+        R3DTW(3,1,JGL)=0.0_JPRB
+        R3DTW(3,2,JGL)=0.5_JPRB
+        R3DTW(3,3,JGL)=1.0_JPRB
+      ELSE
+        ! put an absurd value in this array which should not be used in this case.
+        R3DTW(:,:,:)=-9999._JPRB
       ENDIF
 
     ELSE
@@ -742,6 +659,20 @@ IF(LLINTERPSL)THEN
         ELSE
           ! put an absurd value in this array which should not be used in this case.
           RSLDW(:,:,:)=-9999._JPRB 
+        ENDIF
+        IF (L3DTURB) THEN
+          R3DTW(1,1,JGL)=1.0_JPRB-1.0_JPRB*ZD4/ZD1
+          R3DTW(1,2,JGL)=1.0_JPRB*ZD4/ZD5
+          R3DTW(1,3,JGL)=0.0_JPRB
+          R3DTW(2,1,JGL)=1.0_JPRB*ZD4/ZD2
+          R3DTW(2,2,JGL)=1.0_JPRB-1.0_JPRB*ZD4/ZD6
+          R3DTW(2,3,JGL)=0.0_JPRB
+          R3DTW(3,1,JGL)=0.0_JPRB
+          R3DTW(3,2,JGL)=1.0_JPRB*(ZD4*ZD4)/(ZD5*ZD6)
+          R3DTW(3,3,JGL)=1.0_JPRB
+        ELSE
+          ! put an absurd value in this array which should not be used in this case.
+          R3DTW(:,:,:)=-9999._JPRB 
         ENDIF
 
       ENDIF

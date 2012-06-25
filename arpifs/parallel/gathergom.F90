@@ -33,13 +33,10 @@ SUBROUTINE GATHERGOM(KSUR,KCON,KTOV,KSCA,&
 
 !**   MODIFICATIONS
 !     -------------
-!     E.Andersson 980818 : Introduce CLW
-!     D.Dent      00-09-01:  MPE to MPL conversion
 !     A.Dethof    18-May-05  Add GRG
 !     R.Engelen   07-Jul-05  Add GHG
 !     A.Benedetti 30-Aug-05  Add AERO
 !     H.Hersbach  12-Feb-10  Add Neutral wind for SCAT
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

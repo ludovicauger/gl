@@ -43,14 +43,12 @@ SUBROUTINE GPRH(LDWMORH,KPROMA,KSTART,KPROF,KFLEV,&
 
 !     AUTHOR.
 !     -------
-!        MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      ORIGINAL : 88-02-04
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 88-02-04
-!     Per Unden : 1997-04-29  Use Tetens formula with new coefficients
-!     E. Andersson  99-08-17  and Pedro, WMO consider water phase only.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

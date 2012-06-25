@@ -13,12 +13,6 @@ SUBROUTINE CUDLFSNTL &
 !          CUMULUS DOWNDRAFTS AND SPECIFIES T,Q,U AND V VALUES
 !          (Tangent linear)
 
-!          J.F. MAHFOUF      E.C.M.W.F.    05/12/96
-
-!          Adapted from
-
-!          M.TIEDTKE         E.C.M.W.F.    12/86 MODIF. 12/89
-
 !          PURPOSE.
 !          --------
 !          TO PRODUCE LFS-VALUES FOR CUMULUS DOWNDRAFTS
@@ -90,13 +84,14 @@ SUBROUTINE CUDLFSNTL &
 !          ---------
 !          *CUADJTQTL* FOR CALCULATING WET BULB T AND Q AT LFS
 
-!          MODIFICATIONS
-!          -------------
-!             92-09-21 : Update to Cy44      J.-J. MORCRETTE
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        P. Lopez      20-Jun-2007 CY32R2 Bug correction in latent heat
-!                                         when LPHYLIN=T.
+!     AUTHOR.
+!     -------
+!      J.F. MAHFOUF      E.C.M.W.F.    05/12/96
 
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P. Lopez      20-Jun-2007 CY32R2 Bug correction in latent heat when LPHYLIN=T.
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

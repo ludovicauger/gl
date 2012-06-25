@@ -51,7 +51,6 @@ SUBROUTINE FPCICA(KST,KEND,KPROMA,KLEV,KCAPETYPE,PTCLS,PRPCLS,PRHCLS,PT,PRP,&
 !    - CAPE for the most unstable parcel
 !            CAPEs are calculated for the parcels released from
 !            all model levels where p > GCAPEPSD*ps.
-!            The highest value of CAPE is taken.
 !    - CAPE for the CLS parcel 
 
 ! AUTEUR/AUTHOR:   2001-03, N. PRISTOV
@@ -67,7 +66,8 @@ SUBROUTINE FPCICA(KST,KEND,KPROMA,KLEV,KCAPETYPE,PTCLS,PRPCLS,PRHCLS,PT,PRP,&
 !                  !! (KCAPETYPE=4) is equivalent to KCAPETYPE=3
 !                      : see "endpos" or "phymfpos" => use of 
 !                      KCAPETYPE=5 !!
-!   2010-03-09, J.M. Piriou: change definition of GCAPEPSD.          
+!   2010-03-09, J.M. Piriou: change definition of GCAPEPSD.    
+!        P.Marguinaud  10-Aug-2010 Run without SURFEX
 ! --------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -79,6 +79,7 @@ USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,&
  & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
  & RGAMS    ,RALPD    ,RBETD    ,RGAMD  
 USE YOMCAPE  , ONLY : GCAPEPSD
+USE YOMARPHY, ONLY : KSURFEXCTL, KSURFEXCTLMAX
 
 IMPLICIT NONE
 
@@ -87,7 +88,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCAPETYPE 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTCLS(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN), TARGET    :: PTCLS(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPCLS(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRHCLS(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA,KLEV) 
@@ -115,6 +116,7 @@ INTEGER(KIND=JPIM) :: IMX (KPROMA)
 REAL   (KIND=JPRB) :: ZIND2(KPROMA)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB), POINTER :: PP(:)
 
 #include "fpcincape.intfb.h"
 !---------
@@ -132,6 +134,15 @@ ZCAPE(KST:KEND,1:KLEV)=0.0_JPRB
 ZCIN (KST:KEND,1:KLEV)=0.0_JPRB
 Z2CAPE(KST:KEND)=0.0_JPRB
 Z2CIN (KST:KEND)=0.0_JPRB
+
+IF (KSURFEXCTL < KSURFEXCTLMAX) THEN
+
+  PP => PTCLS
+  WHERE (PP <= 0._JPRB)
+    PP = 200._JPRB
+  ENDWHERE
+
+ENDIF
 
 !========================
  IF (KCAPETYPE == 1) THEN

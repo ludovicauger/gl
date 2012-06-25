@@ -1,7 +1,5 @@
 !     #######################
       MODULE MODI_GET_FRAC_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
       SUBROUTINE GET_FRAC_n(HPROGRAM,KI,PSEA,PWATER,PNATURE,PTOWN)
@@ -20,8 +18,6 @@ END MODULE MODI_GET_FRAC_n
 !
 !     ########################################
       SUBROUTINE GET_FRAC_n(HPROGRAM,KI,PSEA,PWATER,PNATURE,PTOWN)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################
 !
 !!****  *GET_FRAC_n* - routine to get some surface fields
@@ -59,6 +55,9 @@ USE MODI_GET_LUOUT
 !
 USE MODD_SURF_ATM_n,     ONLY : XSEA, XWATER, XNATURE, XTOWN
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -76,10 +75,10 @@ REAL, DIMENSION(KI),  INTENT(OUT)           :: PTOWN   ! town   fraction
 !              -------------------------------
 !
 INTEGER :: ILUOUT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GET_FRAC_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_GET_FRAC_N:GET_FRAC_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -94,8 +93,8 @@ ELSE
   PWATER  = XWATER
   PTOWN   = XTOWN
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_GET_FRAC_N:GET_FRAC_N',1,ZHOOK_HANDLE)
 !
 !==============================================================================
 !
-IF (LHOOK) CALL DR_HOOK('GET_FRAC_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_FRAC_n

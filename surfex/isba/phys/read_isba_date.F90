@@ -1,11 +1,9 @@
 !     #############################
       MODULE MODI_READ_ISBA_DATE
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE READ_ISBA_DATE(HPROGRAM,HINIT,KLUOUT,HATMFILE,HATMFILETYPE,&
-                                KYEAR,KMONTH,KDAY,PTIME,TPTIME)
+                                 KYEAR,KMONTH,KDAY,PTIME,TPTIME) 
 !
 USE MODD_TYPE_DATE_SURF
 !
@@ -27,9 +25,7 @@ END MODULE MODI_READ_ISBA_DATE
 !
 !     #######################################################
       SUBROUTINE READ_ISBA_DATE(HPROGRAM,HINIT,KLUOUT,HATMFILE,HATMFILETYPE,&
-                                KYEAR,KMONTH,KDAY,PTIME,TPTIME)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                 KYEAR,KMONTH,KDAY,PTIME,TPTIME) 
 !     #######################################################
 !
 !!****  *READ_ISBA_DATE* - routine to initialise de date TPTIME of MODD_SURF_ATM
@@ -73,6 +69,9 @@ USE MODI_READ_PRE_SURFA_DAT_CONF
 USE MODI_READ_PREP_ISBA_CONF
 USE MODI_READ_PREP_FILE_DATE
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -100,19 +99,15 @@ CHARACTER(LEN=28)              :: YFILE       ! file name
 CHARACTER(LEN=6)               :: YFILETYPE   ! file type
 !
 LOGICAL                        :: GUNIF       ! flag for prescribed uniform field
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_ISBA_DATE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_ISBA_DATE:READ_ISBA_DATE',0,ZHOOK_HANDLE)
 YFILE     = '                         '
 YFILETYPE = '      '
 !
 !-------------------------------------------------------------------------------
-!
-!* default
-!---------
-CALL DEFAULT_PREP_ISBA
 !
 !* look for a date in the namelist NAM_PREP_ISBA or NAM_PREP_SURF_ATM
 !--------------------------------------------------------------------
@@ -120,7 +115,7 @@ CALL DEFAULT_PREP_ISBA
 CALL READ_PREP_ISBA_DATE_CONF(HPROGRAM,KLUOUT,TPTIME)
 !
 IF (TPTIME%TDATE%YEAR==XUNDEF.OR.TPTIME%TDATE%MONTH==XUNDEF &
-    .OR.TPTIME%TDATE%DAY==XUNDEF.OR.TPTIME%TIME==XUNDEF) THEN
+     .OR.TPTIME%TDATE%DAY==XUNDEF.OR.TPTIME%TIME==XUNDEF) THEN 
   CALL READ_PRE_SURFA_DAT_CONF(HPROGRAM,KLUOUT,TPTIME)
 END IF
 !
@@ -128,12 +123,12 @@ END IF
 !  ---------------
 !
 IF (TPTIME%TDATE%YEAR==XUNDEF.OR.TPTIME%TDATE%MONTH==XUNDEF &
-    .OR.TPTIME%TDATE%DAY==XUNDEF.OR.TPTIME%TIME==XUNDEF) THEN
+     .OR.TPTIME%TDATE%DAY==XUNDEF.OR.TPTIME%TIME==XUNDEF) THEN 
   !
   CALL READ_PREP_ISBA_CONF(HPROGRAM,'DATE   ',YFILE,YFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,GUNIF)
   !
   IF (LEN_TRIM(YFILETYPE)/=0) &
-  CALL READ_PREP_FILE_DATE(HPROGRAM,YFILE,YFILETYPE,TPTIME,KLUOUT)
+   CALL READ_PREP_FILE_DATE(HPROGRAM,YFILE,YFILETYPE,TPTIME,KLUOUT) 
   !
 END IF
 !
@@ -141,7 +136,7 @@ END IF
 !------------------------------------------------------------------
 !
 IF (LEN_TRIM(YFILE)==0 .AND. (TPTIME%TDATE%YEAR==XUNDEF.OR.TPTIME%TDATE%MONTH==XUNDEF &
-                             .OR.TPTIME%TDATE%DAY==XUNDEF.OR.TPTIME%TIME==XUNDEF)) THEN
+                              .OR.TPTIME%TDATE%DAY==XUNDEF.OR.TPTIME%TIME==XUNDEF)) THEN 
 !
   IF (KYEAR /= XUNDEF .AND. KMONTH /= XUNDEF .AND. KDAY /= XUNDEF .AND. PTIME /= XUNDEF) THEN
     TPTIME%TDATE%YEAR = KYEAR
@@ -178,11 +173,11 @@ IF (KYEAR /= XUNDEF .AND. KMONTH /= XUNDEF .AND. KDAY /= XUNDEF .AND. PTIME /= X
     WRITE(UNIT=KLUOUT, FMT=*)'SAME ATMOSPHERIC AND SURFACE DATES'
     WRITE(UNIT=KLUOUT, FMT=*)'DATE in READ_ISBA_DATE'
     WRITE(UNIT=KLUOUT, FMT='(" YEAR=",I4," MONTH=",I4," DAY=",I4)') &
-                                      KYEAR,KMONTH,KDAY
+                                       KYEAR,KMONTH,KDAY 
     WRITE(UNIT=KLUOUT, FMT='(" TIME=",E13.6)') PTIME
   ENDIF
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_READ_ISBA_DATE:READ_ISBA_DATE',1,ZHOOK_HANDLE)
 !------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_ISBA_DATE',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_ISBA_DATE

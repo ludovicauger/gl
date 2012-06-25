@@ -1,7 +1,5 @@
 !     #############################
       MODULE MODI_WRITESURF_SEAFLUX_CONF_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE WRITESURF_SEAFLUX_CONF_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_WRITESURF_SEAFLUX_CONF_n
 !
 !     ######################################################
       SUBROUTINE WRITESURF_SEAFLUX_CONF_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################################
 !
 !!****  *WRITESURF_SEAFLUX_CONF* - routine to read the configuration for SEAFLUX
@@ -55,6 +51,9 @@ USE MODN_SLT
 !
 USE MODI_GET_DEFAULT_NAM_n
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -67,17 +66,15 @@ CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM ! program calling SEAFLUX
 !              -------------------------------
 !
 INTEGER :: ILUDES
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITESURF_SEAFLUX_CONF_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_SEAFLUX_CONF_N:WRITESURF_SEAFLUX_CONF_N',0,ZHOOK_HANDLE)
 CALL GET_DEFAULT_NAM_n(HPROGRAM,'WRITE',ILUDES)
 !
-IF (ILUDES==0)  THEN 
-  IF (LHOOK) CALL DR_HOOK('WRITESURF_SEAFLUX_CONF_N',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (ILUDES==0 .AND. LHOOK) CALL DR_HOOK('MODI_WRITESURF_SEAFLUX_CONF_N:WRITESURF_SEAFLUX_CONF_N',1,ZHOOK_HANDLE)
+IF (ILUDES==0) RETURN
 !
 !-------------------------------------------------------------------------------
 !
@@ -87,10 +84,10 @@ CALL INIT_NAM_CH_SEAFLUXn
 WRITE(UNIT=ILUDES,NML=NAM_SEAFLUXn)
 WRITE(UNIT=ILUDES,NML=NAM_CH_SEAFLUXn)
 WRITE(UNIT=ILUDES,NML=NAM_SURF_SLT)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_SEAFLUX_CONF_N:WRITESURF_SEAFLUX_CONF_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITESURF_SEAFLUX_CONF_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_SEAFLUX_CONF_n
 
 

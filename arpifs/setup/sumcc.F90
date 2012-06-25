@@ -27,7 +27,7 @@ USE YOM_YGFL , ONLY : NACTAERO
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *SUMCC(KULOUT)*
+!        *CALL* *SUMCC(...)*
 
 !     EXPLICIT ARGUMENTS :  KULOUT
 !     --------------------
@@ -46,35 +46,22 @@ USE YOM_YGFL , ONLY : NACTAERO
 
 !     AUTHOR.
 !     -------
-!        Michel Deque *CNRM*
+!      Michel Deque *CNRM*
+!      ORIGINAL : 92-09-15
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 92-09-15
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!        Modified by M. Deque     : 94-08-29 adds LMCC19 for aerosols
-!        Modified by M. Deque     : 95-01-02 adds LMCC20 for soil moisture
-!        Modified by M.Hamrud     : 95-02-14 removed read of namdyn,
-!                                   routine now called after SUDYN
-!        Modified by T. Stockdale : 95-08-24 adds LMCC04 for IFS coupling
-!        Modified by D. Giard     : 97-03-13 New 923 -> LN923, N923; LMCC13M
-!        Modified by P. Viterbo   : 97-10-07 New version of upcliedm
-!                                       NCLIM,NCLIGC,NDIFC,NJDCR,NP1,NP2
-!                                       and allocate of array CLIMR
-!        Modified by T. Stockdale : 98-07-16 New updcliedm for OASIS coupling
-!        Modified by S. Kertesz   : 99-12-16 N923=7 allowed
-!        Modified by D. Giard     : 00-09-12 cleaning of old 923
-!        Modified by M.Hamrud     : 04-10-01 CY28 Cleaning
-!        Modified by D. Giard     : 04-09-15 new 923 configurations allowed
-!        Modified by A.Alias      : GMEGEC/EAC list of modifications
-!                    JPh. Piedelievre : coupled model in distributed memory mode.
-!                                       coupled model in UPDCPL mode (LMCC05,NFRCPL)
-!        JJMorcrette, 20060605 MODIS albedo
-!        JJMorcrette, 20061026 DU, BC, OM, SU, VOL, SOA climatological fields
-!        S. Boussetta/G.Balsamo      May 2009   (Add switch for variable LAI: LELAIV)
-!        A.Alias    ,20091014 new keys LCURR and LGELAT added
-!                             MPI1 + ocean currents (J-F. Gueremy)
-!                             Print of NOACOMM added (E.Maisonnave)
+!      Modified by M.Hamrud     : 04-10-01 CY28 Cleaning
+!      Modified by D. Giard     : 04-09-15 new 923 configurations allowed
+!      Modified by A.Alias      : GMEGEC/EAC list of modifications
+!      JPh. Piedelievre : coupled model in distributed memory mode.
+!                                 coupled model in UPDCPL mode (LMCC05,NFRCPL)
+!      JJMorcrette, 20060605 MODIS albedo
+!      JJMorcrette, 20061026 DU, BC, OM, SU, VOL, SOA climatological fields
+!      S. Boussetta/G.Balsamo      May 2009   (Add switch for variable LAI: LELAIV)
+!      A.Alias    ,20091014 new keys LCURR and LGELAT added
+!                           MPI1 + ocean currents (J-F. Gueremy)
+!                           Print of NOACOMM added (E.Maisonnave)
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE

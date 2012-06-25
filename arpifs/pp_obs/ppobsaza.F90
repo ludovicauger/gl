@@ -7,8 +7,6 @@ SUBROUTINE PPOBSAZA(KDLEN,KLEN,KDCOUNT,CDPAR,KOBSTYPE,KCOUNT,PZO,&
 
 !**** PPOBSAZA - POST-PROCESSING - ADJOINT
 
-!     D. VASILJEVIC          ECMWF           91-01-03
-
 !     PURPOSE
 !     -------
 
@@ -18,11 +16,8 @@ SUBROUTINE PPOBSAZA(KDLEN,KLEN,KDCOUNT,CDPAR,KOBSTYPE,KCOUNT,PZO,&
 !**   INTERFACE
 !     ---------
 
-!        CALL PPOBSAZA(KDLEN,KLEN,KDCOUNT,CDPAR,KOBSTYPE,KCOUNT,PZO,
-!    C                 POROG,KSLCT,LDEXTLI,
-!    O                 PXZ,PXZD,PGEOPH,PGEOPF,
-!    I                 KDPP,PXPP,
-!    R                 PXZ5,PXZD5,PGEOPH5,PGEOPF5)
+!        CALL PPOBSAZA(...)
+
 !     WHERE KDLEN   : FIRST DIMENSION (OBSERVATIONS)
 !           KLEN    : ACTUAL NUMBER OF OBSERVATIONS
 !           CDPAR   : PARAMETER FOR POST-PROCESSING
@@ -62,12 +57,12 @@ SUBROUTINE PPOBSAZA(KDLEN,KLEN,KDCOUNT,CDPAR,KOBSTYPE,KCOUNT,PZO,&
 !        PPZHLEV - FIND HEIGHT LEVEL UNDER SPECIFIED HEIGHTS
 !        PPPSAD  - Ps POST-PROCESSING
 
-!**   MODIFICATIONS
-!     -------------
-!     L. Isaksen  96-02-20 : NFLEV --> NFLEVG
-!     E.Andersson 97-11-14 : GOM-variables more flexible
-!     E.Andersson 98-06-11 : Pass dimension as argument
+!     AUTHOR.
+!     -------
+!      D. VASILJEVIC          ECMWF           91-01-03
 
+!     MODIFICATIONS.
+!     --------------
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

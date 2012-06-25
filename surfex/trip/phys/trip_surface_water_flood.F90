@@ -1,27 +1,27 @@
 !######
 MODULE MODI_TRIP_SURFACE_WATER_FLOOD
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################
 !
 !
 INTERFACE
 !
 !
-      SUBROUTINE TRIP_SURFACE_WATER_FLOOD (PTSTEP,KGRCN,KSEQ,KNEXTX,KNEXTY,KSEQMAX,&
-                                           PLEN,PFLOOD_LEN,PSLOPEBED,PWIDTH,PN,    &
-                                           PN_FLOOD,PHC,PHFLOOD,PRUNOFF,PSURF_STO, &
-                                           PSURF_STO2,PGOUT,PSOURCE,PFLOOD_STO,    &
-                                           PFLOOD_STO2,PSOUT,PVEL,PHS,PFFLOOD,     &
-                                           PAREA,PQFR,PQRF,PVFIN,PVFOUT,PMEX,      &
-                                           PMDEF,PHSF,PSIN,                        &
-                                           PSSTO_ALL,PSSTO2_ALL,PSIN_ALL,PDRUN_ALL,&
-                                           PSOUT_ALL,PVEL_ALL,PFSTO_ALL,PFSTO2_ALL,&       
-                                           PSOURCE_ALL,PFIN_ALL,PFOUT_ALL,PWFLOOD, &
-                                           PSFLOOD_ALL,PHS_ALL,PTAB_F,PTAB_H,PTAB_VF   )
+      SUBROUTINE TRIP_SURFACE_WATER_FLOOD (KLUOUT,PTSTEP,KGRCN,KSEQ,KNEXTX,KNEXTY,   &
+                                            KSEQMAX,PLEN,PFLOOD_LEN,PSLOPEBED,        &
+                                            PWIDTH,PN,PN_FLOOD,PHC,PHFLOOD,PRUNOFF,   &
+                                            PSURF_STO,PSURF_STO2,PGOUT,PSOURCE,       &
+                                            PFLOOD_STO,PFLOOD_STO2,PSOUT,PVEL,PHS,    &
+                                            PFFLOOD,PAREA,PQFR,PQRF,PVFIN,PVFOUT,     &
+                                            PHSF,PSIN,                                &
+                                            PSSTO_ALL,PSSTO2_ALL,PSIN_ALL,PDRUN_ALL,  &
+                                            PSOUT_ALL,PVEL_ALL,PFSTO_ALL,PFSTO2_ALL,  &
+                                            PSOURCE_ALL,PFIN_ALL,PFOUT_ALL,PWFLOOD,   &
+                                            PSFLOOD_ALL,PHS_ALL,PTAB_F,PTAB_H,PTAB_VF ) 
 !
 !
 !*      0.1    declarations of arguments
+!
+INTEGER, INTENT(IN)                  :: KLUOUT
 !
 REAL, INTENT(IN)                     :: PTSTEP ! Trip timestep
 !
@@ -69,14 +69,12 @@ REAL,DIMENSION(:,:), INTENT(OUT)     :: PQRF  ! River flow to floodplain [kg/s]
 !
 REAL,DIMENSION(:,:), INTENT(OUT)     :: PVFIN ! River flow to flood velocity [m/s]
 REAL,DIMENSION(:,:), INTENT(OUT)     :: PVFOUT! Flood flow to river velocity [m/s]
-REAL,DIMENSION(:,:), INTENT(OUT)     :: PMEX  ! River mass excess [kg]
-REAL,DIMENSION(:,:), INTENT(OUT)     :: PMDEF ! River mass deficit [kg]
 REAL,DIMENSION(:,:), INTENT(OUT)     :: PHSF  ! River-Floodplain depth comparison [m] during dt
 !
 REAL,                 INTENT(OUT)    :: PSSTO_ALL,PSSTO2_ALL,PSIN_ALL,    &
-                                        PDRUN_ALL,PSOUT_ALL,PVEL_ALL,     &
-                                        PFSTO_ALL,PFSTO2_ALL,PSOURCE_ALL, &
-                                        PFIN_ALL,PFOUT_ALL,PSFLOOD_ALL,PHS_ALL
+                                         PDRUN_ALL,PSOUT_ALL,PVEL_ALL,     &
+                                         PFSTO_ALL,PFSTO2_ALL,PSOURCE_ALL, &
+                                         PFIN_ALL,PFOUT_ALL,PSFLOOD_ALL,PHS_ALL 
 !                                       Final budget variable
 !
 END SUBROUTINE TRIP_SURFACE_WATER_FLOOD
@@ -87,19 +85,17 @@ END INTERFACE
 !
 END MODULE MODI_TRIP_SURFACE_WATER_FLOOD
 !     ######spl
-      SUBROUTINE TRIP_SURFACE_WATER_FLOOD (PTSTEP,KGRCN,KSEQ,KNEXTX,KNEXTY,KSEQMAX,&
-                                           PLEN,PFLOOD_LEN,PSLOPEBED,PWIDTH,PN,    &
-                                           PN_FLOOD,PHC,PHFLOOD,PRUNOFF,PSURF_STO, &
-                                           PSURF_STO2,PGOUT,PSOURCE,PFLOOD_STO,    &
-                                           PFLOOD_STO2,PSOUT,PVEL,PHS,PFFLOOD,     &
-                                           PAREA,PQFR,PQRF,PVFIN,PVFOUT,PMEX,      &
-                                           PMDEF,PHSF,PSIN,                        &
-                                           PSSTO_ALL,PSSTO2_ALL,PSIN_ALL,PDRUN_ALL,&
-                                           PSOUT_ALL,PVEL_ALL,PFSTO_ALL,PFSTO2_ALL,&       
-                                           PSOURCE_ALL,PFIN_ALL,PFOUT_ALL,PWFLOOD, &
-                                           PSFLOOD_ALL,PHS_ALL,PTAB_F,PTAB_H,PTAB_VF   )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      SUBROUTINE TRIP_SURFACE_WATER_FLOOD (KLUOUT,PTSTEP,KGRCN,KSEQ,KNEXTX,KNEXTY,   &
+                                            KSEQMAX,PLEN,PFLOOD_LEN,PSLOPEBED,        &
+                                            PWIDTH,PN,PN_FLOOD,PHC,PHFLOOD,PRUNOFF,   &
+                                            PSURF_STO,PSURF_STO2,PGOUT,PSOURCE,       &
+                                            PFLOOD_STO,PFLOOD_STO2,PSOUT,PVEL,PHS,    &
+                                            PFFLOOD,PAREA,PQFR,PQRF,PVFIN,PVFOUT,     &
+                                            PHSF,PSIN,                                &
+                                            PSSTO_ALL,PSSTO2_ALL,PSIN_ALL,PDRUN_ALL,  &
+                                            PSOUT_ALL,PVEL_ALL,PFSTO_ALL,PFSTO2_ALL,  &
+                                            PSOURCE_ALL,PFIN_ALL,PFOUT_ALL,PWFLOOD,   &
+                                            PSFLOOD_ALL,PHS_ALL,PTAB_F,PTAB_H,PTAB_VF ) 
 !     ################################################################
 !
 !!****  *TRIP_SURFACE_WATER_FLOOD*  
@@ -149,15 +145,21 @@ END MODULE MODI_TRIP_SURFACE_WATER_FLOOD
 !*       0.     DECLARATIONS
 !               ------------
 !
-USE MODD_TRIP_PAR, ONLY : XRHOLW_T
+USE MODD_TRIP_PAR,    ONLY : XRHOLW_T
+USE MODD_TRIP_GRID_n, ONLY : XGRID_TRIP
 !
 USE MODE_TRIP_FUNCTION
 !
 USE MODI_FLOOD_UPDATE
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
+!
+INTEGER, INTENT(IN)                  :: KLUOUT
 !
 REAL, INTENT(IN)                     :: PTSTEP ! Trip timestep value (10800s)
 !
@@ -205,40 +207,44 @@ REAL,DIMENSION(:,:), INTENT(OUT)     :: PQRF  ! River flow to floodplain
 !
 REAL,DIMENSION(:,:), INTENT(OUT)     :: PVFIN ! River flow to flood velocity [m/s]
 REAL,DIMENSION(:,:), INTENT(OUT)     :: PVFOUT! Flood flow to river velocity [m/s]
-REAL,DIMENSION(:,:), INTENT(OUT)     :: PMEX  ! River mass excess [kg]
-REAL,DIMENSION(:,:), INTENT(OUT)     :: PMDEF ! River mass deficit [kg]
 REAL,DIMENSION(:,:), INTENT(OUT)     :: PHSF  ! River-Floodplain depth comparison [m] during dt
 !
 REAL,                 INTENT(OUT)    :: PSSTO_ALL,PSSTO2_ALL,PSIN_ALL,    &
-                                        PDRUN_ALL,PSOUT_ALL,PVEL_ALL,     &
-                                        PFSTO_ALL,PFSTO2_ALL,PSOURCE_ALL, &
-                                        PFIN_ALL,PFOUT_ALL,PSFLOOD_ALL,PHS_ALL
+                                         PDRUN_ALL,PSOUT_ALL,PVEL_ALL,     &
+                                         PFSTO_ALL,PFSTO2_ALL,PSOURCE_ALL, &
+                                         PFIN_ALL,PFOUT_ALL,PSFLOOD_ALL,PHS_ALL 
 !                                       Final budget variable
 !
 !*      0.2    declarations of local variables
 !
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZQIN
+REAL, DIMENSION(:),   ALLOCATABLE :: ZLON
+REAL, DIMENSION(:),   ALLOCATABLE :: ZLAT
 !
 !
 INTEGER :: ILON, ILAT, I, J, ISEQ
 !
 REAL    :: ZVELCOEF,ZQOUT,ZAREA,ZTSTEP,ZSTOMAX,ZDELTA,&
-           ZFLOOD_STO,ZRECUP,ZFOUT,ZHF,ZWF,ZLF,ZFF
+            ZFLOOD_STO,ZRECUP,ZFOUT,ZHF,ZWF,ZLF,ZFF 
 !
 REAL    :: ZS1,ZS2,ZS3
 REAL    :: ZF1,ZF2,ZF3
 REAL    :: ZK1,ZK2,ZK3,ZK4
 REAL    :: ZQ1,ZQ2,ZQ3,ZQ4
-!
-!-------------------------------------------------------------------------------
-!-------------------------------------------------------------------------------
-!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('TRIP_SURFACE_WATER_FLOOD',0,ZHOOK_HANDLE)
+!
+!-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
+!
+IF (LHOOK) CALL DR_HOOK('MODI_TRIP_SURFACE_WATER_FLOOD:TRIP_SURFACE_WATER_FLOOD',0,ZHOOK_HANDLE)
 ILON = SIZE(PLEN,1)
 ILAT = SIZE(PLEN,2)
 !
 ALLOCATE(ZQIN(ILON,ILAT))
+ALLOCATE(ZLON(ILON))
+ALLOCATE(ZLAT(ILAT))
+!
+CALL GET_LONLAT_TRIP(ILON,ILAT,ZLON,ZLAT)
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
@@ -252,9 +258,7 @@ PFLOOD_STO2(:,:) = 0.0
 !
 PVFIN      (:,:) = 0.0
 PVFOUT     (:,:) = 0.0
-PMEX       (:,:) = 0.0
-PMDEF      (:,:) = 0.0
-PHSF        (:,:) = 0.0
+PHSF       (:,:) = 0.0
 !
 ZQIN  (:,:) = 0.0
 !
@@ -291,7 +295,13 @@ DO ISEQ=1,KSEQMAX
            IF(PLEN(I,J)>0.0)THEN
 ! 
              PSIN(I,J)=ZQIN(I,J)
-!             
+!  
+             IF(PN(I,J)>0.0)THEN
+               ZVELCOEF=SQRT(PSLOPEBED(I,J))/PN(I,J)
+             ELSE
+               ZVELCOEF=0.0
+             ENDIF
+!
 !            ------------------------------------------------------------------
 !            Update the floodplain storage due to source (Precip inter - LEf - Infil)
              ZFLOOD_STO=PFLOOD_STO(I,J)+PTSTEP*PSOURCE(I,J)
@@ -309,52 +319,61 @@ DO ISEQ=1,KSEQMAX
 !            Runge Kutta 4            
 !            ------------------------------------------------------------------
 !
-             ZVELCOEF = SQRT(PSLOPEBED(I,J))/(PN(I,J)*PLEN(I,J))
-!             
 !            1-----------------------------------------------------------------
              ZTSTEP=PTSTEP/2.0
 !
              ZQ1=FUNCFLOOD(PSURF_STO(I,J),ZFLOOD_STO,ZHF,ZLF,ZWF,PHC(I,J),PN_FLOOD(I,J),PWIDTH(I,J),PLEN(I,J),ZDELTA)
-             ZK1=FUNCVEL(ZVELCOEF,PLEN(I,J),PWIDTH(I,J),PSURF_STO(I,J),PSIN(I,J))-ZQ1
+             ZK1=FUNCVEL(ZVELCOEF,PLEN(I,J),PWIDTH(I,J),PSURF_STO(I,J),PSIN(I,J))
 !             
              ZF1=ZFLOOD_STO    +ZTSTEP*ZQ1
-             ZS1=PSURF_STO(I,J)+ZTSTEP*ZK1
+             ZS1=PSURF_STO(I,J)+ZTSTEP*(ZK1-ZQ1)
 !
              CALL FLOOD_UPDATE(PTAB_F(I,J,:),PTAB_H(I,J,:),PTAB_VF(I,J,:),PAREA(I,J),ZF1,ZHF,ZFF,ZLF,ZWF)
 !
 !            2-----------------------------------------------------------------
              ZTSTEP=PTSTEP/2.0
-!             
+! 
              ZQ2=FUNCFLOOD(ZS1,ZF1,ZHF,ZLF,ZWF,PHC(I,J),PN_FLOOD(I,J),PWIDTH(I,J),PLEN(I,J),ZDELTA)
-             ZK2=FUNCVEL(ZVELCOEF,PLEN(I,J),PWIDTH(I,J),ZS1,PSIN(I,J))-ZQ2
+             ZK2=FUNCVEL(ZVELCOEF,PLEN(I,J),PWIDTH(I,J),ZS1,PSIN(I,J))
 !             
              ZF2=ZFLOOD_STO    +ZTSTEP*ZQ2
-             ZS2=PSURF_STO(I,J)+ZTSTEP*ZK2
+             ZS2=PSURF_STO(I,J)+ZTSTEP*(ZK2-ZQ2)
 !
              CALL FLOOD_UPDATE(PTAB_F(I,J,:),PTAB_H(I,J,:),PTAB_VF(I,J,:),PAREA(I,J),ZF2,ZHF,ZFF,ZLF,ZWF)
 !
 !            3-----------------------------------------------------------------
              ZTSTEP=PTSTEP
-!                
+!   
              ZQ3=FUNCFLOOD(ZS2,ZF2,ZHF,ZLF,ZWF,PHC(I,J),PN_FLOOD(I,J),PWIDTH(I,J),PLEN(I,J),ZDELTA)
-             ZK3=FUNCVEL(ZVELCOEF,PLEN(I,J),PWIDTH(I,J),ZS2,PSIN(I,J))-ZQ3
-!             
+             ZK3=FUNCVEL(ZVELCOEF,PLEN(I,J),PWIDTH(I,J),ZS2,PSIN(I,J))
+!
              ZF3=ZFLOOD_STO    +ZTSTEP*ZQ3
-             ZS3=PSURF_STO(I,J)+ZTSTEP*ZK3
+             ZS3=PSURF_STO(I,J)+ZTSTEP*(ZK3-ZQ3)
 !
              CALL FLOOD_UPDATE(PTAB_F(I,J,:),PTAB_H(I,J,:),PTAB_VF(I,J,:),PAREA(I,J),ZF3,ZHF,ZFF,ZLF,ZWF)
 !
 !            4-----------------------------------------------------------------
 !
              ZQ4=FUNCFLOOD(ZS3,ZF3,ZHF,ZLF,ZWF,PHC(I,J),PN_FLOOD(I,J),PWIDTH(I,J),PLEN(I,J),ZDELTA)
-             ZK4=FUNCVEL(ZVELCOEF,PLEN(I,J),PWIDTH(I,J),ZS3,PSIN(I,J))-ZQ4
+             ZK4=FUNCVEL(ZVELCOEF,PLEN(I,J),PWIDTH(I,J),ZS3,PSIN(I,J))
 !
 !            Final points------------------------------------------------------
              ZTSTEP=PTSTEP/6.0
-!             
+!
              PFLOOD_STO2(I,J)=ZFLOOD_STO    +ZTSTEP*(ZQ1+2.0*ZQ2+2.0*ZQ3+ZQ4)-ZDELTA*ZFLOOD_STO
-             PSURF_STO2 (I,J)=PSURF_STO(I,J)+ZTSTEP*(ZK1+2.0*ZK2+2.0*ZK3+ZK4)+ZDELTA*ZFLOOD_STO
+             PSURF_STO2 (I,J)=PSURF_STO(I,J)+ZTSTEP*(ZK1-ZQ1+2.0*(ZK2-ZQ2)+2.0*(ZK3-ZQ3)+ZK4-ZQ4)+ZDELTA*ZFLOOD_STO
 !             
+!            -------------------------------------------------------------------
+             IF(PSURF_STO2(I,J)<0.0)THEN
+               WRITE(KLUOUT,*)'-------------------------------------------------------'
+               WRITE(KLUOUT,*)'TRIP_SURFACE_WATER_FLOOD : Stream reservoir is negatif '
+               WRITE(KLUOUT,*)'                           after the runge-kutta       '
+               WRITE(KLUOUT,*)'Stream reservoir (kg/m²) :',PFLOOD_STO2(I,J)/PAREA(I,J)
+               WRITE(KLUOUT,*)'Longitude :',ZLON(I),'Latitude :',ZLAT(J)
+               WRITE(KLUOUT,*)'Perhaps TRIP time step too big : ',PTSTEP
+               WRITE(KLUOUT,*)'-------------------------------------------------------'
+               STOP
+             ENDIF
 !            -------------------------------------------------------------------
 !            total flood flux  
              ZFOUT = (ZFLOOD_STO-PFLOOD_STO2(I,J))/PTSTEP
@@ -375,14 +394,10 @@ DO ISEQ=1,KSEQMAX
 !
 !            ------------------------------------------------------------------
 !            river channel height and velocity diagnostic     
-!
-             IF(PSURF_STO2(I,J)>0.0)THEN
-               PVEL(I,J)=PLEN(I,J)*PSOUT(I,J)/PSURF_STO2(I,J)
-             ELSE
-               PVEL(I,J)=0.0
-             ENDIF
-!             
+!            
              PHS(I,J)=PSURF_STO2(I,J)/(XRHOLW_T*PLEN(I,J)*PWIDTH(I,J))
+!             
+             PVEL(I,J)=DIAGVEL(ZVELCOEF,PLEN(I,J),PWIDTH(I,J),PHS(I,J))
 !             
 !            -------------------------------------------------------------------
 !            supress numerical artifacs
@@ -392,34 +407,33 @@ DO ISEQ=1,KSEQMAX
 !
              PSURF_STO2(I,J) =PSURF_STO2(I,J)+ZRECUP
 !             
+!            -------------------------------------------------------------------
+             IF(PSURF_STO2(I,J)<0.0)THEN
+               WRITE(KLUOUT,*)'-------------------------------------------------------'
+               WRITE(KLUOUT,*)'TRIP_SURFACE_WATER_FLOOD : Stream reservoir is negatif '
+               WRITE(KLUOUT,*)'                       when supress numerical artifacs '
+               WRITE(KLUOUT,*)'Stream reservoir (kg/m²) :',PFLOOD_STO2(I,J)/PAREA(I,J)
+               WRITE(KLUOUT,*)'Longitude :',ZLON(I),'Latitude :',ZLAT(J)
+               WRITE(KLUOUT,*)'Perhaps TRIP time step too big : ',PTSTEP
+               WRITE(KLUOUT,*)'-------------------------------------------------------'
+               STOP
+             ENDIF             
 !            ------------------------------------------------------------------
 !            flood diag using flood variables at t and stream variables at t+dt
 !
-             PHSF(I,J)=PHS(I,J)-PHC(I,J)-PHFLOOD(I,J)
-!
-             PQFR(I,J)=MAX(0.0,ZFOUT)
+             PQFR(I,J)=    MAX(0.0,ZFOUT)
              PQRF(I,J)=ABS(MIN(0.0,ZFOUT))
 !             
-             PMEX(I,J)=MAX(0.0,PHSF(I,J))*XRHOLW_T*PWIDTH(I,J)*MAX(1.E-3,PFLOOD_LEN(I,J))
+             IF(PHC(I,J)>0.0)THEN           
+                PHSF(I,J)=PHS(I,J)-PHC(I,J)-PHFLOOD(I,J)
+             ENDIF
+!
+             CALL VELFLOOD(PHS(I,J),PHFLOOD(I,J),PFLOOD_LEN(I,J),PWFLOOD(I,J),PHC(I,J),&
+                            PN_FLOOD(I,J),PWIDTH(I,J),ZDELTA,PVFIN(I,J),PVFOUT(I,J)     ) 
 !             
              IF(PHFLOOD(I,J)>0.0)THEN
-               PMDEF(I,J)=ABS(MIN(0.0,PHSF(I,J)))*XRHOLW_T*PWIDTH(I,J)*MAX(1.E-3,PFLOOD_LEN(I,J))
-               PMDEF(I,J)=ZDELTA*ZFLOOD_STO+(1.0-ZDELTA)*PMDEF(I,J)
-             ELSE
-               PMDEF (I,J)=0.0
-             ENDIF
-!             
-             IF(PMDEF(I,J)>0.0)THEN
-                PVFOUT(I,J)=(PWIDTH(I,J)+PWFLOOD(I,J))*PQFR(I,J)/PMDEF(I,J)
-                PVFOUT(I,J)=ZDELTA/PTSTEP+(1.0-ZDELTA)*PVFOUT(I,J)
-             ELSE
-                PVFOUT(I,J)=0.0
-             ENDIF
-             IF(PMEX(I,J)>0.0)THEN
-                PVFIN (I,J)=(PWIDTH(I,J)+PWFLOOD(I,J))*PQRF(I,J)/PMEX(I,J)
-             ELSE
-                PVFIN (I,J)=0.0
-             ENDIF
+               PVFOUT(I,J)=ZDELTA/PTSTEP+(1.0-ZDELTA)*PVFOUT(I,J)
+             ENDIF            
 !
 !            ------------------------------------------------------------------
 !            Final flood update
@@ -429,12 +443,12 @@ DO ISEQ=1,KSEQMAX
              PFFLOOD   (I,J)=ZFF
              PHFLOOD   (I,J)=ZHF
              PFLOOD_LEN(I,J)=ZLF
-             PWFLOOD   (I,J)=ZWF
+             PWFLOOD   (I,J)=ZWF             
 !
 !            ------------------------------------------------------------------
 !            budget calculation
              PSSTO_ALL  = PSSTO_ALL  + PSURF_STO(I,J)  
-             PSSTO2_ALL = PSSTO2_ALL + PSURF_STO2(I,J) + ZRECUP
+             PSSTO2_ALL = PSSTO2_ALL + PSURF_STO2(I,J) - ZRECUP
              PSIN_ALL   = PSIN_ALL   + ZQIN(I,J)
              PSOUT_ALL  = PSOUT_ALL  + PSOUT(I,J)
              PVEL_ALL   = PVEL_ALL   + PVEL(I,J) * PAREA(I,J)
@@ -443,7 +457,7 @@ DO ISEQ=1,KSEQMAX
              IF(PHC(I,J)>0.0)THEN           
                PSFLOOD_ALL= PSFLOOD_ALL+ ZFOUT   
                PFSTO_ALL  = PFSTO_ALL  + PFLOOD_STO(I,J)
-               PFSTO2_ALL = PFSTO2_ALL + PFLOOD_STO2(I,J)
+               PFSTO2_ALL = PFSTO2_ALL + PFLOOD_STO2(I,J) + ZRECUP
                PFIN_ALL   = PFIN_ALL   + PQRF(I,J)
                PFOUT_ALL  = PFOUT_ALL  + PQFR(I,J)
                PSOURCE_ALL= PSOURCE_ALL+ PSOURCE(I,J)
@@ -463,9 +477,11 @@ ENDDO
 PVEL_ALL = PVEL_ALL / ZAREA
 PHS_ALL = PHS_ALL / ZAREA
 !
+!-------------------------------------------------------------------------------
 DEALLOCATE(ZQIN)
-!
+DEALLOCATE(ZLON)
+DEALLOCATE(ZLAT)
+IF (LHOOK) CALL DR_HOOK('MODI_TRIP_SURFACE_WATER_FLOOD:TRIP_SURFACE_WATER_FLOOD',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('TRIP_SURFACE_WATER_FLOOD',1,ZHOOK_HANDLE)
 END SUBROUTINE TRIP_SURFACE_WATER_FLOOD

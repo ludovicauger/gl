@@ -8,18 +8,17 @@ SUBROUTINE ADD5TO3
 
 !     AUTHOR.
 !     -------
-!        W. HECKLEY  *ECMWF*
+!      W. HECKLEY  *ECMWF*
+!      ORIGINAL : 91-02-20
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 91-02-20
-!        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
-!        Modified 95-12-12 by M.Hamrud  : Array syntax for vect. 
-!        Modified 97-12-01 by E.Holm    : Ozone included
-!        C. Fischer 00-06-20: add mean wind for LAM
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        P.Brousseau   09-May-2007 spectral Jb fields but model state in grid point space
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      P.Brousseau   09-May-2007 spectral Jb fields but model state in grid point space
+!        O.Riviere:  Nov 2010 Sum on SPGFL done only if pointer allocated
+!     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPRB, JPIM
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFD2D,  NFLEVG, NPROMA, NGPBLKS,NS3D
@@ -44,8 +43,6 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGFL5(:,:,:,:)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-
 !     ------------------------------------------------------------------
 
 !*    1.    ADD SP5Ax to SPAx.
@@ -55,8 +52,9 @@ IF (LHOOK) CALL DR_HOOK('ADD5TO3',0,ZHOOK_HANDLE)
 SPVOR(:,:) = SPVOR(:,:) + SP5VOR(:,:)
 SPDIV(:,:) = SPDIV(:,:) + SP5DIV(:,:)
 SPT(:,:)   = SPT(:,:)   + SP5T(:,:)
-SPGFL(:,:,:)   = SPGFL(:,:,:)   + SP5GFL(:,:,:)
-
+IF (YGFL%NUMSPFLDS >0) THEN
+  SPGFL(:,:,:)   = SPGFL(:,:,:)   + SP5GFL(:,:,:)
+ENDIF
 
 ! If humidity Jb field is spectral but model state is in grid point space
 ! Get initial time grid point trajectory and add to delta values

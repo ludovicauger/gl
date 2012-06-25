@@ -19,50 +19,26 @@ SUBROUTINE SUIOS
 !     Method.
 !     -------
 
-!     Externals.      MIOOPEN - open workfile (MIO package)
+!     Externals.
 !     ----------
 
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
-!        Documentaion of the MIO package
 
 !     Author.
 !     -------
-!        Mats Hamrud   *ECMWF*
+!      Mats Hamrud   *ECMWF*
+!      Original : 91-01-28
 
 !     Modifications.
 !     --------------
-!        Original : 91-01-28
-!        Modified : 92-09-30 R. El Khatib (restart on accumulated fluxes)
-!        Modified by R. EL Khatib : 93-04-02 Setup defaults controled by LECMWF
-!        Modified : 93-04-20 jN Thepaut (spectral trajectory file)
-!        Modified : 93-05-25 M.Hamrud (FOU1 and FOU2 now with index)
-!        Modified : 93-06-10 JN Thepaut(eigen values file)
-!        Modified : 93-09-06 R. El Khatib (restart on instantaneous fluxes)
-!        Modified : 93-07-05 M.Hamrud (DDH restart)
-!        Modified : 93-11-18 M.Hamrud (Use only one Fourier file)
-!        Modified : 94-03-03 R. El Khatib (Full-POS inplementation :
-!                            configuration 'P' and I/O on GAUXBUF)
-!        Modified : 94-03-22 J.-N. Thepaut/M.Hamrud (Work file for
-!                   saving additional spectral arrays)
-!        Modified : 94-04-07 M.Hamrud (work file for upper air grid-point)
-!        Modified : 94-10-27 M.Hamrud (restart file for upper air grid-point)
-!        Modified : 95-01-20 M.Fisher (eigenvectors and random vectors)
-!        Modified : 95-09-20 M.Fisher (random vectors setup moved to SUOPH)
-!        Modified : 96-01-26 J.F. Mahfouf (trajectory at t-dt)
-!        Modified : 95-11-20 R. El Khatib (workfiles for safe-keeping gp fields
-!                            before post-processing)
-!        Modified SEPT 1996 by K. YESSAD:
-!          - Spectral transforms for transmission coefficients.
-!        Modified : 97-05-07          (work files for trajectory of physics
-!                                      adjoint)
-!        Modified : 01-06-13 R. El Khatib Restart file name for ISP
-!        Modified : 02-06-10 D.Dent  Restart file name for fields
-!                                    which are not part of the surface workfile
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.Yessad : 04-07-06 Old SUEIOS now in SUIOS.
-!        K. Yessad (Jan 2010): remove useless variables.
+!      Modified : 01-06-13 R. El Khatib Restart file name for ISP
+!      Modified : 02-06-10 D.Dent  Restart file name for fields
+!                                  which are not part of the surface workfile
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.Yessad : 04-07-06 Old SUEIOS now in SUIOS.
+!      K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 

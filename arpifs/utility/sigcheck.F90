@@ -8,7 +8,7 @@ SUBROUTINE SIGCHECK(LDSIGSTOP,LDSIGREST)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SIGCHECK(LDSIGSTOP,LDSIGREST)*
+!        *CALL* *SIGCHECK(...)*
 
 !        Explicit arguments : (output)
 !        --------------------  
@@ -33,14 +33,12 @@ SUBROUTINE SIGCHECK(LDSIGSTOP,LDSIGREST)
 
 !     Author.
 !     -------
-!        David Dent  *ECMWF*
+!      David Dent  *ECMWF*
+!      Original : 96-07-29
 
 !     Modifications.
 !     --------------
-!        Original : 96-07-29
-!        D.Dent     00-09-01 : convert from MPE to MPL
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -63,10 +61,11 @@ INTEGER(KIND=JPIM) ::  IPROC, ITAG, JROC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SIGCHECK',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !         unblock signals
 
-IF (LHOOK) CALL DR_HOOK('SIGCHECK',0,ZHOOK_HANDLE)
 CALL IFSSIGB
 
 !         check for arrival of signals

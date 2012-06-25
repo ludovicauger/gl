@@ -45,23 +45,12 @@ SUBROUTINE PPOBSAC(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KOBSTYPE,KCOUNT,&
 
 !     MODIFIED
 !     --------
-!     L. Isaksen   96-02-20 : NFLEV --> NFLEVG
-!     E. Andersson 97-11-14 : GOM-variables more flexible
-!     E. Andersson 98-06-11 : Pass dimension as argument
-!     V. Lorant    98-08-05 : ZPCLS in ACHMT call
-!     D. Giard     99-03-15 : ACSOLW called instead of ACSOL
-!     D. Puech     99-06-30 : Add KCOUNT and init for NSCATT
-!     F. Bouyssel  98-11-25 : Simplified ro run with PREINTS
-!     P. Moll      99-08-03 : implementation in cy21t1  
-!     P. Moll      99/10/15 : Put Apache and ACHMT in cy22 (for MF)
-!     R. El Khatib 00-08-21 : Turbulent gusts out of ACHMT
-!     F. Taillefer 00/10/20 : Land/sea mask for surface obs rejection
 !     R. El Khatib 01-08-07 : Pruning options
 !     J.M. Piriou / J.F Geleyn  01-08-23 : New definition and use of the thermal mixing length.
 !     M. Bellus  2003-04-24 : Change of arguments in ACHMT calling
 !                             + removing LSOLV and some cleaning
 !     M. Tudor   2003-10-21 : Change args in ACHMT, reintroduce LSOLV
-!        M.Hamrud      01-Jul-2006 Revised surface fields
+!     M.Hamrud      01-Jul-2006 Revised surface fields
 !     A. Alias   2007-10-11 : Change args in ACHMT, PRTI is introduced
 !     C. Payan   2008-11    : Neutral Wind
 !     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
@@ -129,6 +118,7 @@ REAL(KIND=JPRB) :: ZZ0H(KDLEN),                  ZWFC(KDLEN)
 REAL(KIND=JPRB) :: ZGZ0R(KDLEN),                 ZNEIJG(KDLEN)
 REAL(KIND=JPRB) :: ZNEIJV(KDLEN)
 REAL(KIND=JPRB) :: ZNBVNO(KDLEN,0:NFLEVG)       
+REAL(KIND=JPRB) :: ZMRIPP(KDLEN,0:NFLEVG)       
 REAL(KIND=JPRB) :: ZFPLSH(KDLEN,0:NFLEVG),       ZFPLCH(KDLEN,0:NFLEVG)
 REAL(KIND=JPRB) :: ZCD(KDLEN),                   ZCDN(KDLEN)
 REAL(KIND=JPRB) :: ZCDROV(KDLEN),                ZCH(KDLEN)
@@ -245,7 +235,7 @@ CALL ACHMT(1,ILEN,KDLEN,NFLEVG,YSD_VVD%NUMFLDS,&
  & PUF5(1,1),PVF5(1,1),ZFPLSH,ZFPLCH,ZDPHIT,ZDPHIV,PZ05,ZZ0H,ZGZ0R,&
  & ZHV,PSLM5,ZNEIJG,ZNEIJV,PSN5,PTS5,PVEG5,ZWFC,PWS5,ZWSI,&
  & LLDCLS,LLDHMT,&
- & ZNBVNO,ZCD,ZCDN,ZCDROV,ZCH,ZCHROV,ZCPS,ZDQSTS,ZGWDCS,&
+ & ZNBVNO,ZMRIPP,ZCD,ZCDN,ZCDROV,ZCH,ZCHROV,ZCPS,ZDQSTS,ZGWDCS,&
  & ZGZ0,ZGZ0H,ZHQ,ZHU,ZNEIJ,ZQCLS,ZQS,ZQSATS,ZRHCLS,ZRS,ZRTI,&
  & ZSTAB,ZTCLS,ZUCLS,ZVCLS,ZUCLN,ZVCLN,ZPCLS,ZVEG,ZXDROV,ZXHROV,ZURAF,ZVRAF)
 

@@ -1,7 +1,7 @@
 !######
-SUBROUTINE COUPLING_SURF_TRIP_n (HPROGRAM,ORESTART,KYEAR,KMONTH,KTRIP,PTIME,PDURATION)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+SUBROUTINE COUPLING_SURF_TRIP_n (HPROGRAM,KI,KSW,ORESTART,KYEAR,KMONTH,KTRIP, &
+                                  PTIME,PDURATION,PZENITH,PSW_BANDS,PEMIS,     &
+                                  PTSRAD,PDIR_ALB,PSCA_ALB                     ) 
 !###################################################################
 !
 !!****  *COUPLING_SURF_TRIP_n*  
@@ -35,11 +35,17 @@ USE MODI_GET_SURF_SIZE_n
 USE MODI_GET_CONF_ISBA_n
 USE MODI_GET_CONF_TRIP_n
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
 CHARACTER(LEN=6), INTENT(IN)         :: HPROGRAM ! program calling surf. schemes
+INTEGER,          INTENT(IN)         :: KI       ! Surfex grid dimension
+INTEGER,          INTENT(IN)         :: KSW      ! Number of spectral bands
+!
 LOGICAL, INTENT(IN)                  :: ORESTART ! write restart file
 !
 INTEGER, INTENT(IN)                  :: KYEAR    ! current year (UTC)
@@ -49,6 +55,13 @@ INTEGER, INTENT(INOUT)               :: KTRIP    ! number of Trip timestep count
 REAL,    INTENT(IN)                  :: PTIME    ! current time since start of the run (s)
 REAL,    INTENT(IN)                  :: PDURATION! duration of run                     (s)
 !
+REAL,             DIMENSION(KI),  INTENT(IN)  :: PZENITH   ! solar zenithal angle
+REAL,             DIMENSION(KSW), INTENT(IN)  :: PSW_BANDS ! middle wavelength of each band
+REAL,             DIMENSION(KI,KSW),INTENT(OUT) :: PDIR_ALB  ! direct albedo for each band
+REAL,             DIMENSION(KI,KSW),INTENT(OUT) :: PSCA_ALB  ! diffuse albedo for each band
+REAL,             DIMENSION(KI),  INTENT(OUT) :: PEMIS     ! emissivity
+REAL,             DIMENSION(KI),  INTENT(OUT) :: PTSRAD    ! radiative temperature
+!
 !*      0.2    declarations of local variables
 !
 LOGICAL, DIMENSION(:,:), ALLOCATABLE :: LMASK    ! Mask to convert TRIP variables into ISBA variables or the inverse
@@ -56,17 +69,17 @@ LOGICAL, DIMENSION(:,:), ALLOCATABLE :: LMASK    ! Mask to convert TRIP variable
 REAL, DIMENSION(:,:), ALLOCATABLE    :: ZDRAIN   ! Drainage for TRIP      
 REAL, DIMENSION(:,:), ALLOCATABLE    :: ZRUNOFF  ! Runoff for TRIP      
 REAL, DIMENSION(:,:), ALLOCATABLE    :: ZIFLOOD  ! Flood infiltration for TRIP      
-REAL, DIMENSION(:,:), ALLOCATABLE    :: ZLEFLOOD ! Flood evaporation for TRIP       
+REAL, DIMENSION(:,:), ALLOCATABLE    :: ZEFLOOD ! Flood evaporation for TRIP       
 REAL, DIMENSION(:,:), ALLOCATABLE    :: ZPFLOOD  ! Flood interception for TRIP
 REAL, DIMENSION(:,:), ALLOCATABLE    :: ZTRIP_FFLOOD ! TRIP flooded fraction
-REAL, DIMENSION(:,:), ALLOCATABLE    :: ZTRIP_HFLOOD ! TRIP flood height
+REAL, DIMENSION(:,:), ALLOCATABLE    :: ZTRIP_PIFLOOD! TRIP potential infiltration
 !
 REAL, DIMENSION(:), ALLOCATABLE      :: ZFFLOOD     ! Flooded fraction for ISBA
-REAL, DIMENSION(:), ALLOCATABLE      :: ZHFLOOD     ! Flood height for ISBA
+REAL, DIMENSION(:), ALLOCATABLE      :: ZPIFLOOD    ! Flood potential infiltration for ISBA
 REAL, DIMENSION(:), ALLOCATABLE      :: ZCPL_DRAIN  ! Cumulative drainage from/to ISBA
 REAL, DIMENSION(:), ALLOCATABLE      :: ZCPL_RUNOFF ! Cumulative Runoff from/to ISBA
 REAL, DIMENSION(:), ALLOCATABLE      :: ZCPL_IFLOOD ! Cumulative infiltration from/to ISBA
-REAL, DIMENSION(:), ALLOCATABLE      :: ZCPL_LEFLOOD! Cumulative evaporation from/to ISBA
+REAL, DIMENSION(:), ALLOCATABLE      :: ZCPL_EFLOOD! Cumulative evaporation from/to ISBA
 REAL, DIMENSION(:), ALLOCATABLE      :: ZCPL_PFLOOD ! Cumulative interception from/to ISBA
 !
 LOGICAL :: LTRIP
@@ -78,11 +91,11 @@ INTEGER :: INI
 INTEGER :: ILON
 INTEGER :: ILAT
 INTEGER :: ILUOUT
-!
-!-------------------------------------------------------------------------------
-!-------------------------------------------------------------------------------
-!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
+!-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
+!
 IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_TRIP_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
@@ -90,10 +103,8 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !      
 CALL GET_CONF_ISBA_n(LTRIP,LFLOOD)
 !
-IF (.NOT.LTRIP)  THEN 
-  IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_TRIP_N',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (.NOT.LTRIP .AND. LHOOK) CALL DR_HOOK('COUPLING_SURF_TRIP_N',1,ZHOOK_HANDLE)
+IF (.NOT.LTRIP) RETURN
 !
 CALL GET_CONF_TRIP_n(PTSTEP_COUPLING=ZTSTEP_COUPLING)
 !
@@ -110,40 +121,40 @@ IF(LTRIP.AND.MOD(PTIME,ZTSTEP_COUPLING) == 0)THEN
   ALLOCATE(ZDRAIN  (ILON,ILAT))
   ALLOCATE(ZRUNOFF (ILON,ILAT))
   ALLOCATE(ZIFLOOD (ILON,ILAT))
-  ALLOCATE(ZLEFLOOD(ILON,ILAT))
+  ALLOCATE(ZEFLOOD(ILON,ILAT))
   ALLOCATE(ZPFLOOD (ILON,ILAT))  
   ALLOCATE(ZCPL_DRAIN    (INI))
   ALLOCATE(ZCPL_RUNOFF   (INI))
   ZDRAIN      = 0.0
   ZRUNOFF     = 0.0
   ZIFLOOD     = 0.0
-  ZLEFLOOD    = 0.0
+  ZEFLOOD    = 0.0
   ZPFLOOD     = 0.0
   ZCPL_DRAIN  = 0.0
   ZCPL_RUNOFF = 0.0
 !
   IF(LFLOOD)THEN
     ALLOCATE(ZTRIP_FFLOOD (ILON,ILAT))
-    ALLOCATE(ZTRIP_HFLOOD (ILON,ILAT))
+    ALLOCATE(ZTRIP_PIFLOOD(ILON,ILAT))
     ALLOCATE(ZFFLOOD     (INI))
-    ALLOCATE(ZHFLOOD     (INI))
+    ALLOCATE(ZPIFLOOD    (INI))
     ALLOCATE(ZCPL_IFLOOD (INI))
-    ALLOCATE(ZCPL_LEFLOOD(INI))
+    ALLOCATE(ZCPL_EFLOOD(INI))
     ALLOCATE(ZCPL_PFLOOD (INI))
     ZTRIP_FFLOOD  = 0.0
-    ZTRIP_HFLOOD  = 0.0
-    ZHFLOOD       = 0.0
+    ZTRIP_PIFLOOD = 0.0
+    ZPIFLOOD      = 0.0
     ZFFLOOD       = 0.0
     ZCPL_IFLOOD   = 0.0
-    ZCPL_LEFLOOD  = 0.0
+    ZCPL_EFLOOD  = 0.0
     ZCPL_PFLOOD   = 0.0
   ELSE
     ALLOCATE(ZTRIP_FFLOOD (0,0))
-    ALLOCATE(ZTRIP_HFLOOD (0,0))
+    ALLOCATE(ZTRIP_PIFLOOD(0,0))
     ALLOCATE(ZFFLOOD     (0))
-    ALLOCATE(ZHFLOOD     (0))
+    ALLOCATE(ZPIFLOOD    (0))
     ALLOCATE(ZCPL_IFLOOD (0))
-    ALLOCATE(ZCPL_LEFLOOD(0))
+    ALLOCATE(ZCPL_EFLOOD(0))
     ALLOCATE(ZCPL_PFLOOD (0))
   ENDIF
 !
@@ -158,9 +169,9 @@ IF(LTRIP.AND.MOD(PTIME,ZTSTEP_COUPLING) == 0)THEN
 !
   IF(LFLOOD)THEN
 !        
-    CALL GET_COUPLING_VAR_ISBA_n(PLE_FLOOD=ZCPL_LEFLOOD,PPFLOOD=ZCPL_PFLOOD,PIFLOOD=ZCPL_IFLOOD)
+    CALL GET_COUPLING_VAR_ISBA_n(PEFLOOD=ZCPL_EFLOOD,PPFLOOD=ZCPL_PFLOOD,PIFLOOD=ZCPL_IFLOOD)
 !  
-    CALL CONVERT(ZCPL_LEFLOOD,LMASK,ZLEFLOOD)
+    CALL CONVERT(ZCPL_EFLOOD,LMASK,ZEFLOOD)
     CALL CONVERT(ZCPL_PFLOOD ,LMASK,ZPFLOOD)
     CALL CONVERT(ZCPL_IFLOOD ,LMASK,ZIFLOOD)
 !
@@ -169,7 +180,7 @@ IF(LTRIP.AND.MOD(PTIME,ZTSTEP_COUPLING) == 0)THEN
 ! * 4. Call Trip coupling
 !
   CALL TRIP_INTERFACE(ILUOUT,ILON,ILAT,ORESTART,KYEAR,KMONTH,KTRIP,    &
-                      PDURATION,ZRUNOFF,ZDRAIN,ZLEFLOOD,ZPFLOOD,ZIFLOOD)
+                       PDURATION,ZRUNOFF,ZDRAIN,ZEFLOOD,ZPFLOOD,ZIFLOOD) 
 !
 ! * 5. Put TRIP variables in ISBA dimenssion and reset cumulatives variables
 !
@@ -180,20 +191,25 @@ IF(LTRIP.AND.MOD(PTIME,ZTSTEP_COUPLING) == 0)THEN
 !  
   IF(LFLOOD)THEN
 !        
-    ZCPL_LEFLOOD = 0.0
+    ZCPL_EFLOOD = 0.0
     ZCPL_PFLOOD  = 0.0
     ZCPL_IFLOOD  = 0.0
 !    
-    CALL GET_COUPLING_VAR_TRIP_n(ZTRIP_FFLOOD,ZTRIP_HFLOOD)
+    CALL GET_COUPLING_VAR_TRIP_n(ZTRIP_FFLOOD,ZTRIP_PIFLOOD)
 !
-    CALL UN_CONVERT(ZTRIP_FFLOOD ,LMASK,ZFFLOOD)
-    CALL UN_CONVERT(ZTRIP_HFLOOD ,LMASK,ZHFLOOD)
+    CALL UN_CONVERT(ZTRIP_FFLOOD ,LMASK,ZFFLOOD )
+    CALL UN_CONVERT(ZTRIP_PIFLOOD,LMASK,ZPIFLOOD)
 !
     CALL PUT_COUPLING_VAR_ISBA_n(PFFLOOD=ZFFLOOD,       &
-                                 PHFLOOD=ZHFLOOD,       &
-                                 PLE_FLOOD=ZCPL_LEFLOOD,&
-                                 PPFLOOD=ZCPL_PFLOOD,   &
-                                 PIFLOOD=ZCPL_IFLOOD)
+                                  PPIFLOOD=ZPIFLOOD,     &
+                                  PEFLOOD=ZCPL_EFLOOD,   &
+                                  PPFLOOD=ZCPL_PFLOOD,   &
+                                  PIFLOOD=ZCPL_IFLOOD    ) 
+!
+! * 6. Update radiative properties with flooding
+!
+    CALL UPDATE_ESM_SURF_ATM_n(HPROGRAM, KI, KSW, PZENITH, PSW_BANDS,   &
+                                PTSRAD, PDIR_ALB, PSCA_ALB, PEMIS        ) 
 !
   ENDIF
 !
@@ -205,19 +221,19 @@ IF(LTRIP.AND.MOD(PTIME,ZTSTEP_COUPLING) == 0)THEN
   DEALLOCATE(ZCPL_DRAIN   )
   DEALLOCATE(ZCPL_RUNOFF  )
   DEALLOCATE(ZIFLOOD      )
-  DEALLOCATE(ZLEFLOOD     )
+  DEALLOCATE(ZEFLOOD     )
   DEALLOCATE(ZPFLOOD      )
   DEALLOCATE(ZTRIP_FFLOOD )
-  DEALLOCATE(ZTRIP_HFLOOD )
+  DEALLOCATE(ZTRIP_PIFLOOD)
   DEALLOCATE(ZFFLOOD      )
-  DEALLOCATE(ZHFLOOD      )
+  DEALLOCATE(ZPIFLOOD     )
   DEALLOCATE(ZCPL_IFLOOD  )
-  DEALLOCATE(ZCPL_LEFLOOD )
+  DEALLOCATE(ZCPL_EFLOOD )
   DEALLOCATE(ZCPL_PFLOOD  )
 !
 ENDIF
+IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_TRIP_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_TRIP_N',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLING_SURF_TRIP_n

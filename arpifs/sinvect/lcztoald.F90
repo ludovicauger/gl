@@ -35,17 +35,15 @@ SUBROUTINE LCZTOALD(KTYPE,YD_PVIN,YD_PVOUT)
 
 !     Author.
 !     -------
-!        Claude Fischer :                   *Meteo-France*
-!         after routine LCZTOIFS (CY18T3)
+!      Claude Fischer :                   *Meteo-France*
+!       after routine LCZTOIFS (CY18T3)
+!      Original  : 98-05-12
 
 !     Modifications.
 !     --------------
-!        Original  : 98-05-12
-!        C. Fischer  99-11-05 correction of ZFACTOR (transpose of spectral
-!                             array reordering)
-!        C. Fischer  03-03-31 Use control_vectors.
-!        M.Leutbecher: 03-04-23 Bug fix
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      C. Fischer  03-03-31 Use control_vectors.
+!      M.Leutbecher: 03-04-23 Bug fix
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

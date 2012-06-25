@@ -188,7 +188,7 @@ Subroutine rtlimb_traceray_2d_ad(&
           errorstatus(iprof) = errorstatus_fatal
           Write( errMessage, '( "allocation of zg for slice ",i2)' ) iprof 
           Call Rtlimb_ErrorReport(errorstatus_fatal, errMessage, NameOfRoutine)
-          If (lhook) Call dr_hook('RTLIMB_TRACERAY_2D_TL',1,zhook_handle)
+          If (lhook) Call dr_hook('RTLIMB_TRACERAY_2D_AD',1,zhook_handle)
           Return
         End If
 
@@ -563,7 +563,7 @@ Subroutine rtlimb_traceray_2d_ad(&
           errorstatus = errorstatus_fatal
           Write( errMessage, '( "allocation of zg-ad for profile ",i2)' ) iprof 
           Call Rtlimb_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
-          If (lhook) Call dr_hook('RTLIMB_TRACERAY_2D_TL',1,zhook_handle)
+          If (lhook) Call dr_hook('RTLIMB_TRACERAY_2D_AD',1,zhook_handle)
           Return
         End If
 
@@ -589,7 +589,7 @@ Subroutine rtlimb_traceray_2d_ad(&
           errorstatus = errorstatus_fatal
           Write( errMessage, '( "allocation of zg-ad for profile ",i2)' ) iprof 
           Call Rtlimb_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
-          If (lhook) Call dr_hook('RTLIMB_TRACERAY_2D_TL',1,zhook_handle)
+          If (lhook) Call dr_hook('RTLIMB_TRACERAY_2D_AD',1,zhook_handle)
           Return
         End If
 
@@ -598,7 +598,7 @@ Subroutine rtlimb_traceray_2d_ad(&
 
   End If
 
-  If (lhook) Call dr_hook('RTLIMB_TRACERAY_2D_TL',1,zhook_handle)
+  If (lhook) Call dr_hook('RTLIMB_TRACERAY_2D_AD',1,zhook_handle)
   Return
 
 End Subroutine rtlimb_traceray_2d_ad

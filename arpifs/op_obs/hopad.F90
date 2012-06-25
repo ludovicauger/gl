@@ -19,7 +19,7 @@ SUBROUTINE HOPAD(KDLEN,KDBDY,KSET,KHORIZ)
 
 !**   INTERFACE
 !     ---------
-!     *CALL* *HOPAD(KDLEN,KDBDY,KSET)*
+!     *CALL* *HOPAD(...)*
 !     WHERE KDLEN = First dimension: Max number of observations, this set
 !           KDBDY= Second dimension: Max number of bodies, this set
 !           KSET  = Number (numero) of the obs set to be treated (INPUT)
@@ -79,13 +79,12 @@ SUBROUTINE HOPAD(KDLEN,KDBDY,KSET,KHORIZ)
 !        MEANUV_WEIGHTS - Calculation of weights for AMV/SATOB obs operator
 !        MEANUV_AVERAGEAD - Vertical integration for AMV/SATOB obs operator
 
+!     AUTHOR
+!     ------
+!     Erik Andersson  99/04/01 : Original
+
 !**   MODIFICATIONS
 !     -------------
-!     Erik Andersson  99/04/01 : Original
-!     E. Gerard       99/05/05 : Assimilation of SSM/I 10-m wind speed
-!     P. Viterbo      99/09/01 : Sea-ice fraction
-!     P. Moll         99/10/15 : Put Apache and ACHMT in cy22 (for MF)
-!     Xu Li           00/05/23 : Add offset for VTPR1 and VTPR2
 !     N. Bormann      01/09/21 : Layer-mean operator for AMV/SATOBs  
 !     A. Dethof       02/07/02 : Remove check on summing up of DZ and PWC layers
 !     D. Dee          03/10/22 : Variational bias correction

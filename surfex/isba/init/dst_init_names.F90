@@ -1,8 +1,6 @@
 
 !!    ################################ 
       MODULE MODI_DST_INIT_NAMES
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ################################ 
 !!
 INTERFACE
@@ -30,8 +28,6 @@ END MODULE MODI_DST_INIT_NAMES
 !!
 !!    ###########################################
 SUBROUTINE DST_INIT_NAMES (KLUOUT,HSV,KDSTEQ,KSV_DSTBEG,KSV_DSTEND,OVARSIG,ORGFIX,HDSTYN)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ###########################################
 !!
 !!*** *DST_INIT_NAMES*
@@ -63,6 +59,10 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !*       0.     DECLARATIONS
 !               ------------
 USE MODD_DST_SURF, ONLY : JPMODE_DST
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -81,12 +81,12 @@ CHARACTER(LEN=*), INTENT(OUT), OPTIONAL      :: HDSTYN      ! dust or not
 !*      0.2    declarations of local variables
 INTEGER :: JSV  !! loop on scalar variables
 CHARACTER(LEN=4) :: YRC1
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 
 !Initialize output variables
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DST_INIT_NAMES',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_DST_INIT_NAMES:DST_INIT_NAMES',0,ZHOOK_HANDLE)
 KDSTEQ = 0
 KSV_DSTBEG=0
 KSV_DSTEND=0
@@ -124,7 +124,7 @@ ELSE IF (ORGFIX) THEN
 ELSE
  JPMODE_DST = INT((KSV_DSTEND - KSV_DSTBEG +1) / 2.)
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_DST_INIT_NAMES:DST_INIT_NAMES',1,ZHOOK_HANDLE)
 
 
-IF (LHOOK) CALL DR_HOOK('DST_INIT_NAMES',1,ZHOOK_HANDLE)
 END SUBROUTINE DST_INIT_NAMES

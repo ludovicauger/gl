@@ -1,7 +1,5 @@
 !     ################################
       MODULE MODI_READWRITE_EMIS_FIELD_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################
 !
 ! 
@@ -21,8 +19,6 @@ END MODULE MODI_READWRITE_EMIS_FIELD_n
 !
 !     #######################################################################
       SUBROUTINE READWRITE_EMIS_FIELD_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################################
 !
 !-----------------------------------------------------------------------------
@@ -36,6 +32,9 @@ USE MODI_READ_SURF
 USE MODI_WRITE_SURF
 !
 USE MODD_SURF_ATM_n, ONLY : NSIZE_FULL
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -56,10 +55,10 @@ INTEGER,DIMENSION(:),ALLOCATABLE :: ITIMES ! emission times for a species
 REAL, DIMENSION(:,:),ALLOCATABLE :: ZWORK  ! work array read in the file
 !
 INTEGER           :: IVERSION       ! version of surfex file being read
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READWRITE_EMIS_FIELD_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READWRITE_EMIS_FIELD_N:READWRITE_EMIS_FIELD_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !-------------------------------------------------------------------------------
@@ -157,8 +156,8 @@ DO JSPEC=1,IEMISPEC_NBR
 !
 !-------------------------------------------------------------------------------
 END DO
+IF (LHOOK) CALL DR_HOOK('MODI_READWRITE_EMIS_FIELD_N:READWRITE_EMIS_FIELD_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READWRITE_EMIS_FIELD_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READWRITE_EMIS_FIELD_n
 

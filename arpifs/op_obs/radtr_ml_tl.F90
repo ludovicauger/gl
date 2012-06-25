@@ -50,13 +50,7 @@ SUBROUTINE RADTR_ML_TL(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,PRCH, &
 
 !     MODIFICATIONS
 !     -------------
-!     Erik Andersson : 970220 - F90, simplify code.
-!     Roger Saunders : 970811 - Include ozone, emissivity & cloud as 
-!                               variables
-!     Rose Munro     : 980108 - Include satellite view angle
-!     Rose Munro     : 980620 - Alter tests on max/min regr. prof. for new RT
-!     Roger Saunders : 980821 - Changes for RTTOV5 interface
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     Niels Bormann  Dec 2007 : New routine (based on RADTRCLD) for RTTOV-9
 !     Alan Geer      Jul 2008 : Fix units for orography (IFS uses m^2 s^-2)
 !     Richard Engelen  090210 : More flexible interface between tracers and RTTOV input
@@ -78,8 +72,6 @@ USE YOMCST   , ONLY : RG
 USE TYPE_GEMS_PROFILES
 
 IMPLICIT NONE
-
-!*    0.1  Global arrays
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF

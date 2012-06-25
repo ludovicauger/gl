@@ -21,17 +21,9 @@ SUBROUTINE READOBA
 
 !**   MODIFICATIONS
 !     -------------
-
-!        D. VASILJEVIC 23/05/91 : INTRODUCTION OF PROPER TIME SLOTS
-!        D. VASILJEVIC 19/02/92 : INTRODUCTION OF OBS. FILE NAMES
-!        H. JARVINEN   95/09/20 : NEW CMA- FILE FORMAT
-!        M. HAMRUD     16/09/95 : NEW CMA FORMAT
-!        M.HAMRUD      15/10/96 : 4-D VAR
-!        S. Saarinen   14/11/97 : Support for the new CMA I/O-library
-!        S. Saarinen    4/11/98 : Explicit CMA flp validity check added
 !        D.Dent        00-09-01 : convert from MPE to MPL
 !        C. Payan      13/04/07 : LMKCMARPL becomes a 2D array
-
+!        R. El khatib  21/01/11 : LLFULL arg to merge (neutral)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -67,7 +59,7 @@ INTEGER(KIND=JPIM) :: imxupd, inantim, inandat
 INTEGER(KIND=JPIM) :: itslots, ileft_margin, iright_margin
 INTEGER(KIND=JPIM) :: i_date, i_time, iref0 , iref
 character(len=20) ::  clenv
-LOGICAL   :: LLSAVE, LLSWAPOUT
+LOGICAL   :: LLSAVE, LLSWAPOUT, LLFULL
 INTEGER(KIND=JPIM) :: inproca, inprocb, idummy, ienv
 INTEGER(KIND=JPIM) :: ii, iobstype, icodetype, inmxupd
 logical :: LLdummy
@@ -158,7 +150,7 @@ if (CL_dbname /= ' ') then
        & itslots)
     CALL GSTATS(1774,1)
 !*AF debug only    CALL CLOSEDB(.TRUE.)  
-  elseif (.not. LSCREEN .and. CL_dbname == 'ECMA') then
+  elseif (.not. LSCREEN .and. .not. LCANARI .and. CL_dbname == 'ECMA') then
 !*AF Add matchup in the last trajectory only if ODB_MATCHUP_DIRECT=1
     CALL getenv('ODB_MATCHUP_DIRECT', clenv)
     ienv = 0
@@ -184,6 +176,7 @@ if (CL_dbname /= ' ') then
     if (ienv == 1) then ! perform incore MERGEODB and keep database open
       LLSAVE    = .TRUE.
       LLSWAPOUT = .FALSE. ! to avoid I/O-burst
+      LLFULL = .FALSE. ! default value to make it neutral (anyway useless for merge)
 
     !-- Reserved no. of updates from MXUP_TRAJ or rely on $NMXUPD in database layout
       CALL getenv('MXUP_TRAJ', clenv)
@@ -254,7 +247,7 @@ if (CL_dbname /= ' ') then
       !-- Run incore MERGEODB on already opened ECMA-database
       !   (compare with ../var/writeoba.F90 for CCMA direct creation procedure)
       CALL SHUFFLE_ODB(NULOUT, 'ECMA', 'ECMA', &
-       & LLSAVE, LLSWAPOUT, &
+       & LLSAVE, LLSWAPOUT, LLFULL, &
        & inandat, inantim, imxupd, &
        & ileft_margin, iright_margin, &
        & itslots, &

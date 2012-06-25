@@ -23,6 +23,10 @@
 #include "bits.h"
 #include "pcma_extern.h"
 
+#ifdef SV2
+#define trunc(x) ((x) - fmod((x),1))
+#endif
+
 #ifdef VPP
 #pragma global noalias
 #pragma global novrec

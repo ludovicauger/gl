@@ -1,7 +1,5 @@
 !     ##################
       MODULE MODI_SUNPOS
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################
 !
 INTERFACE
@@ -28,8 +26,6 @@ END MODULE MODI_SUNPOS
 !
 !     ####################################################################################
       SUBROUTINE SUNPOS (KYEAR, KMONTH, KDAY, PTIME, PLON, PLAT, PTSUN, PZENITH, PAZIMSOL)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################################################################################
 !
 !!****  *SUNPOS * - routine to compute the position of the sun
@@ -80,6 +76,9 @@ END MODULE MODI_SUNPOS
 !
 USE MODD_CSTS,          ONLY : XPI, XDAY
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of dummy arguments :
@@ -101,41 +100,32 @@ REAL, DIMENSION(:),           INTENT(OUT)  :: PTSUN      ! Solar time
 REAL                                       :: ZUT        ! Universal time
 !
 REAL, DIMENSION(SIZE(PLON))                :: ZTUT    ,&! True (absolute) Universal Time
-                                              ZSOLANG ,&! Hourly solar angle
-                                              ZSINAZI ,&! Sine of the solar azimuthal angle
-                                              ZCOSAZI ,&! Cosine of the solar azimuthal angle
-                                              ZLAT,    &
-                                              ZLON,    &! Array of latitudes and longitudes
-                                              ZSINZEN, &!Sine of zenithal angle
-                                              ZCOSZEN, &!Cosine of zenithal angle
-                                              ZTSIDER, &!
-                                              ZSINDEL, &!azimuthal angle
-                                              ZCOSDEL  !azimuthal angle
-
+                                               ZSOLANG ,&! Hourly solar angle
+                                               ZSINAZI ,&! Sine of the solar azimuthal angle
+                                               ZCOSAZI ,&! Cosine of the solar azimuthal angle
+                                               ZLAT,    &
+                                               ZLON,    &! Array of latitudes and longitudes
+                                               ZSINZEN, &!Sine of zenithal angle
+                                               ZCOSZEN   !Cosine of zenithal angle 
 INTEGER, DIMENSION(0:11)                   :: IBIS, INOBIS ! Cumulative number of days per month
                                                            ! for bissextile and regular years
 REAL                                       :: ZDATE         ! Julian day of the year
 REAL                                       :: ZAD           ! Angular Julian day of the year
 REAL                                       :: ZDECSOL       ! Daily solar declination angle 
 REAL                                       :: ZA1, ZA2      ! Ancillary variables
-
-INTEGER                                    :: JI
-!
-!-------------------------------------------------------------------------------
-!
-!*       1.    LOADS THE ZLAT, ZLON ARRAYS
-!              ---------------------------
-!
+REAL                                       :: ZTSIDER, &
+                                               ZSINDEL, &!azimuthal angle
+                                               ZCOSDEL !azimuthal angle 
+!                                            
+INTEGER                                    :: JI, JJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SUNPOS',0,ZHOOK_HANDLE)
-ZLAT = PLAT*(XPI/180.)
-ZLON = PLON*(XPI/180.)
 !
 !-------------------------------------------------------------------------------
 !
-!*       2.    COMPUTES THE TRUE SOLAR TIME
-!              ----------------------------
+!*       1.    TO COMPUTE THE TRUE SOLAR TIME
+!              -------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODI_SUNPOS:SUNPOS',0,ZHOOK_HANDLE)
 ZUT  = MOD( 24.0+MOD(PTIME/3600.,24.0),24.0 )
 
 INOBIS(:) = (/0,31,59,90,120,151,181,212,243,273,304,334/)
@@ -155,54 +145,74 @@ ZA1 = (1.00554*ZDATE- 6.28306)*(XPI/180.0)
 ZA2 = (1.93946*ZDATE+23.35089)*(XPI/180.0)
 ZTSIDER = (7.67825*SIN(ZA1)+10.09176*SIN(ZA2)) / 60.0
 !
-ZTUT = ZUT - ZTSIDER + ZLON(:)*((180./XPI)/15.0)
-!
-PTSUN = MOD(PTIME -ZTSIDER*3600. +PLON*240., XDAY)
 !-------------------------------------------------------------------------------
 !
-!*       3.     COMPUTES THE SOLAR DECLINATION ANGLE
-!	        ------------------------------------
+!*       2.     COMPUTE THE SOLAR DECLINATION ANGLE
+!	        -----------------------------------
 !
 ZDECSOL = 0.006918-0.399912*COS(ZAD)   +0.070257*SIN(ZAD)    &
-         -0.006758*COS(2.*ZAD)+0.000907*SIN(2.*ZAD) &
-         -0.002697*COS(3.*ZAD)+0.00148 *SIN(3.*ZAD)
+          -0.006758*COS(2.*ZAD)+0.000907*SIN(2.*ZAD) &
+          -0.002697*COS(3.*ZAD)+0.00148 *SIN(3.*ZAD) 
 ZSINDEL = SIN(ZDECSOL)
 ZCOSDEL = COS(ZDECSOL)
 !-------------------------------------------------------------------------------
 !
+DO JJ=1,SIZE(PLON)
+!
+!*       3.    LOADS THE ZLAT, ZLON ARRAYS
+!              ---------------------------
+!
+  ZLAT(JJ) = PLAT(JJ)*(XPI/180.)
+  ZLON(JJ) = PLON(JJ)*(XPI/180.)
+!
+
+!-------------------------------------------------------------------------------
+!
+!
+!*       4.    COMPUTE THE TRUE SOLAR TIME
+!              ----------------------------
+!
+
+  ZTUT(JJ) = ZUT - ZTSIDER + ZLON(JJ)*((180./XPI)/15.0)
+!
+  PTSUN(JJ) = MOD(PTIME -ZTSIDER*3600. +PLON(JJ)*240., XDAY)
+!
+!-------------------------------------------------------------------------------
 !*       3.    COMPUTES THE COSINE AND SINUS OF THE ZENITHAL SOLAR ANGLE
 !              ---------------------------------------------------------
 !
-ZSOLANG = (ZTUT-12.0)*15.0*(XPI/180.)          ! hour angle in radians
+  ZSOLANG(JJ) = (ZTUT(JJ)-12.0)*15.0*(XPI/180.)          ! hour angle in radians
 !
-ZCOSZEN = SIN(ZLAT)*ZSINDEL +                 &! Cosine of the zenithal
-               COS(ZLAT)*ZCOSDEL*COS(ZSOLANG)  !       solar angle
+  ZCOSZEN(JJ) = SIN(ZLAT(JJ))*ZSINDEL +                 &! Cosine of the zenithal
+                COS(ZLAT(JJ))*ZCOSDEL*COS(ZSOLANG(JJ))  !       solar angle 
 !
-ZSINZEN  = SQRT( 1. - ZCOSZEN*ZCOSZEN )
+  ZSINZEN(JJ)  = SQRT( 1. - ZCOSZEN(JJ)*ZCOSZEN(JJ) )
 !
 !-------------------------------------------------------------------------------
 !
-!*       4.    ZENITHAL SOLAR ANGLE
+!*       5.    ZENITHAL SOLAR ANGLE
 !              --------------------
 !
-PZENITH = ACOS(ZCOSZEN)
+  PZENITH(JJ) = ACOS(ZCOSZEN(JJ))
 !
 !-------------------------------------------------------------------------------
 !
-!*       5.    COMPUTE THE AZINUTHAL SOLAR ANGLE (PAZIMSOL)
+!*       6.    COMPUTE THE AZINUTHAL SOLAR ANGLE (PAZIMSOL)
 !              --------------------------------------------
 !
-WHERE (ZSINZEN/=0.)
-  ZSINAZI  = - ZCOSDEL * SIN(ZSOLANG) / ZSINZEN
-  ZCOSAZI  = (-SIN(ZLAT)*ZCOSDEL*COS(ZSOLANG)     & 
-                   +COS(ZLAT)*ZSINDEL                       &
-                  ) / ZSINZEN
-  PAZIMSOL = XPI - ATAN2(ZSINAZI,ZCOSAZI)
-ELSEWHERE
-  PAZIMSOL = 0.
-END WHERE
+  IF (ZSINZEN(JJ)/=0.) THEN
+    !Azimuth is measured counter-opposite-clockwise from due south
+    ZSINAZI(JJ)  = - ZCOSDEL * SIN(ZSOLANG(JJ)) / ZSINZEN(JJ)
+    ZCOSAZI(JJ)  = (-SIN(ZLAT(JJ))*ZCOSDEL*COS(ZSOLANG(JJ))      &
+                      +COS(ZLAT(JJ))*ZSINDEL                       &
+                     ) / ZSINZEN(JJ) 
+    PAZIMSOL(JJ) = XPI - ATAN2(ZSINAZI(JJ),ZCOSAZI(JJ))
+  ELSE
+    PAZIMSOL(JJ) = 0.
+  ENDIF
 !
+ENDDO
+IF (LHOOK) CALL DR_HOOK('MODI_SUNPOS:SUNPOS',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('SUNPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUNPOS

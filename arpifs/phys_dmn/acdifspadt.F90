@@ -99,13 +99,6 @@ SUBROUTINE ACDIFSPADT (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! -   IMPLICIT ARGUMENTS
 !     -------------------
 
-! COMMON/YOMPHY /
-! COMMON/YOMCST /
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY1/
-! COMMON/YOMPHY2/
-! COMMON/FCTTRM/
-
 !-----------------------------------------------------------------------
 
 !     Externals.
@@ -116,13 +109,12 @@ SUBROUTINE ACDIFSPADT (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Authors.
 !     --------
-!          96-01-23, M.Janiskova
+!      96-01-23, M.Janiskova
 
 !     Modifications.
 !     --------------
-!        97-08, introduce CDLOCK - J.M. Piriou.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

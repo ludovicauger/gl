@@ -10,7 +10,7 @@ SUBROUTINE SUMODE3(KVIMOD)
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *SUMODE3(KVIMOD)*
+!        *CALL* *SUMODE3(...)*
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
@@ -47,36 +47,10 @@ SUBROUTINE SUMODE3(KVIMOD)
 !     AUTHOR.
 !     -------
 !        MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!        ORIGINAL : 88-05-25 (SUMODE)
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 88-05-25 (SUMODE)
-!        CLIVE TEMPERTON: 90-01-14 : SUMODE => SUMODE3
-!        BILL HECKLEY   : 90-06-06 : FIX SIGNS OF EIGENVECTORS
-!        PASCAL MARQUET : 90-12-15 : INTRODUCTION OF OPTION OF COMPUTING
-!                                    IMPLICIT NMI HELP ARRAYS
-!        PASCAL MARQUET : 91-04-01 : OPTION "DIABATIC MIXED NMI"
-!        DOMINIQUE GIARD: 92-03-12 : EXPLICIT WORK ARRAYS ARE NOT READ IN
-!                                    CASE OF A PURE IMPLICIT SCHEME :
-!                                      LRPIMP=.TRUE. AND NLEX=0
-!        BILL HECKLEY   : 92-04-23 : Variable number of vertical modes
-!                                    to be allowed for in the implicit
-!                                    help arrays.
-!        P.Courtier/D.Giard 92-07-30 frequencies printed on option : LNMIPR
-!                   D.Giard 92-07-30 test on NFILTV included in LTYPDB
-!        DOMINIQUE GIARD: 92-10-19 : 2 definitions for tidal waves (NOPTMAR)
-!        BILL HECKLEY   : 93-04-06 : LTYPGR definition for var analysis
-!        MATS HAMRUD    : 93-xx-xx : new options for I/O on normal modes or
-!                                help arrays "files" ; old options suppressed
-!        DOMINIQUE GIARD: 93-05-24 : checking of LTRANS suppressed (see SUGEM1)
-!        C. TEMPERTON   : 93-11-01 : various mods to maintain compatibility
-!                                    with old operational ECMWF model in the
-!                                    treatment of diabatic forcing.
-!        D. Giard       : 94-02-08 : old definition of Rossby/Gravity modes for
-!                                    m=0 (temporarily ?) restored under LNMIFF
-!                                    choice of diabatic forcing with NOPTDIA
-!        L.Isaksen      : 95-06-06 : Reordering of spectral arrays
-!        L.Isaksen      : 97-05-05 : Split into sumode3{e,l,i}
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ---------------------------------------------------------------------
 

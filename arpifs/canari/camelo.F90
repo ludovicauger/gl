@@ -20,10 +20,10 @@ SUBROUTINE CAMELO
 
 !  COMMON utilises : YOMCMA - YOMLUN - YOMDIMO - QACTEX
 !  ---------------    
-!  Modifications : Ph. Caille   05/93  passage du FOC au CMAFOC
-!  -------------   Ph. Caille   03/96  passage du CMAFOC au CMAFOC
-!                  F. Taillefer 08/00  passage du CMAFOC a ODB
-!                  M.Hamrud     10/03  CY28 Cleaning
+
+!  Modifications :
+!  -------------
+!   M.Hamrud     10/03  CY28 Cleaning
 !------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

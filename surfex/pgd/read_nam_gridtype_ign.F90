@@ -1,7 +1,5 @@
 !     ################################################################
       SUBROUTINE READ_NAM_GRIDTYPE_IGN(HPROGRAM,KGRID_PAR,KL,PGRID_PAR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!****  *READ_NAM_GRIDTYPE_IGN* - routine to read in namelist the horizontal grid
@@ -44,6 +42,9 @@ USE MODI_TEST_NAM_VAR_SURF
 !
 USE MODE_GRIDTYPE_IGN
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -79,6 +80,7 @@ REAL, DIMENSION(100000) :: XDY ! Y mesh size (in meters)
 REAL, DIMENSION(:), POINTER :: ZGRID_PAR
 !
 LOGICAL :: GFOUND
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 NAMELIST/NAM_IGN/CLAMBERT,NPOINTS,XX,XY,XDX,XDY
 !
@@ -86,11 +88,10 @@ NAMELIST/NAM_IGN/CLAMBERT,NPOINTS,XX,XY,XDX,XDY
 !
 !*       1.    opening of namelist
 ! 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE_IGN',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
-CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
+CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
 !
 !---------------------------------------------------------------------------
 !
@@ -136,7 +137,7 @@ ZDY(:) = XDY(:KL)
 !              ------------
 !
 CALL TEST_NAM_VAR_SURF(ILUOUT,'CLAMBERT',CLAMBERT,'L1 ','L2 ','L3 ',&
-                       'L4 ','L2E','L93' )
+                        'L4 ','L2E','L93' ) 
 !
 SELECT CASE (CLAMBERT)
   CASE ('L1 ')
@@ -180,8 +181,8 @@ ELSE
 END IF
 !
 DEALLOCATE(ZGRID_PAR)
+IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE_IGN',1,ZHOOK_HANDLE)
 !
 !---------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE_IGN',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_NAM_GRIDTYPE_IGN

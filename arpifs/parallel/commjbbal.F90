@@ -20,14 +20,12 @@ SUBROUTINE COMMJBBAL(KLEV,KSMAX,KSPEC2,PFACT1,PFACT2,PSDIV,PSTPS,PSO3)
 !        MPL_BROADCAST -  communication interface
 !     Author.
 !     -------
-!        F. Bouttier and M. Hamrud  *ECMWF*
+!      F. Bouttier and M. Hamrud  *ECMWF*
+!      Original: 96-11-13 
 
 !     Modifications.
 !     --------------
-!        Original: 96-11-13 
-!        E. Holm   97-09-25: Included ozone
-!        D.Dent    00-09-01: MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      E. Sevault 18-May-2009 : SX9 compiler workaround : optimisations
 !            "outerunroll" and "outerstrip" manually switched off to avoid
 !            erroneous numerical variations.

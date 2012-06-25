@@ -1,7 +1,5 @@
 !     ################################################################
       SUBROUTINE READ_NAM_GRIDTYPE_CARTESIAN(HPROGRAM,KGRID_PAR,KL,PGRID_PAR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!****  *READ_NAM_GRIDTYPE_CARTESIAN* - routine to read in namelist the horizontal grid
@@ -43,6 +41,9 @@ USE MODI_GET_LUOUT
 !
 USE MODE_GRIDTYPE_CARTESIAN
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -79,6 +80,7 @@ REAL    :: XDY      ! increment in Y direction (in meters)
 REAL, DIMENSION(:), POINTER :: ZGRID_PAR
 !
 LOGICAL :: GFOUND
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 NAMELIST/NAM_CARTESIAN/XLAT0, XLON0, NIMAX, NJMAX, XDX, XDY
 !
@@ -86,11 +88,10 @@ NAMELIST/NAM_CARTESIAN/XLAT0, XLON0, NIMAX, NJMAX, XDX, XDY
 !
 !*       1.    opening of namelist
 ! 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE_CARTESIAN',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
-CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
+CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
 !
 !---------------------------------------------------------------------------
 !
@@ -141,8 +142,8 @@ ZDY(:) = XDY
 !              --------------------------------------------------
 !
 CALL PUT_GRIDTYPE_CARTESIAN(ZGRID_PAR,XLAT0,XLON0,               &
-                            NIMAX,NJMAX,                         &
-                            ZX,ZY,ZDX,ZDY                        )
+                             NIMAX,NJMAX,                         &
+                             ZX,ZY,ZDX,ZDY                        ) 
 !
 !---------------------------------------------------------------------------
 DEALLOCATE(ZX)
@@ -165,8 +166,8 @@ ELSE
 END IF
 !
 DEALLOCATE(ZGRID_PAR)
+IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE_CARTESIAN',1,ZHOOK_HANDLE)
 !
 !---------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE_CARTESIAN',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_NAM_GRIDTYPE_CARTESIAN

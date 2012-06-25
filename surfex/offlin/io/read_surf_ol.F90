@@ -1,7 +1,5 @@
 !##################
 MODULE MODI_READ_SURFX1_OL
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##################
 !
   INTERFACE
@@ -27,8 +25,6 @@ END MODULE MODI_READ_SURFX1_OL
 !
 !     #############################################################
       SUBROUTINE READ_SURFX0_OL(HREC,PFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX0* - routine to read a real scalar
@@ -68,8 +64,11 @@ END MODULE MODI_READ_SURFX1_OL
 !*      0.    DECLARATIONS
 !             ------------
 !
-USE MODI_OL_FIND_FILE
+USE MODI_OL_FIND_FILE_READ
 USE MODD_SURF_PAR,   ONLY: XUNDEF
+!
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
 !
 IMPLICIT NONE
 INCLUDE "netcdf.inc"
@@ -86,44 +85,35 @@ CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT ! comment
 CHARACTER(LEN=100):: YFILE          ! filename
 INTEGER :: IVAR_ID,IFILE_ID,JRET,IVAL,ITYPE,INDIMS
 INTEGER,DIMENSION(4) :: IRET
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFX0_OL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURFX1_OL:READ_SURFX0_OL',0,ZHOOK_HANDLE)
 KRESP=0
 HCOMMENT = " "
 
 ! 0. find filename
 ! -----------------
-  CALL OL_FIND_FILE(HREC,YFILE,'IN')
+  CALL OL_FIND_FILE_READ(HREC,IFILE_ID)
  
-  IF (YFILE(:LEN_TRIM(YFILE)) /= 'NONE') THEN
-    
-    !1. Open file
-    !------------
-    IRET(1)=NF_OPEN(YFILE,NF_NOWRITE,IFILE_ID)
-    
-    ! 2. Find id of the variable
+  IF (IFILE_ID.NE.0) THEN
+        
+    ! 1. Find id of the variable
     !----------------------------
     IRET(1)=NF_INQ_VARID   (IFILE_ID,HREC,IVAR_ID)
     IRET(1)=NF_INQ_VARTYPE (IFILE_ID,IVAR_ID,ITYPE)
     IRET(1)=NF_INQ_VARNDIMS(IFILE_ID,IVAR_ID,INDIMS)
     
-    ! 3. Get variable
+    ! 2. Get variable
     !----------------------------
     IRET(2)=NF_GET_VAR_DOUBLE(IFILE_ID,IVAR_ID,PFIELD)
     
-    !
-    !.4. Close NF file
-    !--------------------
-    JRET = NF_CLOSE(IFILE_ID)
-    !
 ENDIF
 
-! 5. Check for errors
+! 3. Check for errors
 !--------------------
 DO JRET=1,2
-  IF ((PFIELD==XUNDEF).OR.(YFILE(:LEN_TRIM(YFILE))=='NONE').OR.IRET(JRET).NE.NF_NOERR) THEN 
+  IF ((PFIELD==XUNDEF).OR.(IFILE_ID==0).OR.IRET(JRET).NE.NF_NOERR) THEN 
              PFIELD=XUNDEF
              KRESP=1
   ENDIF
@@ -141,15 +131,13 @@ ENDDO
 !    WRITE(*,*) 'default value is used'
 !    WRITE(*,*) ' '
   ENDIF
+  IF (LHOOK) CALL DR_HOOK('MODI_READ_SURFX1_OL:READ_SURFX0_OL',1,ZHOOK_HANDLE)
 
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFX0_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX0_OL
 !
 !     #############################################################
       SUBROUTINE READ_SURFX1_OL(HREC,KL,PFIELD,KRESP,HCOMMENT,HDIR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX1* - routine to fill a real 1D array for the externalised surface 
@@ -189,12 +177,15 @@ END SUBROUTINE READ_SURFX0_OL
 !*      0.    DECLARATIONS
 !             ------------
 !    
-USE MODI_OL_FIND_FILE
+USE MODI_OL_FIND_FILE_READ
 USE MODD_SURF_PAR,   ONLY: XUNDEF
 !
 !
 USE MODD_IO_SURF_OL, ONLY: LMASK,NMASK,XSTART,XCOUNT,XSTRIDE,LPARTR
 USE MODI_PACK_SAME_RANK
+!
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
 !
 IMPLICIT NONE
 INCLUDE "netcdf.inc"
@@ -224,27 +215,23 @@ INTEGER,DIMENSION(2) :: IDIMIDS,IDIMLEN
 INTEGER,DIMENSION(2) :: IRET
 
 INTEGER,DIMENSION(:),ALLOCATABLE :: ISTART,ICOUNT,ISTRIDE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------------
 !!
 !print *,'Read X1' ,HREC
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFX1_OL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURFX1_OL:READ_SURFX1_OL',0,ZHOOK_HANDLE)
 KRESP=0
 HCOMMENT = " "
 
 ! 0. find filename
 ! -----------------
-  CALL OL_FIND_FILE(HREC,YFILE,'IN')
+  CALL OL_FIND_FILE_READ(HREC,IFILE_ID)
  
-  IF (YFILE(:LEN_TRIM(YFILE)) /= 'NONE') THEN
+  IF (IFILE_ID.NE.0) THEN
     
-    !1. Open file
-    !------------
-    IRET(1)=NF_OPEN(YFILE,NF_NOWRITE,IFILE_ID)
-    
-    ! 2. Find id of the variable
+    ! 1. Find id of the variable
     !----------------------------
     IRET(1)=NF_INQ_VARID   (IFILE_ID,HREC,IVAR_ID)
     IRET(1)=NF_INQ_VARNDIMS(IFILE_ID,IVAR_ID,INDIMS)
@@ -254,7 +241,7 @@ HCOMMENT = " "
     ENDDO
     ALLOCATE(ZTAB_1D(IDIMLEN(1)))
     
-    ! 3. Get variable
+    ! 2. Get variable
     !----------------------------
     IF  (LPARTR) THEN
              ! write partially a time-matrix. 
@@ -265,7 +252,7 @@ HCOMMENT = " "
             DO  JDIM=1,INDIMS
                  IRET=NF_INQ_DIMNAME(IFILE_ID,IDIMIDS(JDIM),YOUT)
                  IF ((INDEX(YOUT,'time') > 0).OR.(INDEX(YOUT,'TIME') >0) &
-                    .OR.(INDEX(YOUT,'Time')>0.)) THEN
+                     .OR.(INDEX(YOUT,'Time')>0.)) THEN 
                         ISTART(JDIM)=XSTART
                         ICOUNT(JDIM)=XCOUNT
                         ISTRIDE(JDIM)=XSTRIDE
@@ -289,17 +276,12 @@ HCOMMENT = " "
       IRET(1)=NF_GET_VAR_DOUBLE(IFILE_ID,IVAR_ID,ZTAB_1D)
     ENDIF
 
-    !
-    !.4. Close NF file
-    !--------------------
-    JRET = NF_CLOSE(IFILE_ID)
-    !
 ENDIF
 
-! 5. Check for errors
+! 3. Check for errors
 !--------------------
 DO JRET=1,1
-  IF ((YFILE(:LEN_TRIM(YFILE))=='NONE').OR.IRET(JRET).NE.NF_NOERR) THEN 
+IF ((IFILE_ID==0).OR.IRET(JRET).NE.NF_NOERR) THEN 
              PFIELD=XUNDEF
              KRESP=1
       ELSE
@@ -320,7 +302,7 @@ ENDDO
 !   WRITE(*,*) ' '
     WRITE(*,*) 'error when reading article ', HREC,'KRESP=',KRESP
     CALL ABOR1_SFX('READ_SURF_OL: ERROR WHEN READING '//HREC)
-!   WRITE(*,*) 'default value may be used, who knows???'
+!   WRITE(*,*) 'default value may be used, who knows ?'
 !   WRITE(*,*) ' '
  ELSE
    IF (LMASK) THEN
@@ -331,18 +313,16 @@ ENDDO
  END IF
 
  IF (ALLOCATED(ZTAB_1D))   DEALLOCATE(ZTAB_1D)
+ IF (LHOOK) CALL DR_HOOK('MODI_READ_SURFX1_OL:READ_SURFX1_OL',1,ZHOOK_HANDLE)
 !  
 !print *,'FIn Read X1'
 
 
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFX1_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX1_OL
 !
 !     #############################################################
       SUBROUTINE READ_SURFX2_OL(HREC,KL1,KL2,PFIELD,KRESP,HCOMMENT,HDIR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX2* - routine to fill a real 2D array for the externalised surface 
@@ -381,12 +361,15 @@ END SUBROUTINE READ_SURFX1_OL
 !
 !*      0.    DECLARATIONS
 !             ------------
-USE MODI_OL_FIND_FILE
+USE MODI_OL_FIND_FILE_READ
 USE MODD_SURF_PAR,   ONLY: XUNDEF
 !
 !
 USE MODD_IO_SURF_OL, ONLY: LMASK,NMASK,XSTART,XCOUNT,XSTRIDE,LPARTR
 USE MODI_PACK_SAME_RANK
+!
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
 !
 IMPLICIT NONE
 INCLUDE "netcdf.inc"
@@ -418,6 +401,7 @@ CHARACTER(LEN=100):: YFILE,YOUT          ! filename
 INTEGER :: IVAR_ID,IFILE_ID,JRET,JDIM,INDIMS
 INTEGER,DIMENSION(3) :: IDIMIDS,IDIMLEN
 INTEGER,DIMENSION(2) :: IRET
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !
 !-------------------------------------------------------------------------------
@@ -425,22 +409,17 @@ INTEGER,DIMENSION(2) :: IRET
 
 !print *,'Read X2'
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFX2_OL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURFX1_OL:READ_SURFX2_OL',0,ZHOOK_HANDLE)
 KRESP=0
 HCOMMENT = " "
 
 ! 0. find filename
 ! -----------------
-  CALL OL_FIND_FILE(HREC,YFILE,'IN')
+  CALL OL_FIND_FILE_READ(HREC,IFILE_ID)
  
-  IF (YFILE(:LEN_TRIM(YFILE)) /= 'NONE') THEN
-    
-    !1. Open file
-    !------------
-    IRET(1)=NF_OPEN(YFILE,NF_NOWRITE,IFILE_ID)
-    
-    ! 2. Find id of the variable
+  IF (IFILE_ID.NE.0) THEN
+        
+    ! 1. Find id of the variable
     !----------------------------
     IRET(1)=NF_INQ_VARID   (IFILE_ID,HREC,IVAR_ID)
     IRET(1)=NF_INQ_VARNDIMS(IFILE_ID,IVAR_ID,INDIMS)
@@ -450,7 +429,7 @@ HCOMMENT = " "
     ENDDO
     
 
-    ! 3. Get variable
+    ! 2. Get variable
     !----------------------------
     IF (LPARTR) THEN
              ! write partially a time-matrix. 
@@ -461,7 +440,7 @@ HCOMMENT = " "
             DO  JDIM=1,INDIMS
                  IRET=NF_INQ_DIMNAME(IFILE_ID,IDIMIDS(JDIM),YOUT)
                  IF ((INDEX(YOUT,'time') > 0).OR.(INDEX(YOUT,'TIME') >0) &
-                    .OR.(INDEX(YOUT,'Time')>0.)) THEN
+                     .OR.(INDEX(YOUT,'Time')>0.)) THEN 
                         ISTART(JDIM)=XSTART
                         ICOUNT(JDIM)=XCOUNT
                         ISTRIDE(JDIM)=XSTRIDE
@@ -490,17 +469,12 @@ HCOMMENT = " "
 !    print *,'RX2 ',HREC,ZTAB_2D
    ! print *,'MINVAL=',MINVAL(ZTAB_2D),'IRET=',IRET
 
-    !
-    !.4. Close NF file
-    !--------------------
-    JRET = NF_CLOSE(IFILE_ID)
-    !
 ENDIF
 
-! 5. Check for errors
+! 3. Check for errors
 !--------------------
 DO JRET=1,2
-  IF ((YFILE(:LEN_TRIM(YFILE))=='NONE').OR.IRET(JRET).NE.NF_NOERR) THEN 
+  IF ((IFILE_ID==0).OR.IRET(JRET).NE.NF_NOERR) THEN 
              PFIELD=XUNDEF
              KRESP=1
       ELSE
@@ -521,7 +495,7 @@ ENDDO
 !   WRITE(*,*) ' '
     WRITE(*,*) 'error when reading article ', HREC,'KRESP=',KRESP
     CALL ABOR1_SFX('READ_SURF_OL: ERROR WHEN READING '//HREC)
-!   WRITE(*,*) 'default value may be used, who knows???'
+!   WRITE(*,*) 'default value may be used, who knows ?'
 !   WRITE(*,*) ' '
  ELSE
          
@@ -534,20 +508,18 @@ ENDDO
    ENDIF
  END IF
 !  
- IF (ALLOCATED(ZTAB_2D))   DEALLOCATE(ZTAB_2D)
+ IF (ALLOCATED(ZTAB_2D))   DEALLOCATE(ZTAB_2D) 
+ IF (LHOOK) CALL DR_HOOK('MODI_READ_SURFX1_OL:READ_SURFX2_OL',1,ZHOOK_HANDLE)
 
 
 !print *,'Fin Read X2'
 !
 
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFX2_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX2_OL
 !
 !     #############################################################
       SUBROUTINE READ_SURFX3_OL(HREC,KL1,KL2,KL3,PFIELD,KRESP,HCOMMENT,HDIR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX3* - routine to fill a real 2D array for the externalised surface 
@@ -586,12 +558,15 @@ END SUBROUTINE READ_SURFX2_OL
 !
 !*      0.    DECLARATIONS
 !             ------------
-USE MODI_OL_FIND_FILE
+USE MODI_OL_FIND_FILE_READ
 USE MODD_SURF_PAR,   ONLY: XUNDEF
 !
 !
 USE MODD_IO_SURF_OL, ONLY: LMASK,NMASK,XSTART,XCOUNT,XSTRIDE,LPARTR
 USE MODI_PACK_SAME_RANK
+!
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
 !
 IMPLICIT NONE
 INCLUDE "netcdf.inc"
@@ -624,6 +599,7 @@ CHARACTER(LEN=100):: YFILE,YOUT          ! filename
 INTEGER :: IVAR_ID,IFILE_ID,JRET,JDIM,INDIMS
 INTEGER,DIMENSION(3) :: IDIMIDS,IDIMLEN
 INTEGER,DIMENSION(2) :: IRET
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !
 !-------------------------------------------------------------------------------
@@ -631,22 +607,17 @@ INTEGER,DIMENSION(2) :: IRET
 
 !print *,'Read X3'
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFX3_OL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURFX1_OL:READ_SURFX3_OL',0,ZHOOK_HANDLE)
 KRESP=0
 HCOMMENT = " "
 
 ! 0. find filename
 ! -----------------
-  CALL OL_FIND_FILE(HREC,YFILE,'IN')
+  CALL OL_FIND_FILE_READ(HREC,IFILE_ID)
  
-  IF (YFILE(:LEN_TRIM(YFILE)) /= 'NONE') THEN
-    
-    !1. Open file
-    !------------
-    IRET(1)=NF_OPEN(YFILE,NF_NOWRITE,IFILE_ID)
-    
-    ! 2. Find id of the variable
+  IF (IFILE_ID.NE.0) THEN
+        
+    ! 1. Find id of the variable
     !----------------------------
     IRET(1)=NF_INQ_VARID   (IFILE_ID,HREC,IVAR_ID)
     IRET(1)=NF_INQ_VARNDIMS(IFILE_ID,IVAR_ID,INDIMS)
@@ -655,7 +626,7 @@ HCOMMENT = " "
          JRET=NF_INQ_DIMLEN(IFILE_ID,IDIMIDS(JDIM),IDIMLEN(JDIM))
     ENDDO
     
-    ! 3. Get variable
+    ! 2. Get variable
     !----------------------------
     IF (LPARTR) THEN
              ! write partially a time-matrix. 
@@ -666,7 +637,7 @@ HCOMMENT = " "
             DO  JDIM=1,INDIMS
                  IRET=NF_INQ_DIMNAME(IFILE_ID,IDIMIDS(JDIM),YOUT)
                  IF ((INDEX(YOUT,'time') > 0).OR.(INDEX(YOUT,'TIME') >0) &
-                    .OR.(INDEX(YOUT,'Time')>0.)) THEN
+                     .OR.(INDEX(YOUT,'Time')>0.)) THEN 
                         ISTART(JDIM)=XSTART
                         ICOUNT(JDIM)=XCOUNT
                         ISTRIDE(JDIM)=XSTRIDE
@@ -695,17 +666,12 @@ HCOMMENT = " "
 !    print *,'RX3 ',HREC,ZTAB_3D
    ! print *,'MINVAL=',MINVAL(ZTAB_3D),'IRET=',IRET
 
-    !
-    !.4. Close NF file
-    !--------------------
-    JRET = NF_CLOSE(IFILE_ID)
-    !
 ENDIF
 
-! 5. Check for errors
+! 3. Check for errors
 !--------------------
 DO JRET=1,2
-  IF ((YFILE(:LEN_TRIM(YFILE))=='NONE').OR.IRET(JRET).NE.NF_NOERR) THEN 
+  IF ((IFILE_ID==0).OR.IRET(JRET).NE.NF_NOERR) THEN 
              PFIELD=XUNDEF
              KRESP=1
       ELSE
@@ -726,7 +692,7 @@ ENDDO
 !   WRITE(*,*) ' '
     WRITE(*,*) 'error when reading article ', HREC,'KRESP=',KRESP
     CALL ABOR1_SFX('READ_SURF_OL: ERROR WHEN READING '//HREC)
-!   WRITE(*,*) 'default value may be used, who knows???'
+!   WRITE(*,*) 'default value may be used, who knows ?'
 !   WRITE(*,*) ' '
  ELSE
          
@@ -740,19 +706,17 @@ ENDDO
  END IF
 !  
  IF (ALLOCATED(ZTAB_3D))   DEALLOCATE(ZTAB_3D)
+ IF (LHOOK) CALL DR_HOOK('MODI_READ_SURFX1_OL:READ_SURFX3_OL',1,ZHOOK_HANDLE)
 
 
 !print *,'Fin Read X3'
 !
 
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFX3_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX3_OL
 !
 !     #############################################################
       SUBROUTINE READ_SURFN0_OL(HREC,KFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READN0* - routine to read an integer
@@ -791,9 +755,12 @@ END SUBROUTINE READ_SURFX3_OL
 !
 !*      0.    DECLARATIONS
 !             ------------
-USE MODI_OL_FIND_FILE
+USE MODI_OL_FIND_FILE_READ
 USE MODD_SURF_PAR,   ONLY: NUNDEF
 !
+!
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
 !
 IMPLICIT NONE
 INCLUDE "netcdf.inc"
@@ -811,42 +778,33 @@ CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT ! comment
 CHARACTER(LEN=100):: YFILE          ! filename
 INTEGER :: IVAR_ID,IFILE_ID,JRET,JDIM,INDIMS
 INTEGER,DIMENSION(4) :: IRET
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFN0_OL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURFX1_OL:READ_SURFN0_OL',0,ZHOOK_HANDLE)
 KRESP=0
 HCOMMENT = " "
 
 ! 0. find filename
 ! -----------------
-  CALL OL_FIND_FILE(HREC,YFILE,'IN')
+  CALL OL_FIND_FILE_READ(HREC,IFILE_ID)
  
-  IF (YFILE(:LEN_TRIM(YFILE)) /= 'NONE') THEN
-    
-    !1. Open file
-    !------------
-    IRET(1)=NF_OPEN(YFILE,NF_NOWRITE,IFILE_ID)
-    
-    ! 2. Find id of the variable
+  IF (IFILE_ID.NE.0) THEN
+        
+    ! 1. Find id of the variable
     !----------------------------
     IRET(1)=NF_INQ_VARID   (IFILE_ID,HREC,IVAR_ID)
     
-    ! 3. Get variable
+    ! 2. Get variable
     !----------------------------
     IRET(2)=NF_GET_VAR_INT(IFILE_ID,IVAR_ID,KFIELD)
     
-    !
-    !.4. Close NF file
-    !--------------------
-    JRET = NF_CLOSE(IFILE_ID)
-    !
 ENDIF
 
-! 5. Check for errors
+! 3. Check for errors
 !--------------------
 DO JRET=1,2
-  IF ((KFIELD==NUNDEF).OR.(YFILE(:LEN_TRIM(YFILE))=='NONE').OR.IRET(JRET).NE.NF_NOERR) THEN 
+  IF ((KFIELD==NUNDEF).OR.(IFILE_ID==0).OR.IRET(JRET).NE.NF_NOERR) THEN 
              KFIELD=NUNDEF
              KRESP=1
   ENDIF
@@ -864,16 +822,14 @@ ENDDO
 !    WRITE(*,*) 'default value is used'
 !    WRITE(*,*) ' '
   ENDIF
+  IF (LHOOK) CALL DR_HOOK('MODI_READ_SURFX1_OL:READ_SURFN0_OL',1,ZHOOK_HANDLE)
 !
 !
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFN0_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFN0_OL
 !     #############################################################
       SUBROUTINE READ_SURFN1_OL(HREC,KL,KFIELD,KRESP,HCOMMENT,HDIR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READN0* - routine to read an integer
@@ -915,6 +871,9 @@ END SUBROUTINE READ_SURFN0_OL
 USE MODI_READ_SURFX1_OL
 !
 !
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
+!
 IMPLICIT NONE
 
 !
@@ -934,19 +893,17 @@ CHARACTER(LEN=1),       INTENT(IN)  :: HDIR     ! type of field :
 !*      0.2   Declarations of local variables
 !
 REAL, DIMENSION(SIZE(KFIELD)) :: ZFIELD
-!----------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFN1_OL',0,ZHOOK_HANDLE)
+!----------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURFX1_OL:READ_SURFN1_OL',0,ZHOOK_HANDLE)
 CALL READ_SURFX1_OL(HREC,KL,ZFIELD,KRESP,HCOMMENT,HDIR)
 KFIELD = NINT(ZFIELD)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURFX1_OL:READ_SURFN1_OL',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFN1_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFN1_OL
 !
 !     #############################################################
       SUBROUTINE READ_SURFC0_OL(HREC,HFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READC0* - routine to read a STRING
@@ -985,9 +942,12 @@ END SUBROUTINE READ_SURFN1_OL
 !
 !*      0.    DECLARATIONS
 !             ------------
-USE MODI_OL_FIND_FILE
+USE MODI_OL_FIND_FILE_READ
 USE MODD_SURF_PAR,   ONLY: XUNDEF
 !
+!
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
 !
 IMPLICIT NONE
 INCLUDE "netcdf.inc"
@@ -1005,45 +965,36 @@ CHARACTER(LEN=100):: YFILE          ! filename
 CHARACTER(LEN=100):: YFIELD   
 INTEGER :: IVAR_ID,IFILE_ID,JRET,JDIM,INDIMS
 INTEGER,DIMENSION(4) :: IRET
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFC0_OL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURFX1_OL:READ_SURFC0_OL',0,ZHOOK_HANDLE)
 KRESP=0
 HCOMMENT = " "
 
 ! 0. find filename
 ! -----------------
-  CALL OL_FIND_FILE(HREC,YFILE,'IN')
+  CALL OL_FIND_FILE_READ(HREC,IFILE_ID)
  
-  IF (YFILE(:LEN_TRIM(YFILE)) /= 'NONE') THEN
-    
-    !1. Open file
-    !------------
-    IRET(1)=NF_OPEN(YFILE,NF_NOWRITE,IFILE_ID)
-    
-    ! 2. Find id of the variable
+  IF (IFILE_ID.NE.0) THEN
+        
+    ! 1. Find id of the variable
     !----------------------------
     IRET(1)=NF_INQ_VARID   (IFILE_ID,HREC,IVAR_ID)
     
-    ! 3. Get variable
+    ! 2. Get variable
     !----------------------------
     IRET(2)=NF_GET_VAR_TEXT(IFILE_ID,IVAR_ID,YFIELD)
     HFIELD=YFIELD(:LEN_TRIM(YFIELD))
 !    print *,'YFIELD=',YFIELD,'***'
 !    print *,'HFIELD=',HFIELD,'***'
     
-    !
-    !.4. Close NF file
-    !--------------------
-    JRET = NF_CLOSE(IFILE_ID)
-    !
 ENDIF
 
-! 5. Check for errors
+! 3. Check for errors
 !--------------------
 DO JRET=1,2
-  IF ((YFILE(:LEN_TRIM(YFILE))=='NONE').OR.IRET(JRET).NE.NF_NOERR) THEN 
+  IF ((IFILE_ID==0).OR.IRET(JRET).NE.NF_NOERR) THEN 
              KRESP=1
   ENDIF
 ENDDO
@@ -1057,20 +1008,18 @@ ENDDO
 !    WRITE(*,*) ' '
      WRITE(*,*) 'error when reading article ', HREC,'KRESP=',KRESP
      CALL ABOR1_SFX('READ_SURF_OL: ERROR WHEN READING '//HREC)
-!    WRITE(*,*) 'default value may be used, who knows???'
+!    WRITE(*,*) 'default value may be used, who knows ?'
 !    WRITE(*,*) ' '
   ENDIF
+  IF (LHOOK) CALL DR_HOOK('MODI_READ_SURFX1_OL:READ_SURFC0_OL',1,ZHOOK_HANDLE)
 !
 !
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFC0_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFC0_OL
 !
 !     #############################################################
       SUBROUTINE READ_SURFL1_OL(HREC,KL,OFIELD,KRESP,HCOMMENT,HDIR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READL1* - routine to read a logical array
@@ -1111,12 +1060,15 @@ END SUBROUTINE READ_SURFC0_OL
 !             ------------
 
 !    
-USE MODI_OL_FIND_FILE
+USE MODI_OL_FIND_FILE_READ
 USE MODD_SURF_PAR,   ONLY: XUNDEF
 !
 !
 USE MODI_PACK_SAME_RANK
 USE MODI_HANDLE_ERR
+!
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
 !
 IMPLICIT NONE
 INCLUDE "netcdf.inc"
@@ -1145,26 +1097,22 @@ INTEGER, DIMENSION(:),    POINTER     :: IMASK    ! 1D mask to read only interes
 INTEGER :: IVAR_ID,IFILE_ID,JRET,JDIM,INDIMS
 INTEGER,DIMENSION(1) :: IDIMIDS,IDIMLEN
 INTEGER,DIMENSION(2) :: IRET
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------------
 !
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFL1_OL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURFX1_OL:READ_SURFL1_OL',0,ZHOOK_HANDLE)
 KRESP=0
 HCOMMENT = " "
 
 ! 0. find filename
 ! -----------------
-  CALL OL_FIND_FILE(HREC,YFILE,'IN')
+  CALL OL_FIND_FILE_READ(HREC,IFILE_ID)
  
-  IF (YFILE(:LEN_TRIM(YFILE)) /= 'NONE') THEN
+  IF (IFILE_ID.NE.0) THEN
     
-    !1. Open file
-    !------------
-    IRET(1)=NF_OPEN(YFILE,NF_NOWRITE,IFILE_ID)
-    
-    ! 2. Find id of the variable
+    ! 1. Find id of the variable
     !----------------------------
     IRET(1)=NF_INQ_VARID   (IFILE_ID,HREC,IVAR_ID)
     IRET(1)=NF_INQ_VARNDIMS(IFILE_ID,IVAR_ID,INDIMS)
@@ -1174,7 +1122,7 @@ HCOMMENT = " "
     ENDDO
     ALLOCATE(YTAB_1D(IDIMLEN(1)))
     
-    ! 3. Get variable
+    ! 2. Get variable
     !----------------------------
     IRET(1)=NF_GET_VAR_TEXT(IFILE_ID,IVAR_ID,YTAB_1D)
 
@@ -1183,17 +1131,12 @@ HCOMMENT = " "
        IF (YTAB_1D(JRET) =='F') OFIELD(JRET)=.FALSE.
     ENDDO
 
-    !
-    !.4. Close NF file
-    !--------------------
-    JRET = NF_CLOSE(IFILE_ID)
-    !
 ENDIF
 
-! 5. Check for errors
+! 3. Check for errors
 !--------------------
 DO JRET=1,1
-  IF ((YFILE(:LEN_TRIM(YFILE))=='NONE').OR.IRET(JRET).NE.NF_NOERR) THEN 
+  IF ((IFILE_ID==0).OR.IRET(JRET).NE.NF_NOERR) THEN 
              KRESP=1
   ENDIF
 ENDDO
@@ -1208,23 +1151,21 @@ ENDDO
 !   WRITE(*,*) ' '
     WRITE(*,*) 'error when reading article ', HREC,'KRESP=',KRESP
     CALL ABOR1_SFX('READ_SURF_OL: ERROR WHEN READING '//HREC)
-!   WRITE(*,*) 'default value may be used, who knows???'
+!   WRITE(*,*) 'default value may be used, who knows ?'
 !   WRITE(*,*) ' '
    ELSE
     DEALLOCATE(YTAB_1D)
  END IF
+ IF (LHOOK) CALL DR_HOOK('MODI_READ_SURFX1_OL:READ_SURFL1_OL',1,ZHOOK_HANDLE)
 !  
 
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFL1_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFL1_OL
 !
 !
 !     #############################################################
       SUBROUTINE READ_SURFL0_OL(HREC,OFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READL0* - routine to read a logical
@@ -1264,11 +1205,14 @@ END SUBROUTINE READ_SURFL1_OL
 !             ------------
 
 !    
-USE MODI_OL_FIND_FILE
+USE MODI_OL_FIND_FILE_READ
 USE MODD_SURF_PAR,   ONLY: XUNDEF
 !
 !
 USE MODI_HANDLE_ERR
+!
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
 !
 IMPLICIT NONE
 INCLUDE "netcdf.inc"
@@ -1291,46 +1235,37 @@ CHARACTER(LEN=100):: YFILE    ! Filename
 
 INTEGER :: IVAR_ID,IFILE_ID, JRET
 INTEGER,DIMENSION(2) :: IRET
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------------
 !
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFL0_OL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURFX1_OL:READ_SURFL0_OL',0,ZHOOK_HANDLE)
 KRESP=0
 HCOMMENT = " "
 
 ! 0. find filename
 ! -----------------
-  CALL OL_FIND_FILE(HREC,YFILE,'IN')
+  CALL OL_FIND_FILE_READ(HREC,IFILE_ID)
  
-  IF (YFILE(:LEN_TRIM(YFILE)) /= 'NONE') THEN
-    
-    !1. Open file
-    !------------
-    IRET(1)=NF_OPEN(YFILE,NF_NOWRITE,IFILE_ID)
-    
-    ! 2. Find id of the variable
+  IF (IFILE_ID.NE.0) THEN
+        
+    ! 1. Find id of the variable
     !----------------------------
     IRET(1)=NF_INQ_VARID   (IFILE_ID,HREC,IVAR_ID)
     
-    ! 3. Get variable
+    ! 2. Get variable
     !----------------------------
     IRET(2)=NF_GET_VAR_TEXT(IFILE_ID,IVAR_ID,YFIELD)
     
     IF (YFIELD =='T') OFIELD=.TRUE.
     IF (YFIELD =='F') OFIELD=.FALSE.
 
-    !
-    !.4. Close NF file
-    !--------------------
-    JRET = NF_CLOSE(IFILE_ID)
-    !
 ENDIF
 
-! 5. Check for errors
+! 3. Check for errors
 !--------------------
-IF ((YFILE(:LEN_TRIM(YFILE))=='NONE').OR.IRET(1).NE.NF_NOERR) THEN 
+IF ((IFILE_ID==0).OR.IRET(1).NE.NF_NOERR) THEN 
            KRESP=1
 ENDIF
 !
@@ -1344,20 +1279,18 @@ ENDIF
 !   WRITE(*,*) ' '
     WRITE(*,*) 'error when reading article ', HREC,'KRESP=',KRESP
     CALL ABOR1_SFX('READ_SURF_OL: ERROR WHEN READING '//HREC)
-!   WRITE(*,*) 'default value may be used, who knows???'
+!   WRITE(*,*) 'default value may be used, who knows ?'
 !   WRITE(*,*) ' '
  END IF
+ IF (LHOOK) CALL DR_HOOK('MODI_READ_SURFX1_OL:READ_SURFL0_OL',1,ZHOOK_HANDLE)
 !  
 
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFL0_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFL0_OL
 !
 !     #############################################################
       SUBROUTINE READ_SURFT0_OL(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READT0* - routine to read a NETCDF  date_time scalar
@@ -1396,9 +1329,12 @@ END SUBROUTINE READ_SURFL0_OL
 !
 !*      0.    DECLARATIONS
 !             ------------
-USE MODI_OL_FIND_FILE
+USE MODI_OL_FIND_FILE_READ
 USE MODD_SURF_PAR,   ONLY: XUNDEF
 !
+!
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
 !
 IMPLICIT NONE
 INCLUDE "netcdf.inc"
@@ -1428,12 +1364,12 @@ INTEGER :: IVAR_ID,IFILE_ID,JRET,JDIM,INDIMS,JWRK
 INTEGER,DIMENSION(1) :: IDIMIDS,IDIMLEN
 INTEGER,DIMENSION(4) :: IRET
 CHARACTER(LEN=16)              :: YRECFM    ! Name of the article to be written
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------------
 !
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFT0_OL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURFX1_OL:READ_SURFT0_OL',0,ZHOOK_HANDLE)
 KRESP=0
 HCOMMENT = " "
 
@@ -1445,20 +1381,16 @@ DO JWRK=1,2
   ENDIF
 ! 0. find filename
 ! -----------------
-  CALL OL_FIND_FILE(YRECFM,YFILE,'IN')
+  CALL OL_FIND_FILE_READ(YRECFM,IFILE_ID)
  
-  IF (YFILE(:LEN_TRIM(YFILE)) /= 'NONE') THEN
-    
-    !1. Open file
-    !------------
-    JRET=NF_OPEN(YFILE,NF_NOWRITE,IFILE_ID)
-    
-    ! 2. Find id of the variable
+  IF (IFILE_ID.NE.0) THEN
+        
+    ! 1. Find id of the variable
     !----------------------------
     JRET=NF_INQ_VARID   (IFILE_ID,YRECFM,IVAR_ID)
 
     
-    ! 3. Get variable
+    ! 2. Get variable
     !----------------------------
 
      IF (JWRK == 1) THEN 
@@ -1470,19 +1402,13 @@ DO JWRK=1,2
           IRET(JWRK)=NF_GET_VAR_DOUBLE(IFILE_ID,IVAR_ID,PTIME)
      ENDIF
 
-    !
-    !.4. Close NF file
-    !--------------------
-    JRET = NF_CLOSE(IFILE_ID)
-    !
-    !
  ENDIF
 ENDDO
 
-! 5. Check for errors
+! 3. Check for errors
 !--------------------
 DO JRET=1,2
-  IF ((YFILE(:LEN_TRIM(YFILE))=='NONE').OR.IRET(JRET).NE.NF_NOERR) THEN 
+  IF ((IFILE_ID==0).OR.IRET(JRET).NE.NF_NOERR) THEN 
              KRESP=1
   ENDIF
 ENDDO
@@ -1493,8 +1419,8 @@ ENDDO
 !   WRITE(*,*) ' '
     WRITE(*,*) 'error when reading article ',YRECFM,'KRESP=',KRESP
     CALL ABOR1_SFX('READ_SURF_OL: ERROR WHEN READING '//YRECFM)
-!   WRITE(*,*) 'default value may be used, who knows???'
+!   WRITE(*,*) 'default value may be used, who knows ?'
 !   WRITE(*,*) ' '
   ENDIF
-IF (LHOOK) CALL DR_HOOK('READ_SURFT0_OL',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('MODI_READ_SURFX1_OL:READ_SURFT0_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFT0_OL

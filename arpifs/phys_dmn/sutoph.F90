@@ -11,7 +11,7 @@ SUBROUTINE SUTOPH(KULOUT)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUTOPH(KULOUT)
+!        *CALL* *SUTOPH(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -34,20 +34,16 @@ SUBROUTINE SUTOPH(KULOUT)
 
 !     Author.
 !     -------
-!        A. Lasserre-Bigorry
+!      A. Lasserre-Bigorry
+!      Original : 91-06-10
 
 !     Modifications.
 !     --------------
-!        Original : 91-06-10
-!        Modified 92-02-22 by M. Deque (test of consistency between phys. para.)
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!        Modified 93-11-17 by Ph. Dandin : FMR scheme with MF physics
-!        Modified 97-05-17 by M. Deque   : frozen FMR                 
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        F.Bouyssel 04-11-22 : NTCOET,ETCOET
-!        P. Marquet 05-09-12 : NTAJUC
-!        M. Deque   05-09-12 : default RCLX
-!        M. Deque   05-09-12 : default TPSCLIM
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      F.Bouyssel 04-11-22 : NTCOET,ETCOET
+!      P. Marquet 05-09-12 : NTAJUC
+!      M. Deque   05-09-12 : default RCLX
+!      M. Deque   05-09-12 : default TPSCLIM
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -1,7 +1,5 @@
 !     #################
       MODULE MODI_HYDRO_VEG
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################
 !
 !
@@ -11,7 +9,8 @@ INTERFACE
 !
 !
       SUBROUTINE HYDRO_VEG(HRAIN, PTSTEP, PMUF, PRR, PLEV, PLETR,    &
-                            PVEG, PPSNV, PWR, PWRMAX, PPG, PDRIP      )
+                             PVEG, PPSNV, PWR, PWRMAX, PPG, PDRIP,    &
+                             PRRVEG ) 
 !
 !
 !*      0.1    declarations of arguments
@@ -46,6 +45,7 @@ REAL, DIMENSION(:), INTENT(INOUT) ::  PPG, PWR
 !
 REAL, DIMENSION(:), INTENT(OUT)  ::  PDRIP
 !                                    PDRIP = Dripping from the vegetation
+REAL, DIMENSION(:), INTENT(OUT)   :: PRRVEG    !Precip. intercepted by vegetation (kg/m2/s)
 !
 !
 !
@@ -62,9 +62,8 @@ END MODULE MODI_HYDRO_VEG
 !
 !     #####################################################################
       SUBROUTINE HYDRO_VEG(HRAIN, PTSTEP, PMUF, PRR, PLEV, PLETR,    &
-                            PVEG, PPSNV, PWR, PWRMAX, PPG, PDRIP     )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                             PVEG, PPSNV, PWR, PWRMAX, PPG, PDRIP,    &
+                             PRRVEG  )   
 !     #####################################################################
 !
 !!****  *HYDRO_VEG*  
@@ -114,6 +113,8 @@ END MODULE MODI_HYDRO_VEG
 !!                           reservoir (WG3,D3)
 !!                  31/05/04 (B. Decharme) add the rainfall spatial distribution
 !!                      2008 (B. Decharme) add the dripping rate as new diag
+!!                  11/2009  (S.Senesi) returns precipitation intercepted by  
+!                               the vegetation 
 
 !-------------------------------------------------------------------------------
 !
@@ -121,6 +122,9 @@ END MODULE MODI_HYDRO_VEG
 !               ------------
 !
 USE MODD_CSTS,ONLY : XLVTT
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -155,6 +159,7 @@ REAL, DIMENSION(:), INTENT(INOUT) ::  PPG, PWR
 !
 REAL, DIMENSION(:), INTENT(OUT)  ::  PDRIP
 !                                    PDRIP = Dripping from the vegetation
+REAL, DIMENSION(:), INTENT(OUT)  :: PRRVEG  !Precip. intercepted by vegetation (kg/m2/s)
 !
 !
 !*      0.2    declarations of local variables
@@ -162,17 +167,14 @@ REAL, DIMENSION(:), INTENT(OUT)  ::  PDRIP
 REAL, DIMENSION(SIZE(PVEG)) :: ZER
 !                                  ZER = evaporation rate from the canopy
 !
-REAL, DIMENSION(SIZE(PVEG)) :: ZRRVEG
-!                                  ZRRVEG = intercepted rainfall rate
-!
 REAL, DIMENSION(SIZE(PVEG)) :: ZWR ! for time stability scheme
 !
 REAL, DIMENSION(SIZE(PVEG)) :: ZRUIR, ZRUIR2 ! dripping from the vegetation
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('HYDRO_VEG',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_HYDRO_VEG:HYDRO_VEG',0,ZHOOK_HANDLE)
 ZRUIR (:) = 0.
 ZRUIR2(:) = 0.
 PDRIP (:) = 0.
@@ -187,12 +189,12 @@ ZER(:)    = (PLEV(:)-PLETR(:))  / XLVTT
 !
 !intercepted rainfall rate
 !
-ZRRVEG(:) = PVEG(:) * (1.-PPSNV(:)) * PRR(:)
+PRRVEG(:) = PVEG(:) * (1.-PPSNV(:)) * PRR(:)
 !
 !evolution of the intercepted water
 !(if we don't consider the runoff)
 !
-PWR(:)  = PWR(:) - PTSTEP * (ZER(:) - ZRRVEG(:))
+PWR(:)  = PWR(:) - PTSTEP * (ZER(:) - PRRVEG(:))
 !
 !When Wr < 0, the direct evaporation
 !(i.e., EV-ETR) removes too much
@@ -214,8 +216,8 @@ IF(HRAIN=='SGH')THEN
 !
 !  Subgrid dripping from Wr
 !
-   WHERE(ZRRVEG(:)/=0.0.AND.PWR(:)>0.0)
-        ZRUIR(:) = ZRRVEG(:)*EXP(PMUF(:)*(PWR(:)-PWRMAX(:))/(ZRRVEG(:)*PTSTEP))
+   WHERE(PRRVEG(:)/=0.0.AND.PWR(:)>0.0)
+        ZRUIR(:) = PRRVEG(:)*EXP(PMUF(:)*(PWR(:)-PWRMAX(:))/(PRRVEG(:)*PTSTEP))
         ZRUIR(:) = MIN(ZRUIR(:),PWR(:)/PTSTEP) 
    ENDWHERE
 !
@@ -231,8 +233,8 @@ IF(HRAIN=='SGH')THEN
 !    the predicted Wr* at the midle of the time step for time numerical stability 
 !    (<=> Runge-Kutta order 1 rang 1)
 !
-     WHERE(ZRRVEG(:)/=0.0.AND.ZWR(:)<=0.0)
-           ZRUIR(:) = ZRRVEG(:)*EXP(PMUF(:)*(PWR(:)-PWRMAX(:))/(ZRRVEG(:)*PTSTEP/2.))
+     WHERE(PRRVEG(:)/=0.0.AND.ZWR(:)<=0.0)
+           ZRUIR(:) = PRRVEG(:)*EXP(PMUF(:)*(PWR(:)-PWRMAX(:))/(PRRVEG(:)*PTSTEP/2.))
            ZRUIR(:) = MIN(ZRUIR(:),PWR(:)/(PTSTEP/2.))
            ZWR  (:) = PWR(:)-PTSTEP*ZRUIR(:)/2.
            ZRUIR(:) = 0.0
@@ -240,8 +242,8 @@ IF(HRAIN=='SGH')THEN
 !
 !    Calculate the corrected dripping from the predicted Wr*
 !
-     WHERE(ZRRVEG(:)/=0.0.AND.ZWR(:)>0.0)
-          ZRUIR(:) = ZRRVEG(:)*EXP(PMUF(:)*(ZWR(:)-PWRMAX(:))/(ZRRVEG(:)*PTSTEP))
+     WHERE(PRRVEG(:)/=0.0.AND.ZWR(:)>0.0)
+          ZRUIR(:) = PRRVEG(:)*EXP(PMUF(:)*(ZWR(:)-PWRMAX(:))/(PRRVEG(:)*PTSTEP))
           ZRUIR(:) = MIN(ZRUIR(:),PWR(:)/PTSTEP) 
      ENDWHERE
 !
@@ -282,8 +284,9 @@ PWR(:)   = MIN(PWR(:), PWRMAX(:))
 PPG(:) = PPG(:) + (1.-PVEG(:)*(1-PPSNV(:))) * PRR(:) + ZRUIR(:) + ZRUIR2(:)
 !
 PDRIP(:) = ZRUIR(:) + ZRUIR2(:)
+IF (LHOOK) CALL DR_HOOK('MODI_HYDRO_VEG:HYDRO_VEG',1,ZHOOK_HANDLE)
+
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('HYDRO_VEG',1,ZHOOK_HANDLE)
 END SUBROUTINE HYDRO_VEG

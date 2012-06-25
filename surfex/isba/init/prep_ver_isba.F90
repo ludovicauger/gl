@@ -1,7 +1,5 @@
 !   ############################
     MODULE MODI_PREP_VER_ISBA
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -20,8 +18,6 @@ END INTERFACE
 END MODULE MODI_PREP_VER_ISBA
 !     #################################################################################
 SUBROUTINE PREP_VER_ISBA
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_VER_ISBA* - change in ISBA fields due to altitude change
@@ -49,8 +45,8 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !
 USE MODD_ISBA_n,          ONLY : XZS, XTG, XWG, XWGI, XWSAT, TSNOW, &
-                                 CISBA, XDG, NGROUND_LAYER,         &
-                                 LTEMP_ARP, NTEMPLAYER_ARP
+                                  CISBA, XDG, NGROUND_LAYER,         &
+                                  LTEMP_ARP, NTEMPLAYER_ARP 
 USE MODD_ISBA_PAR,       ONLY : XWGMIN
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_PREP,           ONLY : XZS_LS, XT_CLIM_GRAD
@@ -58,6 +54,9 @@ USE MODD_CSTS,           ONLY : XTT, XDAY, XLMTT, XRHOLW
 !
 USE MODE_THERMOS
 USE MODI_PREP_VER_SNOW
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -80,12 +79,12 @@ REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZTG_LS! temperature on initial orography
 !
 REAL                            :: ZGRADX = 5.E-4 ! slope of ice content gradient
 REAL                            :: ZH0    = 5.E-1 ! constant used to define ice content gradient
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
 !*      1.0    Ice content climatologic gradient
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_VER_ISBA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_VER_ISBA:PREP_VER_ISBA',0,ZHOOK_HANDLE)
 ALLOCATE(ZWGI_CLIM_GRAD (SIZE(XWG,1),SIZE(XWG,2),SIZE(XWG,3)))
 !
 ZWGI_CLIM_GRAD(:,:,:) = ZGRADX * EXP( - XDG(:,:,:) / ZH0 )
@@ -99,7 +98,7 @@ ZTG_LS(:,:,:) = XTG(:,:,:)
 DO JP=1,SIZE(XTG,3)
   DO JL=1,SIZE(XTG,2)
     WHERE(XTG(:,JL,JP)/=XUNDEF) &
-    XTG(:,JL,JP) = XTG(:,JL,JP) + XT_CLIM_GRAD  * (XZS - XZS_LS)
+     XTG(:,JL,JP) = XTG(:,JL,JP) + XT_CLIM_GRAD  * (XZS - XZS_LS) 
   END DO
 END DO
 !
@@ -144,7 +143,7 @@ DO JP=1,SIZE(XWG,3)
     ENDWHERE
     !
     WHERE(XTG(:,JL,JP)/=XUNDEF .AND. ZTG_LS(:,JL,JP) >= XTT .AND. XZS <= XZS_LS) &
-    ZDW(:) = ZGRADX * (XZS - XZS_LS)
+     ZDW(:) = ZGRADX * (XZS - XZS_LS) 
     !
     ZWGTOT(:) = XWG(:,JL,JP) + XWGI(:,JL,JP)
     !
@@ -162,11 +161,11 @@ DO JP=1,SIZE(XWG,3)
     END WHERE
     !
     WHERE (XTG(:,JL,JP)/=XUNDEF .AND. XWG(:,JL,JP) > XWGMIN .AND. XWGI(:,JL,JP) > 0. .AND. XZS > XZS_LS) &
-       XTG(:,JL,JP) = MIN(XTT,ZTG_LS(:,JL,JP))
+        XTG(:,JL,JP) = MIN(XTT,ZTG_LS(:,JL,JP)) 
     WHERE (XTG(:,JL,JP)/=XUNDEF .AND. XTG(:,JL,JP) > XTT .AND. XWGI(:,JL,JP) > 0. .AND. XZS <= XZS_LS) &
-       XTG(:,JL,JP) = MAX(XTT,ZTG_LS(:,JL,JP))
+        XTG(:,JL,JP) = MAX(XTT,ZTG_LS(:,JL,JP)) 
     WHERE (XTG(:,JL,JP)/=XUNDEF .AND. XTG(:,JL,JP) < XTT .AND. XWGI(:,JL,JP) == 0. .AND. XZS <= XZS_LS) &
-       XTG(:,JL,JP) = XTT
+        XTG(:,JL,JP) = XTT 
     !   
   END DO
   !
@@ -214,7 +213,7 @@ CALL PREP_VER_SNOW(TSNOW,XZS_LS,XZS,ZTG_LS,XTG)
 !*      2.     Deallocation of large-scale orography
 !
 DEALLOCATE(ZTG_LS)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_VER_ISBA:PREP_VER_ISBA',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_VER_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_VER_ISBA

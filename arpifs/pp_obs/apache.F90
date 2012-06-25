@@ -88,30 +88,18 @@ SUBROUTINE APACHE(KPROMA,KSTART,KPROF,KLEV,KOPLEV,KPPGFL,YDKC,&
 
 !     AUTHOR.
 !     -------
-!        RADMILA BUBNOVA *GMAP/COMPAS - STAGE MICECO*
+!      RADMILA BUBNOVA *GMAP/COMPAS - STAGE MICECO*
+!      ORIGINAL : 91-10-24
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 91-10-24
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!        Modification :
-
-!           92-02-20:   by Radmila Bubnova (change of interface)
-!           92-07-08:   by Radmila Bubnova (CALL GPXYB)
-!           92-09-17:   by Radmila Bubnova (Obs-Operator tools)
-!           94-05-13:   by Eric Bazile (Liquid Water and Ice)
-!           95-02-13:   by Radmila Bubnova (NH variables)
-!    R. El Khatib : 97-06-02  3 NH fields
-!    R. El Khatib : 98-09-01 Remove unused arg. PTS00 from AVAL
-!    R. El Khatib : 98-12-11 Cleanup pp of liquid water
-!    R. El Khatib : 00-08-16 VEINE replaced by FPPS - PPLETA - FPVIEW
-!    R. El Khatib : 01-08-07 Pruning options
-!    Y. Bouteloup : 28-01-05 Introduction of precipitation
-!    G. Hello : 05-01-27 snow, rain, graupel and tke
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!    Y. Seity : 07-12-20 hail
-!    K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 01-08-07 Pruning options
+!      Y. Bouteloup : 28-01-05 Introduction of precipitation
+!      G. Hello : 05-01-27 snow, rain, graupel and tke
+!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      Y. Seity : 07-12-20 hail
+!      K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

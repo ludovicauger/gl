@@ -1,6 +1,4 @@
 MODULE MODI_AVERAGE_FLUX
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -8,11 +6,11 @@ INTERFACE
 !
 !
       SUBROUTINE AVERAGE_FLUX(PFRAC_TILE,             &
-                 PSFTH_TILE, PSFTQ_TILE,              &
-                 PSFTS_TILE, PSFCO2_TILE,             &
-                 PSFU_TILE, PSFV_TILE,                &
-                 PSFTH, PSFTQ, PSFTS, PSFCO2,         &
-                 PSFU, PSFV                           )
+                  PSFTH_TILE, PSFTQ_TILE,              &
+                  PSFTS_TILE, PSFCO2_TILE,             &
+                  PSFU_TILE, PSFV_TILE,                &
+                  PSFTH, PSFTQ, PSFTS, PSFCO2,         &
+                  PSFU, PSFV                           ) 
 !
 !
 !*      0.1    declarations of arguments
@@ -41,13 +39,11 @@ END INTERFACE
 END MODULE MODI_AVERAGE_FLUX
 !     ######################################################################
       SUBROUTINE AVERAGE_FLUX(PFRAC_TILE,             &
-                 PSFTH_TILE, PSFTQ_TILE,              &
-                 PSFTS_TILE, PSFCO2_TILE,             &
-                 PSFU_TILE, PSFV_TILE,                &
-                 PSFTH, PSFTQ, PSFTS, PSFCO2,         &
-                 PSFU, PSFV                           )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                  PSFTH_TILE, PSFTQ_TILE,              &
+                  PSFTS_TILE, PSFCO2_TILE,             &
+                  PSFU_TILE, PSFV_TILE,                &
+                  PSFTH, PSFTQ, PSFTS, PSFCO2,         &
+                  PSFU, PSFV                           ) 
 !     ######################################################################
 !
 !
@@ -91,6 +87,9 @@ END MODULE MODI_AVERAGE_FLUX
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -117,13 +116,13 @@ REAL, DIMENSION(:),   INTENT(OUT):: PSFV       ! meridian momentum flux (pa)
 !
 INTEGER :: JSV   ! scalar loop counter
 INTEGER :: JTILE ! tile loop counter
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !       0.     Initialization
 !              --------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('AVERAGE_FLUX',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_AVERAGE_FLUX:AVERAGE_FLUX',0,ZHOOK_HANDLE)
 PSFTH      (:)   = 0.
 PSFTQ      (:)   = 0.
 PSFCO2     (:)   = 0.
@@ -172,8 +171,8 @@ DO JSV = 1, SIZE(PSFTS_TILE,2)
    END DO
 !
 END DO
+IF (LHOOK) CALL DR_HOOK('MODI_AVERAGE_FLUX:AVERAGE_FLUX',1,ZHOOK_HANDLE)
 
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('AVERAGE_FLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE AVERAGE_FLUX

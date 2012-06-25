@@ -8,8 +8,7 @@ SUBROUTINE PPPMER(KPROMA,KSTART,KPROF,PRPRESS,POROG,PTSTAR,PT0,PMSLPPP)
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *PPPMER(KPROMA,KSTART,KPROF,PRPRESS,POROG,PTSTAR,PT0,
-!    S                  PMSLPPP)
+!        *CALL* *PPPMER(...)*
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
@@ -40,13 +39,12 @@ SUBROUTINE PPPMER(KPROMA,KSTART,KPROF,PRPRESS,POROG,PTSTAR,PT0,PMSLPPP)
 
 !     AUTHOR.
 !     -------
-!        MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      ORIGINAL : 89-01-26
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 89-01-26
-!     E. A-son, J-F Geleyn 920409 Mod. T*, T0 and alpha below surface.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

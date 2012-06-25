@@ -1,13 +1,11 @@
 !     ######spl
 MODULE MODI_LAILOSS
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##################
 !
 INTERFACE
 !
     SUBROUTINE LAILOSS(PRHOA, PLAI,PSEFOLD,PANMAX,PANFM,   &
-                       OMASK,PBSLAI,PBIOMASS, PVEG         )
+                        OMASK,PBSLAI,PBIOMASS, PVEG         ) 
 !
 REAL,   DIMENSION(:), INTENT(IN) :: PRHOA   ! air density
 REAL,   DIMENSION(:), INTENT(IN) :: PSEFOLD ! e-folding time for 
@@ -29,9 +27,7 @@ END INTERFACE
 END MODULE MODI_LAILOSS
 !     ######spl
     SUBROUTINE LAILOSS(PRHOA, PLAI,PSEFOLD,PANMAX,PANFM,   &
-                       OMASK,PBSLAI,PBIOMASS, PVEG         )
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                        OMASK,PBSLAI,PBIOMASS, PVEG         ) 
 !   ###############################################################
 !!****  *LAILOSS*  
 !!
@@ -82,6 +78,9 @@ USE MODD_CSTS,  ONLY : XDAY
 !               ------------
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -102,13 +101,13 @@ REAL,   DIMENSION(:), INTENT(OUT)   :: PBIOMASS ! total dry canopy biomass
 !*      0.2    declarations of local variables
 !
 REAL,    DIMENSION(SIZE(PLAI))  :: ZXSEFOLD, ZXM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-----------------------------------------------------------------
 !
 ! current biomass value:
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('LAILOSS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_LAILOSS:LAILOSS',0,ZHOOK_HANDLE)
 PBIOMASS(:) = PLAI(:)*PBSLAI(:)
 !
 ! Once a day (at midnight), adjust biomass:
@@ -118,10 +117,19 @@ PBIOMASS(:) = PLAI(:)*PBSLAI(:)
 !
 WHERE( OMASK(:) .AND. (PVEG(:)>0) )
 !
-! senesence: avoid possible but unlikely division by zero:
+! leaf life expectancy
 !
    ZXSEFOLD(:) = PSEFOLD(:)*MIN(1.0, PANFM(:)/PANMAX(:))/XDAY
-   ZXSEFOLD(:) = SIGN(MAX(5.,ABS(ZXSEFOLD(:))), ZXSEFOLD(:))
+!
+! avoid possible but unlikely division by zero
+!
+   ZXSEFOLD(:) = MAX(1.0E-8,ZXSEFOLD(:))
+!
+! limitation of leaf life expectancy
+!
+   ZXSEFOLD(:) = MAX(5.,ZXSEFOLD(:))
+!
+! senesence of active biomass
 !
    ZXM(:)      = PBIOMASS(:)*(1.0-EXP(-1.0/ZXSEFOLD(:)))
 !
@@ -134,7 +142,7 @@ WHERE( OMASK(:) .AND. (PVEG(:)>0) )
    PANFM(:)    = 0.0
 !
 END WHERE
+IF (LHOOK) CALL DR_HOOK('MODI_LAILOSS:LAILOSS',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('LAILOSS',1,ZHOOK_HANDLE)
 END SUBROUTINE LAILOSS
 

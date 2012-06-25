@@ -4,7 +4,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR2
-USE YOMCT0   , ONLY : CNMEXP
+USE YOMCT0   , ONLY : CNMEXP   ,NPROC
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP
@@ -42,6 +42,7 @@ USE YOMXFU   , ONLY : NFDXFU   ,NRAZTS   ,NFRRAZ   ,JPFUXT   ,N1RAZ
 !         FAIRME
 !         LFILAF
 !         WRXFU
+!         SUMPIOH
 
 !     REFERENCE.
 !     ----------
@@ -49,13 +50,15 @@ USE YOMXFU   , ONLY : NFDXFU   ,NRAZTS   ,NFRRAZ   ,JPFUXT   ,N1RAZ
 
 !     AUTHOR.
 !     -------
-!        O.CLARY
+!      O.CLARY
+!      ORIGINAL : 06/92
 
-!        ORIGINAL : 06/92
-!        97-03-13 : JPh. Piedelievre (Distributed Memory)
-!        01-08-06 : R. El khatib modularization + debug
-!   R. El Khatib : 05-02-21 specific frequency array to reset instantaneous
-!                  fluxes
+!     MODIFICATIONS.
+!     --------------
+!      01-08-06 : R. El khatib modularization + debug
+!      R. El Khatib : 05-02-21 specific frequency array to reset instantaneous fluxes
+!   P.Marguinaud : 28-05-10 Use SUMPIOH to test wether current proc
+!                  will be doing IO
 !----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -65,11 +68,14 @@ CHARACTER(LEN=16) :: CLFNSH
 INTEGER(KIND=JPIM) :: IDATEF(11)
 INTEGER(KIND=JPIM) :: IINC, INBARI, INBARP, INIMES, IREP, IDTIME
 LOGICAL :: LLIMST
+LOGICAL :: LLISIO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "newfa.intfb.h"
 #include "suppdate.intfb.h"
 #include "wrxfu.intfb.h"
+#include "sumpioh.intfb.h"
+
 
 !     -------------------------------------------------------------
 
@@ -91,13 +97,16 @@ ELSE
 ENDIF
 WRITE(CLFNSH,'(''ICMXF'',A4,''+'',I4.4)') CNMEXP(1:4),IINC
 
+
+CALL SUMPIOH(NPROC,NSTROUT,LDISIO=LLISIO,KMYPROC=MYPROC)
+
 !*       2.    OPEN FILE
 !              ---------
 
 IF (MYPROC == 1) THEN
   CALL SUPPDATE(IDTIME,NRAZTS,JPFUXT,NFRRAZ,N1RAZ,IDATEF)
   CALL NEWFA(INBARP,CNMCA,NULUSR2,CLFNSH,LLIMST,INIMES,CLIDEN,IDATEF)
-ELSEIF (MYPROC <= NSTROUT) THEN
+ELSEIF (LLISIO) THEN
   CALL FANOUV(IREP,NULUSR2,.FALSE.,CLFNSH,'NEW',.TRUE.,LLIMST,INIMES,INBARP,&
    & INBARI,CNMCA)  
 ENDIF 
@@ -115,7 +124,7 @@ IF (MYPROC == 1) THEN
     CALL LFILAF(IREP,NULUSR2,.FALSE.)
   ENDIF
   CALL FAIRME(IREP,NULUSR2,'UNKNOWN')
-ELSEIF (MYPROC <= NSTROUT) THEN
+ELSEIF (LLISIO) THEN
   CALL FAIRNO(IREP,NULUSR2,'DELETE')
 ENDIF
 

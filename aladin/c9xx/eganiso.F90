@@ -9,7 +9,7 @@ SUBROUTINE EGANISO(KPDG,P1,P2,P3,PGAMA,PTHETA)
 
 !**   INTERFACE
 
-!     CALL EGANISO(KPDG,P1,P2,P3,PGAMA,PTHETA)
+!     CALL EGANISO(...)
 
 !         KPDG-Number of points of final grid
 !         P1,P2,P3-Input field with the components of topographic gradient
@@ -34,18 +34,12 @@ SUBROUTINE EGANISO(KPDG,P1,P2,P3,PGAMA,PTHETA)
 
 !     AUTHORS
 !     -------
-
 !     E. Cordoneanu and M. Deque 92-02-15
 
 !     MODIFICATION
 !     ------------
-!     E. Cordo 92-04-01:the final grid is ALADIN's grid
-!     Modified 95-06-04  F90-LD
-!     E. Cordo 96-12-10: concerning ZSECUR in PTHETA and sign of P3
-!                        (GTOPT suplies -P3 in case of Aladin)
-!     D. Giard 00-09-15: message passing
 !     M. Szczech 01-03-14: Phasing ->AL15 (no more lmessp)
-!    R. El Khatib : 01-12-06 Cleaning sm variables
+!     R. El Khatib : 01-12-06 Cleaning sm variables
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

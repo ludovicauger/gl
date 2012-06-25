@@ -1,12 +1,10 @@
 MODULE MODI_OL_TIME_INTERP_ATM
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 INTERFACE
 
 !**************************************************************************
 SUBROUTINE OL_TIME_INTERP_ATM (KSURF_STEP,KNB_ATM,                               &
-                               PTA,PQA,PWIND,PDIR_SW,PSCA_SW,PLW,PSNOW,PRAIN,PPS,&
-                               PCO2,PDIR                                         )
+                                PTA,PQA,PWIND,PDIR_SW,PSCA_SW,PLW,PSNOW,PRAIN,PPS,&
+                                PCO2,PDIR                                         ) 
 !
 !**************************************************************************
 IMPLICIT NONE
@@ -20,10 +18,8 @@ END MODULE MODI_OL_TIME_INTERP_ATM
 !
 !**************************************************************************
 SUBROUTINE OL_TIME_INTERP_ATM (KSURF_STEP,KNB_ATM,                               &
-                               PTA,PQA,PWIND,PDIR_SW,PSCA_SW,PLW,PSNOW,PRAIN,PPS,&
-                               PCO2,PDIR                                         )
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                PTA,PQA,PWIND,PDIR_SW,PSCA_SW,PLW,PSNOW,PRAIN,PPS,&
+                                PCO2,PDIR                                         ) 
 !**************************************************************************
 !
 !!    PURPOSE
@@ -60,23 +56,26 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE MODD_CSTS,       ONLY : XPI, XRD, XRV, XG
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_FORC_ATM,  ONLY: XTA       ,&! air temperature forcing               (K)
-                          XQA       ,&! air specific humidity forcing         (kg/m3)
-                          XRHOA     ,&! air density forcing                   (kg/m3)
-                          XZS       ,&! orography                             (m)
-                          XU        ,&! zonal wind                            (m/s)
-                          XV        ,&! meridian wind                         (m/s)
-                          XDIR_SW   ,&! direct  solar radiation (on horizontal surf.)
-                          XSCA_SW   ,&! diffuse solar radiation (on horizontal surf.)
-                          XLW       ,&! longwave radiation (on horizontal surf.)
-                          XPS       ,&! pressure at atmospheric model surface (Pa)
-                          XPA       ,&! pressure at forcing level             (Pa)
-                          XRHOA     ,&! density at forcing level              (kg/m3)
-                          XCO2      ,&! CO2 concentration in the air          (kg/m3)
-                          XSNOW     ,&! snow precipitation                    (kg/m2/s)
-                          XRAIN     ,&! liquid precipitation                  (kg/m2/s)
-                          XZREF       ! height of T,q forcing                 (m)
+                           XQA       ,&! air specific humidity forcing         (kg/m3)
+                           XRHOA     ,&! air density forcing                   (kg/m3)
+                           XZS       ,&! orography                             (m)
+                           XU        ,&! zonal wind                            (m/s)
+                           XV        ,&! meridian wind                         (m/s)
+                           XDIR_SW   ,&! direct  solar radiation (on horizontal surf.)
+                           XSCA_SW   ,&! diffuse solar radiation (on horizontal surf.)
+                           XLW       ,&! longwave radiation (on horizontal surf.)
+                           XPS       ,&! pressure at atmospheric model surface (Pa)
+                           XPA       ,&! pressure at forcing level             (Pa)
+                           XRHOA     ,&! density at forcing level              (kg/m3)
+                           XCO2      ,&! CO2 concentration in the air          (kg/kg)
+                           XSNOW     ,&! snow precipitation                    (kg/m2/s)
+                           XRAIN     ,&! liquid precipitation                  (kg/m2/s)
+                           XZREF       ! height of T,q forcing                 (m) 
 
 USE MODI_GET_LUOUT
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -88,20 +87,20 @@ INTEGER,INTENT(IN)   :: KSURF_STEP,KNB_ATM
 
 ! local variables
 REAL, DIMENSION(SIZE(PTA,2)) :: ZDELTA_TA,ZDELTA_QA,                   &
-                                ZDELTA_DIR_SW,ZDELTA_SCA_SW,ZDELTA_LW, &
-                                ZDELTA_SNOW,ZDELTA_RAIN,ZDELTA_PS,     &
-                                ZDELTA_CO2,ZDELTA_U, ZDELTA_V,         &
-                                ZU1, ZV1, ZU2, ZV2
+                                 ZDELTA_DIR_SW,ZDELTA_SCA_SW,ZDELTA_LW, &
+                                 ZDELTA_SNOW,ZDELTA_RAIN,ZDELTA_PS,     &
+                                 ZDELTA_CO2,ZDELTA_U, ZDELTA_V,         &
+                                 ZU1, ZV1, ZU2, ZV2 
 INTEGER:: INI,IFIRST,INB
 INTEGER :: IFILE_ID,IVAR_ID,IRET,INBDIM,INB_FORC,INI_ID,ITIME_ID,JWRK
 CHARACTER(LEN=100) :: YFILE_FORCING='FORCING.nc'
 INTEGER,DIMENSION(2) :: ISTART,ICOUNT,ISTRIDE
 REAL,DIMENSION(:,:),ALLOCATABLE ::ZPAS
 INTEGER :: ILUOUT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !========================================================================
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('OL_TIME_INTERP_ATM',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_OL_TIME_INTERP_ATM:OL_TIME_INTERP_ATM',0,ZHOOK_HANDLE)
 CALL GET_LUOUT('OFFLIN',ILUOUT)
 !
 ! Compute wind components
@@ -152,8 +151,8 @@ XQA(:) = XQA(:) * XRHOA(:)
 ! Error cases
 !
 IF ((MINVAL(XTA)  .EQ.XUNDEF).OR.(MINVAL(XQA).EQ.XUNDEF).OR.&
-    (MINVAL(XU).EQ.XUNDEF).OR.(MINVAL(XRAIN).EQ.XUNDEF).OR.&
-    (MINVAL(XSNOW).EQ.XUNDEF)) THEN
+     (MINVAL(XU).EQ.XUNDEF).OR.(MINVAL(XRAIN).EQ.XUNDEF).OR.&
+     (MINVAL(XSNOW).EQ.XUNDEF)) THEN 
     WRITE(ILUOUT,*)'MINVAL(XTA),MINVAL(XQA),MINVAL(XU),MINVAL(XRAIN),MINVAL(XSNOW)'
     WRITE(ILUOUT,*)MINVAL(XTA),MINVAL(XQA),MINVAL(XU),MINVAL(XRAIN),MINVAL(XSNOW)
     CALL ABOR1_SFX('OL_TIME_INTERP_ATM: UNDEFINED VALUE IN ATMOSPHERIC FORCING')
@@ -180,7 +179,7 @@ ENDIF
 !
 !* forcing level pressure from hydrostatism
 XPA = XPS - XRHOA * XG * XZREF
+IF (LHOOK) CALL DR_HOOK('MODI_OL_TIME_INTERP_ATM:OL_TIME_INTERP_ATM',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('OL_TIME_INTERP_ATM',1,ZHOOK_HANDLE)
 END SUBROUTINE OL_TIME_INTERP_ATM
 

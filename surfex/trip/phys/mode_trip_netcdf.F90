@@ -1,7 +1,5 @@
 !######################
 MODULE MODE_TRIP_NETCDF
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !######################
 !
 !!****  *MODE_TRIP_NETCDF*
@@ -32,6 +30,9 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !*       0.    DECLARATIONS
 !              ------------
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
   INTERFACE NCOPEN
       MODULE PROCEDURE NCOPEN
@@ -89,10 +90,10 @@ INTEGER, INTENT(OUT)         :: KNCID
 CHARACTER(LEN=nf_max_name) :: YFNAME
 !
 INTEGER :: IC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      procedure
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_TRIP_NETCDF:NCOPEN',0,ZHOOK_HANDLE)
 YFNAME = HFILENAME(1:LEN_TRIM(HFILENAME))      
 !
@@ -109,8 +110,8 @@ IF(IC/=NF_NOERR)THEN
 ELSEIF(OVERBOSE)THEN
   WRITE(KLUOUT,*)'NCOPEN for TRIP : Opening file ',HFILENAME(1:LEN_TRIM(HFILENAME))
 ENDIF
-!
 IF (LHOOK) CALL DR_HOOK('MODE_TRIP_NETCDF:NCOPEN',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE NCOPEN
 !
 !-------------------------------------------------------------------------------
@@ -139,15 +140,15 @@ INTEGER, INTENT(IN)          :: KNCID
 !*      declarations of local variables
 !
 INTEGER :: IC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      procedure
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_TRIP_NETCDF:NCCLOSE',0,ZHOOK_HANDLE)
 IC = NF_CLOSE(KNCID)
 IF(OVERBOSE)WRITE(KLUOUT,*)'NCCLOSE for TRIP : Close file ',HFILENAME(1:LEN_TRIM(HFILENAME))
-!
 IF (LHOOK) CALL DR_HOOK('MODE_TRIP_NETCDF:NCCLOSE',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE NCCLOSE
 !
 !-------------------------------------------------------------------------------
@@ -181,10 +182,10 @@ REAL, DIMENSION(:), INTENT(OUT) :: PVECT
 CHARACTER(LEN=nf_max_name) :: YVNAME
 !
 INTEGER :: IC, ID
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      procedure
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_TRIP_NETCDF:NCREAD_X',0,ZHOOK_HANDLE)
 YVNAME = HVNAME(1:LEN_TRIM(HVNAME))
 !
@@ -204,8 +205,8 @@ ELSE
     WRITE(KLUOUT,*)'NCREAD_X for TRIP : Success in reading variable ',HVNAME(1:LEN_TRIM(HVNAME))
   ENDIF
 ENDIF
-!
 IF (LHOOK) CALL DR_HOOK('MODE_TRIP_NETCDF:NCREAD_X',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE NCREAD_X
 !-------------------------------------------------------------------------------
 !
@@ -238,10 +239,10 @@ REAL, DIMENSION(:,:), INTENT(OUT) :: PVECT
 CHARACTER(LEN=nf_max_name) :: YVNAME
 !
 INTEGER :: IC, ID
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      procedure
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_TRIP_NETCDF:NCREAD_XY',0,ZHOOK_HANDLE)
 YVNAME = HVNAME(1:LEN_TRIM(HVNAME))
 !
@@ -261,8 +262,8 @@ ELSE
     WRITE(KLUOUT,*)'NCREAD_XY for TRIP : Success in reading variable ',HVNAME(1:LEN_TRIM(HVNAME))
   ENDIF
 ENDIF
-!
 IF (LHOOK) CALL DR_HOOK('MODE_TRIP_NETCDF:NCREAD_XY',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE NCREAD_XY
 !-------------------------------------------------------------------------------
 !
@@ -295,10 +296,10 @@ REAL, DIMENSION(:,:,:), INTENT(OUT) :: PVECT
 CHARACTER(LEN=nf_max_name) :: YVNAME
 !
 INTEGER :: IC, ID
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      procedure
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_TRIP_NETCDF:NCREAD_XYZ',0,ZHOOK_HANDLE)
 YVNAME = HVNAME(1:LEN_TRIM(HVNAME))
 !
@@ -318,17 +319,17 @@ ELSE
     WRITE(KLUOUT,*)'NCREAD_XYZ for TRIP : Success in reading variable ',HVNAME(1:LEN_TRIM(HVNAME))
   ENDIF
 ENDIF
-!
 IF (LHOOK) CALL DR_HOOK('MODE_TRIP_NETCDF:NCREAD_XYZ',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE NCREAD_XYZ
 !
 !-------------------------------------------------------------------------------
 !
 !     ########################################################
       SUBROUTINE NCCREATE(KLUOUT,HFILENAME,HTITLE,HTIMEUNIT, &
-                          HVNAME,HVLNAME,HUNIT,PLON,PLAT,    &
-                          PMISSVAL,OVERBOSE,KNCID,OTIME,     &
-                          KZLEN,OVARZDIM)
+                           HVNAME,HVLNAME,HUNIT,PLON,PLAT,    &
+                           PMISSVAL,OVERBOSE,KNCID,OTIME,     &
+                           KZLEN,OVARZDIM) 
 !     ########################################################
 !
 !!    PURPOSE
@@ -372,11 +373,12 @@ INTEGER :: ILONDIM, ILATDIM, ILEVDIM, ITIMEDIM
 INTEGER :: ILON_ID, ILAT_ID, ILEV_ID, ITIME_ID, VAR_ID
 INTEGER :: IC, IWORK, INVAR
 INTEGER :: JVAR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      procedure
 !
+!
 !Creation
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_TRIP_NETCDF:NCCREATE',0,ZHOOK_HANDLE)
 YWORK = HFILENAME(1:LEN_TRIM(HFILENAME))
 IC = NF_CREATE(YWORK,NF_CLOBBER,KNCID)
@@ -471,16 +473,16 @@ IF(PRESENT(KZLEN))THEN
 ENDIF
 !
 WRITE(KLUOUT,*)'NCCREATE ',HFILENAME(1:LEN_TRIM(HFILENAME)),' for TRIP OK !'
-!
 IF (LHOOK) CALL DR_HOOK('MODE_TRIP_NETCDF:NCCREATE',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE NCCREATE
 !
 !-------------------------------------------------------------------------------
 !
 !     ################################################
       SUBROUTINE NCSTORE(KLUOUT,KNCID,HVNAME,PWRITE, &
-                         OVERBOSE,KTIMENUM,KTIMEVAL, &
-                         KLEVEL,OVARZDIM)
+                          OVERBOSE,KTIMENUM,KTIMEVAL, &
+                          KLEVEL,OVARZDIM) 
 !     ################################################
 !
 !!    PURPOSE
@@ -517,10 +519,10 @@ INTEGER, DIMENSION(:),ALLOCATABLE :: ISTART, ICOUNT
 INTEGER :: IUNLIMID, ITIMEID, ILENGHT, INDIM
 INTEGER :: IC, IVAR_ID
 REAL    :: ZWORK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      procedure
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_TRIP_NETCDF:NCSTORE',0,ZHOOK_HANDLE)
 IF(PRESENT(KLEVEL).AND..NOT.PRESENT(OVARZDIM))THEN
   WRITE(KLUOUT,*)'NCSTORE for TRIP : Error writing variable ',HVNAME(1:LEN_TRIM(HVNAME))
@@ -539,7 +541,7 @@ IF(PRESENT(KTIMENUM).AND.PRESENT(KTIMEVAL))THEN
       IC = NF_PUT_VAR1_DOUBLE(KNCID,ITIMEID,(/KTIMENUM/),ZWORK)
       IF(OVERBOSE)THEN
         WRITE(KLUOUT,*)'NCSTORE : re-writing of time variable number=',&
-                        KTIMENUM,' and value=',KTIMEVAL
+                         KTIMENUM,' and value=',KTIMEVAL 
       ENDIF
     ENDIF
   ENDIF
@@ -599,8 +601,8 @@ ENDIF
 !
 DEALLOCATE(ICOUNT)
 DEALLOCATE(ISTART)
-!
 IF (LHOOK) CALL DR_HOOK('MODE_TRIP_NETCDF:NCSTORE',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE NCSTORE
 !
 !-------------------------------------------------------------------------------

@@ -17,23 +17,11 @@ SUBROUTINE SUALCOS
 
 !     Modifications
 !     -------------
-!                  Jean Pailleux: 90-06-05
-!                  Jean Pailleux: 90-08-12
-!                  D. Vasiljevic: 90-11-21
-!    F. Rabier and J.N. Thepaut : 91-01-15
-!             J. N. Thepaut: 91-02-15 (allocate space for Jc)
-!             J. N. Thepaut: 92-11-26 (allocate space in case of NCONF=1)
-!             L.Labbe : 93-04-15 (allocate space in case of NCONF=8xx Jr)
-!             L.Labbe : 94-03-10 (allocate space in case of NCONF=8xx Jb)
-!     E.Andersson     : 94-03-28 (Make Jo reproducible)
-!     L.Isaksen       : 96-04-04 (Adapted for Message Passing)
-!     L. Dragulanescu : 97-05-24 3DVAR ALADIN
-!     E.Andersson     : 94-03-28 Introduce new Jo-table JOT
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     N.Bormann       : 04-12-23 Move JOT allocation for LIMB obs to sulimb
-!        V. Guidard    01-Apr-2004 bugfix on FUVB + add Jk event
-!     R. El Khatib: 31-Aug-2007 Remove NVATOVV from allocations
-!        Y.Tremolet    29-May-2008 Print Jo table by bins
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      N.Bormann   : 04-12-23 Move JOT allocation for LIMB obs to sulimb
+!      V. Guidard    01-Apr-2004 bugfix on FUVB + add Jk event
+!      R. El Khatib: 31-Aug-2007 Remove NVATOVV from allocations
+!      Y.Tremolet    29-May-2008 Print Jo table by bins
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -55,6 +43,7 @@ USE YOMCOCTP , ONLY : CCMOOTP  ,CCMOCTP  ,MNOCTP   ,NSATOB   ,NSATEM, &
  & NLIMB  
 USE YEMJK    , ONLY : LEJK
 USE YOMMODEL_ERROR, ONLY: N_COUPLED_WINDOWS
+
 IMPLICIT NONE
 
 LOGICAL :: LLP

@@ -73,7 +73,6 @@ REAL(KIND=JPRB),ALLOCATABLE :: RDDERI(:,:)
 !                      is used in the interpolation routine LAITVSPCQM to
 !                      ensure monotonicity and conservation properties.
 LOGICAL :: LVSPLIP
-LOGICAL :: LSVTSM                ! Stratospheric vertical trajectory smoothed
 REAL(KIND=JPRB),ALLOCATABLE :: RVSPTRI(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: RVSPC(:)
 REAL(KIND=JPRB),ALLOCATABLE :: RFAA(:,:)
@@ -81,6 +80,12 @@ REAL(KIND=JPRB),ALLOCATABLE :: RFBB(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: RFCC(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: RFDD(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: VRDETAR(:)
+
+! -----------------------------------------------------------------------------
+
+! * Stratospheric vertical trajectory smoothing in the SL scheme
+LOGICAL :: LSVTSM                ! Stratospheric vertical trajectory smoothed
+REAL(KIND=JPRB) :: RPRES_SVTSM   ! smoothing done for standard pressure < RPRES_SVTSM
 
 ! -----------------------------------------------------------------------------
 

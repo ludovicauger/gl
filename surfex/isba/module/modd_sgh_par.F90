@@ -28,7 +28,7 @@ IMPLICIT NONE
 !
 !------------------------------------------------------------------------------     
 !
-INTEGER,PARAMETER     :: NDIMTAB = 1000     
+INTEGER,PARAMETER     :: NDIMTAB = 100
 !      
 REAL, PARAMETER       :: X2 = 2.
 !

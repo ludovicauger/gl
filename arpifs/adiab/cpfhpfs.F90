@@ -67,7 +67,8 @@ SUBROUTINE CPFHPFS( KPROMA, KSTART, KPROF, KFLEV,&
 !   ------.
 !       E.BAZILE LE 94/04/07.
 
-!     Modifie par E.Bazile 07.03.95 : Nettoyage
+! - MODIFICATIONS.
+!   --------------
 !     Modifie par P. Marquet 2002-02 new PFHMLTS, PFHEVPP (for Lopez)
 !     Modifie par F. Bouyssel 2006-01 introduction of PFHMLTS, PFHEVPP
 !     Modifie par R. Brozkova 2007-02 introduction of LPHSPSH option

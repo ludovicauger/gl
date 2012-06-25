@@ -1,7 +1,5 @@
 !######
 MODULE MODI_FLOOD_UPDATE
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !###########################
 !
 !
@@ -9,7 +7,7 @@ INTERFACE
 !
 !
       SUBROUTINE FLOOD_UPDATE (PTAB_F,PTAB_H,PTAB_VF,PAREA,PFLOOD_STO, &
-                               PHFLOOD,PFFLOOD,PFLOOD_LEN,PWFLOOD      )     
+                                PHFLOOD,PFFLOOD,PFLOOD_LEN,PWFLOOD      )      
 !
 !
 !*      0.1    declarations of arguments
@@ -34,9 +32,7 @@ END INTERFACE
 END MODULE MODI_FLOOD_UPDATE
 !     ######spl
       SUBROUTINE FLOOD_UPDATE (PTAB_F,PTAB_H,PTAB_VF,PAREA,PFLOOD_STO, &
-                               PHFLOOD,PFFLOOD,PFLOOD_LEN,PWFLOOD      )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                PHFLOOD,PFFLOOD,PFLOOD_LEN,PWFLOOD      ) 
 !     ##########################################################################
 !
 !!****  *FLOOD_UPDATE*  
@@ -75,7 +71,11 @@ END MODULE MODI_FLOOD_UPDATE
 !*       0.     DECLARATIONS
 !               ------------
 !
-USE MODD_TRIP_PAR, ONLY : XTRIP_UNDEF, XRATMED, XRHOLW_T
+USE MODD_TRIP_PAR, ONLY : XTRIP_UNDEF, XRHOLW_T
+USE MODD_TRIP_n,   ONLY : XRATMED
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -101,22 +101,20 @@ REAL    :: ZF_UP, ZF_DOWN, ZV_UP, ZV_DOWN, ZH_UP, ZH_DOWN, ZSLOPE
 INTEGER, DIMENSION(:), ALLOCATABLE  ::IUP, IDOWN
 !
 INTEGER :: I, IPAS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 ! Initialize and allocate local variable
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('FLOOD_UPDATE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_FLOOD_UPDATE:FLOOD_UPDATE',0,ZHOOK_HANDLE)
 PHFLOOD    = 0.0
 PFFLOOD    = 0.0
 PWFLOOD    = 0.0
 PFLOOD_LEN = 0.0
 !
-IF(PFLOOD_STO<=0) THEN 
-  IF (LHOOK) CALL DR_HOOK('FLOOD_UPDATE',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF(PFLOOD_STO<=0 .AND. LHOOK) CALL DR_HOOK('MODI_FLOOD_UPDATE:FLOOD_UPDATE',1,ZHOOK_HANDLE)
+IF(PFLOOD_STO<=0)RETURN
 !
 IPAS=SIZE(PTAB_VF(:))
 !
@@ -155,7 +153,7 @@ IF(IUP(1)/=IDOWN(1)) ZSLOPE = (ZF_UP-ZF_DOWN)/(ZV_UP-ZV_DOWN)
 PFFLOOD = ZF_DOWN + (PFLOOD_STO-ZV_DOWN) * ZSLOPE
 !
 !-------------------------------------------------------------------------------
-!Calculate new Vflood
+!Calculate new Hflood
 !
 ZSLOPE = 0.0
 IF(IUP(1)/=IDOWN(1)) ZSLOPE = (ZH_UP-ZH_DOWN)/(ZV_UP-ZV_DOWN)
@@ -165,7 +163,7 @@ PHFLOOD = ZH_DOWN + (PFLOOD_STO-ZV_DOWN) * ZSLOPE
 !-------------------------------------------------------------------------------
 !Calculate special case
 !
-IF(PFFLOOD>1.0)THEN
+IF(PFFLOOD>=1.0)THEN
    PFFLOOD=1.0
    PHFLOOD= ZH_DOWN + (PFLOOD_STO-ZV_DOWN)/(XRHOLW_T*PAREA)
 ENDIF
@@ -183,9 +181,9 @@ PWFLOOD    = PAREA*PFFLOOD/PFLOOD_LEN
 DEALLOCATE(ZCOMP)
 DEALLOCATE(IUP  )
 DEALLOCATE(IDOWN)
+IF (LHOOK) CALL DR_HOOK('MODI_FLOOD_UPDATE:FLOOD_UPDATE',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('FLOOD_UPDATE',1,ZHOOK_HANDLE)
 END SUBROUTINE FLOOD_UPDATE
 
 

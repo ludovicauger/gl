@@ -28,6 +28,7 @@ CREATE VIEW decis_robhdr_2 AS
          lat, lon,                     // r/o
          orography  UPDATED,              // possibly updated (in ECMA)
          lsm  UPDATED,              // possibly updated (in ECMA)
+         tsfc@modsurf  UPDATED,       // possibly updated (in ECMA)
          statid,                       // r/o
   FROM   timeslot_index, index, hdr, modsurf
   WHERE	 (kset = $kset)

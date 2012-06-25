@@ -57,26 +57,22 @@ SUBROUTINE SWAD &
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 96-10-26
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 96-10-26
-!        Modified : 99-04-26 M. Janiskova - initialization of missing
-!                                           local arrays and AD corrections
-!                 2000-02-24 M. Janiskova - adopted for revised aerosols
-!                                           as in sw
-!                 2002-05-07 M.Janiskova  - (adopted for 6 spectral 
-!                                             intervals)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!                 2008-03-18 M.Janiskova - commented diagnostic computation
-!                                          removed call to some NL routines
+!      2002-05-07 M.Janiskova  - (adopted for 6 spectral intervals)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      2008-03-18 M.Janiskova - commented diagnostic computation
+!                               removed call to some NL routines
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOERAD   , ONLY : NSW
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
@@ -125,22 +121,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFDOWN(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFUP(KLON,KLEV+1) 
 !REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCDOWN(KLON,KLEV+1)
 !REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCUP(KLON,KLEV+1)
-!     ------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
-
-!- Inputs Trajectory
-
-!- Outputs Trajectory
-
-!- Inputs Perturbations
-
-!- Outputs Perturbations
 
 !     ------------------------------------------------------------------
-
-!              ------------
 
 !- Trajectory
 

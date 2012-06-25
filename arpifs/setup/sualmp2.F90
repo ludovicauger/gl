@@ -27,16 +27,12 @@ SUBROUTINE SUALMP2
 
 !     Author.
 !     -------
-!        MPP Group *ECMWF*
+!      MPP Group *ECMWF*
+!      Original : 95-10-01
 
 !     Modifications.
 !     --------------
-!        Original : 95-10-01
-!        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS,
-!         allocation of NFPCORE.
-!        K. YESSAD (APRIL 1997): add NUMPROCGP.
-!        Modified : 98-10-06 R. El Khatib - Remove NUMPROCGP
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -52,14 +48,18 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
 USE YOMINI   , ONLY : NEINI
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: INVMODMXPP, IU
-
 LOGICAL :: LLDONMI, LLP, LLVAR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUALMP2',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 ALLOCATE(MYLATS(NDGSAL:NDGENL))

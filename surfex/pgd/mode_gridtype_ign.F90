@@ -1,12 +1,13 @@
 !     ##############################
       MODULE MODE_GRIDTYPE_IGN
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################
 !
 !############################################################################
 !############################################################################
 !############################################################################
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 CONTAINS
 !############################################################################
 !############################################################################
@@ -53,8 +54,8 @@ REAL, DIMENSION(:), POINTER     :: PGRID_PAR! parameters defining this grid
 !              -------------------------------
 !
 INTEGER :: IL ! number of points
-!-------------------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:PUT_GRIDTYPE_IGN',0,ZHOOK_HANDLE)
 IL = SIZE(PX)
 ALLOCATE(PGRID_PAR(2+4*IL))
@@ -64,9 +65,9 @@ PGRID_PAR(3:IL+2)        = PX(:)
 PGRID_PAR(IL+3:2*IL+2)   = PY(:)
 PGRID_PAR(2*IL+3:3*IL+2) = PDX(:)
 PGRID_PAR(3*IL+3:4*IL+2) = PDY(:)
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:PUT_GRIDTYPE_IGN',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:PUT_GRIDTYPE_IGN',1,ZHOOK_HANDLE)
 END SUBROUTINE PUT_GRIDTYPE_IGN
 !############################################################################
 !############################################################################
@@ -114,8 +115,8 @@ REAL, DIMENSION(:), INTENT(IN)            :: PGRID_PAR! parameters defining this
 !              -------------------------------
 !
 INTEGER :: IL
-!-------------------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:GET_GRIDTYPE_IGN',0,ZHOOK_HANDLE)
 IF (PRESENT(KLAMBERT))  KLAMBERT = NINT(PGRID_PAR(1))
 IF (PRESENT(KL))        KL       = NINT(PGRID_PAR(2))
@@ -139,9 +140,9 @@ IF (PRESENT(PDY)) THEN
   IL = NINT(PGRID_PAR(2))
   PDY(:)= PGRID_PAR(2+3*IL+1:2+4*IL)
 END IF
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:GET_GRIDTYPE_IGN',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:GET_GRIDTYPE_IGN',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_GRIDTYPE_IGN
 !############################################################################
 !############################################################################
@@ -207,12 +208,12 @@ REAL, DIMENSION(SIZE(PX)) :: ZLATISO          ! Isometric latitude
 REAL, DIMENSION(SIZE(PX)) :: ZLAT0            ! For iteration
 ! 
 INTEGER                         :: J
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !*       1.     PRELIMINARY
 !               -----------
 !
-      REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:LATLON_IGN',0,ZHOOK_HANDLE)
       ZR(:)    =SQRT( (PX(:)-XXS(KLAMBERT))**2 + (PY(:)-XYS(KLAMBERT))**2 ) 
       ZGAMMA(:)= ATAN ( (PX(:)-XXS(KLAMBERT)) / (XYS(KLAMBERT)-PY(:)) )
@@ -228,16 +229,16 @@ INTEGER                         :: J
 !      
       DO J=1, 1000
          PLAT(:) = 2. * ATAN(                                               &
-         ( (1+XECC*SIN(ZLAT0(:)))/(1-XECC*SIN(ZLAT0(:))) )**(XECC/2.)       &
-           *EXP(ZLATISO(:)) )  -XPI/2.
+          ( (1+XECC*SIN(ZLAT0(:)))/(1-XECC*SIN(ZLAT0(:))) )**(XECC/2.)       &
+            *EXP(ZLATISO(:)) )  -XPI/2. 
 !
          IF (MAXVAL(ABS(PLAT(:) - ZLAT0(:))) < XCVGLAT ) EXIT
          ZLAT0(:)=PLAT(:)
       ENDDO
 !      
       PLAT(:)=PLAT(:) *180./XPI
+      IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:LATLON_IGN',1,ZHOOK_HANDLE)
 !---------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:LATLON_IGN',1,ZHOOK_HANDLE)
 END SUBROUTINE LATLON_IGN
 !---------------------------------------------------------------------------------
 !
@@ -309,6 +310,7 @@ REAL, DIMENSION(SIZE(PLAT)) :: ZLATRAD, ZLONRAD ! longitude and latitude in radi
 REAL, DIMENSION(SIZE(PLAT)) :: ZGAMMA
 REAL, DIMENSION(SIZE(PLAT)) :: ZLATFI           ! Isometric latitude
 REAL, DIMENSION(SIZE(PLAT)) :: ZR               ! length of arc meridian line projection
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !-------------------------------------------------------------------------------
@@ -316,7 +318,6 @@ REAL, DIMENSION(SIZE(PLAT)) :: ZR               ! length of arc meridian line pr
 !*       1.     Latitude /Longitude in radian :
 !               -------------------------------
 !
-      REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:XY_IGN',0,ZHOOK_HANDLE)
       WHERE (PLON(:) > 180.) 
       ZLONRAD(:) = (PLON(:) - 360. - XLONP) * XPI / 180.
@@ -342,8 +343,8 @@ REAL, DIMENSION(SIZE(PLAT)) :: ZR               ! length of arc meridian line pr
       ZR(:)      = XC(KLAMBERT)*ZR(:)
       PX(:) = XXS(KLAMBERT) + ZR(:) * SIN(ZGAMMA(:))
       PY(:) = XYS(KLAMBERT) - ZR(:) * COS(ZGAMMA(:)) 
+      IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:XY_IGN',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:XY_IGN',1,ZHOOK_HANDLE)
 END SUBROUTINE XY_IGN
 !-------------------------------------------------------------------------------
 !
@@ -404,13 +405,13 @@ REAL, DIMENSION(SIZE(PX))       :: ZR       ! R in the IGN formula
 REAL, DIMENSION(SIZE(PX))       :: ZGRANDN  ! N in the IGN formula
 !
 INTEGER                         :: J
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !*       1.     PRELIMINARY
 !               -----------
 !
-      REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:MAP_FACTOR_IGN',0,ZHOOK_HANDLE)
       ZR(:)    =SQRT( (PX(:)-XXS(KLAMBERT))**2 + (PY(:)-XYS(KLAMBERT))**2 ) 
       ZLATISO(:)=-1./XN(KLAMBERT) * ALOG(ABS(ZR(:)/XC(KLAMBERT)))
@@ -418,8 +419,8 @@ INTEGER                         :: J
 !      
       DO J=1, 100
          ZLAT(:) = 2. * ATAN(                                               &
-         ( (1+XECC*SIN(ZLAT0(:)))/(1-XECC*SIN(ZLAT0(:))) )**(XECC/2.)       &
-           *EXP(ZLATISO(:)) )  -XPI/2.
+          ( (1+XECC*SIN(ZLAT0(:)))/(1-XECC*SIN(ZLAT0(:))) )**(XECC/2.)       &
+            *EXP(ZLATISO(:)) )  -XPI/2. 
 !
          IF (MAXVAL(ABS(ZLAT(:) - ZLAT0(:))) < XCVGLAT ) EXIT
          ZLAT0(:)=ZLAT(:)
@@ -431,9 +432,9 @@ INTEGER                         :: J
 !
       ZGRANDN = XA / SQRT(1-(XECC*SIN(ZLAT(:)))**2)
       PMAP(:)=XN(KLAMBERT)* ZR(:) / ( ZGRANDN(:)*COS(ZLAT(:)) )
+      IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:MAP_FACTOR_IGN',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_IGN:MAP_FACTOR_IGN',1,ZHOOK_HANDLE)
 END SUBROUTINE MAP_FACTOR_IGN
 !-------------------------------------------------------------------------------
 !

@@ -55,18 +55,14 @@ SUBROUTINE JACDAV( PRITZ, YD_PV, KEIG, KSTART, KEQ, KINNER,&
 
 !     Author.
 !     -------
-!        Martin van Gijzen *Utrecht University*
+!      Martin van Gijzen *Utrecht University*
+!      Original : 95-10-5
 
 !     Modifications.
 !     --------------
-!        Original : 95-10-5
-!        Update   : 95-10-23 Martin van Gijzen
-!        97-11-26 : Mike Fisher - USE DISTRIBUTED_VECTORS_MIX
-!        97-11-26 : Mike Fisher - Use pcgbfgs for the inner problem
-!        97-12-05 : Mike Fisher - Use precond to precondition
-!        02-08-08 : Y.Tremolet  - Use control_vectors.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      02-08-08 : Y.Tremolet  - Use control_vectors.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !**********************************************************************
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

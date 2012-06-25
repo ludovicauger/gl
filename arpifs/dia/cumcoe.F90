@@ -53,14 +53,11 @@ SUBROUTINE CUMCOE(KPROMA,KSTA,KEND,KSTGLO,&
 
 !     Author.
 !     -------
-!        T. Stockdale.    Based on CUMCO.
+!      T. Stockdale.    Based on CUMCO.
 
 !     Modifications.
 !     --------------
-!   22.02.96  T Stockdale:  Introduce NSTABUF to allow S-Lagrangian
-!   18.09.96  T.Stockdale:  Corrected version of Cy15r2 changes
-!   08.09.98  T.Stockdale:  Working version for LMESSP=true
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

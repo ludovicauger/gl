@@ -1,26 +1,5 @@
 SUBROUTINE CHKEVO(KSTEP,PSTEP)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDLON    ,NFLEVG   ,NFTHER   ,&
- & NFLSUR   ,NSPEC2   ,NDGSAL   ,NDGENL  
-USE YOMLUN   , ONLY : NULUSR3
-USE YOMCT0   , ONLY : CNMEXP   ,NSTOP    ,LELAM    ,NPROC    ,NPRGPNS
-USE YOMCT2   , ONLY : NSTAR2
-USE YOMOP    , ONLY : CNMCA
-USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMGEM   , ONLY : NSTAGP   ,NGPTOTG  ,NTSTAGP  ,NGPTOT  
-USE YOMGC    , ONLY : GELAM    ,GELAT    ,GM       ,GNORDL   ,GNORDM
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSP     ,&
- & SPUB     ,SPVB  
-USE YOMCHK   , ONLY : LECHKTND ,LECHKPS  ,NXCHK    ,NYCHK    ,NNFCHK   ,&
- & TENDCHK  ,NFRQCHK  ,NFLDCHK  ,NGPCHK   ,NLENCHK  ,NCHKTEND  
-USE YOMMP    , ONLY : MYPROC   ,MY_REGION_EW   ,NONL     ,MYLATS   ,NPTRFLOFF ,&
- & NPRCIDS  
-USE YOMTAG   , ONLY : MTAGDISTGP
-USE MPL_MODULE
-
 !**** *CHKEVO*  Writes certain gridpoint values and horizontal RMS tendencies
 !                to file for diagnostics. (works from global spectral arrays)
 
@@ -56,34 +35,45 @@ USE MPL_MODULE
 
 !     Author.
 !     -------
-!       Gabor Radnoti GMAP/MICECO
+!      Gabor Radnoti GMAP/MICECO
+!      Original : 92-12-24
 
 !     Modifications.
 !     --------------
-!        Original : 92-12-24
-!        D. Giard : 94-09-15 computing mean absolute tendency
-!                            YEMCTEND moved to YEMCHK
-!        D. Giard : 95-02-20 tendency diagnostics optional (LECHKTND)
-!        D. Giard : 95-04-13 correction for pole points
-!        L. Isaksen : 95-06-06 reordering of spectral arrays
-!        D. Giard : 95-12-04 LECHKPS to get Ps instead of ln(Ps)
-!        D. Giard : 96-01-29 more informations about geometry
-!        G. Ganev : 98-04-29 bug in call ESPVDUV: missing CDCONF
-!        K. Yessad : 98-08-10 removal of LRPOLE option
-!        M. Zitouni : 98-11-23 SM and DM versions
-!        D. Giard : 00-08-24 correction for ARPEGE/DM; unified routine
-!        Modified : 00-09-01 D.Dent: convert from MPE to MPL
-!        C. Fisher,L. Gaytandjieva: 01-04-02 update for aladin AL15(ntstagp)
-!                   - reset nchktend to optimized value for DM
-!                   - allocate tendchk here instead of suallo
-!        R. El Khatib : 01-08-07 Pruning options
-!        O.Spaniel    : 03-04-15 cleaning-empty interface
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.YESSAD (Jan 2004): remove the old passive scalars.
-!        S. Ivatek-Sahdan : 29-03-2007 
-!                   - bug in comunication if data are on diff CPU
-!                   - reordering data for output, eleaning
-!        P.Termonia (Jun 2008): fix a bug.
+!      C. Fisher,L. Gaytandjieva: 01-04-02 update for aladin AL15(ntstagp)
+!                 - reset nchktend to optimized value for DM
+!                 - allocate tendchk here instead of suallo
+!      R. El Khatib : 01-08-07 Pruning options
+!      O.Spaniel    : 03-04-15 cleaning-empty interface
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.YESSAD (Jan 2004): remove the old passive scalars.
+!      S. Ivatek-Sahdan : 29-03-2007 
+!                 - bug in comunication if data are on diff CPU
+!                 - reordering data for output, eleaning
+!      P.Termonia (Jun 2008): fix a bug.
+!      K.Yessad (Jan 2011): call ESPEUV instead of ESPUV
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDLON    ,NFLEVG   ,NFTHER   ,&
+ & NFLSUR   ,NSPEC2   ,NDGSAL   ,NDGENL  
+USE YOMLUN   , ONLY : NULUSR3
+USE YOMCT0   , ONLY : CNMEXP   ,NSTOP    ,LELAM    ,NPROC    ,NPRGPNS
+USE YOMCT2   , ONLY : NSTAR2
+USE YOMOP    , ONLY : CNMCA
+USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+USE YOMGEM   , ONLY : NSTAGP   ,NGPTOTG  ,NTSTAGP  ,NGPTOT  
+USE YOMGC    , ONLY : GELAM    ,GELAT    ,GM       ,GNORDL   ,GNORDM
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSP     ,SPUB     ,SPVB  
+USE YOMCHK   , ONLY : LECHKTND ,LECHKPS  ,NXCHK    ,NYCHK    ,NNFCHK   ,&
+ & TENDCHK  ,NFRQCHK  ,NFLDCHK  ,NGPCHK   ,NLENCHK  ,NCHKTEND  
+USE YOMMP    , ONLY : MYPROC   ,MY_REGION_EW   ,NONL     ,MYLATS   ,NPTRFLOFF ,&
+ & NPRCIDS  
+USE YOMTAG   , ONLY : MTAGDISTGP
+USE MPL_MODULE
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -113,7 +103,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGEOM(:), ZGEOML(:), ZGEOMS(:)
 
 REAL(KIND=JPRB) :: ZSPEC(NSPEC2),ZSPVOR(1,NSPEC2),ZSPDIV(1,NSPEC2)
 REAL(KIND=JPRB) :: ZREEL(NGPTOT),ZREDU(NGPTOT)
-REAL(KIND=JPRB) :: ZUVR(NGPTOT,2,1)
+REAL(KIND=JPRB) :: ZUR(NGPTOT,1),ZVR(NGPTOT,1)
 REAL(KIND=JPRB) :: ZSPMEANU(1),ZSPMEANV(1)
 REAL(KIND=JPRB) :: ZSUMA, ZSUMR
 
@@ -126,7 +116,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "esperee.intfb.h"
-#include "espuv.intfb.h"
+#include "espeuv.intfb.h"
 #include "speree.intfb.h"
 #include "speuv.intfb.h"
 
@@ -398,9 +388,9 @@ DO JF=1,NFLDCHK
       ENDDO
       ZSPMEANU(1)= SPUB(ILEV)
       ZSPMEANV(1)= SPVB(ILEV)
-      CALL ESPUV(ZSPVOR,ZSPDIV,ZSPMEANU,ZSPMEANV,ZUVR) 
-      ZREEL(1:NGPTOT)=ZUVR(1:NGPTOT,1,1) 
-      ZREDU(1:NGPTOT)=ZUVR(1:NGPTOT,2,1)     
+      CALL ESPEUV(ZSPVOR,ZSPDIV,ZSPMEANU,ZSPMEANV,ZUR,ZVR,1,1,1) 
+      ZREEL(1:NGPTOT)=ZUR(1:NGPTOT,1) 
+      ZREDU(1:NGPTOT)=ZVR(1:NGPTOT,1)     
     ELSE
       LLCOP=.TRUE.
       CALL SPEUV(SPVOR,SPDIV,ZREEL,ZREDU,NFLSUR,1,1)
@@ -416,9 +406,9 @@ DO JF=1,NFLDCHK
       ENDDO
       ZSPMEANU(1)= SPUB(ILEV)
       ZSPMEANV(1)= SPVB(ILEV)
-      CALL ESPUV(ZSPVOR,ZSPDIV,ZSPMEANU,ZSPMEANV,ZUVR)      
-      ZREEL(1:NGPTOT)=ZUVR(1:NGPTOT,2,1)
-      ZREDU(1:NGPTOT)=ZUVR(1:NGPTOT,1,1)
+      CALL ESPEUV(ZSPVOR,ZSPDIV,ZSPMEANU,ZSPMEANV,ZUR,ZVR,1,1,1)      
+      ZREEL(1:NGPTOT)=ZUR(1:NGPTOT,1)
+      ZREDU(1:NGPTOT)=ZVR(1:NGPTOT,1)
     ELSE
       LLCOP= .TRUE.
       CALL SPEUV(SPVOR,SPDIV,ZREDU,ZREEL,NFLSUR,1,1)
@@ -612,8 +602,8 @@ ENDIF
 
 ! Deallocate TENDCHK
 IF (KSTEP == NSTOP .AND. ALLOCATED(TENDCHK)) DEALLOCATE(TENDCHK)
-IF(ALLOCATED(ZDIAGL))DEALLOCATE(ZDIAGL)
-IF(ALLOCATED(ZGEOML))DEALLOCATE(ZGEOML)
+IF(ALLOCATED(ZDIAGL)) DEALLOCATE(ZDIAGL)
+IF(ALLOCATED(ZGEOML)) DEALLOCATE(ZGEOML)
 
 !     ------------------------------------------------------------------
 

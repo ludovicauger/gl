@@ -1,7 +1,5 @@
 !     #######################
       MODULE MODI_GET_ZS_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
       SUBROUTINE GET_ZS_n(HPROGRAM,KI,PZS)
@@ -17,8 +15,6 @@ END MODULE MODI_GET_ZS_n
 !
 !     ########################################
       SUBROUTINE GET_ZS_n(HPROGRAM,KI,PZS)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################
 !
 !!****  *GET_ZS_n* - routine to get some surface fields
@@ -56,6 +52,9 @@ USE MODI_GET_LUOUT
 !
 USE MODD_SURF_ATM_n,     ONLY : XZS
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -70,10 +69,10 @@ REAL, DIMENSION(KI), INTENT(OUT) :: PZS     ! orography
 !              -------------------------------
 !
 INTEGER :: ILUOUT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GET_ZS_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_GET_ZS_N:GET_ZS_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -85,8 +84,8 @@ IF ( SIZE(PZS) /= SIZE(XZS) ) THEN
 ELSE
   PZS = XZS
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_GET_ZS_N:GET_ZS_N',1,ZHOOK_HANDLE)
 !
 !==============================================================================
 !
-IF (LHOOK) CALL DR_HOOK('GET_ZS_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_ZS_n

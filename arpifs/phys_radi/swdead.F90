@@ -57,29 +57,21 @@ SUBROUTINE SWDEAD &
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 96-10-17
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 96-10-17
-!        Modified : 99-05-12 M.Janiskova - code corrections
-!        03-10-10 Deborah Salmond and Marta Janiskova Optimisation
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        03-12-13 John Hague - MASS Vector Fns
-!        08-03-26 M.Janiskova - code optimization and cleaning
-
+!      03-10-10 Deborah Salmond and Marta Janiskova Optimisation
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      03-12-13 John Hague - MASS Vector Fns
+!      08-03-26 M.Janiskova - code optimization and cleaning
 !     ------------------------------------------------------------------
-
-!     ------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOERDU   , ONLY : REPLOG
-
 USE YOMJFH   , ONLY : N_VMASS
 
 IMPLICIT NONE
@@ -105,6 +97,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRE1(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRE2(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTR1(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTR2(KLON) 
+
 INTEGER(KIND=JPIM) :: JL
 
 REAL(KIND=JPRB) :: ZA21,&

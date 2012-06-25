@@ -10,7 +10,8 @@ SUBROUTINE UPDCAL(KD0,KM0,KY0,KINC,KD1,KM1,KY1,KLMO,KULOUT)
 !**   INTERFACE.
 !     ----------
 
-!     CALL UPDCAL(KD0,KM0,KY0,KINC,KD1,KM1,KY1,KLMO,KULOUT)
+!     CALL UPDCAL(...)
+
 !          KD0,KM0,KY0 : initial date
 !          KINC        : number of days to increment
 !          KD1,KM1,KY1 : final date
@@ -30,10 +31,11 @@ SUBROUTINE UPDCAL(KD0,KM0,KY0,KINC,KD1,KM1,KY1,KLMO,KULOUT)
 
 !     AUTHORS.
 !     --------
+!      M. DEQUE  JAN 91 .
 
-!         M. DEQUE  JAN 91 .
-!         Modified 96-07 M. DEQUE Backward increment. of date (Nudging)
-!         Modified 99-10 P. VITERBO Control of printing, 2100 compatible
+!     MODIFICATIONS:
+!     --------------
+! ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

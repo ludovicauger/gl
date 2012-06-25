@@ -13,13 +13,16 @@ MODULE GMV_SUBS_MOD
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Sep 2008): remove lpc_xidt.
 !   K. Yessad (Nov 2009): prune lpc_old.
+!   K. Yessad (Jan 2011): add attributes MCSPDPT and MCSVDPT.
+!   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!   P. Marguinaud (Mar 2011) : Reduce the number of allocated fields in SETUP_T9
 ! End Modifications
 !-------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE TYPE_GMVS, ONLY : TYPE_T0
 USE YOMCT0   , ONLY : LTWOTL   ,LNHDYN   ,LVERCOR  ,LPC_NESC , &
- &                    LPC_FULL ,LTENC    ,NCONF    ,LSLAG
+ &                    LPC_FULL ,NCONF    ,LSLAG
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS  ,NFTHER   ,LADER    , &
  &                    LUVDER   ,LVOR     ,NUNDEFLD
 USE YOMDYNA  , ONLY : LGWADV   ,NVDVAR   ,LRDBBC   ,LNHX     ,LNHXDER  , &
@@ -32,6 +35,7 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMPHY   , ONLY : LMPHYS
 USE YOEPHY   , ONLY : LEPHYS
+USE ELBC0A_MOD,ONLY : LTENC
 
 IMPLICIT NONE
 
@@ -262,6 +266,8 @@ YT9%MCSPDNL = NUNDEFLD
 YT9%MCUPT = NUNDEFLD
 YT9%MCVPT = NUNDEFLD
 YT9%MCTPT = NUNDEFLD
+YT9%MCSPDPT = NUNDEFLD
+YT9%MCSVDPT = NUNDEFLD
 YT9%MDPHI = NUNDEFLD
 
 YT9%MCURHS = NUNDEFLD
@@ -284,261 +290,266 @@ LLSW=(NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521)
 IPT  = YT0%NDIM
 IPTS = YT0%NDIMS
 
-IF (LTWOTL) THEN
+IF (NCONF /= 701) THEN
 
-  ! * GMV:
-  IPT    = IPT+1
-  YT9%MU = IPT
-  IPT    = IPT+1
-  YT9%MV = IPT
-  IF (LLSW) THEN
+  IF (LTWOTL) THEN
+
+    ! * GMV:
     IPT    = IPT+1
-    YT9%MSPNL = IPT
+    YT9%MU = IPT
+    IPT    = IPT+1
+    YT9%MV = IPT
+    IF (LLSW) THEN
+      IPT    = IPT+1
+      YT9%MSPNL = IPT
+    ELSE
+      IPT    = IPT+1
+      YT9%MEDOT = IPT
+      IF(LVERCOR) THEN
+        IPT   = IPT+1
+        YT9%MVCASRS=IPT
+      ENDIF
+      IF(LRWSDLR) THEN
+        IPT   = IPT+1
+        YT9%MRDLASR=IPT
+      ENDIF
+      IF( .NOT.LPC_NESC )THEN
+        IPT = IPT+1
+        YT9%MUNL = IPT
+        IPT = IPT+1
+        YT9%MVNL = IPT
+        IPT = IPT+1
+        YT9%MTNL =IPT
+        IF (LSLINL) THEN
+          IPT = IPT+1
+          YT9%MUNL_SI = IPT
+          IPT = IPT+1
+          YT9%MVNL_SI = IPT
+          IPT = IPT+1
+          YT9%MTNL_SI = IPT
+        ENDIF
+        IPT = IPT+1
+        YT9%MSPNL = IPT
+        IF (LSLINLC1.OR.LSLINLC2) THEN
+          IPT = IPT+1
+          YT9%MSPNL_SI = IPT
+        ENDIF
+      ENDIF
+      IF(LPC_FULL)THEN
+        IPT = IPT+1
+        YT9%MT = IPT
+        IPT = IPT+1
+        YT9%MTL = IPT
+        IPT = IPT+1
+        YT9%MTM = IPT
+        IF(LNHDYN) THEN
+          IPT = IPT+1
+          YT9%MSPD=IPT
+          IPT = IPT+1
+          YT9%MSVD=IPT
+          IPT = IPT+1
+          YT9%MSPDL=IPT
+          IPT = IPT+1
+          YT9%MSVDL=IPT
+          IPT = IPT+1
+          YT9%MSPDM=IPT
+          IPT = IPT+1
+          YT9%MSVDM=IPT
+          IF(LGWADV)THEN
+            IPT    = IPT+1
+            YT9%MGW= IPT
+          ENDIF
+        ENDIF
+      ENDIF
+      IF( LPC_FULL )THEN
+        IPT = IPT+1
+        YT9%MCUNL=IPT
+        IPT = IPT+1
+        YT9%MCVNL=IPT
+        IPT = IPT+1
+        YT9%MCTNL=IPT
+        IPT = IPT+1
+        YT9%MCSPNL=IPT
+        IF(LNHDYN) THEN
+          IPT = IPT+1
+          YT9%MCVWVNL=IPT
+          IPT = IPT+1
+          YT9%MCSPDNL=IPT
+        ENDIF
+      ENDIF
+      IF(LPC_FULL.AND.(LMPHYS.OR.LEPHYS))THEN  
+        IPT = IPT+1
+        YT9%MCUPT = IPT
+        IPT = IPT+1
+        YT9%MCVPT = IPT
+        IPT = IPT+1
+        YT9%MCTPT = IPT
+        IF(LNHDYN) THEN
+          IPT = IPT+1
+          YT9%MCSPDPT = IPT
+          IPT = IPT+1
+          YT9%MCSVDPT = IPT
+        ENDIF
+      ENDIF
+      IF(LNHDYN) THEN
+        IF( .NOT.LPC_NESC )THEN
+          IPT = IPT+1
+          YT9%MVWVNL=IPT
+          IPT = IPT+1
+          YT9%MSPDNL=IPT
+          IF (LSLINL) THEN
+            IPT = IPT+1
+            YT9%MSVDNL_SI=IPT
+            IPT = IPT+1
+            YT9%MSPDNL_SI=IPT
+          ENDIF
+        ENDIF
+        IF (NVDVAR==4) THEN
+          IPT = IPT+1
+          YT9%MNHX=IPT
+        ENDIF
+      ENDIF
+      IF(LNHDYN.AND.LRDBBC) THEN
+        IPT = IPT+1
+        YT9%MDPHI = IPT
+      ENDIF
+    ENDIF
+
+    ! * GMVS:
+    IF(LPC_FULL.OR.LTENC)THEN  
+      IPTS    = IPTS+1
+      YT9%MSP  = IPTS
+      IPTS    = IPTS+1
+      YT9%MSPM = IPTS
+      IPTS    = IPTS+1
+      YT9%MSPL = IPTS
+    ENDIF
+    IF(LPC_FULL.AND.LMPHYS)THEN  
+      IPTS    = IPTS+1
+      YT9%MCSPPT = IPTS
+    ENDIF
+    IF(LNHDYN.AND.LRDBBC) THEN
+      IPTS    = IPTS+1
+      YT9%MDBBC = IPTS
+      IF(LPC_FULL) THEN
+        IPTS    = IPTS+1
+        YT9%MGWS = IPTS
+      ENDIF
+    ENDIF
+
   ELSE
-    IPT    = IPT+1
-    YT9%MEDOT = IPT
-    IF(LVERCOR) THEN
+
+    ! LPC_FULL pointers only valid for Eulerian code only.
+    ! LPC_FULL not yet coded for SL3TL.
+
+    ! * GMV:
+    IPT   = IPT+1
+    YT9%MDIV = IPT
+    IPT   = IPT+1
+    YT9%MU = IPT
+    IPT   = IPT+1
+    YT9%MV = IPT
+    IF(NFTHER > 0) THEN
+      IPT   = IPT+1
+      YT9%MT = IPT
+      IPT   = IPT+1
+      YT9%MTL = IPT
+      IPT   = IPT+1
+      YT9%MTM = IPT
+    ENDIF
+    IF(LVERCOR.AND.LSLAG) THEN
       IPT   = IPT+1
       YT9%MVCASRS=IPT
     ENDIF
-    IF(LRWSDLR) THEN
+    IF(LRWSDLR.AND.LSLAG) THEN
       IPT   = IPT+1
       YT9%MRDLASR=IPT
     ENDIF
-    IF( .NOT.LPC_NESC )THEN
+    IF(LNHDYN) THEN
+      IPT   = IPT+1
+      YT9%MSPD = IPT
+      IPT   = IPT+1
+      YT9%MSVD = IPT
+      IPT   = IPT+1
+      YT9%MSPDL = IPT
+      IPT   = IPT+1
+      YT9%MSVDL = IPT
+      IPT   = IPT+1
+      YT9%MSPDM = IPT
+      IPT   = IPT+1
+      YT9%MSVDM = IPT
+      IF (NVDVAR == 4) THEN
+        IPT   = IPT+1
+        YT9%MNHX= IPT
+        IF(LPC_FULL)THEN
+          IPT = IPT+1
+          YT9%MNHXNL=IPT
+          IPT = IPT+1
+          YT9%MCNHXNL=IPT
+        ENDIF
+      ENDIF
+    ENDIF
+    IF( LPC_FULL )THEN
       IPT = IPT+1
       YT9%MUNL = IPT
       IPT = IPT+1
       YT9%MVNL = IPT
       IPT = IPT+1
       YT9%MTNL =IPT
-      IF (LSLINL) THEN
+      IF( LNHDYN )THEN
         IPT = IPT+1
-        YT9%MUNL_SI = IPT
+        YT9%MVWVNL=IPT
         IPT = IPT+1
-        YT9%MVNL_SI = IPT
-        IPT = IPT+1
-        YT9%MTNL_SI = IPT
+        YT9%MSPDNL=IPT
       ENDIF
-      IPT = IPT+1
-      YT9%MSPNL = IPT
-      IF (LSLINLC1.OR.LSLINLC2) THEN
-        IPT = IPT+1
-        YT9%MSPNL_SI = IPT
-      ENDIF
-    ENDIF
-    IF(LPC_FULL)THEN
-      IPT = IPT+1
-      YT9%MT = IPT
-      IPT = IPT+1
-      YT9%MTL = IPT
-      IPT = IPT+1
-      YT9%MTM = IPT
-      IF(LNHDYN) THEN
-        IPT = IPT+1
-        YT9%MSPD=IPT
-        IPT = IPT+1
-        YT9%MSVD=IPT
-        IPT = IPT+1
-        YT9%MSPDL=IPT
-        IPT = IPT+1
-        YT9%MSVDL=IPT
-        IPT = IPT+1
-        YT9%MSPDM=IPT
-        IPT = IPT+1
-        YT9%MSVDM=IPT
-        !! already allocated below
-        !! IF(NVDVAR == 4) THEN
-        !!   IPT   = IPT+1
-        !!   YT9%MNHX= IPT
-        !! ENDIF
-        IF(LGWADV)THEN
-          IPT    = IPT+1
-          YT9%MGW= IPT
-        ENDIF
-      ENDIF
-    ENDIF
-    IF( LPC_FULL )THEN
       IPT = IPT+1
       YT9%MCUNL=IPT
       IPT = IPT+1
       YT9%MCVNL=IPT
       IPT = IPT+1
       YT9%MCTNL=IPT
-      IPT = IPT+1
-      YT9%MCSPNL=IPT
       IF(LNHDYN) THEN
         IPT = IPT+1
         YT9%MCVWVNL=IPT
         IPT = IPT+1
         YT9%MCSPDNL=IPT
       ENDIF
-    ENDIF
-    IF(LPC_FULL.AND.(LMPHYS.OR.LEPHYS))THEN  
       IPT = IPT+1
-      YT9%MCUPT = IPT
+      YT9%MCURHS=IPT
       IPT = IPT+1
-      YT9%MCVPT = IPT
+      YT9%MCVRHS=IPT
       IPT = IPT+1
-      YT9%MCTPT = IPT
-    ENDIF
-    IF(LNHDYN) THEN
-      IF( .NOT.LPC_NESC )THEN
+      YT9%MCTRHS=IPT
+      IF(LNHDYN) THEN
         IPT = IPT+1
-        YT9%MVWVNL=IPT
+        YT9%MCSVDRHS=IPT
         IPT = IPT+1
-        YT9%MSPDNL=IPT
-        IF (LSLINL) THEN
-          IPT = IPT+1
-          YT9%MSVDNL_SI=IPT
-          IPT = IPT+1
-          YT9%MSPDNL_SI=IPT
-        ENDIF
-      ENDIF
-      IF (NVDVAR==4) THEN
-        IPT = IPT+1
-        YT9%MNHX=IPT
+        YT9%MCSPDRHS=IPT
       ENDIF
     ENDIF
-    IF(LNHDYN.AND.LRDBBC) THEN
-      IPT = IPT+1
-      YT9%MDPHI = IPT
-    ENDIF
-  ENDIF
-
-  ! * GMVS:
-  IF(LPC_FULL.OR.LTENC)THEN  
+  
+    ! * GMVS:
     IPTS    = IPTS+1
     YT9%MSP  = IPTS
     IPTS    = IPTS+1
     YT9%MSPM = IPTS
     IPTS    = IPTS+1
     YT9%MSPL = IPTS
-  ENDIF
-  IF(LPC_FULL.AND.LMPHYS)THEN  
-    IPTS    = IPTS+1
-    YT9%MCSPPT = IPTS
-  ENDIF
-  IF(LNHDYN.AND.LRDBBC) THEN
-    IPTS    = IPTS+1
-    YT9%MDBBC = IPTS
-    IF(LPC_FULL) THEN
+    IF( LPC_FULL )THEN
+      ! ky: MSPNL,MSPNL_SI are in GMVS in EUL but in GMV in SL.
       IPTS    = IPTS+1
-      YT9%MGWS = IPTS
-    ENDIF
-  ENDIF
-
-ELSE
-
-  ! LPC_FULL pointers only valid for Eulerian code only.
-  ! LPC_FULL not yet coded for SL3TL.
-
-  ! * GMV:
-  IPT   = IPT+1
-  YT9%MDIV = IPT
-  IPT   = IPT+1
-  YT9%MU = IPT
-  IPT   = IPT+1
-  YT9%MV = IPT
-  IF(NFTHER > 0) THEN
-    IPT   = IPT+1
-    YT9%MT = IPT
-    IPT   = IPT+1
-    YT9%MTL = IPT
-    IPT   = IPT+1
-    YT9%MTM = IPT
-  ENDIF
-  IF(LVERCOR.AND.LSLAG) THEN
-    IPT   = IPT+1
-    YT9%MVCASRS=IPT
-  ENDIF
-  IF(LRWSDLR.AND.LSLAG) THEN
-    IPT   = IPT+1
-    YT9%MRDLASR=IPT
-  ENDIF
-  IF(LNHDYN) THEN
-    IPT   = IPT+1
-    YT9%MSPD = IPT
-    IPT   = IPT+1
-    YT9%MSVD = IPT
-    IPT   = IPT+1
-    YT9%MSPDL = IPT
-    IPT   = IPT+1
-    YT9%MSVDL = IPT
-    IPT   = IPT+1
-    YT9%MSPDM = IPT
-    IPT   = IPT+1
-    YT9%MSVDM = IPT
-    IF (NVDVAR == 4) THEN
-      IPT   = IPT+1
-      YT9%MNHX= IPT
-      IF(LPC_FULL)THEN
-        IPT = IPT+1
-        YT9%MNHXNL=IPT
-        IPT = IPT+1
-        YT9%MCNHXNL=IPT
+      YT9%MSPNL  = IPTS           
+      IF (LSLINLC1) THEN
+        IPTS    = IPTS+1
+        YT9%MSPNL_SI  = IPTS           
       ENDIF
-    ENDIF
-  ENDIF
-  IF( LPC_FULL )THEN
-    IPT = IPT+1
-    YT9%MUNL = IPT
-    IPT = IPT+1
-    YT9%MVNL = IPT
-    IPT = IPT+1
-    YT9%MTNL =IPT
-    IF( LNHDYN )THEN
-      IPT = IPT+1
-      YT9%MVWVNL=IPT
-      IPT = IPT+1
-      YT9%MSPDNL=IPT
-    ENDIF
-    IPT = IPT+1
-    YT9%MCUNL=IPT
-    IPT = IPT+1
-    YT9%MCVNL=IPT
-    IPT = IPT+1
-    YT9%MCTNL=IPT
-    IF(LNHDYN) THEN
-      IPT = IPT+1
-      YT9%MCVWVNL=IPT
-      IPT = IPT+1
-      YT9%MCSPDNL=IPT
-    ENDIF
-    IPT = IPT+1
-    YT9%MCURHS=IPT
-    IPT = IPT+1
-    YT9%MCVRHS=IPT
-    IPT = IPT+1
-    YT9%MCTRHS=IPT
-    IF(LNHDYN) THEN
-      IPT = IPT+1
-      YT9%MCSVDRHS=IPT
-      IPT = IPT+1
-      YT9%MCSPDRHS=IPT
-    ENDIF
-  ENDIF
-  
-  ! * GMVS:
-  IPTS    = IPTS+1
-  YT9%MSP  = IPTS
-  IPTS    = IPTS+1
-  YT9%MSPM = IPTS
-  IPTS    = IPTS+1
-  YT9%MSPL = IPTS
-  IF( LPC_FULL )THEN
-    ! ky: MSPNL,MSPNL_SI are in GMVS in EUL but in GMV in SL.
-    IPTS    = IPTS+1
-    YT9%MSPNL  = IPTS           
-    IF (LSLINLC1) THEN
       IPTS    = IPTS+1
-      YT9%MSPNL_SI  = IPTS           
-    ENDIF
-    IPTS    = IPTS+1
-    YT9%MCSPNL  = IPTS           
-    IPTS    = IPTS+1
-    YT9%MCSPRHS  = IPTS           
-  ENDIF  
+      YT9%MCSPNL  = IPTS           
+      IPTS    = IPTS+1
+      YT9%MCSPRHS  = IPTS           
+    ENDIF  
+
+  ENDIF
 
 ENDIF
 
@@ -561,6 +572,7 @@ WRITE(NULOUT,*)' MSVD=',YT9%MSVD,' MSVDL=',YT9%MSVDL,' MSVDM=',YT9%MSVDM,&
 WRITE(NULOUT,*)' MCUNL=',YT9%MCUNL,' MCVNL=',YT9%MCVNL,' MCTNL=',YT9%MCTNL,&
  & ' MCSPNL=',YT9%MCSPNL  
 WRITE(NULOUT,*)' MCUPT=',YT9%MCUPT,' MCVPT=',YT9%MCVPT,' MCTPT=',YT9%MCTPT
+WRITE(NULOUT,*)' MCSPDPT=',YT9%MCSPDPT,' MCSVDPT=',YT9%MCSVDPT
 WRITE(NULOUT,*)' MCVWVNL=',YT9%MCVWVNL
 WRITE(NULOUT,*)' MCSPDNL=',YT9%MCSPDNL
 WRITE(NULOUT,*)' MSP=',YT9%MSP,' MSPL=',YT9%MSPL,' MSPM=',YT9%MSPM,&

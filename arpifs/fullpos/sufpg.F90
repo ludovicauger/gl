@@ -1,7 +1,5 @@
 SUBROUTINE SUFPG
 
-USE YOMFPEZO , ONLY : NSTREFP  ,NFPROMEL ,NFPEL    ,NFPEX    ,NFPEG    , &
- &                    NFPEBLKS
 !**** *SUFPG*  - INITIALIZE OUTPUT GEOMETRY (Full-POS)
 
 !     PURPOSE.
@@ -36,29 +34,15 @@ USE YOMFPEZO , ONLY : NSTREFP  ,NFPROMEL ,NFPEL    ,NFPEX    ,NFPEG    , &
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      940408 ORIGINAL
 
 !     MODIFICATIONS.
 !     --------------
-!        940408 ORIGINAL
-!        9503   K.YESSAD    - Remove useless LCUD in dummy arguments of SUNMEN.
-!        9607   P.Le Moigne - Computation of NFPMAX and NMFPMAX protected.
-!        9702   R.ElKhatib,V.Casse - Rotation of winds + split into SUFPG1
-!               and SUFPG2
-!        9703   K. YESSAD: parallelisation of FULL-POS.
-!        971024 C. Fischer - add DM computation of NUMPROCFP for Aladin
-!        9804   J. Latour (Fujitsu) optimizations
-!        98-07-07  R. El Khatib (Move computation of NFPD1 from SUFPD)
-!        98-08-10  K. YESSAD: removal of LFPOLE option.
-!                  - removal of LFPOLE in YOMFPG.
-!        98-08-28  R. El Khatib (case LFPMAP and more detailed comments)
-!        98-09-10  G. Radnoti (call SUFPEZO and SUEFPG2 for ezone computations)
-!        98-10-01  R. El Khatib (LLSAME, LFPEZO, SUEFPG3, SUMPFPOS)
-!        Modified : 98-12-17  R. El Khatib (Case aladin to arpege)
-!        00-10-24  R. El Khatib (biperiodicisation of map factor if lelam+.not.lfposbuf)
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad: 27-02-2007 Optimisation of distribution in FULL-POS
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad: 27-02-2007 Optimisation of distribution in FULL-POS
+!      K. Yessad (oct 2010): compute RFPGMS_DEP, multi-linear interpolations.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -69,6 +53,7 @@ USE YOMCT0   , ONLY : LFPOS    ,LELAM    ,NPROC
 USE YOMFPC   , ONLY : NFPDOM   ,LTRACEFP ,NFPSURFEX
 USE YOMFPD   , ONLY : NFPSIZEG
 USE YOMFPG   , ONLY : NFPRGPG  ,LFPOSHOR ,LFPEZO   ,LFPOSBUF ,LFPDISTRIB
+USE YOMFPEZO , ONLY : NSTREFP  ,NFPROMEL ,NFPEL    ,NFPEX    ,NFPEG    ,NFPEBLKS
 
 !-----------------------------------------------------------------------
 
@@ -181,7 +166,7 @@ IF (LFPOS.AND.IFPRGP > 0) THEN
 !*       7. CORE : DISTRIBUTION
 !           -------------------
 
-  CALL SUMPFPOS_DEP(LFPOSBUF,ZFPLA,ZFPLO,IFPNUMD)
+  CALL SUMPFPOS_DEP(LFPOSBUF,ZFPLA,ZFPLO,ZFPGM,IFPNUMD)
   CALL SUMPFPOS(LFPOSBUF,ZFPLA,ZFPLO,ZFPGM,ZFPNORX,ZFPNORY)
 
 !*       8. FINAL PRINTS OUT

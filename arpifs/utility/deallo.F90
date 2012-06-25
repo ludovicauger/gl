@@ -32,30 +32,10 @@ SUBROUTINE DEALLO
 !     Author.
 !     -------
 !        R. El Khatib *METEO-FRANCE*
+!        Original : 95-09-28
 
 !     Modifications.
 !     --------------
-!        Original : 95-09-28
-!        Modified OCT 1996 by K. YESSAD: removal of variable uncentering.
-!        Modified OCT 1996 by K. TOLSTYKH: Fourier space horizontal diffusion
-!        Modified JUN 1997 by K. YESSAD: add missing deallocations.
-!        M.Tolstykh 11/12/97 : Bug correction
-!        Modified JAN 1998 by K. YESSAD: report Lars ISAKSEN modifications
-!         relative to DM environnement arrays (now computed in SLCSET
-!         and SLRSET and allocated in SUSC2) for horizontal interpolations
-!         and unify SL and FPOS code relatively to these arrays. Now FPOS
-!         and SL arrays are deallocated in the same subroutine (DEALSC2 or
-!         DEALLO).
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of YOMPOLE and desallocations of the arrays of YOMPOLE.
-!        Modified : 98-10-06 R. El Khatib - Remove NUMPROCGP
-!        Modified 26/03/99 by P. Viterbo: Surface tiling
-!        Modified 15/05/00 by C. Jakob: DDH character arrays
-!        Modified NOV 1999 by K. YESSAD:
-!         - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
-!           'nrlatx', 'nindlat' and 'rdllat' become useless.
-!        Modified APR 2000 by M. SZCZECH: deallocate arrays for O3.
-!        Modified 00-11-21 by R. Randriamampianina add missing deallocations 
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        R. El Khatib : 01-08-07 Pruning options
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
@@ -63,23 +43,19 @@ SUBROUTINE DEALLO
 !        G.Mozdzynski : 02-10-01 support for radiation on-demand comms
 !        Modified 021127 JJMorcrette PAR & UVB
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        03-04-22 by P. Marquet (Cloud Forcing diag. in CUMCODM)
 !        K.Yessad (Dec 2003): cleaning in horizontal diffusion.
 !        F. Vana and K. Yessad: modify diffusion when LSLHD=T.
 !        Modified 04-09-15 by F. Bouyssel: deallocate STPREH.
 !        K.Yessad (Jul 2004): dealloc. of GPNHBUF in DEALLO instead of DEELLO.
 !        K.Yessad (Feb 2005): NH in ARPEGE
 !        Modified 05-07-07 by GMGEC/EAC : list of modif.
-!                 Jun 1999 by HU RONG MING: aerosols sulph.
-!                 99-09-29 by M. Deque (cleaning meso drag)
-!                 00-02-03 by S. Tyteca (new diagnostics)
-!                 00-11-30 by JPh Piedelievre (cleaning coupled mode)
-!                 03-04-22 by P. Marquet (Cloud Forcing diag. in CUMCODM)
 !        JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation
 !        S. Serrar 07-09-2006 deallocate an added DDH array
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !        F. Vana 08-Jun-2006 SLHD arrays
 !        K. Yessad 15-May-2006: memory optimisations for stretched geometry
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!        N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !        JJMorcrette 20070321 Prognostic aerosols for radiation and clouds
 !        30-Jun-2008 J. Masek   Auxiliary quantities for SLHD interpolators.
 !        K. Yessad (Sep 2008): LREGETA -> LREGETA + LVFE_REGETA.
@@ -89,6 +65,8 @@ SUBROUTINE DEALLO
 !        JJMorcrette 20091201 Total and clear-sky direct SW radiation flux at surface
 !        K. Yessad (Jan 2010): remove useless variables.
 !        V.Guidard 02-Mar-2010: Clean up AIRS neural network
+!        F. Vana 22-Feb-2011:  hor. turbulence array
+!        P. Marguinaud : 01-Jan-2011 : Deallocate YOMMPEXTRA data
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -111,7 +89,7 @@ USE YOMLAP   , ONLY : NLSCM    ,NLACM    ,NLCM     ,NLSCN    ,&
 USE YOMLEG   , ONLY : RW       ,RMU      ,R1MU2    ,&
  & R1MUI    ,R1MUA    ,RSQM2    ,R1QM2    ,RACTHE   ,&
  & RLATIG   ,RLATI    ,RIPI0    ,RIPI1    ,RIPI2    ,RIPI    ,&
- & RSLD1    ,RSLD2    ,RSLD3    ,RSLD     ,RSLDW
+ & RSLD1    ,RSLD2    ,RSLD3    ,RSLD     ,RSLDW    ,R3DTW
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,&
  & RATATH   ,RATATX   ,NLOEN    ,NLOENG   ,NMEN     ,&
  & NMENTC   ,NMENG    ,NDGLU    ,VALH     ,VBH      ,&
@@ -215,7 +193,9 @@ USE YOMCPL   , ONLY : FCSTSU       ,FCSTSV    ,FCCHAS    ,&
 USE GOMS_MIX     , ONLY : DEALLGOMS
 USE YOMMWAVE , ONLY : MWAVE_STEP, MWAVE_OERR_STEP
 USE YOMDFI   , ONLY : HWOPF    ,HWOPFA   ,HWF0     ,HWFA0
+USE YOMMPEXTRA, ONLY : NGPTOTBYPROC, NPRCIDS2NPROC, NGPTOTSUMBYPROC
 USE YOMEMIS  , ONLY : DATA_EMIS_AN1, DATA_EMIS_AN2, ATLAS_SSMIS, ATLAS_SSMI
+
 
 IMPLICIT NONE
 
@@ -305,6 +285,7 @@ IF (ALLOCATED(RSLD2)) DEALLOCATE(RSLD2)
 IF (ALLOCATED(RSLD3)) DEALLOCATE(RSLD3)
 IF (ALLOCATED(RSLD)) DEALLOCATE(RSLD)
 IF (ALLOCATED(RSLDW)) DEALLOCATE(RSLDW)
+IF (ALLOCATED(R3DTW)) DEALLOCATE(R3DTW)
 IF (ALLOCATED(RCOLON )) DEALLOCATE(RCOLON )
 IF (ALLOCATED(RSILON )) DEALLOCATE(RSILON )
 IF (ALLOCATED(NSTAGP )) DEALLOCATE(NSTAGP )
@@ -826,6 +807,10 @@ IF (ALLOCATED(ATLAS_SSMIS  )) DEALLOCATE(ATLAS_SSMIS  )
 IF (ALLOCATED(ATLAS_SSMI   )) DEALLOCATE(ATLAS_SSMI   )
 
 CALL SURFDEALLO
+
+IF (ALLOCATED (NGPTOTBYPROC))     DEALLOCATE (NGPTOTBYPROC)
+IF (ALLOCATED (NGPTOTSUMBYPROC))  DEALLOCATE (NGPTOTSUMBYPROC)
+IF (ALLOCATED (NPRCIDS2NPROC))    DEALLOCATE (NPRCIDS2NPROC)
 
 CALL OML_DESTROY_LOCK()
 

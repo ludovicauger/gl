@@ -119,13 +119,6 @@ SUBROUTINE ACRADSAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,&
 ! -   ARGUMENTS IMPLICITES.
 !     ---------------------
 
-! COMMON/YOMPHY /
-! COMMON/YOMCST /
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY3/
-! COMMON/YOMGEM/
-! COMMON/YOMSIMPHL/
-
 !-----------------------------------------------------------------------
 
 !     Externals.
@@ -136,18 +129,12 @@ SUBROUTINE ACRADSAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,&
 
 !     Author.
 !     -------
-!        96-07, M. Janiskova
+!      96-07, M. Janiskova
 
 !     Modifications.
 !     --------------
-!        97-08, introduce CDLOCK - J.M. Piriou.
-!        97-11, new cloudiness parametrization, correction of
-!               computation B-matrix - M. Janiskova
-!        98-01, code optimalization and cleaning - M. Janiskova
-!        99-02, modifications in the thermal radiation due to mean
-!               value of matrix PAC - M. Janiskova
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

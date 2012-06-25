@@ -1,29 +1,5 @@
 SUBROUTINE OPENFA(KFILE,KUNTIN,KDEB2,KFIN,KINDEX,KDATE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT   ,NULCL1   ,NULCL2   ,NULUSR1  ,&
- & NPPPSH   ,NULUSR2  ,NINISH   ,NINMSH   ,NFGISH   ,&
- & NBIAS    ,NULASE   ,NULASS   ,NTIDE    ,NEGASH   ,NULTRAJHR,NULTRAJBG
-USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,NFLEVG   ,NSMAX
-USE YOMCST   , ONLY : RDAY
-USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,&
- & VBH      ,NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,&
- & RSTRET   ,VP00  
-USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM    ,NCONF
-USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMCT1   , ONLY : LRFILAF
-USE YOMOP    , ONLY : CFNPL    ,CFNISH   ,CFNGSH    ,CFNRF    ,CEFNLSH  ,&
- & CFNBS   ,CFNFGI   ,CFNANI   ,CFANS    ,CFNTRAJHR ,CFNTRAJBG,CETSTAMP
-USE YOMFPC   , ONLY : LFPMOIS
-USE YOMCT3   , ONLY : NSTEP
-USE YEMDYN   , ONLY : TEFRCL
-USE YOMDYN   , ONLY : TSTEP
-USE YOMINI   , ONLY : LBIAS
-USE YEMGEO   , ONLY : LMAP
-USE YOMVAR   , ONLY : L3DFGAT
-
 !**** *OPENFA*  - Open a file Arpege
 
 !     Purpose.
@@ -47,7 +23,7 @@ USE YOMVAR   , ONLY : L3DFGAT
 !                 6 = background low resolution file
 !                 7 = analysis low resolution
 !                 8 = Surface analysis
-!                 9 = coupling file
+!                 9 = coupling file (assumes LELAM=T)
 
 !                10 = source climatology file (unique)
 !                17 = source climatology file #1
@@ -87,28 +63,44 @@ USE YOMVAR   , ONLY : L3DFGAT
 
 !     Author.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
-!        from SUGRCLIA etc 
+!      RYAD EL KHATIB *METEO-FRANCE* from SUGRCLIA etc 
+!      ORIGINAL : 97-11-17
 
 !     Modifications.
 !     --------------
-!        ORIGINAL : 97-11-17
-!        R. El Khatib : 98-02-26 : NFPMOIS
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of LRPOLE in YOMCT0.
-!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
-!          - removal of LRPOLE in 'CALL CHIEN'.
-!        R. El Khatib : 98-12-16 : Coupling files and other missing cases
-!        R. El Khatib : 00-02-17 : non-fatal cases(KFILE=4,17 or 18)
-!        00-04-05: C. Fischer+C. Soci: bypass the conflict in model versus
-!          file date for Aladin conf 801(same old problem as in cy19t1)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        G. Desroziers and K. Yessad (sept 2005):
-!         - adapt option LTRAJHR to METEO-FRANCE configurations.
-!           => new KFILE=50 for high resolution trajectory files.
-!           => new KFILE=51 for background files.
-!        R. ElKhatib   24-Oct-2008 Merge YEMOP and YOMOP
-!        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      G. Desroziers and K. Yessad (sept 2005):
+!       - adapt option LTRAJHR to METEO-FRANCE configurations.
+!         => new KFILE=50 for high resolution trajectory files.
+!         => new KFILE=51 for background files.
+!      R. ElKhatib   24-Oct-2008 Merge YEMOP and YOMOP
+!      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT   ,NULCL1   ,NULCL2   ,NULUSR1  ,&
+ & NPPPSH   ,NULUSR2  ,NINISH   ,NINMSH   ,NFGISH   ,&
+ & NBIAS    ,NULASE   ,NULASS   ,NTIDE    ,NEGASH   ,NULTRAJHR,NULTRAJBG
+USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,NFLEVG   ,NSMAX
+USE YOMCST   , ONLY : RDAY
+USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,&
+ & VBH      ,NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
+USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM    ,NCONF,  LINFLAT
+USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+USE YOMCT1   , ONLY : LRFILAF
+USE YOMOP    , ONLY : CFNPL    ,CFNISH   ,CFNGSH    ,CFNRF    ,CEFNLSH  ,&
+ & CFNBS   ,CFNFGI   ,CFNANI   ,CFANS    ,CFNTRAJHR ,CFNTRAJBG,CETSTAMP
+USE YOMFPC   , ONLY : LFPMOIS
+USE YOMCT3   , ONLY : NSTEP
+USE YOMDYN   , ONLY : TSTEP
+USE YOMINI   , ONLY : LBIAS
+USE YEMGEO   , ONLY : LMAP
+USE YOMVAR   , ONLY : L3DFGAT
+USE ELBC0B_MOD,ONLY : TEFRCL
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -470,7 +462,7 @@ ELSE
           IF(NCONF==801) THEN
             WRITE(NULOUT,*)' BEWARE: CONF 801 BYPASSES THIS CONFLICT '
           ELSE
-            CALL ABOR1('OPENFA : ABOR1 CALLED')
+            IF(.NOT.LINFLAT) CALL ABOR1('OPENFA : ABOR1 CALLED')
           ENDIF
         ENDIF
       ENDIF

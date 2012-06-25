@@ -25,19 +25,12 @@ SUBROUTINE DIWRGRID_SURF_EXT(KIOPROC,KNUM,KIND,KDIM,PREAL,LD_GATHERV)
 
 !     Author.
 !     -------
-!        MPP Group *METEO-FRANCE*
+!      MPP Group *METEO-FRANCE*
 
 !     Modifications.
 !     --------------
-!        Modified : 97-12-08 R. El Khatib NPRINTLEV
-!        Modified : 98-03-13 VALPARAISO team
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - PREAL does not contain polar values any longer, and non polar
-!            values are stored from its element 1 in all cases.
-!          - removal of dummy argument LDWRMO.
-!        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Y.Seity       17-Nov-2008 bf for procs dealing with E-zone only
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Y.Seity       17-Nov-2008 bf for procs dealing with E-zone only
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,7 +41,7 @@ USE YOMMP    , ONLY : MYPROC   ,NSTA     ,NONL     ,&
  & NPTRFRSTLAT,NFRSTLAT ,NLSTLAT  ,NPRCIDS ,NGPSET2PE, &
  & M_BARRINC_DIWRGRID
 USE YOMTAG   , ONLY : MTAGDISTGP
-USE YOMGEM   , ONLY : NLOENG, NGPTOT, NGPTOTG, NGPTOTMX, NGPTOTL
+USE YOMGEM   , ONLY : NLOENG, NGPTOT, NGPTOTL
 USE YOMCT0   , ONLY : N_REGIONS ,N_REGIONS_NS ,NPRINTLEV,NPROC
 USE YOMDIM   , ONLY : NDGLG,NDGUXG,NDLON
 USE YOMTRANS , ONLY : RDISTR_E
@@ -66,8 +59,8 @@ LOGICAL, INTENT(IN), OPTIONAL    :: LD_GATHERV
 !     ------------------------------------------------------------------
 
 LOGICAL                          :: LL_GATHERV
-!REAL(KIND=JPRB) :: ZFLD(NGPTOTMX)
 REAL(KIND=JPRB),ALLOCATABLE    :: ZFLD(:)
+REAL(KIND=JPRB),ALLOCATABLE    :: ZREAL(:)
 INTEGER(KIND=JPIM),ALLOCATABLE :: IRECVCOUNTS(:)
 
 INTEGER(KIND=JPIM),SAVE :: ICALLCNT = 0
@@ -113,12 +106,14 @@ IF (KIND == 0) THEN
       ENDIF
    ENDIF
 
-ELSE IF (KIND == 1) THEN
+ELSEIF (KIND == 1) THEN
 
 !     KIOPROC receives gridpoint field
 
   ALLOCATE(IRECVCOUNTS(1:SUM(N_REGIONS(1:N_REGIONS_NS))))
   IRECVCOUNTS(:) = 0
+  ALLOCATE(ZREAL(NGPTOT))
+  ZREAL(1:NGPTOT) = PREAL(1:NGPTOT)
 
 ! Compute number of processors dealing only with E-Zone exclusively (not surfex)
 
@@ -175,7 +170,7 @@ ELSE IF (KIND == 1) THEN
             ENDIF
          ELSE
             DO J=1,NGPTOT
-               ZFLD(J)=PREAL(J)
+               ZFLD(J)=ZREAL(J)
             ENDDO
          ENDIF
       ENDIF
@@ -213,6 +208,7 @@ ELSE IF (KIND == 1) THEN
 
   DEALLOCATE(ZFLD)
   DEALLOCATE(IRECVCOUNTS)
+  DEALLOCATE(ZREAL)
 
 ENDIF
 

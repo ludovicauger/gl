@@ -1,8 +1,6 @@
 !
 !#############################################
 SUBROUTINE WRITE_HEADER_FA(CFILETYPE,HWRITE)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#############################################
 !
 !!    PURPOSE
@@ -30,12 +28,14 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!      Original    08/2007
 !!         F. Taillefer 06/2008 : add Gauss and Conf Proj cases
 !!         B. Decharme  01/2009 : FA can be used only if NDIM_FULL >=289 in LATLON
+!!         A. Alias     10/2010 : FA header modified
 !!
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
 !            -----------
 !
+USE MODD_GRID_CONF_PROJ,  ONLY : XLATC, XLONC
 USE MODD_SURF_ATM_GRID_n, ONLY : CGRID, XGRID_PAR
 !
 USE MODD_IO_SURF_FA
@@ -45,6 +45,9 @@ USE MODD_CSTS,  ONLY : XPI
 USE MODE_GRIDTYPE_CONF_PROJ
 USE MODE_GRIDTYPE_LONLAT_REG
 USE MODE_GRIDTYPE_GAUSS
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -100,13 +103,14 @@ INTEGER :: IWORK
 INTEGER :: ICOUNT
 INTEGER :: JLAT
 !
+CHARACTER(LEN=16) :: CLIDEN
+!
 INTEGER :: ILUOUT
 !
-CHARACTER(LEN=16) :: CLIDEN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !----------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('WRITE_HEADER_FA',0,ZHOOK_HANDLE)
 CALL IO_BUFF_CLEAN_n
 !
@@ -140,10 +144,12 @@ IF (CGRID=="CONF PROJ ") THEN
   ZSINLA(2) = ZPRPK
   ZSINLA(3) = ZLOPO*ZRAD
   ZSINLA(4) = ZLAPO*ZRAD
+  ZSINLA(5) = XLONC*ZRAD
+  ZSINLA(6) = XLATC*ZRAD
   ZSINLA(7) = ZDX(1)
   ZSINLA(8) = ZDY(1)
-  ZSINLA(13) = ZLONMIN*ZRAD
-  ZSINLA(14) = ZLATMIN*ZRAD
+  ZSINLA(13) = 0.0
+  ZSINLA(14) = 0.0
 !
   INLOPA(1) = 10
   INLOPA(2) = 1
@@ -290,6 +296,6 @@ DEALLOCATE(INOZPA)
 !
 DEALLOCATE(ZAHYBR)
 DEALLOCATE(ZBHYBR)
-!
 IF (LHOOK) CALL DR_HOOK('WRITE_HEADER_FA',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE WRITE_HEADER_FA

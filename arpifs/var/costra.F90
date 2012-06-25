@@ -31,21 +31,13 @@ SUBROUTINE COSTRA
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-
-!                  Original : 87-10-15
-!  F.Rabier and J.N Thepaut : 91-01-15 (diagnostics)
-!               P. Courtier : 92-07-14 (cleaning)
-!               P. Courtier : 93-06-18 (local diagnostics)
-!               F. Bouttier : 95-04-12 (split into subroutines)
-!               L. Isaksen  : 95-06-06 (Reordering of spectral arrays)
-!               L. Bergot   : 97-08    (introduction of enstrophy case)
-!               L. Dragulanecu: 97-05-20 (ALADIN 3DVAR)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

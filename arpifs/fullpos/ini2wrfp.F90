@@ -11,8 +11,7 @@ SUBROUTINE INI2WRFP(CDCONF,LDYN,LDCOSP,KFIELDS,KFPDOM,KOFF,CDPREF,&
 
 !**   INTERFACE.
 !     ----------
-!       *CALL* *INI2WRFP(CDCONF,LDYN,LDCOSP,KFIELDS,KFPDOM,KOFF,CDPREF,
-!                        CDSUFF,KLEV,KBITS,KMASK)*
+!       *CALL* *INI2WRFP(...)
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
@@ -46,16 +45,15 @@ SUBROUTINE INI2WRFP(CDCONF,LDYN,LDCOSP,KFIELDS,KFPDOM,KOFF,CDPREF,&
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 98-12-17 from wrhfpsm/dm and wrsfpsm/dm
 
 !     MODIFICATIONS
 !     --------------
-!        ORIGINAL : 98-12-17 from wrhfpsm/dm and wrsfpsm/dm
-!        R. El Khatib : 00-08-18 derived types
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!    R. El Khatib : 03-05-27 Enable Pressure level below 1000 hPa despite *FA*
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      R. El Khatib : 03-05-27 Enable Pressure level below 1000 hPa despite *FA*
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -88,7 +86,7 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KMASK(KFIELDS,KFPDOM)
 !     NFPSFLDG : field pointers for concatenated spectral arrays
 !     RFPSLEVG : level pointers for concatenated spectral arrays
 
-REAL(KIND=JPRB) :: ZUNIT, ZKCS
+REAL(KIND=JPRB) :: ZUNIT
 
 INTEGER(KIND=JPIM) :: ID, IFLDA, IFLDR, JD, JFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

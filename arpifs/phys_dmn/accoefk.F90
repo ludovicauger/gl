@@ -117,19 +117,6 @@ SUBROUTINE ACCOEFK ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Modifications.
 !     --------------
-!        92-02, decrease with height of mixing length - M. Deque.
-!        92-04, chang. d'unite de l'output vers le g.w.d. - J.F. Geleyn.
-!        95-04, int. de l'anti-fibrillation Girard-Delage - J.F. Geleyn.
-!        95-03, limitation du nombre de Richardson  - M. Deque.
-!        97-03, critere de stabilite de la convection peu profonde - J.F. Geleyn.
-!        97-04, introduction de GCCSV (choix du critère de stabilité verticale) - J.M. Piriou.
-!        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
-!        98-03, Nouvelle anti-fibrillation (XMULAF<0) P. Benard + A. Marki
-!        98-03, Coeff. reglable de CVPP (GRCVPP) - J.M. Piriou.
-!        98-03, Coeff. reglable de CVPP pour anti-fibrillation (XMUCVPP)E. Bazile.
-!        99-06, Richardson number variable in the vertical - J.M. Piriou.
-!      2000-08, New use of the Richardson critical number (USURID) - J.M. Piriou.
-!      2000-10, Add the exponent USURIDE - J.M. Piriou.
 !      2001-08, New definition and use of the thermal mixing length - J.M. Piriou / J.F Geleyn.
 !      2001-08, Consistency between USURID and antifibrillation - J.M. Piriou / J.F Geleyn.
 !      2002-06, Temporal smoothing of shallow convection activity - F. Bouyssel.
@@ -137,7 +124,7 @@ SUBROUTINE ACCOEFK ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !      2002-12, Increasing the accuracy of the anti-fibrilation computation
 !               in the case of shallow convection - J.-F.Geleyn / D. Banciu 
 !      2002-12, Cleaning of LCVPPLIS - F. Bouyssel.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      2003-11, Externalize mixing lengths - J.M. Piriou.
 !      2003-12, Minimum value for wind shear in turbulent computations - J.M. Piriou.
 !      2004-02, Introduces EDK for Fm and Fh in stable case and
@@ -147,7 +134,7 @@ SUBROUTINE ACCOEFK ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !      2006-03-03 R.Brozkova pre-ALARO 0 modset: preparation for the pseudo-TKE scheme
 !      26-Sep-2006, M. Bellus - ALARO-0 phasing (ZQTOT=PQ+PQL+PQI for L3MT or LSTRAPRO;
 !                   moist gustiness parameterization was moved after the antifib. part)
-!        R. El Khatib 28-Jul-2006 Porting to NEC
+!      R. El Khatib 28-Jul-2006 Porting to NEC
 !      2007-05, New formulation for XMULAF>0 - F. Bouyssel / J.F. Geleyn.
 !      2007-05, Bugs correction in ZUSURIC,ZUSURID - F. Bouyssel / J.F. Geleyn.
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings

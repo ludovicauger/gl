@@ -94,20 +94,15 @@ SUBROUTINE ACPLUIE ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Auteur.
 !     -------
-!        89-12, J.F. Geleyn.
+!      89-12, J.F. Geleyn.
 
 !     Modifications.
 !     --------------
-!        92-04, nouveau flux d'information pour l'enthalpie - E. Bazile.
-!        92-04, nuages "glace" pour proprietes physiques - L. Labbe.
-!        94-04, Suppression des flux d'enthalpie - E.Bazile.
-!        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
-!        99-07, Introduce reproductibility in physics (NPHYREP). - J.M. Piriou.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        05-03, Introduction de FONICE / fctdoi.h  - F. Bouyssel
-!        2006-03-03 R.Brozkova - fix of the computation 
-!                                of evaporation/sublimation of precipitations
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      05-03, Introduction de FONICE / fctdoi.h  - F. Bouyssel
+!      2006-03-03 R.Brozkova - fix of the computation 
+!                              of evaporation/sublimation of precipitations
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

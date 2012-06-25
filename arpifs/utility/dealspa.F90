@@ -30,18 +30,16 @@ SUBROUTINE DEALSPA
 
 !     Author.
 !     -------
-!        R. El Khatib *METEO-FRANCE*
+!      R. El Khatib *METEO-FRANCE*
+!      Original : 95-09-28
 
 !     Modifications.
 !     --------------
-!        Original : 95-09-28
-!        Modified JUN 1997 by K. YESSAD: add missing deallocations.
-!        Modified 97-11-18 by E. Holm  : add ozone deallocations.
-!        Modified 02-09-30 by P.Smolikova : add deallocations for d4 in NH
-!        Modified 03-09-30 by C. Fischer:deallocate mean wind profiles
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        M. Jidane : 05-04-2006 : add deallocation of GP7A3
+!      Modified 02-09-30 by P.Smolikova : add deallocations for d4 in NH
+!      Modified 03-09-30 by C. Fischer:deallocate mean wind profiles
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M. Jidane : 05-04-2006 : add deallocation of GP7A3
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

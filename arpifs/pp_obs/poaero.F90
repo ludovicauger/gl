@@ -50,18 +50,12 @@ SUBROUTINE POAERO(PZ,PT,PUW,PVW,PTROP,PTROT,PUJET,PVJET,PJET,&
 
 !     AUTHOR.
 !     -------
-!        F. Autones and V. Martin *METEO-FRANCE*
+!      F. Autones and V. Martin *METEO-FRANCE*
+!      ORIGINAL : 89-03-01
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 89-03-01
-!        Modified : 93-01-01 J.-Marie Carriere
-!        Modified : 94-11-01 X. RAGOT, R. El Khatib (adaptation to ARPEGE/IFS)
-!        Mofified : 96-01-11 F.Autones (simplification tropopause (WMO only), 
-!                    min value 15m/s for jet, tests after jet interpolations,
-!                    no subroutine TJINT, TJFLHPA )
-!        Modified : ??-??-?? J.Latour ?? tidied up by M.Hamrud
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 !      Values currently admitted :

@@ -59,16 +59,14 @@ USE PTRSLB2  , ONLY : MSLBUF2  ,&
 
 !     Author.
 !     -------
-!        K. YESSAD (after SUSLB): move all 2D calculations of SUSLB in SUSLB2.
+!      K. YESSAD (after SUSLB): move all 2D calculations of SUSLB in SUSLB2.
+!      Original : 98-08-04
 
 !     Modifications.
 !     --------------
-!        Original : 98-08-04
-!        Modified 98-12-15 by C.Temperton (new pointers for TL/AD)
-!        Modified 99-06-17 by C.Temperton (more new pointers for TL/AD)
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Nov 2009): prune lpc_old.
+!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Nov 2009): prune lpc_old.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

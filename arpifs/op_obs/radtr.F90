@@ -53,29 +53,19 @@ SUBROUTINE RADTR(KSAT,KSENSOR,KDPROF,KPROF,KDFS,KMXCH,KNCH,PRCH,&
 
 !     MODIFICATIONS
 !     -------------
-!     Erik Andersson 920304 : DOCTORize and multi-task.
-!     Erik Andersson 920818 : New version of RT-code
-!     Erik Andersson 921216 : Remove regression extrapolation
-!     Erik Andersson 970220 : F90, simplify code.
-!     Roger Saunders 970811 : Made surface emissivity, cloud and ozone
-!                               variables
-!     Erik Andersson 971117 : Add ozone profile input
-!     Rose Munro     980108 : Add satellite view angle input
-!     Rose Munro     980624 : Alter tests on max/min regr. prof. for new RT
-!     Roger Saunders 980815 : Modified for RTTOV5 new interface
 !     Niels Bormann  010921 : Output transmittances for AMV/SATOB obs oper.,
 !                             correct dimensions of ztau,zradov for new RTTOV 
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        O.Spaniel     Oct-2004 cleaning AL29
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     O.Spaniel     Oct-2004 cleaning AL29
 !     Niels Bormann  070901 : Updated for RTTOV-9
 !     Alan Geer      080718 : Fix units for orography (IFS uses m^2 s^-2)
-!        V.Guidard     23-Feb-2007 Add arg KSENSOR (after A.Collard)
-!        V.Guidard     26-Feb-2008 Remove useless print
+!     V.Guidard     23-Feb-2007 Add arg KSENSOR (after A.Collard)
+!     V.Guidard     26-Feb-2008 Remove useless print
 !     Richard Engelen  081015 : Archive total transmittance for use in blacklist
 !     Richard Engelen  090210 : More flexible interface between tracers and RTTOV input
-!        V.Guidard     24-Feb-2009 CO2-slicing for AIRS
-!       R. El Khatib 27-Jul-2009 Interface to rttov_ec
-!        E.Sevault     07-Oct-2009 Various optimisations
+!     V.Guidard     24-Feb-2009 CO2-slicing for AIRS
+!     R. El Khatib 27-Jul-2009 Interface to rttov_ec
+!     E.Sevault     07-Oct-2009 Various optimisations
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -97,8 +87,6 @@ USE YOMCOCTP , ONLY : NSATEM
 USE YOMLUN, ONLY : NULERR
 
 IMPLICIT NONE
-
-!*    0.1  Global arrays
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
@@ -239,7 +227,7 @@ PACKET_LOOP: DO JJPACK=1,IPACK
     IF(LTOVSCV .AND. LCLDSINK) THEN 
       ZPROFCV(1,JJPF)=MIN(MAX(PCTOP(JJPF+IDONE),51.0_JPRB),1012.0_JPRB)     ! cloud top pressure
       ZPROFCV(2,JJPF)=MIN(MAX(PCAMT(JJPF+IDONE),0.0_JPRB),1.0_JPRB)     ! cloud amount
-    ELSE IF ((((KSENSOR == MSENSOR_AIRS).AND.(LCO2_DIAG_AIRS)) .OR.&
+    ELSEIF ((((KSENSOR == MSENSOR_AIRS).AND.(LCO2_DIAG_AIRS)) .OR.&
      & ((KSENSOR == MSENSOR_IASI).AND.(LCO2_DIAG_IASI))).AND.&
      & (.NOT.(LL_RETR_EMIS_TSKIN))) THEN
       ZPROFCV(1,JJPF)=PCTOP(JJPF+IDONE)
@@ -381,7 +369,7 @@ PACKET_LOOP: DO JJPACK=1,IPACK
         PTBCLR(JJPF+IDONE,JCH)=ZTBCLR(ICHPF+JCH)
         PTBTOT(JJPF+IDONE,JCH)=ZTBTOT(ICHPF+JCH)
         PTAU(JJPF+IDONE,JCH,:)=ZTAU(:,ICHPF+JCH)
-        IF (LL_PTAUSFC) PTAUSFC(JJPF+IDONE,JCH)=ZTAUSFC(ICHPF)
+        IF (LL_PTAUSFC) PTAUSFC(JJPF+IDONE,JCH)=ZTAUSFC(ICHPF+JCH)
       ENDDO
     ENDIF
     ICHPF=ICHPF+KNCH(JJPF+IDONE)

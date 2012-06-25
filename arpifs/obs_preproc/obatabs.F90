@@ -18,24 +18,14 @@ SUBROUTINE OBATABS(KTSLOTNO,&
 
 !**   MODIFICATIONS
 !     -------------
-!        Heikki Jarvinen 95-09-20 : New CMA- file format
-!        Mats hamrud     95-09-20 : New CMA- file format
-!        Erik Andersson  97-01-08 : Prepare for RTOVS
-!        R. Randriamampianina 97-04-17 : ALADIN 3DVAR
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of LRPOLE in YOMCT0 and of code under LRPOLE.
-!        W.Sadiki, C.Soci 99-june : TOVS for ALADIN in sm case; 
-!        A. Horanyi 99-07-19 : avoid controlling the number of obs if aladin
-!        Elias Holm    2000-02-28 : Added ozone (NSTRO3) to TOVS observations
-!        M. Janousek 01-04-16 : Replace EGGDIR by ELALO2XY
-!        S. Kertesz 02-06 : Corrected ELON1, ELON2 for LAM test
-!        C. Fischer 03-04-09 : cleaned out lam+tovs+sm case (obsolete)
-!        C. Fischer 04-10-07 : print warning if obs outside LAM domain
-!                              with a 'grepgeom' tag for listing check
-!        JD. Gril 23-Nov-2004 : Modifs for Mercator Rotated Tilted
-!        R. Randriamampianina 28-May-2009 : Skip first area check of obs.
-!                                           if LRPLANE
-!        K. Yessad (Jan 2010): remove useless variables.
+!      M. Janousek 01-04-16 : Replace EGGDIR by ELALO2XY
+!      S. Kertesz 02-06 : Corrected ELON1, ELON2 for LAM test
+!      C. Fischer 03-04-09 : cleaned out lam+tovs+sm case (obsolete)
+!      C. Fischer 04-10-07 : print warning if obs outside LAM domain
+!                            with a 'grepgeom' tag for listing check
+!      JD. Gril 23-Nov-2004 : Modifs for Mercator Rotated Tilted
+!      R. Randriamampianina 28-May-2009 : Skip first area check of obs, if LRPLANE
+!      K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

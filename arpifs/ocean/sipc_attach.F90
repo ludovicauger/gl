@@ -8,7 +8,7 @@ SUBROUTINE SIPC_ATTACH(CDPOOLNAM,KPOOLHANDLE)
 
 !**   Interface:
 !     ---------
-!       *CALL*  *SIPC_Attach (cdpoolnam, kpoolhandle)* 
+!       *CALL*  *SIPC_Attach(...)* 
 
 !     Input:
 !     -----
@@ -26,27 +26,27 @@ SUBROUTINE SIPC_ATTACH(CDPOOLNAM,KPOOLHANDLE)
 !     ---------
 !     SVIPC_open
 
-!     History:
+!     Author:
 !     -------
-!       Version   Programmer     Date      Description
-!       -------   ----------     ----      -----------  
-!       Oasis 2.2 S. Valcke      97/08/25  created
-!                 S. Valcke      98/06/02  adapted to F90 for arpege
+!      S. Valcke      97/08/25
 
-! %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+!     Modifications:
+!     --------------
+! --------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-!* ---------------------------- MODULE inclusion -------------------
 
 USE YOMLUN   , ONLY : NULOUT
-!* ---------------------------- Argument declarations -------------------
+
+! --------------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER (LEN = 9),INTENT(IN)   :: CDPOOLNAM
 INTEGER(KIND=JPIM) ,INTENT(OUT)  :: KPOOLHANDLE
-!* ---------------------------- Local declarations ----------------------
+
+! --------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: imrc
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

@@ -10,9 +10,7 @@ SUBROUTINE ROUSEA(KPROMA,KIDIA,KFDIA,PAPHI,PUB,PVB,PSLM,PAZO)
 
 !**   INTERFACE
 !     ---------
-!     *CALL* ROUSEA(NMXLEN,1,MLNSET(KSET),NFLEVG,PAPHI5(1,NFLEVG),
-!    I             PUF5(1,NFLEVG),PVF5(1,NFLEVG),PSLM5,
-!    O             PZ05)
+!     *CALL* ROUSEA(...)*
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
@@ -44,10 +42,10 @@ SUBROUTINE ROUSEA(KPROMA,KIDIA,KFDIA,PAPHI,PUB,PVB,PSLM,PAZO)
 !     AUTHOR.
 !     -------
 !        CARLA CARDINALI *ECMWF*
-
 !        ORIGINAL   : 92-07-14
-!        M. Hamrud  : 95-09-15  Some cleaning
-!        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
+
+!**   MODIFICATIONS
+!     -------------
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

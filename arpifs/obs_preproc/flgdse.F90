@@ -12,7 +12,7 @@ SUBROUTINE FLGDSE(PREPORT,KRLN,KSQN,CDFLAG,KFLAG)
 !**   INTERFACE
 !     ---------
 
-!     ***CALL FLGDSE(PREPORT,KRLN,KSQN,CDFLAG,KFLAG)
+!     ***CALL FLGDSE(...)
 !     WHERE PREPORT = THE WHOLE REPORT IN AN REAL ARRAY
 !           KRLN    = THE REPORT LENGTH
 !           KSQN    = SEQUENCE NUMBER OF THE DATUM
@@ -31,7 +31,6 @@ SUBROUTINE FLGDSE(PREPORT,KRLN,KSQN,CDFLAG,KFLAG)
 
 !**   MODIFICATIONS
 !     -------------
-!        H. Jarvinen 12 Dec 1996 : A modified subroutine call
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

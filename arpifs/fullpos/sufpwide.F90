@@ -30,14 +30,13 @@ SUBROUTINE SUFPWIDE
 
 !     Author.
 !     ------
-!       Ryad EL KHATIB      * METEO-FRANCE *
+!      Ryad EL KHATIB      * METEO-FRANCE *
+!      Original  : 99-08-06 from SUSC2
 
 !     Modifications.
 !     -------------
-!        Original  : 99-08-06 from SUSC2
-!      R. El Khatib: 00-03-14 Susizbuf not called if dm.
 !      G.Mozdzynski: 01-12-18 support radiation grid
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib    20-May-2005 NFPWIDE moved to YOMWFPDS
 !     ------------------------------------------------------------------
 

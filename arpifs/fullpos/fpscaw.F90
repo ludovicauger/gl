@@ -66,20 +66,13 @@ SUBROUTINE FPSCAW(KLEN,KSTART,KEND,KL0,KBLOCK)
 
 !     Author.
 !     -------
-!        K. YESSAD (MARCH 1997).
+!      K. YESSAD (MARCH 1997).
 
 !     Modifications.
 !     --------------
-!        K.YESSAD : (AUGUST 1997):
-!          - cleaning for cy18: corrections of false comments.
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         The consequence is that the two dummy arguments LDPOLMODEL,LDPOLFPOS
-!         disappear (always false), dummy argument KDGLG becomes useless and
-!         disappears.
-!        Modified : 2000-03-01 by  Jaouad Boutahar (bilinear interpolation)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R. El Khatib 28-Jul-2006 Porting to NEC
-!        K. Yessad: 28-02-2007 DM-features optimisations in FULL-POS
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib 28-Jul-2006 Porting to NEC
+!      K. Yessad: 28-02-2007 DM-features optimisations in FULL-POS
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

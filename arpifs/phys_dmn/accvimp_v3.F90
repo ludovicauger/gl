@@ -132,12 +132,6 @@ SUBROUTINE ACCVIMP_V3 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! -   ARGUMENTS IMPLICITES.
 !     ---------------------
 
-! COMMON/YOMPHY /
-! COMMON/YOMCST /
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY2/
-! COMMON/FCTTRM /
-
 !-----------------------------------------------------------------------
 
 !     Externes.
@@ -150,31 +144,17 @@ SUBROUTINE ACCVIMP_V3 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Auteur.
 !     -------
-!        89-12, J.F. Geleyn.
+!      89-12, J.F. Geleyn.
 
 !     Modifications.
 !     --------------
-!        92-04, nouveau flux d'information pour l'enthalpie - E. Bazile.
-!        93-01, presence simultanee de flux liq. et neige - J.-F. Geleyn
-!        94-08, nouvel entrainement + evaporation precip. - J.-F. Geleyn
-!        94-12, re- flux d'information pour l'enthalpie - E. Bazile.
-!        95-12, Plus de KTDIA dans ACCLFP -  P. Dandin. J.-F. Geleyn
-!        96-12, Entrainement de la qte de mvt horizontale - L. Gerard
-!        96-09, Seuil (SCO) pour schema stat. nuages -  J.L. Ricard
-!        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
-!        97-12, Entr. qte mvt horiz (avec grad p vertical) - L. Gerard
-!        98-01, Evaporation sous cle LCVEVAP - J.M. Piriou.
-!        98-01, Interface d'appel aux downdrafts - J.M. Piriou.
-!        98-03, Decommente appel dndraft + arg manquant CDLOCK - L.G.
-!        98-03, Fermeture en CAPE (LCAPE) - E. Bazile.
-!        00-03, Nouveau taux d'entrainement - V. Lorant
 !      2002-01, Created from ACCVIMP (V3) for test in (V4) - P. Marquet
 !      2002-02, No call to ACCVIMPD - P. Marquet
 !      2002-11, correct use of SIGN for ZLTVL / TENTRVL - P. Marquet
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        05-09, Replace PLM by PPBLH - A. Alias
-!        06-02, Call to ACCLP replaced by incore initialisation - A. Alias
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      05-09, Replace PLM by PPBLH - A. Alias
+!      06-02, Call to ACCLP replaced by incore initialisation - A. Alias
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

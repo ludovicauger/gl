@@ -21,58 +21,37 @@ SUBROUTINE ELSWA3
 !        --------------------  many control varaibles 
  
 !     Method. 
-!     -------  This subroutine is based on 
-!             - a part of STEPO (corresponding to a monotask run of elinv) 
-!             - a part of SCAN2MSM, corresponding to a monotask run 
-!               of allocation, Fourier data reading and inverse transformation 
-!               to state variable GT0, with configuration 'A' and all 
-!               derivatives required for a normal timestep of direct model 
+!     -------
  
 !     Externals. 
 !     ---------- 
 
-!               ETRANSINVH        - inverse Fourier tranform 
-!               EPAK3W            - selection and transfer of E+I area of domain 
- 
-!       NOTE : THIS VERSION IGNORES THE I/O SCHEMES ON FOURIER DATA 
-!              This option can be restored by copying the relevant lines 
-!              from STEPO and SCAN2MSM when they are activated in Aladin 
- 
 !     Reference. 
 !     ---------- 
 !        Arpege/Aladin documentation and also documentation of Arepeg/IFS 
  
 !     Author. 
 !     ------- 
-!        Alain Joly, CNRM/GMAP 
+!      Alain Joly, CNRM/GMAP 
+!      2/10/92, original no-I/O version 
  
 !     Modifications. 
 !     -------------- 
-!        2/10/92, original no-I/O version 
-!        Modified 95-06-04 :  F90-LD 
-!        Modified 96-05-22 : V.I. & L.D. clean coupling 
-!        Modilied 96-06-04 : L.D. -> AL06 
-!        Modified 97-04-04 : Maria S. (AL06/canari) 
-!        Modified 98-06-15 : P. Le Moigne (AL09, add pointers for ozone) 
-!        Modified 99-03-31 : R. El Khatib NRUBC=2, cleanups. 
-!        Modified 99-11-09 : P. Le Moigne ZGT0F layout. 
-!        Modified 99-11-21 : G. Radnoti no use of NSLBCT if LMESSP 
-!        Modified 00-04-05 : C. Soci add call of ERDLSGRAD 
-!        Modified 00-11-14 : C. Fischer remove LIO features 
-!                 01-03-19 : G. Radnoti: significant rewriting 
-!                            to be package-conform: filling GT3BUF done below 
-!                            the package (true passed to etransinvh means that), 
-!                            after that only RUBC business + ERDLSGRAD 
-!        R. El Khatib : 01-12-06 Cleaning sm variables                            
-!        Modified 02-03-22 : A. Bogatchev: remove reference for NFFTCR,NUBLITB, 
-!                            NUBLITD,NSLBR 
-!        Modified 02-09-30 : P. Smolikova - interface to SC2CGAP for d4 in NH 
-!        Modified 03-04-03 : P. Termonia: implement Radnoti's new coupling design  
-!        Modified 03-05-07 : R. Brozkova: read upper air grid-point buffer 
-!        Modified 03-10-01 : C. Moussy  :  allocation of ZGT3GMV, ZGT3GMVS, ZGT3GFL
-!                            and fill them with GMV, GMVS,GFL
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified 07-07-04 : R. Radu : optional spectral coupling
+!      Modified 01-03-19 : G. Radnoti: significant rewriting 
+!                          to be package-conform: filling GT3BUF done below 
+!                          the package (true passed to etransinvh means that), 
+!                          after that only RUBC business + ERDLSGRAD 
+!      R. El Khatib : 01-12-06 Cleaning sm variables                            
+!      Modified 02-03-22 : A. Bogatchev: remove reference for NFFTCR,NUBLITB, 
+!                          NUBLITD,NSLBR 
+!      Modified 02-09-30 : P. Smolikova - interface to SC2CGAP for d4 in NH 
+!      Modified 03-04-03 : P. Termonia: implement Radnoti's new coupling design  
+!      Modified 03-05-07 : R. Brozkova: read upper air grid-point buffer 
+!      Modified 03-10-01 : C. Moussy  :  allocation of ZGT3GMV, ZGT3GMVS, ZGT3GFL
+!                          and fill them with GMV, GMVS,GFL
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified 07-07-04 : R. Radu : optional spectral coupling
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !     ------------------------------------------------------------------ 
  
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 
@@ -83,14 +62,13 @@ USE YOMDIM   , ONLY : NFLEVG ,NPROMA   ,NGPBLKS,     &
  & NDLUXG, NDGUXG  ,NSPEC2, NS3D  ,NFD2D  ,NFLEVL    
 USE YEMDIM   , ONLY : NBZONL, NBZONG 
 USE YOMCT0   , ONLY : NCONF    
-USE YEMGT3B  , ONLY : NEDLST, NLATGPP, NLONGPP 
 USE YOMDYN   , ONLY : NRUBC 
-USE YEMDYN   , ONLY : NDIMCPL 
-USE YEMCT0   , ONLY : LRDLSG, LESPCPL
 USE YOMSP    , ONLY : SPA3     ,SPA2
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC 
 USE YOMGFL   , ONLY : GFL 
 USE YOMGMV   , ONLY : GMV,GMVS, YT0 
+USE ELBC0A_MOD,ONLY : LRDLSG   ,LESPCPL
+USE ELBC0B_MOD,ONLY : NDIMCPL  ,NEDLST   ,NLATGPP  ,NLONGPP
  
 !     ------------------------------------------------------------------ 
  

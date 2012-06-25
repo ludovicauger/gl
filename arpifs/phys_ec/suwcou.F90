@@ -2,8 +2,6 @@ SUBROUTINE SUWCOU
 
 !**** *SETWCOU* - PRESET CONSTANTS *COMWCOU*.
 
-!     P. VITERBO      E.C.M.W.F.      07/10/88
-
 !     PURPOSE.
 !     --------
 
@@ -19,12 +17,17 @@ SUBROUTINE SUWCOU
 
 !           NONE.
 
-!     Modified 97/06/13 J. Bidlot removal of nxcodc, nxcodu, nxcodv     
-!     Modified 98/08/11 J. Bidlot CBEGDAT is now 12 character long 
-!     Modified 05/01/14 G. Mozdzynski Optimise coupling communications
-!        D.Salmond     22-Nov-2005 Mods for coarser/finer physics
-!     Modified 06/08/16 J. Bidlot CBEGDAT is now 14 character long 
-!     MODIFIED 08/02/01 J. Bidlot introduce WVWAMINIT
+!     AUTHOR.
+!     -------
+!      P. VITERBO      E.C.M.W.F.      07/10/88
+
+!     MODIFICATIONS.
+!     --------------
+!      Modified 05/01/14 G. Mozdzynski Optimise coupling communications
+!      D.Salmond     22-Nov-2005 Mods for coarser/finer physics
+!      Modified 06/08/16 J. Bidlot CBEGDAT is now 14 character long 
+!      MODIFIED 08/02/01 J. Bidlot introduce WVWAMINIT
+! -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -34,16 +37,18 @@ USE YOMDYN   , ONLY : TSTEP
 USE YOMCT0   , ONLY : NSTOP
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 
+! -----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IHH, IMN, ISS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
+! -----------------------------------------------------------------------
 #include "fcttim.h"
-
+! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUWCOU',0,ZHOOK_HANDLE)
-
+! -----------------------------------------------------------------------
 
 RMISSW = -999._JPRB
 
@@ -62,6 +67,6 @@ WRITE(CBEGDAT(9:14),'(I6.6)') IHH*10000+IMN*100+ISS
 
 NDURAT=REAL(NSTOP,JPRB)*TSTEP/60._JPRB+0.01_JPRB
 
-
+! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUWCOU',1,ZHOOK_HANDLE)
 END SUBROUTINE SUWCOU

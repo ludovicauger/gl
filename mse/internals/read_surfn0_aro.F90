@@ -1,7 +1,7 @@
 !     ######spl
       SUBROUTINE READ_SURFN0_ARO(HREC,KFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      USE PARKIND1,   ONLY : JPRB
+      USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READN0* - routine to read an integer
@@ -38,6 +38,9 @@
 !!      original                                                     01/08/03
 !!      A.Alias  06/2007  add reading dimensions for a Gaussian Grid (ARPEGE)
 !!      A.Alias  05/2008 add reading FA file (ARPEGE)
+!!      P.Marguinaud 09/2010 Broadcast small parameters
+!!      A.Alias  06/2010 Modification for reading FA file (ARPEGE/ALADIN)
+!!      A.Alias  02/2011 Moved call to error_read
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -45,8 +48,10 @@
 !
 USE MODI_FMREAD
 !
-USE MODD_IO_SURF_ARO,     ONLY : COUT, CFILE , NLUOUT, NMASK, NMASDEV, CFILETYPE, &
-                               & LGAUSS
+USE MODD_IO_SURF_ARO,     ONLY : COUT, CFILE , NLUOUT, NMASDEV, CFILETYPE,      &
+                               & NBLOCK, SURFEX_FIELD_BUF_ADD,MYPROC,   &
+                               & SURFEX_FIELD_BUF_GET, SURFEX_SETUP_MPI_XCHG,   &
+                               & SURFEX_FIELD_BUF_EXIST
 !
 !
 !
@@ -64,45 +69,57 @@ CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT ! comment
 INTEGER           :: IGRID          ! IGRID : grid indicator
 INTEGER           :: ILENCH         ! ILENCH : length of comment string 
 INTEGER           :: ILEN
+LOGICAL :: LLNOREAD
 !
 !-------------------------------------------------------------------------------
 !
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_SURFN0_ARO',0,ZHOOK_HANDLE)
-IF (((HREC=='DIM_FULL').OR.(HREC=='DIM_SEA').OR.(HREC=='DIM_WATER').OR. &
-     (HREC=='DIM_NATURE').OR.(HREC=='DIM_TOWN'))                        &
-     .AND. NMASDEV<=46                                                  )  THEN
 
-  IF (LGAUSS) THEN
+LLNOREAD = NBLOCK > 1
+IF (.NOT.LLNOREAD) LLNOREAD = SURFEX_FIELD_BUF_EXIST(HREC)
+
+IF (LLNOREAD) THEN
+  CALL SURFEX_FIELD_BUF_GET(KFIELD, HREC)
+  KRESP = 0
+  IF (LHOOK) CALL DR_HOOK('READ_SURFN0_ARO',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
+
+IF (MYPROC == 1) THEN
+  IF (((HREC=='DIM_FULL').OR.(HREC=='DIM_SEA').OR.(HREC=='DIM_WATER').OR. &
+       (HREC=='DIM_NATURE').OR.(HREC=='DIM_TOWN'))                        &
+       .AND. NMASDEV<=46                                                  )  THEN
+  
     IF (CFILETYPE=='FA') THEN
       CALL READ_SURFN0_FA(HREC,KFIELD,KRESP,HCOMMENT)
     ELSE
-      CALL FMREAD(CFILE,HREC,COUT,ILEN,KFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+      CALL OLD_NDIM(HREC,KFIELD,KRESP)
     ENDIF
-  ELSE
-    CALL OLD_NDIM(HREC,KFIELD,KRESP)
-  ENDIF
-  CALL ERROR_READ(NLUOUT,HREC,KRESP)
-  IF (LHOOK) CALL DR_HOOK('READ_SURFN0_ARO',1,ZHOOK_HANDLE)
-  RETURN
-END IF
-
-IF (CFILETYPE=='LFI') THEN
-  CALL FMREAD(CFILE,HREC,COUT,ILEN,KFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
-ELSEIF (CFILETYPE=='FA') THEN
-  CALL READ_SURFN0_FA(HREC,KFIELD,KRESP,HCOMMENT)
-END IF
+  
+  ELSE IF (CFILETYPE=='LFI') THEN
+    CALL FMREAD(CFILE,HREC,COUT,ILEN,KFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+  ELSEIF (CFILETYPE=='FA') THEN
+    CALL READ_SURFN0_FA(HREC,KFIELD,KRESP,HCOMMENT)
+  END IF
 
 IF (KRESP/=0) THEN
-  IF (HREC=='VERSION' .OR. HREC=='BUG') THEN
-    KRESP = 0
-    KFIELD= 0
+    IF (HREC=='VERSION' .OR. HREC=='BUG') THEN
+      KRESP = 0
+      KFIELD= 0
+    END IF
   END IF
-END IF
 
-CALL ERROR_READ(NLUOUT,HREC,KRESP)
+  CALL ERROR_READ(NLUOUT,HREC,KRESP)
 
-!-------------------------------------------------------------------------------
+ENDIF
+
+CALL SURFEX_SETUP_MPI_XCHG (KFIELD)
+
+CALL SURFEX_FIELD_BUF_ADD(KFIELD, HREC)
+
 IF (LHOOK) CALL DR_HOOK('READ_SURFN0_ARO',1,ZHOOK_HANDLE)
+
 END SUBROUTINE READ_SURFN0_ARO
+

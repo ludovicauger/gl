@@ -1,7 +1,8 @@
 MODULE MODE_READ_CDF
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !===================================================================
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 CONTAINS
 !-------------------------------------------------------------------
@@ -11,10 +12,10 @@ CONTAINS
 !     ####################
 INTEGER, INTENT(IN)           :: status
 CHARACTER(LEN=80), INTENT(IN) :: line
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 include 'netcdf.inc'
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_CDF:HANDLE_ERR',0,ZHOOK_HANDLE)
 IF (status /= NF_NOERR) THEN
   CALL ABOR1_SFX('MODE_READ_NETCDF: HANDLE_ERR')
@@ -41,10 +42,10 @@ integer :: JLOOP
 integer :: NGATTS   
 character(len=80),DIMENSION(:),ALLOCATABLE :: HNAME
 REAL,DIMENSION(:),ALLOCATABLE :: ZVALU1D !value array
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 include 'netcdf.inc'
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_CDF:GET1DCDF',0,ZHOOK_HANDLE)
 PMISSVALUE=-9999.9
 ALLOCATE(NVARDIMID (NDIMS))
@@ -103,14 +104,14 @@ IF (KVARTYPE>=5) then
 ENDIF
 PVALU1D(:)=ZVALU1D(:)
 IF (ALLOCATED(ZVALU1D  ))  DEALLOCATE(ZVALU1D)
-!
 IF (LHOOK) CALL DR_HOOK('MODE_READ_CDF:GET1DCDF',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE GET1DCDF
 !-------------------------------------------------------------------
 !-------------------------------------------------------------------
 !     ####################
       SUBROUTINE GET2DCDF(KCDF_ID,IDVAR,PDIM1,HDIM1NAME,PDIM2,HDIM2NAME,&
-           &PMISSVALUE,PVALU2D)
+            PMISSVALUE,PVALU2D) 
 !     ####################
 INTEGER,INTENT(IN) :: KCDF_ID !netcdf file identifiant
 INTEGER,INTENT(IN) :: IDVAR   !variable to read identifiant
@@ -130,10 +131,10 @@ integer :: NGATTS
 character(len=80),DIMENSION(:),ALLOCATABLE :: HNAME
 real :: ZMISS1,ZMISS2
 REAL,DIMENSION(:,:),ALLOCATABLE :: ZVALU2D !value array
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 include 'netcdf.inc'
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_CDF:GET2DCDF',0,ZHOOK_HANDLE)
 PMISSVALUE=-9999.9 
 ALLOCATE(NVARDIMID (NDIMS))
@@ -197,8 +198,8 @@ CALL GET1DCDF(KCDF_ID,NVARDIMID(2),ZMISS2,PDIM2)
 HDIM1NAME=NVARDIMNAM(1)
 HDIM2NAME=NVARDIMNAM(2)
 IF (ALLOCATED(ZVALU2D  ))  DEALLOCATE(ZVALU2D)
-!
 IF (LHOOK) CALL DR_HOOK('MODE_READ_CDF:GET2DCDF',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE GET2DCDF
 !--------------------------------------------------------------------
 !-------------------------------------------------------------------
@@ -229,12 +230,12 @@ real,DIMENSION(:),ALLOCATABLE :: ZDIM1
 real,DIMENSION(:),ALLOCATABLE :: ZDIM2
 character(len=80) :: YDIM1NAME,YDIM2NAME
 integer :: ILONFOUND,ILATFOUND, IARG
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 include 'netcdf.inc'
 !
 !*    1.      Open the netcdf file 
 !             --------------------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_CDF:READ_LATLONVAL_CDF',0,ZHOOK_HANDLE)
 status=-9999
 kcdf_id=-9999
@@ -275,7 +276,7 @@ DO JLOOP1=1,NBVARS
   endif
   if (VARNAME(JLOOP1)/=HNCVARNAME) then
     if((LGT(TRIM(VARNAME(JLOOP1)),TRIM(HNCVARNAME))).AND.&
-         &(SCAN(TRIM(VARNAME(JLOOP1)),TRIM(HNCVARNAME))==1)) then
+          (SCAN(TRIM(VARNAME(JLOOP1)),TRIM(HNCVARNAME))==1)) then 
       !write(0,*) 'var',JLOOP1,VARNAME(JLOOP1),' could correspond to variable required ?'
       !write(0,*) HNCVARNAME,' is variable required; only ',VARNAME(JLOOP1),' found'
       ID_VARTOGET2=JLOOP1
@@ -331,7 +332,7 @@ SELECT CASE (NVARDIMS)
     ALLOCATE(ZDIM2(NLEN2D(2)))
     !write(0,*) 'call GET2DCDF'
     CALL GET2DCDF(kcdf_id,ID_VARTOGET,ZDIM1,YDIM1NAME,ZDIM2,YDIM2NAME,&
-         &ZMISS,ZVALU2D)
+          ZMISS,ZVALU2D) 
     !write(0,*) 'YDIM1NAME: ',YDIM1NAME
     !write(0,*) 'YDIM2NAME: ',YDIM2NAME
     if ((YDIM1NAME=='lon').OR.(YDIM1NAME=='longitude')) ILONFOUND=1
@@ -409,12 +410,12 @@ integer ::JLOOP1,JLOOP
 integer ::ID_VARTOGET,ID_VARTOGET1,ID_VARTOGET2
 integer ::NVARDIMS
 integer,DIMENSION(2) ::NLEN2D
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 include 'netcdf.inc'
 !
 !*    1.      Open the netcdf file 
 !             --------------------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_READ_CDF:READ_DIM_CDF',0,ZHOOK_HANDLE)
 HACTION='open netcdf'
 status=NF_OPEN(HFILENAME,nf_nowrite,kcdf_id)
@@ -452,7 +453,7 @@ DO JLOOP1=1,NBVARS
   endif
   if (VARNAME(JLOOP1)/=HNCVARNAME) then
     if((LGT(TRIM(VARNAME(JLOOP1)),TRIM(HNCVARNAME))).AND.&
-         &(SCAN(TRIM(VARNAME(JLOOP1)),TRIM(HNCVARNAME))==1)) then
+          (SCAN(TRIM(VARNAME(JLOOP1)),TRIM(HNCVARNAME))==1)) then 
       !write(0,*) 'var',JLOOP1,VARNAME(JLOOP1),' could correspond to variable required ?'
       !write(0,*) HNCVARNAME,' is variable required; only ',VARNAME(JLOOP1),' found'
       ID_VARTOGET2=JLOOP1
@@ -514,8 +515,8 @@ if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
 !*    11.     Deallocate 
 !             ----------
 IF (ALLOCATED(VARNAME     ))  DEALLOCATE(VARNAME)
-!
 IF (LHOOK) CALL DR_HOOK('MODE_READ_CDF:READ_DIM_CDF',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE READ_DIM_CDF
 !------------------------------------------------------------------------------
 !==============================================================================

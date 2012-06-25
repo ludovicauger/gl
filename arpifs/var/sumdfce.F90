@@ -30,33 +30,12 @@ SUBROUTINE SUMDFCE
 
 !     AUTHOR.
 !     -------
-
-!        W. HECKLEY    *ECMWF*
+!      W. HECKLEY    *ECMWF*
 
 !     MODIFICATIONS.
 !     --------------
-
-!        Bill Heckley  15:10:91 - Use of MIOLIB for IO on fc error files
-!        and Mats Hamrud
-!        Bill Heckley  20:11:91 - largely re-written for efficiency
-!        Bill Heckley  04:02:92 - Change record order on MIOfile and add
-!                             provision for both height and temperature
-!                             (both filled with height for the moment).
-!        Bill Heckley  19:05:93 - Consistency between P and u,v cov.
-!        Erik Andersson 15:06:94- Use the pattern of the level 18 height
-!              sigma-b, normalize it, assign the magnitude at each
-!              level as given from the covariance statistics, 
-!        Mike Fisher 26:10:95 Use mass-weighted vertically averaged
-!              variances instead of level 18 to specify the horizontal
-!              pattern of sigma-b.
-!        Lars Isaksen  05:05:96 - Adapted for Message Passing
-!        Mike Fisher 01-08-96 - Weight vertical integral using FCEMN
-!                               rather than pressure
-!        Mike Fisher 19-12-96 - ZFACHR restricted to tropics
-!        Mike Fisher 19-12-96 - Use GAW for grid box area
-!        Mike Fisher 19-12-96 - Set FGMWNE constant if LCFCE==.t.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

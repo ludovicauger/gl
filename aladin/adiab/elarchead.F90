@@ -1,11 +1,7 @@
 !option! -O nomove
 !OCL NOEVAL
 SUBROUTINE ELARCHEAD(KPROMA,KSTART,KPROF ,KFLEV ,&
- & PGEMU ,PGSQM2,PGECLO,PGESLO,&
- & PIX   ,PJY   ,PQX   ,PQY   ,&
- & POMVRL,POMVRM,&
- & PIX5  ,PJY5  ,&
- & POMVRL5,POMVRM5 )  
+ & PGEMU ,PGSQM2,PGECLO,PGESLO,PSCO,PCCO,PSCO5,PCCO5)
 
 !**** *ELARCHEAD - semi-Lagrangian scheme (adjoint version):
 !                  research of (lat,lon) coordinates of the
@@ -37,47 +33,24 @@ SUBROUTINE ELARCHEAD(KPROMA,KSTART,KPROF ,KFLEV ,&
 !       PGSQM2      - cosinus of the grid-point geographical latitude
 !       PGECLO      - cosinus of the grid-point geographical longitude
 !       PGESLO      - sinus   of the grid-point geographical longitude
-!     INOUT (INPUT in TL)
-!       PIX         - x-coordinate of the origin point in the
-!                     fractional system (not in metres!)
-!       PJY         - y-coordinate of the origin point in the
-!                     fractional system (not in metres!)
-! --- INPUT ----------- trajectory variables -------------------------
-!       PIX5        - x-coordinate of the origin point in the
-!                     fractional system (not in metres!)
-!       PJY5        - y-coordinate of the origin point in the
-!                     fractional system (not in metres!)
-! --------------------------------------------------------------------
 
-!     INPUT/OUTPUT:
-!       POMVRL      - input : x-coordinate of the "true" origin point
+!     OTHER:
+!       PSCO        - information about position of interpol. point in the
+!                     fractional system (not in metres!).
+!       PCCO        - "RLON" and "RLAT":
+!                     * input : coordinates of the "true" origin point
 !                     in the fractional system (even out of the C+I zone),
 !                     used for the LADVF option
-!                   - output: x-component of the 2 omega x R
-!       POMVRM      - input : y-coordinate of the "true" origin point
-!                     in the fractional system (even out of the C+I zone),
-!                     used for the LADVF option
-!                   - output: y-component of the 2 omega x R
-! --------------------- trajectory variables -------------------------
-!       POMVRL5     - input : x-coordinate of the "true" origin point
-!                     in the fractional system (even out of the C+I zone),
-!                     used for the LADVF option
-!                   - output: x-component of the 2 omega x R
-!       POMVRM5     - input : y-coordinate of the "true" origin point
-!                     in the fractional system (even out of the C+I zone),
-!                     used for the LADVF option
-!                   - output: y-component of the 2 omega x R
-! --------------------------------------------------------------------
-
-!     INOUT (OUTPUT in TL):
-!       PQX         - first element of the wind displacement matrix (p,q)
-!       PQY         - second element of the wind displacement matrix (p,q)
-! --------------------------------------------------------------------
+!                     * output: components of the 2 omega x R
+!                   - "RQX" and "RQY": elements of the wind displacement matrix (p,q)
+!       PSCO5       - cf. PSCO but trajectory.
+!       PCCO5       - cf. PCCO but trajectory.
 
 !             W A R N I N G:
 !             ==============
 
-!       The output wind rotation matrix (PQX,PQY) contains in fact product
+!       The output wind rotation matrix PCCO(.,.,'RQX' and 'RQY')
+!       contains in fact product
 !       of two matrices: A * B, A being the "true" (p,q) rotation
 !       matrix as described in the documentation, B being the
 !       rotation matrix which provides (ug, vg) wind vector (g denotes
@@ -87,7 +60,7 @@ SUBROUTINE ELARCHEAD(KPROMA,KSTART,KPROF ,KFLEV ,&
 !       GEOGRAPHIC wind components between the origin and the final
 !       points of the trajectory. The rest of transformation at the
 !       final point is done by the rotation matrix back to the "map"
-!       north and east later in LAPINE. In total 3 rotation matrices
+!       north and east later in LAPINE... In total 3 rotation matrices
 !       are involved, similarly to stretched and tilted ARPEGE.
 
 !       ELARCHE treats ONLY PLANE(!) geometry, i.e. STEREO/LAMBERT
@@ -103,7 +76,6 @@ SUBROUTINE ELARCHEAD(KPROMA,KSTART,KPROF ,KFLEV ,&
 
 !     Externals.
 !     ----------
-!       Called by LARCINAAD
 
 !     Author.
 !     -------
@@ -114,6 +86,7 @@ SUBROUTINE ELARCHEAD(KPROMA,KSTART,KPROF ,KFLEV ,&
 !       Original : 18-Sep 2006.
 !       F. Vana  24-Apr-2009: LMRT code + bugfix
 !       K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
+!       K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 ! ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -124,9 +97,9 @@ USE YOMDIM   , ONLY : NDGUNG   ,NDLUNG
 USE YOMDYN   , ONLY : LADVF    ,LADVFW
 USE YOMCST   , ONLY : ROMEGA   ,RA
 USE YEMGEO   , ONLY : EDELX    ,EDELY    ,LMAP     ,LMRT
-USE YEMGSL   , ONLY : REGPK    ,RLON0R   ,RHSUD    ,RMERCAT  ,&
-   &  RELONC   ,RELATC
+USE YEMGSL   , ONLY : REGPK    ,RLON0R   ,RHSUD    ,RMERCAT  ,RELONC   ,RELATC
 USE YOMJFH   , ONLY : N_VMASS
+USE INTDYN_MOD,ONLY : YYTCCO   ,YYTSCO
 
 ! ----------------------------------------------------------------------
 
@@ -140,25 +113,16 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PIX(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PJY(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIX5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PJY5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQX(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQY(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: POMVRL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: POMVRM(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: POMVRL5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: POMVRM5(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSCO(KPROMA,KFLEV,YYTSCO%NDIM)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCCO(KPROMA,KFLEV,YYTCCO%NDIM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCO5(KPROMA,KFLEV,YYTSCO%NDIM)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCCO5(KPROMA,KFLEV,YYTCCO%NDIM)
 
 ! ----------------------------------------------------------------------
 
 LOGICAL :: LLCOMPUTE_OMVAK_O
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
-
-REAL(KIND=JPRB) :: ZPO5(KPROMA,KFLEV) 
-REAL(KIND=JPRB) :: ZPQ5(KPROMA,KFLEV) 
 
 REAL(KIND=JPRB) :: ZXX5(KPROMA)
 REAL(KIND=JPRB) :: ZYY5(KPROMA)
@@ -187,7 +151,7 @@ REAL(KIND=JPRB) :: ZSSS5(KPROMA)
 REAL(KIND=JPRB) :: ZCCC5(KPROMA)
 REAL(KIND=JPRB) :: ZNORDX5(KPROMA)
 REAL(KIND=JPRB) :: ZNORDY5(KPROMA)
-REAL(KIND=JPRB) :: ZCOSCO5(KPROMA)
+REAL(KIND=JPRB) :: ZCOSCI5(KPROMA)
 REAL(KIND=JPRB) :: ZSINSI5(KPROMA)
 REAL(KIND=JPRB) :: ZCODLAM5(KPROMA)
 REAL(KIND=JPRB) :: ZSIDLAM5(KPROMA)
@@ -195,7 +159,7 @@ REAL(KIND=JPRB) :: ZCOPHI5(KPROMA)
 REAL(KIND=JPRB) :: ZPP5(KPROMA)
 REAL(KIND=JPRB) :: ZQQ5(KPROMA)
 
-REAL(KIND=JPRB) :: ZAA, ZCODLAM, ZCOPHI, ZCOSCO, ZCOSLON, ZCOSLAT,&
+REAL(KIND=JPRB) :: ZAA, ZCODLAM, ZCOPHI, ZCOSCI, ZCOSLON, ZCOSLAT,&
  & ZDGUN, ZDLUN, ZLON, ZPP, ZQQ, ZREGPK, ZRR, ZRR2, ZSIDLAM,&
  & ZSINLAT, ZSINLON, ZSINSI, ZXP, ZXX, ZYP, ZYY, ZNORDX, ZNORDY  
 REAL(KIND=JPRB) :: ZBIN, ZSS, ZCC, ZSSS, ZCCC, ZCOSLATS, ZSINLATP,&
@@ -224,7 +188,6 @@ IF(N_VMASS > 0) THEN
 ENDIF
 
 ZEPS    = EPSILON(1.0_JPRB)*100.0_JPRB
-
 ZDLUN   = REAL(NDLUNG,JPRB)
 ZDGUN   = REAL(NDGUNG,JPRB)
 
@@ -248,14 +211,13 @@ IF (LMAP) THEN
 
       CALL ELARCHE5(KPROMA,KSTART,KPROF,KFLEV,JLEV, &
        & LLCOMPUTE_OMVAK_O,PGEMU,PGSQM2,PGECLO,PGESLO,&
-       & PIX5,PJY5,ZPO5,ZPQ5,&
+       & PSCO5,PCCO5,&
        & ZXX5, ZYY5, ZRR25, ZRR5, ZAA5, ZSINLAT5, ZCOSLAT5, &
        & ZSINLATS5, ZCOSLATS5, ZSINLATP5, ZCOSLATP5, &
        & ZSINLON5, ZCOSLON5, ZSINLONS5, ZCOSLONS5, ZSINLONP5, ZCOSLONP5, &
        & ZSS15, ZCC15, ZSS25, ZCC25, ZSS35, ZCC35, ZSSS5, ZCCC5, &
-       & ZNORDX5, ZNORDY5, ZCOSCO5, ZSINSI5,&
-       & ZCODLAM5, ZSIDLAM5, ZCOPHI5, ZPP5, ZQQ5,&
-       & POMVRL5,POMVRM5 )
+       & ZNORDX5, ZNORDY5, ZCOSCI5, ZSINSI5,&
+       & ZCODLAM5, ZSIDLAM5, ZCOPHI5, ZPP5, ZQQ5)
 
       DO JROF = KSTART, KPROF
 
@@ -266,20 +228,20 @@ IF (LMAP) THEN
 
         ! * calculation of the 2 omega x R vector
         IF(LLCOMPUTE_OMVAK_O) THEN
-          ZNORDX=-2.0_JPRB*ROMEGA*RA*ZCOSLAT5(JROF)*POMVRM(JROF,JLEV)
-          ZNORDY= 2.0_JPRB*ROMEGA*RA*ZCOSLAT5(JROF)*POMVRL(JROF,JLEV)
+          ZNORDX=-2.0_JPRB*ROMEGA*RA*ZCOSLAT5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RLAT)
+          ZNORDY= 2.0_JPRB*ROMEGA*RA*ZCOSLAT5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RLON)
           ZCOSLAT= &
-           & 2.0_JPRB*ROMEGA*RA*(ZNORDY5(JROF)*POMVRL(JROF,JLEV) &
-           &                    -ZNORDX5(JROF)*POMVRM(JROF,JLEV))
+           & 2.0_JPRB*ROMEGA*RA*(ZNORDY5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RLON) &
+           &                    -ZNORDX5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RLAT))
         ENDIF
 
         ! * calculation of the matrix (p,q) * the compas matrix
-        ZPP=ZNORDY5(JROF)*PQX(JROF,JLEV)-ZNORDX5(JROF)*PQY(JROF,JLEV)
-        ZQQ=ZNORDX5(JROF)*PQX(JROF,JLEV)+ZNORDY5(JROF)*PQY(JROF,JLEV)
-        ZNORDX=ZNORDX+ZQQ5(JROF)*PQX(JROF,JLEV)-ZPP5(JROF)*PQY(JROF,JLEV)
-        ZNORDY=ZNORDY+ZPP5(JROF)*PQX(JROF,JLEV)+ZQQ5(JROF)*PQY(JROF,JLEV)
-        PQX(JROF,JLEV)=0.0_JPRB
-        PQY(JROF,JLEV)=0.0_JPRB
+        ZPP=ZNORDY5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RQX)-ZNORDX5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RQY)
+        ZQQ=ZNORDX5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RQX)+ZNORDY5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RQY)
+        ZNORDX=ZNORDX+ZQQ5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RQX)-ZPP5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RQY)
+        ZNORDY=ZNORDY+ZPP5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RQX)+ZQQ5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RQY)
+        PCCO(JROF,JLEV,YYTCCO%M_RQX)=0.0_JPRB
+        PCCO(JROF,JLEV,YYTCCO%M_RQY)=0.0_JPRB
 
         ZCOPHI=-(ZPP5(JROF)*ZPP+ZQQ5(JROF)*ZQQ)/(1.0_JPRB+ZCOPHI5(JROF))
         ZSIDLAM=(PGEMU(JROF)+ZSINLAT5(JROF))*ZQQ &
@@ -288,15 +250,15 @@ IF (LMAP) THEN
          &      /(1.0_JPRB+ZCOPHI5(JROF))
         ZSINLAT=ZSIDLAM5(JROF)*ZQQ/(1.0_JPRB+ZCOPHI5(JROF))
         ZSINSI=ZCODLAM5(JROF)*ZPP/(1.0_JPRB+ZCOPHI5(JROF))
-        ZCOSCO=ZPP/(1.0_JPRB+ZCOPHI5(JROF))
+        ZCOSCI=ZPP/(1.0_JPRB+ZCOPHI5(JROF))
 
-        ZCODLAM=ZCODLAM+ZCOSCO5(JROF) * ZCOPHI
-        ZCOSCO =ZCOSCO +ZCODLAM5(JROF)* ZCOPHI
+        ZCODLAM=ZCODLAM+ZCOSCI5(JROF) * ZCOPHI
+        ZCOSCI =ZCOSCI +ZCODLAM5(JROF)* ZCOPHI
         ZSINSI =ZSINSI + ZCOPHI
         ZSINLON=- PGECLO(JROF)*ZSIDLAM + PGESLO(JROF)*ZCODLAM
         ZCOSLON=PGESLO(JROF)*ZSIDLAM + PGECLO(JROF)*ZCODLAM
         ZSINLAT=ZSINLAT+PGEMU(JROF)*ZSINSI
-        ZCOSLAT=ZCOSLAT+PGSQM2(JROF)*ZCOSCO
+        ZCOSLAT=ZCOSLAT+PGSQM2(JROF)*ZCOSCI
 
         ! * calculation of compas
         ZRR=-(ZNORDX5(JROF)*ZNORDX+ZNORDY5(JROF)*ZNORDY)/ZRR5(JROF)
@@ -327,11 +289,11 @@ IF (LMAP) THEN
         ZYY=ZYY+2.0_JPRB*ZYY5(JROF)*ZRR2
 
         IF(LLCOMPUTE_OMVAK_O) THEN
-          POMVRL(JROF,JLEV)=EDELX*ZXX
-          POMVRM(JROF,JLEV)=EDELY*ZYY
+          PCCO(JROF,JLEV,YYTCCO%M_RLON)=EDELX*ZXX
+          PCCO(JROF,JLEV,YYTCCO%M_RLAT)=EDELY*ZYY
         ELSE
-          PIX(JROF,JLEV)=PIX(JROF,JLEV)+EDELX*ZXX
-          PJY(JROF,JLEV)=PJY(JROF,JLEV)+EDELY*ZYY
+          PSCO(JROF,JLEV,YYTSCO%M_COSCO)=PSCO(JROF,JLEV,YYTSCO%M_COSCO)+EDELX*ZXX
+          PSCO(JROF,JLEV,YYTSCO%M_SINCO)=PSCO(JROF,JLEV,YYTSCO%M_SINCO)+EDELY*ZYY
         ENDIF
 
       ENDDO
@@ -354,25 +316,24 @@ IF (LMAP) THEN
 
       CALL ELARCHE5(KPROMA,KSTART,KPROF,KFLEV,JLEV, &
        & LLCOMPUTE_OMVAK_O,PGEMU,PGSQM2,PGECLO,PGESLO,&
-       & PIX5,PJY5,ZPO5,ZPQ5,&
+       & PSCO5,PCCO5,&
        & ZXX5, ZYY5, ZRR25, ZRR5, ZAA5, ZSINLAT5, ZCOSLAT5, &
        & ZSINLATS5, ZCOSLATS5, ZSINLATP5, ZCOSLATP5, &
        & ZSINLON5, ZCOSLON5, ZSINLONS5, ZCOSLONS5, ZSINLONP5, ZCOSLONP5, &
        & ZSS15, ZCC15, ZSS25, ZCC25, ZSS35, ZCC35, ZSSS5, ZCCC5, &
-       & ZNORDX5, ZNORDY5, ZCOSCO5, ZSINSI5,&
-       & ZCODLAM5, ZSIDLAM5, ZCOPHI5, ZPP5, ZQQ5,&
-       & POMVRL5,POMVRM5 )
+       & ZNORDX5, ZNORDY5, ZCOSCI5, ZSINSI5,&
+       & ZCODLAM5, ZSIDLAM5, ZCOPHI5, ZPP5, ZQQ5)
 
       DO JROF = KSTART, KPROF
 
         ! * calculation of the 2 omega x R vector
 
         IF (LLCOMPUTE_OMVAK_O) THEN
-          ZNORDX=-2.0_JPRB*ROMEGA*RA*ZCOSLAT5(JROF)*POMVRM(JROF,JLEV)
-          ZNORDY= 2.0_JPRB*ROMEGA*RA*ZCOSLAT5(JROF)*POMVRL(JROF,JLEV)
+          ZNORDX=-2.0_JPRB*ROMEGA*RA*ZCOSLAT5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RLAT)
+          ZNORDY= 2.0_JPRB*ROMEGA*RA*ZCOSLAT5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RLON)
           ZCOSLAT= &
-           & 2.0_JPRB*ROMEGA*RA*(ZNORDY5(JROF)*POMVRL(JROF,JLEV) &
-           &                    -ZNORDX5(JROF)*POMVRM(JROF,JLEV))
+           & 2.0_JPRB*ROMEGA*RA*(ZNORDY5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RLON) &
+           &                    -ZNORDX5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RLAT))
         ELSE
           ! Initialization of local variables
           ZNORDX=0.0_JPRB
@@ -382,12 +343,12 @@ IF (LMAP) THEN
 
         ! * calculation of the matrix (p,q) * the compas matrix
 
-        ZPP=ZNORDY5(JROF)*PQX(JROF,JLEV)-ZNORDX5(JROF)*PQY(JROF,JLEV)
-        ZQQ=ZNORDX5(JROF)*PQX(JROF,JLEV)+ZNORDY5(JROF)*PQY(JROF,JLEV)
-        ZNORDX=ZNORDX+ZQQ5(JROF)*PQX(JROF,JLEV)-ZPP5(JROF)*PQY(JROF,JLEV)
-        ZNORDY=ZNORDY+ZPP5(JROF)*PQX(JROF,JLEV)+ZQQ5(JROF)*PQY(JROF,JLEV)
-        PQX(JROF,JLEV)=0.0_JPRB
-        PQY(JROF,JLEV)=0.0_JPRB
+        ZPP=ZNORDY5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RQX)-ZNORDX5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RQY)
+        ZQQ=ZNORDX5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RQX)+ZNORDY5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RQY)
+        ZNORDX=ZNORDX+ZQQ5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RQX)-ZPP5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RQY)
+        ZNORDY=ZNORDY+ZPP5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RQX)+ZQQ5(JROF)*PCCO(JROF,JLEV,YYTCCO%M_RQY)
+        PCCO(JROF,JLEV,YYTCCO%M_RQX)=0.0_JPRB
+        PCCO(JROF,JLEV,YYTCCO%M_RQY)=0.0_JPRB
 
         ZCOPHI=-(ZPP5(JROF)*ZPP+ZQQ5(JROF)*ZQQ)/(1.0_JPRB+ZCOPHI5(JROF))
         ZSIDLAM=(PGEMU(JROF)+ZSINLAT5(JROF))*ZQQ &
@@ -396,15 +357,15 @@ IF (LMAP) THEN
          &      /(1.0_JPRB+ZCOPHI5(JROF))
         ZSINLAT=ZSIDLAM5(JROF)*ZQQ/(1.0_JPRB+ZCOPHI5(JROF))
         ZSINSI=ZCODLAM5(JROF)*ZPP/(1.0_JPRB+ZCOPHI5(JROF))
-        ZCOSCO=ZPP/(1.0_JPRB+ZCOPHI5(JROF))
+        ZCOSCI=ZPP/(1.0_JPRB+ZCOPHI5(JROF))
 
-        ZCODLAM=ZCODLAM+ZCOSCO5(JROF) * ZCOPHI
-        ZCOSCO =ZCOSCO +ZCODLAM5(JROF)* ZCOPHI
+        ZCODLAM=ZCODLAM+ZCOSCI5(JROF) * ZCOPHI
+        ZCOSCI =ZCOSCI +ZCODLAM5(JROF)* ZCOPHI
         ZSINSI =ZSINSI + ZCOPHI
         ZSINLON=-PGECLO(JROF)*ZSIDLAM + PGESLO(JROF)*ZCODLAM
         ZCOSLON=PGESLO(JROF)*ZSIDLAM + PGECLO(JROF)*ZCODLAM
         ZSINLAT=ZSINLAT+PGEMU(JROF)*ZSINSI
-        ZCOSLAT=ZCOSLAT+PGSQM2(JROF)*ZCOSCO
+        ZCOSLAT=ZCOSLAT+PGSQM2(JROF)*ZCOSCI
 
         ! * calculation of compass at origin point
 
@@ -494,17 +455,16 @@ IF (LMAP) THEN
         ZYP = ZYY
 
         IF(LLCOMPUTE_OMVAK_O) THEN
-          POMVRL(JROF,JLEV) = EDELX*ZXP
-          POMVRM(JROF,JLEV) = EDELY*ZYP
+          PCCO(JROF,JLEV,YYTCCO%M_RLON) = EDELX*ZXP
+          PCCO(JROF,JLEV,YYTCCO%M_RLAT) = EDELY*ZYP
         ELSE
-          PIX(JROF,JLEV) = PIX(JROF,JLEV) + EDELX*ZXP
-          PJY(JROF,JLEV) = PJY(JROF,JLEV) + EDELY*ZYP
+          PSCO(JROF,JLEV,YYTSCO%M_COSCO) = PSCO(JROF,JLEV,YYTSCO%M_COSCO) + EDELX*ZXP
+          PSCO(JROF,JLEV,YYTSCO%M_SINCO) = PSCO(JROF,JLEV,YYTSCO%M_SINCO) + EDELY*ZYP
         ENDIF
 
       ENDDO
 
     ENDDO
-
 
   ELSEIF((REGPK == 0).AND.(.NOT.LMRT)) THEN
 
@@ -515,14 +475,13 @@ IF (LMAP) THEN
 
       CALL ELARCHE5(KPROMA,KSTART,KPROF,KFLEV,JLEV, &
        & LLCOMPUTE_OMVAK_O,PGEMU,PGSQM2,PGECLO,PGESLO,&
-       & PIX5,PJY5,ZPO5,ZPQ5,&
+       & PSCO5,PCCO5,&
        & ZXX5, ZYY5, ZRR25, ZRR5, ZAA5, ZSINLAT5, ZCOSLAT5, &
        & ZSINLATS5, ZCOSLATS5, ZSINLATP5, ZCOSLATP5, &
        & ZSINLON5, ZCOSLON5, ZSINLONS5, ZCOSLONS5, ZSINLONP5, ZCOSLONP5, &
        & ZSS15, ZCC15, ZSS25, ZCC25, ZSS35, ZCC35, ZSSS5, ZCCC5, &
-       & ZNORDX5, ZNORDY5, ZCOSCO5, ZSINSI5,&
-       & ZCODLAM5, ZSIDLAM5, ZCOPHI5, ZPP5, ZQQ5,&
-       & POMVRL5,POMVRM5 )
+       & ZNORDX5, ZNORDY5, ZCOSCI5, ZSINSI5,&
+       & ZCODLAM5, ZSIDLAM5, ZCOPHI5, ZPP5, ZQQ5)
 
       DO JROF = KSTART, KPROF
 
@@ -532,15 +491,15 @@ IF (LMAP) THEN
         ! * calculation of the 2 omega x R vector
 
         IF (LLCOMPUTE_OMVAK_O) THEN
-          ZCOSLAT=2.0_JPRB*ROMEGA*RA*POMVRL(JROF,JLEV)
+          ZCOSLAT=2.0_JPRB*ROMEGA*RA*PCCO(JROF,JLEV,YYTCCO%M_RLON)
         ENDIF
 
         ! * calculation of the matrix (p,q) * the compas matrix
 
-        ZPP = PQX(JROF,JLEV)
-        ZQQ = PQY(JROF,JLEV)
-        PQX(JROF,JLEV)=  0.0_JPRB
-        PQY(JROF,JLEV)=  0.0_JPRB
+        ZPP = PCCO(JROF,JLEV,YYTCCO%M_RQX)
+        ZQQ = PCCO(JROF,JLEV,YYTCCO%M_RQY)
+        PCCO(JROF,JLEV,YYTCCO%M_RQX)=  0.0_JPRB
+        PCCO(JROF,JLEV,YYTCCO%M_RQY)=  0.0_JPRB
 
         ZCOPHI=-(ZPP5(JROF)*ZPP+ZQQ5(JROF)*ZQQ)/(1.0_JPRB+ZCOPHI5(JROF))
         ZSIDLAM=(PGEMU(JROF)+ZSINLAT5(JROF))*ZQQ &
@@ -549,15 +508,15 @@ IF (LMAP) THEN
          &      /(1.0_JPRB+ZCOPHI5(JROF))
         ZSINLAT=ZSIDLAM5(JROF)*ZQQ/(1.0_JPRB+ZCOPHI5(JROF))
         ZSINSI=ZCODLAM5(JROF)*ZPP/(1.0_JPRB+ZCOPHI5(JROF))
-        ZCOSCO=ZPP/(1.0_JPRB+ZCOPHI5(JROF))
+        ZCOSCI=ZPP/(1.0_JPRB+ZCOPHI5(JROF))
 
-        ZCODLAM=ZCODLAM+ZCOSCO5(JROF) * ZCOPHI
-        ZCOSCO =ZCOSCO +ZCODLAM5(JROF)* ZCOPHI
+        ZCODLAM=ZCODLAM+ZCOSCI5(JROF) * ZCOPHI
+        ZCOSCI =ZCOSCI +ZCODLAM5(JROF)* ZCOPHI
         ZSINSI =ZSINSI + ZCOPHI
         ZSINLON=- PGECLO(JROF)*ZSIDLAM + PGESLO(JROF)*ZCODLAM
         ZCOSLON=PGESLO(JROF)*ZSIDLAM + PGECLO(JROF)*ZCODLAM
         ZSINLAT=ZSINLAT+PGEMU(JROF)*ZSINSI
-        ZCOSLAT=ZCOSLAT+PGSQM2(JROF)*ZCOSCO
+        ZCOSLAT=ZCOSLAT+PGSQM2(JROF)*ZCOSCI
 
         ! * calculation of geographical longitude
         ZXX=(ZCOSLON5(JROF)*ZSINLON-ZSINLON5(JROF)*ZCOSLON)*RMERCAT
@@ -574,11 +533,11 @@ IF (LMAP) THEN
         ZYP=ZYY
 
         IF(LLCOMPUTE_OMVAK_O) THEN
-          POMVRL(JROF,JLEV)=EDELX*ZXP
-          POMVRM(JROF,JLEV)=EDELY*ZYP
+          PCCO(JROF,JLEV,YYTCCO%M_RLON)=EDELX*ZXP
+          PCCO(JROF,JLEV,YYTCCO%M_RLAT)=EDELY*ZYP
         ELSE
-          PIX(JROF,JLEV)=PIX(JROF,JLEV)+EDELX*ZXP
-          PJY(JROF,JLEV)=PJY(JROF,JLEV)+EDELY*ZYP
+          PSCO(JROF,JLEV,YYTSCO%M_COSCO)=PSCO(JROF,JLEV,YYTSCO%M_COSCO)+EDELX*ZXP
+          PSCO(JROF,JLEV,YYTSCO%M_SINCO)=PSCO(JROF,JLEV,YYTSCO%M_SINCO)+EDELY*ZYP
         ENDIF
 
       ENDDO
@@ -592,8 +551,8 @@ ELSE
   !      3. Academic case.
   !      -----------------
 
-  PQX(KSTART:KPROF,1:KFLEV) = 0.0_JPRB
-  PQY(KSTART:KPROF,1:KFLEV) = 0.0_JPRB
+  PCCO(KSTART:KPROF,1:KFLEV,YYTCCO%M_RQX) = 0.0_JPRB
+  PCCO(KSTART:KPROF,1:KFLEV,YYTCCO%M_RQY) = 0.0_JPRB
 
 ENDIF
 

@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_GET_NEAR_MESHES_LONLAT_REG
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
 !
@@ -21,8 +19,6 @@ END MODULE MODI_GET_NEAR_MESHES_LONLAT_REG
 !
 !     ##############################################################
       SUBROUTINE GET_NEAR_MESHES_LONLAT_REG(KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,KNEAR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *GET_NEAR_MESHES_LONLAT_REG* get the near grid mesh indices
@@ -53,6 +49,9 @@ END MODULE MODI_GET_NEAR_MESHES_LONLAT_REG
 !
 USE MODE_GRIDTYPE_LONLAT_REG
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -74,10 +73,10 @@ INTEGER :: JL
 INTEGER :: JX, JY
 INTEGER :: IDIST
 INTEGER :: ICOUNT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GET_NEAR_MESHES_LONLAT_REG',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_GET_NEAR_MESHES_LONLAT_REG:GET_NEAR_MESHES_LONLAT_REG',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,KLON=ILON,KLAT=ILAT)
 !
 KNEAR  (:,:) = 0
@@ -101,8 +100,8 @@ IF (ILON*ILAT==KL) THEN
     END DO
   END DO
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_GET_NEAR_MESHES_LONLAT_REG:GET_NEAR_MESHES_LONLAT_REG',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('GET_NEAR_MESHES_LONLAT_REG',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_NEAR_MESHES_LONLAT_REG

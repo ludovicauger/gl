@@ -1,6 +1,4 @@
     MODULE MODI_URBAN_SNOW_EVOL
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -8,28 +6,28 @@ INTERFACE
 !
 !
     SUBROUTINE URBAN_SNOW_EVOL(                                               &
-                     PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN,                         &
-                     PTS_ROOF,PTS_ROAD,PTS_WALL,                              &
-                     HSNOW_ROOF,                                              &
-                     PWSNOW_ROOF, PTSNOW_ROOF, PRSNOW_ROOF, PASNOW_ROOF,      &
-                     PTSSNOW_ROOF, PESNOW_ROOF,                               &
-                     HSNOW_ROAD,                                              &
-                     PWSNOW_ROAD, PTSNOW_ROAD, PRSNOW_ROAD, PASNOW_ROAD,      &
-                     PTSSNOW_ROAD, PESNOW_ROAD,                               &
-                     PPS, PTA, PQA, PRHOA,                                    &
-                     PLW_RAD,                                                 &
-                     PSR, PZREF, PUREF, PVMOD,                                &
-                     PTSTEP,                                                  &
-                     PZ_LOWCAN,                                               &
-                     PEMIS_ROAD, PSVF_ROAD,                                   &
-                     PEMIS_WALL, PSVF_WALL,                                   &
-                     PDN_ROOF, PABS_SW_SNOW_ROOF, PABS_LW_SNOW_ROOF,          &
-                     PDF_ROAD, PDN_ROAD, PABS_SW_SNOW_ROAD, PABS_LW_SNOW_ROAD,&
-                     PRNSNOW_ROOF, PHSNOW_ROOF, PLESNOW_ROOF, PGSNOW_ROOF,    &
-                     PMELT_ROOF,                                              &
-                     PRNSNOW_ROAD, PHSNOW_ROAD, PLESNOW_ROAD, PGSNOW_ROAD,    &
-                     PMELT_ROAD,                                              &
-                     PLW_S_TO_N                                               )
+                      PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN,                         &
+                      PTS_ROOF,PTS_ROAD,PTS_WALL, PTS_GARDEN,                  &
+                      HSNOW_ROOF,                                              &
+                      PWSNOW_ROOF, PTSNOW_ROOF, PRSNOW_ROOF, PASNOW_ROOF,      &
+                      PTSSNOW_ROOF, PESNOW_ROOF,                               &
+                      HSNOW_ROAD,                                              &
+                      PWSNOW_ROAD, PTSNOW_ROAD, PRSNOW_ROAD, PASNOW_ROAD,      &
+                      PTSSNOW_ROAD, PESNOW_ROAD,                               &
+                      PPS, PTA, PQA, PRHOA,                                    &
+                      PLW_RAD,                                                 &
+                      PSR, PZREF, PUREF, PVMOD,                                &
+                      PTSTEP,                                                  &
+                      PZ_LOWCAN,                                               &
+                      PDN_ROOF, PABS_SW_SNOW_ROOF, PABS_LW_SNOW_ROOF,          &
+                      PDN_ROAD, PABS_SW_SNOW_ROAD, PABS_LW_SNOW_ROAD,          &
+                      PRNSNOW_ROOF, PHSNOW_ROOF, PLESNOW_ROOF, PGSNOW_ROOF,    &
+                      PMELT_ROOF,                                              &
+                      PRNSNOW_ROAD, PHSNOW_ROAD, PLESNOW_ROAD, PGSNOW_ROAD,    &
+                      PMELT_ROAD,                                              &
+                      PLW_W_TO_NR , PLW_R_TO_NR , PLW_G_TO_NR ,                &
+                      PLW_NR_TO_NR, PLW_S_TO_NR,                               &
+                      PDQS_SNOW_ROOF, PDQS_SNOW_ROAD                           ) 
 !
 !
 !*      0.1    declarations of arguments 
@@ -41,6 +39,7 @@ REAL, DIMENSION(:),   INTENT(IN)    :: PU_LOWCAN  ! LOWCAN hor. wind
 REAL, DIMENSION(:),   INTENT(IN)    :: PTS_ROOF   ! roof surface temperature
 REAL, DIMENSION(:),   INTENT(IN)    :: PTS_ROAD   ! road surface temperature
 REAL, DIMENSION(:),   INTENT(IN)    :: PTS_WALL   ! wall surface temperature
+REAL, DIMENSION(:),   INTENT(IN)    :: PTS_GARDEN ! green area surface temperature
 CHARACTER(LEN=*),     INTENT(IN)    :: HSNOW_ROOF ! snow roof scheme
 !                                                 ! 'NONE'
 !                                                 ! 'D95 '
@@ -77,18 +76,13 @@ REAL, DIMENSION(:), INTENT(IN)    :: PUREF    ! reference height of the first
                                               ! at first atmospheric level
 REAL,               INTENT(IN)    :: PTSTEP   ! time step
 REAL, DIMENSION(:), INTENT(IN)    :: PZ_LOWCAN  ! height of forcing
-REAL, DIMENSION(:), INTENT(IN)    :: PEMIS_ROAD ! road emissivity
-REAL, DIMENSION(:), INTENT(IN)    :: PSVF_ROAD  ! road sky view factor
-REAL, DIMENSION(:), INTENT(IN)    :: PEMIS_WALL ! wall emissivity
-REAL, DIMENSION(:), INTENT(IN)    :: PSVF_WALL  ! wall sky view factor
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PDN_ROOF          ! snow-covered roof frac.
 REAL, DIMENSION(:), INTENT(IN)    :: PABS_SW_SNOW_ROOF ! SW absorbed by roof snow
-REAL, DIMENSION(:), INTENT(OUT)   :: PABS_LW_SNOW_ROOF ! LW absorbed by roof snow
-REAL, DIMENSION(:), INTENT(IN)    :: PDF_ROAD          ! snow-free    road frac.
+REAL, DIMENSION(:), INTENT(OUT)   :: PABS_LW_SNOW_ROOF ! absorbed IR rad by snow on roof
 REAL, DIMENSION(:), INTENT(IN)    :: PDN_ROAD          ! snow-covered road frac.
 REAL, DIMENSION(:), INTENT(IN)    :: PABS_SW_SNOW_ROAD ! SW absorbed by road snow
-REAL, DIMENSION(:), INTENT(OUT)   :: PABS_LW_SNOW_ROAD ! LW absorbed by road snow
+REAL, DIMENSION(:), INTENT(OUT)   :: PABS_LW_SNOW_ROAD ! absorbed IR rad by snow on road
 !
 REAL, DIMENSION(:), INTENT(OUT)   :: PRNSNOW_ROOF ! net radiation over snow
 REAL, DIMENSION(:), INTENT(OUT)   :: PHSNOW_ROOF  ! sensible heat flux over snow
@@ -101,8 +95,13 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PLESNOW_ROAD ! latent heat flux over snow
 REAL, DIMENSION(:), INTENT(OUT)   :: PGSNOW_ROAD  ! flux under the snow
 REAL, DIMENSION(:), INTENT(OUT)   :: PMELT_ROAD   ! snow melt
 !
-REAL, DIMENSION(:), INTENT(OUT)   :: PLW_S_TO_N   ! coefficient for sky LW
-!                                                 ! contribution to snow on road
+REAL, DIMENSION(:), INTENT(IN)    :: PLW_W_TO_NR         ! LW contrib. wall       -> road(snow)
+REAL, DIMENSION(:), INTENT(IN)    :: PLW_R_TO_NR         ! LW contrib. road       -> road(snow)
+REAL, DIMENSION(:), INTENT(IN)    :: PLW_G_TO_NR         ! LW contrib. green      -> road(snow)
+REAL, DIMENSION(:), INTENT(IN)    :: PLW_NR_TO_NR        ! LW contrib. road(snow) -> road(snow)
+REAL, DIMENSION(:), INTENT(IN)    :: PLW_S_TO_NR         ! LW contrib. sky        -> road(snow)
+REAL, DIMENSION(:), INTENT(OUT)   :: PDQS_SNOW_ROOF ! Heat storage in snowpack on roofs
+REAL, DIMENSION(:), INTENT(OUT)   :: PDQS_SNOW_ROAD ! Heat storage in snowpack on roads
 !
 END SUBROUTINE URBAN_SNOW_EVOL
 !
@@ -117,30 +116,28 @@ END MODULE MODI_URBAN_SNOW_EVOL
 !
 !   ##########################################################################
     SUBROUTINE URBAN_SNOW_EVOL(                                               &
-                     PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN,                         &
-                     PTS_ROOF,PTS_ROAD,PTS_WALL,                              &
-                     HSNOW_ROOF,                                              &
-                     PWSNOW_ROOF, PTSNOW_ROOF, PRSNOW_ROOF, PASNOW_ROOF,      &
-                     PTSSNOW_ROOF, PESNOW_ROOF,                               &
-                     HSNOW_ROAD,                                              &
-                     PWSNOW_ROAD, PTSNOW_ROAD, PRSNOW_ROAD, PASNOW_ROAD,      &
-                     PTSSNOW_ROAD, PESNOW_ROAD,                               &
-                     PPS, PTA, PQA, PRHOA,                                    &
-                     PLW_RAD,                                                 &
-                     PSR, PZREF, PUREF, PVMOD,                                &
-                     PTSTEP,                                                  &
-                     PZ_LOWCAN,                                               &
-                     PEMIS_ROAD, PSVF_ROAD,                                   &
-                     PEMIS_WALL, PSVF_WALL,                                   &
-                     PDN_ROOF, PABS_SW_SNOW_ROOF, PABS_LW_SNOW_ROOF,          &
-                     PDF_ROAD, PDN_ROAD, PABS_SW_SNOW_ROAD, PABS_LW_SNOW_ROAD,&
-                     PRNSNOW_ROOF, PHSNOW_ROOF, PLESNOW_ROOF, PGSNOW_ROOF,    &
-                     PMELT_ROOF,                                              &
-                     PRNSNOW_ROAD, PHSNOW_ROAD, PLESNOW_ROAD, PGSNOW_ROAD,    &
-                     PMELT_ROAD,                                              &
-                     PLW_S_TO_N                                               )
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                      PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN,                         &
+                      PTS_ROOF,PTS_ROAD,PTS_WALL, PTS_GARDEN,                  &
+                      HSNOW_ROOF,                                              &
+                      PWSNOW_ROOF, PTSNOW_ROOF, PRSNOW_ROOF, PASNOW_ROOF,      &
+                      PTSSNOW_ROOF, PESNOW_ROOF,                               &
+                      HSNOW_ROAD,                                              &
+                      PWSNOW_ROAD, PTSNOW_ROAD, PRSNOW_ROAD, PASNOW_ROAD,      &
+                      PTSSNOW_ROAD, PESNOW_ROAD,                               &
+                      PPS, PTA, PQA, PRHOA,                                    &
+                      PLW_RAD,                                                 &
+                      PSR, PZREF, PUREF, PVMOD,                                &
+                      PTSTEP,                                                  &
+                      PZ_LOWCAN,                                               &
+                      PDN_ROOF, PABS_SW_SNOW_ROOF, PABS_LW_SNOW_ROOF,          &
+                      PDN_ROAD, PABS_SW_SNOW_ROAD, PABS_LW_SNOW_ROAD,          &
+                      PRNSNOW_ROOF, PHSNOW_ROOF, PLESNOW_ROOF, PGSNOW_ROOF,    &
+                      PMELT_ROOF,                                              &
+                      PRNSNOW_ROAD, PHSNOW_ROAD, PLESNOW_ROAD, PGSNOW_ROAD,    &
+                      PMELT_ROAD,                                              &
+                      PLW_W_TO_NR , PLW_R_TO_NR , PLW_G_TO_NR ,                &
+                      PLW_NR_TO_NR, PLW_S_TO_NR,                               &
+                      PDQS_SNOW_ROOF, PDQS_SNOW_ROAD                           ) 
 !   ##########################################################################
 !
 !!****  *URBAN_SNOW_EVOL*  
@@ -181,14 +178,22 @@ END MODULE MODI_URBAN_SNOW_EVOL
 !*       0.     DECLARATIONS
 !               ------------
 !
-USE MODD_SNOW_PAR, ONLY : XANSMIN, XANSMAX, XANS_TODRY, XRHOSMIN, XRHOSMAX, &
-                          XZ0SN, XZ0HSN, XWCRN
+USE MODD_SNOW_PAR, ONLY : XZ0SN, XZ0HSN,                                    &
+                           XANSMIN_ROOF, XANSMAX_ROOF, XANS_TODRY_ROOF,      &
+                           XANS_T_ROOF, XRHOSMIN_ROOF, XRHOSMAX_ROOF,        &
+                           XWCRN_ROOF,                                       &
+                           XANSMIN_ROAD, XANSMAX_ROAD, XANS_TODRY_ROAD,      &
+                           XANS_T_ROAD, XRHOSMIN_ROAD, XRHOSMAX_ROAD,        &
+                           XWCRN_ROAD 
 USE MODD_CSTS,     ONLY : XSTEFAN
 !
 USE MODE_SURF_SNOW_FRAC
 !
 USE MODI_SNOW_COVER_1LAYER
 USE MODI_URBAN_LW_COEF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -201,6 +206,7 @@ REAL, DIMENSION(:),   INTENT(IN)    :: PU_LOWCAN  ! LOWCAN hor. wind
 REAL, DIMENSION(:),   INTENT(IN)    :: PTS_ROOF   ! roof surface temperature
 REAL, DIMENSION(:),   INTENT(IN)    :: PTS_ROAD   ! road surface temperature
 REAL, DIMENSION(:),   INTENT(IN)    :: PTS_WALL   ! wall surface temperature
+REAL, DIMENSION(:),   INTENT(IN)    :: PTS_GARDEN ! green area surface temperature
 CHARACTER(LEN=*),     INTENT(IN)    :: HSNOW_ROOF ! snow roof scheme
 !                                                 ! 'NONE'
 !                                                 ! 'D95 '
@@ -237,18 +243,13 @@ REAL, DIMENSION(:), INTENT(IN)    :: PUREF    ! reference height of the first
                                               ! at first atmospheric level
 REAL,               INTENT(IN)    :: PTSTEP   ! time step
 REAL, DIMENSION(:), INTENT(IN)    :: PZ_LOWCAN  ! height of forcing
-REAL, DIMENSION(:), INTENT(IN)    :: PEMIS_ROAD ! road emissivity
-REAL, DIMENSION(:), INTENT(IN)    :: PSVF_ROAD  ! road sky view factor
-REAL, DIMENSION(:), INTENT(IN)    :: PEMIS_WALL ! wall emissivity
-REAL, DIMENSION(:), INTENT(IN)    :: PSVF_WALL  ! wall sky view factor
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PDN_ROOF          ! snow-covered roof frac.
 REAL, DIMENSION(:), INTENT(IN)    :: PABS_SW_SNOW_ROOF ! SW absorbed by roof snow
-REAL, DIMENSION(:), INTENT(OUT)   :: PABS_LW_SNOW_ROOF ! LW absorbed by roof snow
-REAL, DIMENSION(:), INTENT(IN)    :: PDF_ROAD          ! snow-free    road frac.
+REAL, DIMENSION(:), INTENT(OUT)   :: PABS_LW_SNOW_ROOF ! absorbed IR rad by snow on roof
 REAL, DIMENSION(:), INTENT(IN)    :: PDN_ROAD          ! snow-covered road frac.
 REAL, DIMENSION(:), INTENT(IN)    :: PABS_SW_SNOW_ROAD ! SW absorbed by road snow
-REAL, DIMENSION(:), INTENT(OUT)   :: PABS_LW_SNOW_ROAD ! LW absorbed by road snow
+REAL, DIMENSION(:), INTENT(OUT)   :: PABS_LW_SNOW_ROAD ! absorbed IR rad by snow on road
 !
 REAL, DIMENSION(:), INTENT(OUT)   :: PRNSNOW_ROOF ! net radiation over snow
 REAL, DIMENSION(:), INTENT(OUT)   :: PHSNOW_ROOF  ! sensible heat flux over snow
@@ -261,8 +262,13 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PLESNOW_ROAD ! latent heat flux over snow
 REAL, DIMENSION(:), INTENT(OUT)   :: PGSNOW_ROAD  ! flux under the snow
 REAL, DIMENSION(:), INTENT(OUT)   :: PMELT_ROAD   ! snow melt
 !
-REAL, DIMENSION(:), INTENT(OUT)   :: PLW_S_TO_N   ! coefficient for sky LW
-!                                                 ! contribution to snow on road
+REAL, DIMENSION(:), INTENT(IN)    :: PLW_W_TO_NR         ! LW contrib. wall       -> road(snow)
+REAL, DIMENSION(:), INTENT(IN)    :: PLW_R_TO_NR         ! LW contrib. road       -> road(snow)
+REAL, DIMENSION(:), INTENT(IN)    :: PLW_G_TO_NR         ! LW contrib. green      -> road(snow)
+REAL, DIMENSION(:), INTENT(IN)    :: PLW_NR_TO_NR        ! LW contrib. road(snow) -> road(snow)
+REAL, DIMENSION(:), INTENT(IN)    :: PLW_S_TO_NR         ! LW contrib. sky        -> road(snow)
+REAL, DIMENSION(:), INTENT(OUT)   :: PDQS_SNOW_ROOF ! Heat storage in snowpack on roofs
+REAL, DIMENSION(:), INTENT(OUT)   :: PDQS_SNOW_ROAD ! Heat storage in snowpack on roads
 !
 !*      0.2    declarations of local variables
 !
@@ -273,14 +279,6 @@ REAL, DIMENSION(SIZE(PTA)) :: ZLW1_ROOF   ! surface temperature
 REAL, DIMENSION(SIZE(PTA)) :: ZLW2_ROAD   ! to be multiplied by
 REAL, DIMENSION(SIZE(PTA)) :: ZLW2_ROOF   ! 4th power of
 !                                         ! surface temperature
-!
-REAL, DIMENSION(SIZE(PTA)) :: ZLW_R_TO_W
-REAL, DIMENSION(SIZE(PTA)) :: ZLW_W_TO_W
-REAL, DIMENSION(SIZE(PTA)) :: ZLW_S_TO_W
-REAL, DIMENSION(SIZE(PTA)) :: ZLW_N_TO_W
-REAL, DIMENSION(SIZE(PTA)) :: ZLW_R_TO_N
-REAL, DIMENSION(SIZE(PTA)) :: ZLW_W_TO_N
-REAL, DIMENSION(SIZE(PTA)) :: ZLW_N_TO_N
 
 REAL, DIMENSION(SIZE(PTA)) :: ZSR_ROOF    ! snow fall on roof snow (kg/s/m2 of snow)
 REAL, DIMENSION(SIZE(PTA)) :: ZSR_ROAD    ! snow fall on road snow (kg/s/m2 of snow)
@@ -292,11 +290,11 @@ LOGICAL :: GSNOW_ROOF, GSNOW_ROAD
 ! loop counters
 !
 INTEGER :: JL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('URBAN_SNOW_EVOL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_URBAN_SNOW_EVOL:URBAN_SNOW_EVOL',0,ZHOOK_HANDLE)
 PRNSNOW_ROOF(:)=0.
 PHSNOW_ROOF (:)=0.
 PLESNOW_ROOF(:)=0.
@@ -307,11 +305,8 @@ PHSNOW_ROAD (:)=0.
 PLESNOW_ROAD(:)=0.
 PGSNOW_ROAD (:)=0.
 PMELT_ROAD  (:)=0.
-!
-PABS_LW_SNOW_ROOF(:) = 0.
-PABS_LW_SNOW_ROAD(:) = 0.
-!
-PLW_S_TO_N(:) = 0.
+PABS_LW_SNOW_ROOF(:)=0.
+PABS_LW_SNOW_ROAD(:)=0.
 !
 !-------------------------------------------------------------------------------
 !
@@ -333,10 +328,6 @@ IF ( GSNOW_ROOF ) THEN
   ZLW1_ROOF(:) =   PESNOW_ROOF(:) * PLW_RAD(:)
   ZLW2_ROOF(:) = - PESNOW_ROOF(:) * XSTEFAN
 !
-!* LW absorbed by snow on roof
-!
-  PABS_LW_SNOW_ROOF(:) = ZLW1_ROOF(:)+ZLW2_ROOF(:)*PTSSNOW_ROOF(:)**4 
-!
 !* The global amount of snow on roofs is supposed located on a
 !  fraction of the roof surface. All computations are then
 !  done only for each m2 of snow, and not for each m2 of roof.
@@ -350,18 +341,20 @@ IF ( GSNOW_ROOF ) THEN
 !* call to snow mantel scheme
 !
   IF (HSNOW_ROOF=='1-L')  &
-  CALL SNOW_COVER_1LAYER(PTSTEP, XANSMIN, XANSMAX, XANS_TODRY*5.,             &
-                         XRHOSMIN, XRHOSMAX, 0.01, .TRUE.,                    &
-                         0., XWCRN*0.1,                                       &
-                         XZ0SN,XZ0HSN,                                        &
-                         PTSNOW_ROOF(:,1), PASNOW_ROOF,                       &
-                         PRSNOW_ROOF(:,1), PWSNOW_ROOF(:,1), PTSSNOW_ROOF,    &
-                         PESNOW_ROOF,                                         &
-                         PTS_ROOF, PABS_SW_SNOW_ROOF,                         &
-                         ZLW1_ROOF, ZLW2_ROOF,                                &
-                         PTA, PQA, PVMOD, PPS, PRHOA, ZSR_ROOF, PZREF, PUREF, &
-                         PRNSNOW_ROOF, PHSNOW_ROOF, PLESNOW_ROOF, PGSNOW_ROOF,&
-                         PMELT_ROOF                                           )
+  CALL SNOW_COVER_1LAYER(PTSTEP, XANSMIN_ROOF, XANSMAX_ROOF, XANS_TODRY_ROOF, &
+                          XRHOSMIN_ROOF, XRHOSMAX_ROOF, XANS_T_ROOF, .TRUE.,   &
+                          0., XWCRN_ROOF,                                      &
+                          XZ0SN,XZ0HSN,                                        &
+                          PTSNOW_ROOF(:,1), PASNOW_ROOF,                       &
+                          PRSNOW_ROOF(:,1), PWSNOW_ROOF(:,1), PTSSNOW_ROOF,    &
+                          PESNOW_ROOF,                                         &
+                          PTS_ROOF, PABS_SW_SNOW_ROOF,                         &
+                          ZLW1_ROOF, ZLW2_ROOF,                                &
+                          PTA, PQA, PVMOD, PPS, PRHOA, ZSR_ROOF, PZREF, PUREF, &
+                          PRNSNOW_ROOF, PHSNOW_ROOF, PLESNOW_ROOF, PGSNOW_ROOF,&
+                          PMELT_ROOF, PDQS_SNOW_ROOF, PABS_LW_SNOW_ROOF        ) 
+!
+
 !
 !* The global amount of snow on roofs is reported to total roof surface.
 !
@@ -376,25 +369,11 @@ END IF
 !
 IF ( GSNOW_ROAD ) THEN
 !
-!* call to urban_lw_coef by inverting the snow-free and snow-covered
-!  characteristics (emissivities, fractions, outputs)
-!
-  CALL URBAN_LW_COEF(PESNOW_ROAD, PSVF_ROAD, PEMIS_WALL, PSVF_WALL,       &
-                     PDF_ROAD, PDN_ROAD, PEMIS_ROAD,                      &
-                     ZLW_W_TO_W, ZLW_N_TO_W, ZLW_W_TO_N, ZLW_N_TO_N,      &
-                     ZLW_S_TO_W, PLW_S_TO_N, ZLW_R_TO_W, ZLW_R_TO_N       )
-!
-  ZLW1_ROAD(:) =  ZLW_W_TO_N(:) * PTS_WALL(:)**4 &
-                + ZLW_R_TO_N(:) * PTS_ROAD(:)**4 &
-                + PLW_S_TO_N(:) * PLW_RAD (:)
-  ZLW2_ROAD(:) =  ZLW_N_TO_N(:)
-!
-!* LW absorbed by snow on road
-!
-  PABS_LW_SNOW_ROAD(:) =  PLW_S_TO_N(:)*PLW_RAD     (:)             &
-                        + ZLW_N_TO_N(:)*PTSSNOW_ROAD(:)**4          &
-                        + ZLW_W_TO_N(:)*PTS_WALL    (:)**4          &
-                        + ZLW_R_TO_N(:)*PTS_ROAD    (:)**4
+  ZLW1_ROAD(:) =  PLW_W_TO_NR (:) * PTS_WALL  (:)**4 &
+                 + PLW_R_TO_NR (:) * PTS_ROAD  (:)**4 &
+                 + PLW_G_TO_NR (:) * PTS_GARDEN(:)**4 &
+                 + PLW_S_TO_NR (:) * PLW_RAD   (:) 
+  ZLW2_ROAD(:) =  PLW_NR_TO_NR(:)
 !
 !* The global amount of snow on roads is supposed located on a
 !  fraction of the road surface. All computations are then
@@ -410,18 +389,18 @@ IF ( GSNOW_ROAD ) THEN
 !* call to snow mantel scheme
 !
   IF (HSNOW_ROAD=='1-L')                                                      &
-  CALL SNOW_COVER_1LAYER(PTSTEP, 0.2, XANSMAX, XANS_TODRY*10.,                &
-                         XRHOSMIN, XRHOSMAX, 0.1, .FALSE.,                    &
-                         1., XWCRN*0.1,                                       &
-                         XZ0SN,XZ0HSN,                                        &
-                         PTSNOW_ROAD(:,1), PASNOW_ROAD,                       &
-                         PRSNOW_ROAD(:,1), PWSNOW_ROAD(:,1), PTSSNOW_ROAD,    &
-                         PESNOW_ROAD,                                         &
-                         PTS_ROAD, PABS_SW_SNOW_ROAD, ZLW1_ROAD, ZLW2_ROAD,   &
-                         PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN, PPS, PRHOA,         &
-                         ZSR_ROAD, PZ_LOWCAN, PZ_LOWCAN,                      &
-                         PRNSNOW_ROAD, PHSNOW_ROAD, PLESNOW_ROAD, PGSNOW_ROAD,&
-                         PMELT_ROAD                                           )
+   CALL SNOW_COVER_1LAYER(PTSTEP, XANSMIN_ROAD, XANSMAX_ROAD, XANS_TODRY_ROAD, &
+                          XRHOSMIN_ROAD, XRHOSMAX_ROAD, XANS_T_ROAD, .FALSE.,  &
+                          0., XWCRN_ROAD,                                      &
+                          XZ0SN,XZ0HSN,                                        &
+                          PTSNOW_ROAD(:,1), PASNOW_ROAD,                       &
+                          PRSNOW_ROAD(:,1), PWSNOW_ROAD(:,1), PTSSNOW_ROAD,    &
+                          PESNOW_ROAD,                                         &
+                          PTS_ROAD, PABS_SW_SNOW_ROAD, ZLW1_ROAD, ZLW2_ROAD,   &
+                          PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN, PPS, PRHOA,         &
+                          ZSR_ROAD, PZ_LOWCAN, PZ_LOWCAN,                      &
+                          PRNSNOW_ROAD, PHSNOW_ROAD, PLESNOW_ROAD, PGSNOW_ROAD,&
+                          PMELT_ROAD, PDQS_SNOW_ROAD ,PABS_LW_SNOW_ROAD        ) 
 !
 !* The global amount of snow on roads is reported to total road surface.
 !
@@ -430,9 +409,9 @@ IF ( GSNOW_ROAD ) THEN
   END DO
 !
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_URBAN_SNOW_EVOL:URBAN_SNOW_EVOL',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('URBAN_SNOW_EVOL',1,ZHOOK_HANDLE)
 END SUBROUTINE URBAN_SNOW_EVOL

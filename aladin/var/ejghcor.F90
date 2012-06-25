@@ -35,17 +35,13 @@ SUBROUTINE EJGHCOR(LDTOUQ,PSP3D,PSP2D,KSPSTA,KSPEND,KNVALUE)
 
 !     AUTHOR.
 !     -------
-
-!        S. ISSARA    *CNRM/GMAP/EXT*
+!      S. ISSARA    *CNRM/GMAP/EXT*
+!      ORIGINAL 97-05-09
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!        ORIGINAL 97-05-09
-!        Modified: 97-11-12 A. Horanyi   phasing with ARPEGE
-!        C. Fischer 99-11-04 Phase with CY21T2_r5 (remove lstabal)
-!        C. Fischer 01-03-16 fgscnm now a f90 structure
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      C. Fischer 01-03-16 fgscnm now a f90 structure
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

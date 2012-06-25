@@ -1,7 +1,5 @@
 !     ######spl
     MODULE MODI_DEALLOC_NATURE_n
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -20,8 +18,6 @@ END INTERFACE
 END MODULE MODI_DEALLOC_NATURE_n
 !     ###############################################################################
 SUBROUTINE DEALLOC_NATURE_n
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *DEALLOC_NATURE_n * - Deallocate all arrays
@@ -49,6 +45,9 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 USE MODD_SURF_ATM_n, ONLY : CNATURE
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -59,14 +58,15 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DEALLOC_NATURE_N',0,ZHOOK_HANDLE)
+
+IF (LHOOK) CALL DR_HOOK('MODI_DEALLOC_NATURE_N:DEALLOC_NATURE_N',0,ZHOOK_HANDLE)
 IF (CNATURE=='ISBA  ' .OR. CNATURE=='TSZ0  ') THEN
   CALL DEALLOC_ISBA_n
 ELSE IF (CNATURE=='FLUX  ') THEN
   CALL DEALLOC_IDEAL_FLUX
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_DEALLOC_NATURE_N:DEALLOC_NATURE_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DEALLOC_NATURE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DEALLOC_NATURE_n

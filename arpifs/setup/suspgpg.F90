@@ -31,20 +31,13 @@ SUBROUTINE SUSPGPG(PFPDAT,KPARAM)
 
 !     Author.
 !     -------
-!        Mats Hamrud *ECMWF*
+!      Mats Hamrud *ECMWF*
+!      Original : 94-06-13
 
 !     Modifications.
 !     --------------
-!        Original : 94-06-13
-!        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
-!        Modified : 95-12-22 M.Hamrud    Change of ZREEL layout
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of LRPOLE in YOMCT0.
-!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
-!          - removal of argument LLPOLE in 'CALL SPEREE'.
-!        Modified : 98-11-06 E.Holm      Ozone included
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jan 2010): remove useless variables.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

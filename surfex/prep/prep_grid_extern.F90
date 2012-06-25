@@ -1,7 +1,5 @@
 !     #################################
       MODULE MODI_PREP_GRID_EXTERN
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################
 INTERFACE
 SUBROUTINE PREP_GRID_EXTERN(HFILETYPE,KLUOUT,HGRIDTYPE,HINTERP_TYPE,KNI)
@@ -18,8 +16,6 @@ END INTERFACE
 END MODULE MODI_PREP_GRID_EXTERN
 !     ##########################################################################
       SUBROUTINE PREP_GRID_EXTERN(HFILETYPE,KLUOUT,HGRIDTYPE,HINTERP_TYPE,KNI)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  *PREP_GRID_EXTERN* - reads EXTERNALIZED Surface grid.
@@ -59,6 +55,9 @@ USE MODI_PREP_GRID_CONF_PROJ
 USE MODI_PREP_GRID_CARTESIAN
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !* 0.1. Declaration of arguments
@@ -74,14 +73,14 @@ INTEGER,           INTENT(OUT)   :: KNI          ! number of points
 !      ------------------------------
 !
 INTEGER :: IRESP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-----------------------------------------------------------------------
 !
 !*   1 Type of grid
 !      ------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_GRID_EXTERN',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_GRID_EXTERN:PREP_GRID_EXTERN',0,ZHOOK_HANDLE)
 CALL READ_SURF(HFILETYPE,'GRID_TYPE',HGRIDTYPE,IRESP)
 !
 !-----------------------------------------------------------------------
@@ -93,13 +92,15 @@ IF (HGRIDTYPE=='CONF PROJ  ') THEN
   CALL PREP_GRID_CONF_PROJ(HFILETYPE,HINTERP_TYPE,KNI)
 ELSE IF (HGRIDTYPE=='CARTESIAN  ') THEN
   CALL PREP_GRID_CARTESIAN(HFILETYPE,HINTERP_TYPE,KNI)
+ELSE IF (HGRIDTYPE=='CARTESIAN  ') THEN
+  CALL PREP_GRID_GAUSS(HFILETYPE,HINTERP_TYPE,KNI)
 ELSE
   WRITE(KLUOUT,*) 'GRIDTYPE "',HGRIDTYPE,'" NOT ACCEPTED AS INPUT FILE FOR FIELD PREPARATION'
   CALL ABOR1_SFX('GRIDTYPE NOT ACCEPTED AS INPUT FILE FOR FIELD PREPARATION, '//HGRIDTYPE)
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_GRID_EXTERN:PREP_GRID_EXTERN',1,ZHOOK_HANDLE)
 !
 !-----------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_GRID_EXTERN',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_GRID_EXTERN
 

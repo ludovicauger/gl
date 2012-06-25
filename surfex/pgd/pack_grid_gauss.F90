@@ -1,7 +1,5 @@
 !##############################################################
 SUBROUTINE PACK_GRID_GAUSS(KMASK_SIZE,KMASK,KGRID_PAR1,PGRID_PAR1,KGRID_PAR2,OPACK,PGRID_PAR2)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##############################################################
 !
 !!**** *PACK_GRID_GAUSS* packs the grid definition vector
@@ -32,6 +30,9 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 USE MODI_PACK_SAME_RANK
 USE MODE_GRIDTYPE_GAUSS
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -68,12 +69,12 @@ REAL, DIMENSION(:), ALLOCATABLE    :: ZMESH_SIZE2!
 INTEGER                            :: IL        ! total number of points
 
 REAL, DIMENSION(:), POINTER       :: ZGRID_PAR2 ! parameters of output grid
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
 !*    1.     Computes grid parameters
 !            ------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PACK_GRID_GAUSS',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_GAUSS(PGRID_PAR1,INLATI,KL=IL)
 !
@@ -85,7 +86,7 @@ ALLOCATE(ZLON1(IL))
 ALLOCATE(ZMESH_SIZE1(IL))
 !
 CALL GET_GRIDTYPE_GAUSS(PGRID_PAR1,INLATI,ZLAPO,ZLOPO,ZCODIL,INLOPA(:), &
-                        IL,ZLAT1,ZLON1,ZLAT_XY1,ZLON_XY1,ZMESH_SIZE1)
+                         IL,ZLAT1,ZLON1,ZLAT_XY1,ZLON_XY1,ZMESH_SIZE1) 
 !
 !----------------------------------------------------------------------------
 !
@@ -117,7 +118,7 @@ DEALLOCATE(ZMESH_SIZE1)
 !            ------------------------------
 !
 CALL PUT_GRIDTYPE_GAUSS(ZGRID_PAR2,INLATI,ZLAPO,ZLOPO,ZCODIL,INLOPA(:), &
-                        KMASK_SIZE,ZLAT2,ZLON2,ZLAT_XY2,ZLON_XY2,ZMESH_SIZE2)
+                         KMASK_SIZE,ZLAT2,ZLON2,ZLAT_XY2,ZLON_XY2,ZMESH_SIZE2) 
 !
 DEALLOCATE(ZLAT_XY2)
 DEALLOCATE(ZLON_XY2)
@@ -134,7 +135,7 @@ END IF
 !
 DEALLOCATE(ZGRID_PAR2)
 DEALLOCATE(INLOPA)
+IF (LHOOK) CALL DR_HOOK('PACK_GRID_GAUSS',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PACK_GRID_GAUSS',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_GRID_GAUSS

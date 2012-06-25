@@ -50,21 +50,16 @@ SUBROUTINE SUVFPOS(CDCONF,KGT1,KAUX,KSPD,KSPB,KVDDIR,KSCDIR,KGT0,KGP,&
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!    R. El Khatib : 98-04-06  Tunable spectral packing + cleanups
-!    D.Dent       : 99-05-06  support for log surface pressure    
-!    R. El Khatib : 00-07-31  pointers for horizontally interpolated model fields moved from SUAFPDS
-!    R. El Khatib : 00-08-18 derived type
-!    D. Dent      : 00-04-12  support for computation of Montgomery geopotential
-!    R. El Khatib : 01-04-05 cleaning on YOMVPOS
-!    R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 01-04-05 cleaning on YOMVPOS
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

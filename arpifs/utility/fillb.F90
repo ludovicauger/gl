@@ -28,9 +28,8 @@ SUBROUTINE FILLB(KWRDS,PIN,PBUF,KBLEN,KSTA,KPACK,KEXPB)
 !     -------
 !        See documentation
 
-!     Externals.  PACK21 - packs data packed 2 to 1 (Cray routine)
-!     ----------  PACK31 - packs data packed 3 to 1 (Cray routine)
-!                 PACK41 - packs data packed 4 to 1 (Cray routine)
+!     Externals.
+!     ----------
 
 !     Reference.
 !     ----------
@@ -38,13 +37,13 @@ SUBROUTINE FILLB(KWRDS,PIN,PBUF,KBLEN,KSTA,KPACK,KEXPB)
 
 !     Author.
 !     -------
-!        Mats Hamrud  *ECMWF*
+!      Mats Hamrud  *ECMWF*
+!      Original : 93-01-01
 
 !     Modifications.
 !     --------------
-!        Original : 93-01-01
-!        Modification : 93-06-01 M.Hamrud (comments added)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modification : 93-06-01 M.Hamrud (comments added)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -59,18 +58,18 @@ INTEGER(KIND=JPIM)               :: KBLEN ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPACK 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEXPB 
-! === END OF INTERFACE BLOCK ===
 
 INTEGER(KIND=JPIM) :: J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('FILLB',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    PACK DATA.
 !              ----------
 
 !*       1.1   NO PACKING (PACKING FACTOR 1)
-IF (LHOOK) CALL DR_HOOK('FILLB',0,ZHOOK_HANDLE)
 IF(KPACK == 1) THEN
   DO J=1,KWRDS
     PBUF(KSTA+J-1)=PIN(J)

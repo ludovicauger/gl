@@ -14,7 +14,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !**   Interface.
 !     ----------
-!        *CALL* *SCAN2HAD(CDCONF)
+!        *CALL* *SCAN2HAD(...)
 
 !        Explicit arguments :  CDCONF - configuration of work (see doc.)
 !        --------------------
@@ -34,23 +34,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !     Author.
 !     -------
-!        Mats Hamrud  *ECMWF*
+!      Mats Hamrud  *ECMWF*
+!      Original : 93-03-01
 
 !     Modifications.
 !     --------------
-!        Original : 93-03-01
-!        D. Giard : 93-05-24 CDCONF(8)='T'
-!        Modified : 93-01-18 M.Hamrud (use only one Fourier file)
-!        Modified : 95-10-30 M.Hamrud (Change CDCONF def.)
-!        Modified : 96-02-20 L.Isaksen (Message Passing option added)
-!        Modified : 97-10-02 D.Dent    (SECOND replaced by USER_CLOCK)
-!        Modified : 98-10-22 C.Temperton (adjoint of semi-Lagrangian)
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
-!        Modified : 99-03-15 C.Temperton (adjoint of s-L, LMESSP=.T.)
-!        Modified : 99-11-22 C.Temperton (adjoint of s-L, bugfix)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

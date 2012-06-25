@@ -1,15 +1,13 @@
 !     ###############################################################################
 SUBROUTINE COUPLING_FLAKE_n(HPROGRAM, HCOUPLING,                                         &
-               PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PAZIM,    &
-               PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
-               PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
-               PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-               PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
-               PPEW_A_COEF, PPEW_B_COEF,                                                   &
-               PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
-               HTEST                                                                       )
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PAZIM,    &
+                PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
+                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
+                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+                PPEW_A_COEF, PPEW_B_COEF,                                                   &
+                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+                HTEST                                                                       ) 
 !     ###############################################################################
 
 !
@@ -32,52 +30,55 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
+!!      V. Masson   05/2009 Implicitation of momentum fluxes
+!!      B. Decharme 01/2010 Add XTT in water_flux
 !!------------------------------------------------------------------
 !
 !
-USE MODD_CSTS,       ONLY : XRD, XCPD, XP00, XLVTT, XKARMAN
+USE MODD_CSTS,       ONLY : XRD, XCPD, XP00, XLVTT, XKARMAN, XTT
 ! USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
-USE MODD_FLAKE_n,  ONLY : TTIME         , & 
+USE MODD_FLAKE_n,  ONLY : TTIME         ,  &
                           ! Flake parameters
-                          XEMIS         , & ! 
-                          XWATER_DEPTH  , & ! Lake depth (m)
-                          XWATER_FETCH  , & ! Lake fetch (m)
-                          XT_BS         , & ! Temperature at the outer edge of the thermally
+                           XEMIS         ,  &! 
+                           XWATER_DEPTH  ,  &! Lake depth (m)
+                           XWATER_FETCH  ,  &! Lake fetch (m)
+                           XT_BS         ,  &! Temperature at the outer edge of the thermally
                                             !       active layer of the bottom sediments [K]
-                          XDEPTH_BS     , & ! Depth of the thermally active layer of the 
+                           XDEPTH_BS     ,  &! Depth of the thermally active layer of the 
                                             !       bottom sediments [m]
-                          XCOR          , & ! The Coriolis parameter [s^{-1}]
-                          XALB_WATER    , & ! Water surface albedo
-                          XALB_ICE      , & ! Ice surface albedo
-                          XALB_SNOW     , & ! Snow surface albedo
-                          XEXTCOEF_WATER, & ! Extinction coefficient for the water [m^{-1}]
-                          XEXTCOEF_ICE  , & ! Extinction coefficient for the ice [m^{-1}]
-                          XEXTCOEF_SNOW , & ! Extinction coefficient for the snow [m^{-1}] 
+                           XCOR          ,  &! The Coriolis parameter [s^{-1}]
+                           XALB_WATER    ,  &! Water surface albedo
+                           XALB_ICE      ,  &! Ice surface albedo
+                           XALB_SNOW     ,  &! Snow surface albedo
+                           XEXTCOEF_WATER,  &! Extinction coefficient for the water [m^{-1}]
+                           XEXTCOEF_ICE  ,  &! Extinction coefficient for the ice [m^{-1}]
+                           XEXTCOEF_SNOW ,  &! Extinction coefficient for the snow [m^{-1}] 
                           ! FLake variables
-                          XT_SNOW       , & ! Temperature at the air-snow interface [K]    
-                          XT_ICE        , & ! Temperature at the snow-ice or air-ice 
+                           XT_SNOW       ,  &! Temperature at the air-snow interface [K]    
+                           XT_ICE        ,  &! Temperature at the snow-ice or air-ice 
                                             !         interface [K]
-                          XT_MNW        , & ! Mean temperature of the water column [K]
-                          XT_WML        , & ! Mixed-layer temperature [K]
-                          XT_BOT        , & ! Temperature at the water-bottom sediment 
+                           XT_MNW        ,  &! Mean temperature of the water column [K]
+                           XT_WML        ,  &! Mixed-layer temperature [K]
+                           XT_BOT        ,  &! Temperature at the water-bottom sediment 
                                             !         interface [K]
-                          XT_B1         , & ! Temperature at the bottom of the upper layer 
+                           XT_B1         ,  &! Temperature at the bottom of the upper layer 
                                             !         of the sediments [K]
-                          XCT           , & ! Shape factor (thermocline)
-                          XH_SNOW       , & ! Snow thickness [m]
-                          XH_ICE        , & ! Ice thickness [m]
-                          XH_ML         , & ! Thickness of the mixed-layer [m]
-                          XH_B1         , & ! Thickness of the upper layer of bottom sediments [m]                                   
-                          XTS           , & ! surface temperature  (K)                            
-                          XZ0           , &
-                          LSEDIMENTS    , & ! Switch, .TRUE. -> use the bottom-sediment scheme 
-                          LWATFLX           ! Switch, .TRUE. -> compute the surface fluxes with water_flux
+                           XCT           ,  &! Shape factor (thermocline)
+                           XH_SNOW       ,  &! Snow thickness [m]
+                           XH_ICE        ,  &! Ice thickness [m]
+                           XH_ML         ,  &! Thickness of the mixed-layer [m]
+                           XH_B1         ,  &! Thickness of the upper layer of bottom sediments [m]                                   
+                           XTS           ,  &! surface temperature  (K)                            
+                           XZ0           , &
+                           XUSTAR        ,  &! air friction velocity (m/s)
+                           LSEDIMENTS    ,  &! Switch, .TRUE. -> use the bottom-sediment scheme 
+                           LWATFLX           ! Switch, .TRUE. -> compute the surface fluxes with water_flux 
 !                          
 !salgado - keep the same ch_ routines and modules used in watflux_n
 USE MODD_CH_WATFLUX_n, ONLY : CSV, CCH_DRY_DEP, XDEP, NBEQ, NSV_CHSBEG, NSV_CHSEND,&
-                              NSV_DSTBEG, NSV_DSTEND, NAEREQ, NDSTEQ, NSLTEQ, &
-                              NSV_AERBEG, NSV_AEREND, NSV_SLTBEG, NSV_SLTEND
+                               NSV_DSTBEG, NSV_DSTEND, NAEREQ, NDSTEQ, NSLTEQ, &
+                               NSV_AERBEG, NSV_AEREND, NSV_SLTBEG, NSV_SLTEND 
 !
 ! 
 USE MODI_WATER_FLUX
@@ -101,6 +102,9 @@ USE MODE_THERMOS
 
 ! 
 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -197,10 +201,10 @@ REAL, DIMENSION(SIZE(PTA))  :: ZQSAT  ! humidity at saturation
 REAL, DIMENSION(SIZE(PTA))  :: ZTSTEP ! time-step
 
 INTEGER                     :: ILUOUT ! output logical unit
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 ! Preliminaries:
 !-------------------------------------------------------------------------------------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('COUPLING_FLAKE_N',0,ZHOOK_HANDLE)
 IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('COUPLING_FLAKEN: FATAL ERROR DURING ARGUMENT TRANSFER')
@@ -242,15 +246,18 @@ PSFV = 0.
 ZSFM = 0.
 IF (LWATFLX) then ! Call water_flux to compute fluxes over water
     CALL WATER_FLUX(XZ0,                                        &
-                PTA, ZEXNA, PRHOA, XTS, ZEXNS, PQA,PRAIN, PSNOW,&
-                ZWIND, PZREF, PUREF,                            &
-                PPS, ZQSAT,                                     &
-                PSFTH, PSFTQ, ZUSTAR,                           &
-                ZCD, ZCDN, ZCH, ZRI, ZRESA_WATER, ZZ0H          )
+                 PTA, ZEXNA, PRHOA, XTS, ZEXNS, PQA,PRAIN, PSNOW,&
+                 XTT, ZWIND, PZREF, PUREF,                       &
+                 PPS, ZQSAT,                                     &
+                 PSFTH, PSFTQ, ZUSTAR,                           &
+                 ZCD, ZCDN, ZCH, ZRI, ZRESA_WATER, ZZ0H          ) 
     WHERE (ZWIND(:)>0.)
+!      ZSFM(:) = - PRHOA(:) * ZUSTAR(:)**2 
+      ZUSTAR(:) = SQRT(  (ZCD(:)*ZWIND(:)*PPEW_B_COEF(:))/                &
+                         (1.0-PRHOA(:)*ZCD(:)*ZWIND(:)*PPEW_A_COEF(:))     ) 
       ZSFM(:) = - PRHOA(:) * ZUSTAR(:)**2 
-      PSFU(:) = - PRHOA(:) * ZUSTAR(:)**2 * PU(:) / ZWIND(:)
-      PSFV(:) = - PRHOA(:) * ZUSTAR(:)**2 * PV(:) / ZWIND(:)
+      PSFU(:) = ZSFM(:) * PU(:) / ZWIND(:)
+      PSFV(:) = ZSFM(:) * PV(:) / ZWIND(:)
     END WHERE
   ! PSFTQ become temporarly the flux of heat flux (W/m2)
     PSFTQ = PSFTQ * XLVTT
@@ -266,20 +273,20 @@ ENDIF
 !
 CALL FLAKE_INTERFACE( KI, &
 ! Atmospheric forcing:
-                     PSNOW, ZSW, PLW, PUREF, PZREF, ZWIND, PTA, ZQA, PPS, &
+                      PSNOW, ZSW, PLW, PUREF, PZREF, ZWIND, PTA, ZQA, PPS, &
 ! Constant parameters
-                     XWATER_DEPTH, XWATER_FETCH, XDEPTH_BS, XT_BS, XCOR,  &
-                     ZTSTEP,                                              &
+                      XWATER_DEPTH, XWATER_FETCH, XDEPTH_BS, XT_BS, XCOR,  &
+                      ZTSTEP,                                              &
 ! Parameters that may change (constants for the moment)
-                     XALB_WATER, XALB_ICE, XALB_SNOW, XEXTCOEF_WATER,     &
-                     XEXTCOEF_ICE, XEXTCOEF_SNOW,                         &
+                      XALB_WATER, XALB_ICE, XALB_SNOW, XEXTCOEF_WATER,     &
+                      XEXTCOEF_ICE, XEXTCOEF_SNOW,                         &
 ! Flake variables
-                     XT_SNOW, XT_ICE, XT_MNW, XT_WML, XT_BOT, XT_B1, XCT, &
-                     XH_SNOW, XH_ICE, XH_ML, XH_B1, XTS,                  &
+                      XT_SNOW, XT_ICE, XT_MNW, XT_WML, XT_BOT, XT_B1, XCT, &
+                      XH_SNOW, XH_ICE, XH_ML, XH_B1, XTS,                  &
 ! Surface heat and momentum fluxes
-                     PSFTH, PSFTQ, ZSFM, XZ0, ZZ0H, ZRI,                  &
+                      PSFTH, PSFTQ, ZSFM, XZ0, ZZ0H, ZRI, XUSTAR,          &
 ! Flags              
-                     LSEDIMENTS, LWATFLX                                  ) 
+                      LSEDIMENTS, LWATFLX, PPEW_A_COEF, PPEW_B_COEF, PRHOA )  
 !
 !-------------------------------------------------------------------------------------
 ! Outputs:
@@ -289,8 +296,8 @@ CALL FLAKE_INTERFACE( KI, &
 !
 IF (.NOT. LWATFLX) THEN
   WHERE (ZWIND(:)>0.)
-    PSFU(:) = - ZSFM(:) * PU(:) / ZWIND(:)
-    PSFV(:) = - ZSFM(:) * PV(:) / ZWIND(:)
+    PSFU(:) = ZSFM(:) * PU(:) / ZWIND(:)
+    PSFV(:) = ZSFM(:) * PV(:) / ZWIND(:)
   END WHERE
   !
   ! 
@@ -302,7 +309,7 @@ IF (.NOT. LWATFLX) THEN
   ZRESA_WATER=2.E4
   WHERE (PSFTH/=0.)
   ZRESA_WATER (:) = XCPD * PRHOA(:) * (XTS(:) - PTA(:) * ZEXNS(:)/ZEXNA(:)) &
-                   / (PSFTH(:) * ZEXNS(:))
+                    / (PSFTH(:) * ZEXNS(:)) 
   END WHERE
   !                               
 ENDIF
@@ -333,16 +340,16 @@ PTRAD  = XTS
 IF (NBEQ>0) THEN
   IF (CCH_DRY_DEP == "WES89") THEN
     CALL CH_DEP_WATER  (ZRESA_WATER, ZUSTAR, PTA, PTRAD,      &
-                        PSV(:,NSV_CHSBEG:NSV_CHSEND),       &
-                        CSV(NSV_CHSBEG:NSV_CHSEND),         &
-                        XDEP(:,1:NBEQ) )
+                         PSV(:,NSV_CHSBEG:NSV_CHSEND),       &
+                         CSV(NSV_CHSBEG:NSV_CHSEND),         &
+                         XDEP(:,1:NBEQ) ) 
 
    PSFTS(:,NSV_CHSBEG:NSV_CHSEND) = - PSV(:,NSV_CHSBEG:NSV_CHSEND)  &
-                                             * XDEP(:,1:NBEQ)
+                                              * XDEP(:,1:NBEQ) 
      IF (NAEREQ > 0 ) THEN
         CALL CH_AER_DEP(PSV(:,NSV_AERBEG:NSV_AEREND),&
-                        PSFTS(:,NSV_AERBEG:NSV_AEREND),&
-                        ZUSTAR,ZRESA_WATER,PTA,PRHOA)   
+                         PSFTS(:,NSV_AERBEG:NSV_AEREND),&
+                         ZUSTAR,ZRESA_WATER,PTA,PRHOA)    
       END IF
 
   ELSE
@@ -353,27 +360,27 @@ ENDIF
 
 IF (NDSTEQ>0) THEN
      CALL DST_DEP(PSV(:,NSV_DSTBEG:NSV_DSTEND),&
-                  PSFTS(:,NSV_DSTBEG:NSV_DSTEND),&
-                  ZUSTAR,ZRESA_WATER,PTA,PRHOA)   
+                   PSFTS(:,NSV_DSTBEG:NSV_DSTEND),&
+                   ZUSTAR,ZRESA_WATER,PTA,PRHOA)    
      CALL MASSFLUX2MOMENTFLUX(          &
-          PSFTS(:,NSV_DSTBEG:NSV_DSTEND)& !I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
-          ,PRHOA                        & !I [kg/m3] air density
-          ,XEMISRADIUS                  & !I [um] emitted radius for the modes (max 3)
-          ,XEMISSIG                     & !I [-] emitted sigma for the different modes (max 3)
-          )
+           PSFTS(:,NSV_DSTBEG:NSV_DSTEND), &!I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
+           PRHOA,                         &!I [kg/m3] air density
+           XEMISRADIUS,                   &!I [um] emitted radius for the modes (max 3)
+           XEMISSIG                      &!I [-] emitted sigma for the different modes (max 3)
+           ) 
 ENDIF
 
 
 IF (NSLTEQ>0) THEN
      CALL SLT_DEP(PSV(:,NSV_SLTBEG:NSV_SLTEND),&
-                  PSFTS(:,NSV_SLTBEG:NSV_SLTEND),&
-                  ZUSTAR,ZRESA_WATER,PTA,PRHOA)   
+                   PSFTS(:,NSV_SLTBEG:NSV_SLTEND),&
+                   ZUSTAR,ZRESA_WATER,PTA,PRHOA)    
      CALL MASSFLUX2MOMENTFLUX_SLT(      &
-          PSFTS(:,NSV_SLTBEG:NSV_SLTEND)& !I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
-          ,PRHOA                        & !I [kg/m3] air density
-          ,XEMISRADIUS_SLT               & !I [um] emitted radius for the modes (max 3)
-          ,XEMISSIG_SLT                  & !I [-] emitted sigma for the different modes (max 3)
-          )
+           PSFTS(:,NSV_SLTBEG:NSV_SLTEND), &!I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
+           PRHOA,                         &!I [kg/m3] air density
+           XEMISRADIUS_SLT,                &!I [um] emitted radius for the modes (max 3)
+           XEMISSIG_SLT                   &!I [-] emitted sigma for the different modes (max 3)
+           ) 
 
 ENDIF
 
@@ -397,18 +404,18 @@ IF (.NOT.LWATFLX) THEN  !compute some variables not present in FLake code
 ENDIF
 !
 CALL DIAG_INLINE_FLAKE_n(PTA, XTS, ZQA, PPA, PPS, PRHOA, PU, PV, PZREF, PUREF,  &
-                           ZCD, ZCDN, ZCH, ZRI, ZHU,                           &
-                           XZ0, ZZ0H, &
-                           ZQSAT,            &
-                           PSFTH, PSFTQ, PSFU, PSFV,                              &
-                           PDIR_SW, PSCA_SW, PLW,                                 &
-                           PDIR_ALB, PSCA_ALB, PEMIS, PTRAD                       )
+                            ZCD, ZCDN, ZCH, ZRI, ZHU,                           &
+                            XZ0, ZZ0H, &
+                            ZQSAT,            &
+                            PSFTH, PSFTQ, PSFU, PSFV,                              &
+                            PDIR_SW, PSCA_SW, PLW,                                 &
+                            PDIR_ALB, PSCA_ALB, PEMIS, PTRAD                       ) 
 !
 !-------------------------------------------------------------------------------------
 !
 CALL DIAG_MISC_FLAKE_n(XT_WML,XT_BOT,XH_ML,XCT,XWATER_DEPTH)
+IF (LHOOK) CALL DR_HOOK('COUPLING_FLAKE_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('COUPLING_FLAKE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLING_FLAKE_n

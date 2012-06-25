@@ -43,24 +43,13 @@ USE YOMVAR   , ONLY : LJCDFI
 
 !     Author :        G. Radnoti    *GMAP/MICECO*
 !     ------
+!      Original : 92-12-24
 
 !     Modifications :
 !     -------------
-!        Original : 92-12-24
-!        D. Giard : 93-07-28 NSTDFI,NSTDFICL checked in SUDFI now
-!                            RTDFI instead of TSTEP
-!        D. Giard : 93-08-26 call to SIMPFIL ; second-order recursive filters
-!        D. Giard : 93-10-26 higher order recursive filters
-!        D. Giard : 95-02-20 adiabatic timestep and weights
-!        D. Giard : 95-04-10 doctor form for OPTFIL
-!        D. Giard : 96-01-18 Dolph-Chebyshev filters (DOLFIL)
-!                            SIMPFIL-> SMPFIL; call to OPTFIL changed
-!                            filter type now defined by NTPDFI
-!                            no more filtering of boundary fields
-!        P.Gauthier:99-10-07 Dolph-Chebyshev window added (NTPDFI = 5) 
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        P. Termonia : 08-Dec-2008 modifs for SSDFI
-!        K. Yessad (Aug 2009): remove filters other than DOLFIL
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P. Termonia : 08-Dec-2008 modifs for SSDFI
+!      K. Yessad (Aug 2009): remove filters other than DOLFIL
 !----------------------------------------------------------------------
 
 IMPLICIT NONE

@@ -38,141 +38,17 @@ SUBROUTINE SUDYN(KULOUT)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 ! Modifications
 ! -------------
-!   Original : 87-10-15
-!   CLIVE TEMPERTON: 90-01-30 : ORDER OF VERTICAL MODES REVERSED
-!   BILL HECKLEY   : 90-06-06 : FIX SIGNS OF VERTICAL MODES
-!   MICHEL DEQUE   : 91-03-31 : HORIZONTAL DIFFUSION
-!   PASCAL MARQUET : 91-07-07 : REFGEO and REFHEI
-!   DOMINIQUE GIARD: 92-01-09 : NEW SCALING OF VERTICAL MODES
-!   GABOR RADNOTI  : 92-12-24 : MOVE HOR. DIFF. TO SEPARATE ROUTINE
-!   K. YESSAD      : DEC 1992 : adding decentering factor VESL
-!                    and logical LVADL for semi-lag scheme.
-!   K. YESSAD      : MAR 1993 : adding logical LVADRES.
-!   K. YESSAD      : 08/03/93 : adding HDCRDIV,HDCRVOR,HDCRHV,HDCRSV,
-!                    NEXPDHC,FRANDHC (additional horizontal diffusion
-!                    in not stretched sphere) and call to SUHDG.
-!   R. EL Khatib   : 93-04-02 Set-up defaults controled by LECMWF
-!   R. El Khatib   : 93-05-06 Set-up through command line
-!   R. El Khatib   : 93-05-10 Spectral brake"
-!   C. TEMPERTON   : 93-11-01 : NORMV, VNORM for ECMWF
-!   Modified 93-12-14 by K. YESSAD: interpolations at medium point for
-!                                 semi-lagrangian temperature equation.
-!   C. TEMPERTON   : 93-12-20 : interpolation at mid-point for
-!                                 semi-Lagrangian moisture equation
-!   M. Hortal   : 94-03-23 : interpolation at mid-point for
-!                                 semi-Lagrangian momentum equations
-!   Modified by K. YESSAD    : OCTOBER 1993. Semi-implicit scheme with
-!                              not reduced divergence.
-!   Modified by K. YESSAD and R. EL KHATIB: 18/02/1994:
-!                    Harmonisation of enhanced diffusions (LFREIN).
-!   K. YESSAD: 18/02/1994. Improvement of format prints.
-!              Change definition of constants HDIR(...), HDCR(...),
-!               now times.
-!   K. YESSAD: APRIL 1994. Unified horizontal diffusion
-!                          + some cleaning in default values.
-!   J.L. Ricard: 7/06/94. Allocation of the array FTHSOR (Physical fields
-!                         for animation)
-!   M.Tolstykh: 31/08/94: Modified decentering in semi-Lag. scheme.
-!   C. Temperton   : 95-02-06 : Two-time-level scheme
-!   K. YESSAD (JAN 1995):
-!       - Call to SUCUD to initialise weights RCUDWL and RCUDWM for
-!         optimised computation of CUD-5 derivatives.
-!       - Default value of LVADL set to .T. at METEO-FRANCE.
-!       - Split constant part of decentering factor into
-!         VESLA for explicit terms and VESL for semi-implicit terms
-!         in semi-lagrangian scheme.
-!       - Add prints (value of NVINTSL, NITMP, SIQR, NDLNPR).
-!   R. BUBNOVA (JAN 1995):
-!       - Add integer NSLTOR.
-!   K. YESSAD (MARCH 1995):
-!       - Optimisation of semi-implicit scheme if variable decentering.
-!       - Use new array NSE0 (YOMLAP) to store coefficients in
-!         spectral matricial operators (GMR, SCGMAP, SCVESL,
-!         Helmholtz and horizontal diffusion LU decompositions).
-!   K. YESSAD (OCTOBER 1995):
-!       - Add switches for accurate 2TL SL scheme, second-order
-!         decentering for 2TL SL scheme, Tanguay-Ritchie modification
-!         for SL scheme.
-!       - Rewriting according to F90 norms.
-!   C. Temperton   : 95-10-13 : New SITR, SIPR for two-time-level scheme
-!               and new treatment of orography in continuity equation
-!   K. YESSAD (NOV 1995):
-!       - Removal of HDC horizontal diffusion scheme.
-!       - NEXPDH changed into REXPDH.
-!   C. Temperton : 96-03-07 : Removal of time-filtering
-!         in two-time-level scheme
-!   C. Temperton : 96-04-16 : "Alternative (2nd-order) averaging"
-!         and refinement of Coriolis term, both in two-time-level scheme
-!   K. YESSAD (MARCH 1996):
-!       - New switch LCORAN.
-!   Modified by K. YESSAD (AUGUST 1996):
-!       - Hermite cubic vertical interpolations for passive scalars.
-!         Not yet coded for plane geometry.
-!         Not yet coded for CUD-5 scheme.
-!       - New variables VETAON and VETAOX to bound vertical position
-!         of the origin point. Equivalent of what existed in the
-!         cycle 15 is VETAON=VETAOX=1.
-!       - Change for some default values (SL and HDIF schemes).
-!       - Removal of variable uncentering.
-!   M. TOLSTYKH (OCT 1996): Fourier space horizontal diffusion
-!   C. Temperton : 96-10-23 : Default timesteps for 2TL scheme
-!                             - also default values for T159, T319
-!   B.Edgington : 97-06-05 : Include control of mass correction
-!   C. Temperton : 97-05-14 : NVLAG=3 and NWLAG=3 for SWE model
-!   D. Giard : 97-04_23 : call to SUSTA even if NFLEVG=1 (conf. 923)
-!   C. Temperton : 98-01-19 : 2TL SL scheme for SWE model
-!   C. Temperton : 98-03-04 : default values of NITMP; prevent use of
-!                             LIMPF with stretched or rotated grid
-!   J.Boutahar & R.Elkhatib :97-06-16: NH FULL-POS
-!   K. YESSAD (98-05-07): use of L2TLFF also for non lagged physics,
-!    NSTTYP=2, 3TLSLI scheme.
-!   J. Boutahar : 98-06-15 : LJBENER to FALSE in case LELAM
-!   K. YESSAD (98-08-05): cleanings.
-!       - Removal of NODEC, L2TLAT, L2TLAW.
-!       - Redefinition of NVLAG for 2D model:
-!         NVLAG<0: Lagrangian formulation of continuity eqn.
-!         NVLAG>0: Conventional formulation of continuity eqn.
-!       - Redefinition of NWLAG for 2D model for consistency with 3D:
-!         NWLAG=1 becomes NWLAG=2.
-!       - Cleaning in some tests.
-!       - Add LCUTRA in YOMDYN and NAMDYN.
-!       - Removal of VESLA.
-!       - LEVGO set to F by default for EUL model (if LECMWF=F).
-!   K. YESSAD (98-12-04): new option 'lradvtoro'.
-!   L. Gerard   : 98-12-07 : RPRESCR (Lvl from which horiz diff >)
-!   K. YESSAD (98-12-18): LELTRA also for:
-!       - 3D model (LSETTLS = T or F for RHS equations).
-!       - 2D model with LSETTLS = T for RHS equations.
-!   C. Temperton : 99-01-05 : NVLAG=2 for SWE model
-!   R. El Khatib : 99-03-30 : NRUBC
-!    + additional correction of K. YESSAD: BETADT has to be reset to 1
-!      for SL2TL even if a value different from 1 is specified
-!      in the namelist.
-!   Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
-!   R. El Khatib : 99-05-21 default value of BETADT = 1. always. 
-!   P. Gauthier  : 99-07-xx additional controls for Jc-dfi
-!   C. Temperton : 99-08-16 : Removed redundant NVINTSL,RKROMA,LVADL;
-!       check value of NQLAG only if LVENIN is true
-!   C. Temperton : 99-08-27 : Allow LIMPF even if NCONF /= 1 !
-!   C. Temperton : 99-09-08 : QM defaults true only for NCONF=1
-!   C. Temperton : 00-03-24 : NITMP=2 for S/L TL/AD applications
-!   C. Temperton : 00-04-11 : Bugfix for ECMWF only: definition of
-!       VETAON and VETAOX to be independent of the existence of
-!       passive scalars.
-!   K. YESSAD : 99-11-17: VMAXTORO expression for ALADIN.
-!   M. SZCZECH : 00-04-18: new variables for thermodynamic ozon.
-!   D. Giard : 00-07-10 : control of NSITER
-!   K. YESSAD:  00-08-07: relaxation of thin layer hypothesis.
 !   M. Hortal:  01-11-08: set horizontal diffusion parameters
 !   P. Smolikova : 01-03-30: options NPDVAR,NVDVAR for variables in NH.
 !   J. PADILLA BARBOSA: 01-03-12: Subroutine SUDFHD
-!   J. Masek : 25-05-2002: (NPDVAR, NVDVAR) other than (0, 0) enabled
 !   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !   R. El Khatib : 01-08-07 Pruning options
+!   J. Masek : 25-05-2002: (NPDVAR, NVDVAR) other than (0, 0) enabled
 !   K. YESSAD: 02-03-12 Thin layer hyp relaxation for L2TLFF=T.
 !   J. Vivoda:    03-2002: PC schemes for NH dynamics
 !   P. Smolikova 02-09-30: variable d4 in NH (NVDVAR=4)
@@ -201,9 +77,8 @@ SUBROUTINE SUDYN(KULOUT)
 !    - Bound the increase of hor diffusion in the upper stratosphere.
 !    - LPC_XIDT now in YOMDYN/SUDYN, computed from XIDT.
 !    - LSLHD with monotonic interpolations.
-!       R. El Khatib : 04-09-30 : No SL features for YCPF/YSPF (diagnostic
-!          fields !)
-!        M.Hortal      01-Dec-2003 LSVTSM: Stratospheric vertical velocity smoothed
+!   R. El Khatib : 04-09-30 : No SL features for YCPF/YSPF (diagnostic fields !)
+!   M.Hortal      01-Dec-2003 LSVTSM: Stratospheric vertical velocity smoothed
 !   March 2005 A. Untch : Aerosols in GFL 
 !   April 2005 J. Flemming : Aerosols replaced with GRG in GFL
 !   Y. SEITY : 04-11-16 Add new GFL for AROME (SRC)
@@ -243,6 +118,8 @@ SUBROUTINE SUDYN(KULOUT)
 !   F. Vana  16-Oct-2009: option NSPLTHOI + new SLHD triggering by D2
 !   K. Yessad (Nov 2009): prune lpc_old.
 !   I. Santos, I. Martinez (Mar 2010): Variable map factor for RTM.
+!   K. Yessad (Jan 2011): introduce INTDYN_MOD structures; add RPRES_SVTSM.
+!   F. Vana  22-Feb-2011: 3D turbulence, (MF) physical tendencies diff, N[X]LAG=4
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -261,7 +138,8 @@ USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LNHDYN   ,&
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYNA  , ONLY : LSLHD    ,LSLHD_STATIC,LGWADV   ,LSLHD_W  ,&
  & LSLHD_SVD,LNH_PDVD ,LNH_GEOGW,LRWSDLW  ,LRWSDLR  ,NPDVAR   ,&
- & SLHDKMIN ,SLHDKMAX ,LSLHDQUAD
+ & SLHDKMIN ,SLHDKMAX ,LSLHDQUAD,LSLHD_OLD,SLHDEPSH ,L3DTURB, &
+ & LSLHD_T
 USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIVP     ,SITRUB   ,SIPRUB   ,&
  & NVLAG    ,NWLAG    ,NTLAG    ,NSPDLAG  ,NSVDLAG  ,NITMP    ,NSITER   ,&
  & NSREFDH  ,NDLNPR   ,TSTEP    ,TDT      ,REPS1    ,REPS2    ,REPSP1   ,&
@@ -280,9 +158,9 @@ USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIVP     ,SITRUB   ,SIPRUB   ,&
  & VCAK     ,VCTR     ,VCPR     ,LADVFW   ,RW2TLFF  ,SLHDA0   ,SLHDA    ,&
  & SLHDB    ,SLHDD0   ,SLHDDIV  ,SLHDRATDDIV        ,SLHDHOR  ,LSTRHD   ,&
  & LSIDG    ,RDAMPHDS ,SDRED    ,REXPDHS  ,SLEVDHS  ,SLEVDHS2 ,RDAMPDIVS,&
- & RDAMPVORS,RDAMPVDS ,NCURRENT_ITER      ,NITERHELM,LSETTLST ,SLHDDIVTR,&
+ & RDAMPVORS,RDAMPVDS ,NCURRENT_ITER      ,NITERHELM,LSETTLST ,&
  & NCOMP_CVGQ ,LDRY_ECMWF,LRHDI_LASTITERPC       ,LSLINLC1 ,&
- & LSLINLC2 ,LSLINL   ,NITPRHS  ,RC_PD1   ,NSPLTHOI
+ & LSLINLC2 ,LSLINL   ,NITPRHS  ,RC_PD1   ,NSPLTHOI ,NSLDIMK
 USE YOMCST   , ONLY : RD
 USE YOMJG    , ONLY : LJBENER  ,SIBI
 USE YOMPPC   , ONLY : LMOVPH
@@ -291,7 +169,7 @@ USE YOEPHY   , ONLY : NEPHYS_PCFULL
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMMASS  , ONLY : LMASDRY, LMASCOR, GMASSI
 USE YOMINI   , ONLY : NEINI
-USE YOMCVER  , ONLY : LVERTFE  ,LSVTSM   ,LRNHC1   ,LVFE_LAPL,LVFE_LAPL_BC,&
+USE YOMCVER  , ONLY : LVERTFE  ,LSVTSM   ,RPRES_SVTSM,LRNHC1   ,LVFE_LAPL,LVFE_LAPL_BC,&
  & LVFE_X_TERM,LVFE_GW,LVFE_Z_TERM,LVFE_GWMPA,LVFE_DERIB,LVFE_DBCS,LVFE_DBCT,&
  & LVFE_DELNHPRE
 USE YOMPONG  , ONLY : NSPONGE
@@ -302,10 +180,11 @@ USE YOMSLD   , ONLY : SLHDP
 USE YOM_YGFL , ONLY : YQ       ,YQ_NL    ,YCVGQ
 USE YOMGC    , ONLY : GM
 USE YOEWCOU  , ONLY : LWCOU
-USE YOMLDDH  , ONLY : LSDDH
+USE YOMLDDH  , ONLY : LSDDH   ,LRSLDDH
 USE YEMDYN   , ONLY : LESIDG  ,ESCGMAP
 USE YEMGEO   , ONLY : LMRT
 USE TESTVAR_MIX  , ONLY : SETUP_TESTVAR
+USE INTDYN_MOD, ONLY : SUINTDYN
 
 !     ------------------------------------------------------------------
 IMPLICIT NONE
@@ -333,7 +212,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "sualdynb.intfb.h"
-#include "sudyn_setgflattr.intfb.h"
 #include "suehdf.intfb.h"
 #include "sueheg.intfb.h"
 #include "sueldynb.intfb.h"
@@ -576,13 +454,14 @@ IF(YQ_NL%LSLHD) RDAMPQ= 0._JPRB
 SLHDA0  =  0.25_JPRB
 SLHDB   =  4.0_JPRB
 SLHDDIV =  0.0_JPRB
-SLHDRATDDIV = -1.0_JPRB
-SLHDDIVTR =  0.0_JPRB
+SLHDRATDDIV = 1.0_JPRB
 SLHDHOR     = 0._JPRB
 REXPDHS =  6.0_JPRB
 SLEVDHS=0.25_JPRB
 SLEVDHS2=0.01_JPRB
 SDRED=1._JPRB
+IF (LSLHD.AND.(.NOT.LSLHD_W).AND.(.NOT.LSLHD_T).AND.(.NOT.LSLHD_SVD)) &
+ &  SDRED=0._JPRB
 
 ! The following ones are local in SUDYN and are also present in NAMDYN.
 ZSLHDP1 = 1.7_JPRB
@@ -756,6 +635,7 @@ IF(LECMWF) THEN
 ELSE
   LSVTSM=.FALSE.
 ENDIF
+RPRES_SVTSM=1.01325_JPRB
 
 NITERHELM=0
 LRNHC1=.FALSE.
@@ -976,8 +856,6 @@ IF (TSTEP/ZTSTEP > 1.5_JPRB) THEN
    & ' *************************************************************** '
 ENDIF
 
-
-
 !*       3.02  Stretched geometry specific features.
 
 ZEPS=100.0_JPRB*TINY(1.0_JPRB)
@@ -1094,13 +972,11 @@ IF (LECMWF.AND..NOT.LNEWHD) THEN
   WRITE(KULOUT,*) 'WARNING: LNEWHD=.F. => RRDXTAU IGNORED (IF SET)'
 ENDIF
 
-
 ! * SLHD
 
 WRITE(UNIT=KULOUT,FMT='(A)')    ' After SUDYNA and GFL attribute %LSLHD check:'
 WRITE(UNIT=KULOUT,FMT='(A,L1)') '==> final value LSLHD = ',LSLHD
 WRITE(UNIT=KULOUT,FMT='(A,L1)') '==> LSLHDQUAD = ',LSLHDQUAD
-
 
 ! * Check consistency of LSLHD key
 
@@ -1114,9 +990,6 @@ ENDIF
 IF (LSLHD.AND.(LECMWF.AND.(.NOT. LNEWHD))) THEN
   WRITE(KULOUT,*) ' SUDYN: SLHD can be currently used for modern HD setup only!'
   CALL ABOR1(' SUDYN: ABOR1 CALLED')
-  ! ky: in this case it is still missing the modification of the
-  !     spectral diffusion (mainly in SUHDF) to be brought to reduce the
-  !     intensity of the spectral diffusion.
 ENDIF
 
 ! Use SLHD in global model?
@@ -1170,6 +1043,10 @@ ENDIF
 !           RCMSLP0,LSVTSM
 !         - Discretisation of eqns in SL scheme: N[X]LAG
 !         - Option NSPLTHOI
+
+IF (LRSLDDH .AND. (NSPLTHOI==0))  THEN
+  NSPLTHOI=-1
+ENDIF
 
 IF (LL2D) THEN
 
@@ -1231,12 +1108,16 @@ ELSE
     WRITE(KULOUT,*) '3D MODEL. NVLAG MUST BE BETWEEN 2 AND 3.'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
-  IF (NWLAG < 2.OR.NWLAG > 3) THEN
-    WRITE(KULOUT,*) '3D MODEL. NWLAG MUST BE BETWEEN 2 AND 3.'
+  IF (NWLAG < 2.OR.NWLAG > 4) THEN
+    WRITE(KULOUT,*) '3D MODEL. NWLAG MUST BE BETWEEN 2 AND 4.'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
-  IF (NTLAG < 2.OR.NTLAG > 3) THEN
-    WRITE(KULOUT,*) '3D MODEL. NTLAG MUST BE BETWEEN 2 AND 3.'
+  IF (NTLAG < 2.OR.NTLAG > 4) THEN
+    WRITE(KULOUT,*) '3D MODEL. NTLAG MUST BE BETWEEN 2 AND 4.'
+    CALL ABOR1('SUDYN: ABOR1 CALLED')
+  ENDIF
+  IF ((.NOT.LMPHYS).AND.(NWLAG==4 .OR. NTLAG==4 .OR. NSVDLAG==4)) THEN
+    WRITE(KULOUT,*) '3D MODEL. N[x]LAG=4 HAS ONLY MEANING WITH M-F PHYSICS.'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
   ! * Check of NSPLTHOI
@@ -1257,13 +1138,20 @@ ELSE
     WRITE(KULOUT,*) 'NSPLTHOI /= 0 IS ONLY CODED FOR THE LSLPHY=.F. CASE.'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
+  IF ((NSPLTHOI == 1).AND.(SLHDEPSH == 0.0_JPRB).AND. &
+    & ((.NOT.LSLHD_OLD).AND.(SLHDKMAX == SLHDKMIN))) THEN
+    WRITE(KULOUT,*) 'YOUR NSPLTHOI=1 SETTING WILL JUST CONSUME CPUs BY PERFORMING'
+    WRITE(KULOUT,*) 'TWICE THE SAME KIND OF INTERPOLATION: Set either NSPLTHOI=0'
+    WRITE(KULOUT,*) 'or activate smoother by better values of SLHDEPSH or SLHDKMAX.'
+    CALL ABOR1('SUDYN: ABOR1 CALLED')
+  ENDIF
 
   IF (LNHDYN.AND.(NSPDLAG < 2.OR.NSPDLAG > 3)) THEN
     WRITE(KULOUT,*) '3D MODEL. NSPDLAG MUST BE BETWEEN 2 AND 3.'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
-  IF (LNHDYN.AND.(NSVDLAG < 2.OR.NSVDLAG > 3)) THEN
-    WRITE(KULOUT,*) '3D MODEL. NSVDLAG MUST BE BETWEEN 2 AND 3.'
+  IF (LNHDYN.AND.(NSVDLAG < 2.OR.NSVDLAG > 4)) THEN
+    WRITE(KULOUT,*) '3D MODEL. NSVDLAG MUST BE BETWEEN 2 AND 4.'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
   ! * Use LSETTLST=T when not coded?
@@ -1278,14 +1166,14 @@ ELSE
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
   ! * Use LSETTLS=T when not coded?
-  IF (LSETTLS.AND..NOT.(NWLAG == 3.AND.NTLAG == 3.AND.NVLAG == 3 &
+  IF (LSETTLS.AND..NOT.(NWLAG >= 3.AND.NTLAG >= 3.AND.NVLAG == 3 &
      & .AND.LTWOTL)) THEN  
-    WRITE(KULOUT,*) 'LSETTLS ONLY WORKS WITH NWLAG=NTLAG=NVLAG=3, LTWOTL=T'
+    WRITE(KULOUT,*) 'LSETTLS ONLY WORKS WITH NWLAG=NTLAG=NVLAG=3,(4) LTWOTL=T'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
-  IF (LNHDYN.AND.LSETTLS.AND..NOT.(NSPDLAG == 3.AND.NSVDLAG == 3 &
+  IF (LNHDYN.AND.LSETTLS.AND..NOT.(NSPDLAG == 3.AND.NSVDLAG >= 3 &
      & .AND.LTWOTL)) THEN  
-    WRITE(KULOUT,*) 'LSETTLS ONLY WORKS WITH NSPDLAG=NSVDLAG=3, LTWOTL=T'
+    WRITE(KULOUT,*) 'LSETTLS ONLY WORKS WITH NSPDLAG=NSVDLAG=3,(4) LTWOTL=T'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
   ! * Use .NOT.(LPC_NESC.OR.LSETTLS)=T when not coded?
@@ -1363,14 +1251,14 @@ IF (.NOT.LRWSDLR) NITPRHS=0
 !      Refined computation of 2*Omega*Vec*r can be activated only if:
 !      - Semi-Lagrangian scheme.
 !      - LADVF=T or LADVFW=T.
-!      - NWLAG=3.
+!      - NWLAG>=3.
 
 LL2TLFFX_NOVC= &
  & (RW2TLFF > 0._JPRB).AND.(.NOT.(LVERCOR.OR.LRWSDLW.OR.LRWSDLR)).AND.LADVF
 LL2TLFFX_VC= &
  & (RW2TLFF > 0._JPRB).AND.(LVERCOR.OR.LRWSDLW.OR.LRWSDLR).AND.(LADVF.OR.LADVFW)
 LL2TLFFX=LL2TLFFX_NOVC.OR.(LL2TLFFX_VC.AND.(NCONF == 1.OR.NCONF == 302))
-IF (LSLAG.AND.(NWLAG == 3).AND.LL2TLFFX) THEN
+IF (LSLAG.AND.(NWLAG >= 3).AND.LL2TLFFX) THEN
   ! * cases where l2tlff=.true. is available and asked for.
   IF (NCONF == 1.OR.NCONF == 302) THEN
     ! - case where l2tlff=.true. and all values of rw2tlff are available.
@@ -1575,6 +1463,21 @@ IF ( .NOT.LELAM ) THEN
   NSPONGE = 0
 ENDIF
 
+!*       3.17  3D turbulence.
+
+IF (L3DTURB.AND.(.NOT.LSLAG)) THEN
+  WRITE(KULOUT,*) 'L3DTURB=.T. works only with SL advection!'
+  CALL ABOR1('SUDYN: ABOR1 CALLED')
+ENDIF
+IF (L3DTURB.AND.(.NOT.LMPHYS)) THEN
+  WRITE(KULOUT,*) 'L3DTURB=.T. works (for the moment) only with Meteo-France physics!'
+  CALL ABOR1('SUDYN: ABOR1 CALLED')
+ENDIF
+IF (L3DTURB.AND.(NCONF /= 1)) THEN
+  WRITE(KULOUT,*) 'L3DTURB=.T. works only with configuration 001'
+  CALL ABOR1('SUDYN: ABOR1 CALLED')
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       4.    INITIALIZE STANDARD ATMOSPHERE.
@@ -1627,78 +1530,45 @@ CALL SUSAVTEND
 !              -------------------
 
 WRITE(UNIT=KULOUT,FMT='('' MODULE YOMDYN '')')
-WRITE(UNIT=KULOUT,FMT='('' TSTEP  = '',E14.8 &
- & ,'' TDT    = '',E14.8 )') TSTEP,TDT  
-WRITE(UNIT=KULOUT,FMT='('' REPS1  = '',E14.8 &
- & ,'' REPS2  = '',E14.8)') REPS1 ,REPS2  
-WRITE(UNIT=KULOUT,FMT='('' REPSM1  = '',E14.8 &
- & ,'' REPSM2  = '',E14.8 &
- & ,'' REPSP1  = '',E14.8)')&
- & REPSM1,REPSM2,REPSP1  
-WRITE(UNIT=KULOUT,FMT='('' LNEWHD  = '',L2,'' RRDXTAU = '',E14.8)')&
- & LNEWHD,RRDXTAU
-WRITE(UNIT=KULOUT,FMT='('' RDAMPVOR = '',E14.8 &
- & ,'' RDAMPDIV = '',E14.8)')&
- & RDAMPVOR,RDAMPDIV  
-WRITE(UNIT=KULOUT,FMT='('' RDAMPT   = '',E14.8 &
- & ,'' RDAMPQ   = '',E14.8)')&
- & RDAMPT,RDAMPQ  
+WRITE(UNIT=KULOUT,FMT='('' TSTEP  = '',E14.8,'' TDT    = '',E14.8)') TSTEP,TDT
+WRITE(UNIT=KULOUT,FMT='('' REPS1  = '',E14.8,'' REPS2  = '',E14.8)') REPS1,REPS2
+WRITE(UNIT=KULOUT,FMT='('' REPSM1  = '',E14.8,'' REPSM2  = '',E14.8 &
+ & ,'' REPSP1  = '',E14.8)') REPSM1,REPSM2,REPSP1
+WRITE(UNIT=KULOUT,FMT='('' LNEWHD  = '',L2,'' RRDXTAU = '',E14.8)') LNEWHD,RRDXTAU
+WRITE(UNIT=KULOUT,FMT='('' RDAMPVOR = '',E14.8,'' RDAMPDIV = '',E14.8)') RDAMPVOR,RDAMPDIV
+WRITE(UNIT=KULOUT,FMT='('' RDAMPT   = '',E14.8,'' RDAMPQ   = '',E14.8)') RDAMPT,RDAMPQ
 WRITE(UNIT=KULOUT,FMT='(A,E14.8)') ' RDAMPO3 = ', RDAMPO3
-WRITE(UNIT=KULOUT,FMT='('' RDAMPPD  = '',E14.8 &
- & ,'' RDAMPVD  = '',E14.8)')&
- & RDAMPPD,RDAMPVD  
-WRITE(UNIT=KULOUT,FMT='('' RDAMPSP  = '',E14.8)') RDAMPSP  
-WRITE(UNIT=KULOUT,FMT='('' HDIRVOR = '',E14.8 &
- & ,'' HDIRDIV = '',E14.8)')&
- & HDIRVOR,HDIRDIV  
-WRITE(UNIT=KULOUT,FMT='('' HDIRT   = '',E14.8 &
- & ,'' HDIRQ   = '',E14.8)')&
- & HDIRT,HDIRQ  
+WRITE(UNIT=KULOUT,FMT='('' RDAMPPD  = '',E14.8,'' RDAMPVD  = '',E14.8)') RDAMPPD,RDAMPVD
+WRITE(UNIT=KULOUT,FMT='('' RDAMPSP  = '',E14.8)') RDAMPSP
+WRITE(UNIT=KULOUT,FMT='('' HDIRVOR = '',E14.8,'' HDIRDIV = '',E14.8)') HDIRVOR,HDIRDIV
+WRITE(UNIT=KULOUT,FMT='('' HDIRT   = '',E14.8,'' HDIRQ   = '',E14.8)') HDIRT,HDIRQ
 WRITE(UNIT=KULOUT,FMT='(A,E14.8)') ' HDIRO3 = ', HDIRO3
-WRITE(UNIT=KULOUT,FMT='('' HDIRPD  = '',E14.8 &
- & ,'' HDIRVD  = '',E14.8)')&
- & HDIRPD,HDIRVD  
-WRITE(UNIT=KULOUT,FMT='('' HDIRSP  = '',E14.8)') HDIRSP  
-WRITE(UNIT=KULOUT,&
- & FMT='('' REXPDH = '',E14.8,'' FRANDH = '',E14.8)')&
- & REXPDH,FRANDH  
-WRITE(UNIT=KULOUT,FMT='(&
- & '' SLEVDH = '',E14.8,'' SLEVDH2 = '',E14.8 &
- & ,'' SLEVDH3 = '',E14.8 &
- & ,'' NSREFDH = '',I3)')&
- & SLEVDH,SLEVDH2,SLEVDH3,NSREFDH  
+WRITE(UNIT=KULOUT,FMT='('' HDIRPD  = '',E14.8,'' HDIRVD  = '',E14.8)') HDIRPD,HDIRVD
+WRITE(UNIT=KULOUT,FMT='('' HDIRSP  = '',E14.8)') HDIRSP
+WRITE(UNIT=KULOUT,FMT='('' REXPDH = '',E14.8,'' FRANDH = '',E14.8)') REXPDH,FRANDH
+WRITE(UNIT=KULOUT,FMT='('' SLEVDH = '',E14.8,'' SLEVDH2 = '',E14.8 &
+ & ,'' SLEVDH3 = '',E14.8,'' NSREFDH = '',I3)') SLEVDH,SLEVDH2,SLEVDH3,NSREFDH
 WRITE(UNIT=KULOUT,FMT='('' LSTRHD = '',L2)') LSTRHD
 WRITE(UNIT=KULOUT,FMT='('' LSIDG = '',L2)') LSIDG
 WRITE(UNIT=KULOUT,FMT='('' BETADT = '',E14.8,'' XIDT = '',E14.8 &
- & ,'' SITR   = '',E14.8 &
- & ,'' SITRA  = '',E14.8 &
- & ,'' SIPR   = '',E14.8 &
- & ,'' NSITER = '',I2)')&
+ & ,'' SITR   = '',E14.8,'' SITRA  = '',E14.8,'' SIPR   = '',E14.8,'' NSITER = '',I2)')&
  & BETADT,XIDT,SITR,SITRA,SIPR,NSITER  
 WRITE(UNIT=KULOUT,FMT='('' NITERHELM= '',I2)') NITERHELM
 WRITE(UNIT=KULOUT,FMT='('' LRNHC1  = '',L2)') LRNHC1
 WRITE(UNIT=KULOUT,FMT='('' NITMP= '',I2)') NITMP
 WRITE(UNIT=KULOUT,FMT='('' REFGEO = '',E14.8 &
- & ,'' NVLAG  = '',I8,'' NWLAG  = '',I8 &
- & ,'' NTLAG = '',I8)')&
- & REFGEO,NVLAG,NWLAG,NTLAG  
+ & ,'' NVLAG  = '',I8,'' NWLAG  = '',I8,'' NTLAG = '',I8)') REFGEO,NVLAG,NWLAG,NTLAG
 WRITE(UNIT=KULOUT,FMT='('' NSPLTHOI = '',I8)') NSPLTHOI
-WRITE(UNIT=KULOUT,FMT='('' NSVDLAG = '',I8 &
- & ,'' NSPDLAG = '',I8)') NSVDLAG,NSPDLAG  
+WRITE(UNIT=KULOUT,FMT='('' NSVDLAG = '',I8,'' NSPDLAG = '',I8)') NSVDLAG,NSPDLAG
 WRITE(UNIT=KULOUT,FMT='('' LQMW = '',L2,'' LQMHW  = '',L2)') LQMW,LQMHW
 WRITE(UNIT=KULOUT,FMT='('' LQMT = '',L2,'' LQMHT  = '',L2)') LQMT,LQMHT
 WRITE(UNIT=KULOUT,FMT='('' LQMP = '',L2,'' LQMHP  = '',L2)') LQMP,LQMHP
 WRITE(UNIT=KULOUT,FMT='('' LQMPD = '',L2,'' LQMHPD  = '',L2)') LQMPD,LQMHPD
 WRITE(UNIT=KULOUT,FMT='('' LQMVD = '',L2,'' LQMHVD  = '',L2)') LQMVD,LQMHVD
 WRITE(UNIT=KULOUT,FMT='('' VNORM  = '',F6.3)') VNORM
-WRITE(UNIT=KULOUT &
- & ,FMT='('' VMAX1 = '',E10.4,'' VMAX2  = '',E10.4)')&
- & VMAX1,VMAX2  
-WRITE(UNIT=KULOUT &
- & ,FMT='('' VETAON = '',F16.12,'' VETAOX  = '',F16.12)')&
- & VETAON,VETAOX  
-WRITE(UNIT=KULOUT,FMT=&
- & '('' N.B.: VMAX1, VMAX2 WILL BE RECOMPUTED IN SUSC2'')')  
+WRITE(UNIT=KULOUT,FMT='('' VMAX1 = '',E10.4,'' VMAX2  = '',E10.4)') VMAX1,VMAX2  
+WRITE(UNIT=KULOUT,FMT='('' VETAON = '',F16.12,'' VETAOX  = '',F16.12)') VETAON,VETAOX  
+WRITE(UNIT=KULOUT,FMT='('' N.B.: VMAX1, VMAX2 WILL BE RECOMPUTED IN SUSC2'')')  
 WRITE(UNIT=KULOUT,FMT='('' VESL  = '',E10.4)') VESL
 WRITE(UNIT=KULOUT,FMT='('' LIMPF = '',L2)') LIMPF
 WRITE(UNIT=KULOUT,FMT='('' LADVF = '',L2)') LADVF
@@ -1723,6 +1593,7 @@ WRITE(UNIT=KULOUT,FMT='('' LADVFW = '',L2)') LADVFW
 WRITE(UNIT=KULOUT,FMT='('' NITPRHS = '',I8)') NITPRHS
 WRITE(UNIT=KULOUT,FMT='('' NVSEPC = '',I8,'' NVSEPL = '',I8)') NVSEPC, NVSEPL
 WRITE(UNIT=KULOUT,FMT='('' LSVTSM = '',L2)') LSVTSM
+WRITE(UNIT=KULOUT,FMT='('' RPRES_SVTSM ='',E14.8)') RPRES_SVTSM
 IF (LSLHD) THEN
   WRITE(KULOUT,*) 'SUDYN: variables controlling SLHD scheme.'
   WRITE(UNIT=KULOUT,FMT='('' SLHDA0  = '',E10.4)') SLHDA0
@@ -1730,15 +1601,10 @@ IF (LSLHD) THEN
   WRITE(UNIT=KULOUT,FMT='('' SLHDD00 = '',E14.8)') SLHDD00
   WRITE(UNIT=KULOUT,FMT='('' SLHDDIV = '',E14.8)') SLHDDIV
   WRITE(UNIT=KULOUT,FMT='('' SLHDRATDDIV = '',E14.8)') SLHDRATDDIV
-  WRITE(UNIT=KULOUT,FMT='('' SLHDDIVTR = '',E14.8)') SLHDDIVTR
   WRITE(UNIT=KULOUT,FMT='('' SLHDHOR = '',E14.8)') SLHDHOR
-  WRITE(UNIT=KULOUT,FMT='(&
-   & '' ZSLHDP1 = '',E14.8,'' ZSLHDP3 = '',E14.8)')&
-   & ZSLHDP1,ZSLHDP3
+  WRITE(UNIT=KULOUT,FMT='('' ZSLHDP1 = '',E14.8,'' ZSLHDP3 = '',E14.8)') ZSLHDP1,ZSLHDP3
   WRITE(UNIT=KULOUT,FMT='('' REXPDHS = '',E14.8)') REXPDHS
-  WRITE(UNIT=KULOUT,FMT='(&
-   & '' SLEVDHS = '',E14.8,'' SLEVDHS2 = '',E14.8)')&
-   & SLEVDHS,SLEVDHS2
+  WRITE(UNIT=KULOUT,FMT='('' SLEVDHS = '',E14.8,'' SLEVDHS2 = '',E14.8)') SLEVDHS,SLEVDHS2
   WRITE(UNIT=KULOUT,FMT='('' SDRED   = '',E14.8)') SDRED
   WRITE(UNIT=KULOUT,FMT='('' RDAMPDIVS= '',E14.8)') RDAMPDIVS
   WRITE(UNIT=KULOUT,FMT='('' RDAMPVORS= '',E14.8)') RDAMPVORS
@@ -1872,10 +1738,31 @@ CALL SURAYFRIC
 
 !     ------------------------------------------------------------------
 
-!*       13.   SET GFL ATTRIBUTES
-!              ------------------
+!*       13.  SET DIMENSION OF SL WEIGHTS 
+!             ---------------------------
 
-CALL SUDYN_SETGFLATTR
+!   Used in horizontal part of 3D turbulence and diffusion of phys. tendencies
+IF (LSLAG) THEN
+
+  ! By default there's only one set of weights.
+  NSLDIMK=1
+
+  ! 3D turbulence adds two more sets for K_M and K_H
+  IF (L3DTURB) NSLDIMK=NSLDIMK+2
+
+  ! Diffusive interpolator for physics
+  IF (NSPLTHOI == 1) NSLDIMK=NSLDIMK+1
+
+  WRITE(UNIT=KULOUT,FMT='('' NSLDIMK = '',I2)') NSLDIMK
+
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       14.   SET DYNAMICS STRUCTURES OF INTDYN_MOD
+!              -------------------------------------
+
+CALL SUINTDYN
 
 !     ------------------------------------------------------------------
 

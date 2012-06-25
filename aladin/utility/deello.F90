@@ -30,32 +30,26 @@ SUBROUTINE DEELLO
 
 !     Author.
 !     -------
-!        R. El Khatib *METEO-FRANCE*
+!      R. El Khatib *METEO-FRANCE*
+!      Original : 96-01-09
 
 !     Modifications.
 !     --------------
-!        Original : 96-01-09
-!        Modified : 98-11-21 R. El Khatib remove NCPL2MG, NCPL4MG ;
-!        Modified : 98-04-01 R. El Khatib remove YEMFPSP
-!        Modified : 98-12-11 C.Fischer deallocate NESPZERO
-!        Modified : 99-03-30 R. El Khatib SP3UBC
-!        Modified : 98-12-11 H.HADDOUCH deallocate NTSTAGP
-!        Modified : 00-02-24 C.Fischer deallocate GVARGP (e131),SP7A1 (e801)
-!        Modified : 00-04-05 C.Soci deallocate GT3GRD
-!        Modified : 01-03-15 M. Szczech deallocate RDIO3E
-!        Modified : 02-09-04 C. Moussy  deallocate EALFAL, EALFAM
-!        Modified : 03-04-04 P.Termonia deallocate for Radnoti's new cpl design
-!        Modified : 03-04-07 C. Fischer implement control_vector type
-!        Modified : 03-09-30 C. Fischer remove spa1t,spa1,sp5a1,sp7a1
-!        Modified : 03-10-02 C. Moussy remove GT3BUF, GT3GRD, intorduce GMVCPL.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        F. Vana and K. YESSAD: diffusion for SLHD + cleanings.
-!        Modified : 04-07-06 K. Yessad  Deallocation of GPNHBUF moved in DEALLO
-!        R. El Khatib : 04-08-05 use YEMDIM
-!        Modified : Nov-2004 F. Vana Deallocation of RDSVDE + cleaning.
-!        K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
-!        A. Deckmyn:01-Oct-2008 Wavelet-Jb
-!        K. Yessad (Jan 2010): remove useless variables.
+!      Modified : 01-03-15 M. Szczech deallocate RDIO3E
+!      Modified : 02-09-04 C. Moussy  deallocate EALFAL, EALFAM
+!      Modified : 03-04-04 P.Termonia deallocate for Radnoti's new cpl design
+!      Modified : 03-04-07 C. Fischer implement control_vector type
+!      Modified : 03-09-30 C. Fischer remove spa1t,spa1,sp5a1,sp7a1
+!      Modified : 03-10-02 C. Moussy remove GT3BUF, GT3GRD, intorduce GMVCPL.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      F. Vana and K. YESSAD: diffusion for SLHD + cleanings.
+!      Modified : 04-07-06 K. Yessad  Deallocation of GPNHBUF moved in DEALLO
+!      R. El Khatib : 04-08-05 use YEMDIM
+!      Modified : Nov-2004 F. Vana Deallocation of RDSVDE + cleaning.
+!      K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
+!      A. Deckmyn:01-Oct-2008 Wavelet-Jb
+!      K. Yessad (Jan 2010): remove useless variables.
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -67,12 +61,7 @@ USE YEMDYN   , ONLY : XKCOEF   ,RDIVORE  ,RDIDIVE  ,RDITE    ,&
 USE YEMLAP   , ONLY : NCPL2M   ,NCPL4M   ,NCPLM    ,NCPL2N   ,&
  & NCPL4N   ,NCPLN    ,RLEPDIN  ,RLEPINN  ,RLEPDIM  ,RLEPINM  ,&
  & NESM0    ,NPME     ,NPNE     ,NESM0G   ,MVALUE   ,NESPZERO  
-USE YEMSPBC  , ONLY : SPEVELT9 ,SPEVELT0
-USE YEMGT3B  , ONLY : NLATGPP,NLONGPP,EALFAGT3,GMGT3,&
- & GMVCPL,GFLCPL, GMVSCPL  
-USE YEMBICU  , ONLY : EALFA    ,REPA     ,NFALFA   ,NEAL     ,NNAL     ,NMAL,&
- & EALFAL, EALFAM  
-USE YOMCVA   , ONLY : YVAZX     ,YVAZG
+USE YOMCVA   , ONLY : YVAZX    ,YVAZG
 USE YOMGEM   , ONLY : NTSTAGP
 USE YEMVARGP , ONLY : GVARGP
 USE CONTROL_VECTORS
@@ -83,6 +72,8 @@ USE YEMWAVELET, ONLY : WAV_CV_VER, WAV_CV_VER_3D, WAV_CV_VER_3Dsp, &
                   &    WAV_B_EIGVAL,WAV_B_EIGVAL_3D,WAV_B_EIGVAL_3Dsp, &
                   &    WAV_B_EIGVEC,WAV_B_EIGVEC_3D,WAV_B_EIGVEC_3Dsp, &
                   &    WAV_B_SIGMAB,WAV_B_SIGMAB_3D,WAV_B_SIGMAB_2D
+USE ELBC0B_MOD, ONLY : DEALLOCATE_ELBC0B
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -90,9 +81,7 @@ IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('DEELLO',0,ZHOOK_HANDLE)
-
 !     ------------------------------------------------------------------
 
 !*        1.    DEALLOCATE GENERAL VARIABLES
@@ -127,24 +116,7 @@ IF (ALLOCATED(RDIGFLE )) DEALLOCATE(RDIGFLE )
 IF (ALLOCATED(RDSVORE)) DEALLOCATE(RDSVORE)
 IF (ALLOCATED(RDSDIVE)) DEALLOCATE(RDSDIVE)
 IF (ALLOCATED(RDSVDE)) DEALLOCATE(RDSVDE)
-IF (ALLOCATED(EALFA))   DEALLOCATE(EALFA)
-IF (ALLOCATED(EALFAL))  DEALLOCATE(EALFAL)
-IF (ALLOCATED(EALFAM))  DEALLOCATE(EALFAM)
-IF (ALLOCATED(NFALFA))  DEALLOCATE(NFALFA)
-IF (ALLOCATED(NEAL   )) DEALLOCATE(NEAL   )
-IF (ALLOCATED(NNAL   )) DEALLOCATE(NNAL   )
-IF (ALLOCATED(NMAL   )) DEALLOCATE(NMAL   )
-IF (ALLOCATED(REPA   )) DEALLOCATE(REPA   )
 IF (ALLOCATED(XKCOEF )) DEALLOCATE(XKCOEF )
-IF (ALLOCATED(SPEVELT9)) DEALLOCATE(SPEVELT9)
-IF (ALLOCATED(SPEVELT0)) DEALLOCATE(SPEVELT0)
-IF (ALLOCATED(GMVCPL)) DEALLOCATE(GMVCPL)
-IF (ALLOCATED(GMVSCPL)) DEALLOCATE(GMVSCPL)
-IF (ALLOCATED(GFLCPL)) DEALLOCATE(GFLCPL)
-IF (ALLOCATED(NLATGPP)) DEALLOCATE(NLATGPP)
-IF (ALLOCATED(NLONGPP)) DEALLOCATE(NLONGPP)
-IF (ALLOCATED(EALFAGT3)) DEALLOCATE(EALFAGT3)
-IF (ALLOCATED(GMGT3)) DEALLOCATE(GMGT3)
 
 !*        2.    DEALLOCATE SPACE FOR CONTROL VARIABLE
 !               -------------------------------------
@@ -208,6 +180,11 @@ IF (LJBWAVELET) THEN
   IF (ALLOCATED(WAV_B_SIGMAB_2D)) DEALLOCATE(WAV_B_SIGMAB_2D)
   IF (ASSOCIATED(WAV_B_SIGMAB%sp)) NULLIFY(WAV_B_SIGMAB%sp)
 ENDIF
+
+!*        6.    DEALLOCATE COUPLING ARRAYS
+!               --------------------------
+
+CALL DEALLOCATE_ELBC0B
 
 !     ------------------------------------------------------------------
 

@@ -32,40 +32,24 @@ SUBROUTINE SLINT(KPROMB,KASLB1,KLSOBS,PLAT,PLON,PB1,PBF,POBSST)
 
 !     Modifications.
 !     -------------
-!     92-12-01 J-N.Thepaut : change of name conventions.
-!     94-02-20 K.Yessad    : change of numbering for switch IWIS.
-!     94-11    AAD         : new fields for CANARI + use with ALADIN
-!     95-01-20 M. Fisher   : store to GOMMV5, etc.
-!     95-09-20 H.Jarvinen  : New CMA file format
-!     95-12-15 F.Bouttier  : move GOMMV5 copies to CPTOMVO5,output KOBNUM/TYP
-!     96-02-20 L. Isaksen  : NFLEV --> NFLEVG
-!     97-02-20 B. Urban    : added arrays for surface climatology (CANARI)
-!     97-05-26 F.Taillefer : add DL and DM arrays for wind treatment
-!     97-10-10 F.Taillefer : add model errors (used in CANARI only)
-!     97-11-17 E.Andersson : Introduce CIW and O3
-!     98-07-31 K. YESSAD   : removal of useless seq 2.02 and arg ZIL in LASCAW.
-!     99-06-23 A. Horanyi  : correcting the call of ELASCAW (removing ZIL)
-!     99-09-01 P.Viterbo   : Surface tiles
-!     00-06-29 M.Zitouni   : Land/sea mask
-!     00-10-20 F.Taillefer : Land/sea mask reform
 !     02-10-01 G.Mozdzynski: support for radiation on-demand comms
 !     02-05-22 F.Taillefer : Add SST in obs equivalent estimation
 !     03-05-15 C.Fischer   : Add arg in call to elascaw (al26t1)
 !     03-10-01 G.Radnoti   : update call to eslextpol2
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     2004-Nov F. Vana     : update arguments of (E)LASCAW
 !     05-12-16 S.Saarinen  : Made sure that all directives !$OMP start from the 1st column
-!        M.Hamrud      01-Jul-2006 Revised surface fields
+!     M.Hamrud      01-Jul-2006 Revised surface fields
 !     09-Jan-2007 F. Vana  : arguments update for ELASCAW
 !     28-Aug-2007 F. Vana     : update arguments of (E)LASCAW
 !     04-07-08 H.Hersbach  : add ocean current and wave Charnock
-!     07-Nov-2007 J. Masek : Modified calls to LASCAW/ELASCAW. Removed
-!                             argument KIBUFP1.
+!     07-Nov-2007 J. Masek : Modified calls to LASCAW/ELASCAW. Removed argument KIBUFP1.
 !     20-Aug-2008 F. Vana  : Weights driven interpolation.
 !     K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
 !     K. Yessad (Aug 2009): use RIPI, RSLD
 !     K. Yessad (Jan 2010): revised code (first draft)
 !     09-12-04 H. Hersbach : 10-m neutral wind
+!     F. Vana  22-Feb-2011: updated arguments for (E)LASCAW
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -77,7 +61,7 @@ USE YOMCST   , ONLY : RPI
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,R4JP
 USE YOMLEG   , ONLY : RLATI    ,RIPI
 USE YOMSC2   , ONLY : NSLWIDE  ,NFLDOBB1
-USE YOMOBS   , ONLY : NOBSHOR  ,LSLREJ
+USE YOMOBS   , ONLY : NOBSHOR  ,LSLREJ, LRLOI
 USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF, &
  & NASLB1   ,NSLSTA   ,NSLPROCS ,NSLRPT   ,NSLSPT   ,NSLSENDPOS,&
  & NSLRECVPOS,NSENDPTR,NRECVPTR ,NSLCOMM,NSLONL, &
@@ -112,11 +96,12 @@ INTEGER(KIND=JPIM) :: ISTALAT(NDGSAH:NDGENH)
 INTEGER(KIND=JPIM) :: IL0ULI(KPROMB,2,2), IL0UDI(KPROMB,0:3,0:3)
 INTEGER(KIND=JPIM) :: IDEP(KPROMB,NFLEVG)
 
+INTEGER(KIND=JPIM) :: ISPLTHOI, IDIMK
 INTEGER(KIND=JPIM) :: IDUM1, IFLDN, IFLDX, IGLGLO, IHOR,&
  & IHVI, IWIS, J1, JGL, JLAT, JROF, JFLD
 INTEGER(KIND=JPIM) :: JLEV,JGFL
 
-LOGICAL :: LLINC, LLSLHD, LLSLHDQUAD, LL5
+LOGICAL :: LLINC, LLSLHD, LLSLHDQUAD, LL5, LL3DTURB
 
 REAL(KIND=JPRB) :: ZDEPI, ZPIS2  
 
@@ -127,12 +112,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: IUN_VAUTF(1)
 REAL(KIND=JPRB) :: ZUN_SLD(1,3)
 REAL(KIND=JPRB) :: ZUN_SLDW(1)
+REAL(KIND=JPRB) :: ZUN_3DTW(1)
 REAL(KIND=JPRB) :: ZUN_VETAF(1)
 REAL(KIND=JPRB) :: ZUN_VETAH(1)
 REAL(KIND=JPRB) :: ZUN_VCUICO(1)
 REAL(KIND=JPRB) :: ZUN_VSLD(1)
 REAL(KIND=JPRB) :: ZUN_VSLDW(1)
-REAL(KIND=JPRB) :: ZUN_KAPPA(1)
+REAL(KIND=JPRB) :: ZUN_KAPPA(1),ZUN_KAPPAM(1),ZUN_KAPPAH(1)
 ! b) output - array dimensions kept for safety
 INTEGER(KIND=JPIM) :: IUN_LEV(KPROMB,1)
 INTEGER(KIND=JPIM) :: IUN_LH0(KPROMB,1,0:3)
@@ -197,27 +183,33 @@ ZLEV(:,:) = 0.0_JPRB
 LLSLHD     =.FALSE.
 LLSLHDQUAD =.FALSE.
 
+ISPLTHOI=0
+LL3DTURB=.FALSE.
+IDIMK=1
+
 IF ( LRPLANE ) THEN
-  CALL ELASCAW(KASLB1,KPROMB,1,KPROMB,1,1,NDGSAH,NDGENH,&
+  CALL ELASCAW(KASLB1,KPROMB,IDIMK,1,KPROMB,1,1,NDGSAH,NDGENH,&
    & NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
    & IFLDN,IFLDX,ISTALAT,IWIS,IHOR,IHVI,&
-   & LLSLHD,LLSLHDQUAD,&
+   & LLSLHD,LLSLHDQUAD,LL3DTURB,ISPLTHOI,&
    & PLON,PLAT,ZLEV,&
    & ZUN_VETAF,ZUN_VETAH,IUN_VAUTF,&
-   & ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,ZUN_KAPPA,&
+   & ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,&
+   & ZUN_KAPPA,ZUN_KAPPAM,ZUN_KAPPAH,&
    & ZDSLAT,ZCSLA,ZUN_CLASLD,ZDSLON,ZCSLO,ZUN_CLOSLD,&
    & IL0S,IUN_LH0,IUN_LEV,&
    & ZUN_DVER,ZUN_VINTW,ZUN_VINTWSLD,ZUN_VINTWS,&
    & ZUN_VDERW,ZUN_HVW,IDEP)  
 ELSE
-  CALL LASCAW(KASLB1,KPROMB,1,KPROMB,1,1,NDGSAH,NDGENH,&
+  CALL LASCAW(KASLB1,KPROMB,IDIMK,1,KPROMB,1,1,NDGSAH,NDGENH,&
    & IFLDN,ISTALAT,IWIS,IHOR,IHVI,&
-   & LLSLHD,LLSLHDQUAD,&
+   & LLSLHD,LLSLHDQUAD,LL3DTURB,ISPLTHOI,&
    & R4JP,ZPIS2,ZLSDEPI,RLATI(NDGSAH),&
-   & RIPI(NDGSAH:NDGENH,1:3),ZUN_SLD,ZUN_SLDW,&
+   & RIPI(NDGSAH:NDGENH,1:3),ZUN_SLD,ZUN_SLDW,ZUN_3DTW,&
    & PLON,PLAT,ZLEV,&
    & ZUN_VETAF,ZUN_VETAH,IUN_VAUTF,& 
-   & ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,ZUN_KAPPA,&
+   & ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,&
+   & ZUN_KAPPA,ZUN_KAPPAM,ZUN_KAPPAH,&
    & ZDSLAT,ZCSLA,ZUN_CLASLD,ZDSLON,ZCSLO,ZUN_CLOSLD,&
    & IL0S,IUN_LH0,IUN_LEV,&
    & ZUN_DVER,ZUN_VINTW,ZUN_VINTWSLD,ZUN_VINTWS,&
@@ -289,6 +281,48 @@ ELSEIF (IWIS == 203) THEN
     IL0ULI(J1,2,1) = IL0S(J1,1,2)+1
     IL0ULI(J1,2,2) = IL0S(J1,1,2)+2
   ENDDO
+ENDIF
+
+
+IF (LRLOI) THEN
+DO JROF = 1,KPROMB
+   IF ( KLSOBS(JROF) == 1 .OR. KLSOBS(JROF) == 2 ) THEN
+      
+      IF ((PB1(IL0ULI(JROF,1,1),YOBB1%MPTRVF_LSM) < 0.8_JPRB).OR.&
+     &    (PB1(IL0ULI(JROF,1,2),YOBB1%MPTRVF_LSM) < 0.8_JPRB).OR.&
+      &   (PB1(IL0ULI(JROF,2,1),YOBB1%MPTRVF_LSM) < 0.8_JPRB).OR.&
+      &   (PB1(IL0ULI(JROF,2,2),YOBB1%MPTRVF_LSM) < 0.8_JPRB)) THEN
+         IF ( (PB1(IL0ULI(JROF,1,1),YOBB1%MPTRVF_LSM) >= PB1(IL0ULI(JROF,1,2),YOBB1%MPTRVF_LSM)).AND.&
+         &   (PB1(IL0ULI(JROF,1,1),YOBB1%MPTRVF_LSM) >= PB1(IL0ULI(JROF,2,1),YOBB1%MPTRVF_LSM)).AND.&
+         &   (PB1(IL0ULI(JROF,1,1),YOBB1%MPTRVF_LSM) >= PB1(IL0ULI(JROF,2,2),YOBB1%MPTRVF_LSM))) THEN
+            ZDSLON(JROF,1,1) = 0.
+            ZDSLON(JROF,1,2) = 0.
+            ZDSLAT(JROF,1) = 0.
+         END IF
+         IF ( (PB1(IL0ULI(JROF,1,2),YOBB1%MPTRVF_LSM) >= PB1(IL0ULI(JROF,1,1),YOBB1%MPTRVF_LSM)).AND.&
+        &    (PB1(IL0ULI(JROF,1,2),YOBB1%MPTRVF_LSM) >= PB1(IL0ULI(JROF,2,1),YOBB1%MPTRVF_LSM)).AND.&
+        &    (PB1(IL0ULI(JROF,1,2),YOBB1%MPTRVF_LSM) >= PB1(IL0ULI(JROF,2,2),YOBB1%MPTRVF_LSM))) THEN
+            ZDSLON(JROF,1,1) = 1.
+            ZDSLON(JROF,1,2) = 1.
+            ZDSLAT(JROF,1) = 0.
+         END IF
+         IF ( (PB1(IL0ULI(JROF,2,1),YOBB1%MPTRVF_LSM) >= PB1(IL0ULI(JROF,1,1),YOBB1%MPTRVF_LSM)).AND.&
+         &   (PB1(IL0ULI(JROF,2,1),YOBB1%MPTRVF_LSM) >= PB1(IL0ULI(JROF,1,2),YOBB1%MPTRVF_LSM)).AND.&
+         &   (PB1(IL0ULI(JROF,2,1),YOBB1%MPTRVF_LSM) >= PB1(IL0ULI(JROF,2,2),YOBB1%MPTRVF_LSM))) THEN
+            ZDSLON(JROF,1,1) = 0.
+            ZDSLON(JROF,1,2) = 0.
+            ZDSLAT(JROF,1) = 1.
+         END IF
+         IF ( (PB1(IL0ULI(JROF,2,2),YOBB1%MPTRVF_LSM) >= PB1(IL0ULI(JROF,1,1),YOBB1%MPTRVF_LSM)).AND.&
+           & (PB1(IL0ULI(JROF,2,2),YOBB1%MPTRVF_LSM) >= PB1(IL0ULI(JROF,2,1),YOBB1%MPTRVF_LSM)).AND.&
+           & (PB1(IL0ULI(JROF,2,2),YOBB1%MPTRVF_LSM) >= PB1(IL0ULI(JROF,1,2),YOBB1%MPTRVF_LSM))) THEN
+            ZDSLON(JROF,1,1) = 1.
+            ZDSLON(JROF,1,2) = 1.
+            ZDSLAT(JROF,1) = 1.
+         END IF
+      ENDIF
+   END IF
+ENDDO
 ENDIF
 
 !    -------------------------------------------------------------------

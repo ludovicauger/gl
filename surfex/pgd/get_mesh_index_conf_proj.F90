@@ -1,7 +1,5 @@
 !     ###############################################################
       SUBROUTINE GET_MESH_INDEX_CONF_PROJ(KGRID_PAR,KL,PGRID_PAR,PLAT,PLON,KINDEX,KSSO,KISSOX,KISSOY)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################
 !
 !!**** *GET_MESH_INDEX_CONF_PROJ* get the grid mesh where point (lat,lon) is located
@@ -25,9 +23,12 @@
 !            -----------
 !
 USE MODD_GET_MESH_INDEX_CONF_PROJ, ONLY : XLAT0, XLON0, XRPK, XBETA,    &
-                                          XLATOR, XLONOR, NIMAX, NJMAX, &
-                                          XXLIM, XYLIM
+                                           XLATOR, XLONOR, NIMAX, NJMAX, &
+                                           XXLIM, XYLIM 
 USE MODE_GRIDTYPE_CONF_PROJ
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -57,9 +58,9 @@ REAL, DIMENSION(:), ALLOCATABLE   :: ZDY      ! Y grid mesh size
 INTEGER                           :: JI       ! loop counter in x
 INTEGER                           :: JJ       ! loop counter in y
 INTEGER                           :: JL       ! loop counter on input points
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GET_MESH_INDEX_CONF_PROJ',0,ZHOOK_HANDLE)
 IF (.NOT. ALLOCATED(XXLIM)) THEN
 !
@@ -67,7 +68,7 @@ IF (.NOT. ALLOCATED(XXLIM)) THEN
 !            -----------------------------
 !
   CALL GET_GRIDTYPE_CONF_PROJ(PGRID_PAR,XLAT0,XLON0,XRPK,XBETA,&
-                              XLATOR,XLONOR,NIMAX,NJMAX        )
+                               XLATOR,XLONOR,NIMAX,NJMAX        ) 
 !
   ALLOCATE(ZX (NIMAX*NJMAX))
   ALLOCATE(ZY (NIMAX*NJMAX))
@@ -75,7 +76,7 @@ IF (.NOT. ALLOCATED(XXLIM)) THEN
   ALLOCATE(ZDY(NIMAX*NJMAX))
 !
   CALL GET_GRIDTYPE_CONF_PROJ(PGRID_PAR,                       &
-                              PX=ZX,PY=ZY,PDX=ZDX,PDY=ZDY      )
+                               PX=ZX,PY=ZY,PDX=ZDX,PDY=ZDY      ) 
 !
 !*    2.     Limits of grid meshes in x and y
 !            --------------------------------
@@ -115,7 +116,7 @@ ALLOCATE(ZX (SIZE(PLAT)))
 ALLOCATE(ZY (SIZE(PLAT)))
 !
 CALL XY_CONF_PROJ(XLAT0,XLON0,XRPK,XBETA,XLATOR,XLONOR, &
-                  ZX,ZY,PLAT,ZLON                       )
+                   ZX,ZY,PLAT,ZLON                       ) 
 !
 !
 !
@@ -124,7 +125,7 @@ CALL XY_CONF_PROJ(XLAT0,XLON0,XRPK,XBETA,XLATOR,XLONOR, &
 !
 DO JL=1,SIZE(PLON)
   IF (     ZX(JL)<XXLIM(1) .OR. ZX(JL)>XXLIM(NIMAX+1) &
-      .OR. ZY(JL)<XYLIM(1) .OR. ZY(JL)>XYLIM(NJMAX+1) ) THEN
+       .OR. ZY(JL)<XYLIM(1) .OR. ZY(JL)>XYLIM(NJMAX+1) ) THEN 
     KINDEX(JL) = 0
     IF (KSSO/=0) THEN
       KISSOX(JL) = 0
@@ -149,7 +150,7 @@ END DO
 !-------------------------------------------------------------------------------
 DEALLOCATE(ZX )
 DEALLOCATE(ZY )
+IF (LHOOK) CALL DR_HOOK('GET_MESH_INDEX_CONF_PROJ',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('GET_MESH_INDEX_CONF_PROJ',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_MESH_INDEX_CONF_PROJ

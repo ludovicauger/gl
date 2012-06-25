@@ -30,41 +30,25 @@ SUBROUTINE SUJB
 
 !     Author.
 !     -------
-!        Bill Heckley   *ECMWF*
+!      Bill Heckley   *ECMWF*  91-06-06
 
 !     Modifications.
 !     --------------
-!        Original : 91-06-06
-!        Modified : 91-10-15 Bill Heckley and Mats Hamrud ECMWF
-!                            Use of MIOLIB for IO on forecast error files
-!        Bill Heckley 04:02:92 - Provision for use of either P or T as mass
-!                                variable
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!        D. Giard :     93-06-25 Test on NEINI, for it is too late to modify it
-!        E Andersson    06:07:93 : Non-separable structure functions
-!        Roberto Buizza 93-10-27 : Covariance matrix constraint when
-!                                  computing optimal perturbations
-!        F. Bouttier    95-02-06 : Rename routine from SUJG0 to SUJB
-!                                  Add more adjustable paramters
-!        L. Isaksen     96-05-05 : Adapted for Message Passing
-!        E. Holm        97-11-18 : Add ozone in Jb
-!        F. Rabier      98-01-06 : set switches to false when LGUESS=false
-!        G. Gregoric and S. Issara 97-05   3DVAR ALADIN
-!        Y.Tremolet     05-01-01 : Remove NEINI
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Y.Tremolet    10-Jun-2004 Initial condition optional in control variable
-!        C. Fischer    21-May-2005 Aladin mean (U,V) components std dev (2 profiles)
-!                      come in sujb just as spa1 now is in yomsp (so arp/ifs do see it)
-!        R. El Khatib: 31-Aug-2007 Initialise uninitialised variable
-!        E. Holm        07-12-12   Introduce LJB_SUPSAT for humidity
-!                                  control variable setting including 
-!                                  supersaturation and q-T balance
-!        R. El Ouaraini 11-Feb-2008: add REDQGLOLAM
-!        L. Berre      06-Mar-2008 Remplace LDLATLONG by LSBLATLONG
-!        Y.Tremolet    27-Nov-2008 Option for no balance in stratosphere
-!        D. Dee        10-Oct-2008 generalise VarBC
-!        K. Yessad (Jan 2010): remove useless variables.
-!     A. Fouilloux  09-09-09 remove any observation calls (LOBS) and varbc_setup...
+!      Y.Tremolet     05-01-01 : Remove NEINI
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Y.Tremolet    10-Jun-2004 Initial condition optional in control variable
+!      C. Fischer    21-May-2005 Aladin mean (U,V) components std dev (2 profiles)
+!                    come in sujb just as spa1 now is in yomsp (so arp/ifs do see it)
+!      R. El Khatib: 31-Aug-2007 Initialise uninitialised variable
+!      E. Holm        07-12-12   Introduce LJB_SUPSAT for humidity
+!                                control variable setting including 
+!                                supersaturation and q-T balance
+!      L. Berre      06-Mar-2008 Remplace LDLATLONG by LSBLATLONG
+!      Y.Tremolet    27-Nov-2008 Option for no balance in stratosphere
+!      D. Dee        10-Oct-2008 generalise VarBC
+!      K. Yessad (Jan 2010): remove useless variables.
+!      A. Fouilloux  09-09-09 remove any observation calls (LOBS) and varbc_setup...
+!        L. Berre      01-Jun-2010 add LREDNMCQ, REDNMC_Q and LSBQ_STRATOLOW
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -81,14 +65,17 @@ USE YOMJG    , ONLY : L3DBGERR ,LCFCE    , LSUBBG, LCTLFG   ,&
  & LCLMSFCE ,LCORCOSU ,LCORCOSU_VCOR ,&
  & LJB_OMEGA_BALANCE  ,LJB_NONLINEAR_BALANCE ,&
  & LJB_NONLINEAR_CVHUM, LJB_NONLINEAR_CVO3,LJBBALBETA ,NPSMAX   ,&
- & NGEOBAL  ,NGEOCOR  ,NJBVERB  ,REDNMC   ,REDQGLOLAM   ,TMEANUVER, &
- & RAMENER  , LREDNMCQ, REDNMC_Q,RSCENER  , RJB_CSLEN,&
+ & NGEOBAL  ,NGEOCOR  ,NJBVERB  ,&
+ & REDNMC   , TMEANUVER, &
+ & RAMENER  , LREDNMCQ, REDNMC_Q, LSBQ_STRATOLOW, &
+ & RSCENER  , RJB_CSLEN,&
  & LJGNRSGP ,L_JBVCOORD, LJB_UNIVARIATE, LJB_TLBALSTAT, &
  & N_SPJB_VARS, SPJB_VARS_INFO, M_GRIBCODES, M_GRIBCODES_FCE, C_COR_STRINGS, &
  & NOFCEF ,REDINC  ,NLEV_REDINC,NAEROCV, &
  & LBALSTRATO, NLEVBAL0, NLEVBAL1, &
  & ELC, LJB_OMEGA_BALANCE_RELAX, LJB_NONLINEAR_BALANCE_RELAX, &
- & LFLTBGVARENS, LFLTBGCALC, LOBJTRUNC, NSMAXT, NFLEVTR
+ & LFLTBGVARENS, LFLTBGCALC, LOBJTRUNC, NSMAXT, NFLEVTR, &
+ & LINFLATCALC, LENSMEAN_CALC
 USE YOMCVA   , ONLY : NVA3SP, NVA3D, NVA2D, NVA1D, NGRBVAR
 USE YOMCOSJB, ONLY: LJBZERO, LJPZERO, LJLZERO, LJTZERO
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODF   ,NVMODF1  ,&
@@ -132,6 +119,8 @@ LFLTBGCALC   = .FALSE.
 LOBJTRUNC    = .TRUE.
 NSMAXT       = 107
 NFLEVTR      = 60
+LINFLATCALC  = .FALSE.
+LENSMEAN_CALC= .FALSE.
 
 !BEN
 NAEROCV=0
@@ -142,8 +131,8 @@ NGEOCOR    = 1
 NJBVERB    = 1
 LREDNMCQ = .FALSE.
 REDNMC_Q = 1.0_JPRB
+LSBQ_STRATOLOW = .TRUE.
 REDNMC     =  0.7_JPRB
-REDQGLOLAM =  1.3_JPRB
 RJB_CSLEN  = 1000.E3_JPRB
 NLEV_REDINC=0
 IF(NFLEVG == 91) NLEV_REDINC=0

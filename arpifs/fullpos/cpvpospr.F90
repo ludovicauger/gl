@@ -38,25 +38,16 @@ SUBROUTINE CPVPOSPR(CDCONF)
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        Modified : 95-01-20 Thierry Bergot (spectral filtering for all
-!                   3D fields if LDDER=.TRUE., except wind component and Psi/Khi)
-!    R. El Khatib : 97-06-02  3 NH fields
-!    R. El Khatib : 98-12-11 Cleanup pp of liquid water
-!    D.Dent       : 99-05-06 Support for log surface pressure
-!    A.Beljaars   : 00-03-06 Extra field 2 and 3 moved from spectral to gp
-!    D. Dent      : 00-04-12 Support for computation of Montgomery geopotential
-!    R. El Khatib : 99-12-01 Enable processing of spectral ozone
-!    R. El Khatib : 00-09-26 substantial rewrite
 !    R. El Khatib : 01-03-28 compute QFPTYPE%IGT1 in the proper order to fit the spectral transforms
 !    R. El Khatib : 01-04-04 QFPTYPE%IGT1(0) after inverse spectral transform
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

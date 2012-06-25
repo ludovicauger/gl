@@ -57,6 +57,7 @@ INTEGER :: JKK                  !loop counters
 INTEGER :: JRR                  !moist loop counter
 INTEGER :: JIJK                 !loop counters 
 REAL    :: ZTEST,ZTEST0,ZTESTM  !test for vectorization
+REAL    :: ZEPS                 !epsilon value for security
 !-------------------------------------------------------------------------------------
 !
 !*       1.    INITIALISATION
@@ -67,11 +68,15 @@ IIJU=SIZE(PTKEM2D,1)
 !
 IKU = SIZE(PTKEM2D,2)
 
+ZEPS = 1.E-15
+
 IF(KKL==1) THEN
 ZDELTVPT(:,2:IKU)=PVPT(:,2:IKU)-PVPT(:,1:IKU-1)
+ZDELTVPT(:,2:IKU)=SIGN(1.,ZDELTVPT(:,2:IKU))*MAX(ZEPS,ABS(ZDELTVPT(:,2:IKU))) 
 ZDELTVPT(:,1)=0.
 ELSE
 ZDELTVPT(:,1:IKU-1)=PVPT(:,1:IKU-1)-PVPT(:,2:IKU)
+ZDELTVPT(:,1:IKU-1)=SIGN(1.,ZDELTVPT(:,1:IKU-1))*MAX(ZEPS,ABS(ZDELTVPT(:,1:IKU-1)))
 ZDELTVPT(:,IKU)=0.
 END IF
 WHERE (ABS(ZDELTVPT(:,:))<XLINF)

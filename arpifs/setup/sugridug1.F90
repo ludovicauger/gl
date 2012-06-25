@@ -31,16 +31,12 @@ SUBROUTINE SUGRIDUG1
 
 !     Author.
 !     -------
-!        George Mozdzynski *ECMWF*
+!      George Mozdzynski *ECMWF*
+!      Original : 97-09-22 
 
 !     Modifications.
 !     --------------
-!        Original : 97-09-22 
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of LRPOLE in YOMCT0.
-!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
-!          - removal of argument .FALSE. in 'CALL SPEREE'.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,7 +44,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,&
  & NPROMA   ,NSMAX    ,NSPEC2   ,NUMP  
-
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY :    NGPTOT
 USE YOMGFL   , ONLY : GFL
@@ -63,7 +58,6 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZSPQ(:)
 INTEGER(KIND=JPIM) :: ICEND, IENDC, IM, IPCT, IPT, ISP, ISTC, J, JLEV, JMLOC, JN, JSTGLO &
  & , IBL, IFLD,JGFL  
 
-
 LOGICAL :: LLINIT0
 REAL(KIND=JPRB) :: ZQMAX, ZQMIN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -72,8 +66,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "speree.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUGRIDUG1',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 LLINIT0=.TRUE.
 IPT=0
 ! Set Gridpoint part of GFL to ZERO

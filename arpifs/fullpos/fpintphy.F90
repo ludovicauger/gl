@@ -19,7 +19,7 @@ SUBROUTINE FPINTPHY(KFIELDS,KGPST,KGPEND,PROW,PBUF,KL0, &
 !         KGPEND   : last output point in row.
 !         PBUF     : buffer which contain the fields to interpolate.
 !         KL0      : indexes of the western points, from north to south :
-!                    4 points (n³13,7,9,15)
+!                    4 points (nr13,7,9,15)
 !         KFPROMA  : length of the output row.
 !         KFLDBUF  : number of fields in input buffer
 !         LDCLI    : .T. if the field is overwritten by the climatology
@@ -49,50 +49,34 @@ SUBROUTINE FPINTPHY(KFIELDS,KGPST,KGPEND,PROW,PBUF,KL0, &
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        Modified by K. YESSAD (MARCH 1997):
-!         - rewriting in a way more consistent with semi-Lagrangian code,
-!           using array KL0, prior to parallelisation.
-!         - parallelisation of FULL-POS.
-!         - some cleaning.
-!        Modified : 97-07-23 by Cristina Madeira (ISBA Fields in FULL-POS)
-!        Modified : 97-10-06 by Adam Dziedzic (ISBA schema Douville Fields
-!                                              in FULL-POS)
-!        Modified : 97-12-16 by Dominique Giard (frozen deep soil water)
-!        R. El Khatib : 98-09-03 (split to FPINT12/FPCLIPHY/FPCORPHY)
-!        Modified : 99-04-19 by J.M. Piriou (Moon radiation)
-!        R. El Khatib  : 00-03-28 Convection indexes and PBL diagnostics
-!        Modified :  2000-03-01 by J. Boutahar:
-!             - new treatment of the Lakes in Fullpos
-!             - Search of the nearst point, instead of the interpolation.
-!       R. El Khatib : 00-12-06 Monotonic interpolations for resistance to 
-!                               evapotranspiration
-!       R. El Khatib : 00-12-18 Monotonic interpolations for interpolated
-!                               roughness length
-!       R. El Khatib : 01-05-04 Duration of total precipitations,HUn,HUx
-!       R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R. El Khatib  10-May-2005 %LLLSM replaced by mask index.
-!        R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
-!        K. Yessad: 28-02-2007 DM-features optimisations in FULL-POS
+!      R. El Khatib : 01-05-04 Duration of total precipitations,HUn,HUx
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib  10-May-2005 %LLLSM replaced by mask index.
+!      R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
+!      K. Yessad: 28-02-2007 DM-features optimisations in FULL-POS
+!      K. Yessad (oct 2010): multi-linear interpolations.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMLUN    ,ONLY : NULOUT
+
 USE YOMAFN   , ONLY : GFP_PHYDS
 USE PTRFP4   , ONLY : YRQGFP
 USE YOMWFPDS , ONLY : NFPWIDE  ,LWSTD12  ,LWSTD04  ,LWLAN12  ,LWLAN04  , &
  & LWSEA12  ,LWSEA04
-USE YOMFPC   , ONLY : NFPINPHY ,NFPMASK
+USE YOMFPC   , ONLY : NFPINPHY ,NFPMASK  ,LFPML_STD,LFPML_LAN,LFPML_SEA
 USE YOMMP    , ONLY : NAFPB1
-USE YOMWFPB  , ONLY : WSTD12   ,WSTD04   ,WLAN12   ,WLAN04   ,WSEA12   , &
- & WSEA04
+USE YOMWFPB  , ONLY : WSTD12   ,WSTD04   ,WSTDML   , &
+ & WLAN12   ,WLAN04   ,WLANML   ,WSEA12   ,WSEA04   ,WSEAML
 USE YOMFPSC2 , ONLY : NFPBLOFF_DEP
 
 !     ------------------------------------------------------------------
@@ -127,6 +111,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KBLOCK
 LOGICAL :: LLSKIP(KFIELDS), LLINT(KFLDBUF)
 LOGICAL :: LLMNMX(KFIELDS), LLMONO(KFIELDS)
 LOGICAL :: LLDO(KFIELDS)
+LOGICAL :: LLML
 INTEGER(KIND=JPIM) :: IBOX(KFIELDS), IDER(KFIELDS), IDMP(KFLDBUF)
 INTEGER(KIND=JPIM) :: IMASK(KFIELDS)
 INTEGER(KIND=JPIM) :: ISTB, IENB
@@ -175,13 +160,16 @@ ENDDO
 DO JF=1,KFIELDS
   LLSKIP(JF)=.NOT.LLDO(JF)
 ENDDO
+LLML=LFPML_STD
 IF (ANY(LLDO)) THEN
   IF (NFPINPHY == 12 .OR. (NFPINPHY == 0 .AND. LWSTD12)) THEN
-    CALL FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER, &
-     & IDMP,LLMNMX,LLMONO,IBOX,KL0,WSTD12(ISTB:IENB,1:12),LLSKIP,PBUF,PROW)
+    IF (KBLOCK==1) WRITE (NULOUT,*) ' FPINTPHY: FPINT12 STD is called'
+    CALL FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER,IDMP, &
+     & LLML,LLMNMX,LLMONO,IBOX,KL0,WSTD12(ISTB:IENB,1:12),WSTDML(ISTB:IENB,5:16),LLSKIP,PBUF,PROW)
   ELSEIF (LWSTD04) THEN
-    CALL FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER, &
-     & IDMP,LLMNMX,IBOX,KL0,WSTD04(ISTB:IENB,1:4),LLSKIP,PBUF,PROW)
+    IF (KBLOCK==1) WRITE (NULOUT,*) ' FPINTPHY: FPINT4 STD is called'
+    CALL FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER,IDMP, &
+     & LLML,LLMNMX,IBOX,KL0,WSTD04(ISTB:IENB,1:4),WSTDML(ISTB:IENB,5:16),LLSKIP,PBUF,PROW)
   ELSE
     CALL ABOR1('FPINTPHY: NO INTERPOLATOR FOUND - 0 !')
   ENDIF
@@ -204,13 +192,16 @@ ENDDO
 DO JF=1,KFIELDS
   LLSKIP(JF)=.NOT.LLDO(JF)
 ENDDO
+LLML=LFPML_LAN
 IF (ANY(LLDO)) THEN
   IF (NFPINPHY == 12 .OR. (NFPINPHY == 0 .AND. LWLAN12)) THEN
-    CALL FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER, &
-     & IDMP,LLMNMX,LLMONO,IBOX,KL0,WLAN12(ISTB:IENB,1:12),LLSKIP,PBUF,PROW)
+    IF (KBLOCK==1) WRITE (NULOUT,*) ' FPINTPHY: FPINT12 LAN is called'
+    CALL FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER,IDMP, &
+     & LLML,LLMNMX,LLMONO,IBOX,KL0,WLAN12(ISTB:IENB,1:12),WLANML(ISTB:IENB,5:16),LLSKIP,PBUF,PROW)
   ELSEIF (LWLAN04) THEN
-    CALL FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER, &
-     & IDMP,LLMNMX,IBOX,KL0,WLAN04(ISTB:IENB,1:4),LLSKIP,PBUF,PROW)  
+    IF (KBLOCK==1) WRITE (NULOUT,*) ' FPINTPHY: FPINT4 LAN is called'
+    CALL FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER,IDMP, &
+     & LLML,LLMNMX,IBOX,KL0,WLAN04(ISTB:IENB,1:4),WLANML(ISTB:IENB,5:16),LLSKIP,PBUF,PROW)  
   ELSE
     CALL ABOR1('FPINTPHY: NO INTERPOLATOR FOUND - 1 !')
   ENDIF
@@ -229,13 +220,16 @@ ENDDO
 DO JF=1,KFIELDS
   LLSKIP(JF)=.NOT.LLDO(JF)
 ENDDO
+LLML=LFPML_SEA
 IF (ANY(LLDO)) THEN
   IF (NFPINPHY == 12 .OR. (NFPINPHY == 0 .AND. LWSEA12)) THEN
-    CALL FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER, &
-     & IDMP,LLMNMX,LLMONO,IBOX,KL0,WSEA12(ISTB:IENB,1:12),LLSKIP,PBUF,PROW)
+    IF (KBLOCK==1) WRITE (NULOUT,*) ' FPINTPHY: FPINT12 SEA is called'
+    CALL FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER,IDMP, &
+     & LLML,LLMNMX,LLMONO,IBOX,KL0,WSEA12(ISTB:IENB,1:12),WSEAML(ISTB:IENB,5:16),LLSKIP,PBUF,PROW)
   ELSEIF (LWSEA04) THEN
-    CALL FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER, &
-     & IDMP,LLMNMX,IBOX,KL0,WSEA04(ISTB:IENB,1:4),LLSKIP,PBUF,PROW)
+    IF (KBLOCK==1) WRITE (NULOUT,*) ' FPINTPHY: FPINT4 SEA is called'
+    CALL FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER,IDMP, &
+     & LLML,LLMNMX,IBOX,KL0,WSEA04(ISTB:IENB,1:4),WSEAML(ISTB:IENB,5:16),LLSKIP,PBUF,PROW)
   ELSE
     CALL ABOR1('FPINTPHY: NO INTERPOLATOR FOUND - 1 !')
   ENDIF

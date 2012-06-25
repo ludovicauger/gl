@@ -14,10 +14,7 @@ SUBROUTINE LAIDDITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 
 !**   Interface.
 !     ----------
-!        *CALL* *LAIDDITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                      ,KFLDN,KFLDX
-!                      ,PCLA,PDLO,PCLO,PCLA5,PDLO5,PCLO5,KL0
-!                      ,PXSL,PXSL5,PXF,PXF5)  
+!        *CALL* *LAIDDITL(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -71,15 +68,13 @@ SUBROUTINE LAIDDITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 
 !     Author.
 !     -------
-!        C. Temperton (ECMWF)
+!      C. Temperton (ECMWF)
+!      Original : 98/06/13.
 
 !     Modifications.
 !     --------------
-!        Original : 98/06/13.
-!        Modified 00-03-01 by C. Temperton: precompute functions (PFUN5).
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        F. Vana  08-Jun-20: Weight driven high order interpolation
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      F. Vana  08-Jun-20: Weight driven high order interpolation
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM    ,JPRB

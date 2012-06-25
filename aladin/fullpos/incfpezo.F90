@@ -49,16 +49,15 @@ SUBROUTINE INCFPEZO(KNFG,KNFL,KFIELDS,PGPBUF,KLENGPB,KSTAGPB,KSTAF,PREALG,&
 
 !     AUTHOR.
 !     -------
-!        G. Radnoti: 98:09:24
-! based on Mr RYAD's famous routine: EXTFPF
+!      G. Radnoti: 98:09:24
+!      based on Mr RYAD's famous routine: EXTFPF
 
 !     MODIFICATIONS.
 !     --------------
-!       R. El Khatib 99-02-16 Symetry with EXTFPEZO
-!       R. Randriamampianina 00-11-02 remove all *IO*  
-!       R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!       K. Yessad    : 31-01-2007 Cleanings + adapt call to DISGRIDFP.
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad    : 31-01-2007 Cleanings + adapt call to DISGRIDFP.
+!       P.Marguinaud : 28-05-2010 Change SUMPIOH interface
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -126,7 +125,7 @@ IF (NFPEL == NFPEG.AND.KNFL == KNFG) THEN
 
 ELSE
 
-  CALL SUMPIOH(NFPEG,NPROC,NSTREFP,IFPED,IEGPOFF)
+  CALL SUMPIOH(NPROC,NSTREFP,NFPEG,IFPED,IEGPOFF)
   DO JROC=1,NPROC
     IF (IFPED(JROC) > 0) THEN
       DO JE=1,IFPED(JROC)

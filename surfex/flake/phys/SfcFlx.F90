@@ -3,8 +3,6 @@
 !------------------------------------------------------------------------------
 
 MODULE SfcFlx
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !------------------------------------------------------------------------------
 !
@@ -64,19 +62,22 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! Modules used:
 
 USE data_parameters  , ONLY :   &
-  ireals                      , & ! KIND-type parameter for real variables
-  iintegers                       ! KIND-type parameter for "normal" integer variables
+   ireals                      ,  &! KIND-type parameter for real variables
+   iintegers                       ! KIND-type parameter for "normal" integer variables 
 
 USE flake_parameters , ONLY :   &
-  tpl_grav                    , & ! Acceleration due to gravity [m s^{-2}]
-  tpl_T_f                     , & ! Fresh water freezing point [K]
-  tpl_rho_w_r                 , & ! Maximum density of fresh water [kg m^{-3}]
-  tpl_c_w                     , & ! Specific heat of water [J kg^{-1} K^{-1}]
-  tpl_L_f                     , & ! Latent heat of fusion [J kg^{-1}]
-  h_Ice_min_flk                   ! Minimum ice thickness [m]
+   tpl_grav                    ,  &! Acceleration due to gravity [m s^{-2}]
+   tpl_T_f                     ,  &! Fresh water freezing point [K]
+   tpl_rho_w_r                 ,  &! Maximum density of fresh water [kg m^{-3}]
+   tpl_c_w                     ,  &! Specific heat of water [J kg^{-1} K^{-1}]
+   tpl_L_f                     ,  &! Latent heat of fusion [J kg^{-1}]
+   h_Ice_min_flk                   ! Minimum ice thickness [m] 
 
 !==============================================================================
 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 
 !==============================================================================
@@ -86,75 +87,75 @@ IMPLICIT NONE
 !  Dimensionless constants in the Monin-Obukhov surface-layer 
 !  similarity relations and in the expressions for the roughness lengths.
 REAL (KIND = ireals), PARAMETER ::   &
-  c_Karman      = 0.40_ireals      , & ! The von Karman constant 
-  Pr_neutral    = 1.0_ireals       , & ! Turbulent Prandtl number at neutral static stability
-  Sc_neutral    = 1.0_ireals       , & ! Turbulent Schmidt number at neutral static stability
-  c_MO_u_stab   = 5.0_ireals       , & ! Constant of the MO theory (wind, stable stratification)
-  c_MO_t_stab   = 5.0_ireals       , & ! Constant of the MO theory (temperature, stable stratification)
-  c_MO_q_stab   = 5.0_ireals       , & ! Constant of the MO theory (humidity, stable stratification)
-  c_MO_u_conv   = 15.0_ireals      , & ! Constant of the MO theory (wind, convection)
-  c_MO_t_conv   = 15.0_ireals      , & ! Constant of the MO theory (temperature, convection)
-  c_MO_q_conv   = 15.0_ireals      , & ! Constant of the MO theory (humidity, convection)
-  c_MO_u_exp    = 0.25_ireals      , & ! Constant of the MO theory (wind, exponent)
-  c_MO_t_exp    = 0.5_ireals       , & ! Constant of the MO theory (temperature, exponent)
-  c_MO_q_exp    = 0.5_ireals       , & ! Constant of the MO theory (humidity, exponent)
-  z0u_ice_rough = 1.0E-03_ireals   , & ! Aerodynamic roughness of the ice surface [m] (rough flow)
-  c_z0u_smooth  = 0.1_ireals       , & ! Constant in the expression for z0u (smooth flow) 
-  c_z0u_rough   = 1.23E-02_ireals  , & ! The Charnock constant in the expression for z0u (rough flow)
-  c_z0u_rough_L = 1.00E-01_ireals  , & ! An increased Charnock constant (used as the upper limit)
-  c_z0u_ftch_f  = 0.70_ireals      , & ! Factor in the expression for fetch-dependent Charnock parameter
-  c_z0u_ftch_ex = 0.3333333_ireals , & ! Exponent in the expression for fetch-dependent Charnock parameter
-  c_z0t_rough_1 = 4.0_ireals       , & ! Constant in the expression for z0t (factor) 
-  c_z0t_rough_2 = 3.2_ireals       , & ! Constant in the expression for z0t (factor)
-  c_z0t_rough_3 = 0.5_ireals       , & ! Constant in the expression for z0t (exponent) 
-  c_z0q_rough_1 = 4.0_ireals       , & ! Constant in the expression for z0q (factor)
-  c_z0q_rough_2 = 4.2_ireals       , & ! Constant in the expression for z0q (factor)
-  c_z0q_rough_3 = 0.5_ireals       , & ! Constant in the expression for z0q (exponent)
-  c_z0t_ice_b0s = 1.250_ireals     , & ! Constant in the expression for z0t over ice
-  c_z0t_ice_b0t = 0.149_ireals     , & ! Constant in the expression for z0t over ice
-  c_z0t_ice_b1t = -0.550_ireals    , & ! Constant in the expression for z0t over ice
-  c_z0t_ice_b0r = 0.317_ireals     , & ! Constant in the expression for z0t over ice
-  c_z0t_ice_b1r = -0.565_ireals    , & ! Constant in the expression for z0t over ice
-  c_z0t_ice_b2r = -0.183_ireals    , & ! Constant in the expression for z0t over ice
-  c_z0q_ice_b0s = 1.610_ireals     , & ! Constant in the expression for z0q over ice
-  c_z0q_ice_b0t = 0.351_ireals     , & ! Constant in the expression for z0q over ice
-  c_z0q_ice_b1t = -0.628_ireals    , & ! Constant in the expression for z0q over ice
-  c_z0q_ice_b0r = 0.396_ireals     , & ! Constant in the expression for z0q over ice
-  c_z0q_ice_b1r = -0.512_ireals    , & ! Constant in the expression for z0q over ice
-  c_z0q_ice_b2r = -0.180_ireals    , & ! Constant in the expression for z0q over ice
-  Re_z0s_ice_t  = 2.5_ireals       , & ! Threshold value of the surface Reynolds number 
+   c_Karman      = 0.40_ireals      ,  &! The von Karman constant 
+   Pr_neutral    = 1.0_ireals       ,  &! Turbulent Prandtl number at neutral static stability
+   Sc_neutral    = 1.0_ireals       ,  &! Turbulent Schmidt number at neutral static stability
+   c_MO_u_stab   = 5.0_ireals       ,  &! Constant of the MO theory (wind, stable stratification)
+   c_MO_t_stab   = 5.0_ireals       ,  &! Constant of the MO theory (temperature, stable stratification)
+   c_MO_q_stab   = 5.0_ireals       ,  &! Constant of the MO theory (humidity, stable stratification)
+   c_MO_u_conv   = 15.0_ireals      ,  &! Constant of the MO theory (wind, convection)
+   c_MO_t_conv   = 15.0_ireals      ,  &! Constant of the MO theory (temperature, convection)
+   c_MO_q_conv   = 15.0_ireals      ,  &! Constant of the MO theory (humidity, convection)
+   c_MO_u_exp    = 0.25_ireals      ,  &! Constant of the MO theory (wind, exponent)
+   c_MO_t_exp    = 0.5_ireals       ,  &! Constant of the MO theory (temperature, exponent)
+   c_MO_q_exp    = 0.5_ireals       ,  &! Constant of the MO theory (humidity, exponent)
+   z0u_ice_rough = 1.0E-03_ireals   ,  &! Aerodynamic roughness of the ice surface [m] (rough flow)
+   c_z0u_smooth  = 0.1_ireals       ,  &! Constant in the expression for z0u (smooth flow) 
+   c_z0u_rough   = 1.23E-02_ireals  ,  &! The Charnock constant in the expression for z0u (rough flow)
+   c_z0u_rough_L = 1.00E-01_ireals  ,  &! An increased Charnock constant (used as the upper limit)
+   c_z0u_ftch_f  = 0.70_ireals      ,  &! Factor in the expression for fetch-dependent Charnock parameter
+   c_z0u_ftch_ex = 0.3333333_ireals ,  &! Exponent in the expression for fetch-dependent Charnock parameter
+   c_z0t_rough_1 = 4.0_ireals       ,  &! Constant in the expression for z0t (factor) 
+   c_z0t_rough_2 = 3.2_ireals       ,  &! Constant in the expression for z0t (factor)
+   c_z0t_rough_3 = 0.5_ireals       ,  &! Constant in the expression for z0t (exponent) 
+   c_z0q_rough_1 = 4.0_ireals       ,  &! Constant in the expression for z0q (factor)
+   c_z0q_rough_2 = 4.2_ireals       ,  &! Constant in the expression for z0q (factor)
+   c_z0q_rough_3 = 0.5_ireals       ,  &! Constant in the expression for z0q (exponent)
+   c_z0t_ice_b0s = 1.250_ireals     ,  &! Constant in the expression for z0t over ice
+   c_z0t_ice_b0t = 0.149_ireals     ,  &! Constant in the expression for z0t over ice
+   c_z0t_ice_b1t = -0.550_ireals    ,  &! Constant in the expression for z0t over ice
+   c_z0t_ice_b0r = 0.317_ireals     ,  &! Constant in the expression for z0t over ice
+   c_z0t_ice_b1r = -0.565_ireals    ,  &! Constant in the expression for z0t over ice
+   c_z0t_ice_b2r = -0.183_ireals    ,  &! Constant in the expression for z0t over ice
+   c_z0q_ice_b0s = 1.610_ireals     ,  &! Constant in the expression for z0q over ice
+   c_z0q_ice_b0t = 0.351_ireals     ,  &! Constant in the expression for z0q over ice
+   c_z0q_ice_b1t = -0.628_ireals    ,  &! Constant in the expression for z0q over ice
+   c_z0q_ice_b0r = 0.396_ireals     ,  &! Constant in the expression for z0q over ice
+   c_z0q_ice_b1r = -0.512_ireals    ,  &! Constant in the expression for z0q over ice
+   c_z0q_ice_b2r = -0.180_ireals    ,  &! Constant in the expression for z0q over ice
+   Re_z0s_ice_t  = 2.5_ireals       ,  &! Threshold value of the surface Reynolds number 
                                        ! used to compute z0t and z0q over ice (Andreas 2002)
-  Re_z0u_thresh = 0.1_ireals           ! Threshold value of the roughness Reynolds number 
+   Re_z0u_thresh = 0.1_ireals           ! Threshold value of the roughness Reynolds number  
                                        ! [value from Zilitinkevich, Grachev, and Fairall (200),
                                        ! currently not used] 
 
 !  Dimensionless constants 
 REAL (KIND = ireals), PARAMETER ::   &
-  c_free_conv   = 0.14_ireals          ! Constant in the expressions for fluxes in free convection
+   c_free_conv   = 0.14_ireals          ! Constant in the expressions for fluxes in free convection 
 
 !  Dimensionless constants 
 REAL (KIND = ireals), PARAMETER ::   &
-  c_lwrad_emis  = 0.99_ireals          ! Surface emissivity with respect to the long-wave radiation
+   c_lwrad_emis  = 0.99_ireals          ! Surface emissivity with respect to the long-wave radiation 
 
 !  Thermodynamic parameters
 REAL (KIND = ireals), PARAMETER ::        &
-  tpsf_C_StefBoltz = 5.67E-08_ireals    , & ! The Stefan-Boltzmann constant [W m^{-2} K^{-4}]
-  tpsf_R_dryair    = 2.8705E+02_ireals  , & ! Gas constant for dry air [J kg^{-1} K^{-1}]
-  tpsf_R_watvap    = 4.6151E+02_ireals  , & ! Gas constant for water vapour [J kg^{-1} K^{-1}]
-  tpsf_c_a_p       = 1.005E+03_ireals   , & ! Specific heat of air at constant pressure [J kg^{-1} K^{-1}]
-  tpsf_L_evap      = 2.501E+06_ireals   , & ! Specific heat of evaporation [J kg^{-1}]
-  tpsf_nu_u_a      = 1.50E-05_ireals    , & ! Kinematic molecular viscosity of air [m^{2} s^{-1}]
-  tpsf_kappa_t_a   = 2.20E-05_ireals    , & ! Molecular temperature conductivity of air [m^{2} s^{-1}]
-  tpsf_kappa_q_a   = 2.40E-05_ireals        ! Molecular diffusivity of air for water vapour [m^{2} s^{-1}]
+   tpsf_C_StefBoltz = 5.67E-08_ireals    ,  &! The Stefan-Boltzmann constant [W m^{-2} K^{-4}]
+   tpsf_R_dryair    = 2.8705E+02_ireals  ,  &! Gas constant for dry air [J kg^{-1} K^{-1}]
+   tpsf_R_watvap    = 4.6151E+02_ireals  ,  &! Gas constant for water vapour [J kg^{-1} K^{-1}]
+   tpsf_c_a_p       = 1.005E+03_ireals   ,  &! Specific heat of air at constant pressure [J kg^{-1} K^{-1}]
+   tpsf_L_evap      = 2.501E+06_ireals   ,  &! Specific heat of evaporation [J kg^{-1}]
+   tpsf_nu_u_a      = 1.50E-05_ireals    ,  &! Kinematic molecular viscosity of air [m^{2} s^{-1}]
+   tpsf_kappa_t_a   = 2.20E-05_ireals    ,  &! Molecular temperature conductivity of air [m^{2} s^{-1}]
+   tpsf_kappa_q_a   = 2.40E-05_ireals        ! Molecular diffusivity of air for water vapour [m^{2} s^{-1}] 
 
 !  Derived thermodynamic parameters
 REAL (KIND = ireals), PARAMETER ::                        &
-  tpsf_Rd_o_Rv  = tpsf_R_dryair/tpsf_R_watvap           , & ! Ratio of gas constants (Rd/Rv)
-  tpsf_alpha_q  = (1._ireals-tpsf_Rd_o_Rv)/tpsf_Rd_o_Rv     ! Diemsnionless ratio 
+   tpsf_Rd_o_Rv  = tpsf_R_dryair/tpsf_R_watvap           ,  &! Ratio of gas constants (Rd/Rv)
+   tpsf_alpha_q  = (1._ireals-tpsf_Rd_o_Rv)/tpsf_Rd_o_Rv     ! Diemsnionless ratio  
 
 !  Thermodynamic parameters
 REAL (KIND = ireals), PARAMETER ::     &
-  P_a_ref             = 1.0E+05_ireals   ! Reference pressure [N m^{-2} = kg m^{-1} s^{-2}]
+   P_a_ref             = 1.0E+05_ireals   ! Reference pressure [N m^{-2} = kg m^{-1} s^{-2}] 
 
 
 !  The variables declared below
@@ -169,28 +170,29 @@ REAL (KIND = ireals), PARAMETER ::     &
 
 !  Roughness lengths
 REAL (KIND = ireals) ::    &
-  z0u_sf                 , & ! Roughness length with respect to wind velocity [m]
-  z0t_sf                 , & ! Roughness length with respect to potential temperature [m]
-  z0q_sf                     ! Roughness length with respect to specific humidity [m]
+   z0u_sf                 ,  &! Roughness length with respect to wind velocity [m]
+   z0t_sf                 ,  &! Roughness length with respect to potential temperature [m]
+   z0q_sf                     ! Roughness length with respect to specific humidity [m] 
 
 !  Fluxes in the surface air layer
 REAL (KIND = ireals) ::    &
-  u_star_a_sf            , & ! Friction velocity [m s^{-1}]
-  Q_mom_a_sf             , & ! Momentum flux [N m^{-2}]
-  Q_sens_a_sf            , & ! Sensible heat flux [W m^{-2}]
-  Q_lat_a_sf             , & ! Laten heat flux [W m^{-2}]
-  Q_watvap_a_sf              ! Flux of water vapout [kg m^{-2} s^{-1}]
+   u_star_a_sf            ,  &! Friction velocity [m s^{-1}]
+   Q_mom_a_sf             ,  &! Momentum flux [N m^{-2}]
+   Q_sens_a_sf            ,  &! Sensible heat flux [W m^{-2}]
+   Q_lat_a_sf             ,  &! Laten heat flux [W m^{-2}]
+   Q_watvap_a_sf              ! Flux of water vapout [kg m^{-2} s^{-1}] 
 
 !  Security constants
 REAL (KIND = ireals), PARAMETER ::   &
-  u_wind_min_sf  = 1.0E-02_ireals  , & ! Minimum wind speed [m s^{-1}]
-  u_star_min_sf  = 1.0E-04_ireals  , & ! Minimum value of friction velocity [m s^{-1}]
-  c_accur_sf     = 1.0E-07_ireals  , & ! A small number (accuracy)
-  c_small_sf     = 1.0E-04_ireals      ! A small number (used to compute fluxes)
+   u_wind_min_sf  = 1.0E-02_ireals  ,  &! Minimum wind speed [m s^{-1}]
+   u_star_min_sf  = 1.0E-04_ireals  ,  &! Minimum value of friction velocity [m s^{-1}]
+   z0t_min_sf     = 1.0E-11_ireals  ,  &! Minimum value of thermal roughness length [m s^{-1}]
+   c_accur_sf     = 1.0E-07_ireals  ,  &! A small number (accuracy)
+   c_small_sf     = 1.0E-04_ireals      ! A small number (used to compute fluxes) 
 
 !  Useful constants
 REAL (KIND = ireals), PARAMETER ::     &
-  num_1o3_sf = 1._ireals/3._ireals       ! 1/3
+   num_1o3_sf = 1._ireals/3._ireals       ! 1/3 
 
 !==============================================================================
 ! Procedures 
@@ -260,14 +262,14 @@ IMPLICIT NONE
  
 !  Input (function argument) 
 REAL (KIND = ireals), INTENT(IN) ::   &
-  T_a                               , & ! Air temperature [K]
-  e_a                               , & ! Water vapour pressure [N m^{-2} = kg m^{-1} s^{-2}]
-  cl_tot                            , & ! Total cloud cover [0,1]
-  cl_low                                ! Lowe-level cloud cover [0,1]
+   T_a                               ,  &! Air temperature [K]
+   e_a                               ,  &! Water vapour pressure [N m^{-2} = kg m^{-1} s^{-2}]
+   cl_tot                            ,  &! Total cloud cover [0,1]
+   cl_low                                ! Lowe-level cloud cover [0,1] 
  
 !  Output (function result) 
 REAL (KIND = ireals)              ::  &
-  SfcFlx_lwradatm                       ! Long-wave radiation flux [W m^{-2}]
+   SfcFlx_lwradatm                       ! Long-wave radiation flux [W m^{-2}] 
 
 
 !  Local parameters  
@@ -275,48 +277,48 @@ REAL (KIND = ireals)              ::  &
 !  Coefficients in the empirical formulation  
 !  developed at the Main Geophysical Observatory (MGO), St. Petersburg, Russia.
 REAL (KIND = ireals), PARAMETER ::   &
-  c_lmMGO_1    = 43.057924_ireals  , & ! Empirical coefficient 
-  c_lmMGO_2    = 540.795_ireals        ! Empirical coefficient 
+   c_lmMGO_1    = 43.057924_ireals  ,  &! Empirical coefficient 
+   c_lmMGO_2    = 540.795_ireals        ! Empirical coefficient  
 !  Temperature-dependent cloud-correction coefficients in the MGO formula
 INTEGER (KIND = iintegers), PARAMETER :: &
-  nband_coef = 6_iintegers                 ! Number of temperature bands
+   nband_coef = 6_iintegers                 ! Number of temperature bands 
 REAL (KIND = ireals), PARAMETER, DIMENSION (nband_coef) ::      &
-  corr_cl_tot     = (/0.70_ireals, 0.45_ireals, 0.32_ireals,    & 
-                      0.23_ireals, 0.18_ireals, 0.13_ireals/) , & ! Total clouds
-  corr_cl_low     = (/0.76_ireals, 0.49_ireals, 0.35_ireals,    & 
-                      0.26_ireals, 0.20_ireals, 0.15_ireals/) , & ! Low-level clouds
-  corr_cl_midhigh = (/0.46_ireals, 0.30_ireals, 0.21_ireals,    & 
-                      0.15_ireals, 0.12_ireals, 0.09_ireals/)     ! Mid- and high-level clouds
+   corr_cl_tot     = (/0.70_ireals, 0.45_ireals, 0.32_ireals,     &
+                       0.23_ireals, 0.18_ireals, 0.13_ireals/) ,  &! Total clouds
+   corr_cl_low     = (/0.76_ireals, 0.49_ireals, 0.35_ireals,     &
+                       0.26_ireals, 0.20_ireals, 0.15_ireals/) ,  &! Low-level clouds
+   corr_cl_midhigh = (/0.46_ireals, 0.30_ireals, 0.21_ireals,     &
+                       0.15_ireals, 0.12_ireals, 0.09_ireals/)     ! Mid- and high-level clouds 
 REAL (KIND = ireals), PARAMETER ::   &
-  T_low  = 253.15_ireals           , & ! Low-limit temperature in the interpolation formula [K]
-  del_T  = 10.0_ireals                 ! Temperature step in the interpolation formula [K]
+   T_low  = 253.15_ireals           ,  &! Low-limit temperature in the interpolation formula [K]
+   del_T  = 10.0_ireals                 ! Temperature step in the interpolation formula [K] 
 
 !  Coefficients in the empirical water-vapour correction function 
 !  (see Fung et al. 1984, Zapadka and Wozniak 2000, Zapadka et al. 2001). 
 REAL (KIND = ireals), PARAMETER ::     &
-  c_watvap_corr_min = 0.6100_ireals  , & ! Empirical coefficient (minimum value of the correction function)
-  c_watvap_corr_max = 0.7320_ireals  , & ! Empirical coefficient (maximum value of the correction function)
-  c_watvap_corr_e   = 0.0050_ireals      ! Empirical coefficient [(N m^{-2})^{-1/2}]
+   c_watvap_corr_min = 0.6100_ireals  ,  &! Empirical coefficient (minimum value of the correction function)
+   c_watvap_corr_max = 0.7320_ireals  ,  &! Empirical coefficient (maximum value of the correction function)
+   c_watvap_corr_e   = 0.0050_ireals      ! Empirical coefficient [(N m^{-2})^{-1/2}] 
 
 !  Local variables of type INTEGER
 INTEGER (KIND = iintegers) :: &
-  i                             ! Loop index
+   i                             ! Loop index 
 
 !  Local variables of type REAL
 REAL (KIND = ireals) ::    &
-  c_cl_tot_corr          , & ! The MGO cloud correction coefficient, total clouds
-  c_cl_low_corr          , & ! The MGO cloud correction coefficient, low-level clouds
-  c_cl_midhigh_corr      , & ! The MGO cloud correction coefficient, mid- and high-level clouds
-  T_corr                 , & ! Temperature used to compute the MGO cloud correction [K]
-  f_wvpres_corr          , & ! Correction function with respect to water vapour
-  f_cloud_corr               ! Correction function with respect to cloudiness
+   c_cl_tot_corr          ,  &! The MGO cloud correction coefficient, total clouds
+   c_cl_low_corr          ,  &! The MGO cloud correction coefficient, low-level clouds
+   c_cl_midhigh_corr      ,  &! The MGO cloud correction coefficient, mid- and high-level clouds
+   T_corr                 ,  &! Temperature used to compute the MGO cloud correction [K]
+   f_wvpres_corr          ,  &! Correction function with respect to water vapour
+   f_cloud_corr               ! Correction function with respect to cloudiness 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
  
 !==============================================================================
 !  Start calculations
 !------------------------------------------------------------------------------
 
 ! Water-vapour correction function
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
   IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_LWRADATM',0,ZHOOK_HANDLE)
   f_wvpres_corr = c_watvap_corr_min + c_watvap_corr_e*SQRT(e_a) 
   f_wvpres_corr = MIN(f_wvpres_corr, c_watvap_corr_max)
@@ -347,7 +349,7 @@ IF(cl_low.LT.0._ireals) THEN  ! Total cloud cover only
   f_cloud_corr = 1._ireals + c_cl_tot_corr*cl_tot*cl_tot
 ELSE                          ! Total and low-level cloud cover
   f_cloud_corr = (1._ireals + c_cl_low_corr*cl_low*cl_low)  &
-               * (1._ireals + c_cl_midhigh_corr*(cl_tot*cl_tot-cl_low*cl_low))
+                * (1._ireals + c_cl_midhigh_corr*(cl_tot*cl_tot-cl_low*cl_low)) 
 END IF
 
 ! Long-wave radiation flux [W m^{-2}]
@@ -361,13 +363,13 @@ END IF
 !  "Conventional" formulation  
 !  (see Fung et al. 1984, Zapadka and Wozniak 2000, Zapadka et al. 2001)  
 SfcFlx_lwradatm = -c_lwrad_emis*tpsf_C_StefBoltz*T_a**4_iintegers  &
-                * f_wvpres_corr*f_cloud_corr
+                 * f_wvpres_corr*f_cloud_corr 
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_LWRADATM',1,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
 !  End calculations
 !==============================================================================
 
-IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_LWRADATM',1,ZHOOK_HANDLE)
 END FUNCTION SfcFlx_lwradatm
 
 
@@ -426,11 +428,12 @@ IMPLICIT NONE
  
 !  Input (function argument) 
 REAL (KIND = ireals), INTENT(IN) ::   &
-  T                                     ! Temperature [K]
+   T                                     ! Temperature [K] 
  
 !  Output (function result) 
 REAL (KIND = ireals)              ::   &
-  SfcFlx_lwradwsfc                      ! Long-wave radiation flux [W m^{-2}]
+   SfcFlx_lwradwsfc                      ! Long-wave radiation flux [W m^{-2}] 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !==============================================================================
 !  Start calculations
@@ -438,15 +441,14 @@ REAL (KIND = ireals)              ::   &
 
 ! Long-wave radiation flux [W m^{-2}]
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_LWRADWSFC',0,ZHOOK_HANDLE)
 SfcFlx_lwradwsfc = c_lwrad_emis*tpsf_C_StefBoltz*T**4_iintegers
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_LWRADWSFC',1,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
 !  End calculations
 !==============================================================================
 
-IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_LWRADWSFC',1,ZHOOK_HANDLE)
 END FUNCTION SfcFlx_lwradwsfc
 
 
@@ -457,9 +459,9 @@ END FUNCTION SfcFlx_lwradwsfc
 !------------------------------------------------------------------------------
 
 SUBROUTINE SfcFlx_momsenlat ( height_u, height_tq, fetch,                &
-                              U_a, T_a, q_a, T_s, P_a, h_ice,            &
-                              Q_momentum, Q_sensible, Q_latent, Q_watvap,&
-                              Ri, z0u_ini, z0t_ini) 
+                               U_a, T_a, q_a, T_s, P_a, h_ice,            &
+                               Q_momentum, Q_sensible, Q_latent, Q_watvap,&
+                               Ri, z0u_ini, z0t_ini)  
 
 !------------------------------------------------------------------------------
 !
@@ -517,84 +519,87 @@ IMPLICIT NONE
 !  Input (procedure arguments)
 
 REAL (KIND = ireals), INTENT(IN) ::   &
-  height_u                          , & ! Height where wind is measured [m]
-  height_tq                         , & ! Height where temperature and humidity are measured [m]
-  fetch                             , & ! Typical wind fetch [m]
-  U_a                               , & ! Wind speed [m s^{-1}]
-  T_a                               , & ! Air temperature [K]
-  q_a                               , & ! Air specific humidity [-]
-  T_s                               , & ! Surface temperature (water, ice or snow) [K]
-  P_a                               , & ! Surface air pressure [N m^{-2} = kg m^{-1} s^{-2}]
-  h_ice                             , & ! Ice thickness [m]
+   height_u                          ,  &! Height where wind is measured [m]
+   height_tq                         ,  &! Height where temperature and humidity are measured [m]
+   fetch                             ,  &! Typical wind fetch [m]
+   U_a                               ,  &! Wind speed [m s^{-1}]
+   T_a                               ,  &! Air temperature [K]
+   q_a                               ,  &! Air specific humidity [-]
+   T_s                               ,  &! Surface temperature (water, ice or snow) [K]
+   P_a                               ,  &! Surface air pressure [N m^{-2} = kg m^{-1} s^{-2}]
+   h_ice                             ,  &! Ice thickness [m]
   !
   !plm add z0u_ini and z0t_ini as input to fill z0u_sf and z0t_sf used in 
   !    flake interface for roughness length
-  z0u_ini                           , & ! Initial roughness for momentum
-  z0t_ini                               ! Initial roughness for heat
+   z0u_ini                           ,  &! Initial roughness for momentum
+   z0t_ini                               ! Initial roughness for heat 
 
 !  Output (procedure arguments)
 
+REAL (KIND = ireals), INTENT(INOUT) :: &
+   Q_momentum                             ! Momentum flux [N m^{-2}]   
 REAL (KIND = ireals), INTENT(OUT) ::   &
-  Q_momentum                         , & ! Momentum flux [N m^{-2}]  
-  Q_sensible                         , & ! Sensible heat flux [W m^{-2}]  
-  Q_latent                           , & ! Laten heat flux [W m^{-2}]
-  Q_watvap                           , & ! Flux of water vapout [kg m^{-2} s^{-1}]
-  Ri                                     ! Gradient Richardson number 
+   Q_sensible                         ,  &! Sensible heat flux [W m^{-2}]  
+   Q_latent                           ,  &! Laten heat flux [W m^{-2}]
+   Q_watvap                           ,  &! Flux of water vapout [kg m^{-2} s^{-1}]
+   Ri                                     ! Gradient Richardson number  
 
 
 !  Local parameters of type INTEGER
 INTEGER (KIND = iintegers), PARAMETER ::  &
-  n_iter_max     = 24                       ! Maximum number of iterations 
+   n_iter_max     =   5                       ! Maximum number of iterations  
+!  n_iter_max     = 24                       ! Maximum number of iterations 
 
 !  Local variables of type LOGICAL
 LOGICAL ::          &
-  l_conv_visc     , & ! Switch, TRUE = viscous free convection, the Nu=C Ra^(1/3) law is used
-  l_conv_cbl          ! Switch, TRUE = CBL scale convective structures define surface fluxes 
+   l_conv_visc     ,  &! Switch, TRUE = viscous free convection, the Nu=C Ra^(1/3) law is used
+   l_conv_cbl          ! Switch, TRUE = CBL scale convective structures define surface fluxes  
 
 !  Local variables of type INTEGER
 INTEGER (KIND = iintegers) ::   &
-  i                           , & ! Loop index
-  n_iter                          ! Number of iterations performed 
+   i                           ,  &! Loop index
+   n_iter                          ! Number of iterations performed  
 
 !  Local variables of type REAL
 REAL (KIND = ireals) ::    &
-  rho_a                  , & ! Air density [kg m^{-3}]  
-  wvpres_s               , & ! Saturation water vapour pressure at T=T_s [N m^{-2}]
-  q_s                        ! Saturation specific humidity at T=T_s [-]
+   rho_a                  ,  &! Air density [kg m^{-3}]  
+   wvpres_s               ,  &! Saturation water vapour pressure at T=T_s [N m^{-2}]
+   q_s                        ! Saturation specific humidity at T=T_s [-] 
 
 !  Local variables of type REAL
 REAL (KIND = ireals) ::    &
-  Q_mom_tur              , & ! Turbulent momentum flux [N m^{-2}]
-  Q_sen_tur              , & ! Turbulent sensible heat flux [W m^{-2}]  
-  Q_lat_tur              , & ! Turbulent laten heat flux [W m^{-2}]
-  Q_mom_mol              , & ! Molecular momentum flux [N m^{-2}]
-  Q_sen_mol              , & ! Molecular sensible heat flux [W m^{-2}]  
-  Q_lat_mol              , & ! Molecular laten heat flux [W m^{-2}]
-  Q_mom_con              , & ! Momentum flux in free convection [N m^{-2}]
-  Q_sen_con              , & ! Sensible heat flux in free convection [W m^{-2}]  
-  Q_lat_con                  ! Laten heat flux in free convection [W m^{-2}]
+   Q_mom_tur              ,  &! Turbulent momentum flux [N m^{-2}]
+   Q_sen_tur              ,  &! Turbulent sensible heat flux [W m^{-2}]  
+   Q_lat_tur              ,  &! Turbulent laten heat flux [W m^{-2}]
+   Q_mom_mol              ,  &! Molecular momentum flux [N m^{-2}]
+   Q_sen_mol              ,  &! Molecular sensible heat flux [W m^{-2}]  
+   Q_lat_mol              ,  &! Molecular laten heat flux [W m^{-2}]
+   Q_mom_con              ,  &! Momentum flux in free convection [N m^{-2}]
+   Q_sen_con              ,  &! Sensible heat flux in free convection [W m^{-2}]  
+   Q_lat_con                  ! Laten heat flux in free convection [W m^{-2}] 
 
 !  Local variables of type REAL
 REAL (KIND = ireals) ::    &
-  par_conv_visc          , & ! Viscous convection stability parameter
-  par_conv_cbl           , & ! CBL convection stability parameter
-  c_z0u_fetch            , & ! Fetch-dependent Charnock parameter
-  U_a_thresh             , & ! Threshld value of the wind speed [m s^{-1}] 
-  u_star_thresh          , & ! Threshld value of friction velocity [m s^{-1}]
-  u_star_previter        , & ! Friction velocity from previous iteration [m s^{-1}]
-  u_star_n               , & ! Friction velocity at neutral stratification [m s^{-1}]
-  u_star_st              , & ! Friction velocity with due regard for stratification [m s^{-1}]
-  ZoL                    , & ! The z/L ratio, z=height_u
+   par_conv_visc          ,  &! Viscous convection stability parameter
+   par_conv_cbl           ,  &! CBL convection stability parameter
+   c_z0u_fetch            ,  &! Fetch-dependent Charnock parameter
+   U_a_thresh             ,  &! Threshld value of the wind speed [m s^{-1}] 
+   u_star_thresh          ,  &! Threshld value of friction velocity [m s^{-1}]
+   u_star_previter        ,  &! Friction velocity from previous iteration [m s^{-1}]
+   u_star_n               ,  &! Friction velocity at neutral stratification [m s^{-1}]
+   u_star_st              ,  &! Friction velocity with due regard for stratification [m s^{-1}]
+   ZoL                    ,  &! The z/L ratio, z=height_u
   !salgado: Ri is passed as an argument (OUT) in order to be available in flake_interface
   !Ri                     , & ! Gradient Richardson number 
-  Ri_cr                  , & ! Critical value of Ri 
-  R_z                    , & ! Ratio of "height_tq" to "height_u"
-  Fun                    , & ! A function of generic variable "x"
-  Fun_prime              , & ! Derivative of "Fun" with respect to "x"
-  Delta                  , & ! Relative error 
-  psi_u                  , & ! The MO stability function for wind profile
-  psi_t                  , & ! The MO stability function for temperature profile
-  psi_q                      ! The MO stability function for specific humidity profile
+   Ri_cr                  ,  &! Critical value of Ri 
+   R_z                    ,  &! Ratio of "height_tq" to "height_u"
+   Fun                    ,  &! A function of generic variable "x"
+   Fun_prime              ,  &! Derivative of "Fun" with respect to "x"
+   Delta                  ,  &! Relative error 
+   psi_u                  ,  &! The MO stability function for wind profile
+   psi_t                  ,  &! The MO stability function for temperature profile
+   psi_q                      ! The MO stability function for specific humidity profile 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 !==============================================================================
@@ -607,7 +612,6 @@ REAL (KIND = ireals) ::    &
 !  Compute saturation specific humidity and the air density at T=T_s
 !------------------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_MOMSENLAT',0,ZHOOK_HANDLE)
 wvpres_s = SfcFlx_satwvpres(T_s, h_ice)  ! Saturation water vapour pressure at T=T_s
 q_s = SfcFlx_spechum (wvpres_s, P_a)     ! Saturation specific humidity at T=T_s
@@ -672,9 +676,9 @@ ELSE                       ! Convection
   u_star_previter = Ri*MAX(1._ireals, SQRT(R_z*c_MO_t_conv/c_MO_u_conv)) ! Initial guess for ZoL
   DO WHILE (Delta.GT.c_accur_sf.AND.n_iter.LT.n_iter_max) 
     Fun = u_star_previter**2_iintegers*(c_MO_u_conv*u_star_previter-1._ireals)  &
-        + Ri**2_iintegers*(1._ireals-R_z*c_MO_t_conv*u_star_previter)
+         + Ri**2_iintegers*(1._ireals-R_z*c_MO_t_conv*u_star_previter) 
     Fun_prime = 3._ireals*c_MO_u_conv*u_star_previter**2_iintegers              &
-              - 2._ireals*u_star_previter - R_z*c_MO_t_conv*Ri**2_iintegers
+               - 2._ireals*u_star_previter - R_z*c_MO_t_conv*Ri**2_iintegers 
     ZoL = u_star_previter - Fun/Fun_prime
     Delta = ABS(ZoL-u_star_previter)/MAX(c_accur_sf, ABS(ZoL+u_star_previter))
     u_star_previter = ZoL
@@ -698,19 +702,22 @@ ELSE                        ! MO function in convection
   psi_t = (1._ireals-c_MO_u_conv*ZoL)**c_MO_u_exp
   psi_q = (1._ireals-c_MO_u_conv*ZoL*MIN(z0u_sf/height_u, 1._ireals))**c_MO_u_exp
   psi_u = 2._ireals*(ATAN(psi_t)-ATAN(psi_q))                  &
-        + 2._ireals*LOG((1._ireals+psi_q)/(1._ireals+psi_t))   &
-        + LOG((1._ireals+psi_q*psi_q)/(1._ireals+psi_t*psi_t))   
+         + 2._ireals*LOG((1._ireals+psi_q)/(1._ireals+psi_t))   &
+         + LOG((1._ireals+psi_q*psi_q)/(1._ireals+psi_t*psi_t))    
 END IF 
 U_a_thresh = u_star_thresh/c_Karman*(LOG(height_u/z0u_sf)+psi_u)
 
 !  Compute friction velocity 
 n_iter = 0_iintegers
 Delta = 1._ireals                ! Set initial error to a large value (as compared to the accuracy)
-u_star_previter = u_star_thresh  ! Initial guess for friction velocity  
+!u_star_previter = u_star_thresh  ! Initial guess for friction velocity  
+!* modif. V. Masson (Meteo-France) : uses previous time-step momentum flux for ustar guess
+u_star_previter = max ( sqrt( - Q_momentum / rho_a ) , u_star_thresh )
+!
 IF(U_a.LE.U_a_thresh) THEN  ! Smooth surface
   DO WHILE (Delta.GT.c_accur_sf.AND.n_iter.LT.n_iter_max) 
     CALL SfcFlx_roughness (fetch, U_a, MIN(u_star_thresh, u_star_previter), h_ice,   &
-                           c_z0u_fetch, u_star_thresh, z0u_sf, z0t_sf, z0q_sf)
+                            c_z0u_fetch, u_star_thresh, z0u_sf, z0t_sf, z0q_sf) 
     IF(ZoL.GE.0._ireals) THEN  ! Stable stratification
       psi_u = c_MO_u_stab*ZoL*(1._ireals-MIN(z0u_sf/height_u, 1._ireals))
       Fun = LOG(height_u/z0u_sf) + psi_u
@@ -720,8 +727,8 @@ IF(U_a.LE.U_a_thresh) THEN  ! Smooth surface
       psi_t = (1._ireals-c_MO_u_conv*ZoL)**c_MO_u_exp
       psi_q = (1._ireals-c_MO_u_conv*ZoL*MIN(z0u_sf/height_u, 1._ireals))**c_MO_u_exp
       psi_u = 2._ireals*(ATAN(psi_t)-ATAN(psi_q))                  &
-            + 2._ireals*LOG((1._ireals+psi_q)/(1._ireals+psi_t))   &
-            + LOG((1._ireals+psi_q*psi_q)/(1._ireals+psi_t*psi_t))   
+             + 2._ireals*LOG((1._ireals+psi_q)/(1._ireals+psi_t))   &
+             + LOG((1._ireals+psi_q*psi_q)/(1._ireals+psi_t*psi_t))    
       Fun = LOG(height_u/z0u_sf) + psi_u
       Fun_prime = (Fun + 1._ireals/psi_q)/c_Karman
       Fun = Fun*u_star_previter/c_Karman - U_a
@@ -732,9 +739,9 @@ IF(U_a.LE.U_a_thresh) THEN  ! Smooth surface
     n_iter = n_iter + 1_iintegers
   END DO 
 ELSE                        ! Rough surface
-  DO WHILE (Delta.GT.c_accur_sf.AND.n_iter.LT.n_iter_max) 
+  DO WHILE (Delta.GT.c_accur_sf.AND.n_iter.LT.n_iter_max.AND.z0t_sf>z0t_min_sf) 
     CALL SfcFlx_roughness (fetch, U_a, MAX(u_star_thresh, u_star_previter), h_ice,   &
-                           c_z0u_fetch, u_star_thresh, z0u_sf, z0t_sf, z0q_sf)
+                            c_z0u_fetch, u_star_thresh, z0u_sf, z0t_sf, z0q_sf) 
     IF(ZoL.GE.0._ireals) THEN  ! Stable stratification
       psi_u = c_MO_u_stab*ZoL*(1._ireals-MIN(z0u_sf/height_u, 1._ireals))
       Fun = LOG(height_u/z0u_sf) + psi_u
@@ -744,8 +751,8 @@ ELSE                        ! Rough surface
       psi_t = (1._ireals-c_MO_u_conv*ZoL)**c_MO_u_exp
       psi_q = (1._ireals-c_MO_u_conv*ZoL*MIN(z0u_sf/height_u, 1._ireals))**c_MO_u_exp
       psi_u = 2._ireals*(ATAN(psi_t)-ATAN(psi_q))                  &
-            + 2._ireals*LOG((1._ireals+psi_q)/(1._ireals+psi_t))   &
-            + LOG((1._ireals+psi_q*psi_q)/(1._ireals+psi_t*psi_t))   
+             + 2._ireals*LOG((1._ireals+psi_q)/(1._ireals+psi_t))   &
+             + LOG((1._ireals+psi_q*psi_q)/(1._ireals+psi_t*psi_t))    
       Fun = LOG(height_u/z0u_sf) + psi_u
       Fun_prime = (Fun - 2._ireals/psi_q)/c_Karman
       Fun = Fun*u_star_previter/c_Karman - U_a
@@ -760,6 +767,19 @@ ELSE                        ! Rough surface
     u_star_previter = u_star_st
     n_iter = n_iter + 1_iintegers
   END DO 
+END IF
+!
+!* Modification: V. Masson (Meteo-France)
+!* in case convergence did not occur :
+!      - one keeps the values of the previous time-step for momentum roughness length
+!      - one recomputes the thermal and water vapor roughness lengthes
+!      - one estimates the momentum flux using neutral law
+IF (n_iter == n_iter_max .OR. z0T_sf<=z0t_min_sf) THEN
+  u_star_st = max ( sqrt( - Q_momentum / rho_a ) , u_star_min_sf )
+  CALL SfcFlx_roughness (fetch, U_a,  u_star_st, h_ice,   &
+                          c_z0u_fetch, u_star_previter, z0u_sf, z0t_sf, z0q_sf) 
+  z0u_sf    = z0u_ini
+  u_star_st = c_Karman*U_a/MAX(c_small_sf, LOG(height_u/z0u_sf))
 END IF
 
 !_dbg
@@ -796,9 +816,9 @@ ELSE                        ! Convection
 !_dbg
 END IF 
 Q_sen_tur = -(T_a-T_s)*u_star_st*c_Karman/Pr_neutral  &
-          / MAX(c_small_sf, LOG(height_tq/z0t_sf)+psi_t)
+           / MAX(c_small_sf, LOG(height_tq/z0t_sf)+psi_t) 
 Q_lat_tur = -(q_a-q_s)*u_star_st*c_Karman/Sc_neutral  &
-          / MAX(c_small_sf, LOG(height_tq/z0q_sf)+psi_q)
+           / MAX(c_small_sf, LOG(height_tq/z0q_sf)+psi_q) 
 
 END IF Turb_Fluxes
 
@@ -854,12 +874,12 @@ Q_mom_a_sf      = Q_momentum
 Q_sens_a_sf     = Q_sensible 
 Q_lat_a_sf      = Q_latent
 Q_watvap_a_sf   = Q_watvap
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_MOMSENLAT',1,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
 !  End calculations
 !==============================================================================
 
-IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_MOMSENLAT',1,ZHOOK_HANDLE)
 END SUBROUTINE SfcFlx_momsenlat
 
 
@@ -920,13 +940,14 @@ IMPLICIT NONE
  
 !  Input (function argument) 
 REAL (KIND = ireals), INTENT(IN) ::   &
-  T                                 , & ! Temperature [K]
-  q                                 , & ! Specific humidity 
-  P                                     ! Pressure [N m^{-2} = kg m^{-1} s^{-2}]
+   T                                 ,  &! Temperature [K]
+   q                                 ,  &! Specific humidity 
+   P                                     ! Pressure [N m^{-2} = kg m^{-1} s^{-2}] 
  
 !  Output (function result) 
 REAL (KIND = ireals)              ::  &
-  SfcFlx_rhoair                         ! Air density [kg m^{-3}]
+   SfcFlx_rhoair                         ! Air density [kg m^{-3}] 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !==============================================================================
 !  Start calculations
@@ -934,15 +955,14 @@ REAL (KIND = ireals)              ::  &
 
 ! Air density [kg m^{-3}] 
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_RHOAIR',0,ZHOOK_HANDLE)
 SfcFlx_rhoair = P/tpsf_R_dryair/T/(1._ireals+(1._ireals/tpsf_Rd_o_Rv-1._ireals)*q)
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_RHOAIR',1,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
 !  End calculations
 !==============================================================================
 
-IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_RHOAIR',1,ZHOOK_HANDLE)
 END FUNCTION SfcFlx_rhoair
 
 
@@ -952,8 +972,8 @@ END FUNCTION SfcFlx_rhoair
 ! Version %I% from %G% extracted: %H%
 !------------------------------------------------------------------------------
 
-SUBROUTINE SfcFlx_roughness (fetch, U_a, u_star, h_ice,   & 
-                             c_z0u_fetch, u_star_thresh, z0u, z0t, z0q)
+SUBROUTINE SfcFlx_roughness (fetch, U_a, u_star, h_ice,    &
+                              c_z0u_fetch, u_star_thresh, z0u, z0t, z0q) 
 
 !------------------------------------------------------------------------------
 !
@@ -1014,29 +1034,29 @@ IMPLICIT NONE
 
 !  Input (procedure arguments)
 REAL (KIND = ireals), INTENT(IN) ::   &
-  fetch                             , & ! Typical wind fetch [m]
-  U_a                               , & ! Wind speed [m s^{-1}]
-  u_star                            , & ! Friction velocity in the surface air layer [m s^{-1}]
-  h_ice                                 ! Ice thickness [m]
+   fetch                             ,  &! Typical wind fetch [m]
+   U_a                               ,  &! Wind speed [m s^{-1}]
+   u_star                            ,  &! Friction velocity in the surface air layer [m s^{-1}]
+   h_ice                                 ! Ice thickness [m] 
 
 !  Output (procedure arguments)
 REAL (KIND = ireals), INTENT(OUT) ::   &
-  c_z0u_fetch                        , & ! Fetch-dependent Charnock parameter
-  u_star_thresh                      , & ! Threshold value of friction velocity [m s^{-1}]
-  z0u                                , & ! Roughness length with respect to wind velocity [m]
-  z0t                                , & ! Roughness length with respect to potential temperature [m]
-  z0q                                    ! Roughness length with respect to specific humidity [m]
+   c_z0u_fetch                        ,  &! Fetch-dependent Charnock parameter
+   u_star_thresh                      ,  &! Threshold value of friction velocity [m s^{-1}]
+   z0u                                ,  &! Roughness length with respect to wind velocity [m]
+   z0t                                ,  &! Roughness length with respect to potential temperature [m]
+   z0q                                    ! Roughness length with respect to specific humidity [m] 
 
 !  Local variables of type REAL
 REAL (KIND = ireals) ::    &
-  Re_s                   , & ! Surface Reynolds number 
-  Re_s_thresh                ! Threshold value of Re_s
+   Re_s                   ,  &! Surface Reynolds number 
+   Re_s_thresh                ! Threshold value of Re_s 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !==============================================================================
 !  Start calculations
 !------------------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_ROUGHNESS',0,ZHOOK_HANDLE)
 Water_or_Ice: IF(h_ice.LT.h_Ice_min_flk) THEN  ! Water surface  
 
@@ -1093,12 +1113,12 @@ ELSE Water_or_Ice                              ! Ice surface
   z0q = z0u*EXP(z0q)
 
 END IF Water_or_Ice
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_ROUGHNESS',1,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
 !  End calculations
 !==============================================================================
 
-IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_ROUGHNESS',1,ZHOOK_HANDLE)
 END SUBROUTINE SfcFlx_roughness
 
 !==============================================================================
@@ -1161,21 +1181,22 @@ IMPLICIT NONE
  
 !  Input (function argument) 
 REAL (KIND = ireals), INTENT(IN) ::   &
-  T                                 , & ! Temperature [K]
-  h_ice                                 ! Ice thickness [m]
+   T                                 ,  &! Temperature [K]
+   h_ice                                 ! Ice thickness [m] 
  
 !  Output (function result) 
 REAL (KIND = ireals)              ::  &
-  SfcFlx_satwvpres                      ! Saturation water vapour pressure [N m^{-2} = kg m^{-1} s^{-2}]
+   SfcFlx_satwvpres                      ! Saturation water vapour pressure [N m^{-2} = kg m^{-1} s^{-2}] 
 
 !  Local parameters
 REAL (KIND = ireals), PARAMETER ::   &
-   b1_vap   = 610.78_ireals        , & ! Coefficient [N m^{-2} = kg m^{-1} s^{-2}]
-   b3_vap   = 273.16_ireals        , & ! Triple point [K]
-   b2w_vap  = 17.2693882_ireals    , & ! Coefficient (water)
-   b2i_vap  = 21.8745584_ireals    , & ! Coefficient (ice) 
-   b4w_vap  = 35.86_ireals         , & ! Coefficient (temperature) [K]
-   b4i_vap  = 7.66_ireals              ! Coefficient (temperature) [K]
+    b1_vap   = 610.78_ireals        ,  &! Coefficient [N m^{-2} = kg m^{-1} s^{-2}]
+    b3_vap   = 273.16_ireals        ,  &! Triple point [K]
+    b2w_vap  = 17.2693882_ireals    ,  &! Coefficient (water)
+    b2i_vap  = 21.8745584_ireals    ,  &! Coefficient (ice) 
+    b4w_vap  = 35.86_ireals         ,  &! Coefficient (temperature) [K]
+    b4i_vap  = 7.66_ireals              ! Coefficient (temperature) [K] 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !==============================================================================
 !  Start calculations
@@ -1183,19 +1204,18 @@ REAL (KIND = ireals), PARAMETER ::   &
 
 ! Saturation water vapour pressure [N m^{-2} = kg m^{-1} s^{-2}]
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_SATWVPRES',0,ZHOOK_HANDLE)
 IF(h_ice.LT.h_Ice_min_flk) THEN  ! Water surface
   SfcFlx_satwvpres = b1_vap*EXP(b2w_vap*(T-b3_vap)/(T-b4w_vap))
 ELSE                             ! Ice surface
   SfcFlx_satwvpres = b1_vap*EXP(b2i_vap*(T-b3_vap)/(T-b4i_vap))
 END IF 
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_SATWVPRES',1,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
 !  End calculations
 !==============================================================================
 
-IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_SATWVPRES',1,ZHOOK_HANDLE)
 END FUNCTION SfcFlx_satwvpres
 
 
@@ -1254,12 +1274,13 @@ IMPLICIT NONE
  
 !  Input (function argument) 
 REAL (KIND = ireals), INTENT(IN) ::   &
-  wvpres                            , & ! Water vapour pressure [N m^{-2} = kg m^{-1} s^{-2}]
-  P                                     ! Air pressure [N m^{-2} = kg m^{-1} s^{-2}]
+   wvpres                            ,  &! Water vapour pressure [N m^{-2} = kg m^{-1} s^{-2}]
+   P                                     ! Air pressure [N m^{-2} = kg m^{-1} s^{-2}] 
  
 !  Output (function result) 
 REAL (KIND = ireals)              ::  &
-  SfcFlx_spechum                        ! Specific humidity
+   SfcFlx_spechum                        ! Specific humidity 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !==============================================================================
 !  Start calculations
@@ -1267,15 +1288,14 @@ REAL (KIND = ireals)              ::  &
 
 ! Specific humidity 
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_SPECHUM',0,ZHOOK_HANDLE)
 SfcFlx_spechum = tpsf_Rd_o_Rv*wvpres/(P-(1._ireals-tpsf_Rd_o_Rv)*wvpres)
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_SPECHUM',1,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
 !  End calculations
 !==============================================================================
 
-IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_SPECHUM',1,ZHOOK_HANDLE)
 END FUNCTION SfcFlx_spechum
 
 
@@ -1335,14 +1355,15 @@ IMPLICIT NONE
  
 !  Input (function argument) 
 REAL (KIND = ireals), INTENT(IN) ::   &
-  T_dry                             , & ! Dry air temperature [K]
-  T_wetbulb                         , & ! Wet bulb temperature [K]
-  satwvpres_bulb                    , & ! Satururation vapour pressure at wet-bulb temperature [N m^{-2}]
-  P                                     ! Atmospheric pressure [N m^{-2}]
+   T_dry                             ,  &! Dry air temperature [K]
+   T_wetbulb                         ,  &! Wet bulb temperature [K]
+   satwvpres_bulb                    ,  &! Satururation vapour pressure at wet-bulb temperature [N m^{-2}]
+   P                                     ! Atmospheric pressure [N m^{-2}] 
  
 !  Output (function result) 
 REAL (KIND = ireals)              ::  &
-  SfcFlx_wvpreswetbulb                  ! Water vapour pressure [N m^{-2} = kg m^{-1} s^{-2}]
+   SfcFlx_wvpreswetbulb                  ! Water vapour pressure [N m^{-2} = kg m^{-1} s^{-2}] 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !==============================================================================
 !  Start calculations
@@ -1350,17 +1371,16 @@ REAL (KIND = ireals)              ::  &
 
 ! Water vapour pressure [N m^{-2} = kg m^{-1} s^{-2}]
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_WVPRESWETBULB',0,ZHOOK_HANDLE)
-SfcFlx_wvpreswetbulb = satwvpres_bulb & 
-                     - tpsf_c_a_p*P/tpsf_L_evap/tpsf_Rd_o_Rv*(T_dry-T_wetbulb)
+SfcFlx_wvpreswetbulb = satwvpres_bulb  &
+                      - tpsf_c_a_p*P/tpsf_L_evap/tpsf_Rd_o_Rv*(T_dry-T_wetbulb) 
+IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_WVPRESWETBULB',1,ZHOOK_HANDLE)
 
 
 !------------------------------------------------------------------------------
 !  End calculations
 !==============================================================================
 
-IF (LHOOK) CALL DR_HOOK('SFCFLX:SFCFLX_WVPRESWETBULB',1,ZHOOK_HANDLE)
 END FUNCTION SfcFlx_wvpreswetbulb
 
 

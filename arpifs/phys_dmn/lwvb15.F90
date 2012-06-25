@@ -1,10 +1,10 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE LWVB15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER,&
+SUBROUTINE LWVB15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,&
  & KLIM,&
- & PABCU,PADJD,PADJU,PB,PBINT,PBSUI,PBSUR,PBTOP,&
- & PDISD,PDISU,PEMIS,PPMB,&
- & PGA,PGB,PGASUR,PGBSUR,PGATOP,PGBTOP,&
- & PCTS,PFLUC                     )  
+ & PABCU,PADJD,PADJU,PBINT,PBSUI,PBSUR,PBTOP,&
+ & PDISD,PDISU,PEMIS,&
+ & PGASUR,PGBSUR,PGATOP,PGBTOP,&
+ & PFLUC                     )  
 
 !**** *LWVB15*   - L.W., VERTICAL INTEGRATION, EXCHANGE WITH BOUNDARIES
 !****              FROZEN VERSION (CYCLE 15) OF LWVB
@@ -29,12 +29,9 @@ SUBROUTINE LWVB15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER,&
 ! PBTOP  : (KLON,NINT15)        ; SPECTRAL T.O.A. PLANCK FUNCTION
 ! PDIS.. : (KLON,KLEV+1)     ; CONTRIBUTION BY DISTANT LAYERS
 ! PEMIS  : (KLON)             ; SURFACE EMISSIVITY
-! PPMB   : (KLON,KLEV+1)     ; PRESSURE MB
-! PGA, PGB                     ; PADE APPROXIMANTS
 ! PGASUR, PGBSUR               ; SURFACE PADE APPROXIMANTS
 ! PGATOP, PGBTOP               ; T.O.A. PADE APPROXIMANTS 
 !     ==== OUTPUTS ===
-! PCTS   : (KLON,KLEV)       ; COOLING-TO-SPACE TERM
 ! PFLUC(KLON,2,KLEV)         ; RADIATIVE FLUXES CLEAR-SKY:
 !                     1  ==>  UPWARD   FLUX TOTAL
 
@@ -69,6 +66,7 @@ SUBROUTINE LWVB15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER,&
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (Dec 2010): cleanings
 
 !-----------------------------------------------------------------------
 
@@ -77,6 +75,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLW15  , ONLY : NINT15   ,NTRA15   ,NUA15    ,NG1P115
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
@@ -84,12 +84,10 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KUAER 
-INTEGER(KIND=JPIM)               :: KTRAER ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLIM 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PABCU(KLON,NUA15,3*KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PADJD(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PADJU(KLON,KLEV+1) 
-REAL(KIND=JPRB)                  :: PB(KLON,NINT15,KLEV+1) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBINT(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBSUI(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBSUR(KLON,NINT15) 
@@ -97,23 +95,13 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PBTOP(KLON,NINT15)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDISD(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDISU(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) 
-REAL(KIND=JPRB)                  :: PPMB(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PGA(KLON,8,2,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PGB(KLON,8,2,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGASUR(KLON,8,2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGBSUR(KLON,8,2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGATOP(KLON,8,2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGBTOP(KLON,8,2) 
-REAL(KIND=JPRB)                  :: PCTS(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLUC(KLON,2,KLEV+1) 
-!-----------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !-----------------------------------------------------------------------
-
-!              ------------
 
 REAL(KIND=JPRB) :: ZBGND(KLON), ZFD(KLON), ZFDN(KLON,KLEV+1)&
  & , ZFU(KLON), ZFUP(KLON,KLEV+1)&
@@ -123,8 +111,12 @@ REAL(KIND=JPRB) :: ZBGND(KLON), ZFD(KLON), ZFDN(KLON,KLEV+1)&
 INTEGER(KIND=JPIM) :: IN, IND1, IND2, IND3, IND4, JA, JK, JL, JLIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "lwtt15.intfb.h"
 
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('LWVB15',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 
 !*         1.    INITIALIZATION
@@ -133,7 +125,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*         1.2     INITIALIZE TRANSMISSION FUNCTIONS
 !                  ---------------------------------
 
-IF (LHOOK) CALL DR_HOOK('LWVB15',0,ZHOOK_HANDLE)
 DO JA=1,NTRA15
   DO JL=KIDIA,KFDIA
     ZTT (JL,JA)=1.0_JPRB

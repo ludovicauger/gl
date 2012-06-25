@@ -30,21 +30,14 @@ SUBROUTINE INCLIR
 
 !     AUTHORS.
 !     --------
-
-!         M. DEQUE  AUG 94 .
+!      M. DEQUE  AUG 94 .
 
 !     MODIFICATIONS.
 !     --------------
-!        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
-!        Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
-!         - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN'
-!           (assumed to be F).
-!         - Call to POLADD and write poles on FA files is still made.
-!        Modified 00-09-12 by D. Giard : adapted to new 923, one month, DM
-!        Modified 00-10-19 by D. Giard : modifications from R. Mladek (97)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 

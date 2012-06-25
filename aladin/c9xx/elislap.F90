@@ -13,7 +13,7 @@ SUBROUTINE ELISLAP(P,KLATG,KLONG,KPDG,POCE,PGM,PSPCM,PORTEE)
 !**   INTERFACE.
 !     ----------
 
-!     *CALL* *ELISLAP*(P,KLATG,KLONG,KPDG,POCE,PSPCM,PORTEE)
+!     *CALL* *ELISLAP*(...)
 
 !       *P*           - Field to be smoothed (input/output)
 !       *KLONG*       - Number of longitudes of the final grid
@@ -45,21 +45,14 @@ SUBROUTINE ELISLAP(P,KLATG,KLONG,KPDG,POCE,PGM,PSPCM,PORTEE)
 
 !     AUTHOR.
 !     -------
-
-!         M. DEQUE   1 FEB 91.
+!      M. DEQUE   1 FEB 91.
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!        Ryad el Khatib 26 Mars 93 : value of ZPCO increased to 15000.
-!        L. Gerard       5/06/1997 : value of ZPC0 decreased to 4000 for LAM
-!        D. Giard       15/09/2000 : message passing
-!        D. Giard       10/03/2000 : LOG conversion outside of LISLAP (for use 
-!              with other fields), characteristic length as argument, cleaning.
-!        M. Szczech     15/03/2001 : phasing->al15 (lmessp cleaning)
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-!    A. Trojakova : 30/05/2006 Bf for map factor addressing on multiproc
+!      M. Szczech     15/03/2001 : phasing->al15 (lmessp cleaning)
+!      R. El Khatib : 01-12-06 Cleaning sm variables
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      A. Trojakova : 30/05/2006 Bf for map factor addressing on multiproc
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -18,13 +18,6 @@ SUBROUTINE CUDTDQNTL &
 !                   DOES GLOBAL DIAGNOSTICS
 !                   (Tangent linear)
 
-!          J.F. MAHFOUF      E.C.M.W.F      05/12/96
-!          P.LOPEZ+P.BECHTOLD E.C.M.W.F     11/12/05 (Implicit Solver)
-
-!          Adapted from
-
-!          M.TIEDTKE         E.C.M.W.F.     7/86 MODIF. 12/89
-
 !**   INTERFACE.
 !     ----------
 
@@ -94,12 +87,14 @@ SUBROUTINE CUDTDQNTL &
 
 !----------------------------------------------------------------------
 
-!               MODIFICATIONS
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     AUTHOR.
+!     -------
+!      J.F. MAHFOUF      E.C.M.W.F      05/12/96
 
-!               96-09-20        : changed so can be used with diagnostic 
-!                                         cloud scheme      D.GREGORY
-
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P.LOPEZ+P.BECHTOLD E.C.M.W.F     11/12/05 (Implicit Solver)
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -176,7 +171,6 @@ REAL(KIND=JPRB) :: ZALV5, ZOEALFA5, ZTARG5, ZZP5, ZORCPD5,&
 
 LOGICAL :: LLTEST
 
-!       ALLOCATABLE ARAYS
 REAL(KIND=JPRB),   DIMENSION(:,:), ALLOCATABLE :: ZDP5,  ZDTDT5,   ZDQDT5,&
                                                 & ZA5,   ZB5,  ZR15,  ZR25
 REAL(KIND=JPRB),   DIMENSION(:,:), ALLOCATABLE ::        ZDTDT,    ZDQDT, &

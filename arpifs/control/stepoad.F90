@@ -1,14 +1,5 @@
 SUBROUTINE STEPOAD(CDCONF)
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YEMCT0   , ONLY : NECRIPL  ,NECOAD
-USE YEMDIM   , ONLY : LECOBI
-USE YOMCT0   , ONLY : NSTART   ,NSTOP    ,LOPDIS   ,LELAM
-USE YOMCT3   , ONLY : NSTEP
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMLUN   , ONLY : NULOUT
-USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-
 !**** *STEPOAD*  - Controls adjoint integration at lowest level
 
 !     Purpose.
@@ -21,22 +12,20 @@ USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 
 !        Explicit arguments :
 !        --------------------
-!     CHARACTER*9 CDCONF
-!   1 : configuration of IOPACK      write or read the trajectory
+!     CHARACTER*9 CDCONF             (in)
+!   1 : configuration of IOPACK       write or read the trajectory
 !   2 : configuration of TRANSINVHAD  inverse Legendre transform
 !   2 : configuration of ETRANSINVHAD inverse North/South Fourier tr. (LAM)
 !   3 : configuration of TRANSINVHAD  inverse Fourier transform
 !   3 : configuration of ETRANSINVHAD inverse East/West Fourier tr. (LAM)
-!   4 : configuration of GPCAD      grid point computations
-!  (5 : configuration of POS        post processing           )
-!  (6 : configuration of OBS        grid point calculations for analysis)
+!   4 : configuration of GPCAD        grid point computations
+!  (5 : configuration of POS          post processing           )
+!  (6 : configuration of OBS          grid point calculations for analysis)
 !   7 : configuration of TRANSDIRHAD  direct Fourier transform
 !   7 : configuration of ETRANSDIRHAD direct East/West Fourier tr. (LAM)
 !   8 : configuration of TRANSDIRHAD  direct Legendre transform
 !   8 : configuration of ETRANSDIRHAD direct North/South Fourier tr. (LAM)
-!   9 : configuration of SPCAD      spectral space computations
-!   9 : configuration of ESPCHAD      spectral space computations (LAM)
-!   9 : configuration of ESPAYAD/ESPAWRAD spectral space computations (LAM/NHS)
+!   9 : configuration of (E)SPC..AD   spectral space computations
 
 !        Implicit arguments :
 !        --------------------
@@ -46,18 +35,8 @@ USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 !     -------
 !        See documentation
 
-!     Externals.    IOPACK       - input/output
-!     ----------    TRANSINVHAD  - inverse spectral transform - adjoint
-!                   ETRANSINVHAD - inverse spectral transform (LAM) - adjoint
-!                   TRANSDIRHAD  - direct spectral transform - adjoint
-!                   ETRANSDIRHAD - direct spectral transform (LAM) - adjoint
-!                   SPCHAD       - spectral space computations - adjoint
-!                   ESPCHAD      - spectral space comp. (LAM) - adjoint
-!                   ESPAYAD/ESPAWRAD - spectral space comp. (LAM/NHS) - adjoint
-!                   USER_CLOCK   - timing
-!        Called by CNT4AD and:
-!                   COVOPOB,CVAR2AD,CVAR2INAD,CVARBLAD.
-!                   NMIJC,NNMI2AD,NNMI3AD,OBSIO3D.
+!     Externals.    see includes below.
+!     ----------
 
 !     Reference.
 !     ----------
@@ -65,24 +44,35 @@ USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 ! Modifications
 ! -------------
-!   Original : 87-10-15
-!   BILL HECKLEY: 90-11-20  GRID POINT PROCESSING OF JG
-!   Modified : 91-10-15 Bill Heckley and Mats Hamrud ECMWF
-!                       Use of MIOLIB for IO on forecast error files
-!   M.Hamrud : 95-10-30 (New form for CDCONF)
-!   M.Hamrud : 97-02-18  cleaning
-!   M.Hamrud : 00-10-25 implementation of transform package
 !   C.Fischer: 01-03-14 merge Aladin with Arp/IFS version
 !   G. Radnoti: 01-03-15 Aladin spectral transform package
 !   J.Vivoda : 03-2002  PC schemes for NH dynamics (LPC_XXXX keys)
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
+!   K. Yessad (Sep 2010): organigramme simplification.
+!   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 ! End Modifications
 !------------------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMCT0   , ONLY : NCONF     ,NSTART   ,NSTOP    ,LOPDIS   ,LELAM
+USE YOMCT2   , ONLY : NSTOP2
+USE YOMCT3   , ONLY : NSTEP
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMLUN   , ONLY : NULOUT
+USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
+USE YOMDYN   , ONLY : TDT
+USE YOMLCZ   , ONLY : LFORCE   ,YSPFORCE
+USE ELBC0A_MOD,ONLY : NECRIPL  ,NECOAD
+USE ELBC0B_MOD,ONLY : LECOBI
+USE CONTROL_VECTORS
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -90,9 +80,10 @@ CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
 
 !     ------------------------------------------------------------------
 
+TYPE(CONTROL_VECTOR) :: YL_ZVAGR
 INTEGER(KIND=JPIM) :: IJUM
 
-LOGICAL :: LLCPL
+LOGICAL :: LLCPL, LL2D
 
 REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -103,14 +94,17 @@ INTERFACE
 #include "user_clock.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "cainin.intfb.h"
 #include "ecoupl1ad.intfb.h"
-#include "espchad.intfb.h"
+#include "espcmad.intfb.h"
 #include "etransdirhad.intfb.h"
 #include "etransinvhad.intfb.h"
 #include "iopack.intfb.h"
 #include "opdis.intfb.h"
 #include "scan2had.intfb.h"
-#include "spchad.intfb.h"
+#include "spcmad.intfb.h"
+#include "spc2mad.intfb.h"
 #include "transdirhad.intfb.h"
 #include "transinvhad.intfb.h"
 
@@ -120,8 +114,8 @@ IF (LHOOK) CALL DR_HOOK('STEPOAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-!*       0.    VARIOUS INITIALIZATION
-!              ----------------------
+!*       0.    VARIOUS INITIALIZATIONS
+!              -----------------------
 
 CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
 ZCT=ZCT-RSTART
@@ -133,19 +127,23 @@ RTIMEF=RTIMEF+ZWT
 ZJUM=10._JPRB**(INT(LOG10(REAL(MAX(NSTOP-NSTART,1),JPRB)))+1)
 IJUM=NINT(MAX(ZJUM/100._JPRB,1.0_JPRB))
 IF(NSTEP-NSTART <= 10.OR.MOD(NSTEP,IJUM) == 0)THEN
-  WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOAD '',A9)')&
-   & NSTEP,CDCONF
+  WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOAD '',A9)') NSTEP,CDCONF
 ENDIF
 IF (LOPDIS) THEN
   CALL OPDIS(CDCONF,'STEPOAD ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
 ENDIF
 
+LL2D= NCONF/100 == 2 .OR. NCONF/10 == 42 .OR. NCONF/10 == 52
+
 !        0.1   Define configurations for coupling LBC in LAM
 
-LLCPL = (LELAM.AND.LECOBI.AND.NECRIPL == 1) .AND.&
- & ((CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
- & CDCONF(6:6) == '1').AND.CDCONF(5:5) == '0') .AND.&
- & (NECOAD < 0)  
+IF (LELAM) THEN
+  LLCPL = (LECOBI.AND.NECRIPL == 1) .AND.&
+   & ((CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
+   & CDCONF(6:6) == '1').AND.CDCONF(5:5) == '0') .AND.(NECOAD < 0)  
+ELSE
+  LLCPL=.FALSE.
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -161,10 +159,25 @@ ENDIF
 !              ----------------------
 
 IF(CDCONF(9:9) /= '0')THEN
-  IF (.NOT.LELAM) THEN
-    CALL SPCHAD(CDCONF(9:9))
+  IF (LELAM) THEN
+    IF (LL2D) THEN
+      CALL ABOR1('STEPOAD : ESPC2MAD DOES NOT EXIST')
+    ELSE
+      CALL ESPCMAD(CDCONF(9:9))
+    ENDIF
   ELSE
-    CALL ESPCHAD(CDCONF(9:9))
+    IF (LL2D) THEN
+      CALL SPC2MAD(CDCONF(9:9))
+    ELSE
+      CALL SPCMAD(CDCONF(9:9))
+    ENDIF
+    IF(LFORCE) THEN 
+      IF(NSTEP==NSTOP2-1) YSPFORCE=0.0_JPRB
+      CALL ALLOCATE_CTLVEC(YL_ZVAGR)
+      CALL CAININ(YL_ZVAGR)
+      YSPFORCE%DATA = TDT * YL_ZVAGR%DATA + YSPFORCE%DATA
+      CALL DEALLOCATE_CTLVEC(YL_ZVAGR)
+    ENDIF 
   ENDIF
 ENDIF
 !     ------------------------------------------------------------------

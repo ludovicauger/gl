@@ -32,13 +32,12 @@ SUBROUTINE SULW
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 88-12-15
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 88-12-15
-!        J.-J. Morcrette ECMWF 951215: Pseudo-Voigt Line Profiles
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

@@ -13,7 +13,7 @@ SUBROUTINE FIRST(KSET)
 !**   INTERFACE
 !     ---------
 
-!     ***CALL*FIRST(KSET)
+!     ***CALL*FIRST(...)
 !     WHERE KSET = NUMBER OF THE OBSERVATION SET
 
 !        FIRST IS CALLED BY SUBROUTINE DECIS
@@ -33,15 +33,12 @@ SUBROUTINE FIRST(KSET)
 
 !**   MODIFICATIONS
 !     -------------
-!     Erik Andersson 980612: BgQC for radiances
-!     Erik Andersson 981204: BgQC for RTCWV and TCO3
 !     Sean Healy     041027: BgQC for GPSRO  
 !     Niels Bormann  041223: BgQC for limb radiances  
 !     Antje Dethof   05-May-05: BgQC for GRG variables
 !     Richard Engelen 20-Jun-06: BgQC for GHG variables
 !     Sean Healy     23-Aug-06: Reintroduced FGCHECK for GPSRO (NVNUMB(76))
 !     David Tan      070302: BgQC for Aeolus HLoS (Doppler wind lidar)
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -24,20 +24,14 @@ SUBROUTINE SUJBCOV
 !     Externals: see below.
 !     ----------
 
-!     Author : Francois Bouttier *ECMWF*
+!     Author : Francois Bouttier *ECMWF* 96-02-07
 !     --------
 
 !     Modifications :
 !     ---------------
-!     96-02-07 F.Bouttier : write original
-!     96-07-16 F.Bouttier : create stat bal config for John Derber
-!     97-09-24 E.Holm     : include ozone (stabal96 and GSA file only)
-!     97-11-13 JN.Thepaut : New Jb at DMN also
-!     00-10-26 M.Fisher   : SUJBBAL and SUJBWAVELET now called directly
-!                           from SU0YOMB.
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

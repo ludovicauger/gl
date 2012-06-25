@@ -43,16 +43,14 @@ SUBROUTINE GPRH_2D(LDWMORH,KHORIZ,KPROMA,KSTART,KPROF,KFLEV,&
 
 !     AUTHOR.
 !     -------
-!        MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      ORIGINAL : 88-02-04
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 88-02-04
-!     Per Unden : 1997-04-29  Use Tetens formula with new coefficients
-!     E. Andersson  99-08-17  and Pedro, WMO consider water phase only.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     E. Wattrelot 10-July-2007 Adapted from gprh.F90
-!     A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      E. Wattrelot 10-July-2007 Adapted from gprh.F90
+!      A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

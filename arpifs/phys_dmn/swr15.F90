@@ -1,7 +1,6 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE SWR15 ( KIDIA,KFDIA,KLON, KLEV, KAER, KNU,&
- & PALBD , PCG   , PCLD , PDSIG, POMEGA,&
- & PSEC  , PTAU,&
+SUBROUTINE SWR15 ( KIDIA,KFDIA,KLON, KLEV, KNU,&
+ & PALBD , PCG   , PCLD , POMEGA, PSEC  , PTAU,&
  & PCGAZ , PPIZAZ, PRAY1, PRAY2, PREFZ , PRJ  , PRK , PRMUE,&
  & PTAUAZ, PTRA1 , PTRA2 )  
 
@@ -50,6 +49,7 @@ SUBROUTINE SWR15 ( KIDIA,KFDIA,KLON, KLEV, KAER, KNU,&
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (Dec 2010): cleanings
 
 !     ------------------------------------------------------------------
 
@@ -59,18 +59,18 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMRAD15 , ONLY : NOVLP15
 USE YOMRDU15 , ONLY : REPSEC15
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KAER ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNU 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD(KLON,2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCG(KLON,2,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLD(KLON,KLEV) 
-REAL(KIND=JPRB)                  :: PDSIG(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POMEGA(KLON,2,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSEC(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAU(KLON,2,KLEV) 
@@ -85,14 +85,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRMUE(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAUAZ(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRA1(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRA2(KLON,KLEV+1) 
-!     ------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !     ------------------------------------------------------------------
-
-!              ------------
 
 REAL(KIND=JPRB) :: ZC1I(KLON,KLEV+1), ZCLEQ(KLON,KLEV)&
  & ,  ZCLEAR(KLON), ZCLOUD(KLON) &
@@ -105,18 +99,20 @@ REAL(KIND=JPRB) :: ZC1I(KLON,KLEV+1), ZCLEQ(KLON,KLEV)&
 INTEGER(KIND=JPIM) :: JA, JAJ, JK, JKL, JKLP1, JKM1, JL
 
 REAL(KIND=JPRB) :: ZBMU0, ZBMU1, ZCORAE, ZCORCD, ZDEN, ZDEN1,&
- & ZFACOA, ZFACOC, ZGAP, ZMU1, ZMUE, ZRE11, &
- & ZTO, ZWW  
+ & ZFACOA, ZFACOC, ZGAP, ZMU1, ZMUE, ZRE11, ZTO, ZWW  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "swde15.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SWR15',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*         1.    INITIALIZATION
 !                --------------
 
-IF (LHOOK) CALL DR_HOOK('SWR15',0,ZHOOK_HANDLE)
 DO JK = 1 , KLEV+1
   DO JA = 1 , 6
     DO JL = KIDIA,KFDIA

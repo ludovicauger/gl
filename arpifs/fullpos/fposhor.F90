@@ -41,41 +41,18 @@ SUBROUTINE FPOSHOR(PBUF1,CDCONF)
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        Modified : 96-01-03 R. El Khatib (fullpos aladin)
-!        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
-!        Modified : 97-10-13 R. El Khatib (rotation matrix includes possibly
-!                                   the map factor)
-!        Modified : 97-07-23 by Cristina Madeira (ISBA Fields in FULL-POS)
-!        Modified : 97-10-06 by Adam Dziedzic (ISBA schema Douville Fields)
-!        Modified : 98-04-10 R. El Khatib (remove NITMFPP)
-!        Modified : 98-03-18 R. El Khatib (interpolated orography)
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of LRPOLE in YOMCT0, LLPOLE and code under LRPOLE, LLPOLE.
-!          - removal of NDGLG, LRPOLE, LLPOLE in 'CALL FPSCAW'.
-!        Modified : 98-08-28 R. El Khatib (adiabatic pp.)
-!        R. El Khatib : 98-09-04 modernised handling of interpolations
-!        Modified : 98-09-26 G. Radnoti   (saving aux fields to buffe/workfile)
-!        R. El Khatib : 98-10-07 Replace NFPROF by NFPSTART
-!        D. Giard : 99-07-26 new management of bilinear interpolations
-!        J. Boutahar: 2000-03-01:
-!             - debugging bilinear interpolation
-!             - new treatment of the Lakes in Fullpos
-!             - Search of the nearst point, instead of the interpolation.
-!        R. El Khatib : 00-07-28 Specific configuration 'G' for auxilary fields
-!        R. El Khatib : 00-07-28 Vertical part moved in "lagged" part
-!        R. El Khatib : 00-08-18 derived types
-!        R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!   R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
-!        K. Yessad: 28-02-2007 DM-environment optimisations in FULL-POS.
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
+!      K. Yessad: 28-02-2007 DM-environment optimisations in FULL-POS.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

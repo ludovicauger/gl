@@ -44,7 +44,7 @@ SUBROUTINE VERCO(KSET)
 !*    INTERFACE
 !     ---------
 
-!     ***CALL VERCO(KSET)
+!     ***CALL VERCO(...)
 !     WHERE KSET = ECSET
 
 !        VERCO IS CALLED BY SUBROUTINE DECIS
@@ -58,9 +58,7 @@ SUBROUTINE VERCO(KSET)
 
 !**   MODIFICATIONS
 !     -------------
-!     97-10-30 Per Unden - Add vertical consistency check for temperature
 !     09-08-28 R. El Kathib - Optimizations. Inlining of RDBFLD (Get the maximun RDB-FLAG for datum)
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

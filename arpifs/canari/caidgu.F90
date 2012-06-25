@@ -25,7 +25,6 @@ SUBROUTINE CAIDGU
 
 !**  Modifications :  
 !**  -------------
-!**      F. Taillefer 10-03-98  add message passing case
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

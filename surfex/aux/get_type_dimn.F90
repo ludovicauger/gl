@@ -1,7 +1,5 @@
 !     #####################################
       SUBROUTINE GET_TYPE_DIM_n(HTYPE,KDIM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################
 !
 !!****  *GET_TYPE_DIM_n* - routine to get the number of point for any surface type
@@ -32,6 +30,9 @@ USE MODD_SURF_ATM_n, ONLY : XCOVER, XNATURE, XSEA, XWATER, XTOWN
 !
 USE MODI_CONVERT_COVER_FRAC
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -51,14 +52,12 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZLAND  ! land cover
 REAL, DIMENSION(:),   ALLOCATABLE :: ZFULL  ! total cover
 !
 INTEGER           :: ILU    ! total horizontal size
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GET_TYPE_DIM_N',0,ZHOOK_HANDLE)
-IF (.NOT. ASSOCIATED(XCOVER))  THEN 
-  IF (LHOOK) CALL DR_HOOK('GET_TYPE_DIM_N',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (.NOT. ASSOCIATED(XCOVER) .AND. LHOOK) CALL DR_HOOK('GET_TYPE_DIM_N',1,ZHOOK_HANDLE)
+IF (.NOT. ASSOCIATED(XCOVER)) RETURN
 !
 !*        1.    Fractions
 !              ---------
@@ -113,7 +112,7 @@ DEALLOCATE(ZTOWN  )
 DEALLOCATE(ZWATER )
 DEALLOCATE(ZFULL  )
 DEALLOCATE(ZLAND  )
+IF (LHOOK) CALL DR_HOOK('GET_TYPE_DIM_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('GET_TYPE_DIM_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_TYPE_DIM_n

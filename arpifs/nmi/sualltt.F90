@@ -29,16 +29,13 @@ SUBROUTINE SUALLTT
 
 !     Author.
 !     -------
-!        D. Giard * METEO-FRANCE * , from SUALLPT
+!      D. Giard * METEO-FRANCE * , from SUALLPT
+!      Original : 93-03-19
 
 !     Modifications.
 !     --------------
-!        Original : 93-03-19
-!        D. Giard : 93-05-24  fields set to 0.
-!        L. Isaksen : 95-06-06  Reordering of spectral arrays
-!        L. Isaksen : 96-02-20  Adapted for Message Passing
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

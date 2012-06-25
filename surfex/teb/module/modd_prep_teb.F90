@@ -53,6 +53,19 @@ REAL              :: XQ_CAN         ! uniform canyon air Humidity(kg/kg)
 REAL              :: XWS_ROOF_DEF   ! default roof uniform water content (kg/m2)
 REAL              :: XWS_ROAD_DEF   ! default road uniform water content (kg/m2)
 REAL              :: XTI_BLD_DEF    ! default uniform building interior T(K)
+!
+! Snow variables
+!
+REAL              :: XWSNOW_ROOF      ! snow reservoir   for roofs
+REAL              :: XTSNOW_ROOF      ! snow density     for roofs
+REAL              :: XRSNOW_ROOF      ! snow temperature for roofs
+REAL              :: XASNOW_ROOF      ! snow albedo      for roofs
+!
+REAL              :: XWSNOW_ROAD      ! snow reservoir   for roads
+REAL              :: XTSNOW_ROAD      ! snow temperature for roads
+REAL              :: XRSNOW_ROAD      ! snow density     for roads
+REAL              :: XASNOW_ROAD      ! snow albedo      for roads
+!
 !--------------------------------------------------------------------------
 !
 !* normalized dimensions for interpolation grids for roof, wall, and roads
@@ -63,5 +76,3 @@ REAL, DIMENSION(10) :: XGRID_ROAD = (/ 0., 0.01, 0.02, 0.05, 0.1, 0.2, 0.4, 0.7,
 !--------------------------------------------------------------------------
 !
 END MODULE MODD_PREP_TEB
-
-

@@ -1,14 +1,12 @@
 !     #############################################################
       SUBROUTINE INIT_SEA_n(HPROGRAM,HINIT,                            &
-                            KI,KSV,KSW,                                &
-                            HSV,PCO2,PRHOA,                            &
-                            PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
-                            PEMIS,PTSRAD,                              &
-                            KYEAR, KMONTH,KDAY, PTIME,                 &
-                            HATMFILE,HATMFILETYPE,                     &
-                            HTEST                                      )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                             KI,KSV,KSW,                                &
+                             HSV,PCO2,PRHOA,                            &
+                             PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
+                             PEMIS,PTSRAD,                              &
+                             KYEAR, KMONTH,KDAY, PTIME,                 &
+                             HATMFILE,HATMFILETYPE,                     &
+                             HTEST                                      ) 
 !     #############################################################
 !
 !!****  *INIT_SEA_n* - routine to initialize SEA
@@ -46,6 +44,9 @@ USE MODD_SURF_ATM_n, ONLY : CSEA
 USE MODD_CSTS,       ONLY : XTT
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -75,6 +76,7 @@ REAL,                             INTENT(IN)  :: PTIME     ! current time since
 CHARACTER(LEN=28),                INTENT(IN)  :: HATMFILE    ! atmospheric file name
 CHARACTER(LEN=6),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
 CHARACTER(LEN=2),                 INTENT(IN)  :: HTEST       ! must be equal to 'OK'
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !*       0.2   Declarations of local variables
@@ -85,7 +87,6 @@ CHARACTER(LEN=2),                 INTENT(IN)  :: HTEST       ! must be equal to 
 !*       2.     Selection of surface scheme
 !               ---------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('INIT_SEA_N',0,ZHOOK_HANDLE)
 IF (CSEA=='NONE  ') THEN
   PDIR_ALB=0.
@@ -94,18 +95,18 @@ IF (CSEA=='NONE  ') THEN
   PTSRAD  =XTT
 ELSE IF (CSEA=='FLUX  ') THEN
   CALL INIT_IDEAL_FLUX(HPROGRAM,HINIT,KI,KSV,KSW,HSV,PCO2,PRHOA,     &
-                         PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,  &
-                         PEMIS,PTSRAD,'OK'                           )
+                          PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,  &
+                          PEMIS,PTSRAD,'OK'                           ) 
 ELSE IF (CSEA=='SEAFLX') THEN
   CALL INIT_SEAFLUX_n(HPROGRAM,HINIT,KI,KSV,KSW,HSV,PCO2,PRHOA,     &
-                      PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,    &
-                      PEMIS,PTSRAD,                                 &
-                      KYEAR,KMONTH,KDAY,PTIME,HATMFILE,HATMFILETYPE,&
-                      'OK'                                          )
+                       PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,    &
+                       PEMIS,PTSRAD,                                 &
+                       KYEAR,KMONTH,KDAY,PTIME,HATMFILE,HATMFILETYPE,&
+                       'OK'                                          ) 
 END IF
+IF (LHOOK) CALL DR_HOOK('INIT_SEA_N',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('INIT_SEA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_SEA_n

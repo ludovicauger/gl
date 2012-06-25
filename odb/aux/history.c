@@ -4,18 +4,18 @@
 #include "history.h"
 
 
-typedef struct _hist_t {
+typedef struct _hist_tt {
   char *cmd;
   int Date;
   int Time;
-  struct _hist_t *prev;
-  struct _hist_t *next;
-} hist_t;
+  struct _hist_tt *prev;
+  struct _hist_tt *next;
+} hist_tt;
 
 
-static hist_t History = { "", 0, 0, NULL, NULL };
-static hist_t *curHistory = &History;
-static hist_t *lastHistory = &History;
+static hist_tt History = { "", 0, 0, NULL, NULL };
+static hist_tt *curHistory = &History;
+static hist_tt *lastHistory = &History;
 
 
 PUBLIC void
@@ -31,7 +31,7 @@ AddHistory(const char *cmd, const int *Date, const int *Time)
   if (cmd && STRLEN(cmd) > 0) {
     char *p;
     char *hcmd = STRDUP(cmd);
-    hist_t *h = NULL;
+    hist_tt *h = NULL;
     CALLOC(h, 1);
 
     /* Change non-printable chars into blanks */
@@ -75,7 +75,7 @@ AddHistory(const char *cmd, const int *Date, const int *Time)
 PUBLIC const char *
 GetHistory(int next)
 {
-  hist_t *h = NULL;
+  hist_tt *h = NULL;
   if (next > 0) {
     h = curHistory->next;
     if (h) curHistory = h;
@@ -91,7 +91,7 @@ GetHistory(int next)
 PUBLIC void
 PrintHistory(FILE *fp)
 {
-  const hist_t *h = &History;
+  const hist_tt *h = &History;
   if (h && fp) {
     h = h->next; /* Skip the first one (from static memory) */
     while (h) {
@@ -143,7 +143,7 @@ SaveHistory(const char *name, int nlastlines)
   SET_FILENAME(name);
   fp = fopen(filename,"w");
   if (fp) {
-    const hist_t *h = NULL;
+    const hist_tt *h = NULL;
     int *num = NULL;
     int maxcnt;
     int cnt = 0;
@@ -195,11 +195,11 @@ SaveHistory(const char *name, int nlastlines)
 PUBLIC void
 DelHistory()
 {
-  hist_t *h = &History;
+  hist_tt *h = &History;
   if (h) {
     h = h->next; /* Skip the first one (from static memory) */
     while (h) {
-      hist_t *save_h = h;
+      hist_tt *save_h = h;
       FREE(h->cmd);
       FREE(h);
       h = save_h->next;

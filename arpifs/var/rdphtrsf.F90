@@ -33,16 +33,12 @@ SUBROUTINE RDPHTRSF (KSTEP,KSTA,KEND,KJUMP,KFIELDS,PQS,PTS,PSNS )
 
 !     Author.
 !     -------
-!      M. Janiskova
+!      M. Janiskova  96-12-10
 
 !     Modifications.
 !     --------------
-!        Original : 96-12-10
-!        Modified :
-!           97-05-05, adapted for message passing
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -55,7 +51,6 @@ USE YOMIOP   , ONLY : NPCKFTS5 ,NEXPBTS5
 
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 

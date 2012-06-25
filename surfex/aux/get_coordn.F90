@@ -1,7 +1,5 @@
 !     #######################
       MODULE MODI_GET_COORD_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
       SUBROUTINE GET_COORD_n(HPROGRAM,KI,PLON,PLAT)
@@ -17,8 +15,6 @@ END MODULE MODI_GET_COORD_n
 !
 !     #############################################
       SUBROUTINE GET_COORD_n(HPROGRAM,KI,PLON,PLAT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################
 !
 !!****  *GET_COORD_n* - routine to get some surface fields
@@ -56,6 +52,9 @@ USE MODI_GET_LUOUT
 !
 USE MODD_SURF_ATM_GRID_n,     ONLY : XLON, XLAT
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -70,10 +69,10 @@ REAL, DIMENSION(KI), INTENT(OUT) :: PLON, PLAT
 !              -------------------------------
 !
 INTEGER :: ILUOUT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GET_COORD_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_GET_COORD_N:GET_COORD_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -88,8 +87,8 @@ ELSE
   PLON = XLON
   PLAT = XLAT
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_GET_COORD_N:GET_COORD_N',1,ZHOOK_HANDLE)
 !
 !==============================================================================
 !
-IF (LHOOK) CALL DR_HOOK('GET_COORD_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_COORD_n

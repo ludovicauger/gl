@@ -49,14 +49,12 @@ SUBROUTINE DISFOU(KNMAX,KDGLL,KDGLG,KDGLMX,KNUMF,KIND,&
 
 !     Author.
 !     -------
-!        K. YESSAD (CNRM/GMAP), written after DISGRID. 
+!      K. YESSAD (CNRM/GMAP), written after DISGRID. 
+!      Original : FEB 1999
 
 !     Modifications.
 !     --------------
-!        Original : FEB 1999
-!        Modified by G> Radnoti 99/11/07  ALADIN geometry
-!        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

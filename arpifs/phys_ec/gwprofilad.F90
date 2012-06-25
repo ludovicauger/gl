@@ -11,8 +11,6 @@ SUBROUTINE GWPROFILAD &
 !**** *GWPROFILAD*  Stress profile  
 !                   (Adjoint)
 
-!     J.-F. MAHFOUF           E.C.M.W.F.               07/05/96
-
 !     PURPOSE.
 !     --------
 
@@ -82,11 +80,11 @@ SUBROUTINE GWPROFILAD &
 
 !     AUTHOR.
 !     -------
+!      J.-F. MAHFOUF           E.C.M.W.F.               07/05/96
 
 !     MODIFICATIONS.
 !     --------------
-!     MIGRATION OF THE NEW GWDRAG TO I.F.S. (F. LOTT, 22/11/93)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -125,20 +123,10 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTAU(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDMOD(KLON) 
 !-----------------------------------------------------------------------
 
-!*       0.1   ARGUMENTS
-!              ---------
-
-!-----------------------------------------------------------------------
-
-!              ------------
-
 REAL(KIND=JPRB) :: ZDZ25 (KLON,KLEV) , ZNORM5(KLON) , ZORO5(KLON)
 REAL(KIND=JPRB) :: ZTAU5 (KLON,KLEV+1)
 REAL(KIND=JPRB) :: ZDZ2  (KLON,KLEV) , ZNORM (KLON) , ZORO (KLON)
 REAL(KIND=JPRB) :: ZTAU  (KLON,KLEV+1)
-
-!        0.3   EXTRA STORAGE FOR TRAJECTORY
-!              ----------------------------
 
 REAL(KIND=JPRB) :: ZNORM55  (KLON,KLEV), ZS255    (KLON,KLEV), ZSQR55(KLON,KLEV)
 REAL(KIND=JPRB) :: ZALPHA55 (KLON,KLEV), ZDZ2N55  (KLON,KLEV), ZDEL55(KLON,KLEV)

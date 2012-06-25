@@ -28,13 +28,12 @@ SUBROUTINE INI1SCAN2M(CDCONF,KCONF,LDDERR,LD2D,LDVFP,LDHFP,LDJGNR)
 
 !     Author.
 !     -------
-!        Lars Isaksen  *ECMWF*
+!      Lars Isaksen  *ECMWF*
+!      Original - 97-05-05
 
 !     Modifications.
 !     --------------
-!        Original - 97-05-05
-!        R. El Khatib 00-07-31 Reorganize fullpos conf(5:5)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

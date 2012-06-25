@@ -1,7 +1,5 @@
 !   #########################
     MODULE MODI_DEFAULT_PREP_SEAFLUX
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -21,8 +19,6 @@ END MODULE MODI_DEFAULT_PREP_SEAFLUX
 
 !     ###########################
       SUBROUTINE DEFAULT_PREP_SEAFLUX
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################
 !
 !!****  *DEFAULT_PREP_SEAFLUX* - routine to set default values for the configuration for SEAFLUX field preparation
@@ -59,9 +55,13 @@ END MODULE MODI_DEFAULT_PREP_SEAFLUX
 !              ------------
 !
 USE MODD_PREP_SEAFLUX,   ONLY : CFILE_SEAFLX, CTYPE, XSST_UNIF
-
+!
+USE MODN_PREP_SEAFLUX,   ONLY : LSEA_SBL, LOCEAN_MERCATOR, LOCEAN_CURRENT
 
 USE MODD_SURF_PAR,   ONLY : XUNDEF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -76,13 +76,18 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DEFAULT_PREP_SEAFLUX',0,ZHOOK_HANDLE)
+
+IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_PREP_SEAFLUX:DEFAULT_PREP_SEAFLUX',0,ZHOOK_HANDLE)
 CFILE_SEAFLX = '                          '
 CTYPE        = 'GRIB  '
 !
 XSST_UNIF = XUNDEF
 !
+LSEA_SBL = .FALSE.
+LOCEAN_MERCATOR = .FALSE.
+LOCEAN_CURRENT = .FALSE.
+IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_PREP_SEAFLUX:DEFAULT_PREP_SEAFLUX',1,ZHOOK_HANDLE)
+!
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DEFAULT_PREP_SEAFLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_PREP_SEAFLUX

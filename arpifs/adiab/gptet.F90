@@ -8,7 +8,7 @@ SUBROUTINE GPTET(KPROMA,KSTART,KPROF,KFLEV,PRESF,PT,PKAP,PTETA)
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *GPTET(KPROMA,KSTART,KPROF,KFLEV,PRESF,PT,PKAP,PTETA)*
+!        *CALL* *GPTET(...)*
 
 !        EXPLICIT ARGUMENTS :
 !        --------------------
@@ -40,13 +40,12 @@ SUBROUTINE GPTET(KPROMA,KSTART,KPROF,KFLEV,PRESF,PT,PKAP,PTETA)
 
 !     AUTHOR.
 !     -------
-!        MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      ORIGINAL : 88-02-04
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 88-02-04
-!        K. YESSAD (METEO-FRANCE CNRM/GMAP) 03/03/1992.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

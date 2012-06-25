@@ -30,14 +30,13 @@ SUBROUTINE PPOBSAP(KDLEN,KDBDY,KLEN,KDCOUNT,KPNLV,CDPAR,&
 
 !**   EXTERNALS : APACHE
 !     ---------
+
 !     MODIFIED :
 !     --------
-!        P.Moll      99-10-19 : implementation in cy22  
-!        F.Taillefer 00-09-10 : use of ODB instead of CMAFOC
-!        R. El Khatib : 01-08-07 Pruning options
-!        Y. Bouteloup : 05-01-13  Introduction of cloud condensate liquid and ice
-!        Y. Bouteloup : 05-12-25  Set ZXF5 to 0 for security.
-!        K. Yessad (July 2009): rewrite APACHE + global treatment of GFL.
+!      R. El Khatib : 01-08-07 Pruning options
+!      Y. Bouteloup : 05-01-13  Introduction of cloud condensate liquid and ice
+!      Y. Bouteloup : 05-12-25  Set ZXF5 to 0 for security.
+!      K. Yessad (July 2009): rewrite APACHE + global treatment of GFL.
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

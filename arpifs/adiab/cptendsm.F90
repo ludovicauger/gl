@@ -115,11 +115,8 @@ SUBROUTINE CPTENDSM( KPROMA, KSTART, KPROF, KFLEV,&
 
 !     Modifications.
 !     --------------
-!        95-11, merging CPFHPFS and CPTEND together and excluding 
-!               the compuations which are not necessary for simplified
-!               physical parametrization (M. Janiskova)
-!        01-03, mesospheric drag - F. Bouyssel
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      01-03, mesospheric drag - F. Bouyssel
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

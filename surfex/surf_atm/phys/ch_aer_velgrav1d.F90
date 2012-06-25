@@ -1,7 +1,5 @@
 !!   ##############################
      MODULE MODI_CH_AER_VELGRAV1D
-     USE PARKIND1, ONLY : JPRB
-     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   ##############################
 !!
 INTERFACE
@@ -23,8 +21,6 @@ END MODULE MODI_CH_AER_VELGRAV1D
 !!
 !!   #######################################
 SUBROUTINE CH_AER_VELGRAV1D(PSIG, PRG, PTA, PRHODREF, PRHOP, PMU, PVGK,PDPK, PVGG,PDPG)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   #######################################
 !!
 !!   PURPOSE
@@ -60,6 +56,9 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   IMPLICIT ARGUMENTS
 USE MODD_CHS_AEROSOL
 !!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 
 !! Declarations d'arguments
@@ -84,9 +83,9 @@ REAL, PARAMETER :: gasmw=28.9644d0
 REAL :: ZK, ZRD, ZAVOGADRO, ZBOLTZ, ZMD, ZPI, ZG
 
 INTEGER :: II,IJ
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CH_AER_VELGRAV1D',0,ZHOOK_HANDLE)
+
+IF (LHOOK) CALL DR_HOOK('MODI_CH_AER_VELGRAV1D:CH_AER_VELGRAV1D',0,ZHOOK_HANDLE)
 ZPI = 2.*ASIN(1.)
 ZAVOGADRO =  6.0221367E+23
 ZBOLTZ = 1.380658E-23 
@@ -117,14 +116,14 @@ do II=1,JPMODE
 !
     ZK=real(3*IJ)
     PDPK(:,3*II+IJ-2)=PDPG(:,II)*(exp((-2.*ZK+1.)/2.*ZLN2S(:))+1.246*ZKNG(:)*&
-              exp((-4.*ZK+4)/2.*ZLN2S(:)))
+               exp((-4.*ZK+4)/2.*ZLN2S(:))) 
 
     PVGK(:,3*II+IJ-2)=PVGG(:,II)*&
-    (exp((4.*ZK+4.)/2.*ZLN2S(:)) + 1.246*ZKNG(:)* exp((2.*ZK+1.)/2.*ZLN2S(:)))
+     (exp((4.*ZK+4.)/2.*ZLN2S(:)) + 1.246*ZKNG(:)* exp((2.*ZK+1.)/2.*ZLN2S(:))) 
 
   enddo
  
 enddo
+IF (LHOOK) CALL DR_HOOK('MODI_CH_AER_VELGRAV1D:CH_AER_VELGRAV1D',1,ZHOOK_HANDLE)
 
-IF (LHOOK) CALL DR_HOOK('CH_AER_VELGRAV1D',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_AER_VELGRAV1D

@@ -41,11 +41,9 @@ SUBROUTINE RAD1COBE(KOBS,KSATGRP,&
 
 ! MODIFICATIONS.
 ! --------------
-!    Xu Li          00/05/23 : Add the load of VTPR into ROBODY
 !    G. Kelly       01/05/15 : Add bearing_azimuth and zenith angle to getbias
 !    M. Hamrud      03/10/01 : CY28 Cleaning
 !    D. Dee         04/03/19 : Introduced AIRSCHAN
-
 !    T. Auligne     10/01/07 : Do not calculate H&K bias if running VarBC
 !    A. Collard     06/11/06 : Introduced IASICHAN
 !    V. Guidard     07/02/28 : Introduced IASICHAN (after A. Collard)

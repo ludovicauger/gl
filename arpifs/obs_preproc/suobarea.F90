@@ -21,30 +21,14 @@ SUBROUTINE SUOBAREA(KTSLOTNO,KOBTOT)
 
 !     Modifications
 !     -------------
-!     EA920622 - Introduce SATEM and SSM/I
-!     Heikki Jarvinen  15/Sep/95  New CMA- file format
-!     E.Andersson 960201 : Incorporating Scat in SURFACEO
-!     E.Andersson 960304 : Merging TOVS DZ and PWC with RAD-reports
-!     E.Andersson 960806 : TOVS AREA has to be reset on each processor
-!     E.Andersson 961017 : TOVS data usage managed through blacklist
-!     E.Andersson 970108 : Prepare for RTOVS
-!     E.Andersson 970214 : Additional SATOB sat id numbers
-!     Rose Munro  971126 : Modify to accomodate multiple satellite
-!                          series, id's and later subtypes
-!     JN.Thepaut  971113 : Setup for CANARI
-!     R.Randriamampianina: 970417 : 3DVAR ALADIN
-!     E.Andersson 001013 : Area concept redundant, except for SATEM data
-!     E.Holm      000508 : Add retrieved ozone layers NSTRO3
-!     M.Hamrud    01-Oct-2003 CY28 Cleaning
-!     N.Bormann   041223 : Area based on LIMBGRP for LIMB obs (prev. RARAD)
-!        S.Saarinen    09-Feb-2005 CY30 Cleaning & obtain "satellite" names
-
-!     A.Dethof    03-Feb-2006 Check retrieval type for ozone information
+!      M.Hamrud    01-Oct-2003 CY28 Cleaning
+!      N.Bormann   041223 : Area based on LIMBGRP for LIMB obs (prev. RARAD)
+!      S.Saarinen    09-Feb-2005 CY30 Cleaning & obtain "satellite" names
+!      A.Dethof    03-Feb-2006 Check retrieval type for ozone information
 !                             (contains averaging kernel info) to sort data
 !                             into sets with and without AK information
-!        D.Tan         24-Jun-2005 Recognize Aeolus within PILOT
-!        A.Fouilloux  30-Mar-2010 changed MDB_IDENT_AT_HDR by MDB_SATID_AT_SAT
-
+!      D.Tan         24-Jun-2005 Recognize Aeolus within PILOT
+!      A.Fouilloux  30-Mar-2010 changed MDB_IDENT_AT_HDR by MDB_SATID_AT_SAT
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

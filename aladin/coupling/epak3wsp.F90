@@ -1,4 +1,4 @@
-SUBROUTINE EPAK3WSP (PDATA,KDIM,KFIELDS)
+SUBROUTINE EPAK3WSP(PDATA,KDIM,KFIELDS)
 
 !**** EPAK3WSP
 !     -------
@@ -27,21 +27,25 @@ SUBROUTINE EPAK3WSP (PDATA,KDIM,KFIELDS)
 !     Externals.
 !     ----------
 !               none
+
 !     Reference.
 !     ----------
 !        Arpege/Aladin documentation and also documentation of Arepeg/IFS
+
 !     Author.
+!     -------
+!      01/10/04, R.Radu original
+
+!     Modifications.
 !     --------------
-!        01/10/04, R.Radu original
-!        Original din al25
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      --------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMDIM   , ONLY : NSPEC2   ,NS3D      ,NFD2D   ,NFLEVL 
-USE YEMCT0   , ONLY : LESPCPL
-USE YEMSPCPL , ONLY : NEDLSTSP ,GT3SPBUF
-USE YEMCT3   , ONLY : LESWLS
+USE YOMDIM   , ONLY : NSPEC2   ,NS3D     ,NFD2D    ,NFLEVL 
+USE ELBC0B_MOD,ONLY : NEDLSTSP ,GT3SPBUF
+USE ELBC3_MOD, ONLY : LESWLS
 
 !      --------------------------------------------------------------------
 
@@ -82,18 +86,15 @@ ELSE
   ISWAP=ISTART+I3SIZE
 ENDIF
 
-
 !     2.     STORE COUPLING DATA
 !            -------------------
 
-IF (LESPCPL) THEN
-  DO JF=1 ,KFIELDS
-    IGT3SP=(JF-1)*NSPEC2
-    DO JS=1 ,NSPEC2
-      GT3SPBUF(IGT3SP+JS+ISWAP)=PDATA(JS,JF)
-    ENDDO
+DO JF=1 ,KFIELDS
+  IGT3SP=(JF-1)*NSPEC2
+  DO JS=1 ,NSPEC2
+    GT3SPBUF(IGT3SP+JS+ISWAP)=PDATA(JS,JF)
   ENDDO
-ENDIF
+ENDDO
 
 !      --------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EPAK3WSP',1,ZHOOK_HANDLE)

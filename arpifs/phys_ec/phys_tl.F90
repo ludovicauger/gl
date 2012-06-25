@@ -38,14 +38,22 @@ SUBROUTINE PHYS_TL (KPRINT, KLEV, KLON, &
    
 
 !* TL of physics part of the observation operator: Mass-flux convection & large scale precip: 
+
+!     AUTHOR.
+!     -------
 !*     Original (06/11/97) : J.-F. MAHFOUF
-!*     Modified (06/03/98) : New physical parameterisations, P. LOPEZ
+
+!     MODIFICATIONS.
+!     --------------
 !*     Modified (31/03/04) : New Interface w/ 1D-Var TB-Obs. operator, clean-up. P.BAUER
 !*     Modified (01/10/08) : LLRAIN1D name change to reflect usage. AGEER
+! -----------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK,   DR_HOOK
 USE YOMDYN  , ONLY: TSTEP
+
+! -----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -65,7 +73,8 @@ REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PRAIN3D, PSNOW3D
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PDQL, PDQI, PDCC
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON)        :: PFLS, PFLC
 
-!* Local 
+! -----------------------------------------------------------------------
+
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZU5, ZV5, ZW5, ZTENU5 , ZTENV5, ZQSAT5
 !LOP REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZGEOM15, ZARPRC5
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZGEOM15
@@ -102,11 +111,15 @@ LOGICAL :: LLSLPHY, LLRAIN1D
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! -----------------------------------------------------------------------
+
 #include "saturtl.intfb.h"
 #include "cucalln2tl.intfb.h"
 #include "cloudsttl.intfb.h"
 
+! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PHYS_TL',0,ZHOOK_HANDLE)
+! -----------------------------------------------------------------------
 
 IIDIA  =    1
 IFDIA  = KLON
@@ -233,6 +246,6 @@ DO JL = 1, KLON
 
 ENDDO
 
-    
+! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK ('PHYS_TL',1,ZHOOK_HANDLE)
 END SUBROUTINE PHYS_TL      

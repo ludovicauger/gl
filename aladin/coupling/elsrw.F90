@@ -9,31 +9,33 @@ SUBROUTINE ELSRW(LDIFI)
 !** Interface :
 !   ----------
 !              *CALL* *ELSRW
+
 !              Explicit arguments :   LDIFI: true if called from dfi session
 !              -------------------
+
 !              Implicit arguments :  None
 !              -------------------
+
 !     Method.
 !     ------
+
 !     Externals.
 !     ---------
 !            ERLBC : Read  and write into buffer for time NETLS2
+
 !     Reference.
 !     ---------
 !     Documentation of ARPEGE/ALADIN
+
 !     Author.
 !     ------
-!        V. Ducrocq     *CNRM/GMAP*   METEO-FRANCE
+!      V. Ducrocq     *CNRM/GMAP*   METEO-FRANCE
+!      Original : 92-04-24
 
 !     Modifications.
 !     -------------
-!        Original : 92-04-24
-!        95-02-14 : by R. Bubnova: read LBC forward
-!        Modified : 96-05-22 V.I. & L.D.  clean coupling
-!ms      Modified : 97-05-?? M.Siroka, change EWB if LBIAS (extrapol. forward)
-!        Modified : 97-05-09 D.Dvorak -> quadratic interpolation of LBC
-!        Modified : 97-06-23 G.Gregoric - merging
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -42,12 +44,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NSTOP
 USE YOMCT2   , ONLY : NSTAR2
 USE YOMCT3   , ONLY : NSTEP
-USE YEMCT3   , ONLY : EWB1     ,EWB2     ,NETLS1   ,NETLS2   ,LESWLS
 USE YOMLUN   , ONLY : NEFLS
-USE YEMDYN   , ONLY : NEFRCL
 USE YOMINI   , ONLY : NEINI    ,LBIAS
 USE YOMDFI   , ONLY : NEDFI    ,NSTDFI
-USE YEMCT0   , ONLY : LQCPL
+USE ELBC0A_MOD,ONLY : LQCPL
+USE ELBC0B_MOD,ONLY : NEFRCL
+USE ELBC3_MOD, ONLY : EWB1     ,EWB2     ,NETLS1   ,NETLS2   ,LESWLS
 
 !----------------------------------------------------------------------
 

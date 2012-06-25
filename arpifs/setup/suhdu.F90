@@ -46,8 +46,6 @@ USE YOM_YGFL , ONLY : YGFL
 
 !     Externals.
 !     ----------
-!          Calls SUHERT.
-!          Called by SUDYN,CNT4,CNT4AD,CNT4TL,DFI3.
 
 !     Reference.
 !     ----------
@@ -55,23 +53,18 @@ USE YOM_YGFL , ONLY : YGFL
 
 !     Author.
 !     -------
-!        K. YESSAD (APRIL 1994)
+!      K. YESSAD (APRIL 1994)
 
 !     Modifications.
 !     --------------
-!        K. YESSAD (MARCH 1995): Use of array NSE0 (in YOMLAP) to define IS0.
-!        L. Isaksen : 96-12-12  RDHI dimensioned using NFLEVL, RDIT global
-!        K. YESSAD (99-08-05): Make possible use of spectral O3,ql,qi without
-!          diffusion in stretched geometry.
-!        M. SZCZECH (00-03-06): diffusion of thermodynamical ozone.
-!        M.Hamrud    : 03-08-01 GFL introduction
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.YESSAD (Dec 2003): cleaning of horizontal diffusion.
-!        F. Vana and K. Yessad: modify diffusion when LSLHD=T.
-!        F. Vana     Feb 2005: Split of the global LSLHD key.
-!        K.YESSAD (Dec 2005): Diffusion for NH variables.
-!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
-!        F. Vana  13-Jan-2009 : Removed argument + case LSLHD_STATIC
+!      M.Hamrud    : 03-08-01 GFL introduction
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.YESSAD (Dec 2003): cleaning of horizontal diffusion.
+!      F. Vana and K. Yessad: modify diffusion when LSLHD=T.
+!      F. Vana     Feb 2005: Split of the global LSLHD key.
+!      K.YESSAD (Dec 2005): Diffusion for NH variables.
+!      K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!      F. Vana  13-Jan-2009 : Removed argument + case LSLHD_STATIC
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

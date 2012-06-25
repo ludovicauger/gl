@@ -1,14 +1,12 @@
 !###############################
 MODULE MODI_DIAG_SURF_BUDGET_TEB
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !###############################
 !
 INTERFACE
 !
        SUBROUTINE DIAG_SURF_BUDGET_TEB (PDIR_SW, PSCA_SW, PDIR_ALB, PSCA_ALB,  &
-                                        PLW, PEMIS, PTRAD,                     &
-                                        PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU   )
+                                         PLW, PEMIS, PTRAD,                     &
+                                         PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU   ) 
 !
 REAL, DIMENSION(:,:),INTENT(IN)  :: PDIR_SW   ! direct  solar radiation (on horizontal surf.)
 !                                             !                                       (W/m2)
@@ -35,10 +33,8 @@ END INTERFACE
 END MODULE MODI_DIAG_SURF_BUDGET_TEB
 !     ###############################################################################
        SUBROUTINE DIAG_SURF_BUDGET_TEB (PDIR_SW, PSCA_SW, PDIR_ALB, PSCA_ALB,  &
-                                        PLW, PEMIS, PTRAD,                     &
-                                        PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU   )
-       USE PARKIND1, ONLY : JPRB
-       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                         PLW, PEMIS, PTRAD,                     &
+                                         PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU   ) 
 !     ###############################################################################
 !
 !!****  *DIAG_SURF_BUDGET_TEB * - Computes diagnostics over TEB
@@ -68,6 +64,9 @@ END MODULE MODI_DIAG_SURF_BUDGET_TEB
 USE MODD_CSTS,           ONLY : XSTEFAN
 !
 ! 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -95,11 +94,11 @@ REAL, DIMENSION(:), INTENT(OUT)  :: PLWU      ! upward long wave radiation (W/m2
 !
 INTEGER                          :: ISWB      ! number of SW bands
 INTEGER                          :: JSWB      ! loop counter on number of SW bands
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGET_TEB',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_SURF_BUDGET_TEB:DIAG_SURF_BUDGET_TEB',0,ZHOOK_HANDLE)
 ISWB = SIZE(PDIR_SW,2)
 ! 
 !* total incoming and outgoing SW
@@ -120,8 +119,8 @@ ENDDO
 !
 PLWD(:)=PLW(:)
 PLWU(:)=PEMIS(:)*XSTEFAN*PTRAD(:)**4 + (1.-PEMIS(:))*PLW(:)
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_SURF_BUDGET_TEB:DIAG_SURF_BUDGET_TEB',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGET_TEB',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_SURF_BUDGET_TEB

@@ -1,17 +1,15 @@
 !####################
 MODULE MODI_DIAG_INLINE_TEB_n
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !####################
 !
 INTERFACE
 !
        SUBROUTINE DIAG_INLINE_TEB_n (PTA, PTS, PQA, PPA, PPS, PRHOA, PZONA, PMERA, PHT, PHW, &
-                                     PCD, PCDN, PRI, PCH, PZ0,                               &
-                                     PTRAD, PEMIS, PDIR_ALB, PSCA_ALB,                       &
-                                     PLW, PDIR_SW, PSCA_SW,                                  &
-                                     PSFTH, PSFTQ, PSFZON, PSFMER,                           &
-                                     PRN, PH, PLE, PGFLUX                                    )
+                                      PCD, PCDN, PRI, PCH, PZ0,                               &
+                                      PTRAD, PEMIS, PDIR_ALB, PSCA_ALB,                       &
+                                      PLW, PDIR_SW, PSCA_SW,                                  &
+                                      PSFTH, PSFTQ, PSFZON, PSFMER,                           &
+                                      PRN, PH, PLE, PGFLUX                                    ) 
 !
 REAL, DIMENSION(:), INTENT(IN)       :: PTA      ! atmospheric temperature
 REAL, DIMENSION(:), INTENT(IN)       :: PTS      ! surface temperature
@@ -53,13 +51,11 @@ END INTERFACE
 END MODULE MODI_DIAG_INLINE_TEB_n
 !     ###############################################################################
        SUBROUTINE DIAG_INLINE_TEB_n (PTA, PTS, PQA, PPA, PPS, PRHOA, PZONA, PMERA, PHT, PHW, &
-                                     PCD, PCDN, PRI, PCH, PZ0,                               &
-                                     PTRAD, PEMIS, PDIR_ALB, PSCA_ALB,                       &
-                                     PLW, PDIR_SW, PSCA_SW,                                  &
-                                     PSFTH, PSFTQ, PSFZON, PSFMER,                           &
-                                     PRN, PH, PLE, PGFLUX                                    )
-       USE PARKIND1, ONLY : JPRB
-       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                      PCD, PCDN, PRI, PCH, PZ0,                               &
+                                      PTRAD, PEMIS, PDIR_ALB, PSCA_ALB,                       &
+                                      PLW, PDIR_SW, PSCA_SW,                                  &
+                                      PSFTH, PSFTQ, PSFZON, PSFMER,                           &
+                                      PRN, PH, PLE, PGFLUX                                    ) 
 !     ###############################################################################!
 !!****  *DIAG_INLINE_TEB_n * - Computes diagnostics during TEB time-step
 !!
@@ -88,10 +84,10 @@ END MODULE MODI_DIAG_INLINE_TEB_n
 !
 USE MODD_TEB_n,      ONLY : XT_CANYON, XQ_CANYON
 USE MODD_DIAG_TEB_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS, &
-                            XT2M, XQ2M, XHU2M, XZON10M, XMER10M,  &
-                            XRN, XH, XLE, XGFLUX, XRI, XCD, XCH,  &
-                            XCE, XZ0, XZ0H, XQS, XSWD, XSWU, XLWD,&
-                            XLWU, XSWBD, XSWBU, XFMU, XFMV
+                             XT2M, XQ2M, XHU2M, XZON10M, XMER10M,  &
+                             XRN, XH, XLE, XGFLUX, XRI, XCD, XCH,  &
+                             XCE, XZ0, XZ0H, XQS, XSWD, XSWU, XLWD,&
+                             XLWU, XSWBD, XSWBU, XFMU, XFMV 
 !
 USE MODI_CLS_WIND
 USE MODI_PARAM_CLS
@@ -99,6 +95,9 @@ USE MODI_DIAG_SURF_BUDGET_TEB
 !
 USE MODE_THERMOS
 ! 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -140,16 +139,16 @@ REAL, DIMENSION(:), INTENT(IN)       :: PEMIS    ! emissivity                   
 !
 REAL                                 :: ZZ0_O_Z0H
 REAL, DIMENSION(SIZE(PTA))           :: ZH
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_TEB_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_INLINE_TEB_N:DIAG_INLINE_TEB_N',0,ZHOOK_HANDLE)
 ZZ0_O_Z0H = 200.
 !
 IF (N2M==1) THEN
   CALL PARAM_CLS(PTA, PTS, PQA, PPA, PRHOA, PZONA, PMERA, PHT, PHW, &
-                 PSFTH, PSFTQ, PSFZON, PSFMER,                      & 
-                 XT2M, XQ2M, XHU2M, XZON10M, XMER10M                )
+                  PSFTH, PSFTQ, PSFZON, PSFMER,                       &
+                  XT2M, XQ2M, XHU2M, XZON10M, XMER10M                ) 
   !
   !* erases temperature and humidity 2m above roof level bu canyon air values
   !
@@ -163,8 +162,8 @@ IF (N2M==1) THEN
 ELSE IF (N2M==2) THEN
   ZH(:)=10.
   CALL CLS_WIND(PZONA, PMERA, PHW,  &
-                PCD, PCDN, PRI, ZH, &
-                XZON10M, XMER10M    )
+                 PCD, PCDN, PRI, ZH, &
+                 XZON10M, XMER10M    ) 
   XT2M  = XT_CANYON
   XQ2M  = XQ_CANYON
   XRI   = PRI
@@ -175,8 +174,8 @@ END IF
 IF (LSURF_BUDGET) THEN
    !
    CALL DIAG_SURF_BUDGET_TEB(PDIR_SW, PSCA_SW, PDIR_ALB, PSCA_ALB,  &
-                             PLW, PEMIS, PTRAD,                     &
-                             XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU   )
+                              PLW, PEMIS, PTRAD,                     &
+                              XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU   ) 
    !                             
    XRN    = PRN
    XH     = PH
@@ -198,7 +197,7 @@ END IF
 IF (LSURF_VARS) THEN
   XQS    = XQ_CANYON
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_INLINE_TEB_N:DIAG_INLINE_TEB_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_TEB_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_INLINE_TEB_n

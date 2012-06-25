@@ -1,7 +1,7 @@
 !     ######spl
       SUBROUTINE READ_SURFC0_ARO(HREC,HFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      USE PARKIND1,   ONLY : JPRB
+      USE YOMHOOK ,   ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READC0* - routine to read an integer
@@ -36,7 +36,10 @@
 !!    -------------
 !!
 !!      original                                                     01/08/03
-!!      A.Alias  05/2008 add reading FA file (ARPEGE)
+!!      A.Alias      05/2008 add reading FA file (ARPEGE)
+!!      P.Marguinaud 07/2010 cache data + cleaning
+!!      P.Marguinaud 09/2010 Broadcast small parameters
+!!      A.ALias  02/2011 Moved call to error_read
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -44,8 +47,13 @@
 !
 USE MODI_FMREAD
 !
-USE MODD_IO_SURF_ARO,        ONLY : COUT, CFILE, NLUOUT, NMASDEV, CFILETYPE
-USE MODD_CONF,               ONLY : LCARTESIAN, CPROGRAM
+USE MODD_IO_SURF_ARO,     ONLY : COUT, CFILE , NLUOUT, NMASDEV, CFILETYPE,      &
+                               & NBLOCK, SURFEX_FIELD_BUF_ADD, MYPROC,          &
+                               & SURFEX_FIELD_BUF_GET, SURFEX_SETUP_MPI_XCHG,   &
+                               & SURFEX_FIELD_BUF_EXIST
+
+USE MODD_FROMMPA,          ONLY : LCARTESIAN_MSE
+
 !
 !
 IMPLICIT NONE
@@ -64,53 +72,81 @@ INTEGER           :: IGRID          ! IGRID : grid indicator
 INTEGER           :: ILENCH         ! ILENCH : length of comment string 
 INTEGER           :: ILEN
 CHARACTER(LEN=8) :: CGROUND
+LOGICAL :: LLNOREAD
 !
 !----------------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_SURFC0_ARO',0,ZHOOK_HANDLE)
 KRESP = 0
-!
-IF (CFILETYPE=='LFI') THEN
-!
-  IF (HREC=='SNOW_VEG_TYPE'.AND.NMASDEV<46) THEN
-    HFIELD='D95'
-  ELSE IF (HREC=='SNOW_ROAD_TYPE'.AND.NMASDEV<46) THEN
-    HFIELD='1-L'
-  ELSE IF (HREC=='SNOW_ROOF_TYPE'.AND.NMASDEV<46) THEN
-    HFIELD='1-L'
-  ELSE IF (HREC=='PHOTO'.AND.NMASDEV<46) THEN
-    HFIELD='NON'
-  ELSE IF (HREC=='GRID_TYPE'.AND.NMASDEV<46) THEN
-    IF (LCARTESIAN) THEN
-      HFIELD="CARTESIAN "
-    ELSE
-      HFIELD='CONF PROJ '
-    END IF
-  ELSE IF ( HREC=='ISBA  ' .AND.NMASDEV<46) THEN
-    HFIELD = '3-L'
-  ELSE IF ( (HREC=='NATURE'.OR.HREC=='SEA   '.OR.HREC=='WATER ' &
-              .OR.HREC=='TOWN  ') .AND.NMASDEV<46) THEN
-!
-       CGROUND='ISBA'
-       IF(HREC=='SEA   ') HFIELD ='SEAFLX'
-       IF(HREC=='WATER ') HFIELD ='WATFLX'
-       IF(HREC=='NATURE') HFIELD ='ISBA  '
-       IF(HREC=='TOWN  ') HFIELD ='TEB   '
-!
-  ELSE
-!
-   CALL FMREAD(CFILE,HREC,COUT,ILEN,HFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
 
-  ENDIF
-!
-!-------------------------------------------------------------------------------
-ELSEIF (CFILETYPE=='FA') THEN
-  CALL READ_SURFC0_FA(HREC,HFIELD,KRESP,HCOMMENT)
-END IF
-!
-!----------------------------------------------------------------------------
-CALL ERROR_READ(NLUOUT,HREC,KRESP)
-!-------------------------------------------------------------------------------
+LLNOREAD = NBLOCK > 1
+IF (.NOT.LLNOREAD) LLNOREAD = SURFEX_FIELD_BUF_EXIST(HREC)
+
+IF (LLNOREAD) THEN
+  CALL SURFEX_FIELD_BUF_GET(HFIELD, HREC)
+  KRESP = 0
+  IF (LHOOK) CALL DR_HOOK('READ_SURFC0_ARO',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
+
+IF (MYPROC == 1) THEN
+  KRESP = 0
+  IF (CFILETYPE=='LFI') THEN
+  
+    IF (NMASDEV < 46) THEN
+  
+      SELECT CASE (TRIM(HREC))
+        CASE ('SNOW_VEG_TYPE')
+          HFIELD='D95'
+        CASE ('SNOW_ROAD_TYPE')
+          HFIELD='1-L'
+        CASE ('SNOW_ROOF_TYPE') 
+          HFIELD='1-L'
+        CASE ('PHOTO') 
+          HFIELD='NON'
+        CASE ('GRID_TYPE') 
+          IF (LCARTESIAN_MSE) THEN
+            HFIELD="CARTESIAN "
+          ELSE
+            HFIELD='CONF PROJ '
+          END IF
+        CASE ('ISBA')
+          HFIELD = '3-L'
+        CASE ('NATURE')
+          CGROUND='ISBA'
+          HFIELD ='ISBA'
+        CASE ('SEA')
+          CGROUND='ISBA'
+          HFIELD ='SEAFLX'
+        CASE ('WATER ')
+          CGROUND='ISBA'
+          HFIELD ='WATFLX'
+        CASE ('TOWN')
+          CGROUND='ISBA'
+          HFIELD ='TEB'
+        CASE DEFAULT
+          CALL FMREAD(CFILE,HREC,COUT,ILEN,HFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+      END SELECT
+  
+    ELSE
+      CALL FMREAD(CFILE,HREC,COUT,ILEN,HFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+    ENDIF
+  
+  ELSEIF (CFILETYPE=='FA') THEN
+
+    CALL READ_SURFC0_FA(HREC,HFIELD,KRESP,HCOMMENT)
+
+  END IF
+  CALL ERROR_READ(NLUOUT,HREC,KRESP)
+ENDIF
+
+CALL SURFEX_SETUP_MPI_XCHG (HFIELD)
+
+CALL SURFEX_FIELD_BUF_ADD(HFIELD, HREC)
+
+
 IF (LHOOK) CALL DR_HOOK('READ_SURFC0_ARO',1,ZHOOK_HANDLE)
+
 END SUBROUTINE READ_SURFC0_ARO
+

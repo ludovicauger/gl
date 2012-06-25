@@ -30,25 +30,14 @@ SUBROUTINE WRCOE
 
 !     AUTHOR.
 !     -------
-!        CHRISTINE DREVETON
+!      CHRISTINE DREVETON
+!      ORIGINAL : 92-05-25 (D'APRES WRFU)
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 92-05-25 (D'APRES WRFU)
-!        MODIFIED : 92-06-15 (reset to zero)
-!                   92-10-12 by M. Deque (signal for coupling)
-!                   93-12-01 modified by L. Terray (compatibility with C90)
-!                   95-02-14 T. Stockdale (scaling of fields, u/f write)
-!                   95-10-11 T. Stockdale (proper unit numbers for pipes)
-!                   96-02-22 T. Stockdale (dimension of write statement, for SL)
-!                   96-03-20 G. Mozdzynski(support distributed memory)
-!                   98-07-20 T. Stockdale (merge of wrcoesm and wrcoe)
-!                   99-12-28 R. El Khatib (remove poles rows)
-!                   00-07-14 T. Stockdale (bugfix for calls to message passing)
-!                   00-08-18 T. Stockdale (bugfix for previous bugfix)
-!                   09-10-13 K. Yessad (use DIWRGRID)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
+!      09-10-13 K. Yessad (use DIWRGRID)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

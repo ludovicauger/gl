@@ -10,7 +10,7 @@ SUBROUTINE SPECRT(KDIR,LDINCR,LDBCKGR,PSP7Q,PSP7I,PSP7L, &
 
 !**   Interface.
 !     ----------
-!        *CALL* *SPECRT(KDIR,[LDINCR],[LDBCKGR])
+!        *CALL* *SPECRT(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -32,19 +32,14 @@ SUBROUTINE SPECRT(KDIR,LDINCR,LDBCKGR,PSP7Q,PSP7I,PSP7L, &
 
 !     Author.
 !     -------
-!        Clive Temperton  *ECMWF*
+!      Clive Temperton  *ECMWF*
+!      Original : 94-05-16
 
 !     Modifications.
 !     --------------
-!        Original : 94-05-16
-!        Modified : 95-12-22 M.Hamrud    Change of ZT etc. layout
-!        M.Hamrud : 95-10-20 Interface block for EXTGPF
-!        F.Rabier : 95-12-12 Also computes T from TV and Q
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - one dummy argument less in CALL SPEREE.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified 04-02-06: Y. Seity : new arguments to GPRCP
-!        M.Hamrud  15-Jan-2006  Revised GPRCP
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified 04-02-06: Y. Seity : new arguments to GPRCP
+!      M.Hamrud  15-Jan-2006  Revised GPRCP
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

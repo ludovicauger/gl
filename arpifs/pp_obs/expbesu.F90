@@ -13,10 +13,7 @@ SUBROUTINE EXPBESU(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
 !**   INTERFACE.
 !     ----------
 
-!        *CALL* *EXPBESU(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,
-!                        PZO,LDBELS,LDBLES,POROG,
-!                        PRESH,PT,
-!                        PPPP)
+!        *CALL* *EXPBESU(...)
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
@@ -55,13 +52,11 @@ SUBROUTINE EXPBESU(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
 
 !     AUTHOR.
 !     -------
-!        D. VASILJEVIC   *ECMWF*
+!      D. VASILJEVIC   *ECMWF*
 
 !     MODIFICATIONS.
 !     --------------
-!        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -70,6 +65,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMCST   , ONLY : RG       ,RD
 USE YOMSTA   , ONLY : RDTDZ1
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
@@ -85,6 +81,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPPP(KPROMA,KLEVP) 
+
 REAL(KIND=JPRB) ::ZT    (KPROMA             )&
  & ,ZALPHA(KPROMA             )  
 INTEGER(KIND=JPIM) :: JL, JLEVP

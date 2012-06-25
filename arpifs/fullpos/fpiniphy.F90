@@ -32,22 +32,16 @@ SUBROUTINE FPINIPHY
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        Modified : 96-02-07 R. El Khatib (ISBA Fields in FULL-POS)
-!        Modified : 99-03-15 D. Giard (superficial frozen water)
-!        Modified : 99-05-06 D.Dent       (allow budget values)
-!        Modified : 00-03-28 R. El Khatib (surf. rel. moisture, anysotropy 
-!                   momentum, RMS of geopotential)
-!        Modified : 00-10-25 D. Giard (Albedos for bare ground & vegetation)
-!        R. El Khatib : 01-08-07 Pruning options
-!        Modified : 02-09-04 E. Bazile (new snow scheme LVGSN)
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        G. Hello : 05-04-25 lground option (surfex)
+!      R. El Khatib : 01-08-07 Pruning options
+!      Modified : 02-09-04 E. Bazile (new snow scheme LVGSN)
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      G. Hello : 05-04-25 lground option (surfex)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

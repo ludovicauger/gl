@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_GET_ADJ_MES_LONLAT_REG
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
 !
@@ -23,8 +21,6 @@ END MODULE MODI_GET_ADJ_MES_LONLAT_REG
 !
 !     ##############################################################
       SUBROUTINE GET_ADJ_MES_LONLAT_REG(KGRID_PAR,KL,PGRID_PAR,KLEFT,KRIGHT,KTOP,KBOTTOM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *GET_ADJ_MES_LONLAT_REG* get the near grid mesh indices
@@ -55,6 +51,9 @@ END MODULE MODI_GET_ADJ_MES_LONLAT_REG
 !
 USE MODE_GRIDTYPE_LONLAT_REG
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -79,12 +78,12 @@ INTEGER :: ILON    ! number of points in longitude
 INTEGER :: ILAT    ! number of points in latitude
 INTEGER :: JLAT, JLON
 INTEGER :: JL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GET_ADJ_MES_LONLAT_REG',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_GET_ADJ_MES_LONLAT_REG:GET_ADJ_MES_LONLAT_REG',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,ZLONMIN,ZLONMAX, &
-                             ZLATMIN,ZLATMAX,ILON,ILAT  )
+                              ZLATMIN,ZLATMAX,ILON,ILAT  ) 
 !
 KLEFT  (:) = 0
 KRIGHT (:) = 0
@@ -104,8 +103,8 @@ IF (ILON*ILAT==KL) THEN
     END DO
   END DO
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_GET_ADJ_MES_LONLAT_REG:GET_ADJ_MES_LONLAT_REG',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('GET_ADJ_MES_LONLAT_REG',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_ADJ_MES_LONLAT_REG

@@ -1,0 +1,103 @@
+SUBROUTINE IO_SERV_LOG (YDIOS, CDMESS, KTYPE, LDCLOSE)
+
+USE PARKIND1,   ONLY : JPRB, JPIM
+USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
+USE YOMIO_SERV, ONLY : IO_SERV,              &
+                     & CIO_SERV_PROCESS_LABL
+USE YOMLUN,     ONLY : NUIO_SERV_LOG
+
+IMPLICIT NONE
+
+TYPE (IO_SERV),      INTENT (INOUT)        :: YDIOS
+CHARACTER (LEN=*),   INTENT (IN), OPTIONAL :: CDMESS
+INTEGER (KIND=JPIM), INTENT (IN), OPTIONAL :: KTYPE
+LOGICAL,             INTENT (IN), OPTIONAL :: LDCLOSE
+
+CHARACTER(LEN=32)   :: CLIO_SERV_LOG
+INTEGER (KIND=JPIM) :: ITYPE1
+CHARACTER(LEN=32)   :: CLBTIME
+REAL (KIND=JPRB)    :: ZTIME
+CHARACTER(LEN=32)   :: CLTIME
+
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK ('IO_SERV_LOG',0,ZHOOK_HANDLE)
+
+
+ITYPE1 = 3_JPIM
+IF (PRESENT (KTYPE)) ITYPE1 = KTYPE
+
+CALL FI_GETTIMEOFDAY (ZTIME)
+
+IF (PRESENT (CDMESS)) THEN
+
+
+  IF (.NOT. YDIOS%LLOG_OPEN) THEN
+
+
+    YDIOS%ZBTIME = INT (ZTIME)
+    WRITE (CLBTIME, '(E20.15)') YDIOS%ZBTIME
+
+    WRITE (CLIO_SERV_LOG, '("io_serv.",I6.6,".xml")') YDIOS%MYPROC_WRIO
+    OPEN (NUIO_SERV_LOG, FILE=CLIO_SERV_LOG, FORM='FORMATTED')
+
+    IF (YDIOS%LIO_SERV) THEN
+      WRITE (NUIO_SERV_LOG, '("<io_serv type=""io"" rank=""",I6.6,"""'//                            &
+                           & ' level=""'//TRIM(CIO_SERV_PROCESS_LABL(YDIOS%NPROCESS_LEVEL))//'""'// &
+                           & ' basetime=""'//TRIM(CLBTIME)//'""'//                                  &
+                           &'>")') YDIOS%MYPROC_WRIO
+    ELSE
+      WRITE (NUIO_SERV_LOG, '("<io_serv type=""wr"" rank=""",I6.6,"""'//                             &
+                           & ' level=""'//TRIM(CIO_SERV_PROCESS_LABL(YDIOS%NPROCESS_LEVEL))//'""'//  &
+                           & ' basetime=""'//TRIM(CLBTIME)//'""'//                                   &
+                           &'>")') YDIOS%MYPROC_WRIO
+    ENDIF
+
+    YDIOS%LLOG_OPEN = .TRUE.
+
+    IF (YDIOS%LMSG_FLUSH) CALL FLUSH (NUIO_SERV_LOG)
+
+  ENDIF
+
+
+  ZTIME = ZTIME - YDIOS%ZBTIME
+  WRITE (CLTIME, '(E14.8)') ZTIME
+
+  SELECT CASE (ITYPE1)
+
+    CASE (1)
+      WRITE (NUIO_SERV_LOG, *) '<'//TRIM (CDMESS)//' time="'//TRIM(CLTIME)//'">'
+
+    CASE (2)
+      WRITE (NUIO_SERV_LOG, *) '</'//TRIM (CDMESS)//'>'
+
+    CASE (3)
+      WRITE (NUIO_SERV_LOG, *) '<'//TRIM (CDMESS)//' time="'//TRIM(CLTIME)//'"/>'
+
+    CASE DEFAULT
+
+      WRITE (NUIO_SERV_LOG, *) TRIM (CDMESS)
+
+  END SELECT
+
+  IF (YDIOS%LMSG_FLUSH) CALL FLUSH (NUIO_SERV_LOG)
+
+ENDIF
+
+
+IF (PRESENT (LDCLOSE) .AND. YDIOS%LLOG_OPEN) THEN
+
+  IF (LDCLOSE) THEN
+    WRITE (NUIO_SERV_LOG, '("</io_serv>")')
+    CLOSE (NUIO_SERV_LOG)
+    YDIOS%LLOG_OPEN = .FALSE.
+  ENDIF
+
+ENDIF
+
+IF (LHOOK) CALL DR_HOOK ('IO_SERV_LOG',1,ZHOOK_HANDLE)
+
+END SUBROUTINE IO_SERV_LOG
+
+
+

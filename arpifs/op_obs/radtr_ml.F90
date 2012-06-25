@@ -41,25 +41,15 @@ SUBROUTINE RADTR_ML(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,PRCH,&
 
 !     MODIFICATIONS
 !     -------------
-!     Erik Andersson 920304 : DOCTORize and multi-task.
-!     Erik Andersson 920818 : New version of RT-code
-!     Erik Andersson 921216 : Remove regression extrapolation
-!     Erik Andersson 970220 : F90, simplify code.
-!     Roger Saunders 970811 : Made surface emissivity, cloud and ozone
-!                               variables
-!     Erik Andersson 971117 : Add ozone profile input
-!     Rose Munro     980108 : Add satellite view angle input
-!     Rose Munro     980624 : Alter tests on max/min regr. prof. for new RT
-!     Roger Saunders 980815 : Modified for RTTOV5 new interface
 !     Niels Bormann  010921 : Output transmittances for AMV/SATOB obs oper.,
 !                             correct dimensions of ztau,zradov for new RTTOV 
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        O.Spaniel     Oct-2004 cleaning AL29
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     O.Spaniel     Oct-2004 cleaning AL29
 !     Niels Bormann  Dec 2007 : New routine (based on RADTRCLD) for RTTOV-9
 !     Richard Engelen  081015 : Archive total transmittance for use in blacklist
 !     Alan Geer      Jul 2008 : Fix units for orography (IFS uses m^2 s^-2)
 !     Richard Engelen  090210 : More flexible interface between tracers and RTTOV input
-!       R. El Khatib 27-Jul-2009 Interface to rttov_ec
+!     R. El Khatib 27-Jul-2009 Interface to rttov_ec
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -82,8 +72,6 @@ USE YOMCOCTP , ONLY : NSATEM
 USE YOMLUN, ONLY : NULERR
 
 IMPLICIT NONE
-
-!*    0.1  Global arrays
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF

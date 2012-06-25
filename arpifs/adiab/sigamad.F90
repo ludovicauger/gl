@@ -8,7 +8,7 @@ SUBROUTINE SIGAMAD(KLEV,KLON,PD,PT,PSP,KNLON)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SIGAMAD(KLEV,KLON,PD,PT,PSP,KNLON)
+!        *CALL* *SIGAMAD(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -41,16 +41,13 @@ SUBROUTINE SIGAMAD(KLEV,KLON,PD,PT,PSP,KNLON)
 
 !     Author.
 !     -------
-!        Jean-Noel THEPAUT METEO FRANCE/EERM/CRMD
+!      Jean-Noel THEPAUT METEO FRANCE/EERM/CRMD
+!      Original : 89-12-12
 
 !     Modifications.
 !     --------------
-!        Original : 89-12-12
-!        Modified 95-10-01 Adapted for Message Passing
-!     E.Andersson 96-07-10 Fujitsu vectorisation
-!     A. Untch    2000-12  Vertical finite element scheme
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     S. Ivatek-S. 10-Apr-2007 Initialisation NEC
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      S. Ivatek-S. 10-Apr-2007 Initialisation NEC
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

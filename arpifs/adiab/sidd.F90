@@ -9,7 +9,7 @@ SUBROUTINE SIDD(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SIDD(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
+!        *CALL* *SIDD(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -44,14 +44,13 @@ SUBROUTINE SIDD(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 
 !     Author.
 !     -------
-!        Radmila Bubnova  *GMAP/COMPAS - stage MRE*
+!      Radmila Bubnova  *GMAP/COMPAS - stage MRE*
+!      Original : 93-03-24
 
 !     Modifications.
 !     --------------
-!        Original : 93-03-24
-!        L. Isaksen 96-05-05  Adapted for Message Passing
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Sep 2008): update comments + cleanings.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_WRITESURF_TEB_CANOPY_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_TEB_CANOPY_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_WRITESURF_TEB_CANOPY_n
 !
 !     ####################################
       SUBROUTINE WRITESURF_TEB_CANOPY_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################################
 !
 !!****  *WRITE_TEB_n* - writes TEB fields
@@ -54,8 +50,13 @@ END MODULE MODI_WRITESURF_TEB_CANOPY_n
 !
 USE MODD_TEB_n,          ONLY : LCANOPY
 USE MODD_TEB_CANOPY_n,   ONLY : NLVL, XZ, XU, XT, XQ, XTKE, XLMO, XP
+USE MODD_SURF_PAR       ,ONLY : XUNDEF
+USE MODD_DIAG_SURF_ATM_n,ONLY : XRHOA
 !
 USE MODI_WRITE_SURF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -73,6 +74,9 @@ CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 !
 INTEGER :: JLAYER  ! loop counter on layers
+INTEGER :: JI      ! loop counter on grid point
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
 !-------------------------------------------------------------------------------
 !
 !*       1.     Prognostic fields:
@@ -80,16 +84,13 @@ INTEGER :: JLAYER  ! loop counter on layers
 !
 !* flag to define if canopy is computed
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITESURF_TEB_CANOPY_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_TEB_CANOPY_N:WRITESURF_TEB_CANOPY_N',0,ZHOOK_HANDLE)
 YRECFM='TEB_CANOPY'
 YCOMMENT='flag to use canopy levels'
 CALL WRITE_SURF(HPROGRAM,YRECFM,LCANOPY,IRESP,HCOMMENT=YCOMMENT)
 !
-IF (.NOT. LCANOPY)  THEN 
-  IF (LHOOK) CALL DR_HOOK('WRITESURF_TEB_CANOPY_N',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (.NOT. LCANOPY .AND. LHOOK) CALL DR_HOOK('MODI_WRITESURF_TEB_CANOPY_N:WRITESURF_TEB_CANOPY_N',1,ZHOOK_HANDLE)
+IF (.NOT. LCANOPY) RETURN
 !
 !
 !* number of levels
@@ -150,9 +151,9 @@ DO JLAYER=1,NLVL
   YCOMMENT='Pressure at canopy levels (Pa)'
   CALL WRITE_SURF(HPROGRAM,YRECFM,XP(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
 END DO
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_TEB_CANOPY_N:WRITESURF_TEB_CANOPY_N',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITESURF_TEB_CANOPY_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_TEB_CANOPY_n

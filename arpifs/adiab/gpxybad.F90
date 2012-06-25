@@ -52,19 +52,15 @@ SUBROUTINE GPXYBAD(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVC,&
 
 !     Author.
 !     -------
-!        Jean-Noel THEPAUT METEO FRANCE/EERM/CRMD
+!      Jean-Noel THEPAUT METEO FRANCE/EERM/CRMD
+!      Original : 89-12-12
 
 !     Modifications.
 !     --------------
-!        Original : 89-12-12
-!        J.N Thepaut: 92-04-08 . loop indexes (IO scheme)
-!        Modified : 94-10-11 by Radmila Bubnova: correction in the case
-!                            of the other approximation of d (ln p).
-!        Modified : 2000-12 by Agathe Untch: vertical finite element scheme
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified : 2003-12 J. Hague:  Replace divides with reciprocal
-!        Modified : 15-Feb-2005 by K. YESSAD: ZTOPPRES becomes TOPPRES
-!        Modified : 10-Apr-2006 by K. YESSAD: PRTGR and PALPH also for LVERTFE=T
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified : 2003-12 J. Hague:  Replace divides with reciprocal
+!      Modified : 15-Feb-2005 by K. YESSAD: ZTOPPRES becomes TOPPRES
+!      Modified : 10-Apr-2006 by K. YESSAD: PRTGR and PALPH also for LVERTFE=T
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

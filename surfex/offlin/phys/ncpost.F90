@@ -1,15 +1,17 @@
         PROGRAM NCPOST
-        USE PARKIND1, ONLY : JPRB
-        USE YOMHOOK , ONLY : LHOOK, DR_HOOK
         
         USE MODD_IO_SURF_ASC
         USE MODD_SURF_PAR
+        USE MODI_OPENCLOSE_FILEIN_OL
         USE MODI_READ_SURF
         USE MODI_UNPACK_SAME_RANK
         USE MODI_GET_LUOUT
         USE MODE_POS_SURF
         USE MODD_IO_SURF_OL, ONLY : XSTART,XCOUNT,XSTRIDE,LPARTR
         
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
+!
         IMPLICIT NONE        
 
         REAL, ALLOCATABLE, DIMENSION(:)   ::   ZLOC
@@ -48,13 +50,11 @@
         character (len=56) :: comlink
         integer    ::   inb_forc
         integer    ::   i
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
         !=====================================================================
 
-        REAL(KIND=JPRB) :: ZHOOK_HANDLE
-        IF (LHOOK) CALL DR_HOOK('NCPOST',0,ZHOOK_HANDLE)
-        CALL ALLOC_SURFEX(1)
-
-        CALL GOTO_SURFEX(1)
+IF (LHOOK) CALL DR_HOOK('NCPOST',0,ZHOOK_HANDLE)
+        CALL GOTO_SURFEX(1,.TRUE.)
 
         !=====================================================================
         !*
@@ -126,6 +126,7 @@
         OPEN(UNIT=46,FILE='NCPOST.nam',FORM='FORMATTED')
         READ(46,'(A1,1X,A6,1X,A16,1X,A40)')PATCHFLAG,CMASK,HREC,CFILE
 
+        CALL OPEN_FILEIN_OL
         call init_io_surf_n('OFFLIN','FULL  ','SURF  ','READ ')
         call read_surf('OFFLIN','DIM_FULL', INI, IRET)
         ALLOCATE(XLON(INI))
@@ -167,10 +168,13 @@
            STOP
         ENDIF
 
+        CALL CLOSE_FILEIN_OL
+
         STOP
  100    WRITE(NLUOUT,*) ' '
         WRITE(NLUOUT,*) ' ERROR WHEN READING ARTICLE',HREC
         WRITE(NLUOUT,*) ' '
+IF (LHOOK) CALL DR_HOOK('NCPOST',1,ZHOOK_HANDLE)
         
 
         CONTAINS
@@ -179,6 +183,8 @@
         CHARACTER(LEN=16)   ::   HREC
         CHARACTER(LEN=*)    ::   CFILEIN
         INTEGER             ::   NLUOUT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ERR_STOP',0,ZHOOK_HANDLE)
         WRITE(NLUOUT,*) ' '
         WRITE(NLUOUT,*) ' ARTICLE ',TRIM(HREC),' NOT FOUND IN FILE ', CFILEIN
         WRITE(NLUOUT,*) ' '
@@ -186,7 +192,7 @@
         WRITE(*,*) ' ARTICLE ',TRIM(HREC),' NOT FOUND IN FILE ', CFILEIN
         WRITE(*,*) ' '
         STOP
-        RETURN
+IF (LHOOK) CALL DR_HOOK('ERR_STOP',1,ZHOOK_HANDLE)
         END SUBROUTINE ERR_STOP
 
         !=====================================================================

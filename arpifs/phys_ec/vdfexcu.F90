@@ -12,16 +12,6 @@ SUBROUTINE VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , PZ0MM  , &
 !                 UPPER MODEL LEVELS WITH STABILITY AS A FUNCTION OF
 !                 OBUKHOV-L
 
-!     A.C.M. BELJAARS  26/03/90.  Original
-!     A.C.M. BELJAARS  26/03/99   Tiling of the land surface.
-!     J.HAGUE          13/01/2003 MASS Vector Functions
-!     M. Ko"hler        3/12/2004 Moist Advection-Diffusion incl.
-!                                 K,cloud and cloud top entrainment
-!     P. Lopez         02/06/2005 Removed option for linearized
-!                                 physics (now called separately)
-!     M. Ko"hler        1/11/2007 reduced K diffusion above surface or mixed layer
-!     M. Ko"hler        2/15/2008 added shear for K and Ri calculation
-
 !     PURPOSE
 !     -------
 
@@ -67,6 +57,19 @@ SUBROUTINE VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , PZ0MM  , &
 
 !     SEE DOCUMENTATION
 
+!     AUTHOR.
+!     -------
+!      A.C.M. BELJAARS  26/03/90.  Original
+
+!     MODIFICATIONS.
+!     --------------
+!      J.HAGUE          13/01/2003 MASS Vector Functions
+!      M. Ko"hler        3/12/2004 Moist Advection-Diffusion incl.
+!                                  K,cloud and cloud top entrainment
+!      P. Lopez         02/06/2005 Removed option for linearized
+!                                  physics (now called separately)
+!      M. Ko"hler        1/11/2007 reduced K diffusion above surface or mixed layer
+!      M. Ko"hler        2/15/2008 added shear for K and Ri calculation
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -81,9 +84,6 @@ USE YOEVDFS  , ONLY : JPRITBL  ,RITBL    ,ARITBL   ,RCHBA    ,&
 USE YOMJFH   , ONLY : N_VMASS
 
 IMPLICIT NONE
-
-
-!*         0.1    GLOBAL VARIABLES
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
@@ -110,8 +110,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PZINV(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKH(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZCLDBASE(KLON) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPBLTYPE(KLON) 
-
-!*         0.2    LOCAL VARIABLES
 
 REAL(KIND=JPRB) ::    ZRI(KLON),ZMGEOM(KLON),ZUST(KLON),&
                     & ZDTV(KLON),ZKHVFL(KLON),ZL(KLON),ZPHIM(KLON),&

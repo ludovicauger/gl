@@ -1,7 +1,5 @@
 !     #############################
       MODULE MODI_AVERAGE1_COVER
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE AVERAGE1_COVER(KLUOUT,PLAT,PLON,PVALUE)
@@ -20,8 +18,6 @@ END MODULE MODI_AVERAGE1_COVER
 !
 !     #######################################################
       SUBROUTINE AVERAGE1_COVER(KLUOUT,PLAT,PLON,PVALUE)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!**** *AVERAGE1_COVER* computes the sum of values of a cover fractions
@@ -62,6 +58,10 @@ END MODULE MODI_AVERAGE1_COVER
 USE MODD_PGDWORK, ONLY : XSUMCOVER, NSIZE
 !
 USE MODI_GET_MESH_INDEX
+USE MODD_POINT_OVERLAY
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -77,50 +77,62 @@ REAL, DIMENSION(:),      INTENT(IN)    :: PVALUE  ! value of the point to add
 !            ------------------------------------
 !
 INTEGER, DIMENSION(SIZE(PLAT)) :: IINDEX ! mesh index of all input points
-                                         ! 0 indicates the point is out of the domain
+                                         ! 0 indicates the point is out of the domain                              
 !
 INTEGER :: JLOOP        ! loop index on input arrays
 INTEGER :: ICOVERCLASS  ! class of cover type
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
 !
 !*    1.     Get position
 !            ------------
 !     
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('AVERAGE1_COVER',0,ZHOOK_HANDLE)
-CALL GET_MESH_INDEX(KLUOUT,PLAT,PLON,IINDEX)
+IF (LHOOK) CALL DR_HOOK('MODI_AVERAGE1_COVER:AVERAGE1_COVER',0,ZHOOK_HANDLE)
+IF (ALLOCATED(XNUM)) DEALLOCATE(XNUM)
+IF (ALLOCATED(XNUM0)) DEALLOCATE(XNUM0)
+ALLOCATE(XNUM(SIZE(PLAT)))
+ALLOCATE(XNUM0(SIZE(PLAT)))
+!
+XNUM(:)=0
+XNUM0(:)=1
+!
+DO WHILE(MAXVAL(XNUM).NE.MAXVAL(XNUM0))
+!
+  XNUM0(:)=0
+  CALL GET_MESH_INDEX(KLUOUT,PLAT,PLON,IINDEX)
 !
 !*    2.     Loop on all input data points
 !            -----------------------------
 !     
-DO JLOOP = 1 , SIZE(PLAT)
+  DO JLOOP = 1 , SIZE(PLAT)
 !
 !*    3.     Tests on position
 !            -----------------
 !     
-  IF (IINDEX(JLOOP)==0) CYCLE
+    IF (IINDEX(JLOOP)==0) CYCLE
 !
 !*    4.     Test on value meaning
 !            ---------------------
 !
-  ICOVERCLASS = NINT(PVALUE(JLOOP))
+    ICOVERCLASS = NINT(PVALUE(JLOOP))
 !
-  IF (ICOVERCLASS<1 .OR. ICOVERCLASS > SIZE(XSUMCOVER,2) )  CYCLE
+    IF (ICOVERCLASS<1 .OR. ICOVERCLASS > SIZE(XSUMCOVER,2) )  CYCLE
 !
 !*    5.     Summation
 !            ---------
 !
-  NSIZE(IINDEX(JLOOP))=NSIZE(IINDEX(JLOOP))+1
+    NSIZE(IINDEX(JLOOP))=NSIZE(IINDEX(JLOOP))+1
 !
 !*    6.     Fraction of cover type
 !            ----------------------
 !
-  XSUMCOVER(IINDEX(JLOOP),ICOVERCLASS)=XSUMCOVER(IINDEX(JLOOP),ICOVERCLASS)+1.
+    XSUMCOVER(IINDEX(JLOOP),ICOVERCLASS)=XSUMCOVER(IINDEX(JLOOP),ICOVERCLASS)+1.
 !
-END DO
+  END DO
+ENDDO
+IF (LHOOK) CALL DR_HOOK('MODI_AVERAGE1_COVER:AVERAGE1_COVER',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('AVERAGE1_COVER',1,ZHOOK_HANDLE)
 END SUBROUTINE AVERAGE1_COVER

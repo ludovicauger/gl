@@ -1,7 +1,5 @@
 !     ######spl
       MODULE MODI_HYDRO_SOIL
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################
 !
 !
@@ -11,15 +9,15 @@ INTERFACE
 !
 !
       SUBROUTINE HYDRO_SOIL(HISBA,                                        &
-                       PTSTEP,                                            &
-                       PLETR, PLEG, PPG, PEVAPCOR,                        &
-                       PWDRAIN,                                           &
-                       PC1, PC2, PC3, PC4B, PC4REF, PWGEQ,                &
-                       PD_G2, PD_G3, PWSAT, PWFC,                         &
-                       PDWGI1, PDWGI2, PLEGI, PD_G1, PCT,                 &
-                       PTG,                                               &
-                       PWG1, PWG2, PWG3, PWGI1, PWGI2,                    &
-                       PDRAIN, HKSAT, PWWILT                              )
+                        PTSTEP,                                            &
+                        PLETR, PLEG, PPG, PEVAPCOR,                        &
+                        PWDRAIN,                                           &
+                        PC1, PC2, PC3, PC4B, PC4REF, PWGEQ,                &
+                        PD_G2, PD_G3, PWSAT, PWFC,                         &
+                        PDWGI1, PDWGI2, PLEGI, PD_G1, PCT,                 &
+                        PTG,                                               &
+                        PWG1, PWG2, PWG3, PWGI1, PWGI2,                    &
+                        PDRAIN, HKSAT, PWWILT                              ) 
 !
 !
 !*      0.1    declarations of arguments
@@ -103,17 +101,15 @@ END INTERFACE
 END MODULE MODI_HYDRO_SOIL
 !     ######spl
       SUBROUTINE HYDRO_SOIL(HISBA,                                        &
-                       PTSTEP,                                            &
-                       PLETR, PLEG, PPG, PEVAPCOR,                        &
-                       PWDRAIN,                                           &
-                       PC1, PC2, PC3, PC4B, PC4REF, PWGEQ,                &
-                       PD_G2, PD_G3, PWSAT, PWFC,                         &
-                       PDWGI1, PDWGI2, PLEGI, PD_G1, PCT,                 &
-                       PTG,                                               &
-                       PWG1, PWG2, PWG3, PWGI1, PWGI2,                    &
-                       PDRAIN, HKSAT, PWWILT                              )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                        PTSTEP,                                            &
+                        PLETR, PLEG, PPG, PEVAPCOR,                        &
+                        PWDRAIN,                                           &
+                        PC1, PC2, PC3, PC4B, PC4REF, PWGEQ,                &
+                        PD_G2, PD_G3, PWSAT, PWFC,                         &
+                        PDWGI1, PDWGI2, PLEGI, PD_G1, PCT,                 &
+                        PTG,                                               &
+                        PWG1, PWG2, PWG3, PWGI1, PWGI2,                    &
+                        PDRAIN, HKSAT, PWWILT                              ) 
 !     #####################################################################
 !
 !!****  *HYDRO_SOIL*  
@@ -175,6 +171,9 @@ END MODULE MODI_HYDRO_SOIL
 !
 USE MODD_CSTS,     ONLY : XLVTT, XRHOLW, XLMTT, XLSTT, XDAY
 USE MODD_ISBA_PAR, ONLY : XWGMIN
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -269,21 +268,23 @@ REAL, DIMENSION(SIZE(PTG))   :: ZWSAT, ZWFC
 !
 REAL, DIMENSION(SIZE(PWG3))  :: ZC4
 REAL, DIMENSION(SIZE(PWG3))  :: ZWAVG, ZSINK2,                                    &
-                                ZFACTOR, ZDRAINCF2, ZDRAINCF3, ZDRAIN2,           &
-                                ZDELTA2, ZDELTA3, ZDELTA22, ZDELTA33,             &
-                                ZWDRAIN2, ZWDRAIN3
+                                 ZFACTOR, ZDRAINCF2, ZDRAINCF3, ZDRAIN2,           &
+                                 ZDELTA2, ZDELTA3, ZDELTA22, ZDELTA33,             &
+                                 ZWDRAIN2, ZWDRAIN3 
 !
 REAL, DIMENSION(SIZE(PWG3))  :: ZEXCESSF, ZA2, ZB2, ZC2, ZA3, ZB3, ZC3, ZWDRAIN, ZEXCESSFC
 !
 REAL, DIMENSION(SIZE(PWG3))  :: ZWLIM2, ZWLIM3, ZWWILT
 !
+INTEGER                 :: JJ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !*       0.     Initialization
 !               --------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('HYDRO_SOIL',0,ZHOOK_HANDLE)
+!
+IF (LHOOK) CALL DR_HOOK('MODI_HYDRO_SOIL:HYDRO_SOIL',0,ZHOOK_HANDLE)
 ZWSAT(:)     = 0.
 ZWFC(:)      = 0.
 ZWWILT(:)    = 0.
@@ -316,30 +317,25 @@ ZWG2M(:)     = PWG2(:)
 ZWG3M(:)     = PWG3(:)
 ZWGI1M(:)    = PWGI1(:)
 ZWGI2M(:)    = PWGI2(:)
+
 !-------------------------------------------------------------------------------
 !
+DO JJ=1,SIZE(PTG)
 !
 !*       1.     New Wsat
 !               --------
 !
-ZWSAT (:) = PWSAT(:) - ZWGI2M(:)      ! per definition ZWGI2M<PWSAT-0.001
+  ZWSAT (JJ) = PWSAT(JJ) - ZWGI2M(JJ)      ! per definition ZWGI2M<PWSAT-0.001
 !                                             ! then ZWSAT>0.001
 !
-ZWFC(:)   = PWFC(:)   * ZWSAT(:) / PWSAT(:)
+  ZWFC(JJ)   = PWFC(JJ)   * ZWSAT(JJ) / PWSAT(JJ)
 !
-ZWWILT(:) = PWWILT(:) * ZWSAT(:) / PWSAT(:)
+  ZWWILT(JJ) = PWWILT(JJ) * ZWSAT(JJ) / PWSAT(JJ)
 !
-IF(HKSAT=='SGH')THEN
-  ZWLIM2(:)=ZWWILT(:)
-  ZWLIM3(:)=PWWILT(:)
-ELSE
-  ZWLIM2(:)=XWGMIN
-  ZWLIM3(:)=XWGMIN
-ENDIF
 !
 !                                           evaporation rates
 !
-ZETR(:) = PLETR(:) / XLVTT
+  ZETR(JJ) = PLETR(JJ) / XLVTT
 !
 ! Remove sublimation from total soil evaporation: this is done
 ! because ZEG is a liquid water sink term. Sublimation
@@ -351,7 +347,7 @@ ZETR(:) = PLETR(:) / XLVTT
 ! is a very small term and is generally negligible HOWEVER
 ! it is retained here for a high order water budget):
 !
-ZEG(:)  = PLEG(:) / XLVTT + PEVAPCOR(:)
+  ZEG(JJ)  = PLEG(JJ) / XLVTT + PEVAPCOR(JJ)
 !
 !-------------------------------------------------------------------------------
 !
@@ -360,11 +356,21 @@ ZEG(:)  = PLEG(:) / XLVTT + PEVAPCOR(:)
 !
 !                                           updated values for wg 
 !
-PWG1(:) = (PWG1(:) - PTSTEP * (PC1(:) * (ZEG(:) - PPG(:)) / XRHOLW    &
-                            -  PC2(:) * PWGEQ(:) / XDAY) )            &
-          / (1. + PTSTEP * PC2(:) / XDAY)
+  PWG1(JJ) = (PWG1(JJ) - PTSTEP * (PC1(JJ) * (ZEG(JJ) - PPG(JJ)) / XRHOLW    &
+                               -  PC2(JJ) * PWGEQ(JJ) / XDAY) )            &
+             / (1. + PTSTEP * PC2(JJ) / XDAY) 
 !
-!  
+!
+ENDDO
+!
+IF(HKSAT=='SGH') THEN
+  ZWLIM2(:)=ZWWILT(:)
+  ZWLIM3(:)=PWWILT(:)
+ELSE
+  ZWLIM2(:)=XWGMIN
+  ZWLIM3(:)=XWGMIN
+ENDIF
+!
 !-------------------------------------------------------------------------------
 !
 !*       5.     EVOLUTION OF THE DEEP WATER CONTENT WG2 and WG3
@@ -375,20 +381,56 @@ PWG1(:) = (PWG1(:) - PTSTEP * (PC1(:) * (ZEG(:) - PPG(:)) / XRHOLW    &
 !
 IF (HISBA=='2-L') THEN
 ! 
+  DO JJ=1,SIZE(PTG)
+
 !
-   PWG2(:) = ZWG2M(:) - PTSTEP*(ZEG(:) + ZETR(:) - PPG(:))   &
-              / (PD_G2(:) * XRHOLW)
+    PWG2(JJ) = ZWG2M(JJ) - PTSTEP*(ZEG(JJ) + ZETR(JJ) - PPG(JJ))   &
+                 / (PD_G2(JJ) * XRHOLW) 
+!
+!*       6.     DRAINAGE FROM THE DEEP SOIL
+!               ------------------
+!
+    ZWDRAIN(JJ)   = PWDRAIN(JJ) * MAX(0.0, MIN(ZWFC(JJ),PWG2(JJ))-ZWLIM2(JJ))/(ZWFC(JJ)-ZWLIM2(JJ))
+
+    ZDRAIN2(JJ)   =  MAX( MIN(ZWDRAIN(JJ),PWG2(JJ)) , PWG2(JJ)-ZWFC(JJ) )*PC3(JJ,1)      &
+                     / (PD_G2(JJ)*XDAY) * PTSTEP 
+!
+!                                      the deep-soil volumetric water content w2
+!                                      is modified consequently
+!
+    PWG2(JJ)    = PWG2(JJ) - ZDRAIN2(JJ)
+
+    PDRAIN(JJ)  = ZDRAIN2(JJ)*PD_G2(JJ)*XRHOLW/PTSTEP  ! Final output units: kg m-2 s-1
+!
+  ENDDO
 !
 ELSE
 !
+  DO JJ=1,SIZE(PTG)
+
 !*       5.2    3-L ISBA version (with only 2 active layers)
 !               ----------------
 !
-  WHERE (PD_G2(:) >= PD_G3(:))
-    PWG2(:) = ZWG2M(:) - PTSTEP*(ZEG(:) + ZETR(:) - PPG(:))   &
-                / (PD_G2(:) * XRHOLW)
-  END WHERE
+    IF (PD_G2(JJ) >= PD_G3(JJ)) THEN
+
+      PWG2(JJ) = ZWG2M(JJ) - PTSTEP*(ZEG(JJ) + ZETR(JJ) - PPG(JJ))   &
+                   / (PD_G2(JJ) * XRHOLW) 
+
+!*       6.     DRAINAGE FROM THE DEEP SOIL
+!               ------------------
+!                                      when w2 > wfc, there is drainage
 !
+      ZWDRAIN(JJ) = PWDRAIN(JJ) * MAX(0.0, MIN(ZWFC(JJ),PWG2(JJ))-ZWLIM2(JJ))/(ZWFC(JJ)-ZWLIM2(JJ))
+
+      ZDRAIN2(JJ) = MAX( MIN(ZWDRAIN(JJ),PWG2(JJ)) , PWG2(JJ)-ZWFC(JJ) )*PC3(JJ,1)        &
+                  / (PD_G2(JJ)*XDAY) * PTSTEP 
+
+      PWG2(JJ)    = PWG2(JJ) -  ZDRAIN2(JJ)
+      PWG3(JJ)    = PWG2(JJ)
+
+      PDRAIN(JJ)  = ZDRAIN2(JJ)*PD_G2(JJ)*XRHOLW/PTSTEP  ! Final output units: kg m-2 s-1
+!
+    ELSE
 !
 !*       5.3    3-L ISBA version (with 3 active layers)
 !               ----------------
@@ -399,120 +441,77 @@ ELSE
 ! rhobust (but more complicated) method is developed for maintaining a minimum river
 ! flow under dry conditions, this method will be used.
 !
-  ZWDRAIN2(:)   = PWDRAIN(:)* MAX(0.0, MIN(ZWFC(:),ZWG2M(:))-ZWLIM2)/(ZWFC(:)-ZWLIM2)
-  ZWDRAIN3(:)   = PWDRAIN(:)* MAX(0.0, MIN(PWFC(:),ZWG3M(:))-ZWLIM3)/(PWFC(:)-ZWLIM3)
+      ZWDRAIN2(JJ)   = PWDRAIN(JJ)* MAX(0.0, MIN(ZWFC(JJ),ZWG2M(JJ))-ZWLIM2(JJ))/(ZWFC(JJ)-ZWLIM2(JJ))
+      ZWDRAIN3(JJ)   = PWDRAIN(JJ)* MAX(0.0, MIN(PWFC(JJ),ZWG3M(JJ))-ZWLIM3(JJ))/(PWFC(JJ)-ZWLIM3(JJ))
 !
 ! Delta functions:
 !
-  ZDELTA2(:)    = 0.0
-  WHERE( ZWG2M(:) - ZWFC(:) > ZWDRAIN2(:) ) ZDELTA2(:) = 1.0
+      ZDELTA2(JJ)    = 0.0
+      IF ( ZWG2M(JJ) - ZWFC(JJ) > ZWDRAIN2(JJ) ) ZDELTA2(JJ) = 1.0
   !
-  ZDELTA3(:)    = 0.0
-  WHERE( ZWG3M(:) - PWFC(:) > ZWDRAIN3(:) ) ZDELTA3(:) = 1.0
+      ZDELTA3(JJ)    = 0.0
+      IF ( ZWG3M(JJ) - PWFC(JJ) > ZWDRAIN3(JJ) ) ZDELTA3(JJ) = 1.0
   !
   !
-  WHERE( PD_G2(:) < PD_G3(:))
 
 ! evaluate inter-facial water content, grid factor, and diffusion coefficient:
 
-    ZWAVG(:)     = ( ( (ZWG2M(:)**6)* PD_G2(:)          +                       &
-                       (ZWG3M(:)**6)*(PD_G3(:)-PD_G2(:)) )/PD_G3(:) )**(1./6.)
+      ZWAVG(JJ)     = ( ( (ZWG2M(JJ)**6)* PD_G2(JJ)          +                       &
+                          (ZWG3M(JJ)**6)*(PD_G3(JJ)-PD_G2(JJ)) )/PD_G3(JJ) )**(1./6.) 
 
-    ZFACTOR(:)   = PD_G2(:)/(PD_G3(:)-PD_G2(:))
+      ZFACTOR(JJ)   = PD_G2(JJ)/(PD_G3(JJ)-PD_G2(JJ))
 
-    ZC4    (:)   = PC4REF(:)*(ZWAVG(:)**PC4B(:))                &
-                   *(10.**(-PC4B(:)*PWGI2(:)/(PWSAT(:)-XWGMIN)))
+      ZC4    (JJ)   = PC4REF(JJ)*(ZWAVG(JJ)**PC4B(JJ))                &
+                    *(10.**(-PC4B(JJ)*PWGI2(JJ)/(PWSAT(JJ)-XWGMIN))) 
 !
 ! calculate sources/sinks
 !
-    ZSINK2 (:)   = -(ZEG(:) + ZETR(:) - PPG(:) )/(PD_G2(:)*XRHOLW)
+      ZSINK2 (JJ)   = -(ZEG(JJ) + ZETR(JJ) - PPG(JJ) )/(PD_G2(JJ)*XRHOLW)
 
 ! Compute evolution of water content using linearized equations
 ! (see Boone 2000, Appendix F.2 for details)
 !
 ! sink terms are treated explicitly, other terms are implicit
 !
-    ZDRAINCF2(:) = PC3(:,1) / (PD_G2(:) * XDAY)
-    ZDELTA22(:)  = ZDELTA2(:)*ZWFC(:) - (1.0-ZDELTA2(:))*ZWDRAIN2(:)
-    ZC2(:)       = 1.0 + PTSTEP*(ZDELTA2(:)*ZDRAINCF2(:) + (ZC4(:)/XDAY)) 
-    ZB2(:)       = PTSTEP*ZC4(:)/(XDAY*ZC2(:))
-    ZA2(:)       = ( ZWG2M(:) + PTSTEP*(ZSINK2(:) + ZDRAINCF2(:)*ZDELTA22(:)) )/ZC2(:)
+      ZDRAINCF2(JJ) = PC3(JJ,1) / (PD_G2(JJ) * XDAY)
+      ZDELTA22(JJ)  = ZDELTA2(JJ)*ZWFC(JJ) - (1.0-ZDELTA2(JJ))*ZWDRAIN2(JJ)
+      ZC2(JJ)       = 1.0 + PTSTEP*(ZDELTA2(JJ)*ZDRAINCF2(JJ) + (ZC4(JJ)/XDAY)) 
+      ZB2(JJ)       = PTSTEP*ZC4(JJ)/(XDAY*ZC2(JJ))
+      ZA2(JJ)       = ( ZWG2M(JJ) + PTSTEP*(ZSINK2(JJ) + ZDRAINCF2(JJ)*ZDELTA22(JJ)) )/ZC2(JJ)
 !
-    ZDRAINCF3(:) = PC3(:,2) / ( (PD_G3(:)-PD_G2(:)) * XDAY)
-    ZDELTA33(:)  = ZDELTA3(:)*PWFC(:) - (1.0-ZDELTA3(:))*ZWDRAIN3(:)
-    ZC3(:)       = 1.0 + PTSTEP*(ZDELTA3(:)*ZDRAINCF3(:) + ZFACTOR(:)*(ZC4(:)/XDAY)) 
-    ZB3(:)       = PTSTEP*ZFACTOR(:)*(ZDELTA2(:)*ZDRAINCF2(:) + (ZC4(:)/XDAY) )/ZC3(:)
-    ZA3(:)       = ( ZWG3M(:) + PTSTEP*(                                                 &
-                     - ZFACTOR(:)*ZDRAINCF2(:)*ZDELTA22(:)                               &
-                     +            ZDRAINCF3(:)*ZDELTA33(:)) )/ZC3(:)
+      ZDRAINCF3(JJ) = PC3(JJ,2) / ( (PD_G3(JJ)-PD_G2(JJ)) * XDAY)
+      ZDELTA33(JJ)  = ZDELTA3(JJ)*PWFC(JJ) - (1.0-ZDELTA3(JJ))*ZWDRAIN3(JJ)
+      ZC3(JJ)       = 1.0 + PTSTEP*(ZDELTA3(JJ)*ZDRAINCF3(JJ) + ZFACTOR(JJ)*(ZC4(JJ)/XDAY)) 
+      ZB3(JJ)       = PTSTEP*ZFACTOR(JJ)*(ZDELTA2(JJ)*ZDRAINCF2(JJ) + (ZC4(JJ)/XDAY) )/ZC3(JJ)
+      ZA3(JJ)       = ( ZWG3M(JJ) + PTSTEP*(                                                 &
+                        - ZFACTOR(JJ)*ZDRAINCF2(JJ)*ZDELTA22(JJ)                               &
+                        +            ZDRAINCF3(JJ)*ZDELTA33(JJ)) )/ZC3(JJ) 
 !
 ! Advance volumetric water content values in time:
 ! system of 2 linear equations:
 !
-    PWG2(:)      = ( ZA2(:)+ZB2(:)*ZA3(:) )/(1.0 - ZB2(:)*ZB3(:))
-    PWG3(:)      = ZA3(:) + ZB3(:)*PWG2(:)
+      PWG2(JJ)      = ( ZA2(JJ)+ZB2(JJ)*ZA3(JJ) )/(1.0 - ZB2(JJ)*ZB3(JJ))
+      PWG3(JJ)      = ZA3(JJ) + ZB3(JJ)*PWG2(JJ)
 !
 ! Drainage (kg m-2 s-1): this term is implicit and is extracted directly from
 !                        the drainage computation in the above equations.
 !
-    ZWDRAIN(:)   = (XRHOLW*PC3(:,2)/XDAY)*                                                 &
-                   ( ZDELTA3(:)*(PWG3(:)-PWFC(:)) + (1.0-ZDELTA3(:))*ZWDRAIN3(:) )
+      ZWDRAIN(JJ)   = (XRHOLW*PC3(JJ,2)/XDAY)*                                                 &
+                      ( ZDELTA3(JJ)*(PWG3(JJ)-PWFC(JJ)) + (1.0-ZDELTA3(JJ))*ZWDRAIN3(JJ) ) 
 !
 ! As drainage is implicit, perform a check to prevent any negative drainage
 ! (can arise rarely and is generally negligible, but to ensure a high order conservation):
 !
-    PDRAIN(:)    = MAX(0.0, ZWDRAIN(:))
-    PWG3(:)      = PWG3(:) + (PDRAIN(:) - ZWDRAIN(:))*PTSTEP/((PD_G3(:)-PD_G2(:))*XRHOLW)
+      PDRAIN(JJ)    = MAX(0.0, ZWDRAIN(JJ))
+      PWG3(JJ)      = PWG3(JJ) + (PDRAIN(JJ) - ZWDRAIN(JJ))*PTSTEP/((PD_G3(JJ)-PD_G2(JJ))*XRHOLW)
 !
-  END WHERE
+    ENDIF
+  ENDDO
 END IF
 !
 !-------------------------------------------------------------------------------
 !
-!*       6.     DRAINAGE FROM THE DEEP SOIL
-!               ---------------------------
-!
-!*       6.1    '2-L' ISBA version
-!               ------------------
-!
-IF (HISBA=='2-L') THEN
-!
-  ZWDRAIN(:)   = PWDRAIN(:) * MAX(0.0, MIN(ZWFC(:),PWG2(:))-ZWLIM2)/(ZWFC(:)-ZWLIM2)
-
-  ZDRAIN2(:)   =  MAX( MIN(ZWDRAIN(:),PWG2(:)) , PWG2(:)-ZWFC(:) )*PC3(:,1)    &  
-                  / (PD_G2(:)*XDAY) * PTSTEP
-!
-!                                      the deep-soil volumetric water content w2
-!                                      is modified consequently
-!
-  PWG2(:)    = PWG2(:) - ZDRAIN2(:)
-
-  PDRAIN(:)  = ZDRAIN2(:)*PD_G2(:)*XRHOLW/PTSTEP  ! Final output units: kg m-2 s-1
-!
-!
-!*       6.2    '3-L' ISBA version (with only 2 active layers)
-!               ------------------
-!
-ELSE
-!
-!                                      when w2 > wfc, there is drainage
-!
-  WHERE (PD_G2(:) >= PD_G3(:))
-    ZWDRAIN(:) = PWDRAIN(:) * MAX(0.0, MIN(ZWFC(:),PWG2(:))-ZWLIM2)/(ZWFC(:)-ZWLIM2)
-
-    ZDRAIN2(:) = MAX( MIN(ZWDRAIN(:),PWG2(:)) , PWG2(:)-ZWFC(:) )*PC3(:,1)    &    
-                 / (PD_G2(:)*XDAY) * PTSTEP
-
-    PWG2(:)    = PWG2(:) -  ZDRAIN2(:)
-    PWG3(:)    = PWG2(:)
-
-    PDRAIN(:)  = ZDRAIN2(:)*PD_G2(:)*XRHOLW/PTSTEP  ! Final output units: kg m-2 s-1
-  END WHERE
-!
-END IF
-!
-!-------------------------------------------------------------------------------
-!
+DO JJ=1,SIZE(PTG)
 !*       7.     EFFECT OF THE MELTING/FREEZING ON THE SOIL WATER CONTENT
 !               --------------------------------------------------------
 !
@@ -523,11 +522,11 @@ END IF
 ! and sublimation (*heat effect* of sublimation already accounted
 ! for in latent heat flux calculation):
 !           
-PWGI1(:) = ZWGI1M(:) + PDWGI1(:) - PLEGI(:)*PTSTEP/(XLSTT*PD_G1(:)*XRHOLW)
+  PWGI1(JJ) = ZWGI1M(JJ) + PDWGI1(JJ) - PLEGI(JJ)*PTSTEP/(XLSTT*PD_G1(JJ)*XRHOLW)
 !
 ! Next, update the liquid water content:
 !
-PWG1(:)  = PWG1(:)  - PDWGI1(:) 
+  PWG1(JJ)  = PWG1(JJ)  - PDWGI1(JJ) 
 !
 ! Make sure that ice has not dropped below
 ! zero due to sublimation (the ONLY way
@@ -538,12 +537,12 @@ PWG1(:)  = PWG1(:)  - PDWGI1(:)
 ! This is a correction used ONLY when last traces
 ! of soil ice sublimate within a model time step.
 !
-ZEXCESSFC(:)= 0.0
+  ZEXCESSFC(JJ)= 0.0
 !
-ZEXCESSF(:) = MAX(0.0, - PWGI1(:))
-PWG1(:)     = PWG1(:)  - ZEXCESSF(:)
-PWGI1(:)    = PWGI1(:) + ZEXCESSF(:)
-ZEXCESSFC(:)= ZEXCESSFC(:) - ZEXCESSF(:)
+  ZEXCESSF(JJ) = MAX(0.0, - PWGI1(JJ))
+  PWG1(JJ)     = PWG1(JJ)  - ZEXCESSF(JJ)
+  PWGI1(JJ)    = PWGI1(JJ) + ZEXCESSF(JJ)
+  ZEXCESSFC(JJ)= ZEXCESSFC(JJ) - ZEXCESSF(JJ)
 !
 ! Modif H.Douville 26/08/03 (global scale)
 ! Make sure that ice has not raised above 
@@ -552,10 +551,10 @@ ZEXCESSFC(:)= ZEXCESSFC(:) - ZEXCESSF(:)
 ! (thus cooling the layer) to ensure sublimation 
 ! is accomodated, then extract this from frozen water store.
 !
-ZEXCESSF(:) = MIN(0.0, PWSAT(:) - XWGMIN - PWGI1(:))
-PWG1(:)     = PWG1(:)  - ZEXCESSF(:)
-PWGI1(:)    = PWGI1(:) + ZEXCESSF(:)
-ZEXCESSFC(:)= ZEXCESSFC(:) - ZEXCESSF(:)
+  ZEXCESSF(JJ) = MIN(0.0, PWSAT(JJ) - XWGMIN - PWGI1(JJ))
+  PWG1(JJ)     = PWG1(JJ)  - ZEXCESSF(JJ)
+  PWGI1(JJ)    = PWGI1(JJ) + ZEXCESSF(JJ)
+  ZEXCESSFC(JJ)= ZEXCESSFC(JJ) - ZEXCESSF(JJ)
 !
 ! Make sure that liquid has not dropped below
 ! minimum threshold: this could arise due to
@@ -563,23 +562,23 @@ ZEXCESSFC(:)= ZEXCESSFC(:) - ZEXCESSF(:)
 ! Normally simply a budget check, i.e. usually small but accounted
 ! for none-the-less to assure high accuracy.
 !
-ZEXCESSF(:) = MAX(0.0, XWGMIN - PWG1(:))
-PWGI1(:)    = PWGI1(:)  - ZEXCESSF(:)
-PWG1(:)     = PWG1(:)   + ZEXCESSF(:)
-ZEXCESSFC(:)= ZEXCESSFC(:) + ZEXCESSF(:)
+  ZEXCESSF(JJ) = MAX(0.0, XWGMIN - PWG1(JJ))
+  PWGI1(JJ)    = PWGI1(JJ)  - ZEXCESSF(JJ)
+  PWG1(JJ)     = PWG1(JJ)   + ZEXCESSF(JJ)
+  ZEXCESSFC(JJ)= ZEXCESSFC(JJ) + ZEXCESSF(JJ)
 !
 ! removes very small values due to computation precision
 !
-WHERE(PWGI1 < 1.0E-10)
-   ZEXCESSF(:) = PWGI1(:)
-   PWG1(:)     = PWG1(:) + ZEXCESSF(:)
-   PWGI1(:)    = 0.0
-   ZEXCESSFC(:)= ZEXCESSFC(:) + ZEXCESSF(:)
-END WHERE
+  IF(PWGI1(JJ) < 1.0E-10) THEN
+    ZEXCESSF(JJ) = PWGI1(JJ)
+    PWG1(JJ)     = PWG1(JJ) + ZEXCESSF(JJ)
+    PWGI1(JJ)    = 0.0
+    ZEXCESSFC(JJ)= ZEXCESSFC(JJ) + ZEXCESSF(JJ)
+  ENDIF
 !
 ! Cummulative phase change for the ice/liquid budget corrections:
 !
-PTG(:)        = PTG(:) - ZEXCESSFC(:)*XLMTT*PCT(:)*XRHOLW*PD_G1(:)
+  PTG(JJ)        = PTG(JJ) - ZEXCESSFC(JJ)*XLMTT*PCT(JJ)*XRHOLW*PD_G1(JJ)
 !
 !
 !*       7.2    Effect on deep-soil liquid and ice reservoirs
@@ -589,35 +588,36 @@ PTG(:)        = PTG(:) - ZEXCESSFC(:)*XLMTT*PCT(:)*XRHOLW*PD_G1(:)
 ! Since this reservoir includes surface reservoir, add
 ! any changes in ice content due to sublimation:
 !
-PWGI2(:) = ZWGI2M(:) + PDWGI2(:) - PLEGI(:)*PTSTEP/(XLSTT*PD_G2(:)*XRHOLW)
+  PWGI2(JJ) = ZWGI2M(JJ) + PDWGI2(JJ) - PLEGI(JJ)*PTSTEP/(XLSTT*PD_G2(JJ)*XRHOLW)
 !
 ! Update the liquid water content:
 !
-PWG2(:)   = PWG2(:)   - PDWGI2(:)
+  PWG2(JJ)   = PWG2(JJ)   - PDWGI2(JJ)
 !
 ! Make sure that ice has not dropped below
 ! zero due to sublimation (as above).
 !
-ZEXCESSF(:) = MAX(0.0, -PWGI2(:))
-PWG2(:)     = PWG2(:)  - ZEXCESSF(:)
-PWGI2(:)    = PWGI2(:) + ZEXCESSF(:)
+  ZEXCESSF(JJ) = MAX(0.0, -PWGI2(JJ))
+  PWG2(JJ)     = PWG2(JJ)  - ZEXCESSF(JJ)
+  PWGI2(JJ)    = PWGI2(JJ) + ZEXCESSF(JJ)
 !
 ! Budget check of minimum threshold for liquid
 ! water as for surface: MUCH LESS likely
 ! to be utilized, but retained for accuracy
 ! in energy and water balance (as above).
 !
-ZEXCESSF(:) = MAX(0.0, XWGMIN - PWG2(:))
-PWGI2(:)    = PWGI2(:)  - ZEXCESSF(:)
-PWG2(:)     = PWG2(:)   + ZEXCESSF(:)
+  ZEXCESSF(JJ) = MAX(0.0, XWGMIN - PWG2(JJ))
+  PWGI2(JJ)    = PWGI2(JJ)  - ZEXCESSF(JJ)
+  PWG2(JJ)     = PWG2(JJ)   + ZEXCESSF(JJ)
 !
 ! removes very small values due to computation precision
 !
-WHERE(PWGI2 < 1.0E-10 * PTSTEP) PWGI2 = 0.
+  IF (PWGI2(JJ) < 1.0E-10 * PTSTEP) PWGI2(JJ) = 0.
 !
+ENDDO
+IF (LHOOK) CALL DR_HOOK('MODI_HYDRO_SOIL:HYDRO_SOIL',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('HYDRO_SOIL',1,ZHOOK_HANDLE)
 END SUBROUTINE HYDRO_SOIL
 
 

@@ -63,30 +63,19 @@ SUBROUTINE INCLI4
 
 !     AUTHORS
 !     -------
-
-!     D. Giard 97-03-13  from INCLIC and INCLICM
+!      D. Giard 97-03-13  from INCLIC and INCLICM
 
 !     MODIFICATIONS
 !     -------------
-!     D. Giard 97-10-16 roughness length from vegetation and urbanisation
-!     E. Bazile 98-03-04 : Use the final land-sea mask in EINTER10
-!     P. Le Moigne 98-06-09 : optimization under LIEEE switch
-!     Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
-!       - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN' (assumed to be F)
-!       - The climatology read is still assumed to have poles.
-!       - Call to POLADD and write poles on FA files is still made.
-!     D. Giard 98-08-24 suppression of pole points (no pole written on file).
-!     D. Giard 99-07-02 defaults for desertic areas
-!     D. Giard 00-09-26 albedo of vegetation saved in clim file
-!                       adjusting urbanisation to vegetation in part 2
-!     D. Giard 01-11-15 reduced memory cost; better consistency between masks
-!     D. Giard 01-11-23 add lake type
-!     R. El Khatib 03-08-18 Roughness lengths not packed
-!     M.Hamrud 01-10-03 CY28 Cleaning
-!     D. Giard 04-09-15 cleaning
-!     F. Taillefer 09-06-02 add LZ0THER
-!     K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!      D. Giard 01-11-15 reduced memory cost; better consistency between masks
+!      D. Giard 01-11-23 add lake type
+!      R. El Khatib 03-08-18 Roughness lengths not packed
+!      M.Hamrud 01-10-03 CY28 Cleaning
+!      D. Giard 04-09-15 cleaning
+!      F. Taillefer 09-06-02 add LZ0THER
+!      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 

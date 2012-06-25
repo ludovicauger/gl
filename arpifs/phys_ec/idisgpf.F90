@@ -31,13 +31,12 @@ SUBROUTINE IDISGPF(PGLOBAL,PLOCAL)
 
 !     Author.
 !     -------
-!        MPP Group *ECMWF*
+!      MPP Group *ECMWF*
+!      Original : 96-03-19
 
 !     Modifications.
 !     --------------
-!        Original : 96-03-19
-!    R. El Khatib : 99-12-28 remove poles rows
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -47,15 +46,23 @@ USE YOMMP    , ONLY : MY_REGION_NS   ,MY_REGION_EW   ,NSTA     ,NONL     ,&
  & NPTRFRSTLAT,NFRSTLAT ,NLSTLAT  
 USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGLOBAL(NGPTOTG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLOCAL(NGPTOT) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IA, IB, IGL1, IGL2, IGLOFF, ILAST, ILEN,&
  & ILOFF, IOFF, J, JGL, JLON  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('IDISGPF',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 IA=MY_REGION_NS
 IB=MY_REGION_EW
 
@@ -85,5 +92,6 @@ DO JGL=IGL1,IGL2
   ILOFF = ILOFF + NLOENG(JGL)
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('IDISGPF',1,ZHOOK_HANDLE)
 END SUBROUTINE IDISGPF

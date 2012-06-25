@@ -20,20 +20,14 @@ SUBROUTINE MKGLOBSTAB
 
 !     Author.
 !     -------
-!        Mats Hamrud  *ECMWF*
+!      Mats Hamrud  *ECMWF*
+!      Original   : 96-04-01
 
 !     Modifications.
 !     --------------
-!        Original   : 96-04-01
-!     M.Hamrud    : 96-10-01  Modifications for 4-D var
-!     E.Andersson : 98-08-18  TOVS control variable
-!     W.Sadiki/C.Soci : 99-06 Ecremage pour 3d-Var/Aladin
-!     F.Taillefer : 00-10-20  Observation LSM introduction for CANARI
-!     E. Holm     : 00-09-19  Retrieved ozone layers added
-!     D.Dent      : 00-09-01  convert from MPE to MPL
 !     V.Guidard/C.Fischer: 02-09-13 correct rlatobs/rlonobs for LAM/4D
 !     S.Saarinen  : 02-06-21 : TOVSCV addr. index taken from ODB's MDB_MAPOMM_AT_INDEX
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     S.Saarinen  : 11-Mar-2004 MLNKH2SAT changed to MLNKH2B
 !     M.Hamrud    : 15-Mar-2005 New GOM structures/ almost complete rewrite
 !     S. Healy    : 11-May-2005 Changes for 2D operators
@@ -43,6 +37,7 @@ SUBROUTINE MKGLOBSTAB
 !     B. CHAPNIK  : 22-Sep-2008 Removal of LSCREEN condition (for traj in aladin 4Dvar)
 !     E. Sevault  : 13-Jan-2009 Dynamic reallocation of some temporary obs count arrays
 !     K. Yessad (Jan 2010): remove useless variables.
+!     P. Marguinaud & R. El Khatib : 23-May-2011 Bugfix for Aladin/Arome
 !     ------------------------------------------------------------------
 
 USE YOMCT0B,ONLY: LECMWF
@@ -532,12 +527,11 @@ IF ( LELAM ) THEN
         ELSE
           ZLATRS = REAL(IGLG-1,JPRB)
         ENDIF
-        IF(IGLG == NDGLG) THEN
-          ZLATRN = REAL(NDGLG,JPRB)
-        ELSE
-          ZLATRN = REAL(IGLG,JPRB)
-        ENDIF
+        ZLATRN = REAL(IGLG,JPRB)
         IPTW = NSTA(IGLOFF+JGL,JB)
+        IF (IPTW > 1) THEN
+          IPTW = IPTW-1
+        ENDIF
         IPTE = IPTW+NONL(IGLOFF+JGL,JB)-1
         ZLONW = REAL(MAX(NDLUNG,MIN(NDLUXG,IPTW)),JPRB)
         ZLONE = REAL(MAX(NDLUNG,MIN(NDLUXG,IPTE)),JPRB)

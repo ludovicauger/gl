@@ -1,12 +1,10 @@
 !     #############################
       MODULE MODI_READ_SURF_ATM_DATE
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE READ_SURF_ATM_DATE(HPROGRAM,HINIT,KLUOUT,            &
-                                    HATMFILE,HATMFILETYPE,            &
-                                    KYEAR,KMONTH,KDAY,PTIME,TPTIME    )
+                                     HATMFILE,HATMFILETYPE,            &
+                                     KYEAR,KMONTH,KDAY,PTIME,TPTIME    ) 
 
 USE MODD_TYPE_DATE_SURF
 !
@@ -28,10 +26,8 @@ END MODULE MODI_READ_SURF_ATM_DATE
 !
 !     #######################################################
       SUBROUTINE READ_SURF_ATM_DATE(HPROGRAM,HINIT,KLUOUT,            &
-                                    HATMFILE,HATMFILETYPE,            &
-                                    KYEAR,KMONTH,KDAY,PTIME,TPTIME    )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                     HATMFILE,HATMFILETYPE,            &
+                                     KYEAR,KMONTH,KDAY,PTIME,TPTIME    ) 
 !     #######################################################
 !
 !!****  *READ_SURF_ATM_DATE* - routine to initialise the date TPTIME
@@ -74,6 +70,9 @@ USE MODI_READ_PRE_SURFA_DAT_CONF
 USE MODI_READ_PREP_SURF_ATM_CONF
 USE MODI_READ_PREP_FILE_DATE
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -99,11 +98,11 @@ REAL,              INTENT(IN)  :: PTIME       ! current time since midnight (UTC
 !
 CHARACTER(LEN=28)              :: YFILE       ! file name
 CHARACTER(LEN=6)               :: YFILETYPE   ! file type
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURF_ATM_DATE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF_ATM_DATE:READ_SURF_ATM_DATE',0,ZHOOK_HANDLE)
 YFILE     = '                         '
 YFILETYPE = '      '
 !
@@ -118,19 +117,19 @@ CALL READ_PRE_SURFA_DAT_CONF(HPROGRAM,KLUOUT,TPTIME)
 !  ---------------
 !
 IF (TPTIME%TDATE%YEAR==XUNDEF.OR.TPTIME%TDATE%MONTH==XUNDEF &
-    .OR.TPTIME%TDATE%DAY==XUNDEF.OR.TPTIME%TIME==XUNDEF) THEN
+     .OR.TPTIME%TDATE%DAY==XUNDEF.OR.TPTIME%TIME==XUNDEF) THEN 
 !
   CALL READ_PREP_SURF_ATM_CONF(HPROGRAM,YFILE,YFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT)
 !
   IF (LEN_TRIM(YFILETYPE)/=0) &
-  CALL READ_PREP_FILE_DATE(HPROGRAM,YFILE,YFILETYPE,TPTIME,KLUOUT)
+   CALL READ_PREP_FILE_DATE(HPROGRAM,YFILE,YFILETYPE,TPTIME,KLUOUT) 
 END IF
 !
 !* If no file and no date in the namelist, test if atmospheric date
 !------------------------------------------------------------------
 !
 IF (LEN_TRIM(YFILE)==0 .AND. (TPTIME%TDATE%YEAR==XUNDEF.OR.TPTIME%TDATE%MONTH==XUNDEF &
-                             .OR.TPTIME%TDATE%DAY==XUNDEF.OR.TPTIME%TIME==XUNDEF)) THEN
+                              .OR.TPTIME%TDATE%DAY==XUNDEF.OR.TPTIME%TIME==XUNDEF)) THEN 
 !
   IF (KYEAR /= XUNDEF .AND. KMONTH /= XUNDEF .AND. KDAY /= XUNDEF .AND. PTIME /= XUNDEF) THEN
     TPTIME%TDATE%YEAR = KYEAR
@@ -151,7 +150,7 @@ END IF
 !
 IF (KYEAR /= XUNDEF .AND. KMONTH /= XUNDEF .AND. KDAY /= XUNDEF .AND. PTIME /= XUNDEF) THEN
   IF (KYEAR /= TPTIME%TDATE%YEAR .OR. KMONTH /= TPTIME%TDATE%MONTH &
-       .OR. KDAY /= TPTIME%TDATE%DAY .AND. PTIME /= TPTIME%TIME) THEN
+        .OR. KDAY /= TPTIME%TDATE%DAY .AND. PTIME /= TPTIME%TIME) THEN 
     WRITE(UNIT=KLUOUT, FMT=*) 'WARNING in READ_SURF_ATM_DATE'
     WRITE(UNIT=KLUOUT, FMT=*) 'ATMOSPHERIC AND SURFACE DATES ARE NOT THE SAME'
 
@@ -169,11 +168,11 @@ IF (KYEAR /= XUNDEF .AND. KMONTH /= XUNDEF .AND. KDAY /= XUNDEF .AND. PTIME /= X
     WRITE(UNIT=KLUOUT, FMT=*)'SAME ATMOSPHERIC AND SURFACE DATES'
     WRITE(UNIT=KLUOUT, FMT=*)'DATE in READ_SURF_ATM_DATE:'
     WRITE(UNIT=KLUOUT, FMT='(" YEAR=",I4," MONTH=",I4," DAY=",I4)') &
-                                      KYEAR,KMONTH,KDAY
+                                       KYEAR,KMONTH,KDAY 
     WRITE(UNIT=KLUOUT, FMT='(" TIME=",E13.6)') PTIME
   ENDIF
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SURF_ATM_DATE:READ_SURF_ATM_DATE',1,ZHOOK_HANDLE)
 !------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_SURF_ATM_DATE',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURF_ATM_DATE

@@ -49,27 +49,15 @@ SUBROUTINE RADTRAD(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,PRCH, &
 
 !     MODIFICATIONS
 !     -------------
-!     Erik Andersson 920304 : DOCTORize and multi-task.
-!     Erik Andersson 920818 : New version of RT-code
-!     Erik Andersson 921216 : Remove regression extrapolation
-!     Erik Andersson 970220 : F90, simplify code.
-!     Roger Saunders 970811 : Include ozone, emissivity & cloud as 
-!                               variables
-!     Erik Andersson 971117 : Add ozone profile input
-!     Rose Munro     980108 : Add satellite view angle
-!     Rose Munro     980108 : Alter tests on max/min regression prof for new RT
-!     Roger Saunders 980821 : Changes for RTTOV5 interfACE
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        O.Spaniel     Oct-2004 cleaning AL29
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     O.Spaniel     Oct-2004 cleaning AL29
 !     Niels Bromann  : 071003 - Updated for RTTOV-9
 !     Alan Geer      : 080718   Fix units for orography (IFS uses m^2 s^-2)
-!        V.Guidard     23-Feb-2007 Add arg KSENSOR (after A.Collard)
+!     V.Guidard     23-Feb-2007 Add arg KSENSOR (after A.Collard)
 !     NEC         11-Dec-2007 Optimizations
 !     Richard Engelen  090210 : More flexible interface between tracers and RTTOV input
 !     V. Guidard  24-02-2009  CO2-slicing for AIRS
 !     -----------------------------------------------------------------------------
-
-
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -86,8 +74,6 @@ USE YOMCST   , ONLY : RG
 USE TYPE_GEMS_PROFILES
 
 IMPLICIT NONE
-
-!*    0.1  Global arrays
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF

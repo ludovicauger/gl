@@ -40,10 +40,6 @@ SUBROUTINE WRSLTRAJ2 (KSTEP,KSTA,KEND,KJUMP,KFIELDS,&
 
 !     Modifications.
 !     --------------
-!        Original : 99-01-21
-!        Modified by C. Temperton 99-06-17 (SL buffers for L2TLFF)
-!        Modified by C. Temperton 99-08-20 (WRSLTRAJ -> WRSLTRAJ2)
-!        Modified by C. Temperton 00-07-10 Allow NPCKSLTRAJ=2
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        ------------------------------------------------------------------
@@ -57,7 +53,6 @@ USE YOMTRSL  , ONLY : NLENGTSLB,TRAJSL   ,NTRSLTYPE,NPCKSLTRAJ
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
@@ -81,7 +76,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSI5(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT15(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT15(NPROMA) 
 INTEGER(KIND=JPIM) :: IBLOCKS, IJUMP, ILENB, IPCKUNIT, ISTAGPB, IWORDS
-INTEGER(KIND=JPIM) :: I_NEXPBTSL ! ??? non DOCTOR, should be in YOMIOP or renamed ???
+INTEGER(KIND=JPIM) :: I_NEXPBTSL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"

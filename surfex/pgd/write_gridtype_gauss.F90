@@ -1,7 +1,5 @@
 !#################################################################
 SUBROUTINE WRITE_GRIDTYPE_GAUSS(HPROGRAM,KLU,KGRID_PAR,PGRID_PAR,KRESP)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#################################################################
 !
 !!****  *WRITE_GRIDTYPE_GAUSS* - routine to write the horizontal grid
@@ -39,6 +37,9 @@ USE MODI_WRITE_SURF
 !
 USE MODE_GRIDTYPE_GAUSS
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -68,18 +69,18 @@ REAL,    DIMENSION(KLU) :: ZMESH_SIZE
 INTEGER                            :: IL    ! total number of points
 !
 CHARACTER(LEN=100)                :: YCOMMENT ! comment written in the file
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------------
 !
 !*       1.    Projection and 2D grid parameters
 !              ---------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('WRITE_GRIDTYPE_GAUSS',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,INLATI)
 !
 ALLOCATE(INLOPA(INLATI))
 CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,INLATI,ZLAPO,ZLOPO,ZCODIL,INLOPA(:),IL,&
-                        ZLAT,ZLON,ZLAT_XY,ZLON_XY,ZMESH_SIZE)
+                         ZLAT,ZLON,ZLAT_XY,ZLON_XY,ZMESH_SIZE) 
 !
 !---------------------------------------------------------------------------
 !
@@ -100,7 +101,7 @@ CALL WRITE_SURF(HPROGRAM,'MESHGAUSS',ZMESH_SIZE(:),KRESP,YCOMMENT)
 !
 !---------------------------------------------------------------------------
 DEALLOCATE(INLOPA)
+IF (LHOOK) CALL DR_HOOK('WRITE_GRIDTYPE_GAUSS',1,ZHOOK_HANDLE)
 !---------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITE_GRIDTYPE_GAUSS',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_GRIDTYPE_GAUSS

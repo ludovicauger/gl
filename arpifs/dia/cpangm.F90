@@ -45,6 +45,7 @@ SUBROUTINE CPANGM(KPROMA,KFLEV,KSTART,KEND,&
 !     --------------
 !        Original : 93-08-15
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Jan 2011): remove useless overdimension.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -56,6 +57,8 @@ USE YOMANGM  , ONLY : RXPS     ,RX3PS    ,RXUV     ,RX3UV    ,&
  & X1APNH   ,X2APNH   ,X3APNH   ,X1BPNH   ,X2BPNH   ,&
  & X3BPNH   ,X1APSH   ,X2APSH   ,X3APSH   ,X1BPSH   ,&
  & X2BPSH   ,X3BPSH   ,XSP  
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -70,9 +73,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINLO(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOSLO(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP(KPROMA,0:KFLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAW(KPROMA) 
-!     INPUT:
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZX1APNHA(NPROMA)
 REAL(KIND=JPRB) :: ZX2APNHA(NPROMA)
 REAL(KIND=JPRB) :: ZX3APNHA(NPROMA)
@@ -95,12 +100,13 @@ REAL(KIND=JPRB) :: ZX1APNH, ZX1APSH, ZX1BPNH, ZX1BPSH, ZX2APNH,&
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CPANGM',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*      1.  COMPUTES ANGULAR MOMENTUMS.
 
 !*       1.1   2-D PARTS OF ANGULAR MOMENTUM
 
-IF (LHOOK) CALL DR_HOOK('CPANGM',0,ZHOOK_HANDLE)
 ZX1APNHA(:) = 0.0_JPRB
 ZX2APNHA(:) = 0.0_JPRB
 ZX3APNHA(:) = 0.0_JPRB

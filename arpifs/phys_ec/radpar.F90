@@ -31,6 +31,22 @@ SUBROUTINE RADPAR &
 !     - CALL THE SUBROUTINES OF THE E.C.M.W.F. PHYSICS PACKAGE,
 !       THAT ARE NECESSARY TO SUPPORT THE CALL TO RADINT
 
+!     ******************************************************************
+!     ****** IDIOSYNCRASIES *** IDIOSYNCRASIES *** IDIOSYNCRASIES ******
+!     ******************************************************************
+!     ***  HEALTH WARNING:                                           ***
+!     ***  ===============                                           ***
+!     ***  NOTE THAT WITHIN THE E.C.M.W.F. PHYSICS HALF-LEVELS       ***
+!     ***  ARE INDEXED FROM 1 TO NFLEVG+1 WHILE THEY ARE BETWEEN     ***
+!     ***  0 AND NFLEVG IN THE REST OF THE MODEL. THE CHANGE IS TAKEN***
+!     ***  CARE OF IN THE CALL TO THE VARIOUS SUBROUTINES OF THE     ***
+!     ***  PHYSICS PACKAGE                                           ***
+!     ***                                                            ***
+!     ***    THIS IS SUPPOSED TO BE A "TEMPORARY" FEATURE TO BE      ***
+!     ***    STRAIGHTENED OUT IN THE "NEAR" FUTURE                   ***
+!     ******************************************************************
+!     ******************************************************************
+
 !**   Interface.
 !     ----------
 !        *CALL* *RADPAR*
@@ -154,34 +170,22 @@ SUBROUTINE RADPAR &
 
 !     Method. See documentaion.
 !     -------
-!     Modifications.
+
+!     AUTHOR.
+!     -------
+!      ORIGINAL 94-12-5 G.MOZDZYNSKI (BASED ON CALLPAR)
+
+!     MODIFICATIONS.
 !     --------------
-!     ORIGINAL 94-12-5 G.MOZDZYNSKI (BASED ON CALLPAR)
-!     Modified 99-03-26 P Viterbo: Tiling of the land-surface
-!              01-10-15 JJMorcrette: CCNs
-!              03-05    M.Janiskova: call for stat.cloud scheme
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        P.Viterbo     24-05-2004   Change surface units
-!        JJMorcrette 20060625 MODIS albedo
-!        G. Balsamo  20070115 Soil type
-!        G. Balsamo  20080418 Lake tile
-!        S. Boussetta/G.Balsamo   May 2009   (Add variable LAI)
+!      01-10-15 JJMorcrette: CCNs
+!      03-05    M.Janiskova: call for stat.cloud scheme
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P.Viterbo     24-05-2004   Change surface units
+!      JJMorcrette 20060625 MODIS albedo
+!      G. Balsamo  20070115 Soil type
+!      G. Balsamo  20080418 Lake tile
+!      S. Boussetta/G.Balsamo   May 2009   (Add variable LAI)
 !-----------------------------------------------------------------------
-!     ******************************************************************
-!     ****** IDIOSYNCRASIES *** IDIOSYNCRASIES *** IDIOSYNCRASIES ******
-!     ******************************************************************
-!     ***  HEALTH WARNING:                                           ***
-!     ***  ===============                                           ***
-!     ***  NOTE THAT WITHIN THE E.C.M.W.F. PHYSICS HALF-LEVELS       ***
-!     ***  ARE INDEXED FROM 1 TO NFLEVG+1 WHILE THEY ARE BETWEEN     ***
-!     ***  0 AND NFLEVG IN THE REST OF THE MODEL. THE CHANGE IS TAKEN***
-!     ***  CARE OF IN THE CALL TO THE VARIOUS SUBROUTINES OF THE     ***
-!     ***  PHYSICS PACKAGE                                           ***
-!     ***                                                            ***
-!     ***    THIS IS SUPPOSED TO BE A "TEMPORARY" FEATURE TO BE      ***
-!     ***    STRAIGHTENED OUT IN THE "NEAR" FUTURE                   ***
-!     ******************************************************************
-!     ******************************************************************
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -272,11 +276,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMIR(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMIW(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMIT(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGZ0M(KLON) 
-!*
-!     ------------------------------------------------------------------
 
-!            0.2  LOCAL ARRAYS FOR ECMWF PHYSICS PACKAGE
-!                 --------------------------------------
+!     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: ITOPC(KLON), IBASC(KLON)
 INTEGER(KIND=JPIM) :: ITVH(KLON),ITVL(KLON),ISOTY(KLON)

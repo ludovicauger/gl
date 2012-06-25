@@ -8,7 +8,7 @@ SUBROUTINE VAL923(LDNEW)
 
 !     INTERFACE.
 !     ----------
-!      CALL VAL923(LDNEW)
+!      CALL VAL923(...)
 !        LDNEW = .FALSE. if old fields required
 !        Results in YOMCLI.
 
@@ -18,9 +18,8 @@ SUBROUTINE VAL923(LDNEW)
 
 !     MODIFICATIONS.
 !     --------------
-!      D. Giard   99-07-02 add values for desert and prints
-!      S. Kertesz 99-12-16 new type for lakes
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+! ---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

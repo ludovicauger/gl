@@ -10,7 +10,7 @@ SUBROUTINE WRPVLFP(CDCONF)
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *WRPVLFP(CDCONF)
+!        *CALL* *WRPVLFP(...)
 
 !        EXPLICIT ARGUMENTS :     CDCONF - CONFIGURATION OF CALL
 !        --------------------
@@ -31,26 +31,17 @@ SUBROUTINE WRPVLFP(CDCONF)
 
 !     AUTHOR.
 !     -------
-!        NILS WEDI  *ECMWF*
+!      NILS WEDI  *ECMWF*
+!      ORIGINAL : 97-09-01 (From WRPLPPG)
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 97-09-01 (From WRPLPPG)
-!       R. El Khatib 98-10-05 calling sequence to extfpf
-!       R. El Khatib 99-02-03 FPSPNORM
-!       D.Dent       99-05-06 allow different field code lists
-!    R. El Khatib : 99-12-28 remove poles rows
-!       D.Dent       00-01-10 pass first dimension to FPSPNORM 
-!    R. El Khatib : 00-08-18 derived type
-!       D. Dent      00-04-12 Support for output of pressure
-!       D.Dent       00-09-01 : convert from MPE to MPL
-!    R. El Khatib : 00-11-03 Optional communications in extgpf
-!    R. El Khatib : 01-04-10 Enable post-processing of filtered spectra
-!    R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!       D.Dent    : 02-05-15 Remove references to extra field 099
-!    R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 01-04-10 Enable post-processing of filtered spectra
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      D.Dent    : 02-05-15 Remove references to extra field 099
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -77,7 +68,6 @@ USE YOMFPSC2 , ONLY : NFPROMA
 
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 

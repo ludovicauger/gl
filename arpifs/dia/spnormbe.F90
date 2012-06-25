@@ -8,7 +8,7 @@ SUBROUTINE SPNORMBE(PX,PY,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR,LDNWAVE)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SPNORMBE(PX,PY,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR,LDNWAVE)
+!        *CALL* *SPNORMBE(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -40,21 +40,17 @@ SUBROUTINE SPNORMBE(PX,PY,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR,LDNWAVE)
 
 !     Author.
 !     -------
-!        Philippe Courtier  *ECMWF*
+!      Philippe Courtier  *ECMWF*
+!      Original : 92-12-20
 
 !     Modifications.
 !     --------------
-!        Original : 92-12-20
-!        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
-!        L Isaksen: 97-02-02 Merge with message passing version
-!        D Dent   : 97-10-03 replace SECOND by USER_CLOCK
-!      R. El Khatib 99-02-09 LDNWAVE ; overdimension NSPECG for PMET
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSPEC2, NUMP, NSPECG
+USE YOMDIM   , ONLY : NUMP
 
 IMPLICIT NONE
 

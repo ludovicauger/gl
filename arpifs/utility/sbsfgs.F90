@@ -28,23 +28,17 @@ SUBROUTINE SBSFGS
 
 !     Author.
 !     -------
-!        F. RABIER  *ECMWF* (copied from ADDFGS)
+!      F. RABIER  *ECMWF* (copied from ADDFGS)
+!      Original : 94-06-24
 
 !     Modifications.
 !     --------------
-!        Original : 94-06-24
-!        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
-!        Modified : 96-05-05 L. Isaksen - Adapted for Message Passing
-!        Modified : 97-11-13 JN.Thepaut - introducing NFD2D 
-!        Modified : 97-05-23 L. Dragulanescu -- 3DVAR ALADIN
-!        Modified : 98-07-06 E.Andersson- TOVS control variable
-!        Modified : 00-08-04 Y.Tremolet - use module TRAJECTORY
-!        Modified : 01-08-20 C. Fischer - get mean wind for LAM/Var
-!        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        G. Radnoti :  03-Dec-2004 Backward propagation in 3DFGAT
-!        A.Trojakova   2-Jul-2006  Phasing CY31T1 (fix for ALADIN 3DVAR)
+!      Modified : 01-08-20 C. Fischer - get mean wind for LAM/Var
+!      G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      G. Radnoti :  03-Dec-2004 Backward propagation in 3DFGAT
+!      A.Trojakova   2-Jul-2006  Phasing CY31T1 (fix for ALADIN 3DVAR)
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB, JPIM
@@ -57,7 +51,7 @@ USE YOMGEM   , ONLY : NGPTOT
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2    ,&
  & SPA1     ,SP5A1   ,SPA3INI  ,SPA2INI  ,SPA1INI
 USE YOMSPJB , ONLY : SP7A3    , SP7A2  ,SP7A1
-USE YOMVAR   , ONLY : LTOVSCV, LMODERR, LPROPTL, LTSCV
+USE YOMVAR   , ONLY : LTOVSCV, LPROPTL, LTSCV
 USE YOMTVRAD , ONLY : TOVSCVX, TOVSCVX5
 USE YOMANCS  , ONLY : RMDI
 USE TRAJECTORY_MOD, ONLY: GET_TRAJ_SPEC, GET_TRAJ_GRID
@@ -78,11 +72,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gpnorm_gfl.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SBSFGS',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*    1.    SUBSTRACT THE TRAJECTORY at initial time FROM THE SP3 ARRAYS
 !           ------------------------------------------------------------
-
-IF (LHOOK) CALL DR_HOOK('SBSFGS',0,ZHOOK_HANDLE)
 
 LLPRINT=NPRINTLEV >= 1
 

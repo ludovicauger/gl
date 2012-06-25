@@ -39,22 +39,12 @@ SUBROUTINE SAVHESS(KTBMIN,YD_PDIAG,YDYBAR,YDSBAR,KMUPD,&
 
 !     Author.
 !     -------
-!        Jean-Noel Thepaut *ECMWF*
+!      Jean-Noel Thepaut *ECMWF*  93-03-04
 
 !     Modifications.
 !     --------------
-!        Original : 93-03-04
-!        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
-!        Modified : 96-02-20 L.Isaksen   Adapted for Message Passing
-!        Modified : 96-10-11 F.Rabier    Do not use MIO if not on Cray
-!        Modified : 98-01-10 M.Hamrud    Minimisation parallelized
-!        Modified 97-05    by R. Randriamampianina 3DVAR ALADIN
-!        Modified : 99-08-02 M.Fisher    Separate SAVMINI and SAVHESS
-!        Modified : 99-04-16 M. Torki    Save informations from N1CG1
-!        Modified : 99-11-09 C. Fischer  Clean out calls to (E)CAIN
-!        Modified : 00-08-09 Y.Tremolet  Cleaning
-!        Modified : 02-08-06 Y.Tremolet  Use control_vectors.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified : 02-08-06 Y.Tremolet  Use control_vectors.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

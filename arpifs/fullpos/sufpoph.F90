@@ -34,23 +34,16 @@ SUBROUTINE SUFPOPH
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        g radnoti: 95-02-28: aladin case
-!        R. El Khatib : 97-07-17 : 
-!         - case ALADIN files : no recomputation of corners by EGGX
-!        Modified 98-08-10 by K. YESSAD: removal of LFPOLE option.
-!         - removal of LFPOLE in YOMFPG.
-!         - removal of LFPOLE in 'CALL SUFRAME'.
-!        R. El Khatib : 99-03-10 : Variables for bogussing ; frame name more robust.
-!        M. Janousek : 01-04-14 : New domain and projection parameters
-!        R. El Khatib : 01-08-07 Pruning options
-!        R. El Khatib : 02-09-03 Fix for aladin 2D model
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        JD. GRIL 10-02-2005 Add flag for Mercator Rotated/Tilted
+!      M. Janousek : 01-04-14 : New domain and projection parameters
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-09-03 Fix for aladin 2D model
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      JD. GRIL 10-02-2005 Add flag for Mercator Rotated/Tilted
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

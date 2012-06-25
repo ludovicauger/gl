@@ -45,12 +45,11 @@ IMPLICIT NONE
 ! Parameters for the Program:
 
   INTEGER, PARAMETER       ::                                         &
-       ireals    = SELECTED_REAL_KIND (12,200),                       &
+        ireals    = SELECTED_REAL_KIND (12,200),                       &
                      ! number of desired significant digits for
                      ! real variables
                      ! corresponds to 8 byte real variables
-
-       iintegers = KIND  (1)
+        iintegers = KIND  (1) 
                      ! kind-type parameter of the integer values
                      ! corresponds to the default integers
 

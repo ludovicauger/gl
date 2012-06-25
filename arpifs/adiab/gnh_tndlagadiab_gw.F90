@@ -113,6 +113,7 @@ SUBROUTINE GNH_TNDLAGADIAB_GW( &
 !   J. Vivoda and K. Yessad (Oct 2007): VFE implementation
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2009): LRWSDLW,LRWSDLR,LRWSDLG=T,T,T in NH model for LGWADV=F.
+!   K. Yessad (Jan 2011): bug correction for (LRWSDLR,LGWADV)=(T,F).
 !     ------------------------------------------------------------------
 
 USE YOMCST   , ONLY : RG       ,RA
@@ -336,7 +337,7 @@ IF (LNH_PDVD.AND.(.NOT.LGWADV)) THEN
       IF (.NOT.(PRESENT(PDEP).AND.PRESENT(PDEPS).AND.PRESENT(PREF).AND.PRESENT(PREH))) &
        & CALL ABOR1(' GNH_TNDLAGADIAB_GW 2Am: missing optional input arguments!')
       ! * Half levels other than top and bottom:
-      DO JLEV=1,KFLEV
+      DO JLEV=1,KFLEV-1
         DO JROF=KSTART,KPROF
           ZDPRESDPREHYD=(PDEP(JROF,JLEV+1)+PREF(JROF,JLEV+1)-PDEP(JROF,JLEV) &
            & -PREF(JROF,JLEV))/(PREF(JROF,JLEV+1)-PREF(JROF,JLEV))

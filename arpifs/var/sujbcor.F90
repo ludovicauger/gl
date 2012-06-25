@@ -35,30 +35,17 @@ USE YOMMP    , ONLY :   MYPROC   ,MYSETW   ,NPROCM
 !     Externals: see below.
 !     ----------
 
-!     Author : Francois Bouttier *ECMWF*
+!     Author : Francois Bouttier *ECMWF*  96-02-07
 !     --------
 
 !     Modifications :
 !     ---------------
-!     96-02-07 F.Bouttier : write original
-!     96-05-05 L.Isaksen  : adapted for Message Passing
-!     96-08-01 M.Fisher   : generate correlations for vorticity rather
-!                           than for wind.
-!     97-02-05 F.Bouttier : enforce compactly supported horizontal correls
-!     97-09-25 E.Holm     : ozone included
-!     98-01-01 L.Isaksen  : distribute eigenvector calculations
-!     98-06-12 E.Holm     : Modified pointers in FGSCNM with/without ozone
-!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of argument .FALSE. in 'CALL SPEREE'.
-!     M.Hamrud   : 00-02-02  Removal of MYSENDA etc.
-!     D.Dent     : 00-09-01  MPE to MPL conversion
-!     M.Fisher   : 00-10-26  FGSCNM is now a structure.
-!     E.Holm     : 01-04-03  Move compact support SUJBCOSU to SUJBDAT
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!     M.Fisher   : 05-08-16  FGSCNM is no longer a structure.
-!     K.Yessad   : Nov 2006  Check that the matrix entering EIGENMD is positive
-!       definite.
+!      E.Holm     : 01-04-03  Move compact support SUJBCOSU to SUJBDAT
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      M.Fisher   : 05-08-16  FGSCNM is no longer a structure.
+!      K.Yessad   : Nov 2006  Check that the matrix entering EIGENMD is positive definite.
+!     L.Berre    : Nov 2010 Fix for the bench
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -171,12 +158,13 @@ DO JN=0,KNUMB-1
 ! Is the next directive really relevent ?? REK
 !OCL SCALAR
 #endif
-    DO J2=1,NFLEVG
-      ZCORP(J1,J2) = PCOVP (J1,J2,JN)/SQRT(PCOVP(J1,J1,JN)*PCOVP(J2,J2,JN))
-      ZCORD(J1,J2) = PCOVD (J1,J2,JN)/SQRT(PCOVD(J1,J1,JN)*PCOVD(J2,J2,JN))
-      ZCORU(J1,J2) = PCOVU(J1,J2,JN)/SQRT(PCOVU(J1,J1,JN)*PCOVU(J2,J2,JN))
-      ZCORQ(J1,J2) = PCOVQ (J1,J2,JN)/SQRT(PCOVQ(J1,J1,JN)*PCOVQ(J2,J2,JN))
-    ENDDO
+     DO J2=1,NFLEVG
+       ZCORP(J1,J2) = PCOVP (J1,J2,JN)/SQRT(PCOVP(J1,J1,JN)*PCOVP(J2,J2,JN))
+       ZCORD(J1,J2) = PCOVD (J1,J2,JN)/SQRT(PCOVD(J1,J1,JN)*PCOVD(J2,J2,JN))
+       ZCORU(J1,J2) = PCOVU(J1,J2,JN)/SQRT(PCOVU(J1,J1,JN)*PCOVU(J2,J2,JN))
+       ZCORQ(J1,J2) = PCOVQ (J1,J2,JN)/SQRT(PCOVQ(J1,J1,JN)*PCOVQ(J2,J2,JN))
+     ENDDO
+
   ENDDO
   DO J1=1,NFLEVG+1
 #ifdef VPP
@@ -637,3 +625,6 @@ ENDDO VARIABLE_LOOP
 
 IF (LHOOK) CALL DR_HOOK('SUJBCOR',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJBCOR
+
+
+

@@ -27,62 +27,28 @@ SUBROUTINE SCAN2MTL(CDCONF)
 
 !     Author.
 !     -------
-!        Mats Hamrud   *ECMWF*
+!      Mats Hamrud   *ECMWF*
+!      Original 91-04-01 Mats Hamrud
 
 !     Modifications.
 !     --------------
-!        Original 91-04-01 Mats Hamrud
-!        Modified 93-04-13 L.Labbe (Interface for SC2CGAP)
-!        Modified 93-11-19 M.Hamrud (Use only one Fourier file)
-!        Modified 93-11-19 M.Hamrud (Use only one Fourier file)
-!        Modified 94-04-06 R. El Khatib (ISTRIDE instead of LLDERR)
-!                            as argument to SC2RDF
-!        Modified 94-05-18 J.N.Thepaut : Humidity control in var. job
-!        Modified 94-09-12 R. El Khatib : Remove call to POS
-!        Modified 94-06-18 J.N.Thepaut : Introduction of obs handling in the TL
-!        Modified 94-06-20 by M.Hamrud : upper air grid-point file
-!        Modified 93-11-10 by R. EL Khatib (Non hydrostatic variables)
-!        Modified 95-10-30 by M.Hamrud (Changed CDCONF def.)
-!        Modified 95-12-05 F. Bouttier : call obs operators for trajectory
-!        Modified 96-02-20 L. Isaksen  : Message passing option added
-!        Modified 97-04-04 M. Janiskova : spectral transforms for rad.coef.
-!        Modified 97-06-05 G. Mozdzynski : New semi-lagrangian communication
-!        Modified 97-11-17 E.Andersson : Introduce O3 and CIW to obs points
-!        Modified 97-12-18 E. Holm: Ozone included in Eulerian model
-!                                   for data assimilation
-!        Modified 98-02-04 E.Andersson : Sigma_b and BgQC for radiances
-!        Modified 97-12-02 F. Taillefer :  add ESIG in COBS calls
-!        Modified 98-01-21 K. YESSAD: merge of some FULL-POS and SL routines
-!           relative to the halo.
-!        Modified 98-06-16 C. Temperton: TL of semi-Lagrangian
-!        Modified 98-10-27 G. Mozdzynski : load grid-point trajectory
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
-!        Modified 99-02-01 M. Charron non-hydrostatic
-!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
-!        Modified 99-03-10 C. Temperton: Add code for the case
-!                                        (LMESSP.AND.LSLAG)
-!        Modified 99-08    D.Salmond   : Remove NSLBCT for LMESSP=.TRUE.
-!        Modified 99-08-23 C. Temperton: TL of semi-Lagrangian (3D model)
-!        Modified 00-08-11 Y. Tremolet : use module TRAJECTORY
-!        Modified 00-10-25 M.Hamrud    : Transform package
-!        Modified 01-01-29 C. Temperton: Case LSPRT=.TRUE.
-!        C. Fischer   01-03-06: Merge LAM version into global code
-!        Modified 01-06-20 D.Salmond   : Introduce GP_MODEL_TL
-!        Modified 01-08-24 E. Holm     : Imported modified JGNR/I and
-!                                        unmodified EJGNRGG/I from SCAN2M
-!                                        because of new control variable for humidity
-!        Modified 02-09-30 P. Smolikova : Interface to SC2CGAP for d4 in NH
-!        C. Fischer 03-06-03 : use igpcomp/ngptot_cap in call to cobs for LAM/Jo
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        C.Fischer&Z.Sahlaoui 30-Nov-2003:Allocate G.T1 arrays if not (for GP Sigma_b)
-!        Y.Tremolet    01-Aug-2005 Number sections consistently with SCAN2M
-!        E. Holm   06-07-11 Move NSTEP=0 to CVARGPTL
-!        K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
-!        K. Yessad (Jan 2010): revised code (first draft)
-!	 H.Varella : 2010-04-20 Divergence included
-!        H. Hersbach Dec 2009: reset surface perts (moved from ec_phys_tl).
-!        O. Riviere Oct 2010: reset_spert put under lephys key
+!      Modified 01-01-29 C. Temperton: Case LSPRT=.TRUE.
+!      C. Fischer   01-03-06: Merge LAM version into global code
+!      Modified 01-06-20 D.Salmond   : Introduce GP_MODEL_TL
+!      Modified 01-08-24 E. Holm     : Imported modified JGNR/I and
+!                                      unmodified EJGNRGG/I from SCAN2M
+!                                      because of new control variable for humidity
+!      Modified 02-09-30 P. Smolikova : Interface to SC2CGAP for d4 in NH
+!      C. Fischer 03-06-03 : use igpcomp/ngptot_cap in call to cobs for LAM/Jo
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      C.Fischer&Z.Sahlaoui 30-Nov-2003:Allocate G.T1 arrays if not (for GP Sigma_b)
+!      Y.Tremolet    01-Aug-2005 Number sections consistently with SCAN2M
+!      E. Holm   06-07-11 Move NSTEP=0 to CVARGPTL
+!      K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
+!      K. Yessad (Jan 2010): revised code (first draft)
+!      H.Varella : 2010-04-20 Divergence included
+!      H. Hersbach Dec 2009: reset surface perts (moved from ec_phys_tl).
+!      O. Riviere Oct 2010: reset_spert put under lephys key
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

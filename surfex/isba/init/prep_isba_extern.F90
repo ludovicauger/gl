@@ -1,7 +1,5 @@
 !   #########################
     MODULE MODI_PREP_ISBA_EXTERN
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -26,8 +24,6 @@ END INTERFACE
 END MODULE MODI_PREP_ISBA_EXTERN
 !     #################################################################################
 SUBROUTINE PREP_ISBA_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,PFIELD)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_ISBA_EXTERN* - initializes ISBA fields from operational GRIB
@@ -68,6 +64,9 @@ USE MODD_PREP_ISBA,      ONLY : XGRID_SOIL, XWR_DEF
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -92,6 +91,7 @@ REAL, DIMENSION(:,:,:), POINTER     :: ZD             ! depth of field in the so
 REAL, DIMENSION(:,:), POINTER     :: ZD1            ! depth of field in the soil, one patch
 REAL, DIMENSION(:,:), ALLOCATABLE   :: ZOUT         !
 INTEGER                             :: JPATCH         ! loop counter for patch
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !------------------------------------------------------------------------------
 !
@@ -102,8 +102,7 @@ INTEGER                             :: JPATCH         ! loop counter for patch
 !  These points will not be used during the horizontal interpolation step.
 !  Their value must be defined as XUNDEF.
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_ISBA_EXTERN',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_ISBA_EXTERN:PREP_ISBA_EXTERN',0,ZHOOK_HANDLE)
 CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'FULL  ')
 !
 !------------------------------------------------------------------------------
@@ -127,7 +126,7 @@ SELECT CASE(HSURF)
   CASE('ZS     ')
     ALLOCATE(PFIELD(INI,1,1))
     YRECFM='ZS'
-    CALL READ_SURF(HPROGRAM,YRECFM,PFIELD(:,1,1),IRESP,HDIR='A')
+    CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1,1),IRESP,HDIR='A')
 !
 !--------------------------------------------------------------------------
 !
@@ -136,7 +135,7 @@ SELECT CASE(HSURF)
 !
   CASE('TG    ','WG    ','WGI   ')
 !* reading of the profile and its depth definition
-     CALL READ_EXTERN_ISBA(HPROGRAM,KLUOUT,INI,HSURF,ZFIELD,ZD)
+     CALL READ_EXTERN_ISBA(HFILETYPE,KLUOUT,INI,HSURF,ZFIELD,ZD)
 ! 
      ALLOCATE(ZFIELD1(SIZE(ZFIELD,1),SIZE(ZFIELD,2)))
      ALLOCATE(ZD1(SIZE(ZFIELD,1),SIZE(ZFIELD,2)))
@@ -163,10 +162,10 @@ SELECT CASE(HSURF)
      ALLOCATE(PFIELD(INI,1,NVEGTYPE))
      !* number of tiles
      YRECFM='PATCH_NUMBER'
-     CALL READ_SURF(HPROGRAM,YRECFM,IPATCH,IRESP)
+     CALL READ_SURF(HFILETYPE,YRECFM,IPATCH,IRESP)
      ALLOCATE(ZFIELD(INI,1,IPATCH))
      YRECFM = 'WR'
-     CALL READ_SURF(HPROGRAM,YRECFM,ZFIELD(:,1,:),IRESP,HDIR='A')
+     CALL READ_SURF(HFILETYPE,YRECFM,ZFIELD(:,1,:),IRESP,HDIR='A')
      CALL PUT_ON_ALL_VEGTYPES(INI,1,IPATCH,NVEGTYPE,ZFIELD,PFIELD)
      DEALLOCATE(ZFIELD)
 !
@@ -183,8 +182,8 @@ END SELECT
 !              ---------
 !
 CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_ISBA_EXTERN:PREP_ISBA_EXTERN',1,ZHOOK_HANDLE)
 !
 !---------------------------------------------------------------------------
 !---------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('PREP_ISBA_EXTERN',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_ISBA_EXTERN

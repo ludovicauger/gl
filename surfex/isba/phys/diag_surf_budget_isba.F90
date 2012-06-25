@@ -1,24 +1,21 @@
 !################################
 MODULE MODI_DIAG_SURF_BUDGET_ISBA
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################################
 !
 INTERFACE
 !
        SUBROUTINE DIAG_SURF_BUDGET_ISBA (PDIR_SW, PSCA_SW, PDIR_ALB, PSCA_ALB, &
-                                        PLW, PEMIS, PTRAD,                     &
-                                        PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU   )
+                                         PLW, PRN,                              &
+                                         PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU   ) 
 !
 REAL, DIMENSION(:,:),INTENT(IN)  :: PDIR_SW   ! direct  solar radiation (on horizontal surf.)
 !                                             !                                       (W/m2)
 REAL, DIMENSION(:,:),INTENT(IN)  :: PSCA_SW   ! diffuse solar radiation (on horizontal surf.)
 !                                             !                                       (W/m2)
 REAL, DIMENSION(:), INTENT(IN)   :: PLW       ! longwave radiation (on horizontal surf.)
-REAL, DIMENSION(:), INTENT(IN)   :: PTRAD     ! radiative temperature                 (K)
 REAL, DIMENSION(:,:),INTENT(IN)  :: PDIR_ALB  ! direct albedo for each spectral band  (-)
 REAL, DIMENSION(:,:),INTENT(IN)  :: PSCA_ALB  ! diffuse albedo for each spectral band (-)
-REAL, DIMENSION(:), INTENT(IN)   :: PEMIS     ! emissivity                            (-)
+REAL, DIMENSION(:), INTENT(IN)   :: PRN       ! Surface net radiation
 !
 REAL, DIMENSION(:,:), INTENT(OUT):: PSWBD     ! incoming short wave radiation by spectral band (W/m2)
 REAL, DIMENSION(:,:), INTENT(OUT):: PSWBU     ! upward  short wave radiation by spectral band (W/m2)
@@ -34,10 +31,8 @@ END INTERFACE
 END MODULE MODI_DIAG_SURF_BUDGET_ISBA
 !     ###############################################################################
        SUBROUTINE DIAG_SURF_BUDGET_ISBA (PDIR_SW, PSCA_SW, PDIR_ALB, PSCA_ALB, &
-                                        PLW, PEMIS, PTRAD,                     &
-                                        PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU   )
-       USE PARKIND1, ONLY : JPRB
-       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                         PLW, PRN,                              &
+                                         PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU   ) 
 !     ###############################################################################
 !
 !!****  *DIAG_SURF_BUDGET_ISBA * - Computes diagnostics over ISBA
@@ -59,14 +54,15 @@ END MODULE MODI_DIAG_SURF_BUDGET_ISBA
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    04/2006
+!!      Modified    08/2008 (B. Decharme) LWU diag
 !!------------------------------------------------------------------
-!
-
-!
 !
 USE MODD_CSTS,           ONLY : XSTEFAN
 !
 ! 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -76,10 +72,9 @@ REAL, DIMENSION(:,:),INTENT(IN)  :: PDIR_SW   ! direct  solar radiation (on hori
 REAL, DIMENSION(:,:),INTENT(IN)  :: PSCA_SW   ! diffuse solar radiation (on horizontal surf.)
 !                                             !                                       (W/m2)
 REAL, DIMENSION(:), INTENT(IN)   :: PLW       ! longwave radiation (on horizontal surf.)
-REAL, DIMENSION(:), INTENT(IN)   :: PTRAD     ! radiative temperature                 (K)
 REAL, DIMENSION(:,:),INTENT(IN)  :: PDIR_ALB  ! direct albedo for each spectral band  (-)
 REAL, DIMENSION(:,:),INTENT(IN)  :: PSCA_ALB  ! diffuse albedo for each spectral band (-)
-REAL, DIMENSION(:), INTENT(IN)   :: PEMIS     ! emissivity                            (-)
+REAL, DIMENSION(:), INTENT(IN)   :: PRN       ! Surface net radiation
 !
 REAL, DIMENSION(:,:), INTENT(OUT):: PSWBD     ! incoming short wave radiation by spectral band (W/m2)
 REAL, DIMENSION(:,:), INTENT(OUT):: PSWBU     ! upward  short wave radiation by spectral band (W/m2)
@@ -93,11 +88,11 @@ REAL, DIMENSION(:), INTENT(OUT)  :: PLWU      ! upward long wave radiation (W/m2
 !
 INTEGER                          :: ISWB      ! number of SW bands
 INTEGER                          :: JSWB      ! loop counter on number of SW bands
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGET_ISBA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_SURF_BUDGET_ISBA:DIAG_SURF_BUDGET_ISBA',0,ZHOOK_HANDLE)
 ISWB = SIZE(PDIR_SW,2)
 ! 
 !* total incoming and outgoing SW
@@ -116,10 +111,13 @@ ENDDO
 !
 !*incoming outgoing LW
 !
+!Wrong old diag : LWU=EMIS*STEFAN*Ts**4 + (1.-EMIS)*LW
+!Due to e_budget.f90 linearization, LWU can not be calculated using actual Ts
+!
 PLWD(:)=PLW(:)
-PLWU(:)=PEMIS(:)*XSTEFAN*PTRAD(:)**4 + (1.-PEMIS(:))*PLW(:)
+PLWU(:)=PSWD(:)-PSWU(:)+PLWD(:)-PRN(:)
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_SURF_BUDGET_ISBA:DIAG_SURF_BUDGET_ISBA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGET_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_SURF_BUDGET_ISBA

@@ -16,10 +16,6 @@ SUBROUTINE CUMASTRN &
 
 !**** *CUMASTR*  MASTER ROUTINE FOR CUMULUS MASSFLUX-SCHEME
 
-!     M.TIEDTKE      E.C.M.W.F.     1986/1987/1989
-!     D.GREGORY      E.C.M.W.F.     1996
-!     P.BECHTOLD     E.C.M.W.F.     2005/2007/2009
-
 !     PURPOSE
 !     -------
 
@@ -177,28 +173,25 @@ SUBROUTINE CUMASTRN &
 !          PAPER ON MASSFLUX SCHEME (TIEDTKE,1989)
 !          DRAFT PAPER ON MASSFLUX SCHEME (NORDENG, 1995)
 
-!          MODIFICATIONS
-!          -------------
-!             92-09-21 : Update to Cy44      J.-J. MORCRETTE
-!             96-03-12 : Introduce CAPE closure for deep convection
-!                        (based upon previous work by Nordeng, 1995)
-!             99-06-21 : Optimisation   D.Salmond
-!             03-08-29 : Clean-up, deep/shallow switches  P.Bechtold
-!             04-02-11 : Add tracer transport             P.Bechtold
-!             05-02-11 : Positive scaling of total Mflux  P.Bechtold
-!             M.Hamrud      01-Oct-2003 CY28 Cleaning
-!             04-12-03 : Turn off shallow convection over stratocu.
-!                                                         M.Ko"hler
-!             05-06-27 : Switch off ddraught if idtop<kctop  
-!                        correction for detrainment rates P.Bechtold
-!             05-11-22 : Mods for coarser/finer physics D.Salmond + M.Hortal
-!             06-02-11 : Enable TQ implicit               P.Bechtold
-!             07-06-01 : Only single updraught call with  P.Bechtold
-!                        scaling, convective turnover time
-!                        scale, contain momentum computations
-!                        in cumastrn
-!             07-10-09 : Added KE dissipation             P. Bechtold
-!                        and convective scavenging
+!     AUTHOR.
+!     -------
+!      M.TIEDTKE      E.C.M.W.F.     1986/1987/1989
+
+!     MODIFICATIONS.
+!     --------------
+!      03-08-29 : Clean-up, deep/shallow switches  P.Bechtold
+!      04-02-11 : Add tracer transport             P.Bechtold
+!      05-02-11 : Positive scaling of total Mflux  P.Bechtold
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      04-12-03 : Turn off shallow convection over stratocu. M.Ko"hler
+!      05-06-27 : Switch off ddraught if idtop<kctop  
+!                 correction for detrainment rates P.Bechtold
+!      05-11-22 : Mods for coarser/finer physics D.Salmond + M.Hortal
+!      06-02-11 : Enable TQ implicit               P.Bechtold
+!      07-06-01 : Only single updraught call with  P.Bechtold
+!                 scaling, convective turnover time
+!                 scale, contain momentum computations in cumastrn
+!      07-10-09 : Added KE dissipation and convective scavenging   P. Bechtold
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

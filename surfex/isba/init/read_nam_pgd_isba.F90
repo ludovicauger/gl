@@ -1,14 +1,13 @@
 !     ########################
       MODULE MODI_READ_NAM_PGD_ISBA
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE READ_NAM_PGD_ISBA(HPROGRAM,KPATCH, KGROUND_LAYER, HISBA, HPHOTO, &
-                                   HCLAY, HCLAYFILETYPE, PUNIF_CLAY,              &
-                                   HSAND, HSANDFILETYPE, PUNIF_SAND,              &
-                                   HRUNOFFB, HRUNOFFBFILETYPE, PUNIF_RUNOFFB,     &
-                                   HWDRAIN,  HWDRAINFILETYPE , PUNIF_WDRAIN         )
+                                    HCLAY, HCLAYFILETYPE, PUNIF_CLAY, OIMP_CLAY,   &
+                                    HSAND, HSANDFILETYPE, PUNIF_SAND, OIMP_SAND,   &
+                                    HCTI, HCTIFILETYPE, OIMP_CTI,                  &
+                                    HRUNOFFB, HRUNOFFBFILETYPE, PUNIF_RUNOFFB,     &
+                                    HWDRAIN,  HWDRAINFILETYPE , PUNIF_WDRAIN       ) 
 !                                   
 CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM      ! Type of program
 INTEGER,             INTENT(OUT)   :: KPATCH        ! number of patches
@@ -17,16 +16,21 @@ CHARACTER(LEN=3),    INTENT(OUT)   :: HISBA         ! ISBA option
 CHARACTER(LEN=3),    INTENT(OUT)   :: HPHOTO        ! photosynthesis option
 CHARACTER(LEN=28),   INTENT(OUT)   :: HSAND         ! file name for sand fraction
 CHARACTER(LEN=28),   INTENT(OUT)   :: HCLAY         ! file name for clay fraction
+CHARACTER(LEN=28),   INTENT(OUT)   :: HCTI          ! file name for topographic index
 CHARACTER(LEN=28),   INTENT(OUT)   :: HRUNOFFB      ! file name for runoffb parameter
 CHARACTER(LEN=28),   INTENT(OUT)   :: HWDRAIN       ! file name for wdrain parameter
 CHARACTER(LEN=6),    INTENT(OUT)   :: HSANDFILETYPE ! sand data file type
 CHARACTER(LEN=6),    INTENT(OUT)   :: HCLAYFILETYPE ! clay data file type
+CHARACTER(LEN=6),    INTENT(OUT)   :: HCTIFILETYPE  ! topographic index data file type
 CHARACTER(LEN=6),    INTENT(OUT)   :: HRUNOFFBFILETYPE ! subgrid runoff data file type
 CHARACTER(LEN=6),    INTENT(OUT)   :: HWDRAINFILETYPE  ! subgrid drainage data file type
 REAL,                INTENT(OUT)   :: PUNIF_SAND    ! uniform value of sand fraction
 REAL,                INTENT(OUT)   :: PUNIF_CLAY    ! uniform value of clay fraction
 REAL,                INTENT(OUT)   :: PUNIF_RUNOFFB ! uniform value of subgrid runoff coefficient
 REAL,                INTENT(OUT)   :: PUNIF_WDRAIN  ! uniform value of subgrid drainage coefficient
+LOGICAL,             INTENT(OUT)   :: OIMP_SAND     ! Imposed values for Sand
+LOGICAL,             INTENT(OUT)   :: OIMP_CLAY     ! Imposed values for Clay
+LOGICAL,             INTENT(OUT)   :: OIMP_CTI      ! Imposed values for topographic index statistics
 !
 !
 !
@@ -37,12 +41,11 @@ END MODULE MODI_READ_NAM_PGD_ISBA
 !
 !     ##############################################################
       SUBROUTINE READ_NAM_PGD_ISBA(HPROGRAM,KPATCH, KGROUND_LAYER, HISBA, HPHOTO, &
-                                   HCLAY, HCLAYFILETYPE, PUNIF_CLAY,              &
-                                   HSAND, HSANDFILETYPE, PUNIF_SAND,              &
-                                   HRUNOFFB, HRUNOFFBFILETYPE, PUNIF_RUNOFFB,     &
-                                   HWDRAIN,  HWDRAINFILETYPE , PUNIF_WDRAIN         )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                    HCLAY, HCLAYFILETYPE, PUNIF_CLAY, OIMP_CLAY,   &
+                                    HSAND, HSANDFILETYPE, PUNIF_SAND, OIMP_SAND,   &
+                                    HCTI, HCTIFILETYPE, OIMP_CTI,                  &
+                                    HRUNOFFB, HRUNOFFBFILETYPE, PUNIF_RUNOFFB,     &
+                                    HWDRAIN,  HWDRAINFILETYPE , PUNIF_WDRAIN       ) 
 !     ##############################################################
 !
 !!**** *READ_NAM_PGD_ISBA* reads namelist for ISBA
@@ -75,6 +78,7 @@ END MODULE MODI_READ_NAM_PGD_ISBA
 !!       2008 B. Decharme : uniform value of subgrid drainage coefficient
 !!    12/2008 E. Martin   : files of data for subgrid drainage 
 !!                          and subgridrunoff
+!!    06/2009 B. Decharme : files of data for topographic index
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -89,6 +93,9 @@ USE MODI_CLOSE_NAMELIST
 !
 USE MODE_POS_SURF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -101,16 +108,21 @@ CHARACTER(LEN=3),    INTENT(OUT)   :: HISBA         ! ISBA option
 CHARACTER(LEN=3),    INTENT(OUT)   :: HPHOTO        ! photosynthesis option
 CHARACTER(LEN=28),   INTENT(OUT)   :: HSAND         ! file name for sand fraction
 CHARACTER(LEN=28),   INTENT(OUT)   :: HCLAY         ! file name for clay fraction
+CHARACTER(LEN=28),   INTENT(OUT)   :: HCTI          ! file name for topographic index
 CHARACTER(LEN=28),   INTENT(OUT)   :: HRUNOFFB      ! file name for runoffb parameter
 CHARACTER(LEN=28),   INTENT(OUT)   :: HWDRAIN       ! file name for wdrain parameter
 CHARACTER(LEN=6),    INTENT(OUT)   :: HSANDFILETYPE ! sand data file type
 CHARACTER(LEN=6),    INTENT(OUT)   :: HCLAYFILETYPE ! clay data file type
+CHARACTER(LEN=6),    INTENT(OUT)   :: HCTIFILETYPE  ! topographic index data file type
 CHARACTER(LEN=6),    INTENT(OUT)   :: HRUNOFFBFILETYPE ! subgrid runoff data file type
 CHARACTER(LEN=6),    INTENT(OUT)   :: HWDRAINFILETYPE  ! subgrid drainage data file type
 REAL,                INTENT(OUT)   :: PUNIF_SAND    ! uniform value of sand fraction
 REAL,                INTENT(OUT)   :: PUNIF_CLAY    ! uniform value of clay fraction
 REAL,                INTENT(OUT)   :: PUNIF_RUNOFFB ! uniform value of subgrid runoff coefficient
 REAL,                INTENT(OUT)   :: PUNIF_WDRAIN  ! uniform value of subgrid drainage coefficient
+LOGICAL,             INTENT(OUT)   :: OIMP_SAND     ! Imposed values for Sand
+LOGICAL,             INTENT(OUT)   :: OIMP_CLAY     ! Imposed values for Clay
+LOGICAL,             INTENT(OUT)   :: OIMP_CTI      ! Imposed values for topographic index statistics
 !
 !
 !*    0.2    Declaration of local variables
@@ -129,23 +141,29 @@ CHARACTER(LEN=3)         :: CISBA            ! ISBA option
 CHARACTER(LEN=3)         :: CPHOTO           ! photosynthesis option
 CHARACTER(LEN=28)        :: YSAND            ! file name for sand fraction
 CHARACTER(LEN=28)        :: YCLAY            ! file name for clay fraction
+CHARACTER(LEN=28)        :: YCTI             ! file name for topographic index
 CHARACTER(LEN=28)        :: YRUNOFFB         ! file name for runoffb parameter
 CHARACTER(LEN=28)        :: YWDRAIN          ! file name for wdrain parameter
 CHARACTER(LEN=6)         :: YSANDFILETYPE    ! sand data file type
 CHARACTER(LEN=6)         :: YCLAYFILETYPE    ! clay data file type
+CHARACTER(LEN=6)         :: YCTIFILETYPE     ! topographic index data file type
 CHARACTER(LEN=6)         :: YRUNOFFBFILETYPE ! subgrid runoff data file type
 CHARACTER(LEN=6)         :: YWDRAINFILETYPE  ! subgrid drainage data file type
-
+LOGICAL                  :: LIMP_SAND        ! Imposed maps of Sand from another PGD file
+LOGICAL                  :: LIMP_CLAY        ! Imposed maps of Clay from another PGD file
+LOGICAL                  :: LIMP_CTI         ! Imposed values for topographic index statistics from another PGD file
 REAL                     :: XUNIF_SAND    ! uniform value of sand fraction
 REAL                     :: XUNIF_CLAY    ! uniform value of clay fraction
 REAL                     :: XUNIF_RUNOFFB ! uniform value of subgrid runoff coefficient
 REAL                     :: XUNIF_WDRAIN  ! uniform value of subgrid drainage coefficient
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
-NAMELIST/NAM_ISBA/ NPATCH, NGROUND_LAYER, CISBA, CPHOTO,      &
-                   YCLAY, YCLAYFILETYPE, XUNIF_CLAY,          &
-                   YSAND, YSANDFILETYPE, XUNIF_SAND,          &
-                   YRUNOFFB, YRUNOFFBFILETYPE, XUNIF_RUNOFFB, &
-                   YWDRAIN,  YWDRAINFILETYPE,  XUNIF_WDRAIN 
+NAMELIST/NAM_ISBA/ NPATCH, NGROUND_LAYER, CISBA, CPHOTO,        &
+                    YCLAY, YCLAYFILETYPE, XUNIF_CLAY, LIMP_CLAY, &
+                    YSAND, YSANDFILETYPE, XUNIF_SAND, LIMP_SAND, &
+                    YCTI, YCTIFILETYPE, LIMP_CTI,                &
+                    YRUNOFFB, YRUNOFFBFILETYPE, XUNIF_RUNOFFB,   &
+                    YWDRAIN,  YWDRAINFILETYPE,  XUNIF_WDRAIN  
 !
 !-------------------------------------------------------------------------------
 !
@@ -153,8 +171,7 @@ NAMELIST/NAM_ISBA/ NPATCH, NGROUND_LAYER, CISBA, CPHOTO,      &
 !             ---------------------------
 !
 !#####################
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_NAM_PGD_ISBA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_NAM_PGD_ISBA:READ_NAM_PGD_ISBA',0,ZHOOK_HANDLE)
 NPATCH         = 1
 NGROUND_LAYER  = 3
 CISBA          = '3-L'
@@ -168,13 +185,19 @@ XUNIF_WDRAIN     = 0.
 
 YCLAY            = '                          '
 YSAND            = '                          '
+YCTI             = '                          '
 YRUNOFFB         = '                          '
 YWDRAIN          = '                          '
 
 YCLAYFILETYPE    = '      '
 YSANDFILETYPE    = '      '
+YCTIFILETYPE     = '      '
 YRUNOFFBFILETYPE = '      '
 YWDRAINFILETYPE  = '      ' 
+!
+LIMP_CLAY        = .FALSE.
+LIMP_SAND        = .FALSE.
+LIMP_CTI         = .FALSE.
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
@@ -183,7 +206,7 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !*    2.      Reading of namelist
 !             -------------------
 !
-CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
+CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
 !
 CALL POSNAM(ILUNAM,'NAM_ISBA',GFOUND,ILUOUT)
 IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_ISBA)
@@ -198,19 +221,24 @@ HISBA            = CISBA            ! ISBA option
 HPHOTO           = CPHOTO           ! photosynthesis option
 HSAND            = YSAND            ! file name for sand fraction
 HCLAY            = YCLAY            ! file name for clay fraction
+HCTI             = YCTI             ! file name for topographic index
 HRUNOFFB         = YRUNOFFB         ! file name for subgrid runoff
 HWDRAIN          = YWDRAIN          ! file name for subgrid drainage
 HSANDFILETYPE    = YSANDFILETYPE    ! sand data file type
 HCLAYFILETYPE    = YCLAYFILETYPE    ! clay data file type
+HCTIFILETYPE     = YCTIFILETYPE     ! topographic index data file type
 HRUNOFFBFILETYPE = YRUNOFFBFILETYPE ! subgrid runoff data file type
 HWDRAINFILETYPE  = YWDRAINFILETYPE  ! subgrid drainage data file type
 PUNIF_SAND       = XUNIF_SAND       ! uniform value of sand fraction
 PUNIF_CLAY       = XUNIF_CLAY       ! uniform value of clay fraction
 PUNIF_RUNOFFB    = XUNIF_RUNOFFB    ! uniform value of subgrid runoff coefficient
 PUNIF_WDRAIN     = XUNIF_WDRAIN     ! uniform value of subgrid drainage coefficient
+OIMP_SAND        = LIMP_SAND        ! Imposed values for SAND
+OIMP_CLAY        = LIMP_CLAY        ! Imposed values for CLAY
+OIMP_CTI         = LIMP_CTI         ! Imposed values for topographic index statistics
+IF (LHOOK) CALL DR_HOOK('MODI_READ_NAM_PGD_ISBA:READ_NAM_PGD_ISBA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_NAM_PGD_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_NAM_PGD_ISBA
 

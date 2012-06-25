@@ -41,13 +41,12 @@ SUBROUTINE NEWFA(KNBARP,CDNMCA,KUNTIN,CDFN,LDIMST,KNIMES,CDIDEN,KDATE)
 
 !     Author.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 98-02-12
 
 !     Modifications.
 !     --------------
-!        ORIGINAL : 98-02-12
-!        Modified : 98-12-31 R. El Khatib (Revised)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -71,11 +70,12 @@ LOGICAL :: LLERFA, LLNOM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('NEWFA',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*    1.    OPEN A NEW FILE.
 !           ---------------
 
-IF (LHOOK) CALL DR_HOOK('NEWFA',0,ZHOOK_HANDLE)
 INBARI=0
 LLERFA=.TRUE.
 LLNOM=.TRUE.

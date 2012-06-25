@@ -1,9 +1,7 @@
 !OPTIONS XOPT(NOEVAL)
 SUBROUTINE RADHEAT15 &
  & (  KIDIA  , KFDIA  , KLON   , KLEV , LDZERO,&
- & PAPHM1 ,&
- & PEMIS  , PEMTED , PMU0,&
- & PQM1,&
+ & PAPHM1 , PEMIS  , PEMTED , PMU0, PQM1,&
  & PTE    , PTRSOL , PTRSOD , PTSM1M , PTSPHY,&
  & PFRSO  , PFRTH  , PFRSOD , PFRTHD )  
 
@@ -67,6 +65,7 @@ SUBROUTINE RADHEAT15 &
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (Dec 2010): cleanings
 
 !-----------------------------------------------------------------------
 
@@ -74,8 +73,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY3  , ONLY : RII0
-USE YOMCST   , ONLY : RG       ,RSIGMA   ,R        ,RCPD     ,RCPV
+USE YOMCST   , ONLY : RG       ,RSIGMA   ,RCPD     ,RCPV
 USE YOMRDI15 , ONLY : RRAE15
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -83,22 +84,13 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 LOGICAL           ,INTENT(IN)    :: LDZERO 
-REAL(KIND=JPRB)                  :: PALB(KLON) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM1(KLON,KLEV+1) 
-REAL(KIND=JPRB)                  :: PAPM1(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PCLC(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PDP(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMTED(KLON,KLEV+1) 
-REAL(KIND=JPRB)                  :: PEMTEU(KLON,KLEV+1) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0(KLON) 
-REAL(KIND=JPRB)                  :: PQIWP(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PQLWP(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTE(KLON,KLEV) 
-REAL(KIND=JPRB)                  :: PTM1(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRSOL(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRSOD(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSM1M(KLON) 
@@ -107,17 +99,10 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSO(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOD(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTHD(KLON) 
-!-----------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !-----------------------------------------------------------------------
 
-!              ------------
-
-REAL(KIND=JPRB) ::&
- & ZDTDT(KLON)             ,  ZFLB(KLON) , ZFLT(KLON) , ZFSO(KLON) , ZFTE(KLON)&
+REAL(KIND=JPRB) :: ZDTDT(KLON), ZFLB(KLON), ZFLT(KLON), ZFSO(KLON), ZFTE(KLON)&
  & , ZI0(KLON)  ,  ZTH4(KLON)  
 
 INTEGER(KIND=JPIM) :: ILONS, JK, JL
@@ -125,12 +110,13 @@ INTEGER(KIND=JPIM) :: ILONS, JK, JL
 REAL(KIND=JPRB) :: ZBUD, ZCONS1, ZCONS3, ZRII0, ZTMST, ZVTMP2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('RADHEAT15',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 
 !*    COMPUTATIONAL CONSTANTS.
 !     ------------- ----------
 
-IF (LHOOK) CALL DR_HOOK('RADHEAT15',0,ZHOOK_HANDLE)
 ZTMST=PTSPHY
 ZCONS1=RRAE15*(RRAE15+2.0_JPRB)
 ZCONS3=RG/RCPD
@@ -139,11 +125,6 @@ ZBUD = 1.0_JPRB
 ZRII0=RII0
 ! RVTMP2 (in yoethf.h) is not used in the frozen version (PhD)
 ZVTMP2=RCPV/RCPD-1.0_JPRB
-
-!     ------------------------------------------------------------------
-
-!*         1.     SECURITIES.
-!                 -----------
 
 !     ------------------------------------------------------------------
 
@@ -157,25 +138,6 @@ DO JL=KIDIA,KFDIA
     ZI0(JL)=0.0_JPRB
   ENDIF
 ENDDO
-!     ------------------------------------------------------------------
-
-!*         3.     TEMPERATURES AT LAYERS' BOUNDARIES.
-!                 -----------------------------------
-
-!      DO 312 JK=2,KLEV
-!      DO 311 JL=KIDIA,KFDIA
-!      ZTH(JL,JK)=(PTM1(JL,JK-1)*PAPM1(JL,JK-1)
-!     S        *(PAPM1(JL,JK)-PAPHM1(JL,JK))
-!     S        +PTM1(JL,JK)*PAPM1(JL,JK)*(PAPHM1(JL,JK)-PAPM1(JL,JK-1)))
-!     S        *(1./(PAPHM1(JL,JK)*(PAPM1(JL,JK)-PAPM1(JL,JK-1))))
-! 311  CONTINUE
-! 312  CONTINUE
-
-!      DO 313 JL=KIDIA,KFDIA
-!      ZTH(JL,KLEV+1)=PTSM1M(JL)
-!      ZTH(JL,1)=PTM1(JL,1)-PAPM1(JL,1)*(PTM1(JL,1)-ZTH(JL,2))
-!     S          /(PAPM1(JL,1)-PAPHM1(JL,2))
-! 313  CONTINUE
 
 !     ------------------------------------------------------------------
 
@@ -186,11 +148,7 @@ ENDDO
 
 DO JL=KIDIA,KFDIA
   ZFSO(JL)=ZI0(JL)*PTRSOL(JL,1)
-!      IF (LRAYFM.OR.LRAYFM15) THEN
   ZFTE(JL)=PEMTED(JL,1)
-!      ELSE
-!         ZFTE(JL)=RSIGMA*ZTH(JL,1)**4*PEMTED(JL,1)
-!      ENDIF
   ZFLT(JL)=ZFSO(JL)+ZFTE(JL)
   PFRTH(JL,1)=ZFTE(JL)
   PFRSO(JL,1)=ZFSO(JL)
@@ -203,11 +161,7 @@ DO JK=1,KLEV
 !***
   DO JL=KIDIA,KFDIA
     ZFSO(JL)=ZI0(JL)*PTRSOL(JL,JK+1)
-!      IF (LRAYFM.OR.LRAYFM15) THEN
     ZFTE(JL)=PEMTED(JL,JK+1)
-!      ELSE
-!         ZFTE(JL)=RSIGMA*ZTH(JL,JK+1)**4*PEMTED(JL,JK+1)
-!      ENDIF
     ZFLB(JL)=ZFSO(JL)+ZFTE(JL)
     IF(.NOT.LDZERO) THEN
       ZDTDT(JL)=-ZCONS3*(ZFLB(JL)-ZFLT(JL))/((PAPHM1(JL,JK+1)&
@@ -231,10 +185,6 @@ ENDDO
 
 DO JL=KIDIA,KFDIA
   PFRSOD(JL)=ZI0(JL)*PTRSOD(JL)
-!      ZTH4(JL)=RSIGMA*ZTH(JL,KLEV+1)**4
-!      ZFRTHU(JL)=ZTH4(JL)*(1.+PEMTED(JL,KLEV+1)
-!     *                  *(1.-PEMIS(JL))/PEMIS(JL))
-!      PFRTHD(JL)=ZFRTHU(JL)+ZTH4(JL)*PEMTED(JL,KLEV+1)
   ZTH4(JL)=RSIGMA*PTSM1M(JL)**4
   PFRTHD(JL)=(PEMTED(JL,KLEV+1)+PEMIS(JL)*ZTH4(JL))/PEMIS(JL)
 ENDDO

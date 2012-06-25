@@ -10,7 +10,7 @@ SUBROUTINE SUMODE3L(KVIMOD)
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *SUMODE3(KVIMOD)*
+!        *CALL* *SUMODE3(...)*
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
@@ -38,13 +38,12 @@ SUBROUTINE SUMODE3L(KVIMOD)
 
 !     AUTHOR.
 !     -------
-!        LARS ISAKSEN *ECMWF*
+!      LARS ISAKSEN *ECMWF*
+!      ORIGINAL : 97-05-05 (Split off from SUMODE3) 
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 97-05-05 (Split off from SUMODE3) 
-!        M.Hamrud : 00-06-15 Remove lmessp (lots of dead code left in routine)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ---------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

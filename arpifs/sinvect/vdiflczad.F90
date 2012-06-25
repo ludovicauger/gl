@@ -94,16 +94,13 @@ SUBROUTINE VDIFLCZAD (KIDIA, KFDIA, KLON, KLEV,&
 !     NEW VERSION FOR IFS_CY10 BY:
 
 !     ROBERTO BUIZZA   *ECMWF*
+!     ORIGINAL: 2 JUNE 1992
 
 !     MODIFICATIONS
 !     -------------
-!     ORIGINAL: 2 JUNE 1992
-!     MODIFICATION: 25 SEPTEMBER 1992
-!                   28.02.94 R Buizza - Constant Cp in dse definition
-!                                     - Additional switch for drag on dse
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        K.Yessad (Nov 2008): replace TRIDIALCZ by TRIDIA + cleanings
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      K.Yessad (Nov 2008): replace TRIDIALCZ by TRIDIA + cleanings
 !     -----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

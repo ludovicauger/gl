@@ -20,54 +20,47 @@ SUBROUTINE ESC2R(KTIMLEV,PGT3GMV,PGT3GMVS,PGT3GFL,KLON)
 
 !     Implicit aguments :  A few ... 
 !     ------------------- 
+
 !     Method. 
 !     ------ 
+
 !     Extenals. None 
 !     --------- 
-!     Refeence. 
-!     --------- 
+
+!     Reference. 
+!     ---------- 
 !     Documentation of ARPEGE/ALADIN 
-!     Autho. 
+
+!     Author
 !     ------ 
-!        V. Ducocq  *CNRM/GMAP*  METEO-FRANCE 
+!      V. Ducocq  *CNRM/GMAP*  METEO-FRANCE 
+!      Original : 92-04-16 
  
 !     Modifications. 
 !     ------------- 
-!        Oiginal : 92-04-16 
-!          G. Radnoti: 94-01-14 including linea intepolation to time t1 
-!          V. Ivanovici: 94-06-23 coection of the wights fo the backwad 
-!                                 integation duing DFI 
-!          Modified : 95-06-03  F90-LD 
-!          Modified : 96-06-11  L.D. ->AL06 
-!ms        Modified : 97-05-??  M.Sioka : incemental DFI fo LELAM 
-!          Modified : 97-09-05  D.Dvoak -> quadatic intepolation of LBC 
-!          Modified : 98-11-19  C.Fische: cleaning 
-!        R. El Khatib 99-04-07 : spectal aspect + cleanups 
-!             C. Soci 00-04-05 : bounday data petubations added 
-!          Modified : 02-09-11 : C. Moussy(JMA): KTIMLEV=9 fo tendency coupling  
-!          Modified : 03-04-03 : P.Temonia: implement Radnoti's new coupling design 
-!          Modified : 03-10-01 : C.Moussy fill GT3GMV, GT3GMVS, GT3GFL instead of 
-!                             PDATA by GMVCPL,GMVSCPL,GFLCPL instead 
-!                             of GT3BUF
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        O.Spaniel     Oct-2004 cleaning AL29
-!        Y.Seity       Sept-2006 OMP optimisations from NEC
+!      Modified : 02-09-11 : C. Moussy(JMA): KTIMLEV=9 fo tendency coupling  
+!      Modified : 03-04-03 : P.Temonia: implement Radnoti's new coupling design 
+!      Modified : 03-10-01 : C.Moussy fill GT3GMV, GT3GMVS, GT3GFL instead of 
+!                            PDATA by GMVCPL,GMVSCPL,GFLCPL instead of GT3BUF
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      O.Spaniel     Oct-2004 cleaning AL29
+!      Y.Seity       Sept-2006 OMP optimisations from NEC
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !---------------------------------------------------------------------- 
  
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
  
 USE YOMDIM    ,ONLY : NFLEVG
-USE YEMGT3B   ,ONLY : GMVCPL, GMVSCPL, GFLCPL
-USE YEMDYN    ,ONLY : NEFRCL , NDIMCPL
-USE YEMCT0    ,ONLY : LQCPL    ,LRDLSG    
-USE YEMCT3    ,ONLY : EWB1     ,EWB2     ,LESWLS, NETLS1 
-USE YOMCT0    ,ONLY : NCONF,   LTENC    ,LALLTC 
+USE YOMCT0    ,ONLY : NCONF
 USE YOMCT2    ,ONLY : NSTAR2 
 USE YOMCT3    ,ONLY : NSTEP 
 USE YOMDYN    ,ONLY : TSTEP 
 USE YOMINI    ,ONLY : LBIAS  
 USE YOMGMV    ,ONLY : YT0 
+USE ELBC0A_MOD,ONLY : LTENC    ,LALLTC   ,LQCPL    ,LRDLSG
+USE ELBC0B_MOD,ONLY : NEFRCL   ,NDIMCPL  ,GMVCPL   ,GMVSCPL  ,GFLCPL
+USE ELBC3_MOD ,ONLY : EWB1     ,EWB2     ,LESWLS   ,NETLS1 
  
 !---------------------------------------------------------------------- 
 

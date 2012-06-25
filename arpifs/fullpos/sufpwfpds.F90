@@ -27,11 +27,6 @@ SUBROUTINE SUFPWFPDS
 
 ! Modifications :
 ! -------------
-!   13-Aug-1996 R. El Khatib Cleaning
-!   28-Aug-1998 R. El Khatib LFPOSHOR, LFPOSBUF ; no LSM if adiabatic pp
-!   26-Jul-1999 D. Giard     add MWSTD4,MWLSM4 for bilinear interp.
-!   01-Mar-2000 J.Boutahar   Search of the nearest point as an alternative
-!                            Treatment of isolated lakes
 !   14-Jun-2001 R. El Khatib LFPLAKE => NFPLAKE
 !   01-Oct-2003 M.Hamrud     Cleaning
 !   19-May-2005 R. El Khatib Substantial rewrite

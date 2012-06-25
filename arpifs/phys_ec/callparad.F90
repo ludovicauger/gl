@@ -279,43 +279,35 @@ SUBROUTINE CALLPARAD (KIDIA,KFDIA,KLON,KSMAX,KLEVS,KTILES,&
 
 !     Method. See documentaion.
 !     -------
-!     Modifications.
+
+!     AUTHOR.
+!     -------
+!      ORIGINAL 93-10-04 M.HAMRUD/P.VITERBO (FROM APLPAR)
+!      J.F. MAHFOUF        E.C.M.W.F.          13/12/95
+
+!     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!     J.F. MAHFOUF        E.C.M.W.F.          13/12/95
-
-!     Adapted from CALLPAR for TL and AD versions
-
-!     ORIGINAL 93-10-04 M.HAMRUD/P.VITERBO (FROM APLPAR)
-
-!     Adapted to tile approach : 14/06/1999 (JFM)
-!     Adapted for sw radation  :    06/1999 (M. Janiskova)
-!             for new lw radiation: 02/2000 (M. Janiskova)  
-
-!     MODIFIED 2000-01-21 M. Janiskova (reading the trajectory
-!                         (for phys.tendecies from file insted
-!                          of re-computing them)
-!        D.Salmond (15-10-01) FULLIMP mods
-!              2002-10-31 M. Janiskova (new cloud scheme - cloudst)
-!     Modified 2003-12-15 P. Lopez: separate call to simplified convection
-!                                   scheme.
-!     P. Viterbo 2004-05-24 Change surface units
-!     M. Ko"hler 2004-12-03 Adoptation to moist advection-diffusion PBL
-!        D.Salmond     22-Nov-2005 Mods for coarser/finer physics
-!     P. Lopez + P. Bechtold 2006-02-11  Add Tracers
-!     JJMorcrette 20060625 MODIS albedo
-!     G. Balsamo 20070115 Soil type
-!     A. Geer     25-04-2008  Rainy 4D-Var for multiple sensors
-!     G. Balsamo  10-10-2008  Lake tile
-!     A. Geer     01-10-2008  Rainy 4D-Var: tidying, orography, compatability
-!     M. Janiskova 2008-04-10 Frequency of calling LW radiation
-!     H. Hersbach   04-Dec-2009 10-m neutral wind
-!     M.Janiskova 18-09-2009  Call to non-orographic gwd
-!     S. Boussetta/G.Balsamo 05-2009 Added variable LAI
-!     M.Janiskova 18-05-2010  Modified use of saved trajectory for LEMWAVE
-!                             to avoid re-computation 
-!     A. Geer    07-Apr-2010 cloud / precip fraction for all-sky
+!      D.Salmond (15-10-01) FULLIMP mods
+!      2002-10-31 M. Janiskova (new cloud scheme - cloudst)
+!      Modified 2003-12-15 P. Lopez: separate call to simplified convection scheme.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P. Viterbo 2004-05-24 Change surface units
+!      M. Ko"hler 2004-12-03 Adoptation to moist advection-diffusion PBL
+!      D.Salmond     22-Nov-2005 Mods for coarser/finer physics
+!      P. Lopez + P. Bechtold 2006-02-11  Add Tracers
+!      JJMorcrette 20060625 MODIS albedo
+!      G. Balsamo 20070115 Soil type
+!      A. Geer     25-04-2008  Rainy 4D-Var for multiple sensors
+!      G. Balsamo  10-10-2008  Lake tile
+!      A. Geer     01-10-2008  Rainy 4D-Var: tidying, orography, compatability
+!      M. Janiskova 2008-04-10 Frequency of calling LW radiation
+!      H. Hersbach   04-Dec-2009 10-m neutral wind
+!      M.Janiskova 18-09-2009  Call to non-orographic gwd
+!      S. Boussetta/G.Balsamo 05-2009 Added variable LAI
+!      M.Janiskova 18-05-2010  Modified use of saved trajectory for LEMWAVE
+!                              to avoid re-computation 
+!      A. Geer    07-Apr-2010 cloud / precip fraction for all-sky
+!     A. Alias    12-2010     Modification of call to RADHEAT
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -486,7 +478,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTLE1(KLON)
 
 !     Common arrays for rain/cloud MWave assimilation
 TYPE (MWAVE_RAD_TYPE), INTENT (INOUT) :: YD_MWAVE_RAD (KLON, N_SATSENS)
-!*
+
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: Z_PVDISG5(KLON), Z_PUSTRG5(KLON),Z_PVSTRG5(KLON)
@@ -556,8 +548,10 @@ REAL(KIND=JPRB) :: Z_PNEB(KLON,KLEV), Z_PQLI(KLON,KLEV),&
 REAL(KIND=JPRB) :: Z_PFRSOC(KLON,0:1),Z_PFRTHC(KLON,0:1)
 
 REAL(KIND=JPRB) :: Z_PEMTD (KLON,0:KLEV),Z_PTRSO (KLON,0:KLEV)
-!            0.2  LOCAL ARRAYS FOR ECMWF PHYSICS PACKAGE
-!                 --------------------------------------
+REAL(KIND=JPRB) :: Z_ALBD5 (KLON,NSW), Z_ALBP5 (KLON,NSW)
+REAL(KIND=JPRB) :: Z_TRSODIR5 (KLON,NSW), Z_TRSODIF5 (KLON,NSW)
+REAL(KIND=JPRB) :: Z_SFSWDIR5 (KLON,NSW), Z_SFSWDIF5 (KLON,NSW)
+
 
 INTEGER(KIND=JPIM) :: ITOPC(KLON), IBASC(KLON) 
 INTEGER(KIND=JPIM) :: ITOPC1(KLON), IBASC1(KLON)
@@ -1198,9 +1192,11 @@ IF ( LERADI2 ) THEN
    & Z_PEMIS5 , PEMTD5 , PMU0,&
    & PQ5,&
    & PTENT5 , PTRSO5 , ZTRSOD5, PTL5  , TSPHY,&
+   & Z_TRSODIR5, Z_TRSODIF5, Z_ALBD5 , Z_ALBP5,&
    & Z_PFRSO5 , Z_PFRTH5 , Z_PFRSOD5, Z_PFRTHD5,&
    & ZCEMTR5, ZCTRSO5, Z_PFRSOC5, Z_PFRTHC5,&
-   & ZSUDU5 , ZISUND5, ZDSRP5  &
+   & ZSUDU5 , ZISUND5, ZDSRP5,&
+   & Z_SFSWDIR5,Z_SFSWDIF5    &
    & )  
 
   DO JK=1,KLEV
@@ -1829,6 +1825,13 @@ Z_PFHPSN (:,:) = 0.0_JPRB
 Z_PFHPCL (:,:) = 0.0_JPRB
 Z_PFHPCN (:,:) = 0.0_JPRB
 ZCOVPTOT (:,:) = 0.0_JPRB
+
+Z_ALBD5  (:,:) = 0.0_JPRB
+Z_ALBP5  (:,:) = 0.0_JPRB
+Z_TRSODIR5(:,:)= 0.0_JPRB
+Z_TRSODIF5(:,:)= 0.0_JPRB
+Z_SFSWDIR5(:,:) = 0.0_JPRB
+Z_SFSWDIF5(:,:) = 0.0_JPRB
 
 ZTENU   (:,:) = 0.0_JPRB
 ZTENV   (:,:) = 0.0_JPRB

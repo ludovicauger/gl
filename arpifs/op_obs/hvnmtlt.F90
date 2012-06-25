@@ -11,7 +11,7 @@ SUBROUTINE HVNMTLT(KMXVAR,CDLV,KVARL,PLAYL)
 
 !**   INTERFACE
 !     ---------
-!     *CALL* *HVNMTLT(KMXVAR,CDLV,KVARL)*
+!     *CALL* *HVNMTLT(...)*
 !     WHERE KMXVAR  = Dimension
 !           CDLV    = Character codes of observation operators
 !           KVARL   = Corresponding NVAR variable numbers
@@ -24,10 +24,12 @@ SUBROUTINE HVNMTLT(KMXVAR,CDLV,KVARL,PLAYL)
 !**   EXTERNALS
 !     ---------
 
+!**   AUTHOR
+!     -------
+!     Erik Andersson  01/04/99 : Original
+
 !**   MODIFICATIONS
 !     -------------
-!     Erik Andersson  01/04/99 : Original
-!     P. Moll         99/10/15 : Put Apache and ACHMT in cy22 (for MF)
 !     S. Healy        04/10/27 : Introduce GPSRO information
 !     D. Tan/
 !     A. Benedetti    14-Mar-05: Introduce Aeolus and aerosol information

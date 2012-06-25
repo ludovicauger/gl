@@ -46,11 +46,22 @@
 !  ---------------------------------------------------------------
 !  AUTHORS:
 !  --------
-!  2006/06/01    Bent H. Sass 
-!  Release of recoded F90 scheme
+!  1999:         JoanCuxart
 
-!  2005/01/30    Bent H. Sass 
-!  Modest tuning of turbulence scheme for a revised STRACO scheme 
+!  MODIFICATIONS:
+!  --------------
+
+!  2001/09/24    WimDeRooy
+!  Geert Lenderink's modifications
+
+!  2002/03/11    GLenderink
+!  Reformulation in conserved quantitities
+
+!  2003/06/23    ColinJones
+!  Revert to version 6.1.0
+
+!  2003/06/02    ColinJones
+!  increased mixing in stable conditions
 
 !  2004/11/08    SanderTijm
 !  Less stable mixing, as per Newsletter 46 "Tuning CBR"
@@ -64,32 +75,11 @@
 !  2004/03/29    ColinJones
 !  Revised stable mixing
 
-!  2003/06/23    ColinJones
-!  Revert to version 6.1.0
+!  2005/01/30    Bent H. Sass 
+!  Modest tuning of turbulence scheme for a revised STRACO scheme 
 
-!  2003/06/02    ColinJones
-!  increased mixing in stable conditions
-
-!  2002/03/11    GLenderink
-!  Reformulation in conserved quantitities
-
-!  2001/09/24    WimDeRooy
-!  Geert Lenderink's modifications
-
-!  2000/11/13    KalleEerola
-!  Further removal of unnecessary printing
-
-!  2000/05/22    BentHSass
-!  Introduce a semi-implicit treatment of TKE dissipation.
-
-!  1999/11/15    LauraRontu
-!  Remove some printout 
-
-!  1999/09/20    JoanCuxart
-!  Corrections to surface moisture and momentum fluxes
-
-!  1999:         JoanCuxart 
-!  Original scheme  
+!  2006/06/01    Bent H. Sass
+!  Release of recoded F90 scheme
 
 !  ---------------------------------------------------------------------
 !  DESCRIPTION:

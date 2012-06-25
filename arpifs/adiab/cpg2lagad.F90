@@ -50,22 +50,12 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9
 
 !     Author.
 !     -------
-!        J.N. Thepaut  *ECMWF*
+!      J.N. Thepaut  *ECMWF*
+!      Original : 92-04-01
 
 !     Modifications.
 !     --------------
-!      Original : 92-04-01
-!      Modified 95-03-01 by M.Hamrud (F90 re-write)
-!      Modified 96-04-04 by L.Isaksen (Adapted for Message Passing)
-!      Modified 98-08-05 by K. YESSAD: cleanings according to the CPG2LAG ones.
-!      Modified 98-12-29 by C.Temperton (Adjoint of semi-Lagrangian)
-!      Modified 99-03-15 by C.Temperton (Bugfixes for LMESSP=.T.)
-!      Modified 99-06-23 by C.Temperton (L2TLFF option added)
-!      Modified 99-11-19 by C.Temperton (bugfix, NSLB2 -> KSLB2)
-!      Modified 00-03-06 by C.Temperton: Repairs following optimization
-!                                        of 3-D semi-Lagrangian adjoint.
-!      Modified 00-07-06 by G.Mozdzynski:take out ladinead for reproducibility
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Dec 2008): remove useless dummy arguments.
 !     ------------------------------------------------------------------
 

@@ -1,7 +1,5 @@
 !     #########################
       MODULE MODI_END_IO_SURF_FA_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
       SUBROUTINE END_IO_SURF_FA_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_END_IO_SURF_FA_n
 !
 !     #######################################################
       SUBROUTINE END_IO_SURF_FA_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *END_IO_SURF_FA_n* - routine to close IO files
@@ -52,6 +48,9 @@ END MODULE MODI_END_IO_SURF_FA_n
 !
 USE MODD_IO_SURF_FA, ONLY : NUNIT_TXT, NUNIT_FA, NFULL, CMASK, LOPEN
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -64,10 +63,10 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
 !
 !
 INTEGER :: IRET ! error code
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('END_IO_SURF_FA_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_END_IO_SURF_FA_N:END_IO_SURF_FA_N',0,ZHOOK_HANDLE)
 NFULL = 0
 !
 CMASK = '      '
@@ -76,7 +75,7 @@ IF (LOPEN) THEN
   CLOSE(NUNIT_TXT)
   CALL FAIRME(IRET,NUNIT_FA,'UNKNOWN')
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_END_IO_SURF_FA_N:END_IO_SURF_FA_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('END_IO_SURF_FA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE END_IO_SURF_FA_n

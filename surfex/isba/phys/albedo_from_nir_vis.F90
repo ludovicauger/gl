@@ -1,7 +1,5 @@
 !     #######################
       MODULE MODI_ALBEDO_FROM_NIR_VIS
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
 !
@@ -21,8 +19,6 @@ END MODULE MODI_ALBEDO_FROM_NIR_VIS
 !
 !     ###########################################################################
       SUBROUTINE ALBEDO_FROM_NIR_VIS(PSW_BANDS,PALBNIR,PALBVIS,PALBUV,PDIR_ALB,PSCA_ALB)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################################################################
 !
 !!****  *ALBEDO_FROM_NIR_VIS* - routine to initialize albedo for
@@ -61,6 +57,9 @@ END MODULE MODI_ALBEDO_FROM_NIR_VIS
 USE MODD_ISBA_PAR,   ONLY : XRED_EDGE, XUV_EDGE
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -78,10 +77,10 @@ REAL, DIMENSION(:,:), INTENT(OUT):: PSCA_ALB  ! diffuse albedo for each waveleng
 !
 INTEGER :: ISWB ! number of SW spectral bands
 INTEGER :: JSWB ! loop counter on number of SW spectral bands
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('ALBEDO_FROM_NIR_VIS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ALBEDO_FROM_NIR_VIS:ALBEDO_FROM_NIR_VIS',0,ZHOOK_HANDLE)
 ISWB = SIZE(PSW_BANDS)
 !
 PDIR_ALB(:,:) = XUNDEF
@@ -102,7 +101,7 @@ ELSE
 END IF
 !
 PSCA_ALB(:,:) = PDIR_ALB(:,:)
+IF (LHOOK) CALL DR_HOOK('MODI_ALBEDO_FROM_NIR_VIS:ALBEDO_FROM_NIR_VIS',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('ALBEDO_FROM_NIR_VIS',1,ZHOOK_HANDLE)
 END SUBROUTINE ALBEDO_FROM_NIR_VIS

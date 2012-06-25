@@ -104,20 +104,14 @@ SUBROUTINE RADHEATTL &
 
 !     AUTHOR.
 !     -------
-!     J.-F. MAHFOUF    E.C.M.W.F.    96/11/19
-
-!     adapted from
-
-!     J.-F. GELEYN     E.C.M.W.F.    82/06/03.
+!      J.-F. MAHFOUF    E.C.M.W.F.    96/11/19
+!      adapted from J.-F. GELEYN     E.C.M.W.F.    82/06/03.
 
 !     MODIFICATIONS.
 !     --------------
-!     J.-J. MORCRETTE  E.C.M.W.F.    90/01/17.      ADAPTATION TO I.F.S.
-!     J.-J. MORCRETTE  E.C.M.W.F. 95/04/18.    output surf.downward flux
-!     Ph. DANDIN Meteo-France        95/04          FMR WITH MF PHYSICS.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     JJMorcrette      20090408   bug-fix to solar zenith angle
-!     M. Janiskova     03-Mar-2009 changed regularization in upper levels
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      JJMorcrette      20090408   bug-fix to solar zenith angle
+!      M. Janiskova     03-Mar-2009 changed regularization in upper levels
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -169,13 +163,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOD(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTHD(KLON) 
 
 !-----------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
-
-!-----------------------------------------------------------------------
-
-!              ------------
 
 REAL(KIND=JPRB) :: ZDTDT(KLON), ZDTDIV(KLON) &
  & ,  ZFLB(KLON) , ZFLT(KLON) , ZFSO(KLON) , ZFTE(KLON)&

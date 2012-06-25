@@ -1,5 +1,7 @@
 SUBROUTINE INI3WRFP(CDFPFN,CDLEC,KUNIT,KBARP,KFPCT0)
 
+
+
 !**** *INI3WRFP*  - PREPARE TO OPEN A SET OF FILES ARPEGE/ALADIN FOR
 !                   POST-PROCESSING PURPOSE
 
@@ -51,6 +53,7 @@ SUBROUTINE INI3WRFP(CDFPFN,CDLEC,KUNIT,KBARP,KFPCT0)
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    R. El Khatib : 04-08-10 Use an explicit granularity factor
+!    P. Marguinaud: 27-05-10 One output file per NSTROUT proc (NDISTIO(1)==1)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -69,6 +72,7 @@ USE YOMFPOP  , ONLY : CFPFN    ,CFPCA    ,CFPFNBG  ,CFPCABG
 USE YOM4FPOS , ONLY : NFPOSPHY
 USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSPBG
 USE YOMFPF   , ONLY : NFPGLFI
+USE YOMMP    , ONLY : MYPROC, NDISTIO
 
 IMPLICIT NONE
 
@@ -85,6 +89,7 @@ INTEGER(KIND=JPIM) :: IULFP(JPOSDOM)
 
 INTEGER(KIND=JPIM) :: IINC, ILEN, JD, IREP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+CHARACTER(LEN=8) :: CLPROC
 
 #include "abor1.intfb.h"
 
@@ -173,7 +178,17 @@ ELSE
   KBARP = NDYNFPL+NFPOSPHY
 ENDIF
 
+IF ((NDISTIO(1) /= 0) .AND. (ABS(KFPCT0) <= 1)) THEN
+  WRITE(CLPROC, '("_",I5.5)') MYPROC
+  DO JD = 1, NFPDOM
+    CDFPFN(JD) = TRIM(CDFPFN(JD)) // CLPROC
+  ENDDO
+ENDIF
+
+
 !-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('INI3WRFP',1,ZHOOK_HANDLE)
 END SUBROUTINE INI3WRFP
+
+

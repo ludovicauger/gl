@@ -33,8 +33,8 @@ SUBROUTINE WRCPL
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Alias 14-oct-2009 ocean currents+gelato (J.F. Gueremy)
 !                            IPCC AR5 fields under LGELATO (E.Maisonnave)
-!        R. El Khatib 03-Jun-2010 Remove dead call to clim_export
 !        R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
+!        R. El Khatib : 03-Jun-2010 Remove dead call to clim_export
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

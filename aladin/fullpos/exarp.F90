@@ -46,18 +46,17 @@ SUBROUTINE EXARP(PREAL,CDPREF,KLEV,CDSUFF,KFLDS,KDIMG,KLENPACK,LDOPEN,LDCLOSE)
 
 !     Author.
 !     -------
-!         RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 99-01-15
 
 !     Modifications.
 !     --------------
-!        ORIGINAL : 99-01-15
-!    R. El Khatib : 00-08-18 derived type
-!    R. El Khatib : 01-03-16 IDATEF(10)=time of previous event
-!    R. El Khatib : 03-05-16 merge with cy26 => use Ln(Ps), no more Ps.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R.Zaaboul     12-Dec-2003 CY28 phasing call to SUPPDATE
-!    R. El Khatib : 05-02-22 Change interface to SUPPDATE
-!    G. Kerdraon: 10-09-02 IDTIME: read date from model if L_READ_MODEL_DATE=.TRUE
+!      R. El Khatib : 01-03-16 IDATEF(10)=time of previous event
+!      R. El Khatib : 03-05-16 merge with cy26 => use Ln(Ps), no more Ps.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R.Zaaboul     12-Dec-2003 CY28 phasing call to SUPPDATE
+!      R. El Khatib : 05-02-22 Change interface to SUPPDATE
+!      G. Kerdraon: 10-09-02 IDTIME: read date from model if L_READ_MODEL_DATE=.TRUE
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

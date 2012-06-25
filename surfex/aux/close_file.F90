@@ -1,7 +1,5 @@
 !     #########################
       MODULE MODI_CLOSE_FILE
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
       SUBROUTINE CLOSE_FILE(HPROGRAM,KUNIT)
@@ -16,8 +14,6 @@ END MODULE MODI_CLOSE_FILE
 !
 !     #######################################################
       SUBROUTINE CLOSE_FILE(HPROGRAM,KUNIT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *CLOSE_FILE* - generic routine to close a file
@@ -51,6 +47,9 @@ END MODULE MODI_CLOSE_FILE
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -58,14 +57,14 @@ IMPLICIT NONE
 !
 CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
 INTEGER,           INTENT(IN)  :: KUNIT    ! logical unit of file
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CLOSE_FILE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_CLOSE_FILE:CLOSE_FILE',0,ZHOOK_HANDLE)
 IF (HPROGRAM=='MESONH') THEN
   CALL CLOSE_FILE_MNH(HPROGRAM,KUNIT)
 ELSE IF (HPROGRAM=='OFFLIN') THEN
@@ -77,8 +76,8 @@ ELSE IF (HPROGRAM=='FA    ') THEN
 ELSE IF (HPROGRAM=='LFI   ') THEN
   CALL CLOSE_FILE_LFI(HPROGRAM,KUNIT)
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_CLOSE_FILE:CLOSE_FILE',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('CLOSE_FILE',1,ZHOOK_HANDLE)
 END SUBROUTINE CLOSE_FILE

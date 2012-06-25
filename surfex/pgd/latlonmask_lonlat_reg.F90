@@ -1,7 +1,5 @@
 !     ##################################
       SUBROUTINE LATLONMASK_LONLAT_REG(KGRID_PAR,PGRID_PAR,OLATLONMASK)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################################
 !
 !!**** *LATLONMASK* builds the latiude and longitude mask including the grid
@@ -45,6 +43,9 @@
 !
 USE MODE_GRIDTYPE_LONLAT_REG
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -68,12 +69,12 @@ INTEGER :: JLON
 !
 REAL, DIMENSION(720,360) :: ZLON_MASK! mask points longitudes
 REAL, DIMENSION(720,360) :: ZLAT_MASK! mask points latitudes
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('LATLONMASK_LONLAT_REG',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,ZLONMIN,ZLONMAX, &
-                             ZLATMIN,ZLATMAX            )
+                              ZLATMIN,ZLATMAX            ) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -101,13 +102,13 @@ ZLON_MASK(:,:)=ZLON_MASK(:,:)+NINT((ZLON0-ZLON_MASK(:,:))/360.)*360.
 DO JLAT=1,360
   DO JLON=1,720
     IF (      ZLON_MASK(JLON,JLAT) + 0.25 >= ZLONMIN &
-        .AND. ZLON_MASK(JLON,JLAT) - 0.25 <= ZLONMAX &
-        .AND. ZLAT_MASK(JLON,JLAT) + 0.25 >= ZLATMIN &
-        .AND. ZLAT_MASK(JLON,JLAT) - 0.25 <= ZLATMAX ) OLATLONMASK(JLON,JLAT) = .TRUE.
+         .AND. ZLON_MASK(JLON,JLAT) - 0.25 <= ZLONMAX &
+         .AND. ZLAT_MASK(JLON,JLAT) + 0.25 >= ZLATMIN &
+         .AND. ZLAT_MASK(JLON,JLAT) - 0.25 <= ZLATMAX ) OLATLONMASK(JLON,JLAT) = .TRUE. 
   END DO
 END DO
+IF (LHOOK) CALL DR_HOOK('LATLONMASK_LONLAT_REG',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('LATLONMASK_LONLAT_REG',1,ZHOOK_HANDLE)
 END SUBROUTINE LATLONMASK_LONLAT_REG

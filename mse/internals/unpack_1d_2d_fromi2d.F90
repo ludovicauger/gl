@@ -35,7 +35,7 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_PARAMETERS,   ONLY : NUNDEF
+USE MODD_SURF_PAR,   ONLY : NUNDEF
 !
 IMPLICIT NONE
 !

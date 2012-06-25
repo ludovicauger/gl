@@ -1,7 +1,5 @@
 !     ######spl
 MODULE MODI_CCETR
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ################
 !
 INTERFACE
@@ -39,8 +37,6 @@ END MODULE MODI_CCETR
 !     ######
 !
    SUBROUTINE CCETR(PXIA,PIA,PXMUS,PABC,PLAI)
-   USE PARKIND1, ONLY : JPRB
-   USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !!***	*CCETR* ***
 !!
@@ -81,6 +77,9 @@ USE MODD_CO2V_PAR, ONLY : XDIFRACF, XXGT, XXBOMEGA
 !*       0.     DECLARATIONS
 !               ------------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -101,6 +100,7 @@ REAL, DIMENSION(:), INTENT(OUT):: PXIA
 !*      0.2    declarations of local variables
 !
 REAL, DIMENSION(SIZE(PIA,1))   :: ZXFD,ZXSLAI,ZXIDF,ZXIDR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                              ZXFD   = fraction of diffusion
 !                              ZXSLAI = LAI of upper layer 
 !                              ZXIDF  = interception of diffusion
@@ -108,8 +108,7 @@ REAL, DIMENSION(SIZE(PIA,1))   :: ZXFD,ZXSLAI,ZXIDF,ZXIDR
 !
  !----------------------------------------------------------------------
   !
-   REAL(KIND=JPRB) :: ZHOOK_HANDLE
-   IF (LHOOK) CALL DR_HOOK('CCETR',0,ZHOOK_HANDLE)
+   IF (LHOOK) CALL DR_HOOK('MODI_CCETR:CCETR',0,ZHOOK_HANDLE)
    PXIA(:) = 0.
    !
    WHERE (PIA(:)>0.)
@@ -130,15 +129,15 @@ REAL, DIMENSION(SIZE(PIA,1))   :: ZXFD,ZXSLAI,ZXIDF,ZXIDR
    !
    ! direct interception
    !
-     ZXIDR(:)  = (1.0-ZXFD(:))*(1.0-EXP(                      & 
-                  -XXGT*ZXSLAI(:)*XXBOMEGA/PXMUS(:)))   
+     ZXIDR(:)  = (1.0-ZXFD(:))*(1.0-EXP(                       &
+                   -XXGT*ZXSLAI(:)*XXBOMEGA/PXMUS(:)))    
    !
    ! Adjusted radiation:
    !
      PXIA(:)   = PIA(:)*(1.0-ZXIDF(:)-ZXIDR(:)) 
    !
    END WHERE
+   IF (LHOOK) CALL DR_HOOK('MODI_CCETR:CCETR',1,ZHOOK_HANDLE)
  !
-IF (LHOOK) CALL DR_HOOK('CCETR',1,ZHOOK_HANDLE)
 END SUBROUTINE CCETR
  

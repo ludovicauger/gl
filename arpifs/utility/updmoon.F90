@@ -36,14 +36,13 @@ SUBROUTINE UPDMOON
 
 !     Author.
 !     -------
-!        Beatrice Fradon *SCEM/PREVI/CDMA*
+!      Beatrice Fradon *SCEM/PREVI/CDMA*
+!      Original : 1999-04-19
 
 !     Modifications.
 !     --------------
-!      Original : 1999-04-19
-!      Modified 1999-04-19 by J.M. Piriou: mise au format ARPEGE.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -52,12 +51,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMRIP   , ONLY : RTIMTR, RTMOLT, RIP0LU, RDECLU
 
 IMPLICIT NONE
-
-!     DECLARATION DES VARIABLES
-!     -------------------------
-
-!        Local arguments :
-!        -----------------
 
 !                 ZPHASE        reel      fraction eclairee de la Lune (0 a 1)
 !                 ZDISMOON      reel      distance Terre - Lune (km)
@@ -89,10 +82,13 @@ REAL(KIND=JPRB) :: Z2PI,ZDISSUN_MOY
 REAL(KIND=JPRB) :: ZT,ZTT,ZT0,ZL,ZG,ZV,ZU,ZW,ZS,ZM,ZF,ZD,ZN,ZPHI,ZINC,ZC(4),ZGST,ZTMOLT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('UPDMOON',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !     INITIALISATIONS
 !     ---------------
 
-IF (LHOOK) CALL DR_HOOK('UPDMOON',0,ZHOOK_HANDLE)
 ZECLMOON_MOY=4.25158E-3_JPRB  ! UTILISATION DE L'ALBEDO DE LANE ET IRVINE(1973)
 ZDISMOON_MOY=384402._JPRB
 Z2PI = 2.0_JPRB*RPI

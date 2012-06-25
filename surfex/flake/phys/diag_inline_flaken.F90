@@ -1,19 +1,17 @@
 !####################
 MODULE MODI_DIAG_INLINE_FLAKE_n
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !####################
 !
 INTERFACE
 !
        SUBROUTINE DIAG_INLINE_FLAKE_n (PTA, PTS, PQA, PPA, PPS, PRHOA, PZONA, PMERA,   &
-                                         PHT, PHW,                                     &
-                                         PCD, PCDN, PCH, PRI, PHU,                     &
-                                         PZ0, PZ0H,                                    &
-                                         PQSAT,                                        &
-                                         PSFTH, PSFTQ, PSFZON, PSFMER,                 &
-                                         PDIR_SW, PSCA_SW, PLW,                        &
-                                         PDIR_ALB, PSCA_ALB, PEMIS, PTRAD              )
+                                          PHT, PHW,                                     &
+                                          PCD, PCDN, PCH, PRI, PHU,                     &
+                                          PZ0, PZ0H,                                    &
+                                          PQSAT,                                        &
+                                          PSFTH, PSFTQ, PSFZON, PSFMER,                 &
+                                          PDIR_SW, PSCA_SW, PLW,                        &
+                                          PDIR_ALB, PSCA_ALB, PEMIS, PTRAD              ) 
 !
 REAL, DIMENSION(:), INTENT(IN) :: PTA    ! atmospheric temperature
 REAL, DIMENSION(:), INTENT(IN) :: PTS    ! surface temperature
@@ -55,15 +53,13 @@ END INTERFACE
 END MODULE MODI_DIAG_INLINE_FLAKE_n
 !     ###############################################################################
        SUBROUTINE DIAG_INLINE_FLAKE_n (PTA, PTS, PQA, PPA, PPS, PRHOA, PZONA, PMERA,   &
-                                         PHT, PHW,                                     &
-                                         PCD, PCDN, PCH, PRI, PHU,                     &
-                                         PZ0, PZ0H,                                    &
-                                         PQSAT,                                        &
-                                         PSFTH, PSFTQ, PSFZON, PSFMER,                 &
-                                         PDIR_SW, PSCA_SW, PLW,                        &
-                                         PDIR_ALB, PSCA_ALB, PEMIS, PTRAD              )
-       USE PARKIND1, ONLY : JPRB
-       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                          PHT, PHW,                                     &
+                                          PCD, PCDN, PCH, PRI, PHU,                     &
+                                          PZ0, PZ0H,                                    &
+                                          PQSAT,                                        &
+                                          PSFTH, PSFTQ, PSFZON, PSFMER,                 &
+                                          PDIR_SW, PSCA_SW, PLW,                        &
+                                          PDIR_ALB, PSCA_ALB, PEMIS, PTRAD              ) 
 !     ###############################################################################
 !
 !!****  *DIAG_INLINE_FLAKE_n * - computes diagnostics during FLAKE time-step
@@ -96,17 +92,20 @@ USE MODD_CSTS,         ONLY : XTT
 USE MODD_SURF_PAR,     ONLY : XUNDEF
 USE MODD_FLAKE_n,      ONLY : LSBL
 USE MODD_DIAG_FLAKE_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS,   &
-                                XT2M, XQ2M, XHU2M, XZON10M, XMER10M,  &
-                                XRN, XH, XLE, XGFLUX,                 & 
-                                XRI, XCD, XCH, XCE, XZ0, XZ0H,        &
-                                XQS, XSWD, XSWU, XLWD,                &
-                                XLWU, XSWBD, XSWBU, XFMU, XFMV
+                                 XT2M, XQ2M, XHU2M, XZON10M, XMER10M,  &
+                                 XRN, XH, XLE, XLEI, XGFLUX,            &
+                                 XRI, XCD, XCH, XCE, XZ0, XZ0H,        &
+                                 XQS, XSWD, XSWU, XLWD,                &
+                                 XLWU, XSWBD, XSWBU, XFMU, XFMV 
 !
 USE MODI_PARAM_CLS
 USE MODI_CLS_TQ
 USE MODI_CLS_WIND
 USE MODI_DIAG_SURF_BUDGET_WATER
 ! 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -146,32 +145,32 @@ REAL, DIMENSION(:), INTENT(IN) :: PEMIS     ! emissivity                        
 !*      0.2    declarations of local variables
 !
 REAL, DIMENSION(SIZE(PTA)) :: ZH
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_FLAKE_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_INLINE_FLAKE_N:DIAG_INLINE_FLAKE_N',0,ZHOOK_HANDLE)
 IF (.NOT. LSBL) THEN
   !        
   IF (N2M==1) THEN
     !
     CALL PARAM_CLS(PTA, PTS, PQA, PPA, PRHOA, PZONA, PMERA, PHT, PHW, &
-                   PSFTH, PSFTQ, PSFZON, PSFMER,                      & 
-                   XT2M, XQ2M, XHU2M, XZON10M, XMER10M                       )
+                    PSFTH, PSFTQ, PSFZON, PSFMER,                       &
+                    XT2M, XQ2M, XHU2M, XZON10M, XMER10M                       ) 
     !
     !* Richardson number
     !
     XRI = PRI
     !
   ELSE IF (N2M==2) THEN
-    ZH(:)=2.
+    ZH(:)=2.          
     CALL CLS_TQ(PTA, PQA, PPA, PPS, PHT,         &
-                PCD, PCH, PRI,                   &
-                PTS, PHU, PZ0H, ZH,              &
-                XT2M, XQ2M, XHU2M                )
-    ZH(:)=10.
+                 PCD, PCH, PRI,                   &
+                 PTS, PHU, PZ0H, ZH,              &
+                 XT2M, XQ2M, XHU2M                ) 
+    ZH(:)=10.                
     CALL CLS_WIND(PZONA, PMERA, PHW,             &
-                  PCD, PCDN, PRI, ZH,            &
-                  XZON10M, XMER10M               )
+                   PCD, PCDN, PRI, ZH,            &
+                   XZON10M, XMER10M               ) 
     XRI = PRI
   END IF
   !
@@ -191,12 +190,12 @@ ENDIF
 IF (LSURF_BUDGET) THEN
   !
   CALL  DIAG_SURF_BUDGET_WATER (XTT, PRHOA, PSFTH, PSFTQ,             &
-                                PDIR_SW, PSCA_SW, PLW,                &
-                                PDIR_ALB, PSCA_ALB, PEMIS, PTRAD,     &
-                                PSFZON, PSFMER,                       &
-                                XRN, XH, XLE, XGFLUX,                 &
-                                XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, &
-                                XFMU, XFMV )
+                                 PDIR_SW, PSCA_SW, PLW,                &
+                                 PDIR_ALB, PSCA_ALB, PEMIS, PTRAD,     &
+                                 PSFZON, PSFMER,                       &
+                                 XRN, XH, XLE, XLEI, XGFLUX,           &
+                                 XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, &
+                                 XFMU, XFMV ) 
   !
 END IF
 !
@@ -222,7 +221,7 @@ IF (LSURF_VARS) THEN
    XQS = PQSAT
   !
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_INLINE_FLAKE_N:DIAG_INLINE_FLAKE_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_FLAKE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_INLINE_FLAKE_n

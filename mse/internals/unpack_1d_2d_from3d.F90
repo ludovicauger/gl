@@ -35,7 +35,7 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_PARAMETERS,   ONLY : XUNDEF
+USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 IMPLICIT NONE
 !

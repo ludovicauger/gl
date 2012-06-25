@@ -1,7 +1,5 @@
 !     ##################
       MODULE MODI_AV_PGD
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################
 INTERFACE AV_PGD
 !
@@ -83,8 +81,6 @@ END MODULE MODI_AV_PGD
 !
 !     ################################################################
       SUBROUTINE AV_PGD_1D(PFIELD,PCOVER,PDATA,HSFTYPE,HATYPE,PDZ,KDECADE)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!**** *AV_PGD* average a secondary physiographic variable from the
@@ -138,8 +134,11 @@ END MODULE MODI_AV_PGD
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_DATA_COVER,     ONLY : XDATA_NATURE, XDATA_SEA, XDATA_WATER, XDATA_TOWN, &
-                                XDATA_BLD, XDATA_VEGTYPE
+                                 XDATA_BLD, XDATA_GARDEN, XDATA_VEGTYPE 
 USE MODD_DATA_COVER_PAR, ONLY : NVT_TREE, NVT_CONI, NVT_EVER, XCDREF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -167,17 +166,15 @@ REAL                            :: ZWEIGHT
 REAL, DIMENSION(SIZE(PCOVER,1)) :: ZCOVER_WEIGHT
 REAL                            :: ZDATA
 REAL, DIMENSION(SIZE(PCOVER,1)) :: ZSUM_COVER_WEIGHT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !*    1.1    field does not exist
 !            --------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('AV_PGD_1D',0,ZHOOK_HANDLE)
-IF (SIZE(PFIELD)==0)  THEN 
-  IF (LHOOK) CALL DR_HOOK('AV_PGD_1D',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:AV_PGD_1D',0,ZHOOK_HANDLE)
+IF (SIZE(PFIELD)==0 .AND. LHOOK) CALL DR_HOOK('MODI_AV_PGD:AV_PGD_1D',1,ZHOOK_HANDLE)
+IF (SIZE(PFIELD)==0) RETURN
 !
 !-------------------------------------------------------------------------------
 !
@@ -210,6 +207,9 @@ DO JCOVER=1,ICOVER
        CASE('NAT')
          ZWEIGHT=XDATA_NATURE(JCOVER)
 
+       CASE('GRD')
+         ZWEIGHT=XDATA_TOWN (JCOVER) * XDATA_GARDEN(JCOVER)
+
        CASE('TWN')
          ZWEIGHT=XDATA_TOWN  (JCOVER)
 
@@ -228,11 +228,18 @@ DO JCOVER=1,ICOVER
        CASE('TRE')
          PFIELD(:)=0.
          ZWEIGHT=XDATA_NATURE(JCOVER) * (  XDATA_VEGTYPE(JCOVER,NVT_TREE) &
-                                         + XDATA_VEGTYPE(JCOVER,NVT_EVER) &
-                                         + XDATA_VEGTYPE(JCOVER,NVT_CONI) )
+                                          + XDATA_VEGTYPE(JCOVER,NVT_EVER) &
+                                          + XDATA_VEGTYPE(JCOVER,NVT_CONI) ) 
+
+       CASE('GRT')
+         PFIELD(:)=0.
+         ZWEIGHT=XDATA_TOWN(JCOVER) * XDATA_GARDEN(JCOVER) &
+                        * (  XDATA_VEGTYPE(JCOVER,NVT_TREE) &
+                           + XDATA_VEGTYPE(JCOVER,NVT_EVER) &
+                           + XDATA_VEGTYPE(JCOVER,NVT_CONI) ) 
 
        CASE DEFAULT
-         CALL ABOR1_SFX('AV_PGD_1D: WEIGHTING FUNCTION NOT ALLOWED')
+         CALL ABOR1_SFX('AV_PGD_1D: WEIGHTING FUNCTION NOT ALLOWED '//HSFTYPE)
   END SELECT
 !
 !-------------------------------------------------------------------------------
@@ -341,19 +348,17 @@ END DO
     CALL ABOR1_SFX('AV_PGD_1D: (2) AVERAGING TYPE NOT ALLOWED')
 !
 END SELECT
+IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:AV_PGD_1D',1,ZHOOK_HANDLE)
 ! 
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('AV_PGD_1D',1,ZHOOK_HANDLE)
 END SUBROUTINE AV_PGD_1D
 !
 !
 !
 !     ################################################################
       SUBROUTINE AV_PATCH_PGD_1D(PFIELD,PCOVER,PDATA,HSFTYPE,HATYPE,PDZ,KDECADE)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!**** *AV_PATCH_PGD* average for each surface patch a secondary physiographic 
@@ -406,11 +411,14 @@ END SUBROUTINE AV_PGD_1D
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_DATA_COVER,     ONLY : XDATA_NATURE, XDATA_SEA, XDATA_WATER, XDATA_TOWN, &
-                                XDATA_BLD, XDATA_VEGTYPE, XDATA_VEG, XDATA_LAI
+                                 XDATA_BLD, XDATA_GARDEN, XDATA_VEGTYPE, XDATA_VEG, XDATA_LAI 
 USE MODD_DATA_COVER_PAR, ONLY : NVT_TREE, NVT_CONI, NVT_EVER, NVEGTYPE, XCDREF
 !
 USE MODI_VEGTYPE_TO_PATCH 
 !
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -438,6 +446,7 @@ INTEGER :: JCOVER  ! loop on cover classes
 INTEGER :: JVEGTYPE! loop on vegtype
 INTEGER :: IPATCH  ! number of patches
 INTEGER :: JPATCH  ! PATCH index
+INTEGER :: JJ, JI
 !
 
 !
@@ -450,20 +459,20 @@ REAL, DIMENSION(NVEGTYPE)                        :: ZDATA
 !
 REAL, DIMENSION(SIZE(PCOVER,1),SIZE(PFIELD,2))   :: ZWORK
 REAL, DIMENSION(SIZE(PCOVER,1),SIZE(PFIELD,2))   :: ZDZ
-
+!
+INTEGER, DIMENSION(SIZE(PCOVER,1),SIZE(PFIELD,2))  :: NMASK
+INTEGER, DIMENSION(SIZE(PFIELD,2)) :: JCOUNT
 INTEGER ::  PATCH_LIST(NVEGTYPE)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------------
 !
 !*    1.1    field does not exist
 !            --------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('AV_PATCH_PGD_1D',0,ZHOOK_HANDLE)
-IF (SIZE(PFIELD)==0)  THEN 
-  IF (LHOOK) CALL DR_HOOK('AV_PATCH_PGD_1D',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:AV_PATCH_PGD_1D',0,ZHOOK_HANDLE)
+IF (SIZE(PFIELD)==0 .AND. LHOOK) CALL DR_HOOK('MODI_AV_PGD:AV_PATCH_PGD_1D',1,ZHOOK_HANDLE)
+IF (SIZE(PFIELD)==0) RETURN
 !
 !-------------------------------------------------------------------------------
 !
@@ -477,7 +486,7 @@ IPATCH=SIZE(PFIELD,2)
 !
 IF (PRESENT(PDZ)) THEN
   DO JPATCH=1,IPATCH
-    ZDZ(:,JPATCH)=PDZ(:)
+      ZDZ(:,JPATCH)=PDZ(:)
   END DO
 ELSE
   ZDZ(:,:)=XCDREF
@@ -504,19 +513,36 @@ SELECT CASE (HSFTYPE)
      DO JVEGTYPE=1,NVEGTYPE
        ZWEIGHT(:,JVEGTYPE)=XDATA_NATURE(:)*XDATA_VEGTYPE(:,JVEGTYPE)
      END DO
-      
+
+   CASE('GRD')
+     DO JVEGTYPE=1,NVEGTYPE
+       ZWEIGHT(:,JVEGTYPE)=XDATA_TOWN(:)*XDATA_GARDEN(:)*XDATA_VEGTYPE(:,JVEGTYPE)
+     END DO
+
    CASE('VEG')
-     DO JVEGTYPE=1,NVEGTYPE  
+     DO JVEGTYPE=1,NVEGTYPE
        ZWEIGHT(:,JVEGTYPE)=XDATA_NATURE(:)*XDATA_VEGTYPE(:,JVEGTYPE)*&
-                         XDATA_VEG(:,KDECADE,JVEGTYPE)
+                          XDATA_VEG(:,KDECADE,JVEGTYPE) 
      END DO
-     
+
+   CASE('GRV')
+     DO JVEGTYPE=1,NVEGTYPE  
+       ZWEIGHT(:,JVEGTYPE)=XDATA_TOWN(:)*XDATA_GARDEN(:)*XDATA_VEGTYPE(:,JVEGTYPE)* &
+                            XDATA_VEG(:,KDECADE,JVEGTYPE) 
+     END DO
+
    CASE('LAI')
-     DO JVEGTYPE=1,NVEGTYPE  
+     DO JVEGTYPE=1,NVEGTYPE
        ZWEIGHT(:,JVEGTYPE)=XDATA_NATURE(:)*XDATA_VEGTYPE(:,JVEGTYPE)*&
-                         XDATA_LAI(:,KDECADE,JVEGTYPE)
+                          XDATA_LAI(:,KDECADE,JVEGTYPE) 
      END DO
      
+   CASE('GRL')
+     DO JVEGTYPE=1,NVEGTYPE  
+       ZWEIGHT(:,JVEGTYPE)=XDATA_TOWN(:)*XDATA_GARDEN(:)*XDATA_VEGTYPE(:,JVEGTYPE)* &
+                            XDATA_LAI(:,KDECADE,JVEGTYPE) 
+     END DO
+
     CASE('TRE')
       ZWEIGHT(:,:)=0.
       WHERE (XDATA_VEGTYPE(:,NVT_TREE)>0.)
@@ -528,7 +554,19 @@ SELECT CASE (HSFTYPE)
       WHERE (XDATA_VEGTYPE(:,NVT_EVER)>0.)
         ZWEIGHT(:,NVT_EVER)=XDATA_NATURE(:) * XDATA_VEGTYPE(:,NVT_EVER)
       ENDWHERE
-    
+
+    CASE('GRT')
+      ZWEIGHT(:,:)=0.
+      WHERE (XDATA_VEGTYPE(:,NVT_TREE)>0.)
+        ZWEIGHT(:,NVT_TREE)=XDATA_TOWN(:)*XDATA_GARDEN(:) * XDATA_VEGTYPE(:,NVT_TREE)
+      ENDWHERE
+      WHERE (XDATA_VEGTYPE(:,NVT_CONI)>0.)
+        ZWEIGHT(:,NVT_CONI)=XDATA_TOWN(:)*XDATA_GARDEN(:) * XDATA_VEGTYPE(:,NVT_CONI)
+      ENDWHERE
+      WHERE (XDATA_VEGTYPE(:,NVT_EVER)>0.)
+        ZWEIGHT(:,NVT_EVER)=XDATA_TOWN(:)*XDATA_GARDEN(:) * XDATA_VEGTYPE(:,NVT_EVER)
+      ENDWHERE
+
     CASE DEFAULT
        CALL ABOR1_SFX('AV_PATCH_PGD_1D: WEIGHTING FUNCTION FOR VEGTYPE NOT ALLOWED')
 END SELECT
@@ -543,19 +581,6 @@ DO JCOVER=1,ICOVER
 !*    3.1    Work arrays given for each patch
 !            -----------
 ! 
-  ZCOVER_WEIGHT_PATCH(:,:)=0.
-  DO JVEGTYPE=1,NVEGTYPE
-
-     ZCOVER_WEIGHT(:,JVEGTYPE) =  PCOVER(:,JCOVER) * ZWEIGHT(JCOVER,JVEGTYPE)  
-
-     JPATCH= PATCH_LIST(JVEGTYPE)
-    
-     ZCOVER_WEIGHT_PATCH(:,JPATCH) =  ZCOVER_WEIGHT_PATCH(:,JPATCH)+   &
-                                      PCOVER(:,JCOVER) * ZWEIGHT(JCOVER,JVEGTYPE)
-
-  END DO 
-
-  ZSUM_COVER_WEIGHT_PATCH(:,:) = ZSUM_COVER_WEIGHT_PATCH(:,:) + ZCOVER_WEIGHT_PATCH(:,:)
 
   ZDATA(:) = PDATA(JCOVER,:)
 
@@ -574,8 +599,11 @@ DO JCOVER=1,ICOVER
 !
       DO JVEGTYPE=1,NVEGTYPE
         JPATCH= PATCH_LIST(JVEGTYPE)
-        ZWORK(:,JPATCH) =  ZWORK(:,JPATCH) + ZDATA(JVEGTYPE)          &
-                               * ZCOVER_WEIGHT(:,JVEGTYPE)
+        DO JJ=1,SIZE(PCOVER,1) 
+          ZCOVER_WEIGHT(JJ,JVEGTYPE) =  PCOVER(JJ,JCOVER) * ZWEIGHT(JCOVER,JVEGTYPE)      
+          ZSUM_COVER_WEIGHT_PATCH(JJ,JPATCH) = ZSUM_COVER_WEIGHT_PATCH(JJ,JPATCH) + ZCOVER_WEIGHT(JJ,JVEGTYPE)
+          ZWORK(JJ,JPATCH) =  ZWORK(JJ,JPATCH) + ZDATA(JVEGTYPE)  * ZCOVER_WEIGHT(JJ,JVEGTYPE)
+        ENDDO
       END DO
 !
 !-------------------------------------------------------------------------------
@@ -587,8 +615,11 @@ DO JCOVER=1,ICOVER
 !
      DO JVEGTYPE=1,NVEGTYPE 
        JPATCH=PATCH_LIST(JVEGTYPE)
-       ZWORK(:,JPATCH)= ZWORK(:,JPATCH) + 1./ ZDATA(JVEGTYPE)     &
-                             * ZCOVER_WEIGHT(:,JVEGTYPE)
+       DO JJ=1,SIZE(PCOVER,1) 
+         ZCOVER_WEIGHT(JJ,JVEGTYPE) =  PCOVER(JJ,JCOVER) * ZWEIGHT(JCOVER,JVEGTYPE)      
+         ZSUM_COVER_WEIGHT_PATCH(JJ,JPATCH) =  ZSUM_COVER_WEIGHT_PATCH(JJ,JPATCH)+ ZCOVER_WEIGHT(JJ,JVEGTYPE)
+         ZWORK(JJ,JPATCH)= ZWORK(JJ,JPATCH) + 1./ ZDATA(JVEGTYPE) * ZCOVER_WEIGHT(JJ,JVEGTYPE)
+       ENDDO
      END DO    
 !
 !-------------------------------------------------------------------------------!
@@ -600,9 +631,13 @@ DO JCOVER=1,ICOVER
     CASE('CDN')
 !
       DO JVEGTYPE=1,NVEGTYPE
-        JPATCH=PATCH_LIST(JVEGTYPE)
-        ZWORK(:,JPATCH)= ZWORK(:,JPATCH) + 1./(LOG(ZDZ(:,JPATCH)/ ZDATA(JVEGTYPE)))**2    &
-                            * ZCOVER_WEIGHT(:,JVEGTYPE)
+        JPATCH=PATCH_LIST(JVEGTYPE) 
+        DO JJ=1,SIZE(PCOVER,1) 
+          ZCOVER_WEIGHT(JJ,JVEGTYPE) =  PCOVER(JJ,JCOVER) * ZWEIGHT(JCOVER,JVEGTYPE)      
+          ZSUM_COVER_WEIGHT_PATCH(JJ,JPATCH) =  ZSUM_COVER_WEIGHT_PATCH(JJ,JPATCH)+ ZCOVER_WEIGHT(JJ,JVEGTYPE)
+          ZWORK(JJ,JPATCH)= ZWORK(JJ,JPATCH) + 1./(LOG(ZDZ(JJ,JPATCH)/ ZDATA(JVEGTYPE)))**2    &
+                             * ZCOVER_WEIGHT(JJ,JVEGTYPE) 
+        ENDDO
       END DO   
 !
 !-------------------------------------------------------------------------------
@@ -618,6 +653,17 @@ END DO
 !*    4.     End of Averaging
 !            ----------------
 !
+NMASK(:,:)=0
+JCOUNT(:)=0
+DO JPATCH=1,IPATCH
+  DO JJ=1,SIZE(PCOVER,1)
+    IF ( ZSUM_COVER_WEIGHT_PATCH(JJ,JPATCH) >0.) THEN
+      JCOUNT(JPATCH)=JCOUNT(JPATCH)+1
+      NMASK(JCOUNT(JPATCH),JPATCH)=JJ
+    ENDIF
+  ENDDO
+ENDDO
+!
 !*    4.1    Selection of averaging type
 !            ---------------------------
 !
@@ -629,10 +675,14 @@ SELECT CASE (HATYPE)
 !            --------------------
 !
   CASE ('ARI')
-!
-    WHERE ( ZSUM_COVER_WEIGHT_PATCH(:,:) >0. )
-      PFIELD(:,:) =  ZWORK(:,:) / ZSUM_COVER_WEIGHT_PATCH(:,:)
-    END WHERE
+!   
+    DO JPATCH=1,IPATCH
+!cdir nodep
+      DO JJ=1,JCOUNT(JPATCH)
+          JI = NMASK(JJ,JPATCH)
+          PFIELD(JI,JPATCH) =  ZWORK(JI,JPATCH) / ZSUM_COVER_WEIGHT_PATCH(JI,JPATCH)
+      ENDDO
+    ENDDO
 !
 !-------------------------------------------------------------------------------
 !
@@ -641,9 +691,13 @@ SELECT CASE (HATYPE)
 !
   CASE('INV' )
 !
-    WHERE ( ZSUM_COVER_WEIGHT_PATCH(:,:) >0. )
-      PFIELD(:,:) = ZSUM_COVER_WEIGHT_PATCH(:,:) / ZWORK(:,:)
-    END WHERE
+    DO JPATCH=1,IPATCH
+!cdir nodep
+      DO JJ=1,JCOUNT(JPATCH)
+        JI = NMASK(JJ,JPATCH)
+        PFIELD(JI,JPATCH) = ZSUM_COVER_WEIGHT_PATCH(JI,JPATCH) / ZWORK(JI,JPATCH)
+      ENDDO
+    ENDDO
 !-------------------------------------------------------------------------------!
 !
 !*    4.4    Roughness length averaging
@@ -652,9 +706,13 @@ SELECT CASE (HATYPE)
 !
   CASE('CDN')
 !
-    WHERE ( ZSUM_COVER_WEIGHT_PATCH(:,:) >0. )
-      PFIELD(:,:) = ZDZ(:,:) * EXP( - SQRT(ZSUM_COVER_WEIGHT_PATCH(:,:)/ZWORK(:,:)) )
-    END WHERE
+    DO JPATCH=1,IPATCH
+!cdir nodep
+      DO JJ=1,JCOUNT(JPATCH)
+        JI=NMASK(JJ,JPATCH)
+        PFIELD(JI,JPATCH) = ZDZ(JI,JPATCH) * EXP( - SQRT(ZSUM_COVER_WEIGHT_PATCH(JI,JPATCH)/ZWORK(JI,JPATCH)) )
+      ENDDO
+    ENDDO
 !
 !-------------------------------------------------------------------------------
 !
@@ -662,15 +720,13 @@ SELECT CASE (HATYPE)
     CALL ABOR1_SFX('AV_PATCH_PGD_1D: (2) AVERAGING TYPE NOT ALLOWED')
 !
 END SELECT
+IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:AV_PATCH_PGD_1D',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
-!
-IF (LHOOK) CALL DR_HOOK('AV_PATCH_PGD_1D',1,ZHOOK_HANDLE)
+!   
 END SUBROUTINE AV_PATCH_PGD_1D
 !
 !     ################################################################
       SUBROUTINE AV_PGD(PFIELD,PCOVER,PDATA,HSFTYPE,HATYPE,PDZ,KDECADE)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!**** *AV_PGD* average a secondary physiographic variable from the
@@ -724,8 +780,11 @@ END SUBROUTINE AV_PATCH_PGD_1D
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_DATA_COVER,     ONLY : XDATA_NATURE, XDATA_SEA, XDATA_WATER, XDATA_TOWN, &
-                                XDATA_BLD, XDATA_VEGTYPE
+                                 XDATA_BLD, XDATA_GARDEN, XDATA_VEGTYPE 
 USE MODD_DATA_COVER_PAR, ONLY : NVT_TREE, NVT_CONI, NVT_EVER, XCDREF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -753,17 +812,15 @@ REAL                                           :: ZWEIGHT
 REAL, DIMENSION(SIZE(PCOVER,1),SIZE(PCOVER,2)) :: ZCOVER_WEIGHT
 REAL                                           :: ZDATA
 REAL, DIMENSION(SIZE(PCOVER,1),SIZE(PCOVER,2)) :: ZSUM_COVER_WEIGHT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !*    1.1    field does not exist
 !            --------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('AV_PGD',0,ZHOOK_HANDLE)
-IF (SIZE(PFIELD)==0)  THEN 
-  IF (LHOOK) CALL DR_HOOK('AV_PGD',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:AV_PGD',0,ZHOOK_HANDLE)
+IF (SIZE(PFIELD)==0 .AND. LHOOK) CALL DR_HOOK('MODI_AV_PGD:AV_PGD',1,ZHOOK_HANDLE)
+IF (SIZE(PFIELD)==0) RETURN
 !
 !-------------------------------------------------------------------------------
 !
@@ -796,6 +853,9 @@ DO JCOVER=1,ICOVER
        CASE('NAT')
          ZWEIGHT=XDATA_NATURE(JCOVER)
 
+       CASE('GRD')
+         ZWEIGHT=XDATA_TOWN (JCOVER) * XDATA_GARDEN(JCOVER)
+
        CASE('TWN')
          ZWEIGHT=XDATA_TOWN  (JCOVER)
 
@@ -814,8 +874,15 @@ DO JCOVER=1,ICOVER
        CASE('TRE')
          PFIELD(:,:)=0.
          ZWEIGHT=XDATA_NATURE(JCOVER) * (  XDATA_VEGTYPE(JCOVER,NVT_TREE) &
-                                         + XDATA_VEGTYPE(JCOVER,NVT_EVER) &
-                                         + XDATA_VEGTYPE(JCOVER,NVT_CONI) )
+                                          + XDATA_VEGTYPE(JCOVER,NVT_EVER) &
+                                          + XDATA_VEGTYPE(JCOVER,NVT_CONI) ) 
+
+       CASE('GRT')
+         PFIELD(:,:)=0.
+         ZWEIGHT=XDATA_TOWN (JCOVER) * XDATA_GARDEN(JCOVER)  &
+                         * (  XDATA_VEGTYPE(JCOVER,NVT_TREE)  &
+                            + XDATA_VEGTYPE(JCOVER,NVT_EVER)  &
+                            + XDATA_VEGTYPE(JCOVER,NVT_CONI) ) 
 
        CASE DEFAULT
          CALL ABOR1_SFX('AV_PGD: WEIGHTING FUNCTION NOT ALLOWED')
@@ -927,19 +994,17 @@ END DO
     CALL ABOR1_SFX('AV_PGD: (2) AVERAGING TYPE NOT ALLOWED')
 !
 END SELECT
+IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:AV_PGD',1,ZHOOK_HANDLE)
 ! 
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('AV_PGD',1,ZHOOK_HANDLE)
 END SUBROUTINE AV_PGD
 !
 !
 !
 !     ################################################################
       SUBROUTINE AV_PATCH_PGD(PFIELD,PCOVER,PDATA,HSFTYPE,HATYPE,PDZ,KDECADE)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!**** *AV_PATCH_PGD* average for each surface patch a secondary physiographic 
@@ -992,11 +1057,14 @@ END SUBROUTINE AV_PGD
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_DATA_COVER,     ONLY : XDATA_NATURE, XDATA_SEA, XDATA_WATER, XDATA_TOWN, &
-                                XDATA_BLD, XDATA_VEGTYPE, XDATA_VEG, XDATA_LAI
+                                 XDATA_BLD, XDATA_GARDEN, XDATA_VEGTYPE, XDATA_VEG, XDATA_LAI 
 USE MODD_DATA_COVER_PAR, ONLY : NVT_TREE, NVT_CONI, NVT_EVER, NVEGTYPE, XCDREF
 !
 USE MODI_VEGTYPE_TO_PATCH 
 !
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -1036,17 +1104,15 @@ REAL, DIMENSION(NVEGTYPE)                                    :: ZDATA
 !
 REAL, DIMENSION(SIZE(PCOVER,1),SIZE(PCOVER,2),SIZE(PFIELD,3)):: ZWORK
 REAL, DIMENSION(SIZE(PCOVER,1),SIZE(PCOVER,2),SIZE(PFIELD,3)):: ZDZ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !*    1.1    field does not exist
 !            --------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('AV_PATCH_PGD',0,ZHOOK_HANDLE)
-IF (SIZE(PFIELD)==0)  THEN 
-  IF (LHOOK) CALL DR_HOOK('AV_PATCH_PGD',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:AV_PATCH_PGD',0,ZHOOK_HANDLE)
+IF (SIZE(PFIELD)==0 .AND. LHOOK) CALL DR_HOOK('MODI_AV_PGD:AV_PATCH_PGD',1,ZHOOK_HANDLE)
+IF (SIZE(PFIELD)==0) RETURN
 !
 !-------------------------------------------------------------------------------
 !
@@ -1084,19 +1150,36 @@ DO JCOVER=1,ICOVER
        DO JVEGTYPE=1,NVEGTYPE
          ZWEIGHT(JVEGTYPE)=XDATA_NATURE(JCOVER)*XDATA_VEGTYPE(JCOVER,JVEGTYPE)
        END DO
-        
+
+     CASE('GRD')
+       DO JVEGTYPE=1,NVEGTYPE
+         ZWEIGHT(JVEGTYPE)=XDATA_TOWN(JCOVER)*XDATA_GARDEN(JCOVER)*XDATA_VEGTYPE(JCOVER,JVEGTYPE)
+       END DO
+
      CASE('VEG')
        DO JVEGTYPE=1,NVEGTYPE  
          ZWEIGHT(JVEGTYPE)=XDATA_NATURE(JCOVER)*XDATA_VEGTYPE(JCOVER,JVEGTYPE)*&
-                           XDATA_VEG(JCOVER,KDECADE,JVEGTYPE)
+                            XDATA_VEG(JCOVER,KDECADE,JVEGTYPE) 
        END DO
-       
+
+     CASE('GRV')
+       DO JVEGTYPE=1,NVEGTYPE  
+         ZWEIGHT(JVEGTYPE)=XDATA_TOWN(JCOVER)*XDATA_GARDEN(JCOVER)*XDATA_VEGTYPE(JCOVER,JVEGTYPE)*&
+                            XDATA_VEG(JCOVER,KDECADE,JVEGTYPE) 
+       END DO
+
      CASE('LAI')
        DO JVEGTYPE=1,NVEGTYPE  
          ZWEIGHT(JVEGTYPE)=XDATA_NATURE(JCOVER)*XDATA_VEGTYPE(JCOVER,JVEGTYPE)*&
-                           XDATA_LAI(JCOVER,KDECADE,JVEGTYPE)
+                            XDATA_LAI(JCOVER,KDECADE,JVEGTYPE) 
        END DO
-       
+
+     CASE('GRL')
+       DO JVEGTYPE=1,NVEGTYPE  
+         ZWEIGHT(JVEGTYPE)=XDATA_TOWN(JCOVER)*XDATA_GARDEN(JCOVER)*XDATA_VEGTYPE(JCOVER,JVEGTYPE)*&
+                            XDATA_LAI(JCOVER,KDECADE,JVEGTYPE) 
+       END DO
+
       CASE('TRE')
         ZWEIGHT(:)=0.
         IF (XDATA_VEGTYPE(JCOVER,NVT_TREE)>0.) THEN
@@ -1108,7 +1191,19 @@ DO JCOVER=1,ICOVER
         IF (XDATA_VEGTYPE(JCOVER,NVT_EVER)>0.) THEN
           ZWEIGHT(NVT_EVER)=XDATA_NATURE(JCOVER) * XDATA_VEGTYPE(JCOVER,NVT_EVER)
         END IF
-      
+
+      CASE('GRT')
+        ZWEIGHT(:)=0.
+        IF (XDATA_VEGTYPE(JCOVER,NVT_TREE)>0.) THEN
+          ZWEIGHT(NVT_TREE)=XDATA_TOWN(JCOVER)*XDATA_GARDEN(JCOVER) * XDATA_VEGTYPE(JCOVER,NVT_TREE)
+        END IF
+        IF (XDATA_VEGTYPE(JCOVER,NVT_CONI)>0.) THEN
+          ZWEIGHT(NVT_CONI)=XDATA_TOWN(JCOVER)*XDATA_GARDEN(JCOVER) * XDATA_VEGTYPE(JCOVER,NVT_CONI)
+        END IF
+        IF (XDATA_VEGTYPE(JCOVER,NVT_EVER)>0.) THEN
+          ZWEIGHT(NVT_EVER)=XDATA_TOWN(JCOVER)*XDATA_GARDEN(JCOVER) * XDATA_VEGTYPE(JCOVER,NVT_EVER)
+        END IF
+
       CASE DEFAULT
          CALL ABOR1_SFX('AV_PATCH_PGD: WEIGHTING FUNCTION FOR VEGTYPE NOT ALLOWED')
   END SELECT
@@ -1126,12 +1221,12 @@ DO JCOVER=1,ICOVER
  
   DO JVEGTYPE=1,NVEGTYPE
      ZCOVER_WEIGHT(:,:,JVEGTYPE) =  ZCOVER_WEIGHT(:,:,JVEGTYPE) +&
-                                    PCOVER(:,:,JCOVER) * ZWEIGHT(JVEGTYPE)  
+                                     PCOVER(:,:,JCOVER) * ZWEIGHT(JVEGTYPE)   
 
      JPATCH= VEGTYPE_TO_PATCH (JVEGTYPE, IPATCH)
     
      ZCOVER_WEIGHT_PATCH(:,:,JPATCH) =  ZCOVER_WEIGHT_PATCH(:,:,JPATCH)+   &
-                                        PCOVER(:,:,JCOVER) * ZWEIGHT(JVEGTYPE)
+                                         PCOVER(:,:,JCOVER) * ZWEIGHT(JVEGTYPE) 
   END DO 
 
 !
@@ -1156,7 +1251,7 @@ DO JCOVER=1,ICOVER
       DO JVEGTYPE=1,NVEGTYPE
         JPATCH= VEGTYPE_TO_PATCH (JVEGTYPE,IPATCH)
         ZWORK(:,:,JPATCH) =  ZWORK(:,:,JPATCH) + ZDATA(JVEGTYPE)          &
-                                 * ZCOVER_WEIGHT(:,:,JVEGTYPE)
+                                  * ZCOVER_WEIGHT(:,:,JVEGTYPE) 
       END DO
 !
 !-------------------------------------------------------------------------------
@@ -1169,7 +1264,7 @@ DO JCOVER=1,ICOVER
      DO JVEGTYPE=1,NVEGTYPE 
        JPATCH=VEGTYPE_TO_PATCH (JVEGTYPE,IPATCH)
        ZWORK(:,:,JPATCH)= ZWORK(:,:,JPATCH) + 1./ ZDATA(JVEGTYPE)     &
-                               * ZCOVER_WEIGHT(:,:,JVEGTYPE)
+                                * ZCOVER_WEIGHT(:,:,JVEGTYPE) 
      END DO    
 !
 !-------------------------------------------------------------------------------!
@@ -1183,7 +1278,7 @@ DO JCOVER=1,ICOVER
       DO JVEGTYPE=1,NVEGTYPE
         JPATCH=VEGTYPE_TO_PATCH (JVEGTYPE,IPATCH)
         ZWORK(:,:,JPATCH)= ZWORK(:,:,JPATCH) + 1./(LOG(ZDZ(:,:,JPATCH)/ ZDATA(JVEGTYPE)))**2    &
-                              * ZCOVER_WEIGHT(:,:,JVEGTYPE)
+                               * ZCOVER_WEIGHT(:,:,JVEGTYPE) 
       END DO   
 !
 !-------------------------------------------------------------------------------
@@ -1243,15 +1338,13 @@ SELECT CASE (HATYPE)
     CALL ABOR1_SFX('AV_PATCH_PGD: (2) AVERAGING TYPE NOT ALLOWED')
 !
 END SELECT
+IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:AV_PATCH_PGD',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('AV_PATCH_PGD',1,ZHOOK_HANDLE)
 END SUBROUTINE AV_PATCH_PGD
 !
 !     ################################################################
       SUBROUTINE MAJOR_PATCH_PGD_1D(TFIELD,PCOVER,TDATA,HSFTYPE,HATYPE,KDECADE)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!**** *MAJOR_PATCH_PGD* find the dominant date for each vegetation type
@@ -1289,11 +1382,14 @@ END SUBROUTINE AV_PATCH_PGD
 USE MODD_TYPE_DATE_SURF
 USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
 USE MODD_DATA_COVER,     ONLY : XDATA_NATURE, XDATA_SEA, XDATA_WATER, XDATA_TOWN, &
-                                XDATA_BLD, XDATA_VEGTYPE, XDATA_VEG, XDATA_LAI
+                                 XDATA_BLD, XDATA_VEGTYPE, XDATA_VEG, XDATA_LAI 
 USE MODD_DATA_COVER_PAR, ONLY : NVT_TREE, NVT_CONI, NVT_EVER, NVEGTYPE, XCDREF
 !
 USE MODI_VEGTYPE_TO_PATCH 
 !
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -1321,17 +1417,15 @@ INTEGER, DIMENSION(SIZE(PCOVER,2),NVEGTYPE)      :: IDATA_DOY
 INTEGER, DIMENSION(SIZE(PCOVER,1),NVEGTYPE)      :: IDOY
 INTEGER, DIMENSION(365)                          :: ICOUNT
 INTEGER                                          :: JP, IMONTH, IDAY
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !*    1.1    field does not exist
 !            --------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('MAJOR_PATCH_PGD_1D',0,ZHOOK_HANDLE)
-IF (SIZE(TFIELD)==0)  THEN 
-  IF (LHOOK) CALL DR_HOOK('MAJOR_PATCH_PGD_1D',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:MAJOR_PATCH_PGD_1D',0,ZHOOK_HANDLE)
+IF (SIZE(TFIELD)==0 .AND. LHOOK) CALL DR_HOOK('MODI_AV_PGD:MAJOR_PATCH_PGD_1D',1,ZHOOK_HANDLE)
+IF (SIZE(TFIELD)==0) RETURN
 !
 !-------------------------------------------------------------------------------
 !
@@ -1370,10 +1464,10 @@ DO JP = 1, SIZE(PCOVER,1)
    END DO
 
 END DO
+IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:MAJOR_PATCH_PGD_1D',1,ZHOOK_HANDLE)
 
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MAJOR_PATCH_PGD_1D',1,ZHOOK_HANDLE)
 CONTAINS
 
 SUBROUTINE DATE2DOY(TPDATA, KDOY)
@@ -1382,9 +1476,9 @@ INTEGER, DIMENSION(SIZE(PCOVER,2),NVEGTYPE) :: KDOY
 INTEGER, DIMENSION(SIZE(PCOVER,2),NVEGTYPE) :: IMONTH, IDAY
 INTEGER, PARAMETER, DIMENSION(12)     :: TAB=(/1,32,60,91,121,152,182,213,244,274,305,335/)
 INTEGER :: JCOVER
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('MAJOR_PATCH_PGD_1D:DATE2DOY',0,ZHOOK_HANDLE)
+
+IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:DATE2DOY',0,ZHOOK_HANDLE)
 IMONTH(:,:) = TPDATA(:,:)%TDATE%MONTH
 IDAY(:,:)   = TPDATA(:,:)%TDATE%DAY
 KDOY(:,:)   = NUNDEF
@@ -1396,8 +1490,8 @@ DO JCOVER = 1, SIZE(PCOVER,2)
       ENDIF
    END DO
 END DO
+IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:DATE2DOY',1,ZHOOK_HANDLE)
 
-IF (LHOOK) CALL DR_HOOK('MAJOR_PATCH_PGD_1D:DATE2DOY',1,ZHOOK_HANDLE)
 END SUBROUTINE DATE2DOY
 
 SUBROUTINE DOY2DATE(KDOY,KMONTH,KDAY)
@@ -1405,9 +1499,9 @@ INTEGER :: KDOY, KMONTH, KDAY
 REAL    :: ZWORK(12)
 INTEGER, PARAMETER, DIMENSION(12)     :: ZTAB=(/31.,59.,90.,120.,151.,181.,212.,243.,273.,304.,334.,365./)
 INTEGER :: J
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('MAJOR_PATCH_PGD_1D:DOY2DATE',0,ZHOOK_HANDLE)
+
+IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:DOY2DATE',0,ZHOOK_HANDLE)
 KMONTH = NUNDEF
 KDAY   = NUNDEF
 
@@ -1419,8 +1513,8 @@ DO J = 2, 12
       KDAY   = KDOY - INT(ZTAB(J-1))
    ENDIF
 END DO 
+IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:DOY2DATE',1,ZHOOK_HANDLE)
 
-IF (LHOOK) CALL DR_HOOK('MAJOR_PATCH_PGD_1D:DOY2DATE',1,ZHOOK_HANDLE)
 END SUBROUTINE DOY2DATE
 !-------------------------------------------------------------------------------
 !

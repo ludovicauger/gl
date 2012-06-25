@@ -31,17 +31,14 @@ SUBROUTINE CNT2
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        Modified : 91-09-25 Jean-Noel THEPAUT. cleaning of TL and AD.
-!        Modified : 96-09-25 Florence Rabier. allocation for nconf=801
-!        Modified : 98-08    Thierry Bergot. allocation for nconf=601 
-!        Modified : 03-09-30 C. Fischer remove call to suellt
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      Modified : 03-09-30 C. Fischer remove call to suellt
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

@@ -32,11 +32,9 @@ SUBROUTINE CACLSST
 
 !  MODIFICATIONS :
 !  -------------
-!    R. El Khatib : 99-12-28 remove poles rows for extgpf.
-!    R. El Khatib : 00-11-03 Optional communications in extgpf
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        M.Hamrud      01-Jul-2006 Revised surface fields
+!    M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!    M.Hamrud      01-Jul-2006 Revised surface fields
 !    K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !    R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
 !      ------------------------------------------------------------------

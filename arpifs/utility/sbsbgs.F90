@@ -33,17 +33,13 @@ SUBROUTINE SBSBGS
 
 !     Author.
 !     -------
-!        W. HECKLEY  *ECMWF*
+!      W. HECKLEY  *ECMWF*
+!      Original : 91-02-20
 
 !     Modifications.
 !     --------------
-!        Original : 91-02-20
-!        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
-!        Modified 95-12-12 by M.Hamrud  : Array syntax for vect. 
-!        Modified 98-07-06 E.Andersson  : TOVS control variable
-!        Modified 99-06-23 A. Horanyi   : ALADIN - mean wind 
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB, JPIM
@@ -65,11 +61,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SBSBGS',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*    1.    SUBTRACT THE BACKGROUND FROM THE SPA*JB ARRAYS
 !           ----------------------------------------------
-
-IF (LHOOK) CALL DR_HOOK('SBSBGS',0,ZHOOK_HANDLE)
 
 DO JFIELD=1,N_SPJB_VARS
   IPTJB = SPJB_VARS_INFO(JFIELD)%IPTJB

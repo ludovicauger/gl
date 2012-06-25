@@ -2,8 +2,6 @@ SUBROUTINE REFTIM(KDATE, KTIME, KRFTIM)
 
 !**** SUBROUTINE REFTIM - TIME IN MINUTES ELAPSED FROM A REFERENCE DATE
 
-!          HEIKKI JARVINEN   ECMWF          15/NOV/1995
-
 !*    PURPOSE
 !     -------
 
@@ -12,7 +10,7 @@ SUBROUTINE REFTIM(KDATE, KTIME, KRFTIM)
 !**   INTERFACE
 !     ---------
 
-!     ***CALL*REFTIM(KDATE, KTIME, KRFTIM)
+!     ***CALL*REFTIM(...)
 !     WHERE KDATE  = DATE IN THE FORM YYYYMMDD
 !           KTIME  = TIME IN THE FORM HHMMSS
 !           KRFTIM = REFERENCE TIME IN MINUTES SINCE 1/1/1970
@@ -29,12 +27,14 @@ SUBROUTINE REFTIM(KDATE, KTIME, KRFTIM)
 
 !        MINDIFF    (ECLIB)
 
+!     AUTHOR.
+!     -------
+!      HEIKKI JARVINEN   ECMWF          15/NOV/1995
+
 !**   MODIFICATIONS
 !     -------------
-
-!     M.Hamrud 980915 Y2K problems            
-
 !     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -54,13 +54,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 #include "fcttim.h"
-!*
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('REFTIM',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !        1.       REFERENCE TIME
 !                 --------------
 
-IF (LHOOK) CALL DR_HOOK('REFTIM',0,ZHOOK_HANDLE)
 IYEAR1 = NCCAA(JPREFYEAR)
 IMON1  = NMM(JPREFYEAR)
 IDAY1  = NDD(JPREFYEAR)

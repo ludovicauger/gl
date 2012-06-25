@@ -7,7 +7,7 @@ SUBROUTINE EVCOST(PZF)
 
 !**   Interface.
 !     ----------
-!        *CALL* *EVCOST(PZF)
+!        *CALL* *EVCOST(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -24,37 +24,22 @@ SUBROUTINE EVCOST(PZF)
 !     Externals.
 !     ----------
 
-!        PRTJO
-
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        Modified by D. Vasiljevic: 90-11-19
-!        Modified by F. Rabier and J.N Thepaut: 91-01-15
-!        Modified by E. Andersson: 91-10-08
-!        Modified by L.Labbe: 93-03-10 (Add Jb term for NCONF=821)
-!        E. Andersson: 94-03-28 Make Jo accumulation reproducible
-!        M. Hamrud   : 95-10-09 New CMA format
-!        L. Isaksen  : 96-05-05 Adapted for Message Passing
-!        F. Bouttier : 96-05-30 Improve GREPCOST printout
-!        R. El Khatib: 97-12-05 LFI portability
-!        L. Dragulanescu : 97 MAY 3DVAR ALADIN
-!        E.Andersson   98-08-18 TOVS control variable
-!        C. Fischer : 99-06-21 nvarmax for global cost function (aladin)
-!        W.Sadiki+C.Soci: 99-07-09 llamtovs to control obatabs for aladin/TOVS
-!        D. Dee      : 03-11-25 Jp for variational parameters corrections
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        V. Guidard    01-Apr-2004 bugfix on FUVB + Add jk event
-!        B. Chapnik    22-sep-2008 ad 1D contribution to Jc (lelam case)
+!      D. Dee      : 03-11-25 Jp for variational parameters corrections
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      V. Guidard    01-Apr-2004 bugfix on FUVB + Add jk event
+!      B. Chapnik    22-sep-2008 ad 1D contribution to Jc (lelam case)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -25,13 +25,9 @@ SUBROUTINE CALICO
 !          - saisie de l'ecart-type d'erreur de representativite
 !--------------------------------------------------------------------
 !  auteur        :  Ph. Caille  04/90
-!  modifications :  Ph. Caille  05/93  passage du FOC au CMAFOC
-!                   Ph. Caille  03/96  passage du CMAFOC au CMAFOC
-!                   JN  Thepaut 10/97  retrait du test NCONF.EQ.131 pour 
-!                                      les SATEM
-!                   LG          03/00  IOPARO for snow is initialized
-!                   F.Taillefer 08/00  passage CMAFOC a ODB
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+
+!  modifications :
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !--------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

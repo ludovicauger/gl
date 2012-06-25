@@ -32,19 +32,13 @@ SUBROUTINE SUJR
 
 !     Author.
 !     -------
-
-!        DRASKO VASILJEVIC *ECMWF*
+!      DRASKO VASILJEVIC *ECMWF*  90-11-15
 
 !     Modifications.
 !     --------------
-!        Original : 90-11-15
-!        Modified by F.Rabier and J.N Thepaut : 91-01-15
-!        Modified by L.Isaksen : 96-04-04  Adapted for Message Passing
-!        Modified by E.Holm    : 97-12-03  Ozone included
-!        Modified by L.Dragulanescu: 97-05-24 ALADIN 3DVAR
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        V. Guidard    01-Apr-2004 bugfix on FUVB
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      V. Guidard    01-Apr-2004 bugfix on FUVB
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

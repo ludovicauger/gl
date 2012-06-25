@@ -96,6 +96,12 @@ SAVE
 !             between "dver" and "w" (requires LRWSDLR=T).
 ! LRWSDLG   : vertical variations of "g" taken into account (requires LRWSDLR=T)
 
+! ------ 3D turbulence ------------------------------------------------------
+
+! L3DTURB   : main key to activate 3D turbulence
+
+! ------ Dynamics diagnostics -----------------------------------------------
+
 ! LSLDIA    : switch on semi-lagrangian dynamics diagnostics
 
 ! ----------------------------------------------------------------------
@@ -127,6 +133,7 @@ LOGICAL :: LRWSDLW
 LOGICAL :: LRWSDLR
 LOGICAL :: LRWSDLR2
 LOGICAL :: LRWSDLG
+LOGICAL :: L3DTURB
 LOGICAL :: LSLDIA
 
 ! ----------------------------------------------------------------------

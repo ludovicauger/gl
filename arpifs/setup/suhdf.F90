@@ -5,28 +5,6 @@
 !OCL  NOUNROLL,NOPREEX,NOEVAL
 SUBROUTINE SUHDF
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDLON    ,NFLEVL   ,NFLEVG   ,NSMAX   ,LSPT
-USE YOMGEM   , ONLY : VBH      ,VAH      ,VP00
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LNHDYN
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMDYNA  , ONLY : LSLHD_W   ,LSLHD_T  ,LSLHD_SVD ,LSLHD_SPD,&
- & LSLHD_STATIC ,LSLHD
-USE YOMDYN   , ONLY : RDIVOR    ,RDIDIV   ,RDITG    ,RDIGFL   ,&
- & RDIPD    ,RDIVD    ,RDISP    ,RDSVOR   ,RDSDIV   ,RDSVD    ,&
- & NSREFDH  ,REXPDH   ,HDIRVOR  ,HDIRDIV  ,HDIRT    ,&
- & HDIRQ    ,HDIRO3   ,HDIRPD   ,HDIRSP   ,&
- & HRDIRVOR ,HRDIRDIV ,HRDIRT   ,& 
- & HRDIRQ   ,HRDIRO3  ,HRDIRPD  ,HRDIRVD  ,HRDIRSP  ,&
- & FRANDH   ,SLEVDH   ,SLEVDH2  ,SLEVDH3  ,&
- & HRDSRVOR ,HRDSRDIV ,HRDSRVD  ,REXPDHS  ,SLEVDHS  ,SLEVDHS2 ,SDRED
-USE YOMSTA   , ONLY : STPRE
-USE YOMMP    , ONLY : MYLEVS
-USE YOM_YGFL , ONLY : YQ        ,YO3      ,YQ_NL    ,YO3_NL
-
 !**** *SUHDF*   - Initialize horizontal diffusion
 
 !     Purpose.
@@ -75,56 +53,60 @@ USE YOM_YGFL , ONLY : YQ        ,YO3      ,YQ_NL    ,YO3_NL
 
 !     Author.
 !     -------
-!        G. Radnoti CNRM/GMAP MICECO
+!      G. Radnoti CNRM/GMAP MICECO
+!      Original : 92-12-24
 
 !     Modifications.
 !     --------------
-!        Original : 92-12-24
-!        K. YESSAD: 08/03/1993. Additional horizontal diffusion
-!                   on not stretched sphere.
-!        JPH.PIEDELIEVRE: 93-03-25 : HORIZONTAL DIFFUSION
-!        K. YESSAD: 17/02/1994. Different coefficients for T and q in
-!                   horizontal diffusion.
-!        K. YESSAD: 18/02/1994. New definition for PDISPE,PDICPE and
-!                   new functions PDISPVOR,PDICPVOR.
-!                   Change definition of constants HDIR(...), HDCR(...),
-!                    now times.
-!        K. YESSAD (APRIL 1994): Some cleaning + unified horizontal diffusion.
-!        R. BUBNOVA(JANUARY 1995): Set up for non hydrostatic variables.
-!        K. YESSAD (NOV 1995): 
-!                  - Removal of HDC horizontal diffusion scheme.
-!                  - NEXPDH changed into REXPDH.
-!        M. Hortal: 96-05-16 Terms for the new thermodynamic equation
-!        M. Hortal: 96-10-23 Change PDISPEL (for linear grid)
-!        L. Isaksen: 96-12-12 Recoded to local level structure (NFLEVL)
-!        A. Untch: 97-11-26 Diffusion for models with top at p<0.1hPa
-!        C. Temperton: 98-10-12 Repair shallow-water equation model!
-!        M. SZCZECH: 00-04-18 Horizontal diffusion for thermodynamic ozon
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud     : 03-08-01 GFL introduction
-!        F. Vana and K. YESSAD: 03-08-25 new vertical profile of diffusion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.YESSAD (Dec 2003): cleaning horizontal diffusion.
-!        F. Vana and K. Yessad: modify diffusion when LSLHD=T.
-!        K. Yessad: (jul 2004) bound the increase of hor diffusion
-!         in the upper stratosphere.
-!        F. Vana : (Nov-2004) avoiding double division of RRDXTAU
-!        F. Vana : (Feb-2005) split of the global LSLHD key + cleaning
-!        K. Yessad 08-Feb-2005: horizontal diffusion for NH variables (case c=1)
-!        K. Yessad (Aug 2005): calculation of RCORDI... moved in SURCORDI.
-!        K. Yessad (Aug 2005): calculation of RKRF moved in SURAYFRIC.
-!        R. El Khatib 28-Jul-2006 Porting to NEC
-!        N. Wedi (Nov 2007): adapt HD for NH model at ECMWF
-!        F. Vana  13-Jan-2009 : removed argument + recognized LSLHD_STATIC
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud     : 03-08-01 GFL introduction
+!      F. Vana and K. YESSAD: 03-08-25 new vertical profile of diffusion
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.YESSAD (Dec 2003): cleaning horizontal diffusion.
+!      F. Vana and K. Yessad: modify diffusion when LSLHD=T.
+!      K. Yessad: (jul 2004) bound the increase of hor diffusion
+!       in the upper stratosphere.
+!      F. Vana : (Nov-2004) avoiding double division of RRDXTAU
+!      F. Vana : (Feb-2005) split of the global LSLHD key + cleaning
+!      K. Yessad 08-Feb-2005: horizontal diffusion for NH variables (case c=1)
+!      K. Yessad (Aug 2005): calculation of RCORDI... moved in SURCORDI.
+!      K. Yessad (Aug 2005): calculation of RKRF moved in SURAYFRIC.
+!      R. El Khatib 28-Jul-2006 Porting to NEC
+!      N. Wedi (Nov 2007): adapt HD for NH model at ECMWF
+!      F. Vana  13-Jan-2009 : removed argument + recognized LSLHD_STATIC
+!      F. Vana  22-Feb-2011 : SLHD extensnion to LECMWF=.T. code
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDLON    ,NFLEVL   ,NFLEVG   ,NSMAX   ,LSPT
+USE YOMGEM   , ONLY : VBH      ,VAH      ,VP00
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LNHDYN
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMDYNA  , ONLY : LSLHD_W   ,LSLHD_T  ,LSLHD_SVD ,LSLHD_SPD,&
+ & LSLHD_STATIC ,LSLHD
+USE YOMDYN   , ONLY : RDIVOR    ,RDIDIV   ,RDITG    ,RDIGFL   ,&
+ & RDIPD    ,RDIVD    ,RDISP    ,RDSVOR   ,RDSDIV   ,RDSVD    ,&
+ & NSREFDH  ,REXPDH   ,HDIRVOR  ,HDIRDIV  ,HDIRT    ,&
+ & HDIRQ    ,HDIRO3   ,HDIRPD   ,HDIRSP   ,&
+ & HRDIRVOR ,HRDIRDIV ,HRDIRT   ,&
+ & HRDIRQ   ,HRDIRO3  ,HRDIRPD  ,HRDIRVD  ,HRDIRSP  ,&
+ & FRANDH   ,SLEVDH   ,SLEVDH2  ,SLEVDH3  ,&
+ & HRDSRVOR ,HRDSRDIV ,HRDSRVD  ,REXPDHS  ,SLEVDHS  ,SLEVDHS2 ,SDRED
+USE YOMSTA   , ONLY : STPRE
+USE YOMMP    , ONLY : MYLEVS
+USE YOM_YGFL , ONLY : YQ        ,YO3      ,YQ_NL    ,YO3_NL
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!     ------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZPRESH(0:NFLEVG)
 REAL(KIND=JPRB) :: Z_PDILEV_VOR(NFLEVG)
 REAL(KIND=JPRB) :: Z_PDILEV(NFLEVG)
+REAL(KIND=JPRB) :: Z_PDILEV_SLD(NFLEVG)
 
 INTEGER(KIND=JPIM) :: IL, ILEV, INSDH, ISTDV2, JL, JLEV, JLEVG, JN
 
@@ -134,7 +116,7 @@ LOGICAL :: LLGRID, LLMESO, LLSLHD_W  ,LLSLHD_T  ,LLSLHD_Q  ,LLSLHD_O3 ,&
 REAL(KIND=JPRB) :: ZBDH, ZBDHVOR,&
  & ZDILEV, ZEFOLD, ZEFOLV, ZENSTDF, ZEPS, ZP1DH, &
  & ZP2DH, ZPKDH, ZPKDH_REF, ZPKDH_SLHD, &
- & ZPKDHVOR, ZPKDHVOR_REF, ZPKDHVOR_SLHD, ZPRES
+ & ZPKDHVOR, ZPKDHVOR_REF, ZPKDHVOR_SLHD, ZPRES, ZLSL
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -149,6 +131,7 @@ REAL(KIND=JPRB) :: PDISPEX_L91
 REAL(KIND=JPRB) :: PDISPVOR
 INTEGER(KIND=JPIM) :: KL, KMAX, KN
 REAL(KIND=JPRB) :: PEXPDH
+REAL(KIND=JPRB) :: PLSL
 
 ! * HORIZONTAL DIFFUSION SHAPE FUNCTIONS:
 PDISPE(KN,KMAX,PEXPDH)=( MAX ( 0.0_JPRB ,&
@@ -159,7 +142,7 @@ PDISPVOR(KN,KMAX,PEXPDH)=( MAX ( 0.0_JPRB ,&
  & /REAL(KMAX*(KMAX+1)-MIN(REAL(KMAX,JPRB),2.0_JPRB),JPRB))) &
  & -FRANDH)&
  & /(1.0_JPRB-FRANDH) ) )**PEXPDH  
-PDISPEL(KN,KMAX,PEXPDH,KL)=&
+PDISPEL(KN,KMAX,PEXPDH,KL,PLSL)=&
  & 1.0_JPRB* &
  & (MAX(0.0_JPRB,(SQRT(REAL(KN*(KN+1),JPRB)/REAL(KMAX*(KMAX+1),JPRB)))))&
  & **PEXPDH      *(Z_PDILEV(KL)-1.0_JPRB)+&
@@ -168,7 +151,7 @@ PDISPEL(KN,KMAX,PEXPDH,KL)=&
  & **(PEXPDH*3/2)*(Z_PDILEV(KL)-1.0_JPRB)+&
  & 1.0_JPRB* &
  & (MAX(0.0_JPRB,(SQRT(REAL(KN*(KN+1),JPRB)/REAL(KMAX*(KMAX+1),JPRB)))))&
- & **(PEXPDH    )  
+ & **(PEXPDH    )*MAX(0.0_JPRB,1.0_JPRB-PLSL*SDRED)
 PDISPEE(KN,KMAX,PEXPDH,KL)=&
  & 1.0_JPRB* &
  & (MAX(0.0_JPRB,(SQRT(REAL(KN*(KN+1),JPRB)/REAL(KMAX*(KMAX+1),JPRB)))))&
@@ -191,6 +174,19 @@ IF (LHOOK) CALL DR_HOOK('SUHDF',0,ZHOOK_HANDLE)
 
 !*       1.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
+
+! * 1.1: Initialization of SLHD keys
+
+LLSLHD    = (.NOT.LSLHD_STATIC) .AND. LSLHD
+LLSLHD_W  = (.NOT.LSLHD_STATIC) .AND. LSLHD_W
+LLSLHD_T  = (.NOT.LSLHD_STATIC) .AND. LSLHD_T
+LLSLHD_Q  = (.NOT.LSLHD_STATIC) .AND. YQ_NL%LSLHD
+LLSLHD_O3 = (.NOT.LSLHD_STATIC) .AND. YO3_NL%LSLHD
+LLSLHD_SVD= (.NOT.LSLHD_STATIC) .AND. LSLHD_SVD
+LLSLHD_SPD= (.NOT.LSLHD_STATIC) .AND. LSLHD_SPD
+
+
+! * 1.2: Vertical profiles for ECMWF
 
 IF (LECMWF) THEN
   IF(NFLEVG == 19) THEN
@@ -218,11 +214,13 @@ IF (LECMWF) THEN
       ZPRES=0.5_JPRB*(ZPRESH(JLEV)+ZPRESH(JLEV-1))
       ZDILEV=1.0_JPRB+7.5_JPRB*(3._JPRB-LOG10(ZPRES))
       Z_PDILEV(JLEV)=MAX(1.0_JPRB,ZDILEV)
+      Z_PDILEV_SLD(JLEV)=MAX(MAX(0.0_JPRB,1.0_JPRB-SDRED),ZDILEV)
     ENDDO
     WRITE(NULOUT,'(A/(5E24.14))') ' Z_PDILEV: ',(Z_PDILEV(JLEV),JLEV=1,NFLEVG)
   ELSE
     DO JLEV=1,NFLEVG
       Z_PDILEV(JLEV)=MIN(16._JPRB,ZENSTDF**MAX(0,ISTDV2-JLEV))
+      Z_PDILEV_SLD(JLEV)=MIN(16._JPRB,MAX(0.0_JPRB,ZENSTDF**MAX(0,ISTDV2-JLEV) -SDRED))
     ENDDO
   ENDIF
 ELSE
@@ -232,16 +230,6 @@ ELSE
     Z_PDILEV(JLEV)=1.0_JPRB
   ENDDO
 ENDIF
-
-! * 1.2: Initialization of SLHD keys
-
-LLSLHD    = (.NOT.LSLHD_STATIC) .AND. LSLHD
-LLSLHD_W  = (.NOT.LSLHD_STATIC) .AND. LSLHD_W
-LLSLHD_T  = (.NOT.LSLHD_STATIC) .AND. LSLHD_T
-LLSLHD_Q  = (.NOT.LSLHD_STATIC) .AND. YQ_NL%LSLHD
-LLSLHD_O3 = (.NOT.LSLHD_STATIC) .AND. YO3_NL%LSLHD
-LLSLHD_SVD= (.NOT.LSLHD_STATIC) .AND. LSLHD_SVD
-LLSLHD_SPD= (.NOT.LSLHD_STATIC) .AND. LSLHD_SPD
 
 !     ------------------------------------------------------------------
 
@@ -256,8 +244,6 @@ IF(ALLOCATED(RDIGFL)) RDIGFL(:,:,:) = 0.0_JPRB
 
 IF(LECMWF) THEN
 
-  ! * warning: option LSLHD=T not coded for LECMWF=T.
-
   WAVE_LOOP_EC : DO JN=0,NSMAX
 
     !*       2.1.1 3D variables:
@@ -265,26 +251,31 @@ IF(LECMWF) THEN
     LEVEL_LOOP1_EC : DO JLEV=1,NFLEVL
       ILEV=MYLEVS(JLEV)
       IF (NFLEVG > 1) THEN
+        IF (LLSLHD_W) THEN
+          ZLSL=1._JPRB
+        ELSE
+          ZLSL=0._JPRB
+        ENDIF
         IF(HDIRVOR > 1.0_JPRB) THEN
-          RDIVOR(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV)/HDIRVOR
+          RDIVOR(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV,ZLSL)/HDIRVOR
         ELSE
           RDIVOR(JLEV,JN)=0.0_JPRB
         ENDIF
         IF(HDIRDIV > 1.0_JPRB) THEN
           IF(LLMESO) THEN
             IF(NFLEVG == 91) THEN
-              RDIDIV(JLEV,JN)=(PDISPEL(JN,NSMAX,REXPDH,ILEV)+&
+              RDIDIV(JLEV,JN)=(PDISPEL(JN,NSMAX,REXPDH,ILEV,ZLSL)+&
                & PDISPEX_L91(JN,NSMAX,REXPDH,ILEV))/HDIRDIV  
             ELSE
               IF(NSMAX > 200) THEN
-                RDIDIV(JLEV,JN)=(PDISPEL(JN,NSMAX,REXPDH,ILEV)+&
+                RDIDIV(JLEV,JN)=(PDISPEL(JN,NSMAX,REXPDH,ILEV,ZLSL)+&
                  & PDISPEX(JN,NSMAX,REXPDH,ILEV))/HDIRDIV
               ELSE
-                RDIDIV(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV)/HDIRDIV
+                RDIDIV(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV,ZLSL)/HDIRDIV
               ENDIF  
             ENDIF
           ELSE
-            RDIDIV(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV)/HDIRDIV
+            RDIDIV(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV,ZLSL)/HDIRDIV
           ENDIF
         ELSE
           IF(LLMESO) THEN
@@ -305,14 +296,24 @@ IF(LECMWF) THEN
         ENDIF
         IF (YQ%LSP) THEN
           IF(HDIRQ  > 1.0_JPRB) THEN
-            RDIGFL(JLEV,JN,YQ%MPSP)= &
-             & Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRQ
+            IF (LLSLHD_Q) THEN
+              RDIGFL(JLEV,JN,YQ%MPSP)= &
+               & Z_PDILEV_SLD(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRQ
+            ELSE
+              RDIGFL(JLEV,JN,YQ%MPSP)= &
+               & Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRQ
+            ENDIF
           ENDIF
         ENDIF
         IF (YO3%LSP) THEN
           IF(HDIRO3 > 1.0_JPRB) THEN
-            RDIGFL(JLEV,JN,YO3%MPSP)= &
-             & Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRO3
+            IF (LLSLHD_O3) THEN
+              RDIGFL(JLEV,JN,YO3%MPSP)= &
+               & Z_PDILEV_SLD(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRO3
+            ELSE
+              RDIGFL(JLEV,JN,YO3%MPSP)= &
+               & Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRO3
+            ENDIF
           ENDIF
         ENDIF
         IF(LNHDYN) THEN
@@ -321,8 +322,13 @@ IF(LECMWF) THEN
           !ori ELSE
           !ori   RDIPD(JLEV,JN)=0.0_JPRB
           !ori ENDIF
+          IF (LLSLHD_SPD) THEN
+            ZLSL=1._JPRB
+          ELSE
+            ZLSL=0._JPRB
+          ENDIF
           IF(HDIRPD > 1.0_JPRB) THEN
-            RDIPD(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV)/HDIRPD
+            RDIPD(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV,ZLSL)/HDIRPD
           ELSE
             RDIPD(JLEV,JN)=0.0_JPRB
           ENDIF
@@ -331,10 +337,23 @@ IF(LECMWF) THEN
           !ori ELSE
           !ori   RDIVD(JLEV,JN)=0.0_JPRB
           !ori ENDIF
+          ! This is not very nice with respect to SLHD as it implicitly
+          !   assumes LSLHD_W=LSLHD_SVD (which is in a way the most logical
+          !   option but still bypassing totally the setup.
           RDIVD(JLEV,JN)=RDIDIV(JLEV,JN)
+        ENDIF
+        ! Supporting diffusion when SLHD
+        !  here only complying with the modern setup
+        IF (LLSLHD_W) THEN
+          RDSVOR(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDHS,ILEV,0._JPRB)*HRDSRVOR
+          RDSDIV(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDHS,ILEV,0._JPRB)*HRDSRDIV
+        ENDIF
+        IF (LLSLHD_SVD) THEN
+          RDSVD(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDHS,ILEV,0._JPRB)*HRDSRVD
         ENDIF
       ELSE
         ! --- Code for shallow-water equations:
+        !      (SLHD not available)
         IF(HDIRVOR > 1.0_JPRB) THEN
           RDIVOR(JLEV,JN)=Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRVOR
         ELSE
@@ -349,9 +368,14 @@ IF(LECMWF) THEN
       ENDIF
     ENDDO LEVEL_LOOP1_EC
 
+    IF (LLSLHD_T) THEN
+      ZLSL=1._JPRB
+    ELSE
+      ZLSL=0._JPRB
+    ENDIF
     DO JLEVG=1,NFLEVG
       IF(HDIRT  > 1.0_JPRB) THEN
-        RDITG (JLEVG,JN)=PDISPEL(JN,NSMAX,REXPDH,JLEVG)/HDIRT
+        RDITG (JLEVG,JN)=PDISPEL(JN,NSMAX,REXPDH,JLEVG,ZLSL)/HDIRT
       ELSE
         RDITG(JLEVG,JN)=PDISPEE(JN,NSMAX,REXPDH,JLEVG)/HDIRVOR
       ENDIF

@@ -32,16 +32,14 @@ SUBROUTINE ESCALJGS
 
 !     Author.
 !     -------
-!        Samir Issara  *CNRM/GMAP/EXT* (based on scaljgs)
+!      Samir Issara  *CNRM/GMAP/EXT* (based on scaljgs)
+!      Original : 97-05-05
 
 !     Modifications.
 !     --------------
-!        Original : 97-05-05
-!        Modified : 97-11-10 A. Horanyi adapted to the new environment
-!        Modified : 99-11-05 C. Fischer phase with CY21T2_r5
-!        Modified : 01-03-16 C. Fischer fgscnm now a f90 structure
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        B.Chapnik: 10-Mar-06 Phasing w/ CY30R2 
+!      Modified : 01-03-16 C. Fischer fgscnm now a f90 structure
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      B.Chapnik: 10-Mar-06 Phasing w/ CY30R2 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

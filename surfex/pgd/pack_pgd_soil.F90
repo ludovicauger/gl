@@ -1,7 +1,5 @@
 !     ########################
       MODULE MODI_PACK_PGD_SOIL
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PACK_PGD_SOIL(HPROGRAM, PSAND, PCLAY, PRUNOFFB, PWDRAIN)
@@ -20,8 +18,6 @@ END MODULE MODI_PACK_PGD_SOIL
 !
 !     ##############################################################
       SUBROUTINE PACK_PGD_SOIL(HPROGRAM, PSAND, PCLAY, PRUNOFFB, PWDRAIN)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PACK_PGD_SOIL* packs ISBA physiographic fields from all surface points to ISBA points
@@ -65,6 +61,9 @@ USE MODI_PACK_SAME_RANK
 USE MODI_PACK_GRID
 USE MODI_LATLON_GRID
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -83,11 +82,11 @@ REAL,    DIMENSION(:),   INTENT(IN) :: PWDRAIN   ! drainage coef. on all surface
 INTEGER                        :: ILU    ! expected physical size of full surface array
 INTEGER                        :: ILUOUT ! output listing logical unit
 INTEGER, DIMENSION(:), POINTER :: IMASK  ! mask for packing from complete field to nature field
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PACK_PGD_SOIL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PACK_PGD_SOIL:PACK_PGD_SOIL',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*    1.      Number of points and packing
@@ -117,8 +116,8 @@ CALL PACK_SAME_RANK(IMASK,PRUNOFFB(:),XRUNOFFB(:))
 !
 ALLOCATE(XWDRAIN(NDIM))
 CALL PACK_SAME_RANK(IMASK,PWDRAIN(:),XWDRAIN(:))
+IF (LHOOK) CALL DR_HOOK('MODI_PACK_PGD_SOIL:PACK_PGD_SOIL',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PACK_PGD_SOIL',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_PGD_SOIL

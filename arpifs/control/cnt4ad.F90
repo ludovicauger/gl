@@ -1,5 +1,68 @@
 SUBROUTINE CNT4AD
 
+!**** *CNT4AD*  - Controls adjoint model at level 4
+
+!     Purpose.
+!     --------
+!     Controls adjoint integration.
+
+!**   Interface.
+!     ----------
+!        *CALL* *CNT4AD
+
+!        Explicit arguments :
+!        --------------------
+!        None
+
+!        Implicit arguments :
+!        --------------------
+!        None
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+!        Called by CNT3.
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
+
+! Modifications
+! -------------
+!   C. Fischer: 02-03-13: merge ecain* into cain*
+!   J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys)
+!   G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   25-Feb-2004 C. Fischer  Merge Aladin into Arpege/IFS cnt4ad
+!   Dec-2003 K. Yessad   cleaning in horizontal diffusion.
+!   10-Jun-2004 J. Masek    NH cleaning (LPC_NOTR)
+!   01-Jul-2004 K. Yessad   Cleaning in PC scheme, and paragraph numbering
+!      harmonisation with the direct and the TL codes (when possible!).
+!   Y.Tremolet    18-Mar-2004 Model error changes
+!   R. El Khatib : 05-02-21 specific frequency array to reset instant. fluxes
+!   V.Guidard&C.Fischer: 01-Apr-2004 Introduction of Jk event
+!   K. Yessad     08-Feb-2005 SI scheme for ARPEGE NH model
+!   K. Yessad     21-Apr-2005 cleanings for SPNORM-printings.
+!   D. Salmond    21-09-05 Fix for LTRAJGP=true
+!   B. Chapnik    02-May-2007 fgat : temporal loop considered only if Tstep corresponds to tslot
+!                                    and call to stepo only when needed
+!   Y. Seity    11-01-08 add ISHISTS for surfex output files
+!   Y.Tremolet    27-Nov-2008 Jc-DFI for long windows
+!   F. Vana    13-Jan-2009: removed special specHD setup when LSLHD
+!   A. Alias      07-Aug-2009 Arguments added/modified to MONIO for surfex output files 
+!   K. Yessad (Aug 2009): remove LSITRIC option
+!   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+! End Modifications
+!------------------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
@@ -37,108 +100,12 @@ USE YOMLCZ   , ONLY: L_SOS, L_EOFS, NSTEPS_PER_STATE, YSTATE_VECTOR_4D, &
 USE YOMMODEL_ERROR,ONLY: NTYPE_MODERR, NDIM_MODERR, MSTEPERR, NPRTMODERR, &
                     & SPMODERR, GPMODERR, SPMODERR_HYB, GPMODERR_HYB, &
                     & N_COUPLED_WINDOWS
-USE YEMCT0   , ONLY : NECOAD   ,LE0COTA  ,NFRLSG   ,N1LSG
 USE YOMDFI     , ONLY : NSTDFI
 USE CONTROL_VECTORS
 USE SPECTRAL_FIELDS_MOD
 USE YEMJK    , ONLY : LEJK
-
-!**** *CNT4AD*  - Controls adjoint model at level 4
-
-!     Purpose.
-!     --------
-!     Controls adjoint integration.
-
-!**   Interface.
-!     ----------
-!        *CALL* *CNT4AD
-
-!        Explicit arguments :
-!        --------------------
-!        None
-
-!        Implicit arguments :
-!        --------------------
-!        None
-
-!     Method.
-!     -------
-!        See documentation
-
-!     Externals.
-!     ----------
-!        Called by CNT3.
-
-!     Reference.
-!     ----------
-!        ECMWF Research Department documentation of the IFS
-
-!     Author.
-!     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
-
-! Modifications
-! -------------
-!   Original : 87-10-15
-!   Modified by D. Vasiljevic and J. Pailleux: 90-11-23
-!   Modified by F. Rabier and J.N Thepaut: 91-01-15
-!   P. Courtier: 91-08-07 (transforms calls)
-!   J.N Thepaut: 91-08-22 (4D with real data events managment
-!                          +   comparison model - op.analysis)
-!   W Heckley  : 91-10-02 3-D (comparison model - obs)
-!   D. Vasiljevic: 92-05-08 IO and OBS. IO schemes
-!   L. Labbe: 93-04-15 Gradient for sensitivity job 8xx
-!   08/03/1993 Additional horizontal diffusion on not stretched sphere
-!              (K. YESSAD).
-!   F. Rabier  : 93-12-10 Write gradient according to post-processing set-u
-!                + possibility of writing it with respect to SCALP inner-pr
-!   K. YESSAD (MARCH 1994): Modifications in the semi-implicit scheme
-!                (add of call to SUHEG, call SUHEL useless).
-!   K. YESSAD (APRIL 1994): Unified horizontal diffusion scheme.
-!   M.Hamrud: 95-10-30 (New form of CLCONF)
-!   K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
-!   F. Rabier  : 96-09-25 Proper call to stepo(V00..0) in nconf 801
-!   M.Hamrud   : Optim, cleaning
-!   M. Fisher  : 97-01-31 Write gradient at intermediate time
-!   C. Temperton 97-02-24: modified first timestep when XIDT>0
-!   T. Bergot    97-08   : write gradient / IHISTS
-!                          + read RFfile only if NJROPT=1
-!   G. Hello   : 97-08-05 Write gradient with implicit inner product
-!   F. Rabier  : 98-01-06 call PPFLUSH in nconf 801
-!   C. Soci    : 98-06-15 introduction of YOMCAIN/YEMECAIN
-!   M. Charron: November 98 (nonhydrostatic dynamics, incomplet)
-!   C. Temperton 98-11-05: adjoint of two-time-level scheme
-!   C. Fischer : 98-11-20 Nullify boundaries for aladin/AD if asked
-!   C. Temperton 99-08-16: removed redundant RKROMA
-!   P. Gauthier :99-08-10: Jc-dfi (adjoint)
-!   C. Fischer : 99-12-27 Prepare for nsiter>0
-!   C. Soci    : 00-04-05 ZVANA&ZVAGR allocatable to include mean wind;
-!                      write LSG at intermediate timesteps
-!   C. Temperton 00-03-24: bugfixes for 2TL scheme: RSTATI=>ZSTATI
-!   Y. Tremolet  00-08-11: use module TRAJECTORY
-!   C. Fischer: 02-03-13: merge ecain* into cain*
-!   J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys)
-!   G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   25-Feb-2004 C. Fischer  Merge Aladin into Arpege/IFS cnt4ad
-!      Dec-2003 K. Yessad   cleaning in horizontal diffusion.
-!   10-Jun-2004 J. Masek    NH cleaning (LPC_NOTR)
-!   01-Jul-2004 K. Yessad   Cleaning in PC scheme, and paragraph numbering
-!      harmonisation with the direct and the TL codes (when possible!).
-!   Y.Tremolet    18-Mar-2004 Model error changes
-!   R. El Khatib : 05-02-21 specific frequency array to reset instant. fluxes
-!        V.Guidard&C.Fischer: 01-Apr-2004 Introduction of Jk event
-!   K. Yessad     08-Feb-2005 SI scheme for ARPEGE NH model
-!   K. Yessad     21-Apr-2005 cleanings for SPNORM-printings.
-!   D. Salmond    21-09-05 Fix for LTRAJGP=true
-!   B. Chapnik    02-May-2007 fgat : temporal loop considered only if Tstep corresponds to tslot
-!                                    and call to stepo only when needed
-!   Y. Seity    11-01-08 add ISHISTS for surfex output files
-!   Y.Tremolet    27-Nov-2008 Jc-DFI for long windows
-!   F. Vana    13-Jan-2009: removed special specHD setup when LSLHD
-!   A. Alias      07-Aug-2009 Arguments added/modified to MONIO for surfex output files 
-!   K. Yessad (Aug 2009): remove LSITRIC option
-! End Modifications
+USE GOMS_MIX,ONLY   : CPGOM5T0
+USE ELBC0A_MOD,ONLY : NECOAD   ,LE0COTA  ,NFRLSG   ,N1LSG
 
 !------------------------------------------------------------------------------
 
@@ -234,7 +201,6 @@ END INTERFACE
 #include "cainad.intfb.h"
 #include "cainin.intfb.h"
 #include "caininad.intfb.h"
-#include "copygom5t0.intfb.h"
 #include "costra.intfb.h"
 #include "digfilad.intfb.h"
 #include "elsin0ta.intfb.h"
@@ -350,7 +316,9 @@ IF (.NOT.LSIMOB) THEN
       RSTART=RSTART+ZCT
       RVSTART=RVSTART+ZVT
       RTIMEF=RTIMEF+ZWT
-      CALL COPYGOM5T0
+      CALL GSTATS(1224,0)
+      CALL CPGOM5T0
+      CALL GSTATS(1224,1)
       WRITE(NULOUT,'('' NSTEP ='',I6,'' OBSVAD  '',A9)')&
        & NSTEP,CLCONF
       CALL OBSVAD

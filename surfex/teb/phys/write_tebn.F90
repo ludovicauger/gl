@@ -1,7 +1,5 @@
 !     #######################
       MODULE MODI_WRITE_TEB_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
       SUBROUTINE WRITE_TEB_n(HPROGRAM,HWRITE)
@@ -17,8 +15,6 @@ END MODULE MODI_WRITE_TEB_n
 !
 !     ####################################
       SUBROUTINE WRITE_TEB_n(HPROGRAM,HWRITE)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################################
 !
 !!****  *WRITE_TEB_n* - routine to write surface variables in their respective files
@@ -53,12 +49,16 @@ END MODULE MODI_WRITE_TEB_n
 !              ------------
 !
 USE MODD_WRITE_SURF_ATM, ONLY : LNOWRITE_CANOPY, LNOWRITE_COVERS
+USE MODD_DIAG_SURF_ATM_n, ONLY:   LSELECT
 USE MODI_INIT_IO_SURF_n
 USE MODI_WRITESURF_TEB_n
 USE MODI_WRITESURF_PGD_TEB_n
 USE MODI_WRITESURF_TEB_CONF_n
 USE MODI_END_IO_SURF_n
 USE MODI_WRITESURF_TEB_CANOPY_n
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -67,6 +67,7 @@ IMPLICIT NONE
 !
 CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
 CHARACTER(LEN=3),    INTENT(IN)  :: HWRITE    ! 'PGD' : only physiographic fields are written
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                                             ! 'ALL' : all fields are written
 !
 !*       0.2   Declarations of local variables
@@ -77,8 +78,7 @@ CHARACTER(LEN=3),    INTENT(IN)  :: HWRITE    ! 'PGD' : only physiographic field
 !
 !         Initialisation for IO
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITE_TEB_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_TEB_N:WRITE_TEB_N',0,ZHOOK_HANDLE)
 CALL INIT_IO_SURF_n(HPROGRAM,'TOWN  ','TEB   ','WRITE')
 !
 !*       1.     Selection of surface scheme
@@ -89,17 +89,17 @@ IF (HWRITE/='PGD') THEN
    CALL WRITESURF_TEB_CONF_n(HPROGRAM)
    CALL WRITESURF_TEB_n(HPROGRAM)
    !        
-   IF (.NOT.LNOWRITE_CANOPY) CALL WRITESURF_TEB_CANOPY_n(HPROGRAM)
+   IF ((.NOT.LNOWRITE_CANOPY).OR.LSELECT) CALL WRITESURF_TEB_CANOPY_n(HPROGRAM)
    !        
 ENDIF
 !
-IF (.NOT.LNOWRITE_COVERS) CALL WRITESURF_PGD_TEB_n(HPROGRAM,HWRITE)
+IF ((.NOT.LNOWRITE_COVERS).OR.LSELECT) CALL WRITESURF_PGD_TEB_n(HPROGRAM,HWRITE)
 !
 !-------------------------------------------------------------------------------
 !
 !         End of IO
 !
 CALL END_IO_SURF_n(HPROGRAM)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_TEB_N:WRITE_TEB_N',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('WRITE_TEB_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_TEB_n

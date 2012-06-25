@@ -61,7 +61,8 @@ INTEGER(KIND=JPIM) :: MXMOCON ! Moinsture convergence
 INTEGER(KIND=JPIM) :: MXCLPH  ! Height (in meters) of the PBL out of the model
 INTEGER(KIND=JPIM) :: MXUGST  ! U-momentum of gusts out of the model
 INTEGER(KIND=JPIM) :: MXVGST  ! V-momentum of gusts out of the model
-INTEGER(KIND=JPIM) :: MXTHW    ! Theta'w' surface flux
+INTEGER(KIND=JPIM) :: MXTHW   ! Theta'w' surface flux
+INTEGER(KIND=JPIM) :: MXXDIAGH! Hail diagnostic (AROME)
 
 !     -----------------------------------------------------------------
 END MODULE PTRXFU

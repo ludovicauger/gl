@@ -1,14 +1,12 @@
 !     ######spl
       MODULE MODI_EXP_DECAY_SOIL
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################
 !
 !
 INTERFACE
 !
       SUBROUTINE EXP_DECAY_SOIL_FR (HISBA, PF, PC1SAT, PC2REF, PD_G, PD_ICE, &
-                                    PC4REF, PC3, PCONDSAT, PBCOEF, PKSAT_ICE )
+                                     PC4REF, PC3, PCONDSAT, PBCOEF, PKSAT_ICE ) 
 !
 CHARACTER(LEN=*)                  :: HISBA   ! hydrology/soil:
 !                                            ! '2-L'  = single column
@@ -62,9 +60,7 @@ END MODULE MODI_EXP_DECAY_SOIL
 !
 !     ######spl
       SUBROUTINE EXP_DECAY_SOIL_FR (HISBA, PF, PC1SAT, PC2REF, PD_G, PD_ICE, &
-                                    PC4REF, PC3, PCONDSAT, PBCOEF, PKSAT_ICE )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                     PC4REF, PC3, PCONDSAT, PBCOEF, PKSAT_ICE ) 
 !     ##########################################################################
 !
 !!****  *EXP_DECAY_SOIL_FR*  
@@ -108,6 +104,9 @@ END MODULE MODI_EXP_DECAY_SOIL
 USE MODD_SURF_PAR,ONLY : XUNDEF
 USE MODD_SGH_PAR, ONLY : X2                                
 USE MODD_CSTS,    ONLY : XDAY
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -159,13 +158,11 @@ REAL, DIMENSION(:), ALLOCATABLE :: ZD_G_TOT, ZC_DEPTH
 !                                             For ISBA-FR, we take the root depth.
 !
 INTEGER                       :: INI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('EXP_DECAY_SOIL_FR',0,ZHOOK_HANDLE)
-CALL INI_CSTS
-!
+IF (LHOOK) CALL DR_HOOK('MODI_EXP_DECAY_SOIL:EXP_DECAY_SOIL_FR',0,ZHOOK_HANDLE)
 INI=SIZE(PF(:))
 !
 ALLOCATE(ZC_DEPTH(INI))
@@ -187,13 +184,13 @@ PCONDSAT(:,1) = PCONDSAT(:,1)*EXP(PF(:)*ZC_DEPTH(:))
 !mean hydraulic conductivity at saturation over the root zone
 !   
 PCONDSAT(:,2) = PCONDSAT(:,2)*( EXP(PF(:)*ZC_DEPTH)-EXP(PF(:)*(ZC_DEPTH(:)-PD_G(:,2))) )   &
-                /(PF(:)*PD_G(:,2))
+                 /(PF(:)*PD_G(:,2)) 
 !  
 !mean hydraulic conductivity at saturation over the first soil centimeters
 !(PCONDSAT(:,3) = the hydraulic conductivity at saturation without exponential decay)
 !   
 PKSAT_ICE(:) = PCONDSAT(:,3)*( EXP(PF(:)*ZC_DEPTH)-EXP(PF(:)*(ZC_DEPTH(:)-PD_ICE(:))) )   &
-               /(PF(:)*PD_ICE(:))
+                /(PF(:)*PD_ICE(:)) 
 !
 !decay factor for C1 coef
 !   
@@ -216,12 +213,12 @@ IF(HISBA=='3-L')THEN
 !  C3 coef with exponential decay in deep soil layer 
 !
    PC3(:,2)=PC3(:,2)*( EXP(PF(:)*(ZC_DEPTH(:)-PD_G(:,2)))-EXP(PF(:)*(ZC_DEPTH(:)-ZD_G_TOT(:))) )      &
-                     / (PF(:)*(ZD_G_TOT(:)-PD_G(:,2)))
+                      / (PF(:)*(ZD_G_TOT(:)-PD_G(:,2))) 
 ! 
 !  decay factor for C4 coef
 !      
    PC4REF(:)=PC4REF(:)*( EXP(PF(:)*(ZC_DEPTH(:)-PD_G(:,2)/X2))-EXP(PF(:)*(ZC_DEPTH(:)&
-                       -((PD_G(:,2)+ZD_G_TOT(:))/2.))) ) * X2/(PF(:)*ZD_G_TOT(:))      
+                        -((PD_G(:,2)+ZD_G_TOT(:))/2.))) ) * X2/(PF(:)*ZD_G_TOT(:))       
 !
    ENDWHERE
 !
@@ -229,15 +226,13 @@ ENDIF
 !
 DEALLOCATE(ZC_DEPTH)
 DEALLOCATE(ZD_G_TOT)
+IF (LHOOK) CALL DR_HOOK('MODI_EXP_DECAY_SOIL:EXP_DECAY_SOIL_FR',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('EXP_DECAY_SOIL_FR',1,ZHOOK_HANDLE)
 END SUBROUTINE EXP_DECAY_SOIL_FR
 !
 !-------------------------------------------------------------------------------
 !
 SUBROUTINE EXP_DECAY_SOIL_DIF (PF, PD_G, PROOTFRAC, PCONDSAT)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  *EXP_DECAY_SOIL_DIF*  
@@ -278,6 +273,9 @@ USE MODD_SURF_PAR,ONLY : XUNDEF
 !
 !*      0.1    declarations of arguments
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PF
@@ -289,11 +287,11 @@ REAL, DIMENSION(:,:),INTENT(INOUT):: PCONDSAT
 REAL, DIMENSION(:), ALLOCATABLE :: ZD_G_MID, ZC_DEPTH
 !
 INTEGER                       :: I, INLVLD, IDEPTH, INI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('EXP_DECAY_SOIL_DIF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_EXP_DECAY_SOIL:EXP_DECAY_SOIL_DIF',0,ZHOOK_HANDLE)
 INLVLD=SIZE(PD_G(:,:),2)
 INI=SIZE(PF)
 !
@@ -341,8 +339,8 @@ ENDDO
 !
 DEALLOCATE(ZC_DEPTH)
 DEALLOCATE(ZD_G_MID)
+IF (LHOOK) CALL DR_HOOK('MODI_EXP_DECAY_SOIL:EXP_DECAY_SOIL_DIF',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('EXP_DECAY_SOIL_DIF',1,ZHOOK_HANDLE)
 END SUBROUTINE EXP_DECAY_SOIL_DIF
 
 

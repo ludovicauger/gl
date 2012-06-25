@@ -1,6 +1,4 @@
     MODULE MODI_OCEAN_MERCATORVERGRID
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -20,8 +18,6 @@ END MODULE MODI_OCEAN_MERCATORVERGRID
 !   ######################################################################
 
     SUBROUTINE OCEAN_MERCATORVERGRID
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ######################################################################
 !
 !!****  *OCEAN_MERCATORVERGRID*  
@@ -69,6 +65,9 @@ USE MODD_CSTS,ONLY : XPI
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_OCEAN_GRID_n
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -79,11 +78,11 @@ REAL                   :: RUP,RDOWN
 INTEGER            :: IK1,IK2,IKK1,IMIN,IMAX
 INTEGER            :: JLOOP
 REAL :: DELTAZ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !       1.     Allocations
 !              -----------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('OCEAN_MERCATORVERGRID',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_OCEAN_MERCATORVERGRID:OCEAN_MERCATORVERGRID',0,ZHOOK_HANDLE)
 ALLOCATE(XK1        (NOCKMIN:NOCKMAX))
 ALLOCATE(XK2        (NOCKMIN:NOCKMAX))
 ALLOCATE(XK3        (NOCKMIN:NOCKMAX))
@@ -184,9 +183,9 @@ DO JLOOP=IK1,IKK1
 ENDDO
 XK2(NOCKMAX)=XK2(IKK1)
 XK3(NOCKMAX)=0.
+IF (LHOOK) CALL DR_HOOK('MODI_OCEAN_MERCATORVERGRID:OCEAN_MERCATORVERGRID',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('OCEAN_MERCATORVERGRID',1,ZHOOK_HANDLE)
 CONTAINS
 !rayo
 !-------------------------------------------------------------------------------
@@ -233,6 +232,7 @@ USE MODD_OCEAN_CSTS,ONLY : XR,XD1,XD2
 !*      0.1    declarations of arguments
 !
 REAL :: RR,Z      
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !
 !-------------------------------------------------------------------------------
@@ -240,11 +240,10 @@ REAL :: RR,Z
 !*       1.     COMPUTE RAYO
 !               ------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('OCEAN_MERCATORVERGRID:RAYO',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_OCEAN_MERCATORVERGRID:RAYO',0,ZHOOK_HANDLE)
 RR = XR*EXP(Z/XD1) + (1-XR)*EXP(Z/XD2)
+IF (LHOOK) CALL DR_HOOK('MODI_OCEAN_MERCATORVERGRID:RAYO',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('OCEAN_MERCATORVERGRID:RAYO',1,ZHOOK_HANDLE)
 END FUNCTION RAYO
 !
 !-------------------------------------------------------------------------------

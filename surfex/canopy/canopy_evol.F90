@@ -1,12 +1,10 @@
 !     #########################################
       SUBROUTINE CANOPY_EVOL(KI,KLVL,PTSTEP,KIMPL,PWIND,PTA,PQA,PPA,PRHOA,             &
-                             PSFLUX_U,PSFLUX_T,PSFLUX_Q,                               &
-                             PFORC_U,PDFORC_UDU,PFORC_E,PDFORC_EDE,PFORC_T,PDFORC_TDT, &
-                             PFORC_Q,PDFORC_QDQ,                                       &
-                             PZ,PZF,PDZ,PDZF,PU,PTKE,PT,PQ,PLMO,PP,PH,PUSTAR,          &
-                             PALFAU,PBETAU,PALFATH,PBETATH,PALFAQ,PBETAQ               )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                              PSFLUX_U,PSFLUX_T,PSFLUX_Q,                               &
+                              PFORC_U,PDFORC_UDU,PFORC_E,PDFORC_EDE,PFORC_T,PDFORC_TDT, &
+                              PFORC_Q,PDFORC_QDQ,                                       &
+                              PZ,PZF,PDZ,PDZF,PU,PTKE,PT,PQ,PLMO,PP,PH,PHMIN,PUSTAR,    &
+                              PALFAU,PBETAU,PALFATH,PBETATH,PALFAQ,PBETAQ               ) 
 !     #########################################
 !
 !!****  *CANOPY_EVOL* - evolution of canopy
@@ -41,9 +39,9 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_CSTS,        ONLY : XG, XRD, XCPD, XP00
+USE MODD_CSTS,        ONLY : XG, XRD, XCPD, XP00, XKARMAN
 USE MODD_SURF_PAR,    ONLY : XUNDEF
-USE MODD_CANOPY_TURB, ONLY : XCMFS, XCSHF
+USE MODD_CANOPY_TURB, ONLY : XCMFS, XCSHF, XALPSBL
 !
 USE MODI_RMC01_SURF
 USE MODI_CANOPY_EVOL_WIND
@@ -51,6 +49,9 @@ USE MODI_CANOPY_EVOL_TKE
 USE MODI_CANOPY_EVOL_TEMP
 !
 USE MODE_SBLS
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -97,6 +98,8 @@ REAL, DIMENSION(KI,KLVL), INTENT(INOUT) :: PQ        ! Humidity    at canopy lev
 REAL, DIMENSION(KI),      INTENT(INOUT) :: PLMO      ! Monin-Obhukov length                  (m)
 REAL, DIMENSION(KI,KLVL), INTENT(INOUT) :: PP        ! Pressure    at canopy levels          (Pa)
 REAL, DIMENSION(KI),      INTENT(IN)    :: PH        ! Canopy maximum height                 (m)
+REAL, DIMENSION(KI),      INTENT(IN)    :: PHMIN     ! height under which obstacles makes turbulence
+!                                                    ! to becomes small (m)
 REAL, DIMENSION(KI),      INTENT(OUT)   :: PUSTAR    ! friction velocity at forcing level    (m/s)
 !
 REAL, DIMENSION(KI),      INTENT(OUT)   :: PALFAU   ! V+(1) = alfa u'w'(1) + beta
@@ -125,6 +128,7 @@ REAL, DIMENSION(KI,KLVL) :: ZDFORC_THDTH! formal derivative of the tendency of
 REAL, DIMENSION(KI,KLVL) :: ZWTH     ! w'Th' at mid levels
 REAL, DIMENSION(KI,KLVL) :: ZWQ      ! w'q'  at mid levels
 REAL, DIMENSION(KI,KLVL) :: ZLEPS    ! Dissipative length at full levels
+REAL, DIMENSION(KI,KLVL) :: ZZ       ! height above displacement height
 REAL, DIMENSION(KI,KLVL) :: ZLM      ! Mixing      length at mid levels
 REAL, DIMENSION(KI)      :: ZUSTAR   ! friction velocity (estimated from
 !                                    ! fluxes at atmospheric forcing level)
@@ -132,6 +136,10 @@ REAL, DIMENSION(KI)      :: ZSFTH    ! heat flux at atmospheric forcing level
 REAL, DIMENSION(KI)      :: ZSFRV    ! vapor flux at atmospheric forcing level
 !
 REAL                     :: ZZ0      ! a value of z0 just for first time-step init.
+!
+REAL                     :: ZLMIN    ! minimum mixing length within obstacles
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!                                    ! (note: mixing length can be smaller by direct influence of ground)
 !-------------------------------------------------------------------------------
 !
 !*    1. First time step initialization
@@ -139,7 +147,6 @@ REAL                     :: ZZ0      ! a value of z0 just for first time-step in
 !
 !* first time step (i.e. wind profile is initially zero) : 
 !  set a neutral wind profile in relation with forcing wind
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CANOPY_EVOL',0,ZHOOK_HANDLE)
 DO JI=1,KI
   IF(PWIND(JI)>0. .AND. PU(JI,KLVL-1)==0.) THEN
@@ -152,16 +159,56 @@ END DO
 !*    5. mixing and dissipative lengths (at full levels)
 !        ------------------------------
 !
-CALL RMC01_SURF(PZ,PLMO,ZLM,ZLEPS)
+!*    5.1   Above canopy level
+!           ------------------
+! for each level, height above displacement height 
+!  (below mixing length will be assumed. first guess for all levels below canopy
+!  top is set to mixing length at canopy top).
 !
-!*    5. Modification of mixing and dissipative lengths due to canopy height
-!        -------------------------------------------------------------------
+!DO JLAYER=1,KLVL
+!  ZZ(:,JLAYER) = MAX ( MAX( PZ(:,JLAYER) - 0.75 * PH(:) ,0.25*PH(:) ), PZ(:,1))
+!END DO
 !
+
+DO JLAYER=1,KLVL
+  ZZ(:,JLAYER) = MAX ( MAX(PZ(:,JLAYER),PH(:)) -PHMIN(:), PZ(:,1))
+END DO
+
+
+
+CALL RMC01_SURF(ZZ,PLMO,ZLM,ZLEPS)
+
+!
+!*    5.2   Modification of mixing and dissipative lengths due to canopy height
+!           -------------------------------------------------------------------
+!
+!* minimum mixing length
+ZLMIN       = 1.
+!
+!* influence of canopy on mixing length
+DO JLAYER=1,KLVL
+  WHERE (PZ(:,JLAYER)<=PHMIN(:))
+     !* below ZHMIN, turbulence is limited because ostacles are too high.
+     !  Sets mixing length to minimum threshold
+     ZLM  (:,JLAYER) = ZLMIN
+     ZLEPS(:,JLAYER) = ZLMIN
+  ELSEWHERE (PZ(:,JLAYER)<=PH(:))
+     !* above ZHMIN while below canopy top, turbulence is larger while eddies are 
+     !  still strongly influenced by canopy.
+     !
+     !  linear interpolation of mixing and dissipative lentgh between their
+     !  value at canopy top and a small value at ZHMIN height.
+     ZLM  (:,JLAYER) = MAX( ZLM  (:,JLAYER) * (PZ(:,JLAYER) - PHMIN(:)) / (PH(:) - PHMIN(:)) , ZLMIN)
+     ZLEPS(:,JLAYER) = MAX( ZLEPS(:,JLAYER) * (PZ(:,JLAYER) - PHMIN(:)) / (PH(:) - PHMIN(:)) , ZLMIN)
+  ENDWHERE
+END DO
+!
+!* influence of ground surface on mixing length (in case of canopy, neutral case for simplicity)
 DO JLAYER=1,KLVL
   WHERE (PZ(:,JLAYER)<=PH(:))
-    ZLM  (:,JLAYER) = PH(:)
-    ZLEPS(:,JLAYER) = PH(:)
-  ENDWHERE
+    ZLM  (:,JLAYER) = MIN ( ZLM  (:,JLAYER) , XKARMAN/SQRT(XALPSBL)/XCMFS * PZ(:,JLAYER))
+    ZLEPS(:,JLAYER) = MIN ( ZLEPS(:,JLAYER) , XKARMAN/SQRT(XALPSBL)/XCMFS * PZ(:,JLAYER))
+  END WHERE
 END DO
 !
 !-------------------------------------------------------------------------------
@@ -175,7 +222,7 @@ END DO
 ZK = -999.
 DO JLAYER=2,KLVL
   ZK(:,JLAYER) = 0.5 * XCMFS * ZLM(:,JLAYER)   * SQRT(PTKE(:,JLAYER)  ) &
-               + 0.5 * XCMFS * ZLM(:,JLAYER-1) * SQRT(PTKE(:,JLAYER-1)) 
+                + 0.5 * XCMFS * ZLM(:,JLAYER-1) * SQRT(PTKE(:,JLAYER-1))  
 END DO
 !
 !
@@ -208,7 +255,7 @@ PUSTAR = SQRT(ABS(ZUW(:,KLVL)))
 ZK = -999.
 DO JLAYER=2,KLVL
   ZK(:,JLAYER) = 0.5 * XCSHF * ZLM(:,JLAYER)   * SQRT(PTKE(:,JLAYER)  ) &
-               + 0.5 * XCSHF * ZLM(:,JLAYER-1) * SQRT(PTKE(:,JLAYER-1)) 
+                + 0.5 * XCSHF * ZLM(:,JLAYER-1) * SQRT(PTKE(:,JLAYER-1))  
 END DO
 !
 !*    7.2 mixing coefficient vertical derivative at mid layers (at half levels)
@@ -254,17 +301,15 @@ WHERE(PT/=XUNDEF) PT(:,:) = ZTH(:,:) * ZEXN(:,:)
 CALL CANOPY_EVOL_TEMP(KI,KLVL,PTSTEP,KIMPL,PQA,ZK,ZDKDDVDZ,PSFLUX_Q,PFORC_Q,PDFORC_QDQ,PDZ,PDZF,PQ,ZWQ,PALFAQ,PBETAQ)
 !
 !-------------------------------------------------------------------------------
-IF (KIMPL==1)  THEN 
-  IF (LHOOK) CALL DR_HOOK('CANOPY_EVOL',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (KIMPL==1 .AND. LHOOK) CALL DR_HOOK('CANOPY_EVOL',1,ZHOOK_HANDLE)
+IF (KIMPL==1) RETURN
 !-------------------------------------------------------------------------------
 !
 !*    9. time evolution of TKE in canopy
 !        -------------------------------
 !
 CALL CANOPY_EVOL_TKE(KI,KLVL,PTSTEP,PRHOA,PZ,PZF,PDZ,PDZF,PFORC_E,PDFORC_EDE, &
-                     PU,ZTH,ZUW,ZWTH,ZWQ,ZLEPS,PTKE                           )
+                      PU,ZTH,ZUW,ZWTH,ZWQ,ZLEPS,PTKE                           ) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -295,7 +340,9 @@ PU(:,KLVL) = PWIND(:)
 PT(:,KLVL) = PTA(:)
 !
 PQ(:,KLVL) = PQA(:)
+IF (LHOOK) CALL DR_HOOK('CANOPY_EVOL',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CANOPY_EVOL',1,ZHOOK_HANDLE)
 END SUBROUTINE CANOPY_EVOL
+
+

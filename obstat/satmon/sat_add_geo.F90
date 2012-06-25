@@ -882,7 +882,7 @@ SUBROUTINE out_update_geo_nc(file_nc,l_check                         ,&
     dates(:)               ,&! number of dtaes in input
     num_tot(:,:)             ! number of dtaes in input
 
-  REAL, INTENT(OUT)     ::  &
+  REAL, INTENT(IN)     ::  &
 !    array(grid_def%nlon,grid_def%nlat,maxchan,maxfields)     ,&!
      array(:,:,:,:)   
 

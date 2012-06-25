@@ -20,8 +20,8 @@
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
 USE MODD_CHS_AEROSOL, ONLY: LCH_AERO_FLUX, XEMISSIGI, XEMISSIGJ,  &
-                            XEMISRADIUSI, XEMISRADIUSJ, CRGUNIT,&
-                            LCO2PM
+                             XEMISRADIUSI, XEMISRADIUSJ, CRGUNIT,&
+                             LCO2PM 
 !!
 !-----------------------------------------------------------------------------
 !
@@ -30,8 +30,8 @@ USE MODD_CHS_AEROSOL, ONLY: LCH_AERO_FLUX, XEMISSIGI, XEMISSIGJ,  &
 IMPLICIT NONE
 SAVE
 NAMELIST /NAM_CHS_ORILAM/   LCH_AERO_FLUX, XEMISSIGI, XEMISSIGJ,   &
-                            XEMISRADIUSI, XEMISRADIUSJ,  CRGUNIT,&
-                            LCO2PM
+                             XEMISRADIUSI, XEMISRADIUSJ,  CRGUNIT,&
+                             LCO2PM 
 
 !
 END MODULE MODN_CHS_ORILAM

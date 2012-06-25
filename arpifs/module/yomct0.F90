@@ -229,6 +229,10 @@ SAVE
 !           = 2 ===> Bi-cubic Rinterpolation
 !           = 3 ===> Conserving interpolation
 ! For Conserving interpolation the style is defined by:
+!
+!     LINFLAT       .T. Inflation of perturbed backgrounds (6h fc wrt beg. of window)
+!     LINFLP9       .T. Inflation of 9h fcsts (wrt beg. of window)
+!     LINFLF1       .T. Neutral inflation (i.e. inflation factor =1)
 
 !========== ALADIN SWITCHES ===================================================
 
@@ -237,17 +241,6 @@ SAVE
 !           .F. = global model (sphere)
 ! LRPLANE : .T. = plane cartesian geometry
 !           .F. = spherical geometry
-! LTENC   : TRUE if tendency coupling of surface pressure
-!           FALSE if no tend. coupling of surf. pressure
-! LALLTC  : used together with LTENC when LTENC=.T.
-!          - no meaning for quadratic tendency coupling, where just t1 coupling
-!          is applied at every NEFRCL time step
-!          - for lin. tendency coupling:
-!          TRUE if tendency coupling of surf. pres. at every step
-!          FALSE if tend. coupl., except at every NEFRCL time steps
-!          when just t1 coupling
-! RTENC : multiplier of EALFA in the tendency coupling scheme
-!  for stability reasons (RTENC<=1. close to 1)
 
 !========== AROME SWITCH ======================================================
 
@@ -256,6 +249,7 @@ SAVE
 !========== SURFEX SWITCH ======================================================
 
 ! LCALLSFX : .F. = To prevent SURFEX to be called twice at NSTEP=0
+! LSFXLSM  : .F. = To prevent to use the LandSea mask from SURFEX      
 
 !========== ECMWF Single Column Model =========================================
 ! LSCMEC  : .T. = ECMWF Single Column Model
@@ -309,15 +303,13 @@ SAVE
 ! LPC_CHEAP - 'cheap PC scheme': when LPC_FULL=T and semi-Lagrangian advection,
 !             the PC update is not done on the calculation of the SL trajectory.
 
-! LPC_OLD - iterative scheme without trajectories recalculations
-!         - with iteration of D3 terms (Bubnova et all., 1995)
-
 ! LPC_NESCT - non-extrapolating two-time level SL SI scheme for SL trajectory
 !           - X(t+dt/2) = X(t) during predictor
 ! LPC_NESC  - cf. LPC_NESCT but for the equations RHS.
 
 !========== FORCING SWITCH ====================================================
 ! LSFORC - switch to activate the large scale forcings in setup and cpg
+! LSFORCS - switch to activate the surface forcings
 !==============================================================================
 
 !========== Coupled Runs with OASIS4 ==========================================
@@ -327,7 +319,7 @@ SAVE
 
 
 ! * Parameters:
-INTEGER(KIND=JPIM), PARAMETER :: JPNPST=240
+INTEGER(KIND=JPIM), PARAMETER :: JPNPST=960
 
 ! * Technical switches:
 INTEGER(KIND=JPIM) :: NCONF
@@ -428,19 +420,20 @@ LOGICAL :: LOLDPP
 INTEGER(KIND=JPIM) :: NSTEPINI
 INTEGER(KIND=JPIM) :: NINTERPTRAJ
 INTEGER(KIND=JPIM) :: NINTERPINCR
+LOGICAL :: LINFLAT
+LOGICAL :: LINFLP9
+LOGICAL :: LINFLF1
 
 ! * ALADIN:
 LOGICAL :: LELAM
 LOGICAL :: LRPLANE
-LOGICAL :: LTENC
-LOGICAL :: LALLTC
-REAL(KIND=JPRB) :: RTENC
 
 ! * AROME:
 LOGICAL :: LAROME
 
 ! * SURFEX:
 LOGICAL :: LCALLSFX
+LOGICAL :: LSFXLSM  
 
 ! * ECMWF Single Column Model:
 LOGICAL :: LSCMEC
@@ -473,7 +466,6 @@ LOGICAL :: LMPDIAG
 ! * PC schemes.
 LOGICAL ::  LPC_FULL
 LOGICAL ::  LPC_CHEAP
-LOGICAL ::  LPC_OLD
 LOGICAL ::  LPC_NESCT
 LOGICAL ::  LPC_NESC
 
@@ -483,6 +475,7 @@ LOGICAL :: LCOUPLO4_ENV
 
 ! * FORCING
 LOGICAL :: LSFORC
+LOGICAL :: LSFORCS
 
 !     ------------------------------------------------------------------
 END MODULE YOMCT0

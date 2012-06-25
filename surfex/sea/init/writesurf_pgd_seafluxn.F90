@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_WRITESURF_PGD_SEAFLUX_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_PGD_SEAFLUX_n(HPROGRAM,HWRITE)
@@ -17,8 +15,6 @@ END MODULE MODI_WRITESURF_PGD_SEAFLUX_n
 !
 !     ###################################################
       SUBROUTINE WRITESURF_PGD_SEAFLUX_n(HPROGRAM,HWRITE)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###################################################
 !
 !!****  *WRITE_SEAFLUX_n* - writes SEAFLUX fields
@@ -62,6 +58,9 @@ USE MODI_WRITE_SURF
 USE MODI_WRITE_GRID
 USE MODI_WRITESURF_PGD_SEAF_PAR_n
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -79,6 +78,7 @@ INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 INTEGER           :: JCOVER         ! loop index
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
@@ -89,8 +89,7 @@ INTEGER           :: JCOVER         ! loop index
 !
 !* cover classes
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_SEAFLUX_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_PGD_SEAFLUX_N:WRITESURF_PGD_SEAFLUX_N',0,ZHOOK_HANDLE)
 YRECFM='COVER'
 YCOMMENT='(LOGICAL LIST)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,LCOVER(:),IRESP,HCOMMENT=YCOMMENT,HDIR='-')
@@ -129,8 +128,8 @@ YCOMMENT='(LOGICAL)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,LSST_DATA,IRESP,HCOMMENT=YCOMMENT)
 !
 IF (LSST_DATA) CALL WRITESURF_PGD_SEAF_PAR_n(HPROGRAM)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_PGD_SEAFLUX_N:WRITESURF_PGD_SEAFLUX_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_SEAFLUX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_PGD_SEAFLUX_n

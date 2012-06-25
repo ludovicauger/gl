@@ -1,7 +1,5 @@
 !     ###########################
       MODULE MODI_READ_BINLLVFAST
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################
 INTERFACE
       SUBROUTINE READ_BINLLVFAST(HPROGRAM,HSUBROUTINE,HFILENAME)
@@ -18,8 +16,6 @@ END MODULE MODI_READ_BINLLVFAST
 !
 !     ##############################################################
       SUBROUTINE READ_BINLLVFAST(HPROGRAM,HSUBROUTINE,HFILENAME)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *READ_BINLLVFAST* reads a binary latlonvalue file and call treatment 
@@ -56,6 +52,9 @@ USE MODI_CLOSE_FILE
 USE MODI_PT_BY_PT_TREATMENT
 USE MODI_GET_LUOUT
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -80,14 +79,14 @@ REAL,DIMENSION(:,:),POINTER            :: ZLLVWORK   ! point on ZLLV array
 INTEGER                                :: JI         ! loop counter
 !
 INTEGER                                :: ILUOUT     ! output listing
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
 !
 !*    1.      Open the global file
 !             --------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_BINLLVFAST',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_BINLLVFAST:READ_BINLLVFAST',0,ZHOOK_HANDLE)
 CALL OPEN_FILE(HPROGRAM,IGLB,HFILENAME,'UNFORMATTED',HACTION='READ')
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
@@ -140,8 +139,8 @@ CALL CLOSE_FILE (HPROGRAM,IGLB)
 !-------------------------------------------------------------------------------
 !
 DEALLOCATE(ZLLV)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_BINLLVFAST:READ_BINLLVFAST',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_BINLLVFAST',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_BINLLVFAST

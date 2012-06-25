@@ -45,11 +45,9 @@ SUBROUTINE EXBIP(KBF,KNFG,PREAL,KDIM,KNFL,KNFD,KFLDOFF,KFIELDS)
 
 !     MODIFICATIONS.
 !     --------------
-!       R. El Khatib 99-01-28 Contigus distribution + simplifications
-!       R. Randriamampianina remove all *IO*
-!       R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

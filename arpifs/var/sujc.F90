@@ -30,15 +30,12 @@ SUBROUTINE SUJC
 
 !     Author.
 !     -------
-!        Jean-Noel Thepaut  *ECMWF*
+!      Jean-Noel Thepaut  *ECMWF*  91-02-15
 
 !     Modifications.
 !     --------------
-!        Original   : 91-02-15
-!        L. Isaksen : 96-04-04  Adapted for Message Passing
-!        E. Holm    : 97-12-15  Ozone included
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

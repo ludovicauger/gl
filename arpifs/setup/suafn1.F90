@@ -41,26 +41,10 @@ SUBROUTINE SUAFN1
 !     AUTHOR.
 !     -------
 !        K. YESSAD after routine SUAFN of RYAD EL KHATIB *METEO-FRANCE*
+!        ORIGINAL : 97-09-03
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 97-09-03
-!        Modified by K. YESSAD and R. EL KHATIB (97-10-21):
-!         - add NH and ISBA fields already introduced in AL07.
-!        Modified by D. Giard (97-12-16) - frozen soil water
-!        R. El Khatib : 98-04-06 simplifications
-!        R. El Khatib : 98-04-06 Do not pack orography by default
-!        C. Fischer : 98-09-10 change name of passive scalars
-!        D. Giard   : 99-03-15 superficial frozen water
-!        J.M. Piriou: 99-04-19 Moon radiation.
-!        D.Dent     : 99-05-06 budget values
-!        J. Teixeira : 99-03-26 Surface tiling
-!        D. Paradis : 99-07-27 Introduce NBITPG and NBITCS use
-!        D.Dent     : 00-04-04 Montgomery geopotential
-!        R. El Khatib : 00-03-22 Support for new phys. fields
-!        A. Beljaars: 00-0306 New fields TSRC,TTRC,SSRC,STRC,ES,SMLT,10FG,LSPF
-!        D. Giard   : 00-10-25 Albedos for bare-ground and vegetation
-!        R. El Khatib : 00-08-18 derived type for dynamic fields
 !        R. El Khatib : 01-05-04 Duration of total precipitations, HUn, HUx
 !        R. El Khatib : 01-08-07 Pruning options
 !        F. Vana      : 02-07-03 Virtual potential temperature
@@ -88,7 +72,6 @@ SUBROUTINE SUAFN1
 !        M. Bellus : 29-Sep-2006 Add prognostic convection variables (codded by L. Gerard 23-Aug-2005)
 !        S. Serrar    : 05-06-23 CO2 surface fluxes added
 !        S. Serrar    : 05-09-26 Add CO2 and SF6 total column
- 
 !        JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation
 !        JJMorcrette 20060807 PP of VIMD
 !        R. Engelen   : 02-Jun-06  CO2 replaced by generic GHG
@@ -115,6 +98,7 @@ SUBROUTINE SUAFN1
 !        JJMorcrette 20100212: PP of CBASE, 0DEGL and VISIH 
 !        T. Wilhelmsson: 25-Mar-2010 Add 6 hourly min/max fields
 !        O. Spaniel: 28-Sep-2010 cy37 phasing
+!        A. Alias    201103 Use of Sunshine Duration for LMPHYS
 !     ------------------------------------------------------------------ 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -1138,7 +1122,7 @@ ELSE
   GFP_STR  =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,CL,CL)
   GFP_STRC =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,CL,CL)
   GFP_STRD =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,CL,CL)
-  GFP_SUND =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,CL,CL)
+  GFP_SUND =GFP_SU(NGRBSUND ,IG,12,0,0,1,LLF,LLT,'SUNSHI. DURATION',CL)
   GFP_SWL1 =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,CL,CL)
   GFP_SWL2 =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,CL,CL)
   GFP_SWL3 =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,CL,CL)
@@ -1321,6 +1305,7 @@ GFP_XVGST=GFP_SU(-9999,IG,12,-1,0,0,LLF,LLT,'CLSV.RAF.MOD.XFU','GST')
 GFP_XX2HU=GFP_SU(-9999,IG, 0,0,1,1,LLF,LLT,'CLSMAXI.HUMI.REL',CL)
 GFP_XN2HU=GFP_SU(-9999,IG, 0,0,1,1,LLF,LLT,'CLSMINI.HUMI.REL',CL)
 GFP_XTHW =GFP_SU(-9999,IG,12,0,0,0,LLF,LLT,'THETAPWP_FLUX',CL)
+GFP_XXDIAGH =GFP_SU(-9999,IG,12,0,0,0,LLF,LLT,'SURFDIAGHAIL',CL)
 
 !     ------------------------------------------------------------------
 

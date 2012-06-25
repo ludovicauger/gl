@@ -1,3 +1,4 @@
+C Jan-2011 P. Marguinaud Interface to thread-safe FA
       INTEGER FUNCTION DECF10 (  KGRIB,  KLENG, KDECAL, KFAORI, KFAMOD,
      X                          KNBIMO )
       USE PARKIND1, ONLY : JPRB
@@ -105,13 +106,11 @@ C     Variables locales.
 C
       INTEGER IAUXIL, IREPON, J, IDECAL, ILODES, IPIVOT, IFACOD, IFAC10
 C
-      INTEGER IDGRIB (JPDGRB), IBLOCD (JPGRIB)
+      INTEGER IDGRIB (JPDGRB)
 C
 C     Caracteres G, R, I, B en code CCITT IA-5
 C
-      SAVE IBLOCD
-C
-      DATA IBLOCD / 71, 82, 73, 66 /
+      INTEGER, PARAMETER :: IBLOCD (JPGRIB) = (/ 71, 82, 73, 66 /)
 C
       CHARACTER CLOPER*1
 C**
@@ -230,5 +229,5 @@ C
       DECF10 = IREPON
 C
       IF (LHOOK) CALL DR_HOOK('DECF10',1,ZHOOK_HANDLE)
-
       END
+

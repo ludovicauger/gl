@@ -10,7 +10,7 @@ SUBROUTINE UPDNUD(KGP)
 !**   INTERFACE.
 !     ----------
 
-!     CALL UPDNUD(KGP)
+!     CALL UPDNUD(...)
 !                   KGP = number of grid-point fields for nudging (IN)
 
 !     METHOD.
@@ -23,27 +23,21 @@ SUBROUTINE UPDNUD(KGP)
 
 !     AUTHORS.
 !     --------
-!         M. DEQUE  JUL 96 .
+!      M. DEQUE  JUL 96 .
 
 !     MODIFICATIONS.
 !     --------------
-!     L.Isaksen  96-12-12 : Distributed memory version of spectral fields
-!     M.Deque    98-03-04 : No more test on the hour of the ARPEGE files
-!     M.Deque    98-03-04 : Undistribution of spectral fields
-!     M.Deque    99-02-25 : Nudging in correction mode
-!     M.Deque    99-04-25 : Nudging with model data
-!     JPh.Piedelievre 99-07-21 : Distributed version.
-!     M. Deque   05-06-20 : grid point nudging                
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Jul-2006 Revised surface fields
-!     A. Alias   30-10-2007 : Bug on setting up XVU[..] fields fixed
-!                             Distribution of Spectral fields : 1 sender / N receivers
-!     K. Yessad 16-04-2009: replace DISSPEC by DISPPEC0 + cleanings
-!     A. Alias  07-08-2009 : No use of NAGDIO anymore for distribution to
-!                            overcome the limit of MAXFIELD
-!                            Use of NFRNUDG instead of NFRHIS
-!     K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
-!          R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M. Deque   05-06-20 : grid point nudging                
+!      M.Hamrud      01-Jul-2006 Revised surface fields
+!      A. Alias   30-10-2007 : Bug on setting up XVU[..] fields fixed
+!                              Distribution of Spectral fields : 1 sender / N receivers
+!      K. Yessad 16-04-2009: replace DISSPEC by DISPPEC0 + cleanings
+!      A. Alias  07-08-2009 : No use of NAGDIO anymore for distribution to
+!                             overcome the limit of MAXFIELD
+!                             Use of NFRNUDG instead of NFRHIS
+!      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!      R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
 ! ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

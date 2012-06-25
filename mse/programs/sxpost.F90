@@ -1,6 +1,4 @@
         PROGRAM SXPOST
-        USE PARKIND1, ONLY : JPRB
-        USE YOMHOOK , ONLY : LHOOK, DR_HOOK
         
         USE MODD_IO_SURF_ASC
         USE MODD_SURF_PAR
@@ -10,6 +8,9 @@
         USE MODE_POS_SURF
         USE MODD_IO_SURF_OL, ONLY : XSTART,XCOUNT,XSTRIDE,LPARTR
         
+        USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+        USE PARKIND1  ,ONLY : JPRB
+!
         IMPLICIT NONE        
 
         REAL, ALLOCATABLE, DIMENSION(:)   ::   ZLOC
@@ -37,6 +38,7 @@
         INTEGER    ::   IFIELD, IWFIELD
         INTEGER    ::   IPATCH, JPATCH
         INTEGER    ::   IBEG, IEND
+        REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
         
         !=====================================================================
@@ -44,7 +46,6 @@
         !** check if file exists
         !*
         !=====================================================================
-        REAL(KIND=JPRB) :: ZHOOK_HANDLE
         IF (LHOOK) CALL DR_HOOK('SXPOST',0,ZHOOK_HANDLE)
         INQUIRE(FILE='SXPOST.nam', EXIST=LSXNAM)
         IF (.NOT.LSXNAM) THEN
@@ -70,8 +71,7 @@
         !=====================================================================
 
         CALL ALLOC_SURFEX(1)
-
-        CALL GOTO_SURFEX(1)
+        CALL GOTO_SURFEX(1,.TRUE.)
 
         CALL INIT_IO_SURF_n('ASCII ','NATURE','SURF  ','READ ')
 
@@ -102,6 +102,7 @@
                  READ(30,*)XLON(IP),XLAT(IP)
               ENDDO
            ELSE
+              WRITE(*,*) 'LONLAT.DAT file missing !'
               IF (CGRID_TYPE=='GAUSS     ') THEN
                  CALL POSNAM(NUNIT,'FULL  '//' '//'LONGAUSS',GFOUND,NLUOUT)
               ELSE
@@ -273,6 +274,7 @@
  100    WRITE(NLUOUT,*) ' '
         WRITE(NLUOUT,*) ' ERROR WHEN READING ARTICLE',HREC
         WRITE(NLUOUT,*) ' '
+        IF (LHOOK) CALL DR_HOOK('SXPOST',1,ZHOOK_HANDLE)
 
         CONTAINS
 
@@ -280,6 +282,8 @@
         CHARACTER(LEN=16)   ::   HREC
         CHARACTER(LEN=*)    ::   CFILEIN
         INTEGER             ::   NLUOUT
+        REAL(KIND=JPRB) :: ZHOOK_HANDLE
+        IF (LHOOK) CALL DR_HOOK('ERR_STOP',0,ZHOOK_HANDLE)
         WRITE(NLUOUT,*) ' '
         WRITE(NLUOUT,*) ' ARTICLE ',TRIM(HREC),' NOT FOUND IN FILE ', CFILEIN
         WRITE(NLUOUT,*) ' '
@@ -287,7 +291,7 @@
         WRITE(*,*) ' ARTICLE ',TRIM(HREC),' NOT FOUND IN FILE ', CFILEIN
         WRITE(*,*) ' '
         CALL ABOR1_SFX('SXPOST: ARTICLE '//HREC//' NOT FOUND')
-        RETURN
+        IF (LHOOK) CALL DR_HOOK('ERR_STOP',1,ZHOOK_HANDLE)
         END SUBROUTINE ERR_STOP
 
         END PROGRAM SXPOST

@@ -16,7 +16,7 @@ SUBROUTINE GPTCO3(KPROMA,KSTART,KPROF,KFLEV,PDELP,PO3,PDTCO3)
 !        KSTART                     - START OF WORK            (INPUT)
 !        KPROF                      - DEPTH OF WORK            (INPUT)
 !        KFLEV                      - NUMBER OF LEVELS         (INPUT)
-!        PDELP(KPROMA,0:KFLEV+1)    - PRESSURE ACROSS LAYERS   (INPUT)
+!        PDELP(KPROMA,KFLEV)        - PRESSURE ACROSS LAYERS   (INPUT)
 !        PO3  (KPROMA,KFLEV)        - OZONE MIXING RATIO       (INPUT)
 !        PRXP(KPROMA)               - TOTAL COLUMN OZONE       (OUTPUT)
 
@@ -36,14 +36,14 @@ SUBROUTINE GPTCO3(KPROMA,KSTART,KPROF,KFLEV,PDELP,PO3,PDTCO3)
 
 !     Author.
 !     -------
-!        Agathe Untch, based on PP-routines by
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Agathe Untch, based on PP-routines by
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 96-05-22
 
 !     Modifications.
 !     --------------
-!        Original : 96-05-22
-!        00-09-26 E. Holm : Change to SI-units kg/m**2
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jan 2011): remove useless overdimension.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -59,7 +59,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP(KPROMA,0:KFLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PO3(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCO3(KPROMA) 
 
@@ -67,7 +67,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCO3(KPROMA)
 
 INTEGER(KIND=JPIM) :: JL, JLEV
 
-REAL(KIND=JPRB) ::  ZRGI
+REAL(KIND=JPRB) :: ZRGI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------

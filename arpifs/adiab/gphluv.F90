@@ -1,14 +1,10 @@
-SUBROUTINE GPHLUV(&
- ! --- INPUT -----------------------------------------------------------------
- & KPROMA,KSTART,KPROF,PWW0,PUT0,PVT0,&
- ! --- OUTPUT ----------------------------------------------------------------
- & PLHU0,PLHV0)
+SUBROUTINE GPHLUV(KPROMA,KSTART,KPROF,PU,PV,PUVH)
 
 !**** *GPHLUV* - wind components calculation in half-levels
 
 !     Purpose.
 !     --------
-!           Compute wind components in half-levels (PLHU0,PLHV0)
+!           Compute wind components in half-levels
 
 !**   Interface.
 !     ----------
@@ -20,13 +16,12 @@ SUBROUTINE GPHLUV(&
 !          KPROMA  - length of work
 !          KSTART  - start of work
 !          KPROF   - end of work
-!          PWW0    - vertical weight
-!          PUT0    - U-wind at full levels
-!          PVT0    - V-wind at full levels
+!          PU      - U-wind at full levels
+!          PV      - V-wind at full levels
 
-!        * OUTPUT:
-!          PLHU0   - U-wind at half levels
-!          PLHV0   - V-wind at half levels
+!        * IN/OUT:
+!          PUVH    - horizontal wind and weights at half levels
+!                    (IN) for weights, (OUT) for half level wind
 
 !        Implicit arguments : none.
 !        --------------------
@@ -46,14 +41,11 @@ SUBROUTINE GPHLUV(&
 
 !     Author.
 !     -------
-!        Radmila Bubnova & Martin Janousek,  CNRM/GMAP/EXT
+!      Radmila Bubnova & Martin Janousek,  CNRM/GMAP/EXT
+!      Original : February 1996
 
 ! Modifications
 ! -------------
-!   Original : February 1996
-!   10-11-97 : making more general module
-!   Modified : JUNE  1998 by Danijel Cemas (Lower boundary 
-!              condition for pseudo vertical divergence)
 !   Modified 02-07-02 by C. Fischer : intents for dummy arrays
 !   Modified 08-2002 C. Smith and K. YESSAD:
 !    - make optional the vertical averaging.
@@ -64,12 +56,15 @@ SUBROUTINE GPHLUV(&
 !   07-Mar-2007 K. Yessad  Remove LVERAVE_HLUV.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
+!   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 ! End Modifications
 !------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMDIM   , ONLY : NFLEVG
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG
+USE INTDYN_MOD,ONLY : YYTHW
 
 !     ------------------------------------------------------------------
 
@@ -78,15 +73,14 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWW0(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLHU0(KPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLHV0(KPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUVH(KPROMA,0:NFLEVG,YYTHW%NDIM) 
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JLEV
+INTEGER(KIND=JPIM) :: JROF, JLEV
+REAL(KIND=JPRB) :: ZWW
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -99,27 +93,26 @@ IF (LHOOK) CALL DR_HOOK('GPHLUV',0,ZHOOK_HANDLE)
 !*    1. General case:
 
 DO JLEV=1, NFLEVG - 1
-  PLHU0(KSTART:KPROF,JLEV) = &
-   & PWW0(KSTART:KPROF,JLEV)*PUT0(KSTART:KPROF,JLEV) &
-   & +(1.0_JPRB-PWW0(KSTART:KPROF,JLEV))*PUT0(KSTART:KPROF,JLEV+1)  
-  PLHV0(KSTART:KPROF,JLEV) = &
-   & PWW0(KSTART:KPROF,JLEV)*PVT0(KSTART:KPROF,JLEV) &
-   & +(1.0_JPRB-PWW0(KSTART:KPROF,JLEV))*PVT0(KSTART:KPROF,JLEV+1)  
+  DO JROF=KSTART,KPROF
+    ZWW=PUVH(JROF,JLEV,YYTHW%M_WWI)
+    PUVH(JROF,JLEV,YYTHW%M_UH)=ZWW*PU(JROF,JLEV)+(1.0_JPRB-ZWW)*PU(JROF,JLEV+1)  
+    PUVH(JROF,JLEV,YYTHW%M_VH)=ZWW*PV(JROF,JLEV)+(1.0_JPRB-ZWW)*PV(JROF,JLEV+1)  
+  ENDDO
 ENDDO
 
 !     ------------------------------------------------------------------
 
 !*    2. Top.
 
-PLHU0(KSTART:KPROF,0) = PUT0(KSTART:KPROF,1)
-PLHV0(KSTART:KPROF,0) = PVT0(KSTART:KPROF,1)
+PUVH(KSTART:KPROF,0,YYTHW%M_UH) = PU(KSTART:KPROF,1)
+PUVH(KSTART:KPROF,0,YYTHW%M_VH) = PV(KSTART:KPROF,1)
 
 !     ------------------------------------------------------------------
 
 !*    3. Surface.
 
-PLHU0(KSTART:KPROF,NFLEVG) = PUT0(KSTART:KPROF,NFLEVG)
-PLHV0(KSTART:KPROF,NFLEVG) = PVT0(KSTART:KPROF,NFLEVG)
+PUVH(KSTART:KPROF,NFLEVG,YYTHW%M_UH) = PU(KSTART:KPROF,NFLEVG)
+PUVH(KSTART:KPROF,NFLEVG,YYTHW%M_VH) = PV(KSTART:KPROF,NFLEVG)
 
 !     ------------------------------------------------------------------
 

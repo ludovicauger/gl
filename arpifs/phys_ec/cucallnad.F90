@@ -24,12 +24,6 @@ SUBROUTINE CUCALLNAD &
 !                       *CUSTRATAD* (PBL_STRATOCUMULUS)
 !                       (Adjoint)
 
-!           J.F. MAHFOUF   E.C.M.W.F.     20/01/97
-
-!           Adapted from 
-
-!           M.TIEDTKE      E.C.M.W.F.     12/1989
-
 !**   PURPOSE.
 !     --------
 
@@ -157,14 +151,14 @@ SUBROUTINE CUCALLNAD &
 !          CUCCDIAAD
 !          CUSTRATAD
 
-!          MODIFICATIONS
-!          -------------
-!             92-09-21 : Update to Cy44      J.-J. MORCRETTE
-!             96-09-20 : Modified to work with diagnostic
-!                        cloud scheme D.GREGORY
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!             06-02-11 : Add Tracers            P. BECHTOLD
+!     AUTHOR.
+!     -------
+!      J.F. MAHFOUF   E.C.M.W.F.     20/01/97
 
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      06-02-11 : Add Tracers            P. BECHTOLD
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

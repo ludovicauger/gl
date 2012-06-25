@@ -1,7 +1,5 @@
 !   ############################
     MODULE MODI_PREP_TEB
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -23,8 +21,6 @@ END INTERFACE
 END MODULE MODI_PREP_TEB
 !     #################################################################################
 SUBROUTINE PREP_TEB(HPROGRAM,HATMFILE,HATMFILETYPE)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_TEB* - prepares TEB fields
@@ -50,23 +46,24 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!------------------------------------------------------------------
 !
 !
-USE MODI_DEFAULT_PREP_TEB
 USE MODI_PREP_HOR_TEB_FIELD
 USE MODI_PREP_VER_TEB
 USE MODI_PREP_OUTPUT_GRID
 USE MODI_GET_LUOUT
 USE MODI_PREP_TEB_CANOPY
-USE MODI_OPEN_NAMELIST
-USE MODI_CLOSE_NAMELIST
-USE MODE_POS_SURF
+USE MODI_PREP_TEB_GARDEN
 !
 USE MODN_PREP_TEB
 !
+USE MODD_READ_NAMELIST, ONLY : LNAM_READ
 USE MODD_PREP,       ONLY : XZS_LS
-USE MODD_SURF_ATM,   ONLY : LNOSOF
-USE MODD_TEB_n,      ONLY : TSNOW_ROOF,TSNOW_ROAD, LCANOPY
+USE MODD_SURF_ATM,   ONLY : LVERTSHIFT
+USE MODD_TEB_n,      ONLY : TSNOW_ROOF,TSNOW_ROAD, LCANOPY, LGARDEN
 USE MODD_TEB_GRID_n, ONLY : CGRID, XGRID_PAR, XLAT, XLON
 !
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -82,13 +79,12 @@ CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
 INTEGER :: ILUOUT
 LOGICAL :: GFOUND         ! Return code when searching namelist
 INTEGER :: ILUNAM         ! logical unit of namelist file
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
 !*      1.     Default of configuration
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_TEB',0,ZHOOK_HANDLE)
-CALL DEFAULT_PREP_TEB
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB:PREP_TEB',0,ZHOOK_HANDLE)
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
@@ -138,28 +134,26 @@ CALL PREP_HOR_TEB_FIELD(HPROGRAM,'Q_CAN  ',HATMFILE,HATMFILETYPE)
 !
 !*      3.     Vertical interpolations of all variables
 !
-IF(LNOSOF)THEN
-  WRITE(ILUOUT,*)'No vertical interpolations of all variables for TEB'
-  WRITE(ILUOUT,*)'    from atmospheric orography to surface orography'
-ELSE
+IF(LVERTSHIFT)THEN
   CALL PREP_VER_TEB
 ENDIF
 !
-DEALLOCATE(XZS_LS)
 !-------------------------------------------------------------------------------------
 !
 !*      4.     Preparation of canopy air variables
-!
-LTEB_CANOPY = .FALSE.
-CALL OPEN_NAMELIST(HPROGRAM,'TEB    ',ILUNAM)
-CALL POSNAM(ILUNAM,'NAM_PREP_TEB',GFOUND,ILUOUT)
-IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_TEB)
-CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !
 LCANOPY = LTEB_CANOPY
 IF (LCANOPY) CALL PREP_TEB_CANOPY()
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_TEB',1,ZHOOK_HANDLE)
+!*      5.     Urban green areas
+!
+IF (LGARDEN) CALL PREP_TEB_GARDEN(HPROGRAM,HATMFILE,HATMFILETYPE,LTEB_CANOPY)
+!
+DEALLOCATE(XZS_LS)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB:PREP_TEB',1,ZHOOK_HANDLE)
+!
+!-------------------------------------------------------------------------------------
+!
 END SUBROUTINE PREP_TEB

@@ -1,7 +1,5 @@
 !     #############################
       MODULE MODI_SET_ROUGH
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE SET_ROUGH(OCANOPY,HROUGH)
@@ -18,8 +16,6 @@ END MODULE MODI_SET_ROUGH
 !
 !     ########################################################################
       SUBROUTINE SET_ROUGH(OCANOPY,HROUGH)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !!****  *SET_ROUGH* - routine to set default values for roughness ISBA configuration
@@ -55,6 +51,9 @@ END MODULE MODI_SET_ROUGH
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -64,6 +63,7 @@ IMPLICIT NONE
 LOGICAL,           INTENT(IN)     :: OCANOPY    ! True  = SBL scheme
                                                 ! False = no SBL scheme
 CHARACTER(LEN=4),  INTENT(INOUT)  :: HROUGH     ! type of roughness length
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !*       0.2   Declarations of local variables
@@ -73,8 +73,7 @@ CHARACTER(LEN=4),  INTENT(INOUT)  :: HROUGH     ! type of roughness length
 !
 !* default value if needed
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SET_ROUGH',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_SET_ROUGH:SET_ROUGH',0,ZHOOK_HANDLE)
 IF (HROUGH  == "UNDE") THEN
   IF (OCANOPY) THEN
     HROUGH = "BE04"
@@ -92,8 +91,8 @@ END IF
 IF (.NOT. OCANOPY .AND. HROUGH=="BE04") THEN
   CALL ABOR1_SFX('If LISBA_CANOPY=F, orographic roughness cannot be computed by CROUGH="BE04"')
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_SET_ROUGH:SET_ROUGH',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('SET_ROUGH',1,ZHOOK_HANDLE)
 END SUBROUTINE SET_ROUGH

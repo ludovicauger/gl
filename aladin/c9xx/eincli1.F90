@@ -56,24 +56,10 @@ SUBROUTINE EINCLI1
 
 !     AUTHORS.
 !     --------
-
 !      L. GERARD 97-05-26 from INCLI1 and E. Cordoneanu's EINCLIA
 
 !     MODIFICATIONS.
 !     --------------
-!      D. Giard 97-11-07 : call to EGEO923
-!      D. Giard 98-01-22 : correction for spectral fit
-!      P. Le Moigne 98-06-04 : no spectral fit if spectral orography
-!                              is read from external file.
-!      D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to
-!                      the new EBICLI subroutine for biperiodicisation & writing
-!      N.Pristvo & M.EL ABED 98-11-30: Support Not Global Grid 
-!        (From  E. Cordoneanu's Version)
-!      D. Giard 99-06-11 : cleaning
-!      V. Ivanovici 99-09-21 : modified envelope orography
-!      D. Giard 00-09-15 : message passing
-!      D. Giard 00-03-10 : new interface to ELISLAP
-!      D. Giard 00-09-26 : control of urbanisation fraction
 !      M. Szczech 01-03-14 : Phasing ->AL15 (no more lmessp)
 !      R. El Khatib : 01-12-06 Cleaning sm variables
 !      R. El Khatib : 01-08-07 Pruning options

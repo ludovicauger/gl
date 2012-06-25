@@ -37,17 +37,15 @@ SUBROUTINE SUCST(KULOUT,KDAT,KSSS,KPRINTLEV)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        Additions : 90-07-30 (J.-F. Geleyn)
-!                    91-11-15 (M. Deque)
-!                    96-08-12 M.Hamrud - Reduce printing
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        A.Alias   : 07-29-11 read values from NAMSCEN
-!        A.Voldoire: 09-08    YOMSCEN removed as NAMSCEN has been modified
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      A.Alias   : 07-29-11 read values from NAMSCEN
+!      A.Voldoire: 09-08    YOMSCEN removed as NAMSCEN has been modified
+!        A.Voldoire: 11-03    LASTRF to prevent any drift in insolation
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -66,7 +64,7 @@ USE YOMCST   , ONLY : RPI      ,RCLUM    ,RHPLA    ,RKBOL    ,&
  & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
  & RGAMS    ,RALPD    ,RBETD    ,RGAMD
 USE YOMLUN   , ONLY : NULNAM
-USE YOMRIP   , ONLY : RTIMST   ,RTIMTR
+USE YOMRIP   , ONLY : RTIMST   ,RTIMTR    ,LASTRF
 USE YOMDYNCORE, ONLY : LAQUA, RPLRADI, RCORIOI
 
 IMPLICIT NONE
@@ -75,9 +73,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDAT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSSS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPRINTLEV 
-INTEGER(KIND=JPIM) :: IA, ID, IDAT, IM, ISSS, J
+INTEGER(KIND=JPIM) :: IA, ID, IDAT, IM, ISSS, J, IA2
 
-REAL(KIND=JPRB) :: ZDE, ZET, ZJU, ZRS, ZRSREL, ZTETA, ZTI
+REAL(KIND=JPRB) :: ZDE, ZET, ZJU, ZRS, ZRSREL, ZTETA, ZTI, ZTI2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fctast.h"
@@ -126,7 +124,13 @@ ZJU=RJUDAT(IA,IM,ID)
 ZTI=RTIME(IA,IM,ID,ISSS,RDAY)
 RTIMST=ZTI
 RTIMTR=ZTI
-ZTETA=RTETA(ZTI)
+IF(LASTRF) THEN
+  IA2 = MOD(IA,4)+2000
+  ZTI2 = RTIME(IA2,IM,ID,ISSS,RDAY)
+  ZTETA = RTETA(ZTI2)
+ELSE
+  ZTETA=RTETA(ZTI)
+ENDIF
 IF( LAQUA ) THEN
   ZRS=RRSAQUA(ZTETA)
   ZDE=RDSAQUA(ZTETA)
@@ -273,6 +277,7 @@ IF (KPRINTLEV >= 1) THEN
   WRITE(KULOUT,'('' ***        Radiation       ***'')')
   WRITE(KULOUT,'('' Stefan-Bol.  = '',E13.7,'' W m-2 K-4'')')  RSIGMA
   WRITE(KULOUT,'('' Solar const. = '',E13.7,'' W m-2'')')RI0
+  WRITE(KULOUT,'('' Correction of solar drift = '',L)') LASTRF
   WRITE(KULOUT,'('' *** Thermodynamic, gas     ***'')')
   WRITE(KULOUT,'('' Perfect gas  = '',e13.7)') R
   WRITE(KULOUT,'('' Dry air mass = '',e13.7)') RMD

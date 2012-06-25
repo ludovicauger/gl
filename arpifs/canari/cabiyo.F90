@@ -81,8 +81,9 @@ SUBROUTINE CABIYO
 !  ---------------        YOMLUN - YOMCST - PARDIMO - YOMOCTP
 !--------------------------------------------------------------------
 !   Auteur :      Ph.   Caille  04/90, V.Casse 04/94, 11/95
-!   Modif  :      J.-N. Thepaut 10/97, recalibrage des sigma o.
-!   Mofif  :      LG            03/00, rms error for snow initialized 
+
+!   Modifications:
+!   --------------
 !--------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -1,7 +1,5 @@
 !     #################
       MODULE MODI_HYDRO_SNOW
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################
 !
 !
@@ -10,10 +8,11 @@ INTERFACE
 !
 !
 !
-      SUBROUTINE HYDRO_SNOW(HISBA, HSNOW_ISBA, PTSTEP, PVEGTYPE,  &
-                            PSR, PLES, PMELT, PCT, PTG,           &
-                            PSNOWSWE, PSNOWALB, PSNOWRHO, PPG,    &
-                            PSNOW_THRUFAL                         )
+      SUBROUTINE HYDRO_SNOW(HISBA, HSNOW_ISBA, OGLACIER, PTSTEP,  &
+                             PVEGTYPE,                             &
+                             PSR, PLES, PMELT, PCT, PTG,           &
+                             PSNOWSWE, PSNOWALB, PSNOWRHO, PPG,    &
+                             PSNOW_THRUFAL) 
 !
 !
 !*      0.1    declarations of arguments
@@ -28,6 +27,10 @@ CHARACTER(LEN=*),     INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow schem
 !                                               !         (Douville et al. 1995)
 !                                               ! '3-L' = 3-L snow scheme (option)
 !                                               !         (Boone and Etchevers 2000)
+LOGICAL, INTENT(IN)               :: OGLACIER   ! True = Over permanent snow and ice, 
+!                                                     initialise WGI=WSAT,
+!                                                     Hsnow>=10m and allow 0.8<SNOALB<0.85
+                                                ! False = No specific treatment
 !
 REAL, INTENT(IN)                  :: PTSTEP
 !                                      timestep of the integration
@@ -73,12 +76,10 @@ END MODULE MODI_HYDRO_SNOW
 !
 !
 !     #####################################################################
-      SUBROUTINE HYDRO_SNOW(HISBA, HSNOW_ISBA, PTSTEP, PVEGTYPE,          &
-                            PSR, PLES, PMELT, PCT, PTG,                   &
-                            PSNOWSWE, PSNOWALB, PSNOWRHO, PPG,            &
-                            PSNOW_THRUFAL                                 )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      SUBROUTINE HYDRO_SNOW(HISBA, HSNOW_ISBA, OGLACIER, PTSTEP, PVEGTYPE,&
+                             PSR, PLES, PMELT, PCT, PTG,                   &
+                             PSNOWSWE, PSNOWALB, PSNOWRHO, PPG,            &
+                             PSNOW_THRUFAL                          ) 
 !     #####################################################################
 !
 !!****  *HYDRO_SNOW*  
@@ -136,10 +137,13 @@ END MODULE MODI_HYDRO_SNOW
 !
 USE MODD_CSTS,        ONLY : XLSTT, XLMTT, XDAY
 USE MODD_SNOW_PAR,    ONLY : XANS_T, XANS_TODRY, XANSMIN, XANSMAX, &
-                             XRHOSMAX, XRHOSMIN, XWCRN, XAGLAMIN
+                              XRHOSMAX, XRHOSMIN, XWCRN, XAGLAMIN,  &
+                              XAGLAMAX 
 USE MODD_SURF_PAR,    ONLY : XUNDEF
 USE MODD_DATA_COVER_PAR, ONLY : NVT_SNOW
-USE MODD_ISBA_n,     ONLY : LGLACIER
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -156,6 +160,10 @@ CHARACTER(LEN=*),     INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow schem
 !                                               !         (Douville et al. 1995)
 !                                               ! '3-L' = 3-L snow scheme (option)
 !                                               !         (Boone and Etchevers 2000)
+LOGICAL, INTENT(IN)               :: OGLACIER   ! True = Over permanent snow and ice, 
+!                                                     initialise WGI=WSAT,
+!                                                     Hsnow>=10m and allow 0.8<SNOALB<0.85
+                                                ! False = No specific treatment
 !
 REAL, INTENT(IN)                  :: PTSTEP
 !                                      timestep of the integration
@@ -191,14 +199,17 @@ REAL, DIMENSION(:), INTENT(INOUT) :: PPG, PSNOWSWE, PSNOWALB, PSNOWRHO
 !
 !
 !
-REAL, DIMENSION(:), ALLOCATABLE :: ZSNOWSWEM, ZSNOWALBM, ZES, ZFNS, ZWSX, ZANSMIN
+REAL, DIMENSION(:), ALLOCATABLE :: ZSNOWSWEM, ZSNOWALBM, ZES, ZFNS, ZWSX
 !                                      Prognostic variables of ISBA at 't-dt'
 !                                      ZSNOWSWEM = equivalent water content of the
 !                                             snow reservoir
 !                                      ZSNOWALBM = albedo of snow
 !                                      ZES = evaporation over snow
 !                                      ZFNS = melting of the snow
-!                                      ZANSMIN = Minimum snow albedo
+REAL, DIMENSION(:), ALLOCATABLE :: ZANSMIN, ZANSMAX
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!                                  ZANSMIN = Minimum glacier albedo
+!                                  ZANSMAX = Maximum glacier albedo
 !
 !-------------------------------------------------------------------------------
 !
@@ -207,9 +218,8 @@ REAL, DIMENSION(:), ALLOCATABLE :: ZSNOWSWEM, ZSNOWALBM, ZES, ZFNS, ZWSX, ZANSMI
 !
 ! add snow throughfall to water reaching the surface
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('HYDRO_SNOW',0,ZHOOK_HANDLE)
-IF(HSNOW_ISBA == '3-L' .OR. HISBA == 'DIF')THEN               ! Boone and Etchevers '3-L' snow option
+IF (LHOOK) CALL DR_HOOK('MODI_HYDRO_SNOW:HYDRO_SNOW',0,ZHOOK_HANDLE)
+IF(HSNOW_ISBA == '3-L' .OR. HSNOW_ISBA == 'CRO' .OR. HISBA == 'DIF')THEN        ! Boone and Etchevers '3-L' snow option
 !
    PPG(:)   = PPG(:)   + PSNOW_THRUFAL(:)          ! [kg/(m2 s)]
 !
@@ -235,6 +245,7 @@ ELSE
    ALLOCATE(ZFNS     (SIZE(PTG)))
    ALLOCATE(ZWSX     (SIZE(PTG)))
    ALLOCATE(ZANSMIN  (SIZE(PTG)))
+   ALLOCATE(ZANSMAX  (SIZE(PTG)))
 !        
 !*       1.     Initialize:
 !               -----------
@@ -243,12 +254,13 @@ ELSE
    ZES(:)        = 0.0
    ZWSX(:)       = 0.0
    ZANSMIN(:)    = XANSMIN
+   ZANSMAX(:)    = XANSMAX
 !
 !
 !*       2.     Fields at time t-dt
 !               -------------------
 !
-   ZSNOWSWEM(:)  = PSNOWSWE(:)
+   ZSNOWSWEM (:) = PSNOWSWE(:)
    ZSNOWALBM (:) = PSNOWALB(:)      
 !
 !*       3.     EVOLUTION OF THE SNOWPACK ('DEF' OPTION)
@@ -263,20 +275,13 @@ ELSE
 !
 !                                           evolution of Ws (without melting)
 !
-   PSNOWSWE(:) = ZSNOWSWEM(:) - PTSTEP * (ZES(:) - PSR(:))
+   PSNOWSWE(:) = ZSNOWSWEM(:) + PTSTEP * ( PSR(:) - ZES(:) - PMELT(:))
 !
-!                                           melting of snow:
+!                                           melting of snow: more liquid water
+!                                                            reaches the surface
 !
-   WHERE ( PMELT > 0.0 )
-      PMELT(:)   = MIN(PMELT(:),PSNOWSWE(:)/PTSTEP)       ! cannot melt more than
-                                                          ! available snow
-      PSNOWSWE(:)= PSNOWSWE(:) - PTSTEP * PMELT(:)        ! SNOWSWE decreases
-      PTG(:)     = PTG(:) +                     &         ! the surface is cooled
-                   PCT(:)*XLMTT*PTSTEP*(ZFNS(:)-PMELT(:))
-      PPG(:)     = PPG(:) + PMELT(:)                      ! and more liquid water
-                                                          ! reaches the surface
-   END WHERE
-!
+   PPG(:)     = PPG(:) + PMELT(:)  
+!   
 ! removes very small values due to computation precision
 !
    WHERE(PSNOWSWE(:) < 1.0E-10) PSNOWSWE(:) = 0.
@@ -286,34 +291,36 @@ ELSE
 !*       3.B    EVOLUTION OF SNOW ALBEDO 
 !               ------------------------
 !
-   IF(LGLACIER)THEN
+   IF(OGLACIER)THEN
      ZANSMIN(:) = XAGLAMIN * PVEGTYPE(:,NVT_SNOW) + XANSMIN * (1.0-PVEGTYPE(:,NVT_SNOW))
+     ZANSMAX(:) = XAGLAMAX * PVEGTYPE(:,NVT_SNOW) + XANSMAX * (1.0-PVEGTYPE(:,NVT_SNOW))
    ELSE
      ZANSMIN(:) = XANSMIN
+     ZANSMAX(:) = XANSMAX
    ENDIF
 !                                       the evolution of the snow albedo differs
 !                                       if there is melting or not
 !
 !                                       when there is melting 
 !
-   WHERE ( ZSNOWSWEM > 0.0 .AND. PSNOWSWE > 0.0 .AND. PMELT > 0.0 )                 & 
-      PSNOWALB(:) = (ZSNOWALBM(:)-ZANSMIN(:))*EXP(-XANS_T*PTSTEP/XDAY) + ZANSMIN(:) &
-                     + PSR(:)*PTSTEP/XWCRN*(XANSMAX-ZANSMIN(:))
+   WHERE ( ZSNOWSWEM > 0.0 .AND. PSNOWSWE > 0.0 .AND. PMELT > 0.0 )                  &
+       PSNOWALB(:) = (ZSNOWALBM(:)-ZANSMIN(:))*EXP(-XANS_T*PTSTEP/XDAY) + ZANSMIN(:) &
+                      + PSR(:)*PTSTEP/XWCRN*(ZANSMAX(:)-ZANSMIN(:)) 
 !
 !                                       when there is no melting
 !
    WHERE ( ZSNOWSWEM > 0.0 .AND. PSNOWSWE > 0.0 .AND. PMELT <= 0.0 )               &
-      PSNOWALB(:) = ZSNOWALBM(:) - XANS_TODRY*PTSTEP/XDAY                          &
-                 + PSR(:)*PTSTEP/XWCRN*(XANSMAX-ZANSMIN(:))
+       PSNOWALB(:) = ZSNOWALBM(:) - XANS_TODRY*PTSTEP/XDAY                          &
+                  + PSR(:)*PTSTEP/XWCRN*(ZANSMAX(:)-ZANSMIN(:)) 
 !
 !                                       new snow covered surface
 !
-   WHERE ( ZSNOWSWEM == 0.0 .AND. PSNOWSWE > 0.0 )PSNOWALB(:) = XANSMAX
+   WHERE ( ZSNOWSWEM == 0.0 .AND. PSNOWSWE > 0.0 )PSNOWALB(:) = ZANSMAX(:)
 !
 !                                       limits of the albedo
 !
    WHERE ( PSNOWSWE > 0.0 )
-      PSNOWALB(:) = MIN( XANSMAX, PSNOWALB(:) )
+      PSNOWALB(:) = MIN( ZANSMAX(:), PSNOWALB(:) )
       PSNOWALB(:) = MAX( ZANSMIN(:), PSNOWALB(:) )
    END WHERE
 !
@@ -330,7 +337,7 @@ ELSE
       ZWSX(:)     = MAX( PSNOWSWE(:),PSR(:)*PTSTEP)
       PSNOWRHO(:) = (PSNOWRHO(:)-XRHOSMAX)*EXP(-XANS_T*PTSTEP/XDAY) + XRHOSMAX
       PSNOWRHO(:) = ( (ZWSX(:)-PSR(:)*PTSTEP) * PSNOWRHO(:)                      &
-                    + (PSR(:)*PTSTEP) * XRHOSMIN ) / ZWSX(:)
+                     + (PSR(:)*PTSTEP) * XRHOSMIN ) / ZWSX(:) 
    END WHERE
    WHERE ( ZSNOWSWEM == 0.0 .AND. PSNOWSWE > 0.0 ) 
       PSNOWRHO(:) = XRHOSMIN
@@ -357,12 +364,13 @@ ELSE
    DEALLOCATE(ZFNS     )
    DEALLOCATE(ZWSX     )
    DEALLOCATE(ZANSMIN  )
+   DEALLOCATE(ZANSMAX  )
 !
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_HYDRO_SNOW:HYDRO_SNOW',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('HYDRO_SNOW',1,ZHOOK_HANDLE)
 END SUBROUTINE HYDRO_SNOW
 
 

@@ -16,9 +16,6 @@ CHARACTER(LEN=4)   :: CMICRO      ! Microphysics scheme (ICE3 or ICE4)
 CHARACTER(LEN=4)   :: CSEDIM      ! Microphysics sedimentation scheme
                                   ! (EULE or STAT)
 INTEGER(KIND=JPIM) :: NSPLITR     ! Time splitting for Eulerian sedimentation
-INTEGER(KIND=JPIM) :: NSPLITMICRO ! Time splitting for microphysics
-INTEGER(KIND=JPIM) :: NSPLITG     ! Time splitting for graupel processes
-
 INTEGER(KIND=JPIM) :: NRR, NRRL, NRRI   !number of microphysical species
 INTEGER(KIND=JPIM) :: NSV         !number of passiv variables in MesoNH,
                                   ! always 0 in AROME
@@ -44,6 +41,7 @@ INTEGER(KIND=JPIM) :: MVEMIS      !pointer on surface emissivity
 INTEGER(KIND=JPIM) :: MSWDIR      !pointer on SW direct surface flux
 INTEGER(KIND=JPIM) :: MSWDIF      !pointer on SW surface diffuse flux
 INTEGER(KIND=JPIM) :: MFRTHDS     !pointer on IR downward surface flux
+INTEGER(KIND=JPIM) :: MLSM        !pointer on land-sea mask
 
 REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE  :: XSW_BANDS  !SW spectral bands
 ! for ext. surface scheme
@@ -52,6 +50,8 @@ CHARACTER (LEN=4) :: CSUBG_AUCV ! type of autoconversion schme
 LOGICAL :: LOSEDIC     ! activate cloud sedimentation
 LOGICAL :: LOWARM      ! see OWARM in mesoNH
 LOGICAL :: LOSIGMAS    ! see OSIGMAS in mesoNH
+REAL(KIND=JPRB) :: VSIGQSAT ! coeff applied to qsat variance contribution
+                            ! for subgrid condensation
 
 ! switches for MF scheme (Pergaud et al)
 CHARACTER (LEN=4)  :: CMF_UPDRAFT  ! Type of Mass Flux Scheme

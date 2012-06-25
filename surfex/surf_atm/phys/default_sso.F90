@@ -2,10 +2,11 @@
       MODULE MODI_DEFAULT_SSO
 !     #############################
 INTERFACE
-      SUBROUTINE DEFAULT_SSO(HROUGH)
+      SUBROUTINE DEFAULT_SSO(HROUGH,PFRACZ0)
 !
 !
 CHARACTER(LEN=4), INTENT(OUT) :: HROUGH
+REAL, INTENT(OUT) :: PFRACZ0
 
 END SUBROUTINE DEFAULT_SSO
 !
@@ -13,7 +14,7 @@ END INTERFACE
 
 END MODULE MODI_DEFAULT_SSO      
 !     ########################################################################
-      SUBROUTINE DEFAULT_SSO(HROUGH)
+      SUBROUTINE DEFAULT_SSO(HROUGH,PFRACZ0)
 !     ########################################################################
 !
 !!****  *DEFAULT_ISBA* - routine to set default values for 
@@ -50,6 +51,7 @@ END MODULE MODI_DEFAULT_SSO
 !
 IMPLICIT NONE
 CHARACTER(LEN=4), INTENT(OUT) :: HROUGH
+REAL, INTENT(OUT) :: PFRACZ0
 !
 !*       0.1   Declarations of arguments
 !-------------------------------------------------------------------------------
@@ -57,5 +59,6 @@ CHARACTER(LEN=4), INTENT(OUT) :: HROUGH
 ! General switch
 !
 HROUGH = "NONE"
+PFRACZ0=2.
 !
 END SUBROUTINE DEFAULT_SSO

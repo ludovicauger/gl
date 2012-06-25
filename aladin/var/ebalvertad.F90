@@ -36,16 +36,15 @@ SUBROUTINE EBALVERTAD(PSPZZP,YDSPEC)
 
 !     Author. Maria SIROKA (based on balvert, ecvaru2i + L. Berre's
 !     -------               documentation)
+!      Original : 98-04-20 M. Siroka
 
 !     Modifications.
 !     --------------
-!        Original : 98-04-20 M. Siroka
-!        Modified : 98-06-22 M. Siroka : change call of TRMTOS, TRSTOM
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-!        M.Hamrud      03-08-01 GFL introduction
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Janousek: 2005-05-20 TRMTOS,TRSTOM call with all agrs optional
-!    R. El Khatib : 2009-08-28 Optimizations. Inlining of MXMAOP
+!      R. El Khatib : 01-12-06 Cleaning sm variables
+!      M.Hamrud      03-08-01 GFL introduction
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Janousek: 2005-05-20 TRMTOS,TRSTOM call with all agrs optional
+!      R. El Khatib : 2009-08-28 Optimizations. Inlining of MXMAOP
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -73,7 +72,7 @@ REAL(KIND=JPRB) :: ZIN(2*NFLEVG),ZIH(3*NFLEVG+1)
 REAL(KIND=JPRB) :: ZSP(NSPEC2)
 REAL(KIND=JPRB) :: ZSZPG(NFLEVG,NSPEC2V)
 REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
-REAL(KIND=JPRB) :: ZSDIVG(NFLEVG,NSPEC2V), ZSGFLG(NFLEVG,NSPEC2V,1), ZGFL(NFLEVG,NSPEC2V,1)
+REAL(KIND=JPRB) :: ZSDIVG(NFLEVG,NSPEC2V), ZSGFLG(NFLEVG,NSPEC2V,1), ZGFL(NFLSUR,NSPEC2,1)
 REAL(KIND=JPRB) :: ZDIVMAT(NFLEVG,NFLEVG), ZTPSMAT(2*NFLEVG,NFLEVG+1), ZHUMMAT(3*NFLEVG+1,NFLEVG)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -118,7 +117,7 @@ DO JSP=1,NSPEC2V
   ZDIV(1:NFLEVG) = ZSDIVG(1:NFLEVG,JSP)
   DO J=1,NFLEVG
     DO I=1,NFLEVG
-      ZDIVMAT(I,J)=SDIV((I-1)*NFLEVG+J,1,IKSTAR)
+      ZDIVMAT(I,J)=SDIV(J,I,IKSTAR)
     ENDDO
   ENDDO
   ZSZPG(1:NFLEVG,JSP)=MATMUL(ZDIVMAT,ZDIV(1:NFLEVG))
@@ -129,7 +128,7 @@ DO JSP=1,NSPEC2V
   ZTPS(NFLEVG+1) = ZSPSPG(JSP)
   DO J=1,NFLEVG+1
     DO I=1,2*NFLEVG
-      ZTPSMAT(I,J)=STPS((I-1)*(NFLEVG+1)+J,1,IKSTAR)
+      ZTPSMAT(I,J)=STPS(J,I,IKSTAR)
     ENDDO
   ENDDO
   ZIN(1:2*NFLEVG)=MATMUL(ZTPSMAT,ZTPS(1:NFLEVG+1))
@@ -141,7 +140,7 @@ DO JSP=1,NSPEC2V
   ZHUM(1:NFLEVG) = ZSGFLG(1:NFLEVG,JSP,IRANKQ)
   DO J=1,NFLEVG
     DO I=1,3*NFLEVG+1
-      ZHUMMAT(I,J)=SHUM((I-1)*NFLEVG+J,1,IKSTAR)
+      ZHUMMAT(I,J)=SHUM(J,I,IKSTAR)
     ENDDO
   ENDDO
   ZIH(1:3*NFLEVG+1)=MATMUL(ZHUMMAT,ZHUM(1:NFLEVG))

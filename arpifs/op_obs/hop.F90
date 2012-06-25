@@ -18,7 +18,7 @@ SUBROUTINE HOP(KDLEN,KDBDY,KSET,KHORIZ)
 
 !**   INTERFACE
 !     ---------
-!        *CALL* *HOP(KDLEN,KDBDY,KSET)*
+!        *CALL* *HOP(...)*
 !     WHERE KDLEN = First dimension: Max number of observations, this set
 !           KDBDY = Second dimension: Max number of bodies, this set
 !           KSET  = Number (numero) of the obs set to be treated (INPUT)
@@ -83,17 +83,13 @@ SUBROUTINE HOP(KDLEN,KDBDY,KSET,KHORIZ)
 !        MEANUV_WEIGHTS - Calculation of weights for AMV/SATOB obs operator
 !        MEANUV_AVERAGE - Layer mean for AMV/SATOB obs operator
 
+!**   AUTHOR
+!     -------
+!     Erik Andersson  99/04/01 : Original
+
 !**   MODIFICATIONS
 !     -------------
-!     Erik Andersson  99/04/01 : Original
-!     E. Gerard       99/05/05 : Assimilation of SSM/I 10-m wind speed
-!     Pedro Viterbo   99/09/01 : Sea-ice fraction
-!     P. Moll         99/10/15 : Put Apache and ACHMT in cy22 (for MF)
-!     F.Bouttier      00/03/27 : Add incremental obs filter
-!     Xu Li           00/05/23 : (1) Add offset for VTPR1 and VTPR 2
-!                                (2) Transfer Satellite sensor array to HJO    
 !     N. Bormann      01/09/21 : Layer-mean operator for AMV/SATOBs  
-!     L.Gaytandjieva  00/11/01 : Add ZTS5 as input param. in PPOBSN
 !     A. Dethof       02/07/02 : Disable layer check for PWC from ozone bufr
 !     D. Dee          03/10/22 : Variational bias correction
 !     E. Andersson    04/11/02 : Introduce ground-based GPS
@@ -102,7 +98,7 @@ SUBROUTINE HOP(KDLEN,KDBDY,KSET,KHORIZ)
 !     P.Burton        14/10/04 : Added KSET arg to radtrb
 !     A. Benedetti    05/03/31 : Add AEROSOL OPTICAL DEPTH dummy operator  
 !     N. Bormann      04/12/23 : Call RTLIMB for limb rad.; RARAD becomes LIMB 
-!        Y.Tremolet    18-Feb-2005 Jo for active data only in twin experiment
+!     Y.Tremolet    18-Feb-2005 Jo for active data only in twin experiment
 !     A. Benedetti    05/08/15 : AEROSOL OPTICAL DEPTH operator
 !     C. Payan        05/02/22 : land/sea value in MDBALT for AMV and SCATT
 !     Y. Bouteloup    05/01/13 : Introduction of cloud condensate liquid and ice
@@ -186,7 +182,6 @@ USE YOMTS    , ONLY : TSCVX5
 USE YOEPHY   , ONLY : LERAIN   ,LEMWAVE  ,LESMOS
 USE YOMMWAVE , ONLY : CLDBIT_SHIFT,MWAVE_SERIOUS, MWAVE_OK
 USE YOMMKODB , ONLY : NTBMAR, NTFMAR
-USE YOMLUN   , ONLY : NULOUT
 
 !     -------------------------------------------------------------------------
 
@@ -297,7 +292,7 @@ REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG,KHORIZ) :: ZCP5_2D,ZRF5_2D,ZKAP5_2D
 !   ZVERTP_L: Vertical position of obs datum (Lower level)
 !   ZHOFX   : Observation equivalents, H(x)
 REAL(KIND=JPRB), DIMENSION(KDLEN,KDBDY) :: ZVERTP,ZVERTP_L,ZHOFX
-INTEGER(KIND=JPIM), DIMENSION(KDLEN)    :: MLNKH2B_SAV
+INTEGER(KIND=JPIM), DIMENSION(KDLEN)    :: IMLNKH2B_SAV
 
 !   ZPRESS_AK : Pressure levels for averaging kernel calculations
 !   ZWEIGHT_AK: Weights for averaging kernel calculations
@@ -396,7 +391,7 @@ REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB), DIMENSION(KDLEN) :: ZLAT,ZLON
 
 !BEN Extra variables for aerosol reflectance operator
-REAL(KIND=JPRB), DIMENSION(KDLEN) ::    ZSOLANG5, ZVIEANG5, ZDIFFANG5
+!! REAL(KIND=JPRB), DIMENSION(KDLEN) ::    ZSOLANG5, ZVIEANG5, ZDIFFANG5
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -1210,7 +1205,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
       CALL PPOBSAC(KDLEN,ILEN,IMXCOUNT,CLV(JVNM),ZINTH,IOBSTYPE,ICOUNT,&
        & ZOROGOB,ZOROG5,ZPRESH5,ZPRESF5,ZGEOPH5,ZGEOPF5,&
        & ZCP5,ZRF5,ZUF5,ZVF5,ZTF5,ZQF5,&
-       & ZTS5,ZSST5,ZWS5,ZVEG5,ZSN5,ZSLM5,ZZ05,IDF,ZTCLS5,ZHUCLS5)
+       & ZTS5,ZSST5,ZWS5,ZVEG5,ZSN5,ZSLM5,ZZ05,IDF,ZXPP,ZTCLS5,ZHUCLS5)
     ENDIF
 
     !*          4.5.2.2 Surface operators CANARI
@@ -1548,9 +1543,9 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
         DO JOBS = 1,ILEN
           IF (JNLV>ICOUNT(JOBS)) CYCLE
           IBODY = MLNKH2B(JOBS) + (IPNLV(JOBS,JNLV)-1)
-          ROBODY(IBODY,MDB_CSR_PCLEAR_AT_BODY) = ZXPPE1(JOBS,JNLV,1)
-          ROBODY(IBODY,MDB_CSR_PCLOUDY_AT_BODY) = ZXPPE2(JOBS,JNLV,1)
-          ROBODY(IBODY,MDB_SURFEMISS_AT_BODY) = ZORDIF(JOBS)/RG
+          ROBODY(IBODY,MDB_BG_REFRACTIVITY_AT_ROBODY) = ZXPPE1(JOBS,JNLV,1)
+          ROBODY(IBODY,MDB_BG_DNDZ_AT_ROBODY) = ZXPPE2(JOBS,JNLV,1)
+          ROBODY(IBODY,MDB_BG_LAYERNO_AT_ROBODY) = ZORDIF(JOBS)/RG 
         ENDDO
       ENDDO
     ELSE
@@ -1957,6 +1952,10 @@ IF(LLREO3) DEALLOCATE(ZSOLEL,IO3SENSOR)
 !*       5.       Departures (obs-model)
 !                 ----------------------
 
+!write(0,*) ' AIREP OR NOT AIREP ? ',IOBSTYPE,NAIREP
+!write(0,*) ' AIREP OR NOT AIREP, LE RETOUR : ', KDLEN,ILEN,KDBDY,IMXBDY,&
+!& ICMBDY,IVNMRQ,shape(ZHOFX)
+
 IF(IOBSTYPE == NAIREP) THEN
   CALL HDEPART(KDLEN,ILEN,KDBDY,IMXBDY,IOBSTYPE,ICMBDY,IVNMRQ,ZHOFX)
 ELSE
@@ -2115,7 +2114,7 @@ IF (LINCV .AND. LOBSC1 ) &
 !                 ----------
 
 IF (LENKF .AND. NUPTRA == 1) THEN
-  MLNKH2B_SAV(1:ILEN) = MLNKH2B(1:ILEN)
+  IMLNKH2B_SAV(1:ILEN) = MLNKH2B(1:ILEN)
 ENDIF
 IF (LCANARI) THEN
   CALL PUTDB('HOP_CA', 0, IRET, INFO, 0, ZINFO, 0)

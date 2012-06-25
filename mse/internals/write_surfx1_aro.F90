@@ -39,6 +39,9 @@
 !!      A.Alias  06/2007 Write a 1D field on a GAUSSian Grid 
 !!      S.Malardel  09/2008 initialisation of KRESP=0
 !!      A.Alias  12/2008 add writing FA file (ARPEGE)
+!!      P.Marguinaud 08/2010 Cleaning
+!!      B.Decharme 02/2009 Update unpacking routine
+!!      A.Alias  06/2010 Writing FA file for ALADIN added
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -50,8 +53,9 @@ USE MODD_IO_SURF_ARO, ONLY : COUT, COUTFILE , NLUOUT, NMASK, CMODE,             
                              NGPTOTG,                                                 &
                              NI, NJ, NEXTI, NEXTJ, NCOUNT_TAG, NGPTOT, MYPROC, NPROC, &
                              NGPTOTLS, NGPTOTMX, NPRCIDS, NTAG, CFILETYPE,            &
-                             NBLOCK, NPROMA, NINDX1, NINDX2, NKPROMA,                 &
-                             LWRITE, XGPGW, NCOUNTW, LCOUNTW, NCOUNTW_TOT, NGPTOT_CAP
+                             NPROMA, NINDX1, NINDX2, NKPROMA,                         &
+                             LWRITE, XGPGW, NCOUNTW, LCOUNTW, NCOUNTW_TOT, NGPTOT_CAP,&
+                             LGAUSS
 
 USE MODI_UNPACK_1D_1D
 !
@@ -71,10 +75,11 @@ CHARACTER(LEN=1),    INTENT(IN)  :: HDIR     ! type of field :
 !
 !*      0.2   Declarations of local variables
 !
-INTEGER           :: ILEN, JI, JJ, IGPTOT, IGRID
+INTEGER           :: ILEN, J1, JI, JJ, IGPTOT, IGRID
 !
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK  ! work array read in the file
 REAL, DIMENSION(:),   ALLOCATABLE :: ZGPG! work array read in the file
+REAL, DIMENSION(:),   ALLOCATABLE :: ZGPGFA! work array read in the file
 REAL, DIMENSION(:),   ALLOCATABLE :: ZGPTOT! work array read in the file
 REAL, DIMENSION(:),   ALLOCATABLE :: ZGPTOTMX! work array read in the file
 !-------------------------------------------------------------------------------
@@ -133,7 +138,7 @@ IF (HDIR=='H') THEN
     ZGPTOT = 0.
     ZGPTOT(1:NGPTOT_CAP) = XGPGW(1:NGPTOT_CAP,NCOUNTW)
     
-    IF(CFILETYPE=='FA') THEN
+    IF(LGAUSS) THEN
 !     dimension du tableau 1D de la grille de GAUSS
       IGPTOT=NGPTOTG
     ELSE
@@ -144,24 +149,37 @@ IF (HDIR=='H') THEN
     ALLOCATE(ZGPG(IGPTOT))
     ZGPG=0.
     NCOUNT_TAG=NCOUNT_TAG+1
-    CALL AROWRGP_SURF(CMODE,NGPTOT,ZGPTOT,IGPTOT,ZGPG,NCOUNT_TAG,MYPROC,1,NPROC,NPRCIDS,NTAG,NGPTOTLS,NGPTOTMX,NLUOUT)   
+    CALL AROWRGP_SURF2(CMODE,NGPTOT,ZGPTOT,IGPTOT,ZGPG,NCOUNT_TAG, &
+                     & MYPROC,1,NPROC,NPRCIDS,NTAG,NGPTOTLS,NGPTOTMX, &
+                     & NLUOUT)
 !
 !-------------------------------------------------------------------------------
 ! Next is only for writing processor
 !-------------------------------------------------------------------------------
     IF (MYPROC==1) THEN
        IF (CFILETYPE=='FA') THEN
-!
-!*      1.4   Field on a GAUSSian Grid (ARPEGE)
-!             ---------------------------------
-!
-         CALL WRITE_SURFX1_FA(HREC,IGPTOT,ZGPG,KRESP,HCOMMENT,HDIR)
+         IGPTOT=MAX(NGPTOTG,NI*NJ)
+         ALLOCATE(ZGPGFA(IGPTOT)) 
+         IF(LGAUSS) THEN
+           ZGPGFA(:)=ZGPG(:)
+         ELSE
+!        Remove E Aladin zone 
+         J1=0
+         DO JJ=1,NJ
+          DO JI=1,NI
+           ZGPGFA(JI+(NI*(JJ-1)))=ZGPG(J1+JI+(NI*(JJ-1)))
+          END DO
+          J1=J1+NEXTI
+          END DO
+         ENDIF
+         CALL WRITE_SURFX1_FA(HREC,IGPTOT,ZGPGFA,KRESP,HCOMMENT,HDIR)
          CALL ERROR_WRITE(NLUOUT,HREC,KRESP)
+         DEALLOCATE(ZGPGFA)
 
        ELSE
 !
 !
-!*      1.5   2D field (ALADIN)
+!*        2D field (ALADIN LFI)
 !             -------------------------------------------
 !* Keeps only physical points (removes zone E)
 !

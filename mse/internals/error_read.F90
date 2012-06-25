@@ -64,7 +64,7 @@ WRITE(KLUOUT,*) 'WARNING'
 WRITE(KLUOUT,*) '-------'
 WRITE(KLUOUT,*) ' '
 WRITE(KLUOUT,*) 'error when reading article', HREC,'KRESP=',KRESP
-WRITE(KLUOUT,*) 'default value may be used, who knows???'
+WRITE(KLUOUT,*) 'default value may be used'
 WRITE(KLUOUT,*) ' '
 !
 !-------------------------------------------------------------------------------

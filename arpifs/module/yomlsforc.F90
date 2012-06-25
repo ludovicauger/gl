@@ -14,7 +14,8 @@ SAVE
 !                 (with a constant Coriolis parameter)
 ! RCORIO_FORC   : f_plan value of the Coriolis parameter used in the geostrophic forcing. 
 !                 Default is RCORIO_FORC=10-4 s-1
-! NGEOST_UV_TIME: time step between 2 forcing times (in seconds)
+! NGEOST_UV_TIME(NGEOST_U_NUM) : time of each forcing profil (in seconds from the beginning of the simulation)
+! NGEOST_UV_FREQ: time step between 2 forcing times (in seconds)
 ! NGEOST_U_DEB  : index of the first zonal geostrophic wind in GFL%YFORC
 ! NGEOST_U_NUM  : total number of zonal geostrophic wind in GFL%YFORC
 !                 (if NGEOST_U_NUM=1 a constant forcing is applied)
@@ -22,44 +23,94 @@ SAVE
 ! NGEOST_V_NUM  : total number of meridional geostrophic wind in GFL%YFORC
 !                 (if NGEOST_V_NUM=1 a constant forcing is applied)
 
-! LT_ADV_FRC    : switch for large scale temperature advection on the temperature field
-! NT_ADV_TIME   : time step between 2 forcing times (in seconds)
+! LUV_ADV_FRC    : switch for large scale wind advection (m/s/s)
+! NUV_ADV_TIME(NU_ADV_NUM) :: time of each forcing profil (in seconds from the beginning of the simulation)
+! NUV_ADV_FREQ   : time step between 2 forcing times (in seconds)
+! NU_ADV_DEB    : index of the first u-wind tendency in GFL%YFORC
+! NU_ADV_NUM    : total number of u-wind tendencies in GFL%YFORC
+! NV_ADV_DEB    : index of the first v-wind tendency in GFL%YFORC
+! NV_ADV_NUM    : total number of v-wind tendencies in GFL%YFORC
+
+! LT_ADV_FRC    : switch for large scale temperature advection (K/s)
+! NT_ADV_TIME(NT_ADV_NUM) : time of each forcing profil (in seconds from the beginning of the simulation)
+! NT_ADV_FREQ   : time step between 2 forcing times (in seconds)
 ! NT_ADV_DEB    : index of the first temperature tendency in GFL%YFORC
 ! NT_ADV_NUM    : total number of temperature tendencies in GFL%YFORC
 
-! LQV_ADV_FRC   : switch for large scale specific humidity advection on the specific humidity field
-! NQV_ADV_TIME  : time step between 2 forcing times (in seconds)
+! LQV_ADV_FRC   : switch for large scale specific humidity advection (kg/kg/s)
+! NQV_ADV_TIME(NQV_ADV_NUM) : time of each forcing profil (in seconds from the beginning of the simulation)
+! NQV_ADV_FREQ  : time step between 2 forcing times (in seconds)
 ! NQV_ADV_DEB   : index of the first specific humidity tendency in GFL%YFORC
 ! NQV_ADV_NUM   : total number of specific humidity tendencies in GFL%YFORC
 
-! LSW_FRC       : switch for large scale vertical advection 
+! LSW_FRC       : switch for large scale vertical advection prescibed in vertical wind
 !                (specify by w=Dz/Dt in m/s)
-! NLSW_TIME     : time step between 2 forcing times (in seconds)
+! NLSW_TIME(NLSW_NUM) : time of each forcing profil (in seconds from the beginning of the simulation)
+! NLSW_FREQ     : time step between 2 forcing times (in seconds)
 ! NLSW_DEB      : index of the first large scale vertical velocity w in GFL%YFORC
 ! NLSW_NUM      : total number of large scale vertical velocities in GFL%YFORC
 
+! LSOMEGA_FRC       : switch for large scale vertical advection prescibed in omega
+!                (specify by omega=Dp/Dt in Pa/s)
+! NLSOMEGA_TIME(NLSOMEGA_NUM) : time of each forcing profil (in seconds from the beginning of the simulation)
+! NLSOMEGA_FREQ     : time step between 2 forcing times (in seconds)
+! NLSOMEGA_DEB      : index of the first large scale omega in GFL%YFORC
+! NLSOMEGA_NUM      : total number of large scale omega in GFL%YFORC
+
 LOGICAL            :: LGEOST_UV_FRC      
-REAL(KIND=JPRB)    :: RCORIO_FORC         
-INTEGER(KIND=JPIM) :: NGEOST_UV_TIME      
+REAL(KIND=JPRB)    :: RCORIO_FORC, RZ0_FORC         
+INTEGER(KIND=JPIM), DIMENSION(:), ALLOCATABLE :: NGEOST_UV_TIME  
+INTEGER(KIND=JPIM) :: NGEOST_UV_FREQ
 INTEGER(KIND=JPIM) :: NGEOST_U_DEB        
 INTEGER(KIND=JPIM) :: NGEOST_U_NUM        
 INTEGER(KIND=JPIM) :: NGEOST_V_DEB        
 INTEGER(KIND=JPIM) :: NGEOST_V_NUM        
 
+LOGICAL            :: LUV_ADV_FRC         
+INTEGER(KIND=JPIM), DIMENSION(:), ALLOCATABLE :: NUV_ADV_TIME 
+INTEGER(KIND=JPIM) :: NUV_ADV_FREQ 
+INTEGER(KIND=JPIM) :: NU_ADV_DEB          
+INTEGER(KIND=JPIM) :: NU_ADV_NUM   
+INTEGER(KIND=JPIM) :: NV_ADV_DEB          
+INTEGER(KIND=JPIM) :: NV_ADV_NUM   
+
 LOGICAL            :: LT_ADV_FRC         
-INTEGER(KIND=JPIM) :: NT_ADV_TIME         
+INTEGER(KIND=JPIM), DIMENSION(:), ALLOCATABLE :: NT_ADV_TIME 
+INTEGER(KIND=JPIM) :: NT_ADV_FREQ        
 INTEGER(KIND=JPIM) :: NT_ADV_DEB          
 INTEGER(KIND=JPIM) :: NT_ADV_NUM          
 
 LOGICAL            :: LQV_ADV_FRC        
-INTEGER(KIND=JPIM) :: NQV_ADV_TIME        
+INTEGER(KIND=JPIM), DIMENSION(:), ALLOCATABLE :: NQV_ADV_TIME  
+INTEGER(KIND=JPIM) :: NQV_ADV_FREQ
 INTEGER(KIND=JPIM) :: NQV_ADV_DEB         
 INTEGER(KIND=JPIM) :: NQV_ADV_NUM        
 
 LOGICAL            :: LSW_FRC           
-INTEGER(KIND=JPIM) :: NLSW_TIME           
+INTEGER(KIND=JPIM), DIMENSION(:), ALLOCATABLE :: NLSW_TIME
+INTEGER(KIND=JPIM) :: NLSW_FREQ           
 INTEGER(KIND=JPIM) :: NLSW_DEB            
-INTEGER(KIND=JPIM) :: NLSW_NUM             
+INTEGER(KIND=JPIM) :: NLSW_NUM   
+
+LOGICAL            :: LSOMEGA_FRC           
+INTEGER(KIND=JPIM), DIMENSION(:), ALLOCATABLE :: NLSOMEGA_TIME
+INTEGER(KIND=JPIM) :: NLSOMEGA_FREQ
+INTEGER(KIND=JPIM) :: NLSOMEGA_DEB            
+INTEGER(KIND=JPIM) :: NLSOMEGA_NUM     
+
+INTEGER(KIND=JPIM), DIMENSION(:), ALLOCATABLE :: NT_SH_ADV_TIME
+INTEGER(KIND=JPIM) :: NSH_FORC_DEB
+INTEGER(KIND=JPIM) :: NSH_FORC_NUM
+
+INTEGER(KIND=JPIM), DIMENSION(:), ALLOCATABLE :: NT_LH_ADV_TIME
+INTEGER(KIND=JPIM) :: NLH_FORC_DEB
+INTEGER(KIND=JPIM) :: NLH_FORC_NUM
+
+! Namelist array
+INTEGER(KIND=JPIM) ::NL_GEOST_UV_TIME(20), NL_UV_ADV_TIME(20), &
+ &                   NL_T_ADV_TIME(20)   , NL_QV_ADV_TIME(20), &
+ &                   NL_LSW_TIME(20)     , NL_LSOMEGA_TIME(20),&
+ &                   NL_SH_ADV_TIME(20)  , NL_LH_ADV_TIME(20)
 
 !     ------------------------------------------------------------------
 END MODULE YOMLSFORC

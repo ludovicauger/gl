@@ -75,25 +75,24 @@ SUBROUTINE FPACHMT(KPROMA,KSTART,KPROF,KFLEV,&
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE* & WITOLD OWCARZ
+!      RYAD EL KHATIB *METEO-FRANCE* & WITOLD OWCARZ
+!      ORIGINAL   : 2000-03-08 by Witold Owcarz
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL   : 2000-03-08 by Witold Owcarz
-!      R. El Khatib : 2000-10-05 Wind velocity instead of pressure in output
 !      R. El Khatib : 2001-01-05 Gusts
 !      J.M. Piriou / J.F Geleyn  : 2001-08-23 New definition and use of the
 !                      thermal mixing length.
 !      M. Bellus    : 2003-04-24 Change of arguments in ACHMT calling
 !                                + removing LSOLV and some cleaning
 !      M. Tudor  : 2003-10-21 Change args in ACHMT, reintroduce LSOLV
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      A. Alias  : 2007-10-11 New Output in ACHMT (ZRTI=1/R*T)
 !      C. Payan  : 2008/11 Neutral Wind Diagnostic (ACHMT)
-!     K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
-!     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
-!     K. Yessad (Aug 2009): move GP.. calculations in caller.
+!      K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      K. Yessad (Aug 2009): move GP.. calculations in caller.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -156,6 +155,7 @@ REAL(KIND=JPRB) :: ZCD(KPROMA),ZCDN(KPROMA),ZCH(KPROMA),ZCS(KPROMA)
 REAL(KIND=JPRB) :: ZNEIJJ(KPROMA),ZVEG(KPROMA)
 REAL(KIND=JPRB) :: ZRS(KPROMA),ZQS(KPROMA),ZQSATS(KPROMA)
 REAL(KIND=JPRB) :: ZNBVNO(KPROMA,0:KFLEV)
+REAL(KIND=JPRB) :: ZMRIPP(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZFPLSH(KPROMA,0:KFLEV),ZFPLCH(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZXDROV(KPROMA),ZXHROV(KPROMA)
 REAL(KIND=JPRB) :: ZDPHIV(KPROMA),ZDPHIT(KPROMA)
@@ -208,7 +208,7 @@ CALL ACHMT(KSTART,KPROF,KPROMA,KFLEV,YSD_VVD%NUMFLDS,&
  & ZFPLSH,ZFPLCH,ZDPHIT,ZDPHIV,PGZ0F, PGZ0H, ZGZ0RLF, PHV, PLSM,&
  & ZNEIJG,ZNEIJV, PSNS, PTS, PVEG0, ZWFC, PWS, PWSI,&
  & LLCLS, LLHMT,&
- & ZNBVNO,&
+ & ZNBVNO,ZMRIPP,&
  & ZCD, ZCDN, ZCDROV, ZCH, ZCHROV, ZCS, ZDQSTS, ZGWDCS,&
  & ZGZ0, ZGZ0H, ZHQ, ZHU, ZNEIJJ, PQCLS, ZQS, ZQSATS, PRHCLS,&
  & ZRS, ZRTI, ZSTAB, PTCLS, PUCLS, PVCLS, ZPUCLN, ZPVCLN, PRPCLS, ZVEG,&

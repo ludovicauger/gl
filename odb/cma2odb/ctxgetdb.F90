@@ -72,6 +72,8 @@ logical, save :: LLdump = .FALSE.
 character(len=10) ::  env
 logical :: LLtranslator
 character(len=256) ::  clinfo
+character(len=512) :: clskipenv
+INTEGER(KIND=JPIB) :: iskipidx, iskiplen
 #ifndef SGI
 INTEGER(KIND=JPIB), external :: loc_addr
 #endif
@@ -167,6 +169,8 @@ endif
 !== Get max no. of views for this context (retrieval)
 !   and CALL addviewdb() if not yet activated
 
+clskipenv = ''
+CALL cODB_getenv('ODB_CCMA_SKIP_VIEW', clskipenv)
 
 imaxview = ctx(kctxid,it)%numview
 if (imaxview <= 0) goto 9999
@@ -178,7 +182,21 @@ if (.not.ctx(kctxid,it)%activated) then
   else
     cldbname = '<unknown>'
   endif
+
   do j=1,imaxview
+
+
+    ! skip views from ODB_CCMA_SKIP_VIEW
+    iskipidx = index (clskipenv, trim (ctx(kctxid,it)%view(j)%name))
+    if (iskipidx > 0) then
+      iskiplen = len (trim (ctx(kctxid,it)%view(j)%name))
+      if ((clskipenv(iskipidx+iskiplen:iskipidx+iskiplen) == ' ') .or. &
+          (clskipenv(iskipidx+iskiplen:iskipidx+iskiplen) == ',')) then
+        ctx(kctxid,it)%view(j)%execute = .false.
+        cycle
+      endif
+    endif
+
     if (ctx(kctxid,it)%view(j)%execute) then
       CALL addviewdb(cldbname, ctx(kctxid,it)%view(j)%name, &
            & ctx(kctxid,it)%view(j)%addview_abort, .FALSE., it, iret)

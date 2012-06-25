@@ -1,15 +1,13 @@
 !     ###############################################################################
 SUBROUTINE COUPLING_TEB_n(HPROGRAM, HCOUPLING,                                             &
-               PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PAZIM,    &
-               PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
-               PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
-               PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-               PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
-               PPEW_A_COEF, PPEW_B_COEF,                                                   &
-               PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
-               HTEST                                                                       )
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PAZIM,    &
+                PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
+                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
+                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+                PPEW_A_COEF, PPEW_B_COEF,                                                   &
+                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+                HTEST                                                                       ) 
 !     ###############################################################################
 !
 !!****  *COUPLING_TEB_n * - Driver for TEB 
@@ -37,24 +35,30 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!---------------------------------------------------------------
 !
 !
-USE MODD_CSTS,       ONLY : XRD, XCPD, XP00, XLVTT, XPI
-USE MODD_SURF_PAR,   ONLY : XUNDEF
+USE MODD_CSTS,         ONLY : XRD, XCPD, XP00, XLVTT, XPI
+USE MODD_SURF_PAR,     ONLY : XUNDEF
 !
-USE MODD_TEB_n, ONLY : TTIME,LCANOPY,CZ0H,                                      &
-                       XT_CANYON, XQ_CANYON, XTI_BLD,                           &
-                       XT_ROOF, XT_ROAD, XT_WALL, XWS_ROOF, XWS_ROAD,           &
-                       TSNOW_ROOF, TSNOW_ROAD,                                  &
-                       XH_TRAFFIC, XLE_TRAFFIC, XH_INDUSTRY, XLE_INDUSTRY,      &
-                       XZ0_TOWN, XBLD, XBLD_HEIGHT, XWALL_O_HOR, XCAN_HW_RATIO, &
-                       XALB_ROOF, XEMIS_ROOF, XHC_ROOF,XTC_ROOF, XD_ROOF,       &
-                       XALB_ROAD, XEMIS_ROAD, XHC_ROAD,XTC_ROAD, XD_ROAD,       &
-                       XALB_WALL, XEMIS_WALL, XHC_WALL,XTC_WALL, XD_WALL,       &
-                       XSVF_ROAD, XSVF_WALL
-USE MODD_CH_TEB_n,   ONLY : CSV, CCH_DRY_DEP, XDEP, NBEQ, NSV_CHSBEG, NSV_CHSEND,&
-                            NSV_DSTBEG, NSV_DSTEND, NAEREQ, NDSTEQ, NSLTEQ,      &
-                            NSV_AERBEG, NSV_AEREND, NSV_SLTBEG, NSV_SLTEND
+USE MODD_TEB_n,        ONLY : TTIME,LCANOPY,CZ0H,                                      &
+                               XT_CANYON, XQ_CANYON, XTI_BLD,                           &
+                               XT_ROOF, XT_ROAD, XT_WALL, XWS_ROOF, XWS_ROAD,           &
+                               TSNOW_ROOF, TSNOW_ROAD,                                  &
+                               XH_TRAFFIC, XLE_TRAFFIC, XH_INDUSTRY, XLE_INDUSTRY,      &
+                               XZ0_TOWN, XBLD, XGARDEN, XROAD,                          &
+                               XBLD_HEIGHT, XWALL_O_HOR, XCAN_HW_RATIO,                 &
+                               XALB_ROOF, XEMIS_ROOF, XHC_ROOF,XTC_ROOF, XD_ROOF,       &
+                               XALB_ROAD, XEMIS_ROAD, XHC_ROAD,XTC_ROAD, XD_ROAD,       &
+                               XALB_WALL, XEMIS_WALL, XHC_WALL,XTC_WALL, XD_WALL,       &
+                               XSVF_ROAD, XSVF_WALL,                                    &
+                               XSVF_GARDEN,                                             &
+                               XAC_ROOF, XAC_ROAD, XAC_WALL, XAC_TOP,                   &
+                               XAC_ROOF_WAT, XAC_ROAD_WAT,                              &
+                               XQSAT_ROOF, XQSAT_ROAD, XDELT_ROOF, XDELT_ROAD,          &
+                               LGARDEN                        
+USE MODD_CH_TEB_n,     ONLY : CSV, CCH_DRY_DEP, XDEP, NBEQ, NSV_CHSBEG, NSV_CHSEND,    &
+                               NSV_DSTBEG, NSV_DSTEND, NAEREQ, NDSTEQ, NSLTEQ,          &
+                               NSV_AERBEG, NSV_AEREND, NSV_SLTBEG, NSV_SLTEND 
 USE MODD_TEB_CANOPY_n, ONLY : XZ, XU, NLVL, XTKE, XT, XQ, XLMO, XZF, XDZ, XDZF, XP
-USE MODD_DIAG_TEB_n, ONLY : N2M, XT2M, XQ2M, XHU2M, XZON10M, XMER10M
+USE MODD_DIAG_TEB_n,   ONLY : N2M, XT2M, XQ2M, XHU2M, XZON10M, XMER10M
 USE MODE_THERMOS
 USE MODE_SBLS
 USE MODE_DST_SURF
@@ -67,15 +71,19 @@ USE MODI_CH_AER_DEP
 USE MODI_CH_DEP_TOWN
 USE MODI_DST_DEP
 USE MODI_SLT_DEP
+USE MODI_TEB_GARDEN
 USE MODI_TEB_CANOPY
 USE MODI_INTERPOL_SBL
 USE MODE_DST_SURF
 USE MODE_SLT_SURF
-USE MODD_DST_n,       ONLY: XEMISRADIUS,XEMISSIG
-USE MODD_SLT_n,       ONLY: XEMISRADIUS_SLT,XEMISSIG_SLT
+USE MODD_DST_n,        ONLY : XEMISRADIUS,XEMISSIG
+USE MODD_SLT_n,        ONLY : XEMISRADIUS_SLT,XEMISSIG_SLT
 
 
 ! 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -145,33 +153,47 @@ CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
 !
 !*      0.2    declarations of local variables
 !
-INTEGER                     :: JSWB   ! loop counter on shortwave spectral bands
+INTEGER                     :: JSWB        ! loop counter on shortwave spectral bands
 !         
-REAL, DIMENSION(SIZE(PTA))  :: ZQA    ! specific humidity                 (kg/kg)
-REAL, DIMENSION(SIZE(PTA))  :: ZEXNA  ! Exner function at forcing level
-REAL, DIMENSION(SIZE(PTA))  :: ZEXNS  ! Exner function at surface level
-REAL, DIMENSION(SIZE(PTA))  :: ZWIND  ! wind
+REAL, DIMENSION(SIZE(PTA))  :: ZQA         ! specific humidity                 (kg/kg)
+REAL, DIMENSION(SIZE(PTA))  :: ZEXNA       ! Exner function at forcing level
+REAL, DIMENSION(SIZE(PTA))  :: ZEXNS       ! Exner function at surface level
+REAL, DIMENSION(SIZE(PTA))  :: ZWIND       ! wind
 !
 ! Ouput Diagnostics:
 !
 REAL, DIMENSION(SIZE(PTA))  :: ZU_CANYON   ! wind in canyon
+REAL, DIMENSION(SIZE(PTA))  :: ZT_CANYON   ! temperature in canyon
+REAL, DIMENSION(SIZE(PTA))  :: ZQ_CANYON   ! specific humidity in canyon
 !
 REAL, DIMENSION(SIZE(PTA))  :: ZRN_ROOF    ! net radiation on roof
 REAL, DIMENSION(SIZE(PTA))  :: ZH_ROOF     ! sensible heat flux on roof
 REAL, DIMENSION(SIZE(PTA))  :: ZLE_ROOF    ! latent heat flux on roof
-REAL, DIMENSION(SIZE(PTA))  :: ZLES_ROOF   ! sublimation heat flux on road
+REAL, DIMENSION(SIZE(PTA))  :: ZLEW_ROOF   ! latent heat flux on snowfree roof
 REAL, DIMENSION(SIZE(PTA))  :: ZGFLUX_ROOF ! storage flux in roof
 REAL, DIMENSION(SIZE(PTA))  :: ZRUNOFF_ROOF! water runoff from roof
 REAL, DIMENSION(SIZE(PTA))  :: ZRN_ROAD    ! net radiation on road
 REAL, DIMENSION(SIZE(PTA))  :: ZH_ROAD     ! sensible heat flux on road
 REAL, DIMENSION(SIZE(PTA))  :: ZLE_ROAD    ! latent heat flux on road
-REAL, DIMENSION(SIZE(PTA))  :: ZLES_ROAD   ! sublimation heat flux on road
+REAL, DIMENSION(SIZE(PTA))  :: ZLEW_ROAD   ! latent heat flux on snowfree road
 REAL, DIMENSION(SIZE(PTA))  :: ZGFLUX_ROAD ! storage flux in road
 REAL, DIMENSION(SIZE(PTA))  :: ZRUNOFF_ROAD! water runoff from road
 REAL, DIMENSION(SIZE(PTA))  :: ZRN_WALL    ! net radiation on walls
 REAL, DIMENSION(SIZE(PTA))  :: ZH_WALL     ! sensible heat flux on walls
 REAL, DIMENSION(SIZE(PTA))  :: ZLE_WALL    ! latent heat flux on walls
 REAL, DIMENSION(SIZE(PTA))  :: ZGFLUX_WALL ! storage flux in walls
+REAL, DIMENSION(SIZE(PTA))  :: ZRN_GARDEN  ! net radiation on green areas
+REAL, DIMENSION(SIZE(PTA))  :: ZH_GARDEN   ! sensible heat flux on green areas
+REAL, DIMENSION(SIZE(PTA))  :: ZLE_GARDEN  ! latent heat flux on green areas
+REAL, DIMENSION(SIZE(PTA))  :: ZGFLUX_GARDEN!storage flux in green areas
+REAL, DIMENSION(SIZE(PTA))  :: ZRN_BLT     ! net radiation on built surf 
+REAL, DIMENSION(SIZE(PTA))  :: ZH_BLT      ! sensible heat flux on built surf 
+REAL, DIMENSION(SIZE(PTA))  :: ZLE_BLT     ! latent heat flux on built surf 
+REAL, DIMENSION(SIZE(PTA))  :: ZGFLUX_BLT  ! storage flux in built surf 
+REAL, DIMENSION(SIZE(PTA))  :: ZRN_GRND    ! net radiation on ground built surf
+REAL, DIMENSION(SIZE(PTA))  :: ZH_GRND     ! sensible heat flux on ground built surf
+REAL, DIMENSION(SIZE(PTA))  :: ZLE_GRND    ! latent heat flux on ground built surf
+REAL, DIMENSION(SIZE(PTA))  :: ZGFLUX_GRND ! storage flux in ground built surf
 REAL, DIMENSION(SIZE(PTA))  :: ZRNSNOW_ROOF  ! net radiation over snow
 REAL, DIMENSION(SIZE(PTA))  :: ZHSNOW_ROOF   ! sensible heat flux over snow
 REAL, DIMENSION(SIZE(PTA))  :: ZLESNOW_ROOF  ! latent heat flux over snow
@@ -200,6 +222,10 @@ REAL, DIMENSION(SIZE(PTA))  :: ZCD           ! drag coefficient
 REAL, DIMENSION(SIZE(PTA))  :: ZCDN          ! neutral drag coefficient
 REAL, DIMENSION(SIZE(PTA))  :: ZCH           ! heat drag
 REAL, DIMENSION(SIZE(PTA))  :: ZRI           ! Richardson number
+REAL, DIMENSION(SIZE(PTA))  :: ZUW_GRND      ! momentum flux for ground built surf
+REAL, DIMENSION(SIZE(PTA))  :: ZUW_ROOF      ! momentum flux for roofs
+REAL, DIMENSION(SIZE(PTA))  :: ZDUWDU_GRND   !
+REAL, DIMENSION(SIZE(PTA))  :: ZDUWDU_ROOF   !
 REAL, DIMENSION(SIZE(PTA))  :: ZUSTAR        ! friction velocity
 !
 REAL, DIMENSION(SIZE(PTA))  :: ZDIR_ALB      ! direct albedo of town
@@ -211,6 +237,9 @@ REAL, DIMENSION(SIZE(PTA))  :: ZLE_TRAFFIC   ! anthropogenic latent
 !                                            ! heat fluxes due to traffic
 REAL, DIMENSION(SIZE(PTA))  :: ZRESA_TOWN    ! aerodynamical resistance
 REAL, DIMENSION(SIZE(PTA))  :: ZAC_ROAD      ! road aerodynamical conductance
+REAL, DIMENSION(SIZE(PTA))  :: ZAC_GARDEN    ! green area aerodynamical conductance
+REAL, DIMENSION(SIZE(PTA))  :: ZAC_GRND      ! ground built surf aerodynamical conductance
+REAL, DIMENSION(SIZE(PTA),1):: ZESNOW_GARDEN ! green area snow emissivity
 !
 REAL                        :: ZBEGIN_TRAFFIC_TIME ! start traffic time (solar time, s)
 REAL                        :: ZEND_TRAFFIC_TIME   ! end traffic time   (solar time, s)
@@ -224,6 +253,8 @@ INTEGER                     :: JMODE_IDX, JMODE ! loop index
 
 !***** CANOPY  *****
 REAL, DIMENSION(SIZE(PTA))        :: ZCANOPY   ! height of canopy   (m)
+REAL, DIMENSION(SIZE(PTA))        :: ZHMIN     ! height under which obstacles makes turbulence
+!                                              ! to becomes small (m)
 REAL, DIMENSION(SIZE(PTA))        :: ZSFLUX_U  ! Surface flux u'w' (m2/s2)
 REAL, DIMENSION(SIZE(PTA))        :: ZSFLUX_T  ! Surface flux w'T' (mK/s)
 REAL, DIMENSION(SIZE(PTA))        :: ZSFLUX_Q  ! Surface flux w'q' (kgm2/s)
@@ -245,12 +276,9 @@ REAL, DIMENSION(SIZE(PTA))      :: ZUSTAR_ROAD
 REAL, DIMENSION(SIZE(PTA))      :: ZUSTAR_ROOF
 REAL, DIMENSION(SIZE(PTA))      :: ZU_ROOF   ! wind layer just above roof
 REAL, DIMENSION(SIZE(PTA))      :: ZZ_ROOF   ! heigth of layer just above roof
-REAL, DIMENSION(SIZE(PTA))      :: ZUW_ROAD
-REAL, DIMENSION(SIZE(PTA))      :: ZUW_ROOF
-REAL, DIMENSION(SIZE(PTA))      :: ZDUWDU_ROAD
-REAL, DIMENSION(SIZE(PTA))      :: ZDUWDU_ROOF
 REAL, DIMENSION(SIZE(PTA))      :: ZE_ROAD
 REAL, DIMENSION(SIZE(PTA))      :: ZE_ROOF
+REAL, DIMENSION(SIZE(PTA))      :: ZE_GRND
 REAL, DIMENSION(SIZE(PTA))      :: ZT_LOWCAN  ! temperature at lowest canyon level (K)
 REAL, DIMENSION(SIZE(PTA))      :: ZQ_LOWCAN  ! humidity    at lowest canyon level (kg/kg)
 REAL, DIMENSION(SIZE(PTA))      :: ZU_LOWCAN  ! wind        at lowest canyon level (m/s)
@@ -263,7 +291,7 @@ REAL, DIMENSION(SIZE(PTA))      :: ZZREF      ! height      of canyon level just
 
 INTEGER                         :: JI
 INTEGER                         :: JLAYER
-REAL                            :: ZCOEF
+REAL, DIMENSION(SIZE(PTA))      :: ZCOEF
 INTEGER                         :: IROOF
 
 INTEGER                      :: JJ
@@ -278,19 +306,31 @@ REAL, DIMENSION(SIZE(PTA))   :: ZBETAQ   ! Q+(1) = alfa w'q'(1) + beta
 !***** CANOPY  *****
 REAL, DIMENSION(SIZE(PTA)) :: ZWAKE        ! reduction of average wind speed
                                            ! in canyon due to direction average.
+!
+! absorbed solar and infra-red radiation by road, wall and roof
+!                                                      
+REAL, DIMENSION(SIZE(PTA)) :: ZABS_SW_ROAD
+REAL, DIMENSION(SIZE(PTA)) :: ZABS_SW_WALL
+REAL, DIMENSION(SIZE(PTA)) :: ZABS_SW_ROOF
+REAL, DIMENSION(SIZE(PTA)) :: ZABS_SW_GARDEN
+REAL, DIMENSION(SIZE(PTA)) :: ZABS_SW_SNOW_ROAD
+REAL, DIMENSION(SIZE(PTA)) :: ZABS_SW_SNOW_ROOF
+REAL, DIMENSION(SIZE(PTA)) :: ZABS_LW_SNOW_ROAD
+REAL, DIMENSION(SIZE(PTA)) :: ZABS_LW_SNOW_ROOF
+REAL, DIMENSION(SIZE(PTA)) :: ZABS_LW_ROAD
+REAL, DIMENSION(SIZE(PTA)) :: ZABS_LW_WALL
+REAL, DIMENSION(SIZE(PTA)) :: ZABS_LW_ROOF
+REAL, DIMENSION(SIZE(PTA)) :: ZABS_LW_GARDEN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
 !-------------------------------------------------------------------------------------
 ! Preliminaries:
 !-------------------------------------------------------------------------------------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('COUPLING_TEB_N',0,ZHOOK_HANDLE)
 IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('COUPLING_TEBN: FATAL ERROR DURING ARGUMENT TRANSFER')
 END IF
 !-------------------------------------------------------------------------------------
-!
-! specific humidity (conversion from kg/m3 to kg/kg)
-!
-ZQA(:) = PQA(:) / PRHOA(:)
 !
 ! scalar fluxes
 !
@@ -301,14 +341,22 @@ PSFTS(:,:) = 0.
 ZDIR_SW(:) = 0.
 ZSCA_SW(:) = 0.
 DO JSWB=1,KSW
-  ZDIR_SW(:) = ZDIR_SW(:) + PDIR_SW(:,JSWB)
-  ZSCA_SW(:) = ZSCA_SW(:) + PSCA_SW(:,JSWB)
+  DO JJ=1,SIZE(PDIR_SW,1)
+    ZDIR_SW(JJ) = ZDIR_SW(JJ) + PDIR_SW(JJ,JSWB)
+    ZSCA_SW(JJ) = ZSCA_SW(JJ) + PSCA_SW(JJ,JSWB)
+  ENDDO
 END DO
+!
+DO JJ=1,SIZE(PTA)
+! specific humidity (conversion from kg/m3 to kg/kg)
+!
+  ZQA(JJ) = PQA(JJ) / PRHOA(JJ)
 !
 ! wind
 !
-ZWIND(:) = SQRT(PU(:)**2+PV(:)**2)
+  ZWIND(JJ) = SQRT(PU(JJ)**2+PV(JJ)**2)
 !
+ENDDO
 ! method of wind coupling
 !
 IF (HCOUPLING=='I') THEN
@@ -334,7 +382,7 @@ ZBEGIN_TRAFFIC_TIME = 21600.
 ZEND_TRAFFIC_TIME   = 64800.
 !
 WHERE(       PTSUN>ZBEGIN_TRAFFIC_TIME   &
-      .AND.  PTSUN<ZEND_TRAFFIC_TIME     )
+       .AND.  PTSUN<ZEND_TRAFFIC_TIME     ) 
   ZH_TRAFFIC  (:) = XH_TRAFFIC   (:)
   ZLE_TRAFFIC (:) = XLE_TRAFFIC  (:)
 ELSEWHERE
@@ -353,38 +401,38 @@ IF (LCANOPY) THEN
 !
 !* determines where is the forcing level and modifies the upper levels of the canopy grid
 !
-CALL CANOPY_GRID_UPDATE(KI,NLVL,XBLD_HEIGHT,XBLD_HEIGHT+PUREF,XZ,XZF,XDZ,XDZF)
+  CALL CANOPY_GRID_UPDATE(KI,NLVL,XBLD_HEIGHT,XBLD_HEIGHT+PUREF,XZ,XZF,XDZ,XDZF)
 !
 !* Initialisations of T, Q, TKE and wind at first time step
 !
-IF(ANY(XT(:,:) == XUNDEF)) THEN
-  DO JLAYER=1,NLVL
-    XT(:,JLAYER) = XT_ROAD(:,1)
-  END DO
-  XQ(:,:) = 0.
-  XTKE(:,:) = 1.
-  XU(:,:) = 0.
-ENDIF
+  IF(ANY(XT(:,:) == XUNDEF)) THEN
+    DO JLAYER=1,NLVL
+      XT(:,JLAYER) = XT_ROAD(:,1)        
+    END  DO
+    XQ(:,:) = 0.
+    XTKE(:,:) = 1.
+    XU(:,:) = 0.
+  ENDIF
 !
 !* default forcing above roof: forcing level
-  ZUREF     = PUREF
-  ZZREF     = PZREF
-  ZUA       = XU(:,NLVL)
-  ZTA       = XT(:,NLVL)
-  ZQA       = XQ(:,NLVL)/PRHOA(:)
-  ZPA       = XP(:,NLVL)
+ZUREF(:)     = PUREF(:)
+ZZREF(:)     = PZREF(:)
+ZUA(:)       = XU(:,NLVL)
+ZTA(:)       = XT(:,NLVL)
+ZQA(:)       = XQ(:,NLVL)/PRHOA(:)
+ZPA(:)       = XP(:,NLVL)
 !* for the time being, only one value is kept for wall in-canyon forcing, in the middle of the canyon
-  ZU_CANYON = XU(:,NLVL)
-  XT_CANYON = XT(:,NLVL)
-  XQ_CANYON = XQ(:,NLVL)/PRHOA(:)
-  DO JI=1,KI
-    DO JLAYER=1,NLVL-1
+ZU_CANYON(:) = ZUA(:)
+XT_CANYON(:) = ZTA(:)
+XQ_CANYON(:) = ZQA(:)
+  DO JLAYER=1,NLVL-1
+    DO JI=1,KI
       !* finds middle canyon layer
       IF (XZ(JI,JLAYER)<XBLD_HEIGHT(JI)/2. .AND. XZ(JI,JLAYER+1)>XBLD_HEIGHT(JI)/2.) THEN
-        ZCOEF = (XBLD_HEIGHT(JI)/2.-XZ(JI,JLAYER))/(XZ(JI,JLAYER+1)-XZ(JI,JLAYER))
-        ZU_CANYON(JI) = XU(JI,JLAYER) + ZCOEF * (XU(JI,JLAYER+1)-XU(JI,JLAYER))
-        XT_CANYON(JI) = XT(JI,JLAYER) + ZCOEF * (XT(JI,JLAYER+1)-XT(JI,JLAYER))
-        XQ_CANYON(JI) =(XQ(JI,JLAYER) + ZCOEF * (XQ(JI,JLAYER+1)-XQ(JI,JLAYER)))/PRHOA(JI)
+        ZCOEF(JI) = (XBLD_HEIGHT(JI)/2.-XZ(JI,JLAYER))/(XZ(JI,JLAYER+1)-XZ(JI,JLAYER))
+        ZU_CANYON(JI) = XU(JI,JLAYER) + ZCOEF(JI) * (XU(JI,JLAYER+1)-XU(JI,JLAYER))
+        XT_CANYON(JI) = XT(JI,JLAYER) + ZCOEF(JI) * (XT(JI,JLAYER+1)-XT(JI,JLAYER))
+        XQ_CANYON(JI) =(XQ(JI,JLAYER) + ZCOEF(JI) * (XQ(JI,JLAYER+1)-XQ(JI,JLAYER)))/PRHOA(JI)
       END IF
       !* finds layer just above roof (at least 1m above roof)
       IF (XZ(JI,JLAYER)<XBLD_HEIGHT(JI)+1. .AND. XZ(JI,JLAYER+1)>XBLD_HEIGHT(JI)+1.) THEN
@@ -404,26 +452,89 @@ ENDIF
   ZZ_LOWCAN=XZ(:,1)
   WHERE(ZPA==XUNDEF) ZPA = PPA   ! security for first time step
 !
+!* very narrow streets limits the vertical turbulent exchange within the canyon.
+!  below ZHMIN (above road level), mixing length will be set to a minimum value.
+  ZHMIN = 0.
+  WHERE (XCAN_HW_RATIO(:)>0.) ZHMIN(:) = XBLD_HEIGHT(:) * MAX( 1. - 2. / XCAN_HW_RATIO , 0. )
+!
+!-------------------------------------------------------------------------------------
+! computes coefficients for implicitation
+!-------------------------------------------------------------------------------------
+!
+  ALLOCATE(ZFORC_U   (SIZE(PTA),NLVL)) ! tendency due to drag force for wind
+  ALLOCATE(ZDFORC_UDU(SIZE(PTA),NLVL)) ! formal derivative of
+!                                      ! tendency due to drag force for wind
+  ALLOCATE(ZFORC_E   (SIZE(PTA),NLVL)) ! tendency due to drag force for TKE
+  ALLOCATE(ZDFORC_EDE(SIZE(PTA),NLVL)) ! formal derivative of
+!                                      ! tendency due to drag force for TKE
+  ALLOCATE(ZFORC_T   (SIZE(PTA),NLVL)) ! tendency due to drag force for Temp
+  ALLOCATE(ZDFORC_TDT(SIZE(PTA),NLVL)) ! formal derivative of
+!                                      ! tendency due to drag force for Temp
+  ALLOCATE(ZFORC_Q   (SIZE(PTA),NLVL)) ! tendency due to drag force for Humidity
+  ALLOCATE(ZDFORC_QDQ(SIZE(PTA),NLVL)) ! formal derivative of
+!                                      ! tendency due to drag orce for Humidity
+!
+  ZUW_GRND(:)      = 0.
+  ZDUWDU_GRND(:)   = 0.
+  ZUW_ROOF(:)      = 0.
+  ZDUWDU_ROOF(:)   = 0.
+  ZH_GRND(:)       = 0.
+  ZH_WALL(:)       = 0.
+  ZH_ROOF(:)       = 0.
+  ZE_GRND(:)       = 0.
+  ZE_ROOF(:)       = 0.
+  ZAC_GRND(:)      = 0.
+  ZSFLUX_U(:)      = 0.
+  ZSFLUX_T(:)      = 0.
+  ZSFLUX_Q(:)      = 0.
+!
+!* computes tendencies on wind and Tke due to canopy
+  CALL  TEB_CANOPY(KI,NLVL,XZ,XZF,XDZ,XDZF,XBLD,XBLD_HEIGHT,XWALL_O_HOR,PPA,PRHOA,XU, &
+                     ZUW_GRND, ZDUWDU_GRND, ZUW_ROOF, ZDUWDU_ROOF,               &
+                     ZH_GRND,ZH_WALL,ZH_ROOF,ZE_GRND,ZE_ROOF,ZAC_GRND,           &
+                     ZFORC_U,ZDFORC_UDU,ZFORC_E,ZDFORC_EDE,ZFORC_T,ZDFORC_TDT,ZFORC_Q,ZDFORC_QDQ) 
+!i
+
+!* computes coefficients for implicitation
+  CALL CANOPY_EVOL(KI,NLVL,PTSTEP,1,ZWIND,PTA,PQA,PPA,PRHOA, &
+                      ZSFLUX_U,ZSFLUX_T,ZSFLUX_Q,             &
+                      ZFORC_U,ZDFORC_UDU,ZFORC_E,ZDFORC_EDE,  &
+                      ZFORC_T,ZDFORC_TDT,ZFORC_Q,ZDFORC_QDQ,  &
+                      XZ,XZF,XDZ,XDZF,XU,XTKE,XT,XQ,XLMO,XP,  &
+                      XBLD_HEIGHT,ZHMIN,ZUSTAR,               &
+                      ZALFAU,ZBETAU,ZALFAT,ZBETAT,ZALFAQ,ZBETAQ) 
+!
+  ZPEW_A_COEF = - ZALFAU / PRHOA
+  ZPEW_B_COEF = ZBETAU  
+!
 ELSE
+!
+  DO JI=1,KI
 !* skimming flow for h/w>1 (maximum effect of direction on wind in the canyon);
 !* isolated flow for h/w<0.5 (wind is the same in large streets for all dir.)
 !* wake flow between.
 !
-  ZWAKE(:)= 1. + (2./XPI-1.) * 2. * (XCAN_HW_RATIO(:)-0.5)
-  ZWAKE(:)= MAX(MIN(ZWAKE(:),1.),2./XPI)
+    ZWAKE(JI)= 1. + (2./XPI-1.) * 2. * (XCAN_HW_RATIO(JI)-0.5)
+    ZWAKE(JI)= MAX(MIN(ZWAKE(JI),1.),2./XPI)
 !
 !* Estimation of canyon wind speed from wind just above roof level
 !  (at 1.33h). Wind at 1.33h is estimated using the log law.
 !
-  ZU_CANYON(:) =  ZWAKE(:) * EXP(-XCAN_HW_RATIO(:)/4.) * ZWIND(:)           &
-             * LOG( (             2.* XBLD_HEIGHT(:)/3.) / XZ0_TOWN(:))     &
-             / LOG( (PUREF(:)   + 2.* XBLD_HEIGHT(:)/3.) / XZ0_TOWN(:))
+   IF (XBLD_HEIGHT(JI) .GT. 0.) THEN
+    ZU_CANYON(JI) = ZWAKE(JI) * EXP(-XCAN_HW_RATIO(JI)/4.) * ZWIND(JI)     &
+               * LOG( (           2.* XBLD_HEIGHT(JI)/3.) / XZ0_TOWN(JI))   &
+               / LOG( (PUREF(JI)+ 2.* XBLD_HEIGHT(JI)/3.) / XZ0_TOWN(JI)) 
+    ZZ_LOWCAN(JI) = XBLD_HEIGHT(JI) / 2.
+   ELSE
+    ZU_CANYON(JI) = ZWIND(JI)
+    ZZ_LOWCAN(JI) = 2.
+   ENDIF
+ END DO
 !
 !* Without SBL scheme, canyon air is assumed at mid height
   ZU_LOWCAN=ZU_CANYON
   ZT_LOWCAN=XT_CANYON
   ZQ_LOWCAN=XQ_CANYON
-  ZZ_LOWCAN=XBLD_HEIGHT / 2.
   ZUREF    =PUREF
   ZZREF    =PZREF
   ZTA      =PTA
@@ -433,53 +544,76 @@ END IF
 !
 ! Exner functions
 !
-ZEXNS(:)     = (PPS(:)/XP00)**(XRD/XCPD)
-ZEXNA(:)     = (ZPA(:)/XP00)**(XRD/XCPD)
+ZEXNS     (:) = (PPS(:)/XP00)**(XRD/XCPD)
+ZEXNA     (:) = (ZPA(:)/XP00)**(XRD/XCPD)
 
 !--------------------------------------------------------------------------------------
 ! Over Urban surfaces/towns:
 !--------------------------------------------------------------------------------------
 !
-CALL TEB  (CZ0H, XT_CANYON, XQ_CANYON, ZU_CANYON,                     &
-     ZT_LOWCAN, ZQ_LOWCAN, ZU_LOWCAN, ZZ_LOWCAN,                      &
-     XTI_BLD,                                                         &
-     XT_ROOF, XT_ROAD, XT_WALL, XWS_ROOF,XWS_ROAD,                    &
-     TSNOW_ROOF%SCHEME,                                               &
-     TSNOW_ROOF%WSNOW(:,:,1), TSNOW_ROOF%T(:,:,1),                    &
-     TSNOW_ROOF%RHO(:,:,1), TSNOW_ROOF%ALB(:,1),                      &
-     TSNOW_ROOF%TS(:,1), TSNOW_ROOF%EMIS(:,1),                        &
-     TSNOW_ROAD%SCHEME,                                               &
-     TSNOW_ROAD%WSNOW(:,:,1), TSNOW_ROAD%T(:,:,1),                    &
-     TSNOW_ROAD%RHO(:,:,1), TSNOW_ROAD%ALB(:,1),                      &
-     TSNOW_ROAD%TS(:,1), TSNOW_ROAD%EMIS(:,1),                        &
-     ZPEW_A_COEF, ZPEW_B_COEF,                                        &
-     PPS, ZPA, ZEXNS, ZEXNA, ZTA, ZQA, PRHOA,                         &
-     PLW, ZDIR_SW, ZSCA_SW, PZENITH,                                  &
-     PRAIN, PSNOW, ZZREF, ZUREF, ZUA,                                 &
-     ZH_TRAFFIC, ZLE_TRAFFIC, XH_INDUSTRY, XLE_INDUSTRY,              &
-     PTSTEP,                                                          &
-     XZ0_TOWN,                                                        &
-     XBLD, XBLD_HEIGHT, XWALL_O_HOR, XCAN_HW_RATIO,                   &
-     XALB_ROOF, XEMIS_ROOF,                                           &
-     XHC_ROOF,XTC_ROOF,XD_ROOF,                                       &
-     XALB_ROAD, XEMIS_ROAD, XSVF_ROAD,                                &
-     XHC_ROAD,XTC_ROAD,XD_ROAD,                                       &
-     XALB_WALL, XEMIS_WALL, XSVF_WALL,                                &
-     XHC_WALL,XTC_WALL,XD_WALL,                                       &
-     ZRN_ROOF, ZH_ROOF, ZLE_ROOF, ZLES_ROOF, ZGFLUX_ROOF,             &
-     ZRUNOFF_ROOF,                                                    &
-     ZRN_ROAD, ZH_ROAD, ZLE_ROAD, ZLES_ROAD, ZGFLUX_ROAD,             &
-     ZRUNOFF_ROAD,                                                    &
-     ZRN_WALL, ZH_WALL, ZLE_WALL, ZGFLUX_WALL,                        &
-     ZRNSNOW_ROOF, ZHSNOW_ROOF, ZLESNOW_ROOF, ZGSNOW_ROOF,            &
-     ZMELT_ROOF,                                                      &
-     ZRNSNOW_ROAD, ZHSNOW_ROAD, ZLESNOW_ROAD, ZGSNOW_ROAD,            &
-     ZMELT_ROAD,                                                      &
-     ZRN, ZH, ZLE, ZGFLUX, ZEVAP, ZRUNOFF,                            &
-     ZUSTAR, ZCD, ZCDN, ZCH, ZRI,                                     &
-     PTRAD, PEMIS, ZDIR_ALB, ZSCA_ALB, ZRESA_TOWN, ZDQS_TOWN,         &
-     ZQF_TOWN, ZQF_BLD, ZQF_BLDWFR, ZTI_BLD_EQ, ZTI_BLDWFR,           &
-     ZFLX_BLD, ZAC_ROAD                                               )
+ZT_CANYON(:) = XT_CANYON(:)
+ZQ_CANYON(:) = XQ_CANYON(:)
+!
+ZLESNOW_ROOF(:) = 0.
+ZLESNOW_ROAD(:) = 0.
+!
+CALL TEB_GARDEN      (CZ0H, HCOUPLING, TTIME, ZT_CANYON, ZQ_CANYON, ZU_CANYON,         &
+                       ZT_LOWCAN, ZQ_LOWCAN, ZU_LOWCAN, ZZ_LOWCAN,                      &
+                       XTI_BLD,                                                         &
+                       XT_ROOF, XT_ROAD, XT_WALL, XWS_ROOF,XWS_ROAD,                    &
+                       TSNOW_ROOF%SCHEME,                                               &
+                       TSNOW_ROOF%WSNOW(:,:,1), TSNOW_ROOF%T(:,:,1),                    &
+                       TSNOW_ROOF%RHO(:,:,1), TSNOW_ROOF%ALB(:,1),                      &
+                       TSNOW_ROOF%TS(:,1), TSNOW_ROOF%EMIS(:,1),                        &
+                       TSNOW_ROAD%SCHEME,                                               &
+                       TSNOW_ROAD%WSNOW(:,:,1), TSNOW_ROAD%T(:,:,1),                    &
+                       TSNOW_ROAD%RHO(:,:,1), TSNOW_ROAD%ALB(:,1),                      &
+                       TSNOW_ROAD%TS(:,1), TSNOW_ROAD%EMIS(:,1),                        &
+                       ZPEW_A_COEF, ZPEW_B_COEF,                                        &
+                       PPS, ZPA, ZEXNS, ZEXNA, ZTA, ZQA, PRHOA, PCO2,                   &
+                       PLW, PDIR_SW, PSCA_SW, PSW_BANDS, KSW, PZENITH,                  &
+                       PRAIN, PSNOW, ZZREF, ZUREF, ZUA,                                 &
+                       ZH_TRAFFIC, ZLE_TRAFFIC, XH_INDUSTRY, XLE_INDUSTRY,              &
+                       PTSTEP,                                                          &
+                       XZ0_TOWN,                                                        &
+                       XBLD, XGARDEN, XROAD,                                            &
+                       XBLD_HEIGHT, XWALL_O_HOR, XCAN_HW_RATIO,                         &
+                       XALB_ROOF, XEMIS_ROOF,                                           &
+                       XHC_ROOF,XTC_ROOF,XD_ROOF,                                       &
+                       XALB_ROAD, XEMIS_ROAD, XSVF_ROAD,                                &
+                       XHC_ROAD,XTC_ROAD,XD_ROAD,                                       &
+                       XALB_WALL, XEMIS_WALL, XSVF_WALL,                                &
+                       XSVF_GARDEN,                                                     &
+                       XHC_WALL,XTC_WALL,XD_WALL,                                       &
+                       ZRN_ROOF, ZH_ROOF, ZLE_ROOF, ZLEW_ROOF, ZGFLUX_ROOF,             &
+                       ZRUNOFF_ROOF,                                                    &
+                       ZRN_ROAD, ZH_ROAD, ZLE_ROAD, ZLEW_ROAD, ZGFLUX_ROAD,             &
+                       ZRUNOFF_ROAD,                                                    &
+                       ZRN_WALL, ZH_WALL, ZLE_WALL, ZGFLUX_WALL,                        &
+                       ZRN_GARDEN,ZH_GARDEN,ZLE_GARDEN,ZGFLUX_GARDEN,                   &
+                       ZRN_BLT,ZH_BLT,ZLE_BLT,ZGFLUX_BLT,                               &
+                       ZRNSNOW_ROOF, ZHSNOW_ROOF, ZLESNOW_ROOF, ZGSNOW_ROOF,            &
+                       ZMELT_ROOF,                                                      &
+                       ZRNSNOW_ROAD, ZHSNOW_ROAD, ZLESNOW_ROAD, ZGSNOW_ROAD,            &
+                       ZMELT_ROAD,                                                      &
+                       ZRN_GRND, ZH_GRND, ZLE_GRND, ZGFLUX_GRND,                        &
+                       ZRN, ZH, ZLE, ZGFLUX, ZEVAP, ZRUNOFF, PSFCO2,                    &
+                       ZUW_GRND, ZUW_ROOF, ZDUWDU_GRND, ZDUWDU_ROOF,                    &
+                       ZUSTAR, ZCD, ZCDN, ZCH, ZRI,                                     &
+                       PTRAD, PEMIS, ZDIR_ALB, ZSCA_ALB, ZRESA_TOWN, ZDQS_TOWN,         &
+                       ZQF_TOWN, ZQF_BLD, ZQF_BLDWFR, ZTI_BLD_EQ, ZTI_BLDWFR,           &
+                       ZFLX_BLD, ZAC_ROAD, ZAC_GARDEN,                                  &
+                       ZABS_SW_ROOF,ZABS_LW_ROOF,                                       &
+                       ZABS_SW_SNOW_ROOF,ZABS_LW_SNOW_ROOF,                             &
+                       ZABS_SW_ROAD,ZABS_LW_ROAD,                                       &
+                       ZABS_SW_SNOW_ROAD,ZABS_LW_SNOW_ROAD,                             &
+                       ZABS_SW_WALL,ZABS_LW_WALL,                                       &
+                       ZABS_SW_GARDEN,ZABS_LW_GARDEN                                    ) 
+!
+IF (.NOT. LCANOPY) THEN
+   XT_CANYON(:) = ZT_CANYON(:)
+   XQ_CANYON(:) = ZQ_CANYON(:)
+ENDIF
 !
 !-------------------------------------------------------------------------------------
 ! Use of the canopy version of TEB
@@ -487,75 +621,35 @@ CALL TEB  (CZ0H, XT_CANYON, XQ_CANYON, ZU_CANYON,                     &
 !
 IF (LCANOPY) THEN
 !-------------------------------------------------------------------------------------
-! diagnostic of friction and evaporation over rooafs and roads
+! diagnostic of evaporation over roofs and ground built surfaces
 !-------------------------------------------------------------------------------------
-!
-!* road friction
-!* neutral case, as guess
-ZLMO=XUNDEF
-ZZ0   (:) = 0.05
-ZUSTAR_ROAD(:) = USTAR(XU(:,1),XZ(:,1),ZZ0(:),ZLMO(:))
-!
-!* roof friction
-!* neutral case, as guess
-ZUSTAR_ROOF(:) = 0.
-ZLMO=XUNDEF
-ZZ0   (:) = 0.15
-!
-!* determines the layer just above roof
-DO JI=1,KI
-  IROOF       = COUNT(XBLD_HEIGHT(JI)>=XZ(JI,:))
-  ZU_ROOF(JI) = XU(JI,IROOF)
-  ZZ_ROOF(JI) = XZ(JI,IROOF)
-END DO
-ZUSTAR_ROOF(:) = USTAR(ZU_ROOF,MAX(ZZ_ROOF-XBLD_HEIGHT,2.*ZZ0),ZZ0(:),ZLMO(:))
-!
-ZUW_ROAD = - ZUSTAR_ROAD**2
-ZUW_ROOF = - ZUSTAR_ROOF**2
-ZDUWDU_ROAD = 0.
-ZDUWDU_ROOF = 0.
-WHERE (XU(:,1)   /=0.) ZDUWDU_ROAD = 2. * ZUW_ROAD / XU(:,1)
-WHERE (ZU_ROOF(:)/=0.) ZDUWDU_ROOF = 2. * ZUW_ROOF / ZU_ROOF(:)
 !
 ZE_ROAD = ZLE_ROAD / XLVTT
 ZE_ROOF = ZLE_ROOF / XLVTT
+ZE_GRND = ZLE_GRND / XLVTT
 !
 !-------------------------------------------------------------------------------------
 ! Computes the impact of canopy and surfaces on air
 !-------------------------------------------------------------------------------------
 !
-ALLOCATE(ZFORC_U   (SIZE(PTA),NLVL)) ! tendency due to drag force for wind
-ALLOCATE(ZDFORC_UDU(SIZE(PTA),NLVL)) ! formal derivative of
-!                                    ! tendency due to drag force for wind
-ALLOCATE(ZFORC_E   (SIZE(PTA),NLVL)) ! tendency due to drag force for TKE
-ALLOCATE(ZDFORC_EDE(SIZE(PTA),NLVL)) ! formal derivative of
-!                                    ! tendency due to drag force for TKE
-ALLOCATE(ZFORC_T   (SIZE(PTA),NLVL)) ! tendency due to drag force for Temp
-ALLOCATE(ZDFORC_TDT(SIZE(PTA),NLVL)) ! formal derivative of
-!                                    ! tendency due to drag force for Temp
-ALLOCATE(ZFORC_Q   (SIZE(PTA),NLVL)) ! tendency due to drag force for Humidity
-ALLOCATE(ZDFORC_QDQ(SIZE(PTA),NLVL)) ! formal derivative of
-!                                    ! tendency due to drag force for Humidity
-!
-ZSFLUX_U=0.
-ZSFLUX_T=0.
-ZSFLUX_Q=0.
+ZAC_GRND(:) = (XROAD(:)*ZAC_ROAD(:) + XGARDEN(:)*ZAC_GARDEN(:)) / (XROAD(:)+XGARDEN(:))
 !
 CALL TEB_CANOPY(KI,NLVL,XZ,XZF,XDZ,XDZF,XBLD,XBLD_HEIGHT,XWALL_O_HOR,PPA,PRHOA,XU,         &
-                ZUW_ROAD, ZDUWDU_ROAD, ZUW_ROOF, ZDUWDU_ROOF,                              &
-                ZH_ROAD,ZH_WALL,ZH_ROOF,ZE_ROAD,ZE_ROOF,ZAC_ROAD,                          &
-                ZFORC_U,ZDFORC_UDU,ZFORC_E,ZDFORC_EDE,ZFORC_T,ZDFORC_TDT,ZFORC_Q,ZDFORC_QDQ)
+                 ZUW_GRND, ZDUWDU_GRND, ZUW_ROOF, ZDUWDU_ROOF,                              &
+                 ZH_GRND,ZH_WALL,ZH_ROOF,ZE_GRND,ZE_ROOF,ZAC_GRND,                          &
+                 ZFORC_U,ZDFORC_UDU,ZFORC_E,ZDFORC_EDE,ZFORC_T,ZDFORC_TDT,ZFORC_Q,ZDFORC_QDQ) 
 !
 !-------------------------------------------------------------------------------------
 !* Evolution of canopy air due to these impacts
 !-------------------------------------------------------------------------------------
 !
 CALL CANOPY_EVOL(KI,NLVL,PTSTEP,2,ZWIND,PTA,PQA,PPA,PRHOA,                    &
-                 ZSFLUX_U,ZSFLUX_T,ZSFLUX_Q,                                  &
-                 ZFORC_U,ZDFORC_UDU,ZFORC_E,ZDFORC_EDE,                       &
-                 ZFORC_T,ZDFORC_TDT,ZFORC_Q,ZDFORC_QDQ,                       &
-                 XZ,XZF,XDZ,XDZF,XU,XTKE,XT,XQ,XLMO,XP,XBLD_HEIGHT,ZUSTAR,    &
-                 ZALFAU,ZBETAU,ZALFAT,ZBETAT,ZALFAQ,ZBETAQ                    )
+                  ZSFLUX_U,ZSFLUX_T,ZSFLUX_Q,                                  &
+                  ZFORC_U,ZDFORC_UDU,ZFORC_E,ZDFORC_EDE,                       &
+                  ZFORC_T,ZDFORC_TDT,ZFORC_Q,ZDFORC_QDQ,                       &
+                  XZ,XZF,XDZ,XDZF,XU,XTKE,XT,XQ,XLMO,XP,                       &
+                  XBLD_HEIGHT,ZHMIN,ZUSTAR,                                    &
+                  ZALFAU,ZBETAU,ZALFAT,ZBETAT,ZALFAQ,ZBETAQ                    ) 
 
 DEALLOCATE(ZFORC_U   )
 DEALLOCATE(ZDFORC_UDU)
@@ -576,20 +670,24 @@ END IF
 !
 PSFU = 0.
 PSFV = 0.
-WHERE (ZWIND(:)>0.)
-  PSFU(:) = - PRHOA(:) * ZUSTAR(:)**2 * PU(:) / ZWIND(:)
-  PSFV(:) = - PRHOA(:) * ZUSTAR(:)**2 * PV(:) / ZWIND(:)
-END WHERE
+DO JJ=1,SIZE(PU)
+  IF (ZWIND(JJ)>0.) THEN
+    ZCOEF(JJ) = - PRHOA(JJ) * ZUSTAR(JJ)**2 / ZWIND(JJ)
+    PSFU(JJ) = ZCOEF(JJ) * PU(JJ)
+    PSFV(JJ) = ZCOEF(JJ) * PV(JJ)
+  ENDIF
+ENDDO
 !
 ! Heat and CO2 fluxes
 !
 PSFTH(:)        = ZH(:)
 PSFTQ(:)        = ZEVAP(:)
-PSFCO2(:)       = 0.0           ! no CO2 flux in TEB
 !
 DO JSWB=1,SIZE(PSW_BANDS)
-  PDIR_ALB(:,JSWB) = ZDIR_ALB(:)
-  PSCA_ALB(:,JSWB) = ZSCA_ALB(:)
+  DO JJ=1,SIZE(ZDIR_ALB)
+    PDIR_ALB(JJ,JSWB) = ZDIR_ALB(JJ)
+    PSCA_ALB(JJ,JSWB) = ZSCA_ALB(JJ)
+  ENDDO
 END DO
 !
 !-------------------------------------------------------------------------------------
@@ -599,49 +697,60 @@ END DO
 IF (NBEQ>0) THEN
   IF (CCH_DRY_DEP == "WES89") THEN
     CALL CH_DEP_TOWN(ZRESA_TOWN,  ZUSTAR, PTA, PTRAD, XWALL_O_HOR,&
-                     PSV(:,NSV_CHSBEG:NSV_CHSEND),        &
-                     CSV(NSV_CHSBEG:NSV_CHSEND),          &   
-                     XDEP(:,1:NBEQ)  )
+                      PSV(:,NSV_CHSBEG:NSV_CHSEND),        &
+                      CSV(NSV_CHSBEG:NSV_CHSEND),             &
+                      XDEP(:,1:NBEQ)  ) 
    
-    PSFTS(:,NSV_CHSBEG:NSV_CHSEND) = - PSV(:,NSV_CHSBEG:NSV_CHSEND)  &
-                                             * XDEP(:,1:NBEQ)
-      IF (NAEREQ > 0 ) THEN
-        CALL CH_AER_DEP(PSV(:,NSV_AERBEG:NSV_AEREND),&
-                         PSFTS(:,NSV_AERBEG:NSV_AEREND),&
-                         ZUSTAR,ZRESA_TOWN,PTA,PRHOA)   
-      END IF
+    DO JI=NSV_CHSBEG,NSV_CHSEND
+!cdir nodep
+      DO JJ=1,SIZE(PSFTS,1)
+        PSFTS(JJ,JI) = - PSV(JJ,JI) * XDEP(JJ,JI-NSV_CHSBEG+1)
+      ENDDO
+    ENDDO
+
+    IF (NAEREQ > 0 ) THEN
+      CALL CH_AER_DEP(PSV(:,NSV_AERBEG:NSV_AEREND),&
+                          PSFTS(:,NSV_AERBEG:NSV_AEREND),&
+                          ZUSTAR,ZRESA_TOWN,PTA,PRHOA)    
+    END IF
 
   ELSE
-    PSFTS(:,NSV_CHSBEG:NSV_CHSEND) =0.
-    IF(NSV_AERBEG.LT.NSV_AEREND) PSFTS(:,NSV_AERBEG:NSV_AEREND) =0.
+    DO JI=NSV_CHSBEG,NSV_CHSEND
+      PSFTS(:,JI) =0.
+    ENDDO
+    IF(NSV_AERBEG.LT.NSV_AEREND) THEN
+      DO JI=NSV_AERBEG,NSV_AEREND
+        PSFTS(:,JI) =0.
+      ENDDO
+    ENDIF
   ENDIF
 ENDIF
 
 IF (NDSTEQ>0) THEN
 
      CALL DST_DEP(PSV(:,NSV_DSTBEG:NSV_DSTEND),&
-                  PSFTS(:,NSV_DSTBEG:NSV_DSTEND),&
-                  ZUSTAR,ZRESA_TOWN,PTA,PRHOA)   
+                   PSFTS(:,NSV_DSTBEG:NSV_DSTEND),&
+                   ZUSTAR,ZRESA_TOWN,PTA,PRHOA)    
 
      CALL MASSFLUX2MOMENTFLUX(          &
-          PSFTS(:,NSV_DSTBEG:NSV_DSTEND)& !I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
-          ,PRHOA                        & !I [kg/m3] air density
-          ,XEMISRADIUS                  & !I [um] emitted radius for the modes (max 3)
-          ,XEMISSIG                     & !I [-] emitted sigma for the different modes (max 3)
-          )
+           PSFTS(:,NSV_DSTBEG:NSV_DSTEND), &!I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
+           PRHOA,                         &!I [kg/m3] air density
+           XEMISRADIUS,                   &!I [um] emitted radius for the modes (max 3)
+           XEMISSIG                      &!I [-] emitted sigma for the different modes (max 3)
+           ) 
 
 ENDIF
 IF (NSLTEQ>0) THEN
      CALL SLT_DEP(PSV(:,NSV_SLTBEG:NSV_SLTEND),&
-                  PSFTS(:,NSV_SLTBEG:NSV_SLTEND),&
-                  ZUSTAR,ZRESA_TOWN,PTA,PRHOA)   
+                   PSFTS(:,NSV_SLTBEG:NSV_SLTEND),&
+                   ZUSTAR,ZRESA_TOWN,PTA,PRHOA)    
 
      CALL MASSFLUX2MOMENTFLUX_SLT(      &
-          PSFTS(:,NSV_SLTBEG:NSV_SLTEND)& !I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
-          ,PRHOA                        & !I [kg/m3] air density
-          ,XEMISRADIUS_SLT               & !I [um] emitted radius for the modes (max 3)
-          ,XEMISSIG_SLT                  & !I [-] emitted sigma for the different modes (max 3)
-          )
+           PSFTS(:,NSV_SLTBEG:NSV_SLTEND), &!I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
+           PRHOA,                         &!I [kg/m3] air density
+           XEMISRADIUS_SLT,                &!I [um] emitted radius for the modes (max 3)
+           XEMISSIG_SLT                   &!I [-] emitted sigma for the different modes (max 3)
+           ) 
 ENDIF
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -649,20 +758,28 @@ ENDIF
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
 CALL DIAG_INLINE_TEB_n(PTA, PTRAD, ZQA, PPA, PPS, PRHOA, PU, PV, PZREF, PUREF, &
-                       ZCD, ZCDN, ZRI, ZCH, XZ0_TOWN,                          &
-                       PTRAD, PEMIS, PDIR_ALB, PSCA_ALB,                       &
-                       PLW, PDIR_SW, PSCA_SW,                                  &
-                       PSFTH, PSFTQ, PSFU, PSFV,                               &
-                       ZRN, ZH, ZLE, ZGFLUX                                    )
+                        ZCD, ZCDN, ZRI, ZCH, XZ0_TOWN,                          &
+                        PTRAD, PEMIS, PDIR_ALB, PSCA_ALB,                       &
+                        PLW, PDIR_SW, PSCA_SW,                                  &
+                        PSFTH, PSFTQ, PSFU, PSFV,                               &
+                        ZRN, ZH, ZLE, ZGFLUX                                    ) 
 !
 !
 !-------------------------------------------------------------------------------------
 !
 CALL DIAG_MISC_TEB_n(PTSTEP, ZDQS_TOWN, ZQF_BLD, ZQF_BLDWFR, ZQF_TOWN,         &
-                     ZFLX_BLD, ZTI_BLD_EQ, ZTI_BLDWFR,                         &
-                     ZRN_ROAD, ZH_ROAD, ZLE_ROAD, ZGFLUX_ROAD,                 &
-                     ZRN_WALL, ZH_WALL, ZGFLUX_WALL,                           &
-                     ZRN_ROOF, ZH_ROOF, ZLE_ROOF, ZGFLUX_ROOF, ZRUNOFF         )
+                      ZFLX_BLD, ZTI_BLD_EQ, ZTI_BLDWFR,                         &
+                      ZRN_ROAD, ZH_ROAD, ZLE_ROAD, ZGFLUX_ROAD,                 &
+                      ZRN_WALL, ZH_WALL, ZGFLUX_WALL,                           &
+                      ZRN_ROOF, ZH_ROOF, ZLE_ROOF, ZGFLUX_ROOF, ZRUNOFF,        &
+                      ZRN_GARDEN,ZH_GARDEN,ZLE_GARDEN,ZGFLUX_GARDEN,            &
+                      ZRN_BLT,ZH_BLT,ZLE_BLT,ZGFLUX_BLT,                        &
+                      ZABS_SW_ROOF,ZABS_LW_ROOF,                                &
+                      ZABS_SW_SNOW_ROOF,ZABS_LW_SNOW_ROOF,                      &
+                      ZABS_SW_ROAD,ZABS_LW_ROAD,                                &
+                      ZABS_SW_SNOW_ROAD,ZABS_LW_SNOW_ROAD,                      &
+                      ZABS_SW_WALL,ZABS_LW_WALL,                                &
+                      ZABS_SW_GARDEN,ZABS_LW_GARDEN                             ) 
 !
 !-------------------------------------------------------------------------------------
 !                     
@@ -688,9 +805,10 @@ IF (LCANOPY) THEN
     END DO
   END IF  
 END IF  
-!-------------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('COUPLING_TEB_N',1,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------------
+!
 END SUBROUTINE COUPLING_TEB_n
 
 

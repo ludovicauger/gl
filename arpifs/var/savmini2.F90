@@ -8,7 +8,7 @@ SUBROUTINE SAVMINI2(YDVAZX,CDFILE,kvec_start,kvec_end)
 !     for a subsequent minimisation.
 
 !**   Interface.
-!     *CALL* *SAVMINI2 (YVAZX)* from CVA1
+!     *CALL* *SAVMINI2 (...)* from CVA1
 
 !        Explicit arguments :
 !        --------------------
@@ -33,32 +33,22 @@ SUBROUTINE SAVMINI2(YDVAZX,CDFILE,kvec_start,kvec_end)
 
 !     Author.
 !     -------
-!        Jean-Noel Thepaut *ECMWF*
+!      Jean-Noel Thepaut *ECMWF*  93-03-04
 
 !     Modifications.
 !     --------------
-!        Original : 93-03-04
-!        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
-!        Modified : 96-02-20 L.Isaksen   Adapted for Message Passing
-!        Modified : 96-10-11 F.Rabier    Do not use MIO if not on Cray
-!        Modified : 98-01-10 M.Hamrud    Minimisation parallelized
-!        Modified 97-05    by R. Randriamampianina 3DVAR ALADIN
-!        Modified : 99-08-02 M.Fisher    Move M1QN3 stuff to SAVHESS
-!        Modified : 00-08-09 Y.Tremolet  Cleaning
-!        Modified : 2001-02-12 M. Fisher Optional argument CDFILE
-!        Modified : 02-08-06 Y.Tremolet  Use control_vectors.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2005 Generalized IO scheme
-!        D.Salmond     18-Apr-2007 Use multiple processors for I/O
-!        T.Wilhelmsson 26-Aug-2009 Multi-processor I/O version moved here
+!      Modified : 2001-02-12 M. Fisher Optional argument CDFILE
+!      Modified : 02-08-06 Y.Tremolet  Use control_vectors.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2005 Generalized IO scheme
+!      D.Salmond     18-Apr-2007 Use multiple processors for I/O
+!      T.Wilhelmsson 26-Aug-2009 Multi-processor I/O version moved here
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC
-USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ
-USE YOMVAR   , ONLY : NUPTRA   ,LTRREF
+USE YOMCT0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : MYPROC
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_PUT, &
@@ -68,7 +58,6 @@ USE CONTROL_VECTORS_COMM_MOD, ONLY : MULTIGATHER_CTLVEC
 USE YOMGETMINI, ONLY : MIOPROC, MBUF, RZVAZX, NUM_PROCS_PER_IO_PROC
 
 IMPLICIT NONE
-
 
 TYPE(CONTROL_VECTOR),INTENT(IN) :: YDVAZX(:)
 CHARACTER(LEN=*),INTENT(IN)     :: CDFILE 

@@ -11,8 +11,6 @@ SUBROUTINE CALVER(KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX)
 
 !**   MODIFICATIONS
 !     -------------
-!     P. Moll         99/10/15 : Put Apache and ACHMT in cy22 (for MF)
-!     F. Taillefer    00/09/10 : CMAFOC --> ODB
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

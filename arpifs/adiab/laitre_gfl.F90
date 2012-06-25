@@ -1,12 +1,5 @@
-SUBROUTINE LAITRE_GFL( &
- & KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,KHVI, &
- & CDINT, &
- & KL0,PDLO,PCLO,PCLOSLD, &
- & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD,PVINTWS, &
- & PVDERW,PHVW, &
- & PXSL,PXSPSL, &
- ! --- OUTPUT --------------------------------------------------------
- & POUT)
+SUBROUTINE LAITRE_GFL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,KHVI,KWK, &
+ & CDINT,KL0,PLSCAW,PRSCAW,PXSL,PXSPSL,POUT)
 
 ! Purpose :
 ! -------
@@ -24,25 +17,12 @@ SUBROUTINE LAITRE_GFL( &
 !     KFLDN      - number of the first field
 !     KFLDX      - number of the last field
 !     KHVI       - 1/0: Cubic Hermite vert. interp. are needed/not needed
+!     KWK        - set of horizontal non-linear weights to be used.
 !     CDINT      - kind of interpolation used
 !     KL0        - indices of the four western points of the 16 point
 !                  interpolation grid
-!     PDLO       - distances for horizontal linear interpolations
-!                  in longitude (latitude rows 0, 1, 2, 3)
-!     PCLO       - weights for horizontal cubic interpolations in longitude
-!                  (latitude rows 1, 2)
-!     PCLOSLD    - weights for horizontal cubic interpolations in longitude,
-!                  SLHD case (latitude rows 1, 2)
-!     PDLAT      - distance for horizontal linear interpolations in latitude
-!     PCLA       - weights for horizontal cubic interpolations in latitude
-!     PCLASLD    - weights for horizontal cubic interpolations in latitude,
-!                  SLHD case
-!     PVINTW     - weights for cubic vertical interpolation
-!     PVINTWSLD  - weights for cubic vertical interpolation, SLHD case
-!     PVINTWS    - vertical spline interpolation weights
-!     PVDERW     - weights to compute vertical derivatives necessary for
-!                  Hermite cubic vertical interpolation
-!     PHVW       - Hermite vertical cubic interpolation weights
+!     PLSCAW     - linear weights (distances) for interpolations.
+!     PRSCAW     - non-linear weights for interpolations.
 !     PXSL       - quantity to interpolate at O in U-wind eqn
 !     PXSPSL     - spline representation of above
 !   OUTPUT:
@@ -72,11 +52,13 @@ SUBROUTINE LAITRE_GFL( &
 !   17-Sep-2008 F. Vana   Weights driven interp. for LAITVSPCQM and LAIHVT(..) 
 !   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !   K. Yessad Nov 2008: interpolation routines: merge QM with not-QM version.
+!   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 ! End Modifications
 !   -----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE INTDYN_MOD,ONLY : YYTRSCAW ,YYTLSCAW
 
 !   -----------------------------------------------------------------------
 
@@ -90,19 +72,11 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KHVI 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KWK
 CHARACTER(LEN=12) ,INTENT(IN)    :: CDINT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMA,KFLEV,0:3)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KPROMA,KFLEV,0:3)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO(KPROMA,KFLEV,3,2)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOSLD(KPROMA,KFLEV,3,2)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(KPROMA,KFLEV,3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLASLD(KPROMA,KFLEV,3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(KPROMA,KFLEV,3)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD(KPROMA,KFLEV,3)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWS(KPROMA,KFLEV,1:4) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVDERW(KPROMA,KFLEV,2*KHVI,2*KHVI) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PHVW(KPROMA,KFLEV,4*KHVI) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSCAW(KPROMA,KFLEV,YYTLSCAW%NDIM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSCAW(KPROMA,KFLEV,YYTRSCAW%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSL(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSPSL(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT(KPROMA,KFLEV) 
@@ -135,21 +109,27 @@ IF (CDINT == 'LAITQM(SLD) ') THEN
 
   ! Lagrange cubic polynomial with SLHD, quasi-monotonic
   CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,2, &
-   & PDLAT,PCLASLD,PDLO,PCLOSLD,KL0(1,1,0),PVINTWSLD, &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLASLD(KWK)), &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLOSLD(KWK)), &
+   & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLD), &
    & PXSL,POUT)
 
 ELSEIF (CDINT == 'LAITQMH(SLD)') THEN
 
   ! Lagrange cubic polynomial with SLHD, quasi-monotonic in horizontal
   CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,1, &
-   & PDLAT,PCLASLD,PDLO,PCLOSLD,KL0(1,1,0),PVINTWSLD, &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLASLD(KWK)), &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLOSLD(KWK)), &
+   & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLD), &
    & PXSL,POUT)
 
 ELSEIF (CDINT == 'LAITRI(SLD) ') THEN
 
   ! Lagrange cubic polynomial with SLHD
   CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,0, &
-   & PDLAT,PCLASLD,PDLO,PCLOSLD,KL0(1,1,0),PVINTWSLD, &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLASLD(KWK)), &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLOSLD(KWK)), &
+   & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLD), &
    & PXSL,POUT)
 
 ! 1.2 non-SLHD interpolations
@@ -159,7 +139,9 @@ ELSEIF (CDINT == 'LAIHVTQM    ') THEN
 
   ! Hermite cubic polynomial on the vertical "HVT", quasi-monotonic
   CALL LAIHVT(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,2, &
-   & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVDERW,PHVW, &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(KWK)), &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(KWK)), &
+   & KL0,PRSCAW(1,1,YYTRSCAW%M_WVDERW),PRSCAW(1,1,YYTRSCAW%M_WHVW), &
    & PXSL,POUT)
 
 ELSEIF (CDINT == 'LAIHVTQMH   ') THEN
@@ -167,43 +149,54 @@ ELSEIF (CDINT == 'LAIHVTQMH   ') THEN
   ! Hermite cubic polynomial on the vertical "HVT", quasi-monotonic 
   ! in horizontal
   CALL LAIHVT(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,1, &
-   & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVDERW,PHVW, &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(KWK)), &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(KWK)), &
+   & KL0,PRSCAW(1,1,YYTRSCAW%M_WVDERW),PRSCAW(1,1,YYTRSCAW%M_WHVW), &
    & PXSL,POUT)
 
 ELSEIF (CDINT == 'LAIHVT      ') THEN
 
   ! Hermite cubic polynomial on the vertical "HVT"
   CALL LAIHVT(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,0, &
-   & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVDERW,PHVW, &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(KWK)), &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(KWK)), &
+   & KL0,PRSCAW(1,1,YYTRSCAW%M_WVDERW),PRSCAW(1,1,YYTRSCAW%M_WHVW), &
    & PXSL,POUT)
 
 ELSEIF (CDINT == 'LAITVSPCQM  ') THEN
 
   ! spline "VSPC", quasi-monotonic
   CALL LAITVSPCQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX, &
-   & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVINTWS,&
-   & PXSPSL,POUT,&
-   & PXSL)
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(KWK)), &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(KWK)), &
+   & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWS),&
+   & PXSPSL,POUT,PXSL)
 
 ELSEIF (CDINT == 'LAITQM      ') THEN
 
   ! Lagrange cubic polynomial, quasi-monotonic
   CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,2, &
-   & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVINTW, &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(KWK)), &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(KWK)), &
+   & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTW), &
    & PXSL,POUT)
 
 ELSEIF (CDINT == 'LAITQMH     ') THEN
 
   ! Lagrange cubic polynomial, quasi-monotonic in horizontal
   CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,1, &
-   & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVINTW, &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(KWK)), &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(KWK)), &
+   & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTW), &
    & PXSL,POUT)
 
 ELSEIF (CDINT == 'LAITRI      ') THEN
 
   ! Lagrange cubic polynomial
   CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,0, &
-   & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVINTW, &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(KWK)), &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(KWK)), &
+   & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTW), &
    & PXSL,POUT)
 
 ELSE

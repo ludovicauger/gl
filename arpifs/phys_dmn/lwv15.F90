@@ -1,8 +1,7 @@
 !OPTIONS XOPT(NOEVAL)
 SUBROUTINE LWV15 ( KIDIA,KFDIA,KLON,KLEV,&
- & KMODE,KFLUX,KRAD,KUAER,KTRAER,&
- & KLIM,&
- & PABCU,PB,PBINT,PBSUIN,PBSUR,PBTOP,PDBSL,PEMIS,PPMB,PTAVE,&
+ & KUAER,KTRAER,KLIM,&
+ & PABCU,PBINT,PBSUIN,PBSUR,PBTOP,PDBSL,PEMIS,&
  & PGA,PGB,PGASUR,PGBSUR,PGATOP,PGBTOP,&
  & PCNTRB,PCTS,PCOLC,PFLUC                 )  
 
@@ -21,15 +20,12 @@ SUBROUTINE LWV15 ( KIDIA,KFDIA,KLON,KLEV,&
 !        --------------------
 !     ==== INPUTS ===
 ! PABCU : (KLON,NUA15,3*KLEV+1); ABSORBER AMOUNTS
-! PB     : (KLON,NINT15,KLEV+1); SPECTRAL HALF-LEVEL PLANCK FUNCTIONS
 ! PBINT  : (KLON,KLEV+1)     ; HALF-LEVEL PLANCK FUNCTIONS
 ! PBSUIN : (KLON)             ; SURFACE PLANCK FUNCTION
 ! PBSUR  : (KLON,NINT15)        ; SURFACE SPECTRAL PLANCK FUNCTION
 ! PBTOP  : (KLON,NINT15)        ; T.O.A. SPECTRAL PLANCK FUNCTION
 ! PDBSL  : (KLON,KLEV*2)     ; SUB-LAYER PLANCK FUNCTION GRADIENT
 ! PEMIS  : (KLON)             ; SURFACE EMISSIVITY
-! PPMB   : )KLON,KLEV+1)     ; HALF-LEVEL PRESSURE (MB)
-! PTAVE  : (KLON,KLEV)       ; TEMPERATURE
 ! PGA, PGB                     ; PADE APPROXIMANTS
 ! PGASUR, PGBSUR               ; SURFACE PADE APPROXIMANTS
 ! PGATOP, PGBTOP               ; T.O.A. PADE APPROXIMANTS
@@ -71,6 +67,7 @@ SUBROUTINE LWV15 ( KIDIA,KFDIA,KLON,KLEV,&
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (Dec 2010): cleanings
 
 !-----------------------------------------------------------------------
 
@@ -79,28 +76,24 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLW15  , ONLY : NINT15   ,NUA15
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KMODE ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KFLUX ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KRAD ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KUAER 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTRAER 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLIM 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PABCU(KLON,NUA15,3*KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PB(KLON,NINT15,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBINT(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBSUIN(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBSUR(KLON,NINT15) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBTOP(KLON,NINT15) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDBSL(KLON,NINT15,KLEV*2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) 
-REAL(KIND=JPRB)                  :: PPMB(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PTAVE(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGA(KLON,8,2,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGB(KLON,8,2,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGASUR(KLON,8,2) 
@@ -111,14 +104,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCNTRB(KLON,KLEV+1,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCTS(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOLC(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLUC(KLON,2,KLEV+1) 
-!-----------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !-----------------------------------------------------------------------
-
-!              ------------
 
 REAL(KIND=JPRB) :: ZADJD(KLON,KLEV+1), ZADJU(KLON,KLEV+1)&
  & ,  ZDBDT(KLON,NINT15,KLEV)&
@@ -129,10 +116,14 @@ INTEGER(KIND=JPIM) :: JK, JKL, JL
 REAL(KIND=JPRB) :: ZDFNET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "lwvb15.intfb.h"
 #include "lwvd15.intfb.h"
 #include "lwvn15.intfb.h"
 
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('LWV15',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 
 !*         1.    INITIALIZATION
@@ -141,7 +132,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*         1.1     INITIALIZE LAYER CONTRIBUTIONS
 !                  ------------------------------
 
-IF (LHOOK) CALL DR_HOOK('LWV15',0,ZHOOK_HANDLE)
 DO JK=1,KLEV+1
   DO JL=KIDIA,KFDIA
     ZADJD(JL,JK)=0.0_JPRB
@@ -167,7 +157,7 @@ ENDDO
 !*         2.1     CONTRIBUTION FROM ADJACENT LAYERS
 !                  ---------------------------------
 
-CALL LWVN15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER,&
+CALL LWVN15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,&
  & PABCU,PDBSL,PGA,PGB,&
  & ZADJD,ZADJU,PCNTRB,ZDBDT                              )  
 
@@ -176,7 +166,7 @@ CALL LWVN15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER,&
 !*         2.2     CONTRIBUTION FROM DISTANT LAYERS
 !                  ---------------------------------
 
-CALL LWVD15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER,&
+CALL LWVD15 ( KIDIA,KFDIA,KLON,KLEV,KTRAER,&
  & PABCU,ZDBDT,PGA,PGB,&
  & PCNTRB,ZDISD,ZDISU                             )  
 
@@ -185,12 +175,12 @@ CALL LWVD15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER,&
 !*         2.3     EXCHANGE WITH THE BOUNDARIES
 !                  ----------------------------
 
-CALL LWVB15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER,&
+CALL LWVB15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,&
  & KLIM,&
- & PABCU,ZADJD,ZADJU,PB,PBINT,PBSUIN,PBSUR,PBTOP,&
- & ZDISD,ZDISU,PEMIS,PPMB,&
- & PGA,PGB,PGASUR,PGBSUR,PGATOP,PGBTOP,&
- & PCTS,PFLUC                     )  
+ & PABCU,ZADJD,ZADJU,PBINT,PBSUIN,PBSUR,PBTOP,&
+ & ZDISD,ZDISU,PEMIS,&
+ & PGASUR,PGBSUR,PGATOP,PGBTOP,&
+ & PFLUC                     )  
 
 !*         2.4     CLEAR-SKY FLUXES
 !                  ----------------

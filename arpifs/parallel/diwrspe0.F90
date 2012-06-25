@@ -36,7 +36,9 @@ USE MPL_MODULE
 !           - KPOSSP  : location of first spectral coefficient for each set-W
 !                       (+ 1 extra value locating the "last + 1" set-W)
 !           - KPRTRW  : number of processors for set-W
-!           - PSPEC   : spectral fields to send/receive
+!           - PSPEC   : spectral fields to send/receive (dimension (KSPEC2,KFIELDS))
+!                       we use an implicit shape to handle more efficiently
+!                       non-contiguous arrays
 
 !        Implicit arguments :
 !        --------------------
@@ -71,7 +73,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSETV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCH 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPOSSP(KPRTRW+1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPEC(KSPEC2,KFIELDS) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPEC(:,:) 
 INTEGER(KIND=JPIM)               :: IDIM0GG1(0:NMSMAX)
 INTEGER(KIND=JPIM)               :: IDIM0GG2(0:NSMAX)
 REAL(KIND=JPRB)                  :: ZSPEC2(KSPEC2) 
@@ -106,7 +108,7 @@ IF (KIND == 0) THEN
     ITAG=MTAGDISTSP+KCH+20000 ! +20000 to avoid mixup with diwrgrid*.F90 messages at high speed & w/o barriers
     CALL MPL_SEND(ZBUF(1:IBUFLEN),KDEST=NPRCIDS(KIOPROC),KTAG=ITAG, &
 !!     & KMP_TYPE=JP_BLOCKING_SYNCHRONOUS, & ! To prevent message flooding
-     & CDSTRING='DIWRSPE0:')  
+     & CDSTRING='DIWRSPE0')  
     IF (NPRINTLEV == 2) THEN
       WRITE(NULOUT,*) 'DIWRSPE0 :  send spectral field  ',NPRCIDS(KIOPROC),&
        & ' with tag ',ITAG  
@@ -140,7 +142,7 @@ ELSE
       ALLOCATE(ZBUF(IBUFLEN))
       ITAG=MTAGDISTSP+KCH+20000 ! +20000 to avoid mixup with diwrgrid*.F90 messages at high speed & w/o barriers
       CALL MPL_RECV(ZBUF(1:IBUFLEN),KSOURCE=NPRCIDS(ISND),KTAG=ITAG, &
-       & KOUNT=ILENB,KFROM=ISENDER,KRECVTAG=ITAGR,CDSTRING='DIWRSPE0:')  
+       & KOUNT=ILENB,KFROM=ISENDER,KRECVTAG=ITAGR,CDSTRING='DIWRSPE0')  
       IF (ILENB /= IBUFLEN) THEN
         WRITE(NULOUT,*) 'ILENB = ',ILENB,' IBUFLEN = ',IBUFLEN
         CALL ABOR1('DIWRSPE0: INVALID RECEIVE MESSAGE LENGHT')

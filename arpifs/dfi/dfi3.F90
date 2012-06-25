@@ -1,5 +1,5 @@
 SUBROUTINE DFI3(LDIAB,KDIGLST,KDFI,LDIFH,PTSTEP,LDMPHYS,LDEPHYS,&
- & KNINDAT,KNSSSSS,PSPA3,PSPA2,PSPA1)
+ & KNINDAT,KNSSSSS,PSPA3,PSPA2,PSPA1,PGFLGPQ)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOEPHY   , ONLY : LEPHYS
@@ -59,31 +59,14 @@ USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 
 !     Author.
 !     -------
-!       Gabor Radnoti GMAP/MICECO
+!      Gabor Radnoti GMAP/MICECO
+!      Original : 92-12-24
 
 ! Modifications
 ! -------------
-!   Original : 92-12-24
-!   D. Giard : 93-07-28 horizontal diffusion handled with CLCONF(9)
-!   D. Giard : 93-09-17 correction of diabatic integrations
-!   D. Giard : 94-01-24 : zonal diagnostics
-!   K. YESSAD (APRIL 1994): unified horizontal diffusion scheme.
-!   V. Ivanovici, D. Giard : 95-01-19 backward+forward filtering
-!   Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
-!   K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
-!   M.Hamrud : 95-10-20 Changed CLCONF
-!   M. TOLSTYKH (OCT 1996) Fourier space horizontal diffusion
-!   D.Dent   : 97-10-03 replace SECOND by USER_CLOCK
-!   D. Giard : 98-01-29 : non-hydrostatic
-!   D. Giard : 98-01-29 : horizontal diffusion for adiabatic time-steps
-!   D. Giard : 98-08-27 : modifications for finalisation
-!   C.Temperton : 99-08-16 : removed redundant RKROMA
-!   M.Hamrud : 99-07-25 : Remove Matsuno
-!   D. Giard : 00-07-07 : predictor-corrector scheme; update
-!   D. Giard : 00-07-11 : screening for finalisation
 !   A. Bogatchev : 02-03-29 : Introducing of LPC_XXXX keys for PC NH
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!      Dec-2003 K. Yessad  cleaning in horizontal diffusion.
+!   Dec-2003 K. Yessad  cleaning in horizontal diffusion.
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
 !   K. Yessad     08-Feb-2005 SI scheme for ARPEGE NH model
 !   Y. Bouteloup 1-April-2006 : Store and restore middle time value of GFLGP (not filtered)
@@ -109,6 +92,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KNSSSSS
 REAL(KIND=JPRB), INTENT(OUT)     :: PSPA3(NFLSUR,NSPEC2,NS3D)
 REAL(KIND=JPRB), INTENT(OUT)     :: PSPA2(NSPEC2,NFD2D)
 REAL(KIND=JPRB), INTENT(OUT)     :: PSPA1(NFLEVL,2)
+REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PGFLGPQ(:,:) 
 
 !     ------------------------------------------------------------------
 
@@ -301,7 +285,11 @@ DO JSTEP=ISTART,ISTOP
    & (KDFI == 3.AND.(LDIAB.OR.JSTEP > 0)) .OR.&
    & (KDFI == 4) .OR. (KDFI == 6) ) THEN
     CALL SUALLDFI(NULOUT)
-    CALL DIGFIL(JST,KDIGLST,ISUB,SPA3,SPD2D,SPA1,LDIAB)  
+  IF (PRESENT(PGFLGPQ)) THEN
+      CALL DIGFIL(JST,KDIGLST,ISUB,SPA3,SPD2D,SPA1,LDIAB,PGFLGPQ)  
+  ELSE
+      CALL DIGFIL(JST,KDIGLST,ISUB,SPA3,SPD2D,SPA1,LDIAB)
+  END IF
     PSPA3(1:NFLEVL,:,:)=PSPA3(1:NFLEVL,:,:) + RACCSPA3(1:NFLEVL,:,:,1)
     IF (MYSETV  ==  NBSETSP) THEN
      PSPA2(:,:)=PSPA2(:,:) + RACCSPA2(:,:,1)

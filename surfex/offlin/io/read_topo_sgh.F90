@@ -1,7 +1,5 @@
 !#######################################################
 SUBROUTINE READ_TOPO_SGH(HPROGRAM,KI,PTI_MIN,PTI_MAX,PTI_MOY,PTI_STD,PTI_SKEW)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#######################################################
 !
 !!****  *READ_TOPO_SGH* - routine to read the topo_index in PARAMS.nc
@@ -41,6 +39,9 @@ USE MODI_GET_LUOUT
 USE MODI_READ_SURF
 USE MODI_PACK_SAME_RANK
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -65,11 +66,11 @@ REAL, DIMENSION(:), ALLOCATABLE :: ZTI_MIN, ZTI_MAX, ZTI_MOY, ZTI_STD, ZTI_SKEW
 INTEGER, DIMENSION(:), ALLOCATABLE :: IMASK
 !
 INTEGER           :: ILUOUT, IFULL, IRET         ! logical unit of output file
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !* get output listing file logical unit
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_TOPO_SGH',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
@@ -109,8 +110,8 @@ DEALLOCATE(ZTI_MAX )
 DEALLOCATE(ZTI_MOY )
 DEALLOCATE(ZTI_STD )
 DEALLOCATE(ZTI_SKEW)
+IF (LHOOK) CALL DR_HOOK('READ_TOPO_SGH',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_TOPO_SGH',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_TOPO_SGH

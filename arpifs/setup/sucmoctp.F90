@@ -2,8 +2,6 @@ SUBROUTINE SUCMOCTP(KOUT)
 
 !**** SUBROUTINE SUCMOCTP - CMA OBSERVATION AND CODE TYPE
 
-!        D. VASILJEVIC    ECMWF    01/09/1994
-
 !**   PURPOSE
 !     -------
 
@@ -12,7 +10,7 @@ SUBROUTINE SUCMOCTP(KOUT)
 !**   INTERFACE
 !     ---------
 
-!        CALL SUCMOCTP(KOUT)
+!        CALL SUCMOCTP(...)
 !     WHERE:
 !            KOUT = OUTPUT UNIT
 
@@ -29,14 +27,16 @@ SUBROUTINE SUCMOCTP(KOUT)
 
 !        NONE
 
-!**   MODIFICATIONS
-!     -------------
-!     10-09-1998 : JN Thepaut : initialisation of the french SYNOR
-!     02-11-2000 : E Andersson: Descriptive char. strings for Jo-table.
-!     14-Mar-05  : D. Tan: Introduce Aeolus information
-!     23-12-2004 : RARAD becomes LIMB; new codetypes for LIMB
-!     27-04-2009 : J Muñoz Sabater: new obs and code types for SMOS data
-!     31-03-2010 : A Fouilloux: new codetype for MERIS
+!     AUTHOR.
+!     -------
+!      D. VASILJEVIC    ECMWF    01/09/1994
+
+!     MODIFICATIONS.
+!     --------------
+!      23-12-2004 : RARAD becomes LIMB; new codetypes for LIMB
+!      14-Mar-05  : D. Tan: Introduce Aeolus information
+!      27-04-2009 : J Muñoz Sabater: new obs and code types for SMOS data
+!      31-03-2010 : A Fouilloux: new codetype for MERIS
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -82,27 +82,28 @@ USE YOMCOCTP , ONLY : NOOBST   ,NOCODT   ,NSYNOP   ,NSYNOPSQ ,&
  & NRADAR   ,NRADARSQ ,NRDRCT   ,NRADA1   ,NRADA1SQ ,&
  & NSMOS    ,NSMOSSQ, NTCWC, NTCWCSQ
 
-!*
-
-!        1.        CMA OBSERVATION AND CODE TYPES AND ASSOCIATED
-!                  ---------------------------------------------
-!                  SEQUENCE NO.
-!                  ------------
-
-!*          0.1    PRESET
-
-!*          0.1.1  NO. OF CMA OBS. TYPES
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOUT 
+
+!-----------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "abortdb.h"
 END INTERFACE
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUCMOCTP',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
+
+!*          0.1    PRESET
+
+!*          0.1.1  NO. OF CMA OBS. TYPES
+
 NOOBST   =  JPMXOTP
 IF(NOOBST > NMXOTP)           THEN
   WRITE(KOUT,'(''0ERROR IN SUBROUTINE SUCMOCTP'')')
@@ -659,18 +660,7 @@ NRADA1SQ =   1
 MSQBYCTP(NRADA1)=NRADA1SQ
 CCMOCTP(NRADA1)='RARAD 1                         '
 
-!*
 !-----------------------------------------------------------------------
-
-!        2.       SETUP DONE
-!                 ----------
-
-!     WRITE(KOUT,'(''0CMA OBS./CODE TYPES SETUP'')')
-!*
-!-----------------------------------------------------------------------
-
-!        3.       RETURN
-!                 ------
 
 IF (LHOOK) CALL DR_HOOK('SUCMOCTP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCMOCTP

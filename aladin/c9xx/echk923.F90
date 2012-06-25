@@ -20,14 +20,10 @@ SUBROUTINE ECHK923(KNUM)
 
 !     AUTHORS
 !     -------
-
 !     D. Giard 97-12-12 from CHK923
 
 !     MODIFICATIONS
 !     -------------
-!     D. Giard 99-12-21 more surface types allowed
-!     D. Giard 00-10-20 new name for bare-ground albedo
-!                       albedo of vegetation
 !     R. El Khatib   01-12-06 Cleaning sm variables
 !     M.Hamrud       03-10-01 CY28 Cleaning
 !     K. Stadlbacher 03-01-07 bug correction

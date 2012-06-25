@@ -35,31 +35,18 @@ SUBROUTINE SUSHFCE(KNUMB,KSTGLO,PTT0,PQT0,PSPT0)
 
 !     AUTHOR.
 !     -------
-
-!        W. HECKLEY    *ECMWF*
+!      W. HECKLEY    *ECMWF*
 
 !     MODIFICATIONS.
 !     --------------
+!      L.Berre       01-Jun-2010 If LRDQERR.AND.LREDNMCQ, then inflation and
+!                                  set low stratospheric values
+!      R. El Khatib : 01-08-07 Pruning options
+!      E. Holm   03-04-14 - New humidity analysis, removal of humidity
+!                           error manipulations if LJB_NONLINEAR_CVHUM
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 
-!        W. HECKLEY    *ECMWF*  91:09:25 CHANGED TO RUN BELOW STEPO
-!        Modified : 91-10-15 Bill Heckley and Mats Hamrud ECMWF
-!                            Use of MIOLIB for IO on forecast error files
-!        W. HECKLEY 04:02:92 - Change of record order on MIO file
-!        Bill Heckley 30:03:92 - IO scheme
-!        Per Unden 95-10-05 - Vary humidity errors depending on RH and T
-!        Per Unden 95-11-28 - Vary humidity errors with p and L/S mask
-!        Per Unden 96-02-29 - Set stratospheric value very low
-!        M.Hamrud  96-03-12 - Preparation for message passing
-!        L.Isaksen 96-07-07 - Fix for message passing
-!        M.Fisher  96-12-13 - Removed SUSHFCE from JGNR.
-!        A.Simmons 96-11-04 - Remove setting of low stratospheric errors
-!        Per Unden 97-03-04 - Use Tetens formula wirh new constants
-!        A.Simmons 99-10-25 - Set low errors above lapse-rate tropopause
-!        R. El Khatib : 01-08-07 Pruning options
-!        E. Holm   03-04-14 - New humidity analysis, removal of humidity
-!                             error manipulations if LJB_NONLINEAR_CVHUM
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -69,7 +56,6 @@ USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RGAMD    ,RD       ,RG    ,RKAPPA  
-
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE  ,RTICECU    ,&
@@ -77,7 +63,8 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMGEM   , ONLY : VBH      ,VAH
 USE YOMJG    , ONLY : LRDQERR  ,LJB_NONLINEAR_CVHUM,NOFCEF, &
-                    & N_SPJB_VARS, SPJB_VARS_INFO
+                    & N_SPJB_VARS, SPJB_VARS_INFO, &
+                    & LREDNMCQ, REDNMC_Q, LSBQ_STRATOLOW
 USE YOMFCEB  , ONLY : FCEBUF
 USE SURFACE_FIELDS_MIX, ONLY : SD_VF, YSD_VF
 USE YOMGRB   , ONLY : NGRBQ
@@ -113,7 +100,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUSHFCE',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+  
+!*    0.1   SET-UP
+!           ------
+
 IST   = 1
 IEND  = KNUMB
 ISTC  = 1
@@ -121,18 +114,12 @@ IENDC = KNUMB
 
 IBLK = (KSTGLO-1)/NPROMA+1
 
-!     ------------------------------------------------------------------
-
-!*    0.1   SET-UP
-!           ------
-
-
 !*    0.3   READ BACKGROUND ERRORS
 !           ----------------------
 
 CALL SC2RDG (FCEBUF,KSTGLO,ISTC,IENDC,ZFCE)
 
-NULLIFY(ZFCEQ)
+IF (.NOT.LRDQERR) NULLIFY(ZFCEQ)
 
 DO JFIELD=1,N_SPJB_VARS
   IF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE == NGRBQ) THEN
@@ -144,6 +131,20 @@ ENDDO
 
 IF (.NOT.ASSOCIATED(ZFCEQ)) THEN
   CALL ABOR1('FAILED TO ASSOCIATE ZFCEQ')
+ENDIF
+
+!*    0.4   IF LRDQERR.AND.LREDNMCQ, INFLATE Q BKG ERRORS
+!*          THE INFLATION FACTOR VARIES BETWEEN 1. AT THE TOP
+!*          AND REDNMCQ NEAR THE SURFACE
+!           --------------------------------------------------
+
+IF (LRDQERR.AND.LREDNMCQ) THEN
+  DO JLEV=1,NFLEVG
+    DO JROF=IST,IEND
+      ZFCEQ(JROF,JLEV) = ZFCEQ(JROF,JLEV) &
+       & *(1._JPRB+(REDNMC_Q-1._JPRB)*JLEV/REAL(NFLEVG))
+    ENDDO
+  ENDDO
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -170,6 +171,9 @@ CALL GPPRE(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRSHO,ZPRSFO)
 IF(LJB_NONLINEAR_CVHUM) THEN
   ZFCEQ(:,:)=1.0_JPRB
 ELSE
+
+ IF(.NOT.(LRDQERR)) THEN
+
   IF(LECMWF) THEN
     DO JLEV=1,NFLEVG
       DO JROF=IST,IEND
@@ -206,7 +210,6 @@ ELSE
   !     NOTE IF Q = 0 KG/KG or NEG THEN ZERO ERROR 
   !     IS RESET TO 2.5E-06
   
-  IF (.NOT.(LRDQERR)) THEN
     DO JLEV=1,NFLEVG
       DO JROF=IST,IEND
         ZQT0 = MAX(0.0_JPRB, PQT0(JROF,JLEV))
@@ -217,13 +220,16 @@ ELSE
         ZFCEQ(JROF,JLEV) = MAX(ZFCEQ(JROF,JLEV),2.5E-06_JPRB)
       ENDDO
     ENDDO
-  ENDIF
+
+ ENDIF
 
   !     REDUCE THE ERRORS IN THE STRATOSPHERE TO TAKE INTO ACCOUNT
   !     TRAPPING OF WATER VAPOUR BY THE TROPOPAUSE.
   !     CHOSE A VERY LOW VALUE TO INHIBIT DRIFT
 
   !     USE LAPSE_RATE DEFINITION TO DETERMINE TROPOPAUSE
+
+ IF (.NOT.(LRDQERR).OR.LSBQ_STRATOLOW) THEN
   
   ILEVM2=NFLEVG-2
   DO JROF=IST,IEND
@@ -255,8 +261,11 @@ ELSE
     ENDDO
   ENDDO
 
+ ENDIF
+
   !     REDUCE ERRORS AT LOW LEVELS OVER SEA
 
+ IF(.NOT.(LRDQERR)) THEN
   ZA=0.5_JPRB
   ZB=125.E02_JPRB
   ZC=2.0_JPRB
@@ -271,6 +280,7 @@ ELSE
       ENDIF
     ENDDO
   ENDDO
+ ENDIF
 
 ENDIF
 

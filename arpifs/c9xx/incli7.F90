@@ -65,17 +65,15 @@ SUBROUTINE INCLI7
 
 !     AUTHORS
 !     -------
-
-!     D. Giard    00-01-31  from EINCLI7
+!      D. Giard    00-01-31  from EINCLI7
 
 !     MODIFICATIONS
 !     -------------
-!     D. Giard    00-09-15  message passing
-!     S. Kertesz  00-04-26  bug in height correction
-!     M.Hamrud    03-10-01  CY28 Cleaning
-!     D. Giard    04-09-15  cleaning
-!     K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!      M.Hamrud    03-10-01  CY28 Cleaning
+!      D. Giard    04-09-15  cleaning
+!      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 

@@ -16,9 +16,7 @@ SUBROUTINE MOPRJAD(PVORI,PDIVI,PHGTI,PVORO,PDIVO,PHGTO,&
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *MOPRJAD(PVORI,PDIVI,PHGTI,PVORO,PDIVO,PHGTO,
-!    1                   PCL,PBL,PUPL,PDIAGL,PLOWL,PFQ,PFP,
-!    2                   KMO,KVMO,KM,KSPACE)
+!        *CALL* *MOPRJAD(...)
 
 !        EXPLICIT ARGUMENTS :  PVORI- VORTICITY     \
 !        --------------------  PDIVI- DIVERGENCE    \ - OUTPUT
@@ -73,16 +71,11 @@ SUBROUTINE MOPRJAD(PVORI,PDIVI,PHGTI,PVORO,PDIVO,PHGTO,&
 !        JEAN-NOEL THEPAUT *METEO FRANCE EERM/CRMD*
 !        -- BASED ON THE ROUTINE SCMPRA WRITTEN BY
 !        MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!        ORIGINAL     : 88-05-25   (SCMPRA)
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL     : 88-05-25   (SCMPRA)
-!        J.N THEPAUT  : 90-03-15   SCMPRA => MOPRA
-!        F.  RABIER   : 91-09-03   Implicit NMI
-!        L. ISAKSEN   : 95-01-11   Move MACROTASKING TO A HIGHER LEVEL
-!        L. ISAKSEN   : 95-06-06   Change interface to PFQ and PFP
-!        E.Andersson  : 96-07-08   Fujitsu vectorisation
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

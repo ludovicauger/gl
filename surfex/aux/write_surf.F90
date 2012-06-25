@@ -1,7 +1,5 @@
 !##################
 MODULE MODI_WRITE_SURF
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##################
 !
   INTERFACE WRITE_SURF
@@ -141,8 +139,6 @@ END MODULE MODI_WRITE_SURF
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFX0(HPROGRAM,HREC,PFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEX0* - routine to write a real scalar
@@ -184,6 +180,9 @@ END MODULE MODI_WRITE_SURF
 !
 !
 !
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -197,13 +196,16 @@ CHARACTER(LEN=100),INTENT(IN) :: HCOMMENT ! Comment string
 !*      0.2   Declarations of local variables
 !
 CHARACTER(LEN=16)  :: YREC
-!-------------------------------------------------------------------------------
+LOGICAL :: LNOWRITE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFX0',0,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX0',0,ZHOOK_HANDLE)
 YREC = HREC
 !-------------------------------------------------------------------------------
 !
-CALL TEST_RECORD_LEN(HPROGRAM,YREC)
+CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
+IF(LNOWRITE.AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX0',1,ZHOOK_HANDLE)
+IF(LNOWRITE)RETURN
 !
 IF (HPROGRAM=='MESONH') THEN
   CALL WRITE_SURFX0_MNH(YREC,PFIELD,KRESP,HCOMMENT)
@@ -236,15 +238,13 @@ ENDIF
 IF (HPROGRAM=='LFI   ') THEN
   CALL WRITE_SURFX0_LFI(YREC,PFIELD,KRESP,HCOMMENT)
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX0',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFX0',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX0
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFX1(HPROGRAM,HREC,PFIELD,KRESP,HCOMMENT,HDIR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEX1* - routine to fill a real 1D array for the externalised surface 
@@ -285,6 +285,9 @@ END SUBROUTINE WRITE_SURFX0
 !             ------------
 !
 !
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -304,15 +307,18 @@ CHARACTER(LEN=1),OPTIONAL,INTENT(IN)  :: HDIR ! type of field :
 CHARACTER(LEN=16)  :: YREC
 INTEGER            :: IL
 CHARACTER(LEN=1)   :: YDIR
-!-------------------------------------------------------------------------------
+LOGICAL :: LNOWRITE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFX1',0,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX1',0,ZHOOK_HANDLE)
 YREC = HREC
 YDIR = 'H'
 IF (PRESENT(HDIR)) YDIR = HDIR
 IL = SIZE(PFIELD)
 !
-CALL TEST_RECORD_LEN(HPROGRAM,YREC)
+CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
+IF(LNOWRITE.AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX1',1,ZHOOK_HANDLE)
+IF(LNOWRITE)RETURN
 !
 !-------------------------------------------------------------------------------
 !
@@ -321,7 +327,11 @@ IF (HPROGRAM=='MESONH') THEN
 ENDIF
 !
 IF (HPROGRAM=='OFFLIN') THEN
-  CALL WRITE_SURFX1_OL(YREC,IL,PFIELD,KRESP,HCOMMENT,YDIR)
+  IF (YREC=='time') THEN
+    CALL WRITE_SURFX1_TIME_OL(YREC,IL,PFIELD,KRESP,HCOMMENT,YDIR)
+  ELSE
+    CALL WRITE_SURFX1_OL(YREC,IL,PFIELD,KRESP,HCOMMENT,YDIR)
+  ENDIF
 ENDIF
 !
 IF (HPROGRAM=='ASCII ') THEN
@@ -347,15 +357,13 @@ ENDIF
 IF (HPROGRAM=='LFI   ') THEN
   CALL WRITE_SURFX1_LFI(YREC,IL,PFIELD,KRESP,HCOMMENT,YDIR)
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX1',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFX1',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX1
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFX2(HPROGRAM,HREC,PFIELD,KRESP,HCOMMENT,HDIR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEX2* - routine to fill a real 2D array for the externalised surface 
@@ -396,6 +404,9 @@ END SUBROUTINE WRITE_SURFX1
 !             ------------
 !
 !
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -416,16 +427,19 @@ CHARACTER(LEN=16)  :: YREC
 INTEGER            :: IL1
 INTEGER            :: IL2
 CHARACTER(LEN=1)   :: YDIR
-!-------------------------------------------------------------------------------
+LOGICAL :: LNOWRITE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFX2',0,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX2',0,ZHOOK_HANDLE)
 YREC = HREC
 YDIR = 'H'
 IF (PRESENT(HDIR)) YDIR = HDIR
 IL1  = SIZE(PFIELD,1)
 IL2  = SIZE(PFIELD,2)
 !
-CALL TEST_RECORD_LEN(HPROGRAM,YREC)
+CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
+IF(LNOWRITE.AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX2',1,ZHOOK_HANDLE)
+IF(LNOWRITE)RETURN
 !
 !-------------------------------------------------------------------------------
 !
@@ -461,14 +475,12 @@ ENDIF
 IF (HPROGRAM=='LFI   ') THEN
   CALL WRITE_SURFX2_LFI(YREC,IL1,IL2,PFIELD,KRESP,HCOMMENT,YDIR)
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX2',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFX2',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX2
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFN0(HPROGRAM,HREC,KFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEN0* - routine to write an integer
@@ -509,6 +521,9 @@ END SUBROUTINE WRITE_SURFX2
 !             ------------
 !
 !
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -522,12 +537,15 @@ CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! Comment string
 !*      0.2   Declarations of local variables
 !
 CHARACTER(LEN=16)  :: YREC
-!-------------------------------------------------------------------------------
+LOGICAL :: LNOWRITE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFN0',0,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFN0',0,ZHOOK_HANDLE)
 YREC = HREC
 !
-CALL TEST_RECORD_LEN(HPROGRAM,YREC)
+CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
+IF(LNOWRITE.AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFN0',1,ZHOOK_HANDLE)
+IF(LNOWRITE)RETURN
 !
 !-------------------------------------------------------------------------------
 !
@@ -562,15 +580,13 @@ ENDIF
 IF (HPROGRAM=='LFI   ') THEN
   CALL WRITE_SURFN0_LFI(YREC,KFIELD,KRESP,HCOMMENT)
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFN0',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFN0',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFN0
 
 !     #############################################################
       SUBROUTINE WRITE_SURFN1(HPROGRAM,HREC,KFIELD,KRESP,HCOMMENT,HDIR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEN0* - routine to write an integer
@@ -611,6 +627,9 @@ END SUBROUTINE WRITE_SURFN0
 !             ------------
 !
 !
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -630,15 +649,18 @@ CHARACTER(LEN=1),OPTIONAL,INTENT(IN)  :: HDIR ! type of field :
 CHARACTER(LEN=16)  :: YREC
 INTEGER            :: IL
 CHARACTER(LEN=1)   :: YDIR
-!-------------------------------------------------------------------------------
+LOGICAL :: LNOWRITE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFN1',0,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFN1',0,ZHOOK_HANDLE)
 YREC = HREC
 YDIR = 'H'
 IF (PRESENT(HDIR)) YDIR = HDIR
 IL = SIZE(KFIELD)
 !
-CALL TEST_RECORD_LEN(HPROGRAM,YREC)
+CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
+IF(LNOWRITE.AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFN1',1,ZHOOK_HANDLE)
+IF(LNOWRITE)RETURN
 !
 !-------------------------------------------------------------------------------
 
@@ -673,16 +695,14 @@ ENDIF
 IF (HPROGRAM=='LFI   ') THEN
   CALL WRITE_SURFN1_LFI(YREC,IL,KFIELD,KRESP,HCOMMENT,YDIR)
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFN1',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFN1',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFN1
 
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFC0(HPROGRAM,HREC,HFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEC0* - routine to write an integer
@@ -723,6 +743,9 @@ END SUBROUTINE WRITE_SURFN1
 !             ------------
 !
 !
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -737,14 +760,17 @@ CHARACTER(LEN=100),  INTENT(IN)  :: HCOMMENT ! Comment string
 !
 CHARACTER(LEN=16)  :: YREC
 CHARACTER(LEN=40)  :: YFIELD
-!-------------------------------------------------------------------------------
+LOGICAL :: LNOWRITE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFC0',0,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFC0',0,ZHOOK_HANDLE)
 YREC = HREC
 YFIELD = "                                        "
 YFIELD(1:LEN(HFIELD)) = HFIELD
 !
-CALL TEST_RECORD_LEN(HPROGRAM,YREC)
+CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
+IF(LNOWRITE.AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFC0',1,ZHOOK_HANDLE)
+IF(LNOWRITE)RETURN
 !
 !-------------------------------------------------------------------------------
 IF (HPROGRAM=='MESONH') THEN
@@ -778,15 +804,13 @@ ENDIF
 IF (HPROGRAM=='LFI   ') THEN
   CALL WRITE_SURFC0_LFI(YREC,YFIELD,KRESP,HCOMMENT)
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFC0',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFC0',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFC0
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFL1(HPROGRAM,HREC,OFIELD,KRESP,HCOMMENT,HDIR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEL1* - routine to write a logical array
@@ -827,6 +851,9 @@ END SUBROUTINE WRITE_SURFC0
 !             ------------
 !
 !
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -846,15 +873,18 @@ CHARACTER(LEN=1),OPTIONAL,INTENT(IN)  :: HDIR ! type of field :
 CHARACTER(LEN=16)  :: YREC
 INTEGER            :: IL
 CHARACTER(LEN=1)   :: YDIR
-!-------------------------------------------------------------------------------
+LOGICAL :: LNOWRITE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFL1',0,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFL1',0,ZHOOK_HANDLE)
 YREC = HREC
 YDIR = 'H'
 IF (PRESENT(HDIR)) YDIR = HDIR
 IL   = SIZE(OFIELD)
 !
-CALL TEST_RECORD_LEN(HPROGRAM,YREC)
+CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
+IF(LNOWRITE.AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFL1',1,ZHOOK_HANDLE)
+IF(LNOWRITE)RETURN
 !
 !-------------------------------------------------------------------------------
 
@@ -889,15 +919,13 @@ ENDIF
 IF (HPROGRAM=='LFI   ') THEN
   CALL WRITE_SURFL1_LFI(YREC,IL,OFIELD,KRESP,HCOMMENT,YDIR)
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFL1',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFL1',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFL1
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFL0(HPROGRAM,HREC,OFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEL0* - routine to write a logical
@@ -936,6 +964,9 @@ END SUBROUTINE WRITE_SURFL1
 !*      0.    DECLARATIONS
 !             ------------
 !
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -949,12 +980,15 @@ CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! Comment string
 !*      0.2   Declarations of local variables
 !
 CHARACTER(LEN=16)  :: YREC
-!-------------------------------------------------------------------------------
+LOGICAL :: LNOWRITE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFL0',0,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFL0',0,ZHOOK_HANDLE)
 YREC = HREC
 !
-CALL TEST_RECORD_LEN(HPROGRAM,YREC)
+CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
+IF(LNOWRITE.AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFL0',1,ZHOOK_HANDLE)
+IF(LNOWRITE)RETURN
 !
 !-------------------------------------------------------------------------------
 IF (HPROGRAM=='MESONH') THEN
@@ -988,14 +1022,12 @@ ENDIF
 IF (HPROGRAM=='LFI   ') THEN
   CALL WRITE_SURFL0_LFI(YREC,OFIELD,KRESP,HCOMMENT)
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFL0',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFL0',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFL0
 !     #############################################################
       SUBROUTINE WRITE_SURFT0(HPROGRAM,HREC,TFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITET0* - routine to write a MESO-NH date_time scalar
@@ -1037,6 +1069,9 @@ END SUBROUTINE WRITE_SURFL0
 !
 USE MODD_TYPE_DATE_SURF
 !
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -1054,9 +1089,10 @@ REAL    :: ZTIME
 INTEGER :: IDAY
 INTEGER :: IMONTH
 INTEGER :: IYEAR
-!-------------------------------------------------------------------------------
+LOGICAL :: LNOWRITE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFT0',0,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFT0',0,ZHOOK_HANDLE)
 YREC = HREC
 !
 IYEAR  = TFIELD%TDATE%YEAR
@@ -1064,7 +1100,9 @@ IMONTH = TFIELD%TDATE%MONTH
 IDAY   = TFIELD%TDATE%DAY
 ZTIME  = TFIELD%TIME
 !
-CALL TEST_RECORD_LEN(HPROGRAM,YREC)
+CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
+IF(LNOWRITE.AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFT0',1,ZHOOK_HANDLE)
+IF(LNOWRITE)RETURN
 !
 !-------------------------------------------------------------------------------
 !
@@ -1099,16 +1137,14 @@ ENDIF
 IF (HPROGRAM=='LFI   ') THEN
   CALL WRITE_SURFT0_LFI(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFT0',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFT0',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFT0
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFT1(HPROGRAM,HREC,TFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READT2* - routine to read a MESO-NH date_time array
@@ -1152,6 +1188,9 @@ END SUBROUTINE WRITE_SURFT0
 !
 USE MODD_TYPE_DATE_SURF
 !
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -1170,9 +1209,10 @@ REAL , DIMENSION(:), ALLOCATABLE   :: ZTIME
 INTEGER, DIMENSION(:), ALLOCATABLE :: IDAY
 INTEGER, DIMENSION(:), ALLOCATABLE :: IMONTH
 INTEGER, DIMENSION(:), ALLOCATABLE :: IYEAR
-!-------------------------------------------------------------------------------
+LOGICAL :: LNOWRITE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFT1',0,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFT1',0,ZHOOK_HANDLE)
 YREC = HREC
 !
 IL1  = SIZE(TFIELD,1)
@@ -1187,7 +1227,9 @@ IMONTH(:) = TFIELD(:)%TDATE%MONTH
 IDAY  (:) = TFIELD(:)%TDATE%DAY
 ZTIME (:) = TFIELD(:)%TIME
 !
-CALL TEST_RECORD_LEN(HPROGRAM,YREC)
+CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
+IF(LNOWRITE.AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFT1',1,ZHOOK_HANDLE)
+IF(LNOWRITE)RETURN
 !
 !-------------------------------------------------------------------------------
 !
@@ -1225,16 +1267,14 @@ DEALLOCATE(ZTIME)
 DEALLOCATE(IDAY)
 DEALLOCATE(IMONTH)
 DEALLOCATE(IYEAR)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFT1',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFT1',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFT1
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFT2(HPROGRAM,HREC,TFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITET2* - routine to write a MESO-NH date_time array
@@ -1276,6 +1316,9 @@ END SUBROUTINE WRITE_SURFT1
 !
 USE MODD_TYPE_DATE_SURF
 !
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -1294,9 +1337,10 @@ REAL , DIMENSION(:,:), ALLOCATABLE   :: ZTIME
 INTEGER, DIMENSION(:,:), ALLOCATABLE :: IDAY
 INTEGER, DIMENSION(:,:), ALLOCATABLE :: IMONTH
 INTEGER, DIMENSION(:,:), ALLOCATABLE :: IYEAR
-!-------------------------------------------------------------------------------
+LOGICAL :: LNOWRITE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFT2',0,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFT2',0,ZHOOK_HANDLE)
 YREC = HREC
 !
 IL1  = SIZE(TFIELD,1)
@@ -1312,7 +1356,9 @@ IMONTH(:,:) = TFIELD(:,:)%TDATE%MONTH
 IDAY  (:,:) = TFIELD(:,:)%TDATE%DAY
 ZTIME (:,:) = TFIELD(:,:)%TIME
 !
-CALL TEST_RECORD_LEN(HPROGRAM,YREC)
+CALL TEST_RECORD_LEN(HPROGRAM,YREC,LNOWRITE)
+IF(LNOWRITE.AND. LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFT2',1,ZHOOK_HANDLE)
+IF(LNOWRITE)RETURN
 !
 !-------------------------------------------------------------------------------
 !
@@ -1352,28 +1398,32 @@ DEALLOCATE(ZTIME)
 DEALLOCATE(IDAY)
 DEALLOCATE(IMONTH)
 DEALLOCATE(IYEAR)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFT2',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFT2',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFT2
 !
 !-------------------------------------------------------------------------------
-SUBROUTINE TEST_RECORD_LEN(HPROGRAM,HREC)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+SUBROUTINE TEST_RECORD_LEN(HPROGRAM,HREC,ONOWRITE)
 !
 USE MODI_GET_LUOUT
+USE MODD_DIAG_SURF_ATM_n,  ONLY : LSELECT, CSELECT
+!
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
 CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM ! calling program
 CHARACTER(LEN=16),  INTENT(IN)  :: HREC     ! name of the article to be written
+LOGICAL,            INTENT(OUT) :: ONOWRITE ! flag for article to be written
 !
+INTEGER :: IFIELD,JFIELD
 INTEGER :: ILUOUT  ! listing logical unit
-!-------------------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('TEST_RECORD_LEN',0,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:TEST_RECORD_LEN',0,ZHOOK_HANDLE)
 IF (LEN_TRIM(HREC)>12) THEN
   CALL GET_LUOUT(HPROGRAM,ILUOUT)
   WRITE(ILUOUT,*) '----------------------------------------------'
@@ -1385,6 +1435,20 @@ IF (LEN_TRIM(HREC)>12) THEN
   WRITE(ILUOUT,*) '----------------------------------------------'
   CALL ABOR1_SFX('TEST_RECORD_LEN: FIELD NAME TOO LONG --> '//HREC)
 END IF
+!
+! if output fields selection is active, test if this field is to be written
+IF (LSELECT)  THEN
+   IFIELD=COUNT(CSELECT /= '            ')
+   ONOWRITE=.TRUE.
+   DO JFIELD=1,IFIELD
+      IF ( TRIM(CSELECT(JFIELD))==TRIM(HREC) ) THEN
+         ONOWRITE=.FALSE.
+      ENDIF
+   ENDDO
+ELSE
+   ONOWRITE=.FALSE.
+ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:TEST_RECORD_LEN',1,ZHOOK_HANDLE)
+!
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('TEST_RECORD_LEN',1,ZHOOK_HANDLE)
 END SUBROUTINE TEST_RECORD_LEN

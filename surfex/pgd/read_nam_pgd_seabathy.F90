@@ -1,12 +1,10 @@
 !     ########################
       MODULE MODI_READ_NAM_PGD_SEABATHY
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE READ_NAM_PGD_SEABATHY(HPROGRAM, HSEABATHY,             &
-                                       HSEABATHYFILETYPE, HNCVARNAME,   &
-                                       PUNIF_SEABATHY)
+                                        HSEABATHYFILETYPE, HNCVARNAME,   &
+                                        PUNIF_SEABATHY) 
 CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM          ! Type of program
 CHARACTER(LEN=28),   INTENT(OUT)   :: HSEABATHY         ! file name for bathymetry
 CHARACTER(LEN=6),    INTENT(OUT)   :: HSEABATHYFILETYPE ! bathymetry data file type
@@ -23,10 +21,8 @@ END MODULE MODI_READ_NAM_PGD_SEABATHY
 !
 !     ##############################################################
       SUBROUTINE READ_NAM_PGD_SEABATHY(HPROGRAM, HSEABATHY,             &
-                                       HSEABATHYFILETYPE, HNCVARNAME,   &
-                                       PUNIF_SEABATHY)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                        HSEABATHYFILETYPE, HNCVARNAME,   &
+                                        PUNIF_SEABATHY) 
 !     ##############################################################
 !
 !!**** *READ_NAM_PGD_SEABATHY* reads namelist for SEABATHY
@@ -71,6 +67,9 @@ USE MODI_CLOSE_NAMELIST
 !
 USE MODE_POS_SURF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -99,6 +98,7 @@ CHARACTER(LEN=6)         :: YSEABATHYFILETYPE ! bathymetry data file type
 CHARACTER(LEN=28)        :: YNCVARNAME        ! variable to read in netcdf
                                               ! file
 REAL                     :: XUNIF_SEABATHY    ! uniform value of bathymetry
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 NAMELIST/NAM_SEABATHY/ YSEABATHY, YSEABATHYFILETYPE, YNCVARNAME, XUNIF_SEABATHY
 !
@@ -107,8 +107,7 @@ NAMELIST/NAM_SEABATHY/ YSEABATHY, YSEABATHYFILETYPE, YNCVARNAME, XUNIF_SEABATHY
 !*    1.      Initializations of defaults
 !             ---------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_NAM_PGD_SEABATHY',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_NAM_PGD_SEABATHY:READ_NAM_PGD_SEABATHY',0,ZHOOK_HANDLE)
 XUNIF_SEABATHY     = 300.
 YSEABATHY          = '                          '
 YSEABATHYFILETYPE  = '      '
@@ -121,7 +120,7 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !*    2.      Reading of namelist
 !             -------------------
 !
-CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
+CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
 !
 CALL POSNAM(ILUNAM,'NAM_SEABATHY',GFOUND,ILUOUT)
 IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_SEABATHY)
@@ -134,8 +133,8 @@ HSEABATHY         = YSEABATHY         ! file name for bathymetry
 HSEABATHYFILETYPE = YSEABATHYFILETYPE ! bathymetry data file type
 HNCVARNAME        = YNCVARNAME        ! variable to read in netcdf
 PUNIF_SEABATHY    = XUNIF_SEABATHY    ! uniform value of bathymetry
+IF (LHOOK) CALL DR_HOOK('MODI_READ_NAM_PGD_SEABATHY:READ_NAM_PGD_SEABATHY',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_NAM_PGD_SEABATHY',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_NAM_PGD_SEABATHY

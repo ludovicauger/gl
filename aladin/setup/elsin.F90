@@ -23,17 +23,15 @@ SUBROUTINE ELSIN(LDNMI,LDDFI)
 !     Reference.
 !     ---------
 !     Documentation of ARPEGE/ALADIN
+
 !     Author.
 !     ------
-!        V. Ducrocq    *CNRM/GMAP*  METEO-FRANCE
+!      V. Ducrocq    *CNRM/GMAP*  METEO-FRANCE
+!      Original : 92-07-16
 
 !     Modifications.
 !     -------------
-!        Original : 92-07-16
-!        V. Ivanovici : 92-11-13
-!        Modified : 95-06-04  F90-LD
-!        Modified : 97-07-10  Patrick Le Moigne: change call to dfi
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

@@ -43,17 +43,14 @@ SUBROUTINE SUCLOPN (KTSW, KSW, KLEV)
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 92-02-29
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 92-02-29
-!        97-04-16  JJ Morcrette  2 and 4 spectral intervals
-!        01-01-16  JJ Morcrette  ice cloud from Fu 96, Fu et al 98
-!        01-03-01  JJ Morcrette  water clouds from Lindner, Li 2000
-!        00-10-25  JJMorcrette   6 spectral intervals
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!      01-01-16  JJ Morcrette  ice cloud from Fu 96, Fu et al 98
+!      01-03-01  JJ Morcrette  water clouds from Lindner, Li 2000
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

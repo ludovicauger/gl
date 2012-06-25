@@ -8,7 +8,7 @@ SUBROUTINE SIGAM(KLEV,KLON,PD,PT,PSP,KNLON)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SIGAM(KLEV,KLON,PD,PT,PSP,KNLON)
+!        *CALL* *SIGAM(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -41,17 +41,15 @@ SUBROUTINE SIGAM(KLEV,KLON,PD,PT,PSP,KNLON)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        Modified 95-10-01 Adapted for Message Passing
-!        Modified 2000-05  Modifications for vertical finite elements
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified : 09-Oct-2007 by K. YESSAD: possibility to have a specific
-!                   value of LVERTFE in the SI linear model.
-!        F. Vana + NEC 28-Apr-2009: OpenMP
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified : 09-Oct-2007 by K. YESSAD: possibility to have a specific
+!                 value of LVERTFE in the SI linear model.
+!      F. Vana + NEC 28-Apr-2009: OpenMP
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

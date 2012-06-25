@@ -32,19 +32,17 @@ SUBROUTINE SC2WRG(YD_PGPBUF,KJUMP,KSTA,KEND,PGP,KFSTA,KFEND,KPROMA)
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
-!        MIO documentation
 
 !     Author.
 !     -------
-!        Mats Hamrud  *ECMWF*
+!      Mats Hamrud  *ECMWF*
+!      Original : 92-08-01
 
 !     Modifications.
 !     --------------
-!        Original : 92-08-01
-!        Modified : 92-12-20 M.Hamrud - packing and compacting of fields
-!        Modified : 02-03-19 G Mozdzynski - support KFSTA, KFEND
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      Modified : 02-03-19 G Mozdzynski - support KFSTA, KFEND
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -72,11 +70,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fillb.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SC2WRG',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    WRITE OUT GRIDPOINT ARRAY.
 !              --------------------------
-
-IF (LHOOK) CALL DR_HOOK('SC2WRG',0,ZHOOK_HANDLE)
 
 IF(PRESENT(KPROMA))THEN
   IPROMA=KPROMA

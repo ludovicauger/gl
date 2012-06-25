@@ -33,25 +33,6 @@ SUBROUTINE VDFOUTER   ( CDCONF, &
 
 !**   *VDFMAIN* - DOES THE VERTICAL EXCHANGE OF U,V,SLG,QT BY TURBULENCE.
 
-!     J.F.GELEYN       20/04/82   Original  
-!     C.A.BLONDIN      18/12/86
-!     A.C.M. BELJAARS  20/10/89   IFS-VERSION (TECHNICAL REVISION OF CY34)
-!     A.C.M. BELJAARS  26/03/90   OBUKHOV-L UPDATE 
-!     A.C.M. BELJAARS  30/09/98   SURFACE TILES 
-!     P. Viterbo       17/05/2000 Surface DDH for TILES
-!     D. Salmond       15/10/2001 FULLIMP mods
-!     S. Abdalla       27/11/2001 Passing Zi/L to waves
-!     J.Hague          25/06/2003 Tuning for p690
-!     P.Viterbo        24/05/2004 Change surface units
-!     M. Ko"hler        3/12/2004 Moist Advection-Diffusion
-!     A.Beljaars (12-11-02) Introduction of ocean current b.c.
-!     A. Beljaars      30/09/2005 Include Subgr. Oro. in solver
-!     G. Balsamo       15/01/2007 Include soil type
-!     A. Beljaars      27/02/2009 Delete PZIDLWV
-!     G. Balsamo       18/04/2008 Include lake tile
-!     H. Hersbach      04/12/2009 10-m neutral wind and friction velocity
-!     S. Boussetta/G.Balsamo May 2009 Add variable LAI
-!
 !     PURPOSE.
 !     --------
 
@@ -289,6 +270,24 @@ SUBROUTINE VDFOUTER   ( CDCONF, &
 !          SEE VERTICAL DIFFUSION'S PART OF THE MODEL'S DOCUMENTATION
 !     FOR DETAILS ABOUT THE MATHEMATICS OF THIS ROUTINE.
 
+!     AUTHOR.
+!     -------
+!      J.F.GELEYN       20/04/82   Original  
+
+!     MODIFICATIONS.
+!     --------------
+!      D. Salmond       15/10/2001 FULLIMP mods
+!      S. Abdalla       27/11/2001 Passing Zi/L to waves
+!      J.Hague          25/06/2003 Tuning for p690
+!      P.Viterbo        24/05/2004 Change surface units
+!      M. Ko"hler        3/12/2004 Moist Advection-Diffusion
+!      A.Beljaars (12-11-02) Introduction of ocean current b.c.
+!      A. Beljaars      30/09/2005 Include Subgr. Oro. in solver
+!      G. Balsamo       15/01/2007 Include soil type
+!      A. Beljaars      27/02/2009 Delete PZIDLWV
+!      G. Balsamo       18/04/2008 Include lake tile
+!      H. Hersbach      04/12/2009 10-m neutral wind and friction velocity
+!      S. Boussetta/G.Balsamo May 2009 Add variable LAI
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -296,9 +295,6 @@ USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 USE YOEPHY    ,ONLY : LVDFTRAC
 
 IMPLICIT NONE
-
-
-!*         0.1    GLOBAL VARIABLES
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
@@ -425,7 +421,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTSS(KLON,KLEVSN,KDHVTSS+KDHFTSS)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTTS(KLON,KLEVS,KDHVTTS+KDHFTTS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTIS(KLON,KLEVI,KDHVTIS+KDHFTIS) 
 
-!*         0.2    LOCAL VARIABLES
 
 REAL(KIND=JPRB) ::    ZUSTRTI(KLON,KTILES),ZVSTRTI(KLON,KTILES),&
  & ZAHFSTI(KLON,KTILES),ZEVAPTI(KLON,KTILES),&

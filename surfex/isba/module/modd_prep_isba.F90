@@ -47,18 +47,27 @@ CHARACTER(LEN=28) :: CFILE_TG_DEEP  ! input file name for TG_DEEP
 REAL              :: XHUG_SURF      ! surface relative soil humidity
 REAL              :: XHUG_ROOT      ! root layer relative soil humidity
 REAL              :: XHUG_DEEP      ! deep layer relative soil humidity
+REAL              :: XHUGI_SURF     ! surf layer relative ice content
+REAL              :: XHUGI_ROOT     ! root layer relative ice content
+REAL              :: XHUGI_DEEP     ! deep layer relative ice content
 REAL              :: XTG_SURF       ! surface temperature
 REAL              :: XTG_ROOT       ! root layer temperature
 REAL              :: XTG_DEEP       ! deep layer temperature
 !
+!
+REAL              :: XWSNOW         ! Snow reservoir
+REAL              :: XRSNOW         ! snow density
+REAL              :: XTSNOW         ! snow temperature
+REAL              :: XASNOW         ! snow albedo
+!
+!
 REAL              :: XWR_DEF        ! default for leaves interception reservoir
-REAL              :: XHUGI_DEF      ! default for soil ice reservoir
 !--------------------------------------------------------------------------
 !
 !* normalized dimensions for interpolation grids for soil
 INTEGER, PARAMETER           :: NGRID_LEVEL = 20
 REAL, DIMENSION(NGRID_LEVEL) :: XGRID_SOIL = (/ 0., 0.01, 0.02, 0.05, 0.1, 0.2,&
-  0.4, 0.7, 1., 1.3, 1.6, 2., 2.5, 3., 3.5, 4., 5., 6., 8., 10.  /)
+   0.4, 0.7, 1., 1.3, 1.6, 2., 2.5, 3., 3.5, 4., 5., 6., 8., 10.  /) 
 !
 !--------------------------------------------------------------------------
 !

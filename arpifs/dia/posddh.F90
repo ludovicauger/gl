@@ -57,16 +57,14 @@ SUBROUTINE POSDDH
 
 !     MODIFICATIONS
 !     -------------
-!     92-10-05, J.M. Piriou: liste des articles ecrits (CALL LFILAF).
-!     97-06-16, P. Viterbo : new style for surface DDH.
-!     R. El Khatib : 01-08-07 Pruning options
-!     R. El Khatib : 03-01-30 Enable file overlapping (helpful during restart)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-DEC-2003 CY28R1 Cleaning
-!   2006-08-22, J.M. Piriou: write DDH on LFA files.
-!   2007-03-01, J.M. Piriou: correction de bug suggeree par Mats Hamrud le 19.2.2007.
-!        R. El Khatib  23-Oct-2008 Use CFPATH in output file name to enable output data
-!                                  to be saved on an alternative file system.
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 03-01-30 Enable file overlapping (helpful during restart)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-DEC-2003 CY28R1 Cleaning
+!      2006-08-22, J.M. Piriou: write DDH on LFA files.
+!      2007-03-01, J.M. Piriou: correction de bug suggeree par Mats Hamrud le 19.2.2007.
+!      R. El Khatib  23-Oct-2008 Use CFPATH in output file name to enable output data
+!                                to be saved on an alternative file system.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

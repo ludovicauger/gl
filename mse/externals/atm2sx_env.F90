@@ -75,6 +75,11 @@ INTEGER                                    :: IYEAR, IMONTH, IDAY
 REAL                                       :: ZSEC
 CHARACTER(LEN=6)                           :: YNAME
 
+#include "put_bufc0.h"
+#include "put_bufn0.h"
+#include "put_bufn1.h"
+#include "put_bufx0.h"
+#include "put_bufx1.h"
 !-------------------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -94,7 +99,7 @@ IF ( PRESENT(KLUOUT) ) THEN
 ELSE
    YNAME='AROME '
    CALL GET_LUOUT(YNAME,ILUOUT)
-   IF ( ILUOUT <= 0 ) CALL ABOR1(' COULD NOT GET ILUOUT IN ATM2SX_ENV ')
+   IF ( ILUOUT <= 0 ) CALL ABOR1_SFX(' COULD NOT GET ILUOUT IN ATM2SX_ENV ')
 ENDIF
 !
 IF( PRESENT (HINMODEL) ) THEN

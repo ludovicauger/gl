@@ -15,17 +15,6 @@ SUBROUTINE VDFEXCUSAD (KIDIA, KFDIA, KLON, KLEV, PTMST,&
 !                    RICHARDSON NUMBER
 !                    (Adjoint)
 
-!     J.F. MAHFOUF         E.C.M.W.F.    09/02/96
-
-!     MODIFIED BY
-
-!     A.C.M.BELJAARS    E.C.M.W.F.    26/03/99
-!     M. Janiskova      15/10/07  add mixed layer
-!                                 reduce K towards MO higher up (as in NL code)
-!     M. Janiskova      19/12/07  modified wind shear for Ri computation
-!     M. Janiskova      08/08/08  bug correction
-!     M. Janiskova      15/09/09  perturbation of K not used above 0.1 hPa
-
 !     PURPOSE
 !     -------
 
@@ -83,6 +72,17 @@ SUBROUTINE VDFEXCUSAD (KIDIA, KFDIA, KLON, KLEV, PTMST,&
 !     POSSIBILITY TO USE LOUIS et al. (1982) PROPOSAL IN STABLE
 !     SITUATIONS STILL KEPT.
 
+!     AUTHOR.
+!     -------
+!      J.F. MAHFOUF         E.C.M.W.F.    09/02/96
+
+!     MODIFICATIONS.
+!     --------------
+!      M. Janiskova      15/10/07  add mixed layer
+!                                  reduce K towards MO higher up (as in NL code)
+!      M. Janiskova      19/12/07  modified wind shear for Ri computation
+!      M. Janiskova      08/08/08  bug correction
+!      M. Janiskova      15/09/09  perturbation of K not used above 0.1 hPa
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -130,8 +130,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCPTGZ(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCFM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCFH(KLON,KLEV) 
 
-!*            LOCAL STORAGE
-!             ----- -------
 
 INTEGER(KIND=JPIM) :: JK, JL, IRIB
 

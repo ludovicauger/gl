@@ -8,8 +8,7 @@ SUBROUTINE MOPRJMAD(PVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,KVMOD,&
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *MOPRJMAD(PVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,KMODE,
-!    S                    KSPACE)
+!        *CALL* *MOPRJMAD(...)
 
 !        EXPLICIT ARGUMENTS :
 !        --------------------
@@ -35,17 +34,12 @@ SUBROUTINE MOPRJMAD(PVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,KVMOD,&
 
 !     AUTHOR.
 !     -------
-!        MATS HAMRUD AND ERIK ANDERSSON         *ECMWF*
+!      MATS HAMRUD AND ERIK ANDERSSON         *ECMWF*
+!      ORIGINAL     : 94-05-17
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL     : 94-05-17
-!        Lars Isaksen : 95-01-11 Macro tasked over waves and modes
-!        Lars Isaksen : 95-06-06 Reordering of spectral arrays, and
-!                                change interface to PFP and PFQ
-!        Lars Isaksen : 96-02-20 Adapted for Message Passing
-!        F.   Veerse  : 97-11-18 Dimensions of ZVORI,ZDIVI,ZHGTI
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

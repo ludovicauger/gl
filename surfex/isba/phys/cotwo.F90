@@ -1,14 +1,12 @@
 !     ######spl
 MODULE MODI_COTWO
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################
 !
 INTERFACE
 !
-    SUBROUTINE COTWO(PAN, PPST, PGS, PGC, PCSP,                             &
-                     PDS, PDMAX, PIA, PF2, PGAMMT,                          &
-                     PFZERO, PGMEST, PEPSO, PANMAX ,PGPP, PRD               )
+    SUBROUTINE COTWO(PAN, PGS, PGC, PCSP,                                   &
+                      PDS, PDMAX, PIA, PF2, PGAMMT,                          &
+                      PFZERO, PGMEST, PEPSO, PANMAX, PRD                     ) 
 !
 !                                      Atmospheric forcing:
 REAL, DIMENSION(:),   INTENT(IN):: PCSP, PF2, PIA, PDS,PGAMMT
@@ -37,12 +35,9 @@ REAL, DIMENSION(:), INTENT(IN)  :: PFZERO, PEPSO, PANMAX, PGMEST, PGC, PDMAX
 !                                                  atmosphere tolerate by vegetation
 !
 !                                      CO2 model outputs:
-REAL, DIMENSION(:),  INTENT(OUT):: PAN, PGS, PPST
+REAL, DIMENSION(:),  INTENT(OUT):: PAN, PGS, PRD
 !                                      PAN   = Net assimilation of CO2
 !                                      PGS   = Leaf conductance
-!                                      PPST  = Photosynthesis
-REAL, DIMENSION(:),  INTENT(OUT):: PGPP,PRD
-!                                      PGPP  = Gross Primary Production
 !                                      PRD   = Dark Respiration
 !
 END SUBROUTINE COTWO
@@ -51,11 +46,9 @@ END INTERFACE
 !
 END MODULE MODI_COTWO
 !     ######spl
-    SUBROUTINE COTWO(PAN, PPST, PGS, PGC, PCSP,                      &
-                     PDS, PDMAX, PIA, PF2, PGAMMT,                   &
-                     PFZERO, PGMEST, PEPSO, PANMAX, PGPP, PRD        )
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+    SUBROUTINE COTWO(PAN, PGS, PGC, PCSP,                            &
+                      PDS, PDMAX, PIA, PF2, PGAMMT,                   &
+                      PFZERO, PGMEST, PEPSO, PANMAX, PRD              ) 
 !   #########################################################################
 !
 !!****  *COTWO*  
@@ -92,10 +85,12 @@ END MODULE MODI_COTWO
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    27/10/97 
-!!    L. Jarlan     27/10/04 : Add of photosynthesis (PPST variable) as output
+!!      L. Jarlan   27/10/04 : Add of photosynthesis (PPST variable) as output
 !!                              of the routine in order to manage the calculation
 !!                              of Soil respiration in cotwores and cotworestress
-!!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
+!!      P Le Moigne  09/2005 AGS modifs of L. Jarlan
+!!      A.L. Gibelin 07/2009 : Suppress GPP and PPST as outputs
+!!                             GPP is calculated in cotwores.f90 and cotworestress.f90
 !!
 !-------------------------------------------------------------------------------
 !
@@ -104,6 +99,9 @@ USE MODD_CO2V_PAR, ONLY : XRDCF, XAIRTOH2O, XCO2TOH2O, XCONDSTMIN
 !
 !*       0.     DECLARATIONS
 !               ------------
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -137,11 +135,10 @@ REAL, DIMENSION(:), INTENT(IN)  :: PFZERO, PEPSO, PANMAX, PGMEST, PGC, PDMAX
 !                                                  atmosphere tolerate by vegetation       
 !
 !                                      CO2 model outputs:
-REAL, DIMENSION(:),  INTENT(OUT) :: PAN, PGS, PPST
-REAL, DIMENSION(:),  INTENT(OUT) :: PGPP, PRD
+REAL, DIMENSION(:),  INTENT(OUT) :: PAN, PGS, PRD
 !                                      PAN   = Net assimilation of CO2
 !                                      PGS   = Leaf conductance
-!                                      PPST  = Photosynthesis
+!                                      PRD   = Dark Respiration
 !
 !
 !*      0.2    declarations of local variables
@@ -164,6 +161,7 @@ REAL, DIMENSION(SIZE(PAN)) :: ZGSC, ZAM, ZCI, ZCSP, ZGS
 !                                                       of CO2
 !
 REAL, DIMENSION(SIZE(PAN)) :: ZGC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                                       ZGC     = cuticular conductance (m s-1)
 !
 !-------------------------------------------------------------------------------
@@ -171,8 +169,7 @@ REAL, DIMENSION(SIZE(PAN)) :: ZGC
 !*       X.     COMPUTE PRELIMINARY QUANITIES NEEDED FOR CO2 MODEL
 !               --------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('COTWO',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_COTWO:COTWO',0,ZHOOK_HANDLE)
 ZLEF(:)    = 0.0                                  ! initialize leaf transpiration
 !
 !
@@ -185,17 +182,17 @@ ZLEF(:)    = 0.0                                  ! initialize leaf transpiratio
 ZGC(:)   = PGC(:)
 ZCSP(:)  = MAX(PCSP(:),PGAMMT(:)+1.e-6)
 !
-CALL CCRAPC1(ZCI,PGAMMT,ZCSP,PDS,PDMAX,                  & ! Eq. 3.21 
-             PF2,PGMEST,PFZERO,ZGC                       )
+CALL CCRAPC1(ZCI,PGAMMT,ZCSP,PDS,PDMAX,                   &! Eq. 3.21 
+              PF2,PGMEST,PFZERO,ZGC                       ) 
 !
 CALL CCPHOTON(ZGC,ZAMIN,ZCSP,PGMEST,PGAMMT)                ! Eq. 3.23 
 !
-CALL CCPHOTO(PAN,PPST, ZAM,PRD,ZCI,PIA,                  & ! Eq. 3.12 
-             PGAMMT,PGMEST,                              &
-             PEPSO,PANMAX,ZAMIN, PGPP                          )
+CALL CCPHOTO(PAN,ZAM,PRD,ZCI,PIA,                         &! Eq. 3.12 
+              PGAMMT,PGMEST,                              &
+              PEPSO,PANMAX,ZAMIN                          ) 
 !             
-CALL CCSTOM2(ZGSC,ZCSP,PDS,ZAMIN,ZLEF,ZCI,PAN,           & ! Eq. 3.28 
-             PRD,ZAM,PDMAX)
+CALL CCSTOM2(ZGSC,ZCSP,PDS,ZAMIN,ZLEF,ZCI,PAN,            &! Eq. 3.28 
+              PRD,ZAM,PDMAX) 
 !
 !   Iterate bewteen GSC and LEF:
 !
@@ -205,30 +202,30 @@ ZGS(:) = 1.6*ZGSC(:)
 !
 CALL CCTRANSP(ZLEF,ZGS,PDS)                                ! Eq. 3.5 
 !
-CALL CCSTOM2(ZGSC,ZCSP,PDS,ZAMIN,ZLEF,ZCI,PAN,           & ! Eq. 3.28 
-             PRD,ZAM,PDMAX)
+CALL CCSTOM2(ZGSC,ZCSP,PDS,ZAMIN,ZLEF,ZCI,PAN,            &! Eq. 3.28 
+              PRD,ZAM,PDMAX) 
 !             
 ZGS(:) = 1.6*ZGSC(:)
 !
 CALL CCTRANSP(ZLEF,ZGS,PDS)                                ! Eq. 3.5 
 !
-CALL CCSTOM2(ZGSC,ZCSP,PDS,ZAMIN,ZLEF,ZCI,PAN,           & ! Eq. 3.28 
-             PRD,ZAM,PDMAX)
+CALL CCSTOM2(ZGSC,ZCSP,PDS,ZAMIN,ZLEF,ZCI,PAN,            &! Eq. 3.28 
+              PRD,ZAM,PDMAX) 
 !
 !   End of iterations
 !
 ! Final calculation of leaf conductance (stomatal AND cuticular)
 !
 CALL CCSTOM(ZGC,PGS,ZGSC)
+IF (LHOOK) CALL DR_HOOK('MODI_COTWO:COTWO',1,ZHOOK_HANDLE)
 !
 !*       X.     CONTAINS INTERNAL FUNCTIONS
 !               ---------------------------
 !
-IF (LHOOK) CALL DR_HOOK('COTWO',1,ZHOOK_HANDLE)
 CONTAINS
 !
    SUBROUTINE CCRAPC1(PCI,PGAMMT,PCSP,PDS,PDMAX,            &
-                      PF2,PGMEST,PFZERO,PGC                )
+                       PF2,PGMEST,PFZERO,PGC                ) 
    ! Eq. 3.21 in Jacobs' thesis
    !
    !
@@ -260,6 +257,7 @@ CONTAINS
    !*      0.2    declarations of local variables
    !
    REAL, DIMENSION(SIZE(PF2)) :: ZF, ZFMIN, ZDRAP
+   REAL(KIND=JPRB) :: ZHOOK_HANDLE
    !                                       ZF    = factor related to diffusion
    !                                       ZFMIN = minimum f factor
    !                                       ZDRAP = ratio Ds/Dmax
@@ -267,8 +265,7 @@ CONTAINS
    !--------------------------------------------------------------------------------
    !
    !
-   REAL(KIND=JPRB) :: ZHOOK_HANDLE
-   IF (LHOOK) CALL DR_HOOK('COTWO:CCRAPC1',0,ZHOOK_HANDLE)
+   IF (LHOOK) CALL DR_HOOK('MODI_COTWO:CCRAPC1',0,ZHOOK_HANDLE)
    ZFMIN(:) = PGC(:)/(PGC(:)+PGMEST(:))                                  ! fmin
    !
    ! fmin <= f0, and so f <= f0
@@ -285,15 +282,15 @@ CONTAINS
    ! ci/cs ratio = f+(1.-f)*gammt/cs ; internal leaf CO2 concentration:
    !
    PCI(:) = PCSP(:)*(ZF(:)+(1.0-ZF(:))*PGAMMT(:)/PCSP(:))
+   IF (LHOOK) CALL DR_HOOK('MODI_COTWO:CCRAPC1',1,ZHOOK_HANDLE)
    !
-   IF (LHOOK) CALL DR_HOOK('COTWO:CCRAPC1',1,ZHOOK_HANDLE)
    END SUBROUTINE CCRAPC1
    !
    !
    !
-   SUBROUTINE CCPHOTO(PAN,PPST, PAM,PRD,PCI,PIA,                  &
-                      PGAMMT,PGMEST,                              &
-                      PEPSO,PANMAX, PAMIN, PGPP                    )            
+   SUBROUTINE CCPHOTO(PAN,PAM,PRD,PCI,PIA,                        &
+                       PGAMMT,PGMEST,                              &
+                       PEPSO,PANMAX, PAMIN                          )             
    ! Eq. 3.12 in Jacobs' thesis
    !
    !
@@ -301,7 +298,7 @@ CONTAINS
    !
    !
    REAL, DIMENSION(:), INTENT(IN)      :: PCI, PIA,               &
-                                          PGAMMT, PGMEST
+                                           PGAMMT, PGMEST 
    !                                      PCI      = Leaf Internal concentration 
    !                                                 of CO2
    !                                      PIA      = incident solar radiation
@@ -314,16 +311,16 @@ CONTAINS
    !                                      PANMAX    = maximum net assimilation
    !                                      PAMIN     = minimum net assimilation
    !
-   REAL, DIMENSION(:), INTENT(OUT)      ::PAN, PPST, PRD, PAM, PGPP
+   REAL, DIMENSION(:), INTENT(OUT)      ::PAN, PRD, PAM
    !                                      PAN      = Net assimilation of CO2            
-   !                                      PPST     = Photosynthesis
    !                                      PRD      = Dark respiration
    !                                      PAM      = net assimilation as a 
    !                                                 function of CO2 deficit
-   !                                      PGPP     = Gross Primary Production
+   !
    !*      0.2    declarations of local variables
    !
    REAL, DIMENSION(SIZE(PAN)) :: ZEPS
+   REAL(KIND=JPRB) :: ZHOOK_HANDLE
    !                                       ZEPS   = initial quantum 
    !                                                use efficiency
    !
@@ -331,8 +328,7 @@ CONTAINS
    !
    ! Initial quantum use efficiency (kgCO2 J-1 PAR m3 kgAir-1):
    ! 
-     REAL(KIND=JPRB) :: ZHOOK_HANDLE
-     IF (LHOOK) CALL DR_HOOK('COTWO:CCPHOTO',0,ZHOOK_HANDLE)
+     IF (LHOOK) CALL DR_HOOK('MODI_COTWO:CCPHOTO',0,ZHOOK_HANDLE)
      ZEPS(:)   = PEPSO(:)*(PCI(:) - PGAMMT(:))/(PCI(:) + 2.0*PGAMMT(:))
    !
    ! light response curve (kgCO2 kgAir-1 m s-1)
@@ -341,16 +337,14 @@ CONTAINS
    !
      PAM(:) = PANMAX(:)*(1.0 - EXP(-PAM(:)/PANMAX(:)))
      PAM(:) = MAX(PAM(:),PAMIN(:))
-     PRD(:) = PAM(:)*XRDCF
-     PAN(:) = (PAM(:) + PRD(:))*( 1.0 - EXP(-ZEPS(:)*PIA(:) &
-                /(PAM(:) + PRD(:))) ) - PRD(:)
-     PAN(:) = MAX(-PRD(:),PAN(:))
-     PGPP(:)=PRD(:)+PAN(:)
-     PPST(:)= (PAM(:) + PRD(:))*( 1.0 - EXP(-ZEPS(:)*PIA(:) &
-                /(PAM(:) + PRD(:))) )
-     PPST(:)= MAX(-PRD(:),PPST(:))
    !
-   IF (LHOOK) CALL DR_HOOK('COTWO:CCPHOTO',1,ZHOOK_HANDLE)
+     PRD(:) = PAM(:)*XRDCF
+   !
+     PAN(:) = (PAM(:) + PRD(:))*( 1.0 - EXP(-ZEPS(:)*PIA(:) &
+                 /(PAM(:) + PRD(:))) ) - PRD(:) 
+     PAN(:) = MAX(-PRD(:),PAN(:))
+     IF (LHOOK) CALL DR_HOOK('MODI_COTWO:CCPHOTO',1,ZHOOK_HANDLE)
+   !
    END SUBROUTINE CCPHOTO
    !
    !
@@ -375,23 +369,23 @@ CONTAINS
    !*      0.2    declarations of local variables
    !
    REAL, DIMENSION(SIZE(PCSP)) :: ZCMIN
+   REAL(KIND=JPRB) :: ZHOOK_HANDLE
    !                                       ZCMIN = minimim internal leaf
    !                                               CO2 concentration
    !
    !--------------------------------------------------------------------------------
    !
    !
-   REAL(KIND=JPRB) :: ZHOOK_HANDLE
-   IF (LHOOK) CALL DR_HOOK('COTWO:CCPHOTON',0,ZHOOK_HANDLE)
+   IF (LHOOK) CALL DR_HOOK('MODI_COTWO:CCPHOTON',0,ZHOOK_HANDLE)
    ZCMIN(:) = (PGC(:)*PCSP(:) + PGMEST(:)*PGAMMT(:))/         &
-                  (PGMEST(:)+PGC(:))
+                   (PGMEST(:)+PGC(:)) 
    !
    ! residual photosynthesis rate (kgCO2 kgAir-1 m s-1)
    !
    PAMIN(:) = PGMEST(:)*(ZCMIN(:)-PGAMMT(:))
+   IF (LHOOK) CALL DR_HOOK('MODI_COTWO:CCPHOTON',1,ZHOOK_HANDLE)
    !
    !
-   IF (LHOOK) CALL DR_HOOK('COTWO:CCPHOTON',1,ZHOOK_HANDLE)
    END SUBROUTINE CCPHOTON
    !
    !
@@ -428,6 +422,7 @@ CONTAINS
    !
    !
    REAL, DIMENSION(SIZE(PAN)) :: ZAGR, ZAG, ZDRAP
+   REAL(KIND=JPRB) :: ZHOOK_HANDLE
    !                                        ZAGR = assimilation rate ratio
    !                                        ZAG  = modified gross assimilation 
    !                                               rate
@@ -435,13 +430,12 @@ CONTAINS
    !--------------------------------------------------------------------------------
    !
    !
-   REAL(KIND=JPRB) :: ZHOOK_HANDLE
-   IF (LHOOK) CALL DR_HOOK('COTWO:CCSTOM2',0,ZHOOK_HANDLE)
+   IF (LHOOK) CALL DR_HOOK('MODI_COTWO:CCSTOM2',0,ZHOOK_HANDLE)
    ZAGR(:) = (PAN(:) + PRD(:))/(PAM(:) + PRD(:))   
    !
    ZDRAP(:)=MIN(1.0,PDS(:)/PDMAX(:))
    ZAG(:)  = PAN(:) - PAMIN(:)*ZDRAP(:)*ZAGR(:) +     &
-                 PRD(:)*(1.0-ZAGR(:))
+                  PRD(:)*(1.0-ZAGR(:)) 
    !
    ! stomatal conductance for CO2 (m s-1):
    !
@@ -450,10 +444,10 @@ CONTAINS
    PGSC(:) = MAX( XCONDSTMIN, PGSC(:))
    !
    PGSC(:) = PGSC(:) + XAIRTOH2O*PLEF(:)*( (PCSP(:) +      &
-             PCI(:))/(2.0*(PCSP(:) - PCI(:))) )
+              PCI(:))/(2.0*(PCSP(:) - PCI(:))) ) 
+   IF (LHOOK) CALL DR_HOOK('MODI_COTWO:CCSTOM2',1,ZHOOK_HANDLE)
    !
 
-   IF (LHOOK) CALL DR_HOOK('COTWO:CCSTOM2',1,ZHOOK_HANDLE)
    END SUBROUTINE CCSTOM2
    !
    !
@@ -470,6 +464,7 @@ CONTAINS
    !                                      PGC  = cuticular conductance (m s-1)
    !
    REAL, DIMENSION(:), INTENT(OUT)     :: PGS
+   REAL(KIND=JPRB) :: ZHOOK_HANDLE
    !                                      PGS  = leaf conductance for H2O
    !
    !--------------------------------------------------------------------------------
@@ -477,11 +472,10 @@ CONTAINS
    ! leaf conductance:
    !
    !
-   REAL(KIND=JPRB) :: ZHOOK_HANDLE
-   IF (LHOOK) CALL DR_HOOK('COTWO:CCSTOM',0,ZHOOK_HANDLE)
+   IF (LHOOK) CALL DR_HOOK('MODI_COTWO:CCSTOM',0,ZHOOK_HANDLE)
    PGS(:) = XCO2TOH2O*PGSC(:) + PGC(:)
+   IF (LHOOK) CALL DR_HOOK('MODI_COTWO:CCSTOM',1,ZHOOK_HANDLE)
    !
-   IF (LHOOK) CALL DR_HOOK('COTWO:CCSTOM',1,ZHOOK_HANDLE)
    END SUBROUTINE CCSTOM
    !
    !
@@ -499,6 +493,7 @@ CONTAINS
    !                                      PGS   = leaf conductance to H2O
    !
    REAL, DIMENSION(:), INTENT(OUT)     :: PLEF
+   REAL(KIND=JPRB) :: ZHOOK_HANDLE
    !                                      PLEF  = transpiration 
    !
    !--------------------------------------------------------------------------------
@@ -506,11 +501,10 @@ CONTAINS
    ! compute transpiration (kgH2O kgAir-1 m s-1) from specific
    ! humidity deficit
    !
-   REAL(KIND=JPRB) :: ZHOOK_HANDLE
-   IF (LHOOK) CALL DR_HOOK('COTWO:CCTRANSP',0,ZHOOK_HANDLE)
+   IF (LHOOK) CALL DR_HOOK('MODI_COTWO:CCTRANSP',0,ZHOOK_HANDLE)
    PLEF(:) = PGS(:)*PDS(:)
+   IF (LHOOK) CALL DR_HOOK('MODI_COTWO:CCTRANSP',1,ZHOOK_HANDLE)
    !
-   IF (LHOOK) CALL DR_HOOK('COTWO:CCTRANSP',1,ZHOOK_HANDLE)
    END SUBROUTINE CCTRANSP
 !	
 END SUBROUTINE COTWO

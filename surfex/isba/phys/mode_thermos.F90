@@ -1,7 +1,5 @@
 !     ######spl
       MODULE MODE_THERMOS
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################
 !
 !!****  *MODE_THERMO* -
@@ -33,6 +31,9 @@
 !              ------------
 !
 !-------------------------------------------------------------------------------
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 INTERFACE QSAT
   MODULE PROCEDURE QSATW_1D
@@ -124,34 +125,44 @@ REAL, DIMENSION(:), INTENT(IN)                :: PT     ! Temperature
                                                         ! (Kelvin)
 REAL, DIMENSION(:), INTENT(IN)                :: PP     ! Pressure
                                                         ! (Pa)
-REAL, DIMENSION(SIZE(PT,1))                   :: PQSAT  ! saturation vapor 
+REAL, DIMENSION(SIZE(PT))                   :: PQSAT  ! saturation vapor 
                                                         ! specific humidity
                                                         ! with respect to
                                                         ! water (kg/kg)
 !
 !*       0.2   Declarations of local variables
 !
-REAL, DIMENSION(SIZE(PT,1))                   :: ZFOES  ! saturation vapor 
+REAL, DIMENSION(SIZE(PT))                   :: ZFOES  ! saturation vapor 
                                                         ! pressure
                                                         ! (Pascal) 
 !
+REAL, DIMENSION(SIZE(PT))                   :: ZWORK1
+REAL                                        :: ZWORK2 
+INTEGER                         :: JJ !loop index
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:QSATW_1D',0,ZHOOK_HANDLE)
+ZWORK2 = XRD/XRV
+!
+!cdir nodep
+DO JJ=1,SIZE(PT)
 !*       1.    COMPUTE SATURATION VAPOR PRESSURE
 !              ---------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:QSATW_1D',0,ZHOOK_HANDLE)
-ZFOES(:) = EXP( XALPW - XBETAW/PT(:) - XGAMW*LOG(PT(:))  )
+  ZFOES(JJ) = EXP( XALPW - XBETAW/PT(JJ) - XGAMW*LOG(PT(JJ))  )
+  ZWORK1(JJ)    = ZFOES(JJ)/PP(JJ)
 !
 !*       2.    COMPUTE SATURATION HUMIDITY
 !              ---------------------------
 !
-PQSAT(:) = XRD/XRV*ZFOES(:)/PP(:)   &
-                   / (1.+(XRD/XRV-1.)*ZFOES(:)/PP(:))
+  PQSAT(JJ) = ZWORK2*ZWORK1(JJ) / (1.+(ZWORK2-1.)*ZWORK1(JJ))
+!
+ENDDO
+IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:QSATW_1D',1,ZHOOK_HANDLE)
+!
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:QSATW_1D',1,ZHOOK_HANDLE)
 END FUNCTION QSATW_1D
 !
 !-------------------------------------------------------------------------------
@@ -237,23 +248,30 @@ REAL, DIMENSION(SIZE(PT,1),SIZE(PT,2))        :: ZFOES  ! saturation vapor
                                                         ! pressure
                                                         ! (Pascal) 
 !
+INTEGER                        :: JJ, JI   ! loop indexes
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
+!
+IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:QSATW_2D',0,ZHOOK_HANDLE)
+DO JJ=1,SIZE(PT,2)
+  DO JI=1,SIZE(PT,1)
 !
 !*       1.    COMPUTE SATURATION VAPOR PRESSURE
 !              ---------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:QSATW_2D',0,ZHOOK_HANDLE)
-ZFOES(:,:) = EXP( XALPW - XBETAW/PT(:,:) - XGAMW*LOG(PT(:,:))  )
+  ZFOES(JI,JJ) = EXP( XALPW - XBETAW/PT(JI,JJ) - XGAMW*LOG(PT(JI,JJ))  )
 !
 !*       2.    COMPUTE SATURATION HUMIDITY
 !              ---------------------------
 !
-PQSAT(:,:) = XRD/XRV*ZFOES(:,:)/PP(:,:)   &
-                   / (1.+(XRD/XRV-1.)*ZFOES(:,:)/PP(:,:))
+  PQSAT(JI,JJ) = XRD/XRV*ZFOES(JI,JJ)/PP(JI,JJ)   &
+                    / (1.+(XRD/XRV-1.)*ZFOES(JI,JJ)/PP(JI,JJ)) 
+!
+  ENDDO
+ENDDO
+IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:QSATW_2D',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:QSATW_2D',1,ZHOOK_HANDLE)
 END FUNCTION QSATW_2D
 !
 !-------------------------------------------------------------------------------
@@ -333,25 +351,27 @@ REAL, DIMENSION(:), INTENT(IN)                :: PT     ! Temperature
                                                         ! (Kelvin)
 REAL, DIMENSION(:), INTENT(IN)                :: PP     ! Pressure
                                                         ! (Pa)
-REAL, DIMENSION(SIZE(PT,1))                   :: PQSAT  ! saturation vapor 
+REAL, DIMENSION(SIZE(PT))                   :: PQSAT  ! saturation vapor 
                                                         ! specific humidity
                                                         ! with respect to
                                                         ! water (kg/kg)
 !
 !*       0.2   Declarations of local variables
 !
-REAL, DIMENSION(SIZE(PT,1))                   :: ZFOES  ! saturation vapor 
+REAL, DIMENSION(SIZE(PT))                   :: ZFOES  ! saturation vapor 
                                                         ! pressure
                                                         ! (Pascal) 
 !
+INTEGER                         :: JJ   ! loop index
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:QSATSEAW_1D',0,ZHOOK_HANDLE)
+DO JJ = 1, SIZE(PT)
 !*       1.    COMPUTE SATURATION VAPOR PRESSURE
 !              ---------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:QSATSEAW_1D',0,ZHOOK_HANDLE)
-ZFOES(:) = 0.98*EXP( XALPW - XBETAW/PT(:) - XGAMW*LOG(PT(:))  )
+  ZFOES(JJ) = 0.98*EXP( XALPW - XBETAW/PT(JJ) - XGAMW*LOG(PT(JJ))  )
 ! vapor pressure reduction of 2% over saline seawater could have a significant 
 ! impact on the computation of surface latent heat flux under strong wind 
 ! conditions (Zeng et al, 1998). 
@@ -359,11 +379,13 @@ ZFOES(:) = 0.98*EXP( XALPW - XBETAW/PT(:) - XGAMW*LOG(PT(:))  )
 !*       2.    COMPUTE SATURATION HUMIDITY
 !              ---------------------------
 !
-PQSAT(:) = XRD/XRV*ZFOES(:)/PP(:)   &
-                   / (1.+(XRD/XRV-1.)*ZFOES(:)/PP(:))
+  PQSAT(JJ) = XRD/XRV*ZFOES(JJ)/PP(JJ)   &
+                    / (1.+(XRD/XRV-1.)*ZFOES(JJ)/PP(JJ)) 
+!
+ENDDO
+IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:QSATSEAW_1D',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:QSATSEAW_1D',1,ZHOOK_HANDLE)
 END FUNCTION QSATSEAW_1D
 !
 !-------------------------------------------------------------------------------
@@ -435,15 +457,15 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments and results
 !
 !
-REAL,    DIMENSION(:), INTENT(IN)             :: PT     ! Temperature
+REAL, DIMENSION(:),  INTENT(IN)             :: PT     ! Temperature
                                                           ! (Kelvin)
-REAL,    DIMENSION(:), INTENT(IN)               :: PP     ! Pressure
+REAL, DIMENSION(:),  INTENT(IN)             :: PP     ! Pressure
                                                           ! (Pa)
-REAL,    DIMENSION(:), INTENT(IN)               :: PQSAT  ! saturation vapor 
+REAL, DIMENSION(:),  INTENT(IN)             :: PQSAT  ! saturation vapor 
                                                           ! specific humidity
                                                           ! with respect to
                                                           ! water (kg/kg))
-REAL,    DIMENSION(SIZE(PT))                    :: PDQSAT ! derivative according
+REAL, DIMENSION(SIZE(PT))                   :: PDQSAT ! derivative according
                                                           ! to temperature of
                                                           ! saturation vapor 
                                                           ! specific humidity
@@ -452,33 +474,40 @@ REAL,    DIMENSION(SIZE(PT))                    :: PDQSAT ! derivative according
 !
 !*       0.2   Declarations of local variables
 !
-REAL, DIMENSION(SIZE(PT))                       :: ZFOES  ! saturation vapor 
+REAL, DIMENSION(SIZE(PT))  :: ZFOES  ! saturation vapor 
                                                           ! pressure
                                                           ! (Pascal) 
 !
+REAL                       :: ZWORK1
+REAL, DIMENSION(SIZE(PT))  :: ZWORK2   ! loop index
+INTEGER :: JJ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:DQSATW_O_DT_1D',0,ZHOOK_HANDLE)
+ZWORK1=XRD/XRV
+!
+DO JJ=1,SIZE(PT)
 !
 !*       1.    COMPUTE SATURATION VAPOR PRESSURE
 !              ---------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:DQSATW_O_DT_1D',0,ZHOOK_HANDLE)
-ZFOES(:) = PP(:) / (1.+XRD/XRV*(1./PQSAT(:)-1.))
+  ZFOES(JJ) = PP(JJ) / (1.+ZWORK1*(1./PQSAT(JJ)-1.))
+  ZWORK2(JJ) = ZFOES(JJ) / PP(JJ)
 !
 !*       2.    DERIVATION ACCORDING TO TEMPERATURE
 !              -----------------------------------
 !
-PDQSAT(:) = PQSAT(:) / (1.+(XRD/XRV-1.)*ZFOES(:)/PP(:) ) &
-                   * (XBETAW/PT(:)**2 - XGAMW/PT(:))
+  PDQSAT(JJ) = PQSAT(JJ) / (1.+(ZWORK1-1.)*ZWORK2(JJ) ) &
+                    * (XBETAW/PT(JJ)**2 - XGAMW/PT(JJ)) 
+!
+ENDDO
+IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:DQSATW_O_DT_1D',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:DQSATW_O_DT_1D',1,ZHOOK_HANDLE)
 END FUNCTION DQSATW_O_DT_1D
 !
-!-------------------------------------------------------------------------------
-!-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !     ##############################################################
@@ -569,25 +598,30 @@ REAL, DIMENSION(SIZE(PT))                       :: ZFOES  ! saturation vapor
                                                           ! pressure
                                                           ! (Pascal) 
 !
+REAL   :: ZWORK1
+INTEGER                 ::   JJ  ! loop index
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:DQSATI_O_DT_1D',0,ZHOOK_HANDLE)
+ZWORK1=XRD/XRV
+DO JJ = 1,SIZE(PT)
 !
 !*       1.    COMPUTE SATURATION VAPOR PRESSURE
 !              ---------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:DQSATI_O_DT_1D',0,ZHOOK_HANDLE)
-ZFOES(:) = PP(:) / (1.+XRD/XRV*(1./PQSAT(:)-1.))
+  ZFOES(JJ) = PP(JJ) / (1.+ZWORK1*(1./PQSAT(JJ)-1.))
 !
 !*       3.    DERIVATION ACCORDING TO TEMPERATURE
 !              -----------------------------------
 !
-PDQSAT(:) = PQSAT(:) / (1.+(XRD/XRV-1.)*ZFOES(:)/PP(:) ) &
-                   * (XBETAI/PT(:)**2 - XGAMI/PT(:))
+  PDQSAT(JJ) = PQSAT(JJ) / (1.+(ZWORK1-1.)*ZFOES(JJ)/PP(JJ) ) &
+                    * (XBETAI/PT(JJ)**2 - XGAMI/PT(JJ)) 
 !
+ENDDO
+IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:DQSATI_O_DT_1D',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:DQSATI_O_DT_1D',1,ZHOOK_HANDLE)
 END FUNCTION DQSATI_O_DT_1D
 !
 !-------------------------------------------------------------------------------
@@ -662,36 +696,39 @@ REAL, DIMENSION(:), INTENT(IN)                :: PT     ! Temperature
                                                         ! (Kelvin)
 REAL, DIMENSION(:), INTENT(IN)                :: PP     ! Pressure
                                                         ! (Pa)
-REAL, DIMENSION(SIZE(PT,1))                   :: PQSAT  ! saturation vapor 
+REAL, DIMENSION(SIZE(PT))                   :: PQSAT  ! saturation vapor 
                                                         ! specific humidity
                                                         ! with respect to
                                                         ! water (kg/kg)
 !
 !*       0.2   Declarations of local variables
 !
-REAL, DIMENSION(SIZE(PT,1))                   :: ZFOES  ! saturation vapor 
+REAL, DIMENSION(SIZE(PT))                   :: ZFOES  ! saturation vapor 
                                                         ! pressure
                                                         ! (Pascal) 
 !
+INTEGER   :: JJ !loop index
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:QSATI_1D',0,ZHOOK_HANDLE)
+DO JJ = 1, SIZE(PT)
 !*       1.    COMPUTE SATURATION VAPOR PRESSURE
 !              ---------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:QSATI_1D',0,ZHOOK_HANDLE)
-ZFOES(:) = EXP( XALPI - XBETAI/PT(:) - XGAMI*LOG(PT(:))  )
+  ZFOES(JJ) = EXP( XALPI - XBETAI/PT(JJ) - XGAMI*LOG(PT(JJ))  )
 !
 !*       2.    COMPUTE SATURATION HUMIDITY
 !              ---------------------------
 !
-PQSAT(:) = XRD/XRV*ZFOES(:)/PP(:)   &
-                   / (1.+(XRD/XRV-1.)*ZFOES(:)/PP(:))
+  PQSAT(JJ) = XRD/XRV*ZFOES(JJ)/PP(JJ)   &
+                    / (1.+(XRD/XRV-1.)*ZFOES(JJ)/PP(JJ)) 
+!
+ENDDO
+IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:QSATI_1D',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:QSATI_1D',1,ZHOOK_HANDLE)
 END FUNCTION QSATI_1D
-!
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 END MODULE MODE_THERMOS

@@ -33,19 +33,13 @@ SUBROUTINE SUAFN
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        Modified by K. YESSAD and J. NICOLAU (97-09-03):
-!         - cleaning for CY18, modularisation into SUAFN1 and SUAFN2,
-!           recoding as consequences of the removal of 'EQUIVALENCE' 
-!           instructions in YOMAFN.
-!        Modified by D. Giard (97-12-16) : frozen deep soil water
-!        R. El Khatib : 98-04-08 SUAFN --> SUAFN+SUAFN3
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -55,21 +49,21 @@ USE YOMLUN   , ONLY : NULNAM
 USE YOMAFN
 
 IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "namafn.h"
-
-!     ------------------------------------------------------------------
-
-!*       1. SET DEFAULT VALUES
-!           -------------------
-
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "posnam.intfb.h"
 #include "suafn1.intfb.h"
 #include "suafn2.intfb.h"
 #include "suafn3.intfb.h"
+
 IF (LHOOK) CALL DR_HOOK('SUAFN',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+!*       1. SET DEFAULT VALUES
+!           -------------------
+
 CALL SUAFN1
 
 !*       2. READ NAMELIST

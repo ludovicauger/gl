@@ -32,25 +32,14 @@ SUBROUTINE SUFPRFPDS
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        Modified : 96-01-15 R. El Khatib (to write out "real" wind in output 
-!                   coordinates (x,y) in case of limited area output)
-!        Modified : 96-12-13 R. El Khatib (output geometry needed in any case)
-!        Modified : 97-07-23 by Cristina Madeira (ISBA Fields in FULL-POS)
-!        Modified : 97-10-01 by Adam Dziedzic(ISBA schema Douville Fields)
-!        R. El Khatib : 98-03-18 Interpolated orography not pre-computed
-!        R. El Khatib : 98-08-28 Adiabatic pp.
-!        R. El Khatib : 98-09-11 MFPFISO and MFPLSMO for output clim only
-!        R. El Khatib : 98-09-11 LFPOSHOR
-!        D. Giard     : 00-10-25 albedos for bare ground and vegetation
-!        R. Randriamampianina 00-11-17 use of LVGSN
-!        R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R. El Khatib : 18-Aug-2008 Limit interactions with physics
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 18-Aug-2008 Limit interactions with physics
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

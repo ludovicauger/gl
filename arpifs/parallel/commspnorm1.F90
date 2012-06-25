@@ -35,16 +35,13 @@ SUBROUTINE COMMSPNORM1(KFIELDSL,KFIELDSG,PMLOCAL,PMGLOBAL,KSMAX,KIOMASTER,&
 
 !     Author.
 !     -------
-!        L. Isaksen  *ECMWF*
+!      L. Isaksen  *ECMWF*
+!      Original: 97-08-08 
 
 !     Modifications.
 !     --------------
-!        Original: 97-08-08 
-!        R. El Khatib 99-02-03 KSMAX and KIOMASTER as arguments 
-!        D.Dent       00-01-10 corrections to partitioning in wave space
-!        D.Dent       00-09-01 MPE to MPL conversion
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

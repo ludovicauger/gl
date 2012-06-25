@@ -58,19 +58,14 @@ SUBROUTINE LAIDLIC(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 
 !     Author.
 !     -------
-!        K. YESSAD, after the subroutines LAGINL3
-!        written by Maurice IMBARD, Alain CRAPLET and Michel ROCHAS
-!        METEO-FRANCE, CNRM/GMAP.
+!      K. YESSAD, after the subroutines LAGINL3
+!      written by Maurice IMBARD, Alain CRAPLET and Michel ROCHAS
+!      METEO-FRANCE, CNRM/GMAP.
+!      Original : FEBRUARY 1992.
 
 !     Modifications.
 !     --------------
-!        Original : FEBRUARY 1992.
-!        Drasco Vasiljevic, Ad Stoffelen  ECMWF    16/08/93   :
-!                            -   After LAIDLI, but closest point
-!     E.Andersson 96-07-08 : Fujitsu vectorisation
-!     E.Andersson 98-08-18 : Correction of bug, which caused interpolated
-!                            SSMI CLW to be zero everywhere.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
 

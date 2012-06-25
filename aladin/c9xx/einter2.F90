@@ -8,8 +8,8 @@ SUBROUTINE EINTER2(PZ0,KLAT0,KLON0,KNCH,PZI,KLAT,KLON,KNPT,&
 
 !**   INTERFACE.
 !     ----------
-!     CALL EINTER2(PZ0,KLAT0,KLON0,KNCH,PZI,KLAT,KLON,KNPT,
-!    &             PDELX,PDELY,KPP,KNCO,KULOUT)
+!     CALL EINTER2(...)
+
 !        PZ0   = initial fields
 !        KLAT0 = number of latitudes  of the initial grid
 !                  2  latitudes are added beyond each pole
@@ -40,19 +40,10 @@ SUBROUTINE EINTER2(PZ0,KLAT0,KLON0,KNCH,PZI,KLAT,KLON,KNPT,&
 
 !     AUTHORS.
 !     --------
-
-!         J.F. GELEYN  M. DEQUE  1 FEB 91.
+!      J.F. GELEYN  M. DEQUE  1 FEB 91.
 
 !     MODIFICATION
 !     ------------
-
-!     E. CORDO 92-04-01:the final grid and the subgrid are regular grid
-!                       (geographical or in plan-progection)
-!     Checked 95-06-04 :  F90-LD
-!     L. Gerard JUNE 1997: Support not global grids.
-!        KPP   = size of the box
-!        KNCO  = KPP*KPP
-!     P. Le Moigne 98-06-11: coordinate transform in one go (call eggrvs)
 !     M. Janousek 01-04-16: Replace EGGRVS by EGGPACK functions
 !     JD. Gril 18-Nov-2004 Modifs for Mercator Rotated Tilted
 !      ----------------------------------------------------------------------

@@ -106,21 +106,16 @@ SUBROUTINE SLRSET(CDSL,KSLWIDEN,KSLWIDES,&
 
 !     Author.
 !     -------
-!        MPP Group *ECMWF*
+!      MPP Group *ECMWF*
+!      Original : 95-10-01
 
 !     Modifications.
 !     --------------
-!        Original : 95-10-01
-!        K. YESSAD (JAN 1998), after routine SLRSET of Lars ISAKSEN
-!         and routine SUFPRSET. 
-!        K. YESSAD (JUNE 1998): adaptation to ALADIN; 
-!         merge of SLRSET and ESLRSET.
-!        D.Dent      : 00-09-01  MPE to MPL conversion
-!        G.Mozdzynski: 01-12-18  support radiation grid
-!        G.Mozdzynski: 02-10-01  support for radiation on-demand comms
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        G.Mozdzynski  15-May-2005 RDRSET
-!        K.Yessad      Jun 2009: Unify RDRSET+PHRSET+SLRSET -> SLRSET
+!      G.Mozdzynski: 01-12-18  support radiation grid
+!      G.Mozdzynski: 02-10-01  support for radiation on-demand comms
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      G.Mozdzynski  15-May-2005 RDRSET
+!      K.Yessad      Jun 2009: Unify RDRSET+PHRSET+SLRSET -> SLRSET
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -47,15 +47,13 @@ SUBROUTINE LWTTM ( KIDIA, KFDIA, KLON, PGA  , PGB, PUU1 , PUU2 , PTT        )
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 88-12-15
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 88-12-15
-!        97-04-18 JJ Morcrette        Revised continuum
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M. Janiskova  13-Jan_2006 Optimisation
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M. Janiskova  13-Jan_2006 Optimisation
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -75,10 +73,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGB(KLON,8,2)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUU1(KLON,NUA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUU2(KLON,NUA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTT(KLON,NTRA) 
-!     ------------------------------------------------------------------
 
-!*        0.1   ARGUMENTS
-!               ---------
+!     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JA, JL
 

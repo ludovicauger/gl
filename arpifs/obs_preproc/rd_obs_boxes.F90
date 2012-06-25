@@ -9,15 +9,11 @@ SUBROUTINE RD_OBS_BOXES
 
 !     MODIFICATIONS
 !     -------------
-!        M. HAMRUD    96-04-20 : ORIGINAL (ECMWF)
-!        M. HAMRUD    15/10/96 : 4-D VAR
-!        M. HAMRUD    25/10/97 : Message passing 
-!        E.ANDERSSON  03/07/98 : Global number of TOVS data
-!        D.Dent      00-09-01 : convert from MPE to MPL
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      15-Feb-2005 New-style GOM arrays
-!        S Healy       11-May-2005 Namelist for setting NOBSPROF
-!        K. Yessad (Jan 2010): remove useless variables.
+!      D.Dent      00-09-01 : convert from MPE to MPL
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      15-Feb-2005 New-style GOM arrays
+!      S Healy       11-May-2005 Namelist for setting NOBSPROF
+!      K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

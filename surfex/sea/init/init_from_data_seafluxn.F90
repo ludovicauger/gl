@@ -1,7 +1,5 @@
 !     #########################
       MODULE MODI_INIT_FROM_DATA_SEAFLUX_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
 !
@@ -19,8 +17,6 @@ END MODULE MODI_INIT_FROM_DATA_SEAFLUX_n
 !
 !     ##############################################################
       SUBROUTINE INIT_FROM_DATA_SEAFLUX_n(PSST)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *CONVERT_COVER* convert surface cover classes into secondary 
@@ -60,6 +56,9 @@ USE MODD_TYPE_DATE_SURF
 USE MODD_DATA_SEAFLUX_n,    ONLY : NTIME, XDATA_SST, TDATA_SST
 
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -72,13 +71,13 @@ REAL, DIMENSION(:),   OPTIONAL, INTENT(OUT)   :: PSST
 !
 INTEGER :: ITIME
 INTEGER :: ILUOUT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !*    1.      TIME INITIALIZATION
 !             -------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('INIT_FROM_DATA_SEAFLUX_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_INIT_FROM_DATA_SEAFLUX_N:INIT_FROM_DATA_SEAFLUX_N',0,ZHOOK_HANDLE)
 ITIME = NTIME
 ITIME = 1
 !
@@ -90,8 +89,8 @@ ITIME = 1
 !
 IF (PRESENT(PSST)) PSST(:) =  XDATA_SST (:,ITIME)
 IF (PRESENT(PSST)) PSST(:) =  XDATA_SST (:,1)
+IF (LHOOK) CALL DR_HOOK('MODI_INIT_FROM_DATA_SEAFLUX_N:INIT_FROM_DATA_SEAFLUX_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('INIT_FROM_DATA_SEAFLUX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_FROM_DATA_SEAFLUX_n

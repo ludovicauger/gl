@@ -31,19 +31,8 @@ SUBROUTINE SLINTAD(KPROMB,KASLB1,KFIELDS,PLAT,PLON,PB1,PBF)
 
 !     Modifications
 !     -------------
-!     92-12-01 J-N.Thepaut : change of name conventions.
-!              F.Bouttier  : adjoint of Canari case
-!     94-02-20 K.Yessad    : change of numbering for switch IWIS.
-!     95-09-20 H.Jarvinen  : New CMA file format
-!     96-12    V.Casse     : convert u and v in geographical axes
-!     97-11-17 E.Andersson : Introduce CIW and O3
-!     97-12-01 F.Veerse    : quick dirty fix for idlx bug
-!     97-03-15 R. Randriamampianina : ALADIN 3DVAR
-!     98-05-27 M. Siroka   : correction in calling ELASCAW
-!     98-07-31 K. YESSAD   : removal of useless seq 2.02 and arg ZIL in LASCAW.
-!     99-06-23 A. Horanyi  : correcting the call of ELASCAW (removing ZIL) 
 !     03-05-15 C. Fischer  : add arg in call to elascaw (usual monkey business)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     2004-Nov F. Vana     : update of arguments of (E)LASCAW
 !     09-Jan-2007 F. Vana  : arguments update for ELASCAW
 !     28-Aug-2007 F. Vana  : update of arguments of (E)LASCAW
@@ -52,6 +41,7 @@ SUBROUTINE SLINTAD(KPROMB,KASLB1,KFIELDS,PLAT,PLON,PB1,PBF)
 !     K. Yessad (Aug 2009): use RIPI, RSLD
 !     K. Yessad (Jan 2010): revised code (first draft)
 !     03-Nov-2009 H.Hersbach : Introduce KFIELDS; number of vertical+surf fields
+!     F. Vana  22-Feb-2011: update of arguments for (E)LASCAW
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -98,11 +88,12 @@ INTEGER(KIND=JPIM) :: IL0ULI(KPROMB,2,2)   ,IL0UDI(KPROMB,0:3,0:3)
 INTEGER(KIND=JPIM) :: ITRANS(0:KASLB1)
 INTEGER(KIND=JPIM) :: IDEP(KPROMB,NFLEVG)
 
+INTEGER(KIND=JPIM) :: ISPLTHOI, IDIMK
 INTEGER(KIND=JPIM) :: IEND, IFLDN, IFLDX,&
  & IGLGLO, IHOR, IHVI, ILFB, ILSB, IST, IWIS, &
  & J, J1, JGL, JL, JLAT  
 
-LOGICAL         :: LLSLHD,LLSLHDQUAD
+LOGICAL         :: LLSLHD,LLSLHDQUAD,LL3DTURB
 
 REAL(KIND=JPRB) :: ZDEPI, ZPIS2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -112,12 +103,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: IUN_VAUTF(1)
 REAL(KIND=JPRB) :: ZUN_SLD(1,3)
 REAL(KIND=JPRB) :: ZUN_SLDW(1)
+REAL(KIND=JPRB) :: ZUN_3DTW(1)
 REAL(KIND=JPRB) :: ZUN_VETAF(1)
 REAL(KIND=JPRB) :: ZUN_VETAH(1)
 REAL(KIND=JPRB) :: ZUN_VCUICO(1)
 REAL(KIND=JPRB) :: ZUN_VSLD(1)
 REAL(KIND=JPRB) :: ZUN_VSLDW(1)
-REAL(KIND=JPRB) :: ZUN_KAPPA(1)
+REAL(KIND=JPRB) :: ZUN_KAPPA(1),ZUN_KAPPAM(1),ZUN_KAPPAH(1)
 ! b) output - array dimensions kept for safety
 REAL(KIND=JPRB) :: ZUN_CLASLD(KPROMB,1,3)
 REAL(KIND=JPRB) :: ZUN_CLOSLD(KPROMB,1,3,2)
@@ -181,27 +173,33 @@ ZLEV(:,:) = 0.0_JPRB
 LLSLHD     =.FALSE.
 LLSLHDQUAD =.FALSE.
 
+ISPLTHOI=0
+LL3DTURB=.FALSE.
+IDIMK=1
+
 IF (LRPLANE) THEN
-  CALL ELASCAW(KASLB1,KPROMB,1,KPROMB,1,1,NDGSAH,NDGENH,&
+  CALL ELASCAW(KASLB1,KPROMB,IDIMK,1,KPROMB,1,1,NDGSAH,NDGENH,&
    & NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
    & IFLDN,IFLDX,ISTALAT,IWIS,IHOR,IHVI,&
-   & LLSLHD,LLSLHDQUAD,&
+   & LLSLHD,LLSLHDQUAD,LL3DTURB,ISPLTHOI,&
    & PLON,PLAT,ZLEV,&
    & ZUN_VETAF,ZUN_VETAH,IUN_VAUTF,&
-   & ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,ZUN_KAPPA,&
+   & ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,&
+   & ZUN_KAPPA,ZUN_KAPPAM,ZUN_KAPPAH,&
    & ZDSLAT,ZCSLA,ZUN_CLASLD,ZDSLON,ZCSLO,ZUN_CLOSLD,&
    & IL0S,ILH0,ILEV,&
    & ZUN_DVER,ZUN_VINTW,ZUN_VINTWSLD,ZUN_VINTWS,&
    & ZUN_VDERW,ZUN_HVW,IDEP)  
 ELSE
-  CALL LASCAW(KASLB1,KPROMB,1,KPROMB,1,1,NDGSAH,NDGENH,&
+  CALL LASCAW(KASLB1,KPROMB,IDIMK,1,KPROMB,1,1,NDGSAH,NDGENH,&
    & IFLDN,ISTALAT,IWIS,IHOR,IHVI,&
-   & LLSLHD,LLSLHDQUAD,&
+   & LLSLHD,LLSLHDQUAD,LL3DTURB,ISPLTHOI,&
    & R4JP,ZPIS2,ZLSDEPI,RLATI(NDGSAH),&
-   & RIPI(NDGSAH:NDGENH,1:3),ZUN_SLD,ZUN_SLDW,&
+   & RIPI(NDGSAH:NDGENH,1:3),ZUN_SLD,ZUN_SLDW,ZUN_3DTW,&
    & PLON,PLAT,ZLEV,&
    & ZUN_VETAF,ZUN_VETAH,IUN_VAUTF,&
-   & ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,ZUN_KAPPA,&
+   & ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,&
+   & ZUN_KAPPA,ZUN_KAPPAM,ZUN_KAPPAH,&
    & ZDSLAT,ZCSLA,ZUN_CLASLD,ZDSLON,ZCSLO,ZUN_CLOSLD,&
    & IL0S,ILH0,ILEV,&
    & ZUN_DVER,ZUN_VINTW,ZUN_VINTWSLD,ZUN_VINTWS,&

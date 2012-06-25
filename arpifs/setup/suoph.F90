@@ -27,44 +27,23 @@ SUBROUTINE SUOPH
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 88-03-01
 
 !     Modifications.
 !     --------------
-!        Original : 88-03-01
-!        F.Rabier and J.N Thepaut : 91-01-15
-!        Y.Bouteloup : 92-04-15 Poles in standard frame except
-!          for NCONF equal 951 and 952 (CPREP2 and CPREP3)
-!        R. El Khatib : 92-06-12 History Witness File
-!        R. El Khatib : 92-09-16 parameterization of trajectory file
-!                       name in output
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!        D. Giard     : 93-08-24 File for bias : filtered guess - guess
-!        Modified by M.Hanmrud    : 93-07-05 Use of ARPEGE file optional
-!        Modified by R. EL Khatib : 94-04-29 Subroutine SUFRAME
-!        Modified by M.Hamrud     : 94-09-19 New FDB software
-!        Modified by M.Fisher     : 95-02-08 added CFNBGV and CFNCGL
-!        Modified by J.N Thepaut  : 96-02-14 added CFNFGI and CFNANI
-!        E. Andersson : 96-04-25 added CFNFGIG and CFNANIG
-!        Modified by M. Janiskova : 96-11-13 added CFNTC for transmission
-!                                            coef. for simpl.rad.scheme
-!        Modified by M.Fisher     : 97-01-28 added CFNSKFY and CFNSKFZ
-!        R. El Khatib : 98-01-30  : "exact" majoration for MAXFIELD
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of LLPOLE, LLPOLE1 and these variables in CALL SUFRAME.
-!        R. El Khatib : 00-06-05 : LTIMEP0
-!        M. Janousek: 01-11-26 : NCADFORM - format of FA file frame
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R.Buizza      23-May-2005 Added CFNVAREPS (input file with VAREPS accum fields)
-!        G. Desroziers and K. Yessad (sept 2005):
-!         - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
-!         - adapt option LTRAJHR to METEO-FRANCE configurations.
-!        JD Gril : 03-feb-2006 : default NCADFORM=1
-!        R. El Khatib : 23-Oct-2008 : CFPATH now a directory ending with a '/'
-!          and used also for CFNHWF + merge with sueoph + cleanings + CEFNLSH in namelist
-!        E.Holm        13-Nov-2008 Added CFNBGHRSH/GG, background 
-!                                  at outer loop resolution.
-!        K. Yessad (Jan 2010): remove useless variables.
+!      M. Janousek: 01-11-26 : NCADFORM - format of FA file frame
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R.Buizza      23-May-2005 Added CFNVAREPS (input file with VAREPS accum fields)
+!      G. Desroziers and K. Yessad (sept 2005):
+!       - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
+!       - adapt option LTRAJHR to METEO-FRANCE configurations.
+!      JD Gril : 03-feb-2006 : default NCADFORM=1
+!      R. El Khatib : 23-Oct-2008 : CFPATH now a directory ending with a '/'
+!        and used also for CFNHWF + merge with sueoph + cleanings + CEFNLSH in namelist
+!      E.Holm        13-Nov-2008 Added CFNBGHRSH/GG, background 
+!                                at outer loop resolution.
+!      K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

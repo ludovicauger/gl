@@ -39,9 +39,10 @@ SUBROUTINE ROUSEATL(&
 !     AUTHOR.
 !     -------
 !        CARLA CARDINALI *ECMWF*
-
 !        ORIGINAL : 92-07-14
-!        M.Hamrud : 95-09-15  Some cleaning
+
+!**   MODIFICATIONS
+!     -------------
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

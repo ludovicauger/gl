@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_PACK_SAME_RANK
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE PACK_SAME_RANK
       SUBROUTINE PACK_SAME_RANK_FROM1DI(KM,K1D_IN,K1D_OUT)
@@ -55,8 +53,6 @@ END MODULE MODI_PACK_SAME_RANK
 !
 !     ##############################################
       SUBROUTINE PACK_SAME_RANK_FROM1D(KM,P1D_IN,P1D_OUT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################
 !
 !!****  *PACK_SAME_RANK* - extract the defined data from a 1D field into a 1D field of lower rank
@@ -89,6 +85,9 @@ END MODULE MODI_PACK_SAME_RANK
 !
 !*       0.    DECLARATIONS
 !              ------------
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -103,26 +102,25 @@ REAL, DIMENSION(:),   INTENT(OUT):: P1D_OUT
 !              -------------------------------
 !
 INTEGER :: JI ! loop counter
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PACK_SAME_RANK_FROM1D',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PACK_SAME_RANK:PACK_SAME_RANK_FROM1D',0,ZHOOK_HANDLE)
+!cdir nodep
 DO JI=1,SIZE(P1D_OUT,1)
   P1D_OUT(JI) = P1D_IN(KM(JI)) 
 ENDDO
+IF (LHOOK) CALL DR_HOOK('MODI_PACK_SAME_RANK:PACK_SAME_RANK_FROM1D',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PACK_SAME_RANK_FROM1D',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_SAME_RANK_FROM1D
 !
 !
 !     ##############################################
       SUBROUTINE PACK_SAME_RANK_FROM1DI(KM,K1D_IN,K1D_OUT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################
 !
 !!****  *PACK_SAME_RANK* - extract the defined data from a 1D field into a 1D field of lower rank
@@ -155,6 +153,9 @@ END SUBROUTINE PACK_SAME_RANK_FROM1D
 !
 !*       0.    DECLARATIONS
 !              ------------
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -169,26 +170,25 @@ INTEGER, DIMENSION(:),   INTENT(OUT):: K1D_OUT
 !              -------------------------------
 !
 INTEGER :: JI ! loop counter
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PACK_SAME_RANK_FROM1DI',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PACK_SAME_RANK:PACK_SAME_RANK_FROM1DI',0,ZHOOK_HANDLE)
+!cdir nodep
 DO JI=1,SIZE(K1D_OUT,1)
   K1D_OUT(JI) = K1D_IN(KM(JI)) 
 ENDDO
+IF (LHOOK) CALL DR_HOOK('MODI_PACK_SAME_RANK:PACK_SAME_RANK_FROM1DI',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PACK_SAME_RANK_FROM1DI',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_SAME_RANK_FROM1DI
 !
 !
 !     ##############################################
       SUBROUTINE PACK_SAME_RANK_FROM1DL(KM,O1D_IN,O1D_OUT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################
 !
 !!****  *PACK_SAME_RANK* - extract the defined data from a 1D field into a 1D field of lower rank
@@ -222,6 +222,9 @@ END SUBROUTINE PACK_SAME_RANK_FROM1DI
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -235,26 +238,25 @@ LOGICAL, DIMENSION(:),   INTENT(OUT):: O1D_OUT
 !              -------------------------------
 !
 INTEGER :: JI ! loop counter
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PACK_SAME_RANK_FROM1DL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PACK_SAME_RANK:PACK_SAME_RANK_FROM1DL',0,ZHOOK_HANDLE)
+!cdir nodep
 DO JI=1,SIZE(O1D_OUT,1)
   O1D_OUT(JI) = O1D_IN(KM(JI)) 
 ENDDO
+IF (LHOOK) CALL DR_HOOK('MODI_PACK_SAME_RANK:PACK_SAME_RANK_FROM1DL',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PACK_SAME_RANK_FROM1DL',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_SAME_RANK_FROM1DL
 !
 !
 !     ##############################################
       SUBROUTINE PACK_SAME_RANK_FROM2D(KM,P2D_IN,P2D_OUT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################
 !
 !!****  *PACK_SAME_RANK* - extract the defined data from a 2D field into a 2D field
@@ -288,6 +290,9 @@ END SUBROUTINE PACK_SAME_RANK_FROM1DL
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -300,28 +305,29 @@ REAL, DIMENSION(:,:),   INTENT(OUT):: P2D_OUT
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-INTEGER :: JI ! loop counter
-!
-!-------------------------------------------------------------------------------
-!
-!
+INTEGER :: JI, JJ ! loop counter
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PACK_SAME_RANK_FROM2D',0,ZHOOK_HANDLE)
-DO JI=1,SIZE(P2D_OUT,1)
-  P2D_OUT(JI,:) = P2D_IN(KM(JI),:) 
-ENDDO
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PACK_SAME_RANK_FROM2D',1,ZHOOK_HANDLE)
+!
+IF (LHOOK) CALL DR_HOOK('MODI_PACK_SAME_RANK:PACK_SAME_RANK_FROM2D',0,ZHOOK_HANDLE)
+DO JJ=1,SIZE(P2D_OUT,2)
+!cdir nodep
+  DO JI=1,SIZE(P2D_OUT,1)
+    P2D_OUT(JI,JJ) = P2D_IN(KM(JI),JJ)
+  ENDDO 
+ENDDO
+IF (LHOOK) CALL DR_HOOK('MODI_PACK_SAME_RANK:PACK_SAME_RANK_FROM2D',1,ZHOOK_HANDLE)
+!
+!-------------------------------------------------------------------------------
+!
 END SUBROUTINE PACK_SAME_RANK_FROM2D
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !     ##############################################
       SUBROUTINE PACK_SAME_RANK_FROM3D(KM,P3D_IN,P3D_OUT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################
 !
 !!****  *PACK_SAME_RANK* - extract the defined data from a 3D field into a 3D field
@@ -355,6 +361,9 @@ END SUBROUTINE PACK_SAME_RANK_FROM2D
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -367,27 +376,30 @@ REAL, DIMENSION(:,:,:),  INTENT(OUT):: P3D_OUT
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-INTEGER :: JI ! loop counter
-!
-!-------------------------------------------------------------------------------
-!
+INTEGER :: JI, JJ, JK ! loop counter
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PACK_SAME_RANK_FROM3D',0,ZHOOK_HANDLE)
-DO JI=1,SIZE(P3D_OUT,1)
-  P3D_OUT(JI,:,:) = P3D_IN(KM(JI),:,:) 
-ENDDO
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PACK_SAME_RANK_FROM3D',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PACK_SAME_RANK:PACK_SAME_RANK_FROM3D',0,ZHOOK_HANDLE)
+DO JK=1,SIZE(P3D_OUT,3)
+  DO JJ=1,SIZE(P3D_OUT,2)
+!cdir nodep
+    DO JI=1,SIZE(P3D_OUT,1)
+      P3D_OUT(JI,JJ,JK) = P3D_IN(KM(JI),JJ,JK)
+    ENDDO
+  ENDDO 
+ENDDO
+IF (LHOOK) CALL DR_HOOK('MODI_PACK_SAME_RANK:PACK_SAME_RANK_FROM3D',1,ZHOOK_HANDLE)
+!
+!-------------------------------------------------------------------------------
+!
 END SUBROUTINE PACK_SAME_RANK_FROM3D
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !     ##############################################
       SUBROUTINE PACK_SAME_RANK_FROM4D(KM,P4D_IN,P4D_OUT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################
 !
 !!****  *PACK_SAME_RANK* - extract the defined data from a 4D field into a 4D field
@@ -421,6 +433,9 @@ END SUBROUTINE PACK_SAME_RANK_FROM3D
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -434,17 +449,24 @@ REAL, DIMENSION(:,:,:,:), INTENT(OUT):: P4D_OUT
 !              -------------------------------
 !
 !
-INTEGER :: JI ! loop counter
-!
-!-------------------------------------------------------------------------------
-!
+INTEGER :: JI, JJ, JK, JL ! loop counter
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PACK_SAME_RANK_FROM4D',0,ZHOOK_HANDLE)
-DO JI=1,SIZE(P4D_OUT,1)
-  P4D_OUT(JI,:,:,:) = P4D_IN(KM(JI),:,:,:)
-ENDDO
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PACK_SAME_RANK_FROM4D',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PACK_SAME_RANK:PACK_SAME_RANK_FROM4D',0,ZHOOK_HANDLE)
+DO JL=1,SIZE(P4D_OUT,4)
+  DO JK=1,SIZE(P4D_OUT,3)
+    DO JJ=1,SIZE(P4D_OUT,2)
+!cdir nodep
+      DO JI=1,SIZE(P4D_OUT,1)
+        P4D_OUT(JI,JJ,JL,JK) = P4D_IN(KM(JI),JJ,JL,JK)
+      ENDDO
+    ENDDO
+  ENDDO
+ENDDO
+IF (LHOOK) CALL DR_HOOK('MODI_PACK_SAME_RANK:PACK_SAME_RANK_FROM4D',1,ZHOOK_HANDLE)
+!
+!-------------------------------------------------------------------------------
+!
 END SUBROUTINE PACK_SAME_RANK_FROM4D

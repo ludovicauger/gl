@@ -1,7 +1,5 @@
 !     ####################
       MODULE MODI_SOILGRID
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################
 !
 !
@@ -27,8 +25,6 @@ END INTERFACE
 END MODULE MODI_SOILGRID
 !     ##########################################################################
       SUBROUTINE SOILGRID( PSOILDEPTH, PD_G )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !     ##########################################################################
 !
@@ -76,6 +72,9 @@ END MODULE MODI_SOILGRID
 !*       0.     DECLARATIONS
 !               ------------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -99,6 +98,7 @@ REAL, PARAMETER                   :: ZGRIDFACTOR = 3.0 ! soil depth factor
 !                                                      ! constraints.          (-)
 !
 REAL, PARAMETER                   :: ZD_G1 = 0.03      ! uppermost soil layer 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                                                      ! thickness/depth       (m)
 !                                                      ! Can not be too thin as 
 !                                                      ! then definition of soil
@@ -115,8 +115,7 @@ REAL, PARAMETER                   :: ZD_G1 = 0.03      ! uppermost soil layer
 !        0.     Initialization
 !               --------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SOILGRID',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_SOILGRID:SOILGRID',0,ZHOOK_HANDLE)
 JNLVL = SIZE(PD_G,2)
 !
 !-------------------------------------------------------------------------------
@@ -168,10 +167,10 @@ DO JJ=1,JNLVL
       PD_G(:,JJ) = JJ*PSOILDEPTH/JNLVL
    END WHERE
 ENDDO
+IF (LHOOK) CALL DR_HOOK('MODI_SOILGRID:SOILGRID',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('SOILGRID',1,ZHOOK_HANDLE)
 END SUBROUTINE SOILGRID
 
 

@@ -131,11 +131,10 @@ PROGRAM rttov_ascii2bin_scattcoef
   If( io_status /= 0 ) Then
      Write( errMessage, '( "write IO error")' )
      Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-     Return
+  Else
+     Write( errMessage, '( "end of write scatt coefficient")' ) 
+     Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)
   End If
-
-  Write( errMessage, '( "end of write scatt coefficient")' ) 
-  Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)
 
   If (LHOOK) Call DR_HOOK('RTTOV_ASCII2BIN_SCATTCOEF',1_jpim,ZHOOK_HANDLE)
 

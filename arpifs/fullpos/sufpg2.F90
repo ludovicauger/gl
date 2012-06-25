@@ -44,24 +44,18 @@ SUBROUTINE SUFPG2(KFPRGP,LDSAME,LDPOSHOR,PFPLA,PFPLO,PFPGM,PFPNORX,PFPNORY)
  
 !     AUTHOR.    RYAD EL KHATIB *METEO-FRANCE*
 !     -------
+!      970304 ORIGINAL from previous SUFPG
+
 !     MODIFICATIONS.
 !     --------------
-!        970304 ORIGINAL from previous SUFPG
-!        9703   K. YESSAD: parallelisation of FULL-POS.
-!        971013 R. El Khatib : Use LFPOSHOR
-!               + Rotation matrix may include the division by map factor
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!        981001 R. El Khatib LFPOSHOR =>LDSAME+LDPOSHOR
-!        99-04-15 R. El Khatib Translation in aladin
-!        00-05-31 R. El Khatib Do not use EGGX if "latlon" format
-!        01-04-14 M. Janousek: Replacement of EGGX by EGGPACK functions
-!        R. El Khatib : 01-08-07 Pruning options
-!        O.Spaniel    : 03-04-15 cleaning
-!        JD. Gril 08-02-2005 : Modifs for Mercator Rotated Tilted
-!                              cleaning NSOTRP, test FPRPK
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Y.Seity       19-Nov-2007 Initialisation of LAT1 LAT2 LON1 LON2 before calling EGGX_n
-!        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!      01-04-14 M. Janousek: Replacement of EGGX by EGGPACK functions
+!      R. El Khatib : 01-08-07 Pruning options
+!      O.Spaniel    : 03-04-15 cleaning
+!      JD. Gril 08-02-2005 : Modifs for Mercator Rotated Tilted
+!                            cleaning NSOTRP, test FPRPK
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Y.Seity       19-Nov-2007 Initialisation of LAT1 LAT2 LON1 LON2 before calling EGGX_n
+!      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !-----------------------------------------------------------------------
  
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

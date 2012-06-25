@@ -1,20 +1,15 @@
 SUBROUTINE GPVCRS(KPROMA,KD,KF,KFLEV,&
- & PREHYDF,PREHYDH,PVCRSSAF,PVCRSSAH,PVCASRSF,PVCASRSH)
+ & PREHYDF,PREHYDH,PVCRS,PRTGR,PREHYDSL,PREHYDSM)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RA       ,RD       ,RCPD     ,RG
-USE YOMDYN   , ONLY : VCAK     ,VCTR     ,VCPR
-
-!**** *GPVCRS* - Computes the ratio "rs/a" and its inverse on model layers
-!                and interlayers.
+!**** *GPVCRS* - Computes the ratio "rs/a" and its inverse at model
+!                full and half levels (White & Bromley, 1995).
+!                Optional computation of grad(rs/a).
 
 !**   Purpose.
 !     --------
 
-!      When no thin layer hypothesis is applied, the model needs
-!      a pseudo-radius "rs" which is not equal to the mean radius "a"
+!      When White & Bromley deep layer effects are taken into account, the model
+!      needs a pseudo-radius "rs" which is not equal to the mean radius "a"
 !      except for a reference pressure "prehydref". 
 !      "rs" depends on the hydrostatic pressure "prehyd" and its expression is
 
@@ -61,6 +56,17 @@ USE YOMDYN   , ONLY : VCAK     ,VCTR     ,VCPR
 !       rs(top) is set to rs(layer=1) for consistency with some choices
 !       made in the non-hydrostatic dynamics.
 
+!      Combination of the previous equations for "Ts" and "rs" and application
+!      of the operator semi-reduced horizontal gradient "rssavnabla"
+!      ( rssavnabla X = [rs/a] vnabla X ) leads to
+!      the following analytic expression for " rssavnabla (rs/a) " to be coded:
+
+!                   rs      Rd T1       prehyd**vcpow      rssavnabla prehyd
+!        rssavnabla -- = - -------  ---------------------  -----------------
+!                    a       a g    prehydRST_surf**vcpow       prehyd
+
+!        where: vcpow = alpha_K (Rd/cpd)
+
 !**   Interface.
 !     ----------
 !        *CALL* *GPVCRS( ... )
@@ -72,14 +78,18 @@ USE YOMDYN   , ONLY : VCAK     ,VCTR     ,VCPR
 !           KD        - start of work.
 !           KF        - depth of work.
 !           KFLEV     - vertical dimensioning (number of layers).
-!           PREHYDF   - hydrostatic pressure on layers.
-!           PREHYDH   - hydrostatic pressure on interlayers 1 to kflev.
+!           PREHYDF   - hydrostatic pressure at full levels.
+!           PREHYDH   - hydrostatic pressure at half levels 1 to kflev.
 
 !        OUTPUT :
-!           PVCRSSAF  - "rs/a" on layers.
-!           PVCRSSAH  - "rs/a" on interlayers 0 to kflev.
-!           PVCASRSF  - "a/rs" on layers.
-!           PVCASRSH  - "a/rs" on interlayers 0 to kflev.
+!           PVCRS     - array containing quantities for LVERCOR=T (for ex. rs/a).
+
+!        OPTIONAL INPUT :
+!           PRTGR     - scalar ratio of vectors "(rssavnabla prehyd)/prehyd"
+!                       and "rssavnabla prehyds" (computed in GPXYB).
+!           PREHYDSL  - zonal component of "rssavnabla prehyds"
+!                       ("prehyds" is surface hydrostatic pressure).
+!           PREHYDSM  - meridian component of "rssavnabla prehyds".
 
 !        Implicit arguments :
 !        --------------------
@@ -103,26 +113,39 @@ USE YOMDYN   , ONLY : VCAK     ,VCTR     ,VCPR
 !     --------------
 !        Original: AUGUST 2000.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Jan 2011): merge GPVCRS and GPGRVCRS
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCST   , ONLY : RA       ,RD       ,RCPD     ,RG
+USE YOMDYN   , ONLY : VCAK     ,VCTR     ,VCPR
+USE INTDYN_MOD, ONLY : YYTVC
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KD 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PREHYDF(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PREHYDH(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVCRSSAF(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVCRSSAH(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCASRSF(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCASRSH(KPROMA,0:KFLEV) 
+INTEGER(KIND=JPIM),INTENT(IN)           :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)           :: KFLEV 
+INTEGER(KIND=JPIM),INTENT(IN)           :: KD 
+INTEGER(KIND=JPIM),INTENT(IN)           :: KF 
+REAL(KIND=JPRB)   ,INTENT(IN)           :: PREHYDF(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)           :: PREHYDH(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)          :: PVCRS(KPROMA,0:KFLEV,YYTVC%NDIM)
+REAL(KIND=JPRB),OPTIONAL ,INTENT(IN)    :: PRTGR(KPROMA,KFLEV)
+REAL(KIND=JPRB),OPTIONAL ,INTENT(IN)    :: PREHYDSL(KPROMA) 
+REAL(KIND=JPRB),OPTIONAL ,INTENT(IN)    :: PREHYDSM(KPROMA) 
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JLEV
+INTEGER(KIND=JPIM) :: JROF,JLEV
 
+REAL(KIND=JPRB) :: ZVCRSSAF(KPROMA,KFLEV),ZVCRSSAH(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZEPS, ZVCPOW
+LOGICAL :: LLDER
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -136,50 +159,86 @@ ZEPS=1.E-12
 
 ! ------------------------------------------------------------------
 
-! * Computation of "rs/a" and "a/rs" on layers:
+! * Computation of "rs/a" and "a/rs" at full levels:
 
 IF (VCAK >= ZEPS) THEN
   DO JLEV=1,KFLEV
-    PVCRSSAF(KD:KF,JLEV)= 1.0_JPRB + ((RCPD*VCTR)/(RA*RG*VCAK)) * &
-     & ( 1.0_JPRB - ( PREHYDF(KD:KF,JLEV)/VCPR )**ZVCPOW )  
+    DO JROF=KD,KF
+      ZVCRSSAF(JROF,JLEV)= 1.0_JPRB + ((RCPD*VCTR)/(RA*RG*VCAK)) * &
+       & ( 1.0_JPRB - ( PREHYDF(JROF,JLEV)/VCPR )**ZVCPOW )  
+    ENDDO
   ENDDO
 ELSE
   DO JLEV=1,KFLEV
-    PVCRSSAF(KD:KF,JLEV)= 1.0_JPRB - ((RD*VCTR)/(RA*RG)) * &
-     & ( LOG( PREHYDF(KD:KF,JLEV)/VCPR ) )  
+    DO JROF=KD,KF
+      ZVCRSSAF(JROF,JLEV)= 1.0_JPRB - ((RD*VCTR)/(RA*RG)) * &
+       & ( LOG( PREHYDF(JROF,JLEV)/VCPR ) )  
+    ENDDO
   ENDDO
 ENDIF
 
 DO JLEV=1,KFLEV
-  PVCASRSF(KD:KF,JLEV)= 1.0_JPRB / PVCRSSAF(KD:KF,JLEV)
+  DO JROF=KD,KF
+    PVCRS(JROF,JLEV,YYTVC%M_VCRSSAF)=ZVCRSSAF(JROF,JLEV)
+    PVCRS(JROF,JLEV,YYTVC%M_VCASRSF)= 1.0_JPRB / ZVCRSSAF(JROF,JLEV)
+  ENDDO
 ENDDO
 
 ! ------------------------------------------------------------------
 
-! * Computation of "rs/a" and "a/rs" on interlayers 1 to kflev:
+! * Computation of "rs/a" and "a/rs" at half levels 1 to kflev:
 
 IF (VCAK >= ZEPS) THEN
   DO JLEV=1,KFLEV
-    PVCRSSAH(KD:KF,JLEV)= 1.0_JPRB + ((RCPD*VCTR)/(RA*RG*VCAK)) * &
-     & ( 1.0_JPRB - ( PREHYDH(KD:KF,JLEV)/VCPR )**ZVCPOW )  
+    DO JROF=KD,KF
+      ZVCRSSAH(JROF,JLEV)= 1.0_JPRB + ((RCPD*VCTR)/(RA*RG*VCAK)) * &
+       & ( 1.0_JPRB - ( PREHYDH(JROF,JLEV)/VCPR )**ZVCPOW )  
+    ENDDO
   ENDDO
 ELSE
   DO JLEV=1,KFLEV
-    PVCRSSAH(KD:KF,JLEV)= 1.0_JPRB - ((RD*VCTR)/(RA*RG)) * &
-     & ( LOG( PREHYDH(KD:KF,JLEV)/VCPR ) )  
+    DO JROF=KD,KF
+      ZVCRSSAH(JROF,JLEV)= 1.0_JPRB - ((RD*VCTR)/(RA*RG)) * &
+       & ( LOG( PREHYDH(JROF,JLEV)/VCPR ) )  
+    ENDDO
   ENDDO
 ENDIF
 
 DO JLEV=1,KFLEV
-  PVCASRSH(KD:KF,JLEV)= 1.0_JPRB / PVCRSSAH(KD:KF,JLEV)
+  DO JROF=KD,KF
+    PVCRS(JROF,JLEV,YYTVC%M_VCRSSAH)=ZVCRSSAH(JROF,JLEV)
+    PVCRS(JROF,JLEV,YYTVC%M_VCASRSH)= 1.0_JPRB / ZVCRSSAH(JROF,JLEV)
+  ENDDO
 ENDDO
 
 ! ------------------------------------------------------------------
 
 ! * Computation of "rs/a" and "a/rs" at the top of the model:
 
-PVCRSSAH(KD:KF,0)=PVCRSSAF(KD:KF,1)
-PVCASRSH(KD:KF,0)= 1.0_JPRB / PVCRSSAH(KD:KF,0)
+DO JROF=KD,KF
+  ZVCRSSAH(JROF,0)=ZVCRSSAF(JROF,1)
+  PVCRS(JROF,0,YYTVC%M_VCRSSAH)=ZVCRSSAH(JROF,0)
+  PVCRS(JROF,0,YYTVC%M_VCASRSH)= 1.0_JPRB / ZVCRSSAH(JROF,0)
+ENDDO
+
+! ------------------------------------------------------------------
+
+! * Computation of "rssavnabla (rs/a)" at full levels:
+
+LLDER=PRESENT(PRTGR).AND.PRESENT(PREHYDSL).AND.PRESENT(PREHYDSM)
+
+IF (LLDER) THEN
+  DO JLEV=1,KFLEV
+    DO JROF=KD,KF
+      PVCRS(JROF,JLEV,YYTVC%M_VCRSSAFL)= &
+       & - ((RD*VCTR)/(RA*RG)) * ( PREHYDF(JROF,JLEV)/VCPR )**ZVCPOW * &
+       & PRTGR(JROF,JLEV) * PREHYDSL(JROF)  
+      PVCRS(JROF,JLEV,YYTVC%M_VCRSSAFM)= &
+       & - ((RD*VCTR)/(RA*RG)) * ( PREHYDF(JROF,JLEV)/VCPR )**ZVCPOW * &
+       & PRTGR(JROF,JLEV) * PREHYDSM(JROF)   
+    ENDDO
+  ENDDO
+ENDIF
 
 ! ------------------------------------------------------------------
 

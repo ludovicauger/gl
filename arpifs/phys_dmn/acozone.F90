@@ -112,12 +112,10 @@ SUBROUTINE ACOZONE ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KVCLIS,&
 
 !     Auteur.
 !    --------
-!         91-04-15, A. Lasserre-Bigorry.
+!        91-04-15, A. Lasserre-Bigorry.
 
 !     Modifications :
 !    ----------------
-!        91-11-21: Michel Deque, mise a la norme.
-!        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        05-09   : A. Alias , GMGEC modifications introduced
 !                 P.Simon  - Colonne et rmm d'ozone MOBIDIC coherents

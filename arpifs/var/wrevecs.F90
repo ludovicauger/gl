@@ -9,8 +9,7 @@ subroutine wrevecs (knits,kmaxit,pevals,pbnds,pblim,pmineval,&
 
 !   Interface.
 !   ----------
-!      CALL WREVECS (knits,kmaxit,pevals,pbnds,pblim,pmineval,pv,plancv,&
-!                   &kngood,ptheta)
+!      CALL WREVECS (...)
 
 !      Explicit arguments: 
 
@@ -21,7 +20,7 @@ subroutine wrevecs (knits,kmaxit,pevals,pbnds,pblim,pmineval,&
 !              pblim   -- Error bound below which eigenvector is 'good'.
 !              pmineval-- Lower bound for acceptable eigenvalues
 !              pv      -- Eigenvector matrix of tridiagonal problem.
-!              plancv  -- Lanczos vectors
+!              yd_plancv  -- Lanczos vectors
 !      Outputs: kngood -- Number of eigenvectors writen.
 !               ptheta -- Eigenvalues .
 
@@ -35,18 +34,14 @@ subroutine wrevecs (knits,kmaxit,pevals,pbnds,pblim,pmineval,&
 
 !   Author.
 !   -------
-!       Mike Fisher  *ECMWF*
+!    Mike Fisher  *ECMWF*  20/5/94
 
 !   Modifications.
 !   --------------
-!       Original 20/5/94
-!       M. Fisher 01-01-96 : Optionally save vectors in memory
-!       M. Fisher 26-11-96 : USE DISTRIBUTED_VECTORS_MIX
-!       M. Fisher 31-03-99 : Removed the last vestiges of the MIO package
-!       Y.Tremolet 02-08-06: Use control_vectors.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!       J.Hague       24-Feb-2004 CY29R1 Tuning
+!    Y.Tremolet 02-08-06: Use control_vectors.
+!    M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!    J.Hague       24-Feb-2004 CY29R1 Tuning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

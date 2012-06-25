@@ -50,15 +50,13 @@ SUBROUTINE LWU &
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 89-07-14
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 89-07-14
-!        JJ Morcrette 97-04-18 Revised Continuum + Clean-up
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M. Janiskova 06-Dec_2005 Optimisation
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M. Janiskova 06-Dec_2005 Optimisation
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -89,14 +87,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAVE(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVIEW(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWV(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PABCU(KLON,NUA,3*KLEV+1) 
-!-----------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !-----------------------------------------------------------------------
 
-!              ------------
 REAL(KIND=JPRB) :: ZABLY(KLON,7,3*KLEV+1)  , ZDPM(KLON,3*KLEV)&
  & , ZUPM(KLON,3*KLEV)  
 REAL(KIND=JPRB) :: ZPHIO(KLON),ZPSC2(KLON) , ZPSC3(KLON), ZPSH1(KLON)&

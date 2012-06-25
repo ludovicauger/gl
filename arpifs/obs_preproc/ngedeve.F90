@@ -13,7 +13,7 @@ SUBROUTINE NGEDEVE(KDEVEN1,KEVENT,KLIST)
 !**   INTERFACE
 !     ---------
 
-!     ***CALL NGEDEVE(KDEVEN1,KEVENT,KLIST)
+!     ***CALL NGEDEVE(...)
 !     WHERE KDEVEN1 = DATUM EVENT 1
 !           KEVENT  = NUMBER OF DATUM EVENTS FOUND
 !           KLIST   = BINARY LIST OF DATUM EVENTS
@@ -28,7 +28,6 @@ SUBROUTINE NGEDEVE(KDEVEN1,KEVENT,KLIST)
 
 !**   MODIFICATIONS
 !     -------------
-!        H. Jarvinen 12 Dec 1996 : A modified subroutine call
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

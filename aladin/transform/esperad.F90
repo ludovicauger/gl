@@ -8,7 +8,7 @@ SUBROUTINE ESPERAD(KFLSUR,KFIELD,PSPEC,PREEL)
 
 !**   Interface.
 !     ----------
-!        *CALL* *ESPERAD((KFLSUR,KFIELD,PSPEC,PREEL)
+!        *CALL* *ESPERAD(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -35,18 +35,14 @@ SUBROUTINE ESPERAD(KFLSUR,KFIELD,PSPEC,PREEL)
 
 !     Author.
 !     -------
-!        Andras Horanyi CNRM/GMAP/EXT
+!      Andras Horanyi CNRM/GMAP/EXT
+!      Original : 95-08-11
 
 !     Modifications.
 !     --------------
-!        Original : 95-08-11
-!        Modified : 96-08-13 A. Horanyi: rewrite transforms
-!                            according to ARPEGE (based on ESPEREESM)
-!        Modified : 98-07-22 P. Le Moigne (use NDSUR1 for extra longitudes)
-!        C. Fischer 01-03-20 recoded routine w/r to the TA24 transform package
-!                            (hopefully not a poisoned gift for Dominik)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!      C. Fischer 01-03-20 recoded routine w/r to the TA24 transform package
+!                          (hopefully not a poisoned gift for Dominik)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

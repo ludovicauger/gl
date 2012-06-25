@@ -186,30 +186,22 @@ SUBROUTINE LARCIN2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !     Externals.
 !     ----------
 
-!        Called by LARMESTL, (ELARMESTL) and LAINORTL.
-!        Calls LARCHETL, (ELARCHETL), LASCAWTL, (ELASCAWTL),
-!              LAIDDITL, LAIDLITL.
-
 !     Reference.
 !     ----------
 
 !     Author.
 !     -------
-!        C. Temperton (ECMWF)
+!      C. Temperton (ECMWF)
+!      Original : 98/06/15
 
 !     Modifications.
 !     --------------
-!        Original : 98/06/15
-!        Modified 98-12-16 by C.Temperton: Cleaning, following LARCIN2.
-!        Modified 99-01-06 by C.Temperton: NVLAG=1 option added.
-!        Modified 99-09-30 by C.Temperton: Modified call to LASCAWTL.
-!        Modified 00-03-07 by C.Temperton: Repairs following optimization
-!                                          of 3-D semi-Lagrangian TL/AD
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified 30-Jun-2008 by F. Vana: new interpolation data-flow
-!        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
-!        K. Yessad (Aug 2009): use RIPI, RSLD
+!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified 30-Jun-2008 by F. Vana: new interpolation data-flow
+!      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!      K. Yessad (Aug 2009): use RIPI, RSLD
+!      K. Yessad (Jan 2011): call LARCHE2TL instead of LARCHETL.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -355,7 +347,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "laidditl.intfb.h"
 #include "laidlitl.intfb.h"
-#include "larchetl.intfb.h"
+#include "larche2tl.intfb.h"
 #include "lascawtl.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -407,7 +399,7 @@ IF (LDPLANE) THEN                  !! TL not done yet !!
 
 ELSE
 
-  CALL LARCHETL(KPROMA,KSTART,KPROF,1,&
+  CALL LARCHE2TL(KPROMA,KSTART,KPROF,&
    & KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI,&
    & PLOCEN,PMUCEN,PCOLON,PSILON,&
    & PGEMU,PGSQM2,PGECLO,PGESLO,&

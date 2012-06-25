@@ -8,7 +8,7 @@ SUBROUTINE SITNUAD(KLEV,KLON,PD,PT,PSP,KNLON)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SITNUAD(KLEV,KLON,PD,PT,PSP,KNLON)
+!        *CALL* *SITNUAD(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -41,17 +41,13 @@ SUBROUTINE SITNUAD(KLEV,KLON,PD,PT,PSP,KNLON)
 
 !     Author.
 !     -------
-!        Jean-Noel THEPAUT METEO FRANCE/EERM/CRMD
+!      Jean-Noel THEPAUT METEO FRANCE/EERM/CRMD
+!      Original :  89-12-12
 
 !     Modifications.
 !     --------------
-!        Original :  89-12-12
-!        P. Courtier 92-07-15 Optimisation
-!        L. Isaksen  96-02-20 Adapted for Message Passing
-!        E.Andersson 96-07-25 Fujitsu vectorisation
-!        A. Untch    2000-12  Vertical finite element scheme
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Sep 2008): update comments + cleanings.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

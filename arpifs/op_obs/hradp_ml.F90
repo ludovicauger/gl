@@ -16,10 +16,7 @@ SUBROUTINE HRADP_ML(KIND,KDLEN,KLEN,KSET,&
 !**   INTERFACE
 !     ---------
 
-!        CALL HRADP_ML(KIND,KDLEN,KLEN,KSET,&
-!    &PNVANG,PZEANG,KCOEF,&
-!    &PPRESH5,PTF5,PQF5,&
-!    &PLS5,PPS5,PTS5,PT2M5,PQ2M5)
+!        CALL HRADP_ML(...)
 
 !        Where KIND    = Mode of call, 1=SCREEN, 2=FWD, 3=TL, 4=AD
 !              KDLEN   = First dimension (Number of observations)
@@ -46,11 +43,12 @@ SUBROUTINE HRADP_ML(KIND,KDLEN,KLEN,KSET,&
 !**   EXTERNALS
 !     ---------
 
+!**   AUTHOR
+!     -------
+!     E.Andersson 990104 : Original
+
 !**   MODIFICATIONS
 !     -------------
-!     E.Andersson 990104 : Original
-!     P.Viterbo   990901 : Sea-ice fraction
-!     Xu Li       000523 : Add FOV information for VTPR
 !     N. Bormann  010622 : Altered call to HSATANG
 !     P.Viterbo   28.05.2004 surf library and modified surface units
 !     N. Bormann  20071215 : Renamed and revamped for RTTOV-9

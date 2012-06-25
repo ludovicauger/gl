@@ -36,10 +36,9 @@ SUBROUTINE GETSATID(KLEN,KBUFID,KBUFTYP)
 ! AUTHOR.
 ! -------
 ! Roger Saunders (Sep 96) 
-! Rose Munro (Nov 97) Modified to accomodate multiple satellite series,
-!                     id's and subtypes
-! Rose Munro (Jan 98) DOCTORIZE'd
-! Elisabeth Gerard (Nov 1998) All the DMSP satids F7-->F14 for ERA40
+
+! MODIFICATIONS.
+! --------------
 ! Tony Mc Jan 2001 add NASA series and sensor AIRS
 ! Christina Koepken (Oct 2001) Update goes defaults
 ! Matt Szyndel (Mar 2005) Add MTSAT and FY-2
@@ -49,14 +48,12 @@ SUBROUTINE GETSATID(KLEN,KBUFID,KBUFTYP)
 ! Qifeng Lu     (Mar 2009)  add FY3A
 ! Qifeng Lu     (May 2010)  add FY3B
 ! ----------------------------------------------------------------------
-! Modules
-! -------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMANCS  , ONLY : NMDI
-USE YOMLUN   , ONLY : NULOUT    ,NULNAM
+USE YOMLUN   , ONLY : NULOUT
 USE YOMTVRAD , ONLY : MSATDIM   ,MSUBDIM   ,&
  & MNSERIES  ,MNSATID   ,MNSUBTYPE ,&
  & MKSERIES  ,MKSATID   ,MKSUBTYPE ,&
@@ -69,16 +66,16 @@ USE YOMCOCTP , ONLY : NGTHR1    ,NGTHR2    ,NGTHRB    ,NSSMI
 USE SATS_MIX , ONLY : SATID_TABLE_T, SUBT_TABLE_T, JPMXSATIDS, JPMXSUBTS, &
  & YLSATID_TABLE, YLSUBT_TABLE, SUSATS
 
-IMPLICIT NONE
+! ----------------------------------------------------------------------
 
-! --------------------------
+IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBUFID(KLEN) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBUFTYP(KLEN) 
 
-! Local Variables
-! ---------------
+! ----------------------------------------------------------------------
+
 TYPE(SATID_TABLE_T), DIMENSION(JPMXSATIDS)  :: YLSATID_FOUND
 
 TYPE(SUBT_TABLE_T), DIMENSION(JPMXSUBTS)    :: YLSUBT_FOUND
@@ -99,13 +96,16 @@ LOGICAL            :: LLFOUND
 CHARACTER(LEN=80)  :: CLOUTPUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! ----------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
+! ----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GETSATID',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 !* 1.    Read SATID_TABLE from namelist 
 !        for new satellites or to overwrite predefined ones
 !-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('GETSATID',0,ZHOOK_HANDLE)
 
 INSAT=0
 INSUBT=0
@@ -499,6 +499,6 @@ IF (MNSERIES /= 0) THEN
 
 ENDIF
 
+! ----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GETSATID',1,ZHOOK_HANDLE)
-
 END SUBROUTINE GETSATID

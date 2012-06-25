@@ -9,7 +9,7 @@ SUBROUTINE GANISO(KPDG,P1,P2,P3,PGAMA,PTHETA)
 
 !**   INTERFACE
 
-!     CALL GANISO(KPDG,P1,P2,P3,PGAMA,PTHETA)
+!     CALL GANISO(...)
 
 !         KPDG-Number of points of grid Gauss
 !         P1,P2,P3-Input field with the components of topographic gradient
@@ -35,14 +35,12 @@ SUBROUTINE GANISO(KPDG,P1,P2,P3,PGAMA,PTHETA)
 
 !     AUTHORS
 !     -------
-
-!     E. Cordoneanu and M. Deque 92-02-15
+!      E. Cordoneanu and M. Deque 92-02-15
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!     D. Giard   00-09-15  message passing
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+! ---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

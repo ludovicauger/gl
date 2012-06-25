@@ -28,19 +28,14 @@ SUBROUTINE EWRTLLCZ (KUNIT,YD_PCV)
 
 !     Author.
 !     -------
-!        Roberto Buizza :                   *ECMWF*
+!      Roberto Buizza :                   *ECMWF*
+!      Original   : 92-10-15
 
 !     Modifications.
 !     --------------
-!        Original   : 92-10-15
-!        R Buizza   : 93-10-25
-!        L. Isaksen : 95-06-06  Reordering of spectral arrays
-!        L. Isaksen : 96-05-05  Adapted for Message Passing
-!        R. Buizza  : 96-06-05  Output in GRIB format
-!        C Fischer  : 98-05-19  Add mean wind perturbation in Aladin case
-!        C Fischer  : 03-04-07  Adapt to control_vector MP
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        A.Bogatchev   08-Oct-2004 Cleaning
+!      C Fischer  : 03-04-07  Adapt to control_vector MP
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      A.Bogatchev   08-Oct-2004 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

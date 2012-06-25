@@ -30,17 +30,13 @@ SUBROUTINE RDTLLCZ(YD_IOSTREAM,YD_PCV)
 
 !     Author.
 !     -------
-!        Roberto Buizza :                   *ECMWF*
+!      Roberto Buizza :                   *ECMWF*
+!      Original : 92-10-10
 
 !     Modifications.
 !     --------------
-!        Original : 92-10-10
-!        R Buizza : 93-10-25
-!        L Isaksen: 95-06-06 Reordering of spectral arrays
-!        L Isaksen: 96-05-05 Adapted for Message Passing
-!        R Buizza : 96-06-05 Read file in GRIB format   
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-May-2006 Generalized IO scheme
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-May-2006 Generalized IO scheme
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

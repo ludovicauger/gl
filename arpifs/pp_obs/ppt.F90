@@ -12,9 +12,7 @@ SUBROUTINE PPT(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *PPT(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,
-!                    PLNPRES,POROG,LDBELO,LDBELS,LDBLOW,LDBLES,LDEXTR,
-!                    PRXP,PRXPD,PTSTAR,PT0,PTF,PTPP)
+!        *CALL* *PPT(...)*
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
@@ -52,12 +50,14 @@ SUBROUTINE PPT(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
 !     --------------------
 !     EXTERNALS.
 !     ----------
+
+!     AUTHOR.
+!     -------
+!      ORIGINAL : 89-01-26
+
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 89-01-26
-!                   94-11    V.Casse AAD interpolation in logarithm of pressure
-!                   95-08    V.Casse AAD consistency with PPGEOP
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -93,6 +93,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PR0(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTF(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTPP(KPROMA,KLEVP) 
 REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL :: PSTTF(KPROMA,0:KFLEV)
+
 REAL(KIND=JPRB) :: ZSTTF(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZTF(KPROMA,0:KFLEV),       ZSTZF(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZALPHA(KPROMA),            ZR0(KPROMA,0:KFLEV)

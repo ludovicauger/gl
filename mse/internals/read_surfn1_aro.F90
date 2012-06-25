@@ -1,7 +1,7 @@
 !     ######spl
       SUBROUTINE READ_SURFN1_ARO(HREC,KL,KFIELD,KRESP,HCOMMENT,HDIR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      USE PARKIND1,   ONLY : JPRB
+      USE YOMHOOK ,   ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READN0* - routine to read an integer
@@ -37,6 +37,9 @@
 !!
 !!      original                                                     01/08/03
 !!      A.Alias  05/2008 add reading FA file (ARPEGE)
+!!      P.Marguinaud 07/2010 Read only for NBLOCK==1 and distribute on other procs
+!!      P.Marguinaud 09/2010 Broadcast small parameters
+!!      A.ALias  02/2011 Moved call to error_read                        
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -44,9 +47,11 @@
 !
 USE MODI_FMREAD
 !
-USE MODD_IO_SURF_ARO,     ONLY : COUT, CFILE , NLUOUT, NMASK, &
-                                 NIU, NJU, NIB, NJB, NIE, NJE,&
-                                 CFILETYPE
+USE MODD_IO_SURF_ARO,     ONLY : COUT, CFILE , CFILETYPE, NLUOUT, NMASK,        &
+                               & LGAUSS, NBLOCK, SURFEX_FIELD_BUF_ADD,MYPROC,          &
+                               & SURFEX_FIELD_BUF_GET, SURFEX_SETUP_MPI_XCHG,   &
+                               & SURFEX_FIELD_BUF_EXIST
+
 !
 USE MODI_PACK_2D_1D
 !
@@ -71,27 +76,41 @@ INTEGER           :: ILENCH         ! ILENCH : length of comment string
 INTEGER           :: ILEN
 !
 INTEGER, DIMENSION(:,:), ALLOCATABLE :: IWORK  ! work array read in the file
+INTEGER, POINTER :: IPFIELD(:)
+LOGICAL :: LLNOREAD
 !---------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 IF (LHOOK) CALL DR_HOOK('READ_SURFN1_ARO',0,ZHOOK_HANDLE)
-IF (HDIR=='-') THEN
-!
+
+LLNOREAD = NBLOCK > 1
+IF (.NOT.LLNOREAD) LLNOREAD = SURFEX_FIELD_BUF_EXIST(HREC)
+
+IF (LLNOREAD) THEN
+  CALL SURFEX_FIELD_BUF_GET(IPFIELD, HREC)
+  KFIELD = IPFIELD
+  KRESP = 0
+  IF (LHOOK) CALL DR_HOOK('READ_SURFN1_ARO',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
+
+IF (HDIR/='-') CALL ABOR1 ('UNEXPECTED PARAMETER IN READ_SURFN1_ARO')
+
+IF (MYPROC == 1) THEN
   IF (CFILETYPE=='LFI') THEN
     CALL FMREAD(CFILE,HREC,COUT,ILEN,KFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
   ELSEIF (CFILETYPE=='FA') THEN
     CALL READ_SURFN1_FA(HREC,size(KFIELD),KFIELD,KRESP,HCOMMENT,HDIR)
   END IF
-!
-  CALL ERROR_READ(NLUOUT,HREC,KRESP)
-!
-!-------------------------------------------------------------------------------
-ELSE IF(HDIR=='H') THEN
-  WRITE(NLUOUT,*) 'STOP, PAS POSSIBLE DE LIRE UN CHAMP D ENTIERS'
-  WRITE(NLUOUT,*) 'PAS DE ROUTINE DE MULTIPROC DISPO EN ENTIER'
-  STOP
-!  
+  CALL ERROR_READ(NLUOUT,HREC,KRESP) 
 ENDIF
-!-------------------------------------------------------------------------------
+
+CALL SURFEX_SETUP_MPI_XCHG (KFIELD)
+
+CALL SURFEX_FIELD_BUF_ADD(KFIELD, HREC)
+
 IF (LHOOK) CALL DR_HOOK('READ_SURFN1_ARO',1,ZHOOK_HANDLE)
+
 END SUBROUTINE READ_SURFN1_ARO
+

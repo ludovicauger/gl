@@ -33,16 +33,15 @@ SUBROUTINE SUVERTFE
 
 !     Author.
 !     -------
-!        Mariano Hortal ECMWF
+!      Mariano Hortal ECMWF
+!      Original : 2000-05
 
 !     Modifications.
 !     --------------
-!   Original : 2000-05
-!   Modified by A. Untch: 2000-09 Added option of cubic finite elements.
-!   M.Hamrud      01-Oct-2003 CY28 Cleaning
-!   M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!   K.Yessad and J.Vivoda: 28-08-2007 Set-up VFE for NH model.
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      K.Yessad and J.Vivoda: 28-08-2007 Set-up VFE for NH model.
+!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

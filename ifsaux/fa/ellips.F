@@ -1,3 +1,4 @@
+C Jan-2011 P. Marguinaud Interface to thread-safe FA
       SUBROUTINE ELLIPS(KSMAX,KMSMAX,KNTMP,KMTMP)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -83,6 +84,6 @@ C
          KMTMP(KSMAX)=0
       ENDIF
 C
-
       IF (LHOOK) CALL DR_HOOK('ELLIPS',1,ZHOOK_HANDLE)
       END      
+

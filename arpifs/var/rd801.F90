@@ -26,46 +26,46 @@ SUBROUTINE RD801
 
 !     Author.
 !     -------
-!        Florence Rabier  *ECMWF*
+!      Florence Rabier  *ECMWF*
+!      Original : 93-10-12
 
 !     Modifications.
 !     --------------
-!        Original : 93-10-12
-!        Modified : 94-03-18 L.Labbe : Orography as dummy argument
-!        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
-!        M. Hamrud  :  95-10-01 - Interface block for SUSPEC
-!        E. Holm    :  97-11-28 - Call to SUSPEC changed (incl. ozone)
-!        L. Dragulanescu : 97-05-23 - 3DVAR ALADIN
-!        R. El Khatib : 98-04-02 - Cleanup 3DVAR ALADIN
-!        P.Smolikova  : 02-09-30 - Interface to SUSPEC for d4 in NH
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      P.Smolikova  : 02-09-30 - Interface to SUSPEC for d4 in NH
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      K.Yessad      Sep 2010  - Organigramme simplification
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB     , JPIM
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LELAM
-USE YOMSP    , ONLY : SP5A3,SP5A2,SP5A1
+USE YOMSP    , ONLY : SP5A3,SP5A2,SP5A1,SPA1
 USE YOMSPJB  , ONLY : SP7A3,SP7A2,SP7A1
 USE YOMVAR   , ONLY : LTRREF
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVRTL  , ONLY : L801TL
+USE YOMDIM   , ONLY : NFLEVL
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "add3to5.intfb.h"
 #include "suspec.intfb.h"
-#include "suespe0.intfb.h"
 #include "suspe0.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('RD801',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    READ ACCORDING TO LTRREF THE INPUT FILES
 !              ----------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('RD801',0,ZHOOK_HANDLE)
 IF (LTRREF) THEN
   WRITE(NULOUT,*) 'RD801:reading the ICMRF file into spa7 (LTRREF=.T.)'
   CALL SUSPEC(SP7A3,SP7A2,SP7A1,KFILE=2 )
@@ -76,13 +76,10 @@ ELSE
   IF(L801TL) THEN
     CALL ADD3TO5
     CALL SUSPE0
-    IF (LELAM) THEN
-      CALL SUESPE0
-    ENDIF
+    IF (LELAM) SPA1(1:NFLEVL,1:2)=0.0_JPRB
   ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('RD801',1,ZHOOK_HANDLE)
 END SUBROUTINE RD801

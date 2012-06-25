@@ -1,17 +1,19 @@
 !     ######spl
 MODULE MODE_DSTMBLUTL ! [mdl] Mobilization utilities
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+!
+  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+  USE PARKIND1  ,ONLY : JPRB
+!
   implicit none
   public ! [stt] Symbols are public unless individually qualified as private
 
 contains
   
   subroutine wnd_frc_thr_slt_get( &
-       dns_mdp, & ! I [kg m-3] Midlayer density
-       wnd_frc_thr_slt,& ! O [m s-1] Threshold friction velocity for saltation
-       PLON,           & ! I [nbr] number of points to calculate 
-       PLOND )           ! I [nbr] dimension of arrays
+        dns_mdp,  &! I [kg m-3] Midlayer density
+        wnd_frc_thr_slt, &! O [m s-1] Threshold friction velocity for saltation
+        PLON,            &! I [nbr] number of points to calculate 
+        PLOND )           ! I [nbr] dimension of arrays 
 
     ! Purpose: Compute dry threshold friction velocity for saltation
     !++grini use dstgrd ! [mdl] Dust grid sizes
@@ -38,9 +40,9 @@ contains
     real icf_fct ! Interparticle cohesive forces factor for saltation calculation
     real tmp1 ! Factor in saltation computation
     real grv_sfc   !Gravitation (m s-2) 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
     ! Main Code
     !++alfgr set gravitation to a real number which is close to 9.8 on earth in SI units
-    REAL(KIND=JPRB) :: ZHOOK_HANDLE
     IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:WND_FRC_THR_SLT_GET',0,ZHOOK_HANDLE)
     grv_sfc=XG
 
@@ -65,18 +67,17 @@ contains
        wnd_frc_thr_slt(lon_idx)=tmp1/sqrt(dns_mdp(lon_idx)) ! [m s-1] Threshold friction velocity for saltation dry ground 
     end do ! end loop over lon
     IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:WND_FRC_THR_SLT_GET',1,ZHOOK_HANDLE)
-    return
   end subroutine wnd_frc_thr_slt_get ! end wnd_frc_thr_slt_get()
   
   subroutine wnd_rfr_thr_slt_get( &
-       wnd_frc, & ! I [m s-1] Surface friction velocity
-       wnd_frc_thr_slt, & ! I [m s-1] Threshold friction velocity for saltation
-       wnd_mdp, & ! I [m s-1] Surface layer mean wind speed
-       wnd_rfr, & ! I [m s-1] Wind speed at reference height
-       wnd_rfr_thr_slt, & ! O [m s-1] Threshold 10 m wind speed for saltation
-       PLON,            & ! I [nbr] loop size
-       PLOND            & ! I [nbr] dimension of arrays
-       )
+        wnd_frc,  &! I [m s-1] Surface friction velocity
+        wnd_frc_thr_slt,  &! I [m s-1] Threshold friction velocity for saltation
+        wnd_mdp,  &! I [m s-1] Surface layer mean wind speed
+        wnd_rfr,  &! I [m s-1] Wind speed at reference height
+        wnd_rfr_thr_slt,  &! O [m s-1] Threshold 10 m wind speed for saltation
+        PLON,             &! I [nbr] loop size
+        PLOND             &! I [nbr] dimension of arrays
+        ) 
     ! Purpose: Compute threshold 10 m wind speed
     !++ alfgr use pmgrid ! [mdl] Spatial resolution parameters
     implicit none
@@ -92,9 +93,9 @@ contains
     real,intent(out)::wnd_rfr_thr_slt(plond) ! [m s-1] Threshold 10 m wind speed for saltation
     ! Local
     integer lon_idx ! [idx] Counting index
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
     ! Main Code
     ! Compute threshold horizontal wind speed at reference height
-    REAL(KIND=JPRB) :: ZHOOK_HANDLE
     IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:WND_RFR_THR_SLT_GET',0,ZHOOK_HANDLE)
     do lon_idx=1,plon
        ! A more complicated procedure would recompute mno_lng for wnd_frc_thr,
@@ -103,16 +104,15 @@ contains
        wnd_rfr_thr_slt(lon_idx)=wnd_frc_thr_slt(lon_idx)*wnd_rfr(lon_idx)/wnd_frc(lon_idx) ! [m s-1]
     end do ! end loop over lon
     IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:WND_RFR_THR_SLT_GET',1,ZHOOK_HANDLE)
-    return
   end subroutine wnd_rfr_thr_slt_get ! end wnd_rfr_thr_slt_get()
   
   subroutine vwc2gwc( &
-       flg_mbl, & ! I [flg] Mobilization candidate flag
-       gwc_sfc, & ! O [kg kg-1] Gravimetric water content
-       vwc_sat, & ! I [m3 m-3] Saturated volumetric water content (sand-dependent)
-       vwc_sfc, & ! I [m3 m-3] Volumetric water content
-       PLON,    &  !I [nbr] loop size
-       PLOND    )  !I [nbr] dimension size
+        flg_mbl,  &! I [flg] Mobilization candidate flag
+        gwc_sfc,  &! O [kg kg-1] Gravimetric water content
+        vwc_sat,  &! I [m3 m-3] Saturated volumetric water content (sand-dependent)
+        vwc_sfc,  &! I [m3 m-3] Volumetric water content
+        PLON,      &!I [nbr] loop size
+        PLOND    )  !I [nbr] dimension size 
     ! Purpose: Convert volumetric water content to gravimetric water content
     !++alfgr use pmgrid ! [mdl] Spatial resolution parameters
     use MODD_CSTS, only : XRHOLI    ! [kg/m3] density of liquid water
@@ -132,10 +132,10 @@ contains
     integer lon_idx             ! [idx] Counting index
     real dns_blk_dry(plond) ! [kg m-3] Bulk density of dry surface soil
     real dns_H2O_lqd_std    ! [kg m-3] Density of water
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
     ! Main Code
 
     !Set liquid water density
-    REAL(KIND=JPRB) :: ZHOOK_HANDLE
     IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:VWC2GWC',0,ZHOOK_HANDLE)
     dns_H2O_lqd_std=XRHOLI
 
@@ -149,16 +149,15 @@ contains
        endif ! endif flg_mbl
     enddo ! end loop over lon
     IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:VWC2GWC',1,ZHOOK_HANDLE)
-    return
   end subroutine vwc2gwc
   
   subroutine frc_thr_ncr_wtr_get( &
-       flg_mbl, & ! I [flg] Mobilization candidate flag
-       frc_thr_ncr_wtr, & ! O [frc] Factor by which moisture increases threshold friction velocity
-       mss_frc_cly, & ! I [frc] Mass fraction of clay
-       gwc_sfc, & ! I [kg kg-1] Gravimetric water content
-       PLON,    & ! I [nbr] loop size 
-       PLOND)     ! I [nbr] dimension size
+        flg_mbl,  &! I [flg] Mobilization candidate flag
+        frc_thr_ncr_wtr,  &! O [frc] Factor by which moisture increases threshold friction velocity
+        mss_frc_cly,  &! I [frc] Mass fraction of clay
+        gwc_sfc,  &! I [kg kg-1] Gravimetric water content
+        PLON,     &! I [nbr] loop size 
+        PLOND)     ! I [nbr] dimension size 
    
     ! Purpose: Compute factor by which soil moisture increases threshold friction velocity 
     ! This parameterization is based on FMB99
@@ -182,9 +181,9 @@ contains
     real gwc_thr(plond) ! [kg kg-1] Threshold gravimetric water content
     real wet_thr1(plond) ! [kg kg-1] Threshold gravimetric water content 
     real wet_thr2(plond) ! [kg kg-1] Threshold gravimetric water content 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
     ! Main Code
     ! Initialize output
-    REAL(KIND=JPRB) :: ZHOOK_HANDLE
     IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:FRC_THR_NCR_WTR_GET',0,ZHOOK_HANDLE)
     frc_thr_ncr_wtr(:)=1.0d0 ! [frc] Factor by which moisture increases threshold friction velocity
     do lon_idx=1,plon
@@ -207,22 +206,21 @@ contains
           !  endif
           ! End Old Alf code 
           if (gwc_sfc(lon_idx) > gwc_thr(lon_idx)) &
-               frc_thr_ncr_wtr(lon_idx)=sqrt(1.0d0+1.21d0*(100.0d0*(gwc_sfc(lon_idx)-gwc_thr(lon_idx)))**0.68d0) ! [frc] FMB99 p. 155 (15)
+                frc_thr_ncr_wtr(lon_idx)=sqrt(1.0d0+1.21d0*(100.0d0*(gwc_sfc(lon_idx)-gwc_thr(lon_idx)))**0.68d0) ! [frc] FMB99 p. 155 (15) 
        endif ! endif flg_mbl
     enddo ! end loop over lon
     ! Uncomment following line to remove all dependence on gwc_sfc
     ! frc_thr_ncr_wtr(lon_idx)=1.0d0 ! [frc]
     IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:FRC_THR_NCR_WTR_GET',1,ZHOOK_HANDLE)
-    return
   end subroutine frc_thr_ncr_wtr_get
   
   !++alfgr fxm: Fix this so that we can actually use rgh_mmn_mbl different for grid cells
   subroutine frc_thr_ncr_drg_get( &
-       frc_thr_ncr_drg, & ! O [frc] Factor by which surface roughness increases threshold friction velocity
-       rgh_mmn_mbl, & ! I [m] Roughness length momentum for erodible surfaces
-       rgh_mmn_smt, & ! I [m] Smooth roughness length
-       PLON,        & ! I [nbr] loop size
-       PLOND )        ! I [nbr] dimension size 
+        frc_thr_ncr_drg,  &! O [frc] Factor by which surface roughness increases threshold friction velocity
+        rgh_mmn_mbl,  &! I [m] Roughness length momentum for erodible surfaces
+        rgh_mmn_smt,  &! I [m] Smooth roughness length
+        PLON,         &! I [nbr] loop size
+        PLOND )        ! I [nbr] dimension size  
     ! Purpose: Compute factor by which surface roughness increases threshold friction velocity
     ! This parameterization is based on MaB95 and GMB98
     !++alfgr use pmgrid ! [mdl] Spatial resolution parameters
@@ -239,21 +237,21 @@ contains
     integer lon_idx ! [idx] Counting index
     real,allocatable:: wnd_frc_fsh_frc(:) ! [frc] Efficient fraction of wind friction
     real,allocatable:: wnd_frc_fsh_frc_rcp(:) ! [frc] Reciprocal of wnd_frc_fsh_frc
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
     ! Main Code
     
-    REAL(KIND=JPRB) :: ZHOOK_HANDLE
     IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:FRC_THR_NCR_DRG_GET',0,ZHOOK_HANDLE)
     allocate(wnd_frc_fsh_frc(PLOND))
     allocate(wnd_frc_fsh_frc_rcp(PLOND))
     
     ! Adjust threshold velocity for inhibition by roughness elements
     do lon_idx=1,plon
-       wnd_frc_fsh_frc(lon_idx)= & ! [frc] MaB95 p. 16420, GMB98 p. 6207
-            +1.0d0-log(rgh_mmn_mbl(lon_idx)/rgh_mmn_smt)/log(0.35d0*((0.1d0/rgh_mmn_smt)**0.8d0))
+       wnd_frc_fsh_frc(lon_idx)=  &! [frc] MaB95 p. 16420, GMB98 p. 6207
+             +1.0d0-log(rgh_mmn_mbl(lon_idx)/rgh_mmn_smt)/log(0.35d0*((0.1d0/rgh_mmn_smt)**0.8d0)) 
        wnd_frc_fsh_frc(lon_idx)=min(1.d0,wnd_frc_fsh_frc(lon_idx)) !exclude larger values than 1
        wnd_frc_fsh_frc(lon_idx)=max(1.d-6,wnd_frc_fsh_frc(lon_idx)) !exclude smaller values than 1.d-6
        if (wnd_frc_fsh_frc(lon_idx) <= 0.0d0.or.wnd_frc_fsh_frc(lon_idx) > 1.0d0) stop &
-            'dst: ERROR frc_thr_ncr_drg_get() reports wnd_frc_fsh_frc out of range'
+             'dst: ERROR frc_thr_ncr_drg_get() reports wnd_frc_fsh_frc out of range' 
        wnd_frc_fsh_frc_rcp(lon_idx)=1.0d0/wnd_frc_fsh_frc(lon_idx) ! [frc] 
        frc_thr_ncr_drg(lon_idx)=wnd_frc_fsh_frc_rcp(lon_idx) ! [frc]
        ! fxm: 19991012 Set frc_thr_ncr_drg=1.0, equivalent to assuming mobilization takes place at smooth roughness length
@@ -263,17 +261,16 @@ contains
     deallocate(wnd_frc_fsh_frc)
     deallocate(wnd_frc_fsh_frc_rcp)
     IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:FRC_THR_NCR_DRG_GET',1,ZHOOK_HANDLE)
-    return
   end subroutine frc_thr_ncr_drg_get ! end frc_thr_ncr_drg_get()
   
   subroutine wnd_frc_slt_get( &
-       flg_mbl, & ! I [flg] Mobilization candidate flag
-       wnd_frc, & ! I [m s-1] Surface friction velocity
-       wnd_frc_slt, & ! O [m s-1] Saltating friction velocity
-       wnd_rfr, & ! I [m s-1] Wind speed at reference height
-       wnd_rfr_thr_slt, & ! I [m s-1] Threshold 10 m wind speed for saltation
-       PLON,           &  ! I [nbr] loop size
-       PLOND)             ! I [nbr] dimension size
+        flg_mbl,  &! I [flg] Mobilization candidate flag
+        wnd_frc,  &! I [m s-1] Surface friction velocity
+        wnd_frc_slt,  &! O [m s-1] Saltating friction velocity
+        wnd_rfr,  &! I [m s-1] Wind speed at reference height
+        wnd_rfr_thr_slt,  &! I [m s-1] Threshold 10 m wind speed for saltation
+        PLON,             &! I [nbr] loop size
+        PLOND)             ! I [nbr] dimension size 
     ! Purpose: Compute the saltating friction velocity
     ! Saltation increases friction speed by roughening surface, AKA "Owen's effect"
     ! This acts as a positive feedback to the friction speed
@@ -294,9 +291,9 @@ contains
     integer lon_idx ! [idx] Counting index
     real wnd_rfr_dlt ! [m s-1] Reference windspeed excess over threshold
     real wnd_frc_slt_dlt ! [m s-1] Friction velocity increase from saltation
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
     ! Main Code
     ! Compute saltating friction velocity, accounting for "Owen's effect"
-    REAL(KIND=JPRB) :: ZHOOK_HANDLE
     IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:WND_FRC_SLT_GET',0,ZHOOK_HANDLE)
     wnd_frc_slt=wnd_frc ! [m s-1] Saltating friction velocity
     do lon_idx=1,plon
@@ -313,17 +310,16 @@ contains
        endif ! endif wnd_frc_mbl > wnd_frc_thr_slt
     end do ! end loop over lon
     IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:WND_FRC_SLT_GET',1,ZHOOK_HANDLE)
-    return
   end subroutine wnd_frc_slt_get ! end wnd_frc_slt_get()
   
   subroutine flx_mss_hrz_slt_ttl_Whi79_get( &
-       dns_mdp, & ! I [kg m-3] Midlayer density
-       flg_mbl, & ! I [flg] Mobilization candidate flag
-       flx_mss_hrz_slt_ttl, & ! O [kg m-1 s-1] Vertically integrated streamwise mass flux
-       wnd_frc, & ! I [m s-1] Surface friction velocity
-       wnd_frc_thr_slt, & ! I [m s-1] Threshold friction speed for saltation
-       PLON,            & ! I [nbr] loop size
-       PLOND)             ! I [nbr] dimension size 
+        dns_mdp,  &! I [kg m-3] Midlayer density
+        flg_mbl,  &! I [flg] Mobilization candidate flag
+        flx_mss_hrz_slt_ttl,  &! O [kg m-1 s-1] Vertically integrated streamwise mass flux
+        wnd_frc,  &! I [m s-1] Surface friction velocity
+        wnd_frc_thr_slt,  &! I [m s-1] Threshold friction speed for saltation
+        PLON,             &! I [nbr] loop size
+        PLOND)             ! I [nbr] dimension size  
     ! Purpose: Compute vertically integrated streamwise mass flux of particles
     ! Theory: Uses method proposed by White (1979)
     ! fxm: use surface air density not midlayer density
@@ -347,10 +343,10 @@ contains
     real wnd_frc_rat ! [frc] Ratio of wind friction threshold to wind friction
     real grv_sfc     ! [m s-2] Gravitation constant
     integer lon_idx ! [idx] Counting index for lon
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
     ! Main Code
     
     !++alfgr Set gravitation.
-    REAL(KIND=JPRB) :: ZHOOK_HANDLE
     IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:FLX_MSS_HRZ_SLT_TTL_WHI79_GET',0,ZHOOK_HANDLE)
     grv_sfc = XG
 
@@ -360,24 +356,23 @@ contains
     do lon_idx=1,plon
        if (flg_mbl(lon_idx).and.wnd_frc(lon_idx) > wnd_frc_thr_slt(lon_idx)) then
           wnd_frc_rat=wnd_frc_thr_slt(lon_idx)/wnd_frc(lon_idx) ! [frc]
-          flx_mss_hrz_slt_ttl(lon_idx)= & ! [kg m-1 s-1] 
-               cst_slt*dns_mdp(lon_idx)*(wnd_frc(lon_idx)**3.0d0)* &
-               (1.0d0-wnd_frc_rat)*(1.0d0+wnd_frc_rat)*(1.0d0+wnd_frc_rat)/grv_sfc ! Whi79 p. 4648 (19), MaB97 p. 16422 (28)
+          flx_mss_hrz_slt_ttl(lon_idx)=  &! [kg m-1 s-1] 
+                cst_slt*dns_mdp(lon_idx)*(wnd_frc(lon_idx)**3.0d0)* &
+                (1.0d0-wnd_frc_rat)*(1.0d0+wnd_frc_rat)*(1.0d0+wnd_frc_rat)/grv_sfc ! Whi79 p. 4648 (19), MaB97 p. 16422 (28) 
        endif ! endif 
     end do ! end loop over lon
     
     IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:FLX_MSS_HRZ_SLT_TTL_WHI79_GET',1,ZHOOK_HANDLE)
-    return
   end subroutine flx_mss_hrz_slt_ttl_Whi79_get ! end flx_mss_hrz_slt_ttl_Whi79_get()
   
   subroutine flx_mss_vrt_dst_ttl_MaB95_get( &
-       dst_slt_flx_rat_ttl, & ! O [m-1] Ratio of vertical dust flux to streamwise mass flux
-       flg_mbl, & ! I [flg] Mobilization candidate flag
-       flx_mss_hrz_slt_ttl, & ! I [kg m-1 s-1] Vertically integrated streamwise mass flux
-       flx_mss_vrt_dst_ttl, & ! O [kg m-2 s-1] Total vertical mass flux of dust
-       mss_frc_cly,    & ! I [frc] Mass fraction clay 
-       PLON,           & ! I [nbr] loop size
-       PLOND)            ! I [nbr] dimension size
+        dst_slt_flx_rat_ttl,  &! O [m-1] Ratio of vertical dust flux to streamwise mass flux
+        flg_mbl,  &! I [flg] Mobilization candidate flag
+        flx_mss_hrz_slt_ttl,  &! I [kg m-1 s-1] Vertically integrated streamwise mass flux
+        flx_mss_vrt_dst_ttl,  &! O [kg m-2 s-1] Total vertical mass flux of dust
+        mss_frc_cly,     &! I [frc] Mass fraction clay 
+        PLON,            &! I [nbr] loop size
+        PLOND)            ! I [nbr] dimension size 
     
     ! Purpose: Diagnose total vertical mass flux of dust from vertically integrated streamwise mass flux
     ! Theory: Uses clay-based method proposed by Marticorena & Bergametti (1995)
@@ -402,34 +397,33 @@ contains
     integer lon_idx ! [idx] Counting index for lon
     real mss_frc_cly_vld ! [frc] Mass fraction clay limited to 0.20
     real ln10 ! [frc] Natural log of 10
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
     
     ! Initialize some variables
-    REAL(KIND=JPRB) :: ZHOOK_HANDLE
     IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:FLX_MSS_VRT_DST_TTL_MAB95_GET',0,ZHOOK_HANDLE)
     ln10=log(10.0d0) ! [frc] Natural log of 10
     do lon_idx=1,plon
        if (flg_mbl(lon_idx)) then
           ! 19990603: fxm: Dust production is EXTREMELY sensitive to this parameter, which changes flux by 3 orders of magnitude in 0.0 < mss_frc_cly < 0.20
           mss_frc_cly_vld=min(mss_frc_cly(lon_idx),0.2d0) ! [frc]
-          dst_slt_flx_rat_ttl(lon_idx)= & ! [m-1]
-               100.0d0*exp(ln10*(13.4d0*mss_frc_cly_vld-6.0d0)) ! MaB95 p. 16423 (47)
+          dst_slt_flx_rat_ttl(lon_idx)=  &! [m-1]
+                100.0d0*exp(ln10*(13.4d0*mss_frc_cly_vld-6.0d0)) ! MaB95 p. 16423 (47) 
           flx_mss_vrt_dst_ttl(lon_idx)=flx_mss_hrz_slt_ttl(lon_idx)*dst_slt_flx_rat_ttl(lon_idx) ! [kg m-1 s-1] 
        endif ! endif flg_mbl
     end do ! end loop over lon
     
     IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:FLX_MSS_VRT_DST_TTL_MAB95_GET',1,ZHOOK_HANDLE)
-    return
   end subroutine flx_mss_vrt_dst_ttl_MaB95_get ! end flx_mss_vrt_dst_ttl_MaB95_get()
 !
-  subroutine flx_mss_vrt_dst_ttl_Aust_get( &  ! Shao and al. 1993
-       dst_slt_flx_rat_ttl, & ! O [m-1] Ratio of vertical dust flux to streamwise mass flux
-       flg_mbl, & ! I [flg] Mobilization candidate flag
-       flx_mss_hrz_slt_ttl, & ! I [kg m-1 s-1] Vertically integrated streamwise mass flux
-       flx_mss_vrt_dst_ttl, & ! O [kg m-2 s-1] Total vertical mass flux of dust
-       dns_mdp, & ! I [kg m-3] Midlayer density 
-       wnd_frc_thr_slt, & ! I [m s-1] Threshold friction speed for saltation       
-       PLON,           & ! I [nbr] loop size
-       PLOND)            ! I [nbr] dimension size
+  subroutine flx_mss_vrt_dst_ttl_Aust_get(   &! Shao and al. 1993
+        dst_slt_flx_rat_ttl,  &! O [m-1] Ratio of vertical dust flux to streamwise mass flux
+        flg_mbl,  &! I [flg] Mobilization candidate flag
+        flx_mss_hrz_slt_ttl,  &! I [kg m-1 s-1] Vertically integrated streamwise mass flux
+        flx_mss_vrt_dst_ttl,  &! O [kg m-2 s-1] Total vertical mass flux of dust
+        dns_mdp,  &! I [kg m-3] Midlayer density 
+        wnd_frc_thr_slt,  &! I [m s-1] Threshold friction speed for saltation       
+        PLON,            &! I [nbr] loop size
+        PLOND)            ! I [nbr] dimension size 
     
     ! Purpose: Diagnose total vertical mass flux of dust from vertically integrated streamwise mass flux
  !    
@@ -464,8 +458,8 @@ contains
     real wnd_frc_rat ! [frc] Ratio of wind friction threshold to wind friction
     real grv_sfc     ! [m s-2] Gravitation constant
     real,allocatable:: rop_roa(:) ! [frc] ratio of particle densite to Midlayer density 
-    
     REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    
     IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:FLX_MSS_VRT_DST_TTL_AUST_GET',0,ZHOOK_HANDLE)
     allocate(rop_roa(PLOND))
    
@@ -481,8 +475,8 @@ contains
        if (flg_mbl(lon_idx)) then
 
           rop_roa(lon_idx)=dns_prt_sfc/dns_mdp(lon_idx)
-         dst_slt_flx_rat_ttl(lon_idx)= & ! [mm/m]
-          (2.0d0/3.0d0)*bgxg*rop_roa(lon_idx)/(wnd_frc_thr_slt(lon_idx)**2.0d0)
+         dst_slt_flx_rat_ttl(lon_idx)=  &! [mm/m]
+           (2.0d0/3.0d0)*bgxg*rop_roa(lon_idx)/(wnd_frc_thr_slt(lon_idx)**2.0d0) 
           flx_mss_vrt_dst_ttl(lon_idx)=1.0d-3 * flx_mss_hrz_slt_ttl(lon_idx)*dst_slt_flx_rat_ttl(lon_idx) ! [kg m-1 s-1] 
        endif ! endif flg_mbl
     end do ! end loop over lon
@@ -490,7 +484,6 @@ contains
     deallocate(rop_roa)
     
     IF (LHOOK) CALL DR_HOOK('MODE_DSTMBLUTL:FLX_MSS_VRT_DST_TTL_AUST_GET',1,ZHOOK_HANDLE)
-    return
   end subroutine flx_mss_vrt_dst_ttl_Aust_get ! end flx_mss_vrt_dst_ttl_Aust_get()
 !   
 END MODULE MODE_DSTMBLUTL

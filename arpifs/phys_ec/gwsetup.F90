@@ -75,13 +75,11 @@ SUBROUTINE GWSETUP &
 
 !     AUTHOR.
 !     -------
-!     M.MILLER
+!      M.MILLER
 
 !     MODIFICATIONS.
 !     --------------
-!     F.LOTT  FOR THE NEW-GWDRAG SCHEME NOVEMBER 1993
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -124,14 +122,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNU(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD1(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD2(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDMOD(KLON) 
-!-----------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !-----------------------------------------------------------------------
-
-!              ------------
 
 LOGICAL :: LL1(KLON,KLEV+1)
 INTEGER(KIND=JPIM) :: IKNUB(KLON),IKNUL(KLON)

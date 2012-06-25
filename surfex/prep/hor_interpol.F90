@@ -1,7 +1,5 @@
 !   #########################
     MODULE MODI_HOR_INTERPOL
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -23,8 +21,6 @@ END INTERFACE
 END MODULE MODI_HOR_INTERPOL
 !     #################################################################################
 SUBROUTINE HOR_INTERPOL(KLUOUT,PFIELDIN,PFIELDOUT)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *HOR_INTERPOL * - Call the interpolation of a surface field
@@ -60,6 +56,9 @@ USE MODI_HOR_INTERPOL_CONF_PROJ
 USE MODI_HOR_INTERPOL_CARTESIAN
 USE MODI_HOR_INTERPOL_LATLON
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -71,11 +70,11 @@ REAL, DIMENSION(:,:), INTENT(OUT)  :: PFIELDOUT ! interpolated field
 !*      0.2    declarations of local variables
 !
 INTEGER :: JL ! loop counter
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_HOR_INTERPOL:HOR_INTERPOL',0,ZHOOK_HANDLE)
 SELECT CASE (CINTERP_TYPE)
 !
 !*      1.     Interpolation with horibl (from gaussian, Legendre or regular grid)
@@ -147,7 +146,7 @@ SELECT CASE (CINTERP_TYPE)
     CALL ABOR1_SFX('HOR_INTERPOL: WRONG INTERPOLATION TYPE'//CINTERP_TYPE)
 
 END SELECT
+IF (LHOOK) CALL DR_HOOK('MODI_HOR_INTERPOL:HOR_INTERPOL',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL',1,ZHOOK_HANDLE)
 END SUBROUTINE HOR_INTERPOL

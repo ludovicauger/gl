@@ -54,13 +54,11 @@ SUBROUTINE GPMPFC(&
 
 !     Author.
 !     -------
-!        Mats Hamrud  *ECMWF*
+!      Mats Hamrud  *ECMWF*
+!      Original : 1994-01-18
 
 ! Modifications
 ! -------------
-!   Original : 1994-01-18
-!   Modified 1995-02-06 by C. Temperton: two-time-level scheme
-!   Modified 1998-01-07 by E. Holm     : spectral ozone
 !   Modified 2001-09-30 by P.Smolikova : variable d4 in NH
 !   Modified 2002-07-02 by C. Fischer  : rename NHS variables T0/T9
 !   Modified 2002-11-13 by K. YESSAD   : some cleanings + improve vectorization

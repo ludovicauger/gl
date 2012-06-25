@@ -16,26 +16,34 @@ SUBROUTINE ELSIN0TA
 !**   Interface :
 !     ----------
 !              *CALL* *ELSIN0TA
+
 !     Explicit arguments :
 !     -------------------
 !                none
+
 !     Implicit arguments :  Not that much ...
 !     -------------------
+
 !     Method.
 !     ------
+
 !     Externals.
 !     ---------
+
 !     Reference.
 !     ---------
 !     Documentation of ARPEGE/ALADIN
+
 !     Author.
 !     ------
 !        C. Fischer   *Meteo-France / CNRM / GMAP*
+!        Original : 98-11-20
+
 !     Modifications.
 !     -------------
-!        Original : 98-11-20
-!           G. Radnoti,03-10-07: GT3BUF-->GMVCPL and its brothers
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      G. Radnoti,03-10-07: GT3BUF-->GMVCPL and its brothers
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -44,13 +52,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NCONF   ,NSTOP
 USE YOMCT2   , ONLY : NSTAR2
 USE YOMCT3   , ONLY : NSTEP
-USE YEMCT3   , ONLY : EWB1    ,EWB2    ,NETLS1  ,NETLS2   ,LESWLS
-USE YEMDYN   , ONLY : NEFRCL
 USE YOMINI   , ONLY : NEINI   ,LBIAS
 USE YOMDFI   , ONLY : NEDFI
 USE YOMLUN   , ONLY : NULOUT
-USE YEMGT3B  , ONLY : GMVCPL  ,GMVSCPL ,GFLCPL 
-USE YEMCT0   , ONLY : LQCPL   ,NECOAD  ,NECOTL  ,LE0COTA
+USE ELBC0A_MOD,ONLY : LQCPL   ,NECOAD  ,NECOTL  ,LE0COTA
+USE ELBC0B_MOD,ONLY : NEFRCL  ,GMVCPL  ,GMVSCPL ,GFLCPL
+USE ELBC3_MOD, ONLY : EWB1    ,EWB2    ,NETLS1  ,NETLS2   ,LESWLS
 
 !----------------------------------------------------------------------
 

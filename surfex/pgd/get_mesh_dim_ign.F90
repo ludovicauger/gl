@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_GET_MESH_DIM_IGN
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
 !
@@ -21,8 +19,6 @@ END MODULE MODI_GET_MESH_DIM_IGN
 !
 !     ##############################################################
       SUBROUTINE GET_MESH_DIM_IGN(KGRID_PAR,KL,PGRID_PAR,PDX,PDY)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *GET_MESH_DIM_IGN* get the grid mesh dimensions
@@ -53,6 +49,9 @@ END MODULE MODI_GET_MESH_DIM_IGN
 !
 USE MODE_GRIDTYPE_IGN
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -73,13 +72,13 @@ REAL, DIMENSION(KL) :: ZY       ! Y Lambert   coordinate
 REAL, DIMENSION(KL) :: ZLAT     ! latitude
 REAL, DIMENSION(KL) :: ZLON     ! longitude
 REAL, DIMENSION(KL) :: ZMAP     ! map factor
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GET_MESH_DIM_IGN',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_GET_MESH_DIM_IGN:GET_MESH_DIM_IGN',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_IGN(PGRID_PAR,KLAMBERT=ILAMBERT, &
-                            PX=ZX,PY=ZY,PDX=PDX,PDY=PDY      )
+                             PX=ZX,PY=ZY,PDX=PDX,PDY=PDY      ) 
 !
 !---------------------------------------------------------------------------
 !
@@ -97,8 +96,8 @@ CALL MAP_FACTOR_IGN(ILAMBERT,ZX,ZY,ZMAP)
 !
 PDX(:) = PDX(:) / ZMAP(:)
 PDY(:) = PDY(:) / ZMAP(:)
+IF (LHOOK) CALL DR_HOOK('MODI_GET_MESH_DIM_IGN:GET_MESH_DIM_IGN',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('GET_MESH_DIM_IGN',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_MESH_DIM_IGN

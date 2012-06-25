@@ -50,16 +50,14 @@ SUBROUTINE FPCLIPHY(KFLD,KST,KEND,KFPROMA,KFLDCLI,PCLI,PROW,LDCLI)
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 98-09-03 (partially from FPINTPHY)
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 98-09-03 (partially from FPINTPHY)
-!        R. El Khatib 00-04-05 Replace hard-coded names
-!        D. Giard     00-10-25 Albedos of bare ground and vegetation
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad: 31-01-2007 Cleanings + optional calcul. of PCLI,PROW,LDCLI
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad: 31-01-2007 Cleanings + optional calcul. of PCLI,PROW,LDCLI
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

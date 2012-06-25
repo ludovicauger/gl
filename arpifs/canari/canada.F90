@@ -42,15 +42,15 @@ SUBROUTINE CANADA (KQUOI,  KANTY,  KTASK,  PDISTR, PDELTA, PDELPI,&
 !  SOUS-PROGRAMMES: CASGVA, CASSVA, CATRMA, CALINA, CAIMMA
 !  ---------------  CAINSU, MXMAOP, RDOT
 
-!  MODIFICATIONS: MCP 02/90, VC 03/92, 08/92, 08/94, PM 01/93, Ph.C 03/96
-!  -------------  FT  11/00  CMAFOC --> ODB
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 !  REMARQUES:
 !  ---------
 !   KQUOI = 1,2 ou 3 ou bien KQUOI = 0 puis -1,-2 ou -3
 !   Le common QACOSS rempli par CAINSU sert a garder les parametres du modele
 !   statistique.
+
+!  MODIFICATIONS:
+!  -------------
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -70,7 +70,6 @@ USE QAKEKI   , ONLY : NCUPS    ,NCUUVT   ,NCUHU    ,NCUT2M   ,&
 
 IMPLICIT NONE
 
-!     EXTERNAL REAL FUNCTIONS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNBPH 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNBPV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNLX 

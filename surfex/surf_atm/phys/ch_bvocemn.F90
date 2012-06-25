@@ -1,7 +1,5 @@
 !! #######################
    MODULE MODI_CH_BVOCEM_n
-   USE PARKIND1, ONLY : JPRB
-   USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !! #######################
 !
 !
@@ -24,8 +22,6 @@ END MODULE MODI_CH_BVOCEM_n
 !
 !!   ###############################
      SUBROUTINE CH_BVOCEM_n(PSW_FORBIO,PRHOA,PSFTS)
-     USE PARKIND1, ONLY : JPRB
-     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   ###############################
 !!
 !!***  *BVOCEM*
@@ -70,6 +66,9 @@ USE MODD_CH_ISBA_n,ONLY : NSV_CHSBEG, NSV_CHSEND, NBEQ, CSV
 !*       0.   DECLARATIONS
 !        -----------------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 
 REAL, DIMENSION(:,:), INTENT(IN)    :: PSW_FORBIO
@@ -83,13 +82,13 @@ REAL, DIMENSION(:,:), INTENT(INOUT) :: PSFTS
 REAL, DIMENSION(SIZE(PSW_FORBIO,1)) :: ZRAD_PAR 
 !                            PAR radiation in case of ISBA-STD use
 !
-REAL, DIMENSION(SIZE(PSW_FORBIO,1)) :: ZFISO_FOR,ZFMONO_FOR,         & 
-                                            ZFISO_GRASS,ZFMONO_GRASS,&
-                                            ZFISO_CROP,ZFMONO_CROP   
+REAL, DIMENSION(SIZE(PSW_FORBIO,1)) :: ZFISO_FOR,ZFMONO_FOR,          &
+                                             ZFISO_GRASS,ZFMONO_GRASS,&
+                                             ZFISO_CROP,ZFMONO_CROP    
 !                                Fluxes coming from different landuse
 REAL, DIMENSION(SIZE(PSW_FORBIO,1)) :: ZTCOR_TREE,ZTCOR_EVER,ZTCOR_CONI,    &
-                                       ZTCORM_TREE,ZTCORM_EVER,ZTCORM_CONI, &
-                                       ZLCOR_RAD
+                                        ZTCORM_TREE,ZTCORM_EVER,ZTCORM_CONI, &
+                                        ZLCOR_RAD 
 !                                           
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZBVOCPAR 
 !                                PAR at gauss level in micromolphot/m2/s
@@ -99,15 +98,15 @@ REAL, DIMENSION(:,:), ALLOCATABLE :: ZBVOCSG
 INTEGER:: KNGAUSS     
 !                        nbre of gauss level in integration
 !                        index of patch corresponding to forest(+ligneaous)
-INTEGER:: IPATCH_TREE, IPATCH_EVER, IPATCH_CONI, &   
-     IPATCH_GRAS, IPATCH_TROG, IPATCH_PARK, & !crops and grasslands
-     IPATCH_C3,   IPATCH_C4, IPATCH_IRR       !
+INTEGER:: IPATCH_TREE, IPATCH_EVER, IPATCH_CONI,    &
+      IPATCH_GRAS, IPATCH_TROG, IPATCH_PARK,  &!crops and grasslands
+      IPATCH_C3,   IPATCH_C4, IPATCH_IRR       ! 
 INTEGER:: JLAYER, JPATCH, JSV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CH_BVOCEM_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_CH_BVOCEM_N:CH_BVOCEM_N',0,ZHOOK_HANDLE)
 ALLOCATE(ZBVOCPAR(SIZE(PSW_FORBIO,1),SIZE(XABC),NPATCH) )
 ALLOCATE(ZBVOCSG (SIZE(PSW_FORBIO,1),NPATCH) )
 !
@@ -151,11 +150,11 @@ IF (CPHOTO=='AGS') THEN
   ZBVOCSG(:,:) = 0.
   DO JLAYER=1,KNGAUSS
     ZBVOCSG(:,IPATCH_TREE) = ZBVOCSG(:,IPATCH_TREE) + XPOI(JLAYER) * &
-         ZLCOR_FUNC(ZBVOCPAR(:,JLAYER,IPATCH_TREE))
+          ZLCOR_FUNC(ZBVOCPAR(:,JLAYER,IPATCH_TREE)) 
     ZBVOCSG(:,IPATCH_EVER) = ZBVOCSG(:,IPATCH_EVER) + XPOI(JLAYER) * &
-         ZLCOR_FUNC(ZBVOCPAR(:,JLAYER,IPATCH_EVER))
+          ZLCOR_FUNC(ZBVOCPAR(:,JLAYER,IPATCH_EVER)) 
     ZBVOCSG(:,IPATCH_CONI) = ZBVOCSG(:,IPATCH_CONI) + XPOI(JLAYER) * &
-         ZLCOR_FUNC(ZBVOCPAR(:,JLAYER,IPATCH_CONI))
+          ZLCOR_FUNC(ZBVOCPAR(:,JLAYER,IPATCH_CONI)) 
   END DO
   !!
   !isoprene flux from forest (using G95)
@@ -163,10 +162,10 @@ IF (CPHOTO=='AGS') THEN
   !! warning, XISOPOT external map accounts for the total forest fraction
   WHERE ( XVEGTYPE(:,NVT_TREE) + XVEGTYPE(:,NVT_CONI) + XVEGTYPE(:,NVT_EVER) >0. )
     ZFISO_FOR(:)= XISOPOT(:) *                                                           &
-     ( ZTCOR_TREE(:)* ZBVOCSG(:,IPATCH_TREE) * XVEGTYPE(:,NVT_TREE) &
-      +ZTCOR_EVER(:)* ZBVOCSG(:,IPATCH_EVER) * XVEGTYPE(:,NVT_EVER) &
-      +ZTCOR_CONI(:)* ZBVOCSG(:,IPATCH_CONI) * XVEGTYPE(:,NVT_CONI))&
-    /(XVEGTYPE(:,NVT_TREE) + XVEGTYPE(:,NVT_CONI) + XVEGTYPE(:,NVT_EVER))
+      ( ZTCOR_TREE(:)* ZBVOCSG(:,IPATCH_TREE) * XVEGTYPE(:,NVT_TREE) &
+       +ZTCOR_EVER(:)* ZBVOCSG(:,IPATCH_EVER) * XVEGTYPE(:,NVT_EVER) &
+       +ZTCOR_CONI(:)* ZBVOCSG(:,IPATCH_CONI) * XVEGTYPE(:,NVT_CONI))&
+     /(XVEGTYPE(:,NVT_TREE) + XVEGTYPE(:,NVT_CONI) + XVEGTYPE(:,NVT_EVER)) 
   ENDWHERE
   !     
   !cas du monoterpens du sud ??
@@ -185,10 +184,10 @@ IF (CPHOTO=='NON') THEN
   !! warning, XISOPOT external map accounts for the total forest fraction
   WHERE ( XVEGTYPE(:,NVT_TREE) + XVEGTYPE(:,NVT_CONI) + XVEGTYPE(:,NVT_EVER) >0. )
     ZFISO_FOR(:)= XISOPOT(:) * ZLCOR_RAD(:)* XCANFAC * &
-     ( ZTCOR_TREE(:)* XVEGTYPE(:,NVT_TREE)       &
-      +ZTCOR_EVER(:)* XVEGTYPE(:,NVT_EVER)       &
-      +ZTCOR_CONI(:)* XVEGTYPE(:,NVT_CONI))      &
-    /(XVEGTYPE(:,NVT_TREE) + XVEGTYPE(:,NVT_CONI) + XVEGTYPE(:,NVT_EVER))
+      ( ZTCOR_TREE(:)* XVEGTYPE(:,NVT_TREE)       &
+       +ZTCOR_EVER(:)* XVEGTYPE(:,NVT_EVER)       &
+       +ZTCOR_CONI(:)* XVEGTYPE(:,NVT_CONI))      &
+     /(XVEGTYPE(:,NVT_TREE) + XVEGTYPE(:,NVT_CONI) + XVEGTYPE(:,NVT_EVER)) 
   ENDWHERE
 
   ! cas quercus du sud ??
@@ -199,10 +198,10 @@ END IF
 !! warning, XMONOPOT external map accounts for the total forest fraction
 WHERE ( XVEGTYPE(:,NVT_TREE) + XVEGTYPE(:,NVT_CONI) + XVEGTYPE(:,NVT_EVER) >0. )
   ZFMONO_FOR(:)= XMONOPOT(:) *                                     &
-   ( ZTCORM_TREE(:)* XVEGTYPE(:,NVT_TREE)       &
-    +ZTCORM_EVER(:)* XVEGTYPE(:,NVT_EVER)       &
-    +ZTCORM_CONI(:)* XVEGTYPE(:,NVT_CONI))      &
-  /(XVEGTYPE(:,NVT_TREE) + XVEGTYPE(:,NVT_CONI) + XVEGTYPE(:,NVT_EVER))
+    ( ZTCORM_TREE(:)* XVEGTYPE(:,NVT_TREE)       &
+     +ZTCORM_EVER(:)* XVEGTYPE(:,NVT_EVER)       &
+     +ZTCORM_CONI(:)* XVEGTYPE(:,NVT_CONI))      &
+   /(XVEGTYPE(:,NVT_TREE) + XVEGTYPE(:,NVT_CONI) + XVEGTYPE(:,NVT_EVER)) 
 ENDWHERE
 !
 !---------------------------------------------------------------------------------------
@@ -253,11 +252,11 @@ IF (CPHOTO=='AGS') THEN
   !
   DO JLAYER=1,KNGAUSS
     ZBVOCSG(:,IPATCH_GRAS) = ZBVOCSG(:,IPATCH_GRAS) + XPOI(JLAYER) * &
-         ZLCOR_FUNC(ZBVOCPAR(:,JLAYER,IPATCH_GRAS))  
+          ZLCOR_FUNC(ZBVOCPAR(:,JLAYER,IPATCH_GRAS))   
     ZBVOCSG(:,IPATCH_TROG) = ZBVOCSG(:,IPATCH_TROG) + XPOI(JLAYER) * &
-         ZLCOR_FUNC(ZBVOCPAR(:,JLAYER,IPATCH_TROG))  
+          ZLCOR_FUNC(ZBVOCPAR(:,JLAYER,IPATCH_TROG))   
     ZBVOCSG(:,IPATCH_PARK) = ZBVOCSG(:,IPATCH_PARK) + XPOI(JLAYER) * &
-         ZLCOR_FUNC(ZBVOCPAR(:,JLAYER,IPATCH_PARK))  
+          ZLCOR_FUNC(ZBVOCPAR(:,JLAYER,IPATCH_PARK))   
   END DO
   !
   ZBVOCSG(:,IPATCH_C3  )=0.
@@ -265,33 +264,33 @@ IF (CPHOTO=='AGS') THEN
   ZBVOCSG(:,IPATCH_IRR )=0.
   DO JLAYER=1,KNGAUSS 
     ZBVOCSG(:,IPATCH_C3  ) = ZBVOCSG(:,IPATCH_C3  ) + XPOI(JLAYER) * &
-         ZLCOR_FUNC(ZBVOCPAR(:,JLAYER,IPATCH_C3  ))  
+          ZLCOR_FUNC(ZBVOCPAR(:,JLAYER,IPATCH_C3  ))   
     ZBVOCSG(:,IPATCH_C4  ) = ZBVOCSG(:,IPATCH_C4  ) + XPOI(JLAYER) * &
-         ZLCOR_FUNC(ZBVOCPAR(:,JLAYER,IPATCH_C4  ))  
+          ZLCOR_FUNC(ZBVOCPAR(:,JLAYER,IPATCH_C4  ))   
     ZBVOCSG(:,IPATCH_IRR ) = ZBVOCSG(:,IPATCH_IRR ) + XPOI(JLAYER) * &
-         ZLCOR_FUNC(ZBVOCPAR(:,JLAYER,IPATCH_IRR ))  
+          ZLCOR_FUNC(ZBVOCPAR(:,JLAYER,IPATCH_IRR ))   
   END DO
   !!
   !isoprene flux from Grassland  (using simpson + G95)
   !!
   !! warning, XISOPOT_GRASS DOES NOT account for the total grass fraction
   ZFISO_GRASS(:)= XISOPOT_GRASS * XVEGTYPE (:,NVT_GRAS) *&
-       ZTCOR_FUNC(XTG(:,1,IPATCH_GRAS))*                   &
-       ZBVOCSG(:,IPATCH_GRAS)                              &
-                  + XISOPOT_GRASS * XVEGTYPE (:,NVT_TROG) *&
-       ZTCOR_FUNC(XTG(:,1,IPATCH_TROG))*                   &
-       ZBVOCSG(:,IPATCH_TROG)                              &
-                  + XISOPOT_GRASS * XVEGTYPE (:,NVT_PARK) *&
-       ZTCOR_FUNC(XTG(:,1,IPATCH_PARK))*                   &
-       ZBVOCSG(:,IPATCH_PARK)
+        ZTCOR_FUNC(XTG(:,1,IPATCH_GRAS))*                   &
+        ZBVOCSG(:,IPATCH_GRAS)                              &
+                   + XISOPOT_GRASS * XVEGTYPE (:,NVT_TROG) *&
+        ZTCOR_FUNC(XTG(:,1,IPATCH_TROG))*                   &
+        ZBVOCSG(:,IPATCH_TROG)                              &
+                   + XISOPOT_GRASS * XVEGTYPE (:,NVT_PARK) *&
+        ZTCOR_FUNC(XTG(:,1,IPATCH_PARK))*                   &
+        ZBVOCSG(:,IPATCH_PARK) 
 
   !! warning, XISOPOT_CROP DOES NOT account for the total crop fraction
   ZFISO_CROP(:)= XISOPOT_CROP  * XVEGTYPE (:,NVT_C3)*           &
-       ZTCOR_FUNC(XTG(:,1,IPATCH_C3  ))* ZBVOCSG(:,IPATCH_C3  ) & 
-                 + XISOPOT_CROP  * XVEGTYPE (:,NVT_C4)*           &
-       ZTCOR_FUNC(XTG(:,1,IPATCH_C4  ))* ZBVOCSG(:,IPATCH_C4  ) &
-                 + XISOPOT_CROP  * XVEGTYPE (:,NVT_IRR)*          &
-       ZTCOR_FUNC(XTG(:,1,IPATCH_IRR ))* ZBVOCSG(:,IPATCH_IRR )
+        ZTCOR_FUNC(XTG(:,1,IPATCH_C3  ))* ZBVOCSG(:,IPATCH_C3  )  &
+                  + XISOPOT_CROP  * XVEGTYPE (:,NVT_C4)*           &
+        ZTCOR_FUNC(XTG(:,1,IPATCH_C4  ))* ZBVOCSG(:,IPATCH_C4  ) &
+                  + XISOPOT_CROP  * XVEGTYPE (:,NVT_IRR)*          &
+        ZTCOR_FUNC(XTG(:,1,IPATCH_IRR ))* ZBVOCSG(:,IPATCH_IRR ) 
 
 END IF
 !
@@ -309,35 +308,35 @@ IF (CPHOTO=='NON') THEN
   !ZRAD_PAR (:)= (PSW_FORBIO(:) + XSCASRFSWD) * XPARCF * 4.7 
 
   ZFISO_GRASS(:)= XISOPOT_GRASS * XVEGTYPE(:,NVT_GRAS) *&
-       ZTCOR_FUNC(XTG(:,1,IPATCH_GRAS))*                  &
-       ZLCOR_FUNC(ZRAD_PAR(:))* XCANFAC                   &
-                  + XISOPOT_GRASS * XVEGTYPE(:,NVT_TROG) *&
-       ZTCOR_FUNC(XTG(:,1,IPATCH_TROG))*                  &
-       ZLCOR_FUNC(ZRAD_PAR(:))* XCANFAC                   &
-                  + XISOPOT_GRASS * XVEGTYPE(:,NVT_PARK) *&
-       ZTCOR_FUNC(XTG(:,1,IPATCH_PARK))*                  &
-       ZLCOR_FUNC(ZRAD_PAR(:))* XCANFAC
+        ZTCOR_FUNC(XTG(:,1,IPATCH_GRAS))*                  &
+        ZLCOR_FUNC(ZRAD_PAR(:))* XCANFAC                   &
+                   + XISOPOT_GRASS * XVEGTYPE(:,NVT_TROG) *&
+        ZTCOR_FUNC(XTG(:,1,IPATCH_TROG))*                  &
+        ZLCOR_FUNC(ZRAD_PAR(:))* XCANFAC                   &
+                   + XISOPOT_GRASS * XVEGTYPE(:,NVT_PARK) *&
+        ZTCOR_FUNC(XTG(:,1,IPATCH_PARK))*                  &
+        ZLCOR_FUNC(ZRAD_PAR(:))* XCANFAC 
 
   ZFISO_CROP(:)= XISOPOT_CROP * XVEGTYPE(:,NVT_C3) *    &
-       ZTCOR_FUNC(XTG(:,1,IPATCH_C3  ))*                  &
-       ZLCOR_FUNC(ZRAD_PAR(:))* XCANFAC                   &
-                 + XISOPOT_CROP * XVEGTYPE(:,NVT_C4) *    &
-       ZTCOR_FUNC(XTG(:,1,IPATCH_C4  ))*                  &
-       ZLCOR_FUNC(ZRAD_PAR(:))* XCANFAC                   &
-                 + XISOPOT_CROP * XVEGTYPE(:,NVT_IRR)*    &
-       ZTCOR_FUNC(XTG(:,1,IPATCH_IRR ))*                  &
-       ZLCOR_FUNC(ZRAD_PAR(:))* XCANFAC
+        ZTCOR_FUNC(XTG(:,1,IPATCH_C3  ))*                  &
+        ZLCOR_FUNC(ZRAD_PAR(:))* XCANFAC                   &
+                  + XISOPOT_CROP * XVEGTYPE(:,NVT_C4) *    &
+        ZTCOR_FUNC(XTG(:,1,IPATCH_C4  ))*                  &
+        ZLCOR_FUNC(ZRAD_PAR(:))* XCANFAC                   &
+                  + XISOPOT_CROP * XVEGTYPE(:,NVT_IRR)*    &
+        ZTCOR_FUNC(XTG(:,1,IPATCH_IRR ))*                  &
+        ZLCOR_FUNC(ZRAD_PAR(:))* XCANFAC 
 END IF
 !
 ! *2.2 Temperature dependant algorithm (monoterpenes general case) 
 !
 
 ZFMONO_GRASS(:)= XMONOPOT_GRASS*XVEGTYPE(:,NVT_GRAS)*ZTCORM_FUNC(XTG(:,1,IPATCH_GRAS))&
-                 + XMONOPOT_GRASS*XVEGTYPE(:,NVT_TROG)*ZTCORM_FUNC(XTG(:,1,IPATCH_TROG))&
-                 + XMONOPOT_GRASS*XVEGTYPE(:,NVT_PARK)*ZTCORM_FUNC(XTG(:,1,IPATCH_PARK))
+                  + XMONOPOT_GRASS*XVEGTYPE(:,NVT_TROG)*ZTCORM_FUNC(XTG(:,1,IPATCH_TROG))&
+                  + XMONOPOT_GRASS*XVEGTYPE(:,NVT_PARK)*ZTCORM_FUNC(XTG(:,1,IPATCH_PARK)) 
 ZFMONO_CROP (:)= XMONOPOT_CROP *XVEGTYPE(:,NVT_C3  )*ZTCORM_FUNC(XTG(:,1,IPATCH_C3  ))&
-                 + XMONOPOT_CROP *XVEGTYPE(:,NVT_C4  )*ZTCORM_FUNC(XTG(:,1,IPATCH_C4  ))&
-                 + XMONOPOT_CROP *XVEGTYPE(:,NVT_IRR )*ZTCORM_FUNC(XTG(:,1,IPATCH_IRR ))
+                  + XMONOPOT_CROP *XVEGTYPE(:,NVT_C4  )*ZTCORM_FUNC(XTG(:,1,IPATCH_C4  ))&
+                  + XMONOPOT_CROP *XVEGTYPE(:,NVT_IRR )*ZTCORM_FUNC(XTG(:,1,IPATCH_IRR )) 
 !
 !
 !3.Summation of different contribution for fluxes 
@@ -379,10 +378,10 @@ END DO
 !
 DEALLOCATE(ZBVOCPAR)
 DEALLOCATE(ZBVOCSG)
+IF (LHOOK) CALL DR_HOOK('MODI_CH_BVOCEM_N:CH_BVOCEM_N',1,ZHOOK_HANDLE)
 !
 !
 !**********************************************************************************
-IF (LHOOK) CALL DR_HOOK('CH_BVOCEM_N',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !--------------------------------------------------------------------------
@@ -390,13 +389,13 @@ FUNCTION ZLCOR_FUNC(ZX)
 
 REAL, DIMENSION(:)          :: ZX
 REAL, DIMENSION(SIZE(ZX))   :: ZLCOR_FUNC
-!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CH_BVOCEM_N:ZLCOR_FUNC',0,ZHOOK_HANDLE)
+!
+IF (LHOOK) CALL DR_HOOK('MODI_CH_BVOCEM_N:ZLCOR_FUNC',0,ZHOOK_HANDLE)
 ZLCOR_FUNC(:)=0.
 ZLCOR_FUNC(:) = ZX(:)*XISO_CL*XISO_ALF/(1+(XISO_ALF**2)*(ZX(:)**2))**0.5
+IF (LHOOK) CALL DR_HOOK('MODI_CH_BVOCEM_N:ZLCOR_FUNC',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('CH_BVOCEM_N:ZLCOR_FUNC',1,ZHOOK_HANDLE)
 END FUNCTION ZLCOR_FUNC
 !---------------------------------------------------------------------------
 !
@@ -405,15 +404,15 @@ FUNCTION ZTCOR_FUNC(ZX)
 REAL, PARAMETER             :: R   = 8.314
 REAL, DIMENSION(:)          :: ZX
 REAL, DIMENSION(SIZE(ZX))   :: ZTCOR_FUNC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CH_BVOCEM_N:ZTCOR_FUNC',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_CH_BVOCEM_N:ZTCOR_FUNC',0,ZHOOK_HANDLE)
 ZTCOR_FUNC(:)=0.
 ZTCOR_FUNC(:) = EXP(XISO_CT1*(ZX(:)-XISO_BTS)/(R*XISO_BTS*ZX))     &
-       /(1+EXP(XISO_CT2*(ZX(:)-XISO_BTM)/(R*XISO_BTS*ZX(:))))    
+        /(1+EXP(XISO_CT2*(ZX(:)-XISO_BTM)/(R*XISO_BTS*ZX(:))))     
+IF (LHOOK) CALL DR_HOOK('MODI_CH_BVOCEM_N:ZTCOR_FUNC',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('CH_BVOCEM_N:ZTCOR_FUNC',1,ZHOOK_HANDLE)
 END FUNCTION ZTCOR_FUNC
 !---------------------------------------------------------------------------
 !
@@ -421,14 +420,14 @@ FUNCTION ZTCORM_FUNC(ZX)
 
 REAL, DIMENSION(:)          :: ZX
 REAL, DIMENSION(SIZE(ZX))   :: ZTCORM_FUNC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CH_BVOCEM_N:ZTCORM_FUNC',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_CH_BVOCEM_N:ZTCORM_FUNC',0,ZHOOK_HANDLE)
 ZTCORM_FUNC(:)=0.
 ZTCORM_FUNC(:) = EXP(XMONO_BETA*(ZX(:)-XMONO_T3))   
+IF (LHOOK) CALL DR_HOOK('MODI_CH_BVOCEM_N:ZTCORM_FUNC',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('CH_BVOCEM_N:ZTCORM_FUNC',1,ZHOOK_HANDLE)
 END FUNCTION ZTCORM_FUNC
 !---------------------------------------------------------------------------
 !

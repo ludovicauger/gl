@@ -12,10 +12,7 @@ SUBROUTINE PPTCCTL (KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *PPTCC(KPROMA,KSTART,KPROF,KFLEV,KLEVP,
-!                      PCCF,
-!                      PTCCPP,
-!                      PCCF5)
+!        *CALL* *PPTCCTL(...)*
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
@@ -46,19 +43,19 @@ SUBROUTINE PPTCCTL (KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
 
 !     AUTHOR.
 !     -------
-!        D. VASILJEVIC  *ECMWF*
-!       (Tangent Linear Version - Mike Fisher *ECMWF*)
+!      D. VASILJEVIC  *ECMWF*
+!     (Tangent Linear Version - Mike Fisher *ECMWF*)
 
 !     MODIFICATIONS.
 !     --------------
-!        Ad Stoffelen   Friday 13/08/93  Debugging!
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
@@ -70,11 +67,10 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLOLEV
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCF(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTCCPP(KPROMA,KLEVP) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCF5(KPROMA,0:KFLEV) 
+
 REAL(KIND=JPRB) ::Z_PTCCPP5(KPROMA,KLEVP)
 REAL(KIND=JPRB) :: ZMAXTCC(KPROMA),ZMAXTCC5(KPROMA)
-
 INTEGER(KIND=JPIM) :: JL, JLEV
-
 REAL(KIND=JPRB) :: ZX, ZX5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

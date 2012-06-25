@@ -83,35 +83,27 @@ USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_PUT, IO_GET,&
 
 !     Author.
 !     -------
-!     Nils Wedi
+!      Nils Wedi
+!      ORIGINAL : 95-11-20 based on SUSPECG,WRMLPPG
 
 !     Modifications.
 !     --------------
-!     ORIGINAL : 95-11-20 based on SUSPECG,WRMLPPG
-!     Modified 98-08-10 by K. YESSAD:
-!      - removal of LRPOLE option: removal of .FALSE. in 'CALL SPEREE'.
-!      - correction of some false comments and false prints.
-!     Modified 99-05-06 by D.Dent   : accept log surface pressure
-!                                     as alternative to surface pressure field
-!    R. El Khatib : 99-12-28 remove poles rows
-!      D.Dent     : 00-09-01  MPE to MPL conversion
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        P. Viterbo    24-05-2004   Change surface units
-!        R. El Khatib  05-03-01 Cleanups
-!        M.Hamrud      01-Dec-2005 Generalized IO scheme
-!        Nils Wedi    : 08-02-2006 nonhydrostatic 
-!       S.Serrar        23-06-2005  CO2 surface fields added
-!       R. Engelen      02-06-2006  CO2 replaced by GHG
-!       JJMorcrette   20060625 MODIS albedo
-!       JJMorcrette   20060925 DU, BC, OM, SO2, SOA climatological fields
-!       G. Balsamo    20070115 Soil type
-!       S. Serrar     20070717 methane surface fields
-!       N. Wedi       26-Nov-2007: bug correction
-!       H. Hersbach   20080403 Add ocean current
-!       S. Boussetta/G.Balsamo     04-06-2009   Added variable LAI field
-
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      P. Viterbo    24-05-2004   Change surface units
+!      R. El Khatib  05-03-01 Cleanups
+!      M.Hamrud      01-Dec-2005 Generalized IO scheme
+!      Nils Wedi    : 08-02-2006 nonhydrostatic 
+!      S.Serrar        23-06-2005  CO2 surface fields added
+!      R. Engelen      02-06-2006  CO2 replaced by GHG
+!      JJMorcrette   20060625 MODIS albedo
+!      JJMorcrette   20060925 DU, BC, OM, SO2, SOA climatological fields
+!      G. Balsamo    20070115 Soil type
+!      S. Serrar     20070717 methane surface fields
+!      N. Wedi       26-Nov-2007: bug correction
+!      H. Hersbach   20080403 Add ocean current
+!      S. Boussetta/G.Balsamo     04-06-2009   Added variable LAI field
 !     ---------------------------------------------------------------
 
 IMPLICIT NONE

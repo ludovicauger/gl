@@ -514,7 +514,7 @@ if(ksec1(7) == 240) then
     number_of_levels=I__number_of_channels
     if(number_of_levels > MaxChans ) then
       print*,'The iasi data contain more than MaxChans channels. Message skipped.'
-      IF (LHOOK) CALL DR_HOOK('BUFR2ODB_iasi',1,ZHOOK_HANDLE)
+      IF (LHOOK) CALL DR_HOOK('BUFR2ODB_IASI',1,ZHOOK_HANDLE)
       return
     ENDIF
 
@@ -1544,6 +1544,6 @@ ENDIF
 close(50)
 close(51)
 
-IF (LHOOK) CALL DR_HOOK('BUFR2ODB_iasi',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('BUFR2ODB_IASI',1,ZHOOK_HANDLE)
 
 end subroutine bufr2odb_iasi

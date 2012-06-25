@@ -40,7 +40,7 @@ SUBROUTINE MOEVAR(KLSGTS)
 !     --------------
 !        Original : 00-05-23
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!        K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !     ------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,7 +48,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NSTART   ,NSTOP
 USE YOMDYN   , ONLY : TSTEP
-USE YEMCT0   , ONLY : NFRLSG   ,NLSGTS   ,N1LSG
+USE ELBC0A_MOD,ONLY : NFRLSG   ,NLSGTS   ,N1LSG
 
 !     ------------------------------------------------------------------------
 

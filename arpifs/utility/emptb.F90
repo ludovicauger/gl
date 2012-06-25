@@ -28,9 +28,8 @@ SUBROUTINE EMPTB(KWRDS,POUT,PBUF,KBLEN,KSTA,KEXPAND,KEXPB)
 !     -------
 !        See documentation
 
-!     Externals.  EXPAND21 - unpacks data packed 2 to 1 (Cray routine)
-!     ----------  EXPAND31 - unpacks data packed 3 to 1 (Cray routine)
-!                 EXPAND41 - unpacks data packed 4 to 1 (Cray routine)
+!     Externals.
+!     ----------
 
 !     Reference.
 !     ----------
@@ -38,15 +37,12 @@ SUBROUTINE EMPTB(KWRDS,POUT,PBUF,KBLEN,KSTA,KEXPAND,KEXPB)
 
 !     Author.
 !     -------
-!        Mats Hamrud  *ECMWF*
+!      Mats Hamrud  *ECMWF*
+!      Original : 93-01-01
 
 !     Modifications.
 !     --------------
-!        Original : 93-01-01
-!        Modification : 93-06-01 M.Hamrud (comments added)
-!        Modification : 94-09-12 M.Hamrud (temp. fix for bug in EXPAND21)
-!        Modification : 95-11-01 D.Dent   (remove fix for bug in EXPAND21)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,18 +57,18 @@ INTEGER(KIND=JPIM)               :: KBLEN ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEXPAND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEXPB 
-! === END OF INTERFACE BLOCK ===
 
 INTEGER(KIND=JPIM) :: J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EMPTB',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    UNPACK DATA.
 !              ------------
 
 !*       1.1   NO PACKING
-IF (LHOOK) CALL DR_HOOK('EMPTB',0,ZHOOK_HANDLE)
 IF(KEXPAND == 1) THEN
   DO J=1,KWRDS
     POUT(J)=PBUF(KSTA+J-1)

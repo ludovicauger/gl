@@ -1,11 +1,9 @@
 !     #######################
       MODULE MODI_GET_AOS_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
       SUBROUTINE GET_AOS_n(HPROGRAM,KI,PAOSIP,PAOSIM,PAOSJP,PAOSJM,&
-                           PHO2IP,PHO2IM,PHO2JP,PHO2JM             )
+                            PHO2IP,PHO2IM,PHO2JP,PHO2JM             ) 
 !
 CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM
 INTEGER,             INTENT(IN)  :: KI      ! horizontal dim. of cover
@@ -25,9 +23,7 @@ END MODULE MODI_GET_AOS_n
 !
 !     ########################################
       SUBROUTINE GET_AOS_n(HPROGRAM,KI,PAOSIP,PAOSIM,PAOSJP,PAOSJM,&
-                           PHO2IP,PHO2IM,PHO2JP,PHO2JM             )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                            PHO2IP,PHO2IM,PHO2JP,PHO2JM             ) 
 !     ########################################
 !
 !!****  *GET_AOS_n* - routine to get some surface fields
@@ -64,7 +60,10 @@ END MODULE MODI_GET_AOS_n
 USE MODI_GET_LUOUT
 !
 USE MODD_SURF_ATM_SSO_n, ONLY : XAOSIP, XAOSIM, XAOSJP, XAOSJM, &
-                                XHO2IP, XHO2IM, XHO2JP, XHO2JM
+                                 XHO2IP, XHO2IM, XHO2JP, XHO2JM 
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -87,10 +86,10 @@ REAL, DIMENSION(KI), INTENT(OUT) :: PHO2JM  ! subgrid orographic h/2, dir j-
 !              -------------------------------
 !
 INTEGER :: ILUOUT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GET_AOS_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_GET_AOS_N:GET_AOS_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -109,8 +108,8 @@ ELSE
   PHO2JP = XHO2JP
   PHO2JM = XHO2JM
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_GET_AOS_N:GET_AOS_N',1,ZHOOK_HANDLE)
 !
 !==============================================================================
 !
-IF (LHOOK) CALL DR_HOOK('GET_AOS_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_AOS_n

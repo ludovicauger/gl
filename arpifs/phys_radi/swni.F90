@@ -52,22 +52,18 @@ SUBROUTINE SWNI &
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 89-07-14
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 89-07-14
-!        94-11-15   J.-J. MORCRETTE    DIRECT/DIFFUSE ALBEDO
-!        95-12-07   J.-J. MORCRETTE    NEAR-INFRARED SW
-!        990128     JJMorcrette        Sunshine duration
-!        99-05-25   JJMorcrette        Revised aerosols
-!        03-03-17   JJMorcrette        Sunshine duration (correction)
-!        03-10-10 Deborah Salmond and Marta Janiskova Optimisation
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        04-11-18   Y.Seity : add 2 arguments for AROME extern. surface
-!        Y.Seity  05-10-10 : add add 3 optional arg. for dust SW properties
-!        Y.Seity 06-09-09 : add modset from O.Thouron (MesoNH) under NOVLP tests
-!        M.Janiskova 08-03-26 : code optimization and cleaning
+!      03-03-17   JJMorcrette        Sunshine duration (correction)
+!      03-10-10 Deborah Salmond and Marta Janiskova Optimisation
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      04-11-18   Y.Seity : add 2 arguments for AROME extern. surface
+!      Y.Seity  05-10-10 : add add 3 optional arg. for dust SW properties
+!      Y.Seity 06-09-09 : add modset from O.Thouron (MesoNH) under NOVLP tests
+!      M.Janiskova 08-03-26 : code optimization and cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -117,15 +113,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCUP(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSUDU2(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFF(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIRF(KLON,KLEV) 
-!#include "yoeaer.h"
-!     ------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !     ------------------------------------------------------------------
-
-!              ------------
 
 INTEGER(KIND=JPIM) :: IIND2(2), IIND3(6)
 REAL(KIND=JPRB) :: ZCGAZ(KLON,KLEV)  , ZDIFF(KLON)         , ZDIRF(KLON)&

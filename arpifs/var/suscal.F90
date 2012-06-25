@@ -30,38 +30,20 @@ SUBROUTINE SUSCAL
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*  87-10-15
 
 !     Modifications.
 !     --------------
-!     Original    87-10-15
-!     W.HECKLEY   91-02-20
-!     R.Buizza    92-02-25 : For computation of optimal pert
-!     P.Courtier  92-06-15 : Bug if NLOSP=1
-!     W.HECKLEY   92-09-22 : Provision for NCNTVAR=3
-!     L.Labbe     93-04-13 : Term for orography in S.W.
-!     F.Rabier    93-12-10 : For configutaion 801
-!     L.Isaksen   95-06-06 : Reordering of spectral arrays
-!     M.Hamrud    95-12-12 : Prep. for distr.mem.
-!     M.Hamrud    95-12-15 : Remove  NCNTVAR=3
-!     L.Isaksen   96-02-20 : Adapted for Message Passing
-!     R.Buizza    96-03-08 : More norm choices for conf 601 (SVs)
-!     R.B. & J.F.Mahfouf 96-03-08 : Wq weights for conf 601 (SVs)
-!     R. Buizza   96-07-31 : Wq weights written in GRIB (conf 601)
-!     E.Andersson 96-08-01 : Precalculate SQRT(SCALP)
-!     E.Holm      97-12-15 : Ozone included
-!     M.Hamrud    98-01-10 : Scalp etc. also as distributed vectors
-!     M.Hamrud    98-03-06 : Stop over-writing spectral orography
-!     E.Andersson 98-07-06 : TOVS control variable
-!     T. Bergot   98-08    : SCALP in FA format (601)
-!     Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!     Y.Tremolet  02-08-06 : Use control_vectors.
-!     D.Dee       04-01-23 : Variational bias correction
-!     M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Fisher      17-Mar-2004 Wavelet Jb
-!        Y.Tremolet    10-Jun-2004 Initial condition optional in control variable
-!        P.Burton :  29-09-04 LVARBC cleanup
-!        M.Hamrud      01-May-2006 Generalized IO scheme
+!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!      Y.Tremolet  02-08-06 : Use control_vectors.
+!      D.Dee       04-01-23 : Variational bias correction
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Fisher      17-Mar-2004 Wavelet Jb
+!      Y.Tremolet    10-Jun-2004 Initial condition optional in control variable
+!      P.Burton :  29-09-04 LVARBC cleanup
+!      M.Hamrud      01-May-2006 Generalized IO scheme
+!      N.Gustafsson  07-Mar-2011 Bug-fixing for the lelam case
+
 !    ----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -376,10 +358,10 @@ IF (LTSCV)      YSCALP%TSCV(:)=1.0_JPRB
 !     Overwrite SPA3-SPA2 and SPA1 to define the inner product for the Jc
 !     cost function based on the digital filter.
 
-IF (LJCDFI) THEN
+IF (LJCDFI .AND. .NOT. LELAM) THEN
   CALL SUPREPJCDFI(NULOUT)
 ENDIF
-IF (LAVARC) THEN
+IF (LAVARC .AND. .NOT. LELAM) THEN
   CALL SUPAVARC(NULOUT)
 ENDIF
 

@@ -58,18 +58,15 @@ SUBROUTINE PPVVEL(KPROMA,KST,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
 
 !     AUTHOR.
 !     -------
-!        MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      ORIGINAL : 89-01-26
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 89-01-26
-!        MODIFIED : 92-12-02 M.HAMRUD ( EXTRAP. UNDER SURFACE)
-!        R. El Khatib : 97-12-23 PEVT0 ,LDRUBC in GPCTY
-!        K. YESSAD    : 99-11-15 Add dummy "zpsdvbc" in "gpcty".
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        N. Wedi      : add etadot as possible output
-!        K. Yessad (Dec 2008) : remove useless dummy arguments.
-!        K. Yessad (Feb 2009) : remove call to GPCTY.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      N. Wedi      : add etadot as possible output
+!      K. Yessad (Dec 2008) : remove useless dummy arguments.
+!      K. Yessad (Feb 2009) : remove call to GPCTY.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

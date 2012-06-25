@@ -145,8 +145,6 @@ REAL(KIND=JPRB) :: HDTIME_STRHD
 ! SLHDD0  :    Treshold for deformation tensor enhancement
 ! SLHDDIV :    Weight for including horizontal divergence into deformation
 ! SLHDRATDDIV: Nondimensional enhancer of divergence based diffusion
-! SLHDDIVTR  : Treshold for horizontal divergence enhancement 
-!              multiplied by SLHDRATDDIV
 ! SLHDHOR :    Switch for computing flow deformation:
 !                0 - along eta levels (sloped)
 !                1 - along pressure levels (quasi horizontal)
@@ -185,7 +183,6 @@ REAL(KIND=JPRB) :: SLHDB
 REAL(KIND=JPRB),ALLOCATABLE :: SLHDD0(:)
 REAL(KIND=JPRB) :: SLHDDIV
 REAL(KIND=JPRB) :: SLHDRATDDIV
-REAL(KIND=JPRB) :: SLHDDIVTR
 REAL(KIND=JPRB) :: SLHDHOR
 REAL(KIND=JPRB) :: HDSRVOR
 REAL(KIND=JPRB) :: HDSRDIV
@@ -401,6 +398,9 @@ LOGICAL :: LSLINL
 !    NxLAG=3 -> averaging of R.H.S. of the corresponding eq.
 !               along the trajectory with the part corresponding
 !               to the departure point interpolated linearly
+!    NxLAG=4 -> same as NxLAG=4 with the tendency of physics
+!               interpolated also linearly (applicable only for x=W,T,SVD)
+
 ! b) For NVLAG and 2D model: 
 !    NVLAG>0 stands for the conventional formulation of continuity equation.
 !    NVLAG<0 stands for the Lagrangian formulation of continuity equation:
@@ -415,6 +415,14 @@ LOGICAL :: LSLINL
 !                              the ii/ part uses the non-diffusive int. only
 !            if NSPLTHOI = -1: i/ and ii/ are interpolated by the same
 !                              interpolation operator.
+! LSPLTHOIGFL : model key to interpolate separately GFL fields
+!               and their phys. tendencies (used only in SUSLB).
+! NSLDIMK   : Number (dimension) of used horizontal non-linear weights in the model:
+!            * default is 1
+!            * L3DTURB=.T. adds +2 (first for KM, second for KH)
+!            * NSPLITHOI=1 adds +1 (always the last one) for weights
+!                         applied to physical tendencies
+! JPSLDIMK  : maximum possible value for NSLDIMK
 
 ! * Research of semi-Lagrangian trajectory:
 ! NITMP   : Number of iterations for computing the medium point of the
@@ -493,6 +501,9 @@ INTEGER(KIND=JPIM) :: NTLAG
 INTEGER(KIND=JPIM) :: NSPDLAG
 INTEGER(KIND=JPIM) :: NSVDLAG
 INTEGER(KIND=JPIM) :: NSPLTHOI
+LOGICAL :: LSPLTHOIGFL
+INTEGER(KIND=JPIM) :: NSLDIMK
+INTEGER(KIND=JPIM),PARAMETER :: JPSLDIMK=4
 INTEGER(KIND=JPIM) :: NITMP
 REAL(KIND=JPRB) :: VETAON
 REAL(KIND=JPRB) :: VETAOX

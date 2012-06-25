@@ -2,7 +2,7 @@
 #include "evaluate.h"
 #include "cdrhook.h"
 
-#if defined(LINUX) || defined(SUN4) || defined(RS6K)
+#if defined(LINUX) || defined(SUN4) || defined(RS6K) || defined(SV2)
 /* Watch for this; This GNU-thing may now be okay for other systems, too */
 #include <regex.h>
 #define REGEX_DEF(p)      regex_t p

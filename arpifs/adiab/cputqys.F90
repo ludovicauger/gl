@@ -39,13 +39,12 @@ SUBROUTINE CPUTQYS ( KPROMA, KSTART, KPROF, KFLEV, PDT, KPGFL,&
 !       PUT1, PVT1 (IDEM)    : VENT A FAIRE EVOLUER
 !       PFDIS(KPROMA,0:KFLEV): FLUX ENTHALPIE DU A LA DISSIPATION EC
 
-!      02/01/92  Bonne Annee
-!        Rediger par E.Bazile .
-!      18/06/92 Modification par C.Dreveton (ajout PFDIS)
-!      22/06/93 Modification par E.Bazile (ajout de l'eau liquide et solide )
-!      07/03/95 Modification par E.Bazile (Optimisation des calculs)
-!      04/12/95 M.Janiskova - simplification for simplified phys.par 
-!                             (exclusion QI, QL)
+! --- AUTHOR.
+!     -------
+!      E.Bazile .
+
+! --- MODIFICATIONS.
+!     --------------
 !      26/04/10 Y.Bouteloup (Only one call to cputqys in mf_phys)
 !  ----------------------------------------------------------------------
 

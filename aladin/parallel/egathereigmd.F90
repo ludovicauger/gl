@@ -34,17 +34,16 @@ SUBROUTINE EGATHEREIGMD(PFGEGVNS,PFGEDVNS,PFGEGVND,PFGEDVND,&
 
 !     Author.
 !     -------
-!        Claude Fischer *Meteo-France*
+!      Claude Fischer *Meteo-France*
+!      Original  : 99-06-10
 
 !     Modifications.
 !     --------------
-!        Original  : 99-06-10
-!        C. Fischer: 00-04-11 Removal of mysenda etc...
-!        C. Fischer: 01-03-16 new mpl message passing
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        ALADIN phasers & B. Chapnik: Spring 2006 phase to CY31 (adapt to Mike
-!                    Fisher's modified B-matrix F90 structures)
-!        C. Fischer: 07-01-24 Some further corrections for rectangular domains
+!      C. Fischer: 01-03-16 new mpl message passing
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      ALADIN phasers & B. Chapnik: Spring 2006 phase to CY31 (adapt to Mike
+!                  Fisher's modified B-matrix F90 structures)
+!      C. Fischer: 07-01-24 Some further corrections for rectangular domains
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

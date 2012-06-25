@@ -5,7 +5,7 @@ SUBROUTINE CPMVVPS (LDVERCOR,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,PDT,&
  !  Variables 1D Input
  & PRES, PFEVL, PFEVN,&
  !  Variables 2D In/Out
- & PEVEL, PSDVBC, PSDFI, PSPT1)
+ & PEVEL, PSDVBC, PSPT1)
 
 !     ------------------------------------------------------------------
 !     MODIFICATION DE LA VITESSE VERTICALE ET DE LA PRESSION DE SURFACE
@@ -54,10 +54,6 @@ SUBROUTINE CPMVVPS (LDVERCOR,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,PDT,&
 !                       the "lrubc" and "delta m=1" contributions
 !                       of (etadot DP/DETA), but not the
 !                       "delta m=1" physics.
-!       PSDFI (IDEM)  : Integral of divergence term, including
-!                       the "lrubc" and "delta m=1" contributions
-!                       of (etadot DP/DETA), and the
-!                       "delta m=1" physics.
 !       PSPT1 (KPROMA) : surface pressure or log of pressure buffer.
 
 !     AUTEUR : E.BAZILE  JUIN 93.
@@ -67,14 +63,12 @@ SUBROUTINE CPMVVPS (LDVERCOR,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,PDT,&
 
 !     Modifications:
 !     --------------
-!      Modified by K. YESSAD (Nov 1999): additional dummy arguments.
-!       - "psdiv" replaced by the couple "(psdvbc,psdfi)".
-!       - add physics to "pspt1" is done in this routine.
 !      R. El Khatib : 01-08-07 Pruning options
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad and Y. Seity : Apr 2005 : reformulation of delta m=1 for 
 !                                          barycentric system.
 !      K. Yessad (Dec 2008): remove dummy CDLOCK and useless dummy arg
+!      K. Yessad (Jan 2011): remove useless calculations.
 !    ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -101,7 +95,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFEVL(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFEVN(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEVEL(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSDVBC(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSDFI(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT1(KPROMA) 
 
 !     ------------------------------------------------------------------
@@ -145,8 +138,6 @@ ELSE
 ENDIF
 DO JROF = KSTART, KPROF
   PSDVBC(JROF,KFLEV) = PSDVBC(JROF,KFLEV) + RG*ZEVELS(JROF)
-  PSDFI(JROF,KFLEV) = PSDFI(JROF,KFLEV) + RG*ZEVELS(JROF) &
-   & + RG*(PFP(JROF,KFLEV) + ZFE(JROF,KFLEV))
 ENDDO
 
 ! * 1.2 Other levels:
@@ -161,19 +152,14 @@ IF (LDVERCOR) THEN
 ELSE
   DO JLEV = 1, KFLEV-1
     DO JROF = KSTART, KPROF
-      PEVEL(JROF,JLEV) = PEVEL(JROF,JLEV) &
-       & + RG*( VBH(JLEV)* ZEVELS(JROF) )  
+      PEVEL(JROF,JLEV) = PEVEL(JROF,JLEV) + RG*( VBH(JLEV)* ZEVELS(JROF) )  
     ENDDO
   ENDDO
 ENDIF
 
 DO JLEV = 1, KFLEV-1
   DO JROF = KSTART, KPROF
-    PSDVBC(JROF,JLEV)= PSDVBC(JROF,JLEV) &
-     & + RG*( VBH(JLEV)* ZEVELS(JROF) )
-    PSDFI(JROF,JLEV) = PSDFI(JROF,JLEV) &
-     & + RG*( VBH(JLEV)* ZEVELS(JROF) ) &
-     & + RG*(PFP(JROF,JLEV) + ZFE(JROF,JLEV))
+    PSDVBC(JROF,JLEV)= PSDVBC(JROF,JLEV) + RG*( VBH(JLEV)* ZEVELS(JROF) )
   ENDDO
 ENDDO
 

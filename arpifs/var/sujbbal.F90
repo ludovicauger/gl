@@ -20,19 +20,13 @@ SUBROUTINE SUJBBAL(CDJBTYPE)
 !     Externals: see below.
 !     ----------
 
-!     Author : Francois Bouttier *ECMWF*
+!     Author : Francois Bouttier *ECMWF*  96-03-06
 !     --------
 
 !     Modifications :
 !     ---------------
-!     96-03-06 F.Bouttier : write original
-!     96-01-03 J-N Thepaut (was in sugerco) : constant EPSBAL when stretching
-!     96-07-18 F.Bouttier : implement John Derber's statistical balance
-!     97-09-25 E.Holm     : include ozone
-!     98-01-15 M.Hamrud : changed some reading for efficiency
-!     97-11-13 J-N Thepaut IFLEV initialization
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     09-02-10 E.Holm     : zero ozone balance on input
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      09-02-10 E.Holm     : zero ozone balance on input
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -51,7 +45,6 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
-! * INPUT:
 CHARACTER(LEN=10) ,INTENT(IN)    :: CDJBTYPE 
 INTEGER(KIND=JPIM),ALLOCATABLE :: IASM0(:)
 

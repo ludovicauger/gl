@@ -31,20 +31,11 @@ SUBROUTINE SCALJGS
 
 !     Author.
 !     -------
-!        Bill Heckley           *ECMWF*
+!      Bill Heckley           *ECMWF*   91-02-01
 
 !     Modifications.
 !     --------------
-!        Original : 91-02-01
-!        BILL HECKLEY  3/06/91  - VERTICAL CORRELATIONS
-!        BILL HECKLEY  21/02/92 - Vertical coupling now done in terms
-!                                 of eigenvectors.
-!        LARS ISAKSEN  06/06/95 - Reordering of spectral arrays
-!        MODIFIED M. Hamrud  95-12-15 remove NCNTVAR=3,NFGM .ne. 1,cleaning
-!        LARS ISAKSEN  05/05/96 - Adapted for Message Passing
-!        Mike Fisher   01/08/96 - Remove RLAPIN from the inner product
-!        Elias Holm    15/12/97 - Ozone included
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

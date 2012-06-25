@@ -1,22 +1,20 @@
 !     ###############################################################################
 SUBROUTINE flake_interface (KI, &
 ! Atmospheric forcing
-                             dMsnowdt_in, I_atm_in, Q_atm_lw_in, height_u_in, height_tq_in,     &
-                             U_a_in, T_a_in, q_a_in, P_a_in,                                    &
+                              dMsnowdt_in, I_atm_in, Q_atm_lw_in, height_u_in, height_tq_in,     &
+                              U_a_in, T_a_in, q_a_in, P_a_in,                                    &
 ! Constant parameters                           
-                             depth_w, fetch, depth_bs, T_bs, par_Coriolis, del_time,            &
+                              depth_w, fetch, depth_bs, T_bs, par_Coriolis, del_time,            &
 ! Parameters that may change                             
-                             albedo_water,   albedo_ice,   albedo_snow,                         &
-                             extincoef_water, extincoef_ice, extincoef_snow,                    & 
+                              albedo_water,   albedo_ice,   albedo_snow,                         &
+                              extincoef_water, extincoef_ice, extincoef_snow,                     &
 ! Flake variables
-                             T_snow, T_ice, T_mnw, T_wML, T_bot, T_B1, C_T, h_snow, h_ice,      &
-                             h_ML, H_B1, T_sfc,                                                 &
+                              T_snow, T_ice, T_mnw, T_wML, T_bot, T_B1, C_T, h_snow, h_ice,      &
+                              h_ML, H_B1, T_sfc,                                                 &
 ! Surface heat and momentum fluxes                       
-                             Q_sensible, Q_latent ,Q_momentum, z0, z0t, Ri,                     &
+                              Q_sensible, Q_latent ,Q_momentum, z0, z0t, Ri, ustar,              &
 ! Switches to configure FLake runs
-                             lflk_botsed, LWATFLX )
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                              lflk_botsed, LWATFLX, PPEW_A_COEF, PPEW_B_COEF, rho_a ) 
 !------------------------------------------------------------------------------
 !
 ! Description:
@@ -72,16 +70,16 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! Modules used:
 
 USE data_parameters , ONLY : &
-    ireals,                  & ! KIND-type parameter for real variables
-    iintegers                  ! KIND-type parameter for "normal" integer variables
+     ireals,                   &! KIND-type parameter for real variables
+     iintegers                  ! KIND-type parameter for "normal" integer variables 
 
 USE flake_derivedtypes         ! Definitions of several derived TYPEs
 
 USE flake_parameters , ONLY :   &
-  tpl_T_f                     , & ! Fresh water freezing point [K]
-  tpl_rho_w_r                 , & ! Maximum density of fresh water [kg m^{-3}]
-  h_Snow_min_flk              , & ! Minimum snow thickness [m]
-  h_Ice_min_flk                   ! Minimum ice thickness [m]
+   tpl_T_f                     ,  &! Fresh water freezing point [K]
+   tpl_rho_w_r                 ,  &! Maximum density of fresh water [kg m^{-3}]
+   h_Snow_min_flk              ,  &! Minimum snow thickness [m]
+   h_Ice_min_flk                   ! Minimum ice thickness [m] 
 
 USE flake_paramoptic_ref       ! Reference values of the optical characteristics
                                ! of the lake water, lake ice and snow 
@@ -89,50 +87,53 @@ USE flake_paramoptic_ref       ! Reference values of the optical characteristics
 USE flake_albedo_ref           ! Reference values the albedo for the lake water, lake ice and snow
 
 USE flake           , ONLY :    &
-  flake_driver                , & ! Subroutine, FLake driver
-  flake_radflux               , & ! Subroutine, computes radiation fluxes at various depths
+   flake_driver                ,  &! Subroutine, FLake driver
+   flake_radflux               ,  &! Subroutine, computes radiation fluxes at various depths
                                   !
-  T_snow_p_flk, T_snow_n_flk  , & ! Temperature at the air-snow interface [K]
-  T_ice_p_flk, T_ice_n_flk    , & ! Temperature at the snow-ice or air-ice interface [K]
-  T_mnw_p_flk, T_mnw_n_flk    , & ! Mean temperature of the water column [K]
-  T_wML_p_flk, T_wML_n_flk    , & ! Mixed-layer temperature [K]
-  T_bot_p_flk, T_bot_n_flk    , & ! Temperature at the water-bottom sediment interface [K]
-  T_B1_p_flk, T_B1_n_flk      , & ! Temperature at the bottom of the upper layer of the sediments [K]
-  C_T_p_flk, C_T_n_flk        , & ! Shape factor (thermocline)
-  h_snow_p_flk, h_snow_n_flk  , & ! Snow thickness [m]
-  h_ice_p_flk, h_ice_n_flk    , & ! Ice thickness [m]
-  h_ML_p_flk, h_ML_n_flk      , & ! Thickness of the mixed-layer [m]
-  H_B1_p_flk, H_B1_n_flk      , & ! Thickness of the upper layer of bottom sediments [m]
+   T_snow_p_flk, T_snow_n_flk  ,  &! Temperature at the air-snow interface [K]
+   T_ice_p_flk, T_ice_n_flk    ,  &! Temperature at the snow-ice or air-ice interface [K]
+   T_mnw_p_flk, T_mnw_n_flk    ,  &! Mean temperature of the water column [K]
+   T_wML_p_flk, T_wML_n_flk    ,  &! Mixed-layer temperature [K]
+   T_bot_p_flk, T_bot_n_flk    ,  &! Temperature at the water-bottom sediment interface [K]
+   T_B1_p_flk, T_B1_n_flk      ,  &! Temperature at the bottom of the upper layer of the sediments [K]
+   C_T_p_flk, C_T_n_flk        ,  &! Shape factor (thermocline)
+   h_snow_p_flk, h_snow_n_flk  ,  &! Snow thickness [m]
+   h_ice_p_flk, h_ice_n_flk    ,  &! Ice thickness [m]
+   h_ML_p_flk, h_ML_n_flk      ,  &! Thickness of the mixed-layer [m]
+   H_B1_p_flk, H_B1_n_flk      ,  &! Thickness of the upper layer of bottom sediments [m]
                                   !
-  Q_snow_flk                  , & ! Heat flux through the air-snow interface [W m^{-2}]
-  Q_ice_flk                   , & ! Heat flux through the snow-ice or air-ice interface [W m^{-2}]
-  Q_w_flk                     , & ! Heat flux through the ice-water or air-water interface [W m^{-2}]
-  Q_bot_flk                   , & ! Heat flux through the water-bottom sediment interface [W m^{-2}]
-  I_atm_flk                   , & ! Radiation flux at the lower boundary of the atmosphere [W m^{-2}],
+   Q_snow_flk                  ,  &! Heat flux through the air-snow interface [W m^{-2}]
+   Q_ice_flk                   ,  &! Heat flux through the snow-ice or air-ice interface [W m^{-2}]
+   Q_w_flk                     ,  &! Heat flux through the ice-water or air-water interface [W m^{-2}]
+   Q_bot_flk                   ,  &! Heat flux through the water-bottom sediment interface [W m^{-2}]
+   I_atm_flk                   ,  &! Radiation flux at the lower boundary of the atmosphere [W m^{-2}],
                                   ! i.e. the incident radiation flux with no regard for the surface albedo
-  I_snow_flk                  , & ! Radiation flux through the air-snow interface [W m^{-2}]
-  I_ice_flk                   , & ! Radiation flux through the snow-ice or air-ice interface [W m^{-2}]
-  I_w_flk                     , & ! Radiation flux through the ice-water or air-water interface [W m^{-2}]
-  I_h_flk                     , & ! Radiation flux through the mixed-layer-thermocline interface [W m^{-2}]
-  I_bot_flk                   , & ! Radiation flux through the water-bottom sediment interface [W m^{-2}]
-  I_intm_0_h_flk              , & ! Mean radiation flux over the mixed layer [W m^{-1}]
-  I_intm_h_D_flk              , & ! Mean radiation flux over the thermocline [W m^{-1}]
-  Q_star_flk                  , & ! A generalized heat flux scale [W m^{-2}]
-  u_star_w_flk                , & ! Friction velocity in the surface layer of lake water [m s^{-1}]
-  w_star_sfc_flk              , & ! Convective velocity scale, using a generalized heat flux scale [m s^{-1}]
-  dMsnowdt_flk                    ! The rate of snow accumulation [kg m^{-2} s^{-1}]
+   I_snow_flk                  ,  &! Radiation flux through the air-snow interface [W m^{-2}]
+   I_ice_flk                   ,  &! Radiation flux through the snow-ice or air-ice interface [W m^{-2}]
+   I_w_flk                     ,  &! Radiation flux through the ice-water or air-water interface [W m^{-2}]
+   I_h_flk                     ,  &! Radiation flux through the mixed-layer-thermocline interface [W m^{-2}]
+   I_bot_flk                   ,  &! Radiation flux through the water-bottom sediment interface [W m^{-2}]
+   I_intm_0_h_flk              ,  &! Mean radiation flux over the mixed layer [W m^{-1}]
+   I_intm_h_D_flk              ,  &! Mean radiation flux over the thermocline [W m^{-1}]
+   Q_star_flk                  ,  &! A generalized heat flux scale [W m^{-2}]
+   u_star_w_flk                ,  &! Friction velocity in the surface layer of lake water [m s^{-1}]
+   w_star_sfc_flk              ,  &! Convective velocity scale, using a generalized heat flux scale [m s^{-1}]
+   dMsnowdt_flk                    ! The rate of snow accumulation [kg m^{-2} s^{-1}] 
 
 
 USE SfcFlx          , ONLY :    &
-  SfcFlx_lwradwsfc            , & ! Function, returns the surface long-wave radiation flux
-  SfcFlx_momsenlat            , & ! Subroutine, computes fluxes of momentum and of sensible and latent heat
-  z0u_sf                      , & ! Roughness length with respect to wind velocity [m]
-  z0t_sf                          ! Roughness length with respect to potential temperature [m]
+   SfcFlx_lwradwsfc            ,  &! Function, returns the surface long-wave radiation flux
+   SfcFlx_momsenlat            ,  &! Subroutine, computes fluxes of momentum and of sensible and latent heat
+   z0u_sf                      ,  &! Roughness length with respect to wind velocity [m]
+   z0t_sf                          ! Roughness length with respect to potential temperature [m] 
 
 
 USE flake_configure, ONLY : lflk_botsed_use 
 !==============================================================================
 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 
 !==============================================================================
@@ -149,24 +150,27 @@ INTEGER, INTENT(IN)  :: KI              ! number of points
 INTEGER (KIND = iintegers) :: i ! DO loop index
 !
 REAL (KIND = ireals), DIMENSION(KI), INTENT(IN) ::   &
-  dMsnowdt_in                       , & ! The rate of snow accumulation [kg m^{-2} s^{-1}]
-  I_atm_in                          , & ! Solar radiation flux at the surface [W m^{-2}]
-  Q_atm_lw_in                       , & ! Long-wave radiation flux from the atmosphere [W m^{-2}]
-  height_u_in                       , & ! Height above the lake surface where the wind speed is measured [m]
-  height_tq_in                      , & ! Height where temperature and humidity are measured [m]
-  U_a_in                            , & ! Wind speed at z=height_u_in [m s^{-1}]
-  T_a_in                            , & ! Air temperature at z=height_tq_in [K]
-  q_a_in                            , & ! Air specific humidity at z=height_tq_in
-  P_a_in                                ! Surface air pressure [N m^{-2} = kg m^{-1} s^{-2}]
+   dMsnowdt_in                       ,  &! The rate of snow accumulation [kg m^{-2} s^{-1}]
+   I_atm_in                          ,  &! Solar radiation flux at the surface [W m^{-2}]
+   Q_atm_lw_in                       ,  &! Long-wave radiation flux from the atmosphere [W m^{-2}]
+   height_u_in                       ,  &! Height above the lake surface where the wind speed is measured [m]
+   height_tq_in                      ,  &! Height where temperature and humidity are measured [m]
+   U_a_in                            ,  &! Wind speed at z=height_u_in [m s^{-1}]
+   T_a_in                            ,  &! Air temperature at z=height_tq_in [K]
+   q_a_in                            ,  &! Air specific humidity at z=height_tq_in
+   P_a_in                                ! Surface air pressure [N m^{-2} = kg m^{-1} s^{-2}] 
 
 REAL (KIND = ireals), DIMENSION(KI), INTENT(IN) ::   &
-  depth_w                           , & ! The lake depth [m]
-  fetch                             , & ! Typical wind fetch [m]
-  depth_bs                          , & ! Depth of the thermally active layer of the bottom sediments [m]
-  T_bs                              , & ! Temperature at the outer edge of 
+   depth_w                           ,  &! The lake depth [m]
+   fetch                             ,  &! Typical wind fetch [m]
+   depth_bs                          ,  &! Depth of the thermally active layer of the bottom sediments [m]
+   T_bs                              ,  &! Temperature at the outer edge of 
                                         ! the thermally active layer of the bottom sediments [K]
-  par_Coriolis                      , & ! The Coriolis parameter [s^{-1}]
-  del_time                              ! The model time step [s]
+   par_Coriolis                      ,  &! The Coriolis parameter [s^{-1}]
+   del_time                          ,  &! The model time step [s]
+   PPEW_A_COEF                       ,  &! coefficient A (m^2 s kg^{-1}) and B (m s^{-1})
+   PPEW_B_COEF                       ,  &! for wind implicitation :  V+ = - A * rho_a u'w' + B
+   rho_a                                 ! Air density (kg m ^{-3}) (from forcing atm. data) 
 !
 LOGICAL ::  lflk_botsed ! Switch, .TRUE. -> use the bottom-sediment scheme 
 LOGICAL ::  LWATFLX     ! Switch, .TRUE. -> compute the surface fluxes with water_flux
@@ -175,38 +179,39 @@ LOGICAL ::  LWATFLX     ! Switch, .TRUE. -> compute the surface fluxes with wate
 !  Input/Output (procedure arguments)
 
 REAL (KIND = ireals), DIMENSION(KI), INTENT(INOUT)  :: &
-  albedo_water                        , & ! Water surface albedo with respect to the solar radiation
-  albedo_ice                          , & ! Ice surface albedo with respect to the solar radiation
-  albedo_snow                             ! Snow surface albedo with respect to the solar radiation
+   albedo_water                        ,  &! Water surface albedo with respect to the solar radiation
+   albedo_ice                          ,  &! Ice surface albedo with respect to the solar radiation
+   albedo_snow                             ! Snow surface albedo with respect to the solar radiation 
 
-REAL (KIND = ireals), DIMENSION(KI), INTENT(INOUT) :: & 
-  extincoef_water                       , & ! extintion coefficient of water
-  extincoef_ice                         , & ! extintion coefficient of ice
-  extincoef_snow                            ! extintion coefficient of snow 
+REAL (KIND = ireals), DIMENSION(KI), INTENT(INOUT) ::  &
+   extincoef_water                       ,  &! extintion coefficient of water
+   extincoef_ice                         ,  &! extintion coefficient of ice
+   extincoef_snow                            ! extintion coefficient of snow  
 
 REAL (KIND = ireals), DIMENSION(KI), INTENT(INOUT)  :: &
-  T_snow                        , & ! Temperature at the air-snow interface [K] 
-  T_ice                         , & ! Temperature at the snow-ice or air-ice interface [K]
-  T_mnw                         , & ! Mean temperature of the water column [K]
-  T_wML                         , & ! Mixed-layer temperature [K]
-  T_bot                         , & ! Temperature at the water-bottom sediment interface [K]
-  T_B1                          , & ! Temperature at the bottom of the upper layer of the sediments [K]
-  C_T                           , & ! Shape factor (thermocline)
-  h_snow                        , & ! Snow thickness [m]
-  h_ice                         , & ! Ice thickness [m]
-  h_ML                          , & ! Thickness of the mixed-layer [m]
-  H_B1                          , & ! Thickness of the upper layer of bottom sediments [m]
-  T_sfc                             ! Surface temperature at the previous time step [K]  
+   T_snow                        ,  &! Temperature at the air-snow interface [K] 
+   T_ice                         ,  &! Temperature at the snow-ice or air-ice interface [K]
+   T_mnw                         ,  &! Mean temperature of the water column [K]
+   T_wML                         ,  &! Mixed-layer temperature [K]
+   T_bot                         ,  &! Temperature at the water-bottom sediment interface [K]
+   T_B1                          ,  &! Temperature at the bottom of the upper layer of the sediments [K]
+   C_T                           ,  &! Shape factor (thermocline)
+   h_snow                        ,  &! Snow thickness [m]
+   h_ice                         ,  &! Ice thickness [m]
+   h_ML                          ,  &! Thickness of the mixed-layer [m]
+   H_B1                          ,  &! Thickness of the upper layer of bottom sediments [m]
+   T_sfc                             ! Surface temperature at the previous time step [K]   
 
 !  Output (procedure arguments)
 
 REAL (KIND = ireals), DIMENSION(KI), INTENT(INOUT)  ::    &
-  Q_sensible             , & ! Sensible heat flux [W m^{-2}]
-  Q_latent               , & ! Latent heat flux [W m^{-2}]
-  Q_momentum             , & ! Momentum flux [N m^{-2}]
-  z0                     , & ! Roughness length with respect to wind velocity [m]
-  z0t                    , & ! Roughness length with respect to potential temperature [m]
-  Ri                      ! Gradient Richardson number 
+   Q_sensible             ,  &! Sensible heat flux [W m^{-2}]
+   Q_latent               ,  &! Latent heat flux [W m^{-2}]
+   Q_momentum             ,  &! Momentum flux [N m^{-2}]
+   z0                     ,  &! Roughness length with respect to wind velocity [m]
+   z0t                    ,  &! Roughness length with respect to potential temperature [m]
+   Ri                     ,  &! Gradient Richardson number 
+   ustar                      ! air friction velocity 
 
 
 
@@ -217,16 +222,16 @@ REAL (KIND = ireals), DIMENSION(KI), INTENT(INOUT)  ::    &
 INTEGER  :: JL                  ! loop counter on horizontal points
 
 REAL (KIND = ireals) :: T_sfc_n ! Surface temperature at the new time step [K]
+REAL (KIND = ireals) :: Cd_a    ! Drag coefficient [no unit]
 REAL (KIND = ireals), DIMENSION(KI) ::    &
-  Q_watvap                      ! Flux of water vapour [kg m^{-2} s^{-1}]
+   Q_watvap                      ! Flux of water vapour [kg m^{-2} s^{-1}] 
 
-TYPE (opticpar_medium), DIMENSION(KI) :: & 
-  opticpar_water                       , & ! Optical characteristics of water
-  opticpar_ice                         , & ! Optical characteristics of ice
-  opticpar_snow                            ! Optical characteristics of snow 
+TYPE (opticpar_medium), DIMENSION(KI) ::  &
+   opticpar_water                       ,  &! Optical characteristics of water
+   opticpar_ice                         ,  &! Optical characteristics of ice
+   opticpar_snow                            ! Optical characteristics of snow  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
-!print *,albedo_water,   albedo_ice,   albedo_snow,   &
-!                             extincoef_water, extincoef_ice, extincoef_snow 
 !==============================================================================
 !  Start calculations
 !------------------------------------------------------------------------------
@@ -239,7 +244,6 @@ TYPE (opticpar_medium), DIMENSION(KI) :: &
 ! albedo_water(:) = albedo_water_ref
 ! Use empirical formulation proposed by Mironov and Ritter (2004) for GME 
 !_nu albedo_ice   = albedo_whiteice_ref 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FLAKE_INTERFACE',0,ZHOOK_HANDLE)
 albedo_ice(:)   = EXP(-c_albice_MR*(tpl_T_f-T_sfc(:))/tpl_T_f)
 albedo_ice(:)   = albedo_whiteice_ref*(1._ireals-albedo_ice) + albedo_blueice_ref*albedo_ice
@@ -252,6 +256,7 @@ albedo_snow(:)  = albedo_ice(:)
 !
 ! Use default values
 !opticpar_water = opticpar_water_ref  ! don't use default values
+
 opticpar_ice   = opticpar_ice_opaque   ! Opaque ice
 opticpar_snow  = opticpar_snow_opaque  ! Opaque snow
 !
@@ -262,9 +267,9 @@ H_POINT_LOOP: DO JL = 1,KI ! begin of loop on horizontal points
 !  Set initial values
 !------------------------------------------------------------------------------
    
-opticpar_water(JL) = opticpar_medium(1,                      & 
-    (/1., (0.,i=2,nband_optic_max)/),            &
-    (/extincoef_water(JL), (1.E+10_ireals,i=2,nband_optic_max)/))   
+opticpar_water(JL) = opticpar_medium(1,                       &
+     (/1., (0.,i=2,nband_optic_max)/),            &
+     (/extincoef_water(JL), (1.E+10_ireals,i=2,nband_optic_max)/)) 
    T_snow_p_flk = T_snow(JL)
    T_ice_p_flk  = T_ice(JL)
    T_mnw_p_flk  = T_mnw(JL)
@@ -289,8 +294,8 @@ opticpar_water(JL) = opticpar_medium(1,                      &
    
    I_atm_flk = I_atm_in(JL)
    CALL flake_radflux ( depth_w(JL), albedo_water(JL), albedo_ice(JL), &
-                        albedo_snow(JL), opticpar_water(JL),           &
-                        opticpar_ice(JL), opticpar_snow(JL) )
+                         albedo_snow(JL), opticpar_water(JL),           &
+                         opticpar_ice(JL), opticpar_snow(JL) ) 
    
 !------------------------------------------------------------------------------
 !  Compute long-wave radiation fluxes (positive downward)
@@ -304,15 +309,32 @@ opticpar_water(JL) = opticpar_medium(1,                      &
 !------------------------------------------------------------------------------
    
    IF (.NOT. LWATFLX) THEN
+      Q_momentum(JL) = - rho_a(JL) * ustar(JL)**2
       CALL SfcFlx_momsenlat ( height_u_in(JL), height_tq_in(JL), fetch(JL),  &
-                           U_a_in(JL), T_a_in(JL), q_a_in(JL), T_sfc(JL), &
-                           P_a_in(JL), h_ice_p_flk, Q_momentum(JL),       &
-                           Q_sensible(JL), Q_latent(JL), Q_watvap(JL),    &
-                           Ri(JL), z0(JL), z0t(JL) )
+                            U_a_in(JL), T_a_in(JL), q_a_in(JL), T_sfc(JL), &
+                            P_a_in(JL), h_ice_p_flk, Q_momentum(JL),       &
+                            Q_sensible(JL), Q_latent(JL), Q_watvap(JL),    &
+                            Ri(JL), z0(JL), z0t(JL)                        ) 
       z0(JL)= z0u_sf
       z0t(JL)=z0t_sf
+      ! recomputes the future wind speed and associated momentum flux
+      ! in the case wind speed is implicited  (V. Masson, Meteo-France)
+      ! 1st step : drag coefficient
+      ! It is retrieved assumed a relationship between momentum flux
+      !  and previous time-step wind : Q_mom = - rho_a * Cd_a * U_a_in**2
+      !
+      Cd_a = - Q_momentum(JL) / rho_a(JL) / U_a_in(JL)**2 
+      ! 2nd step : friction velocity (for air) computed with future wind speed
+      !            (the latter computed using implicit coefficients)
+      ustar(JL) = sqrt ((Cd_a*U_a_in(JL)*PPEW_B_COEF(JL))/                &
+                         (1.0-rho_a(JL)*Cd_a*U_a_in(JL)*PPEW_A_COEF(JL)) ) 
+      ! 3rd step : momentum flux computed with the future wind speed
+      Q_momentum(JL) = - rho_a(JL) * ustar(JL)**2
    END IF
    u_star_w_flk = SQRT(-Q_momentum(JL)/tpl_rho_w_r)
+
+   ! V. MAsson : simulation d'une riviere: on force un melange + important
+   u_star_w_flk = max(u_star_w_flk, 1.)
    
 !------------------------------------------------------------------------------
 !  Compute heat fluxes Q_snow_flk, Q_ice_flk, Q_w_flk
@@ -339,8 +361,8 @@ opticpar_water(JL) = opticpar_medium(1,                      &
 !  Advance FLake variables
 !------------------------------------------------------------------------------
    CALL flake_driver ( depth_w(JL), depth_bs(JL), T_bs(JL), par_Coriolis(JL),         &
-                       opticpar_water(JL)%extincoef_optic(1),             &
-                       del_time(JL), T_sfc(JL), T_sfc_n )
+                        opticpar_water(JL)%extincoef_optic(1),             &
+                        del_time(JL), T_sfc(JL), T_sfc_n ) 
    
 !------------------------------------------------------------------------------
 !  Set output values
@@ -360,11 +382,11 @@ opticpar_water(JL) = opticpar_medium(1,                      &
    T_sfc(JL)  = T_sfc_n
    
 ENDDO H_POINT_LOOP
+IF (LHOOK) CALL DR_HOOK('FLAKE_INTERFACE',1,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
 !  End calculations
 !==============================================================================
 
-IF (LHOOK) CALL DR_HOOK('FLAKE_INTERFACE',1,ZHOOK_HANDLE)
 END SUBROUTINE flake_interface
 

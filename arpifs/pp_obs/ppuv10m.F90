@@ -14,11 +14,7 @@ SUBROUTINE PPUV10M(&
 
 !**   INTERFACE
 !     ---------
-!       *CALL* *PPUV10M(
-!     C                 KPROMA,KIDIA,KFDIA,LDNEUTRAL,LDRELCURR,PINTH,
-!     I                 PUB,PVB,PAPHI,
-!     I                 PRI,PBN,ZBM,
-!     O                 PU10M,PV10M)
+!       *CALL* *PPUV10M(...)*
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
@@ -62,16 +58,13 @@ SUBROUTINE PPUV10M(&
 
 !     AUTHOR.
 !     -------
-!        CARLA CARDINALI *ECMWF*
+!      CARLA CARDINALI *ECMWF*
+!      ORIGINAL    : 92-05-22
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL    : 92-05-22
-!        L. Isaksen  : 96-02-20 NFLEV --> NFLEVG
-!        M.HAMRUD    : 98-10-26 Security if lowest model level below 10m
-!        D.VASILJEVIC: 99-02-08 Interpolation level passed as argument
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        H.Hersbach  : 08-04-16 Option for neutral winds, add ocean current
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      H.Hersbach  : 08-04-16 Option for neutral winds, add ocean current
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -96,8 +89,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PU0(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PV0(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PU10M(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PV10M(KPROMA) 
-INTEGER(KIND=JPIM) :: JL
 
+INTEGER(KIND=JPIM) :: JL
 REAL(KIND=JPRB) :: ZCBN, ZCBS, ZCBU, ZRAT, ZRED
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

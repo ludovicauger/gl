@@ -84,29 +84,23 @@ SUBROUTINE SLCOMM(KASLB1,KSLPROCS,KSLRPT,&
 
 !     Author.
 !     -------
-!        MPP Group *ECMWF*
+!      MPP Group *ECMWF*
+!      Original : 97-06-04
 
 !     Modifications.
 !     --------------
-!        Original : 97-06-04
-!        Modified by K. YESSAD (JAN 1998): adaptation in order to make
-!         this routine more general, for ex to be used for FULL-POS
-!         horizontal interpolations.
-!        =99-03-29= Deborah Salmond. Optimised loop to copy out of buffer
-!        =99-09-29= D.Dent & Deborah Salmond. 'On demand' communications
-!         00-09-01  D.Dent           MPE to MPL conversion
-!         01-11-23  Deborah Salmond  LIMP_NOOLAP Option for non-overlapping 
-!                                    message passing and buffer packing
-!         26-05-02  Deborah Salmond  Memory save for LIMP_NOOLAP
-!         02-10-01  G.Mozdzynski     support for radiation on-demand comms
-!         03-01-07  Deborah Salmond  Tidy up
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        G.Mozdzynski  10-Nov-2005 Optimised OpenMP parallelisation
-!        G.Mozdzynski  01-Jan-2008 Cleanup
-!        Y. Seity  : add barrier under LSYNC_SLCOM key
-!        K. Yessad (Oct 2008) : unified SLCOMM (=merge SLCOMM+SLCOMM1) + clean.
-!        G.Mozdzynski  02-Jan-2009 use non-blocking recv and send
-!        G.Mozdzynski  27-Jul-2009 Optimise SL communications (LDSLCOMM)
+!      01-11-23  Deborah Salmond  LIMP_NOOLAP Option for non-overlapping 
+!                                 message passing and buffer packing
+!      26-05-02  Deborah Salmond  Memory save for LIMP_NOOLAP
+!      02-10-01  G.Mozdzynski     support for radiation on-demand comms
+!      03-01-07  Deborah Salmond  Tidy up
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      G.Mozdzynski  10-Nov-2005 Optimised OpenMP parallelisation
+!      G.Mozdzynski  01-Jan-2008 Cleanup
+!      Y. Seity  : add barrier under LSYNC_SLCOM key
+!      K. Yessad (Oct 2008) : unified SLCOMM (=merge SLCOMM+SLCOMM1) + clean.
+!      G.Mozdzynski  02-Jan-2009 use non-blocking recv and send
+!      G.Mozdzynski  27-Jul-2009 Optimise SL communications (LDSLCOMM)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

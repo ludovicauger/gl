@@ -38,15 +38,11 @@ SUBROUTINE SUSPECA(KFILE,LDATA,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,PSPOR,PSPSPD, &
 
 !     Author.
 !     -------
-!        Ryad El Khatib *METEO-FRANCE*
+!      Ryad El Khatib *METEO-FRANCE*
+!      Original     : 99-04-23 (replacement of suspecasm/dm)
 
 !     Modifications.
 !     --------------
-!      Original     : 99-04-23 (replacement of suspecasm/dm)
-!      R. El Khatib : 00-02-17 Prints for blending
-!      M. SZCZECH   : 00-04-18 spectral thermodynamic ozon.
-!      M. SZCZECH   : 00-10-04 additional test for ozon 
-!      R. El Khatib : 00-08-18 derived type
 !      J. Masek     : 01-06-25 rescaling of new NH variables
 !      R. El Khatib : 01-05-10 Harmonization with wrspeca; rm blending (dead)
 !      R. El Khatib : 01-08-07 Pruning options
@@ -68,6 +64,7 @@ SUBROUTINE SUSPECA(KFILE,LDATA,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,PSPOR,PSPSPD, &
 !      Y. Seity     : 23-06 2006: remove YCVGQ specificities and replace by more
 !                     general tests on NREQIN
 !      R. El Khatib : 30-Mar-2010 reduce overhead of call to spreord
+!      P.Marguinaud : 28-05-2010 Change SUMPIOH interface
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -145,6 +142,7 @@ CHARACTER (LEN = 4), ALLOCATABLE :: CLPREF(:), CLPREF2(:)
 CHARACTER (LEN = 12), ALLOCATABLE :: CLSUFF(:), CLSUFF2(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPBUF(:,:), ZSPU(:,:), ZSPV(:,:), ZDATA(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:)
+LOGICAL :: LLISIO, LLISIO_JROC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -------------------------------------------------------------------------
@@ -181,10 +179,13 @@ IF (KFILE == 4) THEN
   CALL ABOR1('SUSPECA : BLENDING REMOVED')
 ELSE
   LDATA = .TRUE.
-  IF (MYPROC <= NSTRIN) THEN
+
+  CALL SUMPIOH (NPROC, NSTRIN, LDISIO=LLISIO, KMYPROC=MYPROC)
+  IF (LLISIO) THEN
     CALL OPENFA(KFILE,IUNTIN,IDEB,IFIN,IINDEX,IDATEF)
   ENDIF
 ENDIF
+
 
 !        1.2 Conditional allocations
 
@@ -411,7 +412,7 @@ IF (IFLDSPG > 0) THEN
 
       !*   2.3.1 Setup distribution among I/O processors
 
-      CALL SUMPIOH(IFLDSCH(JCH),NPROC,NSTRIN,INFD,IFLDOFF)
+      CALL SUMPIOH(NPROC,NSTRIN,IFLDSCH(JCH),INFD,IFLDOFF)
 
       !*   2.3.2 I/O processors read and send fields to set-V processors
 
@@ -458,7 +459,12 @@ IF (IFLDSPG > 0) THEN
       IF (IVDIS(JCH) == MYSETV) THEN
 
         ! Action because we are the proper V-set (actual reception)
-        DO JROC=1,NSTRIN
+        DO JROC=1,NPROC
+
+          CALL SUMPIOH (NPROC, NSTRIN, LDISIO=LLISIO_JROC, KMYPROC=JROC)
+
+          IF (.NOT.LLISIO_JROC) CYCLE
+
           IF (JACTION == ISEND .AND. JROC == MYPROC) THEN
             ! I fill my own buffer :
             ISPOFF=NPOSSP(MYSETW)-1
@@ -658,7 +664,7 @@ ENDIF
 
 !       2.8 Close file and release descriptors
 
-IF (MYPROC <= NSTRIN) THEN
+IF (LLISIO) THEN
   CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
 ENDIF
 

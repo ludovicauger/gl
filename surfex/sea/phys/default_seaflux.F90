@@ -1,13 +1,11 @@
 !     #############################
       MODULE MODI_DEFAULT_SEAFLUX
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE DEFAULT_SEAFLUX(PTSTEP,POUT_TSTEP,HSEA_ALB,HSEA_FLUX, &
-                                 OPWG, OPRECIP, OPWEBB, KGRVWAVES,     &
-                                 OPROGSST, KTIME_COUPLING,             &
-                                 OMERCATOR, OCURRENT                   )
+                                  OPWG, OPRECIP, OPWEBB, KGRVWAVES,     &
+                                  OPROGSST, KTIME_COUPLING,            &
+                                  PICHCE, HINTERPOL_SST       ) 
 !
 !
 REAL,              INTENT(OUT) :: PTSTEP        ! time step for run
@@ -20,8 +18,8 @@ LOGICAL,           INTENT(OUT) :: OPWEBB        ! Webb correction
 INTEGER,           INTENT(OUT) :: KGRVWAVES     ! Wave gravity in roughness length
 LOGICAL,           INTENT(OUT) :: OPROGSST      !two-way coupling
 INTEGER,           INTENT(OUT) :: KTIME_COUPLING!coupling frequency
-LOGICAL,           INTENT(OUT) :: OMERCATOR     !initialization from mercator
-LOGICAL,           INTENT(OUT) :: OCURRENT      !initialization of ocean state
+REAL,              INTENT(OUT) :: PICHCE        !CE coef calculation for ECUME
+CHARACTER(LEN=6),  INTENT(OUT) :: HINTERPOL_SST ! Quadratic interpolation of monthly SST
 !
 END SUBROUTINE DEFAULT_SEAFLUX
 !
@@ -30,11 +28,9 @@ END MODULE MODI_DEFAULT_SEAFLUX
 !
 !     ########################################################################
       SUBROUTINE DEFAULT_SEAFLUX(PTSTEP,POUT_TSTEP,HSEA_ALB,HSEA_FLUX, &
-                                 OPWG, OPRECIP, OPWEBB, KGRVWAVES,     &
-                                 OPROGSST, KTIME_COUPLING,             &
-                                 OMERCATOR, OCURRENT                   )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                  OPWG, OPRECIP, OPWEBB, KGRVWAVES,     &
+                                  OPROGSST, KTIME_COUPLING,             &
+                                  PICHCE, HINTERPOL_SST       ) 
 !     ########################################################################
 !
 !!****  *DEFAULT_SEAFLUX* - routine to set default values for the configuration for SEAFLUX scheme
@@ -72,6 +68,9 @@ END MODULE MODI_DEFAULT_SEAFLUX
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -88,16 +87,16 @@ LOGICAL,           INTENT(OUT) :: OPWEBB        ! Webb correction
 INTEGER,           INTENT(OUT) :: KGRVWAVES     ! Wave gravity in roughness length
 LOGICAL,           INTENT(OUT) :: OPROGSST      !two-way coupling
 INTEGER,           INTENT(OUT) :: KTIME_COUPLING!coupling frequency
-LOGICAL,           INTENT(OUT) :: OMERCATOR     !initialization from mercator
-LOGICAL,           INTENT(OUT) :: OCURRENT      !initialization of ocean state
+REAL,              INTENT(OUT) :: PICHCE        !CE coef calculation for ECUME
+CHARACTER(LEN=6),  INTENT(OUT) :: HINTERPOL_SST ! Quadratic interpolation of monthly SST
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DEFAULT_SEAFLUX',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_SEAFLUX:DEFAULT_SEAFLUX',0,ZHOOK_HANDLE)
 PTSTEP     = XUNDEF
 POUT_TSTEP = XUNDEF
 !
@@ -113,10 +112,11 @@ KGRVWAVES = 0
 OPROGSST = .FALSE.
 KTIME_COUPLING = 300
 !
-OMERCATOR = .FALSE.
-OCURRENT  = .FALSE.
+PICHCE = 0.0
+!
+HINTERPOL_SST = "NONE"
+IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_SEAFLUX:DEFAULT_SEAFLUX',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DEFAULT_SEAFLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_SEAFLUX

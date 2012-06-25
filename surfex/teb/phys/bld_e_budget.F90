@@ -1,14 +1,12 @@
     MODULE MODI_BLD_E_BUDGET
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
 INTERFACE
 !
       SUBROUTINE BLD_E_BUDGET(OTI_EVOL, PTSTEP, PBLD, PWALL_O_HOR,           &
-                              PRHOA, PT_ROOF, PT_WALL, PTI_BLD, PAC_BLD,     &
-                              PTI_BLD_EQ,PTI_BLDWFR)
+                               PRHOA, PT_ROOF, PT_WALL, PTI_BLD, PAC_BLD,     &
+                               PTI_BLD_EQ,PTI_BLDWFR) 
 !
 !
 LOGICAL,              INTENT(IN)   :: OTI_EVOL      ! true --> internal temp. of
@@ -42,10 +40,8 @@ END MODULE MODI_BLD_E_BUDGET
 !
 !   ##########################################################################
     SUBROUTINE BLD_E_BUDGET(OTI_EVOL, PTSTEP, PBLD, PWALL_O_HOR,           &
-                            PRHOA, PT_ROOF, PT_WALL, PTI_BLD, PAC_BLD,     &
-                            PTI_BLD_EQ,PTI_BLDWFR)
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                             PRHOA, PT_ROOF, PT_WALL, PTI_BLD, PAC_BLD,     &
+                             PTI_BLD_EQ,PTI_BLDWFR) 
 !   ##########################################################################
 !
 !!****  *BLD_E_BUDGET*  
@@ -107,6 +103,9 @@ END MODULE MODI_BLD_E_BUDGET
 !
 USE MODD_CSTS,ONLY : XTT, XCPD, XDAY
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -138,13 +137,13 @@ REAL                           :: ZTAU         ! temporal filter period
 !
 INTEGER                        :: IROOF        ! number of roof layers
 INTEGER                        :: IWALL        ! number of wall layers
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !*      1.   initializations
 !            ---------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('BLD_E_BUDGET',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_BLD_E_BUDGET:BLD_E_BUDGET',0,ZHOOK_HANDLE)
 IROOF = SIZE(PT_ROOF,2)
 IWALL = SIZE(PT_WALL,2)
 !
@@ -161,34 +160,38 @@ PAC_BLD(:) = 1. / 0.123 / (XCPD * PRHOA(:))
 !*      3.   no evolution of interior temperature if OTI_EVOL=.FALSE.
 !            --------------------------------------------------------
 !
-IF (.NOT. OTI_EVOL)  THEN 
-  IF (LHOOK) CALL DR_HOOK('BLD_E_BUDGET',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (.NOT. OTI_EVOL .AND. LHOOK) CALL DR_HOOK('MODI_BLD_E_BUDGET:BLD_E_BUDGET',1,ZHOOK_HANDLE)
+IF (.NOT. OTI_EVOL) RETURN
 !
 !*      4.   evolution of the internal temperature
 !            -------------------------------------
 !
 ZTAU=XDAY
 !
+WHERE (PBLD(:) .GT. 0.)
 PTI_BLD(:) = PTI_BLD(:) * (ZTAU-PTSTEP)/ZTAU                   &
-            + (   PT_ROOF(:,IROOF) * PBLD       (:)            &
-                + PT_WALL(:,IWALL) * PWALL_O_HOR(:)            &
-                + ZT_FLOOR(:)      * PBLD       (:)         )  &
-             /(  2. * PBLD(:)  +  PWALL_O_HOR(:) ) * PTSTEP / ZTAU
+             + (   PT_ROOF(:,IROOF) * PBLD       (:)            &
+                 + PT_WALL(:,IWALL) * PWALL_O_HOR(:)            &
+                 + ZT_FLOOR(:)      * PBLD       (:)         )  &
+              /(  2. * PBLD(:)  +  PWALL_O_HOR(:) ) * PTSTEP / ZTAU 
 PTI_BLD_EQ(:)=PTI_BLD(:)
 PTI_BLDWFR(:)=(PT_ROOF(:,IROOF)*PBLD(:)&
-              + PT_WALL(:,IWALL)*PWALL_O_HOR(:)&
-              + ZT_FLOOR(:)*PBLD(:)       )&
-              /(2.*PBLD(:)+PWALL_O_HOR(:))
+               + PT_WALL(:,IWALL)*PWALL_O_HOR(:)&
+               + ZT_FLOOR(:)*PBLD(:)       )&
+               /(2.*PBLD(:)+PWALL_O_HOR(:)) 
+ELSEWHERE
+PTI_BLD   (:) = ZT_FLOOR(:)
+PTI_BLD_EQ(:) = ZT_FLOOR(:)
+PTI_BLDWFR(:) = ZT_FLOOR(:)
+ENDWHERE
 !
 !
 !*      5.   internal temperature set to a minimum value (heating)
 !            -----------------------------------------------------
 ! 
 PTI_BLD(:) = MAX( PTI_BLD(:) , 19. + XTT )
+IF (LHOOK) CALL DR_HOOK('MODI_BLD_E_BUDGET:BLD_E_BUDGET',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('BLD_E_BUDGET',1,ZHOOK_HANDLE)
 END SUBROUTINE BLD_E_BUDGET

@@ -1,7 +1,5 @@
 !     ################################################################
       SUBROUTINE READ_GRIDTYPE_LONLAT_REG(HPROGRAM,KGRID_PAR,KLU,OREAD,KSIZE,PGRID_PAR,KRESP)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!****  *READ_GRIDTYPE_LONLAT_REG* - routine to initialise the horizontal grid
@@ -40,6 +38,9 @@ USE MODI_GET_LUOUT
 !
 USE MODE_GRIDTYPE_LONLAT_REG
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -69,12 +70,12 @@ REAL, DIMENSION(KLU) :: ZLAT ! latitudes
 INTEGER :: ILUOUT
 !---------------------------------------------------------------------------
 REAL, DIMENSION(:),   POINTER     :: ZGRID_PAR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------------
 !
 !*       1.    Reading of the grid
 !              -------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_LONLAT_REG',0,ZHOOK_HANDLE)
 CALL READ_SURF(HPROGRAM,'LONMIN',ZLONMIN,KRESP)
 CALL READ_SURF(HPROGRAM,'LONMAX',ZLONMAX,KRESP)
@@ -91,7 +92,7 @@ CALL READ_SURF(HPROGRAM,'REG_LAT',ZLAT,KRESP)
 !              --------------------------------------------------
 !
 CALL PUT_GRIDTYPE_LONLAT_REG(ZGRID_PAR,ZLONMIN,ZLONMAX,               &
-                             ZLATMIN,ZLATMAX,ILON,ILAT,KLU,ZLON,ZLAT  )
+                              ZLATMIN,ZLATMAX,ILON,ILAT,KLU,ZLON,ZLAT  ) 
 !
 !---------------------------------------------------------------------------
 IF (OREAD) THEN
@@ -108,7 +109,7 @@ ELSE
 END IF
 !
 DEALLOCATE(ZGRID_PAR)
+IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_LONLAT_REG',1,ZHOOK_HANDLE)
 !---------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_LONLAT_REG',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIDTYPE_LONLAT_REG

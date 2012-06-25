@@ -1,7 +1,5 @@
 !     #########################
       MODULE MODI_END_IO_SURF_ASC_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
       SUBROUTINE END_IO_SURF_ASC_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_END_IO_SURF_ASC_n
 !
 !     #######################################################
       SUBROUTINE END_IO_SURF_ASC_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *END_IO_SURF_ASC_n* - routine to close IO files
@@ -52,12 +48,16 @@ END MODULE MODI_END_IO_SURF_ASC_n
 !
 USE MODD_IO_SURF_ASC, ONLY : NUNIT, NFULL, CMASK
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
 CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -65,15 +65,14 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('END_IO_SURF_ASC_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_END_IO_SURF_ASC_N:END_IO_SURF_ASC_N',0,ZHOOK_HANDLE)
 NFULL = 0
 !
 NUNIT = 0
 !
 CMASK = '      '
+IF (LHOOK) CALL DR_HOOK('MODI_END_IO_SURF_ASC_N:END_IO_SURF_ASC_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('END_IO_SURF_ASC_N',1,ZHOOK_HANDLE)
 END SUBROUTINE END_IO_SURF_ASC_n

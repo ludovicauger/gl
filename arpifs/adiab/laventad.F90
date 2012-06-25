@@ -66,17 +66,16 @@ SUBROUTINE LAVENTAD(KST,KPROF,LD2TLFF1,PSGRTL,PSGRTM,PDTS2,PRCORI,&
 
 !     Author.
 !     -------
-!        C. Temperton (ECMWF)
+!      C. Temperton (ECMWF)
+!      Original : 99/10/04
 
 !     Modifications.
 !     --------------
-!        Original : 99/10/04
-!        Modified 2000-12 by A. Untch: vertical finite element scheme
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.Yessad (Jan 2004): unlagged physics for leltra=true.
-!        K. Yessad Aug 2008: rationalisation of dummy argument interfaces
-!          + loop optimisation and other cleanings.
-!        K. Yessad Nov 2009: rm case (lsettlst,lpc_nesct)=(f,f) for sl2tl
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.Yessad (Jan 2004): unlagged physics for leltra=true.
+!      K. Yessad Aug 2008: rationalisation of dummy argument interfaces
+!        + loop optimisation and other cleanings.
+!      K. Yessad Nov 2009: rm case (lsettlst,lpc_nesct)=(f,f) for sl2tl
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

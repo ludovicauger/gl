@@ -50,14 +50,12 @@ SUBROUTINE DIWRFOU(KNMAX,KDGLL,KDGLG,KDGLMX,KNUMF,KIND,&
 
 !     Author.
 !     -------
-!        K. YESSAD (CNRM/GMAP), written after DIWRGRID. 
+!      K. YESSAD (CNRM/GMAP), written after DIWRGRID. 
+!      Original : FEB 1999
 
 !     Modifications.
 !     --------------
-!        Original : FEB 1999
-!        Modified by G> Radnoti 99/11/07  ALADIN geometry
-!        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -71,7 +69,6 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGLL 

@@ -1,7 +1,5 @@
 !      ###########################
 MODULE MODI_READ_PGD_ARRANGE_COVER
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ###########################
 !
 INTERFACE
@@ -20,8 +18,6 @@ END MODULE MODI_READ_PGD_ARRANGE_COVER
 !
 !     ##########################################################################
       SUBROUTINE READ_PGD_ARRANGE_COVER(HPROGRAM,OWATER_TO_NATURE,OTOWN_TO_ROCK)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !!
 !!    PURPOSE
@@ -62,6 +58,9 @@ USE MODI_GET_LUOUT
 !
 USE MODE_POS_SURF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of dummy arguments
@@ -86,6 +85,7 @@ LOGICAL           :: GFOUND
 !
 LOGICAL           :: LWATER_TO_NATURE
 LOGICAL           :: LTOWN_TO_ROCK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 NAMELIST/NAM_PGD_ARRANGE_COVER/LWATER_TO_NATURE,LTOWN_TO_ROCK
 !
@@ -93,8 +93,7 @@ NAMELIST/NAM_PGD_ARRANGE_COVER/LWATER_TO_NATURE,LTOWN_TO_ROCK
 !
 !*       1.    defaults
 ! 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_PGD_ARRANGE_COVER',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_ARRANGE_COVER:READ_PGD_ARRANGE_COVER',0,ZHOOK_HANDLE)
 LWATER_TO_NATURE = .FALSE.
 LTOWN_TO_ROCK    = .FALSE.
 !
@@ -104,7 +103,7 @@ LTOWN_TO_ROCK    = .FALSE.
 ! 
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
-CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
+CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
 !
 !-------------------------------------------------------------------------------
 !
@@ -125,8 +124,8 @@ OTOWN_TO_ROCK    = LTOWN_TO_ROCK
 !*       5.    close namelist file
 ! 
 CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_ARRANGE_COVER:READ_PGD_ARRANGE_COVER',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_PGD_ARRANGE_COVER',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PGD_ARRANGE_COVER

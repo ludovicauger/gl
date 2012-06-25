@@ -31,19 +31,14 @@ SUBROUTINE ECSET(KTSLOTNO,KOBTOT,KOFFTOT)
 
 !     MODIFICATIONS
 !     -------------
-!        D. Vasiljevic : 91-02-10
-!        M. Hamrud     : 95-09-18 New CMA format
-!     E.Andersson 960201 : Incorporating Scat under SURFACEO
-!     R. Randriamampianina: 97-04-17 ALADIN 3DVAR
-!     E.Andersson 010207 : Fully vectorized version.
-!                          Sets defined according to SAT_data_groups
-!        S. Saarinen   : 13-Jun-2002 KSETs cannot anymore span over timeslots
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        N.Bormann     23-Dec-2004 RARAD becomes LIMB; NLIMBGRP sets for LIMB
-!        D.Tan         20-Mar-2007 Increase INGRP(7) for Aeolus
-!        S. Saarinen   : 20-Sep-2007 NSETOT distribution across the MPL-tasks
-!        S. Saarinen   : 28-Sep-2007 Sort GRPs within ITYPOB for better load balance
-
+!      E.Andersson 010207 : Fully vectorized version.
+!                           Sets defined according to SAT_data_groups
+!      S. Saarinen   : 13-Jun-2002 KSETs cannot anymore span over timeslots
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      N.Bormann     23-Dec-2004 RARAD becomes LIMB; NLIMBGRP sets for LIMB
+!      D.Tan         20-Mar-2007 Increase INGRP(7) for Aeolus
+!      S. Saarinen   : 20-Sep-2007 NSETOT distribution across the MPL-tasks
+!      S. Saarinen   : 28-Sep-2007 Sort GRPs within ITYPOB for better load balance
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -99,12 +94,6 @@ REAL(KIND=JPRB) :: ZLNSETS, ZAVGFILL, ZFILL, ZWT
 CHARACTER(LEN=25) :: CLOBSGRP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     -------------------------------------------------------------
-!*       1. INITIALIZE
-!*          ----------
-
-!*          1.1   Initialize ODB
-
 INTERFACE
 #include "getdb.h"
 #include "putdb.h"
@@ -116,7 +105,14 @@ END INTERFACE
 
 #include "openmp_obs.h"
 
+!     -------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECSET',0,ZHOOK_HANDLE)
+!     -------------------------------------------------------------
+!*       1. INITIALIZE
+!*          ----------
+
+!*          1.1   Initialize ODB
+
 CALL GSTATS(1761,0)
 CALL GETDB('ECSET', 0, IRET, INFO, 0,ZINFO,0, &
  & -1, KTSLOTNO, -1, -1, -1, -1)  
@@ -229,10 +225,12 @@ ENDDO
 !*          1.4   LELAM does not want some data to belong to sets.
 
 IF(LELAM) THEN
-  WHERE(ROBSU(1:KOBTOT,MDBTLA) == RMDI)
-    IOTP_GRP(1:KOBTOT) = RMDI
-    LLDONE(1:KOBTOT)=.TRUE.
-  ENDWHERE
+  IF (UBOUND (ROBSU, 2) >= MDBTLA) THEN
+    WHERE(ROBSU(1:KOBTOT,MDBTLA) == RMDI)
+      IOTP_GRP(1:KOBTOT) = RMDI
+      LLDONE(1:KOBTOT)=.TRUE.
+    ENDWHERE
+  ENDIF
 ENDIF
 
 !     -------------------------------------------------------------

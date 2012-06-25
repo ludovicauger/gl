@@ -47,36 +47,12 @@ SUBROUTINE LAVABO(KST,KPROF,LD2TLFF1,PB1)
 
 !     Author.
 !     -------
-!        K. YESSAD (METEO FRANCE/CNRM/GMAP) after routine
-!          CPLGDY1 coded by Maurice IMBARD.
+!      K. YESSAD (METEO FRANCE/CNRM/GMAP) after routine
+!        CPLGDY1 coded by Maurice IMBARD.
+!      Original : APRIL 1992.
 
 ! Modifications
 ! -------------
-!   Original : APRIL 1992.
-!   Modified by K. YESSAD: NOVEMBER 1992.
-!   Modified by K. YESSAD: DECEMBER 1992
-!            (non interpolating vertical scheme).
-!   Modified 93-12-14 by K. YESSAD: interpolations at medium point for
-!                                 semi-lagrangian temperature equation.
-!   Modified 93-12-21 by C. Temperton: interpolations at medium point for
-!                                 semi-lagrangian moisture equation.
-!   Modified 94-03-23 by M. Hortal: interpolations at medium point for
-!                                 semi-lagrangian momentum equations.
-!   Modified in AUGUST 1995 by K. YESSAD:
-!      - Accurate formulation for two-time level SL scheme.
-!      - Second order uncentering for two-time level SL scheme.
-!      - DO loops recoded according to F90 norms.
-!   Modified 96-05-24 by R. Bubnova & M. Janousek: non-hydrostatic
-!   Modified 96-03 by A. Untch : grid-point prognostic ozone (EC)
-!   K. YESSAD 98-05-06: new quantities PURL9 and PVRL9 if LD2TLFF1=.T..
-!   K. YESSAD (July 1998): cleaning
-!    - F90 writing (for more efficiency and readability).
-!    - removal of options requiring an anterior point.
-!   Modified 98-05-26 by E. Holm : Order of ozone changed in call
-!                                 and inside routine.
-!   Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
-!   Modified 99-08-16 by C. Temperton: removed KVINTSL (redundant) 
-!   Modified 00-02-24 by M. Szczech: ozone - LDGPO3 -> LDADVO3.
 !   Modified 01-06-22 by K. YESSAD:
 !    - relaxation of thin layer hypothesis.
 !   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
@@ -92,6 +68,7 @@ SUBROUTINE LAVABO(KST,KPROF,LD2TLFF1,PB1)
 !   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !   F. Vana   15-Oct-2009 : option NSPLTHOI
 !   K. Yessad (Nov 2009): prune lpc_old.
+!   F. Vana   15-Oct-2009 : diffusion of phys. tendencies (NSPLTHOI=1)
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -102,7 +79,7 @@ USE YOMCT0   , ONLY : LNHDYN   ,LVERCOR
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFLSA    ,NFLEN
 USE YOMDYNA  , ONLY : LRWSDLR  ,LRWSDLW  ,NVDVAR
 USE YOMDYN   , ONLY : LSLINLC1 ,LSLINLC2 ,LSLINL   ,NVLAG    ,NWLAG    , &
- & NTLAG    ,NSVDLAG  ,NSPDLAG  ,LADVFW   ,NSPLTHOI
+ & NTLAG    ,NSVDLAG  ,NSPDLAG  ,LADVFW   ,NSPLTHOI ,LSPLTHOIGFL
 USE YOMSC2   , ONLY : NFLDSLB1
 USE YOMSLPHY , ONLY : LSLPHY
 USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,MSLB1GFL9 ,&
@@ -172,6 +149,8 @@ IF (NSPLTHOI /= 0) THEN
   PB1(KST:KPROF,MSLB1VF9+NFLEVG+1)=0.0_JPRB
   PB1(KST:KPROF,MSLB1TF9)=0.0_JPRB
   PB1(KST:KPROF,MSLB1TF9+NFLEVG+1)=0.0_JPRB
+ENDIF
+IF (NSPLTHOI /= 0.OR.LSPLTHOIGFL) THEN
   DO JGFL=1,YGFL%NUMFLDS
     IF( (YGFLC(JGFL)%CSLINT /= 'LAITVSPCQM  ').AND.YGFLC(JGFL)%LADV ) THEN
       ISLB1GFL9=MSLB1GFLF9+(YGFLC(JGFL)%MP_SL1-1)*(NFLEN-NFLSA+1)

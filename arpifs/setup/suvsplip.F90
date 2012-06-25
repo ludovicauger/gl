@@ -41,7 +41,7 @@ SUBROUTINE SUVSPLIP
 !     --------------
 !        Original : 2000-06
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!        K. Yessad (Jan 2011): cleanings.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -50,16 +50,16 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT   
 USE YOMGEM   , ONLY : VETAH    ,VETAF
-USE YOMCVER  , ONLY : RVSPTRI   ,RVSPC  , &
- & RFAA     ,RFBB      ,RFCC   ,RFDD  
+USE YOMCVER  , ONLY : RVSPTRI  ,RVSPC  ,RFAA     ,RFBB      ,RFCC   ,RFDD  
 USE YOMMP    , ONLY : MYPROC
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IDIM,JR,JC,JK,JKC
 REAL(KIND=JPRB) :: ZDELTA(-3:NFLEVG+4),ZD1,ZD2,ZD3,ZD4
 REAL(KIND=JPRB) :: ZDEL, ZDEL2, ZDEL3
-REAL(KIND=JPRB) :: XA,XB,XC,XD, XX
 REAL(KIND=JPRB) :: ZAAA2,ZBBB2,ZCCC2,ZDDD2,ZAAA3,ZBBB3,ZCCC3,ZDDD3
 REAL(KIND=JPRB) :: ZDDD1,ZDDD4
 REAL(KIND=JPRB) :: ZALPHA(4,4), ZBETA(2,2), ZRHS(2), ZBMAX, ZDETB
@@ -70,9 +70,10 @@ LOGICAL :: LLPRINT
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!------------------------------------------------
-
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUVSPLIP',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 LLPRINT=.FALSE.
 
 IDIM=NFLEVG+2

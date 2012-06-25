@@ -48,6 +48,7 @@ SUBROUTINE SURDI15
 !        A.Alias       29-11-2007 RI0 modified through SUCST and 
 !                                 introduction of YOMSCEN
 !        A.Voldoire    08-2009    YOMSCEN, NAMSCEN replaced by YOERDI, NAERAD
+!        A.Alias       03-2011    RSUNDUR added
 
 !     ------------------------------------------------------------------
 
@@ -55,7 +56,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 
-USE YOERDI   , ONLY : RCCO2, RCCH4, RCN2O, RCCFC11, RCCFC12
+USE YOERDI   , ONLY : RCCO2, RCCH4, RCN2O, RCCFC11, RCCFC12, RSUNDUR
 USE YOERAD   , ONLY : NAER    , NOZOCL   , NRADFR   ,NRADPFR  ,&
  & NRADPLA  ,NOVLP   ,NRPROMA ,NSW      ,&
  & NCSRADF  ,NMODE   ,NLNGR1H ,NUV       ,LERAD1H   ,&
@@ -93,6 +94,9 @@ RSDTSN15  = 5.0_JPRB
 
 RRAE15 = 0.1277E-02_JPRB
 RMU0015 = RRAE15/SQRT(RRAE15*(RRAE15+2.0_JPRB))
+
+!* Threshold for computing sunshine duration (W/m2)
+RSUNDUR=120._JPRB
 
 RALBICE15 = 0.55_JPRB
 RALBSEA15 = 0.07_JPRB

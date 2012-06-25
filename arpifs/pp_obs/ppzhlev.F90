@@ -13,10 +13,7 @@ SUBROUTINE PPZHLEV(KPROMA,KSTART,KPROF,KFLEV,KLEVP,&
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *PPZHLEV(KPROMA,KSTART,KPROF,KFLEV,KLEVP,
-!                       PRZ,PRPRESH,PRPRESF,
-!                       KLEVB,
-!                       LDBELO,LDBELS,LDBLOW,LDBLES)
+!        *CALL* *PPZHLEV(...)*
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
@@ -55,15 +52,11 @@ SUBROUTINE PPZHLEV(KPROMA,KSTART,KPROF,KFLEV,KLEVP,&
 
 !     AUTHOR.
 !     -------
-
-!        D. VASILJEVIC *ECMWF*
+!      D. VASILJEVIC *ECMWF*
 
 !     MODIFICATIONS.
 !     --------------
-!     Erik Andersson 97-10-20 : Change to using F90 ANY-intrinsic
-!     Modified : ??-??-?? J.Latour ?? tidied up by M.Hamrud
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

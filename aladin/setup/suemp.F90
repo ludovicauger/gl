@@ -30,38 +30,32 @@ SUBROUTINE SUEMP
 
 !     Author.
 !     -------
-!        MPP Group *METEO-FRANCE*
+!      MPP Group *METEO-FRANCE*
+!      Original : 95-12-01
 
 !     Modifications.
 !     --------------
-!        Original : 95-12-01
-!        Modified by J.Boutahar 98-07-06 Phasing with CY19
-!        Modified : ??-??-?? J.Latour optimised computation of NPROCGP
-!        Modified : 98-10-06 R. El Khatib move SUPROCGP etc to SUPROCFP
-!        Modified : 98-12-04 C.Fischer Phasing with CY20
-!        Modified : 99-06-14 C. Fischer call suempvar for 3d-var
-!        C. Fischer 99-11-03 Phase with CY21T2_r5 (D. Salmond's modset)
-!        C. Fischer 00-04-11 Phase with CY22T1_r2 (M. Hamrud cleaning):
-!                            Splitting of SUMPLAT into SUMPLAT and SUMPLATF
-!                            Removal of unused options NPHASE, LBIDIR, LAPPLE
-!        G. Radnoti 01-03-09 Adjustment to transform package==>restructuring 
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-!        R. El Khatib 01-08-24 Cleaning on the loop initializing NPTRMF
-!        C. Fischer 02-03-18 Pruning of lag-type of param. - phase with CY25
-!     A. Bogatchev : 03-04-15 B-level paralelization after G.R.
-!        Modified : 02-03-08 Y.Tremolet Setup distributed spectral field type.
-!        C. Fischer:03-04-01 Update Setup spectral fields for aladin variables
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
-!        O.Spaniel     Oct-2004 phasing for AL29
-!        20-Feb-2005 J. Vivoda  GWADV scheme for PC_FULL (d3,d4)
-!        A.Bogatchev: May-2005 rm lsprt from call setup_spec
-!        A.Bogatchev: Oct-2006  Generalized IO scheme
-!        K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
-!        Y. Seity 05-04-2009 : Bf for B-level parallelisation
-!        K. Yessad (Jan 2010): remove useless variables.
-!        I. Santos, I. Martinez Mar-2010 : Elliptic truncation settings
-!        A. Bogatchev Sep - 2010 Phasing CY37
+!      G. Radnoti 01-03-09 Adjustment to transform package==>restructuring 
+!      R. El Khatib : 01-12-06 Cleaning sm variables
+!      R. El Khatib 01-08-24 Cleaning on the loop initializing NPTRMF
+!      C. Fischer 02-03-18 Pruning of lag-type of param. - phase with CY25
+!      A. Bogatchev : 03-04-15 B-level paralelization after G.R.
+!      Modified : 02-03-08 Y.Tremolet Setup distributed spectral field type.
+!      C. Fischer:03-04-01 Update Setup spectral fields for aladin variables
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
+!      O.Spaniel     Oct-2004 phasing for AL29
+!      20-Feb-2005 J. Vivoda  GWADV scheme for PC_FULL (d3,d4)
+!      A.Bogatchev: May-2005 rm lsprt from call setup_spec
+!      A.Bogatchev: Oct-2006  Generalized IO scheme
+!      K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
+!      Y. Seity 05-04-2009 : Bf for B-level parallelisation
+!      K. Yessad (Jan 2010): remove useless variables.
+!      I. Santos, I. Martinez Mar-2010 : Elliptic truncation settings
+!      A. Bogatchev Sep - 2010 Phasing CY37
+!      K. Yessad (Jan 2011): remove NPROMT.
+!      F. Vana  14-Mar-2011: NPROMA optimization (fixed and extended)
+!        O.Riviere Mars 2011- Add missing call to ini_iostream for LAM
 !     End Modifications
 !     ------------------------------------------------------------------
 
@@ -78,11 +72,11 @@ USE YOMMP    , ONLY : LSPLIT   ,MYPROC   ,LEQ_REGIONS, &
  & NSTA     ,NONL     ,NPTRFRSTLAT,NPTRLSTLAT,&
  & NPTRLAT  ,NFRSTLAT ,NLSTLAT  ,NBSETLEV ,&
  & LSPLITLAT,MYLATS   ,NVMODIST ,&
- & NSPEC2V  ,&
+ & NSPEC2V  ,NSPEC2VDDH,NSPEC2V_NH,NSPEC2V_NHX,&
  & NCPEC2V  ,NTPEC2V  ,NSPEC2VF ,NBSETSP  ,NFRSTLOFF,&
  & MYFRSTACTLAT,MYLSTACTLAT,NPTRFLOFF,NUMXP ,&
  & NGLOBALINDEX  
-!$ USE OML_MOD   , ONLY : OML_MAX_THREADS
+USE OML_MOD   , ONLY : OML_MAX_THREADS
 USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
 USE YOMDIM   , ONLY :       NDGLG    ,&
  & NDGLL    ,NDGSAG   ,NDGSAL   ,NDGENG   ,&
@@ -93,7 +87,6 @@ USE YOMDIM   , ONLY :       NDGLG    ,&
  & NDGUNL   ,NDGUXL   ,NDGUXG   ,NCPEC    ,NCPEC2   ,&
  & NTPEC2   ,NUMP     ,NUMCP    ,NUMTP    ,NGPBLKS  ,&
  & NMSMAX   ,NDLON    ,LOPTPROMA
-USE YOMDIMT  , ONLY : NPROMT
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NESM0    ,NCPL2M
 USE YEMDIM   , ONLY : NISNAX
@@ -102,13 +95,17 @@ USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NHTYP    ,NGPTOT   ,&
  & NGPTOTG  ,NGPTOTMX ,RMUCEN   ,RLOCEN   ,&
  & RSTRET   ,RNLGINC  ,REFLRHC  ,REFLCAPE, REFLKUO  ,&
  & NGPTOTL  
-USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NPRINTLEV,LELAM    ,&
+USE YOMCT0   , ONLY : LNHDYN   ,NCONF    ,NPROC    ,NPRINTLEV, &
  & NPRGPNS  ,NPRGPEW  ,NPRTRW  ,NPRTRNS  ,NPRTRV   ,LOUTPUT  ,LALLOPR  ,&
- & LWRTCFOU  ,N_REGIONS_NS ,N_REGIONS_EW ,N_REGIONS
+ & LWRTCFOU  ,LELAM    ,N_REGIONS_NS ,N_REGIONS_EW ,N_REGIONS
+USE YOMDYNA  , ONLY : LNHX
+USE YOMLDDH  , ONLY : LRSIDDH  ,LRHDDDH
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,NVMODJB  ,NVMODJBPP
 USE YOMINI   , ONLY : NEINI
 USE YOMGRB   , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP
 USE SPECTRAL_FIELDS_MOD
+USE IOSTREAM_MIX, ONLY: INI_IOSTREAM
+USE YOMPLDSW , ONLY : LOPT_SCALAR
 
 !     ------------------------------------------------------------------
 
@@ -120,9 +117,10 @@ INTEGER(KIND=JPIM) :: I, IAVE, IBSET, IENDL, IGL, III, IIMX, IITER, &
  & INM, INSEF, INVMODMX, INVMODMXPP, &
  & IPRUSED, &
  & IRESTF, &
+ & IPLAT1, IPLAT2, &
  & ISPEC2REM, ISTAL, JA, JB, JBSET, JGL, &
  & JJ, JL, JLEV, JLT, JMLOC, JNMODE, &
- & IGPBLKSMX, IMX, IPR, IPROMABEG, IPROMAEND  
+ & IGPBLKSMX, IMX, IPR, IPROMABEG, IPROMAEND, IPROMAREF
 
 INTEGER(KIND=JPIM) :: IGLOBAL(NDLON,NDGLG)
 
@@ -376,6 +374,11 @@ DO JLEV=1,NFLEVL
   MYLEVS(JLEV) = NPTRLL(MYSETV)+JLEV-1
 ENDDO
 
+! Directly taken from sump.F90: may not work properly...
+CALL INI_IOSTREAM(KBSETSP=NBSETSP,KBSETLEV=NBSETLEV,KFLEVG=NFLEVG,KSMAX=NSMAX,KDGLG=NDGLG,&
+ & KLOENG=NLOENG(1:NDGLG))
+
+
 !  Define distribution of vertical normal modes
 
 !  Temporary allocation of over-dimensioned array for the
@@ -425,6 +428,21 @@ NSPEC2V=NPTRSV(MYSETV+1)-NPTRSV(MYSETV)
 NCPEC2V=NSPEC2V
 NTPEC2V=NSPEC2V
 NSPEC2VF=NPTRSVF(MYSETV+1)-NPTRSVF(MYSETV)
+IF (LRHDDDH.OR.LRSIDDH) THEN
+  NSPEC2VDDH=MAX(NSPEC2V,NSPEC2VF)
+ELSE
+  NSPEC2VDDH=0
+ENDIF
+IF (LNHDYN) THEN
+  NSPEC2V_NH=MAX(NSPEC2V,NSPEC2VF)
+ELSE
+  NSPEC2V_NH=0
+ENDIF
+IF (LNHX) THEN
+  NSPEC2V_NHX=MAX(NSPEC2V,NSPEC2VF)
+ELSE
+  NSPEC2V_NHX=0
+ENDIF
 
 !  Adjust NPROMA to optimise for memory usage and vector length
 !  Only do this if LOPTPROMA is true
@@ -433,44 +451,83 @@ IF (LOPTPROMA) THEN
   IF (NGPTOTMX < NPROMA) THEN
     NPROMA=NGPTOTMX
   ELSE
-!   Allow nproma to drift upwards by up to 5 percent if this results
-!   in a reduction of the number of grid point blocks
-    IPROMABEG=NPROMA+1
-    IPROMAEND=IPROMABEG+NPROMA*5/100
-    IGPBLKSMX=(NGPTOTMX-1)/NPROMA+1
-    NPROMA=(NGPTOTMX-1)/IGPBLKSMX+1
-    DO JJ=IPROMABEG,IPROMAEND
-      IMX=(NGPTOTMX-1)/JJ+1
-      IPR=(NGPTOTMX-1)/IMX+1
-      IF (IMX < IGPBLKSMX) THEN
-        IGPBLKSMX=IMX
-        NPROMA=IPR
+    ! Platform dependent parameters (defining lower: 100-IPLAT1 % and
+    !  upper: 100+IPLAT2 % bounds for NPROMA optimization)
+    IF (LOPT_SCALAR) THEN
+      IPLAT1=0
+      IPLAT2=5
+    ELSE
+      IPLAT1=10
+      IPLAT2=15
+    ENDIF
+    ! vector platforms require some minimal NPROMA to effectively feed
+    !  registers (for SX9 this is 1800).
+    IF (.NOT. LOPT_SCALAR) THEN
+      IF (NPROMA < 1800) THEN
+         NPROMA=1800
+         IPLAT1=0
+      ELSE
+        IPLAT1=MIN((NPROMA-1800)/NPROMA,IPLAT1)
       ENDIF
-    ENDDO
+    ENDIF
+
+    ! now do some optimization within the given limits
+    ITHRMAX=OML_MAX_THREADS()
+    IF( ITHRMAX == 1 )THEN
+      ! Allow NPROMA to drift upwards if this results
+      ! in a reduction of the number of grid point blocks
+      IPROMABEG=NPROMA+1
+      IPROMAEND=IPROMABEG+NPROMA*IPLAT2/100
+      IGPBLKSMX=(NGPTOTMX-1)/NPROMA+1
+      NPROMA=(NGPTOTMX-1)/IGPBLKSMX+1
+      DO JJ=IPROMABEG,IPROMAEND
+        IMX=(NGPTOTMX-1)/JJ+1
+        IPR=(NGPTOTMX-1)/IMX+1
+        IF (IMX < IGPBLKSMX) THEN
+          IGPBLKSMX=IMX
+          NPROMA=IPR
+        ENDIF
+      ENDDO
+    ELSE
+      !   Optimise NPROMA to better balance the OMP threads
+      IPROMABEG=MAX(1,NPROMA*(100-IPLAT1)/100)
+      IPROMAEND=NPROMA*(100+IPLAT2)/100
+      IPROMAREF=NPROMA
+      NPROMA=(NGPTOT-1)/ITHRMAX+1
+      I=1
+      DO WHILE( NPROMA > IPROMAEND )
+        I=I+1
+        NPROMA=(NGPTOT-1)/(ITHRMAX*I)+1
+      ENDDO
+      !In case, there's no space for optimization within the given
+      !  interval, keep the original value.
+      IF (NPROMA < IPROMABEG) NPROMA=IPROMAREF
+    ENDIF
+    IPROMABEG=NPROMA
+
+    ! Finally some platform dependent optimizations:
+    IF (LOPT_SCALAR) THEN
+      !  Force NPROMA to be odd
+      IF( MOD(NPROMA,2) == 0 ) NPROMA=NPROMA+1
+    ELSE
+      ! Vector platforms require more constraints:
+      !  Make sure NPROMA is odd, NPROMA+1 is not multiple of 4 and
+      !  NPROMA= N * NBANKS + odd_offset
+      DO WHILE ( (NPROMA >= IPROMABEG) .AND. (NPROMA <= IPROMAEND) .AND. &
+       & ((MOD(NPROMA,2) == 0).OR.(MOD(NPROMA+1,4) == 0).OR. &
+       &  (MOD(MOD(NPROMA,256),2) == 0) ) ) 
+         NPROMA=NPROMA+1
+      ENDDO
+    ENDIF
+
+    ! At the end of optimization re-check the basic things...
+    IF (NGPTOTMX < NPROMA) NPROMA=NGPTOTMX
   ENDIF
-!    Optimise NPROMA for maximum number of threads
-  ITHRMAX=1
-!$ ITHRMAX=OML_MAX_THREADS()
-  IF( ITHRMAX > 2 )THEN
-    NPROMA=(NGPTOT-1)/ITHRMAX+1
-    I=1
-    DO WHILE( NPROMA > 40 )
-      I=I+1
-      NPROMA=(NGPTOT-1)/(ITHRMAX*I)+1
-    ENDDO
-  ENDIF
-  !   Force nproma to be odd
-  IF( MOD(NPROMA,2) == 0 )THEN
-    NPROMA=NPROMA+1
-  ENDIF
+
   IF (LOUTPUT) WRITE(NULOUT,'("SUEMP: NPROMA OPTIMISED =",I6)') NPROMA
   IF( NPROMM > 0)THEN
     NPROMM=NPROMA
     IF (LOUTPUT) WRITE(NULOUT,'("SUEMP: NPROMM OPTIMISED =",I6)') NPROMM
-  ENDIF
-  IF( NPROMT > 0)THEN
-    NPROMT=NPROMA
-    IF (LOUTPUT) WRITE(NULOUT,'("SUEMP: NPROMT OPTIMISED =",I6)') NPROMT
   ENDIF
   IF( NPROMNH > 1)THEN
     NPROMNH=NPROMA
@@ -586,6 +643,9 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(NULOUT,'(5(1X,I6))')NSPEC, NSPEC2, NSPEC2MX, NSPEC2V,NSPEC2VF
   WRITE(NULOUT,'('' NTPEC2, NTPEC2V, NCPEC, NCPEC2, NCPEC2V'')')
   WRITE(NULOUT,'(5(1X,I6))')NTPEC2, NTPEC2V, NCPEC,NCPEC2, NCPEC2V
+  WRITE(NULOUT,*) ' NSPEC2VDDH = ',NSPEC2VDDH
+  WRITE(NULOUT,*) ' NSPEC2V_NH = ',NSPEC2V_NH
+  WRITE(NULOUT,*) ' NSPEC2V_NHX = ',NSPEC2V_NHX
   WRITE(NULOUT,'('' NDGLL,NDGSAL,NDGENL '')')
   WRITE(NULOUT,'(1X,3I4)') NDGLL, NDGSAL, NDGENL
   WRITE(NULOUT,'('' NDGLG,NDGSAG,NDGENG '')')

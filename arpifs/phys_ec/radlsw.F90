@@ -9,7 +9,8 @@ SUBROUTINE RADLSW &
  & PEMIT, PFCT  , PFLT , PFCS , PFLS,&
  & PFRSOD,PSUDU , PUVDF, PPARF, PPARCF, PTINCF,&
  & PSFSWDIR, PSFSWDIF,PFSDNN,PFSDNV,&  
- & LDDUST,PPIZA_DST,PCGA_DST,PTAUREL_DST)
+ & LDDUST,PPIZA_DST,PCGA_DST,PTAUREL_DST,&
+ & PAERINDS)
 
 !**** *RADLSW* - INTERFACE TO ECMWF LW AND SW RADIATION SCHEMES
 
@@ -23,6 +24,8 @@ SUBROUTINE RADLSW &
 !        EXPLICIT ARGUMENTS :
 !        --------------------
 ! PAER   : (KLON,6,KLEV)     ; OPTICAL THICKNESS OF THE AEROSOLS
+! PAERINDS  : (KLON,KLEV)     ; OPTICAL THICKNESS OF THE SULFATE AEROSOL
+!                            ; used for indirect effect computation only
 ! PALBD  : (KLON,NSW)        ; SURF. SW ALBEDO FOR DIFFUSE RADIATION
 ! PALBP  : (KLON,NSW)        ; SURF. SW ALBEDO FOR PARALLEL RADIATION
 ! PAPH   : (KLON,KLEV+1)     ; HALF LEVEL PRESSURE
@@ -79,30 +82,26 @@ SUBROUTINE RADLSW &
 
 !     AUTHORS.
 !     --------
-!        J.-J. MORCRETTE         *ECMWF*
+!      J.-J. MORCRETTE         *ECMWF*
+!      ORIGINAL : 88-02-04
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 88-02-04
-!        J.-J. MORCRETTE 94-11-15 DIRECT/DIFFUSE SURFACE ALBEDO
-!        08/96: J.-J. Morcrette/Ph. Dandin: tests of eff. radius param.
-!        9909 : JJMorcrette effect.radius + inhomogeneity factors
-!        JJMorcrette 990128 : sunshine duration
-!        JJMorcrette : 990831 RRTM-140gp
-!        JJMorcrette : 010112 Sun-Rikus ice particle Diameter
-!        JJMorcrette : 010301 cleaning liq/ice cloud optical properties
-!        JJMorcrette : 011005 CCN --> Re liquid water clouds
-!        JJMorcrette : 011108 Safety checks
-!        JJMorcrette : 011108 Safety checks
-!        DJSalmond   : 020211 Check before R-To-R
-!        JJMorcrette : 020901 PAR & UV
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        JJMorcrette : 050402 New sets of optical properties (NB: inactive)
-!        Y.Seity       04-11-18 : add 4 arguments for AROME externalized surface
-!        Y.Seity       05-10-10 : add 3 optional arg. for dust SW properties
-!        JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation 
-!        M.Janiskova : 22-Nov-2006 Modified call for LW
-!        JJMorcrette 20080424 3D input fields for CO2, CH4, N2O, CFC11, 12, 22 and CCL4 (not here)
+!      JJMorcrette : 010112 Sun-Rikus ice particle Diameter
+!      JJMorcrette : 010301 cleaning liq/ice cloud optical properties
+!      JJMorcrette : 011005 CCN --> Re liquid water clouds
+!      JJMorcrette : 011108 Safety checks
+!      JJMorcrette : 011108 Safety checks
+!      DJSalmond   : 020211 Check before R-To-R
+!      JJMorcrette : 020901 PAR & UV
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      JJMorcrette : 050402 New sets of optical properties (NB: inactive)
+!      Y.Seity       04-11-18 : add 4 arguments for AROME externalized surface
+!      Y.Seity       05-10-10 : add 3 optional arg. for dust SW properties
+!      JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation 
+!      M.Janiskova : 22-Nov-2006 Modified call for LW
+!      JJMorcrette 20080424 3D input fields for CO2, CH4, N2O, CFC11, 12, 22 and CCL4 (not here)
+!        A.Voldoire  2011-02  sulfate indirect effect computation 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -112,7 +111,7 @@ USE YOMCST   , ONLY : RG       ,RD       ,RTT      ,RPI
 USE YOERAD   , ONLY : NSW      ,LRRTM    ,LCCNL    ,LCCNO, LDIFFC, &
  & NRADIP , NRADLP , NICEOPT, NLIQOPT, NINHOM ,NLAYINH ,&
  & RCCNLND, RCCNSEA, RLWINHF, RSWINHF, RRe2De ,&  
- & LEDBUG  
+ & LEDBUG , LNEWAER 
 USE YOELW    , ONLY : NSIL     ,NTRA     ,NUA      ,TSTAND   ,XP
 USE YOESW    , ONLY : RYFWCA   ,RYFWCB   ,RYFWCC   ,RYFWCD   ,&
  & RYFWCE   ,RYFWCF   ,REBCUA   ,REBCUB   ,REBCUC   ,&
@@ -146,6 +145,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KMODE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KAER 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRII0 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,6,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAERINDS(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD(KLON,NSW) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP(KLON,NSW) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) 
@@ -187,18 +187,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSFSWDIR(KLON,NSW)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSFSWDIF(KLON,NSW) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFSDNN(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFSDNV(KLON) 
-!     -----------------------------------------------------------------
 
-!*       0.1   ARGUMENTS.
-!              ----------
-!     ==== COMPUTED IN RADLSW ===
 !     -----------------------------------------------------------------
-
-!*       0.2   LOCAL ARRAYS.
-!              -------------
-!     -----------------------------------------------------------------
-
-!-- ARRAYS FOR LOCAL VARIABLES -----------------------------------------
 
 INTEGER(KIND=JPIM) :: IBAS(KLON)     , ITOP(KLON)
 
@@ -262,6 +252,10 @@ INTEGER(KIND=JPIM) :: IUAER, ITOPC, ILEV(KLON), ILEVR
 
 REAL(KIND=JPRB) :: ZBICFU_INIT
 INTEGER(KIND=JPIM) :: ICE_WATER_CLOUD_TOT_EMIS
+REAL(KIND=JPRB) :: ZDZHT(KLON,KLEV), ZMAER(KLON,KLEV)
+REAL(KIND=JPRB) :: ZCCDNC(KLON,KLEV), ZCDNC(KLON,KLEV), ZRAVRG(KLON,KLEV)
+REAL(KIND=JPRB) :: ZTAUTAER, ZALPHAER, ZCOEFRFH
+
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -473,7 +467,57 @@ DO JK = 1 , KLEV
       ELSE
         ZRADLP(JL)=4.0_JPRB
       ENDIF
-    ENDIF  
+! Parametrisation pour l'effet indirect des aerosols sulfates      
+    ELSEIF(NRADLP == 3) THEN
+      IF (.NOT. LNEWAER) THEN
+       CALL ABOR1('RADLSW: CASE NOT CODED NRADLP=3/LNEWAER=.T.')
+      ELSE
+! --- EFFECTIVE RADIUS FOR WATER AND ICE PARTICLES
+
+        ZTAUTAER=PAERINDS(JL,IKL)
+
+!+    for indirect effect of aerosols, HRM, Nov.24, 1998.
+
+        ZALPHAER=5.0_JPRB
+        ZCOEFRFH=1.7_JPRB
+        ZDZHT(JL,IKL)=RD*PT(JL,IKL)*PDP(JL,IKL)/(PAP(JL,IKL)*RG)
+        ZMAER(JL,IKL)=1.0E6_JPRB*ZTAUTAER/(ZALPHAER*ZCOEFRFH*ZDZHT(JL,IKL))
+!
+! .. This is to avoid a problem when taking the log as CDNC is
+! computed. Has no influence on CDNC even if ZMAER<1e-10, as 
+! CDNC is taken to be MAX(CDNC,20) afterwards.
+!
+        ZMAER(JL,IKL)=MAX(ZMAER(JL,IKL),1.0E-10_JPRB)
+!
+! .. Modification of Boucher(1994)'s formula giving the number of 
+! condensation nuclei. The coefficients were obtained from a calibration
+! on POLDER measurements (J. Quaas, personal communication).
+!
+        ZCCDNC(JL,IKL)=10.0_JPRB**(1.7_JPRB+0.2_JPRB*LOG10(ZMAER(JL,IKL)))
+!
+! .. Threshold on the number of droplets (O. Boucher, J. Quaas, personal
+! communication)
+!
+        ZCCDNC(JL,IKL)=MAX(ZCCDNC(JL,IKL),20.0_JPRB)
+        ZCDNC(JL,IKL)=4.0_JPRB*3.14159_JPRB*ZCCDNC(JL,IKL)*1.0E6_JPRB
+        ZRAVRG(JL,IKL)=3.0_JPRB*ZFLWP(JL)/ZDZHT(JL,IKL)/ZCDNC(JL,IKL)
+!
+! .. Calibrate parameterization due to the low modeled liquid water
+! content in the model (O. Boucher, personal communication)
+!    We also impose that the maximum radius of aerosol droplets 
+! is 45 micrometers, a reminder of previous versions, where the 
+! radii of these droplets used to be:
+!    10 + 0.035*(1000.-P), P=pressure in hPa.
+!
+        ZRADLP(JL)=1.1_JPRB*ZRAVRG(JL,IKL)**(1.0_JPRB/3.0_JPRB)*1.0E4_JPRB
+! Keep min as in previous case
+! Keep max as in previous case
+        ZRADLP(JL)=MAX(ZRADLP(JL),4.0_JPRB)
+        ZRADLP(JL)=MIN(ZRADLP(JL),16.0_JPRB)
+
+      ENDIF
+    ENDIF
+
 
 ! ===========================================================
 ! ___________________________________________________________

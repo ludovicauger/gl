@@ -23,13 +23,6 @@ SUBROUTINE CUMASTRNAD &
 !**** *CUMASTRNAD*  MASTER ROUTINE FOR CUMULUS MASSFLUX-SCHEME
 !                   (Adjoint)
 
-!     J.F. MAHFOUF   E.C.M.W.F      06/12/96
-
-!     Adapted from
-
-!     M.TIEDTKE      E.C.M.W.F.     1986/1987/1989
-!     D.GREGORY      E.C.M.W.F.     1996
-
 !     PURPOSE
 !     -------
 
@@ -207,15 +200,16 @@ SUBROUTINE CUMASTRNAD &
 
 !          PAPER ON MASSFLUX SCHEME (TIEDTKE,1989)
 
-!          MODIFICATIONS
-!          -------------
-!             92-09-21 : Update to Cy44      J.-J. MORCRETTE
-!             99-06-14 : Optimisation        D.SALMOND
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        P. Lopez      27-Feb-2006 Added default downdraft initializations
-!             06-02-11 : Enable implicit TQ     P. BECHTOLD
-!                        add Tracers 
-!             07-10-09 : Added KE dissipation  P. BECHTOLD
+!     AUTHOR.
+!     -------
+!      J.F. MAHFOUF   E.C.M.W.F      06/12/96
+
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P. Lopez      27-Feb-2006 Added default downdraft initializations
+!      06-02-11 : Enable implicit TQ; add tracers     P. BECHTOLD
+!      07-10-09 : Added KE dissipation  P. BECHTOLD
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

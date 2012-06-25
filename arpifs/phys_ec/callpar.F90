@@ -91,6 +91,42 @@ SUBROUTINE CALLPAR (CDCONF,&
 !     --------
 !     - CALL THE SUBROUTINES OF THE E.C.M.W.F. PHYSICS PACKAGE.
 
+!     ******************************************************************
+!     ****** IDIOSYNCRASIES *** IDIOSYNCRASIES *** IDIOSYNCRASIES ******
+!     ******************************************************************
+!     ***  HEALTH WARNING:                                           ***
+!     ***  ===============                                           ***
+!     ***  NOTE THAT WITHIN THE E.C.M.W.F. PHYSICS HALF-LEVELS       ***
+!     ***  ARE INDEXED FROM 1 TO NFLEVG+1 WHILE THEY ARE BETWEEN     ***
+!     ***  0 AND NFLEVG IN THE REST OF THE MODEL. THE CHANGE IS TAKEN***
+!     ***  CARE OF IN THE CALL TO THE VARIOUS SUBROUTINES OF THE     ***
+!     ***  PHYSICS PACKAGE                                           ***
+!     ***                                                            ***
+!     ***    THIS IS SUPPOSED TO BE A "TEMPORARY" FEATURE TO BE      ***
+!     ***    STRAIGHTENED OUT IN THE "NEAR" FUTURE                   ***
+!     ******************************************************************
+!     ******************************************************************
+!     ***  NOTE THAT WITHIN THE E.C.M.W.F. PHYSICS TENDENCIES FROM A ***
+!     ***  GIVEN ROUTINE ARE ADDED BEFORE ENTERING THE NEXT ONE.     ***
+!     ***                                                            ***
+!     ***  NOTE THAT THIS CONFIGURATION WITH SEQUENTIAL INCREMENT OF ***
+!     ***  VARIABLES CREATES (AMONG OTHER THINGS) AN INCOMPATIBILITY ***
+!     ***  WITH THE NDPSFI=1 OPTION POSSIBLE WITH METEO-FRANCE PHYSICS**
+!     ******************************************************************
+!     ******************************************************************
+!     ***  NOTE THAT WITHIN THE E.C.M.W.F. PHYSICS PACKAGE, SNOW     ***
+!     ***  AND MOISTURE CONTENT ARE IN METERS OF WATER, THUS THE     ***
+!     ***  CONVERSION FACTOR (1.E-3) FOR THE FIRST LAYER             ***
+!     ******************************************************************
+!     ******************************************************************
+!     ***  MOREOVER, WATER IN DEEPER LAYERS HAS TO BE NORMALIZED TO  ***
+!     ***  THE FIRST LAYER DEPTH                                     ***
+!     ***  THIS IS EQUIVALENT TO A CHANGE OF UNITS FROM INTEGRATED   ***
+!     ***  WATER UNITS (KG/M**2, USED EVERYWEHRE ELSE IN THE CODE)   ***
+!     ***  TO VOLUMETRIC WATER UNITS (M/0.07M, USED IN THE PHYSICS)  ***
+!     ******************************************************************
+!     ******************************************************************
+
 !**   Interface.
 !     ----------
 !        *CALL* *CALLPAR*
@@ -431,132 +467,81 @@ SUBROUTINE CALLPAR (CDCONF,&
 
 !     Method. See documentation.
 !     -------
-!     Modifications.
+
+!     AUTHOR.
+!     -------
+!      ORIGINAL 93-10-04 M.HAMRUD/P.VITERBO (FROM APLPAR)
+
+!     MODIFICATIONS.
 !     --------------
-!     ORIGINAL 93-10-04 M.HAMRUD/P.VITERBO (FROM APLPAR)
-!     Modified 95-06-29 J-J Morcrette 2time-levels for radiation
-!     Modified 96-04 A. Untch: call of ozone chemistry
-!     Modified 96-09 D.Gregory : to use same convection routines
-!           regardless of whether diagnostic or prognostic cloud scheme
-!           is used
-!     Modified 97-06-13 J. Bidlot : use of the Charnock parameter and
-!                                   definition of surface wind for the
-!                                   wave model. 
-!     Modified 97-11 R Buizza-L Isaksen-M Miller for stochastic physics
-!     Modified 98-04 C Jakob for methane oxidation
-!     Modified 98-05-26 E. Holm: Order of ozone and outputfields in call
-!                                changed for consistency.
-!     Modified 99-04-02 N. Wedi: sl-physics
-!     Modified 99-10-22 E. Holm: Changed call to o3chem for heterogeneous 
-!                                chemistry.
-!     Modified 99-05-25 JJMorcrette Solar duration, Aerosol optical prop
-!     Modified 9909 JJMorcrette clear-sky radiative fluxes
-!     Modified 99-03-26 ACM Beljaars P Viterbo: Tiling of the land-surface
-!     Modified 2000-05-17 P Viterbo: Upgrade of surface DDH
-!     Modified 01-11-27 S. ABDALLA: Filling wind arrays for wave coupling
-!                       moved to Sub. CPGLAG ..&.. PZIDLWV (Zi/L) added.
-!     Modified 2001-10-10 JJMorcrette CCNs
-!     Modified 15-10-01 D.Salmond FULLIMP mods
-!     Modified 15-05-02 D.Dent    Code for extra fields
-!     Modified 20-11-02 M. Janiskova: Call for new linearized cloud sch.
-!     Modified 02-09-30 JJMorcrette PAR, UV, CAPE
-!     Modified 03-03-03 M.Ko"hler advection-diffusion PBL
-!     Modified 03-12-15 P. Lopez: separate call to simplified convection 
-!                                 scheme (CUCALLN2).
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hortal      01-Dec-2003 Intruduce extra-fields coming from the dynamics
-!        Y.Tremolet    02-Mar-2004 Check for un-initialised arrays
-!        A. Untch  03-2004  EXTRA GFL fields in physics
-!        P.Bechtold    11-02-2004 Use simple predictor as SL Physics
-!                        and additional first-guess call of cloud scheme,
-!                        allow for tracer transport by convection
-!        P. Viterbo  24-05-2004  Change surface units
-!        M. Ko"hler   3-12-2004  Moist advection-diffusion PBL
-!        P. Lopez    28-02-2005  Call VDFMAINS instead of VDFMAIN if LPHYLIN=.T.
-!        A. Untch    11-03-2005  Aerosols as named GFL fields
-!        K. Yessad and D. Salmond (Feb 2006)  Adapt to LPC_FULL
-!        J. Flemming 11--4-2005  Aerosol replaced with GRG GEMS
-!        JJ.Morcrette 2006-02-17 Prognostic aerosols (preliminary v2)
-!        P. Bechtold 11-12-2005  Assure positive humidity and reorganize Tracers
-!        T.Stockdale / A. Beljaars 31-03-2005  Ocean current b.c.'s
-!        M.Janiskova 21-12-2005  Modified conditions for using cloud tendencies
-!        D.Salmond   22-Nov-2005 Mods for coarser/finer physics
-!        JJMorcrette 20060525    MODIS albedo
-!        N. Wedi       06-05-01 phys-dyn coupling
-!        M. Ko"hler  6-6-2006 Single Column Model option (LSCMEC) 
-!        J. Berner   15-Aug-2006 Compute dissipation fields for stochastic physics 
-!        JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation
-!        S. Serrar   7-9-2006 few tracers added for diagnostics
-!        JJMorcrette 20060625 MODIS albedo
-!        JJMorcrette 20060925 DU, BC, OM, SO2, SOA climatological fields
-!        JJMorcrette 20061002 DDH for aerosol physics
-!        G. Balsamo  20070115 Soil type
-!        S.Serrar    20070322 physics tendencies for ERA40 are no long 
-!                      post-processable as extra-fields but as proper GFL fields
-!        S.Serrar    17-07-2007 methane introduced
-!        A. Tompkins 20070523 Delete conv-cloud iteration on first timestep
-!        M. Drusch   21-05-2007  Local arrays for the SEKF / surface analysis
-!        A. Geer     25-04-2008  Rainy 4D-Var for multiple sensors
-!        S. Serrar   02-05-2008  test on LERA40 removed
-!        N. Wedi     08-01-2008  add idealized planet simulations
-!        A. Beljaars 27-02-2009  PZIDLWV deleted
-!        P. Bechtold 04-10-2008  add call to non-orographic GWD parametrisation
-!        M. Leutbecher 09-10-2008  clipping of humidity at initial time (LECLIP*T0)
-!        G. Balsamo  08-10-2008  add water holding capacity in the snow-pack 
-!        A. Geer     01-Oct-2008 rainy 4D-Var now works with physics off; tidied 
-!        P. Lopez     26-06-2009  Added diagnostic 100m wind components
-!        M.Janiskova 12-Mar-2009 not calling SURFTSTP if LPHYLIN=.T.
-!        M.Leutbecher 27-02-2009 revised stochastic physics (LSPSDT)
-!        P. Lopez     22-10-2008  Ducting diagnostics
-!        GMozdzynski/JJMorcrette 20090128 bugfix dynamical extra fields
-!        JJMorcrette 20090217 PP of prognostic aerosol diagnsotics and UV processor output fields
-!        Y. Takaya   01-Feb-2009 ocean mixed layer model
-!        P. de Rosnay 13-02-2009 preliminary passive version of offline Jacobians in surface analysis SEKF
-!        JJMorcrette 20091201 Total and clear-sky direct SW radiation flux at surface 
-!        P. de Rosnay 15-12-2009 Offline Jacobians in surface analysis SEKF
-!        J. Munoz Sabater Oct.09 Introduced SMOS data
-!        P. Bechtold 07-Oct-2009 enable convective scavenging of tracers
-!                                call to diagnostics of diurnal cycle
-!        H. Hersbach  04-Dec-2009 10-m neutral wind and friction velocity
-!        S. Boussetta/G.Balsamo  05-2009 Add variable LAI fields
-!        P.Bechtold/JJMorcrette 11-02-2010 PP of CBASE, 0DEGL and VISIH
-!        R. Forbes    07-Apr-2010 cloud / precip fraction for all-sky
+!      Modified 01-11-27 S. ABDALLA: Filling wind arrays for wave coupling
+!                        moved to Sub. CPGLAG ..&.. PZIDLWV (Zi/L) added.
+!      Modified 2001-10-10 JJMorcrette CCNs
+!      Modified 15-10-01 D.Salmond FULLIMP mods
+!      Modified 15-05-02 D.Dent    Code for extra fields
+!      Modified 20-11-02 M. Janiskova: Call for new linearized cloud sch.
+!      Modified 02-09-30 JJMorcrette PAR, UV, CAPE
+!      Modified 03-03-03 M.Ko"hler advection-diffusion PBL
+!      Modified 03-12-15 P. Lopez: separate call to simplified convection scheme (CUCALLN2).
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hortal      01-Dec-2003 Intruduce extra-fields coming from the dynamics
+!      Y.Tremolet    02-Mar-2004 Check for un-initialised arrays
+!      A. Untch  03-2004  EXTRA GFL fields in physics
+!      P.Bechtold    11-02-2004 Use simple predictor as SL Physics
+!                      and additional first-guess call of cloud scheme,
+!                      allow for tracer transport by convection
+!      P. Viterbo  24-05-2004  Change surface units
+!      M. Ko"hler   3-12-2004  Moist advection-diffusion PBL
+!      P. Lopez    28-02-2005  Call VDFMAINS instead of VDFMAIN if LPHYLIN=.T.
+!      A. Untch    11-03-2005  Aerosols as named GFL fields
+!      K. Yessad and D. Salmond (Feb 2006)  Adapt to LPC_FULL
+!      J. Flemming 11--4-2005  Aerosol replaced with GRG GEMS
+!      JJ.Morcrette 2006-02-17 Prognostic aerosols (preliminary v2)
+!      P. Bechtold 11-12-2005  Assure positive humidity and reorganize Tracers
+!      T.Stockdale / A. Beljaars 31-03-2005  Ocean current b.c.'s
+!      M.Janiskova 21-12-2005  Modified conditions for using cloud tendencies
+!      D.Salmond   22-Nov-2005 Mods for coarser/finer physics
+!      JJMorcrette 20060525    MODIS albedo
+!      N. Wedi       06-05-01 phys-dyn coupling
+!      M. Ko"hler  6-6-2006 Single Column Model option (LSCMEC) 
+!      J. Berner   15-Aug-2006 Compute dissipation fields for stochastic physics 
+!      JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation
+!      S. Serrar   7-9-2006 few tracers added for diagnostics
+!      JJMorcrette 20060625 MODIS albedo
+!      JJMorcrette 20060925 DU, BC, OM, SO2, SOA climatological fields
+!      JJMorcrette 20061002 DDH for aerosol physics
+!      G. Balsamo  20070115 Soil type
+!      S.Serrar    20070322 physics tendencies for ERA40 are no long 
+!                    post-processable as extra-fields but as proper GFL fields
+!      S.Serrar    17-07-2007 methane introduced
+!      A. Tompkins 20070523 Delete conv-cloud iteration on first timestep
+!      M. Drusch   21-05-2007  Local arrays for the SEKF / surface analysis
+!      A. Geer     25-04-2008  Rainy 4D-Var for multiple sensors
+!      S. Serrar   02-05-2008  test on LERA40 removed
+!      N. Wedi     08-01-2008  add idealized planet simulations
+!      A. Beljaars 27-02-2009  PZIDLWV deleted
+!      P. Bechtold 04-10-2008  add call to non-orographic GWD parametrisation
+!      M. Leutbecher 09-10-2008  clipping of humidity at initial time (LECLIP*T0)
+!      G. Balsamo  08-10-2008  add water holding capacity in the snow-pack 
+!      A. Geer     01-Oct-2008 rainy 4D-Var now works with physics off; tidied 
+!      P. Lopez     26-06-2009  Added diagnostic 100m wind components
+!      M.Janiskova 12-Mar-2009 not calling SURFTSTP if LPHYLIN=.T.
+!      M.Leutbecher 27-02-2009 revised stochastic physics (LSPSDT)
+!      P. Lopez     22-10-2008  Ducting diagnostics
+!      GMozdzynski/JJMorcrette 20090128 bugfix dynamical extra fields
+!      JJMorcrette 20090217 PP of prognostic aerosol diagnsotics and UV processor output fields
+!      Y. Takaya   01-Feb-2009 ocean mixed layer model
+!      P. de Rosnay 13-02-2009 preliminary passive version of offline Jacobians in surface analysis SEKF
+!      JJMorcrette 20091201 Total and clear-sky direct SW radiation flux at surface 
+!      P. de Rosnay 15-12-2009 Offline Jacobians in surface analysis SEKF
+!      J. Munoz Sabater Oct.09 Introduced SMOS data
+!      P. Bechtold 07-Oct-2009 enable convective scavenging of tracers
+!                              call to diagnostics of diurnal cycle
+!      H. Hersbach  04-Dec-2009 10-m neutral wind and friction velocity
+!      S. Boussetta/G.Balsamo  05-2009 Add variable LAI fields
+!      P.Bechtold/JJMorcrette 11-02-2010 PP of CBASE, 0DEGL and VISIH
+!      R. Forbes    07-Apr-2010 cloud / precip fraction for all-sky
 !-----------------------------------------------------------------------
-!     ******************************************************************
-!     ****** IDIOSYNCRASIES *** IDIOSYNCRASIES *** IDIOSYNCRASIES ******
-!     ******************************************************************
-!     ***  HEALTH WARNING:                                           ***
-!     ***  ===============                                           ***
-!     ***  NOTE THAT WITHIN THE E.C.M.W.F. PHYSICS HALF-LEVELS       ***
-!     ***  ARE INDEXED FROM 1 TO NFLEVG+1 WHILE THEY ARE BETWEEN     ***
-!     ***  0 AND NFLEVG IN THE REST OF THE MODEL. THE CHANGE IS TAKEN***
-!     ***  CARE OF IN THE CALL TO THE VARIOUS SUBROUTINES OF THE     ***
-!     ***  PHYSICS PACKAGE                                           ***
-!     ***                                                            ***
-!     ***    THIS IS SUPPOSED TO BE A "TEMPORARY" FEATURE TO BE      ***
-!     ***    STRAIGHTENED OUT IN THE "NEAR" FUTURE                   ***
-!     ******************************************************************
-!     ******************************************************************
-!     ***  NOTE THAT WITHIN THE E.C.M.W.F. PHYSICS TENDENCIES FROM A ***
-!     ***  GIVEN ROUTINE ARE ADDED BEFORE ENTERING THE NEXT ONE.     ***
-!     ***                                                            ***
-!     ***  NOTE THAT THIS CONFIGURATION WITH SEQUENTIAL INCREMENT OF ***
-!     ***  VARIABLES CREATES (AMONG OTHER THINGS) AN INCOMPATIBILITY ***
-!     ***  WITH THE NDPSFI=1 OPTION POSSIBLE WITH METEO-FRANCE PHYSICS**
-!     ******************************************************************
-!     ******************************************************************
-!     ***  NOTE THAT WITHIN THE E.C.M.W.F. PHYSICS PACKAGE, SNOW     ***
-!     ***  AND MOISTURE CONTENT ARE IN METERS OF WATER, THUS THE     ***
-!     ***  CONVERSION FACTOR (1.E-3) FOR THE FIRST LAYER             ***
-!     ******************************************************************
-!     ******************************************************************
-!     ***  MOREOVER, WATER IN DEEPER LAYERS HAS TO BE NORMALIZED TO  ***
-!     ***  THE FIRST LAYER DEPTH                                     ***
-!     ***  THIS IS EQUIVALENT TO A CHANGE OF UNITS FROM INTEGRATED   ***
-!     ***  WATER UNITS (KG/M**2, USED EVERYWEHRE ELSE IN THE CODE)   ***
-!     ***  TO VOLUMETRIC WATER UNITS (M/0.07M, USED IN THE PHYSICS)  ***
-!     ******************************************************************
-!     ******************************************************************
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -594,7 +579,6 @@ USE YOM_YGFL , ONLY : YGFL, YO3, YL, YI, YA, YR, YS, LFIRE, LCO2SFC, &
  & NERA40 , YERA40, YLRCH4, LGRGSFC, YNOGW, YAEROUT, YUVP
 USE YOMDPHY  , ONLY : NVEXTR,NVEXTRDYN
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,RSTATI, RDEASO
-USE YOMLUN   , ONLY : NULOUT
 USE YOPHNC   , ONLY : LENCLD2
 USE YOMNCL   , ONLY : LNCLIN
 USE YOECUMF  , ONLY : NJKT3, NJKT4
@@ -614,7 +598,6 @@ USE YOMSEKF  , ONLY : N_SEKF_PT, N_SEKF_CV,N_SEKF_OUPT, NSLAY,&
 
 USE YOMSPSDT ,  ONLY : YGPSDT, LSPSDT
 USE TYPE_GEMS_PROFILES, ONLY : NGEMS
-
 
 !     ------------------------------------------------------------------
 
@@ -910,11 +893,7 @@ TYPE (MWAVE_RAD_TYPE), INTENT (INOUT) :: YD_MWAVE_RAD (KLON, N_SATSENS)
 !     Common arrays for SMOS L1C radiances assimilation
 TYPE (SMOS_TB_TYPE), INTENT (INOUT) :: YD_SMOS_TB (KLON)
 
-!*
 !     ------------------------------------------------------------------
-
-!            0.2  LOCAL ARRAYS FOR ECMWF PHYSICS PACKAGE
-!                 --------------------------------------
 
 REAL(KIND=JPRB) :: ZTENA(KLON,KLEV), ZTENI(KLON,KLEV),  ZTENL(KLON,KLEV)
 REAL(KIND=JPRB) :: ZCLV(KLON,KLEV,NCLV),ZTENCLV(KLON,KLEV,NCLV) 

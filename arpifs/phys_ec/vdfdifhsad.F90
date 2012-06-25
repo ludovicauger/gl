@@ -23,27 +23,6 @@ SUBROUTINE VDFDIFHSAD (KIDIA, KFDIA, KLON, KLEV, KTOP,KTILES,&
 !**   *VDFDIFHSAD* - DOES THE IMPLICIT CALCULATION FOR DIFFUSION OF S. L.
 !                    (Adjoint)
 
-!     J.F. MAHFOUF          E.C.M.W.F.    12/02/96
-
-!     Modified AD code by
-
-!     M. Janiskova                     10/06/99 (AD for tile boundary
-!                                                cond. modifications)
-!     M. Janiskova                     13/10/03 (AD of new tile coupling)
-!! -------------
-
-!     MODIFIED BY
-
-!     P.VITERBO          E.C.M.W.F.    29/11/96 (INTRODUCTION OF VDFTSK)
-!     A.C.M.BELJAARS     E.C.M.W.F.    20/11/98 (TILE BOUNDARY COND.)
-
-!     adapted from
-
-!     DERIVED FROM VDIFF (CY34) BY
-!     A.C.M. BELJAARS       E.C.M.W.F.    10-11-89
-
-!     OBUKHOV-L UPDATE      ACMB          26/03/90.
-
 !     PURPOSE
 !     -------
 
@@ -121,6 +100,13 @@ SUBROUTINE VDFDIFHSAD (KIDIA, KFDIA, KLON, KLEV, KTOP,KTILES,&
 !     *LU*-DECOMPOSITION AND BACK SUBSTITUTION IN ONE DOWNWARD SCAN
 !     AND ONE UPWARD SCAN.
 
+!     AUTHOR.
+!     -------
+!      J.F. MAHFOUF          E.C.M.W.F.    12/02/96
+
+!     MODIFICATIONS.
+!     --------------
+!      M. Janiskova                     13/10/03 (AD of new tile coupling)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

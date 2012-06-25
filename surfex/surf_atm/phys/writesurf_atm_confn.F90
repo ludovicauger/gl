@@ -1,7 +1,5 @@
 !     #############################
       MODULE MODI_WRITESURF_ATM_CONF_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE WRITESURF_ATM_CONF_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_WRITESURF_ATM_CONF_n
 !
 !     #########################################
       SUBROUTINE WRITESURF_ATM_CONF_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *MNHWRITE_SURF_ATM_CONF* - routine to write the configuration for the surface
@@ -57,6 +53,9 @@ USE MODN_WRITE_SURF_ATM
 !
 USE MODI_GET_DEFAULT_NAM_n
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -69,17 +68,15 @@ CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM ! program calling ISBA
 !              -------------------------------
 !
 INTEGER :: ILUDES
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITESURF_ATM_CONF_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_ATM_CONF_N:WRITESURF_ATM_CONF_N',0,ZHOOK_HANDLE)
 CALL GET_DEFAULT_NAM_n(HPROGRAM,'WRITE',ILUDES)
 !
-IF (ILUDES==0)  THEN 
-  IF (LHOOK) CALL DR_HOOK('WRITESURF_ATM_CONF_N',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (ILUDES==0 .AND. LHOOK) CALL DR_HOOK('MODI_WRITESURF_ATM_CONF_N:WRITESURF_ATM_CONF_N',1,ZHOOK_HANDLE)
+IF (ILUDES==0) RETURN
 !
 !-------------------------------------------------------------------------------
 !
@@ -93,9 +90,10 @@ WRITE(UNIT=ILUDES,NML=NAM_CH_SURFn)
 WRITE(UNIT=ILUDES,NML=NAM_CHS_ORILAM)
 WRITE(UNIT=ILUDES,NML=NAM_SURF_ATM)
 WRITE(UNIT=ILUDES,NML=NAM_WRITE_SURF_ATM)
+WRITE(UNIT=ILUDES,NML=NAM_WRITE_SURF_ATM)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_ATM_CONF_N:WRITESURF_ATM_CONF_N',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITESURF_ATM_CONF_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_ATM_CONF_n

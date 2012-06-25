@@ -29,32 +29,17 @@ SUBROUTINE SUEBIG(PGM,PGNORX,PGNORY,PGELAM,PGELAT)
 
 !      MODIFICATION :
 !      ------------
-!          R. BUBNOVA           13.10.1992: correction of geographical
-!                                           position biperiodicisation,
-!                                           change of dimensioning.
-!          R. BUBNOVA           02.02.1995: cleaning and some corrections
-!          Modified  95-06-01 :  F90-LD
-!          Modified  96-02-01 : A. Horanyi, reordering of spectral arrays
-!          Modified  97-06-20 : P. Le Moigne cleaning + lmessp
-!          Modified : 98-07-22 P. Le Moigne (use NDSUR1 for extra longitudes)
-!          Modified : 98-11-30 L. Gerard (REFLKUO, REFLCAPE, TEQK, TEQC)
-!          Modified : 98-12-10 P. Le Moigne (setup and checkinf of NTRUN)
-!          Modified : 99-07-05 R. Bubnova, correction of NTRUN setup     
-!          Modified : 99-12-01 G. Radnoti: treatment of DM-local spectral arays==> DM local overtruncation
-!          Modified : 00-01-05 C. Fischer: corrections for RCORI computation + cleaning
-!          Modified : 00-02-04 D. Giard: corrections for 923 and 926 (GM)
-!          Modified : 00-04-19 J. Vivoda fix for 2d plane model 
-!          Modified : 01-03-14 M. Szczech: Phasing ->AL15 (no more lmessp)
-!          Modified 01-06-06 by K. YESSAD:
+!       Modified : 01-03-14 M. Szczech: Phasing ->AL15 (no more lmessp)
+!       Modified 01-06-06 by K. YESSAD:
 !          - relaxation of thin layer hypothesis: new geometric array RCORIC
-!        R. El Khatib : 01-08-07 Pruning options
-!          Modified : 01-05-25 J. Masek: corrected Coriolis for acad. case
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-!          Modified 01-06-06 by K. YESSAD:
+!       R. El Khatib : 01-08-07 Pruning options
+!       Modified : 01-05-25 J. Masek: corrected Coriolis for acad. case
+!       R. El Khatib : 01-12-06 Cleaning sm variables
+!       Modified 01-06-06 by K. YESSAD:
 !          - relaxation of thin layer hypothesis: new geometric array RCORIC
-!          Modified : 02-04-11 A. Bogatchev: Remove reading of namelist NAMDYN
-!          Modified : 05-03-01 F. Bouyssel (REFLRHC, TEQH)
-!        A. Stanesic   18-Apr-2008 Externalise biperiodicisation
+!       Modified : 02-04-11 A. Bogatchev: Remove reading of namelist NAMDYN
+!       Modified : 05-03-01 F. Bouyssel (REFLRHC, TEQH)
+!       A. Stanesic   18-Apr-2008 Externalise biperiodicisation
 !      ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

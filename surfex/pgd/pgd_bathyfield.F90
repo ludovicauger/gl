@@ -1,11 +1,9 @@
 !     #####################
       MODULE MODI_PGD_BATHYFIELD
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################
 INTERFACE
       SUBROUTINE PGD_BATHYFIELD(HPROGRAM,HFIELD,HAREA,HFILE,HFILETYPE,&
-                                HNCVARNAME,PUNIF,PFIELD)
+                                 HNCVARNAME,PUNIF,PFIELD) 
       
 !
 CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM  ! Type of program
@@ -30,9 +28,7 @@ END MODULE MODI_PGD_BATHYFIELD
 !
 !     ##############################################################
       SUBROUTINE PGD_BATHYFIELD(HPROGRAM,HFIELD,HAREA,HFILE,HFILETYPE,&
-                                HNCVARNAME,PUNIF,PFIELD)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                 HNCVARNAME,PUNIF,PFIELD) 
 !     ##############################################################
 !
 !!**** *PGD_FIELD* monitor for averaging and interpolations of ISBA physiographic fields
@@ -79,6 +75,9 @@ USE MODI_CLOSE_NAMELIST
 USE MODI_TREAT_BATHYFIELD
 USE MODI_INTERPOL_FIELD
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -107,13 +106,13 @@ INTEGER :: ILUOUT    ! output listing logical unit
 !
 CHARACTER(LEN=20) :: YFIELD
 INTEGER :: JLOOP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !*    1.      Initializations
 !             ---------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PGD_BATHYFIELD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PGD_BATHYFIELD:PGD_BATHYFIELD',0,ZHOOK_HANDLE)
 PFIELD(:) = XUNDEF
 !-------------------------------------------------------------------------------
 !
@@ -144,7 +143,7 @@ IF (LEN_TRIM(HFILE)/=0) THEN
   YFIELD = HFIELD(1:MIN(LEN(HFIELD),20))
 !
   CALL TREAT_BATHYFIELD(HPROGRAM,'SURF  ',HFILETYPE,'A_MESH',HFILE, HNCVARNAME,&
-                   YFIELD,PFIELD,HAREA                           )
+                    YFIELD,PFIELD,HAREA                           ) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -221,8 +220,8 @@ SELECT CASE (HAREA)
     WHERE (XWATER (:)==0.) PFIELD(:) = XUNDEF
 
 END SELECT
+IF (LHOOK) CALL DR_HOOK('MODI_PGD_BATHYFIELD:PGD_BATHYFIELD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PGD_BATHYFIELD',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_BATHYFIELD

@@ -10,7 +10,7 @@ SUBROUTINE UPDCLI(KGP)
 !**   INTERFACE.
 !     ----------
 
-!     CALL UPDCLI(KGP)
+!     CALL UPDCLI(...)
 
 !     KGP - NUMBER OF CLIMATOLOGICAL FIELDS (VARSF+VCLIP+VCLIV+VCLIS
 !                                                       +VCLIA+VCLIG)
@@ -36,57 +36,20 @@ SUBROUTINE UPDCLI(KGP)
 
 !     AUTHORS.
 !     --------
-
-!         M. DEQUE  JAN 91 .
+!      M. DEQUE  JAN 91 .
 
 !     MODIFICATIONS.
 !     --------------
-
-!        modified by M. Deque 91-07-01 (takes relaxation values
-!                and makes sure relaxation temperature=TMERGL on sea-ice only)
-
-!        Modified 91-10-01 by M. Deque (initialization of the *COMMON* *VARSF*)
-!        Modified by Michel Deque 91-12-09 : update to cycle 8 libraries
-
-!        Modified 92-02-18 by M. Deque (fields for ozone parameterization)
-!        Modified 92-05-01 by H. Giordanni  W.Maurel  P. Le Moigne (soil and
-!                vegetation)
-!        Modified 92-02-15 by M. Deque (tests with *CHIEN* and reads other Clim
-!                values)
-!        Modified 92-10-15 by M. Deque (coupling with ocean)
-!        Modified 92-12-31 by M. Deque (I/O Scheme)
-!        Modified 94-02-08 by M. Deque (Gibbs correction of coupling SST)
-!        Modified 94-09-05 by M. Deque (Aerosols and Z0 therm.)
-!        Modified 94-09-16 by M. Deque (coupling with sea-ice)
-!        Modified 94-10-16 by M. Deque (4-layer temperature)
-!        Modified 94-12-23 by M. Deque (Z0 and reservoir on sea and sea-ice)
-!        Modified 95-01-13 by H. Douville (snow parameterization)
-!        Modified 95-04-26 by M. Deque (fluxes from sea-ice model)
-!        Modified 95-11-27 by M. Deque (2 calls to aplpar)
-!        Modified 96-06-01 by Th. Lagarde (IVEG=12.1 over sea-ice)
-!        Modified 96-06-06 by P. Marquet (Semi-Lag. extension in 2.10 and 4.2)
-!        Modified 96-07-29 by JPh. Piedelievre (Message passing)
-!        Modified 97-04-10 by M. Deque (sea-ice cleanings)            
-!        Modified 97-05-10 by M. Deque (frozen FMR)            
-!        Modified 98-02-03 by M. Deque (variable number of ozone fields)
-!        Modified 98-07-?? by JPh. Piedelievre (Message passing ++)
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of LRPOLE in YOMCT0 and 'CALL CHIEN'.
-!         - removal of LLPOLE and code under LRPOLE, LLPOLE.
-!         - check that ZREALG does not contain any polar value and that
-!           non polar values are stored in elements 1 to NGPTOTG.
-!    R. El Khatib : 99-12-28 remove a wrong comment
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        A.Alias       05-Jan-2006 GMGEC/EAC modif.
-!           P. Marquet : remove lines under LMCC03 ;
-!                        desactivate lines under LOZONE
-!           M. Deque - allows NVCLIS=1 with LOZONE=.F.
-!           M. Deque - sulfate aerosols added
-!        M.Hamrud      01-Jul-2006 Revised surface fields
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!     K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
-!          R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      A.Alias       05-Jan-2006 GMGEC/EAC modif.
+!      P. Marquet (2006): remove lines under LMCC03; desactivate lines under LOZONE
+!      M. Deque (2006) allows NVCLIS=1 with LOZONE=.F.
+!      M. Deque (2006) sulfate aerosols added
+!      M.Hamrud      01-Jul-2006 Revised surface fields
+!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!      R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

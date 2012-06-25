@@ -7,7 +7,7 @@ SUBROUTINE SUVWRK(KULOUT)
 !           Initialize path names
 !**   Interface.
 !     ----------
-!        *CALL* *SUVWRK(KULOUT) (from SU0YOMA)
+!        *CALL* *SUVWRK(...) (from SU0YOMA)
 
 !        Explicit arguments :
 !        --------------------
@@ -30,15 +30,11 @@ SUBROUTINE SUVWRK(KULOUT)
 
 !     Author.
 !     -------
-!        Jean-Noel Thepaut *ECMWF*
+!      Jean-Noel Thepaut *ECMWF*  92-07-13
 
 !     Modifications.
 !     --------------
-!        Original : 92-07-13
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!        Modified by F. Rabier    : 98-01-06 change default value for NPCKFTR
-!        Modified by C. Temperton : 00-07-10 NTRSLTYPE, NPCKSLTRAJ
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

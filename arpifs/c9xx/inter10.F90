@@ -12,9 +12,8 @@ SUBROUTINE INTER10 (KLAT,KLON,KLAT0,KLON0,KNCH,KPP,KNPT,&
 !**   INTERFACE.
 !     ----------
 
-!     CALL INTER10 (KLAT,KLON,KLAT0,KLON0,KNCH,KPP,KNPT
-!    $,KNCO,KNJQ,KNIQ,KNIP,KLEN,PZI,PZS,PZ0,PSLAC,PSLOC,PCLOC
-!    $,PSEA0,PSEA1,PSEA2,PSEA3,PSPCM)
+!     CALL INTER10(...)
+
 !        KLAT  = number of latitudes of the final grid
 !        KLON  = number of longitudes of the final grid
 !        KLAT0 = number of latitudes of the initial grid
@@ -61,13 +60,11 @@ SUBROUTINE INTER10 (KLAT,KLON,KLAT0,KLON0,KNCH,KPP,KNPT,&
 
 !     AUTHORS.
 !     --------
-
-!          M. DEQUE  19 JUL 95.
+!      M. DEQUE  19 JUL 95.
 
 !     MODIFICATION
 !     ------------
-!     E. Bazile  98-03-03: Some more tests and corrections in the
-!                          alternate research !!!
+! ---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

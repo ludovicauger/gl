@@ -69,31 +69,18 @@ SUBROUTINE INCLI2
 
 !     AUTHORS
 !     -------
-
-!     D. Giard 97-03-13  from INCLIA and INCLIC
+!      D. Giard 97-03-13  from INCLIA and INCLIC
 
 !     MODIFICATIONS
 !     -------------
-!      D. Giard 97-04-29 : sea-ice defined in INCLI3 now (monthly fields)
-!               97-05-26 : old-fashioned fields
-!               97-12-01 : maximum soil depth
-!     E. Bazile 98-03-03 : Use the final land sea mask in INTER10
-!     P. Le Moigne 98-06-09 : optimization under LIEEE switch
-!     Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
-!      - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN' (assumed to be F).
-!      - The climatology read is still assumed to have poles.
-!      - Call to POLADD and write poles on FA files is still made.
-!     D. Giard 98-08-24 : suppression of pole points (no pole written on file).
-!     D. Giard 99-12-21 more surface types allowed
-!     D. Giard 00-09-26 adjusting urbanisation to vegetation (if LSOLV=.T.)
-!     D. Giard 00-10-20 new name for bare-ground albedo (both names kept)
-!     D. Giard 01-11-14 use of global variables for DM
-!                       more allocatable arrays to save memory
-! R. El Khatib 03-08-18 Roughness lengths not packed
-!     M.Hamrud 01-10-03 CY28 Cleaning
-!     D. Giard 04-09-15 cosmetic changes after automatic ones 
-!     K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!      D. Giard 01-11-14 use of global variables for DM
+!                        more allocatable arrays to save memory
+!      R. El Khatib 03-08-18 Roughness lengths not packed
+!      M.Hamrud 01-10-03 CY28 Cleaning
+!      D. Giard 04-09-15 cosmetic changes after automatic ones 
+!      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 

@@ -1,27 +1,18 @@
 !     #############################
       MODULE MODI_DEFAULT_ISBA
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE DEFAULT_ISBA(PTSTEP,POUT_TSTEP,                      &
-                              HROUGH,HPHOTO,HRUNOFF,HALBEDO,HSCOND,   &
-                              HC1DRY, HSOILFRZ, HDIFSFCOND, HSNOWRES, &
-                              HRESPSL, HCPSURF, PCGMAX, HKSAT,        &
-                              HTOPREG, HRAIN, HHORT, OFLOOD, OTRIP,   &
-                              OGLACIER, OCANOPY_DRAG                  )
+                               HROUGH,HRUNOFF,HALBEDO,HSCOND,          &
+                               HC1DRY, HSOILFRZ, HDIFSFCOND, HSNOWRES, &
+                               HCPSURF, PCGMAX, HKSAT,                 &
+                               HTOPREG, HRAIN, HHORT, OFLOOD, OTRIP,   &
+                               OGLACIER, OCANOPY_DRAG                  ) 
 !
 !
 REAL,              INTENT(OUT) :: PTSTEP     ! time-step for run
 REAL,              INTENT(OUT) :: POUT_TSTEP ! time-step for writing
 CHARACTER(LEN=4),  INTENT(OUT) :: HROUGH   ! type of roughness length
-CHARACTER(LEN=3),  INTENT(OUT) :: HPHOTO   ! type of photosynthesis
-!                                          ! 'NON'
-!                                          ! 'AGS'
-!                                          ! 'LAI'
-!                                          ! 'AST'
-!                                          ! 'LST'
-!                                          ! 'NIT'
 CHARACTER(LEN=4),  INTENT(OUT) :: HALBEDO  ! albedo type
 !                                          ! 'DRY ' 
 !                                          ! 'EVOL' 
@@ -56,10 +47,6 @@ CHARACTER(LEN=3),  INTENT(OUT) :: HSNOWRES ! Turbulent exchanges over snow
 !       	                           ! 'RIL' = Maximum Richardson number limit
 !                                          !         for stable conditions ISBA-SNOW3L
 !                                          !         turbulent exchange option
-CHARACTER(LEN=3), INTENT(OUT) :: HRESPSL   ! SOIL RESPIRATION
-!                                          ! 'DEF' = Default: Norman (1992)
-!                                          ! 'PRM' = New Parameterization
-!                                          ! (Rivalland, PhD thesis, 2003)
 CHARACTER(LEN=3), INTENT(OUT) :: HCPSURF   ! SPECIFIC HEAT
 !                                          ! 'DRY' = dry Cp
 !                                          ! 'HUM' = Cp fct of qs
@@ -106,13 +93,11 @@ END MODULE MODI_DEFAULT_ISBA
 !
 !     ########################################################################
       SUBROUTINE DEFAULT_ISBA(PTSTEP,POUT_TSTEP,                      &
-                              HROUGH,HPHOTO,HRUNOFF,HALBEDO,HSCOND,   &
-                              HC1DRY, HSOILFRZ, HDIFSFCOND, HSNOWRES, &
-                              HRESPSL, HCPSURF, PCGMAX, HKSAT,        &
-                              HTOPREG, HRAIN, HHORT, OFLOOD, OTRIP,   &
-                              OGLACIER, OCANOPY_DRAG                  )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                               HROUGH,HRUNOFF,HALBEDO,HSCOND,         &
+                               HC1DRY, HSOILFRZ, HDIFSFCOND, HSNOWRES, &
+                               HCPSURF, PCGMAX, HKSAT,                 &
+                               HTOPREG, HRAIN, HHORT, OFLOOD, OTRIP,   &
+                               OGLACIER, OCANOPY_DRAG                  ) 
 !     ########################################################################
 !
 !!****  *DEFAULT_ISBA* - routine to set default values for the configuration for ISBA
@@ -148,6 +133,9 @@ END MODULE MODI_DEFAULT_ISBA
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -157,13 +145,6 @@ IMPLICIT NONE
 REAL,              INTENT(OUT) :: PTSTEP     ! time-step for run
 REAL,              INTENT(OUT) :: POUT_TSTEP ! time-step for writing
 CHARACTER(LEN=4),  INTENT(OUT) :: HROUGH   ! type of roughness length
-CHARACTER(LEN=3),  INTENT(OUT) :: HPHOTO   ! type of photosynthesis
-!                                          ! 'NON'
-!                                          ! 'AGS'
-!                                          ! 'LAI'
-!                                          ! 'AST'
-!                                          ! 'LST'
-!                                          ! 'NIT'
 CHARACTER(LEN=4),  INTENT(OUT) :: HALBEDO  ! albedo type
 !                                          ! 'DRY ' 
 !                                          ! 'EVOL' 
@@ -198,10 +179,6 @@ CHARACTER(LEN=3), INTENT(OUT) :: HSNOWRES  ! Turbulent exchanges over snow
 !       	                           ! 'RIL' = Maximum Richardson number limit
 !                                          !         for stable conditions ISBA-SNOW3L
 !                                          !         turbulent exchange option
-CHARACTER(LEN=3), INTENT(OUT) :: HRESPSL   ! SOIL RESPIRATION
-!                                          ! 'DEF' = Default: Norman (1992)
-!                                          ! 'PRM' = New Parameterization
-!                                          ! (Rivalland, PhD thesis, 2003)
 CHARACTER(LEN=3), INTENT(OUT) :: HCPSURF   ! SPECIFIC HEAT
 !                                          ! 'DRY' = dry Cp
 !                                          ! 'HUM' = Cp fct of qs
@@ -240,22 +217,20 @@ LOGICAL, INTENT(OUT)          :: OGLACIER  ! True = Over permanent snow and ice,
 !                                                   Hsnow>=3.3m and allow 0.8<SNOALB<0.85
                                            ! False = No specific treatment
 LOGICAL, INTENT(OUT)          :: OCANOPY_DRAG ! T: drag activated in SBL scheme within the canopy
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DEFAULT_ISBA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_ISBA:DEFAULT_ISBA',0,ZHOOK_HANDLE)
 PTSTEP     = XUNDEF
 POUT_TSTEP = XUNDEF
 !
 HROUGH  = "UNDE"  ! undefined. Needs further information on canopy scheme use to set default
-HPHOTO  = "NON"
 HSCOND  = "PL98"
 HALBEDO = "DRY "
-HRESPSL = "DEF"
 !
 HC1DRY     = 'DEF '
 HSOILFRZ   = 'DEF'
@@ -277,8 +252,8 @@ PCGMAX   = 2.0E-5
 OGLACIER = .FALSE.
 !
 OCANOPY_DRAG = .FALSE.
+IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_ISBA:DEFAULT_ISBA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DEFAULT_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_ISBA

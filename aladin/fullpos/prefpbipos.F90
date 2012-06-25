@@ -10,7 +10,7 @@ SUBROUTINE PREFPBIPOS(KBLOC,CDCONF,PBUF,KLEN,KSTABUF)
 
 !**   INTERFACE.
 !     ----------
-!       *CALL* *PREFPBIPOS(KBLOC,CDCONF,PBUF,KLEN,KSTABUF)*
+!       *CALL* *PREFPBIPOS(...)*
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
@@ -39,16 +39,14 @@ SUBROUTINE PREFPBIPOS(KBLOC,CDCONF,PBUF,KLEN,KSTABUF)
 
 !     AUTHOR.
 !     -------
-!        G. Radnoti
+!      G. Radnoti
+!      980909 ORIGINAL
 
 !     MODIFICATIONS.
 !     --------------
-!        980909 ORIGINAL
-!        R. El Khatib : 99-02-18 interface
-!        R. Randriamampianina 00-11-02 remove two arguments KIO.. and LDIO..
-!        R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

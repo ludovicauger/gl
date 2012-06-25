@@ -30,30 +30,16 @@ SUBROUTINE SULAP
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        P. Marquet : 91-02-15 : NACRN,NACN0,NAXRN,NAXN0,
-!                                RCAPIN,RCAPDI,RXAPIN,RXAPDI
-!        D. Giard   : 93-03-19 : NATN0,RTAPIN,RTAPDI,NLTN added
-!                                RXAPIN,RXAPDI suppressed
-!                                Legendre transf. with NTMAX
-!        L. Isaksen : 93-06-07 : REPSNM now a 1D triangle
-!        K. YESSAD (MARCH 1995): Add new index array NSE0.
-!        L. Isaksen : 95-06-06 : Reordering of spectral arrays
-!        D. Giard   : 95-08-30 : corrections, suppression of NAXRN,
-!                                NAXN0, NATN0, NACRN, NACN0, NSCREL
-!        L. Isaksen : 96-02-20 : NASM0G,NSPINDXG,NVAINDX added
-!        L. Isaksen : 96-05-05 : Change definitions of NVALUE, NxVALUE
-!        Modified SEPT 1996 by K. YESSAD:
-!          - Spectral transforms for transmission coefficients.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
-!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
-!        0. Spaniel 15-Nov-2007: cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
+!      K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!      0. Spaniel 15-Nov-2007: cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

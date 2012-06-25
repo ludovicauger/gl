@@ -42,22 +42,13 @@ USE YOMLUN   , ONLY : NULOUT
 
 !     Author.
 !     -------
-!        K. YESSAD (OCTOBER 1993)
+!      K. YESSAD (OCTOBER 1993)
 
 !     Modifications.
 !     --------------
-!   M. Tolstykh 31-08-94  Variable decentering option for semi-Lag. scheme
-!   K. YESSAD (MARCH 1995):
-!          - Optimisation in case of variable decentering.
-!          - Remove of IMSL routines.
-!          - As precaution put 0 in Helmholtz operators before computations
-!            in order to replace uninitialised parts of them by zeros.
-!   L. Isaksen 05-05-96  NFLEV --> NFLEVG
-!   Modified OCT 1996 by K. YESSAD: removal of variable uncentering.
-!   C. Temperton 97-02-24: modified first timestep when XIDT>0
-!   M.Hamrud      01-Oct-2003 CY28 Cleaning
-!   K. Yessad 15-May-2006: memory optimisations for stretched geometry
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

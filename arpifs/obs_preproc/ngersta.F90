@@ -12,7 +12,7 @@ SUBROUTINE NGERSTA(KOBHDR,KCOUNT,KRSTA)
 !**   INTERFACE
 !     ---------
 
-!     ***CALL NGERSTA(KOBHDR,KCOUNT,KRSTA)
+!     ***CALL NGERSTA(...)
 !     WHERE KOBHDR  = OBS HEADER REP. STATUS WORD
 !           KCOUNT  = NUMBER OF DIFFERENT STATUSES
 !           KRSTA   = REPORT STATUS ARRAY
@@ -29,7 +29,6 @@ SUBROUTINE NGERSTA(KOBHDR,KCOUNT,KRSTA)
 
 !**   MODIFICATIONS
 !     -------------
-!        H. Jarvinen 12 Dec 1996 : A modified subroutine call
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

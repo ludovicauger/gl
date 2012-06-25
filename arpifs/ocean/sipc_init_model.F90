@@ -9,7 +9,7 @@ SUBROUTINE SIPC_INIT_MODEL(KMODEL,KINFO)
 
 !**   Interface:
 !     ---------
-!       *CALL*  *SIPC_Init_Model(1, kinfo)*
+!       *CALL*  *SIPC_Init_Model(...)*
 
 !     Input:
 !     -----
@@ -29,14 +29,13 @@ SUBROUTINE SIPC_INIT_MODEL(KMODEL,KINFO)
 !     Reference:
 !     ---------
 
-!     History:
+!     Author:
 !     -------
-!       Programmer     Date      Description
-!       ----------     ----      -----------  
-!       S. Valcke      97/08/12  created
-!       S. Valcke      98/06/02  adapted to F90 for arpege
+!      S. Valcke      97/08/12
 
-! %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+!     Modifications:
+!     --------------
+! --------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -47,13 +46,14 @@ USE YOM_OAS     ! Module with communication technique,
                 ! experiment and model names
 USE YOMLUN   , ONLY : NULOUT
 
-!* ---------------------------- Argument declarations -------------------
+! --------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMODEL
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KINFO 
-!* ---------------------------- Local declarations ----------------------
+
+! --------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: ic, icumul, imrc
 CHARACTER(len=7) :: clmodnamr, clmodnamw

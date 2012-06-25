@@ -3,19 +3,6 @@
 #endif
 SUBROUTINE SUDYNA(KULOUT)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0 , ONLY : LRUBC    ,LSLAG    ,LNHDYN   ,LTWOTL   ,LRPLANE
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMCVER  , ONLY : LVERTFE
-USE YOMLUN , ONLY : NULNAM
-USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
- & LSLHD    ,LSLHD_W  ,LSLHD_T  ,LSLHD_SPD,LSLHD_SVD,LSLHD_OLD,&
- & LSLHD_STATIC       ,SLHDKMIN ,SLHDKMAX ,SLHDEPSH ,SLHDEPSV ,&
- & ND4SYS   ,LNHX     ,LNHXDER  ,LNH_PDVD ,LNH_GEOGW,LGWOPT1  ,&
- & LRWSDLW  ,LRWSDLR  ,LRWSDLR2 ,LRWSDLG  ,NGWADVSI, LSLDIA
-
 !**** *SUDYNA*   - Initialize constants and control for the dynamics: part A
 
 !     Purpose.
@@ -70,8 +57,7 @@ USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
 !   Modified 03-08-20 by F. Vana: option LSLHD
 !   Modified August 2003: option LRDBBC.
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   05-Jun-2003 J. Masek   NH cleaning (NPDVAR, NVDVAR, LFULLIMP, LVSLWBC,
-!                          LPC_NOTR)
+!   05-Jun-2003 J. Masek   NH cleaning (NPDVAR, NVDVAR, LFULLIMP, LVSLWBC, LPC_NOTR)
 !   15-Feb-2005 F. Vana : Split of the global LSLHD key.
 !   20-Feb-2005 J. Vivoda  3TL Eul PC scheme, GWADV scheme for PC_FULL
 !   14-Feb-2005 K. Yessad  Update the aborts.
@@ -80,7 +66,23 @@ USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
 !   30-Jun-2008 J. Masek   New SLHD interpolators.
 !   K. Yessad (Nov 2009): prune lpc_old.
 !   K. Yessad (Dec 2009): LRWSDLW,LRWSDLR,LRWSDLG=T,T,T in NH model for LGWADV=F.
+!   F. Vana  22-Feb-2011: option L3DTURB
 ! End Modifications
+!------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0 , ONLY : LRUBC    ,LSLAG    ,LNHDYN   ,LTWOTL   ,LRPLANE
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMCVER  , ONLY : LVERTFE
+USE YOMLUN , ONLY : NULNAM
+USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
+ & LSLHD    ,LSLHD_W  ,LSLHD_T  ,LSLHD_SPD,LSLHD_SVD,LSLHD_OLD,&
+ & LSLHD_STATIC       ,SLHDKMIN ,SLHDKMAX ,SLHDEPSH ,SLHDEPSV ,&
+ & ND4SYS   ,LNHX     ,LNHXDER  ,LNH_PDVD ,LNH_GEOGW,LGWOPT1  ,&
+ & LRWSDLW  ,LRWSDLR  ,LRWSDLR2 ,LRWSDLG  ,NGWADVSI, LSLDIA,L3DTURB
+
 !------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -147,6 +149,8 @@ LRWSDLR2=.FALSE.
 LRWSDLG=.FALSE.
 
 LSLDIA=.FALSE.
+
+L3DTURB=.FALSE.
 
 !     ------------------------------------------------------------------
 
@@ -228,7 +232,11 @@ ENDIF
 
 !*       2.5   Additional settings
 
-LNHX=LNHDYN.AND.(NVDVAR==4).AND.(.NOT.(LGWADV.AND.ND4SYS==1))
+LNHX=LNHDYN.AND.(NVDVAR==4).AND. &
+ & (.NOT.(LGWADV.AND.(ND4SYS==1).AND.(.NOT.L3DTURB)))
+!! Above more selective LNHX determination can be perhaps simplified to:
+!LNHX=LNHDYN.AND.(NVDVAR==4)
+
 ! ky: ideally LNHXDER should be T only if the derivatives of NHX are used,
 !     but having a different value for LNHX and LNHXDER seems to be problematic
 !     for spectral transforms, so for the time being LNHXDER is set = LNHX.
@@ -445,6 +453,7 @@ WRITE(UNIT=KULOUT,FMT='('' LRWSDLR = '',L2)') LRWSDLR
 WRITE(UNIT=KULOUT,FMT='('' LRWSDLR2 = '',L2)') LRWSDLR2
 WRITE(UNIT=KULOUT,FMT='('' LRWSDLG = '',L2)') LRWSDLG
 WRITE(UNIT=KULOUT,FMT='('' LSLDIA = '',L2)') LSLDIA
+WRITE(UNIT=KULOUT,FMT='('' L3DTURB = '',L2)') L3DTURB
 
 !     ------------------------------------------------------------------
 

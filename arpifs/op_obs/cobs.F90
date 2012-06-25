@@ -26,36 +26,22 @@ SUBROUTINE COBS(KSTART,KPROF,KSTGLO,&
 
 !     Author.
 !     ------
-!        Mats Hamrud and Drasko Vasiljevic  *ECMWF*
+!      Mats Hamrud and Drasko Vasiljevic  *ECMWF*
+!      Original   : 92-03-31
 
 !     Modifications.
 !     -------------
-!        Original   : 92-03-31
-!     F.Bouttier   92-12-01 : Securities for small models
-!     V.Casse      93-05    : cleaning and use of GT1 and GPP for CANARI
-!     M.Hamrud     95-03-01 : (F90 re-write)
-!     V.Casse      96-12    : interpolation in the model geometry
-!     F.Taillefer  97-05    : use of DL and DM for wind interpolation
-!     E.Andersson  97-11-17 : Introduce CIW and O3
-!     E.Holm       98-01-05 : Include logical switch LSPO3 for ozone
-!     F.Taillefer  97-10-09 : added PESIG (model errors for CANARI)
-!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!       - removal of LRPOLE in YOMCT0.
-!       - removal of code under LRPOLE.
-!       - use routine INIPEX.
-!     P.Moll       99-08-03 : implementation of achmt in cy21t1
-!     P.Viterbo    99-09-01 : Surface tiles
-!     R. El Khatib : 01-08-07 Pruning options
-!     C. Fischer   03-06-03 : add kprofe for LAM/Jo gridpoint scan
-!     M.Hamrud     03-08-01 : GFL introduction
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        M.Hamrud      01-Jul-2006 Revised surface fields
-!        H.Hersbach    04-Jul-2008 add ocean current plus wave Charnock
-!     K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
-!     K. Yessad (Jan 2010): revised code (first draft)
-!     H.Hersbach    04-Dec-2009 add 10-m neutral wind
-!     H.Hersbach    04-Dec-2009 replace climate with forecast surf. roughness
+!      R. El Khatib : 01-08-07 Pruning options
+!      C. Fischer   03-06-03 : add kprofe for LAM/Jo gridpoint scan
+!      M.Hamrud     03-08-01 : GFL introduction
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      M.Hamrud      01-Jul-2006 Revised surface fields
+!      H.Hersbach    04-Jul-2008 add ocean current plus wave Charnock
+!      K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
+!      K. Yessad (Jan 2010): revised code (first draft)
+!      H.Hersbach    04-Dec-2009 add 10-m neutral wind
+!      H.Hersbach    04-Dec-2009 replace climate with forecast surf. roughness
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -67,9 +53,11 @@ USE YOMSC2   , ONLY : NFLDOBB1
 USE SURFACE_FIELDS_MIX, ONLY : &
  & SP_SB, YSP_SBD, YSP_SB, &
  & SP_SG, YSP_SGD, YSP_SG, &
- & SP_RR, YSP_RRD, YSP_RR, SP_CL, &
- & SP_X2, YSP_X2 , YSP_CL,&
- & SD_VX, YSD_VX , &
+ & SP_RR, YSP_RRD, YSP_RR, &
+ & SP_CL, YSP_CL, &
+ & SP_X2, YSP_X2, &
+ & SD_VX, YSD_VX, &
+ & SP_CI, YSP_CI, &
  & SD_VV, YSD_VVD, YSD_VV, &
  & SD_VF, YSD_VFD, YSD_VF, &
  & SD_VD, YSD_VDD, YSD_VD, &
@@ -81,6 +69,7 @@ USE YOMGMV   , ONLY : NDIMGMV   ,NDIMGMVS,YT0
 USE YOM_YGFL , ONLY : YGFL
 USE GOMS_MIX , ONLY : NGOMGFL,YGOMGFL
 USE MODULE_OBB1_MIX,ONLY : YOBB1
+USE QALBAR   , ONLY : NRESECR
 
 !    -------------------------------------------------------------------
 
@@ -113,7 +102,7 @@ REAL(KIND=JPRB) :: ZSD_VV5(NPROMA,YSD_VVD%NDIM5)
 REAL(KIND=JPRB) :: ZSD_WS5(NPROMA,YSD_WSD%NDIM5)
 
 INTEGER(KIND=JPIM) :: ISLCORE(KPROF)
-INTEGER(KIND=JPIM) :: IBLK, IEND, ILEV, IPCT, IST, JFLD, JLEV, JROF, IROF,JGFL
+INTEGER(KIND=JPIM) :: IBLK,IEND,ILEV,IPCT,IST,JFLD,JLEV,JROF,IROF,JGFL,IRESECR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -128,6 +117,13 @@ IF (LHOOK) CALL DR_HOOK('COBS',0,ZHOOK_HANDLE)
 IPCT  = 1
 IST   = KSTART
 IEND  = KPROF
+
+! local variable for CANARI CLS (2 meters) fields use
+IF (LCANARI .AND. NRESECR==2) THEN
+  IRESECR=2
+ELSE
+  IRESECR=0
+ENDIF
 
 IBLK=(KSTGLO-1)/NPROMA+1
 LL5=.NOT.(LCANARI.OR.LOBSC1.OR.LOBSREF)
@@ -274,8 +270,20 @@ ELSE
 !OCL NOVREC
   DO JROF=IST,IEND
     IROF=ISLCORE(JROF)
-    IF (YOBB1%LINTCL_TCLS) PB1(IROF,YOBB1%MPTRCL_TCLS)=SP_CL(JROF,YSP_CL%YTCLS%MP,IBLK)
-    IF (YOBB1%LINTCL_HUCLS) PB1(IROF,YOBB1%MPTRCL_HUCLS)=SP_CL(JROF,YSP_CL%YHUCLS%MP,IBLK)
+    IF (YOBB1%LINTCL_TCLS) THEN
+      IF (IRESECR < 1) THEN
+        PB1(IROF,YOBB1%MPTRCL_TCLS)=SP_CL(JROF,YSP_CL%YTCLS%MP,IBLK)
+      ELSE
+        PB1(IROF,YOBB1%MPTRCL_TCLS)=SP_CI(JROF,YSP_CI%YCI(4)%MP,IBLK)
+      ENDIF
+    ENDIF
+    IF (YOBB1%LINTCL_HUCLS) THEN
+      IF (IRESECR < 1) THEN
+        PB1(IROF,YOBB1%MPTRCL_HUCLS)=SP_CL(JROF,YSP_CL%YHUCLS%MP,IBLK)
+      ELSE
+        PB1(IROF,YOBB1%MPTRCL_HUCLS)=SP_CI(JROF,YSP_CI%YCI(5)%MP,IBLK)
+      ENDIF
+    ENDIF
   ENDDO
 ENDIF
 

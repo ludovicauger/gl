@@ -4,9 +4,9 @@ SUBROUTINE ACCVIMP ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  ! - INPUT  2D .
  & PALPH,PAPHI,PAPHIF,PAPRS,PAPRSF,PCP,PCVGQ,&
  & PDELP,PLNPR,PQ,PQSAT,PQW,PR,PRDELP,PT,PTW,PU,PV,&
- & PVORT0,&
+ & PVORT0,PVERVEL,&
  ! - INPUT  1D .
- & PTS,PTAUX,PRCORI,&
+ & PGM,PTS,PTAUX,PRCORI,&
  ! - OUTPUT 2D .
  & PDIFCQ,PDIFCS,PFCCQL,PFCCQN,PFPLCL,PFPLCN,PFPFPCL,PFPFPCN,&
  & PFPEVPCL,PFPEVPCN,PSTRCU,PSTRCV,PFPCOR,&
@@ -79,9 +79,11 @@ SUBROUTINE ACCVIMP ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! PU         : COMPOSANTE EN X DU VENT.
 ! PV         : COMPOSANTE EN Y DU VENT.
 ! PVORT0     : RELATIVE VORTICITY.
+! PVERVEL    : (OMEGA/P) VITESSE VERTICALE DIVISEE PAR LA PRESSION.
 
 ! - 1D (PROGNOSTIQUE) .
 
+! PGM        : FACTEUR D'ECHELLE.
 ! PTS        : TEMPERATURE DE SURFACE.
 
 ! - 1D (DIAGNOSTIQUE) .
@@ -141,12 +143,6 @@ SUBROUTINE ACCVIMP ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! -   ARGUMENTS IMPLICITES.
 !     ---------------------
 
-! COMMON/YOMPHY /
-! COMMON/YOMCST /
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY2/
-! COMMON/FCTTRM /
-
 !-----------------------------------------------------------------------
 
 !     Externes.
@@ -159,40 +155,10 @@ SUBROUTINE ACCVIMP ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Auteur.
 !     -------
-!        89-12, J.F. Geleyn.
+!      89-12, J.F. Geleyn.
 
 !     Modifications.
 !     --------------
-!        92-04, nouveau flux d'information pour l'enthalpie - E. Bazile.
-!        93-01, presence simultanee de flux liq. et neige - J.-F. Geleyn
-!        94-08, nouvel entrainement + evaporation precip. - J.-F. Geleyn
-!        94-12, re- flux d'information pour l'enthalpie - E. Bazile.
-!        95-12, Plus de KTDIA dans ACCLFP -  P. Dandin. J.-F. Geleyn
-!        96-12, Entrainement de la qte de mvt horizontale - L. Gerard
-!        96-09, Seuil (SCO) pour schema stat. nuages -  J.L. Ricard
-!        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
-!        97-12, Entr. qte mvt horiz (avec grad p vertical) - L. Gerard
-!        98-01, Evaporation sous cle LCVEVAP - J.M. Piriou.
-!        98-01, Interface d'appel aux downdrafts - J.M. Piriou.
-!        98-03, Decommente appel dndraft + arg manquant CDLOCK - L.G.
-!        98-03, Fermeture en CAPE (LCAPE) - E. Bazile.
-!        98-06, Remaniement complet gestion par couches actives - L.G.
-!        98-11, IOLD=0 returns to the good old scheme - L.G.
-!        98-11, Introduction of 2 LCAPE modifications - L.G.
-!               modif 1: dp/p and lowest level computation
-!               modif 2: buoyancy computation
-!        99-01, Revision of ICAS treatment for performance - L.G.
-!        99-02, Revision CAS for energy balances/convective stop - L.G.
-!        99-05, Cleaning for separating wind computation, modification
-!               of saturated adiabat computation (GCVADS), a new entrainment
-!               rate formulation (GCVALFA), an enhanced detrainment rate
-!               (GCVBETA),the treatment of turbulent fluxes (GCVPSI)
-!               new switch for CAS (LCVCAS) - D. Banciu
-!        99-07, Introduce reproductibility in physics (NPHYREP). - J.M. Piriou.
-!        99-07, Minimum Entrainment rate (ZENTRN). - J.F. Geleyn.
-!      2000-08, Cloud core buoyancy as a fraction of an undilute plume (GCVNU). - J.M. Piriou.
-!      2000-08, Stop convection if the lifting condensation level is not reached (uses SCO). - J.M. Piriou.
-!      2000-08, Introduce a qsat normalization into the smoothing of the Jq term (under LCVLIS=T). - J.M. Piriou.
 !      2001-02, Hysteresis of precipitations melting/freezing (uses GCVMLT). - J.M. Piriou.
 !      2001-11, Security for forcing KNND=0 with ZALF=0. - E. Bazile.
 !      2002-04, Security ZEPS1 increased. - E. Bazile / J.M. Piriou.
@@ -209,27 +175,31 @@ SUBROUTINE ACCVIMP ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !               cloud cover - E. BAZILE.
 !      2003-02, Stop convection in the case of absolut dry instability (LNOIAS)
 !               - E. BAZILE.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      2005-05, Cleaning of delta_m=1 related calculations, suppression 
 !               of ACCLFP at the same occasion.
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
-!      2010-04, Modulation of entrainment with saturation deficit - F. Bouyssel
+!      2010-11, Modification and PCVGQ/PDIFTQ in case of resolved 
+!               condensation (GCVQCCR>0) - F. Bouyssel
+!      2011-01, Intro. of GCVOMGE, GCVOMGQ - F. Bouyssel
+!      2011-03, Intro. of GCVOMGS, GCVOMGP - F. Bouyssel
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMGEM   , ONLY : TEQK
 USE YOMPHY   , ONLY : NBITER   ,NPHYREP, LNEIGE   ,LCVDD    ,&
  & LCAPE, LCVCAS, LCVLIS, LSLC ,LNOIAS  
 USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
  & RCPV     ,RETV     ,RCW      ,RCS      ,RLVTT    ,&
  & RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,&
  & RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
- & RGAMD  
+ & RGAMD
 USE YOMPHY0  , ONLY : ECMNP    ,SCO      ,TENTR    ,TENTRX   ,&
  & TUDGP    ,USDMLT   ,GCVADS   ,GCVBETA  ,GCVPSI  ,GCVPSIE ,&
  & GCVALFA  ,GCVNU    ,GCVMLT   ,RCIN     ,RCVEVAP  ,ETACUT  ,&
- & GCVHMIN  ,GCVQSD1  ,GCVQSD2
+ & GCVHMIN  ,GCVOMGQ  ,GCVOMGE  ,GCVOMGS  ,GCVOMGP
 USE YOMPHY2  , ONLY : TSPHY
 
 !-----------------------------------------------------------------------
@@ -260,6 +230,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTW(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVORT0(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVERVEL(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAUX(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(KLON) 
@@ -295,7 +267,8 @@ REAL(KIND=JPRB) :: ZA13(KLON,KLEV),ZA14(KLON,KLEV),ZALFPB(KLON,KLEV)&
  & ,ZQVDN(KLON,KLEV)&
  & ,ZRMIX(KLON,KLEV),ZSDN(KLON,KLEV),ZSNP(KLON,0:KLEV)&
  & ,ZTRAN(KLON,KLEV),ZUM(KLON,KLEV),ZVM(KLON,KLEV)&
- & ,ZZLHP(KLON,0:KLEV),ZHSEAD(KLON,KLEV),ZLNN(KLON,KLEV)  
+ & ,ZZLHP(KLON,0:KLEV),ZHSEAD(KLON,KLEV),ZLNN(KLON,KLEV)&
+ & ,ZDIFTQ(KLON,0:KLEV),ZTENTRX(KLON,KLEV),ZVERVEL(KLON,KLEV)
 
 ! 1D LOCALS
 
@@ -311,7 +284,7 @@ REAL(KIND=JPRB) :: ZALF(KLON),ZALFP(KLON),ZCP(KLON)&
  & ,ZS11(KLON),ZS12(KLON),ZS13(KLON),ZS14(KLON)&
  & ,ZS15(KLON),ZS16(KLON),ZS17(KLON),ZS18(KLON)&
  & ,ZTB(KLON),ZTN(KLON),ZTNL(KLON),ZLCL(KLON),ZFPCORS(KLON)&
- & ,ZFPCORK(KLON),ZCVTOP(KLON),ZNND(KLON),ZTENTRX(KLON),ZRH(KLON),ZDP(KLON)
+ & ,ZFPCORK(KLON),ZCVTOP(KLON),ZNND(KLON),ZOMGS(KLON),ZDP(KLON)
 
 INTEGER(KIND=JPIM) :: IOLD, ISUM, ITOP, ITRAN, JIT, JLEV, JLON
 
@@ -327,7 +300,7 @@ REAL(KIND=JPRB) :: ZALFS, ZARLII, ZAUX, ZCOEF, ZCPSMD, ZCPVMD,&
  & ZIND, ZKUO1, ZKUO2, ZLIQ, ZMIX, ZQW, &
  & ZRVMD, ZTMEAN, ZZ, ZZ2, ZZALFP, ZZLAB, ZZVAL, ZENTRN, &
  & ZFFAND, ZFRAA, ZSCO, ZHS_REE, ZSMOOTH, &
- & ZINDX, ZCORIO, ZVORT0, ZFETA, ZMIXCIN, ZIRH, ZDPL
+ & ZINDX, ZCORIO, ZVORT0, ZFETA, ZMIXCIN, ZDPL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -438,9 +411,6 @@ ZIND=1.0_JPRB
 IF (LCVLIS) ZIND=0.0_JPRB
 ZCVPSI=MAX( GCVPSI,ZIND )
 
-ZIRH=0.0_JPRB
-IF (GCVQSD2<1.0_JPRB) ZIRH=1.0_JPRB/(1.0_JPRB-GCVQSD2)
-
 ZRVMD=RV-RD
 ZCPVMD=RCPV-RCPD
 ZCPVMW=RCPV-RCW
@@ -474,22 +444,55 @@ ZARLII=0.004_JPRB
 ZLNN(:,:)=0.0_JPRB
 PFPCOR(:,:)=0.0_JPRB
 ZFPCORS(:)=0.0_JPRB
-ZRH(:)=0.0_JPRB
+ZTENTRX(:,:)=TENTRX
 ZDP(:)=0.0_JPRB
-ZTENTRX(:)=TENTRX
+ZOMGS(:)=0.0_JPRB
 
-IF (GCVQSD2/=0.0_JPRB) THEN
+!     MODIFICATION OF OMEGA IN CASE OF OROGRAPHIC FORCING
+
+IF ((GCVOMGE>0.0_JPRB).OR.(GCVOMGQ>0.0_JPRB)) THEN
   DO JLEV=KTDIA,KLEV
     DO JLON=KIDIA,KFDIA
       ZDPL=PDELP(JLON,JLEV)*MAX(0.0_JPRB,SIGN(1.0_JPRB, &
-       & PAPRSF(JLON,JLEV)-PAPRSF(JLON,KLEV)+GCVQSD1))
-      ZRH(JLON)=ZRH(JLON)+ZDPL*PQ(JLON,JLEV)/PQSAT(JLON,JLEV)
+       & PAPRSF(JLON,JLEV)-PAPRSF(JLON,KLEV)+GCVOMGP))
       ZDP(JLON)=ZDP(JLON)+ZDPL
+      ZOMGS(JLON)=ZOMGS(JLON)+ZDPL*PVERVEL(JLON,JLEV)*PAPRSF(JLON,JLEV)
     ENDDO
   ENDDO
   DO JLON=KIDIA,KFDIA
-    ZRH(JLON)=MAX(0.0_JPRB,MIN(1.0_JPRB,(ZRH(JLON)/ZDP(JLON)-GCVQSD2)*ZIRH))
-    ZTENTRX(JLON)=MAX(TENTR,TENTRX*(1.0_JPRB-ZRH(JLON)))
+    ZOMGS(JLON)=MAX(0.0_JPRB,SIGN(1.0_JPRB,GCVOMGS-ABS(ZOMGS(JLON)/ZDP(JLON))))
+  ENDDO
+  DO JLEV=KTDIA,KLEV
+    DO JLON=KIDIA,KFDIA
+      ZVERVEL(JLON,JLEV)=PVERVEL(JLON,JLEV)*PAPRSF(JLON,JLEV)*ZOMGS(JLON)
+    ENDDO
+  ENDDO
+ENDIF
+
+!     MAXIMUM ENTRAINMENT COMPUTATION
+
+IF (GCVOMGE>0.0_JPRB) THEN
+  DO JLEV=KTDIA,KLEV
+    DO JLON=KIDIA,KFDIA
+      ZZ=-ZVERVEL(JLON,JLEV)/GCVOMGE
+      ZTENTRX(JLON,JLEV)=MAX(TENTR,MIN(2.0_JPRB*TENTRX,TENTRX*(1.0_JPRB-ZZ)))
+    ENDDO
+  ENDDO
+ENDIF
+
+!     MODIFICATION OF PDIFTQ AND PCVGQ
+
+ZDIFTQ(:,:)=PDIFTQ(:,:)
+IF (GCVOMGQ>0.0_JPRB) THEN
+  PDIFTQ(:,:)=0.0_JPRB
+  DO JLEV=KTDIA,KLEV
+    DO JLON=KIDIA,KFDIA
+      ZZ=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZVERVEL(JLON,JLEV)+GCVOMGQ))
+      ZZ2=PCVGQ(JLON,JLEV)*PDELP(JLON,JLEV)/RG &
+       & +MAX(0.0_JPRB,ZDIFTQ(JLON,JLEV)-ZDIFTQ(JLON,JLEV-1))
+      PDIFTQ(JLON,JLEV) = PDIFTQ(JLON,JLEV-1) &
+       & +ZZ*(ZDIFTQ(JLON,JLEV)-ZDIFTQ(JLON,JLEV-1)) - (1.0_JPRB-ZZ)*ZZ2
+    ENDDO
   ENDDO
 ENDIF
 
@@ -783,9 +786,9 @@ DO JLEV=KLEV-1,KTDIA,-1
 !            : ASCENT FRACTION DONE.
 
     ZZ=GCVALFA*ZS17(JLON)
-    ZCOEF=ZZ*TENTR/(TENTR+ZTENTRX(JLON)/(1.0_JPRB+ZZ*ZTENTRX(JLON)))
-    ZENTRN=TENTR*SQRT(SQRT(TENTR/ZTENTRX(JLON)))
-    ZENTRMX=ZENTRN+(ZTENTRX(JLON)-ZENTRN)/(1._JPRB+(ZTENTRX(JLON)-ZENTRN)*ZCOEF)
+    ZCOEF=ZZ*TENTR/(TENTR+ZTENTRX(JLON,JLEV)/(1.0_JPRB+ZZ*ZTENTRX(JLON,JLEV)))
+    ZENTRN=TENTR*SQRT(SQRT(TENTR/ZTENTRX(JLON,JLEV)))
+    ZENTRMX=ZENTRN+(ZTENTRX(JLON,JLEV)-ZENTRN)/(1._JPRB+(ZTENTRX(JLON,JLEV)-ZENTRN)*ZCOEF)
     ZENTRMN=ZENTRN+(TENTR-ZENTRN)/(1.0_JPRB+(TENTR-ZENTRN)*ZCOEF)
     ZENTRD(JLON)=ZENTRMN
     ZENEN=ZENTRMX*SQRT(SQRT(ZENTRMN/ZENTRMX))
@@ -1722,6 +1725,7 @@ IF (ITOP < KLEV+1) THEN
 
 ENDIF
 
+PDIFTQ(:,:)=ZDIFTQ(:,:)
 PFCCQL(:,:)=PFPLCL(:,:)
 PFCCQN(:,:)=PFPLCN(:,:)
 PFPFPCL(:,:)=PFPLCL(:,:)

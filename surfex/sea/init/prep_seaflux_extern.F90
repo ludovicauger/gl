@@ -1,7 +1,5 @@
 !   #########################
     MODULE MODI_PREP_SEAFLUX_EXTERN
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -26,8 +24,6 @@ END INTERFACE
 END MODULE MODI_PREP_SEAFLUX_EXTERN
 !     #################################################################################
 SUBROUTINE PREP_SEAFLUX_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,PFIELD)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 USE MODD_TYPE_DATE_SURF
@@ -38,6 +34,9 @@ USE MODI_OPEN_AUX_IO_SURF
 USE MODI_CLOSE_AUX_IO_SURF
 !
 USE MODD_PREP,       ONLY : CINGRID_TYPE, CINTERP_TYPE
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -57,6 +56,7 @@ CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 INTEGER           :: IRESP          ! reading return code
 !
 INTEGER           :: INI            ! total 1D dimension
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
@@ -67,8 +67,7 @@ INTEGER           :: INI            ! total 1D dimension
 !  These points will not be used during the horizontal interpolation step.
 !  Their value must be defined as XUNDEF.
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_SEAFLUX_EXTERN',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_SEAFLUX_EXTERN:PREP_SEAFLUX_EXTERN',0,ZHOOK_HANDLE)
 CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'FULL  ')
 !
 !-------------------------------------------------------------------------------------
@@ -106,8 +105,8 @@ END SELECT
 !              ---------
 !
 CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_SEAFLUX_EXTERN:PREP_SEAFLUX_EXTERN',1,ZHOOK_HANDLE)
 !
 !---------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_SEAFLUX_EXTERN',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_SEAFLUX_EXTERN

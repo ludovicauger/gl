@@ -1,5 +1,7 @@
 MODULE YOMARPHY
 
+USE PARKIND1, ONLY : JPIM
+
 IMPLICIT NONE
 
 SAVE
@@ -33,7 +35,14 @@ SAVE
 !    LBUFLUX  : If TRUE fluxes are calculated in AROEND_BUDGET,
 !               if FALSE, tendencies remain 
 !   CCOUPLING : Type of SURFEX coupling. E - explicit, I - implicit 
-
+!   KSURFEXCTL : disable surfex calculations & initialization (0 == disable
+!   SURFEX, 1 == run SURFEX setup, 2 == run SURFEX setup + calculations,
+!   3 = run SURFEX setup, calculations, use SURFEX output)
+!   LSURFEX_CRITICAL : Run SURFEX calculations in a critical section
+!   NSURFEX_ITER     : Run SURFEX calculations several times (test harness)
+!   LSURFEX_KFROM    : Use TRUE/FALSE in GOTO_SURFEX from within OpenMP (debug
+!   purposes)
+!    LMDUST  : Contol key for calling the desertic aerosols IN ALADIN
 
 LOGICAL :: LMPA
 LOGICAL :: LMICRO
@@ -52,6 +61,12 @@ LOGICAL :: LINITDUST
 LOGICAL :: LRDEPOS
 LOGICAL :: LBUFLUX
 CHARACTER(LEN=1) :: CCOUPLING
+LOGICAL :: LMDUST
+LOGICAL :: LSURFEX_CRITICAL
+LOGICAL :: LSURFEX_KFROM
+INTEGER(KIND=JPIM) :: KSURFEXCTL
+INTEGER(KIND=JPIM), PARAMETER :: KSURFEXCTLMAX = 3_JPIM
+INTEGER(KIND=JPIM) :: NSURFEX_ITER
 !    -------------------------------------------------------------------
 END MODULE YOMARPHY
 

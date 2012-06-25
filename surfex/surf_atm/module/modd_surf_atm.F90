@@ -27,6 +27,8 @@
 !*       0.   DECLARATIONS
 !             ------------
 !
+!!      B.Decharme     04/2009 Add flag used to Read/Write precipitation forcing from/into the restart file for ARPEGE/ALADIN run
+!!      B.Decharme     08/2009 Add flag used to know if you use SURFEX in the Earth System Model
 !
 IMPLICIT NONE
 !
@@ -39,11 +41,18 @@ LOGICAL    :: LDRAG_COEF_ARP ! activate aladin formulation for Cd and Ch
 LOGICAL    :: LALDZ0H
 !
 LOGICAL    :: LNOSOF   ! No parameterization of Subgrid Orography effects on atmospheric Forcing  
+LOGICAL    :: LVERTSHIFT  ! vertical shift from atmospheric orography to surface orography
+!
+LOGICAL    :: LRW_PRECIP       ! flag used to Read/Write precipitation forcing from/into the restart file for ARPEGE/ALADIN run
+LOGICAL    :: LINIT_PRECIP     ! used with LRW_PRECIP
+LOGICAL    :: LSAVE_PRECIP     ! used with LRW_PRECIP
 !
 LOGICAL    :: LVZIUSTAR0_ARP   ! activate aladin formulation for zoh over sea
 LOGICAL    :: LRRGUST_ARP      ! activate aladin formulation for CD CH, CDN, correction due to moist gustiness
 LOGICAL    :: LCPL_ARP         ! activate aladin formulation for Cp and L
 LOGICAL    :: LQVNPLUS         ! An option for the resolution of the surface temperature equation
+!
+LOGICAL    :: LCPL_ESM         ! Earth System Model Coupling key
 !
 REAL       :: XEDB
 REAL       :: XEDC

@@ -29,7 +29,8 @@ SUBROUTINE CANAMI
 !**            - definition des predicteurs possibles
 !**            - lecture de *NAMPRE* definissant les predicteurs souhaites
 !**            - definition par *CAPREDI* des predicteurs utilisables.
-!     modif  :   LG 03/00  redefinition of snow predictors - temporary solution
+
+! MODIFICATIONS:
 !****------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

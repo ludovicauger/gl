@@ -33,15 +33,13 @@ SUBROUTINE CUN1
 
 !     Author.
 !     -------
-!        Joseph Tribbia                     *ECMWF*
+!      Joseph Tribbia                     *ECMWF*
+!      Original : 91-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 91-10-15
-!        Modified by Roberto Buizza 92-02-25
-!        Modified by T. Bergot 98-08 : traj full physics for MF
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

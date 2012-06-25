@@ -62,22 +62,18 @@ USE YOMGRB , ONLY : NGRBO3
 !     Reference. Gaspari & Cohn 1996 (Math Geology), Courtier & al part I 1997
 !     ---------  plus some experimentation at AES (P. Gauthier 1996)
 
-!     Author : Francois Bouttier *ECMWF*
+!     Author : Francois Bouttier *ECMWF*  97-02-06
 !     --------
 
 !     Modifications :
 !     ---------------
-!     97-02-06 F.Bouttier : write original
-!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of argument .FALSE. in 'CALL SPEREE'.
-!     01-04-02 E. Holm    : Extend code to 3D compact support. Call moved
-!                           from SUJBCOR to SUJBDAT.
-!     01-11-08 E.Holm     : Fix for compact support
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!     K.Yessad   : Nov 2006  Check that the matrix entering EIGENMD is positive
-!       definite.
-!        L.Berre       05-Jan-2007 LCORCOSU_VCOR option to apply compact support on
+!      01-04-02 E. Holm    : Extend code to 3D compact support. Call moved
+!                            from SUJBCOR to SUJBDAT.
+!      01-11-08 E.Holm     : Fix for compact support
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      K.Yessad   : Nov 2006  Check that the matrix entering EIGENMD is positive definite.
+!      L.Berre       05-Jan-2007 LCORCOSU_VCOR option to apply compact support on
 !        vertical correlations (instead of covariances): this can avoid spurious
 !        negative eigenvalues in specific vertically extrapolated fc diffces
 !     ------------------------------------------------------------------

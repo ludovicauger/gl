@@ -14,13 +14,7 @@ SUBROUTINE SURBOUND(&
 
 !**   INTERFACE
 !     ---------
-!    *CALL* *SURBOUND(
-!    C                 KPROMA,KIDIA,KFDIA,NFLEVG,
-!    I                 ZAPHI5(1,NFLEVG),ZQF5(1,NFLEVG),ZTF5(1,NFLEVG),
-!    I                 ZT05,ZPRESH5(1,NFLEVG),
-!    I                 ZWS5,ZVGRAT5,ZWL5,
-!    I                 ZSN5,ZSLM5,
-!    O                 ZCPTGZ5,ZWET5,ZQS5(1,NFLEVG+1),ZCPTS5)
+!    *CALL* *SURBOUND(...)
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
@@ -62,14 +56,13 @@ SUBROUTINE SURBOUND(&
 
 !     AUTHOR.
 !     -------
-!        CARLA CARDINALI *ECMWF*
+!      CARLA CARDINALI *ECMWF*
+!      ORIGINAL   : 92-05-22
 
-!        ORIGINAL   : 92-05-22
-!        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
-!        MODIFICATIONS:
-!        P. MOLL 18 juillet 1996  ACHMT transplantation
-!        P. Viterbo    28-May-2004 surf library and new surface units.
-!        M. Ko"hler    03-Dec-2004 delete unsafe redefinition of RVTMP2
+!**   MODIFICATIONS
+!     -------------
+!      P. Viterbo    28-May-2004 surf library and new surface units.
+!      M. Ko"hler    03-Dec-2004 delete unsafe redefinition of RVTMP2
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -1,12 +1,10 @@
 MODULE MODI_OL_READ_ATM_ASCII
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 INTERFACE
 
 !**************************************************************************
 SUBROUTINE OL_READ_ATM_ASCII (HSURF_FILETYPE, KFORC_STEP,                 &
-                              PTA,PQA,PWIND,PDIR_SW,PSCA_SW,PLW,PSNOW,    &
-                              PRAIN,PPS,PCO2,PDIR                         )
+                               PTA,PQA,PWIND,PDIR_SW,PSCA_SW,PLW,PSNOW,    &
+                               PRAIN,PPS,PCO2,PDIR                         ) 
 !
 !**************************************************************************
 IMPLICIT NONE
@@ -31,10 +29,8 @@ END MODULE MODI_OL_READ_ATM_ASCII
 !
 !**************************************************************************
 SUBROUTINE OL_READ_ATM_ASCII (HSURF_FILETYPE, KFORC_STEP,                 &
-                              PTA,PQA,PWIND,PDIR_SW,PSCA_SW,PLW,PSNOW,    &
-                              PRAIN,PPS,PCO2,PDIR                         )
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                               PTA,PQA,PWIND,PDIR_SW,PSCA_SW,PLW,PSNOW,    &
+                               PRAIN,PPS,PCO2,PDIR                         ) 
 !**************************************************************************
 !
 !!    PURPOSE
@@ -75,6 +71,9 @@ USE MODI_READ_SURF
 USE MODI_READ_SURF_ATM
 
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 
@@ -95,12 +94,12 @@ CHARACTER(LEN=6)    ,INTENT(IN)  :: HSURF_FILETYPE
 
 ! local variables
 INTEGER                          :: IRET
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 
    
 ! read data
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('OL_READ_ATM_ASCII',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_OL_READ_ATM_ASCII:OL_READ_ATM_ASCII',0,ZHOOK_HANDLE)
 CALL READ_SURF_ATM('ASCII ','Forc_TA.txt    ',PTA    (1:XCOUNT,:),KFORC_STEP,XCOUNT,IRET,250)
 CALL READ_SURF_ATM('ASCII ','Forc_QA.txt    ',PQA    (1:XCOUNT,:),KFORC_STEP,XCOUNT,IRET,251)
 CALL READ_SURF_ATM('ASCII ','Forc_WIND.txt  ',PWIND  (1:XCOUNT,:),KFORC_STEP,XCOUNT,IRET,252)
@@ -112,7 +111,7 @@ CALL READ_SURF_ATM('ASCII ','Forc_SNOW.txt  ',PSNOW  (1:XCOUNT,:),KFORC_STEP,XCO
 CALL READ_SURF_ATM('ASCII ','Forc_PS.txt    ',PPS    (1:XCOUNT,:),KFORC_STEP,XCOUNT,IRET,258)
 CALL READ_SURF_ATM('ASCII ','Forc_DIR.txt   ',PDIR   (1:XCOUNT,:),KFORC_STEP,XCOUNT,IRET,259)
 CALL READ_SURF_ATM('ASCII ','Forc_CO2.txt   ',PCO2   (1:XCOUNT,:),KFORC_STEP,XCOUNT,IRET,260)
+IF (LHOOK) CALL DR_HOOK('MODI_OL_READ_ATM_ASCII:OL_READ_ATM_ASCII',1,ZHOOK_HANDLE)
 
 
-IF (LHOOK) CALL DR_HOOK('OL_READ_ATM_ASCII',1,ZHOOK_HANDLE)
 END SUBROUTINE OL_READ_ATM_ASCII

@@ -77,31 +77,13 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS
 
 !     Author.
 !     -------
-!        Mats Hamrud  *ECMWF*
+!      Mats Hamrud  *ECMWF*
+!      Original : 92-02-01
 
 !     Modifications.
 !     --------------
-!      Original : 92-02-01
-!      D.Dent   : 92-06-25   Remove event logic
-!      Modified 94-10-17 by M. Tolstykh: CUD-5 interpolation for SL scheme.
-!      K. YESSAD (JAN 1995):
-!            - Simplification of treatment of NVLAG=2 formulation of
-!              continuity equation (buffer SLB1WR0 no longer required).
-!      Modified 95-03-01 by M.Hamrud (F90 re-write)
-!      Modified 96-04-04 by L.Isaksen (Adapted for Message Passing)
-!      Modified 97-06-20 by K. YESSAD (bug correction)
-!      Modified 97-05-14 by C.Temperton (NWLAG=3, NVLAG=3 options added)
-!      Modified 98-01-19 by C.Temperton (L2TLFF option in 2TL SL scheme)
-!      Modified 98-03-04 by C.Temperton (LSETTLS option in 2TL SL scheme)
-!      Modified 98-07-31 by K. YESSAD and C. TEMPERTON: cleaning
-!        - removal of CUD-5 interpolations.
-!        - use of PTRSLB1 and PTRSLB2 pointers.
-!        - correction of false comments.
-!        - complete declaration of dummy arguments.
-!        - make the code more consistent with the one of CPGLAG, especially DM.
-!        - adapt to LADINE cleanings.
-!   01-Oct-2003 M. Hamrud   CY28 Cleaning
-!   30-Jul-2008 J. Masek    Dataflow for new SLHD interpolators.
+!      01-Oct-2003 M. Hamrud   CY28 Cleaning
+!      30-Jul-2008 J. Masek    Dataflow for new SLHD interpolators.
 ! End Modifications
 !-------------------------------------------------------------------------------
 

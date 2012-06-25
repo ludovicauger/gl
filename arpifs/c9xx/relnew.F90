@@ -11,7 +11,8 @@ SUBROUTINE RELNEW(LDLSM,LDFIT,KPDG,PZR,PZM)
 !**   INTERFACE.
 !     ----------
 
-!     CALL RELNEW(LDLSM,KPDG,PZR,PZM)
+!     CALL RELNEW(...)
+
 !         LDLSM : Option for reading a new land-sea mask
 !         LDFIT : Option for making spectral fit of orography
 !         KPDG  : Size of the field
@@ -36,32 +37,20 @@ SUBROUTINE RELNEW(LDLSM,LDFIT,KPDG,PZR,PZM)
 
 !     AUTHORS.
 !     --------
-
-!         M. DEQUE  92-02-15
+!      M. DEQUE  92-02-15
 
 !     MODIFICATIONS.
 !     --------------
-!      R.EL Khatib : 94-03-08 comdeck PTRSPOR
-!      L.Isaksen   : 95-06-06 Reordering of spectral arrays
-!      M.Hamrud    : 95-12-22 Change of XREV,XPDS layout
-!      D.Giard     : 97-03-13 Options LDLSM and LELAM 
-!      P.Le Moigne : 98-05-26 Read spectral orog if pdg orog not in the input file
-!      K. YESSAD   : 98-08-10 removal of LRPOLE option.
-!        - LRPOLE removed from YOMCT0, 'CALL CHIEN', 'CALL SPEREESM'.
-!        - LLPOLE renamed into LLFICP.
-!        - for spherical geometry, check that the output arrays PZM and PZR have
-!          no polar values and have their non polar values in elements 1 to NGPTOTG.
-!      D. Giard    : 99-06-11 Cleaning, land-sea mask conversion
-!      D. Giard    : 00-09-15 message passing
-!      M.Hamrud   01-Oct-2003 CY28 Cleaning
-!      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 !      D. Giard    : 02-12-16 Importing an orography with a reduced 
 !                             spectral resolution (from R. EL Khatib)
+!      M.Hamrud   01-Oct-2003 CY28 Cleaning
+!      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 !      D. Giard    : 05-04-04 Update and cleaning
 !      F.Taillefer : 09-10-23 Read pdg orog from PGD file
 !      S. Riette   : 09-11-02 Build land/sea mask from PGD file
-!     K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 

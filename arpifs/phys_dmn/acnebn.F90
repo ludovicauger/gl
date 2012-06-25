@@ -3,7 +3,7 @@ SUBROUTINE ACNEBN ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
  & PAPHIF,PCP,PQ,PQL,PQI,PQSAT,PT,PFPLC,PDELP,PRDELP,PAPRSF,PUNEBH,&
- & PNEBS,PQLIS,&
+ & PNEBS,PQLIS,PNEB_CVPP,PQLI_CVPP,&
  ! - OUTPUT 2D .
  & PNEB,PNEBC,PQICE,PQLI,&
  ! - CONSTANTES .
@@ -54,6 +54,8 @@ SUBROUTINE ACNEBN ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
                                                                                 
 ! PNEBS      : NEBULOSITE STRATIFORME
 ! PQLIS      : CONDENSATS NUAGEUX STRATIFORME
+! PNEB_CVPP  : NEBULOSITE CONVECTION PEU PROFONDE
+! PQLI_CVPP  : CONDENSATS NUAGEUX CONVECTION PEU PROFONDE
                                                                                 
 ! - CONSTANTES .
 
@@ -76,11 +78,6 @@ SUBROUTINE ACNEBN ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! -   ARGUMENTS IMPLICITES.
 !     ---------------------
 
-! COMMON/YOMPHY /
-! COMMON/YOMCST /
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY2/
-
 !-----------------------------------------------------------------------
 
 !     Externes.
@@ -91,19 +88,16 @@ SUBROUTINE ACNEBN ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Auteur.
 !     -------
-!        97-02, J.M. Piriou.
+!      97-02, J.M. Piriou.
 
 !     Modifications.
 !     --------------
-!        97-04, QLIMI renomme en QSUSX - J.M. Piriou.
-!        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
-!        99-09, Nebulosite de convection peu profonde (QSSC) - J.M.Piriou.
 !      2001-11, Reproductibilite en KLON du calcul - J.M. Piriou / J.F. Geleyn.
 !      2002-02, (i) Eau liquide de CVPP par simple boucle verticale (ii) nebulosite type Xu et Randall - J.M. Piriou.
 !      2002-10, Change definition of PQLI and PQICE: they become grid-size values - J.M. Piriou. (phasage Y. Bouteloup)
 !      2003-02, Suppression THETAV - F. Bouyssel
 !      2003-03, Remplacement de QSUSX par QSUSXC et QSUSXS - F. Bouyssel
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      2004-09, Amelioration de QSAT en cas d'inversion thermique - R. Brozkova
 !      2005-03, Change due to Lopez microphysics - F. Bouyssel
 !      2005-07, Introduction of LRNUMX in Lopez microphysics - F. Bouyssel
@@ -114,6 +108,7 @@ SUBROUTINE ACNEBN ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !      2007-05, Cloud water from the shallow convection (used with the AROME scheme) - E. Bazile
 !      2008-05, remove the Cloud water from the shallow convection ! - E. Bazile
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      2010-12, Introduction of shallow cloudiness - F. Bouyssel
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -154,6 +149,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSF(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUNEBH(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEBS(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQLIS(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEB_CVPP(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQLI_CVPP(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNEB(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNEBC(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQICE(KLON,KLEV) 
@@ -362,7 +359,7 @@ ELSE
 
    DO JLEV=KTDIA,KLEV
      DO JLON=KIDIA,KFDIA
-       ZQSS(JLON,JLEV)=PQLIS(JLON,JLEV)
+       ZQSS(JLON,JLEV)=PQLIS(JLON,JLEV)+PQLI_CVPP(JLON,JLEV)
      ENDDO
    ENDDO
 
@@ -458,7 +455,7 @@ IF ( LNEBNXR ) THEN
 ELSEIF ( LCONDWT.AND.LPROCLD.AND.LRNUMX ) THEN
   DO JLEV=KTDIA,KLEV
     DO JLON=KIDIA,KFDIA
-      ZNEBS=PNEBS(JLON,JLEV)
+      ZNEBS=MAX(PNEBS(JLON,JLEV),PNEB_CVPP(JLON,JLEV))
       PNEBC(JLON,JLEV)=MAX(ZEPSNEB,MIN(1.0_JPRB-ZEPSNEB,&
        & ZSNEBC(JLON,JLEV)*ZQSC(JLON,JLEV)))
       PNEB(JLON,JLEV)=MAX(ZNEBS,PNEBC(JLON,JLEV))
@@ -467,7 +464,7 @@ ELSEIF ( LCONDWT.AND.LPROCLD.AND.LRNUMX ) THEN
 ELSEIF ( LCONDWT.AND.LPROCLD.AND.(.NOT.LRNUMX) ) THEN
   DO JLEV=KTDIA,KLEV
     DO JLON=KIDIA,KFDIA
-      ZNEBS=PNEBS(JLON,JLEV)
+      ZNEBS=MAX(PNEBS(JLON,JLEV),PNEB_CVPP(JLON,JLEV))
       PNEBC(JLON,JLEV)=MAX(ZEPSNEB,MIN(1.0_JPRB-ZEPSNEB,&
        & ZSNEBC(JLON,JLEV)*ZQSC(JLON,JLEV)))
       PNEB(JLON,JLEV)=ZNEBS+(1.0_JPRB-ZNEBS)*PNEBC(JLON,JLEV)
