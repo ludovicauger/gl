@@ -33,6 +33,9 @@ use rttov_const, only: errorstatus_fatal    ,&
                            & default_err_unit
 use rttov_types, only: rttov_options   
 use rttov_distribute_mod, ONLY: rttov_distribute
+#ifdef NECSX
+use rttov_options_default_mod
+#endif
                        
 implicit none                       
       
@@ -73,6 +76,10 @@ TRY
 
 if (lhook) call dr_hook('MWAVE_GET_RTCOEFF',0,zhook_handle)
 
+! Compiler workaround. REK (11-Apr-2012)
+#ifdef NECSX
+  call rttov_options_default(opts)
+#endif
 
 !* Initialiase output indices
 i37v(:) = -1

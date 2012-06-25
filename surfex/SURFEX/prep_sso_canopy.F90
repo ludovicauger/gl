@@ -26,7 +26,8 @@ SUBROUTINE PREP_SSO_CANOPY(KDIM)
 !!      E. Martin   01/2012 XUNDEF fields are no more written in PREP file
 !!------------------------------------------------------------------
 !
-USE MODD_SSO_CANOPY_n,   ONLY : NLVL, XZ
+USE MODD_SSO_CANOPY_n,   ONLY : NLVL, XZ, XU, XTKE
+USE MODD_SURF_PAR,       ONLY : XUNDEF
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -74,8 +75,21 @@ XZ(:,NLVL) = 1.5 * ZZF(:,NLVL) - 0.5 * ZZF(:,NLVL-1)
 !
 DEALLOCATE(ZZF)
 !
+!*      3.    wind in canopy (m/s)
+!             --------------
+!
+ALLOCATE(XU(KDIM,NLVL))
+XU(:,:) = XUNDEF
+!
+!*      4.    Tke in canopy (m2/s2)
+!             -------------
+!
+ALLOCATE(XTKE(KDIM,NLVL))
+XTKE(:,:) = XUNDEF
+!
 IF (LHOOK) CALL DR_HOOK('PREP_SSO_CANOPY',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
 END SUBROUTINE PREP_SSO_CANOPY
+

@@ -82,6 +82,9 @@ Subroutine rttov_scatt(   &
   ! Imported Parameters:
   
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
+#ifdef NECSX
+use rttov_options_default_mod
+#endif
   
   Use rttov_const, Only :   &
         & sensor_id_mw        ,&
@@ -187,6 +190,11 @@ Subroutine rttov_scatt(   &
   !- End of header --------------------------------------------------------
 
   if (lhook) call dr_hook('RTTOV_SCATT',0_jpim,zhook_handle)
+
+! Compiler workaround. REK (11-Apr-2012)
+#ifdef NECSX
+  call rttov_options_default(opts)
+#endif
 
   nprofiles = size(profiles)
   nchannels = size(chanprof)

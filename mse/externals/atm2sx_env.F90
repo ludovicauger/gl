@@ -42,7 +42,6 @@
 USE MODI_GET_LUOUT
 USE MODD_IO_SURF_ARO, ONLY : NLUOUT 
 USE MODI_ADD_FORECAST_TO_DATE_SURF
-USE MODI_ABOR1_SFX
 
 !
 IMPLICIT NONE
@@ -84,6 +83,9 @@ CHARACTER(LEN=6)                           :: YNAME
 !-------------------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+
 IF (LHOOK) CALL DR_HOOK('ATM2SX_ENV',0,ZHOOK_HANDLE)
 IF (PRESENT(KYEAR).AND.PRESENT(KMONTH).AND.PRESENT(KDAY)&
                                       &.AND.PRESENT(KTIME)) THEN
@@ -100,7 +102,7 @@ IF ( PRESENT(KLUOUT) ) THEN
 ELSE
    YNAME='AROME '
    CALL GET_LUOUT(YNAME,ILUOUT)
-   IF ( ILUOUT <= 0 ) CALL ABOR1_SFX(' COULD NOT GET ILUOUT IN ATM2SX_ENV ')
+   IF ( ILUOUT <= 0 ) CALL ABOR1(' COULD NOT GET ILUOUT IN ATM2SX_ENV ')
 ENDIF
 !
 IF( PRESENT (HINMODEL) ) THEN
@@ -123,7 +125,7 @@ IF( PRESENT (KYPROC) ) THEN
       WRITE(ILUOUT,*) ' '
       WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
       WRITE(ILUOUT,*) ' '
-      CALL ABOR1_SFX('error when buffering article')
+      CALL ABOR1('error when buffering article')
    ENDIF
 !
 ENDIF
@@ -145,7 +147,7 @@ WRITE(ILUOUT,*) 'KGPTOT=',KGPTOT
       WRITE(ILUOUT,*) ' '
       WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
       WRITE(ILUOUT,*) ' '
-      CALL ABOR1_SFX('error when buffering article')
+      CALL ABOR1('error when buffering article')
    ENDIF
 !
 END IF
@@ -161,7 +163,7 @@ IF( PRESENT (KPRCIDS) ) THEN
       WRITE(ILUOUT,*) ' '
       WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
       WRITE(ILUOUT,*) ' '
-      CALL ABOR1_SFX('error when buffering article')
+      CALL ABOR1('error when buffering article')
    ENDIF
 !
 END IF
@@ -177,7 +179,7 @@ IF( PRESENT (KTAG) ) THEN
       WRITE(ILUOUT,*) ' '
       WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
       WRITE(ILUOUT,*) ' '
-      CALL ABOR1_SFX('error when buffering article')
+      CALL ABOR1('error when buffering article')
    ENDIF
 !
 ENDIF
@@ -193,7 +195,7 @@ IF( PRESENT (KDLUXG) ) THEN
       WRITE(ILUOUT,*) ' '
       WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
       WRITE(ILUOUT,*) ' '
-      CALL ABOR1_SFX('error when buffering article')
+      CALL ABOR1('error when buffering article')
    ENDIF
 !
 ENDIF
@@ -209,7 +211,7 @@ IF( PRESENT (KDGUXG) ) THEN
       WRITE(ILUOUT,*) ' '
       WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
       WRITE(ILUOUT,*) ' '
-      CALL ABOR1_SFX('error when buffering article')
+      CALL ABOR1('error when buffering article')
    ENDIF
 !
 ENDIF
@@ -225,7 +227,7 @@ IF( PRESENT (KEXTI) ) THEN
       WRITE(ILUOUT,*) ' '
       WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
       WRITE(ILUOUT,*) ' '
-      CALL ABOR1_SFX('error when buffering article')
+      CALL ABOR1('error when buffering article')
    ENDIF
 !
 ENDIF
@@ -241,7 +243,7 @@ IF( PRESENT (KEXTJ) ) THEN
       WRITE(ILUOUT,*) ' '
       WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
       WRITE(ILUOUT,*) ' '
-      CALL ABOR1_SFX('error when buffering article')
+      CALL ABOR1('error when buffering article')
    ENDIF
 !
 ENDIF
@@ -257,7 +259,7 @@ IF( PRESENT (KGPGLO) ) THEN
       WRITE(ILUOUT,*) ' '
       WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
       WRITE(ILUOUT,*) ' '
-      CALL ABOR1_SFX('error when buffering article')
+      CALL ABOR1('error when buffering article')
    ENDIF
 !
 ENDIF
@@ -273,7 +275,7 @@ IF( PRESENT (KYEAR) ) THEN
       WRITE(ILUOUT,*) ' '
       WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
       WRITE(ILUOUT,*) ' '
-      CALL ABOR1_SFX('error when buffering article')
+      CALL ABOR1('error when buffering article')
    ENDIF
 !
 ENDIF
@@ -289,7 +291,7 @@ IF( PRESENT (KMONTH) ) THEN
       WRITE(ILUOUT,*) ' '
       WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
       WRITE(ILUOUT,*) ' '
-      CALL ABOR1_SFX('error when buffering article')
+      CALL ABOR1('error when buffering article')
    ENDIF
 !
 ENDIF
@@ -305,7 +307,7 @@ IF( PRESENT (KDAY) ) THEN
       WRITE(ILUOUT,*) ' '
       WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
       WRITE(ILUOUT,*) ' '
-      CALL ABOR1_SFX('error when buffering article')
+      CALL ABOR1('error when buffering article')
    ENDIF
 !
 ENDIF
@@ -321,7 +323,7 @@ IF( PRESENT (KTIME) ) THEN
       WRITE(ILUOUT,*) ' '
       WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
       WRITE(ILUOUT,*) ' '
-      CALL ABOR1_SFX('error when buffering article')
+      CALL ABOR1('error when buffering article')
    ENDIF
 !
 ENDIF

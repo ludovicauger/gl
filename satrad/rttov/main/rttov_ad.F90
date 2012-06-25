@@ -150,6 +150,9 @@ SUBROUTINE rttov_ad( &
        & sensor_id_po, &
        & ncldtyp
   USE yomhook, ONLY : LHOOK, DR_HOOK
+#ifdef NECSX
+use rttov_options_default_mod
+#endif
   USE rttov_types, ONLY :  &
        & rttov_traj_sta,    &
        & rttov_traj_dyn      
@@ -242,6 +245,12 @@ SUBROUTINE rttov_ad( &
 !- End of header --------------------------------------------------------
   TRY
   IF (LHOOK) CALL DR_HOOK('RTTOV_AD', 0_jpim, ZHOOK_HANDLE)
+
+! Compiler workaround. REK (11-Apr-2012)
+#ifdef NECSX
+  call rttov_options_default(opts_COEF)
+#endif
+
   nprofiles           = size(profiles)
   nchannels           = size(chanprof)
   opts_COEF           = opts

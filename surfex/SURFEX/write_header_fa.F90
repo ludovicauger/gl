@@ -29,6 +29,7 @@ SUBROUTINE WRITE_HEADER_FA(CFILETYPE,HWRITE)
 !!         F. Taillefer 06/2008 : add Gauss and Conf Proj cases
 !!         B. Decharme  01/2009 : FA can be used only if NDIM_FULL >=289 in LATLON
 !!         A. Alias     10/2010 : FA header modified
+!!         R. El Khatib 30-Mar-2012 fanmsg with 2 arguments
 !!
 !----------------------------------------------------------------------------
 !
@@ -274,8 +275,8 @@ ALLOCATE(ZBHYBR(0:1))
 ZAHYBR(0:1)=ZNIVA(0:1)
 ZBHYBR(0:1)=ZNIVB(0:1)
 !
-! Pour desactiver le mode verbose automatique
-CALL FANMSG(0)
+! Reduce verbosity (in case it is not already done)
+CALL FANMSG(0,NLUOUT)
 CALL FACADE(CDNOMC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,INLATI,INXLON, &
               INLOPA,INOZPA,ZSINLA,1,ZREFER,ZAHYBR,ZBHYBR,.TRUE.)  
 !

@@ -106,6 +106,9 @@ Subroutine RTTVI(                                                             &
        & njpchpf       ! Max no. of profs * chans used
 
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+#ifdef NECSX
+use rttov_options_default_mod
+#endif
 
 
   Use rttov_const, Only :        &
@@ -217,6 +220,11 @@ Subroutine RTTVI(                                                             &
   !
   IF (LHOOK) CALL DR_HOOK('RTTVI',0,ZHOOK_HANDLE)
   
+! Compiler workaround. REK (11-Apr-2012)
+#ifdef NECSX
+  call rttov_options_default(opts)
+#endif
+
   iofld=0
   kerr   = 0
   kppf   = jppf

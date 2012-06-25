@@ -17,6 +17,7 @@ subroutine iniitemloc
   !                                             if obstat is to be used in an environment where ODB2 is not installed 
   !                                             please remove reference to ODB2 from this file (check where 
   !                                             odbfiletype=='MFB' .or. odbfiletype=='OFB')
+  !     R. El Khatib     Meteo-France 17-Apr-2012 use cpp macro ODB_API_SUPPORT to protect ODB-2
 
 use globvar
 use msgpass
@@ -299,7 +300,7 @@ lodb=(cobsformat=='ODB' .and. .not.lplot .and. .not.lmerge .and. .not.lfilter)
 
 
 if (lodb .and. (odbfiletype=='MFB' .or. odbfiletype=='OFB')) then
-
+#ifdef ODB_API_SUPPORT
   odb2name = trim(cfbFname)//C_NULL_CHAR
   call odb_start()
 
@@ -346,6 +347,7 @@ if (lodb .and. (odbfiletype=='MFB' .or. odbfiletype=='OFB')) then
     isql=isql+1
   enddo
   cerr=odb_read_delete(odb2)
+#endif
 elseif (lodb) then
   clodbview='obstat_'//trim(ctovsornot)
   if (trim(ctovsornot)=='not_tovs') then

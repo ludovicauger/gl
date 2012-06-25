@@ -53,12 +53,13 @@ SUBROUTINE SUCTRL_GFLATTR
 !      F.Vana  22-Feb-2011 : check for LPHYLIN and LHORTURB attributes
 !      J.M. Piriou and E. Bazile (Sep 2011): new GFL variables (LCONV, ICONV, RCONV, SCONV)
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
+!      R. El Khatib 30-Mar-2012 No abort => go to nulout
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULERR
+USE YOMLUN   , ONLY : NULERR, NULOUT
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LARPEGEF ,LRPLANE  ,LSLAG    ,&
  & LSPRT    ,LCANARI  ,LSFORC   ,LR3D     ,LR2D
 USE YOMCT0B  , ONLY : LECMWF
@@ -399,10 +400,10 @@ IF (.NOT.LECMWF .AND. (LR3D .OR. NCONF == 701) .AND. LMPHYS) THEN
   IF(LRRGUST) THEN
     YCPF_NL%LGP=.TRUE.
     YSPF_NL%LGP=.TRUE.
-    WRITE(NULERR,*) ' SUCTRL_GFLATTR: YCPF_NL%LGP and YSPF_NL%LGP reset to T!'
+    WRITE(NULOUT,*) ' SUCTRL_GFLATTR: YCPF_NL%LGP and YSPF_NL%LGP reset to T!'
   ELSEIF((LNEBN.OR.LNEBR).AND.(.NOT.LRRGUST)) THEN
     YCPF_NL%LGP=.TRUE.
-    WRITE(NULERR,*) ' SUCTRL_GFLATTR: YCPF_NL%LGP reset to T!'
+    WRITE(NULOUT,*) ' SUCTRL_GFLATTR: YCPF_NL%LGP reset to T!'
   ENDIF
 ENDIF
 

@@ -58,6 +58,10 @@ Program rttov_test
   Use rttov_lun
   Use rttov_unix_env, Only: rttov_exit
   
+#ifdef NECSX
+use rttov_options_default_mod
+#endif
+
   Implicit None
 
 
@@ -198,6 +202,14 @@ TRY
 
   Allocate( ts( np ), stat = err )
   THROWM(err.ne.0,"Allocation of ts failed")
+
+! Compiler workaround. REK (11-Apr-2012)
+#ifdef NECSX
+  Do ip = 1, np
+  call rttov_options_default(ts(ip)%defn%opts)
+  EndDo
+#endif
+
   Do ip = 1, np
     ts%rank = ip
   EndDo

@@ -1,4 +1,4 @@
-PROGRAM FACAT
+SUBROUTINE FACAT
 
 !
 ! Read several files in FA format and concatenates them
@@ -6,6 +6,7 @@ PROGRAM FACAT
 !
 ! Author: Philippe Marguinaud, 31-May-2010
 ! Modified : Ryad El Khatib 07-Feb-2012 Rewind files before concatenation
+! Modified : Ryad El Khatib 03-Apr-2012 Changed into a subroutine driven by liftools
 !
 
 
@@ -17,6 +18,7 @@ INTEGER(KIND=JPIM) :: IREP
 INTEGER(KIND=JPIM) :: INBARI
 
 CHARACTER(LEN=256) :: PROG
+CHARACTER(LEN=8)   :: CLTOOL
 CHARACTER(LEN=256) :: CFI, CFO
 CHARACTER(LEN=256) :: CLNOMA
 INTEGER(KIND=JPIM) :: KLONG, KPOSEX
@@ -30,9 +32,10 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: KTAB(:)
 
 N = IARGC()
 
-IF (N <= 1) THEN
+IF (N <= 2) THEN
   CALL GETARG(0,PROG)
-  PRINT *, "Usage: "//TRIM(PROG)//" file1 file2 ... fileN file1+2+..+N "
+  CALL GETARG(1,CLTOOL)
+  PRINT *, "Usage: "//TRIM(PROG)//' '//TRIM(CLTOOL)//" file1 file2 ... fileN file1+2+..+N "
   STOP
 ENDIF
 
@@ -40,7 +43,7 @@ ENDIF
 
 CALL GETARG(N,CFO)
 
-DO I = 1, N-1
+DO I = 2, N-1
 
   CALL GETARG(I,CFI)
   
@@ -49,7 +52,7 @@ DO I = 1, N-1
   CALL LFIPOS(IREP,KLUNI)
   TESTIREP("CANNOT REWIND "//TRIM(CFI))
   
-  IF (I == 1) THEN
+  IF (I == 2) THEN
     CALL FAITOU(IREP,KLUNO,.TRUE.,TRIM(CFO),'NEW',.TRUE.,.FALSE.,2_JPIM,200_JPIM,INBARI,'CADRE.CLIM')
     TESTIREP("CANNOT OPEN "//TRIM(CFO))
   ENDIF
@@ -82,4 +85,4 @@ CALL FAIRME(IREP,KLUNO,'KEEP')
 TESTIREP("CANNOT CLOSE "//TRIM(CFO))
 
 
-END PROGRAM FACAT
+END SUBROUTINE FACAT

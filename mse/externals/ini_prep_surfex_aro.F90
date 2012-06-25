@@ -39,7 +39,7 @@
 !              ------------
 !
 USE MODD_IO_SURF_ARO,  ONLY : COUT, NLUOUT,                                    &
-                            & CFILE, CFILE_SAVE, COUTFILE,                     &
+                            & CFILE, CFILE_SAVE, CFILEPGD, COUTFILE,           &
                             & CMODE, NKPROMA,                                  &
                             & LGAUSS, NGPTOTG,                                 &
                             & NIU, NJU, NIB, NJB, NIE, NJE, NI, NJ,            &
@@ -62,7 +62,6 @@ USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 USE MODI_READ_ALL_NAMELISTS
 USE MODI_READ_BUFFER
-USE MODI_ABOR1_SFX
 USE MODI_ALLOC_SURFEX
 USE MODI_GOTO_SURFEX
 USE MODI_INIT_PGD_SURF_ATM
@@ -122,6 +121,8 @@ NAMELIST/NAM_FILE_NAMES/ HPGDFILE,CINIFILE
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+
 IF (LHOOK) CALL DR_HOOK('INI_PREP_SURFEX_ARO',0,ZHOOK_HANDLE)
 
 LFMREAD = LDFMREAD
@@ -154,6 +155,7 @@ CALL READ_ALL_NAMELISTS(CLHOST,'PRE',.TRUE.)
 !
 CFILE=HPGDFILE
 CFILE_SAVE=CFILE
+CFILEPGD=HPGDFILE
 
 !
 IF (LFMREAD) THEN
@@ -245,13 +247,13 @@ CALL READ_BUFFER('MYPROC',MYPROC,IRET)
 WRITE (NLUOUT,*) 'MYPROC=',MYPROC
 IF (IRET /= 0) THEN
   WRITE (NLUOUT,'(A)') ' -> MYPROC is missing in buffer - abort'
-  CALL ABOR1_SFX(' -> MYPROC is missing in buffer - abort')  
+  CALL ABOR1(' -> MYPROC is missing in buffer - abort')  
 ENDIF
 CALL READ_BUFFER('NPROC ',NPROC,IRET)
 WRITE (NLUOUT,*) 'NPROC=',NPROC
 IF (IRET /= 0) THEN
   WRITE (NLUOUT,'(A)') ' -> NPROC is missing in buffer - abort'
-  CALL ABOR1_SFX(' -> NPROC is missing in buffer - abort')  
+  CALL ABOR1(' -> NPROC is missing in buffer - abort')  
 ENDIF
 
 ALLOCATE(NGPTOTLS(NPROC))
@@ -260,7 +262,7 @@ CALL READ_BUFFER(YNOM,NGPTOTLS,IRET)
 WRITE (NLUOUT,*) 'NGPTOTLS=',NGPTOTLS
 IF (IRET /= 0) THEN
   WRITE (NLUOUT,'(A)') ' -> NGPTOTLS is missing in buffer - abort'
-  CALL ABOR1_SFX( ' -> NGPTOTLS is missing in buffer - abort')
+  CALL ABOR1( ' -> NGPTOTLS is missing in buffer - abort')
 ENDIF
 NGPTOT = NGPTOTLS(MYPROC)
 !!!!ATTENTION KPROMA pas ok dans le cas prep
@@ -280,7 +282,7 @@ CALL READ_BUFFER('NTAG  ',NTAG,IRET)
 WRITE (NLUOUT,*) 'NTAG=',NTAG
 IF (IRET /= 0) THEN
   WRITE (NLUOUT,'(A)') ' -> NTAG is missing in buffer - abort'
-  CALL ABOR1_SFX(' -> NTAG is missing in buffer - abort')
+  CALL ABOR1(' -> NTAG is missing in buffer - abort')
 ENDIF
 
 ALLOCATE(NPRCIDS(NPROC))
@@ -289,7 +291,7 @@ CALL READ_BUFFER(YNOM,NPRCIDS,IRET)
 WRITE (NLUOUT,*) 'NPRCIDS=',NPRCIDS
 IF (IRET /= 0) THEN
   WRITE (NLUOUT,'(A)') ' -> NPRCIDS is missing in buffer - abort'
-  CALL ABOR1_SFX(' -> NPRCIDS is missing in buffer - abort')
+  CALL ABOR1(' -> NPRCIDS is missing in buffer - abort')
 ENDIF
 !
 !    Lecture dimensions globales de l'atmosphere
@@ -298,33 +300,33 @@ CALL READ_BUFFER('NDLUXG',IDLUXG,IRET)
 WRITE (NLUOUT,*) 'NDLUXG=', IDLUXG
 IF (IRET /= 0) THEN
   WRITE (NLUOUT,'(A)') ' -> NDLUXGL is missing in buffer - abort'
-  CALL ABOR1_SFX(' -> NDLUXG is missing in buffer - abort')
+  CALL ABOR1(' -> NDLUXG is missing in buffer - abort')
 ENDIF
 CALL READ_BUFFER('NDGUXG',IDGUXG,IRET)
 WRITE (NLUOUT,*) 'NDGUXG=', IDGUXG
 IF (IRET /= 0) THEN
   WRITE (NLUOUT,'(A)') ' -> NDGUXGL is missing in buffer - abort'
-  CALL ABOR1_SFX(' -> NDGUXGL is missing in buffer - abort')
+  CALL ABOR1(' -> NDGUXGL is missing in buffer - abort')
 ENDIF
 !
 CALL READ_BUFFER('NEXTI ',NEXTI,IRET)
 WRITE (NLUOUT,*) 'NEXTI=',NEXTI
 IF (IRET /= 0) THEN
   WRITE (NLUOUT,'(A)') ' -> NEXTI is missing in buffer - abort'
-  CALL ABOR1_SFX(' -> NEXTI is missing in buffer - abort')
+  CALL ABOR1(' -> NEXTI is missing in buffer - abort')
 ENDIF
 CALL READ_BUFFER('NEXTJ ',NEXTJ,IRET)
 WRITE (NLUOUT,*) 'NEXTJ=',NEXTJ
 IF (IRET /= 0) THEN
   WRITE (NLUOUT,'(A)') ' -> NEXTJ is missing in buffer - abort'
-  CALL ABOR1_SFX(' -> NEXTJ is missing in buffer - abort')
+  CALL ABOR1(' -> NEXTJ is missing in buffer - abort')
 ENDIF
 IF (LGAUSS) THEN
   CALL READ_BUFFER('NGPGLO',NGPTOTG,IRET)
   WRITE (NLUOUT,*) 'NGPTOTG=',NGPTOTG
   IF (IRET /= 0) THEN
     WRITE (NLUOUT,'(A)') ' -> NGPTOTG is missing in buffer - abort'
-    CALL ABOR1_SFX(' -> NGPTOTG is missing in buffer - abort')
+    CALL ABOR1(' -> NGPTOTG is missing in buffer - abort')
   ENDIF
 ENDIF
 !
@@ -333,11 +335,11 @@ ENDIF
 IF(.NOT.LGAUSS) THEN
   IF (NIMAX /= IDLUXG) THEN
     WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique zonal dimensions are different - abort'
-    CALL ABOR1_SFX('-> Surface and atmospherique zonal dimensions are different - abort')
+    CALL ABOR1('-> Surface and atmospherique zonal dimensions are different - abort')
   ENDIF
   IF (NJMAX /= IDGUXG) THEN
     WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique meridian dimensions are different - abort'
-    CALL ABOR1_SFX('-> Surface and atmospherique merid. dimensions are different - abort')
+    CALL ABOR1('-> Surface and atmospherique merid. dimensions are different - abort')
   ENDIF
 ENDIF
 !
@@ -434,38 +436,38 @@ IF (LFMREAD) THEN
     ZDIF= ABS(PRLOCEN-ZLON0)
     IF (ZDIF > ZEPS) THEN
       WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique LOPO are different - abort'
-      CALL ABOR1_SFX(' -> Surface and atmospherique LOPO are different - abort')
+      CALL ABOR1(' -> Surface and atmospherique LOPO are different - abort')
     ENDIF
     ZDIF= ABS(PRSTRET-ZRPK)
     IF (ZDIF > ZEPS) THEN
       WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique RSTRET are different - abort'
-      CALL ABOR1_SFX(' -> Surface and atmospherique RSTRET are different - abort')
+      CALL ABOR1(' -> Surface and atmospherique RSTRET are different - abort')
     ENDIF
   ELSE
     ZDIF=ABS( PLAT0 - ZLAT0)
     IF (ZDIF > ZEPS ) THEN
       WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique LAT0 are different - abort'
-      CALL ABOR1_SFX(' -> Surface and atmospherique LAT0 are different - abort')
+      CALL ABOR1(' -> Surface and atmospherique LAT0 are different - abort')
     ENDIF
   
     ZDIF= ABS(PLON0-ZLON0)
     IF (ZDIF > ZEPS) THEN
       WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique LON0 are different - abort'
-      CALL ABOR1_SFX(' -> Surface and atmospherique LON0 are different - abort')
+      CALL ABOR1(' -> Surface and atmospherique LON0 are different - abort')
     ENDIF
   
     ZDELX=ZX(2)-ZX(1)
     ZDIF=ABS(PDELX-ZDELX)
     IF (ZDIF > ZEPS) THEN
       WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique PDELX are different - abort'
-      CALL ABOR1_SFX(' -> Surface and atmospherique PDELX are different - abort')
+      CALL ABOR1(' -> Surface and atmospherique PDELX are different - abort')
     ENDIF
   
     ZDELY=ZY(2)-ZY(1)
     ZDIF=ABS(PDELY-ZDELY)
     IF (ZDIF > ZEPS) THEN
       WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique PDELY are different - abort'
-      CALL ABOR1_SFX(' -> Surface and atmospherique PDELY are different - abort')
+      CALL ABOR1(' -> Surface and atmospherique PDELY are different - abort')
     ENDIF
   ENDIF
 ENDIF

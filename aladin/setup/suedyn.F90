@@ -137,5 +137,15 @@ IF ( ((NSTOP > 0).OR.(NEINI /= 0).OR.(NSTOP==0.AND.LSDDH).OR. &
 ENDIF
 
 !     ------------------------------------------------------------------
+
+!*       4.    PRINTINGS
+!              ---------
+
+WRITE(NULOUT,*) ''
+WRITE(NULOUT,*) '* SUEDYN: Semi-implicit scheme.'
+WRITE(NULOUT,FMT='('' LESIDG = '',L2)') LESIDG
+WRITE(NULOUT,FMT='('' RTHRESIDG = '',E14.8)') RTHRESIDG
+
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEDYN',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEDYN

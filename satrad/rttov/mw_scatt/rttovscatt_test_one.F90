@@ -27,6 +27,9 @@ subroutine rttovscatt_test_one ( nchannels, coef_rttov, coef_scatt, &
 Use mod_rttovscatt_test, only: kflevg, kproma, fastem_land_coeff, ioin, zenangle, ioout, ioout2
 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+#ifdef NECSX
+use rttov_options_default_mod
+#endif
 
 Use rttov_const, only :   &
   & errorstatus_fatal,    &
@@ -1154,6 +1157,11 @@ Type(profile_cloud_type), Intent (inout) :: cld_profiles (kproma)
 Type(rttov_options) :: opts ! Defaults to everything switched off
 integer(kind=jpim)  :: err
    
+! Compiler workaround. REK (11-Apr-2012)
+#ifdef NECSX
+  call rttov_options_default(opts)
+#endif
+
 call rttov_alloc_prof( err, kproma, profiles, kflevg, opts, asw, init = .true._jplm)
 call rttov_alloc_scatt_prof ( kproma, cld_profiles, kflevg, use_totalice, asw, init = .true._jplm)
 

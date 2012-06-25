@@ -1,6 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
 subroutine frasolu(kidia,kfdia,klon,pgelam,pgemu,&
- & P_ZLON_SO,P_ZLAT_SO,&
  & P_ZLON_LU,P_ZLAT_LU,&
  & P_ZLON_CT,P_ZLAT_CT,&
  & P_ZFSO)  
@@ -39,8 +38,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KLON) 
-REAL(KIND=JPRB)                  :: P_ZLON_SO ! Argument NOT used
-REAL(KIND=JPRB)                  :: P_ZLAT_SO ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZLON_LU 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZLAT_LU 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZLON_CT 

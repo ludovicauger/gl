@@ -1,6 +1,6 @@
 !     ######spl
-      SUBROUTINE AROINI_SURFA(CDSURFEX_FNAME,KULOUT,KPRINTLEV,&
-                          KDIM,KGPTOT_CAP,KPROMA,&
+      SUBROUTINE AROINI_SURFA(CDSURFEX_FNAME,CDPGD_FNAME,LDELAM,KULOUT,&
+                          KPRINTLEV,KDIM,KGPTOT_CAP,KPROMA,&
                           K_REGIONS_NS, K_REGIONS_EW, KDIMREGIONS,&
                           K_REGIONS,KDGSAG, KDGENG,KPROC,&
                           K_BARRINC_DIWRGRID,KTAGDISTGP,&
@@ -54,6 +54,7 @@
 !!     B.Decharme   12/2010 - Put Earth System Model key into SURFEX
 !!     A.Alias      06/2011 - Bugfix : no open of file .des when LLFA
 !!     P.Marguinaud 07/2001 - Use YSURFEX_CACHE_IN
+!!     R. El Khatib 29/2012 - Surfex output listing driven by the host model
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -64,7 +65,7 @@
 !
 USE MODD_IO_SURF_ARO, ONLY : COUT, NLUOUT,                        &
                            & CFILE, CFILETYPE, COUTFILE,          &
-                           & CMODE,                               &
+                           & CMODE, CFILE_SAVE,CFILEPGD,          &
                            & LGAUSS, NGPTOTG,                     &
                            & NIU, NJU, NIB, NJB, NIE, NJE, NI, NJ,&
                            & NEXTI, NEXTJ, NGPTOT, NPROMA,        &
@@ -96,6 +97,8 @@ IMPLICIT NONE
 !              -------------------------
 !
 CHARACTER(LEN=*), INTENT(IN) :: CDSURFEX_FNAME ! Surfex file name (radical)
+CHARACTER(LEN=*), INTENT(IN) :: CDPGD_FNAME ! PGD file name (radical)
+LOGICAL,             INTENT(IN)    :: LDELAM   ! T for LAMs, F for global models
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KULOUT     ! Logical unit for the output
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KPRINTLEV  ! Verbosity level
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KDIM       ! DIM of array
@@ -136,9 +139,9 @@ LOGICAL, INTENT(IN)                :: LD_GATHERV_WRGP
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KEXTI      ! DIM of E zone along LONG axis
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KEXTJ      ! DIM of E zone along LAT  axis
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KYPROC     ! Proc number
-LOGICAL, INTENT(IN)     :: LDFMWRIT
-LOGICAL, INTENT(IN)     :: LDFMREAD
-INTEGER(KIND=JPIM),  OPTIONAL, INTENT(IN)                  :: KGPGLO    ! DIM of array excepted for Gaussian grid
+LOGICAL, INTENT(IN)                :: LDFMWRIT
+LOGICAL, INTENT(IN)                :: LDFMREAD
+INTEGER(KIND=JPIM), INTENT(IN)     :: KGPGLO    ! DIM of array excepted for Gaussian grid
 
 !
 !*       0.2   Declarations of local variables
@@ -155,6 +158,9 @@ INTEGER :: IRESP
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('AROINI_SURFA',0,ZHOOK_HANDLE)
+
+NLUOUT=KULOUT
+INQUIRE(UNIT=KULOUT,NAME=COUT)
 
 !allocate
 ALLOCATE(NSTA(KDGSAG:KDGENG+K_REGIONS_NS-1,K_REGIONS_EW))
@@ -208,17 +214,8 @@ CALL READ_ALL_NAMELISTS('AROME ','ALL',.FALSE.)
 
 CMODE='RUN   '
 !
-IF( PRESENT(KGPGLO) ) THEN
-  LGAUSS=.TRUE.
-  NGPTOTG=KGPGLO
-ENDIF
-!
-!    Ouverture fichier listing
-!
-COUT='OUTPUT_LISTING'
-CALL FMATTR(COUT,COUT,NLUOUT,IRESP)
-OPEN(UNIT=NLUOUT,FILE=COUT,FORM='FORMATTED')
-!
+LGAUSS=.NOT.LDELAM
+NGPTOTG=KGPGLO
 !    Ouverture fichier FM-initial
 !
 LLFA=.FALSE.
@@ -228,6 +225,8 @@ ENDIF
 CFILE=CDSURFEX_FNAME
 ! warning : CFILE 28 char only (too short !!)  while CDSURFEX_FNAME 128
 ! REK
+CFILE_SAVE=CFILE
+CFILEPGD=CDPGD_FNAME
 
 IF (.NOT. LLFA) THEN
   NEXTI=KEXTI

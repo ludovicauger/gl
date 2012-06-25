@@ -30,6 +30,7 @@ subroutine updsoft
   !                             Statistics are genearted according to the orbit mode (Ascending/Descending)
   !                             Statistics can be generated for all data passing this routine (even not defined in the stat.ref)
   ! 20110301 M. Dahoui          Allow the computation of targeted area statistics                            
+  ! R. El Khatib 17-Apr-2012 Change funcs into obstat_funcs to avoid confusion with odb funcs
 
 use globvar
 use obsdata
@@ -37,7 +38,7 @@ use statsoft
 use bufrcodes
 use general
 use dataqc
-use funcs
+use obstat_funcs
 
 implicit none
 

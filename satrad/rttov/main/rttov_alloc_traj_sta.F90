@@ -37,6 +37,10 @@ USE rttov_types, ONLY : &
 USE parkind1, ONLY : &
   & jpim, jprb
 
+#ifdef NECSX
+use rttov_options_default_mod
+#endif
+
 IMPLICIT NONE
 
 
@@ -62,6 +66,11 @@ TYPE(rttov_options) :: opts_COEF
 
 
 TRY
+
+! Compiler workaround. REK (11-Apr-2012)
+#ifdef NECSX
+  call rttov_options_default(opts_COEF)
+#endif
 
   nlayers = nlevels - 1
 

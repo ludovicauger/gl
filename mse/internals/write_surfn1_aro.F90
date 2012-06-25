@@ -49,7 +49,6 @@ USE MODD_IO_SURF_ARO, ONLY : COUT, COUTFILE , NLUOUT, NMASK, CMASK, CSTORAGE_TYP
 !
 !
 USE MODI_UNPACK_1D_2D
-USE MODI_ABOR1_SFX
 
 USE MODE_WRITE_SURF_FA
 
@@ -75,6 +74,9 @@ INTEGER           :: ILEN
 !-------------------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+
 IF (LHOOK) CALL DR_HOOK('WRITE_SURFN1_ARO',0,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
@@ -102,7 +104,7 @@ IF (HDIR=='-') THEN
 
 ELSE IF (HDIR=='H') THEN
 !
-    CALL ABOR1_SFX('WRITE_SURFN1_ARO: NOT ABLE TO WRITE AN INTEGER FIELD IN MULTIPROC ')
+    CALL ABOR1('WRITE_SURFN1_ARO: NOT ABLE TO WRITE AN INTEGER FIELD IN MULTIPROC ')
 !
 END IF
 

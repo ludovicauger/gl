@@ -868,6 +868,8 @@ module rttov_types
     type(rttov_coef_pccomp)    :: coef_pccomp
   End Type
 
+! The next ifndef is a compiler bug workaround. REK (11-Apr-2012)
+#ifndef NECSX
   Type rttov_options
     Integer(Kind=jpim) :: ipcreg = -1_jpim
     Real(Kind=jprb)    :: cldstr_threshold=0.05_jprb
@@ -893,6 +895,32 @@ module rttov_types
     logical(Kind=jplm) :: addrefrac  = .false.
     Logical(Kind=jplm) :: do_checkinput = .true.
   End Type
+#else
+ Type rttov_options
+    Integer(Kind=jpim) :: ipcreg
+    Real(Kind=jprb)    :: cldstr_threshold
+    Logical(Kind=jplm) :: addinterp
+    Logical(Kind=jplm) :: addpc
+    Logical(Kind=jplm) :: addradrec
+    Logical(Kind=jplm) :: addsolar
+    Logical(Kind=jplm) :: addaerosl
+    Logical(Kind=jplm) :: addclouds
+    Logical(Kind=jplm) :: switchrad
+    Logical(Kind=jplm) :: spacetop
+    Logical(Kind=jplm) :: lgradp
+    Logical(Kind=jplm) :: use_q2m
+    Logical(Kind=jplm) :: apply_reg_limits
+    Logical(Kind=jplm) :: verbose_checkinput_warnings
+    Logical(Kind=jplm) :: ozone_data
+    Logical(Kind=jplm) :: co2_data
+    Logical(Kind=jplm) :: n2o_data
+    Logical(Kind=jplm) :: co_data
+    Logical(Kind=jplm) :: ch4_data
+    Logical(Kind=jplm) :: clw_data
+    logical(Kind=jplm) :: addrefrac
+    Logical(Kind=jplm) :: do_checkinput
+  End Type
+#endif
 
 
   Type rttov_traj

@@ -21,12 +21,14 @@ SAVE
 !                Niveau de sous-troncature non compactee
 !     NPULAP  :  Laplacian power
 !                Puissance de Laplacien
+!     NVERBOSE:  FA software verbosiry (0,1 or 2)
 
 INTEGER(KIND=JPIM) :: NVGRIB
 INTEGER(KIND=JPIM) :: NBITPG
 INTEGER(KIND=JPIM) :: NBITCS
 INTEGER(KIND=JPIM) :: NSTRON
 INTEGER(KIND=JPIM) :: NPULAP
+INTEGER(KIND=JPIM) :: NVERBOSE
 
 !     Fields descriptors
 

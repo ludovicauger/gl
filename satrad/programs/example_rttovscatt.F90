@@ -51,6 +51,11 @@ Use rttov_types, only :   &
 
 Use parkind1, only: jpim, jprb, jplm
 
+#ifdef NECSX
+use rttov_options_default_mod
+#endif
+
+
     IMPLICIT NONE
   
 #include "rttov_read_coefs.intfb.h"
@@ -88,6 +93,11 @@ character (len=256) :: outstring
 ! -------------------------------------------------------------------------------------
 ! Forward calculation 
 ! -------------------------------------------------------------------------------------
+
+! Compiler workaround. REK (11-Apr-2012)
+#ifdef NECSX
+  call rttov_options_default(opts)
+#endif
 
 ! Open input file
 open (fin, file = 'example_rttovscatt.asc', action='READ')

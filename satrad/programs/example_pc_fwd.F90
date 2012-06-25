@@ -53,6 +53,10 @@ Program example_pc_fwd
   Use rttov_unix_env, Only: rttov_exit
 
   Use rttov_chain, only : print_array
+
+#ifdef NECSX
+use rttov_options_default_mod
+#endif
   !
   Implicit None
 
@@ -119,6 +123,10 @@ TRY
   ! full instrument channels. This is an option in the PC calculation.
   ! use "opts % addradrec = .false." to remove this option
 
+! Compiler workaround. REK (11-Apr-2012)
+#ifdef NECSX
+  call rttov_options_default(opts)
+#endif
 
   Write(0,*) "Enter instrument: 'iasi' or 'airs'"
   Read(*,*) inst_name

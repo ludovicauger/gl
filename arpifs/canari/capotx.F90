@@ -1,5 +1,5 @@
 SUBROUTINE CAPOTX ( KTSK, KNBPT,&
- & PUT, PVT, PTT, PQT, PLT, PIT, PRT, PST, PSPT,&
+ & PUT, PVT, PTT, PQT, PLT, PIT, PRT, PST, PGT, PSPT,&
  & PSP_SB,PSP_SG,PSP_RR,PSP_CI,PSP_X2,PSD_VF,PSD_VV,PSD_VX,&
  & PGM, PGELAT, PGELAM, PMORO, PMLSM, PGNORDL, PGNORDM, PRCORI,&
  & PGEMU, PCAGUE, PESIG, PSGPHI, PSGHUM)
@@ -11,7 +11,7 @@ SUBROUTINE CAPOTX ( KTSK, KNBPT,&
 
 !***  ARGUMENTS : IN      KTSK  : numero de la tache (1 si MP)
 !***  ---------   IN      KNBPT : nb de points a traiter
-!***              IN/OUT  PUT,PVT,PTT,PQT,PLT,PIT,PSPT : zoom champs du modele
+!***              IN/OUT  PUT,PVT,PTT,PQT,PLT,PIT,PGT,PSPT : zoom champs du modele
 !***              IN/OUT  PSP_SB,PSP_SG,PSP_RR,PSP_CI,PSP_X2,PSD_VF,PSD_VV,PSD_VX : 
 !***                      zoom champs buffer physique du modele
 !***              IN      PGM,PGELAT,PGELAM,PGEMU,} geometrie du modele
@@ -35,6 +35,7 @@ SUBROUTINE CAPOTX ( KTSK, KNBPT,&
 !       Y. Bouteloup : add PRT and PST
 !       F. Taillefer : 16-01-12 use new QACOST structure
 !       C. Soci      : 27-02-12 Model orog and lsm for Mesan corr fct added
+!       U. Andrae    : 25-04-12 add graupels (PGT) in the call to caclsi
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,6 +65,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLT(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PIT(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRT(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PST(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGT(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP_SB(NPROMA,YSP_SBD%NLEVS,YSP_SBD%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP_SG(NPROMA,YSP_SGD%NDIM)
@@ -125,7 +127,7 @@ ZPSLN(1:KNBPT) = PSPT(1:KNBPT)
 IF ( LAET2M .OR. LAEH2M .OR. LAEV1M .OR. LAEICS ) THEN
 ! lg - LAESNM excluded
 !IF ( LAET2M .OR. LAEH2M .OR. LAEV1M .OR. LAESNM .OR. LAEICS ) THEN
-  CALL CACLSI(KNBPT,NPROMA,PUT,PVT,PTT,PQT,PLT,PIT,PRT,PST,ZPSPS,PGM,&
+  CALL CACLSI(KNBPT,NPROMA,PUT,PVT,PTT,PQT,PLT,PIT,PRT,PST,PGT,ZPSPS,PGM,&
    & PSP_SG,PSP_RR,PSD_VF,PSD_VV,PSP_CI)
 ENDIF
 
@@ -326,7 +328,7 @@ ENDIF
 !**         -----------
 
 IF ( LAECDS ) THEN
-  CALL CACLSI(KNBPT,NPROMA,PUT,PVT,PTT,PQT,PLT,PIT,PRT,PST,ZPSPS,PGM,&
+  CALL CACLSI(KNBPT,NPROMA,PUT,PVT,PTT,PQT,PLT,PIT,PRT,PST,PGT,ZPSPS,PGM,&
    & PSP_SG,PSP_RR,PSD_VF,PSD_VV,PSP_CI)
 ENDIF
 

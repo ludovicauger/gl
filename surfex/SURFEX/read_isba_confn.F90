@@ -32,6 +32,7 @@
 !!      P Le Moigne 09/2005 CSNOWRES option
 !!      Modified by P. Le Moigne (06/2006): seeding and irrigation
 !!      Modified by P. Le Moigne (05/2008): deep soil characteristics
+!!      Modified by R. El Khatib 05-Apr-2012 Fix message handling
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -160,11 +161,13 @@ ENDIF
 CALL GET_SURF_ATM_SSO_ROUGH(YROUGH)
 !
 IF (YROUGH/="NONE") THEN
-  WRITE(ILUOUT,*) " -------------------------------------------------------------------------- "
-  WRITE(ILUOUT,*) " Orographic roughness is done in SURF_ATM, so it should not be done in ISBA "
-  WRITE(ILUOUT,*) " CROUGH in NAM_ISBAn is set to 'NONE' "
-  WRITE(ILUOUT,*) " "
-  WRITE(ILUOUT,*) " -------------------------------------------------------------------------- "
+  IF (LNAM_READ) THEN
+    WRITE(ILUOUT,*) " -------------------------------------------------------------------------- "
+    WRITE(ILUOUT,*) " Orographic roughness is done in SURF_ATM, so it should not be done in ISBA "
+    WRITE(ILUOUT,*) " CROUGH in NAM_ISBAn is set to 'NONE' "
+    WRITE(ILUOUT,*) " "
+    WRITE(ILUOUT,*) " -------------------------------------------------------------------------- "
+  ENDIF
   CROUGH = "NONE"
 END IF
 IF (LHOOK) CALL DR_HOOK('READ_ISBA_CONF_N',1,ZHOOK_HANDLE)

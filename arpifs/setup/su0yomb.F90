@@ -82,6 +82,7 @@ SUBROUTINE SU0YOMB
 !        K. Yessad (dec 2011): various contributions.
 !        R. El Khatib 09-Mar-2012 : Unconditional call to sualdyn_ddh
 !        R. El Khatib 23-Mar-2012 : Fix bounds checking issue
+!        B. Bochenek (Apr 2012): call to SUNDDH moved from SU0YOMA
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -216,6 +217,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sumode3.intfb.h"
 #include "sumoderr.intfb.h"
 #include "sump.intfb.h"
+#include "sunddh.intfb.h"
 #include "suoph.intfb.h"
 #include "suphy.intfb.h"
 #include "supp.intfb.h"
@@ -309,6 +311,10 @@ IF (LELAM) THEN
 ELSE
   CALL SUMP
 ENDIF
+
+!*    Initialize DDH (Horizontal domains diagnostics)
+WRITE(NULOUT,*) '------ Set up DDH diagnostics --------',CLINE
+CALL SUNDDH
 
 IF (LELAM) THEN
   !*    Initialize YRCSGLEG (YOMLEG) for LAM models

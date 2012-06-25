@@ -56,7 +56,6 @@ USE MODD_IO_SURF_ARO, ONLY : COUT, CFILE , NLUOUT,  NMASK,            &
                           &  LFMREAD
 !
 USE MODI_PACK_1D_1D
-USE MODI_ABOR1_SFX
 
 USE MODE_READ_SURF_FA
 
@@ -94,6 +93,9 @@ LOGICAL :: LLNOREAD
 !-------------------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+
 IF (LHOOK) CALL DR_HOOK('READ_SURFX1_ARO',0,ZHOOK_HANDLE)
 KRESP = 0
 !
@@ -206,7 +208,7 @@ IF (HDIR=='H') THEN
 
   ELSE
 
-    CALL ABOR1_SFX('READ_SURFX1_ARO: FIELD '//TRIM(HREC)//' COULD NOT BE READ')
+    CALL ABOR1('READ_SURFX1_ARO: FIELD '//TRIM(HREC)//' COULD NOT BE READ')
 
   ENDIF
 
@@ -217,7 +219,7 @@ ELSEIF (HDIR=='A') THEN
 !*      5.    Reading of a complete horizontal field
 !             --------------------------------------
 
-  CALL ABOR1_SFX('HDIR==A')
+  CALL ABOR1('HDIR==A')
 
   IF (.NOT. LREAD .AND. .NOT. LWRITE) THEN
     PFIELD = 0.
@@ -252,7 +254,7 @@ ELSE
 !
 ! Reading of any 1D field
 !
-  CALL ABOR1_SFX('HDIR==unknown')
+  CALL ABOR1('HDIR==unknown')
   IF (CFILETYPE=='LFI') THEN
     CALL FMREAD(CFILE,HREC,COUT,SIZE(PFIELD),PFIELD(:),IGRID,ILENCH,HCOMMENT,KRESP)
     CALL ERROR_READ(NLUOUT,HREC,KRESP)

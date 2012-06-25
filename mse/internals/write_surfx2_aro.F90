@@ -55,7 +55,6 @@ USE MODD_IO_SURF_ARO, ONLY : COUT, COUTFILE , NLUOUT, NMASK, CMODE,             
 !
 !
 USE MODI_UNPACK_1D_1D
-USE MODI_ABOR1_SFX
 
 USE MODE_WRITE_SURF_FA
 
@@ -95,6 +94,9 @@ LOGICAL :: LLSAVE
 !             ---------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+
 IF (LHOOK) CALL DR_HOOK('WRITE_SURFX2_ARO',0,ZHOOK_HANDLE)
 
 IF (HDIR=='H') THEN
@@ -244,7 +246,7 @@ ELSEIF (HDIR=='A') THEN
       CALL ERROR_READ(NLUOUT,HREC,KRESP)
       DEALLOCATE(ZWORK)
     ELSEIF (CFILETYPE=='FA') THEN
-      CALL ABOR1_SFX('WRITE_SURFX2_ARO : ajouter la routine pour ecrire un champ 3D dans un LFA (1)')
+      CALL ABOR1('WRITE_SURFX2_ARO : ajouter la routine pour ecrire un champ 3D dans un LFA (1)')
     END IF
   END IF
 
@@ -262,7 +264,7 @@ ELSE
       IGRID=4
       CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,PFIELD(:,:),IGRID,LEN(HCOMMENT),HCOMMENT,KRESP)
     ELSEIF (CFILETYPE=='FA') THEN
-      CALL ABOR1_SFX('WRITE_SURFX2_ARO : ajouter la routine pour ecrire un champ 2D dans un LFA (2)')
+      CALL ABOR1('WRITE_SURFX2_ARO : ajouter la routine pour ecrire un champ 2D dans un LFA (2)')
     END IF
   END IF
 

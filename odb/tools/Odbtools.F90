@@ -19,8 +19,9 @@ USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 !
 USE odb_module
 USE mpl_module
-
+#ifdef RS6K
 USE YOMERRTRAP ! from ifsaux
+#endif
 
 implicit none
 character(len=512) clstr
@@ -38,7 +39,9 @@ IF (LHOOK) CALL DR_HOOK('ODBTOOLS',0,ZHOOK_HANDLE)
 
 !-- The very first thing: initialize parallel- and ODB processing
 
+#ifdef RS6K
 CALL SET_ERR_TRAP
+#endif
 CALL codb_putenv("ODB_MPE_INIT=1")
 CALL codb_putenv("ODB_MPE_END=1")
 

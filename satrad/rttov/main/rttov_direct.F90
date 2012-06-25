@@ -160,6 +160,9 @@ SUBROUTINE rttov_direct( &
        & ncldtyp,      &
        & max_sol_zen
   USE yomhook, ONLY : LHOOK, DR_HOOK
+#ifdef NECSX
+use rttov_options_default_mod
+#endif
 !INTF_ON
   IMPLICIT NONE
 !subroutine arguments:
@@ -247,6 +250,12 @@ SUBROUTINE rttov_direct( &
 !-------------
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_DIRECT', 0_jpim, ZHOOK_HANDLE)
+
+! Compiler workaround. REK (11-Apr-2012)
+#ifdef NECSX
+  call rttov_options_default(opts_COEF)
+#endif
+
   nprofiles           = size(profiles)
   nchannels           = size(chanprof)
   nlevels             = profiles(1)%nlevels

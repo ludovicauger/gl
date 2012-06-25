@@ -39,11 +39,12 @@
 !*      0.    DECLARATIONS
 !             ------------
 !
+USE PARKIND1  ,ONLY : JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE MODI_FMREAD
 !
 USE MODD_IO_SURF_ARO,        ONLY : COUT, CFILE, NLUOUT, CFILETYPE
 USE MODE_READ_SURF_FA
-USE MODI_ABOR1_SFX
 !
 !
 IMPLICIT NONE
@@ -68,8 +69,13 @@ INTEGER           :: ILEN
 CHARACTER(LEN=16)              :: YRECFM    ! Name of the article to be written
 CHARACTER(LEN=2)               :: YFILETYPE ! MESONH file type
 INTEGER, DIMENSION(3,KL1)  :: ITDATE
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_SURFT1_ARO',0,ZHOOK_HANDLE)
 !
 YRECFM=TRIM(HREC)//'DA'
 IF (CFILETYPE=='LFI') THEN
@@ -89,7 +95,9 @@ IF (CFILETYPE=='LFI') THEN
 ELSEIF (CFILETYPE=='FA') THEN
 !  CALL READ_SURFT_FA(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
 !  CALL ERROR_READ(NLUOUT,HREC,KRESP)
-  CALL ABOR1_SFX('READ_SURFT1_ARO : not yet implemented for FA')
+  CALL ABOR1('READ_SURFT1_ARO : not yet implemented for FA')
 END IF
+
+IF (LHOOK) CALL DR_HOOK('READ_SURFT1_ARO',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 END SUBROUTINE READ_SURFT1_ARO

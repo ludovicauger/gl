@@ -1,1 +1,4 @@
-! obsolete interface - will be removed in next cycle
+INTERFACE
+SUBROUTINE ARO_OI_MAIN
+END SUBROUTINE ARO_OI_MAIN
+END INTERFACE

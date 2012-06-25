@@ -757,6 +757,7 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON      ,&
 !     2011-06: M. Jerczynski - some cleaning to meet norms
 !     2011-11-29 K-I. Ivarsson, L. Bengtsson: RK-scheme modifications   
 !     26-Jan-2012: F. Vana + I. Bastak-Duran - TOUCANS update + bugfixes 
+!     2012-04-24 F. Bouyssel: Bug correction on surface water fluxes with surfex
 !     End Modifications
 
 !-----------------------------------------------------------------------
@@ -799,8 +800,7 @@ USE YOMPHY   , ONLY : LMPHYS   ,LCAPE    ,LCONDWT   ,&
  &          LCOEFK_RIM
 USE YOERAD   , ONLY : NAER     ,NMODE    ,NRADFR   ,NSW      ,&
  &          NOZOCL
-USE YOMRAD15 , ONLY : NAER15   ,NFLUX15  ,NMODE15  ,NRAD15   ,&
- &          NRADFR15 ,LRADAER15
+USE YOMRAD15 , ONLY : NAER15   ,NMODE15  ,NRADFR15 ,LRADAER15
 USE YOERDI   , ONLY : RCARDI   ,RSUNDUR
 USE YOMRDI15 , ONLY : RCARDI15
 USE YOMCST   , ONLY : RG       ,RSIGMA   ,RV       ,RD       ,&
@@ -1438,7 +1438,7 @@ REAL(KIND=JPRB) :: ZNEB_CVPP(KLON,KLEV)
 
 REAL(KIND=JPRB) :: ZZNEB(KLON,KLEV)
 
-INTEGER(KIND=JPIM) :: IFLUX, IJN, IMODE, IRAD, IMLTYPE, &
+INTEGER(KIND=JPIM) :: IJN, IMODE, IMLTYPE, &
  & JCHA, JLEV, JLON, JSG, JGFL
 INTEGER(KIND=JPIM) :: ILONMNH, IKRR, ISPLITR ! useful size of klon arrays for mesonh physics
 LOGICAL :: LLCLS, LLHMT, LLZERO
@@ -2842,13 +2842,13 @@ IF(LMPHYS) THEN
 
     IF ( (LRAYFM.AND.NAER /= 0.AND.(LLAERO.OR.(.NOT.LRADAER15))) .OR.&
        & ((LRAY.OR.LRAYSP).AND.LLAERO) ) THEN
-      CALL RADAER ( KIDIA , KFDIA , KLON  , KTDIA , KLEV,&
+      CALL RADAER ( KIDIA , KFDIA , KLON  , KLEV,&
        & PAPRS , PAPRSF, PT    , PTS,&
        & ZAESEA, ZAELAN, ZAESOO, ZAEDES, ZAESUL, ZAEVOL, &
        & ZAER,ZAERINDS                                 )
     ENDIF
     IF (LRAYFM15.AND.NAER15 /= 0.AND.(LLAERO.OR.(.NOT.LRADAER15))) THEN
-      CALL RADAER15 ( KIDIA , KFDIA , KLON  , KTDIA , KLEV,&
+      CALL RADAER15 ( KIDIA , KFDIA , KLON  , KLEV,&
        & PAPRS , PAPRSF, PT    , PTS,&
        & ZAESEA, ZAELAN, ZAESOO, ZAEDES, ZAESUL, ZAEVOL,&
        & ZAER                                 )
@@ -3074,15 +3074,13 @@ IF(LMPHYS) THEN
         IMODE=NMODE
       ELSEIF (LRAYFM15) THEN
         ZCARDI=RCARDI15
-        IFLUX=NFLUX15
         IMODE=NMODE15
-        IRAD=NRAD15
       ENDIF
 
       CALL ACRADIN &
        & ( KIDIA , KFDIA,&
        & KLON  , KLEV,&
-       & IMODE , IFLUX, IRAD,&
+       & IMODE , &
        & ZALBD , ZALBP, PAPRS    , PAPRSF,&
        & ZCARDI, PNEB , ZQO3(1,1), ZAER,&
        & PDELP , PEMIS, PMU0M , ZQV   , PQSAT,&
@@ -3338,13 +3336,6 @@ IF(LMPHYS) THEN
             PGPAR(JLON,MALBSCA-1+JSG) = ZALBD(JLON,JSG)
             PGPAR(JLON,MALBDIR-1+JSG) = ZALBP(JLON,JSG)
           ENDDO
-        ENDDO
-        DO JLON=KIDIA,KFDIA
-          PLHS (JLON)=PLH(JLON,KLEV)
-          PFCLN(JLON,1)=0.
-          PFEVN(JLON,1)=0.
-          PFEVL(JLON,1)=ZFEV(JLON)
-          ZPCLS(JLON)=PAPRS(JLON,KLEV)
         ENDDO
 
         DO JSG  = 1, KSGST+1

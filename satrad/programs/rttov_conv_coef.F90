@@ -42,6 +42,10 @@ Program rttov_conv_coef
   Use rttov_getoptions
   use rttov_unix_env, Only : rttov_iargc, rttov_exit
 
+#ifdef NECSX
+use rttov_options_default_mod
+#endif
+
   Implicit None
 
   
@@ -71,6 +75,11 @@ Program rttov_conv_coef
   !- End of header --------------------------------------------------------
 TRY
 
+
+! Compiler workaround. REK (11-Apr-2012)
+#ifdef NECSX
+  call rttov_options_default(opts)
+#endif
 
   If( rttov_iargc() .eq. 0 ) Then
     Print *, "Usage: --format-in  FORMATTED|UNFORMATTED                   "

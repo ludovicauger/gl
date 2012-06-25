@@ -2,7 +2,6 @@
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-USE MODI_ABOR1_SFX
 
       IMPLICIT NONE
       REAL,          INTENT (IN)  :: PFIELD (:)
@@ -19,6 +18,8 @@ USE MODI_ABOR1_SFX
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+
       IF (LHOOK) CALL DR_HOOK('FXXYY2V',0,ZHOOK_HANDLE)
 
       IF (HREC=='XX') THEN
@@ -30,7 +31,7 @@ USE MODI_ABOR1_SFX
 ! Basic check on field size
 
       IF (SIZE (PFIELD) /= (NI+NEXTI)*(NJ+NEXTJ)) &
-        & CALL ABOR1_SFX ('FXXYY2V: FIELD SIZE MISMATCH')
+        & CALL ABOR1 ('FXXYY2V: FIELD SIZE MISMATCH')
 
       ALLOCATE (PFIELD2 (NI, NJ))
 

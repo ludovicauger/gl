@@ -162,6 +162,7 @@ INTERFACE
 END INTERFACE
 
 #include "abor1.intfb.h"
+!#include "fpspnorm.intfb.h"
 #include "prepfdb.intfb.h"
 #include "wroutgpgb.intfb.h"
 #include "wroutspgb.intfb.h"
@@ -263,7 +264,7 @@ IF (NFPSPBG > 0.AND.CFPFMT == 'MODEL'.AND.LLDYN) THEN
 
 ! Compute and write out spectral norms
   WRITE(NULOUT,FMT='(''FULL-POS SPNORMS'')')
-  CALL FPSPNORM(SPBFP,1,NFPSSETG,NFPSLOCG,ZSD)
+!  CALL FPSPNORM(SPBFP,1,NFPSSETG,NFPSLOCG,ZSD)
   CALL SPECNORM(PSPEC=SPBFP,KVSET=NFPSSETG,KMASTER=1,PNORM=ZSD)
   IF (MYPROC == 1) THEN
     DO JF=1,NFPSPBG

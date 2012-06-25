@@ -44,7 +44,6 @@ USE MODD_IO_SURF_ARO,        ONLY : COUT, COUTFILE, NLUOUT, CMASK, CSTORAGE_TYPE
                                     LWRITE, CFILETYPE
 USE MODE_WRITE_SURF_FA, ONLY: WRITE_SURFT_FA
 !
-USE MODI_ABOR1_SFX
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -69,6 +68,9 @@ INTEGER           :: ILEN
 CHARACTER(LEN=16)      :: YRECFM    ! Name of the article to be written
 INTEGER, DIMENSION(3,KL1)  :: ITDATE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRITE_SURFT1_ARO',0,ZHOOK_HANDLE)
 !
@@ -96,7 +98,7 @@ IF (MYPROC==1) THEN
     
 !    CALL WRITE_SURFT_FA(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
 !    CALL ERROR_WRITE(NLUOUT,HREC,KRESP)
-     CALL ABOR1_SFX('WRITE_SURFT1_ARO : not yet implemented for FA')
+     CALL ABOR1('WRITE_SURFT1_ARO : not yet implemented for FA')
   END IF
   !
 END IF

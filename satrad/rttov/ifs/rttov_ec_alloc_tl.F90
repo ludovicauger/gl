@@ -40,6 +40,9 @@ SUBROUTINE RTTOV_EC_ALLOC_TL( &
      & errorstatus_success
 
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+#ifdef NECSX
+use rttov_options_default_mod
+#endif
 
   Use rttov_types, only : &
     & rttov_coefs,     &
@@ -97,6 +100,11 @@ SUBROUTINE RTTOV_EC_ALLOC_TL( &
 !- End of header ------------------------------------------------------
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_EC_ALLOC_TL',0,ZHOOK_HANDLE)
+
+! Compiler workaround. REK (11-Apr-2012)
+#ifdef NECSX
+  call rttov_options_default(opts)
+#endif
 
   errorstatus  = 0
 

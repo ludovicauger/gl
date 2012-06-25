@@ -54,6 +54,9 @@ CHARACTER(LEN=6)  :: YPROGRAM
 INTEGER           :: ILUOUT         ! logical unit of output file      
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
+#ifdef ARO
+#include "abor1.intfb.h"
+#endif
 !-------------------------------------------------------------------------------
 !
 !* get output listing file logical unit
@@ -83,8 +86,12 @@ WRITE(ILUOUT,*) '---------------------------------------------------------------
 WRITE(ILUOUT,*) '---------------------------------------------------------------------------'
 CALL CLOSE_FILE(YPROGRAM,ILUOUT)
 !
+#ifdef ARO
+call abor1('abort by abor1_sfx')
+#else
 CALL ABORT
 STOP
+#endif
 IF (LHOOK) CALL DR_HOOK('ABOR1_SFX',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE ABOR1_SFX

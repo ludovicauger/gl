@@ -48,6 +48,9 @@ SUBROUTINE rttov_alloc_traj( &
        & rttov_traj
 !INTF_OFF
   USE rttov_const, ONLY : ncldtyp, sensor_id_hi
+#ifdef NECSX
+use rttov_options_default_mod
+#endif
   USE parkind1, ONLY : jplm
 !INTF_ON
   IMPLICIT NONE
@@ -139,6 +142,12 @@ CONTAINS
     INTEGER(KIND=jpim)  :: nlayers
     TYPE(rttov_options) :: opts_COEF
     TRY
+
+! Compiler workaround. REK (11-Apr-2012)
+#ifdef NECSX
+  call rttov_options_default(opts_COEF)
+#endif
+
     nlayers   = nlevels - 1
     IF (asw .EQ. 1_jpim) THEN
       opts_COEF           = opts

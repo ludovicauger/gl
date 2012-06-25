@@ -7011,7 +7011,8 @@ END SUBROUTINE profiler
 !--------------------------------------------------------------------------------------------------
 ! Description : Buoy data Bufr to bator converter
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
+!           24/04/2012 F. Guillaume (CNRM/GMAP/OBS) : i_WmoRegion = 0 for antartica (instead of 7)
 !**************************************************************************************************
 SUBROUTINE BuoyOmm(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -7042,9 +7043,7 @@ SUBROUTINE BuoyOmm(kobs,kw,kel,kfic,tconfig,iterr)
     i_WmoRegion = 7
     i_WmoSubArea = 0
     i_BuoyIdent = 0
-    IF (values(j*kel+tconfig%iindice(001003)) == rabsi) THEN
-      i_WmoRegion = 0
-    ELSE IF (NINT(values(j*kel+tconfig%iindice(001003))) /= 0) THEN
+    IF (values(j*kel+tconfig%iindice(001003)) /= rabsi) THEN
       i_WmoRegion = MOD(NINT(values(j*kel+tconfig%iindice(001003))),10)
     ENDIF
     IF (values(j*kel+tconfig%iindice(001020)) /= rabsi) i_WmoSubArea = MOD(NINT(values(j*kel+tconfig%iindice(001020))),10)

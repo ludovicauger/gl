@@ -135,7 +135,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMPHY   , ONLY : LRNUMX, LRAYLU, LRAYPL, NPHYREP, NOIR, LREWS,&
                      &LRPROX, LRMIX, LRSTAB, LRAUTOEV, LRTPP, LRTDL,&
                      &LVOIGT, LVFULL
-USE YOMRIP   , ONLY : RTIMTR, RDECLI, RWSOVR, RDECLU, RTMOLT, RIP0LU
+USE YOMRIP   , ONLY : RTIMTR, RDECLU, RTMOLT, RIP0LU
 USE YOMCST   , ONLY : RSIGMA, RPI, RG, RKAPPA
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMPHY3  , ONLY : GCA      ,GCB      ,GCC      ,VDP      ,VNP      , &
@@ -273,7 +273,7 @@ REAL(KIND=JPRB) :: ZAL, ZALP, ZARGLI, ZTRLI, ZDUC, ZDUH, ZDUO, ZEARRT,&
           &ZTAU, ZTD1, ZTD2, ZTD3, ZTD4, ZTD5, ZTD6,&
           &ZTD7, ZTDETA, ZTDS1, ZTDS2, ZTDS3, ZTI, ZTUS1,&
           &ZWSC, ZWSH, ZWSO, ZWTC, ZWTH, ZWTO, ZSOLLEV, ZT_DEB, ZT_FIN,&
-          &ZLON_CT, ZLAT_CT, ZLON_LU, ZLAT_LU, ZLON_SO, ZLAT_SO,&
+          &ZLON_CT, ZLAT_CT, ZLON_LU, ZLAT_LU, &
           &ZEPSNEB, ZSECUR, ZEFFE2, ZTARE2, ZDEL1, ZDEL2, ZFTPP,&
           &ZTARSP,  ZUSI, ZUSN,&
           &ZGAMV, ZEPSV, ZIBV0, ZIZV0, ZVOIGT, ZBZV, ZAFVOI, ZIRHOV,&
@@ -362,19 +362,10 @@ IF(NOIR == -999 .OR. (NOIR ==1 .AND. (RTIMTR > ZT_DEB .AND. RTIMTR < ZT_FIN))) T
     ZLAT_LU=RDECLU
 
 !-------------------------------------------------
-! Latitude et longitude du point 
-! au dessus duquel le Soleil est au zenith.
-!-------------------------------------------------
-
-    ZLON_SO=RPI-RWSOVR
-    ZLAT_SO=RDECLI
-
-!-------------------------------------------------
 ! Fraction de Soleil ZFSO vue en chaque point "JLON".
 !-------------------------------------------------
 
     CALL FRASOLU(KIDIA,KFDIA,KLON,PGELAM,PGEMU, &
-     & ZLON_SO,ZLAT_SO, &
      & ZLON_LU,ZLAT_LU, &
      & ZLON_CT,ZLAT_CT, &
      & ZFSO)

@@ -20,7 +20,6 @@ USE YOMDPHY  , ONLY : NVCLIS   ,NTOZ2D   ,NTOZ3D
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NGPTOT   ,NGPTOTG
 USE YOMCT0   , ONLY : NCONF    ,LELAM    ,LINFLAT  ,LSFXLSM
 USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
-USE YOMFPC   , ONLY : NFPSURFEX
 USE YOMOP    , ONLY : NAGDIO   ,MAXFIELD  
 USE YOMMCC   , ONLY : LMCC01
 USE YOMMP    , ONLY : MYPROC   ,MY_REGION_NS   ,NSTRIN   ,NFRSTLAT ,NLSTLAT, &
@@ -79,6 +78,7 @@ USE YOMPARAR,    ONLY : MLSM, NGPAR
 !      R. ElKhatib   24-Oct-2008 Merge YEMOP and YOMOP, USE OPENFA
 !      R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
 !        A. Voldoire  : Dec 2010 in LSFXLSM case, read ITM from GPARBUF
+!   R. El Khatib 30-Mar-2012 fanmsg moved to the setup
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -138,7 +138,6 @@ IGP=(YSP_SBD%NLEVS*YSP_SBD%NUMFLDS)+YSP_SGD%NUMFLDS+YSP_RRD%NUMFLDS+ &
 IF (IGP > 0) THEN
 
 CALL SUARPIO(1)
-CALL FANMSG(0)
 INUMLAT=NLSTLAT(MY_REGION_NS)-NFRSTLAT(MY_REGION_NS)+1
 
 !*       1.1   OPEN FILE (ONLY for NSTRIN PROCS).

@@ -25,6 +25,10 @@ Use rttov_const, only : inst_id_ssmi, inst_id_amsua, inst_id_amsub
 
 use mod_rttovscatt_test, only: kproma, ioin, inproc, imyproc, iioproc, zenangle, ioout, ioout2
 
+#ifdef NECSX
+use rttov_options_default_mod
+#endif
+
 implicit none  
    
 #include "rttov_read_coefs.intfb.h"
@@ -52,6 +56,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !* Read satellite/instrument ID's
 IF (LHOOK) CALL DR_HOOK('RTTOVSCATT_TEST',0_jpim,ZHOOK_HANDLE)
+
+! Compiler workaround. REK (11-Apr-2012)
+#ifdef NECSX
+  call rttov_options_default(opts)
+#endif
 
 read (*,*) instrument (1)
 read (*,*) instrument (2)

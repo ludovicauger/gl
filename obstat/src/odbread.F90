@@ -48,6 +48,7 @@ subroutine odbread(kmaxread)
 ! chstid is converted from statid@hdr (which is genuine 64-bit data)
 
 !     Made in collaboration between CNRM and ECMWF 2002.
+! R. El Khatib 17-Apr-2012 Change funcs into obstat_funcs to avoid confusion with odb funcs
 
 !     Global variables
 use msgpass
@@ -56,7 +57,7 @@ use bufrcodes
 use obsdata
 use stathard
 use statsoft
-use funcs
+use obstat_funcs
 
 implicit none
 

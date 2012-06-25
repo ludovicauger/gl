@@ -35,26 +35,27 @@ USE PARKIND1, ONLY : JPRB
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
-CHARACTER(LEN=3),SAVE :: CFILETYPE='LFI' ! type of input or output file
-CHARACTER(LEN=28),SAVE :: COUTFILE    ! Name of the output FM-file
-CHARACTER(LEN=28),SAVE :: COUT        ! Name of output_listing file
-CHARACTER(LEN=28),SAVE :: CFILE       ! Name of the input
-CHARACTER(LEN=28),SAVE :: CFILE_SAVE  ! Name of the input
-CHARACTER(LEN=28),SAVE :: CFILEOUT_ARO  ='AROMOUT' ! Name of the output
-CHARACTER(LEN=28),SAVE :: CFILEPGD      ='PGD'     ! Name of the pgd file
+SAVE
+CHARACTER(LEN=3)       :: CFILETYPE='LFI' ! type of input or output file
+CHARACTER(LEN=28)      :: COUTFILE    ! Name of the output FM-file
+CHARACTER(LEN=28)      :: COUT        ! Name of output_listing file
+CHARACTER(LEN=28)      :: CFILE       ! Name of the input
+CHARACTER(LEN=28)      :: CFILE_SAVE  ! Name of the input
+CHARACTER(LEN=28)      :: CFILEOUT_ARO  ='AROMOUT' ! Name of the output
+CHARACTER(LEN=28)      :: CFILEPGD    ! Name of the pgd file
 INTEGER                :: NLUOUT      ! output listing logical unit
 INTEGER                :: NDESINFM    ! .des from input file
 INTEGER                :: NDESOUTFM   ! .des from output file
 INTEGER, DIMENSION(3)  :: NDATE_IN
 REAL                   :: XTIME_IN
 
-CHARACTER(LEN=6),SAVE          :: CMASK
+CHARACTER(LEN=6)       :: CMASK
 
 INTEGER, DIMENSION(:), POINTER :: NMASK ! 1D mask to read only interesting
 !$OMP THREADPRIVATE(NMASK)
-CHARACTER(LEN=5),SAVE          :: CACTION ! action being done ('READ ','WRITE')
+CHARACTER(LEN=5)       :: CACTION ! action being done ('READ ','WRITE')
 !
-CHARACTER (LEN=2),SAVE :: CSTORAGE_TYPE ! storage type for the informations 
+CHARACTER (LEN=2) :: CSTORAGE_TYPE ! storage type for the informations 
                                  ! written in the FM files ( 'TT' if the MesoNH 
                                  ! prognostic fields are at the same instant;
                                  ! 'MT' if they are taken at two instants in
@@ -64,7 +65,7 @@ CHARACTER (LEN=2),SAVE :: CSTORAGE_TYPE ! storage type for the informations
 !
 REAL                                 :: XRPK, XLON0, XBETA
 !
-CHARACTER(LEN=6),SAVE  :: CMODE            ! Configuration in which the surface is used
+CHARACTER(LEN=6)  :: CMODE            ! Configuration in which the surface is used
                                            ! 'RUN' (NCONF=01), 'PRE' (NCONF=927)
 ! GAUSSian GRID (ARPEGE)
 LOGICAL                              :: LGAUSS ! .TRUE. if fields on GAUSSian GRID 
@@ -121,7 +122,7 @@ LOGICAL                                :: LWRITE      ! flag to write the fields
 LOGICAL                                :: LCOUNTW
 INTEGER                                :: NCOUNTW
 INTEGER                                :: NCOUNTW_TOT
-REAL,DIMENSION(:,:),ALLOCATABLE,SAVE   :: XGPGW  ! buffer containing fields
+REAL,DIMENSION(:,:),ALLOCATABLE        :: XGPGW  ! buffer containing fields
 
 ! Add from yommp :
 !  ngpset2pe   :  grid point space processor mapping array (n_regions_ns,n_regions_ew)
@@ -221,8 +222,8 @@ TYPE SURFEX_FIELD_BUF_CACHE
 END TYPE
 
   
-TYPE(SURFEX_FIELD_BUF_CACHE), SAVE :: YSURFEX_CACHE_IN    ! read fields
-TYPE(SURFEX_FIELD_BUF_CACHE), SAVE :: YSURFEX_CACHE_OUT   ! write fields
+TYPE(SURFEX_FIELD_BUF_CACHE) :: YSURFEX_CACHE_IN    ! read fields
+TYPE(SURFEX_FIELD_BUF_CACHE) :: YSURFEX_CACHE_OUT   ! write fields
 
 INTERFACE SURFEX_FIELD_BUF_ADD
   MODULE PROCEDURE &

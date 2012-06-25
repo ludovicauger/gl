@@ -29,6 +29,7 @@
 !
 IMPLICIT NONE
 !
+SAVE
 !--------------------------------------------------------------------------
 !
 CHARACTER(LEN=28) :: CFILE_ISBA     ! input file name

@@ -49,6 +49,7 @@ SUBROUTINE SUARG
 !        M. Mile  : 20-Okt-2010 GRIB_API for setup args from grib
 !      P. Moll      26-Jui-2011 BF for CALL INI_IOSTREAM
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
+!      R. El Khatib 30-Mar-2012 fanmsg to re-direct FA software verbosity towards nulout
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -103,6 +104,7 @@ INTEGER(KIND=JPIM) :: IABORT, IDGNH, ILEN, ILEN1, &
  & IKNGRIB, INGRIB, IKNBPDG, IKNBCSP, IKSTRON, ISTRON, IKPUILA, IKDMOPL
 
 INTEGER(KIND=JPIM) :: IARGS=0
+INTEGER(KIND=JPIM) :: IVERBOSE ! Verbosity of FA software
 INTEGER(KIND=JPIM) :: GET_OPT
 INTEGER(KIND=JPIM) :: IEXIST,IIEXIST(NPROC)
 
@@ -315,6 +317,13 @@ IF(NARGS > 0.OR.NFPCT0==0) THEN
   ENDIF
 
   IF (LLARPEGE) THEN
+!   Let proc #1 only to be verbose
+    IF (MYPROC==1) THEN
+      IVERBOSE=1
+    ELSE
+      IVERBOSE=0
+    ENDIF
+    CALL FANMSG(IVERBOSE,NULOUT)
     IF (NFPCT0 /= 0) THEN
       CLFNISH='ICMSH'//CUNMEXP//'INIT'
       IUNTIN=NINISH
@@ -403,6 +412,11 @@ IF(NARGS > 0.OR.NFPCT0==0) THEN
       DO JLEV=0,NUFLEV
         UVALH(JLEV)=UVALH(JLEV)*ZPREF
       ENDDO
+      IF (MYPROC/=1) THEN
+!       Return to FA default verbosity
+        IVERBOSE=1
+        CALL FANMSG(IVERBOSE,NULOUT)
+      ENDIF
     ELSE
       WRITE(NULOUT,*) ' INPUT FILE NOT FOUND '
       CALL ABOR1 ('INPUT FILE NOT FOUND')

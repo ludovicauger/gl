@@ -1,4 +1,5 @@
 subroutine odb2read(kmaxread)
+#ifdef ODB_API_SUPPORT
 
 !     Read data from an ODB
 !     return useful values for processing.
@@ -53,6 +54,8 @@ subroutine odb2read(kmaxread)
 !     M. DAHOUI          ECMWF        2011/03   Initial (from odbread.F90) to  handle ODB2 format
 !                                               This routine is to be removed from the obstat package when 
 !                                               obstat is to be used in an environment where ODB2 is not installed
+!     R. El Khatib     Meteo-France 17-Apr-2012 use cpp macro ODB_API_SUPPORT to protect ODB-2
+!     R. El Khatib     Meteo-France 17-Apr-2012 Change funcs into obstat_funcs to avoid confusion with odb funcs
 
 !     Global variables
 use globvar
@@ -60,7 +63,7 @@ use bufrcodes
 use obsdata
 use stathard
 use statsoft
-use funcs
+use obstat_funcs
 use odb_c_binding
 use, intrinsic :: iso_c_binding
 
@@ -570,6 +573,7 @@ cerr=odb_read_delete(odb2)
 
 ! EOF condition: close ODB neatly.
 
+#endif
 end subroutine odb2read
 
  

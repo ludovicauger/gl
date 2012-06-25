@@ -91,6 +91,9 @@ SUBROUTINE RTTOV_EC_TL( &
      & clwmin
 
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+#ifdef NECSX
+use rttov_options_default_mod
+#endif
   USE YOMLUN, ONLY : NULERR
 
   Use rttov_types, only : &
@@ -275,6 +278,11 @@ SUBROUTINE RTTOV_EC_TL( &
 !- End of header ------------------------------------------------------
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_EC_TL',0,ZHOOK_HANDLE)
+
+! Compiler workaround. REK (11-Apr-2012)
+#ifdef NECSX
+  call rttov_options_default(opts)
+#endif
 
   errorstatus  = 0
   Nullify(coef_pt)

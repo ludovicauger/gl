@@ -37,6 +37,10 @@ Program rttov_test_get_pc_predictindex
   Use rttov_getoptions
   use rttov_unix_env, Only : rttov_iargc, rttov_exit
 
+#ifdef NECSX
+use rttov_options_default_mod
+#endif
+
   Implicit None
 
 #include "rttov_get_pc_predictindex.intfb.h"
@@ -54,6 +58,10 @@ Program rttov_test_get_pc_predictindex
   !- End of header --------------------------------------------------------
 TRY
 
+! Compiler workaround. REK (11-Apr-2012)
+#ifdef NECSX
+  call rttov_options_default(opts)
+#endif
 
   If( rttov_iargc() .eq. 0 ) Then
     Print *, "Usage:  --pccoef-in  ...  --ipcreg .. "

@@ -212,7 +212,6 @@ vaprs(t) = 6.1121 * EXP((17.502*t-4780.8463)/(t-32.19))
 !-------------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GENSATIM',0,ZHOOK_HANDLE)
-!CALL SET_ERR_TRAP
 call c_drhook_init_signals(1)
 
 LTracer(:)=.FALSE.

@@ -71,6 +71,9 @@ Subroutine rttov_iniscatt_ad (&
   ! Imported Type Definitions:
   
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
+#ifdef NECSX
+use rttov_options_default_mod
+#endif
     
   Use rttov_types, Only :    &
        & rttov_coef           ,&
@@ -185,6 +188,11 @@ Subroutine rttov_iniscatt_ad (&
   !- End of header --------------------------------------------------------
 
   if (lhook) call dr_hook('RTTOV_INISCATT_AD',0_jpim,zhook_handle)
+
+! Compiler workaround. REK (11-Apr-2012)
+#ifdef NECSX
+  call rttov_options_default(opts)
+#endif
 
   if (nprofilesad == nprofiles) then 
     adk = adk_adjoint   ! Adjoint mode

@@ -29,6 +29,7 @@ MODULE MODD_PREP_FLAKE
 !
 IMPLICIT NONE
 !
+SAVE
 !--------------------------------------------------------------------------
 !
 CHARACTER(LEN=28) :: CFILE_FLAKE   ! input file name

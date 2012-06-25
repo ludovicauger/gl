@@ -67,6 +67,10 @@ Program example_fwd
        & rttov_chanprof
 
   Use parkind1, Only : jpim, jprb, jplm
+
+#ifdef NECSX
+use rttov_options_default_mod
+#endif
   !
   Implicit None
   !
@@ -167,6 +171,11 @@ Program example_fwd
 
   !- End of header --------------------------------------------------------
   
+! Compiler workaround. REK (11-Apr-2012)
+#ifdef NECSX
+  call rttov_options_default(opts)
+#endif
+
   errorstatus     = 0_jpim
   alloc_status(:) = 0_jpim
   allocate (instrument(3,nrttovid),stat= alloc_status(1))

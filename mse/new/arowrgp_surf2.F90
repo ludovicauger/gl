@@ -51,7 +51,6 @@ SUBROUTINE AROWRGP_SURF2(CDHMODE,KGPTOT,PBUF,KGPTOTG,PGPG,KCOUNTW,&
 USE MPL_MODULE ,ONLY : MPL_RECV, MPL_BARRIER, MPL_SEND
 USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
 USE MODD_IO_SURF_ARO, ONLY : L_GATHERV_WRGP
-USE MODI_ABOR1_SFX
  
 !     ------------------------------------------------------------------
 
@@ -84,6 +83,7 @@ REAL    :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "diwrgrid_surf_ext2.intfb.h"
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 IF(LHOOK) CALL DR_HOOK('AROWRGP_SURF',0,ZHOOK_HANDLE)
@@ -151,7 +151,7 @@ ELSE
  
   WRITE(KLUOUT,*) ' '
   WRITE(KLUOUT,*) ' IO MODE DOES NOT EXIST YET'
-  CALL ABOR1_SFX('AROWRGP_SURF: IO MODE DOES NOT EXIST YET ') 
+  CALL ABOR1('AROWRGP_SURF: IO MODE DOES NOT EXIST YET ') 
 ENDIF
  
 !     ------------------------------------------------------------------
