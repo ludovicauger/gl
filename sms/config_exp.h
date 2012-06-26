@@ -243,14 +243,18 @@ FLDVER=yes                              # Main switch for field verification (ye
 FLDVER_HOURS="06 12 18 24 30 36 42 48"  # Hours for field verification
 
 # *** Observation monitoring ***
-OBSMONITOR=obtime:obstat                # Create Observation statistics plots
+OBSMONITOR=plotlog:obstat               # Create Observation statistics plots
                                         # Format: OBSMONITOR=Option1:Option2:...:OptionN
                                         # obstat: Daily usage maps and departures
-                                        # obtime: Observation usage timeseries
+                                        # plotlog: IFS log statistics
+                                        #  - Grid point and spectral norms evolution
+                                        #  - Cost function evolution, if applicable
+                                        #  - Observation usage from the minimization, if applicable
                                         # sabimon: Satellite bias monitoring
                                         # no: Nothing at all
                                         #
-                                        # Only active if ANAATMO != none
+                                        # The assimilation related monitoring is
+                                        # only active if ANAATMO != none
 
 #  *** Monitoring maps for hirlam.org. ***
 #      Note that at ECMWF this is run on ecgate (grdas is only there)

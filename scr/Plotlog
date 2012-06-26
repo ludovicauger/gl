@@ -1,0 +1,158 @@
+#!/bin/sh
+
+#
+# Plotlog, the main driver for parsing of IFS logfiles
+# - Scan logfiles
+# - Create grid point and spectral norm plots for the current cycle 
+#   as well as average over several cycles
+# - Create cost function plots for the current cycle 
+# - Plot observation usage statistics
+# - Present all plots in WebgraF
+#
+# Ulf Andrae, SMHI, 2012
+#
+
+#
+# Create working directory
+#
+WRK=$EXTRARCH/logmonitor
+[[ -s $WRK ]] || $MKDIR $WRK
+
+cd $WRK
+set -x 
+
+# Define WebgraF interface and create a copy under archive/extract
+
+export WEBGRAF_BASE=$HM_LIB/util/monitor/WebgraF
+WEBCALL="$HM_LIB/util/monitor/WebgraF/bin/WebgraF -p $EXP -b $EXTRARCH/WebgraF"
+
+[[ -s $EXTRARCH/WebgraF ]] || mkdir -p $EXTRARCH/WebgraF
+$WEBCALL -I "Monitoring for $EXP"
+
+
+# Define time range [DTGS:$DTG] and [$MONTHS:$MONTH] for the average plots
+BACK=-240
+DTGS=$( mandtg $DTG + $BACK )
+[[ $DTGS -lt $DTGBEG ]] && DTGS=$DTGBEG
+
+MONTH=$( echo $DTG | cut -c1-6 )
+MONTHS=$( echo $DTGS | cut -c1-6 )
+NSEARCH=5
+
+# Scan the log files
+find $ARCHIVE -name "HM_Date_*.html" | xargs -l1 Scan_harmonie_log.pl
+
+if [ -s gpnorm_$DTG.dat -o -s spnorm_$DTG.dat ] ; then
+
+rm -f *.gp *.png 
+
+# Grid point and spectral norms, current and average
+for NORM in gpnorm spnorm ; do
+  norm_plot.pl -t $NORM  -d $DTG -n $NSEARCH || exit 
+  norm_plot.pl -t $NORM  -d $MONTH -c 00 -a -s . || exit 
+done
+
+tar cvf plots.tar *.png
+
+
+# Create the WebgraF definition file
+GP=$( head -1 gpnorm_$DTG.dat | sed "s/# //" )
+SP=$( head -1 spnorm_$DTG.dat | sed "s/# //" )
+LABEL="'$( echo $GP $SP | sed "s/ /\',\'/g" )'"
+
+
+cat > norms_dtg.js << EOF
+title='Gridpoint and spectral norms evolutaion and average values'
+
+loc = ['l','t']
+mname=['Parameter','Period']
+
+v[0]=[$LABEL]
+t[0]=v[0]
+v[1] = ['$DTG','$MONTH']
+t[1] = v[1]
+
+sep = '_'
+ext='png'
+
+pdir='norms/'
+EOF
+
+cat > norms_ave.js << EOF
+title='Gridpoint and spectral norms evolutaion and average values"
+
+loc = ['l','t']
+mname=['Parameter','Period']
+
+v[0]=[$LABEL]
+t[0]=v[0]
+v[1] = ['gen_date','YYYYMM',$MONTHS,$MONTH]
+t[1] = v[1]
+
+sep = '_'
+ext='png'
+
+pdir='norms/'
+EOF
+
+$WEBCALL -e norms -f plots.tar
+$WEBCALL -e norms -f norms_dtg.js
+$WEBCALL -e norms_ave -f norms_ave.js
+
+rm -f plots.tar *.png 
+
+fi
+
+
+# Plot the cost function
+if [ -s costfun_$DTG.dat ] ; then
+
+ norm_plot.pl -t costfun -d $DTG -n 0 || exit 
+ tar cvf plots.tar *.png
+
+ LABEL="'$( head -1 costfun_$DTG.dat | sed "s/# //" | sed "s/ /\',\'/g" )'"
+
+ # Create WebgraF interface
+ cat > costfun.js << EOF
+title='Cost function evolution'
+
+loc = ['l','t']
+mname=['Parameter','Period']
+
+v[0]=[$LABEL]
+t[0]=v[0]
+v[1] = ['$DTG']
+v[1] = ['gen_date','YYYYMMDDHH',$DTGBEG,$DTG]
+t[1] = v[1]
+
+sep = '_'
+ext='png'
+
+pdir='costfun/'
+EOF
+
+ $WEBCALL -e costfun -f plots.tar
+ $WEBCALL -e costfun -f costfun.js
+
+ rm -f plots.tar *.png
+
+fi
+
+
+
+if [ -s obsuse_$DTG.dat ] ; then
+
+ # Observation usage
+ obs_usage_plot.pl . $MONTH
+
+ tar cvf plots.tar *.png
+
+ $WEBCALL -e obs_usage -f input.js
+ $WEBCALL -e obs_usage -f plots.tar
+
+fi
+
+rm -f *.gp *.js *.tar
+
+# Exit
+trap 0

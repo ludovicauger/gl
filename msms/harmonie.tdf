@@ -403,23 +403,24 @@ endif
                    ( ../Date/Hour:HH gt Hour:HH ) ) )
 
          family obsmonitor
-if( ( $ENV{ANAATMO} ne "3DVAR" && $ENV{ANAATMO} ne "4DVAR" ) || $ENV{OBSMONITOR} eq "no" )
+           if( ( $ENV{OBSMONITOR} eq "no" )
             complete 1
-endif
-      if( $ENV{OBSMONITOR} =~ /obstat/ || $ENV{OBSMONITOR} =~ /sabimon/ )
+           endif
+           if( ( $ENV{ANAATMO} ne "3DVAR" && $ENV{ANAATMO} ne "4DVAR" ) )
+           if( $ENV{OBSMONITOR} =~ /obstat/ || $ENV{OBSMONITOR} =~ /sabimon/ )
             task odb2ascii
-         iflike($ENV{OBSMONITOR},obstat)
+           if( $ENV{OBSMONITOR} =~ /obstat/ )
             task plotstat
                trigger ( odb2ascii == complete )
-         endif
-         iflike($ENV{OBSMONITOR},sabimon)
+           endif
+           if( $ENV{OBSMONITOR} =~ /sabimon/ )
             task sabimon
                trigger ( odb2ascii == complete )
-         endif
-         iflike($ENV{OBSMONITOR},obtime)
-            task obs_usage_timeseries
-         endif
-      endif
+           endif
+           endif
+           if( $ENV{OBSMONITOR} =~ /plotlog/ )
+            task Plotlog
+           endif
          endfamily # obsmonitor
 
          family Extract4ver

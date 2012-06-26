@@ -1,0 +1,217 @@
+#!/usr/bin/perl 
+#
+# Extract information from HARMONIE logfiles.
+# - GPNORM and SPNORM from the forecast
+# - Observation usage from the minimzation
+# - Cost functions from the minimzation
+#
+# The input is assumed to be HM_Date_YYYYMMDDHH.html files since the 
+# date is parsed from the file name.
+#
+
+
+push @INC, "$ENV{HM_LIB}/scr";
+require log_parser;
+
+$infile=$ARGV[0] or die "Please give an infile \n";
+
+@tmp = split("_",$infile) ;
+$date= pop(@tmp) ;
+$date =~ s/\.html//g ;
+$date =~ s/ //g;
+$outfile="$date.dat" ;
+
+
+$lnhdyn=0;
+my $step  ;
+open FILE, "< $infile" or die "Could not open $infile \n";
+
+print "Scanning $infile \n";
+
+
+SEARCH : while ( <FILE> ) {
+
+  if ( $_ =~/MINIMISATION JOB/ ) {
+    print "Start scan minim \n";
+    &scan_minim ;
+    print "Complete scan minim \n\n";
+  } ;
+
+  if ( $_ =~/script: (.*)Forecast/ ) {
+    $step=0 ;
+    print "Start scan forecast \n";
+    &scan_forecast ;
+    print "Complete scan forecast \n\n";
+    last SEARCH ;
+  } ;
+
+} ;
+
+close FILE ;
+
+#####################################
+#####################################
+#####################################
+
+sub get_codetype() {
+        chomp ;
+        @tmp = split("===",$_);
+        $codetype = $tmp[1];
+        $codetype =~ s/Report//g;
+        $codetype =~ s/\s+/ /g;
+        $codetype =~ s/^\s+//g;
+        $codetype =~ s/\s+$//g;
+        $codetype =~ s/\s/-/g;
+        $usage{$codetype} = 1;
+};
+
+#####################################
+#####################################
+#####################################
+
+sub scan_forecast(){
+
+   %spnorm = ();
+   %gpnorm = ();
+   @times  = () ;
+
+   my $continue = 1;
+   SCAN : while ( <FILE> ) {
+     chmop ;
+
+     # Terminate scan
+     if ( $_ =~/END CNT3/ ) { 
+        last SCAN ;
+     }; 
+
+     # Set time step
+     if ( $_ =~/TSTEP=/ ) { ($tmp,$tstep) = split("=",$_); }
+
+     # Check NH status
+     if ( $_ =~/LNHDYN =/ ) { @tmp = split(" ",$_);
+       $lnhdyn=1 if ( $tmp[5] = ~/T/ ) ;
+     };
+
+     # Update current step
+     if ( $_ =~/ STEP (.*)H= / ) {
+       @tmp = split(" ",$_);
+       $step = $tmp[2] * $tstep ;
+     }; 
+
+     # Get the spectral norms
+     if ( $_ =~/SPECTRAL NORMS/ ) {
+
+       @tmp = split(" ",$_);
+       $spnorm{$step}{PREHYDS} = pop(@tmp);
+       $_ = <FILE> ;
+       $_ = <FILE> ;
+       @tmp = split(" ",$_);
+
+       $spnorm{$step}{KE}   = pop(@tmp);
+       $spnorm{$step}{TEMP} = pop(@tmp);
+       $spnorm{$step}{DIV}  = pop(@tmp);
+       $spnorm{$step}{VOR}  = pop(@tmp);
+
+       if ( $lnhdyn == 1 ) {
+         $_ = <FILE> ;
+         $_ = <FILE> ;
+         @tmp = split(" ",$_);
+         $spnorm{$step}{D4} = pop(@tmp);
+         $spnorm{$step}{PRE_PREHYD} = pop(@tmp);
+       };
+
+     } ;
+
+     # Get the grid point norms
+     if ( $_ =~/ GPNORM / ) {
+        @tmp = split(" ",$_);
+        $_ = <FILE> ;
+        @t2 = split(" ",$_);
+        unless ( $tmp[1] =~/OUTPUT/ ) {
+          $gpnorm{$step}{$tmp[1]} = $t2[1];
+        } ;
+     } ;
+
+   } ;
+
+   $outfile="gpnorm_$date.dat" ;
+   &print_norm($outfile,'gpnorm');
+
+   $outfile="spnorm_$date.dat" ;
+   &print_norm($outfile,'spnorm');
+
+};
+
+#####################################
+#####################################
+#####################################
+
+sub scan_minim () {
+
+   %usage = ();
+   %costfun = ();
+   $codetype ;
+   $var ;
+
+   $outfile="obsuse_$date.dat";
+   print "Writing to $outfile\n";
+   open OUTFILE,"> $outfile ";
+
+   my $continue = 1;
+   GREP : while ( <FILE> ) {
+
+     chomp ;
+
+     # Terminate scan
+     if ( $_ =~/End of variational job/ ) { last GREP ; } ;
+
+
+     # Get costfunction evaluation
+     if ( $_ =~/GREPCOST / ) {
+       @tmp = split(" ",$_);
+       @lab = split(",",$tmp[2]);
+       $jt = 0 ;
+       for ( $i=-1 ; $i>-6 ; $i-- ) {
+          $costfun{$tmp[3]}{$lab[$i]} = $tmp[$i];
+          $jt += $tmp[$i] ;
+       } ;
+       $costfun{$tmp[3]}{JT} = $jt ;
+     } ;
+
+     # Get codetype
+     if ( $_ =~/Jo Global / ) { 
+       @tmp = split(" ",$_);
+       $jon = pop @tmp;
+       print "Jo/N $jon \n";
+     } ;
+
+     if ( $_ =~/Codetype/ ) { &get_codetype ; } ;
+
+     # Fill the usage hash
+     if ( $_ =~/Variable/ ) { 
+       VAR : while (<FILE>) {
+         
+         if ( $_ =~/Codetype/ ) { &get_codetype ; next VAR ;};
+         if ( $_ =~/Variable/ ) { next VAR ;                };
+ 
+         if ( $_ =~/-----/ ) { last VAR ; } ;
+
+         $_ =~ s/  / /g;
+         @tmp = split(" ",$_);
+         $var = $tmp[0] ;
+         $usage{$codetype}{$var} = $tmp[1] ;
+         print OUTFILE "$codetype:$var:$usage{$codetype}{$var} \n";
+
+       }
+     } ;
+
+   } ;
+
+   close OUTFILE ;
+
+   $outfile="costfun_$date.dat" ;
+   delete($costfun{999});
+
+   &print_norm($outfile,'costfun');
+
+} ;

@@ -28,6 +28,7 @@ print "Scan $PSDIR for files with pattern $pattern \n";
 opendir MYDIR, "$PSDIR" ;
 @FILES = grep !/^\.\.?/, readdir MYDIR ;
 close MYDIR ;
+@FILES = grep /obsuse/, @FILES ;
 @FILES = grep /dat/, @FILES ;
 @FILES = sort @FILES  ;
 
@@ -38,9 +39,9 @@ print "@FILES \n";
 #
 
 $firstdate=$FILES[0] ;
-$firstdate =~s/\.dat//g;
+$firstdate =~s/(obsuse_)(.*)(\.dat)/$2/g;
 
-print "Read input files \n";
+print "Read input files, firstdate=$firstdate \n";
 
 TIME : foreach $FILE ( @FILES ) {
 
@@ -49,13 +50,15 @@ TIME : foreach $FILE ( @FILES ) {
    } ;
 
    $date= $FILE ;
-   $date =~s/\.dat//g;
+   $date =~s/(obsuse_)(.*)(\.dat)/$2/g;
    $lastdate = $date ;
 
    $dates{$date} = 1 ;
    $FILE="$PSDIR/$FILE";
    if ( ! -e $FILE ) { print " Could not find $FILE \n" ; next TIME } ;
    open FILE, "< $FILE" ;
+
+   print "Scan $FILE\n";
 
    while (<FILE>) {
      chomp ;
@@ -79,7 +82,9 @@ print "Fill gaps with missing data \n";
 
 FILL : while ( $firstdate <= $lastdate ) {
 
+  print "DATE $firstdate \n";
   $firstdate=`mandtg $firstdate + $fcint`; chop $firstdate;
+
 
   if ( $pattern ne "" ) {
     if ( $firstdate =~ /$pattern/ ) { next FILL ; } ;
@@ -186,11 +191,11 @@ EOF
 $i=1;
 for $var (@VAR) {
   $i++ ;
-  print GP "'$FILE' using 1:$i title  '$var' with lines lt $i lw 1, ";
+  print GP "'$FILE' using 1:$i title  '$var' with lines lt $i lw 10, ";
 };
 
 $i++ ;
-print GP "'$FILE' using 1:$i title  '$lastvar' with lines lt $i lw 1\n";
+print GP "'$FILE' using 1:$i title  '$lastvar' with lines lt $i lw 10\n";
 close GP ;
 
 print "Plot $fileout.png\n";
