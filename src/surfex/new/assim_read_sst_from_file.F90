@@ -85,9 +85,9 @@ END IF
 #ifdef FA
 CFILEIN_FA = 'SST_SIC'        ! input SST and SIC analysis  
 CDNOMC     = 'CADRE SST'      ! new frame name 
+WRITE(*,*) 'READING SST FROM ',TRIM(CFILEIN_FA)
 #endif
 !
-WRITE(*,*) 'READING SST FROM ',TRIM(CFILEIN_FA)
 !
 !  Open FA file
 !
