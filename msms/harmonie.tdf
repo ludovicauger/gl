@@ -403,7 +403,7 @@ endif
                    ( ../Date/Hour:HH gt Hour:HH ) ) )
 
          family obsmonitor
-           if( ( $ENV{OBSMONITOR} eq "no" )
+           if( $ENV{OBSMONITOR} eq "no" )
             complete 1
            endif
            if( ( $ENV{ANAATMO} ne "3DVAR" && $ENV{ANAATMO} ne "4DVAR" ) )
