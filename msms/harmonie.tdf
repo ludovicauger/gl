@@ -406,9 +406,10 @@ endif
            if( $ENV{OBSMONITOR} eq "no" )
             complete 1
            endif
-           if( ( $ENV{ANAATMO} ne "3DVAR" && $ENV{ANAATMO} ne "4DVAR" ) )
+           if( ( $ENV{ANAATMO} eq "3DVAR" || $ENV{ANAATMO} eq "4DVAR" ) )
            if( $ENV{OBSMONITOR} =~ /obstat/ || $ENV{OBSMONITOR} =~ /sabimon/ )
             task odb2ascii
+             endif
            if( $ENV{OBSMONITOR} =~ /obstat/ )
             task plotstat
                trigger ( odb2ascii == complete )
