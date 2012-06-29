@@ -30,8 +30,8 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
     key%fmin = MINVAL(fld)
     key%fmax = MAXVAL(fld)
     key%fmen = SUM(fld)/FLOAT(geo%nlon*geo%nlat)
-    key%fstd = SQRT( SUM(fld*fld)/FLOAT(geo%nlon*geo%nlat) - &
-                    (SUM(fld)/FLOAT(geo%nlon*geo%nlat))**2 )
+    key%fstd = SQRT(MAX(0.0e-6_jprb,(SUM(fld*fld)/FLOAT(geo%nlon*geo%nlat) - &
+                   (SUM(fld)/FLOAT(geo%nlon*geo%nlat))**2)))
  ENDIF
 
  IF (do_set_ksec) THEN
