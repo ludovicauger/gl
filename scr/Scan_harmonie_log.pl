@@ -73,6 +73,7 @@ sub scan_forecast(){
 
    %spnorm = ();
    %gpnorm = ();
+   %cpu    = ();
    @times  = () ;
 
    my $continue = 1;
@@ -96,6 +97,7 @@ sub scan_forecast(){
      if ( $_ =~/ STEP (.*)H= / ) {
        @tmp = split(" ",$_);
        $step = $tmp[2] * $tstep ;
+       $cpu{$step}{CPU} = $tmp[-1] ;
      }; 
 
      # Get the spectral norms
@@ -133,6 +135,8 @@ sub scan_forecast(){
      } ;
 
    } ;
+   $outfile="cpu_$date.dat" ;
+   &print_norm($outfile,'cpu');
 
    $outfile="gpnorm_$date.dat" ;
    &print_norm($outfile,'gpnorm');

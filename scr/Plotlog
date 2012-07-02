@@ -47,7 +47,7 @@ if [ -s gpnorm_$DTG.dat -o -s spnorm_$DTG.dat ] ; then
 rm -f *.gp *.png 
 
 # Grid point and spectral norms, current and average
-for NORM in gpnorm spnorm ; do
+for NORM in cpu gpnorm spnorm ; do
   norm_plot.pl -t $NORM  -d $DTG -n $NSEARCH || exit 
   norm_plot.pl -t $NORM  -d $MONTH -c 00 -a -s . || exit 
 done
@@ -58,7 +58,7 @@ tar cvf plots.tar *.png
 # Create the WebgraF definition file
 GP=$( head -1 gpnorm_$DTG.dat | sed "s/# //" )
 SP=$( head -1 spnorm_$DTG.dat | sed "s/# //" )
-LABEL="'$( echo $GP $SP | sed "s/ /\',\'/g" )'"
+LABEL="'$( echo $GP $SP CPU | sed "s/ /\',\'/g" )'"
 
 
 cat > norms_dtg.js << EOF

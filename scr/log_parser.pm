@@ -20,6 +20,8 @@
  LIQUID_WATER => { ymin => 1.e-9, ymax => 2.e-5, },
  HUMI_SPECIFI => { ymin => 1.e-3, ymax => 4.e-3, },
 
+ CPU => { lw => 1, },
+
 );
 
 sub plot_norm {
@@ -46,10 +48,14 @@ sub plot_norm {
   
    open GP, ">$fileout.gp";
 
+   # Set line Y-axis range
    $yrange="";
    if ( exists($axis{$label}) ) {
      $yrange="set yrange[$axis{$label}{ymin}:$axis{$label}{ymax}]";
-   }
+   };
+
+   # Set line thickness
+   $lw=$axis{$label}{lw} or lw=8;
 
    print GP <<EOF;
     set terminal png
@@ -77,7 +83,7 @@ EOF
      #print "Check $file $n $nsearch \n";
    
      $add ="," if $n > 0 ;
-     if ( -s $file) { $add ="," if $n > 0 ; print GP "$add '$file' using (\$1-$tshift):$j title  '$sdtg' with lines lt $n+1 lw 10"; }
+     if ( -s $file) { $add ="," if $n > 0 ; print GP "$add '$file' using (\$1-$tshift):$j title  '$sdtg' with lines lt $n+1 lw $lw"; }
 
    };
 
