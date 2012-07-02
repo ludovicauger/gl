@@ -4,6 +4,7 @@
 
 set -x 
 
+[ -d $WRK ] || $MKDIR $WRK
 cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
@@ -94,7 +95,6 @@ IDATE=$SDATE
 # STNLIST_PLOT="00002574,00006348"
 # STNLIST_PLOT_TXT="NORRKOPING,CABAUW"
 #
-
 STNLIST_PLOT=-1
 STNLIST_PLOT_TXT=-1
 
@@ -106,6 +106,7 @@ STNLIST_PLOT_TXT=-1
 #
 # PS : Mslp
 # TT : T2m
+# TTHA : T2m, adjusted for model and observation station height differences
 # TN : Min T2m
 # TX : Max T2m
 # TD : Td2m
@@ -139,7 +140,21 @@ SURFPAR="PS FF DD TT TD RH QQ NN PE"
 SURFPLOT="GEN TIME MAP FREQ SCAT CONT XML DAYVAR"
 
 # Select skill scores to be plotted if CONT is activated in SURFPLOT
-SCORELIST="WILSON FAR KSS Frequencybias AI SEDS EDI SEDI ETS Frequency"
+# Frequency     : Frequency
+# Frequencybias : Frequency bias
+# POD           : Probability of detection ( hit rate )
+# FAR           : False alarm ratio
+# FA            : False alarm rate
+# TS            : Threath score
+# WILSON        : Wilson diagram, a combination of POD, TS, FAR and frequency bias
+# KSS           : Hansen-Kupiers skill score
+# AI            : Area index
+# SEDS          : Symmetric Extreme Dependency Score
+# EDI           : Extremal Dependency Index
+# SEDI          : Symmetric Extremal Dependency Index
+# ETS           : Equitable threat score
+
+SCORELIST="WILSON KSS Frequency"  
 
 # Select whether skill scores are based on classes and/or thresholds (CONT must be activated)
 SCORETYPES="classes thresholds"
@@ -169,6 +184,9 @@ FCLEN_SCAT="$VERLIST"
 
 # Forecast lengths used in timeserie plots
 FCLEN_SURF_TIME="$VERLIST"
+
+# Forecast lengths used in maps
+FCLEN_MAP="$VERLIST"
 
 ########################
 # Upper air parameters #
@@ -206,13 +224,13 @@ FCLEN_TEMP_TIME="24"
 # TEMP levels to be verified
 LEV_LST="925 850 700 600 500 300 200 150 100 50"
 # TEMP levels for TD and RH are limited to lower ones
-LEV_LST_TD="925 850 700 500 300 "
-LEV_LST_RH="925 850 700 500 300 "
+LEV_LST_TD="925 850 700 600 500 300 "
+LEV_LST_RH="925 850 700 600 500 300 "
 
 
 # Selection for TEMP verification
 # Note that XML statistics will be defined for the
-# first area only
+# first selection only
 TEMPSELECTION="ALL"
 
 # Select output_type
@@ -223,8 +241,8 @@ TEMPSELECTION="ALL"
 OUTPUT_TYPE=2
 
 # Run all parameters in one go
-# Possible if you have a short period/small number of stations
-# or only a few parameters
+# Impossible if you have a long period/large number of stations
+# or several parameters
 ALL_AT_ONCE=yes
 
 # WebgraF call, set WEBCALL empty if not used
