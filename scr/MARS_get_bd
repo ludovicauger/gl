@@ -298,7 +298,7 @@ EOF
 
 SURFPARAM="31/34/43"
 [ $DTG -lt 2007060500 ] && SURFPARAM="31/34"
-[ $BDSTRATEGY == "eps_ec" ] && SURFPARAM="31/34/172"
+[ $BDSTRATEGY == "eps_ec" ] && SURFPARAM="31/34"
 
 cat >> $FILE <<EOF         
 $MARS_COMMAND,
