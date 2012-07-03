@@ -231,6 +231,7 @@ if( "$ENV{SURFACE}" eq "surfex" )
   if( "$ENV{ANASURF}" eq "CANARI_EKF_SURFEX" )
                   trigger ( ../Addsurf == complete )
                   task OFFLINE_SURFEX_forcing
+                    edit ARGS $ENV{FCINT} $ENV{FCINT}
                   task EKF_SURFEX_ref
                     trigger ( OFFLINE_SURFEX_forcing == complete )
                   family EKF_SURFEX_perturbations

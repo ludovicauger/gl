@@ -165,6 +165,16 @@
 );
 
 %forecast=(
+ NAM_IO_OFFLINE=>{
+  'CSURF_FILETYPE'      => '"LFI    ",',
+  'CFORCING_FILETYPE'   => '"ASCII",',
+  'CTIMESERIES_FILETYPE'=> '"LFI",',
+  'XTSTEP_SURF'         => $ENV{TSTEP}.",",
+  'XTSTEP_OUTPUT'       => '3600.,',
+  'LRESTART'            => '.TRUE.,',
+  'CPREPFILE'           => '"PREP",',
+  'CPGDFILE'            => '"PGD",',
+ },
  NAM_SURF_ATM=>{
    XRIMAX=>'0.2,',
  },

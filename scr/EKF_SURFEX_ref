@@ -78,7 +78,7 @@ fi
 # Get atmospheric forcing data 
 #
 for forc_file in $offline_forc_files; do
-  cp -f $WRK/$forc_file $forc_file
+  cp -f $WRK/forcing_${FGDTG}_${FCINT}/$forc_file $forc_file
 done
 
 # Fetch first_guess and result from CANARI

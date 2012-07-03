@@ -67,9 +67,19 @@ sub Harmonie_domains{
       'LATC'   => '59.2',                              # Latitude of domain center (degrees)
       'LON0'   => '-10.0',                             # Reference longitude of the projection (degrees)
       'LAT0'   => '59.2',                              # Reference latitude of the projection (degrees)
-      'GSIZE'  => '1000.',                            # Grid size in meters (x,y)
+      'GSIZE'  => '1000.',                             # Grid size in meters (x,y)
       'BDNLON' => '80',                                # Number of points in intermediate area (x)
       'BDNLAT' => '80',                                # Number of points in intermediate area (y)
+   },
+   'NORWAY_SOUTH_500'=>{
+      'TSTEP'  => '30',                                # Time step
+      'NLON'   => '500',                               # Number of points (x)
+      'NLAT'   => '500',                               # Number of points (y)
+      'LONC'   => '8.2',                               # Longitude of domain centre (degrees)
+      'LATC'   => '60.1',                              # Latitude of domain center (degrees)
+      'LON0'   => '-20.0',                             # Reference longitude of the projection (degrees)
+      'LAT0'   => '60.1',                              # Reference latitude of the projection (degrees)
+      'GSIZE'  => '500.',                              # Grid size in meters (x,y)
    },
    'TEST_11_BIG'=>{
       'TSTEP'  => '300',                               # Time step

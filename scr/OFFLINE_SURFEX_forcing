@@ -12,75 +12,115 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
-set -x
+if [ "$#" -ne "2" ]; then
+  echo "Usage: $0 offset length"
+  echo "offset is in assumed negative: offset 6 = DTG -6 hours "
+  exit 1
+else
+  offset=$1
+  length=$2
 
-#
-# Define forcing files
-#
+  set -x
 
-offline_forc_files="Forc_CO2.txt Forc_DIR.txt Forc_DIR_SW.txt Forc_LW.txt Forc_PS.txt Forc_QA.txt Forc_RAIN.txt Forc_SCA_SW.txt Forc_SNOW.txt Forc_TA.txt Forc_WIND.txt Params_config.txt"
+  #
+  # Define forcing files
+  #
 
-#
-# Extract current and first guess date
-#
+  offline_forc_files="Forc_CO2.txt Forc_DIR.txt Forc_DIR_SW.txt Forc_LW.txt Forc_PS.txt Forc_QA.txt Forc_RAIN.txt Forc_SCA_SW.txt Forc_SNOW.txt Forc_TA.txt Forc_WIND.txt Params_config.txt"
 
-YY=$( mandtg -year  $DTG )
-MM=$( mandtg -month $DTG )
-DD=$( mandtg -day   $DTG )
-HH=$( mandtg -hour  $DTG )
-HH=$(printf "%.2d" "$HH")
+  #
+  # Extract current and first guess date
+  #
 
-FGDTG=$( mandtg $DTG + -$FCINT )
-FGYY=$( mandtg -year  $FGDTG )
-FGMM=$( mandtg -month $FGDTG )
-FGDD=$( mandtg -day   $FGDTG )
-FGHH=$( mandtg -hour  $FGDTG )
-FGHH=$(printf "%.2d" "$FGHH")
+  FORCING_DTG=$( mandtg $DTG + -$offset )
+  FORCING_YY=$( mandtg -year  $FORCING_DTG )
+  FORCING_MM=$( mandtg -month $FORCING_DTG )
+  FORCING_DD=$( mandtg -day   $FORCING_DTG )
+  FORCING_HH=$( mandtg -hour  $FORCING_DTG )
+  FORCING_HH=$(printf "%.2d" "$FORCING_HH")
 
-FGDTG2=$( mandtg $FGDTG + -$FCINT )
-FGYY2=$( mandtg -year  $FGDTG2 )
-FGMM2=$( mandtg -month $FGDTG2 )
-FGDD2=$( mandtg -day   $FGDTG2 )
-FGHH2=$( mandtg -hour  $FGDTG2 )
-FGHH2=$(printf "%.2d" "$FGHH2")
+  #
+  # Create namelist for physical domain
+  #
+  $BINDIR/domain_prop -f $CLIMDIR/m$FORCING_MM -4JB > domain.txt
+  NDLON=`grep NDLON domain.txt | cut -d"=" -f2  | sed 's/ //g'`
+  NDLON=$(( $NDLON - $EZONE ))
+  NDLAT=`grep NDLAT domain.txt | cut -d"=" -f2  | sed 's/ //g'`
+  NDLAT=$(( $NDLAT - $EZONE ))
+  PPDELTAX=`grep PPDELTAX domain.txt | cut -d"=" -f2  | sed 's/ //g'`
+  PPDELTAX=$(echo $PPDELTAX*1000 | bc)
+  ELONC=`grep ELONC domain.txt | cut -d"=" -f2  | sed 's/ //g'`
+  ELATC=`grep ELATC domain.txt | cut -d"=" -f2  | sed 's/ //g'`
+  ELON0=`grep ELON0 domain.txt | cut -d"=" -f2  | sed 's/ //g'`
+  ELAT0=`grep ELAT0 domain.txt | cut -d"=" -f2  | sed 's/ //g'`
+  ELAT1=`grep ELAT1 domain.txt | cut -d"=" -f2  | sed 's/ //g'`
+  ELON1=`grep ELON1 domain.txt | cut -d"=" -f2  | sed 's/ //g'`
+  ELAT2=`grep ELAT2 domain.txt | cut -d"=" -f2  | sed 's/ //g'`
+  ELON2=`grep ELON2 domain.txt | cut -d"=" -f2  | sed 's/ //g'`
 
-case $FGHH in
-   00) NT=0;;
-   06) NT=6;;
-   12) NT=12;;
-   18) NT=18;;
-    *) echo "Error in date $1 !!"; exit 1;;
-esac
+  cat > namelist << EOF
+&naminterp
+  OUTGEO%NLON       = $NDLON,
+  OUTGEO%NLAT       = $NDLAT,
+  OUTGEO%NLEV       = -1,
+  OUTGEO%DLON       = $PPDELTAX,
+  OUTGEO%DLAT       = $PPDELTAX,
+  OUTGEO%POLON      = $ELON0,
+  OUTGEO%POLAT      = $ELAT0,
+  OUTGEO%SOUTH      = $ELAT1,
+  OUTGEO%WEST       = $ELON1,
+  OUTGEO%PROJLON    = $ELON0,
+  OUTGEO%PROJLAT    = $ELAT0,
+  OUTGEO%PROJLAT2   = $ELAT0,
+  OUTGEO%PROJECTION = 3,
+  FORC_INTERV       = $BDINT,
+/
+EOF
 
-#
-# Make the atmospheric forcing data 
-#
+  #
+  # Make the atmospheric forcing data 
+  #
 
-I=0
-FORC_FILES=""
-while [ $I -le $FCINT ] ; do
-  LLLL=$(printf "%.4d" "$I")
-   LLL=$(printf "%.3d" "$I")
+  I=0
+  FORC_FILES=""
+  while [ $I -le $length ] ; do
+    LLLL=$(printf "%.4d" "$I")
+    LLL=$(printf "%.3d" "$I")
 
-  FORCING_FA=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/ICMSH${CNMEXP}+$LLLL
-  if [ -s $FORCING_FA ] ; then
-     FORC_FILES="$FORC_FILES $FORCING_FA"
-  else
-     echo "Could not find $FORCING_FA in EKF_SURFEX"
-     exit 1
-  fi
-  I=$( expr $I + 1 ) 
-done
+    if [ "$offset" -eq "0" ]; then
+      # Input from boundary strategy
+      if [ "$HOST_MODEL" == "ifs" ] || [ "$HOST_MODEL" == "hir" ]; then
+        echo "Create forcing is not implemented for ifs and hir boundaries"
+        exit
+      else
+        FORCING_FA=$( grep "${LLL}|" $HM_DATA/archive/$FORCING_YY/$FORCING_MM/$FORCING_DD/$FORCING_HH/bdstrategy | awk '{print substr($3,1)}' )
+      fi
+    else
+      # Previous forecast
+      FORCING_FA=$HM_DATA/archive/$FORCING_YY/$FORCING_MM/$FORCING_DD/$FORCING_HH/ICMSH${CNMEXP}+$LLLL 
+    fi
+    if [ -s $FORCING_FA ] ; then
+      FORC_FILES="$FORC_FILES $FORCING_FA"
+    else
+      echo "Could not find $FORCING_FA in EKF_SURFEX"
+      exit 1
+    fi
+    I=$( expr $I + $BDINT ) 
+  done
 
-# The namelist needs to be there, however empty
-touch OPTIONS.nam
+  # The namelist needs to be there, however empty
+  touch OPTIONS.nam
 
-$BINDIR/create_forcing -f -s -m $PHYSICS $FORC_FILES
+  # Create forcing
+  $BINDIR/create_forcing -n namelist -f -s -m $PHYSICS $FORC_FILES
 
-# Save the forcing in $WRK
-for forc_file in $offline_forc_files; do
-  mv $forc_file $WRK/$forc_file
-done
+  # Save the forcing in $WRK/forcing_$FORCING_DTG_$length
+  [ -d $WRK/forcing_${FORCING_DTG}_${length} ] || mkdir $WRK/forcing_${FORCING_DTG}_${length}
+  for forc_file in $offline_forc_files; do
+    mv $forc_file $WRK/forcing_${FORCING_DTG}_${length}/$forc_file
+  done
+
+fi
 
 #-------------------------------
 # tidy up and terminate 
@@ -88,7 +128,7 @@ done
 
 # Normal exit
 cd ..
-rm -fr $WDIR
+#rm -fr $WDIR
 trap - 0
  
 exit 0

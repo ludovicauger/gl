@@ -15,12 +15,6 @@ trap "Trapbody $WDIR ; exit 1" 0
 set -x
 
 #
-# Get namelists and configuration files
-#
-
-offline_forc_files="Forc_CO2.txt Forc_DIR.txt Forc_DIR_SW.txt Forc_LW.txt Forc_PS.txt Forc_QA.txt Forc_RAIN.txt Forc_SCA_SW.txt Forc_SNOW.txt Forc_TA.txt Forc_WIND.txt Params_config.txt"
-
-#
 # Extract current and first guess date
 #
 

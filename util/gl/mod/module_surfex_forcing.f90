@@ -206,7 +206,8 @@ subroutine setup_model()
     case("ALARO","AROME")
       PPPKEY(sfxdim+1:sfxdim+1)%ppp =   6
       PPPKEY(sfxdim+1:sfxdim+1)%ttt = 105 
-      PPPKEY(sfxdim+1:sfxdim+1)%lll =   0 
+      PPPKEY(sfxdim+1:sfxdim+1)%lll =   0
+      PPPKEY(sfxdim+1:sfxdim+1)%tri =   0
   end select 
 end subroutine setup_model
 
@@ -604,18 +605,11 @@ subroutine convert2dto1d(nx,ny,field_in,field)
   real(kind=jprb),dimension(nx,ny),intent(in)  :: field_in
   real(kind=jprb),dimension(nx*ny),intent(out) :: field
 
-  !do ii=1,nx
-  !  do jj=1,ny
-  !    field((ii-1)*nx+jj)=field_in(ii,jj)
-  !  enddo
-  !enddo
   do jj=1,ny
     do ii=1,nx
       field(ii+(jj-1)*nx)=field_in(ii,jj)
     enddo
   enddo
-
-  !PZS ( JX + (JY-1)*IX ) = ZZS(JX,JY)
 
 end subroutine convert2dto1d
 
