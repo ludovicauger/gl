@@ -20,17 +20,17 @@ set -e
 M2=`perl -e "printf('%2.2i', '$M2')"`
 M3=`perl -e "printf('%2.2i', '$M3')"`
 
-if [ ! -s m$M1 ] ; then
+if [ ! -s $BDCLIM/m$M1 ] ; then
   Access_lpfs -from $EXT_BDCLIM/m$M1 . || exit
   echo "Extracted BDclim-file m$M1 to $BDCLIM"
 fi 
 
-if [ ! -s m$M2 ] ; then
+if [ ! -s $BDCLIM/m$M2 ] ; then
   Access_lpfs -from $EXT_BDCLIM/m$M2 . || exit
   echo "Extracted BDclim-file m$M2 to $BDCLIM"
 fi 
 
-if [ ! -s m$M3 ] ; then
+if [ ! -s $BDCLIM/m$M3 ] ; then
   Access_lpfs -from $EXT_BDCLIM/m$M3 . || exit
   echo "Extracted BDclim-file m$M3 to $BDCLIM"
 fi 

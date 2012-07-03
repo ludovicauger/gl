@@ -115,7 +115,8 @@ my $DECOMPOSITION = '2D';
    'BINDIR'     => '$HM_COMDAT/'.$EXP.'/bin',
    'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB',
    'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/',
-   'LARGE_EC_BD' => 'yes',
+   'LARGE_EC_BD' => 'no',
+   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
   },
 
   'njord' => {
@@ -305,7 +306,7 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  $test_defs{'AROME_BD_ARO'}{'BDSTRATEGY'} = 'same_forecast' ;
  $test_defs{'AROME_BD_ARO'}{'ANAATMO'}    = 'none' ;
  $test_defs{'AROME_BD_ARO'}{'ANASURF'}    = 'none' ;
- $test_defs{'AROME_BD_ARO'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_1WAY ;
+ $test_defs{'AROME_BD_ARO'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_1WAY.'/arome/' ;
  $test_defs{'AROME_BD_ARO'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_AROME/@YYYY@/@MM@/@DD@/@HH@/';
 
  # ALARO_NONE -> AROME_NONE_BD_ALA_NONE
