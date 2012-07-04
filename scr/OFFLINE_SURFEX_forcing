@@ -58,7 +58,11 @@ else
   ELAT2=`grep ELAT2 domain.txt | cut -d"=" -f2  | sed 's/ //g'`
   ELON2=`grep ELON2 domain.txt | cut -d"=" -f2  | sed 's/ //g'`
 
-  cat > namelist << EOF
+  # When running EKF we should have input files on the same resolution.
+  # When runnng offline surfex with 0 hourd offset we could have different resolution
+  # on the input files
+  if [ "$offset" -eq "0" ]; then
+    cat > namelist << EOF
 &naminterp
   OUTGEO%NLON       = $NDLON,
   OUTGEO%NLAT       = $NDLAT,
@@ -76,7 +80,13 @@ else
   FORC_INTERV       = $BDINT,
 /
 EOF
-
+  else
+    cat > namelist << EOF
+&naminterp
+  FORC_INTERV       = $BDINT,
+/
+EOF
+  fi
   #
   # Make the atmospheric forcing data 
   #
@@ -96,7 +106,7 @@ EOF
         FORCING_FA=$( grep "${LLL}|" $HM_DATA/archive/$FORCING_YY/$FORCING_MM/$FORCING_DD/$FORCING_HH/bdstrategy | awk '{print substr($3,1)}' )
       fi
     else
-      # Previous forecast
+      # Offline for EKF. Previous forecast
       FORCING_FA=$HM_DATA/archive/$FORCING_YY/$FORCING_MM/$FORCING_DD/$FORCING_HH/ICMSH${CNMEXP}+$LLLL 
     fi
     if [ -s $FORCING_FA ] ; then
