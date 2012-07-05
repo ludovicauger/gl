@@ -1,0 +1,83 @@
+# File: config.SMHI.hp.ifort.mpi+openmp
+#
+
+MOD=mod
+
+FOPT=-noauto -convert big_endian -assume byterecl -fpic \
+     -O2 -fpe0 -fp-model strict -ftz \
+     -openmp -openmp-threadprivate=compat -Nmpi 
+
+COPT=-O2 -Nmpi -Nmkl
+
+DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
+     -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT \
+     -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -DUSE_SAMIO -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES \
+     -DFA=fa -DLFI=lfi
+
+CC=icc -g -traceback
+CCFLAGS=$(COPT) $(DEFS) -Dlinux -DFOPEN64 
+
+FC=ifort -g -traceback -Nverbose
+FCFLAGS=$(FOPT) $(DEFS)
+
+FCFREE=-free
+FCFIXED=-nofree
+AUTODBL=-r8
+NETCDF_INC=-I$(NETCDF_DIR)/include/
+NETCDF_LIB=-L$(NETCDF_DIR)/lib/ -lnetcdf -lnetcdff -Wl,-rpath=$(NETCDF_DIR)/lib
+
+
+LD=ifort -g -traceback -fp-model strict -fpe0 -ftz -openmp -openmp-threadprivate=compat
+LDFLAGS=-pc 64 -fp-stack-check
+
+# System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
+LD_SYS01 = -lpthread
+
+# INTEL Math Kernel Library
+# Lapack:
+LD_LANG01 = -Nmkl -lmkl_lapack95_lp64
+# Blas:
+LD_LANG02 = -lmkl_intel_lp64 -lmkl_sequential -lmkl_core \
+            -limf -lm
+
+# MPI:
+LD_MPI01 = -Nmpi -lmpi
+
+SYSLIBS= $(LD_SYS01) \
+         $(LD_LANG01) $(LD_LANG02) $(LD_MPI01) \
+         $(GRIB_API_LIB) \
+         $(NETCDF_LIB)
+
+INCLDIRS=$(NETCDF_INC)
+
+RANLIB=ls -l
+
+PRESEARCH=-Wl,--start-group
+POSTSEARCH=-Wl,--end-group
+
+MPIDIR=/usr
+
+YACCLEX_LIBS=-lm
+
+LDCC=icc -O2 -DLINUX  -w -lifcore -lifport -Nmpi -lmpi
+
+NPES=16
+
+AUXSOURCES=sources.linux
+
+# comma-separated list of external module references 
+EXTMODS=netcdf
+
+ifeq ($(PROJ),utiloulan)
+FCFLAGS := $(subst -DLITTLE_ENDIAN,,$(FCFLAGS))
+endif
+
+ifeq ($(PROJ),gribex)
+AUTODBL := $(subst -r8,-r8 -i4,$(AUTODBL))
+endif
+ifeq ($(PROJ),bufr)
+AUTODBL := $(subst -r8,-r8 -i4,$(AUTODBL))
+endif
+ifeq ($(PROJ),rgb)
+AUTODBL := $(subst -r8,-r8 -i4,$(AUTODBL))
+endif
