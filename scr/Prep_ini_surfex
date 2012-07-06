@@ -53,7 +53,8 @@ if [ "$SURFEX_PREP" == "yes" -a "$SURFACE" == "surfex" ]; then
       $NAMELIST > OPTIONS.nam 
 
   # Run PREP
-  $MPPEXEC $BINDIR/PREP || exit
+  export DR_HOOK_NOT_MPI=1
+  $BINDIR/PREP || exit
 
   # Cat logs
   Cat_logs OPTIONS.nam LISTING_PREP.txt
