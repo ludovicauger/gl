@@ -159,5 +159,8 @@ export PERM=/perm/ms/$GROUP/$USER
 # ECFS
 export ECFS_SYS_PATH=/usr/local/ecfs/prodn
 
+# Run mSMS as a batch job
+export QSUB=yes
+
 # MARS
 export MARS_MULTITARGET_STRICT_FORMAT=1
