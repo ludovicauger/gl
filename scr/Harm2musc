@@ -111,7 +111,7 @@ EOF
  alaro)
 
 cat >> naminterp_fa << EOF
-  READKEY(15:37)%name  = 
+  READKEY(15:51)%name  = 
     'SURFAEROS.SEA   ',
     'SURFAEROS.LAND  ',
     'SURFAEROS.SOOT  ',
@@ -135,6 +135,19 @@ cat >> naminterp_fa << EOF
     'SURFPROP.ARGILE',
     'SURFPROP.SABLE',
     'SURFEPAIS.SOL',
+    'SURFALBEDO',
+    'SURFALBEDO NEIGE',
+    'SURFDENSIT.NEIGE',
+    'SURFALBEDO.SOLNU',
+    'SURFALBEDO.VEG',
+    'SURFGEOPOTENTIEL',
+    'SURFZ0.FOIS.G',
+    'SURFEMISSIVITE',
+    'SURFIND.VEG.DOMI',
+    'SURFRESI.STO.MIN',
+    'SURFIND.FOLIAIRE'
+    'SURFRES.EVAPOTRA'
+    'SURFGZ0.THERM',
 EOF
  ;;
  *)
@@ -162,14 +175,43 @@ cat > naminterp_lfi <<EOF
 
 EOF
 
-# Generate the initial and forcing file with gl
+# Generate the initial and forcing file for the atmosphere with gl
 
-export DR_HOOK=0
+Cat_logs naminterp_fa
+
 $BINDIR/gl -l -n naminterp_fa  $INDIR/ICMSHHARM+0006    -o MUSC.fa  || exit
-$BINDIR/gl -l -n naminterp_lfi $INDIR/AROMOUT_.0006.lfi -o MUSC || exit
 
-cp MUSC.fa MUSC.lfi $ARCHIVE/.
-mv MUSC.fa MUSC.lfi $WRK/.
+cp MUSC.fa $ARCHIVE/.
+mv MUSC.fa $WRK/.
+
+
+# Generate the SURFEX initial file if applicable
+
+if [ $SURFACE == "surfex" ] ; then
+
+cat > naminterp_lfi <<EOF
+&NAMINTERP
+  OUTPUT_FORMAT     = 'MUSC_FORCING_LFI',
+  OUTGEO%NLON       =   1 ,
+  OUTGEO%NLAT       =   1,
+  OUTGEO%NLEV       =  -1,
+  OUTGEO%DLON       =   $GSIZE,
+  OUTGEO%DLAT       =   $GSIZE,
+  OUTGEO%PROJECTION =   0,
+  OUTGEO%ARAKAWA    =  'A',
+  ORDER             =   0
+  LINTERP_FIELD     = F,
+  GPLAT          = $LAT0,
+  GPLON          = $LON0,
+/
+EOF
+
+  Cat_logs naminterp_lfi
+  $BINDIR/gl -l -n naminterp_lfi $INDIR/AROMOUT_.0006.lfi -o MUSC || exit
+  cp MUSC.lfi $ARCHIVE/.
+  mv MUSC.lfi $WRK/.
+
+fi
 
 # Normal exit
 cd ..

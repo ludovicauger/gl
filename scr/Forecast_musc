@@ -58,23 +58,32 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/NPROCY/1/g" \
     $NAMELIST > fort.4
 
-#
-# Setup SURFEX files if applicable
-#
-# Copy namelist
-Get_namelist sfx_forecast $WRK/$WDIR/EXSEG1.nam
-
-Cat_logs fort.4 EXSEG1.nam
-
-#
+Cat_logs fort.4
 ln -sf $WRK/MUSC.fa   ICMSHMUSCINIT
-ln -sf $WRK/MUSC.lfi    TEST.lfi
+
+if [ $SURFACE = "surfex" ] ; then
+
+ #
+ # Setup SURFEX namelist and input file if applicable
+ #
+
+ # Copy namelist
+ Get_namelist sfx_forecast $WRK/$WDIR/EXSEG1.nam
+
+ Cat_logs EXSEG1.nam
+ ln -sf $WRK/MUSC.lfi    TEST.lfi
+
+fi
 
 $MPPEXEC $BINDIR/$MODEL -c001 -vmeteo -maladin -eMUSC -t$TSTEP -fh$LL -asli || exit
 
 Cat_logs NODE* OUTPUT_LISTING
 
-mv ICMSH* AROM* *.lfa $ARCHIVE/.
+mv ICMSH* *.lfa $ARCHIVE/.
+
+if [ $SURFACE = "surfex" ] ; then
+   mv AROM* $ARCHIVE/.
+fi
 
 # Normal exit
 cd ..
