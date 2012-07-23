@@ -137,7 +137,7 @@ cat << EOF > nam923_smoothing_description
    LNEWORO2=.FALSE.,
    LSPSMORO=.TRUE.,
    LNORO=$LNORO,
-   LNLSM=$NLSM,
+   LNLSM=$LNLSM,
    LIPGD=$LIPGD,
    NLISSP=0,
  /
