@@ -100,7 +100,7 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
  lsm_pos = key%pos
 
  ! Translate lsm to logical mask
- outlsm = ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) >= 0.5_jprb ) 
+ outlsm = ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) > 0.5_jprb ) 
 
  IF (lswiconv) THEN
 
@@ -247,12 +247,12 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
  ! agrees if this is any land or not.
 
  lsm_available = ( lsm_available .AND. .NOT.                               &
-                   ( ( ALL(lsm >= 0.5_jprb) .AND. ANY(.NOT.outlsm) ) .OR.  &
-                     ( ALL(lsm <  0.5_jprb) .AND. ANY(     outlsm) ) )  )
+                   ( ( ALL(lsm >  0.5_jprb) .AND. ANY(.NOT.outlsm) ) .OR.  &
+                     ( ALL(lsm <= 0.5_jprb) .AND. ANY(     outlsm) ) )  )
 
  ! Setup first set of interpolation weights for SST
  IF ( lsm_available ) THEN
-   llsm = ( lsm < 0.5_jprb )
+   llsm = ( lsm <= 0.5_jprb )
  ELSE
    ! No lsm is used
    llsm = .TRUE.
@@ -329,9 +329,9 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
        ! This is land surface temperature
        lst_pos = j
 
-       IF ( .NOT. ALL (llsm .EQV. ( lsm >= 0.5_jprb ) ) .AND. lsm_available ) THEN
+       IF ( .NOT. ALL (llsm .EQV. ( lsm > 0.5_jprb ) ) .AND. lsm_available ) THEN
 
-          llsm = ( lsm >= 0.5_jprb ) 
+          llsm = ( lsm > 0.5_jprb ) 
 
           WRITE(6,*)'Setup LST interpolation weights'
        
@@ -366,9 +366,9 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
 
     CASE('swvl1','swvl2')
 
-       IF ( .NOT. ALL (llsm .EQV. ( lsm >= 0.5_jprb ) ) .AND. lsm_available ) THEN
+       IF ( .NOT. ALL (llsm .EQV. ( lsm > 0.5_jprb ) ) .AND. lsm_available ) THEN
 
-          llsm = ( lsm >= 0.5_jprb ) 
+          llsm = ( lsm > 0.5_jprb ) 
 
           WRITE(6,*)'Setup land interpolation weights'
     
@@ -483,9 +483,9 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
        ! Other variables are interpolated over land only
        ! Sea points are filled further down
 
-       IF ( .NOT. ALL (llsm .EQV. ( lsm >= 0.5_jprb ) ) .AND. lsm_available ) THEN
+       IF ( .NOT. ALL (llsm .EQV. ( lsm > 0.5_jprb ) ) .AND. lsm_available ) THEN
 
-          llsm = ( lsm >= 0.5_jprb ) 
+          llsm = ( lsm > 0.5_jprb ) 
 
           CALL clear_interpol
           CALL setup_interpol(ingeo,intpgeo)

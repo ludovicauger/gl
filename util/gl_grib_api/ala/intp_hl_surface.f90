@@ -221,7 +221,7 @@ SUBROUTINE intp_hl_surface(gid,nreadkey,maxkey,order, &
  !
 
  mask1  = .TRUE.
- mask2 = ( allfld(:,:,lsm_pos) < 0.5_jprb ) 
+ mask2 = ( allfld(:,:,lsm_pos) <= 0.5_jprb ) 
  WHERE( ABS(sst-missing_data) < 1.e-6_jprb .AND. mask2 ) 
     mask1 = .FALSE.
  ENDWHERE
@@ -238,7 +238,7 @@ SUBROUTINE intp_hl_surface(gid,nreadkey,maxkey,order, &
  !
 
  mask1  = .TRUE.
- mask2 = ( allfld(:,:,lsm_pos) >= 0.5_jprb ) 
+ mask2 = ( allfld(:,:,lsm_pos) > 0.5_jprb ) 
  WHERE( ABS(lst-missing_data)<1.e-6_jprb .AND. mask2 ) 
     mask1 = .FALSE.
  ENDWHERE
