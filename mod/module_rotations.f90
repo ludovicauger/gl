@@ -16,6 +16,7 @@ MODULE rotations
  USE glkind, ONLY: jpim,jprb
  USE typez
  USE konstants
+ USE namelist_control, ONLY: rmisval
 
  IMPLICIT NONE
 
@@ -645,6 +646,13 @@ MODULE rotations
     vout = uwrk*SIN(out_alpha) + vwrk*COS(out_alpha)
 
  END SELECT
+
+ !
+ ! Make sure we protect the missing value indicators
+ !
+
+ WHERE(ABS(uin-rmisval)<1.e-4_jprb) uout = rmisval
+ WHERE(ABS(vin-rmisval)<1.e-4_jprb) vout = rmisval
 
  DEALLOCATE(rat,ron,uwrk,vwrk)
 
