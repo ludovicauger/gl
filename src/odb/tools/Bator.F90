@@ -366,7 +366,7 @@ IF (lhook) CALL Dr_Hook('BATOR',1,zhook_handle)
 204 format(' INBOBS = ',i8,'  INBWAG = ',i12)
 205 format(/,' Decompte global : nb obs = ',i8,/)
 300 format(/,'****** Definition des tables ******',/,23('-')) 
-804 format(/,'WARNING : bator - pas de donnees sur pool ',i2,/)
-805 format(/,'WARNING : bator - Pas de donnees ',/)
+804 format(/,'WARNING : bator - no data in pool ',i4,/)
+805 format(/,'WARNING : bator - No data ',/)
 
 END PROGRAM Bator
