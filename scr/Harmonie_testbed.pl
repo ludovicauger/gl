@@ -70,6 +70,8 @@ if ( $host =~ /stoney/ ) { $host="stoney"; }
 if ( $host =~ /ecga/ ) { $host="ecgate"; }
 # Force svcs1 and svcs2 hostname to ve
 if ( $host =~ /svcs/ ) { $host="ve"; }
+# Force service1 and service2 hostname to vilje
+if ( $host =~ /service/ ) { $host="vilje"; }
 
 # Set experiment name
 my $EXP; 
@@ -169,7 +171,13 @@ my $DECOMPOSITION = '2D';
    'BDDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
    'OBDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/obs/',
    'CLIMDIR'    => '$HM_DATA/climate/$DOMAIN/$PHYSICS',
-  }
+  },
+
+  'vilje' => {
+   'BDDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
+   'OBDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/obs/',
+   'CLIMDIR'    => '$HM_DATA/climate/$DOMAIN/$PHYSICS',
+  },
 
  );
 
@@ -955,6 +963,29 @@ sub submission_host_defs{
        },  
     },
     've' => {
+       # Set PEs depending on domain
+       'SMALL' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '4',
+         },
+         '2D' => {
+           'nprocx' =>  '2',
+           'nprocy' =>  '2',
+         },
+       },
+       'BIG' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '64',
+         },
+         '2D' => {
+           'nprocx' =>  '8',
+           'nprocy' =>  '8',
+         },
+       },
+    },
+    'vilje' => {
        # Set PEs depending on domain
        'SMALL' => {
          '1D' => {

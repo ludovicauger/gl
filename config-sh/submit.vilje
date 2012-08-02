@@ -1,0 +1,262 @@
+sub get_job
+{
+
+@tmp = split('/',shift) or die "No argument given to get_job \n" ;
+$job = pop @tmp ;
+$job_name= $ENV{EXP} . ":" . $job;
+$job_name= substr $job_name,0,15;
+
+
+# Define submission type and command
+
+$submit_type ='#PBS' ;
+$submit="qsub.orig $jobfile-q";
+$kill = "qdel \$PBS_JOBID";
+
+#
+# SETTINGS
+#
+# Tasks on one node
+$tasks=16;
+$ncpus=32;
+# Memory settings
+$mem_node="29GB";
+
+# User defined number of CPU's
+####################
+$nprocx=4;
+$nprocy=4;
+####################
+
+$nproc = $nprocx * $nprocy ;
+$nodes = int( ($nproc-1) / $tasks) + 1 ;
+
+# Number of ODB pools
+$npools = 4;
+
+# Minimization
+$cannprocx=1;
+$cannprocy=$npools;
+$cannproc =  $cannprocx * $cannprocy;
+$cantasks = 8;
+$cannodes = int( ($cannproc-1) / $cantasks) + 1;
+
+# Minimization
+$minnprocx=1;
+$minnprocy=$npools;
+$minnproc =  $minnprocx * $minnprocy;
+$mintasks = 8;
+$minnodes = int( ($minnproc-1) / $mintasks) + 1;
+
+# Screening
+$scrnprocx=1;
+$scrnprocy=$npools;
+$scrnproc =  $scrnprocx * $scrnprocy;
+$scrtasks = 8;
+$scrnodes = int( ($scrnproc-1) / $scrtasks) + 1;
+
+#
+# Define the default background job with keywords
+# Environment variables to be exported should be
+# named with a beginning Z
+
+%backg_job= (
+  'ZEMPTY'     => '',
+  'BACKGROUND' => '1',
+  'SUBMIT'     => "$jobfile-q > $jobout 2>&1 &",
+  'KILL'       => 'KillPid $$',
+  'SMSHOST'    => $ENV{HOST0},
+  'HOST'       => '0',
+);
+
+#
+# Define the default scalar batch job with keywords
+#
+
+%scalar_job = (
+  'BACKGROUND'=> '0',
+  'SUBMIT'    => $submit,
+  'KILL'      => $kill,
+  'SMSHOST'   => $ENV{HOST0},
+  'HOST'      => '0',
+  'NODES'     => $submit_type.' -l select=1:ncpus='.$ncpus,
+  'WALLTIME'  => $submit_type.' -l walltime=00:15:00',
+  'OUTPFILE'  => $submit_type." -o $ENV{HOME}/work/atmos/harmonie/tmp/".$job,
+  'OUTPUT'    => $submit_type.' -j oe',
+  'NAME'      => $submit_type.' -N '.$job_name,
+  'VARS'      => $submit_type.' -V',
+  'MAIL'      => $submit_type.' -m n',
+  'ZAAALOG'   => 'umask 022; exec 1>'.$jobout.';exec 2>&1',
+  'ZMPPEXEC'  => 'export MPPEXEC="mpiexec_mpt -np 1"',
+  'ZMPPGL'    => 'export MPPGL=""' ,
+  'ZNPROC'    => 'export NPROC=1'  ,
+  'ZNPROCX'   => 'export NPROCX=1' ,
+  'ZNPROCY'   => 'export NPROCY=1' ,
+  'ZTHREADS'  => 'export OMP_NUM_THREADS=1',
+  'ZTMAX'     => 'export MPI_TYPE_MAX=250000',
+  'ZNPOOLS'   => 'export NPOOLS='.$npools,
+  'ZEMPTY'    => ''
+);
+
+#
+# Define the default parallell job
+#
+%par_job = %scalar_job ;
+$par_job{'WALLTIME'} = $submit_type.' -l walltime=00:15:00';
+$par_job{'NODES'}    = $submit_type.' -l select='.$nodes.':ncpus='.$ncpus.':mpiprocs='.$tasks.':mem='.$mem_node;
+$par_job{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec_mpt -np '.$nproc.' "' ;
+$par_job{'ZNPROC'}   = 'export NPROC='.$nproc;
+$par_job{'ZNPROCX'}  = 'export NPROCX='.$nprocx;
+$par_job{'ZNPROCY'}  = 'export NPROCY='.$nprocy;
+
+
+#
+# Build list of jobs 
+#
+# The default list should contain the word 'default'
+# Jobs deviating from default has to be defined as well
+#
+
+@backg_list  = ('InitRun','Makeup_sync','Makeup_configure','Create_exp','Follow_exp','Make_gl','Make_oulan','Make_monitor',
+                'Prepare_cycle','ExtractBD','FirstGuess','Wait4file','Listen','Archive_fc','CollectLogs','Fetch_assim_data',
+                'LogProgress','Gather_extract','Verify_harmonie','Cleancycle','Wrapup','Make_gl_grib_api',
+                'plot_bias_stat','plot_usage_maps','plot_stat_maps','plot_bias_timeseries','obs_usage_timeseries','MARS_stage_obs',
+                'MARS_stage_obs','MARS_prefetch_bd','RunInit','Finalize_test_case','Boundary_strategy','Testbed_comp');
+@scalar_list = ('RunBatodb','Run_fldver','FetchOBS','odb2ascii','default'); # Run fldver and FetchObs should be on job node?
+@par_list    = ('Makeup','Dfi','Forecast','Postpp','RunScreening','RunMinim','Build_rootpack','4DVscreen','4DVminim','4DVtraj','RunCanari','Prep_ini_surfex');
+
+# Define and fill the job list.
+%job_list    = () ;
+&build_list(('backg','scalar','par')) ;
+
+#
+# Make task specific changes.
+
+$job_list{'Makeup'}{'ZNPROC'}    = 'export NPROC=16';
+$job_list{'Makeup'}{'NODES'}     = $submit_type.' -l select=1:ncpus='.$ncpus.':mpiprocs='.$tasks.':mem='.$mem_node;
+$job_list{'Makeup'}{'WALLTIME'}  = $submit_type.' -l walltime=02:00:00';
+
+$job_list{'Build_rootpack'}{'ZNPROC'}    = 'export GMK_THREADS='.$tasks;
+$job_list{'Build_rootpack'}{'WALLTIME'}  = $submit_type.' -l walltime=03:00:00';
+
+# CANARI
+$job_list{'RunCanari'}{'WALLTIME'} = $submit_type.' -l walltime=00:30:00';
+$job_list{'RunCanari'}{'NODES'}    = $submit_type.' -l select='.$cannodes.':ncpus='.$ncpus.':mpiprocs='.$cantasks.':mem='.$mem_node;
+$job_list{'RunCanari'}{'ZNPROC'}   = 'export NPROC='.$cannproc;
+$job_list{'RunCanari'}{'ZNPROCX'}  = 'export NPROCX='.$cannprocx;
+$job_list{'RunCanari'}{'ZNPROCY'}  = 'export NPROCY='.$cannprocy;
+$job_list{'RunCanari'}{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec_mpt -np '.$cannproc.'"' ;
+
+$job_list{'Prep_ini_surfex'}{'WALLTIME'} = $submit_type.' -l walltime=00:30:00';
+$job_list{'Prep_ini_surfex'}{'NODES'}    = $submit_type.' -l select=1:ncpus='.$ncpus.':mpiprocs=1:mem='.$mem_node;
+$job_list{'Prep_ini_surfex'}{'ZNPROC'}   = 'export NPROC=1';
+$job_list{'Prep_ini_surfex'}{'ZNPROCX'}  = 'export NPROCX=1';
+$job_list{'Prep_ini_surfex'}{'ZNPROCY'}  = 'export NPROCY=1';
+$job_list{'Prep_ini_surfex'}{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec_mpt -np 1"' ;
+#$job_list{'Prep_ini_surfex'}{'ZBUFP'}    = 'export MPI_BUFS_PER_PROC=1028';
+#$job_list{'Prep_ini_surfex'}{'ZBUFH'}    = 'export MPI_BUFS_PER_HOST=2048';
+
+# Fullpos needs A LOT of memory!!! An alternative is to increase mailbox size
+$job_list{'Postpp'}{'WALLTIME'} = $submit_type.' -l walltime=00:30:00';
+$job_list{'Postpp'}{'NODES'}    = $submit_type.' -l select=2:ncpus='.$ncpus.':mpiprocs=8:mem='.$mem_node;
+$job_list{'Postpp'}{'ZNPROC'}   = 'export NPROC=16';
+$job_list{'Postpp'}{'ZNPROCX'}  = 'export NPROCX=2' ;
+$job_list{'Postpp'}{'ZNPROCY'}  = 'export NPROCY=8';
+$job_list{'Postpp'}{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec_mpt -np 16"' ;
+
+$job_list{'RunMinim'}{'NODES'}    = $submit_type.' -l select='.$minnodes.':ncpus='.$ncpus.':mpiprocs='.$mintasks.':mem='.$mem_node;
+$job_list{'RunMinim'}{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec_mpt -np '.$minnproc.' "' ;
+$job_list{'RunMinim'}{'ZNPROC'}   = 'export NPROC='.$minnproc;
+$job_list{'RunMinim'}{'ZNPROCX'}  = 'export NPROCX='.$minnprocx;
+$job_list{'RunMinim'}{'ZNPROCY'}  = 'export NPROCY='.$minnprocy;
+$job_list{'RunMinim'}{'ZNPOOLS'}  = 'export NPOOLS='.$minnpools;
+
+$job_list{'RunScreening'}{'NODES'}    = $submit_type.' -l select='.$scrnodes.':ncpus='.$ncpus.':mpiprocs='.$scrtasks.':mem='.$mem_node;
+$job_list{'RunScreening'}{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec_mpt -np '.$scrnproc.' "' ;
+$job_list{'RunScreening'}{'ZNPROC'}   = 'export NPROC='.$scrnproc;
+$job_list{'RunScreening'}{'ZNPROCX'}  = 'export NPROCX='.$scrnprocx;
+$job_list{'RunScreening'}{'ZNPROCY'}  = 'export NPROCY='.$scrnprocy;
+$job_list{'RunScreening'}{'ZNPOOLS'}  = 'export NPOOLS='.$scrnpools;
+
+$job_list{'4DVminim'}{'NODES'}    = $submit_type.' -l select='.$minnodes.':ncpus='.$ncpus.':mpiprocs='.$tasks.':mem='.$mem_node;
+$job_list{'4DVminim'}{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec_mpt -np '.$minnproc.' "' ;
+$job_list{'4DVminim'}{'ZNPROC'}   = 'export NPROC='.$minnproc;
+$job_list{'4DVminim'}{'ZNPROCX'}  = 'export NPROCX='.$minnprocx;
+$job_list{'4DVminim'}{'ZNPROCY'}  = 'export NPROCY='.$minnprocy;
+$job_list{'4DVminim'}{'ZNPOOLS'}  = 'export NPOOLS='.$minnpools;
+
+$job_list{'4DVscreen'}{'NODES'}   = $submit_type.' -l select='.$scrnodes.':ncpus='.$ncpus.':mpiprocs='.$tasks.':mem='.$mem_node;
+$job_list{'4DVscreen'}{'ZMPPEXEC'}= 'export MPPEXEC="mpiexec_mpt -np '.$scrnproc.' "' ;
+$job_list{'4DVscreen'}{'ZNPROC'}  = 'export NPROC='.$scrnproc;
+$job_list{'4DVscreen'}{'ZNPROCX'} = 'export NPROCX='.$scrnprocx;
+$job_list{'4DVscreen'}{'ZNPROCY'} = 'export NPROCY='.$scrnprocy;
+$job_list{'4DVscreen'}{'ZNPOOLS'} = 'export NPOOLS='.$scrnpools;
+
+$job_list{'4DVtraj'}{'NODES'}     = $submit_type.' -l select='.$minnodes.':ncpus='.$ncpus.':mpiprocs='.$mintasks.':mem='.$mem_node;
+$job_list{'4DVtraj'}{'ZMPPEXEC'}  = 'export MPPEXEC="mpiexec_mpt -np '.$minnproc.' "' ;
+$job_list{'4DVtraj'}{'ZNPROC'}    = 'export NPROC='.$minnproc;
+$job_list{'4DVtraj'}{'ZNPROCX'}   = 'export NPROCX='.$minnprocx;
+$job_list{'4DVtraj'}{'ZNPROCY'}   = 'export NPROCY='.$minnprocy;
+$job_list{'4DVtraj'}{'ZNPOOLS'}   = 'export NPOOLS='.$minnpools;
+
+###########################
+# End of user definitions #
+###########################
+
+ return &return_job($job) ;
+
+}
+########################################
+########################################
+########################################
+sub print_job
+{
+    $family = shift ;
+    for $role ( sort keys %{ $job_list{$family} } ) {
+         print "$job_list{$family}{$role}\n";
+    }
+}
+########################################
+########################################
+########################################
+sub return_job
+{
+    my $tmp ;
+    $family = shift ;
+
+    unless ( exists $job_list{$family} ) { $family = 'default'; } ;
+
+    $submit  = $job_list{$family}{'SUBMIT'};
+    $host    = $job_list{$family}{'HOST'};
+    $smshost = $job_list{$family}{'SMSHOST'};
+    $kill    = $job_list{$family}{'KILL'};
+
+    for $role ( sort keys %{ $job_list{$family} } ) {
+      unless ( $role =~ HOST || $role eq BACKGROUND
+	       || $role eq SUBMIT || $role eq KILL ) {
+	$tmp.= "$job_list{$family}{$role}\n";
+      }
+    }
+    return ($tmp,$submit,$host,$smshost,$kill);
+}
+########################################
+########################################
+########################################
+sub build_list {
+
+ foreach $f ( @_) {
+
+   $my_list = $f."_list";
+   $my_job  = $f."_job";
+
+   foreach $job ( @${my_list} ) {
+     for my $key ( keys %${my_job} ) {
+       $job_list{$job}{$key} = ${${my_job}}{$key} ;
+     }
+   }
+
+ }
+
+}
+1;
+
