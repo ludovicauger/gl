@@ -6,8 +6,13 @@
 # Identify and describe your system
 
 export COMPCENTRE=METNO		                 # computer centre
-export SCRATCH=${HOME}/work/atmos/harmonie
-[ -d ${HOME}/work/atmos/harmonie/tmp ] || mkdir -p ${HOME}/work/atmos/harmonie/tmp
+export SCRATCH
+if [ "$USER" == "forecast" ]; then
+  SCRATCH=${HOME}/work/atmos/harmonie
+else
+  SCRATCH=/work/$USER/atmos/harmonie
+fi
+[ -d ${SCRATCH}/tmp ] || mkdir -p ${SCRATCH}/tmp
 
 # Load modules needed
 . /usr/share/modules/init/sh
