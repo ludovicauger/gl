@@ -79,7 +79,7 @@ $scrnodes = int( ($scrnproc-1) / $scrtasks) + 1;
   'KILL'      => $kill,
   'SMSHOST'   => $ENV{HOST0},
   'HOST'      => '0',
-  'NODES'     => $submit_type.' -l select=1:ncpus='.$ncpus,
+  'NODES'     => $submit_type.' -l select=1:ncpus='.$ncpus.':mem='.$mem_node,
   'WALLTIME'  => $submit_type.' -l walltime=00:15:00',
   'OUTPFILE'  => $submit_type." -o $ENV{HOME}/work/atmos/harmonie/tmp/".$job,
   'OUTPUT'    => $submit_type.' -j oe',
@@ -119,7 +119,7 @@ $par_job{'ZNPROCY'}  = 'export NPROCY='.$nprocy;
 
 @backg_list  = ('InitRun','Makeup_sync','Makeup_configure','Create_exp','Follow_exp','Make_gl','Make_oulan','Make_monitor',
                 'Prepare_cycle','ExtractBD','FirstGuess','Wait4file','Listen','Archive_fc','CollectLogs','Fetch_assim_data',
-                'LogProgress','Gather_extract','Verify_harmonie','Cleancycle','Wrapup','Make_gl_grib_api',
+                'LogProgress','Gather_extract','Verify_harmonie','Cleancycle','Wrapup','Make_gl_grib_api','Boundary_strategy',
                 'plot_bias_stat','plot_usage_maps','plot_stat_maps','plot_bias_timeseries','obs_usage_timeseries','MARS_stage_obs',
                 'MARS_stage_obs','MARS_prefetch_bd','RunInit','Finalize_test_case','Boundary_strategy','Testbed_comp');
 @scalar_list = ('RunBatodb','Run_fldver','FetchOBS','odb2ascii','default'); # Run fldver and FetchObs should be on job node?

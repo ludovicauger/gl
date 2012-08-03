@@ -102,7 +102,7 @@ if [ "$MAKEUP" = "yes" ]; then
   export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000350/gribtables/         # Grib definitions
   export HDF_LIB="libhdf.a"                                                            # HDF library
 else
-  export AUXLIBS=/prod/forecast/lib/auxlibs/v1.5/INTEL/lib                 # Pre-installed auxlibs
+  export AUXLIBS=/prod/forecast/lib/auxlibs/v1.5/INTEL_FC12.0.5/lib        # Pre-installed auxlibs
   export GRIB_API=/prod/forecast/lib/grib_api/1.9.9_fc12.0.5/              # directory for grib_api libraries
   export BUFR_TABLES=$AUXLIBS/bufrtables/                                  # directory with BUFR tables
   export BUFRTAB_DIR=$AUXLIBS/bufrtables/                                  # directory with BUFR

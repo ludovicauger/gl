@@ -345,6 +345,18 @@ sub Harmonie_domains{
       'NSMAX_LINE'  => '199',
       'NMSMAX_LINE' => '134',
    },
+   'NORWAY_2.5KM'=>{
+      'TSTEP'  => '60',                                # Time step
+       'NLON'  => '360',                               # Number of points (x)
+       'NLAT'  => '800',                               # Number of points (y)
+       'LONC'  => '14.2',                              # Longitude of domain centre (degrees)
+       'LATC'  => '65.2',                              # Latitude of domain center (degrees)
+       'LON0'  => '-23',                               # Reference longitude of the projection (degrees)
+       'LAT0'  => '64.35',                             # Reference latitude of the projection (degrees)
+       'GSIZE' => '2500.',                             # Grid size in meters (x,y)
+       'BDNLON'=> '400',                               # Number of points in intermediate area (x)
+       'BDNLAT'=> '864',                               # Number of points in intermediate area (y)
+   },
    'NORWAY_4KM'=>{
       'TSTEP'  => '90',                                # Time step
       'NLON'   => '300',                               # Number of points (x)
