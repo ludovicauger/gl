@@ -37,6 +37,7 @@ VIEWS=\
 	get_soe_reo3 \
 	matchup_atovs_pred \
 	matchup_body \
+	matchup_gbrad \
 	matchup_hdr \
 	mkglobstab \
 	mkglobstab_atovs \

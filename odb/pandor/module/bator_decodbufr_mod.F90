@@ -660,6 +660,7 @@ END SUBROUTINE Print_Satsurf
 !--------------------------------------------------------------------------------------------------
 ! History :
 !           16/06/2010 F. Guillaume       : Dr_Hook call added.
+!           09/07/2012 F. Guillaume       : interlacement bugfix (L.F. Meunier)
 !**************************************************************************************************
 FUNCTION SelSclAndFov(Scanline,FieldOfView,Struct)
 
@@ -679,7 +680,7 @@ FUNCTION SelSclAndFov(Scanline,FieldOfView,Struct)
 
   SELECT CASE (MOD(Struct%SclStart+Scanline, Struct%SclJump+1))
     CASE (0)
-      SELECT CASE (Struct%FovInterlace .and. MOD(Scanline-(Struct%SclStart-1),(Struct%SclJump+1)*2) /= 1)
+      SELECT CASE (Struct%FovInterlace .and. MOD(Scanline+Struct%SclStart,(Struct%SclJump+1)*2) == 0)
         CASE (.TRUE.)
           SelSclAndFov = any(Struct%TabFovInterlace(:) .EQ. Current)
         CASE (.FALSE.)

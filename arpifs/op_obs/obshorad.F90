@@ -37,6 +37,7 @@ SUBROUTINE OBSHORAD(YDSL,KPROMB,KPROMBMP,PB1,YDG,YDGOM,YDECVAR)
 !     09-12-04 H. Hersbach : 10-m neutral wind.
 !     G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !     J.Hague      21-Mar-2011 YDGOM Derived type added
+!     A. Mary      23-Jul-2012 Moved u,v conversion in geographical axes to HOPAD,PREINTUVAD
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -49,7 +50,6 @@ USE YOMCT0   , ONLY : LELAM
 USE YOMCST   , ONLY : RPI
 USE YOMECTAB , ONLY : TECVAR
 USE YOMGLOBS , ONLY : TGLOBS
-USE YOMGEM   , ONLY : NSTTYP
 USE YOMDB
 USE GOMS_MIX   , ONLY : TYPE_GOMALL
 USE OBSHOR_CACHE_MIX
@@ -89,7 +89,6 @@ INTERFACE
 #include "abortdb.h"
 END INTERFACE
 
-#include "abor1.intfb.h"
 #include "mpobseqad.intfb.h"
 #include "mpobseqad_unpck.intfb.h"
 #include "slintad.intfb.h"
@@ -184,14 +183,6 @@ CALL MPOBSEQAD_UNPCK(KPROMB,IOBTYP,IOBNUM,IOBNUMA,ZBF,YDG,YDGOM,YDECVAR)
 !    -------------------------------------------------------------------
 !*       2.  S/L INTERPOLATOR
 !            ----------------
-
-!*      2.2   Convert u and v from geographical to model grid
-
-IF ( NSTTYP > 1 .OR. LELAM ) THEN
-  ! not yet coded.
-  ! AD of part 2.2 of OBSHOR to be coded later.
-  CALL ABOR1(' OBSHORAD: part 2.2 not yet coded')
-ENDIF
 
 !*      2.1   Interpolation
 

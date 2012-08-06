@@ -1,3 +1,4 @@
+!OPTION! -O nomove
 !!    Compute Optical parameters for aerosols and clouds
 SUBROUTINE rttov_opdpscattir( &
             & nlayers,                      &

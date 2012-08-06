@@ -697,6 +697,7 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
 ! COEFMEDIAN= nombre minimum de pixels pour le calcul des moyennes (MEAN_ERR et MEAN_VAL)
 !
 !  C. Faccani (CNRM/GMAP) : Mars 2007
+!  F. Guillaume 07/2012   : bugfix  
 ! -------------------------------------------------------------------------
 
 ! Declarations
@@ -728,6 +729,7 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
   INTEGER(KIND=JPIM),ALLOCATABLE   :: NBWAG(:,:)
   INTEGER(KIND=JPIM) ::  II,JJ,KI,KJ,KK
   INTEGER(KIND=JPIM) ::  ptab_obs_init, ptab_obs_final
+  REAL(KIND=jprb)    ::  ptab_obs_ratio
   INTEGER(KIND=JPIM) ::  icount, iobs, iw, iretalloc
 !-----------------------------------------
   IF (LHOOK) CALL DR_HOOK('BATOR_RADAR_WIND_CLEANER',0,ZHOOK_HANDLE)
@@ -897,15 +899,18 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
   DEALLOCATE (LINE)
 
   ptab_obs_final =  COUNT (ABS(PTAB) <= 60.)
+  ptab_obs_ratio = 0.
+  IF (ptab_obs_init > 0) THEN
+    ptab_obs_ratio = FLOAT(ptab_obs_final) / FLOAT(ptab_obs_init)
+  ENDIF
 
   WRITE(BATOUT,*)'   End of Cleaner. N of obs :', ptab_obs_final
-  WRITE(BATOUT,'(F6.1,a)') FLOAT(ptab_obs_final)/FLOAT(ptab_obs_init)*100., &
-                         & '%  observations left'
+  WRITE(BATOUT,'(F6.1,a)') ptab_obs_ratio*100., '%  observations left'
 !----------------------------------------------
 
   IF (filter) THEN       ! elevation check
 
-    IF (FLOAT(ptab_obs_final)/FLOAT(ptab_obs_init) <= 0.15 ) THEN  !only 15% of obs saved. discard all
+    IF (ptab_obs_ratio <= 0.15 ) THEN  !only 15% of obs saved. discard all
 
       WRITE(BATOUT,*)' '
       WRITE(BATOUT,*) ' !!!!!!  ELEVATION WRONG !!!!!!!   ----> all data rejected'

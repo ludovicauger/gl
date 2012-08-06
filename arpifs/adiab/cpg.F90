@@ -147,6 +147,7 @@ SUBROUTINE CPG(&
 !   2011-09-07, J.M. Piriou and E. Bazile: open/close output LFA files for 1D model MUSC (LMUSCLFA).
 !   K. Yessad (Fev 2012): various modifications.
 !   R. El Khatib 16-Mar-2012 Automatic allocations + cleanings
+!   F. Bouttier  Jul 2012: pass stochastic physics pattern ZGPSDT2D
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -195,6 +196,7 @@ USE INTDYN_MOD,ONLY : YYTVC0   ,YYTTND   ,YYTHW0   ,YYTCTY0  , &
  & YYTRCP0  ,YYTRCP9  ,YYTXYB0_PHY,YYTXYB9_PHY,YYTXYB0  ,YYTXYB9
 USE EINT_MOD , ONLY : SL_STRUCT
 USE YOMLSFORC, ONLY : LMUSCLFA, IMUSCLFA
+USE YOMSPSDT, ONLY: YGPSDT, LSPSDT
 
 !     ------------------------------------------------------------------
 
@@ -275,6 +277,7 @@ REAL(KIND=JPRB) :: ZQSOL(NPROMA,KBLKS)                 ! cf. PQSOL in MF_PHYS
 REAL(KIND=JPRB) :: ZDHSF(NPROMA)                       ! cf. PDHSF in CPG_DIA
 REAL(KIND=JPRB) :: ZDHCV(NPROMA,0:NFLEVG,NDHCVSUN)     ! cf. PDHCV in CPG_DIA
 REAL(KIND=JPRB) :: ZCLCT(NPROMA)                       ! cf. PCLCT in MF_PHYS
+REAL(KIND=JPRB) :: ZGPSDT2D(NPROMA, YGPSDT%NG2D, NGPBLKS) ! stochastic physics patterns
 
 ! - quantities for physics (with dimension NPROMM, to be gathered in bigger structures later).
 REAL(KIND=JPRB) :: ZDIFCQ(NPROMM,0:NFLEVG)           ! cf. PDIFCQ in MF_PHYS
@@ -522,6 +525,8 @@ ENDIF
 
 IGPCOMP=KGPCOMP
 
+IF (LSPSDT) ZGPSDT2D(:,:,:)=YGPSDT%GP2D(:,:,:)    !Load stochastic physics random patterns
+
 !     ------------------------------------------------------------------
 
 !*       2.     SET UP OUTER LOOP JSPLIT
@@ -718,6 +723,7 @@ DO JSPLIT=1,ILP
          & ZW9_PHY,ZRCP9(1,1,1,ILL),ZPHI9(1,0,ILL),ZPHIF9(1,1,ILL), &
          & ZPREHYD9_PHY,ZPREHYD9F_PHY,ZPRE9_PHY,ZPRE9F_PHY,ZXYB9_PHY, &
          & ZKOZO(1,1,ILL), &
+         & ZGPSDT2D(1,1,IBL), &
          & ZCTY0(1,0,1,ILL), &
          & ZSLBUF1AU(1,1,ILL),PB2(1,1,IBL),&
          & PGMVT1(1,1,1,IBL),PGMVT1S(1,1,IBL),PGFLT1(1,1,1,IBL), &

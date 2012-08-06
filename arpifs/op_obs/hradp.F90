@@ -127,7 +127,6 @@ INTERFACE
 #include "surf_inq.h"
 END INTERFACE
 
-#include "abor1.intfb.h"
 #include "extrap.intfb.h"
 #include "hsatang.intfb.h"
 #include "pppmer.intfb.h"
@@ -288,8 +287,20 @@ IF(LLRAD1C .OR. LLSATOB) THEN
   ELSE   
     IF (INLAMTOP == 0) THEN
       WRITE(NULOUT,*) 'HRADP: No need to extrapolate'
-    ELSEIF (INLAMTOP == 1) THEN
-      WRITE(NULOUT,*) 'HRADP: Continuity'
+    ELSE
+      IF (INLAMTOP > 1) THEN
+        WRITE(NULOUT,*) 'HRADP:',INLAMTOP,' levels to extrapolate. First, call EXTRAP'
+        IPMOTOV = (NLSAT-1)-INLAMTOP
+        ALLOCATE(Z_PTFINP(KLEN,IPMOTOV))
+        ALLOCATE(Z_PTFOUT(KLEN,NLSAT-1))
+        Z_PTFINP(1:KLEN,1:IPMOTOV)=PTQOPP5(1:KLEN,INLAMTOP+1:NLSAT-1, JP_T)
+        CALL EXTRAP(Z_PTFINP, Z_PTFOUT, KLEN)
+        DO JLEV = 2,INLAMTOP
+          PTQOPP5(1:KLEN,JLEV,JP_T)= Z_PTFOUT(1:KLEN,JLEV-1)
+        ENDDO
+        DEALLOCATE(Z_PTFINP, Z_PTFOUT)
+      ENDIF
+      WRITE(NULOUT,*) 'HRADP: extrapolate one level up to 0.5 Pa'
       ZTTOP(1:83) = (/ 202.7030 ,176.4000 ,173.9660 ,179.3860 ,207.1270 ,214.7100 ,192.2810 ,172.3100 ,191.3460 ,203.2410 ,&
                       &193.1580 ,187.7400 ,201.3120 ,189.8240 ,181.4150 ,212.2700 ,189.3360 ,181.6790 ,195.7930 ,172.7570 ,&
                       &207.5560 ,187.2180 ,197.5560 ,179.3240 ,179.2950 ,196.1830 ,189.2650 ,192.2860 ,206.6300 ,194.1560 ,&
@@ -329,19 +340,6 @@ IF(LLRAD1C .OR. LLSATOB) THEN
         ENDDO
         PTQOPP5(IOBS,1,JP_T) = ZTTOP(JDIFFMIN)
       ENDDO
-       ! PTQOPP5(1:KLEN,1,JP_T)=PTQOPP5(1:KLEN,2,JP_T)-44.0_JPRB
-    ELSE
-      WRITE(NULOUT,*) 'HRADP: Call to EXTRAP'
-      CALL ABOR1("HRADP: V Guidard: EXTRAP whould not be called with 44 levels before being properly modified")
-      IPMOTOV = NLSAT-INLAMTOP
-      ALLOCATE(Z_PTFINP(KLEN,IPMOTOV))
-      ALLOCATE(Z_PTFOUT(KLEN,NLSAT))
-      Z_PTFINP(1:KLEN,1:IPMOTOV)=PTQOPP5(1:KLEN,INLAMTOP+1:NLSAT, JP_T)
-      CALL EXTRAP(Z_PTFINP, Z_PTFOUT, KLEN)
-      DO JLEV = 1,INLAMTOP
-        PTQOPP5(1:KLEN,JLEV,JP_T)= Z_PTFOUT(1:KLEN,JLEV)
-      ENDDO
-      DEALLOCATE(Z_PTFINP, Z_PTFOUT)
     ENDIF
   ENDIF
 ENDIF

@@ -148,6 +148,7 @@ SUBROUTINE HOP(KDLEN,KDBDY,KSET,KHORIZ,YDGOM)
 !     J. Hague      21-Mar-2011: YDGOM Derived type added
 !     N. Bormann    08-Mar-2011: RTTOV-10
 !     V. Guidard    24-Aug-2011: Modify call to HRADP_ML
+!     A. Mary       23-Jul-2012: Add PREINTUV (moved from obshor)
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -164,7 +165,7 @@ USE VARBC_AIREP, ONLY : LBC_AIREP
 USE VARBC_GBRAD, ONLY : LBC_GBRAD
 USE VARBC_SFCOBS,ONLY : LBC_PS, LBC_APD
 USE YOMCMA   , ONLY : NRESUPD
-USE YOMCT0   , ONLY : LCANARI, NCONF, LSCREEN, LIFSTRAJ
+USE YOMCT0   , ONLY : LCANARI, NCONF, LSCREEN, LIFSTRAJ, LELAM
 USE YOMCST   , ONLY : RG
 USE YOMOBS   , ONLY : LCAPACH  ,LMFSCREEN,LCACHMT
 USE YOMVNMB  , ONLY : NVNUMB
@@ -177,6 +178,7 @@ USE YOMCOCTP , ONLY : NAIREP, NSATOB   ,NTEMP    ,NPILOT   ,&
 USE YOMLUN   , ONLY : NULERR   , NULOUT
 USE YOMANCS  , ONLY : RMDI     ,NMDI     ,RDEGREES
 USE YOMCT0B  , ONLY : LECMWF
+USE YOMGEM   , ONLY : NSTTYP
 USE YOMTVRAD , ONLY : RADPRE   ,&
  & SATGRP_TABLE,MSENSOR_AIRS,MSENSOR_HIRS,SATOBGRP_TABLE,&
  & MXSENSOR, NSENSOR_MERIS,NSENSOR_MOPITT,MSENSOR_IASI
@@ -468,6 +470,7 @@ END INTERFACE
 #include "preint2d.intfb.h"
 #include "preintr.intfb.h"
 #include "preints.intfb.h"
+#include "preintuv.intfb.h"
 #include "qneglim.intfb.h"
 #include "radtr.intfb.h"
 #include "radtr_ml.intfb.h"
@@ -616,6 +619,14 @@ CALL HVNMTLT(JPMXVAR,CLV,IVARL,ZLAYL)
 !     ------------------------------------------------------------------
 !*       2.       Interpolation preparation
 !                 -------------------------
+
+!*          2.0   Convert u and v in geographical axes
+
+IF ( NSTTYP > 1 .OR. LELAM ) THEN
+  IF (YDGOM%LGOMUA(IOBSTYPE,YDGOM%YGOMV%MU)) THEN
+    CALL PREINTUV(ILEN,YDGOM)
+  ENDIF
+ENDIF
 
 !*          2.1   Upper-air, always required
 
@@ -1460,6 +1471,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
          & ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),ZEM5,ZXPP,ZTBTOT,ZTAU,ZRADCLDLEV,&
          & PTAUSFC = ZTAUSFC , YDGEMSPROF=YLGEMSPROF5 )
         IF((ISENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS) ZXPP(:,:,1) = ZTBTOT
+        IF((ISENSOR == MSENSOR_IASI).AND.LCO2_DIAG_IASI) ZXPP(:,:,1) = ZTBTOT
     ENDIF
 
     IF(LSCREEN)THEN

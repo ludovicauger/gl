@@ -144,6 +144,7 @@ SUBROUTINE HOPTL(KDLEN,KDBDY,KSET,KHORIZ,KSCAN,YDGOM,YDGOM5)
 !     C. Payan        2011/08/23 : Fix passive status for Vcomponent
 !                       (if NOTVAR==-1 and not LECMWF), base 37t1_bf.01
 !     V. Guidard      2011/08/24 : Modify call to HRADP_ML_TL
+!     A. Mary       23-Jul-2012: Add PREINTUV/TL (moved from obshortl)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -154,7 +155,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPPM
 USE YOMDIMO  , ONLY : NLSAT, NPNAV
 USE YOMVAR   , ONLY : NUPTRA   ,LGCVJO   ,LVARBC   ,NBGVECS  ,&
  & NSSBGV_COUNT,NSSHEV_COUNT    ,LANOBS, NHEVECS,&
- & LTSCV, LFCOBS
+ & LTSCV, LFCOBS,NSIM4D
 USE VARBC_SETUP,ONLY : YVARBC, NHSTBINS
 USE VARBC_EVAL, ONLY : VARBC_BIASTL
 USE VARBC_PRED, ONLY : JPMXNPRED, VARBC_PRED_RAD, VARBC_PRED_TO3, VARBC_PRED_AIREP, &
@@ -172,6 +173,8 @@ USE YOMCOCTP , ONLY : NAIREP, NSATOB   ,NTEMP    ,NPILOT   ,&
  & NSSMI    ,NGTHRB   ,NTCWC   , &
  & NSCATT   ,NSYNOP   ,NDRIBU   ,NPAOB   ,&
  & NSATEM   ,NSTRESAT   ,NLIMB    ,NGBRAD, NDWLPCD
+USE YOMGEM   , ONLY : NSTTYP
+USE YOMCT0   , ONLY : LELAM
 USE YOMCT0B, ONLY : LECMWF
 USE YOMLUN   , ONLY : NULERR, NULOUT
 USE YOMANCS  , ONLY : RMDI     ,NMDI     ,RDEGREES
@@ -490,6 +493,8 @@ END INTERFACE
 #include "preints.intfb.h"
 #include "preintstl.intfb.h"
 #include "preinttl.intfb.h"
+#include "preintuv.intfb.h"
+#include "preintuvtl.intfb.h"
 #include "qneglim.intfb.h"
 #include "qneglimtl.intfb.h"
 #include "radtrtl.intfb.h"
@@ -619,6 +624,15 @@ CALL HVNMTLT(JPMXVAR,CLV,IVARL,ZLAYL)
 !     ------------------------------------------------------------------
 !        2.       Interpolation preparation
 !                 -------------------------
+
+!*          2.0   Convert u and v in geographical axes
+
+IF ( NSTTYP > 1 .OR. LELAM ) THEN
+  IF (YDGOM%LGOMUA(IOBSTYPE,YDGOM%YGOMV%MU)) THEN
+    IF (NSIM4D==0) CALL PREINTUV(ILEN,YDGOM5)
+    CALL PREINTUVTL(ILEN,YDGOM,YDGOM5)
+  ENDIF
+ENDIF
 
 !*          2.1   Upper-air, always required
 

@@ -151,6 +151,8 @@ IF(.NOT.LPROVAR_TO_DIAG)THEN
     IL=INLVLD
   ENDIF
   !
+  YATT_TITLE(1)='units'
+  !
   DO JLAYER=1,IL
     WRITE(YPAS,'(i3)') JLAYER ; YLVL=ADJUSTL(YPAS(:LEN_TRIM(YPAS)))
     CALL DEF_VAR_NETCDF(IFILE_ID, 'TG'//YLVL , 'Soil_temp_layer_'//YLVL  , IDDIM, YATT_TITLE, (/'Kelvin'/))
@@ -493,7 +495,7 @@ IF (LSURF_MISC_BUDGET) THEN
     IF (TSNOW%SCHEME=='3-L') THEN  
       CALL DEF_VAR_NETCDF(IFILE_ID, 'SNOWTEMP'//YLVL,  'Snow_Temp_layer'//YLVL         , IDDIM, YATT_TITLE, (/'K'/))
       CALL DEF_VAR_NETCDF(IFILE_ID, 'SNOWLIQ'//YLVL,   'Snow_liquid_water_layer_'//YLVL, IDDIM, YATT_TITLE, (/'m'/))
-    ELSE
+    ELSEIF (TSNOW%SCHEME/='CRO') THEN
       CALL DEF_VAR_NETCDF(IFILE_ID, 'TSNOW_VEG'//YLVL, 'Snow_Temp_layer'//YLVL         , IDDIM, YATT_TITLE, (/'K'/))
     ENDIF
   ENDDO

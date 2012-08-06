@@ -40,12 +40,13 @@ SUBROUTINE SUSPSDT
 !        2009-01-02   *Original*
 !        2009-01-03   M Leutbecher:     Refinements
 !        2009-11-05   M Leutbecher:     Supersaturation treatment and multi-scale version
+!        2012-07-31   F Bouttier:       Support for LAM geometry
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NSMAX
+USE YOMDIM   , ONLY : NSMAX,    NMSMAX
 USE YOMDYN   , ONLY : TDT
 USE YOMGRB   , ONLY : NENSFNB 
 USE YOMCST   , ONLY : RA
@@ -270,7 +271,7 @@ IF (LSPSDT) THEN
     ISEED=NSEED_SDT
   ENDIF
   WRITE(NULOUT,'('' SUSPSDT: Using seed '',I12)')  ISEED     
-  CALL ALLOCATE_ARP(  YSPSDT_AR1,NSMAX,0,0,NSCALES_SDT,0,IGRIB,ISEED,LDCLIP=LCLIP_SPEC_SDT,LDSUM=.TRUE.)
+  CALL ALLOCATE_ARP(  YSPSDT_AR1,NSMAX,NMSMAX,0,NSCALES_SDT,0,IGRIB,ISEED,LDCLIP=LCLIP_SPEC_SDT,LDSUM=.TRUE.)
   DEALLOCATE(IGRIB)
   ALLOCATE(IGRIB(1))
   IGRIB=101

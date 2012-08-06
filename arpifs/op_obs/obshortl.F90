@@ -33,6 +33,7 @@ SUBROUTINE OBSHORTL(YDSL,LDMVO5,KPROMB,KPROMBMP,PB1,YDG,YDGOM,YDECVAR)
 !     -------------
 !    G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !    J.Hague      21-Mar-2011 YDGOM Derived type added
+!    A. Mary      23-Jul-2012 Moved u,v conversion in geographical axes to HOPTL,PREINTUV/TL
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -43,7 +44,6 @@ USE YOMSC2   , ONLY : NFLDOBB1_TLAD
 USE YOMLUN   , ONLY : NULERR
 USE YOMCT0   , ONLY : LELAM    ,LCANARI
 USE YOMCST   , ONLY : RPI
-USE YOMGEM   , ONLY : NSTTYP
 USE YOMOBS   , ONLY : LSLREJ
 USE YOMECTAB , ONLY : TECVAR
 USE YOMGLOBS , ONLY : TGLOBS
@@ -95,7 +95,6 @@ INTERFACE
 #include "abortdb.h"
 END INTERFACE
 
-#include "abor1.intfb.h"
 #include "mpobseqtl_pack.intfb.h"
 #include "mpobseqtl.intfb.h"
 #include "slinttl.intfb.h"
@@ -210,14 +209,6 @@ ENDIF
 ZOBSST(:)=0.0_JPRB
 !ZBF=0.0_JPRB
 CALL SLINTTL(KPROMB,YDSL,ZLAT,ZLON,PB1,ZBF)
-
-!*       2.2  Convert u and v in geographical axes
-
-IF ( NSTTYP > 1 .OR. LELAM ) THEN
-  ! not yet coded.
-  ! TL of part 2.2 of OBSHOR to be coded later.
-  CALL ABOR1(' OBSHORTL: part 2.2 not yet coded')
-ENDIF
 
 !    -------------------------------------------------------------------
 !*        3. INSERT INTERPOLATED VARIABLES IN GOMU ETC.

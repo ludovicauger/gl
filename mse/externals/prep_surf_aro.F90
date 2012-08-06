@@ -5,7 +5,7 @@
 !-----------------------------------------------------------------
 !
 !     #######################################################
-      SUBROUTINE PREP_SURF_ARO
+      SUBROUTINE PREP_SURF_ARO (LDPGDFWR, LDHISFWR)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
@@ -42,9 +42,12 @@ USE MODD_IO_SURF_ARO, ONLY : LCOUNTW, LWRITE, XGPGW, NGPTOT, NCOUNTW_TOT, &
 USE MODI_GOTO_SURFEX
 USE MODI_PREP_SURF_ATM
 USE MODI_WRITE_SURF_ATM_n
+USE MODI_WRITE_PGD_SURF_ATM_n
 !
 !
 IMPLICIT NONE
+LOGICAL, INTENT (IN) :: LDPGDFWR
+LOGICAL, INTENT (IN) :: LDHISFWR
 !
 !*       0.1   Declarations of arguments
 !              -------------------------
@@ -80,7 +83,10 @@ NCOUNTW_TOT=0
 NCOUNT_TAG=0
 NCOUNTW=0
 !
-CALL WRITE_SURF_ATM_n('AROME ','PRE',.FALSE.)
+IF (LDHISFWR) &
+  CALL WRITE_SURF_ATM_n('AROME ','PRE',.FALSE.)
+IF (LDPGDFWR) & 
+  CALL WRITE_PGD_SURF_ATM_n('AROME ')
 
 IF (LFMWRIT) THEN
   ALLOCATE(XGPGW(NGPTOT,NCOUNTW_TOT))
@@ -92,7 +98,10 @@ ENDIF
 
 LWRITE=.TRUE.
 LCOUNTW=.FALSE.
-CALL WRITE_SURF_ATM_n('AROME ','PRE',.FALSE.)
+IF (LDHISFWR) &
+  CALL WRITE_SURF_ATM_n('AROME ','PRE',.FALSE.)
+IF (LDPGDFWR) & 
+  CALL WRITE_PGD_SURF_ATM_n('AROME ')
 !
 CALL CLOSE_PREP_SURFEX_ARO
 IF (LFMWRIT) DEALLOCATE(XGPGW)

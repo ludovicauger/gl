@@ -75,6 +75,7 @@ SUBROUTINE bator_initloc
 !                              and NbMaxLevel (used to decode gpsro data)
 !  22/02/2012 : F.Guillaume  : adding NbTempMaxLevels and TempSondOrTraj
 !  07/03/2012 : C. Payan : ECTERO(NSCATT,codtyp,v:u,1) added, base 38_main
+!  09/07/2012 : F. Guillaume : deactivate interlacing for SSMIS data
 !-------------------------------------------------------------
 
 
@@ -384,7 +385,7 @@ SUBROUTINE bator_initloc
     TS_AMSUB(xx)%t_satsens =  SATOBSSENS(-9,.TRUE.) 
     TS_ATMS(xx)%t_select =  SATOBSSEL(1,0,-9,-9,.FALSE.,22,-9,.TRUE.)
     TS_ATMS(xx)%t_satsens =  SATOBSSENS(-9,.TRUE.)
-    TS_SSMIS(xx)%t_select =  SATOBSSEL(66,6,-9,-9,.TRUE.,24,-9,.TRUE.) 
+    TS_SSMIS(xx)%t_select =  SATOBSSEL(66,6,-9,-9,.FALSE.,24,-9,.TRUE.) 
     TS_SSMIS(xx)%t_satsid  =  SATOBSSID(-9,.TRUE.) 
     TS_SSMI(xx)%t_select  =  SATOBSSEL(1,2,-9,-9,.TRUE.,7,-9,.TRUE.) 
     TS_SSMI(xx)%t_satsid  =  SATOBSSID(-9,.TRUE.) 

@@ -1,4 +1,4 @@
-!
+!OPTION! -O nomove
 Subroutine rttov_integrate( &
   & addcosmic,     &! in
   & opts,          &

@@ -111,7 +111,7 @@ ENDDO
 !*       3.    READ IN FIELDS FROM ARPEGE FILE.
 !              -------------------------------
 
-IF (LARPEGEF) THEN
+IF (LARPEGEF.AND.(N3DINI == 0 .OR. N3DINI == 3 )) THEN
   IF (KFILE /= 6) THEN
     CALL SUGRIDA(KFILE)
     IF (YSD_VXD%NUMFLDS > 0) THEN

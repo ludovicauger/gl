@@ -498,20 +498,8 @@ IF (.NOT.LECOCLIMAP .AND. .NOT.LDATA_VEGTYPE) THEN
   !
 ELSEIF (LDATA_VEGTYPE) THEN
   !
-  IF (ANY(XPAR_VEGTYPE(:,:).LT.0. .OR. XPAR_VEGTYPE(:,:).GT.1.) .OR. &
-     ANY(SUM(XPAR_VEGTYPE(:,:),2).LE.0.) ) THEN
-    WRITE(ILUOUT,*) ' '
-    WRITE(ILUOUT,*) '******************************************************************************'
-    WRITE(ILUOUT,*) '* Error in ISBA data field preparation                                       *'
-    WRITE(ILUOUT,*) '* Some XPAR_VEGTYPE are < 0. or > 1. '
-    WRITE(ILUOUT,*) '* MAXVAL AND MAXLOC of XPAR_VEGTYPE =', MAXVAL(XPAR_VEGTYPE),MAXLOC(XPAR_VEGTYPE)
-    WRITE(ILUOUT,*) '* MINVAL AND MINLOC of XPAR_VEGTYPE =', MINVAL(XPAR_VEGTYPE),MINLOC(XPAR_VEGTYPE)
-    WRITE(ILUOUT,*) '******************************************************************************'
-    WRITE(ILUOUT,*) ' '
-    CALL ABOR1_SFX('PGD_ISBA_PAR:ALL XPAR_VEGTYPE MUST BE FROM 0. TO 1.')
-  ELSE
-    XPAR_VEGTYPE(:,:) = XPAR_VEGTYPE(:,:) / SPREAD(SUM(XPAR_VEGTYPE(:,:),2),2,NVEGTYPE)
-  ENDIF 
+  WHERE (XPAR_VEGTYPE(:,:)==XUNDEF) XPAR_VEGTYPE(:,:)=0.
+  WHERE (XPAR_VEGTYPE(:,:)/=0.) XPAR_VEGTYPE(:,:) = XPAR_VEGTYPE(:,:) / SPREAD(SUM(XPAR_VEGTYPE(:,:),2),2,NVEGTYPE)
   !  
 ENDIF
 !

@@ -134,6 +134,7 @@ SUBROUTINE HOPAD(KDLEN,KDBDY,KSET,KHORIZ,YDGOM,YDGOM5)
 !     J. Hague       21-Mar-2011: YDGOM Derived type added
 !     N. Bormann     08-Mar-2011: RTTOV-10
 !     V. Guidard      2011/08/24 : Modify call to HRADP_ML
+!     A. Mary       23-Jul-2012: Add PREINTUVAD (moved from obshorad)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -152,6 +153,8 @@ USE VARBC_AIREP, ONLY : LBC_AIREP
 USE VARBC_GBRAD, ONLY : LBC_GBRAD
 USE VARBC_SFCOBS,ONLY : LBC_PS, LBC_APD
 USE YOMCST   , ONLY : RG
+USE YOMGEM   , ONLY : NSTTYP
+USE YOMCT0   , ONLY : LELAM
 USE YOMOBS   , ONLY : LCAPACH  ,LCACHMT
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MTSLSET
@@ -467,6 +470,7 @@ END INTERFACE
 #include "preintrad.intfb.h"
 #include "preints.intfb.h"
 #include "preintsad.intfb.h"
+#include "preintuvad.intfb.h"
 #include "qneglim.intfb.h"
 #include "qneglimtl.intfb.h"
 #include "radtrad.intfb.h"
@@ -2276,6 +2280,13 @@ ELSE
 
 ENDIF
 
+!*          5.4.4 Convert u and v in geographical axes
+
+IF ( NSTTYP > 1 .OR. LELAM ) THEN
+  IF (YDGOM%LGOMUA(IOBSTYPE,YDGOM%YGOMV%MU)) THEN
+    CALL PREINTUVAD(ILEN,YDGOM,YDGOM5)
+  ENDIF
+ENDIF
 
 !       Modifications with TSCV
 

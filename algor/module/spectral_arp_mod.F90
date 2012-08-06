@@ -8,6 +8,7 @@ MODULE SPECTRAL_ARP_MOD
 !   -------------- 
 !     Original      02-Jan-2009
 !     M.Leutbecher  09-Jan-2009 parallelisation of rs2d/rs3d by zonal wavenumber
+!     F.Bouttier    31-Jul-2012 added LAM support
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -94,9 +95,6 @@ IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:ALLOCATE_ARP',0,ZHOOK_HANDLE)
 !
 !    initial checks
 !
-IF (LELAM) THEN
-  CALL ABOR1('LAM version of allocate_arp not implemented yet.')
-ENDIF
 IF (PRESENT(LDCLIP)) THEN
   LLCLIP=LDCLIP
 ELSE
@@ -189,9 +187,6 @@ IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:SET_SEED_ARP',0,ZHOOK_HANDLE)
 !
 !    initial checks
 !
-IF (LELAM) THEN
-  CALL ABOR1('LAM version of allocate_arp not implemented yet.')
-ENDIF
 YDARP%ISEED0=kseed
 !
 !   some shortcuts
@@ -405,12 +400,13 @@ LOGICAL, OPTIONAL,            INTENT(IN)    :: ldinit
 !
 LOGICAL :: llinit
 INTEGER(KIND=JPIM) :: isteps,jstep
-INTEGER(KIND=JPIM) :: jmloc, im,jir,jn, inm, ilen1, ilen2, idxnar
+INTEGER(KIND=JPIM) :: jmloc, im,jir,jn, inm, ilen1, ilen2, idxnar, irmax, inmax, inn
 INTEGER(KIND=JPIM) :: jlev,jfld,ilev
 REAL(KIND=JPRB)    :: znoise, zphi, zphi_fac0, zlimit
 REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: znar2d
 REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: znar3d
 !
+#include "fkstar.h"
 !
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -426,8 +422,13 @@ ELSE
   isteps=1
 ENDIF
 
-ALLOCATE(znar2d(                 ydarp%sf%ns2d,2*(1+ydarp%sf%nsmax)))
-ALLOCATE(znar3d(ydarp%sf%nflevl, ydarp%sf%ns3d,2*(1+ydarp%sf%nsmax)))
+IF (LELAM) THEN
+  ALLOCATE(znar2d(                 ydarp%sf%ns2d,4*(1+ydarp%sf%nsmax)))
+  ALLOCATE(znar3d(ydarp%sf%nflevl, ydarp%sf%ns3d,4*(1+ydarp%sf%nsmax)))
+ELSE
+  ALLOCATE(znar2d(                 ydarp%sf%ns2d,2*(1+ydarp%sf%nsmax)))
+  ALLOCATE(znar3d(ydarp%sf%nflevl, ydarp%sf%ns3d,2*(1+ydarp%sf%nsmax)))
+ENDIF
 
 DO jstep=1, isteps
   !
@@ -439,8 +440,19 @@ DO jstep=1, isteps
     !   generate all random numbers for M=IM and N=M, M+1, ..., NSMAX
     !    real and imaginary part (factor min(1,im))
     !
-    ilen1=ydarp%sf%nsmax-im+1 ! number of N wavenumbers for M=im
-    ilen2=(1+MIN(1,im))*ilen1 ! number of real and imaginary coefficients for M=im
+    !   To avoid code duplication, the innermost part of the loop is shareed by global and lam models,
+    !   only the spectral indexing changes: [FBt]
+    !                       in global                    in lam
+    !      jir:          scans 1 or 2 coeffs       scans 4 coeffs: sinx,cosx,siny,cosy
+    !      n-index:      goes from m to nsmax      goes from 0 to the spectral m-truncation f(n) i.e. the ellipse width
+    !      totalwavenum: is n                      is fkstar(n,m) as in Jb
+    !
+    IF (LELAM) THEN
+      ilen2=ydarp%sf%ncpl4m(im) ! number of real and imaginary coefficients for M=im
+    ELSE
+      ilen1=ydarp%sf%nsmax-im+1 ! number of N wavenumbers for M=im
+      ilen2=(1+MIN(1,im))*ilen1 ! number of real and imaginary coefficients for M=im
+    ENDIF
     DO jfld=1,ydarp%sf%ns2d
       CALL GAUSSIAN_DISTRIBUTION(  znar2d(jfld,     1:ilen2), ydarp%rs2d(jmloc,     jfld) )
     ENDDO
@@ -449,24 +461,41 @@ DO jstep=1, isteps
         CALL GAUSSIAN_DISTRIBUTION(znar3d(jlev,jfld,1:ilen2), ydarp%rs3d(jlev,jmloc,jfld) )
       ENDDO
     ENDDO
-    DO jir=0,MIN(1,im)
-      DO jn=im,ydarp%sf%nsmax
-        inm=ydarp%sf%nasm0(im)+(jn-im)*2+jir
-        idxnar=1+(jn-im)*(1+MIN(1,im))+jir
+    if(lelam)then
+      irmax=3                  ! lam : 4 spectral coeffs per (n,m)
+    else
+      irmax=min(1,im)          ! global: 1 or 2 spectral coeffs per (n,m)
+    endif
+    DO jir=0,irmax
+      if(lelam)then
+        inmax=ydarp%sf%ncpl4m(im)/4 - 1  ! lam : ncpl4(m)/4 complex coeffs for each m
+      else
+        inmax=ydarp%sf%nsmax-im          ! global: nsmax-m+1 complex coeffs for each m
+      endif
+      DO jn=0,inmax   
+        if(lelam) then
+          inn=FKSTAR(jn,im,ydarp%sf%nsmax,ydarp%sf%nmsmax)   ! lam : total wavenumber=f(n,m)
+          inm=ydarp%sf%nesm0(im)+jn*4+jir
+          idxnar=1+jn*4+jir
+        else
+          inn=jn+im                                          ! global: total wavenumber
+          inm=ydarp%sf%nasm0(im)+jn*2+jir
+          idxnar=1+jn*(1+MIN(1,im))+jir
+        endif
         !
         !   2D fields
         !
         DO jfld=1,ydarp%sf%ns2d
 
-          znoise = ydarp%sdev2d( jn, jfld ) * znar2d(jfld, idxnar)
+          znoise = ydarp%sdev2d( inn, jfld ) * znar2d(jfld, idxnar)
           !
           !   clipping of forcing noise
           !
           IF (ydarp%lclip) THEN
-            zlimit=ydarp%aclip2d( jn, jfld )
+            zlimit=ydarp%aclip2d( inn, jfld )
             znoise=MAX(-zlimit,MIN(zlimit, znoise))
           ENDIF
-          zphi   = ydarp%phi2d(  jn, jfld )
+          zphi   = ydarp%phi2d(  inn, jfld )
           IF (llinit) THEN
             zphi_fac0 = 1._JPRB / SQRT( 1._JPRB - zphi*zphi) ! stdev ratio between AR(1) and
             !    forcing noise
@@ -477,7 +506,7 @@ DO jstep=1, isteps
           !   clipping of AR(1)
           !
           IF (ydarp%lclip) THEN
-            zlimit=ydarp%aclipar2d( jn, jfld )
+            zlimit=ydarp%aclipar2d( inn, jfld )
             ydarp%sf%sp2d( inm, jfld ) = MAX(-zlimit, MIN(zlimit,ydarp%sf%sp2d( inm, jfld )))
           ENDIF
         ENDDO
@@ -487,15 +516,15 @@ DO jstep=1, isteps
         DO jfld=1,ydarp%sf%ns3d
           DO jlev=1,ydarp%sf%nflevl
             ilev=mylevs(jlev)
-            znoise = ydarp%sdev3d( ilev, jn, jfld ) * znar3d(jlev,jfld,idxnar)
+            znoise = ydarp%sdev3d( ilev, inn, jfld ) * znar3d(jlev,jfld,idxnar)
             !
             !   clipping of forcing noise
             !
             IF (ydarp%lclip) THEN
-              zlimit=ydarp%aclip3d( ilev, jn, jfld )
+              zlimit=ydarp%aclip3d( ilev, inn, jfld )
               znoise=MAX(-zlimit,MIN(zlimit, znoise))
             ENDIF
-            zphi   = ydarp%phi3d(  ilev, jn, jfld )
+            zphi   = ydarp%phi3d(  ilev, inn, jfld )
             IF (llinit) THEN
               zphi_fac0 = 1._JPRB / SQRT( 1._JPRB - zphi*zphi) ! stdev ratio between AR(1) and
                                                                !    forcing noise
@@ -506,7 +535,7 @@ DO jstep=1, isteps
             !   clipping of AR(1)
             !
             IF (ydarp%lclip) THEN
-              zlimit=ydarp%aclipar3d( ilev, jn, jfld )
+              zlimit=ydarp%aclipar3d( ilev, inn, jfld )
               ydarp%sf%sp3d( jlev, inm, jfld ) = MAX(-zlimit, MIN(zlimit,ydarp%sf%sp3d( jlev, inm, jfld )))
             ENDIF
           ENDDO ! JLEV
@@ -515,6 +544,13 @@ DO jstep=1, isteps
     ENDDO ! JIR
   ENDDO ! JMLOC
 ENDDO ! JSTEP
+
+
+
+
+
+
+
 
 DEALLOCATE(ZNAR2D)
 DEALLOCATE(ZNAR3D)

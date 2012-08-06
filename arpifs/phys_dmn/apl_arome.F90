@@ -4,6 +4,7 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
  & KSGST, PDT, LDXFUMSE, PINDX, PINDY ,&
  & PGEMU,PGELAM,POROG,PGM,PMU0,PMU0M,PMU0N,PCLON, PSLON,PVO3ABC,PLSM,&
  & PAESEA , PAELAN , PAESOO , PAEDES , PAESUL, PAEVOL,&
+ & PGP2DSDT, &
  !---------------------------------------------------------------------
  ! - INPUT A M
  & PAPHIM,PAPHIFM,PAPRSM, PAPRSFM, PRDELPM, PDELPM, PTM, PQVM ,&
@@ -91,7 +92,7 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 ! PAESUL     : SULFATE AEROSOLS  (IF LAEROSUL=.T.)
 ! PAEVOL     : AEROSOLS VOLCAN   (SI LAEROVOL=.T.)
 ! PAEVOL     : VOLCANO AEROSOLS  (IF LAEROVOL=.T.)
-
+! PGP2DSDT   : STOCHASTIC PHYSICS PATTERNS
 
 ! FIELDS WITH SUBSCRIPT M FOR TIME T-DT IN 3TL OR T IN 2TL
 
@@ -263,6 +264,7 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 !     S. Riette: 2011-10 : Modifications for DUAL-MF scheme (according to Wim de Rooy's apl_arome version)
 !                          Ice in EDKF
 !     Y. Seity : 2012-03 : add LMNHLEV option to revert/or not arrays for MesoNH parameterisations
+!     F. Bouttier: 2012-07 add SPPT stochastic physics
 !     End modifications
 !     --------------------------------------------------------------------------
 
@@ -308,6 +310,7 @@ USE YOMDIM   , ONLY : NPROMA,NDGUNG, NDGUXG, NDLUNG, NDLUXG
 USE YOMXFU   , ONLY : LXXDIAGH
 USE DDH_MIX, ONLY: ADD_FIELD_3D ! for new diag data flow
 USE YOMPHYDS , ONLY : NSFORC
+USE YOMSPSDT , ONLY : LSPSDT,YGPSDT
 
 !     --------------------------------------------------------------------------
 
@@ -343,6 +346,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAESOO(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAEDES(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAESUL(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAEVOL(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP2DSDT(KLON,YGPSDT%NG2D)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIM(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIFM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSM(KLON,0:KLEV) 
@@ -476,6 +480,9 @@ REAL(KIND=JPRB) :: ZQCM(KLON,KLEV),ZQHM(KLON,KLEV), ZQHGM(KLON,KLEV)
 REAL(KIND=JPRB) :: ZQRM(KLON,KLEV), ZQSM(KLON,KLEV), ZQGM(KLON,KLEV)
 REAL(KIND=JPRB) :: ZCPM(KLON,KLEV), ZRHM(KLON,KLEV)
 REAL(KIND=JPRB) :: ZZI_APHIM(KLON,0:KLEV), ZZI_APHIFM(KLON,KLEV)
+! Stochastic physics pattern & dummy tendencies for calling sppten
+REAL(KIND=JPRB) :: ZMULNOISE(KLON,KLEV)
+REAL(KIND=JPRB) :: ZDUMMY(KLON,KLEV)
 ! POUR GROUND 
 REAL(KIND=JPRB) :: ZZSFSWDIR(KLON,NSW), ZZSFSWDIF(KLON,NSW)
 REAL(KIND=JPRB) :: ZTRSODIR (KLON,NSW), ZTRSODIF (KLON,NSW)
@@ -595,6 +602,7 @@ LOGICAL         :: LLAROME
 #include "aro_shallow_mf.h"
 #include "vdfhghthl.intfb.h"
 #include "aro_rainaero.h"
+#include "sppten.intfb.h"
 
 !     ------------------------------------------------------------------
 #include "surf_ideal_flux.intfb.h"
@@ -2601,14 +2609,30 @@ ENDDO
 
 ENDIF
 
+!    ------------------------------------------------------------------
+!     13 - STOCHASTIC PHYSICS : PERTURB TENDENCIES
+!     -----------------------------------------------------------------
+
+IF(LSPSDT) THEN
+  DO JLEV=1,KLEV
+    DO JLON=KIDIA,KFDIA
+      ZMULNOISE(JLON,JLEV)=PGP2DSDT(JLON,1)  ! Use a single 2D pattern for all levels
+      ZDUMMY(JLON,JLEV)=0.0_JPRB             ! Dummy nonphys tendency for compatibility with ecmwf stochphy
+    ENDDO
+  ENDDO
+
+  CALL SPPTEN (KIDIA,KFDIA,KLON,KLEV,PDT,     &  ! In: block indices, physics timestep
+       & PTM, PQVM, PCLFS, PAPRSFM, PAPRSM,   &  ! In: (T,Q,cloud) for supersatcheck, Pfull, Phalf
+       & ZDUMMY,ZDUMMY,ZDUMMY,ZDUMMY,         &  ! In: dummy nonphys tendencies
+       & ZMULNOISE,                           &  ! In: stochphy 3D random multiplicative pattern (less one)
+       & PTENDU,PTENDV,PTENDT,PTENDR(:,:,1) )    ! Inout: (u,v,t,qv) tendencies to perturb
+ENDIF
 
 !    ------------------------------------------------------------------
-!     13 - FINAL CALCULATIONS.
+!     14 - FINAL CALCULATIONS.
 !     --------------------------------------------------------------------
 
-
-
-!forcage pour declancher la ligne de grain 
+!forcage pour declencher la ligne de grain 
 IF (LSQUALL) THEN
   IF (LTWOTL) THEN
     ZDT2=2*ZDT
