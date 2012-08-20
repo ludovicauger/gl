@@ -206,7 +206,7 @@ c
 
       if ( .not. luse_list ) then
          call cross_check_station_id(n_s,stnr_s(1:n_s))
-         call cross_check_station_id(n_t,stnr_s(1:n_t))
+         call cross_check_station_id(n_t,stnr_t(1:n_t))
       endif
 c
 c-------------------------------------------------------------------------------
