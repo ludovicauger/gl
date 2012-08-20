@@ -552,6 +552,10 @@ c Extract reported values from TEMP report
                         if( fi .lt. 1.e+38_jprb .and. 
      x                      abs(fi+99) .gt. 0.1_jprb ) 
      x                          fi_t(j,j_stn) = fi/gravit
+c                       Remove stations with erroneous 1000hPa height
+                        if( abs(pres_t(j)-1000._jprb).lt.zeps .and.
+     x                  fi_t(j,j_stn) .gt. 300._jprb )
+     x                  fi_t(j,j_stn) = -99._jprb
                         if( tt .lt. 1.e+38_jprb ) tt_t(j,j_stn) = tt
                         if( td .lt. 1.e+38_jprb ) td_t(j,j_stn) = td
                         if( dd .lt. 1.e+38_jprb ) dd_t(j,j_stn) = dd
