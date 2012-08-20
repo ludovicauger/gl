@@ -204,7 +204,7 @@ R64=R64
      read ans
      echo
 if test -n "$ans" ; then
-  if test "$ans" = "n" -o "$ans" = "no" ; then
+  if test "$ans" = "y" -o "$ans" = "yes" ; then
        unset R64
   fi
 fi
