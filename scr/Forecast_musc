@@ -16,13 +16,7 @@ WRITELIST="-7,0,-1,-2,-3,-4,-5,-6,"
 WRITESLIST="-7,0,-1,-2,-3,-4,-5,-6,"
 
 # Frequency of AROME radiation call in time steps (15 min)
-if [ "$TSTEP" = 30 ]; then
-   ZNRADFR=30
-elif [ "$TSTEP" = 45 ]; then
-   ZNRADFR=20
-else
-   ZNRADFR=15
-fi
+ZNRADFR=$(( 900 / $TSTEP ))
 
 # Domain dependent settings for transition zones in AROME spectral nudging
 # horizontally it is approximately 50 and 100 km in wavelength
