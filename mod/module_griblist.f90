@@ -570,9 +570,10 @@ MODULE griblist
     CHECK : DO i=1,n
 
        found = (                &
-       k%TTT == g(i)%TTT .AND.  &
-       k%PPP == g(i)%PPP .AND.  &
-       k%LLL == g(i)%LLL )
+       k%tri == g(i)%tri .AND.  &
+       k%ttt == g(i)%ttt .AND.  &
+       k%ppp == g(i)%ppp .AND.  &
+       k%lll == g(i)%lll )
 
       IF ( found ) THEN 
 
