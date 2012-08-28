@@ -149,6 +149,7 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
             key%ppp = t%par
             key%lll = t%lev
             key%ttt = t%typ
+            key%tri = t%tri
 
             CALL soft_check_key_name(key,glist%key,glist%nkey)
 
