@@ -116,12 +116,22 @@ c
       rho0=rearth*F/(tang(lat1)**n)
 c
       if (kcall .eq. -1) then
+
+      if(n.lt.0)then
+         rho0=-rho0
+      endif
 c
       do j = 1,ny
       do i = 1,nx
 
       x=alon(i,j)
       y=alat(i,j)
+
+      if(n.lt.0)then
+         x=-x
+         y=-y
+      endif
+
       rho=sign(1._jprb,n)*sqrt(x*x+(rho0-y)*(rho0-y))
       theta=atan2d(x,(rho0-y))
 
