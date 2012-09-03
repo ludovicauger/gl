@@ -393,6 +393,18 @@ sub Harmonie_domains{
       'BDNLON' => '400',                               # Number of points in intermediate area (x)
       'BDNLAT' => '432',                               # Number of points in intermediate area (y)
    },
+   'DKA'=>{
+      'TSTEP'  => '60',                                 # Time step
+      'NLON'   => '800',                                # Number of points (x)
+      'NLAT'   => '600',                                # Number of points (y)
+      'LONC'   => '8.2',                                # Longitude of domain centre (degrees)
+      'LATC'   => '56.7',                               # Latitude of domain center (degrees)
+      'LON0'   => '25.0',                               # Reference longitude ofthe projection (degrees)
+      'LAT0'   => '56.7',                               # Reference latitude of the projection (degrees)
+      'GSIZE'  => '2500.',                              # Grid size in meters (x ,y)
+      'BDNLON' => '864',                                # Number of points in intermediate area (x)
+      'BDNLAT' => '640',                                # Number of points in in termediate area (y)
+   },
    'GREENLAND'=>{
       'TSTEP'  => '150',                               # Time step
       'NLON'   => '576',                               # Number of points (x)
