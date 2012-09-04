@@ -1,3 +1,28 @@
+!###############
+MODULE MODI_OI_HOR_EXTRAPOL_SURF
+!###############
+!
+  INTERFACE OI_HOR_EXTRAPOL_SURF
+!
+  SUBROUTINE OI_HOR_EXTRAPOL_SURF(NDIM,PLAT_IN,PLON_IN,PFIELD_IN, &
+                                  PLAT,PLON,PFIELD,OINTERP,PZS)  
+!
+  INTEGER,                  INTENT(IN)     :: NDIM  ! dimension of arrays
+  REAL,   DIMENSION(NDIM),  INTENT(IN)     :: PLAT_IN  ! input lat. of each grid mesh.
+  REAL,   DIMENSION(NDIM),  INTENT(IN)     :: PLON_IN  ! input lon. of each grid mesh.
+  REAL,   DIMENSION(NDIM),  INTENT(IN)     :: PFIELD_IN! input field on grid mesh
+  REAL,   DIMENSION(NDIM),  INTENT(IN)     :: PLAT     ! latitude of each grid mesh.
+  REAL,   DIMENSION(NDIM),  INTENT(IN)     :: PLON     ! longitude of each grid mesh.
+  REAL,   DIMENSION(NDIM),  INTENT(INOUT)  :: PFIELD   ! field on grid mesh
+  LOGICAL,DIMENSION(NDIM),  INTENT(IN)     :: OINTERP  ! .true. where physical value is needed
+  REAL,   DIMENSION(NDIM), OPTIONAL, INTENT(IN) :: PZS      ! surface height
+!
+  END SUBROUTINE OI_HOR_EXTRAPOL_SURF
+
+  END INTERFACE OI_HOR_EXTRAPOL_SURF
+!
+END MODULE MODI_OI_HOR_EXTRAPOL_SURF
+!
 
 !     ###################################################################
       SUBROUTINE OI_HOR_EXTRAPOL_SURF(NDIM,PLAT_IN,PLON_IN,PFIELD_IN, &

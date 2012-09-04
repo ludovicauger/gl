@@ -15,6 +15,7 @@ SUBROUTINE OI_SST_UPDATE(NDIM,PLAT,PLON,PSEA,PSST_IN,PSST,PALT,PALBF,PEMISF,PZ0F
 !!
 !!****---------------------------------------------------------------------------
 !
+ USE MODI_OI_HOR_EXTRAPOL_SURF
  USE MODD_ASSIM
  USE MODD_CSTS,       ONLY :  XG
  USE MODD_SURF_PAR,   ONLY :  XUNDEF
