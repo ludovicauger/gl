@@ -31,6 +31,9 @@ NCONF=001		# IFS configuration
 VERSION=meteo		# Version
 ADVEC=sli		# Advection
 
+# Clean listener files
+[ -f $WRK/listener.txt ] && rm $WRK/listener.txt
+[ -f $WRK/listener_pp.txt ] && rm $WRK/listener_pp.txt
 
 # Print out some warning messages
 if [ $SURFACE == "surfex" -a $SURFEXOUTPUT == "none" ] ; then

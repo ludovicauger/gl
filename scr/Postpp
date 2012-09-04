@@ -235,6 +235,8 @@ mv PF${CNMEXP}000+0000 $ARCHIVE/PF${CNMEXP}000+${M}${TYPE}
 rm -f ICMSH${CNMEXP}INIT PX* ncf927 NODE.001_01
 rm -f PX* ncf927 
 
+echo "#Postpp#${PPH}#${TYPE}#" >> $WRK/registry_postpp
+
 cd ..
 rm -fr $WDIR
 trap - 0

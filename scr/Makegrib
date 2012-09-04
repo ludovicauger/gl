@@ -103,6 +103,7 @@ if [ $TFLAG = "min" ] ; then
 fi
 set -e
 
+regfile="$WRK/registry_makegrib"
 # Analysis files
 if [ $GTYPE = "ana" ] ; then
   if [ $MG -eq 0 ] ; then
@@ -147,11 +148,14 @@ elif [ $GTYPE = "sfx" ] ; then
 
 # All other files assumed to be Fullpos post-processed files
 else
+  regfile="$WRK/registry_postpp_makegrib"
   A=PF${CNMEXP}000+${FFFF}${GTYPE} # Atmospheric file
   G=fc${DTG}+${FG}grib_${GTYPE}    # Atmospheric GRIB file
   $MPPGL $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG}_pf || exit
 fi
 rm -f namelist_makegrib${MG}
+
+echo "#Makegrib#${MG}#${GTYPE}#" >> $regfile
 
 cd ..
 rm -fr $WDIR

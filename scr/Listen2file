@@ -37,15 +37,18 @@ else
   case $1 in
     "Makegrib")
       signalfile="$WRK/listener.txt"
+      regfile="$WRK/registry_makegrib"
       cmd="Makegrib"
     ;;
     "Postpp")
       signalfile="$WRK/listener.txt"
+      regfile="$WRK/registry_postpp"
       cmd="Postpp"
       [ -f $WRK/listener_pp.txt ] && rm $WRK/listener_pp.txt
     ;;
     "Makegrib_pp")
       signalfile="$WRK/listener_pp.txt"
+      regfile="$WRK/registry_postpp_makegrib"
       cmd="Makegrib"
     ;;
     *)
@@ -61,7 +64,12 @@ starttime=`date +%s`
 echo "Starting listener at `date` based on signals from $signalfile"
 timelimit=$(( $starttime + $patience ))
 
+set -x
 last_line="BEGIN"
+pids=""
+# Maximum number of background process running at the same time on this node.
+maxpids=3
+numpids=0
 fc_complete=0
 while [ $fc_complete -eq 0 ] ; do
   sleep $sleeptime
@@ -84,24 +92,62 @@ while [ $fc_complete -eq 0 ] ; do
         # Only process thisline if not done before
         if [ "$process" -eq "1" ]; then
           case $cmd in
-            "Makegrib")
+            "Makegrib"|"Postpp")
               echo "$cmd $ll $filetype"
-              $cmd $ll $filetype || exit
-              any_processed=1
-            ;;
-            "Postpp")
-              echo "$cmd $ll $filetype"
-              $cmd $ll $filetype || exit
-              if [ "$MAKEGRIB" == "yes" ]; then
-                echo "Makegrib $ll $filetype" >> $WRK/listener_pp.txt
+              # Check registry file
+              do_cmd=0
+              if [ -f $regfile ]; then
+                grep "#${cmd}#${ll}#${filetype}#" $regfile || do_cmd=1
+              else
+                do_cmd=1
               fi
+              if [ "$do_cmd" -eq "1" ]; then
+                $cmd $ll $filetype > $WRK/${cmd}_${ll}_${filetype}.log 2>&1 &
+                pid="$!"
+                ln -sf $WRK/${cmd}_${ll}_${filetype}.log $WRK/$pid.log
+                pids="$pids $pid"
+                numpids=$(( $numpids + 1 ))
+                echo "Sent to the background as process $pid"
               any_processed=1
+              else
+                echo "Command: $cmd $ll $filetype found in $regfile"
+              fi
             ;;
             *)
               echo "$cmd not implemented"
               exit 1
             ;;
           esac
+
+          # Check if we want to make grib from post-processed file
+          case $cmd in
+            "Postpp")
+              if [ "$MAKEGRIB" == "yes" ]; then
+                echo "Makegrib $ll $filetype" >> $WRK/listener_pp.txt
+              fi
+            ;;
+          esac
+
+          # Keep the background process active to $maxpids
+          if [ "$numpids" -eq "$maxpids" ]; then
+            for pid in $pids; do
+              ok=1
+              wait $pid || ok=0
+              if [ "$ok" -ne "1" ]; then
+                cat $WRK/$pid.log
+                echo "$pid returned error!"
+                exit 1
+              else
+                # We have successfully process one process.
+                # Let's wait until maxpids is reached again
+                numpids=$(( $numpids - 1 ))
+                pids=`echo $pids | sed -e "s/$pid//g"`
+                cat $WRK/$pid.log
+                rm $WRK/$pid.log
+                break
+              fi
+            done
+          fi
 
           # Save the line we processed and only process one line as we otherwise might 
           # get problems because the file has been changed
@@ -120,6 +166,19 @@ while [ $fc_complete -eq 0 ] ; do
         if [ "$cmd" == "Postpp" -a "$MAKEGRIB" == "yes" ]; then
           echo "COMPLETE" >> $WRK/listener_pp.txt
         fi
+        # Make sure all the active background pids have finished
+        for pid in $pids; do
+          ok=1
+          wait $pid || ok=0
+          if [ "$ok" -ne "1" ]; then
+            cat $WRK/$pid.log
+            echo "$pid returned error!"
+            exit 1
+          else
+             cat $WRK/$pid.log
+             rm $WRK/$pid.log
+          fi
+        done
         fc_complete=1
         echo
         echo "Signals which was in signal file:"
