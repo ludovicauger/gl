@@ -55,7 +55,7 @@ sub plot_norm {
    };
 
    # Set line thickness
-   $lw=$axis{$label}{lw} or lw=8;
+   $lw=$axis{$label}{lw} or $lw=8;
 
    print GP <<EOF;
     set terminal png
