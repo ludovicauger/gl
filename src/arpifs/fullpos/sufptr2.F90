@@ -191,7 +191,7 @@ NFP2SX1=0
 ! Or for Surfex if no climatology dataset present:
 IF (LLDYPP) THEN
   CALL SET_NEXT(GFP_SFIS%ICOD)
-ELSEIF (LLFPSX1) THEN
+ELSEIF (LLFPSX1.AND..NOT.(LFPOSHOR.AND.LFPEZO)) THEN
   CALL SET_NEXT(GFP_SFIS%ICOD,'PHIS')
 ENDIF
 ! Output orography put as well in auxilary buffer for Surfex
