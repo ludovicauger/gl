@@ -88,7 +88,8 @@ ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI|CANARI_OI_MAI
                                         # CANARI_EKF_SURFEX : CANARI + SURFEX EKF ( experimental )
                                         # none              : No surface assimilation
 
-SODA="no"                               # Use Surfex Offline Data Asssimilation
+SODA="yes"                              # yes : Use Surfex Offline Data Asssimilation
+                                        # no  : Use OI_main
 
 ANASURF_MODE="before"                   # When ANASURF should be done
                                         # before            : Before ANAATMO
