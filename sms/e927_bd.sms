@@ -12,7 +12,7 @@ default.sms:  the default SMS container
  if [ $MLL -le $BDLLMAX ] ; then
 
     # Create output file name
-    N=`perl -e "printf('%3.3i', '$MLL')"`
+    N=`perl -e "printf('%%3.3i', '$MLL')"`
     OUTFILE=$( grep "${N}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 
     if [ -s $OUTFILE ] ; then

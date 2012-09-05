@@ -28,7 +28,7 @@ default.sms:  the default SMS container
  elif [ $ANAATMO = "3DVAR" -o $ANAATMO = "4DVAR" ] ; then
 
     if [ -s $WRK/var_oper.dat -a $RUNNING_MODE == "operational" ] ; then
-       echo $( date +"%Y-%m-%d %T" ) >> $HM_DATA/severe_warnings.txt
+       echo $( date +"%%Y-%%m-%%d %%T" ) >> $HM_DATA/severe_warnings.txt
        echo "Not enough observations for assimilation. No files produced for RunBlend!" >>  $HM_DATA/severe_warnings.txt
        RUNTHIS=0
     fi
